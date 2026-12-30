@@ -109,7 +109,7 @@ test('Each cascade restores its own still depth and redraws only moving casters'
  const renderer=new T.WebGPURenderer({canvas:{width:32,height:32}})
  const scene=new T.Scene(),eye=new T.PerspectiveCamera(),shadow=gpu.sharedLight(renderer).shadows
  const sun=new T.Vector3(1,2,3).normalize(),p=new T.Vector3()
- const {near,far}=shadow.maps,draws=[],copies=[],clips=new Map()
+ const {near,far}=shadow.maps,draws=[],copies=[],clips=new Map(),casters=[]
  function mesh(name){
   const m=new T.Mesh(new T.BoxGeometry(),new T.MeshStandardMaterial())
   m.name=name;m.castShadow=true;scene.add(m)
@@ -127,9 +127,15 @@ test('Each cascade restores its own still depth and redraws only moving casters'
  }
  renderer.renderObject=(m,world,camera,g,material)=>{
   clips.set(camera,material.sunClip)
+  casters.push(material)
   draws.push([renderer.getRenderTarget()===near?'near':'far',m.name,camera.stageShadow,renderer.autoClear])
  }
  shadow.follow(p,sun);shadow.draw(scene,eye)
+ // The two plain meshes share a caster within each cascade. The leaf
+ // has its own vertex hook and each sun camera needs its own bindings.
+ assert.equal(casters[0],casters[1])
+ assert.equal(casters[3],casters[4])
+ assert.equal(new Set(casters).size,4)
  assert.equal(clips.size,2)
  assert.equal(new Set(clips.values()).size,2)
  for(const [camera,clip] of clips)assert.ok(clip.value.equals(new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)))

@@ -62,7 +62,7 @@ import {icon} from './icons.js'
 import {Sound} from './audio.js'
 import {warmStone} from './wildStone.js'
 import {viewport} from './viewport.js'
-import {NoWebGPU,obstacle,unavailable} from './webgpu/game.js'
+import {prepareRenderer,NoWebGPU,obstacle,unavailable} from './webgpu/game.js'
 import {gunPlay} from './gunPlay.js'
 import {makeWounds} from './wounds.js'
 import {makeFoundered} from './foundered.js'
@@ -1310,6 +1310,12 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>{if(g.quick.up(e))press('KeyR');keys.delete(e.code);if(e.code==='KeyE')g.cook.up();if(e.code==='KeyT')g.scope.key(false)})
 window.addEventListener('blur',()=>{g.scope.set(false);keys.clear();guard=mouseDown=false})
 warmStone()
+// Preload only work shared by every landing. Keep the world and account
+// connection out of the title, and let a quick join take over immediately.
+sliceUploads(true)
+Promise.all([prepareRenderer(),import('./crossing.js')]).then(([renderer,m])=>{
+ m.prepareLanding(renderer,settings,()=>!view&&g.mode==='menu')
+}).catch(()=>{})
 if(location.protocol==='https:')navigator.serviceWorker?.register('/sw.js').catch(()=>{})
 let muted=0
 const removeAimed=demolition(g,send,keys)
