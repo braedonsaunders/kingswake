@@ -1,41 +1,34 @@
 import {garmentNo} from './tailorShop.js'
 import {wardrobe} from '../shared/looks.js'
 
-// Clothes from the tailor are shared. Only the nearby flyer gets a private
-// copy, and only if there is something loose to catch the wind.
-const {min,sin}=Math
+// WebGPU keeps a prepared copy of each cut. Give a fast flyer a swept
+// cut once, then let the usual hem and hair motion animate it.
 const coats=new Set(Object.keys(wardrobe).filter(k=>wardrobe[k].kind==='coat'||k==='robe').map(garmentNo))
 function loose(cut){
- const base=cut.levels[0],{part,position}=base.attributes,locks=[],tails=[]
+ const base=cut.levels[0],{part,position}=base.attributes
  const {neck,eyes}=cut.marks,hip=cut.rest.hips
+ let cloth=null
  for(let i=0;i<part.count;i++){
   const n=part.getX(i),y=position.getY(i),z=position.getZ(i)
+  let length,drag
   if(n===255&&part.getY(i)===4&&eyes&&z>neck[2]){
    // The crown stays inside the hat. Only locks below the ears lift.
-   const length=eyes[0][1]-.045-y
-   if(length>0)locks.push(i,length*min(1,(z-neck[2])*14))
+   length=eyes[0][1]-.045-y;drag=.78*Math.min(1,(z-neck[2])*14)
   }else if(coats.has(n)){
-   const below=.99-(y*hip[5]+hip[13]),back=z*hip[10]+hip[14]
-   if(below>0&&back>0)tails.push(i,below*min(1,back*8))
+   length=.99-(y*hip[5]+hip[13]);drag=.33*Math.min(1,(z*hip[10]+hip[14])*8)
+  }else continue
+  if(length>0&&drag>0){
+   cloth??=base.clone()
+   cloth.attributes.position.setXYZ(i,position.getX(i),y+length*drag*drag*.5,z+length*drag)
   }
  }
- return {locks,tails,position,cloth:locks.length||tails.length?base.clone():null}
+ return {cloth}
 }
 export function stream(o,t,wind){
  const mesh=o.group.children[0],cut=mesh.userData.cut
  if(!wind||!cut||mesh.geometry===cut.levels[2])return
- const {locks,tails,position,cloth}=o.loose??=loose(cut)
- if(!cloth)return
- mesh.geometry=cloth
- const out=cloth.attributes.position
- for(const list of [locks,tails]){
-  const hair=list===locks,flutter=sin(t*(hair?10:7))
-  const drag=wind*((hair?.78:.33)+.08*flutter)
-  for(let j=0;j<list.length;j+=2){
-   const i=list[j],length=list[j+1]
-   out.setY(i,position.getY(i)+length*drag*drag*.5)
-   out.setZ(i,position.getZ(i)+length*drag)
-  }
- }
- out.needsUpdate=true
+ mesh.userData.hem=wind*Math.sin(t*7)
+ if(wind<.5)return
+ const {cloth}=o.loose??=loose(cut)
+ if(cloth)mesh.geometry=cloth
 }
