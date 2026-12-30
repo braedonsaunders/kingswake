@@ -23,7 +23,7 @@ export function makeAnnouncer(g){
  function dismiss(){
   shown=null;el.hidden=true;el.className='';until=0
  }
- function say(title,line='',{kind='',time=4,note='',now=false,spot=false,bay=false,urgent=false,reading=false}={}){
+ function say(title,line='',{kind='',time=4,note='',now=false,spot=false,bay=false,urgent=false,reading=false,valid}={}){
   // A fall can be both a water and a landmark. Leave its story in the book.
   if(spot){
    const name=plain(title)
@@ -31,7 +31,7 @@ export function makeAnnouncer(g){
    named.add(name)
   }
   if(now){queue.length=0;dismiss()}
-  const card={title,line,kind,note,urgent,reading,bay,expires:spot?performance.now()+4000:Infinity,time:reading?time:Math.min(time,4)}
+  const card={title,line,kind,note,urgent,reading,bay,valid,expires:spot?performance.now()+4000:Infinity,time:reading?time:Math.min(time,4)}
   if(urgent)queue.unshift(card)
   else queue.push(card)
   if(queue.length>3)queue.splice(queue.findIndex(o=>!o.urgent),1)
@@ -93,8 +93,8 @@ export function makeAnnouncer(g){
   }
   if(m.type==='gunFind'){
    const keyLine=m.onBelt?'Belt slot '+(m.slot+1)+' · Press Z or '+(m.slot+1)+' to draw':'Press Z to put on belt slot '+(m.slot+1)+' and draw'
-   g.gunFind={...m,until:performance.now()+11000}
-   say(m.name,m.beats,{urgent:true,kind:'Firearm looted · '+m.condition+'% condition',note:keyLine})
+   const found=g.gunFind={...m,until:performance.now()+11000}
+   say(m.name,m.beats,{urgent:true,kind:'Firearm looted · '+m.condition+'% condition',note:keyLine,valid:()=>g.gunFind===found&&performance.now()<found.until})
    g.sound?.play('treasure',.85);return
   }
   if(m.type==='spoils'){
@@ -152,14 +152,14 @@ export function makeAnnouncer(g){
    return
   }
   if(shown){
-   if(t>=until)dismiss()
+   if(t>=until||shown.valid&&!shown.valid())dismiss()
    else if(until-t<=350)el.classList.remove('on')
    return
   }
   const o=queue[0]
   if(g.p?.race&&!o.urgent)return
   queue.shift()
-  if(o.bay&&g.townAt?.())return
+  if(o.valid&&!o.valid()||o.bay&&g.townAt?.())return
   show(o,t)
  }
  function remember(ids){

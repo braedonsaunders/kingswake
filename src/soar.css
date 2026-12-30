@@ -14,15 +14,7 @@ body.clean-view #soar :is(.at,.keys){display:none}
 body.soaring :is(#hud,#reticle){display:none!important}
 /* The keys take the foot of the screen, so what is said goes to the head of it. */
 body.soaring #subtitle{top:12%;bottom:auto}
-/* Whoever looks at another month is told so, and how to leave it. */
-#month-preview{position:fixed;z-index:6;left:50%;top:74px;transform:translateX(-50%);max-width:min(620px,92vw);padding:3px 14px;text-align:center;font:500 15px/1.4 "Barlow Condensed",sans-serif;letter-spacing:.02em;color:#ffe5b1;text-shadow:0 1px 3px #000c;background:#041014a8;border-radius:3px;pointer-events:none;opacity:0;visibility:hidden}
-#month-preview.on{animation:month-said 16s linear forwards}
-#month-preview kbd{margin-left:3px}
-@keyframes month-said{0%{opacity:0;visibility:visible}3%,92%{opacity:1;visibility:visible}100%{opacity:0;visibility:hidden}}
-body.clean-view #month-preview{display:none}
-#month-preview.sea{top:102px}
 /* Nothing can hurt whoever has this on, on foot, at the helm and in the air alike. */
 #god-mode{position:fixed;z-index:6;left:50%;top:74px;transform:translateX(-50%);padding:2px 11px;font:600 14px/1.4 "Barlow Condensed",sans-serif;letter-spacing:.03em;color:#ffe5b1;text-shadow:0 1px 3px #000c;background:#041014a8;border-radius:3px;pointer-events:none}
 #god-mode[hidden],body.clean-view #god-mode,body:has(#front:not([hidden])) #god-mode{display:none}
 #god-mode.sea{top:102px}
-body:has(#month-preview.on) #god-mode{margin-top:30px}

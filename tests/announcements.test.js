@@ -83,3 +83,14 @@ test('a landmark and a water with the same name share one announcement',t=>{
  read(4000)
  assert.equal(read(100),'')
 })
+test('ending a preview cancels both waiting and visible notices',t=>{
+ const {a,read}=shore(t)
+ let active=true
+ const preview=()=>a.say('January preview','',{valid:()=>active})
+ preview()
+ assert.match(read(),/January/)
+ active=false
+ assert.equal(read(100),'')
+ preview()
+ assert.equal(read(),'')
+})
