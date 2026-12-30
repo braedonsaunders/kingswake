@@ -210,7 +210,7 @@ export function gpuStage(gpu,light,limits={}){
    b.unmap()
   },()=>{})
  }
- function draw({camera,pass='colour'}){
+ function draw({camera,pass='colour',replay}){
   if(active?.camera!==camera||active.shadow!==(pass==='shadow'))select({camera,pass,depth:active?.camera===camera?active.depth:null})
   const {depth,h}=active,p=h.pyramids[h.next],scene=scenes[live||pass==='colour'?0:1]
   active=null
@@ -229,7 +229,7 @@ export function gpuStage(gpu,light,limits={}){
    })
    if(h.before)measure('recheck',()=>dispatch(encoder,h,true))
    queue.submit([encoder.finish()])
-   if(h.before)measure('reveal',()=>renderer.render(scene,camera))
+   if(h.before&&!replay?.())measure('reveal',()=>renderer.render(scene,camera))
    h.before=params.slice(0,24);h.next=1-h.next
   }else h.before=null
   if(!live||limits.stats)read(pass)
@@ -272,6 +272,25 @@ export function sceneStage(scene,renderer){
  const stage=gpuStage(renderer.gpu,null,{live:true,instances:262144,visible:2097152,models:8192,draws:16384})
  const opaque=stage.scene
  opaque.name='Stage'
+ // Only the indirect arguments and visible list change in the recheck.
+ // Replay the same bundle at the start of the enclosing world pass. This
+ // avoids visiting every material again and storing and loading the MRT
+ // just to draw a handful of newly uncovered objects.
+ const {backend}=renderer,begin=backend.beginRender
+ let recorded,pending
+ opaque.onBeforeRender=()=>{recorded=backend.get(renderer._currentRenderContext)}
+ function replay(){
+  if(!recorded?.renderBundles?.length)return false
+  pending=renderer._currentRenderContext
+  return true
+ }
+ backend.beginRender=function(context){
+  begin.call(this,context)
+  if(context===pending){
+   pending=null
+   this.get(context).currentPass.executeBundles(recorded.renderBundles)
+  }
+ }
  const before=scene.onBeforeRender,after=scene.onAfterRender,dispose=stage.dispose
  let restore=false
  scene.onBeforeRender=function(r,world,camera,target){
@@ -283,7 +302,7 @@ export function sceneStage(scene,renderer){
   for(const child of scene.children)if(child.isLight)opaque.children.push(child)
   const clear=r.autoClear
   try{
-   stage.draw({camera,pass:camera.sunEye?'shadow':'colour'})
+   stage.draw({camera,pass:camera.sunEye?'shadow':'colour',replay})
    restore=clear
   }catch(e){r.autoClear=clear;throw e}
  }
@@ -292,6 +311,7 @@ export function sceneStage(scene,renderer){
   after.apply(this,arguments)
  }
  stage.dispose=()=>{
+  backend.beginRender=begin
   scene.onBeforeRender=before;scene.onAfterRender=after
   worlds.delete(scene);dispose()
  }
