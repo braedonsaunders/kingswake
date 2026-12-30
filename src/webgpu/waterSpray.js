@@ -175,7 +175,7 @@ export function spindrift(u){
   const t=age.div(rate).toVar()
   const sounding=coast.sample(p.mul(detailWindow.z).add(detailWindow.xy)).rg.mul(255).sub(84).mul(detailWindow.w).toVar()
   const depth=max(sounding.x,sounding.y)
-  const {h,tip,gain,spill,direction}=sample(null,p,dist,sounding.y,t)
+  const {h,tip,gain,spill,direction,exposure}=sample(null,p,dist,sounding.y,t)
   // Read the rise of the ground in the oncoming wave's direction.
   // A steep windward rock or the foot of a pile throws the lip up.
   const strike=float(0).toVar()
@@ -189,7 +189,7 @@ export function spindrift(u){
    const at=p.add(pierBasis.xy)
    const local=vec2(dot(at,pierBasis.zw),dot(at,vec2(pierBasis.w.negate(),pierBasis.z)))
    const post=quay.sample(local.div(120).add(.5)).level(0).r
-   strike.assign(max(strike,smoothstep(.04,.59,post).mul(harbourFade,smoothstep(.055,.26,h))))
+   strike.assign(max(strike,smoothstep(.04,.59,post).mul(harbourFade,smoothstep(.055,.26,h),exposure)))
   })
   // A heavy sea can keep breaking on the point after the sky clears.
   const force=max(smoothstep(.25,.85,airflow.w),smoothstep(.76,1,seaPower))
@@ -197,7 +197,7 @@ export function spindrift(u){
   burst.assign(smoothstep(0,.34,strike))
   const radius=smoothstep(1.4,4,dist).mul(sub(1,smoothstep(24,31,dist))).toVar()
   const exposed=smoothstep(.17,.36,tip).mul(smoothstep(1.2,4,depth)).toVar()
-  const blow=smoothstep(1.19,1.83,energy).mul(exposed).add(strike.mul(7.4)).mul(radius).toVar()
+  const blow=smoothstep(1.19,1.83,energy).mul(exposed).add(strike.mul(3.8)).mul(radius).toVar()
   If(iceLevel.greaterThanEqual(.055),()=>{blow.mulAssign(iceStill(iceBelow(p)).div(.94).oneMinus())})
   // Leave space above the lip for spray. The drops separate as the
   // water spreads out sideways, then the breeze carries the mist away.
@@ -205,7 +205,7 @@ export function spindrift(u){
   const arc=age.mul(age.oneMinus())
   const lip=arc.mul(life.mul(8).add(11),strike).add(h.max(0),.68)
   const drops=h.add(.11,arc.mul(add(1.08,mul(1.53,life))))
-  h.assign(mix(drops,mix(-.68,lip,top),burst))
+  h.assign(mix(drops,mix(h.max(-.18).sub(.12),lip,top),burst))
   p.addAssign(wind.mul(energy,t).mul(mix(add(1.02,mul(2.9,life)),top.mul(1.1),burst)))
   const view=mat3(cameraViewMatrix).mul(vec3(p.x,h.sub(cameraPosition.y),p.y)).toVar()
   view.x.addAssign(burst.mul(positionGeometry.x.mul(2.8),top.mul(.52).add(.94)))

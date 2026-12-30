@@ -58,7 +58,7 @@ export function lakeMaterial(u,quality,cast){
  const {river,seaPower,sweep,mirrorMap,foamMap,chutes,bankBound}=inputs(u,'river seaPower sweep mirrorMap foamMap chutes bankBound')
  const openness=varyingProperty('float')
  const long=swell(u),short=windWaves(u),frothMap=texture(frothTile())
- const inRiver=smoothstep(.48,.81,calm),heightAt=varyingProperty('float'),surf=varyingProperty('vec3'),bottom=varyingProperty('vec3')
+ const inRiver=smoothstep(.48,.81,calm),heightAt=varyingProperty('float'),surf=varyingProperty('vec4'),bottom=varyingProperty('vec3')
  const {iceBelow,iceStill}=iceField(u)
  const {vault}=skyLight(u,5)
  const {zenith,horizon,clearDay}=inputs(u,'zenith horizon clearDay')
@@ -167,7 +167,7 @@ export function lakeMaterial(u,quality,cast){
     const high=smoothstep(-2.4,2.2,bank(19)).oneMinus()
     bottom.z.assign(low.mul(.46).add(high.mul(.2)))
    })
-   surf.assign(vec3(w.spill,w.tilt,w.spent.mul(w.open)).mul(inRiver.oneMinus()))
+   surf.assign(vec4(vec3(w.spill,w.tilt,w.spent.mul(w.open)).mul(inRiver.oneMinus()),w.exposure))
    If(w.run.greaterThan(0),()=>{slope.subAssign(bankSlope(p).mul(w.tilt))})
   }
   If(inRiver.greaterThan(0),()=>{
@@ -836,7 +836,7 @@ export function lakeMaterial(u,quality,cast){
     // One line over the shoal, then the remnants of another at the foot.
     froth.addAssign(surf.x.mul(eddy.b.mul(.65).add(.57),cells.r.mul(.65).add(.64)))
     froth.assign(mix(froth,min(1.02,froth.mul(.79)),beach))
-    const quiet=smoothstep(.076,.43,heightAt).oneMinus().mul(beach)
+    const quiet=smoothstep(.076,.43,heightAt).mul(surf.w).oneMinus().mul(beach)
     const lip=smoothstep(.009,.068,abs(tide.sub(.095))).oneMinus()
     froth.assign(mix(froth,lip.mul(.72),quiet))
     froth.addAssign(surf.z.mul(.77,eddy.g.mul(.72).add(.51)))
@@ -888,7 +888,7 @@ export function lakeMaterial(u,quality,cast){
    // An occasional feather also lifts on a sunny sand bar. Keep
    // the water clear between these short patches of spent bubbles.
    const feather=shoal.mul(sand,smoothstep(.52,.76,eddy.g),smoothstep(.54,.73,cells.r),smoothstep(.14,.58,energy),clearSky,.44)
-   const white=wash.mul(cluster.mul(.94).add(.48),patch,seaPower.pow2()).add(tips.mul(1.34)).mul(inRiver.oneMinus(),frozen.oneMinus(),heightAt.mul(3).min(1.3)).add(wake,feather).toVar()
+   const white=wash.mul(cluster.mul(.94).add(.48),patch,seaPower.pow2()).add(tips.mul(1.34)).mul(inRiver.oneMinus(),frozen.oneMinus(),heightAt.mul(3).min(1.3),surf.w).add(wake,feather).toVar()
    const net=foamMap.sample(rows.mul(112/256)).rgb.toVar()
    // Where the wash drains into gravel the bubbles open up and the
    // last centimetres of the sheet show the dark ground through them.
