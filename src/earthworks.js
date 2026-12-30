@@ -136,7 +136,7 @@ export function gauge(scene,t){
   group.visible=drop.visible=false
   if(game.clean||game.mode!=='play'||p.tool!=='shovel'&&p.tool!=='drill'&&p.tool!=='pick'||game.swim)return
   const brush=brushAt(game.stroke,game.width)
-  if(p.tool==='shovel'&&brush.water)return
+  if(p.tool==='shovel'&&(brush.water||brush.fit))return
   const grade=p.tool==='shovel'&&brush.level,shape=p.tool==='shovel'&&(brush.steps||brush.ramp||brush.shaft)
   if(p.tool==='pick'&&!game.digAt)return
   const hit=grade||shape?game.digAt:t.ray({x:p.x,y:p.y+1.4,z:p.z},heading(p.yaw,p.pitch),5.7)
@@ -215,7 +215,8 @@ function pumpModel(steam){
   for(const z of [-.046,.046])b.beam('cast',paint,[.09,.88,z],[.17,1.17,z],.043,.023)
   drive.tube('plain',steel,[[0,0,-.086],[0,0,.086]],.033,12)
   drive.beam('plain',iron,[.042,0,0],[-.38,0,0],.062,.047)
-  drive.tube('oak',0x945a32,[[-.29,0,0],[-.43,.028,0],[-.59,.085,0],[-.78,.11,0]],t=>.032+.009*Math.sin(t*6),14)
+  drive.beam('oak',0x945a32,[-.285,0,0],[-.79,.108,0],.059,.064)
+  drive.tube('oak',0x945a32,[[-.29,0,0],[-.48,.04,0],[-.79,.108,0]],.037,14)
   for(let i=0;i<9;i++)drive.tube('plain',i%3?leather:0x633e25,[[-.61-.019*i,.087+i*.0027,0],[-.628-.019*i,.0897+i*.0027,0]],.041,12)
   drive.tube('brass',brass,[[-.284,0,0],[-.32,.006,0]],.047,14)
  }else{
@@ -377,5 +378,45 @@ export function mineWorks(scene,chart){
    if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true
    group.visible=true
   }
+ }
+}
+
+// A whole shaft uses the same three-metre section of ladder. The last
+// section ends just above the landing, where there is a handhold.
+export function shaftWorks(scene){
+ const group=new T.Group(),{palette}=pigments()
+ group.userData.mineKeep=true;scene.add(group)
+ const timber=new Mason()
+ for(const s of [-1,1]){
+  timber.box('oak',0x956037,s*.295,0,0,.082,3,.088)
+  for(const h of [.27,2.71]){
+   timber.box('plain',0x372b24,s*.295,h,-.09,.106,.075,.31)
+   timber.tube('plain',0x8b7c66,[[s*.295,h+.039,0],[s*.295,h+.039,.061]],.018,6)
+  }
+ }
+ for(let i=0;i<10;i++){
+  const h=.15+i*.3
+  timber.tube('oak',0xbc8951,[[-.347,h,.012],[.347,h,.012]],.035,12)
+ }
+ const section=timber.finish(palette)
+ const copies=[]
+ return (v,eye)=>{
+  let used=0
+  for(const l of v.shafts||[]){
+   if(Math.hypot(l.x-eye.x,l.z-eye.z)>25||l.y0>eye.y+24||l.y1<eye.y-24)continue
+   const count=Math.ceil((l.y1+.77-l.y0)/3)
+   for(let j=0;j<count;j++){
+    const y=l.y0+3*j
+    if(Math.abs(y-eye.y)>23)continue
+    if(!copies[used]){const part=section.clone();group.add(part);copies.push(part)}
+    const part=copies[used++]
+    part.position.set(l.x+.31*Math.sin(l.yaw),y,l.z-.31*Math.cos(l.yaw))
+    part.rotation.y=-l.yaw
+    part.scale.y=Math.min(1,(l.y1+.77-y)/3)
+    part.visible=true
+   }
+  }
+  for(let i=used;i<copies.length;i++)copies[i].visible=false
+  group.visible=used>0
  }
 }

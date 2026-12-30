@@ -861,7 +861,7 @@ export async function crossing(g,view,api){
    const head=p.tool==='shovel'?brush.name+' · '+(brush.hint||(brush.r*2).toFixed(2)+' m'):(p.tool==='pick'?'Iron pick':'Crank borer')+' · Grade '+miningGrade(skill)
    const grade=p.tool==='shovel'&&strokes[g.stroke].level,level=grade?g.gradeAt():undefined
    const ask=fill=>digCheck({atlas:chart,v,q,skill,tool:p.tool,stroke:g.stroke,width:g.width,level,fill,earthCount:g.earth?.length||0,people:g.players||[],me:p.id})
-   let d=p.tool==='shovel'&&brush.water?{ok:true}:ask(false)
+   let d=p.tool==='shovel'&&(brush.water||brush.fit)?{ok:true}:ask(false)
    // Below the grade it is a fill that is wanted, and over a hole there may be
    // no ground within reach at all.
    if(grade&&(d.reason==='grade'||!d.hit)){const up=ask(true);if(up.ok||!d.hit)d=up}
