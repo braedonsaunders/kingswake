@@ -280,7 +280,17 @@ export function stageStore({live=false,vertices=262144,indices=786432,instances=
    const packed=ArrayBuffer.isView(values),length=packed?values.length/16:values.length
    range(offset,length)
    if(packed)poses.array.set(values,(at+offset)*16)
-   else for(let i=0;i<length;i++)values[i].toArray(poses.array,(at+offset+i)*16)
+   else for(let i=0;i<length;i++){
+    const p=poses.array,j=(at+offset+i)*16,m=values[i].elements
+    values[i].toArray(p,j)
+    // The bottom row of an affine pose is unused. Save the fraction
+    // of a moving cart or ship that the float translation leaves out.
+    if(live){
+     p[j+3]=m[12]-p[j+12]
+     p[j+7]=m[13]-p[j+13]
+     p[j+11]=m[14]-p[j+14]
+    }
+   }
    poses.dirty(at+offset,length)
   }
   function field(name,values,offset=0){
