@@ -10,21 +10,22 @@ export default [
    {id:'hut',type:'cabin',x:-11,z:-8,a:.55,name:'Pickerel Works',paint:0x3b584c,seed:41,open:true}
   ],
   props:[
-   {id:'pickerel-hull',type:'sign',custom:'pickerel',x:1,z:-1,a:-1.25},
-   {id:'road-sign',type:'sign',x:4.2,z:12,a:-.15,text:'THE PICKEREL · STEP INSIDE'},
-   {id:'lookout-bench',type:'bench',x:5.5,z:7.5,a:-.45},
+   {id:'pickerel-hull',type:'sign',custom:'pickerel',x:-.5,z:-1.5,a:1.45},
+   {id:'road-sign',type:'sign',x:-7.2,z:14,a:.2,text:'THE PICKEREL · STEP INSIDE'},
+   {id:'lookout-bench',type:'bench',x:-5.2,z:8.2,a:.35},
    {id:'paint-drums',type:'barrels',x:-8.2,z:-3.2,a:.3},
    {type:'crates',x:-12.8,z:-2.8,a:-.2},
    {type:'woodpile',x:-14.5,z:-10.5,a:.9},
-   {type:'lantern',x:-8.6,z:4.8,a:0},
-   {type:'lantern',x:6.5,z:3.5,a:0},
+   {type:'lantern',x:-10.2,z:-3.2,a:0},
+   {type:'lantern',x:11.5,z:4.5,a:0},
    {type:'stones',x:10.5,z:-5.5,a:.4}
   ],
   paths:[
-   [0,38,0,7,1.8],
-   [0,7,-7.4,1.8,1.6],
-   [-11,-5,-7.4,1.8,1.4],
-   [0,7,5.5,7.5,1.2]
+   [0,38,0,10,1.8],
+   [0,10,8.2,1.5,1.6],
+   [-11,-5,-8,2,1.4],
+   [-8,2,0,10,1.3],
+   [0,10,-5.2,8.2,1.2]
   ],
   doings:[
    {id:'measure',label:'Check the length board',feet:4,flag:'pickerel-measured',
@@ -43,7 +44,7 @@ export default [
     ],
     rain:'Dry as a barn inside the jaw. Rain hammers on the dorsal fin.',
     winter:'Cold tin and a drift of snow on the tongue. The eye stays clear.'},
-   {id:'eye-sight',do:'listen',x:-2.21,z:.06,y:1.8,reach:2.8,
+   {id:'eye-sight',do:'listen',x:2.92,z:-1.08,y:1.8,reach:2.8,
     needs:'pickerel-measured',shut:'Arthur’s chalk compass mark sits on the sill. Check the board outside first.',
     label:'Sight along the brass nail in the eye',
     lines:[
@@ -60,7 +61,7 @@ export default [
   people:[
    {id:'arthur',name:'Arthur Dubeau',sex:'m',age:63,craft:'tinsmith',
     looks:'tin-snips in his belt, solder burns on both thumbs, wool cap',temper:'proud',
-    day:[[6,'hut','stokes stove'],[8,[0.5,5.2],'hammers tin'],[12,'lookout-bench','eats lunch'],[14,[-6.8,3.6],'polishes jaw'],[18,[-3.1,4.8],'checks paint'],[21,'home']],
+    day:[[6,'hut','stokes stove'],[8,[.5,5.2],'hammers tin'],[12,'lookout-bench','eats lunch'],[14,[6.5,2.5],'polishes jaw'],[18,[3.2,4.5],'checks paint'],[21,'home']],
     home:'hut',
     lines:{
      hello:[
@@ -99,15 +100,15 @@ export default [
  {id:'after-you',size:'cluster',kind:'One-lane bridge',on:'river',
   name:'After You',x:-36140,z:-5704,yaw:0,r:56,
   text:'Two wagons face each other across a one-lane bridge. Both drivers have built houses.',
-  sight:[[-9.5,-4,10],[9.5,44,12],[0,48,12]],
+  sight:[[0,-20,18],[0,56,18],[-9.5,-4,12],[9.5,44,12]],
   buildings:[
    {id:'north-house',type:'cabin',x:-9.5,z:-4,a:.45,name:'North Abutment',paint:0x5c6e58,seed:51,open:true},
    {id:'south-house',type:'cabin',x:9.5,z:44,a:-2.65,name:'South Abutment',paint:0x6f5544,seed:52,open:true}
   ],
   props:[
    {id:'bridge',type:'footbridge',x:0,z:8,to:[0,32],w:2.0},
-   {id:'north-wagon',type:'cart',x:0,z:4.2,a:0},
-   {id:'south-wagon',type:'cart',x:0,z:35.8,a:3.14},
+   {id:'north-wagon',type:'cart',x:0,z:5.4,a:0},
+   {id:'south-wagon',type:'cart',x:0,z:34.6,a:3.14},
    {id:'north-sign',type:'sign',x:3.4,z:5.8,a:-.2,text:'AFTER YOU'},
    {id:'south-sign',type:'sign',x:-3.4,z:34.2,a:2.94,text:'NO, AFTER YOU'},
    {id:'north-garden',type:'garden',x:-9.5,z:-11.5,a:.1},
@@ -122,18 +123,18 @@ export default [
    {type:'lantern',x:2.2,z:32.8,a:0}
   ],
   paths:[
-   [0,-14,0,8,1.8],
-   [0,8,0,32,1.6],
-   [0,32,0,54,1.8],
-   [-9.5,-1,0,3,1.4],
-   [9.5,41,0,37,1.4]
+   [-3.6,-14,0,6,1.8],
+   [0,6,0,34,1.6],
+   [0,34,3.6,54,1.8],
+   [-9.5,-1,0,3.5,1.4],
+   [9.5,41,0,36.5,1.4]
   ],
   beasts:[
    {kind:'horse',x:6.5,z:-3.5,n:1,a:-.8},
    {kind:'horse',x:-6.5,z:43.5,n:1,a:2.3}
   ],
   doings:[
-   {id:'wave-north',do:'wave',x:2.2,z:4.5,label:'Wave Mr. Finch across',
+   {id:'wave-north',do:'wave',x:2.2,z:5.6,label:'Wave Mr. Finch across',
     lines:[
      'Mr. Finch touches his hat and waves you back toward the south bank.',
      'Mr. Finch nods gravely and gestures at Mr. Morissette. Nobody moves.',
@@ -141,7 +142,7 @@ export default [
     ],
     rain:'Mr. Finch lifts his hat an inch under the rain and points across to Mr. Morissette.',
     winter:'Mr. Finch waves a mittened hand toward the far bank. The mare does not lift her head.'},
-   {id:'wave-south',do:'wave',x:-2.2,z:35.5,label:'Wave Mr. Morissette across',
+   {id:'wave-south',do:'wave',x:-2.2,z:34.4,label:'Wave Mr. Morissette across',
     lines:[
      'Mr. Morissette bows from the seat and motions toward the north bank.',
      'He lifts both hands off the reins so there can be no misunderstanding.',
@@ -239,7 +240,7 @@ export default [
  {id:'the-doors',size:'stop',kind:'Meadow of doors',on:'bush',
   name:'The Doors',x:-27500,z:-12900,yaw:.2,r:44,
   text:'Twenty-three doors in their frames stand in the open grass. None of them have walls.',
-  sight:[[0,36,16],[8,28,10]],
+  sight:[[0,68,9],[0,36,16],[8,28,10]],
   buildings:[
    {id:'leanto',type:'leanto',x:0,z:-19,a:0,name:'Hinge Bench',paint:0x6d5a47,seed:61,open:true}
   ],
@@ -601,7 +602,7 @@ export default [
    {id:'gill-nets',type:'nets',x:7.5,z:1,a:-.3},
    {id:'work-table',type:'table',x:-5.5,z:-2.5,a:.2},
    {id:'shed-boat',type:'rowboat',x:6.5,z:9.5,a:-.4},
-   {id:'museum-sign',type:'sign',x:4.8,z:-12,a:-.18,text:'PIKE MUSEUM · FOUND INSIDE'},
+   {id:'museum-sign',type:'sign',x:-2.4,z:-11.5,a:.45,text:'PIKE MUSEUM · FOUND INSIDE'},
    {id:'pier-lamp',type:'lantern',x:1.3,z:25.2,a:0},
    {type:'lantern',x:-3.8,z:2.2,a:0},
    {type:'barrels',x:6.2,z:-5.2,a:.3},
@@ -609,8 +610,11 @@ export default [
    {type:'washing',x:-11.5,z:-6,a:.5}
   ],
   paths:[
-   [0,-22,0,12,1.6],
-   [-6,2,0,4,1.2],
+   [0,-22,-4.6,-11.5,1.5],
+   [-4.6,-11.5,-7.2,-3.0,1.4],
+   [-7.2,-3.0,-4.5,3.2,1.4],
+   [-4.5,3.2,0,5.2,1.4],
+   [0,2.2,0,12,1.6],
    [0,7,-4.2,7.5,1.1]
   ],
   beasts:[
@@ -779,9 +783,9 @@ export default [
  },
 
  {id:'the-gate',size:'stop',kind:'Field toll',on:'bush',
-  name:'The Gate',x:-19200,z:-14800,yaw:0,r:40,wild:true,
+  name:'The Gate',x:-19200,z:-14800,yaw:0,r:44,
   text:'A single timber toll bar stands across a dirt track in an open meadow. There is no fence on either side.',
-  sight:[[0,32,12]],
+  sight:[[0,36,28],[0,-34,28],[-34,2,26],[34,2,26],[-24,24,20],[24,24,20],[-24,-24,20],[24,-24,20]],
   buildings:[
    {id:'booth',type:'leanto',x:-6.5,z:-2,a:.35,name:'Toll Booth',paint:0x5e5446,seed:84,open:true}
   ],
@@ -1310,6 +1314,9 @@ export default [
    {id:'camp-bench',type:'bench',x:4.2,z:3.8,a:-.5},
    {type:'stones',x:-11.5,z:8.5,a:.6},
    {type:'stones',x:-7.8,z:2.2,a:.2},
+   {id:'chain-rail',type:'hitch',x:1.4,z:1.2,a:-.15},
+   {type:'stones',x:-.6,z:1.2,a:.1},
+   {type:'stones',x:3.4,z:1.2,a:.5},
    {type:'crates',x:-8.8,z:-4.5,a:.3}
   ],
   paths:[
@@ -1394,14 +1401,14 @@ export default [
    {id:'bench-west',type:'bench',x:-5.2,z:1.8,a:0},
    {id:'bench-mid',type:'bench',x:0,z:1.8,a:0},
    {id:'bench-east',type:'bench',x:5.2,z:1.8,a:0},
-   {id:'porch-swing',type:'swing',x:-9.2,z:4.5,a:.3},
+   {id:'porch-swing',type:'swing',x:-9.2,z:4.5,a:1.82},
    {id:'tea-kettle',type:'kettle',x:8.5,z:3.2,a:0},
    {id:'tea-fire',type:'fire',x:8.5,z:4.4,a:0},
    {id:'porch-sign',type:'sign',x:6.2,z:11.5,a:-.2,text:'WIDE ENOUGH FOR SEVEN'},
    {type:'washing',x:-12.2,z:-6.2,a:.7},
    {type:'garden',x:11.2,z:-7.5,a:-.2},
    {type:'woodpile',x:-10.5,z:-11,a:.3},
-   {type:'lantern',x:-6.5,z:3.5,a:0},
+   {type:'lantern',x:-6.5,z:-2.0,a:0},
    {type:'lantern',x:6.5,z:3.5,a:0}
   ],
   paths:[
@@ -1414,7 +1421,7 @@ export default [
    {kind:'hen',x:9.8,z:-2.5,n:3}
   ],
   doings:[
-   {id:'try-swing',do:'sit',x:-9.2,z:4.5,a:.3,y:.5,flag:'porch-swung',
+   {id:'try-swing',do:'sit',x:-9.2,z:4.5,a:1.82,y:.5,flag:'porch-swung',
     label:'Sit in the porch swing',
     lines:[
      'The hemp ropes creak softly as the ridge breeze catches your boots.',
@@ -1501,19 +1508,20 @@ export default [
  },
 
  {id:'the-beaver-pond',size:'stop',kind:'Quiet pond',on:'shore',
-  name:'The Beaver Pond',x:-26660,z:13220,yaw:-1.57,r:28,wild:true,
+  name:'The Beaver Pond',x:-26671,z:13220,yaw:-1.57,r:28,wild:true,
   text:'Still dark water pooled behind a mossy bank in deep timber. Across the pond, a wooded granite slope catches the evening sun.',
-  sight:[[0,26,14]],
+  sight:[[0,24,14],[0,-14,10]],
   buildings:[],
   props:[
-   {id:'pond-bench',type:'bench',x:0,z:3,a:0},
-   {type:'stones',x:4.2,z:1.5,a:.3}
+   {id:'pond-bench',type:'bench',x:0,z:1.4,a:0},
+   {type:'stones',x:3.8,z:.4,a:.3}
   ],
   paths:[
-   [0,-14,0,4,1.1]
+   [-2.2,-10,-.8,-2,.75],
+   [-.8,-2,0,1.8,.75]
   ],
   doings:[
-   {id:'pond-seat',do:'sit',x:-2.2,z:5.6,a:0,y:.22,label:'Sit above the still pond',
+   {id:'pond-seat',do:'sit',x:-2.0,z:2.8,a:0,y:.25,label:'Sit above the still pond',
     lines:[
      'Circles widen from a rising trout and smooth out again before they reach the reeds.',
      'Cool spruce shade behind you, warm light on the far rock bank.'
@@ -1526,19 +1534,19 @@ export default [
  },
 
  {id:'the-fireweed-burn',size:'stop',kind:'Inlet bank',on:'shore',
-  name:'The Cattail Reach',x:-24320,z:12140,yaw:1.57,r:28,wild:true,
+  name:'The Cattail Reach',x:-24320,z:12140,yaw:1.57,r:28,
   text:'A low mossy bank tucked behind tall cattails and sweetgale on a calm eastern inlet. Across the still water, sunlit spruce climbs the far bank.',
-  sight:[[0,26,14]],
+  sight:[[-18,14,14],[0,26,14]],
   buildings:[],
   props:[
-   {id:'burn-bench',type:'bench',x:0,z:2.5,a:0},
-   {type:'stones',x:-4.4,z:1.2,a:.5}
+   {id:'burn-bench',type:'bench',x:2.2,z:.4,a:-.85},
+   {type:'stones',x:5.2,z:-1.4,a:.5}
   ],
   paths:[
-   [0,-14,0,3.5,1.1]
+   [4.5,-10,2.8,-.6,.75]
   ],
   doings:[
-   {id:'burn-seat',do:'sit',x:2.2,z:5.2,a:0,y:.22,label:'Sit behind the cattails',
+   {id:'burn-seat',do:'sit',x:2.2,z:.4,a:-.85,y:.58,label:'Sit behind the cattails',
     lines:[
      'Cattail heads nod in the light breeze while the calm inlet holds the sky.',
      'Sweetgale and warm marsh water scent the air beside the bench.'
@@ -1551,19 +1559,19 @@ export default [
  },
 
  {id:'still-bay-shelf',size:'stop',kind:'Granite point',on:'shore',
-  name:'Still Bay Shelf',x:-18740,z:12500,yaw:-1.57,r:28,wild:true,
+  name:'Still Bay Shelf',x:-18750,z:12500,yaw:-1.57,r:28,
   text:'A broad flat shelf of bare Shield granite sloping clean into deep western water. Far across the bay, pines stand sharp against the sky.',
-  sight:[[0,26,14]],
+  sight:[[0,26,16],[0,-14,10]],
   buildings:[],
   props:[
-   {id:'shelf-bench',type:'bench',x:0,z:2.5,a:0},
-   {type:'stones',x:4.6,z:1.4,a:.2}
+   {id:'shelf-bench',type:'bench',x:0,z:2.0,a:0},
+   {type:'stones',x:4.4,z:.8,a:.2}
   ],
   paths:[
-   [0,-14,0,3.5,1.1]
+   [1.8,-10,.4,1.2,.7]
   ],
   doings:[
-   {id:'shelf-seat',do:'sit',x:-2.2,z:5.4,a:0,y:.2,label:'Sit on the granite shelf',
+   {id:'shelf-seat',do:'sit',x:-2.2,z:4.4,a:0,y:.24,label:'Sit on the granite shelf',
     lines:[
      'Bare stone holds the afternoon warmth long after the wind drops off the water.',
      'Clear deep water laps twice against the shelf and falls still.'
