@@ -52,7 +52,7 @@ export function weather(time){
  return {start,a:a.yaw,b:b.yaw,f,speed:a.speed+(b.speed-a.speed)*f,yaw:a.yaw+(b.yaw-a.yaw)*f}
 }
 function spread(list,angle,key,height){
- const focus=[4,3.4,3,3][list[0].band]
+ const focus=[3.8,2.1,2.2,2.3][list[0].band]
  const u=sin(angle),v=-cos(angle)
  let energy=0
  for(const w of list){

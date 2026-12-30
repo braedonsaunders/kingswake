@@ -1186,25 +1186,25 @@ export function frostedIceLanternMaps(){
   }
  },{srgb:true})
 
- // Emissive map: warm candle-scatter brightest right beside the inner flame (y=0.48..0.72),
- // fading smoothly to ZERO (#000000 -> pure cold clear grey-blue ice!) across the upper
- // wall, uneven rim, and frozen drips (y=0.00..0.28).
+ // Emissive map: pure honey-gold & yellow-white candle scatter right beside the inner flame
+ // (never brick red!), fading cleanly to ZERO (#000000 -> cold pale grey-blue ice) across
+ // the upper wall, uneven melted rim, and frozen drips (y=0.00..0.24).
  const emissiveMap=makeCanvas(512,512,(ctx,w,h)=>{
   const g=ctx.createLinearGradient(0,0,0,h)
-  g.addColorStop(0.00,"#000000") // cold clear ice rim & frozen drips (zero orange!)
-  g.addColorStop(0.24,"#000000") // cold upper wall
-  g.addColorStop(0.37,"#381502") // gentle warm scatter fading upward
-  g.addColorStop(0.52,"#e88422") // warm golden-amber glow around flame
-  g.addColorStop(0.64,"#ffbe4d") // brightest honey-gold heart right beside flame
-  g.addColorStop(0.79,"#9e4309") // dimmer thicker lower wall
-  g.addColorStop(0.94,"#1c0801") // cold frosted base
-  g.addColorStop(1.00,"#000000")
+  g.addColorStop(0.00,"#000000") // cold pale ice rim & frozen drips (zero warmth!)
+  g.addColorStop(0.22,"#000000") // cold upper wall
+  g.addColorStop(0.34,"#4a3208") // soft pale-gold scatter rising toward upper wall
+  g.addColorStop(0.47,"#e6b33c") // luminous honey-gold glow beside the flame
+  g.addColorStop(0.58,"#fff3b0") // bright warm yellow-white heart level with flame
+  g.addColorStop(0.72,"#dba232") // honey-gold lower scatter
+  g.addColorStop(0.88,"#5e3d0a") // soft warm base glow
+  g.addColorStop(1.00,"#1c1102")
   ctx.fillStyle=g
   ctx.fillRect(0,0,w,h)
-  // Vertical frozen drip thickness & trapped bubble shadows refracting the candle light.
+  // Vertical frozen melt-drip & trapped bubble refraction streaks through the honey-gold glow.
   for(let i=0;i<150;i++){
-   const x=R()*w,y=h*(0.36+R()*0.50),rx=3+R()*12,ry=8+R()*28
-   ctx.fillStyle=R()<0.58?"rgba(0,0,0,0.28)":"rgba(255,216,130,0.16)"
+   const x=R()*w,y=h*(0.34+R()*0.52),rx=3+R()*11,ry=8+R()*28
+   ctx.fillStyle=R()<0.52?"rgba(0,0,0,0.20)":"rgba(255,248,200,0.22)"
    ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,PI*2);ctx.fill()
   }
  },{srgb:true})
@@ -1331,56 +1331,85 @@ export function frostedIceLanternGeo(){
 // Separate opaque inner ivory tallow candle + wick + bright glowing teardrop flame
 // rendered BEFORE the translucent lake-ice shell so the real warm flame shines clearly
 // right through the frosted ice wall and is directly visible inside the hollow cavity!
+// Soft radial honey-gold snow-glow texture for the warm candlelight pool around each lantern's foot.
+let snowGlowTexCache
+export function iceLanternSnowGlowTexture(){
+ if(snowGlowTexCache)return snowGlowTexCache
+ snowGlowTexCache=makeCanvas(256,256,(ctx,w,h)=>{
+  const cx=w/2,cy=h/2,r=w/2
+  const g=ctx.createRadialGradient(cx,cy,r*0.08,cx,cy,r)
+  g.addColorStop(0.00,"rgba(255,222,126,0.72)")
+  g.addColorStop(0.28,"rgba(248,196,88,0.48)")
+  g.addColorStop(0.62,"rgba(218,154,50,0.18)")
+  g.addColorStop(1.00,"rgba(0,0,0,0.00)")
+  ctx.fillStyle=g
+  ctx.fillRect(0,0,w,h)
+ },{srgb:true})
+ return snowGlowTexCache
+}
+
 let lanternCoreGeoCache
 export function iceLanternCoreGeo(){
  if(lanternCoreGeoCache)return lanternCoreGeoCache
  const parts=[]
 
- // 1. Cream tallow candle stub sitting on the inner ice floor (y = 0.062..0.168),
- // vertex-shaded warm amber-ivory at the melted top pool down to shaded cream at base.
- const wax=new T.CylinderGeometry(0.031,0.035,0.106,14)
- wax.translate(0,0.115,0)
+ // 1. Turned cream tallow candle stub with softly dished melted wax pool on top (y = 0.062..0.172).
+ // Designed to be multiplied by HDR material color (~4.2, 3.8, 3.0) so the melted top pool glows
+ // bright warm cream-gold from above while the lower wax stays warm shaded ivory (never dark grey!).
+ const waxPts=[
+  new T.Vector2(0.001,0.062),
+  new T.Vector2(0.038,0.062),
+  new T.Vector2(0.036,0.118),
+  new T.Vector2(0.034,0.162),
+  new T.Vector2(0.030,0.172), // soft rounded melted candle rim
+  new T.Vector2(0.020,0.165), // concave sunlit melted tallow pool
+  new T.Vector2(0.001,0.163)
+ ]
+ const wax=new T.LatheGeometry(waxPts,16)
  wax.computeVertexNormals()
- const waxNon=ensureNonIndexedColored(wax,0xffffff,(_,py)=>{
-  const u=max(0,min(1,(py-0.062)/0.106))
-  return 0.45+0.55*u
- })
- // Tint wax warm cream-amber (brighter golden wax glow right beneath the flame).
+ const waxNon=ensureNonIndexedColored(wax,0xffffff)
  const wc=waxNon.attributes.color,wp=waxNon.attributes.position
  for(let i=0;i<wp.count;i++){
-  const u=max(0,min(1,(wp.getY(i)-0.062)/0.106))
-  wc.setXYZ(i, 0.56+0.44*u, 0.44+0.44*u, 0.30+0.26*u)
+  const px=wp.getX(i),py=wp.getY(i),pz=wp.getZ(i)
+  const rad=Math.hypot(px,pz)
+  const u=max(0,min(1,(py-0.062)/0.110))
+  // Bright translucent golden-ivory top pool right beneath the flame (especially near wick!)
+  const topPool=py>0.156?(1-min(1,rad/0.036))*0.34+0.18:0
+  const r=min(0.88,0.18+0.34*u*u+topPool)
+  const g=min(0.80,0.14+0.29*u*u+topPool*0.88)
+  const b=min(0.58,0.09+0.18*u*u+topPool*0.58)
+  wc.setXYZ(i,r,g,b)
  }
  parts.push(waxNon)
  wax.dispose()
 
- // 2. Tiny charred cotton wick rising out of the melted wax pool.
- const wick=new T.CylinderGeometry(0.0028,0.0032,0.016,6)
- wick.translate(0,0.172,0)
+ // 2. Tiny charred cotton wick rising cleanly from the melted tallow pool.
+ const wick=new T.CylinderGeometry(0.0026,0.0032,0.015,6)
+ wick.translate(0,0.170,0)
  wick.computeVertexNormals()
- parts.push(ensureNonIndexedColored(wick,0x2a1b10))
+ parts.push(ensureNonIndexedColored(wick,0x140d08))
  wick.dispose()
 
- // 3. Sculpted glowing candle flame teardrop (y = 0.174..0.282, centered right in the lantern belly!).
- // Vertex-colored incandescent white-gold heart -> bright honey yellow -> warm orange flame tip.
+ // 3. Sculpted glowing candle flame teardrop (y = 0.172..0.304, radius 0.031 m): clearly visible
+ // both from above and through the frosted ice wall, HDR bright yellow-white at the heart!
  const flPts=[
-  new T.Vector2(0.001,0.174),
-  new T.Vector2(0.015,0.184),
-  new T.Vector2(0.025,0.206),
-  new T.Vector2(0.022,0.236),
-  new T.Vector2(0.012,0.264),
-  new T.Vector2(0.001,0.284)
+  new T.Vector2(0.001,0.172),
+  new T.Vector2(0.018,0.184),
+  new T.Vector2(0.031,0.212),
+  new T.Vector2(0.027,0.248),
+  new T.Vector2(0.014,0.282),
+  new T.Vector2(0.001,0.304)
  ]
- const flame=new T.LatheGeometry(flPts,14)
+ const flame=new T.LatheGeometry(flPts,16)
  flame.computeVertexNormals()
  const flNon=ensureNonIndexedColored(flame,0xffffff)
  const fc=flNon.attributes.color,fp=flNon.attributes.position
  for(let i=0;i<fp.count;i++){
-  const u=max(0,min(1,(fp.getY(i)-0.174)/0.110))
-  // Base blue-white wick glow -> incandescent cream-white core -> golden orange tip.
+  const u=max(0,min(1,(fp.getY(i)-0.172)/0.132))
+  // Incandescent bright yellow-white core -> luminous honey-gold upper flame (never dark or red!).
   const r=1.0
-  const g=u<0.45 ? 0.92+0.07*(1-abs(u-0.25)*3) : max(0.42, 0.96-(u-0.45)*0.98)
-  const b=u<0.35 ? 0.72+0.24*(1-u/0.35) : max(0.08, 0.70-(u-0.35)*1.05)
+  const g=u<0.65 ? 0.99-u*0.08 : max(0.76, 0.94-(u-0.65)*0.52)
+  const b=u<0.55 ? 0.92-u*0.26 : max(0.32, 0.78-(u-0.55)*1.02)
   fc.setXYZ(i,r,g,b)
  }
  parts.push(flNon)

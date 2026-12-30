@@ -1333,7 +1333,7 @@ const pads=makePad(g,{settings,save,note,btn,modal,press,turn,cycle,plan,trigger
  wake(){sound.unlock();if(muted||!view)return;muted=setTimeout(()=>{if(sound.ctx&&sound.ctx.state!=='running')note('Click the mouse once to turn the sound on')},2500)}})
 const ledger=makeLedger(g,{page:()=>menuPage,tab:()=>tab,resume,pack,journal,realm:()=>ocean.realm(),map:()=>openBook()})
 const soar=g.soar=later(()=>import('./soar.js').then(m=>m.makeSoar(g,{send,note,modal,btn,mode,lock,pause,resume,fullscreen,page:k=>menuPage=k,book:()=>openBook(),ocean:()=>ocean,sound:k=>sound.play(k,.6),
- release(){keys.clear();mouseDown=guard=false;g.aim=false}})),{values:['on','body'],waits:['start','go','trigger'],rest:{ending:()=>'',choices:()=>''}})
+ release(){keys.clear();mouseDown=guard=false;g.aim=false}})),{values:['on','body','approach'],waits:['start','go','trigger'],rest:{ending:()=>'',choices:()=>''}})
 let deferredQueued=false
 function preloadDeferred(){
  if(deferredQueued)return;deferredQueued=true

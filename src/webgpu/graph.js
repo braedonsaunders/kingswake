@@ -163,6 +163,9 @@ export function frameGraph({renderer,timed,has}){
    for(const name of s.uses[0])if(nodes.has(name))bind(name,nodes.get(name))
   }
   const context={renderer,read,write,frame}
+  // Timestamp results arrive several frames later. Keep them with
+  // the camera position and CPU work of the frame that issued them.
+  const trace=import.meta.env?.VITE_DIAG&&renderer.traceFrame
   for(const p of order){
    const t=stats.get(p.name)
    timer?.begin()
@@ -170,7 +173,7 @@ export function frameGraph({renderer,timed,has}){
    try{if(p.kind==='compute')p.run(context);else p.draw(context)}
    finally{
     t.cpu=performance.now()-start
-    timer?.end().then(result=>{t.gpu=result?.delta??null})
+    timer?.end().then(result=>{t.gpu=result?.delta??null;if(trace)trace[p.name]=t.gpu})
    }
   }
  }
