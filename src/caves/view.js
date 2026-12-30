@@ -654,7 +654,7 @@ function gneiss(c,lamps,lampCols,exterior=false){
   const e=mList[i];mouths[i].set(e[0],e[1],e[2],e[3])
  }
  const poolY=c.pools?.[0]?.y??-999
- return caveStone(lamps,lampCols,mouths,poolY,exterior)
+ return caveStone(lamps,lampCols,mouths,poolY,exterior,!!c.pools?.[0]?.clear)
 }
 
 export function underground(scene,chart,g){
