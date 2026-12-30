@@ -151,3 +151,28 @@ test('Short wakes stop at their own stern without a strip between ships',()=>{
  check(17)
  trails.film.dispose()
 })
+
+test('a kick leaves a short track along the swim, with no hull spray or wake across a jump',()=>{
+ let film
+ const trails=makeTrails({
+  getRenderTarget(){},getClearAlpha(){},getClearColor(){},setClearColor(){},setRenderTarget(){},clear(){},
+  render(scene){film=scene.children[0].geometry}
+ },'high',{},()=>{throw Error('a swimmer has no bow')})
+ const eye={x:0,z:0}
+ const move=(t,x)=>{
+  trails.swim(8,x,0,t)
+  return trails.update(t,eye)
+ }
+ assert.equal(move(0,0).length,0)
+ assert.equal(move(.1,0).length,0)
+ for(let i=1;i<=35;i++)move(.1+i*.1,i*.29)
+ const [track]=move(3.7,10.44)
+ assert.ok(track.swimmer&&track.list.length>8)
+ assert.equal(track.yaw,Math.PI/2)
+ assert.ok(track.duration<=3.2)
+ assert.equal(film.attributes.c.getY(0),-1)
+ assert.equal(move(3.8,14)[0].x,10.44)
+ assert.equal(move(3.9,14.28)[0].list.length,1)
+ assert.equal(trails.update(7.5,eye).length,0)
+ trails.film.dispose()
+})

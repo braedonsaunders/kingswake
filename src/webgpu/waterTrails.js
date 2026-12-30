@@ -28,7 +28,9 @@ export function wakeMaterial(){
  })
  const paint=Fn(()=>{
   abs(row).greaterThan(.5).discard()
-  const x=abs(k.x).toVar(),d=k.y.toVar(),age=k.z.toVar(),drive=k.w.toVar(),v=max(q.x,.3).toVar(),hb=q.y.toVar(),L=q.z.toVar(),wheels=q.w.toVar(),life=w.toVar()
+  // The neighbouring pixels used for the slope can lie just ahead
+  // of the first row. Their extrapolated age must also have a square root.
+  const x=abs(k.x).toVar(),d=k.y.toVar(),age=max(k.z,0).toVar(),drive=max(k.w,0).toVar(),v=max(q.x,.3).toVar(),hb=q.y.toVar(),L=q.z.toVar(),wheels=q.w.toVar(),life=w.toVar()
   const end=sub(1,smoothstep(.5,1,age.div(life))).toVar(),reach=L.mul(4.5).add(10).toVar()
   // Her own shape, bow to stern.
   const ship=smoothstep(4.55,9,L).toVar(),along=d.div(L).toVar()
@@ -80,6 +82,19 @@ export function wakeMaterial(){
   // Feather the stern shadow. A hard end to the last strip used to
   // print a rectangle even under a stationary paddle boat.
   const shade=sub(1,smoothstep(.78,1,d.div(L))).mul(sub(1,smoothstep(side.mul(.55),side.add(.95),x))).mul(smoothstep(0,.16,d.div(L))).toVar()
+  // A swimmer leaves a small pressure wave at the shoulders and
+  // broken bubbles at the kick. The two feet share one narrow trail.
+  If(wheels.lessThan(0),()=>{
+   const fast=smoothstep(.54,3.95,v),behind=smoothstep(.52,1.12,along)
+   const tail=age.mul(-1.15).exp().mul(smoothstep(1.4,8,d).oneMinus())
+   const width=age.sqrt().mul(.2).add(.19)
+   const kick=bell(k.x.add(eddy.mul(.4)).div(width)).mul(behind,tail)
+   const stroke=smoothstep(.31,.68,fine.mul(.67).add(lump.mul(.44)))
+   froth.assign(kick.mul(stroke,fast.mul(.71).add(.08)))
+   const arms=bell(x.sub(d.mul(.31).add(.16)).div(.19)).mul(smoothstep(.01,.42,d),tail)
+   h.assign(arms.mul(feather,.047).add(kick.mul(fine.sub(.46),.13)).mul(drive))
+   shade.assign(0);V.assign(0)
+  })
   // A wake should only tilt a facet by a few degrees. In a turn the
   // strip folds over itself and screen derivatives can grow unbounded.
   const slope=vec2(dFdx(h.mul(end)),dFdy(h.mul(end))).div(texel).toVar()
