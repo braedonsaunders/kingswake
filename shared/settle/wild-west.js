@@ -1503,5 +1503,80 @@ export default [
   finds:[],
   people:[],
   jobs:[]
+ },
+
+ {id:'the-beaver-pond',size:'stop',kind:'Quiet pond',on:'shore',
+  name:'The Beaver Pond',x:-26660,z:13220,yaw:-1.57,r:28,wild:true,
+  text:'Still dark water pooled behind a mossy bank in deep timber. Across the pond, a wooded granite slope catches the evening sun.',
+  sight:[[0,26,14]],
+  buildings:[],
+  props:[
+   {id:'pond-bench',type:'bench',x:0,z:3,a:0},
+   {type:'stones',x:4.2,z:1.5,a:.3}
+  ],
+  paths:[
+   [0,-14,0,4,1.1]
+  ],
+  doings:[
+   {id:'pond-seat',do:'sit',x:-2.2,z:5.6,a:0,y:.22,label:'Sit above the still pond',
+    lines:[
+     'Circles widen from a rising trout and smooth out again before they reach the reeds.',
+     'Cool spruce shade behind you, warm light on the far rock bank.'
+    ],
+    night:'Tree frogs answer each other from opposite ends of the pond.'}
+  ],
+  finds:[],
+  people:[],
+  jobs:[]
+ },
+
+ {id:'the-fireweed-burn',size:'stop',kind:'Inlet bank',on:'shore',
+  name:'The Cattail Reach',x:-24320,z:12140,yaw:1.57,r:28,wild:true,
+  text:'A low mossy bank tucked behind tall cattails and sweetgale on a calm eastern inlet. Across the still water, sunlit spruce climbs the far bank.',
+  sight:[[0,26,14]],
+  buildings:[],
+  props:[
+   {id:'burn-bench',type:'bench',x:0,z:2.5,a:0},
+   {type:'stones',x:-4.4,z:1.2,a:.5}
+  ],
+  paths:[
+   [0,-14,0,3.5,1.1]
+  ],
+  doings:[
+   {id:'burn-seat',do:'sit',x:2.2,z:5.2,a:0,y:.22,label:'Sit behind the cattails',
+    lines:[
+     'Cattail heads nod in the light breeze while the calm inlet holds the sky.',
+     'Sweetgale and warm marsh water scent the air beside the bench.'
+    ],
+    night:'Mist lifts in thin white ribbons off the calm inlet below.'}
+  ],
+  finds:[],
+  people:[],
+  jobs:[]
+ },
+
+ {id:'still-bay-shelf',size:'stop',kind:'Granite point',on:'shore',
+  name:'Still Bay Shelf',x:-18740,z:12500,yaw:-1.57,r:28,wild:true,
+  text:'A broad flat shelf of bare Shield granite sloping clean into deep western water. Far across the bay, pines stand sharp against the sky.',
+  sight:[[0,26,14]],
+  buildings:[],
+  props:[
+   {id:'shelf-bench',type:'bench',x:0,z:2.5,a:0},
+   {type:'stones',x:4.6,z:1.4,a:.2}
+  ],
+  paths:[
+   [0,-14,0,3.5,1.1]
+  ],
+  doings:[
+   {id:'shelf-seat',do:'sit',x:-2.2,z:5.4,a:0,y:.2,label:'Sit on the granite shelf',
+    lines:[
+     'Bare stone holds the afternoon warmth long after the wind drops off the water.',
+     'Clear deep water laps twice against the shelf and falls still.'
+    ],
+    night:'The long western water holds a pale band of sky after the woods go black.'}
+  ],
+  finds:[],
+  people:[],
+  jobs:[]
  }
 ]
