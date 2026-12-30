@@ -29,6 +29,7 @@ import {quickFood} from '../shared/consume.js'
 import {cabinOffer} from './cabinUse.js'
 import {inEngine,inRoom,ladderSide,shipLocal} from '../shared/cabins.js'
 import {gangway,atWheel,canBoard} from '../shared/gangway.js'
+import {canTrade} from '../shared/barter.js'
 import {friendly,wayUp} from '../shared/crewmates.js'
 import {pairConfig,pairOfferFor,pairSpotLabel,pairBarOpen} from '../shared/pair.js'
 import {siteById} from '../shared/sites.js'
@@ -485,7 +486,7 @@ export async function crossing(g,view,api){
   if(!danger&&!q.swim&&!q.row&&g.barter){
    const pending=g.barter.pending()
    for(const o of g.players||[]){
-    if(o.id===g.p.id||!o.travel||o.down||!(o.hp>0))continue
+    if(o.id===g.p.id||!o.travel||!canTrade(o))continue
     if((o.travel.deck?.id||null)!==(q.deck?.id||null))continue
     const d=distance(o.travel,q),inc=pending?.other===o.id,both=d<=6&&g.jobs?.invited().find(k=>k.by===o.id)
     if(both)add(1.4,o.travel,{focus:true,text:'Join '+o.name+' <em class="tale">'+both.title+'</em>',go:()=>g.jobs.join(both.id)})

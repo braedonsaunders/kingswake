@@ -1,6 +1,8 @@
 // Player-to-player trading rules shared by server and client.
 import {cargoKeys,cargoNames} from './goods.js'
 
+// A flyer still has a safe place on the ground. Nobody is there to trade.
+export const canTrade=p=>!!p&&p.hp>0&&!p.down&&!p.flight&&!p.soar&&!(p.justice?.until>0&&p.justice.boards)
 export const barterRange=12
 export const barterBreakRange=15
 export const tradableKeys=['gold',...cargoKeys]
