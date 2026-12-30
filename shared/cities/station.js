@@ -74,7 +74,8 @@ export function glasshouse(footprint){
  streetCounters(street,marks,origin,open)
  const publicHouse=street.find(b=>b.bay===47),light=street.find(b=>b.kiosk)
  const pub=from(publicHouse,0,publicHouse.d/2-publicHouse.walk+1)
- const band={x:pub.x-origin.x,z:pub.z-origin.z,r:39,v:.78,get night(){return publicHouse.plot.gone?null:['alehouse','lastcup']}}
+ const tunes=['alehouse','lastcup']
+ const band={x:pub.x-origin.x,z:pub.z-origin.z,r:39,v:.78,get night(){return open()&&!publicHouse.plot.gone?tunes:null}}
  const lamp=from(light,3,.51)
  const argument={id:'argument',label:'The last customer',x:lamp.x-origin.x,z:lamp.z-origin.z,when:(book,night)=>open()&&!light.plot.gone&&night,talk:{name:'The last customer',nodes:{
   first:{text:'Would you tell that lighthouse to quit winking at me? I’m a married man.',choices:[

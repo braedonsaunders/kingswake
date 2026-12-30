@@ -304,7 +304,14 @@ test('from the middle of the street a crowd meets the newsboys and the last cust
   assert.ok(day.some(p=>p.as==='lad'&&p.prop==='books'))
  }
  assert.ok(seen(1830,true).some(p=>p.clip==='fiddle'))
- assert.ok(s.site.band.night.length)
+ const {hearPlaces}=await import('../src/audioPlaces.js')
+ const band=s.site.band,door={x:s.x+band.x,z:s.z+band.z}
+ const hear=night=>hearPlaces(door,{w:{}},{put(){},night,storm:0,open:1})
+ assert.deepEqual(hear(1).tracks,band.night)
+ assert.equal(hear(0),null)
+ const chairs=[]
+ platformShift(s,false,753,(id,p,a,as,clip)=>{if(id>=1996&&id<=2004)chairs.push(clip)})
+ assert.deepEqual(chairs.sort(),['dine','dine','sit','sit'])
  assert.ok(!s.argument.when({},false)&&s.argument.when({},true))
 })
 test('each return desk sells its own second special after a question',()=>{

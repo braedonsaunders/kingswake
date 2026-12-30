@@ -12,6 +12,7 @@ import * as T from 'three'
 import {cities} from '../shared/cities/blocks.js'
 import {from} from '../shared/plan.js'
 import {seeded} from '../shared/rules.js'
+import {isNight} from '../shared/talk.js'
 import {hourOf} from '../shared/attend.js'
 import {outfit} from './wardrobe.js'
 import {atmosphere} from './portsAir.js'
@@ -281,7 +282,7 @@ function district(s,scene,chart,palette,stage,quality){
 // Council and market keep different hours from the quay. The actor
 // handles go back to the same pool as the people in the harbour towns.
 function assembly(s,site,throng,chart,eye,time,steam,rail){
- const hour=hourOf(time),night=hour>1480||hour<0,used=new Set()
+ const hour=hourOf(time),night=s.rails?isNight(time):hour>1480||hour<0,used=new Set()
  let arrivals=0
  const place=(i,p,a,as,clip,held)=>{
   if(range(eye,p)>66)return
