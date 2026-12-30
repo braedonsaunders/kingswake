@@ -1,6 +1,7 @@
 import * as T from 'three/webgpu'
-import {Fn,If,Loop,vec3,vec4,float,uniform,uniformArray,texture,varying,uv,positionGeometry,positionView,normalGeometry,
+import {Fn,If,Loop,vec3,vec4,float,uniform,uniformArray,texture,varying,uv,positionGeometry,positionWorld,positionView,normalGeometry,
  normalViewGeometry,mix,max,smoothstep} from 'three/tsl'
+import {lampScene} from './lightLamps.js'
 import {stoneMaps} from '../wildStone.js'
 
 function material(name,uniforms,fragment,options={}){
@@ -8,7 +9,7 @@ function material(name,uniforms,fragment,options={}){
  m.name=name
  m.fog=false
  m.uniforms=uniforms
- m.outputNode=Fn(()=>fragment(uniforms))()
+ m.outputNode=Fn(({scene})=>fragment(uniforms,lampScene(scene)))()
  return Object.assign(m,options)
 }
 const clock=()=>({time:uniform(0),day:uniform(1)})
@@ -123,7 +124,7 @@ function stone(p,land,exterior,poolY){
  return {base,N,cloud,grit,rock,fine,mica,wet}
 }
 
-function cavern(u){
+function cavern(u,local){
  const {eye,eyeOff,torch,day,time,exterior,poolY,mouths,skySpot:spot}=u
  const p=positionGeometry,land=normalGeometry.normalize(),V=eye.sub(p).normalize()
  const {base,N,cloud,grit,rock,fine,mica,wet}=stone(p,land,exterior,poolY)
@@ -168,7 +169,8 @@ function cavern(u){
   col.addAssign(point(spot.xyz.add(vec3(0,7.5,0)).sub(p)).mul(bounce,day.mul(16).add(4.5),spot.w))
  })
  const flick=time.mul(11.3).sin().mul(.04).add(1,time.mul(26.7).sin().mul(.025))
- col.addAssign(point(eye.add(eyeOff).sub(p)).mul(vec3(1,.55,.2),torch,flick))
+ const carried=local?local.shadows.carried(positionWorld,N):1
+ col.addAssign(point(eye.add(eyeOff).sub(p)).mul(vec3(1,.55,.2),torch,flick,carried))
  eachLight(u,(lamp,tint)=>{
   col.addAssign(point(lamp.xyz.sub(p)).mul(tint,lamp.w,tint.r.greaterThan(.8).select(flick,1)))
  })
