@@ -1,4 +1,5 @@
 import {DataTexture,DataUtils,Vector4,RGBAFormat,HalfFloatType,LinearFilter} from 'three/webgpu'
+import {firstCrossing} from '../../shared/seaShelter.js'
 import {seaGrid,spacing} from '../../shared/seaState.js'
 
 const {sin,cos,atan2,floor,round,min,max}=Math
@@ -13,19 +14,19 @@ export function seaField(){
  const map=new DataTexture(pixels,size,size,RGBAFormat,HalfFloatType)
  map.magFilter=map.minFilter=LinearFilter
  const window=new Vector4(0,0,scale,scale)
- let left,top,last,speed,yaw,hours
- function update(x,z,time,weather){
+ let left,top,last,speed,yaw,hours,capped
+ function update(x,z,time,weather,first=false){
   const i=round(x/spacing)-radius,j=round(z/spacing)-radius
   window.x=(x/spacing-i+.5)/size
   window.y=(z/spacing-j+.5)/size
   const clock=weather?null:time
-  if(left===i&&top===j&&last===clock&&speed===weather?.speed&&yaw===weather?.yaw&&hours===weather?.hours)return
-  left=i;top=j;last=clock;speed=weather?.speed;yaw=weather?.yaw;hours=weather?.hours
+  if(capped===first&&left===i&&top===j&&last===clock&&speed===weather?.speed&&yaw===weather?.yaw&&hours===weather?.hours)return
+  capped=first;left=i;top=j;last=clock;speed=weather?.speed;yaw=weather?.yaw;hours=weather?.hours
   const at=seaGrid(time,weather)
   let k=0
   for(let b=0;b<size;b++)for(let a=0;a<size;a++){
    const {height,period,direction}=at(i+a,j+b)
-   pixels[k++]=half(height);pixels[k++]=half(period)
+   pixels[k++]=half(first?min(height,firstCrossing((i+a)*spacing,(j+b)*spacing)):height);pixels[k++]=half(period)
    pixels[k++]=half(sin(direction));pixels[k++]=half(-cos(direction))
   }
   map.needsUpdate=true

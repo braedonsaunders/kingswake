@@ -17,13 +17,13 @@ export function lakeMotion(chart,quality,u,fft){
   spectrum:{value:fft.texture},axes:{value:axes},seaPower:{value:0},swash:{value:new T.Vector4()}
  })
  let last=-Infinity,cx=0,cz=0,clock,phase=0,sea,goal,angle=0
- function update(camera,t,world){
+ function update(camera,t,world,first=false){
   const {x,z}=camera.position,dx=x-cx,dz=z-cz
   const jump=clock==null||hypot(dx,dz)>180||Math.abs(t-clock)>2||Math.abs(world-last)>5
   const dt=jump?0:t-clock,blend=jump?1:1-exp(-Math.abs(dt)*.65)
   if(jump||Math.abs(world-last)>.5||Math.abs(x-sea.x)+Math.abs(z-sea.z)>16){
    last=world
-   field.update(x,z,last)
+   field.update(x,z,last,undefined,first)
    sea=field.sample(x,z)
    sea.x=x;sea.z=z
    sea.depth=max(1.25,chart.sounding?.(x,z)||-chart.height(x,z))
@@ -34,7 +34,7 @@ export function lakeMotion(chart,quality,u,fft){
    // its own significant height, including in the lee of an island.
    const short=min(.44,fft.shortHeight/max(.001,sea.height))
    goal=components({...sea,height:1},short,quality)
-  }else field.update(x,z,last)
+  }else field.update(x,z,last,undefined,first)
   angle=jump?sea.direction:angle+Math.atan2(sin(sea.direction-angle),cos(sea.direction-angle))*blend
   u.wind.value.set(sin(angle),-cos(angle))
   // A short steep sea in a squall spills even at half a metre.

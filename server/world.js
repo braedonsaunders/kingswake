@@ -90,7 +90,7 @@ import {distance,plans,crafts,talents,afford} from '../shared/rules.js'
 const fresh=()=>({time:0,serial:0})
 const skill=(p,k,v=1)=>{p.skills[k]+=v}
 const known=(table,key)=>typeof key==='string'&&Object.hasOwn(table,key)
-const initPlayer=(id,name)=>({id,name,...newPockets(),hp:100,food:100,gear:{},perks:{},skills:{logging:0,mining:0,building:0,sailing:0,fighting:0},tool:'axe',guard:false})
+const initPlayer=(id,name)=>({id,name,firstWatch:3600,...newPockets(),hp:100,food:100,gear:{},perks:{},skills:{logging:0,mining:0,building:0,sailing:0,fighting:0},tool:'axe',guard:false})
 
 export const stepTime=.1
 export class World{
