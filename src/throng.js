@@ -24,7 +24,9 @@ import {lightData} from './webgpu/lightField.js'
 import {warmHat,hatFor,hatWeather,rack,capAll,capNo,crownOf,setOf,wearHat} from './hats.js'
 import {single,has} from './props.js'
 import {coatOf} from './beasts.js'
-import {warmPlane} from './dealers.js'
+import {catCoat} from './cat.js'
+import {dogCoat} from './dog.js'
+import {coated,warmPlane} from './dealers.js'
 import {makeCarried} from './carried.js'
 import {attend,partsOf,chooseGesture} from './greetings.js'
 import {pace} from './optics.js'
@@ -168,10 +170,12 @@ const grips={
 }
 for(const name of rack)grips['hat_'+name]={on:HEAD,fit:setOf(name)}
 // The few tools the library has no model of.
+const basketCloth=new T.MeshStandardMaterial({name:'Wicker',vertexColors:true,roughness:.82,side:T.DoubleSide})
+const iron=new T.MeshStandardMaterial({name:'Tool',vertexColors:true,roughness:.78})
 const made=new Map(),wood=[.19,.115,.062],ash=[.31,.215,.125],steel=[.2,.21,.225]
 function shape(name){
  if(made.has(name))return made.get(name)
- if(name==='handbasket'){const g=wicker();g.computeBoundingSphere();g.computeBoundingBox();g.userData.shared=true;made.set(name,{g,m:new T.MeshStandardMaterial({name:'Wicker',vertexColors:true,roughness:.82,side:T.DoubleSide})});return made.get(name)}
+ if(name==='handbasket'){const g=wicker();g.computeBoundingSphere();g.computeBoundingBox();g.userData.shared=true;made.set(name,{g,m:basketCloth});return made.get(name)}
  if(name==='log'||name==='plank'){const g=name==='log'?logShape():plankShape();g.computeBoundingSphere();g.computeBoundingBox();g.userData.shared=true;made.set(name,{g,m:timberSkin().material});return made.get(name)}
  const parts=[],put=(g,c,m)=>{const n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++){const k=.86+.28*((i*7919%97)/97);a.set([c[0]*k,c[1]*k,c[2]*k],i*3)}g.setAttribute('color',new T.BufferAttribute(a,3));g.deleteAttribute('uv');if(m)g.applyMatrix4(m);parts.push(g.index?g.toNonIndexed():g)}
  const rod=(a,b,r,R,c,n=7)=>{const p=new T.Vector3(...a),q=new T.Vector3(...b),d=q.clone().sub(p),g=new T.CylinderGeometry(R,r,d.length(),n);put(g,c,new T.Matrix4().compose(p.add(q).multiplyScalar(.5),new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.normalize()),new T.Vector3(1,1,1)))}
@@ -211,7 +215,7 @@ function shape(name){
  const count=parts.reduce((n,g)=>n+g.attributes.position.count,0),g=new T.BufferGeometry()
  for(const [k,w] of [['position',3],['normal',3],['color',3]]){const a=new Float32Array(count*w);let o=0;for(const p of parts){a.set(p.attributes[k].array,o);o+=p.attributes[k].array.length}g.setAttribute(k,new T.BufferAttribute(a,w))}
  g.computeBoundingSphere();g.computeBoundingBox();g.userData.shared=true
- const m=new T.MeshStandardMaterial({name:'Tool',vertexColors:true,roughness:.78});made.set(name,{g,m});return made.get(name)
+ made.set(name,{g,m:iron});return made.get(name)
 }
 function piece(name){const s=shape(grips[name]?.of||name);if(s){const root=new T.Group(),m=new T.Mesh(s.g,s.m);m.castShadow=m.receiveShadow=true;root.add(m);return root}const of=grips[name]?.of||name;return has(of)?single(of):null}
 const lay=new T.Matrix4(),shift=new T.Matrix4()
@@ -240,9 +244,9 @@ export function sayAt(at,v,r=1.5){
  return !!best
 }
 export function makeThrong(scene,{quality='balanced',room=160,close=quality==='low'?6.5:9,most=quality==='low'?3:quality==='high'?8:6,renderer=null}={}){
- const skin=livingBatches(scene,renderer,{fabric,crowdCloth,headSheet,coatOf,single,get bones(){return ledger()},now:crowdClock,wide:()=>sharedLight(renderer).shadows.wide.shadow.camera})
+ const coats=()=>[coatOf('horse'),coatOf('bear'),coatOf('beaver'),coated(coatOf('horse'),'chestnut'),dogCoat({name:'',coat:0}),catCoat(0)]
+ const skin=livingBatches(scene,renderer,{fabric,crowdCloth,headSheet,coats,warmHat,basketCloth,iron,single,get bones(){return ledger()},now:crowdClock,wide:()=>sharedLight(renderer).shadows.wide.shadow.camera})
  const root=new T.Group();root.name='Throng';root.matrixAutoUpdate=false;scene.add(root)
- if(skin)warmHat(root)
  let aircraft=skin&&warmPlane(root)
  // Group instanced meshes by shader so tree-order shadow passes keep one program bound.
  const bodyRoot=new T.Group(),crownRoot=new T.Group(),thingRoot=new T.Group(),doubleRoot=new T.Group()

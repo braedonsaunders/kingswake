@@ -85,14 +85,20 @@ export function warmHat(root){
   const m=sample.children[0]
   if(!m)return
   m.frustumCulled=false
-  m.onBeforeRender=()=>{m._multiDrawCount=0}
-  m.onAfterRender=(r,s,c)=>{if(!c.sunEye&&!r._compilationPromises)sample.visible=false}
+  // Keep the batch for every loading pass, including the sun cameras.
+  m.onBeforeRender=m.onBeforeShadow=()=>{
+   m._multiDrawCount=1
+   m._multiDrawCounts[0]=0
+  }
  })
+ return sample
 }
 export function wearHat(group,kind,hat){
  const head=group.getObjectByName('head'),cut=group.children[0].material.userData.cut;if(!head||!cut)return null
  const o=stock([piece('hat_'+hat.name,0,0,0,hat.turn||0,1,hat.tint)]);o.visible=false;head.add(o)
- whenReady(()=>settled(o))
+ // The plain goods program is already live in every port. Only a hat
+ // worn in the cold needs the separate snow layer.
+ if(hatWeather(0)===2)whenReady(()=>settled(o))
  const set=()=>{if(!cut.marks?.eyes)return;lay(o,cut.marks,cut.sex,hat.name,hat.lean||0);o.scale.multiplyScalar(block(cut.marks,hat.name).s);o.visible=true};if(cut.ready)set();else cut.waiting.push(set)
  return o
 }

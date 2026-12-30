@@ -23,6 +23,13 @@ const place=()=>{
  positionPrevious.assign(attribute('atNow','vec3').add(attribute('motion','vec4').xyz))
  return attribute('atNow','vec3')
 }
+// All the animals of one kind share a graph. Keep their individual
+// markings on the object, including when the first coat was a sample.
+export function markings(...nodes){
+ const dyes=nodes.map(n=>n.value)
+ nodes.forEach((n,i)=>n.onObjectUpdate(({object})=>object.markings?.[i]??dyes[i]))
+ return dyes
+}
 function materialFor(o,store){
  const source=o.material,{mode,head}=o.living
  // A figure's userData includes the tailor's meshes, which must not be cloned.
@@ -69,7 +76,7 @@ export function livingBatches(scene,renderer,book){
   const {mode}=o.living,type=modes[mode],m=o.material
   if(mode===4)m.userData.portrait?.seat?.(m.side)
   const page=mode===4&&m.userData.portrait?.page
-  const key=page?'figure/'+page.maps[0].id+'/'+m.side+'/'+m.userData.uniforms.hairMap.value.id:mode<=1?type:mode<=3?type+(m.kw?.key.endsWith(' goods')?' goods':m.name==='Tool'?' tool':m.id):m.id
+  const key=page?'figure/'+page.maps[0].id+'/'+m.side+'/'+m.userData.uniforms.hairMap.value.id:mode<=1?type:mode<=3?type+(m.kw?.key.endsWith(' goods')?' goods':m.name==='Tool'||m.name==='Wicker'?m.name:m.id):m.id
   let b=batches.get(key)
   if(!b){
    const coat=mode===5&&m.defines.KW_COAT&&(m.kw?.key||'plain')
@@ -78,7 +85,7 @@ export function livingBatches(scene,renderer,book){
    if(coat){
     // The fur shader reads the material references at draw time. A new
     // species needs its own maps and tint, but the same shader graph.
-    mesh.coatNormal=m.normalMap
+    mesh.coatNormal=m.normalMap;mesh.markings=m.kw?.markings
     coats.set(coat,material)
     mesh.onBeforeRender=()=>{
      material.map=m.map
@@ -280,7 +287,7 @@ export function livingBatches(scene,renderer,book){
  }
  // The loading screen compiles the lake once. Give it both cuts of
  // clothing with neutral maps, before any tailor or portrait is ready.
- const warm=[]
+ const warm=[],hat=book.warmHat(root)
  for(const side of [FrontSide,DoubleSide]){
   const material=book.fabric({})
   material.side=material.shadowSide=side
@@ -289,7 +296,14 @@ export function livingBatches(scene,renderer,book){
  }
  warm.push(batch({living:{mode:0},material:book.crowdCloth('town')}).mesh)
  warm.push(batch({living:{mode:1,head:book.headSheet()},material:book.crowdCloth('heads')}).mesh)
- for(const kind of ['horse','bear','beaver'])warm.push(batch({living:{mode:5},material:book.coatOf(kind)}).mesh)
+ for(const material of book.coats())warm.push(batch({living:{mode:5},material}).mesh)
+ // A basket is double sided and woven in vertex colours. Neither
+ // the hanging lantern nor the packed hammer can warm that layout.
+ for(const source of [book.basketCloth,book.iron]){
+  const material=source.clone()
+  material.kw={key:'hung '+source.name}
+  warm.push(batch({living:{mode:3},material}).mesh)
+ }
  let sample=book.single('hammer')
  // Zero-index draws build the colour and shadow variants with exactly
  // the targets and lighting that will be used after the curtain lifts.
@@ -321,7 +335,8 @@ export function livingBatches(scene,renderer,book){
    b.mesh.visible=end>start
    b.mesh.geometry.setDrawRange(start,end-start)
   }
-  if(r.late?.all)warmPass()
+  hat.visible=!!r.late?.all
+  if(hat.visible)warmPass()
   root.visible=true
  }
  scene.onAfterRender=function(r,...args){
