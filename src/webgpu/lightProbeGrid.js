@@ -123,7 +123,7 @@ export function probeGrid(g,faces,quality){
  const centre=new T.Vector3(),anchor=uniform(centre).setGroup(renderGroup)
  const frame=new Float32Array(32+20*4),land=new Float32Array(width*width)
  const sampled=new Float32Array(frame.length)
- let state,old=-1,slice=0,remaining=0,surveyed=0,version,cave
+ let state,deferred=false,old=-1,slice=0,remaining=0,surveyed=0,version,cave
  function setup(renderer,depth){
   renderer.backend.createStorageAttribute(volume)
   const {backend}=renderer,{device}=backend
@@ -168,11 +168,15 @@ export function probeGrid(g,faces,quality){
   }
   return n
  }
- function update(renderer,eye,sun,lights,enabled){
+ function update(renderer,eye,sun,lights,enabled,lampsChanged=false){
   if(!state)state=setup(renderer,sun.maps.near.depthTexture)
   if(!state.gather)return
   const {device,params,voxels,terrain,walls,gather,target}=state
   const jump=old<0||centre.distanceToSquared(eye)>64
+  // Leave the lamp atlas this frame when its casters change. A moving
+  // lantern must not starve the probes, and a new room needs light now.
+  deferred=lampsChanged&&!deferred&&!jump
+  if(deferred)return
   const moved=jump||centre.distanceToSquared(eye)>step*step*4
   if(moved){
    centre.copy(eye).divideScalar(step).round().multiplyScalar(step)

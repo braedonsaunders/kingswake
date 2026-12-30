@@ -257,17 +257,19 @@ test('The probe field updates one slice, reuses solid faces and resets after a j
  const faces={upload:()=>({positions:{},colours:{}}),revision:0,count:36}
  for(const [quality,width] of [['high',24],['balanced',16]]){
   const eye=new T.Vector3(-53,4,18),probes=probeGrid(g,faces,quality)
-  const draw=()=>probes.update(renderer,eye,sun,[],false)
+  const draw=busy=>probes.update(renderer,eye,sun,[],false,busy)
   draw()
   await new Promise(done=>setImmediate(done))
   const walls=['walls',1,1],slice=['gather',width/8,width/8]
   draw();draw()
   assert.deepEqual(calls.splice(0),['reset',walls,slice,'end',slice,'end'])
   faces.revision++
-  draw()
+  draw(true)
+  assert.deepEqual(calls,[])
+  draw(true)
   assert.deepEqual(calls.splice(0),[walls,slice,'end'])
   eye.z+=100
-  draw()
+  draw(true)
   assert.deepEqual(calls.splice(0),['reset',walls,slice,'end'])
   for(let i=1;i<width;i++)draw()
   assert.equal(calls.splice(0).length,2*(width-1))

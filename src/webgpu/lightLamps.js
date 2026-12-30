@@ -80,8 +80,8 @@ export function nearbyLamps(g){
  }
  function draw(renderer,eye,sun){
   blockers.update(eye)
-  shadows.update(renderer,clusters,hand?.intensity>0?hand:null,grid.value.w>0)
-  probes.update(renderer,eye,sun,lights,grid.value.w>0)
+  const redrawn=shadows.update(renderer,clusters,hand?.intensity>0?hand:null,grid.value.w>0)
+  probes.update(renderer,eye,sun,lights,grid.value.w>0,redrawn)
  }
  function shade(at,N,q,sky,dusk,fill,add){
   const mixIn=smoothstep(45,66,at.distance(cameraPosition)).oneMinus().toVar()
