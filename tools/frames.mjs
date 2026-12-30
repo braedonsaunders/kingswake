@@ -1,6 +1,8 @@
 // Repeatable frame-time benchmark across eight 20s trips at 1600x900 with 4x CPU throttle.
 // Usage:
 //   node tools/frames.mjs
+//   CPU=1 QUALITY=high SECS=60 TRIPS=deep-forest,horse-road,fly-low OUT_JSON=output/pace.json node tools/frames.mjs
+// JSON slowFrames pairs each interval over 25 ms with the work at its start.
 //   TRIPS=village,own-town SECS=20 CPU=4 QUALITY=balanced OUT_JSON=output/base.json SNAP_DIR=output/snaps node tools/frames.mjs
 process.env.VITE_DIAG='1'
 import {readFileSync,writeFileSync,mkdirSync,existsSync} from 'node:fs'
@@ -232,6 +234,7 @@ const instrInit=()=>{
   if(window.__tripStep)window.__tripStep(ts)
   if(!rec.on)return cb(ts)
   const r=window.KWR,gl=r?.isWebGLRenderer?r.getContext():null,st=gl?.__kwPerf,ext=st?.ext
+  const counters=st||rec.web
   const rf0=r?.info?.render?.frame??r?.info?.render?.calls??-1
   // Poll finished GPU timer queries.
   if(gl&&st&&ext){
@@ -247,7 +250,10 @@ const instrInit=()=>{
     gl.deleteQuery(q)
    }
   }
-  if(st)st.fCompiles=st.fCompileMs=st.fTexUp=st.fTexBytes=st.fBufUp=st.fBufBytes=0
+  if(counters){
+   counters.fCompiles=counters.fCompileMs=counters.fTexUp=counters.fTexBytes=counters.fBufUp=counters.fBufBytes=0
+   counters.labels=[]
+  }
   rec.partFrame={};rec.stack.length=0
   rec.renderShadowMs=rec.renderSceneMs=rec.renderPostMs=0
   rec.shadowCalls=rec.sceneCalls=rec.postCalls=0
@@ -286,7 +292,7 @@ const instrInit=()=>{
     rec.partCounts[k]=(rec.partCounts[k]||0)+1
    }
    let topParts=null
-   if(frameMs>33||cpuMs>18||(st?.fCompiles||0)>0){
+   if(frameMs>25||cpuMs>10||counters?.fCompiles||counters?.fTexUp){
     topParts=Object.entries(rec.partFrame).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,v])=>[k,+v.toFixed(2)])
    }
    rec.frames.push({
@@ -296,9 +302,10 @@ const instrInit=()=>{
     calls,tris,
     sCalls:rec.shadowCalls,wCalls:rec.sceneCalls,pCalls:rec.postCalls,
     heap,
-    sh:st?.fCompiles||0,shMs:+(st?.fCompileMs||0).toFixed(2),
-    texUp:st?.fTexUp||0,texB:st?.fTexBytes||0,
-    bufUp:st?.fBufUp||0,bufB:st?.fBufBytes||0,
+    pipelines:counters?.labels,buildMs:+(rec.partFrame['render.shaders']||0).toFixed(2),
+    sh:counters?.fCompiles||0,shMs:+(counters?.fCompileMs||0).toFixed(2),
+    texUp:counters?.fTexUp||0,texB:counters?.fTexBytes||0,
+    bufUp:counters?.fBufUp||0,bufB:counters?.fBufBytes||0,
     scale:+(window.kw?.renderScale||1).toFixed(3),
     top:topParts
    })
@@ -336,6 +343,64 @@ async function hookApp(page){
    }
    g.safe.seen=origSafe.seen
    g.__safeHooked=true
+  }
+  if(r?.isWebGPURenderer&&!r.__renderHooked){
+   const web=rec.web={},backend=r.backend,q=backend.device.queue
+   const builder=backend.createNodeBuilder
+   backend.createNodeBuilder=function(...args){
+    const node=builder.apply(this,args),build=node.build
+    node.build=function(...args){
+     if(!rec.on)return build.apply(this,args)
+     const t=performance.now()
+     try{return build.apply(this,args)}finally{
+      const ms=performance.now()-t
+      rec.partFrame['render.shaders']=(rec.partFrame['render.shaders']||0)+ms
+     }
+    }
+    return node
+   }
+   const prepare=g.scene.onBeforeRender
+   g.scene.onBeforeRender=function(...args){
+    const t=performance.now(),result=prepare.apply(this,args)
+    if(rec.on)rec.partFrame['render.prepare']=(rec.partFrame['render.prepare']||0)+performance.now()-t
+    return result
+   }
+   // Count pipeline requests and CPU submission time. Completion is asynchronous.
+   for(const key of ['createRenderPipeline','createComputePipeline']){
+    const create=backend[key]
+    backend[key]=function(...args){
+     if(!rec.on)return create.apply(this,args)
+     const start=performance.now(),o=args[0]
+     try{return create.apply(this,args)}finally{
+      web.labels.push(o.material?.kw?.key||o.material?.name||o.object?.name||o.name||key)
+      web.fCompiles++;web.fCompileMs+=performance.now()-start
+     }
+    }
+   }
+   const texture=q.writeTexture,buffer=q.writeBuffer
+   q.writeTexture=function(...args){
+    if(rec.on){web.fTexUp++;web.fTexBytes+=args[1].byteLength}
+    return texture.apply(this,args)
+   }
+   q.writeBuffer=function(...args){
+    if(rec.on){
+     const [,,data,at=0,n]=args,b=data.BYTES_PER_ELEMENT||1
+     web.fBufUp++;web.fBufBytes+=n==null?data.byteLength-at*b:n*b
+    }
+    return buffer.apply(this,args)
+   }
+   const render=r._renderScene
+   r._renderScene=function(scene,camera,...rest){
+    if(!rec.on)return render.call(this,scene,camera,...rest)
+    const c=r.info.render.drawCalls,t=performance.now()
+    const result=render.call(this,scene,camera,...rest)
+    const ms=performance.now()-t,draws=r.info.render.drawCalls-c
+    if(camera.sunEye){rec.renderShadowMs+=ms;rec.shadowCalls+=draws}
+    else if(scene===g.scene){rec.renderSceneMs+=ms;rec.sceneCalls+=draws}
+    else{rec.renderPostMs+=ms;rec.postCalls+=draws}
+    return result
+   }
+   r.__renderHooked=true
   }
   if(r?.isWebGLRenderer&&!r.__renderHooked){
    const origRender=r.render.bind(r)
@@ -376,6 +441,7 @@ async function startRec(page){
   }
   rec.startPrograms=r?.info?.programs?.length||0
   rec.startMissed=r?.late?.missed||0
+  if(rec.web)Object.assign(rec.web,{fCompiles:0,fCompileMs:0,labels:[]})
   rec.startTime=performance.now()
   rec.on=true
  })
@@ -430,9 +496,9 @@ async function stopRec(page){
    texMB:st?+((st.texBytes+st.rbBytes)/1048576).toFixed(2):0,
    bufMB:st?+(st.bufBytes/1048576).toFixed(2):0,
    memInfo:{...(r?.info?.memory||{})},
-   compiles:st?st.compiles-rec.startCompiles:0,
+   compiles:st?st.compiles-rec.startCompiles:rec.frames.reduce((n,f)=>n+f.sh,0),
    links:st?st.links-rec.startLinks:0,
-   compileMs:st?+(st.compileMs-rec.startCompileMs).toFixed(1):0,
+   compileMs:st?+(st.compileMs-rec.startCompileMs).toFixed(1):rec.frames.reduce((n,f)=>n+f.shMs,0),
    programsStart:rec.startPrograms,
    programsEnd:r?.info?.programs?.length||0,
    lateMissed:(r?.late?.missed||0)-rec.startMissed,
@@ -542,11 +608,11 @@ const trips={
  },
  'car-road':{
   label:'Road by car at full speed',
-  setup({world,p,w,ashore}){
+  setup({world,p,w,ashore},kind='car'){
    w.time=660;p.first={s:9};p.gold=200;p.ship.active=false;p.district=''
    const q={x:-22005.4,z:-889.6,yaw:.461,side:1}
    const {x,z}=ahead(q,0,-q.side*1.7)
-   w.province.vehicles={[++w.serial]:vehicle(w.serial,'car',p.id,{...q,y:world.atlas.height(q.x,q.z)})}
+   w.province.vehicles={[++w.serial]:vehicle(w.serial,kind,p.id,{...q,y:world.atlas.height(q.x,q.z)})}
    ashore(x,z,world.atlas.height(x,z),Math.atan2(q.x-x,z-q.z))
   },
   async prepare(v){
@@ -699,6 +765,9 @@ const trips={
  }
 }
 
+// Keep the eight standard runs comparable. The same road also has a riding check.
+trips['horse-road']={...trips['car-road'],label:'Road on horseback',setup:ctx=>trips['car-road'].setup(ctx,'horse')}
+
 async function runTrip(id){
  const t=trips[id]
  if(!t)throw Error('Unknown trip: '+id)
@@ -744,7 +813,10 @@ async function runTrip(id){
   const parts=Object.entries(data.partTotals)
    .map(([k,sum])=>({part:k,mean:+(sum/n).toFixed(2),max:+(data.partMax[k]||0).toFixed(2)}))
    .sort((a,b)=>b.mean-a.mean)
-  const spikes=[...frames].sort((a,b)=>b.frameMs-a.frameMs).slice(0,5)
+  // The gap ends at this callback. Its CPU work belongs to the next gap.
+  const intervals=frames.map((f,i)=>({...data.frames[i],frameMs:f.frameMs}))
+  const slowFrames=intervals.filter(f=>f.frameMs>25)
+  const spikes=intervals.sort((a,b)=>b.frameMs-a.frameMs).slice(0,5)
   const over33=frames.filter(f=>f.frameMs>33.33).length
   const over50=frames.filter(f=>f.frameMs>50).length
   const metric=(list,k)=>list.metrics.find(m=>m.name===k)?.value||0
@@ -784,7 +856,7 @@ async function runTrip(id){
    scaleStart:frames[0]?.scale||1,scaleEnd:frames.at(-1)?.scale||1,
    parts:parts.slice(0,12),
    topScene:data.topScene,
-   spikes,
+   spikes,slowFrames,
    errors:realErrors
   }
  }finally{
@@ -798,6 +870,10 @@ console.log(`frames.mjs  size=${W}x${H}  quality=${QUALITY}  cpu=${CPU}x  secs=$
 for(const id of WANT){
  const r=await runTrip(id)
  results.push(r)
+ if(OUT_JSON){
+  mkdirSync(resolve(OUT_JSON,'..'),{recursive:true})
+  writeFileSync(OUT_JSON,JSON.stringify(results,null,2))
+ }
  const gStr=r.gpuSupported&&r.gpuMs.p50?`gpu ${r.gpuMs.p50}/${r.gpuMs.p95}/${r.gpuMs.worst}ms`:'gpu n/a'
  console.log(`\n[${r.id}] ${r.label}  (${r.n} frames in ${r.secs}s, scale ${r.scaleStart}->${r.scaleEnd})`)
  console.log(`  frameMs p50/p95/p99/worst: ${r.frameMs.p50} / ${r.frameMs.p95} / ${r.frameMs.p99} / ${r.frameMs.worst} ms  (>25ms: ${r.over25}, >33ms: ${r.over33}, >50ms: ${r.over50})`)
@@ -834,11 +910,7 @@ for(const r of results){
  )
 }
 
-if(OUT_JSON){
- mkdirSync(resolve(OUT_JSON,'..'),{recursive:true})
- writeFileSync(OUT_JSON,JSON.stringify(results,null,2))
- console.log('Wrote',OUT_JSON)
-}
+if(OUT_JSON)console.log('Wrote',OUT_JSON)
 
 const allErrors=results.flatMap(r=>r.errors.map(e=>`[${r.id}] ${e}`))
 if(allErrors.length){

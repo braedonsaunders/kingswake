@@ -1,4 +1,4 @@
-import {field,seedAt} from './grove.js'
+import {field,seedAt} from './field.js'
 import {veins,outcrops,stands} from './resources.js'
 import {ports} from './harbors.js'
 

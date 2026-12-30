@@ -1,3 +1,5 @@
+import {at,field,seedAt} from './field.js'
+export {field,seedAt}
 import {caveClear} from './caves/index.js'
 import {track,posts} from './roads.js'
 // One jittered trial per survey cell. This is also the renderer's source
@@ -20,7 +22,7 @@ export const treeNames=['Eastern white pine','Paper birch','Sugar maple','Black 
 // Height against a full-grown stem, and thickness against its height.
 const tall=[1.5,.97,1.1,1.05,1.55,1.05,.95,1.08,.95,1.12,1.0,.8,1.35,.8,1.2,1.0]
 const stout=[.383,.192,.336,.25,.42,.24,.3,.25,.26,.2,.36,.27,.34,.24,.4,.24]
-const {floor,min,max,imul,hypot}=Math
+const {floor,min,max,hypot}=Math
 // How thick each kind is drawn at the chest, against its height, and for those that
 // are green to the ground: how high the lowest boughs hang and how far they reach.
 const bole=[.383,.192,.336,.25,.383,.192,.336,.25,.26,.2,.36,.27,.34,.24,.4,.22]
@@ -42,19 +44,6 @@ export function inBoughs(chart,q,felled={}){
  }
  return most
 }
-export function seedAt(i,j){
- let n=imul(i,0x7feb352d)^imul(j,0x846ca68b)^0x275b2c37
- n=imul(n^(n>>>16),0x21f0aaad)
- n=imul(n^(n>>>15),0x735a2d97)
- return (n^(n>>>15))>>>0
-}
-const at=(i,j)=>seedAt(i,j)/4294967296
-const ease=f=>f*f*(3-2*f)
-export function field(x,z){
- const i=floor(x),j=floor(z),a=ease(x-i),b=ease(z-j)
- return (1-b)*((1-a)*at(i,j)+a*at(i+1,j))+b*((1-a)*at(i,j+1)+a*at(i+1,j+1))
-}
-
 const reservations=new WeakMap()
 export function reserved(chart,x,z,pad=0,low=false){
  if(caveClear(x,z,pad,low)||track(x,z,low?.1:Math.min(4,pad+1))||siteCleared(x,z,pad,low))return true

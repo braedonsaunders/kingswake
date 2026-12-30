@@ -13,7 +13,6 @@ export function landTiles(scene,renderer,n,net,pit,roads,sky){
  const count=(n+1)**2+net.edge.length,capacity=384
  const slots=pool(capacity,'visible land tiles')
  const data=new T.StorageBufferAttribute(capacity*count,4,Uint32Array)
- const heights=new Float32Array(data.array.buffer)
  const field=storage(data,'uvec4').toReadOnly()
  const vertices=new Float32Array(count*3),normals=new Float32Array(count*3)
  for(let i=0;i<count;i++){
@@ -54,18 +53,12 @@ export function landTiles(scene,renderer,n,net,pit,roads,sky){
 
  const shown=new Map()
  function show(mesh){
-  const {geometry,position:{x,z},castShadow:shadow}=mesh
-  const {position,normal,groundA,groundB}=geometry.attributes
-  const a=new Uint32Array(groundA.array.buffer),b=new Uint32Array(groundB.array.buffer)
+  const {x,y,z,size,radius,castShadow:shadow}=mesh
   const slot=slots.take(1),start=slot*count
-  for(let i=0,k=start*4;i<count;i++,k+=4){
-   heights[k]=position.getY(i)
-   data.array[k+1]=(Math.round(normal.getX(i)*32767)&65535)|(Math.round(normal.getZ(i)*32767)<<16)
-   data.array[k+2]=a[i];data.array[k+3]=b[i]
-  }
+  data.array.set(mesh.packed,start*4)
+  mesh.packed=null
   data.addUpdateRange(start*4,count*4);data.needsUpdate=true
-  const size=position.getX(n),{radius,center}=geometry.boundingSphere
-  const pose=new T.Matrix4().makeScale(radius,radius,radius).setPosition(x+size/2,center.y,z+size/2)
+  const pose=new T.Matrix4().makeScale(radius,radius,radius).setPosition(x+size/2,y,z+size/2)
   const wrap=T.MathUtils.euclideanModulo
   const stem=[start,size,wrap(x,period),wrap(z,period)]
   const handle=stage.crowd(g,mat,[pose],{shadow,rigid:true,stem})
@@ -75,8 +68,10 @@ export function landTiles(scene,renderer,n,net,pit,roads,sky){
  // old rows first, even when a long voyage replaces the entire view.
  return draw=>{
   for(const [mesh,t] of shown)if(!mesh.visible||mesh.castShadow!==t.shadow){
+   // Only hidden parents need their own copy of the row.
+   mesh.packed=data.array.slice(t.slot*count*4,(t.slot+1)*count*4)
    t.handle.remove();slots.give(t.slot,1);shown.delete(mesh)
   }
-  for(const mesh of draw)if(!mesh.parent&&!shown.has(mesh))show(mesh)
+  for(const mesh of draw)if(mesh.packed)show(mesh)
  }
 }

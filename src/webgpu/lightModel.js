@@ -3,13 +3,14 @@
 import {If,Loop,Break,float,vec3,mix,smoothstep,max,step,
  normalView,normalWorld,positionWorld,positionViewDirection,cameraWorldMatrix,diffuseColor,roughness,
  clearcoatNormalView,clearcoatRoughness,retroreflectivity} from 'three/tsl'
+import {lampScene} from './lightLamps.js'
 import {row,deck,moving,beams,movers,lampAt,deckAt,dome,day,horizon,bounce,sunDir} from './lightField.js'
 
 // The constants that set the balance of daylight, shelter and lamplight.
 const light={fill:.13,size:.0044,bounce:.84,horizon:.3,indoor:.2,window:[1.12,1,.82],
  lamp:[1,.56,.24],inside:[.87,.625,.4],faces:[.8,.645,.49],figure:1.22}
 
-function lamplight({irradiance,radiance},sky,N,R,figure){
+function lamplight({irradiance,radiance},sky,N,R,figure,local){
  const dusk=max(row(6).z,sky.oneMinus().mul(.62,step(.5,row(5).w)))
  If(dusk.greaterThan(.003),()=>{
   const at=positionWorld,q=lampAt(at.xz).toVar()
@@ -21,9 +22,10 @@ function lamplight({irradiance,radiance},sky,N,R,figure){
    glow.addAssign(E.mul(mix(f,1,N.dot(L).mul(.86).add(.14).clamp())))
    if(R)shine.addAssign(E.mul(bright,spec,R.dot(L).clamp().pow(keen)))
   }
+  const distant=local?local.shade(at,N,q,sky,dusk,fill,add):1
   If(q.r.greaterThan(.0001),()=>{
    const d=vec3(q.g,q.a.sub(at.y.mul(q.r)),q.b).div(q.r)
-   const h=d.xz.dot(d.xz).add(1.3),E=q.r.mul(h).div(h.add(d.y.pow2())).mul(dusk,mix(2.7,1,sky))
+   const h=d.xz.dot(d.xz).add(1.3),E=q.r.mul(h).div(h.add(d.y.pow2())).mul(dusk,mix(2.7,1,sky),distant)
    add(E,d.div(d.dot(d).add(.09).sqrt()),fill,1)
   })
   Loop(movers,({i})=>{
@@ -52,10 +54,10 @@ function lamplight({irradiance,radiance},sky,N,R,figure){
  })
 }
 
-function indirect(ctx,{room,pool,physical,flags},lit,fill){
+function indirect(ctx,{room,pool,physical,flags},lit,fill,local){
  const {irradiance,radiance,reflectedLight}=ctx,sky=room.x,pane=room.y
  const N=normalWorld,R=physical?positionViewDirection.negate().reflect(normalView).transformDirection(cameraWorldMatrix):null
- lamplight(ctx,sky,N,R,flags.KW_FIGURE)
+ lamplight(ctx,sky,N,R,flags.KW_FIGURE,local)
  const down=N.y.oneMinus().mul(.5)
  irradiance.addAssign(fill)
  irradiance.addAssign(bounce.mul(down.pow2().mul(light.bounce).add(.16),lit.mul(.68).add(.32)))
@@ -135,7 +137,7 @@ export function lakeModel(base,surface,sunlight){
   if(this.retroreflection){
    builder.context.radiance.addAssign(reflectedSky(builder,positionViewDirection,normalView,roughness).mul(retroreflectivity.clamp()))
   }
-  indirect(builder.context,surface,lit,fill)
+  indirect(builder.context,surface,lit,fill,lampScene(builder.scene))
   finish.call(this,builder)
   surface.finish?.({reflectedLight:builder.context.reflectedLight,normal:normalWorld,at:positionWorld,room:surface.room})
  }
