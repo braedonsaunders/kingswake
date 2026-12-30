@@ -1,3 +1,4 @@
+import {wetBoards} from './webgpu/lakeWake.js'
 import {varnish} from './webgpu/placesShips.js'
 import * as T from 'three'
 import {Mason,brass,soot} from './portsMason.js'
@@ -27,7 +28,7 @@ function gloss(name,boarded,o={}){
 export function palette(){
  if(paints)return paints
  const y=yard(),wood=(name,o,k)=>skin(new T.MeshStandardMaterial({vertexColors:true,roughness:.62,name:'Steamer · '+name,...k}),'planks',{unit:[1.8,1.8],...o})
- return paints={...y,white:gloss('paint',false),clap:gloss('boards',true),sash:gloss('sash',false,{roughness:.38}),lead:wood('roof',{tone:[.8,.8,.78],own:.12,bump:.6})}
+ return paints={...y,white:wetBoards(gloss('paint',false)),clap:wetBoards(gloss('boards',true)),sash:gloss('sash',false,{roughness:.38}),lead:wood('roof',{tone:[.8,.8,.78],own:.12,bump:.6})}
 }
 const copies=new Map(),dyed=(k,c,f=1)=>{const key=k+c;let m=copies.get(key);if(!m){const o=palette()[k];m=o.clone();if(o.defines)m.defines={...o.defines};m.kw=o.kw;m.color=o.color.clone().multiply(new T.Color(c)).multiplyScalar(f);copies.set(key,m)}return m}
 
