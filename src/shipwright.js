@@ -1,6 +1,6 @@
 import {bowStrike,wetBoards} from './webgpu/lakeWake.js'
 import {ride} from './webgpu/lakeMotion.js'
-import {scars,sail} from './webgpu/placesShips.js'
+import {rubbed,scars,sail} from './webgpu/placesShips.js'
 import * as T from 'three'
 import {snowOn} from './seasonView.js'
 import {carry} from './optics.js'
@@ -37,9 +37,14 @@ let stores
 export function yard(){
  if(stores)return stores
  const {palette}=pigments()
- const wood=(name,o)=>skin(new T.MeshStandardMaterial({vertexColors:true,name:'Ship · '+name}),'planks',{unit:[1.8,1.8],...o})
- palette.hull=wetBoards(wood('hull',{tone:[.86,.84,.8],own:.22,bump:1.4}))
- palette.deck=wood('deck',{tone:[.6,.545,.45],own:.1,bump:1.1})
+ const wood=(name,tone,bump,rough,grain)=>{
+  const m=new T.MeshStandardMaterial({vertexColors:true,name:'Ship · '+name})
+  m.kw=rubbed(tone,grain)
+  return skin(m,'planks',{unit:[1.8,1.8],tone,own:.09,bump,rough})
+ }
+ palette.hull=wetBoards(wood('hull',[.9,.88,.83],.38,.59,.24))
+ palette.oak=wood('oak',[.81,.74,.62],.32,.51,.36)
+ palette.deck=wood('deck',[.71,.65,.55],.73,.96,.67)
  snowOn(palette.deck,false,'deck')
  palette.gilt=new T.MeshStandardMaterial({vertexColors:true,name:'Ship · gilt',color:0xffffff,metalness:.55,roughness:.42})
  return stores=palette
@@ -49,7 +54,8 @@ function scarred(material,hurt,holed,shots){
  m.defines={...material.defines}
  const damage=scars(hurt,holed,shots)
  m.kw={...material.kw,...damage}
- if(holed)m.kw.colour=q=>material.kw.colour({...q,colour:damage.colour(q)})
+ // A ball tears through the paint to bare wood.
+ m.kw.colour=q=>damage.colour({...q,colour:material.kw.colour(q)})
  return m
 }
 
@@ -71,6 +77,10 @@ function planking(b,s,k){
  const {H,B,half,width,sheer,wall,skinAt,outer,castle,guns,floorY,tall}=k
  const {glass,lights,counter}=cabinOf(s.hull),[,dye,trim]=liveries[s.fit.paint],{plain}=k,gilt=plain?'oak':'gilt'
  const paint=s.raidFit&&Number.isInteger(s.colour)?s.colour:s.fit.paint==='dawn'&&glass?.strake?glass.paint:dye
+ // Tar under the wales on the working steamers. The racers and
+ // men of war pay for black lead all the way to the boot stripe.
+ const black=k.h.steam||s.hull==='schooner'||k.h.kind==='war'||k.h.enemy
+ const bottom=j=>black?j%2?0x292827:0x2e2e2d:grain[j%5]
  const ports=Array.from({length:guns},(_,i)=>gunAt(k.h,i)/half),battery=s.hull==='dreadnought'
  const frames=Array.from({length:39},(_,i)=>{const f=i/38;return -1+2*(.62*f*f+.38*f)})
  // The two enclosed batteries share jambs. Set a frame at each edge of
@@ -97,7 +107,7 @@ function planking(b,s,k){
  for(const side of sides){
   for(let j=0;j<rows;j++){
    const u=j/rows,v=(j+1)/rows,y=k.skinAt(1,0,u+.5/rows)[1]
-   const low=y<.12,mark=low?pitch:j>=rows-2?paint:grain[(j*3+(side>0?1:0))%5]
+   const low=y<.12,mark=low?pitch:j>=rows-2?paint:bottom(j*3+(side>0?1:0))
    const cut=battery&&j>=20&&j<27&&j!==23
    const lap=(start,count)=>band(b,'hull',count,(i,e)=>{
     const t=stations[start+i]
@@ -110,10 +120,10 @@ function planking(b,s,k){
     const joint=(i*3+j*7)%19<3&&i<stations.length-2
     if(!joint&&i<stations.length-1&&!(cut&&gaps[i]))continue
     row=floor(hash(j,i+side*9)*13);slide=hash(i,j)
-    const start=from,tone=.86+.26*hash(i*3+j,side)
+    const start=from,tone=.92+.15*hash(i*3+j,side)
     band(b,'hull',i-from,(q,e)=>{
      const t=stations[start+q],N=normal(side,t,e?v:u)
-     return [plank(side,t,j+e,e?0:.034),e?N:norm(add(N,[0,-.18,0])),half*t/1.8+slide,(row+.05+.9*e)/13,mark,tone*(e?.74:1)]
+     return [plank(side,t,j+e,e?0:.034),e?N:norm(add(N,[0,-.18,0])),half*t/1.8+slide,(row+.05+.9*e)/13,mark,tone*(e?.86:1)]
     })
     if(cut)lap(from,i-from)
     from=i
@@ -124,8 +134,8 @@ function planking(b,s,k){
   // Wales and the gunwale strake.
   const sweep=(u,pad=.02)=>stations.map(t=>skinAt(side,t,u,pad)),out=[side,0,0]
   const belt=battery?stations.map(t=>mix(plank(side,t,23,.04),plank(side,t,24,.04),.5)):sweep(.74)
-  moulding(b,'oak',dark,belt,out,scale(wale,1+.12*H),{ends:false})
-  if(H>1.8)moulding(b,'oak',dark,sweep(.63),out,scale(wale,1+.1*H),{ends:false})
+  moulding(b,'oak',black?pitch:dark,belt,out,scale(wale,1+.12*H),{ends:false})
+  if(H>1.8)moulding(b,'oak',black?pitch:dark,sweep(.63),out,scale(wale,1+.1*H),{ends:false})
   moulding(b,'oak',dark,stations.map(t=>outer(side,t,0,.02)),out,scale(wale,1),{ends:false})
   moulding(b,gilt,trim,stations.map(t=>outer(side,t,.1,.012)),out,scale(bead,.72),{ends:false})
   if(glass?.strake){
@@ -165,8 +175,9 @@ function planking(b,s,k){
      band(b,'hull',1,(q,e)=>{
       const t=q?t1:t0,y=min(e?y1:y0,tops[i-1+q]),p=outer(side,t,y,face>0?0:-.1)
       const f=(y/course-j)
-      const colour=face>0?glass?.strake&&j>=2&&j<5&&t<.58?glass.strake:paint:j*course>=.2?0xb5835a:0x8a5c3a
-      return [p,norm([side*face,.045*face,0]),half*t/1.8+hash(j,side)*3,(row+.05+.9*f)/13,colour,.82+.2*hash(j,floor(half*t/3.1))-(face<0&&y<.1?.3:0)]
+      const stripe=glass?.strake&&j>=2&&j<(s.hull==='tug'?3:5)&&t<.58
+      const colour=face>0?stripe?glass.strake:paint:j*course>=.2?0xb5835a:0x8a5c3a
+      return [p,norm([side*face,.045*face,0]),half*t/1.8+hash(j,side)*3,(row+.05+.9*f)/13,colour,.89+.15*hash(j,floor(half*t/3.1))-.105*f-(face<0&&y<.1?.3:0)]
      })
     }
    }
@@ -216,7 +227,7 @@ function planking(b,s,k){
  const under=[...Array(rows).keys()].filter(j=>k.skinAt(1,1,j/rows)[1]<counter)
  for(const j of under){
   const u=j/rows,v=min((j+1)/rows,limit)
-  band(b,'hull',1,(q,e)=>{const p=skinAt(q?1:-1,1,e?v:u);p[2]+=.012;return [p,[0,-.1,1],p[0]/1.8+hash(j),(j*5%13+.05+.9*e)/13,p[1]<.15?pitch:grain[j%5],e?.8:1]})
+  band(b,'hull',1,(q,e)=>{const p=skinAt(q?1:-1,1,e?v:u);p[2]+=.012;return [p,[0,-.1,1],p[0]/1.8+hash(j),(j*5%13+.05+.9*e)/13,p[1]<.15?pitch:bottom(j),e?.8:1]})
  }
  // Fashion pieces close the corners, and the sternpost carries the rudder.
  for(const side of sides)moulding(b,'oak',dark,under.concat(rows).filter(j=>j/rows>.08).map(j=>add(skinAt(side,1,min(1,j/rows)),[-side*.02,0,.01])),[side,0,0],[[-.07,-.07],[.05,-.07],[.05,.05],[-.07,.05]],{up:[0,0,1]})
