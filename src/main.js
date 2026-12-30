@@ -94,6 +94,7 @@ import {makeDogs} from './dogs.js'
 import {innNames} from './portsCivic.js'
 import {dweller} from './crowd.js'
 import {makeAnnouncer} from './placesUI.js'
+import {makeEquipment} from './kitOut.js'
 import {makeHoldBook} from './holdBook.js'
 import {makeNight} from './nightfall.js'
 import {makeHail} from './hail.js'
@@ -265,6 +266,7 @@ async function converse(site,mark,node,opts={}){
 }
 g.converse=converse
 g.opening=makeOpening(g)
+g.equipment=makeEquipment(g,{modal,send,note,began(){if(g.mode==='nav')g.navPaused=true;menuPage='kitOut'}})
 g.footsteps=footsteps(g)
 g.pens=makePenBook(g,{send,modal,resume,began(){menuPage='pen'}})
 g.quick=makeQuickArms(g,{send,select,note,pose})
@@ -292,6 +294,7 @@ function showNotices(name,{trade,steamer,jobs,bills=[],mail=[]}){
  modal(name+' notices','<div class="letter"><p>'+trade+'</p><p>'+steamer+'</p></div><div class="grid">'+post+pinned+head+notices+'</div>'+btn('Continue','resume','action'),'Notices, bounties and departures',true)
 }
 g.people=makePeople(g,{send,note})
+g.equipment.register()
 g.seats=makeSeats(g,{send,note})
 g.dogs=makeDogs(g,{send,note});g.cats=makeCats(g)
 g.magpies=makeMagpies(g,{note})
@@ -1745,6 +1748,7 @@ async function start(){
   if(m.type==='butts')g.butts?.event(m)
   if(m.type==='sky')g.skies?.event(m)
   if(m.type==='echo')g.echoes?.event(m)
+  if(m.type==='kitOut')g.equipment.event(m)
   if(m.type==='hold'){g.holds?.event(m);g.town.event(m)}
   if(m.type==='rest')g.night.event(m)
   if(m.type==='skiff')g.skiffs?.event(m)
