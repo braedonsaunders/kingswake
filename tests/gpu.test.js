@@ -52,3 +52,24 @@ test('the forest art benches use node materials for both sides of the crown shee
   assert.equal(m.alphaTest,leaves?.42:0)
  }
 })
+
+test('allocation totals include whole texture blocks through the last mip and array layer',async()=>{
+ const {monitor}=await import('./gpuMemory.mjs'),{runInNewContext}=await import('node:vm')
+ class GPUTexture{destroy(){}}
+ class GPUBuffer{destroy(){}}
+ class GPUDevice{createTexture(t){return Object.assign(new GPUTexture(),t)}}
+ const page={window:{},requestAnimationFrame(){},performance,GPUDevice,GPUTexture,GPUBuffer}
+ runInNewContext('('+monitor+')()',page,{timeout:2000})
+ const gpu=new GPUDevice()
+ function check(format,width,height,depthOrArrayLayers,mipLevelCount,bytes){
+  const t=gpu.createTexture({width,height,depthOrArrayLayers,mipLevelCount,sampleCount:1,format})
+  assert.equal(page.window.minuteStats().bytes,bytes,format)
+  t.destroy()
+  assert.equal(page.window.minuteStats().bytes,0)
+ }
+ // At 4 by 4, 2 by 2 and 1 by 1 the last three levels each take one block.
+ check('etc2-rgba8unorm-srgb',2048,2048,28,12,((4**10-1)/3+2)*16*28)
+ check('bc1-rgba-unorm',4,4,1,3,24)
+ check('astc-6x5-unorm',12,10,1,1,64)
+ check('rgba16float',1920,1080,1,1,1920*1080*8)
+})

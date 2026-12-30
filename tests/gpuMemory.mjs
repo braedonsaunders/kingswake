@@ -12,6 +12,7 @@ export function monitor(detail=false){
   if(r.id)r.end=now()
  }
  const garbage=new FinalizationRegistry(free)
+ const stack=()=>new Error().stack.split('\n').filter(l=>l.includes('/src/')).map(l=>l.replace(/^.*\/src\//,'').replace(/\?.*?:([0-9]+):/g,':$1:').replace(/:\d+\)?$/,''))
  function size(t){
   const f=t.format,compressed=/^(bc|etc2|eac|astc)/.test(f),[bw,bh]=f.match(/^astc-(\d+)x(\d+)/)?.slice(1).map(Number)||[compressed?4:1,compressed?4:1]
   const texel=compressed?(/^(bc[14]|etc2-rgb8|eac-r11)/.test(f)?8:16):/^(rgba32)/.test(f)?16:/^(rgba16|rg32|depth32float-stencil8)/.test(f)?8:/^(r8|stencil8)/.test(f)?1:/^(r16|rg8|depth16)/.test(f)?2:4
@@ -27,8 +28,7 @@ export function monitor(detail=false){
   dev[key]=function(...args){
    const o=create.apply(this,args),r={texture,live:true,size:texture?size(o):o.size}
    if(detail&&r.size>4000000){
-    const stack=new Error().stack.split('\n').filter(l=>l.includes('/src/')).map(l=>l.replace(/^.*\/src\//,'').replace(/\?.*?:([0-9]+):/g,':$1:').replace(/:\d+\)?$/,''))
-    Object.assign(r,{id:large.length+1,start:now(),last:0,write:0,name:o.label,stack,usage:o.usage,
+    Object.assign(r,{id:large.length+1,start:now(),last:0,write:0,name:o.label,stack:stack(),usage:o.usage,
      format:texture?o.format:'buffer',dimensions:texture?[o.width,o.height,o.depthOrArrayLayers,o.mipLevelCount,o.sampleCount]:[]})
     large.push(r)
    }
@@ -103,9 +103,16 @@ export function monitor(detail=false){
     for(const x of a)add(links.get(e),x.texture||x.buffer||x)
    })
   }
+  const sources=new WeakMap()
+  hook(Document,'createElement',(_,a,o)=>{
+   if(a[0]==='canvas')sources.set(o,stack()[0])
+  })
   for(const k of ['writeBuffer','writeTexture','copyExternalImageToTexture'])hook(GPUQueue,k,(_,a)=>{
    const o=a[k==='copyExternalImageToTexture'?1:0],r=refs.get(o.texture||o)
-   if(r?.id)r.write=now()
+   if(r?.id){
+    r.write=now()
+    if(k==='copyExternalImageToTexture')r.source=sources.get(a[0].source)
+   }
   })
   hook(GPUQueue,'submit',(_,[cmds])=>{
    const time=now()
