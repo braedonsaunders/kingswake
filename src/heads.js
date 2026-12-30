@@ -54,6 +54,6 @@ export function crowdHeads(l,pose,uniforms,caps,lifts){
   m.customProgramCacheKey=()=>'crowd of heads '+l+(paint?'':' dark');return m
  }
  const material=join(new T.MeshStandardMaterial({name:'Head · crowd',metalness:0}),true);material.defines={...material.defines,KW_FIGURE:1}
- return {geometry:g,material,depth:join(new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking}),false)}
+ return {geometry:g,material,depth:join(new T.MeshDepthMaterial(),false)}
 }
 export {facesFor}

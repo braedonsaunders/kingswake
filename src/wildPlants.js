@@ -108,7 +108,7 @@ function animate(material,clock,kind){
 }
 
 export function windy(material,clock,kind) {
-  const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking})
+  const depth=new T.MeshDepthMaterial()
   animate(material,clock,kind)
   animate(depth,clock,kind)
   material.userData.windDepth=depth

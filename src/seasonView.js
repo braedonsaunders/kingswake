@@ -69,7 +69,7 @@ export function snowOn(m,grass=false,kind=""){
    diffuseColor.rgb=mix(diffuseColor.rgb,dot(diffuseColor.rgb,vec3(.39,.5,.11))*vec3(1.52,1.03,.52),min(1.,strawFall));
    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.56,.63,.72),frost.z*.83);
   `:`
-   float skyFace=inverseTransformDirection(normalize(vNormal),viewMatrix).y;
+   float skyFace=transformNormalByInverseViewMatrix(normalize(vNormal),viewMatrix).y;
    float dust=smoothstep(.14,.66,skyFace)*smoothstep(.015,.68,frost.z);
    ${kind==='slate'?'dust*=smoothstep(.62,1.31,length(vSnow)+.18*sin(6.*vSnow.y));':''}
    ${kind==='boardwood'?'float path=vSnow.x+.13*sin(vSnow.y*.89)+.045*sin(vSnow.y*4.6);dust*=.41+.59*smoothstep(.02,.51,abs(abs(path)-.28));':''}

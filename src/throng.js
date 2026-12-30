@@ -183,7 +183,7 @@ function join(material,head,extra={},key='',cap=null){
  material.customProgramCacheKey=()=>id
  return material
 }
-const shade=(head,extra,key)=>join(new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking}),head,extra,'depth'+key)
+const shade=(head,extra,key)=>join(new T.MeshDepthMaterial(),head,extra,'depth'+key)
 // How a thing is held: by what (a hand or the chest), at which point of it, and
 // which way it then lies. A figure faces -z, and an arm that hangs down is -y.
 const R=0,L=1,CHEST=2,HEAD=3,palms=[[0,-.085,0],[0,-.085,0],[0,0,0],[0,0,0]]

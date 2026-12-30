@@ -76,7 +76,7 @@ function layPropArr(arr,fmts,k,layer,real,maxW=0,mipFrom=0,mipTo=Infinity,half=0
  const gl=propGpu.getContext(),t=arr[k]
  propGpu.state.activeTexture(gl.TEXTURE0)
  propGpu.state.bindTexture(gl.TEXTURE_2D_ARRAY,propGpu.properties.get(t).__webglTexture)
- gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4)
+ propGpu.state.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);propGpu.state.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);propGpu.state.pixelStorei(gl.UNPACK_ALIGNMENT,4)
  const end=Math.min(mips.length,mipTo)
  for(let l=mipFrom;l<end;l++){
   const m=mips[l]

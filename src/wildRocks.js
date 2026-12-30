@@ -183,7 +183,7 @@ export function rockMaterial(damage=0) {
     Object.assign(shader.uniforms,stoneMaps(),earthUniforms())
     shader.vertexShader=declarations+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
       vRockPosition = (modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
-      vRockNormal = inverseTransformDirection(transformedNormal,viewMatrix);`)
+      vRockNormal = transformNormalByInverseViewMatrix(transformedNormal,viewMatrix);`)
     shader.fragmentShader=(damage?'uniform float strikeDamage;\n':'')+declarations+geology+earthGLSL+shader.fragmentShader
       .replace('#include <color_fragment>',`#include <color_fragment>
         vec3 p = vRockPosition;

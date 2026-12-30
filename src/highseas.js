@@ -169,16 +169,14 @@ const fragment=shared+weatherGLSL+harbourGLSL+rigGLSL+echoGLSL+foamGLSL+chuteGLS
    vec3 p=coord.xyz/coord.w;
    if(!receiveShadow||any(lessThan(p,vec3(0.)))||any(greaterThan(p,vec3(1.))))return 1.;
    DirectionalLightShadow key=directionalLightShadows[0];
-   vec2 pixel=1./key.shadowMapSize;
-   vec2 f=fract(p.xy*key.shadowMapSize-.5);
-   vec2 uv=p.xy-f*pixel;
    float z=p.z+key.shadowBias;
-   float a=texture2DCompare(directionalShadowMap[0],uv,z);
-   float b=texture2DCompare(directionalShadowMap[0],uv+vec2(pixel.x,0.),z);
-   float c=texture2DCompare(directionalShadowMap[0],uv+vec2(0.,pixel.y),z);
-   float d=texture2DCompare(directionalShadowMap[0],uv+pixel,z);
+   #if defined( SHADOWMAP_TYPE_PCF )
+    float lit=texture(directionalShadowMap[0],vec3(p.xy,z));
+   #else
+    float lit=step(z,textureLod(directionalShadowMap[0],p.xy,0.).r);
+   #endif
    vec2 rim=abs(p.xy-.5);
-   return mix(1.,mix(mix(a,b,f.x),mix(c,d,f.x),f.y),key.shadowIntensity*(1.-smoothstep(.42,.495,max(rim.x,rim.y))));
+   return mix(1.,lit,key.shadowIntensity*(1.-smoothstep(.42,.495,max(rim.x,rim.y))));
   #else
    return getShadowMask();
   #endif

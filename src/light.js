@@ -44,13 +44,15 @@ function grain(){
 }
 
 // Hardware depth comparison filters four texels per tap.
-function shadowTarget(size){
+function shadowTarget(size,raw=false){
  const depth=share(new T.DepthTexture(size,size,T.UnsignedIntType))
  depth.compareFunction=T.LessEqualCompare
  depth.magFilter=depth.minFilter=T.LinearFilter
- return new T.WebGLRenderTarget(size,size,{minFilter:T.NearestFilter,magFilter:T.NearestFilter,depthTexture:depth})
+ const rt=new T.WebGLRenderTarget(size,size,{minFilter:T.NearestFilter,magFilter:T.NearestFilter,...(raw?{format:T.RedFormat,type:T.FloatType}:{}),depthTexture:depth})
+ if(raw){rt.texture.isRenderTargetTexture=false;share(rt.texture)}
+ return rt
 }
-const near=shadowTarget(2048),far=shadowTarget(2048)
+const near=shadowTarget(2048,true),far=shadowTarget(2048)
 // Lamplight about the eye, drawn by lampfield.js: fine below, coarse above.
 export const lampMap=share(new T.DataTexture(new Uint16Array(lampSize*lampRows*4),lampSize,lampRows,T.RGBAFormat,T.HalfFloatType))
 lampMap.minFilter=lampMap.magFilter=T.LinearFilter;lampMap.needsUpdate=true
@@ -64,7 +66,7 @@ export function setMover(i,x,y,z,w,beam){
  if(beam)set(beams+i,beam.x,beam.slope,beam.z,beam.length)
  else set(beams+i,0,0,0,0)
 }
-const shared={kw:{value:data},kwGrain:{value:grain()},kwLamps:{value:lampMap},sunDepth:{value:near.depthTexture},farDepth:{value:far.depthTexture}}
+const shared={kw:{value:data},kwGrain:{value:grain()},kwLamps:{value:lampMap},sunRaw:{value:near.texture},sunDepth:{value:near.depthTexture},farDepth:{value:far.depthTexture}}
 export const lightUniforms=()=>({...shared})
 // Last frame's picture and depth, for water to trace its reflections in.
 export const echoUniforms=()=>({
@@ -134,6 +136,7 @@ chunk.lights_pars_begin=`
 uniform vec4 kw[${count}];
 uniform sampler2D kwGrain;
 uniform highp sampler2D kwLamps;
+uniform highp sampler2D sunRaw;
 uniform highp sampler2DShadow sunDepth;
 uniform highp sampler2DShadow farDepth;
 #define kwSunDir kw[0].xyz
@@ -203,10 +206,12 @@ float kwShelter(vec3 p){
  return open;
 }
 `+chunk.lights_pars_begin
+// r188 getHemisphereLightRadiance uses dFdx/dFdy, breaking vertex shaders that include lights_pars_begin.
+edit('lights_pars_begin','float pixelHalfWidth = 0.5 * length( vec2( dFdx( dotRL ), dFdy( dotRL ) ) );','float pixelHalfWidth = 0.0;')
 
 // A rotated spiral over the near map, wider the further the blocker is from
 // the surface, then a coarse map of the surrounding quarter kilometre.
-edit('shadowmap_pars_fragment','float getShadow( sampler2D shadowMap',`
+edit('shadowmap_pars_fragment','float getShadow( sampler2DShadow shadowMap',`
  float kwSpiral(highp sampler2DShadow depths,vec3 p,float radius,float turn){
   float sum=0.;
   for(int i=0;i<8;i++){
@@ -215,7 +220,7 @@ edit('shadowmap_pars_fragment','float getShadow( sampler2D shadowMap',`
   }
   return sum*.125;
  }
- float getShadow(sampler2D shadowMap,vec2 shadowMapSize,float shadowIntensity,float shadowBias,float shadowRadius,vec4 shadowCoord){
+ float getShadow(sampler2DShadow shadowMap,vec2 shadowMapSize,float shadowIntensity,float shadowBias,float shadowRadius,vec4 shadowCoord){
   vec3 p=shadowCoord.xyz/shadowCoord.w;
   vec2 rim=abs(p.xy-.5);
   float edge=max(rim.x,rim.y),lit=1.;
@@ -224,12 +229,13 @@ edit('shadowmap_pars_fragment','float getShadow( sampler2D shadowMap',`
    float z=p.z+shadowBias,sum=0.,n=0.;
    for(int i=0;i<4;i++){
     float a=turn+float(i)*1.5708;
-    float d=unpackRGBAToDepth(texture2D(shadowMap,p.xy+kw[12].z*(.35+.2*float(i))*vec2(cos(a),sin(a))));
+    float r=texture2D(sunRaw,p.xy+kw[12].z*(.35+.2*float(i))*vec2(cos(a),sin(a))).r;
+    float d=r>.9999?1.:1.-r;
     if(d<z){sum+=d;n+=1.;}
    }
    if(n>0.){
     float gap=max(0.,z-sum/n)*kw[12].x;
-    lit=kwSpiral(sunDepth,vec3(p.xy,z),clamp(gap*kw[12].y,.75/shadowMapSize.x,kw[12].z),turn);
+    lit=kwSpiral(shadowMap,vec3(p.xy,z),clamp(gap*kw[12].y,.75/shadowMapSize.x,kw[12].z),turn);
    }
   }
   if(edge>.44){
@@ -241,14 +247,17 @@ edit('shadowmap_pars_fragment','float getShadow( sampler2D shadowMap',`
   }
   return mix(1.,lit,shadowIntensity);
  }
- float kwStockShadow( sampler2D shadowMap`)
+ float kwStockShadow( sampler2DShadow shadowMap`)
 
 edit('lights_fragment_begin',
  'directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ]',
  'kwLit = ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ]',
  'vDirectionalShadowCoord[ i ] ) : 1.0;',
  `vDirectionalShadowCoord[ i ] ) : 1.0;
-		directLight.color *= kwLit;`)
+		directLight.color *= kwLit;`,
+ // r188 adds unsheltered HemisphereLight specular; kwDome already supplies sheltered sky specular.
+ 'vec3 radiance = getIndirectLightRadiance( reflect( - geometryViewDir, radianceNormal ), radianceNormal, material.roughness );',
+ 'vec3 radiance = vec3( 0.0 );')
 
 // Everything the sun and sky do besides hitting the surface head on.
 chunk.lights_fragment_maps=chunk.lights_fragment_maps+`
@@ -469,6 +478,7 @@ export function sunShadow(renderer,key,{span=30,reach=150,depth=222}={}){
  const s=key.shadow,shadows=renderer.shadowMap
  s.mapSize.set(2048,2048)
  s.map=near
+ if(!renderer.extensions.has('EXT_color_buffer_float')){near.texture.format=T.RGBAFormat;near.texture.type=T.UnsignedByteType}
  renderer.initRenderTarget(near);renderer.initRenderTarget(far)
  const wide=new T.DirectionalLight()
  wide.shadow.mapSize.set(2048,2048)

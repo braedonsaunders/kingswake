@@ -111,7 +111,7 @@ const barks={pine:{tone:[.2,.16,.125],own:.6,bump:1.3},birch:{tone:[.46,.42,.36]
 export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1,cast=[1e4,2e4],gone=[reach-5.5,reach-1.25,1],limber=0}={}){
  const base=leaves?new T.MeshLambertMaterial({map,vertexColors:true,side:T.DoubleSide,alphaTest:.42}):
   skin(new T.MeshStandardMaterial({vertexColors:true}),map,{unit:[scale(map)[0]*(map==='pine'?2:1),4],...barks[map]})
- const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking})
+ const depth=new T.MeshDepthMaterial()
  const weather=leaves&&exposure(base)
  base.userData.windDepth=depth
  base.userData.prune=true

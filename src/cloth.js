@@ -35,7 +35,7 @@ function layArr(arr,fmts,k,layer,real,maxW=0){
   if(mips[0].width!==tw)return
  }
  const gl=gpu.getContext(),t=arr[k];gpu.state.activeTexture(gl.TEXTURE0);gpu.state.bindTexture(gl.TEXTURE_2D_ARRAY,gpu.properties.get(t).__webglTexture)
- gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4)
+ gpu.state.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gpu.state.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gpu.state.pixelStorei(gl.UNPACK_ALIGNMENT,4)
  mips.forEach((m,l)=>t.format===T.RGBAFormat?gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,l,0,0,layer,m.width,m.height,1,gl.RGBA,gl.UNSIGNED_BYTE,m.data):gl.compressedTexSubImage3D(gl.TEXTURE_2D_ARRAY,l,0,0,layer,m.width,m.height,1,fmts[k],m.data));gpu.state.unbindTexture()
 }
 // Fetches the pictures of whatever is about to be worn (256px prefix first via PRI.FIRST, full 1024px after).
@@ -347,7 +347,7 @@ export function fabric({face,sex=null,hairStyle=null,beard=null,dyes={},tan=0,si
  m.customProgramCacheKey=()=>'folk';return m
 }
 export function darkness(){
- return [new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking}),new T.MeshDistanceMaterial()]
+ return [new T.MeshDepthMaterial(),new T.MeshDistanceMaterial()]
 }
 
 // The clothes of a crowd: everybody's own vats, handed over with where they stand.

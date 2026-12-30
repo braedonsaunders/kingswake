@@ -13,7 +13,7 @@
     "@fontsource/barlow-condensed": "^6.0.0",
     "@fontsource/cinzel": "^6.0.0",
     "@fontsource/lora": "^6.0.0",
-    "three": "^0.181.2",
+    "three": "^0.188.0",
     "ws": "^8.18.3"
   },
   "devDependencies": {

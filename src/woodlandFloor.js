@@ -106,7 +106,7 @@ const growth=/* glsl */`
 
 function fieldMaterial(map,clock,reach,sides,from=0,hashed=true,copse=0){
  const base=new T.MeshLambertMaterial({map,alphaTest:.36,side:T.DoubleSide,vertexColors:true})
- const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map,alphaTest:.36,side:T.DoubleSide})
+ const depth=new T.MeshDepthMaterial({map,alphaTest:.36,side:T.DoubleSide})
  for(const m of [base,depth]){
   leafy(m)
   if(hashed&&m===base)m.defines.HASHED=1
