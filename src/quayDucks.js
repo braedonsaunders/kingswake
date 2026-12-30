@@ -43,34 +43,38 @@ function afloat(kind,hen,near){
    return [p,norm(up?[s,q,c]:[s,c,q]),0,0,typeof tone==='number'?tone:tone(r,c,s),.89+.11*cos(i*PI/4)]
   })
  }
- rings([[-.248,.075,.001,.001],[-.225,.071,.068,.077],[-.177,.065,.094,.105],[-.112,.05,.112,.11],[-.01,.043,.121,.108],[.082,.043,.109,.094],[.16,.05,.085,.072],[.234,.069,.042,.032],[.285,.08,.002,.002]],
-  (i,c)=>i<3?(loon&&c<.45?cream:bib):c<-.25?cream:c>.55?back:i>6?black:side)
- rings([[.092,-.162,.078,.076],[.134,-.166,.062,.06],[.149,-.163,.048,.048],[.154,-.163,.046,.046],[.162,-.164,.044,.046],[.166,-.166,.044,.048],[.19,-.173,.052,.064],[.218,-.181,.058,.071],[.242,-.181,.052,.06],[.26,-.183,.034,.042],[.268,-.183,.001,.001]],
-  (i,c)=>i<3?bib:i<5&&!hen&&(!loon||c>-.58)?cream:hen&&i===7?0x52321e:cap,true)
- rings([[-.335,.197,.001,.001],[-.327,.197,loon||saw?.005:.026,.006],[-.301,.197,loon||saw?.009:.029,.009],[-.265,.2,.019,.012],[-.24,.207,.024,.017],[-.222,.211,.029,.023]],
-  (i,c)=>loon?black:saw?0xb74321:i===0?ink:c<0?0xb5721f:hen?0xb06934:0xeaa934)
+ const body=[[-.263,.058,.001,.001],[-.257,.059,.035,.042],[-.242,.062,.061,.073],[-.218,.065,.079,.092],[-.177,.061,.098,.103],[-.112,.05,.112,.11],[-.01,.043,.121,.108],[.082,.043,.109,.094],[.16,.05,.085,.072],[.234,.069,.042,.032],[.285,.08,.002,.002]]
+ rings(body,(i,c)=>i<5?(loon&&c<.7?cream:bib):c<-.25?cream:c>.55?back:i>8?black:side)
+ const rise=loon?.044:.016
+ rings([[.092,-.162,.078,.076],[.134,-.166,.062,.06],[.15,-.163,.051,.05],[.154+rise*.34,-.163,.043,.045],[.162+rise*.42,-.164,.041,.045],[.17+rise*.57,-.166,.041,.048],[.19+rise,-.173,.052,.064],[.218+rise,-.181,.058,.071],[.242+rise,-.181,.052,.06],[.26+rise,-.183,.034,.042],[.268+rise,-.183,.001,.001]],
+  (i,c)=>i<3?bib:i<5&&(!hen||loon)&&(!loon||c>-.58)?cream:!loon&&hen&&i===7?0x52321e:cap,true)
+ const bill=loon?[[-.355,.219,.0001,.0001],[-.316,.217,.007,.006],[-.281,.214,.013,.011],[-.251,.213,.022,.015],[-.225,.212,.032,.021]]:
+  [[-.335,.197,.001,.001],[-.327,.197,saw?.005:.026,.006],[-.301,.197,saw?.009:.029,.009],[-.265,.2,.019,.012],[-.24,.207,.024,.017],[-.222,.211,.029,.023]]
+ rings(bill.map(([z,y,w,h])=>[z,y+rise,w,h]),(i,c)=>loon?c>.3?slate:black:saw?0xb74321:i===0?ink:c<0?0xb5721f:hen?0xb06934:0xeaa934)
  if(near)for(const f of [-1,1]){
-  const eye=(x,y,z,r,tone)=>rings([[z-r,y,.0001,.0001],[z-.7*r,y,.71*r,.71*r],[z,y,r,r],[z+.7*r,y,.71*r,.71*r],[z+r,y,.0001,.0001]],tone,false,f*x)
+  const eye=(x,y,z,r,tone)=>rings([[z-r,y,.0001,.0001],[z-.7*r,y,.71*r,.71*r],[z,y,r,r],[z+.7*r,y,.71*r,.71*r],[z+r,y,.0001,.0001]].map(([d,h,w,l])=>[d,h+rise,w,l]),tone,false,f*x)
   eye(.052,.227,-.205,.009,loon?0x9c291c:0x151312)
   if(loon)eye(.058,.227,-.205,.005,ink)
   eye(.061,.23,-.208,.0022,cream)
   // The scapulars overlap the flight feathers. A loon wears paired
   // rows of white checks on the black mantle.
-  for(let row=0;row<5;row++)for(let j=0;j<10;j++){
-   const a=.32+row*.245,z=-.083+.027*j+.015*(row%2),t=z+.025
-   const r=Math.sqrt(1-((t+.01)/.282)**2)
-   const x=.123*r*sin(a),y=.046+.108*r*cos(a),w=.014*r
-   const colour=loon?(j%2?.78:1):.88+.12*sin(row+2*j)
+  for(let row=0;row<7;row++)for(let j=0;j<11;j++){
+   const a=.14+row*.229,z=-.101+.025*j+.012*(row%2),salt=sin(row+2*j)
+   const colour=loon?.87+.12*salt:.91+.09*salt
    band(b,'plain',3,(k,e)=>{
-    const s=[1,1,.64,.04][k]*(e?1:-1)*w,u=k/3
-    const X=x+s*cos(a)-u*t*.29*sin(a),Y=y-s*sin(a)-u*t*.23*cos(a)
-    const tint=loon?k===1&&row<4?cream:black:row<3?back:side
-    return [[f*X,Y,z+u*.055],norm([f*sin(a),cos(a),t*2.8]),0,0,tint,colour*(k===3?.77:1)]
+    const d=z+k*.012+.002*salt
+    let i=5
+    while(d>body[i+1][0])i++
+    const [z0,h,w,l]=body[i],[z1,H,W,L]=body[i+1],t=(d-z0)/(z1-z0)
+    const u=a+(e-.5)*[.21,.2,.15,.025][k]+salt*.023
+    const x=(w+t*(W-w)+.002)*sin(u),y=h+t*(H-h)+(l+t*(L-l)+.002)*cos(u)
+    const tint=loon?k===1&&row<5&&j<10?row<3?0xd3d6cf:0x989ea2:black:row<3?back:side
+    return [[f*x,y,d],norm([f*sin(u),cos(u),d*2.8]),0,0,tint,colour*(k===3?.77:1)]
    })
   }
  }
  const geo=b.batches.plain.geometry()
- if(loon)geo.scale(1.44,1.3,1.48)
+ if(loon)geo.scale(1.28,1.19,1.48)
  cache.set(key,geo)
  return geo
 }
@@ -149,7 +153,7 @@ export function little(kind,scale,k=0,detail=true){
     o(cream,.195*f,.028,.05,.098,.012,.056)
     o(main,.193*f,.035,.04,.097,.01,.041)
    })
-   wing.position.set((wet?.093:.065)*f,wet?.101:.226,-.073)
+   wing.position.set((wet?.087:.065)*f,wet?.11:.226,-.073)
    group.add(wing);wings.push(wing)
   }
   if(kind==='squirrel'||kind==='chipmunk'){
