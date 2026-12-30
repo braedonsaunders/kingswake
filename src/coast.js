@@ -3,7 +3,7 @@ import {uploadedVertices} from './webgpu/staticBuffers.js'
 import {weatherAt} from '../shared/skies.js'
 import {roadMap} from './roads.js'
 import * as T from 'three/webgpu'
-import {mineRock} from './webgpu/mineRock.js'
+import {mineRock,shaftSky} from './webgpu/mineRock.js'
 import {bankGround,bankOrigin} from './bank.js'
 import {shoreGrid} from './shoreGrid.js'
 import {square,bandHeight} from '../shared/lakeside.js'
@@ -139,13 +139,14 @@ export function coasts(scene,chart,quality,sky,renderer){
  const mat=shoreMaterial(firepit,roads,sky),show=landTiles(scene,renderer,n,net,firepit,roads,sky)
  // A reverse face is the inside of solid rock. Keep it opaque even
  // while the next stroke or a change of stance moves the eye.
- const dug=mineRock(shoreMaterial(firepit,roads,sky)),rock=mineRock()
+ const lights=Array.from({length:4},()=>new T.Vector4()),skyEnd=shaftSky()
+ const dug=mineRock(shoreMaterial(firepit,roads,sky)),rock=mineRock(null,lights)
  const send=coastBuilder((chart.source||chart).country,n,net.edge)
  const root=new T.Group()
  root.userData.mineKeep=true
  // Where the loaded stone ends, a long dark shaft must disappear
  // into shadow before it can reach the clear colour of the sky.
- const dark=new T.Mesh(new T.SphereGeometry(39,16,12),new T.MeshBasicMaterial({color:0x030202,side:T.BackSide,fog:false}))
+ const dark=new T.Mesh(new T.SphereGeometry(39,16,12),skyEnd.mat)
  dark.visible=false;root.add(dark)
  root.name='Canadian Shield';root.matrixAutoUpdate=false;root.matrixWorldAutoUpdate=false
  scene.add(root);root.updateMatrixWorld(true)
@@ -292,6 +293,20 @@ export function coasts(scene,chart,quality,sky,renderer){
   const height=approach?0:Math.max(0,up-chart.fast(x,z)-30)
   const next=chart.map?.size?Math.floor(up/bandHeight):0
   if(mine!==below||layer!==next){pending=true;below=mine;layer=next}
+  // A step from a gallery to its shaft need not change any tiles.
+  // Keep the aperture current even when the terrain can be reused.
+  if(mine){
+   dark.position.set(x,up,z)
+   const {hole}=skyEnd
+   hole.w=0
+   // Only light the top of a shaft open all the way to its collar.
+   if(up< -36)for(const e of chart.map.get(square(x,z))||[]){
+    if(!e.box||Math.abs(e.x-x)>e.box||Math.abs(e.z-z)>e.box||e.hi<up||e.lo>up)continue
+    const rim=chart.source.height(e.x,e.z)
+    if(rim>0&&chart.height(e.x,e.z)<up)hole.set(e.x,rim,e.z,e.box)
+    break
+   }
+  }
   if(!pending&&chart.version===lastVersion&&spade===digging&&Math.abs(tx-cx)+Math.abs(tz-cz)+Math.abs(height-altitude)+Math.abs(x-eyeX)+Math.abs(z-eyeZ)<7)return
   if(chart.version!==lastVersion)rush=performance.now()+900
   spade=digging
@@ -326,7 +341,6 @@ export function coasts(scene,chart,quality,sky,renderer){
   }
   dark.visible=mine
   if(mine){
-   dark.position.set(x,up,z)
    banks(x,z,64)
    for(const mesh of draw)mesh.visible=true
    // A long passage may cross hundreds of banks without a surface refresh.
@@ -385,6 +399,16 @@ export function coasts(scene,chart,quality,sky,renderer){
     store.delete(key)
    }
   }
+ }
+ refresh.light=(lamp,builds)=>{
+  lights[0].set(lamp.position.x,lamp.position.y,lamp.position.z,lamp.intensity*.32)
+  let i=1
+  for(const b of builds){
+   if(!b.done||b.kind!=='lamp'||Math.hypot(b.x-eyeX,b.z-eyeZ,b.y-lamp.position.y)>17)continue
+   lights[i++].set(b.x,b.y+2.1,b.z,10)
+   if(i===lights.length)break
+  }
+  for(;i<lights.length;i++)lights[i].w=0
  }
  refresh.dispose=send?.dispose
  refresh.stats=()=>({pending,chunks:store.size,visible:draw.length,workers:send?.queued()||0})

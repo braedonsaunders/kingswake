@@ -95,6 +95,15 @@ function bankSlice(chart,mat,x,z,origin,level,ground,deep){
    // Distance below the old surface separates fresh cut stone from lichens
    // and turf, even when the tunnel still has a roof.
    const depth=(1-w)*((1-u)*(base[i]-py)+u*(base[i+1]-py))+w*((1-u)*(base[i+SIZE]-py)+u*(base[i+SIZE+1]-py))
+   // Break up the regular scallops left by identical tools. Cut into
+   // the rock, never into the headroom, and leave walkable floors flat.
+   if(depth>5&&ny*inv<.45){
+    const X=x+px*scale,Y=level+py*scale,Z=z+pz*scale
+    const split=Math.sin(X*3.4+Z*2.7+Y*1.9)+Math.sin(Y*5.8-X*2.1+Z*3.4)
+    const chips=Math.cos(X*11+Y*9-Z*7)
+    const cleft=(.065+.024*split+.016*chips)*Math.min(1,(depth-5)*.4)*inv
+    px-=nx*cleft;py-=ny*cleft;pz-=nz*cleft
+   }
    // Local horizon occlusion and skylight loss under unbroken rock.
    const shut=(a,b)=>Math.max(0,-density(px+a,py+.3,pz+b))
    const occlusion=shut(-SHADE,0)+shut(SHADE,0)+shut(0,-SHADE)+shut(0,SHADE)

@@ -1,22 +1,35 @@
-import {int,vec3,mix,smoothstep,texture,frontFacing,property,attribute,varying,normalGeometry,positionGeometry,positionView} from 'three/tsl'
-import {DoubleSide,MeshStandardMaterial} from 'three/webgpu'
+import {uniform,uniformArray,cameraPosition,positionWorld,vec2,int,vec3,mix,smoothstep,texture,frontFacing,property,attribute,varying,normalGeometry,positionGeometry} from 'three/tsl'
+import {BackSide,DoubleSide,MeshBasicMaterial,Vector4} from 'three/webgpu'
+import {day,zenith} from './lightField.js'
 import {earthMaps} from '../earth.js'
 import {horizons} from '../../shared/resources.js'
 
 // The bank has its own local coordinates. A downward normal needs the
 // horizontal scan just as much as an upward one does. A second, finer
 // pass keeps the grain when the eye is a hand's breadth from a wall.
-export function mineRock(mat){
+export function mineRock(mat,lights){
  // Deep bands have no turf, snow or puddles. Skip the entire shore
  // shader there, including the work that precedes the colour blend.
  if(!mat){
-  mat=new MeshStandardMaterial({roughness:.87,fog:false})
-  const slope=property('vec3')
+  // No sky, sun or reflection probe below the rock. One pool of
+  // lamplight travels with the player, the others stay at the posts.
+  mat=new MeshBasicMaterial({fog:false})
+  const slope=property('vec3'),lamps=uniformArray(lights)
   mat.kw={key:'deep rock',colour:()=>{
    const up=varying(normalGeometry).normalize().toVar()
    slope.assign(up)
-   return mat.kw.mined(vec3(0),slope,varying(positionGeometry),up,attribute('surface','vec2'),attribute('groundB','vec4'))
-  },bump:()=>slope,output:({colour})=>colour.mul(smoothstep(5,31,positionView.length()).oneMinus().pow2())}
+   const rock=mat.kw.mined(vec3(0),slope,varying(positionGeometry),up,attribute('surface','vec2'),attribute('groundB','vec4'))
+   const glow=vec3(0).toVar()
+   for(let i=0;i<lights.length;i++){
+    const lamp=lamps.element(i),delta=lamp.xyz.sub(positionWorld),d=delta.length().toVar()
+    const light=delta.div(d.max(.04)),rim=slope.dot(light).clamp()
+    const wet=rock.b.mul(2.2).add(smoothstep(190,280,positionWorld.y.negate()).mul(.38)).clamp()
+    const gleam=slope.dot(light.add(cameraPosition.sub(positionWorld).normalize()).normalize()).clamp().pow(46).mul(wet,.13)
+    const beam=lamp.w.mul(smoothstep(8,14,d).oneMinus()).div(d.mul(d).add(1.6))
+    glow.addAssign(rock.mul(rim.mul(.84).add(.16)).add(gleam).mul(beam,vec3(1,.72,.47)))
+   }
+   return glow
+  },output:({colour})=>colour}
  }else mat.kw.key='dug bank'
  const {output}=mat.kw,[scan,relief]=earthMaps()
  mat.side=DoubleSide
@@ -36,17 +49,47 @@ export function mineRock(mat){
    const n=grain(relief,p).ra.sub(.5).add(grain(relief,fine).ar.sub(.5).mul(.52)).mul(weight)
    rough.addAssign(axis==='zy'?vec3(0,n.y,n.x):axis==='xz'?vec3(n.x,0,n.y):vec3(n,0))
   }
-  const fold=q.y.add(q.x.mul(.32),q.z.mul(.17),q.x.mul(.6).sin(),stone.r).mul(21).sin()
+  const fold=q.y.add(q.x.mul(.32),q.z.mul(.17),q.x.mul(.6).sin(),stone.r.mul(.61)).mul(21).sin()
   const colours=[vec3(.48,.34,.27),vec3(.84,.54,.41),vec3(.82,1.06,1.46),vec3(.96,1.4,2.43),vec3(.66,1.05,2.04).mul(fold.mul(.24).add(1))]
   let tint=colours[0]
   for(const [i,h] of horizons.entries())tint=mix(tint,colours[i+1],smoothstep(h-.22,h+.22,depth))
+  // Folded pink feldspar gives way to grey gneiss, then a dark
+  // intrusive band. White quartz threads the hotter lower rock.
+  const vein=q.y.mul(3).add(q.x.mul(1.7),q.z.mul(.96),q.x.mul(2.3).sin(),stone.r.mul(1.8)).sin()
+  const quartz=smoothstep(.968,.999,vein).mul(smoothstep(.13,.38,stone.r))
+  const rose=vec3(.96,.87,1.38),grey=vec3(.66,1.29,2.62)
+  tint=mix(tint,mix(rose,grey,fold.mul(.46).add(.5)),smoothstep(64,85,depth))
+  tint=mix(tint,vec3(.22,.36,.67),smoothstep(119,141,depth))
+  tint=mix(tint,vec3(.6,1.15,1.85),smoothstep(169,191,depth))
+  const hot=smoothstep(215,264,depth)
+  tint=mix(tint,vec3(.21,.28,.39),hot)
+  tint=mix(tint,vec3(1.26,1.97,3.55),quartz.mul(smoothstep(164,201,depth),.92))
   const ore=landB.mul(smoothstep(7.5,8,depth))
   const streak=ore.x.mul(vec3(.78,.32,.08)).add(ore.y.mul(vec3(.26,.58,.38)),ore.z.mul(vec3(1.22,.04,.11)),ore.w.mul(vec3(.76,.65,.28)))
+  const fleck=smoothstep(.45,.6,stone.r).mul(hot)
   stone.mulAssign(tint)
+  stone.addAssign(vec3(.57,.22,.06).mul(fleck))
   stone.addAssign(streak.mul(.48,smoothstep(.11,.31,stone.r)))
   slope.assign(mix(slope,up.add(rough.mul(1.85)).normalize(),cut).normalize())
   return mix(top,stone,cut)
  }
  mat.kw.output=state=>frontFacing.select(output(state),vec3(.002,.0015,.001))
  return mat
+}
+
+// The opening of a straight shaft subtends only a few pixels at the
+// bottom. Project its real width onto the sky beyond the loaded bands.
+export function shaftSky(){
+ const hole=uniform(new Vector4()),mat=new MeshBasicMaterial({side:BackSide,fog:false})
+ mat.kw={key:'shaft sky',colour:()=>{
+  const ray=positionWorld.sub(cameraPosition)
+  const point=cameraPosition.xz.sub(hole.xz).add(ray.xz.mul(hole.y.sub(cameraPosition.y).div(ray.y.max(.001))))
+  const sky=zenith.mul(1.4).add(vec3(.44,.61,.92).mul(day))
+  const star=smoothstep(.13,.41,point.sub(vec2(.41,-.26)).length()).oneMinus()
+  const dust=smoothstep(.09,.32,point.add(vec2(.46,-.39)).length()).oneMinus()
+  const night=vec3(.012,.023,.05).add(star.add(dust).mul(3))
+  const inside=ray.y.greaterThan(0).and(point.x.abs().max(point.y.abs()).lessThan(hole.w))
+  return inside.select(mix(night,sky,smoothstep(.07,.35,day)),vec3(.0002))
+ }}
+ return {mat,hole:hole.value}
 }
