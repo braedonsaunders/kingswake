@@ -7,7 +7,7 @@ import {If,Loop,Break,vec3,float,int,storage,uniform,renderGroup,smoothstep,came
 // World-space clusters stay put as the camera turns. Each cell holds the
 // indices of its strongest lights. The distant, blurred field still carries
 // the glow of a whole port, and keeps light from leaking through walls.
-const width=32,height=8,cell=6,limit=512,slots=12,stride=1+slots/4
+const width=32,height=8,cell=6,limit=512,slots=6,stride=1+Math.ceil(slots/4)
 const cells=width*width*height,base=limit*2
 export function lampClusters(){
  const table=new T.StorageBufferAttribute(base+cells*stride,4),a=table.array
@@ -93,7 +93,7 @@ export function nearbyLamps(g){
    const count=int(data.element(start).x)
    If(count.greaterThan(0),()=>{
     amount.assign(mixIn)
-    Loop(slots,({i})=>{
+    Loop(g.options?.quality==='high'?slots:4,({i})=>{
      If(i.greaterThanEqual(count),()=>{Break()})
      const index=int(data.element(start.add(1).add(i.div(4))).element(i.mod(4))).toVar()
      const l=data.element(index),params=data.element(index.add(1))
