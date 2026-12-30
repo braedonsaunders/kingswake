@@ -1527,7 +1527,9 @@ function paintIt(dt){
 }
 // A page that goes on below its frame says so by fading at the foot.
 let lastFold=0
-const fold=()=>{for(const e of document.querySelectorAll('.panel,.lb-list,.nv-overlay>div,.nv-yard aside section,.lr-split article'))e.classList.toggle('more',e.scrollHeight-e.clientHeight-e.scrollTop>10)}
+// The charts keep extra paper outside the window for panning. Only
+// their lists scroll. Measuring the paper masks the whole chart.
+const fold=()=>{for(const e of document.querySelectorAll('.panel:not(.lakebook),.lb-list,.nv-overlay>div:not(.nv-map),.nv-yard aside section,.lr-split article'))e.classList.toggle('more',e.scrollHeight-e.clientHeight-e.scrollTop>10)}
 const still={fwd:0,right:0,run:0,jump:0,dive:0}
 let last=performance.now(),foes=0,mixTime=0,lastWorld=0
 // Rejoining the same account restores the server's current position, even

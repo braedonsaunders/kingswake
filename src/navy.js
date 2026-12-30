@@ -353,7 +353,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  let keysNow=''
  function chartCard(canvas){
   const q=aimed(),card=get('card');canvas.told=false
-  if(q&&besideMark(card,canvas,map.map,q,{left:86,right:14,top:14,bottom:62},true))canvas.told=sameMark(q,g.p.waypoint);else card.classList.add('away')
+  if(q&&besideMark(card,canvas,map.map,q,{left:86,right:14,top:14,bottom:62},true))canvas.told=sameMark(q,g.p.waypoint);else card.classList.toggle('away',true)
   const here=pad.on&&!canvas.buttons&&map.marked(canvas.clientWidth/2,canvas.clientHeight/2,g.p.waypoint),now=[pad.on,!!canvas.buttons,here].join()
   if(now===keysNow)return;keysNow=now
   get('keys').innerHTML=chartKeys(!pad.on?[['','<i>Click</i> Set or clear waypoint'],['','<i>Drag</i> Move'],['','<i>Scroll</i> Zoom'],['M','Close']]:canvas.buttons?[['A','Choose'],['LS','Back to map'],['LB RB','Next port'],['B','Close']]:[['A',here?'Clear waypoint':'Set waypoint'],['LS','Move'],['LT RT','Zoom'],['X','My ship'],['LB RB','Next port'],['Pad','Course'],['Y','Collections'],['B','Close']])
