@@ -96,6 +96,8 @@ function harmonic(turn){
 // Fourier coordinate follows the water, the keel stays at its world point.
 export function probes(layers){
  const active=[],gain=new Float64Array(4)
+ const n=layers[0].length+layers[1].length
+ const turns=new Float64Array(n),amplitudes=new Float64Array(n)
  let last
  function update(time,wind){
   if(last!==wind.start){
@@ -111,20 +113,27 @@ export function probes(layers){
  }
  function sample(x,z,age,height,period){
   gains(height,period,gain)
+  // The three guesses differ by the displacement only. Keep the
+  // phase under the keel for both corrections.
   let dx=0,dz=0
-  for(let j=0;j<3;j++){
-   let u=0,v=0,h=0
-   for(const w of active){
-    const a=gain[w.band]*w.amp,turn=(w.kx*(x+dx)+w.kz*(z+dz)+w.angle-w.omega*age)*scale
-    if(j===2)h+=a*harmonic(turn+cycle/4)
-    else{
-     const shift=bands[w.band].chop*a*harmonic(turn)
-     u+=w.nx*shift;v+=w.nz*shift
-    }
-   }
-   if(j===2)return h
-   dx=u;dz=v
+  for(let i=0;i<active.length;i++){
+   const w=active[i],a=amplitudes[i]=gain[w.band]*w.amp
+   const turn=turns[i]=w.kx*x+w.kz*z+w.angle-w.omega*age
+   const shift=bands[w.band].chop*a*harmonic(turn*scale)
+   dx+=w.nx*shift;dz+=w.nz*shift
   }
+  let u=0,v=0
+  for(let i=0;i<active.length;i++){
+   const w=active[i],turn=turns[i]+w.kx*dx+w.kz*dz
+   const shift=bands[w.band].chop*amplitudes[i]*harmonic(turn*scale)
+   u+=w.nx*shift;v+=w.nz*shift
+  }
+  let h=0
+  for(let i=0;i<active.length;i++){
+   const w=active[i],turn=turns[i]+w.kx*u+w.kz*v
+   h+=amplitudes[i]*harmonic(turn*scale+cycle/4)
+  }
+  return h
  }
  return {update,sample}
 }

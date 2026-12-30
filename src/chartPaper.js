@@ -10,7 +10,21 @@ export function chartPaper(survey){
  let worker
  try{worker=new Worker(new URL('./chartWorker.js',import.meta.url),{type:'module'})}catch{return}
  let whole,near,asked,waiting,failed=false
- const stop=()=>{failed=true;worker.terminate();waiting?.image.close();whole=near=waiting=null}
+ const requests=new Map()
+ let plotting
+ function plotNext(){
+  if(!whole||plotting||!requests.size)return
+  const [landing,{start,end,resolve}]=requests.entries().next().value
+  requests.delete(landing)
+  plotting=resolve
+  worker.postMessage({course:{start,end,landing}})
+ }
+ const stop=()=>{
+  failed=true;worker.terminate();waiting?.image.close();whole=near=waiting=null
+  plotting?.()
+  for(const q of requests.values())q.resolve()
+  requests.clear()
+ }
  worker.onerror=stop
  function mount(canvas,{image,view}){
   if(canvas.width!==image.width)canvas.width=image.width
@@ -24,8 +38,12 @@ export function chartPaper(survey){
  }
  worker.onmessage=({data})=>{
   if(data.failed)return stop()
-  if(data.overview)whole=mount(document.createElement('canvas'),data)
-  else{
+  if('path' in data){
+   plotting(data.path);plotting=null;plotNext()
+  }else if(data.overview){
+   whole=mount(document.createElement('canvas'),data)
+   plotNext()
+  }else{
    // A busy hand can have several views in transit. Only the last
    // complete sheet should become a compositor layer.
    waiting?.image.close()
@@ -44,6 +62,16 @@ export function chartPaper(survey){
  }
  return {
   prepare,
+  course(start,end,landing){
+   // Keep just the latest pin and the latest pilot preview, even
+   // while the player is stepping rapidly through ports on a pad.
+   return new Promise(resolve=>{
+    if(failed)return resolve()
+    requests.get(landing)?.resolve([])
+    requests.set(landing,{start,end,resolve})
+    plotNext()
+   })
+  },
   tile(tile){if(!failed)worker.postMessage({tile},[tile])},
   get failed(){return failed},
   get ready(){return !!whole},

@@ -51,6 +51,11 @@ const walks=['walk','ledger','crate','cradle','shoulder','sling','pail','barrow'
  surrender:[3.6,14],crouch:[3.2,12],huddle:[3.2,12],shout:[2.6,16],brandish:[2.6,16],
  fiddle:[3.2,20],wheel:[4.189,8],dine:[6,11],bear:[5.6,7],bring:[5.6,7],lug:[5.6,7],sup:[7.2,10],skip:[.64,25],toss:[3,12]}
 export const clips={}
+// Routes measure metres on the street. The stride baked into a walk
+// stretches with the figure along its local Z axis. Other clips use seconds.
+export function strideOf(hand,clip,run){
+ return clips[clip]?.walk?run/(hand.breadth||hand.size||1):run
+}
 let rows=0
 for(const n of walks){clips[n]={row:rows,frames:20,secs:turn,walk:true};rows+=20}
 clips.run={row:rows,frames:20,secs:2*PI/(4.65+5.1*flat),walk:true,gait:flat,step:pelt};rows+=20

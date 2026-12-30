@@ -84,7 +84,7 @@ export function stations(w,s,h,dt){
  }
  if(s.stations?.bail){
   const n=Math.min(s.flood||0,dt*1.8)
-  if(n||steps?.length){s.hp=Math.min(h.hp,s.hp+n);s.flood-=n}
+  if(n){s.hp=Math.min(h.hp,s.hp+n);s.flood-=n}
   s.fire=Math.max(0,s.fire-2*dt)
  }
  if(!s.stations?.watch||s.spotted?.next>w.w.time)return

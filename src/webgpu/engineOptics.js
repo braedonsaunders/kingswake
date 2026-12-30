@@ -424,6 +424,13 @@ function postProcess(graph,renderer,u,high,air,viewZ,levels){
  }}
 }
 
+// A turn can swing the chase camera several metres in one frame.
+// The old view still maps the shore even when motion prediction fails.
+// A cut needs both a large move and a large departure from the track.
+export function reflectionWeight(travel,jump){
+ return 1-T.MathUtils.smoothstep(Math.min(travel,jump),10,22)
+}
+
 export function engineOptics(gpu,camera,weather={},quality='balanced'){
  const {renderer}=gpu,graph=frameGraph(gpu),low=quality==='low',levels=low?0:6
  // The grade writes sRGB itself.
@@ -561,7 +568,7 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
     m[i]+=2*j.x*m[i+3]
     m[i+1]-=2*j.y*m[i+3]
    }
-   weather.echoReady.value=u.fresh.value?0:1
+   weather.echoReady.value=resize&&!history||under!==u.under.value?0:reflectionWeight(gone.length(),jump)
   }
   u.outside.value=weather.sheltered?.value?0:1
   if(weather.sprayEye)u.spray.value.copy(weather.sprayEye.value)

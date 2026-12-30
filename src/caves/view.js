@@ -1,11 +1,11 @@
 import * as T from 'three/webgpu'
 import {caves} from '../../shared/caves/index.js'
 import {mouthBasis} from '../../shared/caves/stone.js'
-import {shaft,waterfall,cavePool,caveStone} from '../webgpu/lightCaves.js'
+import {shaft,waterfall,cavePool,caveStone,lightFittings} from '../webgpu/lightCaves.js'
 import {rockMaterial} from '../wildRocks.js'
 import {reveal} from './cut.js'
 import {caveLampLit} from './play.js'
-import {buildMineTimbers,buildRails,buildLifts,buildPumps,buildDoors,buildMineGlow} from './mineView.js'
+import {cedarTexture,buildMineTimbers,buildRails,buildLifts,buildPumps,buildDoors,buildMineGlow} from './mineView.js'
 
 const {sin,cos,abs,max,min,sqrt,hypot,atan2,PI}=Math
 const hash=(a,b,c)=>{const x=sin(a*127.1+b*311.7+c*74.7)*43758.5453;return x-Math.floor(x)}
@@ -103,7 +103,9 @@ function buildMouthArches(c,chart){
     const [lx,_,lz]=toLocal(u,s,0)
     const gy=groundAt(lx,lz),fY=flAt(s)
     const top=t<.16?gy+.88:max(gy+1.4,fY+H*(.72+.22*sin(t*PI)))
-    const bot=min(fY-.6,gy-.7),sy=(top-bot)*.54
+    // Beyond a timbered portal the surface stones rest on the roof.
+    // Taking them down to the drift floor puts one in the first crosscut.
+    const bot=m.timber&&s>D?gy-.3:min(fY-.6,gy-.7),sy=(top-bot)*.54
     geos.push(rockBlob(lx,(top+bot)*.5,lz,1.5+.32*hash(k,seed,4),sy,1.6+.3*hash(k,seed,5),seed+k*2.1+side*7,true,0,Math.atan2(dx,-dz)+(hash(k,side,6)-.5)*.45,0,3))
    }
    for(let k=0;k<5;k++){
@@ -502,10 +504,28 @@ function buildThings(c){
  for(const th of list){
   const [x,y,z]=th.at,g=new T.Group();g.position.set(x,y,z)
   if(th.kind==='chest'){
-   const oak=new T.Mesh(new T.BoxGeometry(.96,.54,.58),woodMat);oak.position.y=.27;g.add(oak)
-   const lid=new T.Mesh(new T.CylinderGeometry(.29,.29,.96,10,1,false,0,PI),woodMat);lid.rotation.z=PI/2;lid.position.y=.54;g.add(lid)
-   for(const sx of [-.38,0,.38]){const band=new T.Mesh(new T.BoxGeometry(.07,.58,.62),steelMat);band.position.set(sx,.29,0);g.add(band)}
-   const lock=new T.Mesh(new T.BoxGeometry(.14,.16,.06),brassMat);lock.position.set(0,.44,.31);g.add(lock)
+   // Face the lock towards the drift. Carry the two iron straps over
+   // the curved lid and leave the join visible from a pace away.
+   g.rotation.y=th.yaw??0
+   const tex=cedarTexture(),iron=[]
+   const oak=new T.MeshStandardMaterial({map:tex,roughness:.85,bumpMap:tex,bumpScale:.032})
+   const box=new T.Mesh(new T.BoxGeometry(.96,.53,.58),oak)
+   box.position.y=.265;g.add(box)
+   const lid=new T.Mesh(new T.CylinderGeometry(.29,.29,.96,16,1,false,0,PI),oak)
+   lid.rotation.z=PI/2;lid.position.y=.54;g.add(lid)
+   for(const side of [-1,1]){
+    const sx=side*.36
+    iron.push(new T.CylinderGeometry(.304,.304,.055,16,1,true,0,PI).rotateZ(PI/2).translate(sx,.54,0))
+    for(const face of [-1,1]){
+     iron.push(new T.BoxGeometry(.055,.54,.018).translate(sx,.27,face*.296))
+     for(const h of [.055,.48])iron.push(new T.SphereGeometry(.014,6,4).translate(sx,h,face*.305))
+    }
+   }
+   for(const h of [.17,.34])iron.push(new T.BoxGeometry(.963,.006,.583).translate(0,h,0))
+   iron.push(new T.BoxGeometry(.092,.19,.025).translate(0,.535,.299))
+   g.add(new T.Mesh(mergeGeos(iron),new T.MeshStandardMaterial({color:0x343840,roughness:.53,metalness:.68})))
+   const lock=new T.Mesh(new T.BoxGeometry(.082,.082,.043),brassMat)
+   lock.position.set(0,.461,.325);g.add(lock)
   }else if(th.kind==='crate'){
    const box=new T.Mesh(new T.BoxGeometry(.72,.52,.52),woodMat);box.position.y=.26;g.add(box)
    const kegMat=new T.MeshStandardMaterial({color:0x6e2a1e,roughness:.78})
@@ -634,7 +654,7 @@ function gneiss(c,lamps,lampCols,exterior=false){
   const e=mList[i];mouths[i].set(e[0],e[1],e[2],e[3])
  }
  const poolY=c.pools?.[0]?.y??-999
- return caveStone(lamps,lampCols,mouths,poolY,exterior)
+ return caveStone(lamps,lampCols,mouths,poolY,exterior,!!c.pools?.[0]?.clear)
 }
 
 export function underground(scene,chart,g){
@@ -667,12 +687,12 @@ export function underground(scene,chart,g){
  }
  function excavate(c){
   worker=new Worker(new URL('./worker.js',import.meta.url),{type:'module'})
-  worker.onmessage=({data:{points,indices}})=>{
+  worker.onmessage=({data:{points,indices,normals}})=>{
    if(current!==c)return
    const geo=new T.BufferGeometry()
    geo.setAttribute('position',new T.BufferAttribute(points,3))
    geo.setIndex(new T.BufferAttribute(indices,1))
-   geo.computeVertexNormals()
+   geo.setAttribute('normal',new T.BufferAttribute(normals,3))
    lampRig=makeLampUniforms(c)
    const rock=gneiss(c,lampRig.lamps,lampRig.lampCols,false)
    mats=[rock]
@@ -709,6 +729,7 @@ export function underground(scene,chart,g){
    falls=buildFalls(c);if(falls)root.add(falls.group)
    mist=buildMist(c);if(mist)root.add(mist.group)
    bats=buildBats(c);if(bats)root.add(bats.group)
+   lightFittings(c,rock,things,timbers,lanterns?.group,railsObj?.group,ladders)
    scene.add(root);reveal(c)
   }
   worker.postMessage(c)

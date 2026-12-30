@@ -2,6 +2,7 @@ import {decodeAtlas,decodeTiledAtlas} from '../shared/atlas.js'
 import {decodeCountry} from '../shared/country.js'
 import {traceGround} from './chartGround.js'
 import {chartTiles} from './chartTiles.js'
+import {routeTo} from './chartCourse.js'
 
 // Keep the coarse sheet under every view. A new view supersedes the
 // pending work, but keeps every finished square along the way.
@@ -40,6 +41,12 @@ function paint(){
  else{last=view;wanted=null}
 }
 self.onmessage=async({data})=>{
+ if(data.course){
+  const {start,end,landing}=data.course
+  try{postMessage({path:routeTo(chart,start,end,landing)})}
+  catch{postMessage({path:null})}
+  return
+ }
  if(data.view){wanted=data.view;schedule();return}
  if(data.tile){
   // The production survey arrives in pieces. A square drawn before

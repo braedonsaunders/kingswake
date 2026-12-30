@@ -125,6 +125,15 @@ function descend(a,q,X,Z,ship){
  const shaft=(u,v)=>abs(u-x)<.36&&(v-top)*dir>=-.34&&(v-foot)*dir<=0
  const stairs=shaft(q.x,q.z)&&abs(q.y-height(q.z))<.35
  const below=abs(q.y-y)<.23&&q.z>=fore-.22&&q.z<=aft+.22
+ // A shoulder against the jamb slides along it. Spend the stride
+ // moving sideways only when walking into the open end of the stair.
+ const forward=(Z-q.z)*dir,off=abs(q.x-x)
+ if(!stairs&&off>=.36&&off<.525&&abs(X-q.x)*1.5<abs(forward)){
+  const down=forward>0&&abs(q.y-lip)<.22&&(q.z-top)*dir<=-.22&&(Z-top)*dir>=-.27
+  const up=forward<0&&below&&(Z-foot)*dir<0&&(q.z-foot)*dir>=0
+  const u=q.x+Math.sign(x-q.x)*min(off-.29,abs(forward))
+  if(down||up&&clearBelow(a,ship,u,q.z)){q.x=u;return true}
+ }
  if(!stairs&&!below&&!(shaft(X,Z)&&(q.z-top)*dir<=-.22&&abs(q.y-lip)<.22))return false
  for(const [u,v] of [[X,Z],[q.x,Z],[X,q.z]]){
   if(u===q.x&&v===q.z)continue
@@ -136,7 +145,7 @@ function descend(a,q,X,Z,ship){
    Object.assign(q,{x:u,y:height(v),z:v,level:2.5})
    break
   }
-  if(!clearBelow(a,ship,u,v))continue
+  if(!clearBelow(a,ship,u,v,q))continue
   if((v-foot)*dir>=0&&abs(q.y-y)<.4&&v>=fore-.22&&v<=aft+.22&&
    (abs(u)<lane||abs(u-x)<.36&&abs(v-foot)<.75)){
    Object.assign(q,{x:u,y,z:v,level:3})
@@ -209,8 +218,21 @@ export function paceCabin(hull,q,dx,dz,open=false,ship){
  }
 }
 
-function clearBelow(a,s,x,z){
- return a.clear(x,z)&&(!s?.lowerFurniture?.length||!furnitureCollision({y:a.y,furniture:s.lowerFurniture},x,a.y,z,.19))
+// Lashings and dividing boards lift out together to make room for the
+// owner's workshop. Leave enough space to approach a new station too.
+export function penFits(p,pieces){
+ return !pieces?.some(f=>{
+  const [u,v]=extents(f)
+  return abs(f.x-p.x)<u+p.depth/2+.31&&abs(f.z-p.z)<v+p.length/2+.31
+ })
+}
+function clearBelow(a,s,x,z,from){
+ const pieces=s?.lowerFurniture
+ if(!a.clear(x,z,p=>{
+  // A mate might pack up the bench while we are still beside it.
+  return from&&abs(from.x-p.x)<p.depth/2+.16&&abs(from.z-p.z)<p.length/2+.16||!penFits(p,pieces)
+ }))return false
+ return !pieces?.length||!furnitureCollision({y:a.y,furniture:pieces},x,a.y,z,.19)
 }
 export function below(s,q){
  const a=q&&s&&lowerDeck(s.hull)
@@ -324,7 +346,7 @@ export function safeAboard(s,q){
   const x=max(-a.lane,min(a.lane,q.x))
   if(!clearBelow(a,s,x,q.z)){
    const choices=[]
-   const radius=s.lowerFurniture?.length?max(1.5,a.lane):.75
+   const radius=max(1.5,a.lane)
    for(let dz=-radius;dz<=radius;dz+=.05)for(let dx=-radius;dx<=radius;dx+=.05){
     if(abs(x+dx)<a.lane&&q.z+dz>=a.fore&&q.z+dz<=a.aft&&clearBelow(a,s,x+dx,q.z+dz))choices.push({x:x+dx,z:q.z+dz,d:hypot(dx,dz)})
    }

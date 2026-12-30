@@ -83,6 +83,7 @@ body:has(.lakebook.open) #ledger .turn:has(.pb){visibility:hidden}
 .lakebook.open .chart-keys{left:calc(50% + 127px)}
 @media(max-width:1399px){.lakebook.open .chart-keys{left:calc(50% + 240px)}}
 /* The same screen from the helm. */
+#navy .nv-overlay:has(>.nv-map){backdrop-filter:none}
 #navy .nv-overlay>.nv-map{position:absolute;inset:0;width:100%;height:100%;max-height:none;padding:0;border:0;background:#424a32;box-shadow:none;overflow:hidden}
 #navy .nv-map button.close{position:absolute;top:14px;right:16px;z-index:3;width:42px;height:42px;padding:0;display:grid;place-items:center;font-size:27px;line-height:1;color:var(--gold);background:#07161bd9;border:1px solid #c7a86a66}
 #navy .lb-rail{padding-top:10px}

@@ -1516,9 +1516,11 @@ function tick(dt){
   if(g.swing>=1)g.swing=g.p.tool==='sword'&&g.cut?.held&&g.clock-g.cut.start<.61?.999:0
  }
 }
+// Keep the last picture under the menus. At low frame rates the usual
+// 85 ms interval can otherwise draw the town on every settings frame.
+const stillPages=new Set(['lakebook','pack','pause','settings','guide','bind'])
 function paintWorld(dt){
- // The workshop has its own preview. Keep the blurred scene behind it still.
- if(!veiled&&(g.navPaused||g.mode==='workshop'||g.mode==='dialog'&&(menuPage==='lakebook'||menuPage==='pack')))return
+ if(!veiled&&(g.navPaused||g.mode==='workshop'||g.mode==='dialog'&&stillPages.has(menuPage)))return
  const late=view.renderer?.late
  if(late)late.on=true
  try{paintIt(dt);late?.submitted()}finally{if(late)late.on=false}
@@ -1529,7 +1531,9 @@ function paintIt(dt){
 }
 // A page that goes on below its frame says so by fading at the foot.
 let lastFold=0
-const fold=()=>{for(const e of document.querySelectorAll('.panel,.lb-list,.nv-overlay>div,.nv-yard aside section,.lr-split article'))e.classList.toggle('more',e.scrollHeight-e.clientHeight-e.scrollTop>10)}
+// The charts keep extra paper outside the window for panning. Only
+// their lists scroll. Measuring the paper masks the whole chart.
+const fold=()=>{for(const e of document.querySelectorAll('.panel:not(.lakebook),.lb-list,.nv-overlay>div:not(.nv-map),.nv-yard aside section,.lr-split article'))e.classList.toggle('more',e.scrollHeight-e.clientHeight-e.scrollTop>10)}
 const still={fwd:0,right:0,run:0,jump:0,dive:0}
 let last=performance.now(),foes=0,mixTime=0,lastWorld=0
 // Rejoining the same account restores the server's current position, even

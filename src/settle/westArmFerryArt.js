@@ -556,24 +556,24 @@ export function buildFerryTollOffice(kit,bldg,y){
 function makeHamletCompany(){
  const specs=[
   // Travellers & deckhands right on the West Bank landing & slipway apron
-  {id:'wf-wait-1',role:'goodwife',x:3.2,z:2.1,a:1.35,clip:'chat',prop:'handbasket',mode:'day'},
-  {id:'wf-wait-2',role:'merchant',x:4.4,z:1.5,a:-1.75,clip:'chat',mode:'day'},
-  {id:'wf-wait-3',role:'citizen',x:9.2,z:-1.9,a:1.55,clip:'gaze',mode:'all'},
+  {id:'wf-wait-1',role:'goodwife',x:3.2,z:2.1,a:1.35,clip:'idle',prop:'handbasket',mode:'day'},
+  {id:'wf-wait-2',role:'merchant',x:4.4,z:1.5,a:-1.75,clip:'tally',prop:'books',mode:'day'},
+  {id:'wf-wait-3',role:'citizen',x:9.2,z:-1.9,a:1.55,clip:'idle',mode:'all'},
   {id:'wf-deck-1',role:'docker',x:12.6,z:2.4,a:-.85,clip:'idle',prop:'bucket',mode:'all'},
   // Freight & tea-shed folk in the sunlit gravel turnaround yard
   {id:'wf-yard-1',role:'docker',x:-7.8,z:2.6,a:.45,clip:'bear',prop:'crate',mode:'day'},
-  {id:'wf-yard-2',role:'goodwife',x:-6.2,z:6.8,a:-1.25,clip:'chat',mode:'day'},
-  {id:'wf-yard-3',role:'citizen',x:-4.9,z:6.3,a:1.85,clip:'chat',mode:'day'},
-  {id:'wf-yard-4',role:'elder',x:-1.8,z:-5.2,a:.72,clip:'gaze',mode:'day'},
+  {id:'wf-yard-2',role:'goodwife',x:-6.2,z:6.8,a:-1.25,clip:'idle',prop:'handbasket',mode:'day'},
+  {id:'wf-yard-3',role:'citizen',x:-4.9,z:6.3,a:1.85,clip:'idle',mode:'day'},
+  {id:'wf-yard-4',role:'elder',x:-1.8,z:-5.2,a:.72,clip:'idle',mode:'day'},
   // Strollers walking between the tea-shed, toll office, and slipway!
   {id:'wf-walk-1',role:'citizen',loop:[[-10.5,3.4],[-2.2,2.2],[7.5,1.2],[-1.5,-3.6]],spd:.94,mode:'day'},
   {id:'wf-walk-2',role:'goodwife',loop:[[-7.4,8.6],[2.4,3.8],[1.2,-4.6],[-9.2,-3.2]],spd:.90,mode:'all'},
   {id:'wf-walk-3',role:'docker',loop:[[-12.0,-1.8],[-3.5,-1.5],[6.8,-1.2],[-4.2,3.4]],spd:.98,mode:'day'},
   // Two waiting travellers across the narrows on the East Bank landing!
-  {id:'wf-east-1',role:'citizen',x:119.5,z:1.8,a:-1.55,clip:'gaze',mode:'all'},
-  {id:'wf-east-2',role:'goodwife',x:120.4,z:2.9,a:-1.85,clip:'chat',prop:'handbasket',mode:'day'},
+  {id:'wf-east-1',role:'citizen',x:119.5,z:1.8,a:-1.55,clip:'idle',mode:'all'},
+  {id:'wf-east-2',role:'goodwife',x:120.4,z:2.9,a:-1.85,clip:'idle',prop:'handbasket',mode:'day'},
   // Evening lantern strollers outside the toll office & tea-shed
-  {id:'wf-eve-1',role:'citizen',x:-4.2,z:-4.8,a:1.15,clip:'chat',prop:'lantern',mode:'eve'}
+  {id:'wf-eve-1',role:'citizen',x:-4.2,z:-4.8,a:1.15,clip:'idle',prop:'lantern',mode:'eve'}
  ]
  return specs.map((sp,i)=>{
   const seed=8421+i*67

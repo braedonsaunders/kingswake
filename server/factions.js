@@ -215,6 +215,9 @@ export function factionEvent(world,p,id,op,camp){
  s.men=bound(s.men+hands);s.stores=bound(s.stores+stores)
  if(mood>=0)return
  delete r.ally;delete r.truce;delete r.season;delete r.job
+ // A letter already delivered keeps its reason, even if the same
+ // crew has a new grievance by the time it reaches the landing.
+ r.cause=op
  r.grudge=min(6,(r.grudge||0)+(op==='payroll'||op==='win'?2:1))
  // Move the next visit forward. The watch still waits for daylight and
  // somebody at home, and a letter already on the board keeps its terms.

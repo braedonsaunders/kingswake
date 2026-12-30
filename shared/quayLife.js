@@ -3,6 +3,20 @@ import {hourOf} from './attend.js'
 
 const {PI,abs,atan2,cos,sin,min,max,hypot}=Math
 const clamp=t=>max(0,min(1,t))
+// A child goes much faster along the long side of the oval than round
+// the ends. Count the metres round a half lap once, then repeat it.
+function oval(x,z){
+ const d=[0],step=PI/64
+ for(let i=0;i<64;i++){
+  const u=(i+.5)*step
+  d.push(d[i]+step*hypot(x*sin(u),z*cos(u)))
+ }
+ return u=>{
+  const laps=Math.floor(u/PI),k=(u-laps*PI)/step,i=min(63,Math.floor(k))
+  return laps*d[64]+d[i]+(k-i)*(d[i+1]-d[i])
+ }
+}
+const wharfLap=oval(4.08,1.62),marketLap=[oval(3.02,1.28),oval(2.07,.65)]
 const folk=['goodwife','sailor','maid','deckhand','captain','docker']
 const parcels=[null,'handbasket',null,'bucket','books',null,'sack']
 const walk={bucket:'pail',sack:'shoulder',crate:'crate',fishbasket:'cradle'}
@@ -141,7 +155,7 @@ export function quayLife(q,time,out){
   x+=4.08*cos(phase);z+=1.62*sin(phase)
   const dx=-4.08*sin(phase),dz=1.62*cos(phase)
   a=atan2(-dx,-dz);out.speed=.81*hypot(dx,dz)
-  clip='run';run=time*2.46-.56*sin(phase*2)
+  clip='run';run=wharfLap(phase)
  }else if(job==='patrol'||job==='sweep'){
   const sweep=job==='sweep',span=sweep?7:13,len=sweep?1.56:8.6
   const age=run%span,back=run%(2*span)>=span,at=clamp(age/len)
@@ -213,7 +227,7 @@ export function marketLife(q,time,p){
    const along=clamp(min(sale-5,16-sale)*.78)
    z+=(along-.5)*1.34
    if(alarm){clip='shout';a+=.32}
-   else if(along>0&&along<1){clip='walk';a=sale<10?PI:0}
+   else if(along>0&&along<1){clip='walk';a=sale<10?PI:0;run=1.34*(sale<10?along:1-along)}
    else if(sale<5||sale>16)clip='tally'
    else{
     clip=i===2?'chat':i===6?'browse':i%2?'tend':'bring'
@@ -261,7 +275,7 @@ export function marketLife(q,time,p){
   if(!dog){
    if(moving){
     clip=age<10?'run':'walk'
-    run=age*(age<10?2.08:1.12)*(i?.75:1)-.34*sin(2*u)
+    run=marketLap[i](u)
    }else{
     clip=age<4?'hear':age<11?'shout':'chat'
    }
