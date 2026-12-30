@@ -1,3 +1,4 @@
+import {stepAside} from '../shared/populationMoves.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -18,7 +19,8 @@ test('Noelville Fair crowd scheduler provides 50+ midday fairgoers, queues, kids
   let midVis = 0, kidsVis = 0, sillyVis = 0
   const midPlayer = { x: 6.4, z: -0.2 } // standing right beside Barnabe's spectators
   for (const q of company) {
-    if (fairLife(q, 520, out, 12.5, midPlayer)) {
+    if (fairLife(q, 520, out)) {
+      stepAside(out,midPlayer,q.seed)
       midVis++
       if (q.job === 'kid') kidsVis++
       if (q.job.startsWith('silly-')) sillyVis++
@@ -34,7 +36,8 @@ test('Noelville Fair crowd scheduler provides 50+ midday fairgoers, queues, kids
   let eveVis = 0, eveHidden = 0, dancers = 0, pairedDancers = 0
   const evePlayer = { x: 0.0, z: -10.3 } // standing right in the evening dance floor
   for (const q of company) {
-    if (fairLife(q, 1510, out, 25.0, evePlayer)) {
+    if (fairLife(q, 1510, out)) {
+      stepAside(out,evePlayer,q.seed)
       eveVis++
       if (out.clip === 'dance') {
         dancers++
@@ -210,15 +213,15 @@ test('Rideable carousel, Ring Toss, High-Striker (solo & vs friend) with kept si
 test('everybody at the fair faces the way they walk, and their legs go forward', () => {
   const a = {}, b = {}
   for (const now of [520, 1510]) for (const q of fairWatch()) for (let t = 3; t < 60; t += 7.3) {
-    if (!fairLife(q, now, a, t) || !['walk', 'run'].includes(a.clip)) continue
+    if (!fairLife(q, now + t, a) || !['walk', 'run'].includes(a.clip)) continue
     const from = { ...a }
-    fairLife(q, now, b, t + .05)
+    fairLife(q, now + t + .05, b)
     const dx = b.x - from.x, dz = b.z - from.z, far = Math.hypot(dx, dz)
     if (far < .02) continue
     const facing = (dx * Math.sin(from.a) + dz * Math.cos(from.a)) / far
     if (facing < .7) {
       // Only on the very step that turns a corner.
-      fairLife(q, now, a, t - .3); const c = { ...a }; fairLife(q, now, b, t - .25)
+      fairLife(q, now + t - .3, a); const c = { ...a }; fairLife(q, now + t - .25, b)
       const ex = b.x - c.x, ez = b.z - c.z
       assert.ok((ex * Math.sin(c.a) + ez * Math.cos(c.a)) / Math.hypot(ex, ez) > .7, `${q.job} ${q.id} walks backwards`)
     }
