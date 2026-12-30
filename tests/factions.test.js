@@ -84,9 +84,9 @@ import {assaults} from '../shared/raids.js'
 import {struckRaid,boatAt} from '../server/raids.js'
 function town(){
  const world=new World(),p=world.add('a','One'),{w}=world,v=w.province
- p.travel={x:-18390,z:2277,y:world.atlas.height(-18390,2277),yaw:0,pitch:0,steps:0}
+ p.travel={x:-18350,z:2237,y:world.atlas.height(-18350,2237),yaw:0,pitch:0,steps:0}
  p.goods.wood=2
- world.action(p,{type:'expedition',op:'plan',kind:'camp',x:-18390,z:2271,r:0})
+ world.action(p,{type:'expedition',op:'plan',kind:'camp',x:-18350,z:2231,r:0})
  const h=v.holds[0],d=v.hearths[h.id]
  const step=(n,until)=>{
   for(let i=0;i<n*10;i++){

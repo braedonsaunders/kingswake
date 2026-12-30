@@ -6,7 +6,7 @@ import {homecoming} from '../server/homecoming.js'
 import {raid} from '../server/raids.js'
 import {tickHolds} from '../server/holds.js'
 import {outpostError} from '../shared/lakeside.js'
-const X=-18390,Z=2271,{sin,cos,PI,round,floor,min}=Math
+const X=-18350,Z=2231,{sin,cos,PI,round,floor,min}=Math
 function town(){
  const heard=[],world=new World(null,m=>heard.push(m)),p=world.add('k','Rowan'),v=world.w.province;world.standing=true
  p.ship.active=false;p.travel={x:X,z:Z+8,y:world.atlas.height(X,Z+8),yaw:0,pitch:0,steps:0}

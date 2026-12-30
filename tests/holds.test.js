@@ -12,7 +12,7 @@ import {roomNews} from '../shared/rooms.js'
 import {reserves} from '../shared/reserves.js'
 import {plans,inside} from '../shared/rules.js'
 import {nearbyGrove} from '../shared/grove.js'
-const X=-18357,Z=2327,{sin,cos,PI,round,hypot}=Math
+const X=-18350,Z=2231,{sin,cos,PI,round,hypot}=Math
 function setting(saved){
  const heard=[],world=new World(saved,m=>heard.push(m)),p=world.add('k','Tester')
  p.ship.active=false;p.travel={x:X,z:Z+8,y:world.atlas.height(X,Z+8),yaw:0,pitch:0,steps:0}
