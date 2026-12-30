@@ -107,3 +107,18 @@ test('the hand away from the bucket stays on its oar while bailing',()=>{
   assert.ok(o.bones['hand'+side].localToWorld(new Vector3(0,-.07,0)).distanceTo(handle.position)<.005)
  }
 })
+
+test('joining a dance or playing a lute frees the hands without unequipping the sword',()=>{
+ const p={id:1,tool:'sword',doing:{k:'dance',track:{pair:2}}}
+ const scene=new Group(),game={mode:'play',p,walker:{},players:[p],w:{time:45},clock:1},own=makeOwnBody(scene,game)
+ const at={x:0,y:0,z:0,q:scene.quaternion}
+ assert.ok(own.dancing())
+ const body=own.update({...at,dance:true})
+ assert.equal(body.group.getObjectByName('sword'),undefined)
+ delete p.doing
+ p.tuneEnd=50
+ assert.ok(!own.dancing()&&own.strumming())
+ own.update({...at,strum:true})
+ assert.equal(body.group.getObjectByName('sword'),undefined)
+ assert.equal(p.tool,'sword')
+})
