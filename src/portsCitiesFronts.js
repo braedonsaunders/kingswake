@@ -1,3 +1,4 @@
+import {publicFront} from './portsCitiesCivic.js'
 import * as T from 'three'
 import {brass,iron,oak,lime} from './portsMason.js'
 import {cases} from './portsCitiesMetal.js'
@@ -16,7 +17,7 @@ const roof=b=>slate[b.seed%slate.length]
 // One sheet for all the painted fascias on a street. Space between rows
 // keeps the next sign out of a distant mip.
 export function signSheet(city){
- const signs=city.lots.filter(b=>b.mark)
+ const signs=city.lots.filter(b=>b.mark||b.desk)
  if(!signs.length)return
  const c=document.createElement('canvas')
  c.width=1024;c.height=96*signs.length+256
@@ -26,7 +27,7 @@ export function signSheet(city){
   const y=i*96
   g.fillStyle='#'+trim(b).toString(16).padStart(6,'0');g.fillRect(0,y,1024,96)
   g.fillStyle='#ffe4a1';g.font='bold 65px Georgia'
-  g.fillText(b.mark.label.toUpperCase(),512,y+49,960)
+  g.fillText((b.mark||b.desk).label.toUpperCase(),512,y+49,960)
   for(const h of [9,86])g.fillRect(10,y+h,1004,2)
   b.sign=[1-(y+93)/c.height,1-(y+3)/c.height]
  }
@@ -51,17 +52,15 @@ export function signSheet(city){
 // distant wall has a real hole where the doorway will be.
 export function shell(m,b){
  const {w,d,h,ward,use,landmark}=b,D=d/2,W=w/2,c=wall(b),r=roof(b)
- if(landmark==='hotel'){
-  for(const i of sides){
-   m.box('plain',c,13*i,-5,1.1,11,h+5,d+2.2)
-   m.round('plain',r,13*i,h,1,7.1,5,2.9,4)
+ if(b.civic){
+  publicFront(m,b)
+  if(landmark==='hotel'){
+   for(const i of sides){
+    m.box('stone',c,13*i,h-.27,1.1,11,1.1,d+2.2)
+    m.round('slate',r,13*i,h+.83,1,7.1,4.8,2.9,4)
+   }
   }
-  m.box('plain',c,0,-5,-1.5,16,h+3,d-3)
-  m.box('plain',r,0,h-2,-1.5,16,.48,d-2)
-  for(let i=1;i<4;i++)m.box('plain',lime,0,i*3.2,0,w+.4,.26,d+5)
-  return
- }
- if(use){
+ }else if(use){
   m.box('plain',c,0,3.6,0,w,h-3.6,d)
   m.box('plain',c,0,-4,-D,w,7.61,.3)
   for(const side of sides){
@@ -83,7 +82,14 @@ export function shell(m,b){
  }
  const tower=(z,H,radius,spire)=>{
   if(b.tower){
-   m.box('plain',c,0,h,z,7,15,7)
+   m.box('stone',lime,0,h,z,7,15,7)
+   for(let j=0;j<4;j++){
+    const wall=m.at(0,h,z,j*PI/2)
+    wall.panel('lit',cream,0,3,3.54,1.68,5.43)
+    wall.arch(0,8.4,3.54,.87,.29,.43,lime)
+    for(const i of sides)wall.box('marble',lime,i*3.15,0,3.57,.58,15,.32)
+    wall.box('stone',lime,0,14.34,3.51,7.6,.66,.6)
+   }
    m.box('plain',r,0,h+22.51,z,7.6,.49,7.6)
    for(const i of sides)for(const j of sides)m.box('plain',c,i*3.16,h+15,z+j*3.16,.69,7.6,.69)
    const f=m.at(0,h+15,z)
@@ -94,20 +100,22 @@ export function shell(m,b){
     rail.box('plain',iron,0,.21,3.39,6.4,.07,.12)
    }
    f.box('plain',oak,-2.32,.03,2.21,1.17,.06,1.51)
-   m.box('oak',0x4e3225,0,-.26,D+.1,3.22,4.26,.26)
-   m.box('stone',lime,0,-.33,D+.43,4.25,.35,1.35)
+   const lift=m.at(-8.55,0,14.32-D)
+   lift.box('stone',lime,0,0,D-.6,3.7,b.civic.top,1.2)
+   lift.box('oak',0x4e3225,0,-.26,D+.1,3.22,4.26,.26)
+   lift.box('stone',lime,0,-.33,D+.43,4.25,.35,1.35)
    for(const side of sides){
     const x=side*.801
-    for(let j=0;j<6;j++)m.box('oak',oak,x+(j-2.5)*.26,0,D+.25,.247,4,.04)
+    for(let j=0;j<6;j++)lift.box('oak',oak,x+(j-2.5)*.26,0,D+.25,.247,4,.04)
     for(const y of [.49,3.42]){
-     m.box('plain',iron,x+side*.22,y,D+.3,1.13,.095,.07)
-     for(const a of [-.44,0,.44])m.box('plain',brass,x+side*.22+a,y+.024,D+.34,.05,.05,.03)
+     lift.box('plain',iron,x+side*.22,y,D+.3,1.13,.095,.07)
+     for(const a of [-.44,0,.44])lift.box('plain',brass,x+side*.22+a,y+.024,D+.34,.05,.05,.03)
     }
-    m.box('plain',iron,side*.2,1.02,D+.32,.23,.46,.08)
-    m.box('plain',brass,side*.2,1.12,D+.41,.09,.26,.12)
+    lift.box('plain',iron,side*.2,1.02,D+.32,.23,.46,.08)
+    lift.box('plain',brass,side*.2,1.12,D+.41,.09,.26,.12)
    }
-   for(const i of sides)m.box('plain',lime,i*1.8,0,D+.21,.33,4.3,.42)
-   m.box('plain',lime,0,4,D+.21,4,.4,.56)
+   for(const i of sides)lift.box('plain',lime,i*1.8,0,D+.21,.33,4.3,.42)
+   lift.box('plain',lime,0,4,D+.21,4,.4,.56)
   }else m.box('plain',c,0,h,z,radius*2,H,radius*2)
   m.round('plain',r,0,h+H,z,radius*1.6,spire,.075,6)
   m.round('plain',brass,0,h+H+spire,z,.11,1.8,.05,5)
@@ -117,7 +125,13 @@ export function shell(m,b){
   tower(8,23,3.5,25)
   m.round('plain',r,0,h,-4,11,10,6,10)
  }else if(landmark==='hall'){
-  m.round('plain',c,0,h,0,8,9,8,12)
+  m.round('stone',lime,0,h,0,8,9,8,16)
+  for(let j=0;j<16;j++){
+   const f=m.at(0,h,0,j*PI/8)
+   f.panel('lit',cream,0,1.5,7.88,1.41,5.65)
+   for(const s of sides)f.box('marble',lime,s*.93,.7,7.89,.21,7.19,.38)
+  }
+  m.round('stone',lime,0,h+8.2,0,8.6,.77,8.7,16)
   for(let i=0;i<5;i++)m.round('plain',0x416661,0,h+9+2*i,0,Math.sqrt(100-4*i*i),2,Math.sqrt(100-4*(i+1)**2),12)
   m.round('plain',brass,0,h+19,0,2.3,6,.08,6)
  }else if(landmark==='station')tower(0,17,4,6)

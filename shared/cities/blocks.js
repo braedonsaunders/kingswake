@@ -1,3 +1,4 @@
+import {publicRoom} from './civic.js'
 import {belfry,ferry} from './clapper.js'
 import {cityPreview,roadHeight,northQuay} from './waterfront.js'
 import {layout,deux} from './plan.js'
@@ -74,6 +75,7 @@ function plan(def){
   b.plot=plot
   plot.clear.push({...o,w:b.w+3,d:b.d+3})
   plot.shape.push({...o,w:b.w+.35,d:b.d+.35,turn:[cos(b.a),sin(b.a)],fall:1.65})
+  if(id==='deux')publicRoom(b,pin,marks)
   const desk=counter(def,b)
   if(desk){
    const walls=room({...o,top:3.65,t:.3,doors:[{side:'f',at:0,w:1.95}]})
@@ -85,14 +87,17 @@ function plan(def){
    b.room={...walls.dark,x:b.x-x,z:b.z-z}
    b.mark={id:b.street+'-'+b.k,x:b.x-pin.x,z:b.z-pin.z,talk:desk,label:desk.name,reach:2.2,when:()=>!plot.gone}
    marks.push(b.mark)
-  }else plot.solids.push(block(o,0,0,b.w,b.d,b.h+1,-1))
+  }else if(!b.civic)plot.solids.push(block(o,0,0,b.w,b.d,b.h+1,-1))
   if(b.landmark==='church'&&id==='deux')belfry(b,pin,marks)
   plots.push(plot)
   r=max(r,hypot(b.x-x,b.z-z)+16)
  }
- for(const q of squares){
+ for(const [index,q] of squares.entries()){
   const plot=footprint(q.x,q.z,hypot(q.w,q.d)/2+3)
+  q.plot=plot;q.id=id+'.square'+index
   plot.clear.push({x:0,z:0,w:q.w+3,d:q.d+3})
+  if(q.ward===0)plot.solids.push({x:0,z:0,r:1.54,y:-5,top:12})
+  if(q.ward===4)for(const x of [-13,13])for(const z of [-10,0,10])plot.solids.push({x,z,w:2.2,d:4.1,y:-5,top:18})
   plots.push(plot)
  }
  for(const s of streets){
@@ -122,6 +127,10 @@ export function seatCities(ground,changed){
   const y=b.mark&&city.id==='deux'?roadHeight(b.f.x-city.x)+.08:ground(b.f.x,b.f.z)+.1
   b.y=b.plot.y=y
   b.plot.shape[0].y=y-.095
+  if(b.desk){
+   b.desk.y=y
+   b.room.y0=y-.2;b.room.y1=y+b.civic.top
+  }
   if(b.tower){
    const {up,down,bell,top,bottom}=b.tower
    up.y=bottom.y=y
@@ -137,5 +146,5 @@ export function seatCities(ground,changed){
 // The lake book remembers an old claim even after its owner takes it down.
 export function leavePlots(ids){
  const leave=new Set(ids)
- for(const s of cities)for(const b of [...s.lots,...s.quays,...s.terrace])b.plot.gone=leave.has(b.id)
+ for(const s of cities)for(const b of [...s.lots,...s.quays,...s.terrace,...s.squares])b.plot.gone=leave.has(b.id)
 }

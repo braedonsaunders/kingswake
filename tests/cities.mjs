@@ -160,3 +160,27 @@ test('a hotel receipt, both editions and a fixed loop restore one bell for the w
  assert.equal(p.travel.y,up.y)
  assert.ok(!siteBlocked(p.travel.x,p.travel.y,p.travel.z))
 })
+
+test('there is a clear aisle to each public desk and city hall pays once for a market count',()=>{
+ const w=new World(),p=w.add('clerk','Clerk')
+ w.w.time=395
+ for(const b of city.lots)if(b.civic){
+  const {z}=b.civic
+  for(let v=z+.89;v<b.d/2+.25;v+=.18){
+   const q=from(b,0,v)
+   assert.ok(!siteBlocked(q.x,b.y,q.z),b.id+' at '+v)
+   if(v<b.d/2-.05)assert.equal(siteFloor(q.x,q.z,b.y),b.y)
+  }
+ }
+ const visit=(k,choice)=>{
+  const b=city.lots.find(l=>l.landmark===k)
+  p.travel={...from(b,0,b.civic.z+1.13,b.y),yaw:-b.a,pitch:0,steps:0}
+  w.action(p,{type:'site',site:city.id,mark:b.desk.id,node:'first',choice})
+  w.w.time++
+ }
+ const gold=p.gold
+ visit('hall',1);visit('market',0);visit('hall',1)
+ assert.equal(p.gold,gold)
+ visit('hall',0);visit('market',0);visit('hall',1);visit('hall',1)
+ assert.equal(p.gold,gold+7)
+})

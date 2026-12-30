@@ -43,14 +43,14 @@ export function story(kind,nodes){
   nodes.first.choices.push(lift)
   nodes.slip={text:'Plouf ! The weight splashes back in. Try a fixed loop.',choices:[{say:'Tie a bowline',to:'hold',flag:'deux-knot'}]}
   nodes.hold={text:'Ça tient ! The knot holds. That’s a church stamp on the iron. Have you got the receipt from La Rive?',choices:[lift]}
-  nodes.iron={text:'Monte au clocher. Take the clapper up the tower at Place de la Cloche. The church door faces the square.'}
+  nodes.iron={text:'Monte au clocher. Take the clapper up the tower at Place de la Cloche. The tower door is on your left as you go in.'}
  }
 }
 
 export function belfry(b,pin,marks){
  const at=(x,z)=>from({x:b.x-pin.x,z:b.z-pin.z,a:b.a},x,z)
  const open=()=>!b.plot.gone
- const bottom={...at(0,b.d/2+1.38),yaw:b.a},top={...at(0,10.28),yaw:-b.a}
+ const bottom={...at(-8.55,15.66),yaw:b.a},top={...at(0,10.28),yaw:-b.a}
  const bell={...at(0,8),id:'clapper',when:open,label:'Church bell',reach:2.6,talk:{name:'La Cloche',nodes:{
   done:{opens:true,need:{open:'cloche'},text:'The clapper hangs in its place. Someone has scratched “No refunds” on the yoke.'},
   first:{text:'The bell has no tongue. The only quiet place in town is Au Bon Repos.',choices:[

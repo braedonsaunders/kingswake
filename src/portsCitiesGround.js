@@ -95,7 +95,7 @@ function market(f){
    g.panel('canvas',c,x+.26,1.96,1.55,.52,.2)
   }
  }
- for(let j=0;j<4;j++)f.put(['apples','basket','loaf','cabbage'][j],j-.5*3,.89,.38)
+ for(let j=0;j<7;j++)for(let i=-1;i<=1;i++)f.put(['apples','loaf','cabbage','cheese','basket','carrots','loaf'][j],(j-3)*.56,.895,i*.58,i+j,.95)
 }
 
 export function* streets(m,s,chart){
@@ -142,13 +142,28 @@ export function* streets(m,s,chart){
   if(r.walk)g.box('oak',oak,0,1.22,0,r.walk.w,.32,r.walk.d)
   else if(r.index>=23&&r.index<=25)yield* pave(g,chart,p,true)
  }
- for(const q of s.squares){
+ for(const q of s.squares)if(!q.plot.gone){
   const g=m.at(q.x-s.x,0,q.z-s.z),park=q.ward===3
   if(!park)yield* pave(g,chart,q)
   for(const side of sides)for(const t of sides){
    const x=side*(q.w/2-3),z=t*(q.d/2-3),y=chart.height(q.x+x,q.z+z)
    lamp(g,x,y,z)
    g.put('bench',x-side*2,y,z,-side*PI/2)
+  }
+  if(q.ward===0){
+   const centre=g.at(0,chart.height(q.x,q.z),0)
+   for(let i=0;i<4;i++)centre.round('stone',cap,0,i*.22-.45,0,2.22-i*.26,.67,2.22-i*.26,12)
+   centre.round('marble',lime,0,.88,0,1.22,1.68,.86,12)
+   centre.round('stone',cap,0,2.56,0,1.14,.28,1.14,12)
+   centre.put('statue',0,2.84,0,0,1.43)
+   for(const side of sides){
+    centre.put('urnflowers',1.3*side,.71,0,0,1.5)
+    for(const z of [-11,11]){
+     const x=side*16,y=chart.height(q.x+x,q.z+z)
+     g.put('bench',x,y+.07,z,-side*PI/2)
+     g.put('urnflowers',x,y+.07,z+2,0,1.38)
+    }
+   }
   }
   if(q.ward===4)for(const x of [-13,13])for(const z of [-10,0,10]){
    market(g.at(x,chart.height(q.x+x,q.z+z),z,PI/2))
