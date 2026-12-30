@@ -399,7 +399,14 @@ export function lakeMaterial(u,quality,cast){
   If(inRiver.greaterThan(0),()=>{
    slope.addAssign(capillary(p,rough).mul(inRiver,frozen.oneMinus()))
   })
-  const ripple=ripples.sample(uv.mul(1.375).add(time.mul(vec2(11/256,21/256)))).rg.sub(.5)
+  const ripple=ripples.sample(uv.mul(1.375).add(time.mul(vec2(11/256,21/256)))).rg.sub(.5).toVar()
+  if(!detailed){
+   // A second oblique train breaks up the comb left by the one short
+   // band on Low. Both directions wrap with the moving texture origin.
+   const other=vec2(uv.x.mul(.75).sub(uv.y),uv.y.mul(.75).add(uv.x))
+   const cross=ripples.sample(other.sub(time.mul(vec2(29/256,7/256)))).rg.sub(.5)
+   ripple.assign(ripple.mul(.77).add(vec2(dot(cross,vec2(.6,.8)),dot(cross,vec2(-.8,.6))).mul(.63)))
+  }
   slope.addAssign(ripple.mul(.49,chop.chop,smoothstep(4,15,r).oneMinus()))
   If(rain.greaterThan(.001).and(r.lessThan(31)),()=>{
    slope.addAssign(rainRipple(uv).mul(rain,.245).mul(exposed).mul(sub(1,smoothstep(6,31,r))))
