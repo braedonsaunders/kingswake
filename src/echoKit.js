@@ -1,4 +1,7 @@
-import * as T from 'three'
+import * as T from 'three/webgpu'
+import {ghostly,mote,sheetMaterial,lineMaterial,meltMaterial,swarmMaterial} from './webgpu/imageEcho.js'
+import {drops} from './webgpu/imageDrops.js'
+export {ghostly}
 import {Mason,tau} from './portsMason.js'
 import {band,lathe,norm} from './timbers.js'
 import {makeFolk} from './folk.js'
@@ -8,108 +11,10 @@ import {glowball} from './beacons.js'
 import {seeded} from '../shared/rules.js'
 const {sin,cos,PI,abs,min,max,hypot,pow,sqrt,floor,ceil,random}=Math
 
-// What another year looks like from here. Everything in a vision is the same
-// pale stuff: it takes the colour of its own paint, glows along its edges and is
-// put together out of drifting light. k is how much of it has come through.
-const noise=/* glsl */`
- float eH(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
- float eN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
-  return mix(mix(mix(eH(i),eH(i+vec3(1,0,0)),f.x),mix(eH(i+vec3(0,1,0)),eH(i+vec3(1,1,0)),f.x),f.y),mix(mix(eH(i+vec3(0,0,1)),eH(i+vec3(1,0,1)),f.x),mix(eH(i+vec3(0,1,1)),eH(i+vec3(1,1,1)),f.x),f.y),f.z);}`
-const vert=(swim,plain)=>/* glsl */`
- #include <common>
- #include <skinning_pars_vertex>
- ${plain?'':'attribute vec3 color;'}
- varying vec3 vP,vN,vE,vC;varying vec2 vUv;uniform float t,top;
- void main(){
-  vC=${plain?'vec3(.62,.6,.56)':'color'};vUv=uv;
-  #include <beginnormal_vertex>
-  #include <skinbase_vertex>
-  #include <skinnormal_vertex>
-  vN=normalize(normalMatrix*${'objectNormal'});
-  #ifdef USE_INSTANCING
-   vN=normalize(normalMatrix*(mat3(instanceMatrix)*objectNormal));
-  #endif
-  #include <begin_vertex>
-  ${swim?'{float s=smoothstep(-.35,1.,position.z/'+swim.toFixed(2)+'*.5+.3);transformed.x+=s*s*'+(swim*.16).toFixed(3)+'*sin(position.z*'+(3.4/swim).toFixed(3)+'-t*2.6);}':''}
-  #include <skinning_vertex>
-  vP=transformed;
-  vec4 mv=vec4(transformed,1.);
-  #ifdef USE_INSTANCING
-   mv=instanceMatrix*mv;vP=mv.xyz;
-  #endif
-  mv=modelViewMatrix*mv;vE=mv.xyz;
-  gl_Position=projectionMatrix*mv;
- }`
-const gone=/* glsl */`
-  float grain=.62*eN(vP*1.9)+.38*eN(vP*6.7+3.);
-  float front=k*1.34-.16-.2*clamp(vP.y/top,0.,1.);
-  if(grain>front)discard;`
-const round_=R=>R?`if(length(vP.xz)>${R.toFixed(1)}*(.97-.07*grain))discard;`:''
-const head=/* glsl */`uniform float k,t,power,top,haze,burn;uniform vec3 tint;varying vec3 vP,vN,vE,vC;varying vec2 vUv;`
-export function ghostly(u,{lit=false,swim=0,plain=false,map=null,glow=1,see=.86,chart=0}={}){
- const uniforms={...u,glow:{value:glow},see:{value:see},map:{value:map}},side=T.DoubleSide
- const m=new T.ShaderMaterial({name:'Echo'+(lit?' · lit':''),uniforms,side,transparent:true,depthWrite:false,vertexShader:vert(swim,plain),
-  blending:T.CustomBlending,blendEquation:T.AddEquation,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,
-  fragmentShader:`${head}uniform float glow,see;uniform sampler2D map;${noise}
-  void main(){${gone}${round_(chart)}
-   vec3 N=normalize(vN),V=normalize(-vE);float face=abs(dot(N,V)),rim=pow(1.-face,2.2);
-   float up=.5+.5*dot(N,(viewMatrix*vec4(0.,1.,0.,0.)).xyz)*(gl_FrontFacing?1.:-1.);
-   vec3 paint=vC;${map?'vec4 q=texture2D(map,vUv);if(q.a<.1)discard;paint=q.rgb;':''}
-   float edge=smoothstep(.14,0.,front-grain)*(1.-smoothstep(.9,1.,k));
-   ${chart?'':'paint=max(vec3(0.),mix(vec3(dot(paint,vec3(.3,.59,.11))),paint,1.12));'}
-   float pass=pow(.5+.5*sin(vP.y*.9+vP.x*.22-t*.8+grain*2.),12.),well=exp(-max(0.,vP.y)*1.5);
-   vec3 c=${lit?'paint*(2.2+.35*sin(t*2.3+vP.x*3.+vP.z*2.))*glow':`${chart?'paint*(.22+.95*up*up)+tint*.02':'(paint*(.12+.72*up*up)+tint*(.03+.07*up+.08*pass+.13*well)*(.7+.6*grain))*(1.-.75*burn)+tint*rim*.72'}+vec3(1.,.3,.06)*burn*(.25+.75*grain)*(.5+.5*sin(t*5.+vP.x*1.7+vP.z+grain*9.))`};
-   c+=tint*edge*2.2;${chart?`c+=tint*smoothstep(.86,.97,length(vP.xz)/${chart.toFixed(1)})*.7;`:''}
-   c*=power*exp(-pow(haze*vE.z,2.));
-   float a=min(1.,see*(${lit?'1.':'.82+.18*rim'}));
-   gl_FragColor=vec4(c,a*smoothstep(0.,.3,k));
-   #include <tonemapping_fragment>
-   #include <colorspace_fragment>
-  }`})
- // Its near side is put in front of its far side first, so nobody sees into it.
- const veil=new T.ShaderMaterial({name:'Echo veil',uniforms,side,colorWrite:false,transparent:true,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:2,vertexShader:m.vertexShader,fragmentShader:`${head}${noise}void main(){${gone}${round_(chart)} gl_FragColor=vec4(0.);}`})
- m.veil=veil
- return m
-}
-// Light that has not decided what to be yet, and then has.
-const mote=u=>new T.ShaderMaterial({name:'Echo motes',uniforms:u,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
- vertexShader:`attribute vec4 seed;uniform float k,t,power,haze,idle,screen,top;varying float vA;
- void main(){
-  float e=clamp(k*1.7-seed.x*.62,0.,1.);e=e*e*(3.-2.*e);
-  float a=seed.y*6.283+t*(.12+.2*seed.z),r=(3.+11.*seed.z)*(1.-e);
-  vec3 far=vec3(position.x*(1.+.25*(1.-e))+cos(a)*r,mix(.15+2.6*seed.w*seed.w*(1.+.5*sin(t*.4+seed.y*6.3)),position.y,e*e),position.z*(1.+.25*(1.-e))+sin(a)*r);
-  vec3 p=mix(far,position,e);
-  // Some of it never quite settles.
-  float loose=step(.86,seed.w),up=fract(t*(.05+.08*seed.z)+seed.y);
-  p+=loose*e*vec3(.5*sin(t*.7+seed.y*40.),up*top*.55,.5*cos(t*.6+seed.x*40.));
-  vec4 mv=modelViewMatrix*vec4(p,1.);
-  float w=(.016+.034*seed.z*seed.z)*(1.4-.4*e)*screen/max(.4,-mv.z);
-  gl_PointSize=clamp(w,1.6,9.);
-  vA=min(1.,w/1.6)*mix(step(seed.x,idle)*.9,mix(1.,loose>.5?(1.-up)*.9:.16,e),smoothstep(0.,.12,k))*exp(-pow(haze*mv.z,2.));
-  gl_Position=projectionMatrix*mv;
- }`,
- fragmentShader:`uniform vec3 tint;uniform float power;varying float vA;void main(){vec2 q=gl_PointCoord*2.-1.;float d=dot(q,q);if(d>1.||vA<.01)discard;float a=(1.-d);gl_FragColor=vec4((tint*.7+.3)*a*a*vA*power*1.5,1.);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
- }`})
 // Water that is not there now, ice that has gone, and a river nobody has seen.
-const sheets={
- sea:'float w=sin(q.x*.9+t*.8+sin(q.y*.7-t*.5)*1.6)*sin(q.y*1.1-t*.6+sin(q.x*.6)*1.4);w=pow(max(0.,1.-abs(w)),7.);c=tint*(.05+.6*w);a=.1+.2*w;',
- flow:'float w=eN(vec3(q.x*.5,q.y*.16-t*1.5,t*.2)),v=eN(vec3(q.x*1.6,q.y*.5-t*3.6,2.)),foam=smoothstep(.5,.92,w*.6+v*.5);c=mix(tint*.1,vec3(.85,.95,1.),foam)*.9;a=.32+.5*foam;',
- ice:'float w=eN(vec3(q*.35,1.)),v=eN(vec3(q*1.7,4.));float crack=smoothstep(.035,.0,abs(w-.5))+.6*smoothstep(.03,0.,abs(eN(vec3(q*.9+7.,2.))-.5));c=vec3(.62,.8,.95)*(.3+.22*v)+tint*crack*.6;a=.8;',
- lines:'vec2 g=abs(fract(q/w0)-.5);float w=smoothstep(.47,.5,max(g.x,g.y));c=tint*w;a=w*.7;'
-}
 function sheet(u,kind,w,d,{w0=8,edge=6,cut=0}={}){
  const ice=kind==='ice',g=new T.PlaneGeometry(w,d,ice?48:1,ice?48:1);g.rotateX(-PI/2)
- const m=new T.ShaderMaterial({name:'Echo '+kind,uniforms:{...u,w0:{value:w0}},transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,
-  // Ice counts as a stride nearer than it is, so no wave comes up through it.
-  vertexShader:`varying vec2 q;varying float vZ;void main(){q=position.xz;vec4 v=modelViewMatrix*vec4(position,1.);vZ=v.z;gl_Position=projectionMatrix*v;${ice?'vec4 n=projectionMatrix*(v+vec4(0.,0.,min(2.6,-v.z*.4),0.));if(n.w>.1)gl_Position.z=n.z/n.w*gl_Position.w;':''}}`,
-  fragmentShader:`uniform float k,t,power,haze,w0;uniform vec3 tint;varying vec2 q;varying float vZ;${noise}void main(){vec3 c;float a;${sheets[kind]}
-   vec2 e=vec2(${(w/2).toFixed(1)},${(d/2).toFixed(1)})-abs(q);float f=smoothstep(0.,${edge.toFixed(1)},min(e.x,e.y)-2.*eN(vec3(q*.4,9.)))*smoothstep(.15,.8,k)${cut?`*smoothstep(${cut.toFixed(1)},${(cut+.5).toFixed(1)},length(q)+.5*eN(vec3(q*1.4,1.)))`:''}*exp(-pow(haze*vZ,2.));
-   gl_FragColor=vec4(c*power*f,a*f);
-   #include <tonemapping_fragment>
-   #include <colorspace_fragment>
-  }`})
+ const m=sheetMaterial(u,kind,w,d,w0,edge,cut)
  const o=new T.Mesh(g,m);o.renderOrder=902;return o
 }
 // A line of light laid over the lake, as wide as w, through the points given.
@@ -122,34 +27,14 @@ function ribbon(u,points,w,{hot=false,speed=1,high=0}={}){
   if(i){const q=i*2;ix.push(q-2,q-1,q,q-1,q+1,q)}
  }
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('run',new T.Float32BufferAttribute(run,2));g.setIndex(ix)
- const m=new T.ShaderMaterial({name:'Echo line',uniforms:{...u,drawn:{value:1},length:{value:s}},transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,
-  vertexShader:'attribute vec2 run;varying vec2 q;varying float vZ;void main(){q=run;vec4 v=modelViewMatrix*vec4(position,1.);vZ=v.z;gl_Position=projectionMatrix*v;}',
-  fragmentShader:`uniform float k,t,power,haze,drawn,length;uniform vec3 tint;varying vec2 q;varying float vZ;${noise}void main(){
-   float e=${high?'(1.-smoothstep(-1.,1.,q.y))*(1.-smoothstep(-1.,1.,q.y))*.8':'1.-q.y*q.y'};float n=eN(vec3(q.x*.06,q.y*1.3,t*.35*${speed.toFixed(2)}))*.6+eN(vec3(q.x*.3-t*${speed.toFixed(2)},q.y*3.,t*.8))*.4;
-   vec3 c=${hot?'mix(vec3(1.,.13,.01),vec3(1.,.72,.24),smoothstep(.42,.75,n))*(.5+2.8*smoothstep(.35,.8,n))':'tint*(.5+1.3*n)'};
-   float a=e*e*smoothstep(drawn*length+4.,drawn*length-4.,q.x)*smoothstep(0.,.6,k)*exp(-pow(haze*vZ*.35,2.));
-   gl_FragColor=vec4(c*a*power,1.);
-   #include <tonemapping_fragment>
-   #include <colorspace_fragment>
-  }`})
+ const m=lineMaterial(u,s,hot,speed,high)
  const o=new T.Mesh(g,m);o.frustumCulled=false;o.renderOrder=903;return o
 }
 // Rock thrown up white and coming down red. Each piece has its own hour.
 function geyser(u,n,{up=17,wide=5,size=1,every=5,fall=9.8,rng}){
- const seed=new Float32Array(n*4),g=new T.BufferGeometry();for(let i=0;i<n*4;i++)seed[i]=rng()
- g.setAttribute('position',new T.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('seed',new T.BufferAttribute(seed,4))
- const m=new T.ShaderMaterial({name:'Echo melt',uniforms:{...u,force:{value:1}},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
-  vertexShader:`attribute vec4 seed;uniform float k,t,screen,haze,force;varying vec3 vA;void main(){
-   float life=${every.toFixed(1)}*(.6+.4*seed.w),T=fract(t/life+seed.x)*life,turn=floor(t/life+seed.x),a=6.283*fract(seed.y+turn*.618),v=(.55+.45*fract(seed.z+turn*.37));
-   vec3 p=vec3(sin(a),0.,cos(a))*${wide.toFixed(1)}*(.25+.75*seed.w)*T*.5*force;p.y=${up.toFixed(1)}*v*force*T-.5*${fall.toFixed(1)}*T*T;
-   float up_=step(0.,p.y),hot=exp(-T*.62);vec4 mv=modelViewMatrix*vec4(p,1.);
-   gl_PointSize=clamp((.1+.5*seed.z*seed.z)*${size.toFixed(2)}*screen/max(1.,-mv.z),1.6,26.);
-   vA=mix(vec3(1.,.13,.02),vec3(1.,.72,.34),hot)*(.35+2.4*hot)*up_*smoothstep(0.,.5,k)*exp(-pow(haze*mv.z*.5,2.));gl_Position=projectionMatrix*mv;}`,
-  fragmentShader:`uniform float power;varying vec3 vA;void main(){vec2 q=gl_PointCoord*2.-1.;float d=dot(q,q);if(d>1.||vA.r<.01)discard;gl_FragColor=vec4(vA*(1.-d)*(1.-d)*power*1.5,1.);
-   #include <tonemapping_fragment>
-   #include <colorspace_fragment>
-  }`})
- const o=new T.Points(g,m);o.frustumCulled=false;o.renderOrder=904;return o
+ const seed=new Float32Array(n*4);for(let i=0;i<n*4;i++)seed[i]=rng()
+ const o=new T.Mesh(drops(new Float32Array(n*3),seed),meltMaterial(u,up,wide,size,every,fall))
+ o.frustumCulled=false;o.renderOrder=904;return o
 }
 // Points spread evenly over whatever has been built.
 function scatter(mesh,n,rng){
@@ -164,7 +49,7 @@ function scatter(mesh,n,rng){
   at[i*3]=a.x+(b.x-a.x)*u+(c.x-a.x)*w;at[i*3+1]=a.y+(b.y-a.y)*u+(c.y-a.y)*w;at[i*3+2]=a.z+(b.z-a.z)*u+(c.z-a.z)*w
   for(let j=0;j<4;j++)seed[i*4+j]=rng()
  }
- const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(at,3));g.setAttribute('seed',new T.BufferAttribute(seed,4));return {g,area:all/2}
+ return {g:drops(at,seed),area:all/2}
 }
 
 export function makeVision(scene,chart,g,e,palette,quality){
@@ -196,7 +81,7 @@ export function makeVision(scene,chart,g,e,palette,quality){
     if(!motes||m.material===lit)continue
     const {g:points,area}=scatter(m,10,rng);points.dispose()
     const n=min(9000,round(area*26*motes*many));if(n<12)continue
-    const q=new T.Points(scatter(m,n,rng).g,dust);q.frustumCulled=false;q.renderOrder=904;m.add(q)
+    const q=new T.Mesh(scatter(m,n,rng).g,dust);q.frustumCulled=false;q.renderOrder=904;m.add(q)
    }
    return o
   },
@@ -227,16 +112,8 @@ export function makeVision(scene,chart,g,e,palette,quality){
   // Snow, sparks, flies: n of them in a box, each on its own errand.
   swarm(n,w,h,d,{fall=0,size=1,wild=1,x=0,y=0,z=0}={}){
    n=round(n*many);const at=new Float32Array(n*3),seed=new Float32Array(n*4);for(let i=0;i<n;i++){at.set([(rng()-.5)*w,rng()*h,(rng()-.5)*d],i*3);seed.set([rng(),rng(),rng(),rng()],i*4)}
-   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(at,3));g.setAttribute('seed',new T.BufferAttribute(seed,4))
-   const m=new T.ShaderMaterial({name:'Echo swarm',uniforms:u,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
-    vertexShader:`attribute vec4 seed;uniform float k,t,screen,haze;varying float vA;void main(){vec3 p=position;float w=t*(.6+1.6*seed.x)*${wild.toFixed(2)};
-     p.y=mod(p.y-t*${fall.toFixed(2)}*(.6+.7*seed.y),${h.toFixed(1)});p+=vec3(sin(w+seed.y*40.)+.5*sin(w*2.7+seed.z*20.),.7*sin(w*1.4+seed.w*30.),cos(w*.9+seed.x*50.)+.5*cos(w*2.3+seed.y*9.))*${(.75*wild).toFixed(2)};
-     vec4 mv=modelViewMatrix*vec4(p,1.);gl_PointSize=clamp(${(.03*size).toFixed(3)}*screen/max(.4,-mv.z),1.4,12.);vA=step(seed.w,k*1.1-.08)*(.5+.5*sin(w*9.+seed.x*60.))*exp(-pow(haze*mv.z,2.));gl_Position=projectionMatrix*mv;}`,
-    fragmentShader:`uniform vec3 tint;uniform float power;varying float vA;void main(){vec2 q=gl_PointCoord*2.-1.;float d=dot(q,q);if(d>1.)discard;gl_FragColor=vec4((tint*.5+.5)*(1.-d)*vA*power*1.3,1.);
-     #include <tonemapping_fragment>
-     #include <colorspace_fragment>
-    }`})
-   const o=new T.Points(g,m);o.position.set(x,y,z);o.frustumCulled=false;o.renderOrder=904;root.add(o);extra.push(o);return o
+   const o=new T.Mesh(drops(at,seed),swarmMaterial(u,h,fall,size,wild))
+   o.position.set(x,y,z);o.frustumCulled=false;o.renderOrder=904;root.add(o);extra.push(o);return o
   },
   ribbon(points,w,o){const m=ribbon(u,points,w,o);root.add(m);extra.push(m);return m},
   lamp(x,y,z,{hex=0xffb45a,size=1.6,to=root,power=1}={}){const m=glowball(hex,size);m.position.set(x,y,z);m.renderOrder=905;to.add(m);glows.push({m,power});return m},
@@ -264,7 +141,7 @@ export function makeVision(scene,chart,g,e,palette,quality){
     if(i&&j){const a=q-n-2,b=q-n-1,d=q-1,all=[h[a],h[b],h[d],h[q]];if(min(...all)>-90&&(sea||max(...all)>0))ix.push(a,d,b,b,d,q)}
    }
    const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(at,3));g.setAttribute('color',new T.BufferAttribute(hue,3));g.setIndex(ix);g.computeVertexNormals()
-   const m=kit.mesh(g,{to:o,chart:w/2,see:.95});if(motes){const p=new T.Points(scatter(m,round(2600*motes*many),rng).g,dust);p.frustumCulled=false;p.renderOrder=904;m.add(p)}
+   const m=kit.mesh(g,{to:o,chart:w/2,see:.95});if(motes){const p=new T.Mesh(scatter(m,round(2600*motes*many),rng).g,dust);p.frustumCulled=false;p.renderOrder=904;m.add(p)}
    o.spot=(X,Z,up=0)=>[(X-cx)*k,max(0,chart.height(X,Z))*k*tall+up,(Z-cz)*k];o.k=k;return o
   },
   every(f){moves.push(f)}
