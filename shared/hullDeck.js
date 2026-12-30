@@ -185,3 +185,27 @@ export function shipHullHit(a,b,s,pad=0){
  }
  return null
 }
+// Sole above the keel, half breadth inside the frames, forward and aft
+// bulkheads, then the uppermost tread and the run towards the bow.
+const lower={
+ swift:[-.77,.92,-3.15,3.3,0,1.08,1.56],
+ heron:[-.66,1.09,-4.75,4.8,0,.28,1.8],
+ schooner:[-.66,1.43,-6.25,6.5,0,1.6,2],
+ scow:[-.71,1.38,-5,4.6,0,-2.92,1.47],
+ trader:[-.21,2.24,-5.5,5,0,1.45,2.2],
+ barge:[-.6,1.94,-6.25,6.85,0,-3.01,1.69],
+ longbarge:[-.34,3.51,-9.5,9,0,7.26,1.92],
+ gunscow:[-.7,1.72,-4.9,4.8,0,.94,1.57],
+ brig:[-.31,2.12,-6.4,6.55,0,1.26,2.2],
+ crown:[.34,3.09,-8.3,8,-1.34,1.8,2.38],
+ frigate:[.27,3.15,-9.6,9.45,0,4.52,2.45],
+ tug:[-.57,1.67,-5,4.9,-1.98,1.3,1.75],
+ liner:[-.21,3.18,-10.4,9.86,0,8.16,2.29],
+ packet:[-.49,2.17,-8,8,0,-5.43,1.9]
+}
+export function lowerDeck(hull){
+ const a=lower[hull]
+ if(!a)return null
+ const [y,w,start,end,x,z,run]=a
+ return {y,w,start,end,x,z,run}
+}
