@@ -307,7 +307,15 @@ export function woodland(scene,chart,quality='balanced',renderer){
   clock.contact.value.copy(camera.position)
   // A few nearby bodies lay the grass over as they pass.
   let count=0
-  if(g.wild)for(const a of g.wild.live.values()){
+  if(g.players?.length>1)for(const other of g.players){
+   const p=other.travel
+   if(!p||other.id===g.p.id||p.swim||p.deck||other.flight)continue
+   const d=(x-p.x)**2+(z-p.z)**2
+   if(d>=144)continue
+   clock.paws.value[count++].set(p.x,p.z,1-T.MathUtils.smoothstep(d,81,144))
+   if(count===4)break
+  }
+  if(count<4&&g.wild)for(const a of g.wild.live.values()){
    const p=a.at
    if(!p||p.d>12||p.hidden||a.body.loon||a.h.kind==='eagle')continue
    clock.paws.value[count++].set(p.x,p.z,1-T.MathUtils.smoothstep(p.d,9,12))

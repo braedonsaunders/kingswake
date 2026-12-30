@@ -1,6 +1,7 @@
 import * as T from 'three/webgpu'
 import {Fn,vec4,positionWorld,normalWorld,uv,specularColor,diffuseColor} from 'three/tsl'
 import {daylight,lightData,kw,grainMap,lampMap,haze} from './lightField.js'
+import {lampScene} from './lightLamps.js'
 import {lakeModel} from './lightModel.js'
 import {surface,weather,place,bump} from './lightSurface.js'
 import {sunShadow as cascades} from './lightShadows.js'
@@ -127,6 +128,7 @@ export function sunShadow(renderer,key,options){
   schedule.enabled=false
   try{
    const shadows=scenes.get(scene)
+   if(shadows)lampScene(scene)?.draw(renderer,camera.position)
    if(enabled&&shadows?.key.castShadow&&camera!==shadows.key.shadow.camera&&camera!==shadows.wide.shadow.camera){
     shadows.draw(scene,camera,schedule.needsUpdate)
     schedule.needsUpdate=false

@@ -3,9 +3,9 @@ import {DAY,weatherAt,frontAt} from './skies.js'
 import {survey} from './seaSurvey.js'
 
 const {sin,cos,tanh,atan2,exp,sqrt,floor,min,max,PI}=Math
-const raw=atob(survey),cells=new Uint32Array(256*115)
+const raw=survey instanceof Uint8Array?survey:Uint8Array.from(atob(survey),c=>c.charCodeAt(0)),cells=new Uint32Array(256*115)
 let start=cells.length/8
-for(let i=0;i<cells.length;i++)if(raw.charCodeAt(i>>3)&1<<(i&7)){
+for(let i=0;i<cells.length;i++)if(raw[i>>3]&1<<(i&7)){
  cells[i]=start
  start+=25
 }
@@ -46,7 +46,7 @@ function history(time){
 // Two twelve-bit soundings per three bytes, in order of downwind yaw.
 function bearing(cell,i){
  const k=cell+1+((i&15)*3>>1)
- return (raw.charCodeAt(k)|raw.charCodeAt(k+1)<<8)>>((i&1)*4)
+ return (raw[k]|raw[k+1]<<8)>>((i&1)*4)
 }
 
 // Grid coordinates are signed and measured from the world origin.
@@ -68,7 +68,7 @@ export function seaGrid(time,weather){
   const h=tanh(.53*(depth/scale)**.75),p=tanh(.833*(depth/scale)**.375)
   const height=.283*scale*h*tanh(.00565*sqrt(fetch/scale)/h)*sqrt(growth)
   const period=7.54*u/g*p*tanh(.0379*(fetch/scale)**(1/3)/p)*growth**(1/3)
-  return {height:min(height,.6*raw.charCodeAt(cell)/4),period,direction:yaw}
+  return {height:min(height,.6*raw[cell]/4),period,direction:yaw}
  }
 }
 
