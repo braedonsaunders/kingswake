@@ -212,14 +212,22 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
    }else l.gx=l.gz=l.ga=null
    if(d0?.sunk!=null)Object.assign(s,{x:d0.x,z:d0.z,yaw:d0.yaw,speed:0,way:0})
    if(o.line){const v=laden(o);if(v!==l.variant){l.variant=v;if(l.rig)strip(l)}}
-   let d=hypot(s.x+l.ox-ex,s.z+l.oz-ez);if(d>R+80){if(l.rig)strip(l);continue}
+   const dx=s.x+l.ox-ex,dz=s.z+l.oz-ez,d=dx*dx+dz*dz
+   if(d>(R+80)**2){if(l.rig)strip(l);continue}
    // Out of the way, and back on course when it has gone by.
-   if(d0?.sunk==null&&d<520&&(hulls.length||knots.length||l.ox||l.oz)){
+   if(d0?.sunk==null&&d<520*520&&(hulls.length||knots.length||l.ox||l.oz)){
     const go=s.pier||s.laid||s.head&&s.at>8&&s.at<84?null:give(l,dt)
     if(go){const nx=l.ox+go[0],nz=l.oz+go[1];if(chart.height(s.x+nx,s.z+nz)<-c.deep*.55&&chart.water(s.x+nx,s.z+nz)){l.vx=(nx-l.ox)/dt;l.vz=(nz-l.oz)/dt;l.ox=nx;l.oz=nz}l.shy=5}
     else if((l.shy-=dt)<0){const k=1-exp(-dt/13);l.vx=-l.ox*k/dt;l.vz=-l.oz*k/dt;l.ox-=l.ox*k;l.oz-=l.oz*k;if(abs(l.ox)+abs(l.oz)<.05){l.ox=l.oz=0;l.side=undefined}}else l.vx=l.vz=0
    }else l.vx=l.vz=0
-   const vx=sin(s.yaw)*(s.speed+.01)+(l.vx||0),vz=-cos(s.yaw)*(s.speed+.01)+(l.vz||0),v=hypot(vx,vz),turn=v>.35?wrap(atan2(vx,-vz)-s.yaw)*smooth(s.speed,.4,2):0
+   // Only a boat giving way has any sideways speed. Otherwise its
+   // course and speed are already the ones on the timetable.
+   let v=abs(s.speed+.01),turn=0
+   if(l.vx||l.vz){
+    const vx=sin(s.yaw)*(s.speed+.01)+(l.vx||0),vz=-cos(s.yaw)*(s.speed+.01)+(l.vz||0)
+    v=hypot(vx,vz)
+    if(v>.35)turn=wrap(atan2(vx,-vz)-s.yaw)*smooth(s.speed,.4,2)
+   }
    l.veer=damp(l.veer||0,abs(turn)>2.2?0:turn*.75,1.6,dt);l.yaw=s.yaw+l.veer;l.x=s.x+l.ox;l.z=s.z+l.oz;l.v=damp(l.v??v,v,2,dt);l.d=hypot(l.x-ex,l.z-ez,(ey-2)*.8)
    if(l.d<fine+(l.rig?14:0))near.push(l);else{
     if(l.rig)strip(l)
