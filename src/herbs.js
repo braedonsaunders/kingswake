@@ -1,4 +1,6 @@
-import * as T from 'three'
+import {Fn,vec2,vec3} from 'three/tsl'
+import {moving,matrix} from './webgpu/land.js'
+import * as T from 'three/webgpu'
 import {Mason} from './portsMason.js'
 import {snowOn} from './seasonView.js'
 import {calendar} from '../shared/season.js'
@@ -67,16 +69,16 @@ const makes={
 }
 const palette={}
 function sway(m,clock){
- m.onBeforeCompile=s=>{
-  s.uniforms.gale=clock
-  s.vertexShader='uniform float gale;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-   #ifdef USE_INSTANCING
-    vec2 rootAt=instanceMatrix[3].xz;float bend=transformed.y*transformed.y*.045;
-    transformed.x+=bend*(sin(gale*1.7+dot(rootAt,vec2(.7,.31)))+.5*sin(gale*4.3+rootAt.x+transformed.z*3.));
-    transformed.z+=bend*.6*sin(gale*2.1+dot(rootAt,vec2(-.4,.8)));
-   #endif`)
- }
- m.customProgramCacheKey=()=>'herbs';return m
+ m.kw={key:'herbs',place:({position:p})=>Fn(builder=>{
+  if(!builder.object.isInstancedMesh)return p
+  const root=matrix().element(3).xz,bend=p.y.pow2().mul(.045)
+  return moving(clock,t=>{
+   const x=t.mul(1.7).add(root.dot(vec2(.7,.31))).sin().add(t.mul(4.3).add(root.x,p.z.mul(3)).sin().mul(.5))
+   const z=t.mul(2.1).add(root.dot(vec2(-.4,.8))).sin().mul(.6)
+   return p.add(vec3(x,0,z).mul(bend))
+  })
+ })()}
+ return m
 }
 export function paints(clock={value:0}){
  if(palette.wild)return palette
@@ -93,7 +95,7 @@ export function makeHerbs(scene,chart,g,quality){
  let near=[],at=null,then=-9,season=null,month=0
  const m=new T.Matrix4(),q=new T.Quaternion(),up=new T.Vector3(0,1,0),p=new T.Vector3(),s=new T.Vector3()
  const set=k=>stock[k]??=herbShape(k).map(([name,geometry])=>{
-  const o=new T.InstancedMesh(geometry,paint[name],most);o.name='Herbs · '+k;o.count=0;o.frustumCulled=false;o.castShadow=!low;o.receiveShadow=true;scene.add(o);return o
+  const o=new T.InstancedMesh(geometry,paint[name],most);o.instanceMatrix=new T.StorageInstancedBufferAttribute(o.instanceMatrix.array,16);o.name='Herbs · '+k;o.count=0;o.frustumCulled=false;o.castShadow=!low;o.receiveShadow=true;scene.add(o);return o
  })
  function update(camera){
   paint.clock.value=g.clock
