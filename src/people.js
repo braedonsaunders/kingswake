@@ -1063,6 +1063,8 @@ export function fitting(name) {
     }
     fittings.set(name,geometry);
   }
+  // First-person kit can arrive before the first dressed figure.
+  fabric ??= makeMaterial()
   const mesh=new THREE.Mesh(fittings.get(name),fabric);
   mesh.name=name;mesh.castShadow=mesh.receiveShadow=true;
   return mesh;
