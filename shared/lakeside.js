@@ -1,3 +1,4 @@
+import {vergeBlocked} from './roadVerge.js'
 import {bridgeTime} from './bridgePlan.js'
 import {air,hollow,caveStep,caveLiftAt} from './caves/ground.js'
 import {caveNear,caveCutAt} from './caves/index.js'
@@ -382,6 +383,7 @@ export function walkable(chart,p,x,z,w,checkGrove=true){
   }
  }
  if(siteBlocked(x,lift?Math.max(y,p.y+lift):y,z,w?.sites)&&!siteBlocked(p.x,p.y,p.z,w?.sites))return false
+ if(vergeBlocked(chart,x,z,y)&&!vergeBlocked(chart,p.x,p.z,p.y))return false
  if(roadBlocked(x,z,lift?Math.max(y,p.y+lift):y,.12,bridgeTime(w))&&!roadBlocked(p.x,p.z,p.y,.12,bridgeTime(w)))return false
  if(w&&bodyBlocked(w,x,z,lift?Math.max(y,p.y+lift):y,p,p.ride?{ride:p.ride,over:true,pad:.12}:undefined))return false
  if(farmBlocked(chart.source||chart,x,z,lift?Math.max(y,p.y+lift):y,w)&&!farmBlocked(chart.source||chart,p.x,p.z,p.y,w))return false

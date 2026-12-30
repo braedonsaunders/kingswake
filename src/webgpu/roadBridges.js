@@ -1,3 +1,4 @@
+import {verge} from '../../shared/roadVerge.js'
 import * as T from 'three/webgpu'
 import {Mason,sides} from '../portsMason.js'
 import {bridgePoint,archSoffit} from '../../shared/bridgePlan.js'
@@ -308,5 +309,49 @@ export function enamel(m,value,y,w,h,colour=0xffe9ab){
  for(const [i,ch] of chars.entries()){
   const at=(s,j)=>[-w/2+unit*(i*8+1+parseInt(s[j],16)),y+h/2-u*parseInt(s[j+1],16),0]
   for(const s of figures[ch].split(' '))for(let j=2;j<s.length;j+=2)m.beam('plain',colour,at(s,j-2),at(s,j),u*1.24,.012)
+ }
+}
+// One opaque group per occupied patch. Its posts share the truss paint
+// batch. Only crossing a patch boundary changes the set of instances.
+export function roadside(stage,chart,palette){
+ const active=new Map()
+ let u,v
+ return ({x,z})=>{
+  const i=Math.floor(x/256),j=Math.floor(z/256)
+  if(i===u&&j===v)return
+  u=i;v=j
+  for(const [key,o] of active)if(Math.abs(o.a-u)>1||Math.abs(o.b-v)>1){
+   o.h?.remove()
+   o.mesh?.geometry.dispose()
+   active.delete(key)
+  }
+  for(let a=u-1;a<=u+1;a++)for(let b=v-1;b<=v+1;b++){
+   const key=a+2048*b
+   if(active.has(key))continue
+   const o={a,b},post=new Mason()
+   active.set(key,o)
+   for(const q of verge(chart,a,b)){
+    const m=post.at(q.x-a*256,q.y,q.z-b*256,q.a)
+    if(!q.number){
+     m.box('plain',0x745439,0,-.23,0,.17,1.11,.17)
+     m.box('plain',0xf5e6c1,0,.78,0,.18,.29,.18)
+     m.box('plain',0x211f1b,0,.84,0,.185,.07,.185)
+     continue
+    }
+    m.box('plain',0x644429,0,-.32,0,.15,2.58,.15)
+    m.box('plain',0xe7c58a,0,1.51,0,1.25,.88,.22)
+    m.box('plain',0x163334,0,1.55,0,1.16,.8,.235)
+    for(const f of sides){
+     const n=m.at(0,1.88,0,f<0?Math.PI:0)
+     n.face('plain',0xe7c58a,[-.62,-.37,.11],[0,-.62,.11],[.62,-.37,.11])
+     n.face('plain',0x163334,[-.58,-.33,.12],[0,-.56,.12],[.58,-.33,.12])
+     enamel(n.at(0,0,.13),String(q.number),.034,q.number>99?.96:.69,.48)
+    }
+   }
+   if(!post.batches.plain)continue
+   const mesh=o.mesh=post.finish(palette).children[0]
+   mesh.position.set(a*256,0,b*256);mesh.updateMatrix()
+   o.h=stage.add(mesh,{shadow:true})
+  }
  }
 }

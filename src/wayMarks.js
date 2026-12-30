@@ -1,7 +1,7 @@
 import {opening,bridgeClock} from '../shared/bridgePlan.js'
 import {sceneStage} from './webgpu/stage.js'
 import {stageSet} from './webgpu/stageGoods.js'
-import {warmBridges,crossing} from './webgpu/roadBridges.js'
+import {warmBridges,crossing,roadside} from './webgpu/roadBridges.js'
 import {snowOn} from './seasonView.js'
 import * as T from 'three'
 import {Mason,sides,iron,brass} from './portsMason.js'
@@ -97,6 +97,7 @@ export function makeWayMarks(scene,chart,palette,renderer){
  boardwood.defines={...boardwood.defines,KW_DRAINED:1}
  snowOn(boardwood,false,'bridge');palette={...palette,boardwood}
  warmBridges(stage,palette)
+ const verges=roadside(stage,chart,palette)
  stopFrames(scene,chart,palette)
  const all=[
   ...bridges.map(o=>({x:o.x,y:0,z:o.z,a:0,far:900+o.long/2,span:o,build:k=>o.kind==='timber'?bridge(k,o):crossing(k,o)})),
@@ -106,6 +107,7 @@ export function makeWayMarks(scene,chart,palette,renderer){
  function drop(o,e){for(const h of e.moves)h.remove();e.batch?.remove();e.root.traverse(m=>{if(m.isGoods)return;if(m.release)return void m.release();if(m.isInstancedMesh)m.dispose();if(m.geometry&&!m.geometry.userData.shared)m.geometry.dispose()});e.root.removeFromParent();live.delete(o)}
  return {live,update({x,z},w){
   bridgeClock(w)
+  verges({x,z})
   const start=performance.now()
   for(const o of all){
    const d=hypot(o.x-x,o.z-z);let e=live.get(o)

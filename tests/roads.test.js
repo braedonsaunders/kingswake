@@ -328,3 +328,24 @@ test('a low launch clears the truss while a cutter waits for the bascule',async(
  }
  assert.equal(hit(b,b.long/2,190,hulls.swift),0)
 })
+
+test('bridge bearings leave the roadway clear and no post stands beside a reserve',async()=>{
+ const {bridgePoint}=await import('../shared/bridgePlan.js')
+ const {junctions,verge,vergeBlocked}=await import('../shared/roadVerge.js')
+ const a=loadAtlas()
+ assert.equal(bridges.filter(b=>b.kind==='covered').length,1)
+ assert.equal(bridges.filter(b=>b.kind==='pony').length,1)
+ for(const b of bridges)for(const d of b.piers){
+  const p=bridgePoint(b,d)
+  assert.ok(!roadBlocked(p.x,p.z,p.y),b.id)
+  assert.ok(roadBlocked(p.x,p.z,b.level),b.id)
+ }
+ assert.deepEqual([...new Set(junctions.map(q=>q.number))].sort((a,b)=>a-b),[11,17,64,534,535,654])
+ const tiles=new Set()
+ for(const r of roadLines.filter(isRoad))for(let i=0;i<r[3].length;i+=2)tiles.add([Math.floor(r[3][i]/256),Math.floor(r[3][i+1]/256)].join(','))
+ for(const tile of tiles)for(const q of verge(a,...tile.split(',').map(Number))){
+  assert.ok(!track(q.x,q.z,.38))
+  assert.ok(!reserveAt(q.x,q.z))
+  assert.ok(vergeBlocked(a,q.x,q.z,q.y))
+ }
+})
