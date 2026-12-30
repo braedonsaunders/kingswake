@@ -103,6 +103,19 @@ Run `FAIL_ON_PIPELINE=1 CPU=1 SIZE=1440x860 QUALITY=balanced SECS=5 TRIPS=fly-lo
 
 These are individual development runs at the settings above, before the travel changes and at `bc1cb6af`. Other changes landed between runs. Callback length measures CPU work inside the animation callback. The longest gaps between frames were still 70.9, 47.2 and 68.1 ms respectively in the second run.
 
+### Texture lifetime after leaving town
+
+A submitted frame can finish while another camera still has a recorded draw that uses the old texture. At `a49782e7` the retirement queue drops its reference to a sampled asset after the replacement frame and queue fence. WebGPU can then release it once the last binding goes away. Transient targets still get an explicit destroy at the fence.
+
+A Low development run at 1440 × 860 flew from West Reach to open water twice, more than 5 km from every port. At each stop the probe waited for submitted work, requested garbage collection and counted texture payloads once per allocation, including those reachable through bind groups and render bundles. These estimates include compressed blocks, mip levels, samples and layers. They measure reachability and cannot establish physical GPU residency. The elapsed times are approximate because other work was running.
+
+| Leg | Town MiB | Open water MiB | Released MiB | New MiB |
+| --- | ---: | ---: | ---: | ---: |
+| First departure | 771.64 | 773.06 | 13.33 | 14.75 |
+| Repeat departure | 786.15 | 773.07 | 13.08 | 0.00 |
+
+The 8 MiB sign cleared on both departures. The first flight loaded additional assets. On the repeat flight the drop was visible by 3.22 s and held at 5.90 s. Six extra 12 × 12 RGBA32Float textures remained reachable through bindings or bundles between the two open-water samples, totalling 13.5 KiB. No validation errors were observed.
+
 ## Original migration plan
 
 The December 2026 plan and its baseline follow for comparison. Its performance targets and branch instructions describe development work.
