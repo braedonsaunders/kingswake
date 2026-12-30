@@ -9,23 +9,24 @@ import {works,groups,roleOf,tentOf} from '../shared/works.js'
 import {seesBed} from './fixtureSight.js'
 import {plans,distance,goods} from '../shared/rules.js'
 import {pieces} from '../shared/carpentry.js'
-import {work,times,news,replies,holdVoice} from '../shared/holdTalk.js'
+import {replies,holdVoice} from '../shared/holdTalk.js'
 import {roomNews} from '../shared/rooms.js'
 import {nearbyGrove} from '../shared/grove.js'
 import {icon} from './icons.js'
 import {pad,buttonNames} from './pad.js'
 import {makeTownBook,safe,firstOf} from './townBook.js'
 import {makeRouteBook} from './routeBook.js'
-import {townSteps,stepsHTML,arrivals} from './townSteps.js'
+import {townSteps,stepsHTML,arrivals,foodWarning} from './townSteps.js'
 import {wares} from '../shared/market.js'
-import {helloOf,dayOf,gifts,asks as favours} from '../shared/townLife.js'
+import {dayOf,gifts,asks as favours} from '../shared/townLife.js'
 import {forecast} from '../shared/skies.js'
 const {max,min,round,floor,ceil,hypot,sin,cos}=Math
 const any=l=>l[floor(Math.random()*l.length)]
 
 export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dialog:pageIs}){
  let open=0,picked=0,page='',sending=null,lay=null,layAt='',turnNo=0
- const met=new Set(),said=new Map(),grown=new Map()
+ const grown=new Map()
+ let speaker
  const $=id=>document.getElementById(id),dialog=()=>$('dialog')
  const hold=id=>g.w.province.holds?.find(h=>h.id===id),data=id=>g.hearths?.[id]
  const d_=h=>data(h.id)||{folk:[]}
@@ -37,7 +38,9 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
  const jobKey=q=>{const b=placeOf(q);return b?.kind==='mine'?'mason':b?roleOf(b).job:'helper'}
 
  // ---- Talking ---------------------------------------------------------------
- function talk(who){
+ function resident(person){
+  speaker=person
+  const who={hold:person.hold,q:person.resident,f:person.who}
   if(who.q.kid){send('hold',{hold:who.hold,op:'tag',id:who.q.id});return}
   if(who.q.held?.e>g.w.time&&who.q.held.by!==g.p.id)return note('Already speaking to somebody.')
   open=who.hold;picked=who.q.id;turnNo=0
@@ -47,15 +50,13 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
  function say(key,who){
   const h=hold(open),q=data(open)?.folk.find(q=>q.id===picked);if(!h||!q)return resume()
   who??=g.holds.live.get(open)?.folk.get(picked)&&{f:g.holds.live.get(open).folk.get(picked),q}
-  const wish=wants[q.w],part=partOf(g.w.time),job=jobKey(q),new_=!q.met&&!met.has(q.id),answers=[]
+  const wish=wants[q.w],part=partOf(g.w.time),answers=[],extra=g.people.options(speaker)
   let text=''
   const pick=l=>l[(q.s+floor(g.w.time/60)+turnNo)%l.length]
   let spoken=''
   if(key==='hello'){
-   const t=state(h),fresh=said.get(q.id)||{},once=k=>{if(fresh[k]&&g.clock-fresh[k]<400)return false;fresh[k]=g.clock;said.set(q.id,fresh);return true}
-   if(new_){spoken=traits[q.t].line;text=`${helloOf(q)} ${spoken}`}
-   else text=spoken=h.stock.food<1&&once('hungry')?news.hungry:q.m<34&&once('leaving')?news.leaving:!q.h&&once('bedless')?news.bedless:g.weather?.rain>.25&&once('rain')?news.rain:h.grade>0&&grown.get(h.id)>g.clock-500&&once('grown'+h.grade)?news.grown:d_(h).folk.some(o=>o!==q&&o.c>g.w.time-150)&&d_(h).folk.length>3&&once('fresh')?news.fresh:part==='night'?pick(times.night):part==='evening'?pick(times.evening):part==='morning'?pick(times.morning):pick(work[job]||work.helper)
-   met.add(q.id)
+   const line=g.people.home(speaker,h,q,jobKey(q),part,grown.get(h.id))
+   text=line.text;spoken=line.spoken
   }else if(key==='wish')text=q.g?wish.thanks:wish.ask
   else if(key==='work')text=slots(h).some(s=>s.has.length<s.most||s.has.includes(q))?replies.which[0]:slots(h).length?replies.which[0]:replies.none[0]
   else if(key==='job')text=pick(replies.job)
@@ -67,6 +68,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   }else{
    if(key!=='wish')answers.push(['wish',q.g?'Are you glad you stayed?':'What would make you stay?'])
    if(counterFor(q))answers.unshift(['trade','Buy or sell goods'])
+   for(const [i,a] of extra.entries())answers.push(['extra/'+i,a.label])
    answers.push(['work','I have work for you'])
    if(part==='work')answers.push(['point','Would you cut something down for me?'])
    if(key!=='hello'&&key!=='wish')answers.push(['who','What are you like?'])
@@ -81,6 +83,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
    const k=e.target.closest('[data-hold]')?.dataset.hold;if(!k)return
    g.sound?.play('page',.5);turnNo++
    if(k==='x'){leave();return resume()}
+   if(k.startsWith('extra/')){leave();return extra[+k.slice(6)].open(speaker)}
    if(k==='trade'){const id=open;leave();return counter(id)}
    if(k==='point'){leave();sending={hold:open,id:picked,name:firstOf(q),q};g.sound?.say(replies.tree[0],{voice:holdVoice(q),rank:3});resume();note(firstOf(q)+' is waiting. Look at a tree or a rock and press E.');return}
    if(k.startsWith('job/')){send('hold',{hold:open,op:'assign',id:picked,to:+k.slice(4)});return say('job')}
@@ -291,8 +294,10 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   toldAt=g.clock;return told=tell()
  }
  function tell(){
+  const h=near(),caller=h&&data(h.id)&&g.callers.pin(h)
+  if(caller)return {name:h.name,target:caller,title:caller.name,text:caller.text}
   const who=seeking();if(who)return who
-  const h=near();if(!h||!data(h.id))return null
+  if(!h||!data(h.id))return null
   // Osric clears first.h as soon as the settlers step ashore.
   if(tentLeft>0&&!g.p.resting&&g.w.time-h.born<DAY&&distance(h,g.walker)<30&&['evening','night'].includes(partOf(g.w.time))&&
    (g.p.first?.h===h.id||g.w.province.holds.find(o=>o.owner===g.p.id)?.id===h.id)){
@@ -304,13 +309,12 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
     return {title:'First night',text:'There is a bedroll in the tent beside the fire. Face it to sleep until dawn.',target:{...tent,y:chart().height(tent.x,tent.z)+1}}
    }
   }
-  const caller=g.callers.pin(h);if(caller)return {name:h.name,target:caller,title:caller.name,text:caller.text}
   const it=data(h.id).kids?.find(q=>q.tag?.by===g.p.id);if(it){const f=g.holds.live.get(h.id)?.folk.get(it.id);return {name:h.name,target:f?.seen?{x:f.x,z:f.z,y:f.y+1.5}:null,title:'Tag',text:'Catch '+firstOf(it)}}
   const t=state(h),d=data(h.id),s=townSteps(h,d,t,suppliesAt(g.w,g.p,h),g.w.time)
-  let text=''
-  if(d.folk.length&&h.stock.food<1)text='Nobody has anything to eat'
-  else if(d.matter)text='Something to settle  ·  <kbd>G</kbd>'
-  else{const o=(d.asks||[]).find(o=>o.seen)||(floor(g.clock/14)%2?d.asks?.[floor(g.clock/28)%d.asks.length]:null),q=o&&d.folk.find(q=>q.id===o.q);if(q)text=firstOf(q)+': '+(o.seen?o.k==='tale'?'tell it at the fire tonight':'they are waiting to hear':o.hint)}
+  let text=foodWarning(h,d,t,g.w)
+  const advice=!text||h.stock.food&&floor(g.clock/8)%2
+  if(d.matter&&advice)text='Something to settle  ·  <kbd>G</kbd>'
+  else if(advice){const o=(d.asks||[]).find(o=>o.seen)||(floor(g.clock/14)%2?d.asks?.[floor(g.clock/28)%d.asks.length]:null),q=o&&d.folk.find(q=>q.id===o.q);if(q)text=firstOf(q)+': '+(o.seen?o.k==='tale'?'tell it at the fire tonight':'they are waiting to hear':o.hint)}
   const ship=d.boat&&!d.boat.ok&&g.holds.live.get(h.id)?.boat
   const boat=ship&&ship.x!==undefined?{x:ship.x,z:ship.z,y:7.6}:null
   if(!s)return {name:h.name,target:boat,title:h.name+' · '+grades[h.grade].name,text:text||grades[h.grade].line,action:{op:'book',hold:h.id,tab:'town',label:'Open Town Book'}}
@@ -381,5 +385,5 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   if(s.kind==='camp'||s.kind==='fishery')rows.push(['Water',L.shore>75?'<b class="warn">too far</b>':stars(L.shore<25?5:L.shore<45?4:3),L.shore>75?'':L.shore+' m to the shore'+(L.deep>1?', '+L.deep.toFixed(1)+' m deep':', shallow')])
   write('build-soil',`<div class="hold-land">${rows.map(([a,b,c])=>`<span>${a}</span><b>${b}</b><small>${c}</small>`).join('')}${s.kind==='camp'?`<p>Nearest harbour: ${L.town.name}, ${(hypot(L.town.x-b.x,L.town.z-b.z)/1000).toFixed(1)} km.</p>`:''}</div>`)
  }
- return {reeds,short:h=>goalsOf(state(h),h.grade).filter(o=>!o.ok),talk,stall:trade.stall,counter,book,draw,event,bunk,turnIn,morning,guide,seeking,drift,shelves,planLabel,first,land,point,near,get sending(){return sending},stop(){sending=null},get page(){return page},isBook:()=>page==='book'&&g.mode==='dialog'}
+ return {reeds,short:h=>goalsOf(state(h),h.grade).filter(o=>!o.ok),resident,stall:trade.stall,counter,book,draw,event,bunk,turnIn,morning,guide,seeking,drift,shelves,planLabel,first,land,point,near,get sending(){return sending},stop(){sending=null},get page(){return page},isBook:()=>page==='book'&&g.mode==='dialog'}
 }

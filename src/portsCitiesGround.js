@@ -34,11 +34,12 @@ function quay(m,q){
   }
   return
  }
- m.box('stone',stone,0,-5,0,w,5+y-.18,d)
+ // The wet line belongs to the masonry. A second course across the
+ // front left a black stripe above the water even on a dry day.
+ m.box('granite',0xb9aca1,0,-5,0,w,5+y-.18,d)
  m.box('pave',cap,0,y-.18,0,w,.18,d)
  const f=cos(q.a)*q.dz+sin(q.a)*q.dx>0?m:m.at(0,0,0,PI)
- f.box('stone',cap,0,y-.28,d/2-.16,w+.24,.32,.62)
- f.box('stone',0x534f41,0,-1,d/2,.02+w,1.36,.14)
+ f.box('granite',0xcbbfb3,0,y-.28,d/2-.16,w+.24,.32,.62)
  const l=q.landing
  if(l)berth(f.at(l.x,0,0),l)
  // Nothing above the coping under a moving leaf or the keeper's box.
@@ -210,6 +211,22 @@ export function* marketGoods(m,q,chart){
  }
 }
 
+// The trees carry two strings of oil lamps. Hang them low enough to
+// light faces on both sides of the band and between the market awnings.
+function festoon(g,q,chart,z){
+ const height=x=>chart.height(q.x+x,q.z+z)
+ const left=height(-19)+5.3,right=height(19)+5.3
+ const at=i=>{
+  const t=i/8
+  return [38*t-19,left+(right-left)*t-4.6*t*(1-t),z]
+ }
+ for(let i=1;i<=8;i++){
+  const p=at(i)
+  g.beam('plain',iron,at(i-1),p,.034)
+  if(i%2)g.lamp(...p,1.72,{glow:5.5})
+ }
+}
+
 export function* streets(m,s,chart){
  for(const t of s.terrace)if(!t.plot.gone){
   const g=m.at(t.x,0,0)
@@ -318,7 +335,21 @@ export function* streets(m,s,chart){
    lamp(g,x,y,z)
    g.put('bench',x-side*2,y,z,-side*PI/2)
   }
+  if(!park)for(const side of sides){
+   festoon(g,q,chart,side*6)
+   yield
+  }
   if(q.ward===0){
+   for(const x of [-9.5,-5.8,5.8,9.5]){
+    const z=-12,y=chart.height(q.x+x,q.z+z)+.065
+    g.put('roundtable',x,y,z,0,1.02)
+    g.put('jug',x,y+.98,z)
+    for(const side of sides){
+     g.put('chair',x,y,z+side,side>0?PI:0,.96)
+     g.put('goblet',x,y+.99,z+.37*side)
+    }
+   }
+   yield
    const centre=g.at(0,chart.height(q.x,q.z),0)
    for(let i=0;i<4;i++)centre.round('stone',cap,0,i*.22-.45,0,2.22-i*.26,.67,2.22-i*.26,12)
    centre.round('marble',lime,0,.88,0,1.22,1.68,.86,12)

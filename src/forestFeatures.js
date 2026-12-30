@@ -77,17 +77,31 @@ function makeRootballGeo(detail){
  }
  g.setAttribute('color',new T.BufferAttribute(c,3))
  g.computeVertexNormals()
- // The wind peeled up a mat of soil. Thick roots wrap both faces
- // of it, with their pale, torn ends reaching past the rim.
- const mat=strips(),woody=()=>[1.26,1.06,.84],tips=()=>[1.96,1.67,1.34]
+ // The roots curl back around the clod. Most break off at the rim,
+ // leaving a few crooked lengths of lighter wood on the outside.
+ const mat=strips(),woody=()=>[1.16,.97,.76],tips=()=>[1.67,1.39,1.08]
+ function broken(path,width,sides,tint,bark=woody){
+  // Round the bend where a root turns around an obstacle. Keep the
+  // broken face blunt, even at the ends of the smaller forks.
+  const tip=path.pop(),r=width.pop(),bend=path.pop(),w=width.pop()
+  const from=path.at(-1),out=tip.clone().sub(bend).normalize()
+  path.push(bend.clone().lerp(from,.34),bend.clone().lerp(tip,.35),tip,tip.clone().addScaledVector(out,r*.42))
+  width.push(w*1.12,w*.8+r*.2,r,0)
+  tube(mat,path,width,sides,tint,false,false,bark)
+ }
  for(let i=0;i<detail;i++){
-  const a=i*2.39996,f=i%2?1:-1,b=.2*sin(a*4),r=.066+.031*cos(a*3)
+  const a=i*2.39996,f=i%2?1:-1,b=.24*sin(a*4),r=.071+.026*cos(a*3)
   const v=(d,h,k=0)=>new T.Vector3(d*cos(a+k),f*h,d*sin(a+k))
-  const stem=v(.57,.26,b),elbow=v(.88,.15,b*.6)
-  tube(mat,[v(.09,.31),stem,elbow,v(1.06+.19*cos(a*6),.08+.21*sin(a*5),-.13)],
-   [r*1.45,r,r*.52,.009],5,.91,false,false,woody)
-  tube(mat,[stem,v(.81,.22,b+.19),v(1.07+.14*sin(a*7),.36,b+.3)],[r*.59,.023,.005],4,.91,false,false,tips)
-  if(i%3===0)tube(mat,[elbow,v(1.02,.32,b),v(1.22,.4,b+.17)],[r*.39,.014,.004],3,.74,false,false,tips)
+  const stem=v(.52,.29,b),elbow=v(.83,.19,b*.6)
+  const torn=.95+.104*cos(a*6),bend=.11+.075*sin(9*a)
+  broken([v(.08,.29),stem,elbow,v(torn,.15,bend),v(torn+.064,.08,bend+.1)],
+   [r*1.54,r*1.08,r*.75,r*.42,r*.28],5,.87)
+  const fork=v(.73,.28,b+.19),knuckle=v(.85,.24,b+.33)
+  broken([stem,fork,knuckle,v(.94+.07*sin(a*7),.17,b+.26)],[r*.68,.032,.024,.018],4,.9)
+  if(i%3===0){
+   const toe=v(torn+.11,.24,b-.18),end=v(torn+.12,.29,b-.28)
+   broken([elbow,v(.97,.31,b-.11),toe,end],[r*.48,.027,.019,.013],4,.86,tips)
+  }
  }
  g.setIndex(Array.from({length:p.count},(_,i)=>i))
  return mergeGeometries([g,mat.finish()])

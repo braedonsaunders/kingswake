@@ -227,6 +227,18 @@ export function* nearTrees(root,chart,map,clock,quality,reach,stage){
  let cx=Infinity,cz=Infinity,last='',moving=false,first=true
  // A standing tree only moves when the ground underneath it changes.
  let ox=Infinity,oz=Infinity,seenAt='',stamp=0
+ // Where no building limits the boughs, the unused clearance
+ // coordinates carry the slope under the roots. Zero still means
+ // the tree has room to spread in every direction.
+ function footing(n,x,z){
+  if(n.prune)return n.prune
+  if(!n.bank&&(n.x-x)**2+(n.z-z)**2<20**2){
+   const r=max(.4,min(1,n.s*1.1))
+   const slope=(dx,dz)=>max(-1.2,min(1.2,(chart.height(n.x+dx,n.z+dz)-chart.height(n.x-dx,n.z-dz))/(2*r)))
+   n.bank=[0,slope(r,0),slope(0,r),0]
+  }
+  return n.bank
+ }
  const pose=n=>{if(!n.pose){temp.position.set(n.x,n.y,n.z);temp.rotation.set(0,n.angle,0);const width=n.s*spread(n);temp.scale.set(width,n.s,width);temp.updateMatrix();n.pose=temp.matrix.clone();n.poseY=n.y}else if(n.poseY!==n.y)n.pose.elements[13]=n.poseY=n.y;return n.pose}
  // Whatever is young and green in the brush and is close enough to be looked at.
  function copsed(x,z,...rings){
@@ -264,7 +276,7 @@ export function* nearTrees(root,chart,map,clock,quality,reach,stage){
    for(const n of tile.nodes){
     if(n.type!=='tree'||n.buried||felled[n.id]||(n.x-x)**2+(n.z-z)**2>radius*radius||excluded(n))continue
     const bare=naked(n),put=(bare?models.winter:models.trees)[n.form]
-    const i=put(pose(n),n.tone,n.tone,n.tone,n.prune)
+    const i=put(pose(n),n.tone,n.tone,n.tone,footing(n,x,z))
     if(i===undefined)continue
     n.row=i;n.stamp=stamp;n.batch=put
     if(bare)put.crown(n.pose,n.tone,n.tone,n.tone)
@@ -311,7 +323,7 @@ export function* nearTrees(root,chart,map,clock,quality,reach,stage){
      // Ore studs fit the original rock exactly. Keep their shape even
      // after mining, and leave the saved stone and its footing in place.
      const seam=seamAt(g.w.province,n,g.w.time)
-     if(!n.seam&&n.s>.58&&n.y<3&&(n.shore??=country?.lakeEdge?.(n.x,n.z)<5)){
+     if(!n.seam&&n.s>.34&&n.y<3&&(n.shore??=country?.lakeEdge?.(n.x,n.z)<7)){
       shore(n.x,n.y-n.height*(1-fade),n.z,n.s,n.height,n.s*.82,n.angle,n.form,hits?1-.3*hits/rockStrikes(n):1)
       continue
      }

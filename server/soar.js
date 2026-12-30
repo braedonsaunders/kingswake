@@ -1,8 +1,10 @@
-import {bearingIce,iceHeight} from '../shared/ice.js'
 import {safeThaw} from './ice.js'
 import {easternLimit} from '../shared/mattawa.js'
 import {district} from '../shared/streets.js'
-import {townAt} from '../shared/lakeside.js'
+import {townAt,nearbyGround,walkable} from '../shared/lakeside.js'
+import {bridgeClock} from '../shared/bridgePlan.js'
+import {landings,crossedDeck} from '../shared/deckLanding.js'
+import {landOnDeck} from './decks.js'
 import {leaveAngling} from './angling.js'
 import {stopRace} from './races.js'
 import {resetCombat} from './combat.js'
@@ -11,7 +13,7 @@ import {hands,aboard,helmsman} from './mates.js'
 
 // Looking the whole lake over from the air, and not being hurt while doing it.
 // The body stays where it was until it is set down somewhere else.
-const {hypot}=Math
+const {hypot,max}=Math,distance=(a,b)=>hypot(a.x-b.x,a.z-b.z)
 // Full throttle, at the ceiling, with climb and forward both pointing up.
 const fastest=(9+3601.6*.62)*12*4.5*Math.SQRT2
 function view(p,{x,y,z,yaw,pitch,speed}){
@@ -53,25 +55,41 @@ export function soarAction(world,p,a){
  }
  if(a.op!=='land'||!p.soar||![a.x,a.z,a.yaw].every(Number.isFinite)||a.x< -48000||a.x>easternLimit(a.z,48000)||Math.abs(a.z)>21000)return
  if(s?.bill&&!p.mate)return no('Deliver or release your cargo first')
- // The nearest dry footing to the spot that was pointed at.
- let spot
- // Sound ice is as good as ground, a few steps in from its edge.
- const firm=(x,z)=>[[0,0],[2.5,0],[-2.5,0],[0,2.5],[0,-2.5]].every(([a,b])=>bearingIce(chart,x+a,z+b))
- const dry=(x,z)=>{
-  if(firm(x,z)&&!townAt(chart,x,z)?.blocked(x,z))return {x,y:iceHeight,z}
-  const town=townAt(chart,x,z),y=town?.reserved(x,z)?town.ground(x,z):chart.height(x,z)
-  return y<.12||x>easternLimit(z,50000)||chart.still(x,z)!=null||town?.blocked(x,z)||chart.solid(x,y+.8,z)||chart.solid(x,y+1.6,z)?undefined:{x,y,z}
+ // Straight down from where they are: a ship, a raft, a pier, the ground, the ice, or into the lake.
+ const land=Object.create(world.w.province),top=(x,z)=>max(Number.isFinite(a.y)?a.y:3600,chart.height(x,z)+.5)
+ bridgeClock(world.w,land)
+ // The plan of a ship only knows the boards within a step of the feet, so feel for them from above.
+ // A mast or a hatch right below is no reason to miss her.
+ const near=landings(chart,world.w,world.active.values(),a);let deck
+ if(near.length)for(let i=0;i<24&&!deck;i++){
+  const r=.55*Math.sqrt(i),b=i*2.39996,x=a.x+r*Math.sin(b),z=a.z+r*Math.cos(b)
+  for(let y=Math.min(12,top(x,z));y>0&&!deck;y-=.5)deck=crossedDeck(near,{x,z,y:-9,fall:{}},y)
  }
- for(let i=0;i<90&&!spot;i++){const r=1.1*Math.sqrt(i),b=i*2.39996;spot=dry(a.x+r*Math.sin(b),a.z+r*Math.cos(b))}
- // Over the water, it is the nearest shore, if there is one anywhere near.
- for(let r=12;r<600&&!spot;r*=1.09)for(let k=0,n=Math.min(72,Math.ceil(r));k<n&&!spot;k++)spot=dry(a.x+r*Math.sin(k/n*2*Math.PI),a.z+r*Math.cos(k/n*2*Math.PI))
- if(!spot)return no('There is only water for a long way round. Fly closer to a shore')
- const off=hypot(spot.x-a.x,spot.z-a.z);if(off>25)world.msg('Set down on the nearest shore  ·  '+Math.round(off/10)*10+' m away','',p.id)
+ const foot=(x,z)=>{
+  const y=nearbyGround(chart,{x,z,y:top(x,z)},x,z,land)
+  if(!Number.isFinite(y)||x>easternLimit(z,50000)||y>.02&&(chart.solid(x,y+.8,z)||chart.solid(x,y+1.6,z)))return
+  // They come from outside, so nothing here may already be round them.
+  const at={x:x+400,z:z+400,y,lift:0,depth:0,swim:false}
+  if(!walkable(chart,at,x,z,land))return
+  const {swim,depth,pool,wade}=at
+  return {x,z,y:at.y,swim:!!swim,depth,...(pool?{pool}:{}),...(wade?{wade}:{})}
+ }
+ // Something in the way, such as a post, a wall or a wagon: the nearest place beside it.
+ let spot
+ if(!deck)for(let i=0;i<220&&!spot;i++){const r=1.1*Math.sqrt(i),b=i*2.39996;spot=foot(a.x+r*Math.sin(b),a.z+r*Math.cos(b))}
+ if(deck&&!(spot?.y>deck.y)){
+  p.soar=false;resetCombat(world.marches,p);p.district='';p.atYard=false
+  return landOnDeck(world,p,{x:a.x,z:a.z,y:deck.y,yaw:a.yaw,pitch:0,steps:0,swim:false,depth:0},deck,{soared:true})
+ }
+ if(!spot)return no('Something is in the way. Try a little to one side')
  p.soar=false;resetCombat(world.marches,p)
- // The ship is brought round to whichever pier is nearest.
- // With friends still aboard she stays where they are.
- if(s&&!p.mate&&!hands(world,s).some(q=>q!==p&&aboard(q)))pullUp(world,s,haven(world,spot))
- p.atYard=false;p.travel={...spot,yaw:a.yaw,pitch:0,steps:0,swim:false,depth:0}
+ // The ship is brought round to whichever pier is nearest, if there is one near. Out on the lake
+ // she stays where she was left, and so she does with friends still aboard.
+ if(s&&!p.mate&&!hands(world,s).some(q=>q!==p&&aboard(q))){
+  const port=haven(world,spot)
+  if(!s.active||!spot.swim&&chart.height(spot.x,spot.z)>0||distance(port,spot)<600)pullUp(world,s,port)
+ }
+ p.atYard=false;p.travel={...spot,yaw:a.yaw,pitch:0,steps:0}
  p.district=townAt(chart,spot.x,spot.z)?.port.id||'';p.walkAt=world.w.time;p.walkCredit=1
  world.emit({type:'expedition',only:p.id,travel:p.travel,district:p.district,atYard:false,soared:true})
 }

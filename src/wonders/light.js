@@ -9,7 +9,7 @@ export function light(m,far,kit){
  m.round('plain',red,0,19.83,0,3.24,.17,3.24,20)
  m.round('plain',white,0,20,0,1.7,1.22,1.7,16)
  m.round('plain',iron,0,21.22,0,1.85,.18,1.85,16)
- m.round('plain',0xffd27e,0,21.4,0,1.24,1.73,1.24,16)
+ m.round('plain',0x98bcb9,0,21.4,0,1.24,1.73,1.24,16)
  m.round('plain',iron,0,23.13,0,1.94,.15,1.94,16)
  m.round('plain',red,0,23.28,0,2.13,1.52,.24,16)
  m.round('plain',iron,0,24.8,0,.18,1.6,.04)

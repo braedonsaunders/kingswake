@@ -80,7 +80,7 @@ export function rush(s,night,time,place){
     if(!p)continue
     const a=p.a+[PI,0,side*PI/2][j]
     const as=news&&!j?'lad':walkers[(k+j+i)%8]
-    place(k+j,p,a,as,news?j?'read':'wave':j?'hear':'chat',news?'books':night&&!j?'tankard':null)
+    place(k+j,p,a,as,news?j?'read':'wave':j?'hear':'chat',news?'books':night&&!j?'tankard':null,news&&!j?'news':night&&!j?'drunk':null,k)
    }
   }
  }
@@ -93,7 +93,7 @@ export function rush(s,night,time,place){
  const l=s.light
  if(night&&!l.plot.gone){
   const beat=time%14
-  place(1680,from(l,3,.51,l.y),l.a,'sailor',beat<6?'chat':beat<10?'hear':'sup','tankard')
+  place(1680,from(l,3,.51,l.y),l.a,'sailor',beat<6?'chat':beat<10?'hear':'sup','tankard','drunk')
  }
 }
 

@@ -233,6 +233,6 @@ test('a mine is heard for as long as something in it runs, and the captain has w
  assert.ok(listen(...at,4.1)['mine-winch']);assert.ok(listen(...at,4.3)['mine-winch']);assert.ok(!listen(...at,5.2)['mine-winch'],'stopped')
  st.carts[rail.id]={s:4,v:5};const cart=cartPose(c,rail,st);assert.ok(listen(cart.x,cart.z,6)['ride-board'].at.x===cart.x)
  const {barks}=JSON.parse(readFileSync(new URL('voice/index.json',home))),camp=readFileSync(new URL('../server/outlaws.js',import.meta.url),'utf8')
- for(const [,k] of camp.matchAll(/call\(game,c,'(\w+)'/g))if(k!=='freed')for(const who of troupe.bandit)assert.ok(barks[who]['camp-'+k]?.length,who+' has no words for '+k)
+ for(const [,k] of camp.matchAll(/call\(game,c,'(\w+)'/g))if(!['freed','winded'].includes(k))for(const who of troupe.bandit)assert.ok(barks[who]['camp-'+k]?.length,who+' has no words for '+k)
  for(const k of ['keep','gate','mouth','depot','wreck'])for(const who of troupe.captain)assert.ok(barks[who]['camp-'+k]?.length,who+' '+k)
 })

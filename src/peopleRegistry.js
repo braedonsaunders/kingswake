@@ -1,0 +1,248 @@
+import {armedTool} from '../shared/arms.js'
+import {hourOf} from '../shared/attend.js'
+import {weatherAt} from '../shared/skies.js'
+import {fogAt} from '../shared/fog.js'
+import {realmNPC,ids as realmIds,stories as realmStories} from '../shared/realm.js'
+import {street,keeperOf} from '../shared/keepers.js'
+import {orders} from '../shared/navy.js'
+import {DAY,traits} from '../shared/holds.js'
+import {helloOf} from '../shared/townLife.js'
+import {work,times,news,holdVoice} from '../shared/holdTalk.js'
+import {streetCalls} from '../shared/justice.js'
+import {yearLine,greet} from '../shared/strangers.js'
+import {introduction,reply} from '../shared/peopleTalk.js'
+import {mannerOf} from './greetings.js'
+import {behind,walled} from './sightline.js'
+import {peopleSources} from './peopleSources.js'
+import {listeners} from './peopleListeners.js'
+
+const {sin,cos,hypot,abs,max}=Math
+const hasRealmBusiness=(g,role)=>{const r=g.w.realm,a=g.p.realm,id=g.p.district;return !!(r&&a&&(realmIds.some(k=>realmStories[k].to===id&&realmStories[k].role===role&&a.letters[k]===1&&r.tales[k]?.choice==null)||role==='market'&&a.bale?.to===id))}
+
+// One question for a street, a room or the deck moving under both feet.
+// Sources own their actors. Only the chosen actor needs a prompt.
+export function makePeople(g,{send,note}={}){
+ const sources=new Set(),met=new Map(),heard=new Map()
+ const register=s=>{sources.add(s);return ()=>sources.delete(s)}
+ const actions=new Set()
+ const action=a=>{actions.add(a);return ()=>actions.delete(a)}
+ const options=p=>[...actions].filter(a=>a.when(p))
+ let eye,deck,town,range,dx,dz,best,score,aim,dist,choice,seller,trip,off,asked=0,last=-9,wet=-99
+ function each(q,r,visit,ship){
+  for(const s of sources){
+   if(!!s.aboard!==(ship!=null))continue
+   if(s.at&&hypot(q.x-s.at.x,q.z-s.at.z)>12+(s.radius||0))continue
+   s.near(q,r,visit)
+  }
+ }
+ const audience=listeners(g,each)
+ function consider(p){
+  const a=p.at
+  if(!a||p.deck!==deck||abs(a.y-eye.y)>1.3)return
+  const u=a.x-eye.x,v=a.z-eye.z,d=hypot(u,v)
+  if(!(d<=range))return
+  const dot=d<.28?1:(dx*u+dz*v)/d
+  if(dot<(d<1.6?.55:.77))return
+  const value=(1-dot)*6+d-(p.quest||p.realm||p.inn||p.hold!=null?2.2:p.scene&&food(p)?1.6:0)
+  if(value>=score||d>.85&&town?.local&&walled(town,eye,a)||d>1.2&&p.who?.q&&p.hold==null&&!p.who.guest&&!p.scene&&behind(town,eye,a,3,.8))return
+  best=p;score=value;aim=dot;dist=d
+ }
+ function near(q=g.walker,ship){
+  if(!q||q.swim||q.lift||g.p.flight||g.p.soar)return
+  eye=q;deck=ship;town=ship==null?g.townAt?.():null;range=2.6
+  dx=sin(q.yaw);dz=-cos(q.yaw);best=null;score=Infinity
+  each(q,range,consider,ship)
+  return best
+ }
+ function food(p){
+  if(!p.scene||g.p.hp>=100&&g.p.food>94)return
+  for(const k in street)if(street[k].scene===p.scene&&street[k].clip===p.doing)return k
+ }
+ // A story already begun comes before the day's business.
+ function business(p){
+  if(p.quest)return {text:p.thing?'<em class="tale">'+p.quest.page.task+'</em>':p.name+'  ·  <em class="tale">'+p.quest.story.title+'</em>',priority:1.3,open:()=>g.quests.talk(p.quest)}
+  if(p.realm){
+   const role=p.realm,who={...p.at,...realmNPC(p.place,role),role,speaker:p.who}
+   const first=g.first.meets(who),t=!first&&g.quests.ready(role)
+   const tale=t&&(t.record||g.quests.state().track===t.id||g.first.step!==0&&!hasRealmBusiness(g,role))?t:null
+   const text=first?'Talk to '+who.name:who.name+'  ·  '+(tale?'<em class="tale">'+tale.story.title+'</em>':who.title)
+   return {who,first,text,priority:1.05,open:()=>{
+    const c=g.w.province.casualties?.[p.id]
+    if(c?.returned&&c.by===g.p.id)note('“I remember that blow. Keep your hands to yourself this time.”')
+    return first?g.first.talk():tale?g.quests.talk(tale,()=>api.realm(role)):api.realm(role)
+   }}
+  }
+  if(p.hold!=null)return {text:p.name.split(' ')[0]+'  ·  '+g.holds.titleOf(p.resident),priority:1.2,open:()=>g.town.resident(p)}
+  if(p.inn){
+   const k=keeperOf(p.place)
+   return {text:k.name+'  ·  Innkeeper',priority:1.25,open:()=>g.keeper.open({...k,bar:p.inn})}
+  }
+  if(p.scene&&p.doing==='lute')return {text:'Drop a crown in the bowl',priority:.1,open:()=>send('inn',{op:'tip'})}
+  const k=food(p)
+  if(k)return {text:'Buy '+street[k].name+'  ·  '+street[k].n+(street[k].n>1?' crowns':' crown'),priority:.1,open:()=>{seller=p;send('inn',{op:'bite',k})}}
+ }
+ function offer(q,ship){
+  const p=near(q,ship)
+  if(!p)return
+  const a=p.at,job=business(p)
+  if(!choice||choice.person!==p||job||choice.open||choice.doing!==p.doing){
+   const intro=introduction(p)
+   const entry={person:p,doing:p.doing,priority:.1,focus:true,text:'Greet  ·  '+intro.name,...job,go:()=>use(p,entry.point,job)}
+   choice=entry
+  }
+  choice.point=q;choice.at=a;choice.aim=aim;choice.d=dist
+  return choice
+ }
+ function deeds(t){
+  const {p,w}=g,list=[],s=p.ship,hold=w.province?.holds?.find(h=>h.owner===p.id)||w.province?.holds?.[0],fish=(w.fishery?.hall||[]).find(f=>f.who===p.id)
+  if(s?.victories>1)list.push('victor');if(hold)list.push('founder');if(fish?.g>1500)list.push('fisher');if(p.beat?.length>1)list.push('player');if(p.marbles?.length>1)list.push('marbles')
+  if(p.echoes?.length>2)list.push('stones');if(g.quests?.kindnesses?.()>0)list.push('kind');if(p.gold>400)list.push('rich');else if(p.gold<2)list.push('poor')
+  if(p.food<30)list.push('hungry');if(s&&!s.active&&s.hp>0&&s.port===t?.port?.id)list.push('ship');if(g.dogs?.heel?.())list.push('dog')
+  return list
+ }
+ function context(p,times,news){
+  const time=g.w?.time||0,hour=hourOf(time),s=g.p.ship,q=p.deck!=null?s:p.at
+  const sky=weatherAt(time,q.x,q.z)
+  return {...introduction(p),times,time,news,luck:Math.random(),ship:s,atSea:trip?time-trip.start:0,
+   company:p.deck!=null&&g.players?.some(o=>o.id!==g.p.id&&o.ship?.id===p.deck),
+   year:p.place&&g.w?.realm?yearLine(p.place,g.w):-1,deeds:g.w?deeds(g.townAt?.()):[],wet:g.clock-wet<40,steel:armedTool(g.p.tool),wanted:g.p.justice?.level>0,
+   sky:sky.storm>.35?'storm':sky.rain>.3?'rain':fogAt(time,q.x,q.z).inside>.5?'fog':'',part:hour>1430||hour<-120?'night':hour<140?'dawn':hour>1190?'dusk':'day'}
+ }
+ function use(p,q,job,news){
+  const now=g.clock,stop=typeof p.id==='string'&&g.w?.province?.justice?.stops?.[p.id]
+  if(stop&&stop.until>g.w.time&&stop.by!==g.p.id){note('Already speaking to somebody.');return true}
+  if(job){
+   if(!p.realm&&!p.quest)p.turn?.(q,{secs:2,gesture:'nod'})
+   return job.open()
+  }
+  for(const [id,value] of met)if(now-value.at>=600||value.at>now)met.delete(id)
+  const prior=met.get(p.id),times=prior&&now-prior.at<90?prior.times+1:0
+  const c=context(p,times,news),line=reply(p,c,recent())
+  if(news&&line.heap!==news)return false
+  last=now;heard.set(line.text,now);met.set(p.id,{at:now,times})
+  if(typeof p.id==='string'&&p.who?.key)send('justice',{op:'greet',key:p.id})
+  const secs=max(2.8,1.4+line.text.length/13)
+  p.turn?.(q,{secs,off:hypot(p.at.x-q.x,p.at.z-q.z),manner:mannerOf(c),smile:c.steel||c.wanted?0:.6,gesture:p.busy?'nod':undefined})
+  if(p.deck!=null&&g.converse&&(g.mode==='nav'||options(p).length))return atSea(p,c,line.text)
+  say(p,line.text,c,news?2:3,secs)
+  return true
+ }
+ function say(p,text,c=introduction(p),rank=3,secs=3){
+  const a=p.at,at={x:a.x,y:a.y+1.45,z:a.z}
+  if(p.deck!=null){
+   const s=g.p.ship
+   at.x=s.x+a.x*cos(s.yaw)-a.z*sin(s.yaw)
+   at.z=s.z+a.z*cos(s.yaw)+a.x*sin(s.yaw)
+  }
+  const caption=()=>{if(!g.sound?.written?.(text,{by:c.name,rank,secs}))note?.(text)}
+  if(g.sound?.say)return g.sound.say(text,{voice:c.voice,at,rank,wait:2.5,group:'hello',by:c.name}).then(ok=>{if(!ok)caption()})
+  if(!g.sound?.words?.(text,{at,by:c.name,rank,secs,voice:c.voice}))caption()
+ }
+ function atSea(p,c,text){
+  const s=g.p.ship
+  const choices=Object.entries(orders).filter(([k])=>s.order!==k).map(([order,say])=>({order,say}))
+  const answers=options(p).map(action=>({say:action.label,action}))
+  if(g.mode==='nav')answers.push({say:'Crew orders',to:'orders'})
+  const mark={id:'hand'+p.seed,talk:{name:c.name,voice:c.voice,nodes:{
+   first:{text,choices:answers},
+   orders:{text:'Crew stations',choices}
+  }},pick(choice){
+   if(choice.action){choice.action.open(p);return true}
+   if(!choice.order)return false
+   g.resume()
+   if(s.id===g.p.ship.id)send('navy',{op:'order',rev:g.p.ship.rev,order:choice.order})
+   return true
+  }}
+  const show=()=>g.converse({id:'crew',name:s.name},mark,'first')
+  if(g.mode==='nav')g.aside(()=>{g.navPaused=true;show()})
+  else show()
+  return true
+ }
+ function served(k){
+  const p=seller;if(!p)return
+  const o=street[k],text=o.said[Math.floor(Math.random()*o.said.length)]
+  g.bite={k,at:g.clock,for:k==='stew'?5.2:3.9}
+  say(p,text,introduction(p),2,3)
+ }
+ function recent(){
+  for(const [key,at] of heard)if(g.clock-at>=600||at>g.clock)heard.delete(key)
+  return new Set(heard.keys())
+ }
+ function home(p,h,q,job,part,grown){
+  const now=g.clock,prior=met.get(p.id),seen=recent()
+  met.set(p.id,{at:now,times:(prior?.times||0)+1})
+  if(!q.met&&!prior){
+   const spoken=traits[q.t].line
+   heard.set(spoken,now)
+   return {text:helloOf(q)+' '+spoken,spoken}
+  }
+  const group=times[part]||work[job]||work.helper
+  const start=(q.s+Math.floor(g.w.time/60))%group.length
+  const text=[h.stock.food<1&&news.hungry,q.m<34&&news.leaving,!q.h&&news.bedless,g.weather?.rain>.25&&news.rain,h.grade>0&&grown>now-500&&news.grown,
+   g.hearths[h.id].folk.some(o=>o!==q&&o.c>g.w.time-150)&&g.hearths[h.id].folk.length>3&&news.fresh,...group.slice(start),...group.slice(0,start),...work.helper].find(t=>t&&!seen.has(t))||group[start]
+  heard.set(text,now)
+  return {text}
+ }
+ // Whoever has just come says so, and after that it is good day once a day.
+ const welcomed=new Map();let greeted=-9
+ function welcome(f,q,h,time){
+  const p=g.walker,d=hypot(f.x-p.x,f.z-p.z);if(d>7.5||d<.8||g.clock-greeted<4.5||g.mode!=='play'||g.sound?.talking||abs(f.y-(p.y||0))>2)return
+  const key=h.id+':'+q.id,day=Math.floor(time/DAY),was=welcomed.get(key);if(was===day)return
+  const fresh=was===undefined&&time-(q.c??-1e9)<1200;if(!fresh&&((p.x-f.x)*sin(f.a)+(p.z-f.z)*cos(f.a)>0&&d>3))return
+  welcomed.set(key,day);greeted=g.clock;const at={x:f.x,y:f.y+1.5,z:f.z},voice=holdVoice(q)
+  f.who.greet({secs:3.2,manner:f.women?'lady':'plain',smile:.9,gesture:fresh?'wave':undefined})
+  if(fresh)g.sound?.bark(voice,'hello',{id:q.id,at,r:34,rank:2,wait:2,rest:.5})
+  else{const line=greet({voice,town:'home',part:'day'},Math.random(),recent());heard.set(line.text,g.clock);g.sound?.words?.(line.text,{voice,at,rank:2,by:q.n.split(' ')[0]})}
+ }
+ const mix={next:0,cry:0,his:0,hers:0,said:{}}
+ // Only those close enough to hear contribute to the mix. A cry may
+ // answer another across the street, but leave room for the next words.
+ function alarm(port,f,time,x,y,z,woman){
+  const age=time-f?.at
+  if(f?.errand&&time>=f.errand.at&&time<f.errand.at+1&&mix.next<=time){
+   g.sound?.words?.(streetCalls.whispersMen[3],{voice:'folk-1',by:'Townsfolk',at:{x,y:y+1.4,z},rank:2})
+   mix.next=time+5
+  }
+  if(age>=0&&age<1.6&&time>=mix.cry&&time>=(woman?mix.hers:mix.his)){
+   mix.cry=time+.52
+   if(woman)mix.hers=time+4
+   else mix.his=time+4
+   g.sound?.emit?.(woman?'scream-her':'scream-him',{at:{x,y:y+1.4,z},v:.91})
+  }
+  if(time<mix.next)return
+  const back=time-f?.until
+  const event=age>=.4&&age<5?woman?'women':'men':
+   back>-14&&back<2?woman?'whispersWomen':'whispersMen':
+   !f&&g.p?.justice?.towns?.[port]?.murder>time?'memory':null
+  if(!event)return
+  const words=streetCalls[event],i=(mix.said[event]??Math.floor(Math.random()*words.length))%words.length
+  mix.said[event]=i+1;mix.next=time+(event==='memory'?46:4.3)
+  const base=event==='memory'?i%2*3:woman?3:0
+  g.sound?.words?.(words[i],{voice:'folk-'+(base+1+i%3),by:'Townsfolk',at:{x,y:y+1.42,z},rank:2})
+ }
+ function update(){
+  audience.update()
+  if(g.clock-asked<.4)return
+  asked=g.clock
+  const s=g.p?.ship,q=g.walker
+  if(s?.active){
+   off=null;trip??={known:new Set(s.known||[]),rough:-999,start:g.w.time}
+   if(!s.anchor&&weatherAt(g.w.time,s.x,s.z).storm>.5)trip.rough=g.clock
+   return
+  }
+  const t=q&&!q.deck&&!q.swim&&!g.p.flight&&g.townAt?.()
+  if(!t)return
+  if(trip){
+   const news=g.clock-trip.rough<150?'rough':trip.known.has(t.port.id)?'':'landed'
+   off=news&&{news,town:t.port.id,until:g.clock+110};trip=null
+  }
+  if(!off||g.mode!=='play'||g.parley?.on)return
+  if(off.town!==t.port.id||g.clock>off.until){off=null;return}
+  if(g.p.justice?.level||armedTool(g.p.tool)||g.fight||g.clock-last<4||g.sound?.main?.on?.length)return
+  const p=near(q)
+  if(p&&p.place===t.port.id&&!p.busy&&!business(p)&&introduction(p).voice.startsWith('folk-')&&use(p,q,null,off.news))off=null
+ }
+ const api={near,each,action,options,say,offer,alarm,home,welcome,served,update,register,audience,soaked:()=>{wet=g.clock}}
+ peopleSources(g,register,api)
+ return api
+}

@@ -1,3 +1,4 @@
+import {fallMove} from './decks.js'
 import {postAction} from './seaPosts.js'
 import {fitMine,packMine,looseRoof,staleAir,airLimit} from '../shared/mineWorks.js'
 import {floodCut,advanceWater,mineTool,poolAt} from '../shared/mineWater.js'
@@ -171,7 +172,7 @@ export function expedition(world,p,a){
  if(!p.travel)return
  if(a.op==='stow'){holdTool(p,'hands');p.guard=p.aim=false;return}
  const q=p.travel,land=world.w.province
- if(q.fall)return
+ if(q.fall)return a.op==='move'?fallMove(world,p,a):undefined
  if(a.op==='move'){
   if(a.sprint===true)q.sprintUntil=world.w.time+.3
   else if(q.sprintUntil)delete q.sprintUntil
@@ -219,7 +220,8 @@ export function expedition(world,p,a){
   if(seat){
    if(land.builds.some(o=>o.herd&&holdAt(land,o.x,o.z)===seat))return notify('Empty the pens first.')
    if(seat.owner!==p.id)return notify('Only the owner can remove the fire.')
-   if(land.hearths[b.id].waiting?.length||Object.values(land.hearths[b.id].stock).some(n=>n>0))return notify('Empty the town store first.')
+   const d=land.hearths[b.id]
+   if(d.waiting?.length||Object.keys(d.rack||{}).length||d.spares?.length||Object.values(d.stock).some(n=>n>0))return notify('Empty the town store first.')
    if(land.hearths?.[b.id]?.folk.length)return notify('People live here. Their fire stays lit.')
   }
   if(b.kind==='harbour'&&b.done){const id=harbour(land,'own.'+b.id)?.id,lies=id&&Object.values(world.people).find(u=>[u.ship,u.own,...u.ships||[]].some(s=>s&&(s.destination===id||!s.active&&!s.waiting&&s.port===id)));if(lies)return notify((lies.id===p.id?'Your ship lies':lies.name+'’s ship lies')+' at this pier. Sail her out first.')}
@@ -417,12 +419,13 @@ function workShore(world,p,a,notify){
   }
   if(strokes[stroke].water)return notify(mineTool(atlas,v,q,strokes[stroke].water,cost=>pay(p,cost),p.id))
   const fill=k==='shovel'&&a.fill===true,width=k==='shovel'?a.width:undefined
-  const level=k==='shovel'&&Number.isFinite(a.level)&&Math.abs(a.level-q.y)<40?Math.round(a.level*100)/100:undefined
+  const level=k==='shovel'&&Number.isFinite(a.level)&&Math.min(Math.abs(a.level-q.y),Math.abs(a.level-atlas.source.height(q.x,q.z)))<40?Math.round(a.level*100)/100:undefined
   const skill=p.skills.mining
   const check=digCheck({atlas,v,q,tool:k,stroke,width,level,skill,fill,earthCount:worked(world.earth),people:[...world.active.values()],me:p.id})
   if(!check.ok)return void(check.notice&&notify(check.notice))
-  const {hit}=check
-  if(fill)return cutEarth(world,p,hit)
+  const hit=check.hits?.at(-1)||check.hit
+  for(const h of check.hits||[check.hit])if(h.fill)cutEarth(world,p,h)
+  if(hit.fill)return
   if(q.y< -8&&looseRoof(atlas,v,q))return notify('Roof creaking · Fit a timber prop before digging here')
   if(strokes[stroke].blast){
    if(v.fuses?.some(f=>f.id===p.id))return

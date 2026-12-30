@@ -3,6 +3,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {pieces} from '../shared/carpentry.js'
 import {plans,seeded} from '../shared/rules.js'
 import {makePiece,fitPanels,oakFinish} from './carpentry.js'
+import {graniteMasonry} from './webgpu/stonework.js'
 import {skin} from './surfaces.js'
 import {building,furnishing} from './frontier.js'
 import {stock} from './props.js'
@@ -10,9 +11,9 @@ import {workModel,glow,isYard} from './holdWorks.js'
 import {dressing} from './holdDress.js'
 
 const real=typeof document!=='undefined'
-const timber=new T.MeshStandardMaterial({roughness:.84,vertexColors:true,name:'Footing · timber'}),masonry=new T.MeshStandardMaterial({roughness:.84,vertexColors:true,name:'Footing · stone'}),brickwork=new T.MeshStandardMaterial({roughness:.95,vertexColors:true,name:'Footing · brick'})
+const timber=new T.MeshStandardMaterial({roughness:.84,vertexColors:true,name:'Footing · timber'}),masonry=graniteMasonry({coursed:false,vertexColors:true}),brickwork=new T.MeshStandardMaterial({roughness:.95,vertexColors:true,name:'Footing · brick'})
 const flagging=new T.MeshStandardMaterial({roughness:.9,vertexColors:true,name:'Footing · flags'})
-if(real){skin(flagging,'flags',{unit:3,tone:[.55,.51,.45],bump:1.2});skin(brickwork,'brick',{unit:1,tone:[.58,.33,.25],own:.45,bump:1.3});oakFinish(timber);skin(masonry,'rubble',{unit:1.6,tone:[.52,.48,.42],bump:1.3})}
+if(real){skin(flagging,'flags',{unit:3,tone:[.55,.51,.45],bump:1.2});skin(brickwork,'brick',{unit:1,tone:[.58,.33,.25],own:.45,bump:1.3});oakFinish(timber)}
 const up=new T.Vector3(0,1,0)
 const gray=0x9d9280,oak=0x704328,heart=0x482e20,bronze=0xa97c43,clay=0x9a5a42,flags=0x9d9281
 // Stone and brick are the floor as well as what is under it.
@@ -84,20 +85,22 @@ function substructure(b){
  }else if(b.block||!b.on&&!pieces[b.kind]&&b.kind!=='wall'){
   const height=Math.max(.4,b.baseDepth||3.1)
   bar(0,-height/2-.065,0,w-.24,height,d-.24,gray)
-  for(const side of [-1,1]){
-   for(let row=0;row<Math.ceil(height/.31);row++){
-    const edge=(size,draw)=>{
-     let n=-size/2+.06
-     while(n<size/2-.065){
-      const length=Math.min(.42+rng()*.64,size/2-.06-n)
-      draw(n+length/2,length)
-      n+=length
-     }
+  // Cut a shorter last pair together so the corner never ends in a sliver.
+  for(let top=.09;top<height;){
+   const left=height+.065-top,h=left<.69?left:Math.min(.34+rng()*.24,left-.29)
+   const y=-top-h/2
+   function edge(size,draw){
+    for(let n=-size/2+.06;n<size/2-.065;){
+     const rest=size/2-.06-n,len=rest<1.12?rest:Math.min(.63+rng()*.82,rest-.44)
+     draw(n+len/2,len)
+     n+=len
     }
-    const y=-row*.31-.24
-    edge(w,(p,len)=>{const k=rng()*.05;bar(p,y,side*(d/2-.117+k/2),len-.014,.296,.145+k,gray)})
-    edge(d,(p,len)=>{const k=rng()*.05;bar(side*(w/2-.12+k/2),y,p,.145+k,.296,len-.013,gray)})
    }
+   for(const side of [-1,1]){
+    edge(w,(p,len)=>{const k=rng()*.05;bar(p,y,side*(d/2-.117+k/2),len-.014,h-.014,.145+k,gray)})
+    edge(d,(p,len)=>{const k=rng()*.05;bar(side*(w/2-.12+k/2),y,p,.145+k,h-.014,len-.013,gray)})
+   }
+   top+=h
   }
  }
  if(paved(b)){

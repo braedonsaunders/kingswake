@@ -1,3 +1,4 @@
+import {rockPlanes,toJoint} from '../shared/rockPlanes.js'
 import {measured} from '../shared/lidar.js'
 import {bareBank,shoreKind,shelfSoil} from '../shared/shore.js'
 import {course} from './webgpu/lakeCurrent.js'
@@ -12,12 +13,16 @@ import {standAt} from '../shared/forestStand.js'
 // wild rice in the river mouths, leatherleaf and cottongrass on the bogs,
 // blueberry and juniper on bare gneiss, wheat and buckwheat on the clay.
 const {min,max,abs}=Math
+const [,strike,cross]=rockPlanes()
 export const herbNames=['grass','bent','bluejoint','fescue','bracken','brown bracken','goldenrod','aster','winterberry','honeysuckle','huckleberry','chokeberry',
  'reed grass','reeds','spruce','pine','cattail','bulrush','wild rice','sedge','pickerelweed','leatherleaf','blueberry','juniper','sweet gale','timothy','wheat','buckwheat','joe-pye weed','dogwood','cottongrass','ferns']
 const [grass,bent,bluejoint,fescue,bracken,brown,goldenrod,aster,winterberry,honeysuckle,huckle,choke,reedgrass,reeds,spruce,pine,cattail,bulrush,rice,sedge,pickerel,leather,blueberry,juniper,gale,timothy,wheat,buckwheat,joepye,dogwood,cotton,ferns]=herbNames.keys()
 export const plant={kind:0,high:0,wide:0,light:1,pad:0,fire:0,shield:false}
 const say=(kind,high,wide,light,fire=0)=>{plant.kind=kind;plant.high=high;plant.wide=wide;plant.light=light;plant.fire=fire;return true}
 const ease=(v,a,b)=>{const t=min(1,max(0,(v-a)/(b-a)));return t*t*(3-2*t)}
+// Water depth sets the extent of a bed. Clumps within it run across
+// the contours, leaving green stems and glimpses of water between them.
+const heads=(x,z,patch)=>ease(.68*field(.21*x-.14*z+8,.27*z+.17*x)+.32*patch,.33,.67)
 
 // The near blades root up to .62 m from the centre, then bow another
 // half metre. Test the ground under the tuft on the side facing the cut.
@@ -90,6 +95,9 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
    if(plant.shield)return false
    const {lee,flow}=shelter(x,z),bank=lee*lee*(1-.94*m[9]-.55*m[8])
    if(roll<.96*ease(flow,.07,.78))return false
+   // Open runs between stands of bulrush. Along the same contour
+   // the cover varies with the bed, even over a level mud flat.
+   if(margin===3&&pick>.22+.78*ease(.58*patch+.42*damp,.21,.68))return false
    const bed=ease(.48*damp+.34*patch+.18*colony,.33,.64)*bank
    if(!bush&&flow<.13&&depth>.32&&depth<1.16&&pick<.28*bed*bed*ease(patch,.18,.65)){
     plant.pad=.5+.74*scale
@@ -111,11 +119,22 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
   const light=.74+.36*patch
   if(depth<.34){
    if(pick<.2&&!bush)return say(pickerel,.62+.35*scale,.8+.3*scale,light)
-   if(colony>.44||near<.4)return colony>.66?say(reeds,1.3+.7*scale,1.2+.7*scale,light):bush||pick<.7?say(cattail,1.45+.55*scale,1.4+.5*scale,light*1.05):say(reedgrass,1+.5*scale,1+.6*scale,light)
+   if(colony>.44||near<.4){
+    // Last year's reed stems rise in islands above this year's green shoots.
+    const stand=heads(x,z,patch)
+    if(roll>.19+.81*stand)return pick<.61&&say(sedge,depth+.31+.52*scale,.63+.55*scale,light)
+    const h=depth+.47+.72*scale+.78*stand
+    return say(colony>.66?reeds:bush||pick<.7?cattail:reedgrass,h,.64+.66*scale+.32*stand,light)
+   }
    return say(sedge,.7+.35*scale,1+.4*scale,light)
   }
   if(depth<.8&&colony<.55)return say(bulrush,depth+1.05+.6*scale,1.2+.5*scale,light)
-  if(depth<1.15&&near>.4&&colony>.5)return say(rice,depth+1.1+.5*scale,1.5+.5*scale,light*1.08)
+  if(depth<1.15&&near>.4&&colony>.5){
+   // Older stalks stand above the younger green fringe of the bed.
+   const ripe=heads(x,z,patch)
+   if(ripe<.28||roll>.12+.88*ripe)return pick<.54&&say(bulrush,depth+.34+.46*scale,.53+.51*scale,light)
+   return say(rice,depth+.29+.59*scale+.84*ripe,.56+.43*scale+.39*ripe,light*(.71+.35*ripe))
+  }
   return false
  }
  // The cut ends in uneven bites where a rake or wheel turns.
@@ -129,8 +148,52 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
  const tile=c.crowns?.(x,z)
  const granite=tile&&margin===0&&kind!==5&&kind!==10&&c.nearWater(x,z)>2
  const back=granite?bareBank(tile,x,z,y,edgeM):0
+ // A cell of rocky soil can end halfway up a grassy bank. Carry the
+ // sedge and sweet gale across that boundary wherever soil remains.
+ if(granite&&y>.1&&m[6]>.04){
+  // A steep pitch alone can look like bare stone in the marsh.
+  // Follow the measured cover where the grass continues up the bank.
+  const exposed=min(back,measured(tile,x,z,true)*1.55)
+  const fringe=ease(m[6],.04,.16)*ease(y,.1,.42)*(1-ease(exposed,.24,.56))
+  if(pick<fringe*(bush?.72:.91)){
+   if(bush){
+    if(y>1.25&&roll>.55)return say(goldenrod,.7+.56*scale,.69+.58*patch,.94)
+    return say(y<.84?gale:blueberry,.34+.59*scale,.83+patch,.74+.24*patch)
+   }
+   if(y>.75&&pick>.41)return say(roll<.74?reedgrass:goldenrod,.56+.61*scale,.83+.59*patch,.78+.26*patch)
+   return say(y<.62?sedge:tint<.44||roll>.54?bent:bluejoint,.31+.48*scale,.75+.53*patch,.82+.23*patch)
+  }
+ }
  if(tile&&lake&&kind!==5&&kind!==10&&!(margin===3&&kind===6)){
   const stone=granite?back:measured(tile,x,z,true)
+  // Roots follow the same two sets of splits as the exposed granite.
+  // Only narrow mats can cling to a crack on a polished back.
+  if(granite&&y>.29&&stone>.19&&pick<(bush?.42:.19)){
+   const joint=min(abs(toJoint(strike,x,y,z)),abs(toJoint(cross,x,y,z)))
+   if(joint<.11+.24*damp&&patch>.32){
+    return say(roll<.6?juniper:blueberry,.18+.36*scale,.56+1.3*patch,.68+.25*patch)
+   }
+  }
+  if(stone<=.58&&granite&&bush&&edgeM<9&&y<5){
+   // Low thickets lean out over the lake. Leave the high backs of
+   // rock open and put young pines in deeper pockets among the shrubs.
+   const soil=1-ease(stone,.31,.81)
+   if(pick<soil*(.76+.54*damp)*ease(y,.07,.34)){
+    plant.shield=true
+    if(stone<.55&&y>.47&&roll<.24*soil){
+     const h=1.38+scale*3.23
+     return say(pine,h,h*(.96+.35*damp),.87+.28*patch)
+    }
+    // A low mat can trail a metre or two along the bank. Taller
+    // thickets need a pocket of deeper soil, with open runs between.
+    const pocket=ease(.69*patch+.31*damp,.26,.68)
+    if(pick>.19+.67*pocket)return false
+    const h=.23+(.34+.69*pocket)*scale,w=.72+1.13*scale+.88*pocket
+    if(y<.75&&roll>.7)return pocket<.19?say(sedge,h*.81,w*.57,.82):say(gale,h,w*.72,.74+.29*patch)
+    if(roll<.48||tint>.57)return say(blueberry,h*.9,w*.78,.71+.23*patch)
+    return say(juniper,h*.69,w*1.23,.62+.29*patch)
+   }
+  }
   if(stone>.58)return false
   if(stone>.19){
    plant.shield=true
@@ -142,8 +205,9 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
   }
  }
  if(margin===3&&y<.57){
-  if(y<.25&&bush)return say(reeds,1.1+.9*scale,1+scale,.83+.24*patch)
-  return pick<.79&&say(sedge,.4+.44*scale,.74+.5*scale,.78+.27*patch)
+  const bed=ease(.54*damp+.46*patch,.22,.7)
+  if(y<.25&&bush&&pick<bed)return say(reeds,.35+.71*scale+.78*heads(x,z,patch),.63+.74*scale,.73+.35*patch)
+  return pick<.31+.6*bed&&say(tint<.29?reedgrass:sedge,.23+.27*bed+.38*scale,.54+.6*scale,.7+.34*patch)
  }
  // The bare shelf is scoured clean every spring. The first plants
  // trail along seams above the stain, in low mats sheltered from wind.

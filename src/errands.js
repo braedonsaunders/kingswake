@@ -151,9 +151,11 @@ export const acts={
   b.L.a.rotation.set(.32+.44*s,-.22,.19);b.L.e.rotation.set(.41+.33*(1-s),-.28,0);b.chest.rotation.x-=.44+.1*s;b.head.rotation.x-=.14;b.head.rotation.y=.2*sin(t*.6)
   b.R.a.rotation.set(.98+.24*s,.1*sin(t*.8),-.05);b.R.e.rotation.set(.42-.2*s,0,0);b.R.h.rotation.set(-.3+.4*s,.3,0)
  },
+ // A walk has no arrival time. While a knock or a chat blends back into
+ // walking, use the animation clock so the chest and arms keep a pose.
  // Three knocks, step back, straighten up. Nobody in. Three more.
  knock(b,t,o){
-  const s=o.since%8.5,k=s<1.5?max(0,sin(s*13)):0,up=1-ease(s,1.5,2.1),wait=1-up
+  const s=(o.since??t)%8.5,k=s<1.5?max(0,sin(s*13)):0,up=1-ease(s,1.5,2.1),wait=1-up
   b.R.a.rotation.set(.2+1.0*up,.05,-.1);b.R.e.rotation.set(.3+1.0*up+.28*k,0,0);b.R.h.rotation.set(-.1-.2*k,.9*up,0)
   b.head.rotation.x=.06*wait;b.head.rotation.y=wait*.5*sin(max(0,s-3)*1.1)*ease(s,3,4);b.chest.rotation.y+=.1*wait*sin(s)
  },
@@ -165,7 +167,7 @@ export const acts={
  },
  // Taking it in turns, more or less.
  chat(b,t,o){
-  const s=o.since,n=floor(s/3.4),mine=(n%2===0)===!!o.first,f=s/3.4-n,on=ease(f,0,.12)*(1-ease(f,.88,1)),w=(.5+.5*cos(t*2.7))**3,v=(.5+.5*cos(t*1.9+1))**4
+  const s=o.since??t,n=floor(s/3.4),mine=(n%2===0)===!!o.first,f=s/3.4-n,on=ease(f,0,.12)*(1-ease(f,.88,1)),w=(.5+.5*cos(t*2.7))**3,v=(.5+.5*cos(t*1.9+1))**4
   b.chest.rotation.y+=.07*sin(t*.8)
   if(mine){
    b.head.rotation.x=.03+.05*sin(t*5.1)*on;b.head.rotation.z=.05*sin(t*1.7)*on;b.chest.rotation.x-=.04*on
@@ -449,7 +451,7 @@ export function errand(group){
   const {x,y,z}=b.hips.position
   if(w<=.995)for(const [i,q] of all.entries())was[i].copy(q.quaternion)
   pose(b,t,o)
-  if(act==='chat'){const n=floor((o.since)/3.4);api.last={turn:o.turn?.turn,n,mine:(n%2===0)===!!o.first,mate:o.turn?.mate}}
+  if(act==='chat'){const n=floor((o.since??t)/3.4);api.last={turn:o.turn?.turn,n,mine:(n%2===0)===!!o.first,mate:o.turn?.mate}}
   if(w>.995)return
   b.hips.position.lerp(flat.set(x,y,z),1-w)
   for(const [i,q] of all.entries())q.quaternion.copy(was[i].slerp(q.quaternion,w))

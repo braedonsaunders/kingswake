@@ -744,10 +744,11 @@ function addChimney(kit,m,b,sp,{x,z,kind='pipe',always=false,roofY=null}){
   const pb=sp.open?max(sp.h-.08,ry-.08):sp.h*.65
   m.round('plain',0x2c2a28,x,pb,z,.105,max(.4,top-pb),.095,8)
   m.round('plain',0x3d3a37,x,ry-.02,z,.21,.16,.13,8)
+  for(const f of sides)m.round('plain',iron,x+f*.087,top-.01,z,.012,.1,.012,5)
   m.round('plain',0x242220,x,top+.08,z,.21,.11,.02,8)
   for(const fx of sides)m.beam('plain',iron,[x,top-.35,z],[x+fx*.85,ry+.06,z+.25],.012)
  }
- const pt=m.point(x,top+.22,z)
+ const pt=m.point(x,top+.09,z)
  kit.chimneys.push({buildingId:b.id,always,x:pt[0],y:pt[1],z:pt[2],r:kind==='pipe'?.34:.46})
 }
 

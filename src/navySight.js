@@ -1,3 +1,4 @@
+import {settlementBearings,settlementBadge} from './chartSettlements.js'
 import {gunAt,silent} from '../shared/harbourBattery.js'
 import {fort,emplacements,across,inland} from '../shared/islandFort.js'
 import {privateIce} from './iceHulls.js'
@@ -132,6 +133,9 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
  line(bow+6,top+10,bow,top+1,cyan,2.5)
  // Looking elsewhere, a helmsman wants to be told which way she points.
  if(Math.abs(bow-mid)>34)label('Bow',bow,top+23,cyan,14)
+ settlementBearings(s,view,(a,rank)=>{
+  if(Math.abs(a)>.09)settlementBadge(c,mid+a*scale/1.42,top,4+rank,rank,false,gold)
+ })
  diamond(mid,top,gold)
  label(degrees(view),mid,top+19,gold)
  label(dateOn(game.w),mid,top+38,cream,15)
@@ -191,8 +195,10 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
   if(extra)extra(p.x,up)
  }
  const f=game.w.fleet
- const shoal=s.spotted?.shoal
- if(shoal)marker(shoal,1,gold,'Shallow water  ·  '+distanceLabel(range(s,shoal)))
+ const {shoal,reading}=s.spotted||{}
+ if(reading)marker(reading,1,reading.least<.8?gold:cyan,(reading.least<.8?'Shoal':'Deep water')+'  ·  '+distanceLabel(range(s,reading)))
+ // The helmsman can turn into a new shoal while a sounding is still up.
+ if(shoal&&(!reading||reading.least>=.8||range(shoal,reading)>35))marker(shoal,1,gold,'Shallow water  ·  '+distanceLabel(range(s,shoal)))
  if(!privateIce(game))for(const e of f.enemies){
   if(e.hp<=0)continue
   const eh=specs(e)
@@ -260,7 +266,19 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
  if(pinned&&(!turn||range(turn,pinned)<=3||range(s,turn)<=20)&&(game.p.waypoint||range(s,pinned)>90))marker(pinned,10,gold,pinned.name+'  ·  '+distanceLabel(range(s,pinned)))
  const lean=game.drift?.pull(s)
  if(lean&&range(s,lean)>260)marker(lean,14,'#8fdcff','✦')
- if(!goal&&!game.p.race&&!titled&&focus.port!==freight&&range(s,focus.port)<1100&&range(s,focus.port)>65)marker(focus.port,8,cyan,focus.port.name+'  ·  '+distanceLabel(range(s,focus.port)))
+ // Let a passing port introduce itself once as the helmsman looks
+ // towards it. Orders, dangers and a chosen course keep their marks.
+ const near=range(s,focus.port),angle=Math.abs(wrap(bearing(s,focus.port)-view))
+ if(near>1100||angle>.65)canvas.portLook=null
+ if(!goal&&!game.p.race&&!titled&&focus.port!==freight&&near<1100&&near>65&&angle<.48){
+  if(canvas.portLook!==focus.port.id){canvas.portLook=focus.port.id;canvas.portTime=game.clock}
+  const t=game.clock-canvas.portTime
+  if(t<4){
+   c.save();c.globalAlpha=clamp(Math.min(t*3,4-t),0,1)*(angle<.12?1:.65)
+   marker(focus.port,8,cyan,focus.port.name+'  ·  '+distanceLabel(near))
+   c.restore()
+  }
+ }
  for(const l of labels){
   const p=xy(l,4+l.age*4,camera)
   if(p.visible){

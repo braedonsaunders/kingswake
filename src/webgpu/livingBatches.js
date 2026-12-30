@@ -258,7 +258,7 @@ export function livingBatches(scene,renderer,book){
     world.copy(o.matrixWorld);bounds.copy(o.boundingSphere)
    }
    bounds.applyMatrix4(world)
-   const seen=!!o.living.speaking||view.intersectsSphere(bounds),shade=cast&&o.castShadow&&(shadow.intersectsSphere(bounds)||wide.intersectsSphere(bounds))
+   const seen=!!o.living.speaking||view.intersectsSphere(bounds),shade=cast&&o.castShadow&&(shadow.intersectsSphere(bounds)||firstShadow&&wide.intersectsSphere(bounds))
    if(!seen&&!shade)continue
    const entry=store.source(g,head,head&&g.attributes.who.getX(i))
    if(!entry||points+entry.n>store.capacity||indices+entry.count>store.indexLimit){
@@ -285,14 +285,16 @@ export function livingBatches(scene,renderer,book){
    project(shadow,camera)
    // Only the first shadow refresh draws both maps.
    if(firstShadow)project(wide,book.wide()||camera)
-   else wide.copy(shadow)
-   firstShadow=false
   }
   for(const ref of tracked){
    const o=ref.deref()
    if(!o){tracked.delete(ref);continue}
+   // The birds following the ship start behind the camera. Prepare
+   // their empty draw with the rest of the crew before they catch up.
+   if(renderer.late?.all&&o.living.warm&&present(o.parent,scene))batch(o)
    if(present(o,scene))collect(o,eye,cast)
   }
+  if(cast)firstShadow=false
   let at=0
   for(const [key,b] of batches){
    if(!b.lists.some(list=>list.length)){

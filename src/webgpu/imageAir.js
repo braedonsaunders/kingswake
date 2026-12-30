@@ -1,6 +1,7 @@
 import * as T from 'three/webgpu'
 import {If,Loop,Break,float,vec2,vec3,vec4,mat4,uniform,texture,screenUV as st,screenCoordinate,screenSize,
  mix,min,max,abs,dot,length,normalize,fract,floor,smoothstep,refract,textureSize} from 'three/tsl'
+import {inBeam} from './beaconLight.js'
 import {casement,roomAt,roomExit} from './lightRooms.js'
 import {row,noise,lightData,dither,rim} from './lightField.js'
 import {sway,swayed} from '../../shared/fog.js'
@@ -14,7 +15,7 @@ const flip=q=>vec2(q.x,q.y.oneMinus())
 export function airUniforms(u,weather){
  const direction=new T.Vector3()
  Object.assign(u,{room:uniform(0,'int'),at:uniform(new T.Vector3()),waterEye:uniform(new T.Vector3()),disk:uniform(new T.Vector3()),
-  radiance:uniform(new T.Color()),wallTint:uniform(new T.Color()),wallWet:uniform(0),wall:uniform(new T.Vector4()),
+  radiance:uniform(new T.Color()),wallTint:uniform(new T.Color()),wallWet:uniform(0),mist:uniform(0),wall:uniform(new T.Vector4()),
   drift:uniform(0),wander:uniform(0),gold:uniform(0),silt:uniform(0),field:texture(weather.turbulence.value)})
  return camera=>{
   const {x,y,z}=camera.position,m=camera.projectionMatrix.elements
@@ -29,6 +30,7 @@ export function airUniforms(u,weather){
   if(weather.wall)u.wall.value.copy(weather.wall.value)
   const wet=Math.max(weather.storm.value*.76,weather.rain.value,weather.haze.value)
   u.wallWet.value=wet
+  u.mist.value=Math.max(weather.inside?.value||0,weather.rain.value,weather.haze.value)
   // The top takes light from above the horizon. Rain cuts the direct
   // light and brings the bank towards the colour of the intervening air.
   u.wallTint.value.copy(weather.horizon.value).lerp(weather.zenith.value,.22).lerp(u.air.value,.24+.54*wet)
@@ -251,6 +253,7 @@ export function atmosphere(c,p,z,raw,lin,air,u,quality,st,point,size){
    const path=min(u.visibility,.00032).mul(d).sub(.018).mul(1.45).saturate()
    c.assign(mix(c,u.air.mul(vec3(.79,.97,1.09)),u.clearDay.mul(path,path.mul(-.5).add(1),face.mul(.4).add(.5))))
   })
+  inBeam(c,p,z,u)
   If(u.wall.w.greaterThan(.004).and(z.greaterThan(0)),()=>throughWall(c,p,raw,u,quality==='high'?20:quality==='low'?8:14,point,size))
  })
 }

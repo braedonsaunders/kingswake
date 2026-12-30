@@ -21,6 +21,7 @@ export function makeCrowd(g){
  function gather(){
   list.length=0;const v=g.w.province
   for(const b of g.towns?.near(g.walker.x,g.walker.z)||[])add(b.x,b.y,b.z,b.r,b.who,b.who.voice)
+  g.towns?.cityBodies?.(add)
   for(const b of g.holds?.near(g.walker.x,g.walker.z)||[])add(b.x,b.y,b.z,b.r,b.who,b.who.voice)
   near_.length=0;g.farms?.bodies?.(g.walker.x,g.walker.z,3,near_);for(const b of near_)add(b.x,b.y,b.z,b.r,b.who,b.who.voice)
   for(const q of folk)if(q.group.visible&&!q.ghost){const p=q.at();add(p.x,p.y,p.z,.3,q,q.voice)}

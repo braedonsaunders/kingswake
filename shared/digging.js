@@ -1,5 +1,5 @@
 import {trackDistance} from './mineWorks.js'
-import {digTarget,fillTarget,distance,inside} from './rules.js'
+import {brushAt,digTarget,fillTarget,levelTarget,distance,inside} from './rules.js'
 import {siteAt} from './sites.js'
 import {caves} from './caves/index.js'
 import {rockName} from './resources.js'
@@ -13,6 +13,15 @@ export const ARCHIVE_LIMIT=32768
 // Check whether a spade or crank borer stroke can cut or fill here.
 // Gives a pre-stroke depth forecast with its reason, or what to do instead when blocked.
 export function digCheck({atlas,v,q,tool,stroke=2,width,level,skill,fill=false,earthCount=0,people=[],me}){
+ // Levelling is one stroke whichever hand gives it: what is missing goes in, what stands proud comes off.
+ const flat=tool==='shovel'&&brushAt(stroke,width)
+ if(flat?.level){
+  const to=level??q.y,all=[true,false].map(f=>levelTarget(atlas,q,f?flat.fill:flat.r,to,f)).filter(h=>h.hi!==undefined)
+  if(!all.length)return checkStroke({atlas,v,q,tool,hit:levelTarget(atlas,q,flat.r,to,fill),level,fill,earthCount,people,me})
+  const said=all.map(hit=>checkStroke({atlas,v,q,tool,hit,level,fill:!!hit.fill,earthCount,people,me})),done=said.filter(d=>d.ok)
+  if(!done.length)return said[0]
+  return {...done[0],hits:done.map(d=>d.hit),prompt:done.length>1?'Fill '+done[0].depth.toFixed(1)+' m and cut '+done[1].depth.toFixed(1)+' m to '+(Number.isFinite(level)?'the height you set':'feet'):done[0].prompt}
+ }
  const hit=fill?fillTarget(atlas,q,stroke,width,level):digTarget(atlas,q,tool,stroke,width,level,skill)
  if(!hit)return {ok:false,reason:'aim',hit:null,depth:0,prompt:'',notice:'Aim at earth within reach'}
  if(hit.box&&q.y>BEDROCK)hit.lo=Math.max(BEDROCK,hit.lo)

@@ -1009,27 +1009,7 @@ function hiveSwarm(kit){
  }
 }
 
-let _beamTex=null,_flareTex=null
-function getBeamTexture(){
- if(_beamTex)return _beamTex
- const c=document.createElement('canvas');c.width=128;c.height=64
- const ctx=c.getContext('2d'),img=ctx.createImageData(128,64),d=img.data
- for(let y=0;y<64;y++){
-  const v=(y+.5)/64,edge=Math.pow(Math.sin(PI*v),2.8)
-  for(let x=0;x<128;x++){
-   const u=(x+.5)/128
-   const rampIn=Math.min(1,u/.08)
-   const along=rampIn*rampIn*(3-2*rampIn)*Math.pow(1-u,2.0)
-   const a=Math.max(0,Math.min(1,along*edge))
-   const p=(y*128+x)*4
-   d[p]=255;d[p+1]=238;d[p+2]=182;d[p+3]=Math.round(a*255)
-  }
- }
- ctx.putImageData(img,0,0)
- _beamTex=new T.CanvasTexture(c)
- _beamTex.wrapS=_beamTex.wrapT=T.ClampToEdgeWrapping
- return _beamTex
-}
+let _flareTex=null
 function getFlareTexture(){
  if(_flareTex)return _flareTex
  const c=document.createElement('canvas');c.width=64;c.height=64
@@ -1043,64 +1023,19 @@ function getFlareTexture(){
  return _flareTex
 }
 
-// Rotating soft feathered lighthouse beam, pulsing Fresnel lens flash inside the
-// lantern bars, distant answering glints, and swinging fog-bell striker at The Inland Light.
-// By clear day only the lamp flashes in the lantern with a whisper-faint soft shaft;
-// at dusk, in mist/fog, and at night the feathered shaft strengthens cleanly.
+// The sweep is shared with the lake lights. Keep the keeper's signal
+// and its answering glints independent so the watch still works by day.
 function signalBeam(kit){
  const s=kit.site
  if(s.id!=='inland-light')return null
  const part=kit.moving||kit.part,ground=kit.ground
  const lanternY=ground(0,-4)+22.25
- const beamTex=getBeamTexture(),flareTex=getFlareTexture()
+ const flareTex=getFlareTexture()
+ const glass=new T.Mesh(new T.CylinderGeometry(1.39,1.39,1.56,24,1,true),
+  new T.MeshBasicMaterial({color:0xffe4a7,transparent:true,opacity:0,depthWrite:false}))
+ glass.position.set(0,lanternY,-4)
+ kit.root.add(glass)
 
- // 1. Soft feathered twin volumetric shafts starting right outside the lantern glass
- //    (4 crossed radial ribbons per side, fading smoothly along length and edges).
- const beam=new T.Group()
- beam.position.set(0,lanternY,-4)
- kit.root.add(beam)
- const shaftMat=new T.MeshBasicMaterial({
-  map:beamTex,color:0xffeaa8,transparent:true,opacity:0,
-  depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending
- })
- const shaftGeos=[]
- for(const dir of [1,-1]){
-  const z0=1.42*dir,z1=42*dir,r0=.76,r1=5.6,drop=-4.8
-  for(let k=0;k<4;k++){
-   const ang=k*PI/4,ca=Math.cos(ang),sa=Math.sin(ang)
-   const pos=new Float32Array([
-    -r0*ca,-r0*sa,z0,   r0*ca,r0*sa,z0,
-     r1*ca,r1*sa+drop,z1, -r1*ca,-r1*sa+drop,z1
-   ])
-   const uv=new Float32Array([0,0, 0,1, 1,1, 1,0])
-   const geo=new T.BufferGeometry()
-   geo.setAttribute('position',new T.BufferAttribute(pos,3))
-   geo.setAttribute('uv',new T.BufferAttribute(uv,2))
-   geo.setIndex([0,1,2,0,2,3])
-   shaftGeos.push(geo)
-   const m=new T.Mesh(geo,shaftMat)
-   m.frustumCulled=false
-   beam.add(m)
-  }
- }
-
- // 2. Bright pulsing Fresnel lens flash right inside the 1.62 m outer iron mullions
- //    (r=1.39 m sleeve outside the 1.34 m brass rings, plus soft radial star-halo).
- const lamp=new T.Group()
- lamp.position.set(0,lanternY,-4)
- kit.root.add(lamp)
- const lampSleeveGeo=new T.CylinderGeometry(1.39,1.39,1.56,24,1,true)
- const lampSleeveMat=new T.MeshBasicMaterial({color:0xfff9db,transparent:true,opacity:.92,side:T.DoubleSide,depthWrite:false})
- lamp.add(new T.Mesh(lampSleeveGeo,lampSleeveMat))
- const lampHaloGeo=new T.PlaneGeometry(6.2,6.2)
- const lampHaloMat=new T.MeshBasicMaterial({map:flareTex,color:0xffe99a,transparent:true,opacity:.88,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending})
- for(let k=0;k<3;k++){
-  const p=new T.Mesh(lampHaloGeo,lampHaloMat)
-  p.rotation.y=k*PI/3
-  lamp.add(p)
- }
-
- // 3. Distant answering mirror/steamer lantern glints (soft radial flares, no hard boxes).
  const makeGlint=(x,y,z,hex,sz)=>{
   const grp=new T.Group();grp.position.set(x,y,z);kit.root.add(grp)
   const geo=new T.PlaneGeometry(sz,sz)
@@ -1130,33 +1065,9 @@ function signalBeam(kit){
    const age=live?t-sig.at:0
    const wx=weatherAt(t,s.x,s.z)
    const mist=Math.max(fogPower(t),wx.rain*.85,wx.storm*.55)
-   // Smooth twilight/dusk rise as the sun nears the horizon, plus night and mist/fog.
-   const sDay=((t%2400)+2400)%2400
-   const duskEve=Math.max(0,Math.min(1,(sDay-1230)/160))
-   const duskDawn=Math.max(0,Math.min(1,(210-sDay)/150))
-   const dusk=Math.max(duskEve,duskDawn)
-   const air=Math.min(1,Math.max(night*1.25,dusk*.95,mist*1.15))
-   const flash=live?(.36+.64*Math.pow(.5+.5*Math.sin(age*3.8+.8),1.6)):air>.12?.72:0
-
-   // Lantern Fresnel lens flashes crisply inside the mullions even in bright daylight.
-   lamp.visible=flash>.02
-   if(lamp.visible){
-    const pulse=live?(.92+.24*flash):.9
-    lamp.scale.set(1,1,1)
-    lampSleeveMat.opacity=Math.min(.96,(live?.95:.75)*flash)
-    lampHaloMat.opacity=Math.min(1,(paired?.95:live?.78:.55)*flash*(.72+.28*air))
-    for(let k=1;k<lamp.children.length;k++)lamp.children[k].scale.set(pulse,pulse,pulse)
-   }
-
-   // Beam shaft: whisper-faint soft ray in clear midday, strong feathered shaft at dusk/mist/night.
-   const shaftOp=live
-    ?((paired?.13+.48*air:.08+.36*air)*flash)
-    :(air>.14?.34*air*flash:0)
-   beam.visible=shaftOp>.015
-   if(beam.visible){
-    beam.rotation.y=live?PI/2-.16+.32*Math.sin(age*1.15):t*.42
-    shaftMat.opacity=shaftOp
-   }
+   const air=Math.min(1,Math.max(night,mist))
+   glass.material.opacity=live?.36+.52*(.5+.5*Math.sin(age*3.8+.8))**1.6:.34*night
+   glass.visible=glass.material.opacity>.01
 
    glintA.grp.visible=live&&age>.6
    if(glintA.grp.visible){
@@ -1180,11 +1091,8 @@ function signalBeam(kit){
    bellArm.rotation.z=paired?.45*Math.sin(age*7.2)*Math.exp(-Math.max(0,age-1.2)*.35):0
   },
   dispose(){
-   kit.root.remove(beam,lamp,glintA.grp,glintB.grp)
-   for(const g of shaftGeos)g.dispose()
-   shaftMat.dispose()
-   lampSleeveGeo.dispose();lampSleeveMat.dispose()
-   lampHaloGeo.dispose();lampHaloMat.dispose()
+   kit.root.remove(glass,glintA.grp,glintB.grp)
+   glass.geometry.dispose();glass.material.dispose()
    glintA.geo.dispose();glintA.mat.dispose()
    glintB.geo.dispose();glintB.mat.dispose()
   }
