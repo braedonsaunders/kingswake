@@ -132,14 +132,18 @@ export function singingSeam(){
  },{polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})
 }
 
-export function rainbow(radius){
- return effect('Rainbow',{power:0,r:radius},({power,r})=>{
-  const t=p.xy.length().sub(r.sub(46)).div(92)
-  const c=vec3(0,.667,.333).add(t.oneMinus().mul(.78)).fract().mul(6).sub(3).abs().sub(1).clamp()
-  const e=smoothstep(0,.22,t).mul(smoothstep(.8,1,t).oneMinus()),a=atan(p.y,p.x).div(3.1416)
-  const k=e.mul(power,smoothstep(.35,1,a.max(a.oneMinus())).mul(.55).add(.45),smoothstep(-.002,.012,p.y.div(r)))
-  k.lessThan(.003).discard()
-  return vec4(mix(vec3(c.dot(vec3(.3))),c,.8).mul(k,.34),1)
+export function rainbow(radius,half=46){
+ return effect('Rainbow',{power:0,r:radius,w:half},({power,r,w})=>{
+  const t=p.xy.length().sub(r.sub(w)).div(w.mul(2))
+  const u=t.sub(.1).div(.8).clamp()
+  const red=square(u.sub(.8).div(.25)).negate().exp().add(square(u.sub(.05).div(.15)).negate().exp().mul(.36))
+  const green=square(u.sub(.56).div(.25)).negate().exp().mul(.88)
+  const blue=square(u.sub(.19).div(.22)).negate().exp().mul(.92)
+  const c=vec3(red,green,blue)
+  const e=smoothstep(0,.28,t).mul(smoothstep(.72,1,t).oneMinus()),a=atan(p.y,p.x).div(3.1416)
+  const k=e.mul(power,smoothstep(.35,1,a.max(a.oneMinus())).mul(.42).add(.58),smoothstep(0,.05,p.y.div(r)))
+  k.lessThan(.0015).discard()
+  return vec4(mix(vec3(c.dot(vec3(.299,.587,.114))),c,.72).mul(k,.075),1)
  },{side:DoubleSide})
 }
 

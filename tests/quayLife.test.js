@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {quayWatch,quayLife} from '../shared/quayLife.js'
+import {promenade} from '../shared/cities/promenade.js'
+import {quayWatch,quayLife,marketWatch,marketLife} from '../shared/quayLife.js'
 
 const trades='hotel press store bank baker books tailor fish clock inn chandler smith school bath cooper brewer lamp sail post flowers'.split(' ')
 const shops=trades.map((use,i)=>({use,id:use,seed:i,a:0,x:i*8,y:2.5,z:-35,plot:{}}))
@@ -50,4 +51,39 @@ test('The outer pavement meets through bends and at both turns',()=>{
   assert.ok(Math.hypot(p.x-prev.x,p.z-prev.z)<.075)
   prev=p
  }
+})
+
+const square={ward:4,x:0,z:0,stalls:[-7,7].flatMap(x=>[-12,-4,4,12].map(z=>({x,z})))}
+test('All eight stalls have customers, with lanes for the promenade and room for a speech',()=>{
+ const people=marketWatch(square)
+ assert.equal(people.filter(q=>q.job==='vendor').length,8)
+ assert.equal(people.filter(q=>q.job==='shop'||q.job==='queue').length,14)
+ assert.ok(people.every(q=>!marketLife(q,1330,q.pose)))
+ for(let t=500;t<542;t+=.15){
+  const poses=people.map(q=>{
+   assert.ok(marketLife(q,t,q.pose))
+   const {x,z}=q.pose
+   assert.ok(square.stalls.every(b=>Math.abs(b.x-x)>1.42||Math.abs(b.z-z)>2.97))
+   if(q.job!=='speech')assert.ok(Math.abs(x)>1.08||Math.abs(z-5.5)>.98)
+   return q.pose
+  })
+  promenade(square,t,false,(id,p)=>poses.push(p))
+  for(let i=0;i<people.length;i++)for(let j=i+1;j<poses.length;j++){
+   const a=poses[i],b=poses[j]
+   assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>.6)
+  }
+ }
+})
+test('The dog gets away with four sausages under the policeman’s nose',()=>{
+ const people=marketWatch(square),dog=people.find(q=>q.job==='thief'),p={},officer=people.find(q=>q.job==='police')
+ const at=t=>{marketLife(dog,t,p);return p.links}
+ assert.equal(at(603),0)
+ assert.equal(at(604),4)
+ assert.ok(p.x<-5)
+ assert.equal(at(608),4)
+ assert.ok(p.x>2&&p.eating)
+ assert.equal(at(610),1)
+ assert.equal(at(611),0)
+ marketLife(officer,605,p)
+ assert.equal(p.clip,'sup')
 })

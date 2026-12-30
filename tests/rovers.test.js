@@ -7,18 +7,18 @@ import {stoppedByChain} from '../shared/sluice.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
-import {tickNavy,defeat} from '../server/navy.js'
+import {tickNavy,defeat,initNavy} from '../server/navy.js'
 import {steamAt,shipOf} from '../shared/steamers.js'
 import {tickPatrols,pirateShot} from '../server/patrols.js'
 import {exposed} from '../server/rovers.js'
 import {rovers,seaPosts,roverById} from '../shared/rovers.js'
-import {offset,range,bearing,supply} from '../shared/navy.js'
+import {offset,range,bearing,supply,specs,boardable,vessel} from '../shared/navy.js'
 import {reserveAt} from '../shared/reserves.js'
 
-function meet(id,hull='brig',friend=false){
+function meet(id,hull='brig',friend=false,victories=0){
  const g=new World(),p=g.add('test','Test'),s=p.ship,r=roverById.get(id),f=g.w.fleet
  g.w.time=640;p.first={s:9};p.travel=null;p.atYard=false
- Object.assign(s,{hull,active:true,anchor:true,x:r.x+240,z:r.z,grace:1e9,ambush:1e9})
+ Object.assign(s,{hull,victories,active:true,anchor:true,x:r.x+240,z:r.z,grace:1e9,ambush:1e9})
  supply(s);g.helms.get(p.id).calm=0
  const run=n=>{for(let i=0;i<n;i++){g.w.time+=.1;tickNavy(g)}}
  if(friend){
@@ -194,15 +194,22 @@ test('The steam ram commits, the fire raft leaves a fuse, and thin ranks break a
   }
  }
 })
-test('The three-decker only musters for company and fires two staggered lower batteries',()=>{
+test('The three-decker keeps her lower batteries for the second attack',()=>{
  assert.equal(meet('assize','frigate').fleet.length,0)
  const {run,s,e,f,g,fleet}=meet('assize','frigate',true)
  assert.equal(fleet.length,3)
- assert.equal(e.rating,1620)
+ assert.ok(e.rating>1620)
  run(94)
  Object.assign(s,offset(e,155,0))
- e.lowerAt=g.w.time;e.lowerSide='right';e.mark={x:s.x,z:s.z}
- run(1)
+ const gunsReady=()=>{e.lowerAt=g.w.time;e.lowerSide='right';e.mark={x:s.x,z:s.z}}
+ gunsReady();run(1)
+ assert.ok(!f.shots.some(b=>b.id===e.id&&b.i>=12))
+ e.hp=e.rating*.5;run(1)
+ assert.ok(e.second&&e.repair>0&&f.events.some(x=>x.kind==='smoke'&&x.id===e.id))
+ run(75)
+ assert.ok(e.hp>e.rating*.5&&!e.repair)
+ Object.assign(s,offset(e,155,0))
+ e.lowerReady=0;gunsReady();run(1)
  const guns=f.shots.filter(b=>b.id===e.id)
  assert.ok(guns.some(b=>b.i===12&&Math.abs(b.y-4.56)<.001))
  assert.ok(guns.some(b=>b.i===35&&Math.abs(b.y-2.92)<.001&&b.age<-1))
@@ -385,4 +392,46 @@ test('The ram turns shot on her bow but a broadside through the flank bites',()=
  }
  assert.equal(fire(false),16)
  assert.equal(fire(true),100)
+})
+
+test('A passing veteran has to accept the Assize by aiming and firing after the warning',()=>{
+ const {g,p,s,e,run,fleet}=meet('assize','frigate',false,12)
+ assert.equal(fleet.length,3)
+ let warned=false
+ g.msg=t=>{if(t.includes('Sail past'))warned=true}
+ run(118)
+ assert.ok(warned&&e.quiet&&!exposed(g,e.hunt,s))
+ assert.equal(s.hp,s.rating)
+ const fire=challenge=>g.action(p,{type:'navy',op:'fire',bank:'deck',target:{x:e.x,z:e.z},challenge})
+ Object.assign(s,offset(e,0,-130))
+ fire();run(20)
+ assert.ok(e.quiet&&!exposed(g,e.hunt,s))
+ assert.equal(e.hp,e.rating)
+ fire(e.id);run(3)
+ assert.ok(!e.quiet&&exposed(g,e.hunt,s))
+})
+
+test('Only the roaming captains carry reinforcement. The old damage fraction survives a reload',()=>{
+ for(const id of [-15,4]){
+  const s=vessel(id,{x:0,z:0},'brig')
+  s.rating=900
+  if(id>0)s.raidFit='cutter'
+  assert.equal(specs(s).hp,305)
+  s.hp=115
+  assert.ok(boardable(s))
+  s.hp=117
+  assert.ok(!boardable(s))
+ }
+ const {g,e,p,s}=meet('needle')
+ const max=specs(e).hp
+ e.rating=165;e.hp=55
+ initNavy(g,g.atlas)
+ assert.equal(e.hp,Math.round(max/3))
+ assert.equal(e.rating,max)
+ initNavy(g,g.atlas)
+ assert.equal(e.hp,Math.round(max/3))
+ defeat(g,e,s,true)
+ const prize=p.ships.find(o=>o.hull==='heron')
+ assert.equal(specs(prize).hp,165)
+ assert.ok(prize.hp<=165)
 })

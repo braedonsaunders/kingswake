@@ -1,7 +1,7 @@
 import {makeBeast} from './beasts.js'
 import {dressHorse} from './rides.js'
 import {promenade} from '../shared/cities/promenade.js'
-import {passing} from './quayCompany.js'
+import {passing,marketCompany} from './quayCompany.js'
 import {skin} from './surfaces.js'
 import {windows} from './portsCitiesGlass.js'
 import {publicInside,civicTrim} from './portsCitiesCivic.js'
@@ -16,7 +16,7 @@ import {Mason} from './portsMason.js'
 import {solid,stageSet} from './webgpu/stageGoods.js'
 import {shell,facade,inside,signSheet} from './portsCitiesFronts.js'
 import {bell,tongue,gilt,clockwork} from './portsCitiesMetal.js'
-import {streets} from './portsCitiesGround.js'
+import {streets,marketGoods} from './portsCitiesGround.js'
 
 const {hypot,min,PI}=Math
 const range=(p,q)=>hypot(p.x-q.x,p.z-q.z)
@@ -45,11 +45,12 @@ function blocks(){
 }
 
 function district(s,scene,chart,palette,stage,quality){
- const root=new T.Group(),materials={...palette},people=new Map(),square=new Map()
+ const root=new T.Group(),materials={...palette},people=new Map(),square=new Map(),market=new Map()
  root.name=s.name;root.position.set(s.x,0,s.z);scene.add(root)
  const shops=s.lots.filter(b=>b.mark&&!b.plot.gone)
  const tower=s.lots.find(b=>b.tower&&!b.plot.gone)
  const rows=[{at:s,range:10500,sky:true},{at:s,range:s.r+1100,ground:true}]
+ for(const q of s.squares)if(q.stalls.length&&!q.plot.gone)rows.push({at:q,range:96,stock:true})
  const rooms=s.lots.filter(b=>b.room&&!b.plot.gone)
  for(const at of rooms)if(at.civic)rows.push({at,range:78,inside:true})
  const civic=rooms.filter(b=>b.civic)
@@ -86,14 +87,17 @@ function district(s,scene,chart,palette,stage,quality){
    }
   }else if(row.inside){
    const b=row.at
-   if(b.landmark==='hall'&&!materials.letters){materials.letters=signSheet(s);yield}
+   if((b.landmark==='hall'||b.landmark==='market')&&!materials.letters){materials.letters=signSheet(s);yield}
    if(b.tower&&!materials.leadlight){windows(materials);yield}
-   publicInside(m.at(b.x-s.x,b.y,b.z-s.z,b.a),b)
+   publicInside(m.at(b.x-s.x,b.y,b.z-s.z,b.a),b,s.vote)
   }else if(row.bell||row.clapper){
    materials.gilt??=gilt()
    const f=m.at(tower.x-s.x,tower.y+tower.h+15,tower.z-s.z,tower.a).at(0,0,8)
    if(row.clapper)tongue(f)
    else bell(f)
+  }else if(row.stock){
+   const q=row.at
+   yield* marketGoods(m.at(q.x-s.x,0,q.z-s.z),q,chart)
   }else if(row.ground){
    materials.letters??=signSheet(s)
    yield
@@ -136,7 +140,7 @@ function district(s,scene,chart,palette,stage,quality){
   row.made?.removeFromParent()
   row.handles=row.made=row.job=null
  }
- return {root,people,square,shops,rooms,civic,rows,update(eye,target,jobs,rung,time){
+ return {root,people,square,market,shops,rooms,civic,rows,update(eye,target,jobs,rung,time){
   let connected=true
   for(const row of rows){
    const d=range(row.at,eye),ahead=target?range(row.at,target):Infinity
@@ -187,6 +191,7 @@ function district(s,scene,chart,palette,stage,quality){
   for(const row of rows)release(row)
   for(const q of people.values())q.leave()
   for(const q of square.values())q.leave()
+  for(const q of market.values())q.leave()
   root.removeFromParent()
   for(const horse of teams.values())horse.dispose()
   hands?.dispose()
@@ -275,6 +280,7 @@ export function makeCities(scene,chart,palette,throng,stage,quality){
    const visible=site.update(eye,target,jobs,!!owner,g.w?.time??g.clock)
    if(visible&&d<s.r+95||site.square.size)assembly(s,site,throng,chart,eye,g.w?.time??g.clock)
    if(visible&&d<s.r+95||site.people.size)passing(s,site,throng,chart,eye,g.w?.time??g.clock)
+   if(site.rows[1].made?.visible||site.market.size)marketCompany(s,site,throng,chart,eye,g.w?.time??g.clock)
   }
   if(!jobs.length)return
   const stop=performance.now()+.8
@@ -286,6 +292,10 @@ export function makeCities(scene,chart,palette,throng,stage,quality){
  }
  function rooms(eye,out){
   for(const site of live.values())for(const b of site.rooms)if(range(b,eye)<60){
+   if(b.suite){
+    const {x,y,z,w,d,h}=b.suite
+    out.push({...from(b,x,z),a:b.a,w:w/2,d:d/2,y0:b.y+y-.2,y1:b.y+y+h})
+   }
    out.push({x:b.x,z:b.z,a:b.a,w:b.w/2,d:b.d/2,y0:b.room.y0,y1:b.room.y1})
   }
  }

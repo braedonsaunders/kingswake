@@ -145,24 +145,11 @@ export function engineRoom(root,b,h,y,top,paint,trim,palette,tie){
  if(!open){
   const l=liner?r-.43:1.2,w=liner?x-.17:x*.84,Z=liner?z:z-r+.83
   // Forward pilothouse on the tug, full-length gallery on the passenger boat.
-  if(liner)wheelhouse(b,0,Z,w,l,top+.12,1.82,red)
-  else b.box('hull',walnut,0,top+.12,Z,2*w,1.84,l*2)
-  for(const e of sides){
-   if(!liner){
-    const n=3
-    for(let i=0;i<n;i++){
-     const wall=b.at(w*e,top+.12,Z+l*((i+.5)*2/n-1),e*PI/2)
-     wall.box('oak',red,0,.5,.024,2*l/n-.072,1.23,.06)
-     glaze(wall,0,.59,.065,2*l/n-.18,1.03)
-     wall.box('oak',buff,0,1.29,.075,2*l/n-.08,.038,.044)
-    }
-    const front=b.at(0,top+.12,Z+e*l,e<0?PI:0)
-    for(let i=-2;i<=2;i++)glaze(front,w*i*.38,.63,.015,w*.31,.97)
-   }else{
-    b.box('deck',0xc49970,e*(x+.36),top+.055,Z,1.24,.07,r*2+.12)
-    for(let i=0;i<=22;i++)b.box('oak',buff,e*(x+.93),top+.1,Z-r+2*r*i/22,.05,.95,.05)
-    for(const v of [.38,.7,1.03])b.box('oak',v===1.03?walnut:buff,e*(x+.93),top+v,Z,.065,.055,r*2)
-   }
+  wheelhouse(b,0,Z,w,l,top+.12,1.82,red)
+  if(liner)for(const e of sides){
+   b.box('deck',0xc49970,e*(x+.36),top+.055,Z,1.24,.07,r*2+.12)
+   for(let i=0;i<=22;i++)b.box('oak',buff,e*(x+.93),top+.1,Z-r+2*r*i/22,.05,.95,.05)
+   for(const v of [.38,.7,1.03])b.box('oak',v===1.03?walnut:buff,e*(x+.93),top+v,Z,.065,.055,r*2)
   }
   if(liner){
    // Clerestory, ventilation cowls and a low railing above the saloon.
