@@ -38,9 +38,9 @@ function makePlacer(){
  const unit=new T.BoxGeometry(1,.024,1)
  const pad=new T.Mesh(unit,padMat);pad.renderOrder=85
  const front=new T.Mesh(new T.BoxGeometry(.26,.032,.08),frontMat);front.renderOrder=88
- const sq=new T.BufferGeometry().setFromPoints([new T.Vector3(-.5,0,-.5),new T.Vector3(.5,0,-.5),new T.Vector3(.5,0,.5),new T.Vector3(-.5,0,.5)])
- const edge=new T.LineLoop(sq,lineMat);edge.renderOrder=87
- const room=new T.LineLoop(sq,roomMat);room.renderOrder=86
+ const sq=new T.BufferGeometry().setFromPoints([new T.Vector3(-.5,0,-.5),new T.Vector3(.5,0,-.5),new T.Vector3(.5,0,.5),new T.Vector3(-.5,0,.5),new T.Vector3(-.5,0,-.5)])
+ const edge=new T.Line(sq,lineMat);edge.renderOrder=87
+ const room=new T.Line(sq,roomMat);room.renderOrder=86
  piece.add(pad,edge,front)
  root.add(piece,room)
  root.visible=false

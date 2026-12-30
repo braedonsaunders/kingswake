@@ -1,4 +1,4 @@
-import {Fn,Discard,vec4,float,uniform,uniformArray,cameraPosition,positionWorld,vec2,int,vec3,mix,smoothstep,texture,frontFacing,property,attribute,varying,normalGeometry,positionGeometry} from 'three/tsl'
+import {Fn,Discard,vec4,float,uniform,uniformArray,cameraPosition,cameraWorldMatrix,positionWorld,vec2,int,vec3,mix,smoothstep,texture,frontFacing,property,attribute,varying,normalGeometry,positionGeometry} from 'three/tsl'
 import {BackSide,DoubleSide,MeshBasicMaterial,MeshBasicNodeMaterial,Vector4} from 'three/webgpu'
 import {day,zenith,noise} from './lightField.js'
 import {earthMaps} from '../earth.js'
@@ -243,22 +243,28 @@ export function undergroundStream({clock,lamp},river){
   const ripple=front.mul(74).cos().mul(smoothstep(.02,.22,front.abs()).oneMinus(),r.oneMinus())
   const surface=river?n.mul(.31).add(fleck.mul(.15)):n.mul(.053).add(fleck.mul(.027),ripple.mul(.062))
   const normal=vec3(surface.x,1,surface.y).normalize(),delta=lamp.xyz.sub(positionWorld)
-  const eye=cameraPosition.sub(positionWorld).normalize(),half=eye.add(delta.normalize()).normalize()
+  const eye=cameraPosition.sub(positionWorld).normalize()
   const facing=normal.dot(eye).abs().clamp(),edge=facing.oneMinus().pow(4)
-  const shine=normal.dot(half).clamp().pow(55)
-  const sparkle=smoothstep(.15,.43,fleck.r.add(n.g.mul(.78))).pow(3)
-  const strand=flow.x.add(n.y.mul(.76)).mul(1.7)
-  const trace=sparkle.div(strand.mul(strand).add(1)).mul(river?1.1:.42)
-  const glint=shine.mul(.76).add(trace,ripple.abs().mul(river?0:.056))
+  // The lamp reflected in a flat surface lies on the line from the
+  // eye to its mirror image. Let moving water break up that one path.
+  const height=cameraPosition.y.sub(positionWorld.y).max(.01)
+  const mirror=mix(cameraPosition.xz,lamp.xz,height.div(height.add(delta.y.max(.01))))
+  const view=cameraWorldMatrix.element(2).xz,axis=view.div(view.length().max(.001))
+  const offset=positionWorld.xz.sub(mirror)
+  const along=offset.dot(axis),across=offset.dot(vec2(axis.y,axis.x.negate()))
+  const bend=n.x.mul(river?.39:.13).add(fleck.y.mul(.09),ripple.mul(.044))
+  const width=across.add(bend).div(along.abs().mul(.039).add(.105))
+  const path=width.mul(width).add(1).reciprocal().pow(2)
+  const broken=smoothstep(-.12,.32,n.y.add(fleck.x.mul(.49),ripple.mul(.28)))
+  const glint=path.mul(broken.mul(.37).add(.018)).div(along.mul(along).mul(.55).add(1))
   const power=lamp.w.div(delta.dot(delta).add(3.4)).mul(.32)
   const lost=positionWorld.y.sub(attribute('shelf','float')).add(n.x.mul(.13))
   const dark=smoothstep(.08,1.19,lost)
   const foam=river?smoothstep(.21,.49,n.x.add(fleck.r)).mul(smoothstep(.04,.49,p.y.add(1.43).abs()).oneMinus()):float(0)
   const tint=mix(vec3(.029,.044,.039),vec3(.005,.011,.013),dark)
   const light=tint.add(vec3(.096,.091,.079).mul(edge),vec3(1,.73,.39).mul(glint),foam.mul(.39))
-  const trail=river?smoothstep(.27,.51,n.x.add(fleck.r.mul(.51),n.y.mul(.31))).mul(.095):float(0)
   const alpha=dark.mul(.76).add(.16,edge.mul(.68),glint.mul(3),foam).clamp()
-  return vec4(light.add(trail).mul(power),alpha)
+  return vec4(light.mul(power),alpha)
  })()
  return mat
 }
