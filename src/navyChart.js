@@ -453,8 +453,9 @@ export function mapTools(chart){
    const sailing=canvas.time!==time||s.x!==canvas.boatX||s.z!==canvas.boatZ||s.yaw!==canvas.heading
    if(canvas.time!==time){game.steamers?.positions(game.w.time);canvas.time=time}
    if(sailing){canvas.boatX=s.x;canvas.boatZ=s.z;canvas.heading=s.yaw}
-   if(layered)paper.show(canvas,view,ratio)
-   if(layered&&same&&canvas.letters.reuse(view,now)){
+   const reuse=layered&&same&&canvas.letters.reuse(view,now)
+   if(layered)paper.show(canvas,view,ratio,!reuse)
+   if(reuse){
     if(sailing)canvas.letters.sail(view,s)
     return moved||pointed||sailing
    }
@@ -543,8 +544,14 @@ export function mapTools(chart){
   if(mini)coastMini()
   else if(layered){
    canvas.letters??=lettering(canvas)
-   coast()
-   if(canvas.chartPress)chartAim(c,canvas,width,height)
+   // The rose, edge shade and depth key stay on the glass while the
+   // sheet slides. Only a change of scale or frame need repaint them.
+   const f=canvas.frame,glass=[width,height,ratio,scale,f?.left,f?.bottom,f?.brief,pad.on,canvas.buttons].join('/')
+   if(canvas.glass!==glass){
+    canvas.glass=glass
+    coast()
+    if(canvas.chartPress)chartAim(c,canvas,width,height)
+   }
    const page=canvas.letters.start(view,ratio)
    c=page.c;mx=page.mx;my=page.my
    width+=2*mx;height+=2*my

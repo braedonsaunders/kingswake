@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {lettering} from '../src/chartPaper.js'
+import {chartPaper,lettering} from '../src/chartPaper.js'
 
 test('the names and the ships follow the paper under the pointer, including the last wheel step',()=>{
  const context={setTransform(){},clearRect(){}},layers=[]
@@ -37,4 +37,47 @@ test('the names and the ships follow the paper under the pointer, including the 
   assert.equal(name.w,60)
   assert.equal(prints,2)
  }finally{delete globalThis.document}
+})
+
+test('only the newest chart sheet reaches the glass and the names get a frame of their own',()=>{
+ const shown=[],posted=[],closed=[],parent={}
+ let worker
+ const paperCanvas=()=>({
+  style:{},
+  getContext:()=>({transferFromImageBitmap:image=>shown.push(image.id)}),
+  after(other){other.parentNode=parent}
+ })
+ globalThis.OffscreenCanvas=class{transferToImageBitmap(){}}
+ globalThis.Worker=class{
+  constructor(){worker=this}
+  postMessage(data){if(data.view)posted.push(data.view)}
+ }
+ globalThis.document={createElement:paperCanvas}
+ try{
+  const sheet=chartPaper({}),canvas={parentNode:parent,before(c){c.parentNode=parent}}
+  const view={width:1280,height:720,scale:.05,x:0,z:0}
+  const send=id=>worker.onmessage({data:{overview:id===0,view:posted.at(-1)||view,image:{id,width:1800,height:1000,close(){closed.push(id)}}}})
+  send(0)
+  sheet.show(canvas,view,1)
+  send(1)
+  sheet.show(canvas,view,1,true)
+  assert.deepEqual(shown,[0])
+  send(2)
+  assert.deepEqual(closed,[1])
+  sheet.show(canvas,view,1)
+  const first=canvas.detail.canvas
+  sheet.show(canvas,{...view,x:1800},1)
+  assert.equal(posted.length,1)
+  const far={...view,x:16000}
+  sheet.show(canvas,far,1)
+  assert.equal(posted.length,2)
+  send(3)
+  sheet.show(canvas,far,1)
+  assert.equal(first,canvas.detail.canvas)
+  assert.deepEqual(shown,[0,2,3])
+ }finally{
+  delete globalThis.Worker
+  delete globalThis.OffscreenCanvas
+  delete globalThis.document
+ }
 })
