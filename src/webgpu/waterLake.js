@@ -417,8 +417,8 @@ export function lakeMaterial(u,quality,cast){
   // A patch seen from high up reflects a broad swath of sky. Average
   // the clouds before putting the much nearer tree silhouettes back.
   const grazing=exp(eye.y.abs().mul(-5))
-  const sky=mix(zenith,horizon,grazing.mul(.38).add(.62)).mul(grazing.pow2().mul(4.8).add(1)).toVar()
-  const colour=mix(sky,vec3(sky.g),.28).toVar(),shade=float(0).toVar()
+  const sky=mix(zenith,horizon,grazing.mul(.54).add(.46)).mul(grazing.pow2().mul(5.1).add(1)).toVar()
+  const colour=mix(sky,vec3(sky.g),.1).toVar(),shade=float(0).toVar()
   If(aerial.lessThan(1),()=>{
    const clouds=vec3(0).toVar()
    If(trust.greaterThan(0),()=>{clouds.assign(mirrorMap.sample(uv).level(blur.mul(5.5).add(sweep.mul(2.7)).min(5)).rgb)})
@@ -623,8 +623,11 @@ export function lakeMaterial(u,quality,cast){
    // little of each crest and the fine stipple of the short waves.
    const incidence=mix(facing,abs(eye.y),.77)
    const matte=incidence.oneMinus().pow(5).mul(.72).add(.045)
-   const grain=chop.grain.mul(energy.min(1)).clamp(-.38,.38)
-   fresnel.assign(mix(fresnel,matte.mul(grain.add(1)),aerial))
+   // Cat's-paws pick up more sky and show the short waves first.
+   // Reuse their filtered slopes so the texture dies with distance.
+   const paws=smoothstep(.46,.68,gust.r.add(gust.b.sub(.5).mul(.46))).mul(energy.min(1),frozen.oneMinus())
+   const grain=chop.grain.mul(energy.min(1),paws.mul(2.1).add(2.45)).clamp(-.47,.58)
+   fresnel.assign(mix(fresnel,matte.mul(grain.add(1,paws.mul(.49))).min(.92),aerial))
    // The chart can put a sand bar a couple of metres above the
    // coarse terrain. Keep those sunny shoals, never a deep lake bed.
    const shoal=smoothstep(.35,.97,depth).mul(smoothstep(1.45,2.1,depth).oneMinus(),smoothstep(3.7,4.7,shore).oneMinus())
