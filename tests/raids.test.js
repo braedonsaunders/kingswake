@@ -273,3 +273,70 @@ test('a company can be hit at the oars, at parley, while leaving and after surre
  assert.ok(u.p.justice.renown<0);assert.ok(u.d.log.some(l=>l[1].includes('given up')))
  assert.ok(u.run(5,()=>u.ev('won').length));assert.equal(u.ev('won').length,1)
 })
+
+import {whereIs} from '../shared/holds.js'
+import {structureCollision} from '../shared/rules.js'
+// Count consecutive tenths spent driving into the same spot. A guard
+// winding up a blow or somebody on the ground is not trying to walk.
+test('all seven stages of a raid and the watch get through a furnished yard',t=>{
+ const faults=[]
+ for(let stage=0;stage<=6;stage++){
+  const u=town({souls:9,before:true}),{h,d,world,p}=u
+  h.grade=5
+  const clutter=[]
+  for(const kind of ['table','gardenBench','flowerbed','cordwood','kitchen','market','well','rail','wall','deck','deck','deck','lamp']){
+   const b=u.place(kind);assert.ok(b,kind);clutter.push(b)
+   if(kind==='deck')b.furniture=[{kind:['rack','bench','chest'][clutter.filter(o=>o.kind==='deck').length-1],id:++world.w.serial,x:b.x,z:b.z,r:stage%4}]
+  }
+  d.raid={n:1,won:0};h.warning={id:'grubb',stage,at:world.w.time,price:30,tactic:['line','gate','climb','powder','torch','ram','line'][stage]}
+  Object.assign(p.travel,{x:h.x+3,z:h.z+3})
+  const musket={key:'musket',grade:1,condition:100,loaded:1}
+  d.folk[0].kit={hand:musket,second:{key:'sword',grade:1,condition:100}}
+  assert.ok(u.run(12,()=>u.call()?.k==='raid'))
+  const c=crewAfloat(world,u).c,call=c.call
+  assert.equal(call.stage,stage)
+  let total=0,worst=0,marched=0,inside=0
+  const past=new Map()
+  function check(who,at,moving){
+   const prev=past.get(who),still=moving&&prev&&hypot(at.x-prev.x,at.z-prev.z)<.025
+   const stuck=still?prev.stuck+1:0
+   past.set(who,{x:at.x,z:at.z,stuck})
+   if(!moving)return
+   marched++;if(still)total++
+   worst=Math.max(worst,stuck)
+   if(stuck===11){
+    const m=call.men.find(o=>o.e===who),leg=m?.leg
+    const goal=m?.aside||m?.way&&{x:m.way[leg],z:m.way[leg+1]}
+    const a=goal?Math.atan2(at.x-goal.x,at.z-goal.z):at.a??at.angle
+    const pos={x:at.x-.3*sin(a),z:at.z-.3*cos(a),y:at.y??world.atlas.height(at.x,at.z)}
+    const blocks=o=>o&&hypot(o.x-pos.x,o.z-pos.z)<.77&&hypot(o.x-pos.x,o.z-pos.z)<hypot(o.x-at.x,o.z-at.z)
+    const mate=call.men.find(o=>o.e!==who&&!o.aboard&&o.e.hp>0&&blocks(o.e))
+    const folk=d.folk.find(q=>q!==who&&!q.in&&blocks(call.places?.get(q)||whereIs(q,world.w.time)))
+    const wall=u.v.builds.find(b=>structureCollision(b,pos,.24))
+    const stop=mate?(m?'friend ':'foe ')+mate.e.name:folk?(m?'foe ':'friend ')+folk.n:blocks(p.travel)?(m?'foe':'friend')+' player':wall?'furniture '+wall.kind:'nobody'
+    t.diagnostic('stage '+stage+' · '+call.st+' · '+(who.name||who.n)+' against '+stop+' at '+world.w.time)
+   }
+   if(clutter.some(b=>structureCollision(b,{...at,y:at.y??world.atlas.height(at.x,at.z)},0)))inside++
+  }
+  const done=u.run(600,()=>{
+   if(call.st==='talk'){
+    const boss=call.men[0].e
+    Object.assign(p.travel,{x:boss.x,z:boss.z+1});u.say('fight')
+    Object.assign(p.travel,{x:h.x-64,z:h.z-42})
+   }
+   for(const m of call.men){
+    const e=m.e
+    check(e,e,e.hp>0&&!m.aboard&&(!e.yield||e.leaving)&&!e.wind&&!e.working&&!m.cross&&!(e.stun>world.w.time)&&(e.walk>0||m.lastStep===world.w.time))
+   }
+   for(const q of d.folk){
+    const at=whereIs(q,world.w.time);check(q,at,at.walking)
+   }
+   return c.call!==call
+  })
+  t.diagnostic('stage '+stage+' · '+marched/10+' person-seconds walking · '+total/10+' pushing · '+worst/10+' longest · '+inside+' clips')
+  assert.ok(done);assert.ok(marched>100)
+  if(worst>15||inside)faults.push([stage,worst,inside])
+  if(musket.loaded)faults.push([stage,'no shot'])
+ }
+ assert.deepEqual(faults,[])
+})

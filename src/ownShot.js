@@ -7,6 +7,7 @@ import {guns} from '../shared/arms.js'
 import {nearbyGrove} from '../shared/grove.js'
 import {damageAgainst} from '../shared/heavy.js'
 import {conditionFactor} from '../shared/weapons.js'
+import {ballImpact} from '../shared/ballImpact.js'
 const {hypot,sin,cos,floor,max}=Math
 export const patience=3
 export function ownShot(game){
@@ -38,9 +39,10 @@ export function ownShot(game){
   const report={kind:'report',gun:k,id:game.p.id,at,yaw,pitch,seed,steady,skill,sighted:true,...tally(balls)}
   const events=[...hits].map(([e,{hit,head,n}])=>{
    const d=hypot(e.x-at.x,e.z-at.z)||1,front=((e.x-game.p.x)*sin(e.angle||0)+(e.z-game.p.z)*cos(e.angle||0))/max(.001,hypot(e.x-game.p.x,e.z-game.p.z))
-   const turned=e.danger&&!damageAgainst({...e},Math.round(n),front,head,game.w.time,'pierce',k)
+   const worth=e.danger?damageAgainst({...e},Math.round(n),front,head,game.w.time,'pierce',k):Math.round(n)
+   const turned=!worth,force=head&&!e.danger&&hypot(e.x-game.p.x,e.z-game.p.z)<9?max(154,worth):worth
    return {type:'combat',kind:turned?'deflect':'pierce',early:true,id:game.p.id,enemy:e.id,at:hit,gun:k,head:!turned&&head||undefined,
-    wound:turned?undefined:{x:(e.x-at.x)/d,z:(e.z-at.z)/d,part:hit.part,hard:head||n>=12}}
+    wound:turned?undefined:e.beast?{x:(e.x-at.x)/d,z:(e.z-at.z)/d,part:hit.part,hard:head||n>=12}:ballImpact(e,at,hit,force)}
   })
   waiting.push({time:game.clock,seed,report,left:events.slice()})
   if(waiting.length>12)waiting.shift()

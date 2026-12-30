@@ -15,7 +15,7 @@ import {leaveLoot} from './loot.js'
 import {soak} from '../shared/armour.js'
 import {isGun} from '../shared/arms.js'
 import {pay as debit} from './goods.js'
-import {witnesses,harm,streetPeople,neighbours,tickCitizens,survey} from './citizens.js'
+import {noticeWeapon,frighten,peopleNear,witnesses,harm,streetPeople,neighbours,tickCitizens,survey} from './citizens.js'
 import {armed,heft,watches,watchCalls,waterSearchLines,sentence,charges,decisionTime,arrestMoveTime} from '../shared/justice.js'
 import {holdTool} from '../shared/kit.js'
 import {inBoughs} from '../shared/grove.js'
@@ -760,7 +760,7 @@ export function leaveJustice(w,p){
 function putInTheWay(w,added,d,list){
  const {contacts}=w.watch
  for(const t of list){
-  if(t.key&&added.has(t.key))continue
+  if(child(t)||t.key&&added.has(t.key))continue
   if(t.key)added.add(t.key)
   const id=t.id??-200000000-contacts.size
   contacts.set(id,{d,t,list})
@@ -820,8 +820,9 @@ export function prepareJustice(w){
  const {shots,cuts}=w.marches.combat
  const fighting=p=>shots.some(s=>s.source.id===p.id)||cuts.some(c=>c.at<=now&&c.p.id===p.id)
  const added=new Set(),register=(d,list)=>putInTheWay(w,added,d,list)
- for(const p of w.active.values())if(p.travel&&!p.soar&&(isGun(p.tool)||fighting(p))){
-  const list=neighbours(w,p.travel)
+ for(const p of w.active.values())if(p.travel&&!p.soar&&(isGun(p.tool)||p.aim||fighting(p))){
+  const list=neighbours(w,p.travel,true)
+  noticeWeapon(w,p,list,null,(a,b)=>visible(w.marches,a,b))
   record(list)
   if(w.traffic?.size)record(roadTargets(w,p.travel))
   if(fighting(p))register(null,list)
@@ -833,13 +834,14 @@ export function prepareJustice(w){
   const contact=shots.some(s=>!s.source.wild&&people.some(p=>p.id===s.source.id))||
    cuts.some(c=>c.at<=now&&people.some(p=>p.id===c.p.id))
   const list=post.targets=guards.filter(g=>g.hp>0)
-  if(contact||people.some(p=>p.aim||isGun(p.tool)))list.push(...streetPeople(d,w.w,people))
+  if(contact||people.some(p=>p.aim||isGun(p.tool)))list.push(...streetPeople(d,w.w,people,true))
   record(list)
   for(const p of people){
    const j=p.justice
    if(held(w,p))continue
    const inside=jurisdiction(w,p.travel)
    if(inside&&inside!==d){post.hunts.delete(p.id);continue}
+   noticeWeapon(w,p,list,d,(a,b)=>clear(d,a,b))
    if(j?.level)track(w,post,p,inside,now)
    else if(!inside){
     if(j){j.pursuit=false;j.searching=false;j.arrest=0;j.grab=null;relax(w,p,now)}
@@ -859,6 +861,7 @@ export function justiceEvent(w,msg){
  }
  if(msg.kind==='alarm'||msg.kind==='report'){
   const town=msg.at&&jurisdiction(w,msg.at,33)
+  if(msg.kind==='report'&&msg.at)frighten(w,msg.at,peopleNear(w,msg.at,45),town,null,true)
   if(town)station(w,town).alarm={at:msg.at,kind:msg.kind==='alarm'?'bell':'shot'}
  }
  if(!(msg.enemy<0))return msg
@@ -925,7 +928,7 @@ export function strikeBody(w,p){
  const q=p.travel,now=w.w.time
  if(!(p.tool in heft)||q.swim||p.hp<=0||held(w,p)||w.cool.get(p.id)>now)return false
  const d=jurisdiction(w,q)||[...w.watch.posts.values()].find(post=>post.guards.some(g=>g.hp&&distance(g,q)<4))?.d
- const list=d?[...station(w,d).guards.filter(g=>g.hp>0),...streetPeople(d,w.w,[p])]:neighbours(w,q)
+ const list=[...(d?station(w,d).guards.filter(g=>g.hp>0):[]),...peopleNear(w,q,28).filter(t=>!child(t))]
  let best,score=0
  for(const t of list){
   const r=distance(q,t),front=((t.x-q.x)*sin(q.yaw)-(t.z-q.z)*cos(q.yaw))/max(.2,r)

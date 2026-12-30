@@ -131,3 +131,46 @@ test('day and evening shifts keep the same local voice across three answers',()=
   }
  }
 })
+
+test('friendly population members use their live key for actions, including on story pages',()=>{
+ const {g,api,words}=fixture(),held=[],opened=[],key='fair.stall'
+ const hand={shown:true,x:0,y:0,z:-2.3,kind:'docker',populationKey:key,greet(o){this.reply=o}}
+ const person={as:'docker',id:'stall',name:'The stall keeper',friend:true,seed:7}
+ const e={hand,person,key,cast:{id:'fair'},x:0,y:0,z:-2.3,clip:'chat'}
+ g.population={live:new Map([[key,e]]),hold:(k,p)=>held.push([k,p])}
+ g.towns={throng:{closePeople:[hand],actor:w=>w}}
+ let list,closed=false
+ g.resume=()=>{closed=true}
+ g.converse=(site,mark,node)=>{
+  const id=site.id+'.'+mark.id
+  assert.equal(id,key)
+  assert.ok(mark.talk.nodes[node].text)
+  list=mark.talk.nodes[node].choices
+  assert.equal(api.extend(id,list),hand)
+ }
+ api.action({label:'Equip',stay:true,when:p=>p.friend,open:p=>opened.push(p)})
+ const offer=api.offer(here)
+ assert.equal(offer.person.id,key)
+ assert.equal(offer.person.index,'stall')
+ assert.equal(offer.person.who,hand)
+ assert.equal(offer.person.friend,true)
+ offer.go()
+ assert.deepEqual(held,[[key,here]])
+ assert.ok(hand.reply)
+ assert.equal(list.length,1)
+ assert.equal(list[0].say,'Equip')
+ list[0].runAction()
+ assert.equal(closed,false)
+ assert.deepEqual(opened,[offer.person])
+ const story=[{i:4,say:'Return the parcel'}]
+ api.extend(key,story)
+ assert.deepEqual(story[0],{i:4,say:'Return the parcel'})
+ assert.equal(story[1].say,'Equip')
+ person.friend=false
+ story[1].runAction()
+ assert.equal(opened.length,1)
+ api.offer(here).go()
+ assert.equal(words.length,1)
+ g.population.live.clear()
+ assert.ok(!api.offer(here))
+})

@@ -70,11 +70,36 @@ export function peopleSources(g,register,registry){
    visit(p)
   }
  }})
+ // The population driver owns position, availability and movement during
+ // a conversation. Resolve from its live map, even for a named story page.
+ function population(key){
+  const e=g.population?.live.get(key),w=e?.hand
+  if(!w?.shown||w.flat||w.down)return
+  const o=e.person,t=w.talk
+  let p=actors.get(e)
+  if(!p){
+   p={id:key,population:e,at:e,index:o.id,turn(to,opts){
+    g.population.hold(key,to)
+    this.who.greet(opts)
+   }}
+   actors.set(e,p)
+  }
+  p.who=w;p.friend=o.friend;p.kind=o.as||t?.kind||w.kind;p.name=o.name||t?.name
+  p.seed=o.seed??t?.seed??0;p.voice=o.voice||t?.voice;p.place=t?.place||e.cast.site?.id||e.cast.id
+  p.role=t?.activity||o.role||p.kind;p.group=t?.group;p.doing=e.clip;p.prop=w.prop
+  p.busy=!!w.prop||!['idle','walk','chat','hear','gaze'].includes(e.clip)
+  return p
+ }
  register({name:'Crowd',near(q,r,visit){
   const crowd=g.towns?.throng
   if(!crowd)return
   for(const w of crowd.closePeople||crowd.people){
    if(!w.shown||w.flat||w.down||w.resident||w.street||w.talk?.ship!=null||w.far===1e9||abs(w.x-q.x)>r||abs(w.z-q.z)>r)continue
+   if(w.populationKey!=null){
+    const p=population(w.populationKey)
+    if(p&&p.who===w)visit(p)
+    continue
+   }
    const p=person(w),o=w.talk
    if(o?.place&&p.place!==o.place)p.id=o.place+'/'+(o.id??o.seed)
    p.prop=w.prop;p.kind=o?.kind||w.kind;p.role=o?.activity||w.kind;p.doing=w.clip;p.place=o?.place
@@ -116,4 +141,5 @@ export function peopleSources(g,register,registry){
    visit(p)
   }
  }})
+ return population
 }

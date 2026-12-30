@@ -1,22 +1,31 @@
 // Bespoke WebGPU colour art for Scollard Corduroy Toll-Gate & Mail Smithy
 // ("Barrière et Forge de Scollard") on Highway 64 South-Mid (-31858, 9632):
-// - Working animated timber counterweight toll-bar spanning 28 split-cedar
-//   corduroy road logs across Highway 64 (auto-opens on approach or rope pull)
-// - Enterable dark soot-streaked brick & oak Mail Smithy with live
-//   burning(blaze(...)) coal forge, animated double-chamber leather bellows,
-//   horned anvil with glowing sleigh-runner steel, quenching slack-tub & steam
-// - Enterable oxblood-and-cream Corduroy Toll-House with ledger window & desk
-// - Open-fronted Mail-Cutter Shed sheltering a Royal Mail winter sleigh-cutter
-// - Shared src/settle/yard.js ground blending (crushed forge-cinder, curving
-//   wagon wheelRuts, and 3 shallow rainwater yardPools; zero plain beige sheet!)
-// - Distinct fired-brick & dark ironstone masonry (zero grey pebble wallpaper!)
-// - 16-worker midday / 8-worker evening throng using 100% real propGrips props.
+// - Working animated timber counterweight toll-bar spanning 54 split-cedar/pine
+//   corduroy road logs across Highway 64 using shared src/settle/pineLogs.js
+// - Armel's mud-trapped north bypass ditch with hidden cowbell & warning stake
+//   for travellers trying to walk around the toll-gate without paying
+// - Enterable wide open-fronted Royal Mail Smithy ("Forge de la Malle") with
+//   cantilevered timber shoeing eave (NO 4-post porch!), towering tapered
+//   graniteMasonry + soot-brick forge chimney, soot-blackened standing-seam
+//   roof, east coal & iron-bar lean-to, wrought-iron hanging horseshoe trade
+//   sign, live burning(blaze) coal forge, animated double-chamber bellows,
+//   horned anvil with glowing sleigh-runner steel & steaming slack-tub
+// - Enterable Canadian turnpike Toll-House ("Barrière de Scollard") with
+//   steep 4-sided hipped roof, central stone-and-brick chimney, projecting
+//   3-sided canted bay window watching Highway 64, coin-tray ledge, side
+//   bracketed entry hood (NO front porch!), and graniteMasonry foundation
+// - Asymmetric catslide Mail-Cutter Shed sheltering the Royal Mail winter
+//   sleigh-cutter and stacked white-pine corduroy replacement logs
+// - Shared src/settle/yard.js ground blending, src/webgpu/stonework.js
+//   graniteMasonry (zero concrete plinths!), and 16 midday / 8 evening throng.
 import * as T from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {SCOLLARD_ID,scollardTollState} from '../../shared/settle/scollardTollSmithy.js'
 import {registerBuilding,registerProp} from './registry.js'
 import {burning,blaze} from '../flames.js'
 import {yardApron,yardMaterial,wheelRut,yardPool} from './yard.js'
+import {whitePineLogMaterials,addPineLog} from './pineLogs.js'
+import {graniteMasonry} from '../webgpu/stonework.js'
 import {seeded} from '../../shared/rules.js'
 import {outfit} from '../wardrobe.js'
 
@@ -118,6 +127,14 @@ function beamGeo(a,b,r0,r1=r0,seg=8){
  return g
 }
 
+function addTri(list,a,b,c,hex,uvs=[0,0,1,0,.5,1]){
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.BufferAttribute(new Float32Array([...a,...b,...c]),3))
+ g.setAttribute('uv',new T.BufferAttribute(new Float32Array(uvs),2))
+ g.computeVertexNormals()
+ addPart(list,g,hex)
+}
+
 function addGableTriangles(list,W,D,roofH,cx,baseY,cz,hex,alongZ=false){
  const hw=W/2,hd=D/2
  const mkTri=(verts,uvs)=>{
@@ -140,15 +157,30 @@ function addGableTriangles(list,W,D,roofH,cx,baseY,cz,hex,alongZ=false){
  }
 }
 
-function addGableRoof(list,W,D,roofH,cx,baseY,cz,hex,overhang=.42){
- const hw=W/2+overhang
- const slopeLen=hypot(hw,roofH)+.12
- const angle=atan2(roofH,hw)
- const midX=hw/2,midY=baseY+roofH/2+.05
- const fullD=D+overhang*2
- addBox(list,slopeLen,.14,fullD,cx-midX,midY,cz,hex,0,0,angle,2.2)
- addBox(list,slopeLen,.14,fullD,cx+midX,midY,cz,hex,0,0,-angle,2.2)
- addBox(list,.24,.18,fullD+.12,cx,baseY+roofH+.08,cz,0x3a3632,0,0,0,2.2)
+// Steep 4-sided hipped roof with solid soffit underside & ridge/hip caps
+function addHippedRoof(roofList,ironList,W,D,roofH,baseY,hex,oh=.44){
+ const tw=W+oh*2,td=D+oh*2
+ const hw=tw/2,hd=td/2
+ const rHalf=max(.25,(tw-td)/2)
+ const NW=[-hw,baseY,-hd],NE=[hw,baseY,-hd],SE=[hw,baseY,hd],SW=[-hw,baseY,hd]
+ const RW=[-rHalf,baseY+roofH,0],RE=[rHalf,baseY+roofH,0]
+ const uW=tw/2.2,uD=td/2.2,uR=(rHalf*2)/2.2,uS=hypot(hd,roofH)/2.2
+ // North slope (-Z, +Y)
+ addTri(roofList,NE,NW,RW,hex,[uW,0,0,0,(uW-uR)/2,uS])
+ addTri(roofList,NE,RW,RE,hex,[uW,0,(uW-uR)/2,uS,(uW+uR)/2,uS])
+ // South slope (+Z, +Y)
+ addTri(roofList,SW,SE,RE,hex,[0,0,uW,0,(uW+uR)/2,uS])
+ addTri(roofList,SW,RE,RW,hex,[0,0,(uW+uR)/2,uS,(uW-uR)/2,uS])
+ // West hip (-X, +Y)
+ addTri(roofList,NW,SW,RW,hex,[0,0,uD,0,uD/2,uS])
+ // East hip (+X, +Y)
+ addTri(roofList,SE,NE,RE,hex,[0,0,uD,0,uD/2,uS])
+ // Solid underside soffit slab so eaves never look paper-thin from below
+ addBox(roofList,tw-.04,.10,td-.04,0,baseY-.04,0,0x343230,0,0,0,2.2)
+ // Dark iron hip-cap ribs & ridge flashing
+ for(const [p0,p1] of [[NW,RW],[SW,RW],[NE,RE],[SE,RE],[RW,RE]]){
+  addPart(ironList,beamGeo(p0,p1,.06,.06,6),0x2d3034)
+ }
 }
 
 function mergeParts(list){
@@ -169,77 +201,84 @@ function onKitClose(kit,fn){
  kit.close=prev?()=>{prev();fn()}:fn
 }
 
-// ── Distinct Scollard Materials (ZERO pebble wallpaper, ZERO orange logs!) ──
+// ── Distinct Scollard Materials (graniteMasonry, pineLogs, soot-tin roof, fired brick) ──
 let _brickMat=null
 function sharedSmithyBrickMat(){
  if(_brickMat)return _brickMat
  const rng=makeRng(8821)
  // Soot-streaked kiln-fired red-brown northern clay brick with lime mortar joints
  const tex=makeCanvasTex(512,512,(ctx,W,H)=>{
-  ctx.fillStyle='#8c8478' // recessed weathered lime mortar
+  ctx.fillStyle='#7e776c'
   ctx.fillRect(0,0,W,H)
   const rows=16,cols=8
   const rh=H/rows,cw=W/cols
-  const palette=['#744c42','#684239','#7d5448','#5c3c35','#4f3632','#6e4a40','#563d38']
+  const palette=['#6f483e','#623e36','#785044','#553832','#47322e','#66443b','#4f3934']
   for(let r=0;r<rows;r++){
    const off=(r%2)*(cw*.5)
    for(let c=-1;c<=cols;c++){
     const bx=c*cw+off+2,by=r*rh+2,bw=cw-4,bh=rh-4
-    // Occasional dark over-fired clinker brick
-    const isClinker=rng()<.13
-    ctx.fillStyle=isClinker?'#3c3331':palette[(rng()*palette.length)|0]
+    const isClinker=rng()<.18
+    ctx.fillStyle=isClinker?'#342c2a':palette[(rng()*palette.length)|0]
     ctx.fillRect(bx,by,bw,bh)
-    // Subtle kiln-baked edge highlight + lower shadow
-    ctx.fillStyle='rgba(235,214,195,0.10)'
+    ctx.fillStyle='rgba(230,210,192,0.09)'
     ctx.fillRect(bx,by,bw,2.2)
-    ctx.fillStyle='rgba(24,18,16,0.22)'
+    ctx.fillStyle='rgba(20,16,14,0.26)'
     ctx.fillRect(bx,by+bh-2.4,bw,2.4)
-    // Fine clay grit speckles
     for(let k=0;k<7;k++){
-     ctx.fillStyle=rng()<.5?'rgba(20,16,14,0.18)':'rgba(210,188,170,0.10)'
+     ctx.fillStyle=rng()<.5?'rgba(18,14,12,0.22)':'rgba(205,184,166,0.09)'
      ctx.fillRect(bx+rng()*bw,by+rng()*bh,2+rng()*4,1.5+rng()*2)
     }
    }
   }
-  // Vertical coal-soot streaks near upper third
+  // Heavy coal-soot streaking across upper brick courses
   const soot=ctx.createLinearGradient(0,0,0,H)
-  soot.addColorStop(0,'rgba(24,22,22,0.34)')
-  soot.addColorStop(.35,'rgba(28,25,24,0.10)')
-  soot.addColorStop(1,'rgba(24,22,22,0.18)')
+  soot.addColorStop(0,'rgba(18,16,16,0.46)')
+  soot.addColorStop(.38,'rgba(24,22,22,0.16)')
+  soot.addColorStop(1,'rgba(20,18,18,0.22)')
   ctx.fillStyle=soot
   ctx.fillRect(0,0,W,H)
  },[1,1])
- _brickMat=new T.MeshStandardMaterial({map:tex,roughness:.92,metalness:.03,vertexColors:true})
+ _brickMat=new T.MeshStandardMaterial({map:tex,roughness:.92,metalness:.04,vertexColors:true})
+ _brickMat.userData.shared=true
  return _brickMat
 }
 
-let _ironstoneMat=null
-function sharedIronstonePlinthMat(){
- if(_ironstoneMat)return _ironstoneMat
- const rng=makeRng(8849)
- // Dressed charcoal-slate ironstone plinth blocks (clean masonry courses, zero pebbles)
+let _sootRoofMat=null
+function sharedSootRoofMat(){
+ if(_sootRoofMat)return _sootRoofMat
+ const rng=makeRng(8837)
+ // Heavily soot-blackened corrugated / standing-seam blacksmith tin roof
  const tex=makeCanvasTex(512,512,(ctx,W,H)=>{
-  ctx.fillStyle='#3b3e42'
+  ctx.fillStyle='#2e2e30'
   ctx.fillRect(0,0,W,H)
-  const rows=5
-  const rh=H/rows
-  for(let r=0;r<rows;r++){
-   let x=(r%2)?-64:0
-   while(x<W){
-    const bw=120+rng()*90
-    const v=78+((rng()*28)|0)
-    ctx.fillStyle=`rgb(${v-2},${v},${v+4})`
-    ctx.fillRect(x+3,r*rh+3,bw-6,rh-6)
-    ctx.fillStyle='rgba(220,224,230,0.12)'
-    ctx.fillRect(x+3,r*rh+3,bw-6,3)
-    ctx.fillStyle='rgba(16,18,22,0.28)'
-    ctx.fillRect(x+3,(r+1)*rh-6,bw-6,3)
-    x+=bw
+  const ribs=16,rw=W/ribs
+  for(let i=0;i<ribs;i++){
+   const x=i*rw
+   const v=44+((rng()*18)|0)
+   ctx.fillStyle=`rgb(${v+2},${v+1},${v})`
+   ctx.fillRect(x,0,rw-3,H)
+   // Raised standing seam highlight & cast shadow
+   ctx.fillStyle='rgba(128,126,124,0.24)'
+   ctx.fillRect(x+rw-4,0,1.5,H)
+   ctx.fillStyle='rgba(12,12,12,0.62)'
+   ctx.fillRect(x+rw-2.5,0,2.5,H)
+   // Subtle forge-cinder rust specks near lower seams
+   for(let k=0;k<16;k++){
+    ctx.fillStyle=rng()<.65?'rgba(16,15,15,0.38)':'rgba(98,64,46,0.18)'
+    ctx.fillRect(x+rng()*(rw-4),rng()*H,2+rng()*6,10+rng()*42)
    }
   }
+  // Velvety black coal-soot wash drifting across the roof
+  const soot=ctx.createRadialGradient(W*.35,H*.45,20,W*.35,H*.45,W*.62)
+  soot.addColorStop(0,'rgba(12,11,11,0.72)')
+  soot.addColorStop(.55,'rgba(18,17,17,0.34)')
+  soot.addColorStop(1,'rgba(28,28,30,0)')
+  ctx.fillStyle=soot
+  ctx.fillRect(0,0,W,H)
  },[1,1])
- _ironstoneMat=new T.MeshStandardMaterial({map:tex,roughness:.90,metalness:.06,vertexColors:true})
- return _ironstoneMat
+ _sootRoofMat=new T.MeshStandardMaterial({map:tex,roughness:.76,metalness:.26,vertexColors:true})
+ _sootRoofMat.userData.shared=true
+ return _sootRoofMat
 }
 
 let _oxbloodMat=null
@@ -268,28 +307,8 @@ function sharedOxbloodClapboardMat(){
   }
  },[1,1])
  _oxbloodMat=new T.MeshStandardMaterial({map:tex,roughness:.84,metalness:.03,vertexColors:true})
+ _oxbloodMat.userData.shared=true
  return _oxbloodMat
-}
-
-let _corduroyMat=null
-function sharedCorduroyCedarMat(){
- if(_corduroyMat)return _corduroyMat
- const rng=makeRng(8877)
- // Weathered silver-grey split cedar bark & heartwood (cool natural tone, zero orange!)
- const tex=makeCanvasTex(512,512,(ctx,W,H)=>{
-  ctx.fillStyle='#8e867c'
-  ctx.fillRect(0,0,W,H)
-  for(let i=0;i<900;i++){
-   ctx.fillStyle=rng()<.55?'rgba(56,52,46,0.22)':'rgba(196,190,180,0.16)'
-   ctx.fillRect(rng()*W,rng()*H,2+rng()*3,24+rng()*85)
-  }
-  for(let i=0;i<42;i++){
-   ctx.fillStyle='rgba(36,33,30,0.30)'
-   ctx.fillRect(rng()*W,rng()*H,1.5+rng()*2,50+rng()*140)
-  }
- },[1,1])
- _corduroyMat=new T.MeshStandardMaterial({map:tex,roughness:.93,metalness:.02,vertexColors:true})
- return _corduroyMat
 }
 
 let _darkOakMat=null
@@ -312,38 +331,42 @@ function sharedDarkOakMat(){
   }
  },[1,1])
  _darkOakMat=new T.MeshStandardMaterial({map:tex,roughness:.88,metalness:.03,vertexColors:true})
+ _darkOakMat.userData.shared=true
  return _darkOakMat
 }
 
-let _shingleMat=null
-function sharedShingleMat(){
- if(_shingleMat)return _shingleMat
+let _slateShingleMat=null
+function sharedSlateShingleMat(){
+ if(_slateShingleMat)return _slateShingleMat
  const rng=makeRng(8911)
+ // Cool charcoal-slate shingles for the steep-hipped turnpike toll-house
  const tex=makeCanvasTex(512,512,(ctx,W,H)=>{
-  ctx.fillStyle='#66615b'
+  ctx.fillStyle='#4b4f54'
   ctx.fillRect(0,0,W,H)
   const rows=14,rh=H/rows
   for(let r=0;r<rows;r++){
    let x=(r%2)*20
    while(x<W){
-    const sw=28+rng()*20
-    const tone=84+((rng()*34)|0)
-    ctx.fillStyle=`rgb(${tone+2},${tone},${tone-4})`
+    const sw=28+rng()*18
+    const tone=70+((rng()*26)|0)
+    ctx.fillStyle=`rgb(${tone-2},${tone+1},${tone+5})`
     ctx.fillRect(x,r*rh,sw-2,rh-2)
-    ctx.fillStyle='rgba(22,20,18,0.42)'
+    ctx.fillStyle='rgba(18,20,22,0.46)'
     ctx.fillRect(x,(r+1)*rh-3,sw,3)
     x+=sw
    }
   }
  },[1,1])
- _shingleMat=new T.MeshStandardMaterial({map:tex,roughness:.92,metalness:.02,vertexColors:true})
- return _shingleMat
+ _slateShingleMat=new T.MeshStandardMaterial({map:tex,roughness:.88,metalness:.06,vertexColors:true})
+ _slateShingleMat.userData.shared=true
+ return _slateShingleMat
 }
 
 let _ironMat=null
 function sharedIronMat(){
  if(_ironMat)return _ironMat
  _ironMat=new T.MeshStandardMaterial({color:0xffffff,roughness:.52,metalness:.74,vertexColors:true})
+ _ironMat.userData.shared=true
  return _ironMat
 }
 
@@ -351,6 +374,7 @@ let _paintedWoodMat=null
 function sharedPaintedWoodMat(){
  if(_paintedWoodMat)return _paintedWoodMat
  _paintedWoodMat=new T.MeshStandardMaterial({color:0xffffff,roughness:.76,metalness:.05,vertexColors:true})
+ _paintedWoodMat.userData.shared=true
  return _paintedWoodMat
 }
 
@@ -365,44 +389,37 @@ function makeSoftSmokeTex(r=228,g=224,b=218){
 }
 
 // ── Shared yard.js Ground Blending (crushed forge-cinder, curving wagon
-//    wheelRuts, and 3 shallow rainwater yardPools - ZERO plain beige sheet!) ─
+//    wheelRuts, and 4 rainwater/mud yardPools including north bypass ditch!) ─
 function buildScollardYard(host,ground,disposables){
  const rng=makeRng(8941)
- // 1. Crushed dark forge-cinder & clinker yard apron fading smoothly into
- //    native Hwy 64 dirt/grass via shared yardApron + yardMaterial!
  const tex=makeCanvasTex(512,512,(ctx,W,H)=>{
-  ctx.fillStyle='#5c564f'
+  ctx.fillStyle='#5a534c'
   ctx.fillRect(0,0,W,H)
-  // Crushed forge clinker, coal grit & muddy clay flecks
   for(let i=0;i<5600;i++){
    const pick=rng()
-   ctx.fillStyle=pick<.38?'rgba(38,35,34,0.34)'
-    :pick<.72?'rgba(96,88,78,0.28)'
-    :'rgba(134,122,106,0.22)'
+   ctx.fillStyle=pick<.40?'rgba(34,31,30,0.36)'
+    :pick<.74?'rgba(94,86,76,0.28)'
+    :'rgba(130,118,102,0.22)'
    ctx.fillRect(rng()*W,rng()*H,1.5+rng()*4,1.5+rng()*3.5)
   }
-  // Darker soot-trampled apron in front of the brick Mail Smithy (-7.5, -4.5)
-  // Map world yard region x in [-16..+14] (w=30), z in [-14..+14] (d=28)
   const toU=x=>((x+16)/30)*W
   const toV=z=>((z+14)/28)*H
-  const soot=ctx.createRadialGradient(toU(-7.2),toV(-2.5),10,toU(-7.2),toV(-2.5),115)
-  soot.addColorStop(0,'rgba(26,24,24,0.62)')
-  soot.addColorStop(.55,'rgba(44,40,38,0.28)')
+  // Heavy black forge-cinder & coal-dust apron spilling out the wide open smithy front
+  const soot=ctx.createRadialGradient(toU(-7.4),toV(-2.2),12,toU(-7.4),toV(-2.2),126)
+  soot.addColorStop(0,'rgba(22,20,20,0.68)')
+  soot.addColorStop(.55,'rgba(40,36,34,0.32)')
   soot.addColorStop(1,'rgba(56,52,48,0)')
   ctx.fillStyle=soot;ctx.fillRect(0,0,W,H)
 
-  // Curving wagon wheelRuts turning off Highway 64 (z=-13) into smithy & cutter shed
-  ctx.strokeStyle='#342d26'
+  ctx.strokeStyle='#322b24'
   ctx.lineCap='round'
   for(const side of [-1,1]){
    const off=side*11.5
-   // Track A: Hwy 64 -> Mail Smithy shoeing apron
    ctx.lineWidth=11
    ctx.beginPath()
    ctx.moveTo(toU(-2.0)+off,toV(-13.8))
    ctx.bezierCurveTo(toU(-2.4)+off,toV(-8.2),toU(-5.4)+off,toV(-6.2),toU(-7.2)+off,toV(-3.2))
    wheelRut(ctx,side)
-   // Track B: Hwy 64 -> Mail-Cutter Shed & toll-house yard
    ctx.lineWidth=10
    ctx.beginPath()
    ctx.moveTo(toU(1.2)+off,toV(-13.8))
@@ -417,16 +434,16 @@ function buildScollardYard(host,ground,disposables){
  host.add(apronMesh)
  disposables.push(tex,apronGeo,apronMat)
 
- // 2. Three shallow rainwater yardPools using shared yardPool helper!
  const poolMat=new T.MeshStandardMaterial({
-  color:0x4a5b66,roughness:.10,metalness:.46,transparent:true,opacity:.72,
+  color:0x44535c,roughness:.10,metalness:.46,transparent:true,opacity:.76,
   depthWrite:false,vertexColors:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2
  })
  const poolGeos=[]
  for(const [px,pz,pw,pd,ang] of [
   [-1.8,-9.2,2.8,1.7,.22],
   [-11.2,-5.6,2.3,1.5,-.34],
-  [3.6,3.8,2.5,1.6,.48]
+  [3.6,3.8,2.5,1.6,.48],
+  [-2.0,-20.8,4.6,2.2,.08] // Armel's dark mud-trap bypass ditch north of Highway 64!
  ]){
   poolGeos.push(yardPool(ground,px,pz,pw,pd,ang))
  }
@@ -435,145 +452,208 @@ function buildScollardYard(host,ground,disposables){
  const pm=new T.Mesh(mergedPools,poolMat)
  pm.receiveShadow=true
  host.add(pm)
- disposables.push(mergedPools)
- disposables.push(poolMat)
+ disposables.push(mergedPools,poolMat)
 }
 
-// ── Custom Enterable Building 1: Forge de la Malle (Brick Mail Smithy) ───────
-// Entrance & wide open wagon-shoeing arch face NORTH (-Z) toward Highway 64!
+// ── Custom Enterable Building 1: Forge de la Malle (Wide Open-Fronted Mail Smithy) ─
+// Unmistakable working smithy outline: 5.6 m WIDE OPEN FRONT facing Highway 64 (-Z)
+// with deep cantilevered bracketed overhang (NO 4-post porch!), towering tapered
+// graniteMasonry + soot-brick chimney, soot-blackened standing-seam iron roof,
+// east coal & iron-bar lean-to crib, and wrought-iron hanging horseshoe trade sign!
 function drawScollardMailSmithy(kit,bldg,y){
  bldg._yard=null
- const W=9.0,D=6.6,hw=W/2,hd=D/2,wallH=3.45,roofH=2.45,plinthH=.08
+ const W=9.2,D=6.6,hw=W/2,hd=D/2,wallH=3.35,roofH=2.35,plinthH=.08
  const g=new T.Group()
  g.position.set(bldg.x,y,bldg.z)
  g.rotation.y=bldg.a||0
  const brickParts=[],stoneParts=[],woodParts=[],roofParts=[],ironParts=[],glowParts=[],brassParts=[]
+ const stoneMat=graniteMasonry({vertexColors:true})
 
- // Ground-level flagstone smithy floor so horses, wagons & smiths stand cleanly with zero sunken feet!
- addBox(stoneParts,W+.16,.14,D+.16,0,.01,0,0x9a9ea2,0,0,0,2.4)
- // Exterior low ironstone drip-skirt along side & back walls
- addBox(stoneParts,W+.28,.44,.42,0,.16,hd-.12,0xd6dce2,0,0,0,2.0)
- addBox(stoneParts,.42,.44,D+.24,-hw+.12,.16,0,0xd6dce2,0,0,0,2.0)
- addBox(stoneParts,.42,.44,D+.24,hw-.12,.16,0,0xd6dce2,0,0,0,2.0)
- // Front north shoeing porch apron slab
- addBox(stoneParts,W+.18,.12,2.25,0,.02,-hd-1.12,0xa2a6aa,0,0,0,2.2)
+ // Ground-level stone hearth slab & shoeing apron (zero sunken feet!)
+ addBox(stoneParts,W+.20,.14,D+.20,0,.01,0,0xa89f96,0,0,0,2.4)
+ addBox(stoneParts,W+.24,.10,1.85,0,.01,-hd-.92,0xa29a90,0,0,0,2.4)
+ // Low rugged graniteMasonry drip-base on side & rear walls
+ addBox(stoneParts,W+.30,.52,.44,0,.22,hd-.12,0xb9aca1,0,0,0,2.0)
+ addBox(stoneParts,.44,.52,D+.24,-hw+.12,.22,0,0xb9aca1,0,0,0,2.0)
+ addBox(stoneParts,.44,.52,D+.24,hw-.12,.22,0,0xb9aca1,0,0,0,2.0)
 
- // Brick walls (south back, east & west sides, north front with wide 3.4 m open forge archway!)
- const archW=3.4,archH=2.62,sideW=(W-archW)/2
- addBox(brickParts,W,wallH,.38,0,plinthH+wallH/2,hd-.19,0xf0ebe6,0,0,0,2.2)
- addBox(brickParts,.38,wallH,D,-hw+.19,plinthH+wallH/2,0,0xebe6e0,0,0,0,2.2)
- addBox(brickParts,.38,wallH,D,hw-.19,plinthH+wallH/2,0,0xebe6e0,0,0,0,2.2)
- // North front wall flanking the wide open shoeing bay (-Z)
- addBox(brickParts,sideW,wallH,.38,-hw+sideW/2,plinthH+wallH/2,-hd+.19,0xf4efe8,0,0,0,2.2)
- addBox(brickParts,sideW,wallH,.38,hw-sideW/2,plinthH+wallH/2,-hd+.19,0xf4efe8,0,0,0,2.2)
- addBox(brickParts,archW+.32,wallH-archH,.38,0,plinthH+archH+(wallH-archH)/2,-hd+.19,0xeae4dc,0,0,0,2.2)
- // Dressed ironstone corner quoins & heavy oak archway lintel beam!
- for(const sx of [-hw+.14,hw-.14]){
-  for(const sz of [-hd+.14,hd-.14]){
-   for(let q=0;q<5;q++){
-    const qw=q%2?.48:.34
-    addBox(stoneParts,qw,.44,.44,sx,plinthH+.42+q*.64,sz,0xd4d8de,0,0,0,1.8)
-   }
+ // Soot-streaked brick back, west, and east walls + NARROW corner return piers
+ // leaving a dramatic 5.6 m WIDE OPEN FRONT BAY (-Z) right onto Highway 64!
+ const openW=5.6,pierW=(W-openW)/2 // 1.8 m masonry cheeks left & right
+ addBox(brickParts,W,wallH,.38,0,plinthH+wallH/2,hd-.19,0xeae2da,0,0,0,2.2)
+ addBox(brickParts,.38,wallH,D,-hw+.19,plinthH+wallH/2,0,0xe4dcd4,0,0,0,2.2)
+ addBox(brickParts,.38,wallH,D,hw-.19,plinthH+wallH/2,0,0xe4dcd4,0,0,0,2.2)
+ // Narrow front brick piers flanking the 5.6 m wide open smithy mouth
+ addBox(brickParts,pierW,wallH,.42,-hw+pierW/2,plinthH+wallH/2,-hd+.21,0xeee6de,0,0,0,2.2)
+ addBox(brickParts,pierW,wallH,.42,hw-pierW/2,plinthH+wallH/2,-hd+.21,0xeee6de,0,0,0,2.2)
+ // Heavy charred-oak front beam spanning the entire 5.6 m wide mouth + knee braces!
+ addBox(woodParts,openW+.60,.36,.44,0,plinthH+wallH-.22,-hd+.18,0x3c322a)
+ addBox(woodParts,.24,wallH-.20,.36,-openW/2+.04,plinthH+(wallH-.20)/2,-hd+.18,0x3c322a)
+ addBox(woodParts,.24,wallH-.20,.36,openW/2-.04,plinthH+(wallH-.20)/2,-hd+.18,0x3c322a)
+ // Diagonal oak knee-braces framing the wide open smithy bay
+ addPart(woodParts,beamGeo([-openW/2+.08,plinthH+wallH-1.15,-hd+.18],[-openW/2+1.05,plinthH+wallH-.28,-hd+.18],.09,.09,6),0x3f342b)
+ addPart(woodParts,beamGeo([openW/2-.08,plinthH+wallH-1.15,-hd+.18],[openW/2-1.05,plinthH+wallH-.28,-hd+.18],.09,.09,6),0x3f342b)
+ // Two wrought-iron tie-rod star plates bolted through the front masonry piers
+ for(const sx of [-hw+.88,hw-.88]){
+  addBox(ironParts,.28,.28,.08,sx,plinthH+wallH-.48,-hd-.02,0x2a2c30,0,0,PI/4)
+ }
+
+ // DEEP CANTILEVERED SHOEING EAVE OVERHANG (1.65 m deep on massive angled corbel
+ // brackets - ZERO front porch posts, completely distinct from every porch shed!)
+ const eaveDepth=1.70
+ addBox(roofParts,W+.84,.14,eaveDepth+.45,0,plinthH+wallH+.08,-hd-eaveDepth/2+.05,0x646260,0,-.22,0,2.0)
+ for(const bx of [-hw+.45,-openW/2+.04,openW/2-.04,hw-.45]){
+  addPart(woodParts,beamGeo([bx,plinthH+wallH-1.30,-hd+.04],[bx,plinthH+wallH-.12,-hd-eaveDepth+.18],.10,.09,6),0x3c322a)
+  addBox(woodParts,.14,.14,eaveDepth+.10,bx,plinthH+wallH-.14,-hd-eaveDepth/2+.02,0x382e26)
+ }
+
+ // Main darkened timber gables & heavily SOOT-BLACKENED standing-seam iron roof!
+ addGableTriangles(woodParts,W,D,roofH,0,plinthH+wallH,0,0x443a32)
+ {
+  const oh=.46,rw=W/2+oh
+  const slopeLen=hypot(rw,roofH)+.14,ang=atan2(roofH,rw),fullD=D+oh*2
+  addBox(roofParts,slopeLen,.14,fullD,-rw/2,plinthH+wallH+roofH/2+.05,0,0x585654,0,0,ang,2.0)
+  addBox(roofParts,slopeLen,.14,fullD,rw/2,plinthH+wallH+roofH/2+.05,0,0x6a6866,0,0,-ang,2.0)
+  // Raised iron ridge ventilator monitor running half the roof length to vent forge heat!
+  addBox(woodParts,1.45,.52,2.8,0,plinthH+wallH+roofH+.22,0,0x3c342e)
+  addBox(ironParts,1.52,.22,2.6,0,plinthH+wallH+roofH+.24,0,0x242628) // louvered vent slats
+  addBox(roofParts,1.95,.10,3.2,0,plinthH+wallH+roofH+.52,0,0x4e4c4a,0,0,0,1.8)
+ }
+
+ // ASYMMETRIC EAST LEAN-TO COAL & IRON-BAR CRIB (+X wall) - breaks box outline!
+ {
+  const lw=2.35,ld=4.4,lhOut=1.78,lhIn=2.45,lMidX=hw+lw/2,lZ=.45
+  const lSlope=hypot(lw+.35,lhIn-lhOut),lAng=atan2(lhIn-lhOut,lw+.35)
+  addBox(roofParts,lSlope,.11,ld+.55,hw+lw/2+.08,(lhOut+lhIn)/2+.12,lZ,0x5c5a58,0,0,-lAng,2.0)
+  // Heavy bare corner posts planted straight into the cinder yard (zero concrete plinths!)
+  for(const pz of [lZ-ld/2+.16,lZ,lZ+ld/2-.16]){
+   addBox(woodParts,.16,lhOut+.10,.16,hw+lw-.14,lhOut/2,pz,0x463a30)
+  }
+  addBox(woodParts,.16,.16,ld,hw+lw-.14,lhOut,lZ,0x40352c)
+  // Slatted oak coal bin walls + mounded black glistening smithing coal inside!
+  addBox(woodParts,lw-.16,1.02,.14,lMidX,.52,lZ+ld/2-.12,0x544638)
+  addBox(woodParts,.14,1.02,ld*.58,hw+lw-.16,.52,lZ+.65,0x544638)
+  addBox(woodParts,lw-.16,1.02,.14,lMidX,.52,lZ-.52,0x544638)
+  for(let k=0;k<12;k++){
+   const cx=hw+.42+(k%3)*.58,cz=lZ-.15+Math.floor(k/3)*.52
+   addBox(ironParts,.52,.36+(k%2)*.18,.48,cx,.68+(k%3)*.12,cz,0x1d1e20,k*.4,.18,.12)
+  }
+  // Stacked forged iron bar-stock & spare wagon tires leaning in north bay of lean-to
+  for(let k=0;k<5;k++){
+   addPart(ironParts,beamGeo([hw+.25,.08,lZ-1.8+k*.22],[hw+1.85,1.25,lZ-1.7+k*.22],.028,.028,5),0x3a3e44)
   }
  }
- addBox(woodParts,archW+.55,.26,.46,0,plinthH+archH+.08,-hd+.19,0x4c3f34)
- addBox(woodParts,.24,archH,.42,-archW/2-.06,plinthH+archH/2,-hd+.19,0x4c3f34)
- addBox(woodParts,.24,archH,.42,archW/2+.06,plinthH+archH/2,-hd+.19,0x4c3f34)
 
- // Open north timber canopy sheltering the outdoor shoeing bay
- for(const px of [-hw+.30,-1.85,1.85,hw-.30]){
-  addBox(woodParts,.20,wallH,.20,px,plinthH+wallH/2,-hd-2.08,0x4e4238)
-  addBox(stoneParts,.36,.32,.36,px,.16,-hd-2.08,0xcad0d6,0,0,0,1.6)
- }
- addBox(woodParts,W+.30,.22,.22,0,plinthH+wallH-.06,-hd-2.08,0x463b32)
- addBox(roofParts,W+.72,.13,2.65,0,plinthH+wallH+.12,-hd-1.15,0x58534d,0,-.18,0,2.2)
+ // TOWERING STEPPED & TAPERED FORGE CHIMNEY (graniteMasonry base + soot-brick stack
+ // soaring 2.9 m ABOVE the main ridge on the west flank - unmistakable smithy landmark!)
+ const fx=-2.15,fz=1.25
+ // Wide battered graniteMasonry lower hearth breast (2.3 m x 1.7 m up to 2.5 m)
+ addBox(stoneParts,2.30,2.55,1.72,fx,1.24,fz+.35,0xb9aca1,0,0,0,2.0)
+ // Stepped soot-brick mid-chimney shoulder (1.85 m x 1.48 m up to 5.4 m)
+ addBox(brickParts,1.86,3.05,1.48,fx,3.95,fz+.38,0xcbc2ba,0,0,0,1.9)
+ // Tall tapered soot-brick chimney shaft rising high above the roof to y = 8.75 m!
+ addBox(brickParts,1.34,3.55,1.24,fx,7.05,fz+.40,0xb2a8a0,0,0,0,1.8)
+ // Corbeled brick & granite crown + black wrought-iron spark-arrestor hood!
+ addBox(stoneParts,1.56,.22,1.46,fx,8.82,fz+.40,0xa69d94,0,0,0,1.6)
+ addBox(ironParts,.08,.56,.08,fx-.50,9.16,fz-.04,0x242628)
+ addBox(ironParts,.08,.56,.08,fx+.50,9.16,fz-.04,0x242628)
+ addBox(ironParts,.08,.56,.08,fx-.50,9.16,fz+.84,0x242628)
+ addBox(ironParts,.08,.56,.08,fx+.50,9.16,fz+.84,0x242628)
+ addBox(ironParts,1.46,.12,1.36,fx,9.46,fz+.40,0x242628)
 
- // Main timber-framed gable ends & cedar-shake roof
- addGableTriangles(woodParts,W,D,roofH,0,plinthH+wallH,0,0x5a4c40)
- addGableRoof(roofParts,W,D,roofH,0,plinthH+wallH,0,0x5a544e,.46)
-
- // Tall brick forge chimney rising cleanly through the west roof slope!
- const fx=-1.95,fz=1.25
- addBox(brickParts,1.42,plinthH+wallH+roofH+2.35,1.34,fx,(plinthH+wallH+roofH+2.35)/2,fz+.45,0xdad4ce,0,0,0,2.0)
- addBox(stoneParts,1.64,.22,1.56,fx,plinthH+wallH+roofH+2.38,fz+.45,0xadb2b8,0,0,0,1.8)
-
- // Waist-high brick forge hearth + recessed glowing coke fire-pot + black-iron fume hood!
- addBox(brickParts,1.95,.96,1.45,fx,plinthH+.48,fz,0xe2dcd6,0,0,0,1.8)
- // Hearth side cheeks & rear backwall framing the burning(blaze) coals
- addBox(brickParts,.28,.62,1.35,fx-.84,plinthH+1.26,fz,0xd8d0c8,0,0,0,1.8)
- addBox(brickParts,.28,.62,1.35,fx+.84,plinthH+1.26,fz,0xd8d0c8,0,0,0,1.8)
- addBox(brickParts,1.86,.82,.30,fx,plinthH+1.36,fz+.56,0xc8c0b8,0,0,0,1.8)
- // Riveted black-iron pyramidal fume hood & flue pipe into brick chimney
- addCyl(ironParts,.38,.96,1.15,fx,plinthH+2.58,fz+.08,0x2e3034,4,0,PI/4)
- addBox(ironParts,1.52,.10,1.32,fx,plinthH+2.02,fz+.06,0x282a2e)
- // Dark coal/coke mound tucked around the forge fire
+ // Waist-high brick forge hearth + recessed glowing coke fire-pot + riveted black-iron hood!
+ addBox(brickParts,1.95,.96,1.45,fx,plinthH+.48,fz-.12,0xdad2ca,0,0,0,1.8)
+ addBox(brickParts,.28,.62,1.35,fx-.84,plinthH+1.26,fz-.12,0xd0c8c0,0,0,0,1.8)
+ addBox(brickParts,.28,.62,1.35,fx+.84,plinthH+1.26,fz-.12,0xd0c8c0,0,0,0,1.8)
+ addCyl(ironParts,.38,.98,1.18,fx,plinthH+2.58,fz-.04,0x2a2c30,4,0,PI/4)
+ addBox(ironParts,1.56,.10,1.36,fx,plinthH+2.02,fz-.06,0x24262a)
  for(let i=0;i<10;i++){
   const ang=i*.628,rad=.24+(i%3)*.12
-  addBox(ironParts,.18,.11,.15,fx+cos(ang)*rad,plinthH+1.00,fz-.06+sin(ang)*rad*.75,0x242224,ang*.7,.2,.1)
+  addBox(ironParts,.18,.11,.15,fx+cos(ang)*rad,plinthH+1.00,fz-.18+sin(ang)*rad*.75,0x201e20,ang*.7,.2,.1)
  }
 
- // Horned cast-iron anvil mounted on heavy iron-banded elm stump (visible right through archway!)
- const ax=1.15,az=0.15
+ // Horned cast-iron anvil mounted on heavy iron-banded elm stump (front & center in open bay!)
+ const ax=1.05,az=-0.35
  addCyl(woodParts,.36,.42,.74,ax,plinthH+.37,az,0x6e5b48,12)
  addCyl(ironParts,.39,.39,.06,ax,plinthH+.62,az,0x34363a,12)
  addCyl(ironParts,.41,.41,.06,ax,plinthH+.20,az,0x34363a,12)
- // Anvil base, waist, face, and tapered bick horn
  addBox(ironParts,.68,.12,.34,ax,plinthH+.80,az,0x2f3236)
  addBox(ironParts,.46,.22,.22,ax,plinthH+.96,az,0x36393e)
  addBox(ironParts,.84,.18,.28,ax+.04,plinthH+1.14,az,0x42464c)
  addCyl(ironParts,.02,.12,.42,ax+.64,plinthH+1.15,az,0x484c52,10,0,0,-PI/2)
- // Forging hammer resting beside anvil & iron tongs hanging on stump
  addBox(woodParts,.04,.40,.04,ax-.24,plinthH+1.26,az+.06,0x9e8260,0,.35,1.42)
  addBox(ironParts,.15,.08,.08,ax-.40,plinthH+1.28,az+.06,0x383c42)
 
- // Wooden quenching slack-tub filled with dark water beside anvil (ax+1.35)
- const qx=2.55,qz=.75
+ // Wooden quenching slack-tub filled with dark water beside anvil
+ const qx=2.55,qz=.55
  addCyl(woodParts,.48,.42,.82,qx,plinthH+.41,qz,0x6b5846,14)
  addCyl(ironParts,.49,.49,.05,qx,plinthH+.68,qz,0x303236,14)
  addCyl(ironParts,.45,.45,.05,qx,plinthH+.22,qz,0x303236,14)
- addCyl(ironParts,.44,.44,.04,qx,plinthH+.74,qz,0x2d434e,14) // dark quench water surface
+ addCyl(ironParts,.44,.44,.04,qx,plinthH+.74,qz,0x2d434e,14)
 
- // Wall cooling rack beside front north arch with hanging Royal Mail horseshoes!
- const rx=-2.85,rz=-hd-.04
- addBox(woodParts,1.65,.22,.09,rx,plinthH+1.52,rz,0x5a4838)
+ // Wall cooling rack on west front brick pier with hand-stamped Royal Mail horseshoes
+ const rx=-hw+.92,rz=-hd-.04
+ addBox(woodParts,1.45,.20,.09,rx,plinthH+1.52,rz,0x4e3e30)
  for(let i=0;i<5;i++){
-  const hx=rx-.62+i*.31
+  const hx=rx-.52+i*.26
   addCyl(ironParts,.08,.08,.03,hx,plinthH+1.36,rz-.06,0x464a52,10,PI/2)
   addCyl(brassParts,.022,.022,.05,hx,plinthH+1.52,rz-.05,0xcfa44e,6,PI/2)
  }
 
- // Glowing mullioned windows (front flanking arch + east & west walls)
- for(const wx of [-3.15,3.15]){
-  addBox(woodParts,1.18,1.18,.14,wx,plinthH+1.72,-hd-.02,0x3a3028)
-  addBox(glowParts,.98,.98,.06,wx,plinthH+1.72,-hd-.07,0xffca72)
-  addBox(woodParts,.05,1.0,.09,wx,plinthH+1.72,-hd-.09,0x3a3028)
-  addBox(woodParts,1.0,.05,.09,wx,plinthH+1.72,-hd-.09,0x3a3028)
- }
+ // Small industrial 6-pane soot-rimmed workshop casement windows (side walls only, NO 2x2 house windows!)
  for(const sx of [-hw-.02,hw+.02]){
-  addBox(woodParts,.14,1.18,1.18,sx,plinthH+1.72,-.4,0x3a3028)
-  addBox(glowParts,.06,.98,.98,sx+(sx>0?.05:-.05),plinthH+1.72,-.4,0xffca72)
-  addBox(woodParts,.09,1.0,.05,sx+(sx>0?.07:-.07),plinthH+1.72,-.4,0x3a3028)
-  addBox(woodParts,.09,.05,1.0,sx+(sx>0?.07:-.07),plinthH+1.72,-.4,0x3a3028)
+  const out=sx>0?1:-1
+  addBox(ironParts,.14,.86,1.64,sx,plinthH+1.92,-.95,0x2c2e32)
+  addBox(glowParts,.06,.72,1.48,sx+out*.06,plinthH+1.92,-.95,0xffc66c)
+  addBox(ironParts,.09,.74,.05,sx+out*.08,plinthH+1.92,-1.45,0x2c2e32)
+  addBox(ironParts,.09,.74,.05,sx+out*.08,plinthH+1.92,-.45,0x2c2e32)
+  addBox(ironParts,.09,.05,1.50,sx+out*.08,plinthH+1.92,-.95,0x2c2e32)
  }
 
- // Exterior forged-iron porch lantern bracket above archway
- addBox(ironParts,.06,.06,.52,1.88,plinthH+2.68,-hd-2.08,0x2a2c30)
- addCyl(ironParts,.12,.09,.25,1.88,plinthH+2.46,-hd-2.28,0x2a2c30,8)
+ // WROUGHT-IRON HANGING BLACKSMITH TRADE SIGN on NE front pier (giant horseshoe + runner!)
+ {
+  const sx=hw-.55,sy=plinthH+2.85,sz=-hd-.05
+  // Scrolled iron arm projecting 1.35 m north toward Highway 64
+  addBox(ironParts,.06,.06,1.40,sx,sy,sz-.68,0x24262a)
+  addPart(ironParts,beamGeo([sx,sy-.68,sz],[sx,sy,sz-1.10],.03,.03,6),0x24262a)
+  // Twin hanging iron links
+  addBox(ironParts,.03,.30,.03,sx,sy-.18,sz-.82,0x282a2e)
+  addBox(ironParts,.03,.30,.03,sx,sy-.18,sz-1.18,0x282a2e)
+  // Giant forged iron U-horseshoe trade emblem hanging cleanly in silhouette!
+  const hsY=sy-.62,hsZ=sz-1.00,hsR=.34
+  for(let k=0;k<9;k++){
+   const a0=-PI*.18+(k/9)*(PI*1.36),a1=-PI*.18+((k+1)/9)*(PI*1.36)
+   addPart(ironParts,beamGeo(
+    [sx,hsY+sin(a0)*hsR,hsZ+cos(a0)*hsR],
+    [sx,hsY+sin(a1)*hsR,hsZ+cos(a1)*hsR],.042,.042,6
+   ),0x2d3036)
+  }
+  // Brass calk studs along the giant horseshoe trade emblem
+  for(const a of [0,PI*.5,PI]){
+   addCyl(brassParts,.032,.032,.10,sx,hsY+sin(a)*hsR,hsZ+cos(a)*hsR,0xd8ae4e,6,0,0,PI/2)
+  }
+ }
 
- // Bilingual fascia signboard above north canopy eaves (facing Highway 64!)
- const signTex=makeCanvasTex(512,112,(ctx,SW,SH)=>{
-  ctx.fillStyle='#ede6d6';ctx.fillRect(0,0,SW,SH)
-  ctx.strokeStyle='#3a2b24';ctx.lineWidth=6;ctx.strokeRect(5,5,SW-10,SH-10)
-  ctx.fillStyle='#2a201c';ctx.font='bold 33px Georgia,serif';ctx.textAlign='center'
-  ctx.fillText('FORGE DE LA MALLE',SW/2,52)
-  ctx.font='19px Georgia,serif';ctx.fillStyle='#5c3d34'
-  ctx.fillText('SCOLLARD MAIL SMITHY · RUNNERS & TIRES',SW/2,88)
+ // Exterior forged-iron lantern hanging beneath the cantilevered eave
+ addBox(ironParts,.05,.46,.05,openW/2-.42,plinthH+wallH-.32,-hd-1.22,0x282a2e)
+ addCyl(ironParts,.13,.09,.28,openW/2-.42,plinthH+wallH-.62,-hd-1.22,0x2a2c30,8)
+
+ // Weathered charred-oak beam plaque nailed directly onto the front main lintel (NO cream box!)
+ const signTex=makeCanvasTex(512,96,(ctx,SW,SH)=>{
+  ctx.fillStyle='#2a221d';ctx.fillRect(0,0,SW,SH)
+  for(let y=0;y<SH;y+=12){
+   ctx.fillStyle='rgba(14,10,8,0.28)';ctx.fillRect(0,y,SW,2)
+  }
+  ctx.fillStyle='#e6dac2';ctx.font='bold 34px Georgia,serif';ctx.textAlign='center'
+  ctx.fillText('FORGE DE LA MALLE',SW/2,46)
+  ctx.font='17px Georgia,serif';ctx.fillStyle='#c4b49a'
+  ctx.fillText('MARÉCHAL-FERRANT · PATINS & CERCLES DE FER',SW/2,78)
  })
- const signMat=new T.MeshStandardMaterial({map:signTex,roughness:.82})
- const signGeo=new T.BoxGeometry(4.8,.82,.10)
+ const signMat=new T.MeshStandardMaterial({map:signTex,roughness:.88})
+ const signGeo=new T.BoxGeometry(4.4,.64,.07)
  const signMesh=new T.Mesh(signGeo,signMat)
- signMesh.position.set(0,plinthH+wallH+.62,-hd-2.02)
- signMesh.rotation.y=PI // face -Z (north toward Highway 64)
+ signMesh.position.set(0,plinthH+wallH-.12,-hd-.04)
+ signMesh.rotation.y=PI
  g.add(signMesh)
 
  // Live glowing cherry-red steel sleigh-runner resting on the anvil face!
@@ -592,23 +672,21 @@ function drawScollardMailSmithy(kit,bldg,y){
  })
  const coalGeo=new T.CylinderGeometry(.42,.52,.14,10)
  const coalBed=new T.Mesh(coalGeo,coalMat)
- coalBed.position.set(fx,plinthH+1.00,fz-.04)
+ coalBed.position.set(fx,plinthH+1.00,fz-.16)
  g.add(coalBed)
 
  // Real shared burning(blaze(...)) live forge flame with licking tongues, sparks & halo!
- const forgeFire=burning(blaze(fx,plinthH+1.00,fz-.12,.76,1.02,{n:6,sparks:true,halo:1.65}))
+ const forgeFire=burning(blaze(fx,plinthH+1.00,fz-.22,.78,1.06,{n:6,sparks:true,halo:1.75}))
  g.add(forgeFire)
 
  // Animated Double-Chamber Leather Great Bellows mounted on sturdy oak trestle frame!
- const bx=-.28,by=plinthH+1.16,bz=1.32
- // Sturdy timber trestle frame grounded cleanly on the flagstone floor + overhead fulcrum post!
+ const bx=-.35,by=plinthH+1.16,bz=1.18
  for(const lx of [bx-.32,bx+.32]){
   for(const lz of [bz-.52,bz+.52]){
    addBox(woodParts,.10,by-plinthH,.10,lx,plinthH+(by-plinthH)/2,lz,0x6e5642)
   }
  }
  addBox(woodParts,.74,.09,1.14,bx,plinthH+.42,bz,0x68503c)
- // Tall oak fulcrum standard supporting the overhead ash pump-lever (zero floating parts!)
  addBox(woodParts,.11,2.25,.11,bx+.36,plinthH+1.12,bz+.12,0x644d3a)
  addBox(ironParts,.18,.14,.16,bx+.36,by+.72,bz+.12,0x34383e)
  const bellowsBaseGeo=new T.BoxGeometry(.78,.10,1.26)
@@ -627,37 +705,35 @@ function drawScollardMailSmithy(kit,bldg,y){
  const bellowsTop=new T.Mesh(bellowsTopGeo,woodBMat)
  bellowsTop.position.set(0,0,.58)
  bellowsTopPivot.add(bellowsTop)
- // Vertical iron link rod connecting upper bellows board up to overhead ash pump-pole
  const linkGeo=new T.CylinderGeometry(.022,.022,.46,6)
  const linkMesh=new T.Mesh(linkGeo,sharedIronMat())
  linkMesh.position.set(.06,.22,.70)
  bellowsTopPivot.add(linkMesh)
- // Overhead ash pump-pole lever resting cleanly on the fulcrum standard
  const poleGeo=new T.CylinderGeometry(.034,.038,1.72,6)
  const poleMesh=new T.Mesh(poleGeo,woodBMat)
  poleMesh.rotation.z=PI/2-.16
  poleMesh.position.set(.48,.44,.70)
  bellowsTopPivot.add(poleMesh)
  g.add(bellowsTopPivot)
- // Brass nozzle feeding from bellows into brick forge tuyere
- addPart(brassParts,beamGeo([bx-.34,by+.12,bz-.10],[fx+.88,plinthH+1.06,fz+.04],.055,.04,8),0xc89e4c)
+ addPart(brassParts,beamGeo([bx-.34,by+.12,bz-.10],[fx+.88,plinthH+1.06,fz-.08],.055,.04,8),0xc89e4c)
 
  const glowMat=new T.MeshStandardMaterial({
   color:0xffe2a0,emissive:0xffa83c,emissiveIntensity:.38,roughness:.36,vertexColors:true
  })
  const brickMesh=new T.Mesh(mergeParts(brickParts),sharedSmithyBrickMat())
- const stoneMesh=new T.Mesh(mergeParts(stoneParts),sharedIronstonePlinthMat())
+ const stoneMesh=new T.Mesh(mergeParts(stoneParts),stoneMat)
  const woodMesh=new T.Mesh(mergeParts(woodParts),sharedDarkOakMat())
- const roofMesh=new T.Mesh(mergeParts(roofParts),sharedShingleMat())
+ const roofMesh=new T.Mesh(mergeParts(roofParts),sharedSootRoofMat())
  const ironMesh=new T.Mesh(mergeParts(ironParts),sharedIronMat())
- const brassMesh=new T.Mesh(mergeParts(brassParts),new T.MeshStandardMaterial({color:0xffffff,roughness:.34,metalness:.82,vertexColors:true}))
+ const brassMat=new T.MeshStandardMaterial({color:0xffffff,roughness:.34,metalness:.82,vertexColors:true})
+ const brassMesh=new T.Mesh(mergeParts(brassParts),brassMat)
  const glowMesh=new T.Mesh(mergeParts(glowParts),glowMat)
  for(const m of [brickMesh,stoneMesh,woodMesh,roofMesh])m.castShadow=m.receiveShadow=true
  g.add(brickMesh,stoneMesh,woodMesh,roofMesh,ironMesh,brassMesh,glowMesh)
  kit.root.add(g)
 
- // Gentle dark coal-smoke rising from the tall brick forge chimney + white steam from quench tub!
- const coalSmokeTex=makeSoftSmokeTex(188,184,180)
+ // Coal-smoke rising from the towering forge chimney + white steam from quench tub!
+ const coalSmokeTex=makeSoftSmokeTex(164,160,158)
  const steamTex=makeSoftSmokeTex(238,240,244)
  const chimneyPuffs=[],steamPuffs=[]
  for(let i=0;i<6;i++){
@@ -673,18 +749,17 @@ function drawScollardMailSmithy(kit,bldg,y){
   steamPuffs.push({sp,sm,phase:i/4})
  }
 
- // Warm forge hearth interior & exterior archway light (visible day & night, brighter at dusk!)
  const forgeLight={
-  x:bldg.x+fx,y:y+plinthH+1.75,z:bldg.z+fz,
-  colour:0xff7b28,power:22,reach:20,
-  on:g2=>(g2?.day??1)<.82?1:.45
+  x:bldg.x+fx,y:y+plinthH+1.75,z:bldg.z+fz-.2,
+  colour:0xff7b28,power:24,reach:22,
+  on:g2=>(g2?.day??1)<.84?1:.48
  }
- const porchLight={
-  x:bldg.x+1.88,y:y+plinthH+2.65,z:bldg.z-hd-2.35,
-  colour:0xffb858,power:16,reach:22,
+ const eaveLight={
+  x:bldg.x+openW/2-.42,y:y+plinthH+wallH-.65,z:bldg.z-hd-1.22,
+  colour:0xffb858,power:18,reach:22,
   on:g2=>(g2?.day??1)<.74?1:0
  }
- kit.lights.push(forgeLight,porchLight)
+ kit.lights.push(forgeLight,eaveLight)
 
  let forgeBoostUntil=0
  if(kit.onEvent){
@@ -701,25 +776,20 @@ function drawScollardMailSmithy(kit,bldg,y){
   const night=env?.night!=null?env.night:max(0,min(1,1-(env?.day??1)*1.4))
   const st=scollardTollState(wTime,0,boost)
 
-  // Animate double-chamber leather forge bellows pumping steadily
   bellowsTopPivot.rotation.x=-.10-st.bellows*.24
   bellowsHide.scale.y=.72+st.bellows*.48
-
-  // Pulse glowing coal bed, hot sleigh-runner steel & window warmth
-  coalMat.emissiveIntensity=(.62+st.forgeHeat*.55)*(1+night*.35)
-  hotIronMat.emissiveIntensity=(.85+st.forgeHeat*.65)
+  coalMat.emissiveIntensity=(.65+st.forgeHeat*.55)*(1+night*.35)
+  hotIronMat.emissiveIntensity=(.88+st.forgeHeat*.65)
   glowMat.emissiveIntensity=.32+night*1.25
-  forgeLight.power=18+st.forgeHeat*12+night*10
+  forgeLight.power=20+st.forgeHeat*12+night*10
 
-  // Chimney coal-smoke wisps
   for(const p of chimneyPuffs){
    const u=(wTime*.13+p.phase)%1
-   p.sp.position.set(fx+u*1.9+sin(wTime*.65+p.phase*7)*.32,plinthH+wallH+roofH+2.65+u*4.6,fz+.45+u*.8)
-   const sc=.85+u*2.35
+   p.sp.position.set(fx+u*2.1+sin(wTime*.65+p.phase*7)*.35,9.55+u*4.8,fz+.40+u*.85)
+   const sc=.95+u*2.55
    p.sp.scale.set(sc,sc,1)
-   p.sm.opacity=sin(u*PI)*(.36+boost*.16)*(1-night*.25)
+   p.sm.opacity=sin(u*PI)*(.40+boost*.18)*(1-night*.22)
   }
-  // Slack-tub quench steam wisps
   for(const p of steamPuffs){
    const u=(wTime*.20+p.phase)%1
    p.sp.position.set(qx+sin(wTime+p.phase*5)*.14,plinthH+.90+u*1.65,qz+cos(wTime*.8+p.phase*4)*.12)
@@ -733,7 +803,7 @@ function drawScollardMailSmithy(kit,bldg,y){
   forgeFire.geometry?.dispose?.();forgeFire.material?.dispose?.()
   brickMesh.geometry.dispose();stoneMesh.geometry.dispose();woodMesh.geometry.dispose()
   roofMesh.geometry.dispose();ironMesh.geometry.dispose();brassMesh.geometry.dispose()
-  brassMesh.material.dispose();glowMesh.geometry.dispose();glowMat.dispose()
+  brassMat.dispose();glowMesh.geometry.dispose();glowMat.dispose()
   hotRunnerGeo.dispose();hotIronMat.dispose();coalGeo.dispose();coalMat.dispose()
   bellowsBaseGeo.dispose();bellowsTopGeo.dispose();hideGeo.dispose();linkGeo.dispose();poleGeo.dispose()
   woodBMat.dispose();hideMat.dispose()
@@ -744,95 +814,135 @@ function drawScollardMailSmithy(kit,bldg,y){
  })
 }
 
-// ── Custom Enterable Building 2: Barrière de Scollard (Oxblood Toll-House) ───
-// Porch & ledger ticket window face NORTH (-Z) directly toward Highway 64!
+// ── Custom Enterable Building 2: Barrière de Scollard (Ontario Turnpike Toll-House) ─
+// Distinct octagonal-bay Canadian turnpike silhouette: square oxblood clapboard
+// core on graniteMasonry plinth, STEEP 4-SIDED HIPPED SLATE ROOF with central
+// chimney, PROJECTING 3-SIDED CANTED BAY WINDOW watching Highway 64 (-Z) with
+// coin-tray ledge & brass bell, and west side bracketed door-hood (NO front porch!).
 function drawScollardTollHouse(kit,bldg,y){
  bldg._yard=null
- const W=6.2,D=5.0,hw=W/2,hd=D/2,wallH=2.95,roofH=2.05,plinthH=.46
+ const W=5.8,D=5.0,hw=W/2,hd=D/2,wallH=2.92,roofH=2.65,plinthH=.44
  const g=new T.Group()
  g.position.set(bldg.x,y,bldg.z)
  g.rotation.y=bldg.a||0
- const clapParts=[],stoneParts=[],trimParts=[],roofParts=[],ironParts=[],glowParts=[],brassParts=[]
+ const clapParts=[],stoneParts=[],trimParts=[],roofParts=[],ironParts=[],glowParts=[],brassParts=[],brickParts=[]
+ const stoneMat=graniteMasonry({vertexColors:true})
 
- const doorW=1.22,doorH=2.12
- // Dark ironstone foundation plinth + porch footing
- addBox(stoneParts,W+.22,plinthH+.20,D+.22,0,plinthH/2-.08,0,0xd6dce2,0,0,0,2.0)
- addBox(stoneParts,W+.16,plinthH-.06,2.15,0,(plinthH-.06)/2-.06,-hd-1.08,0xcbd0d6,0,0,0,2.0)
- // Timber interior floor & covered front porch deck + steps facing north (-Z)
+ // Granite foundation plinth under main square house + projecting bay footprint!
+ addBox(stoneParts,W+.22,plinthH+.22,D+.22,0,plinthH/2-.08,0,0xb9aca1,0,0,0,2.0)
+ addBox(stoneParts,2.95,plinthH+.18,1.10,0,plinthH/2-.08,-hd-.48,0xb4a79c,0,0,0,2.0)
+ // Timber interior floor (walkable!)
  addBox(trimParts,W-.26,plinthH,D-.26,0,plinthH/2,0,0x8a765f)
- addBox(trimParts,W+.22,.20,2.22,0,plinthH-.05,-hd-1.10,0x86725c)
- addBox(trimParts,1.95,.15,.42,0,plinthH-.22,-hd-2.36,0x7e6b56)
- addBox(trimParts,1.95,.15,.42,0,plinthH-.38,-hd-2.72,0x74624e)
 
- // Oxblood clapboard walls (open north doorway + projecting ticket window bay)
- addBox(clapParts,W,wallH,.32,0,plinthH+wallH/2,hd-.16,0xf2e8e4,0,0,0,2.2)
- addBox(clapParts,.32,wallH,D,-hw+.16,plinthH+wallH/2,0,0xeee4e0,0,0,0,2.2)
- addBox(clapParts,.32,wallH,D,hw-.16,plinthH+wallH/2,0,0xeee4e0,0,0,0,2.2)
- const leftW=hw-.61,rightW=hw-.61
- addBox(clapParts,leftW,wallH,.32,-hw+leftW/2,plinthH+wallH/2,-hd+.16,0xf6ece8,0,0,0,2.2)
- addBox(clapParts,rightW,wallH,.32,hw-rightW/2,plinthH+wallH/2,-hd+.16,0xf6ece8,0,0,0,2.2)
- addBox(clapParts,doorW+.24,wallH-doorH,.32,0,plinthH+doorH+(wallH-doorH)/2,-hd+.16,0xf2e8e4,0,0,0,2.2)
+ // Main oxblood clapboard walls:
+ // South back (+Z), East side (+X), West side (-X) with open yard doorway,
+ // and North front (-Z) flanking the projecting 3-sided canted bay!
+ const doorW=1.18,doorH=2.12,doorZ=.25
+ addBox(clapParts,W,wallH,.30,0,plinthH+wallH/2,hd-.15,0xf0e4e0,0,0,0,2.2)
+ addBox(clapParts,.30,wallH,D,hw-.15,plinthH+wallH/2,0,0xebe0dc,0,0,0,2.2)
+ // West wall (-X) split cleanly around open entry door (facing central smithy yard!)
+ const wNorthLen=(doorZ-doorW/2)-(-hd)
+ const wSouthLen=hd-(doorZ+doorW/2)
+ addBox(clapParts,.30,wallH,wNorthLen,-hw+.15,plinthH+wallH/2,-hd+wNorthLen/2,0xeee2de,0,0,0,2.2)
+ addBox(clapParts,.30,wallH,wSouthLen,-hw+.15,plinthH+wallH/2,hd-wSouthLen/2,0xeee2de,0,0,0,2.2)
+ addBox(clapParts,.30,wallH-doorH,doorW+.20,-hw+.15,plinthH+doorH+(wallH-doorH)/2,doorZ,0xeee2de,0,0,0,2.2)
+ // Compact bracketed timber door-hood & two granite stone steps on west doorway (NO porch!)
+ addBox(stoneParts,.78,.22,1.58,-hw-.44,.11,doorZ,0xb9aca1,0,0,0,1.6)
+ addBox(stoneParts,.46,.18,1.50,-hw-.94,.04,doorZ,0xb2a59a,0,0,0,1.6)
+ addBox(roofParts,1.15,.10,1.76,-hw-.52,plinthH+doorH+.28,doorZ,0x484c52,0,0,.28,2.0)
+ for(const dz of [doorZ-.76,doorZ+.76]){
+  addPart(trimParts,beamGeo([-hw-.04,plinthH+doorH-.46,dz],[-hw-.92,plinthH+doorH+.16,dz],.06,.06,6),0xd8d0be)
+ }
+ // Open plank door swung cleanly inside
+ addBox(trimParts,.08,doorH-.06,doorW-.06,-hw+.62,plinthH+doorH/2,doorZ-.46,0x584434,.92)
 
- // Cream corner boards, fascia & porch posts
+ // North wall (-Z) flanking the 3.2 m canted bay opening
+ const bayBaseHalf=1.60,nFlank=hw-bayBaseHalf
+ addBox(clapParts,nFlank,wallH,.30,-hw+nFlank/2,plinthH+wallH/2,-hd+.15,0xf4eae6,0,0,0,2.2)
+ addBox(clapParts,nFlank,wallH,.30,hw-nFlank/2,plinthH+wallH/2,-hd+.15,0xf4eae6,0,0,0,2.2)
+
+ // PROJECTING 3-SIDED CANTED TURNPIKE BAY WINDOW facing Highway 64 (-Z)!
+ // Base corners: (-1.60, -hd) to (+1.60, -hd); front flat face: (-0.75, -hd-0.96) to (+0.75, -hd-0.96)
+ const bayDepth=.96,bayFrontHalf=.75,bayH=wallH-.18
+ const cheekDx=bayBaseHalf-bayFrontHalf,cheekDz=bayDepth
+ const cheekLen=hypot(cheekDx,cheekDz),cheekAng=atan2(cheekDz,cheekDx)
+ // Front flat bay wall + tall narrow toll-keeper ticket window & oak coin-tray ledge
+ addBox(clapParts,bayFrontHalf*2+.10,bayH,.22,0,plinthH+bayH/2,-hd-bayDepth,0xf6ece8,0,0,0,2.0)
+ addBox(trimParts,1.06,1.26,.12,0,plinthH+1.66,-hd-bayDepth-.11,0xdcd4c2)
+ addBox(glowParts,.86,1.06,.06,0,plinthH+1.66,-hd-bayDepth-.15,0xffd686)
+ addBox(trimParts,.045,1.08,.08,0,plinthH+1.66,-hd-bayDepth-.17,0x3c322a)
+ addBox(trimParts,.88,.045,.08,0,plinthH+1.82,-hd-bayDepth-.17,0x3c322a)
+ addBox(trimParts,.88,.045,.08,0,plinthH+1.46,-hd-bayDepth-.17,0x3c322a)
+ // Hinged oak coin-tray ledge right under the center bay ticket window!
+ addBox(trimParts,1.22,.08,.34,0,plinthH+1.00,-hd-bayDepth-.26,0x7d644c)
+ // Brass toll-gate hand-bell mounted on the NW canted bay corner post!
+ addCyl(brassParts,.13,.05,.20,-bayFrontHalf-.06,plinthH+2.10,-hd-bayDepth-.14,0xd8ae48,10)
+ addBox(ironParts,.05,.05,.24,-bayFrontHalf-.06,plinthH+2.24,-hd-bayDepth-.06,0x2a2c30)
+
+ // West & East 45-degree canted bay cheeks, each with a tall narrow watch window!
+ for(const side of [-1,1]){
+  const cx=side*(bayFrontHalf+cheekDx/2),cz=-hd-bayDepth/2
+  const ry=-side*cheekAng // outward normal points NW (side=-1) and NE (side=+1)
+  const nx=side*sin(cheekAng),nz=-cos(cheekAng)
+  addBox(clapParts,cheekLen+.08,bayH,.22,cx,plinthH+bayH/2,cz,0xf0e4e0,ry,0,0,2.0)
+  // Vertical cream trim posts framing the canted corners
+  addBox(trimParts,.14,bayH+.06,.14,side*bayFrontHalf,plinthH+bayH/2,-hd-bayDepth,0xd8d0be)
+  // Tall watch window on canted cheek so Célina sees traffic from both directions on Hwy 64!
+  addBox(trimParts,.78,1.22,.12,cx+nx*.11,plinthH+1.66,cz+nz*.11,0xdcd4c2,ry)
+  addBox(glowParts,.60,1.02,.06,cx+nx*.15,plinthH+1.66,cz+nz*.15,0xffd686,ry)
+  addBox(trimParts,.04,1.04,.08,cx+nx*.17,plinthH+1.66,cz+nz*.17,0x3c322a,ry)
+  addBox(trimParts,.62,.04,.08,cx+nx*.17,plinthH+1.66,cz+nz*.17,0x3c322a,ry)
+ }
+ // 3-faceted hipped tin cap roof crowning the canted bay!
+ {
+  const oh=.18,byTop=plinthH+bayH-.06,peak=[0,plinthH+wallH-.02,-hd+.02]
+  const pW=[-bayBaseHalf-oh,byTop,-hd+.02],pNW=[-bayFrontHalf-oh*.60,byTop,-hd-bayDepth-oh]
+  const pNE=[bayFrontHalf+oh*.60,byTop,-hd-bayDepth-oh],pE=[bayBaseHalf+oh,byTop,-hd+.02]
+  addTri(roofParts,pNE,pNW,peak,0x9ea4aa)
+  addTri(roofParts,pNW,pW,peak,0x92989e)
+  addTri(roofParts,pE,pNE,peak,0x92989e)
+  addBox(roofParts,3.06,.08,1.18,0,byTop-.02,-hd-.54,0x484c52)
+ }
+
+ // Cream corner boards around the main square toll-house body
  for(const sx of [-hw+.06,hw-.06]){
   for(const sz of [-hd+.06,hd-.06]){
-   addBox(trimParts,.18,wallH+.04,.18,sx,plinthH+wallH/2,sz,0xd8d0be)
+   addBox(trimParts,.16,wallH+.04,.16,sx,plinthH+wallH/2,sz,0xd8d0be)
   }
  }
- // Open timber door swung inward
- addBox(trimParts,doorW-.06,doorH-.06,.08,-doorW/2+.16,plinthH+doorH/2,-hd+.68,0x584434,-.95)
- for(const px of [-hw+.26,-1.18,1.18,hw-.26]){
-  addBox(trimParts,.16,wallH,.16,px,plinthH+wallH/2,-hd-2.06,0xd6cebc)
- }
- addBox(trimParts,W+.26,.18,.18,0,plinthH+wallH-.04,-hd-2.06,0xd6cebc)
- // Porch side railings
- addBox(trimParts,hw-1.35,.09,.09,-hw/2-.58,plinthH+.92,-hd-2.06,0xd4ccba)
- addBox(trimParts,hw-1.35,.09,.09,hw/2+.58,plinthH+.92,-hd-2.06,0xd4ccba)
+ // Side & rear tall narrow sash windows (east & south walls)
+ addBox(trimParts,.14,1.16,.84,hw+.02,plinthH+1.66,0,0xdcd4c2)
+ addBox(glowParts,.06,.96,.66,hw+.07,plinthH+1.66,0,0xffd482)
+ addBox(trimParts,.09,.98,.045,hw+.09,plinthH+1.66,0,0x3c322a)
+ addBox(trimParts,.09,.045,.68,hw+.09,plinthH+1.66,0,0x3c322a)
 
- // Sloping porch awning + cedar-shingle gable roof + iron stovepipe
- addBox(roofParts,W+.64,.12,2.52,0,plinthH+wallH+.14,-hd-1.16,0x54504a,0,-.18,0,2.1)
- addGableTriangles(clapParts,W,D,roofH,0,plinthH+wallH,0,0xeee2dc)
- addGableRoof(roofParts,W,D,roofH,0,plinthH+wallH,0,0x56524c,.42)
- addCyl(ironParts,.14,.15,2.45,1.65,plinthH+wallH+roofH+.38,.45,0x2a2c30,10)
- addCyl(ironParts,.25,.14,.15,1.65,plinthH+wallH+roofH+1.64,.45,0x24262a,10)
+ // STEEP 4-SIDED HIPPED SLATE ROOF + CENTRAL BRICK & GRANITE CHIMNEY AT THE PEAK!
+ addHippedRoof(roofParts,ironParts,W,D,roofH,plinthH+wallH,0xbcc2c8,.46)
+ // Central chimney rising squarely through the steep hipped apex (classic Ontario toll-house!)
+ addBox(brickParts,.92,2.15,.92,0,plinthH+wallH+roofH+.45,.15,0xd4c8be,0,0,0,1.8)
+ addBox(stoneParts,1.12,.18,1.12,0,plinthH+wallH+roofH+1.52,.15,0xb9aca1,0,0,0,1.6)
+ addCyl(ironParts,.18,.22,.48,0,plinthH+wallH+roofH+1.82,.15,0x26282c,10)
 
- // Interior toll-keeper's desk, brass coin scale, mail-pouch bin & stove (enterable!)
- addBox(trimParts,2.1,.84,.78,-1.55,plinthH+.42,-hd+.95,0x7d654b)
- addCyl(brassParts,.12,.08,.18,-1.45,plinthH+.93,-hd+.82,0xd2a84e,8)
- addBox(trimParts,.72,.62,.54,1.65,plinthH+.31,-.45,0x8b745a) // mail-pouch crate
- addBox(ironParts,.76,.74,.62,1.65,plinthH+.37,.52,0x282a2e)  // parlor wood-stove
+ // Interior toll-keeper's desk behind the bay, brass coin scale, mail-pouch bin & central stove
+ addBox(trimParts,2.0,.84,.72,0,plinthH+.42,-hd+.45,0x7d654b)
+ addCyl(brassParts,.12,.08,.18,-.35,plinthH+.93,-hd+.35,0xd2a84e,8)
+ addBox(trimParts,.72,.62,.54,1.65,plinthH+.31,.65,0x8b745a)
+ addBox(ironParts,.76,.78,.68,0,plinthH+.39,.15,0x282a2e)
+ addCyl(ironParts,.11,.11,3.2,0,plinthH+2.35,.15,0x26282c,8)
 
- // Brass toll-gate hand-bell hanging on the west porch post
- addCyl(brassParts,.14,.06,.22,-1.18,plinthH+2.10,-hd-2.20,0xd6ab48,10)
- addBox(ironParts,.05,.05,.24,-1.18,plinthH+2.24,-hd-2.12,0x2b2d30)
-
- // Mullioned glowing ledger windows (front + both sides)
- for(const wx of [-1.92,1.92]){
-  addBox(trimParts,1.12,1.12,.14,wx,plinthH+1.62,-hd-.02,0xdcd4c2)
-  addBox(glowParts,.92,.92,.06,wx,plinthH+1.62,-hd-.06,0xffd482)
-  addBox(trimParts,.05,.94,.08,wx,plinthH+1.62,-hd-.08,0x443a32)
-  addBox(trimParts,.94,.05,.08,wx,plinthH+1.62,-hd-.08,0x443a32)
- }
- // Exterior wooden toll-shelf beneath west ticket window
- addBox(trimParts,1.25,.08,.34,-1.92,plinthH+1.04,-hd-.18,0x846c54)
- for(const sx of [-hw-.02,hw+.02]){
-  addBox(trimParts,.14,1.08,1.08,sx,plinthH+1.62,.15,0xdcd4c2)
-  addBox(glowParts,.06,.88,.88,sx+(sx>0?.05:-.05),plinthH+1.62,.15,0xffd482)
- }
-
- // Bilingual fascia signboard facing Highway 64 (-Z)
- const signTex=makeCanvasTex(512,112,(ctx,SW,SH)=>{
-  ctx.fillStyle='#f0eadc';ctx.fillRect(0,0,SW,SH)
-  ctx.strokeStyle='#5c2c26';ctx.lineWidth=6;ctx.strokeRect(5,5,SW-10,SH-10)
-  ctx.fillStyle='#2c1e1a';ctx.font='bold 31px Georgia,serif';ctx.textAlign='center'
-  ctx.fillText('BARRIÈRE DE SCOLLARD',SW/2,52)
-  ctx.font='19px Georgia,serif';ctx.fillStyle='#5c322c'
-  ctx.fillText('HWY 64 CORDUROY TOLL-HOUSE · POST',SW/2,88)
+ // Weathered dark cedar tariff plaque bolted flat onto the bay apron below the window (NO cream box!)
+ const signTex=makeCanvasTex(384,96,(ctx,SW,SH)=>{
+  ctx.fillStyle='#2e241e';ctx.fillRect(0,0,SW,SH)
+  ctx.strokeStyle='#8e7c64';ctx.lineWidth=4;ctx.strokeRect(4,4,SW-8,SH-8)
+  ctx.fillStyle='#f0e6d2';ctx.font='bold 27px Georgia,serif';ctx.textAlign='center'
+  ctx.fillText('BARRIÈRE DE SCOLLARD',SW/2,42)
+  ctx.font='16px Georgia,serif';ctx.fillStyle='#d2c4aa'
+  ctx.fillText('PÉAGE ROUTE 64 · POSTE ROYALE',SW/2,74)
  })
- const signMat=new T.MeshStandardMaterial({map:signTex,roughness:.82})
- const signGeo=new T.BoxGeometry(4.3,.76,.09)
+ const signMat=new T.MeshStandardMaterial({map:signTex,roughness:.86})
+ const signGeo=new T.BoxGeometry(1.42,.44,.06)
  const signMesh=new T.Mesh(signGeo,signMat)
- signMesh.position.set(0,plinthH+wallH+.58,-hd-2.00)
+ signMesh.position.set(0,plinthH+.62,-hd-bayDepth-.14)
  signMesh.rotation.y=PI
  g.add(signMesh)
 
@@ -840,14 +950,16 @@ function drawScollardTollHouse(kit,bldg,y){
   color:0xffe4a6,emissive:0xffac42,emissiveIntensity:.35,roughness:.35,vertexColors:true
  })
  const clapMesh=new T.Mesh(mergeParts(clapParts),sharedOxbloodClapboardMat())
- const stoneMesh=new T.Mesh(mergeParts(stoneParts),sharedIronstonePlinthMat())
+ const stoneMesh=new T.Mesh(mergeParts(stoneParts),stoneMat)
+ const brickMesh=new T.Mesh(mergeParts(brickParts),sharedSmithyBrickMat())
  const trimMesh=new T.Mesh(mergeParts(trimParts),sharedDarkOakMat())
- const roofMesh=new T.Mesh(mergeParts(roofParts),sharedShingleMat())
+ const roofMesh=new T.Mesh(mergeParts(roofParts),sharedSlateShingleMat())
  const ironMesh=new T.Mesh(mergeParts(ironParts),sharedIronMat())
- const brassMesh=new T.Mesh(mergeParts(brassParts),new T.MeshStandardMaterial({color:0xffffff,roughness:.32,metalness:.84,vertexColors:true}))
+ const brassMat=new T.MeshStandardMaterial({color:0xffffff,roughness:.32,metalness:.84,vertexColors:true})
+ const brassMesh=new T.Mesh(mergeParts(brassParts),brassMat)
  const glowMesh=new T.Mesh(mergeParts(glowParts),glowMat)
- for(const m of [clapMesh,stoneMesh,trimMesh,roofMesh])m.castShadow=m.receiveShadow=true
- g.add(clapMesh,stoneMesh,trimMesh,roofMesh,ironMesh,brassMesh,glowMesh)
+ for(const m of [clapMesh,stoneMesh,brickMesh,trimMesh,roofMesh])m.castShadow=m.receiveShadow=true
+ g.add(clapMesh,stoneMesh,brickMesh,trimMesh,roofMesh,ironMesh,brassMesh,glowMesh)
  kit.root.add(g)
 
  const smokeTex=makeSoftSmokeTex(232,228,222)
@@ -862,10 +974,10 @@ function drawScollardTollHouse(kit,bldg,y){
  onKitTurn(kit,env=>{
   const wTime=env?.g?.w?.time??env?.t??0
   const night=env?.night!=null?env.night:max(0,min(1,1-(env?.day??1)*1.4))
-  glowMat.emissiveIntensity=.30+night*1.28
+  glowMat.emissiveIntensity=.30+night*1.32
   for(const p of pipePuffs){
    const u=(wTime*.11+p.phase)%1
-   p.sp.position.set(1.65+u*1.4,plinthH+wallH+roofH+1.82+u*3.2,.45+u*.6)
+   p.sp.position.set(u*1.4,plinthH+wallH+roofH+2.10+u*3.2,.15+u*.6)
    const sc=.55+u*1.45
    p.sp.scale.set(sc,sc,1)
    p.sm.opacity=sin(u*PI)*.24*(1-night*.22)
@@ -873,89 +985,104 @@ function drawScollardTollHouse(kit,bldg,y){
  })
 
  onKitClose(kit,()=>{
-  clapMesh.geometry.dispose();stoneMesh.geometry.dispose();trimMesh.geometry.dispose()
-  roofMesh.geometry.dispose();ironMesh.geometry.dispose();brassMesh.geometry.dispose()
-  brassMesh.material.dispose();glowMesh.geometry.dispose();glowMat.dispose()
+  clapMesh.geometry.dispose();stoneMesh.geometry.dispose();brickMesh.geometry.dispose()
+  trimMesh.geometry.dispose();roofMesh.geometry.dispose();ironMesh.geometry.dispose()
+  brassMesh.geometry.dispose();brassMat.dispose();glowMesh.geometry.dispose();glowMat.dispose()
   signGeo.dispose();signMat.dispose();signTex.dispose();smokeTex.dispose()
   for(const p of pipePuffs)p.sm.dispose()
  })
 }
 
-// ── Custom Building 3: Remise des Traîneaux (Open-Fronted Royal Mail Cutter Shed) ─
+// ── Custom Building 3: Remise des Traîneaux (Asymmetric Catslide Cutter Shed) ─
+// Tall open front (+Z), sweeping low catslide back slope (-Z), bare timber posts,
+// Royal Mail sleigh-cutter on oak blocks, & stacked pineLogs.js replacement poles!
 function drawScollardCutterShed(kit,bldg,y){
  bldg._yard=null
- const W=7.6,D=5.6,hw=W/2,hd=D/2,wallH=2.95,roofH=1.85,plinthH=.16
+ const W=7.6,D=5.8,hw=W/2,hd=D/2,frontH=3.35,backH=1.85,plinthH=.16
  const g=new T.Group()
  g.position.set(bldg.x,y,bldg.z)
  g.rotation.y=bldg.a||0
- const woodParts=[],cedarParts=[],roofParts=[],ironParts=[],paintParts=[]
+ const woodParts=[],pineBarkParts=[],pineEndParts=[],roofParts=[],ironParts=[],paintParts=[]
+ const pineMats=whitePineLogMaterials()
 
- // Timber sill & weathered plank floor
+ // Weathered plank floor slab
  addBox(woodParts,W,plinthH,D,0,plinthH/2,0,0x9e8f7e)
- // Three enclosed walls in warm weathered silver-cedar barnboard (readable in shade!)
- addBox(woodParts,W,wallH,.26,0,plinthH+wallH/2,-hd+.13,0xb4a490)
- addBox(woodParts,.26,wallH,D,-hw+.13,plinthH+wallH/2,0,0xac9d8a)
- addBox(woodParts,.26,wallH,D,hw-.13,plinthH+wallH/2,0,0xac9d8a)
- // Front heavy timber posts + diagonal knee braces
- for(const px of [-hw+.22,hw-.22]){
-  addBox(woodParts,.22,wallH,.22,px,plinthH+wallH/2,hd-.18,0x968572)
+ // Low rear wall (-Z) & sloped side walls matching asymmetric catslide monopitch!
+ addBox(woodParts,W,backH,.26,0,plinthH+backH/2,-hd+.13,0xb0a08c)
+ const midH=(frontH+backH)/2
+ for(const sx of [-hw+.13,hw-.13]){
+  addBox(woodParts,.26,backH,D,sx,plinthH+backH/2,0,0xa89986)
+  // Upper sloped side-wall wedge from backH (-hd) up to frontH (+hd)
+  const out=sx>0?1:-1
+  const wA=[sx+out*.13,plinthH+backH,-hd],wB=[sx+out*.13,plinthH+backH,hd],wC=[sx+out*.13,plinthH+frontH,hd]
+  if(out>0){
+   addTri(woodParts,wB,wA,wC,0xa49582)
+   addTri(woodParts,wA,wB,wC,0x8e8070)
+  }else{
+   addTri(woodParts,wA,wB,wC,0xa49582)
+   addTri(woodParts,wB,wA,wC,0x8e8070)
+  }
  }
- addBox(woodParts,W,.22,.22,0,plinthH+wallH-.08,hd-.18,0x92816e)
- addPart(woodParts,beamGeo([-hw+.24,plinthH+wallH-.95,hd-.18],[-hw+1.15,plinthH+wallH-.12,hd-.18],.08,.08,6),0x968572)
- addPart(woodParts,beamGeo([hw-.24,plinthH+wallH-.95,hd-.18],[hw-1.15,plinthH+wallH-.12,hd-.18],.08,.08,6),0x968572)
- addGableTriangles(woodParts,W,D,roofH,0,plinthH+wallH,0,0xa69682)
- addGableRoof(roofParts,W,D,roofH,0,plinthH+wallH,0,0x6e6860,.44)
+ // Tall bare cedar front posts & diagonal braces framing open front (+Z)
+ for(const px of [-hw+.22,0.95,hw-.22]){
+  addBox(woodParts,.22,frontH,.22,px,plinthH+frontH/2,hd-.18,0x8c7b68)
+ }
+ addBox(woodParts,W,.24,.24,0,plinthH+frontH-.08,hd-.18,0x887864)
+ addPart(woodParts,beamGeo([-hw+.24,plinthH+frontH-.95,hd-.18],[-hw+1.15,plinthH+frontH-.12,hd-.18],.08,.08,6),0x8c7b68)
+ addPart(woodParts,beamGeo([hw-.24,plinthH+frontH-.95,hd-.18],[hw-1.15,plinthH+frontH-.12,hd-.18],.08,.08,6),0x8c7b68)
+
+ // Long sweeping single-slope catslide roof from frontH (+hd) down to backH (-hd)!
+ const roofRun=D+1.10,roofDrop=frontH-backH,roofLen=hypot(roofRun,roofDrop),roofPitch=atan2(roofDrop,roofRun)
+ addBox(roofParts,W+.90,.14,roofLen,0,plinthH+midH+.08,0,0x6e6a64,0,-roofPitch,0,2.2)
 
  // Hero Inside Prop: Royal Mail Winter Sleigh-Cutter rolled right forward in the open bay!
- const cx=-.85,cz=.95
- // Two heavy oak shoeing blocks supporting the cutter
+ const cx=-.95,cz=.95
  addBox(woodParts,1.85,.34,.28,cx,plinthH+.17,cz-.72,0x5e4d3e)
  addBox(woodParts,1.85,.34,.28,cx,plinthH+.17,cz+.78,0x5e4d3e)
- // Twin curved ash runners shod with bright forged steel!
  for(const sx of [-.68,.68]){
   addBox(woodParts,.09,.10,2.55,cx+sx,plinthH+.42,cz,0x8a7256)
   addBox(ironParts,.10,.035,2.60,cx+sx,plinthH+.36,cz,0x5c626a)
-  // Upward-curving bow of runner (+Z)
   addPart(woodParts,beamGeo([cx+sx,plinthH+.42,cz+1.26],[cx+sx,plinthH+.92,cz+1.72],.048,.042,6),0x8a7256)
   addPart(ironParts,beamGeo([cx+sx,plinthH+.37,cz+1.28],[cx+sx,plinthH+.89,cz+1.76],.03,.025,6),0x626870)
-  // Vertical iron stanchions lifting the cutter body above runners
   for(const kz of [-.85,.05,.88]){
    addBox(ironParts,.05,.46,.05,cx+sx,plinthH+.66,cz+kz,0x2e3034)
   }
  }
- // Dark forest-green painted Royal Mail cutter body with cream trim & curved dashboard
- addBox(paintParts,1.38,.12,2.15,cx,plinthH+.92,cz-.05,0x3c6c52) // floorboard
- addBox(paintParts,1.42,.66,.12,cx,plinthH+1.28,cz-1.08,0x3c6c52) // rear backrest
- addBox(paintParts,.10,.56,2.12,cx-.66,plinthH+1.22,cz-.05,0x3c6c52) // left side panel
- addBox(paintParts,.10,.56,2.12,cx+.66,plinthH+1.22,cz-.05,0x3c6c52) // right side panel
- addBox(paintParts,1.46,.08,2.18,cx,plinthH+1.52,cz-.05,0xebe2c8)   // cream top rail
- addBox(paintParts,1.34,.54,.10,cx,plinthH+1.26,cz+1.06,0x3a2e26,0,-.22) // leather dash
- addBox(paintParts,1.22,.28,.56,cx,plinthH+1.14,cz-.62,0x4e3226)    // tufted brown leather bench
- // Long ash hitch shafts extending forward
+ addBox(paintParts,1.38,.12,2.15,cx,plinthH+.92,cz-.05,0x3c6c52)
+ addBox(paintParts,1.42,.66,.12,cx,plinthH+1.28,cz-1.08,0x3c6c52)
+ addBox(paintParts,.10,.56,2.12,cx-.66,plinthH+1.22,cz-.05,0x3c6c52)
+ addBox(paintParts,.10,.56,2.12,cx+.66,plinthH+1.22,cz-.05,0x3c6c52)
+ addBox(paintParts,1.46,.08,2.18,cx,plinthH+1.52,cz-.05,0xebe2c8)
+ addBox(paintParts,1.34,.54,.10,cx,plinthH+1.26,cz+1.06,0x3a2e26,0,-.22)
+ addBox(paintParts,1.22,.28,.56,cx,plinthH+1.14,cz-.62,0x4e3226)
  for(const sx of [-.52,.52]){
   addPart(woodParts,beamGeo([cx+sx,plinthH+.88,cz+1.12],[cx+sx*.82,plinthH+.94,cz+2.65],.038,.032,6),0x887056)
  }
 
- // Stacked dry split-cedar corduroy replacement poles on the east side of the shed!
+ // Stacked seasoned white-pine / cedar corduroy replacement logs (shared pineLogs.js!)
  for(let row=0;row<3;row++){
   for(let k=0;k<4-row;k++){
-   const px=1.95+k*.30+row*.15,py=plinthH+.16+row*.26
-   addCyl(cedarParts,.13,.14,3.4,px,py,-.25,0x928a80,8,PI/2)
+   const px=1.82+k*.36+row*.18,py=plinthH+.18+row*.31
+   addPineLog(pineBarkParts,pineEndParts,{
+    len:3.6,r0:.16,r1:.15,x:px,y:py,z:-.20,rx:PI/2,seg:10,
+    barkTint:k%2?0xdad4ca:0xccc6bc,endTint:0xf2eadc,seed:740+row*9+k
+   })
   }
  }
 
  const woodMesh=new T.Mesh(mergeParts(woodParts),sharedDarkOakMat())
- const cedarMesh=new T.Mesh(mergeParts(cedarParts),sharedCorduroyCedarMat())
- const roofMesh=new T.Mesh(mergeParts(roofParts),sharedShingleMat())
+ const barkMesh=new T.Mesh(mergeParts(pineBarkParts),pineMats.bark)
+ const endMesh=new T.Mesh(mergeParts(pineEndParts),pineMats.end)
+ const roofMesh=new T.Mesh(mergeParts(roofParts),sharedSootRoofMat())
  const ironMesh=new T.Mesh(mergeParts(ironParts),sharedIronMat())
  const paintMesh=new T.Mesh(mergeParts(paintParts),sharedPaintedWoodMat())
- for(const m of [woodMesh,cedarMesh,roofMesh,paintMesh])m.castShadow=m.receiveShadow=true
- g.add(woodMesh,cedarMesh,roofMesh,ironMesh,paintMesh)
+ for(const m of [woodMesh,barkMesh,endMesh,roofMesh,paintMesh])m.castShadow=m.receiveShadow=true
+ g.add(woodMesh,barkMesh,endMesh,roofMesh,ironMesh,paintMesh)
  kit.root.add(g)
 
  onKitClose(kit,()=>{
-  woodMesh.geometry.dispose();cedarMesh.geometry.dispose();roofMesh.geometry.dispose()
-  ironMesh.geometry.dispose();paintMesh.geometry.dispose()
+  woodMesh.geometry.dispose();barkMesh.geometry.dispose();endMesh.geometry.dispose()
+  roofMesh.geometry.dispose();ironMesh.geometry.dispose();paintMesh.geometry.dispose()
  })
 }
 
@@ -967,27 +1094,22 @@ function makeScollardCompany(kit){
  const slots=[]
  let built=false,released=false
  const specs=[
-  // Midday smithy & shoeing-apron workers
   {id:'sc-smith-1',role:'citizen',x:-5.4,z:-5.2,a:-.55,clip:'hammer',prop:'hammer',mode:'day'},
   {id:'sc-smith-2',role:'citizen',x:-9.8,z:-5.6,a:.65,clip:'idle',prop:'bucket',mode:'day'},
   {id:'sc-barrow-1',role:'citizen',path:[[-5.5,-5.2],[-1.5,-2.5],[2.4,4.2],[-1.5,-2.5]],speed:.82,clip:'barrow',prop:'wheelbarrow',mode:'day'},
   {id:'sc-spade-1',role:'citizen',x:-11.2,z:-3.2,a:1.1,clip:'dig',prop:'spade',mode:'day'},
-  // Corduroy road-mending crew along south shoulder of Highway 64 (z = -11..-12)
   {id:'sc-axe-1',role:'citizen',x:-6.8,z:-11.2,a:-.42,clip:'chop',prop:'axe',mode:'day'},
   {id:'sc-log-1',role:'citizen',path:[[5.8,8.5],[2.2,1.5],[-4.8,-9.2],[2.2,1.5]],speed:.76,clip:'shoulder',prop:'log',mode:'all'},
   {id:'sc-axe-2',role:'citizen',x:5.6,z:-10.8,a:2.4,clip:'chop',prop:'axe',mode:'day'},
-  // Toll-gate & Highway 64 roadside travellers
-  {id:'sc-toll-1',role:'citizen',x:2.6,z:-9.6,a:-1.1,clip:'tally',prop:'books',mode:'day'},
+  {id:'sc-toll-1',role:'citizen',x:2.6,z:-9.6,a:-1.1,clip:'idle',prop:'books',mode:'day'},
   {id:'sc-crate-1',role:'citizen',path:[[4.8,-6.2],[-1.4,-8.4],[-6.8,-6.4],[-1.4,-8.4]],speed:.74,clip:'crate',prop:'crate',mode:'day'},
   {id:'sc-trav-1',role:'goodwife',path:[[8.2,-11.2],[3.5,-7.2],[5.2,-3.8],[3.5,-7.2]],speed:.88,clip:'walk',prop:'handbasket',mode:'day'},
   {id:'sc-trav-2',role:'goodwife',x:3.2,z:-4.8,a:.95,clip:'idle',prop:'handbasket',mode:'all'},
   {id:'sc-pail-1',role:'goodwife',path:[[-9.6,-5.8],[-3.2,-4.4],[1.8,-5.2],[-3.2,-4.4]],speed:.78,clip:'pail',prop:'bucket',mode:'day'},
-  // Mail-Cutter Shed & yard wheelwrights
   {id:'sc-shed-1',role:'citizen',x:5.8,z:10.6,a:1.25,clip:'hammer',prop:'hammer',mode:'day'},
   {id:'sc-shed-2',role:'citizen',x:4.4,z:8.2,a:-1.85,clip:'idle',prop:'books',mode:'day'},
   {id:'sc-yard-1',role:'citizen',x:-1.8,z:3.6,a:-.65,clip:'idle',prop:'barrel',mode:'day'},
   {id:'sc-yard-2',role:'citizen',x:-11.8,z:2.4,a:1.35,clip:'idle',prop:'bucket',mode:'all'},
-  // Evening gate-watch & smithy lantern crew
   {id:'sc-eve-1',role:'citizen',x:-0.6,z:-10.8,a:-.55,clip:'idle',prop:'lantern',mode:'eve'},
   {id:'sc-eve-2',role:'citizen',path:[[-5.6,-6.2],[0.8,-8.8],[6.2,-5.6],[0.8,-8.8]],speed:.72,clip:'walk',prop:'lantern',mode:'eve'},
   {id:'sc-eve-3',role:'goodwife',x:4.6,z:-4.2,a:-1.35,clip:'idle',prop:'lantern',mode:'eve'},
@@ -1084,8 +1206,8 @@ function makeScollardCompany(kit){
  return {update,dispose}
 }
 
-// ── Hero Custom Prop: Counterweight Toll-Gate, Split-Cedar Corduroy Roadway,
-//    Outdoor Shoeing Trestle, Royal Mail Tariff Board & yard.js Ground ───────
+// ── Hero Custom Prop: Counterweight Toll-Gate, Split-Pine/Cedar Corduroy Roadway,
+//    Armel's Mud-Trapped North Bypass Ditch, Outdoor Shoeing Trestle & Tariff Post ─
 function drawScollardTollGate(kit){
  const ground=kit.ground
  const host=new T.Group()
@@ -1093,56 +1215,93 @@ function drawScollardTollGate(kit){
  kit.root.add(host)
  const disposables=[]
 
- // 1. Shared yard.js ground blending (crushed dark forge-cinder, curving wagon
- //    wheelRuts, and 3 shallow rainwater yardPools - zero beige sheet!)
  buildScollardYard(host,ground,disposables)
 
- const cedarParts=[],woodParts=[],stoneParts=[],ironParts=[],paintParts=[],brassParts=[]
+ const pineBarkParts=[],pineEndParts=[],woodParts=[],stoneParts=[],ironParts=[],paintParts=[],brassParts=[]
+ const pineMats=whitePineLogMaterials()
+ const stoneMat=graniteMasonry({vertexColors:true})
  const rng=makeRng(8971)
 
- // 2. Split-Cedar Corduroy Roadway (28 weathered silver-grey half-round logs
- //    laid flush across Highway 64 along z = -15.5 m, x = -13.5..+13.5 m!)
+ // 2. Split-Cedar / White-Pine Corduroy Roadway (54 weathered half-sunk logs
+ //    laid across Highway 64 using shared pineLogs.js - ringed ends visible at shoulders!)
  const roadZ=-15.5
  for(let i=0;i<54;i++){
   const lx=-12.8+i*.48+(rng()-.5)*.04
-  const rLog=.14+rng()*.028
+  const rLog=.14+rng()*.026
   const len=5.15+(rng()-.5)*.26
   const gy=ground(lx,roadZ)
-  // Sunk half-deep so road stays smoothly passable (+0.038 m proud of grade!)
-  const col=[0x9e968a,0x8e867c,0x847d74,0x968e82,0x7d766d][i%5]
-  addCyl(cedarParts,rLog,rLog*1.03,len,lx,gy-rLog*.72+.04,roadZ+(rng()-.5)*.07,col,8,PI/2,0,0,2.2)
+  const barkTint=[0xd2ccc2,0xc6c0b6,0xbcb6ac,0xcec8be,0xc0bab0][i%5]
+  addPineLog(pineBarkParts,pineEndParts,{
+   len,r0:rLog,r1:rLog*1.03,x:lx,y:gy-rLog*.72+.04,z:roadZ+(rng()-.5)*.07,
+   rx:PI/2,seg:8,barkTint,endTint:0xe6dcc8,seed:610+i
+  })
  }
- // North & south longitudinal cedar curb stringers holding the corduroy ends tight
+ // Longitudinal curb stringers locking the corduroy edges tight
  for(const cz of [roadZ-2.66,roadZ+2.66]){
   for(let k=0;k<3;k++){
    const sx=-8.8+k*8.8
-   addCyl(cedarParts,.15,.16,8.9,sx,ground(sx,cz)+.06,cz,0x7c756c,8,0,0,PI/2,2.4)
+   addPineLog(pineBarkParts,pineEndParts,{
+    len:8.9,r0:.15,r1:.16,x:sx,y:ground(sx,cz)+.06,z:cz,
+    rz:PI/2,seg:8,barkTint:0xbcb6ac,endTint:0xdcd2be,seed:680+k
+   })
   }
  }
 
  // 3. Heavy Timber Counterweight Toll-Gate flanking Highway 64 at x = -2.0!
  const gx=-2.0,gzS=-11.9,gzN=-19.1
  const gyS=ground(gx,gzS),gyN=ground(gx,gzN)
- // South fulcrum timber post & ironstone anchor plinth
- addBox(stoneParts,.78,.48,.78,gx,gyS+.18,gzS,0xc8ced4,0,0,0,1.6)
- addBox(woodParts,.32,2.35,.32,gx-.22,gyS+1.24,gzS,0x4e4236)
- addBox(woodParts,.32,2.35,.32,gx+.22,gyS+1.24,gzS,0x4e4236)
- addBox(woodParts,.82,.18,.38,gx,gyS+2.42,gzS,0x42382e)
- // Wrought-iron trunnion pivot straps & brass gate-bell on south fulcrum post
+ // South fulcrum timber posts seated in rugged graniteMasonry collar (zero concrete!)
+ addBox(stoneParts,.96,.38,.86,gx,gyS+.14,gzS,0xb9aca1,0,0,0,1.8)
+ addBox(woodParts,.32,2.45,.32,gx-.22,gyS+1.26,gzS,0x4e4236)
+ addBox(woodParts,.32,2.45,.32,gx+.22,gyS+1.26,gzS,0x4e4236)
+ addBox(woodParts,.84,.18,.38,gx,gyS+2.48,gzS,0x42382e)
  addBox(ironParts,.84,.10,.36,gx,gyS+1.52,gzS,0x2c2e32)
  addCyl(ironParts,.04,.04,.88,gx,gyS+1.52,gzS,0x34383e,8,0,0,PI/2)
  addCyl(brassParts,.13,.05,.20,gx+.42,gyS+2.18,gzS+.06,0xd6ab48,10)
- // North latch catch-post on far side of Highway 64
- addBox(stoneParts,.68,.44,.68,gx,gyN+.16,gzN,0xc8ced4,0,0,0,1.6)
- addBox(woodParts,.28,1.95,.28,gx,gyN+1.06,gzN,0x4e4236)
+ // North latch catch-post planted bare into earth (zero white concrete block!)
+ addBox(woodParts,.28,2.15,.28,gx,gyN+.98,gzN,0x4a3e32)
  addBox(ironParts,.34,.14,.14,gx,gyN+1.52,gzN+.12,0x2c2e32)
+
+ // 3b. Armel's Mud-Trapped North Bypass Ditch (x = -2.0, z = -20.8)!
+ //     Sunken angled corduroy logs, alder brush, taut wire + brass cowbell & crooked stake!
+ {
+  const dx=-2.0,dz=-20.8,dy=ground(dx,dz)
+  addPineLog(pineBarkParts,pineEndParts,{
+   len:2.4,r0:.13,r1:.12,x:dx-.55,y:dy+.04,z:dz-.25,rx:PI/2,ry:.35,rz:.12,
+   barkTint:0x9e988e,endTint:0xc8bfa8,seed:701
+  })
+  addPineLog(pineBarkParts,pineEndParts,{
+   len:2.0,r0:.12,r1:.11,x:dx+.65,y:dy+.02,z:dz+.30,rx:PI/2,ry:-.42,rz:-.10,
+   barkTint:0x969086,endTint:0xc4bba4,seed:702
+  })
+  // Crooked cedar brush stake & Armel's hidden cowbell trip-wire spanning north gap
+  const sx=dx+.25,sz=dz-1.25,sy=ground(sx,sz)
+  addBox(woodParts,.11,1.38,.11,sx,sy+.64,sz,0x4e4234,.14,.06,-.08)
+  addPart(ironParts,beamGeo([gx,gyN+1.10,gzN],[sx,sy+1.05,sz],.014,.014,5),0x303236)
+  // Brass cowbell hanging on the brush stake
+  addBox(brassParts,.15,.22,.11,sx-.06,sy+1.04,sz+.06,0xd2a442,.2)
+  // Crooked hand-painted cedar ditch warning plank
+  const warnTex=makeCanvasTex(256,96,(ctx,WW,WH)=>{
+   ctx.fillStyle='#3c3127';ctx.fillRect(0,0,WW,WH)
+   ctx.fillStyle='#ede2ca';ctx.font='bold 21px Georgia,serif';ctx.textAlign='center'
+   ctx.fillText('DÉTOUR INTERDIT',WW/2,38)
+   ctx.font='16px Georgia,serif';ctx.fillStyle='#d6c6a8'
+   ctx.fillText('BOUE AUX GENOUX · ARMEL',WW/2,72)
+  })
+  const warnMat=new T.MeshStandardMaterial({map:warnTex,roughness:.90})
+  const warnGeo=new T.BoxGeometry(1.18,.42,.06)
+  const warnMesh=new T.Mesh(warnGeo,warnMat)
+  warnMesh.position.set(sx+.12,sy+1.18,sz+.06)
+  warnMesh.rotation.set(0,.28,-.07)
+  host.add(warnMesh)
+  disposables.push(warnTex,warnMat,warnGeo)
+ }
 
  // Animated Counterweight Toll-Bar Pivot Group!
  const barPivot=new T.Group()
  barPivot.position.set(gx,gyS+1.52,gzS)
  host.add(barPivot)
  const barParts=[],barIron=[],barStone=[]
- // Striped red-and-cream tamarack drop-arm reaching 7.3 m north across Highway 64
  const segs=9
  for(let i=0;i<segs;i++){
   const z0=-.20-i*.80
@@ -1150,26 +1309,22 @@ function drawScollardTollGate(kit){
   const thick=.13-i*.006
   addBox(barParts,thick,thick,.81,0,0,z0-.40,col)
  }
- // South tail beam (+Z) carrying the heavy stone-ballasted timber counterweight box!
  addBox(barParts,.18,.18,1.95,0,0,.95,0x524438)
  addBox(barParts,.72,.62,.88,0,-.10,1.62,0x4e4034)
  addBox(barIron,.76,.06,.92,0,.16,1.62,0x2c2e32)
  addBox(barIron,.76,.06,.92,0,-.34,1.62,0x2c2e32)
- // Shield granite ballast stones piled visibly inside top of counterweight box!
  for(const [sx,sz,sr] of [[-.16,1.46,.18],[.15,1.52,.17],[-.06,1.76,.19],[.18,1.78,.15]]){
-  addBox(barStone,sr*1.4,sr*1.1,sr*1.3,sx,.26,sz,0xc4cad0,sx*3,.2,.1,1.4)
+  addBox(barStone,sr*1.4,sr*1.1,sr*1.3,sx,.26,sz,0xb9aca1,sx*3,.2,.1,1.4)
  }
- // Hanging brass signal lantern suspended at mid-road over Highway 64 (z = -3.65)
  addBox(barIron,.03,.24,.03,0,-.14,-3.65,0x2a2c30)
  addCyl(barIron,.12,.09,.24,0,-.32,-3.65,0x34363c,8)
  const barMesh=new T.Mesh(mergeParts(barParts),sharedPaintedWoodMat())
  const barIronMesh=new T.Mesh(mergeParts(barIron),sharedIronMat())
- const barStoneMesh=new T.Mesh(mergeParts(barStone),sharedIronstonePlinthMat())
+ const barStoneMesh=new T.Mesh(mergeParts(barStone),stoneMat)
  barMesh.castShadow=barMesh.receiveShadow=true
  barPivot.add(barMesh,barIronMesh,barStoneMesh)
  disposables.push(barMesh.geometry,barIronMesh.geometry,barStoneMesh.geometry)
 
- // Soft evening halo attached right to the toll-bar signal lantern!
  const barHalo=burning([
   ['halo',0,-.32,-3.65,1.15,.85],
   ['wick',0,-.33,-3.65,.10,.16]
@@ -1184,15 +1339,12 @@ function drawScollardTollGate(kit){
   addPart(woodParts,beamGeo([tx+sx-.18,ty,tz-.32],[tx+sx,ty+.76,tz],.06,.055,6),0x58483a)
   addPart(woodParts,beamGeo([tx+sx+.18,ty,tz+.32],[tx+sx,ty+.76,tz],.06,.055,6),0x58483a)
  }
- // Clamped bent steel runner band on trestle
  addBox(ironParts,2.05,.045,.065,tx,ty+.87,tz,0x484e56,.12)
- // Two large spoked iron-rimmed freight wagon wheels leaning against a timber post!
  const wx=-2.3,wz=-5.8,wy=ground(wx,wz)
  addCyl(woodParts,.10,.11,1.35,wx,wy+.66,wz,0x544538,8)
  for(let wIdx=0;wIdx<2;wIdx++){
   const wox=wx+.18+wIdx*.24,woy=wy+.62,woz=wz-.06+wIdx*.16
   const tilt=.22-wIdx*.08
-  // Outer iron tire + wooden felloe ring (12 segments)
   for(let k=0;k<12;k++){
    const a0=(k/12)*PI*2,a1=((k+1)/12)*PI*2
    const p0=[wox+sin(tilt)*cos(a0)*.58,woy+sin(a0)*.58,woz+cos(a0)*.58]
@@ -1205,50 +1357,55 @@ function drawScollardTollGate(kit){
   addCyl(woodParts,.09,.09,.20,wox,woy,woz,0x5a4a3a,8,0,0,PI/2)
  }
 
- // 5. Roadside Tariff Notice Board & Red Royal Mail Post-Box at (9.2, -12.0)
+ // 5. Roadside Tariff Board & Red Royal Mail Post-Box at (9.2, -12.0)
+ //    BARE weathered cedar posts planted straight into gravel (ZERO white concrete plinths!)
  const nx=9.2,nz=-12.0,ny=ground(nx,nz)
- addBox(stoneParts,.46,.32,.46,nx-1.15,ny+.14,nz,0xc4cad0,0,0,0,1.4)
- addBox(stoneParts,.46,.32,.46,nx+1.15,ny+.14,nz,0xc4cad0,0,0,0,1.4)
- addBox(woodParts,.15,2.25,.15,nx-1.15,ny+1.14,nz,0x4c4034)
- addBox(woodParts,.15,2.25,.15,nx+1.15,ny+1.14,nz,0x4c4034)
- addBox(woodParts,2.68,.16,.28,nx,ny+2.30,nz,0x42382e)
+ addBox(woodParts,.16,2.55,.16,nx-1.15,ny+1.16,nz,0x4a3e32)
+ addBox(woodParts,.16,2.55,.16,nx+1.15,ny+1.16,nz,0x4a3e32)
+ addBox(woodParts,2.76,.16,.34,nx,ny+2.36,nz,0x3e342a)
  // Red wooden Royal Mail post-box mounted on west side of notice post!
  addBox(paintParts,.42,.56,.34,nx-1.45,ny+1.32,nz,0x8c2e26)
  addBox(ironParts,.46,.07,.38,nx-1.45,ny+1.62,nz,0x2e3034)
  addBox(brassParts,.22,.05,.04,nx-1.45,ny+1.44,nz-.17,0xd8ae4e)
 
+ // Dark weathered cedar tariff board with Franco-Ontarian tariff & ditch warning (NO cream box!)
  const boardTex=makeCanvasTex(512,256,(ctx,BW,BH)=>{
-  ctx.fillStyle='#efe9da';ctx.fillRect(0,0,BW,BH)
-  ctx.strokeStyle='#4e2822';ctx.lineWidth=8;ctx.strokeRect(8,8,BW-16,BH-16)
-  ctx.fillStyle='#2a1d18';ctx.font='bold 30px Georgia,serif';ctx.textAlign='center'
-  ctx.fillText('BARRIÈRE DE SCOLLARD',BW/2,52)
-  ctx.font='bold 20px Georgia,serif';ctx.fillStyle='#6b2e26'
-  ctx.fillText('HWY 64 CORDUROY TOLL & ROYAL MAIL',BW/2,88)
-  ctx.fillStyle='#322c26';ctx.font='19px Georgia,serif'
-  ctx.fillText('HORSE: 2¢  ·  CUTTER: 4¢  ·  FREIGHT: 8¢',BW/2,142)
-  ctx.fillText('ROYAL MAIL & DOCTOR PASS FREE',BW/2,178)
-  ctx.fillStyle='#5c5044';ctx.font='italic 17px Georgia,serif'
-  ctx.fillText('Mail Smithy open dawn to dusk for runners & tires',BW/2,220)
+  ctx.fillStyle='#2f2620';ctx.fillRect(0,0,BW,BH)
+  for(let y=0;y<BH;y+=16){
+   ctx.fillStyle='rgba(16,12,10,0.22)';ctx.fillRect(0,y,BW,2)
+  }
+  ctx.strokeStyle='#96846c';ctx.lineWidth=6;ctx.strokeRect(8,8,BW-16,BH-16)
+  ctx.fillStyle='#f4ead6';ctx.font='bold 29px Georgia,serif';ctx.textAlign='center'
+  ctx.fillText('BARRIÈRE DE SCOLLARD',BW/2,48)
+  ctx.font='bold 18px Georgia,serif';ctx.fillStyle='#d8a878'
+  ctx.fillText('PÉAGE ROUTE 64 · MALLE ROYALE',BW/2,82)
+  ctx.fillStyle='#eae0cc';ctx.font='18px Georgia,serif'
+  ctx.fillText('À PIED: GRATIS · CHEVAL: 1¢ · MOTEUR: 3¢',BW/2,132)
+  ctx.fillText('MALLE ROYALE & DOCTEUR: FRANC',BW/2,168)
+  ctx.fillStyle='#cfc0a4';ctx.font='italic 16px Georgia,serif'
+  ctx.fillText('Attention au fossé nord pour les malins!',BW/2,214)
  })
- const boardMat=new T.MeshStandardMaterial({map:boardTex,roughness:.84})
+ const boardMat=new T.MeshStandardMaterial({map:boardTex,roughness:.88})
  const boardGeo=new T.BoxGeometry(2.26,1.12,.09)
  const boardMesh=new T.Mesh(boardGeo,boardMat)
- boardMesh.position.set(nx,ny+1.52,nz)
- boardMesh.rotation.y=PI // face -Z toward Highway 64
+ boardMesh.position.set(nx,ny+1.58,nz)
+ boardMesh.rotation.y=PI
  host.add(boardMesh)
  disposables.push(boardTex,boardMat,boardGeo)
 
- const cedarMesh=new T.Mesh(mergeParts(cedarParts),sharedCorduroyCedarMat())
+ const barkMesh=new T.Mesh(mergeParts(pineBarkParts),pineMats.bark)
+ const endMesh=new T.Mesh(mergeParts(pineEndParts),pineMats.end)
  const woodMesh=new T.Mesh(mergeParts(woodParts),sharedDarkOakMat())
- const stoneMesh=new T.Mesh(mergeParts(stoneParts),sharedIronstonePlinthMat())
+ const stoneMesh=new T.Mesh(mergeParts(stoneParts),stoneMat)
  const ironMesh=new T.Mesh(mergeParts(ironParts),sharedIronMat())
  const paintMesh=new T.Mesh(mergeParts(paintParts),sharedPaintedWoodMat())
- const brassMesh=new T.Mesh(mergeParts(brassParts),new T.MeshStandardMaterial({color:0xffffff,roughness:.32,metalness:.84,vertexColors:true}))
- for(const m of [cedarMesh,woodMesh,stoneMesh,paintMesh])m.castShadow=m.receiveShadow=true
- host.add(cedarMesh,woodMesh,stoneMesh,ironMesh,paintMesh,brassMesh)
+ const brassMat=new T.MeshStandardMaterial({color:0xffffff,roughness:.32,metalness:.84,vertexColors:true})
+ const brassMesh=new T.Mesh(mergeParts(brassParts),brassMat)
+ for(const m of [barkMesh,endMesh,woodMesh,stoneMesh,paintMesh])m.castShadow=m.receiveShadow=true
+ host.add(barkMesh,endMesh,woodMesh,stoneMesh,ironMesh,paintMesh,brassMesh)
  disposables.push(
-  cedarMesh.geometry,woodMesh.geometry,stoneMesh.geometry,
-  ironMesh.geometry,paintMesh.geometry,brassMesh.geometry,brassMesh.material
+  barkMesh.geometry,endMesh.geometry,woodMesh.geometry,stoneMesh.geometry,
+  ironMesh.geometry,paintMesh.geometry,brassMesh.geometry,brassMat
  )
 
  // 6. Warm Evening Ground Glow Pools & Soft burning() Lantern Halos!
@@ -1264,9 +1421,9 @@ function drawScollardTollGate(kit){
  })
  const glowPoolGeos=[]
  for(const [px,pz,pw,pd] of [
-  [-7.5,-3.2,12.0,11.0], // Mail Smithy open forge-arch spill!
+  [-7.5,-3.2,13.0,11.5], // Wide open Mail Smithy forge spill!
   [-2.0,-14.8,11.0,9.5], // Highway 64 toll-gate signal lantern pool
-  [7.2,-4.2,9.5,8.8],    // Toll-house porch lamp
+  [6.8,-4.2,9.5,8.8],    // Toll-house canted bay window glow
   [-2.4,-4.6,9.5,8.5]    // Smithy yard post-lantern
  ]){
   const pg=new T.PlaneGeometry(pw,pd,6,6)
@@ -1289,16 +1446,15 @@ function drawScollardTollGate(kit){
   ['wick',1.4,ground(1.4,-11.4)+2.93,-11.4,.11,.17],
   ['halo',-2.4,ground(-2.4,-4.6)+2.95,-4.6,1.25,.85],
   ['wick',-2.4,ground(-2.4,-4.6)+2.93,-4.6,.11,.17],
-  ['halo',-5.62,ground(-5.62,-4.08)+2.90,-4.08,1.15,.85],
-  ['wick',-5.62,ground(-5.62,-4.08)+2.88,-4.08,.10,.16]
+  ['halo',-5.12,ground(-5.12,-3.02)+2.82,-3.02,1.15,.85],
+  ['wick',-5.12,ground(-5.12,-3.02)+2.80,-3.02,.10,.16]
  ])
  haloMesh.visible=false
  host.add(haloMesh)
 
- // Site-local evening lights (toll-gate crossing + yard fill + toll-house porch)
  const gateLight={x:-2.0,y:ground(-2.0,-15.5)+3.2,z:-15.5,colour:0xffb454,power:22,reach:24,on:g2=>(g2?.day??1)<.74?1:0}
  const yardLight={x:1.5,y:ground(1.5,-5.5)+3.3,z:-5.5,colour:0xffbc62,power:18,reach:24,on:g2=>(g2?.day??1)<.74?1:0}
- const tollLight={x:7.2,y:ground(7.2,-4.0)+2.9,z:-4.0,colour:0xffb252,power:15,reach:20,on:g2=>(g2?.day??1)<.74?1:0}
+ const tollLight={x:6.8,y:ground(6.8,-4.2)+2.9,z:-4.2,colour:0xffb252,power:15,reach:20,on:g2=>(g2?.day??1)<.74?1:0}
  kit.lights.push(gateLight,yardLight,tollLight)
 
  let gateHoldUntil=0
@@ -1306,26 +1462,25 @@ function drawScollardTollGate(kit){
  if(kit.onEvent){
   kit.onEvent(ev=>{
    const id=ev?.id||ev?.doing||''
-   if(id==='raise-toll-bar')gateHoldUntil=performance.now()*.001+20
+   if((id==='raise-toll-bar'&&ev?.barOpens!==false)||(id==='bluff-toll-gate'&&ev?.barOpens===true)){
+    gateHoldUntil=performance.now()*.001+22
+   }
   })
  }
 
  const company=makeScollardCompany(kit)
- const gateWorld=kit.toWorld(gx,roadZ)
 
  onKitTurn(kit,env=>{
   const wTime=env?.g?.w?.time??env?.t??0
   const now=performance.now()*.001
   const night=env?.night!=null?env.night:max(0,min(1,1-(env?.day??1)*1.4))
 
-  // Smoothly open the Highway 64 counterweight toll-bar when player approaches
-  // within 8.5 m OR pulls the counterweight rope!
-  const walk=env?.g?.walker
-  const nearGate=walk?hypot(walk.x-gateWorld.x,walk.z-gateWorld.z)<8.5:false
-  const targetOpen=(now<gateHoldUntil||nearGate)?1:0
+  // Toll-bar stays lowered across Highway 64 until the player settles the toll
+  // or shows Royal Mail credentials (shared server state OR local event)!
+  const srvOpen=(env?.g?.w?.province?.sites?.state?.[SCOLLARD_ID+'.tollOpen']??0)>wTime
+  const targetOpen=(now<gateHoldUntil||srvOpen)?1:0
   gateLift+=(targetOpen-gateLift)*.08
   const st=scollardTollState(wTime,gateLift,0)
-  // Rotate bar upward around +X (so the -Z road arm lifts cleanly into the sky!)
   barPivot.rotation.x=-st.barAngle
 
   const eveGlow=night>.10?min(1,(night-.10)/.35):0
@@ -1349,8 +1504,8 @@ function drawScollardTollGate(kit){
 export function distantScollardTollSmithy(b,s){
  if(s.id!==SCOLLARD_ID)return
  const m=b.at(0,0,0,0)
- // Dark brick forge chimney silhouette + Highway 64 toll-gate post
- m.box('rock',0x583c34,-9.4,4.2,2.7,1.4,6.4,1.4)
+ // Tall tapered granite+brick forge chimney silhouette + Highway 64 toll-gate post
+ m.box('granite',0xb9aca1,-9.6,4.5,2.7,1.5,7.4,1.5)
  m.box('oak',0x7a4238,-2.0,1.6,-15.5,0.4,1.4,7.4)
 }
 

@@ -83,7 +83,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
    const k=e.target.closest('[data-hold]')?.dataset.hold;if(!k)return
    g.sound?.play('page',.5);turnNo++
    if(k==='x'){leave();return resume()}
-   if(k.startsWith('extra/')){leave();return extra[+k.slice(6)].open(speaker)}
+   if(k.startsWith('extra/')){const action=extra[+k.slice(6)];if(!action.stay)leave();return action.open(speaker)}
    if(k==='trade'){const id=open;leave();return counter(id)}
    if(k==='point'){leave();sending={hold:open,id:picked,name:firstOf(q),q};g.sound?.say(replies.tree[0],{voice:holdVoice(q),rank:3});resume();note(firstOf(q)+' is waiting. Look at a tree or a rock and press E.');return}
    if(k.startsWith('job/')){send('hold',{hold:open,op:'assign',id:picked,to:+k.slice(4)});return say('job')}
@@ -361,7 +361,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
  // What can be planned here, by what it is for, with what is wanted and what has to wait.
  function shelves(){
   const h=at(),t=h&&state(h),goals=h?goalsOf(t,h.grade):[],card=k=>{
-   const role=roleOf(k),lock=pieces[k]?'':h&&(role?.grade||0)>h.grade?'When it is a '+grades[role.grade].name.toLowerCase():!h&&works[k]&&!works[k].capacity&&k!=='camp'?'Light a fire first':''
+   const role=roleOf(k),lock=pieces[k]||Number.isFinite(g.survey?.ghost?.mine)&&['lamp','gardenBench'].includes(k)?'':h&&(role?.grade||0)>h.grade?'When it is a '+grades[role.grade].name.toLowerCase():!h&&works[k]&&!works[k].capacity&&k!=='camp'?'Light a fire first':''
    return {kind:k,lock,want:goals.some(o=>o.kind===k&&!o.ok),n:h?t.builds.filter(b=>b.kind===k).length:0}
   }
   return [...(h?[]:['found']),'home','work','comfort','guard','wood'].map(id=>({id,name:id==='wood'?'Carpentry':groups[id],items:(id==='wood'?Object.keys(pieces).filter(k=>k!=='deck'):order.filter(k=>groupOf(k)===id)).map(card)}))
