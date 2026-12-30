@@ -1,0 +1,35 @@
+// Invented. The haulage track runs in a straight line from the Split Pines'
+// yard to a second portal in the woods. Two stopes open off that decline.
+const dx=Math.sin(1.3225),dz=-Math.cos(1.3225)
+const at=(s,y,u=0)=>[dx*s-dz*u,y,dz*s+dx*u]
+function mouth(id,s,sign,lip){
+ const [x,y,z]=at(s,0)
+ return {id,kind:'arch',x,y,z,dir:[sign*dx,sign*dz],w:1.95,d:3.5,floor:[lip,-3.3],h:3.3,brow:1.9,seed:s*2,timber:true}
+}
+function room(s,u){
+ const [x,y,z]=at(s,-6,u)
+ return {x,y,z,rx:4.3,rz:4.1,h:4,shape:'stope',rough:.42,wet:.23}
+}
+const drift=path=>({r:2,h:3.4,shape:'mine',timber:true,path})
+export default {
+ id:'secondShaft',name:'The Second Shaft',kind:'Old mine',x:-29022,y:4.25,z:2469,
+ text:'The Split Pines hide their winter stores below the cart track. Follow the rails to the yard or take the back way out into the trees.',
+ bounds:[8,-10,-25,52,6,25],
+ mouths:[mouth('yard',14.5,1,-.13),mouth('woods',41.5,-1,-.43)],
+ passages:[
+  drift([at(17.6,-3.3),at(24,-6),at(32,-6),at(38.4,-3.3)]),
+  drift([at(24,-6),at(25,-6,9)]),
+  drift([at(31,-6),at(31,-6,-8)])
+ ],
+ rooms:[room(25,9),room(31,-8)],
+ lamps:[
+  {id:'yard',kind:'lantern',at:at(19,-2.2,-1.37),lit:true},
+  {id:'stores',kind:'lantern',at:at(25,-4.5,6),lit:true},
+  {id:'pay',kind:'lantern',at:at(30,-4.5,-6),lit:true},
+  {id:'woods',kind:'lantern',at:at(37,-2.3,1.37),lit:true}
+ ],
+ things:[
+  {id:'rations',kind:'chest',at:at(25,-6,10),label:'Open the biscuit tin',text:'Ship’s biscuit, lamp oil and two rather oily bandages.',give:{food:8,oil:1,dressing:2},once:'player'},
+  {id:'pay',kind:'chest',at:at(31,-6,-9),label:'Lift the false bottom',text:'The pay for six crews. All six signed with the same thumb.',give:{gold:36,ore:5,powder:3},once:'cycle'}
+ ]
+}

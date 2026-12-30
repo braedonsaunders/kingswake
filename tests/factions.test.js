@@ -163,3 +163,25 @@ test('a swimmer can board the Red Sluice jetty and reach the yard through a gap'
  }
  assert.ok(!p.swim&&p.y>0)
 })
+
+test('both portals and the two underground rooms of the Second Shaft connect on foot',()=>{
+ const world=new World(),c=byRoad.get('den-mine'),v=world.w.province
+ const p={...campPoint(c,0,-9),y:4.25}
+ const to=(s,u=0)=>{
+  const {x,z}=campPoint(c,u,-s)
+  assert.ok(walkable(world.atlas,p,x,z,v,false),'shaft '+[s,u,p.y])
+ }
+ for(let i=90;i<=470;i++){
+  to(i/10)
+  if(i===250||i===310){
+   const side=i===250?1:-1
+   for(let j=1;j<=90;j++)to(i/10,side*j/10)
+   assert.equal(p.cave,'secondShaft')
+   assert.ok(p.y<0)
+   for(let j=89;j>=0;j--)to(i/10,side*j/10)
+  }
+ }
+ assert.ok(!p.cave&&p.y>3)
+ for(let i=469;i>=90;i--)to(i/10)
+ assert.ok(!p.cave&&p.y>4)
+})
