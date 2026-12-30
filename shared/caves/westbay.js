@@ -36,10 +36,10 @@ export default {
   {r:2.2,h:2.45,shape:'mine',timber:true,path:[[-18,-11.5,50],[-18,-13.7,55],[-18,-13.7,66],[-18,-11.5,72]]},
   {r:2.1,h:3.3,shape:'mine',timber:true,path:[[-18,-11.5,72],[-14,-13.5,83],[-6,-15.0,91]]},
   // Level 2 Collapsed Ore Seam shortcut (sealed by blastable rock wall) down to Stope Overlook.
-  {r:2.3,h:3.5,shape:'mine',timber:true,path:[[10,-11.5,72],[3,-11.5,81],[0,-15.0,91]]},
+  {r:2.3,h:3.5,shape:'mine',timber:true,path:[[10,-11.5,72],[3,-11.5,81],[0.5,-15.0,88.6],[0,-15.0,91]]},
   // Stope Overlook gallery & east timbered descent ramp down to Level 3 stope floor.
   {r:2.6,h:4.2,shape:'mine',timber:true,path:[[-6,-15.0,91],[4,-15.0,91]]},
-  {r:2.4,h:3.8,shape:'mine',timber:true,path:[[4,-15.0,91],[13,-17.5,96],[13,-20.5,106],[7,-20.5,108]]},
+  {r:2.4,h:3.8,shape:'mine',timber:true,path:[[4,-15.0,91],[12,-15.0,88],[17.5,-17.8,94],[17.5,-20.5,104],[11,-20.5,106]]},
   // Level 3 Winch Bottom Drift leading from hoist shaft straight into the west stope.
   {r:2.3,h:3.6,shape:'mine',timber:true,path:[[-10,-20.5,47.5],[-10,-20.5,76],[-10,-20.5,96],[-6,-20.5,102]]}
  ],
