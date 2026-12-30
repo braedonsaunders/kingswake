@@ -132,6 +132,9 @@ export function coasts(scene,chart,quality,sky,renderer){
  const firepit=new T.Vector4(1e5,1e5,1,0)
  const roads=roadMap(),net=topology(n)
  roads.uniforms.rutWet={value:0}
+ const stride=new T.Vector2()
+ roads.uniforms.stride={value:stride}
+ let eyeX,eyeZ
  const mat=shoreMaterial(firepit,roads,sky),show=landTiles(scene,renderer,n,net,firepit,roads,sky)
  const send=coastBuilder((chart.source||chart).country,n,net.edge)
  const root=new T.Group()
@@ -216,6 +219,9 @@ export function coasts(scene,chart,quality,sky,renderer){
   return true
  }
  function refresh(x,z,initial=false,up=0,digging=false){
+  // Measure travel between frames, even when no tiles need refreshing.
+  if(eyeX!==undefined)stride.set(Math.abs(x-eyeX),Math.abs(z-eyeZ))
+  eyeX=x;eyeZ=z
   // Sample the passing shower even when we have just arrived.
   const now=sky.drift.value
   roads.uniforms.rutWet.value=Math.max(sky.rain.value,.8*weatherAt(now-66,x,z).rain,.42*weatherAt(now-132,x,z).rain)

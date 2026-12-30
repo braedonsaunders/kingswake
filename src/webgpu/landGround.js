@@ -53,6 +53,7 @@ export function shoreMaterial(pit,roads,sky,tiles){
  const mat=new MeshStandardMaterial({roughness:1})
  mat.defines.KW_BANK=1
  const firepit=uniform(pit),frost=uniform(exposure().value),dryGrass=live(meadow),rutWet=live(roads.uniforms.rutWet)
+ const stride=uniform(roads.uniforms.stride.value)
  const {vault}=skyLight(sky),holes=uniformArray(cuts),axes=uniformArray(cutDirs)
  const minerals=stoneMaps().minerals.value,mineral=p=>texture(minerals,p)
  earthMaps()
@@ -224,14 +225,19 @@ export function shoreMaterial(pit,roads,sky,tiles){
   const across=fract(crops.mul(7)).lessThan(.5)
   const turn=select(across,near.x,near.z)
   const phase=turn.mul(8.2).add(select(across,origin.x,origin.z).mul(8.2).mod(2*Math.PI))
-  const rows=mix(add(.5,mul(.5,sin(phase))),.5,smoothstep(35,110,range)).toVar()
+  // At 8.2 radians per metre, half a row is 38 cm. Average over the
+  // rows when a pixel or a flying eye crosses that much in a frame.
+  // Differentiate both axes before the choice changes at a lot line.
+  const width=fwidth(near.xz).max(stride)
+  const visible=sub(1,smoothstep(.09,.38,select(across,width.x,width.y))).mul(sub(1,smoothstep(35,110,range))).toVar()
+  const rows=sin(phase).mul(.5,visible).add(.5).toVar()
   const ploughed=step(.82,crops).toVar()
   const stubble=step(crops,.32).toVar()
   const wheaten=step(crops,.56).sub(stubble).toVar()
   const blooming=step(crops,.66).mul(step(.56,crops)).toVar()
   const line=sub(1,smoothstep(.006,.016,abs(fract(p.x.div(182).add(mul(.13,sin(p.z.mul(.004)))).add(.5)).sub(.5)))).toVar()
   // Every second line across is a road: two ruts, and grass where the horse walks.
-  const road=abs(p.z.sub(mul(820,floor(p.z.div(820).add(.5))))).add(mul(.35,broad.r.sub(.5))).add(mul(.3,needles.r.sub(.5)).mul(step(range,60))).toVar()
+  const road=abs(p.z.sub(mul(820,floor(p.z.div(820).add(.5))))).add(mul(.35,broad.r.sub(.5))).add(mul(.3,needles.r.sub(.5)).mul(sub(1,smoothstep(38,68,range)))).toVar()
   const furrow=crop.mul(sub(1,smoothstep(.24,.44,abs(road.sub(.84))))).mul(left).mul(sub(1,smoothstep(60,240,range).mul(.35))).toVar()
   const lane_=crop.mul(sub(1,smoothstep(1.9,3.1,road))).mul(left).toVar()
   ploughed.mulAssign(sub(1,smoothstep(3.6,2.6,road)))
@@ -265,18 +271,17 @@ export function shoreMaterial(pit,roads,sky,tiles){
   soilEnd()
   If(turned.greaterThan(.01),()=>{
    // Turned earth: a crest and a trench every two feet, and the light on one side of each.
-   const fade_=sub(1,smoothstep(.12,.42,fwidth(turn))).toVar()
    const sunside=vec2(.6).toVar()
    const sunF=sunDir.toVar()
    sunside.assign(vec2(select(fract(crops.mul(7)).lessThan(.5),sunF.x,sunF.z).div(max(.25,sunF.y)),sunF.y))
    const lumps=mineral(uv(1.9).add(.31)).toVar()
-   const clod=needles.r.sub(.5).mul(.8).add(mid.g.sub(.5).mul(.5)).add(needles.a.sub(.5).mul(.6)).add(lumps.r.sub(.5).mul(.9).mul(fade_)).toVar()
+   const clod=needles.r.sub(.5).mul(.8).add(mid.g.sub(.5).mul(.5)).add(needles.a.sub(.5).mul(.6)).add(lumps.r.sub(.5).mul(.9).mul(visible)).toVar()
    const w0=phase.add(clod.mul(1.6)).toVar()
    const crest=add(.5,mul(.5,sin(w0))).add(clod.mul(.55)).toVar()
    const crest1=add(.5,mul(.5,sin(w0.add(mul(.9,sign(sunside.x)))))).add(clod.mul(.4)).toVar()
    const relief=clamp(add(1,crest.sub(crest1).mul(clamp(abs(sunside.x),.35,1.6)).mul(1.1)),.35,1.7).mul(mix(.5,1.15,smoothstep(.05,.75,crest))).toVar()
-   const loam=mix(vec3(.062,.04,.026),vec3(.15,.105,.068),smoothstep(.2,.95,crest.add(mul(.25,mid.b.sub(.5))))).mul(add(.55,mul(.5,needles.g)).add(mul(.45,mix(.5,smoothstep(.3,.7,lumps.g),fade_)))).toVar()
-   soilC.assign(mix(soilC,loam.mul(mix(1,relief,fade_)),turned.mul(.93).mul(sub(1,steep))))
+   const loam=mix(vec3(.062,.04,.026),vec3(.15,.105,.068),smoothstep(.2,.95,mix(.5,crest,visible).add(mul(.25,mid.b.sub(.5))))).mul(add(.55,mul(.5,needles.g)).add(mul(.45,mix(.5,smoothstep(.3,.7,lumps.g),visible)))).toVar()
+   soilC.assign(mix(soilC,loam.mul(mix(1,relief,visible)),turned.mul(.93).mul(sub(1,steep))))
   })
   soilC.assign(mix(soilC,mix(vec3(.1,.115,.038),vec3(.17,.15,.065),mid.g).mul(add(.6,mul(.8,needles.g))),lane_.mul(.8)))
   soilC.assign(mix(soilC,mix(vec3(.21,.16,.108),vec3(.14,.1,.066),smoothstep(.45,.6,mid.b)).mul(add(.62,mul(.76,needles.b))),furrow.mul(.94)))

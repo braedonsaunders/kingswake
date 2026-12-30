@@ -147,7 +147,8 @@ export function groveCell(chart,i,j,within){
  const key=i+16384+(j+16384)*32768
  const id=key.toString(36)
  const v=at(j+375,i),chance=at(i,j-94),angle=6.2831853*at(i+4,j-327)
- const cover=.52*field(x*.012,z*.012)+.48*field(x*.049,z*.049)
+ const local=field(x*.049,z*.049)
+ const cover=.52*field(x*.012,z*.012)+.48*local
  let bank=min(1,max(0,(y-.41)*1.21))
  const c=chart.country
  if(c){
@@ -198,9 +199,12 @@ export function groveCell(chart,i,j,within){
   const shore=edgeM<19?shoreKind(c,x,z):null
   const ledge=shore!==null&&shore<2
   if(ledge){
-   bank=max(bank,min(1,(y-.17)*1.65))
-   const wood=min(1,max(0,(edgeM-5)*.14))
-   p=max(p,(kind===8?.095+.38*wood:.21+.4*wood)+.62*(cover-.29))
+   bank=max(bank,min(1,(y-.17)*2.1))
+   // The first rank follows folds in the stone. Fewer saplings
+   // survive the spray on the lower ledges.
+   const wood=min(1,max(0,(edgeM+17*local-9)*.14))
+   const crowns=(kind===8?.13:.24)+.57*wood+.39*(v-.5)+.31*(cover-.4)
+   p=max(p,crowns*min(1,.4+.3*y))
   }
   if(chance<bank*min(.94,max(0,p))+m[1]*.006){
    if(nearSite&&lean(chart,x,z)>1.9)return null
