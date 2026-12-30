@@ -173,6 +173,13 @@ var<workgroup> joints:array<Pair,64>;
  }else if(kind==7u){
   p=stepBird(p,a.live,a.capAt,a.room.xyz);old=stepBird(old,a.was,a.capAt,a.room.xyz);
  }
+ if((a.live.w!=0.||a.was.w!=0.)&&(kind==0u||kind==4u)&&part.x>1.5&&part.x<254.5&&p.y<.08){
+  // Hems trail the leg, then swing through as the foot comes to rest.
+  // The same displacement on the last pose belongs in the velocity pass.
+  let hem=smoothstep(.08,.44,-p.y)*(1.-smoothstep(.58,.92,-p.y))*(1.-smoothstep(0.,170.,part.w));
+  let swing=vec3f(.007,0.,sign(p.x)*.023)*hem;
+  p+=swing*a.live.w;old+=swing*a.was.w;
+ }
  let world=(pair.now*vec4f(p,1)).xyz;
  let last=(pair.last*vec4f(old,1)).xyz;
  let n=(pair.now*vec4f(unpack4x8snorm(v.normal).xyz,0)).xyz;

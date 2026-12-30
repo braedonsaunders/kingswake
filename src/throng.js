@@ -20,10 +20,13 @@ import {makePerson} from './people.js'
 import {acts,errand,violin} from './errands.js'
 import {present,dyed} from './figures.js'
 import {packed,complete} from './wardrobe.js'
-import {warmHat,hatFor,rack,capAll,capNo,crownOf,setOf,wearHat} from './hats.js'
+import {lightData} from './webgpu/lightField.js'
+import {warmHat,hatFor,hatWeather,rack,capAll,capNo,crownOf,setOf,wearHat} from './hats.js'
 import {single,has} from './props.js'
 import {coatOf} from './beasts.js'
-import {warmPlane} from './dealers.js'
+import {catCoat} from './cat.js'
+import {dogCoat} from './dog.js'
+import {coated,warmPlane} from './dealers.js'
 import {makeCarried} from './carried.js'
 import {attend,partsOf,chooseGesture} from './greetings.js'
 import {pace} from './optics.js'
@@ -154,6 +157,7 @@ const book={get bones(){return ledger()},laneWidth:LANE,now:crowdClock,last:prev
 // which way it then lies. A figure faces -z, and an arm that hangs down is -y.
 const R=0,L=1,CHEST=2,HEAD=3,palms=[[0,-.085,0],[0,-.085,0],[0,0,0],[0,0,0]]
 const grips={
+ netting:{on:CHEST,at:[0,.11,-.34]},pipe:{},pitcher:{of:'tankard',hold:[0,.08,0],at:[0,0,-.06],turn:[-1.4,-PI/2,0]},
  mallet:{on:L,hold:[0,.08,0],turn:[-1.2,0,0],also:'caulker'},caulker:{on:R,hold:[0,.1,0],turn:[-PI/2,0,0]},
  axe:{hold:[0,.4,-.06],turn:[-2.3,0,0],s:1.15},pick:{hold:[0,.45,0],turn:[-2.3,PI/2,0]},hammer:{hold:[0,.07,0],turn:[-1.75,PI/2,0],s:1.1},spade:{hold:[0,.74,0],turn:[-.95,0,0],s:1.12},broom:{hold:[0,1.27,0],turn:[-1.12,0,0]},
  saw:{hold:[0,.09,-.24],turn:[1.2,0,0]},pan:{hold:[0,.02,-.17],turn:[1.05,0,0]},pitchfork:{hold:[0,.83,0],turn:[-.54,0,0]},hoe:{hold:[0,1.06,0],turn:[-1.12,0,0]},scythe:{hold:[0,1.06,0],turn:[-1.1,0,0]},rod:{hold:[0,.22,0],turn:[-2.1,0,0]},
@@ -166,15 +170,28 @@ const grips={
 }
 for(const name of rack)grips['hat_'+name]={on:HEAD,fit:setOf(name)}
 // The few tools the library has no model of.
+const basketCloth=new T.MeshStandardMaterial({name:'Wicker',vertexColors:true,roughness:.82,side:T.DoubleSide})
+const iron=new T.MeshStandardMaterial({name:'Tool',vertexColors:true,roughness:.78})
 const made=new Map(),wood=[.19,.115,.062],ash=[.31,.215,.125],steel=[.2,.21,.225]
 function shape(name){
  if(made.has(name))return made.get(name)
- if(name==='handbasket'){const g=wicker();g.computeBoundingSphere();g.computeBoundingBox();g.userData.shared=true;made.set(name,{g,m:new T.MeshStandardMaterial({name:'Wicker',vertexColors:true,roughness:.82,side:T.DoubleSide})});return made.get(name)}
+ if(name==='handbasket'){const g=wicker();g.computeBoundingSphere();g.computeBoundingBox();g.userData.shared=true;made.set(name,{g,m:basketCloth});return made.get(name)}
  if(name==='log'||name==='plank'){const g=name==='log'?logShape():plankShape();g.computeBoundingSphere();g.computeBoundingBox();g.userData.shared=true;made.set(name,{g,m:timberSkin().material});return made.get(name)}
  const parts=[],put=(g,c,m)=>{const n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++){const k=.86+.28*((i*7919%97)/97);a.set([c[0]*k,c[1]*k,c[2]*k],i*3)}g.setAttribute('color',new T.BufferAttribute(a,3));g.deleteAttribute('uv');if(m)g.applyMatrix4(m);parts.push(g.index?g.toNonIndexed():g)}
  const rod=(a,b,r,R,c,n=7)=>{const p=new T.Vector3(...a),q=new T.Vector3(...b),d=q.clone().sub(p),g=new T.CylinderGeometry(R,r,d.length(),n);put(g,c,new T.Matrix4().compose(p.add(q).multiplyScalar(.5),new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.normalize()),new T.Vector3(1,1,1)))}
  const box=(x,y,z,w,h,d,c,turn=[0,0,0])=>put(new T.BoxGeometry(w,h,d),c,new T.Matrix4().compose(new T.Vector3(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(...turn)),new T.Vector3(1,1,1)))
- if(name==='pitchfork'){
+ if(name==='netting'){
+  const cord=[.18,.128,.072],knot=(i,j)=>[(i-3)*.044+(j%2)*.018,-j*.053-.026*sin(i*.52),.036*sin(j*.82)]
+  for(let i=0;i<7;i++)for(let j=0;j<6;j++){
+   if(i<6)rod(knot(i,j),knot(i+1,j),.0017,.0017,cord,4)
+   if(j<5)rod(knot(i,j),knot(i,j+1),.0017,.0017,cord,4)
+  }
+  for(const i of [0,3,6])box(...knot(i,0),.032,.014,.014,ash)
+ }else if(name==='pipe'){
+  rod([0,0,0],[0,-.115,0],.006,.003,wood)
+  rod([0,0,.016],[0,0,-.039],.014,.021,wood)
+  rod([0,0,-.039],[0,0,-.04],.015,.015,[.023,.009,.005])
+ }else if(name==='pitchfork'){
   rod([0,0,0],[0,1.56,0],.022,.017,ash)
   box(0,1.56,0,.32,.03,.024,steel)
   for(const x of [-.145,0,.145])rod([x,1.56,0],[x,1.92,-.046],.014,.002,steel)
@@ -198,7 +215,7 @@ function shape(name){
  const count=parts.reduce((n,g)=>n+g.attributes.position.count,0),g=new T.BufferGeometry()
  for(const [k,w] of [['position',3],['normal',3],['color',3]]){const a=new Float32Array(count*w);let o=0;for(const p of parts){a.set(p.attributes[k].array,o);o+=p.attributes[k].array.length}g.setAttribute(k,new T.BufferAttribute(a,w))}
  g.computeBoundingSphere();g.computeBoundingBox();g.userData.shared=true
- const m=new T.MeshStandardMaterial({name:'Tool',vertexColors:true,roughness:.78});made.set(name,{g,m});return made.get(name)
+ made.set(name,{g,m:iron});return made.get(name)
 }
 function piece(name){const s=shape(grips[name]?.of||name);if(s){const root=new T.Group(),m=new T.Mesh(s.g,s.m);m.castShadow=m.receiveShadow=true;root.add(m);return root}const of=grips[name]?.of||name;return has(of)?single(of):null}
 const lay=new T.Matrix4(),shift=new T.Matrix4()
@@ -226,10 +243,10 @@ export function sayAt(at,v,r=1.5){
  if(best){best.say=v;best.sayAt=performance.now()}
  return !!best
 }
-export function makeThrong(scene,{quality='balanced',room=160,close=quality==='low'?5:9,most=quality==='low'?2:quality==='high'?8:6,renderer=null}={}){
- const skin=livingBatches(scene,renderer,{fabric,crowdCloth,headSheet,coatOf,single,get bones(){return ledger()},now:crowdClock,wide:()=>sharedLight(renderer).shadows.wide.shadow.camera})
+export function makeThrong(scene,{quality='balanced',room=160,close=quality==='low'?5:10,most=quality==='low'?2:quality==='high'?8:6,renderer=null}={}){
+ const coats=()=>[coatOf('horse'),coatOf('bear'),coatOf('beaver'),coated(coatOf('horse'),'chestnut'),dogCoat({name:'',coat:0}),catCoat(0)]
+ const skin=livingBatches(scene,renderer,{fabric,crowdCloth,headSheet,coats,warmHat,basketCloth,iron,single,get bones(){return ledger()},now:crowdClock,wide:()=>sharedLight(renderer).shadows.wide.shadow.camera})
  const root=new T.Group();root.name='Throng';root.matrixAutoUpdate=false;scene.add(root)
- if(skin)warmHat(root)
  let aircraft=skin&&warmPlane(root)
  // Group instanced meshes by shader so tree-order shadow passes keep one program bound.
  const bodyRoot=new T.Group(),crownRoot=new T.Group(),thingRoot=new T.Group(),doubleRoot=new T.Group()
@@ -332,8 +349,23 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
  const doing=q=>!q.prop||!grips[q.prop]||!firm.has(q.clip)||thing(q.prop)?q.clip:clips[q.clip].walk?'walk':'idle'
  // Somebody. put() says where they are and what they are at; the rest follows.
  function add({as='sailor',look=null,size=1,thing:prop=null,hat}={}){
-  const kind=present(as,women.has(as));look=complete(kind,look);const colour=packed(kind,look);if(hat===undefined)hat=hatFor(kind,look)
-  const q={kind,look,colour,size,prop,hat,capped:hat?capNo(cast[kind].sex,hat.name):0,face:headNo(faceOf(kind,look)),row:order.indexOf(kind),style:(look.style||0)%cast[kind].styles.length,tint:hat?new T.Color(hat.tint??0xffffff):null,x:0,y:0,z:0,bx:0,bz:0,ox:0,oz:0,a:0,shown:false,clip:'idle',run:0,prevRun:NaN,prevClip:'',ancClip:'',ancEpoch:-1,base:0,rate:0,last:null,left:0,since:0,offset:people.size*1.93%7,talk:0}
+  const kind=present(as,women.has(as));look=complete(kind,look);const colour=packed(kind,look)
+  const automatic=hat===undefined
+  let worn=hatWeather(lightData[11])
+  if(automatic)hat=hatFor(kind,look,worn)
+  // Use the same breadth on either side of the handover. The distant
+  // suits share one cut per trade, so vary the frame beneath it too.
+  const breadth=size*(1+(look.shape?.[1]||0)*.082)
+  const q={kind,look,colour,size,breadth,prop,hat,capped:hat?capNo(cast[kind].sex,hat.name):0,face:headNo(faceOf(kind,look)),row:order.indexOf(kind),style:(look.style||0)%cast[kind].styles.length,tint:hat?new T.Color(hat.tint??0xffffff):null,x:0,y:0,z:0,bx:0,bz:0,ox:0,oz:0,a:0,shown:false,clip:'idle',run:0,prevRun:NaN,prevClip:'',ancClip:'',ancEpoch:-1,base:0,rate:0,last:null,left:0,since:0,offset:people.size*1.93%7,talk:0}
+  if(automatic)q.dress=weather=>{
+   if(worn===weather)return
+   worn=weather
+   const hat=weather<0?null:hatFor(kind,look,weather)
+   if(q.hat?.name===hat?.name&&q.hat?.tint===hat?.tint)return
+   drop(q);q.cloth=null;q.hat=hat
+   q.capped=hat?capNo(cast[kind].sex,hat.name):0
+   q.tint=hat?new T.Color(hat.tint??0xffffff):null
+  }
   q.put=(x,y,z,a,clip,run=0,prop)=>{
    if(prop!==undefined)q.prop=prop
    clip=carry(clips[clip]?clip:'idle',q.prop);learn(kind,clip)
@@ -363,7 +395,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   }
   const {man,habit}=d,{group}=man,clip=doing(q),c=clips[clip],walking=c.walk
   group.shotId=little(q)?false:q.shotId
-  group.visible=true;group.matrixWorldAutoUpdate=true;group.position.set(q.x,q.y,q.z);group.rotation.set(q.flat?PI/2:0,q.a,0,'YXZ');group.scale.setScalar(q.size)
+  group.visible=true;group.matrixWorldAutoUpdate=true;group.position.set(q.x,q.y,q.z);group.rotation.set(q.flat?PI/2:0,q.a,0,'YXZ');group.scale.set(q.breadth,q.size,q.breadth)
   if(walking)man.beat((q.run/(c.step||step)+q.offset)*2*PI)
   man.update(t+q.offset,walking?c.gait||gait:0,0,false,{id:q.offset*10|0,wound:q.wound},t)
   if(walking&&q.wound?.part==='leg')d.bones.hips.position.y-=.074*max(0,Math.sin((t-q.wound.time)*6))
@@ -482,11 +514,13 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   for(const m of bodies.values())reset(m)
   for(const m of crowns)if(m)reset(m)
   for(const q of things.values())if(q.mesh)reset(q.mesh)
+  const weather=hatWeather(lightData[11])
   near.length=0;carried.start();for(const q of shining)carried.add(q,t);shining.length=0
   for(const q of people){
    if(q.taper)q.taper.visible=false
    q.far=q.shown&&!aside.test?.(q.x,q.z,q)?hypot(q.x-ex,(q.y+1.2-ey)*1.2,q.z-ez):1e9
    if(q.far>reach){if(doubles.has(q))drop(q);continue}
+   q.dress?.(q.clip==='dine'||q.clip==='sup'||q.clip==='sit'?-1:weather)
    const knows=placeOf(q.kind).knows,at=doing(q),name=knows.has(at)?at:clips[at].walk?'walk':'idle',c=q.seen=clips[name];q.since+=dt;q.left=max(0,q.left-dt*3.6)
    q.phase=((c.walk?q.run/(c.step||step)+q.offset:(q.run+(apart.has(q.clip)?0:q.offset))/c.secs)%1+1)%1
    const want=q.phase*c.frames
@@ -532,7 +566,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    if(!inView&&(low||q.far>68))continue
    const place=placeOf(q.kind);if(!place.knows.has('walk'))continue
    const m=body(q.kind,q.style,q.far<fine?1:2)||body(q.kind,q.style,2),h=crownsAt(q.far<fine?0:1);if(!m||m.count>=m.userData.room||!h||h.count>=h.userData.room)continue
-   here.makeRotationY(q.a);if(q.flat)here.multiply(lying);here.scale(grow.setScalar(q.size));here.setPosition(q.x,q.y,q.z)
+   here.makeRotationY(q.a);if(q.flat)here.multiply(lying);here.scale(grow.set(q.breadth,q.size,q.breadth));here.setPosition(q.x,q.y,q.z)
    m.shotIds[m.count]=little(q)?false:q.shotId
    write(m,m.count++,q,place,inView)
    if(inView||h.userData.canCast&&q.far<shadow)write(h,h.count++,q,place,inView)
