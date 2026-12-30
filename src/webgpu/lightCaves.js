@@ -159,7 +159,10 @@ function cavern(u,local){
  }
  const sky=day.mul(.78).add(.22),lit=max(reach,shaft)
  const ambient=mix(vec3(.012,.018,.028),vec3(.13,.19,.26).mul(sky),max(reach,shaft.mul(.7)))
- const col=base.mul(ambient,N.y.mul(.5).add(.5)).toVar()
+ // Pale rock outside the arch returns light to the passage, including
+ // the underside of the arch where the direct sky term falls to zero.
+ const scattered=vec3(.21,.29,.39).mul(sky,reach,top.oneMinus())
+ const col=base.mul(ambient.mul(N.y.mul(.5).add(.5)).add(scattered)).toVar()
  const sun=mix(direction,vec3(.38,.82,.42),top).normalize()
  const tint=mix(vec3(.14,.22,.38),vec3(1.12,1.02,.84),day)
  col.addAssign(base.mul(tint,N.dot(sun).max(0),lit,top.greaterThan(.5).select(1.15,.85)))
