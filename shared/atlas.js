@@ -154,8 +154,25 @@ function* readAtlas(buffer,country,tiled){
   }
   return Math.sqrt(best)
  }
+ // Thin soil on exposed rock extends much farther than the wave wash.
+ // Test a survey cell once for all its trunks, including on tiny islands.
+ const rim=new Map()
+ function nearLake(x,z){
+  const i=Math.floor(x/20),j=Math.floor(z/20),id=i+j*8192
+  if(rim.has(id))return rim.get(id)
+  x=i*20+10;z=j*20+10
+  let near=false
+  for(let u=Math.floor((x-150)/cell);!near&&u<=Math.floor((x+150)/cell);u++)
+   for(let v=Math.floor((z-150)/cell);!near&&v<=Math.floor((z+150)/cell);v++){
+    const edges=squares.get(key(u,v))
+    if(edges)for(const e of edges)if(squaredDistance(e,x,z)<150*150){near=true;break}
+   }
+  if(rim.size>=8192)rim.clear()
+  rim.set(id,near)
+  return near
+ }
  const relief=country&&shield(country,fast)
- if(country)Object.assign(country,{lakeEdge,lastEdge:36})
+ if(country)Object.assign(country,{lakeEdge,nearLake,lastEdge:36})
  function height(x,z){
   const sample=fast(x,z),d=lakeEdge(x,z)
   if(country)country.lastEdge=d

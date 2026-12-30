@@ -90,62 +90,48 @@ export function reserved(chart,x,z,pad=0,low=false){
 
 // What stands here. The satellite's shares of the canopy are the odds, the
 // ground tilts them, and slow noise gathers each kind into its own stands.
-const odds=new Float64Array(16)
-function choose(c,x,z,kind,near,hill,roll,stand,str){
- const w=c.forest(x,z),soil=c.soil(x,z),rocky=kind===8||soil==='rock',sandy=soil==='sand'||soil==='gravel',o=odds
- const wet=kind===2||near<9
- const clump=(k,f=.011)=>.12+2.4*max(0,field(x*f+k*17.3,z*f-k*9.1)-.28)
- const pine=w.pine+.03,leaf=w.leaf+.04
- o.fill(0)
- o[0]=pine*.62*clump(0);o[4]=pine*(hill?.2:.32)*clump(0);o[12]=pine*(sandy||rocky?.75:.22)*clump(12)
- o[8]=w.jack*(rocky?2.2:sandy?1.8:.6)*clump(8)
- o[3]=(w.spruce*1.1+(wet?.05:0))*clump(3);o[7]=w.fir*2.1*clump(7)
- o[11]=(w.cedar*.75+(wet?.16:0))*clump(11);o[15]=(w.larch*1.8+(kind===3||kind===4?.3:0))*clump(15)
- if(hill){o[2]=leaf*.62*clump(2);o[6]=leaf*.12*clump(6);o[5]=leaf*.14*clump(5);o[10]=leaf*(rocky?.14:.05)*clump(10);o[1]=leaf*.1*clump(1);o[9]=leaf*.08*clump(9)}
- else{o[9]=leaf*.36*clump(9);o[1]=leaf*.3*clump(1);o[6]=leaf*(wet?.5:.2)*clump(6);o[2]=leaf*.1*clump(2);o[10]=leaf*(rocky?.16:.03)*clump(10)}
- if(kind===2)o[0]=o[4]=o[12]=o[8]=0
- if(kind===3||kind===4){o[0]=o[4]=o[12]=o[2]=o[10]=o[9]=0;o[1]*=.2}
- if(kind===8){o[3]*=.5;o[7]*=.3;o[2]*=.2}
- if(kind===7||kind===10){o[9]*=3;o[1]*=2;o[0]*=.4;o[4]=o[12]=0}
- if(kind===5||kind===6){for(let i=0;i<16;i++)o[i]*=.25;o[14]=.3;o[9]*=3}
- // Tilt species strongly into the local stand so the bush reads at a glance.
- if(stand&&str>.12){
-  const k=str,q=1-.85*k
-  if(stand==='cedar_swamp'){
-   for(let i=0;i<16;i++)o[i]*=q
-   o[11]+=(.75+w.cedar)*3.6*k;o[15]+=(.3+w.larch)*2.1*k;o[3]+=(.22+w.spruce)*1.1*k
-  }else if(stand==='pine_rock'){
-   for(let i=0;i<16;i++)o[i]*=q
-   o[0]+=(.55+pine)*2.4*k;o[4]+=(.35+pine)*1.9*k;o[12]+=(.45+pine)*2.5*k;o[8]+=(.35+w.jack)*2.1*k
-  }else if(stand==='birch_hill'){
-   for(let i=0;i<16;i++)o[i]*=q
-   o[1]+=(.7+leaf)*3.6*k;o[5]+=(.35+leaf)*1.8*k;o[9]+=(.3+leaf)*1.6*k
-  }else if(stand==='burn'){
-   if(roll<.68*k)return 13
-   for(let i=0;i<16;i++)o[i]*=q*.5
-   o[13]+=.9*k;o[9]+=.65*k;o[8]+=.55*k;o[1]+=.25*k
-  }else if(stand==='blowdown'){
-   if(roll<.22*k)return 13
-   o[3]+=k*.4;o[7]+=k*.35;o[0]+=k*.3;o[1]+=k*.25
-  }else if(stand==='beaver_meadow'){
-   if(roll<.62*k)return 13
-   for(let i=0;i<16;i++)o[i]*=q
-   o[13]+=.8*k;o[11]+=.5*k;o[15]+=.4*k;o[6]+=.3*k
-  }else if(stand==='sugar_bush'){
-   for(let i=0;i<16;i++)o[i]*=q
-   o[2]+=(.85+leaf)*4.4*k;o[6]+=(.2+leaf)*.9*k;o[5]+=(.18+leaf)*.7*k
-  }else if(stand==='boulder_field'){
-   o[3]+=.6*k;o[1]+=.55*k;o[11]+=.45*k;o[0]+=.4*k;o[5]+=.3*k
-  }else if(stand==='hemlock_dark'){
-   for(let i=0;i<16;i++)o[i]*=q
-   o[7]+=(.75+w.fir)*3.8*k;o[3]+=(.5+w.spruce)*2.6*k;o[11]+=(.35+w.cedar)*1.8*k;o[4]+=.35*k
-  }
+function choose(c,x,z,kind,near,hill,roll,stand,str,edge){
+ const w=c.forest(x,z),soil=c.soil(x,z),wet=kind===2||near<9
+ const nearLake=c.nearLake?.(x,z),rim=nearLake&&x<8000,thin=rim&&(kind===8||kind===0&&soil==='rock'&&edge<6)
+ const snag=thin?.035:stand==='burn'?.68*str:stand==='beaver_meadow'?.62*str:stand==='blowdown'?.22*str:0
+ if(roll<snag)return 13
+ roll=(roll-snag)/(1-snag)
+ // The survey averages over water as well as crowns. Restore a mixed
+ // margin where shares fall short, then gather western pines onto rock.
+ const p=w.pine+w.jack,d=w.spruce+w.cedar+w.fir+w.larch,gap=max(0,1-p-d-w.leaf)
+ let pine=p+.09*gap,dark=d*(nearLake?.94:1)+.02*gap
+ if(thin){pine=.8;dark=.07}
+ else{
+  if(rim)pine*=.57
+  else if(!nearLake)pine+=.025*w.leaf
+  if(stand==='pine_rock')pine+=.16*str*max(0,1-pine-dark)
+  if(stand==='hemlock_dark'||stand==='cedar_swamp')dark+=(stand==='hemlock_dark'?.79*str:.19*str)*max(0,1-pine-dark)
+  if(stand==='sugar_bush'||stand==='birch_hill'){pine*=1-.35*str;dark*=1-.35*str}
  }
- let sum=0
- for(let i=0;i<16;i++)sum+=o[i]
- let r=roll*sum
- for(let i=0;i<16;i++)if((r-=o[i])<=0&&o[i])return i
- return 0
+ // Clumps vary the species within each canopy family without changing
+ // the family's share across the lake.
+ if(roll<pine){
+  const r=roll/pine,jack=thin?.09:min(.75,w.jack/max(.05,p))
+  if(r<jack)return 8
+  const q=(r-jack)/(1-jack),red=(soil==='sand'||soil==='rock'?.37:.22)*field(x*.013,z*.013)
+  return q<red?12:q<red+.24?4:0
+ }
+ if(roll<pine+dark){
+  if(stand==='cedar_swamp'&&roll<pine+dark*str*.7)return 11
+  const r=(roll-pine)/dark*d
+  return r<w.spruce?3:r<w.spruce+w.fir?7:r<w.spruce+w.fir+w.cedar?11:15
+ }
+ const r=(roll-pine-dark)/(1-pine-dark)
+ if(thin)return 1
+ if(stand==='sugar_bush'&&r<.85*str)return 2
+ if(stand==='birch_hill'&&r<.78*str)return r<.56?1:5
+ if(kind===5||kind===6)return r<.52?14:9
+ const maple=hill?.32:.16,clump=field(x*.011,z*.011)
+ if(r<maple)return 2
+ if(r<maple+(wet?.31:.14))return 6
+ if(r>.91&&!wet)return 10
+ if(r>.8&&hill)return 5
+ return r<.4+.42*clump?1:9
 }
 // Nothing stands on a wall, and a boulder lies only where it would not roll.
 const lean=(chart,x,z)=>hypot(chart.height(x+1.2,z)-chart.height(x-1.2,z),chart.height(x,z+1.2)-chart.height(x,z-1.2))/2.4
@@ -222,7 +208,7 @@ export function groveCell(chart,i,j,within){
    const drowned=m[1]>.6&&chance>bank*p
    const roll=at(i+78,j-98)
    const edgeTree=ledge&&at(i+33,j-7)<min(.94,(19-edgeM)*.095)*(stand==='pine_rock'?1:1-str*.85)
-   const form=drowned?13:edgeTree?(roll<.18?1:roll<(y<.9?.63:.36)?11:roll<.83?4:0):choose(c,x,z,kind,near,hill,roll,stand,str)
+   const form=drowned?13:choose(c,x,z,kind,near,hill,roll,stand,str,edgeM)
    const growth=.35+.65*min(1,v*1.16)
    const site=(kind===8?(edgeTree?.88:.5):kind===3||kind===4?.38:kind===7?.36:kind===10?.42:kind===2?.7:1)*(.62+.5*min(1,w.tall/22))
    const standScale=stand==='sugar_bush'?1+.14*str:stand==='hemlock_dark'?1+.15*str:stand==='cedar_swamp'?1-.12*str:stand==='burn'?(form===13?.82+.22*v:.58+.25*v):1

@@ -117,6 +117,14 @@ export function standAt(c,x,z,y=4,hint=null){
  // 8: hemlock_dark — deep cool dark fir/spruce/cedar roof with bare duff.
  fit[8]=kind===1||kind===6||kind===8?0:.24+conifer*.72+(w.shut>.45?.22:0)+(kind===2?.12:0)
 
+ // A patch of noise can collect trees already here into a stand. It
+ // cannot put a sugar bush over pine or a dark fir wood over hardwoods.
+ fit[3]*=ease(y,2,6)
+ fit[0]*=ease(w.cedar+w.larch+conifer*.3,.04,.17)
+ fit[1]*=ease(pines,.09,.27)
+ fit[2]*=ease(w.leaf,.29,.54)
+ fit[6]*=ease(w.leaf,.48,.72)
+ fit[8]*=ease(conifer,.14,.28)
  sampleWave(x,z)
  let best=-1,bestScore=0,secondScore=0
  for(let i=0;i<N;i++){
