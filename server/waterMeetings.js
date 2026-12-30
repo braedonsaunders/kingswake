@@ -142,8 +142,8 @@ function pickPlacement(world,st,boat,kind){
  const [hx,hz]=helmOf(boat.yaw)
  const rightX=-hz,rightZ=hx
  for(let attempt=0;attempt<10;attempt++){
-  const dist=80+random()*120
-  const spread=(random()-.5)*.56
+  const dist=70+random()*50
+  const spread=(random()-.5)*.52
   const cs=cos(spread),sn=sin(spread)
   const fx=hx*cs-hz*sn,fz=hx*sn+hz*cs
   const x0=boat.x+fx*dist,z0=boat.z+fz*dist
@@ -156,7 +156,7 @@ function pickPlacement(world,st,boat,kind){
   if(kind==='moose'){
    // Cross cleanly across the boat's bow from port or starboard at unhurried pace.
    const crossSide=side
-   const startOff=26+random()*24
+   const startOff=18+random()*16
    const sx=x0-rightX*crossSide*startOff,sz=z0-rightZ*crossSide*startOff
    if(!openWaterSpot(world,sx,sz))continue
    const driftAng=(random()-.5)*.32
@@ -194,7 +194,7 @@ export function spawnWaterMeeting(world,boatOrPlayer,kind,opts={}){
  if(!placed){
   const [hx,hz]=helmOf(boat.yaw||0)
   const rightX=-hz,rightZ=hx
-  const dist=opts.dist??110
+  const dist=opts.dist??95
   const side=opts.side??1
   const x0=boat.x+hx*dist,z0=boat.z+hz*dist
   if(kind==='moose'){

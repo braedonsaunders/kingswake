@@ -235,3 +235,19 @@ test('performance: 20 underway boats stays well under 0.05 ms per server tick',(
  console.log(`20-boat water meetings tick avg: ${msPerTick.toFixed(4)} ms/tick`)
  assert.ok(msPerTick<0.05,`expected < 0.05 ms/tick with 20 boats, got ${msPerTick.toFixed(4)} ms`)
 })
+
+test('natural spawns place meetings 70-120 m ahead',()=>{
+ const {world}=openWorld()
+ const p=putRower(world,'a','Alice',OPEN_X,OPEN_Z,0,3.8)
+ world.waterMeetings.newUntil.clear()
+ for(let trial=0;trial<6;trial++){
+  world.waterMeetings.live.clear();world.waterMeetings.dirty=true
+  for(const g of world.waterMeetings.groups.values()){g.quiet=QUIET_SECONDS-1;g.coolUntil=0}
+  advance(world,trial===0?QUIET_SECONDS+2:3)
+  const list=waterMeetings(world)
+  assert.equal(list.length,1)
+  const m=list[0],at=meetingAt(m,world.w.time)
+  const d=Math.hypot(at.x-OPEN_X,at.z-OPEN_Z)
+  assert.ok(d>=65&&d<=135,'expected spawn 70-120 m ahead (with cross offset), got '+d.toFixed(1))
+ }
+})
