@@ -4,6 +4,7 @@ import {flock} from './gulls.js'
 import {glowball} from './beacons.js'
 import {buildMailboxVisual,buildSofaVisual,updateMailboxVisual,updateSofaVisual} from './waterMeetingsPair2.js'
 import {buildHatVisual,buildMistVisual,updateHatVisual,updateMistVisual} from './waterMeetingsPair3.js'
+import {buildBeaverVisual,buildKiteVisual,buildLanternsVisual,buildTeaRaftVisual,updateBeaverVisual,updateKiteVisual,updateLanternsVisual,updateTeaRaftVisual} from './waterMeetingsPair45.js'
 import {
  MEETING_KINDS,MEETING_RADIUS,canMeetAction,meetingAt,meetingPrompt
 } from '../shared/waterMeetings.js'
@@ -259,11 +260,11 @@ function getWetFurMaps(){
   const rg=Math.round(roughVal*255)
   roughData[o]=rg;roughData[o+1]=rg;roughData[o+2]=rg;roughData[o+3]=255
 
-  // Nearly black-brown soaked wet fur for attached ears & hanging fur bell.
-  const shade=.42+.58*H[y*S+x]
-  coatData[o]=clamp(Math.round(20*shade),0,255)
-  coatData[o+1]=clamp(Math.round(16*shade),0,255)
-  coatData[o+2]=clamp(Math.round(13*shade),0,255)
+  // Dark warm soaked-brown wet fur matching wetMooseMat seamlessly for ears & rounded bell.
+  const shade=.54+.46*H[y*S+x]
+  coatData[o]=clamp(Math.round(54*shade),0,255)
+  coatData[o+1]=clamp(Math.round(43*shade),0,255)
+  coatData[o+2]=clamp(Math.round(36*shade),0,255)
   coatData[o+3]=255
  }
 
@@ -288,8 +289,9 @@ function getWetFurMaps(){
   name:'WaterMeeting · wet fur attachment',
   map:coatTex,normalMap:normalTex,roughnessMap:roughTex,
   normalScale:new T.Vector2(.30,.30),
-  roughness:.76,metalness:0,envMapIntensity:.42,
-  sheen:.36,sheenRoughness:.30,sheenColor:new T.Color(0x7c8e99)
+  roughness:.76,metalness:0,envMapIntensity:.44,
+  sheen:.42,sheenRoughness:.28,sheenColor:new T.Color(0x8295a2),
+  clearcoat:.14,clearcoatRoughness:.38
  })
  const earInnerMat=new T.MeshStandardMaterial({
   name:'WaterMeeting · moose ear inner',
@@ -297,13 +299,14 @@ function getWetFurMaps(){
   normalScale:new T.Vector2(.28,.28),
   roughness:.88,metalness:0,envMapIntensity:.45
  })
- // Unified vertex-coloured dark grey-brown wet velvet muzzle material matching soaked hide.
+ // Same soaked wet-fur coat + normal/roughness/sheen as the head so muzzle blends with zero seam.
  const muzzleMat=new T.MeshPhysicalMaterial({
   name:'WaterMeeting · moose muzzle',
-  vertexColors:true,normalMap:normalTex,roughnessMap:roughTex,
-  normalScale:new T.Vector2(.22,.22),
-  roughness:.74,metalness:0,envMapIntensity:.42,
-  sheen:.34,sheenRoughness:.32,sheenColor:new T.Color(0x788a96)
+  map:coatTex,vertexColors:true,normalMap:normalTex,roughnessMap:roughTex,
+  normalScale:new T.Vector2(.30,.30),
+  roughness:.76,metalness:0,envMapIntensity:.44,
+  sheen:.42,sheenRoughness:.28,sheenColor:new T.Color(0x8295a2),
+  clearcoat:.14,clearcoatRoughness:.38
  })
 
  wetFurMaps={normalTex,roughTex,coatTex,attachMat,earInnerMat,muzzleMat}
@@ -378,125 +381,13 @@ function buildMooseEar(side,furMat,innerMat){
  return piv
 }
 
-// Build the shaggy wet fur throat beard ("bell") hanging under the moose's jaw.
-function buildMooseBell(furMat){
+// Build a soft, rounded wet-fur throat beard ("bell") tucked under the moose's jaw/throat
+// (no pointed spike; plump rounded dewlap lobe that wraps angular throat shards near waterline).
+function buildMooseBell(){
+ // moose.bin carries its own throat beard; keep a clean pivot for dripping water beads (no added spike/ball).
  const piv=new T.Group()
  piv.name='MooseBell'
- // Main central clumped wet-fur dewlap (~26 cm long) + flanking wet hair locks.
- const locks=[
-  [0,-.15,0,.060,.010,.30,0,0],
-  [-.028,-.095,.018,.040,.008,.18,.08,.14],
-  [.028,-.095,.018,.040,.008,.18,.08,-.14],
-  [0,-.08,-.024,.044,.010,.16,-.12,0]
- ]
- for(const [x,y,z,rTop,rBot,h,rx,rz] of locks){
-  const g=new T.CylinderGeometry(rTop,rBot,h,10,3,false)
-  g.scale(1.12,1,.82)
-  const m=new T.Mesh(g,furMat)
-  m.position.set(x,y,z)
-  m.rotation.set(rx,0,rz)
-  m.castShadow=true
-  piv.add(m)
- }
  return piv
-}
-
-// Single-mesh anatomical bull moose muzzle (Alces alces):
-// ONE continuous deformed surface wrapping seamlessly into the snout bridge, with a broad
-// blunt overhanging upper lip, Roman bridge contour, recessed lateral crescent nostrils,
-// subtle philtrum indentation, crisp horizontal mouth cleft, and tucked lower chin.
-function buildMooseMuzzle(muzzleMat){
- const grp=new T.Group()
- grp.name='MooseMuzzle'
-
- const geo=new T.SphereGeometry(1,48,36)
- const pos=geo.attributes.position
- const col=new Float32Array(pos.count*3)
-
- for(let i=0;i<pos.count;i++){
-  const nx=pos.getX(i),ny=pos.getY(i),nz=pos.getZ(i)
-  const ax=abs(nx)
-  const front=clamp((-nz+.15)/1.15,0,1)
-  const rearTaper=1-.18*clamp((nz-.15)/.85,0,1)
-
-  // 1. Noble broad moose muzzle envelope tapering smoothly back into the skull bridge.
-  const bridgeNarrow=1-.24*max(0,ny)
-  let x=nx*.098*bridgeNarrow*rearTaper
-  let y=ny*.093*rearTaper
-  let z=nz*.112
-
-  // Square off the broad blunt front face of the upper muzzle.
-  if(nz<-.2){
-   const flat=clamp((-nz-.2)/.8,0,1)
-   x*=1+.10*flat*(1-ny*ny)
-   z+=.012*flat*(1-ax*ax)
-  }
-
-  // Gentle Roman arch along top of nose curving smoothly down to the overhanging lip.
-  y+=.015*max(0,ny)*Math.exp(-((ax/.55)**2))*clamp((nz+.45)/.9,0,1)
-
-  // 2. Broad overhanging prehensile upper lip shelf (droops slightly down & forward over lower jaw).
-  const upperBand=Math.exp(-(((ny+.18)/.24)**2))*front
-  z-=.022*upperBand
-  y-=.014*upperBand
-
-  // Subtle central vertical philtrum indentation between the left/right lip pads.
-  const phil=Math.exp(-((ax/.15)**2))*Math.exp(-(((ny+.20)/.24)**2))*clamp((-nz-.35)/.65,0,1)
-  z+=.010*phil
-
-  // 3. Crisp recessed mouth cleft curving gently up toward the cheek corners + tucked lower lip/chin.
-  const mouthY=-.42+.18*clamp((nz+.35)/1.1,0,1)
-  const dMouth=(ny-mouthY)/.072
-  const mouthSlit=Math.exp(-dMouth*dMouth)*clamp((.58-nz)/1.1,0,1)
-  const slitIn=.025*mouthSlit
-  z+=slitIn*.85
-  x*=1-.15*mouthSlit
-
-  // Lower jaw & chin tucked cleanly behind the overhanging upper lip.
-  const below=clamp((mouthY-ny)/.20,0,1)
-  z+=.026*below*front
-  // Crisp firm lower-lip edge just below the mouth seam.
-  const lowRim=Math.exp(-(((ny-(mouthY-.12))/.078)**2))*front
-  z-=.008*lowRim
-  y+=.004*lowRim
-
-  // 4. Anatomical lateral crescent nostrils on the left & right flanks of the moose nose!
-  const dxN=(ax-.62)/.15
-  const dyN=(ny-.02+.18*(ax-.62))/.095
-  const dzN=(nz+.56)/.24
-  const dN2=dxN*dxN+dyN*dyN+dzN*dzN
-  const nostril=Math.exp(-dN2*1.65)
-  const hoodY=(ny-.14+.14*(ax-.62))/.085
-  const hood=Math.exp(-(dxN*dxN*.8+hoodY*hoodY+dzN*dzN*.9))
-
-  x-=Math.sign(nx)*(.020*nostril-.006*hood)
-  z+=.014*nostril-.004*hood
-  y+=.0045*hood
-
-  pos.setXYZ(i,x,y,z)
-
-  // 5. LINEAR vertex colors matching the soaked dark moose hide, shifting subtly to dark
-  // wet grey-brown velvet on the muzzle tip and deep near-black inside nostrils & mouth cleft.
-  const dampTip=Math.exp(-((ax/.36)**2)-(((ny-.02)/.22)**2))*clamp((-nz-.55)/.45,0,1)
-  const cavity=clamp(nostril*1.25+mouthSlit*1.18+phil*.42,0,1)
-  const rearDark=clamp((nz+.2)/1.0,0,1)
-  // Dark soaked grey-brown on muzzle tip (linear ~0.026..0.030 -> sRGB ~48) blending smoothly into
-  // near-black-brown head fur behind (linear ~0.014..0.016 -> sRGB ~32).
-  const cr=(.028-.012*rearDark-.008*dampTip)
-  const cg=(.025-.011*rearDark-.007*dampTip)
-  const cb=(.024-.011*rearDark-.007*dampTip)
-  const shade=1-.90*cavity
-  col[i*3]=max(.002,cr*shade)
-  col[i*3+1]=max(.002,cg*shade)
-  col[i*3+2]=max(.002,cb*shade)
- }
-
- geo.setAttribute('color',new T.BufferAttribute(col,3))
- geo.computeVertexNormals()
- const mesh=new T.Mesh(geo,muzzleMat)
- mesh.castShadow=true;mesh.receiveShadow=true
- grp.add(mesh)
- return grp
 }
 
 let snortGeo=null,dropGeo=null
@@ -517,19 +408,18 @@ function buildMooseVisual(seed,gullClock){
  let bell=null
 
  if(b.bones.head){
-  // Seamless sculpted bull moose muzzle blended flush onto the moose.bin snout axis.
-  const muzzle=buildMooseMuzzle(muzzleMat)
-  muzzle.position.set(.114,-.274,-.392)
-  muzzle.rotation.set(.08,-.19,0,'YXZ')
-  b.bones.head.add(muzzle)
-
-  // Nostril mist puffs on blow/snort, emitted right from the lateral sculpted nostrils.
+  // Use moose.bin's own seamless wet-fur head & snout (zero extra cap or seam),
+  // mounting only the nostril mist puffs at the lateral nostrils.
+  const snout=new T.Group()
+  snout.position.set(.106,-.262,-.362)
+  snout.rotation.set(.06,-.19,0,'YXZ')
+  b.bones.head.add(snout)
   for(const f of [-1,1]){
    const puff=new T.Sprite(new T.SpriteMaterial({map:snortGeo,transparent:true,opacity:.38,depthWrite:false}))
    puff.material.userData={own:true}
    puff.position.set(f*.078,.004,-.065)
    puff.visible=false
-   muzzle.add(puff)
+   snout.add(puff)
    snorts.push(puff)
   }
 
@@ -542,9 +432,10 @@ function buildMooseVisual(seed,gullClock){
    ears.push({grp:ear,side:f,phase:hash2(seed,f>0?7:13)*6.28})
   }
 
-  // Hanging shaggy wet fur beard ("bell") under the throat with dripping water drops.
-  bell=buildMooseBell(attachMat)
-  bell.position.set(0,-.22,-.33)
+  // Rounded wet fur throat beard ("bell") tucked smoothly under the jaw/throat.
+  bell=buildMooseBell()
+  bell.position.set(.048,-.28,-.16)
+  bell.rotation.set(0,-.16,0,'YXZ')
   b.bones.head.add(bell)
   for(let i=0;i<4;i++){
    const dm=new T.Mesh(dropGeo,mats.drop)
@@ -922,6 +813,21 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
    g.sound?.spelled?.cue('A lone fiddle plays inside a ring of mist',at,{viewer,suppress:['isle-fiddler'],secs:5.6})
    g.sound?.emit('isle-fiddler',{at:{x:at.x,y:1.4,z:at.z},v:.92,r:260})
    if(e.vis)e.vis.nextSongAt=t+10.5
+  }else if(m.kind==='lanterns'){
+   g.sound?.spelled?.cue('Warm lights drift slowly across the dark water',at,{viewer,suppress:['lap'],secs:5.4})
+   g.sound?.emit('lap',{at:{x:at.x,y:.4,z:at.z},v:.72,r:200})
+  }else if(m.kind==='tearaft'){
+   g.sound?.spelled?.cue('China clinks gently on a drifting raft',at,{viewer,suppress:['creak','knock'],secs:5.2})
+   g.sound?.emit('creak',{at:{x:at.x,y:.7,z:at.z},v:.76,rate:1.12,r:220})
+   e.snortCueAt=t+1.15
+  }else if(m.kind==='beaver'){
+   g.sound?.spelled?.cue('Branches rustle and a broad tail slaps the water',at,{viewer,suppress:['splash'],secs:5.2})
+   g.sound?.emit('splash',{at:{x:at.x,y:.4,z:at.z},v:.90,rate:.78,r:260})
+   e.snortCueAt=t+1.25
+  }else if(m.kind==='kite'){
+   g.sound?.spelled?.cue('Canvas snaps and hums high above the water',at,{viewer,suppress:['sail','creak'],secs:5.2})
+   g.sound?.emit('sail',{at:{x:at.x,y:12,z:at.z},v:.84,rate:1.16,r:280})
+   e.snortCueAt=t+1.3
   }
  }
 
@@ -931,6 +837,10 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
    :m.kind==='mailbox'?buildMailboxVisual(m.seed)
    :m.kind==='hat'?buildHatVisual(m.seed,gullClock,buildWakeRibbon)
    :m.kind==='mist'?buildMistVisual(m.seed,palette)
+   :m.kind==='lanterns'?buildLanternsVisual(m.seed)
+   :m.kind==='tearaft'?buildTeaRaftVisual(m.seed)
+   :m.kind==='beaver'?buildBeaverVisual(m.seed,buildWakeRibbon)
+   :m.kind==='kite'?buildKiteVisual(m.seed)
    :buildLoonVisual()
   scene.add(vis.root)
   if(vis.wake){scene.add(vis.wake.mesh);scene.add(vis.wake.glintGroup)}
@@ -978,7 +888,7 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
   // Sink hull so ONLY wet back ridge, shoulder hump, neck, head & palmate antlers
   // sit above the real wave surface; legs stay completely submerged.
   const hAnchor=hBack*.56+hMid*.44
-  const waterline=hAnchor-1.56*scale+.026*sin(t*1.85+(m.seed||0))
+  const waterline=hAnchor-1.58*scale+.026*sin(t*1.85+(m.seed||0))
   vis.root.position.set(at.x,waterline,at.z)
   vis.root.rotation.order='YXZ'
   vis.root.rotation.set(rearPitch,-at.yaw,roll)
@@ -1038,12 +948,12 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
      if(u<.30){
       // Water bead swells at the soaked tip of the bell before detaching.
       const grow=u/.30
-      dr.mesh.position.set(0,-.285-.02*grow,0)
+      dr.mesh.position.set(0,-.255-.018*grow,0)
       dr.mesh.scale.set(.75+.45*grow,.9+.75*grow,.75+.45*grow)
      }else{
       // Falls smoothly under gravity toward the lake surface.
       const fall=(u-.30)/.70
-      dr.mesh.position.set(0,-.305-.42*fall*fall,0)
+      dr.mesh.position.set(0,-.273-.38*fall*fall,0)
       dr.mesh.scale.set(.68,1.55+fall*.65,.68)
      }
     }
@@ -1239,6 +1149,17 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
     updateHatVisual(e,at,t,dt,d,wave,sampleWave,updateWakeRibbon,g)
    }else if(m.kind==='mist'){
     updateMistVisual(e,at,t,dt,d,wave,sampleWave,camera,g)
+   }else if(m.kind==='lanterns'){
+    updateLanternsVisual(e,at,t,dt,d,wave,sampleWave,g)
+   }else if(m.kind==='tearaft'){
+    if(e.snortCueAt&&t>=e.snortCueAt){e.snortCueAt=0;g.sound?.emit('knock',{at:{x:at.x,y:.9,z:at.z},v:.58,rate:2.1,r:180})}
+    updateTeaRaftVisual(e,at,t,dt,d,wave,sampleWave,g)
+   }else if(m.kind==='beaver'){
+    if(e.snortCueAt&&t>=e.snortCueAt){e.snortCueAt=0;g.sound?.emit('splash',{at:{x:at.x,y:.4,z:at.z},v:.82,rate:.84,r:240})}
+    updateBeaverVisual(e,at,t,dt,d,wave,sampleWave,updateWakeRibbon,g)
+   }else if(m.kind==='kite'){
+    if(e.snortCueAt&&t>=e.snortCueAt){e.snortCueAt=0;g.sound?.emit('creak',{at:{x:at.x,y:.7,z:at.z},v:.66,rate:1.4,r:200})}
+    updateKiteVisual(e,at,t,dt,d,wave,sampleWave,g)
    }
   }
 
@@ -1289,6 +1210,10 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
    :best.kind==='sofa'?1.1
    :best.kind==='mist'?1.35
    :best.kind==='hat'?(best.state==='owner'?1.1:.4)
+   :best.kind==='lanterns'?.45
+   :best.kind==='tearaft'?1.05
+   :best.kind==='beaver'?.55
+   :best.kind==='kite'?1.4
    :.4
   return text?{
    id:best.id,text,at:{x:bestAt.x,z:bestAt.z},

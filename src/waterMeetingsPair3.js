@@ -51,22 +51,40 @@ function getPair3Mats(){
  const strawTex=new T.CanvasTexture(stc)
  strawTex.colorSpace=T.SRGBColorSpace;strawTex.wrapS=strawTex.wrapT=T.RepeatWrapping;strawTex.repeat.set(3,2);strawTex.needsUpdate=true
 
- // 3. Organic multi-lobe silvery lake mist puff (zero hard edges, works in WebGL + WebGPU).
+ // 3. Organic multi-lobe luminous white-silver lake mist puff with smooth radial & bottom falloff
+ //    so NO puff edge or wave intersection line ever shows (works in WebGL + WebGPU).
  const mc=document.createElement('canvas');mc.width=256;mc.height=256
  const mctx=mc.getContext('2d')
  mctx.clearRect(0,0,256,256)
  const blobs=[
-  [128,132,96,.40],[88,144,74,.30],[170,142,74,.30],
-  [112,102,68,.26],[152,108,64,.26],[128,164,86,.28],
-  [72,126,54,.20],[186,124,54,.20]
+  [128,118,86,.48],[92,130,66,.36],[166,128,66,.36],
+  [114,94,62,.34],[148,98,60,.34],[128,144,72,.30],
+  [78,116,48,.24],[180,114,48,.24]
  ]
  for(const [bx,by,br,ba] of blobs){
-  const gr=mctx.createRadialGradient(bx,by,br*.08,bx,by,br)
-  gr.addColorStop(0,`rgba(242,248,253,${ba})`)
-  gr.addColorStop(.52,`rgba(224,236,246,${ba*.58})`)
-  gr.addColorStop(1,'rgba(210,228,240,0)')
+  const gr=mctx.createRadialGradient(bx,by,br*.06,bx,by,br)
+  gr.addColorStop(0,`rgba(255,255,255,${ba})`)
+  gr.addColorStop(.48,`rgba(242,248,254,${ba*.62})`)
+  gr.addColorStop(1,'rgba(232,242,250,0)')
   mctx.fillStyle=gr;mctx.beginPath();mctx.arc(bx,by,br,0,PI*2);mctx.fill()
  }
+ // Soft radial + bottom skirt vignette to guarantee alpha=0 well inside every quad border.
+ const mImg=mctx.getImageData(0,0,256,256),md=mImg.data
+ for(let y=0;y<256;y++){
+  const v=y/255
+  const botFade=clamp((1-v)/.24,0,1)
+  const topFade=clamp(v/.12,0,1)
+  const vMask=botFade*botFade*(3-2*botFade)*topFade
+  for(let x=0;x<256;x++){
+   const nx=(x/127.5)-1,ny=(y/127.5)-1
+   const r=sqrt(nx*nx+ny*ny)
+   const rFade=clamp((.96-r)/.28,0,1)
+   const mask=rFade*rFade*(3-2*rFade)*vMask
+   const o=(y*256+x)*4
+   md[o+3]=Math.round(md[o+3]*mask)
+  }
+ }
+ mctx.putImageData(mImg,0,0)
  const mistTex=new T.CanvasTexture(mc)
  mistTex.colorSpace=T.SRGBColorSpace;mistTex.needsUpdate=true
 
@@ -402,44 +420,36 @@ export function buildMistVisual(seed,palette){
  const mats=getPair3Mats()
  const root=new T.Group();root.name='WaterMeeting · mist fiddle'
 
- // Layered circular wall of silvery-pearl mist puffs (radius 6.0..8.2 m, open center clearing!).
+ // Layered circular wall of soft luminous white-silver mist puffs (NO flat water sheet!).
+ // Every puff samples live sea.wave(x, z) individually and fades smoothly to zero above the waterline,
+ // so waves never cut hard edges, while the taller brighter outer bank reads clearly from 95 m.
  const mistPuffs=[]
  const mistMat=new T.MeshBasicMaterial({
-  name:'Meeting · mist ring',map:mats.mistTex,color:0xe2edf5,
-  transparent:true,opacity:.60,depthWrite:false,side:T.DoubleSide
+  name:'Meeting · mist ring',map:mats.mistTex,color:0xf4f9ff,
+  transparent:true,opacity:.72,depthWrite:false,side:T.DoubleSide
  })
  const puffGeo=new T.PlaneGeometry(1,1)
- const count=28
+ // 20 tall outer-bank puffs (readable from 95 m) + 18 soft wave-hugging inner collar puffs.
+ const outerN=20,innerN=18,count=outerN+innerN
  for(let i=0;i<count;i++){
-  const ring=i<18?0:1
-  const idx=ring?i-18:i
-  const total=ring?10:18
-  const baseAng=(idx/total)*PI*2+(ring?.32:0)+hash2(seed+i,3)*.22
-  const rad=(ring?5.9:7.6)+(hash2(seed+i,11)-.5)*1.4
-  const w=(ring?5.6:6.9)+hash2(seed+i,19)*2.1
-  const h=(ring?2.9:3.9)+hash2(seed+i,29)*1.5
+  const ring=i<outerN?0:1
+  const idx=ring?i-outerN:i
+  const total=ring?innerN:outerN
+  const baseAng=(idx/total)*PI*2+(ring?.28:0)+hash2(seed+i,3)*.20
+  const rad=(ring?5.6:8.0)+(hash2(seed+i,11)-.5)*1.3
+  const w=(ring?5.8:8.4)+hash2(seed+i,19)*2.2
+  const h=(ring?3.2:5.6)+hash2(seed+i,29)*1.9
   const mesh=new T.Mesh(puffGeo,mistMat)
   mesh.scale.set(w,h,1)
   mesh.renderOrder=4
   root.add(mesh)
   mistPuffs.push({
    mesh,baseAng,rad,w,h,ring,
-   driftSpeed:(ring?-.055:.042)*(1+(hash2(seed+i,37)-.5)*.3),
+   driftSpeed:(ring?-.052:.038)*(1+(hash2(seed+i,37)-.5)*.3),
    bobPhase:hash2(seed+i,43)*PI*2,
-   yOff:h*.36+(ring?.15:.35)
+   yOff:h*.46+(ring?.12:.42)
   })
  }
-
- // Soft luminous silvery-pearl mist collar hugging the water surface around the ring perimeter.
- const veilMat=new T.MeshBasicMaterial({
-  name:'Meeting · mist veil',map:mats.mistTex,color:0xd8e8f2,
-  transparent:true,opacity:.38,depthWrite:false,side:T.DoubleSide
- })
- const veilGeo=new T.PlaneGeometry(17.2,17.2)
- veilGeo.rotateX(-PI/2)
- const veil=new T.Mesh(veilGeo,veilMat)
- veil.renderOrder=3
- root.add(veil)
 
  // 16 slow-rising luminous silver dew-motes drifting inside the empty mist clearing.
  const motes=[]
@@ -482,15 +492,13 @@ export function buildMistVisual(seed,palette){
  fiddleGrp.add(bowWrap)
 
  return {
-  root,mistPuffs,mistMat,veil,veilMat,motes,moteMat,fiddleGrp,fidWrap,bowWrap,
+  root,mistPuffs,mistMat,motes,moteMat,fiddleGrp,fidWrap,bowWrap,
   nextSongAt:0,
   repriseAt:0,
   dispose(){
    mistMat.dispose()
-   veilMat.dispose()
    moteMat.dispose()
    puffGeo.dispose()
-   veilGeo.dispose()
    fiddleGrp.traverse(o=>{if(o.isMesh)o.geometry?.dispose?.()})
    root.removeFromParent()
   }
@@ -499,7 +507,7 @@ export function buildMistVisual(seed,palette){
 
 export function updateMistVisual(e,at,t,dt,d,wave,sampleWave,camera,g){
  const {vis,m}=e
- const {root,mistPuffs,mistMat,veil,veilMat,motes,moteMat,fiddleGrp,fidWrap,bowWrap}=vis
+ const {root,mistPuffs,mistMat,motes,moteMat,fiddleGrp,fidWrap,bowWrap}=vis
 
  const fade=at.fade??1
  const dissolve=at.dissolve||0
@@ -509,11 +517,12 @@ export function updateMistVisual(e,at,t,dt,d,wave,sampleWave,camera,g){
  root.position.set(at.x,0,at.z)
  root.visible=fade>.02
 
- // Arrange mist puffs around the circular perimeter, riding live wave height & facing camera gently!
+ // Arrange mist puffs around the circular perimeter, riding live wave height & facing camera gently.
+ // Boost opacity slightly at long range so the white mist ring stands out cleanly from 95 m in calm water.
  const lift=dissolve*2.4
  const expand=1+dissolve*.32
- mistMat.opacity=.60*fade
- veilMat.opacity=.36*fade
+ const farBoost=clamp((d-38)/55,0,1)*.20
+ mistMat.opacity=(.66+farBoost)*fade
  moteMat.opacity=.58*fade
 
  const eye=camera?.position
@@ -532,10 +541,6 @@ export function updateMistVisual(e,at,t,dt,d,wave,sampleWave,camera,g){
    p.mesh.rotation.y=-ang
   }
  }
-
- veil.position.set(0,hC+.14+lift*.35,0)
- veil.rotation.y=t*.045
- veil.scale.setScalar(expand)
 
  // Rising silvery dew-motes inside the ring clearing.
  for(let i=0;i<motes.length;i++){

@@ -1,7 +1,7 @@
-import {weatherAt} from './skies.js'
+import {DAY,weatherAt} from './skies.js'
 import {windAt} from './navy.js'
 
-const {sin,cos,atan2,hypot,exp,max,min,PI}=Math
+const {sin,cos,atan2,hypot,abs,exp,max,min,PI}=Math
 
 export const MEETING_RADIUS=600
 export const GROUP_RADIUS=400
@@ -17,8 +17,12 @@ export const SOFA_WAKE_SECS=28
 export const SOFA_PUSH_RADIUS=2.75
 export const SOFA_SHORE_DEPTH=-.85
 export const HAT_OWNER_DELAY=22
+export const MOOSE_SPACE=9.5
+export const MAX_STORM_WAVE=2.2
+export const TEARAFT_SOLO_DELAY=2.5
+export const isMeetingNight=t=>{const s=((t%DAY)+DAY)%DAY;return s>=1460&&s<=2360}
 
-export const ACTIVE_MEETING_KINDS=['moose','loon','sofa','mailbox','hat','mist']
+export const ACTIVE_MEETING_KINDS=['moose','loon','sofa','mailbox','hat','mist','lanterns','tearaft','beaver','kite']
 
 const COMPASS=['north','north-east','east','south-east','south','south-west','west','north-west']
 export function compassOf(dx,dz){
@@ -162,6 +166,81 @@ export const MEETING_KINDS={
    'At the sound of your hands, the bow lifts off the strings, makes a polite flourish to nobody, and the ring thins to clear air.',
    'The waltz breaks off on a high sweet note. The fiddle tilts once toward your bow as if taking a curtain call, then melts into the lake.'
   ]
+ },
+ lanterns:{
+  id:'lanterns',
+  stormSafe:false,
+  nightOnly:true,
+  ttl:190,
+  speed:.24,
+  reach:24,
+  shipReach:42,
+  ask:'Light the unlit paper lantern',
+  shipAsk:'Light the unlit paper lantern from the rail',
+  sound:'flame',
+  lines:[
+   'A match flares over the dark water. The last oiled-paper shade catches honey-gold, and the whole drift of lanterns turns softly toward the open islands.',
+   'The wick takes on the second strike. Warm amber light blooms across the chop, and fourteen small suns fall into line behind it.',
+   'Paper and cedar glow warm against the night lake. The flotilla steadies on your wake and glides quietly into the dark.'
+  ]
+ },
+ tearaft:{
+  id:'tearaft',
+  stormSafe:false,
+  ttl:220,
+  speed:.14,
+  reach:24,
+  shipReach:38,
+  ask:'Steady one side of the tea raft',
+  shipAsk:'Take a line on the tea raft',
+  farAsk:'Steady the far side to level the table',
+  soloAsk:'Try pouring the tea single-handed',
+  sound:'bell-ship',
+  holdLines:[
+   'You take the {side} painter line. The raft leans your way and the china teapot slides toward the edge. A second boat on the far side would level it.',
+   'You steady the {side} rail while the tablecloth tilts toward your bow. One friend on the opposite ring would make a clean pour.'
+  ],
+  pairLines:[
+   '{a} and {b} steady opposite sides dead level. The china teapot pours two steaming cups without spilling a drop onto the lake.',
+   'With {a} on one ring and {b} on the other, the checkered table sits flat as a parlour floor. The brass bell chimes and two hot cups pour clean.'
+  ],
+  soloLines:[
+   'You steady the rope single-handed while the teapot slides halfway down the cloth, fills half a cup, and catches itself on the rim.',
+   'The raft tilts to one gunwale as you reach across; you manage half a steaming cup and a dry biscuit before the saucer slides back.'
+  ]
+ },
+ beaver:{
+  id:'beaver',
+  stormSafe:false,
+  ttl:170,
+  speed:1.55,
+  reach:26,
+  shipReach:44,
+  ask:'Toss a fresh cedar stick to the beaver',
+  shipAsk:'Drop a fresh cedar stick for the beaver',
+  sound:'splash',
+  lines:[
+   'The beaver pauses beside the birch bough, inspects your cedar stick with both paws, slaps the lake like a pistol shot, and tows both branches off in triumph.',
+   'One flat-tailed slap throws a silver curtain across your bow. The beaver tucks the extra stick under its chin and powers on with the whole sapling.',
+   'The birch tree stops dead in the water. A wet brown head pops round the trunk, collects your stick with brisk authority, slaps its tail, and resumes the crossing.'
+  ]
+ },
+ kite:{
+  id:'kite',
+  stormSafe:true,
+  ttl:185,
+  speed:.34,
+  reach:26,
+  shipReach:42,
+  ask:'Reel in the floating kite spool',
+  shipAsk:'Hook the kite spool and haul it down',
+  sound:'creak',
+  lines:[
+   'You haul the wooden spool in until the red box-kite dips low. Tied to the bridle: "If found past the Manitous, tell our teacher the wind took my arithmetic book too. Tommy, Callander." You loose the string and it climbs back into the clouds.',
+   'The linen kite drops within arm’s reach on the chop. Pencilled on the spruce spar: "Wind gauge test #4. Hold tight if west of Iron Island." It tugs free and soars high again.',
+   'You wind in thirty yards of wet hemp to read the tag on the tail: "Launched from Pinefast pier at noon. Whoever catches this owes me a spruce beer." With a tug of the breeze, the box-kite vaults back overhead.',
+   'The box-kite hovers bright red-and-cream beside your bow. Inside the linen cell is a folded pencil sketch of a steamer. You let the spool spin and watch it climb back into the lake wind.'
+  ]
  }
 }
 
@@ -180,7 +259,7 @@ export function meetingSea(w,x,z){
  return max(0,.72*energy)
 }
 
-export function meetingPrompt(m,isShip=false){
+export function meetingPrompt(m,isShip=false,playerId=0,t=0){
  const def=MEETING_KINDS[m?.kind]
  if(!def)return ''
  if(m.kind==='sofa'){
@@ -190,6 +269,16 @@ export function meetingPrompt(m,isShip=false){
  if(m.kind==='hat'){
   if(m.state==='idle')return isShip?(def.shipAsk||def.ask):def.ask
   if(m.state==='owner')return isShip?(def.returnShipAsk||def.returnAsk):def.returnAsk
+  return ''
+ }
+ if(m.kind==='tearaft'){
+  if(m.state==='idle')return isShip?(def.shipAsk||def.ask):def.ask
+  if(m.state==='holding'){
+   if(playerId&&m.holdBy&&playerId===m.holdBy){
+    return (t-(m.holdAt||0))>=TEARAFT_SOLO_DELAY?def.soloAsk:''
+   }
+   return def.farAsk
+  }
   return ''
  }
  if(m.state!=='idle')return ''
@@ -221,6 +310,14 @@ export function meetingLine(m,outcome='acted',byName='',extra=''){
   if(outcome==='returned')return pick(def.returnLines)
  }
  if(m.kind==='mist')return pick(def.lines)
+ if(m.kind==='lanterns')return pick(def.lines)
+ if(m.kind==='beaver')return pick(def.lines)
+ if(m.kind==='kite')return pick(def.lines)
+ if(m.kind==='tearaft'){
+  if(outcome==='holding')return pick(def.holdLines).replace('{side}',extra||'port')
+  if(outcome==='poured')return pick(def.pairLines).replace('{a}',m.holdByName||'One rower').replace('{b}',byName||'their friend')
+  if(outcome==='solo')return pick(def.soloLines)
+ }
  return ''
 }
 
@@ -233,16 +330,36 @@ export function meetingAt(m,t,out={}){
  const rightX=cos(baseYaw),rightZ=sin(baseYaw)
 
  if(m.kind==='moose'){
-  const x=m.x0+m.vx*age
-  const z=m.z0+m.vz*age
+  let x,z,yaw=baseYaw
+  if(m.turnAt&&t<m.turnAt&&Number.isFinite(m.px0)){
+   const pAge=t-(m.pt0??m.t0)
+   x=m.px0+(m.pvx??m.vx)*pAge
+   z=m.pz0+(m.pvz??m.vz)*pAge
+   yaw=Number.isFinite(m.pyaw)?m.pyaw:baseYaw
+  }else{
+   const segAge=m.turnAt?max(0,t-m.turnAt):age
+   x=m.x0+m.vx*segAge
+   z=m.z0+m.vz*segAge
+   if(m.turnAt&&Number.isFinite(m.pyaw)){
+    const u=ease((t-m.turnAt)/1.4)
+    const dYaw=atan2(sin(baseYaw-m.pyaw),cos(baseYaw-m.pyaw))
+    yaw=m.pyaw+dYaw*u
+   }
+  }
   const since=m.state==='acted'?max(0,t-(m.actAt??t)):-1
-  // Unhurried glance & ear flick over ~14 s when tapped, zero speed change.
-  const look=since>=0&&since<14?ease(since/1.4)*(1-ease((since-10.5)/3.5)):0
+  const sinceSnort=m.snortAt?max(0,t-m.snortAt):-1
+  // Unhurried glance & ear flick over ~14 s when tapped, or brief turn-away snort when crowded.
+  const lookAct=since>=0&&since<14?ease(since/1.4)*(1-ease((since-10.5)/3.5)):0
+  const lookShy=sinceSnort>=0&&sinceSnort<5.5?ease(sinceSnort/.8)*(1-ease((sinceSnort-3.2)/2.3))*.65:0
   const fade=min(ease(age/2.5),ease(left/6))
-  out.x=x;out.z=z;out.yaw=baseYaw;out.speed=baseSpeed
-  out.lookBack=look*(m.side||1)
-  out.earFlick=since>=0&&since<6?sin(since*7.5)*ease(1-since/6):0
-  out.snort=since>=0&&since<2.6?sin(clamp(since/2.6)*PI):0
+  out.x=x;out.z=z;out.yaw=yaw;out.speed=baseSpeed
+  out.lookBack=max(lookAct,lookShy)*(m.side||1)
+  const flickAct=since>=0&&since<6?sin(since*7.5)*ease(1-since/6):0
+  const flickShy=sinceSnort>=0&&sinceSnort<3.5?sin(sinceSnort*8.5)*ease(1-sinceSnort/3.5):0
+  out.earFlick=abs(flickShy)>abs(flickAct)?flickShy:flickAct
+  const snAct=since>=0&&since<2.6?sin(clamp(since/2.6)*PI):0
+  const snShy=sinceSnort>=0&&sinceSnort<2.6?sin(clamp(sinceSnort/2.6)*PI):0
+  out.snort=max(snAct,snShy)
   out.submerge=0;out.fade=fade;out.age=age;out.left=left
   return out
  }
@@ -452,16 +569,98 @@ export function meetingAt(m,t,out={}){
   return out
  }
 
+ if(m.kind==='lanterns'){
+  const x=m.x0+m.vx*age
+  const z=m.z0+m.vz*age
+  const since=m.state==='acted'?max(0,t-(m.actAt??t)):-1
+  const lit=since>=0?ease(since/1.4):0
+  const flare=since>=0&&since<1.6?sin(clamp(since/1.6)*PI):0
+  const fade=min(ease(age/3),ease(left/6))
+  out.x=x;out.z=z;out.yaw=baseYaw+.08*sin(age*.11+(m.seed||0));out.speed=baseSpeed
+  out.lit=lit;out.flare=flare;out.since=max(0,since)
+  out.submerge=0;out.fade=fade;out.age=age;out.left=left
+  return out
+ }
+
+ if(m.kind==='tearaft'){
+  const x=m.x0+m.vx*age
+  const z=m.z0+m.vz*age
+  const yaw=baseYaw+.06*sin(age*.14+(m.seed||0))
+  const fade=min(ease(age/2.2),ease(left/5))
+  let tilt=0,pour=0,level=0,since=0
+  if(m.state==='holding'){
+   since=max(0,t-(m.holdAt??t))
+   tilt=(m.holdSide||1)*ease(since/.85)
+  }else if(m.state==='poured'){
+   since=max(0,t-(m.actAt??t))
+   tilt=(m.holdSide||1)*(1-ease(since/.65))
+   level=ease(since/.65)
+   pour=since>.45&&since<5.2?ease((since-.45)/.8)*(1-ease((since-4.2)/1.0)):0
+  }else if(m.state==='solo'){
+   since=max(0,t-(m.actAt??t))
+   tilt=(m.holdSide||1)*(.95-.25*ease(since/2.2))
+   pour=since>.25&&since<3.8?ease((since-.25)/.65)*(1-ease((since-2.9)/.9))*.65:0
+  }
+  out.x=x;out.z=z;out.yaw=yaw;out.speed=baseSpeed
+  out.tilt=tilt;out.pour=pour;out.level=level;out.since=since
+  out.submerge=0;out.fade=fade;out.age=age;out.left=left
+  return out
+ }
+
+ if(m.kind==='beaver'){
+  const since=m.state==='acted'?max(0,t-(m.actAt??t)):-1
+  // Pauses cleanly for ~2.6 s to inspect the stick and slap its tail, then resumes proudly!
+  const pauseT=since>=0?min(since,2.6):0
+  const moveAge=max(0,age-pauseT*.82)
+  const sway=sin(moveAge*.55+(m.seed||0))*1.4
+  const dSway=cos(moveAge*.55+(m.seed||0))*1.4*.55
+  const x=m.x0+dirX*(baseSpeed*moveAge)+rightX*sway
+  const z=m.z0+dirZ*(baseSpeed*moveAge)+rightZ*sway
+  const pausing=since>=0&&since<2.6
+  const curSpd=pausing?baseSpeed*.18:baseSpeed*(since>=2.6?1.12:1)
+  const yaw=atan2(dirX*max(.4,curSpd)+rightX*dSway,-(dirZ*max(.4,curSpd)+rightZ*dSway))
+  // Crisp tail raise (0.7..1.45 s) and thunderous water slap (1.45..2.05 s).
+  const slap=since>=.7&&since<2.2?(since<1.45?ease((since-.7)/.75):1-ease((since-1.45)/.18)):0
+  const splash=since>=1.42&&since<2.8?sin(clamp((since-1.42)/1.38)*PI):0
+  const fade=min(ease(age/2),ease(left/5))
+  out.x=x;out.z=z;out.yaw=yaw;out.speed=curSpd
+  out.stick=since>=0?ease(since/.7):0
+  out.slap=slap;out.splash=splash;out.since=max(0,since);out.pausing=pausing
+  out.submerge=0;out.fade=fade;out.age=age;out.left=left
+  return out
+ }
+
+ if(m.kind==='kite'){
+  const x=m.x0+m.vx*age
+  const z=m.z0+m.vz*age
+  const since=m.state==='acted'?max(0,t-(m.actAt??t)):-1
+  // Reel down from 16.5 m -> 3.4 m over 2.6 s, hover 4.2 s to read note, climb back up over 3.4 s!
+  let dip=0
+  if(since>=0&&since<10.5){
+   if(since<2.6)dip=ease(since/2.6)
+   else if(since<6.8)dip=1
+   else dip=1-ease((since-6.8)/3.7)
+  }
+  const fade=min(ease(age/2.2),ease(left/5))
+  out.x=x;out.z=z;out.yaw=baseYaw;out.speed=baseSpeed
+  out.dip=dip;out.since=max(0,since);out.reel=(since>=0&&since<2.6)?1:(since>=6.8&&since<10.5?-1:0)
+  out.submerge=0;out.fade=fade;out.age=age;out.left=left
+  return out
+ }
+
  out.x=m.x0;out.z=m.z0;out.yaw=baseYaw;out.speed=0;out.lookBack=0;out.submerge=0;out.fade=1;out.age=age;out.left=left
  return out
 }
 
-export function canMeetAction(m,pos,t,isShip=false){
+export function canMeetAction(m,pos,t,isShip=false,playerId=0){
  if(!m||!pos)return false
  if(m.kind==='sofa'){
   if(m.state!=='idle'||m.hailed)return false
  }else if(m.kind==='hat'){
   if(m.state!=='idle'&&m.state!=='owner')return false
+ }else if(m.kind==='tearaft'){
+  if(m.state!=='idle'&&m.state!=='holding')return false
+  if(m.state==='holding'&&playerId&&m.holdBy&&playerId===m.holdBy&&(t-(m.holdAt||0))<TEARAFT_SOLO_DELAY)return false
  }else if(m.state!=='idle'){
   return false
  }
