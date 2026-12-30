@@ -9,6 +9,7 @@ import {weatherAt} from '../skies.js'
 import {isNight} from '../talk.js'
 import {streetTime,stopped} from '../rounds.js'
 import {placesIn,cramped,seatsAt} from './interiors.js'
+import {applySiteReach} from '../stopReach.js'
 
 const {sin,cos,hypot,atan2,min,max,abs,floor,PI}=Math
 
@@ -461,7 +462,7 @@ function tightenPlan(place){
  const newBoxes=newB.map((b,i)=>({x:b.x,z:b.z,a:b.a||0,w:specs[i].w,d:specs[i].d+(specs[i].porch||0)}))
  const inAnyBldg=(x,z,pad=1.2)=>newBoxes.some(o=>bldgOverlap(o,{x,z,a:0,w:pad*2,d:pad*2},0))
  const newProps=(place.props||[]).map(pr=>{
-  if(pr.type==='jetty'||pr.type==='footbridge')return {...pr}
+  if(pr.type==='jetty'||pr.type==='footbridge'||pr.fixed)return {...pr}
   const nx=pr.custom&&abs(pr.x)<=2?pr.x:cx+(pr.x-cx)*k
   const nz=cz+(pr.z-cz)*k
   let out={...pr,x:nx,z:nz}
@@ -498,7 +499,12 @@ function tightenPlan(place){
   ...p,
   day:(p.day||[]).map(d=>Array.isArray(d[1])?[d[0],movePt(d[1][0],d[1][1]),...d.slice(2)]:d)
  }))
- return {...place,buildings:newB,props:newProps,finds:newFinds,beasts:newBeasts,paths:newPaths,people:newPeople,_tightened:k}
+ const newDoings=place.doings?place.doings.map(d=>{
+  if(d.fixed)return {...d}
+  const [nx,nz]=movePt(d.x,d.z)
+  return {...d,x:nx,z:nz}
+ }):undefined
+ return {...place,buildings:newB,props:newProps,finds:newFinds,beasts:newBeasts,paths:newPaths,people:newPeople,...(newDoings?{doings:newDoings}:{}),_tightened:k}
 }
 
 // Compute deterministic outdoor street & pair-chat spots along a settlement's main paths.
@@ -1317,7 +1323,7 @@ export function planPlace(rawPlace,{register=false}={}) {
  for(const f of finds){
   marks.push({
    id:'find.'+f.id,find:f,x:f.x,z:f.z,y:f.y||0,_y0:f.y||0,_find:f,
-   reach:2.3,label:f.label,once:'player',read:[f.label,f.text],give:f.give,empty:'Already looked through.',...(place._h&&!place._loaded&&!f.text?{_slim:true}:{})
+   reach:f.reach||2.3,label:f.label,once:'player',read:[f.label,f.text],give:f.give,empty:'Already looked through.',...(place._h&&!place._loaded&&!f.text?{_slim:true}:{})
   })
  }
  // Expand beasts into individual entries for rendering.
@@ -1364,15 +1370,21 @@ export function planPlace(rawPlace,{register=false}={}) {
  }
  // People marks: dynamic position from personAt(site, person, time).
  for(const p of people){
-  const mid=personAt(site,p,600)
+  // Computing a day's walks also samples a day's weather. Before the
+  // survey arrives this plan would be thrown away on the first seating.
+  let mid
+  const position=()=>mid??=personAt(site,p,600)
   const talk=buildTalk(place,p)
   marks.push({
-   id:p.id,personId:p.id,x:mid.x,z:mid.z,y:mid.y||0,reach:3.2,
+   id:p.id,personId:p.id,reach:3.2,
+   get x(){return position().x},get z(){return position().z},get y(){return position().y||0},
+   seat(){mid=personAt(site,p,600)},
    label:'Talk to '+p.name,talk,
    at(time,w){return personAt(site,p,time,undefined,w)},
    when(_book,_night,w){return !personAt(site,p,w?.time??600,undefined,w).hidden}
   })
  }
+ applySiteReach(site,buildingSpec)
  if(register)seatedSites.push(site)
  return site
 }
@@ -1440,14 +1452,15 @@ export function seatSite(s,baseHeight){
     return abs(ca*dx-sa*dz)<sp.w/2&&abs(sa*dx+ca*dz)<sp.d/2
    })
    m.y=(host?(host._y||0)+.08:s._ground(m.x,m.z))+(m._y0||0)
-  }else if(m.personId){
-   const p=(s.settle.people||[]).find(o=>o.id===m.personId)
-   if(p){const at=personAt(s,p,600);m.x=at.x;m.z=at.z;m.y=at.y}
-  }
+  }else if(m.personId)m.seat()
  }
 }
 
-export function seatSettle(baseHeight){
+export function* seatSteps(baseHeight,changed){
  baseGround=baseHeight
- for(const s of seatedSites)seatSite(s,baseHeight)
+ for(const s of seatedSites)if(!changed||changed(s)){seatSite(s,baseHeight);yield}
+}
+export function seatSettle(baseHeight,changed){
+ const steps=seatSteps(baseHeight,changed)
+ while(!steps.next().done){}
 }

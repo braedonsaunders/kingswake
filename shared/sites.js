@@ -6,6 +6,7 @@ import {wonders} from './wonders.js'
 import {awake} from './echoes.js'
 import {toRoad,track} from './roads.js'
 import {wireSiteMarks} from './siteRounds.js'
+import {markReach} from './stopReach.js'
 
 const {sin,cos,hypot,abs,min,max,floor,ceil,atan2,PI}=Math
 const tau=2*PI
@@ -265,7 +266,7 @@ export function* trodden(x,z,r){
  for(const s of sites)if(s.dirt&&!s.gone&&hypot(s.x-x,s.z-z)<r*1.42+s.reach)for(const [x0,z0,x1,z1,w] of s.dirt){const a=toWorld(s,x0,z0),b=toWorld(s,x1,z1);yield [a.x,a.z,b.x-a.x,b.z-a.z,w]}
 }
 export const markAt=(s,m,time,w)=>{const p=m.at&&time!==undefined?m.at(time,w):m;return {...toWorld(s,p.x,p.z),y:s.y+(p.y||0)}}
-export function reachMark(q,s,m,radius=m.reach||2.4,time,w){
- const at=markAt(s,m,time,w)
- return hypot(at.x-q.x,at.z-q.z)<radius&&abs(at.y-q.y)<2.6
+export function reachMark(q,s,m,radius,time,w){
+ const at=markAt(s,m,time,w),{r,dy}=markReach(q,s,m,radius)
+ return hypot(at.x-q.x,at.z-q.z)<r&&abs(at.y-q.y)<dy
 }

@@ -2,6 +2,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {followRide} from '../src/rideMotion.js'
 import {followHull} from '../src/followHull.js'
+import {Group,Vector3} from 'three'
+import {makePerson} from '../src/people.js'
+import {posture} from '../src/posture.js'
+import {pivot} from '../src/peerPose.js'
+import {angleRod,onRod} from '../src/rodGrip.js'
 import {tread} from '../src/tread.js'
 import {heed,tidings} from '../shared/tidings.js'
 import {offset} from '../shared/navy.js'
@@ -49,4 +54,55 @@ for(const delay of [50,100,200])test('remote movement at '+delay+' ms and 2% mis
   last=positions
  }
  assert.equal(missed,4)
+})
+
+test('a friend turns the short way and rises between the same two reports',()=>{
+ const o={},q={x:0,y:2,z:0,yaw:Math.PI-.2},w={time:0,stamp:0}
+ tread(o,q,w)
+ const s=tread(o,{...q,x:1,yaw:-Math.PI+.2},{time:.05,stamp:.1},3,1)
+ assert.ok(Math.abs(s.yaw-Math.PI)<1e-6)
+ assert.ok(Math.abs(s.x-.5)<1e-6&&Math.abs(s.lift-.5)<1e-6)
+ assert.equal(s.y,2)
+})
+
+test('a rod stays in the hand when the ship heels and the fish pulls',()=>{
+ const o=makePerson('player'),rod=new Group(),deck=new Group()
+ deck.add(o.group)
+ o.group.scale.setScalar(.93)
+ for(let i=0;i<20;i++){
+  const f={phase:'fight',run:i>9}
+  deck.position.set(i,3,-7)
+  deck.rotation.set(.1,i*.25,.25*Math.sin(i))
+  o.update(i/10,0,0,false,{tool:'hands'})
+  angleRod(o,f,i/10)
+  assert.ok(onRod(rod,f))
+  const fist=o.bones.hand1.localToWorld(new Vector3(0,-.07,0))
+  assert.ok(rod.localToWorld(new Vector3(0,-.85,0)).distanceTo(fist)<.001)
+ }
+})
+
+test('a late half turn moves the feet without snapping the body about',()=>{
+ const o=makePerson('player'),path={yaw:Math.PI,heading:0,v:0}
+ let last=0,raised=false
+ for(let i=0;i<60;i++){
+  o.group.rotation.y=-path.yaw
+  o.update(i/60,0,0,false,{tool:'hands'})
+  pivot(o,path,1/60)
+  assert.ok(Math.abs(o.group.rotation.y-last)<.201)
+  if(o.bones.calf1.rotation.x<-.6||o.bones['calf-1'].rotation.x<-.6)raised=true
+  last=o.group.rotation.y
+ }
+ assert.ok(raised)
+ assert.ok(Math.abs(last+Math.PI)<.001)
+})
+
+test('a solo dancer transfers weight without skating on the planted foot',()=>{
+ const o=makePerson('player'),p={tool:'hands',doing:{k:'dance'}}
+ for(let i=0;i<120;i++){
+  const t=i*4.654/120
+  o.update(t,0,0,false,p);posture(o,p,t,{})
+  const side=Math.sin(i*Math.PI/20)>0?1:-1
+  const at=o.bones['foot'+side].getWorldPosition(new Vector3())
+  assert.ok(at.distanceTo(new Vector3(side*.096,.08,0))<.006,at.toArray().join(','))
+ }
 })

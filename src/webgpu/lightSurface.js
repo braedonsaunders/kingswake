@@ -1,13 +1,21 @@
-import {BackSide} from 'three/webgpu'
+import {BackSide,NearestFilter} from 'three/webgpu'
 import {If,vec2,vec3,vec4,float,mix,smoothstep,min,max,uv,attribute,materialReference,uniformTexture,
  positionLocal,normalLocal,positionWorld,normalWorldGeometry,normalView,normalViewGeometry,
- cameraViewMatrix,negateOnBackSide,normalMap,materialMetalness,materialRoughness,diffuseColor} from 'three/tsl'
+ cameraViewMatrix,cameraWorldMatrix,cameraPosition,positionView,negateOnBackSide,normalMap,materialMetalness,materialRoughness,diffuseColor} from 'three/tsl'
 import {noise,roomLight,wetness,worldBias} from './lightField.js'
 
 // Run before three applies bones, batching and instance matrices. Shadow
 // casters and the colour pass must see the very same bent branch.
 export function place(kw){
  if(kw?.place)positionLocal.assign(kw.place({position:positionLocal,normal:normalLocal}))
+}
+
+// Interpolating absolute metres loses millimetres near the ends of the
+// lake. Ships already use all 16 varyings. Reuse the view position and
+// wrap the camera by a whole number of both the 19 m and 23 m repeats.
+function detailPosition(){
+ const cell=cameraPosition.xz.mod(19*23)
+ return cameraWorldMatrix.mul(vec4(positionView,0)).xyz.add(vec3(cell.x,cameraPosition.y,cell.y))
 }
 
 function stain(at){
@@ -34,7 +42,10 @@ export function surface(m){
   if(m.map){
    const map=uniformTexture(m.map).onObjectUpdate(({material})=>material.map)
    const p=state.mapUV=map.getTransformedUV(uv(m.map.channel))
-   const sample=map.bias(flags.KW_LEAF&&flags.SPRAYS?worldBias.sub(1.1):worldBias)
+   // Nearest-only data maps such as the house paint have no sampler
+   // binding on WebGPU. Let three fetch the texel without a mip bias.
+   const nearest=m.map.minFilter===NearestFilter&&m.map.magFilter===NearestFilter
+   const sample=nearest?map.sample(p):map.bias(flags.KW_LEAF&&flags.SPRAYS?worldBias.sub(1.1):worldBias)
    colour=colour.mul(sample.rgb)
    alpha=sample.a
    if(flags.KW_LEAF){
@@ -49,7 +60,7 @@ export function surface(m){
     alpha=float(1)
     if(physical&&flags.KW_COAT){
      colour=colour.mul(noise.sample(p.mul(1.7)).r.mul(.3).add(.76,noise.sample(p.mul(vec2(19,31))).g.mul(.2)))
-    }else if(physical&&!flags.KW_FIGURE)colour=colour.mul(stain(at))
+    }else if(physical&&!flags.KW_FIGURE)colour=colour.mul(stain(detailPosition()))
    }
   }
   if(hooks.colour)colour=hooks.colour({colour,at,normal,uv:coords})
@@ -68,7 +79,7 @@ export function bump(node,kw){
 export function weather(m,state,builder){
  const at=positionWorld,flat=builder.isFlatShading()?normalViewGeometry:negateOnBackSide(normalViewGeometry)
  const wall=flat.transformNormalByInverseViewMatrix(cameraViewMatrix)
- state.room=roomLight(state.physical?at.add(wall.mul(.4)):at).toVar()
+ Object.assign(state,roomLight(state.physical?at.add(wall.mul(.4)):at,at))
  if(!state.physical)return
  const normal=normalView.transformNormalByInverseViewMatrix(cameraViewMatrix)
  const metal=m.kw?.metal?m.metalnessNode=m.kw.metal({metal:materialMetalness,at,normal,uv:uv()}).toVar():materialMetalness
@@ -80,7 +91,7 @@ export function weather(m,state,builder){
  const soak=wetness.mul(state.room.x,smoothstep(-.35,.5,normal.y)).toVar()
  If(wetness.greaterThan(.004),()=>{
   if(!KW_DRAINED){
-   const bed=noise.sample(at.xz.div(19).fract()).b
+   const bed=noise.sample(detailPosition().xz.div(19).fract()).b
    const height=bed.add(wetness.mul(.1)).sub(diffuseColor.rgb.dot(vec3(.3,.6,.1)).sub(.2).mul(.42))
    pool.assign(smoothstep(.56,.68,height).mul(smoothstep(.965,.99,wall.y),soak))
    if(KW_BANK){

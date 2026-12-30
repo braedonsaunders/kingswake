@@ -11,8 +11,10 @@ export function skyLight(u,auroraSteps=5){
   const up=max(0,d.y).toVar(),solar=distance(d,sunDir).toVar(),lunar=distance(d,moonDir).toVar()
   const face=dot(d,sunDir).toVar()
   const glow=exp(solar.negate().mul(3.9)).mul(smoothstep(-.23,.14,sunDir.y)).toVar()
-  const warm=gold.mul(add(.26,mul(.74,max(0,face)))).toVar()
-  const rim=mix(horizon,vec3(1.7,.61,.16),warm.mul(.72)).toVar()
+  const warm=gold.mul(add(.26,mul(.74,max(0,face))),storm.oneMinus()).toVar()
+  // Rose at first light, amber on the return crossing. Reflected rays
+  // in the lake pass use this same horizon and bearing.
+  const rim=mix(horizon,vec3(1.7,.55,.38).add(vec3(0,.06,-.22).mul(dusk)),warm.mul(.72)).toVar()
   const sky=mix(zenith,rim,exp(up.negate().mul(sub(7.65,warm.mul(1.72))))).toVar()
   const flame=mix(vec3(1,.87,.67),vec3(1,.35,.09),gold).toVar()
   sky.addAssign(glow.mul(flame).mul(add(.22,gold.mul(.81)).add(mul(.84,exp(solar.negate().mul(6))))).mul(sub(1,mul(.91,storm))))
@@ -200,8 +202,7 @@ export function skyMaterial(u,quality){
   })
   return spill
  })
- const skyColour=Fn(([d])=>{
-  const up=max(0,d.y).toVar()
+ function upperSky(d,up,uv,p,shapes,ceiling){
   const solar=distance(d,sunDir).toVar(),lunar=distance(d,moonDir).toVar()
   const lit=dot(sunDir,moonDir).oneMinus().mul(.5).clamp()
   const glare=pow(max(0,dot(d,lightDir)),9).mul(mix(lit,1,day)).toVar()
@@ -216,9 +217,7 @@ export function skyMaterial(u,quality){
   If(aurora.greaterThanEqual(.01).and(d.y.greaterThanEqual(.01)),()=>{
    base.addAssign(boreal(d,fract(mul(52.9829189,fract(dot(pixel.add(mul(97,fract(drift.mul(13.71)))),vec2(.06711056,.00583715)))))).mul(day.oneMinus()))
   })
-  const uv=cloudPoint(d).toVar(),p=uv.add(clouds).toVar()
-  const weather=max(storm.mul(.77),weatherAt(uv)).toVar()
-  const shapes=turbulence.sample(p.mul(2).add(shear)).toVar()
+  const weather=max(ceiling,weatherAt(uv)).toVar()
   const flakes=turbulence.sample(p.mul(9).add(mul(.034,shapes.gb)).sub(shear)).toVar()
   const edge=cloudLight(heat).toVar(),shade=cloudShade().toVar()
   // High, wind-combed ice streaks. The lower bank has a flat, dark lifting
@@ -268,7 +267,7 @@ export function skyMaterial(u,quality){
   })
   const pin=sub(1,smoothstep(.019,.022,solar)).toVar()
   result.addAssign(radiance.mul(add(.064,mul(.94,clear))).mul(sunup).mul(mul(.85,exp(solar.negate().mul(18))).add(mul(1.99,exp(solar.negate().mul(47))))))
-  result.addAssign(vec3(16,10,5).mul(pin,sunup).mul(add(.025,mul(.975,clear))).mul(rain.oneMinus()))
+  result.addAssign(vec3(16,10,5).mul(pin,sunup).mul(add(.025,mul(.975,clear))).mul(ceiling.oneMinus()))
   If(lunar.lessThan(.22).and(moonDir.y.greaterThan(-.03)),()=>{
    const east=normalize(cross(moonDir,vec3(0,1,0))).toVar()
    const st=vec2(dot(d,east),dot(d,cross(east,moonDir))).mul(35).toVar()
@@ -282,24 +281,39 @@ export function skyMaterial(u,quality){
    const moon=vec3(1.03,1.48,2.05).mul(phase).mul(add(.73,mul(.43,rock.g)).sub(mul(.54,maria))).toVar()
    result.addAssign(moon.mul(sub(1,smoothstep(.027,.029,lunar))).add(vec3(.21,.43,.86).mul(lit,exp(lunar.negate().mul(23)))).mul(clear))
   })
-  // Rain shafts hang below the base and drift across the far shore.
-  // Sample along the azimuth, retaining parallax as a squall overtakes us.
-  const az=d.xz.div(max(length(d.xz),.001)).toVar()
-  const fall=az.mul(1.39).add(clouds).add(vec2(.24,-.16).mul(up)).toVar()
-  const sheet=turbulence.sample(fall).toVar()
-  const shaft=smoothstep(.37,.67,sheet.r.add(mul(.134,sheet.g.sub(.5)))).toVar()
-  const curtain=weatherAt(az.mul(1.02)).mul(shaft).mul(sub(1,smoothstep(.043,.34,up))).toVar()
-  result.assign(mix(result,air.mul(.54),curtain.mul(.84)))
   const mist=exp(up.negate().mul(sub(39,mul(21,haze)))).mul(sub(.85,mul(.63,glare))).toVar()
-  result.assign(mix(result,air,clamp(mist.add(haze.mul(.43)),0,1)))
-  // Cool the sky through the veil of precipitation between us and the
-  // leading edge. Keep it brightest along the slit above the horizon.
-  // The dark shelf on the leading edge sits below the brighter columns.
-  // Break the underside into wind-torn rags above the shafts of rain.
-  const shelf=up.sub(.049).add(mul(.096,sheet.r.sub(.5))).add(mul(.04,flakes.g.sub(.5))).toVar()
-  const roof=smoothstep(0,.188,shelf).mul(storm).toVar()
-  result.mulAssign(sub(1,roof.mul(add(.25,mul(.41,sheet.b)))))
-  result.assign(mix(result,air.mul(add(.25,mul(.33,sheet.b))),rain.mul(smoothstep(.013,.28,up)).mul(.48)))
+  return mix(result,air,clamp(mist.add(haze.mul(.43)),0,1))
+ }
+ const skyColour=Fn(([d])=>{
+  const up=max(0,d.y).toVar()
+  const uv=cloudPoint(d).toVar(),p=uv.add(clouds).toVar()
+  const ceiling=smoothstep(.035,.64,storm).toVar()
+  const shapes=turbulence.sample(p.mul(2).add(shear)).toVar()
+  // The outer edge is visible beyond the open water before the rain
+  // reaches the eye. Look along the front to see the break behind it.
+  const az=d.xz.div(max(length(d.xz),.001)).toVar()
+  const approaching=weatherAt(az.mul(1.39)).toVar()
+  const bank=max(ceiling,approaching.mul(smoothstep(.09,.58,up).oneMinus())).toVar()
+  const result=vec3(0).toVar()
+  // The low deck hides the sun, stars and high clouds completely.
+  If(bank.lessThan(1),()=>{result.assign(upperSky(d,up,uv,p,shapes,ceiling))})
+  const fall=az.mul(.38).add(clouds,vec2(.083,-.06).mul(up)).toVar()
+  const sheet=turbulence.sample(fall).level(1.6).toVar()
+  // The green channel erodes the tops of sunlit clouds. Under the
+  // deck those tiny holes flicker like grit. Warp the larger billows
+  // by a slow layer and filter out windswept detail at the horizon.
+  const curl=turbulence.sample(p.mul(1.7).add(shear,vec2(shapes.b,sheet.b).mul(.044))).level(2.35).toVar()
+  // Rags on the lip travel with the low cloud. Light under the edge
+  // picks out individual curtains of rain against the distant shore.
+  const shelf=up.add(sheet.r.sub(.5).mul(.11),curl.b.sub(.5).mul(.051),curl.r.sub(.5).mul(.075))
+  const lid=smoothstep(.035,.18,shelf).toVar()
+  const folds=curl.r.mul(.73).add(curl.b.mul(.27)).toVar()
+  const baseLight=vec3(.085,.109,.144).mul(day.mul(.88).add(.12),folds.mul(1.45).add(.14),rain.mul(-.41).add(1))
+  const shaft=smoothstep(.25,.77,sheet.r.add(sheet.b.sub(.5).mul(.14)))
+  const streaks=shaft.mul(smoothstep(.016,.18,up).oneMinus(),approaching).toVar()
+  const gap=air.mul(vec3(1.1,1.07,.98),streaks.mul(-.54).add(1))
+  const shelfLight=mix(gap,baseLight,lid).add(vec3(.25,.33,.57).mul(flash))
+  result.assign(mix(result,shelfLight,bank))
   If(bow.greaterThan(.004),()=>{
    result.addAssign(rainbow(d).mul(radiance.mul(.2).add(air.mul(.16))).mul(bow).mul(add(.5,mul(.7,sheet.r))))
   })

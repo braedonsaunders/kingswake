@@ -8,7 +8,7 @@ const mod=(v,n)=>(v%n+n)%n
 // Party, speaker, voice, conveyance, business, greeting, call from the road.
 const roster=`mail|Ada Muir|f|44|businesslike|carriage|Mail coach|Letters up top, people inside. I’ll give you a shout before we start.|The post won’t wait for either of us.
 pair|Bruno Costa|m|26|amused|horse|Brothers|My brother’s been on that horse since dawn. He’s forgotten how to get off.|Room for two, please!
-hay|Louis Côté|m|58|dry|buggy|Hay cart|Good second cut. I lost the first one to three weeks of August rain.|The mare eats my profit while we wait.
+hay|Louis Côté|m|58|dry|buggy|Hay cart|Good second cut, at least! The first one, ostie de câlisse de météo, she drowned in three weeks of rain!|Envoye, move over! The mare, crisse, she eats my whole profit while we stand here!
 doctor|Dr Esther Lowe|f|39|urgent|horse|Doctor|A baby on the way at the sawmill. Please, which turn for the cottages?|Let me through, it’s a confinement!
 proud|Nora Bain|f|32|delighted|car|Steam enthusiast|Listen to her idle. I fitted that valve myself with a pair of kitchen tongs.|Would you mind stepping clear of my paint?
 nerves|Gus Kean|m|51|alarmed|car|New motorist|My daughter showed me how to start it. I wish she’d stayed for the rest.|I’m standing on the brake!
@@ -26,10 +26,10 @@ tramp|Will Cotton|m|64|wry|walk|Tramp|I mend umbrellas on wet days. On dry days 
 hunter|Leona Page|f|38|practical|horse|Deer hunter|A clean shot and a long drag uphill. Pass me that end of the rope.|Easy there, she’s carrying a buck.
 axle|Gordon Mills|m|36|frustrated|buggy|Split axle|That wheel’s loose again. A block of timber would hold it till town.|Careful, that wheel could come right off.
 bolted|Pearl Woods|f|29|shaken|horse|Runaway mare|She heard a whistle and took the bit between her teeth. Hold her a moment?|Take her bridle if you can!
-fish|Claude Blais|m|47|cheery|buggy|Fishmonger|Wrap it in wet newsprint and it’ll keep till you get home.|I’m running out of ice here.
+fish|Claude Blais|m|47|cheery|buggy|Fishmonger|Fresh lake pickerel, mon ami! Wrap her in wet newsprint and she keeps right till supper, c’est garanti!|Attention, tabarnac! Let me pass, my ice is melting faster than snow in April!
 eggs|Ellen Horne|f|48|anxious|buggy|Egg carrier|Eight dozen left. That last rut cost me breakfast for a family of five.|One sudden stop and that’s an omelette!
 survey|Mr Greene|m|37|precise|walk|Survey crew|That red stake’s the township line. We’ve been arguing over half an inch.|Just past the chain, if you please.
-milk|Jean Duval|m|20|sleepy|buggy|Milk run|First round’s for the hotel. Their cook sets her clock by the churns.|The cream’s turning in the sun.
+milk|Jean Duval|m|20|sleepy|buggy|Milk run|First round is for the hotel, mon vieux! Their cook sets her clock by my milk cans, pas de blague.|Hey, câlisse! Let me roll by, my cream is turning to butter in this sun!
 seam|Nellie Carr|f|54|confiding|walk|Dressmaker|It took me a week to sew those pearls on. Today she wants them off.|A little space for the train, please.
 wire|Hector Stone|m|29|laconic|horse|Line repairer|Somewhere up here a poplar’s sitting on six miles of telegraph wire.|Line down. Stay to one side.
 honey|Fiona Grant|f|61|warm|buggy|Beekeeper|Have a spoonful. You can taste the basswood in this batch.|The bees are getting restless.
@@ -45,7 +45,7 @@ cab|Clarence Kent|m|46|sociable|car|Hotel driver|I’ve a guest who paid to see 
 coach|Rose Boyle|f|49|no nonsense|carriage|Stage driver|Left a hat on the stage? I’ve got three under my seat.|Stand back from the traces.
 laundry|Bea Pratt|f|31|laughing|buggy|Laundry cart|Hotel sheets. I could sail to the other shore on this lot.|Don’t splash the linen!
 baker|Pietro Rossi|m|43|generous|buggy|Bread round|I wrapped the warm ones in a blanket. There’s a heel going spare.|The second batch is in the oven.
-guide|Ed Roy|m|53|observant|horse|Fishing guide|Look for swallows skimming low. That’s where the trout will rise.|Watch the line tied to my saddle.`.split('\n').map(row=>{
+guide|Ed Roy|m|53|observant|horse|Fishing guide|Watch the swallows skimming low on the water, mon ami! That’s where the big trout rise, c’est sûr.|Attention, ostie! Mind the bamboo rod tied to my saddle, she’s worth two horses!`.split('\n').map(row=>{
  const [role,name,sex,age,temper,kind,title,hello,blocked]=row.split('|')
  return {role,name,sex,age:+age,temper,kind,title,hello,blocked}
 })

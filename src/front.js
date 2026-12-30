@@ -60,6 +60,7 @@ function bootMain(){
  clearTimeout(idleTimer)
  if(!booting){
   booting=import('./main.js')
+  import('./webgpu/game.js').then(m=>m.prepareRenderer()).catch(()=>{})
   import('./loading.js').then(m=>m.ahead()).catch(()=>{})
  }
  return booting
@@ -130,7 +131,11 @@ else{
  checkPad()
  if(!padWoke)padPoll=setInterval(checkPad,40)
  // Keep the first title paint uncontested, then preload the game in idle time.
- const schedule=()=>{if(!booting)idleTimer=setTimeout(()=>{if(globalThis.requestIdleCallback)requestIdleCallback(()=>bootMain(),{timeout:2500});else bootMain()},1500)}
+ const schedule=()=>requestAnimationFrame(()=>{
+  if(booting)return
+  if(globalThis.requestIdleCallback)requestIdleCallback(bootMain,{timeout:1200})
+  else idleTimer=setTimeout(bootMain,50)
+ })
  if(document.readyState==='complete')schedule()
  else window.addEventListener('load',schedule,{once:true})
 }

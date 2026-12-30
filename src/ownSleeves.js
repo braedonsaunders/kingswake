@@ -65,17 +65,47 @@ function cloth(kind){
  m.kw=weave(kind,band.value)
  sorts.set(kind,m);return m
 }
-function build(kind){
- if(forms.has(kind))return forms.get(kind).clone()
+// When rowing, the distance from shoulder to elbow changes with the reach.
+// Carry the folds on the upper arm itself so they turn with the shoulder.
+export function upperSleeve(kind){
+ const key=kind+'-upper'
+ if(!forms.has(key)){
+  const crease=creases(24,43,.036,0)
+  const rows=span(-.5,6.6,62).map(y=>[y,(.43+.19*step(y,.3,4.7))*step(y,-.5,.1)*(1-.84*step(y,5.15,6.6))])
+  const part=tube(rows,(a,y,r)=>{
+   const h=crease(a,y,r)*step(y,-.4,.2)+.013*sin(a*3+y*2)
+   return [max(.01,r+h),hollow(h)]
+  },48)
+  const arm=new T.Mesh(part,cloth(kind))
+  arm.castShadow=arm.receiveShadow=true
+  forms.set(key,arm)
+ }
+ return forms.get(key).clone()
+}
+function build(kind,short){
+ const key=short?kind+'-forearm':kind
+ if(forms.has(key))return forms.get(key).clone()
  const g=new T.Group();g.name='sleeve-'+kind
- for(const part of cuts[kind]()){const m=new T.Mesh(part,cloth(kind));m.castShadow=m.receiveShadow=true;g.add(m)}
+ for(const part of cuts[kind]()){
+  // In the skiff the elbow is in sight. Gather the end into the bend
+  // where the cloth of the upper arm comes down over it.
+  if(short){
+   const p=part.attributes.position
+   for(let i=0;i<p.count;i++){
+    const y=p.getY(i),r=1-.2*step(y,1.35,5)-.68*step(y,5.6,6.6)
+    p.setXYZ(i,p.getX(i)*r,y,p.getZ(i)*r)
+   }
+   part.computeVertexNormals()
+  }
+  const m=new T.Mesh(part,cloth(kind));m.castShadow=m.receiveShadow=true;g.add(m)
+ }
  const button=(y,r,size,mat)=>{
   const b=new T.Group(),a=PI*.42,disc=new T.Mesh(new T.LatheGeometry([[1,-.2],[1,.36],[.9,.5],[.72,.44],[.5,.32],[0,.3]].map(([x,h])=>new T.Vector2(x*size,h*size)),22),mat)
   disc.rotation.z=-PI/2;b.add(disc);b.position.set(cos(a)*r,y,sin(a)*r);b.rotation.y=-a;disc.castShadow=true;g.add(b)
  }
  if(kind==='shirt')button(.225,.553,.05,bone())
  if(kind==='coat'){button(.34,.643,.07,horn());button(.84,.667,.07,horn())}
- forms.set(kind,g);return g.clone()
+ forms.set(key,g);return g.clone()
 }
 // What comes down to the wrist of somebody dressed like this, and its dye.
 // Nothing here for quilting and mail, which have a sleeve of their own.
@@ -94,8 +124,8 @@ export function cutSleeve(arm,quilt,p){
  const want=sleeveOf(p),kind=want?.kind||null
  if(arm.userData.cut!==kind){
   arm.userData.cut=kind;arm.userData.cloth?.removeFromParent();arm.userData.cloth=null
-  if(kind)arm.add(arm.userData.cloth=build(kind))
-  quilt.visible=!kind
+  if(kind)arm.add(arm.userData.cloth=build(kind,!quilt))
+  if(quilt)quilt.visible=!kind
  }
  if(kind){const m=cloth(kind);m.color.setHex(want.dye??0xb9ab8c);if(kind==='knit')m.userData.band.value.set(plain.r,plain.g,plain.b,want.band?1:0)}
  return kind

@@ -1,3 +1,4 @@
+import {warmRipples} from './webgpu/lakeSpectrum.js'
 import {caveOffer,caveCartStep,caveLiftTrack} from './caves/play.js'
 import {openLedger} from './wonders/ledger.js'
 import {walkingFactor} from '../shared/medicine.js'
@@ -29,6 +30,7 @@ import {cabinOffer} from './cabinUse.js'
 import {inEngine,inRoom,ladderSide,shipLocal} from '../shared/cabins.js'
 import {gangway,atWheel,canBoard} from '../shared/gangway.js'
 import {friendly,wayUp} from '../shared/crewmates.js'
+import {pairOfferFor,pairSpotLabel} from '../shared/pair.js'
 import {plank,toWorld} from '../shared/steamDeck.js'
 import {swimSpeed,swimDepth,leaveWater,swimPrompt,wading} from './swimming.js'
 import {nearbyGround,pierLanding} from '../shared/lakeside.js'
@@ -44,6 +46,8 @@ import {loadPlants} from './foliage.js'
 import {dressFigures} from './figures.js'
 import {province} from './province.js'
 import {loadAtlas} from './atlas.js'
+import {sites} from '../shared/sites.js'
+import {buildersFor} from './wonders.js'
 import {ports as knownPorts} from '../shared/harbors.js'
 import {distance,inside,plans,strokes,brushAt,reach,underMallet} from '../shared/rules.js'
 import {digCheck} from '../shared/digging.js'
@@ -69,9 +73,32 @@ import {makeCrowd} from './crowd.js'
 import {makeHulls} from './hulls.js'
 const floating=new Vector3()
 const minutes=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0')
+export function prepareLanding(renderer,options,atTitle){
+ warmRipples(renderer.gpu.device,options.quality).catch(()=>{})
+ const steps=[loadPlants,loadSurfaces,loadProps]
+ function next(){
+  if(!atTitle()||!steps.length)return
+  const run=()=>{
+   if(!atTitle())return
+   Promise.resolve(steps.shift()(renderer)).catch(()=>{})
+   next()
+  }
+  if(globalThis.requestIdleCallback)requestIdleCallback(run)
+  else setTimeout(run,32)
+ }
+ next()
+}
+
 export function survey(p){
  const port=p?.ship?.port&&knownPorts.find(o=>o.id===p.ship.port)
- return loadAtlas(p?.travel?.x??port?.landX,p?.travel?.z??port?.landZ)
+ const x=p?.travel?.x??port?.landX,z=p?.travel?.z??port?.landZ
+ const atlas=loadAtlas(x,z)
+ // A late builder used to bring its shaders several frames after landing.
+ // Start those imports while the survey has priority over the same queue.
+ if(x!=null&&z!=null)for(const s of sites){
+  if(!s.gone&&!s.drift&&Math.hypot(s.x-x,s.z-z)<(s.view||700))buildersFor(s.build||s.id)
+ }
+ return atlas
 }
 export async function crossing(g,view,api){
  const {mode,send,note,resume,dialog,write,stock}=api
@@ -169,13 +196,12 @@ export async function crossing(g,view,api){
   if(m.refused){boarding=0;return}
   if(m.travel&&chart.hasAt&&!chart.hasAt(m.travel.x,m.travel.z,200)){
    const seq=++posSeq
-   chart.ensureAt(m.travel.x,m.travel.z,1500).then(()=>{if(seq===posSeq)applyPosition(m)},()=>{if(seq===posSeq)applyPosition(m)})
-   return
+   return chart.ensureAt(m.travel.x,m.travel.z,1500).then(()=>{if(seq===posSeq)return applyPosition(m)},()=>{if(seq===posSeq)return applyPosition(m)})
   }
   posSeq++
-  applyPosition(m)
+  return applyPosition(m)
  }
- function applyPosition(m){
+ async function applyPosition(m){
   if(m.placed)g.placed=m.placed
   if(g.footsteps?.correct(m))return
   // Up a ladder or over a rail there is a way between the two places.
@@ -204,7 +230,9 @@ export async function crossing(g,view,api){
     }
     nextStep=g.walker.steps+1.45
     g.helm=null
-    env.onFoot(.016,g.walker,true)
+    if(g.mode==='loading')view.renderer.late.people=view.renderer.late.all=true
+    const landing=env.onFoot(.016,g.walker,true)
+    if(landing)await landing
     if(m.district&&!m.boarders&&armedTool(g.p.tool))g.stowTool?.()
     resume()
    }
@@ -236,20 +264,23 @@ export async function crossing(g,view,api){
   return null
  }
  function talk(){
+  if(view.renderer.late.people||g.opening.active)return
   const q=g.walker,town=townAt(chart,q.x,q.z)
   if(!town)return
-  let best,range=5
+  let best,speaker,range=5
   for(const [i,n] of town.npc.entries()){
    if(absent(g.w,townKey(town.port.id,i)))continue
    const d=distance(q,n)
    if(d>range||Math.abs(q.y-n.y)>3)continue
    if(d>1.75&&Math.abs(wrap(Math.atan2(n.x-q.x,q.z-n.z)-q.yaw))>1.36)continue
    if(d>.9&&walled(town,q,n))continue
-   range=d;best=n
+   const actor=g.towns.person(town.port.id,i)?.actor
+   if(!actor?.ready())continue
+   range=d;best=n;speaker=actor
   }
   if(best){
    const c=g.w.province.casualties?.[townKey(town.port.id,town.npc.indexOf(best))]
-   return {...best,...realmNPC(town.port.id,best.role),memory:c?.returned&&c.by===g.p.id}
+   return {...best,speaker,...realmNPC(town.port.id,best.role),memory:c?.returned&&c.by===g.p.id}
   }
  }
  // A thing at a landmark is read where it stands. Anything that moves or can
@@ -290,15 +321,22 @@ export async function crossing(g,view,api){
  function offer(danger){
   const own=atHand(danger),q=g.walker
   if(own&&!own.soft||!q||g.odd.busy||danger||q.ride||g.p.doing)return own
-  return g.shows?.offer(q,send)||own
+  return pairOfferFor(g,q,send)||g.shows?.offer(q,send)||own
  }
  function atHand(danger){
   const q=g.walker,p=g.p
   if(!q||g.odd.busy)return null
   if(p.doing?.track)return {text:'Step off',go:()=>send('doing')}
   syncCart(q)
+  const siteLabel=o=>(typeof o.mark.label==='function'?o.mark.label(g):o.mark.label)+(o.mark.steps&&o.site.winds?` <span class="hint">facing ${o.site.winds[g.w.province.sites?.state[o.site.id+'.'+o.mark.id]||0]}</span>`:'')
   const ride=g.transport.offer(q)
-  if(ride)return ride
+  if(ride){
+   if(q.ride&&!danger&&g.transport.canReach?.(q)){
+    const spot=g.sites.at()
+    if(spot)return {saddle:true,focus:true,text:siteLabel(spot),go:()=>handle(spot)}
+   }
+   return ride
+  }
   const serving=g.cook.finish()
   if(serving)return serving
   const hurt=g.party?.near();if(hurt)return {text:g.party.label(hurt)+g.party.meter(),go:()=>g.party.help()}
@@ -325,7 +363,7 @@ export async function crossing(g,view,api){
    const aboard=hulls.beside(q)
    if(aboard&&!g.first.locked)return boardingOffer('Climb aboard '+aboard.name)
    const wonder=g.sites.at()
-   if(wonder?.mark.doing)return {text:wonder.mark.label,go:()=>handle(wonder)}
+   if(wonder)return {text:siteLabel(wonder),go:()=>handle(wonder)}
    const out=g.skiffs.offer(q);if(out&&!out.soft)return out
    if(aboard)return boardingOffer('')
    const packet=g.hail?.near();return packet?{soft:true,text:g.hail.verb(packet),go:()=>g.hail.hail(packet)}:out
@@ -399,7 +437,7 @@ export async function crossing(g,view,api){
   if(sideJob)add(.98,sideJob.at,{focus:sideJob.focus,text:sideJob.text,go:sideJob.go})
   const load=g.haulage?.offer(q);if(load)add(.9,load.at,{focus:true,...load})
   const spot=g.sites.at()
-  if(spot)add(.95,spot.at,{focus:true,text:(typeof spot.mark.label==='function'?spot.mark.label(g):spot.mark.label)+(spot.mark.steps&&spot.site.winds?` <span class="hint">facing ${spot.site.winds[g.w.province.sites?.state[spot.site.id+'.'+spot.mark.id]||0]}</span>`:''),go:()=>handle(spot)})
+  if(spot)add(spot.mark.force?1.9:spot.mark.talk?1.05:.95,spot.at,{focus:true,text:pairSpotLabel(g,spot.site,spot.mark)||siteLabel(spot),go:()=>handle(spot)})
   const shopOffer=g.shops.offer()
   if(shopOffer)return shopOffer
   const sale=g.dealers.at();if(sale)add(.9,sale.at,{focus:true,...sale})
@@ -417,7 +455,7 @@ export async function crossing(g,view,api){
     const d=distance(o.travel,q),inc=pending?.other===o.id,both=d<=6&&g.jobs?.invited().find(k=>k.by===o.id)
     if(both)add(1.4,o.travel,{focus:true,text:'Join '+o.name+' <em class="tale">'+both.title+'</em>',go:()=>g.jobs.join(both.id)})
     if(inc&&d<=12)add(2.6,o.travel,{text:'Accept trade with '+o.name,go:()=>g.barter.accept()})
-    else if(!first&&d<=5)add(1.15,o.travel,{focus:true,text:'Trade with '+o.name,go:()=>g.barter.open(o.id)})
+    else if(!first&&d<=5&&!(o.pair?.u>g.w.time))add(1.15,o.travel,{focus:true,text:'Trade with '+o.name,go:()=>g.barter.open(o.id)})
    }
   }
   if(who){
@@ -545,7 +583,7 @@ export async function crossing(g,view,api){
  }
  // Pushing and getting nowhere. Against a wall that is only fair. In a corner
  // with no way out of it they squeeze past, an arm's length or two and no more.
- let shove=0,gone=0,slip=null
+ let shove=0,gone=0,slip=null,stepOff=0
  function budge(input,step,dt){
   if(Math.hypot(input.fwd,input.right)<.3||g.walker.swim){shove=gone=0;return}
   shove+=dt;gone+=step
@@ -591,7 +629,13 @@ export async function crossing(g,view,api){
   }
   if(q.deck&&g.steam.steer(input)){vx=vz=jump=0;g.pace=0;q.lift=0;if(g.clock-last>.1)pose();return}
   if(g.p.flight){vx=vz=jump=0;g.pace=0;if(g.clock-last>.12)pose();return}
-  if(g.p.doing?.track||g.mode==='play'&&g.odd.step(input,dt)){vx=vz=jump=0;g.pace=0;q.lift=0;return}
+  if(g.p.doing?.track){
+   const tr=g.p.doing.track
+   if((tr.pair!=null||tr.solo)&&Math.hypot(input.fwd,input.right)>.5){stepOff+=dt;if(stepOff>.35){stepOff=0;send('doing')}}else stepOff=0
+   vx=vz=jump=0;g.pace=0;q.lift=0;return
+  }
+  stepOff=0
+  if(g.mode==='play'&&g.odd.step(input,dt)){vx=vz=jump=0;g.pace=0;q.lift=0;return}
   if(g.haul){
    const h=g.haul
    h.t=Math.min(1,(g.clock-h.at)/.83)
@@ -756,16 +800,17 @@ export async function crossing(g,view,api){
   if(site&&v.encounters?.[site.id]?.cleared)prompt=site.chest?'Recover the chest in the strongroom':'Recover the chest by the fire'
   if(danger)prompt=armedTool(p.tool)?'':'<span class="warn">'+(pad.on?cap('RT')+' Draw your sword':'<kbd>Click</kbd> Draw your sword')+'</span>'
   const now=offer(danger);g.offered=!!now?.go
+  g.speaker=now?.who?.speaker
   // The ownership message already says where to find Osric.
   document.getElementById('quest').hidden=!grip&&now?.text===g.first.reason
   if(now?.errand)prompt=node?'<kbd>E</kbd> '+(node.type==='tree'?'Have '+now.errand.name+' take this one down':'Have '+now.errand.name+' break this up'):'Look at a tree or a rock for '+now.errand.name
-  else if(now&&!(now.soft&&prompt))prompt=(now.still?'':'<kbd>E</kbd> ')+now.text
+  else if(now&&!(now.soft&&prompt))prompt=(now.still?'':g.touch&&!pad.on?'<kbd>Tap</kbd> ':'<kbd>E</kbd> ')+now.text
 
-  if(!document.pointerLockElement&&!g.pace&&!pad.on)prompt='Click to look around &nbsp; · &nbsp; WASD move'
+  if(!document.pointerLockElement&&!g.pace&&!pad.on&&!g.touch&&!now?.saddle)prompt='Click to look around &nbsp; · &nbsp; WASD move'
   const up=g.balloons.ends()
   if(up)prompt=g.clock-sleepy<4&&up.left>34?'<kbd>E</kbd> Again, to sleep until '+up.name:up.t<30&&up.t>9?'WASD lean out &nbsp; · &nbsp; <kbd>T</kbd> Spyglass':''
   document.getElementById('prompt').style.top=q.ride?'84%':''
-  if(q.ride){write('bar','');write('keys','');write('tool','');prompt=''}
+  if(q.ride){write('bar','');write('keys','');write('tool','');if(!now?.saddle)prompt=''}
   write('prompt',g.odd.seat?.free?g.seats.line():g.haul||g.odd.busy||g.youngsters.racing()?'':q.swim&&g.diveFind?.()?'<kbd>E</kbd> '+g.diveFind().label:grip&&!now?.vehicle&&!now?.bottle?'<kbd>E</kbd> Climb up':q.swim?now?(now.still?'':'<kbd>E</kbd> ')+now.text:'':prompt)
   const swim=q.swim&&g.mode==='play'&&!g.haul?swimPrompt(g):''
   write('swimkeys',swim.includes('<kbd>')&&!hints(g,'swim/'+!!g.swimmer?.submerged,[['swim',swim]]).length?'':swim)

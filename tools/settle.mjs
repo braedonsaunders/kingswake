@@ -2,7 +2,10 @@
 // Validate settlement files in shared/settle/.
 // Usage: node tools/settle.mjs [farWest|west|middle|east|farEast|A|B|C|D|E]
 import {loadAtlas} from '../server/atlas.js'
-import {sites} from '../shared/sites.js'
+import {sites,siteById,reachMark,markAt} from '../shared/sites.js'
+import {planWonders} from '../shared/wonders.js'
+import {floats} from '../shared/skiffs.js'
+import {canOfferInMode} from '../shared/stopReach.js'
 import {ports} from '../shared/harbors.js'
 import {clearings,dens} from '../shared/clearings.js'
 import {roadLines,track} from '../shared/roads.js'
@@ -157,6 +160,142 @@ function reachableSet(site,place,atlas,baseHeight){
   }
   return false
  }
+}
+
+
+function floorHeightLocal(site,x,z){
+ let y=null
+ for(const f of site.floors){
+  const dx=x-f.x,dz=z-f.z,ca=cos(f.a||0),sa=sin(f.a||0)
+  const lx=ca*dx-sa*dz,lz=sa*dx+ca*dz
+  if(abs(lx)<=f.w/2+.15&&abs(lz)<=f.d/2+.15){
+   const fy=site.y+(f.y||0)
+   if(y===null||fy>y)y=fy
+  }
+ }
+ return y
+}
+
+// Walk every connected approach path from its outermost entry to its inner
+// terminal end(s), stepping around grazing path-edge stones and stopping at
+// solid walls or deep water.
+export function walkStopApproach(site,place,atlas,baseH,{radius=.32,dryMin=-.35,walkways=true}={}){
+ const segs=(place.paths||[]).map(p=>[p[0],p[1],p[2],p[3],p[4]||.8])
+ if(walkways){
+  for(const pr of place.props||[]){
+   if((pr.type==='footbridge'||pr.type==='jetty')&&Array.isArray(pr.to)){
+    segs.push([pr.x,pr.z,pr.to[0],pr.to[1],(pr.w||1.8)/2])
+   }
+  }
+ }
+ if(!segs.length)return []
+ const pts=segs.flatMap(g=>[[g[0],g[1]],[g[2],g[3]]])
+ const split=[]
+ for(const [x0,z0,x1,z1,hw] of segs){
+  const dx=x1-x0,dz=z1-z0,l2=dx*dx+dz*dz||1,L=Math.sqrt(l2)
+  const ts=[0,1]
+  for(const [px,pz] of pts){
+   const t=((px-x0)*dx+(pz-z0)*dz)/l2
+   if(t<=.04||t>=.96)continue
+   if(hypot(px-(x0+t*dx),pz-(z0+t*dz))<.8)ts.push(t)
+  }
+  if(segs.length<=2&&hypot(x0,z0)>8&&hypot(x1,z1)>8){
+   const t0=((-x0)*dx+(-z0)*dz)/l2
+   if(t0>.15&&t0<.85&&hypot(x0+t0*dx,z0+t0*dz)<3)ts.push(t0)
+  }
+  ts.sort((a,b)=>a-b)
+  for(let i=0;i<ts.length-1;i++){
+   if((ts[i+1]-ts[i])*L<.3)continue
+   split.push([x0+ts[i]*dx,z0+ts[i]*dz,x0+ts[i+1]*dx,z0+ts[i+1]*dz,hw])
+  }
+ }
+ const nodes=[]
+ const getNode=(x,z)=>{
+  for(let i=0;i<nodes.length;i++)if(hypot(nodes[i].x-x,nodes[i].z-z)<.9)return i
+  nodes.push({x,z,adj:[]})
+  return nodes.length-1
+ }
+ for(const [x0,z0,x1,z1,hw] of split){
+  const a=getNode(x0,z0),b=getNode(x1,z1)
+  if(a!==b&&!nodes[a].adj.some(e=>e.to===b)){
+   nodes[a].adj.push({to:b,hw})
+   nodes[b].adj.push({to:a,hw})
+  }
+ }
+ let entry=0,bestD=-1
+ for(let i=0;i<nodes.length;i++){
+  const d=hypot(nodes[i].x,nodes[i].z)+(nodes[i].adj.length===1?1000:0)
+  if(d>bestD){bestD=d;entry=i}
+ }
+ const ends=[]
+ const walkEdge=(ax,az,bx,bz,hw,started)=>{
+  const L=hypot(bx-ax,bz-az),steps=max(1,ceil(L/.25))
+  const nx=-(bz-az)/(L||1),nz=(bx-ax)/(L||1),stepOff=min(1.45,max(1.1,hw+.6))
+  let sx=ax,sz=az,ok=started,stopped=false
+  for(let i=0;i<=steps;i++){
+   const t=i/steps,cx=ax+(bx-ax)*t,cz=az+(bz-az)*t
+   const offs=i>=steps-4?[0]:[0,stepOff*.4,-stepOff*.4,stepOff*.75,-stepOff*.75,stepOff,-stepOff]
+   let placed=null
+   for(const off of offs){
+    const lx=cx+nx*off,lz=cz+nz*off
+    const fy=floorHeightLocal(site,lx,lz),[wx,wz]=toWorld(place,lx,lz),hy=fy??baseH(wx,wz)
+    const wet=fy===null&&atlas.water(wx,wz)&&hy<dryMin
+    if(wet)continue
+    if(!blockedLocal(site,lx,lz,hy-site.y,radius)){placed={lx,lz};break}
+   }
+   if(!placed){
+    if(!ok){
+     const fy=floorHeightLocal(site,cx,cz),[wx,wz]=toWorld(place,cx,cz),hy=fy??baseH(wx,wz)
+     if(fy===null&&atlas.water(wx,wz)&&hy<dryMin)continue
+    }
+    if(ok){stopped=true;break}
+    continue
+   }
+   ok=true;sx=placed.lx;sz=placed.lz
+  }
+  return {lx:sx,lz:sz,ok,stopped}
+ }
+ const seen=new Set([entry])
+ const dfs=(u,started)=>{
+  const nexts=nodes[u].adj.filter(e=>!seen.has(e.to))
+  if(!nexts.length||(u!==entry&&hypot(nodes[u].x,nodes[u].z)<2.5&&nodes[u].adj.every(e=>hypot(nodes[e.to].x,nodes[e.to].z)>8))){
+   const n=nodes[u],[wx,wz]=toWorld(place,n.x,n.z),fy=floorHeightLocal(site,n.x,n.z)
+   ends.push({lx:n.x,lz:n.z,x:wx,z:wz,y:fy??baseH(wx,wz)})
+   if(!nexts.length)return
+  }
+  for(const {to:v,hw} of nexts){
+   seen.add(v)
+   const res=walkEdge(nodes[u].x,nodes[u].z,nodes[v].x,nodes[v].z,hw,started)
+   if(res.stopped){
+    const [wx,wz]=toWorld(place,res.lx,res.lz),fy=floorHeightLocal(site,res.lx,res.lz)
+    ends.push({lx:res.lx,lz:res.lz,x:wx,z:wz,y:fy??baseH(wx,wz),stopped:true})
+   }else dfs(v,res.ok)
+  }
+ }
+ dfs(entry,false)
+ return ends
+}
+
+function closestSkiffForStop(site,chart,land,w,maxDist=11){
+ let best=null
+ for(const m of site.marks){
+  if(!canOfferInMode({row:'skiff'},m))continue
+  const at=markAt(site,m,w.time,w)
+  for(let dist=1;dist<=maxDist;dist+=1){
+   if(best&&dist>best.d+1.5)break
+   for(let k=0;k<20;k++){
+    const ang=k*Math.PI/10,bx=at.x+sin(ang)*dist,bz=at.z+cos(ang)*dist
+    const yaw0=Math.atan2(at.x-bx,-(at.z-bz))
+    for(const yaw of [yaw0,yaw0+Math.PI/2]){
+     const b={x:bx,z:bz,yaw,y:0}
+     if(!floats(chart,land,b))continue
+     const qx=b.x+sin(b.yaw)*-.55,qz=b.z-cos(b.yaw)*-.55,d=hypot(at.x-qx,at.z-qz)
+     if(!best||d<best.d)best={x:qx,z:qz,y:-.5,row:'skiff',d}
+    }
+   }
+  }
+ }
+ return best
 }
 
 // Check if two oriented rectangles (building footprints) overlap.
@@ -557,6 +696,39 @@ export function validatePlaces(entries,{atlas,baseHeight,onlyRegion=null,allEntr
     const inside=from(o,0,0)
     if(!canReach(outside.x,outside.z))add(`${pid}.building[${b.id}]`,'doorway cannot be reached on foot from paths')
     else if(!canReach(inside.x,inside.z))add(`${pid}.building[${b.id}]`,'interior cannot be walked into through doorway')
+   }
+  }
+  // 12. Stop approach prompt reach (foot path end, saddle on road stops, skiff on water/waterfront stops)
+  if(place.size==='stop'){
+   const live=siteById.get(place.id)
+   const site=live&&live.settle===place?live:(()=>{const s=planPlace(place);planWonders(s);seatSite(s,baseH);return s})()
+   if(site.marks.length){
+    const probeW={time:600,province:{sites:{found:{},open:{},state:{}}}}
+    const planned=site.settle||place
+    if(planned.paths?.length){
+     const ends=walkStopApproach(site,planned,a,baseH,{radius:.32,dryMin:-.35,walkways:true})
+     if(!ends.length||!ends.some(q=>site.marks.some(m=>reachMark(q,site,m,undefined,probeW.time,probeW)))){
+      add(pid,'approach end has no prompt in reach on foot')
+     }
+     if(planned.on==='road'){
+      const rides=walkStopApproach(site,planned,a,baseH,{radius:1,dryMin:.15,walkways:false})
+      if(!rides.length||!rides.some(q=>{const rq={...q,ride:'horse'};return site.marks.some(m=>canOfferInMode(rq,m)&&reachMark(rq,site,m,undefined,probeW.time,probeW))})){
+       add(pid,'road approach has no prompt in reach from the saddle')
+      }
+     }
+    }
+    if(['water','shore','island','river'].includes(planned.on)){
+     const chart={...a,floor:(x,_y,z)=>baseH(x,z)}
+     const land={builds:[],sites:{found:{},open:{},state:{}}}
+     const sk=closestSkiffForStop(site,chart,land,probeW,planned.on==='water'?20:9.5)
+     if(sk&&sk.d<=(planned.on==='water'?20:9.5)){
+      if(!site.marks.some(m=>canOfferInMode(sk,m)&&reachMark(sk,site,m,undefined,probeW.time,probeW))){
+       add(pid,'waterfront approach has no prompt in reach from a skiff')
+      }
+     }else if(planned.on==='water'){
+      add(pid,'water stop has no floating skiff approach in reach')
+     }
+    }
    }
   }
  }

@@ -234,6 +234,15 @@ export function makeWildlife(scene,chart,g,quality,palette){
  }
  let clock=null
  return {live,
+  // Prime one herd cell at a time before the first scan, the same as
+  // when we look ahead of a moving player.
+  *survey(q){
+   const r=passing(g.w,g.w.province.taken||{})?1700:g.scope?.on?1020:710
+   for(let i=floor((q.x-r)/560);i<=floor((q.x+r)/560);i++)for(let j=floor((q.z-r)/560);j<=floor((q.z+r)/560);j++){
+    herds(chart,(i+.5)*560,(j+.5)*560,0)
+    yield
+   }
+  },
   // Whether anything that bites is about, within r metres.
   fierce(x,z,r){for(const a of live.values())if(quarry[a.h?.kind]?.warn&&a.at&&!a.scare&&hypot(a.at.x-x,a.at.z-z)<r)return true;return false},
   offer(q,add){fieldSigns.offer(q,add,live,prints.near(),clock??g.w.time)},

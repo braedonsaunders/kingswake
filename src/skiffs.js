@@ -2,7 +2,9 @@ import {caveNear} from '../shared/caves/index.js'
 import {flood} from './foundering.js'
 import * as T from 'three'
 import {makeSkiff} from './boats.js'
-import {hull,seats,pull,launch,near,ownId,reachable,shallows,slipOf,landing,whereIs} from '../shared/skiffs.js'
+import {floorWater,bilgeMaterial} from './webgpu/lakeBilge.js'
+import {bilge} from './webgpu/lakeBucket.js'
+import {hull,seats,scoop,pull,launch,near,ownId,reachable,shallows,slipOf,landing,whereIs} from '../shared/skiffs.js'
 import {distance} from '../shared/rules.js'
 import {holdTool} from '../shared/kit.js'
 import {pad,cap} from './pad.js'
@@ -11,9 +13,10 @@ import {pad,cap} from './pad.js'
 // says, running on a little between one word and the next.
 const {sin,cos,abs,min,max,exp,hypot,atan2,PI,sign}=Math
 const far=420,wrap=a=>atan2(sin(a),cos(a)),up=new T.Vector3(0,1,0)
-export function makeSkiffs(scene,chart,g,{wave,send}){
+export function makeSkiffs(scene,chart,g,{wave,send,sky}){
  const drawn=new Map(),land=()=>g.w.province,tilt=new T.Quaternion(),turn=new T.Quaternion(),level=new T.Quaternion(),spot=new T.Vector3(),line=new T.Vector3(),collar=new T.Vector3(),lean=.15
- let boat=null,asked=0,told=-1,sent='',swell=0,shy=0
+ let waterShape,waterMaterial
+ let boat=null,asked=0,told=-1,sent='',swell=0,shy=0,dryAt=0
  const all=()=>land().skiffs||{},rowing=()=>g.walker?.row?g.walker:null
  const crewOf=id=>(g.players||[]).filter(p=>p.id!==g.p.id&&p.travel?.row===id)
  // --- Afloat ------------------------------------------------------------------
@@ -44,6 +47,8 @@ export function makeSkiffs(scene,chart,g,{wave,send}){
   m.lx=m.at.x;m.lz=m.at.z
   m.load=(g.walker?.row===id?1:0)+crewOf(id).length
   settle(m,m.at,dt);flood(m.root,land().damageAtSea?.['r'+id],g.w.time,2)
+  if(s.bilge&&!m.pool)pool(m)
+  m.pool?.update(s.bilge,m.pitch,m.roll,m.beat,max(abs(m.l),abs(m.r)),g.clock,dt)
   m.root.oars(m.l,m.r,m.beat,m.load&&(mine||crewOf(id).some(p=>!p.travel.seat))?1:0,dt,1-(g.day??1))
   m.root.updateMatrixWorld(true);return m
  }
@@ -64,7 +69,7 @@ export function makeSkiffs(scene,chart,g,{wave,send}){
   for(const id in book)want(id,book[id])
   for(const o of chart.ports)if(!live.has(o.id)&&!book[o.id]&&hypot(o.x-eye.x,o.z-eye.z)<far+260)want(o.id,slipOf(chart,o.id))
   const cc=caveNear(eye.x,eye.z);if(cc)for(const b of cc.boats||[]){const cid='cave:'+cc.id+':'+b.id;if(!live.has(cid)&&!book[cid])want(cid,slipOf(chart,cid))}
-  for(const [id,m] of drawn)if(!live.has(id)){scene.remove(m.root);drawn.delete(id)}
+  for(const [id,m] of drawn)if(!live.has(id)){m.pool?.dispose();scene.remove(m.root);drawn.delete(id)}
  }
  // --- At the oars ----------------------------------------------------------------
  function tell(q){
@@ -90,7 +95,7 @@ export function makeSkiffs(scene,chart,g,{wave,send}){
   const open=g.mode==='play',b=boat,yaw=b.yaw,v0=b.vx*sin(yaw)-b.vz*cos(yaw)
   const drive=open&&!g.angling?.active?{fwd:input.fwd,turn:input.right,rush:input.run}:{fwd:0,turn:0}
   if(g.angling?.active){b.vx*=exp(-dt*4);b.vz*=exp(-dt*4)}
-  pull(b,drive,dt,{chart,land:land(),strong:g.p.perks?.sailor?1.24:1,fend:g.shoves})
+  pull(b,drive,dt,{chart,land:land(),sea:s,strong:g.p.perks?.sailor?1.24:1,fend:g.shoves})
   const v=b.vx*sin(b.yaw)-b.vz*cos(b.yaw)
   b.surge=(b.surge||0)+(((v-v0)/max(dt,.004))-(b.surge||0))*(1-exp(-dt*5));b.lean=max(-.09,min(.09,-b.w*v*.016))
   q.yaw+=wrap(b.yaw-yaw);place(q,b,0)
@@ -146,14 +151,36 @@ export function makeSkiffs(scene,chart,g,{wave,send}){
   if(g.clock-swell>.2){swell=g.clock;step.shore=speed<3.2?landing(chart,land(),b,q.yaw):null}
   const leave=()=>send('skiff',{op:'leave',yaw:q.yaw})
   if(step.shore)return {text:step.shore.y>(b.y||0)+.95?'Climb onto the pier':'Step ashore',go:leave}
-  if(speed<1.1)return {soft:true,text:'Slip over the side',go:leave}
+  const water=all()[q.row]?.bilge||0
+  if(water){
+   dryAt=g.clock+1.6
+   const n=Math.ceil(water/scoop)
+   return {text:'Bail  ·  '+n+(n===1?' scoop':' scoops'),go:()=>send('skiff',{op:'bail'})}
+  }
+  // Give both hands time to notice the last bucket went overboard.
+  if(speed<1.1&&g.clock>=dryAt)return {soft:true,text:'Slip over the side',go:leave}
   return null
  }
  const keys=()=>g.walker?.seat?(pad.on?[]:[['K','Fish'],['T','Spyglass']]):pad.on?[[cap('LS'),'Row and turn'],[cap('L3'),'Long strokes']]:[['W','Pull'],['A','D','Turn'],['S','Back water'],['Shift','Long strokes'],['K','Fish'],['T','Spyglass']]
- function event(m){if(m.op==='launch'){g.sound?.emit?.('splash',{v:.8,at:{x:m.x,y:0,z:m.z}});g.ripple?.(m.x,m.z,2.2,{wet:2})}}
+ function splash(x,z){
+  g.sound?.emit?.('splash',{v:.8,at:{x,y:0,z}})
+  g.ripple?.(x,z,2.2,{wet:2})
+ }
+ function pool(m){
+  return m.pool??=bilge(m.root,waterShape??=floorWater(m.root.hull),waterMaterial??=bilgeMaterial(sky),(x,z)=>{
+   m.root.localToWorld(spot.set(x,0,z));splash(spot.x,spot.z)
+  })
+ }
+ function event(m){
+  if(m.op==='launch')splash(m.x,m.z)
+  if(m.op==='bail'){
+   const boat=drawn.get(m.id)
+   if(boat)pool(boat).bail(m.seat,g.clock)
+  }
+ }
  // For the wake, the friends and the hands.
  const under=()=>{const q=rowing(),m=q&&drawn.get(q.row);if(!m)return null;const b=m.at,v=q.seat?all()[q.row]?.v||0:boat?hypot(boat.vx,boat.vz):0;return {x:b.x,z:b.z,yaw:b.yaw,speed:v,length:hull.L,beam:hull.B,skiff:m.root}}
- const seatOf=p=>{const m=p.travel?.row&&drawn.get(p.travel.row);if(!m)return null;const s=seats[p.travel.seat||0];spot.set(0,-.09,-s.u);m.root.localToWorld(spot);return {x:spot.x,y:spot.y,z:spot.z,yaw:m.at.yaw,q:m.root.quaternion,oars:p.travel.seat?null:m,neck:collar}}
+ const seatOf=p=>{const m=p.travel?.row&&drawn.get(p.travel.row);if(!m)return null;const s=seats[p.travel.seat||0];spot.set(0,-.09,-s.u);m.root.localToWorld(spot);return {x:spot.x,y:spot.y,z:spot.z,yaw:m.at.yaw,q:m.root.quaternion,oars:p.travel.seat?null:m,bucket:m.pool?.hands[p.travel.seat||0],neck:collar}}
  const mine=()=>{const q=rowing();return q&&!q.seat?drawn.get(q.row):null}
  return {update,step,pose,entry,carried,offer,keys,event,under,seatOf,mine,get boat(){return boat},drawn}
 }

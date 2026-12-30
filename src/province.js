@@ -1,3 +1,5 @@
+import {assemble,nextTask} from './landing.js'
+import {landingDraws} from './webgpu/landingDraws.js'
 import {enqueue,PRI} from './streamQueue.js'
 import {moving,movingEye} from './wonders/motion.js'
 import {caveDeep} from '../shared/caves/ground.js'
@@ -30,6 +32,8 @@ import {makeFarms} from './farms.js'
 import {makeWildlife,dressBeasts} from './wildlife.js'
 import {bringRides,warmHarness} from './rides.js'
 import {warmStandard} from './camps.js'
+import {glowball} from './beacons.js'
+import {warmLayout} from './webgpu/warmLayout.js'
 import {makeSkiffs} from './skiffs.js'
 import {makeAlongside} from './alongside.js'
 import {pose as piloted,canvasOf,berthed,loose} from '../shared/pilotage.js'
@@ -49,6 +53,7 @@ import {makeQuayRooms} from './quayRooms.js'
 import {makeGreatHalls} from './greatHalls.js'
 import {makeSteamer} from './steamer.js'
 import {makeSteamships} from './steamships.js'
+import {buildSteamer} from './steamship.js'
 import {makeSkies} from './skies.js'
 import {fogAt,bank,lean} from '../shared/fog.js'
 import {highSeas} from './highseas.js'
@@ -72,12 +77,25 @@ import {makePorts} from './ports.js'
 import {makeHolds} from './holdFolk.js'
 import {dimPlans} from './foundation.js'
 import {makeTraffic} from './traffic.js'
+import {laneBoats} from '../shared/traffic.js'
 import {makeEchoes} from './echoes.js'
+import {angleRod} from './rodGrip.js'
+import {given} from './throng.js'
+import {errand} from './errands.js'
 import {posture,placed} from './posture.js'
+import {airborne,pivot} from './peerPose.js'
 import {dressGuns} from './firearms.js'
 import {makeOwnBody} from './ownBody.js'
 import {dressed,same,eldest,ship as shipCompany} from './dress.js'
 
+function carryParcel(o,active,t){
+ if(active)o.parcel??=given(o.group,'crate')
+ if(o.parcel)o.parcel.visible=active
+ if(!active||!o.parcel)return
+ o.habit??=errand(o.group)
+ o.habit.do('bear',1,t,{})
+ o.grasp(-1,.51);o.grasp(1,.51)
+}
 export async function province(renderer,chart,g,api){
  const scene=new T.Scene(),culled=new Map()
  let cavern,loadingCave
@@ -93,20 +111,31 @@ export async function province(renderer,chart,g,api){
  const plantsReady=loadPlants(renderer)
  const carried=dressGuns(renderer,Object.keys(g.p?.gear||{}).filter(k=>g.p.gear[k]))
  g.scene=scene
- const sea=await highSeas(scene,chart,quality,renderer),coast=coasts(scene,chart,quality,sea.uniforms,renderer)
+ await nextTask()
+ const sea=await highSeas(scene,chart,quality,renderer)
+ await nextTask()
+ const coast=coasts(scene,chart,quality,sea.uniforms,renderer)
+ await nextTask()
  const inland=stillWater(scene,chart,sea.uniforms,quality),rapids=whitewater(scene,chart,quality,sea.uniforms)
  const outposts=makeOutposts(scene,chart),battle=road(scene,chart,g),watch=makeJustice(scene,g)
  const dives=diveSites(scene,chart)
  g.ports=chart.ports
+ await nextTask()
  const sites=g.sites=makeSites(scene,chart,g,quality,renderer),marks=makeWayMarks(scene,chart,sites.palette,sceneStage(scene,renderer))
+ await nextTask()
  const shows=g.shows=processions(g,scene,sites.palette,renderer)
  dressBeasts(renderer,quality);bringRides(renderer)
  warmHarness(scene);warmStandard(scene)
+ // The race and steamer lights use a single card. Distant beacons
+ // use an instanced layout, even when there is only one in view.
+ warmLayout(scene,glowball(0xffffff))
  const splashes=makeSplashes(scene,sea.wave,quality),flies=makeDragonflies(scene,chart,g,quality)
  g.ripple=(x,z,size,o)=>splashes.at(x,z,size,o)
- const skiffs=g.skiffs=makeSkiffs(scene,chart,g,{wave:sea.wave,send:api.send})
+  await nextTask()
+ const skiffs=g.skiffs=makeSkiffs(scene,chart,g,{wave:sea.wave,send:api.send,sky:sea.uniforms})
  const fast=makeAlongside(scene,chart,g),self=makeOwnBody(scene,g)
  const herbs=g.herbs=makeHerbs(scene,chart,g,quality)
+ await nextTask()
  const wildlife=g.wild=makeWildlife(scene,chart,g,quality,sites.palette)
  const drift=g.drift=makeDrift(scene,chart,g,sites.palette)
  const balloons=g.balloons=makeBalloons(scene,chart,g,sites.palette)
@@ -119,18 +148,25 @@ export async function province(renderer,chart,g,api){
  const lamp=new T.PointLight(0xffbb65,0,16);scene.add(lamp);let shade=1
  // Keep Three's light count fixed from the first draw so lazy workshopArt does not recompile the scene.
  const roomLamp=new T.PointLight(0xffd6a2,0,5,2);roomLamp.name='Room lamp';scene.add(roomLamp);scene.userData.roomLamp=roomLamp
- const forests=woodland(scene,chart,quality,renderer,sea.uniforms),towns=makePorts(scene,chart,quality,renderer);g.towns=towns
+ await nextTask()
+ const forests=await assemble(woodland(scene,chart,quality,renderer,sea.uniforms))
+ const towns=makePorts(scene,chart,quality,renderer);g.towns=towns
+ await nextTask()
  const holds=g.holds=makeHolds(scene,chart,g,towns.throng,quality),farms=g.farms=makeFarms(scene,chart,g,sites.palette,quality,towns.throng);g.seaWave=sea.wave;g.shore=chart
  const traffic=g.traffic=makeTraffic(scene,chart,g,towns.throng,quality,sea.uniforms)
  traffic.ferries.call=(...a)=>g.ferry?.call(...a)
  g.trails=sea.trails
+ await nextTask()
  const beacons=signals(scene,chart,g),batteries=harbourWatch(scene,chart,g,towns.throng)
+ await nextTask()
  const line=g.steamers=makeSteamships(scene,chart,g,towns.throng,quality,sea.uniforms,renderer)
  const indoors=eye=>[...(towns.rooms?.(eye)||[]),...sites.rooms(eye),...farms.rooms(eye),...line.rooms(eye),...shelters(g,eye)]
  const dusk=sea.uniforms.dusk={value:0},echoes=g.echoes=makeEchoes(scene,chart,g,sites.palette,quality,{...api,wave:sea.wave,dusk,hush:forests.hush})
+ await nextTask()
  const adapt=frameScale(quality,g.view)
  const compose=optics(renderer,camera,sea.uniforms,quality)
  const lamps=g.lamps=makeLampfield(g)
+ let anglingLoad
  const models=new Map(),crew=new Map()
  g.drawnHull=id=>{
   const s=g.players.find(o=>o.ship?.id===id)?.ship
@@ -180,8 +216,17 @@ export async function province(renderer,chart,g,api){
    }
    if(p.id===g.p.id||!p.travel||p.travel.ride||p.flight||Math.hypot(helm.x-p.travel.x,helm.z-p.travel.z)>150)continue
    visible.add(p.id)
-   const deck=p.travel.deck,ship=deck&&g.steam.poseOf(deck.id),at=deck&&g.steam.stand,spot=deck&&crew.get(p.id)?.spot;if(deck&&spot){const s=tread(spot,deck,g.w);spot.x=s.x;spot.z=s.z}
-   const aboard=!p.doing?.track&&skiffs.seatOf(p),on=deck&&at(deck,(spot||deck).x,deck.y+(deck.lift||0),(spot||deck).z),q=aboard||moving(p,g.w.time)||placed(p,deck?{...p.travel,x:on.x,y:on.y,z:on.z,yaw:ship.yaw+deck.yaw}:p.travel)
+   const deck=p.travel.deck,aboard=!p.doing?.track&&skiffs.seatOf(p)
+   // Sample the walk in deck coordinates before the ship adds this
+   // frame's roll and heave. Nobody marches to keep up with the hull.
+   const trackAt=!aboard&&moving(p,g.w.time)
+   let q=aboard||trackAt
+   const spot=deck&&(crew.get(p.id)?.spot||{})
+   if(!q&&deck){
+    const step=tread(spot,deck,g.w,3,deck.lift),on=g.steam.stand(deck,step.x,step.y+step.lift,step.z)
+    q=placed(p,{...p.travel,x:on.x,y:on.y,z:on.z,yaw:g.steam.poseOf(deck.id).yaw+step.yaw})
+   }
+   q??=placed(p,p.travel)
    const first=eldest(g.players,p);if(crew.has(p.id)&&!same(crew.get(p.id),p,first)){scene.remove(crew.get(p.id).group);crew.delete(p.id)}
    if(!crew.has(p.id)){
     const other=dressed(p,first)
@@ -189,23 +234,37 @@ export async function province(renderer,chart,g,api){
     scene.add(other.group);crew.set(p.id,other)
    }
    const other=crew.get(p.id)
-   const way=deck||aboard?null:tread(other,q,g.w)
-   other.spot=deck?other.spot||{x:deck.x,z:deck.z}:null
-   other.pace=(other.pace||0)+(Math.min(1,(way||other.spot?.tread||{v:0}).v*.19)-(other.pace||0))*(1-Math.exp(-9*dt))
-   const stride=other.pace<.02?0:other.pace;if(!way)other.tread=null
+   const way=deck||aboard||trackAt?null:tread(other,q,g.w,3,p.jump)
+   other.spot=spot
+   const path=way||spot?.tread
+   other.pace=(other.pace||0)+(Math.min(1,(path?.v||0)*.19)-(other.pace||0))*(1-Math.exp(-9*dt))
+   const stride=other.pace<.02?0:other.pace
+   if(!way)other.tread=null
    other.group.position.copy(way||q)
+   if(way)other.group.position.y+=way.lift
    if(p.travel.swim&&!p.travel.cave&&!p.travel.pool){
     other.group.position.y+=sea.wave(q.x,q.z,g.clock)*Math.max(0,1-(p.travel.depth||0)*.39)
     if(stride>.1&&!(p.travel.depth>.2)&&g.clock>(other.stroke||0)){
      g.ripple(q.x,q.z,.57,{wet:.16});other.stroke=g.clock+.62
     }
    }
-   if(aboard)other.group.quaternion.copy(aboard.q);else other.group.rotation.set(0,-q.yaw,0)
+   if(aboard)other.group.quaternion.copy(aboard.q);else other.group.rotation.set(0,-(way?.yaw??q.yaw),0)
    other.aboard=aboard
-   other.group.visible=!p.resting&&(g.mode==='survey'||!g.walker||Math.abs(q.y-g.walker.y)>1.75||
-    Math.hypot(g.walker.x-other.group.position.x,g.walker.z-other.group.position.z)>.51)
+   const meAt=g.p.doing?.track?moving(g.p,g.w.time)||g.walker:g.walker
+   other.group.visible=!p.resting&&(g.mode==='survey'||!meAt||Math.abs(q.y-meAt.y)>1.75||
+    Math.hypot(meAt.x-other.group.position.x,meAt.z-other.group.position.z)>.51)
    const swing=g.swings?.[p.id]!=null?Math.max(0,1-(g.clock-g.swings[p.id])*2):0
-   other.time=g.w.time;other.update(g.clock,p.doing||p.down||p.lifting||aboard?0:stride,swing,!!p.guard,p,g.w.time);posture(other,p,g.clock,p.travel,g.thief)
+   other.time=g.w.time
+   const busy=p.doing||p.down||p.lifting||aboard
+   const parcel=!busy&&!p.fishing&&!p.sign&&!p.travel.swim&&!p.travel.rung&&p.realm?.bale&&p.tool==='hands'
+   const actor=busy||p.fishing?{...p,tool:'hands'}:p
+   other.update(g.clock,busy?0:stride,swing,!!p.guard,actor,g.w.time,null,path)
+   posture(other,p,g.clock,p.travel,g.thief)
+   if(!busy&&path&&!p.travel.swim&&!p.travel.rung)pivot(other,path,dt)
+   else if(path)path.heading=path.yaw
+   if(!busy&&path?.lift)airborne(other,path.lift)
+   if(p.fishing)angleRod(other,p.fishing,g.clock)
+   if(parcel||other.parcel)carryParcel(other,!!parcel,g.clock)
   }
   // Anybody just leaving or just coming in, and what is still between her and the pier.
   const leaving=new Set([helm.ashore?null:g.p.ship,...crewAtPier.map(p=>p.ship)])
@@ -224,7 +283,19 @@ export async function province(renderer,chart,g,api){
  const lastPlace=new T.Vector3(Infinity,0,0),lastLook=new T.Quaternion()
  let placeTime=0,wildTime=0,nextPlace=true
  const hearWonders=wonderSounds(g)
+ // Keep the same error boundary as a normal frame across yields.
+ function* steps(name,job){
+  while(g.safe(name,()=>job.next())?.done===false)yield
+ }
  function render(dt,helm){
+  // Only the first landing has unfinished work between turns. During
+  // play the entire view stays in one call, including the sun and lake.
+  const landing=helm.firstLanding&&renderer.late?.people
+  const frame=picture(dt,helm,landing)
+  if(landing)return nextTask().then(()=>assemble(frame))
+  frame.next()
+ }
+ function* picture(dt,helm,landing){
   seasonView(g.w)
   renderer.info.reset()
   const under=caveDeep(g.walker),isDeep=!!under?.deep
@@ -240,7 +311,9 @@ export async function province(renderer,chart,g,api){
    camera.aspect=innerWidth/innerHeight
    camera.updateProjectionMatrix()
   }
+  if(landing)yield
   g.safe('battle',()=>battle.update(dt,camera))
+  if(landing)yield
   owl.value=T.MathUtils.damp(owl.value,guarded(g.p,'night')?1:0,1.6,dt)
   g.safe('splashes',()=>splashes.update(dt))
   g.safe('wonder sounds',hearWonders)
@@ -251,18 +324,29 @@ export async function province(renderer,chart,g,api){
    placeTime+=dt;wildTime+=dt
    if(both||nextPlace){
     const elapsed=placeTime;placeTime=0
+    if(landing)yield
     g.safe('outposts',()=>outposts.inspect(g,camera))
     g.safe('lookouts',()=>beacons(elapsed,camera))
     g.safe('battery',()=>batteries(camera))
     g.safe('outposts',()=>outposts.update(g,camera))
-    g.safe('sites',()=>sites.update(elapsed,camera));g.safe('way marks',()=>marks.update(camera.position,g.w));g.safe('farms',()=>farms.update(elapsed,camera));g.safe('drift',()=>drift.update(elapsed,camera));g.safe('islands',()=>isle.update(elapsed,camera));g.safe('quay rooms',()=>rooms.update(elapsed,camera,g.night?.dark||0));g.safe('great halls',()=>civic.update(elapsed,camera,g.night?.dark||0));g.safe('toll bell',()=>bell.update(elapsed,camera,g.night?.dark||0))
+    if(landing)yield
+    if(landing)yield* steps('sites',sites.landing(elapsed,camera))
+    else g.safe('sites',()=>sites.update(elapsed,camera))
+    g.safe('way marks',()=>marks.update(camera.position,g.w))
+    if(landing)yield
+    if(landing&&farms.landing)yield* steps('farms',farms.landing(elapsed,camera))
+    else g.safe('farms',()=>farms.update(elapsed,camera))
+    g.safe('drift',()=>drift.update(elapsed,camera));g.safe('islands',()=>isle.update(elapsed,camera));g.safe('quay rooms',()=>rooms.update(elapsed,camera,g.night?.dark||0));g.safe('great halls',()=>civic.update(elapsed,camera,g.night?.dark||0));g.safe('toll bell',()=>bell.update(elapsed,camera,g.night?.dark||0))
    }
    if(both||!nextPlace){
     const elapsed=wildTime;wildTime=0
+    if(landing)yield
+    if(landing&&!g.stilled)yield* steps('wildlife',wildlife.survey(camera.position))
     if(!g.stilled)g.safe('wildlife',()=>wildlife.update(elapsed,camera))
     g.safe('herbs',()=>herbs.update(camera))
     g.safe('dragonflies',()=>flies.update(elapsed,camera,sea.uniforms.day.value>.55&&sea.uniforms.rain.value<.05&&!sea.uniforms.submerged.value))
    }
+   if(landing)yield
    g.safe('quest folk',()=>asking.update(dt,camera,g.night?.dark||0));g.safe('job marks',()=>jobMarks.update(dt,camera));g.safe('handiwork',()=>handiwork.update(dt));g.safe('balloons',()=>balloons.update(dt,camera));g.safe('fan',()=>fans.update(dt,camera));g.safe('thieves',()=>thieves.update(dt,camera));g.safe('buoys',()=>buoys.update(dt,camera,sea.wave));g.safe('archery',()=>archery.update(dt,camera));g.safe('steamer',()=>steamer.update(dt,camera,sea.wave))
    if(quality==='low'){
     nextPlace=!nextPlace
@@ -271,11 +355,19 @@ export async function province(renderer,chart,g,api){
    g.safe('travellers',()=>shows.update(dt,camera))
   }
   // One lamp for the lantern in the hand, or for the light that got out of the jar.
-  const star=g.p?.keeps?.includes('star'),held=helm.ashore&&g.p?.tool==='lantern'&&!g.swim,full=star||g.p.lamp>g.w.time
+  const diving=g.swimmer?.submerged&&g.p?.tool==='lantern'
+  const star=g.p?.keeps?.includes('star'),held=helm.ashore&&g.p?.tool==='lantern'&&(!g.swim||diving),full=star||g.p.lamp>g.w.time
   const key=g.parley?.k>.01&&g.keyLight
   const other=key?{at:key,colour:0xffe2c2,power:key.k*(2+1.3*(1-(g.day??1))),reach:5}:balloons.shine()||!held&&drift.shine()
   if(other){lamp.position.copy(other.at);lamp.color.setHex(other.colour);lamp.intensity=other.power;lamp.distance=other.reach}
-  else{
+  else if(diving){
+   // The glass is close to the diver. Let the stonework and fish
+   // catch its light and cast shadows just as they do on land.
+   lamp.position.set(.4,-.17,-.34).applyQuaternion(camera.quaternion).add(camera.position)
+   lamp.color.setHex(0xffcf8d)
+   lamp.distance=10.5
+   lamp.intensity=(full?215:170)*(1-.8*(g.day??1))
+  }else{
    // Held out to the right and a little low, so that things have a dark side,
    // and never so far out that it ends up behind the wall one is standing at.
    lamp.position.set(.3,-.28,-.06).applyQuaternion(camera.quaternion).add(camera.position);lamp.color.setHex(0xffb35a)
@@ -284,6 +376,7 @@ export async function province(renderer,chart,g,api){
    const d=held?g.crowd?.face?.()??9:9;shade+=(Math.min(1,Math.max(.4,(d/2.7)**.8))-shade)*(1-Math.exp(-.1))
    lamp.intensity=held?(star?230:full?150:95)*(g.p.gear?.glass?1.35:1)*f*isle.flame*shade:0;lamp.distance=(star?52:full?42:32)*(g.p.gear?.glass?1.5:1)
   }
+  if(landing)yield
   g.safe('skiffs',()=>skiffs.update(dt,camera))
   camera.updateMatrixWorld(true)
   g.safe('tags',()=>g.tags?.update(dt,camera));g.safe('company',()=>g.company?.draw(camera));g.soar?.draw(camera)
@@ -294,6 +387,7 @@ export async function province(renderer,chart,g,api){
   sea.uniforms.wall.value.set(fog.back-lean(camera.position.z+3100)-camera.position.x,fog.front-lean(camera.position.z)-camera.position.x,bank.top,fog.k);sea.uniforms.wander.value=1;sea.uniforms.inside.value=Math.max(isle.mist,fog.inside*(1-T.MathUtils.smoothstep(camera.position.y,bank.top*.6,bank.top*1.1)))
   // The islands have some of their own.
   if(isle.mist>.01&&fog.inside<.3){sea.uniforms.wall.value.set(-300,300,bank.top*.6,isle.mist);sea.uniforms.wander.value=0}
+  if(landing)yield
   g.safe('sea',()=>sea.update(dt,camera,g,helm))
   g.day=sea.uniforms.day.value
   let inside=indoors(camera.position)
@@ -337,17 +431,32 @@ export async function province(renderer,chart,g,api){
   const moved0=shadowFrom.distanceToSquared(camera.position)
   const shadowDue=g.shadowDue=renderer.shadowMap.enabled&&(moved0>64||(sailing?shadowGap+1>=(dt>.024?2:1):shadowGap+1>=(dt>.024?4:1)&&(g.clock>=shadowAt||moved0>16)))
   if(!isDeep){
+   if(landing)yield
    g.safe('coast',()=>coast(camera.position.x,camera.position.z,false,camera.position.y,g.p?.tool==='shovel'||g.p?.tool==='drill'))
    g.safe('inland',()=>inland(camera))
    g.safe('rapids',()=>rapids(camera))
+   if(landing)yield
    g.safe('forests',()=>forests(dt,camera,g,helm,sea.uniforms))
    // Before the towns: the crowd they share is drawn at the end of theirs.
    dimPlans(g.day??1);g.safe('holds',()=>holds.update(dt,camera,g.clock))
+   if(landing){
+    // The lake-wide shipping lanes and the local boats each survey
+    // the bottom. Keep their first passes in separate tasks.
+    yield
+    g.safe('traffic',()=>laneBoats(chart))
+    yield
+   }
    g.safe('traffic',()=>traffic.update(dt,camera,g.clock,g.w.time,helm))
+   if(landing){
+    yield
+    yield* steps('steamers',buildSteamer())
+   }
    g.safe('steamers',()=>line.update(dt,camera,helm))
    towns.defer=shadowDue
-   g.safe('towns',()=>towns(dt,camera,g,helm))
+   if(landing)yield* steps('towns',towns.landing(dt,camera,g,helm))
+   else g.safe('towns',()=>towns(dt,camera,g,helm))
    g.safe('boarders',()=>g.boarders?.update(dt,camera))
+   if(landing)yield
    g.safe('moorings',()=>moorings(dt,helm))
   }
   // When deep underground, hide outside scene roots so a cave is cheaper than the surface.
@@ -381,7 +490,8 @@ export async function province(renderer,chart,g,api){
    camera.updateMatrixWorld()
    inside=indoors(camera.position)
   }
-  g.safe('self',()=>self.update(helm.rower??(helm.ashore&&g.walker?.row&&!g.p.doing?.track?skiffs.seatOf({travel:g.walker}):self.seated()?self.sit(camera):self.strumming()?self.stand(camera):null)))
+  if(landing)yield
+  g.safe('self',()=>self.update(helm.rower??(helm.ashore&&g.walker?.row&&!g.p.doing?.track?skiffs.seatOf({travel:g.walker}):self.dancing()?self.dance():self.seated()?self.sit(camera):self.strumming()?self.stand(camera):null)))
   // A moving hull can travel many shadow texels in a single frame.
   // Keep the deck and water in sync with the current rig and hull pose.
   shadowGap++
@@ -397,15 +507,23 @@ export async function province(renderer,chart,g,api){
   }
   g.renderScale=adapt(dt,g.mode)
   g.workshop?.draw(scene,camera)
+  if(g.angling&&!g.angling.ready&&g.players.some(p=>p.fishing&&p.id!==g.p.id)){
+   anglingLoad??=g.angling.fetch().catch(()=>{anglingLoad=null})
+  }
   g.angling?.draw(scene,camera,sea.wave)
+  if(landing)yield
   g.safe('lamps',()=>{g.roofed=inside.some(q=>within(q,-.05));const under=covered()||(g.fog?.inside||0)>.25;burnLamps(g.day,under);lamps.update(camera.position,g.day,under)})
   const standAlbedo=((Math.round(mood.ar*255)&255)<<16)|((Math.round(mood.ag*255)&255)<<8)|(Math.round(mood.ab*255)&255)
   g.safe('daylight',()=>daylight(sea.uniforms,dt,g.clock,{albedo:standAlbedo,indoor:inside,sun:mood.sun,sky:mood.sky,tint:mood.tint}))
   compose.lens=g.parley?.lens
-  g.safe('compose',()=>compose(scene,g.renderScale,dt,g.angling?.rail||helm.ashore&&!helm.arrival&&!helm.tender&&g.mode==='play'&&!g.night?.aloft&&!g.parley?.busy&&!g.wounds?.busy()&&!g.party?.helping&&g.scope.k<.3&&!balloons.riding&&!g.odd?.busy&&!g.steam?.beyond()&&!g.walker?.rung&&!g.thief?.pinned()&&!(g.vault?.t<.5)&&dusk.value<.4?g.hold?.(dt,camera,sea.uniforms):null))
+  const draw=()=>compose(scene,g.renderScale,dt,g.angling?.rail||helm.ashore&&!helm.arrival&&!helm.tender&&g.mode==='play'&&!g.night?.aloft&&!g.parley?.busy&&!g.wounds?.busy()&&!g.party?.helping&&g.scope.k<.3&&!balloons.riding&&!g.odd?.busy&&!g.steam?.beyond()&&!g.walker?.rung&&!g.thief?.pinned()&&!(g.vault?.t<.5)&&dusk.value<.4?g.hold?.(dt,camera,sea.uniforms):null)
+  if(landing){
+   yield
+   yield* landingDraws(renderer,draw)
+  }else g.safe('compose',draw)
   g.scope.draw(camera)
  }
- let eye=-1000
+ let eye=-1000,landingAt=0
  let falling=0
  function onFoot(dt,q,firstLanding=false){
   const floor=q.y
@@ -463,9 +581,20 @@ export async function province(renderer,chart,g,api){
   if(q.ride)g.transport.camera(camera,chart)
   if(q.deck)g.steam?.camera(camera,chart,dt)
   const rowing=g.tender?.pose(camera,dt)
-  const arrival=rowing?0:g.opening?.camera(camera)||0
+  // The opening flies away from the pier. Keep the player's own view
+  // until the neighbours have passed through it with their pipelines ready.
+  const late=renderer.late
+  const arrival=rowing||late?.people?0:g.opening?.camera(camera)||0
   camera.updateProjectionMatrix()
-  render(dt,{arrival,tender:!!rowing,rower:rowing?.seat,dark:g.opening?.night,x:q.x,z:q.z,yaw:q.yaw,wind:windAt(g.w.time).yaw,speed:0,ashore:true,firstLanding,oars:rowing||(q.row?g.skiffs.under():q.ride?g.transport.floats():null)})
+  const starting=render(dt,{arrival,tender:!!rowing,rower:rowing?.seat,dark:g.opening?.night,x:q.x,z:q.z,yaw:q.yaw,wind:windAt(g.w.time).yaw,speed:0,ashore:true,firstLanding,oars:rowing||(q.row?g.skiffs.under():q.ride?g.transport.floats():null)})
+  if(starting)return starting
+  if(late?.people){
+   const waiting=performance.now()-(landingAt||=performance.now())<12000
+   if((deepNow||towns.arrived(q,camera,waiting))&&(!late.pending||!waiting)){
+    late.people=false
+    landingAt=0
+   }
+  }
  }
  await Promise.all([surfacesReady,propsReady,plantsReady,carried])
  return {scene,camera,render,onFoot,sea,coast,battle}

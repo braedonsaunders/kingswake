@@ -3,9 +3,10 @@ import {ledgerBook} from '../../shared/wonders.js'
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
 const row=(left,right)=>`<div style="display:flex;justify-content:space-between;gap:16px;align-items:baseline;text-align:left;padding:5px 2px;border-bottom:1px solid rgba(255,255,255,.12)"><b style="flex-shrink:0;white-space:nowrap">${left}</b><span style="text-align:right">${right}</span></div>`
 
-// Shared seasonal ledgers: the Charron Boil-Book (sugar-camp, days 26-33) and
-// the Goose Island Wharf Tally (goose-island-landing, days 112-119). Every entry
-// comes from a short fixed list or an integer stepper, never free text.
+// Shared seasonal ledgers: Charron Boil-Book (days 26-33), Pike Rapids Smelt
+// Board (days 46-53), McLennan Cider Keg Tally (days 98-105), and Goose Island
+// Wharf Tally (days 112-119). Never free text; smelt and cider are earned
+// strictly by dipping the river net or heaving the cider press.
 export function openLedger(g,site,mark,api,chosen){
  const kind=mark.doing?.book,book=ledgerBook(kind,g.w)
  if(!book)return
@@ -32,6 +33,33 @@ export function openLedger(g,site,mark,api,chosen){
     :`<div class="replies"><button class="secondary leave" data-close="1">Close the book</button></div>`
    api.dialog('ledger')
    api.modal(spec.title,`<div class="letter"><p>${lead}</p><div class="slate" style="padding:8px 14px">${rows}</div>${winLine}</div>${picks}`,site.name,true)
+  }else if(kind==='smelt'){
+   const sorted=[...list].sort((a,b)=>b.count-a.count)
+   if(sorted.length){
+    rows=sorted.map((e,i)=>row(`${i+1}. ${esc(e.name)}`,`${e.count} smelt (best dip)`)).join('')
+   }else{
+    rows=row(esc(spec.fallback.name),`${spec.fallback.count} smelt (one heave)`)
+   }
+   const lead=open
+    ?'April Smelt Run. Walk out to the lantern poles on the river jetty, watch the golden pool for the silver flash, and dip the willow net on E. Your biggest single haul goes straight onto this board.'
+    :'Only charred lantern stakes remain by the jetty head. Last April’s biggest dip-net hauls are still chalked on the plank.'
+   const winLine=!open&&cur.lastWinner?`<p><i>Last April’s top dip: <b>${esc(cur.lastWinner.name)}</b> with ${cur.lastWinner.count} smelt in one hoop.</i></p>`:''
+   api.dialog('ledger')
+   api.modal(spec.title,`<div class="letter"><p>${lead}</p><div class="slate" style="padding:8px 14px">${rows}</div>${winLine}</div><div class="replies"><button class="secondary leave" data-close="1">Step back</button></div>`,site.name,true)
+  }else if(kind==='cider'){
+   const sorted=[...list].sort((a,b)=>(b.jugs||0)-(a.jugs||0))
+   const total=sorted.reduce((sum,e)=>sum+(e.jugs||0),0)
+   if(sorted.length){
+    rows=sorted.map((e,i)=>row(`${i+1}. ${esc(e.name)}`,`${e.jugs} ${e.jugs===1?'jug':'jugs'} pressed`)).join('')
+   }else{
+    rows=row(esc(spec.fallback.name),`${spec.fallback.jugs} jugs pressed`)
+   }
+   const lead=open
+    ?`September Cider Pressing. Step up to the oak screw-press in the yard and heave the capstan bar on E (four turns fill one jug). Clearing total so far: ${total} ${total===1?'jug':'jugs'}.`
+    :'The oak press is scrubbed and stowed in the cedar barn. Last September’s cider keg tally still hangs by the yard post.'
+   const winLine=!open&&cur.lastWinner?`<p><i>Last autumn’s pressing: ${cur.lastWinner.totalJugs} jugs in all, led by <b>${esc(cur.lastWinner.name)}</b> (${cur.lastWinner.jugs}).</i></p>`:''
+   api.dialog('ledger')
+   api.modal(spec.title,`<div class="letter"><p>${lead}</p><div class="slate" style="padding:8px 14px">${rows}</div>${winLine}</div><div class="replies"><button class="secondary leave" data-close="1">Step back</button></div>`,site.name,true)
   }else{
    const sorted=[...list].sort((a,b)=>b.count-a.count)
    const tobias=row('Tobias Lindholm','47 (crossed out) 62 (crossed out) 58?')

@@ -1,5 +1,5 @@
 import {sharedLight} from './webgpu/light.js'
-import {followActor,livingBatches} from './webgpu/livingBatches.js'
+import {followActor,livingBatches,submitted} from './webgpu/livingBatches.js'
 import {uniform} from 'three/tsl'
 import {join} from './webgpu/livingCrowd.js'
 // A great many people. What a person does is written down once for each figure,
@@ -387,6 +387,8 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    if(clip!==q.clip){q.last=q.clip;q.lastRun=q.run;q.left=q.shown?1:0;q.clip=clip;q.since=0}
    q.x=q.bx=x;q.y=y;q.z=q.bz=z;q.a=a;q.run=run;q.shown=true
   }
+  q.prepared=()=>q.shown&&(doubles.has(q)||cutOf(kind,q.style).ready&&headsReady()&&placeOf(kind).knows.has('walk'))
+  q.ready=()=>q.shown&&submitted(doubles.get(q)?.man.group.children[0]||q)
   q.hide=()=>{q.shown=false}
   // Good day to you too. manner: how such people answer; smile: how gladly.
   q.greet=({secs=3,manner='plain',smile=.6,gesture,off}={})=>{

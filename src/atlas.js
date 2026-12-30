@@ -1,4 +1,5 @@
-import {decodeAtlas,decodeTiledAtlas} from '../shared/atlas.js'
+import {assemble} from './landing.js'
+import {decodeAtlas,tiledSurvey} from '../shared/atlas.js'
 import {decodeCountry} from '../shared/country.js'
 import {asset,checkStale} from './asset.js'
 import {enqueue,PRI,withUrgent} from './streamQueue.js'
@@ -55,9 +56,7 @@ export function loadAtlas(startX=-22152,startZ=-445){
    }))
   ]))
 
-  const chart=decodeTiledAtlas(baseBuf)
-  for(const tb of tileBufs)chart.applyTile(tb,false)
-  chart._reseat()
+  const chart=await assemble(tiledSurvey(baseBuf,tileBufs))
 
   const tilePromises=new Map()
   for(const [tx,ty] of initial)tilePromises.set(`${tx}_${ty}`,Promise.resolve())

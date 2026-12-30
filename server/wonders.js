@@ -1,4 +1,5 @@
 import {signAction} from './company.js'
+import {pairAction} from './pair.js'
 import {pay} from './goods.js'
 import {isNight} from '../shared/talk.js'
 import {weatherAt} from '../shared/skies.js'
@@ -6,7 +7,7 @@ import {calendar,dayOfYear} from '../shared/season.js'
 import {markAt,reachMark,siteById,siteAt} from '../shared/sites.js'
 import {from} from '../shared/plan.js'
 import {reserveAt} from '../shared/reserves.js'
-import {wonders,spin,wonderHeight,oddThings,inDays,yearOf,SEASONAL_BOOKS,pickWinner} from '../shared/wonders.js'
+import {wonders,spin,wonderHeight,oddThings,inDays,yearOf,SEASONAL_BOOKS,pickWinner,smeltCatch} from '../shared/wonders.js'
 
 const floats=wonders.filter(s=>s.drift)
 export function waterStop(q,w){
@@ -55,7 +56,7 @@ export function listenForEcho(world,p,s){
 }
 
 const timed=new Set(['pump','spin-vane','ring-reef','trim-wick','clang-firebox','pull-mudhen','pipe-low','pipe-mid','pipe-high','pipe-top',
-  'crank-reels','pump-churn','dip-wick',
+  'crank-reels','pump-churn','dip-wick','dip-smelt','turn-press',
   'take-trim','sing-louder','call-sauna','check-notch','whistle-reel','read-snow-mark','trim-beacon','ring-rail','split-shake','pace-runners','pull-chain'])
 const sounds={ring:'bell-ship',bribe:'coin',donate:'chest',ride:'creak',listen:'page',dance:'step-wood',row:'plunge',tow:'rope',feed:'food','sign-on':'page',light:'sizzle',play:'note'}
 export function knockFirst(world,p,s){
@@ -83,10 +84,12 @@ function seat(world,s,m){
 
 export function doWonder(world,p,s,m,{say,fail,tell,a={}}){
  const d=m.doing,{w}=world,q=p.travel,key=s.id+'.'+m.id
- if(p.flight||p.soar||p.doing||q.cart||q.deck||q.aboard||q.ride)return
+ if(p.flight||p.soar||p.doing||q.cart||q.deck||q.aboard)return
+ if(d.pair)return q.ride?fail('Dismount first.'):pairAction(world,p,s,m,{say,fail,tell})
  const course=d.to&&['tow','row','race'].includes(d.do)
  const secs={ride:13.6,slide:4.65,dance:9.3}[d.do]
- if((secs||d.do==='sit'||d.to&&!course)&&(q.swim||q.row))return fail('Set foot on shore first.')
+ if((secs||d.do==='sit'||d.do==='climb'||d.to&&!course)&&(q.swim||q.row))return fail('Set foot on shore first.')
+ if((secs||d.do==='sit'||d.do==='climb'||d.do==='board'||d.to)&&q.ride)return fail('Dismount first.')
  const float=s.drift&&(d.do==='board'||course)
  if(float){
   if(!q.row||q.seat)return fail('Take the oars first.')
@@ -120,6 +123,7 @@ export function doWonder(world,p,s,m,{say,fail,tell,a={}}){
    state[spec.key]=rec
    return say({sound:'page',book:'boil',pick:a.pick,line:who+' entered “'+b.text+'” in the boil-book.'})
   }
+  if(d.book==='smelt'||d.book==='cider')return fail('Earn your mark at the river or the press.')
   if(d.book==='goose'){
    if(!Number.isInteger(a.count)||a.count<spec.min||a.count>spec.max)return fail('Pick a count between '+spec.min+' and '+spec.max+'.')
    list.push({id:p.id,name:who,count:a.count,day,at:w.time})
@@ -127,6 +131,74 @@ export function doWonder(world,p,s,m,{say,fail,tell,a={}}){
    state[spec.key]=rec
    return say({sound:'goose',book:'goose',count:a.count,line:who+' chalked '+a.count+' geese on the Goose Island tally.'})
   }
+ }
+ if(d.do==='dip'){
+  const spec=SEASONAL_BOOKS.smelt
+  if(!inDays(spec.days,w))return fail('The smelt run is over until next April.')
+  const ck='dip.'+s.id+'.'+p.id
+  if(world.cool.get(ck)>w.time)return fail('Let the net drain before dipping again.')
+  world.cool.set(ck,w.time+2.8)
+  const hit=smeltCatch(w.time)
+  const yr=yearOf(w),day=Math.floor(dayOfYear(w)),who=String(p.name||'Traveller').slice(0,32)
+  let rec=state[spec.key]
+  if(!rec||rec.year!==yr){
+   const prev=rec?.entries?.length?pickWinner('smelt',rec.entries,rec.year):rec?.lastWinner||null
+   rec={year:yr,entries:[],lastWinner:prev}
+  }
+  const existing=rec.entries.find(e=>e.id===p.id)
+  const isBest=!existing||hit.count>existing.count
+  if(existing){
+   existing.name=who
+   existing.dips=(existing.dips||1)+1
+   if(isBest){existing.count=hit.count;existing.day=day;existing.at=w.time}
+  }else{
+   rec.entries=[...rec.entries,{id:p.id,name:who,count:hit.count,dips:1,day,at:w.time}].slice(-24)
+  }
+  state[spec.key]=rec
+  state[s.id+'.'+d.id+'.at']=w.time
+  const line=hit.tier==='run'
+   ?'The willow hoop comes up heavy, silver spilling over the rim: '+hit.count+' smelt!'+(isBest?' Best haul on the mill board.':'')
+   :hit.tier==='edge'
+    ?'You catch the tail of the silver run: '+hit.count+' smelt flipping in the mesh.'+(isBest?' Chalked on the mill board.':'')
+    :'Mostly dark river foam and '+hit.count+' darting fingerlings. Watch the lantern pool for the silver flash.'
+  return say({sound:'plunge',dip:hit.count,tier:hit.tier,best:isBest,line})
+ }
+ if(d.do==='press'){
+  const spec=SEASONAL_BOOKS.cider
+  if(!inDays(spec.days,w))return fail('The cider press is washed and stacked until September.')
+  const ck='press.'+s.id+'.'+p.id
+  if(world.cool.get(ck)>w.time)return fail('Catch your breath before the next turn.')
+  world.cool.set(ck,w.time+1.5)
+  const yr=yearOf(w),day=Math.floor(dayOfYear(w)),who=String(p.name||'Traveller').slice(0,32)
+  let rec=state[spec.key]
+  if(!rec||rec.year!==yr){
+   const prev=rec?.entries?.length?pickWinner('cider',rec.entries,rec.year):rec?.lastWinner||null
+   rec={year:yr,entries:[],lastWinner:prev}
+  }
+  const rig=state[s.id+'.press']&&state[s.id+'.press'].year===yr?state[s.id+'.press']:{year:yr,turns:0,step:0,jugs:0,at:0}
+  rig.step=(rig.step||0)+1
+  rig.turns=((rig.turns||0)+1)%4
+  rig.at=w.time
+  let filled=false,myJugs=0,totalJugs=rig.jugs||0
+  if(rig.turns===0){
+   filled=true
+   rig.jugs=(rig.jugs||0)+1
+   const existing=rec.entries.find(e=>e.id===p.id)
+   if(existing){existing.name=who;existing.jugs=(existing.jugs||0)+1;existing.day=day;existing.at=w.time;myJugs=existing.jugs}
+   else{myJugs=1;rec.entries=[...rec.entries,{id:p.id,name:who,jugs:1,day,at:w.time}].slice(-24)}
+   state[spec.key]=rec
+   totalJugs=rec.entries.reduce((sum,e)=>sum+(e.jugs||0),0)
+  }
+  state[s.id+'.press']=rig
+  state[s.id+'.'+d.id+'.at']=w.time
+  const line=filled
+   ?'The barrel rings full: one fresh jug of McLennan cider pressed! ('+myJugs+(myJugs===1?' jug':' jugs')+' by you; '+totalJugs+' for the clearing.)'
+   :rig.turns===1
+    ?'You lean into the oak bar. The iron screw bites and the apple-crib groans.'
+    :rig.turns===2
+     ?'Amber juice beads along the grooved oak trough. Half a turn more.'
+     :'A bright gold ribbon pours into the tub, and two harvest wasps dive for the spout.'
+  return say({sound:filled?'plunge':'creak',turns:rig.turns,step:rig.step,filled,jugs:totalJugs,line})
  }
  if(m===s.bar){
   const book=w.province.sites,k=s.id+'.'+d.id

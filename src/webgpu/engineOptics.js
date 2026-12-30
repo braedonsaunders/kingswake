@@ -12,6 +12,8 @@ const HAND=.02
 const sample=(t,q=st)=>t.sample(q).level(0)
 const pixel=t=>vec2(1).div(vec2(textureSize(t)))
 const luma=c=>dot(c,vec3(.2126,.7152,.0722))
+// At ten metres silt has swallowed the contact shadow.
+const contactRange=u=>u.under.greaterThan(.5).select(10,110)
 const peak=c=>max(c.x,max(c.y,c.z))
 const dither=(q,frame)=>fract(fract(dot(q.add(frame.mul(5.588238)),vec2(.06711056,.00583715))).mul(52.9829189))
 const halton=(i,b)=>{let f=1,r=0;while(i>0){f/=b;r+=f*(i%b);i=Math.floor(i/b)}return r}
@@ -37,7 +39,8 @@ function contact(t,u,high,st,point){
  const extent=reach.mul(min(1,max(reach.x,reach.y).reciprocal().mul(.24)))
  const turn=dither(point,u.frame),push=fract(turn.mul(7.77).add(.37))
  const open=float(0).toVar()
- If(z.lessThanEqual(110),()=>{
+ const end=contactRange(u)
+ If(z.lessThanEqual(end),()=>{
   Loop(slices,({i})=>{
    const a=float(i).add(turn).mul(Math.PI/slices),d=vec2(cos(a),sin(a)),dir=vec3(d,0)
    const ortho=dir.sub(v.mul(dot(dir,v))),axis=normalize(cross(ortho,v)),proj=n.sub(axis.mul(dot(n,axis)))
@@ -59,7 +62,7 @@ function contact(t,u,high,st,point){
   })
  })
  const cover=pow(clamp(open.div(slices),0,1),1.35)
- return vec4(mix(cover.sub(ground.mul(.92,cover,cover,cover.oneMinus())),1,smoothstep(60,110,z)))
+ return vec4(mix(cover.sub(ground.mul(.92,cover,cover,cover.oneMinus())),1,smoothstep(end.mul(60/110),end,z)))
 }
 
 function soften(lin,source,st){
@@ -78,7 +81,7 @@ function eye(q,z,u){
 }
 function combine(image,lin,shade,z,raw,u,air,quality,motion,meter,st,point,size){
  const seen=sample(image,st),c=seen.rgb.toVar(),px=pixel(lin)
- if(shade)If(z.lessThan(110).and(raw.lessThan(1)),()=>{
+ if(shade)If(z.lessThan(contactRange(u)).and(raw.lessThan(1)),()=>{
   const grid=st.div(px).sub(.5),f=fract(grid),base=floor(grid).add(.5).mul(px)
   const sum=float(0).toVar(),n=float(0).toVar()
   for(let j=0;j<4;j++){
@@ -251,7 +254,7 @@ function expose(t,meter,u){
  const night=mix(clamp(auto.mul(1.07),1.05,2.04),stop,u.day)
  const want=mix(night,mix(1.2,.86,u.day),u.dusk).mul(u.owl.mul(1.9).mul(u.day.oneMinus()).add(1))
  const was=sample(meter,vec2(.5)).r
- return vec4(u.fresh.greaterThan(.5).or(was.lessThanEqual(0)).select(want,mix(was,want,exp(u.dt.negate().mul(want.lessThan(was).select(2.6,mix(.34,1.1,u.day)))).oneMinus())))
+ return vec4(u.cut.greaterThan(.5).or(was.lessThanEqual(0)).select(want,mix(was,want,exp(u.dt.negate().mul(want.lessThan(was).select(2.6,mix(.34,1.1,u.day)))).oneMinus())))
 }
 // Columns, because mat3 reads plain numbers row by row.
 function curve(c){
@@ -322,7 +325,7 @@ function grade(t,bloom,meter,levels,u,low,portrait,depth,viewZ){
  c.mulAssign(mix(vec3(.93,.99,1.09),tint,u.day))
  c.assign(max(vec3(0),mix(vec3(lum),c,mix(1.09,.57,shade))))
  c.mulAssign(vec3(.08,.21,.39).mul(shade).add(1))
- let lift=vec3(u.day.mul(.55))
+ let lift=vec3(u.day.mul(.55,u.outside))
  if(!low)lift=lift.sub(vec3(.43,.35,.22).mul(u.clearDay,smoothstep(.012,.063,lum)))
  c.mulAssign(lift.mul(exp(lum.mul(-9))).add(1))
  const v=st.sub(.5)
@@ -418,7 +421,7 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
  // The grade writes sRGB itself.
  renderer.outputColorSpace=T.LinearSRGBColorSpace
  const u={outside:uniform(1),spray:uniform(new T.Vector3()),bead:varyingProperty('vec3'),lens:uniform(new T.Vector4(0,0,0,0)),viewTo:uniform(new T.Matrix3()),lightDir:uniform(new T.Vector3()),air:uniform(new T.Color()),
-  clearDay:uniform(0),visibility:uniform(0),frame:uniform(0),day:uniform(1),dusk:uniform(0),under:uniform(0),owl:uniform(0),dt:uniform(.016),fresh:uniform(1)}
+  clearDay:uniform(0),visibility:uniform(0),frame:uniform(0),day:uniform(1),dusk:uniform(0),under:uniform(0),owl:uniform(0),dt:uniform(.016),fresh:uniform(1),cut:uniform(1)}
  for(const k of ['clip','inverse','handClip','handInverse','jitter','oldJitter'])u[k]=uniform(new T.Vector2())
  const air=weather.turbulence?.value?airUniforms(u,weather):null
  const shadows=air&&!low?sharedLight(renderer).shadows:null
@@ -513,7 +516,10 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
   const under=weather.submerged?.value??0
   gone.copy(camera.position).sub(previous)
   const jump=gone.distanceTo(went.multiplyScalar(dt/Math.max(.001,wentIn)))
-  u.fresh.value=resize||under!==u.under.value||jump>5+.6*went.length()?1:0
+  // A passing crest invalidates reprojection. Let the eye keep
+  // adapting instead of opening and closing on each crossing.
+  u.cut.value=resize||jump>5+.6*went.length()?1:0
+  u.fresh.value=under!==u.under.value?1:u.cut.value
   if(u.fresh.value)went.set(0,0,0);else went.copy(gone)
   wentIn=dt
   const far=camera.far
@@ -537,9 +543,10 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
   const focus=develop.lens
   if(!low&&focus?.k>0)u.lens.value.set(focus.from,focus.to,size.y*.0135*focus.k,focus.k)
   else u.lens.value.w=0
+  u.under.value=under
   track(camera.position,gone,hold)
   previous.copy(camera.position)
-  u.under.value=under;u.day.value=weather.day?.value??1;u.dusk.value=weather.dusk?.value??0
+  u.day.value=weather.day?.value??1;u.dusk.value=weather.dusk?.value??0
   u.owl.value=weather.owl?.value??0;u.dt.value=Math.min(.1,dt);u.frame.value=turn
   u.oldJitter.value.set(u.jitter.value.x/w,u.jitter.value.y/h)
   turn=(turn+1)%Math.min(48,Math.ceil(8/(scale*scale)))

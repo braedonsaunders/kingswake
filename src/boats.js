@@ -3,7 +3,7 @@ import {Mason,sides} from './portsMason.js'
 import {yard,moulding,cream,honey} from './shipwright.js'
 import {openBoat,oar} from './boatwright.js'
 import {ropeGeometry} from './cordage.js'
-import {stock} from './props.js'
+import {stock,single} from './props.js'
 import {burning} from './flames.js'
 import {carry} from './optics.js'
 
@@ -25,7 +25,6 @@ function build(){
  cut(-.94,-.72,.57)
  moulding(b,'oak',0x664632,[[-o.within(-.72,.57,-.014),.556,-.72*o.half],[o.within(-.72,.57,-.014),.556,-.72*o.half]],[0,0,1],[[-.02,-.03],[.018,-.03],[.018,.03],[-.02,.03]])
  b.put('coil',.08,.115,-1.32,.8,.5)
- b.put('bucket',-.36,.115,1.02,1.1,.62)
  b.put('fishbasket',.3,.115,1.05,.4,.55)
  b.put('shiplamp',0,.57,-1.86,0,.56)
  // The painter trails from the ring in the stem.
@@ -53,6 +52,14 @@ export function makeSkiff(){
  for(const part of made.parts){const m=new T.Mesh(...part);m.castShadow=m.receiveShadow=true;root.add(m)}
  root.add(stock(made.goods))
  const pair=oars(root,made.o)
+ root.hull=made.o
+ root.pails=sides.map(side=>{
+  const handle=new T.Group(),pail=single('bucket')
+  pail.scale.setScalar(.5);pail.position.y=-.265;handle.add(pail)
+  handle.position.set(-side*.38,.38,side===1?1.02:-.31)
+  root.add(handle)
+  return handle
+ })
  let lit=0,work=0
  // left and right are how hard each arm pulls, or backs; beat is where in the
  // stroke they are. Blades bite on the way aft, clear the water on the way

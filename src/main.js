@@ -62,7 +62,7 @@ import {icon} from './icons.js'
 import {Sound} from './audio.js'
 import {warmStone} from './wildStone.js'
 import {viewport} from './viewport.js'
-import {NoWebGPU,obstacle,unavailable} from './webgpu/game.js'
+import {prepareRenderer,NoWebGPU,obstacle,unavailable} from './webgpu/game.js'
 import {gunPlay} from './gunPlay.js'
 import {makeWounds} from './wounds.js'
 import {makeFoundered} from './foundered.js'
@@ -358,6 +358,7 @@ function unveil(ms){
  if(late){
   // The hidden draws use the real scaled target, colour attachments and
   // shadows. A second scene compile can outlive the frame it sampled.
+  if(late.people)return
   calm=late.sweep()||g.opening.warming?0:calm+1
   if(calm<4&&ms-veiled<12000)return
   window.kwLate=Math.round(ms-veiled);late.all=false
@@ -491,7 +492,7 @@ async function embark(destination='yard'){
    ocean=await charted()
   }
   if(destination==='restore'&&g.p.travel){
-   ocean.position(g.p)
+   await ocean.position(g.p)
   }else if(destination==='land'){
    ocean.move('land',{port:g.p.ship.port})
   }else await ocean.open()
@@ -1117,7 +1118,8 @@ function pressed(e){
  if(e.button===2){if(g.cook.choice&&g.cook.openChoice())return;guard=true;if(melee(g.p.tool)&&!g.swim&&!(g.p.stagger>g.w.time))raiseGuard();if(g.p.tool==='shovel')attack(true)}
 }
 const released=e=>{if(e.button===0){mouseDown=laying=false;grab=false}if(e.button===2)guard=false}
-document.addEventListener('pointerdown',e=>{touch=e.pointerType!=='mouse';if(touch)pressed(e)})
+document.addEventListener('pointerdown',e=>{touch=e.pointerType!=='mouse';g.touch=touch;document.body.classList.toggle('touch',touch);if(touch)pressed(e)})
+$('prompt')?.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'&&g.mode==='play'&&g.offered){e.preventDefault();e.stopPropagation();ocean.interact()}})
 document.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')released(e)})
 document.addEventListener('mousedown',e=>{if(!touch)pressed(e)})
 document.addEventListener('mouseup',e=>{if(!touch)released(e)})
@@ -1214,7 +1216,7 @@ function press(k){
  }
  if(!view)return
  if(g.mode==='play'&&g.walker?.ride){
-  if(k==='KeyE')return g.transport.stop()
+  if(k==='KeyE')return ocean.interact()
   if(k==='KeyR')return g.transport.service()
   if(k==='KeyV')return g.transport.view()
   if(k!=='KeyM'&&k!=='KeyI'&&k!=='KeyF')return
@@ -1310,6 +1312,12 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>{if(g.quick.up(e))press('KeyR');keys.delete(e.code);if(e.code==='KeyE')g.cook.up();if(e.code==='KeyT')g.scope.key(false)})
 window.addEventListener('blur',()=>{g.scope.set(false);keys.clear();guard=mouseDown=false})
 warmStone()
+// Preload only work shared by every landing. Keep the world and account
+// connection out of the title, and let a quick join take over immediately.
+sliceUploads(true)
+Promise.all([prepareRenderer(),import('./crossing.js')]).then(([renderer,m])=>{
+ m.prepareLanding(renderer,settings,()=>!view&&g.mode==='menu')
+}).catch(()=>{})
 if(location.protocol==='https:')navigator.serviceWorker?.register('/sw.js').catch(()=>{})
 let muted=0
 const removeAimed=demolition(g,send,keys)
@@ -1516,9 +1524,12 @@ function frame(ms){
  for(let i=0;i<n;i++)safe('step',()=>tick(dt/n))
  safe('night',()=>g.night.update(dt))
  if(view){
+  if(g.mode==='loading')return
   if(g.mirror.on)safe('looks',()=>g.mirror.draw(dt))
   else if(!g.cards.shown&&(g.mode!=='dialog'||g.parley.busy||ms-lastWorld>85)){safe('world',()=>paintWorld(dt));lastWorld=ms}
   removeAimed();if((laying||pad.down(7))&&!g.survey?.pin&&raising())g.survey.run=null;else layOn(g,laying||pad.down(7),plan)
+  // A turn can hide the speaker between two slower HUD updates.
+  if(g.speaker&&!g.speaker.ready()){g.speaker=null;write('prompt','')}
   if(veiled)unveil(ms)
   if(g.waking&&!curtain&&!g.wounds.busy()&&(g.mode==='play'||g.mode==='nav')){
    if(g.woke){releaseFight();send('awake',{waking:g.waking});g.waking=0}
@@ -1584,7 +1595,7 @@ async function start(){
   if(p.hp<g.p.hp)pad.rumble(.9,.6,230)
   const {tool,guard}=g.p
   const lead=p.mate&&g.players.find(o=>o.id===p.mate)
-  Object.assign(g.p,p,{tool:!owns(p,tool)&&(arms[tool]||isThrown(tool)||tool==='grain')&&!g.swing?'hands':tool,guard,mate:p.mate,deckhand:p.deckhand,rumour:p.rumour,race:lead?lead.race:p.race,down:p.down,lifting:p.lifting,doing:p.doing,eating:p.eating,farm:p.farm,kin:p.kin});g.clan.hear();soar.hear();g.night.hear(p,g.w)
+  Object.assign(g.p,p,{tool:!owns(p,tool)&&(arms[tool]||isThrown(tool)||tool==='grain')&&!g.swing?'hands':tool,guard,mate:p.mate,deckhand:p.deckhand,rumour:p.rumour,race:lead?lead.race:p.race,down:p.down,lifting:p.lifting,doing:p.doing,pair:p.pair,eating:p.eating,farm:p.farm,kin:p.kin});g.clan.hear();soar.hear();g.night.hear(p,g.w)
  }
  async function onmessage(m){
   if(m.type==='clock'){g.line.echo(m.sent);return}

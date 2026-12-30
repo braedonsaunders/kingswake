@@ -114,7 +114,7 @@ function pearl(){
  const g=new T.SphereGeometry(.13,40,28),n=g.attributes.normal,rgb=new Float32Array(n.count*3),c=new T.Color(),a=new T.Color(0xfff3e4),d=new T.Color(0xd9b6c9),e=new T.Color(0xb7d6d8)
  for(let i=0;i<n.count;i++){const y=n.getY(i),x=n.getX(i);c.copy(a).lerp(d,.5-.5*y).lerp(e,.22+.22*sin(x*7+y*5)).toArray(rgb,i*3)}
  g.setAttribute('color',new T.BufferAttribute(rgb,3))
- const m=new T.Mesh(g.translate(0,.44,.04),new T.MeshPhysicalMaterial({name:'Pearl',vertexColors:true,roughness:.14,iridescence:.8,iridescenceIOR:1.6,emissive:0xffe9da,emissiveIntensity:.22,clearcoat:.6,clearcoatRoughness:.1}))
+ const m=new T.Mesh(g.translate(0,.44,.04),new T.MeshPhysicalMaterial({name:'Pearl',vertexColors:true,roughness:.14,iridescence:.8,iridescenceIOR:1.6,clearcoat:.6,clearcoatRoughness:.1}))
  return m
 }
 // A guild seal the size of a dinner plate, struck in bronze.
@@ -143,26 +143,27 @@ function create(scene,site){
  root.rotation.y=site.yaw
  scene.add(root)
  const {kind}=site
- // Only the fitting, pearl or seal returns a glint through the silt.
- // Keep the shipyard's brass alone and the wreck around it dark.
- let loot,hinge,catchlight
+ let loot,hinge,fittings
+ // The raised metal takes the polish. Leave the wreck's fittings dull.
  if(kind!=='shell'){
-  const brass=yard().brass
-  catchlight=brass.clone();catchlight.kw=brass.kw
-  catchlight.emissive.setHex(0xffcb72)
+  const brass=yard().brass.clone()
+  brass.roughness=.25
+  brass.metalness=.72
+  brass.color.setRGB(1.42,1.18,1.04)
+  fittings={...yard(),brass}
  }
  if(kind==='coffer'){
-  const crate=new T.Group(),fittings={...yard(),brass:catchlight}
+  const crate=new T.Group()
   hinge=cast(lid,fittings);hinge.position.set(0,.04+chest.H,-chest.D)
   loot=cast(hoard)
   crate.add(cast(strongbox,fittings),hinge,loot)
   crate.position.set(0,-.02,.02);crate.rotation.set(.05,0,-.07)
   bed.add(cast(wreck),crate)
- }else if(kind==='shell'){loot=pearl();catchlight=loot.material;bed.add(shell(),loot)}
- else{loot=cast(seal,{...yard(),brass:catchlight});bed.add(cast(chapel),loot)}
+ }else if(kind==='shell'){loot=pearl();bed.add(shell(),loot)}
+ else{loot=cast(seal,fittings);bed.add(cast(chapel),loot)}
  const cork=single('buoy'),plume=bubbles()
  root.add(bed,cork,plume)
- return {root,bed,loot,hinge,cork,plume,catchlight}
+ return {root,bed,loot,hinge,cork,plume}
 }
 
 export function diveSites(scene,terrain){
@@ -180,7 +181,7 @@ export function diveSites(scene,terrain){
     if(entry.art)entry.art.root.visible=false
     continue
    }
-   const {root,bed,loot,hinge,cork,plume,catchlight}=entry.art??=create(scene,site)
+   const {root,bed,loot,hinge,cork,plume}=entry.art??=create(scene,site)
    const claimed=!!g.w.salvage?.[site.id],time=g.clock+site.z
    root.visible=true
    bed.visible=d<16*16
@@ -191,10 +192,6 @@ export function diveSites(scene,terrain){
     bed.rotation.x=-Math.atan(terrain.height(site.x+dx,site.z+dz)-terrain.height(site.x-dx,site.z-dz))
    }
    cork.visible=!claimed
-   const range=Math.sqrt(d+(camera.position.y-y-.48)**2)
-   const light=Math.max(g.day??1,g.p?.tool==='lantern'?.81:0)
-   const glint=(.065+1.55*T.MathUtils.smoothstep(range,2,8))*(1-T.MathUtils.smoothstep(range,8,11))
-   catchlight.emissiveIntensity=!claimed&&g.swimmer?.submerged?glint*light:0
    // A chest only shows its gold on the way to the surface.
    loot.visible=hinge?claimed&&g.clock-(entry.opened??=entry.seen?g.clock:-99)<5:!claimed
    entry.seen=true
