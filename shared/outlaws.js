@@ -157,7 +157,7 @@ export function campSite(row,at,ports){
  const port=ports.reduce((a,b)=>d(a)<d(b)?a:b)
  const rank=Math.min(3,Math.floor(d(ports[0])/14500)+size)
  const seed=[...kind].reduce((s,k)=>s*31%10007+k.charCodeAt(0),7)
- const members=party.split(' '),bell=[-4.2,2.4],reserve=Math.min(size+1,members.length-2)
+ const members=party.split(' '),bell=[-4.2,2.4],reserve=Math.min(kind==='mine'||kind==='quarry'?5:size+1,members.length-2)
  const open=size>0||['cards','farm','still','river','toll','lantern','marsh','birch'].includes(kind)
  const dog=campDogs[kind]||null
  const prisoner=campPrisoners[kind==='quarry'?'mine':kind]||null

@@ -181,7 +181,7 @@ test('both portals and the two underground rooms of the Second Shaft connect on 
    const side=i===250?1:-1
    for(let j=1;j<=90;j++)to(i/10,side*j/10)
    assert.equal(p.cave,'secondShaft')
-   assert.ok(p.y<0)
+   assert.ok(p.y>.2&&p.y<.7)
    for(let j=89;j>=0;j--)to(i/10,side*j/10)
   }
  }
