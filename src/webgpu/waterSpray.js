@@ -114,7 +114,7 @@ export function fallingRain(u){
   const perpendicular=normalize(vec2(line.y.negate(),line.x).add(vec2(.00001))).toVar()
   view.addAssign(line.mul(seed.y.sub(.5)).mul(add(.15,mul(.45,drop.w))))
   view.xy.addAssign(seed.x.mul(perpendicular).mul(add(.004,mul(.001,dist))))
-  opacity.assign(smoothstep(.7,5,dist).mul(edge,rain).mul(add(.16,mul(.3,drop.w))))
+  opacity.assign(smoothstep(.7,5,dist).mul(edge,rain).mul(add(.04,mul(.07,drop.w))))
   st.assign(seed.xy)
   return view
  }
