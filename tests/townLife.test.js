@@ -285,7 +285,10 @@ test('the school horse costs two crowns after an empty saddle comes back',async(
  assert.match(travelNote(r,t.world.atlas,t.w),/Thornweir/)
  const west={...r,quay:{name:t.world.atlas.ports.find(o=>o.id==='west').name+' pier'}}
  const route=p=>travelNote(west,t.world.atlas,t.w,p)
- assert.match(route({district:'west'}),/min.*km/)
+ assert.match(route({district:'west'}),/Board.*min.*km/)
+ const home=travelNote({...west,step:4,bill:true},t.world.atlas,t.w,{district:'thorn'})
+ assert.match(home,/West Reach.*Board/)
+ assert.doesNotMatch(home,/Hire|Thornweir gate/)
  assert.match(route({travel:{deck:{id:'augusta'}}}),/aboard|ashore/)
  assert.doesNotMatch(route({district:'thorn'}),/aboard|Take /)
  assert.deepEqual(crossings('west','thorn').map(o=>o.via),['oak'])

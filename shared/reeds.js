@@ -103,8 +103,9 @@ export function travelNote(r,chart,w,p){
  const first=legs[0],boat=first&&callsAt(from,time,state,30).find(c=>c.ship.round===first.line&&c.at+stay>time+5)
  const arrive=boat&&callsAt(first.to,time,state,30).find(c=>c.ship===boat.ship&&c.at>boat.at)
  const line=legs.map((l,i)=>(i?'Change for ':'Take '+(boat?.ship.name||l.line.name)+' for ')+name(l.via)+(l.to!==l.via?', stay aboard to '+name(l.to):'')+'.').join(' ')
+ const board=boat?(boat.at<=time?' Board now.':' Board in '+minutes(boat.at-time)+'.'):''
  const wait=arrive?' About '+minutes(arrive.at-time)+' from now to '+name(first.to)+'.':''
- return prefix+(line?line+' '+legs.length*fare+' crowns.'+wait+' ':'')+onward
+ return prefix+(line?line+' '+legs.length*fare+' crowns.'+board+wait+' ':'')+onward
 }
 
 // The freight copy is optional. Someone who has guessed the owner

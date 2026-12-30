@@ -188,7 +188,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
    if(!r||!manages(h,g.p))continue
    if(r.step===2&&!r.pony&&!q.swim){
     const gate=connection(r,chart())
-    if(gate&&distance(q,gate)<4&&Math.abs(q.y-gate.y)<2)return {text:'Hire Sorrel · '+(hire+bond)+' crowns · '+bond+' back at the hives',go:()=>send('hold',{hold:h.id,op:'hire-pony'})}
+    if(gate&&distance(q,gate)<4&&Math.abs(q.y-gate.y)<2)return {text:'Hire Sorrel · '+(hire+bond)+' crowns · '+bond+' back here or at the hives',go:()=>send('hold',{hold:h.id,op:'hire-pony'})}
    }
    if(ponyReturn(r,chart(),q)){
     const v=g.w.province.vehicles?.[r.pony]
