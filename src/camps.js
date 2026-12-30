@@ -11,6 +11,7 @@ import {blaze,burning} from './flames.js'
 import {yard} from './shipwright.js'
 import {has} from './props.js'
 import {box,lid,hoard,chest} from './relics.js'
+import {hollow} from '../shared/caves/ground.js'
 import {campPoint} from '../shared/combat.js'
 import {makePerson} from './people.js'
 import {wear} from './figures.js'
@@ -165,6 +166,40 @@ export function makeCamp(scene,game,c){
  return step
 }
 
+// A domed wren’s nest, with its little side entrance facing down the road.
+function wren(palette,u,y,v){
+ const b=new Mason(),cup=b.at(u,y+1.04,v+1.32)
+ cup.round('plain',0x42301c,0,-.09,0,.072,.16,.084,10)
+ for(let i=0;i<22;i++){
+  const a=tau*i/22,r=.092+.016*sin(7*a)
+  const reach=.14+.092*cos(i*17)
+  cup.tube('oak',[0x75512b,0xbd914c,0x937033][i%3],
+   [[.073*sin(a),.073*cos(a),-.08],[r*sin(a),r*cos(a),.04],[1.34*r*sin(a+.42),r*cos(a+.42)-.04,reach]],.006,5)
+ }
+ for(let j=0;j<10;j++){
+  const r=.098-.006*j
+  cup.cord(Array.from({length:19},(_,i)=>{
+   const a=tau*i/18+j*.07
+   return [r*sin(a),r*cos(a)+j*.002,j*.013+.007*cos(a*5+j)]
+  }),.011,j%2?0xbf9a5a:0x886736)
+ }
+ // A cocked tail, chestnut back and pale eyebrow.
+ const bird=cup.at(.028,.125,-.06,-.88)
+ for(const side of sides){
+  bird.tube('plain',0x714026,[[side*.013,-.014,0],[side*.014,.02,.006]],.003)
+  bird.tube('plain',0x683820,[[0,.042,-.02],[side*.011,.097,-.065]],.009)
+ }
+ bird.tube('plain',0xa85a24,[[0,.048,-.041],[0,.042,-.018],[0,.042,.012],[0,.052,.032],[0,.071,.042],[0,.078,.06]],t=>.006+.026*sin(t*PI),12)
+ bird.tube('plain',0xe3ae72,[[0,.036,.011],[0,.029,.029],[0,.05,.046],[0,.068,.054]],.014)
+ for(const side of sides){
+  bird.tube('plain',0x76401d,[[side*.014,.05,-.041],[side*.026,.04,.003],[side*.021,.045,.019]],.011)
+  bird.tube('plain',0xffdfa1,[[side*.015,.082,.029],[side*.017,.082,.056]],.003)
+  bird.round('plain',0x160f0a,side*.018,.071,.05,.004,.008)
+ }
+ bird.tube('plain',0x3a2918,[[0,.072,.055],[0,.071,.086]],t=>.006*(1-t))
+ return b.finish(palette)
+}
+
 function* pitch(scene,game,c){
  const garrison=game.w.encounters?.[c.id]?.garrison
  if(garrison)c={...c,faction:garrison}
@@ -254,7 +289,7 @@ function* pitch(scene,game,c){
   capLug=errand(captive.group)
   root.add(captive.group)
  }
- let kegs,chuteLogs,chuteFallen,gunSpike
+ let kegs,chuteLogs,chuteFallen,gunSpike,nest,shift
  const powder=c.objects?.find(o=>o[0]==='powder'||o[0]==='boiler')
  if(powder){
   const [kind,u,v]=powder,rack=new Mason()
@@ -322,6 +357,32 @@ function* pitch(scene,game,c){
   if(chuteLogs)chuteLogs.visible=!state.chuteTripped
   if(chuteFallen)chuteFallen.visible=!!state.chuteTripped
   if(gunSpike)gunSpike.visible=!!state.gunSpiked
+  if(state.nest&&gun&&!nest){
+   nest=wren(palette,gun[1],ground(gun[1],gun[2]),gun[2])
+   root.add(nest)
+  }
+  if(state.shift!=null&&gap<72){
+   shift??=[-1,1,0].map((side,i)=>{
+    const who=wear(makePerson('settler'),156+i)
+    root.add(who.group)
+    return {who,side,id:i+1,paces:true}
+   })
+   for(const worker of shift){
+    const {who,side,id}=worker,age=w.time-state.shift-1.8*id
+    who.group.visible=age>=0
+    if(age<0)continue
+    const d=min(14,age*1.46),turn=max(0,d-10)
+    const x=side*(.38+.6*turn),z=-16+d-.18*turn
+    let y=ground(x,z)
+    if(z< -11){
+     const q=campPoint(c,x,z)
+     y=(hollow(q.x,base+(11+z)*.45,q.z)?.lo??base+y)-base
+    }
+    who.group.position.set(x,y,z)
+    who.group.rotation.y=PI+(d===14?-side*1.6:turn?side*.63:0)
+    who.update(w.time,d<14?1:0,0,false,worker,w.time)
+   }
+  }
   flames.visible=!state.cleared
   if(captive){
    if(!state.freed&&!(c.bellCaptive&&state.cleared)){
@@ -344,6 +405,7 @@ function* pitch(scene,game,c){
  }
  run.dispose=()=>{
   captive?.dispose?.()
+  if(shift)for(const {who} of shift)who.dispose?.()
   scene.remove(root)
   root.traverse(o=>{
    if(o.userData.goods)o.release()

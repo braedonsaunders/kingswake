@@ -49,6 +49,17 @@ test('the watch returns at a price until its headquarters falls, then the last f
   for(const c of list)clear(c)
   assert.ok(s.gone)
   assert.equal(s.held,0)
+  if(f.id==='pines'||f.id==='cinder'){
+   const hero={...campPoint(home,0,18),id:p.id}
+   occupy(world.marches,home,[hero],outlawOps)
+   if(f.id==='cinder')assert.ok(deputy.nest&&deputy.gunSpiked)
+   else{
+    const first=w.time
+    w.time+=5
+    occupy(world.marches,home,[hero],outlawOps)
+    assert.equal(deputy.shift,first)
+   }
+  }
   assert.ok(w.province.encounters[first.id].cleared)
  }
  const ends=events.filter(m=>m.ev==='fallen')

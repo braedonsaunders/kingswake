@@ -408,6 +408,10 @@ export function occupy(game,c,players,ops){
   game.msg(c.name+' taken  ·  '+(c.chest?'Search the strongroom':'Search the chest by the fire'),'success',q.id)
  }
  if(s.cleared){
+  // The last flag can fall miles away. Wait for somebody to come back
+  // before ringing off the shift, then keep one clock for every witness.
+  if(c.id==='den-mine'&&range<28&&game.world.w.factions?.pines.gone)s.shift??=now
+  if(c.id==='den-depot'&&game.world.w.factions?.cinder.gone)s.gunSpiked=s.nest=true
   for(const e of crew)if(e.fled){
    if(unseen(game,e))w.enemies=w.enemies.filter(o=>o!==e)
    else ops.approach(game,e,hideouts.find(o=>o.id===e.escape)||e,4.6)

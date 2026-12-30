@@ -151,7 +151,8 @@ export function survey(c){
     const Y=y0+.5*k
     // Slight hourglass flare at floor and ceiling like a real cave column.
     const flare=.16*p.r*((Y-mid)/(spanH*.5))**2
-    const side=gap-flare+.34*strata+.22*sin(Y*.76+z*.9)+.14*cos(Y*1.9-x*.8)
+    const joints=c.id==='tally'?.28*slab(x*.32+Y*.45,z*.52-Y*.15)+.13*slab(x*.62-Y*.76,z*.72+Y*.31):.22*sin(Y*.76+z*.9)+.14*cos(Y*1.9-x*.8)
+    const side=gap-flare+.34*strata+joints
     out[k]=min(out[k],pack(max(side,p.y-Y,Y-p.top)))
    }
   }
