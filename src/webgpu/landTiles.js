@@ -32,6 +32,7 @@ export function landTiles(scene,n,net,pit,roads,sky){
  const landA=varyingProperty('vec4'),landB=varyingProperty('vec4')
  const mat=shoreMaterial(pit,roads,sky,{grid,bankNormal,landA,landB})
  mat.name='Canadian Shield'
+ mat.kw.order=1
  mat.kw.groundB=landB
  mat.kw.place=({position,normal,stem,matrix})=>Fn(builder=>{
   const row=field.element(uint(stem.x.add(attribute('sampleIndex','float')))).toVar()

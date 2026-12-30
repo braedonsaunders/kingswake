@@ -165,7 +165,7 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
   const mip=ramp(.4,1.9,x.max(y).max(1).log2().mul(.5))
   return mix(a,scan.a.mul(1.35).add(.33).sub(chance.mul(.95)),mip)
  })()
- base.kw={key:hashed?'meadow':'herbs',place,colour,cut,bump:({normal})=>normal.mul(faceDirection)}
+ base.kw={key:hashed?'meadow':'herbs',order:from?6:end>60?4:3,place,colour,cut,bump:({normal})=>normal.mul(faceDirection)}
  snowOn(base,true)
  return base
 }
