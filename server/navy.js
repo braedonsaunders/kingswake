@@ -749,7 +749,7 @@ function fire(world,s,bank,target,gunner,lower=false,challenge){
  }
  s.shroud=0;const own=world.helms.get(s.id);if(own)own.calm=0
  if(!lower)s.ready[bank]=now+loadTime(s,bank,h)*(npc?1.5:(gunner&&s.stations?.[bank]===gunner ? .75 : 1))
- const force=!npc?1:s.hunt==='assize'?.2:s.raidFit==='pack'?.42:s.hunt==='warden'&&s.post?.36:flagship(s)?.32:.53
+ const force=!npc?1:s.hunt==='assize'?.2:s.hunt==='tongs'?.36:s.raidFit==='pack'?.42:s.hunt==='warden'&&s.post?.36:flagship(s)?.32:.53
  for(const {i,y,from,to} of aim.guns){
   const d=range(from,to),jitter=Math.sin(f.seq*8.42+i*2.71)
   const yaw=bearing(from,to)+jitter*(npc?.04:deck?.002:kind==='grape'?.03:.007)
@@ -890,6 +890,9 @@ function rigDamage(s,now){
  }
  if(s.hp>=s.rating&&s.rig>=100)delete s.scorched
 }
+// Only Red Reeve and the Turncoat fly this rig. Patrols and guards
+// can share their company number but have different orders.
+const chainRaider=e=>e?.id<0&&!e.hunt&&!e.haven&&e.pie===undefined&&(e.company===1||e.company===4)
 function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
  if(v.id<0&&boarded(w,v))return
  if(v.hunt==='assize'&&attacker?.id>0&&!smallFry(attacker)&&!challenged(attacker))return
@@ -935,7 +938,7 @@ function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
  if(attacker){v.last=attacker.id;if(v.id<0)wounded(v,attacker.id)}
  if(v.raidFit&&attacker?.id>0)creditCrew(w,v,attacker)
  const rig=v.fit.cloth==='silk'?1.5:v.fit.cloth==='hemp'?.5:1
- if(kind==='chain')v.rig=Math.max(0,v.rig-(line?5:33)*rig*brace)
+ if(kind==='chain')v.rig=Math.max(0,v.rig-(line?5:chainRaider(attacker)?18:33)*rig*brace)
  if(!closed&&(kind==='bolt'&&!covered&&!plated||kind==='grape'))v.crew=Math.max(1,v.crew-(kind==='grape'?Math.ceil((line?1:3)*brace):1))
  if(kind==='hot'||kind==='pot'){
   v.scorched=true
@@ -1137,6 +1140,10 @@ function skipper(w,e,targets){
   if(targets.some(s=>s.outsailed?.[key]>time)&&!boardable(e)){
    const gone=nearest(e,targets.filter(s=>s.outsailed?.[key]>time))
    targets=targets.filter(s=>!(s.outsailed?.[key]>time))
+   if(e.pickOver>time&&!targets.some(s=>range(e,s)<720)){
+    e.tactic='Picking over the wreck';e.sail=e.oars=0
+    return step(w,e,specs(e),0)
+   }
    // A patrol turns clear, then resumes its route. A lone raider
    // keeps sailing away until she is over the horizon.
    const clear=gone.outsailed[key]>time+450&&range(e,gone)<460
@@ -1628,6 +1635,19 @@ function founder(world,now){
   going=true
   if(!s.lost){
    s.mastAt??=now+2
+   // Take one prize and let her consort pass. The survivor can
+   // still choose to turn back and fight over the wreck.
+   const e=s.last<0&&now-s.hitAt<2&&world.w.fleet.enemies.find(o=>o.id===s.last)
+   if(chainRaider(e)){
+    e.quiet=true;e.aimAt=e.chasing=0;e.pickOver=now+12
+    for(const p of world.active.values()){
+     const q=p.ship
+     if(!q?.active||range(q,s)>400)continue
+     const book=q.outsailed??={}
+     book[e.name]=now+480
+     if(q!==s&&!p.travel)world.msg(e.name+' stops for the wreck. Keep sailing.','bell',p.id)
+    }
+   }
    foundering(world,s);abandon(world,s)
    s.lost=now;s.hp=0;hold(s);s.board=null;s.speed=s.sway=0;s.burst=false
    fx(world,s,'sink');msg(world,s,'She is going down','toll')
