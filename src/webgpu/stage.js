@@ -102,7 +102,7 @@ export function gpuStage(gpu,light,limits={}){
  const init=bind(reset,[0,4,5].map(i=>storageBindings[i]))
  const reductions=[true,false].map(first=>compile(device.createShaderModule({code:reduceDepth(first)})))
  const histories=new Map(),scenes=[new T.Scene(),new T.Scene()],batches=new Map()
- const live=limits.live&&liveBatches(scenes[0],store,buffers,args,batches)
+ const live=limits.live&&liveBatches(scenes[0],store,buffers,args,batches,backend)
  const clip=new T.Matrix4(),frustum=new T.Frustum(),params=new Float32Array(80),words=new Uint32Array(params.buffer)
  let revision=-1,active
  const latest={},empty={seen:0,triangles:0,draws:0,recovered:0}

@@ -1,9 +1,11 @@
+import {stageGoods} from './webgpu/stageGoods.js'
+import {sceneStage} from './webgpu/stage.js'
 import {vendorsOf,townKey,absent} from '../shared/citizens.js'
 import * as T from 'three'
 import {windAt} from '../shared/navy.js'
 import {district} from '../shared/streets.js'
 import {Mason,pigments} from './portsMason.js'
-import {stock} from './props.js'
+import {stock,whenReady} from './props.js'
 import {candles} from './glazing.js'
 import {livery,house} from './portsStreet.js'
 import {shopPoint} from '../shared/shops.js'
@@ -145,6 +147,13 @@ function mergeGeo(entries){
  return g
 }
 function unmerge(site){
+ if(site.staged){
+  for(const {mesh,parent,handle} of site.staged){
+   handle.remove()
+   parent.add(mesh)
+  }
+  site.staged=null
+ }
  if(site.mergeHidden){for(const m of site.mergeHidden)m.visible=true;site.mergeHidden=null}
  if(site.merged){
   site.merged.traverse(m=>{
@@ -156,16 +165,22 @@ function unmerge(site){
  }
  site.mergeKey=''
 }
-function mergeStatic(site){
- const active=site.wards.filter(w=>!w.inner&&w.done&&w.group.visible)
+function mergeStatic(site,stage){
+ const active=site.wards.filter(w=>(stage||!w.inner)&&w.done&&w.group.visible)
  const pots=site.bustle?.pots?.length||0
- const key=active.map(w=>w.group.id).join(',')+'|'+(site.charter?.id||0)+'|'+(site.well?.root?.id||0)+'|'+pots
+ const key=active.map(w=>w.group.id).join(',')+'|'+(site.charter?.id||0)+'|'+(site.well?.root?.id||0)+'|'+pots+'|'+(site.sign?.board.id||0)
  if(site.mergeKey===key)return
  unmerge(site);site.mergeKey=key
  if(!active.length)return
- const buckets=new Map(),goodsWards=[],airWards=[]
+ const buckets=new Map(),goodsWards=[],airWards=[],still=[],shelves=[]
+ const collect=m=>{
+  if(!stage||!m?.isMesh||m.isGoods||m.isInstancedMesh||m.isSkinnedMesh||m.material?.transparent||m.material?.isNodeMaterial||Array.isArray(m.material)||!m.geometry.attributes.position?.count)return false
+  still.push(m)
+  return true
+ }
  const addMesh=(m,mat)=>{
-  if(!m.isMesh||m.isGoods||m.isInstancedMesh||m.isSkinnedMesh)return
+  if(stage&&m.userData.goods){shelves.push(m);return}
+  if(collect(m)||!m.isMesh||m.isGoods||m.isInstancedMesh||m.isSkinnedMesh)return
   const g=m.geometry
   if(!g?.index||!g.attributes.position||!g.attributes.normal||!g.attributes.uv||!g.attributes.color)return
   const k=m.material.id+'|'+(m.castShadow?1:0)+'|'+(g.attributes.snowCoord?1:0)
@@ -183,6 +198,28 @@ function mergeStatic(site){
  if(site.charter)for(const m of site.charter.children)addMesh(m,site.charter.matrix)
  if(site.well?.staticMeshes)for(const m of site.well.staticMeshes)addMesh(m,site.well.root.matrix)
  if(site.bustle?.pots)for(const p of site.bustle.pots)for(const m of p.pot.children)addMesh(m,p.pot.matrix)
+ if(stage){
+  collect(site.sign?.board)
+  const staged=site.staged=still.map(mesh=>{
+   const parent=mesh.parent
+   const handle=stage.add(mesh,{shadow:mesh.castShadow,margin:mesh.material.kw?.place?1:0})
+   mesh.removeFromParent()
+   return {mesh,parent,handle}
+  })
+  // Stock can arrive after the ward. Leave its parent where it is so
+  // a bench can still be found by someone looking for a seat.
+  if(shelves.length)whenReady(()=>{
+   if(site.staged!==staged)return
+   for(const parent of shelves){
+    const mesh=parent.children.find(o=>o.isGoods&&o.lods?.length)
+    if(!mesh)continue
+    mesh.updateWorldMatrix(true,false,true)
+    const handle=stageGoods(stage,mesh,site.quality)
+    mesh.removeFromParent()
+    staged.push({parent,mesh,handle})
+   }
+  })
+ }
  const merged=new T.Group(),hidden=[]
  merged.name='Merged town';merged.matrixAutoUpdate=false;merged.matrixWorldAutoUpdate=false
  site.root.add(merged);merged.updateWorldMatrix(true,false)
@@ -288,6 +325,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
  // town as well: west.market.
  const spoken=(g,port)=>{const who=g?.mode==='dialog'?String(g.talking||''):'';return who.startsWith(port.id+'.')?who.slice(port.id.length+1):who||null}
  const sites=new Map(),{palette,clock}=pigments()
+ const stage=renderer?.gpu?sceneStage(scene,renderer):null
  // Keep a constant light count. The street's lanterns are on the lamp map, the
  // same from any distance. This one is the inn's fire by day, when that is out.
  const lamp=new T.PointLight(0xffab5c,0,12)
@@ -328,6 +366,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
    const distance=hypot(port.landX-x,port.landZ-z)
    let site=sites.get(port)
    if(distance>4600){
+    if(site?.staged)unmerge(site)
     if(site){site.root.visible=false;site.root.matrixWorldAutoUpdate=false}
     if(site&&distance>4900){
      unmerge(site)
@@ -388,7 +427,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
      site.flock?.update(t,eye,camera)
      const won=!!g.w?.realm?.seals?.[port.id]
      if(!site.charter||site.sealed!==won){
-      if(site.charter){clear(site.charter);site.charter.removeFromParent()}
+      if(site.charter){unmerge(site);clear(site.charter);site.charter.removeFromParent()}
       site.sealed=won
       site.charter=charter(site,won,palette)
      }
@@ -462,7 +501,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
     for(const person of people){person.group.visible=false;person.group.matrixWorldAutoUpdate=false}
     if(site.shadow){site.shadow.dispose();site.shadow=null}
    }
-   mergeStatic(site)
+   mergeStatic(site,stage)
   }
   wearTown(closest);lightStreet(least<360?closest:null,g.w?.time??t)
   throng.update.hurry=!!helm?.firstLanding;throng.update.defer=defer
@@ -498,5 +537,8 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
   for(const s of sites.values())if(s.root.visible&&s.wards.some(w=>w.group.visible&&!w.done))return true
   return false
  }
- return Object.assign(update,{near,rooms,plans,pending,person,vendor:id=>{const s=site(id),i=s?.vendors.findIndex(v=>v.host)??-1;return i<0?-1:s.d.npc.length+s.d.paths.length+i},crowd,struck,throng,count:()=>{let n=0;for(const s of sites.values())n+=s.bustle?.count()||0;return n}})
+ const pick=visit=>{
+  for(const site of sites.values())if(site.staged)for(const {mesh} of site.staged)visit(mesh)
+ }
+ return Object.assign(update,{near,rooms,plans,pending,pick,changed:stage?.changed,person,vendor:id=>{const s=site(id),i=s?.vendors.findIndex(v=>v.host)??-1;return i<0?-1:s.d.npc.length+s.d.paths.length+i},crowd,struck,throng,count:()=>{let n=0;for(const s of sites.values())n+=s.bustle?.count()||0;return n}})
 }

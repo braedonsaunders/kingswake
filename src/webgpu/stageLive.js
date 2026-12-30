@@ -88,7 +88,7 @@ function dressed(batch,buffers){
 
 // A recorded bundle per view keeps JS from encoding empty indirect draws
 // each frame. Only changes in the set of parts need new commands.
-export function liveBatches(scene,store,buffers,args,batches){
+export function liveBatches(scene,store,buffers,args,batches,backend){
  const group=new T.BundleGroup()
  group.static=false
  group.name='Opaque stage'
@@ -96,9 +96,14 @@ export function liveBatches(scene,store,buffers,args,batches){
  scene.matrixWorldAutoUpdate=false
  // Streaming can replace a texture's GPU allocation without replacing
  // its JS object. A bundle still points to the old bind group.
- const invalidate=()=>{group.needsUpdate=true}
+ // Textures may also be closed over by a material hook (the goods
+ // atlas, for example), so watch the actual release of GPU textures.
+ const destroy=backend.destroyTexture
+ backend.destroyTexture=function(texture,...args){
+  group.needsUpdate=true
+  return destroy.call(this,texture,...args)
+ }
  function remove(b){
-  for(const t of b.textures)t.removeEventListener('dispose',b.invalidate)
   b.mesh.removeFromParent()
   b.geometry.setIndirect(null)
   b.geometry.dispose()
@@ -120,10 +125,7 @@ export function liveBatches(scene,store,buffers,args,batches){
    mesh.castShadow=mesh.receiveShadow=true
    mesh.matrixAutoUpdate=mesh.matrixWorldAutoUpdate=mesh.frustumCulled=false
    group.add(mesh)
-   const textures=Object.values(b.material).filter(t=>t?.isTexture)
-   const dirty=()=>invalidate()
-   for(const t of textures)t.addEventListener('dispose',dirty)
-   batches.set(key,{geometry,mesh,parts:[...b.parts.values()],textures,invalidate:dirty})
+   batches.set(key,{geometry,mesh,parts:[...b.parts.values()]})
    group.needsUpdate=true
   }
  }
@@ -135,5 +137,5 @@ export function liveBatches(scene,store,buffers,args,batches){
    group.needsUpdate=true
   }
  }
- return {update,changed,dispose(){for(const b of batches.values())remove(b)}}
+ return {update,changed,dispose(){backend.destroyTexture=destroy;for(const b of batches.values())remove(b)}}
 }

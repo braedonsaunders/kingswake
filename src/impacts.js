@@ -27,7 +27,7 @@ export function impacts(scene,g){
    const d=ray.ray.origin.distanceTo(p)
    if(d>ray.near&&d<ray.far){ray.far=d;best={p:p.clone(),name,o,i}}
   }
-  scene.traverseVisible(o=>{
+  const visit=o=>{
    if(!o.isMesh)return
    if(o.isGoods&&o.balls){
     local.copy(ray.ray).applyMatrix4(inv.copy(o.matrixWorld).invert())
@@ -42,26 +42,33 @@ export function impacts(scene,g){
     const h=ray.intersectObject(o,false)[0]
     if(h)hit(h.point,o.material.name,o,h.faceIndex)
    }
-  })
+  }
+  scene.traverseVisible(visit)
+  g.towns?.pick?.(visit)
   if(g.dogs?.startle(ray.ray,ray.far))return 0
   if(!best)return 0
   const {p,name,o,i}=best,isGlass=glass.test(name),hard=stone.test(name)
   burst(p,isGlass?pane:hard?grit:wood)
   g.sound.emit(isGlass?'shatter':hard?'thump':'splinter',{at:p,v:.85})
   if(o.isGoods&&/barrel|keg|jug|mug|bottle|urn|bucket/.test(name)){
+   o.stageGoods?.show(i,false)
    o.broken??=new Map();o.broken.set(i,g.clock+150);gone.set(o,g.clock+150)
   }else if(isGlass&&o.geometry.index&&!o.geometry.userData.shared){
    // Paired triangles of this pane only. Rebuild when the district unloads.
    const index=o.geometry.index,a=6*Math.floor(i/2)
    for(let j=a+1;j<Math.min(a+6,index.count);j++)index.setX(j,index.getX(a))
    index.needsUpdate=true
+   g.towns?.changed?.(o.geometry)
   }
   return ray.far
  }
  function update(dt){
   for(const [o,end] of gone){
-   if(!o.parent||g.clock>=end){gone.delete(o);o.broken.clear()}
-   else for(const [i,t] of o.broken)if(t<g.clock)o.broken.delete(i)
+   for(const [i,t] of o.broken)if(g.clock>=end||t<g.clock||!o.parent&&!o.stageGoods){
+    o.stageGoods?.show(i,true)
+    o.broken.delete(i)
+   }
+   if(!o.broken.size)gone.delete(o)
   }
   for(let i=live.length-1;i>=0;i--){
    const s=live[i],o=s.o
