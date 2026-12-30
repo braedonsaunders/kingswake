@@ -3,7 +3,7 @@ import {absent,child} from '../shared/citizens.js'
 import {hasRound,siteFolkAt} from '../shared/siteRounds.js'
 import * as T from 'three'
 import {makePerson} from './people.js'
-import {dressed,dyed,present} from './figures.js'
+import {outdoors,dyed,present} from './figures.js'
 import {single,has} from './props.js'
 import {enrol} from './crowd.js'
 import {slate} from './handy.js'
@@ -58,7 +58,7 @@ export function makeFolk(kit,list){
    veil.renderOrder=2;veil.bind(body.skeleton,body.bindMatrix);veil.boundingSphere=body.boundingSphere;group.add(veil)
   }else {
    const who=o.name||kit.site.id+'.'+o.id
-   hat=dressed(group,as,young.has(as)?o.dye??null:{...likeness(who,as,o.dye,o.family),singed:o.singed},who)
+   hat=outdoors(group,as,young.has(as)?o.dye??null:{...likeness(who,as,o.dye,o.family),singed:o.singed},who)
   }
   const b={hips:bone('hips'),chest:bone('chest'),head:bone('head'),armR:bone('arm-1'),elbR:bone('elbow-1'),handR:bone('hand-1'),armL:bone('arm1'),elbL:bone('elbow1'),handL:bone('hand1'),legs:[-1,1].map(f=>['thigh','calf','foot'].map(n=>bone(n+f)))}
   for(const [side,name,x=0,y=-.1,z=0,a=0,pitch=0,roll=0,s=1] of o.holds||[]){
@@ -106,6 +106,7 @@ export function makeFolk(kit,list){
     if(q.rounds&&g.talking===q.key&&g.mode==='dialog'&&!(q.called>time)){
      g.report?.('justice',{op:'greet',key:q.key});q.called=time+3.5
     }
+    q.hat?.update(o.indoors||o.sits||o.pose==='sit'||o.pose==='sup'||o.pose==='sleep',g.weather?.rain)
     const wound=g.w?.province?.casualties?.[q.key]?.wound
     const k=time+i*2.7
     const want=(o.a||0)+PI

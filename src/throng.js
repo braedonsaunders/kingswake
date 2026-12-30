@@ -20,7 +20,8 @@ import {makePerson} from './people.js'
 import {acts,errand,violin} from './errands.js'
 import {present,dyed} from './figures.js'
 import {packed,complete} from './wardrobe.js'
-import {warmHat,hatFor,rack,capAll,capNo,crownOf,setOf,wearHat} from './hats.js'
+import {lightData} from './webgpu/lightField.js'
+import {warmHat,hatFor,hatWeather,rack,capAll,capNo,crownOf,setOf,wearHat} from './hats.js'
 import {single,has} from './props.js'
 import {coatOf} from './beasts.js'
 import {warmPlane} from './dealers.js'
@@ -332,8 +333,20 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
  const doing=q=>!q.prop||!grips[q.prop]||!firm.has(q.clip)||thing(q.prop)?q.clip:clips[q.clip].walk?'walk':'idle'
  // Somebody. put() says where they are and what they are at; the rest follows.
  function add({as='sailor',look=null,size=1,thing:prop=null,hat}={}){
-  const kind=present(as,women.has(as));look=complete(kind,look);const colour=packed(kind,look);if(hat===undefined)hat=hatFor(kind,look)
+  const kind=present(as,women.has(as));look=complete(kind,look);const colour=packed(kind,look)
+  const automatic=hat===undefined
+  let worn=hatWeather(lightData[11])
+  if(automatic)hat=hatFor(kind,look,worn)
   const q={kind,look,colour,size,prop,hat,capped:hat?capNo(cast[kind].sex,hat.name):0,face:headNo(faceOf(kind,look)),row:order.indexOf(kind),style:(look.style||0)%cast[kind].styles.length,tint:hat?new T.Color(hat.tint??0xffffff):null,x:0,y:0,z:0,bx:0,bz:0,ox:0,oz:0,a:0,shown:false,clip:'idle',run:0,prevRun:NaN,prevClip:'',ancClip:'',ancEpoch:-1,base:0,rate:0,last:null,left:0,since:0,offset:people.size*1.93%7,talk:0}
+  if(automatic)q.dress=weather=>{
+   if(worn===weather)return
+   worn=weather
+   const hat=weather<0?null:hatFor(kind,look,weather)
+   if(q.hat?.name===hat?.name&&q.hat?.tint===hat?.tint)return
+   drop(q);q.cloth=null;q.hat=hat
+   q.capped=hat?capNo(cast[kind].sex,hat.name):0
+   q.tint=hat?new T.Color(hat.tint??0xffffff):null
+  }
   q.put=(x,y,z,a,clip,run=0,prop)=>{
    if(prop!==undefined)q.prop=prop
    clip=carry(clips[clip]?clip:'idle',q.prop);learn(kind,clip)
@@ -482,11 +495,13 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   for(const m of bodies.values())reset(m)
   for(const m of crowns)if(m)reset(m)
   for(const q of things.values())if(q.mesh)reset(q.mesh)
+  const weather=hatWeather(lightData[11])
   near.length=0;carried.start();for(const q of shining)carried.add(q,t);shining.length=0
   for(const q of people){
    if(q.taper)q.taper.visible=false
    q.far=q.shown&&!aside.test?.(q.x,q.z,q)?hypot(q.x-ex,(q.y+1.2-ey)*1.2,q.z-ez):1e9
    if(q.far>reach){if(doubles.has(q))drop(q);continue}
+   q.dress?.(q.clip==='dine'||q.clip==='sup'||q.clip==='sit'?-1:weather)
    const knows=placeOf(q.kind).knows,at=doing(q),name=knows.has(at)?at:clips[at].walk?'walk':'idle',c=q.seen=clips[name];q.since+=dt;q.left=max(0,q.left-dt*3.6)
    q.phase=((c.walk?q.run/(c.step||step)+q.offset:(q.run+(apart.has(q.clip)?0:q.offset))/c.secs)%1+1)%1
    const want=q.phase*c.frames

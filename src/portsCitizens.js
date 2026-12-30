@@ -6,7 +6,7 @@ import {Mason,sides,tau,brass,gilt,honey,oak,lime} from './portsMason.js'
 import {has,size,single} from './props.js'
 import {band,lathe,norm} from './timbers.js'
 import {plumb} from './plumb.js'
-import {dressed,dyed,present} from './figures.js'
+import {outdoors,dyed,present} from './figures.js'
 import {streetRandom as seeded} from '../shared/streets.js'
 import {outfit as clothes} from './wardrobe.js'
 import {makePerson} from './people.js'
@@ -133,13 +133,13 @@ function outfit(site,group,i,look,npc,palette,stall,successor){
  const dye=npc?.role==='market'&&site.d.port.id==='crown'?0x203a68:
   look.kind==='guard'?site.l.dye:npc&&i<1?null:[null,site.l.dye,site.l.trim,0xd59241,0x5a788c,0xa4422a,0x77873e][(i*3+Math.abs(site.d.seed))%7]
  // Whoever has a name keeps the clothes they are known by.
- const hat=dressed(group,look.as,npc?visage(look.name,look.as):stall?.rival||stall?.host||stall?.keeper?likeness(look.name,look.as,look.dye):look.kind==='guard'?dye:clothes(look.as,seeded((Math.abs(site.d.seed)*31+i*977+13+successor)>>>0)),npc||stall?.keeper||stall?.host||stall?.rival?look.name:'')
+ const hat=outdoors(group,look.as,npc?visage(look.name,look.as):stall?.rival||stall?.host||stall?.keeper?likeness(look.name,look.as,look.dye):look.kind==='guard'?dye:clothes(look.as,seeded((Math.abs(site.d.seed)*31+i*977+13+successor)>>>0)),npc||stall?.keeper||stall?.host||stall?.rival?look.name:'')
  if(stall?.rival)holdCards(group)
  else if(stall?.guest){const m=fist(['tankard','mug'].find(has),{left:true});if(m)group.getObjectByName('hand1').add(m)}
  if(work)tradeTool(group,work,dye??site.l.dye,palette)
  if(npc?.role==='market')carry(group,1,'ledger',-.036,-.165,-.012,{pitch:.1})
- return {freeHand:look.kind!=='guard',dispose(){
-  hat?.release();hat?.removeFromParent()
+ return {hat,freeHand:look.kind!=='guard',dispose(){
+  hat.release()
   body.skeleton.dispose()
   group.traverse(m=>{if(m.isMesh&&m!==body&&!m.geometry.userData.shared)m.geometry.dispose()})
  }}
@@ -238,7 +238,7 @@ export function actor(site,i,palette,successor=0){
  const {group,update,grasp,speak}=makePerson(kind,profile.as,false,kind==='guard'?'halberd':undefined)
  site.root.add(group)
  const rag=stall?.host?barCloth(group):null,token=rag&&keeps[d.port.id]?fist(...keeps[d.port.id]):null,lift=rag&&keeps[d.port.id]?.[1]?.at||[-.33,1.36];let lifted=0
- const {freeHand,dispose}=outfit(site,group,i,profile,npc,palette,stall,successor)
+ const {hat,freeHand,dispose}=outfit(site,group,i,profile,npc,palette,stall,successor)
  const sewing=profile.name==='Lady Vey'
  if(sewing)shirt(group,palette)
  const body=group.children[0]
@@ -330,6 +330,7 @@ export function actor(site,i,palette,successor=0){
   }else if(stall)group.position.copy(home)
   const p=path&&!escape?errandPose(d,g.w,key,day,k,i,profile.as,guard):null
   if(path&&!p&&!escape){group.visible=false;group.matrixWorldAutoUpdate=false;last=-1;nextAt=0;return false}
+  hat.update(!escape&&(guest||stall&&!fishing||p?.indoors||p?.act==='sit'||p?.act==='sup'),g.weather?.rain)
   if(p){
    group.position.set(p.x,d.level(p.x,p.z),p.z)
    walk=p.walk

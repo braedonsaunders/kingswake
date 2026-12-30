@@ -3,7 +3,7 @@ import * as T from 'three'
 import {heads,headNo,faceOf,kinds} from './kinds.js'
 import {piece,stock,whenReady} from './props.js'
 import {uniform,mix,vec3,smoothstep} from 'three/tsl'
-import {exposure} from './seasonView.js'
+import {exposure,weathering} from './seasonView.js'
 import {rigOf} from './tailorShop.js'
 import {BUILD} from './rig.js'
 
@@ -16,8 +16,8 @@ const RX=.088,RZ=.106,RIM=.042
 // How much further up or down it is worn, how far it tips back, how tight, and
 // how much room there is inside.
 const worn={
- felt:[.002,.1,.97,.1],straw:[.004,.12,.96,.08],tricorne:[0,.1,.97,.085],topper:[.005,.06,.96,.112],tuque:[-.006,.16,.97,.1],bonnet:[.001,.12,.97,.062],
- peaked:[-.001,.1,.97,.06],souwester:[.006,.12,.97,.1],circlet:[.004,.13,1,0],kettle:[.004,.07,1,.104],fur:[-.005,.14,.97,.106]
+ felt:[.002,.1,.97,.1],straw:[.004,.12,.96,.08],tricorne:[0,.1,.97,.085],topper:[.005,.06,.96,.085],tuque:[-.006,.16,.97,.1],bonnet:[.001,.12,.97,.062],
+ peaked:[0,.07,.98,.052],souwester:[.006,.12,.97,.1],circlet:[.004,.13,1,0],kettle:[.004,.07,1,.104],fur:[-.005,.14,.97,.106]
 }
 // Who has which. A number is what the felt or the wool was dyed with.
 const pegs={
@@ -100,19 +100,22 @@ export function wearHat(group,kind,hat){
 // from what they are wearing, so the same person always comes out in the same hat.
 // kind: how many in ten have one, and which. Whoever wears a kerchief already is asked less often.
 const dealt={
- sailor:[5,'tuque peaked bonnet souwester'],merchant:[6,'topper felt tricorne'],deckhand:[5,'tuque bonnet straw'],cook:[3,'bonnet straw'],elder:[4,'felt tuque'],crone:[4,'bonnet straw tuque'],lad:[4,'bonnet tuque'],cub:[5,'bonnet tuque straw'],lass:[3,'straw bonnet'],
- docker:[6,'bonnet tuque felt bonnet straw'],lord:[6,'topper felt tricorne'],clerk:[5,'topper felt bonnet straw'],
- captain:[4,'felt tricorne bonnet straw'],rover:[5,'felt fur tuque felt'],smith:[4,'felt bonnet straw'],goodwife:[4,'straw straw bonnet felt'],maid:[4,'straw bonnet straw tuque']
+ sailor:'peaked peaked felt straw',merchant:'topper topper felt straw',deckhand:'straw bonnet',cook:'bonnet straw',elder:'felt topper',crone:'straw bonnet',lad:'peaked bonnet',cub:'bonnet peaked',lass:'straw bonnet',
+ docker:'bonnet peaked felt straw',lord:'topper felt',clerk:'topper felt straw',captain:'felt straw',rover:'felt peaked felt',smith:'felt bonnet',goodwife:'straw straw bonnet felt',maid:'straw bonnet straw'
 },felts=[0x5a4c40,0x3c383a,0x5c6244,0x7a7668,0x6a4632,0x545046,0x4c4a58,0x8a7452,0x46343a],wools=[0x8c3a30,0x3a5688,0x6c7a56,0x9c7a54,0x5c5a56,0x7c3a4c,0x3e4c78,0xa8803c,0x5c7a78]
 export const rack=Object.keys(worn)
 export const fits=(kind,look)=>!big(faceOf(kind,look),look)
-export function hatFor(kind,look){
+// One choice per spell of weather. Snow cover lasts between storms.
+export const hatWeather=rain=>weathering.snow>.12||weathering.cold>.65?2:rain>.32?1:0
+export function hatFor(kind,look,weather=0){
  const k=kinds[kind];if(!look||big(faceOf(kind,look),look))return null
- if(k.hat)return {name:k.hat,tint:k.hat==='felt'?0x4a4634:null,lean:0}
+ if(k.hat&&!weather)return {name:k.hat,tint:k.hat==='felt'?0x4a4634:null,lean:0}
  const d=dealt[kind];if(!d)return null
  let h=2166136261;for(const v of [look.top,look.bottom,look.second,look.style,look.shape?.[0],look.shape?.[1]])h=Math.imul(h^(Math.round((v??7)*100)|0),16777619);h^=h>>>13;h=Math.imul(h,0x5bd1e995)>>>0;h^=h>>>15
- if(h%10>=d[0])return null
- const list=d[1].split(' '),name=list[(h>>>5)%list.length],dyes=name==='felt'?felts:name==='bonnet'||name==='tuque'?wools:null
+ if((h>>>0)%20===0&&!weather)return null
+ const list=d.split(' '),dry=list[(h>>>5)%list.length]
+ const name=weather===2?(h&3?'tuque':'fur'):weather===1?(kind==='sailor'||kind==='deckhand'?'souwester':'felt'):dry
+ const dyes=name==='felt'||name==='peaked'?felts:name==='bonnet'||name==='tuque'?wools:null
  return {name,tint:dyes?dyes[(h>>>9)%dyes.length]:null,lean:((h>>>14)%7-3)*.02}
 }
 // For a crowd that is drawn all at once: everybody's own number on this rack says
