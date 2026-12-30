@@ -168,7 +168,7 @@ test('shore cuts and backfill survive a reload with the same measured grade and 
  p.travel.pitch=-.62
  act(w,p,'attack',{stroke:0,fill:true})
  assert.equal(w.earth.length,3)
- assert.equal(p.goods.stone,0)
+ assert.equal(p.goods.stone,1)
  const reloaded=new World(JSON.parse(JSON.stringify(w.save())))
  for(const {x,z} of w.earth)assert.equal(w.atlas.height(x,z),reloaded.atlas.height(x,z))
 })

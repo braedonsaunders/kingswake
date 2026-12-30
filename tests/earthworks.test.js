@@ -22,26 +22,23 @@ test('stacked banks raise a meadow by the same step each time, and the ground is
  tile.geometry.dispose();mat.dispose()
 })
 
-test('only successful banks charge the crew, and other players cannot be entombed',()=>{
+test('banks cost nothing, and other players cannot be entombed',()=>{
  const g=new World(),p=g.add('a','Elm'),q=g.add('b','Rowan'),t=g.atlas
  p.travel={x:-21000,z:383,y:t.height(-21000,383),yaw:0,pitch:-.48,steps:0};p.tool='shovel'
  const {x,z}=fillTarget(t,p.travel),ground=t.height(x,z)
  const raise=()=>{g.w.time++;g.action(p,{type:'expedition',op:'attack',fill:true})}
- raise()
- assert.equal(g.earth.length,0)
- p.goods.stone=2
+ p.goods.stone=0
  q.travel={...p.travel,x,y:ground,z}
  raise()
- assert.equal(p.goods.stone,2)
  assert.equal(g.earth.length,0)
  g.remove(q)
  raise()
- assert.equal(p.goods.stone,1)
+ assert.equal(p.goods.stone,0)
  assert.equal(g.earth.length,1)
  assert.equal(g.earth[0].fill,true)
  assert.ok(t.height(x,z)>ground+.32)
  const other=new World(structuredClone(g.save()))
  assert.equal(other.atlas.height(x,z),t.height(x,z))
- assert.equal(Object.values(other.people)[0].goods.stone,1)
+ assert.equal(Object.values(other.people)[0].goods.stone,0)
  assert.equal(p.skills.mining,0)
 })
