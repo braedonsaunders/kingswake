@@ -1007,5 +1007,501 @@ export default [
   finds:[],
   people:[],
   jobs:[]
+ },
+
+ {id:'the-dogs-ferry',size:'stop',kind:'Channel ferry',on:'shore',
+  name:'The Dog’s Ferry',x:-37350,z:750,yaw:0,r:64,
+  text:'A low timber jetty juts into a narrow reach of the West Arm. A retriever sits square beside the painter rope.',
+  sight:[[0,-28,16],[0,34,18]],
+  buildings:[
+   {id:'ferry-hut',type:'cabin',x:-8.5,z:-7.5,a:0,name:'Ferry House',paint:0x4e646d,seed:141,open:true}
+  ],
+  props:[
+   {id:'ferry-jetty',type:'jetty',x:0,z:10,to:[0,18],w:2.2},
+   {id:'ferry-skiff',type:'rowboat',x:3.8,z:15.5,a:.15},
+   {id:'ferry-sign',type:'sign',x:4.4,z:5.5,a:-.25,text:'DOG’S FERRY · PAY TOBY'},
+   {id:'ferry-flag',type:'flag',x:-3.6,z:8.5,a:0},
+   {id:'shore-bench',type:'bench',x:5.2,z:-2.2,a:-.55},
+   {type:'washing',x:-12.2,z:-3.5,a:.7},
+   {type:'woodpile',x:-12.5,z:-9.5,a:.3},
+   {type:'barrels',x:-12.8,z:-2.2,a:.4},
+   {type:'lantern',x:-2.2,z:10.5,a:0},
+   {type:'lantern',x:2.2,z:16.5,a:0}
+  ],
+  paths:[
+   [0,-22,0,10,1.6],
+   [-8.5,-2.5,0,3.5,1.3],
+   [0,1.5,5.2,-2.2,1.1]
+  ],
+  beasts:[
+   {kind:'dog',x:1.6,z:10.4,n:1,a:0},
+   {kind:'duck',x:-6.5,z:21,n:4}
+  ],
+  doings:[
+   {id:'dogs-fare',do:'bribe',x:1.6,z:10.4,cost:{bannock:1},flag:'toby-paid',
+    label:'Pay Toby a piece of bannock',
+    short:'Toby sniffs your hand, sets his paw back on the rope, and waits.',
+    lines:[
+     'Toby takes the bannock neatly off your fingers and steps clear of the painter.',
+     'He swallows it in two bites, thumps his tail on the planks, and nods toward the skiff.'
+    ],
+    rain:'Wet coat and bright eyes. Toby catches the bannock before it hits the timber.'},
+   {id:'cross-channel',do:'row',x:0,z:22,level:0,reach:4.5,to:{x:0,z:52},
+    needs:'toby-paid',shut:'Toby keeps one broad paw on the painter until he gets his bannock.',
+    flag:'dogs-ferry-crossed',
+    label:'Row the ferry skiff across the narrows',
+    lines:['Pull out into the channel and touch the deep mark off the far spruce bank.'],
+    finish:'Toby barks twice from the jetty. Calum writes your crossing in the ledger.',
+    heard:'the-porch'},
+   {id:'ferry-bell',do:'ring',x:-2.2,z:10.5,
+    needs:'dogs-ferry-crossed',shut:'Cross the narrows once before you ring the return bell.',
+    label:'Ring the ferry bell',
+    lines:[
+     'The iron bell clangs clear across the narrows. Ducks lift off the far reeds.',
+     'Ring {n}. Toby trots to the end of the planks and watches the opposite shore.'
+    ],
+    night:'The bell carries half a mile over black water.'}
+  ],
+  finds:[
+   {id:'ferry-ledger',x:-7.2,z:-6.5,y:.9,label:'Look at the crossing ledger',
+    text:'Neat columns in blue pencil: date, wind, passenger, and a small column marked BISCUITS that stays full all summer. A small flask of oarlock oil sits beside the inkpot.',
+    give:{oil:1}}
+  ],
+  people:[
+   {id:'calum',name:'Calum McIntyre',sex:'m',age:54,craft:'ferryman',
+    looks:'knit wool jersey, brass whistle on a cord, rolled sleeves, easy smile',temper:'warm',
+    day:[[6,'ferry-hut','brews tea'],[8,'ferry-jetty','watches narrows'],[12,'shore-bench','eats lunch'],[14,'ferry-skiff','bails skiff'],[18,'ferry-jetty','trims lantern'],[21,'home']],
+    home:'ferry-hut',
+    lines:{
+     hello:[
+      'Good morning to you. That is Toby on the planks. He has met every boat on this narrows since he was four months old.',
+      'Calm water today. You can pull across to the spruce bank in three minutes if the wind holds west.',
+      'Give Toby a corner of bannock if you have it in your pack. He takes the fare better than I ever did.'
+     ],
+     again:[
+      'Good to see you back at the landing. Toby knew your step before you cleared the pines.',
+      'The oars are fresh greased and the bailer sits under the middle thwart.'
+     ],
+     evening:[
+      'I hang the lamp on the outer post before dusk so anyone coming up the arm sees the channel mouth.'
+     ],
+     rain:[
+      'Step inside the house if you want a dry bench. Toby likes the rain well enough on his own.'
+     ],
+     winter:[
+      'Once the narrows lock in December, folks walk across on snowshoes and Toby walks beside them both ways.'
+     ],
+     known:[
+      'You pull a clean oar. Most travellers crab toward the reeds on their first crossing.'
+     ],
+     trouble:[
+      'Easy with that near the dog. Put it away and sit down.'
+     ],
+     about:[
+      'Up on the ridge north-east of here, Aline Simard built a porch wide enough for a whole parish. She always has the kettle going.',
+      'Best reach on the West Arm, this one. Quiet mornings you can hear loons from three bays over.'
+     ]
+    }}
+  ],
+  jobs:[]
+ },
+
+ {id:'the-scarecrow-conference',size:'stop',kind:'Bush assembly',on:'bush',
+  name:'The Scarecrow Conference',x:-24000,z:14400,yaw:0,r:44,
+  text:'Nine straw figures stand in a circle around a long pine table in a flat bush clearing. A clerk keeps the minutes from a lean-to.',
+  sight:[[0,38,18]],
+  buildings:[
+   {id:'clerk-leanto',type:'leanto',x:-11,z:-11,a:.5,name:'Minute Shelter',paint:0x665848,seed:151,open:true}
+  ],
+  props:[
+   {id:'council-table',type:'table',x:0,z:-2,a:0},
+   {id:'delegate-1',type:'scarecrow',x:0,z:-6.2,a:0},
+   {id:'delegate-2',type:'scarecrow',x:-3.8,z:-5.2,a:.55},
+   {id:'delegate-3',type:'scarecrow',x:3.8,z:-5.2,a:-.55},
+   {id:'delegate-4',type:'scarecrow',x:-5.8,z:-2.2,a:1.45},
+   {id:'delegate-5',type:'scarecrow',x:5.8,z:-2.2,a:-1.45},
+   {id:'delegate-6',type:'scarecrow',x:-5.2,z:1.4,a:2.25},
+   {id:'delegate-7',type:'scarecrow',x:5.2,z:1.4,a:-2.25},
+   {id:'delegate-8',type:'scarecrow',x:-2.6,z:3.4,a:2.75},
+   {id:'delegate-9',type:'scarecrow',x:2.6,z:3.4,a:-2.75},
+   {id:'council-sign',type:'sign',x:6.2,z:10.5,a:-.2,text:'IN SESSION SINCE 1906'},
+   {id:'council-flag',type:'flag',x:-7.5,z:-6,a:0},
+   {id:'clerk-bench',type:'bench',x:-5.5,z:7.5,a:.45},
+   {id:'clerk-fire',type:'fire',x:-8.2,z:-7.5,a:0},
+   {type:'lantern',x:-2.5,z:5.2,a:0},
+   {type:'lantern',x:2.5,z:5.2,a:0},
+   {type:'crates',x:-12.8,z:-8.5,a:.2}
+  ],
+  paths:[
+   [0,28,0,5.2,1.6],
+   [0,5.2,-9.5,-9.5,1.3],
+   [0,5.2,-5.5,7.5,1.1]
+  ],
+  beasts:[
+   {kind:'hen',x:7.8,z:-5.2,n:5}
+  ],
+  doings:[
+   {id:'cast-vote',do:'vote',x:0,z:1.2,shared:true,flag:'scarecrow-voted',
+    label:'Drop a pebble in the ballot tin',
+    lines:[
+     'The pebble rattles to the bottom. That makes {all} votes on the straw-hat motion.',
+     'Ballot {all}. The delegate in the green coat leans slightly further to the left.',
+     '{all} pebbles counted. Nobody moves to adjourn.'
+    ],
+    rain:'Rain drums on the tin lid. Pebble {all} lands with a dull splash.',
+    heard:'the-gate'},
+   {id:'read-minutes',do:'listen',x:-9.5,z:-9.2,
+    needs:'scarecrow-voted',shut:'The minute book stays closed until you cast a ballot at the table.',
+    label:'Read the 1906 minute book',
+    lines:[
+     'Page forty-eight: motion to drive the crow off the east fence, seconded, tabled for rain.',
+     'Page ninety-two: delegate four lost his left sleeve to a porcupine; replacement postponed.'
+    ],
+    night:'By lantern light the margins are full of neat pencil tallies and weather notes.'}
+  ],
+  finds:[
+   {id:'clerk-pencil',x:-11.8,z:-9.2,y:.7,label:'Check the clerk’s dispatch box',
+    text:'Three cedar pencils, a brass weight to hold the pages down, and a note reminding the chair to check the twine on delegate seven before November. Two crowns sit in the corner.',
+    give:{gold:2}}
+  ],
+  people:[
+   {id:'theodore',name:'Théodore Charbonneau',sex:'m',age:61,craft:'clerk',
+    looks:'ink on his cuffs, spectacles on a string, worried forehead, wool scarf',temper:'anxious',
+    day:[[6,'clerk-fire','boils tea'],[8,'council-table','checks quorum'],[12,'clerk-bench','counts pebbles'],[14,'delegate-4','straightens coat'],[18,'clerk-leanto','copies minutes'],[21,'home']],
+    home:'clerk-leanto',
+    lines:{
+     hello:[
+      'Please step lightly near the south end of the table. Delegate eight has a loose stake and if he tilts, we lose quorum.',
+      'Did you see any crows on the trail coming in? If word gets out that we have not closed the 1906 sitting, they will be in the oats by noon.',
+      'We are short one tie-breaking vote on the hat amendment. Drop a pebble in the tin if you have a spare minute.'
+     ],
+     again:[
+      'Oh, good, you are back. I worried the wind last night might have carried off the ballot tin, though I weighed it down with two bolts.',
+      'Delegate three looks taller to me this morning. I hope the frost is not heaving his post.'
+     ],
+     evening:[
+      'I keep both lanterns lit till dark so nobody wanders in and mistakes a committee member for a hitching post.'
+     ],
+     rain:[
+      'Wet straw gets heavy in the shoulders. I spent an hour propping up the chair with cedar wedges.'
+     ],
+     winter:[
+      'Snow settles on their brims like wigs. My chief worry is the moose chewing the sleeves.'
+     ],
+     known:[
+      'Thank goodness you came back to check the minutes. Most passers-by drop a pebble and never ask how the motion fared.'
+     ],
+     trouble:[
+      'No, please, put that away. One stray spark in dry straw and twenty years of procedure go up in smoke.'
+     ],
+     about:[
+      'Down east on the river bank there is a single apple tree with a bench facing the water. I go there when the committee gets too loud in my head.',
+      'Nobody remembers who called the first sitting, only that nine coats were nailed up and somebody had to keep track.'
+     ]
+    }}
+  ],
+  jobs:[]
+ },
+
+ {id:'the-waiting-room',size:'stop',kind:'Bush depot',on:'bush',
+  name:'The Waiting Room',x:-42800,z:7600,yaw:0,r:44,
+  text:'A tidy railway waiting room stands on bare granite forty kilometres from the nearest track. Two benches face an empty cut in the spruce.',
+  sight:[[0,38,18]],
+  buildings:[
+   {id:'depot',type:'cabin',x:0,z:-6,a:0,name:'West Bush Depot',paint:0x4b5c6b,seed:161,open:true}
+  ],
+  props:[
+   {id:'west-bench',type:'bench',x:-4.8,z:3.2,a:0},
+   {id:'east-bench',type:'bench',x:4.8,z:3.2,a:0},
+   {id:'depot-sign',type:'sign',x:6.2,z:10.5,a:-.2,text:'TRAIN AT 4:15 · ON TIME'},
+   {id:'depot-flag',type:'flag',x:7.8,z:2.2,a:0},
+   {id:'luggage',type:'crates',x:-7.8,z:2.8,a:.15},
+   {type:'washing',x:-10.8,z:-5.5,a:.6},
+   {type:'woodpile',x:10.5,z:-6.5,a:1.2},
+   {type:'lantern',x:-3.2,z:1.6,a:0},
+   {type:'lantern',x:3.2,z:1.6,a:0}
+  ],
+  paths:[
+   [0,28,0,1,1.8],
+   [-7.5,3.2,7.5,3.2,1.5]
+  ],
+  beasts:[
+   {kind:'cat',x:-4.4,z:4.4,n:1}
+  ],
+  doings:[
+   {id:'buy-ticket',do:'donate',x:2.6,z:2.2,cost:{gold:1},flag:'bush-ticket',
+    label:'Buy a pasteboard ticket to Sturgeon Falls',
+    short:'One crown for the branch-line fare. Gladys keeps the punch in her apron pocket.',
+    lines:[
+     'Gladys punches a clean star in the pasteboard and hands it back. Platform one, she says.',
+     'Ticket {n} stamped for the four-fifteen local. She tells you not to lose the stub.'
+    ],
+    winter:'She stamps the card with stiff fingers and reminds you the parlour car runs a good stove.'},
+   {id:'ring-departure',do:'ring',x:-2.6,z:2.2,
+    needs:'bush-ticket',shut:'Only ticketed passengers are allowed to ring the four-fifteen departure bell.',
+    label:'Ring the departure bell',
+    lines:[
+     'The brass hand-bell rings bright across the granite. Nothing answers from the trees.',
+     'Gladys glances at her watch and notes two minutes early in the station book.'
+    ],
+    night:'The bell rings out over the dark spruce. Gladys says the sleeper always runs quieter.',
+    heard:'miss-pells-school'},
+   {id:'listen-rail',do:'listen',x:0,z:12.5,
+    label:'Listen along the empty roadbed',
+    lines:[
+     'You kneel on bare grey Shield rock. Wind in the jack-pines and a jay scolding off west.',
+     'Dry lichen and quartz gravel. Not a tie or spike within forty kilometres.'
+    ],
+    rain:'Rain hisses on the granite like a far-off boiler if you squint.'}
+  ],
+  finds:[
+   {id:'timetable-drawer',x:1.4,z:-5.2,y:.9,label:'Check the depot timetable drawer',
+    text:'A printed 1904 schedule for a branch line that never got past the survey office, annotated in neat red ink all the way to Tuesday. Under the blotting paper sits a wrapped oatcake.',
+    give:{oatcakes:1}}
+  ],
+  people:[
+   {id:'gladys',name:'Gladys Tattersall',sex:'f',age:67,craft:'stationmistress',
+    looks:'brass ticket-punch on a ribbon, neat grey bun, navy cardigan, pocket watch',temper:'brisk',
+    day:[[6,'depot','sweeps waiting room'],[8,'east-bench','checks watch'],[12,'depot','sorts stubs'],[15,'west-bench','waits for 4:15'],[18,'depot-flag','lowers signal'],[21,'home']],
+    home:'depot',
+    lines:{
+     hello:[
+      'Mind the yellow edge of the granite. The four-fifteen comes around that bend faster than the timetable lets on.',
+      'They laid the spur in nineteen-oh-four, straight over the high rock so the spring thaw would not wash the ballast. Very clever engineering.',
+      'If you are heading to Sturgeon Falls, buy your pasteboard before four o’clock so I can close the drawer.'
+     ],
+     again:[
+      'Missed the morning local again, did you? Never mind, the afternoon express makes better time once it clears the swamp.',
+      'I swept the platform twice today. Pine needles play havoc with the braking.'
+     ],
+     evening:[
+      'Four-fifteen must be holding at the water tower down south. Happens every Thursday when the cattle cars go through.'
+     ],
+     rain:[
+      'Step inside out of the wet. The stove draws fine and you can hear the whistle right through the transom.'
+     ],
+     winter:[
+      'Deep snow slows the branch line by twenty minutes, sometimes thirty. Nothing to fret about.'
+     ],
+     known:[
+      'Good to see a passenger who keeps their stub dry. Half the folk on this line fold them into their boots.'
+     ],
+     trouble:[
+      'No firearms on company property. Take that back past the milepost.'
+     ],
+     about:[
+      'Miss Pell’s school is only a short walk east of here. I tell her every spring she should send the pupils over for a field trip on the rails.',
+      'Sturgeon Falls is forty minutes down the grade, or forty kilometres if you insist on walking like a tourist.'
+     ]
+    }}
+  ],
+  jobs:[]
+ },
+
+ {id:'the-lost-mile',size:'stop',kind:'Survey camp',on:'bush',
+  name:'The Lost Mile',x:-29000,z:-15000,yaw:0,r:44,
+  text:'A survey tripod, a painted map board, and a canvas lean-to stand on a high granite crest between Mile 14 and Mile 16.',
+  sight:[[0,38,18],[0,-24,14]],
+  buildings:[
+   {id:'chain-camp',type:'leanto',x:-8.5,z:-8.5,a:.45,name:'Chain Camp',paint:0x635948,seed:171,open:true}
+  ],
+  props:[
+   {id:'survey-glass',type:'telescope',x:3.8,z:-1.5,a:0},
+   {id:'map-easel',type:'easel',x:-3.6,z:-2.2,a:.3},
+   {id:'field-table',type:'table',x:-6.5,z:-4.2,a:.2},
+   {id:'survey-flag',type:'flag',x:7.2,z:-4.5,a:0},
+   {id:'camp-fire',type:'fire',x:-2.4,z:3.5,a:0},
+   {id:'camp-bench',type:'bench',x:5.2,z:5.2,a:-.45},
+   {id:'mile-sign',type:'sign',x:5.6,z:11.5,a:-.2,text:'MILE 14 · MILE 16'},
+   {type:'crates',x:-10.8,z:-4.5,a:.3},
+   {type:'lantern',x:-4.5,z:4.5,a:0},
+   {type:'lantern',x:4.5,z:4.5,a:0}
+  ],
+  paths:[
+   [0,28,0,4.5,1.6],
+   [0,4.5,-7.5,-7.5,1.3],
+   [0,4.5,3.8,-1.5,1.2]
+  ],
+  beasts:[
+   {kind:'horse',x:9.5,z:-7.5,n:1,a:-.9}
+  ],
+  doings:[
+   {id:'chain-gap',do:'measure',x:0,z:5.2,feet:5279,flag:'mile-chained',
+    label:'Pull the survey chain between the stakes',
+    lines:[
+     '{feet} feet to the pin. Yvette taps the brass link and says the extra foot must have shrunk in the dew.',
+     '{feet} feet this time. She turns the notebook sideways and starts a fresh column.',
+     '{feet} feet between the pegs. The stakes have not moved an inch.'
+    ],
+    winter:'Cold brass sticks to your gloves. {feet} feet across the crusted snow.',
+    heard:'the-doors'},
+   {id:'sight-glass',do:'listen',x:3.8,z:-.2,
+    needs:'mile-chained',shut:'Pull the chain between the stakes first or Yvette will not let you touch the brass eyepiece.',
+    label:'Look through the survey glass',
+    lines:[
+     'Through the brass lens, a long green trough of pine runs dead straight for five miles.',
+     'Far down the line, a lone red rag flutters on a birch stake nobody has fetched since 1898.'
+    ],
+    night:'The crosshairs bisect a cold blue star right over the north ridge.'}
+  ],
+  finds:[
+   {id:'brass-plumb',x:-6.2,z:-3.8,y:.85,label:'Look inside the survey satchel',
+    text:'Four folded township sheets where Mile 15 is crossed out and pencilled back in five different places. Inside the side pocket sits a dry loaf of bannock.',
+    give:{bannock:1}}
+  ],
+  people:[
+   {id:'yvette',name:'Yvette Dunlop',sex:'f',age:52,craft:'chainwoman',
+    looks:'canvas coat with six pockets, brass compass on a strap, rolled maps under one arm',temper:'chatty',
+    day:[[6,'camp-fire','fries bacon'],[8,'survey-glass','sights ridge'],[12,'camp-bench','eats lunch'],[14,'map-easel','sketches contour'],[18,'field-table','checks figures'],[21,'home']],
+    home:'chain-camp',
+    lines:{
+     hello:[
+      'Hold on, do not move that peg! I am re-chaining the 1898 township line because my uncle swore the crown agent dropped a link in the swamp, though my uncle also swore his left boot shrank in rain when really he bought two different sizes in North Bay, and now where was I? Right, Mile 15.',
+      'You see, Mile 14 is down by the alder creek and Mile 16 is on the next ridge, and on paper there are sixty-six feet to a chain and eighty chains to a mile, which reminds me of my sister’s pantry shelf that never sat level either. What were you asking?',
+      'Pull the brass chain from the red stake if your hands are steady. My mare keeps nudging the tripod whenever I turn around to boil water.'
+     ],
+     again:[
+      'Back already! I was just telling the horse that if we start from the east boulder instead of the pine stump we get an extra four yards, which is almost enough for a garden shed, though I do not need a shed up here.',
+      'Look through the glass when you have chained the pegs. I wiped the dust off with my sleeve.'
+     ],
+     evening:[
+      'Best light for reading the brass scale is right before dusk, except the midges come out and I forget whether I carried the three.'
+     ],
+     rain:[
+      'Wet ink runs right down the township lines. Last Tuesday my road turned into a creek before lunch.'
+     ],
+     winter:[
+      'Good thing about snow is the bushes flatten down and you can sight twice as far, though my fingers get too stiff to write a neat seven.'
+     ],
+     known:[
+      'You actually read the chain straight off the brass tag instead of guessing. My uncle could never do that.'
+     ],
+     trouble:[
+      'Whoa there, put that down before you chip my tripod! It took three months to ship that lens up from Toronto.'
+     ],
+     about:[
+      'I walked over east last week and found twenty-three doors standing in the grass with no walls at all, which reminded me of a barn raising near Warren where we forgot the ridgepole, only nobody was laughing at those doors.',
+      'South-west of here there is a porch with seven seats and a good tea kettle.'
+     ]
+    }}
+  ],
+  jobs:[]
+ },
+
+ {id:'the-porch',size:'stop',kind:'Ridge veranda',on:'bush',
+  name:'The Porch',x:-33200,z:-6900,yaw:0,r:44,
+  text:'A small log house stands behind a wide timber-edged sitting yard with three benches, a rope swing, and a kettle always over the coals.',
+  sight:[[0,38,18]],
+  buildings:[
+   {id:'porch-house',type:'cabin',x:0,z:-9,a:0,name:'Seven-Seat Porch',paint:0x6d5646,seed:181,open:true}
+  ],
+  props:[
+   {id:'bench-west',type:'bench',x:-5.2,z:1.8,a:0},
+   {id:'bench-mid',type:'bench',x:0,z:1.8,a:0},
+   {id:'bench-east',type:'bench',x:5.2,z:1.8,a:0},
+   {id:'porch-swing',type:'swing',x:-9.2,z:4.5,a:.3},
+   {id:'tea-kettle',type:'kettle',x:8.5,z:3.2,a:0},
+   {id:'tea-fire',type:'fire',x:8.5,z:4.4,a:0},
+   {id:'porch-sign',type:'sign',x:6.2,z:11.5,a:-.2,text:'WIDE ENOUGH FOR SEVEN'},
+   {type:'washing',x:-12.2,z:-6.2,a:.7},
+   {type:'garden',x:11.2,z:-7.5,a:-.2},
+   {type:'woodpile',x:-10.5,z:-11,a:.3},
+   {type:'lantern',x:-6.5,z:3.5,a:0},
+   {type:'lantern',x:6.5,z:3.5,a:0}
+  ],
+  paths:[
+   [0,28,0,1.8,1.6],
+   [-9.2,4.5,8.5,3.8,1.3],
+   [0,-5,0,1.8,1.4]
+  ],
+  beasts:[
+   {kind:'cat',x:.9,z:2.8,n:1},
+   {kind:'hen',x:9.8,z:-2.5,n:3}
+  ],
+  doings:[
+   {id:'try-swing',do:'sit',x:-9.2,z:4.5,a:.3,y:.5,flag:'porch-swung',
+    label:'Sit in the porch swing',
+    lines:[
+     'The hemp ropes creak softly as the ridge breeze catches your boots.',
+     'From the swing you can count five layers of pine hills rolling south.'
+    ],
+    rain:'Warm cedar smell rises from the damp timber while rain drops off the swing beam.'},
+   {id:'pour-tea',do:'light',x:8.5,z:3.8,
+    needs:'porch-swung',shut:'Take a turn on the swing first. Aline never lets anybody pour tea standing up.',
+    label:'Stir the embers under the kettle',
+    lines:[
+     'Spruce coals brighten red and the black kettle begins to hum.',
+     'Steam curls out of the spout. The cat opens one eye from the middle bench.'
+    ],
+    night:'The embers throw a steady orange ring across all three benches.',
+    heard:'the-lost-mile'}
+  ],
+  finds:[
+   {id:'porch-tin',x:-.8,z:-8.2,y:.9,label:'Check the biscuit tin by the door',
+    text:'A red tin kept dry inside the doorway for riders who arrive after Aline has gone to bed. Inside sits a wrapped oatcake.',
+    give:{oatcakes:1}}
+  ],
+  people:[
+   {id:'aline',name:'Aline Simard',sex:'f',age:73,craft:'builder',
+    looks:'knitted shawl over her shoulders, silver hair in a loose twist, carpenter’s pencil behind one ear',temper:'hospitable',
+    day:[[6,'tea-fire','lights coals'],[8,'bench-mid','drinks tea'],[12,'porch-house','makes soup'],[14,'porch-swing','sits in swing'],[18,'tea-kettle','boils kettle'],[21,'home']],
+    home:'porch-house',
+    lines:{
+     hello:[
+      'Pick whichever bench catches the sun best for you. I built three so nobody has to share an elbow.',
+      'A house only needs room for a bed and a stove. The real living happens outside with a view of the trees.',
+      'Try the swing on the west end before you go. I hung it from white pine so it rides smooth.'
+     ],
+     again:[
+      'Welcome back up the hill. Kettle is nearly there if you want to give the coals a poke.',
+      'The cat took the middle seat all morning, so the east bench is the warm one.'
+     ],
+     evening:[
+      'Best hour on the ridge is right now, when the wind drops and the smoke goes straight up.'
+     ],
+     rain:[
+      'I like watching a shower come over the pines from the doorway. You can smell the balsam a mile off.'
+     ],
+     winter:[
+      'I shovel a path to the swing even in January. Put on a good coat and ten minutes in the crisp air clears your head.'
+     ],
+     known:[
+      'Good to see you resting your boots here again. There is always a dry seat for you.'
+     ],
+     trouble:[
+      'Put that away before you frighten the hens. Nobody brings iron onto this porch.'
+     ],
+     about:[
+      'North of here on the high rock, Yvette Dunlop has been measuring the same mile since June. Tell her to come down for supper sometime.',
+      'If you head south-west to the narrows, Calum McIntyre runs the ferry with a very polite retriever.'
+     ]
+    }}
+  ],
+  jobs:[]
+ },
+
+ {id:'the-lone-apple-tree',size:'stop',kind:'River bank',on:'shore',
+  name:'The Lone Apple Tree',x:-16580,z:14300,yaw:-1.57,r:28,wild:true,
+  text:'A mossy bank above the slow French River channel. One weathered bench faces west across dark water toward the pine shore.',
+  sight:[[0,26,14]],
+  buildings:[],
+  props:[
+   {id:'apple-bench',type:'bench',x:0,z:2.5,a:0},
+   {type:'stones',x:-4.5,z:1.2,a:.4}
+  ],
+  paths:[
+   [0,-14,0,3.5,1.1]
+  ],
+  doings:[
+   {id:'apple-seat',do:'sit',x:2.2,z:5.2,a:0,y:.22,label:'Sit by the bank',
+    lines:[
+     'Slow river water slides dark past the granite bank toward the western pines.',
+     'Sweet grass and wild clover warm in the late sun behind your shoulders.'
+    ],
+    night:'White starlight trembles in the slow current across the narrows.'}
+  ],
+  finds:[],
+  people:[],
+  jobs:[]
  }
 ]
