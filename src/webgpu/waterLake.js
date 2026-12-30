@@ -365,7 +365,7 @@ export function lakeMaterial(u,quality,cast){
   const hit=vec4(0).toVar()
   const project=v=>v.xy.div(v.w.max(.001)).mul(vec2(.5,-.5)).add(.5)
   const along=echoFrom.mul(vec4(way,0)).toVar()
-  If(echoReady.greaterThan(.5).and(along.w.greaterThan(.1)),()=>{
+  If(echoReady.greaterThan(0).and(along.w.greaterThan(.1)),()=>{
    const origin=echoFrom.mul(vec4(from,1)).toVar()
    const uv=project(origin.add(along.mul(reach))).toVar(),travel=float(0).toVar()
    const near=echoClip.x,far=echoClip.y
@@ -385,7 +385,7 @@ export function lakeMaterial(u,quality,cast){
    const ratio=depth.div(expected).toVar()
    const above=cameraPosition.y.add(from.y.add(way.y.mul(travel)).mul(ratio))
    const agrees=smoothstep(.08,.39,abs(ratio.sub(1))).oneMinus()
-   hit.assign(vec4(echo.sample(uv.sub(echoShift)).level(0).rgb.min(4),visible.mul(agrees,smoothstep(.07,.53,above))))
+   hit.assign(vec4(echo.sample(uv.sub(echoShift)).level(0).rgb.min(4),visible.mul(echoReady,agrees,smoothstep(.07,.53,above))))
   })
   return hit
  })

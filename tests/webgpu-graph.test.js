@@ -1,6 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {schedule,layout,frameGraph} from '../src/webgpu/graph.js'
+import {reflectionWeight} from '../src/webgpu/engineOptics.js'
+
+test('turns, hard stops and steady flight keep the reflected shore until a camera cut',()=>{
+ assert.equal(reflectionWeight(5.92,5.92),1)
+ assert.equal(reflectionWeight(0,24),1)
+ assert.equal(reflectionWeight(24,.02),1)
+ assert.equal(reflectionWeight(16,16),.5)
+ assert.equal(reflectionWeight(24,24),0)
+})
 
 test('only work reaching the screen runs, in dependency order',()=>{
  const passes=[
