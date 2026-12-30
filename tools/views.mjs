@@ -81,9 +81,20 @@ function init(){
 async function expose(shot){
  window.holdView=true
  const g=window.kw,r=window.KWR
- const {lightData}=await import('/src/light.js')
+ const lightData=r.isWebGPURenderer?null:(await import('/src/light.js')).lightData
  const {place:{x,y,z},yaw,pitch,fov,time,yearStart}=shot
  window.seedView()
+ // Terrain and woodland yield unfinished tiles on a wall-clock budget.
+ // Let them finish synchronously and age new grass on the stepped clock.
+ if(!g.clean){
+  const safe=g.safe
+  g.safe=Object.assign((name,fn,otherwise)=>{
+   if(name!=='coast'&&name!=='forests')return safe(name,fn,otherwise)
+   const now=performance.now
+   performance.now=()=>g.clock*1000
+   try{return safe(name,fn,otherwise)}finally{performance.now=now}
+  },safe)
+ }
  g.clean=true
  g.mode=shot.name==='face'?'dialog':'play'
  g.talking=shot.name==='face'?'west.market':null
@@ -109,7 +120,7 @@ async function expose(shot){
   const stream=window.__kwStream?.()
   quiet=pending||stream?.queued||stream?.inFlight||window.__kwUploads?.().queued?0:quiet+1
   // The light buffer's fifth row ends in kwFrame, a 64-frame noise cycle.
-  if(i>=59&&quiet>=20&&(!lightData||lightData[19]===0)){
+  if(i>=59&&quiet>=20&&(lightData?lightData[19]===0:(i+1)%64===0)){
    const {calls,drawCalls,triangles}=r.info.render
    return {calls:drawCalls??calls,triangles,frames:i+1}
   }
@@ -141,8 +152,13 @@ async function record(folder,{quality='high',size='1440x860',only}){
  try{
   await v.page.addStyleTag({content:'body *{visibility:hidden!important}canvas.view{visibility:visible!important}'})
   await v.page.evaluate(()=>window.KWR.domElement.classList.add('view'))
+  const settle=shot=>Promise.race([v.page.evaluate(expose,shot),new Promise((_,fail)=>setTimeout(()=>fail(Error('Timeout '+shot.name)),45000).unref())])
+  // The first shadow maps can be made before the houses arrive. Move the
+  // sun after loading so both cascades see the finished street.
+  const first=list[0]
+  await settle({...first,time:first.time-100,start:first.start-2})
   for(const shot of list){
-   const stats=await Promise.race([v.page.evaluate(expose,shot),new Promise((_,fail)=>setTimeout(()=>fail(Error('Timeout '+shot.name)),45000).unref())])
+   const stats=await settle(shot)
    const path=dir+'/'+shot.name
    await v.page.screenshot({path:path+'.png'})
    const errors=v.errors.splice(0)

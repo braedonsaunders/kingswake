@@ -4,7 +4,10 @@ import {PNG} from 'playwright-core/lib/utilsBundle'
 
 // Mean and worst 5% tile mean in 100 × OKLab, minimum brightness SSIM.
 const limits={
- default:[1,4,.96]
+ default:[.25,1,.995],
+ cave:[.85,1.6,.993],
+ harbour:[.4,1.2,.994],
+ village:[.4,1.2,.994]
 }
 
 const linear=Float64Array.from({length:256},(_,i)=>{
