@@ -254,7 +254,10 @@ export function groveCell(chart,i,j,within){
   if(at(i-19,j)<(.18+shelf*.44)*min(stand==='boulder_field'?2.2:1.2,stony)+(1-bank)*.32*(1-min(1,m[1]+m[2]+m[3]+m[4]+m[9]*.96))){
    const bare=ledge&&!workings(x,z)
    if((bare&&v<(shore===0?.62:.36))||lean(chart,x,z)>1)return null
-   const s=(bare?1.23+1.43*v*v:.37+1.76*v*v)*(.6+.93*shelf)*(stand==='boulder_field'?1+.36*str:1)
+   // Keep the large blocks in the cliff mesh. A loose stone should
+   // fit between trunks and leave the approaches to camps open.
+   if(bare&&reserved(chart,x,z,3.5))return null
+   const s=bare?1.06+.48*v*v+.08*shelf:(.37+1.76*v*v)*(.6+.93*shelf)*(stand==='boulder_field'?1+.36*str:1)
    return {id,type:'rock',name:'Shield granite',x,y,z,s,angle,height:s*(bare?.32+.33*at(j,i+5):.42+.5*at(j,i+5)),radius:s*.78,form:seed%3,stand:str>.35?stand:''}
   }
   return null
