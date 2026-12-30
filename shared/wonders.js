@@ -17,7 +17,7 @@ import {settleSites} from './settle/index.js'
 export const wonders=[nightglass,ferrymen,camp,music,haven,gullrock,duchesnay,wasi,sisters,lavase,sturgeon,gold,fraser,wisps,mine,brigade,...balloons,...curios,fleche,...manitou,...waySites,...settleSites]
 
 import {from} from './plan.js'
-import {routePoints,samplePolyline} from './settle/kit.js'
+import {hourOf,routePoints,samplePolyline} from './settle/kit.js'
 import {weatherAt} from './skies.js'
 
 const {sin,cos,PI}=Math
@@ -170,11 +170,29 @@ function nightGuest(s,p,time,intention){
   if(!window)return hidden
   since=time-window[0];left=window[1]-time
  }
- const {spot,pose,tool,act}=intention(s,p,20,false)
- const [x,z]=p.arrive||s._entry,way=routePoints(s,{x,z},spot)
- const distance=Math.min(since,left)*1.42,step=samplePolyline(way,distance)
- if(distance>=step.len)return {...spot,pose,tool,act,moving:false}
- return {...step,y:s._ground?.(step.x,step.z)??0,a:step.a+(left<since?PI:0),moving:true,hidden:false,act:'walking',tool:'lantern'}
+ const [x,z]=p.arrive||s._entry,gate={x,z},speed=1.42
+ const walk=(step,back=false)=>({...step,y:s._ground?.(step.x,step.z)??0,a:step.a+(back?PI:0),moving:true,hidden:false,act:'walking',tool:'lantern'})
+ const start=time-since,end=time+left
+ let stop=intention(s,p,hourOf(start),false),way=routePoints(s,gate,stop.spot)
+ const first=samplePolyline(way,Math.min(since,left)*speed)
+ if(first.len>since*speed||first.len>(end-start)*speed/2)return walk(first,left<since)
+ let arrived=start+first.len/speed
+ // A later call can be after midnight. Miss it if there isn't time to
+ // cross the floor and still be back under the trees before the rain.
+ const calls=(p.day||[]).map(([h])=>dusk+((h+4)%24)*100).filter(t=>t>start&&t<=time).sort((a,b)=>a-b)
+ for(const t of calls){
+  const go=Math.max(t,arrived),next=intention(s,p,hourOf(t+.001),false)
+  const across=routePoints(s,stop.spot,next.spot),home=routePoints(s,gate,next.spot)
+  const step=samplePolyline(across,(time-go)*speed)
+  if(go+(step.len+samplePolyline(home,0).len)/speed>end)continue
+  if(time<go+step.len/speed)return walk(step)
+  arrived=go+step.len/speed
+  stop=next;way=home
+ }
+ const back=samplePolyline(way,left*speed)
+ if(left*speed<back.len)return walk(back,true)
+ const {spot,pose,tool,act}=stop
+ return {...spot,pose,tool,act,moving:false}
 }
 
 // A water stop is anchored on the chart at its first waypoint. Its real
