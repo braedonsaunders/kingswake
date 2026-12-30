@@ -201,10 +201,13 @@ function measured(chart,i,j,tile,within){
   // The returns give the crown, not its species. White and red pines
   // dominate this reach. Keep the odd birch and maple among them.
   const w=c.forest(x,z),west=x<8000&&c.soil(x,z)==='rock'
-  const pine=west?min(.925,.85+.2*(w.pine+w.jack)):w.pine+w.jack
+  // Group the hardwoods in pockets between pine stands. Keep the
+  // measured leaders and use the stand survey wherever available.
+  const pocket=west&&!tile.cells?max(0,field(x*.027,z*.027)-.66):0
+  const pine=west?min(.956,.88+.2*(w.pine+w.jack))-pocket*1.02:w.pine+w.jack
   const near=c.nearWater(x,z),st=tile.cells&&standAt(c,x,z,y,{kind,w,near})
   const form=st?choose(c,x,z,kind,near,w.tall>15,roll,st.strength>.12?st.kind:'',st.strength,c.lakeEdge(x,z),pineCover(c,x,z,kind,w)):
-   west&&roll<.035?13:roll<pine?(roll<pine*.19?12:height>17&&roll<pine*.58?4:0):
+   west&&roll<.035?13:roll<pine?(roll<pine*.19?12:height>12&&roll<pine*.6?4:0):
    west?(roll<pine+(1-pine)*.68?1:2):choose(c,x,z,kind,c.nearWater(x,z),w.tall>15,roll,'',0,36,0)
   const id=(i+16384+(j+16384)*32768+k*cells).toString(36)
   first={id,type:'tree',name:treeNames[form],x,y,z,s,angle,height,diameter,radius:stout[form]*s,form,stand:'',next:first}
