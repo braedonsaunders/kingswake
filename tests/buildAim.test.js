@@ -80,7 +80,7 @@ test('the survey starts ahead of the player and searches round occupied ground a
  }
 })
 test('a cottage cannot be laid across visible granite until it is mined',()=>{
- const chart=realmLand(loadAtlas()),town={builds:[],logs:{},felled:{}},p={x:-21009.5,z:372.5,kind:'cottage',r:1}
+ const chart=realmLand(loadAtlas()),town={builds:[],logs:{},felled:{}},p={x:-21060,z:365,kind:'cottage',r:1}
  assert.match(outpostError(town,chart,p),/boulder/)
  for(const n of nearbyGrove(chart.source,p.x,p.z,12))if(n.type==='rock')town.felled[n.id]=600
  assert.equal(outpostError(town,chart,p),'')

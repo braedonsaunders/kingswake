@@ -1,4 +1,6 @@
 import {field,seedAt} from './grove.js'
+import {veins,outcrops,stands} from './resources.js'
+import {ports} from './harbors.js'
 
 // Nine northern Ontario bush characters that follow the ground: wet hollows,
 // dry rock, upland hills, old burns, windthrow, beaver meadows, sugar maples,
@@ -57,6 +59,28 @@ function sampleWave(x,z){
  if(total>0)for(let i=0;i<N;i++)wave[i]/=total
 }
 
+// The survey went through before the bush was told what to be: round a mark on
+// the chart the rock, the maples and the pine it promises are left as they were.
+const TILE=512;let marks=null
+function survey(){
+ marks=new Map()
+ // So is the ground at the edge of every town, where the roads and the patrols
+ // know their way, and all of West Reach's shore, where a newcomer lands first.
+ const towns=ports.map(p=>({x:p.x,z:p.z,near:p.id==='west'?950:260}))
+ for(const q of [...veins,...outcrops,...stands,...towns]){
+  const half=(q.length||0)/2,r=(q.near??(q.length?q.width||0:62))+48,X=half*Math.abs(q.dx||0)+r,Z=half*Math.abs(q.dz||0)+r
+  for(let i=floor((q.x-X)/TILE);i<=floor((q.x+X)/TILE);i++)for(let j=floor((q.z-Z)/TILE);j<=floor((q.z+Z)/TILE);j++){
+   const k=i+j*4096;let l=marks.get(k);if(!l)marks.set(k,l=[]);l.push({x:q.x,z:q.z,dx:q.dx||0,dz:q.dz||0,half,r})
+  }
+ }
+}
+function surveyed(x,z){
+ if(!marks)survey()
+ const l=marks.get(floor(x/TILE)+floor(z/TILE)*4096);if(!l)return 1
+ let free=1
+ for(const q of l){const u=x-q.x,v=z-q.z,t=min(q.half,max(-q.half,u*q.dx+v*q.dz)),d=Math.hypot(u-t*q.dx,v-t*q.dz);free=min(free,ease(d,q.r-30,q.r))}
+ return free
+}
 // Evaluate the bush stand at (x, z). Pass hint ({kind, soil, w, near}) when the
 // caller already sampled country data to avoid repeating raster lookups.
 export function standAt(c,x,z,y=4,hint=null){
@@ -103,7 +127,7 @@ export function standAt(c,x,z,y=4,hint=null){
  }
  if(best<0||bestScore<.18)return out
  const gap=bestScore-secondScore
- const strength=min(1,max(ease(gap,.02,.24),bestScore>.95?.85:0))
+ const strength=min(1,max(ease(gap,.02,.24),bestScore>.95?.85:0))*surveyed(x,z)
  if(strength<.05)return out
  out.kind=STANDS[best]
  out.index=best

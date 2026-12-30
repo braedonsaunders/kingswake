@@ -257,7 +257,7 @@ test('ten unattended days preserve all goods and crowns that belonged to each to
 test('workers tap living maples, salt fish, reap grain and make tools from spare iron and wood',()=>{
  const world=new World(),{w}=world,v=w.province,p=world.add('ash','Ash'),other=world.add('elm','Elm')
  const build=(kind,i,j)=>{
-  const x=-21420+i,z=-2930+j,b={kind,x,z,r:0,y:world.atlas.height(x,z),id:++w.serial,owner:p.id,done:true,paid:{},cost:{},count:1,total:1}
+  const x=-16248+i,z=-1991+j,b={kind,x,z,r:0,y:world.atlas.height(x,z),id:++w.serial,owner:p.id,done:true,paid:{},cost:{},count:1,total:1}
   v.builds.push(b);return b
  }
  w.time=2340
@@ -273,7 +273,7 @@ test('workers tap living maples, salt fish, reap grain and make tools from spare
   make(p,b,k);assert.equal(b.makes,k)
   make(p,b,'cloth');assert.equal(b.makes,k)
  }
- const poor=build('garden',-24,-12)
+ const poor=build('garden',-60,-12)
  make(p,poor,'grain');assert.equal(poor.makes,undefined)
  for(let i=0;i<13800;i++){w.time=Math.round((w.time+.1)*10)/10;tickHolds(world)}
  for(const [,k] of shops)assert.ok(d.stock[k]>0,k+' was never made')

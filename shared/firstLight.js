@@ -2,7 +2,7 @@
 // one thing for it: light a fire on a shore with nobody on it, and see who comes.
 // p.first.s: 0 not spoken to him yet, 1 owns the boat, 2 the fire is lit, 3 done.
 import {outpostError,walkable} from './lakeside.js'
-const {sin,cos,hypot,PI}=Math
+const {sin,cos,ceil,hypot,PI}=Math
 // Lighting a fire on one's own settles the errand, not the sale.
 export const waiting=p=>p?.first?.s===0||!!p?.first?.owed
 export const unsold=p=>!p?.mate&&waiting(p)
@@ -86,7 +86,7 @@ export function landable(chart,land,x,z,ux,uz){
 // Nearest verified dry, walkable shore from out on the water.
 export function emptyShore(chart,land,q){
  let second=null
- for(let r=30;r<2800;r+=r<700?28:60)for(let i=0,n=r<700?36:56;i<n;i++){
+ for(let r=30;r<2800;r+=r<700?28:60)for(let i=0,n=r<700?36:56*ceil(r/900);i<n;i++){
   const a=i*2*PI/n,u=sin(a),v=-cos(a),x=q.x+u*r,z=q.z+v*r,h=chart.height(x,z);if(h<.55||h>6)continue
   // Open water comes to within a few steps on this side.
   if(chart.height(x-u*24,z-v*24)>-.5)continue

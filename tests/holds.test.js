@@ -56,7 +56,7 @@ test('you can give work, stop somebody for a word, and send them to a tree',()=>
  act({op:'assign',id:q.id,to:yard.id});assert.equal(q.j,yard.id);assert.ok(d.folk.filter(o=>o.j===yard.id).length<=roleOf('woodyard').jobs)
  act({op:'assign',id:q.id,to:0});assert.equal(q.j,0);s.run(5);assert.equal(q.j,0,'was put back to work by itself')
  const at=whereIs(q,s.world.w.time);Object.assign(s.p.travel,{x:at.x+1.4,z:at.z});act({op:'talk',id:q.id});s.run(8);const still=whereIs(q,s.world.w.time);assert.ok(hypot(still.x-at.x,still.z-at.z)<.3)
- act({op:'bye',id:q.id});const tree=nearbyGrove(s.world.atlas.source,h.x,h.z,60).find(n=>n.type==='tree'&&!s.v.felled[n.id]);act({op:'send',id:q.id,at:tree.id})
+ act({op:'bye',id:q.id});const tree=[...nearbyGrove(s.world.atlas.source,h.x,h.z,60)].filter(n=>n.type==='tree'&&!s.v.felled[n.id]).sort((a,b)=>distance(a,h)-distance(b,h))[0];act({op:'send',id:q.id,at:tree.id})
  assert.ok(s.run(260,()=>s.v.felled[tree.id]),'the tree still stands')
  act({op:'rename',name:'  <b>Port   Nowhere</b> '});assert.equal(h.name,'bPort Nowhereb')
 })
