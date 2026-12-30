@@ -82,7 +82,7 @@ async function expose(shot){
  window.holdView=true
  const g=window.kw,r=window.KWR
  const {place:{x,y,z},yaw,pitch,fov,time,yearStart}=shot
- window.seedView()
+ if(!window.viewSeeded){window.viewSeeded=true;window.seedView()} // once: a second start of the row repeats three.js ids and mixes up textures and lamps
  // Terrain, woodland and towns yield unfinished work on a wall-clock budget.
  // Let them finish synchronously and age new grass on the stepped clock.
  if(!g.clean){
