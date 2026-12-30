@@ -1428,7 +1428,7 @@ export function makePerson(kind, as, aboard, carries) {
     const tool=swimmer?'hands':actor.tool==='sword'&&actor.gear?.steel?'steel':
       actor.tool==='axe'&&actor.gear?.axe?'hardwood':actor.tool||'sword';
     if(figure){
-      mesh.geometry=nearness(looks,mesh);
+      mesh.geometry=nearness(looks,mesh);mesh.fitPlate?.();
       hips.visible=ready(mesh);
     }
     if(!o.cape){grasp(1,0);grasp(-1,figure?0:1);}
@@ -1682,7 +1682,7 @@ export function makePerson(kind, as, aboard, carries) {
       const armed = s<0 && !!o.cape && !unarmed && !(stowed&&alert<.46);
       const ready = s>0 && o.guard && !(stowed&&alert<.46) && !pole;
       let raise = -.105 + .018*breath + sway*(armed ? .19 : .35+.33*run)-.24*run;
-      let yaw = s*.035, out = .141 + .036*walk;
+      let yaw = s*.035, out = .141 + .036*walk + (mesh.plateRoom||0);
       let flex = ready ? .72 : armed ? .54 : .36+.13*walk+.68*run;
       let wrist = armed ? -.95 : s<0 && !unarmed && !stowed ? -.63 : -.17;
       if (s<0) {

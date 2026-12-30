@@ -73,7 +73,7 @@ import {realmLand,townAt,walkable,roomToRise} from '../shared/lakeside.js'
 import {realmObjective,isPort} from '../shared/realm.js'
 import {ensureSiteText,ensurePortText} from './dialogueStream.js'
 import {measureMine,cartWork} from './mineGuide.js'
-import {looseRoof,airLimit} from '../shared/mineWorks.js'
+import {looseRoof,airLimit,packableMine} from '../shared/mineWorks.js'
 import {nearestLadder,rungOf,climb,dismount,pace as climbing,ridePace,progress as rungAt} from '../shared/ladders.js'
 import {partOf} from '../shared/holds.js'
 import {seams,seamAt} from '../shared/materials.js'
@@ -967,7 +967,7 @@ export async function crossing(g,view,api){
     const action=pad.on?cap(buttonNames[pad.map.food]):'<kbd>R</kbd>'
     const info=brush.fit==='track'||brush.fit==='ladder'?measure(v,q,brush.fit,g.clock):g.earthTools.detail(d)
     prompt=action+' '+g.earthTools.name+(info?' &nbsp;·&nbsp; '+info:'')
-    if(brush.fit==='track'||brush.fit==='prop')prompt+=' &nbsp; '+(pad.on?cap(stickName(buttonNames[pad.map.guard])):'<kbd>Z</kbd>')+' Pack up'
+    if(packableMine(v,q,brush.fit,p.id))prompt+=' &nbsp; '+(pad.on?cap(stickName(buttonNames[pad.map.guard])):'<kbd>Z</kbd>')+' Pack up'
    }
   }
   if(!boating&&chart.map.size&&g.clock>=(g.roofCheck||0)){

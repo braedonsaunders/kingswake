@@ -340,3 +340,44 @@ test('all seven stages of a raid and the watch get through a furnished yard',t=>
  }
  assert.deepEqual(faults,[])
 })
+
+test('the watch fires the last loaded shot, draws steel and earns thanks by name',()=>{
+ const u=town({souls:7}),{h,d,world}=u,q=d.folk[0]
+ const gun={key:'musket',grade:1,condition:100,loaded:1}
+ q.kit={hand:gun,second:{key:'sword',grade:1,condition:100}}
+ d.stock.shot=0
+ const boss=u.talk()
+ u.say('fight')
+ const {call}=crewAfloat(world,u).c
+ assert.ok(call.watch.has(q))
+ assert.ok(u.run(18,()=>q.fighting==='musket'))
+ assert.ok(u.run(20,()=>gun.loaded===0))
+ assert.ok(u.run(12,()=>q.fighting==='sword'))
+ boss.yield=true
+ assert.ok(u.run(120,()=>u.ev('won').length))
+ assert.equal(q.fighting,undefined)
+ assert.ok(d.log.some(([,s])=>s.includes(q.n)&&s.includes('thanked')))
+ assert.ok(u.heard.some(m=>m.id===h.id&&m.op==='cry'&&m.k==='gone'))
+})
+
+test('a wounded defender retreats with their weapon before another hit can put them down',()=>{
+ const u=town({souls:7}),{world,d}=u,q=d.folk[0]
+ q.kit={hand:{key:'sword',grade:1,condition:100}}
+ u.talk();u.say('fight')
+ const {call}=crewAfloat(world,u).c,m=call.men[1]
+ u.run(.4)
+ const hit=()=>{
+  const at=whereIs(q,world.w.time)
+  m.victim=q
+  Object.assign(m.e,{x:at.x,z:at.z+1,wind:world.w.time,stun:0})
+  u.run(.2)
+ }
+ hit()
+ assert.ok(call.watch.get(q).hurt)
+ assert.equal(q.a,'run')
+ assert.equal(q.kit.hand.key,'sword')
+ hit()
+ assert.ok(q.dazed)
+ assert.equal(q.fighting,undefined)
+ assert.ok(d.rack.sword)
+})
