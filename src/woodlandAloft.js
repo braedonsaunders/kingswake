@@ -1,11 +1,12 @@
 import {exposure,meadow} from './seasonView.js'
-import * as T from 'three'
-import {treeDye,treeTone} from './woodlandColour.js'
+import * as T from 'three/webgpu'
+import {Fn,If,Loop,attribute,uniformArray,uniform,varyingProperty,positionGeometry,positionView,positionWorld,cameraPosition,cameraViewMatrix,vec2,vec3,vec4,float,int,mix,smoothstep,step,texture} from 'three/tsl'
+import {treeDye,treeTone,greenForm,fill,sunlight} from './woodlandColour.js'
 import {groveCell,groveOrigin,spacing} from '../shared/grove.js'
 import {crownAngles,crownWidth,crownWidth as widthOf,crownMid,crownLean} from './crowns.js'
 import {plate,grassDye} from './foliage.js'
-import {stipple} from './woodlandWind.js'
-import {cloudGLSL,cloudUniforms} from './cloudShade.js'
+import {stipple,live} from './webgpu/land.js'
+import {sunDir,day,cloudShade,haze,cloudAt} from './webgpu/lightField.js'
 import {seedAt,reserved} from '../shared/grove.js'
 import {streetRandom} from '../shared/streets.js'
 import {undergrowth,plant as sprig} from './undergrowth.js'
@@ -16,248 +17,130 @@ import {undergrowth,plant as sprig} from './undergrowth.js'
 // worked out per leaf, and each crown lays its own shadow on the ground.
 // How bright each kind came out in its pictures, so that one can be dyed as another.
 const paleness=[.047,.146,.142,.03,.1,.255,.073,.039,.15,.247,.163,.068,.067,.085,.109,.135]
-const list=a=>`float[16](${a.map(v=>v.toFixed(3)).join(',')})`
-const common=/* glsl */`
- #include <common>
- #include <fog_pars_vertex>
- #include <logdepthbuf_pars_vertex>
- attribute vec4 stand;
- attribute vec4 kind;
- uniform vec3 aloft;
- #ifdef SCRUB
- attribute vec4 dye;
- #define WIDTH(f) (widths[int(f)]*dye.w*2.5)
- #else
- #define WIDTH(f) widths[int(f)]
- ${treeDye}
- #endif
- varying vec4 crownUV;
- varying float between;
- const float widths[16]=${list(crownWidth)};
- const float leans[16]=${list(crownLean)};
- const vec4 looks=vec4(${crownAngles.map(a=>(a*Math.PI/180).toFixed(4)).join(',')});
- float tall(float W,float a){return 8.45*cos(a)+W*sin(a)*.98;}
- // Which two of the four heights to look from, and how far between them.
- vec4 choose(float W,float a){
-  float f=clamp((a-looks.x)/(looks.y-looks.x),0.,2.999),i=floor(f);
-  return vec4(i,smoothstep(.22,.78,f-i),tall(W,looks[int(i)]),tall(W,looks[int(i)+1]));
- }
- void pictures(vec2 q,float form,float side,vec4 pick,float H){
-  #ifndef SCRUB
-  form=greenForm(form);
-  #endif
-  float u=(form+.5+q.x*.494)*.0625;
-  vec2 v=(vec2(pick.x,pick.x+1.)+side*4.+.5+clamp(q.y*H/pick.zw,-1.,1.)*.494)*.125;
-  crownUV=vec4(u,v,0.);between=pick.y;
- }
-`
-const vertex=common+/* glsl */`
- varying vec3 across,upward,toward,vViewPosition;
- varying vec3 tint;
- varying vec2 high,ground;
- varying float coverage,seed;
- uniform vec4 frost;
- #ifdef SCRUB
- uniform float dryGrass;
- const float pales[16]=${list(paleness)};
- varying vec3 tuft;
- #endif
- void main(){
-  float form=floor(kind.x*255.+.5);
-  #ifdef SCRUB
-  float meadowGrass=step(63.5,form);form-=64.*meadowGrass;
-  float blades=step(31.5,form);form-=32.*blades;
-  float herb=step(15.5,form);form-=16.*herb;
-  #endif
-  float W=WIDTH(form),s=stand.w,turn=kind.y*6.2831853;
-  vec3 delta=stand.xyz-cameraPosition;
-  delta+=s*vec3(cos(turn)*leans[int(form)]*.53,${crownMid},-sin(turn)*leans[int(form)]*.53);
-  float range=length(delta.xz);
-  toward=-normalize(delta);
-  across=normalize(vec3(-delta.z,0.,delta.x)+vec3(1e-4,0.,0.));
-  upward=cross(toward,across);
-  float a=asin(clamp(toward.y,0.,1.));
-  vec4 pick=choose(W,a);
-  float H=max(pick.z,pick.w);
-  vec2 q=position.xy;
-  pictures(q,form,step(.5,fract(kind.w*7.)),pick,H);
-  seed=fract(dot(stand.xz,vec2(.5271,.3263)));
-  #ifdef SCRUB
-  // Comes up where the bushes drawn leaf by leaf leave off.
-  float whole=length(delta),from=aloft.z*mix(1.,.56,herb),to=aloft.y*mix(1.,.6,herb);
-  coverage=(1.-smoothstep(to*.8,to,range+(seed-.5)*.4*to))*smoothstep(from*.7,from*.95,whole+(seed-.5)*.1*from);
-  #else
-  coverage=aloft.x*(1.-smoothstep(aloft.y*.8,aloft.y,range+(seed-.5)*.12*aloft.y))*
-   mix(smoothstep(aloft.z-8.,aloft.z-3.,range),1.,smoothstep(.6,1.,aloft.x));
-  #endif
-  vec3 world=delta+(across*q.x*W+upward*q.y*H)*s;
-  ground=world.xz;
-  high=vec2((${crownMid}+q.y*H*cos(a))/15.9,s);
-  #ifdef SCRUB
-  tint=dye.rgb*kind.z*1.6/pales[int(form)];
-  tuft=vec3(q.x,q.y*.5+.5,-1.);
-  if(blades>.5){
-   // Grass is not a small tree. A fan of blades with its feet on the ground.
-   float w=W*s*1.1,h=9.8*s,up=h*cos(a)+w*1.5*sin(a);
-   world=stand.xyz+vec3(0.,5.6*s-.04,0.)-cameraPosition+across*q.x*w+upward*(tuft.y*up-w*.75*sin(a));
-   ground=world.xz;high.x=mix(.42,.95,tuft.y);tint=dye.rgb*kind.z*1.6;
-   if(meadowGrass>.5)tint*=${grassDye};
-   tuft.z=fract(kind.y*7.+seed);
+const pales=uniformArray(paleness),widths=uniformArray(crownWidth),leans=uniformArray(crownLean)
+const looks=uniformArray(crownAngles.map(a=>a*Math.PI/180))
+
+// A fan of grass seen over the shoulders of the nearby blades.
+function fan(p,n,count){
+ const alpha=float(0).toVar(),f=p.x.fwidth()
+ Loop(count,({i})=>{
+  const r=vec4(91.7,47.3,73.1,29.9).mul(n).add(vec4(12.99,78.23,37.72,51.41).mul(float(i))).sin().mul(4375.85).fract()
+  const t=p.y.div(r.z.mul(.5).add(.5)),x=r.x.add(float(i)).div(count).mul(1.1).sub(.55),lean=x.mul(.8).add(r.y.sub(.5).mul(.7))
+  const w=t.pow2().oneMinus().mul(.075).add(.012).max(f.mul(.9))
+  const edge=p.x.sub(x.mul(.55),lean.mul(t,t)).abs()
+  alpha.assign(alpha.max(t.greaterThan(1).select(0,smoothstep(w.mul(.55),w.mul(1.15),edge).oneMinus())))
+ })
+ return alpha
+}
+
+function picture(air,light,shadow,count,cast){
+ const m=new T.MeshBasicNodeMaterial({side:T.DoubleSide,fog:false})
+ m.name=(cast?'Shadows of crowns':'Crowns from above')+(count?' • scrub':'')
+ if(cast)Object.assign(m,{depthWrite:false,transparent:true,blending:T.CustomBlending,blendEquation:T.AddEquation,
+  blendSrc:T.ZeroFactor,blendDst:T.SrcColorFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor})
+ const aloft=uniform(air.value),sun=uniform(light.value),shade=uniform(shadow.value),frost=uniform(exposure().value)
+ const stand=attribute('stand','vec4'),kind=attribute('kind','vec4'),dye=attribute('dye','vec4')
+ const sheet=plate('crowns.c'),faces=plate('crowns.n'),dry=live(meadow)
+ const crown=varyingProperty('vec3'),between=varyingProperty('float'),coverage=varyingProperty('float'),seed=varyingProperty('float')
+ const across=varyingProperty('vec3'),up=varyingProperty('vec3'),toward=varyingProperty('vec3')
+ const tint=varyingProperty('vec3'),high=varyingProperty('float'),tuft=varyingProperty('vec3')
+ m.positionNode=Fn(()=>{
+  const id=kind.x.mul(255).add(.5).floor(),form=id.mod(16),idx=int(form)
+  const meadowGrass=id.greaterThanEqual(64),blades=step(31.5,id.mod(64)),herb=step(15.5,id.mod(32))
+  const width=widths.element(idx).mul(count?dye.w.mul(2.5):1),s=stand.w,turn=kind.y.mul(6.2831853)
+  const delta=stand.xyz.sub(cameraPosition).toVar()
+  if(!cast){
+   const lean=leans.element(idx).mul(.53)
+   delta.addAssign(vec3(turn.cos().mul(lean),crownMid,turn.sin().negate().mul(lean)).mul(s))
+   toward.assign(delta.normalize().negate())
+   across.assign(vec3(delta.z.negate().add(.0001),0,delta.x).normalize())
+   up.assign(toward.cross(across))
   }
-  #ifdef KW_FROST
-   // The snow lies over the grass and herbs. Only the stiffest of them look out of it.
-   coverage*=1.-frost.z*(herb>.5?.97:blades>.5?.8:.3);
-   tint=mix(tint,dot(tint,vec3(.39,.5,.11))*vec3(1.52,1.03,.52),min(1.,frost.x*.7+frost.y*.65));
-  #endif
-  #else
-  tint=kind.z*1.4*treeDye(form,turn);
-  #ifdef KW_FROST
-   float tree=mod(form,4.);
-   if(tree==1.||tree==2.){
-    coverage*=1.-.96*frost.y;
-    tint*=mix(vec3(1.),tree==1.?vec3(4.3,1.15,.31):vec3(4.7,.47,.38),frost.x);
-    tint*=vec3(1.+.24*frost.w,1.+.4*frost.w,1.);
-   }
-  #endif
-  #endif
-  vec4 mvPosition=vec4(mat3(viewMatrix)*world,1.);
-  vViewPosition=-mvPosition.xyz;
-  gl_Position=projectionMatrix*mvPosition;
-  if(coverage<=0.||s<=0.)gl_Position=vec4(0.,0.,2.,1.);
-  #include <logdepthbuf_vertex>
-  #include <fog_vertex>
- }`
-const fragment=/* glsl */`
- #include <common>
- #include <lights_pars_begin>
- #include <fog_pars_fragment>
- #include <logdepthbuf_pars_fragment>
- uniform sampler2D crownMap,faceMap;
- varying vec4 crownUV;
- varying float between;
- varying vec3 across,upward,toward,vViewPosition;
- varying vec3 tint;
- varying vec2 high,ground;
- varying float coverage,seed;
- uniform vec4 frost;
- #ifdef SCRUB
- varying vec3 tuft;
- // x: how much blade there is here, y: how far up it.
- float fan(vec2 p,float n){
-  float a=0.,f=fwidth(p.x);
-  for(int i=0;i<BLADES;i++){
-   vec4 r=fract(sin(vec4(n*91.7,n*47.3,n*73.1,n*29.9)+float(i)*vec4(12.99,78.23,37.72,51.41))*4375.85);
-   float t=p.y/(.5+.5*r.z),x=(float(i)+r.x)/float(BLADES)*1.1-.55,lean=x*.8+(r.y-.5)*.7;
-   if(t>1.)continue;
-   float w=max(.075*(1.-t*t)+.012,f*.9);
-   a=max(a,1.-smoothstep(w*.55,w*1.15,abs(p.x-x*.55-lean*t*t)));
+  const range=delta.xz.length(),a=cast?sun.y.clamp().asin().max(.27):toward.y.clamp().asin()
+  const f=a.sub(looks.element(0)).div(looks.element(1).sub(looks.element(0))).clamp(0,2.999),i=f.floor()
+  const tall=b=>b.cos().mul(8.45).add(width.mul(b.sin(),.98))
+  const heights=vec2(tall(looks.element(int(i))),tall(looks.element(int(i.add(1)))))
+  const h=heights.x.max(heights.y),q=positionGeometry.xy,side=step(.5,kind.w.mul(7).fract())
+  const u=(count?form:greenForm(form)).add(.5,q.x.mul(.494)).mul(.0625)
+  const v=vec2(i,i.add(1)).add(side.mul(4),.5,q.y.mul(h).div(heights).clamp(-1,1).mul(.494)).mul(.125)
+  crown.assign(vec3(u,v))
+  between.assign(smoothstep(.22,.78,f.sub(i)))
+  if(cast){
+   const away=sun.xz.add(vec2(.0001,0)).normalize().negate()
+   const d=away.mul(float(crownMid).div(a.tan()).add(q.y.mul(h).div(a.sin()))).add(vec2(away.y.negate(),away.x).mul(q.x,width)).mul(s)
+   const world=delta.add(vec3(d.x,.12,d.y))
+   coverage.assign(count?smoothstep(aloft.y.mul(.5),aloft.y.mul(.8),range).oneMinus()
+    .mul(smoothstep(aloft.z.mul(.5),aloft.z.mul(.9),world.length()),herb.mul(.4).oneMinus(),blades.mul(.55).oneMinus()):
+    aloft.x.mul(smoothstep(560,900,range).oneMinus()))
+   // Bring the shadow forward over a hummock without changing its projection.
+   const depth=cameraViewMatrix.mul(vec4(world,0)).z.negate()
+   const scale=depth.greaterThan(1).select(float(3).div(depth).min(.2).oneMinus(),1)
+   return s.lessThanEqual(0).or(coverage.lessThanEqual(0)).select(stand.xyz,world.mul(scale).add(cameraPosition))
   }
-  return a;
- }
- #endif
- ${stipple}
- ${cloudGLSL}
- void main(){
-  #include <logdepthbuf_fragment>
-  vec2 dx=dFdx(crownUV.xy)*vec2(8192.,4096.),dy=dFdy(crownUV.xy)*vec2(8192.,4096.);
-  float lod=.5*log2(max(1.,max(dot(dx,dx),dot(dy,dy))));
-  vec4 a=texture2D(crownMap,crownUV.xy,-.5),b=texture2D(crownMap,crownUV.xz,-.5);
-  float wa=a.a*(1.-between),wb=b.a*between,alpha=wa+wb;
-  #ifdef SCRUB
-  bool blades=tuft.z>=0.;
-  if(blades)alpha=fan(tuft.xy,tuft.z);
-  else if(atEye(dot(vViewPosition,vViewPosition),seed))discard;
-  #endif
-  if(alpha*(1.+.16*lod)<.46||coverage<1.&&stipple(gl_FragCoord.xy,seed)<1.-coverage)discard;
-  vec3 paint=(a.rgb*wa+b.rgb*wb)/alpha;
-  #ifdef SCRUB
-  paint=blades?vec3(.5+.75*tuft.y):vec3(dot(paint,vec3(.3,.6,.1)));
-  #endif
-  #ifndef SCRUB
-   paint.rg+=vec2(-.88,.63)*max(0.,paint.r-.69*paint.g);
-  #endif
-  paint*=tint;
-  #ifdef KW_FROST
-   paint=mix(paint,vec3(.61,.71,.82)*dot(paint,vec3(.6,1.45,.5)),frost.z);
-  #endif
-  vec3 n=mix(texture2D(faceMap,crownUV.xy).rgb,texture2D(faceMap,crownUV.xz).rgb,between)*2.-1.;
-  vec3 N=normalize(across*n.x+upward*n.y+toward*n.z);
-  #ifdef SCRUB
-  if(blades)N=normalize(vec3(0.,1.,0.)+across*tuft.x*.5+toward*.35);
-  #endif
-  // Neighbours keep the light off the skirts, more so when the sun is low.
-  #ifdef SCRUB
-  float open=smoothstep(.3,.75,high.x),
-  #else
-  float open=smoothstep(.12,.82,high.x),
-  #endif
-  sky=mix(.34,1.,open)*(.62+.38*N.y);
-  vec3 light=ambientLightColor;
-  #if NUM_HEMI_LIGHTS > 0
-   light+=mix(hemisphereLights[0].groundColor,hemisphereLights[0].skyColor,.5+.5*N.y);
-  #endif
-  light*=sky;
-  #if NUM_DIR_LIGHTS > 0
-   vec3 L=directionalLights[0].direction*mat3(viewMatrix);
-   float lit=dot(N,L),sun=cloudShade(ground)*mix(.2,1.,smoothstep(.1,.75,high.x+.5*L.y*L.y));
-   light+=directionalLights[0].color*sun*(max(0.,lit*.86+.14)+vec3(.34,.3,.06)*pow(max(0.,dot(-toward,L)),3.)*(1.-.6*open*abs(lit)));
-  #endif
-  // The eye keeps little colour by moonlight.
-  paint=mix(paint,dot(paint,vec3(.3,.6,.1))*vec3(.4,.6,.74),.45*(1.-kwDay));
-  gl_FragColor=vec4(paint*light*RECIPROCAL_PI,1.);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
-  #include <fog_fragment>
- }`
-// The same picture, taken from where the sun stands and laid along the ground.
-const shadeVertex=common+/* glsl */`
- uniform vec3 sunAt;
- varying float strength;
- void main(){
-  float form=floor(kind.x*255.+.5);
-  #ifdef SCRUB
-  float meadowGrass=step(63.5,form);form-=64.*meadowGrass;
-  float blades=step(31.5,form);form-=32.*blades;
-  float herb=step(15.5,form);form-=16.*herb;
-  #endif
-  float W=WIDTH(form),s=stand.w;
-  float a=max(.27,asin(clamp(sunAt.y,0.,1.)));
-  vec2 away=-normalize(sunAt.xz+vec2(1e-4,0.));
-  vec4 pick=choose(W,a);
-  float H=max(pick.z,pick.w);
-  vec2 q=position.xy;
-  pictures(q,form,step(.5,fract(kind.w*7.)),pick,H);
-  vec3 world=stand.xyz-cameraPosition;
-  float range=length(world.xz);
-  world.y+=.12;
-  world.xz+=s*(away*(${crownMid}/tan(a)+q.y*H/sin(a))+vec2(-away.y,away.x)*q.x*W);
-  #ifdef SCRUB
-  strength=(1.-smoothstep(aloft.y*.5,aloft.y*.8,range))*smoothstep(aloft.z*.5,aloft.z*.9,length(world))*(1.-.4*herb)*(1.-.55*blades);
-  #else
-  strength=aloft.x*(1.-smoothstep(560.,900.,range));
-  #endif
-  vec4 mvPosition=vec4(mat3(viewMatrix)*world,1.);
-  gl_Position=projectionMatrix*mvPosition;
-  if(strength<=0.||s<=0.)gl_Position=vec4(0.,0.,2.,1.);
-  // Ground is never quite level. Win against a hummock, not against a hill.
-  #include <logdepthbuf_vertex>
-  float w=gl_Position.w,near=w-min(3.,w*.2);
-  if(w>1.)gl_Position.z=(projectionMatrix[3][2]/near-projectionMatrix[2][2])*w;
- }`
-const shadeFragment=/* glsl */`
- #include <common>
- #include <logdepthbuf_pars_fragment>
- uniform sampler2D crownMap;
- uniform vec3 shade;
- varying vec4 crownUV;
- varying float between,strength;
- void main(){
-  #include <logdepthbuf_fragment>
-  float a=mix(texture2D(crownMap,crownUV.xy,.5).a,texture2D(crownMap,crownUV.xz,.5).a,between);
-  a=smoothstep(.12,.6,a)*strength*.66;
-  if(a<.01)discard;
-  gl_FragColor=vec4(mix(vec3(1.),shade,a),1.);
- }`
+  seed.assign(stand.xz.dot(vec2(.5271,.3263)).fract())
+  const world=delta.add(across.mul(q.x,width).add(up.mul(q.y,h)).mul(s)).toVar()
+  high.assign(q.y.mul(h,a.cos()).add(crownMid).div(15.9))
+  if(count){
+   const from=aloft.z.mul(mix(1,.56,herb)),to=aloft.y.mul(mix(1,.6,herb))
+   coverage.assign(smoothstep(to.mul(.8),to,range.add(seed.sub(.5).mul(.4,to))).oneMinus()
+    .mul(smoothstep(from.mul(.7),from.mul(.95),delta.length().add(seed.sub(.5).mul(.1,from)))))
+   tint.assign(dye.rgb.mul(kind.z,1.6).div(pales.element(idx)))
+   tuft.assign(vec3(q.x,q.y.mul(.5).add(.5),-1))
+   If(blades.greaterThan(.5),()=>{
+    const w=width.mul(s,1.1),lift=s.mul(9.8,a.cos()).add(w.mul(1.5,a.sin()))
+    world.assign(stand.xyz.sub(cameraPosition).add(vec3(0,s.mul(5.6).sub(.04),0),across.mul(q.x,w),up.mul(tuft.y.mul(lift).sub(w.mul(.75,a.sin())))))
+    high.assign(mix(.42,.95,tuft.y))
+    tint.assign(dye.rgb.mul(kind.z,1.6,meadowGrass.select(grassDye(dry),vec3(1))))
+    tuft.z.assign(kind.y.mul(7).add(seed).fract())
+   })
+   coverage.mulAssign(frost.z.mul(herb.greaterThan(.5).select(.97,blades.greaterThan(.5).select(.8,.3))).oneMinus())
+   tint.assign(mix(tint,vec3(1.52,1.03,.52).mul(tint.dot(vec3(.39,.5,.11))),frost.x.mul(.7).add(frost.y.mul(.65)).min(1)))
+  }else{
+   coverage.assign(aloft.x.mul(smoothstep(aloft.y.mul(.8),aloft.y,range.add(seed.sub(.5).mul(.12,aloft.y))).oneMinus(),
+    mix(smoothstep(aloft.z.sub(8),aloft.z.sub(3),range),1,smoothstep(.6,1,aloft.x))))
+   tint.assign(treeDye(form,turn).mul(kind.z,1.4))
+   const tree=form.mod(4)
+   If(tree.equal(1).or(tree.equal(2)),()=>{
+    coverage.mulAssign(frost.y.mul(.96).oneMinus())
+    tint.mulAssign(mix(vec3(1),tree.equal(1).select(vec3(4.3,1.15,.31),vec3(4.7,.47,.38)),frost.x))
+    tint.mulAssign(vec3(.24,.4,0).mul(frost.w).add(1))
+   })
+  }
+  return coverage.lessThanEqual(0).or(s.lessThanEqual(0)).select(stand.xyz,world.add(cameraPosition))
+ })()
+ m.outputNode=Fn(()=>{
+  const a=texture(sheet,crown.xy).bias(cast?.5:-.5),b=texture(sheet,crown.xz).bias(cast?.5:-.5)
+  if(cast){
+   const alpha=smoothstep(.12,.6,mix(a.a,b.a,between)).mul(coverage,.66)
+   alpha.lessThan(.01).discard()
+   return vec4(mix(vec3(1),shade,alpha),1)
+  }
+  const dx=crown.xy.dFdx().mul(vec2(8192,4096)),dy=crown.xy.dFdy().mul(vec2(8192,4096))
+  const lod=dx.dot(dx).max(dy.dot(dy)).max(1).log2().mul(.5)
+  const wa=a.a.mul(between.oneMinus()),wb=b.a.mul(between),blades=tuft.z.greaterThanEqual(0)
+  let alpha=wa.add(wb)
+  if(count){
+   alpha=blades.select(fan(tuft.xy,tuft.z,count),alpha)
+   tuft.z.lessThan(0).and(positionView.dot(positionView).lessThan(.55)).discard()
+  }
+  alpha.mul(lod.mul(.16).add(1)).lessThan(.46).or(stipple(seed).lessThan(coverage.oneMinus())).discard()
+  let paint=a.rgb.mul(wa).add(b.rgb.mul(wb)).div(alpha)
+  paint=count?blades.select(vec3(tuft.y.mul(.75).add(.5)),vec3(paint.dot(vec3(.3,.6,.1)))):paint.add(vec3(-.88,.63,0).mul(paint.r.sub(paint.g.mul(.69)).max(0)))
+  paint=paint.mul(tint)
+  paint=mix(paint,vec3(.61,.71,.82).mul(paint.dot(vec3(.6,1.45,.5))),frost.z)
+  const n=mix(texture(faces,crown.xy).rgb,texture(faces,crown.xz).rgb,between).mul(2).sub(1)
+  let normal=across.mul(n.x).add(up.mul(n.y),toward.mul(n.z)).normalize()
+  if(count)normal=blades.select(vec3(0,1,0).add(across.mul(tuft.x,.5),toward.mul(.35)).normalize(),normal)
+  const open=count?smoothstep(.3,.75,high):smoothstep(.12,.82,high)
+  const sky=mix(.34,1,open).mul(normal.y.mul(.38).add(.62))
+  const lit=normal.dot(sunDir),direct=cloudShade(positionWorld.xz).mul(mix(.2,1,smoothstep(.1,.75,high.add(sunDir.y.pow2().mul(.5)))))
+  const back=vec3(.34,.3,.06).mul(toward.negate().dot(sunDir).max(0).pow3(),open.mul(.6,lit.abs()).oneMinus())
+  const light=fill(normal.y.mul(.5).add(.5)).mul(sky).add(sunlight.mul(direct,back.add(lit.mul(.86).add(.14).max(0))))
+  paint=mix(paint,vec3(.4,.6,.74).mul(paint.dot(vec3(.3,.6,.1))),day.oneMinus().mul(.45))
+  return vec4(haze(paint.mul(light,1/Math.PI),positionWorld),1)
+ })()
+ return m
+}
 
 // The colour of each low plant at a distance, in the order of herbNames.
 const dyes=[[.132,.205,.048],[.36,.29,.135],[.42,.36,.15],[.123,.224,.036],[.103,.163,.063],[.247,.151,.059],[.255,.254,.012],[.2,.24,.115],[.12,.14,.05],[.087,.154,.037],[.217,.091,.022],[.09,.035,.025],[.135,.181,.051],[.162,.183,.057],[.032,.072,.035],[.06,.097,.049],
@@ -269,18 +152,15 @@ const leafyForms=[1,2,6,9,10,14],spiry=[3,7,11,7]
 // blueberry, alder, bracken, sedge. Beyond the reach of the leaf by leaf ones
 // each bush is one picture of a small tree up to its neck in the ground, in
 // its own colour, lit like the crowns and with its own shadow.
-export function scrubland(scene,chart,quality,from,{faces,corners,sunAt,shade}){
+export function scrubland(scene,chart,quality,from,{corners,sunAt,shade}){
  const root=new T.Group()
  root.name='Scrub across the way'
  scene.add(root)
  const native=chart.source||chart,country=native.country,span=120,low=quality==='low'
  const reach=quality==='high'?620:low?300:460,step=quality==='high'?2.5:low?4:3
  const aloft={value:new T.Vector3(1,reach,from)}
- const crowns=faces.crowns.clone(),shadows=faces.shadows.clone()
- for(const [m,o] of [[crowns,faces.crowns],[shadows,faces.shadows]]){
-  m.defines={SCRUB:1,BLADES:quality==='high'?9:quality==='low'?5:7};m.name=o.name+' • scrub'
-  m.uniforms={...o.uniforms,aloft,dryGrass:meadow};m.uniforms.frost=exposure(m)
- }
+ const blades=quality==='high'?9:low?5:7
+ const crowns=picture(aloft,sunAt,shade,blades,false),shadows=picture(aloft,sunAt,shade,blades,true)
  const tiles=new Map(),pending=[]
  let sx=Infinity,sz=Infinity
  function* sow(t){
@@ -376,15 +256,7 @@ export function forestAloft(scene,chart,quality,detail,mid){
  scene.add(root)
  const grid=56,span=grid*spacing,full=quality==='high'?1900:quality==='low'?950:1500
  const aloft={value:new T.Vector3(0,full,detail)},sunAt={value:new T.Vector3(0,1,0)},shade={value:new T.Color(.5,.54,.62)}
- const crownMap={value:plate('crowns.c')},faceMap={value:plate('crowns.n')}
- const crowns=new T.ShaderMaterial({name:'Crowns from above',lights:true,fog:true,side:T.DoubleSide,
-  uniforms:{...T.UniformsUtils.clone({...T.UniformsLib.lights,...T.UniformsLib.fog}),...cloudUniforms,aloft,crownMap,faceMap},
-  vertexShader:vertex,fragmentShader:fragment})
- crowns.uniforms.frost=exposure(crowns)
- const shadows=new T.ShaderMaterial({name:'Shadows of crowns',side:T.DoubleSide,depthWrite:false,
-  blending:T.CustomBlending,blendEquation:T.AddEquation,blendSrc:T.ZeroFactor,blendDst:T.SrcColorFactor,
-  blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,
-  uniforms:{aloft,sunAt,shade,crownMap},vertexShader:shadeVertex,fragmentShader:shadeFragment})
+ const crowns=picture(aloft,sunAt,shade,0,false),shadows=picture(aloft,sunAt,shade,0,true)
  const corners=new T.Float32BufferAttribute([-1,-1,0,1,-1,0,-1,1,0,1,1,0],3)
  const tiles=new Map(),pending=[]
  let sx=Infinity,sz=Infinity,px=Infinity,pz=Infinity,idle=0,ready=0,cuts='',plots=null
@@ -459,7 +331,7 @@ export function forestAloft(scene,chart,quality,detail,mid){
  }
  // How far the crowns reach, and how much they have taken over from the
  // pictures below: 0 on the ground, 1 well above the tree tops.
- const q={air:0,reach:0,root,parts:{faces:{crowns,shadows},corners,sunAt,shade}}
+ const q={air:0,reach:0,root,parts:{corners,sunAt,shade}}
  q.update=(dt,camera,cut,built,excluded,early)=>{
   const {x,y,z}=camera.position,up=y-Math.max(0,chart.fast(x,z)),now=(x-px)**2+(z-pz)**2>200*200
   px=x;pz=z
@@ -493,7 +365,7 @@ export function forestAloft(scene,chart,quality,detail,mid){
   sunAt.value.copy(sun.position).sub(sun.target.position).normalize()
   const high=Math.max(.05,sunAt.value.y),c=shade.value
   for(const k of ['r','g','b']){
-   const sky=((ambient?.color[k]??0)*(ambient?.intensity??0)+(hemi?.color[k]??0)*(hemi?.intensity??0))*.72,beam=sun.color[k]*sun.intensity*high*cloudUniforms.cloudAt.value.w
+   const sky=((ambient?.color[k]??0)*(ambient?.intensity??0)+(hemi?.color[k]??0)*(hemi?.intensity??0))*.72,beam=sun.color[k]*sun.intensity*high*cloudAt.value.w
    c[k]=sky/Math.max(1e-5,sky+beam)
   }
  }
