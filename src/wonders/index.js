@@ -4,6 +4,8 @@ import {instruments} from './instruments.js'
 import {survey,cliff} from './survey.js'
 import {raft,sleeper} from './flotilla.js'
 import {lamps} from './lamps.js'
+import {boiler,cedarPipe} from './steam.js'
+import {handcar,pikeVane,reefBell,mudhen} from './ironwork.js'
 import {apple,woodland} from './woodland.js'
 import {goose} from './goose.js'
 import {steeple} from './steeple.js'
@@ -93,10 +95,16 @@ registerProp('lifting-bar',(kit,pr)=>{
   arm.rotation.z=1.4*gatePosition(state,k)*Math.max(0,Math.min(1,left||0))
  }
 })
-const models={'apple-tree':apple,'cord-map':survey,'echo-rock':cliff,'lending-raft':raft,sleeper,goose,'drowned-roof':steeple,'ice-hill':hill,ballroom,carousel,'mary-bright':bright,'inland-light':light,'grand-stair':grand,pickerel}
+const models={
+ 'tug-boiler':boiler,'cedar-pipe':cedarPipe,'mudhen-bell':mudhen,
+ handcar,'reef-bell':reefBell,'pike-vane':pikeVane,'apple-tree':apple,
+ 'cord-map':survey,'echo-rock':cliff,'lending-raft':raft,sleeper,goose,
+ 'drowned-roof':steeple,'ice-hill':hill,ballroom,carousel,'mary-bright':bright,
+ 'inland-light':light,'grand-stair':grand,pickerel
+}
 function model(b,s,pr,far,kit){
  const m=b.at(pr.x,s.drift||pr.custom==='drowned-roof'?-s.y:wonderHeight(s,pr),pr.z,pr.a||0)
- models[pr.custom](m,far,kit)
+ models[pr.custom](m,far,kit,pr)
 }
 for(const name of Object.keys(models))registerProp(name,(kit,pr)=>model(kit.b,kit.site,pr,false,kit))
 export function distantWonders(b,s){
@@ -133,6 +141,15 @@ export function wonderLife(kit,life){
    const m=s.marks.find(m=>m.id===e.mark),d=m?.doing,q=g.walker
    if(!d||!q)return
    const at=markAt(s,m,g.w.time,g.w),me=e.id===g.p.id
+   if(d.id==='clang-firebox'||d.id==='pull-mudhen'){
+    const bronze=d.id==='pull-mudhen'
+    // The split skirt has two close pitches. The iron shell answers
+    // its own blow after the sound has crossed the bay.
+    for(const [rate,v,delay] of bronze?[[.72,.48,0],[.683,.27,.02]]:[[.46,.55,0],[.46,.2,.69]]){
+     g.sound?.emit('bell-ship',{at,rate,v,delay,r:180,tune:true})
+    }
+    g.sound?.emit('metal',{at,v:.25,rate:bronze?.68:.44})
+   }
    if(!me&&hypot(at.x-q.x,at.z-q.z)>16)return
    tools?.strike(m)
    if(d.do==='play'&&d.note!=null){
