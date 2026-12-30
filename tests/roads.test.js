@@ -12,7 +12,7 @@ import {ends} from '../shared/haulage.js'
 import {byRoad,progress} from '../shared/wayfarers.js'
 import {reserveAt} from '../shared/reserves.js'
 import {placeWorld} from '../shared/jobs.js'
-import {radius} from '../tools/lib/roadPlan.mjs'
+import {radius,follow,station} from '../tools/lib/roadPlan.mjs'
 
 test('a roadster crosses the long bridge out of West Reach at speed both ways',()=>{
  const r=roadLines.find(([a,b])=>a==='west'&&b==='lamp'),l=r[3],[start,finish]=r[5][0]
@@ -137,7 +137,7 @@ test('stops on shared approaches keep their place beside the road',async()=>{
 test('the old road numbers still lead to the same towns and every load has a route',()=>{
  const names=roadLines.slice(33,52).map(([a,b])=>a+'-'+b)
  assert.equal(names.join(' '),'west-cairn west-veil veil-thorn thorn-elm elm-drift drift-kiln west-lamp lamp-salt salt-rook rook-crown crown-bell bell-pine pine-tarn tarn-brigade -ferrymen -music -fleche -lavase -duchesnay')
- const gates=roadLines.filter(([id,to])=>to==='gate'&&names.some(pair=>pair.split('-').includes(id))).map(([, , ,line])=>({x:line.at(-2),z:line.at(-1)}))
+ const gates=roadLines.filter(([id,to])=>to==='gate'&&names.some(pair=>pair.split('-').includes(id))).map(([,,,line])=>({x:line.at(-2),z:line.at(-1)}))
  assert.equal(gates.length,14)
  assert.equal(ends.length,35)
  for(const a of [...gates,...ends])for(const b of gates){
@@ -171,7 +171,7 @@ test('no stop, village house or dealer is in the road and no new sign is on the 
 test('the surveyed approaches fit the banks and keep a gentle grade',()=>{
  const a=loadAtlas()
  for(const [n,r] of roadLines.entries())if(n>=52||r.wide){
-  const [, , ,l,y,decks]=r,p=i=>l.slice(i*2,i*2+2)
+  const [,,,l,y,decks]=r,p=i=>l.slice(i*2,i*2+2)
   const [start,end]=r.wide||[0,y.length-1]
   for(let i=start+1;i<=end;i++){
    const d=r.S[i]-r.S[i-1]
@@ -224,4 +224,11 @@ test('a car and a carriage drive across the surveyed bridges',()=>{
    assert.ok(crossed,s.kind+' at '+x+','+z)
   }
  }
+})
+
+test('a protected claim on the centre line diverts the survey without moving either junction',()=>{
+ const a={height:()=>12,still:()=>null},ends=[[-1200,0,12],[1200,0,12]]
+ const {p}=follow(a,ends,[],[{x:0,z:0,r:190}])
+ assert.deepEqual([p[0],p.at(-1)],ends)
+ assert.ok(station(p,[0,0]).d>190)
 })

@@ -152,7 +152,11 @@ export function station(p,[x,z]){
   const [u,v,y]=p[i-1],dx=p[i][0]-u,dz=p[i][1]-v,l=hypot(dx,dz)
   if(!l)continue
   const t=max(0,min(1,((x-u)*dx+(z-v)*dz)/(l*l))),d=hypot(x-u-t*dx,z-v-t*dz)
-  if(d<best.d)best={d,s:s+l*t,i,p:[u+dx*t,v+dz*t,y+t*(p[i][2]-y)]}
+  if(d<best.d){
+   const point=[u+dx*t,v+dz*t]
+   if(y!==undefined&&p[i][2]!==undefined)point.push(y+t*(p[i][2]-y))
+   best={d,s:s+l*t,i,p:point}
+  }
   s+=l
  }
  return best
@@ -162,11 +166,16 @@ export function station(p,[x,z]){
 export function follow(a,path,decks=[],keep=[]){
  // Swing out over a gradual approach on the side already nearest the road.
  // Only the finished line is published. No plot or save is written to it.
- let way=even(path,4)
+ const way=even(path,4)
  for(const {x,z,r} of keep){
   const q=station(way,[x,z])
   if(q.d>=r)continue
-  const dx=q.p[0]-x,dz=q.p[1]-z,scale=(r+4-q.d)/(q.d||1),run=max(80,r*2)
+  let dx=q.p[0]-x,dz=q.p[1]-z
+  // A claim centred exactly on the line has no preferred side.
+  if(q.d<.001){
+   dx=way[q.i][1]-way[q.i-1][1];dz=way[q.i-1][0]-way[q.i][0]
+  }
+  const scale=(r+4-q.d)/hypot(dx,dz),run=max(80,r*2)
   for(let i=1;i<way.length-1;i++){
    const w=scale*Math.exp(-(((4*i-q.s)/run)**2))
    way[i][0]+=dx*w;way[i][1]+=dz*w
@@ -199,6 +208,9 @@ export function follow(a,path,decks=[],keep=[]){
  const S=[0,...marks.sort((a,b)=>a-b),total]
  let j=1,at=0
  const p=S.map(d=>{
+  // Even samples can straddle a corner. Keep the exact final junction
+  // instead of accumulating the small difference between arc and chord.
+  if(d===total)return last.slice(0,2)
   while(j<line.length-1&&at+4<d){at+=4;j++}
   const [x,z]=line[j-1],dx=line[j][0]-x,dz=line[j][1]-z,t=min(1,(d-at)/hypot(dx,dz))
   return [x+t*dx,z+t*dz]
