@@ -125,3 +125,37 @@ export function shunter(root,s,materials){
   engine.traverse(o=>o.geometry?.dispose())
  }}
 }
+
+// They fit the wheels and test the boiler before the cab goes on.
+export function* engineBay(f){
+ bed(f.at(0,.02,4),21)
+ locomotive(f.at(0,.02,1,PI),true)
+ yield
+ for(let i=0;i<4;i++){
+  const z=-4+i*5.26
+  f.box('oak',oak,0,6.88,z,11.39,.39,.35)
+  for(const t of sides){
+   f.beam('oak',oak,[5.4*t,4.4,z],[2.82*t,7,z],.26)
+   f.box('plain',iron,2.31*t,5.77,z,.045,1.23,.045)
+   f.lamp(2.31*t,5.93,z,1.76,{glow:3.4})
+   f.box('plain',iron,t*4.96,0,z,.28,9.58,.28)
+  }
+ }
+ for(let i=-2;i<=2;i++){
+  const g=f.at(0,0,-6.91)
+  g.panel('lit',lime,i*2,2.73,0,1.81,3.7)
+  for(let k=0;k<4;k++)g.box('plain',iron,i*2,3.14+k,.03,1.87,.076,.058)
+ }
+ const stove=f.at(4.36,0,8.32,-PI/2)
+ stove.box('brick',0x8a4836,0,0,0,3.04,1.06,1.94)
+ stove.box('brick',0x783521,0,1.02,-.64,3.04,2.31,.44)
+ stove.box('plain',iron,0,2.94,0,3.27,.39,2.12)
+ stove.box('plain',iron,0,3.31,0,1.21,7.59,1.21)
+ stove.box('fire',0xff7028,0,1.061,.29,1.8,.06,.94)
+ stove.fire(0,1.1,.33,1.55,1.33,{sparks:true,halo:5.1})
+ stove.effect('halo',0,1.36,1.4,3.6)
+ f.put('anvil',2.82,.04,9.22,PI/2)
+ f.box('oak',oak,-4.31,0,3.8,1.17,1.08,9)
+ for(let i=-3;i<=3;i++)f.put(i%2?'hammer':'hatchet',-4.36,1.12,3.76+i,.31*i,1,null,0,-PI/2)
+ yield
+}

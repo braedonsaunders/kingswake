@@ -52,7 +52,13 @@ export function bellows(footprint){
   return {x,z,key,title,mark}
  })
  const works=add('works',-35,-47,35,30,0,6)
- works.plot.solids.push(block(axis,0,0,35,30,42,-2),block(axis,0,17.24,3.12,.82,1.1))
+ // The last engine bay opens into the lane. Keep a passage down
+ // both sides of the boiler, including when the forge is in use.
+ works.plot.floors.push({...from(axis,11.6,0),a:works.a,w:11.4,d:30,y:0})
+ works.plot.solids.push(block(axis,-5.8,0,23.4,30,42,-2),block(axis,0,17.24,3.12,.82,1.1),
+  block(axis,17.29,0,.42,30,13,-2),block(axis,11.6,-11,11.8,8,13,-2),
+  block(axis,11.6,1,3.14,13,5),block(axis,15.97,8.32,2.02,3,4),block(axis,7.29,3.8,1.16,9,1.34))
+ for(const side of [-1,1])works.plot.solids.push(block(axis,11.6+side*4.72,15,2.11,.58,11))
  // Never send somebody looking for a crate on a plot left to a player.
  const open=()=>!works.plot.gone&&!market.plot.gone
  market.plot.solids.push(block(axis,0,-1,2.1,2.1,2.4))
@@ -116,13 +122,14 @@ export function bellows(footprint){
 
 export function seatFork(s,ground){
  for(const b of s.lots){
-  const p=b.bay?from(b,0,b.d/2):from(b,0,b.d/2-1)
-  const y=b.y=b.plot.y=b.q===s.market?s.market.y:ground(b.revision===7?b.x:p.x,b.revision===7?b.z:p.z)+.14
+  const p=b.revision===7?b:from(b,0,b.d/2-(b.bay?0:1))
+  const y=b.y=b.plot.y=b.q===s.market?s.market.y:ground(p.x,p.z)+.14
   if(b.kind==='lane')continue
   b.plot.shape[0].y=y-.14
   if(b.trade){b.counter.y=y;b.room.y0=y-.1;b.room.y1=y+3.9}
  }
  s.works.desk.y=s.works.y-.07
+ s.works.anvil=from(s.works,14.42,9.31,s.works.y+1)
  s.market.crate.y=s.market.y
  for(const t of s.market.stalls)t.mark.y=s.market.y
 }
