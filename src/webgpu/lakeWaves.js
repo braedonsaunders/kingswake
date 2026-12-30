@@ -5,6 +5,7 @@ import {inputs} from './water.js'
 // The launch point of spindrift and the vertices use the same train.
 // Sample age seconds back for a droplet that has already left the water.
 export function swell(u){
+ const {lee,leeWindow}=inputs(u,'lee leeWindow')
  const {seaMap,seaWindow,wind,swash,rates}=inputs(u,'seaMap seaWindow wind swash rates')
  return (train,p,r,shore,age)=>{
   const gain=seaMap.sample(p.mul(seaWindow.zw).add(seaWindow.xy)).level(0).x.toVar()
@@ -43,7 +44,12 @@ export function swell(u){
    spill.assign(smoothstep(.18,1.12,peak).mul(run,smoothstep(.08,.36,gain)))
    slope.mulAssign(run.mul(.83).oneMinus())
   })
-  return {h,slope,tip,gain,run,tilt,spill}
+  // Sample the same byte as waveTrain.wave, feathering before
+  // the edge of the fine wind survey.
+  const open=mix(lee.sample(p.mul(leeWindow.z).add(leeWindow.xy)).level(0).r,1,smoothstep(67,92,r)).toVar()
+  h.mulAssign(open);slope.mulAssign(open);tip.mulAssign(open)
+  gain.mulAssign(open);tilt.mulAssign(open);spill.mulAssign(open)
+  return {h,slope,tip,gain,run,tilt,spill,open}
  }
 }
 
