@@ -105,16 +105,30 @@ function* through(b,o,start,end){
   yield
  }
 }
+// Read the lowest closed soffit in the channel, rounded down. Hang
+// both boards on the fixed side of the lift, facing approaching boats.
+function clearance(b,o){
+ if(reserveAt(o.x,o.z))return
+ const low=min(...o.p.map(p=>p[1]))-o.level-o.depth
+ const label=(Math.floor(low*10)/10).toFixed(1)+'M'
+ const at=o.kind==='bascule'?o.piers[1]-2:o.long/2
+ for(const f of sides){
+  const m=frame(b,o,at).at(f*(o.w/2+.37),0,0,f*Math.PI/2)
+  m.box('plain',joint,0,-.54,0,1.86,.63,.14)
+  enamel(m.at(0,0,.082),label,-.23,1.66,.44)
+ }
+}
 export function* crossing(kit,o){
+ if(o.kind==='through'||o.kind==='arch'||o.kind==='bascule')clearance(kit.b,o)
  if(o.kind==='bascule')return yield* bascule(kit,o)
  const {b}=kit
  yield* floor(b,o,0,o.long)
- if(o.kind==='arch')return yield* arch(b,o)
+ if(o.kind==='arch'||o.kind==='culvert')return yield* arch(b,o)
  for(const d of o.piers)pier(b,o,d)
  if(o.kind==='covered')yield* covered(b,o)
  else if(o.kind==='pony')yield* pony(b,o)
  else if(o.kind==='king')king(b,o)
- else yield* through(b,o,...o.piers)
+ else for(let i=1;i<o.piers.length;i++)yield* through(b,o,o.piers[i-1],o.piers[i])
 }
 export function warmBridges(stage,palette){
  const b=new Mason()

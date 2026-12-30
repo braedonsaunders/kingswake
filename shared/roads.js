@@ -167,11 +167,11 @@ export function roadBlocked(x,z,y,pad=.12,time=0){
   }
  }
  const near=marine.get(key(cell(x),cell(z)))
- if(near)for(const o of near)if(y<o.level+1.8||o===drawbridge){
+ if(near)for(const o of near){
   for(const b of o.boxes){
    if(b.clearance!==undefined)break
    if(abs(x-b.x)>b.w+b.d+pad||abs(z-b.z)>b.w+b.d+pad)continue
-   if(y>o.level+1.8&&!b.cabin)continue
+   if(y>b.top)continue
    const dx=x-b.x,dz=z-b.z
    if(abs(dx*cos(b.a)+dz*sin(b.a))<b.w+pad&&abs(dz*cos(b.a)-dx*sin(b.a))<b.d+pad)return true
   }

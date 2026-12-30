@@ -11,16 +11,16 @@ export function bridgePlan(o){
  }
  const kind=o.road===44&&o.long>19&&o.long<21?'covered'
   :o.road===39&&o.long>23&&o.long<25?'pony'
-  :o.long>=40&&air>=4?'through'
+  :o.long>=40&&(air>=4||o.long>=48)?'through'
   :o.long>=15&&air>=3?'arch'
-  :o.long>=10?'king':'timber'
- const bays=ceil(o.long/(kind==='arch'?31:15))
- if(kind==='arch'||kind==='king'||kind==='covered'||kind==='pony'){
+  :o.long>=10?'king':o.long<7.9?'culvert':'timber'
+ const bays=ceil(o.long/(kind==='arch'?36:15))
+ if(kind==='arch'||kind==='culvert'||kind==='king'||kind==='covered'||kind==='pony'){
   const piers=Array.from({length:bays-1},(_,i)=>(i+1)*o.long/bays)
-  return {S,kind,piers,depth:kind==='arch'?.62:.54,rise:min(air-.75,4.8)}
+  return {S,kind,piers,depth:kind==='arch'||kind==='culvert'?.62:.54,rise:min(air-.75,4.8)}
  }
- const inset=min(9,o.long*.14)
- return {S,kind,piers:kind==='through'?[inset,o.long-inset]:[],depth:kind==='through'?.68:.55}
+ const inset=min(air>=7?14:9,o.long*.24)
+ return {S,kind,piers:kind==='through'?[inset,...(o.long>85?[o.long/2]:[]),o.long-inset]:[],depth:kind==='through'?.68:.55}
 }
 export function bridgePoint(o,d,u=0,h=0){
  const {S}=o
@@ -61,8 +61,8 @@ export const archSoffit=(o,t)=>-o.depth-o.rise*(1-Math.sqrt(max(0,4*t*(1-t))))
 export function obstacles(o){
  const boxes=[]
  function piece(d,w,half,clearance){
-  const {x,z,a}=bridgePoint(o,d)
-  boxes.push({x,z,w,d:half,a:-a,material:'bridge',clearance})
+  const {x,y,z,a}=bridgePoint(o,d)
+  boxes.push({x,z,w,d:half,a:-a,material:'bridge',top:y-o.depth,clearance})
  }
  for(const d of o.piers){
   piece(d,o.w/2+.35,1.04)
@@ -70,13 +70,13 @@ export function obstacles(o){
  }
  if(o.kind==='bascule'){
   const q=bridgePoint(o,o.piers[1]-3,o.w/2+2.1)
-  boxes.push({x:q.x,z:q.z,cabin:true,w:1.35,d:1.75,a:-q.a,material:'bridge'})
+  boxes.push({x:q.x,z:q.z,top:q.y+3.95,w:1.35,d:1.75,a:-q.a,material:'bridge'})
  }
  const count=ceil(o.long/2)
  for(let i=0;i<count;i++){
   const s=(i+.5)*o.long/count,at=bridgePoint(o,s)
   const t=s/o.long*(o.piers.length+1)%1
-  const h=at.y-o.level+(o.kind==='arch'?archSoffit(o,t):-o.depth)
+  const h=at.y-o.level+(o.kind==='arch'||o.kind==='culvert'?archSoffit(o,t):-o.depth)
   piece(s,o.w/2+.15,o.long/count/2,h)
   if(o.kind==='bascule'&&abs(s-o.long/2)<17)boxes.at(-1).leaf=17-abs(s-o.long/2)
  }
