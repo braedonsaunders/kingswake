@@ -23,7 +23,7 @@ try{
  await b.addInitScript(()=>{localStorage.kwName='Iris';localStorage.kwOptions=JSON.stringify({quality:'low',mute:true})})
  await known(b,a.url(),'Iris');await b.goto(a.url());await b.click('[data-do="continue"]')
  const both=fn=>Promise.all([a,b].map(fn))
- const check=fn=>both(p=>p.waitForFunction(fn,key,{timeout:60000}))
+ const check=(fn,id=key)=>both(p=>p.waitForFunction(fn,id,{timeout:24000}))
  const read=()=>both(p=>p.evaluate(k=>{
   const q=kw.population?.live.get(k),v=kw.w.province
   return [kw.mode,kw.p.tool,kw.w.time,q?.clip,q?.x,q?.z,v.casualties?.[k],v.bodies?.map(b=>b.actor),kw.p.justice?.charge]
@@ -40,11 +40,16 @@ try{
  await wait(450);await a.mouse.up({button:'right'})
  await v.snap('shot')
  console.log(await read())
- await check(k=>!kw.population.live.has(k)&&kw.w.province.bodies?.some(b=>b.actor===k))
+ // A walker can cross the sight between drawing and firing.
+ await check(()=>kw.w.province.bodies?.some(b=>String(b.actor).startsWith('noelville-fairground.fair')))
+ const [hit,other]=await both(p=>p.evaluate(()=>kw.w.province.bodies.find(b=>String(b.actor).startsWith('noelville-fairground.fair')).actor))
+ assert.equal(hit,other)
+ console.log('Both clients saw',hit)
+ await check(k=>!kw.population.live.has(k)&&kw.w.province.casualties[k].back>kw.w.time,hit)
  await b.screenshot({path:v.out+'/witness.jpg'})
- await a.keyboard.press('Digit0')
+ await v.key('Digit1',150)
  v.fixture({days:2})
- await check(k=>kw.population.live.has(k)&&kw.w.province.successors?.[k])
+ await check(k=>kw.w.time>5300&&kw.population.live.has(k)&&!kw.w.province.casualties?.[k]?.back,hit)
  console.log(await read())
  await v.snap('back')
  assert.deepEqual(v.errors,[])

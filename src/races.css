@@ -12,5 +12,3 @@
 #race-mark:before{content:'◆';display:block;font-size:19px;line-height:1.2}
 #race-mark.left:before{content:'◀'}#race-mark.right:before{content:'▶'}
 body:has(#dialog:not([hidden])) :is(#race,#race-mark){visibility:hidden}
-#landfall{transition:margin .5s}
-body:has(#race.on) #landfall{margin-top:104px}

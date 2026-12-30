@@ -6,6 +6,12 @@ const {page}=v
 try{
  await page.waitForFunction(()=>window.kw?.mode==='play',null,{timeout:60000});await wait(1200)
  await page.keyboard.press('Escape');await wait(500);await page.screenshot({path:v.out+'/foot.png'})
+ await page.click('.pm [data-do=fullscreen]');await wait(700)
+ assert.equal(await page.evaluate(()=>!!document.fullscreenElement),true);assert.equal(await page.textContent('.pm [data-do=fullscreen]'),'Leave full screen')
+ await page.screenshot({path:v.out+'/full.png'})
+ await page.keyboard.press('Escape');await wait(400);await page.keyboard.press('Escape');await wait(500)
+ console.log('still full after the menu key',await page.evaluate(()=>[!!document.fullscreenElement,window.kw.mode]))
+ await page.click('.pm [data-do=fullscreen]');await wait(500);assert.equal(await page.evaluate(()=>!!document.fullscreenElement),false)
  await page.keyboard.press('Escape');await wait(300);await page.keyboard.press('F4');await wait(3500);await page.screenshot({path:v.out+'/air.png'})
  await page.keyboard.press('Escape');await wait(600);await page.screenshot({path:v.out+'/fly.png'})
  assert.equal(await page.evaluate(()=>getComputedStyle(document.querySelector('#soar canvas')).visibility),'hidden')

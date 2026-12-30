@@ -1,3 +1,4 @@
+import {nextTask} from './landing.js'
 import {shunter} from './portsCitiesEdge.js'
 import {forkSigns,forkStreet,atMarket} from './portsCitiesFork.js'
 import {chase,sundayBest} from './portsCitiesRush.js'
@@ -214,17 +215,19 @@ function district(s,scene,chart,palette,stage,quality){
  }
  // A quick Continue can interrupt any slice. Keep the iterator on
  // the row so the landing can finish the same buildings and uploads.
- function* prepare(){
-  const row=rows[0]
-  if(row.made&&!row.job)return
-  row.job??=raise(row)
+ const wanted=(row,d,rung)=>d<row.range&&(!row.clapper||rung)
+ function* prepare(eye,rung){
   let until=performance.now()+1
-  while(!row.job.next().done){
-   if(performance.now()<until)continue
-   yield
-   until=performance.now()+1
+  for(const row of rows){
+   if(row.made&&!row.job||!wanted(row,range(row.at,eye),rung))continue
+   row.job??=raise(row)
+   while(!row.job.next().done){
+    if(performance.now()<until)continue
+    yield
+    until=performance.now()+1
+   }
+   row.job=null
   }
-  row.job=null
  }
  return {root,pursuit,dining,people,square,market,shops,rooms,civic,rows,prepare,detail:quality==='low'?2:3,update(eye,target,jobs,rung,time,g){
   let connected=true
@@ -235,7 +238,7 @@ function district(s,scene,chart,palette,stage,quality){
     if(row.job||row.made)release(row)
     continue
    }
-   row.wanted=d<row.range&&(!row.clapper||rung)
+   row.wanted=wanted(row,d,rung)
    if(row.job||!row.made){
     // A chart jump gives us just a few seconds. Fit out the destination
     // shop before the opposite bank, even across a cell boundary.
@@ -451,11 +454,52 @@ export function makeCities(scene,chart,palette,throng,stage,quality){
  }
  // Deux is visible across the lake from the starting pier. Its skyline
  // belongs to the first picture even when the shops are kilometres away.
- function* prepare(eye){
-  for(const s of cities)if(range(eye,s)<skyline)yield* visit(s).prepare()
+ function* prepare(eye,rung=false){
+  for(const s of cities){
+   // The title has no save. A player's older claim can leave a gap
+   // in a block we already built, even in the distant skyline.
+   const site=live.get(s)
+   if(site?.vacant&&s.plots.some(p=>!!p.gone!==site.vacant.has(p))){
+    site.dispose()
+    live.delete(s)
+   }
+   if(range(eye,s)>=skyline)continue
+   const here=visit(s)
+   here.vacant??=new Set(s.plots.filter(p=>p.gone))
+   yield* here.prepare(eye,rung)
+  }
+ }
+ // A jump to a friend's side skips the entire approach. Give the
+ // visible streets short turns between frames until the uploads catch
+ // up. Each turn reads the current jobs so a second jump cancels the old.
+ let lastX,lastZ,arriving=false,scheduled=false
+ function build(ms,visible){
+  const stop=performance.now()+ms
+  for(const row of jobs){
+   if(!row.job||visible&&!row.wanted)continue
+   while(!row.job.next().done)if(performance.now()>=stop)return
+   row.job=null
+   if(performance.now()>=stop)return
+  }
+ }
+ function hurry(){
+  if(scheduled||!arriving||globalThis.document?.hidden)return
+  const work=jobs.some(row=>row.wanted&&row.job)
+  if(!work&&!stage?.pending)return
+  scheduled=true
+  nextTask().then(()=>{
+   scheduled=false
+   if(!arriving||globalThis.document?.hidden)return
+   if(stage?.pending)stage.flush()
+   else build(2,true)
+   hurry()
+  })
  }
  function update(eye,g,target){
   if(!cities.length)return
+  if(g.soar?.on)arriving=false
+  else if(hypot(eye.x-lastX,eye.z-lastZ)>120)arriving=true
+  lastX=eye.x;lastZ=eye.z
   jobs.length=0
   const owner=g.w?.province?.sites?.open?.['deux.cloche']
   if(heard===false&&owner){
@@ -477,13 +521,13 @@ export function makeCities(scene,chart,palette,throng,stage,quality){
    if(visible&&d<s.r+95||site.people.size)passing(s,site,throng,chart,eye,g.w?.time??g.clock,quality)
    if(site.rows[1].made?.visible||site.market.size)marketCompany(s,site,throng,chart,eye,g.w?.time??g.clock,quality)
   }
-  if(!jobs.length)return
-  jobs.sort((a,b)=>b.priority-a.priority)
-  const stop=performance.now()+.65
-  for(const row of jobs){
-   while(!row.job.next().done)if(performance.now()>=stop)return
-   row.job=null
-   if(performance.now()>=stop)return
+  if(jobs.length){
+   jobs.sort((a,b)=>b.priority-a.priority)
+   build(.65,false)
+  }
+  if(arriving){
+   arriving=pending()
+   hurry()
   }
  }
  function rooms(eye,out){

@@ -77,5 +77,5 @@ cast({...fair,site:fair,people:fairWatch().map(p=>{
    {name:'tuque',tint:[0x9b3126,0x294666,0x3b261b][p.seed%3]}:null
  return {...p,id:'fair'+p.id,kid,role:typeof p.role==='string'?p.role:p.job,
   as:woman?'goodwife':'citizen',look:{style:0},size:kid?.72:.94+p.seed%12*.01,hat,
-  name:fortune?'Madame Celeste':undefined,saved:fortune,yield:!['barker','music'].includes(p.job),detail:2}
+  name:fortune?'Madame Celeste':undefined,saved:fortune,walk:p.booth==='cider'?false:p.walk,yield:!['barker','music'].includes(p.job),detail:2}
 }),pose:fairLife})

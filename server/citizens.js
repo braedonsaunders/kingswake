@@ -176,13 +176,13 @@ function alarm(world,t,q,d,now,off,raised=false,aimed=false){
  }
  c.raised=raised;c.brave=brave.has(t.role)||brave.has(t.as)
  c.face=atan2(t.x-q.x,t.z-q.z)
- c.hit=now+(raised&&!aimed?.24:0);c.alarm=now+(raised?6:9);c.dx=c.dz=0
+ c.hit=now+(raised?aimed?0:.18:min(.13,hypot(t.x-q.x,t.z-q.z)/340));c.alarm=now+(raised?6:9);c.dx=c.dz=0
  if(t.cast){c.ox=t.x;c.oz=t.z}
  if(t.walk&&!raised&&!c.brave){
   const a=off??atan2(t.x-q.x,t.z-q.z)
   for(const delta of [0,.88,-.88,1.6,-1.6]){
    let n=0
-   for(let i=.4;i<5;i+=.4){
+   for(let i=.4;i<7.6;i+=.4){
     const x=t.x+sin(a+delta)*i,z=t.z+cos(a+delta)*i
     if(d?d.blocked(x,z)||abs(d.ground(x,z)-t.y)>.45:world.atlas.blocked?.(x,z)||siteBlocked(x,t.y,z,v.sites)||abs(world.atlas.height(x,z)-t.y)>.42)break
     n=i

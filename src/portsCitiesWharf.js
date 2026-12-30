@@ -203,27 +203,27 @@ function henhouse(m){
 
 export function* garden(m,t,i){
  const {w,d,shed}=t
- m.box('stone',0x908574,0,-8,0,w,7.94,d)
+ m.box('granite',0x908574,0,-8,0,w,7.94,d)
  m.box('moss',0x918848,0,-.06,0,w,.06,d)
  for(const side of sides){
   const x=side*w/2
-  m.box('stone',0x897f73,x,-7,0,1.08,7,d+.65)
+  m.box('granite',0x897f73,x,-7,0,1.08,7,d+.65)
   m.box('moss',0x978d78,x,-.15,0,1.13,.23,d+.85)
   const base=x+side*.79
-  m.box('stone',0x7d7164,base,-7,0,.84,6.39,d+.77)
+  m.box('granite',0x7d7164,base,-7,0,.84,6.39,d+.77)
   m.box('moss',0x887c61,base,-.61,0,.91,.16,d+.83)
  }
  // The survey triangles outside the plot slope away under this apron.
  // Project the ashlar beyond them, all the way down to the lower quay.
  const z=-d/2
- m.box('stone',0x9d8d78,0,-8,z-.38,w+.28,8,1.12)
+ m.box('granite',0xb5a79b,0,-8,z-.38,w+.28,8,1.12)
  m.box('moss',0xbeaf93,0,-.12,z-.51,w+1.14,.21,1.19)
  for(let j=0;j<w;j+=.63){
   const u=j-w/2+.15
   plant(m,6,u,-.4-.24*sin(j*7.71),z-.99,.45+.24*sin(j*7.71),.81,j)
  }
  for(let x=.65-w/2;x<w/2;x+=4.2){
-  m.box('stone',0xbaa58d,x,-7,z-1,.57,6.88,.45)
+  m.box('granite',0xbaa58d,x,-7,z-1,.57,6.88,.45)
   m.box('stone',lime,x,-.51,z-1,.74,.24,.61)
   m.put('planterbox',x,-.1,z-.65,0,.94)
   m.put('flowers',x,.11,z-.65,0,1.07)
