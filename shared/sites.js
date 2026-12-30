@@ -316,11 +316,13 @@ export function siteCleared(x,z,pad=0,low=false){
  return null
 }
 // Settlement lawns stop crops and tall weeds at the yard fence, leaving short grass.
-export function siteLawn(x,z,list=sitesNear(x,z)){
+export function siteLawn(x,z,list=sitesNear(x,z),verge=0){
  for(const s of list){
-  if(!s.settle)continue
+  if(!s.settle||s.gone||abs(x-s.x)>s.reach+max(0,verge)||abs(z-s.z)>s.reach+max(0,verge))continue
   const p=toLocal(s,x,z)
-  for(const o of s.clear)if(o.lawn&&inClear(o,p,0))return true
+  // Stops have a worn path but no lawn. Let short grass edge just
+  // that path, leaving the rest of the sightline wild.
+  for(const o of s.clear)if(o.lawn?inClear(o,p,verge):verge>0&&o.path&&!o.sight&&inClear(o,p,verge))return true
  }
  return false
 }

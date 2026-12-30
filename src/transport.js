@@ -180,7 +180,7 @@ export function transport(g,{note,send}){
  }
  // What rolls up to somebody moves them aside, before the lake has to.
  function shove(chart,v,d){
-  const q=g.walker;if(d>8||!q||q.ride||q.deck||q.aboard||q.row||q.swim)return d<12
+  const q=g.walker;if(d>8||!q||g.soar?.on||q.ride||q.deck||q.aboard||q.row||q.swim)return d<12
   const to=aside(v,q.x,q.z,q.y);if(!to)return true
   crash(v,abs(v.v),'person')
   const step={...q,ride:v.id};if(walkable(chart,step,to.x,to.z,g.w.province)&&!step.swim){q.x=step.x;q.y=step.y;q.z=step.z}
@@ -227,7 +227,7 @@ export function transport(g,{note,send}){
    m.air=see.air
    if(see.onIce&&moving&&d<60)(tracks??=snowTracks(scene)).pass(m,see,g.clock)
    else if(!see.onIce||d>=60)m.track=null
-   m.update(player,g.clock,dt,see,own?0:d,g.day,own&&chase.inside,v.id<0?null:g.players)
+   m.update(player?.soar?undefined:player,g.clock,dt,see,own?0:d,g.day,own&&chase.inside,v.id<0?null:g.players)
    if(v.id<0)acknowledge(m,see,g,d,dt)
    m.company?.update(g.clock,dt,see,d,g.day)
    m.passengers?.(m.guests||g.players,g.clock,v.id,aboard&&!own&&chase.inside?g.p.id:null)
