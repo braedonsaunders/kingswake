@@ -1,33 +1,56 @@
-// The one place where a WebGPU renderer is made. There is no WebGL behind it:
-// a browser that has no WebGPU is told so in plain words.
+// The one place where a WebGPU renderer is made. There is no WebGL behind it.
 import {Renderer,WebGPUBackend,StandardNodeLibrary} from 'three/webgpu'
 
 export class NoWebGPU extends Error{}
-// Asked for when the chip has them. Nothing may depend on any of these.
-const extras=['timestamp-query','subgroups','shader-f16','indirect-first-instance','texture-compression-bc','texture-compression-astc','texture-compression-etc2','float32-filterable','rg11b10ufloat-renderable']
+export function obstacle(){
+ if(!isSecureContext)return 'This address is not secure. Open the game at its HTTPS address.'
+ if(!navigator.gpu)return 'This browser does not provide WebGPU on this device.'
+}
+const optional=['texture-compression-bc','texture-compression-astc','texture-compression-etc2','float32-filterable']
+const blocked=e=>e?.name==='NotAllowedError'||e?.name==='SecurityError'
+
+async function connect(timed){
+ const why=obstacle()
+ if(why)throw new NoWebGPU(why)
+ // A failed request can consume the adapter. Get a new one for the
+ // core-only retry and let the browser choose its preferred chip.
+ for(const prefer of [true,false]){
+  const adapter=await navigator.gpu.requestAdapter(prefer?{powerPreference:'high-performance'}:{})
+  if(!adapter){
+   if(prefer)continue
+   throw new NoWebGPU('The browser found no compatible WebGPU graphics adapter.')
+  }
+  const features=timed?[...optional,'timestamp-query']:optional
+  const requiredFeatures=prefer?features.filter(f=>adapter.features.has(f)):[]
+  try{
+   const device=await adapter.requestDevice({requiredFeatures})
+   return {device,adapter}
+  }catch(e){
+   if(!prefer||blocked(e))throw e
+  }
+ }
+}
 
 export async function boot(options){
  try{return await start(options)}
  catch(error){
   if(error instanceof NoWebGPU)throw error
-  throw new NoWebGPU('WebGPU could not start.',{cause:error})
+  throw new NoWebGPU(blocked(error)?'The browser blocked access to WebGPU. Check browser or administrator restrictions.':'The browser could not start the WebGPU graphics device.',{cause:error})
  }
 }
 
-async function start({canvas,width=innerWidth,height=innerHeight,ratio=1,timed=false}={}){
- if(!navigator.gpu)throw new NoWebGPU(isSecureContext?'This browser has no WebGPU.':'WebGPU needs a secure address, https or localhost.')
- const adapter=await navigator.gpu.requestAdapter({powerPreference:'high-performance'})
- if(!adapter)throw new NoWebGPU('This browser found no graphics chip that it can use for WebGPU.')
- // The guaranteed limits only. Whoever needs more has to do with less.
- const device=await adapter.requestDevice({requiredFeatures:extras.filter(f=>adapter.features.has(f))})
+async function start({canvas,width=innerWidth,height=innerHeight,ratio=1,timed=false,lost}={}){
+ const {device,adapter}=await connect(timed)
  // Choose the backend before constructing the renderer. The general
  // constructor also brings the whole WebGL fallback into the bundle.
  const parameters={canvas,device,antialias:false}
  const renderer=new Renderer(new WebGPUBackend(parameters),parameters)
+ if(lost)renderer.onDeviceLost=lost
  renderer.library=new StandardNodeLibrary()
  renderer.isWebGPURenderer=true
  renderer.autoClear=false
- renderer.setPixelRatio(ratio);renderer.setSize(width,height,!canvas)
+ renderer.setPixelRatio(Math.min(ratio,device.limits.maxTextureDimension2D/Math.max(width,height)))
+ renderer.setSize(width,height,!canvas)
  const faults=[]
  device.addEventListener('uncapturederror',e=>{faults.push(e.error.message);console.error('WebGPU:',e.error.message)})
  await renderer.init()
