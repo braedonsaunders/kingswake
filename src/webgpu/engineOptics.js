@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu'
-import {Fn,Loop,If,instanceIndex,positionGeometry,varyingProperty,float,vec2,vec3,vec4,mat3,uniform,screenUV as st,screenCoordinate,screenSize,
+import {Fn,Loop,If,instanceIndex,positionGeometry,varyingProperty,float,vec2,vec3,vec4,mat3,uniform,screenUV as st,screenSize,globalId,texture,storageTexture,
  output,velocity,mrt,mix,min,max,clamp,abs,dot,cross,length,normalize,fract,floor,sign,sin,cos,acos,
  pow,smoothstep,exp,log,sqrt,ivec2,textureSize} from 'three/tsl'
 import {airUniforms,shafts,calm,atmosphere} from './imageAir.js'
@@ -18,8 +18,8 @@ const halton=(i,b)=>{let f=1,r=0;while(i>0){f/=b;r+=f*(i%b);i=Math.floor(i/b)}re
 
 // WebGPU measures y down the image. Search the horizon in eye space, where
 // y is up. Depth is positive for the world and negative for the hands.
-function contact(t,u,high){
- const slices=high?3:2,steps=high?5:4,px=pixel(t),z=sample(t).r
+function contact(t,u,high,st,point){
+ const slices=high?3:2,steps=high?5:4,px=pixel(t),z=sample(t,st).r
  const hand=z.lessThan(0),inverse=hand.select(u.handInverse,u.inverse)
  const eye=(q,d)=>vec3(q.mul(2).sub(1).mul(inverse).mul(vec2(1,-1)),-1).mul(abs(d))
  const at=q=>{
@@ -35,7 +35,7 @@ function contact(t,u,high){
  const radius=mix(hand.select(.11,mix(.55,2.4,smoothstep(2,40,z))),.38,ground)
  const reach=vec2(radius).div(inverse.mul(abs(z).mul(2)))
  const extent=reach.mul(min(1,max(reach.x,reach.y).reciprocal().mul(.24)))
- const turn=dither(screenCoordinate,u.frame),push=fract(turn.mul(7.77).add(.37))
+ const turn=dither(point,u.frame),push=fract(turn.mul(7.77).add(.37))
  const open=float(0).toVar()
  If(z.lessThanEqual(110),()=>{
   Loop(slices,({i})=>{
@@ -62,8 +62,8 @@ function contact(t,u,high){
  return vec4(mix(cover.sub(ground.mul(.92,cover,cover,cover.oneMinus())),1,smoothstep(60,110,z)))
 }
 
-function soften(lin,source){
- const z=sample(lin).r,px=pixel(lin),sum=sample(source).r.toVar(),n=float(1).toVar()
+function soften(lin,source,st){
+ const z=sample(lin,st).r,px=pixel(lin),sum=sample(source,st).r.toVar(),n=float(1).toVar()
  for(let j=0;j<8;j++){
   const a=j*.785398+.39,q=st.add(vec2(Math.cos(a),-Math.sin(a)).mul(px).mul(j%2?2.6:1.4))
   const w=max(0,abs(sample(lin,q).r.sub(z)).div(abs(z).mul(.045).add(.02)).oneMinus())
@@ -76,8 +76,8 @@ function eye(q,z,u){
  const inv=z.lessThan(0).select(u.handInverse,u.inverse)
  return vec3(q.mul(2).sub(1).mul(inv,vec2(1,-1)),-1).mul(abs(z))
 }
-function combine(image,lin,shade,z,raw,u,air,quality,motion,meter){
- const seen=sample(image),c=seen.rgb.toVar(),px=pixel(lin)
+function combine(image,lin,shade,z,raw,u,air,quality,motion,meter,st,point,size){
+ const seen=sample(image,st),c=seen.rgb.toVar(),px=pixel(lin)
  if(shade)If(z.lessThan(110).and(raw.lessThan(1)),()=>{
   const grid=st.div(px).sub(.5),f=fract(grid),base=floor(grid).add(.5).mul(px)
   const sum=float(0).toVar(),n=float(0).toVar()
@@ -89,11 +89,10 @@ function combine(image,lin,shade,z,raw,u,air,quality,motion,meter){
   const ao=sum.div(n),l=luma(c),tint=c.div(max(l,.0001)),many=max(vec3(ao),tint.mul(ao.oneMinus()).mul(.34).add(1).mul(ao))
   c.mulAssign(mix(many,vec3(1),smoothstep(.5,2.6,l).mul(.55)))
  })
- if(air)atmosphere(c,eye(st,z,u),z,raw,lin,air,u,quality)
- if(!motion)return vec4(max(c,0),seen.a)
+ if(air)atmosphere(c,eye(st,z,u),z,raw,lin,air,u,quality,st,point,size)
  // Convert once per world pixel. At Quality, doing this in the resolve
  // would repeat the square root and colour transform about twenty times.
- const mask=seen.a.lessThanEqual(.3).select(-1,sample(motion).z)
+ const mask=seen.a.lessThanEqual(.3).select(-1,sample(motion,st).z)
  return vec4(pack(max(c,0).mul(exposure(meter))),mask)
 }
 
@@ -118,7 +117,7 @@ const reaction=Fn(({material:m})=>{
 })
 
 // Five-tap Catmull-Rom keeps detail in motion without a full 4 by 4 filter.
-function before(t,q){
+function before(t,q,screenSize){
  const p=q.mul(screenSize),c=floor(p.sub(.5)).add(.5),f=p.sub(c)
  const w0=f.mul(f.mul(f.mul(-.5).add(1)).sub(.5)),w1=f.mul(f).mul(f.mul(1.5).sub(2.5)).add(1)
  const w2=f.mul(f.mul(f.mul(-1.5).add(2)).add(.5)),w3=f.mul(f).mul(f.mul(.5).sub(.5))
@@ -129,7 +128,7 @@ function before(t,q){
  return {colour:max(s.rgb.div(s.a),0),detail:max(0,centre.a.negate())}
 }
 
-function resolve(image,depth,motion,history,u,walked,lastDepth,viewZ,meter){
+function resolve(image,depth,motion,history,u,walked,lastDepth,viewZ,meter,st,screenSize){
  const gain=exposure(meter).toVar()
  const size=vec2(textureSize(image)).toVar(),texel=size.reciprocal()
  const at=st.mul(size).add(u.jitter).toVar(),base=floor(at).toVar()
@@ -156,10 +155,10 @@ function resolve(image,depth,motion,history,u,walked,lastDepth,viewZ,meter){
  })
  mean.divAssign(9);wash.divAssign(wide)
  const now=clamp(sum.div(max(votes,.01)),lo,hi),dev=sqrt(max(vec3(0),square.div(9).sub(mean.mul(mean))))
- const {uv,strider,trodden,uncovered}=retrace(u,near,pick,lake,motion,walked,lastDepth,viewZ,HAND,texel)
+ const {uv,strider,trodden,uncovered}=retrace(u,near,pick,lake,motion,walked,lastDepth,viewZ,HAND,texel,st)
  const speed=length(uv.sub(st).mul(screenSize)),travel=smoothstep(.25,7,speed)
  const lost=u.fresh.greaterThan(.5).or(max(abs(uv.x.sub(.5)),abs(uv.y.sub(.5))).greaterThan(.5))
- const {colour,detail}=before(history,uv),past=pack(colour.mul(gain)).toVar()
+ const {colour,detail}=before(history,uv,screenSize),past=pack(colour.mul(gain)).toVar()
  const water=near.lessThan(HAND).select(0,smoothstep(2,7,lake))
  // The swell carries its own velocity. Give it time to settle and
  // use the change in brightness below to release a breaking crest.
@@ -194,9 +193,9 @@ function resolve(image,depth,motion,history,u,walked,lastDepth,viewZ,meter){
 }
 
 // A sharp thing in front of a face never bleeds into the soft discs behind it.
-function melt(t,lin,lens){
- const own=sample(t),sum=min(own.rgb,9).toVar(),n=float(1).toVar()
- const turn=grain(vec2(screenCoordinate.x,screenSize.y.sub(screenCoordinate.y))).mul(6.2832)
+function melt(t,lin,lens,st,point,size){
+ const own=sample(t,st),sum=min(own.rgb,9).toVar(),n=float(1).toVar()
+ const turn=grain(vec2(point.x,size.y.sub(point.y))).mul(6.2832)
  If(own.a.greaterThan(0),()=>{
   Loop(30,({i})=>{
    const f=float(i).add(.5).div(30).sqrt(),a=turn.add(float(i).mul(2.39996))
@@ -209,7 +208,7 @@ function melt(t,lin,lens){
  return vec4(sum.div(n),own.a)
 }
 
-function shrink(t,hdr){
+function shrink(t,hdr,st){
  const px=pixel(t)
  const tap=(x,y)=>{
   const c=min(sample(t,st.add(vec2(x,y).mul(px))).rgb,60)
@@ -222,14 +221,14 @@ function shrink(t,hdr){
  }
  return vec4(c,1)
 }
-function grow(t,bloom){
+function grow(t,bloom,st){
  const px=pixel(t),tap=(x,y)=>sample(t,st.add(vec2(x,y).mul(px))).rgb
  const c=tap(0,0).mul(4).toVar()
  for(const i of [-1,1]){
   c.addAssign(tap(i,0).add(tap(0,i)).mul(2))
   for(const j of [-1,1])c.addAssign(tap(i,j))
  }
- return vec4(sample(bloom).rgb.add(c.div(16)),1)
+ return vec4(sample(bloom,st).rgb.add(c.div(16)),1)
 }
 function expose(t,meter,u){
  const sum=float(0).toVar(),n=float(0).toVar()
@@ -325,6 +324,86 @@ function grade(t,bloom,meter,levels,u,low,portrait,depth,viewZ){
  return vec4(srgb,1)
 }
 
+// The ordering between dispatches is enough for all the intermediate
+// images. Only shafts need a fragment comparison sampler, and the final
+// grade needs the canvas. Keep the two history pairs across frames.
+function postProcess(graph,renderer,u,high,air,viewZ,levels){
+ const jobs=[],pairs=[]
+ let read
+ function image(name,scale,make,{history=false,format=T.RGBAFormat,type=T.HalfFloatType}={}){
+  const alloc=()=>{
+   const t=new T.StorageTexture()
+   t.name=name;t.type=type;t.format=format;t.generateMipmaps=false
+   if(type===T.FloatType)t.minFilter=t.magFilter=T.NearestFilter
+   return t
+  }
+  const t=alloc(),output=storageTexture(t),result=texture(t),size=uniform(new T.Vector2())
+  if(history){
+   result.before=texture(alloc())
+   pairs.push({result,output})
+  }
+  const group=scale===0?1:8
+  const job=Fn(()=>{
+   const point=vec2(globalId.xy).add(.5)
+   output.store(globalId.xy,make(point.div(size),point,size))
+  })().compute([1,1,1],[group,group,1])
+  job.name=name
+  jobs.push({job,group,size,scale,result})
+  return result
+ }
+ const z=q=>sample(read('depth'),q).r
+ // A half-size pixel falls between four depth texels. Rounding can
+ // alternate one and three rows, leaving stripes on snowy ground.
+ const lin=image('linear depth',-.5,()=>vec4(viewZ(read('depth').load(globalId.xy.mul(2)).r)),{format:T.RedFormat,type:T.FloatType})
+ const grey={type:T.UnsignedByteType}
+ const shade=image('contact',-.5,(q,p)=>contact(lin,u,high,q,p),grey)
+ const soft=image('soften',-.5,q=>soften(lin,shade,q),grey)
+ const sky=air&&image('calm',-.25,(q,p,size)=>calm(lin,read('beams'),q,size))
+ const mixed=image('combine',-1,(q,p,size)=>{
+  const raw=z(q)
+  return combine(read('output'),lin,soft,viewZ(raw),raw,u,sky,high?'high':'balanced',read('velocity'),meter.before,q,p,size)
+ })
+ const picture=image('resolve',1,(q,p,size)=>resolve(mixed,read('depth'),read('velocity'),picture.before,u,
+  read('walked'),read('depth',{before:true}),viewZ,meter.before,q,size),{history:true})
+ const glow=[]
+ let from=picture
+ for(let i=0;i<levels;i++){
+  const source=from
+  glow.push(from=image('glow'+i,2**(-1-i),q=>shrink(source,!i,q)))
+ }
+ for(let i=levels-2;i>=0;i--){
+  const source=from
+  from=image('bloom'+i,2**(-1-i),q=>grow(source,glow[i],q))
+ }
+ const meter=image('exposure',0,()=>expose(glow[4],meter.before,u),{history:true,format:T.RedFormat,type:T.FloatType})
+ const standard=jobs.map(j=>j.job)
+ const portrait=image('melt',.5,(q,p,size)=>melt(picture,lin,u.lens,q,p,size))
+ const focused=jobs.map(j=>j.job)
+ graph.compute('post',{reads:['output','velocity','depth',{name:'depth',before:true},'walked',...air?['beams']:[]],writes:['finished'],budget:3.5,run(context){
+  read=context.read
+  for(const {result,output} of pairs){
+   const old=result.before.value
+   result.before.value=result.value
+   result.value=output.value=old
+  }
+  renderer.compute(u.lens.value.w>0?focused:standard)
+ }})
+ const dispose=graph.dispose
+ graph.dispose=()=>{
+  for(const {job,result} of jobs){job.dispose();result.value.dispose();result.before?.value.dispose()}
+  dispose()
+ }
+ return {grade:()=>grade(picture,from,meter,levels,u,false,portrait),resize(w,h,screen){
+  for(const {job,group,size,scale,result} of jobs){
+   const x=scale<0?Math.ceil(-scale*w):Math.max(1,Math.round(scale*screen.x))
+   const y=scale<0?Math.ceil(-scale*h):Math.max(1,Math.round(scale*screen.y))
+   size.value.set(x,y)
+   result.value.setSize(x,y);result.before?.value.setSize(x,y)
+   job.dispatchSize[0]=Math.ceil(x/group);job.dispatchSize[1]=Math.ceil(y/group)
+  }
+ }}
+}
+
 export function engineOptics(gpu,camera,weather={},quality='balanced'){
  const {renderer}=gpu,graph=frameGraph(gpu),low=quality==='low',levels=low?0:6
  // The grade writes sRGB itself.
@@ -363,11 +442,10 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
   renderer.setRenderTarget(write('output'))
   renderer.setMRT(low?null:buffers)
   try{
-   // Low has only one world pass. Clear as it opens so the GPU can
-   // keep the colour and depth on the tile until that pass ends.
-   if(low)renderer.autoClear=true
-   else renderer.clear()
-   try{draw(frame.scene,camera,false)}finally{if(low)renderer.autoClear=false}
+   // The first draw clears the tile. If stage leads, it disables
+   // the clear for the rest of the world until scene.onAfterRender.
+   renderer.autoClear=true
+   try{draw(frame.scene,camera,false)}finally{renderer.autoClear=false}
    if(frame.hold)draw(frame.hold.scene,frame.hold.camera,true)
   }finally{renderer.setMRT(null);renderer.setRenderTarget(null)}
  }})
@@ -375,10 +453,9 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
   const hand=d.lessThan(HAND),range=hand.select(u.handClip,u.clip),z=hand.select(d.div(HAND),d)
   return range.x.mul(range.y).div(range.y.sub(z.mul(range.y.sub(range.x)))).mul(hand.select(-1,1))
  }
- function pass(name,reads,target,budget,make,enabled){
+ function pass(name,reads,target,budget,make){
   let quad
   graph.pass(name,{reads,writes:target?[target]:[],budget,draw({read,write}){
-   if(enabled&&!enabled()){renderer.initRenderTarget(write(target));return}
    if(!quad){
     const material=new T.NodeMaterial()
     material.name=name;material.depthTest=material.depthWrite=material.toneMapped=false
@@ -396,62 +473,32 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
    }else quad.render(renderer)
   }})
  }
- const picture=low?'output':'picture'
- if(!low){
-  pass('linear depth',['depth'],'linear',.1,r=>vec4(viewZ(sample(r('depth')).r)))
-  pass('contact',['linear'],'shade',.6,r=>contact(r('linear'),u,quality==='high'))
-  pass('soften',['linear','shade'],'soft',.15,r=>soften(r('linear'),r('shade')))
-  if(air){
-   pass('shafts',['linear'],'beams',.4,r=>shafts(r('linear'),u,shadows,quality==='high'))
-   pass('calm',['linear','beams'],'air',.1,r=>calm(r('linear'),r('beams')))
-  }
-  const meterWas={name:'meter',before:true}
-  pass('combine',['output','linear','depth','soft','velocity',meterWas,...air?['air']:[]],'mixed',.3,r=>{
-   const raw=sample(r('depth')).r
-   return combine(r('output'),r('linear'),r('soft'),viewZ(raw),raw,u,air&&r('air'),quality,r('velocity'),r('meter',{before:true}))
-  })
-  graph.target('picture',{history:true})
-  pass('resolve',['mixed','depth','velocity','walked',meterWas,{name:'picture',before:true},{name:'depth',before:true}],'picture',.8,r=>
-   resolve(r('mixed'),r('depth'),r('velocity'),r('picture',{before:true}),u,r('walked'),r('depth',{before:true}),viewZ,r('meter',{before:true})))
-  graph.target('portrait',{scale:.5})
-  pass('melt',['picture','linear'],'portrait',.4,r=>melt(r('picture'),r('linear'),u.lens),()=>u.lens.value.w>0)
+ let post
+ if(low){
+  graph.target('meter',{width:1,height:1,format:'r32float',history:true})
+  pass('exposure',['output',{name:'meter',before:true}],'meter',.05,r=>expose(r('output'),r('meter',{before:true}),u))
+  pass('grade',['output','meter','depth'],null,.45,r=>grade(r('output'),null,r('meter'),0,u,true,null,air&&r('depth'),viewZ))
+ }else{
+  if(air)pass('shafts',['depth'],'beams',.4,r=>shafts(r('depth'),u,shadows,quality==='high',viewZ))
+  post=postProcess(graph,renderer,u,quality==='high',air,viewZ,levels)
+  pass('grade',['finished'],null,.45,post.grade)
  }
- let from=picture
- for(let i=0;i<levels;i++){
-  const name='glow'+i,source=from
-  graph.target(name,{scale:2**(-1-i)})
-  pass(name,[source],name,.08,r=>shrink(r(source),!i))
-  from=name
- }
- const meter=low?picture:'glow4'
- for(let i=levels-2;i>=0;i--){
-  const name='bloom'+i,source=from,glow='glow'+i
-  graph.target(name,{scale:2**(-1-i)})
-  pass(name,[source,glow],name,.06,r=>grow(r(source),r(glow)))
-  from=name
- }
- graph.target('meter',{width:1,height:1,format:'r32float',history:true})
- pass('exposure',[meter,{name:'meter',before:true}],'meter',.05,r=>expose(r(meter),r('meter',{before:true}),u))
- if(low)pass('grade',[picture,'meter','depth'],null,.45,r=>grade(r(picture),null,r('meter'),0,u,true,null,air&&r('depth'),viewZ))
- else pass('grade',[picture,from,'meter','portrait'],null,.45,r=>grade(r(picture),r(from),r('meter'),levels,u,false,r('portrait')))
  function develop(scene,scale=1,dt=.016,hold=null){
+  const oldWidth=size.x,oldHeight=size.y
   renderer.getDrawingBufferSize(size)
   const x=Math.max(1,Math.round(size.x*scale)),y=Math.max(1,Math.round(size.y*scale))
   worldBias.value=low?0:Math.max(-1,Math.log2(scale))
-  const resize=x!==w||y!==h
+  const resize=x!==w||y!==h||oldWidth!==size.x||oldHeight!==size.y
   graph.resize(size.x,size.y)
   if(resize){
    w=x;h=y
    graph.target('output',{width:w,height:h,history:true})
    graph.target('depth',{width:w,height:h,depth:true,history:true})
    if(!low){
-    const half={width:Math.ceil(w/2),height:Math.ceil(h/2)}
-    graph.target('linear',{...half,format:'r32float'})
-    if(air)for(const name of ['beams','air'])graph.target(name,{width:Math.ceil(w/4),height:Math.ceil(h/4)})
-    graph.target('mixed',{width:w,height:h})
+    post.resize(w,h,size)
+    if(air)graph.target('beams',{width:Math.ceil(w/4),height:Math.ceil(h/4)})
     graph.target('walked',{width:Math.ceil(w/4),height:Math.ceil(h/4),nearest:true})
     graph.target('velocity',{width:w,height:h,format:'rgba16float',nearest:true})
-    for(const name of ['shade','soft'])graph.target(name,{...half,format:'r8unorm'})
    }
   }
   const under=weather.submerged?.value??0
