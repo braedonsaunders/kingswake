@@ -2404,6 +2404,7 @@ export default [
     kind: "cow",
     x: -3.4,
     z: 1.6,
+    r: 1.1,
     n: 1
    }
   ],
@@ -2493,162 +2494,14 @@ export default [
    give:{gold:4,pemmican:1}}]
  },
 
- {
-  id: "turnpike-toll-stump",
-  size: "stop",
-  kind: "Mock toll stump",
-  on: "road",
-  name: "The Fifty-Cent Tariff",
-  x: 27860,
-  z: 15020,
-  yaw: -0.78,
-  r: 16,
-  text: "A broad white-pine stump beside the south road holds a tin box and a hand-lettered tariff: WAGONS 2C, COWS 1C, POLITICIANS 50C.",
-  sight: [
-   [
-    0,
-    20,
-    12
-   ]
-  ],
-  props: [
-   {
-    id: "stump",
-    type: "stump",
-    x: 0,
-    z: 0,
-    a: 0
-   },
-   {
-    id: "sign",
-    type: "sign",
-    x: -2.2,
-    z: -0.8,
-    a: 0.2,
-    text: "WAGONS 2C · COWS 1C · POLITICIANS 50C"
-   },
-   {
-    id: "bench",
-    type: "bench",
-    x: 2.8,
-    z: 0.6,
-    a: -0.3
-   }
-  ],
-  paths: [
-   [
-    0,
-    -2,
-    0,
-    12,
-    1.3
-   ]
-  ],
-  doings: [
-   {
-    id: "declare-toll",
-    do: "vote",
-    x: 0,
-    z: 0.9,
-    y: 0.7,
-    shared: true,
-    label: "Declare your class at the tariff stump",
-    flag: "voted-tariff",
-    lines: [
-     "You declare yourself neither wagon nor politician. Traveller number {all} to pass free on honour.",
-     "Simeon chuckles from the bench and taps the lid of the tin box with his knuckle."
-    ]
-   },
-   {
-    id: "sit-tariff",
-    do: "sit",
-    x: 2.8,
-    z: 0.6,
-    a: -0.3,
-    y: 0.48,
-    label: "Sit on the witness bench by the stump",
-    needs: "voted-tariff",
-    shut: "Read the tariff and declare yourself at the stump first.",
-    lines: [
-     "Warm afternoon sun lies across the gravel road. A dairy cow could pass for a penny and nobody would complain.",
-     "The tin box clinks softly whenever a passing breeze rattles the pine bark."
-    ]
-   }
-  ],
-  finds: [
-   {
-    id: "tollbox",
-    x: 0,
-    z: 1,
-    y: 0.8,
-    label: "Rattle the tin tariff box",
-    text: "Inside clink five real copper and silver pieces, one brass trouser button, and a pencilled receipt reading \"One cow, paid in full.\"",
-    give: {
-     gold: 5
-    }
-   }
-  ],
-  people: [
-   {
-    id: "oulton",
-    name: "Simeon Oulton",
-    sex: "m",
-    age: 62,
-    craft: "roadside farmer",
-    looks: "straw hat pushed back, broad grin, sprig of timothy hay in his teeth",
-    temper: "cheerful",
-    day: [
-     [
-      6,
-      "stump",
-      "checks box"
-     ],
-     [
-      11,
-      "bench",
-      "greets wagons"
-     ],
-     [
-      16,
-      "sign",
-      "brushes dust"
-     ],
-     [
-      19,
-      "bench",
-      "sits at dusk"
-     ]
-    ],
-    lines: {
-     hello: [
-      "Morning! Do not mind the tariff board unless you are running for county council. Neighbours put it up three summers back after the road grant went to a bridge nobody crosses, and it still cheers up every teamster who comes round the bend.",
-      "Come sit on the bench whenever your boots want a rest."
-     ],
-     again: [
-      "Good to see you back down the south road! A fellow from Powassan actually dropped a penny in for his hound yesterday.",
-      "Nice breeze off the maples today, is it not?"
-     ],
-     evening: [
-      "Best hour to sit by the stump. Every neighbour heading home slows down for a quick yarn."
-     ],
-     rain: [
-      "Good rain for the hayfields. The tin box keeps the pennies dry anyway."
-     ],
-     winter: [
-      "Snow buries the bottom line of the sign by January, so everybody passes at cow rates."
-     ],
-     known: [
-      "Glad you took a seat on the bench. Makes the road feel sociable."
-     ],
-     trouble: [
-      "Easy there, friend. Put that away and enjoy the sunshine."
-     ],
-     about: [
-      "One member of the provincial assembly rode past in ninety-four, read the board twice, laughed out loud, and left a whole silver half-dollar."
-     ]
-    }
-   }
-  ]
+ {id:'turnpike-toll-stump',size:'stop',kind:'Mock toll stump',on:'road',
+  name:'The Fifty-Cent Tariff',x:27860,z:15020,yaw:-0.78,r:16,
+  text:'A broad white-pine stump beside the south road holds a tin box and a mocking hand-lettered tariff board: "WAGONS 2C. COWS 1C. POLITICIANS 50C. PAY HONESTLY."',
+  props:[{type:'stump',x:0,z:0,a:0},{type:'sign',x:-2,z:-1,a:.2},{type:'bench',x:3,z:1,a:-.3}],
+  paths:[[0,-2,0,12,1.2]],
+  finds:[{id:'tollbox',x:0,z:1,y:.8,label:'Rattle the tin tariff box',
+   text:'Inside clink five real copper and silver pieces, one brass trouser button, and a pencilled receipt reading "One cow, paid in full."',
+   give:{gold:5}}]
  },
 
  // === STOPS: BUSH (12 MORE, TOTAL 15 BUSH) ===================================
@@ -3008,168 +2861,14 @@ export default [
    give:{maple:2,peg:1}}]
  },
 
- {
-  id: "trapper-deadfall-line",
-  size: "stop",
-  kind: "Trapper’s deadfall",
-  on: "bush",
-  name: "The Raccoon’s Deadfall",
-  x: 34500,
-  z: 14425,
-  yaw: 6.03,
-  r: 16,
-  text: "A log deadfall stands propped safely open beside a birchbark note: SPRUNG TWICE BY THE SAME RACCOON. KEEP THE BAIT.",
-  sight: [
-   [
-    0,
-    24,
-    14
-   ]
-  ],
-  props: [
-   {
-    id: "hides",
-    type: "hides",
-    x: 0.6,
-    z: -0.4,
-    a: -0.15
-   },
-   {
-    id: "trap",
-    type: "trap",
-    x: -1.2,
-    z: 1,
-    a: 0.2
-   },
-   {
-    id: "sign",
-    type: "sign",
-    x: -2.8,
-    z: -0.4,
-    a: 0.25,
-    text: "SPRUNG TWICE BY SAME RACCOON"
-   },
-   {
-    id: "stump",
-    type: "stump",
-    x: 3,
-    z: -1.2,
-    a: 0
-   }
-  ],
-  paths: [
-   [
-    0,
-    -2,
-    0,
-    10,
-    1.2
-   ]
-  ],
-  doings: [
-   {
-    id: "leave-crumb",
-    do: "feed",
-    x: -1.2,
-    z: 1.6,
-    y: 0.5,
-    label: "Set a crumb on the propped trigger stick",
-    flag: "fed-raccoon-trap",
-    lines: [
-     "The log stays firmly wedged open. Whoever springs traps round here has earned a free lunch.",
-     "Abigail watches from the hides and shakes her head with quiet amusement."
-    ]
-   },
-   {
-    id: "hear-paws",
-    do: "listen",
-    x: -2.4,
-    z: -1,
-    label: "Stand still and listen to the cedar brush",
-    needs: "fed-raccoon-trap",
-    shut: "Leave a small offering on the propped stick first.",
-    lines: [
-     "Small clever paws rustle behind the moss-covered stump, waiting patiently for your boots to turn away.",
-     "A sharp chitter answers from the cedar roots, clearly unimpressed by wooden engineering."
-    ]
-   }
-  ],
-  finds: [
-   {
-    id: "deadfallbox",
-    x: 0,
-    z: 1,
-    y: 0.5,
-    label: "Pick up the retired trapper’s snare bundle",
-    text: "A coiled brass wire snare, a neatly carved figure-four deadfall trigger, and a cured muskrat pelt the raccoon apparently disdained.",
-    give: {
-     snare: 1,
-     deadfall: 1,
-     pelt: 1
-    }
-   }
-  ],
-  people: [
-   {
-    id: "spidle",
-    name: "Abigail Spidle",
-    sex: "f",
-    age: 48,
-    craft: "bush trapper",
-    looks: "frayed wool toque, sharp amused eyes, figure-four sticks tucked in her belt",
-    temper: "inquisitive",
-    day: [
-     [
-      6,
-      "trap",
-      "checks trigger"
-     ],
-     [
-      11,
-      "hides",
-      "scrapes cedar"
-     ],
-     [
-      16,
-      "stump",
-      "whittles pegs"
-     ],
-     [
-      19,
-      "trap",
-      "watches brush"
-     ]
-    ],
-    lines: {
-     hello: [
-      "Have you ever seen a raccoon pull a figure-four trigger from the back side with both front paws? How do you outsmart a beast with cleaner thumbs than half the county?",
-      "Did you read my birchbark note, or did you think I forgot how to set a notch?"
-     ],
-     again: [
-      "Back to check on our masked neighbour? Did you hear him rattling behind the stump just now?",
-      "Would you bother resetting a deadfall for a creature that leaves neatly peeled apple cores on the cross-bar?"
-     ],
-     evening: [
-      "Isn’t twilight his favourite hour? Do you see those two bright eyes watching us from the cedar roots?"
-     ],
-     rain: [
-      "Does wet cedar ever trigger cleanly? Why do I even keep the frame propped in drizzle?"
-     ],
-     winter: [
-      "Where do you suppose he sleeps through January? Do you think he dreams about my smoked fish?"
-     ],
-     known: [
-      "You left him a crumb on the stick, didn’t you? Are you encouraging his habits?"
-     ],
-     trouble: [
-      "What is that for? Are you trying to settle a score with a twenty-pound raccoon?"
-     ],
-     about: [
-      "Thirty seasons on the trapline and who beats me flat? One grey-masked thief with a sweet tooth. Can you credit it?"
-     ]
-    }
-   }
-  ]
+ {id:'trapper-deadfall-line',size:'stop',kind:'Trapper’s deadfall',on:'bush',
+  name:'The Raccoon’s Deadfall',x:34500,z:14425,yaw:6.03,r:16,
+  text:'A weathered log deadfall stands propped safely open with a forked stick and a birchbark note tacked to the trigger: "SPRUNG TWICE BY THE SAME RACCOON. KEEP THE BAIT."',
+  props:[{type:'trap',x:0,z:0,a:.2},{type:'sign',x:-2,z:1,a:.3},{type:'hides',x:3,z:-2,a:-.2},{type:'stump',x:-3,z:-2,a:0}],
+  paths:[[0,-4,0,12,1.1]],
+  finds:[{id:'deadfallbox',x:0,z:1,y:.5,label:'Pick up the retired trapper’s snare bundle',
+   text:'A coiled brass wire snare, a neatly carved figure-four deadfall trigger, and a cured muskrat pelt the raccoon apparently disdained.',
+   give:{snare:1,deadfall:1,pelt:1}}]
  },
 
  {id:'hematite-test-trench',size:'stop',kind:'Iron claim trench',on:'bush',
@@ -3193,98 +2892,14 @@ export default [
    give:{spirit:1,peg:2,gold:2}}]
  },
 
- {
-  id: "north-bay-bathing-steps",
-  size: "stop",
-  kind: "Bathing beach steps",
-  on: "shore",
-  name: "Four Whitewashed Steps",
-  x: 34714,
-  z: -5863,
-  yaw: 4.71,
-  r: 16,
-  text: "A fluttering linen drying line and a whitewashed cedar bench sit right on the open sand facing the North Bay water.",
-  sight: [
-   [
-    0,
-    22,
-    14
-   ],
-   [
-    0,
-    -18,
-    12
-   ]
-  ],
-  props: [
-   {
-    id: "washing",
-    type: "washing",
-    x: 0,
-    z: -0.8,
-    a: 0.08
-   },
-   {
-    id: "bench",
-    type: "bench",
-    x: 0.4,
-    z: 1.4,
-    a: 0.1
-   }
-  ],
-  paths: [
-   [
-    0,
-    -4,
-    0,
-    6,
-    1.2
-   ]
-  ],
-  doings: [
-   {
-    id: "sit-steps",
-    do: "sit",
-    x: 0.4,
-    z: 1.4,
-    a: 0.2,
-    y: 0.48,
-    label: "Sit on the whitewashed cedar bench facing the bay",
-    flag: "sat-bathing-steps",
-    lines: [
-     "Clean lake air lifts the pale linen on the line while ripples wash gently up the warm sand.",
-     "The straw boater tilts slightly on its coat-post as a gust crosses the point."
-    ]
-   },
-   {
-    id: "wave-steamers",
-    do: "wave",
-    x: 0.4,
-    z: 2.6,
-    label: "Wave out toward the North Bay water",
-    needs: "sat-bathing-steps",
-    shut: "Rest a moment on the cedar bench first.",
-    lines: [
-     "White foam curls along the distant steamer track as a gull banks overhead.",
-     "The blue ribbon on the boater flutters briskly in answer."
-    ]
-   }
-  ],
-  finds: [
-   {
-    id: "boater",
-    x: 0.4,
-    z: 1.4,
-    y: 0.9,
-    label: "Check the ribbon pocket in the straw boater",
-    text: "A neatly folded linen bath towel, a bottle of rosewater tonic, and three silver shillings left inside the hatband.",
-    give: {
-     cloth: 1,
-     tonic: 1,
-     gold: 3
-    }
-   }
-  ]
+ {id:'north-bay-bathing-steps',size:'stop',kind:'Bathing beach steps',on:'shore',
+  name:'Four Whitewashed Steps',x:34700,z:-5925,yaw:-1.57,r:16,
+  text:'Four neat whitewashed cedar steps lead down onto the warm North Bay sand beside a painted coat-post holding a forgotten straw boater with a faded blue ribbon.',
+  props:[{type:'bench',x:-2,z:0,a:.2},{type:'sign',x:2,z:1,a:-.1},{type:'washing',x:-4,z:-2,a:.3}],
+  paths:[[0,-3,0,14,1.2]],
+  finds:[{id:'boater',x:2,z:2,y:.9,label:'Check the ribbon pocket in the straw boater',
+   text:'A neatly folded linen bath towel, a bottle of rosewater tonic, and three silver shillings left inside the hatband.',
+   give:{cloth:1,tonic:1,gold:3}}]
  },
 
  {id:'lavase-reed-blind',size:'stop',kind:'Duck-hunter’s blind',on:'shore',
@@ -3483,113 +3098,13 @@ export default [
    give:{whitefish:1,peg:2,gold:3}}]
  },
 
- {
-  id: "south-bay-loon-point",
-  size: "stop",
-  kind: "Island camp point",
-  on: "island",
-  name: "Crossed-Paddle Point",
-  x: 27594,
-  z: 10228,
-  yaw: 0.52,
-  r: 16,
-  text: "A birchbark canoe lies pulled clear on dark island granite right above South Bay, with a cedar bench facing the evening water.",
-  sight: [
-   [
-    0,
-    22,
-    14
-   ],
-   [
-    0,
-    -18,
-    12
-   ]
-  ],
-  props: [
-   {
-    id: "canoe",
-    type: "canoe",
-    x: 0.6,
-    z: 1.4,
-    a: 1.25
-   },
-   {
-    id: "stones",
-    type: "stones",
-    x: -2.4,
-    z: -0.6,
-    a: 0.2
-   },
-   {
-    id: "bench",
-    type: "bench",
-    x: -2.2,
-    z: 1.6,
-    a: 0.35
-   }
-  ],
-  paths: [
-   [
-    0,
-    -4,
-    0,
-    6,
-    1.1
-   ]
-  ],
-  doings: [
-   {
-    id: "sit-point",
-    do: "sit",
-    x: -2.2,
-    z: 1.6,
-    a: 0.3,
-    y: 0.48,
-    label: "Sit on the granite point facing west",
-    flag: "sat-loon-point",
-    lines: [
-     "Flat sun-warmed rock drops straight into dark South Bay water, with spruce islands lined clear along the horizon.",
-     "Cedar embers pop softly behind you while the lake breeze cools your collar."
-    ]
-   },
-   {
-    id: "call-loon",
-    do: "call",
-    x: 0.6,
-    z: 2.6,
-    label: "Send a low loon call across South Bay",
-    needs: "sat-loon-point",
-    shut: "Sit quietly on the point first until the bay settles.",
-    lines: [
-     "Your call drifts cleanly over the calm surface. Five seconds later a real loon answers from the far island channel.",
-     "Small ripples tap the ribs of the pulled-up canoe while the far water turns silver."
-    ]
-   }
-  ],
-  finds: [
-   {
-    id: "loonpoint",
-    x: -2.4,
-    z: -0.2,
-    y: 0.4,
-    label: "Check the stone tea-cache beside the hearth",
-    text: "A blackened billy-can stuffed with dry juniper berries, two strips of venison jerky, a healing poultice, and three silver shillings.",
-    give: {
-     juniper: 2,
-     venison: 1,
-     poultice: 1,
-     gold: 3
-    }
-   }
-  ],
-  beasts: [
-   {
-    kind: "duck",
-    x: 2.6,
-    z: 2.4,
-    n: 2
-   }
-  ]
+ {id:'south-bay-loon-point',size:'stop',kind:'Island camp point',on:'island',
+  name:'Crossed-Paddle Point',x:27640,z:10040,yaw:2.09,r:16,
+  text:'A warm slab of flat South Bay granite holds a neat stone fire-ring, two weathered cedar paddles crossed above a dry birchbark shelter-pile, and an unbroken view west toward the French River islands.',
+  props:[{type:'fire',x:0,z:0,a:0},{type:'stones',x:-2,z:-2,a:.2},{type:'canoe',x:3,z:5,a:-.4},{type:'woodpile',x:-3,z:2,a:.3}],
+  paths:[[0,-3,0,14,1.2]],
+  finds:[{id:'loonpoint',x:-2,z:-1,y:.4,label:'Check the stone tea-cache beside the hearth',
+   text:'A blackened billy-can stuffed with dry juniper berries, two strips of venison jerky, a healing poultice, and three silver shillings.',
+   give:{juniper:2,venison:1,poultice:1,gold:3}}]
  }
 ]

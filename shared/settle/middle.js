@@ -2121,49 +2121,76 @@ export default [
    [
     0,
     24,
-    12
+    8
    ]
+  ],
+  buildings: [
+   {
+    id: "box-shed",
+    type: "leanto",
+    x: 0,
+    z: -2.4,
+    a: 0,
+    paint: 9056039,
+    seed: 204,
+    open: true
+   }
   ],
   props: [
    {
+    id: "boxes",
+    type: "crates",
+    x: 0,
+    z: -1.4,
+    a: 0.1
+   },
+   {
+    id: "lamp",
+    type: "lantern",
+    x: 2.3,
+    z: -0.6,
+    a: 0
+   },
+   {
     id: "sign",
     type: "sign",
-    x: 0,
-    z: 0,
-    a: 0,
+    x: 2.6,
+    z: 0.9,
+    a: -0.2,
     text: "WEST / EAST / DON’T BOTHER"
    },
    {
     id: "hitch",
     type: "hitch",
     x: -2.8,
-    z: 0.8,
-    a: 0.15
+    z: 0.6,
+    a: 0.2
    },
    {
     id: "bench",
     type: "bench",
-    x: 2.8,
-    z: 0.8,
-    a: -0.25
+    x: 3.1,
+    z: 2.0,
+    a: -0.35
    }
   ],
   beasts: [
    {
     kind: "horse",
-    x: -2.6,
+    x: -2.8,
     z: 1.6,
     a: 0.4,
+    r: 0.75,
     coat: "chestnut"
    }
   ],
   paths: [
    [
     0,
-    -2,
+    -1,
     0,
     14,
-    1.3
+    0.8
    ]
   ],
   doings: [

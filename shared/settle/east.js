@@ -5100,162 +5100,17 @@ const stops=[
   ]
  },
  {
-  id: "stop-granite-lookout",
-  size: "stop",
-  kind: "Fire-rangers’ summit knob",
-  on: "bush",
-  name: "Fire-Rangers’ Granite Knob",
-  x: 24210,
-  z: -15150,
-  yaw: 1.52,
-  r: 15,
-  text: "A weathered brass spyglass stands braced beside a granite cairn on the high pine crest overlooking the long eastern bays.",
-  sight: [
-   [
-    0,
-    24,
-    14
-   ],
-   [
-    0,
-    -18,
-    12
-   ]
+  id:'stop-granite-lookout',size:'stop',kind:'Fire-rangers’ summit knob',on:'bush',
+  name:'Fire-Rangers’ Granite Knob',x:24060,z:-15190,yaw:1.52,r:15,
+  text:'A bare granite summit ninety metres above Lake Nipissing with a bolted sighting tripod, a weathered spyglass stand, and a tin fire-log box.',
+  props:[
+   {type:'telescope',x:0,z:0,a:.3},
+   {type:'stones',x:-2,z:2,a:0},
+   {type:'flag',x:3,z:-1,a:0}
   ],
-  props: [
-   {
-    id: "glass",
-    type: "telescope",
-    x: 0,
-    z: 0.4,
-    a: 0.3
-   },
-   {
-    id: "cairn",
-    type: "stones",
-    x: -2.2,
-    z: -0.6,
-    a: 0
-   },
-   {
-    id: "bench",
-    type: "bench",
-    x: 2.4,
-    z: 0.4,
-    a: -0.3
-   }
-  ],
-  paths: [
-   [
-    0,
-    -2,
-    0,
-    10,
-    1.2
-   ]
-  ],
-  doings: [
-   {
-    id: "sweep-glass",
-    do: "turn",
-    x: 0,
-    z: 0.9,
-    y: 1.3,
-    label: "Sweep the brass spyglass over the timber",
-    flag: "swept-granite-knob",
-    lines: [
-     "Green spruce rolls to the horizon without a single thread of wildfire smoke.",
-     "Far south, a bright silver strip of Lake Nipissing flashes between two ridges."
-    ]
-   },
-   {
-    id: "sit-crest",
-    do: "sit",
-    x: 2.4,
-    z: 0.4,
-    label: "Sit on the crest bench and count the eastern bays",
-    needs: "swept-glass",
-    shut: "Sweep the brass spyglass across the timber first so you know which points lie where.",
-    lines: [
-     "From the pine rock you can trace three separate shorelines and a thin ribbon of sawmill smoke far below.",
-     "Mabel taps her ledger against her knee without taking her eyes off the wind line."
-    ]
-   }
-  ],
-  finds: [
-   {
-    id: "ranger-box",
-    x: -2,
-    z: 2,
-    label: "Open the rangers’ tin box",
-    text: "Kept dry under the cairn sit two bags of signal charcoal, a clean herbal poultice, and a strip of trail pemmican.",
-    give: {
-     charcoal: 2,
-     poultice: 1,
-     pemmican: 1
-    }
-   }
-  ],
-  people: [
-   {
-    id: "trenholm",
-    name: "Mabel Trenholm",
-    sex: "f",
-    age: 61,
-    craft: "retired fire ranger",
-    looks: "canvas field jacket, brass compass on a lanyard, keen squinting eyes",
-    temper: "inquisitive",
-    day: [
-     [
-      6,
-      "glass",
-      "scans timber"
-     ],
-     [
-      11,
-      "cairn",
-      "logs smoke"
-     ],
-     [
-      16,
-      "bench",
-      "rests at crest"
-     ],
-     [
-      19,
-      "glass",
-      "watches dusk"
-     ]
-    ],
-    lines: {
-     hello: [
-      "Did you smell cedar smoke on the climb up, or was that just somebody’s lunch fire down by the creek? How dry did the moss look under your boots?",
-      "Can you see the east bay clearly today, or is there haze over Callander?"
-     ],
-     again: [
-      "Back up on the knob so soon? Did you check the western draw through the glass yet?",
-      "Have you noticed how the wind shifts two points north every afternoon around three?"
-     ],
-     evening: [
-      "Isn’t dusk the easiest hour to spot a stray campfire ten miles away? Why do rangers always leave at five?"
-     ],
-     rain: [
-      "Does rain on bare granite not sound like a hundred tin kettles? Are we safe from lightning for a week now?"
-     ],
-     winter: [
-      "Have you ever looked across a frozen lake from ninety metres up? Where else can you see twenty miles of white?"
-     ],
-     known: [
-      "You dipped the flag clean and steady. Did anyone down in the timber wave back?"
-     ],
-     trouble: [
-      "What are you waving that around up here for? Have you forgotten how dry pine needles get in August?"
-     ],
-     about: [
-      "Who else is going to watch the ridges now that the department cut the summer patrol? Would you leave thirty miles of white pine unwatched?"
-     ]
-    }
-   }
+  paths:[[0,-4,0,6,1.1]],
+  finds:[
+   {id:'ranger-box',x:-2,z:2,label:'Open the rangers’ tin box',text:'Kept dry under the cairn sit two bags of signal charcoal, a clean herbal poultice, and a strip of trail pemmican.',give:{charcoal:2,poultice:1,pemmican:1}}
   ]
  },
  {
@@ -5344,18 +5199,22 @@ const stops=[
   beasts: [
    {
     kind: "goat",
-    x: 1.4,
+    x: 2.4,
     z: 0.9,
-    n: 1
+    a: -1.1,
+    r: 0.7,
+    n: 1,
+    coat: "cream",
+    size: 1.2
    }
   ],
   paths: [
    [
     0,
-    -2,
+    -1,
     0,
     12,
-    1.3
+    0.8
    ]
   ],
   doings: [
