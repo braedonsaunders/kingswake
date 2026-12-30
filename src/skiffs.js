@@ -4,6 +4,7 @@ import * as T from 'three'
 import {makeSkiff} from './boats.js'
 import {hull,seats,pull,launch,near,ownId,reachable,shallows,slipOf,landing,whereIs} from '../shared/skiffs.js'
 import {distance} from '../shared/rules.js'
+import {holdTool} from '../shared/kit.js'
 import {pad,cap} from './pad.js'
 // The rowing skiffs, and whoever is in them. The one at the player's own oars is
 // worked out here and told to the lake; all the others are drawn where the lake
@@ -82,6 +83,9 @@ export function makeSkiffs(scene,chart,g,{wave,send}){
    if(m){if(q.under!==undefined)q.yaw+=wrap(m.at.yaw-q.under);q.under=m.at.yaw;place(q,m.at,q.seat)}
    return tell(q)
   }
+  // The client keeps its own tool selection. Stow it as the server does
+  // when taking both oars, including a change of seats out on the lake.
+  if(g.p.tool!=='hands')holdTool(g.p,'hands')
   if(!boat||boat.id!==id){if(!s)return;boat={...launch(s.x,s.z,s.yaw,s.y||0),id,cave:s.cave||(id.startsWith('cave:')?id.split(':')[1]:'')}}
   const open=g.mode==='play',b=boat,yaw=b.yaw,v0=b.vx*sin(yaw)-b.vz*cos(yaw)
   const drive=open&&!g.angling?.active?{fwd:input.fwd,turn:input.right,rush:input.run}:{fwd:0,turn:0}
