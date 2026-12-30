@@ -9,7 +9,14 @@ export function bridgePlan(o){
   const mid=o.long/2
   return {S,kind:'bascule',piers:[9,mid-17,mid+17,o.long-9],depth:.68}
  }
- const kind=o.long>=40&&air>=4?'through':'timber'
+ const kind=o.long>=40&&air>=4?'through'
+  :o.long>=15&&air>=3?'arch'
+  :o.long>=10?'king':'timber'
+ const bays=ceil(o.long/(kind==='arch'?31:15))
+ if(kind==='arch'||kind==='king'){
+  const piers=Array.from({length:bays-1},(_,i)=>(i+1)*o.long/bays)
+  return {S,kind,piers,depth:kind==='arch'?.62:.54,rise:min(air-.75,4.8)}
+ }
  const inset=min(9,o.long*.14)
  return {S,kind,piers:kind==='through'?[inset,o.long-inset]:[],depth:kind==='through'?.68:.55}
 }
@@ -44,6 +51,9 @@ export function liftRoom(o,d,dir,time){
  // Anyone already between the gates has time to get off the deck.
  return distance>=0?distance:Infinity
 }
+// Vertical distance from the road surface to the curved underside.
+export const archSoffit=(o,t)=>-o.depth-o.rise*(1-Math.sqrt(max(0,4*t*(1-t))))
+
 // Each piece is an oriented box in the same convention as a town pier.
 // Carry the underside as well. A low boat can pass where a mast cannot.
 export function obstacles(o){
@@ -63,7 +73,8 @@ export function obstacles(o){
  const count=ceil(o.long/2)
  for(let i=0;i<count;i++){
   const s=(i+.5)*o.long/count,at=bridgePoint(o,s)
-  const h=at.y-o.level-o.depth
+  const t=s/o.long*(o.piers.length+1)%1
+  const h=at.y-o.level+(o.kind==='arch'?archSoffit(o,t):-o.depth)
   piece(s,o.w/2+.15,o.long/count/2,h)
   if(o.kind==='bascule'&&abs(s-o.long/2)<17)boxes.at(-1).leaf=17-abs(s-o.long/2)
  }

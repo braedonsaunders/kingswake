@@ -1,6 +1,6 @@
 import * as T from 'three/webgpu'
 import {Mason,sides} from '../portsMason.js'
-import {bridgePoint} from '../../shared/bridgePlan.js'
+import {bridgePoint,archSoffit} from '../../shared/bridgePlan.js'
 import {reserveAt} from '../../shared/reserves.js'
 
 const {min,max,round,ceil}=Math
@@ -44,16 +44,18 @@ function* floor(b,o,start,end){
   m.box('boardwood',deck[(i*7+o.road)%6],0,-.12,0,o.w,.12,step-.008)
   if(i%64===63)yield
  }
+ const wood=o.kind==='king'
+ const cover=wood?'boardwood':'plain',tint=wood?0x795838:steel
  const count=ceil((end-start)/3.6)
  for(let i=0;i<count;i++){
   const a=start+(end-start)*i/count,z=start+(end-start)*(i+1)/count
-  for(const u of [-.42,0,.42])b.beam('plain',joint,point(o,a,u*o.w,-.34),point(o,z,u*o.w,-.34),.24,.44)
+  for(const u of [-.42,0,.42])b.beam(cover,wood?0x624329:joint,point(o,a,u*o.w,-.32),point(o,z,u*o.w,-.32),.24,.4)
   const m=frame(b,o,a)
-  m.box('plain',steel,0,-o.depth,0,o.w+.42,.48,.24)
+  m.box(cover,tint,0,-o.depth,0,o.w+.42,o.depth-.12,.24)
   for(const f of sides){
    const x=f*(o.w/2-.05)
-   m.box('plain',joint,x,0,0,.135,1.12,.135)
-   for(const [h,w] of [[.13,.2],[.57,.06],[1.08,.1]])b.beam('plain',h===1.08?edge:steel,point(o,a,x,h),point(o,z,x,h),w,w)
+   m.box(cover,tint,x,0,0,.135,1.12,.135)
+   for(const [h,w] of [[.13,.2],[.57,.06],[1.08,.1]])b.beam(cover,!wood&&h===1.08?edge:tint,point(o,a,x,h),point(o,z,x,h),w,w)
   }
  }
 }
@@ -103,12 +105,14 @@ function* through(b,o,start,end){
   yield
  }
 }
-export function* truss(kit,o){
+export function* crossing(kit,o){
  if(o.kind==='bascule')return yield* bascule(kit,o)
  const {b}=kit
  yield* floor(b,o,0,o.long)
+ if(o.kind==='arch')return yield* arch(b,o)
  for(const d of o.piers)pier(b,o,d)
- yield* through(b,o,...o.piers)
+ if(o.kind==='king')king(b,o)
+ else yield* through(b,o,...o.piers)
 }
 export function warmBridges(stage,palette){
  const b=new Mason()
@@ -185,4 +189,36 @@ function* bascule(kit,o){
  const q=frame(b,o,l-3)
  keeper(q,o.w/2+2.1)
  q.box('stone',0xab9e84,o.w/2+2.1,o.level-bridgePoint(o,l-3).y-5,0,2.7,bridgePoint(o,l-3).y-o.level+4.45,3.5)
+}
+// Each masonry bay has a clear opening at the crown. Follow the surveyed
+// deck over it so the springing can meet different heights on either bank.
+function* arch(b,o){
+ const bays=[0,...o.piers,o.long],r=o.w/2
+ for(const d of o.piers)pier(b,o,d)
+ for(let j=1;j<bays.length;j++){
+  const start=bays[j-1],width=bays[j]-start
+  const p=(t,x,h)=>point(o,start+t*width,x,h)
+  for(let i=0;i<20;i++){
+   const t=i/20,u=(i+1)/20,lo=archSoffit(o,t),hi=archSoffit(o,u)
+   const tint=stone[(i+j)%4]
+   for(const f of sides){
+    const x=r*f,a=f>0?t:u,z=f>0?u:t,h=f>0?lo:hi,k=f>0?hi:lo
+    b.face('stone',tint,p(a,x,h),p(a,x,-.1),p(z,x,-.1),p(z,x,k))
+    const X=x+.09*f
+    b.face('stone',i===9||i===10?0xe0cca4:0xc0b199,p(a,X,h),p(a,X,h+.39),p(z,X,k+.39),p(z,X,k))
+   }
+   b.face('stone',0x897e6d,p(t,r,lo),p(u,r,hi),p(u,-r,hi),p(t,-r,lo))
+  }
+  yield
+ }
+}
+function king(b,o){
+ const ends=[0,...o.piers,o.long]
+ for(let i=1;i<ends.length;i++)for(const f of sides){
+  const x=f*o.w/2,mid=(ends[i-1]+ends[i])/2
+  const top=point(o,mid,x,2.42)
+  b.beam('boardwood',0x8f6434,point(o,mid,x,-.44),top,.22)
+  for(const d of [ends[i-1],ends[i]])b.beam('boardwood',0xad8154,point(o,d,x,0),top,.21)
+  frame(b,o,mid).box('plain',joint,x,2.21,0,.32,.23,.45)
+ }
 }

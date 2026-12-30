@@ -1,7 +1,7 @@
 import {opening,bridgeClock} from '../shared/bridgePlan.js'
 import {sceneStage} from './webgpu/stage.js'
 import {stageSet} from './webgpu/stageGoods.js'
-import {warmBridges,truss} from './webgpu/roadBridges.js'
+import {warmBridges,crossing} from './webgpu/roadBridges.js'
 import {snowOn} from './seasonView.js'
 import * as T from 'three'
 import {Mason,sides,iron,brass} from './portsMason.js'
@@ -99,7 +99,7 @@ export function makeWayMarks(scene,chart,palette,renderer){
  warmBridges(stage,palette)
  stopFrames(scene,chart,palette)
  const all=[
-  ...bridges.map(o=>({x:o.x,y:0,z:o.z,a:0,far:900+o.long/2,span:o,build:k=>o.kind==='timber'?bridge(k,o):truss(k,o)})),
+  ...bridges.map(o=>({x:o.x,y:0,z:o.z,a:0,far:900+o.long/2,span:o,build:k=>o.kind==='timber'?bridge(k,o):crossing(k,o)})),
   ...posts.map(p=>({x:p[0],z:p[1],y:null,a:0,far:260,build:k=>finger(k,p)})),
   ...roadStops.map(rs=>({x:rs.x,z:rs.z,y:null,a:rs.a,far:260,build:k=>stopSign(k,rs)}))
  ],live=new Map()
