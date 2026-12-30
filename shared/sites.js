@@ -30,6 +30,7 @@ const echoed=awake.map(e=>({id:'echo.'+e.id,echo:e,x:e.x,z:e.z,y:0,c:cos(e.yaw),
 // entrance sign perpendicular to the road so riders can read it from the saddle.
 export const roadStops=[]
 for(const s of sites){
+ if(s.settle?.wild)continue
  const major=!!(s.land?.big||s.settle||s.way&&!s.land),reach=s.settle?.on==='road'?88:major?65:35
  const road=s.way||s.settle?toRoad(s.x,s.z,reach):null
  if(!road)continue
@@ -243,7 +244,7 @@ export function siteCleared(x,z,pad=0,low=false){
  for(const s of sitesNear(x,z)){
   const p=toLocal(s,x,z)
   for(const o of s.clear){
-   if(low&&o.lawn)continue
+   if(low&&(o.lawn||o.sight))continue
    if(inClear(o,p,o.path?Math.min(pad,.6):pad))return s
   }
  }

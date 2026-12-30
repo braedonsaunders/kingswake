@@ -139,3 +139,11 @@ test('Two riders take different horses even on the same beat',t=>{
  const at=moving(a,world.w.time+3),next=moving(b,world.w.time+3)
  assert.ok(Math.hypot(at.x-next.x,at.z-next.z)>2)
 })
+
+test('A wild place preserves the meadow outside the paths and sight lines',()=>{
+ const paths=[[2,3,4,7,1]]
+ const s=planPlace({id:'flowers',wild:true,sight:[[0,35,8]],size:'stop',paths,props:[{type:'sign',custom:'doors',x:0,z:0}]})
+ planWonders(s)
+ assert.deepEqual(s.dirt,paths)
+ assert.deepEqual(s.clear,[{x0:0,z0:35,x1:0,z1:0,r:4,sight:true}])
+})

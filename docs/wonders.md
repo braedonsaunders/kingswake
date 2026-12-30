@@ -34,3 +34,7 @@ doings:[
 Turn the fish or the steamer broadside to the approach. Leave a sight line down the last stretch of path. The props make a clearing around themselves, but branches can hang over the path. If you rotate a prop, its built-in prompts turn with it. Additional doings use place coordinates. Include the full approach and every prompt inside the place radius.
 
 Use the usual settlement region imports. The plan assigns mark IDs as `do.` plus the doing ID. Replies and sound travel as site events. Lake counts are in `w.province.sites.state[place.id+'.do.'+doing.id]`. Each traveller's own counts live in the save only. A verb with no special movement uses the same cost, memory, sound and answer rules as the others.
+
+## Paths through the bush
+
+Set `wild:true` on the place to leave the trees, flowers, ponds and rocks alone, apart from the paths you draw. There is no automatic lawn, approach sign or roadside clearing. Use `sight:[[0,35,8],[-24,12,4]]` on any place for views to the middle. Each entry is a local x, z and **full width** in metres. It keeps trunks and boulders out, makes no track and leaves low growth alone. Allow a few extra metres for overhanging branches.
