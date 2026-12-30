@@ -128,19 +128,24 @@ export function crewTags(g){
       if(foes.some(e=>e.d<d&&Math.abs(e.x-x)<e.r&&head+21>e.top&&head<e.bottom)){
        keep.delete(o.id);continue
       }
-      let y=head
-      // Let the edge of a name clear a nearer hat without losing
-      // the little shield above the person standing beside it.
-      for(const e of foes)if(e.d<d&&Math.abs(e.x-x)<e.r+68&&y>e.top-20&&y-34<e.bottom)y=e.top-20
+      let y=head,pin=x<70?0:x>innerWidth-70?100:50
+      // At close quarters put the name beside the nearer shoulder.
+      // Lifting it above a tall hat can put it half a screen away.
+      for(const e of foes)if(e.d<d&&Math.abs(e.x-x)<e.r+68&&head>e.top-20&&head-34<e.bottom){
+       if(head-e.top<24)y=min(y,e.top-20)
+       else pin=e.x>x?100:0
+      }
+      const centre=x+(50-pin)*1.25
       // Keep names apart in a tight knot. The little tick stays over its owner.
       for(let i=0;i<placed.length;i++){
        const p=placed[i]
-       if(Math.abs(x-p.x)<132&&Math.abs(y-p.y)<35){y=p.y-36;i=-1}
+       if(Math.abs(centre-p.x)<132&&Math.abs(y-p.y)<35){y=p.y-36;i=-1}
       }
       y=max(40,y)
-      placed.push({x,y})
+      placed.push({x:centre,y})
+      t.el.style.setProperty('--pin',pin+'%')
       t.el.style.setProperty('--lift',Math.round(head-y)+'px')
-      t.el.style.transform=`translate(${Math.round(x)}px,${Math.round(y)}px) translate(-50%,-100%)`
+      t.el.style.transform=`translate(${Math.round(x)}px,${Math.round(y)}px) translate(-${pin}%,-100%)`
       continue
      }
      const top=air&&v.y>.60&&Math.abs(v.x)<.32
