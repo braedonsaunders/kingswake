@@ -506,6 +506,9 @@ export async function province(renderer,chart,g,api){
    shadowFrom.copy(camera.position)
   }
   g.renderScale=adapt(dt,g.mode)
+  // Low has no temporal reconstruction. Use the full Low canvas for
+  // a conversation so a one-pixel eyelid survives the final filter.
+  if(quality==='low'&&g.mode==='dialog'&&(g.talking||g.parley?.busy)&&!g.view.chosen())g.renderScale=1
   g.workshop?.draw(scene,camera)
   if(g.angling&&!g.angling.ready&&g.players.some(p=>p.fishing&&p.id!==g.p.id)){
    anglingLoad??=g.angling.fetch().catch(()=>{anglingLoad=null})

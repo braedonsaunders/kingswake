@@ -781,7 +781,7 @@ export function makeHands() {
     scene.position.set(-(slip?.r||0)*.64*duck-.35*calm,-.65*duck-1.15*calm,-1.5*calm);
     scene.rotation.z=(slip?.r||0)*duck*.18;
     trace(grip,glow,model);
-    support.scale.x=support.scale.z=arm.scale.x=arm.scale.z=isGun(equipped)?.8:.85
+    support.scale.x=support.scale.z=arm.scale.x=arm.scale.z=isGun(equipped)?.8:1
     if(!isBow&&!isGun(equipped)){
       pivot.copy(free?heels.open:wrist).applyQuaternion(grip.quaternion).add(grip.position);
       reach(arm,pivot,x+1.53,-3.28-6.2*lower,-2.89,free?null:grip.quaternion,1,slash?1.56:.95);
