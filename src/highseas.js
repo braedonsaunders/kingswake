@@ -66,7 +66,7 @@ export async function highSeas(scene,chart,quality='balanced',renderer){
  const banks=floodMask(chart,u)
  const cuts=excavations(chart,u)
  const landing=harbour(scene,chart,u,quality)
- const hits=strikes(u),trails=makeTrails(renderer,quality,u,field.wave)
+ const hits=strikes(u),trails=makeTrails(renderer,quality,u,field.worldWave)
  const trail=sternWake(u,trails),hold=holdMask(u)
  Object.assign(u,iceUniforms())
  const roofs=overhead(renderer,scene,u),drops=spray(scene,u,quality,field.wave,chart)
@@ -81,13 +81,17 @@ export async function highSeas(scene,chart,quality='balanced',renderer){
  surface.receiveShadow=true
  surface.renderOrder=-10
  scene.add(surface)
- const rafts=iceRafts(scene,chart,quality,lightUniforms().kwGrain.value);let hulls,who
+ const rafts=iceRafts(scene,chart,quality,lightUniforms().kwGrain.value);let hulls,who,previous
  const lie=(hull,size,x,z)=>hulls(who,hull,size,x,z)
  function update(dt,camera,g,helm){
   who=helm;hulls??=makeIceHulls(g)
-  const air=windAt(g.w?.time??0)
+  const t=g.w?.time??g.clock,air=windAt(t)
+  // A slow frame, a menu and a paused lake all have different frame
+  // deltas. Only elapsed lake time moves a drop or ages a wake.
+  const elapsed=t-previous
+  previous=t
+  dt=elapsed>=0&&elapsed<=2?elapsed:0
   rafts(camera,ice.update(dt,g.w,camera,air,lie))
-  const t=g.clock
   material.remember(camera.position,dt)
   u.time.value=t%256
   const {x,y,z}=camera.position
@@ -99,7 +103,7 @@ export async function highSeas(scene,chart,quality='balanced',renderer){
   mist.visible=!wet&&y<32
   if(wet)camera.layers.enable(1)
   else camera.layers.disable(1)
-  const energy=sky.update(dt,camera,g.w?.time??t,helm,g.roofed||g.walker?.cave)
+  const energy=sky.update(dt,camera,t,helm,g.roofed||g.walker?.cave)
   // Drops follow the same gust as the trees and the canvas. The
   // waves underneath them take much longer to answer a wind shift.
   const force=Math.max(u.storm.value,T.MathUtils.smoothstep(air.speed,12,20))
@@ -107,7 +111,7 @@ export async function highSeas(scene,chart,quality='balanced',renderer){
   mirror(camera)
   shoals(camera.position,t)
   u.calm.value=still_(camera.position)
-  field.update(dt,camera,t,helm,energy,g.w?.time??t,!!g.p?.firstWatch)
+  field.update(dt,camera,g.clock,helm,energy,t,!!g.p?.firstWatch)
   banks(camera)
   cuts(camera)
   landing(camera)

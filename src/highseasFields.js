@@ -283,8 +283,8 @@ export function waveTrain(chart,quality,u,fft){
  let cx=0,cz=0,time,exposure=1,stamp
  function update(dt,camera,t,helm,energy,world=t,first=false){
   const {x,z}=camera.position
-  const jump=time===undefined||(x-cx)**2+(z-cz)**2>40000||Math.abs(t-time)>2
-  const air=lake?.update(camera,t,world,first)
+  const jump=time===undefined||(x-cx)**2+(z-cz)**2>40000||Math.abs(world-stamp)>2
+  const air=lake?.update(camera,world,first)
   const heading=air?.yaw??helm.wind??1.87
   wind.set(sin(heading),-cos(heading))
   coast.follow(x,z);bed.follow(x,z);trees.follow(x,z,jump)
@@ -312,7 +312,12 @@ export function waveTrain(chart,quality,u,fft){
   lee?.update(x,z,wind)
   time=t;cx=x;cz=z
  }
+ // Older hull callers ask for a lead relative to their animation
+ // clock. Convert only that offset. Wakes already use lake seconds.
  function wave(x,z,t=time){
+  return worldWave(x,z,stamp+(t-time))
+ }
+ function worldWave(x,z,t=stamp){
   if(time===undefined)return 0
   const dx=x-cx,dz=z-cz,r=Math.hypot(dx,dz)
   // Match the grid's distance filter. At long range, waves shorter
@@ -324,7 +329,7 @@ export function waveTrain(chart,quality,u,fft){
   if(river){
    for(const {q,omega,k} of waves){
     if(r*k>=111)break
-    const a=dx*q.x+dz*q.y+q.z-omega*(t-time)
+    const a=dx*q.x+dz*q.y+q.z-omega*(t-stamp)
     const v=sin(a)
     y+=q.w*(1-smoothstep(r*k,36,111))*(v+.09*(2*v*v-1))
    }
@@ -342,7 +347,7 @@ export function waveTrain(chart,quality,u,fft){
  }
  // The ear and the hull use the same fetch and the same lee.
  if(lake)wave.height=(x,z)=>time===undefined?0:lake.height(x,z)*lee.sample(x,z)
- return {update,wave}
+ return {update,wave,worldWave}
 }
 
 // Where the shoreline was excavated, sample the edited floor on the same

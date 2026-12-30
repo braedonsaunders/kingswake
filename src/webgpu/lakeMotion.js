@@ -16,7 +16,7 @@ export function lakeMotion(chart,quality,u,fft){
   spectrum:{value:fft.texture},axes:{value:axes},seaPower:{value:0},whiteWind:{value:0},sets:{value:0},swash:{value:new T.Vector4()}
  })
  let clock,phase,sets,lastX,lastZ
- function update(camera,t,world,first=false){
+ function update(camera,world,first=false){
   const {x,z}=camera.position,wind=weather(world)
   field.update(x,z,Math.floor(world*2)/2,undefined,first)
   const sea=field.sample(x,z,true)
@@ -34,7 +34,7 @@ export function lakeMotion(chart,quality,u,fft){
   grid.place(x,z)
   // Integrate fine relief over a short exposure when flying. A cut
   // between views has no exposure along the intervening path.
-  const d=hypot(x-lastX,z-lastZ),dt=t-clock
+  const d=hypot(x-lastX,z-lastZ),dt=world-clock
   u.sweep.value=d<15&&dt>0?min(.57,d/(120*dt)):0
   lastX=x;lastZ=z
   // A common clock keeps the front of a breaker in the same place
@@ -44,9 +44,9 @@ export function lakeMotion(chart,quality,u,fft){
   u.sets.value=sets
   u.swash.value.set(phase,omega,(x*.13+z*.21)%(tau*5),(x*.72-z*.46)%tau)
   rockWash(sea,u)
-  fft.update(world,clock==null?0:t-clock,undefined,wind)
+  fft.update(world,clock==null?0:dt,undefined,wind)
   hull.update(world,wind)
-  clock=t
+  clock=world
   return {...wind,speed:sea.speed}
  }
  function sample(x,z,t,shore){
