@@ -1,9 +1,15 @@
 import * as T from 'three/webgpu'
 import {Fn,If,Loop,ivec2,vec2,vec3,vec4,float,mat4,mix,smoothstep,texture,textureLoad,uniform,renderGroup,
- screenCoordinate,screenSize,uv,materialReference} from 'three/tsl'
+ screenCoordinate,screenSize,uv,materialReference,positionWorld} from 'three/tsl'
 import {row,lightData,dither,rim} from './lightField.js'
 import {place} from './lightSurface.js'
 import {shadowCache} from './lightShadowCache.js'
+
+// Each cascade keeps its own projection binding. With a shared camera
+// uniform a recorded near draw could replay the far camera's projection.
+function projection(){
+ return {casters:new WeakMap(),clip:uniform(new T.Matrix4()).setGroup(renderGroup)}
+}
 
 const size=2048
 function target(){
@@ -57,10 +63,11 @@ function filter({near,far,matrix,settings},at,normal){
 }
 
 class Caster extends T.NodeMaterial{
- constructor(source){
+ constructor(source,clip){
   super()
   this.side=source.shadowSide??[T.BackSide,T.FrontSide,T.DoubleSide][source.side]
   this.fog=this.colorWrite=false
+  this.sunClip=clip
   this.kw=source.kw
   this.alphaTest=source.alphaTest
   this.map=source.map
@@ -79,6 +86,9 @@ class Caster extends T.NodeMaterial{
    return vec4(1)
   })()
  }
+ setupModelViewProjection(){
+  return this.sunClip.mul(vec4(positionWorld,1))
+ }
  setupPosition(builder){
   place(this.kw)
   return super.setupPosition(builder)
@@ -94,7 +104,8 @@ function camera(light,half,depth){
 }
 
 export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=128,depth=222}={}){
- const near=target(),far=target(),wide=new T.DirectionalLight(),extra=new Set(),casters=new WeakMap()
+ const near=target(),far=target(),wide=new T.DirectionalLight(),extra=new Set()
+ const local=projection(),remote=projection()
  const movers=new WeakSet(),close=shadowCache(near,movers),distant=shadowCache(far,movers)
  const matrix=uniform(new T.Matrix4()).setGroup(renderGroup)
  const settings=uniform(new T.Vector3()).setGroup(renderGroup)
@@ -116,6 +127,8 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
   light.position.copy(centre).addScaledVector(sun,back)
   light.updateMatrixWorld();light.target.updateMatrixWorld()
   light.shadow.updateMatrices(light)
+  const c=light.shadow.camera,view=light===wide?remote:local
+  view.clip.value.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse)
  }
  // The depth row of an orthographic projection points away from the sun.
  // Check what was actually drawn, even if the last pass was deferred.
@@ -148,7 +161,7 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
   shadow.camera.layers.mask=eye.layers.mask
   shadow.camera.sunEye=eye
   renderer.setRenderTarget(target)
-  const cache=light===wide?distant:close
+  const cache=light===wide?distant:close,{casters,clip:sunClip}=light===wide?remote:local
   cache.draw(renderer,scene,light,(stage,clear,accept)=>{
    shadow.camera.stageShadow=stage
    renderer.autoClear=clear
@@ -160,7 +173,7 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
     let m=casters.get(source)
     if(!m||m.sourceVersion!==source.version){
      if(m)m.dispose()
-     m=new Caster(source);m.sourceVersion=source.version
+     m=new Caster(source,sunClip);m.sourceVersion=source.version
      casters.set(source,m)
     }
     m.map=source.map;m.alphaMap=source.alphaMap;m.alphaTest=source.alphaTest

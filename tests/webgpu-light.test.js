@@ -109,7 +109,7 @@ test('Each cascade restores its own still depth and redraws only moving casters'
  const renderer=new T.WebGPURenderer({canvas:{width:32,height:32}})
  const scene=new T.Scene(),eye=new T.PerspectiveCamera(),shadow=gpu.sharedLight(renderer).shadows
  const sun=new T.Vector3(1,2,3).normalize(),p=new T.Vector3()
- const {near,far}=shadow.maps,draws=[],copies=[]
+ const {near,far}=shadow.maps,draws=[],copies=[],clips=new Map()
  function mesh(name){
   const m=new T.Mesh(new T.BoxGeometry(),new T.MeshStandardMaterial())
   m.name=name;m.castShadow=true;scene.add(m)
@@ -125,10 +125,14 @@ test('Each cascade restores its own still depth and redraws only moving casters'
   world.updateMatrixWorld()
   for(const m of world.children)visit(m,world,camera,m.geometry,m.material)
  }
- renderer.renderObject=(m,world,camera)=>{
+ renderer.renderObject=(m,world,camera,g,material)=>{
+  clips.set(camera,material.sunClip)
   draws.push([renderer.getRenderTarget()===near?'near':'far',m.name,camera.stageShadow,renderer.autoClear])
  }
  shadow.follow(p,sun);shadow.draw(scene,eye)
+ assert.equal(clips.size,2)
+ assert.equal(new Set(clips.values()).size,2)
+ for(const [camera,clip] of clips)assert.ok(clip.value.equals(new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)))
  const initial=draws.splice(0)
  assert.deepEqual(initial,['near','far'].flatMap(k=>[[k,'wall','static',true],[k,'boat','static',true],[k,'leaf','skip',false]]))
  const [[src,a],[dst,b]]=copies.splice(0)
