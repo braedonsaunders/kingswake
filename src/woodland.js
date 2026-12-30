@@ -6,6 +6,7 @@ import {sceneStage} from './webgpu/stage.js'
 import {cards} from './woodlandCards.js'
 import {grove} from './woodlandStage.js'
 import * as T from 'three'
+import {uniform} from 'three/tsl'
 import {canopyLimits} from './canopy.js'
 import {plate} from './foliage.js'
 import {groveOrigin} from '../shared/grove.js'
@@ -117,7 +118,7 @@ export function* woodland(scene,chart,quality='balanced',renderer,water){
  const map=plate('portraits')
  const reach=quality==='low'?66:quality==='high'?165:128
  const tracks=trail()
- const clock={time:{value:0},contact:{value:new T.Vector3()},grassRange:{value:new T.Vector3(0,0,quality==='low'?0:quality==='high'?15:12.5)}}
+ const clock={time:{value:0},flight:uniform(0),contact:{value:new T.Vector3()},grassRange:{value:new T.Vector3(0,0,quality==='low'?0:quality==='high'?15:12.5)}}
  clock.swath=swath()
  clock.paws={value:Array.from({length:4},()=>new T.Vector3())}
  clock.heading={value:new T.Vector2(1,0)}
@@ -374,6 +375,10 @@ export function* woodland(scene,chart,quality='balanced',renderer,water){
   stage.show(close.visible)
   const start=performance.now()
   const delta=(x-lastX)**2+(z-lastZ)**2
+  // A flight can cross a whole bough between pictures. Let the fine
+  // needles return gradually as the camera comes to rest.
+  const travel=flying&&delta<Infinity?T.MathUtils.smoothstep(Math.sqrt(delta),.12,1.9):0
+  clock.flight.value=Math.max(travel,clock.flight.value-dt*5)
   if(delta>1e-5&&delta<4){const w=clock.walk.value,l=Math.sqrt(delta),k=Math.min(1,l*2.2);w.set(w.x+((x-lastX)/l-w.x)*k,w.y+((z-lastZ)/l-w.y)*k);const n=w.length();n>.01?w.divideScalar(n):w.set((x-lastX)/l,(z-lastZ)/l)}
   const sprint=!helm?.ashore&&delta>6.25&&delta<1600
   lastX=x;lastZ=z

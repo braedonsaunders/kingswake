@@ -343,7 +343,11 @@ export function shoreMaterial(pit,roads,sky,tiles){
    distant.assign(mix(distant,field_.mul(add(.8,mul(.35,mid.g))),crop))
    const wide_=max(1.7,fwidth(near.z).mul(.8)).toVar()
    distant.assign(mix(distant,vec3(.235,.185,.125),crop.mul(sub(1,smoothstep(wide_.mul(.8),wide_.mul(1.7),road))).mul(min(1,div(2.6,wide_)))))
-   distant.assign(mix(distant,grassLight.mul(mix(vec3(.17,.185,.055),vec3(.25,.215,.085),mid.b)),lea.mul(.9)))
+   // From above the open meadow breaks into swathes between the groves.
+   // Keep the brighter grass underfoot and the crop lots distinct.
+   const meadowLight=grassLight.mul(mix(vec3(.17,.185,.055),vec3(.25,.215,.085),mid.b))
+   const glades=smoothstep(.29,.7,cover.r.mul(.41).add(vast.g.mul(.34),broad.r.mul(.25)))
+   distant.assign(mix(distant,meadowLight,lea.mul(mix(.9,mix(.22,.56,glades),above))))
    distant.assign(mix(distant,mix(vec3(.155,.135,.055),vec3(.095,.115,.04),smoothstep(.4,.6,mid.b)).mul(add(.7,mul(.6,mid.r))),mire))
    // On the high shield pines fill the gaps between the distant crowns.
    // Keep the pale granite lip and steep faces bare.
