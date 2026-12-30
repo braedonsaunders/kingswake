@@ -32,6 +32,26 @@ export const replies={
 }
 const gear={musket:'Shall I put wheels on it?',hat:'I shall have to go to church twice.',rusty:'The handle is as good as ever.'}
 export const gearReply=key=>gear[key]
+const fittings={
+ quilt:'I could sleep standing up.',
+ hide:'It squeaks when I breathe.',
+ fur:'Now bring on February.',
+ mail:'Hear that? That’s me nodding.',
+ lakeguard:'I’ll need a proper salute.',
+ stove:'Where does the coal go?',
+ moose:'I’ll go sideways through the door.',
+ voyageur:'All I need now is a canoe.',
+ iceroad:'I can feel my toes again.',
+ diver:'Can you hear me in here?',
+ keeper:'I’ll take the first watch.',
+ trophy:'I feel like first prize.',
+ parade:'Nobody sit on my tails.',
+ sturgeon:'Do I swim upstream now?',
+ goaler:'Take your best shot.',
+ dairyman:'The cows will know me now.',
+ other:'A little snug. I’ll manage.'
+}
+export const tryOnReply=make=>Object.hasOwn(fittings,make)?fittings[make]:fittings.other
 const watch={
  pump:'flood',douse:'fire',blaze:'fire',bandage:'damage',repair:'damage',caulk:'damage',patch:'damage',carpenter:'damage',
  sponge:'guns',load:'guns',runout:'guns',powder:'guns',gun:'guns',gunner:'guns',
@@ -82,6 +102,8 @@ export function reply(p,c,heard){
 }
 export function* peopleScript(){
  yield* cityScript()
+ for(const [key,text] of Object.entries(fittings))for(const voice of [...crewCast,'folk-1','folk-2','folk-3','folk-4','folk-5','folk-6','qc-maude'])
+  yield {id:'fit-'+key,text,voice,role:'fitting'}
  for(const [key,text] of Object.entries(gear))for(const voice of [...crewCast,'folk-1','folk-3','folk-5','folk-6'])
   yield {id:'gear-'+key,text,voice,role:'crew or settler'}
  for(const [heap,lines] of Object.entries(replies))for(const [i,text] of lines.entries())
