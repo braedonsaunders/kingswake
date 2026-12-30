@@ -3661,5 +3661,237 @@ export default [
     again:['The trimmed wick catches clean without a flicker, steady enough to mark the ridge through fog.'],
     night:['A clean yellow eye lifts above the black highland pines, visible for miles across the south bush.']}
   ]
+ },
+ {
+  id:'ice-hut-hamlet',size:'cluster',kind:'Barrel-lashed ice-hut hamlet',on:'water',floating:true,
+  name:'The Spring-Refuser Ice-Hut Hamlet',x:-3200,z:-2800,y:.56,yaw:.18,r:30,view:1550,
+  text:'Four brightly painted cedar ice-fishing shanties that refused to haul off before spring thaw, now lashed onto yellow flotation barrels and timber catwalks five kilometres west of Iron Island. Wooden sleigh runners still drip green lake-weed beneath every floor, stove smoke curls over summer waves, and Iron Island’s magnetic ore keeps a giant brass weather-vane needle twitching east atop a crooked spruce mast.',
+  decks:[
+   {x:0,z:0,w:7.8,d:7.8,y:0},
+   {x:0,z:6.1,w:4.4,d:5.0,y:-.14},
+   {x:-5.3,z:.4,w:3.4,d:2.4,y:0},
+   {x:-8.4,z:.2,w:4.4,d:5.0,y:0},
+   {x:0,z:-5.2,w:2.8,d:3.2,y:0},
+   {x:0,z:-8.6,w:5.8,d:4.4,y:0},
+   {x:5.3,z:.4,w:3.4,d:2.4,y:0},
+   {x:8.4,z:.2,w:4.4,d:5.0,y:0},
+   {x:-4.6,z:-4.6,w:3.2,d:2.2,y:0},
+   {x:-7.6,z:-6.4,w:4.2,d:4.0,y:0}
+  ],
+  beacons:[
+   {x:2.9,z:-2.8,y:10.9,colour:0xffc966,size:17,night:true,far:true,reach:1650},
+   {x:-1.8,z:8.1,y:2.4,colour:0xffaa50,size:4.6,night:true,flame:true},
+   {x:1.8,z:8.1,y:2.4,colour:0xffaa50,size:4.6,night:true,flame:true},
+   {x:0,z:-8.1,y:2.1,colour:0xff8f3d,size:4.2,night:true,flame:true}
+  ],
+  buildings:[],
+  props:[
+   {id:'ice-hut-hamlet',type:'raft',custom:'ice-hut-hamlet',x:0,z:0,a:0,fixed:true}
+  ],
+  paths:[
+   [0,8.1,0,-7.4,1.5],
+   [-7.0,.4,7.0,.4,1.4],
+   [-1.8,-1.8,-6.4,-5.4,1.3]
+  ],
+  finds:[
+   {
+    id:'runner-grease-tin',x:7.0,z:1.5,y:.5,
+    label:'Pry open Ernie’s runner-grease tin',
+    text:'A dented lard pail packed with tallow, four silver dollars saved for December axle bolts, a bottle of lamp oil, and a pencilled note: DO NOT WASH THE ASH RUNNERS. WINTER COMES FAST.',
+    give:{gold:4,oil:1}
+   }
+  ],
+  doings:[
+   {
+    id:'iron-dip-reel',do:'work',x:.4,z:-.2,reach:3.6,fixed:true,sound:'creak',
+    label:'Crank the brass dip-reel and sight the crazy-compass mast',
+    pair:{
+     kind:'work',stateKey:'reel',wait:10,reach:8,leave:9,
+     resident:'nora',residentName:'Nora Lindqvist',
+     verb:'work the magnetic dip-reel and compass lanyard with',
+     solo:'heave the brass dip-reel with Nora Lindqvist',
+     secs:22,soloSecs:7,sound:'bell-ship',
+     tale:'ice-hut-lodestone-haul',keep:'ice-hut-lodestone',good:'ore',
+     waitMsg:'Steadying the brass dip-reel over the summer ice-hole. Waiting up to {wait} s for a second hand on the compass-mast lanyard, or press again to {solo}.',
+     hostMsg:'You wind the brass dip-reel smooth and steady while {partner} hauls the iron mast lanyard taut against Iron Island’s pull! The giant red needle locks dead east, a weed-wrapped lump of Nipissing magnetite breaks the square floor-hole with two fishhooks stuck to its belly, and Nora lets you keep the Iron Island Pocket Lodestone!',
+     guestMsg:'You haul the compass-mast lanyard tight just as {partner} cranks the brass dip-reel up through the open floor-hole! The crazed weather-vane steadies dead east toward Iron Island, a heavy black magnetite stone clears the boards dripping lake-weed, and Nora presses an Iron Island Pocket Lodestone into your palm!',
+     bonusLine:'Clovis grudgingly tosses a lump of raw bottom iron into your pack for keeping the line clear of his yellow barrels.',
+     soloMsg:'You and Nora Lindqvist heave together on the brass dip-reel while the red vane overhead spins wild toward Iron Island. Halfway up the iron plumb-line snags a barrel hoop and slips back down; Nora says it takes two live hands, one cranking the reel and one steadying the mast lanyard, to bring the heavy lodestone clear.'
+    },
+    lines:[
+     'The brass drum chatters as iron wire drops straight through the open floor-hole into fourteen metres of dark lower-lake water.',
+     'Overhead the red compass needle twitches east toward Iron Island like a setter sniffing partridge.'
+    ]
+   },
+   {
+    id:'fish-icehole',do:'work',x:-1.4,z:.7,reach:2.8,fixed:true,sound:'water',
+    label:'Jig a winter tip-up through the open floor-hole',
+    lines:[
+     'You drop a red-beaded winter spoon through a square ice-hole into warm open July water. A yellow perch rises, examines your snow-boot toes through the hole, and leaves in disgust.',
+     'The birch tip-up flag snaps upright! You haul hand over hand and bring up a rusted sardine tin welded tight to a sliver of Iron Island ore.',
+     'Clovis watches from under his fur-flap cap and nods once: see, same depth as February, only the augering goes quicker.'
+    ]
+   },
+   {
+    id:'read-thaw-board',do:'read',x:-2.4,z:3.0,reach:3.0,fixed:true,
+    label:'Read the crossed-out thaw notice',
+    lines:[
+     'Thick white letters once announced ICE STILL SAFE. Someone painted a red tar stripe through ICE and lettered BARRELS STILL SAFE underneath in bright mustard.',
+     'Pencilled along the bottom edge in Clovis Gauthier’s cramped fist: Spring is a rumour put about by shore boat-sheds. Our runners stay greased till December.'
+    ]
+   },
+   {
+    id:'warm-stove-coffee',do:'drink',x:0,z:-7.6,reach:3.0,fixed:true,sound:'fire',
+    label:'Pour a tin mug from Nora’s potbelly stove',
+    lines:[
+     'Black chicory coffee hot enough to blister paint, brewed over split birch while summer waves slap yellow barrels six inches beneath the floorboards.',
+     'Nora slides the enamel pot back over the glowing firebox grate: strong enough to float a ten-penny nail, and cheaper than rowing five miles to Harrow Cove.'
+    ]
+   }
+  ],
+  people:[
+   {
+    id:'clovis',name:'Clovis Gauthier',sex:'m',age:64,craft:'ice-hut elder',
+    looks:'red-plaid Mackinaw wool coat left unbuttoned over flannel, fur-flap trapper cap pushed high on his brow, rubber swamp boots, wooden tip-up stick in hand',temper:'stubborn',
+    day:[[6,[-1.5,.9],'watches the floor-hole'],[11,[-6.8,.8],'checks the red hut lashings'],[15,[-1.1,-7.2],'warms coffee by the stove'],[19,[-1.5,.9],'jigs by lantern light'],[22,[-6.8,.8],'tests the barrel ropes']],
+    trade:{sells:{fish:18,oil:32,wood:14},buys:{spirit:42,cloth:38,peg:24}},
+    lines:{
+     hello:[
+      'Keep your boots off the red paint. We are not moving ashore just because the lake had a warm week.',
+      'Clovis Gauthier. Four winter shanties, twenty-eight yellow barrels, and not one cent of shore-lease paid since March.',
+      'You laugh at the wooden runners underneath. Laugh again in January when you are dragging your shack out from scratch and we are already parked over the deep hole.'
+     ],
+     again:[
+      'Still here, still floating, still waiting for the wind to turn north. That harbour-master owes me a bottle of rye if we last till frost.',
+      'Step light near the centre hole. Ernie swapped two oak barrels out before breakfast and the boards still sit a fraction lively.'
+     ],
+     evening:[
+      'Lanterns are up on the mast and Nora has the stove roaring. Tell me where else on Nipissing you get a stove fire and a cool lake breeze in the same chair.'
+     ],
+     rain:[
+      'Corrugated tin beats a spruce bough every time. Sit on a pail and wait it out.'
+     ],
+     winter:[
+      'Ha! Told every last man in Harrow Cove! Now watch who has the best corner of the ice without lifting a crowbar.'
+     ],
+     known:[
+      'You do not lecture a man about his barrels. I respect that. Take fair prices on fish and lamp oil.'
+     ],
+     trouble:[
+      'Put that iron away before you knock a bung out of my starboard puncheon!',
+      'Start trouble on a barrel raft and we untie your skiff while you are still blinking.'
+     ],
+     about:[
+      'In April the ice got soft three weeks early and the township sent a tug to tell us off. Ernie happened to have twenty-eight empty vinegar barrels in the barge, so we lashed the runners right across them and stayed put.',
+      'The red shanty is mine. Built her in eighty-seven out of cedar fence rails and she has not missed a winter or a summer since.'
+     ]
+    }
+   },
+   {
+    id:'nora',name:'Nora Lindqvist',sex:'f',age:52,craft:'stove-shanty cook',
+    looks:'knitted teal cardigan, waxed canvas apron over dark wool skirt, brass pocket compass hung on a leather bootlace around her neck',temper:'dry',
+    day:[[6,[.8,-7.4],'stokes the potbelly stove'],[11,[2.2,-2.1],'reads the crazy compass mast'],[15,[.8,-7.4],'simmers pickerel chowder'],[19,[1.2,5.2],'hangs the landing lamps'],[22,[.8,-7.4],'banks the stove coals']],
+    trade:{sells:{chowder:26,oil:30,tools:48},buys:{fish:22,ore:36,wedge:28}},
+    lines:{
+     hello:[
+      'Coffee is on the back lid, chowder is on the front, and yes, the men know it is summer. Do not waste your breath reminding them.',
+      'Nora Lindqvist. I keep the stove shanty dry and the bait pails topped. Out here nobody drops by uninvited to borrow my skillet.',
+      'Look up at that brass vane on the mast. Five kilometres east sits Iron Island, solid magnetic ore under the pines, and it pulls every needle on this raft crooked.'
+     ],
+     again:[
+      'Back across the empty basin? Grab a friend and work the brass dip-reel with me; two live hands steady the mast lanyard and haul the real magnetite lumps off the mud.',
+      'Clovis tried to tell a passing steamer yesterday that this was just very thin black ice. The captain nearly choked on his whistle.'
+     ],
+     evening:[
+      'Our mast lamp shows clear across four miles of open lower lake once the sun drops. Half the skiffs out here steer by it now.'
+     ],
+     rain:[
+      'Step under the mustard porch and pull up a birch round. The firebox dries wool socks in ten minutes.'
+     ],
+     winter:[
+      'When the water finally locks hard around the barrels, Clovis is going to be unbearable until May.'
+     ],
+     known:[
+      'Good steady hands on the reel. Help yourself to a mug anytime, and I pay honest coin for raw iron ore.'
+     ],
+     trouble:[
+      'Do not wave steel near my stove pipe or I will pour cold minnow water down your collar.',
+      'We live on floating barrels, friend. Keep your temper on dry land.'
+     ],
+     about:[
+      'My husband built the mustard shanty wide enough for a real cast-iron stove because he hated cold beans. When the ice melted out from under us, I figured the soup tasted just as good over fourteen metres of blue water.',
+      'If two of you work the dip-reel and the compass lanyard together, the needle stops dancing long enough to pull iron curios straight off the shoal.'
+     ]
+    }
+   },
+   {
+    id:'ernie',name:'Ernie Pottle',sex:'m',age:41,craft:'barrel-lasher',
+    looks:'yellow oilskin bibs rolled to the calves, faded red wool tuque, coil of tarred hemp over one shoulder, tin bailer clipped to his belt',temper:'cheerful',
+    day:[[6,[6.9,.6],'checks the blue hut barrels'],[10,[-1.6,2.8],'touches up the thaw board'],[14,[-6.4,-4.9],'tightens the catwalk cribbing'],[18,[6.9,.6],'greases the ash runners'],[22,[-1.6,2.8],'checks the mooring bollards']],
+    lines:{
+     hello:[
+      'Morning! Notice how level she rides? Secret is alternating fat vinegar barrels with tight cedar hoops and never letting Clovis stack firewood all on one side.',
+      'Ernie Pottle, chief flotation engineer and runner-greaser. Folks think wooden sleigh runners look daft in summer, right up till freeze-up hits and we glide off first try.',
+      'If you hear a dull hollow thump under your heels, do not panic. That is just Barrel Number Nine saying hello to a west swell.'
+     ],
+     again:[
+      'Added two fresh lashings on the Perch Palace this morning! She barely dips an inch when Babe leans over with his bucket.',
+      'Check my lard pail over by the blue hut porch if you need runner tallow. Well, mostly tallow. Maybe a few coins I hid from card night.'
+     ],
+     evening:[
+      'Best part of twilight is watching the reflections of all four painted shanties wobble in the swells. Looks like a little carnival drifted off shore.'
+     ],
+     rain:[
+      'Free fresh-water rinse for the barrel hoops! Keeps the cedar swollen tight as a drum.'
+     ],
+     winter:[
+      'Hear that crunch? Ice grabbing the yellow staves! By Tuesday I am taking the barrels off and waxing the runners.'
+     ],
+     known:[
+      'You have got real barrel-walk balance now. Hardly even reached for the rope rail.'
+     ],
+     trouble:[
+      'Hey now! Poke a hole in my yellow drums and we all take a fourteen-metre bath together!'
+     ],
+     about:[
+      'Everybody told me four ice huts would sink the second the pan broke. Showed them! Buoyancy is simple arithmetic: one tight puncheon lifts three hundred pounds, and Clovis only weighs two hundred even in his Mackinaw.'
+     ]
+    }
+   },
+   {
+    id:'babe',name:'Babe Thibodeau',sex:'m',age:71,craft:'tip-up watcher',
+    looks:'faded moss-green winter parka with one brass button missing, oversized knitted mittens clipped to his cuffs on string, five-gallon bait pail at his boot',temper:'quiet',
+    day:[[6,[4.8,.6],'watches the east catwalk line'],[12,[1.9,1.4],'sits by the centre floor-hole'],[17,[4.8,.6],'checks his tip-up flag'],[21,[-.8,-7.4],'warms his mittens by the stove']],
+    lines:{
+     hello:[
+      'Shh. Flag twitched.',
+      'Not a perch. Iron ore again. Stole my best brass spoon Tuesday.',
+      'Mittens stay clipped to the cuffs. Lose one in April, your hands freeze in November. Simple.'
+     ],
+     again:[
+      'Still pulling east. Whole lakebed down there is a magnet.',
+      'Nora says I ought to use a wooden hook. Tried it. Floated.'
+     ],
+     evening:[
+      'Quiet water after sundown. Good for watching a red flag.'
+     ],
+     rain:[
+      'Parka sheds rain fine. Kept me dry in sixty-eight, keeps me dry now.'
+     ],
+     winter:[
+      'Good. Now the pail does not slide when a swell rolls under.'
+     ],
+     known:[
+      'Quiet boots. Good fisherman.'
+     ],
+     trouble:[
+      'Scaring the fish. Put it away.'
+     ],
+     about:[
+      'Caught a nine-pound pickerel through this exact spot three winters back. Hole is still here. Water is still here. Why should I move?'
+     ]
+    }
+   }
+  ]
  }
 ]
