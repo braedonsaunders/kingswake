@@ -104,9 +104,19 @@ export function watches(hull){
   }
   const start=path[0],end=path.at(-1)
   const gunner=abs(start.z-gz)<.85&&abs(start.x-x)<.9&&!tracks.some(o=>o.gunner&&o.bank===bank&&o.gun===gun)
-  const lines=shrouds(hull,main).filter(([a])=>a[0]*side>0),stay=lines[floor(lines.length/2)]
+  const lines=shrouds(hull,main).filter(([a])=>a[0]*side>0)
+  const reach=([a])=>hypot(a[0]-end.x,a[2]-end.z)
+  const middle=lines[floor(lines.length/2)]
+  const stay=reach(middle)<1.6?middle:lines.sort((a,b)=>reach(a)-reach(b))[0]
   tracks.push({path,long,bank,gun,gx,gz,mz,side,main,gunner,stay,
    rail:width(end.z/half)-abs(end.x)<1.1})
+ }
+ // Give both hands the same change of watch even on a broad hull
+ // where it takes several seconds to reach the foot of the shrouds.
+ if(tracks.length>=2){
+  const {stay:[a,b],long}=tracks[1]
+  const climb=long/1.23+1+(b[1]-a[1]-.22)*2/1.12
+  tracks[0].span=tracks[1].span=max(16,5+tracks[0].long/1.11,5+long/1.23,main[1]*1.15,climb)
  }
  plans.set(hull,tracks)
  return tracks
@@ -194,8 +204,8 @@ function duty(s,t,i,q,track,o,back,turn){
 export function shipLife(s,t,i,o=orders(s,t),previous){
  const track=watches(s.hull)[i]
  if(!track)return null
- const {long,main,stay}=track
- const speed=1.11+i%3*.12,span=i<2?max(16,5+long/speed,main[1]*1.15):10+i*.65+long/speed
+ const {long,stay}=track
+ const speed=1.11+i%3*.12,span=track.span||10+i*.65+long/speed
  const clock=t+abs(s.id)%31*3.7+(i===1?1.6:i*6.7),turn=floor(clock/span),age=clock-turn*span
  const back=turn%2===1,walk=min(age*speed,long)
  let at=back?long-walk:walk,moving=walk<long,returning=back
@@ -287,7 +297,9 @@ export function makeRoom(hull,watch,players){
 // to the hounds. Leave room for a body on the outside of the ratlines.
 function aloft(q,reach,track){
  const [[x,y,z],[X,Y,Z]]=track.stay,side=track.side
- const aboard=min(1,reach/1.35),u=clamp((reach-1.35)/(Y-y),0,.77)
+ // The last handhold, rather than a fixed fraction of mast height,
+ // decides how far the climber's boots can rise.
+ const aboard=min(1,reach/1.35),u=clamp(reach-1.35,0,max(0,Y-y-1.61))/(Y-y)
  q.job='climb';q.walk=0;q.yaw=side*PI/2;q.height=reach
  q.x+=(x+(X-x)*u+side*.26-q.x)*aboard
  q.y+=(y+(Y-y)*u-q.y)*aboard
@@ -339,7 +351,7 @@ function below(s,i,q,o){
 // People on opposite sides of the same stand can share a cask. In a
 // narrow boat there is only room for the conversation.
 export function companyLife(s,t,watch,o){
- if(o.fight||o.repair||o.storm>.55||s.fire||s.flood||s.pilotage||o.swimmer!=null)return
+ if(o.fight||o.repair||o.storm>.55||s.fire||s.flood||s.pilotage||o.swimmer!=null||o.won)return
  const time=(t+abs(s.id)*3.7)%84,cards=time<24
  if(!cards&&(time<40||time>51))return
  const deck=hullPlan(s.hull),face=(p,n)=>p.yaw=atan2(p.x-n.x,p.z-n.z)
