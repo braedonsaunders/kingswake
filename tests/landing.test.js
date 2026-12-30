@@ -67,3 +67,17 @@ test('warming the first picture keeps bundle, pass and material state across yie
  assert.equal(renderer._renderObjectDirect,plain)
  assert.equal(late.pending,0)
 })
+
+test('the pier and mirror can overtake ready cuts without reordering the rest',async t=>{
+ const {readFileSync}=await import('node:fs')
+ const {Tailor}=await import('../src/tailor.js')
+ const {sew}=await import('../src/tailorWorker.js')
+ const body=readFileSync(new URL('../public/folk/body.bin',import.meta.url))
+ t.mock.method(globalThis,'fetch',async()=>new Response(body))
+ t.mock.method(Tailor.prototype,'make',({shape})=>shape)
+ const done=[],orders=[{},{},{first:true},{}]
+ const jobs=orders.map((order,shape)=>sew({wear:[],shape},order).then(i=>done.push(i)))
+ orders[3].first=true
+ await Promise.all(jobs)
+ assert.deepEqual(done,[2,3,0,1])
+})

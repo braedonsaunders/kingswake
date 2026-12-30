@@ -451,8 +451,11 @@ export async function province(renderer,chart,g,api){
    }
    g.safe('steamers',()=>line.update(dt,camera,helm))
    towns.defer=shadowDue
-   if(landing)yield* steps('towns',towns.landing(dt,camera,g,helm))
-   else g.safe('towns',()=>towns(dt,camera,g,helm))
+   if(landing){
+    yield* steps('towns',towns.landing(dt,camera,g,helm))
+    // Call for the nearest clothes while the first picture is building.
+    towns.arrived(g.walker,camera,true)
+   }else g.safe('towns',()=>towns(dt,camera,g,helm))
    g.safe('boarders',()=>g.boarders?.update(dt,camera))
    if(landing)yield
    g.safe('moorings',()=>moorings(dt,helm))

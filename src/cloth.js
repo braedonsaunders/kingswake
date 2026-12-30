@@ -59,6 +59,7 @@ function bringForward(base){
  }
 }
 export function outfitted(material){
+ material.userData.cut?.prioritise?.()
  const {portrait,hair,outfit}=material.userData
  if(!gpu||!outfit)return true
  let ready=true

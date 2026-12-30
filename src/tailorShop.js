@@ -22,10 +22,16 @@ export function rigOf(sex){
 }
 let worker,asked=0,inline
 const waiting=new Map(),page=typeof document!=='undefined'
-function hand(job){
+function hand(job,cut){
  if(!worker&&!inline){try{worker=new Worker(new URL('./tailorWorker.js',import.meta.url),{type:'module'});worker.postMessage({hashes:prefixHashes('/folk/')});worker.onmessage=({data:{id,r,e}})=>{const w=waiting.get(id);waiting.delete(id);e?w[1](Error(e)):w[0](r)};worker.onerror=e=>{worker=null;inline=import('./tailorWorker.js');for(const [id,[ok,no,j]] of waiting){waiting.delete(id);inline.then(m=>m.sew(j)).then(ok,no)}}}catch{inline=import('./tailorWorker.js')}}
  if(inline)return inline.then(m=>m.sew(job))
- return new Promise((ok,no)=>{waiting.set(++asked,[ok,no,job]);worker.postMessage({id:asked,job})})
+ const id=++asked
+ cut.prioritise=()=>{
+  delete cut.prioritise
+  if(waiting.has(id))worker.postMessage({first:id})
+ }
+ return new Promise((ok,no)=>{waiting.set(id,[ok,no,job]);worker.postMessage({id,job})})
+  .finally(()=>{delete cut.prioritise})
 }
 const names=Object.keys(garments),empty=()=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(9),3));g.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),1.4);return g}
 // The number of a garment, in every table there is of them. Two are the skins.
@@ -35,7 +41,7 @@ const keyOf=s=>s.sex+'|'+(s.head||'')+'|'+(s.hairStyle||'')+'|'+(s.beard||'')+'|
 export function tailored(spec){
  const key=keyOf(spec);let c=made.get(key);if(c)return c
  c={key,sex:spec.sex,ready:false,levels:[empty(),empty(),empty()],inverses:null,waiting:[]};made.set(key,c);if(!page)return c
- hand({...spec,wear:spec.wear.map(n=>[n,garmentNo(n),{kind:garments[n].kind,tall:tall.has(n),wide:wide.has(n)}])}).then(r=>{
+ hand({...spec,wear:spec.wear.map(n=>[n,garmentNo(n),{kind:garments[n].kind,tall:tall.has(n),wide:wide.has(n)}])},c).then(r=>{
   const A={position:new T.BufferAttribute(r.position,3),normal:new T.BufferAttribute(r.normal,4,true),uv:new T.BufferAttribute(r.uv,2),skinIndex:new T.BufferAttribute(r.skinIndex,4),skinWeight:new T.BufferAttribute(r.skinWeight,4,true),part:new T.BufferAttribute(r.part,4)}
   if(r.blink){
    A.blink=new T.BufferAttribute(r.blink,4,true)

@@ -3,13 +3,43 @@ import {Tailor,unfold} from './tailor.js'
 let body,hashes={}
 const urlOf=p=>hashes[p]?`/v/${hashes[p]}${p}`:p
 const cut=new Map(),load=u=>{let p=cut.get(u);if(!p){p=fetch(urlOf('/folk/'+u)).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return unfold(r)});cut.set(u,p);p.catch(()=>cut.delete(u))}return p}
-export async function sew({sex,shape,wear,head,hairStyle,beard,crowd}){
+export async function sew({sex,shape,wear,head,hairStyle,beard,crowd},order){
  body??=load('body.bin').then(b=>new Tailor(b))
  const donor=hairStyle&&hairStyle!=='bald'&&hairStyle!==head?hairStyle:null
  const [t,h,hh,...w]=await Promise.all([body,head?load('heads/'+head+'.bin'):null,donor?load('heads/'+donor+'.bin'):null,...wear.map(async([n,no,meta])=>({...await load('wear/'+n+'.bin'),no,meta}))])
+ if(order)await turn(order)
  return t.make({sex,shape,wear:w,head:h,hairHead:hh,hairStyle,beard,crowd,farOnly:crowd})
 }
-if(typeof WorkerGlobalScope!=='undefined'&&self instanceof WorkerGlobalScope)self.onmessage=async({data:{id,job,hashes:h}})=>{
+// Let the patterns download together, but leave a turn between cuts so
+// a request from the mirror or the pier can overtake the rest of town.
+const orders=new Map(),ready=[]
+function next(){
+ const index=ready.findIndex(q=>q.first)
+ ready.splice(index<0?0:index,1)[0].start()
+ if(ready.length)schedule()
+}
+function schedule(){
+ if(globalThis.scheduler?.postTask)scheduler.postTask(next)
+ else setTimeout(next,0)
+}
+function turn(order){
+ return new Promise(start=>{
+  order.start=start
+  if(ready.push(order)===1)schedule()
+ })
+}
+if(typeof WorkerGlobalScope!=='undefined'&&self instanceof WorkerGlobalScope)self.onmessage=async({data:{id,job,hashes:h,first}})=>{
  if(h){hashes=h;return}
- try{const r=await sew(job);self.postMessage({id,r},[...new Set([r.position,r.normal,r.uv,r.skinIndex,r.skinWeight,r.part,r.blink,r.agape,...r.levels].filter(Boolean).map(a=>a.buffer))])}catch(e){self.postMessage({id,e:e.message})}
+ if(first){
+  const order=orders.get(first)
+  if(order)order.first=true
+  return
+ }
+ const order={first:false}
+ orders.set(id,order)
+ try{
+  const r=await sew(job,order)
+  self.postMessage({id,r},[...new Set([r.position,r.normal,r.uv,r.skinIndex,r.skinWeight,r.part,r.blink,r.agape,...r.levels].filter(Boolean).map(a=>a.buffer))])
+ }catch(e){self.postMessage({id,e:e.message})}
+ finally{orders.delete(id)}
 }
