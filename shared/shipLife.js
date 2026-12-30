@@ -467,7 +467,7 @@ export function cabinWatch(s,t,watch,o,players){
  function post(i,job,x,z,yaw,up=0){
   const q=watch[i]
   if(!q)return
-  Object.assign(q,{x,z,y:c.floor+stateStep(c,list,z)+up,yaw,job,walk:0,wet:false,below:false,hidden:!open,cabin:true,lower:false})
+  Object.assign(q,{x,z,y:c.floor+stateStep(c,list,z)+up,yaw,job,walk:0,wet:false,below:false,hidden:!open,cabin:true,lower:false,hammock:false})
   if(visitor&&job!=='nap'){
    q.look=atan2(x-visitor.x,z-visitor.z)
   }
@@ -475,7 +475,7 @@ export function cabinWatch(s,t,watch,o,players){
  }
  switch(s.hull){
   case 'frigate':{
-   // Dividers at noon. After supper, an apple has been promoted
+   // Dividers in the morning. After supper, an apple has been promoted
    // to the rank of paperweight.
    post(4,night?'log':hour<510?'reckon':hour>1050?'apple':'chart',-.84,table.z-.23,-PI/2)
    break

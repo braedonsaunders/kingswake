@@ -151,14 +151,14 @@ export function company(root,s,k,deck,detail,wheel){
   if(host?.cabin){
    const me=list?.viewer
    const here=me&&(me.ship?.id===s.id&&me.deckhand||shipLocal(s,me.travel))
-   const inside=!!here&&inCabin(cabinOf(s.hull),here)
+   const inside=!!here&&abs(here.x)<B/2&&abs(here.z)<half&&inCabin(cabinOf(s.hull),here)
    if(inside&&!visiting){
     if(playing)list.note?.('A piano in the saloon')
     if(host.job==='doze')list.note?.('The post can wait')
    }
    visiting=inside
   }else visiting=false
-  if(host?.goose&&!host.hidden){
+  if(host?.goose&&!host.hidden&&far<=half+12){
    if(!goose){
     goose=single('goose');goose.scale.setScalar(.703)
     root.add(goose)
@@ -181,7 +181,7 @@ export function company(root,s,k,deck,detail,wheel){
      if(gun.runIn!==offset){gun.runIn=offset;gun.moving=true}
     }
    }
-   g.visible=g.matrixWorldAutoUpdate=!!q&&!q.hidden&&(!q.below||belowVisible)&&!blocksSight(list?.sight,q.x,q.z)
+   g.visible=g.matrixWorldAutoUpdate=!!q&&!q.hidden&&(!q.cabin||far<=half+12)&&(!q.below||belowVisible)&&!blocksSight(list?.sight,q.x,q.z)
    if(!g.visible)return
    const near=previous&&far<40&&stepDt<.4
    if(near&&previous.job!==q.job)takePose(p)
@@ -271,6 +271,9 @@ function tool(name){
   if(name==='telltale'){
    b.tube('plain',0x8e5728,[[0,-.075,0],[0,.15,0]],.008,6)
    for(const e of sides)b.tube('plain',e>0?0xc13b24:0xe6c381,[[0,.09+e*.043,0],[.081,.08+e*.04,-.02],[.16,.04+e*.036,.023],[.273,.058+e*.034,.05]],.012,5)
+  }else if(name==='dividers'){
+   b.round('plain',0xc8994a,0,.037,0,.021,.021,.007,9)
+   for(const e of sides)b.tube('plain',0xf4c86a,[[0,.038,0],[.066*e,-.066,0],[.083*e,-.112,0]],u=>.011-.009*u,6)
   }else if(name==='pen'){
    b.tube('plain',0x593b21,[[0,-.075,0],[0,.17,0]],.007,7)
    b.tube('plain',0xcf9841,[[0,-.086,0],[0,-.061,0]],.006,7)
@@ -417,7 +420,8 @@ function work(p,q,t,far){
   if(show==='wind')g.add(p.gear=tool('telltale'))
   else if(show==='apple')g.add(p.gear=tool('pen'),p.other=single('apple'))
   else if(show==='letters'||show==='petition')g.add(p.gear=tool('mail'))
-  else if(['log','prize','chart','course','reckon'].includes(show))g.add(p.gear=tool('pen'))
+  else if(show==='reckon')g.add(p.gear=tool('dividers'))
+  else if(['log','prize','chart','course'].includes(show))g.add(p.gear=tool('pen'))
   else if(show==='flowers'||show==='feed'||show==='study')g.add(p.gear=single(show==='feed'?'loaf':show==='study'?'ledger':'flowers'))
   else if(show==='swab'){
    g.add(p.gear=tool('mop'),p.other=single('bucket'))
@@ -673,18 +677,18 @@ function cabinPose(p,q,t,grip){
  }else if(job==='flowers'||job==='feed'){
   const smell=job==='flowers'?habit:0,flinch=job==='feed'?q.peck:0
   b.chest.rotation.x=-.16+.27*flinch-.14*smell;b.head.rotation.x=-.25+.26*flinch-.21*smell
-  const y=1.01+.21*smell+.17*flinch,z=-.37+.15*smell
+  const y=1.01+.21*smell+.17*flinch,z=job==='feed'?-.59+.2*flinch:-.37+.15*smell
   for(const e of sides)grip(e,e*.079,y,z,0,1,0)
-  m.scale.setScalar(job==='feed'?.65:1)
+  m.scale.setScalar(job==='feed'?.82:1)
   m.position.set(0,y-.066,z)
  }else if(job==='petition'||job==='letters'){
   const offer=.5+.5*sin(t*1.56)
   b.chest.rotation.x=-.24-.17*offer;b.head.rotation.x=-.37
   const pull=job==='petition'?q.peck:0
   point(1,.1,1.11-.074*offer+.31*pull,-.36-.17*offer)
-  m.position.copy(fist(b,1));m.rotation.x=.5-.46*offer
+  m.position.copy(fist(b,1)).add(end.set(-.074,0,-.021));m.rotation.x=.86-.71*offer
   // The postmaster tries each seal twice.
-  point(-1,-.106,.997+.122*abs(sin(5*t)),-.45)
+  point(-1,-.076,1.11-.074*offer+.31*pull+.064*abs(sin(5*t)),-.36-.17*offer)
   b.head.rotation.y+=.45*pull
  }else if(job==='doze'){
   const startle=smoothstep(sin(t*.65),.87,.98)
@@ -703,6 +707,7 @@ function cabinPose(p,q,t,grip){
   grip(1,.1+u,.927+.012*sin(t*17)+check*.27,z+.14*check,0,1,0)
   m.position.copy(fist(b,1));m.rotation.z=.24+.17*sin(t*8)+.52*check
   m.rotation.x=.18*cos(t*7)
+  if(job==='reckon')m.rotation.set(0,.55*sin(t*2.35),.06)
   // The officer measures his moustache with the quill.
   if(job==='prize'&&check)b.head.rotation.z=-.17*check
   if(job==='apple'){
