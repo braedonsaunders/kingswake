@@ -1,0 +1,79 @@
+import {Loop,If,float,vec2,vec3,abs,dot,max,min,mix,smoothstep} from 'three/tsl'
+import {bands} from './lakeSpectrum.js'
+import {inputs} from './water.js'
+
+// The launch point of spindrift and the vertices use the same train.
+// Sample age seconds back for a droplet that has already left the water.
+export function swell(u){
+ const {seaMap,seaWindow,wind,swash,rates}=inputs(u,'seaMap seaWindow wind swash rates')
+ return (train,p,r,shore,age,z)=>{
+  const gain=seaMap.sample(p.mul(seaWindow.zw).add(seaWindow.xy)).level(0).x.toVar()
+  const near=smoothstep(24,38,r).oneMinus(),shoal=smoothstep(.02,2.85,shore).oneMinus().mul(near)
+  const at=p.add(wind.mul(shoal.pow2(),2.4)).toVar()
+  const slope=vec2(0).toVar(),h=float(0).toVar(),tip=float(0).toVar()
+  Loop(u.train.value.length,({i})=>{
+   const q=train.element(i).toVar(),k=q.xy.length(),phase=dot(q.xy,at).add(q.z,rates.element(i).mul(age))
+   const s=phase.sin().toVar(),a=q.w.mul(gain,smoothstep(64,235,r.mul(k)).oneMinus())
+   const harmonic=shoal.mul(.16).add(.09)
+   h.addAssign(a.mul(s.add(harmonic.mul(s.pow2().mul(2).sub(1)))))
+   slope.subAssign(q.xy.mul(a,phase.cos(),s.mul(harmonic,4).add(1)))
+   tip.addAssign(a.mul(k,s))
+  })
+  const phase=swash.x.sub(swash.y.mul(age)).add(shore.mul(5),z.mul(.45).sin().mul(.5),z.mul(.21))
+  const push=phase.sin().mul(.5).add(.5),run=near.mul(smoothstep(.03,.92,shore).oneMinus())
+  h.assign(mix(h,push.pow2().mul(1.1).sub(.1).mul(min(.34,gain.mul(.42))),run))
+  slope.mulAssign(run.mul(.78).oneMinus())
+  return {h,slope,tip,gain,run}
+ }
+}
+
+export function windWaves(u){
+ const {spectrum,axes,wind,seaPower}=inputs(u,'spectrum axes wind seaPower')
+ const count=u.axes.value.length,n=u.spectrum.value.image.width
+ const layers=bands.slice(0,count).map(({span},i)=>{
+  const a=axes.element(i),axis=a.xy,cross=vec2(a.y.negate(),a.x)
+  const local=p=>vec2(dot(axis,p),dot(cross,p)).div(span).add(a.zw)
+  const world=p=>axis.mul(p.x).add(cross.mul(p.y))
+  return {local,world,span}
+ })
+ function displace(p,r,w,river){
+  const shift=vec2(0).toVar()
+  const gain=min(1.14,w.gain.mul(3)).mul(w.run.oneMinus(),river.oneMinus())
+  for(let i=0;i<Math.min(2,count);i++){
+   const {local,world}=layers[i],fade=smoothstep(20,92,r.mul(i?4:1)).oneMinus()
+   const q=spectrum.sample(local(p)).depth(i*2).level(0).mul(gain,fade)
+   shift.addAssign(world(q.xz));w.h.addAssign(q.y);w.tip.addAssign(q.w.mul(i?.21:.75))
+  }
+  return shift
+ }
+ function textureAt(p,r,gain,gust,ice,river){
+  const slope=vec2(0).toVar(),foam=float(0).toVar(),variance=float(0).toVar()
+  const footprint=max(.0001,p.fwidth().length()).toVar()
+  const chop=mix(smoothstep(.19,.78,gust),gust.mul(.48).add(.79),smoothstep(.05,.43,seaPower))
+  for(const [i,{local,world,span}] of layers.entries()){
+   const lod=footprint.mul(n*.73/span).log2().max(0)
+   const q=spectrum.sample(local(p)).depth(i*2+1).level(lod).toVar()
+   const far=smoothstep(85,820,r.mul([1,4,16][i])).oneMinus()
+   slope.subAssign(world(q.xy).mul(far))
+   foam.addAssign(q.z.mul(far,[1,.62,.2][i]))
+   variance.addAssign(q.w.sub(dot(q.xy,q.xy).mul(far,far)).max(0))
+  }
+  const rows=vec2(dot(p,wind),dot(p,vec2(wind.y.negate(),wind.x)))
+  const beyond=smoothstep(25,135,r)
+  If(r.greaterThan(25),()=>{
+   const a=layers[0],b=layers[1%count]
+   const coarse=spectrum.sample(a.local(p.mul(.136))).depth(1).level(footprint.mul(.82).max(1).log2())
+   const broad=spectrum.sample(b.local(p.mul(.029))).depth(1).level(footprint.mul(.91).max(1).log2())
+   slope.subAssign(a.world(coarse.xy).mul(beyond,.82).add(b.world(broad.xy).mul(beyond,.51)))
+   // Stretch worn breakers along the wind. A gust opens several rows at
+   // once, leaving wide patches of clear water between them from the air.
+   const streak=spectrum.sample(rows.mul(vec2(.00092,.0056))).depth(1).level(footprint.mul(.6).max(1).log2()).z
+   foam.addAssign(beyond.mul(coarse.z.add(broad.z).mul(.24).add(streak.mul(1.46))))
+  })
+  const power=min(1.14,gain.mul(3)).mul(ice.oneMinus(),river.oneMinus())
+  slope.mulAssign(chop.mul(power))
+  const rough=variance.mul(17).add(footprint.mul(.15).min(.45).mul(seaPower)).sqrt().mul(power).saturate()
+  return {slope,rough,foam:foam.mul(power)}
+ }
+ return {displace,textureAt}
+}
