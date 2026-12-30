@@ -48,12 +48,13 @@ function muster(g,eye,list){
    const q=f.q
    if(!f.seen||!q||q.kid||q.st||q.in||!close(f))continue
    const duty=call.militia?.includes(id)||q.militia?'Militia':'Townsperson'
-   list.push({id:workerKey(h.id,id),name:q.n,duty,feet:f,low:q.a==='dazed'})
+   const low=q.a==='dazed'
+   list.push({id:workerKey(h.id,id),name:q.n,duty:low?duty+' · Down':duty,feet:f,low})
   }
   const at=live.archer?.group.position
   if(call.aid&&at&&close(at)&&!absent(g.w,'aid.'+h.id))list.push({id:'aid.'+h.id,name:factions[call.aid.faction].name,duty:'Ally',feet:at})
  }
- if(!fighting)return
+ if(!fighting)return false
  const ship=g.p.ship,hull=ship&&g.drawnHull?.(ship.id)
  if(hull?.visible&&hypot(ship.x-eye.x,ship.z-eye.z)<90){
   let n=0
@@ -68,6 +69,24 @@ function muster(g,eye,list){
   const o=list[i]
   if(!o.feet&&ship&&o.ship?.id===ship.id)list[i]={...o,shipmate:true}
  }
+ return true
+}
+// An attacker crossing in front of a wounded neighbour must never
+// appear to be wearing that neighbour's name. Smoke stays transparent.
+function attackers(g,camera,v){
+ const bounds=[]
+ for(const e of g.w.province.enemies||[]){
+  if(!e.group?.startsWith?.('raid:')||e.hp<=0)continue
+  const d=hypot(e.x-camera.position.x,e.z-camera.position.z)
+  if(d>45)continue
+  v.set(e.x,e.y,e.z).project(camera)
+  if(v.z>=1)continue
+  const bottom=(1-v.y)*innerHeight*.5
+  v.set(e.x,e.y+(e.boss?2.45:2),e.z).project(camera)
+  const x=(1+v.x)*innerWidth*.5,top=(1-v.y)*innerHeight*.5
+  bounds.push({x,top:top-18,bottom,d,r:(bottom-top)*.18})
+ }
+ return bounds
 }
 export function crewTags(g){
  const box=document.createElement('div'),tags=new Map(),v=new Vector3(),look=new Vector3();box.id='crew-tags';document.querySelector('#hud').before(box)
@@ -79,7 +98,7 @@ export function crewTags(g){
   if(show){
    camera.getWorldDirection(look)
    const list=mates(g),placed=[]
-   muster(g,camera.position,list)
+   const foes=muster(g,camera.position,list)&&attackers(g,camera,v)
    for(const o of list){
     const air=paths?.get(o.id),at=o.feet||air||(o.doing?.track&&moving(o,g.w.time,g.w))||whereabouts(o);if(!at)continue
     // On the same deck the name hangs over their head, close to.
@@ -87,9 +106,9 @@ export function crewTags(g){
     keep.add(o.id)
     let t=tags.get(o.id)
     if(!t){const el=document.createElement('div');el.innerHTML='<b></b><small></small>';box.append(el);tags.set(o.id,t={el,name:el.firstChild,far:el.lastChild,x:at.x,y:at.y,z:at.z,said:'',h:0})}
-    const to=deck||at,jump=air||deck||hypot(at.x-t.x,at.z-t.z)>60,k=jump?1:1-exp(-dt*14);t.x+=(to.x-t.x)*k;t.y+=(to.y-t.y)*k;t.z+=(to.z-t.z)*k
+    const to=deck||at,jump=o.feet||air||deck||hypot(at.x-t.x,at.z-t.z)>60,k=jump?1:1-exp(-dt*14);t.x+=(to.x-t.x)*k;t.y+=(to.y-t.y)*k;t.z+=(to.z-t.z)*k
     const d=hypot(t.x-camera.position.x,t.z-camera.position.z,air||g.p.soar?t.y-camera.position.y:0)
-    v.set(t.x,t.y+(o.feet?o.low?.85:2.03+min(.4,d*.01):air?2.16:deck?2.02:at.ship?min(20,9+d*.01):(o.travel?.swim||['sleep'].includes(o.doing?.k)?.95:o.doing?.k==='sit'?1.62:2.12)+min(1.2,d*.006)),t.z).project(camera)
+    v.set(t.x,t.y+(o.feet?o.low?.85:2.04+min(1.2,d*.025):air?2.16:deck?2.02:at.ship?min(20,9+d*.01):(o.travel?.swim||['sleep'].includes(o.doing?.k)?.95:o.doing?.k==='sit'?1.62:2.12)+min(1.2,d*.006)),t.z).project(camera)
     // Out of the picture, the name waits at the edge they are beyond.
     const inFront=air?look.x*(t.x-camera.position.x)+look.y*(t.y-camera.position.y)+look.z*(t.z-camera.position.z)>0:v.z<1
     const seen=inFront&&Math.abs(v.x)<.97&&Math.abs(v.y)<1.02
@@ -113,6 +132,9 @@ export function crewTags(g){
        if(Math.abs(x-p.x)<132&&Math.abs(y-p.y)<35){y=p.y-36;i=-1}
       }
       y=max(40,y)
+      if(foes.some(e=>e.d<d&&Math.abs(e.x-x)<e.r+68&&head+14>e.top&&y-34<e.bottom)){
+       keep.delete(o.id);continue
+      }
       placed.push({x,y})
       t.el.style.setProperty('--lift',Math.round(head-y)+'px')
       t.el.style.transform=`translate(${Math.round(x)}px,${Math.round(y)}px) translate(-50%,-100%)`
