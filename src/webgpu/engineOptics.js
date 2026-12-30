@@ -218,7 +218,7 @@ function grade(t,bloom,meter,levels,u,low,portrait){
  const c=tap(0,0).toVar(),n=tap(0,-1),s=tap(0,1),r=tap(1,0),l=tap(-1,0)
  if(low){
   const dir=vec2(luma(n.sub(s)),luma(r.sub(l))),gradient=length(dir),d=dir.mul(.66).div(max(gradient,.01)).mul(px)
-  If(gradient.greaterThan(luma(c).mul(.28).add(.035)),()=>c.assign(mix(c,sample(t,st.add(d)).rgb.add(sample(t,st.sub(d)).rgb).mul(.5),.61)))
+  If(gradient.greaterThan(luma(c).mul(.28).add(.035)),()=>{c.assign(mix(c,sample(t,st.add(d)).rgb.add(sample(t,st.sub(d)).rgb).mul(.5),.61))})
  }else{
   const [centre,a,b,d,e]=[c,n,s,r,l].map(x=>x.div(x.add(1)))
   const lo=min(centre,min(min(a,b),min(d,e))),hi=max(centre,max(max(a,b),max(d,e)))
