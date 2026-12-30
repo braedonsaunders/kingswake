@@ -54,8 +54,9 @@ for(const name of ['leadLeft','leadRight']){clips[name]={...clips.run,row:rows};
 for(const [n,[secs,fps]] of Object.entries(stands)){const frames=Math.round(secs*fps);clips[n]={row:rows,frames,secs};rows+=frames}
 // Twenty-one bones, two palms, the chest, and where a hat would sit.
 const LANE=75,lanes=8,WIDE=LANE*lanes
-// Everybody's joints in one picture: four figures side by side, the rest below.
-const kinds=Object.keys(cast),HIGH=Math.ceil(kinds.length/lanes)*rows
+// Pack only clips that have been baked. Keep a figure's clips in
+// one lane so a blend still reads both poses in the same column.
+const ends=new Uint32Array(lanes),HIGH=Math.ceil(Object.keys(cast).length/lanes)*rows
 let texture,allocated=null,baking=null
 const pending=[]
 const placed=new Map(),desk=[],order=Object.keys(cast)
@@ -66,7 +67,7 @@ function ledger(){
  if(texture)return texture
  // The shader addresses the whole picture. On the CPU only the strips
  // already baked need to exist, for shots and things held in the hands.
- texture=new T.DataTexture(null,WIDE,HIGH,T.RGBAFormat,T.HalfFloatType)
+ texture=new T.DataTexture(null,WIDE,Math.min(HIGH,1024),T.RGBAFormat,T.HalfFloatType)
  texture.source.dataReady=false
  texture.minFilter=texture.magFilter=T.NearestFilter;texture.generateMipmaps=false;texture.needsUpdate=true
  return texture
@@ -129,12 +130,24 @@ function stepJot(j,deadline){
   for(let b=0;b<n+4;b++)for(let r=0;r<3;r++)for(let q=0;q<4;q++){const i=b*16+q*4+r;strip[o++]=half(was?was[i]+(m[i]-was[i])*w:m[i])}
  }
  place.t=j.t;place.palm=n;place.knows.add(name)
- place.strips.set(place.row+c.row,strip)
- pending.push([place.lane*LANE,place.row+c.row,strip])
+ const row=ends[place.lane]
+ ends[place.lane]+=c.frames
+ place.offsets.set(c.row,row)
+ place.strips.set(row,strip)
+ pending.push([place.lane*LANE,row,strip])
  return true
 }
 function flushBones(renderer){
  if(!texture||!renderer)return
+ if(pending.length){
+  const end=Math.max(...ends)
+  if(end>texture.image.height){
+   texture.dispose()
+   texture.image.height=Math.min(HIGH,Math.ceil(end/1024)*1024)
+   texture.needsUpdate=true
+   allocated=null
+  }
+ }
  if(allocated!==renderer){
   renderer.initTexture(texture);allocated=renderer;pending.length=0
   for(const p of placed.values())for(const [row,strip] of p.strips)pending.push([p.lane*LANE,row,strip])
@@ -147,7 +160,7 @@ function flushBones(renderer){
 }
 function placeOf(kind){
  let p=placed.get(kind)
- if(!p){const i=placed.size;p={lane:i%lanes,row:floor(i/lanes)*rows,knows:new Set(),strips:new Map(),asked:new Set()};placed.set(kind,p);ledger();askHeads();p.cut=cutOf(kind,0);const up=()=>{if(p.cut.lift)lifts.value[order.indexOf(kind)].set(...p.cut.lift)};p.cut.ready?up():p.cut.waiting.push(up);learn(kind,'idle');learn(kind,'walk')}
+ if(!p){const i=placed.size;p={lane:i%lanes,offsets:new Map(),knows:new Set(),strips:new Map(),asked:new Set()};placed.set(kind,p);ledger();askHeads();p.cut=cutOf(kind,0);const up=()=>{if(p.cut.lift)lifts.value[order.indexOf(kind)].set(...p.cut.lift)};p.cut.ready?up():p.cut.waiting.push(up);learn(kind,'idle');learn(kind,'walk')}
  return p
 }
 const learn=(kind,clip)=>{const p=placed.get(kind);if(p.asked.has(clip))return;p.asked.add(clip);if(clip==='walk'||clip==='idle')desk.unshift([kind,clip]);else desk.push([kind,clip])}
@@ -461,13 +474,13 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    let dd=i>=u.dynInit
    if(dd)u.dynInit=i+1
    let v
-   if(a[o]!==(v=fround((place.row+c.row)*8+place.lane))){a[o]=v;dd=true}
+   if(a[o]!==(v=fround(place.offsets.get(c.row)*8+place.lane))){a[o]=v;dd=true}
    if(a[o+1]!==(v=fround(c.frames))){a[o+1]=v;dd=true}
    if(a[o+2]!==(v=fround(q.base))){a[o+2]=v;dd=true}
    if(a[o+3]!==(v=fround(q.rate))){a[o+3]=v;dd=true}
    if(q.left>0&&q.last&&place.knows.has(q.last)){
     const k=clips[q.last],e=q.left*q.left*(3-2*q.left)
-    if(a[o+4]!==(v=fround(place.row+k.row))){a[o+4]=v;dd=true}
+    if(a[o+4]!==(v=fround(place.offsets.get(k.row)))){a[o+4]=v;dd=true}
     if(a[o+5]!==(v=fround(k.frames))){a[o+5]=v;dd=true}
     if(a[o+6]!==(v=fround(q.lastPhase*k.frames))){a[o+6]=v;dd=true}
     if(a[o+7]!==(v=fround(e))){a[o+7]=v;dd=true}
@@ -632,7 +645,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
  const wide=T.DataUtils.fromHalfFloat
  function palm(q,hand,v,hanging=false){
   const place=placed.get(q.kind);if(!place?.palm||!place.knows.has(q.clip))return null
-  const c=hanging?q.seen:clips[q.clip],f=hanging?q.phase*c.frames:(((q.run+(apart.has(q.clip)?0:q.offset))/c.secs)%1+1)%1*c.frames,a=floor(f),k=f-a,b=(a+1)%c.frames,store=place.strips.get(place.row+c.row)
+  const c=hanging?q.seen:clips[q.clip],f=hanging?q.phase*c.frames:(((q.run+(apart.has(q.clip)?0:q.offset))/c.secs)%1+1)%1*c.frames,a=floor(f),k=f-a,b=(a+1)%c.frames,store=place.strips.get(place.offsets.get(c.row))
   if(!store)return null
   const at=n=>(n*LANE+(place.palm+(hand>0?0:1))*3)*4,i=at(a),j=at(b),g=n=>{const p=wide(store[i+n]),w=wide(store[j+n]);return p+(w-p)*k}
   if(hanging)return v.set(g(3)-.023*g(0)-.077*g(1),g(7)-.023*g(4)-.077*g(5),g(11)-.023*g(8)-.077*g(9))
