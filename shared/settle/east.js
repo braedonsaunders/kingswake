@@ -4844,17 +4844,158 @@ const stops=[
   ]
  },
  {
-  id:'stop-charcoal-stack',size:'stop',kind:'Hardwood charcoal pit',on:'bush',
-  name:'Smouldering Charcoal Pit',x:15640,z:11615,yaw:-1.73,r:15,
-  text:'A turf-capped hardwood charcoal burner’s mound still breathing thin blue wisps of sweet maple smoke for the smithies down by the bay.',
-  props:[
-   {type:'fire',x:0,z:0,a:0},
-   {type:'woodpile',x:-3,z:2,a:.2},
-   {type:'barrels',x:3,z:-1,a:-.1}
+  id: "stop-charcoal-stack",
+  size: "stop",
+  kind: "Hardwood charcoal pit",
+  on: "bush",
+  name: "Smouldering Charcoal Pit",
+  x: 15640,
+  z: 11615,
+  yaw: -1.73,
+  r: 15,
+  text: "A turf-capped hardwood charcoal mound breathes thin blue wisps of sweet maple smoke into the clearing.",
+  sight: [
+   [
+    0,
+    22,
+    14
+   ]
   ],
-  paths:[[0,-4,0,6,1.1]],
-  finds:[
-   {id:'charcoal-sacks',x:3,z:0,label:'Take cooled charcoal sacks',text:'Stacked downwind on dry birch skids sit four tight burlap sacks of crisp blacksmith’s charcoal and two dry billets.',give:{charcoal:4,wood:2}}
+  props: [
+   {
+    id: "mound",
+    type: "fire",
+    x: 0,
+    z: 0,
+    a: 0,
+    scale: 1.3
+   },
+   {
+    id: "wood",
+    type: "woodpile",
+    x: -3,
+    z: -0.8,
+    a: 0.25
+   },
+   {
+    id: "barrels",
+    type: "barrels",
+    x: 3,
+    z: -0.8,
+    a: -0.15
+   }
+  ],
+  paths: [
+   [
+    0,
+    -2,
+    0,
+    10,
+    1.2
+   ]
+  ],
+  doings: [
+   {
+    id: "hear-coal",
+    do: "listen",
+    x: 0,
+    z: 1.2,
+    y: 0.6,
+    label: "Listen for maple snapping under the turf cap",
+    flag: "heard-charcoal",
+    lines: [
+     "A soft steady tick-tick rises through the warm sod. Slow, even heat without a single open flame.",
+     "Sweet blue maple smoke curls past your sleeve and smells like an autumn bakehouse."
+    ]
+   },
+   {
+    id: "turn-plug",
+    do: "turn",
+    x: -2.2,
+    z: 1.6,
+    y: 0.6,
+    label: "Ease the lower wooden draft plug a finger-width",
+    needs: "heard-charcoal",
+    shut: "Listen to the mound first; Ephraim never touches a vent blind.",
+    lines: [
+     "The thin blue plume steadies straight up through the birch. Ephraim lets out a long breath.",
+     "Warm ash settles inside the vent with a dry hiss."
+    ]
+   }
+  ],
+  finds: [
+   {
+    id: "charcoal-sacks",
+    x: 3,
+    z: 0,
+    label: "Take cooled charcoal sacks",
+    text: "Stacked downwind on dry birch skids sit four tight burlap sacks of crisp blacksmith’s charcoal and two dry billets.",
+    give: {
+     charcoal: 4,
+     wood: 2
+    }
+   }
+  ],
+  people: [
+   {
+    id: "keddy",
+    name: "Ephraim Keddy",
+    sex: "m",
+    age: 58,
+    craft: "charcoal burner",
+    looks: "soot-streaked cheekbones, scorched wool vest, anxious eyes on the smoke",
+    temper: "worried",
+    day: [
+     [
+      6,
+      "mound",
+      "checks vents"
+     ],
+     [
+      11,
+      "wood",
+      "stacks maple"
+     ],
+     [
+      16,
+      "mound",
+      "pats turf"
+     ],
+     [
+      19,
+      "barrels",
+      "tests sacks"
+     ]
+    ],
+    lines: {
+     hello: [
+      "Watch your step near the skirt! One hole in the sod lets in a gust of west air, and six cords of good hard maple turn to white ash before supper.",
+      "Blue smoke means sweet coal. Yellow smoke means trouble. Right now it looks a hair too pale to me."
+     ],
+     again: [
+      "Oh, thank heavens, only a traveller. I thought the wind had shifted round south and opened the lower draft.",
+      "Four days into a seven-day burn and I have not slept two straight hours since Monday."
+     ],
+     evening: [
+      "Night air cools the crust and makes cracks show up by firelight. Hardest watch of all."
+     ],
+     rain: [
+      "A gentle drizzle helps seal the turf, though a cloudburst washes my clay patches right off."
+     ],
+     winter: [
+      "Winter burns run cleaner in still frost, only my feet freeze waiting on the vents."
+     ],
+     known: [
+      "You have a gentle hand with that draft plug. Smoke went straight back to clean blue."
+     ],
+     trouble: [
+      "Keep that back from the mound! Last thing I need is a kicked clod."
+     ],
+     about: [
+      "Blacksmiths in Callander complain if one billet comes out half-charred, yet none of them will sit up four nights watching sod."
+     ]
+    }
+   }
   ]
  },
  {
@@ -4959,17 +5100,162 @@ const stops=[
   ]
  },
  {
-  id:'stop-granite-lookout',size:'stop',kind:'Fire-rangers’ summit knob',on:'bush',
-  name:'Fire-Rangers’ Granite Knob',x:24060,z:-15190,yaw:1.52,r:15,
-  text:'A bare granite summit ninety metres above Lake Nipissing with a bolted sighting tripod, a weathered spyglass stand, and a tin fire-log box.',
-  props:[
-   {type:'telescope',x:0,z:0,a:.3},
-   {type:'stones',x:-2,z:2,a:0},
-   {type:'flag',x:3,z:-1,a:0}
+  id: "stop-granite-lookout",
+  size: "stop",
+  kind: "Fire-rangers’ summit knob",
+  on: "bush",
+  name: "Fire-Rangers’ Granite Knob",
+  x: 24210,
+  z: -15150,
+  yaw: 1.52,
+  r: 15,
+  text: "A weathered brass spyglass stands braced beside a granite cairn on the high pine crest overlooking the long eastern bays.",
+  sight: [
+   [
+    0,
+    24,
+    14
+   ],
+   [
+    0,
+    -18,
+    12
+   ]
   ],
-  paths:[[0,-4,0,6,1.1]],
-  finds:[
-   {id:'ranger-box',x:-2,z:2,label:'Open the rangers’ tin box',text:'Kept dry under the cairn sit two bags of signal charcoal, a clean herbal poultice, and a strip of trail pemmican.',give:{charcoal:2,poultice:1,pemmican:1}}
+  props: [
+   {
+    id: "glass",
+    type: "telescope",
+    x: 0,
+    z: 0.4,
+    a: 0.3
+   },
+   {
+    id: "cairn",
+    type: "stones",
+    x: -2.2,
+    z: -0.6,
+    a: 0
+   },
+   {
+    id: "bench",
+    type: "bench",
+    x: 2.4,
+    z: 0.4,
+    a: -0.3
+   }
+  ],
+  paths: [
+   [
+    0,
+    -2,
+    0,
+    10,
+    1.2
+   ]
+  ],
+  doings: [
+   {
+    id: "sweep-glass",
+    do: "turn",
+    x: 0,
+    z: 0.9,
+    y: 1.3,
+    label: "Sweep the brass spyglass over the timber",
+    flag: "swept-granite-knob",
+    lines: [
+     "Green spruce rolls to the horizon without a single thread of wildfire smoke.",
+     "Far south, a bright silver strip of Lake Nipissing flashes between two ridges."
+    ]
+   },
+   {
+    id: "sit-crest",
+    do: "sit",
+    x: 2.4,
+    z: 0.4,
+    label: "Sit on the crest bench and count the eastern bays",
+    needs: "swept-glass",
+    shut: "Sweep the brass spyglass across the timber first so you know which points lie where.",
+    lines: [
+     "From the pine rock you can trace three separate shorelines and a thin ribbon of sawmill smoke far below.",
+     "Mabel taps her ledger against her knee without taking her eyes off the wind line."
+    ]
+   }
+  ],
+  finds: [
+   {
+    id: "ranger-box",
+    x: -2,
+    z: 2,
+    label: "Open the rangers’ tin box",
+    text: "Kept dry under the cairn sit two bags of signal charcoal, a clean herbal poultice, and a strip of trail pemmican.",
+    give: {
+     charcoal: 2,
+     poultice: 1,
+     pemmican: 1
+    }
+   }
+  ],
+  people: [
+   {
+    id: "trenholm",
+    name: "Mabel Trenholm",
+    sex: "f",
+    age: 61,
+    craft: "retired fire ranger",
+    looks: "canvas field jacket, brass compass on a lanyard, keen squinting eyes",
+    temper: "inquisitive",
+    day: [
+     [
+      6,
+      "glass",
+      "scans timber"
+     ],
+     [
+      11,
+      "cairn",
+      "logs smoke"
+     ],
+     [
+      16,
+      "bench",
+      "rests at crest"
+     ],
+     [
+      19,
+      "glass",
+      "watches dusk"
+     ]
+    ],
+    lines: {
+     hello: [
+      "Did you smell cedar smoke on the climb up, or was that just somebody’s lunch fire down by the creek? How dry did the moss look under your boots?",
+      "Can you see the east bay clearly today, or is there haze over Callander?"
+     ],
+     again: [
+      "Back up on the knob so soon? Did you check the western draw through the glass yet?",
+      "Have you noticed how the wind shifts two points north every afternoon around three?"
+     ],
+     evening: [
+      "Isn’t dusk the easiest hour to spot a stray campfire ten miles away? Why do rangers always leave at five?"
+     ],
+     rain: [
+      "Does rain on bare granite not sound like a hundred tin kettles? Are we safe from lightning for a week now?"
+     ],
+     winter: [
+      "Have you ever looked across a frozen lake from ninety metres up? Where else can you see twenty miles of white?"
+     ],
+     known: [
+      "You dipped the flag clean and steady. Did anyone down in the timber wave back?"
+     ],
+     trouble: [
+      "What are you waving that around up here for? Have you forgotten how dry pine needles get in August?"
+     ],
+     about: [
+      "Who else is going to watch the ridges now that the department cut the summer patrol? Would you leave thirty miles of white pine unwatched?"
+     ]
+    }
+   }
   ]
  },
  {
