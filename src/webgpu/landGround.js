@@ -121,7 +121,7 @@ export function shoreMaterial(pit,roads,sky,tiles){
   const seep=wetBank.max(0).toVar()
   // The survey already includes the named beaches. Low ground elsewhere
   // is usually the same shield above and below the water.
-  const shelf=wetBank.negate().clamp().mul(smoothstep(2.45,5.64,p.y.add(mid.r.sub(.5).mul(1.85),broad.g.sub(.5).mul(1.8))).oneMinus()).toVar()
+  const shelf=wetBank.negate().clamp().mul(max(dome,smoothstep(2.45,5.64,p.y.add(mid.r.sub(.5).mul(1.85),broad.g.sub(.5).mul(1.8))).oneMinus())).toVar()
   const ash=sub(1,smoothstep(.41,1.46,length(lane.sub(vec2(.45,.84))).add(scuff.mul(.42)))).toVar()
   const {soil,face,soilC,soilN,soilR,soilFar,soilEnd}=soilStart(grid.xz,range)
   const left=float(1).toVar()
