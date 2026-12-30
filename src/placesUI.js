@@ -1,4 +1,5 @@
 import './places.css'
+import {belowRock} from '../shared/lakeside.js'
 import {words} from './pad.js'
 import {placeAt,placeById,places,ranks,nextRank,rankFor} from '../shared/places.js'
 import {byRoad} from '../shared/marches.js'
@@ -51,7 +52,7 @@ export function makeAnnouncer(g){
   since=performance.now()
   const q=g.walker||(g.mode==='nav'?g.p.ship:null)
   if(!q)return
-  if(g.walker&&holdAt(g.w.province||{},q.x,q.z))return
+  if(g.walker&&(belowRock(g.shore,q)||holdAt(g.w.province||{},q.x,q.z)))return
   const at=placeAt(q.x,q.z)
   if(at===here)return
   const old=here

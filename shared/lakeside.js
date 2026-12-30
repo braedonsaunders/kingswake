@@ -1,3 +1,4 @@
+import {trackDistance} from './mineWorks.js'
 import {poolAt} from './mineWater.js'
 import {reserveAt} from './reserves.js'
 import {hulls} from './navy.js'
@@ -23,7 +24,7 @@ import {camps} from './marches.js'
 import {bridgeFloor} from './outlaws.js'
 import {coves} from './anchorages.js'
 import {campObstacle} from './combat.js'
-import {siteAt,siteFloor,siteOver,siteBlocked,siteCleared} from './sites.js'
+import {siteAt,siteFloor,siteOver,siteBlocked,siteCleared,rideFloatingSite} from './sites.js'
 import {holdError} from './holds.js'
 import {farmBlocked,farmFloor,homeNear} from './farms.js'
 import {roadFloor,roadBlocked,rideBridge} from './roads.js'
@@ -130,8 +131,8 @@ export function realmLand(base,history=[],boxes){
  const map=new Map(),flooded=new Map(),local=new Map(),bands=new Map()
  const numbers=new WeakMap()
  let version=0
- function apply(e){
-  numbers.set(e,version)
+ function apply(e,index=version){
+  numbers.set(e,index)
   const r=e.r+2
   for(let i=Math.floor((e.x-r)/16);i<=Math.floor((e.x+r)/16);i++)
    for(let j=Math.floor((e.z-r)/16);j<=Math.floor((e.z+r)/16);j++){
@@ -153,7 +154,14 @@ export function realmLand(base,history=[],boxes){
   if(strokeLow(e)<=0&&strokeHigh(e)>=0)flooded.clear()
   version++
  }
- for(const e of history)apply(e)
+ function replay(edits){
+  // A new column can contain an older stroke crossing the boundary.
+  // Restore save order, including the original water connection numbers.
+  local.clear();bands.clear();map.clear();flooded.clear()
+  version++
+  edits.forEach(apply)
+ }
+ history.forEach(apply)
  // Boolean operations on vertical rock intervals keep exact floor and
  // ceiling heights even when several independent tunnels cross one column.
  function floor(x,y,z){
@@ -258,8 +266,9 @@ export function realmLand(base,history=[],boxes){
   for(const id of open)flooded.set(id,wet)
   return wet
  }
- return {...chart,camps:camps.concat(coves),source:chart,cutId:e=>numbers.get(e),apply,density,solid,floor,height:(x,z)=>floor(x,Infinity,z),water,ray,map,get version(){return version}}
+ return {...chart,camps:camps.concat(coves),source:chart,cutId:e=>numbers.get(e),apply,replay,density,solid,floor,height:(x,z)=>floor(x,Infinity,z),water,ray,map,get version(){return version}}
 }
+export const belowRock=(chart,q)=>!!(chart?.map?.has(square(q.x,q.z))&&!q.cave&&q.y+1.9<chart.source.height(q.x,q.z)&&q.y+1.9<chart.height(q.x,q.z))
 export function townAt(chart,x,z){
  const port=chart.nearest(x,z)
  const radius=port.kind==='capital'?470:235
@@ -302,6 +311,10 @@ export function outpostError(w,chart,b){
  const mine=Number.isFinite(b.mine)
  if(mine){
   if(isPier(b.kind)||b.kind==='camp'||b.kind==='slipway'||b.kind==='airSlip')return 'Choose a site on the surface'
+  const span=Math.hypot(sx,sz)/2
+  if(w.mineRails?.some(t=>Math.abs(t.y-site.y)<2&&trackDistance(t,b.x,b.z)<span+.65)
+   ||w.mineProps?.some(t=>Math.abs(t.y-site.y)<2&&distance(t,b)<span+.2)
+   ||w.shafts?.some(t=>t.y0<site.y+2&&t.y1>site.y-.4&&distance(t,b)<span+.35))return 'Leave the passage clear'
   const pool=poolAt(chart,w.mine,b.x,site.y+.15,b.z)
   if(pool&&pool.level>site.y+.05)return 'Pump out the water first'
  }
@@ -356,7 +369,7 @@ export function nearbyGround(chart,p,x,z,w){
  }
  if(inReach(x,z))y=Math.max(y,shelfHeight(x,z))
  if(y<iceHeight&&p.y>=-.7&&bearingIce(chart,x,z))y=iceHeight
- y=Math.max(y,siteFloor(x,z,p.y,p.y<0?1.1:.62),farmFloor(chart.source||chart,x,z,p.y),roadFloor(x,z,p.y,p.y<0?1.1:.62,bridgeTime(w)))
+ y=Math.max(y,siteFloor(x,z,p.y,p.y<0?1.1:.62,w?.time??bridgeTime(w)?.time),farmFloor(chart.source||chart,x,z,p.y),roadFloor(x,z,p.y,p.y<0?1.1:.62,bridgeTime(w)))
  if(w&&!p.ride)y=Math.max(y,bodyFloor(w,x,z,p.y))
  if(w)for(const b of w.builds){const span=13+(b.jetty||(b.stage?30:0));if(!b.done||Math.abs(b.x-x)>span||Math.abs(b.z-z)>span)continue
   const deck=Math.max(floorAt(b,x,z,p.y),approachFloor(b,x,z))
@@ -397,6 +410,7 @@ export function dryshod(chart,q,dx,dz,dt,w,strict){
 export function stride(chart,q,dx,dz,dt,w,{leap=false,settle=false}={}){
  const x=q.x,z=q.z,clock=bridgeTime(w)
  if(rideBridge(q,clock))return
+ rideFloatingSite(q,w?.time??clock?.time)
  // Filter buildings once per step so dryshod and wall-slide probes don't rescan whole towns.
  if(w?.builds?.length>24){
   const reach=Math.max(2,Math.hypot(dx,dz)*dt+2),near=[]
@@ -486,6 +500,7 @@ export function walkable(chart,p,x,z,w,checkGrove=true){
  if(w){
   const q={x,y:lift?Math.max(y,p.y+lift):y,z,posture:posture(p)}
   if(lift&&chart.solid(x,q.y+head-.08,z))return false
+  if(w.mineProps?.some(t=>Math.abs(y-t.y)<1.7&&distance(q,t)<.37&&distance(p,t)>distance(q,t)))return false
   if(campObstacle(w,q,chart)&&!campObstacle(w,p,chart))return false
   // Keep the camera out of a bear's head without trapping somebody
   // already inside its reach. A dodge across its path stays free.

@@ -807,14 +807,16 @@ function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
  if(v.id<0&&boarded(w,v))return
  const brace=v.brace>7?.38:1
  const line=flagship(v),closed=line&&v.hp>v.rating*.5
- if(v.raidFit==='dread'&&attacker&&kind!=='chain'){
-  // Shot through the stern windows runs the length of a gun deck.
-  damage*=Math.cos(bearing(v,attacker)-v.yaw)<-.9?2.2:.65
- }
+ // The ram's iron nose turns aside a head-on shot. Sail past her
+ // charge for a clear flank. On the flagship the weak spot is aft.
+ const facing=attacker&&v.raidFit?Math.cos(bearing(v,attacker)-v.yaw):0
+ const plated=v.raidFit==='ram'&&facing>.76||v.raidFit==='dread'&&facing>=-.9&&v.rig>55
+ if(plated&&kind!=='chain'&&kind!=='grape'&&kind!=='ram')damage*=v.raidFit==='ram'?.16:.4
+ if(v.raidFit==='dread'&&facing<-.9&&kind!=='chain')damage*=2.2
  if(line)damage=lineHit(v,kind,x,z,damage)
  const n=Math.max(1,Math.round(damage*brace)),hands=v.crew
  if(v.haven||v.hunt){
-  if(!closed&&n>=12&&v.crew>1){
+  if(!closed&&!plated&&n>=12&&v.crew>1){
    const lost=Math.min(v.crew-1,Math.ceil(n/35))
    v.crew-=lost;v.missing=(v.missing||0)+lost
    fx(w,v,'splash',{x,z})
@@ -838,7 +840,7 @@ function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
  if(attacker){v.last=attacker.id;if(v.id<0)wounded(v,attacker.id)}
  const rig=v.fit.cloth==='silk'?1.5:v.fit.cloth==='hemp'?.5:1
  if(kind==='chain')v.rig=Math.max(0,v.rig-(line?5:33)*rig*brace)
- if(!closed&&(kind==='bolt'||kind==='grape'))v.crew=Math.max(1,v.crew-(kind==='grape'?Math.ceil((line?1:3)*brace):1))
+ if(!closed&&(kind==='bolt'&&!plated||kind==='grape'))v.crew=Math.max(1,v.crew-(kind==='grape'?Math.ceil((line?1:3)*brace):1))
  if(kind==='hot'||kind==='pot'){
   if(!v.fire)v.embers=0
   if(kind==='hot'&&attacker&&flagship(attacker))v.embers=attacker.id
@@ -1053,7 +1055,7 @@ function skipper(w,e,targets){
  const pie=e.pie!==undefined
  if(pie&&!minded(w,e,s))return step(w,e,specs(e),keepStation(w,e))
  const d=range(s,e),a=bearing(e,s),rel=wrap(a-e.yaw),sign=rel>0?1:-1
- const captain=flagship(e)?e.phase==='rig'?{distance:169,shot:'chain'}:{distance:94,shot:'round'}:e.hunt==='warden'?{distance:144,shot:'round'}:e.raidFit==='dread'?{distance:177,shot:'round'}:e.raidFit?{distance:96,shot:e.post===1?'chain':'round'}:e.hunt==='queen'?(s.rig>60?{distance:137,shot:'chain'}:companies[2]):pie?wing:companies[e.company]||companies[1],broad=d<captain.distance+81
+ const captain=flagship(e)?e.phase==='rig'?{distance:169,shot:'chain'}:{distance:94,shot:'round'}:e.hunt==='warden'?{distance:144,shot:'round'}:e.raidFit==='dread'?{distance:177,shot:'round'}:e.raidFit?{distance:e.hunt==='gate'?191:96,shot:e.post===1?'chain':e.hunt==='gate'&&!e.post?'hot':'round'}:e.hunt==='queen'?(s.rig>60?{distance:137,shot:'chain'}:companies[2]):pie?wing:companies[e.company]||companies[1],broad=d<captain.distance+81
  const charge=captain.ram&&!s.board?.foot&&d<127&&Math.abs(rel)<.59&&e.rig>40&&now>(e.ramAt||0)+8
  let turn=broad&&!charge?rel-sign*(pi/2+clamp((captain.distance-d)*.011,-1.1,.8)):rel
  const escort=e.hunt==='warden'&&e.post&&screen(w,e,s,turn)
@@ -1099,7 +1101,7 @@ function skipper(w,e,targets){
   const gun=side==='deck'?h.gun:h.shot
   let kind=captain.shot
   if(!e.mag[kind]||kind==='chain'&&s.rig<55||kind==='hot'&&s.fire||gun.reach*ammo[kind].reach<d)kind='round'
-  if(e.ready[side]>now||d>Math.min(gun.reach,captain.distance+58)||side==='deck'&&e.ready[bank]-now>loadTime(e,bank)*1.5-2)continue
+  if(e.ready[side]>now||d>Math.min(gun.reach,e.raidFit==='pack'&&side==='deck'?252:captain.distance+58)||side==='deck'&&e.ready[bank]-now>loadTime(e,bank)*1.5-2)continue
   if(side!=='deck'&&Math.abs(wrap(a-direction(e,side)))>.48)continue
   if(!e.aimAt){
    // They take it in turns, so that there is always a moment to brace and a moment to answer.

@@ -777,24 +777,24 @@ registerProp('south-berry-dome',(kit,pr)=>{
  let st=29177
  const R=()=>{st=(Math.imul(st,1664525)+1013904223)>>>0;return st/4294967296}
  const bushList=[],clusterList=[]
- for(let i=0;i<64;i++){
+ for(let i=0;i<88;i++){
   const ang=i*2.39996+(R()-0.5)*0.22
-  const rad=0.35+Math.sqrt((i+0.5)/64)*2.42
+  const rad=0.22+Math.sqrt((i+0.5)/88)*2.48
   const bx=cos(ang)*rad,bz=sin(ang)*rad-0.12
   const sy=rockSurface(bx,bz)
-  if(sy===null||sy<0.05)continue
-  const sc=0.88+R()*0.44
-  bushList.push({x:bx,y:sy-0.025,z:bz,ry:R()*tau,sc})
-  const nCl=1+(R()<0.72?1:0)
+  if(sy===null||sy<0.04)continue
+  const sc=0.98+R()*0.46
+  bushList.push({x:bx,y:sy-0.02,z:bz,ry:R()*tau,sc})
+  const nCl=2+(R()<0.75?1:0)
   for(let k=0;k<nCl;k++){
-   const ca=R()*tau,cr=0.04+R()*0.11
+   const ca=k*(tau/nCl)+R()*0.7,cr=0.03+R()*0.11
    clusterList.push({
     x:bx+cos(ca)*cr,
-    y:sy+0.075*sc+R()*0.075*sc,
+    y:sy+0.115*sc+R()*0.085*sc,
     z:bz+sin(ca)*cr,
     ry:R()*tau,
-    sc:0.95+R()*0.42,
-    hex:[0x2c4276,0x37518b,0x253864,0x425e9a][Math.floor(R()*4)]
+    sc:1.42+R()*0.48,
+    hex:[0x3f69bd,0x4e7bd2,0x3459a8,0x618de0][Math.floor(R()*4)]
    })
   }
  }
