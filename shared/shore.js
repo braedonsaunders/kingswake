@@ -74,7 +74,7 @@ export function shield(country,fast){
   const wall=smooth((edge-.3-2.3*swell)/2.6)*Math.min(15,rise*.86)
   // On low shores keep the old landing grade at the water. A pier must
   // still meet the bank, and a shelf there should be no higher than a step.
-  const low=h+Math.min(0,Math.max(-.16,lip-h))*smooth((edge-2)/6)
+  const low=h+Math.min(.16*(1-smooth((h-.9)/.4)),Math.max(-.16,lip-h))*smooth((edge-2)/6)
   const back=low+(lip-low)*smooth((rise-3.5)/2.5)
   const shelf=back+(wall-.8*back)*tall-crack*smooth((edge-2)/3)
   return h+(Math.max(.04*edge,shelf)-h)*w*(1-smooth((edge-6)/30))
