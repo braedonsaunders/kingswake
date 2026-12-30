@@ -8,7 +8,6 @@ import {hideStage,sceneStage} from './webgpu/stage.js'
 import {caves} from '../shared/caves/index.js'
 import {harbourWatch} from './harbourBattery.js'
 import {privateIce} from './iceHulls.js'
-import {horizon} from '../shared/mattawa.js'
 import {leanIn} from './strikePoint.js'
 import {seasonView} from './seasonView.js'
 import {eyes} from '../shared/posture.js'
@@ -59,6 +58,7 @@ import {buildSteamer,fleetSamples} from './steamship.js'
 import {makeSkies} from './skies.js'
 import {fogAt,bank,lean} from '../shared/fog.js'
 import {highSeas} from './highseas.js'
+import {distantShore} from './webgpu/waterSky.js'
 import {coasts} from './coast.js'
 import {frameScale} from './viewport.js'
 import {optics,owl} from './optics.js'
@@ -535,13 +535,41 @@ export async function province(renderer,chart,g,api,ready){
   // And for whoever is drawing a town: a plan is read on a clear day.
   plain=T.MathUtils.damp(plain,g.mode==='survey'?1:g.night?.aloft?.8:0,7,dt);const clear=Math.max(dusk.value,plain)
   if(clear>.01){const q=1-.8*clear;scene.fog.density=visibility.value*=q;sea.uniforms.inside.value*=1-clear;sea.uniforms.wall.value.w*=1-clear}
- // Haze lies on the water. From a hill or a basket the far shore comes clear.
-  const aloft=T.MathUtils.smoothstep(camera.position.y,40,240)
-  if(aloft)scene.fog.density=visibility.value*=1-.56*aloft
-  // The country ends somewhere, and from high up one can see that far. Let the
-  // haze close before it does.
-  const high=T.MathUtils.smoothstep(camera.position.y,150,600)
-  if(high)scene.fog.density=visibility.value=Math.max(visibility.value,high*1.95/Math.max(4000,Math.min(horizon(camera.position.x,camera.position.z),23040-Math.abs(camera.position.z))))
+  // Beyond the last terrain tile a single texel covers about 55 m.
+  // Trace the survey once, only if the player actually takes to the air.
+  if(camera.position.y>60&&!sea.distance){
+   const canvas=document.createElement('canvas')
+   canvas.width=2048;canvas.height=832
+   const c=canvas.getContext('2d')
+   c.scale(canvas.width/113600,canvas.height/46080)
+   c.translate(51200,23040)
+   c.fillStyle=c.strokeStyle='#fff'
+   c.beginPath()
+   for(const ring of chart.coast){
+    c.moveTo(ring[0][0],ring[0][1])
+    for(let i=1;i<ring.length;i++)c.lineTo(ring[i][0],ring[i][1])
+    c.closePath()
+   }
+   c.fill('evenodd')
+   for(const w of chart.country?.waters||[]){
+    if(w.gone||w.area<10000)continue
+    c.beginPath()
+    for(const r of w.rings){
+     c.moveTo(r[0],r[1])
+     for(let i=2;i<r.length;i+=2)c.lineTo(r[i],r[i+1])
+     c.closePath()
+    }
+    c.fill('evenodd')
+   }
+   const map=new T.CanvasTexture(canvas)
+   map.flipY=false
+   const band=sea.distance=new T.Mesh(new T.CylinderGeometry(1,1,1,80,1,true),distantShore(sea.uniforms,map))
+   band.name='Distant shores'
+   band.frustumCulled=false
+   band.renderOrder=1
+   scene.add(band)
+  }
+  if(sea.distance)sea.distance.visible=camera.position.y>60
   g.weather={rain:rain.value,storm:storm.value,flash:flash.value}
   // Predict whether this frame will refresh the near shadow map so traffic, towns
   // and throng avoid stacking streaming, rigging or clip baking onto a shadow frame.
