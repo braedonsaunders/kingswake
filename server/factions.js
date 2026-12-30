@@ -98,7 +98,8 @@ export function muster(world){
  const debt=b=>between(w,a.id,b.id)
  const others=order.filter(b=>b!==a).sort((b,c)=>debt(c).grudge-debt(b).grudge)
  const enemy=others.find(b=>debt(b).truce<=w.time&&(debt(b).grudge||b.id===a.rival))
- const buyer=others.find(b=>state(b).stores>=10)
+ // Keep a travelling reserve. No quartermaster trades away the last boat load.
+ const buyer=others.find(b=>state(b).stores>=16)
  if(enemy&&canMarch(s)&&takePost(world,a,enemy))return
  // An unpaid or defeated watch changes sides, taking its captain's best kettle.
  if((s.stores<5||s.losses>=3)&&s.men>=6&&buyer&&!(s.split>day)){
@@ -116,7 +117,7 @@ export function muster(world){
   return report(world,'peace',a,enemy,null,a.leader+' offered '+enemy.leader+' two days of peace. '+term)
  }
  if(buyer&&(!enemy||short(a)||day%3===0)){
-  const t=state(buyer),load=min(9,t.stores-3,100-s.stores)
+  const t=state(buyer),load=min(9,t.stores-12,100-s.stores)
   if(load>0){
    t.stores-=load;s.stores+=load
    companyEvent(w,a.id,buyer.id,'trade')
@@ -128,7 +129,7 @@ export function muster(world){
  const t=state(enemy),place=post(w,enemy,day,true)||post(w,a,day,true)
  if(!place)return
  const win=s.men+s.stores/3+debt(enemy).grudge>t.men+t.stores/3
- const winner=win?s:t,loser=win?t:s,loot=min(8,loser.stores,100-winner.stores)
+ const winner=win?s:t,loser=win?t:s,loot=min(8,max(0,loser.stores-3),100-winner.stores)
  winner.losses=0;loser.losses=(loser.losses||0)+1
  winner.men=max(0,winner.men-1);loser.men=max(0,loser.men-4)
  winner.stores+=loot;loser.stores-=loot
