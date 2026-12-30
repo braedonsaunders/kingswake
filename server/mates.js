@@ -6,7 +6,13 @@ import {leaveAngling} from './angling.js'
 import {stopRace} from './races.js'
 import {pullUp,layBy,haven,portOf} from './navy.js'
 import {beside} from './rejoin.js'
-import {aboard} from '../shared/crewmates.js'
+import {aboard,friendly,wayUp} from '../shared/crewmates.js'
+import {gangway,boardPoint} from '../shared/gangway.js'
+import {hullPlan} from '../shared/hullDeck.js'
+import {shipLocal} from '../shared/cabins.js'
+import {townAt} from '../shared/lakeside.js'
+import {deckhand} from './stations.js'
+import {leaveSkiff} from './skiffs.js'
 
 // Two friends, one ship. Whoever signs on leaves their own hull at a pier and
 // has the run of somebody else's. One of them steers and the rest work the
@@ -50,13 +56,12 @@ export function wheel(world,p){
 const carry=(world,p)=>{
  leaveAngling(world,p);resetCombat(world.marches,p)
  Object.assign(p,{travel:null,district:'',atYard:true,guard:false})
- world.emit({type:'rejoin',only:p.id,where:p.ship.active?'sea':'yard',travel:null,district:'',atYard:true})
+ world.emit({type:'rejoin',only:p.id,where:p.ship.active?'sea':'yard',travel:null,district:'',atYard:true,ship:p.ship.id})
 }
-export function signOn(world,p,a){
- const o=world.active.get(a.id),lead=o?.mate?world.active.get(o.mate):o,own=p.own||p.ship,now=world.w.time
+// Their own ship is put by, and they belong to hers. False if they may not.
+function enlist(world,p,lead){
+ const s=lead.ship,own=p.own||p.ship,now=world.w.time
  const no=text=>world.msg(text,'',p.id)
- if(!o||!lead||lead===p||o===p||p.hp<=0||p.mate===lead.id)return
- const s=lead.ship
  if(unsold(lead))return no(osricLine)
  if(p.flight||p.soar)return no('Come down first')
  if(own.board||p.ship.board||own.hitAt&&now-own.hitAt<20||p.travel&&roadThreat(world.w,p.travel))return no('Not in the middle of a fight')
@@ -67,12 +72,38 @@ export function signOn(world,p,a){
  if(!unsold(p))pullUp(world,own,nearest(world,lead.travel||s))
  Object.assign(p,{own,ship:s,mate:lead.id})
  tell(world,s,p.name+' sails with '+lead.name+' aboard '+s.name,'success')
+ return true
+}
+export function signOn(world,p,a){
+ const o=world.active.get(a.id),lead=o?.mate?world.active.get(o.mate):o
+ if(!o||!lead||lead===p||o===p||p.hp<=0||p.mate===lead.id||!enlist(world,p,lead))return
  if(!lead.travel)return carry(world,p)
  // Both ashore: come and stand together, and go aboard in your own time.
  if(p.travel&&hypot(p.travel.x-lead.travel.x,p.travel.z-lead.travel.z)<180)return
  leaveAngling(world,p)
  Object.assign(p,{travel:beside(world,lead.travel),district:lead.district||'',atYard:false,guard:false})
  world.emit({type:'rejoin',only:p.id,where:'foot',travel:p.travel,district:p.district,atYard:false})
+}
+// Straight up the side of a clan friend's ship, without a word to anybody.
+export function climbAboard(world,p,a){
+ const lead=world.active.get(a.id),q=p.travel
+ if(!q||p.hp<=0||p.down||p.flight||p.resting||p.justice?.boards||!friendly(lead,p))return
+ const s=lead.ship,from={...q}
+ if(!wayUp(world.atlas,world.w.province,s,q))return world.msg('Move closer to the ship.','',p.id)
+ if(!enlist(world,p,lead))return
+ leaveSkiff(p)
+ if(s.active){
+  carry(world,p)
+  // Over the rail nearest to where they were.
+  const at=shipLocal(s,{...from,aboard:true}),spot=deckhand(world,p)
+  if(spot)Object.assign(spot,hullPlan(s.hull).spots.reduce((b,o)=>hypot(o.x-at.x,o.z-at.z)<hypot(b.x-at.x,b.z-at.z)?o:b),{yaw:0})
+  return
+ }
+ leaveAngling(world,p)
+ const to=boardPoint(gangway(world.atlas,world.w.province,s))
+ Object.assign(p,{travel:to,district:townAt(world.atlas,to.x,to.z)?.port.id||'',atYard:false,guard:false,aim:false,walkAt:world.w.time,walkCredit:2})
+ delete p.yardFrom
+ world.emit({type:'rejoin',only:p.id,where:'foot',travel:p.travel,district:p.district,atYard:false,ship:s.id})
 }
 // Back to a ship of one's own, laid alongside or at the nearest pier.
 export function signOff(world,p){
@@ -94,6 +125,7 @@ export function signOff(world,p){
 }
 export function mateAction(world,p,a){
  if(a.op==='join')return signOn(world,p,a)
+ if(a.op==='aboard')return climbAboard(world,p,a)
  if(a.op!=='leave'||!p.mate)return
  if(p.ship.board)return world.msg('Not in the middle of a fight','',p.id)
  const s=p.ship,lead=world.active.get(p.mate)

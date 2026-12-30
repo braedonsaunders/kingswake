@@ -527,6 +527,8 @@ function crewList(){
  }).join('')+(g.p.mate?btn('Take your own ship<span class="desc">it is laid alongside</span>','mate-leave'):'')+'</div>'
 }
 async function rejoined(m){
+ // Nobody stands on a deck before the ship under it is theirs.
+ for(let i=0;m.ship&&i<40&&g.p.ship?.id!==m.ship;i++)await new Promise(r=>setTimeout(r,50))
  // The next state says where the ship and its owner now are.
  Object.assign(g.p,{travel:m.travel,district:m.district,atYard:m.atYard})
  if(m.where==='foot')return ocean?ocean.position(m):embark('restore')

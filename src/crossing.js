@@ -27,6 +27,7 @@ import {quickFood} from '../shared/consume.js'
 import {cabinOffer} from './cabinUse.js'
 import {inEngine,inRoom,ladderSide,shipLocal} from '../shared/cabins.js'
 import {gangway,atWheel,canBoard} from '../shared/gangway.js'
+import {friendly,wayUp} from '../shared/crewmates.js'
 import {plank,toWorld} from '../shared/steamDeck.js'
 import {swimSpeed,swimDepth,leaveWater,swimPrompt,wading} from './swimming.js'
 import {nearbyGround,pierLanding} from '../shared/lakeside.js'
@@ -119,6 +120,15 @@ export async function crossing(g,view,api){
   if(g.first.locked)return note(g.first.reason)
   if(g.p.ship.active)return api.board()
   if(g.canBoard())transfer('board')
+ }
+ // A clan friend's ship lying near enough to get aboard.
+ function friendShip(q){
+  for(const o of g.players||[]){
+   if(!friendly(o,g.p))continue
+   const s=o.ship,way=wayUp(chart,g.w.province,s,q);if(!way)continue
+   return {text:(way==='climb'?'Climb aboard ':way==='plank'?'Go aboard ':'Row out to ')+o.name+'’s '+s.name,go(){if(boarding>g.clock)return;boarding=g.clock+3;send('mate',{op:'aboard',id:o.id})}}
+  }
+  return null
  }
  const boardingOffer=text=>g.first.locked?{still:true,text:g.first.reason,go:()=>{}}:{text,go:board}
  async function open(yard=true,row=true){
@@ -277,6 +287,7 @@ export async function crossing(g,view,api){
   const bag=lootOffer(g,chart,q);if(bag)return bag
   if(q.deck)return g.steam.offer(q)
   if(ladderSide(p.ship,q))return {text:'Climb aboard '+p.ship.name,go:()=>send('cabin',{op:'climb'})}
+  if((q.swim||q.row)&&boarding<=g.clock){const theirs=friendShip(q);if(theirs)return theirs}
   if(q.aboard){
    const pos=shipLocal(p.ship,q),cabin=pos&&cabinOffer(g,{...pos,pitch:q.pitch,posture:q.posture});if(cabin)return cabin
    if(inRoom(p.ship,pos)||inEngine(p.ship,pos))return null
@@ -400,6 +411,7 @@ export async function crossing(g,view,api){
   const hooks=dry?null:g.boarders.climb(q);if(hooks)return hooks
   const lying=dry&&g.p.ship?.active&&g.p.ship.anchor&&g.p.ship.hp>0&&q.y<.9&&distance(q,g.p.ship)<75?g.p.ship:null
   if(lying)add(2.4,null,{soft:true,text:'Row out to '+lying.name,go:()=>api.board()})
+  const theirs=dry&&friendShip(q);if(theirs)add(2.4,null,{soft:true,...theirs})
   const rungs=dry?null:hulls.ladder(q)
   if(rungs)add(2.6,null,boardingOffer('Climb aboard '+rungs.name))
   if(dry){
