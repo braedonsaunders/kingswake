@@ -87,3 +87,53 @@ test('The dog gets away with four sausages under the policeman’s nose',()=>{
  marketLife(officer,605,p)
  assert.equal(p.clip,'sup')
 })
+
+test('The distant crowd keeps the same feet on a sloping pavement as a fresh arrival',async()=>{
+ const {passing}=await import('../src/quayCompany.js')
+ const s={x:0,z:0,streets,quays:[],terrace:[]}
+ const site=()=>({shops:[],people:new Map()}),a=site(),b=site(),eye={x:65,y:2,z:20}
+ let samples=0
+ const chart={height(x,z){samples++;return .03*x-.02*z}}
+ const throng={add({detail}){
+  return {detail,put(x,y,z){this.x=x;this.y=y;this.z=z},leave(){}}
+ }}
+ for(let i=0;i<60;i++)passing(s,a,throng,chart,eye,620+i/60)
+ assert.equal(a.people.size,42)
+ assert.ok(samples<42*7)
+ // Both crossed the same bend. One arrived on the quay this frame.
+ eye.x+=5
+ for(const site of [a,b])passing(s,site,throng,chart,eye,621.07)
+ for(const [id,h] of a.people){
+  assert.equal(h.detail,3)
+  const other=b.people.get(id)
+  assert.ok(Math.abs(h.y-other.y)<1e-6)
+  assert.ok(Math.abs(h.y-.065-chart.height(h.x,h.z))<.01)
+ }
+ passing(s,a,throng,chart,{x:640,z:800},627)
+ assert.equal(a.people.size,0)
+})
+
+test('Low releases out-of-range walkers but keeps the same two streams on arrival',async()=>{
+ const {passing}=await import('../src/quayCompany.js')
+ const s={x:0,z:0,streets,quays:[],terrace:[]}
+ const site={shops:[],people:new Map()},chart={height:()=>2.5}
+ let lost=0
+ const throng={add({detail}){return {detail,leave(){lost++},put(x,y,z){this.x=x;this.z=z}}}}
+ passing(s,site,throng,chart,{x:3,z:0},610,'low')
+ for(const hand of site.people.values()){
+  assert.equal(hand.detail,2)
+  assert.ok(Math.hypot(hand.x-3,hand.z)<=84)
+ }
+ assert.ok(site.people.size>0&&site.people.size<42)
+ const n=site.people.size
+ passing(s,site,throng,chart,{x:-240,z:0},620,'low')
+ assert.equal(lost,n)
+ assert.equal(site.people.size,0)
+ passing(s,site,throng,chart,{x:82,z:0},632,'low')
+ const visible=quayWatch(s,[]).filter(q=>{
+  const p=where(q,632)
+  return p&&Math.hypot(p.x-82,p.z)<=84
+ })
+ assert.deepEqual([...site.people.keys()],visible.map(q=>q.id))
+ assert.ok(visible.length>n)
+})
