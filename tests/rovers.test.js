@@ -307,3 +307,43 @@ test('The key ring is aft and the prisoners cannot be freed from the plank',()=>
  walk(g,p,4.5,12.5);walk(g,p,4.5,0);visit(g,p,'gaol')
  assert.ok(f.posts.gaol>g.w.time)
 })
+
+test('Trade from the aisle on either side of the Rag Fair, with one purchase per call',()=>{
+ for(const bank of [-1,1])for(const grape of [true,false]){
+  const {g,p,s,f}=meet('needle'),deck=postDecks.get('float')
+  Object.assign(s,{x:deck.x+bank*24,z:deck.z})
+  f.enemies=[]
+  const key=grape?'grape':'float',kind=grape?'grape':'chain',price=grape?'ore':'cloth'
+  p.goods[price]=2;s.mag[kind]=0
+  g.action(p,{type:'navy',op:'post',id:'float'})
+  visit(g,p,key)
+  assert.equal(s.mag[kind],0)
+  walk(g,p,0,0);walk(g,p,0,grape?4:-4)
+  visit(g,p,grape?'float':'grape')
+  assert.equal(s.mag[kind],0)
+  visit(g,p,key);visit(g,p,key)
+  assert.equal(s.mag[kind],4)
+  assert.equal(p.goods[price],1)
+ }
+})
+test('A landing belongs to one ship on each side. Crewmates return together and a third ship waits',()=>{
+ const {g,p,s,f}=meet('needle'),deck=postDecks.get('tap')
+ f.enemies=[]
+ const mate=g.add('mate','Mate'),other=g.add('other','Other')
+ Object.assign(mate,{own:mate.ship,ship:s,mate:p.id,travel:null})
+ Object.assign(s,{x:deck.x+22,z:deck.z})
+ other.travel=null;other.first={s:9}
+ Object.assign(other.ship,{x:deck.x+32,z:deck.z,active:true,anchor:true})
+ const board=o=>g.action(o,{type:'navy',op:'post',id:'tap'})
+ board(p)
+ assert.equal(mate.travel.floatPost,'tap')
+ board(other)
+ assert.equal(other.travel,null)
+ other.ship.x=deck.x-24;board(other)
+ assert.equal(other.travel.bank,-1)
+ walk(g,mate,0,0)
+ visit(g,p,'leave')
+ assert.equal(mate.travel,null)
+ assert.equal(p.travel,null)
+ assert.equal(other.travel.floatPost,'tap')
+})

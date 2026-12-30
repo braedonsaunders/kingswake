@@ -113,17 +113,15 @@ function taproom(b){
   r.box('oak',0x713622,f*2.43,0,5.4,2.77,3.46,.2)
   r.box('oak',tar,f*1.07,0,5.4,.19,2.67,.31)
   picture(r.at(0,0,5.25,PI),f<0?'pilot':'hanging',f*2.39,1.66,0,1.38,1.94)
-  {
-   const t=r.at(f*2.39,.05,2.85)
-   t.put('roundtable',0,0,0,0,.78)
-   for(const k of sides){
-    t.put('stool',0,0,k*.87)
-    t.put('bowl',0,.79,k*.32)
-    t.put('tankard',k*.26,.79,k*.27,k)
-   }
-   t.put('loaf',.18,.79,0,1,.7)
-   t.put('candlestick',-.28,.79,0,.6,.82)
+  const t=r.at(f*2.39,.05,2.85)
+  t.put('roundtable',0,0,0,0,.78)
+  for(const k of sides){
+   t.put('stool',0,0,k*.87)
+   t.put('bowl',0,.79,k*.32)
+   t.put('tankard',k*.26,.79,k*.27,k)
   }
+  t.put('loaf',.18,.79,0,1,.7)
+  t.put('candlestick',-.28,.79,0,.6,.82)
   const a=r.at(f*2.63,.08,7.76)
   for(let i=-1;i<=1;i++)a.put(i?'crate':'barrel',0,0,i*.85,i*.1,.93)
   a.put('sack',.15,.86,.65,0,.76)
@@ -231,7 +229,7 @@ function market(b){
   festoon(b,f*2.8,12.6,-13,13,12.6,green)
   for(let i=-2;i<=2;i++){
    if(!i)continue
-   const w=b.at(2*f,1.8,i*4.34,PI*f/2),paint=[green,red,0x753060][Math.abs(i)]
+   const w=b.at(2*f,1.8,i*4.34,PI*f/2),paint=i<0?red:0x573069
    w.box('oak',oak,0,0,1,4,1,1.4)
    w.box('deck',honey,0,.98,1,4.2,.15,1.63)
    for(const x of [-2,2]){
@@ -243,7 +241,13 @@ function market(b){
     w.beam('canvas',c,[x,4.46,-2],[x,3.39,2.46],.49,.14)
     w.box('canvas',c,x,2.98,2.46,.49,.46,.12)
    }
-   for(let j=0;j<4;j++)w.put(['crate','fishbasket','sack','barrel','bolts'][(i+2+j)%5],j-.15-1.42,1.13,1,j*.35,.8)
+   for(let j=0;j<4;j++)w.put(['crate','fishbasket','sack','barrel','bolts'][(i+2+j)%5],j-1.42,1.13,1.31,j*.35,.75)
+   for(let j=-2;j<=2;j++){
+    w.put(j%2?'bottle':'mug',j*.44,1.13,.58,j*.7,.82)
+    const u=j*.49
+    for(let k=0;k<3;k++)w.round('plain',iron,u+k*.087,1.13,.31,.046,.076,.04,7)
+    if(i<0)w.beam('brass',iron,[u,1.17,.31],[u+.17,1.17,.31],.027)
+   }
   }
  }
 }
@@ -273,8 +277,10 @@ function jail(b,open){
      w.round('plain',iron,x-1.08,y,.26,.081,.28)
      w.box('plain',iron,x-.94,y+.09,.25,.35,.096,.095)
     }
-    w.box('plain',0x28201c,x+.92,1.25,.32,.22,.29,.15)
-    w.round('brass',brass,x+.92,1.34,.409,.037,.071)
+    w.box('plain',0x393431,x+.92,1.25,.32,.22,.29,.15)
+    w.box('plain',0x14100d,x+.92,1.33,.401,.026,.07,.017)
+    w.tube('brass',0x9e8061,[[x+.92,1.41,.393],[x+.92,1.41,.413]],.047,10)
+    w.tube('plain',0x18100e,[[x+.92,1.41,.412],[x+.92,1.41,.418]],.022,10)
    }
   }
   for(const z of [-10,10]){
@@ -291,8 +297,10 @@ function jail(b,open){
  rack.lamp(-.53,1.86,0,1.08)
  rack.tube('brass',brass,Array.from({length:17},(_,k)=>[.47+.14*cos(k*PI/8),1.69+.14*sin(k*PI/8),-.12]),.02,7)
  for(let i=-1;i<=1;i++){
-  rack.round('brass',brass,.47+i*.08,1.22+i*.05,-.14,.023,.37)
-  rack.box('brass',brass,.5+i*.08,1.25+i*.05,-.14,.081,.064,.042)
+  const x=.47+i*.091,y=1.23+i*.047
+  rack.tube('brass',iron,Array.from({length:13},(_,j)=>[x,1.58+.052*cos(j*PI/6),-.14+.052*sin(j*PI/6)]),.012,7)
+  rack.round('brass',iron,x,y,-.14,.017,1.54-y)
+  for(const h of [.026,.066])rack.box('brass',iron,x+.021,y+h,-.14,.065,.021,.031)
  }
  b.round('oak',tar,0,6.5,0,.22,14,.12)
  b.box('canvas',open?0xffffff:0x244a85,2.5,17,0,5,3,.08)
@@ -301,16 +309,27 @@ function gate(b,open){
  for(const f of sides){
   const w=b.at(0,0,15*f)
   // A cross-laid crib full of stone, above it an open gun platform.
-  for(let j=0;j<6;j++){
-   const y=-.84+j*.46
+  for(let j=0;j<5;j++){
+   const y=-.84+j*.54
    for(const k of sides){
-    w.beam('hull',j<3?tar:oak,[3.86*k,y,-4.9],[3.86*k,y,4.9],.47,.38)
-    w.beam('hull',j<3?tar:honey,[-4.36,y+.23,4.38*k],[4.36,y+.23,4.38*k],.38,.46)
+    w.beam('hull',j<3?tar:oak,[3.86*k,y,-4.9],[3.86*k,y,4.9],.38,.28)
+    w.beam('hull',j<3?tar:honey,[-4.36,y+.23,4.38*k],[4.36,y+.23,4.38*k],.29,.36)
    }
   }
   for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++){
    const h=sin(i*31+j*8.4),t=cos(j*2-i*.78)
    w.facets('rock',h<0?0x817f80:0xad9987,i*.81+.13*h,-.9,j*.95,.78,2.65+.24*t,.47+.12*h,6)
+  }
+  for(const k of sides){
+   const logs=w.at(4.08*k,0,0,k>0?0:PI)
+   wash(logs,.09,-4.26,46)
+   for(let j=-4;j<=4;j++){
+    logs.facets('rock',j%2?0x88796f:0xa5a095,-.32,-.15,j*.93,.46,1.56+.17*cos(j*8),.44,7)
+    if(!(j%2)){
+     logs.round('hull',tar,.21,-1.27,j*1.06,.21,3.24)
+     for(const h of [.66,1.43])logs.round('plain',iron,.21,h,j*1.06,.23,.13)
+    }
+   }
   }
   w.box('deck',oak,0,1.8,0,8.75,.2,9.42)
   for(const k of sides){
@@ -379,7 +398,7 @@ function gangplanks(b,deck){
   if(deck.id==='keep'||deck.id==='boom'){
    const fort=deck.id==='keep',x=fort?14:3.75
    b.box('deck',honey,f*x,1.65,0,fort?4.1:2.59,.35,fort?12:9)
-   for(let i=0;i<5;i++)b.round('hull',tar,f*(edge-.4),-.37+i*.43,0,.46,.47,.46)
+   for(const z of [-3,-1,1,3])b.round('hull',tar,f*(edge-.4),-1.5,z,.33,3.18)
    wash(b.at(f*edge,0,0,f>0?0:PI),0,-4,43)
    if(fort){
     b.put('keg',x*f,2,-5.3)
@@ -424,14 +443,19 @@ function watch(view,eye,time){
   }
   for(const f of sides){
    if(post.id==='tap')add('docker',f*4.64,1.82,-2.24,-f*PI/2,'sup','tankard')
-   if(post.id==='float')for(const k of [-2,-1,1,2])add(['docker','sailor','merchant','goodwife'][k<0?k+2:k+1],f*1.61,1.83,k*4.34,-f*PI/2,k===-1?'wave':'lean')
-   if(post.id==='gaol')for(const i of [-3,-1,1,3])add(i>0?'sailor':'docker',f*3.03,1.81,i*2.54,-f*PI/2,i>0?'lean':'wave')
+   if(post.id==='float'){
+    add(f>0?'sailor':'docker',f*1.63,1.86,-8.68,-f*PI/2,'lean')
+    add(f>0?'docker':'merchant',f*1.69,1.81,-4.34,f*PI/2,'wave')
+    add(f>0?'merchant':'goodwife',f*1.67,1.81,4.34,f*PI/2,'sup','tankard')
+    add(f>0?'goodwife':'sailor',f*1.61,1.86,8.68,-f*PI/2,'lean')
+   }
+   if(post.id==='gaol')for(const i of [-3,-1,1,3])add(i>0?'sailor':'docker',f*3.03,1.81,i*2.54+.27,-f*PI/2,i>0?'lean':'wave')
    if(post.id==='bones')add('raider',-.88,deck.floor(-.88,f*2.68),f*2.68,PI/2,'lean')
    if(post.id==='boom'){
     add('raider',f*3.7,2,2.7,-f*PI/2,'wave')
     add('sailor',f*2.55,6.88,-30,-f*PI/2,'sup','tankard')
    }
-   if(post.id==='keep')add('deckhand',f*13.2,2,-3.6,-f*PI/2,'watch')
+   if(post.id==='keep')add('deckhand',f*13.05,2,-2.9,-f*PI/2,'sup','tankard')
   }
  }
  if(view.at>time-(d<625?.04:.12)&&time>view.at&&near===view.near)return

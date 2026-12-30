@@ -16,8 +16,8 @@ for(const post of seaPosts){
   inside(u,v){
    const x=abs(u),z=abs(v)
    if(x>edge-.45)return x<=berth-.2&&z<=.69
-   if(fort)return x>=12.5&&z<=5.55
-   if(gate)return x>=2.6&&z<=4.1
+   if(fort)return x>=12.5&&v>=-4.26&&v<=3.57
+   if(gate)return x>=2.6&&v>=-3.07&&v<=4.1
    if(z>17||x>5.4-5.8*(v<0?.98:.35)*(z/21)**3)return false
    if(id==='tap'){
     if(x>3.4&&x<4.22&&z>.78&&z<9.89||abs(z-9.5)<.4&&x<4.22)return false
@@ -42,7 +42,11 @@ export function atPost(q,s,fleet,time){
  const near=(x,z,d=1.95)=>hypot(u-x,v-z)<d
  if(id==='tap'&&near(0,8.1))return {key:'tip',text:'Ask the smugglers about a captain'}
  if(served(deck,s,fleet,time))return
- if(id==='tap'&&near(0,-6.7)||id==='float'&&near(2.9,-2.35)||id==='bones'&&near(1.2,-1))return {key:id,text:service[id]}
+ if(id==='float'&&abs(v)>1.22&&abs(v)<10.65){
+  if(v<0)return {key:id,text:service.float}
+  return {key:'grape',text:'Trade 1 ore for 4 grape shot'}
+ }
+ if(id==='tap'&&near(0,-6.7)||id==='bones'&&near(1.2,-1))return {key:id,text:service[id]}
  if(id==='gaol'){
   if(!q.keys&&near(0,13.1))return {key:'keys',text:'Take the turnkey’s keys'}
   if(near(3.9*q.bank,0))return q.keys?{key:id,text:service[id]}:{key:'hint',text:'Look for the keys'}

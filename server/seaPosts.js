@@ -29,7 +29,7 @@ export function callAt(world,p,id){
   o.walkAt=now;o.walkCredit=2;o.guard=o.aim=o.atYard=false;o.district=''
   world.emit({type:'expedition',only:o.id,travel:o.travel,district:'',atYard:false})
  }
- tell(world,s,({tap:'Ale at the bow. Smugglers in the back.',float:'Chain shot at the striped stall.',gaol:'The keys hang aft.',keep:'Magazine on the landing.',boom:'The chain winch is by the tower.',bones:'Look for the ironbound chest.'})[id])
+ tell(world,s,({tap:'Ale at the bow. Smugglers in the back.',float:'Chain shot forward. Grape shot aft.',gaol:'The keys hang aft.',keep:'Magazine on the landing.',boom:'The chain winch is by the tower.',bones:'Look for the ironbound chest.'})[id])
 }
 function returnToShip(world,p){
  const s=p.ship
@@ -81,11 +81,12 @@ export function postAction(world,p,a){
  }
  if(served(deck,s,f,now))return
  if(id==='float'){
-  if(missing(s,'chain')<4)return tell(world,s,'Make room for four chain shot.')
-  if(!pay([pack(p),hold(s)],{cloth:1}))return tell(world,s,'Bring a bolt of cloth.')
-  s.mag.chain+=4;s.boughtAt=now+90
+  const grape=a.key==='grape',shot=grape?'grape':'chain'
+  if(missing(s,shot)<4)return tell(world,s,'Make room for four '+shot+' shot.')
+  if(!pay([pack(p),hold(s)],grape?{ore:1}:{cloth:1}))return tell(world,s,grape?'Bring one ore.':'Bring a bolt of cloth.')
+  s.mag[shot]+=4;s.boughtAt=now+90
   world.factionEvent?.(p,'gull','trade')
-  return tell(world,s,'Four chain shot. Come back in a minute and a half.','haul')
+  return tell(world,s,'Four '+shot+' shot. Come back in a minute and a half.','haul')
  }
  if(id!=='tap'){
   const guard=roverById.get(guards[id])
@@ -95,10 +96,10 @@ export function postAction(world,p,a){
   }
   ;(f.posts??={})[id]=now+day*3
   if(id==='gaol'){
-   const n=Math.min(8,specs(s).hands-s.crew)
+   const n=Math.max(0,Math.min(8,specs(s).hands-s.crew))
    s.crew+=n;prize(world,s,75)
    world.factionEvent?.(p,'chain','rescue')
-   return tell(world,s,'Prisoners freed. '+n+' joined you. 75 crowns.','haul')
+   return tell(world,s,'Prisoners freed. '+(n?n+' joined you. ':'')+'75 crowns.','haul')
   }
   if(id==='keep'){
    for(const k of ['hot','grape','chain'])s.mag[k]+=missing(s,k)
