@@ -4,7 +4,7 @@ import {from} from '../plan.js'
 // and a little room for the last person to turn round.
 const routes=[
  [-15,-9,-4,4,9,15],
- [-15,-12.71,-5.36,-3.84,3.94,5.41,12.91,15]
+ [-17.38,-15.8,-8,0,8,15.8,17.38,19.48]
 ]
 const shoppers=['sailor','goodwife','maid','captain']
 const parcels=[['books','handbasket','bucket'],['handbasket','bucket','sack']]

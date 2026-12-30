@@ -1,4 +1,5 @@
 import {high} from './props.js'
+import {plant} from './portsGreens.js'
 import {poster} from './portsCitiesVote.js'
 import {moored,dressing,tree,berth,garden,omnibus} from './portsCitiesWharf.js'
 import {from} from '../shared/plan.js'
@@ -99,19 +100,40 @@ function* pave(m,chart,o,walk=false){
  }
 }
 
-function market(f){
- for(const x of [-1.94,1.94])for(const z of [-1.1,1.1])f.box('oak',wood,x,-.8,z,.13,3.11,.13)
+function market(f,i){
+ const cloth=[0x985039,0x385849,0x354966,0x955629][i%4]
+ const bundle=['herbs','onions','trout','ham'][i%4]
+ const wares=[
+  ['cabbage','onions','apple','carrots','basket','carrots','onions'],
+  ['apples','loaf','potato','cheese','basket','pie','loaf'],
+  ['fishbasket','trout','perch','trout','perch','trout','basket'],
+  ['loaf','cheese','pie','loaf','cheese','pie','loaf']
+ ][i%4]
+ for(const x of [-1.94,1.94])for(const z of [-1.1,1.1])f.box('oak',wood,x,-.8,z,.13,3.24,.13)
  f.box('oak',oak,0,.7,0,4.1,.18,2.2)
  for(const s of sides){
   const g=f.at(0,0,0,s<0?PI:0)
+  g.box('oak',wood,0,2.19,1.1,4.34,.17,.16)
+  for(const side of sides)g.beam('oak',wood,[side*1.94,2.18,1.42],[side*1.94,2.9,0],.1)
   for(let j=0;j<9;j++){
-   const x=(j-4.5)*.52,c=j%2?lime:0x985039
+   const x=(j-4.5)*.52,c=j%2?lime:cloth
    g.face('canvas',c,[x,2.16,1.55],[x+.52,2.16,1.55],[x+.52,2.94,0],[x,2.94,0])
    g.face('canvas',c,[x,2.94,0],[x+.52,2.94,0],[x+.52,2.16,1.55],[x,2.16,1.55])
    g.panel('canvas',c,x+.26,1.96,1.55,.52,.2)
   }
  }
- for(let j=0;j<7;j++)for(let i=-1;i<=1;i++)f.put(['apples','loaf','cabbage','cheese','basket','carrots','loaf'][j],(j-3)*.56,.895,i*.58,i+j,.95)
+ for(let j=0;j<7;j++){
+  const x=(j-3)*.54,h=1.66+.08*sin(j*2.37)
+  f.cord([[x,2.22,1.1],[x,h,1.1]],.018)
+  f.put(bundle,x,h,1.1,j*.27,.95,null,0,bundle==='trout'?PI/2:0)
+  const fish=['trout','perch'].includes(wares[j])
+  for(let k=-1;k<=1;k++)f.put(wares[j],x,fish?.95:.895,k*.58,fish?0:k+j,.95,null,fish?PI/2:0)
+ }
+ for(const s of sides){
+  const x=2.48*s
+  for(let j=0;j<(i%2?2:1);j++)f.put('crate',x,high('crate')*j,0,j*.05)
+  f.put(s>0?'basket':'sack',x,0,.95,.23)
+ }
 }
 
 export function* streets(m,s,chart){
@@ -155,6 +177,20 @@ export function* streets(m,s,chart){
     m0.box('moss',0x998f80,rim+side*.38,k.y-4,k.z,.69,4.07,k.d)
     if(j===1||j%2===0||!v)m0.box('plain',iron,rim,k.y,k.z,.067,1.04,.067)
     if(v)m0.beam('oak',wood,[rim,k.y+1.04,k.z],[rim,v.y+1.04,v.z],.104)
+   }
+   // The granite cut beside each railing stays damp in the shade.
+   // Follow the actual slope out to the foot of the garden walls.
+   const bed=m0.at(rim,0,0)
+   const point=(x,z)=>[side*x,chart.height(t.plot.x+rim+side*x,t.plot.z+z)+.082,z]
+   for(let j=0,n=ceil(t.d/.86);j<n;j++){
+    const z=t.d*(j/n-.5),end=z+t.d/n
+    for(let k=0;k<6;k++){
+     const x=.61+.7*k,A=point(x,z),B=point(x,end),C=point(x+.7,end),D=point(x+.7,z)
+     if(side>0)bed.face('moss',0x706947,A,B,C,D)
+     else bed.face('moss',0x706947,D,C,B,A)
+     if((j+2*k)%4===0)plant(bed,k?10:6,...A,.39,.74,j*2.14)
+    }
+    if(j%9===0)yield
    }
    const mid=steps[steps.length>>1],x=(t.w/2+1.85)*side
    m0.box('stone',stone,x,mid.y-2.3,mid.z,3.33,2.62,3.36)
@@ -235,8 +271,8 @@ export function* streets(m,s,chart){
    omnibus(g.at(x,chart.height(q.x+x,q.z+z)+.09,z),s.vote,q.ward===4)
    yield
   }
-  for(const {x,z} of q.stalls){
-   market(g.at(x,chart.height(q.x+x,q.z+z),z,PI/2))
+  for(const [i,{x,z}] of q.stalls.entries()){
+   market(g.at(x,chart.height(q.x+x,q.z+z),z,x<0?PI/2:-PI/2),i)
    yield
   }
  }
