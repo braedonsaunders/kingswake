@@ -391,7 +391,8 @@ export function lakeMaterial(u,quality,cast){
   const twist=eddy.gb.sub(.5).mul(1.87).add(cells.rg.sub(.5).mul(.82)).toVar()
   const fleet=trailsAt(p.add(twist.mul(.3))).toVar()
   const blast=cannonWash(p.add(mul(.19,twist))).toVar()
-  const churn=fleet.r.min(1).mul(frozen.oneMinus()).toVar()
+  // The outer ripples still bend reflections after the foam is gone.
+  const churn=fleet.r.sub(.027).mul(1.028).saturate().mul(frozen.oneMinus()).toVar()
   const fetch=smoothstep(0,3.8,depth).toVar()
   const rough=add(.69,mul(.69,gust.b)).mul(add(.57,mul(.43,fetch))).mul(add(.47,mul(.53,energy))).toVar()
   rough.mulAssign(sub(1,mul(.62,frozen)))
@@ -530,7 +531,7 @@ export function lakeMaterial(u,quality,cast){
    const breaker=smoothstep(.23,.64,rise.add(slopeHeight.z.mul(.23),lee.mul(-.56)))
    const beach=smoothstep(1.4,2.1,shore).oneMinus().mul(smoothstep(20,38,r).oneMinus(),inRiver.oneMinus(),frozen.oneMinus())
    const foam=float(0).toVar(),sheet=float(0).toVar()
-   If(shore.lessThan(2.1).or(contact.greaterThan(0)).or(blow.greaterThan(0)).or(chutes.element(0).w.greaterThan(0)),()=>{
+   If(shore.lessThan(2.1).or(contact.greaterThan(0)).or(blast.x.greaterThan(0)).or(chutes.element(0).w.greaterThan(0)),()=>{
     const lap=sin(mul(7,shore).add(time.mul(PI2,102 / 256)).add(cells.r.mul(1.3))).toVar()
     const tide=shore.add(clamp(slopeHeight.z,-.17,.17)).sub(mul(.036,lap)).add(mul(.19,cells.r.sub(.5))).add(mul(.14,fine.g.sub(.5))).toVar()
     // The far soundings are coarse. Where they put land under open water beside
@@ -554,7 +555,7 @@ export function lakeMaterial(u,quality,cast){
     If(torn.greaterThan(.01),()=>{
      froth.addAssign(torn.mul(.95).mul(smoothstep(.36,.68,cells.r.mul(.5).add(eddy.g.mul(.5)).add(mul(.1,sin(time.mul(PI2,166 / 256).add(cells.b.mul(9))))))))
     })
-    froth.addAssign(blast.x.add(churn.mul(.98)).add(bow.x.mul(1.18)))
+    froth.addAssign(blast.x)
     sheet.assign(froth.mul(frozen.oneMinus()).saturate())
     foam.assign(suds(uv.add(slope.mul(.5)),time.mul(vec2(.00390625,-.0078125)),froth.mul(add(.52,mul(.3,eddy.b)).add(mul(.26,cells.r)))).mul(add(.44,mul(.56,smoothstep(.15,.85,froth)))).mul(sub(1,mul(.86,frozen))))
    })
@@ -565,7 +566,10 @@ export function lakeMaterial(u,quality,cast){
    const cluster=smoothstep(.26,.71,gust.r.add(line.sub(.5).mul(.51)))
    const patch=mix(1,smoothstep(.38,.63,gust.r.add(gust.b.sub(.5).mul(.4))).mul(1.37),smoothstep(65,245,range))
    const wash=chop.foam.mul(1.51).add(breaker.mul(.72),line.sub(.5).mul(.72))
-   const white=wash.mul(cluster.mul(.94).add(.48),patch,seaPower.pow2(),inRiver.oneMinus(),frozen.oneMinus(),heightAt.mul(3).min(1.3)).toVar()
+   // A bow wave breaks like any other crest. Use its coverage in the
+   // same bubbles instead of drawing a second wash over the whole wake.
+   const wake=churn.add(bow.x.mul(.78)).mul(cells.r.mul(.52).add(.82),frozen.oneMinus())
+   const white=wash.mul(cluster.mul(.94).add(.48),patch,seaPower.pow2(),inRiver.oneMinus(),frozen.oneMinus(),heightAt.mul(3).min(1.3)).add(wake).toVar()
    const net=foamMap.sample(rows.mul(vec2(78/256,151/256)).sub(vec2(time.mul(10/256),0))).rgb.toVar()
    // Where the wash drains into gravel the bubbles open up and the
    // last centimetres of the sheet show the dark ground through them.
@@ -578,10 +582,10 @@ export function lakeMaterial(u,quality,cast){
    // Once the gaps between caps are smaller than a pixel, retain the
    // fraction covered. Cutting the filtered mask again leaves isolated dots.
    const distant=smoothstep(60,215,range)
-   const coverage=chop.foam.mul(1.12).add(breaker.mul(.39)).mul(cluster,patch,seaPower.pow2(),heightAt.mul(3).min(1),inRiver.oneMinus(),frozen.oneMinus())
+   const coverage=chop.foam.mul(1.12).add(breaker.mul(.39)).mul(cluster,patch,seaPower.pow2(),heightAt.mul(3).min(1),inRiver.oneMinus(),frozen.oneMinus()).add(wake)
    cap.assign(mix(cap,coverage.mul(smoothstep(210,850,range).mul(.58).oneMinus()).saturate(),distant))
    const spray=mix(vec3(.19,.28,.22),vec3(.68,.76,.72),mix(fresh,.72,distant))
-    .mul(vec3(day.mul(.35).add(.035)).add(radiance.mul(sunlit,.21)),net.r.mul(.32).add(.83)).toVar()
+    .mul(vec3(day.mul(.35).add(.035)).add(radiance.mul(sunlit,.21)),net.r.mul(.32).add(.83,wake.mul(.26))).toVar()
    const fleck=float(1).toVar()
    // The long wind rows locate a breaker. Measure its bubbles on the
    // displaced face, independently of the wind and the spectrum's mips.
@@ -615,11 +619,8 @@ export function lakeMaterial(u,quality,cast){
     cap.assign(mix(cap,mask,close))
    })
    colour.assign(mix(colour,spray,cap))
-   If(foam.greaterThan(0).or(churn.greaterThan(0)),()=>{
-    // Broken bubbles keep the water behind a hull milky for a while.
-    foam.assign(max(foam,mul(.2,churn).mul(add(.56,mul(.8,fine.r))).mul(sub(1,mul(.9,frozen)))))
+   If(foam.greaterThan(0),()=>{
     const bubbles=vec3(.47,.55,.56).mul(add(.135,mul(.865,day))).mul(sub(1,mul(.42,storm))).add(radiance.mul(sunlit,.196)).toVar()
-    colour.assign(mix(colour,vec3(.06,.15,.14).mul(add(.21,mul(.79,day))).mul(sub(1,mul(.6,storm))),churn.mul(.45).mul(sub(1,mul(.9,frozen)))))
     // A heap of froth is never a sheet: it opens in holes and stands in little ridges.
     const heap=smoothstep(.52,.95,foam).mul(sub(1,smoothstep(120,420,range))).toVar(),lace=fine.r.mul(.6).add(cells.r.mul(.4)).toVar()
     foam.mulAssign(sub(1,heap.mul(.62).mul(smoothstep(.62,.3,lace))))
