@@ -81,7 +81,7 @@ export function distantShore(u,chart){
  m.vertexNode=Fn(()=>{
   // Project both hoops of an open cylinder onto the water plane. Keep
   // their true w so the survey follows the ground through a bank or turn.
-  const r=mix(3400,57000,positionGeometry.y.add(.5))
+  const r=mix(0,57000,positionGeometry.y.add(.5))
   ray.assign(vec3(positionGeometry.x.mul(r),cameraPosition.y.negate(),positionGeometry.z.mul(r)))
   const clip=cameraProjectionMatrix.mul(vec4(mat3(cameraViewMatrix).mul(ray),1))
   return clip.xyww
@@ -89,18 +89,30 @@ export function distantShore(u,chart){
  m.outputNode=Fn(()=>{
   const point=cameraPosition.xz.add(ray.xz).toVar(),r=length(ray.xz).toVar()
   const uv=point.add(vec2(51200,23040)).div(vec2(113600,46080))
-  const wet=mask.sample(uv).a
-  const shade=turbulence.sample(point.div(13300)).r
-  const forest=vec3(.085,.15,.048).mul(shade.mul(.8).add(.58))
-  const ground=mix(forest,vec3(.023,.094,.188),wet)
-  // Only bearings towards the end of the survey fade out. The eastern
-  // edge continues along the Mattawa valley beyond the main rectangle.
-  const arm=smoothstep(-14000,-9600,point.y).mul(smoothstep(-4150,1050,point.y).oneMinus())
-  const edge=min(sub(23040,abs(point.y)),min(point.x.add(51200),add(51200,mul(11200,arm)).sub(point.x)))
+  const survey=mask.sample(uv).toVar()
+  // Blend the tops into a continuous canopy before the last individual
+  // trees give out. Both scales of shade stay put as the camera moves.
+  const patch=turbulence.sample(point.div(4800)).toVar()
+  const tops=turbulence.sample(point.div(420)).toVar()
+  const leaf=smoothstep(.05,.76,survey.r.add(patch.b.sub(.5).mul(.37)))
+  const wood=mix(vec3(.021,.054,.036),vec3(.081,.108,.046),leaf)
+  const bog=mix(wood,vec3(.084,.075,.039),smoothstep(.06,.48,survey.g).oneMinus())
+  const fields=mix(bog,vec3(.24,.183,.083),smoothstep(.548,.90,survey.g))
+  const shade=add(.93,patch.r.sub(.5).mul(.84),tops.r.sub(.5).mul(1.34),tops.g.sub(.5).mul(.55))
+  const rock=smoothstep(.08,.45,survey.b).mul(smoothstep(.48,.84,survey.b).oneMinus())
+  const land=mix(fields.mul(shade),vec3(.28,.25,.209),rock.mul(.32))
+  const ground=mix(land,vec3(.023,.094,.188),smoothstep(.44,.72,survey.b))
+  // Round the eastern end of the survey around the Mattawa valley.
+  const edgeX=sub(51200,abs(point.x)),edgeZ=sub(23040,abs(point.y))
+  const arm=sub(6200,length(vec2(point.x.sub(clamp(point.x,46000,56200)),point.y.add(6550))))
+  const join=sub(7200,abs(edgeX.sub(arm))).max(0)
+  const edge=min(edgeZ,max(edgeX,arm).add(join.mul(join).div(28800)))
   const light=day.mul(.94).add(.06).mul(ceiling.mul(-.6).add(1))
   const fog=length(ray).mul(visibility).toVar()
   const fade=smoothstep(0,8500,edge).mul(exp(fog.negate().mul(fog)))
-  const alpha=smoothstep(3500,9500,r).mul(smoothstep(36000,56000,r).oneMinus(),smoothstep(60,300,cameraPosition.y))
+  // Leave real water and its near rock face exposed under the eye.
+  const close=smoothstep(110,990,cameraPosition.y).mul(smoothstep(.015,.36,survey.b).oneMinus(),.9,smoothstep(.61,.85,survey.g).mul(-.78).add(1))
+  const alpha=mix(close,1,smoothstep(1800,6200,r)).mul(smoothstep(36000,56000,r).oneMinus(),smoothstep(60,300,cameraPosition.y))
   return vec4(mix(air,ground.mul(light),fade),alpha)
  })()
  m.addEventListener('dispose',()=>chart.dispose())
