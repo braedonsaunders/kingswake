@@ -47,6 +47,7 @@ export function makeRaids(g){
    if(grubb)nodes.first.choices.push(peace)
    else nodes.first={text:'“'+f.quip+'”',tail:assaults[u.c.stage].hint,choices:[peace,...o.gold>=o.price?[{say:'Pay '+o.price+' crowns',op:'pay'}]:[],{say:'Count how many of us there are.',op:'count'},{say:'You will have to take it.',op:'fight'}],leave:'Wait'}
   }
+  if(u.c.stage)nodes.first.tail='Refuse openly to keep the prize. Strike during talks and they keep the purse.'
   nodes.said={text:grubb?said[odds?.k]||'':'They take the crowns and leave.',leave:odds?.k==='settle'?'Goodbye, Captain':'Good day, Captain'}
   if(odds?.ok!==undefined)nodes.counted=odds.ok?{...counted(odds,true),leave:'Good day, Captain'}:{...counted(odds,false),choices:[{say:'What would it cost to skip today?',to:'price'},{say:'Then you will have to take it.',op:'fight'}],leave:'Keep him waiting'}
   if(!grubb&&nodes.counted)nodes.counted=odds.ok?{text:'They count the watch and turn back.'}:nodes.first
@@ -66,14 +67,16 @@ export function makeRaids(g){
   const c=call(h),q=me();if(!c||!q||c.st==='over')return null
   const company=factions[c.faction].name
   if(c.st==='sail'){if(!c.seen)return null;const b=g.holds?.live.get(h.id)?.boat;return {x:b?.x??h.x,z:b?.z??h.z,y:b?3:undefined,name:c.retire?'A borrowed boat':company,text:'They are rowing in. '+(c.retire?'There is only one of them.':'Meet them on the shore'+(g.p.ship?.active?', or stop them on the way':''))}}
-  const e=bossOf(c);if(c.st==='line'||c.st==='talk')return e&&{x:e.x,z:e.z,y:(e.y||0)+2,name:e.name,text:c.st==='line'?'They are lining up':c.retire?'He would like a word':(c.until-g.w.time>0?'Hear their terms · '+max(1,Math.ceil((c.until-g.w.time)/10)*10)+' s left':'Time is up')}
-  let best,score=Infinity,left=0
+  const e=bossOf(c);if(c.st==='line'||c.st==='talk')return e&&{x:e.x,z:e.z,y:(e.y||0)+2,name:e.name,text:c.st==='line'?'They are lining up':c.retire?'He would like a word':(c.until-g.w.time>0?(c.stage?'Strike now and lose the purse · ':'Hear their terms · ')+max(1,Math.ceil((c.until-g.w.time)/10)*10)+' s left':'Time is up')}
+  let best,score=Infinity,left=0,guard
   for(const e of g.w.province.enemies||[]){
    if(e.calm||!c.men.includes(e.id))continue
+   if(e.id===c.escort)guard=e
    left++
    const v=hypot(e.x-q.x,e.z-q.z)-(e.load?24:0)-(e.boss?4:0)
    if(v<score){score=v;best=e}
   }
+  if(guard&&e&&hypot(e.x-guard.x,e.z-guard.z)<2.6&&!best?.load)return {x:guard.x,z:guard.z,y:(guard.y||0)+2,name:company+' · '+left+' left',text:'Stun the guard or draw him away from the envoy.'}
   if(!best)return c.st==='go'?{name:company,text:'They are going home'}:null
   return {x:best.x,z:best.z,y:(best.y||0)+2,name:company+' · '+left+' left',text:best.load?'That one has a sack. Hit him and he drops it':'Keep them off the store. If their leader goes down, they all go home'}
  }
@@ -118,6 +121,7 @@ export function makeRaids(g){
   }
   if(m.ev==='wall')return g.places.say(m.torch?'A torch at the wall':m.ram?'Ram at the wall':m.ladder?'Ladder going up':'The fuse is lit','Hit the carrier at the wall.',{kind:h.name,urgent:true,time:4,now:true})
   if(m.ev==='blast'||m.ev==='burn'){g.sound?.play(m.ram?'wood':'horn',.8);return g.note?.(m.ev==='burn'?'Their supplies have burned.':'They are through the wall!')}
+  if(m.ev==='war'&&m.broken)return g.places.say('Parley broken','The company keeps the purse. You can still win the flag.',{kind:h.name,urgent:true,now:true,time:4})
   if(m.ev==='peace')return g.note?.('A day of peace with '+f.name)
   if(f&&f.id!=='grubb'){
    const words={sight:'Their boat is heading for the landing.',late:'They are almost ashore.',far:'Their boat is coming.',land:'Hear their terms on the shore.',war:'They are after the store.',yield:'Their leader has yielded.',won:'They left their flag.',sunk:'Their boat went under.',spilt:'The sacks are in the water.',paid:'They took the crowns and turned back.',bluff:'They believe you. They are leaving.',away:'Stop the boat. They have '+m.took+'.',lost:'They took '+m.took+'.',some:'They took '+m.took+'.'}

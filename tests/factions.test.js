@@ -547,3 +547,29 @@ test('an ambushed pay cart brings its owners to the town ahead of an old siege',
  assert.equal(h.warning.cause,'payroll')
  assert.equal(h.warning.stage,1)
 })
+
+test('the guard takes a frontal hit, a stun opens a gap and breaking parley costs the purse',()=>{
+ const {world,w,h,p,v,d,step,call}=town()
+ d.raid={n:2,won:1}
+ w.factions.cinder.ties['p'+p.id]={mood:-45,step:3,grudge:3}
+ assert.ok(step(8,()=>h.warning))
+ w.time=h.warning.at
+ assert.ok(step(220,()=>call()?.st==='talk'))
+ const boss=v.enemies.find(e=>e.id===call().boss),guard=v.enemies.find(e=>e.id===call().escort)
+ assert.equal(guard.kind,'vanguard')
+ assert.ok(Math.hypot(guard.x-boss.x,guard.z-boss.z)<2.6)
+ const hp=boss.hp,health=guard.hp,gold=d.stock.gold
+ Object.assign(p.travel,{x:guard.x-Math.sin(guard.angle),z:guard.z-Math.cos(guard.angle)})
+ const hit=()=>world.marches.hit(boss,{...p,...p.travel},18,'cut',{x:boss.x,y:boss.y+1,z:boss.z})
+ hit()
+ assert.equal(boss.hp,hp)
+ assert.ok(guard.hp<health)
+ world.action(p,{type:'hold',hold:h.id,op:'raid',say:'peace'})
+ assert.equal(call().st,'war')
+ guard.stun=w.time+1
+ hit()
+ assert.ok(boss.hp<hp)
+ world.marches.strike(boss,p,400)
+ assert.ok(step(120,()=>d.flags))
+ assert.equal(d.stock.gold,gold)
+})
