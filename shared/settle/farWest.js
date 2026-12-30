@@ -3057,15 +3057,28 @@ const deadmanFerryPost = {
 }
 
 const portageTube4 = {
- id:'portage-tube-4',size:'stop',kind:'Wager finish',on:'island',
- name:'1889 Wager Biscuit Tin',x:-36257,z:6158,yaw:5.89,r:15,
- text:'A pennanted white-pine islet in Shanty Bay where a soldered brass biscuit tin lies tucked beneath a flat granite slab, marking the finish of the 1889 canoe wager.',
+ id:'portage-tube-4',size:'stop',kind:'Wager islet',on:'island',
+ name:'1889 Wager Biscuit Tin',x:-36257,z:6158,yaw:1.57,r:16,wild:true,
+ text:'A pennanted white-pine islet rises out of Shanty Bay where a soldered brass biscuit tin rests beneath a cairn. Inside lies the pencil tally of every fast canoe crossing since 1889.',
+ sight:[[0,18,12]],
+ buildings:[],
  props:[
-  {type:'flag',x:0,z:-1,a:0},
-  {type:'crates',x:-2,z:1,a:.2},
-  {type:'stones',x:2,z:0,a:.1}
+  {id:'wager-flag',type:'flag',x:0,z:-1.4,a:0},
+  {type:'crates',x:-2.4,z:1.2,a:.2},
+  {type:'stones',x:2.4,z:0,a:.1}
  ],
- paths:[[0,-2,0,10,1.0]],
+ paths:[[0,9,0,1.6,1.1]],
+ doings:[
+  {id:'sign-wager',do:'sign-on',x:0,z:1.8,sound:'page',shared:true,flag:'wager-signed',
+   label:'Write your crossing time in the 1889 ledger',
+   lines:[
+    'You lift the stiff brass lid and add your name below forty pencilled crossings. Entry {all} now stands under the 1889 record of two hours fourteen.',
+    'Your earlier pencil mark sits neat and dry under the wax paper; you add a second line and note the wind.',
+    'Entry {all} in the old tin: somebody before you drew a small paddle and wrote “HEADWIND DOES NOT COUNT.”'
+   ],
+   rain:'You hunch over the oilcloth sheet so not a drop smudges the 1889 pencil record.',
+   winter:'Frost sparkles inside the lid; you sign with stiff fingers as entry {all} across the ice.'}
+ ],
  finds:[
   {id:'wager-purse-1889',x:0,z:1,y:.4,label:'Unlatch the 1889 canoe-wager biscuit tin',text:'Inside beneath a pewter plaque reading “FASTEST PADDLE ON WEST ARM, 1889” lie thirty sovereign gold coins, two bars of trail pemmican, and two sealed flasks of spruce cordial.',give:{gold:30,pemmican:2,cordial:2}}
  ]
@@ -3132,77 +3145,191 @@ const benchmarkCache = {
 }
 
 const runawayOxHollow = {
- id:'runaway-ox-hollow',size:'stop',kind:'Bush hollow',on:'bush',
- name:'Runaway Ox’s Hollow',x:-27620,z:5580,yaw:0.34,r:15,
- text:'A sheltered sunlit granite hollow deep in the hardwoods where flattened bracken, a polished brass ox-bell, and an untouched meat-pie tin mark where Hector the runaway ox finally slept off his cider spree.',
+ id:'runaway-ox-hollow',size:'stop',kind:'Sunlit hollow',on:'bush',
+ name:'Runaway Ox’s Hollow',x:-27620,z:5580,yaw:0,r:18,wild:true,
+ text:'A warm hardwood hollow flattened deep in dry bracken holds a brass ox-bell, an empty cider keg, and one massive red ox who has no intention of pulling a plough again.',
+ sight:[[-10,12,10],[0,14,10]],
+ buildings:[],
  props:[
-  {type:'stones',x:0,z:-1,a:.2},
-  {type:'barrels',x:-2,z:1,a:.3},
-  {type:'crates',x:2,z:1,a:-.2}
+  {type:'stones',x:0,z:-1.6,a:.2},
+  {type:'barrels',x:-2.4,z:1.2,a:.3},
+  {type:'crates',x:2.6,z:1.2,a:-.2}
  ],
- paths:[[0,-2,0,10,1.0]],
+ paths:[[-8,11,-1,4,1.1],[-1,4,0,1.2,1.1]],
+ beasts:[
+  {kind:'ox',x:-2.6,z:-2.4,n:1,a:.5}
+ ],
+ doings:[
+  {id:'fiddle-hector',do:'play',x:0,z:1.8,note:5,sound:'note',flag:'hector-hummed',heard:'runaway-ox-collar',
+   label:'Hum a fiddle reel for Hector',
+   lines:[
+    'Hector lifts his broad red head out of the ferns, swings one ear toward your tune, and blows a warm gust of apple-sweet breath.',
+    'He knows your whistle now; the great red ox nudges the empty cider stave twice with his horn and settles deeper into the sun.',
+    'Not a step toward the road, only a contented rumble deep in his ribs while the hardwood leaves rustle overhead.'
+   ],
+   rain:'Hector stays tucked dry under the maple boughs, blinking slowly at every drop.',
+   night:'Two quiet eyes shine low in the bracken; the brass bell beside the barrel catches a pale spark.'}
+ ],
  finds:[
   {id:'hector-bell-cache',x:0,z:1,y:.4,label:'Pick up the brass ox-bell and intact pie tin',text:'Beside Hector’s shed brass collar-bell lie two warm-spiced tourtières sealed in tin, a strip of harness leather, and a sixteen-coin reward purse dropped in the moss.',give:{gold:16,tourtiere:2,leather:1}}
  ]
 }
 
 const finnishChoirStage = {
- id:'finnish-choir-stage',size:'stop',kind:'Stone choir stage',on:'bush',
- name:'Finnish Choir Stage',x:-42600,z:-10600,yaw:-3.14,r:15,
- text:'A semi-circular dry-stone terrace stacked by homesick Finnish loggers against a resonant granite ridge in the far northwest bush for Sunday four-part harmony.',
+ id:'finnish-choir-stage',size:'stop',kind:'Stone terrace',on:'bush',
+ name:'Finnish Choir Stage',x:-42600,z:-10600,yaw:0,r:18,wild:true,
+ text:'A half-ring of dry-stacked granite faces a tall singing cliff in the far spruce bush. An old timber-camp tenor keeps a birch fire glowing beside two pine benches.',
+ sight:[[0,16,12]],
+ buildings:[],
  props:[
-  {type:'stones',x:0,z:-2,a:0},
-  {type:'bench',x:-2,z:2,a:.2},
-  {type:'bench',x:2,z:2,a:-.2},
-  {type:'fire',x:0,z:3,a:0},
-  {type:'lantern',x:3,z:0,a:0}
+  {type:'stones',x:0,z:-2.8,a:0},
+  {id:'choir-west',type:'bench',x:-2.6,z:1.8,a:.25},
+  {id:'choir-east',type:'bench',x:2.6,z:1.8,a:-.25},
+  {id:'choir-fire',type:'fire',x:0,z:3.6,a:0},
+  {type:'lantern',x:3.4,z:-.4,a:0}
  ],
- paths:[[0,-3,0,10,2.0],[-4,2,4,2,2.4]],
+ paths:[[0,11,0,3.6,1.1],[0,3.6,-2.6,1.8,1.0],[0,3.6,2.6,1.8,1.0]],
+ doings:[
+  {id:'sing-louder',do:'shout',words:'Laula kovempaa!',x:-1.8,z:.2,
+   lines:['The granite wall throws your bass straight back through the spruce and holds it for tomorrow’s singers.']},
+  {id:'call-sauna',do:'shout',words:'Sauna on kuuma!',x:1.8,z:.2,
+   lines:['Every tree on the ridge rings once; Väinö nods and says the cliff remembers a good chorus a full lake day.']}
+ ],
  finds:[
   {id:'choir-songbook-tin',x:0,z:0,y:.5,label:'Open the choir-master’s tin on the stone ledge',text:'Wrapped carefully beside hand-copied Kalevala hymn sheets sit a bottle of ink and a celebratory flask of berry cordial.',give:{cordial:1,ink:1}}
+ ],
+ people:[
+  {id:'vaino',name:'Väinö Koskinen',sex:'m',age:64,craft:'choir tenor',
+   looks:'knitted grey wool cap, pine pitch on his thumb, bright blue eyes above a white beard',temper:'warm',
+   day:[[6,'choir-fire','boils coffee'],[9,'choir-west','hums harmony'],[13,[1.2,-.8],'tests cliff echo'],[17,'choir-east','copies verses'],[21,'choir-fire','warms kettle']],
+   lines:{
+    hello:[
+     'Good stone here. Better acoustics than the Lutheran hall in Sudbury and nobody complains if we sing past midnight.',
+     'Stand in front of the granite and give it a proper shout. Tomorrow the cliff will sing your own voice right back to you.',
+     'Sixteen shantymen stacked these benches in ’92 after a wet week with no mail. Best Sunday we ever had.'
+    ],
+    again:[
+     'Your note came back clear off the rock this morning while I was pouring coffee. Good lungs.',
+     'Sit on the west bench; the spruce wind carries the harmony best from there.'
+    ],
+    evening:['When the air cools at dusk, one quiet hum reaches all the way to the beaver creek.'],
+    rain:['Wet granite sings brighter than dry granite. Only the songbooks complain.'],
+    winter:['Snow hushes the brush and leaves nothing but stone and voices. We used to sing through January with mittens on.'],
+    known:['There is a singer who does not mumble! Give the cliff another verse before you leave.'],
+    trouble:['Put that away, friend. Noise like that ruins a good stone wall for hours.'],
+    about:[
+     'East across the burn stands a bald granite bluff with iron rungs leaded into the cliff. Fine view if your knees like heights.',
+     'Down on West Arm there is a whole parlour piano sitting on a reef. Somebody ought to row us out there in July.'
+    ]
+   }}
  ]
 }
 
 const canoeBuildingBed = {
- id:'canoe-building-bed',size:'stop',kind:'Canoe-builder’s bed',on:'bush',
- name:'Canoe-Building Bed',x:-30620,z:-6860,yaw:-1.14,r:15,
- text:'A flat sandy clearing beside a quiet northern tarn ringed with twenty driven white-cedar bending stakes where bush builders shaped birchbark hulls from clear winter trees.',
+ id:'canoe-building-bed',size:'stop',kind:'Canoe bed',on:'bush',
+ name:'Canoe-Building Bed',x:-30620,z:-6860,yaw:0,r:18,wild:true,
+ text:'Twenty driven white-cedar bending stakes outline a sixteen-foot hull on flat sand beside a quiet tarn. A master canoe-maker steams split cedar ribs over a low stone fire.',
+ sight:[[0,16,12]],
+ buildings:[],
  props:[
-  {type:'woodpile',x:-2,z:-1,a:.2},
-  {type:'sawhorse',x:2,z:0,a:-.3},
-  {type:'stones',x:0,z:2,a:.1}
+  {id:'rib-stack',type:'woodpile',x:-2.6,z:-1.4,a:.2},
+  {id:'shave-horse',type:'sawhorse',x:2.6,z:0,a:-.3},
+  {id:'hull-stones',type:'stones',x:0,z:2.2,a:.1},
+  {id:'steam-fire',type:'fire',x:-3.2,z:2.6,a:0}
  ],
- paths:[[0,-2,0,10,1.0]],
+ paths:[[0,11,0,2.2,1.1],[0,2.2,2.6,0,1.0],[0,2.2,-3.2,2.6,1.0]],
+ doings:[
+  {id:'sight-ribs',do:'measure',x:.6,z:1.2,feet:16,flag:'hull-measured',
+   label:'Sight along the cedar bending stakes',
+   lines:[
+    'Sixteen feet from stem to sternpost, every stake plumb by eye alone. Wabun taps a wet cedar rib into the curve without a single crack.',
+    'Now the thwarts are lashed at {feet} feet and the sweet smell of warm spruce gum hangs over the sand bed.',
+    'At {feet} feet the sheer rises clean at both ends; a hull light enough for one shoulder over any portage.'
+   ],
+   rain:'Rain beads off the raw birchbark sheets weighted flat under smooth beach cobbles.',
+   winter:'Snow fills the stake ring like a ghost hull waiting for spring thaw.'}
+ ],
  finds:[
   {id:'canoe-rib-bundle',x:0,z:0,y:.4,label:'Gather the seasoned cedar ribs and spruce gum',text:'Left weighted under flat stones sit two clean lengths of split cedar and two cakes of strained spruce gum.',give:{gum:2,wood:2}}
+ ],
+ people:[
+  {id:'wabun',name:'Wabun Commanda',sex:'m',age:58,craft:'canoe-maker',
+   looks:'curved crooked-knife in a rawhide sheath, resin-darkened thumbs, calm weathered face',temper:'steady',
+   day:[[6,'steam-fire','heats pitch'],[9,'shave-horse','draws cedar ribs'],[13,'hull-stones','sets hull weights'],[17,'rib-stack','splits white cedar'],[21,'steam-fire','tends embers']],
+   lines:{
+    hello:[
+     'Mind where you put your boot; that flat sand took two hours to level and a crooked floor makes a crooked canoe.',
+     'White cedar splits straight if you listen to the grain instead of forcing the knife. Have a look along the stakes.',
+     'Iron nails rot the bark in three seasons. Split spruce root and warm pitch last longer than the man who paddles it.'
+    ],
+    again:[
+     'You walked around the stake ring without kicking a single peg. Welcome back to the bed.',
+     'Got three more ribs steamed since you were here. The curve holds true right to the bow.'
+    ],
+    evening:['When the tarn goes flat as tin at sunset, you can hear a cedar shaving curl from ten paces.'],
+    rain:['Damp weather keeps the birchbark supple. Good afternoon for sewing seams.'],
+    winter:['In winter I peel nothing; I only walk the swamp and mark the straight winter-cut cedar for May.'],
+    known:['You have an eye for sheer line. When this hull touches water next week, come try the stern paddle.'],
+    trouble:['Keep weapons off the building bed. My crooked-knife is the only steel needed here.'],
+    about:[
+     'North-west up on the bald rock, fire-watchers leaded iron rungs straight into the cliff. You can see half the district from up there.',
+     'Down on West Arm there is a fellow with stilts for the mud carry. Never needed stilts with a forty-pound birch canoe.'
+    ]
+   }}
  ]
 }
 
 const ironRungOutcrop = {
  id:'iron-rung-outcrop',size:'stop',kind:'Fire-watch bluff',on:'bush',
- name:'Iron-Rung Fire Bluff',x:-31300,z:-10560,yaw:0.86,r:15,
- text:'A high bald granite bluff overlooking miles of black spruce where timber fire-watchers leaded hand-forged iron climbing rungs straight up the cliff face to a wind-scoured lookout cairn.',
+ name:'Iron-Rung Fire Bluff',x:-31300,z:-10560,yaw:0.86,r:16,wild:true,
+ text:'Forged iron climbing rungs climb a bald granite bluff high above miles of black spruce. A weathered brass fire-finder arrow crowns the wind-scoured cairn.',
+ sight:[[0,18,14],[14,0,10]],
+ buildings:[],
  props:[
-  {type:'stones',x:0,z:0,a:.1},
-  {type:'sign',x:2,z:-1,a:-.2},
-  {type:'lantern',x:-2,z:1,a:0}
+  {id:'watch-cairn',type:'stones',x:0,z:0,a:.1},
+  {type:'telescope',x:1.8,z:-1.4,a:-.3},
+  {type:'lantern',x:-2.2,z:1.2,a:0}
  ],
- paths:[[0,-2,0,10,1.0]],
+ paths:[[0,10,0,1.8,1.1]],
+ doings:[
+  {id:'sight-smoke',do:'turn',x:1.4,z:.4,shared:true,flag:'ridge-sighted',heard:'blueberry-barren',
+   label:'Swing the fire-finder arrow along the ridges',
+   lines:[
+    'The iron pointer sweeps clean across forty miles of unbroken green spruce; only a thin blue thread rises far south-west from a camp stove.',
+    'Bearing {all} logged on the cairn slate: haze over the West Arm narrows, clear air all the way to the burnt blueberry ridge.',
+    'A red-tailed hawk hangs level with your hat brim twenty feet off the cliff edge and does not blink.'
+   ],
+   rain:'Low grey cloud swallows the spruce canopy ten yards below the bluff; no fire starts in this.',
+   night:'Under a clear vault of stars, two tiny orange campfires wink far out in the black timber.'}
+ ],
  finds:[
   {id:'firewatch-ration',x:.9,z:7,y:.4,label:'Open the lookout’s dry signal locker',text:'Protected from snowmelt inside an iron tin sit a bar of trail pemmican and two flasks of signal-lantern oil.',give:{pemmican:1,oil:2}}
  ]
 }
 
 const blueberryBarren = {
- id:'blueberry-barren',size:'stop',kind:'Berry barren',on:'bush',
- name:'Burnt-Ridge Blueberry Barren',x:-41400,z:-7400,yaw:-0.06,r:15,
- text:'An open sun-baked granite ridge swept clean by an old bush fire and carpeted waist-low in heavy blue wild berries, with two woven ash picking baskets resting on a flat rock.',
+ id:'blueberry-barren',size:'stop',kind:'Berry ridge',on:'bush',
+ name:'Burnt-Ridge Blueberry Barren',x:-41400,z:-7400,yaw:0,r:16,wild:true,
+ text:'An open sun-baked granite ridge swept clean by an old bush fire glows blue-green with low wild berry scrub. One weathered bench faces south across miles of quiet pine.',
+ sight:[[0,20,14]],
+ buildings:[],
  props:[
-  {type:'crates',x:0,z:0,a:.2},
-  {type:'stones',x:-2,z:-1,a:.1},
-  {type:'bench',x:2,z:1,a:-.2}
+  {id:'barren-bench',type:'bench',x:1.8,z:1.2,a:-.2},
+  {type:'crates',x:-1.4,z:-.6,a:.2},
+  {type:'stones',x:-3.2,z:-1.6,a:.1}
  ],
- paths:[[0,-2,0,10,1.0]],
+ paths:[[0,10,0,1.4,1.0]],
+ doings:[
+  {id:'barren-seat',do:'sit',x:-1.8,z:2.4,a:0,y:.24,flag:'barren-rested',
+   label:'Sit on the sun-warmed granite',
+   lines:[
+    'Warm wind carries the sweet smell of ripe lowbush berries across the open rock while two broad-winged hawks circle above the valley.',
+    'Your fingers are still purple from the first visit; a cedar waxwing drops onto the far stone and steals three berries under your nose.',
+    'Nothing but warm pink granite, dry moss, and the slow shadow of clouds crossing the timber below.'
+   ],
+   rain:'Warm rock steams lightly under the first fat drops and turns every berry leaf dark emerald.',
+   night:'The open ridge holds a full bowl of stars from horizon to horizon, with not a single tree in the way.'}
+ ],
  finds:[
   {id:'berry-baskets',x:0,z:1,y:.4,label:'Harvest the ripe berries beside the ash baskets',text:'Plump, sun-warmed lowbush blueberries fill your pack by the handful in under a minute.',give:{berries:5}}
  ]
@@ -3224,60 +3351,143 @@ const herbalistStones = {
 }
 
 const leaningTableRock = {
- id:'leaning-table-rock',size:'stop',kind:'Rock shelter',on:'bush',
- name:'Leaning Table Rock',x:-41800,z:2500,yaw:-0.5,r:15,
- text:'A massive ice-shoved glacial erratic balanced dry on three fieldstone cobbles, forming a natural stone shelter packed neat underneath with split birch firewood.',
+ id:'leaning-table-rock',size:'stop',kind:'Balanced erratic',on:'bush',
+ name:'Leaning Table Rock',x:-41800,z:2500,yaw:0,r:16,wild:true,
+ text:'A massive ice-shoved granite boulder balances dry on three cobbles, roofing a hearth of birch wood. A shaggy white bush goat has claimed the warm ledge as her own.',
+ sight:[[0,16,10]],
+ buildings:[],
  props:[
-  {type:'stones',x:0,z:-1,a:.2},
-  {type:'woodpile',x:-1,z:1,a:.1},
-  {type:'fire',x:2,z:2,a:0}
+  {type:'stones',x:0,z:-1.4,a:.2},
+  {type:'woodpile',x:-2.2,z:1.2,a:.1},
+  {type:'fire',x:2.2,z:2.2,a:0}
  ],
- paths:[[0,-2,0,10,1.0]],
+ paths:[[0,10,0,1.6,1.1]],
+ beasts:[
+  {kind:'goat',x:-2.8,z:-1.8,n:1,a:.7}
+ ],
+ doings:[
+  {id:'test-erratic',do:'knock',x:0,z:.6,answer:1,flag:'table-rock-tested',
+   label:'Tap the underside of the balanced slab',
+   lines:[
+    'The ten-ton rock answers with a solid, dead thud that has not shifted an inch since the glaciers melted. The white goat blinks unimpressed.',
+    'On your second knock the goat trots straight over to your birch stack and plants both front hooves on the driest log before you can sit.',
+    'Cool dry air breathes from the hollow underneath; somebody has chalked a fresh rain-tally beneath the overhang.'
+   ],
+   rain:'Not a single drop reaches the hearth under the granite roof; the goat stands smugly dry beside the coals.'}
+ ],
  finds:[
   {id:'erratic-shelter-cache',x:0,z:1,y:.4,label:'Reach beneath the dry granite overhang',text:'Kept bone-dry under the giant boulder sit three armloads of seasoned birch wood and a waxed parcel of bannock.',give:{wood:3,bannock:1}}
  ]
 }
 
 const abandonedRootCellar = {
- id:'abandoned-root-cellar',size:'stop',kind:'Ridge root cellar',on:'bush',
- name:'Old Ridge Root Cellar',x:-39400,z:9000,yaw:-1.34,r:15,
- text:'An intact dry-stone root cellar cut into a burnt sandy ridge north of Noëlville, its heavy cedar plank door still latched tight with a carved maple toggle.',
+ id:'abandoned-root-cellar',size:'stop',kind:'Ridge cellar',on:'bush',
+ name:'Old Ridge Root Cellar',x:-39400,z:9000,yaw:0,r:16,wild:true,
+ text:'An intact dry-stone root cellar lies dug into a burnt sandy ridge behind a heavy iron-hinged cedar door. Two speckled hens scratch peacefully in the clover beside the threshold.',
+ sight:[[0,16,10]],
+ buildings:[],
  props:[
-  {type:'stones',x:0,z:-1,a:.1},
-  {type:'barrels',x:-2,z:1,a:.2},
-  {type:'crates',x:2,z:1,a:-.2}
+  {type:'stones',x:0,z:-1.4,a:.1},
+  {type:'barrels',x:-2.4,z:1.2,a:.2},
+  {type:'crates',x:2.4,z:1.2,a:-.2}
  ],
- paths:[[0,-2,0,10,1.0]],
+ paths:[[0,10,0,1.6,1.1]],
+ beasts:[
+  {kind:'hen',x:2.8,z:-1.6,n:2,a:-.6}
+ ],
+ doings:[
+  {id:'knock-cellar',do:'knock',x:0,z:1.6,answer:1,flag:'cellar-checked',
+   label:'Knock on the iron-hinged cellar door',
+   lines:[
+    'A cool draught of damp sand and cedar breathes through the latch crack, and the speckled hens hurry over hoping for oats.',
+    'The second visit shows a fresh chalk date on the doorframe: somebody swapped out a jar of spruce pickles since yesterday.',
+    'Deep underground coolness answers your knuckles; twenty degrees cooler inside than the sunny ridge.'
+   ],
+   winter:'Snow drifts flush to the lintel, yet the latch turns warm to the bare thumb.'}
+ ],
  finds:[
   {id:'cellar-crocks',x:0,z:1,y:.4,label:'Lift the cool stone crocks inside the cellar door',text:'Stored cool out of the summer heat sit three tins of preserved trail food and two jars of granulated maple sugar.',give:{food:3,sugar:2}}
  ]
 }
 
 const mapleArchStones = {
- id:'maple-arch-stones',size:'stop',kind:'Sugarbush arch',on:'bush',
- name:'Maple-Sugar Arch',x:-31800,z:8000,yaw:-2.46,r:15,
- text:'A U-shaped dry-stone boiling arch standing quiet among tall sugar maples, with a black syrup kettle and a wire ring of rusted iron sap-spiles hanging from a beech branch.',
+ id:'maple-arch-stones',size:'stop',kind:'Sugar-bush arch',on:'bush',
+ name:'Maple-Sugar Arch',x:-31800,z:8000,yaw:0,r:18,wild:true,
+ text:'A U-shaped dry-stone boiling arch stands under tall sugar maples with a black syrup kettle set over its throat. A sugar-maker splits dry birch kindling beside the stack.',
+ sight:[[-10,12,10],[0,14,10]],
+ buildings:[],
  props:[
-  {type:'stones',x:0,z:0,a:.1},
-  {type:'kettle',x:0,z:2,a:0},
-  {type:'woodpile',x:-2,z:-1,a:.3}
+  {id:'sugar-arch',type:'stones',x:0,z:-.6,a:.1},
+  {id:'syrup-kettle',type:'kettle',x:0,z:1.6,a:0},
+  {id:'birch-rick',type:'woodpile',x:-2.8,z:-1.2,a:.3},
+  {id:'arch-fire',type:'fire',x:2.8,z:2.4,a:0},
+  {id:'sugar-bench',type:'bench',x:-3.2,z:2.8,a:.35}
  ],
- paths:[[0,-2,0,10,1.0]],
+ paths:[[-8,11,0,3.2,1.1],[0,3.2,0,1.6,1.1],[0,3.2,-3.2,2.8,1.0]],
+ doings:[
+  {id:'stoke-arch',do:'light',x:0,z:2.6,sound:'sizzle',shared:true,flag:'arch-stoked',
+   label:'Tuck dry birch bark under the syrup kettle',
+   lines:[
+    'Birch curls flare bright orange under the iron belly; sweet maple steam lifts straight into the green canopy.',
+    'Boiling batch {all}: Aline dips a cedar paddle to test the apron and says the amber is thickening right on schedule.',
+    'Popping sparks dance along the stone throat while the whole maple hollow smells like warm April.'
+   ],
+   rain:'Damp leaves hiss along the stone flue before the birch bark catches and pushes steady sweet steam.',
+   winter:'Cold air turns the kettle plume into a towering white cloud visible half a mile through the bare trunks.'}
+ ],
  finds:[
   {id:'sugarbush-tin',x:2,z:0,y:.4,label:'Open the waxed sugar-maker’s syrup tin',text:'Sealed tight with beeswax inside a birchbark box sit dark amber maple syrup and two bricks of maple sugar.',give:{maple:2,sugar:2}}
+ ],
+ people:[
+  {id:'aline',name:'Aline Desjardins',sex:'f',age:51,craft:'sugar-maker',
+   looks:'birch-bark apron tied over wool skirt, cedar skimming ladle, soot smudge on one cheekbone',temper:'brisk',
+   day:[[6,'arch-fire','rakes embers'],[9,'syrup-kettle','skims foam'],[13,'sugar-bench','eats dark bread'],[16,'birch-rick','splits kindling'],[20,'arch-fire','banks stone arch']],
+   lines:{
+    hello:[
+     'Keep the wood dry and split fine. Big green logs boil slow and make dark bitter syrup fit only for bears.',
+     'Forty buckets of sap for one gallon of gold, and every drop tastes better boiled under open maples than inside four walls.',
+     'Tuck a strip of birch under the arch if your hands are cold; the kettle never minds a little help.'
+    ],
+    again:[
+     'You stoked it clean last time, no smoke in my eyes at all. Take a look at the colour on that foam today.',
+     'Still carrying the smell of woodsmoke on your coat? Good, that keeps the blackflies honest.'
+    ],
+    evening:['Best hours for boiling are after supper when the wind drops and the stones hold steady heat.'],
+    rain:['A little rain slows the sap run, never stops a good dry-stone arch once the throat is hot.'],
+    winter:['February is when I haul the birch stack in on a hand-sledge. By late March every maple here starts to sing.'],
+    known:['There is a traveller who knows dry birch from rotten poplar! Sit on the bench a minute.'],
+    trouble:['Keep that iron clear of my cast-iron kettle! Crack a boiling pan out here and the whole spring is lost.'],
+    about:[
+     'West of here an old stone root cellar sits dug into the burnt sand ridge. Stays cool as a church basement in August.',
+     'South on the creek the old timber splash dam still holds water if you give the gate wheel a heave.'
+    ]
+   }}
  ]
 }
 
 const sluiceGateCreek = {
- id:'sluice-gate-creek',size:'stop',kind:'Timber splash dam',on:'bush',
- name:'Splash-Dam Sluice',x:-33000,z:13600,yaw:0.18,r:15,
- text:'A weathered squared-timber log-drive splash dam straddling a rocky tributary above the French River, its iron gate-ratchet still bolted tight to the hemlock sill.',
+ id:'sluice-gate-creek',size:'stop',kind:'Splash dam',on:'bush',
+ name:'Splash-Dam Sluice',x:-33000,z:13600,yaw:0,r:16,wild:true,
+ text:'Weathered squared timbers of an old log-drive splash dam straddle a rocky creek above the French River. Water leaks in silver threads past the heavy cedar gate.',
+ sight:[[0,16,12]],
+ buildings:[],
  props:[
-  {type:'footbridge',x:0,z:0,to:[0,5]},
-  {type:'woodpile',x:-2,z:-1,a:.2},
-  {type:'crates',x:2,z:1,a:-.1}
+  {id:'dam-walk',type:'footbridge',x:0,z:0,to:[0,5]},
+  {type:'woodpile',x:-2.6,z:-1.2,a:.2},
+  {type:'crates',x:2.6,z:1.2,a:-.1},
+  {type:'stones',x:-3.2,z:3.8,a:.5}
  ],
- paths:[[0,-2,0,10,1.0]],
+ paths:[[0,10,0,5,1.1],[0,-5,0,0,1.1]],
+ doings:[
+  {id:'lift-sluice',do:'turn',x:0,z:5.4,sound:'plunge',shared:true,flag:'sluice-lifted',
+   label:'Heave the cedar sluice gate',
+   lines:[
+    'The soaked plank groans upward two inches and a white boil of tea-coloured water thunders down the rocky chute.',
+    'Release {all}: the stranded pine butts below the apron jostle loose with a hollow clack and swing three feet downstream.',
+    'Foam climbs the mossy sill and settles back into a cool steady rush through the cedar cracks.'
+   ],
+   winter:'Thick blue ice seals the timber apron tight; only a muffled trickle sings underneath.'}
+ ],
  finds:[
   {id:'sluice-iron',x:1,z:-1,y:.4,label:'Check the river-driver’s iron spike box',text:'Wedged behind the timber sill sit a forged iron log-wedge and two stout oak sluice pegs.',give:{wedge:1,peg:2}}
  ]
