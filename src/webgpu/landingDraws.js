@@ -188,6 +188,11 @@ function* prepare(renderer,item,seen){
   renderer.initTexture(t)
   yield
  }
+ // A resize can retire a hidden stage's attachments while the other
+ // views carry on drawing. Keep the shader graph, but leave the pipeline
+ // to the next real draw if three no longer knows the target formats.
+ const ready=t=>renderer.backend.has(t)&&renderer.backend.get(t).format
+ if(renderContext?.depthTexture&&!ready(renderContext.depthTexture)||renderContext?.textures?.some(t=>!ready(t)))return
  inPass(renderer,item,()=>{
   renderer._nodes.updateBefore(work)
   renderer._geometries.updateForRender(work)

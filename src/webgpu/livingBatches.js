@@ -12,7 +12,7 @@ const tracked=new Set(),history=new WeakMap()
 // only bodies submitted to the colour pass in this scene's current frame.
 export function submitted(body){
  const r=history.get(body)
- return !!r?.clock&&r.submitted===r.clock.frame
+ return !!r?.clock&&r.submitted===r.clock.frame&&(!r.batch||r.batch.drawn===r.submitted)
 }
 export function followActor(object,mode,options={}){
  object.living={mode,...options}
@@ -116,6 +116,15 @@ export function livingBatches(scene,renderer,book){
    mesh.crowdType=type;mesh.name='Posed · '+type;mesh.receiveShadow=true;mesh.castShadow=true
    root.add(mesh)
    b={mesh,lists:[[],[],[]],used:0}
+   if(mode===4){
+    // The coat, skin and portrait are one indexed mesh. Three still
+    // calls onAfterRender when it skips a pipeline being compiled.
+    let calls
+    mesh.onBeforeRender=r=>{calls=r.info.render.drawCalls}
+    mesh.onAfterRender=(r,s,c)=>{
+     if(!c.sunEye&&r.info.render.drawCalls>calls)b.drawn=frame
+    }
+   }
    batches.set(key,b)
   }
   return b
@@ -132,6 +141,7 @@ export function livingBatches(scene,renderer,book){
   let records=history.get(who)
   if(!records)history.set(who,records=new Map())
   bodies[id]=pass!==2&&(mode===0||mode===4)?records:null
+  if(mode===4)records.batch=b
   const key=opts.members?o.name:i
   let record=records.get(key)
   if(!record){record={tick:-2,data:new Float32Array(28)};records.set(key,record)}
@@ -245,7 +255,7 @@ export function livingBatches(scene,renderer,book){
     world.copy(o.matrixWorld);bounds.copy(o.boundingSphere)
    }
    bounds.applyMatrix4(world)
-   const seen=view.intersectsSphere(bounds),shade=cast&&o.castShadow&&(shadow.intersectsSphere(bounds)||wide.intersectsSphere(bounds))
+   const seen=!!o.living.speaking||view.intersectsSphere(bounds),shade=cast&&o.castShadow&&(shadow.intersectsSphere(bounds)||wide.intersectsSphere(bounds))
    if(!seen&&!shade)continue
    const entry=store.source(g,head,head&&g.attributes.who.getX(i))
    if(!entry||points+entry.n>store.capacity||indices+entry.count>store.indexLimit){

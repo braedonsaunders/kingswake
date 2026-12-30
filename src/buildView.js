@@ -93,7 +93,7 @@ export function buildOverlay(el,s,pad){
   </div>`
 }
 const thumb=(g,o)=>o.img||o.room&&g.workshop.thumb?.(o.kind)
-const picture=(g,o)=>{const at=thumb(g,o);return at?`<img src="${at}" alt="" draggable="false">`:o.sign||'<i></i>'}
+const picture=(g,o,sign)=>{const at=thumb(g,o);return at?`<img src="${at}" alt="" draggable="false">`:o.sign||sign||'<i></i>'}
 let shown=''
 export function buildHUD(g,write,stock,pad){
  const s=g.survey,h=s.house,o=s.room,t=h?.target,group=type(h),el=document.getElementById('planner')
@@ -110,7 +110,7 @@ export function buildHUD(g,write,stock,pad){
  write('build-piece',`<strong>${item.name}</strong>${swatches}${lift}${fee+refund}`)
  // --- the things in this category
  const cards=!s.first||s.palette
- write('build-items',shelf.items.length<2&&!s.palette?'':two('Left')+`<div class="strip">${shelf.items.map(q=>`<button data-do="${q.key}" title="${q.name}" class="${q===item?'on':''}${q.lock?' locked':''}${q.want?' want':''}">${picture(g,q)}<b>${q.name}</b>${q.n?`<small>${q.n}</small>`:''}${q.want?'<u>Wanted</u>':''}${s.palette&&q.lock?`<s>${q.lock}</s>`:''}</button>`).join('')}</div>`+two('Right'))
+ write('build-items',shelf.items.length<2&&!s.palette?'':two('Left')+`<div class="strip">${shelf.items.map(q=>`<button data-do="${q.key}" title="${q.name}" class="${q===item?'on':''}${q.lock?' locked':''}${q.want?' want':''}">${picture(g,q,shelf.sign)}<b>${q.name}</b>${q.n?`<small>${q.n}</small>`:''}${q.want?'<u>Wanted</u>':''}${s.palette&&q.lock?`<s>${q.lock}</s>`:''}</button>`).join('')}</div>`+two('Right'))
  const list=pagesOf(g);write('build-pages',(list.length<2?'':two('View')+(pad?'':'<kbd>Tab</kbd>'))+pagesOf(g).map(([k,n])=>`<button data-do="page-${k}" class="${k===page?'on':''}">${n}</button>`).join(''))
  write('build-bar',two('LB')+row.map((q,i)=>`<button data-do="shelf-${q.id}" title="${q.name}" class="${q===shelf?'on':''}">${pad||i>8?'':`<small>${i+1}</small>`}${q.sign}${q===shelf?`<b>${q.name}</b>`:''}</button>`).join('')+two('RB'))
  if(shown!==item.key+s.palette+s.first){shown=item.key+s.palette+s.first;el.querySelector('.strip .on')?.scrollIntoView({block:'nearest',inline:'center'})}

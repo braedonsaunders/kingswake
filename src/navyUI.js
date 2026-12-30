@@ -98,6 +98,9 @@ export function launch(s,d,port,ports,lock,gold,ws){
 const metrics=h=>[['Hull',h.hp,620],['Speed',Math.round(h.speed*1.944)+' kn',50],['Helm',h.turn.toFixed(0)+'°/s',52],['Broadside',h.guns*h.shot.dmg,250],['Hands',h.hands,38],['Cargo',h.cargo,44],['Repair kits',h.kits,3]]
 export function yardUI({s,d,tab,port,chart,ports=chart.ports,stock,pins,lock,ws,friends=[],autoRefill=true,refillBuy=!!s.refill}){
  const h=specs(d)
+ if(tab==='aboard')return '<div class="nv-yard nv-guest"><div class="nv-preview"><div class="nv-inspect"></div><div class="nv-bill">'+
+  '<div><small>'+esc(ports.find(p=>p.id===port)?.name||'')+'</small><h2>'+esc(s.name)+'</h2><p>Take the plank from the pier or go aboard here. The wheel is up the steps.</p></div><div></div>'+
+  '<div class="nv-launch">'+button('depart',(pad.on?'':key('Enter')+' ')+'Go aboard','nv-gold')+button('ashore','Walk to the plank')+button('tab/hull','Shipyard')+'</div></div></div></div>'
  const list=(tab==='gun'?lockers(s,stock,autoRefill,refillBuy):'')+(tab==='hull'?fleet(s,d):tab==='paint'?colors(d,s):tab==='contract'?freight(s,chart,ports):
  ({rig:['rig','cloth'],gun:['battery','deck','stern'],deck:['frame','hold']}[tab]).map(slot=>options(slot,fittings[slot],s,d)).join(''))
  const stats=metrics(h),old=metrics(specs(s))

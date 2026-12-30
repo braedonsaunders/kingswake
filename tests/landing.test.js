@@ -103,6 +103,32 @@ test('empty samples yield to visible objects and retire without compiling dispos
  assert.equal(renderer._renderObjectDirect,direct)
 })
 
+test('a resized world retires old attachments while the hidden stage waits',()=>{
+ const depth={},colour={},valid=new Set([depth,colour]),built=[],pipelines=[]
+ const context={depthTexture:depth,textures:[colour]},lightsNode={getLights:()=>[],setLights(){}}
+ const renderer={late:{pending:0},shadowMap:{enabled:false},backend:{has:t=>valid.has(t),get:()=>({format:'live'})},
+  _createObjectPipeline(object,material){
+   this._compilationPromises.push({object,material,lightsNode,renderContext:context,precompilationState:{}})
+  },
+  _beginPreCompile(){},_finishPreCompile(){},
+  _objects:{get:object=>({object,getBindings(){built.push(object.id);return []}})},
+  _nodes:{updateBefore(){},updateAfter(){},updateForRender(){}},
+  _geometries:{updateForRender(){}},_bindings:{updateForRender(){}},
+  _pipelines:{getForRender(work){pipelines.push(work.object.id)}}
+ }
+ for(const [id,removed] of [depth,colour,null].entries()){
+  const steps=landingDraws(renderer,()=>renderer._renderObjectDirect({id,geometry:{drawRange:{count:3}}},{}))
+  steps.next()
+  steps.next()
+  valid.delete(removed)
+  while(!steps.next().done){}
+  if(removed)valid.add(removed)
+ }
+ assert.deepEqual([...new Set(built)],[0,1,2])
+ assert.deepEqual(pipelines,[2])
+ assert.equal(renderer.late.pending,0)
+})
+
 test('the pier and mirror can overtake ready cuts without reordering the rest',async t=>{
  const {readFileSync}=await import('node:fs')
  const {Tailor}=await import('../src/tailor.js')

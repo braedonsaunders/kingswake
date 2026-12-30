@@ -1,3 +1,4 @@
+import {mineNext} from './mineGuide.js'
 import {caveEvent} from './caves/play.js'
 import {shopClock} from '../shared/shops.js'
 import {syncDoors} from '../shared/swing.js'
@@ -1157,6 +1158,17 @@ document.addEventListener('pointermove',e=>{
  if((g.mode==='play'&&!g.night.on||g.mode==='fly'||aiming())&&(document.pointerLockElement||grab))turn(e.movementX*.000021*settings.sensitivity,-e.movementY*.000021*settings.sensitivity)
  if(g.mode==='survey'&&!g.survey.first&&!g.survey.due&&e.target===view?.canvas&&(!pad.on||e.isTrusted)){g.survey.startAim=false;g.survey.mx=e.clientX;g.survey.my=e.clientY}
 })
+let strokeNotice
+function changeStroke(quick){
+ g.width=undefined
+ g.stroke=quick?mineNext(strokes[g.stroke]):(g.stroke+1)%strokes.length
+ const brush=strokes[g.stroke]
+ // Keep ore finds and danger notices when passing through several tools.
+ if(strokeNotice)for(const el of $('notices').children)if(el.kw===strokeNotice)el.remove()
+ strokeNotice=brush.hint?brush.name+' · '+brush.hint:brush.level?'Grade  ·  Levels to '+(g.gradeAt()===undefined?'your feet':'the height you set'):brush.name+'  ·  '+(brush.r*2).toFixed(2)+' m wide'
+ note(strokeNotice)
+}
+g.mineStroke=()=>changeStroke(true)
 function adjustBlade(dir){
  if(strokes[g.stroke].hint)return
  const base=g.width??Math.round(strokes[g.stroke].r*40)*5
@@ -1300,12 +1312,7 @@ function press(k){
  if(k==='KeyH')guide()
  if(k==='KeyV'||k==='AltLeft')g.dodgeKey={at:performance.now(),start:posture(g.walker)}
  if(g.p.tool==='shovel'&&['BracketLeft','BracketRight'].includes(k)){const dir=k==='BracketLeft'?-1:1;if(!g.nudgeGrade(dir))adjustBlade(dir)}
- if(k==='KeyR'&&g.p.tool==='shovel'){
-  g.width=undefined
-  g.stroke=(g.stroke+1)%strokes.length
-  const brush=brushAt(g.stroke,g.width)
-  note(brush.hint?brush.name+' · '+brush.hint:brush.level?'Grade  ·  Levels to '+(g.gradeAt()===undefined?'your feet':'the height you set'):brush.name+'  ·  '+(brush.r*2).toFixed(2)+' m wide')
- }
+ if(k==='KeyR'&&g.p.tool==='shovel')changeStroke(keys.has('ShiftLeft')||keys.has('ShiftRight'))
  if(k==='KeyX'&&!g.setGrade())attack(false,true)
  if(k==='KeyZ'&&g.gunFind&&performance.now()<g.gunFind.until){const f=g.gunFind;g.gunFind=null;send('belt',{kind:f.key,slot:f.slot});select(f.key);note(f.name+' on belt slot '+(f.slot+1));return}
  if(k==='KeyZ'&&g.p.tool==='shovel')attack(true)

@@ -390,10 +390,12 @@ test('The Mist-Hook Fog Rendezvous: uncharted, fog-only every ~3 hours, boat-by-
  assert.equal(mistHookCycle(tAfter).active,false,'completely dispersed once air clears')
  for(let i=0;i<MIST_BOATS.length;i++)assert.equal(mistHookBoatPose(i,tAfter).visible,false,`boat ${i} gone in clear air`)
 
- // 3. Clear-air vs Fog collision, residents, doings, and floating cork-float relic!
+ // 3. Clear-air vs Fog collision, residents (voice-ready, unspoiled intruder role), doings, and floating cork-float relic!
  const centerW=toWorld(s,0,0)
  assert.equal(siteFloor(centerW.x,centerW.z,s.y,.62,tClear),-Infinity,'zero phantom deck floor in clear air')
  assert.ok(Math.abs(siteFloor(centerW.x,centerW.z,s.y,.62,peakT)-(s.y+floatHeightAt(s,0,0,peakT)))<.02,'solid wave-heaved deck floor in fog')
+ const verner=s.settle.people.find(p=>p.id==='verner')
+ assert.equal(verner.name,'Man in the Navy Coat','intruder overhead label does not spoil Customs identity')
  for(const p of s.settle.people){
   assert.ok(!p.voiceAfter,`mist-hook.${p.id} has a voice`)
   assert.equal(personAt(s,p,tClear,{rain:0,storm:0}).hidden,true,`mist-hook.${p.id} hidden in clear air`)
@@ -413,9 +415,17 @@ test('The Mist-Hook Fog Rendezvous: uncharted, fog-only every ~3 hours, boat-by-
  assert.equal(corkMark.when(peakW.province.sites,0,peakW),false,'cork-float hidden while full ring is assembled')
  assert.equal(heronMark.when(peakW.province.sites,0,peakW),false,'Blind Heron crate locked before twin horn call')
 
- // 4. Two-player twin fog-horn call extends fog by +120 s, brings Boat 10 (The Blind Heron), and unlocks heron-lot!
+ // 4. Two-player blind playtest: skiff boarding in fog, twin fog-horn call -> +120 s & The Blind Heron & heron-lot -> clear-air relic!
  const world=new World(atlas)
  world.w.time=peakT
+ bridgeClock(world.w,world.w.province)
+ // Skiff approaches south catwalk (local 0, 10.6) in fog and boards dry-shod onto deck!
+ const skW=toWorld(s,0,10.6)
+ const boat={x:skW.x,z:skW.z,yaw:Math.PI/2,y:0}
+ assert.equal(floats(chart,world.w.province,boat),true,'skiff floats cleanly alongside Mist-Hook south catwalk in fog')
+ const step=landing(chart,world.w.province,boat,Math.PI/2)
+ assert.ok(step&&step.y>=.35,`players disembark skiff dry-shod onto Mist-Hook deck (got ${step?.y})`)
+
  const makePlayer=(id,name,lx,lz)=>{
   const wp=toWorld(s,lx,lz)
   const p=world.add(id,name)
@@ -432,12 +442,22 @@ test('The Mist-Hook Fog Rendezvous: uncharted, fog-only every ~3 hours, boat-by-
  assert.equal(st['mist-hook.horn']?.paired,true,'paired twin fog-horn state recorded')
  assert.ok(p1.tales.includes('mist-hook-horn-call')&&p2.tales.includes('mist-hook-horn-call'),'both players record mist-hook-horn-call tale')
 
- // Verify extended fog window (+120 s) AND Boat 10 (The Blind Heron) gliding in & unlocking heron-lot!
+ // Verify extended fog window (+120 s), Boat 10 (The Blind Heron) docking, AND claiming heron-lot!
  const tExtend=MIST_OFFSET+MIST_GATHER_SECS+MIST_PEAK_SECS+60
  assert.equal(mistHookCycle(tExtend,null).phase,'dispersing','without horn call, fog would already be dispersing')
  assert.equal(mistHookCycle(tExtend,st).phase,'gathered','two-player horn call extends full fog window by +120 s')
  assert.equal(mistHookBoatPose(10,peakT+22,st).lashed,true,'The Blind Heron docks at north catwalk after twin horn call')
  assert.equal(heronMark.when(world.w.province.sites,0,{...world.w,time:peakT+22}),true,'heron-lot unlocked by twin horn call')
+ world.w.time=peakT+22
+ const hw=toWorld(s,0,-6.2)
+ p1.travel.x=hw.x;p1.travel.z=hw.z
+ siteAction(world,p1,{site:'mist-hook',mark:'find.heron-lot'})
+ assert.ok(p1.tales.includes('find.mist-hook.find.heron-lot')&&p1.gold===132&&p1.goods.furs===3,'player claims Blind Heron unlocked waterproof crate (+32 crowns, 3 furs, Heron seal)')
+
+ // After extended dispersal finishes in clear air, deck vanishes and cork-float relic is inspectable!
+ world.w.time=tAfter+MIST_HORN_EXTEND+30
+ assert.equal(siteFloor(centerW.x,centerW.z,s.y,.62,world.w.time),-Infinity,'deck floor gone once extended fog disperses')
+ assert.equal(corkMark.when(world.w.province.sites,0,world.w),true,'cork-float relic remains bobbing in clear air after dispersal')
 
  // 5. Ways to find out when: Keeper's Mist Log on Survey Barge + Rumour on Céleste Moreau + live hint text (zero em dashes)!
  const barge=siteById.get('survey-barge')

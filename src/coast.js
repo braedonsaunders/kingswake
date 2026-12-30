@@ -5,7 +5,7 @@ import {weatherAt} from '../shared/skies.js'
 import {roadMap} from './roads.js'
 import * as T from 'three/webgpu'
 import {mineRock,shaftSky} from './webgpu/mineRock.js'
-import {bankGround,bankOrigin} from './bank.js'
+import {bankGround,bankOrigin,bankGeometry} from './bank.js'
 import {shoreGrid} from './shoreGrid.js'
 import {square,bandHeight} from '../shared/lakeside.js'
 import {landTiles} from './webgpu/landTiles.js'
@@ -147,6 +147,14 @@ export function coasts(scene,chart,quality,sky,renderer){
  const send=coastBuilder((chart.source||chart).country,n,net.edge)
  const root=new T.Group()
  root.userData.mineKeep=true
+ // Empty layouts wait for idle time after landing. A single point
+ // indexed three times prepares the bank in the first opaque pass
+ // without drawing a pixel. The first stroke can be underfoot.
+ const layout=bankGeometry(new Float32Array(3),new Float32Array(3),new Float32Array(2),new Uint8Array(4),new Uint8Array(4),[0,0,0])
+ const sample=new T.Mesh(layout,dug)
+ sample.frustumCulled=false;sample.castShadow=sample.receiveShadow=true
+ sample.onAfterRender=(r,s,c)=>{if(r.late?.on&&!r.late.all&&!c.sunEye&&!r._compilationPromises)sample.visible=false}
+ root.add(sample)
  // Where the loaded stone ends, a long dark shaft must disappear
  // into shadow before it can reach the clear colour of the sky.
  const dark=new T.Mesh(new T.SphereGeometry(39,16,12),skyEnd.mat)

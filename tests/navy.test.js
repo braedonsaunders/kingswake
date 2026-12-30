@@ -4,7 +4,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {loadAtlas} from '../server/atlas.js'
-import {canLand,defeat,initNavy,joinNavy,leaveNavy,navyAction,settle,tickNavy} from '../server/navy.js'
+import {canLand,chase,defeat,initNavy,joinNavy,leaveNavy,navyAction,settle,tickNavy} from '../server/navy.js'
 import {pursuer,brakeCue,design,estimate,range,draught,channel,plot,offset,vessel,specs,sailing,windAt,maxDock,refillCost,boardable,hulls,liveries,muzzle,volley,travelCredit} from '../shared/navy.js'
 import {shore} from '../shared/firstLight.js'
 import {approach,pinCourse,depthAt} from '../src/navyChart.js'
@@ -700,6 +700,38 @@ test('a pursuit follows the chosen ship and clears when the hunter turns away',(
  assert.equal(pursuer(s,f.enemies),e)
  e.shy=50;e.from=pier;advance(w,1)
  assert.equal(pursuer(s,f.enemies),null)
+})
+
+test('A raider gaining on two ships gives up after four minutes without a hit',()=>{
+ const t=fixture(),{s,w,f}=t
+ launch(t)
+ const mate=join(w,2).ship
+ for(const q of [s,mate]){
+  Object.assign(q,{active:true,x:1500,z:q===s?0:60,victories:2,anchor:true,speed:0,grace:1e8})
+  w.helms.get(q.id).calm=0
+ }
+ const e=enemy(f,1900)
+ Object.assign(e,{lock:0,name:'Red Reeve',company:1,yaw:-Math.PI/2})
+ for(let i=0;i<=8;i++){
+  w.w.time=i*30
+  Object.assign(e,{x:1900-i*26,z:i%2?60:0})
+  tickNavy(w)
+  if(i<8)assert.equal(e.chasing,i%2?mate.id:s.id)
+ }
+ assert.equal(e.chasing,0)
+ assert.equal(e.tactic,'Breaking off')
+ assert.ok(e.quiet&&!e.aimAt)
+ assert.equal(w.log.filter(t=>t.includes('Bring her round')).length,2)
+ advance(w,80)
+ assert.ok(Math.abs(e.yaw+Math.PI/2)>.2)
+ f.enemies=[]
+ w.w.time=719
+ s.grace=mate.grace=s.ambush=mate.ambush=-1
+ tickNavy(w)
+ assert.equal(f.enemies.length,0)
+ assert.equal(chase(w,mate),false)
+ w.w.time=720
+ assert.equal(chase(w,s),true)
 })
 
 test('the first bearing clears the headland and advances without setting the pilot',()=>{

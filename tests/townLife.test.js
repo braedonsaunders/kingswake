@@ -100,7 +100,8 @@ test('two people marry, share a door, and nobody loses their bed',()=>{
  assert.equal(A.wed,B.id);assert.equal(B.wed,A.id);assert.equal(A.h,B.h);assert.equal(all.map(q=>q.h).sort().join(),beds);assert.equal(s.of('wed').length,1)
 })
 test('who is unhappy for long enough leaves, and never the last two',()=>{
- const q=d.folk[4],n=d.folk.length;q.m=5;q.c=s.w.time-DAY*3;q.g=0;q.ups=[{n:-90,why:'The soup',till:1e9}];s.at(hours.rise,8);assert.equal(d.folk.length,n-1);assert.ok(!d.folk.includes(q));assert.match(s.of('left').findLast(m=>!m.kid).text,/morning boat/)
+ // A boat already on its way can bring another settler before breakfast.
+ const q=d.folk[4],others=d.folk.filter(o=>o!==q);q.m=5;q.c=s.w.time-DAY*3;q.g=0;q.ups=[{n:-90,why:'The soup',till:1e9}];s.at(hours.rise,8);assert.ok(others.every(o=>d.folk.includes(o)));assert.ok(!d.folk.includes(q));assert.match(s.of('left').findLast(m=>m.q===q.id).text,/morning boat/)
 })
 test('a night can be slept through, and it is morning with everybody rested',()=>{
  const {world,p}=s;Object.assign(p.travel,{x:h.x+1,z:h.z+2,swim:0});s.at(600);s.act({op:'rest'});assert.ok(!world.rest,'slept in the middle of the day')

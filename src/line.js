@@ -4,7 +4,7 @@
 // moves on the water is drawn by this clock, not by when the news came in.
 const seconds=()=>performance.now()/1000
 export function makeLine(){
- let ahead=null,soft=0,heard=-1,at=0,still=false,asked=0,late=0,transit=Infinity
+ let ahead=null,soft=0,heard=-1,at=0,still=false,held=0,asked=0,late=0,transit=Infinity,shown=null,seen=0
  return {
   // The minimum round trip excludes most frame and server stalls. Delay
   // already accounted for by lag() is jitter above this floor.
@@ -14,7 +14,13 @@ export function makeLine(){
   },
   hear(time){
    const now=seconds(),s=time-now
-   still=time===heard
+   // The same hour twice in a row is an answer sent between two turns of the
+   // lake. Only when it goes on is the lake itself standing still.
+   if(time===heard){
+    at=now
+    if(now-held<.4)return
+    still=true
+   }else{still=false;held=now}
    // The quickest message is the truest. Then forget it slowly, in case the
    // clocks themselves are drifting.
    if(ahead==null||still||Math.abs(s-ahead)>3){ahead=soft=s}
@@ -29,9 +35,18 @@ export function makeLine(){
    const n=now+soft-heard
    return n<0?0:n<limit?n:limit
   },
-  // And what time it is out there now. Anything that walks, turns or flies goes
-  // by this one, or it goes ten times a second.
-  now(at){return heard+this.lag(1.6,at)+(still||!Number.isFinite(transit)?0:Math.min(.125,transit))},
+  // And what time it is out there now. The frame writes this into w.time, so
+  // nobody adds lag() to w.time again. It never runs backwards: when the news
+  // disagrees it goes a little slower or faster until it is right, or the
+  // whole lake would jerk with every message.
+  now(at=seconds()){
+   const goal=heard+this.lag(1.6,at)+(still||!Number.isFinite(transit)?0:Math.min(.125,transit))
+   if(ahead==null)return heard
+   if(shown==null||Math.abs(goal-shown)>4){shown=goal;seen=at;return shown}
+   const dt=Math.max(0,at-seen);seen=Math.max(seen,at)
+   const off=goal-shown-dt
+   return shown+=dt*Math.min(1.5,Math.max(0,1+off*1.5))
+  },
   get late(){return late},
   get silent(){return ahead==null?0:seconds()-at}
  }
