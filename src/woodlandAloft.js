@@ -11,7 +11,7 @@ import {stipple,live} from './webgpu/land.js'
 import {sunDir,day,cloudShade,haze,cloudAt} from './webgpu/lightField.js'
 import {seedAt,reserved} from '../shared/grove.js'
 import {streetRandom} from '../shared/streets.js'
-import {undergrowth,plant as sprig} from './undergrowth.js'
+import {undergrowth,plant as sprig,herbNames} from './undergrowth.js'
 
 // The forest as a balloonist sees it. A picture taken from the bank lies when
 // it is looked down on, so from a height every tree is drawn from pictures
@@ -233,6 +233,8 @@ const dyes=[[.132,.205,.048],[.36,.29,.135],[.42,.36,.15],[.123,.224,.036],[.103
  [.137,.18,.07],[.07,.1,.04],[.189,.215,.08],[.21,.2,.054],[.115,.19,.07],[.094,.08,.039],[.13,.11,.045],[.07,.125,.095],[.055,.1,.04],[.26,.31,.12],[.487,.403,.149],[.232,.24,.09],[.17,.17,.08],[.19,.12,.065],[.207,.245,.095],[.081,.159,.072]]
 // Grasses, reeds and rushes, wheat and cottongrass.
 const bladed=new Set([0,1,2,3,12,13,16,17,18,19,25,26,30])
+// An exposed low bush gets the light reflected by the rock below.
+const onRock={blueberry:[.222,.328,.097],juniper:[.128,.24,.139]}
 const leafyForms=[1,2,6,9,10,14],spiry=[3,7,11,7]
 // Everything between the trees that is lower than a man: juniper and
 // blueberry, alder, bracken, sedge. Beyond the reach of the leaf by leaf ones
@@ -264,7 +266,7 @@ export function scrubland(scene,chart,quality,from,{corners,sunAt,shade},stage){
    cover[k]=pineCover(country,x,z,country.kind(x,z),country.forest(x,z))
   }
   const add=(x,y,z,a,b,herb)=>{
-   const k=sprig.kind,c=dyes[k],spire=k===14||k===15,form=spire?spiry[a*4|0]:leafyForms[a*6|0]
+   const k=sprig.kind,c=sprig.shield?onRock[herbNames[k]]||dyes[k]:dyes[k],spire=k===14||k===15,form=spire?spiry[a*4|0]:leafyForms[a*6|0]
    // Fewer than there are, so each stands for its neighbours as well.
    const more=1+.09*step,h=sprig.high*(spire?1.1:.95)*more*(herb?1.25:1),w=sprig.wide*more*(spire?1:herb?1.7:1.22),s=h/(spire?15.5:9.8),v=.86+.28*((a*7.3)%1)
    stand.push(x,y-(spire?.4:5.6)*s,z,s)
