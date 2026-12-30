@@ -374,11 +374,17 @@ export function landed(world,c){
   if(i===3&&call.stage===6){e.special='bugler';e.name='Bugler'}
   e.full??=e.hp
   const shield=i&&i===call.escort&&call.men[0]?.e.boss,ux=sin(a),uz=cos(a)
-  const side=shield?.55:((i-1)%3-1)*1.7,back=shield?-1.1:2.6+floor((i-1)/3)*1.8
-  const spot=i?c.feet.stand(mid.x+ux*back+uz*side,mid.z+uz*back-ux*side,3)||mid:mid
+  const side=((i-1)%3-1)*1.7,back=2.6+floor((i-1)/3)*1.8
+  const spot=i&&!shield?c.feet.stand(mid.x+ux*back+uz*side,mid.z+uz*back-ux*side,3)||mid:mid
   if(shield){
    e.name='Envoy’s guard'
-   call.men[0].e.escort=e.id
+   const captain=call.men[0].e
+   captain.escort=e.id
+   if(!joining)for(let j=0;j<8;j++){
+    const x=captain.x+1.24*sin(a+j*Math.PI/4),z=captain.z+1.24*cos(a+j*Math.PI/4)
+    if(!c.feet.free(x,z)||v.enemies.some(o=>hypot(o.x-x,o.z-z)<.95))continue
+    Object.assign(e,{x,z,y:c.feet.at(x,z).y});break
+   }
   }
   v.enemies.push(e);call.men.push({e,hp:e.hp,spot:{x:spot.x,z:spot.z},kind})
  })
@@ -395,10 +401,37 @@ function ring(world,c){
  if(d.folk.length)world.emit({type:'hold',op:'shout',id:h.id,q:any(d.folk).id,k:'raid'})
  alarm(world,c)
 }
+// Two men in the same file often want the same corner. The second
+// takes the nearest free place to the side, leaving the first room.
+function stepAside(c,m,to){
+ const {e}=m,others=c.call.men.filter(o=>o!==m&&ashore(o)&&distance(o.e,e)<4)
+ if(!others.length)return null
+ const a=facing(e,to),sign=e.index%2?1:-1
+ let best=null,score=Infinity
+ for(const r of [1.15,1.8,2.5])for(const turn of [.95,-.95,1.5,-1.5,2.2,-2.2,2.85,-2.85]){
+  const b=a+turn*sign,x=e.x-sin(b)*r,z=e.z-cos(b)*r,p={x,z}
+  const cost=distance(p,to)+r*.45
+  if(cost>=score||!c.feet.free(x,z)||!c.feet.clear(e.x,e.z,x,z))continue
+  if(others.some(o=>distance(o.e,p)<.92||o.aside&&distance(o.aside,p)<.9))continue
+  if(c.call.people.some(q=>distance(q,p)<.86))continue
+  // Check the first stride too. A free spot behind somebody is no use.
+  const q={x:e.x-.25*sin(b),z:e.z-.25*cos(b)}
+  if(others.some(o=>distance(o.e,q)<min(.79,distance(o.e,e))))continue
+  best=p;score=cost
+ }
+ return best
+}
 // Walks a man along a path of his own. True when he is there, null when there is none.
 function walk(world,c,m,to,v,near=.7){
  const e=m.e,now=world.w.time
- if(distance(e,to)<near){m.way=null;e.walk=0;return true}
+ if(distance(e,to)<near){m.way=m.aside=null;e.walk=0;return true}
+ if(m.aside){
+  if(now<m.until&&distance(e,m.aside)>.22){
+   m.lastStep=now;e.walk=0;approach(world.marches,e,m.aside,v)
+   if(e.walk)return false
+  }
+  m.aside=null;m.way=null
+ }
  // After stopping for a fight, start from where the fight ended.
  if(m.way&&now-m.lastStep>.25)m.way=null
  if(m.to!==to||m.revision!==c.feet.revision||m.way&&hypot(m.x-to.x,m.z-to.z)>1){m.to=to;m.revision=c.feet.revision;m.x=to.x;m.z=to.z;m.way=null;m.tries=0;m.think=0}
@@ -413,8 +446,14 @@ function walk(world,c,m,to,v,near=.7){
  m.lastStep=now;e.walk=0
  approach(world.marches,e,q,v)
  if(d<m.far-.19){m.far=d;m.was=now}
- else if(now-m.was>.65){
-  m.way=null;m.think=now+.1
+ else if(now-m.was>.5){
+  // Let whoever owns the gap finish a stride before trying it again.
+  m.way=null;m.think=now+.3+.08*(e.index%3)
+  if(c.call.st==='line'&&distance(e,to)<5.5&&e.id!==c.call.men[0].e.escort){
+   m.spot={x:e.x,z:e.z};e.walk=0
+   return true
+  }
+  m.aside=stepAside(c,m,q);m.until=now+1.1
   if(++m.tries>4)return null
  }
  return false
@@ -543,7 +582,22 @@ function muster(world,c,now){
  // Somebody would not wait to be spoken to.
  if(call.st==='line'||call.st==='talk'){
   if(attacked(call))return war(world,c,'struck')
-  let there=0;for(const m of call.men){const e=m.e;e.walk=0;e.guard=e.id===boss.e.escort;if(walk(world,c,m,m.spot,m===boss?1.75:1.9)!==false){there++;e.angle=facing(e,m===boss&&near.length?near.reduce((a,b)=>distance(a,e)<distance(b,e)?a:b):h)}}
+  let there=0
+  for(const m of call.men){
+   const e=m.e;e.walk=0;e.guard=e.id===boss.e.escort
+   // Let the pair go first. A guard aims for his captain's shoulder,
+   // even when somebody else took the spot marked on the ground.
+   if(e.guard){
+    if(distance(e,boss.e)>1.85){
+     walk(world,c,m,boss.e,2.6,1.25)
+     if(distance(e,boss.e)>2.35)continue
+    }
+   }else{
+    if(m!==boss&&boss.e.escort&&now-call.since<1.25)continue
+    if(walk(world,c,m,m.spot,m===boss?1.75:1.9)===false)continue
+   }
+   there++;e.angle=facing(e,m===boss&&near.length?near.reduce((a,b)=>distance(a,e)<distance(b,e)?a:b):h)
+  }
   if(call.st==='line'&&(there===call.men.length||now-call.since>30)){call.st='talk';call.until=now+patience*(call.retire?2.2:1);event(world,c,call.retire?'retire':'land',{men:call.size});tell(world,c)}
   if(call.st==='talk'&&now>call.until){if(call.retire)leave(world,c,'later');else war(world,c,'impatient')}
   return
