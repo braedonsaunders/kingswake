@@ -20,6 +20,10 @@ function guardBindings(bindings){
 export function* landingDraws(renderer,draw,eye,preview=false){
  guardBindings(renderer._bindings)
  const items=[],direct=renderer._renderObjectDirect,late=renderer.late
+ // A turn in a market can reveal a whole harbour at once. Collect its
+ // materials in the hidden survey and yield after each new graph.
+ // Leave the sun, the hands and the real colour pass culled as usual.
+ const pipeline=renderer.drawingPipeline,cull=pipeline?.isCulled,behind=new WeakSet()
  function collect(...args){
   const previous=this._compilationPromises
   this._compilationPromises=items
@@ -30,6 +34,7 @@ export function* landingDraws(renderer,draw,eye,preview=false){
    const item=items.at(-1)
    item.lights=item.lightsNode.getLights()
    item.shadows=this.shadowMap.enabled
+   item.behind=!!eye&&item.camera===eye&&behind.has(item.object)
   }finally{this._compilationPromises=previous}
   // An empty recording must be remade when its pipelines are ready.
   if(this._currentRenderBundle)this.backend.get(this._currentRenderBundle).version=-1
@@ -37,7 +42,14 @@ export function* landingDraws(renderer,draw,eye,preview=false){
  late.pending++
  try{
   renderer._renderObjectDirect=collect
+  if(eye&&cull)pipeline.isCulled=function(object,camera){
+   if(!cull.call(this,object,camera))return false
+   if(camera!==eye)return true
+   behind.add(object)
+   return false
+  }
   try{draw()}finally{
+   if(eye&&cull)pipeline.isCulled=cull
    renderer._renderObjectDirect=direct
    if(renderer._handleObjectFunction===collect)renderer._handleObjectFunction=direct
   }
@@ -46,7 +58,17 @@ export function* landingDraws(renderer,draw,eye,preview=false){
   for(const item of items){
    if(preview&&!atTitle())return
    if(!preview&&empty(item.object))spare.push(item)
-   else yield* prepare(renderer,item,seen)
+   else if(item.behind){
+    // Leave uploads for the first real draw. Most rails share a graph.
+    const {object,material,scene,camera,lightsNode,renderContext,clippingContext,passId}=item
+    const built=inPass(renderer,item,()=>{
+     const work=renderer._objects.get(object,material,scene,camera,lightsNode,renderContext,clippingContext,passId)
+     if(!fresh(renderer,work))return false
+     work.getBindings()
+     return true
+    })
+    yield built?separate:undefined
+   }else yield* prepare(renderer,item,seen)
   }
   if(eye||spare.length)defer(renderer,direct,spare,eye)
  }finally{late.pending--}
