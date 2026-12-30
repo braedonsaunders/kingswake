@@ -119,7 +119,7 @@ export function lakeMaterial(u,quality,cast){
   const r=length(p).toVar()
   const soundings=depthAt(p,r).toVar()
   const depth=soundings.x.toVar(),shore=soundings.y.toVar()
-  const w=long(train,p,r,shore,age,p.y.add(cameraPosition.z))
+  const w=long(train,p,r,shore,age)
   const shift=short.displace(p,r,w,inRiver)
   const {h,slope,tip}=w
   if(current){
