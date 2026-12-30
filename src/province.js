@@ -1,7 +1,7 @@
 import {enqueue,PRI} from './streamQueue.js'
 import {moving,movingEye} from './wonders/motion.js'
 import {caveDeep} from '../shared/caves/ground.js'
-import {hideStage} from './webgpu/stage.js'
+import {hideStage,sceneStage} from './webgpu/stage.js'
 import {caves} from '../shared/caves/index.js'
 import {harbourWatch} from './harbourBattery.js'
 import {privateIce} from './iceHulls.js'
@@ -97,7 +97,7 @@ export async function province(renderer,chart,g,api){
  const outposts=makeOutposts(scene,chart),battle=road(scene,chart,g),watch=makeJustice(scene,g)
  const dives=diveSites(scene,chart)
  g.ports=chart.ports
- const sites=g.sites=makeSites(scene,chart,g,quality,renderer),marks=makeWayMarks(scene,chart,sites.palette,renderer)
+ const sites=g.sites=makeSites(scene,chart,g,quality,renderer),marks=makeWayMarks(scene,chart,sites.palette,sceneStage(scene,renderer))
  const shows=g.shows=processions(g,scene,sites.palette,renderer)
  dressBeasts(renderer);bringRides(renderer)
  const splashes=makeSplashes(scene,sea.wave,quality),flies=makeDragonflies(scene,chart,g,quality)
