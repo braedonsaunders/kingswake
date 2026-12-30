@@ -316,8 +316,10 @@ export function loadProps(renderer){
   }
   for(const i of orderedPages){
    const pre=PIER_PRE_SHEETS.has(i),near=PIER_NEAR_SHEETS.has(i)
+   // The foreground crates and barrels on the starting pier share
+   // sheet zero. Keep the grain on a quick return with a cached sheet.
    const opts=pre
-    ?{priorityLow:PRI.NEAR,priorityFull:near?PRI.NEAR:PRI.TOWN,afterCurtainLow:false,afterCurtainFull:true}
+    ?{priorityLow:PRI.NEAR,priorityFull:i===0?PRI.FIRST:near?PRI.NEAR:PRI.TOWN,afterCurtainLow:false,afterCurtainFull:i!==0}
     :{priorityLow:PRI.TOWN,priorityFull:PRI.TOWN,afterCurtainLow:true,afterCurtainFull:true,skipLow:true}
    Promise.all([loadKtx2Progressive(ktx,'/props/'+i+'.c.ktx2',opts),loadKtx2Progressive(ktx,'/props/'+i+'.n.ktx2',opts)]).then(([rc,rn])=>{
     if(rc.full&&rn.full){

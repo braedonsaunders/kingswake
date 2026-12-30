@@ -12,7 +12,7 @@ export function makeAccount({btn,changed,go,wake}){
  const asks=()=>word&&side==='new'&&!sessionStorage.kwWord
  const look=()=>asked=fetch('/me',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null).then(a=>{
   if(!a)return me
-  const was=JSON.stringify(me);word=a.word===true;me={name:a.name||'',here:a.here||[]}
+  const was=JSON.stringify(me);word=a.word===true;me={name:a.name||'',here:a.here||[],position:a.position}
   if(me.name)localStorage.kwName=me.name
   if(JSON.stringify(me)!==was)changed();else if($('who'))row()
   return me
