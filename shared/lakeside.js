@@ -26,6 +26,7 @@ import {coves} from './anchorages.js'
 import {campObstacle} from './combat.js'
 import {siteAt,siteFloor,siteOver,siteBlocked,siteCleared,rideFloatingSite} from './sites.js'
 import {syncStriderRide} from './chainStrider.js'
+import {syncWestArmFerryRide} from './westArmFerry.js'
 import {holdError} from './holds.js'
 import {farmBlocked,farmFloor,homeNear} from './farms.js'
 import {roadFloor,roadBlocked,rideBridge} from './roads.js'
@@ -459,6 +460,7 @@ export function stride(chart,q,dx,dz,dt,w,{leap=false,settle=false}={}){
   }
  }
  syncStriderRide(q,_sTime,_sState)
+ syncWestArmFerryRide(q,_sTime)
  const speed=Math.hypot(dx,dz)
  if(q.swim||leap||speed<1.5||Math.hypot(q.x-x,q.z-z)>speed*dt*.25)return
  const a=dx/speed,b=dz/speed,first=q.lean||1
@@ -467,7 +469,7 @@ export function stride(chart,q,dx,dz,dt,w,{leap=false,settle=false}={}){
   if(!walkable(chart,probe,q.x+px*.62+a*.55,q.z+pz*.62+b*.55,w)||probe.swim)continue
   for(const k of [.3,0]){
    const [ex,ez]=dryshod(chart,q,(px*.9+a*k)*speed*.8,(pz*.9+b*k)*speed*.8,dt,w,true)
-   if(ex*px+ez*pz>.5&&walkable(chart,q,q.x+ex*dt,q.z+ez*dt,w)){q.lean=f;syncStriderRide(q,_sTime,_sState);return}
+   if(ex*px+ez*pz>.5&&walkable(chart,q,q.x+ex*dt,q.z+ez*dt,w)){q.lean=f;syncStriderRide(q,_sTime,_sState);syncWestArmFerryRide(q,_sTime);return}
   }
  }
 }
