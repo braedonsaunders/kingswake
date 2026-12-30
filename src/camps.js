@@ -30,8 +30,10 @@ function windcloth(map){
  return {material:cloth,clock}
 }
 export function warmStandard(scene){
- const map=new T.DataTexture(new Uint8Array(4),1,1)
- map.colorSpace=T.SRGBColorSpace;map.needsUpdate=true
+ const canvas=document.createElement('canvas')
+ canvas.width=canvas.height=2
+ const map=new T.CanvasTexture(canvas)
+ map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
  const flag=new T.Mesh(new T.PlaneGeometry(),windcloth(map).material)
  flag.castShadow=flag.receiveShadow=true
  warmLayout(scene,flag)
