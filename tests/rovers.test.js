@@ -7,10 +7,10 @@ import {stoppedByChain} from '../shared/sluice.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
-import {tickNavy,defeat,initNavy} from '../server/navy.js'
+import {tickNavy,defeat,initNavy,goingDown} from '../server/navy.js'
 import {steamAt,shipOf} from '../shared/steamers.js'
 import {tickPatrols,pirateShot} from '../server/patrols.js'
-import {exposed} from '../server/rovers.js'
+import {exposed,spared} from '../server/rovers.js'
 import {rovers,seaPosts,roverById} from '../shared/rovers.js'
 import {offset,range,bearing,supply,specs,boardable,vessel} from '../shared/navy.js'
 import {reserveAt} from '../shared/reserves.js'
@@ -448,7 +448,7 @@ test('The second captain keeps a share and a flag after sinking and signing on',
   g.action(q,{type:'navy',op:'fire',...shot})
   run(18)
   assert.ok(e.hp<e.rating)
-  own.hp=0;run(212)
+  own.hp=0;run(Math.ceil(goingDown*10)+116)
   assert.ok(!own.active)
   if(rejoin){
    g.action(q,{type:'mate',op:'join',id:p.id})
@@ -462,4 +462,87 @@ test('The second captain keeps a share and a flag after sinking and signing on',
   assert.equal(s.pennants.length,1)
   assert.equal(f.hunts.assize.lost[0],true)
  }
+})
+
+test('One young crew can pick a fight while another crosses the line of fire',()=>{
+ const {g,p,s,e,run,f}=meet('needle','swift',true)
+ const friend=[...g.active.values()].find(o=>o!==p),other=friend.ship
+ Object.assign(s,offset(e,0,-125))
+ Object.assign(other,offset(e,0,-72))
+ g.helms.get(friend.id).calm=0
+ run(2)
+ assert.equal(e.tactic,'Turning away')
+ g.action(p,{type:'navy',op:'fire',bank:'deck',target:{x:e.x,z:e.z}})
+ run(2)
+ assert.ok(exposed(g,e.hunt,s))
+ assert.ok(!exposed(g,e.hunt,other))
+ f.shots.push({id:e.id,raid:e.hunt,bank:'deck',kind:'round',x:other.x,z:other.z+2,y:1,age:0,yaw:0,v:100,life:.4,arc:0,dmg:90})
+ run(3)
+ assert.equal(other.hp,other.rating)
+ assert.equal(e.quarry,s.id)
+ const copy=new World(JSON.parse(JSON.stringify(g.save())))
+ const again=copy.add('test','Test'),stranger=copy.add('mate','Mate')
+ const hunter=copy.w.fleet.enemies.find(o=>o.id===e.id)
+ assert.ok(!spared(copy,hunter,again.ship)&&spared(copy,hunter,stranger.ship))
+})
+
+test('A cove sentry warns a passing trader without hitting her or blaming the next visitor',async()=>{
+ const {coves}=await import('../shared/anchorages.js')
+ const c=coves[0],g=new World(),p=g.add('boat','Boat'),s=p.ship,f=g.w.fleet
+ p.travel=null;p.atYard=false;p.first={s:9};g.w.time=700
+ Object.assign(s,offset(c,0,-140),{active:true,hull:'trader',anchor:true,grace:1e8,ambush:1e8})
+ supply(s);g.helms.get(p.id).calm=0
+ const calls=[],shots=new Set()
+ g.msg=t=>{if(t.includes('Leave the chest'))calls.push(t)}
+ for(let i=0;i<150;i++){
+  g.w.time+=.1;tickNavy(g)
+  for(const b of f.shots)if(b.warning)shots.add(b.n)
+ }
+ assert.equal(shots.size,1)
+ assert.equal(calls.length,1)
+ assert.equal(s.hp,s.rating)
+ const e=f.enemies.find(o=>o.haven===c.id)
+ assert.ok(spared(g,e,s))
+ p.travel={x:c.x,y:1,z:c.z}
+ g.w.province.enemies=g.w.province.enemies.filter(o=>o.group!==c.id)
+ for(let i=0;i<10;i++){g.w.time+=.1;tickNavy(g)}
+ assert.ok(g.w.province.encounters[c.id].looted)
+ const q=g.add('other','Other')
+ assert.ok(!spared(g,e,s)&&spared(g,e,q.ship))
+ assert.ok(!JSON.stringify(g.snap().players).includes('cove.'+c.id+'.'))
+})
+
+test('The nine colours survive a save. The chart, notices and the Last Drop tell the same story',async()=>{
+ const {nextCaptain}=await import('../shared/patrols.js'),{notices}=await import('../shared/notices.js')
+ const {g,p,s,f,run,e}=meet('needle')
+ const news=[]
+ g.msg=t=>news.push(t)
+ defeat(g,e,s)
+ assert.equal(nextCaptain(g.w,p).id,'snip')
+ assert.ok(p.hunts.snip)
+ run(86)
+ assert.ok(news.some(t=>t.includes('cut your sails')))
+ assert.ok(notices(g.w,'west',s,p).jobs.some(j=>j.id==='snip'&&j.track==='hunt'))
+ const tap=seaPosts.find(q=>q.id==='tap')
+ Object.assign(s,{x:tap.x+16,z:tap.z,anchor:true,speed:0})
+ g.action(p,{type:'navy',op:'post',id:'tap'})
+ walk(g,p,0,0);walk(g,p,0,7.5);visit(g,p,'tip')
+ assert.ok(news.some(t=>t.includes('The Needle is beaten. The Snip marked.')))
+ for(let i=1;i<9;i++){
+  const r=nextCaptain(g.w,p)
+  const ship=vessel(-++f.seq,r,r.hull)
+  Object.assign(ship,{name:r.name,hunt:r.id,post:0,raidFit:r.role,colour:0x880000+i})
+  defeat(g,ship,s)
+ }
+ assert.equal(s.pennants.length,9)
+ delete s.pennants
+ run(12)
+ assert.deepEqual(s.pennants,Object.values(p.seaFlags))
+ assert.equal(f.salutes.filter(o=>o.shores).length,1)
+ assert.equal(f.salutes.at(-1).colours.length,9)
+ const restored=new World(JSON.parse(JSON.stringify(g.save())))
+ assert.deepEqual(restored.people.test.seaFlags,p.seaFlags)
+ assert.equal(nextCaptain(restored.w,restored.people.test),undefined)
+ run(300)
+ assert.equal(f.salutes,undefined)
 })
