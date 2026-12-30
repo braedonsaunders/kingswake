@@ -1,3 +1,4 @@
+import {prisonerAt,rogueAt} from '../shared/squarePeople.js'
 import {indoorsAt} from '../shared/indoorPeople.js'
 import {buildsOf} from '../shared/holds.js'
 import {roadTargets} from './wayfarers.js'
@@ -66,7 +67,13 @@ export function survey(d,finish=false){
 export function streetPeople(d,w,players=[],crowd=false){
  const {profiles,day,shops,plan}=survey(d,true),now=w.time,out=[]
  attend(d,now,'',w.province.justice)
- const room=quayRoom(d,w,shops)
+ const room=quayRoom(d,w,shops,players)
+ const prisoner=prisonerAt(d,w,players)
+ if(prisoner)out.push(prisoner)
+ for(const r of w.province.rogues||[]){
+  const at=rogueAt(r)
+  if(at&&at.key!==prisoner?.key&&hypot(r.x-d.port.landX,r.z-d.port.landZ)<470)out.push(at)
+ }
  for(const [i,n] of d.npc.entries())out.push({...profiles[i],x:n.x,y:n.y,z:n.z,angle:-n.yaw})
  for(const {index,k,kind} of day.who){
   const key=profiles[index].key
@@ -119,7 +126,7 @@ export function neighbours(world,q,crowd=false,reach=210){
  if(home&&hypot(home.x-q.x,home.z-q.z)<150){
   const f=family(home)
   for(const id of ['man','wife','elder','kid']){
-   const at=familyPose(home,id,w,f),key=home.id+'.'+id
+   const at=familyPose(home,id,w,f,world.active.values()),key=home.id+'.'+id
    if(!at)continue
    const run=reactionAt(w,key),x=at.x+(run?.x||0),z=at.z+(run?.z||0)
    out.push({x,z,y:at.y??world.atlas.height(x,z),kid:id==='kid',as:at.as,angle:run?.a??at.a,key,name:f[id],saved:true,walk:true})
@@ -163,7 +170,7 @@ export function neighbours(world,q,crowd=false,reach=210){
  for(const h of v.holds||[]){
   if(hypot(h.x-q.x,h.z-q.z)>350)continue
   const d=v.hearths?.[h.id];if(!d)continue
-  const places=townPlaces(h,d,w,world.atlas)
+  const places=townPlaces(h,d,w,world.atlas,world.active.values())
   const aid=['line','talk','war'].includes(d.call?.st)&&d.call.aid
   if(aid)out.push({key:'aid.'+h.id,x:aid.x,y:aid.y,z:aid.z,angle:aid.angle,as:'archer',role:'soldier',saved:true,friend:true,hold:h,hearth:d})
   let buildings

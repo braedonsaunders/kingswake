@@ -5,9 +5,6 @@ import {absent} from '../shared/citizens.js'
 import {roadThreat} from '../shared/marches.js'
 import {machines,ahead} from '../shared/transport.js'
 import {settleSites} from '../shared/settle/index.js'
-import {makePerson} from './people.js'
-import {dressed,present} from './figures.js'
-import {likeness} from './visages.js'
 import {ensurePlaceById} from './dialogueStream.js'
 
 import {
@@ -17,7 +14,6 @@ import {
 } from '../shared/jobs.js'
 
 const {sin,cos,atan2,hypot,abs,max}=Math
-const women=new Set(['captain','goodwife','crone','deckhand','maid','abbess'])
 
 export function createJobs(g,api){
  const blank=emptyJobs()
@@ -311,7 +307,7 @@ export function createJobs(g,api){
 // Built lazily when near and disposed on leave. Shared geometries and materials; no new shadow lights.
 export function makeJobMarks(scene,chart,g){
  const root=new T.Group();root.name='Job marks';scene.add(root)
- const items=new Map(),escorts=new Map()
+ const items=new Map()
  const geoDiamond=new T.OctahedronGeometry(.18,0)
  const geoBar=new T.BoxGeometry(.09,.36,.09)
  const geoDot=new T.BoxGeometry(.1,.1,.1)
@@ -364,7 +360,6 @@ export function makeJobMarks(scene,chart,g){
   const q=g.walker||camera.position,b=g.p?.jobs,w=g.w
   if(!q||!w){
    for(const m of items.values())m.visible=false
-   for(const a of escorts.values())a.group.visible=false
    return
   }
   const want=new Map(),t=g.clock||0,vehicles=w.province?.vehicles||{}
@@ -418,35 +413,10 @@ export function makeJobMarks(scene,chart,g){
    }
   }
 
-  // Live escorted NPCs (lazily created when near, disposed on leave)
-  const seenEsc=new Set()
-  for(const [eid,esc] of Object.entries(w.province?.jobs?.escorts||{})){
-   if(hypot(esc.x-q.x,esc.z-q.z)>115)continue
-   seenEsc.add(eid)
-   let a=escorts.get(eid)
-   if(!a){
-    const role=esc.as||'clerk',as=present(role,women.has(role))
-    a=makePerson('settler',as)
-    dressed(a.group,as,likeness(esc.name||eid,as),esc.name||eid)
-    a.group.scale.setScalar(women.has(role)?.95:1)
-    a.group.position.set(esc.x,esc.y,esc.z)
-    a.group.rotation.y=-(esc.yaw||0)
-    root.add(a.group)
-    escorts.set(eid,a)
-   }
-   a.group.visible=true
-   const lag=1-Math.exp(-dt*12)
-   const ty=esc.ride||esc.boat?esc.y:chart.height(esc.x,esc.z)
-   a.group.position.x+=(esc.x-a.group.position.x)*lag
-   a.group.position.y+=(ty-(esc.state==='scared'?.22:0)-a.group.position.y)*lag
-   a.group.position.z+=(esc.z-a.group.position.z)*lag
-   const turn=-(esc.yaw||0)-a.group.rotation.y
-   a.group.rotation.y+=atan2(sin(turn),cos(turn))*lag
-   a.update(t,esc.walk||0,0,false,{},w.time,chart)
-   if(g.mode!=='dialog')want.set('e:'+eid,{kind:'step',x:a.group.position.x,y:a.group.position.y+2.18,z:a.group.position.z})
-  }
-  for(const [eid,a] of escorts){
-   if(!seenEsc.has(eid)){a.group.traverse(o=>o.release?.());a.group.children[0]?.skeleton?.dispose?.();a.group.removeFromParent();escorts.delete(eid)}
+  // The escort is a cast member. Its marker follows the same pose.
+  if(g.mode!=='dialog')for(const id in w.province?.jobs?.escorts){
+   const at=g.population?.live.get('escort.'+id)
+   if(at&&!absent(w,at.key))want.set('e:'+id,{kind:'step',x:at.x,y:at.y+2.18,z:at.z})
   }
 
   for(const [k,m] of items){
@@ -465,11 +435,10 @@ export function makeJobMarks(scene,chart,g){
 
  function dispose(){
   for(const m of items.values())m.removeFromParent()
-  for(const a of escorts.values()){a.group.traverse(o=>o.release?.());a.group.children[0]?.skeleton?.dispose?.();a.group.removeFromParent()}
-  items.clear();escorts.clear();root.removeFromParent()
+  items.clear();root.removeFromParent()
   for(const g of [geoDiamond,geoBar,geoDot,geoSpot,geoParcel,geoStrap])g.dispose()
   for(const m of [matOffer,matStep,matSpot,matParcel,matStrap])m.dispose()
  }
 
- return {update,dispose,get count(){return items.size+escorts.size}}
+ return {update,dispose,get count(){return items.size}}
 }

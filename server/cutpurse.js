@@ -1,3 +1,4 @@
+import {absent} from '../shared/citizens.js'
 import {give as credit,pay as debit} from './goods.js'
 import {rogues,rogueOf,locked,seen,grab,pace} from '../shared/cutpurse.js'
 import {watches} from '../shared/justice.js'
@@ -89,7 +90,7 @@ function pick(world,now){
   if(!last||hypot(q.x-last.x,q.z-last.z)<1)continue
   s.street++
   const who=rogueOf(d.port.id),b=book[who]
-  if(!who||world.jobs.some(j=>j.who===who||j.id===p.id)||b?.until>now||s.next>now)continue
+  if(!who||absent(w,'rogue.'+who)||world.jobs.some(j=>j.who===who||j.id===p.id)||b?.until>now||s.next>now)continue
   // Not on the way up from the boat. The street has to have had time to look at you.
   if(s.street<18||d.local(q.x,q.z).z>7)continue
   if(b?.friend){if(!(b.gift>now)&&start(world,p,d,'gift',now)){b.gift=now+locked*1.5;s.next=now+200}}
@@ -123,6 +124,7 @@ function lock(world,j,now,p,guard){
 }
 export function thiefAction(world,p,a){
  const {w}=world,now=w.time,q=p.travel;if(!q||p.hp<=0)return
+ if(absent(w,'rogue.'+a.who))return
  const j=world.jobs.find(j=>j.who===a.who)
  if(a.op==='grab')return j?.state==='run'&&now>max(j.at+2.4,j.lead||0)&&distance(q,j)<grab+.9&&abs(q.y-j.y)<2?caught(world,j,p,now):undefined
  if(j?.state==='down'&&j.by===p.id){
@@ -140,7 +142,7 @@ export function thiefAction(world,p,a){
  const d=jurisdiction(world,q),at=d?.boards,b=w.province.thieves[a.who]
  if(a.who==='local'){
   // Whoever the town has put in there itself.
-  const id=d?.port.id;if(!at||distance(q,at)>3.6||!inBoards(now)||held(w.province.thieves,id,now))return
+  const id=d?.port.id;if(!at||absent(w,'stocks.'+id)||distance(q,at)>3.6||!inBoards(now)||held(w.province.thieves,id,now))return
   if(a.op==='pear'){const s=stroll(world,p);if(s.pear>now)return;s.pear=now+.8;return world.emit({type:'thief',op:'pear',who:'local',id:p.id,...at})}
   if(a.op==='nose'&&!p.noses.includes(id)){p.noses.push(id);credit(p,{gold:1});world.emit({type:'thief',op:'nose',who:'local',only:p.id,id:p.id,n:p.noses.length,...at})}
   return
@@ -155,6 +157,9 @@ export function thiefAction(world,p,a){
 }
 function step(world,j,now){
  const victim=world.active.get(j.id),q=victim?.travel,t=now-j.at,{w}=world
+ const key='rogue.'+j.who
+ if(absent(w,key))return false
+ if(w.province.casualties?.[key]?.alarm>now){j.walk=0;return true}
  if(j.state==='down'){
   if(t>40||!world.active.get(j.by)?.travel){Object.assign(j,{state:'leave',at:now});say(world,j,'slipped')}
   return true
