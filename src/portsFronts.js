@@ -39,7 +39,7 @@ function wall(b,w,d,bottom,stone,colour,stage,{trim=lime,top=['pave',0xd2c1a9]}=
  if(!stage){
   for(let k=0;k<4;k++){
    const m=b.at(0,0,0,k*PI/2),W=(k%2?d:w)/2,D=(k%2?w:d)/2
-   m.face(stone,colour,[-W-o,bottom,D+o],[W+o,bottom,D+o],[W,0,D],[-W,0,D],.5)
+   m.face(stone==='stone'?'granite':stone,colour,[-W-o,bottom,D+o],[W+o,bottom,D+o],[W,0,D],[-W,0,D],.5)
   }
   b.face(top[0],top[1],[-w/2,0,d/2],[w/2,0,d/2],[w/2,0,-d/2],[-w/2,0,-d/2])
  }else if(stage===1)for(let k=0;k<4;k++){
@@ -156,7 +156,7 @@ const large=b=>{const q=Object.create(b);q.vertex=(m,c,p,n,u,v,s)=>b.vertex(m,c,
 // A log crib: courses laid crosswise, filled with stone, for a house to sit on.
 function crib(b,w,d,top,bottom,stage){
  if(stage)return
- b.box('rock',0x77716a,0,bottom,0,w-.5,top-bottom-.06,d-.5,.5)
+ b.box('granite',0x958e84,0,bottom,0,w-.5,top-bottom-.06,d-.5,.5)
  for(let j=0,y=top-.17;y>-1.1;j++,y-=.31)for(const f of sides)
   j%2?b.tube(y<.25?'oak':'bark',y<.25?weed:0x9a8468,[[-w/2-.18,y,f*(d/2-.15)],[w/2+.18,y,f*(d/2-.15)]],.17,8):b.tube(y<.25?'oak':'bark',y<.25?weed:0x8c775d,[[f*(w/2-.15),y,-d/2-.18],[f*(w/2-.15),y,d/2+.18]],.17,8)
 }
