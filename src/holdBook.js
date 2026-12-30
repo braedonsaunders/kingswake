@@ -284,7 +284,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
    V.set(f.x,f.y+t*.35,f.z).project(camera);f.e.hidden=V.z>1||V.z<0;f.e.style.transform=`translate(${(V.x+1)*50}vw,${(1-V.y)*50}vh) translate(-50%,-50%)`;f.e.style.opacity=min(1,t*5,(2.6-t)*1.4)}
  }
  // What the corner of the screen says while you are at home.
- let told=null,toldAt=-9,ticks={},tentUntil=0
+ let told=null,toldAt=-9,ticks={},tentLeft=10,tentAt=-1
  function seeking(){const who=sought(),h=who&&near()||{};return who&&{name:h.name,target:who,title:'Looking for '+who.name,text:who.indoors?who.name+' is indoors':round(who.far)+' m  ·  Follow the round mark'}}
  function guide(){
   if(g.clock-toldAt<.4&&g.clock>=toldAt)return told
@@ -294,11 +294,13 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   const who=seeking();if(who)return who
   const h=near();if(!h||!data(h.id))return null
   // Osric clears first.h as soon as the settlers step ashore.
-  if((!tentUntil||g.clock<tentUntil)&&!g.p.resting&&g.w.time-h.born<DAY&&distance(h,g.walker)<30&&['evening','night'].includes(partOf(g.w.time))&&
+  if(tentLeft>0&&!g.p.resting&&g.w.time-h.born<DAY&&distance(h,g.walker)<30&&['evening','night'].includes(partOf(g.w.time))&&
    (g.p.first?.h===h.id||g.w.province.holds.find(o=>o.owner===g.p.id)?.id===h.id)){
    const camp=g.w.province.builds.find(b=>b.id===h.id),tent=camp&&tentOf(camp)
    if(tent){
-    tentUntil||=g.clock+10
+    // A town announcement hides the corner. Count only time the hint can be read.
+    if(!$('landfall')?.classList.contains('on'))tentLeft-=min(.5,g.clock-tentAt)
+    tentAt=g.clock
     return {title:'First night',text:'There is a bedroll in the tent beside the fire. Face it to sleep until dawn.',target:{...tent,y:chart().height(tent.x,tent.z)+1}}
    }
   }
