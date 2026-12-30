@@ -1472,7 +1472,7 @@ function paintWorld(dt){
  if(g.navPaused&&!veiled)return
  const late=view.renderer?.late
  if(late)late.on=true
- try{paintIt(dt)}finally{if(late)late.on=false}
+ try{paintIt(dt);late?.submitted()}finally{if(late)late.on=false}
 }
 function paintIt(dt){
  if(g.clean&&(g.angling.active||g.mode==='nav'&&ocean?.state()?.page!=='helm'))cleanView(false)

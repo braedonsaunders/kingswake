@@ -6,7 +6,7 @@ import {beastScale,attacks,bodyHeight,quarry} from '../shared/hunt.js'
 import * as T from 'three'
 import {makeBeast,dressBeasts} from './beasts.js'
 import {flies,floats,passage,passing} from '../shared/flush.js'
-import {makeHeron,makeEagle} from './wildfowl.js'
+import {makeHeron,makeEagle,warmBirds} from './wildfowl.js'
 import {herds,herdById,roam,perchHeight,activeHerd,creatures,habitat,roomForAnimal} from '../shared/wildlife.js'
 import {nearbyGrove} from '../shared/grove.js'
 import {walled} from './sightline.js'
@@ -24,6 +24,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
  const live=new Map(),splash=(x,z,size)=>g.ripple?.(x,z,size),ground=(x,z)=>chart.height(x,z),limit=quality==='low'?12:26,seen=new Map()
  let nextScan=-1,scanned=false,near=[],builds=[],nextBleat=0,zoom=false
  const root=new T.Group();root.name='Wildlife';scene.add(root)
+ warmBirds(root)
  const prints=signs(root,chart),fieldSigns=makeWildSigns(root,chart,g),logs=new Map(),country=chart.source?.country||chart.country
  // A basking log is often the first oak and moss outside town. Draw
  // neither surface, but prepare both with the real scene and lights.
