@@ -11,56 +11,74 @@ import {soilStart,earthMaps,period} from '../earth.js'
 import {stoneMaps} from '../wildStone.js'
 import {trod} from '../trodden.js'
 import {anchored,live,whim} from './land.js'
+import {rockPlanes} from '../../shared/rockPlanes.js'
 
-// Granite breaks along long planes, then into smaller blocks at the foot.
-function wall(q,mineral,joints){
- const wash=mineral(q.div(vec2(24,48))).toVar()
- const vein=mineral(q.div(24)).toVar()
- // Keep whole repeats in the 48 metre tile wrap. The two beds cross
- // at an angle and step out where ice has split the foot of the wall.
- const r=q.add(vein.ra.sub(.5).mul(vec2(.91,.47)),vec2(q.y.mul(.24),0))
- const bed=texture(joints,r.div(vec2(24,31))).toVar()
- const chip=texture(joints,r.div(vec2(8,7)).add(vec2(q.y.mul(-.051),.34))).toVar()
- const broken=smoothstep(.31,.78,wash.r.add(smoothstep(1,5,q.y).oneMinus().mul(.39))).toVar()
- const tilt=bed.rb.sub(.502).add(chip.rb.sub(.502).mul(broken,.75)).negate().toVar()
- const split=smoothstep(.21,.51,bed.g).oneMinus().max(smoothstep(.22,.48,chip.g).oneMinus().mul(broken))
- const dark=smoothstep(.49,.77,wash.g.mul(.57).add(vein.b.mul(.43)))
- const iron=smoothstep(.36,.76,vein.r.mul(.62).add(wash.b.mul(.38),bed.a.sub(.5).mul(.26))).toVar()
- const shadow=split.mul(.88).max(dark.mul(.62)).toVar()
- // Thin beds slip apart across the face. Light grazes the upper lip,
- // the undercut stays dark and water runs down from the open joints.
- const high=smoothstep(3,5.4,q.y).toVar()
- If(high.greaterThan(0),()=>{
-  // The projecting shelves rise 15 cm per metre along the face.
-  // A full 7.2 m bed in 48 m keeps this dip across tile boundaries.
-  const shelf=texture(joints,vec2(q.x.div(48),q.y.div(7.2).sub(q.x.div(48))).add(vein.ra.mul(.031),wash.bg.mul(.105))).toVar()
-  const run=mineral(vec2(q.x.div(12),q.y.div(42)).add(vein.rg.mul(.062))).toVar()
-  const lip=shelf.b.sub(.502).mul(3.1).clamp(-1,1)
-  const open=high.mul(smoothstep(.44,.69,wash.b.mul(.63).add(vein.r.mul(.37)))).toVar()
-  const wet=smoothstep(.51,.715,run.g.mul(.71).add(wash.r.mul(.29))).mul(high)
-  const seam=smoothstep(.235,.485,shelf.g).oneMinus().mul(open)
-  tilt.mulAssign(high.mul(-.34).add(1))
-  tilt.y.subAssign(lip.mul(open,.46))
-  shadow.assign(shadow.max(seam.mul(.81)).max(wet.mul(.48)).add(lip.mul(open,.2)).clamp(-.23,.94))
-  iron.assign(mix(iron,smoothstep(.4,.63,wash.b.mul(.54).add(vein.r.mul(.24),run.a.mul(.22))),high))
+// Cut the same planes through the surveyed slope and the projecting lips.
+// Measure before wrapping so that even a grazing view filters the joint.
+function shield(near,origin,landN,range,weight,soilC,soilN,mineral,mid,broad){
+ const planes=rockPlanes(),axis=planes.map(({x,y,z})=>vec3(x,y,z))
+ const wrap=(d,s)=>d.div(s).add(.5).fract().sub(.5).mul(s)
+ const distance=(n,spacing,offset)=>{
+  const along=near.dot(n).add(origin.dot(n).add(offset).mod(spacing))
+  return wrap(along,spacing).toVar()
+ }
+ const [bed,a,b]=planes.map(({spacing,offset},i)=>distance(axis[i],spacing,offset))
+ const width=fwidth(near).length().mul(.45).clamp(.002,.55).toVar()
+ const line=(d,w)=>smoothstep(sub(w*.35,width),width.add(w*1.5),d.abs()).oneMinus().mul(div(w,max(w,width)))
+ const h=near.y
+ // Incline the grain so it also runs up steep faces.
+ const sample=(u,v,s)=>{
+  const at=p=>vec2(p.dot(u),p.dot(v)).mul(s)
+  return mineral(at(near).add(at(origin).fract())).toVar()
+ }
+ const vein=sample(vec3(1,.08,.86),axis[0],.048)
+ const cloud=sample(vec3(-.72,.23,1),vec3(.36,.89,-.29),.076)
+ const grain=sample(vec3(.83,.52,.38),vec3(-.37,.79,.86),.43)
+ const chip=grain.r.sub(.5).mul(.076).add(grain.g.sub(.5).mul(.029),cloud.g.sub(.5).mul(.073)).toVar()
+ const sheet=bed.add(chip,vein.r.sub(.5).mul(.24),cloud.r.sub(.5).mul(.17)).toVar()
+ const left=a.add(chip,mid.r.sub(.5).mul(.32)).toVar()
+ const right=b.sub(chip).add(vein.r.sub(.5).mul(.26)).toVar()
+ const open=smoothstep(.27,.61,cloud.r.mul(.6).add(vein.g.mul(.22),mid.g.mul(.18))).toVar()
+ const peel=smoothstep(.456,.671,vein.r.mul(.6).add(cloud.r.mul(.25),broad.g.mul(.15))).toVar()
+ const seam=line(sheet,.067).mul(peel).toVar()
+ const gap=max(line(left,.038).mul(open),line(right,.049).mul(open.oneMinus().add(.25).min(1))).toVar()
+ const lip=line(sheet.sub(.147),.106).mul(peel,cloud.r).toVar()
+ const split=max(seam,gap).toVar()
+ const tilt=axis[0].mul(lip.mul(.56).sub(seam.mul(.32))).toVar()
+ tilt.subAssign(axis[1].mul(line(left,.125),open,left.sign(),.44).add(axis[2].mul(line(right,.145),right.sign(),.33,open.oneMinus())))
+ // Only broken ends beneath a step and pockets at the foot collect rubble.
+ const foot=smoothstep(.49,1.46,h.add(vein.r.sub(.5).mul(1.36))).oneMinus()
+ const broken=max(foot,line(sheet.add(.34),.32).mul(peel)).mul(smoothstep(.31,.61,cloud.r.mul(.58).add(mid.g.mul(.42))),smoothstep(75,250,range).oneMinus()).toVar()
+ If(broken.greaterThan(.02),()=>{
+  const d=wrap(left,planes[1].spacing/4).add(chip.mul(1.34)).toVar()
+  const e=wrap(right,planes[2].spacing/11).add(vein.g.mul(.24)).toVar()
+  const end=wrap(left,planes[1].spacing/15).add(cloud.g.mul(.16))
+  const flake=line(e,.036).mul(smoothstep(.24,.65,grain.r)).max(line(d,.043)).max(line(end,.023).mul(smoothstep(.57,.8,vein.g))).mul(broken)
+  split.assign(split.max(flake))
+  tilt.subAssign(axis[1].mul(d.sign(),line(d,.18),broken,.76).add(axis[2].mul(e.sign(),line(e,.13),broken,.58)))
  })
- return vec4(tilt,iron,shadow)
-}
-
-function fracture(q,way,w,range,soilN,soilC,mineral,joints){
- const e=way.xz.abs().pow4(),f=e.div(e.x.add(e.y,.0001)),a=vec4(0).toVar(),b=vec4(0).toVar()
- If(f.x.greaterThan(.02),()=>{a.assign(wall(q.zy,mineral,joints))})
- If(f.y.greaterThan(.02),()=>{b.assign(wall(q.xy,mineral,joints))})
- const near=smoothstep(220,640,range).oneMinus().mul(w).toVar()
- const tilt=vec3(0,a.y,a.x).mul(f.x).add(vec3(b.xy,0).mul(f.y))
- soilN.assign(mix(soilN,tilt.mul(1.26).add(soilN.mul(.16)),near))
- const pink=f.dot(vec2(a.z,b.z)),stain=f.dot(vec2(a.w,b.w))
- const high=smoothstep(3,5.4,q.y)
- const stone=mix(vec3(.184,.185,.192),vec3(.351,.272,.231),pink).toVar()
- const stainEdge=smoothstep(.38,.61,pink).mul(smoothstep(.67,.85,pink).oneMinus())
- const pale=smoothstep(.69,.84,soilC.g.mul(1.1).add(pink.mul(.67)))
- stone.assign(mix(stone,mix(stone.mul(vec3(1.12,1.06,1.02)),vec3(.55,.23,.12),stainEdge.mul(.52)).add(vec3(.23,.26,.16).mul(pale)),high))
- soilC.assign(mix(soilC,mix(stone,soilC,.28).mul(stain.oneMinus()),near))
+ // Long pale bands of feldspar with dark, folded ribbons of gneiss.
+ const band=axis[0].mul(1.17).add(axis[2].mul(.38))
+ const fold=sin(near.dot(band).add(origin.dot(band).mod(2*Math.PI),vein.r.mul(4.7),cloud.r.mul(2.1),vein.a.mul(.86)))
+ const iron=smoothstep(.33,.68,cloud.r.mul(.42).add(mid.r.mul(.15),vein.r.mul(.43))).toVar()
+ const rock=mix(vec3(.332,.334,.338),vec3(.435,.312,.277),iron).toVar()
+ rock.mulAssign(mix(.61,1.05,smoothstep(-.98,-.46,fold)).mul(add(.33,grain.b.mul(.42),grain.a.mul(.21),vein.a.mul(.31),cloud.g.mul(.36))))
+ const run=sample(vec3(.68,0,.74),vec3(-.74,.129,.68),.095)
+ const rain=smoothstep(.554,.788,run.g.mul(.6).add(run.r.mul(.27),grain.g.mul(.13))).mul(smoothstep(.28,.73,cloud.r),smoothstep(.42,1.4,h))
+ rock.mulAssign(sub(1,rain.mul(.68)))
+ const dry=smoothstep(.44,1.26,h.add(chip.mul(4))).toVar()
+ const lace=smoothstep(.616,.76,grain.g.mul(.39).add(grain.r.mul(.25),cloud.g.mul(.36))).mul(dry)
+ rock.assign(mix(rock,mix(vec3(.18,.205,.145),vec3(.406,.177,.052),smoothstep(.47,.71,mid.g)),lace))
+ const quartz=distance(vec3(.55,-.48,.89),7.8,1.2).add(chip.mul(.81),cloud.r.mul(.147))
+ rock.addAssign(vec3(.38,.35,.32).mul(line(quartz,.029),smoothstep(.456,.693,cloud.r.mul(.61).add(vein.r.mul(.39)))))
+ rock.mulAssign(add(1,lip.mul(.38),split.mul(-.87)))
+ // Only the recessed side holds soil and needles after a rain.
+ const hollow=max(line(sheet.add(.085),.171).mul(peel),max(line(left,.153),line(right,.129)).mul(open))
+ const mat=hollow.mul(dry,smoothstep(.36,.67,grain.r.mul(.63).add(grain.g.mul(.37))),smoothstep(.18,.78,landN.y))
+ rock.assign(mix(rock,mix(vec3(.122,.065,.024),vec3(.066,.096,.029),mid.g),mat))
+ tilt.addAssign(grain.rgb.sub(.5).mul(.29).add(cloud.rgb.sub(.5).mul(.26)))
+ soilN.assign(mix(soilN,tilt.sub(landN.mul(tilt.dot(landN))),weight))
+ soilC.assign(mix(soilC,rock,weight.mul(mix(.68,.99,smoothstep(.19,.72,landN.y)))))
 }
 
 export function shoreMaterial(pit,roads,sky,tiles){
@@ -69,7 +87,7 @@ export function shoreMaterial(pit,roads,sky,tiles){
  const firepit=uniform(pit),frost=uniform(exposure().value),dryGrass=live(meadow),rutWet=live(roads.uniforms.rutWet)
  const stride=uniform(roads.uniforms.stride.value)
  const {vault}=skyLight(sky),holes=uniformArray(cuts),axes=uniformArray(cutDirs)
- const minerals=stoneMaps().minerals.value,mineral=p=>texture(minerals,p),joints=stoneMaps().joints.value
+ const minerals=stoneMaps().minerals.value,mineral=p=>texture(minerals,p)
  earthMaps()
  const slope=property('vec3'),roughness=property('float'),pool=property('float'),glint=property('float')
  const colour=()=>{
@@ -284,9 +302,6 @@ export function shoreMaterial(pit,roads,sky,tiles){
   soil(9,left.mul(cushion).mul(sub(1,mul(.6,leafy))).mul(1.1),vec3(.62,.86,.3))
   soil(0,left.mul(sub(1,litter.mul(forest))).mul(sub(1,max(forest,shadeBelow))).mul(.9),grassLight.mul(vec3(.74,.84,.5)))
   soilEnd()
-  If(steep.greaterThan(.02).and(range.lessThan(640)),()=>{
-   fracture(grid,landN,steep,range,soilN,soilC,mineral,joints)
-  })
   If(turned.greaterThan(.01),()=>{
    // Turned earth: a crest and a trench every two feet, and the light on one side of each.
    const sunside=vec2(.6).toVar()
@@ -306,7 +321,6 @@ export function shoreMaterial(pit,roads,sky,tiles){
   // Between the leaves it is dark. A floor all of one brown is a carpet.
   const woods=sub(1,steep).mul(sub(1,beach)).mul(sub(1,bare)).mul(uncut).mul(sub(1,min(1,crop.add(mire)))).mul(sub(1,bald)).mul(sub(1,way)).toVar()
   soilC.mulAssign(mix(1,clamp(add(.28,mul(7.4,dot(soilC,vec3(.3,.6,.1)))),.34,1.5),woods.mul(sub(1,mul(.75,soilFar))).mul(.85)).mul(mix(1,.82,woods)))
-  const stoneAmount=steep.toVar()
   // Past the reach of the drawn blades the ground takes on their colour.
   const grown=mix(.17,1,smoothstep(9,58,range)).mul(sub(1,steep)).mul(sub(1,beach)).mul(sub(1,bare)).mul(uncut).mul(sub(1,crop)).mul(sub(1,bald)).mul(sub(1,way.mul(sub(1,mul(.75,crown))))).toVar()
   If(way.greaterThan(.01),()=>{
@@ -392,72 +406,12 @@ export function shoreMaterial(pit,roads,sky,tiles){
   ribbon.assign(max(ribbon.mul(sub(1,roadNear)),max(way.mul(roadNear),ribbon.mul(.8)).mul(away)))
   soilC.assign(mix(soilC,vec3(.27,.205,.13).mul(add(.72,mul(.56,mid.g))),ribbon.mul(.9)))
   const damp=max(sub(1,smoothstep(.02,.33,p.y.add(mul(.2,needles.r.sub(.5))))).mul(sub(1,min(1,sunk.mul(30)))),max(mire.mul(.45).mul(smoothstep(.62,.4,mid.g)),seep.mul(needles.g.mul(.32).add(.61)))).toVar()
-  const back=ledge.mul(sub(1,steep)).toVar()
-  const height=p.y.add(mid.b.sub(.5).mul(.18),needles.r.sub(.5).mul(.06)).toVar()
-  const chips=ledge.mul(smoothstep(.25,.75,landN.y),smoothstep(-.3,.03,height),smoothstep(.92,2.9,height.add(mid.r.sub(.5))).oneMinus(),smoothstep(230,510,range).oneMinus()).toVar()
-  If(back.greaterThan(.01).and(chips.lessThan(.99)),()=>{
-   // Ice scoured these backs smooth. A little mica remains in broad
-   // bands between the joints. Use the same strike as the low bushes.
-   const strike=wave(vec2(-.2628,.6744)).add(.5).toVar()
-   const fold=strike.add(mid.r.sub(.5).mul(.53),needles.g.sub(.5).mul(.11)).toVar()
-   const band=sin(fold.add(sin(wave(vec2(.12,.43))),broad.r.mul(4))).mul(.5).add(.5).toVar()
-   const pink=smoothstep(.22,.71,broad.g.mul(.47).add(mid.b.mul(.33),band.mul(.2)))
-   const slab=mix(vec3(.206,.207,.211),vec3(.395,.309,.286),pink).mul(mid.a.mul(.65).add(.675)).toVar()
-   slab.mulAssign(mix(.63,1,smoothstep(.04,.47,band)))
-   // Broad patches of black crust stay visible from across the bay.
-   const crust=smoothstep(.54,.674,mid.g.mul(.74).add(mid.a.mul(.26))).mul(smoothstep(.32,1.04,height))
-   slab.mulAssign(crust.mul(-.54).add(1))
-   If(range.lessThan(94),()=>{
-    // Broad bedding planes and a second set of steep joints.
-    // Let them run out into moss instead of crossing every slab.
-    const cut=wave(vec2(.36,.085)).add(p.y.mul(.29),broad.r.mul(3.7),mid.a.mul(.21))
-    const line=sin(fold.add(p.y.mul(.48))).toVar()
-    const joint=smoothstep(.003,.036,sin(cut).abs()).oneMinus().mul(smoothstep(.26,.55,mid.r))
-    const exposed=sub(1,smoothstep(48,94,range)).mul(smoothstep(-.48,.04,height)).toVar()
-    const split=max(joint,smoothstep(.009,.066,line.abs()).oneMinus().mul(smoothstep(.31,.62,mid.b))).mul(exposed)
-    const quartz=smoothstep(.012,.072,line.sub(.15).abs()).oneMinus().mul(exposed,needles.g,smoothstep(.39,.63,mid.r))
-    const iron=smoothstep(.062,.39,line.add(.08).abs()).oneMinus().mul(exposed,mid.a,mid.b)
-    const lace=smoothstep(.485,.637,mid.g.mul(.55).add(needles.a.mul(.45))).mul(smoothstep(.36,1.3,height),exposed)
-    slab.mulAssign(mix(vec3(1),vec3(1.31,.52,.27),iron))
-    slab.addAssign(quartz.mul(vec3(.31,.29,.28)))
-    slab.assign(mix(slab,mix(vec3(.016,.017,.014),vec3(.126,.144,.082),needles.b),lace))
-    slab.assign(mix(slab,mix(vec3(.014,.013,.019),vec3(.051,.071,.023),needles.g),split))
-   })
-   soilC.assign(mix(soilC,slab,back))
-   soilN.assign(mix(soilN,vec3(needles.r.sub(.5),0,needles.g.sub(.5)).mul(.21),back))
-   // Higher up the bank whole sheets survive. Their long seams reach
-   // the treeline while small broken blocks collect by the water.
-   If(dome.greaterThan(.04).and(range.lessThan(510)),()=>{
-    const plane=texture(joints,uv(.054).add(mid.ra.mul(.049),height.mul(vec2(.014,-.029)))).toVar()
-    const exposed=dome.mul(back,smoothstep(230,510,range).oneMinus())
-    const gap=smoothstep(.19,.51,plane.g).oneMinus()
-    soilC.mulAssign(sub(1,exposed.mul(gap,.82)))
-    soilN.addAssign(vec3(sub(.502,plane.r),0,sub(.502,plane.b)).mul(exposed,1.3))
-   })
-  })
-  // The same stain and chalky high mark cross both projections.
   const wash=max(ledge,steep.mul(uncut,smoothstep(.01,.15,sunk).oneMinus())).toVar()
   If(wash.greaterThan(.01),()=>{
-   // Ice pries the lowest beds apart. The same fractures as the loose
-   // granite, here about two metres across with smaller chips between.
-   If(chips.greaterThan(.01),()=>{
-    const q=uv(.158).add(p.y.mul(vec2(-.072,.034)),mid.ra.mul(.073),needles.rg.mul(.012)).toVar()
-    const bed=texture(joints,q).bias(smoothstep(60,104,range).mul(-.58)).toVar()
-    // Look over the near lip into the crack. Use the original footprint
-    // for filtering so a sharp break does not blur the adjacent face.
-    If(range.lessThan(60),()=>{
-     const ray=bank.sub(cameraPosition).div(range.max(.1))
-     const slip=ray.xz.mul(smoothstep(24,60,range).oneMinus(),sub(.49,bed.g),.031)
-     bed.assign(texture(joints,q.add(slip)).grad(q.dFdx(),q.dFdy()))
-    })
-    const flecks=needles.a.mul(.55).add(needles.b.mul(.54),.4)
-    const stone=mix(vec3(.27,.251,.235),vec3(.57,.452,.411),mid.b).mul(mix(.04,1.26,smoothstep(.302,.581,bed.g)),flecks)
-    const moss=smoothstep(.466,.608,bed.a.mul(.29).add(mid.g.mul(.38),needles.r.mul(.33))).mul(smoothstep(-.18,.92,height.add(mid.r.sub(.5))))
-    const patch=mix(stone,mix(vec3(.028,.041,.009),vec3(.14,.158,.052),needles.g),moss)
-    soilC.assign(mix(soilC,patch,chips))
-    soilN.assign(mix(soilN,vec3(bed.r.negate().add(.502),0,bed.b.negate().add(.502)).mul(1.48),chips))
-    height.addAssign(bed.g.sub(.46).mul(.51).add(.208).mul(chips))
+   If(range.lessThan(640),()=>{
+    shield(near,origin,landN,range,wash.mul(smoothstep(320,640,range).oneMinus()).toVar(),soilC,soilN,mineral,mid,broad)
    })
+   const height=p.y.add(mid.b.sub(.5).mul(.18),needles.r.sub(.5).mul(.06)).toVar()
    const stain=smoothstep(.32,.45,height).oneMinus()
    const rim=smoothstep(.025,.11,height.sub(.49).abs()).oneMinus()
    soilC.mulAssign(add(1,stain.mul(-.83).add(rim.mul(.14)).mul(wash)))
