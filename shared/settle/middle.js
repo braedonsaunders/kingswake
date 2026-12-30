@@ -3790,7 +3790,7 @@ export default [
    {
     id:'nora',name:'Nora Lindqvist',sex:'f',age:52,craft:'stove-shanty cook',
     looks:'knitted teal cardigan, waxed canvas apron over dark wool skirt, brass pocket compass hung on a leather bootlace around her neck',temper:'dry',
-    day:[[6,[.8,-7.4],'stokes the potbelly stove'],[11,[2.2,-2.1],'reads the crazy compass mast'],[15,[.8,-7.4],'simmers pickerel chowder'],[19,[1.2,5.2],'hangs the landing lamps'],[22,[.8,-7.4],'banks the stove coals']],
+    day:[[6,[.25,-7.65],'stokes the potbelly stove'],[11,[2.2,-2.1],'reads the crazy compass mast'],[15,[.25,-7.65],'simmers pickerel chowder'],[19,[1.2,5.2],'hangs the landing lamps'],[22,[.25,-7.65],'banks the stove coals']],
     trade:{sells:{chowder:26,oil:30,tools:48},buys:{fish:22,ore:36,wedge:28}},
     lines:{
      hello:[
@@ -3889,6 +3889,203 @@ export default [
      ],
      about:[
       'Caught a nine-pound pickerel through this exact spot three winters back. Hole is still here. Water is still here. Why should I move?'
+     ]
+    }
+   }
+  ]
+ },
+ {
+  id:'glass-well-scow',size:'cluster',kind:'Glass-bottom mill-race observation scow',on:'water',floating:true,
+  name:'The Glass-Well Scow',x:-8080,z:12880,y:1.84,yaw:.42,r:28,view:1550,
+  text:'A heavy tarred-oak observation scow moored directly above a flooded 1864 granite sawmill and broken overshot waterwheel in the Upper French River. A wide brass-framed glass floor-well cut straight through the raised deck lets you look down into the lit submerged arches and slowly turning timber wheel below, while mossy mill-dam pier tops break the swirling river current right off the bow.',
+  decks:[
+   {x:0,z:0,w:10.6,d:14.4,y:0},
+   {x:0,z:7.55,w:2.8,d:.76,y:-.36},
+   {x:0,z:8.25,w:2.8,d:.76,y:-.72},
+   {x:0,z:8.95,w:2.8,d:.76,y:-1.08},
+   {x:0,z:10.6,w:4.8,d:2.9,y:-1.44}
+  ],
+  beacons:[
+   {x:0,z:-1.6,y:12.6,colour:0xffcb68,size:17,night:true,far:true,reach:1650},
+   {x:0,z:-.2,y:-.85,colour:0xffb04a,size:5.4,night:true,flame:true},
+   {x:-2.0,z:11.6,y:.5,colour:0xffad52,size:4.2,night:true,flame:true},
+   {x:2.0,z:11.6,y:.5,colour:0xffad52,size:4.2,night:true,flame:true}
+  ],
+  buildings:[],
+  props:[
+   {id:'glass-well-scow',type:'raft',custom:'glass-well-scow',x:0,z:0,a:0,fixed:true}
+  ],
+  paths:[
+   [0,10.6,0,4.8,1.5],
+   [-3.7,5.2,-3.7,-4.6,1.3],
+   [3.7,5.2,3.7,-4.6,1.3],
+   [-3.7,4.8,3.7,4.8,1.3]
+  ],
+  finds:[
+   {
+    id:'salvage-tray',x:3.7,z:-2.2,y:.6,
+    label:'Search Hector’s wet brass salvage tray',
+    text:'A copper sorting pan half full of river gravel, two stamped 1864 sawmill bolts, four tarnished silver dollars, and a bottle of dry sperm-oil for the drop-lantern seal.',
+    give:{gold:4,oil:1}
+   },
+   {
+    id:'chart-locker',x:-3.5,z:-4.8,y:.8,
+    label:'Inspect the bow chart-house instrument drawer',
+    text:'Waterproof India ink, a folding brass sighting rule, and Bea’s furious margin note reading: GREAT-UNCLE BUILT A SAW-MILL SIX METRES TOO LOW FOR SPRING WATER.',
+    give:{ink:1,gold:3}
+   }
+  ],
+  doings:[
+   {
+    id:'mill-grapple-winch',do:'work',x:3.55,z:-.2,reach:3.6,fixed:true,sound:'creak',
+    label:'Work the brass sighting-tiller and gantry grapple over the drowned mill-race',
+    pair:{
+     kind:'work',stateKey:'grapple',wait:10,reach:9,leave:10,
+     resident:'hector',residentName:'Hector Pelletier',
+     verb:'aim the glass-well sighting-tiller and heave the brass grapple with',
+     solo:'heave the brass grapple winch with Hector Pelletier',
+     secs:24,soloSecs:8,sound:'bell-ship',
+     tale:'glass-well-sluice-key',keep:'mill-race-key',good:'ore',
+     waitMsg:'Lowering the brass grapple jaws over the 1864 wheel-pit. Waiting up to {wait} s for a second hand on the sighting-tiller, or press again to {solo}.',
+     hostMsg:'You lean on the iron-red gantry winch while {partner} calls bearings straight through the glass floor-well! The brass claws bite past a mossy timber bucket, the copper drop-lantern swings bright gold across the 1864 keystone, and up comes the heavy cast-brass Drowned Miller’s Sluice-Key!',
+     guestMsg:'You sight straight through the lit emerald glass well and guide {partner}’s grapple claws past the broken overshot wheel! The winch groans, a shower of river silt drifts clear, and Hector drops the heavy cast-brass Drowned Miller’s Sluice-Key into your pack!',
+     bonusLine:'Bea Corbeau slips a chunk of iron-bound millstone ore into your satchel for keeping the grapple claws clear of her glass pane.',
+     soloMsg:'You and Hector crank the brass grapple together, dragging up a tangled beard of river-weed and one soggy cedar shingle. Hector wipes his brow: you need a second pair of eyes sighting straight through the glass floor while the winch turns to thread the claws into the 1864 strongbox notch.'
+    },
+    lines:[
+     'The iron-red overhead winch ticks as brass claws descend past the riveted glass mullions into the sunlit green water below.',
+     'Far down in the lit granite wheel-pit, the broken timber paddles stir in the French River current.'
+    ]
+   },
+   {
+    id:'copper-drop-lantern',do:'work',x:-3.55,z:-.2,reach:3.4,fixed:true,sound:'creak',
+    label:'Lower the waterproof copper drop-lantern into the glass well',
+    lines:[
+     'You pay out brass chain and lower the sealed copper drop-lantern right beside the sunken granite sluice arch. Warm gold light blooms across the mossy 1864 keystone and makes the drowned oak waterwheel glow against the emerald water.',
+     'Hector taps the pressure glass with a knuckle: only two bubbles a minute today, practically watertight!'
+    ]
+   },
+   {
+    id:'read-mill-sign',do:'read',x:-3.2,z:4.8,reach:3.2,fixed:true,
+    label:'Read the painted mill-race signboard',
+    lines:[
+     'Bold gold-and-cream lettering on tarred cedar: DROWNED MILL-RACE (1864) - LOOK DOWN, MIND THE GLASS.',
+     'Added underneath in smaller red paint by Beatrice Corbeau: No stomping on the mullions, no dropping boots in the wheel-pit, and yes, it really was my great-uncle’s sawmill.'
+    ]
+   },
+   {
+    id:'peer-glass-well',do:'look',x:0,z:3.5,reach:3.4,fixed:true,sound:'water',
+    label:'Lean over the brass rail and study the 1864 waterwheel below',
+    lines:[
+     'Through the clear riveted glass floor, two mossy cut-granite arches frame a tilted overshot timber waterwheel still rocking gently in the Upper French River current.',
+     'A tarnished brass mill-bell and iron bevel gears glint in the amber beam of Hector’s drop-lantern six metres down.'
+    ]
+   }
+  ],
+  people:[
+   {
+    id:'bea',name:'Beatrice Corbeau',sex:'f',age:54,craft:'glass-well hydrographer',
+    looks:'brass magnifying loupe on a leather lanyard, dark green oilskin coat over tartan wool skirt, ink-stained drafting gloves',temper:'brisk',
+    day:[[6,[-3.6,1.4],'measures the glass-well bearing'],[11,[-3.4,-3.8],'checks the chart-house log'],[15,[3.6,1.8],'surveys the drowned granite arch'],[19,[-3.6,1.4],'watches the lit wheel-pit at dusk'],[22,[-3.4,-3.8],'inks the evening sounding book']],
+    trade:{sells:{ink:22,cloth:34,oil:28},buys:{ore:38,fish:20,wood:16}},
+    lines:{
+     hello:[
+      'Wipe your heels before you step over the glass mullions. Thick plate glass costs more than a steam launch up here.',
+      'Beatrice Corbeau. Look straight down between your boots: that mossy stone arch is my great-uncle’s 1864 sawmill, built six metres below high-water mark because he refused to listen to my grandmother.',
+      'Do not lean on the brass rail with an anchor in your pocket. We are floating over the cleanest submerged masonry on the French River.'
+     ],
+     again:[
+      'Back up the French River? Bring a partner to the brass grapple and the sighting-tiller. One pair of eyes on the glass and one hand on the winch will fetch up the 1864 sluice-key.',
+      'Toby drew seventeen stones on the south arch before lunch and still refuses to take off his cork life-belt.'
+     ],
+     evening:[
+      'Wait till dusk when Hector drops the copper lantern low beside the wheel. Every granite joint lights up like a drowned church.'
+     ],
+     rain:[
+      'Step under the striped canvas awning! Keeps rain off the plate glass so you can still read the date stone down in the flume.'
+     ],
+     winter:[
+      'When anchor-ice packs the weir piers we haul the glass shutters shut and wait for April.'
+     ],
+     known:[
+      'You have got a steady eye through clear water. Fair coin here for ore or fresh river fish.'
+     ],
+     trouble:[
+      'Drop that steel near my observation glass and I will have Hector winch you over the stern by your collar!',
+      'Mind your manners on a glass-bottomed scow, traveller.'
+     ],
+     about:[
+      'Great-Uncle Octave swore the granite weir would hold back the whole Nipissing outlet. Lasted four months before the spring melt put six metres of green river clean over his chimney.',
+      'Two years ago I bolted three plate-glass panes into a timber scow and moored right over his wheel-pit. Half the river crews thought I was mad until they looked down at night.'
+     ]
+    }
+   },
+   {
+    id:'hector',name:'Hector Pelletier',sex:'m',age:46,craft:'grapple and lantern winchman',
+    looks:'rolled flannel sleeves, grease-streaked canvas apron, brass wrench tucked in his leather belt, cheerful soot smudge across one cheek',temper:'cheerful',
+    day:[[6,[3.6,-.4],'oils the brass grapple winch'],[11,[-3.5,-.4],'seals the copper drop-lantern'],[15,[3.6,-.4],'tests the overhead gantry chain'],[19,[-3.5,-.4],'lowers the evening drop-lantern'],[22,[3.6,3.4],'checks the stern mooring lines']],
+    trade:{sells:{oil:26,tools:46,peg:22},buys:{ore:34,fish:22,furs:40}},
+    lines:{
+     hello:[
+      'Morning! Careful by the copper drum, I just packed the lantern seal with beeswax and tallow. Down to only two bubbles a minute now!',
+      'Hector Pelletier, chief winchman and underwater lamp-tender. If it fell in the French River since sixty-four, my brass claws can scratch its roof.',
+      'Want to try the big grapple? Grab a friend to call directions through the glass floor while I work the brake, or give it a solo pull with me first.'
+     ],
+     again:[
+      'Lowered the copper lantern half a fathom deeper this morning and spotted a whole brass mill-bell wedged behind the bottom paddle!',
+      'Check my wet salvage tray over on the starboard side if you want to see what came up yesterday.'
+     ],
+     evening:[
+      'Best hour on the river! One warm copper lamp down in six metres of dark water turns the whole wheel-pit pure gold.'
+     ],
+     rain:[
+      'Rain makes the deck slick, so grab the brass rail. Under the waterwheel nothing ever notices a shower.'
+     ],
+     winter:[
+      'Cold water shrinks my rubber gasket a hair, so I double-wrap the lantern collar with oiled hemp.'
+     ],
+     known:[
+      'Smooth hand on the winch! You ever want spare lamp oil or iron tools out here, I keep honest stock.'
+     ],
+     trouble:[
+      'Easy now! Swing a blade near my gantry chains and you will snag your own coat!'
+     ],
+     about:[
+      'Built the copper drop-lantern out of an old steamer binnacle, three brass bolts, and a pickled-egg jar lid. Bea laughed for a week until it lit up the entire 1864 waterwheel.'
+     ]
+    }
+   },
+   {
+    id:'toby',name:'Toby Marceau',sex:'m',age:29,craft:'dry-boots river draftsman',
+    looks:'oversized canvas cork life-belt strapped firmly over a buttoned tweed vest, charcoal smudges on his chin, linen sketchbook clipped to a cedar board',temper:'earnest',
+    day:[[6,[1.8,4.6],'sketches the south weir piers'],[11,[-3.4,2.8],'draws the sunken waterwheel through the glass'],[15,[3.4,3.4],'measures the river current drift'],[19,[-2.6,4.8],'checks the dusk lantern shadows'],[22,[-3.4,-3.2],'tucks his sketchbooks dry']],
+    lines:{
+     hello:[
+      'Do not mind the cork life-belt. I cannot swim a stroke, and I see no shame in dressing for six metres of moving river.',
+      'Toby Marceau. I am drawing every stone of the 1864 mill-race without once getting my socks damp. Modern engineering is a miracle.',
+      'Stand right over the north pane and watch the seventh bucket on the big wheel. When the current shifts it rocks half an inch!'
+     ],
+     again:[
+      'Counted forty-two cut granite blocks so far, plus one iron wrench somebody dropped in seventy-one.',
+      'Hector keeps offering to lower me down in a diving helmet. I told him I prefer glass two inches thick between me and pickerel.'
+     ],
+     evening:[
+      'When the copper lamp glows underneath the glass, I can trace the woodgrain on the drowned wheel spokes from right here.'
+     ],
+     rain:[
+      'Rain dots my charcoal paper, so I tuck right under the striped awning and draw from the dry rail.'
+     ],
+     winter:[
+      'Honestly I like winter best. Solid ice makes a man with a cork life-belt look downright sensible.'
+     ],
+     known:[
+      'Look at this new sheet: I finally got the iron bevel-gear teeth lined up with the granite arch!'
+     ],
+     trouble:[
+      'Please do not rock the scow! My ink bottle is uncorked and I am very buoyant if provoked!'
+     ],
+     about:[
+      'Hired on in Ottawa to draw bridges, then heard about a glass-bottomed scow anchored over a whole drowned sawmill on the French River. Never looked back, except straight down.'
      ]
     }
    }

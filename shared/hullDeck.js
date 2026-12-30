@@ -76,12 +76,15 @@ export function gunMount(hull,side,i,battery){
 // Set the channels forward of the break, clear of the plank and door.
 export function shrouds(hull,[m,height]){
  const f=form(hull),h=hulls[hull],z=m*h.L,r=.05+height*.0074
- const n=h.plant?1:height>17?5:4,span=min(.34*n,h.L*.1)
+ const n=h.steam?1:height>17?5:4,span=min(.34*n,h.L*.1)
  let at=min(z+.12+span*.25,h.L*.3-2.35-span*.5)
  if(abs(at-f.gang)<span*.5+.93)at=f.gang+(at<f.gang?-1:1)*(span*.5+.93)
- const lines=[]
+ // Alligator takes the plank abreast of her signal mast in town.
+ // Lead both stays forward, clear of the gun and of a face coming
+ // over the rail. The paddle guards are too far aft for the job.
+ const pole=hull==='alligator'?z-1.13:z,lines=[]
  for(const side of [-1,1])for(let i=0;i<n;i++){
-  const zz=n===1?z:at+span*(i/(n-1)-.5),t=zz/f.half
+  const zz=n===1?pole:at+span*(i/(n-1)-.5),t=zz/f.half
   const p=[side*(f.width(t)+.14),f.sheer(t)+f.wall(t)-.28,zz]
   lines.push([p,[side*r*.7,height*.72-.05-i*.05,z+r*(i-1.5)*.3]])
  }
@@ -108,7 +111,7 @@ export function machinery(h){
  return {solids,x,z,r,bore,liner,open}
 }
 // The pilot boat has a bronze collar in place of the heavy timber partners.
-export const partners=hull=>hulls[hull].plant?1.21:hull==='swift'?1.9:2.5
+export const partners=hull=>hulls[hull].steam?1.21:hull==='swift'?1.9:2.5
 export function windlass(hull){
  const h=hulls[hull],z=-.27*h.L
  if(h.open||h.steam||hull==='swift')return
@@ -209,6 +212,12 @@ export function waysOut(hull){
  if(ways.has(hull))return ways.get(hull)
  const h=hulls[hull],p=hullPlan(hull),{gang}=form(hull),big=h.guard>1.4,hub=h.house?L0(h):0,box=h.guard?(big?2.63+3.2:1.68+1.7)+.5:0
  const deck=p.spots.filter(q=>q.l===0),edge=z=>p.width(z/p.half)-.36-R
+ // A town may put the plank well ahead of the usual opening to
+ // miss a pile of crates. Check the rig at the new landing too.
+ const stays=h.masts.map(m=>{
+  const lines=shrouds(hull,m)
+  return [lines[0][0][2],lines[lines.length/2-1][0][2]]
+ })
  const list=[]
  for(let i=0;i<=round(h.L*.34/.2);i++)for(const f of i?[-1,1]:[1]){
   const z=i?f*i*.2:gang;if(box&&abs(z-hub)<box)continue
@@ -216,6 +225,7 @@ export function waysOut(hull){
   // opposite it that carries a sailor up and away from the return step.
   if(!deck.some(q=>hypot(q.x+edge(z),q.z-z)<.62))continue
   let cost=z===gang?-30:abs(z-gang)*2
+  if(stays.some(([l,r])=>z>l-.61&&z<r+(h.steam?.61:.84)))continue
   for(let g=0;g<h.guns;g++)if(abs(gunAt(h,g)-z)<1.01)cost+=7
   // A clear step in from the rail, a pace to either side and another towards the middle.
   for(const [a,b] of [[0,0],[0,-.6],[0,.6],[-.8,0]])if(!deck.some(q=>q.x>0&&hypot(q.x-edge(z)-a,q.z-z-b)<.42))cost+=!a&&!b?90:b?4:6
@@ -369,7 +379,9 @@ export function lowerDeck(hull){
   return true
  }
  const bays=fittingBays[hull].map(([left,right,first,last])=>[left,right,fore+first,fore+last])
- const plan={bays,y,w,start,end,x,z,run,dir,top,foot,lip,fore,aft,lane,height,places,screens,mess,rooms,slings,spars,clear}
+ // Leave room for the beam under the lining when somebody jumps.
+ const roof=hulls[hull].H-.065,beam=roof-.082
+ const plan={bays,y,w,start,end,x,z,run,dir,top,foot,lip,fore,aft,lane,height,roof,beam,places,screens,mess,rooms,slings,spars,clear}
  holds.set(hull,plan)
  return plan
 }

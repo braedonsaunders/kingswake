@@ -125,6 +125,15 @@ function descend(a,q,X,Z,ship){
  const shaft=(u,v)=>abs(u-x)<.36&&(v-top)*dir>=-.34&&(v-foot)*dir<=0
  const stairs=shaft(q.x,q.z)&&abs(q.y-height(q.z))<.35
  const below=abs(q.y-y)<.23&&q.z>=fore-.22&&q.z<=aft+.22
+ // A shoulder against the jamb slides along it. Spend the stride
+ // moving sideways only when walking into the open end of the stair.
+ const forward=(Z-q.z)*dir,off=abs(q.x-x)
+ if(!stairs&&off>=.36&&off<.525&&abs(X-q.x)*1.5<abs(forward)){
+  const down=forward>0&&abs(q.y-lip)<.22&&(q.z-top)*dir<=-.22&&(Z-top)*dir>=-.27
+  const up=forward<0&&below&&(Z-foot)*dir<0&&(q.z-foot)*dir>=0
+  const u=q.x+Math.sign(x-q.x)*min(off-.29,abs(forward))
+  if(down||up&&clearBelow(a,ship,u,q.z)){q.x=u;return true}
+ }
  if(!stairs&&!below&&!(shaft(X,Z)&&(q.z-top)*dir<=-.22&&abs(q.y-lip)<.22))return false
  for(const [u,v] of [[X,Z],[q.x,Z],[X,q.z]]){
   if(u===q.x&&v===q.z)continue
