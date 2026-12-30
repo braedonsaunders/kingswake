@@ -195,13 +195,12 @@ export async function crossing(g,view,api){
   if(m.refused){boarding=0;return}
   if(m.travel&&chart.hasAt&&!chart.hasAt(m.travel.x,m.travel.z,200)){
    const seq=++posSeq
-   chart.ensureAt(m.travel.x,m.travel.z,1500).then(()=>{if(seq===posSeq)applyPosition(m)},()=>{if(seq===posSeq)applyPosition(m)})
-   return
+   return chart.ensureAt(m.travel.x,m.travel.z,1500).then(()=>{if(seq===posSeq)return applyPosition(m)},()=>{if(seq===posSeq)return applyPosition(m)})
   }
   posSeq++
-  applyPosition(m)
+  return applyPosition(m)
  }
- function applyPosition(m){
+ async function applyPosition(m){
   if(m.placed)g.placed=m.placed
   if(g.footsteps?.correct(m))return
   // Up a ladder or over a rail there is a way between the two places.
@@ -230,8 +229,9 @@ export async function crossing(g,view,api){
     }
     nextStep=g.walker.steps+1.45
     g.helm=null
-    if(g.mode==='loading')view.renderer.late.all=true
-    env.onFoot(.016,g.walker,true)
+    if(g.mode==='loading')view.renderer.late.people=view.renderer.late.all=true
+    const landing=env.onFoot(.016,g.walker,true)
+    if(landing)await landing
     if(m.district&&!m.boarders&&armedTool(g.p.tool))g.stowTool?.()
     resume()
    }
@@ -263,20 +263,23 @@ export async function crossing(g,view,api){
   return null
  }
  function talk(){
+  if(view.renderer.late.people||g.opening.active)return
   const q=g.walker,town=townAt(chart,q.x,q.z)
   if(!town)return
-  let best,range=5
+  let best,speaker,range=5
   for(const [i,n] of town.npc.entries()){
    if(absent(g.w,townKey(town.port.id,i)))continue
    const d=distance(q,n)
    if(d>range||Math.abs(q.y-n.y)>3)continue
    if(d>1.75&&Math.abs(wrap(Math.atan2(n.x-q.x,q.z-n.z)-q.yaw))>1.36)continue
    if(d>.9&&walled(town,q,n))continue
-   range=d;best=n
+   const actor=g.towns.person(town.port.id,i)?.actor
+   if(!actor?.ready())continue
+   range=d;best=n;speaker=actor
   }
   if(best){
    const c=g.w.province.casualties?.[townKey(town.port.id,town.npc.indexOf(best))]
-   return {...best,...realmNPC(town.port.id,best.role),memory:c?.returned&&c.by===g.p.id}
+   return {...best,speaker,...realmNPC(town.port.id,best.role),memory:c?.returned&&c.by===g.p.id}
   }
  }
  // A thing at a landmark is read where it stands. Anything that moves or can
@@ -781,6 +784,7 @@ export async function crossing(g,view,api){
   if(site&&v.encounters?.[site.id]?.cleared)prompt=site.chest?'Recover the chest in the strongroom':'Recover the chest by the fire'
   if(danger)prompt=armedTool(p.tool)?'':'<span class="warn">'+(pad.on?cap('RT')+' Draw your sword':'<kbd>Click</kbd> Draw your sword')+'</span>'
   const now=offer(danger);g.offered=!!now?.go
+  g.speaker=now?.who?.speaker
   // The ownership message already says where to find Osric.
   document.getElementById('quest').hidden=!grip&&now?.text===g.first.reason
   if(now?.errand)prompt=node?'<kbd>E</kbd> '+(node.type==='tree'?'Have '+now.errand.name+' take this one down':'Have '+now.errand.name+' break this up'):'Look at a tree or a rock for '+now.errand.name

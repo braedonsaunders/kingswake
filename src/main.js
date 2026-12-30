@@ -358,6 +358,7 @@ function unveil(ms){
  if(late){
   // The hidden draws use the real scaled target, colour attachments and
   // shadows. A second scene compile can outlive the frame it sampled.
+  if(late.people)return
   calm=late.sweep()||g.opening.warming?0:calm+1
   if(calm<4&&ms-veiled<12000)return
   window.kwLate=Math.round(ms-veiled);late.all=false
@@ -491,7 +492,7 @@ async function embark(destination='yard'){
    ocean=await charted()
   }
   if(destination==='restore'&&g.p.travel){
-   ocean.position(g.p)
+   await ocean.position(g.p)
   }else if(destination==='land'){
    ocean.move('land',{port:g.p.ship.port})
   }else await ocean.open()
@@ -1522,9 +1523,12 @@ function frame(ms){
  for(let i=0;i<n;i++)safe('step',()=>tick(dt/n))
  safe('night',()=>g.night.update(dt))
  if(view){
+  if(g.mode==='loading')return
   if(g.mirror.on)safe('looks',()=>g.mirror.draw(dt))
   else if(!g.cards.shown&&(g.mode!=='dialog'||g.parley.busy||ms-lastWorld>85)){safe('world',()=>paintWorld(dt));lastWorld=ms}
   removeAimed();if((laying||pad.down(7))&&!g.survey?.pin&&raising())g.survey.run=null;else layOn(g,laying||pad.down(7),plan)
+  // A turn can hide the speaker between two slower HUD updates.
+  if(g.speaker&&!g.speaker.ready()){g.speaker=null;write('prompt','')}
   if(veiled)unveil(ms)
   if(g.waking&&!curtain&&!g.wounds.busy()&&(g.mode==='play'||g.mode==='nav')){
    if(g.woke){releaseFight();send('awake',{waking:g.waking});g.waking=0}

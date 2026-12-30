@@ -1452,7 +1452,11 @@ export function seatSite(s,baseHeight){
  }
 }
 
-export function seatSettle(baseHeight,changed){
+export function* seatSteps(baseHeight,changed){
  baseGround=baseHeight
- for(const s of seatedSites)if(!changed||changed(s))seatSite(s,baseHeight)
+ for(const s of seatedSites)if(!changed||changed(s)){seatSite(s,baseHeight);yield}
+}
+export function seatSettle(baseHeight,changed){
+ const steps=seatSteps(baseHeight,changed)
+ while(!steps.next().done){}
 }
