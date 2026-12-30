@@ -37,17 +37,28 @@ export function shoreKind(country,x,z){
  return 0
 }
 
+const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
+// On the north side of the West Arm narrows a bald back of gneiss
+// runs down to the water east of the bridge. Two deep joints hold soil.
+export function northBluff(x,z){
+ const east=x+30828
+ if(Math.abs(east)>35||Math.abs(z-2554)>46)return 0
+ const along=z-2554+east*.42
+ const back=smooth((1-(east/35)**2-(along/31)**2)/.67)
+ const split=Math.min(Math.abs(east+10-along*.32),Math.abs(east-6+along*.21))
+ return back*(.49+.51*smooth(split/4.8))
+}
+
 // Where a long back of rock crosses a break in the trees, ice has
 // polished it bare. Use the same rise for the ground and its cover.
-const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 export function outcrop(x,z,cover=field(x*.049,z*.049),swell=field((.9*x+.44*z)*.027,(.9*z-.44*x)*.077)){
  return smooth((.46*swell+.54*(1-cover)-.375)/.32)
 }
 export function shelfSoil(x,z,h,edge,rock=outcrop(x,z)){
  // Brush comes right to the water between the domes. Even a low
  // island can hold soil on the inland side of a shoulder.
- const inland=smooth((edge-11*rock+1)/6)
- return Math.max(inland,1-rock)*smooth((h+.24)/.51)
+ const inland=smooth((edge-6.4*rock+1)/5)
+ return Math.max(inland,1-rock)*smooth((h+.35)/.53)*(1-smooth((northBluff(x,z)-.5)*2))
 }
 
 // Blend neighbouring survey cells so neither the lip nor a cliff ends at
@@ -109,6 +120,8 @@ export function shield(country,fast){
   const dome=tall<1&&edge>4&&edge<23?outcrop(x,z,undefined,swell)*
    smooth((edge-4)/5)*(1-smooth((edge-10)/13))*(.95+1.05*swell):0
   const shelf=back+(wall-.8*back)*tall+dome*(1-tall)-crack
-  return h+(Math.max(.04*edge,shelf)-h)*w*(1-smooth((edge-6)/30))
+  const bluff=northBluff(x,z)
+  const shoulder=bluff?bluff*(12+5*swell+2*field(u*.16,v*.062))*smooth(edge/(12+6*swell)):0
+  return h+(Math.max(.04*edge,shelf,shoulder)-h)*w*(1-smooth((edge-6)/30))
  }
 }
