@@ -3,7 +3,7 @@ import {cards} from './woodlandCards.js'
 import {exposure,meadow} from './seasonView.js'
 import * as T from 'three/webgpu'
 import {Fn,If,Loop,attribute,uniformArray,uniform,varyingProperty,positionPrevious,positionGeometry,positionView,positionWorld,cameraPosition,cameraViewMatrix,vec2,vec3,vec4,float,int,mix,smoothstep,step,texture} from 'three/tsl'
-import {spread,treeDye,distantDye,winterDye,treeTone,greenForm,fill,sunlight} from './woodlandColour.js'
+import {spread,shoreLeaders,treeDye,distantDye,winterDye,treeTone,greenForm,fill,sunlight} from './woodlandColour.js'
 import {groveCell,pineCover,spacing} from '../shared/grove.js'
 import {crownAngles,crownWidth,crownWidth as widthOf,crownMid,crownLean} from './crowns.js'
 import {plate,grassDye} from './foliage.js'
@@ -11,7 +11,7 @@ import {stipple,live} from './webgpu/land.js'
 import {sunDir,day,cloudShade,haze,cloudAt} from './webgpu/lightField.js'
 import {seedAt,reserved} from '../shared/grove.js'
 import {streetRandom} from '../shared/streets.js'
-import {undergrowth,plant as sprig} from './undergrowth.js'
+import {undergrowth,plant as sprig,herbNames} from './undergrowth.js'
 
 // The forest as a balloonist sees it. A picture taken from the bank lies when
 // it is looked down on, so from a height every tree is drawn from pictures
@@ -54,6 +54,12 @@ function picture(air,light,shadow,count,cast,patches){
   const meadowGrass=id.greaterThanEqual(64),blades=step(31.5,id.mod(64)),herb=step(15.5,id.mod(32))
   const width=widths.element(idx).mul(count?dye.w.mul(2.5):spray.z),s=stand.w,turn=kind.y.mul(6.2831853)
   const delta=stand.xyz.sub(cameraPosition).toVar()
+  // The three leaders share a foot. Splay their tops only, so a
+  // tree on a high shelf cannot leave stray trunks over open water.
+  if(!count){
+   const radius=spray.w.mul(positionGeometry.y.add(1),.79)
+   delta.addAssign(vec3(turn.cos(),0,turn.sin()).mul(radius))
+  }
   if(!cast){
    const lean=leans.element(idx).mul(.53)
    delta.addAssign(vec3(turn.cos().mul(lean),crownMid,turn.sin().negate().mul(lean)).mul(s))
@@ -117,10 +123,12 @@ function picture(air,light,shadow,count,cast,patches){
    tuft.assign(vec3(q.x,plume.select(kind.w.mul(.29).add(.36),0),kind.w.sub(.5)))
    const dye=treeDye(form,turn,tone).mul(distantDye(form,hard,frost,tone))
    // Open-grown trees on the low rock take skylight from both sides.
-   const low=smoothstep(2,8,stand.y).oneMinus().mul(smoothstep(.9,1.32,s).oneMinus())
-   const rim=mix(vec3(.72,.8,.79),vec3(2.05,1.85,1.49),low)
-   const open=kind.w.mul(.37).add(.82)
-   tint.assign(winterDye(dye,hard,frost).mul(tone,rim,open,hard.select(vec3(1.18,1.17,1.19),vec3(1)),distance.mul(-.37).add(1)))
+   const low=smoothstep(0,12,stand.y.add(kind.w.sub(.5).mul(5))).oneMinus()
+   const rim=mix(vec3(.37,.34,.235),vec3(1.17,1.81,1.37),low)
+   const needles=vec3(.51,.065,-.28).mul(seed.sub(.5)).add(1)
+   const open=kind.w.mul(.49).add(.76)
+   const colour=winterDye(dye,hard,frost).mul(tone,rim,open,needles,hard.select(vec3(1.18,1.17,1.19),vec3(1)))
+   tint.assign(form.equal(13).select(vec3(3.1,2.2,4.5),colour).mul(distance.mul(-.37).add(1)))
    coverage.mulAssign(hard.select(frost.y.mul(.84).oneMinus(),1))
   }
   const p=local(coverage.lessThanEqual(0).or(s.lessThanEqual(0)).select(stand.xyz,world.add(cameraPosition)))
@@ -136,7 +144,7 @@ function picture(air,light,shadow,count,cast,patches){
    u=u.sub(tuft.x.add(tuft.z.mul(.21)).mul(spread,.494/16))
   }
   const front=vec2(u,crown.y),side=vec2(u,crown.z)
-  const bias=cast?.5:count?-.5:.29
+  const bias=cast?.5:count?-.5:.07
   const a=texture(sheet,front).bias(bias),b=texture(sheet,side).bias(bias)
   if(cast){
    const alpha=smoothstep(.12,.6,mix(a.a,b.a,between)).mul(coverage,.66)
@@ -152,7 +160,7 @@ function picture(air,light,shadow,count,cast,patches){
    tuft.z.lessThan(0).and(positionView.dot(positionView).lessThan(.55)).discard()
   }
   const noise=stipple(seed),cut=count?.46:noise.mul(.36).add(.28)
-  alpha.mul(lod.mul(.16).add(1)).lessThan(cut).or(noise.lessThan(coverage.oneMinus())).discard()
+  alpha.mul(lod.mul(count?.16:.105).add(1)).lessThan(cut).or(noise.lessThan(coverage.oneMinus())).discard()
   let paint=a.rgb.mul(wa).add(b.rgb.mul(wb)).div(alpha)
   const value=paint.dot(vec3(.3,.6,.1))
   if(count)paint=blades.select(vec3(tuft.y.mul(.75).add(.5)),vec3(value.mul(.74).add(.039)))
@@ -161,22 +169,29 @@ function picture(air,light,shadow,count,cast,patches){
    // normal light the crown without burying its inner needles twice.
    // The inner forks sit in shade. Tips catch light above them,
    // with broken coverage where individual twigs meet the sky.
-   const leaf=value.div(value.add(.1)).mul(.11).add(.049)
+   const leaf=value.div(value.add(.12)).mul(.15).add(.031)
    // Older hardwood photographs carry their autumn colour. Only
    // their brightness belongs here. The season comes from the dye.
-   paint=vec3(.8,1,.48).mul(leaf.add(value.mul(.033)))
+   const wood=smoothstep(.95,1.18,paint.r.div(paint.g.max(.012))).mul(step(.01,tuft.y))
+   paint=mix(vec3(.8,1,.48),vec3(1.22,1,1.11),wood).mul(leaf.add(value.mul(.033)))
   }
   paint=paint.mul(tint)
   paint=mix(paint,vec3(.61,.71,.82).mul(paint.dot(vec3(.6,1.45,.5))),frost.z)
-  const n=mix(texture(faces,front).bias(count?0:.84).rgb,texture(faces,side).bias(count?0:.84).rgb,between).mul(2).sub(1)
+  const n=mix(texture(faces,front).bias(count?0:.49).rgb,texture(faces,side).bias(count?0:.49).rgb,between).mul(2).sub(1)
   let normal=across.mul(n.x).add(up.mul(n.y),toward.mul(n.z)).normalize()
   if(count)normal=blades.select(vec3(0,1,0).add(across.mul(tuft.x,.5),toward.mul(.35)).normalize(),normal)
   const open=count?smoothstep(.3,.75,high):smoothstep(.12,.82,high)
   const sky=mix(count?.62:.68,1,open).mul(normal.y.mul(count?.38:.13).add(count?.62:.68))
   const lit=normal.dot(sunDir),direct=cloudShade(positionWorld.xz).mul(mix(.2,1,smoothstep(.1,.75,high.add(sunDir.y.pow2().mul(.5)))))
   const back=vec3(.34,.3,.06).mul(toward.negate().dot(sunDir).max(0).pow3(),open.mul(.6,lit.abs()).oneMinus())
-  const light=fill(normal.y.mul(.5).add(.5)).mul(sky,count?1:1.47).add(sunlight.mul(direct,back.add(lit.mul(count?.86:.215).add(count?.14:.5).max(0))))
-  if(!count)paint=paint.mul(mix(vec3(1.053,1,.93),vec3(.88,.98,1.12),lit.clamp()))
+  const light=fill(normal.y.mul(.5).add(.5)).mul(sky,count?1:1.47).add(sunlight.mul(direct,back.add(lit.mul(count?.86:.28).add(count?.14:.5).max(0))))
+  if(!count){
+   // At a distance the normals of a thousand needles average out.
+   // Keep the sunward side of the whole crown above the shaded forks.
+   const slope=across.mul(tuft.x,1.52).add(up.mul(high.sub(.5),.89))
+   const facing=slope.dot(sunDir).clamp(-1,1)
+   paint=paint.mul(facing.mul(.48).add(1),mix(vec3(1.053,1,.93),vec3(.88,.98,1.12),lit.clamp()))
+  }
   paint=mix(paint,vec3(.4,.6,.74).mul(paint.dot(vec3(.3,.6,.1))),day.oneMinus().mul(.45))
   return haze(paint.mul(light,1/Math.PI),positionWorld)
  })()
@@ -194,7 +209,10 @@ function patch(t,patches,corners,material,stand,kind,dye,widths){
  for(let i=0;i<props.length;i+=4){
   props[i]=256*(kind[i]|0)+(kind[i+1]|0)
   props[i+1]=256*(kind[i+2]|0)+(kind[i+3]|0)
-  if(widths)props[i+2]=widths[i/4]
+  if(widths){
+   props[i+2]=widths[i/2]
+   props[i+3]=widths[i/2+1]
+  }
   if(dye){
    props[i+2]=256*(dye[i]|0)+(dye[i+1]|0)
    props[i+3]=256*(dye[i+2]|0)+(dye[i+3]|0)
@@ -215,6 +233,8 @@ const dyes=[[.132,.205,.048],[.36,.29,.135],[.42,.36,.15],[.123,.224,.036],[.103
  [.137,.18,.07],[.07,.1,.04],[.189,.215,.08],[.21,.2,.054],[.115,.19,.07],[.094,.08,.039],[.13,.11,.045],[.07,.125,.095],[.055,.1,.04],[.26,.31,.12],[.487,.403,.149],[.232,.24,.09],[.17,.17,.08],[.19,.12,.065],[.207,.245,.095],[.081,.159,.072]]
 // Grasses, reeds and rushes, wheat and cottongrass.
 const bladed=new Set([0,1,2,3,12,13,16,17,18,19,25,26,30])
+// An exposed low bush gets the light reflected by the rock below.
+const onRock={blueberry:[.222,.328,.097],juniper:[.128,.24,.139]}
 const leafyForms=[1,2,6,9,10,14],spiry=[3,7,11,7]
 // Everything between the trees that is lower than a man: juniper and
 // blueberry, alder, bracken, sedge. Beyond the reach of the leaf by leaf ones
@@ -246,7 +266,7 @@ export function scrubland(scene,chart,quality,from,{corners,sunAt,shade},stage){
    cover[k]=pineCover(country,x,z,country.kind(x,z),country.forest(x,z))
   }
   const add=(x,y,z,a,b,herb)=>{
-   const k=sprig.kind,c=dyes[k],spire=k===14||k===15,form=spire?spiry[a*4|0]:leafyForms[a*6|0]
+   const k=sprig.kind,c=sprig.shield?onRock[herbNames[k]]||dyes[k]:dyes[k],spire=k===14||k===15,form=spire?spiry[a*4|0]:leafyForms[a*6|0]
    // Fewer than there are, so each stands for its neighbours as well.
    const more=1+.09*step,h=sprig.high*(spire?1.1:.95)*more*(herb?1.25:1),w=sprig.wide*more*(spire?1:herb?1.7:1.22),s=h/(spire?15.5:9.8),v=.86+.28*((a*7.3)%1)
    stand.push(x,y-(spire?.4:5.6)*s,z,s)
@@ -329,6 +349,7 @@ export function forestAloft(scene,chart,quality,detail,mid,stage){
  const root=new T.Group()
  root.name='Forest from the air';root.visible=false
  scene.add(root)
+ const country=(chart.source||chart).country
  const grid=56,span=grid*spacing,full=quality==='high'?1900:quality==='low'?950:1500
  const aloft={value:new T.Vector3(0,full,detail)},sunAt={value:new T.Vector3(0,1,0)},shade={value:new T.Color(.5,.54,.62)}
  const patches=cards(stage,quality==='high'?28672:quality==='low'?11264:20480)
@@ -346,11 +367,20 @@ export function forestAloft(scene,chart,quality,detail,mid,stage){
    for(let j=tile.j*grid;j<(tile.j+1)*grid;j++){
     for(let n=groveCell(chart,i,j);n;n=n.next){
      if(n.type!=='tree')continue
-     stand.push(n.x,n.y,n.z,n.s)
-     const tone=treeTone(n)
-     kind.push(n.form,n.angle/6.2831853*255,Math.min(255,tone/1.4*255),(Math.sin(i*12.9898+j*78.233)*43758.5453%1+1)%1*255)
-     widths.push(spread(n))
-     cell.push(n.diameter?parseInt(n.id,36):i+16384+(j+16384)*32768)
+     const tone=treeTone(n),width=spread(n),id=n.diameter?parseInt(n.id,36):i+16384+(j+16384)*32768
+     // The laser returns merge the tops of neighbouring pines. Resolve
+     // the outer leaders over the shore. All fall with the parent tree.
+     const split=shoreLeaders(country,n)
+     const seed=(Math.sin(i*12.9898+j*78.233)*43758.5453%1+1)%1
+     for(let k=0;k<(split?3:1);k++){
+      const roll=(seed+.382*k)%1,turn=(n.angle+2.4*k)%6.2831853
+      const radius=split?Math.min(n.height*.26,n.diameter*(.31+.13*roll)):0
+      const scale=split?(k?.52:.75)+(k?.21:.14)*roll:1
+      stand.push(n.x,n.y,n.z,n.s*scale)
+      kind.push(n.form,turn/6.2831853*255,Math.min(255,tone/1.4*255),roll*255)
+      widths.push(split?width*.94:width,radius)
+      cell.push(id)
+     }
      bottom=Math.min(bottom,n.y);top=Math.max(top,n.y+n.height*1.1)
     }
    }
