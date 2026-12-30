@@ -11,7 +11,7 @@ import {melee,isThrown} from '../shared/weapons.js'
 import {isGun} from '../shared/arms.js'
 import {welcomeAboard} from './firstLight.js'
 import {unsold,osricLine} from '../shared/firstLight.js'
-import {gangway,canBoard,boardPoint,atWheel} from '../shared/gangway.js'
+import {gangway,canBoard,boardPoint,pierPoint,atWheel} from '../shared/gangway.js'
 import {offset,specs,range} from '../shared/navy.js'
 import {walkTo} from './footsteps.js'
 import {chestSize} from '../shared/goods.js'
@@ -68,9 +68,9 @@ export function expedition(world,p,a){
   if(!g)return
   if(a.op==='returnPier'){
    // Down the plank from anywhere on her deck, or over the water in her boat.
-   const to=g.foot||g.distant
+   const to=pierPoint(g)
    if(!p.travel?.aboard&&!p.travel?.gang||!to)return
-   p.travel={x:to.x,z:to.z,y:to.y,yaw:g.foot?Math.atan2(to.x-g.deck.x,g.deck.z-to.z):to.yaw,pitch:-.05,steps:0}
+   p.travel=to
   }else{
    if(!yard&&!canBoard(g,p.travel,s))return notify('Move closer to the ship.')
    leaveSkiff(p)
