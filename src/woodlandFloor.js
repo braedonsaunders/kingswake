@@ -411,7 +411,8 @@ export function understory(chart,quality,clock,copse,patches){
    if(country){
     if(y<-1.4)continue
     const a=rnd()*6.28318,pick=rnd(),scale=rnd(),roll=rnd(),m=country.mix(x,z),pool=country.still(x,z),dry=y-(pool??0)
-    const strand=pool===null&&dry<.62&&dry>-.38
+    const grown=undergrowth(country,x,z,y,false,pick,rnd(),roll),shield=plant.shield
+    const strand=!shield&&pool===null&&dry<.62&&dry>-.38
     const ridge=strand?field(x*.22,z*.22):0
     const stony=m[0]*.08+m[8]*.16+m[9]*.05+m[2]*.03+m[7]*.05+
      (strand?(.13+.82*ridge)*(1-.77*m[1]-.67*m[3]-.84*m[4]-.43*m[9]):
@@ -421,11 +422,10 @@ export function understory(chart,quality,clock,copse,patches){
      // surface, most are visible only through the moving water.
      const s=.057+.219*pick**2+(scale>.93?.19:0)
      shingle.push(x,y,z,a,s,pool)
-    }else if(scale<stony&&(pool===null||dry>-.25)&&!sheer(x,y,z))stones.push(x,y,z,a,.028+(.28+.29*ridge)*pick**3)
-    const grown=undergrowth(country,x,z,y,false,pick,rnd(),roll)
+    }else if(!shield&&scale<stony&&(pool===null||dry>-.25)&&!sheer(x,y,z))stones.push(x,y,z,a,.028+(.28+.29*ridge)*pick**3)
     if(dry<-.045&&dry>-.79&&scale<.42)wash.push(x,pool??0,z,a)
     if(plant.pad)pads.push(x,pool??0,z,a,plant.pad)
-    if(dry>.1&&pick>leafCut&&m[0]+m[2]+m[7]*.5>roll&&!sheer(x,y,z))leaves.push(x,y,z,a)
+    if(!shield&&dry>.1&&pick>leafCut&&m[0]+m[2]+m[7]*.5>roll&&!sheer(x,y,z))leaves.push(x,y,z,a)
     if(!grown||wall(x,z,y))continue
     const angle=plant.kind===26&&farm?(farm.across?Math.PI/2:0)+.14*sin(a):a
     stems.push(x,y,z,plant.high);sprays.push(plant.wide*cos(angle),plant.wide*sin(angle),plant.kind+(plant.fire?64:0),plant.light)
