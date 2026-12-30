@@ -109,21 +109,28 @@ function along(track,at,back){
  const a=path[i-1],b=path[i],u=(at-a.at)/(b.at-a.at)
  return {x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u,z:a.z+(b.z-a.z)*u,yaw:atan2(a.x-b.x,a.z-b.z)+(back?PI:0)}
 }
-const idle=['swab','coil','pipe','tune']
+const tasks=[['swab','caulk'],['coil','net'],['pipe','gaze'],['tune','angle'],['hammer','watch'],['mend','sweep'],['stir','bring'],['read','warm'],['lean','browse']]
 // Like a porter ashore, a sailor is located by distance along the walk,
 // not by adding up the frames since this particular player came aboard.
 export function shipLife(s,t,i,players=[]){
  const track=watches(s.hull)[i]
  if(!track)return null
  const {long,side,rail}=track,weather=weatherAt(t,s.x,s.z)
- const speed=1.17+i%3*.1,span=11+i*1.4+long/speed
- const clock=t+abs(s.id)%31*3.7+i*6.7,turn=floor(clock/span),age=clock-turn*span
+ const speed=1.11+i%3*.12,span=i<2?16:10+i*.65+long/speed
+ const clock=t+abs(s.id)%31*3.7+(i===1?1.6:i*6.7),turn=floor(clock/span),age=clock-turn*span
  const back=turn%2===1,walk=min(age*speed,long),at=back?long-walk:walk
  const q=along(track,at,back),moving=walk<long
- q.job=moving?'cask':idle[(floor(turn/2)+i+(back?2:0))%idle.length]
- q.walk=moving?.64:0
- if(!moving)q.yaw=rail&&!back?-side*PI/2:side*.85
- if(weather.rain>.45&&q.job==='pipe')q.job='coil'
+ q.job=moving?i===2&&!back?'cask':'walk':tasks[i][+back]
+ q.walk=moving?.64:0;q.wet=weather.rain>.32
+ if(!moving){
+  q.yaw=rail&&!back?-side*PI/2:side*2.3
+  if(q.job==='swab'||q.job==='coil')q.yaw=side*2.6
+  if(q.job==='angle'&&!rail)q.job='watch'
+  if(q.job==='pipe'&&q.wet)q.job='gaze'
+  if(i<2&&back&&age>6&&age<13&&turn%4===1){
+   q.job='chat';q.yaw=side*PI/2;q.first=i===0;q.since=age-6-i*1.6
+  }
+ }
  // A step sideways before shoulders meet. Check the whole step against
  // the same obstacles as the route, including the high end of the stairs.
  for(const p of players){
