@@ -122,7 +122,14 @@ export function retainedGround(base,boxes){
   const t=Math.sqrt(d)/blend,old=base.heightBeforeSurvey(x,z)
   return old+(sample(x,z)-old)*t*t*(3-2*t)
  }
- return {...base,height:protect(base.height),fast:protect(base.fast||base.height)}
+ // A new crown beside a door can block the path even if the sill
+ // stayed put. Leave 1.5 m of the protected approach clear of trunks.
+ function treeFree(x,z){
+  const list=cells.get(square(x,z)),pad=walkUp-1.5
+  if(list)for(const [x0,z0,x1,z1] of list)if(x>=x0+pad&&x<=x1-pad&&z>=z0+pad&&z<=z1-pad)return true
+  return false
+ }
+ return {...base,treeFree,height:protect(base.height),fast:protect(base.fast||base.height)}
 }
 
 export function realmLand(base,history=[],boxes){

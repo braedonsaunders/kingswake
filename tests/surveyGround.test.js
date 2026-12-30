@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {loadAtlas} from '../server/atlas.js'
 import {oldGround,retainedGround,realmLand,stampGround} from '../shared/lakeside.js'
+import {nearbyGrove} from '../shared/grove.js'
 import {jettyBox} from '../shared/works.js'
 
 const old=(x,z)=>x*.1-z*.04
@@ -69,4 +70,17 @@ test('work made on the survey keeps that survey after a restart',()=>{
  assert.equal(keep([roundTrip(building)],{},[roundTrip(cut)]),chart)
  const base={...chart,surveyAt:()=>0}
  assert.equal(oldGround(base,{builds:[{x:0,z:0,kind:'deck'}]}, {},[]).length,0)
+})
+
+test('survey crowns leave a clear approach to a saved building on both sides of the wire',()=>{
+ const base=loadAtlas(),builds=[{kind:'cottage',x:-16260,z:-1991,r:0}]
+ const boxes=oldGround(base,{builds},{},[])
+ const site=nearbyGrove(base,builds[0].x,builds[0].z,60).find(t=>t.type==='tree'&&base.surveyAt(t.x,t.z))
+ assert.ok(site&&boxes.length)
+ builds[0].x=site.x;builds[0].z=site.z
+ const saved=oldGround(base,{builds},{},[])
+ for(const chart of [retainedGround(base,saved),realmLand(base,[],roundTrip(saved)).source]){
+  assert.ok(chart.treeFree(site.x,site.z))
+  assert.equal(nearbyGrove(chart,site.x,site.z,1.5).filter(t=>t.type==='tree').length,0)
+ }
 })
