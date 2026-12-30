@@ -3,12 +3,18 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import '../shared/wonders.js'
 import { siteById, markAt } from '../shared/sites.js'
+import { ST_CHARLES_CREAMERY_ON } from '../shared/settle/sw-country.js'
 import { reserveAt } from '../shared/reserves.js'
 import { script } from '../tools/audio/script.mjs'
 import { pairAction, leavePair } from '../server/pair.js'
 import { pairConfig } from '../shared/pair.js'
 
-test('St-Charles Stone Creamery meets settlement, clearance, voiceAfter and zero-em-dash rules', () => {
+test('St-Charles Stone Creamery is absent from live site lists when switch is off', { skip: ST_CHARLES_CREAMERY_ON }, () => {
+  assert.equal(siteById.get('st-charles-creamery'), undefined, 'absent from siteById while parked')
+  assert.equal(script().filter(r => r.id.includes('st-charles-creamery')).length, 0, 'absent from voice script while parked')
+})
+
+test('St-Charles Stone Creamery meets settlement, clearance, voiceAfter and zero-em-dash rules', { skip: !ST_CHARLES_CREAMERY_ON }, () => {
   const site = siteById.get('st-charles-creamery')
   assert.ok(site, 'st-charles-creamery registered in siteById')
   assert.equal(site.settle.size, 'village')
@@ -34,7 +40,7 @@ test('St-Charles Stone Creamery meets settlement, clearance, voiceAfter and zero
   assert.equal(propsSrc.includes('\u2014'), false, 'zero em dashes in swPropsC.js')
 })
 
-test('Two-player Curd Press turn works solo with Rémi and paired with a second player', () => {
+test('Two-player Curd Press turn works solo with Rémi and paired with a second player', { skip: !ST_CHARLES_CREAMERY_ON }, () => {
   const site = siteById.get('st-charles-creamery')
   const mark = site.marks.find(m => m.id === 'do.press-turn')
   assert.ok(mark, 'do.press-turn mark present')
