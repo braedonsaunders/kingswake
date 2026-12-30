@@ -119,8 +119,10 @@ export function bankStone(owner){
   shield(near,origin,normal,length(positionView),float(1),stone,tilt,mineral,mid,broad)
   slope.assign(normal.add(tilt).normalize())
   const dry=smoothstep(.02,.33,at.y.add(needles.r.sub(.5).mul(.2)))
+  // Dust gathers on the upper ledges, above the clean splash band.
+  const dust=smoothstep(.56,2.8,near.y).mul(smoothstep(.32,.86,normal.y),mix(.47,.24,mid.r))
   rough.assign(mix(.37,.67,dry))
-  return stone.mul(waterMark(at.y,mid,needles).add(1),mix(.5,1,dry),mid.g.mul(.42).add(.8))
+  return stone.mul(waterMark(at.y,mid,needles).add(1),mix(.5,1,dry),mid.g.mul(.42).add(.8),dust.oneMinus())
  }}
  if(owner)banks.set(owner,mat)
  return mat
