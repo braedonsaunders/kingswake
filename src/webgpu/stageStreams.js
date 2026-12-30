@@ -98,6 +98,7 @@ export function streams(device,backend,part){
     yield
    }
   }
+  if(g.afterStream)yield* g.afterStream()
  }
  function changed(g){
   for(const {p,s,start} of entries.values())if(p.geometry===g){
