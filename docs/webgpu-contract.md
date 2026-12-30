@@ -116,3 +116,12 @@ and assign positionPrevious in local space. The stage transforms both
 and multiplies the material colour by instanceColour. Keep cut-outs in
 `kw.cut`, with alphaTest set on the material, for both sun and eye.
 Season uniforms and texture updates stay on the original material.
+
+The live stage retains a mesh and material per vertex layout and source
+material. Reuse the same source material when a ward or patch comes back.
+Changing the number of vertices or indices does not change the program.
+New parts have zero indices until their upload completes. Check
+`stage.pending` for pending transfers and first draws when taking pictures.
+Use `rigid:true` for a static `kw.place` and call `h.invalidateShadow()`
+when its displacement changes. Entering and leaving a deep cave calls
+`hideStage(scene,hidden)` to invalidate both cached views of the sun.
