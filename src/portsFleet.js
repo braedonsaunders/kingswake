@@ -1,3 +1,4 @@
+import {ride} from './webgpu/lakeMotion.js'
 import {founder} from '../shared/marine.js'
 import * as T from 'three'
 import {sides} from './portsMason.js'
@@ -91,7 +92,7 @@ export function moor(site,palette,l){
  const p=new T.Object3D(),stream=new T.Matrix4(),pivot=new T.Matrix4().makeTranslation(0,0,.78)
  let last=-1
  return {
-  update(t,eye,w,camera){
+  update(t,eye,w,camera,sea){
    const dist=Math.hypot(eye.x,eye.z)
    master.visible=dist<580
    if(!master.visible){master.matrixWorldAutoUpdate=false;last=-1;return}
@@ -115,8 +116,12 @@ export function moor(site,palette,l){
      const near=Math.hypot(eye.x-x,eye.z-z)<70
      if(!inView&&!near&&!loads[i])continue
      const wave=t*1.88+phase
-     p.position.set(x+side*(.12+.07*cos(wave*.69)),.06+.073*sin(wave),z+.094*sin(wave*.44))
-     p.rotation.set(.021*sin(wave*.93),.024*cos(wave*.46)+(side===1?PI:0),.043*sin(wave*1.24),'YXZ')
+     const yaw=.024*cos(wave*.46)+(side===1?PI:0)
+     p.position.set(x+side*(.12+.07*cos(wave*.69)),.06,z+.094*sin(wave*.44))
+     const at=site.d.world(p.position.x,p.position.z)
+     const motion=ride(sea,at.x,at.z,site.d.yaw-yaw,rig?7.66:4.84,rig?2.2:1.62)
+     p.position.y+=motion.y
+     p.rotation.set(motion.pitch,yaw,motion.roll,'YXZ')
      p.scale.setScalar((rig?.98:.91)+.055*sin(phase))
      const key=keys[i]
      const d=w?.province.damageAtSea?.[key]

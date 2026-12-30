@@ -135,6 +135,7 @@ export function makeSteamships(scene,chart,g,throng,quality,u){
    for(const o of [l.near,l.far,l.rooms])if(o?.visible){
     const a=founder(l.damage,time,10)
     o.position.set(at.x,motion.y-a.drop,at.z);o.rotation.set(motion.pitch,-at.yaw,a.roll+motion.roll*.38,'YXZ')
+    o.updateMatrix()
    }
    // Past a kilometre a flag is four dots, and four dots do not flap.
    const cloth=(near?l.near:far?l.far:null)?.colours;const step=l.d<220?0:l.d<500?.06:.14;if(cloth&&cloth.visible&&(l.d<900||!cloth.set)&&(!cloth.set||abs(time-(cloth.last||0))>=step)){cloth.fly(time,at);cloth.set=true;cloth.last=time}
@@ -178,7 +179,7 @@ export function makeSteamships(scene,chart,g,throng,quality,u){
      smoke.habit.array[h]=.02+.42*k;smoke.habit.array[h+1]=r;smoke.habit.array[h+2]=k0*Math.pow(1-k,1.15)*min(1,age*2.6)
     }
    }
-   if(b?.white>time&&(near||far)){l.cloth??=root.add(tablecloth()).children.at(-1);const p=toWorld(at,-2.7,-10);l.cloth.visible=l.cloth.matrixWorldAutoUpdate=true;l.cloth.position.set(p.x,Y2,p.z);l.cloth.rotation.y=PI/2-windAt(time).yaw;if(near)l.cloth.wave(time)}
+   if(b?.white>time&&(near||far)){l.cloth??=root.add(tablecloth()).children.at(-1);l.cloth.visible=l.cloth.matrixWorldAutoUpdate=true;l.cloth.position.set(-2.7,Y2,-10).applyMatrix4((near?l.near:l.far).matrix);l.cloth.rotation.y=PI/2-windAt(time).yaw;if(near)l.cloth.wave(time)}
    else if(l.cloth)l.cloth.visible=l.cloth.matrixWorldAutoUpdate=false
    if(abs(at.speed||0)>.3&&l.d<1050){const f=at.way<0?PI:0;l.now=time;g.trails?.pass('p'+l.s.id,at.x,at.z,at.yaw+f,at.speed,47,14.4,{wheels:1,past:l.past??=(age,out)=>{const o=once(chart,l,floor((l.now-age)/gap),state(l.s),past);out.x=o.x;out.z=o.z;out.yaw=o.yaw+(o.v<0?PI:0);out.speed=o.v}})}
   })
