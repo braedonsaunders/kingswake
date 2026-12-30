@@ -129,6 +129,7 @@ export function liveBatches(scene,store,buffers,args,batches,backend){
     group.add(b.mesh)
     group.needsUpdate=true
    }
+   source.mesh=b.mesh
    if(b.reserve(source,jobs,store.spans)){
     // A real entry can join the same batch as a hidden warm-up triangle.
     b.mesh.warmOnly=true

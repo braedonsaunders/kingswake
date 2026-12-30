@@ -16,7 +16,7 @@ import {away} from './figures.js'
 import {heraldry,visualTrim} from './navyLoft.js'
 import {shipCabin,companionway} from './shipCabin.js'
 import {cabinOf} from '../shared/cabins.js'
-import {mix,add,dot,cross,norm,hash,band,moulding,lathe,slab,glaze,ringed,rail,wale,bead,scale} from './timbers.js'
+import {mix,add,dot,cross,norm,hash,band,moulding,lathe,slab,ringed,rail,wale,bead,scale} from './timbers.js'
 export * from './timbers.js'
 import {form,stowage,lowerDeck,gunMount,shrouds,windlass,partners} from '../shared/hullDeck.js'
 import {pi,clamp,damp,liveries,specs,muzzle,gunAt,sailing,apparentWind,windAt,wrap} from '../shared/navy.js'
@@ -69,8 +69,8 @@ function lines(s){
 
 function planking(b,s,k){
  const {H,B,half,width,sheer,wall,skinAt,outer,castle,guns,floorY,tall}=k
- const {glass,lights}=cabinOf(s.hull),[,dye,trim]=liveries[s.fit.paint],{plain}=k,gilt=plain?'oak':'gilt'
- const paint=s.fit.paint==='dawn'&&glass?.strake?glass.paint:dye
+ const {glass,lights,counter}=cabinOf(s.hull),[,dye,trim]=liveries[s.fit.paint],{plain}=k,gilt=plain?'oak':'gilt'
+ const paint=s.raidFit&&Number.isInteger(s.colour)?s.colour:s.fit.paint==='dawn'&&glass?.strake?glass.paint:dye
  const stations=Array.from({length:39},(_,i)=>{const f=i/38;return -1+2*(.62*f*f+.38*f)})
  const rows=clamp(round((2*H+B*.42)/.2),15,30)
  const normal=(side,t,u)=>{
@@ -184,17 +184,20 @@ function planking(b,s,k){
  }
  // The transom: planked across, tumbling home to the taffrail.
  const W=width(1),lift=y=>.012*max(0,y-H),back=y=>half+.015+lift(y)
- const under=[...Array(rows).keys()].filter(j=>k.skinAt(1,1,j/rows)[1]<sheer(1))
+ // The counter drops below the rail on the shallow workboats. Stop
+ // the sternpost and transom planks at the foot of the glass.
+ const keel=skinAt(1,1,0)[1],limit=(counter-keel)/(sheer(1)-keel)
+ const under=[...Array(rows).keys()].filter(j=>k.skinAt(1,1,j/rows)[1]<counter)
  for(const j of under){
-  const u=j/rows,v=(j+1)/rows
+  const u=j/rows,v=min((j+1)/rows,limit)
   band(b,'hull',1,(q,e)=>{const p=skinAt(q?1:-1,1,e?v:u);p[2]+=.012;return [p,[0,-.1,1],p[0]/1.8+hash(j),(j*5%13+.05+.9*e)/13,p[1]<.15?pitch:grain[j%5],e?.8:1]})
  }
  // Fashion pieces close the corners, and the sternpost carries the rudder.
  for(const side of sides)moulding(b,'oak',dark,under.concat(rows).filter(j=>j/rows>.08).map(j=>add(skinAt(side,1,min(1,j/rows)),[-side*.02,0,.01])),[side,0,0],[[-.07,-.07],[.05,-.07],[.05,.05],[-.07,.05]],{up:[0,0,1]})
- b.face('hull',dark,[-.09,-H*.95,half+.03],[.09,-H*.95,half+.03],[.09,sheer(1),half+.05],[-.09,sheer(1),half+.05])
- for(const e of sides){const q=[[e*.09,-H*.95,half+.03],[e*.09,-H*.95,half*.9],[e*.09,sheer(1),half-.03],[e*.09,sheer(1),half+.05]];b.face('hull',dark,...(e>0?q:q.reverse()),.8)}
+ b.face('hull',dark,[-.09,-H*.95,half+.03],[.09,-H*.95,half+.03],[.09,counter,half+.05],[-.09,counter,half+.05])
+ for(const e of sides){const q=[[e*.09,-H*.95,half+.03],[e*.09,-H*.95,half*.9],[e*.09,counter,half-.03],[e*.09,counter,half+.05]];b.face('hull',dark,...(e>0?q:q.reverse()),.8)}
  const crown=x=>floorY+.98+(tall?.42:.3)*cos(pi*x/(W*2))**2,edge=y=>W-.03*(y-sheer(1))
- const base=glass?floorY-.13:sheer(1)
+ const base=floorY-.13
  const full=ceil((crown(0)-base)/.19)
  for(let j=0;j<full;j++)band(b,'hull',12,(i,e)=>{
   const y=base+(j+e)*.19,x=(i/6-1)*edge(y),Y=min(y,crown(x))
@@ -208,8 +211,8 @@ function planking(b,s,k){
  moulding(b,'oak',oiled,across(crown,17,-.045),[0,0,1],scale(rail,1.05,1.2))
  moulding(b,gilt,trim,across(x=>crown(x)-.13,17,.01),[0,0,1],scale(bead,1.1),{ends:false})
  moulding(b,gilt,trim,across(floorY+.02,3,.01),[0,0,1],scale(bead,1.2),{ends:false})
- moulding(b,'oak',dark,across(sheer(1)-.02,3,.02),[0,0,1],scale(wale,1.5))
- moulding(b,gilt,trim,across(sheer(1)+.13,3,.02),[0,0,1],scale(bead,.9),{ends:false})
+ moulding(b,'oak',dark,across(counter-.02,3,.02),[0,0,1],scale(wale,1.5))
+ moulding(b,gilt,trim,across(counter+.13,3,.02),[0,0,1],scale(bead,.9),{ends:false})
  if(glass?.table){
   for(const e of sides){
    for(const h of [floorY+.18,sheer(1)-.12]){
@@ -226,38 +229,6 @@ function planking(b,s,k){
   }
  }
  if(plain)return {ports,back,crown,W}
- if(!glass){
- // Great cabin windows, each in a carved frame with a round head.
- const count=k.lower?11:tall?7:5,cell=W*1.86/count,y0=sheer(1)+(tall?.42:.2),y1=floorY-(tall?.3:.12)
- for(let i=0;i<=count;i++){
-  const x=(i-count/2)*cell,p=y=>[x,y,back(y)+.02]
-  moulding(b,gilt,trim,[p(y0-.09),p(y1+.12)],X,[[-.045,-.02],[.045,-.02],[.035,.05],[-.035,.05]],{up:[0,0,1]})
-  lathe(b,gilt,trim,x,y1+.1,back(y1)+.04,[[.03,0],[.065,.02],[.05,.05],[.02,.08]],10)
- }
- for(let i=0;i<count;i++){
-  const x=(i+.5-count/2)*cell,w=cell*.33
-  glaze(b,x,y0,back((y0+y1)/2)+.022,w*2,y1-y0)
-  const arch=[[x-w,y0,0],...Array.from({length:9},(_,j)=>{const a=pi-j*pi/8;return [x+w*cos(a),y1-w*.42+w*.42*sin(a),0]}),[x+w,y0,0]].map(([a,c])=>[a,c,back(c)+.03])
-  moulding(b,'oak',cream,arch,[0,0,1],[[-.02,-.03],[.035,-.024],[.035,.024],[-.02,.03]],{up:X})
-  moulding(b,'oak',cream,[[x-w-.05,y0-.02,back(y0)+.03],[x+w+.05,y0-.02,back(y0)+.03]],[0,0,1],scale(rail,.55,.7))
- }
- if(k.lower){
-  for(let j=-4;j<=4;j++){
-   const x=j*W*.2,y=sheer(1)-1.48
-   glaze(b,x,y,back(y)+.08,W*.148,.91)
-   for(const side of sides)b.box('oak',trim,x+side*W*.08,y+.46,back(y)+.09,.052,1.03,.1)
-  }
-  for(const y of [sheer(1)-1.52,sheer(1)-.5])b.box('gilt',trim,0,y,back(y)+.1,W*1.85,.09,.15)
- }
- // Side lights of the cabin, for the tall ships only.
- if(tall)for(const side of sides)for(let i=0;i<(k.lower?6:3);i++){
-  const t=.69+i*(k.lower?.05:.095),q=y=>outer(side,t,y,.015),d=.36
-  const [a,c]=[q(.42),q(k.lower?1.84:1.12)],pane=b.at(a[0],a[1],a[2],side*pi/2)
-  glaze(pane,0,0,.02,d*1.6,c[1]-a[1])
-  for(const e of sides)pane.box('oak',cream,e*d*.86,-.04,.03,.07,c[1]-a[1]+.08,.06)
-  for(const y of [-.06,c[1]-a[1]])pane.box('oak',cream,0,y,.035,d*1.9,.07,.09)
- }
- }
  // The crest carved in the middle of the taffrail, between scrolls.
  const top=crown(0),cy=floorY+.55+(tall?.12:0),R=tall?.34:.26,z=back(cy)+.05
  const disc=b.at(0,cy,z)
@@ -369,6 +340,13 @@ function bow(b,s,k){
  const nose=u=>{const p=k.skinAt(1,-1,u);return [0,p[1],p[2]-.05]},rise=sheer(-1)+wall(-1),ahead=(y,z)=>[0,y,-half-z*f]
  const stem=[[0,-H*.75,-half*.82],[0,-H*.42,-half*.885],nose(0),nose(.35),nose(.7),nose(1),ahead(sheer(-1)+wall(-1)*.55,.13),ahead(rise+.16,.2)]
  moulding(b,'oak',dark,stem,X,[[-.1,-.2],[.1,-.2],[.1,.1],[.05,.17],[-.05,.17],[-.1,.1]],{up:[0,0,-1]})
+ if(s.figurehead==='eagle'||s.raidFit==='dread'){
+  const scale=s.raidFit==='dread'?3.52:f*.96
+  const y=sheer(-1)-.21*scale
+  b.beam('oak',dark,[0,y-.55*scale,-half+.15],[0,y,-half-.61*scale],.188*scale,.273*scale)
+  b.round('brass',brass,0,y-.063*scale,-half-.59*scale,.281*scale,.112*scale,.329*scale,14)
+  b.put('eagle',0,y+.048*scale,-half-.59*scale,pi,scale)
+ }
  if(k.h.plant){
   for(const e of sides){
    const at=k.skinAt(e,-.84,.88,.045)
@@ -404,7 +382,7 @@ function bow(b,s,k){
  b.tube('oak',oiled,[sprit[0],mix(...sprit,.33),mix(...sprit,.66),sprit[1]],t=>.17*f*(1-.52*t),14)
  for(const t of [.42,.5])b.cord(ringed(mix(...sprit,t),norm(add(sprit[1],sprit[0],-1)),.17*f*(1-.52*t),.02,5),.02,cream,6)
  b.tube('plain',iron,[mix(...sprit,.965),mix(...sprit,.985)],.095*f,12)
- if(has('figurehead')&&!k.plain)b.put('figurehead',...ahead(sheer(-1)-.12,.98),k.beak??0,.86*f)
+ if(has('figurehead')&&!k.plain&&s.figurehead!=='eagle'&&s.raidFit!=='dread')b.put('figurehead',...ahead(sheer(-1)-.12,.98),k.beak??0,.86*f)
  // Bobstay and shrouds of the bowsprit.
  b.cord([nose(.4),mix(...sprit,.93)],.026,tarred,6)
  for(const e of sides)b.cord([[e*width(-.84),sheer(-.84)+.35,-half*.84],mix(...sprit,.9)],.02,tarred,5)
@@ -528,6 +506,65 @@ function weaveMap(){
  t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4
  return t
 }
+// A ship should tell you how she fights while her colours are still
+// the only part you can see over the next headland.
+function device(g,role,ink,trim){
+ const fill=(path,c=ink)=>{g.fillStyle=c;g.fill(new Path2D(path))}
+ const disc=(x,y,r,c=ink)=>{
+  g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,tau);g.fill()
+ }
+ const both=draw=>{g.save();draw();g.scale(-1,1);draw();g.restore()}
+ if(role==='dread'){
+  both(()=>fill('M0 38 L-39 75 -109 111 -70 58 -160 70 -98 29 -183 15 -113 -2 -209 -61 -87 -36 -34 -3 0 -24Z'))
+  fill('M-58 -65 L-83 -135 -32 -102 0 -159 32 -102 83 -135 58 -65Z',trim)
+  fill('M-25 5 L-25 -39 20 -39 48 -23 21 -21 0 45 -2 85 26 144 0 129 -31 144 -15 73Z',trim)
+  disc(9,-31,4,'#21151c')
+ }else if(role==='ram'){
+  both(()=>fill('M0 100 L-42 49 -48 5 -103 -81 -130 -59 -118 -14 -86 -33 -94 -11 -134 26 -169 -6 -177 -81 -115 -138 -34 -111 0 -54Z'))
+  fill('M-18 -60 H18 L0 149Z',trim)
+ }else if(role==='mortar'){
+  disc(-14,28,98)
+  fill('M13 -62 L57 -112 94 -81 49 -38Z')
+  fill('M95 -94 L94 -152 117 -127 165 -154 142 -116 187 -93 132 -96 111 -69Z',trim)
+  fill('M-83 22 Q-78 -36 -22 -44 Q-58 -19 -83 22Z',trim)
+ }else if(role==='fire'){
+  fill('M0 -167 Q100 -84 61 -16 L118 -53 Q141 89 0 146 Q-143 110 -101 -66 L-56 -10 Q-88 -76 0 -167Z')
+  fill('M5 117 Q-83 60 -23 -11 L-10 18 22 -75 Q76 39 5 117Z',trim)
+ }else if(role==='boarders'){
+  both(()=>fill('M-131 139 L-94 79 -134 52 -109 36 -79 59 106 -142 136 -150 128 -118 -55 77 -27 111 -47 125 -75 93 -107 152Z'))
+  disc(0,-8,44,trim)
+  disc(0,-8,23,'#21151c')
+ }else if(role==='pack'){
+  for(const x of [-92,0,92]){
+   g.save();g.translate(x,x?0:-45)
+   fill('M-32 -49 L0 38 32 -49 27 58 0 121 -27 58Z')
+   disc(0,-84,24,trim);g.restore()
+  }
+ }else{
+  fill('M-172 15 L-94 -32 -10 -5 122 -127 76 -15 186 -8 74 17 99 99 -7 23 -62 64 -105 47Z')
+  fill('M-121 11 L-76 -14 9 9 -68 23Z',trim)
+ }
+}
+const dye=(colour,fallback)=>Number.isInteger(colour)?'#'+(colour&0xffffff).toString(16).padStart(6,'0'):fallback
+function ensign(s){
+ const m=canvasFor(s,false,256),c=m.map.image,g=c.getContext('2d')
+ const paint=dye(s.colour,'#631821'),trim=dye(s.raidTrim,'#ecb54a')
+ g.setTransform(.5,0,0,.5,0,0)
+ g.clearRect(0,0,512,512)
+ g.save()
+ const fly=s.raidFit==='dread'?'L512 0 455 134 512 256 455 378 512 512':s.raidFit==='mortar'?'L512 0 512 512':'L512 0 329 256 512 512'
+ g.clip(new Path2D('M0 0 '+fly+' H0 Z'))
+ g.fillStyle=paint;g.fillRect(0,0,512,512)
+ g.fillStyle=trim
+ for(const y of [14,481])g.fillRect(0,y,512,17)
+ for(const x of [19,38])g.fillRect(x,0,8,512)
+ g.translate(s.raidFit==='dread'?262:203,256);g.scale(s.raidFit==='dread'?.977:.704,1.08)
+ device(g,s.raidFit,'#fff4cf',trim)
+ g.restore()
+ m.map.needsUpdate=true
+ return m
+}
+
 function cloth(s,badge,size){
  const [,paint,trim,canvas]=liveries[s.fit.paint],c=document.createElement('canvas'),n=512
  c.width=c.height=size
@@ -547,7 +584,9 @@ function cloth(s,badge,size){
  if(badge){
   if(s.fit.paint==='pie'){g.fillStyle='#e6e0cf';g.beginPath();g.ellipse(n*.5,n*.49,176,222,0,0,7);g.fill();g.strokeStyle='#15181d';g.lineWidth=7;g.stroke()}
   g.save();g.globalAlpha=.9;g.translate(n*.5,n*.495);g.scale(.94,1.28)
-  heraldry(g,s.fit.crest,s.fit.paint==='crow'||s.fit.paint==='flame'||s.fit.paint==='warden'?trim:paint,trim);g.restore()
+  if(s.raidFit)device(g,s.raidFit,dye(s.raidTrim,'#eeb444'),dye(s.colour,'#651814'))
+  else heraldry(g,s.fit.crest,s.fit.paint==='crow'||s.fit.paint==='flame'||s.fit.paint==='warden'?trim:paint,trim)
+  g.restore()
  }
  g.globalAlpha=.88;g.fillStyle=paint;g.fillRect(0,n-34,n,20);g.fillStyle=trim;g.fillRect(0,n-41,n,3);g.globalAlpha=1
  // Paint cracks where the canvas folds, and lets the weave through.
@@ -709,17 +748,19 @@ function tetherPool(parent){
  return {add,finish,commit}
 }
 
-function rigging(root,b,s,k,made,badge,plain,detail,sprit,tie){
+function rigging(root,b,s,k,made,badge,plain,detail,sprit,tie,own){
  const {L,H,B,half,width,sheer,wall}=k,rig=s.fit.rig,[,paint,trim]=liveries[s.fit.paint],parts=[],flags=[],palette=yard()
  const tallest=max(...k.masts.map(m=>m[1]))
+ const coloursOfWar=s.raidFit?ensign(s):null
+ if(coloursOfWar)own.push(coloursOfWar.map,coloursOfWar)
  const flag=(at,material,w,h)=>{
   const g=new T.Group();g.position.set(...at);root.add(g)
-  flags.push({flag:g,cloth:sailcloth(g,material,'flag',w,h,detail)})
+  flags.push({flag:g,cloth:sailcloth(g,coloursOfWar||material,'flag',w,h,detail)})
  }
  const v=new T.Vector3(),q=new T.Vector3(),corner=new T.Vector3()
  made.forEach(({z,height,r,top},index)=>{
   const wide=min(height*.75,B*2.2)
-  flag([0,height-.02,z-r*1.4],plain,wide*.38,height*.066)
+  flag([0,height-.02,z-r*1.4],plain,wide*(coloursOfWar?.52:.38),height*(coloursOfWar?.087:.066))
   if(k.h.plant)return
   const tiers=rig==='square'?[[.67,.4,1],[.923,.243,.77]]:rig==='lateen'?[[.94,.68,1.12]]:[[.9,.619,1]]
   tiers.forEach(([level,size,w],tier)=>{
@@ -804,7 +845,7 @@ function rigging(root,b,s,k,made,badge,plain,detail,sprit,tie){
  const y=k.floorY+.9,z0=half+.12,tip=[0,y+3.5,half+1.15]
  b.tube('oak',paint,[[0,y-.7,z0],mix([0,y-.7,z0],tip,.5),tip],t=>.05*(1-.45*t),10)
  lathe(b,'gilt',trim,tip[0],tip[1]-.02,tip[2],[[.02,0],[.055,.03],[.055,.07],[.02,.1],[.0,.16]],10)
- flag([0,tip[1]-.08,tip[2]],badge,B*.55,B*.31);const colours=flags.at(-1).flag
+ flag([0,tip[1]-.08,tip[2]],badge,B*(coloursOfWar?.822:.55),B*(coloursOfWar?.47:.31));const colours=flags.at(-1).flag
  let open=1,heading
  return Object.assign((t,s,docked,helm,dt,worldTime)=>{
   const f=sailing(s,worldTime),side=clamp(sin(f.rel)*5,-1,1),air=apparentWind(s,f.wind)
@@ -868,6 +909,146 @@ function armament(root,b,s,k){
   b.tube('plain',iron,[[0,y-.5,at[2]],[0,y-.44,at[2]]],.13,16)
  put(name,'deck',0,at,0,[1,1,1])
  return parts
+}
+
+// Keep the hostile fittings outboard or on the hold coaming. Captured
+// ships get an ordinary deck and the same routes as the civilian hull.
+function raider(b,s,k,deck,lights){
+ const {half,H,B,width,sheer,wall}=k,role=s.raidFit
+ const bronze=s.raidTrim??0xdbad54,paint=s.colour??0x652229
+ if(role==='ram'){
+  // A riveted ice knife with a bronze cutting edge below the tug's stem.
+  const p=t=>[0,.41+t*.24,-half+.91-t*3.63]
+  for(const e of sides){
+   const cheek=[[e*.042,1.07,-half-.16],[e*.036,.66,-half-2.81],[e*.052,-.14,-half-2.1],[e*.739,-.17,-half+.89]]
+   slab(b,'plain',iron,e>0?cheek:cheek.reverse(),.066)
+   for(let j=0;j<4;j++){
+    const t=-.98+j*.047,x=width(t)
+    b.beam('plain',paint,[e*(x+.11),sheer(t)+.37,t*half],[e*.096,.311,-half-.64+j*.25],.22,.13)
+    b.beam('brass',bronze,[e*(x+.135),sheer(t)+.38,t*half],[e*.1,.356,-half-.64+j*.25],.048)
+   }
+  }
+  b.tube('brass',bronze,[p(0),p(.48),p(1)],t=>.33-.259*t,10)
+  b.beam('brass',bronze,[0,.689,-half-2.824],[0,-.15,-half-2.115],.129)
+ }
+ if(role==='mortar'||role==='fire'){
+  const {w,d,z,y}=deck.hold
+  const bed=b.at(0,y+.61,z)
+  for(const e of sides){
+   bed.box('oak',paint,e*(w-.153),0,0,.156,.25,2*d)
+   bed.box('brass',bronze,e*(w-.154),.228,0,.165,.042,2*d)
+  }
+  if(role==='mortar'){
+   // The shells come up from the well in a little pair of sheers.
+   const boom=bed.at(0,0,-d+.96)
+   for(const e of sides){
+    boom.beam('oak',dark,[e*(w-.2),.05,0],[e*.22,3.16,-.21],.19)
+    boom.cord([[e*(w-.2),.22,2.91],[e*.26,3.1,-.21]],.031,cream,6)
+    boom.put('block',e*.26,2.65,-.19,.04,1.07)
+    boom.cord([[e*.26,2.688,-.19],[e*.19,1.266,-.19]],.022,cream,6)
+    boom.box('oak',oiled,e*.215,1.193,-.19,.048,.14,.424)
+   }
+   boom.box('oak',paint,0,3.04,-.194,1.41,.183,.237)
+   boom.box('oak',dark,0,1.13,-.19,.48,.071,.46)
+   lathe(boom,'plain',iron,0,1.2,-.19,[[0,0],[.142,.064],[.19,.17],[.173,.29],[.081,.37],[.06,.417],[0,.417]],12)
+   boom.cord([[0,1.608,-.19],[.06,1.741,-.21],[.163,1.685,-.28]],.019,cream,5)
+  }else{
+   // A floating pyre of split cordwood, pitch and bundles of reeds.
+   for(const e of sides)for(const v of [-1,1]){
+    bed.box('oak',dark,e*(w-.25),.14,v*(d-.27),.11,1.37,.111)
+    bed.cord([[e*(w-.25),1.39,v*(d-.27)],[0,1.63,v*(d-.27)],[-e*(w-.25),1.39,v*(d-.27)]],.032,cream,6)
+   }
+   for(let i=0;i<12;i++){
+    const v=(i-5.5)*.344
+    for(let j=0;j<3;j++)bed.tube('oak',j?oiled:dark,[[-w+.2+j*.17,.162+j*.301,v],[w-.2-j*.17,.162+j*.301,v]],.168,7)
+   }
+   for(const v of [-1.56,0,1.56]){
+    bed.put('keg',0,.927,v,0,.941)
+    for(const e of sides)bed.put('hay',e*.781,.94,v,pi/2,.84)
+    bed.put('embers',.24,.929,v+.461,.28,.56)
+    lights.push(['halo',.24,y+1.67,z+v+.461,2.4])
+   }
+  }
+ }
+ if(role==='boarders'||role==='pack'||role==='cutter'){
+  for(const e of sides){
+   const z=half*(role==='boarders'?-.67:-.52),t=z/half,x=e*(width(t)+.056)
+   const y=sheer(t)+wall(t)
+   if(role==='boarders'){
+    const rail=b.at(x,y,z,e*pi/2)
+    for(const u of [-1.06,-.41,.41,1.06]){
+     rail.beam('oak',dark,[u,-.42,-.136],[u,1.58,.451],.068)
+     rail.tube('plain',iron,[[u,1.47,.423],[u,1.72,.568],[u,1.733,.783],[u,1.56,.871]],.056,7)
+    }
+    for(const u of [-.735,.735])for(let j=0;j<6;j++)rail.box('oak',j%2?oiled:paint,u,-.16+j*.29,-.055+j*.087,.72,.056,.071)
+    for(const u of [-1,0,1])rail.put('shield',u*.79,-.843,.182,0,.812)
+   }else if(role==='pack'){
+    // Each boat in the pack carries a row of iron teeth on the rail.
+    for(let j=0;j<6;j++){
+     const v=z+j*.394,q=v/half,u=width(q),h=sheer(q)+wall(q)
+     const root=[e*(u-.073),h-.13,v],tip=[e*(u+.418),h+.39,v-.39]
+     b.tube('plain',iron,[root,tip],t=>.097*(1-t)+.005,6)
+     b.beam('brass',bronze,root,mix(root,tip,.27),.139)
+    }
+   }else{
+    for(let j=0;j<3;j++){
+     const q=t+j*.057,h=sheer(q)+wall(q),v=q*half
+     b.beam('oak',paint,[e*(width(q)-.074),h-.197,v],[e*(width(q)+.303),h+.68,v+.613],.088)
+     b.beam('brass',bronze,[e*(width(q)+.294),h+.654,v+.61],[e*(width(q)+.42),h+.91,v+.713],.126,.039)
+    }
+   }
+  }
+ }
+ if(role!=='dread')return
+ // Two black belts of iron close over the lower batteries. A row of
+ // brass studs picks out each plate between the open ports.
+ for(const e of sides){
+  for(const y of [H-.794,H-2.49,H-4.18]){
+   const belt=[]
+   for(let j=0;j<=36;j++){
+    const t=j/36*1.56-.78
+    belt.push([e*(width(t)+.061),y+.81*t*t,t*half])
+   }
+   moulding(b,'plain',0x202127,belt,[e,0,0],scale(wale,1.85,1.31),{ends:true})
+   b.tube('gilt',bronze,belt.map(([x,h,z])=>[x+e*.133,h,z]),.049,7)
+  }
+  for(let i=1;i<k.guns;i++){
+   const z=(gunAt(k.h,i)+gunAt(k.h,i-1))/2,t=z/half
+   for(const h of [H-1.64,H-3.28]){
+    const plate=b.at(e*(width(t)+.047),h,z,e*pi/2)
+    plate.box('plain',0x302d31,0,-.737,0,.781,1.49,.139)
+    for(const j of [-1,0,1])plate.box('gilt',bronze,0,j*.373,.075,.112,.108,.056)
+   }
+  }
+  // Overhanging quarter galleries with a lantern on each outer corner.
+  for(let i=0;i<=10;i++){
+   const t=.59+i*.04,u=t+.04,x=width(t)+.34,X=width(u)+.34
+   const h=k.floorY-3.381+.322*t
+   for(const v of [0,1.87]){
+    const a=[e*x,h+v,t*half],c=[e*X,h+v,u*half]
+    b.beam('oak',paint,a,c,.245,1.06)
+    b.beam('gilt',bronze,add(a,[e*.53,.042,0]),add(c,[e*.53,.042,0]),.082)
+   }
+   b.beam('oak',dark,[e*(x-.361),h-1.291,t*half],[e*(x+.32),h,t*half],.211)
+   b.beam('gilt',bronze,[e*(x+.346),h,t*half],[e*(x+.346),h+1.86,t*half],.081)
+   if(i%5===0){
+    b.put('sternlamp',e*x,h+1.991,t*half,0,1.592)
+    lights.push(['halo',e*x,h+2.54,t*half,3.66])
+   }
+  }
+ }
+ const aft=b.at(0,k.floorY-4.929,half+.092)
+ for(const h of [-1.42,-.15]){
+  const w=B*.674
+  aft.box('oak',paint,0,h,0,w,1.245,.23)
+  for(let j=-5;j<=5;j++){
+   const x=j*w/11
+   aft.panel('cabin',cream,x,h+.13,.121,w/11-.114,.978)
+   aft.box('gilt',bronze,x,h+.08,.15,.062,1.104,.083)
+   aft.box('oak',dark,x,h+.76,.163,w/11,.073,.081)
+  }
+  aft.box('gilt',bronze,0,h+.031,.21,w+.142,.084,.151)
+ }
 }
 
 // Goshawk carries the jolly boat right over the keel, on two fitted chocks.
@@ -1056,7 +1237,7 @@ function fitout(root,b,fine,s,k,deck,lights,tie){
 }
 
 function nameboard(root,b,s,k,back){
- const {H,L,B,floorY,sheer}=k,w=k.width(1)*1.15,h=.2+B*.03,y=sheer(1)-.24-h/2,z=k.half+.07
+ const {H,L,B,floorY,sheer}=k,w=k.width(1)*1.15,h=.2+B*.03,y=cabinOf(s.hull).counter-.24-h/2,z=k.half+.07
  const c=document.createElement('canvas');c.width=1024;c.height=128
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
  const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map,roughness:.55,metalness:.1,name:'Ship · name'}))
@@ -1157,11 +1338,12 @@ export function model(s,detail=true,lamps){
  const {made}=standing(b,fine,s,k)
  const linesPool=tetherPool(root)
  const works=k.h.steam?steamworks(root,b,k,liveries[s.fit.paint],deck,lights,linesPool.add):null,stow=deck.hold&&openHold(root,b,k,deck.hold)
+ if(s.raidFit)raider(b,s,k,deck,lights)
  const guns=armament(root,b,s,k),gear=fitout(root,b,fine,s,k,deck,lights,linesPool.add),plate=nameboard(root,b,s,k,back)
  own.push(plate.material)
  const size=detail?1024:512,sheets=[true,false].map(v=>canvasFor(s,v,size))
  let thin=0
- const sail=rigging(root,b,s,k,made,...sheets,detail,sprit,linesPool.add)
+ const sail=rigging(root,b,s,k,made,...sheets,detail,sprit,linesPool.add,own)
  linesPool.finish()
  crewman(root,b,s,k)
  const hull=freezeLocal(b.finish(palette));root.add(hull)

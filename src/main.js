@@ -359,7 +359,13 @@ function unveil(ms){
  if(late){
   // The hidden draws use the real scaled target, colour attachments and
   // shadows. A second scene compile can outlive the frame it sampled.
-  if(late.people)return
+  if(late.people){
+   // A quick return to the shipyard can retire the walker before
+   // onFoot finishes its hidden passes. Finish those in the new view.
+   if(g.walker||g.mode!=='nav')return
+   if(late.nextGroup){late.nextGroup();return}
+   late.people=false
+  }
   calm=late.sweep()||g.opening.warming?0:calm+1
   if(calm<4&&ms-veiled<12000)return
   window.kwLate=Math.round(ms-veiled);late.all=false
@@ -1333,7 +1339,7 @@ const pads=makePad(g,{settings,save,note,btn,modal,press,turn,cycle,plan,trigger
  wake(){sound.unlock();if(muted||!view)return;muted=setTimeout(()=>{if(sound.ctx&&sound.ctx.state!=='running')note('Click the mouse once to turn the sound on')},2500)}})
 const ledger=makeLedger(g,{page:()=>menuPage,tab:()=>tab,resume,pack,journal,realm:()=>ocean.realm(),map:()=>openBook()})
 const soar=g.soar=later(()=>import('./soar.js').then(m=>m.makeSoar(g,{send,note,modal,btn,mode,lock,pause,resume,fullscreen,page:k=>menuPage=k,book:()=>openBook(),ocean:()=>ocean,sound:k=>sound.play(k,.6),
- release(){keys.clear();mouseDown=guard=false;g.aim=false}})),{values:['on','body'],waits:['start','go','trigger'],rest:{ending:()=>'',choices:()=>''}})
+ release(){keys.clear();mouseDown=guard=false;g.aim=false}})),{values:['on','body','approach'],waits:['start','go','trigger'],rest:{ending:()=>'',choices:()=>''}})
 let deferredQueued=false
 function preloadDeferred(){
  if(deferredQueued)return;deferredQueued=true
@@ -1604,7 +1610,7 @@ async function start(){
   if(p.hp<g.p.hp)pad.rumble(.9,.6,230)
   const {tool,guard}=g.p
   const lead=p.mate&&g.players.find(o=>o.id===p.mate)
-  Object.assign(g.p,p,{tool:!owns(p,tool)&&(arms[tool]||isThrown(tool)||tool==='grain')&&!g.swing?'hands':tool,guard,mate:p.mate,deckhand:p.deckhand,rumour:p.rumour,race:lead?lead.race:p.race,down:p.down,lifting:p.lifting,doing:p.doing,course:p.course,pair:p.pair,eating:p.eating,farm:p.farm,kin:p.kin});g.clan.hear();soar.hear();g.night.hear(p,g.w)
+  Object.assign(g.p,p,{air:p.air,tool:!owns(p,tool)&&(arms[tool]||isThrown(tool)||tool==='grain')&&!g.swing?'hands':tool,guard,mate:p.mate,deckhand:p.deckhand,rumour:p.rumour,race:lead?lead.race:p.race,down:p.down,lifting:p.lifting,doing:p.doing,course:p.course,pair:p.pair,eating:p.eating,farm:p.farm,kin:p.kin});g.clan.hear();soar.hear();g.night.hear(p,g.w)
  }
  async function onmessage(m){
   if(m.type==='clock'){g.line.echo(m.sent);return}

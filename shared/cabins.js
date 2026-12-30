@@ -5,15 +5,25 @@ import {form,hullPlan,companion,lowerDeck} from './hullDeck.js'
 const {min,max,hypot,abs,sin,cos}=Math
 const cabins=new Map()
 const galleries={
+ dreadnought:{paint:0x241d25,cloth:0x901e19,lining:0xe7dac5,strake:0xaf7429,panes:13,double:true,lights:[.647,.72,.74,.823,.847,.945]},
+ twodeck:{paint:0x233b50,cloth:0x75352c,lining:0xeee1c4,strake:0xdab87f,panes:11,double:true,lights:[.658,.745,.775,.86,.89,.962]},
+ alligator:{trophy:'winch',paint:0x343f45,cloth:0x874734,lining:0xe8ce9f,strake:0xd18d4d,panes:3,steel:true,lights:[.753,.901]},
+ tug:{trophy:'logging',paint:0x89392b,cloth:0x434f4d,lining:0xf2dcb3,strake:0xd9a742,panes:3,steel:true,lights:[.683,.803]},
+ launch:{trophy:'tea',paint:0x1a5057,cloth:0x9e6b32,lining:0xf8e7ba,strake:0xdac49a,panes:2,steel:true},
+ gunscow:{trophy:'ordnance',paint:0x383e41,cloth:0x783632,lining:0xe4d8bb,strake:0xad633e,panes:3,lights:[.74,.843]},
+ longbarge:{trophy:'lumber',paint:0x793622,cloth:0x475549,lining:0xeec18b,strake:0xb98957,panes:6,double:true,table:[1.26,2.61,1.81,1.31],lights:[.683,.784,.841,.94]},
+ barge:{trophy:'freight',paint:0x435c3e,cloth:0x9d6543,lining:0xefe1c3,strake:0xc2976b,panes:4,lights:[.659,.742,.82,.915]},
+ trader:{trophy:'merchant',paint:0x39544c,cloth:0xa5452f,lining:0xffebca,strake:0xb99253,panes:5,double:true,table:[-.39,1.67,1.46,.88],lights:[.711,.841,.869,.95]},
+ scow:{trophy:'market',paint:0x884d2d,cloth:0x6f8155,lining:0xf4e5b7,strake:0xd2b770,panes:4,lights:[.69,.81]},
  heron:{trophy:'dispatch',paint:0x214161,cloth:0x785846,lining:0xe6ece9,strake:0xdab890,panes:3,lights:[.722,.845]},
  mackinaw:{trophy:'catch',paint:0x466453,cloth:0x9f5c40,lining:0xf3d6ac,strake:0xc1aa76,panes:2},
- packet:{trophy:'mail',paint:0x384562,cloth:0xb08534,lining:0xfeedd1,strake:0xfff0c6,panes:6,steel:true,table:[1.23,2.33,1.41,1.8],lights:[.69,.762,.79,.861,.89,.959]},
+ packet:{trophy:'mail',paint:0x384562,cloth:0xb08534,lining:0xfeedd1,strake:0xfff0c6,panes:6,steel:true,table:[1.29,2.73,1.71,.76],lights:[.69,.762,.79,.861,.89,.959]},
  schooner:{trophy:'regatta',paint:0x1d383b,cloth:0x297c74,lining:0xe2eee0,strake:0xc9a868,panes:4,table:[.793,2.07,.807,1.72],lights:[.704,.829,.869,.94]},
- liner:{steel:true,trophy:'supper',paint:0x245848,cloth:0x8c3939,lining:0xffedd5,strake:0xfff2d3,panes:8,table:[1.55,3.35,1.51,2.63],lights:[.658,.73,.749,.826,.841,.93]},
- brig:{trophy:'sabre',paint:0x813129,cloth:0x234855,lining:0xe7dcb8,strake:0xe7cea0,panes:5,double:true,table:[.94,1.89,1,1.4],lights:[.684,.78,.812,.923]},
- crown:{arch:true,trophy:'goose',paint:0x594064,cloth:0x376754,lining:0xe4e8c9,strake:0xd9ab5c,panes:9,table:[1.46,2.29,1.91,1.65],lights:[.646,.729,.76,.837,.869,.956]},
+ liner:{steel:true,trophy:'dance',paint:0x245848,cloth:0x8c3939,lining:0xffedd5,strake:0xfff2d3,panes:8,lights:[.658,.73,.749,.826,.841,.93]},
+ brig:{trophy:'sabre',paint:0x813129,cloth:0x234855,lining:0xe7dcb8,strake:0xe7cea0,panes:5,double:true,table:[1.121,1.613,1.36,1.62],lights:[.684,.78,.812,.923]},
+ crown:{arch:true,trophy:'goose',paint:0x594064,cloth:0x376754,lining:0xe4e8c9,strake:0xd9ab5c,panes:9,table:[0,1.65,1.76,1.76],lights:[.646,.729,.76,.837,.869,.956]},
  swift:{paint:0x375e61,cloth:0x476c74,panes:3},
- frigate:{trophy:'pike',paint:0x243d58,cloth:0x9f4136,lining:0xe9f0d5,strake:0xe6c481,panes:7,double:true,table:[1.57,2.81,1.58,2.16],lights:[.67,.78,.85,.946]}
+ frigate:{trophy:'pike',paint:0x243d58,cloth:0x9f4136,lining:0xe9f0d5,strake:0xe6c481,panes:7,double:true,table:[0,3.19,1.61,2.54],lights:[.67,.78,.85,.946]}
 }
 // The stern narrows towards the counter. Small ships need a raised companion
 // over the stair. Large ones have room for an ordinary door in the bulkhead.
@@ -24,8 +34,9 @@ export function cabinOf(hull){
  const bed={x:-wide+.46,z:end-1.05},box={x:wide-.51,z:end-.37}
  const span=Math.floor(20*min(wide-.28,(end-z-1.21)*.5,2.5))/20
  const centre=z+.27+span
- const fitted=span>=1.4?[{kind:'pot',x:-span+.61,z:centre-span+.54,r:0,id:-1,rev:0}]:[]
- if(span>=1.94)fitted.push({kind:'bench',x:-span+.49,z:centre-span+1.97,r:3,id:-2,rev:0})
+ const workshop=!['crown','liner','packet'].includes(hull)
+ const fitted=workshop&&span>=1.4?[{kind:'pot',x:-span+.61,z:centre-span+.54,r:0,id:-1,rev:0}]:[]
+ if(workshop&&span>=1.94)fitted.push({kind:hull==='frigate'?'cabinet':'bench',x:-span+.49,z:centre-span+1.97,r:3,id:-2,rev:0})
  const sliding=f.beam<2.65
  const glass=galleries[hull]
  const lights=[]
@@ -33,7 +44,8 @@ export function cabinOf(hull){
   const a=f.half*glass.lights[i],b=f.half*glass.lights[i+1]
   lights.push({a,b,y:Math.max(f.sheer(b/f.half)+.15,floor+1.07),head:ceiling-.2})
  }
- const plan={glass,lights,sliding,top,span,centre,fitted,f,z,x,w,floor,sill,run,end,bed,box,low,ceiling,wide,
+ const counter=min(f.sheer(1),floor+.91)
+ const plan={glass,counter,lights,sliding,top,span,centre,fitted,f,z,x,w,floor,sill,run,end,bed,box,low,ceiling,wide,
   height:Z=>sill+(floor-sill)*max(0,min(1,(Z-z)/run))}
  cabins.set(hull,plan)
  return plan
@@ -93,7 +105,7 @@ function descend(a,q,X,Z){
 // The chart table unships whenever an owner uses its floor for a fitting.
 export function chartTable(c,list){
  if(!c.glass?.table)return
- const [x,back,w,d]=c.glass.table,z=c.end-back,chairs=c.glass.trophy==='pike'||c.glass.trophy==='supper'?.31:0
+ const [x,back,w,d]=c.glass.table,z=c.end-back,chairs=c.glass.trophy==='pike'?.31:0
  if(list.some(f=>{
   if(!furniture[f.kind]?.h)return false
   const [u,v]=extents(f)
@@ -101,10 +113,23 @@ export function chartTable(c,list){
  }))return
  return {x,z,w,d,chairs}
 }
+// The removable platform is taken up for an owner's fittings.
+export function stateStep(c,list,z){
+ if(list.length)return 0
+ if(c.glass?.trophy==='dance')return z>c.end-2.48?.295:z>c.end-2.83?.15:0
+ return c.glass?.arch&&z>c.end-3?.18:0
+}
 function occupied(c,ship,x,z){
  if(abs(x-c.bed.x)<.53&&abs(z-c.bed.z)<1.1||abs(x-c.box.x)<.56&&abs(z-c.box.z)<.4)return true
  if(c.glass&&z>c.end-(ship?.hull==='swift'?.64:.53))return true
  if(!ship)return false
+ if(c.glass?.arch&&!ship.furniture?.length&&abs(abs(x)-1.766)<.272&&abs(z-c.end+3.147)<.274)return true
+ if(ship.hull==='liner'&&!ship.furniture?.length){
+  if(abs(x-.435)<1.01&&abs(z-c.end+.872)<.531||abs(x-.435)<.404&&abs(z-c.end+1.545)<.39)return true
+  if(abs(abs(x)-2.609)<.554&&abs(z-c.z-2.88)<1.58)return true
+  if(abs(abs(x)-2.087)<.257&&[1.007,4.22].some(v=>abs(z-c.z-v)<.257))return true
+ }
+ if(ship.hull==='frigate'&&abs(x-c.box.x+.788)<.51&&abs(z-c.end+.912)<.46)return true
  const base=cabinBase(ship),t=chartTable(c,base.furniture)
  return t&&abs(x-t.x)<t.w/2+.16+(abs(z-t.z+.23)<.49?t.chairs:0)&&abs(z-t.z)<t.d/2+.16||furnitureCollision(base,x,c.floor,z,.19)
 }
@@ -131,7 +156,7 @@ export function paceCabin(hull,q,dx,dz,open=false,ship){
    const shaft=abs(x-c.x)<c.w-.13
    if(z<c.z+.23&&(!shaft||!clear(x)))continue
    if(z<c.z+c.run-.18&&!shaft&&c.low&&abs(x-c.x)<c.w+.12)continue
-   const y=shaft?c.height(z):c.floor
+   const y=(shaft?c.height(z):c.floor)+stateStep(c,ship?.furniture||c.fitted,z)
    if(abs(q.y-y)>.45||abs(x)>c.f.width(z/c.f.half)-.38)continue
    if(shaft&&z<c.z+c.run-.15&&q.z>c.z+c.run-.15&&abs(q.x-c.x)>c.w)continue
    if(occupied(c,ship,x,z))continue
@@ -237,7 +262,7 @@ export function safeAboard(s,q){
    if(abs(x)>c.f.width(z/d.half)-.38||z<c.z+.23||z>c.end-.16)return
    const shaft=abs(x-c.x)<c.w-.13
    if(z<c.z+c.run-.18&&!shaft&&abs(x-c.x)<c.w+.12)return
-   const y=shaft?c.height(z):c.floor
+   const y=(shaft?c.height(z):c.floor)+stateStep(c,s.furniture||c.fitted,z)
    if(!occupied(c,s,x,z))consider(x,y,z)
   }
   inside(q.x,q.z)

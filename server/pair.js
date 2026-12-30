@@ -3,17 +3,25 @@
 // and walking away, disconnecting or being attacked frees both players at once.
 import {signAction} from './company.js'
 import {have,pay} from './goods.js'
-import {markAt} from '../shared/sites.js'
+import {markAt,toLocal} from '../shared/sites.js'
 import {available} from '../shared/wonders.js'
 import {roadThreat} from '../shared/marches.js'
 import {pairConfig,pairTarget,pairBarOpen,MAX_PAIR_WAIT} from '../shared/pair.js'
 
-const {hypot,min,floor}=Math
+const {hypot,min,max,floor,round}=Math
 
 function clearOffer(p){
  if(!p)return
  delete p.pair
  delete p._pairHp
+}
+
+function grantOnce(world,p,tale,good,tell){
+ if(!p||p.tales.includes(tale))return false
+ p.tales.push(tale)
+ p.goods[good]=(p.goods[good]||0)+1
+ tell?.(world,p)
+ return true
 }
 
 function eligible(world,p,site,mark,cfg,limit){
@@ -99,8 +107,13 @@ function startRace(world,host,guest,site,mark,cfg){
   return true
  }
  const beat=cfg.beat||18
+ const loc=toLocal(site,host.travel.x,host.travel.z)
+ // Put Cecil right abreast of the skiff bow on the open-water side so his tin tub
+ // is unmistakably in view from the rower's seat before the first stroke.
+ const sx=round((loc.x<5.2?max(5.1,loc.x+2.9):min(9.0,loc.x-2.9))*10)/10
+ const sz=round(max(24.5,min(31.5,loc.z+3.4))*10)/10
  host.course={site:site.id,mark:mark.id,start:now,until,x,z,boat:host.travel.row,solo:cfg.resident,beat}
- state[site.id+'.heat']={at:now,start:now,solo:cfg.resident,beat}
+ state[site.id+'.heat']={at:now,start:now,solo:cfg.resident,beat,sx,sz}
  world.emit({type:'site',only:host.id,id:host.id,site:site.id,mark:mark.id,sound:'bell-ship'})
  world.msg('Winnie drops her red handkerchief! Pull for the spar buoy against '+cfg.residentName+'!','bell-ship',host.id)
  return true
@@ -146,9 +159,67 @@ function startWitness(world,host,guest,site,mark,cfg,tell){
  return true
 }
 
+function startDuet(world,host,guest,site,mark,cfg,tell){
+ const w=world.w,now=w.time,until=now+cfg.secs,state=w.province.sites.state
+ delete host.pair;delete host.sign
+ host._pairHp=host.hp
+ const hq=host.travel
+ state[site.id+'.duet']={at:now,until,paired:!!guest,solo:guest?'':cfg.resident}
+ if(guest){
+  delete guest.pair;delete guest.sign
+  guest._pairHp=guest.hp
+  const gq=guest.travel
+  host.doing={k:'duet',x:hq.x,y:hq.y+.45,z:hq.z,yaw:hq.yaw,track:{site:site.id,mark:mark.id,start:now,until,pair:guest.id,role:0}}
+  guest.doing={k:'duet',x:gq.x,y:gq.y+.45,z:gq.z,yaw:gq.yaw,track:{site:site.id,mark:mark.id,start:now,until,pair:host.id,role:1}}
+  recordVisit(world,host,site,mark,tell)
+  recordVisit(world,guest,site,mark,tell)
+  const hb=grantOnce(world,host,'hive-duet-won','sugar',tell)
+  const gb=grantOnce(world,guest,'hive-duet-won','sugar',tell)
+  world.emit({type:'site',id:guest.id,site:site.id,mark:mark.id,chord:true,paired:true,partner:host.id})
+  world.msg('Across the clearing you and '+guest.name+' strike bass and treble on the same beat. All eleven hives rise into one golden chord'+(hb?', and Émile slides a cake of maple sugar into your pack.':'.'),'',host.id)
+  world.msg('You answer '+host.name+' from the treble boxes. All eleven hives lock into one golden chord and the swarm lifts overhead'+(gb?', and Émile slides a cake of maple sugar into your pack.':'.'),'',guest.id)
+  return true
+ }
+ host.doing={k:'duet',x:hq.x,y:hq.y+.45,z:hq.z,yaw:hq.yaw,track:{site:site.id,mark:mark.id,start:now,until,solo:cfg.resident,role:0}}
+ recordVisit(world,host,site,mark,tell)
+ world.emit({type:'site',only:host.id,id:host.id,site:site.id,mark:mark.id,chord:true,paired:false})
+ world.msg(cfg.residentName+' takes the treble boxes while you hold the bass. The four hives settle into a warm triad, though he says two visitors’ hands ring all eleven at once.','',host.id)
+ return true
+}
+
+function startSignal(world,host,guest,site,mark,cfg,tell){
+ const w=world.w,now=w.time,until=now+cfg.secs,state=w.province.sites.state
+ delete host.pair;delete host.sign
+ host._pairHp=host.hp
+ const hq=host.travel
+ state[site.id+'.signal']={at:now,until,paired:!!guest,solo:guest?'':cfg.resident}
+ if(guest){
+  delete guest.pair;delete guest.sign
+  guest._pairHp=guest.hp
+  const gq=guest.travel
+  host.doing={k:'signal',x:hq.x,y:hq.y+.45,z:hq.z,yaw:hq.yaw,track:{site:site.id,mark:mark.id,start:now,until,pair:guest.id,role:0}}
+  guest.doing={k:'signal',x:gq.x,y:gq.y+.45,z:gq.z,yaw:gq.yaw,track:{site:site.id,mark:mark.id,start:now,until,pair:host.id,role:1}}
+  recordVisit(world,host,site,mark,tell)
+  recordVisit(world,guest,site,mark,tell)
+  const hb=grantOnce(world,host,'inland-signal-won','oil',tell)
+  const gb=grantOnce(world,guest,'inland-signal-won','oil',tell)
+  world.emit({type:'site',id:guest.id,site:site.id,mark:mark.id,sound:'bell-ship',paired:true,partner:host.id})
+  world.msg('You flash the brass shutter while '+guest.name+' sights the pines and strikes the fog bell. Two answers blink back over the ridge and a steamer horn carries from the river'+(hb?'; Martin hands you a tin of beacon oil.':'.'),'',host.id)
+  world.msg('You sight the pines and strike the fog bell on '+host.name+'’s third flash. Two lights answer back above the trees and a distant steamer blows her horn'+(gb?'; Martin hands you a tin of beacon oil.':'.'),'',guest.id)
+  return true
+ }
+ host.doing={k:'signal',x:hq.x,y:hq.y+.45,z:hq.z,yaw:hq.yaw,track:{site:site.id,mark:mark.id,start:now,until,solo:cfg.resident,role:0}}
+ recordVisit(world,host,site,mark,tell)
+ world.emit({type:'site',only:host.id,id:host.id,site:site.id,mark:mark.id,sound:'bell-ship',paired:false})
+ world.msg(cfg.residentName+' takes the brass spyglass while you work the shutter. One faint glint answers through the pines, though he says a second hand on the fog bell brings the river steamers back on the horn.','',host.id)
+ return true
+}
+
 function startPaired(world,host,guest,site,mark,cfg,tell){
  if(cfg.kind==='race')return startRace(world,host,guest,site,mark,cfg)
  if(cfg.kind==='witness')return startWitness(world,host,guest,site,mark,cfg,tell)
+ if(cfg.kind==='duet')return startDuet(world,host,guest,site,mark,cfg,tell)
+ if(cfg.kind==='signal')return startSignal(world,host,guest,site,mark,cfg,tell)
  return startDance(world,host,guest,site,mark,cfg,tell)
 }
 
@@ -204,6 +275,8 @@ export function pairAction(world,p,site,mark,{fail,tell}){
  const soloText=cfg.solo.replace(/^./,c=>c.toLowerCase())
  const waitMsg=cfg.kind==='witness'?'Missus eyes the road for a witness. Waiting up to '+wait+' s, or press again to '+soloText+'.'
   :cfg.kind==='race'?'Waiting up to '+wait+' s for a rival skiff, or press again to '+soloText+'.'
+  :cfg.kind==='duet'?'Holding the bass hive. Waiting up to '+wait+' s for a second hand, or press again to '+soloText+'.'
+  :cfg.kind==='signal'?'Hand on the brass shutter. Waiting up to '+wait+' s for a lookout, or press again to '+soloText+'.'
   :'Waiting up to '+wait+' s for a partner, or press again to '+soloText+'.'
  world.msg(waitMsg,'',p.id)
  return true
@@ -218,6 +291,10 @@ export function leavePair(world,p,reason=''){
  if(track?.pair!=null){
   const otherId=track.pair
   delete p.doing;delete p._pairHp
+  if(k==='duet'||k==='signal'){
+   const st=world.w?.province?.sites?.state?.[track.site+'.'+k]
+   if(st&&st.until>world.w.time)st.until=world.w.time
+  }
   const other=world.active.get(otherId)
   if(other?.doing?.track?.pair===p.id){
    delete other.doing;delete other._pairHp
@@ -225,6 +302,14 @@ export function leavePair(world,p,reason=''){
     if(reason==='disconnect')world.msg(p.name+' left the bar.','',other.id)
     else if(reason==='attack')world.msg('Court breaks up.','',other.id)
     else if(reason==='walk'||reason==='step')world.msg(p.name+' stepped away from the bar.','',other.id)
+   }else if(k==='duet'){
+    if(reason==='disconnect')world.msg(p.name+' left the hives.','',other.id)
+    else if(reason==='attack')world.msg('The hives quiet down.','',other.id)
+    else if(reason==='walk'||reason==='step')world.msg(p.name+' stepped away from the hives.','',other.id)
+   }else if(k==='signal'){
+    if(reason==='disconnect')world.msg(p.name+' left the watch.','',other.id)
+    else if(reason==='attack')world.msg('The signal watch breaks off.','',other.id)
+    else if(reason==='walk'||reason==='step')world.msg(p.name+' stepped off watch.','',other.id)
    }else{
     if(reason==='disconnect')world.msg(p.name+' left the floor.','',other.id)
     else if(reason==='attack')world.msg('The dance breaks off.','',other.id)
@@ -233,7 +318,13 @@ export function leavePair(world,p,reason=''){
   }
   return
  }
- if(track?.solo){delete p.doing;delete p._pairHp}
+ if(track?.solo){
+  if(k==='duet'||k==='signal'){
+   const st=world.w?.province?.sites?.state?.[track.site+'.'+k]
+   if(st&&st.until>world.w.time)st.until=world.w.time
+  }
+  delete p.doing;delete p._pairHp
+ }
  const course=p.course
  if(course?.pair!=null){
   const otherId=course.pair
@@ -288,10 +379,11 @@ export function tickPair(world,tell,onCourse){
    const down=p.down||p.hp<=0
    const abandoned=!q||q.row!==c.boat||q.seat||p.flight||p.soar||hypot(q.x-c.x,q.z-c.z)>130
    const expired=c.until!=null&&now>=c.until
+   const partnerGone=c.pair!=null&&world.active.get(c.pair)?.course?.pair!==p.id
    if(injured||threatened||down)leavePair(world,p,'attack')
    else if(abandoned)leavePair(world,p,'walk')
    else if(expired)leavePair(world,p,'timeout')
-   else onCourse?.(world,p,tell)
+   else if(onCourse)onCourse(world,p,tell)
   }
  }
 }

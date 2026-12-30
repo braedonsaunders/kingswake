@@ -318,10 +318,11 @@ function below(s,i,q,o){
   place=d.places.filter(a=>a.kind==='sleep')[hands-i-1]
   if(!place){q.hidden=true;q.below=true;return}
  }else if(i===hands-1&&(o.supper||o.steam))place=d.places.find(a=>a.kind==='cook'||a.kind==='stoke')
- else if(i===hands-2&&o.supper)place=d.places.find(a=>a.kind==='sit')
+ else if(o.supper&&i>=2&&i<=hands-2)place=d.places.filter(a=>a.kind==='sit')[hands-i-2]
  if(!place)return
  q.x=place.x;q.z=place.z;q.y=place.kind==='sleep'?place.y:d.y
- q.yaw=place.kind==='sit'?PI/2:-place.yaw;q.walk=0;q.below=true;q.lower=true;q.wet=false
+ q.yaw=-place.yaw;q.walk=0;q.below=true;q.lower=true;q.wet=false
+ q.hammock=place.place.startsWith('hammock')
  q.job=place.kind==='sleep'?'nap':place.kind==='sit'?'eat':place.kind==='cook'?'cook':'stoke'
  if(place.kind==='sleep'||place.kind==='sit')return
  // A run from the galley to the companion with the mess trays, and

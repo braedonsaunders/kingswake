@@ -1,3 +1,4 @@
+import {shoreKind} from './shore.js'
 import {at,field,seedAt} from './field.js'
 export {field,seedAt}
 import {caveClear} from './caves/index.js'
@@ -205,16 +206,35 @@ export function groveCell(chart,i,j,within){
    else if(stand==='boulder_field')p*=1-.28*str
    else if(stand==='hemlock_dark')p=p*(1+.32*str)+.1*str
   }
+  // Roots find a footing in cracks almost at the water. Bare points
+  // have a few old pines, while the bays close over with cedar.
+  const edgeM=pool===null&&y<6&&near>5&&(kind===0||kind===7||kind===8)?c.lakeEdge?.(x,z)??36:36
+  const shore=edgeM<19?shoreKind(c,x,z):null
+  const ledge=shore!==null&&shore<2
+  if(ledge){
+   bank=max(bank,min(1,(y-.17)*1.65))
+   const wood=min(1,max(0,(edgeM-5)*.14))
+   p=max(p,(kind===8?.095+.38*wood:.21+.4*wood)+.62*(cover-.29))
+  }
   if(chance<bank*min(.94,max(0,p))+m[1]*.006){
    if(nearSite&&lean(chart,x,z)>1.9)return null
    const hill=w.tall>15.5&&shut>.6&&m[0]>.6
    const drowned=m[1]>.6&&chance>bank*p
-   const form=drowned?13:choose(c,x,z,kind,near,hill,at(i+78,j-98),stand,str)
+   const roll=at(i+78,j-98)
+   const edgeTree=ledge&&at(i+33,j-7)<min(.94,(19-edgeM)*.095)*(stand==='pine_rock'?1:1-str*.85)
+   const form=drowned?13:edgeTree?(roll<.18?1:roll<(y<.9?.63:.36)?11:roll<.83?4:0):choose(c,x,z,kind,near,hill,roll,stand,str)
    const growth=.35+.65*min(1,v*1.16)
-   const site=(kind===8?.5:kind===3||kind===4?.38:kind===7?.36:kind===10?.42:kind===2?.7:1)*(.62+.5*min(1,w.tall/22))
+   const site=(kind===8?(edgeTree?.88:.5):kind===3||kind===4?.38:kind===7?.36:kind===10?.42:kind===2?.7:1)*(.62+.5*min(1,w.tall/22))
    const standScale=stand==='sugar_bush'?1+.14*str:stand==='hemlock_dark'?1+.15*str:stand==='cedar_swamp'?1-.12*str:stand==='burn'?(form===13?.82+.22*v:.58+.25*v):1
    const s=tall[form]*growth*(.77+.44*cover)*(.78+.22*bank)*(form===14?1.05:min(1.12,site))*standScale
-   return {id,type:'tree',name:treeNames[form],x,y,z,s,angle,height:15*s,radius:max(.05,stout[form]*s),form,stand:str>.35?stand:''}
+   // The photographs and the live tree share a bend along local X.
+   // Turn it downhill. Paper birch and young pine bend the other way.
+   let yaw=angle
+   if(edgeTree){
+    const dx=y-chart.height(x+.8,z),dz=y-chart.height(x,z+.8)
+    yaw=(Math.atan2(-dz,dx)+(form===1||form===0?Math.PI:0)+(angle-3.14)*.27+2*Math.PI)%(2*Math.PI)
+   }
+   return {id,type:'tree',name:treeNames[form],x,y,z,s,angle:yaw,height:15*s,radius:max(.05,stout[form]*s),form,stand:str>.35?stand:''}
   }
   const shelf=field(x*.041,z*.046+83)
   let stony=m[0]*.7+m[8]*.6+m[9]*.03+m[2]*.25+m[7]*.6+m[10]*.3+edge*.9+m[6]*.12
@@ -222,9 +242,9 @@ export function groveCell(chart,i,j,within){
   else if(stand==='pine_rock')stony+=.75*str
   else if(stand==='sugar_bush'||stand==='beaver_meadow'||stand==='cedar_swamp')stony*=1-.45*str
   if(at(i-19,j)<(.18+shelf*.44)*min(stand==='boulder_field'?2.2:1.2,stony)+(1-bank)*.32*(1-min(1,m[1]+m[2]+m[3]+m[4]+m[9]*.96))){
-   if(lean(chart,x,z)>1)return null
-   const s=(.37+1.76*v*v)*(.6+.93*shelf)*(stand==='boulder_field'?1+.36*str:1)
-   return {id,type:'rock',name:'Shield granite',x,y,z,s,angle,height:s*(.42+.5*at(j,i+5)),radius:s*.78,form:seed%3,stand:str>.35?stand:''}
+   if((ledge&&v<(shore===0?.62:.36))||lean(chart,x,z)>1)return null
+   const s=(ledge?1.23+1.43*v*v:.37+1.76*v*v)*(.6+.93*shelf)*(stand==='boulder_field'?1+.36*str:1)
+   return {id,type:'rock',name:'Shield granite',x,y,z,s,angle,height:s*(ledge?.32+.33*at(j,i+5):.42+.5*at(j,i+5)),radius:s*.78,form:seed%3,stand:str>.35?stand:''}
   }
   return null
  }

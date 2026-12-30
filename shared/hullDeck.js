@@ -7,6 +7,7 @@ const ease=(t,a,b)=>{const k=min(1,max(0,(t-a)/(b-a)));return k*k*(3-2*k)}
 // Each ship has her own break of deck. Height of the castle, centre of
 // the port stair, centre of the companion and boarding station along the rail.
 const breaks={
+ dreadnought:[2.65,-1.68,3.46,5.34],
  swift:[1.04,-.69,.66,.08],mackinaw:[.94,-.86,.62,-1.12],
  heron:[1.03,-.72,.71,-.3],schooner:[1.07,-.78,.78,1.23],
  scow:[.84,-1.26,1.27,0],trader:[1.75,-1.23,1.23,1.75],
@@ -33,6 +34,7 @@ export function form(hull){
 // Distance down to the sole and length of the companion. A shallow boat
 // borrows some of her headroom from the hood above the quarterdeck.
 const flights={
+ dreadnought:[.47,.93],
  swift:[.764,.88],mackinaw:[.86,.91],heron:[.79,.92],schooner:[.71,.84],
  scow:[1.14,1.32],trader:[.47,.84],barge:[1.25,1.44],longbarge:[1.17,1.46],
  gunscow:[1.17,1.36],brig:[.53,.78],crown:[.43,.83],frigate:[.42,.79],
@@ -285,7 +287,7 @@ export function lowerDeck(hull){
  const places=[],add=(place,x,z,yaw,kind,up=0)=>places.push({place,x,y:y+up,z,yaw,kind})
  add('landing',x,foot+dir*.58,dir===1?Math.PI:0,'stand')
  add('hammock',-side,fore+1.13,0,'sleep',.77)
- if(aft-fore>6.35)add('hammock2',-side,fore+3.35,0,'sleep',.77)
+ if(aft-fore>6.35&&hull!=='crown')add('hammock2',-side,fore+3.35,0,'sleep',.77)
  if(w>1.23)add('mess',side,fore+1.14,-Math.PI/2,'sit',.45)
  if(aft-fore>4.7)add('galley',-lane+.13,aft-1,-Math.PI/2,hulls[hull].steam?'stoke':'cook')
  const screens=[]
@@ -294,25 +296,34 @@ export function lowerDeck(hull){
   if(aft-fore>8.2)screens.push(aft-2.35)
  }
  const mess=w>2.4&&screens.length?{x:w-1.65,z:screens[0]-.53}:null
+ const slings=[]
+ if(hull==='frigate')for(const e of [-1,1]){
+  const x=e*1.54,z=fore+6.89
+  slings.push({x,z})
+  add('watch'+e,x-e*.602,z,e*Math.PI/2,'sit',.46)
+ }
  const rooms=[]
  if(hull==='liner')for(const e of [-1,1]){
   const x=e*(w-.98),z=fore+6.23
   rooms.push({x,z,e})
-  add('cabin'+e,x,z-e*.91,e===1?Math.PI:0,'sleep',.61)
+  add('cabin'+e,x+.295*e,z-e*.91,e===1?Math.PI:0,'sleep',.61)
   add('saloon'+e,x,fore+10.11,Math.PI,'sit',.49)
  }
  const clear=(u,v)=>{
   if(abs(u)>.61&&screens.some(z=>abs(z-v)<.22)||mess&&abs(u-mess.x)<.57&&abs(v-mess.z)<.6)return false
+  if(hull==='crown'&&abs(u+1.317)<.516&&abs(v-fore-4.393)<1.11)return false
+  if(hull==='crown'&&abs(u-1.596)<.712&&abs(v-fore-4.81)<1.103)return false
+  if(slings.some(p=>abs(u-p.x)<.89&&abs(v-p.z)<1.34))return false
   for(const {x,z,e} of rooms){
    const across=(v-z)*e
    if(abs(x-u)<1.17&&across> -2.43&&across<.51){
-    if(across<-.61||across>.12||abs(x-u)<.91)return false
+    if(across>.12||across< -2.032||abs(x-u)<.39||across<-.61&&abs(x-u)>.714)return false
    }
    if(abs(x-u)<.77&&abs(v-fore-10.94)<1.34)return false
   }
   return true
  }
- const plan={y,w,start,end,x,z,run,dir,top,foot,lip,fore,aft,lane,height,places,screens,mess,rooms,clear}
+ const plan={y,w,start,end,x,z,run,dir,top,foot,lip,fore,aft,lane,height,places,screens,mess,rooms,slings,clear}
  holds.set(hull,plan)
  return plan
 }

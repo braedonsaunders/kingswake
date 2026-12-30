@@ -147,3 +147,20 @@ test('The last handhold on every sailing hull is within reach before the watch c
   assert.ok(Math.abs(track.stay[1][1]-peak-1.61)<.06,hull)
  }
 })
+test('Goshawk crews face the slung tables and Northern Star uses her passenger berths',()=>{
+ for(const hull of ['frigate','liner']){
+  const s=ship(hull,1),d=lowerDeck(hull),seats=d.places.filter(a=>a.kind==='sit')
+  const supper=Array.from({length:9},(_,i)=>shipLife(s,1270,i))
+  const night=Array.from({length:9},(_,i)=>shipLife(s,1900,i))
+  for(const a of seats){
+   const q=supper.find(p=>p.job==='eat'&&p.x===a.x&&p.z===a.z)
+   assert.ok(q,a.place)
+   assert.equal(q.yaw,-a.yaw)
+  }
+  for(const a of d.places.filter(p=>p.kind==='sleep')){
+   const q=night.find(p=>p.job==='nap'&&distance(a,p)<.01)
+   assert.ok(q,a.place)
+   assert.equal(q.hammock,a.place.startsWith('hammock'))
+  }
+ }
+})
