@@ -861,7 +861,7 @@ export async function crossing(g,view,api){
    const head=p.tool==='shovel'?brush.name+' · '+(brush.hint||(brush.r*2).toFixed(2)+' m'):(p.tool==='pick'?'Iron pick':'Crank borer')+' · Grade '+miningGrade(skill)
    const grade=p.tool==='shovel'&&strokes[g.stroke].level,level=grade?g.gradeAt():undefined
    const ask=fill=>digCheck({atlas:chart,v,q,skill,tool:p.tool,stroke:g.stroke,width:g.width,level,fill,earthCount:g.earth?.length||0,people:g.players||[],me:p.id})
-   let d=ask(false)
+   let d=p.tool==='shovel'&&brush.water?{ok:true}:ask(false)
    // Below the grade it is a fill that is wanted, and over a hole there may be
    // no ground within reach at all.
    if(grade&&(d.reason==='grade'||!d.hit)){const up=ask(true);if(up.ok||!d.hit)d=up}
@@ -873,6 +873,12 @@ export async function crossing(g,view,api){
    const at=g.gradeAt(),set=pad.on?cap(stickName(buttonNames[pad.map.scope])):'<kbd>X</kbd>'
    prompt+='<br>'+(at===undefined?'Height follows your feet &nbsp; '+set+' Set height'
     :'Height set at '+at.toFixed(1)+' m &nbsp; '+(pad.on?cap(buttonNames[pad.map.map])+' '+cap(buttonNames[pad.map.quests]):'<kbd>[</kbd> <kbd>]</kbd>')+' Change &nbsp; '+set+' Follow feet')
+  }
+  if(v.mine)for(const leak of v.mine.leaks){
+   if(leak.closed||leak.sealed||Math.hypot(q.x-leak.x,q.y+1-leak.y,q.z-leak.z)>12)continue
+   prompt+='<br>'+(leak.wait>0?'Seeping · '+Math.ceil(leak.wait)+' s to flood':'Flooding')+' · Fit a plank dam or get out'
+   if(g.clock>(g.mineDrip||0)){g.mineDrip=g.clock+.82;g.sound.play('plop',.66)}
+   break
   }
   for(const fuse of v.fuses||[]){
    const h=fuse.hit,r=Math.hypot(q.x-h.x,q.y+1-h.y,q.z-h.z)
