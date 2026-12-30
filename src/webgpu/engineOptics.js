@@ -264,9 +264,9 @@ function shower(u){
    const centre=fract(vec2(i.mul(.7548777),i.mul(.5698403))).mul(2).sub(1)
    const fall=u.spray.y.pow2().mul(seed,.076).min(.04)
    const q=positionGeometry.xy.mul(1.23).sub(.16)
-   const extent=vec2(screenSize.y.div(screenSize.x),1.16).mul(seed.mul(.021).add(.006))
+   const extent=vec2(screenSize.y.div(screenSize.x),2.3).mul(seed.mul(.005).add(.002))
    pos.assign(centre.add(q.mul(extent)).sub(vec2(0,fall)))
-   u.bead.assign(vec3(q.x,q.y.negate(),seed.mul(.45).add(.38)))
+   u.bead.assign(vec3(q.x,q.y.negate(),seed.mul(.27).add(.16)))
   })
   return vec4(pos,0,1)
  })()
@@ -289,7 +289,7 @@ function grade(t,bloom,meter,levels,u,low,portrait,depth,viewZ){
  If(u.bead.z.greaterThan(0),()=>{
   const q=u.bead.xy
   const bead=smoothstep(.54,1.05,q.dot(q)).oneMinus().mul(u.spray.x,u.bead.z)
-  const bent=sample(t,st.sub(q.mul(.013))).rgb.add(q.y.max(0).pow2().mul(.18))
+  const bent=sample(t,st.sub(q.mul(.004))).rgb.add(q.y.max(0).pow2().mul(.055))
   c.assign(mix(c,bent,bead))
  })
  if(low){
