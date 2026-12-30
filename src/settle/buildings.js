@@ -82,6 +82,27 @@ function scaleCol(col,f){
  const bl=min(255,max(0,round((col&255)*f)))
  return (r<<16)|(g<<8)|bl
 }
+function boardTone(col,k,warm){
+ const r=min(255,max(0,round(((col>>16)&255)*(k+(warm>0?warm*.055:warm*.025)))))
+ const g=min(255,max(0,round(((col>>8)&255)*(k+warm*.015))))
+ const bl=min(255,max(0,round((col&255)*(k-(warm>0?warm*.035:-warm*.045)))))
+ return (r<<16)|(g<<8)|bl
+}
+function plankRuns(p,q,row,seed){
+ if(q-p<=2.9)return [[p,q,0]]
+ const out=[],len=2.35+1.15*hash(row*13+7,seed)
+ const off=hash(row*29+3,seed)*len
+ let x=p,idx=0
+ const first=p+(len-off)
+ if(first>p+.55&&first<q-.55){out.push([p,first-.014,idx++]);x=first}
+ while(x<q-.05){
+  const seg=2.25+1.35*hash(row*37+idx*11,seed)
+  const nx=x+seg<q-.45?x+seg:q
+  out.push([x,nx-(nx<q?.014:0),idx++])
+  x=nx
+ }
+ return out
+}
 function varyTints(col){
  const c=liftWall(col)
  return [c,scaleCol(c,.93),scaleCol(c,1.07),scaleCol(c,.88)]
@@ -451,9 +472,13 @@ function buildWall(at,L,h,depth,style,opts){
     if(style==='log'){
      log(at,[p,y,depth],[q,y,depth],r*(.96+.08*hash(j,p+seed)),{tint:c,sides:7})
     }else{
-     at.box('oak',c,(p+q)/2,y-step*.46,depth,q-p,step*.86,.24,.84+.1*hash(j,seed))
+     const damp=y<yStart+.9?.82+.18*(y-yStart)/.9:1,eave=y>h-.42?.90:1
+     for(const [u,v,bi] of plankRuns(p,q,j,seed)){
+      const bc=boardTone(tints[(j*3+bi*5+seed)%tints.length],(.86+.24*hash(j*19+bi*7,seed))*damp*eave,(hash(j*41+bi*13,seed)-.5)*2.2)
+      at.box('oak',bc,(u+v)/2,y-step*.46,depth,v-u,step*.86,.24,.78+.18*hash(j*17+bi*3,seed))
+     }
      // Recessed lime chinking line
-     at.box('lime',0xc9beaa,(p+q)/2,y-step*.5,depth,max(.05,q-p-.04),step*.16,.2,.72)
+     at.box('lime',0xc9beaa,(p+q)/2,y-step*.5,depth,max(.05,q-p-.04),step*.16,.2,.68+.08*hash(j,seed))
     }
    }
   }
@@ -492,15 +517,23 @@ function buildWall(at,L,h,depth,style,opts){
  if(style==='batten'){
   const n=max(6,round(L/.38)),bw=L/n
   for(let i=0;i<n;i++){
-   const x=-L/2+(i+.5)*bw,c=tints[(i*5+seed)%tints.length],sh=.78+.2*hash(i,seed)
+   const x=-L/2+(i+.5)*bw,sh=.74+.26*hash(i,seed)
+   const c=boardTone(tints[(i*5+seed)%tints.length],.85+.28*hash(i*17+3,seed),(hash(i*31+9,seed)-.5)*2.2)
    let segs=[[yStart,h]]
    for(const o of holes)if(x+bw*.45>o.at-o.w/2&&x-bw*.45<o.at+o.w/2){
     segs=segs.flatMap(([u,v])=>[[u,min(v,o.y0)],[max(u,o.y1),v]].filter(([a,b])=>b-a>.06))
    }
    for(const [u,v] of segs){
-    at.box('oak',c,x,u,depth,bw-.01,v-u,.2,.9*sh)
+    const cut=yStart+.72
+    if(u<cut&&v>cut+.4){
+     const wc=boardTone(c,.85,-.35)
+     at.box('oak',wc,x,u,depth,bw-.01,cut-u,.2,.84*sh)
+     at.box('oak',c,x,cut,depth,bw-.01,v-cut,.2,.92*sh)
+    }else{
+     at.box('oak',c,x,u,depth,bw-.01,v-u,.2,.92*sh)
+    }
     // Raised vertical batten strip on seam
-    if(i>0)at.box('oak',c,x-bw/2,u,depth+.11,.055,v-u,.035,sh*.95)
+    if(i>0)at.box('oak',boardTone(c,.92,0),x-bw/2,u,depth+.11,.055,v-u,.035,sh*.95)
    }
   }
   // Horizontal sill, plate & corner boards
@@ -516,10 +549,15 @@ function buildWall(at,L,h,depth,style,opts){
   for(const o of holes)if(y+sh*.5>o.y0&&y+sh*.5<o.y1){
    runs=runs.flatMap(([p,q])=>[[p,min(q,o.at-o.w/2)],[max(p,o.at+o.w/2),q]].filter(([u,v])=>v-u>.06))
   }
+  const damp=y<yStart+.85?.84+.16*(y-yStart)/.85:1,eave=y>h-.40?.91:1
   for(const [p,q] of runs){
-   at.box('oak',cc,(p+q)/2,y,depth,q-p,sh+.012,.22,k)
-   at.face('oak',cc,[p,y,depth+.135],[q,y,depth+.135],[q,y+sh,depth+.105],[p,y+sh,depth+.105],k)
-   at.face('oak',cc,[p,y-.012,depth+.105],[q,y-.012,depth+.105],[q,y,depth+.135],[p,y,depth+.135],k*.52)
+   for(const [u,v,bi] of plankRuns(p,q,j,seed)){
+    const bc=boardTone(tints[(j*3+bi*5+seed)%tints.length],(.88+.22*hash(j*23+bi*11,seed))*damp*eave,(hash(j*43+bi*7,seed)-.5)*2)
+    const bk=k*(.88+.18*hash(j*13+bi*5,seed))
+    at.box('oak',bc,(u+v)/2,y,depth,v-u,sh+.012,.22,bk)
+    at.face('oak',bc,[u,y,depth+.135],[v,y,depth+.135],[v,y+sh,depth+.105],[u,y+sh,depth+.105],bk)
+    at.face('oak',bc,[u,y-.012,depth+.105],[v,y-.012,depth+.105],[v,y,depth+.135],[u,y,depth+.135],bk*.52)
+   }
   }
  }
  if(yStart>0)at.box('oak',trim,0,yStart-.02,depth+.04,L+.12,.09,.28,.88)

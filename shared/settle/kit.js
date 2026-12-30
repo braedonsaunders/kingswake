@@ -900,7 +900,7 @@ function intention(site,person,hour,wet){
  // Guarantee ~1/3 of residents are outdoors on the main street / in talking pairs by day.
  let streetPick=null
  const folk=site.settle?.people||[]
- if(!wet&&hour>=7&&hour<19&&folk.length>=3&&rawSpot.indoors&&!(person.trade&&typeof person.trade==='object')){
+ if(!wet&&hour>=7&&hour<19&&folk.length>=3&&rawSpot.indoors&&!(person.trade&&typeof person.trade==='object')&&!person.stayIn){
   const sSpots=streetSpots(site)
   if(sSpots.length){
    const blockIdx=floor(hour/2)+seedOf(site.id||'s')
@@ -913,7 +913,7 @@ function intention(site,person,hour,wet){
     if(fday){let fi=fday.length-1;for(let j=0;j<fday.length;j++)if(fday[j][0]<=hour)fi=j;ft=fday[fi][1]}
     const fs=stationSpot(site,fp,ft,hour,false)
     if(!fs.indoors&&!fs.hidden)alreadyOut++
-    else if(!(fp.trade&&typeof fp.trade==='object'))eligible.push(fp)
+    else if(!(fp.trade&&typeof fp.trade==='object')&&!fp.stayIn)eligible.push(fp)
    }
    const minPair=folk.length>=6?2:0
    const need=max(minPair,wantOut-alreadyOut)
