@@ -171,7 +171,7 @@ export function company(root,s,k,deck,detail,wheel){
   makeRoom(s.hull,watch,players)
   companyLife(s,t,watch,o)
   folk.forEach((p,i)=>{
-   const g=p.group,q=watch[i]
+   const g=p.group,q=watch[i],previous=g.visible&&p.last
    p.last=q
    if(guns&&(p.gun||q?.track?.gunner)){
     const gun=p.gun??=guns.find(a=>a.bank===q.track.bank&&a.i===q.track.gun)
@@ -182,12 +182,21 @@ export function company(root,s,k,deck,detail,wheel){
    }
    g.visible=g.matrixWorldAutoUpdate=!!q&&!q.hidden&&(!q.below||belowVisible)&&!blocksSight(list?.sight,q.x,q.z)
    if(!g.visible)return
-   g.position.set(q.x,q.y,q.z)
-   const yaw=p.path.px==null?q.yaw:g.rotation.y+wrap(q.yaw-g.rotation.y)*(1-Math.exp(-stepDt*9))
+   const near=previous&&far<40&&stepDt<.4
+   if(near&&previous.job!==q.job)takePose(p)
+   if(!near)p.ease=0
+   const v=g.position
+   // A change of job at the rail, or a step aside for the captain,
+   // must move the boots as well as the shoulders.
+   const gap=near?v.distanceTo(q):0,stride=stepDt*2.6
+   const step=gap>stride+.005&&gap<1.75
+   if(step)v.lerp(q,stride/gap)
+   else v.set(q.x,q.y,q.z)
+   const yaw=!previous?q.yaw:g.rotation.y+wrap(q.yaw-g.rotation.y)*(1-Math.exp(-stepDt*9))
    g.rotation.set(roll*.4*sin(yaw),yaw,-roll*.4*cos(yaw),'YXZ')
-   p.path.x=q.x;p.path.z=q.z;p.path.yaw=-yaw
+   p.path.x=v.x;p.path.z=v.z;p.path.yaw=-yaw
    p.actor.act=(q.job==='nap'||q.job==='doze')?'sleep':null
-   p.update(t,q.walk,0,false,p.actor,t,null,p.path)
+   p.update(t,step?.61:q.walk,0,false,p.actor,t,null,p.path)
    if(far<40&&(p.wet!==q.wet||p.cabin!==!!q.cabin))dressForDeck(p,q.wet,foe,!!q.cabin)
    // The head already casts the cap's shadow. Tiny fittings should
    // not cost another set of shadow draws for a whole harbour.
@@ -208,8 +217,27 @@ export function company(root,s,k,deck,detail,wheel){
     p.bones.head.rotation.y=lerp(p.bones.head.rotation.y,clamp(wrap(q.look-yaw),-.95,.95),up)
     p.bones.head.rotation.x=lerp(p.bones.head.rotation.x,q.cabin?.12:0,up)
    }
+   if(p.ease)blendPose(p,stepDt)
   })
  }}
+}
+
+// Save a pose only at a change of occupation. The joints move through
+// the shortest arc even when a hand turns round or stands up from a seat.
+function takePose(p){
+ const b=p.bones
+ p.from??=[b.hips,b.chest,b.head,...sides.flatMap(e=>['arm','elbow','hand','curl','tip','thigh','calf','foot'].map(k=>b[k+e]))]
+  .filter(Boolean).map(bone=>({bone,rotation:new T.Quaternion()}))
+ for(const a of p.from)a.rotation.copy(a.bone.quaternion)
+ p.seat??=new T.Vector3()
+ p.seat.copy(b.hips.position)
+ p.ease=1
+}
+function blendPose(p,dt){
+ p.ease=Math.max(0,p.ease-dt*3)
+ const u=smoothstep(p.ease,0,1)
+ for(const a of p.from)a.bone.quaternion.slerp(a.rotation,u)
+ p.bones.hips.position.lerp(p.seat,u)
 }
 // Where a friend stands who is not steering: to one side of the wheel, and then the other.
 export const berth=(i,half,width)=>[(i%2?-1:1)*min(1.45,width(.72)-.55),.95-(i>>1)*1.1]
