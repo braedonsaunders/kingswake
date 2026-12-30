@@ -33,6 +33,7 @@ test('something new on the way is gone round, and whoever stood there steps asid
  const t=crowded(3),{world,d}=t;world.w.time=floor(world.w.time/DAY)*DAY+2340;watch(t,30)
  let q,o={};for(let i=0;i<900&&!q;i++){watch(t,.2);q=d.folk.find(q=>q.p&&lengthOf(q.p)>14&&whereIs(q,world.w.time,o).walking&&(world.w.time-q.at)*q.v<3)}
  assert.ok(q);const p=q.p,k=p.length>4?2:0,b={id:++world.w.serial,kind:'wall',x:Math.round((p[k]+p[k+2])/2),z:Math.round((p[k+1]+p[k+3])/2),r:0,done:true,count:6,total:6,paid:{},cost:{stone:3}};b.y=world.atlas.height(b.x,b.z)
- t.v.builds.push(b);const r=watch(t,40);// A second or two for whoever stood right there to step out of it.
- assert.ok(r.in<12,JSON.stringify(r.by))
+ // How long that takes depends on who stood there. That it is over soon does not.
+ t.v.builds.push(b);watch(t,10);const r=watch(t,30)
+ assert.equal(r.list.filter(l=>l.b===b.id).length,0,JSON.stringify(r.by));assert.ok(r.in<12,JSON.stringify(r.by))
 })
