@@ -210,6 +210,22 @@ export function* marketGoods(m,q,chart){
  }
 }
 
+// The trees carry two strings of oil lamps. Hang them low enough to
+// light faces on both sides of the band and between the market awnings.
+function festoon(g,q,chart,z){
+ const height=x=>chart.height(q.x+x,q.z+z)
+ const left=height(-19)+5.3,right=height(19)+5.3
+ const at=i=>{
+  const t=i/8
+  return [38*t-19,left+(right-left)*t-4.6*t*(1-t),z]
+ }
+ for(let i=1;i<=8;i++){
+  const p=at(i)
+  g.beam('plain',iron,at(i-1),p,.034)
+  if(i%2)g.lamp(...p,1.72,{glow:5.5})
+ }
+}
+
 export function* streets(m,s,chart){
  for(const t of s.terrace)if(!t.plot.gone){
   const g=m.at(t.x,0,0)
@@ -318,7 +334,21 @@ export function* streets(m,s,chart){
    lamp(g,x,y,z)
    g.put('bench',x-side*2,y,z,-side*PI/2)
   }
+  if(!park)for(const side of sides){
+   festoon(g,q,chart,side*6)
+   yield
+  }
   if(q.ward===0){
+   for(const x of [-9.5,-5.8,5.8,9.5]){
+    const z=-12,y=chart.height(q.x+x,q.z+z)+.065
+    g.put('roundtable',x,y,z,0,1.02)
+    g.put('jug',x,y+.98,z)
+    for(const side of sides){
+     g.put('chair',x,y,z+side,side>0?PI:0,.96)
+     g.put('goblet',x,y+.99,z+.37*side)
+    }
+   }
+   yield
    const centre=g.at(0,chart.height(q.x,q.z),0)
    for(let i=0;i<4;i++)centre.round('stone',cap,0,i*.22-.45,0,2.22-i*.26,.67,2.22-i*.26,12)
    centre.round('marble',lime,0,.88,0,1.22,1.68,.86,12)
