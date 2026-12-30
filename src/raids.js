@@ -94,8 +94,8 @@ export function makeRaids(g){
    g.sound?.play(['gull','bell-alarm','wood','horn','bell-alarm','horn','victory'][m.stage],.8)
    return g.places.say(a.sign,f.name+' · '+a.hint,{kind:h.name,note:'Town book · Factions',time:8,now:true})
   }
-  if(m.ev==='wall')return g.places.say(m.ladder?'Ladder going up':'The fuse is lit','Hit the carrier at the wall.',{kind:h.name,urgent:true,time:4,now:true})
-  if(m.ev==='blast'||m.ev==='burn'){g.sound?.play('horn',.8);return g.note?.(m.ev==='burn'?'Their supplies have burned.':'They are through the wall!')}
+  if(m.ev==='wall')return g.places.say(m.ram?'Ram at the wall':m.ladder?'Ladder going up':'The fuse is lit','Hit the carrier at the wall.',{kind:h.name,urgent:true,time:4,now:true})
+  if(m.ev==='blast'||m.ev==='burn'){g.sound?.play(m.ram?'wood':'horn',.8);return g.note?.(m.ev==='burn'?'Their supplies have burned.':'They are through the wall!')}
   if(m.ev==='peace')return g.note?.('A day of peace with '+f.name)
   if(f&&f.id!=='grubb'){
    const words={sight:'Their boat is heading for the landing.',late:'They are almost ashore.',far:'Their boat is coming.',land:'Hear their terms on the shore.',war:'They are after the store.',yield:'Their leader has yielded.',won:'They left their flag.',sunk:'Their boat went under.',spilt:'The sacks are in the water.',paid:'They took the crowns and turned back.',bluff:'They believe you. They are leaving.',away:'Stop the boat. They have '+m.took+'.',lost:'They took '+m.took+'.',some:'They took '+m.took+'.'}

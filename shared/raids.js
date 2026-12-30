@@ -101,6 +101,6 @@ export const assaults=[
  {name:'The scaling party',sign:'A ladder against the board',hint:'Stop the climber at the wall before the ladder goes up.',crew:['duelist','outrider','bandit','archer','duelist','bandit','vanguard']},
  {name:'The powder boat',sign:'A powder keg with a cold fuse',hint:'Hit the sapper before the fuse burns down. A breach lets the raiders through.',crew:['mauler','bandit','bandit','musketeer','vanguard','duelist','bandit']},
  {name:'The firing line',sign:'A musket ball in the wood',hint:'Break their sight line. Rush the guns while they reload.',crew:['musketeer','bandit','musketeer','vanguard','bandit','musketeer','duelist']},
- {name:'The siege',sign:'A strip of scorched tent cloth',hint:'Go to their camp after dark. Burn the supplies before they sail.',crew:['vanguard','bandit','mauler','bandit','musketeer','duelist','bandit']},
+ {name:'The siege',sign:'A strip of scorched tent cloth',hint:'Burn their camp after dark or stop the ram at the wall.',crew:['vanguard','bandit','mauler','bandit','musketeer','duelist','bandit']},
  {name:'The last word',sign:'The captain’s own colours',hint:'Defeat the leader to end the siege. The camps will still stand.',crew:['captain','bandit','mauler','musketeer','vanguard','duelist','bandit']}
 ]

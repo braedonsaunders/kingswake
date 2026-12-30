@@ -104,6 +104,10 @@ export function kit(a,e){
   }else if(e.special==='climber'){
    for(const x of [-.22,.22])box(0x9a6332,x,.46,.26,.05,2.25,.05)
    for(let i=0;i<7;i++)box(0xc89657,0,-.49+i*.31,.26,.46,.055,.055)
+  }else if(e.special==='ram'){
+   put(new T.CylinderGeometry(.145,.145,2.25,10),0x744829,.32,.06,-.48).rotation.x=Math.PI/2
+   for(const z of [-1.53,-1.3,.48])put(new T.CylinderGeometry(.16,.16,.14,10),0x333130,.32,.06,z).rotation.x=Math.PI/2
+   for(const z of [-.86,.16])box(0x563421,.32,.08,z,.69,.064,.075)
   }else if(e.special==='sapper'){
    put(new T.CylinderGeometry(.21,.21,.5,12),0xc1381c,0,.28,.25)
    for(const h of [.1,.47])put(new T.CylinderGeometry(.22,.22,.05,12),0x493c31,0,h,.25)
@@ -117,8 +121,12 @@ export function kit(a,e){
  }
  const gear=model.clone()
  chest.add(gear)
- a.signal=actor=>{
+ a.signal=(actor,time)=>{
   gear.visible=!actor.spent
+  if(e.special==='ram'){
+   gear.position.z=actor.working?-.32*Math.sin(time*8):0
+   return
+  }
   gear.rotation.z=actor.working?-.5:0
   gear.position.y=actor.working?.19:0
  }

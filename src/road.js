@@ -157,7 +157,7 @@ export function road(scene,chart,g){
     a.group.rotation.y=e.angle
    }
    a.armour?.(e,g.clock)
-   a.signal?.(e)
+   a.signal?.(e,g.clock)
    if(e.deck){
     a.group.rotation.y=e.angle
     // On a floor that moves, it is the place on the floor that is made smooth.

@@ -256,6 +256,7 @@ export function landed(world,c){
   if(chief){armCaptain(e,f.role);e.hp=round(e.hp*hp/fighters[kind].hp)}
   if(i===1&&call.stage===2){e.special='climber';e.name='Ladder man'}
   if(i===1&&call.stage===3){e.special='sapper';e.name='Sapper'}
+  if(i===1&&call.stage===5){e.special='ram';e.name='Ram bearer'}
   if(i===2&&call.stage===5){e.special='medic';e.name='Field surgeon'}
   if(i===3&&call.stage===6){e.special='bugler';e.name='Bugler'}
   e.full??=e.hp
@@ -305,7 +306,7 @@ function drop(world,c,m){
 // A ladder or a powder charge opens a crossing for this party only. Choose
 // two clear feet on opposite sides of a real rampart. The wall survives.
 function wallRun(c){
- const {call,h}=c,carrier=call.men.find(m=>m.e.special==='climber'||m.e.special==='sapper')
+ const {call,h}=c,carrier=call.men.find(m=>['climber','sapper','ram'].includes(m.e.special))
  if(!carrier)return
  const walls=c.near().filter(b=>b.done&&b.kind==='wall').sort((a,b)=>distance(a,carrier.e)-distance(b,carrier.e))
  for(const b of walls){
@@ -323,15 +324,15 @@ function crossWall(world,c,m,now){
   const at=walk(world,c,m,start,2.8,.6)
   if(at===null){delete m.wall;return false}
   if(!at)return true
-  e.walk=0;e.working=now+4;e.angle=facing(start,end)
-  event(world,c,'wall',{ladder:e.special==='climber'})
+  e.walk=0;e.working=now+(e.special==='ram'?6:4);e.angle=facing(start,end)
+  event(world,c,'wall',{ladder:e.special==='climber',ram:e.special==='ram'})
  }
  if(e.working>now)return true
  delete e.working;delete m.wall;e.spent=true
- const blast=e.special==='sapper'
- if(blast)event(world,c,'blast')
+ const blast=e.special!=='climber'
+ if(blast)event(world,c,'blast',{ram:e.special==='ram'})
  for(const o of c.call.men){
-  if(!ashore(o)||o.e.wind||o!==m&&(!blast||distance(o.e,e)>4))continue
+  if(!ashore(o)||o.e.wind||o!==m&&(!blast||distance(o.e,e)>(e.special==='ram'?7:4)))continue
   o.cross={from:{x:o.e.x,z:o.e.z,y:o.e.y},end,at:now,blast}
  }
  return true
@@ -349,7 +350,7 @@ function war(world,c,why='fight'){
  call.st='war';call.began=now;call.lifted={};call.had={};const s=c.d.stock;for(const k in goods)call.had[k]=k==='gold'?s[k]*.8:s[k]
  const kinds=Object.keys(goods).filter(k=>call.had[k]*share>=1).sort((a,b)=>min(armful,call.had[b]*share)*(b==='gold'?2:1)-min(armful,call.had[a]*share)*(a==='gold'?2:1))
  let i=0;for(const m of call.men){const e=m.e;e.calm=false;e.next=now+.9+random();e.alert=0;if(m!==call.men[0]&&!['vanguard','archer','musketeer'].includes(m.kind)&&!['bugler','medic'].includes(e.special)&&kinds.length){m.want=kinds[i++%kinds.length];const t=c.depot(m.want==='gold'?'ore':m.want);m.goal={x:t.x+(i%3-1)*.6,z:t.z+.35*(i%2)}}}
- if(call.stage===2||call.stage===3)wallRun(c)
+ if([2,3,5].includes(call.stage))wallRun(c)
  event(world,c,'war',{why});tell(world,c)
 }
 // Back to the boat, with whatever they are holding or without it.
