@@ -4,7 +4,7 @@ import {windAt} from '../shared/navy.js'
 import {airShader} from './atmosphere.js'
 import {vapour} from './highseasFields.js'
 import {echoUniforms,sunShadow} from './light.js'
-import {castClouds,cloudProjection} from './cloudShade.js'
+import {castClouds,cloudProjection,cloudUniforms} from './cloudShade.js'
 import {frontAt,auroraPower,meteorPower,bowPower} from '../shared/skies.js'
 
 const {sin,cos,PI,exp}=Math
@@ -323,6 +323,7 @@ function shadeAt(u,{x:px,y:pz}){
  }
  const front=smoothstep(u.front.value+px*u.frontAxis.value.x+pz*u.frontAxis.value.y,.04,.87)
  const threshold=.613-.149*u.cloudiness.value-.154*front
+ cloudUniforms.cloudBand.value.x=lerp(.54,threshold-.054,u.clearDay.value)
  return smoothstep(sum/(25*255),threshold-.054,threshold+.118)*smoothstep(sun.y,.03,.3)
 }
 
@@ -441,8 +442,10 @@ export function weather(scene,quality,renderer){
   const sunPoint=castClouds(u)
   // From the air the shadow of each cloud can be seen for what it is.
   u.aloft.value=smoothstep(camera.position.y,13,42)
-  const shadow=shadeAt(u,sunPoint)
-  const direct=u.lightLeak.value=(1-.62*shadow*(1-.9*u.aloft.value))*(1-.83*storm)*(1-.45*fog)*(1-.8*u.inside.value)
+  const shadow=shadeAt(u,sunPoint),local=1-.62*shadow*(1-.9*u.aloft.value)
+  const band=cloudUniforms.cloudBand.value
+  band.y=u.clearDay.value;band.z=1/lerp(1,local,band.y);band.w=u.aloft.value
+  const direct=u.lightLeak.value=local*(1-.83*storm)*(1-.45*fog)*(1-.8*u.inside.value)
   key.color.setHex(0xabcfff).lerp(tint.setHex(0xfff6df).lerp(winterNoon,cold),twilight).lerp(tint.setHex(0xffb85f),gold)
   key.color.lerp(tint.setHex(0xff8649),dusk*.52)
   key.intensity=(.91*(1.-twilight)+smoothstep(sun.y,-.04,.36)*(3.68+1.35*gold))*direct

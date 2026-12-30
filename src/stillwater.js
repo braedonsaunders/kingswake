@@ -76,7 +76,7 @@ const fragment=/* glsl */`
     mirror=mix(mirror,seen.rgb,seen.a*(1.-smoothstep(150.,240.,range)));
    }
   #endif
-  float sun=cloudShade(p)*mix(1.,.35,brook)*(1.-.7*storm);
+  float sun=cloudSun(cloudMap,p,length(p),cloudAt.z)*mix(1.,.35,brook)*(1.-.7*storm);
   // Tea-coloured with bark and peat, clearer and bluer where it is wide.
   // Looking straight down there is still a whole sky in every ripple.
   fresnel+=.055*smoothstep(40.,260.,-relative.y);
@@ -86,6 +86,7 @@ const fragment=/* glsl */`
   float alpha=mix(clamp(fresnel*1.02+.16,0.,1.),1.,far);
   vec3 colour=(mirror*vec3(.93,.96,1.)*fresnel+body*max(0.,alpha-fresnel))/alpha;
   float gloss=saturate(dot(n,normalize(eye+lightDir))),blur=smoothstep(12.,160.,range);
+  sun*=cloudBand.z;
   colour+=radiance*(pow(gloss,mix(1970.,253.,blur))*mix(4.,.5,blur)+pow(gloss,108.)*.1)*sun;
   if(steep>.004){
    // Two copies of the same foam slide downstream, each fading out before it
