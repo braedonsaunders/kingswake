@@ -1,4 +1,4 @@
-import {planWonders} from '../shared/wonders.js'
+import {planWonders,dairy} from '../shared/wonders.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {planPlace,seatSite,personAt} from '../shared/settle/kit.js'
@@ -461,5 +461,14 @@ test('Two visitors see the same dive or flight',()=>{
   w.time+=3
   meetOddities({...p,oddDays:[]},w,q,s)
   assert.equal(w.province.sites.state[id+'.stir'],1200)
+ }
+})
+
+test('Daisy is in deep water at both sixes, facing home at the second',()=>{
+ const a=loadAtlas(),s=siteById.get('six-oclock-cow')
+ for(const [t,sign] of [[2380,1],[1180,-1]]){
+  const at=dairy(t,300),p=markAt(s,at)
+  assert.ok(a.height(p.x,p.z)<-1)
+  assert.equal(Math.sign(dairy(t+1,301).z-at.z),sign)
  }
 })

@@ -234,6 +234,17 @@ function waterPlan(s){
  }
 }
 
+// She makes the same crossing in reverse in the evening. A ring during
+// the day brings her across early, then she goes back for the clover.
+export function dairy(t,age){
+ const limit=x=>Math.min(1,Math.max(0,x))
+ const day=(t+620)%2400
+ let f=limit((day-572)/75)-limit((day-1753)/75)
+ if(age>=0&&age<220&&day-age>=647&&day-age<1753)f=Math.min(f,Math.max(1-age/75,(age-145)/75))
+ const z=2.5+54*f,x=2.6-.9*Math.max(0,z-15)
+ return {x,z,f}
+}
+
 export function planWonders(s){
  if(s.settle.people?.some(p=>p.nightOnly)){
   s.nightGuest=nightGuest

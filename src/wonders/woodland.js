@@ -1,3 +1,4 @@
+import {dairy} from '../../shared/wonders.js'
 import {calendar} from '../../shared/season.js'
 import {makeBeast} from '../beasts.js'
 
@@ -20,32 +21,27 @@ export function apple(m,far,kit){
  function layer(draw){
   return (kit.moving||kit.part)(b=>boughs.forEach(({x,y,z},i)=>draw(b.at(x,y,z,i*2.4),i)),m.x,m.y,m.z)
  }
- const leaves=layer((b,i)=>{
-  for(let j=0;j<5;j++){
-   const x=j?.64*sin(j*1.57+i):0,z=j?.62*cos(j*1.57+i):0
-   const y=j?.18*sin(i+j):.35,r=j?.59:.79,c=[0x52732b,0x77943a,0x648333,0x87a03a][(i+j)%4]
-   b.facets('plain',c,x,y-.45,z,r*.32,.44,r,7)
-   b.facets('plain',c,x,y-.01,z,r,.53,.22,7)
-  }
- })
- const flowers=layer((b,i)=>{
+ // Alternate flowering and fruiting sprays from the garden sheet.
+ const sprays=kind=>layer((b,i)=>{
   for(let j=0;j<24;j++){
-   const a=j*2.4+i,r=.68+.47*sin(j*.89),h=.28+.33*cos(j*.89)
-   b.facets('plain',j%4?0xffeddd:0xfbb0ad,r*sin(a),h,r*cos(a),.128,.17,.066,5)
+   const a=2.4*j+i,u=sin(a),v=cos(a),h=.28+.63*cos(j*.97+i)
+   b.spray(kind,[.15*u,.02,.15*v],[1.21*u,h,1.21*v],[v,.7*sin(j),-u],[u,.73+h,v],
+    {bow:.13,shade:kind===13?1.24:.91,flip:j%2?1:-1})
   }
  })
+ const leaves=sprays(12),flowers=sprays(13)
  const fruit=layer((b,i)=>{
   for(let j=0;j<10;j++){
    const a=2.4*j+i,r=.82+.26*sin(i+j),x=r*sin(a),z=r*cos(a),y=-.34+.15*cos(j)
-   b.beam('plain',bark,[x,y,z],[x,y+.32,z],.014)
-   const c=j%4?0xae2921:0xe59d31
+   b.beam('plain',bark,[x,y,z],[x*.63,.13,z*.63],.018)
+   const c=j%4?0xc12f21:0xf6b544
    b.facets('plain',c,x,y-.083,z,.051,.094,.097,7)
    b.facets('plain',c,x,y+.011,z,.097,.072,.04,7)
   }
  })
  kit.turn=({g})=>{
   const {season}=calendar(g.w)
-  leaves.visible=season!=='Winter'
+  leaves.visible=season==='Summer'||season==='Autumn'
   flowers.visible=season==='Spring'
   fruit.visible=season==='Autumn'
  }
@@ -77,16 +73,6 @@ function heron(b,kit,o,age,t,dt,d){
  group.position.set(o.x+18*sin(a),max(-.26,kit.ground(o.x,o.z)+kit.site.y)-kit.site.y+(pose.air?.73+6*up:0),o.z+19*(1-cos(a)))
  group.rotation.y=PI*1.5-a
  b.draw(dt,d)
-}
-
-// She makes the same crossing in reverse in the evening. A ring during
-// the day brings her across early, then she goes back for the clover.
-function dairy(t,age){
- const day=(t+620)%2400
- let f=limit((day-572)/75)-limit((day-1153)/75)
- if(age>=0&&age<220&&day-age>=647&&day-age<1153)f=min(f,max(1-age/75,(age-145)/75))
- const z=2.5+54*f,x=2.6-.9*max(0,z-15)
- return {x,z,f}
 }
 
 export function woodland(kit){
