@@ -52,3 +52,22 @@ test('untracked background decodes share the frame budget and an equipped item c
  await second
  assert.deepEqual(log,[1,3,2])
 })
+
+test('a nearby coat gets its first usable texture without promoting a second download',async()=>{
+ const {needKtx2}=await import('../src/ktxStream.js')
+ const log=[],path='/folk/wear/coat.c.ktx2'
+ const add=k=>enqueue({key:k+path,afterCurtain:true,run:()=>log.push(k)})
+ setCurtain(true)
+ try{
+  const fine=add('ktx-hi:'),first=add('ktx-lo:')
+  assert.ok(needKtx2(path))
+  await first
+  assert.equal(needKtx2(path),false)
+  const cached=add('ktx-cache:')
+  assert.ok(needKtx2(path))
+  await cached
+  assert.deepEqual(log,['ktx-lo:','ktx-cache:'])
+  setCurtain(false)
+  await fine
+ }finally{setCurtain(false)}
+})
