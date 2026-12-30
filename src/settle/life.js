@@ -5,7 +5,7 @@
 import {settlePeople,roleOf,personAt,hourOf,siteShaken} from '../../shared/settle/kit.js'
 import {toLocal,toWorld,siteFloor} from '../../shared/sites.js'
 import {waltzPose} from '../wonders/motion.js'
-import {cecilTubPos} from '../../shared/pair.js'
+import {cecilTubPos,handcarRiderLocal,sawRiderLocal} from '../../shared/pair.js'
 import {lockedDoor} from '../../shared/swing.js'
 import {villagePoses,villageChildSpec,villageChildAt} from '../../shared/villager.js'
 import {grazeAt} from '../../shared/paddock.js'
@@ -216,9 +216,11 @@ export function* makeSettleLife(kit,boats=[]){
     const witnessing=soloTrack?.solo===p.id&&soloMark?.doing?.pair?.kind==='witness'
     const duetting=soloTrack?.solo===p.id&&soloMark?.doing?.pair?.kind==='duet'
     const signalling=soloTrack?.solo===p.id&&soloMark?.doing?.pair?.kind==='signal'
+    const handcarRide=soloTrack?.solo===p.id&&soloMark?.doing?.pair?.kind==='handcar'
+    const sawing=soloTrack?.solo===p.id&&soloMark?.doing?.pair?.kind==='saw'
     const paceBoat=(cecilRacing||regattaWait)&&p.id==='cecil'
     const wavingStart=winnieStarting&&p.id==='winnie'
-    q.o.when=()=>dancing||witnessing||duetting||signalling||paceBoat||wavingStart||!at.hidden
+    q.o.when=()=>dancing||witnessing||duetting||signalling||handcarRide||sawing||paceBoat||wavingStart||!at.hidden
     if(dancing){
      const w=waltzPose(s,dancing,soloTrack,time,1),loc=toLocal(s,w.x,w.z)
      const baseX=at.hidden?loc.x:at.x,baseZ=at.hidden?loc.z:at.z,baseY=at.hidden?w.y-s.y:(at.elevated?(at.y??ground(at.x,at.z)):ground(at.x,at.z))
@@ -243,6 +245,20 @@ export function* makeSettleLife(kit,boats=[]){
     if(signalling){
      q.o.x=3.4;q.o.z=6.2;q.o.y=ground(3.4,6.2)
      q.o.a=Math.atan2(0,1);q.o.pose='signal';q.o.role=1;q.o.speed=0;q.o.first=false;q.o.indoors=false;q.o.turns=false
+     setTool(q,null);q.free=1;q.group.position.set(q.o.x,q.o.y,q.o.z)
+     continue
+    }
+    if(handcarRide){
+     const hc=handcarRiderLocal(siteState?.[s.id+'.car'],time,1)
+     q.o.x=hc.x;q.o.z=hc.z;q.o.y=ground(0,0)+hc.y
+     q.o.a=PI;q.o.pose='handcar';q.o.role=1;q.o.beam=hc.beam;q.o.brake=hc.brake;q.o.speed=0;q.o.first=false;q.o.indoors=false;q.o.turns=false
+     setTool(q,null);q.free=1;q.group.position.set(q.o.x,q.o.y,q.o.z)
+     continue
+    }
+    if(sawing){
+     const sw=sawRiderLocal(siteState?.[s.id+'.saw'],time,1)
+     q.o.x=sw.x;q.o.z=sw.z;q.o.y=ground(sw.x,sw.z)
+     q.o.a=-PI/2;q.o.pose='saw';q.o.role=1;q.o.sawX=sw.sawX;q.o.cut=sw.cut;q.o.speed=0;q.o.first=false;q.o.indoors=false;q.o.turns=false
      setTool(q,null);q.free=1;q.group.position.set(q.o.x,q.o.y,q.o.z)
      continue
     }

@@ -17,7 +17,7 @@ export function makeOwnBody(scene,g){
   me.aboard=seat.strum||seat.sit||seat.dance?null:seat;me.time=g.w.time;me.update(g.clock,0,0,false,p,g.w.time)
   // Hung from the eye by the neck, and then the arms again, because the oars
   // have stayed where they were.
-  const pose=()=>posture(me,{...p,doing:seat.dance?p.doing:seat.sit||null,lifting:0,justice:null,tuneEnd:seat.strum?p.tuneEnd:0,sign:null},g.clock,g.walker,g.thief)
+  const pose=()=>posture(me,{...p,doing:seat.dance?p.doing:seat.sit||null,lifting:0,justice:null,tuneEnd:seat.strum?p.tuneEnd:0,sign:null},g.clock,g.walker,g.thief,g.w)
   pose()
   if(seat.neck){me.group.updateMatrixWorld(true);me.bones.head.getWorldPosition(neck);want.copy(seat.neck);me.group.position.add(want.sub(neck));pose()}
   // Somebody with a rod in their hands is drawn holding it, on the stage in front.
@@ -34,7 +34,7 @@ export function makeOwnBody(scene,g){
  const seated=()=>{const s=g.odd?.seat;return !!s&&s.k>.7&&g.mode==='play'&&!g.clean&&!!g.walker}
  const sit=eye=>{const s=g.odd.seat,n=Math.sin(s.yaw),c=Math.cos(s.yaw),e=eye.position;return {sit:{k:'sit',y:s.top??s.y+.42,table:s.table},x:s.x,y:g.walker.y,z:s.z,yaw:s.yaw,q:turn.setFromAxisAngle(up,-s.yaw),neck:{x:e.x-n*.17,y:e.y-.045,z:e.z+c*.17}}}
  // On the ballroom floor: one's own joined arm and hand meeting the partner's.
- const dancing=()=>{const d=g.p?.doing;return !!d&&d.k==='dance'&&(d.track?.pair!=null||!!d.track?.solo)&&g.mode==='play'&&!g.clean&&!g.p.down}
- const dance=()=>{const at=moving(g.p,g.w.time);if(!at||at.k<.15)return null;return {dance:true,x:at.x,y:at.y,z:at.z,yaw:at.yaw,q:turn.setFromAxisAngle(up,-at.yaw)}}
+ const dancing=()=>{const d=g.p?.doing;return !!d&&(d.k==='dance'||d.k==='handcar'||d.k==='saw')&&(d.track?.pair!=null||!!d.track?.solo)&&g.mode==='play'&&!g.clean&&!g.p.down}
+ const dance=()=>{const at=moving(g.p,g.w.time,g.w);if(!at||at.k<.15)return null;return {dance:true,x:at.x,y:at.y,z:at.z,yaw:at.yaw,q:turn.setFromAxisAngle(up,-at.yaw)}}
  return {update,strumming,stand,seated,sit,dancing,dance,get body(){return me}}
 }
