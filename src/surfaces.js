@@ -188,8 +188,16 @@ export function loadSurfaces(renderer){
  if(typeof document==='undefined')return
  if(renderer.backend?.isWebGPUBackend)gpu=renderer
  transcoder(renderer)
- const ordered=Object.keys(book).sort((a,b)=>(NEAR_SURFACES.has(b)?1:0)-(NEAR_SURFACES.has(a)?1:0))
- ready??=Promise.all(ordered.map(async name=>{
+ if(!ready){
+  const ordered=Object.keys(book).sort((a,b)=>(NEAR_SURFACES.has(b)?1:0)-(NEAR_SURFACES.has(a)?1:0))
+  // Brick and leather only start once the curtain lifts. Never count
+  // them among the sheets that have to be ready to lift it.
+  ready=Promise.all(ordered.map(name=>{
+   const work=load(name)
+   if(!LATE_SURFACES.has(name))return work
+  }))
+ }
+ async function load(name){
   try{
    const late=LATE_SURFACES.has(name)
    const priFull=NEAR_SURFACES.has(name)?PRI.NEAR:PRI.TOWN
@@ -204,7 +212,7 @@ export function loadSurfaces(renderer){
     })
    }
   }catch(e){console.warn('Surface '+name+' is missing',e.message)}
- }))
+ }
  // Already started alongside loadAtlas; don't stall scene construction waiting on remaining worker decodes.
  return Promise.race([ready,new Promise(r=>setTimeout(r,300))])
 }

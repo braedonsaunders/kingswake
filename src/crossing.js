@@ -53,6 +53,7 @@ import {has,single,loadProps} from './props.js'
 import {loadSurfaces} from './surfaces.js'
 import {loadPlants} from './foliage.js'
 import {dressFigures} from './figures.js'
+import {askHeads} from './heads.js'
 import {province,prepareScenery} from './province.js'
 import {atTitle,nextTask} from './landing.js'
 import {graphics,firstQuality} from './gpu.js'
@@ -95,7 +96,7 @@ export async function prepareLanding(renderer,g,point){
  graphics(renderer.gpu.chip)
  const {x,z}=point||knownPorts[0]
  async function dressing(){
-  for(const load of [loadPlants,loadSurfaces,loadProps,dressFigures]){
+  for(const load of [dressFigures,askHeads,loadPlants,loadSurfaces,loadProps]){
    await nextTask()
    if(!atTitle())return
    Promise.resolve(load(renderer)).catch(()=>{})
@@ -135,7 +136,11 @@ export async function crossing(g,view,api){
  g.postLean=(camera,q)=>{if(!g.options.steadyDeck&&!reduce.matches)leanAtPost(camera,q,g.w.time)}
  const targetPoint=new Vector3()
  const start=performance.now(),atlasP=survey(g.p)
- dressFigures(view.renderer);loadProps(view.renderer);loadSurfaces(view.renderer);loadPlants(view.renderer)
+ // The first crowd cannot stand on the pier until the shared faces
+ // arrive. Start both parcels alongside the survey, before props and
+ // the ground sheets occupy the stream slots.
+ dressFigures(view.renderer);askHeads()
+ loadProps(view.renderer);loadSurfaces(view.renderer);loadPlants(view.renderer)
  const base=await atlasP
  const ready=await preparing?.catch(()=>null)
  preparing=null
