@@ -315,6 +315,9 @@ export class Tailor{
   let sole=9
   for(let i=0;i<a.at.length;i++){const v=a.at[i];for(let k=0;k<3;k++)pos[i*3+k]=skin[v*3+k];face(i,N[v*3],N[v*3+1],N[v*3+2]);uv[i*2]=a.uv[i*2]/65535;uv[i*2+1]=a.uv[i*2+1]/65535;for(let k=0;k<4;k++){ji[i*4+k]=a.joint[v*4+k];jw[i*4+k]=a.weight[v*4+k]}part[i*4]=sex==='m'?0:1;part[i*4+1]=0;part[i*4+2]=255*dim[v];part[i*4+3]=palm(v)?1:0}
   for(let v=0;v<13380;v++)if(this.used[v])sole=min(sole,V[v*3+1])
+  // Only the opening needs a backing. Restoring a whole strip of skin
+  // across the chest can push skin through a close fitting robe.
+  const backing=detail?new Uint8Array(n):null
   // A garment moves with whatever it hangs from.
   const sum=new Float32Array(32),hipY=V[this.b.marks.thigh1[0]*3+1]+.02,kneeY=this.mark(V,'calf1')[1],LEFT=3,RIGHT=11
   cut.forEach(({g,P,m,rank},c)=>{
@@ -327,6 +330,7 @@ export class Tailor{
     if(['top','gown','coat'].includes(g.meta?.kind))for(let i=0;i<m;i++){
      const h=ss(throat-.12,throat+.015,P[i*3+1])*ss(.21,.13,abs(P[i*3]))
      if(!h)continue
+     if(backing&&!rim[i]&&abs(P[i*3])<.153)for(let k=i*3;k<i*3+3;k++)backing[q.on[k]]=1
      const lift=h*(g.meta.kind==='gown'?.002:.0015)
      for(let j=0;j<3;j++){
       const v=q.on[i*3+j]*3,k=lift*q.w[i*3+j]*g.span.w/32767
@@ -534,7 +538,7 @@ export class Tailor{
   // turns. Leave the supporting triangles underneath the rim.
   if(detail)for(let j=0;j<a.at.length;j++){
    const i=a.at[j]
-   if(V[3*i+1]<throat-.093||abs(V[3*i])>.191)continue
+   if(V[3*i+1]<throat-(backing[i]?.093:.035)||abs(V[3*i])>.191)continue
    cover[i]=0
    const w=ss(throat-.093,throat,V[3*i+1])
    for(let k=0;k<3;k++){
