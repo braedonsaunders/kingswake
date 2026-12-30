@@ -138,8 +138,8 @@ export function realmLand(base,history=[],boxes){
  const map=new Map(),flooded=new Map(),local=new Map(),bands=new Map()
  const numbers=new WeakMap()
  let version=0
- function apply(e){
-  numbers.set(e,version)
+ function apply(e,index=version){
+  numbers.set(e,index)
   const r=e.r+2
   for(let i=Math.floor((e.x-r)/16);i<=Math.floor((e.x+r)/16);i++)
    for(let j=Math.floor((e.z-r)/16);j<=Math.floor((e.z+r)/16);j++){
@@ -161,7 +161,14 @@ export function realmLand(base,history=[],boxes){
   if(strokeLow(e)<=0&&strokeHigh(e)>=0)flooded.clear()
   version++
  }
- for(const e of history)apply(e)
+ function replay(edits){
+  // A new column can contain an older stroke crossing the boundary.
+  // Restore save order, including the original water connection numbers.
+  local.clear();bands.clear();map.clear();flooded.clear()
+  version++
+  edits.forEach(apply)
+ }
+ history.forEach(apply)
  // Boolean operations on vertical rock intervals keep exact floor and
  // ceiling heights even when several independent tunnels cross one column.
  function floor(x,y,z){
@@ -266,7 +273,7 @@ export function realmLand(base,history=[],boxes){
   for(const id of open)flooded.set(id,wet)
   return wet
  }
- return {...chart,camps:camps.concat(coves),source:chart,cutId:e=>numbers.get(e),apply,density,solid,floor,height:(x,z)=>floor(x,Infinity,z),water,ray,map,get version(){return version}}
+ return {...chart,camps:camps.concat(coves),source:chart,cutId:e=>numbers.get(e),apply,replay,density,solid,floor,height:(x,z)=>floor(x,Infinity,z),water,ray,map,get version(){return version}}
 }
 export const belowRock=(chart,q)=>!!(chart?.map?.has(square(q.x,q.z))&&!q.cave&&q.y+1.9<chart.source.height(q.x,q.z)&&q.y+1.9<chart.height(q.x,q.z))
 export function townAt(chart,x,z){

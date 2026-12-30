@@ -107,15 +107,18 @@ export function daylight(u,dt,time,{albedo=0x6d6a4c,indoor,sun=1,sky=1,tint}={})
  const rain=u.rain?.value||0
  wet=under?0:rain>wet?Math.min(rain,wet+dt*.09):Math.max(rain,wet-dt*.011)
  set(0,x,y,z,day)
+ // Use the same cover for the upper and lower halves of the dome.
+ const outside=1-(u.underground||0)
+ sun*=outside;sky*=outside
  const tr=tint?tint[0]:1,tg=tint?tint[1]:1,tb=tint?tint[2]:1
  set(1,r.r*sun*tr,r.g*sun*tg,r.b*sun*tb,u.gold.value)
  const {zenith,horizon,air}=u
  set(2,zenith.value.r*sky*tr,zenith.value.g*sky*tg,zenith.value.b*sky*tb,wet)
  set(3,horizon.value.r*sky*tr,horizon.value.g*sky*tg,horizon.value.b*sky*tb,time%1024)
  ground.setHex(albedo)
- const lift=(under?0:1.75)*Math.max(.15,y)
+ const lift=(under?0:1.75)*Math.max(.15,y)*outside
  set(4,r.r*ground.r*lift,r.g*ground.g*lift,r.b*ground.b*lift,frame)
- set(5,air.value.r,air.value.g,air.value.b,0)
+ set(5,air.value.r*outside,air.value.g*outside,air.value.b*outside,0)
  // Blur the window shadows as cloud comes between the sun and the house.
  const list=roomOpenings(u.keyLight?.parent,indoor||[])
  set(7,list[0]?.wide||0,0,0,1-(u.lightLeak?.value??1))
