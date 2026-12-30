@@ -64,7 +64,7 @@ import {buildName} from '../shared/rooms.js'
 import {realmLand,townAt,walkable,roomToRise} from '../shared/lakeside.js'
 import {realmNPC,realmObjective,isPort,ids as realmIds,stories as realmStories} from '../shared/realm.js'
 import {ensureSiteText,ensurePortText} from './dialogueStream.js'
-import {looseRoof} from '../shared/mineWorks.js'
+import {looseRoof,airLimit} from '../shared/mineWorks.js'
 import {nearestLadder,rungOf,climb,dismount,pace as climbing,ridePace,progress as rungAt} from '../shared/ladders.js'
 import {partOf} from '../shared/holds.js'
 import {seams,seamAt} from '../shared/materials.js'
@@ -938,7 +938,8 @@ export async function crossing(g,view,api){
     g.sound.play('creak',.5)
    }
   }
-  if(g.roofDust&&g.clock-g.roofDust.at<3)prompt+='<br>Wide roof · Fit a timber prop'
+  if(g.roofDust&&g.clock-g.roofDust.at<3)prompt+='<br>Roof creaking · Fit a timber prop'
+  if(p.mineAir)prompt+='<br>Flame guttering · Bad air · Get clear in '+(airLimit-p.mineAir)+' s'
   if(v.mine)for(const leak of v.mine.leaks){
    if(leak.closed||leak.sealed||Math.hypot(q.x-leak.x,q.y+1-leak.y,q.z-leak.z)>12)continue
    prompt+='<br>'+(leak.wait>0?'Seeping · '+Math.ceil(leak.wait)+' s to flood':'Flooding')+' · Fit a plank dam or get out'
