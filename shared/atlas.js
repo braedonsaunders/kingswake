@@ -253,7 +253,7 @@ function* readAtlas(buffer,country,tiled){
   // A landing or a wilderness stop may extend beyond the clearing.
   // Keep its grade, including the walk from the water.
   if(tile.cells)for(const s of bankSites(x,z)){
-   if(s.gone)continue
+   if(s.gone||s.pinOnly)continue
    const a=(Math.hypot(x-s.x,z-s.z)-(s.reach??s.r)-8)/24
    if(a<=0)return original(x,z)
    if(a<1)weight*=a*a*(3-2*a)
