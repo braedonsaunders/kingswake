@@ -1,4 +1,5 @@
-import {arrowIn,entryOf,fitsSlot,inPack,merit,piece,slots,labelOf,refillRack} from '../shared/kitOut.js'
+import {workerKey,absent} from '../shared/citizens.js'
+import {fighterKit,arrowIn,entryOf,fitsSlot,inPack,merit,piece,slots,labelOf,refillRack} from '../shared/kitOut.js'
 import {draw,gearOf,racked,stow} from '../shared/gear.js'
 import {arrows} from '../shared/weapons.js'
 import {chestSize,fits,nearby,shipLoad,holdLimit} from '../shared/goods.js'
@@ -36,6 +37,23 @@ export function returnKit(world,c,q){
  c.dirty?.add(q)
 }
 
+// The casualty book and the conversation both refer to this same worker.
+// Never copy an inventory onto the short-lived figure in a hit test.
+export function protectionAt(world,key,kind,gun){
+ if(!key.startsWith('worker.'))return
+ const v=world.w.province,[,id,i]=key.split('.'),d=v.hearths?.[id]
+ const q=d?.folk.find(q=>q.id===+i)
+ if(!q?.kit)return
+ const f=fighterKit(q,d.stock)
+ return {
+  share:gun||['head','arrow','pierce','shot'].includes(kind)?f.shot:f.guard,
+  fallen(){
+   returnKit(world,{d},q)
+   world.emit({type:'hold',op:'folk',id:+id,list:[q]})
+  }
+ }
+}
+const away=(w,h,q)=>q.kid||q.dazed||q.st||absent(w,workerKey(h.id,q.id))
 const reach=3.6,visits=new WeakMap(),stale='That has changed hands. Have another look.'
 let divisions
 function number(s,i){
@@ -89,7 +107,7 @@ function where(world,p,a){
   return {q,sources,stock:s.goods||{},name:'Crew member '+number(s,i),place:s.name}
  }
  const h=v.holds?.find(o=>o.id===a.hold),d=h&&v.hearths[h.id],q=d?.folk.find(o=>o.id===i),at=p.travel
- if(!q||!manages(h,p)||!at||q.dazed||q.kid||q.st)return
+ if(!q||!manages(h,p)||!at||away(w,h,q))return
  const pos=townPlaces(h,d,w,world.atlas).get(q),storeHere=place.some(b=>b.at==='store'&&b.hold===h.id&&b.mayTake)
  const armoury=storeHere&&v.builds.some(b=>b.done&&b.kind==='store'&&Math.hypot(b.x-at.x,b.z-at.z)<=7)
  if(!armoury&&(!pos||!(Math.hypot(pos.x-at.x,pos.z-at.z)<=reach)))return
@@ -165,7 +183,7 @@ export function kitOut(world,p,a){
  else if(a.op==='all'&&armoury||a.op==='best'){
   let count=0
   for(const hand of a.op==='all'?d.folk:[q]){
-   if(hand.kid||hand.dazed||hand.st)continue
+   if(away(world.w,h,hand))continue
    const n=best(c,hand)
    if(n){changed.push(hand);count+=n}
   }

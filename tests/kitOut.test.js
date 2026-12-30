@@ -1,5 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {harm,neighbours} from '../server/citizens.js'
+import {workerKey} from '../shared/citizens.js'
 import {World} from '../server/world.js'
 import {fighterKit} from '../shared/kitOut.js'
 import {useRound,returnKit,recoverCrew} from '../server/kitOut.js'
@@ -133,4 +135,17 @@ test('A forged grade, changed source or wrong slot never moves an item',()=>{
   assert.match(send('give',{item,piece,slot:'hand',...more}).message,/changed/)
   assert.ok(!q.kit);assert.equal(p.gear.musket,1)
  }
+})
+
+test('A friend gets the same protection outside a raid and leaves the kit behind when carried off',()=>{
+ const {world,p,h,d,q,give,send}=home()
+ p.gear.coat=1;give('coat','body')
+ const key=workerKey(h.id,q.id),t=neighbours(world,p.travel).find(t=>t.key===key)
+ const hit=(n,kind)=>harm(world,p,t,n,null,[t],()=>true,{n,kind})
+ hit(20,'cut')
+ assert.equal(hit(20,'cut').hp,96-14)
+ assert.equal(hit(20,'pierce').hp,96-14-16)
+ assert.equal(hit(140,'pierce').hp,0)
+ assert.equal(d.rack.coat[0],1);assert.ok(!q.kit)
+ assert.ok(send('best').error)
 })
