@@ -105,6 +105,7 @@ function audience(id,threat,camera){
    else delete m[key]
   }
   if(rows.traffic)row('w','traffic',rows.traffic.filter(near))
+  if(rows.meetings)row('w','meetings',rows.meetings.filter(near))
   for(const k of localRows)if(rows[k])row('v',k,rows[k].filter(near));else delete previous[k]
   const f=rows.fleet
   if(f){
@@ -141,7 +142,7 @@ function audience(id,threat,camera){
 
 export function tidings(threat){
  // Preserve unchanged row identities even when one cart moves.
- const rows={},tables=new Map(['traffic',...localRows].map(k=>[k,shelf(0)]))
+ const rows={},tables=new Map(['traffic','meetings',...localRows].map(k=>[k,shelf(0)]))
  function put(store,k,items){
   const table=tables.get(k)
   if(!table)return store.put(k,items,rev)
@@ -165,6 +166,7 @@ export function tidings(threat){
    v.sweep(rev)
    rows.fleet=w.value('fleet')
    rows.traffic=w.value('traffic')
+   rows.meetings=w.value('meetings')
    for(const k of localRows)rows[k]=v.value(k)
    for(const k of many){const h=heaps[k],all=land[k];for(const id in all)if(all[id]!==undefined)h.put(id,all[id],rev);h.sweep(rev)}
    const ids=land.builds.map(b=>b.id),fresh=new Set()
