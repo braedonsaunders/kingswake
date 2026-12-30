@@ -36,8 +36,8 @@ export function trimTree(a,index,v){
 
 // Compress the tips progressively rather than shearing off a flat face.
 // Run after wind displacement in both the colour and shadow passes.
-export function prune(offset){
- const b=attribute('branchRoom','vec4'),room=mix(b.zw,b.xy,step(vec2(0),offset))
+export function prune(offset,b=attribute('branchRoom','vec4')){
+ const room=mix(b.zw,b.xy,step(vec2(0),offset))
  const excess=offset.abs().sub(room.mul(.48)).max(0)
  return b.x.equal(0).select(vec2(0),offset.sign().negate().mul(excess,excess).div(room.mul(.52).add(excess).max(.0001)))
 }

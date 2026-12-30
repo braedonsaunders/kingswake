@@ -1,3 +1,5 @@
+import {sceneStage} from './webgpu/stage.js'
+import {grove} from './woodlandStage.js'
 import * as T from 'three'
 import {canopyLimits} from './canopy.js'
 import {plate} from './foliage.js'
@@ -91,7 +93,8 @@ function ring(root,span,radius,create){
  return {scan,fill,grow,cache,pending,get revision(){return revision}}
 }
 
-export function woodland(scene,chart,quality='balanced'){
+export function woodland(scene,chart,quality='balanced',renderer){
+ const stage=grove(sceneStage(scene,renderer),quality)
  const root=new T.Group()
  root.name='Nipissing • mixed forest'
  scene.add(root)
@@ -111,12 +114,12 @@ export function woodland(scene,chart,quality='balanced'){
  const low=new T.Group(),pictures=new T.Group(),close=new T.Group()
  root.add(low,pictures,close)
  const above=forestAloft(root,chart,quality,reach,forest.mid)
- const near=nearTrees(close,chart,plate('sprays'),clock,quality,reach)
+ const near=nearTrees(close,chart,plate('sprays'),clock,quality,reach,stage)
  const plants=understory(chart,quality,clock,near.copse)
  const scrub=scrubland(root,chart,quality,plants.band,above.parts)
  const ground=ring(low,plants.span,plants.reach,plants.seed)
  const brush=ring(low,60,plants.band,plants.thickets),sward=ring(low,plants.wide,plants.out,plants.meadow)
- const scatter=chips(close,chart,quality,near.stone,clock)
+ const scatter=chips(stage,chart,quality,near.stone,clock)
  const features=forestFeatures(close,chart,quality,near.stone)
  const ridge=ring(root,forest.farSpan,forest.far,forest.skyline)
  const stands=ring(pictures,forest.midSpan,forest.range,forest.woodlot)
@@ -335,6 +338,7 @@ export function woodland(scene,chart,quality='balanced'){
   // From a hill or a balloon the bushes below stay, for as long as they can be made out.
   low.visible=camera.position.y-Math.max(0,chart.fast(x,z))<plants.band
   pictures.visible=close.visible=above.air<1
+  stage.show(close.visible)
   const start=performance.now()
   const delta=(x-lastX)**2+(z-lastZ)**2
   if(delta>1e-5&&delta<4){const w=clock.walk.value,l=Math.sqrt(delta),k=Math.min(1,l*2.2);w.set(w.x+((x-lastX)/l-w.x)*k,w.y+((z-lastZ)/l-w.y)*k);const n=w.length();n>.01?w.divideScalar(n):w.set((x-lastX)/l,(z-lastZ)/l)}
@@ -368,6 +372,6 @@ export function woodland(scene,chart,quality='balanced'){
   pending:rings.reduce((s,r)=>s+r.pending.length,0),
   tiles:rings.reduce((s,r)=>s+r.cache.size,0)
  })
- update.hush=clock.hush.value;update.dispose=()=>features.dispose()
+ update.hush=clock.hush.value;update.dispose=()=>{stage.dispose();features.dispose()}
  return update
 }
