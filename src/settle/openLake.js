@@ -276,39 +276,6 @@ function buildWaterlineRig(host,disposables,timberMat,metalMat,{fenders=[],foamP
  }
 }
 
-// Wind-leaning soft overlapping woodsmoke plume (continuous wispy trail, never bead spheres!).
-function buildWindSmoke(host,disposables,{x,y,z,count=20,scale=1,height=7.8,col=0xc2cbd2}){
- const n=max(18,count*2)
- const sGeo=new T.IcosahedronGeometry(.48*scale,1)
- // 4 shared soft opacity tiers so puffs fade gently from stack base to dissolving downwind wisps!
- const mats=[.20,.14,.09,.045].map(op=>new T.MeshStandardMaterial({
-  color:col,roughness:1,metalness:0,transparent:true,opacity:op,depthWrite:false
- }))
- disposables.push(sGeo,...mats)
- const puffs=Array.from({length:n},(_,i)=>{
-  const m=new T.Mesh(sGeo,mats[0])
-  host.add(m)
-  return {m,ph:i/n,j1:sin(i*2.399),j2:cos(i*2.399)}
- })
- return (t,windX,windZ,boost=1)=>{
-  for(const p of puffs){
-   const u=((t*.14+p.ph)%1)
-   const drift=u*u*8.2*scale+u*1.1*scale
-   const wobble=(.18+u*.58)*scale
-   p.m.position.set(
-    x+windX*drift+p.j1*wobble+.22*sin(t*.9+p.ph*7),
-    y+u*height*scale,
-    z+windZ*drift+p.j2*wobble+.22*cos(t*.8+p.ph*6)
-   )
-   const sc=(.62+u*2.9)*boost
-   p.m.scale.set(sc*1.15,sc*.62,sc*1.15)
-   p.m.rotation.set(p.ph*5,t*.25+p.ph*9,p.j1*.4)
-   const tier=u<.25?0:u<.55?1:u<.82?2:3
-   if(p.m.material!==mats[tier])p.m.material=mats[tier]
-  }
- }
-}
-
 // ── 1. BOOTH'S FLOATING WANIGAN (`wanigan-raft`) ──
 function buildWanigan(kit){
  const {site:s,root}=kit
@@ -705,8 +672,8 @@ function buildWanigan(kit){
  })
 
  // G. Two tall wind-leaning smoke plumes (Cookhouse stovepipe + Forge stack) + 7 Circling Gulls + Working Waterline Rig!
- const tickCookSmoke=buildWindSmoke(host,disposables,{x:-3.8,y:4.8,z:-4.2,count:11,scale:1.15,height:9.2,col:0xdce1e6})
- const tickForgeSmoke=buildWindSmoke(host,disposables,{x:fx-.52,y:6.55,z:fz-.55,count:9,scale:1.05,height:8.2,col:0xbec4ca})
+ // The cookhouse pipe is already in the settlement's fire batch.
+ kit.chimneys.push({x:fx-.52,y:6.48,z:fz-.55,r:.46,stoked:true})
  const tickGulls=buildCirclingGulls(host,disposables,{count:7,cx:0,cz:0,rMin:8,rMax:17,yMin:12,yMax:19,seed:1892})
  const tickWaterRig=buildWaterlineRig(host,disposables,timberMat,metalMat,{
   fenders:[[-5.35,8.8,PI/2],[5.35,8.8,PI/2],[-4.2,11.05,0],[4.2,11.05,0],[-14.15,1.4,PI/2],[8.85,1.0,PI/2],[8.85,-4.0,PI/2]],
@@ -780,8 +747,6 @@ function buildWanigan(kit){
    sp.m.scale.set(sc,sc,sc)
   }
 
-  tickCookSmoke(t,wx,wz,1.0)
-  tickForgeSmoke(t,wx,wz,1+.38*hot)
   tickGulls(t)
   tickWaterRig(t,fp.y)
  }
@@ -1661,7 +1626,9 @@ function buildSurveyBarge(kit){
  }))
 
  // Wind-leaning chart-cabin coal smoke + 6 circling gulls + working fenders, chains & waterline foam!
- const tickCabinSmoke=buildWindSmoke(host,disposables,{x:0,y:4.2,z:-5.2,count:9,scale:1.0,height:8.0,col:0xcfd6dc})
+ // Keep the watch fire going at the actual pipe, even on a night shift.
+ const flue=kit.chimneys.find(c=>c.buildingId==='chart-cabin')
+ if(flue)flue.stoked=true
  const tickGulls=buildCirclingGulls(host,disposables,{count:6,cx:1.5,cz:4,rMin:8,rMax:16,yMin:11,yMax:17,seed:1894})
  const tickWaterRig=buildWaterlineRig(host,disposables,timberMat,metalMat,{
   fenders:[[8.05,5.2,PI/2],[8.05,-1.6,PI/2],[5.45,-6.2,PI/2],[-5.45,-5.8,PI/2],[-5.45,3.8,PI/2],[-5.45,8.2,PI/2]],
@@ -1801,7 +1768,6 @@ function buildSurveyBarge(kit){
    st.tail.rotation.y=.30*sin(t*3.1+st.ph)
   }
 
-  tickCabinSmoke(t,wx,wz,1.0)
   tickGulls(t)
   tickWaterRig(t,fp.y)
  }
