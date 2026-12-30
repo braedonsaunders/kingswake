@@ -44,7 +44,7 @@ function* floor(b,o,start,end){
   m.box('boardwood',deck[(i*7+o.road)%6],0,-.12,0,o.w,.12,step-.008)
   if(i%64===63)yield
  }
- const wood=o.kind==='king'
+ const wood=o.kind==='king'||o.kind==='covered'
  const cover=wood?'boardwood':'plain',tint=wood?0x795838:steel
  const count=ceil((end-start)/3.6)
  for(let i=0;i<count;i++){
@@ -111,7 +111,8 @@ export function* crossing(kit,o){
  yield* floor(b,o,0,o.long)
  if(o.kind==='arch')return yield* arch(b,o)
  for(const d of o.piers)pier(b,o,d)
- if(o.kind==='king')king(b,o)
+ if(o.kind==='covered')yield* covered(b,o)
+ else if(o.kind==='king')king(b,o)
  else yield* through(b,o,...o.piers)
 }
 export function warmBridges(stage,palette){
@@ -208,6 +209,40 @@ function* arch(b,o){
     b.face('stone',i===9||i===10?0xe0cca4:0xc0b199,p(a,X,h),p(a,X,h+.39),p(z,X,k+.39),p(z,X,k))
    }
    b.face('stone',0x897e6d,p(t,r,lo),p(u,r,hi),p(u,-r,hi),p(t,-r,lo))
+  }
+  yield
+ }
+}
+// Rafter pairs carry the roof of the covered crossing. The openings above
+// the siding leave a driver a glimpse of the water and the opposite shore.
+function* covered(b,o){
+ const count=ceil(o.long/3),r=o.w/2
+ for(let i=0;i<=count;i++){
+  const d=o.long*i/count,m=frame(b,o,d)
+  for(const f of sides){
+   m.box('boardwood',0x9d7748,f*r,0,0,.25,4.55,.25)
+   m.beam('boardwood',0xb29261,[f*r,3,0],[f*(r-1),4.45,0],.16)
+   m.beam('boardwood',0x724527,[f*(r+.38),4.34,0],[0,5.8,0],.2)
+   if(i===count)continue
+   const e=o.long*(i+1)/count
+   const pt=(s,x,y)=>point(o,s,f*x,y)
+   b.beam('boardwood',0x834128,pt(d,r,3),pt(e,r,3),.2,.18)
+   b.beam('boardwood',0xa57543,pt(d,r-.12,.24),pt(e,r-.12,3),.16)
+   const a=f>0?d:e,z=f>0?e:d
+   b.face('plain',0x503f35,pt(a,0,5.85),pt(z,0,5.85),pt(z,r+.45,4.39),pt(a,r+.45,4.39))
+   b.face('boardwood',0x795634,pt(a,r+.45,4.36),pt(z,r+.45,4.36),pt(z,0,5.82),pt(a,0,5.82))
+   const n=ceil((e-d)/.28)
+   for(let j=0;j<n;j++)frame(b,o,d+(j+.5)*(e-d)/n).box('boardwood',j%3?0x953722:0x83331e,f*(r+.13),0,0,.1,2.88,(e-d)/n-.013)
+  }
+  m.box('boardwood',0xc6ac7c,0,4.38,0,o.w+.36,.21,.22)
+  if(!i||i===count){
+   const f=i?1:-1
+   m.face('boardwood',0xa94225,[-r*f,4.55,0],[r*f,4.55,0],[0,5.8,0])
+   for(const g of sides){
+    m.box('plain',0xeadcc4,g*r,0,f*.21,.32,4.45,.16)
+    m.beam('plain',0xe9dbb4,[g*(r+.47),4.38,f*.22],[0,5.89,f*.22],.21)
+   }
+   lantern(m.at(0,0,f*.19),0,4.57)
   }
   yield
  }
