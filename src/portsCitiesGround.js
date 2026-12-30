@@ -141,6 +141,7 @@ export function* streets(m,s,chart){
   const p=r.path,g=m.at(p.x-s.x,0,p.z-s.z,r.a)
   if(r.walk)g.box('oak',oak,0,1.22,0,r.walk.w,.32,r.walk.d)
   else if(r.index>=23&&r.index<=25)yield* pave(g,chart,p,true)
+  else if(r.ward===1||r.ward===4||r.ward===0)yield* pave(g,chart,p)
  }
  for(const q of s.squares)if(!q.plot.gone){
   const g=m.at(q.x-s.x,0,q.z-s.z),park=q.ward===3

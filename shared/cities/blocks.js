@@ -124,7 +124,7 @@ function plan(def){
 export const cities=cityPreview?[deux].map(plan):[]
 export function seatCities(ground,changed){
  for(const city of cities)if(!changed||changed(city))for(const b of city.lots){
-  const y=b.mark&&city.id==='deux'?roadHeight(b.f.x-city.x)+.08:ground(b.f.x,b.f.z)+.1
+  const y=b.mark&&b.street<=25&&city.id==='deux'?roadHeight(b.f.x-city.x)+.08:ground(b.f.x,b.f.z)+.1
   b.y=b.plot.y=y
   b.plot.shape[0].y=y-.095
   if(b.desk){

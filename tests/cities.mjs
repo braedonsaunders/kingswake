@@ -33,8 +33,8 @@ test('the eight districts stand on rock with room for both squares and the stree
  }finally{leavePlots([])}
 })
 
-test('a visitor can walk from the north pavement to every counter',()=>{
- assert.equal(city.lots.filter(b=>b.mark).length,12)
+test('a visitor can walk from both pavements to every counter',()=>{
+ assert.equal(city.lots.filter(b=>b.mark).length,20)
  for(const b of city.lots)if(b.mark){
   const at=markAt(city.site,b.mark)
   assert.ok(Math.hypot(at.x-b.x,at.z-b.z)<.001)
@@ -183,4 +183,24 @@ test('there is a clear aisle to each public desk and city hall pays once for a m
  assert.equal(p.gold,gold)
  visit('hall',0);visit('market',0);visit('hall',1);visit('hall',1)
  assert.equal(p.gold,gold+7)
+})
+
+
+test('twenty shops and five public rooms include a south bank postal round',()=>{
+ const w=new World(),p=w.add('letter','Letter')
+ assert.equal(city.lots.filter(b=>b.room).length,25)
+ w.w.time=395
+ const visit=(k,choice=0)=>{
+  const b=city.lots.find(l=>l.use===k)
+  p.travel={...from(b,0,1.13,b.y),yaw:-b.a,pitch:0,steps:0}
+  w.action(p,{type:'site',site:city.id,mark:b.mark.id,node:'first',choice})
+  w.w.time++
+ }
+ const gold=p.gold
+ visit('post',1);visit('lamp',1);visit('post',1)
+ assert.equal(p.gold,gold)
+ visit('post');visit('school');visit('lamp',1);visit('post',1);visit('post',1)
+ assert.equal(p.gold,gold+6)
+ p.hp=42;visit('bath')
+ assert.equal(p.hp,67)
 })

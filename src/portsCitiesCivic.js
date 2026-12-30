@@ -1,7 +1,7 @@
 import {light,ceiling} from './portsCitiesGlass.js'
 import {brass,iron,oak,lime,sides} from './portsMason.js'
 import {clockFace} from './portsTrades.js'
-import {picture,rug} from './prints.js'
+import {rug} from './prints.js'
 
 const {PI,sin,cos}=Math
 const stone=0xcab394,blue=0x29455b,red=0x8d3032,gold=0xe2b963
@@ -110,8 +110,11 @@ function nave(m,W,D,H){
  }
  for(let j=0;j<3;j++)rug(m,'kilim',0,.021,-3+j*6.53,2.78,6.48)
 }
-function council(m,W,D,H){
- picture(m,'chart',0,3.77,-D+.31,9.1,5.2)
+function council(m,W,D,H,[u,v]){
+ const z=-D+.38
+ m.box('oak',oak,0,1.07,z-.082,9.64,5.47,.11)
+ m.face('letters',0xffffff,[-4.67,1.18,z],[4.67,1.18,z],[4.67,6.43,z],[-4.67,6.43,z],1,[0,u,1,u,1,v,0,v])
+ for(const x of [-4.3,4.3])m.lamp(x,5.24,z+.51,1.34)
  for(const s of sides){
   for(let i=0;i<4;i++){
    const x=s*(6.5+i*4.1)
@@ -258,7 +261,7 @@ export function publicInside(m,b){
  }
  for(const s of sides)desk.put('candlestick',s*(width/2-.24),1.1,0)
  if(church)nave(m,W,D,H)
- else if(hall)council(m,W,D,H)
+ else if(hall)council(m,W,D,H,b.plan)
  else if(show)stage(m,W,D,H)
  else if(market)stalls(m,W)
  else{
@@ -286,7 +289,7 @@ export function publicInside(m,b){
 export function civicTrim(m,b){
  const W=b.w/2,D=b.d/2,{landmark:k}=b
  const [u,v]=b.sign,f=m.at(0,0,D),hall=k==='hall',church=k==='church'
- const z=church?.67:hall?3.33:3.22,y=church?6.05:hall?7.1:3.94
+ const z=church?1.06:hall?3.33:3.22,y=church?6.05:hall?7.1:3.94
  const r=church?4.2:hall?5.74:7.45,h=church?.64:hall?.96:1.22
  f.box('oak',iron,0,y-.06,z-.09,r*2+.3,h+.12,.15)
  f.face('letters',0xffffff,[-r,y,z],[r,y,z],[r,y+h,z],[-r,y+h,z],1,[0,u,1,u,1,v,0,v])

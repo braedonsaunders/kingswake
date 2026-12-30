@@ -30,9 +30,22 @@ function district(s,scene,chart,palette,stage,quality){
  const clock=shops.find(b=>b.use==='clock')
  let hands
  if(tower)rows.push({at:tower,range:190,bell:true},{at:tower,range:190,clapper:true})
- if(shops.length){
-  const at=shops[shops.length>>1]
-  rows.push({at,range:740,front:true},{at,range:185,near:true})
+ // Window glass reads all the way across the channel. Millwork and
+ // counters arrive a few doors at a time, before the next street corner.
+ const front=s.lots.filter(b=>!b.plot.gone&&!b.landmark)
+ rows.push({at:s,range:1280,front:true,lots:front})
+ const bands=new Map()
+ let clockRow
+ for(const b of front){
+  if(!b.mark&&b.ward!==1&&b.ward!==4&&b.ward!==0)continue
+  const x=Math.round((b.x-s.x)/80),z=Math.round((b.z-s.z)/80),key=x+z*64
+  let row=bands.get(key)
+  if(!row){
+   row={at:{x:s.x+x*80,z:s.z+z*80},range:120,near:true,lots:[]}
+   bands.set(key,row);rows.push(row)
+  }
+  row.lots.push(b)
+  if(b===clock)clockRow=row
  }
  function* raise(row){
   const m=new Mason()
@@ -45,6 +58,7 @@ function district(s,scene,chart,palette,stage,quality){
    }
   }else if(row.inside){
    const b=row.at
+   if(b.landmark==='hall'&&!materials.letters){materials.letters=signSheet(s);yield}
    if(b.tower&&!materials.leadlight){windows(materials);yield}
    publicInside(m.at(b.x-s.x,b.y,b.z-s.z,b.a),b)
   }else if(row.bell||row.clapper){
@@ -60,10 +74,10 @@ function district(s,scene,chart,palette,stage,quality){
     materials.gilt??=gilt()
     yield
    }
-   for(const b of row.front||row.near?shops:s.lots){
+   for(const b of row.lots||s.lots){
     if(b.plot.gone)continue
     const f=m.at(b.x-s.x,b.y,b.z-s.z,b.a)
-    if(row.near){facade(f,b,true);inside(f,b)}
+    if(row.near){facade(f,b,true);if(b.mark)inside(f,b)}
     else if(row.front)facade(f,b,false)
     else shell(f,b)
     yield
@@ -111,7 +125,7 @@ function district(s,scene,chart,palette,stage,quality){
    if(row===rows[0])connected=show
   }
   if(clock){
-   const show=range(clock,eye)<24&&rows.at(-1).made?.visible
+   const show=range(clock,eye)<24&&clockRow.made?.visible
    if(show&&!hands)hands=clockwork(root,clock)
    hands?.update(time,!!show)
   }

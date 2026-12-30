@@ -1,5 +1,5 @@
 import {story} from './clapper.js'
-// The counters on the north quay, west to east. These lines are captions.
+// The counters on each quay, west to east. These lines are captions.
 const quay=[
  [23,2,'hotel','Au Bon Repos','Dors tranquille. You can sleep through the bells here. We made very sure of it.'],
  [23,4,'press','La Rive','On imprime les deux versions. We print both sides of the story. One on each bank.'],
@@ -12,11 +12,21 @@ const quay=[
  [24,10,'clock','À la Bonne Heure','Tu veux quelle heure ? What time would you like? The ferry runs on the red clock.'],
  [25,0,'inn','Le Vieux Fort','À la santé de Thornweir ! To Thornweir! They built a fort. We built somewhere to eat.'],
  [25,2,'chandler','Au Petit Mât','Serre le nœud. Pull that knot tight. I charge by the length.'],
- [25,4,'smith','La Clef Bleue','On fait des doubles. We cut spare keys. You can lose two at once.']
+ [25,4,'smith','La Clef Bleue','On fait des doubles. We cut spare keys. You can lose two at once.'],
+ [36,3,'school','La Petite École','On a deux classes. We have two classes. One for children and one for the council.'],
+ [36,7,'bath','Les Bains','L’eau est chaude. The water’s hot. Whoever left a boot in the tub can have it back.'],
+ [36,11,'cooper','Au Cercle de Fer','On répare les fuites. We fix leaks. The newspaper sends us its reporters.'],
+ [37,1,'brewer','Le Fond du Fût','Pas de mousse ? No head on that one? You’re holding the wrong end of the glass.'],
+ [37,3,'lamp','La Veilleuse','Garde ta lampe. Keep your lamp. We sell the oil by the night.'],
+ [37,5,'sail','La Grande Voile','On coupe dans le vent. We cut sails to the wind. We can’t take it in at the waist.'],
+ [37,7,'post','Bureau de poste','Pas d’adresse. No address, just “To the brightest person on the south bank.”'],
+ [38,3,'flowers','Les Lilas','Ça sent le printemps. Smells like spring. The mayor sends lilacs every time the park vote comes up.']
 ]
 const offers={
  store:['Buy a roll of cloth',5,'cloth'],baker:['Buy a loaf',2,'food'],
- fish:['Buy a perch',3,'fish'],smith:['Buy tools',6,'tools']
+ fish:['Buy a perch',3,'fish'],smith:['Buy tools',6,'tools'],
+ lamp:['Buy beacon oil',6,'oil'],sail:['Buy a length of sailcloth',4,'cloth'],
+ brewer:['Buy a bowl of barley stew',3,'stew'],cooper:['Buy a splitting wedge',5,'wedge']
 }
 export function counter(city,b){
  if(city.id!=='deux')return
@@ -32,5 +42,22 @@ export function counter(city,b){
  }
  const nodes={first:{text,choices}}
  story(kind,nodes)
+ if(kind==='bath')choices.push({say:'Take a hot bath',cost:{gold:2},heal:25,to:'steam'})
+ if(kind==='bath')nodes.steam={text:'Ça fait du bien ! You feel better. That boot is still here.'}
+ if(kind==='post'){
+  choices.push({say:'Take the letter to the school',flag:'deux-letter',to:'carry',need:{not:'deux-letter'}},
+   {say:'Return the signed envelope',give:{gold:6},once:true,to:'paid',need:{flag:'deux-delivered'}})
+  nodes.carry={text:'Try La Petite École, west along this bank. Ask the teacher.'}
+  nodes.paid={text:'Signed in lampblack. I should have guessed.'}
+ }else if(kind==='school'){
+  choices.push({say:'Show the unaddressed letter',flag:'deux-school',to:'explain',need:{flag:'deux-letter',not:'deux-delivered'}})
+  nodes.explain={text:'“Brightest”? The lamp seller. Her shop is La Veilleuse, right beside the brewery.'}
+ }else if(kind==='lamp'){
+  choices.push({say:'Deliver the letter',flag:'deux-delivered',to:'thanks',need:{flag:'deux-school',not:'deux-delivered'}})
+  nodes.thanks={text:'Une facture ! A bill for all the street lamps! Take this signed envelope back to the post office.'}
+ }else if(kind==='flowers'){
+  choices.push({say:'Read the card',to:'card'})
+  nodes.card={text:'“To the flower stall. Whatever the result, we shall always have the votes of the cabbages.”'}
+ }
  return {name,title:city.name,nodes}
 }

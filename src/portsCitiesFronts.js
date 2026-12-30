@@ -20,7 +20,7 @@ export function signSheet(city){
  const signs=city.lots.filter(b=>b.mark||b.desk)
  if(!signs.length)return
  const c=document.createElement('canvas')
- c.width=1024;c.height=96*signs.length+256
+ c.width=1024;c.height=96*signs.length+832
  const g=c.getContext('2d')
  g.textAlign='center';g.textBaseline='middle'
  for(const [i,b] of signs.entries()){
@@ -31,6 +31,31 @@ export function signSheet(city){
   for(const h of [9,86])g.fillRect(10,y+h,1004,2)
   b.sign=[1-(y+93)/c.height,1-(y+3)/c.height]
  }
+ // The clerk can point out every building on the plan behind the desk.
+ const sheet=c.height-832
+ g.save()
+ g.translate(512,sheet+288)
+ g.fillStyle='#efce91';g.fillRect(-512,-288,1024,576)
+ g.strokeStyle='#543928';g.lineWidth=3;g.strokeRect(-502,-278,1004,556)
+ g.save();g.scale(1.11,.85)
+ g.lineCap='round'
+ for(const q of city.quays){
+  g.beginPath();g.moveTo(q.x,q.z);g.lineTo(q.x+q.dx*41,q.z+q.dz*41)
+  g.strokeStyle='#6291a1';g.lineWidth=q.w+3;g.stroke()
+ }
+ for(const r of city.streets){
+  g.beginPath();g.moveTo(r.x-city.x,r.z-city.z);g.lineTo(r.u-city.x,r.v-city.z)
+  g.strokeStyle='#ab7c48';g.lineWidth=r.width*1.4;g.stroke()
+ }
+ for(const b of city.lots)if(!b.plot.gone){
+  g.save();g.translate(b.x-city.x,b.z-city.z);g.rotate(-b.a)
+  g.fillStyle=b.landmark?'#a63c2c':'#654831';g.fillRect(-b.w/2,-b.d/2,b.w,b.d)
+  g.restore()
+ }
+ g.restore()
+ g.font='bold 34px Georgia';g.fillStyle='#62492d';g.fillText('DEUX-RIVES',328,225)
+ g.restore()
+ for(const b of signs)if(b.landmark==='hall')b.plan=[258/c.height,830/c.height]
  const y=c.height-256
  g.fillStyle='#f7e6c4';g.fillRect(0,y,c.width,256)
  for(let j=0;j<8;j++)for(let i=0;i<32;i++){
@@ -160,12 +185,16 @@ export function facade(m,b,near){
    const x=((q+.5)/n-.5)*width
    if(!near||!i||j<2)window(f,x,4.45+(j-1)*3.1,z,n===4?1.17:1.48,1.98,(seed+q+3*j+i)%5<2,near)
   }
-  if(!near&&i)for(const s of sides)window(f,s*width*.27,.95,z+.15,1.37,1.83,false,false)
+  if(!near&&i)for(const s of sides)window(f,s*width*.27,.95,z+(use?.15:0),1.37,1.83,false,false)
  }
- const z=D+.18
+ const z=D+(use?.18:.032)
  if(!near){
+  if(!use){
+   m.panel('plain',c,0,0,z,w,3.71)
+   m.panel('plain',ink,0,0,z+.033,1.66,2.66)
+  }
   m.box('plain',0xceae84,0,3.78,0,w+.36,.21,d+.45)
-  for(const s of sides)m.box('plain',c,s*(W+1)/2,0,z+.02,W-1,3.55,.04)
+  if(use)for(const s of sides)m.box('plain',c,s*(W+1)/2,0,z+.02,W-1,3.55,.04)
   for(const s of sides)window(m,s*(W+1.12)/2,.62,z+.09,W-1.85,1.94,seed%2,false)
   return
  }
@@ -194,6 +223,25 @@ export function facade(m,b,near){
   const x=side*(W+1.12)/2
   window(m,x,.62,z+.09,W-1.85,1.94,false,true)
   for(const y of [.12,.43])m.box('oak',c,x,y,z+.12,W-1.76,.21,.11)
+ }
+ if(!use){
+  m.box('boards',seed%2?c:oak,0,-.15,z+.082,1.47,2.72,.106)
+  for(const side of sides){
+   m.panel('pane',cream,side*.333,1.33,z+.152,.569,.92)
+   m.box('oak',c,side*.333,.17,z+.154,.559,.89,.052)
+   m.box('stone',lime,side*.842,-.1,z+.123,.14,2.75,.34)
+  }
+  m.round('brass',brass,.54,1.12,z+.23,.066,.157,.066,10)
+  m.box('stone',lime,0,2.6,z+.21,2.02,.21,.57)
+  if(seed%3===1){
+   const a=m.at(0,0,z+.36)
+   for(const side of sides){
+    const x=side*(W+1.12)/2
+    a.put('planterbox',x,.38,0,0,.87)
+    a.put('flowers',x,.57,0,0,.97)
+   }
+  }
+  return
  }
  m.box('oak',c,0,2.83,z+.2,w-.4,.74,.16)
  if(b.sign){
@@ -260,7 +308,7 @@ export function inside(m,b){
  m.box('brass',brass,0,.83,.395,w*.52,.032,.04)
  if(!timber)m.put('ledger',.25,1.085,0,.15,.94,null,0,PI/2)
  else m.put('jug',.29,1.055,0,.5,.87)
- const stock={store:'bolts',bank:'gold',baker:'loaf',fish:'perch',press:'scrolls',books:'books',tailor:'hat_felt',clock:'compass',inn:'tankard',chandler:'coil',smith:'hammer',hotel:'bell'}
+ const stock={store:'bolts',bank:'gold',baker:'loaf',fish:'perch',press:'scrolls',books:'books',tailor:'hat_felt',clock:'compass',inn:'tankard',chandler:'coil',smith:'hammer',hotel:'bell',school:'books',bath:'jug',cooper:'hammer',brewer:'tankard',lamp:'shiplamp',sail:'coil',post:'scrolls',flowers:'urnflowers'}
  if(use==='fish'){
   m.put('fishbasket',.98,1.06,0)
   for(let j=0;j<3;j++)m.put('perch',.86+j*.12,1.28,0,PI/2,1.4,null,PI/2)
@@ -332,13 +380,48 @@ export function inside(m,b){
   }
   for(let j=0;j<3;j++)m.put(use==='inn'?'keg':'grain',j*1.1-1.1,0,-D+1)
   for(let j=0;j<5;j++)m.put(use==='inn'?'mug':'loaf',j*.34-.64,1.06,.29,j*.61,.63)
+ }else if(use==='school'){
+  m.box('oak',oak,0,1.06,-back+.09,4.36,1.9,.09)
+  m.panel('plain',0x21403c,0,1.16,-back+.147,4.16,1.71)
+  for(let j=0;j<3;j++)for(let i=0;i<=j;i++)m.panel('plain',lime,i*.26-.83,2.39-j*.43,-back+.163,.05,.23)
+  for(const x of [-1,1]){
+   m.put('chair',x,0,-D+1.31)
+   m.put('books',x,1.11,0)
+  }
+ }else if(use==='bath'){
+  for(const x of [-1.4,1.4]){
+   m.round('oak',oak,x,0,-D+1.47,1.06,.91,1.16,16)
+   m.round('plain',0x54949c,x,.91,-D+1.47,1.05,.022,1.05,16)
+   m.round('brass',brass,x,.68,-D+1.47,1.18,.09,1.18,16)
+   m.put('bucket',x,0,-D+2.77)
+  }
+ }else if(use==='cooper'||use==='brewer'){
+  const brew=use==='brewer'
+  for(let i=-2;i<=2;i++)m.put(brew?'keg':'barrel',i*.94,0,-D+1.2,0,.93)
+  for(let i=0;i<6;i++)m.put(brew?'tankard':'hammer',i*.34-.88,1.07,.27,.45*i,.72)
+  for(let j=0;j<3;j++)m.round('plain',iron,-1.51,.17+j*.23,-D+2.4,.46,.044,.46,18,false)
+ }else if(use==='lamp'){
+  for(let j=0;j<3;j++){
+   m.box('oak',oak,0,1+j*.83,-D+.53,4.26,.082,.75)
+   for(let i=-2;i<=2;i++)m.put(i%2?'shiplamp':'candlestick',i*.81,1.09+j*.83,-D+.61,0,.91)
+  }
+ }else if(use==='sail'){
+  m.face('canvas',lime,[-1.77,.6,-back+.18],[1.76,.6,-back+.18],[-1.62,3.47,-back+.18])
+  m.cord([[-1.7,.53,-back+.16],[-1.7,3.48,-back+.16],[1.84,.53,-back+.16]],.03)
+  m.put('bolts',1.27,0,-D+1.33)
+  m.put('coil',-1.4,0,-D+1.72)
+ }else if(use==='flowers'){
+  for(let i=-2;i<=2;i++){
+   m.put('urnflowers',i*.85,0,-D+1.13,i,1.55)
+   m.put('flowers',i*.47,1.12,.1,i,.87)
+  }
  }else{
   m.box('oak',oak,.5,1.42,-back+.06,2.1,1.18,.16)
   for(let j=0;j<4;j++)for(let i=0;i<7;i++){
    m.box('oak',ink,i*.28-.34,1.5+j*.27,-back+.15,.249,.23,.04)
    if((i+j)%4)m.round('brass',brass,i*.28-.34,1.54+j*.27,-back+.19,.019,.13,.019,5)
   }
-  m.put('clock',-1.27,0,-D+.7)
+  m.put(use==='post'?'sack':'clock',-1.27,0,-D+.7)
   m.put('chest',1,0,-D+.7)
  }
 }
