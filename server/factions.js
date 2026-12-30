@@ -1,4 +1,4 @@
-import {factions,companies,allegiance,terms,between,commission} from '../shared/factions.js'
+import {factions,companies,lastFlags,allegiance,terms,between,commission} from '../shared/factions.js'
 import {camps} from '../shared/marches.js'
 import {toRoad} from '../shared/roads.js'
 import {DAY} from '../shared/holds.js'
@@ -262,11 +262,18 @@ export function taken(game,c,p){
  if(f.seat===c.id)s.beaten=true
  const district=districts.get(f.id)
  if(!district.every(o=>v.encounters[o.id].broken||v.encounters[o.id].retired))return
- disband(world,f,p)
+ disband(world,f,p,c)
 }
-function disband(world,f,p){
+function disband(world,f,p,c){
  const {w}=world,v=w.province,s=w.factions[f.id]
  s.gone=true;s.held=s.men=s.stores=0;s.fell=floor(w.time/DAY)+1
+ // Take their letters down even at unattended towns. Nobody else
+ // inherits the appointment on the board.
+ for(const h of v.holds||[])if(h.warning?.id===f.id){
+  delete h.warning
+  const d=v.hearths?.[h.id]
+  if(d){delete d.soon;d.raidAt=w.time+DAY}
+ }
  const held=camps.filter(o=>(v.encounters[o.id].garrison||o.faction)===f.id)
  for(const o of held){
   const e=v.encounters[o.id]
@@ -276,9 +283,11 @@ function disband(world,f,p){
  }
  v.enemies=v.enemies.filter(e=>!held.some(o=>o.id===e.group))
  if(!p)return
- s.by=p.id
- world.msg(f.name+' have fallen. The roads are open. Their colours belong to the lake.','victory')
- world.emit({type:'hold',op:'raid',ev:'fallen',faction:f.id,day:s.fell,by:p.id})
+ s.by=p.id;s.last=c.id
+ const last=companies.every(o=>w.factions[o.id].gone)
+ rumour(w,f.name+' lost their last flag at '+c.name+'. '+lastFlags[f.id])
+ world.msg(last?'All five companies are gone. Every town flies their colours.':f.name+' have fallen. Their colours fly in every town.','victory')
+ world.emit({type:'hold',op:'raid',ev:'fallen',faction:f.id,day:s.fell,by:p.id,camp:c.id,last})
 }
 export function reoccupy(game,c,state){
  const {w,world}=game,s=world?.w.factions?.[c.faction]

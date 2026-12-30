@@ -242,7 +242,7 @@ function turnedBack(world,c,why){
 }
 const ashore=m=>m.e.hp>0&&!m.aboard
 const view=({h,d,call})=>({k:'raid',st:call.st,faction:call.faction,stage:call.stage,fire:call.fire,aid:call.aid,size:call.size,retire:call.retire,men:call.men.filter(ashore).map(m=>m.e.id),boss:call.men[0]&&ashore(call.men[0])?call.men[0].e.id:0,
- escort:call.men[0]?.e.escort,price:call.price,settle:call.settle,n:d.raid.n,won:d.raid.won,until:round(call.until||0),seen:!!call.rung,early:call.early,who:[]})
+ escort:call.men[0]?.e.escort,rally:call.rally,price:call.price,settle:call.settle,n:d.raid.n,won:d.raid.won,until:round(call.until||0),seen:!!call.rung,early:call.early,who:[]})
 
 // ---- What the town does about it -------------------------------------------
 const brave=q=>(q.t==='strong'?3:q.t==='quick'||q.t==='cheery'?2:q.t==='gloomy'||q.t==='old'?-2:0)+(q.id*7%10)/10
@@ -480,6 +480,8 @@ function leave(world,c,why){
 function aboard(world,c,m){m.aboard=true;c.call.home++;const l=world.w.province;l.enemies=l.enemies.filter(e=>e!==m.e)}
 function step(world,c,now){
  const {w}=world,{h,d,call}=c,area=world.marches
+ // News from the last camp can reach a boat already on its way.
+ if(w.factions[call.faction].gone&&call.st!=='over')return standDown(world,c)
  if(call.ring&&now>=call.ring){call.ring=0;if(!call.rung)ring(world,c)}
  if(call.tryLand&&now>=call.tryLand&&call.st==='sail')return landed(world,c)
  if(['sail','over','away'].includes(call.st))return void(call.st==='over'&&(!d.boat||d.raid.over)&&end(world,c))
@@ -496,7 +498,19 @@ function step(world,c,now){
  if(call.st==='war'){
   const guard=boss.e.escort&&call.men.find(m=>m.e.id===boss.e.escort&&ashore(m))
   if(!guard&&boss.e.escort){delete boss.e.escort;tell(world,c)}
-  if(boss.e.yield){event(world,c,'yield');return leave(world,c,'yield')}
+  if(boss.e.yield){
+   // A fresh shield can hold the crew together. A stagger is enough
+   // to break the line, even if the guard could still take another hit.
+   if(!guard||guard.e.hp<=guard.e.full*.5||guard.e.stun>now){
+    event(world,c,'yield')
+    return leave(world,c,'yield')
+   }
+   if(!call.rally){
+    call.rally=true
+    Object.assign(boss.e,{calm:true,guard:false,wind:0,target:0,walk:0})
+    event(world,c,'rally');tell(world,c)
+   }
+  }
   if(call.men.every(m=>m.fell||m.aboard))return leave(world,c,'full')
   if(now-call.began>enough||!call.men.some(m=>ashore(m)&&m.want&&!m.done))return leave(world,c,'full')
   const busy=new Map();for(const m of call.men)if(ashore(m)&&m.on)busy.set(m.on,(busy.get(m.on)||0)+1)
@@ -518,7 +532,7 @@ function step(world,c,now){
    if(b){call.shot=now+3.3;const a=atan2(m.e.x-b.x,m.e.z-b.z);cover(area,{id:0,ally:true},{x:b.x+3.4*sin(a),y:b.y+8.4,z:b.z+3.4*cos(a)},{x:m.e.x+(random()-.5)*.5,y:m.e.y+1.1,z:m.e.z+(random()-.5)*.5},15)}
   }
   for(const m of call.men){
-   if(!ashore(m)||m.e.stun>now)continue
+   if(!ashore(m)||m.e.yield||m.e.stun>now)continue
    const e=m.e;if(m.load&&e.hp<m.hp-14){drop(world,c,m);m.done=false}
    m.hp=e.hp
    if(m.cross){climb(world,m,now);continue}
