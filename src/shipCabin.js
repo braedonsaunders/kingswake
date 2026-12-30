@@ -192,7 +192,16 @@ function pilot(m,c){
  print.face('plain',0x907053,[.016,.01,.033],[.086,.01,.033],[.016,.086,.033])
  hooks.box('oak',maple,0,-.07,0,.81,.09,.066)
  for(const x of [-.26,.26])hooks.tube('brass',gilt,[[x,-.02,0],[x,-.02,.105],[x,.01,.11]],.014,7)
- for(let j=-2;j<=2;j++)hooks.beam('canvas',j%2?0xb37928:0xe1a143,[-.26+j*.028,-.035,.096],[-.26+j*.069,-.74+j*j*.026,.12],.088,.078)
+ const coat=hooks.at(-.26,-.063,.104)
+ const ochre=0xd19632
+ for(const e of [-1,1]){
+  coat.beam('plain',ochre,[0,0,0],[.182*e,-.067,0],.071,.105)
+  coat.beam('plain',0xb57c23,[.172*e,-.059,0],[.238*e,-.51,.091],.091,.114)
+  coat.beam('plain',0x76572e,[.173*e,-.481,.092],[.285*e,-.497,.092],.037,.122)
+  coat.beam('plain',0xf0b752,[.09*e,-.013,.069],[.008*e,-.163,.079],.058,.048)
+ }
+ for(let i=-2;i<=2;i++)coat.beam('plain',i%2?0xc48a2e:ochre,[i*.058,-.038,.021],[i*.071,-.68+i*i*.012,.064],.082,.095)
+ for(let i=0;i<4;i++)coat.box('brass',gilt,0,-.215-i*.098,.127,.016,.02,.021)
  rug(m,'kilim',.13,floor,end-1.13,.69,.91)
 }
 
@@ -267,6 +276,16 @@ function chartRoom(m,c,list){
   armchair(m,c.box.x-.788,floor,end-.912,cloth,Math.PI+.59)
   const hanging=m.at(.07,ceiling,c.centre+1.1)
   hanging.put('chandelier',0,-.59,0,.66,.68)
+ }
+ if(c.glass.trophy==='sabre'){
+  // Crossed hangers and the first lieutenant's very small lookout.
+  const rack=m.at(0,floor+.911,end-.108,Math.PI)
+  rack.box('plain',paint,0,-.167,0,.84,.34,.059)
+  for(const e of [-1,1]){
+   rack.put('sabre',e*.313,-.128,.071,0,.74,null,0,e*1.16)
+   rack.box('brass',gilt,e*.379,-.137,.042,.018,.29,.015)
+  }
+  m.put('owl',c.box.x,floor+.617,c.box.z,Math.PI+.32,.91)
  }
  if(c.glass.trophy==='goose'){
   // The ship has two sovereigns. One of them has claimed the window seat.
