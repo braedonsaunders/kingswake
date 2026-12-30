@@ -66,7 +66,11 @@ The National Road Network gives four water crossings on this leg. From west to e
 
 The shortest route between two doors, including the approaches, is `wagonDistance(a,b)` in `shared/roads.js`, in metres. It includes the five paths off the main roads. The fourteen towns already connected by wagon remain connected. The four ports without an intertown road still need water access. Journey clocks read the length of each road. New freight offers use the road distance for pay and estimated driving seconds. Disconnected doors keep the old estimate. Accepted loads retain the quoted price.
 
-## Rebuilding the northern roads
+## The west arm
+
+Highway 64 leaves 17 west of Brinecourt and runs to 535. Its two crossings of the old West Reach road are crossroads. That road serves Lamplighters’ Rest directly and Cairnmarket and Veilwater by way of West Reach. A straight spur to Cairnmarket would cross open water beyond the end of the local survey. The new road passes seven existing sites closely enough for a driveway, three with signs. The survey supplies the lengths of the six water crossings, including the short one north of Lavigne.
+
+## Rebuilding the roads
 
 Use Node with the built-in SQLite module and an empty scratch directory. The importer expects the English [Ontario NRN 18.0](https://geo.statcan.gc.ca/nrn_rrn/on/nrn_rrn_on_GPKG.zip) GeoPackage. Extract just that member. A future release will need its segment identifiers checked again. The original surveyed roads are needed to preserve the approaches to existing properties.
 

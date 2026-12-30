@@ -116,7 +116,7 @@ const reserved=(x,z)=>!!reserveAt(x,z)
 // Reuse the last survey of the old roads. In particular, never run the
 // terrain search again under an occupied stop or change a saved road number.
 function north(file,base){
- const {north,east}=JSON.parse(readFileSync(file)),main=even(north.p,4),south=even(east.p,4)
+ const {north,east,west:arm,connect}=JSON.parse(readFileSync(file)),main=even(north.p,4),south=even(east.p,4)
  const rows=JSON.parse(readFileSync(base,'utf8').split('export const rows=')[1].split('// Finger posts')[0])
  const old=unpack(rows).filter(isRoad)
  if(rows.length!==52)throw Error('Use the 52 original lines as the base survey')
@@ -169,6 +169,20 @@ function north(file,base){
  add('rook','crown',[falls,...cut(main,falls[0]+40,31470),skid])
  add('crown','bell',[rise,[32035,-10153],...cut(main,32140,36576),...south.slice(1,43),bay])
  add('crown','bell',[river,[39352,-3266],...south.slice(1305,2650),[43220,835],[42920,930],[42200,925],bell],east.bridges)
+ // At the west end of 17 the old road already carries the common
+ // straight. Approach it squarely enough to leave two distinct forks.
+ const link=even(connect.p,4),coast=even(arm.p,4)
+ const ground=q=>[...q,a.height(...q)]
+ const corner=ground(coast[0]),lavigne=join(39,-20131,-8534),reach=join(39,-24127,-6566)
+ route(40).w=3.6;route(40).wide=[518,554]
+ add('lamp','salt',[corner,...link.slice(1,3120),peg(40,518)])
+ add('lamp','salt',[peg(40,554),...link.slice(3450,3760),join(52,-2734,-13326)])
+ // The old road between these junctions serves West Reach, the quay at
+ // Cairnmarket and the Lamplighters. No new shortcut across open water.
+ route(39).w=3.6
+ add('lamp','west',[corner,...coast.slice(1,3222),lavigne],arm.bridges)
+ add('lamp','west',[lavigne,...coast.slice(3230,4588),reach],arm.bridges)
+ add('west','535',[reach,...coast.slice(4600,-1),ground(coast.at(-1))],arm.bridges)
  // Link both ends before calculating the distances on the finger posts.
  for(const r of roads)for(const [key,i] of [['start',0],['end',-1]]){
   const q=onto(...r.p.at(i).slice(0,2),r)

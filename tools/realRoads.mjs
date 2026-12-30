@@ -24,10 +24,10 @@ function survey(file){
  const db=new DatabaseSync(file,{readOnly:true,allowExtension:false})
  try{
   db.exec('PRAGMA trusted_schema=OFF; PRAGMA query_only=ON')
-  return db.prepare(`SELECT fid, TRAFFICDIR AS dir, STRUCTTYPE AS kind, geom
+  return db.prepare(`SELECT fid, RTNUMBER1 AS num, RTNUMBER2 AS alt, TRAFFICDIR AS dir, STRUCTTYPE AS kind, geom
    FROM NRN_ON_18_0_ROADSEG JOIN rtree_NRN_ON_18_0_ROADSEG_geom ON id=fid
    WHERE maxx>=-80.60 AND minx<=-79.25 AND maxy>=46.05 AND miny<=46.42
-   AND (RTNUMBER1 IN ('11','17') OR RTNUMBER2='17') AND ROADCLASS IN ('Freeway','Expressway / Highway','Arterial')
+   AND (RTNUMBER1 IN ('11','17','64','535','654','534') OR RTNUMBER2 IN ('17','64')) AND ROADCLASS IN ('Freeway','Expressway / Highway','Arterial')
    ORDER BY fid`).all().map(({geom,...s})=>({...s,p:points(geom)}))
  }finally{db.close()}
 }
@@ -65,11 +65,20 @@ function divide(a,b){
  const A=length(a.p),B=length(b.p),n=Math.ceil(max(A,B)/8),u=at(a.p,A),v=at(b.p,B)
  const p=Array.from({length:n+1},(_,i)=>middle(u(i/n),v(i/n)))
  const river=(line,id)=>line.bridges.find(q=>q.fid===id).p
+ if(!a.bridges.some(b=>b.fid===359589))return {p,bridges:[]}
  const l=river(a,359589),r=river(b,234138)
  return {p,bridges:[{p:[middle(l[0],r[0]),middle(l.at(-1),r.at(-1))]}]}
 }
 const rows=survey(process.argv[2])
-const north=chain(rows.filter(s=>s.dir==='Both directions'),268881,312059,true)
+const north=chain(rows.filter(s=>s.dir==='Both directions'&&(s.num==='17'||s.alt==='17')),268881,312059,true)
+const highway=(num,first,last,back=true)=>chain(rows.filter(s=>s.num===num&&s.alt!=='17'),first,last,back)
+const west=highway('64',297275,417358)
+const connect=chain(rows.filter(s=>s.num==='17'||s.alt==='17'),206550,268881,true)
+const far=highway('535',351100,344165)
+const wasi=highway('654',459784,486014,false)
+const south=highway('534',401272,74040)
+const spur=highway('534',330359,249393)
 const lane=(dir,first,last)=>chain(rows.filter(s=>s.dir===dir),first,last,true)
 const east=divide(lane('Same direction',300608,55802),lane('Opposite direction',447496,176721))
-writeFileSync(process.argv[3],JSON.stringify({north,east}))
+const extension=divide(lane('Same direction',55802,113783),lane('Opposite direction',176721,393665))
+writeFileSync(process.argv[3],JSON.stringify({north,east,west,connect,far,wasi,south,spur,extension}))
