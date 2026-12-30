@@ -19,6 +19,20 @@ export function initWorkshop(world){
 const has=(obj,key)=>typeof key==='string'&&Object.hasOwn(obj,key)
 const pay=(w,p,cost)=>debit(resources(w,p),cost)
 
+// A newly made piece goes straight on if its place is empty.
+export function issueGear(p,key,grade,pack=false){
+ if(isArmour(key)){
+  const {at}=armour[key]
+  if(!armour[key].free)p.gear[key]=grade??gradeOf(p,key)+1
+  p.worn??={}
+  if(!pack&&!p.worn[at])p.worn[at]=key
+ }else{
+  p.gear[key]=grade??(isWeapon(key)?weaponGrade(p,key)+1:true)
+  if(p.condition)delete p.condition[key]
+  newItem(p,key)
+ }
+}
+
 function produce(world,p,b,id){
  const {w}=world,[,,,,key,n]=recipes[id],cost=costOf(p,id),ws=w.workshop
  if(!pay(w,p,cost))return false
@@ -40,14 +54,7 @@ function produce(world,p,b,id){
  }else if(['both','tools','edge'].includes(key)){
   if(key!=='tools')kit.edge=Math.max(kit.edge||0,end)
   if(key!=='edge')kit.tools=Math.max(kit.tools||0,end)
- }else if(isArmour(key)){
-  // Straight on, if there was nothing there before.
-  const {at}=armour[key];p.gear[key]=gradeOf(p,key)+1;p.worn??={};if(!p.worn[at])p.worn[at]=key
- }else{
-  p.gear[key]=isWeapon(key)?weaponGrade(p,key)+1:true
-  if(p.condition)delete p.condition[key]
-  newItem(p,key)
- }
+ }else issueGear(p,key)
  if(!ws.made[id])p.skills.building++
  ws.made[id]=(ws.made[id]||0)+1
  return true

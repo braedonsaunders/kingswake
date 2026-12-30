@@ -1,3 +1,4 @@
+import {siteBlocked} from '../shared/sites.js'
 // Whether a wall stands between two people. Words do not go through one, and
 // neither does the offer to say them. Doors do let them by.
 const {abs,min,max}=Math
@@ -31,5 +32,18 @@ export function behind(town,a,b,far=3,spare=.9){
  if(!town?.blocked)return false
  const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz),end=min(far,d-spare)
  for(let s=.35;s<end;s+=.2)if(town.blocked(a.x+dx/d*s,a.z+dz/d*s))return true
+ return false
+}
+
+// A shop counter is low enough to talk over. A partition is not.
+// Use the same solids and moving gates as the walk up to the counter.
+export function screened(a,b,state){
+ const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz)
+ if(d<.32||!Number.isFinite(b.y))return false
+ const n=Math.ceil(d/.38)
+ for(let i=1;i<n;i++){
+  const t=i/n
+  if(siteBlocked(a.x+dx*t,a.y+(b.y-a.y)*t+.59,a.z+dz*t,state,true))return true
+ }
  return false
 }

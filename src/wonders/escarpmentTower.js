@@ -21,11 +21,14 @@ import {
  sharedTimberMaterial,sharedPaintedWoodMaterial,sharedMetalMaterial
 } from './stopArt.js'
 import {weathered,block,rockMaterial} from '../wildRocks.js'
+import {graniteMasonry} from '../webgpu/stonework.js'
+import {buildingSpec} from '../../shared/settle/kit.js'
 
 const {PI,sin,cos,abs,max,min}=Math
 
 let _stoneMat=null,_brassMat=null,_railPaintMat=null,_railWoodMat=null
 let _azimuthMaps=null,_bladeTex=null,_roadSignTex=null,_winTex=null,_beamTex=null,_answerTex=null
+let _replyBoardTex=null,_pieTargetTex=null,_signalChartTex=null,_shackWallMat=null,_shackFloorMat=null
 const _rockGeos=new Map()
 
 function hash2(x,y){
@@ -304,33 +307,142 @@ function getBladeTex(){
  return _bladeTex
 }
 
-// Roadside Highway 17 Escarpment Signal Tower signboard texture
+function sharpSignTex(c){
+ const tex=new T.CanvasTexture(c)
+ tex.colorSpace=T.SRGBColorSpace
+ tex.anisotropy=8
+ return tex
+}
+
+// Distinct white-and-crimson maritime semaphore station board (zero dark-charcoal repetition!)
 function getRoadSignTex(){
  if(_roadSignTex)return _roadSignTex
- const W=512,H=256
+ const W=1024,H=512
  const c=document.createElement('canvas');c.width=W;c.height=H
  const g=c.getContext('2d')
- g.fillStyle='#2a3338';g.fillRect(0,0,W,H)
- g.strokeStyle='#e3d6b8';g.lineWidth=8
- g.strokeRect(12,12,W-24,H-24)
- g.strokeStyle='#a83a2c';g.lineWidth=3
- g.strokeRect(22,22,W-44,H-44)
+ g.fillStyle='#f6f0df';g.fillRect(0,0,W,H)
+ // Top & bottom maritime red-and-navy pennant stripe bars
+ g.fillStyle='#a8281e';g.fillRect(0,0,W,42);g.fillRect(0,H-42,W,42)
+ g.strokeStyle='#223b54';g.lineWidth=14;g.strokeRect(22,52,W-44,H-104)
  g.textAlign='center'
- g.fillStyle='#f4ead0'
- g.font='bold 26px Georgia, serif'
- g.fillText('ESCARPMENT SIGNAL TOWER',W/2,84,W-72)
- g.fillStyle='#e2b458'
- g.font='bold 19px Georgia, serif'
- g.fillText('ELEV. 43 M  ·  HARBOUR HELIOGRAPH',W/2,130,W-72)
- g.fillStyle='#d4cbb8'
- g.font='16px Georgia, serif'
- g.fillText('CLIMB TO AZIMUTH DECK  ·  WORK TWIN LEVERS',W/2,174,W-72)
- g.fillStyle='#b6c2c8'
- g.font='italic 15px Georgia, serif'
- g.fillText('PINEFAST 201°  ·  WHITE STAIR 239°  ·  BELLSOUND 152°',W/2,212,W-72)
- _roadSignTex=new T.CanvasTexture(c)
- _roadSignTex.colorSpace=T.SRGBColorSpace
+ g.fillStyle='#1d3348';g.font='bold 78px Georgia, serif'
+ g.fillText('ESCARPMENT TOWER',W/2,162,W-110)
+ g.fillStyle='#a8281e';g.font='bold 52px Georgia, serif'
+ g.fillText('HARBOUR HELIOGRAPH · ELEV. 43 M',W/2,248,W-110)
+ g.fillStyle='#242c34';g.font='bold 44px Georgia, serif'
+ g.fillText('CLIMB TO DECK · WORK TWIN LEVERS',W/2,334,W-110)
+ g.fillStyle='#3c556e';g.font='bold 38px Georgia, serif'
+ g.fillText('OR TEST PRACTICE MIRROR BELOW',W/2,412,W-110)
+ _roadSignTex=sharpSignTex(c)
  return _roadSignTex
+}
+
+// Ground-level comedic tripod chalkboard: CONFIRMED SIGNAL REPLIES (1927)
+function getReplyBoardTex(){
+ if(_replyBoardTex)return _replyBoardTex
+ const W=1024,H=640
+ const c=document.createElement('canvas');c.width=W;c.height=H
+ const g=c.getContext('2d')
+ g.fillStyle='#1e2830';g.fillRect(0,0,W,H)
+ g.strokeStyle='#e4d8bc';g.lineWidth=16;g.strokeRect(16,16,W-32,H-32)
+ g.textAlign='center'
+ g.fillStyle='#f5d472';g.font='bold 58px Georgia, serif'
+ g.fillText('CONFIRMED SIGNAL REPLIES (1927)',W/2,104,W-80)
+ g.fillStyle='#e4d8bc';g.fillRect(58,130,W-116,4)
+ const rows=[
+  ['CORVENNE HARBOUR','142','#eef4f0'],
+  ['SUN OFF A COW\'S BELL','19','#f4d47c'],
+  ['LAKE SERPENT (CEDAR LOG)','7','#f09062'],
+  ['MY WIFE WITH A PIE PAN','1','#ff7664']
+ ]
+ let ry=226
+ for(const [lbl,num,col] of rows){
+  g.textAlign='left';g.fillStyle='#f2ece0';g.font='bold 44px Georgia, serif'
+  g.fillText(lbl,62,ry,720)
+  g.textAlign='right';g.fillStyle=col;g.font='bold 56px Georgia, serif'
+  g.fillText(num,W-66,ry,160)
+  ry+=96
+ }
+ g.textAlign='center';g.fillStyle='#b8cad6';g.font='italic 36px Georgia, serif'
+ g.fillText('SIGNALMAN E. LEPINE · PRACTICE MIRROR TO RIGHT ->',W/2,592,W-80)
+ _replyBoardTex=sharpSignTex(c)
+ return _replyBoardTex
+}
+
+// Painted target sign beneath the shiny tin pie-pan nailed to the practice post
+function getPieTargetTex(){
+ if(_pieTargetTex)return _pieTargetTex
+ const W=768,H=320
+ const c=document.createElement('canvas');c.width=W;c.height=H
+ const g=c.getContext('2d')
+ g.fillStyle='#f4ebd4';g.fillRect(0,0,W,H)
+ g.strokeStyle='#a82a1e';g.lineWidth=16;g.strokeRect(14,14,W-28,H-28)
+ g.textAlign='center'
+ g.fillStyle='#a82a1e';g.font='bold 64px Georgia, serif'
+ g.fillText('PIE-PAN TARGET',W/2,118,W-70)
+ g.fillStyle='#1f2d3a';g.font='bold 46px Georgia, serif'
+ g.fillText('10 YARDS · AIM FOR TIN',W/2,204,W-70)
+ g.fillStyle='#4e4234';g.font='bold 36px Georgia, serif'
+ g.fillText('(DO NOT BLIND THE DOG)',W/2,272,W-70)
+ _pieTargetTex=sharpSignTex(c)
+ return _pieTargetTex
+}
+
+// Interior wall chart inside the Signalman's Optics & Bunting Booth
+function getSignalChartTex(){
+ if(_signalChartTex)return _signalChartTex
+ const W=1024,H=640
+ const c=document.createElement('canvas');c.width=W;c.height=H
+ const g=c.getContext('2d')
+ g.fillStyle='#f5eed9';g.fillRect(0,0,W,H)
+ g.strokeStyle='#1f364d';g.lineWidth=20;g.strokeRect(12,12,W-24,H-24)
+ g.strokeStyle='#a82a1e';g.lineWidth=6;g.strokeRect(34,34,W-68,H-68)
+ g.textAlign='center'
+ g.fillStyle='#1b3045';g.font='bold 56px Georgia, serif'
+ g.fillText('LAKE NIPISSING SIGNAL CODE',W/2,112,W-96)
+ const entries=[
+  ['1 LONG FLASH','HARBOUR CLEAR · COME AHEAD','#1f5a32'],
+  ['2 SHORT FLASHES','SQUALL LINE OFF MANITOU','#b06818'],
+  ['3 RAPID BLINKS','STOVE OUT · SEND KEROSENE','#a8261a'],
+  ['WILD WAVING','THAT IS A CEDAR LOG, NOT A SERPENT','#26384a']
+ ]
+ let ry=216
+ for(const [code,desc,col] of entries){
+  g.textAlign='left';g.fillStyle=col;g.font='bold 40px Georgia, serif'
+  g.fillText(code,64,ry,320)
+  g.fillStyle='#24282e';g.font='bold 38px Georgia, serif'
+  g.fillText(desc,396,ry,568)
+  ry+=96
+ }
+ g.textAlign='center';g.fillStyle='#4a5e70';g.font='bold 34px Georgia, serif'
+ g.fillText('WHITE STAIR 239 DEG · PINEFAST 201 DEG · BELLSOUND 152 DEG',W/2,588,W-96)
+ _signalChartTex=sharpSignTex(c)
+ return _signalChartTex
+}
+
+function getShackInteriorMats(){
+ if(_shackWallMat&&_shackFloorMat)return {wall:_shackWallMat,floor:_shackFloorMat}
+ const makeBoards=(W,H,base,tints,rows)=>{
+  const c=document.createElement('canvas');c.width=W;c.height=H
+  const g=c.getContext('2d')
+  g.fillStyle=base;g.fillRect(0,0,W,H)
+  const rh=H/rows
+  for(let i=0;i<rows;i++){
+   g.fillStyle=tints[i%tints.length];g.fillRect(0,i*rh,W,rh-2)
+   g.fillStyle='rgba(36,42,48,0.28)';g.fillRect(0,(i+1)*rh-2,W,2)
+  }
+  const tex=new T.CanvasTexture(c);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.colorSpace=T.SRGBColorSpace
+  return tex
+ }
+ const wt=makeBoards(512,512,'#dfd8c6',['#e4ddcc','#d8d0be','#e8e1d0','#d3cbb8'],12)
+ wt.repeat.set(1.5,1.2)
+ _shackWallMat=new T.MeshStandardMaterial({map:wt,roughness:.84,metalness:0,vertexColors:true,name:'escarpment-shack-wall'})
+ _shackWallMat.userData.shared=true
+ const ft=makeBoards(512,512,'#6e563f',['#755c44','#67503a','#7c6249','#604a36'],10)
+ ft.repeat.set(1.4,1.4)
+ _shackFloorMat=new T.MeshStandardMaterial({map:ft,roughness:.80,metalness:0,vertexColors:true,name:'escarpment-shack-floor'})
+ _shackFloorMat.userData.shared=true
+ return {wall:_shackWallMat,floor:_shackFloorMat}
 }
 
 // Multi-pane 1898 Watch-Hood window glass (cool dark reflective panes, warm interior stove/lamp hints, white muntins)
@@ -793,7 +905,7 @@ export function escarpmentTower(kit,bldg,y){
  const rPaintGeo=mergeParts(railPaint),rWoodGeo=mergeParts(railWood)
  disposables.push(woodGeo,paintGeo,metalGeo,brassGeo,stoneGeo,rPaintGeo,rWoodGeo)
  const wM=new T.Mesh(woodGeo,timberMat),pM=new T.Mesh(paintGeo,paintMat),mM=new T.Mesh(metalGeo,metalMat)
- const bM=new T.Mesh(brassGeo,brassMat),sM=new T.Mesh(stoneGeo,stoneMat)
+ const bM=new T.Mesh(brassGeo,brassMat),sM=new T.Mesh(stoneGeo,graniteMasonry({vertexColors:true}))
  const rpM=new T.Mesh(rPaintGeo,railPaintMat),rwM=new T.Mesh(rWoodGeo,railWoodMat)
  wM.castShadow=wM.receiveShadow=pM.castShadow=pM.receiveShadow=mM.castShadow=bM.castShadow=sM.castShadow=sM.receiveShadow=rpM.castShadow=rwM.castShadow=true
  host.add(wM,pM,mM,bM,sM,rpM,rwM)
@@ -939,22 +1051,95 @@ export function escarpmentYard(kit,pr){
   host.add(im);disposables.push(im)
  }
 
- // --- B. Highway 17 Roadside Timber Signboard (x = -3.4, z = +23.2, faces +Z toward Hwy 17!) ---
+ // --- B. Tall Whitewashed Maritime Semaphore Signpost (distinct from 2-post charcoal boards!) ---
  const sx=-3.4,sz=23.2,sy=gnd(sx,sz)
- for(const dx of [-1.22,1.22]){
-  addBox(wood,.15,2.55,.15,sx+dx,sy-.20,sz,0x5f4731)
-  addBox(stone,.44,.48,.44,sx+dx,sy-.18,sz,0xf0ebe2)
+ addBox(stone,.76,.56,.76,sx,sy-.22,sz,0xeee9e0)
+ addCyl(paint,.11,.14,4.25,sx,sy+2.05,sz,0xf2ede0,10) // whitewashed maritime mast
+ addBox(paint,.28,.12,.28,sx,sy+4.18,sz,0xa8281e) // crimson masthead cap
+ addCyl(brass,.05,.09,.36,sx,sy+4.44,sz,0xcfa442,10) // brass finial spire
+ // Twin angled red-and-white maritime semaphore blades mounted high on the mast!
+ {
+  const b1=new T.BoxGeometry(1.45,.22,.05);b1.rotateZ(.46);b1.translate(sx+.56,sy+3.65,sz+.14);addPart(paint,b1,0xa8281e)
+  const b2=new T.BoxGeometry(1.45,.22,.05);b2.rotateZ(-.46);b2.translate(sx-.56,sy+3.35,sz+.14);addPart(paint,b2,0xf4eee0)
  }
- addBox(wood,2.76,.12,.22,sx,sy+2.32,sz,0x6e5339)
- addBox(wood,2.58,1.28,.10,sx,sy+1.04,sz,0x4c3a29)
- const signGeo=new T.PlaneGeometry(2.46,1.18)
+ // Horizontal iron cross-arm suspending the crisp white-and-crimson maritime board
+ addBox(metal,2.68,.08,.08,sx+1.15,sy+2.68,sz,0x252b32)
+ addBox(paint,2.48,1.24,.10,sx+1.22,sy+1.34,sz,0x223b54)
+ const signGeo=new T.PlaneGeometry(2.38,1.14)
  const sFront=new T.Mesh(signGeo,signMat)
- sFront.position.set(sx,sy+1.68,sz+.06)
+ sFront.position.set(sx+1.22,sy+1.96,sz+.06)
  const sBack=new T.Mesh(signGeo,signMat)
- sBack.position.set(sx,sy+1.68,sz-.06);sBack.rotation.y=PI
+ sBack.position.set(sx+1.22,sy+1.96,sz-.06);sBack.rotation.y=PI
  host.add(sFront,sBack);disposables.push(signGeo)
 
- // --- C. Ground-Level Naval-Brass Relay Bell Hood & Counterweight Pulley Post (x = +3.2, z = +4.2) ---
+ // --- C. Ground-Level Comedic Tripod Chalkboard: CONFIRMED SIGNAL REPLIES (1927) at (-2.6, 11.2) ---
+ const replyMat=new T.MeshStandardMaterial({map:getReplyBoardTex(),roughness:.76,metalness:.02,name:'escarpment-reply-board'})
+ const pieSignMat=new T.MeshStandardMaterial({map:getPieTargetTex(),roughness:.74,metalness:.02,name:'escarpment-pie-sign'})
+ const tinMat=new T.MeshStandardMaterial({color:0xe8eef4,metalness:.92,roughness:.14,emissive:0xffde88,emissiveIntensity:.08,name:'escarpment-pie-tin'})
+ const pieBeamMat=new T.MeshBasicMaterial({map:getBeamTex(),transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,opacity:0,name:'escarpment-pie-beam'})
+ disposables.push(replyMat,pieSignMat,tinMat,pieBeamMat)
+ {
+  const rx=-2.6,rz=11.2,ry=gnd(rx,rz)
+  // Three-legged cedar easel tripod facing +Z toward arriving travellers!
+  const l1=beamGeo([rx-.82,ry-.08,rz-.06],[rx-.46,ry+2.16,rz-.22],.055,.055,5,{square:true})
+  const l2=beamGeo([rx+.82,ry-.08,rz-.06],[rx+.46,ry+2.16,rz-.22],.055,.055,5,{square:true})
+  const l3=beamGeo([rx,ry-.08,rz-1.14],[rx,ry+2.16,rz-.24],.055,.055,5,{square:true})
+  if(l1)addPart(wood,l1,0x664b32);if(l2)addPart(wood,l2,0x664b32);if(l3)addPart(wood,l3,0x58402a)
+  addBox(wood,2.14,1.34,.09,rx,ry+.88,rz+.06,0x493524,.12)
+  const rGeo=new T.PlaneGeometry(2.02,1.24)
+  const rnx=sin(.12)*.052,rnz=cos(.12)*.052
+  const rF=new T.Mesh(rGeo,replyMat);rF.position.set(rx+rnx,ry+1.55,rz+.06+rnz);rF.rotation.y=.12
+  const rB=new T.Mesh(rGeo,replyMat);rB.position.set(rx-rnx,ry+1.55,rz+.06-rnz);rB.rotation.y=PI+.12
+  host.add(rF,rB);disposables.push(rGeo)
+ }
+
+ // --- D. Ground-Level Practice Brass Mirror Tripod (2.4, 11.2) -> Tin Pie-Pan Target Post (6.6, 13.4)! ---
+ const mx=2.4,mz=11.2,my=gnd(mx,mz)
+ const tx=6.6,tz=13.4,ty=gnd(tx,tz)
+ const aimYaw=Math.atan2(tx-mx,tz-mz)
+ const aimDist=Math.hypot(tx-mx,tz-mz)
+ // Turned cedar tripod legs + naval-brass practice mirror yoke
+ for(let k=0;k<3;k++){
+  const a=k*(PI*2/3)+.4
+  const leg=beamGeo([mx+cos(a)*.48,my-.08,mz+sin(a)*.48],[mx,my+1.26,mz],.038,.038,6)
+  if(leg)addPart(wood,leg,0x6b4e34)
+ }
+ addCyl(brass,.12,.14,.10,mx,my+1.30,mz,0xc49c42,14)
+ addBox(brass,.34,.04,.05,mx,my+1.36,mz,0xc49c42,aimYaw)
+ addCyl(brass,.16,.16,.05,mx,my+1.54,mz,0xd4ab4a,18)
+ const pracMir=new T.Mesh(new T.CircleGeometry(.14,18),tinMat)
+ pracMir.position.set(mx+sin(aimYaw)*.04,my+1.54,mz+cos(aimYaw)*.04);pracMir.rotation.y=aimYaw
+ host.add(pracMir);disposables.push(pracMir.geometry)
+ // Target whitewashed post holding a shiny tin pie-pan nailed right through the center!
+ addBox(paint,.15,2.25,.15,tx,ty-.12,tz,0xf2ede0)
+ addBox(paint,1.28,.54,.07,tx,ty+.62,tz,0x223b54,aimYaw+PI)
+ const psGeo=new T.PlaneGeometry(1.18,.46)
+ const psF=new T.Mesh(psGeo,pieSignMat)
+ psF.position.set(tx-sin(aimYaw)*.046,ty+.89,tz-cos(aimYaw)*.046);psF.rotation.y=aimYaw+PI
+ const psB=new T.Mesh(psGeo,pieSignMat)
+ psB.position.set(tx+sin(aimYaw)*.046,ty+.89,tz+cos(aimYaw)*.046);psB.rotation.y=aimYaw
+ host.add(psF,psB);disposables.push(psGeo)
+ const pieGrp=new T.Group()
+ pieGrp.position.set(tx-sin(aimYaw)*.12,ty+1.62,tz-cos(aimYaw)*.12)
+ pieGrp.rotation.y=aimYaw+PI
+ host.add(pieGrp)
+ const piePanGeo=new T.CylinderGeometry(.24,.19,.055,20)
+ piePanGeo.rotateX(PI/2)
+ const piePanM=new T.Mesh(piePanGeo,tinMat)
+ piePanM.castShadow=true
+ pieGrp.add(piePanM);disposables.push(piePanGeo)
+ // Short golden practice sunbeam spanning from the brass tripod mirror right onto the tin pie pan!
+ const pbGrp=new T.Group()
+ pbGrp.position.set(mx,my+1.54,mz)
+ pbGrp.rotation.y=aimYaw
+ host.add(pbGrp)
+ const pbGeo=new T.PlaneGeometry(.75,aimDist)
+ pbGeo.rotateX(PI/2);pbGeo.translate(0,0,aimDist*.5)
+ const pbM1=new T.Mesh(pbGeo,pieBeamMat)
+ const pbM2=new T.Mesh(pbGeo,pieBeamMat);pbM2.rotation.z=PI/2
+ pbGrp.add(pbM1,pbM2);disposables.push(pbGeo)
+
+ // --- E. Ground-Level Naval-Brass Relay Bell Hood & Counterweight Pulley Post (x = +3.2, z = +4.2) ---
  const bx=3.2,bz=4.2,by=gnd(bx,bz)
  addBox(wood,.14,2.35,.14,bx,by-.15,bz,0x624a33)
  addBox(wood,.68,.09,.12,bx+.26,by+2.10,bz,0x74583c)
@@ -963,7 +1148,7 @@ export function escarpmentYard(kit,pr){
  addCyl(metal,.16,.16,.04,bx+.46,by+2.05,bz,0x2a3038,14) // dark wrought-iron bell yoke
  addCyl(metal,.02,.02,1.15,bx+.46,by+1.25,bz,0x8a7554,6)
 
- // --- D. Signal-Flag Rack & Oil-Can Crate beside Watch-Hut (x = -5.2, z = +1.4) ---
+ // --- F. Signal-Flag Rack & Oil-Can Crate beside Optics Booth (x = -5.2, z = +1.4) ---
  const fx=-5.2,fz=1.4,fy=gnd(fx,fz)
  for(const dx of [-.95,.95])addBox(wood,.09,1.55,.09,fx+dx,fy-.08,fz,0x674e36,.32)
  addBox(wood,2.15,.08,.08,fx,fy+1.40,fz,0x7a5c3d,.32)
@@ -976,11 +1161,249 @@ export function escarpmentYard(kit,pr){
  addCyl(brass,.10,.12,.30,fx+.38,fy+.15,fz+.32,0xc49b40,14)
  addCyl(brass,.09,.11,.26,fx+.62,fy+.13,fz+.26,0xa88130,14)
 
+ // Live practice mirror beam & rattling pie-pan animation!
+ let lastPie=-1,pieStart=-99
+ chainTurn(kit,({g,state})=>{
+  const t=g?.w?.time||0
+  const sState=state?.state||{}
+  const val=Number(sState['escarpment-signal-tower.piepan']||0)
+  if(val!==lastPie){if(lastPie>=0)pieStart=t;lastPie=val}
+  const forceDemo=!!sState['escarpment-signal-tower.demo-flash']
+  const age=forceDemo?1.2:(t-pieStart)
+  const active=forceDemo||(age>=0&&age<3.6)
+  const pulse=forceDemo?1:(active?max(0,sin(age*8.2)*.5+.5)*(1-age/3.6):0)
+  pieBeamMat.opacity=active?.78*pulse:0
+  tinMat.emissiveIntensity=active?.08+1.65*pulse:.08
+  pieGrp.rotation.x=active?sin(t*22)*.24*(1-age/3.6):0
+ })
+
  const woodGeo=mergeParts(wood),paintGeo=mergeParts(paint),metalGeo=mergeParts(metal),brassGeo=mergeParts(brass),stoneGeo=mergeParts(stone)
  disposables.push(woodGeo,paintGeo,metalGeo,brassGeo,stoneGeo)
- const wM=new T.Mesh(woodGeo,timberMat),pM=new T.Mesh(paintGeo,paintMat),mM=new T.Mesh(metalGeo,metalMat),bM=new T.Mesh(brassGeo,brassMat),sM=new T.Mesh(stoneGeo,stoneMat)
+ const wM=new T.Mesh(woodGeo,timberMat),pM=new T.Mesh(paintGeo,paintMat),mM=new T.Mesh(metalGeo,metalMat),bM=new T.Mesh(brassGeo,brassMat),sM=new T.Mesh(stoneGeo,graniteMasonry({vertexColors:true}))
  wM.castShadow=wM.receiveShadow=pM.castShadow=pM.receiveShadow=mM.castShadow=bM.castShadow=sM.castShadow=sM.receiveShadow=true
  host.add(wM,pM,mM,bM,sM)
+
+ onKitClose(kit,()=>{
+  host.removeFromParent()
+  for(const d of disposables)d.dispose()
+ })
+}
+
+// 3. Bespoke Walkable Hip-Roofed Signalman's Optics & Bunting Booth (custom:'escarpment-signal-shack'):
+//    Replaces the generic stock bed/table/rug hut with an unmistakably maritime hip-roofed watch shack:
+//    - Hipped cedar-shingle roof topped with a white cupola & red weather pennant (totally distinct from gable boxes!)
+//    - Whitewashed plank walls with maritime navy-blue trim & open south lookout shutters
+//    - Overhead ceiling bunting of colorful signal flags, brass Fresnel lens bench with spare ruby/emerald lenses,
+//      cedar signal case, framed LAKE NIPISSING SIGNAL CODE chart, brass spyglass on tripod & ship-galley stove!
+export function escarpmentSignalShack(kit,bldg,y){
+ const sp=buildingSpec(bldg)
+ const W=sp.w,D=sp.d,H=sp.h,dw=sp.door||1.22
+ const hw=W*.5,hd=D*.5,flY=.10,dh=min(2.12,H-.24)
+
+ const host=new T.Group()
+ host.name='Signalman Optics & Bunting Booth'
+ host.position.set(bldg.x,y,bldg.z)
+ host.rotation.y=bldg.a||0
+ kit.root.add(host)
+
+ const disposables=[]
+ const timberMat=sharedTimberMaterial()
+ const paintMat=sharedPaintedWoodMaterial()
+ const metalMat=sharedMetalMaterial()
+ const brassMat=getNavalBrassMat()
+ const stoneMat=sharedEscarpmentStone()
+ const {wall:inWallMat,floor:inFloorMat}=getShackInteriorMats()
+
+ const chartMat=new T.MeshStandardMaterial({map:getSignalChartTex(),roughness:.76,metalness:.02,name:'shack-signal-chart'})
+ const glassMat=new T.MeshStandardMaterial({color:0xd8eaf4,roughness:.14,metalness:.14,transparent:true,opacity:.26,side:T.DoubleSide,name:'shack-glass'})
+ const rubyMat=new T.MeshStandardMaterial({color:0xd62820,emissive:0xff3020,emissiveIntensity:.72,roughness:.16,name:'shack-ruby-lens'})
+ const emerMat=new T.MeshStandardMaterial({color:0x22a854,emissive:0x28cc64,emissiveIntensity:.68,roughness:.16,name:'shack-emer-lens'})
+ const lampMat=new T.MeshStandardMaterial({color:0xfff0c4,emissive:0xffc658,emissiveIntensity:1.1,roughness:.18,name:'shack-lamp'})
+ const fireMat=new T.MeshStandardMaterial({color:0xff7420,emissive:0xff4c10,emissiveIntensity:1.8,roughness:.4,name:'shack-galley-fire'})
+ disposables.push(chartMat,glassMat,rubyMat,emerMat,lampMat,fireMat)
+
+ const wood=[],paint=[],inWall=[],inFloor=[],metal=[],brass=[],stone=[]
+ const addBox=(arr,w,h,d,x,yy,z,col,ry=0,rx=0,rz=0)=>{
+  const g=new T.BoxGeometry(w,h,d)
+  if(rx)g.rotateX(rx);if(rz)g.rotateZ(rz);if(ry)g.rotateY(ry)
+  g.translate(x,yy+h*.5,z)
+  addPart(arr,g,col)
+ }
+ const addCyl=(arr,rt,rb,h,x,yy,z,col,segs=12,rx=0,rz=0)=>{
+  const g=new T.CylinderGeometry(rt,rb,h,segs)
+  if(rx)g.rotateX(rx);if(rz)g.rotateZ(rz)
+  g.translate(x,yy,z)
+  addPart(arr,g,col)
+ }
+ const addBatch=(arr,mat,cast=true,recv=true)=>{
+  if(!arr.length)return
+  const g=mergeParts(arr);disposables.push(g)
+  const m=new T.Mesh(g,mat);m.castShadow=cast;m.receiveShadow=recv
+  host.add(m)
+ }
+
+ // --- A. Pale Shield Granite Plinth (top cleanly at +0.02, zero Z-fighting!) & Bare Plank Floor ---
+ addBox(stone,W+.30,1.12,D+.30,0,-1.10,0,0xeee8df)
+ addBox(stone,dw+.52,.44,.52,0,-.34,hd+.26,0xece5db)
+ addBox(inFloor,W-.22,.08,D-.22,0,.02,0,0xffffff)
+
+ // --- B. Whitewashed Exterior Walls with Maritime Navy-Blue Trim & Wide Lookout Windows ---
+ const extCol=0xece5d4,trimCol=0x26435e,shutterCol=0xa42b20
+ // Back wall (-z)
+ addBox(paint,W,H,.10,0,flY,-hd+.05,extCol)
+ addBox(inWall,W-.22,H-.06,.08,0,flY,-hd+.13,0xffffff)
+ // Left (-x) and Right (+x) walls with wide open lookout windows & red maritime shutters!
+ for(const sx of [-1,1]){
+  const wx=sx*(hw-.05),ix=sx*(hw-.13),wW=1.24,wY0=.96,wY1=2.04
+  addBox(paint,.10,H,hd-wW*.5,wx,flY,-(wW*.5+(hd-wW*.5)*.5),extCol)
+  addBox(paint,.10,H,hd-wW*.5,wx,flY, (wW*.5+(hd-wW*.5)*.5),extCol)
+  addBox(paint,.10,wY0-flY,wW,wx,flY,0,extCol)
+  addBox(paint,.10,H-(wY1-flY),wW,wx,wY1,0,extCol)
+  addBox(inWall,.08,H-.06,hd-wW*.5-.10,ix,flY,-(wW*.5+(hd-wW*.5-.10)*.5),0xffffff)
+  addBox(inWall,.08,H-.06,hd-wW*.5-.10,ix,flY, (wW*.5+(hd-wW*.5-.10)*.5),0xffffff)
+  addBox(inWall,.08,wY0-flY,wW,ix,flY,0,0xffffff)
+  addBox(inWall,.08,H-.06-(wY1-flY),wW,ix,wY1,0,0xffffff)
+  addBox(paint,.20,.08,wW+.18,wx,wY0-.04,0,trimCol)
+  addBox(paint,.20,.08,wW+.18,wx,wY1,0,trimCol)
+  // Pinned-open crimson exterior shutters flanking each lookout window!
+  for(const sz of [-1,1]){
+   addBox(paint,.06,wY1-wY0,.46,wx+sx*.07,wY0,sz*(wW*.5+.24),shutterCol)
+  }
+  const gp=new T.Mesh(new T.PlaneGeometry(wW,wY1-wY0),glassMat)
+  gp.position.set(wx,(wY0+wY1)*.5,0);gp.rotation.y=PI/2
+  host.add(gp);disposables.push(gp.geometry)
+ }
+ // Front wall (+z) with doorway & flanking narrow signal-watch panes
+ const pierW=(W-dw)*.5,fWinW=.82,fWinY0=.98,fWinY1=2.02
+ for(const sx of [-1,1]){
+  const wCx=sx*(dw*.5+pierW*.5)
+  addBox(paint,pierW,fWinY0-flY,.10,wCx,flY,hd-.05,extCol)
+  addBox(paint,pierW,H-(fWinY1-flY),.10,wCx,fWinY1,hd-.05,extCol)
+  addBox(inWall,pierW-.08,fWinY0-flY,.08,wCx,flY,hd-.13,0xffffff)
+  addBox(inWall,pierW-.08,H-.06-(fWinY1-flY),.08,wCx,fWinY1,hd-.13,0xffffff)
+  const sideW=(pierW-fWinW)*.5
+  for(const ox of [-1,1]){
+   const px=wCx+ox*(fWinW*.5+sideW*.5)
+   addBox(paint,sideW,fWinY1-fWinY0,.10,px,fWinY0,hd-.05,extCol)
+   addBox(inWall,sideW,fWinY1-fWinY0,.08,px,fWinY0,hd-.13,0xffffff)
+  }
+  addBox(paint,fWinW+.16,.07,.20,wCx,fWinY0-.04,hd-.07,trimCol)
+  addBox(paint,fWinW+.16,.07,.20,wCx,fWinY1,hd-.07,trimCol)
+  const fg=new T.Mesh(new T.PlaneGeometry(fWinW,fWinY1-fWinY0),glassMat)
+  fg.position.set(wCx,(fWinY0+fWinY1)*.5,hd-.07)
+  host.add(fg);disposables.push(fg.geometry)
+ }
+ addBox(paint,dw+.24,H-dh,.10,0,flY+dh,hd-.05,extCol)
+ addBox(inWall,dw+.16,H-dh-.06,.08,0,flY+dh,hd-.13,0xffffff)
+ for(const sx of [-1,1])addBox(paint,.11,dh,.22,sx*(dw*.5+.05),flY,hd-.07,trimCol)
+ addBox(paint,dw+.26,.11,.22,0,flY+dh,hd-.07,trimCol)
+ for(const sx of [-1,1])for(const sz of [-1,1]){
+  addBox(paint,.18,H+.06,.18,sx*(hw+.01),flY,sz*(hd+.01),trimCol)
+ }
+
+ // Swinging maritime navy-blue door wired cleanly into kit.doors
+ {
+  const m=kit.b.at(bldg.x,y,bldg.z,bldg.a||0)
+  const lw=dw-.04,pt=m.point(-dw*.5+.02,flY,hd)
+  const pivot=kit.part(p=>{
+   for(let i=0;i<5;i++)p.box('oak',0x26435e,(i+.5)*lw/5,0,0,lw/5-.012,dh-.04,.055,.86+.08*(i%2))
+   for(const hy of [.30,dh-.34])p.box('oak',0x252b32,lw*.32,hy,.035,lw*.56,.05,.015,.45)
+   p.box('oak',0xcda242,lw-.14,dh*.46,.045,.04,.10,.06,.95)
+  },pt[0],pt[1],pt[2],bldg.a||0)
+  pivot.userData.moves=true
+  kit.doors.push({pivot,x:pt[0],z:pt[2],baseA:bldg.a||0,dir:1,open:0,buildingId:bldg.id})
+ }
+
+ // --- C. DISTINCT HIPPED CEDAR-SHINGLE ROOF + WHITE LANTERN CUPOLA & RED PENNANT! ---
+ // Completely different silhouette from our three gable-roofed sheds/offices!
+ addBox(paint,W+.86,.14,D+.86,0,flY+H-.04,0,trimCol) // wide overhanging maritime eaves
+ const hipRoof=new T.ConeGeometry(Math.hypot(hw+.52,hd+.52),1.75,4)
+ hipRoof.rotateY(PI/4);hipRoof.translate(0,flY+H+.96,0)
+ addPart(wood,hipRoof,0x5a483a)
+ // Square white wooden observation cupola crowning the hip peak + brass finial & red wind pennant!
+ const cupY=flY+H+1.62
+ addBox(paint,1.18,.78,1.18,0,cupY,0,extCol)
+ addBox(paint,1.34,.09,1.34,0,cupY+.76,0,trimCol)
+ const cupRoof=new T.ConeGeometry(.96,.52,4)
+ cupRoof.rotateY(PI/4);cupRoof.translate(0,cupY+1.10,0)
+ addPart(paint,cupRoof,trimCol)
+ addCyl(brass,.03,.06,.55,0,cupY+1.58,0,0xcfa442,10)
+ addBox(paint,.72,.26,.03,.38,cupY+1.62,0,0xb82c20) // bright red weather pennant atop the cupola!
+ // Interior tie-beams + colorful triangular maritime signal-flag bunting strung diagonally overhead!
+ for(const tz of [-1.2,0,1.2])addBox(wood,W-.30,.10,.10,0,flY+H-.08,tz,0x5c452f)
+ const buntCols=[0xb82c20,0xf2ead6,0x24568a,0xe6b432]
+ for(let i=0;i<10;i++){
+  const u=(i+.5)/10,bx=-hw+.45+u*(W-.90),bz=-hd+.45+u*(D-.90)
+  const sag=sin(u*PI)*.22
+  const flagG=new T.ConeGeometry(.14,.28,3)
+  flagG.rotateZ(PI);flagG.translate(bx,flY+H-.24-sag,bz)
+  addPart(paint,flagG,buntCols[i%buntCols.length])
+ }
+
+ // --- D. SIGNALMAN'S FRESNEL LENS WORKBENCH, CEDAR SIGNAL CASE, CODE CHART & SPYGLASS TRIPOD! ---
+ // Central-back optics workbench aligned cleanly with the 'heliograph-case' find at world (-9.2, -2.0)!
+ const tbX=-.14,tbZ=-.68,tbH=.68
+ addBox(wood,1.88,.08,.86,tbX,flY+tbH-.08,tbZ,0x7c5a3a)
+ for(const lx of [-.82,.82])for(const lz of [-.34,.34])addBox(wood,.09,tbH-.08,.09,tbX+lx,flY,tbZ+lz,0x583f28)
+ // Felt-lined cedar signal case right at (-0.17, -0.36) matching 'heliograph-case' find!
+ addBox(wood,.56,.18,.38,tbX-.04,flY+tbH,tbZ+.24,0x8b4a2b,.08)
+ addBox(brass,.58,.03,.40,tbX-.04,flY+tbH+.16,tbZ+.24,0xcda344,.08)
+ // Spare gleaming ruby & emerald Fresnel semaphore lenses resting on brass cradles on the bench!
+ const rubM=new T.Mesh(new T.CylinderGeometry(.13,.13,.09,16),rubyMat)
+ rubM.position.set(tbX+.48,flY+tbH+.10,tbZ-.08);rubM.rotation.x=PI/2
+ const emM=new T.Mesh(new T.CylinderGeometry(.13,.13,.09,16),emerMat)
+ emM.position.set(tbX+.48,flY+tbH+.10,tbZ+.16);emM.rotation.x=PI/2
+ host.add(rubM,emM);disposables.push(rubM.geometry,emM.geometry)
+ // Brass heliograph calibration mirror & oil flasks on bench
+ addCyl(brass,.09,.10,.24,tbX-.62,flY+tbH+.12,tbZ-.12,0xcda242,12)
+ addCyl(brass,.07,.08,.18,tbX-.42,flY+tbH+.09,tbZ-.18,0xb88e34,12)
+
+ // Framed LAKE NIPISSING SIGNAL CODE chart on the back wall (-z)!
+ addBox(wood,1.98,1.24,.05,0,flY+1.12,-hd+.20,0x26435e)
+ const chM=new T.Mesh(new T.PlaneGeometry(1.88,1.14),chartMat)
+ chM.position.set(0,flY+1.74,-hd+.235)
+ host.add(chM);disposables.push(chM.geometry)
+
+ // Naval-Brass Harbour Spyglass on a Turned Tripod standing by the right lookout window!
+ const spX=hw-.86,spZ=.08
+ for(let k=0;k<3;k++){
+  const a=k*(PI*2/3)
+  const lg=beamGeo([spX+cos(a)*.36,flY,spZ+sin(a)*.36],[spX,flY+1.26,spZ],.03,.03,6)
+  if(lg)addPart(wood,lg,0x64482e)
+ }
+ addCyl(brass,.07,.08,.09,spX,flY+1.30,spZ,0xcda444,12)
+ addCyl(brass,.055,.042,.92,spX+.18,flY+1.38,spZ,0xd4ab4a,14,0,PI/2) // brass spyglass barrel aimed east/south!
+
+ // Compact Cast-Iron Ship-Galley Stove in back-left (-x, -z) corner + smoking stovepipe!
+ const stX=-hw+.72,stZ=-hd+.72
+ addBox(stone,.96,.08,.96,stX,flY,stZ,0xe6dfd6)
+ addBox(metal,.58,.68,.54,stX,flY+.08,stZ,0x242930)
+ const fm=new T.Mesh(new T.BoxGeometry(.18,.14,.05),fireMat)
+ fm.position.set(stX+.30,flY+.40,stZ+.10);fm.rotation.y=PI/2
+ host.add(fm);disposables.push(fm.geometry)
+ addCyl(brass,.11,.13,.16,stX+.06,flY+.84,stZ-.06,0xc89e40,12) // copper tea kettle on galley stove
+ const pipeTop=flY+H+2.10
+ addCyl(metal,.085,.09,pipeTop-(flY+.76),stX,(pipeTop+flY+.76)*.5,stZ,0x1f242a,10)
+ addCyl(metal,.18,.09,.12,stX,pipeTop+.06,stZ,0x1a1e24,10)
+ const ca=cos(bldg.a||0),sa=sin(bldg.a||0)
+ kit.chimneys.push({buildingId:bldg.id,always:true,x:bldg.x+ca*stX+sa*stZ,y:y+pipeTop+.18,z:bldg.z-sa*stX+ca*stZ,r:.32})
+
+ // Warm hanging brass maritime gimbal lantern + interior light
+ addCyl(metal,.012,.012,.34,0,flY+H-.17,.22,0x262c34,6)
+ addCyl(brass,.22,.08,.12,0,flY+H-.36,.22,0xcda344,12)
+ const gl=new T.Mesh(new T.SphereGeometry(.095,12,10),lampMat)
+ gl.position.set(0,flY+H-.46,.22);host.add(gl);disposables.push(gl.geometry)
+ const lm=kit.b.at(bldg.x,y,bldg.z,bldg.a||0)
+ const lp=lm.point(0,flY+H-.86,-.10)
+ kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffc876,power:9.5,on:()=>1})
+
+ addBatch(wood,timberMat,true,true)
+ addBatch(paint,paintMat,true,true)
+ addBatch(inWall,inWallMat,false,true)
+ addBatch(inFloor,inFloorMat,false,true)
+ addBatch(metal,metalMat,true,true)
+ addBatch(brass,brassMat,true,false)
+ addBatch(stone,graniteMasonry({vertexColors:true}),true,true)
 
  onKitClose(kit,()=>{
   host.removeFromParent()

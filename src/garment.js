@@ -15,13 +15,13 @@ const only=(mesh,keep)=>{
  g.setIndex(list);g.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),2);return g
 }
 // Gives back a group, and says when it is finished: a coat takes a moment to cut.
-export function garment(k,sex='m',outfit){
+export function garment(k,sex='m',outfit,grade=1){
  const a=outfit?{at:'body',show:{wear:outfit.wear}}:armour[k],group=new T.Group()
  group.name=k
  if(a.at==='shield'){const o=fitting(k);group.add(o);group.ready=Promise.resolve(group);return group}
  // A hat is a thing by itself already. [half its width, the middle of it]
- if(a.at==='head'){group.add(stock([piece('hat_'+a.show.hat,0,0,0,0,1,a.show.tint)]));group.box=new T.Box3(new T.Vector3(-.19,-.13,-.19),new T.Vector3(.19,.19,.19));group.ready=Promise.resolve(group);return group}
- const p={id:1,name:'nobody',hp:100,tool:'hands',gear:{[k]:1},worn:{[a.at]:k},look:{sex,face:sex==='w'?'w01':'m01',wear:sex==='w'?['blouse','skirt']:['shirt','trousers']},belt:[],goods:{}}
+ if(a.at==='head'&&!a.show.shell){group.add(stock([piece('hat_'+a.show.hat,0,0,0,0,1,a.show.tint)]));group.box=new T.Box3(new T.Vector3(-.19,-.13,-.19),new T.Vector3(.19,.19,.19));group.ready=Promise.resolve(group);return group}
+ const p={id:1,name:'nobody',hp:100,tool:'hands',gear:{[k]:grade},worn:{[a.at]:k},look:{sex,face:sex==='w'?'w01':'m01',wear:sex==='w'?['blouse','skirt']:['shirt','trousers']},belt:[],goods:{}}
  if(outfit){
   p.look.wear=[outfit.wear,'trousers']
   p.look.top=outfit.tint
@@ -29,6 +29,7 @@ export function garment(k,sex='m',outfit){
   p.worn={}
  }
  const who=dressed(p,true),body=who.group.children[0],cut=body.material.userData.cut
+ who.studio=true
  const finish=()=>{
   who.update(0,0,0,false,p,0);who.update(.1,0,0,false,p,0)
   // A pair of gloves lies side by side, and not as far apart as two hands hang.
@@ -36,8 +37,9 @@ export function garment(k,sex='m',outfit){
   who.group.updateMatrixWorld(true)
   body.layers.disableAll()
   who.group.traverse(o=>{if(o!==body&&o.isMesh)o.visible=false})
+  if(who.shell)who.shell.visible=true
   for(const n of bolted[k]||[])who.group.traverse(o=>{if(o.name===n||o.parent?.name===n){o.visible=true;o.traverse(q=>{q.visible=true})}})
-  {
+  if(a.at!=='head'){
    const shown=new T.SkinnedMesh(only({geometry:cut.levels[0]},(q,i)=>group.keep(q,i)),body.material)
    shown.frustumCulled=false;shown.position.copy(body.position);shown.quaternion.copy(body.quaternion);shown.scale.copy(body.scale);who.group.add(shown);shown.bind(body.skeleton,body.bindMatrix);group.userData.shown=shown
   }

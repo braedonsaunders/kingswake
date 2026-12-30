@@ -1,4 +1,4 @@
-import {reactFigure} from './population.js'
+import {reactFigure} from './reactFigure.js'
 import {normalViewGeometry,positionView,positionLocal,varying,vec3,mix,smoothstep,reference,diffuseColor} from 'three/tsl'
 import {absent,child,reactionAt} from '../shared/citizens.js'
 import {isNight} from '../shared/talk.js'
@@ -153,6 +153,10 @@ export function makeFolk(kit,list){
     const p=kit.toWorld(o.x,o.z),d=hypot(p.x-wx,p.z-wz)
     group.visible=on&&d<max(90,o.far||95)&&(!g.w||!absent(g.w,q.key))
     if(!group.visible){group.matrixWorldAutoUpdate=false;q.last=-1;continue}
+    if(!o.ghost&&d<24&&g.population){
+     const at=q.at()
+     g.population.track(q.key,o,group,at.x,at.y,at.z,group.rotation.y+(kit.site.yaw||0),o.pose)
+    }
     anyShown=true
     q.body.castShadow=d<30&&!o.ghost;if(q.veil)q.veil.geometry=q.body.geometry
     if(d>30&&q.last>=0&&t-q.last<.05){group.matrixWorldAutoUpdate=false;continue}
@@ -210,7 +214,7 @@ const mind=(q,t,eye,parley)=>{
  const p=q.at(),yaw=q.group.getWorldQuaternion(turned);if(!attend(q.parts??=partsOf(q.group),q.regard,dt,eye.x-p.x,eye.y-p.y-1.56,eye.z-p.z,atan2(2*(yaw.w*yaw.y+yaw.x*yaw.z),1-2*(yaw.y*yaw.y+yaw.x*yaw.x))))q.regard=null
 }
 const flinch=({b,hit,wound},t)=>{
- const s=t-hit;if(s<0||s>1.3)return
+ const s=t-hit;if(wound?.ball||s<0||s>1.3)return
  const j=sin(PI*min(1,s/.4)),h=s<.3?s/.3:s>.85?max(0,(1.3-s)/.45):1
  const side=wound?.side||1
  if(wound?.part==='leg')b.hips.position.y-=.2*j

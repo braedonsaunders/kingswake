@@ -10,19 +10,25 @@ import {conditionFactor} from '../shared/weapons.js'
 import {ballImpact} from '../shared/ballImpact.js'
 const {hypot,sin,cos,floor,max}=Math
 export const patience=3
-export function ownShot(game){
+export function ownShot(game,grove=nearbyGrove){
  const waiting=[],wood={cell:'',nodes:[]}
  let told=null
  // The server knows the trees round about each of us, and no further.
  function trees(q){
   const cell=floor(q.x/10)+','+floor(q.z/10)
-  if(cell!==wood.cell){wood.cell=cell;wood.nodes=nearbyGrove(game.t.source,q.x,q.z,49).map(n=>n.type==='tree'?{...n,type:'pine'}:n)}
+  if(cell!==wood.cell){wood.cell=cell;wood.nodes=grove(game.t.source,q.x,q.z,49).map(n=>n.type==='tree'?{...n,type:'pine'}:n)}
   return wood.nodes
  }
- // Who a set of bones belongs to. A friend, or a child, is nobody's target.
+ // Who a set of bones belongs to. A child is nobody's target.
  function whose(row){
   const [id,beast,x,y,z]=row
-  if(typeof id==='number')return game.w.enemies.find(e=>e.id===id&&e.hp>0)||game.w.justice?.guards?.find(e=>e.id===id&&e.hp>0)
+  if(typeof id==='number'){
+   const fighter=game.w.enemies.find(e=>e.id===id&&e.hp>0)||game.w.justice?.guards?.find(e=>e.id===id&&e.hp>0)
+   if(fighter)return fighter
+   const car=game.w.traffic?.find(v=>v.id===id)
+   if(car)return {id,x,y,z,hp:car.hp??57,angle:-car.yaw}
+   return
+  }
   if(typeof id!=='string'||beast&&!row.as)return
   return {id,hp:1,x,y,z,beast:!!beast,...row.as}
  }

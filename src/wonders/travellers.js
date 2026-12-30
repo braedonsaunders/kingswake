@@ -1,4 +1,4 @@
-import {reactFigure} from '../population.js'
+import {reactFigure} from '../reactFigure.js'
 import {absent,reactionAt} from '../../shared/citizens.js'
 import * as T from 'three/webgpu'
 import {movingParts} from '../webgpu/wonders.js'

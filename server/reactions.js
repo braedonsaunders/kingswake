@@ -41,11 +41,11 @@ export function recoil(e,hit,now){
 }
 
 export function interrupt(game,p,hit){
- p.wound=hit
+ p.wound=hit;p.reload=null
  if(!hit.hard)return
  const s=game.combat.stances.get(p.id)
  p.stagger=max(p.stagger||0,game.w.time+(hit.grave?.86:.38))
- p.aim=p.guard=false;p.reload=null
+ p.aim=p.guard=false
  if(s){s.guard=false;s.aimAt=null;s.step=0}
  // A shot already fired still travels. A raised sword never lands.
  for(const cut of game.combat.cuts)if(cut.p.id===p.id&&!cut.gun)cut.cancelled=true
