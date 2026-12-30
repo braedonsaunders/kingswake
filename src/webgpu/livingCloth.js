@@ -1,5 +1,7 @@
 import {If,attribute,positionGeometry,normalWorldGeometry,negateOnBackSide,faceDirection,cameraPosition,uniform,uniformTexture,uniformArray,varying,texture,textureLoad,ivec2,vec2,vec3,vec4,float,int,max,mix,smoothstep as step} from 'three/tsl'
-import {sunDir} from './lightField.js'
+import {garments} from '../kinds.js'
+import {exposure} from '../seasonView.js'
+import {sunDir,wetness} from './lightField.js'
 import {mottle,detail} from './livingWeave.js'
 import {face,facePlace} from './livingFace.js'
 
@@ -44,6 +46,26 @@ function body(s,u,{part,p,uv,dx,dy,vat},fine){
   if(fine){
    If(pic,()=>{tilt.assign(hi.select(sample(u.weftHi),sample(u.weft)).ra.mul(2).sub(1).mul(vec2(1,-1)))})
    detail(s,p,uv,of,part.w.div(255))
+   // A row of horn buttons down a shirt front. The shape follows the
+   // rest position so the placket bends with the chest.
+   const shirt=Object.keys(garments).indexOf('shirt')+2
+   If(part.x.equal(shirt).and(p.z.lessThan(-.035)).and(p.y.greaterThan(.08)).and(p.y.lessThan(.47)),()=>{
+    const d=vec2(p.x,p.y.sub(.09).div(.058).fract().sub(.5).mul(.058))
+    const edge=p.fwidth().length().clamp(.0005,.004)
+    const disk=step(edge.add(.006),float(.006).sub(edge),d.length())
+    const holes=step(.0018,.00065,vec2(d.x.abs().sub(.0019),d.y).length())
+    const button=disk.mul(step(.008,.003,edge))
+    rgb.assign(mix(rgb,vec3(.39,.28,.15).mul(holes.mul(.81).oneMinus()),button))
+    s.rise.addAssign(button.mul(.002,holes.mul(.55).oneMinus()))
+    gloss.addAssign(button.mul(.65))
+   })
+   const napSide=normalWorldGeometry.y.saturate(),snow=uniform(exposure().value).z
+   If(wetness.greaterThan(.01).or(snow.greaterThan(.01)),()=>{
+    const tuft=mottle(p.mul(135)),ridge=step(.38,.88,napSide.add(tuft.sub(.5).mul(.31)))
+    const dust=step(.29,.46,p.y).mul(snow,ridge,step(.18,.61,tuft))
+    rgb.assign(mix(rgb.mul(wetness.mul(s.nap.min(1),-.18).add(1)),vec3(.72,.79,.86),dust))
+    gloss.assign(mix(gloss.add(wetness.mul(.22)),.08,dust))
+   })
   }
   const worn=mottle(p.mul(9)).mul(.6).add(mottle(p.mul(31)).mul(.4))
   rgb.mulAssign(worn.mul(.24).add(.88))
@@ -51,9 +73,30 @@ function body(s,u,{part,p,uv,dx,dy,vat},fine){
  rgb.mulAssign(mix(.34,1,part.z.div(255)))
 }
 
-function pores({rgb,gloss},u,p,head){
+function pores({rgb,gloss,rise},u,p,head){
  const near=step(.0008,.0026,p.fwidth().length()).oneMinus(),blush=mottle(p.mul(95)).mul(.6).add(mottle(p.mul(260)).mul(.4)).sub(.5)
  If(near.greaterThan(.01),()=>{gloss.assign(mottle(p.mul(vec3(720,900,720))).sub(.5).add(mottle(p.mul(1500)).sub(.5).mul(.6)).mul(near))})
+ if(u.eye)If(head.and(u.gaze.z.greaterThan(0)),()=>{
+  // Distances on the undeformed face. Keeping these in metres prevents
+  // a brow crease sliding across the skin when the speaker turns.
+  const x=p.x.abs(),y=p.y.sub(u.eye.y),z=p.z.sub(u.eye.z),age=step(1,3,u.age)
+  const front=step(.05,.014,z),side=x.sub(u.eye.x),grain=mottle(p.mul(330)).sub(.5)
+  const ear=step(.059,.077,x).mul(step(.065,.012,y.add(.021).abs()))
+  const cheek=step(.035,.009,y.add(.025).abs()).mul(step(.013,.032,x),front)
+  rgb.mulAssign(vec3(1.08,.96,.93).sub(1).mul(ear.add(cheek.mul(.7))).add(1))
+  rise.addAssign(gloss.mul(.00015))
+  If(age.greaterThan(.01).and(front.greaterThan(.01)),()=>{
+   const under=y.add(.01,side.mul(side,8),grain.mul(.0015))
+   const bag=step(.002,.0003,under.abs()).mul(step(.024,.009,side.abs()))
+   const furrow=y.sub(.038).add(p.x.mul(69).sin().mul(.0018),grain.mul(.001))
+   const brow=step(.0017,.0003,furrow.abs().min(furrow.sub(.007).abs())).mul(step(.048,.022,x))
+   const fan=step(.013,.02,side).mul(step(.036,.023,side),step(.014,.005,y.abs()))
+   const crow=fan.mul(y.add(grain.mul(.0007)).div(side.max(.006)).mul(28).cos().mul(.5).add(.5).pow(4))
+   const crease=bag.add(brow,crow).mul(front,age,step(.004,.001,p.fwidth().length()))
+   rgb.mulAssign(crease.mul(-.21).add(1))
+   rise.subAssign(crease.mul(.00034))
+  })
+ })
  rgb.mulAssign(blush.mul(vec3(.05,.1,.1)).add(1,gloss.mul(vec3(.08,.1,.1))))
  If(u.singe.w.greaterThan(.5).and(head).and(p.z.lessThanEqual(-.06)),()=>{
   const b=p.xy.sub(u.singe.xy).div(vec2(.03,.0115))
@@ -75,6 +118,7 @@ function bump({at,uv},s,u){
 // Skin scatters red at grazing incidence. Wool holds light in its nap.
 function finish({reflectedLight:l,at,normal},s){
  const nl=normal.dot(sunDir),edge=normal.dot(cameraPosition.sub(at).normalize()).saturate().oneMinus()
+ if(s.glint)l.indirectSpecular.addAssign(vec3(1.05,1.12,1.2).mul(s.glint))
  const rim=edge.mul(edge,edge,s.nap),a=nl.sub(.12).div(.2)
  l.directDiffuse.mulAssign(mix(vec3(1),vec3(1.26,.94,.86),s.skin.mul(a.mul(a).negate().exp())).mul(s.deep,rim.mul(.55).add(1)))
  l.indirectDiffuse.mulAssign(mix(vec3(1),vec3(1.06,.98,.95),s.skin.mul(step(-.2,.3,nl).oneMinus())).mul(s.deep,rim.mul(.9).add(1)))
@@ -98,6 +142,7 @@ export function complexion(own,headData=null,row=null,maps=null){
   const hair=row(30)
   u.vats={element:i=>i===4?hair:row(int(i).add(int(26)))}
   for(let i=0;i<wardrobe.length;i++)u[wardrobe[i]]=row(33+i)
+  u.eye=row(14);u.age=row(15).x;u.gaze=row(10)
   const detail=row(40)
   u.skinUV=detail.xy;u.layer=int(detail.z.add(.5))
  }
@@ -107,6 +152,7 @@ export function complexion(own,headData=null,row=null,maps=null){
   colour:({uv})=>{
    const zero=()=>float(0).toVar()
    s={rgb:vec3(0).toVar(),skin:zero(),gloss:zero(),steel:zero(),nap:zero(),bare:zero(),mane:zero(),wet:zero(),deep:float(1).toVar(),rise:zero(),tilt:vec2(0).toVar()}
+   if(maps)s.glint=zero()
    const part=attribute('part','vec4')
    const data=headData||{part,p:varying(positionGeometry),uv,vat:varying(tint(u,part,fine,row)),hair:u.mane}
    const sample={...data,dx:data.uv.dFdx().toVar(),dy:data.uv.dFdy().toVar()}

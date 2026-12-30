@@ -87,12 +87,21 @@ export function face(s,u,{part,p,uv,vat,hair,dx,dy},fine){
  const portrait=at=>u.layer?texture(u.face,at).depth(u.layer):texture(u.face,at)
  const tex=portrait(uv).grad(dx,dy).toVar()
  const locks=(sample,cov,dye,threshold)=>{
-  cov.lessThan(threshold).discard()
+  if(fine&&u.eye){
+   const edge=grit(vec2(p.x.add(p.z.mul(.61)).mul(1190),p.y.mul(93))).sub(.5)
+   cov.add(edge.mul(.28,u.gaze.z)).lessThan(threshold).discard()
+  }else cov.lessThan(threshold).discard()
   rgb.assign(mix(sample.rgb,dyed(sample.rgb,vat,dye),vat.a.mul(dye.a)))
   nap.assign(.25);mane.assign(1)
  }
  const base=()=>{If(w.lessThan(1.5),()=>{
   rgb.assign(tex.rgb);wet.assign(1)
+  if(fine&&u.eye){
+   const q=vec2(p.x.sub(p.x.sign().mul(u.eye.x)),p.y.sub(u.eye.y))
+   const d=q.sub(vec2(-.002,.0026)).add(u.gaze.xy.mul(.006)).length()
+   s.glint.assign(step(.0019,.00042,d).mul(u.gaze.z))
+   rgb.mulAssign(mix(1,.68,step(.001,.007,q.y)))
+  }
  }).ElseIf(w.lessThan(2.5),()=>locks(tex,tex.a,hair,.42)).Else(()=>{
   rgb.assign(fine?tex.rgb.mul(vat.rgb):tex.rgb)
   const fuzz=tex.a.oneMinus(),hue=fine?u.vats.element(4):vat
@@ -128,6 +137,13 @@ export function face(s,u,{part,p,uv,vat,hair,dx,dy},fine){
   skin.assign(0)
   const mouth=teeth(tex.rgb,p,light,fine?u.beardAt.y:null)
   rgb.assign(mouth.colour)
+  if(fine&&u.eye){
+   const y=p.y.sub(u.beardAt.y),x=p.x.abs()
+   const edge=y.add(x.mul(x,3.2))
+   const crown=step(-.002,.0003,edge).mul(step(.009,.0045,edge),step(.025,.014,x),u.gaze.z)
+   const gap=x.mul(490).sin().abs().pow(.41)
+   rgb.assign(mix(rgb,vec3(.52,.43,.33).mul(gap.mul(.6).add(.4)),crown.mul(.84)))
+  }
   deep.assign(mouth.depth)
   if(fine)rise.addAssign(mouth.rise)
  }).Else(()=>{rgb.mulAssign(mix(.34,1,light))})
@@ -137,7 +153,7 @@ export function teeth(base,p,light,lip){
  const tooth=step(.03,.11,lum(base)).mul(step(.16,.36,light)),x=p.x.abs(),corner=step(.024,.003,x)
  const gap=x.div(.0065).add(step(.0065,.018,x).mul(.18)).mul(3.14159).sin().abs()
  const gum=lip?step(.01,.018,p.y.sub(lip)).mul(.36).oneMinus():1
- const groove=gap.pow(.36).mul(.54).add(.46)
+ const groove=gap.pow(.29).mul(.42).add(.58)
  const cavity=base.mul(1.15).add(vec3(.052,.012,.01)),ivory=base.mul(1.25).add(vec3(.07,.058,.042)).mul(vec3(1,.95,.86),groove,corner.mul(.42).add(.58),gum)
  return {colour:mix(cavity,ivory,tooth),
   depth:mix(light.sqrt().mul(.32).add(.26),light.sqrt().mul(.46,corner.mul(.45).add(.55)).add(.32),tooth),
