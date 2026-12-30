@@ -1,3 +1,8 @@
+import {steeple} from './steeple.js'
+import {hill} from './ice.js'
+import {ballroom} from './ballroom.js'
+import {carousel} from './carousel.js'
+import {bright} from './bright.js'
 import {light} from './light.js'
 import {grand} from './grand.js'
 import {pickerel} from './pickerel.js'
@@ -36,7 +41,7 @@ function field(b,s,pr,far){
  }
 }
 registerProp('doors',({b,site},pr)=>field(b,site,pr,false))
-const models={'inland-light':light,'grand-stair':grand,pickerel}
+const models={'drowned-roof':steeple,'ice-hill':hill,ballroom,carousel,'mary-bright':bright,'inland-light':light,'grand-stair':grand,pickerel}
 function model(b,s,pr,far,kit){
  const m=b.at(pr.x,pr.custom==='drowned-roof'?-s.y:wonderHeight(s,pr),pr.z,pr.a||0)
  models[pr.custom](m,far,kit)
@@ -51,11 +56,11 @@ export function distantWonders(b,s){
 
 export function wonderLife(kit,life){
  const {site:s,g}=kit,echo=[]
- if(!s.marks.some(m=>m.doing))return life
+ if(!kit.turn&&!s.marks.some(m=>m.doing))return life
  return {
-  dispose:()=>life.dispose?.(),
+  dispose(){kit.close?.();life.dispose?.()},
   update(env){
-   life.update(env)
+   life.update(env);kit.turn?.(env)
    for(let i=echo.length-1;i>=0;i--)if(echo[i].t<=g.clock){
     const {at}=echo.splice(i,1)[0]
     if(g.walker)g.sound?.near('wood',at,g.walker)
@@ -66,8 +71,9 @@ export function wonderLife(kit,life){
    if(!d||!q)return
    const at=markAt(s,m,g.w.time,g.w),me=e.id===g.p.id
    if(!me&&hypot(at.x-q.x,at.z-q.z)>16)return
+   if(d.do==='play'&&d.note!=null)g.sound?.emit('note0',{at,tune:true,rate:2**(d.note/12)})
    if(me&&d.do==='sit')g.odd.sit({...at,top:at.y,yaw:PI-(d.a||0)-s.yaw})
-   if(e.line)g.places.say(s.name,e.line,{aside:true,time:4,now:me})
+   if(e.line)g.places.say(s.name,e.line,{time:4,now:true})
    for(let i=0;i<e.answer;i++)echo.push({at,t:g.clock+.58+i*.26})
   }
  }
