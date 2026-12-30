@@ -120,7 +120,7 @@ export function makeFirst(g,{converse,send,note,chart}){
    const to=across(s,true);mark(to)
    if(!to||g.lakePin?.name!==shore.name)return null
    const d=hypot(to.x-s.x,to.z-s.z)
-   return {...to,tip:!s.sail&&(s.speed||0)<1?(pad.on?'D-pad up sets the sails. The left stick steers':'W sets the sails. A and D steer'):d<520?'Bring her in close and step ashore':d<1500?'Dry empty shore '+span(d)+' ahead — land and press B':'Empty shore '+span(d)+' ahead across Keith’s Bay'}
+   return {...to,tip:s.anchor&&d<240?'Look towards land to go ashore':!s.sail&&(s.speed||0)<1?(pad.on?'D-pad up sets the sails. The left stick steers':'W sets the sails. A and D steer'):d<520?'Bring her in close and step ashore':d<1500?'Dry empty shore '+span(d)+' away. Land and press B':'Empty shore '+span(d)+' away across Keith’s Bay'}
   },
   event(m){
    if(m.op==='aboard'){

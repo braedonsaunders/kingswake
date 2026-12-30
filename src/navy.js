@@ -6,7 +6,7 @@ import {barriers,fend} from '../shared/fending.js'
 import {hints} from './controlHints.js'
 import {ownsRail,railReady} from '../shared/railFishing.js'
 import {throughIce,slowed} from '../shared/iceHull.js'
-import {helmPrompt,looking,combatWatch,rowCloser} from './helmUse.js'
+import {helmPrompt,looking,combatWatch,rowCloser,bendHint} from './helmUse.js'
 import {chartControls,mark,sameMark} from './waypoint.js'
 import {besideMark,chartKeys} from './chartCard.js'
 import {walkingDeck} from './crewDeck.js'
@@ -1165,7 +1165,9 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    (pad.on?(b==='Wheel'?'Hold ':'')+cap(b):'<kbd>'+key+'</kbd>')+' '+label).join(' &nbsp; · &nbsp; ')
   set('crew',crewLine(s))
   ui.dataset.hints=g.options.controlHints
-  hudUI(set,s,depthAt(chart,s),g.w.time,flow,port,text,alert,focus.bank,tip,!!(close||aim||['left','right','deck'].some(k=>s.ready[k]>g.w.time)),g.p.waypoint||g.first?.sea(s)||g.lakePin||!s.route.length&&g.jobs?.pin?.(),g.p.hp,!!deck.pos,deck.job,freight,focus.berth)
+  const bound=g.p.waypoint||g.first?.sea(s)||g.lakePin||!s.route.length&&g.jobs?.pin?.()
+  const bend=bound&&(s.sail||s.pilot||Math.abs(s.speed)>1)&&bendHint(s,focus.course)
+  hudUI(set,s,depthAt(chart,s),g.w.time,flow,port,text,alert,focus.bank,tip,!!(close||aim||['left','right','deck'].some(k=>s.ready[k]>g.w.time)),bend?{...bound,tip:bend}:bound,g.p.hp,!!deck.pos,deck.job,freight,focus.berth)
   if(deck.pos){
    const post=deck.label()
    if(post)set('use','<button data-nav="work">'+post+'</button>')

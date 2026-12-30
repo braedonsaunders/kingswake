@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {PerspectiveCamera} from 'three'
-import {helmPrompt,looking,combatWatch} from '../src/helmUse.js'
+import {helmPrompt,looking,combatWatch,bendHint} from '../src/helmUse.js'
 import {steamerInView} from '../src/helmUse.js'
 
 const s={x:0,z:0,yaw:0,speed:1}
@@ -89,4 +89,9 @@ test('the oars lead to the range of the landing prompt, short of the inland mark
  assert.equal(rowCloser(coast,s,target),30)
  assert.equal(rowCloser(coast,{...s,z:-30},target),0)
  assert.equal(rowCloser(chart,s,target),undefined)
+})
+test('the next bend can lead away from the pin',()=>{
+ const east={x:900,z:0}
+ assert.equal(bendHint(s,[{x:-282,z:282},east]),'Bend in 400 m, southwest')
+ assert.equal(bendHint(s,[east]),'')
 })
