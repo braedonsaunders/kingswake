@@ -4,6 +4,7 @@ import {World} from '../server/world.js'
 import {siteAction} from '../server/places.js'
 import {doingAction,tickDoing} from '../server/doing.js'
 import {leavePair} from '../server/pair.js'
+import {tickConditions} from '../server/conditions.js'
 import {siteById,markAt} from '../shared/sites.js'
 import {pairOfferFor,pairSpotLabel,MAX_PAIR_WAIT} from '../shared/pair.js'
 import {tidings} from '../shared/tidings.js'
@@ -185,6 +186,24 @@ test('full floor clears pair offers and _pairHp on wait expiry and guest accept 
  assert.equal(fullMsgs2.length,2,'both host and guest told once')
  for(let i=0;i<10;i++){world.w.time+=.2;tickDoing(world)}
  assert.equal(events.filter(e=>e.type==='notice'&&e.text==='There is no room on the floor just now.').length,2,'no spam after guest full-floor attempt')
+})
+
+test('an old cut keeps bleeding through an invitation and a dance, but a fresh hit stops both dancers',()=>{
+ const {world,a,b}=makeRoom()
+ a.hp=54;a.ills={bleeding:1}
+ const bleed=()=>{world.w.time+=.5;tickConditions(world,a,.5,{});tickDoing(world)}
+ pressDance(world,a)
+ bleed()
+ assert.ok(a.hp<54&&a.pair)
+ pressDance(world,b)
+ const hp=a.hp
+ bleed()
+ assert.ok(a.hp<hp)
+ assert.equal(a.doing?.track.pair,b.id)
+ assert.equal(b.doing?.track.pair,a.id)
+ a.hp-=5
+ bleed()
+ assert.ok(!a.doing&&!b.doing)
 })
 
 test('walking away, stepping off, disconnecting and being attacked free both players at once',()=>{

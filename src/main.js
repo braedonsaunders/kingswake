@@ -380,6 +380,8 @@ function unveil(ms){
  setTimeout(()=>{
   el.classList.remove('lifting');if(g.mode==='loading'||veiled)return
   el.hidden=true;curtain=false;document.body.classList.remove('veiled')
+  // Only consecutive failed reloads should send a player back to the menu.
+  if(ws?.readyState===1){delete sessionStorage.kwTries;delete sessionStorage.kwLost}
   sliceUploads(true);setCurtain(false);preloadDeferred()
   const pos=g.walker||g.p?.travel||g.p?.ship
   if(pos&&ocean?.chart?.streamAround)ocean.chart.streamAround(pos.x??-22152,pos.z??-445)

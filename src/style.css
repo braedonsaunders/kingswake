@@ -299,7 +299,7 @@ body:has(#navy:not([hidden])) #subtitle{bottom:max(27%,205px)}
 body:has(#navy .nv-overlay) #subtitle{top:auto;bottom:5px;font-size:15px;max-width:90vw;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 
 /* What there is to hear, written down. */
-#heard{margin-bottom:calc(var(--ills,0)*28px);position:fixed;left:42px;bottom:max(112px,calc(7.6% + 60px));z-index:5;pointer-events:none;display:flex;flex-direction:column;gap:3px;align-items:flex-start;font:italic 500 15px/1.35 Lora,Georgia,serif;color:#e9e2cd;text-shadow:0 1px 2px #000,0 0 10px #000a}
+#heard{margin-bottom:calc(var(--ills,0)*28px);position:fixed;left:42px;bottom:var(--heard-base);z-index:5;pointer-events:none;display:flex;flex-direction:column;gap:3px;align-items:flex-start;font:italic 500 15px/1.35 Lora,Georgia,serif;color:#e9e2cd;text-shadow:0 1px 2px #000,0 0 10px #000a}
 #heard div{opacity:0;transform:translateX(-6px);transition:opacity .4s,transform .4s;padding:1px 9px 2px;background:linear-gradient(90deg,#07101299,#07101244 70%,transparent)}
 #heard div.on{opacity:.92;transform:none}
 body:has(#navy:not([hidden])) #heard{bottom:max(17%,150px)}

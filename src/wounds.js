@@ -39,6 +39,8 @@ export function makeWounds(g){
  document.body.append(red,dark)
  const log=document.createElement('div'),rows=[]
  log.id='exchange';document.querySelector('#hud').append(log)
+ // Chat sits above the blows, including any that wrap onto another line.
+ if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>document.body.style.setProperty('--hits',log.offsetHeight+'px')).observe(log)
  function record(m){
   const tick=m.type==='exchange'
   if(!tick&&(!m.from||!['hurt','block','parry','crack'].includes(m.kind)))return
