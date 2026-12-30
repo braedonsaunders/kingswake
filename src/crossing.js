@@ -276,6 +276,7 @@ export async function crossing(g,view,api){
  function offer(danger){
   const q=g.walker,p=g.p
   if(!q||g.odd.busy)return null
+  if(p.doing?.track)return {text:'Step off',go:()=>send('doing')}
   syncCart(q)
   const ride=g.transport.offer(q)
   if(ride)return ride
@@ -304,6 +305,8 @@ export async function crossing(g,view,api){
   if(q.row){
    const aboard=hulls.beside(q)
    if(aboard&&!g.first.locked)return boardingOffer('Climb aboard '+aboard.name)
+   const wonder=g.sites.at()
+   if(wonder?.mark.doing)return {text:wonder.mark.label,go:()=>handle(wonder)}
    const out=g.skiffs.offer(q);if(out&&!out.soft)return out
    if(aboard)return boardingOffer('')
    const packet=g.hail?.near();return packet?{soft:true,text:g.hail.verb(packet),go:()=>g.hail.hail(packet)}:out
@@ -566,7 +569,7 @@ export async function crossing(g,view,api){
   }
   if(q.deck&&g.steam.steer(input)){vx=vz=jump=0;g.pace=0;q.lift=0;if(g.clock-last>.1)pose();return}
   if(g.p.flight){vx=vz=jump=0;g.pace=0;if(g.clock-last>.12)pose();return}
-  if(g.mode==='play'&&g.odd.step(input,dt)){vx=vz=jump=0;g.pace=0;q.lift=0;return}
+  if(g.p.doing?.track||g.mode==='play'&&g.odd.step(input,dt)){vx=vz=jump=0;g.pace=0;q.lift=0;return}
   if(g.haul){
    const h=g.haul
    h.t=Math.min(1,(g.clock-h.at)/.83)

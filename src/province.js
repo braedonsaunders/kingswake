@@ -1,3 +1,4 @@
+import {moving,movingEye} from './wonders/motion.js'
 import {caveDeep} from '../shared/caves/ground.js'
 import {underground} from './caves/view.js'
 import {harbourWatch} from './harbourBattery.js'
@@ -171,7 +172,7 @@ export async function province(renderer,chart,g,api){
    if(p.id===g.p.id||!p.travel||p.travel.ride||p.flight||Math.hypot(helm.x-p.travel.x,helm.z-p.travel.z)>150)continue
    visible.add(p.id)
    const deck=p.travel.deck,ship=deck&&g.steam.poseOf(deck.id),at=deck&&g.steam.stand,spot=deck&&crew.get(p.id)?.spot;if(deck&&spot){const s=tread(spot,deck,g.w);spot.x=s.x;spot.z=s.z}
-   const aboard=skiffs.seatOf(p),on=deck&&at(deck,(spot||deck).x,deck.y+(deck.lift||0),(spot||deck).z),q=aboard||placed(p,deck?{...p.travel,x:on.x,y:on.y,z:on.z,yaw:ship.yaw+deck.yaw}:p.travel)
+   const aboard=skiffs.seatOf(p),on=deck&&at(deck,(spot||deck).x,deck.y+(deck.lift||0),(spot||deck).z),q=aboard||moving(p,g.w.time)||placed(p,deck?{...p.travel,x:on.x,y:on.y,z:on.z,yaw:ship.yaw+deck.yaw}:p.travel)
    const first=eldest(g.players,p);if(crew.has(p.id)&&!same(crew.get(p.id),p,first)){scene.remove(crew.get(p.id).group);crew.delete(p.id)}
    if(!crew.has(p.id)){
     const other=dressed(p,first)
@@ -392,7 +393,8 @@ export async function province(renderer,chart,g,api){
     camera.quaternion.slerp(turn,1-over)
    }
   }
-  if(g.odd?.busy)g.odd.pose(camera,q,dt)
+  if(g.p.doing?.track)movingEye(g,camera,q)
+  else if(g.odd?.busy)g.odd.pose(camera,q,dt)
   g.thief?.pose(camera,q)
   g.dogs?.lean(camera,dt);g.cats?.lean(camera,dt)
   leanIn(g,camera,q,dt)
