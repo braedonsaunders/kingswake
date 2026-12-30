@@ -30,7 +30,7 @@ export function lakeMaterial(u,quality,cast){
  const {time,drive,energy,wind,size,pattern,driftUV,gustDrift,surveyWindow,detailWindow,ship,hollow,intoBoat,coast,bed,train,swimming}=inputs(u,'time drive energy wind size pattern driftUV gustDrift surveyWindow detailWindow ship hollow intoBoat coast bed train swimming')
  const {banks,ripples,calm,bankMask,bankUV,canalUV,canal,impacts,impactCount,trailMap,trailNear,trailFar,trailCount,quay,roofs,pierBasis,lanterns,harbourFade,canvas,spar,cloth,rigCount}=inputs(u,'banks ripples calm bankMask bankUV canalUV canal impacts impactCount trailMap trailNear trailFar trailCount quay roofs pierBasis lanterns harbourFade canvas spar cloth rigCount')
  const {visibility,storm,lightDir,air,rain,day,turbulence,aloft,radiance,submerged,iceLevel}=inputs(u,'visibility storm lightDir air rain day turbulence aloft radiance submerged iceLevel')
- const {sunDir,moonDir}=inputs(u,'sunDir moonDir')
+ const {sunDir,moonDir,deckCut}=inputs(u,'sunDir moonDir deckCut')
  const {river,seaPower,mirrorMap,mirrorProject,foamMap,chutes,bankBound}=inputs(u,'river seaPower mirrorMap mirrorProject foamMap chutes bankBound')
  const openness=varyingProperty('float')
  const long=swell(u),short=windWaves(u),frothMap=texture(frothTile())
@@ -361,7 +361,17 @@ export function lakeMaterial(u,quality,cast){
   const p=relative.xz.toVar()
   // Clip against the gunwales, in the frame of the pitching skiff.
   // Use the same pointed bow and broad transom as openBoat.
-  If(hollow.greaterThan(.5).and(dot(p,p).lessThan(30)),()=>{
+  If(hollow.greaterThan(1.5),()=>{
+   // Stop the sea a plank inside the deck edge, in the tilted
+   // ship's frame. A boarding sea comes over the rail as spray.
+   const q=intoBoat.mul(vec4(relative,1)).xyz.toVar()
+   // Leave the trough under a raised keel intact.
+   If(q.y.greaterThan(spar.w.mul(.52)).and(abs(q.z).lessThan(size.x.mul(.98))),()=>{
+    const t=abs(q.z).div(size.x)
+    const w=select(q.z.lessThan(0),t.pow(deckCut.x).oneMinus().max(.0005).pow(deckCut.y),t.pow(2.3).mul(deckCut.z).oneMinus())
+    If(abs(q.x).lessThan(size.y.mul(w).sub(.14)),()=>{Discard()})
+   })
+  }).ElseIf(hollow.greaterThan(.5).and(dot(p,p).lessThan(30)),()=>{
    const q=intoBoat.mul(vec4(relative,1)).xyz.toVar()
    const t=abs(q.z).div(size.x).min(1)
    const width=select(q.z.lessThan(0),t.pow(2.25).oneMinus().pow(.74),t.pow(2.5).mul(.34).oneMinus())

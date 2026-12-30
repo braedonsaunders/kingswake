@@ -345,6 +345,8 @@ export function waveTrain(chart,quality,u,fft){
   const swell=Math.max(0,(swellAt(chart,x,z)-.06)/.94)
   return y*swell-.13*(1-swell)
  }
+ // The ear and the hull use the same fetch and the same lee.
+ if(lake)wave.height=(x,z)=>time===undefined?0:lake.height(x,z)*lee.sample(x,z,Math.hypot(x-cx,z-cz))
  return {update,wave}
 }
 
