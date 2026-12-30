@@ -68,14 +68,18 @@ export function swell(u){
 }
 
 export function windWaves(u){
- const {sweep,wind}=inputs(u,'sweep wind')
+ const {sweep,wind,aloft}=inputs(u,'sweep wind aloft')
  const tile=address(u),n=u.spectrum.value.image.width
- function textureAt(p,elevation,power,gust,ice,river){
+ function textureAt(p,facePoint,elevation,power,gust,ice,river){
   // A pixel integrates a patch on the water and travels during the
   // exposure. Add the variances of those three intervals. A sinusoid
   // of wavenumber k retains exp(-variance*k*k/2) of its amplitude.
   const dx=dFdx(p),dy=dFdy(p)
-  const width2=dot(dx,dx).add(dot(dy,dy),sweep.pow2()).toVar()
+  // Looking down, much of the apparent motion follows the same
+  // visible patch from frame to frame. Keep its small ripples.
+  const flight=smoothstep(.015,.36,aloft)
+  const travel=sweep.mul(flight.mul(-.56).add(1))
+  const width2=dot(dx,dx).add(dot(dy,dy),travel.pow2()).toVar()
   const width=width2.max(1e-9).sqrt().toVar()
   const ripples=gust.mul(.55).add(.57).mul(smoothstep(-.35,.14,elevation).mul(.51).add(.49)).toVar()
   const normal=vec2(0).toVar(),lost=float(0).toVar(),foam=float(0).toVar()
@@ -85,13 +89,19 @@ export function windWaves(u){
    if(i===2){
     const gale=smoothstep(.29,.96,power.x)
     const face=smoothstep(-.045,.21,dot(normal,wind).negate())
-    ripples.mulAssign(gale.mul(.38).add(1,face.mul(.47)))
+    // Keep relief on the rising face, but let it die as the face
+    // overturns. Otherwise the short waves pinch into bright combs.
+    const lip=smoothstep(.17,.42,normal.length()).mul(gale)
+    ripples.mulAssign(face.mul(.36).add(1,flight.mul(.29)),lip.mul(.63).oneMinus())
    }
    const scale=power.element(i).mul(i<2?1:ripples.mul(i===2?.93:.72))
    const k=2*Math.PI/band.peak
    const retain=width2.mul(-k*k/24).exp()
    const level=width.mul(n/band.span).max(1).log2()
-   const q=tile(p,i,i*2+1,level).toVar()
+   // The small ripples form on the moving surface. Their spacing
+   // stays in metres even where the long train compresses the mesh.
+   const at=i<2?p:mix(p,facePoint,i===2?.62:.91)
+   const q=tile(at,i,i*2+1,level).toVar()
    const mean=q.xy.mul(retain).toVar()
    normal.subAssign(mean.mul(scale))
    lost.addAssign(max(0,q.w.sub(dot(mean,mean))).mul(scale.pow2()))

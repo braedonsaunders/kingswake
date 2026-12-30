@@ -444,7 +444,7 @@ export function lakeMaterial(u,quality,cast){
   const fetch=smoothstep(0,3.8,depth).toVar()
   const rough=add(.69,mul(.69,gust.b)).mul(add(.57,mul(.43,fetch))).mul(add(.47,mul(.53,energy))).toVar()
   rough.mulAssign(sub(1,mul(.62,frozen)))
-  const chop=short.textureAt(rest,slopeHeight.z,power,gust.r,frozen,inRiver)
+  const chop=short.textureAt(rest,p,slopeHeight.z,power,gust.r,frozen,inRiver)
   const slope=slopeHeight.xy.add(chop.slope).toVar()
   const blur=chop.rough.add(rain.mul(.17)).saturate().toVar()
   If(inRiver.greaterThan(0),()=>{
@@ -569,7 +569,10 @@ export function lakeMaterial(u,quality,cast){
    // Use the same rippled wind rows for sky reflections from a
    // plane and for the thin streaks that break up older whitecaps.
    const rows=film
-   const line=turbulence.sample(rows.mul(vec2(3/256,46/256))).r.toVar()
+   // Sample along the drift as well as across it. The wake of a
+   // broken crest lengthens downwind even when the bearing changes.
+   const drift=rows.add(twist.mul(.13)).div(8).toVar()
+   const line=turbulence.sample(drift).r.add(turbulence.sample(drift.sub(wind.mul(.086))).r).mul(.5).toVar()
    const flash=aloft.mul(clearSun,smoothstep(52,148,range),smoothstep(900,2200,range).oneMinus())
    const facet=smoothstep(.37,.68,line.add(gust.g.sub(.5).mul(.62)))
    const silver=day.mul(.48,rain.mul(.62).oneMinus(),smoothstep(.09,.42,seaPower)).add(1,flash.mul(facet.mul(.94).sub(.36)))
@@ -668,8 +671,11 @@ export function lakeMaterial(u,quality,cast){
    const distant=smoothstep(60,215,range)
    const coverage=chop.foam.mul(1.48).add(breaker.mul(.39)).mul(gust.r.mul(.83).add(.31),patch,seaPower.pow2(),heightAt.mul(3).min(1),inRiver.oneMinus(),frozen.oneMinus()).add(wake)
    cap.assign(mix(cap,coverage.mul(smoothstep(210,850,range).mul(.58).oneMinus()).saturate(),distant))
-   const spray=mix(vec3(.19,.28,.22),vec3(.68,.76,.72),mix(fresh,.72,distant))
-    .mul(vec3(day.mul(.35).add(.035)).add(radiance.mul(sunlit,.21)),net.r.mul(.32).add(.83,wake.mul(.26))).toVar()
+   const old=chop.foam.mul(smoothstep(.1,.53,rise).oneMinus()).saturate()
+   const strand=smoothstep(.29,.63,line.add(cells.g.sub(.5).mul(.24)))
+   cap.mulAssign(mix(1,strand.mul(1.24),old.mul(1.5).add(distant.mul(.64)).saturate()))
+   const spray=mix(vec3(.26,.3,.34),vec3(.71,.74,.78),mix(fresh,.64,distant))
+    .mul(vec3(day.mul(.42).add(.035)).add(radiance.mul(sunlit,.118)),net.r.mul(.32).add(.83,wake.mul(.26))).toVar()
    // Measure bubbles in metres on the displaced face. The two
    // layers of froth slide past each other as the sheet drains.
    const close=smoothstep(9,17,range).oneMinus()
