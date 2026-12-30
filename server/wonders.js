@@ -121,7 +121,7 @@ export function doWonder(world,p,s,m,{say,fail,tell,a={}}){
   }
   if(d.book==='goose'){
    if(!Number.isInteger(a.count)||a.count<spec.min||a.count>spec.max)return fail('Pick a count between '+spec.min+' and '+spec.max+'.')
-   list.push({id:p.id,name:who,count:a.count,day})
+   list.push({id:p.id,name:who,count:a.count,day,at:w.time})
    rec.entries=list.slice(-24)
    state[spec.key]=rec
    return say({sound:'goose',book:'goose',count:a.count,line:who+' chalked '+a.count+' geese on the Goose Island tally.'})

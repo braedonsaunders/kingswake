@@ -58,6 +58,7 @@ export function* settle(kit){
  }
  let n=0
  kit.seasonal=[]
+ kit.seasonalEvents=[]
  for(const pr of place.props||[]){
   const custom=pr.custom&&customProps.get(pr.custom)
   if(pr.days){
@@ -65,21 +66,32 @@ export function* settle(kit){
    host.name='Seasonal '+(pr.id||pr.custom||pr.type)
    kit.root.add(host)
    const subB=new Mason({},{}),subLights=[],ticks=[]
+   const part=(draw,x=0,y=0,z=0,a=0)=>{
+    const m=new Mason();draw(m)
+    const o=m.finish(palette);o.position.set(x,y,z);o.rotation.y=a;host.add(o);return o
+   }
+   // Pass moving parts through kit.moving when present (WebGPU stage), keeping them
+   // parented under the seasonal group so host.visible gates them cleanly.
+   const moving=kit.moving?(...args)=>{const o=kit.moving(...args);host.add(o);return o}:part
    const subKit={
-    ...kit,b:subB,root:host,lights:subLights,
+    ...kit,b:subB,root:host,lights:subLights,turn:null,close:null,onHide:null,
     onTick(fn){ticks.push(fn)},
-    part(draw,x=0,y=0,z=0,a=0){const m=new Mason();draw(m);const o=m.finish(palette);o.position.set(x,y,z);o.rotation.y=a;host.add(o);return o}
+    onEvent(fn){kit.seasonalEvents.push(fn)},
+    part,moving
    }
    if(custom)custom(subKit,pr,boats)
    else drawProp(subKit,pr,boats)
-   host.add(subB.finish(palette))
+   if(subKit.turn)ticks.push(subKit.turn)
+   if(subKit.close){const prev=kit.close,c=subKit.close;kit.close=()=>{prev?.();c()}}
+   const built=subB.finish(palette)
+   if(built.children.length)host.add(built)
    if(Object.keys(subB.fx).length)for(const air of atmosphere(subB.fx))host.add(air)
    for(const l of subLights){
     const prev=l.on
     kit.lights.push({...l,on:g=>inDays(pr.days,g.w)?(prev?+prev(g):1):0})
    }
    host.visible=inDays(pr.days,kit.g?.w)
-   kit.seasonal.push({group:host,days:pr.days,ticks})
+   kit.seasonal.push({group:host,days:pr.days,ticks,hide:subKit.onHide})
   }else{
    if(custom)custom(kit,pr,boats)
    else drawProp(kit,pr,boats)

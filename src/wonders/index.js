@@ -5,6 +5,7 @@ import {postMarks} from './postMarks.js'
 import {survey,cliff} from './survey.js'
 import {raft,sleeper} from './flotilla.js'
 import {lamps} from './lamps.js'
+import {evaporator,skein} from './year.js'
 import {reels,churn,candles} from './shorework.js'
 import {boiler,cedarPipe} from './steam.js'
 import {handcar,pikeVane,reefBell,mudhen} from './ironwork.js'
@@ -97,6 +98,9 @@ registerProp('lifting-bar',(kit,pr)=>{
   arm.rotation.z=1.4*gatePosition(state,k)*Math.max(0,Math.min(1,left||0))
  }
 })
+// Near props only: dated seasonal props never enter the year-round distant batch.
+registerProp('maple-evaporator',evaporator)
+registerProp('goose-skein',skein)
 const models={
  'net-drying-reels':reels,'butter-churn-stump':churn,'tallow-dipping-rack':candles,
  'tug-boiler':boiler,'cedar-pipe':cedarPipe,'mudhen-bell':mudhen,
@@ -135,7 +139,12 @@ export function wonderLife(kit,life){
   dispose(){animal?.dispose();glass?.dispose();mail?.dispose?.();kit.close?.();life.dispose?.()},
   update(env){
    if(s.drift&&g.seaWave)liftDeck(kit,env.dt)
-   if(kit.seasonal)for(const o of kit.seasonal){const on=inDays(o.days,env.g.w);o.group.visible=on;if(on)for(const fn of o.ticks)fn(env)}
+   if(kit.seasonal)for(const o of kit.seasonal){
+    const on=inDays(o.days,env.g.w)&&env.d<=400
+    if(o.group.visible&&!on)o.hide?.(env)
+    o.group.visible=on
+    if(on)for(const fn of o.ticks)fn(env)
+   }
    life.update(env);animal?.update(env);mail?.update(env);kit.turn?.(env);glass?.update(env);spar?.(env);cove?.(env);tools?.update()
    for(let i=echo.length-1;i>=0;i--)if(echo[i].t<=g.clock){
     const {at}=echo.splice(i,1)[0]
@@ -143,6 +152,7 @@ export function wonderLife(kit,life){
    }
   },
   event(e){
+   if(kit.seasonalEvents)for(const fn of kit.seasonalEvents)fn(e)
    const m=s.marks.find(m=>m.id===e.mark),d=m?.doing,q=g.walker
    if(!d||!q)return
    const at=markAt(s,m,g.w.time,g.w),me=e.id===g.p.id

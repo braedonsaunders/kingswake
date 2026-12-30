@@ -614,3 +614,99 @@ test('Shared Boil-Book and Goose Tally record fixed choices, reject free text an
  const gGooseAfter=gazette('north-bay',gp,wAfterGoose)
  assert.ok(gGooseAfter.adverts.some(a=>a.includes('Clara')&&a.includes(target+' geese')))
 })
+
+
+import {gooseFlight,SEASONAL_BOOKS,pickWinner} from '../shared/wonders.js'
+import {yearTalk,yearLine,greet,greetings,lines as strangerLines} from '../shared/strangers.js'
+import {script as audioScript} from '../tools/audio/script.mjs'
+
+test('Deterministic gooseFlight matches target, stays in 9-35 birds, 35-70 m altitude, 40-70 s gaps, and breaks ties by first chalked',()=>{
+ assert.equal(SEASONAL_BOOKS.goose.presets,undefined)
+ assert.equal(SEASONAL_BOOKS.goose.start,50)
+ for(let yr=-5;yr<25;yr++){
+  const a=gooseFlight(yr),b=gooseFlight(yr)
+  assert.deepEqual(a,b)
+  assert.equal(a.skeins.length,5)
+  assert.equal(SEASONAL_BOOKS.goose.target(yr),a.total)
+  let sum=0
+  for(const k of a.skeins){
+   assert.ok(k.count>=9&&k.count<=35,'count in 9..35: '+k.count)
+   assert.ok(k.altitude>=35&&k.altitude<=70,'altitude in 35..70: '+k.altitude)
+   assert.ok(k.gap>=40&&k.gap<=70,'gap in 40..70: '+k.gap)
+   sum+=k.count
+  }
+  assert.equal(sum,a.total)
+ }
+ // Tie-breaker: equal distance from target goes to whoever chalked first, and Gazette prints how far off everybody was.
+ const wOct=worldOnDay(115,12,0),gi=siteById.get('goose-island-landing')
+ const target=gooseFlight(0).total
+ const events=[]
+ const world={active:new Map(),w:wOct,cool:new Map(),emit:e=>events.push(e),msg:(line,sound,only)=>events.push({line,sound,only})}
+ const stand=markAt(gi,gi.marks.find(m=>m.id==='do.goose-tally'),wOct.time,wOct)
+ const guest=(id,name)=>({id,name,hp:100,tales:[],heard:[],travel:stand})
+ siteAction(world,guest('a','Alice'),{site:gi.id,mark:'do.goose-tally',count:target-2})
+ wOct.time+=10
+ siteAction(world,guest('b','Bob'),{site:gi.id,mark:'do.goose-tally',count:target+2})
+ wOct.time+=10
+ siteAction(world,guest('c','Claire'),{site:gi.id,mark:'do.goose-tally',count:target-11})
+ const book=ledgerBook('goose',wOct)
+ assert.equal(book.winner.name,'Alice')
+ assert.equal(book.winner.off,2)
+ const winTie=pickWinner('goose',[{name:'First',count:target+4},{name:'Second',count:target-4}],0)
+ assert.equal(winTie.name,'First')
+ const wAfter={...worldOnDay(120,12,0),province:wOct.province}
+ const gAfter=gazette('north-bay',{name:'Alice',tales:[],stats:{}},wAfter)
+ const res=gAfter.adverts.find(a=>a.includes('Goose Watch Result:'))
+ assert.ok(res,'Gazette prints Goose Watch Result')
+ assert.ok(res.includes(target+' geese'),'Gazette prints true flight total')
+ assert.ok(res.includes('Alice')&&res.includes('off by 2'),'Gazette prints winner miss')
+ assert.ok(res.includes('Bob')&&res.includes('chalked later'),'Gazette notes tie-break')
+ assert.ok(res.includes('Claire')&&res.includes('off by 11'),'Gazette prints runner-up miss')
+})
+
+test('All eight approved townsperson seasonal lines gate to three days before through end in the two nearest towns and appear in audio script',()=>{
+ assert.equal(yearTalk.length,8)
+ assert.equal(strangerLines.year.length,8)
+ for(const e of yearTalk){
+  assert.equal(e.towns.length,2)
+  assert.ok(!e.text.includes('—'),'no em dashes in seasonal spoken lines')
+ }
+ // Verify the two approved wording revisions (#6 cider pressing, #7 shorter Goose Watch).
+ assert.ok(yearTalk[5].text.includes('big press at McLennan')&&yearTalk[5].text.includes('before the wasps do'))
+ assert.equal(yearTalk[6].text,'Tobias Lindholm is out on Goose Island counting them again. Petrus says he has missed twelve already.')
+
+ // Check 3-days-before through end window and town gating for every event.
+ for(const [idx,e] of yearTalk.entries()){
+  const [a,b]=e.days
+  const wrap=d=>((d%yearDays)+yearDays)%yearDays
+  const [t1,t2]=e.towns
+  const far=t1==='west'?'crown':'west'
+  // 4 days before: silent
+  assert.equal(yearLine(t1,worldOnDay(wrap(a-4),12,0)),-1,e.id+' day a-4')
+  // 3 days before, start day, end day: active in both nearest towns, silent in distant town
+  for(const d of [wrap(a-3),a,b]){
+   assert.equal(yearLine(t1,worldOnDay(d,12,0)),idx,e.id+' t1 day '+d)
+   assert.equal(yearLine(t2,worldOnDay(d,12,0)),idx,e.id+' t2 day '+d)
+   assert.equal(yearLine(far,worldOnDay(d,12,0)),-1,e.id+' far day '+d)
+  }
+  // 1 day after end: silent
+  assert.equal(yearLine(t1,worldOnDay(wrap(b+1),12,0)),-1,e.id+' day b+1')
+ }
+
+ // greet() surfaces ONLY the active event line in an eligible town, never another event's line.
+ const told=new Set()
+ const said=greet({town:'tarn',year:6,part:'day',deeds:[]},.2,told)
+ assert.equal(said.heap,'year')
+ assert.equal(said.text,yearTalk[6].text)
+ // Outside seasonal window (year:-1), greet() never returns any year line.
+ for(let i=0;i<12;i++){
+  const res=greet({town:'tarn',year:-1,part:'day',deeds:[]},i/12,new Set())
+  assert.notEqual(res.heap,'year')
+ }
+
+ // All 8 lines appear cleanly in greetings() and tools/audio/script.mjs.
+ const gLines=greetings().filter(g=>g.id.startsWith('year-'))
+ assert.equal(new Set(gLines.map(g=>g.id)).size,8)
+ const sLines=audioScript().filter(l=>l.id.includes('.year-'))
+ assert.equal(sLines.length,16)
+})

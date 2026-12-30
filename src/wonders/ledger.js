@@ -1,16 +1,17 @@
-import {ledgerBook,SEASONAL_BOOKS} from '../../shared/wonders.js'
+import {ledgerBook} from '../../shared/wonders.js'
 
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
 const row=(left,right)=>`<div style="display:flex;justify-content:space-between;gap:16px;align-items:baseline;text-align:left;padding:5px 2px;border-bottom:1px solid rgba(255,255,255,.12)"><b style="flex-shrink:0;white-space:nowrap">${left}</b><span style="text-align:right">${right}</span></div>`
 
 // Shared seasonal ledgers: the Charron Boil-Book (sugar-camp, days 26-33) and
 // the Goose Island Wharf Tally (goose-island-landing, days 112-119). Every entry
-// comes from a short fixed list or an integer counter, never free text.
+// comes from a short fixed list or an integer stepper, never free text.
 export function openLedger(g,site,mark,api,chosen){
  const kind=mark.doing?.book,book=ledgerBook(kind,g.w)
  if(!book)return
  const {spec,open}=book
- let count=chosen??book.entries.find(e=>e.id===g.p?.id)?.count??73
+ let count=chosen??book.entries.find(e=>e.id===g.p?.id)?.count??spec.start??50
+ let keepFocus=''
  function draw(){
   const cur=ledgerBook(kind,g.w)
   const list=cur.entries.length?cur.entries:cur.prevEntries
@@ -36,20 +37,19 @@ export function openLedger(g,site,mark,api,chosen){
    const tobias=row('Tobias Lindholm','47 (crossed out) 62 (crossed out) 58?')
    rows=sorted.map((e,i)=>row(`${i+1}. ${esc(e.name)}`,`${e.count} geese`)).join('')+tobias
    const lead=open
-    ?'October Goose Watch. Count the skeins overhead and chalk your number on the wharf board. Tobias has already lost count.'
+    ?'October Goose Watch. Start the watch at the spyglass, count all five skeins overhead, and chalk your total on the wharf board. Closest wins; ties go to whoever chalked first.'
     :'The autumn skeins have gone south. Last October’s wharf tally is still chalked under the eaves.'
-   const winLine=!open&&cur.lastWinner?`<p><i>Last October’s winning tally: <b>${esc(cur.lastWinner.name)}</b> (${cur.lastWinner.count} geese).</i></p>`:''
-   const pill='style="width:auto;min-width:54px;flex:0 0 auto;padding:6px 12px;text-align:center"'
+   const winLine=!open&&cur.lastWinner?`<p><i>Last October’s winning tally: <b>${esc(cur.lastWinner.name)}</b> (${cur.lastWinner.count} geese; true flight ${cur.lastWinner.target}).</i></p>`:''
+   const pill='style="width:auto;min-width:56px;flex:0 0 auto;padding:7px 13px;text-align:center"'
    const controls=open
     ?`<div class="replies" style="gap:8px">
       <div style="display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:2px 0">
        <button class="secondary" ${pill} data-step="-10">-10</button>
        <button class="secondary" ${pill} data-step="-1">-1</button>
-       <strong style="min-width:112px;text-align:center;font-size:19px">${count} geese</strong>
+       <strong style="min-width:116px;text-align:center;font-size:19px" aria-live="polite">${count} geese</strong>
        <button class="secondary" ${pill} data-step="1">+1</button>
        <button class="secondary" ${pill} data-step="10">+10</button>
       </div>
-      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:2px 0">${spec.presets.map(n=>`<button class="secondary${count===n?' step':''}" ${pill} data-set="${n}">${n}</button>`).join('')}</div>
       <button class="action" data-submit="1">Chalk ${count} geese on the board</button>
       <button class="secondary leave" data-close="1">Step back</button>
      </div>`
@@ -59,10 +59,27 @@ export function openLedger(g,site,mark,api,chosen){
   }
   const dlg=document.getElementById('dialog')
   if(!dlg)return
+  if(keepFocus){
+   const el=dlg.querySelector(keepFocus)
+   if(el)el.focus({preventScroll:true})
+   keepFocus=''
+  }
+  const stepBy=(delta,sel='')=>{
+   count=Math.max(spec.min,Math.min(spec.max,count+delta))
+   keepFocus=sel
+   g.sound?.play('page',.3)
+   draw()
+  }
+  dlg.onkeydown=kind==='goose'&&open?e=>{
+   if(e.key==='ArrowLeft'){e.preventDefault();stepBy(e.shiftKey?-10:-1)}
+   else if(e.key==='ArrowRight'){e.preventDefault();stepBy(e.shiftKey?10:1)}
+   else if(e.key==='ArrowDown'){e.preventDefault();stepBy(-10)}
+   else if(e.key==='ArrowUp'){e.preventDefault();stepBy(10)}
+  }:null
   dlg.querySelector('.replies').onclick=e=>{
    const b=e.target.closest('button')
    if(!b)return
-   if(b.dataset.close){api.resume();return}
+   if(b.dataset.close){dlg.onkeydown=null;api.resume();return}
    if(b.dataset.pick!=null){
     const pick=+b.dataset.pick
     api.send('site',{site:site.id,mark:mark.id,pick})
@@ -71,15 +88,7 @@ export function openLedger(g,site,mark,api,chosen){
     return
    }
    if(b.dataset.step!=null){
-    count=Math.max(spec.min,Math.min(spec.max,count+Number(b.dataset.step)))
-    g.sound?.play('page',.3)
-    draw()
-    return
-   }
-   if(b.dataset.set!=null){
-    count=Number(b.dataset.set)
-    g.sound?.play('page',.3)
-    draw()
+    stepBy(Number(b.dataset.step),`button[data-step="${b.dataset.step}"]`)
     return
    }
    if(b.dataset.submit){

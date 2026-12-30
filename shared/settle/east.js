@@ -1548,7 +1548,7 @@ const clusters=[
 
  {
   id:'goose-island-landing',size:'cluster',kind:'Island ferry landing',on:'island',
-  name:'Goose Island Landing',x:15240,z:-1140,yaw:3.4,r:26,
+  name:'Goose Island Landing',x:15240,z:-1140,yaw:3.4,r:26,sight:[[0,42,34]],
   text:'A low granite shelf right in the middle of Lake Nipissing, stacked six feet deep with dry steamer cordwood. The iron bell on the wharf calls the scow from either shore.',
   buildings:[
    {id:'slip',type:'boathouse',x:0,z:10,a:0,name:'Goose Island Fuel & Ferry',paint:0x4b5c63,seed:44,open:true},
@@ -1571,17 +1571,15 @@ const clusters=[
    {type:'barrels',x:-6,z:15,a:.2},
    {type:'crates',x:6,z:16,a:-.25},
    {type:'bench',x:-5,z:18,a:.2},
-   {id:'goose-skein',type:'flag',custom:'goose-skein',days:[112,119],x:0,z:32,a:0},
+   {id:'goose-skein',type:'flag',custom:'goose-skein',days:[112,119],x:0,z:26,a:0},
    {id:'watch-glass',type:'telescope',days:[112,119],x:3.2,z:23.2,a:0},
    {id:'watch-bench',type:'bench',days:[112,119],x:5.5,z:22.8,a:-.3}
   ],
   doings:[
    {id:'goose-tally',do:'ledger',book:'goose',x:-2.6,z:23.4,label:'Check the Goose Island Wharf Tally'},
-   {id:'count-geese',do:'listen',days:[112,119],x:3.2,z:22.5,label:'Watch the skeins through the glass',sound:'goose',
+   {id:'count-geese',do:'listen',days:[112,119],x:3.2,z:22.5,label:'Start the watch',sound:'goose',
     lines:[
-     'A long black V bends south over the channel. Tobias shouts forty-seven, then fifty-three, then starts again at twelve.',
-     'Two skeins cross above the woodpile and break into a barking chorus. Petrus shakes his head without looking up.',
-     'The glass catches white cheek-straps against the autumn cloud. One straggler hurries to close the tail.'
+     'Watch started: five skeins coming down from the north. Count them before Tobias loses track.'
     ]}
   ],
   paths:[

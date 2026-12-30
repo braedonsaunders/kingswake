@@ -48,6 +48,32 @@ export function inDays(days,w){
 }
 export const yearOf=w=>Math.floor(((w?.time??0)-(w?.yearStart??yearStartFor(0)))/(lakeDay*yearDays))
 
+// Deterministic autumn flight over Goose Island for a given lake year.
+// Five true V skeins of 9 to 35 geese crossing north to south at 35 to 70 m
+// altitude, spaced 42 to 68 s apart. Computed identically on client and server.
+export function gooseFlight(year){
+ const y=((Math.trunc(year||0))%100000+100000)%100000
+ let s=(Math.imul(y,2654435761)^0x9e3779b9)>>>0
+ const next=()=>{s=(Math.imul(s^s>>>15,2246822519)+3266489917)>>>0;return (s>>>8)/16777216}
+ const skeins=[]
+ let at=4
+ for(let i=0;i<5;i++){
+  const count=9+Math.floor(next()*27)
+  const altitude=36+Math.round(next()*32)
+  const lateral=Math.round((next()*2-1)*18)
+  const speed=13.5+next()*3
+  const gap=42+Math.round(next()*26)
+  const wingBias=next()<.5?-1:1
+  const leg=420/speed
+  skeins.push({index:i,count,altitude,lateral,speed,start:at,gap,leg,wingBias})
+  at+=gap
+ }
+ const total=skeins.reduce((sum,k)=>sum+k.count,0)
+ const last=skeins[skeins.length-1]
+ const duration=Math.ceil(last.start+last.leg+2)
+ return {year:Math.trunc(year||0),skeins,total,duration}
+}
+
 export const SEASONAL_BOOKS={
  boil:{
   site:'sugar-camp',key:'sugar-camp.boil',days:[26,33],title:'The Charron Boil-Book',
@@ -63,8 +89,8 @@ export const SEASONAL_BOOKS={
  },
  goose:{
   site:'goose-island-landing',key:'goose-island-landing.goose',days:[112,119],title:'Goose Island Wharf Tally',
-  min:1,max:999,presets:[37,58,73,94,126],
-  target:yr=>54+(((yr*37+19)%65)+65)%65,
+  min:1,max:999,start:50,
+  target:yr=>gooseFlight(yr).total,
   fallback:{name:'Neil Carmichael',count:73}
  }
 }
@@ -78,7 +104,7 @@ export function pickWinner(kind,entries,yr){
  const want=SEASONAL_BOOKS.goose.target(yr)
  let best=entries[0],gap=Math.abs(entries[0].count-want)
  for(const e of entries){const g=Math.abs(e.count-want);if(g<gap){gap=g;best=e}}
- return {name:best.name,count:best.count,target:want,year:yr}
+ return {name:best.name,count:best.count,target:want,off:gap,year:yr}
 }
 export function ledgerBook(kind,w){
  const spec=SEASONAL_BOOKS[kind]
