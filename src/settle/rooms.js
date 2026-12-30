@@ -632,6 +632,319 @@ function furnishChapel(kit,m,b,sp,ctx,il){
  kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:7.5,on:g=>.55+.85*(1-(g.day??1))})
 }
 
+
+// --- Store Builder (General Store / Trade Outfitter) ---
+
+const TIN_COLS=[0x9e3229,0xc79232,0x2e5846,0x2f4b70,0xd6c7a8,0x7d4429,0x4c6654]
+const CLOTH_COLS=[0x8c2e2b,0x2c4a6b,0x355947,0xb88d42,0xcfc2a7,0x61394b,0x526348]
+
+// Row of colourful banded pantry tins on a shelf (+z faces customer).
+function tinRow(m,x,y,z,w,seed){
+ const n=max(3,min(6,floor(w/.13))),step=w/n
+ for(let i=0;i<n;i++){
+  const tx=x-w/2+(i+.5)*step,h=.14+.04*((i+seed)%2),c=TIN_COLS[(i*3+seed)%TIN_COLS.length]
+  m.round('plain',0x9fa3a6,tx,y,z,.048,h,.048,8)
+  m.round('canvas',c,tx,y+.025,z,.051,h-.05,.051,8)
+  m.round('lime',paper,tx,y+h*.42,z,.052,.038,.052,8)
+ }
+}
+
+// Neat stack of rolled wool/cotton cloth bolts on a shelf.
+function clothStack(m,x,y,z,w,seed){
+ const n=max(2,min(4,floor(w/.19))),step=w/n
+ for(let i=0;i<n;i++){
+  const bx=x-w/2+(i+.5)*step,c=CLOTH_COLS[(i*5+seed)%CLOTH_COLS.length]
+  m.box('canvas',c,bx,y,z,.14,.11,.26,.9)
+  m.box('canvas',CLOTH_COLS[(i*5+seed+2)%CLOTH_COLS.length],bx,y+.11,z,.13,.1,.25,.88)
+  if((i+seed)%2===0)m.box('canvas',CLOTH_COLS[(i*5+seed+4)%CLOTH_COLS.length],bx,y+.21,z,.12,.09,.23,.92)
+ }
+}
+
+// Painted dry-goods caddies / wooden tea chests on a shelf.
+function goodsBoxes(m,x,y,z,w,seed){
+ const cols=[0x7d2d25,0x274038,0x34465e,0xa67c37,0x5e422b]
+ const n=max(2,min(4,floor(w/.22))),step=w/n
+ for(let i=0;i<n;i++){
+  const bx=x-w/2+(i+.5)*step,bh=.16+.06*((i+seed)%3),c=cols[(i*2+seed)%cols.length]
+  m.box('oak',c,bx,y,z,.17,bh,.2,.88)
+  m.box('brass',gilt,bx,y+bh*.5,z+.103,.11,.05,.006,.95)
+ }
+}
+
+// Brown kraft-paper twine-tied parcel sitting on a counter or shelf.
+function parcel(m,x,y,z,W=.26,H=.12,D=.2,a=0){
+ const g=m.at(x,y,z,a)
+ g.box('canvas',0xb89c72,0,0,0,W,H,D,.9)
+ g.box('canvas',0x6e5438,0,0,0,.018,H+.008,D+.008,.8)
+ g.box('canvas',0x6e5438,0,0,0,W+.008,H+.008,.018,.8)
+}
+
+// Period walnut & brass cash till box on the shop counter.
+function shopTill(m,x,y,z){
+ m.box('oak',walnut,x,y,z,.42,.15,.32,.84)
+ m.box('oak',0x5a3c24,x,y+.15,z-.03,.4,.17,.24,.88)
+ m.box('brass',brass,x,y+.05,z+.165,.34,.06,.014,.94)
+ m.round('brass',gilt,x,y+.075,z+.18,.018,.025,.018,6)
+ m.box('brass',gilt,x,y+.19,z+.095,.3,.09,.014,.96)
+ m.box('brass',brass,x,y+.32,z-.03,.36,.035,.18,.92)
+}
+
+const TRADE_STOCK={
+ quarry:{
+  shelf:['jar','can','lantern','compass','hammer','bottle','mug','bolts','jug','pewter'],
+  floor:['barrel','crate','keg','sack','pick','bucket','coil','chest'],
+  hang:['lantern','bucket','coil','pan','ham','garlic'],
+  tools:['pick','hammer','spade','axe','lantern','coil']
+ },
+ fishing:{
+  shelf:['jar','jug','bottle','can','lantern','compass','bolts','bowl','mug','pewter'],
+  floor:['barrel','fishbasket','netheap','coil','keg','crate','bucket','sack'],
+  hang:['coil','lantern','bucket','herbs','ham','pan'],
+  tools:['coil','lantern','hatchet','bucket','hat_straw','hat_felt']
+ },
+ timber:{
+  shelf:['can','bolts','jar','jug','bottle','lantern','mug','plates','plane','hat_tuque'],
+  floor:['barrel','sack','grain','crate','keg','bucket','chest','coil'],
+  hang:['ham','pan','bucket','lantern','coil','onions'],
+  tools:['axe','saw','hatchet','plane','coil','lantern']
+ },
+ farm:{
+  shelf:['jar','cheese','loaf','pitcher','bowl','plates','bottle','bolts','can','mug'],
+  floor:['barrel','apples','potato','sack','grain','pumpkin','cabbage','crate'],
+  hang:['garlic','onions','herbs','ham','handbasket','bucket'],
+  tools:['spade','trowel','hat_straw','hat_bonnet','axe','bucket']
+ },
+ rail:{
+  shelf:['lantern','clock','can','bottle','jar','bolts','case','pewter','hat_felt','mug'],
+  floor:['crate','chest','barrel','sack','case','keg','coil','bucket'],
+  hang:['lantern','coil','bucket','ham','pan','herbs'],
+  tools:['lantern','hammer','pick','coil','hat_felt','case']
+ },
+ general:{
+  shelf:['jar','bottle','bolts','can','cheese','plates','bowl','pitcher','jug','hat_felt'],
+  floor:['barrel','sack','crate','apples','keg','grain','basket','chest'],
+  hang:['ham','garlic','onions','herbs','bucket','pan','lantern'],
+  tools:['axe','saw','spade','lantern','coil','hat_straw']
+ }
+}
+
+function furnishStore(kit,m,b,sp,ctx,il){
+ const {w,d,h}=sp,X=w/2-.42,Z=d/2-.42,fy=.08,wallIn=.14
+ const {seed,ridge,frontGable,gambrel,holes,hearth}=ctx
+ const st=TRADE_STOCK[il.trade]||TRADE_STOCK.general
+ const cw=min(w*.62,4.4),cz=-Z*.28,cy=fy+1.03
+
+ // 1. Panelled oak shop counter with brass scale, cash till, flat ledger, showcase & parcels
+ contactShadow(m,0,cz,cw,.74,fy,.08)
+ m.box('oak',walnut,0,fy,cz,cw,.96,.68,.84)
+ m.box('oak',0x473120,0,fy,cz+.02,cw+.04,.1,.72,.78)
+ const cf=m.at(0,fy,cz+.345)
+ const cbays=max(3,min(5,round(cw/1.05))),cbw=(cw-.16)/cbays
+ for(let i=0;i<cbays;i++){
+  const bx=-(cw-.16)/2+(i+.5)*cbw
+  fielded(cf,0x734f32,bx-cbw*.42,bx+cbw*.42,.15,.88,0,.04)
+ }
+ // Overhanging honey-oak counter slab with brass edge rail
+ m.box('oak',honey,0,fy+.96,cz,cw+.14,.07,0.8,.94)
+ m.box('brass',brass,0,fy+.985,cz+.405,cw+.14,.025,.018,.94)
+ // Countertop fittings: till, flat open ledger, brass balance scale, glazed display case, parcels & lamp
+ const flip=seed%2?1:-1
+ shopTill(m,-flip*cw*.34,cy,cz-.05)
+ m.put('ledger',-flip*cw*.1,cy+.01,cz+.02,.08,.82,null,0,-PI/2)
+ m.round('plain',0x22201f,-flip*cw*.1+.26,cy,cz-.08,.028,.055,.024,8)
+ m.put('scale',flip*cw*.13,cy,cz+.02,-.18,1.02)
+ // Glazed countertop display case on the far end with rolled fabric & tins inside
+ const gx=flip*cw*.34
+ m.box('oak',walnut,gx,cy,cz-.02,.64,.04,.38,.86)
+ m.box('oak',walnut,gx,cy+.25,cz-.02,.64,.03,.38,.86)
+ for(const fx of sides)for(const fz of sides)m.box('oak',walnut,gx+fx*.305,cy+.03,cz-.02+fz*.175,.03,.23,.03,.86)
+ m.box('glass',0xddeef5,gx,cy+.04,cz-.02,.59,.21,.34,.95)
+ m.box('canvas',CLOTH_COLS[seed%CLOTH_COLS.length],gx-.14,cy+.04,cz-.02,.18,.1,.22,.92)
+ m.box('canvas',CLOTH_COLS[(seed+2)%CLOTH_COLS.length],gx+.1,cy+.04,cz-.02,.18,.1,.22,.92)
+ if(has('jar'))m.put('jar',gx-.12,cy+.28,cz-.02,.3,.78)
+ parcel(m,flip*cw*.24,cy,cz-.16,.24,.11,.19,.18)
+ parcel(m,flip*cw*.24,cy+.11,cz-.16,.2,.09,.16,-.12)
+ // Countertop oil lamp / candle taper
+ taper(m,-flip*cw*.22,cy,cz-.18,.9,1.2)
+ if(has('jar'))m.put('jar',flip*cw*.01,cy,cz-.18,.4,.86)
+
+ // 2. Floor-to-ceiling back-wall shop dresser packed with tins, cloth bolts, jars, boxes & crockery
+ const backZ=-d/2+wallIn,backW=m.at(0,0,backZ,0)
+ const dw=min(w-.76,max(3.6,w*.86)),dd=.38,nb=max(3,min(5,round(dw/1.05))),bw=dw/nb
+ const shelfYs=[fy+.82,fy+1.26,fy+1.7,fy+2.14].filter(y=>y<h-.34)
+ const topH=shelfYs[shelfYs.length-1]+.44
+ contactShadow(m,0,backZ+dd/2,dw,dd,fy,.06)
+ // Lower cupboard plinth + fielded doors + brass knobs
+ backW.box('oak',walnut,0,fy,dd/2,dw,.8,dd,.82)
+ backW.box('oak',honey,0,fy+.8,dd/2+.02,dw+.08,.05,dd+.06,.92)
+ // Vertical carcass dividers & back beadboard + crowned cornice
+ backW.panel('oak',0x593e28,0,fy+.82,.025,dw-.06,topH-(fy+.82),.76)
+ for(let i=0;i<=nb;i++){
+  const dx=-dw/2+i*bw
+  backW.box('oak',walnut,dx,fy,dd/2,.055,topH-fy,dd,.84)
+ }
+ backW.box('oak',walnut,0,topH,dd/2+.03,dw+.14,.1,dd+.09,.88)
+ backW.box('oak',honey,0,topH+.08,dd/2+.05,dw+.2,.055,dd+.12,.92)
+ for(const sy of shelfYs)backW.box('oak',honey,0,sy,dd/2,dw-.04,.045,dd-.02,.88)
+
+ // Populate every single bay on every shelf!
+ for(let i=0;i<nb;i++){
+  const bx=-dw/2+(i+.5)*bw,inner=bw-.14
+  // Cupboard door panel + brass knob
+  fielded(m.at(bx,fy,backZ+dd+.004),0x755235,-inner*.44,inner*.44,.12,.72,0,.035)
+  backW.round('brass',gilt,bx+inner*.26,fy+.48,dd+.022,.018,.025,.018,6)
+
+  for(let r=0;r<shelfYs.length;r++){
+   const sy=shelfYs[r]+.045,slot=(i*3+r*2+seed)%5
+   if(r===0){
+    // Bottom shelf: cloth bolts, crockery & preserve jars
+    if(slot===0||slot===3)clothStack(backW,bx,sy,.19,inner,.0+seed+i*7)
+    else{
+     for(let k=-1;k<=1;k++){
+      const p=st.shelf[(i*3+k+2+seed)%st.shelf.length]
+      if(has(p))backW.put(p,bx+k*inner*.31,sy,.2,k*.35,.86)
+     }
+    }
+   }else if(r===1){
+    // Eye-level shelf: colourful tins, tea caddies, bottles & jars
+    if(slot===1||slot===4)tinRow(backW,bx,sy,.2,inner,seed+i*5+r)
+    else if(slot===2)goodsBoxes(backW,bx,sy,.19,inner,seed+i*3)
+    else{
+     for(let k=-1;k<=1;k++){
+      const p=st.shelf[(i*5+k+4+seed)%st.shelf.length]
+      if(has(p))backW.put(p,bx+k*inner*.31,sy,.21,-k*.25,.88)
+     }
+    }
+   }else if(r===2){
+    // Upper-mid shelf: dry-goods boxes, cloth bolts, bottles & hardware
+    if(slot===0)goodsBoxes(backW,bx,sy,.19,inner,seed+i*11+2)
+    else if(slot===2)clothStack(backW,bx,sy,.19,inner,seed+i*5+3)
+    else if(slot===4)tinRow(backW,bx,sy,.2,inner,seed+i*7+9)
+    else{
+     for(let k of [-1,1]){
+      const p=st.shelf[(i*4+k+7+seed)%st.shelf.length]
+      if(has(p))backW.put(p,bx+k*inner*.26,sy,.2,k*.4,.86)
+     }
+    }
+   }else{
+    // Top shelf: baskets, hats, jugs, parcels & big boxes
+    if((i+seed)%2===0){
+     parcel(backW,bx-.16,sy,.18,.26,.14,.22,.06)
+     const p=st.shelf[(i*2+seed)%st.shelf.length]
+     if(has(p))backW.put(p,bx+.18,sy,.19,-.2,.88)
+    }else{
+     const hats=['hat_felt','hat_straw','hat_tuque','hat_bonnet','pitcher','basket']
+     for(let k of [-1,1]){
+      const p=hats[(i*2+(k>0?1:0)+seed)%hats.length]
+      if(has(p))backW.put(p,bx+k*inner*.25,sy,.2,k*.25,.9)
+     }
+    }
+   }
+  }
+ }
+
+ // 3. Left-wall side shelves & trade tool pegboard (skipping window openings!)
+ const mapHoles=arr=>(arr||[]).map(o=>({...o,x:-o.at}))
+ const lHoles=mapHoles(holes?.left),leftW=m.at(-w/2+wallIn,0,0,PI/2)
+ const lSpans=[]
+ {
+  let runs=[[-d/2+.55,d/2-.55]]
+  for(const o of lHoles)runs=runs.flatMap(([p,q])=>[[p,min(q,o.x-o.w/2-.22)],[max(p,o.x+o.w/2+.22),q]].filter(([u,v])=>v-u>.82))
+  for(const [p,q] of runs)lSpans.push([(p+q)/2,min(1.65,q-p-.12)])
+ }
+ for(let si=0;si<lSpans.length;si++){
+  const [sx,sw]=lSpans[si]
+  if(si%2===0){
+   // Wall-mounted 3-tier dry-goods shelf rack
+   for(const f of sides)leftW.box('oak',walnut,sx+f*(sw/2-.03),fy+.85,.14,.05,1.25,.28,.82)
+   for(let r=0;r<3;r++){
+    const sy=fy+.95+r*.42
+    leftW.box('oak',honey,sx,sy,.14,sw,.04,.28,.88)
+    if(r===0)tinRow(leftW,sx,sy+.04,.16,sw-.12,seed+si*9)
+    else if(r===1)clothStack(leftW,sx,sy+.04,.15,sw-.12,seed+si*7+1)
+    else{
+     const p0=st.shelf[(si*3+seed)%st.shelf.length],p1=st.shelf[(si*3+2+seed)%st.shelf.length]
+     if(has(p0))leftW.put(p0,sx-sw*.24,sy+.04,.16,.2,.84)
+     if(has(p1))leftW.put(p1,sx+sw*.24,sy+.04,.16,-.2,.84)
+    }
+   }
+  }else{
+   // Wooden hardware / trade tool pegboard rack
+   leftW.box('oak',walnut,sx,fy+1.2,.02,sw,.86,.04,.84)
+   leftW.box('oak',honey,sx,fy+2.06,.07,sw+.06,.045,.16,.92)
+   const nt=max(2,min(4,floor(sw/.34)))
+   for(let k=0;k<nt;k++){
+    const tx=sx-(sw-.28)/2+k*(sw-.28)/max(1,nt-1)
+    leftW.round('brass',brass,tx,fy+1.78,.06,.014,.06,.012,6)
+    const tp=st.tools[(k+si+seed)%st.tools.length]
+    if(has(tp))leftW.put(tp,tx,fy+1.25,.12,0,.86)
+    const hp=st.shelf[(k+seed+3)%st.shelf.length]
+    if(has(hp))leftW.put(hp,tx,fy+2.1,.08,k*.3,.78)
+   }
+  }
+ }
+
+ // 4. Overhead wrought-iron hanging goods rail above the counter (hams, garlic, buckets, lanterns, coils)
+ const railZ=cz+.16,railW=cw*.86,railY=max(2.38,h-.38)
+ for(const fx of sides){
+  const rx=fx*(railW*.42),topY=roofHeightAt(rx,railZ,w,d,h,ridge,frontGable,gambrel)
+  m.tube('plain',0x242220,[[rx,topY-.06,railZ],[rx,railY,railZ]],.014,6)
+ }
+ m.tube('plain',0x242220,[[-railW/2,railY,railZ],[railW/2,railY,railZ]],.018,6)
+ const nh=max(4,min(7,round(railW/.56)))
+ for(let i=0;i<nh;i++){
+  const hx=-railW/2+(i+.5)*railW/nh
+  const hp=st.hang[(i+seed)%st.hang.length]
+  const drop=hp==='ham'?.62:(hp==='garlic'||hp==='herbs'||hp==='onions'?.52:.48)
+  m.tube('plain',0x2b2927,[[hx,railY,railZ],[hx,railY-.18,railZ]],.008,5)
+  if(has(hp))m.put(hp,hx,railY-drop,railZ,i*.7,hp==='ham'?.78:.86)
+ }
+
+ // 5. Grouped floor barrels, grain sacks, crates & produce baskets (clear of all stands/seats!)
+ const putFloor=(list,x,z,a=0,sc=1,idx=0)=>{
+  const p=list[(idx+seed)%list.length]
+  if(has(p)){contactShadow(m,x,z,.55,.55,fy,.05);m.put(p,x,fy,z,a,sc)}
+ }
+ // Left-front merchandising cluster (barrel + crate topped with produce/trade goods + grain sack)
+ if(has('barrel')){contactShadow(m,-X+.38,Z*.1,.62,.62,fy,.05);m.put('barrel',-X+.38,fy,Z*.1,.35,1)}
+ if(has('crate')){
+  contactShadow(m,-X+.38,Z*.52,.64,.64,fy,.05);m.put('crate',-X+.38,fy,Z*.52,-.12,.96)
+  const topProd=st.floor.find(k=>!['barrel','crate','chest','keg'].includes(k))||'apples'
+  if(has(topProd))m.put(topProd,-X+.38,fy+.56,Z*.52,.4,.95)
+ }
+ if(has('sack'))m.put('sack',-X+.38,fy,Z*.84,.55,.95)
+ if(has('crate')){
+  contactShadow(m,-X+.36,-Z+.52,.62,.62,fy,.05)
+  m.put('crate',-X+.36,fy,-Z+.52,.15,.95)
+  const topItem=st.floor[(seed+3)%st.floor.length]
+  if(has(topItem)&&topItem!=='barrel'&&topItem!=='crate')m.put(topItem,-X+.36,fy+.56,-Z+.52,-.3,.82)
+ }
+ // Front-right corner beside door (clear of door at x=0 and stove stools at X-1.5)
+ putFloor(st.floor,X-.36,Z-.34,-.4,.94,2)
+ if(has('grain'))m.put('grain',X-.86,fy,Z-.32,.25,.88)
+
+ // 6. Woven runner rug in front of the counter, framed print/chart, coat rack by door
+ wovenRug(m,['rug','kilim','faded'][seed%3],0,fy,cz+.95,min(2.6,cw*.68),1.15,0)
+ const frontW=m.at(0,0,d/2-wallIn,PI)
+ if(w>=6.2){
+  coatRack(frontW,-w/2+1.25,fy,.01,seed,3)
+  framedPrint(frontW,['chart','pilot','hanging'][seed%3],w/2-1.25,fy+1.62,.01,.88,.66,il.trimCol)
+ }
+
+ // 7. Aligned cast-iron stove + warm overhead hanging shop lamps
+ const sx=hearth?hearth.x:X-.6,sz=hearth?hearth.z:Z*.4
+ const ry=roofHeightAt(sx,sz,w,d,h,ridge,frontGable,gambrel)
+ castStove(m,sx,sz,fy,ry,seed,{woodSide:.42,kettle:true})
+
+ for(const lz of [cz+.08,Z*.46]){
+  const topY=roofHeightAt(0,lz,w,d,h,ridge,frontGable,gambrel),dropY=h-.3
+  m.tube('brass',iron,[[0,topY-.06,lz],[0,dropY,lz]],.011,6)
+  m.lamp(0,dropY,lz,.86,{glow:3.5})
+ }
+ const lp=m.point(0,h-.6,cz+.45)
+ kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb86b,power:7.5,on:g=>.55+.85*(1-(g.day??1))})
+}
+
 // --- Temporary legacy fallback for other building types (upgraded in Milestones 2..5) ---
 
 function furnishLegacy(kit,m,b,sp,ctx){
@@ -812,6 +1125,7 @@ export function furnishRoom(kit,m,b,sp,ctx){
  if(sp.h>2.65&&enclosed)m.panel('lit',0xf2c982,0,min(2.38,sp.h-.28),sp.d/2+.05,sp.door*.84,.24)
 
  if(b.type==='chapel')furnishChapel(kit,m,b,sp,rc,il)
+ else if(b.type==='store')furnishStore(kit,m,b,sp,rc,il)
  else furnishLegacy(kit,m,b,sp,rc)
 
  // Everybody the lake sits down in here has something to sit on.
