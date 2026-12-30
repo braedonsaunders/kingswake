@@ -13,7 +13,6 @@ const ray=new Vector2()
 // The shadows of the same clouds that hang overhead, sliding over water,
 // ground and trees alike. Points are measured from the eye, in metres.
 export const cloudUniforms={cloudMap,cloudAt,cloudBand}
-export const cloudGLSL=''
 
 export function castClouds(u){
  const p=cloudPoint(u.sunDir.value,ray),at=cloudUniforms.cloudAt.value
