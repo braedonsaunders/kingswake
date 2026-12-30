@@ -211,7 +211,8 @@ function* facade(f,b,sign){
   for(const x of [-12.84,-2.66,2.66,12.84])f.box('brick',rust,x,0,d,.4,b.h,.56)
  }
  if(chapel||school){
-  sign(front,school?49:50,0,3.72,.17,school?7.16:5.12,.86)
+  // The back of the school board rests on the two projecting brick piers.
+  sign(front,school?49:50,0,3.72,school?.39:.17,school?7.16:5.12,.86)
   if(chapel){
    for(let i=0;i<8;i++){
     const a=f.at(0,8.02,d+.34)
