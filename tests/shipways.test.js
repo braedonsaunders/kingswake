@@ -1,9 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {firstSpace,placementError} from '../shared/workshop.js'
 import library from '../src/library.js'
 import {hulls,gunAt} from '../shared/navy.js'
-import {form,hullPlan,wayOut,gunMount,shrouds} from '../shared/hullDeck.js'
-import {cabinOf,paceCabin} from '../shared/cabins.js'
+import {form,hullPlan,wayOut,lowerDeck,gunMount,shrouds} from '../shared/hullDeck.js'
+import {cabinOf,paceCabin,cabinBase,safeAboard,refitCabin} from '../shared/cabins.js'
 
 const {abs,min,max,hypot,round}=Math
 // Sweep a person's shoulders through the model. Check the actual stocks,
@@ -64,4 +65,35 @@ test('Every gangway leads to a clear flight and a full-height cabin door',()=>{
   }
  }
  assert.deepEqual(faults,[])
+})
+
+test('A lower companion can be walked down, turned on and climbed back up',()=>{
+ for(const hull of Object.keys(hulls)){
+  const a=lowerDeck(hull)
+  if(!a)continue
+  assert.ok(hulls[hull].H-.065-a.y>=1.9,hull)
+  const z=a.top-a.dir*.55,q={x:a.x,y:a.lip,z}
+  assert.ok(hullPlan(hull).free(q.x,q.z,q.y),hull)
+  paceCabin(hull,q,0,a.dir*(a.run+1.13))
+  assert.equal(q.y,a.y,hull)
+  paceCabin(hull,q,0,-a.dir*(a.run+1.13))
+  assert.ok(Math.abs(q.z-z)<.01&&q.level===0,hull)
+ }
+})
+
+test('A captain can add a weapons bench and keep an old locker when its wall moves',()=>{
+ const ship={hull:'frigate',furniture:[]},b=cabinBase(ship)
+ const bench={...firstSpace(b,'bench',[]),id:1,rev:4},locker={kind:'chest',id:9,rev:6,x:3.1,z:b.z+1,r:0,goods:{ore:3}}
+ ship.furniture.push(bench,locker)
+ const moved=refitCabin(ship),base=cabinBase(moved)
+ assert.equal(moved.furniture[0],bench)
+ assert.equal(moved.furniture.length,2)
+ assert.notEqual(moved.furniture[1].x,locker.x)
+ assert.deepEqual(moved.furniture[1].goods,locker.goods)
+ for(const f of moved.furniture)assert.equal(placementError(base,f),'')
+ assert.equal(refitCabin(moved),moved)
+ const blocked={x:0,z:.37,y:hulls.frigate.H}
+ const q=safeAboard(ship,blocked)
+ assert.notEqual(q,blocked)
+ assert.ok(hullPlan(ship.hull).free(q.x,q.z,q.y))
 })

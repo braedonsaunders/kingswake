@@ -1,3 +1,4 @@
+import {restoreCabins} from '../shared/cabins.js'
 import {bridgeClock} from '../shared/bridgePlan.js'
 import {caveSafeSpot} from '../shared/caves/ground.js'
 import {helpCompany} from './wonders.js'
@@ -116,7 +117,7 @@ export class World{
   kinfolk(this)
   initNavy(this,realmLand(loadAtlas(),this.earth))
   this.deliveries=saved?.deliveries||{}
-  for(const p of Object.values(this.people))register(this,p)
+  for(const p of Object.values(this.people)){if(saved)restoreCabins(p);register(this,p)}
   this.steamTracks=saved?.steamTracks||{}
   initMarches(this)
   resettle(this,saved)

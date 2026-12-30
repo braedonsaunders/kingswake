@@ -38,7 +38,7 @@ export function crewDeck(hull){
   posts.push({job,x,z,at,yaw:yaw??Math.atan2(u,-v),reach:1.65,i:posts.length})
  }
  for(const side of [-1,1])for(let i=0;i<h.guns;i++){
-  post(side<0?'left':'right',side*(B*.48-.45),gunAt(h,i),0,side*PI/2,best(side*Math.max(.35,B*.48-1.5),gunAt(h,i)))
+  post(side<0?'left':'right',side*(B*.48-(B<4.5?1.1:.45)),gunAt(h,i),0,side*PI/2,best(side*Math.max(.35,B*.48-1.5),gunAt(h,i)))
  }
  if(!h.steam)for(const [m] of h.masts)post('trim',0,m*L,m>.3?1:0)
  post('wheel',0,L*.38,1)
