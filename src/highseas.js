@@ -53,6 +53,7 @@ export async function highSeas(scene,chart,quality='balanced',renderer){
  const sky=weather(scene,quality,renderer)
  const u=sky.uniforms
  u.time={value:0}
+ u.airflow={value:new T.Vector4()}
  u.swimming={value:0}
  // Among reeds and up the rivers nothing breaks on the shore.
  u.calm={value:0}
@@ -84,13 +85,14 @@ export async function highSeas(scene,chart,quality='balanced',renderer){
  const lie=(hull,size,x,z)=>hulls(who,hull,size,x,z)
  function update(dt,camera,g,helm){
   who=helm;hulls??=makeIceHulls(g)
-  rafts(camera,ice.update(dt,g.w,camera,windAt(g.w?.time??0),lie))
+  const air=windAt(g.w?.time??0)
+  rafts(camera,ice.update(dt,g.w,camera,air,lie))
   const t=g.clock
   material.remember(camera.position,dt)
   u.time.value=t%256
   const {x,y,z}=camera.position
   hold(g,helm,camera)
-  const overboard=helm.ashore&&!g.walker?.deck
+  const overboard=helm.ashore&&!g.walker?.deck&&!g.walker?.aboard&&!g.walker?.gang
   const wet=overboard&&(g.swimmer?.active?g.swimmer.submerged:y<0&&chart.water(x,z))
   u.submerged.value=wet?1:0
   u.swimming.value=overboard&&(wet||g.swim)?1:0
@@ -98,10 +100,14 @@ export async function highSeas(scene,chart,quality='balanced',renderer){
   if(wet)camera.layers.enable(1)
   else camera.layers.disable(1)
   const energy=sky.update(dt,camera,g.w?.time??t,helm,g.roofed||g.walker?.cave)
+  // Drops follow the same gust as the trees and the canvas. The
+  // waves underneath them take much longer to answer a wind shift.
+  const force=Math.max(u.storm.value,T.MathUtils.smoothstep(air.speed,12,20))
+  u.airflow.value.set(Math.sin(air.yaw),-Math.cos(air.yaw),Math.min(1,air.speed/8)+.83*force,force)
   mirror(camera)
   shoals(camera.position,t)
   u.calm.value=still_(camera.position)
-  field.update(dt,camera,t,helm,energy,(g.w?.time??t)+(g.line?.lag?.()||0),!!g.p?.firstWatch)
+  field.update(dt,camera,t,helm,energy,g.w?.time??t,!!g.p?.firstWatch)
   banks(camera)
   cuts(camera)
   landing(camera)

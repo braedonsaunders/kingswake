@@ -1,22 +1,19 @@
 import {snowOn} from './seasonView.js'
 import * as T from 'three'
-import {mergeVertices,toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js'
+import {toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js'
+import {shape} from './rockShape.js'
 import {seeded} from '../shared/rules.js'
 import {granite} from './wildStone.js'
 import {rockPlanes} from '../shared/rockPlanes.js'
+export {weathered} from './rockMesh.js'
 
 const vec = (x,y,z) => new T.Vector3(x,y,z)
 
 // A slab has split down the middle. The two sides still fit at the
 // foot, but one has settled lower, exposing a dark face in the gap.
 function splitBlock(k){
- const pos=[],col=[],r=seeded(510+k)
- const tri=(a,b,c,side)=>{
-  for(const p of side>0?[a,b,c]:[a,c,b]){
-   pos.push(p[0],p[1],p[2])
-   col.push(p[3],p[3],p[3])
-  }
- }
+ const faces=[],r=seeded(510+k)
+ const tri=(a,b,c,side)=>faces.push(side>0?[a,b,c]:[a,c,b])
  const seam=[-.31,.23,.04][k]
  for(const side of [-1,1]){
   const top=side===1?.89-.16*k:.64+.145*k
@@ -31,22 +28,64 @@ function splitBlock(k){
     const h=y*top+angle*z+(r()-.5)*(y===1?.07:.19)-.145*u*u
     return [x,h,z,(u===0&&y<1?.39:1)*(y<0?.45:.94+.1*r())]
    })
+   const centre=[seam*.5+side*.37,y*top,0,1]
    for(let i=0;i<row.length;i++){
     const j=(i+1)%row.length
     if(last){
      tri(last[i],last[j],row[i],side)
      tri(row[i],last[j],row[j],side)
     }
-    if(y===1||y===-1)tri([seam*.5+side*.37,y*top,0,1],row[i],row[j],side*y)
+    if(y===1||y===-1)tri(centre,row[i],row[j],side*y)
    }
    last=row
   }
  }
+ // Wear a narrow bevel around the split and the exposed rim. Both
+ // faces share the same nick, even when it cuts deep into the corner.
+ const corners=new Map(),pos=[],col=[]
+ for(const f of faces)for(let i=0;i<3;i++){
+  const a=f[i],b=f[(i+1)%3],c=f[(i+2)%3]
+  if(!corners.has(a))corners.set(a,new Map())
+  corners.get(a).set(b,{opposite:c})
+ }
+ const worn=new Map()
+ for(const [a,around] of corners){
+  const ring=[...around.keys()]
+  worn.set(a,a.map((x,i)=>x*.76+.24*ring.reduce((s,q)=>s+q[i],0)/ring.length))
+  for(const [b,e] of around){
+   if(e.p)continue
+   const other=corners.get(b).get(a),c=e.opposite,d=other.opposite
+   const nick=Math.min(a[1],b[1])>.1&&r()<.14
+   const t=nick?.21:.083
+   const p=a.map((x,i)=>(x+b[i])*(.5-t)+(c[i]+d[i])*t)
+   if(nick){
+    p[1]-=.058
+    p[3]*=.69
+    p[4]=1
+   }
+   e.p=other.p=p
+  }
+ }
+ const edge=(a,b)=>corners.get(a).get(b).p
+ const face=(...points)=>{
+  for(const p of points){
+   pos.push(p[0],p[1],p[2])
+   // Grey-green lichen takes hold in old chips.
+   const v=p[3]
+   col.push(p[4]?v*.84:v,v,p[4]?v*.73:v)
+  }
+ }
+ for(const [a,b,c] of faces){
+  const ab=edge(a,b),bc=edge(b,c),ca=edge(c,a)
+  face(worn.get(a),ab,ca)
+  face(worn.get(b),bc,ab)
+  face(worn.get(c),ca,bc)
+  face(ab,bc,ca)
+ }
  const g=new T.BufferGeometry()
  g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
  g.setAttribute('color',new T.Float32BufferAttribute(col,3))
- // Rub down the chipped corners but leave a sharp edge at the break.
- return toCreasedNormals(g,1.08)
+ return toCreasedNormals(g,1.32)
 }
 
 export function bankBlocks(group,mat){
@@ -124,50 +163,6 @@ export function block(seed, large=false, faces=10) {
   return g
 }
 
-// What the ice left behind. A rock that broke along its joints, lost a corner or
-// two, was rolled under a glacier and has stood in the weather ever since: flat
-// sides, stepped corners, and not one sharp edge. Every direction from the heart
-// has one surface, so the same stone can be had fine or coarse.
-const shapes=new Map()
-function shape(seed,large){
- const key=seed+(large?'L':'');if(shapes.has(key))return shapes.get(key)
- const rand=seeded(seed*31+7),span=(a,b)=>a+(b-a)*rand(),parts=[]
- const unit=(x,y,z)=>{const l=Math.hypot(x,y,z);return [x/l,y/l,z/l]}
- function crystal(cx,cy,cz,w,h,d,count){
-  const planes=[],cut=(x,y,z,r)=>{const n=unit(x,y,z);planes.push(n[0]/w,n[1]/h,n[2]/d,r+n[0]*cx/w+n[1]*cy/h+n[2]*cz/d)}
-  for(const f of [-1,1]){cut(f,span(-.16,.16),span(-.16,.16),span(.84,.97));cut(span(-.2,.2),f,span(-.2,.2),span(.86,.97));cut(span(-.16,.16),span(-.16,.16),f,span(.84,.97))}
-  for(let k=0;k<count;k++){const a=k*2.399+rand()*.8;cut(Math.cos(a),span(-.7,1.15),Math.sin(a),span(.9,1.16))}
-  parts.push(planes)
- }
- if(large){crystal(-.11,.2,.04,.72,.8,.76,9);crystal(.44,.06,-.1,.5,.6,.64,8);crystal(-.24,-.02,-.48,.56,.54,.42,7);crystal(-.5,0,.31,.42,.48,.46,7)}
- else crystal(0,0,0,1,1,1,9)
- // Joints run in sets, square to each other, and a corner comes away between two.
- const turn=rand()*3.14,c=Math.cos(turn),q=Math.sin(turn),tip=span(-.16,.16),A=unit(c,tip,q),B=unit(-q,span(-.1,.1),c),U=unit(-tip*c,1,-tip*q),corners=[]
- const by=(n,f)=>n.map(v=>v*f),sets=[[A,U],[B,U],[A,B]]
- for(let k=0,n=large?4:3;k<n;k++){const [a,b]=sets[(k+(seed%3))%3],f=rand()<.5?-1:1,g=b===U?1:rand()<.5?-1:1;corners.push([...by(a,f),span(.42,.74),...by(b,g),b===U?span(.42,.7):span(.4,.72)])}
- const waves=Array.from({length:14},(_,i)=>{const k=i<5?span(2,3.6):i<10?span(5,8):span(11,16),n=unit(rand()-.5,rand()-.5,rand()-.5);return [n[0]*k,n[1]*k,n[2]*k,rand()*6.28,i<5?.021:i<10?.0085:.0038]})
- const cracks=[0,1].map(()=>{const n=rand()<.5?A:B;return [...n,span(-.35,.35),span(.05,.09)]})
- // How far the raw break lies from the heart.
- function raw(x,y,z){
-  let far=0
-  for(const p of parts){
-   let lo=0,hi=9;for(let i=0;i<p.length;i+=4){const k=p[i]*x+p[i+1]*y+p[i+2]*z,r=p[i+3];if(k>1e-6)hi=Math.min(hi,r/k);else if(r<0){if(k>-1e-6){hi=-1;break}lo=Math.max(lo,r/k)}}
-   if(hi>lo&&hi>far)far=hi
-  }
-  for(const o of corners){const a=o[0]*x+o[1]*y+o[2]*z,b=o[4]*x+o[5]*y+o[6]*z;if(a>.02&&b>.02)far=Math.min(far,Math.max(o[3]/a,o[7]/b))}
-  return far
- }
- const ring=[[0,0,2]];for(let i=0;i<5;i++)ring.push([Math.cos(i*1.2566),Math.sin(i*1.2566),1]);for(let i=0;i<7;i++)ring.push([1.9*Math.cos(i*.8976+.4),1.9*Math.sin(i*.8976+.4),.42])
- // Weather takes the edges first.
- function R(x,y,z){
-  const l=Math.hypot(x,z)||1,ax=l<1e-6?1:-z/l,az=l<1e-6?0:x/l,bx=y*az,by_=z*ax-x*az,bz=-y*ax,e=.056;let sum=0,all=0
-  for(const [u,v,w] of ring){let X=x+e*(u*ax+v*bx),Y=y+e*v*by_,Z=z+e*(u*az+v*bz);const m=1/Math.hypot(X,Y,Z);sum+=w*raw(X*m,Y*m,Z*m);all+=w}
-  let r=sum/all;const X=x*r,Y=y*r,Z=z*r;let n=0;for(const [i,j,k,o,a] of waves)n+=a*Math.sin(i*X+j*Y+k*Z+o)
-  for(const [i,j,k,o,w] of cracks){const t=(i*X+j*Y+k*Z-o+n*1.6)/w;n-=.03*Math.exp(-t*t)}
-  return r*(1+n)
- }
- shapes.set(key,R);return R
-}
 // What shows on the outside of a rock with something in it: garnets standing out of
 // the gneiss, plates of brassy ore, or the pale flat lenses of talc.
 export function studs(kind,seed,large=false){
@@ -215,23 +210,6 @@ export function studs(kind,seed,large=false){
 export const studStuff={garnet:{roughness:.16,metalness:.1},nickel:{roughness:.38,metalness:.55},soapstone:{roughness:.42,metalness:0}}
 // How the rock itself is coloured by it.
 export const seamTint={garnet:[1.1,1.02,1.02],nickel:[1.62,.88,.5],soapstone:[.92,1.42,1.12]}
-export function weathered(seed,large=false,detail=6){
- const base=new T.IcosahedronGeometry(1,detail);base.deleteAttribute('normal');base.deleteAttribute('uv')
- const g=mergeVertices(base,1e-4),p=g.attributes.position,R=shape(seed,large),N=new Float32Array(p.count*3),C=new Float32Array(p.count*3),e=.034
- base.dispose()
- for(let i=0;i<p.count;i++){
-  let x=p.getX(i),y=p.getY(i),z=p.getZ(i);const l=1/Math.hypot(x,y,z);x*=l;y*=l;z*=l
-  const flat=Math.hypot(x,z),ax=flat<1e-6?1:-z/flat,az=flat<1e-6?0:x/flat,bx=y*az,by=z*ax-x*az,bz=-y*ax,r=R(x,y,z)
-  const at=(u,v)=>{const X=x+u*ax+v*bx,Y=y+v*by,Z=z+u*az+v*bz,m=1/Math.hypot(X,Y,Z),k=R(X*m,Y*m,Z*m)*m;return [X*k,Y*k,Z*k,k/m]}
-  const a=at(e,0),b=at(-e,0),c=at(0,e),d=at(0,-e),ux=a[0]-b[0],uy=a[1]-b[1],uz=a[2]-b[2],vx=c[0]-d[0],vy=c[1]-d[1],vz=c[2]-d[2]
-  let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,m=1/(Math.hypot(nx,ny,nz)||1);if(nx*x+ny*y+nz*z<0)m=-m;N.set([nx*m,ny*m,nz*m],3*i)
-  p.setXYZ(i,x*r,y*r,z*r)
-  // Dirt lies in the hollows; the arrises are rubbed pale.
-  const hollow=(a[3]+b[3]+c[3]+d[3])/4-r,light=T.MathUtils.clamp(1-hollow*9,.62,1.16)*T.MathUtils.lerp(.32,1,T.MathUtils.smoothstep(y*r,-.21,.39));C.fill(light,3*i,3*i+3)
- }
- g.setAttribute('normal',new T.BufferAttribute(N,3));g.setAttribute('color',new T.BufferAttribute(C,3));g.computeBoundingSphere();return g
-}
-
 // The scan is of brown sandstone. The lake lies on pink and grey gneiss.
 export function rockMaterial(damage=0) {
   const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.83})

@@ -47,7 +47,7 @@ export function roomBuilder(g,{send,pose}){
   const o=at();if(!o)return null
   o.r??=0
   const list=floors(),q=me();o.base=null
-  if(!list.length){o.error=aboard()?'Stand in the cabin':'Stand on a finished floor';return o}
+  if(!list.length){o.error=aboard()?cabinBase(g.p.ship).span?'Furniture goes in the cabin at the stern':'This cabin is too small for furniture':'Stand on a finished floor';return o}
   ray.setFromCamera({x:0,y:0},camera)
   const ship=hull();if(ship)ray.ray.applyMatrix4(inverse.copy(ship.matrixWorld).invert())
   const {origin:e,direction:d}=ray.ray;let to=null,best=11

@@ -6,7 +6,7 @@ import {chartTiles} from './chartTiles.js'
 // Keep the coarse sheet under every view. A new view supersedes the
 // pending work, but keeps every finished square along the way.
 let chart,tiles,ground,wanted,last,pending=false,overview=true
-const whole={width:3200,height:1760,x:0,z:0,scale:.014,ratio:1}
+const whole={width:2560,height:1408,x:0,z:0,scale:.0112,ratio:1}
 async function read(path){
  const response=await fetch(path)
  if(!response.ok)throw Error('Missing chart survey')

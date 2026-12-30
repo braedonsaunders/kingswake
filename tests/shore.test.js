@@ -49,3 +49,27 @@ test('the lake edge stays put, the shelf rolls up and the high bank stands above
  const low=a.height(28310,6652)
  assert.ok(low>1&&low<5)
 })
+
+test('the West Arm waterline follows the laser between the chart points',()=>{
+ const a=loadAtlas()
+ let points=0,coves=0,shoals=0
+ for(const ring of a.coast)for(let j=1;j<ring.length;j++){
+  const [x,z]=ring[j-1],[u,v]=ring[j]
+  if(Math.abs(x+30800)>134||Math.abs(z-2640)>134)continue
+  const length=Math.hypot(u-x,v-z)
+  for(let i=.5;i<length;i++){
+   const X=x+(u-x)*i/length,Z=z+(v-z)*i/length,h=a.height(X,Z)
+   if(h>.1)points++
+   if(h<-.1)coves++
+   assert.equal(a.water(X,Z),h<0)
+   const bx=X-(v-z)*2/length,bz=Z+(u-x)*2/length
+   const y=a.height(bx,bz)
+   if(y<0&&y>-.19&&a.country.lakeEdge(bx,bz)>1){
+    assert.ok(Math.abs(a.sounding(bx,bz)+y)<.01)
+    shoals++
+   }
+  }
+ }
+ assert.ok(points>30&&coves>30&&shoals>10,[points,coves,shoals].join(','))
+ assert.equal(a.height(-31029,2604),a.heightBeforeSurvey(-31029,2604))
+})

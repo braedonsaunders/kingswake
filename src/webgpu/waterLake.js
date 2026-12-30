@@ -376,10 +376,15 @@ export function lakeMaterial(u,quality,cast){
    }
    const rim=min(uv,uv.oneMinus())
    const visible=smoothstep(0,.05,min(rim.x,rim.y)).mul(smoothstep(.12,.62,travel),smoothstep(165,340,travel).oneMinus())
-   // Reject the lake itself and anything below it, including the bottom
-   // visible through the first metre of water at a beach.
-   const above=from.y.add(cameraPosition.y,way.y.mul(travel))
-   hit.assign(vec4(echo.sample(uv).level(0).rgb.min(4),visible.mul(smoothstep(.03,.36,above))))
+   // At the end of a ledge the last projection can land on the lake
+   // beyond it. Check the height of that pixel, not the previous tap.
+   const raw=echoDepth.sample(uv).level(0).r.toVar()
+   const depth=near.mul(far).div(far.sub(raw.mul(far.sub(near))))
+   const expected=origin.w.add(along.w.mul(travel)).max(.01)
+   const ratio=depth.div(expected).toVar()
+   const above=cameraPosition.y.add(from.y.add(way.y.mul(travel)).mul(ratio))
+   const agrees=smoothstep(.08,.39,abs(ratio.sub(1))).oneMinus()
+   hit.assign(vec4(echo.sample(uv).level(0).rgb.min(4),visible.mul(agrees,smoothstep(.07,.53,above))))
   })
   return hit
  })
@@ -468,8 +473,13 @@ export function lakeMaterial(u,quality,cast){
     const still=smoothstep(.09,.48,seaPower).oneMinus().mul(smoothstep(25,74,range).oneMinus(),smoothstep(.08,.3,sweep).oneMinus())
     If(still.greaterThan(.01).and(d.y.greaterThan(.004)),()=>{
      const distance=mix(first.b,next.b,between).pow2().mul(5000)
-     const reach=distance.sub(across).max(.4).div(length(d.xz).max(.1))
-     const bank=bankReflection(relative,d,reach).toVar()
+     // Over the ledge the first dry chart cell jumps from a nearby
+     // rock to the opposite bank in one bearing. Start these steeper
+     // rays just below eye level, where the face is actually visible.
+     const surveyed=distance.sub(across).max(.4).div(length(d.xz).max(.1))
+     const close=smoothstep(.07,.18,d.y).mul(smoothstep(15,30,range).oneMinus())
+     const ledge=cameraPosition.y.mul(.72).clamp(.74,3.1).div(d.y.max(.07))
+     const bank=bankReflection(relative,d,mix(surveyed,ledge,close)).toVar()
      const light=bank.rgb.mul(mix(1,1.62,smoothstep(.07,.38,d.y)))
      colour.assign(mix(colour,light,bank.a.mul(still)))
     })
@@ -659,7 +669,7 @@ export function lakeMaterial(u,quality,cast){
    // Cat's-paws pick up more sky and show the short waves first.
    // Reuse their filtered slopes so the texture dies with distance.
    const paws=smoothstep(.46,.68,gust.r.add(gust.b.sub(.5).mul(.46))).mul(energy.min(1),frozen.oneMinus())
-   const grain=chop.grain.mul(energy.min(1),paws.mul(2.1).add(2.45)).clamp(-.47,.58)
+   const grain=chop.grain.mul(energy.min(1),paws.mul(2.1).add(2.83)).clamp(-.47,.58)
    fresnel.assign(mix(fresnel,matte.mul(grain.add(1,paws.mul(.49))).min(.92),aerial))
    // The chart can put a sand bar a couple of metres above the
    // coarse terrain. Keep those sunny shoals, never a deep lake bed.
@@ -674,6 +684,16 @@ export function lakeMaterial(u,quality,cast){
    // brown bed. Almost none returns from the deep water beneath it.
    const shallow=mix(vec3(.043,.035,.016),vec3(.082,.045,.012),shelf).toVar()
    const body=mix(shallow,vec3(.0028,.0046,.0062),deep).add(vec3(.0026,.0022,.0012).mul(gust.r.add(.45))).toVar()
+   // Only the retreating edge stirs up the bottom. Carry the silt
+   // through the gaps in the wash and let it settle in deeper water.
+   const stirred=storm.mul(aloft.oneMinus(),inRiver.oneMinus(),frozen.oneMinus()).toVar()
+   If(stirred.greaterThan(.02).and(shore.lessThan(7)),()=>{
+    const clouds=eddy.b.mul(.53).add(eddy.r.mul(.35),cells.r.mul(.12),surf.z.mul(.19))
+    const plume=smoothstep(.38,.72,clouds).mul(smoothstep(.14,1.24,shore.add(slopeHeight.z)).oneMinus())
+    const water=mix(vec3(.015,.031,.029),vec3(.003,.008,.009),smoothstep(.27,4.6,shore))
+    const suspension=mix(water,vec3(.088,.054,.023),plume)
+    body.assign(mix(body,suspension,stirred.mul(smoothstep(4,7,shore).oneMinus())))
+   })
    If(aloft.greaterThan(0),()=>{
     // Looking down, tea-coloured water over sand, stones and beds of weed,
     // each lost at its own depth.
@@ -933,7 +953,10 @@ export function lakeMaterial(u,quality,cast){
    const wetSand=beach.mul(smoothstep(.015,.085,fringe).oneMinus(),smoothstep(-.008,.081,shore.add(wet)),exposed)
    const shine=saturate(fresnel.mul(.24).add(.032))
    const sheen=mix(vec3(.006,.004,.002).mul(day),mirror,shine)
-   const water=max(alpha,aerial).mul(mix(1,smoothstep(-.032,.096,fringe),beach))
+   // At a low angle the trees still cover the shallows. Looking
+   // down over a ledge, let the actual granite show through.
+   const ledge=aerial.mul(clearSky,smoothstep(.21,.59,facing),smoothstep(.08,1.16,shore).oneMinus(),smoothstep(100,205,range).oneMinus())
+   const water=max(alpha,aerial).mul(ledge.mul(.43).oneMinus(),mix(1,smoothstep(-.032,.096,fringe),beach))
    result.assign(vec4(mix(colour,sheen,wetSand),max(water,wetSand.mul(.67))))
   })
   return result

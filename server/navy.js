@@ -20,7 +20,7 @@ import {throughIce,slowed} from '../shared/iceHull.js'
 import {seenBy} from './season.js'
 import {fitsPier,floatable} from '../shared/flotilla.js'
 import {lowerBattery,lineHit,screen} from './warden.js'
-import {exposed,reinforce,callOut,challenged,smallFry,provoke,spared,lookOver} from './rovers.js'
+import {exposed,reinforce,callOut,challenged,smallFry,provoke,spared,lookOver,giveUp,turnAway,landed} from './rovers.js'
 import {tickPatrols,patrolOrders,pirateShot,huntPrize,rivals} from './patrols.js'
 import {guardBoom,ramBoom,fortHit,batteries} from './islandFort.js'
 import {tickCoves,watchOrders,ring,taken} from './anchorages.js'
@@ -732,7 +732,7 @@ function fire(world,s,bank,target,gunner,lower=false,challenge){
  if(!lower&&!deck&&kind!=='round')s.mag[kind]--
  s.passage=false
  if(challenge)callOut(world,s,challenge,target)
- if(!npc&&smallFry(s)){
+ if(!npc&&(smallFry(s)||s.outsailed)){
   const e=nearest(aim.mid,f.enemies)
   if(e&&range(e,aim.mid)<42)provoke(world,e,s)
  }
@@ -775,7 +775,7 @@ export function defeat(w,e,killer,prize=false,sailed=false,lost=0){
  e.dead=true;e.hp=0
  const f=w.w.fleet,pay=7+specs(e).guns*3
  if(!prize&&!sailed){foundering(w,e);abandon(w,e)}
- if(!sailed)fx(w,e,prize?'prize':'sink')
+ if(!sailed)fx(w,e,prize?'prize':'sink',e.raidFit?{captain:e.post?'wing':e.hunt}:{})
  if(e.merchant){
   const d=w.w.province.damageAtSea?.[e.merchant]
   if(d){d.plundered=true;d.returns=w.w.time+seaDay}
@@ -917,6 +917,7 @@ function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
  if(v.raidFit&&!v.brace&&ball&&attacker?.id>0)v.brace=9
  breach(v,x,z,ball,kind,n)
  v.hp-=n;v.hitAt=w.w.time;v.passage=false
+ if(v.id>0&&attacker?.id<0)landed(attacker,v,w.w.time)
  // Part of a hull hit can be recovered by bailing. No extra damage
  // for sailing alone and no unattended ship sinks from a leak.
  if(v.id>0)v.flood=Math.min(16,(v.flood||0)+n*.32)
@@ -1019,6 +1020,7 @@ export function roomy(chart,q,s){
 }
 export const chase=(world,s)=>danger(world,s,550)||sheltered(world,s)?false:spawn(world,s,false,rogues)
 function spawn(w,s,force=false,who){
+ if(!force&&s.outsailed?.next>w.w.time)return false
  const f=w.w.fleet
  // Nobody goes hunting on a frozen lake.
  if(f.enemies.filter(e=>!e.haven&&!e.hunt).length>=9||seenBy(w,w.active.get(helmsman(w,s)),()=>iceState(w.atlas)?.level>.3))return
@@ -1119,6 +1121,17 @@ function standOff(w,e,s,d,rel,h,shoal){
 function skipper(w,e,targets){
  const held=e.lock&&targets.find(p=>p.board?.enemy===e.id);if(held)return haulIn(w,held,e)
  if(e.merchant){e.hp=0;return}
+ if(!e.haven&&!e.fat&&!e.lock&&!e.iced){
+  const key=e.hunt||e.name,time=w.w.time
+  if(targets.some(s=>s.outsailed?.[key]>time)&&!boardable(e)){
+   const gone=nearest(e,targets.filter(s=>s.outsailed?.[key]>time))
+   targets=targets.filter(s=>!(s.outsailed?.[key]>time))
+   // A patrol turns clear, then resumes its route. A lone raider
+   // keeps sailing away until she is over the horizon.
+   const clear=gone.outsailed[key]>time+450&&range(e,gone)<460
+   if((clear||!e.hunt&&e.pie===undefined)&&!targets.some(s=>range(e,s)<720))return turnAway(w,e,gone,step)
+  }
+ }
  if(targets.some(s=>smallFry(s))&&!boardable(e)){
   let passing,near=720
   const willing=targets.filter(s=>{
@@ -1164,6 +1177,10 @@ function skipper(w,e,targets){
  const pie=e.pie!==undefined
  if(pie&&!minded(w,e,s))return step(w,e,specs(e),keepStation(w,e))
  const d=range(s,e),a=bearing(e,s),rel=wrap(a-e.yaw),sign=rel>0?1:-1
+ if(!e.fat&&!e.haven&&!e.raidFit&&!(e.shy>now)){
+  if(giveUp(w,e,s,d,step))return
+  e.quiet=false
+ }
  const captain=flagship(e)?e.phase==='rig'?{distance:169,shot:'chain'}:{distance:94,shot:'round'}:e.hunt==='warden'?{distance:144,shot:'round'}:e.raidFit==='dread'?{distance:177,shot:'round'}:e.raidFit?{distance:e.hunt==='gate'?191:96,shot:e.post===1?'chain':(e.hunt==='gate'||e.second)&&!e.post?'hot':'round'}:e.hunt==='queen'?(s.rig>60?{distance:137,shot:'chain'}:companies[2]):pie?wing:companies[e.company]||companies[1],broad=d<captain.distance+81
  const charge=captain.ram&&!s.board?.foot&&d<127&&Math.abs(rel)<.59&&e.rig>40&&now>(e.ramAt||0)+8
  let turn=broad&&!charge?rel-sign*(pi/2+clamp((captain.distance-d)*.011,-1.1,.8)):rel
@@ -1527,7 +1544,14 @@ export function contact(w,s,v,civil=false,from=s,was=v){
  const h=specs(s),g=civil?civilian(v):specs(v)
  const c=swept(s,h,v,g,from,was)
  if(!c)return
+ let along=0,otherAlong=0
  if(c.t<1){
+  // Stop at the first touch, but let the hulls slide along the tangent.
+  // Rewinding that part too pins a fast ship against a slower bow.
+  if(!civil){
+   along=(s.x-c.p.x)*c.nz-(s.z-c.p.z)*c.nx
+   otherAlong=(v.x-c.q.x)*c.nz-(v.z-c.q.z)*c.nx
+  }
   Object.assign(s,poseBefore(c.p))
   if(!civil)Object.assign(v,poseBefore(c.q))
  }
@@ -1540,8 +1564,14 @@ export function contact(w,s,v,civil=false,from=s,was=v){
  const react=(q,r,m,wall)=>{
   const breaks=civil&&g.mass<m.mass*.5&&c.b.damage>=18+v.L*3.8&&v.type!=='wreck'
   const scale=wall&&!breaks?1+m.mass/(q===s?g:h).mass:1
-  const d=clamp(r.shift*scale,-1.65,1.65)
-  const to={x:q.x+c.nx*d,z:q.z+c.nz*d}
+  // Leave a millimetre of daylight. Rounding two touching keels back
+  // into each other can rewind both ships to the start of every tick.
+  const d=clamp(r.shift*scale+Math.sign(r.shift)*.001,-1.65,1.65)
+  const to={x:q.x+c.nx*d,z:q.z+c.nz*d},slide=q===s?along:otherAlong
+  if(slide&&Math.abs(slide)<3){
+   const end={x:to.x+c.nz*slide,z:to.z-c.nx*slide}
+   if(!grounded(w.atlas,end,m,q.yaw)&&!stoppedByChain(w.w.province,q,end,m))Object.assign(to,end)
+  }
   if(w.atlas.height(to.x,to.z)<-draught(m)&&!hitsPier(w.atlas,q,to,m,q.yaw,q.yaw,w.w.province?.builds)&&!bearingIce(w.atlas,to.x,to.z))Object.assign(q,to)
   q.speed+=r.dv*scale
   q.sway+=r.drift*scale

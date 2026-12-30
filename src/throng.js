@@ -1,3 +1,4 @@
+import {outfitted} from './cloth.js'
 import {sharedLight} from './webgpu/light.js'
 import {followActor,livingBatches,submitted} from './webgpu/livingBatches.js'
 import {uniform} from 'three/tsl'
@@ -382,6 +383,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    q.tint=hat?new T.Color(hat.tint??0xffffff):null
   }
   q.put=(x,y,z,a,clip,run=0,prop)=>{
+   q.waitHide=false
    if(prop!==undefined)q.prop=prop
    clip=carry(clips[clip]?clip:'idle',q.prop);learn(kind,clip)
    if(clip!==q.clip){q.last=q.clip;q.lastRun=q.run;q.left=q.shown?1:0;q.clip=clip;q.since=0}
@@ -389,22 +391,24 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   }
   q.prepared=()=>q.shown&&(doubles.has(q)||cutOf(kind,q.style).ready&&headsReady()&&placeOf(kind).knows.has('walk'))
   q.ready=()=>q.shown&&submitted(doubles.get(q)?.man.group.children[0]||q)
-  q.hide=()=>{q.shown=false}
+  q.hide=()=>{if(speaking(q))q.waitHide=true;else q.shown=false}
   // Good day to you too. manner: how such people answer; smile: how gladly.
   q.greet=({secs=3,manner='plain',smile=.6,gesture,off}={})=>{
    const both=broad.has(q.prop)||snug.has(q.prop)||long.has(q.prop)||full.has(q.clip),hands=both?0:q.prop||firm.has(q.clip)?1:2
+   q.reply=secs+.4
    q.regard={secs,smile,k:q.regard?.k||0,side:hands<2||Math.random()<.6?-1:1,gesture:q.waved=gesture||chooseGesture(manner,hands,q.waved,undefined,off)};return q.waved
   }
-  q.leave=()=>{people.delete(q);q.cloth=null;drop(q);if(q.taper){q.taper.removeFromParent();q.taper.geometry.dispose()}}
+  q.leave=()=>{if(!disposed&&speaking(q)){q.waitLeave=true;return}people.delete(q);q.cloth=null;drop(q);if(q.taper){q.taper.removeFromParent();q.taper.geometry.dispose()}}
   people.add(q);placeOf(kind);cutOf(kind,q.style);return q
  }
+ const speaking=q=>q.reply>0||aside.with?.(q)
  function drop(q){const d=doubles.get(q);if(!d)return;doubles.delete(q);d.man.group.visible=false;d.man.group.matrixWorldAutoUpdate=false;if(d.hand)d.hand.removeFromParent();d.hand=null;d.other?.removeFromParent();d.other=null;bare(d);spare.push(d);if(spare.length>9){const o=spare.shift();o.man.group.removeFromParent();o.man.group.children[0].skeleton.dispose()}}
  const bare=d=>{if(d.hat){d.hat.removeFromParent();d.hat.release?.();d.hat=null}}
  // Somebody only steps out of the crowd when their own clothes are ready.
  const sewn=q=>{
   const m=q.cloth??=dyed(q.kind,q.hat&&!q.flat?{...q.look,hat:q.hat}:q.look)
   if(update.hurry&&q.far<13)m.userData.cut.prioritise?.()
-  return m.userData.cut.ready
+  return m.userData.cut.ready&&(!skin||outfitted(m))
  }
  // The real thing, for whoever is close enough to be looked in the face.
  function double(q,t,dt){
@@ -412,9 +416,13 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   if(!d){
    const i=spare.findIndex(o=>o.kind===q.kind);d=i<0?null:spare.splice(i,1)[0]
    if(!d){const man=makePerson('settler',q.kind);d={kind:q.kind,man,habit:errand(man.group),bones:man.bones};doubleRoot.add(man.group)}
+   d.painted=!skin
    bare(d);d.man.group.children[0].material=q.cloth;if(q.hat&&!q.flat)d.hat=wearHat(d.man.group,q.kind,q.hat);d.fresh=true;d.prop=null;doubles.set(q,d)
   }
   const {man,habit}=d,{group}=man,clip=doing(q),c=clips[clip],walking=c.walk
+  const body=group.children[0]
+  if(!d.fresh&&submitted(body))d.painted=true
+  if(body.living)body.living.speaking=q.speaking
   group.shotId=little(q)?false:q.shotId
   group.visible=true;group.matrixWorldAutoUpdate=true;group.position.set(q.x,q.y,q.z);group.rotation.set(q.flat?PI/2:0,q.a,0,'YXZ');group.scale.set(q.breadth,q.size,q.breadth)
   if(walking)man.beat((q.run/(c.step||step)+q.offset)*2*PI)
@@ -558,8 +566,14 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   const weather=hatWeather(lightData[11])
   near.length=0;carried.start();for(const q of shining)carried.add(q,t);shining.length=0
   for(const q of people){
+   if(q.reply>0)q.reply-=dt
+   q.speaking=speaking(q)
+   if(!q.speaking){
+    if(q.waitLeave){q.leave();continue}
+    if(q.waitHide)q.shown=false
+   }
    if(q.taper)q.taper.visible=false
-   q.far=q.shown&&!aside.test?.(q.x,q.z,q)?hypot(q.x-ex,(q.y+1.2-ey)*1.2,q.z-ez):1e9
+   q.far=q.speaking?0:q.shown&&!aside.test?.(q.x,q.z,q)?hypot(q.x-ex,(q.y+1.2-ey)*1.2,q.z-ez):1e9
    // Outside the view a quay hand can still cast a shadow or carry
    // a light. Past both ranges there is no pose or tool to prepare.
    if(q.detail<close&&q.far<=reach&&q.far>max(shadow,12)&&q.prop!=='lantern'){
@@ -573,7 +587,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
     placeOf(q.kind).cut.prioritise?.()
     cutOf(q.kind,q.style).prioritise?.()
    }
-   q.dress?.(q.clip==='dine'||q.clip==='sup'||q.clip==='sit'?-1:weather)
+   if(!q.speaking||!doubles.has(q))q.dress?.(q.clip==='dine'||q.clip==='sup'||q.clip==='sit'?-1:weather)
    const knows=placeOf(q.kind).knows,at=doing(q),name=knows.has(at)?at:clips[at].walk?'walk':'idle',c=q.seen=clips[name];q.since+=dt;q.left=max(0,q.left-dt*3.6)
    q.phase=((c.walk?q.run/(c.step||step)+q.offset:(q.run+(apart.has(q.clip)?0:q.offset))/c.secs)%1+1)%1
    const want=q.phase*c.frames
@@ -606,16 +620,20 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   // Pace crowd-to-actor promotions (at most one per non-shadow frame) so a group
   // stepping within close range cannot trigger several makePerson builds at once.
   chosen.clear();let promoted=0
-  for(const q of near)if(chosen.size<most&&(q.wound||q.far<q.detail+(doubles.has(q)?1.5:0))&&sewn(q)){
-   if(!doubles.has(q)){if(!update.hurry&&(update.defer||promoted>=1))continue;promoted++}
+  for(const q of near)if((q.speaking||chosen.size<most)&&(q.wound||q.far<q.detail+(doubles.has(q)?1.5:0))&&sewn(q)){
+   if(!doubles.has(q)){if(!q.speaking&&!update.hurry&&(update.defer||promoted>=1))continue;promoted++}
    chosen.add(q)
   }
   for(const q of doubles.keys())if(!chosen.has(q))drop(q)
   let shown=0
   for(const q of people){
    if(q.far>reach)continue
-   if(chosen.has(q)){double(q,t,dt);shown++;q.drawn=true;continue}
-   sphere.center.set(q.x,q.y+1,q.z);const inView=frustum.intersectsSphere(sphere)
+   if(chosen.has(q)){
+    double(q,t,dt)
+    // Keep the old body and its head for the first real colour draw.
+    if(doubles.get(q).painted){shown++;q.drawn=true;continue}
+   }
+   sphere.center.set(q.x,q.y+1,q.z);const inView=q.speaking||frustum.intersectsSphere(sphere)
    if(!inView&&(low||q.far>68))continue
    const place=placeOf(q.kind);if(!place.knows.has('walk'))continue
    const m=body(q.kind,q.style,q.far<q.fine?1:2)||body(q.kind,q.style,2),h=crownsAt(q.far<q.fine?0:1);if(!m||m.count>=m.userData.room||!h||h.count>=h.userData.room)continue
@@ -674,7 +692,9 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
  }
  // For the soft dark patch everybody stands in.
  const feet=()=>{const list=[];for(const q of people)if(q.shown&&q.far<48)list.push(q);return list}
+ let disposed=false
  function dispose(){
+  disposed=true
   for(const q of [...people])q.leave()
   for(const o of spare){bare(o);o.man.group.removeFromParent();o.man.group.children[0].skeleton.dispose()}
   for(const m of [...bodies.values(),...crowns.filter(Boolean),...[...things.values()].map(q=>q.mesh).filter(Boolean)]){m.material.dispose();for(const k of ['beat','fade','dyeing','palm','who'])m.geometry.deleteAttribute(k);m.dispose()}

@@ -26,13 +26,13 @@ function quartz(m,x,y,z,i,down=false){
  for(let j=0;j<27;j++){
   const a=2.4*j+i,r=.46*Math.sqrt(j/27),b=m.at(x+r*Math.sin(a),y,z+r*Math.cos(a),a)
   const H=hash(i,j),big=j<3,h=big?.44+1.13*H:.09+.33*H
-  const lean=.08+.83*hash(i+5,j),w=big?.06+h*.066:.019+.046*H
+  const lean=.08+.83*hash(i+5,j),w=big?.041+h*.054:.015+.036*H
   const offset=down?-.08:big?-.06:.085
   function edge(k,t){
-   const p=k*tau/6,d=w*(1-.12*t)
+   const p=k*tau/6,d=w*(1-.24*t)
    return [Math.cos(p)*d,sign*(offset+t*h),Math.sin(p)*d+lean*t*h]
   }
-  const tip=[w*.39,sign*(offset+h+w*(1.15+hash(j))),h*lean-w*.31]
+  const tip=[w*.39,sign*(offset+h+w*(1.87+hash(j))),h*lean-w*.31]
   for(let k=0;k<6;k++){
    const p=edge(k,1),q=edge(k+1,1)
    const tint=[0xa9a8a0,0x949594,0x929697,0xd1ccc2,0x818689][(k+j)%5]
@@ -44,13 +44,13 @@ function quartz(m,x,y,z,i,down=false){
 // The rock has split through the chambers of a straight shell.
 // Two missing sections, a broken lip and loose stem discs beside it.
 function shell(m){
- const b=m.at(-.18,-.004,-.04,-.61)
+ const b=m.at(-.095,-.003,.084,-.61)
  // The same rock carries both the cast and its broken septa. Let
  // the tips run back through the floor instead of outlining a cone.
  const at=(j,k)=>{
-  const t=j/21,a=k*Math.PI/12,w=.021+.12*t
-  const y=.019*Math.sin(a)+.003*Math.sin(j*2.7+a*2)-.014*(1-t)
-  return [1.31*t-.68+w*.33*Math.sin(a),y,w*Math.cos(a)+.015*Math.sin(j*.27)]
+  const t=j/21,a=k*Math.PI/12,w=.035+.161*t
+  const y=.027*Math.sin(a)+.002*Math.sin(j*2.7+a*2)-.008*(1-t)
+  return [1.48*t-.74+w*.45*Math.sin(a),y,w*Math.cos(a)+.015*Math.sin(j*.27)]
  }
  for(let j=0;j<21;j++){
   if(j===6||j===16)continue
@@ -59,7 +59,7 @@ function shell(m){
    const a=at(j,k),c=at(j,k+1),d=at(j+1,k+1),e=at(j+1,k)
    b.face('cast',0x514e49,a,e,d,c)
    if(k===0||k>10)continue
-   b.tube('rubble',0x595551,[a,c],.005+.002*hash(j),5)
+   b.tube('rubble',0x595551,[a,c],.007+.002*hash(j),6)
   }
  }
  for(let i=0;i<10;i++){
@@ -177,13 +177,25 @@ export function chambers(scene,chart,lamp){
    }
    if(kind==='dry')boarding(m,-2.14)
    if(kind==='crystal'){
+    // A few splinters knocked loose from the roof lie on their sides.
+    for(let j=0;j<23;j++){
+     const a=hash(j,31)*tau,r=.56+hash(j,6)*1.21,b=m.at(r*Math.sin(a),0,r*Math.cos(a),j*3.7)
+     const w=.012+.029*hash(12,j),length=.048+.169*hash(j,3)
+     const edge=(k,x)=>[x,w*(.82+Math.sin(k*tau/6)),w*Math.cos(k*tau/6)]
+     for(let k=0;k<6;k++){
+      const u=edge(k,length),v=edge(k+1,length)
+      b.face('quartz',0xb6b5b4,edge(k,0),edge(k+1,0),v,u,.54,[0,0,1,0,1,.78,0,.78])
+      b.face('quartz',0xd8d7d4,u,v,[length+1.29*w,w*.86,0],null,.78,[0,.78,1,.78,.5,1])
+      b.face('quartz',0x938b85,edge(k+1,0),edge(k,0),[-.29*w,w,0])
+     }
+    }
     for(let i=0;i<15;i++){
      const a=tau*(i+.73*hash(i))/15,dx=Math.sin(a),dz=Math.cos(a)
      const wall=chart.ray({x,y:y-.55,z},{x:dx,y:0,z:dz},5)
      if(wall&&hash(63,i)>.29)quartz(m,wall.x-x-dx*.38,0,wall.z-z-dz*.38,i)
      if(i%2)continue
      const u=dx*(.7+hash(i)),v=dz*(.7+hash(i))
-     const roof=chart.ray({x:x+u,y,z:z+v},{x:0,y:1,z:0},5)
+     const roof=chart.ray({x:x+u,y,z:z+v},{x:0,y:1,z:0},9)
      if(roof)quartz(m,u,roof.y-e.lo,v,i+1,true)
     }
    }
@@ -203,7 +215,7 @@ export function chambers(scene,chart,lamp){
  }
  return eye=>{
   light.copy(lamp.value);light.w*=.29
-  dim.copy(light);dim.w*=.71
+  dim.copy(light);dim.w*=.39
   if(version===chart.version&&Math.abs(x0-eye.x)+Math.abs(y0-eye.y)+Math.abs(z0-eye.z)<3)return
   x0=eye.x;y0=eye.y;z0=eye.z;version=chart.version
   const wanted=new Set()

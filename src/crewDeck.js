@@ -9,7 +9,7 @@ import {pad,cap} from './pad.js'
 // never lake coordinates, so even an accelerated turn cannot throw us off.
 export function walkingDeck(g,act){
  let steps=[],pressed=false
- let pos,deck,seq,seen,stamp,dx,dz,last,role,post,walk=0
+ let pos,deck,seq,seen,stamp,dx,dz,last,role,post,walk=0,nextStep=0
  const flush=yaw=>{
   if(!pos||!steps.length&&Math.abs(wrap(yaw-last))<.035)return
   last=wrap(yaw)
@@ -25,7 +25,7 @@ export function walkingDeck(g,act){
   const job=dutyOf(s,g.p.id)
   const fresh=!pos||pos.ship!==s.id||pos.hull!==s.hull||q.seq<seen
   if(fresh){
-   steps=[];pressed=false;deck=crewDeck(s.hull);seq=q.seq;stamp=0;last=q.yaw;pending.length=dx=dz=0;walk=0
+   steps=[];pressed=false;deck=crewDeck(s.hull);seq=q.seq;stamp=0;last=q.yaw;pending.length=dx=dz=0;walk=nextStep=0
   }
   if(fresh||q.seq!==seen||job!==role){
    pos={...q};seen=q.seq
@@ -45,6 +45,10 @@ export function walkingDeck(g,act){
    steps.push(step);pressed=false;dx+=a;dz+=b
    if(strideDeck(g.p.ship,pos,step)||steps.length>=20)flush(yaw)
    walk+=Math.hypot(pos.x-X,pos.z-Z)
+   if(walk>nextStep&&!pos.lift){
+    g.sound.play('wood',.7)
+    nextStep=walk+1.85
+   }
   }
   pos.yaw=wrap(yaw);pos.pitch=pitch
   if(g.clock-stamp>.074||Math.hypot(dx,dz)>.52||!len&&(dx||dz))flush(yaw)

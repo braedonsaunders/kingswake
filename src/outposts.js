@@ -13,7 +13,7 @@ import {plans,inside,distance,size} from '../shared/rules.js'
 import {footing,tieFloor,gridBay,supportsStilts} from '../shared/foundation.js'
 import {mayStand,settleOn,restOn,bearing} from '../shared/standing.js'
 import {survey as lieOf} from '../shared/carpentry.js'
-import {outpostError} from '../shared/lakeside.js'
+import {outpostError,placementError} from '../shared/lakeside.js'
 import {nearbyGrove} from '../shared/grove.js'
 import {moorage,gapOf,swath,isPier} from '../shared/works.js'
 
@@ -145,10 +145,9 @@ export function makeOutposts(scene,chart){
   s.ghost=b
   const plan=plans[b.kind]
   const site=s.site=footing(b,chart,plan)
-  s.error=distance(b,q)>43?'Move within 43 metres':outpostError(town,chart,b)
+  s.error=distance(b,q)>43?'Move within 43 metres':placementError(town,chart,b,q,g.players,g.p.id,below)
   if(s.first&&!s.pin&&ray.ray.direction.y>.2)s.error='Aim towards the ground'
   if(!s.error&&b.kind==='camp'&&g.p.goods.wood<site.cost.wood)s.error='Fell a tree for two timber'
-  if(!s.error&&(inside(b,q,.4)||g.players.some(p=>p.id!==g.p.id&&p.travel&&(!below||Math.abs(p.travel.y-q.y)<2.6)&&inside(b,p.travel,.4))))s.error='Somebody is standing there'
   if(below&&distance(b,q)>9)s.error='Stand closer on dry rock'
   s.clears=below?'':clears(b,town)
   const tag=[b.kind,!!below,b.block,b.skin,b.on,b.trestle,site.baseDepth,site.jetty,site.posts?.join(),site.steps,site.ladder].join('/')

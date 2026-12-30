@@ -1121,13 +1121,84 @@ function legAt(site,person,leg,time){
 }
 
 // Where a villager is right now.
-export function personAt(site,person,time=600,weather,w){
+function alone(site,person,time,weather,w){
  if(site.settle?.fogOnly&&!mistHookCycle(time,w?.province?.sites?.state).active)return {x:0,y:0,z:0,hidden:true}
  if(person.days&&site.inDays&&!site.inDays(person.days,w||{time}))return {x:0,y:0,z:0,hidden:true}
  if(person.nightOnly&&site.nightGuest)return site.nightGuest(site,person,time,intention)
  const legs=dayOf(site,person,floor((time-dawn)/2400),weather)
  let leg=legs[0];for(const o of legs)if(o.t<=time)leg=o;else break
  return legAt(site,person,leg,time)
+}
+
+// Keep chairs first, then standing neighbours. Somebody coming through
+// takes a step sideways. Nothing depends on who was drawn first or last.
+const seated=q=>q.seated||q.pose==='sit'||q.pose==='dine'
+const priority=q=>seated(q)?0:q.moving?2:1
+const tooNear=(q,r,gap)=>abs(q.x-r.x)<gap&&abs(q.z-r.z)<gap&&abs((q.y??0)-(r.y??0))<1&&hypot(q.x-r.x,q.z-r.z)<gap
+function clearStep(s,q,x,z){
+ const deck=q.jetty||s.settle.floating||onDeck(s,q.x,q.z,0)&&(q.elevated||s._ground&&s._ground(q.x,q.z)+s.y<.2)
+ if(deck&&!onDeck(s,x,z,.22))return false
+ if(!deck&&s._ground){
+  const y=s._ground(x,z)
+  if(y+s.y<.16||abs(y-s._ground(q.x,q.z))>.55)return false
+ }
+ for(const f of s.settle.props||[])if(f.type==='fire'&&hypot(f.x-x,f.z-z)<1.15)return false
+ // A porch and its room share one roof box. Test the actual walls.
+ // A route grazing a wall may step back out on its own side.
+ for(const o of s.solids||[])if(o._b&&!o.r&&!o.lock&&abs(x-o.x)<o.w+o.d+3&&abs(z-o.z)<o.w+o.d+3){
+  const wall={x:o.x,z:o.z,w:o.w/2,d:o.d/2,c:cos(o.a||0),n:sin(o.a||0)}
+  if(within(wall,x,z,.15))return false
+  if(within(wall,q.x,q.z,0)){
+   const dx=q.x-o.x,dz=q.z-o.z,u=wall.c*dx-wall.n*dz,v=wall.n*dx+wall.c*dz
+   if(wall.w-abs(u)<wall.d-abs(v)?u*(wall.c*(x-o.x)-wall.n*(z-o.z))<0:v*(wall.n*(x-o.x)+wall.c*(z-o.z))<0)return false
+  }else if(crosses(wall,q.x,q.z,x,z,0))return false
+ }
+ return !bumps(s,x,z,.19)
+}
+function giveRoom(s,spots){
+ const placed=[]
+ for(const q of spots.filter(q=>!q.hidden).sort((a,b)=>priority(a)-priority(b))){
+  const sitting=seated(q)
+  const other=placed.find(r=>tooNear(q,r,sitting?.6:.81))
+  if(other){
+   const angle=q.moving?(q.a||0)+PI/2:atan2(q.x-other.x,q.z-other.z)
+   const d=hypot(q.x-other.x,q.z-other.z)
+   // Walk round a neighbour on an arc. Just moving away along the
+   // line between them would swap sides as their paths cross.
+   const side=(q.x-other.x)*sin(angle)+(q.z-other.z)*cos(angle)
+   const start=q.moving?Math.sqrt(max(0,.82*.82-d*d+side*side))-abs(side):.82-d
+   search:for(let step=max(.05,start);step<2.4;step+=.14){
+    for(let i=0;i<16;i++){
+     const a=angle+(q.moving&&side<0?PI:0)+(i%2?1:-1)*Math.ceil(i/2)*PI/8,x=q.x+step*sin(a),z=q.z+step*cos(a)
+     if(placed.some(r=>tooNear({x,z,y:q.y},r,.81))||!clearStep(s,q,x,z))continue
+     q.x=x;q.z=z
+     if(!q.elevated&&!q.jetty&&!q.indoors&&s._ground)q.y=s._ground(x,z)
+     if(sitting){q.seated=false;q.pose='gaze'}
+     if(!q.moving&&!other.moving&&!seated(other)&&q.act===other.act){
+      q.a=atan2(other.x-x,other.z-z);other.a=q.a+PI
+     }
+     break search
+    }
+   }
+  }
+  placed.push(q)
+ }
+}
+
+// A single sample for the whole room at this exact lake time. Never carry
+// positions over to another time, day, weather or survey.
+const samples=new WeakMap()
+export function personAt(site,person,time=600,weather,w){
+ const people=site.settle?.people,index=people?.indexOf(person)??-1
+ if(index<0||people.length<2)return alone(site,person,time,weather,w)
+ const wet=weather&&((weather.rain||0)>.45||(weather.storm||0)>.55)
+ let frame=samples.get(site)
+ if(!frame||frame.time!==time||frame.wet!==wet||frame.w!==w||frame.ground!==site._ground){
+  const spots=people.map(p=>alone(site,p,time,weather,w))
+  giveRoom(site,spots)
+  samples.set(site,frame={time,wet,w,ground:site._ground,spots})
+ }
+ return {...frame.spots[index]}
 }
 
 // Wherever somebody sits down out of doors in the course of a dry day, somebody

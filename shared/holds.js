@@ -35,7 +35,7 @@ const souls=n=>({id:'folk'+n,text:n+' people',done:t=>t.folk,of:n})
 const roofs={id:'roofs',text:'A bed for everybody',done:t=>min(t.beds,t.folk),of:t=>t.folk}
 const store=(k,n,word)=>({id:k+n,text:n+' '+word+' in store',done:t=>t.stock[k],of:n})
 const atWork=n=>({id:'jobs'+n,text:n+' people with work of their own',done:t=>t.working,of:n})
-const wishes=n=>({id:'wishes'+n,text:n===1?'One wish granted':n+' wishes granted',done:t=>t.granted,of:n})
+const wishes=n=>({id:'wishes'+n,text:n===1?'One person staying for good':n+' people staying for good',done:t=>t.granted,of:n})
 export const ladder=[
  [has('store'),has('cabin'),{id:'work1',text:'Somebody at work in a yard of their own',done:t=>t.working,of:1}],
  [souls(5),{id:'food',text:'A fishing stage or a garden',done:t=>t.count('fishery')+t.count('garden'),of:1},store('food',12,'rations'),wishes(1)],

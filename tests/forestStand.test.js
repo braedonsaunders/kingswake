@@ -106,7 +106,7 @@ test('what is drawn in a stand of bush stops a walker, and never beside a buildi
 })
 test('the high ledges join the measured face and stop a walker at either end',()=>{
  const chart=loadAtlas(),[p]=rockPlanes()
- for(const [x,z] of [[11025,5103],[-43720,19440],[11036,5086],[-49289,17249],[9551,4838],[-13994,12036],[-39844,-1699]]){
+ for(const [x,z] of [[11025,5103],[-43720,19440],[11036,5086],[-49289,17249],[9551,4838],[-13994,12036],[-39844,-1699],[-30845,2580]]){
   let count=0
   eachShelf(chart,x,z,45,o=>{
    count++
@@ -125,5 +125,20 @@ test('the high ledges join the measured face and stop a walker at either end',()
    }
   })
   assert.ok(count>0,'no ledges near '+x+','+z)
+ }
+})
+
+test('broken stone runs into the water on both sides of the West Arm narrows',()=>{
+ const chart=loadAtlas()
+ for(const [x,z] of [[-30845,2580],[-30834,2676],[-30835,2645]]){
+  let chips=0,blocks=0,wet=0
+  eachShelf(chart,x,z,26,()=>{},o=>{
+   if(o.sx<.17)chips++
+   if(o.sx>1)blocks++
+   if(o.y<0&&o.y+o.sy>.05)wet++
+   assert.ok(!nearbyGrove(chart,o.x,o.z,5).some(n=>n.type==='rock'&&Math.hypot(n.x-o.x,n.z-o.z)<n.radius+o.sx))
+   if(o.sy>=.55)assert.ok(bushNear(chart,o.x,o.z,.5,[]).some(b=>b.id==='block'&&b.x===o.x&&b.z===o.z))
+  })
+  assert.ok(chips&&blocks&&wet,[x,z,chips,blocks,wet].join(','))
  }
 })

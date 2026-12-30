@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {tickHolds} from '../server/holds.js'
-import {outpostError,realmLand} from '../shared/lakeside.js'
+import {outpostError,realmLand,placementError} from '../shared/lakeside.js'
 import {distance} from '../shared/rules.js'
 import {shore,gift,lotTalk,thanks,emptyShore,whyNot,dryClearing,landable,nearClearing,recommendedShore,wetland} from '../shared/firstLight.js'
 import {loadAtlas} from '../server/atlas.js'
@@ -135,6 +135,7 @@ test('emptyShore never recommends fen/marsh and verifies fire eligibility, dry g
  const land=emptyLand(),west=atlas.ports.find(p=>p.id==='west')
  const spot=emptyShore(atlas,land,west)
  assert.ok(spot,'should find a valid empty shore from West Reach')
+ assert.ok(Number.isInteger(spot.x*2)&&Number.isInteger(spot.z*2))
  assert.equal(outpostError(land,atlas,{kind:'camp',x:spot.x,z:spot.z,r:0}),'')
  assert.equal(wetland(atlas,spot.x,spot.z),false,'recommended shore must not be wetland')
  assert.equal(dryClearing(atlas,land,spot.x,spot.z),true,'recommended shore must be dry clearing')
@@ -210,4 +211,26 @@ test('a saved newcomer sharing a plank on rejoin moves once, without displacing 
  assert.deepEqual(p.travel,start)
  assert.ok(distance(back.travel,start)>1)
  finishSale(world,back);assert.equal(back.first.s,1)
+})
+test('the fire preview checks the clearing and tells the builder who must move',()=>{
+ const s=newcomer(),b={kind:'camp',x:shore.x,z:shore.z,r:0},q={...b,x:b.x+6}
+ const check=(at,players=[])=>placementError(s.v,s.world.atlas,b,at,players,1,false)
+ assert.equal(check(b),'Take a step back')
+ assert.equal(check(q,[{id:2,travel:b}]),'Somebody is standing there')
+ assert.equal(check(q,[{id:1,travel:b}]),'')
+})
+test('Osric sees the buyer off before offering the next errand',()=>{
+ const g={p:{district:'west',first:{s:1,welcomed:false}},walker:{x:0,z:0}},o={role:'market',x:0,z:0}
+ const f=makeFirst(g,{})
+ assert.ok(f.seeingOff(o))
+ assert.ok(!f.seeingOff({...o,role:'inn'}))
+ g.walker.x=17;f.seeingOff(o);g.walker.x=0
+ assert.ok(!f.seeingOff(o))
+})
+test('a town remembers arrival stories through a save',async()=>{
+ const {arrival}=await import('../server/kids.js')
+ const set=['a','b','c','d'],d={}
+ const stories=set.map(()=>arrival(d,'child',set))
+ assert.equal(new Set(stories).size,4)
+ assert.equal(arrival(JSON.parse(JSON.stringify(d)),'child',set),stories[0])
 })
