@@ -1,5 +1,5 @@
 import {weathering,foliage,naked} from './seasonView.js'
-import * as T from 'three'
+import * as T from 'three/webgpu'
 import {canopyBuffer,trimTree} from './canopy.js'
 import {bedding,leafFall} from './woodlandLitter.js'
 import {treeModels,saplings} from './woodlandTrees.js'
@@ -28,7 +28,7 @@ export function pool(root,quality){
   mesh.matrixAutoUpdate=false
   mesh.castShadow=quality!=='low'&&shadows
   mesh.receiveShadow=quality!=='low'
-  mesh.customDepthMaterial=material.userData.windDepth
+  if(material.kw?.place)mesh.instanceMatrix=new T.StorageInstancedBufferAttribute(mesh.instanceMatrix.array,16)
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
   mesh.setColorAt(0,color)
   mesh.instanceColor.setUsage(T.DynamicDrawUsage)

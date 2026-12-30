@@ -1,3 +1,5 @@
+import {Vector3,Color} from 'three/webgpu'
+import {uniformArray,uniform,int,vec3,mix} from 'three/tsl'
 import {field} from '../shared/grove.js'
 
 // Multipliers for the photographed sprays, in treeNames order. The blue in
@@ -14,11 +16,20 @@ export function treeTone(n){
  const shade=field(n.x*.011+9,n.z*.013)
  return n.stand==='burn'&&n.form===13?.22+.1*shade:.78+.36*shade
 }
-export const treeDye=/* glsl */`
- const vec3 summer[16]=vec3[16](${summer.map(c=>'vec3('+c.join(',')+')').join(',')});
- vec3 treeDye(float form,float angle){
-  return summer[int(form)]*(1.+vec3(.21,.12,-.1)*sin(angle*4.));
- }
- // Two slots in the photographs were taken in autumn.
- float greenForm(float form){return form==5.||form==6.?form-4.:form;}
-`
+const dyes=uniformArray(summer.map(rgb=>new Vector3(...rgb)))
+export function treeDye(form,angle){
+ return dyes.element(int(form.clamp(0,15))).mul(vec3(.21,.12,-.1).mul(angle.mul(4).sin()).add(1))
+}
+export const greenForm=form=>form.equal(5).or(form.equal(6)).select(form.sub(4),form)
+
+// The portraits are lit directly. Use the same lamps as nearby foliage.
+function lamp(type,part){
+ const value=new Color()
+ return uniform(value).onRenderUpdate(({scene})=>{
+  const light=scene.children.find(o=>o[type])
+  return light?value.copy(light[part]).multiplyScalar(light.intensity):value.setScalar(0)
+ })
+}
+export const sunlight=lamp('isDirectionalLight','color')
+const soil=lamp('isHemisphereLight','groundColor'),sky=lamp('isHemisphereLight','color')
+export const fill=t=>mix(soil,sky,t)

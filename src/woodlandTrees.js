@@ -260,7 +260,7 @@ export function shape(form,level){
  const body=wood.finish()
  // Keep the trunk and roots solid when the eye passes through a branch.
  // A young sapling bends out of the way, stem and all.
- const bough=new Uint8Array(body.attributes.position.count)
+ const bough=new Float32Array(body.attributes.position.count)
  if(form>=16)bough.fill(1)
  else for(let i=roots;i<body.index.count;i++)bough[body.index.array[i]]=1
  body.setAttribute('bough',new T.BufferAttribute(bough,1))

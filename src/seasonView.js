@@ -1,21 +1,14 @@
+import {attribute,uniform,vec3,mix,smoothstep,normalWorldGeometry} from 'three/tsl'
 import {Vector4} from 'three'
 import {dayOfYear,seasonAt,yearStartFor,dateLine} from '../shared/season.js'
 // A lake has one sky, shared by the terrain, timber and both tree distances.
-// Keep the summer shaders intact. Only change program at the start or end
-// of the cold season, and update the colours of stationary stands in steps.
-const surfaces=new Set()
+const surfaces=new WeakSet()
 const colour={value:new Vector4()}
 export let weathering={leaves:0,bare:0,snow:0,cold:0,spring:0,revision:0}
 // Meadow grasses dry before the first maples turn. Cultivated wheat
 // has its own growth cycle and is deliberately excluded.
 export const meadow={value:0}
-let sample,offset,mode=false
-function switchTo(m,on){
- m.defines??={}
- if(on)m.defines.KW_FROST=1
- else delete m.defines.KW_FROST
- m.needsUpdate=true
-}
+let sample,offset
 // Whoever previews a month has it everywhere on this side of the wire: in the
 // air, on foot and at the helm. The lake keeps the same month for them in
 // server/season.js, so the ice in the picture is the ice underfoot. The date
@@ -41,47 +34,34 @@ export function seasonView(w){
  const r=Math.round(state.leaves*26)+Math.round(state.bare*33)*40+Math.round(state.snow*24)*2000+Math.round(spring*12)*60000
  weathering={...state,spring,revision:r}
  colour.value.set(state.leaves,state.bare,state.snow,spring)
- const on=!!(state.leaves||state.bare||state.snow||spring)
- if(on!==mode){mode=on;for(const m of surfaces)switchTo(m,on)}
 }
-export function exposure(m){
- m.defines??={}
- surfaces.add(m)
- m.addEventListener('dispose',()=>surfaces.delete(m))
- if(mode)switchTo(m,true)
+
+export function exposure(){
  return colour
 }
-export function snowOn(m,grass=false,kind=""){
+export function snowOn(m,grass=false,kind=''){
  if(surfaces.has(m))return
- const weather=exposure(m),compile=m.onBeforeCompile,cache=m.customProgramCacheKey()
- m.customProgramCacheKey=()=>cache+(grass?'_grass':'_roof')+kind
- m.onBeforeCompile=function(shader,renderer){
-  compile.call(this,shader,renderer)
-  if(!m.defines.KW_FROST)return
-  shader.uniforms.frost=weather
-  const coord=kind==='slate'||kind==='boardwood'||kind==='bridge'
-  if(coord){
-   shader.vertexShader='attribute vec2 snowCoord; varying vec2 vSnow;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSnow=snowCoord;')
-   shader.fragmentShader='varying vec2 vSnow;\n'+shader.fragmentShader
-  }
-  const fragment=grass?`
-   float strawFall=frost.x*.7+frost.y*.65;
-   diffuseColor.rgb=mix(diffuseColor.rgb,dot(diffuseColor.rgb,vec3(.39,.5,.11))*vec3(1.52,1.03,.52),min(1.,strawFall));
-   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.56,.63,.72),frost.z*.83);
-  `:`
-   float skyFace=transformNormalByInverseViewMatrix(normalize(vNormal),viewMatrix).y;
-   float dust=smoothstep(.14,.66,skyFace)*smoothstep(.015,.68,frost.z);
-   ${kind==='slate'?'dust*=smoothstep(.62,1.31,length(vSnow)+.18*sin(6.*vSnow.y));':''}
-   ${kind==='boardwood'?'float path=vSnow.x+.13*sin(vSnow.y*.89)+.045*sin(vSnow.y*4.6);dust*=.41+.59*smoothstep(.02,.51,abs(abs(path)-.28));':''}
-   ${kind==='bridge'?'dust*=.42+.58*smoothstep(.10,.36,abs(abs(vSnow.x)-.79));':''}
-   ${kind==='deck'?'dust*=.48;':''}
-   float flakes=.94+min(.09,diffuseColor.g*.7);
-   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.96,.965,.97)*flakes,dust*.965);
-   normal=normalize(mix(normal,normalize(vNormal),dust*.67));
-  `
-  shader.fragmentShader='uniform vec4 frost;\n'+shader.fragmentShader.replace('#include <lights_physical_fragment>',fragment+'\n#include <lights_physical_fragment>')
-  if(grass)shader.fragmentShader=shader.fragmentShader.replace('#include <lights_lambert_fragment>',fragment+'\n#include <lights_lambert_fragment>')
+ surfaces.add(m)
+ const frost=uniform(colour.value),base=m.kw||{}
+ const face=normalWorldGeometry,coord=attribute('snowCoord','vec2')
+ let dust=smoothstep(.14,.66,face.y).mul(smoothstep(.015,.68,frost.z))
+ if(kind==='slate')dust=dust.mul(smoothstep(.62,1.31,coord.length().add(coord.y.mul(6).sin().mul(.18))))
+ if(kind==='boardwood'){
+  const path=coord.x.add(coord.y.mul(.89).sin().mul(.13),coord.y.mul(4.6).sin().mul(.045))
+  dust=dust.mul(smoothstep(.02,.51,path.abs().sub(.28).abs()).mul(.59).add(.41))
  }
+ if(kind==='bridge')dust=dust.mul(smoothstep(.1,.36,coord.x.abs().sub(.79).abs()).mul(.58).add(.42))
+ if(kind==='deck')dust=dust.mul(.48)
+ m.kw={...base,key:(base.key||'')+(grass?' grass':' roof ')+kind,colour:args=>{
+  const c=base.colour?base.colour(args):args.colour
+  if(grass){
+   const straw=c.dot(vec3(.39,.5,.11)).mul(vec3(1.52,1.03,.52))
+   return mix(mix(c,straw,frost.x.mul(.7).add(frost.y.mul(.65)).min(1)),vec3(.56,.63,.72),frost.z.mul(.83))
+  }
+  const flakes=c.g.mul(.7).min(.09).add(.94)
+  return mix(c,vec3(.96,.965,.97).mul(flakes),dust.mul(.965))
+ }}
+ if(!grass)m.kw.bump=args=>mix(base.bump?base.bump(args):args.normal,face,dust.mul(.67)).normalize()
 }
 export const hardwood=n=>n.form%4===1||n.form%4===2
 export const naked=n=>weathering.bare>0&&hardwood(n)&&weathering.bare>=Math.abs(n.angle*.31831)%1
