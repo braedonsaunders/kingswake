@@ -19,6 +19,7 @@ import {distantNoelvilleFair} from './noelvilleFair.js'
 import {distantStCharlesCreamery} from './stCharlesCreamery.js'
 import {distantWestArmFerry} from './westArmFerryArt.js'
 import {distantLavigneLimeWorks} from './lavigneLimeWorksArt.js'
+import {distantWolseleyTimberSlide} from './wolseleyTimberSlideArt.js'
 import {register as farEast} from './farEast.js'
 import {straw} from '../farmYard.js'
 import {drawBuilding,distantBuilding} from './buildings.js'
@@ -44,6 +45,7 @@ export function distantSettle(b,s){
  distantStCharlesCreamery(b,s)
  distantWestArmFerry(b,s)
  distantLavigneLimeWorks(b,s)
+ distantWolseleyTimberSlide(b,s)
  const place=s.settle
  for(const bldg of place.buildings||[]){
   distantBuilding(b,bldg,bldg._y??bldg.y??0,place)

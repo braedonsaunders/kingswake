@@ -13,18 +13,19 @@ const tailoring={
  merchant:[2,1],clerk:[0,2],docker:[1,2],goodwife:[0,1],maid:[0,3],
  crone:[2],captain:[1,2],sailor:[1,3],lad:[0,1]
 }
+const workwear={merchant:[2],clerk:[0],goodwife:[0,2]}
 const linen=[0xe8d6ae,0xe0dfcb,0x93b3b4,0xc69979,0xc7c6ad]
 const wool=[0x3e526b,0x894431,0x7b3d52,0x37615b,0x695829,0x594264,0x453d39]
 const caps=new Map()
-export function sundayBest(as,look,i){
- const styles=tailoring[as]
+export function sundayBest(as,look,i,work=false){
+ const styles=(work?workwear:tailoring)[as]
  if(!styles)return look
  const k=floor(i/3)+i*17
  look.style=styles[k%styles.length]
  look.top=linen[k%linen.length]
  look.bottom=wool[(k+2)%wool.length]
  look.second=wool[k%wool.length]
- if(as==='goodwife'&&!look.style||as==='crone'){
+ if(as==='goodwife'&&look.style!==1||as==='crone'){
   look.second=look.top
   look.top=wool[k%wool.length]
  }
