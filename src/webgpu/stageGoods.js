@@ -133,6 +133,7 @@ export function stageSet(stage,quality,still,shelves,keep){
   keep.clear()
  }
  return {
+  get ready(){return alive&&entries.every(e=>e.handle.ready!==false)},
   show(on){
    if(on===visible)return
    visible=on

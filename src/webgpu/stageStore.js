@@ -176,7 +176,7 @@ export function stageStore({live=false,vertices=262144,indices=786432,instances=
      const sphere=b.getBoundingSphere(new Sphere())
      sphere.center.toArray(bounds,d*8)
      bounds[d*8+3]=sphere.radius
-     spans.array[d*8+4]=s.count
+     spans.array[d*8+4]=0
      key=batchKey(kind,material,g,p.leaves,chain.length>1)
     }else box.union(pack(p.geometry,p.local,s.start,s.count,d,claim))
     entries.push({key,material,p,s,fade:chain.length>1,d:d++})
@@ -291,6 +291,8 @@ export function stageStore({live=false,vertices=262144,indices=786432,instances=
    for(const name of ['colours','leaves','branchRoom','stem','spray'])if(options[name])field(name,options[name])
   }
   return {at,show,field,
+   // Live commands acquire their index count after the last upload.
+   get ready(){return alive&&(!live||m.entries.every(e=>spans.array[e.d*8+4]===e.s.count))},
    invalidateShadow(){if(alive&&shadow&&!dynamic)shadowRevision++},
    trim:(data,offset)=>field('branchRoom',data,offset),
    colour:(data,offset,leaves)=>field(leaves?'leaves':'colours',data,offset),
