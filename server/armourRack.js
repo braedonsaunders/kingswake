@@ -8,10 +8,22 @@ import {isThrown} from '../shared/weapons.js'
 // the pairs somebody left in storage. Their combined weight stays the same.
 export function splitBoots(people,v){
  const pairs={quiltBoots:'quiltLegs',hideBoots:'hideLegs',furBoots:'furLegs',greaves:'mailLegs'}
- function rack(o){
-  if(!o?.rack)return
-  for(const [old,key] of Object.entries(pairs))if(o.rack[old])o.rack[key]??=[...o.rack[old]]
+ function outfit(q){
+  const o=q?.kit?.feet,key=o&&pairs[o.key]
+  if(!key||q.kit.legs)return
+  q.kit.legs={...o,key}
+  q.kitRev=(q.kitRev||0)+1
  }
+ const seen=new Set()
+ function rack(o){
+  if(!o||seen.has(o))return
+  seen.add(o)
+  for(const [old,key] of Object.entries(pairs))if(o.rack?.[old])o.rack[key]??=[...o.rack[old]]
+  for(const piece of o.spares?.slice()||[])if(pairs[piece.key])o.spares.push({...piece,key:pairs[piece.key]})
+  for(const q of Object.values(o.outfits||{}))outfit(q)
+  for(const q of o.folk||[])outfit(q)
+ }
+ for(const q of Object.values(v.outfits||{}))outfit(q)
  for(const p of Object.values(people)){
   for(const [old,key] of Object.entries(pairs))if(p.gear?.[old]){
    p.gear[key]??=p.gear[old]
