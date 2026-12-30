@@ -3123,7 +3123,7 @@ export default [
   ]},
 
  {id:'stop-eel-weir',size:'stop',kind:'Stone fish weir',on:'shore',
-  name:'Willow-Wattle Fish Weir',x:-21100,z:-680,yaw:1.96,r:15,
+  name:'Willow-Wattle Fish Weir',x:-21100,z:-684.5,yaw:1.96,r:15,
   sight:[[0,20,18],[0,-12,12]],
   bare:[[-1.5,2.0,2.6],[0.8,1.8,2.2]],
   text:'Low V-shaped lines of stacked river cobbles and woven willow hurdles jut from the shore into clear shallows, channelling pickerel and eels straight toward a basket trap.',

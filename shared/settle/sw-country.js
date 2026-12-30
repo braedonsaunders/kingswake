@@ -4,59 +4,87 @@
 
 const daoustRidgeWaystation={
  id:'daoust-ridge-waystation',size:'village',kind:'Highway waystation & rooms',on:'road',
- name:'Daoust Ridge Waystation',x:-36082,z:12495,yaw:1.57,r:48,
- text:'A granite-crest stopping place on Highway 64 between Daoust Bay and Noelville: a red-ochre inn with warm rooms, an axle forge, freight stables, and a peeled-cedar forestry mirror tower glinting over the pines.',
+ name:'Daoust Ridge Waystation',x:-36082,z:12495,yaw:1.57,r:64,
+ text:'A granite-crest stopping town on Highway 64 between Daoust Bay and Noelville: a red-ochre inn with warm rooms, a stage and mail depot, an axle forge, freight stables, a cedar shingle mill, and an eleven-metre Ontario Forestry mirror lookout tower glinting over the pines.',
  sight:[
-  [0,32,12],[26,33,12],[-26,33,12],[11.5,13.5,10],[0,8,14],[-11.5,7.5,10]
+  [0,34,14],[30,34,14],[-30,34,14],[11.5,13.5,12],[0,8,16],[-12.5,9.0,12],[-26.5,12.5,10],[30.5,-1.5,10]
  ],
  buildings:[
-  {id:'inn',type:'inn',x:-11.5,z:7.5,a:.42,name:'Bérubé’s Ridge House',paint:0x823e31,seed:61,open:true},
-  {id:'store',type:'store',x:-11.5,z:-7.5,a:1.05,name:'Daoust Provision Shed',paint:0x665441,seed:62,open:true},
-  {id:'smithy',type:'smithy',x:2.5,z:-13.5,a:.05,name:'Lavoie Axle & Tire',paint:0x4a443e,seed:63,open:true},
-  {id:'bunkhouse',type:'bunkhouse',x:-15.5,z:-20.0,a:.35,name:'Teamster Bunkhouse',paint:0x5e4d3c,seed:64,open:true},
-  {id:'stable',type:'stable',x:15.5,z:-9.0,a:-.95,name:'Ridge Freight Stable',paint:0x714132,seed:65,open:true},
-  {id:'icehouse',type:'icehouse',x:-22.0,z:-1.5,a:.55,name:'Ridge Ice & Cheddar Cellar',paint:0x6b6458,seed:66},
-  {id:'privy',type:'privy',x:-23.5,z:-13.5,a:.4,paint:0x594e42,seed:67}
+  {id:'inn',type:'inn',x:-12.5,z:9.0,a:.42,name:'Bérubé’s Ridge House',paint:0x823e31,seed:61,open:true},
+  {id:'depot',type:'depot',x:-26.5,z:12.5,a:.12,name:'Hwy 64 Stage & Mail Depot',paint:0x4d6352,seed:68,open:true},
+  {id:'store',type:'store',x:-13.0,z:-7.5,a:1.05,name:'Daoust Provision Shed',paint:0x665441,seed:62,open:true},
+  {id:'smithy',type:'smithy',x:2.5,z:-14.0,a:.05,name:'Lavoie Axle & Tire',paint:0x4a443e,seed:63,open:true},
+  {id:'bunkhouse',type:'bunkhouse',x:-16.0,z:-21.5,a:.32,name:'Teamster Bunkhouse',paint:0x5e4d3c,seed:64,open:true},
+  {id:'stable',type:'stable',x:17.5,z:-8.5,a:-.95,name:'Ridge Freight Stable',paint:0x714132,seed:65,open:true},
+  {id:'cabin',type:'cabin',x:24.5,z:11.5,a:-.48,name:'Fire-Ranger’s Signal Cabin',paint:0x485846,seed:69},
+  {id:'mill',type:'mill',x:30.5,z:-1.5,a:-1.38,name:'Daoust Cedar Shingle Mill',paint:0x6f5842,seed:70},
+  {id:'icehouse',type:'icehouse',x:-25.5,z:-1.0,a:.62,name:'Ridge Ice & Cheddar Cellar',paint:0x6b6458,seed:66},
+  {id:'cookhouse',type:'cookhouse',x:-36.0,z:4.5,a:.28,name:'Bérubé Summer Kitchen',paint:0x8c7050,seed:71},
+  {id:'house',type:'house',x:-31.0,z:-15.5,a:.48,name:'Lavoie Wheelwright’s House',paint:0x4d5e6b,seed:72},
+  {id:'smokehouse',type:'smokehouse',x:15.5,z:-22.5,a:-.25,name:'Cedar Smokehouse',paint:0x534538,seed:73},
+  {id:'sugarshack',type:'sugarshack',x:28.5,z:-17.5,a:-.75,name:'Ridge Sugar-Shack',paint:0x69533e,seed:74},
+  {id:'henhouse',type:'henhouse',x:-2.5,z:-25.5,a:.15,name:'Inn Poultry Coop',paint:0x7c6f5d,seed:75},
+  {id:'privy',type:'privy',x:-25.5,z:-26.5,a:.35,name:'Waystation Privy',paint:0x594e42,seed:67}
  ],
  props:[
-  {id:'waystation-sign',type:'sign',custom:'waystation-sign',x:6.2,z:22.5,a:-.18,text:'DAOUST RIDGE · ROOMS & FORGE'},
+  {id:'waystation-sign',type:'sign',custom:'waystation-sign',x:-5.6,z:23.2,a:.15,text:'DAOUST RIDGE · ROOMS & FORGE'},
   {id:'heliotrope-tower',type:'sign',custom:'heliotrope-tower',x:11.5,z:13.5,a:-.45},
   {id:'heliotrope-vane',type:'stones',custom:'heliotrope-vane',x:11.5,z:3.5,a:0},
   {id:'vane-bench',type:'bench',x:9.0,z:3.6,a:1.5},
   {id:'hitch-front',type:'hitch',x:-8.8,z:16.8,a:.12},
   {id:'water-trough',type:'trough',x:-5.6,z:16.6,a:.08},
+  {id:'depot-hitch',type:'hitch',x:-24.5,z:18.2,a:.1},
+  {id:'depot-crates',type:'crates',x:-29.8,z:17.2,a:.15},
+  {id:'depot-bench',type:'bench',x:-21.2,z:14.2,a:.25},
   {id:'cookfire',type:'fire',x:-1.8,z:3.2,a:0},
   {id:'yard-bench',type:'bench',x:-4.6,z:4.4,a:.52},
   {id:'pump',type:'pump',x:2.6,z:3.6,a:0},
   {id:'freight-cart',type:'cart',x:6.2,z:-3.8,a:-.42},
+  {id:'stage-sledge',type:'sledge',x:-19.5,z:16.8,a:.35},
   {id:'forge-grind',type:'grindstone',x:7.0,z:-10.2,a:.3},
   {id:'axle-crates',type:'crates',x:-3.8,z:-12.8,a:.22},
   {id:'wood-stack',type:'woodpile',x:-2.2,z:-18.4,a:.15},
+  {id:'mill-sawhorse',type:'sawhorse',x:23.8,z:-1.0,a:.4},
+  {id:'mill-wood',type:'woodpile',x:25.2,z:-5.2,a:.2},
+  {id:'mill-barrels',type:'barrels',x:24.2,z:4.2,a:-.3},
   {id:'store-barrels',type:'barrels',x:-5.6,z:-6.8,a:.25},
   {id:'yard-table',type:'table',x:-4.2,z:9.5,a:.15},
-  {id:'washing',type:'washing',x:-18.5,z:-8.5,a:.7},
+  {id:'washing',type:'washing',x:-21.5,z:-9.5,a:.7},
+  {id:'house-garden',type:'garden',x:-36.5,z:-8.5,a:.2},
+  {id:'sugar-kettle',type:'kettle',x:22.8,z:-16.8,a:0},
   {type:'woodpile',x:19.5,z:-1.5,a:.9},
-  {id:'gate-lantern',type:'lantern',x:-3.6,z:22.2,a:0},
+  {id:'gate-lantern',type:'lantern',x:4.4,z:22.8,a:0},
   {type:'lantern',x:-4.2,z:10.8,a:0},
+  {type:'lantern',x:-21.5,z:17.2,a:0},
   {type:'lantern',x:2.8,z:-8.5,a:0},
   {id:'tower-post',type:'lantern',x:9.2,z:12.4,a:0},
-  {type:'lantern',x:10.2,z:-4.2,a:0}
+  {type:'lantern',x:10.2,z:-4.2,a:0},
+  {type:'lantern',x:22.2,z:2.5,a:0}
  ],
  paths:[
-  [0,29,0,12,2.4],
-  [0,12,0,-6,2.2],
-  [0,12,-6.5,10,1.8],
-  [0,12,10.5,12,1.6],
-  [10.5,12,10.5,4.2,1.5],
-  [0,0,-6.5,-6.5,1.6],
-  [0,-6,2.5,-10,1.7],
-  [0,-6,11.5,-7,1.8],
-  [-6.5,-6.5,-12.5,-17.5,1.5]
+  [0,29,0,12,2.6],
+  [0,12,0,-6,2.4],
+  [0,12,-7.5,10,1.9],
+  [-7.5,10,-25.5,16.5,2.0],
+  [-25.5,16.5,-32.5,8.5,1.6],
+  [0,12,10.5,12,1.8],
+  [10.5,12,10.5,4.2,1.6],
+  [10.5,12,21.5,9.5,1.6],
+  [10.5,4.2,23.5,0.5,1.8],
+  [0,0,-7.5,-6.5,1.8],
+  [-7.5,-6.5,-21.5,-2.5,1.5],
+  [0,-6,2.5,-10,1.8],
+  [0,-6,12.5,-7,1.9],
+  [12.5,-7,23.5,-1.5,1.6],
+  [12.5,-7,15.5,-18.5,1.5],
+  [-7.5,-6.5,-13.5,-17.5,1.6],
+  [-13.5,-17.5,-26.5,-15.5,1.5]
  ],
  beasts:[
   {kind:'horse',x:13.8,z:-1.2,n:2,a:-1.1},
+  {kind:'horse',x:-18.2,z:18.5,n:1,a:.3},
   {kind:'dog',x:-5.2,z:11.2,n:1,a:.4},
-  {kind:'hen',x:-11.2,z:-15.2,n:4}
+  {kind:'hen',x:-6.2,z:-23.0,n:4}
  ],
  doings:[
   {id:'heliotrope-signal',do:'signal',x:11.5,z:11.8,reach:2.8,flag:'daoust-mirrored',
@@ -106,7 +134,7 @@ const daoustRidgeWaystation={
   {id:'ridge-bench',do:'sit',x:-4.6,z:4.4,y:.44,a:.52,
    label:'Sit by the waystation fire-ring',
    lines:[
-    'Cedar smoke drifts low over the pink granite yard. From here you see the inn porch, Alcide’s forge sparks, and the cedar mirror tower rising clean against the sky.',
+    'Cedar smoke drifts low over the pink granite yard. From here you see the inn porch, Alcide’s forge sparks, and the eleven-metre cedar mirror tower rising clean against the sky.',
     'A freight horse stamps in the stable doorway and the tin-can lantern bracket creaks in the west wind.'
    ],
    evening:'Lanterns come on down the gravel drive one by one while the ridge wind cools the stones.',
@@ -161,8 +189,8 @@ const daoustRidgeWaystation={
    }},
   {id:'alcide',name:'Alcide Lavoie',sex:'m',age:61,craft:'wheelwright',voiceAfter:'2027-01-28',
    looks:'heavy scorched leather apron, iron calipers hooked in his belt, grey moustache singed on one corner',temper:'dry',
-   day:[[6,'smithy','lights coal forge'],[9,'freight-cart','checks iron tires'],[12,'yard-table','eats soup'],[14,'forge-grind','trues axle bolts'],[18,'smithy','banks hearth'],[21,'smithy']],
-   home:'smithy',
+   day:[[6,'smithy','lights coal forge'],[9,'freight-cart','checks iron tires'],[12,'yard-table','eats soup'],[14,'forge-grind','trues axle bolts'],[18,'smithy','banks hearth'],[21,'house']],
+   home:'house',
    trade:{sells:{bar:4,wedge:3,peg:3,tools:6,grease:2},buys:{ore:5,wood:5,charcoal:4}},
    lines:{
     hello:[
@@ -191,13 +219,13 @@ const daoustRidgeWaystation={
     ],
     about:[
      'Aurore keeps the whole ridge fed and half the township honest. Do not tell her I said she burns the toast on Sundays.',
-     'Nadine writes neater figures in her freight ledger than the county clerk in North Bay.'
+     'My wife Thérèse runs the cedar shingle mill up on the east shelf and can spot a crooked saw-cut from forty yards.'
     ]
    }},
   {id:'duncan',name:'Duncan McAllister',sex:'m',age:68,trade:'retired fire-ranger',voiceAfter:'2027-01-28',
    looks:'faded green forestry wool jacket, brass pocket compass on a leather thong, squinting bright eyes',temper:'wry',
-   day:[[6,'tower-post','polishes brass mirror'],[10,'vane-bench','checks granite sightline'],[12,'inn','takes noon soup'],[14,'tower-post','watches south pines'],[18,'cookfire','smokes pipe'],[21,'bunkhouse']],
-   home:'bunkhouse',
+   day:[[6,'tower-post','polishes brass mirror'],[10,'vane-bench','checks granite sightline'],[12,'inn','takes noon soup'],[14,'tower-post','watches south pines'],[18,'cookfire','smokes pipe'],[21,'cabin']],
+   home:'cabin',
    lines:{
     hello:[
      'Ten years on the Ontario forestry towers taught me one thing: sunlight travels faster than any horse on Highway 64, and never throws a shoe.',
@@ -260,7 +288,77 @@ const daoustRidgeWaystation={
     ],
     about:[
      'Mother built this stopping-house out of pine cut right off this ridge when Highway 64 was barely a winter blazed track.',
-     'Duncan thinks nobody knows he uses the forestry mirror to tell the Lavigne mail-driver when pie is cool.'
+     'Édouard runs the stage depot beside the inn and always leaves his mail pouch three minutes before the rain starts.'
+    ]
+   }},
+  {id:'edouard',name:'Édouard Paquette',sex:'m',age:47,craft:'stage driver',voiceAfter:'2027-01-28',
+   looks:'oiled canvas duster, brass bugle looped to his shoulder strap, gloved hands worn shiny from leather reins',temper:'steady',
+   day:[[6,'depot','sorts mail pouches'],[9,'depot-hitch','harnesses lead team'],[12,'inn','takes noon bread'],[14,'depot','stamps stage tickets'],[17,'depot-bench','greases whiffletrees'],[21,'bunkhouse']],
+   home:'bunkhouse',
+   trade:{sells:{oil:2,grease:2,bannock:2,oatcakes:2},buys:{wood:5,furs:6,maple:5}},
+   lines:{
+    hello:[
+     'Highway 64 Stage and Mail Depot. Four-horse run to Noelville at dawn, two-horse light cart north to Lavigne after dinner.',
+     'You can spot Duncan’s red lookout roof over the pines two miles before the grade flattens. Best milepost on the whole Shield.',
+     'Mail pouches stay under tarpaulin, passengers ride behind the boot, and nobody argues with the lead mare on a granite hill.'
+    ],
+    again:[
+     'Road south is dry as ash today. Good footing for boots or iron tires.',
+     'If you are heading west to Highway 535, tell the fair-crew at Noelville I have their canvas twine on Tuesday’s box.'
+    ],
+    evening:[
+     'Night mail waits for daylight now. Too many moose standing square in the cedar cuts after nine.'
+    ],
+    rain:[
+     'Step under the depot roof while the squall blows east. Dry floorboards cost nothing.'
+    ],
+    winter:[
+     'When snow packs three feet deep on 64 we swap the wheels for runners and beat the summer schedule by forty minutes.'
+    ],
+    known:[
+     'Glad somebody put a stop to that Thursday fire-hoax. Half my horses spooked when the patrol galloped past at midnight.'
+    ],
+    trouble:[
+     'Passed three heavy shingle sleighs with their lamps doused near the south bend last Thursday. Not a single bell on their collars.'
+    ],
+    about:[
+     'Nadine keeps tighter hours than the railway clock at Sturgeon Falls.',
+     'Alcide forged every king-bolt on my three coaches and not one has ever sheared.'
+    ]
+   }},
+  {id:'therese',name:'Thérèse Lavoie',sex:'f',age:54,craft:'shingle sawyer',voiceAfter:'2027-01-28',
+   looks:'sawdust-speckled wool vest, leather wrist-guards, cedar pencil tucked behind one ear',temper:'keen',
+   day:[[7,'mill-sawhorse','grades white cedar bolts'],[10,'mill-wood','bundles roof shakes'],[13,'yard-table','shares noon tea'],[15,'mill-sawhorse','files circular teeth'],[18,'house','suppers with Alcide'],[21,'house']],
+   home:'house',
+   trade:{sells:{wood:3,peg:2,wedge:3},buys:{berries:4,maple:5,charcoal:4}},
+   lines:{
+    hello:[
+     'Daoust Cedar Shingle Mill. White swamp cedar split straight with the grain, dry enough to sing when you tap a bundle.',
+     'Half the roofs between here and the French River wear our ridge shingles, including the red cap on Duncan’s lookout tower.',
+     'Watch your boots around the saw-pit chips. Fresh cedar curls curl tight as watch-springs.'
+    ],
+    again:[
+     'Need good cedar pegs or split wedges? Stack by the saw-horse is seasoned two summers.',
+     'Alcide says I spend more time sharpening saws than he spends pumping his bellows.'
+    ],
+    evening:[
+     'Saw shuts down when the ridge shadow crosses the water trough. Nobody keeps all ten fingers cutting in dusk light.'
+    ],
+    rain:[
+     'Wet cedar smells twice as sweet as dry, though it gums up a fine-tooth blade in ten minutes.'
+    ],
+    winter:[
+     'Winter is when the sleds haul cedar bolts out of the frozen swamps before thaw softens the corduroy.'
+    ],
+    known:[
+     'I knew those wide-kerf shingle curls behind the stable were not mine! Now the Noelville crew can pay their corduroy toll like everybody else.'
+    ],
+    trouble:[
+     'Found coarse cedar shavings behind the freight stable after Thursday’s false alarm. My mill cuts a clean kerf; those came off a dull portable rig from down west.'
+    ],
+    about:[
+     'Alcide and I built our house on the west lane with leftover mill culls and never had a drafty winter since.',
+     'Duncan helps me check the wind direction from his tower before we burn our bark-heap.'
     ]
    }}
  ],

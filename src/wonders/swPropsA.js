@@ -118,26 +118,30 @@ function addBox(parts,w,h,d,x,y,z,hex,rx=0,ry=0,rz=0){
 }
 
 // ---------------------------------------------------------------------------
-// 1. Heliotrope Ridge-Mirror & Forestry Signal Tower ('heliotrope-tower')
-// Seen from 300+ m down Hwy 64 (via crisp far silhouette + near PBR tower):
-// 6.5 m peeled-cedar 4-leg triangulation tower, red survey pennant, amber beacon.
-// At 1 m: waist-high cedar tripod sighting table directly in front (z = +1.18)
+// 1. Heliotrope Ridge-Mirror & Forestry Lookout Tower ('heliotrope-tower')
+// Monumental 11.4 m Ontario Forestry cedar triangulation lookout tower seen
+// over the white pines from 400+ m down Hwy 64: 4 battered cedar legs to a
+// 7.4 m crow's-nest cab with a red hip roof, tapered signal mast to 11.4 m,
+// red survey pennant, and hanging amber ridge beacon.
+// At 1 m: waist-high cedar tripod sighting table directly in front (z = +1.55)
 // holding the gleaming parabolic brass-and-silver sun-mirror with 3-blade
 // hinged shutter louvers, knurled azimuth ring, and grounded grease-pencil card.
 // ---------------------------------------------------------------------------
 export function heliotropeTower(m,far,kit){
  if(far||!kit){
-  // Crisp far landmark silhouette visible 300+ m down Highway 64!
-  m.beam('oak',0x7e644b,[-0.95,0,-0.95],[-0.42,4.85,-0.42],0.095,0.07)
-  m.beam('oak',0x7e644b,[0.95,0,-0.95],[0.42,4.85,-0.42],0.095,0.07)
-  m.beam('oak',0x7e644b,[-0.95,0,0.95],[-0.42,4.85,0.42],0.095,0.07)
-  m.beam('oak',0x7e644b,[0.95,0,0.95],[0.42,4.85,0.42],0.095,0.07)
-  m.box('oak',0x7a6047,0,2.74,0,1.62,0.12,1.62)
-  m.box('oak',0x7a6047,0,4.88,0,1.08,0.10,1.08)
-  m.beam('oak',0x8f7357,[0,4.85,0],[0,6.55,0],0.07,0.04)
-  m.beam('oak',0x7c6147,[-0.68,5.90,0],[0.68,5.90,0],0.036,0.03)
-  m.box('plain',0xb43225,0.52,6.28,0,0.95,0.28,0.04)
-  m.box('lit',0xffb84d,0.56,5.56,0,0.24,0.32,0.24)
+  // Monumental 11.4 m far landmark silhouette visible 400+ m down Highway 64!
+  m.beam('oak',0x7e644b,[-1.36,0,-1.36],[-0.62,7.40,-0.62],0.12,0.085)
+  m.beam('oak',0x7e644b,[1.36,0,-1.36],[0.62,7.40,-0.62],0.12,0.085)
+  m.beam('oak',0x7e644b,[-1.36,0,1.36],[-0.62,7.40,0.62],0.12,0.085)
+  m.beam('oak',0x7e644b,[1.36,0,1.36],[0.62,7.40,0.62],0.12,0.085)
+  m.box('oak',0x7a6047,0,3.80,0,2.24,0.14,2.24)
+  m.box('oak',0x7a6047,0,7.40,0,2.32,0.16,2.32)
+  m.box('oak',0x6d543d,0,8.20,0,1.90,0.95,1.90)
+  m.box('plain',0x8d2e24,0,9.32,0,2.45,0.68,2.45)
+  m.beam('oak',0x8f7357,[0,9.50,0],[0,11.45,0],0.075,0.042)
+  m.beam('oak',0x7c6147,[-0.86,10.62,0],[0.86,10.62,0],0.042,0.032)
+  m.box('plain',0xb83326,0.62,11.08,0,1.18,0.34,0.05)
+  m.box('lit',0xffb84d,0.72,10.22,0,0.28,0.36,0.28)
   return
  }
 
@@ -154,21 +158,21 @@ export function heliotropeTower(m,far,kit){
 
  // 1. Sculpted pink Shield granite footing boulders (1 instanced draw)
  const granite=makeGraniteInstanced([
-  {x:-1.05,y:0.04,z:-1.05,sx:0.62,sy:0.34,sz:0.56,ry:0.3,color:0xa88f84},
-  {x:1.05,y:0.04,z:-1.05,sx:0.58,sy:0.32,sz:0.60,ry:1.4,color:0x9f877d},
-  {x:-1.05,y:0.04,z:1.05,sx:0.60,sy:0.35,sz:0.54,ry:2.2,color:0xab9387},
-  {x:1.05,y:0.04,z:1.05,sx:0.64,sy:0.33,sz:0.58,ry:0.9,color:0x9b8378},
-  {x:0.0,y:-0.02,z:0.0,sx:1.35,sy:0.22,sz:1.28,ry:0.4,color:0x958077},
-  {x:-0.15,y:0.02,z:1.22,sx:0.78,sy:0.24,sz:0.62,ry:1.8,color:0xa48c82}
+  {x:-1.42,y:0.06,z:-1.42,sx:0.74,sy:0.40,sz:0.68,ry:0.3,color:0xa88f84},
+  {x:1.42,y:0.06,z:-1.42,sx:0.70,sy:0.38,sz:0.72,ry:1.4,color:0x9f877d},
+  {x:-1.42,y:0.06,z:1.42,sx:0.72,sy:0.42,sz:0.66,ry:2.2,color:0xab9387},
+  {x:1.42,y:0.06,z:1.42,sx:0.76,sy:0.39,sz:0.70,ry:0.9,color:0x9b8378},
+  {x:0.0,y:-0.02,z:0.0,sx:1.78,sy:0.26,sz:1.68,ry:0.4,color:0x958077},
+  {x:-0.12,y:0.03,z:1.58,sx:0.88,sy:0.26,sz:0.68,ry:1.8,color:0xa48c82}
  ],{seed:713,detail:3,castShadow:true,name:'Heliotrope tower granite footing'})
  host.add(granite)
 
- // 2. Four battered 5.2 m peeled-cedar corner legs + 3 tiers of X-braces
+ // 2. Four battered 7.4 m peeled-cedar corner legs + 4 tiers of X-braces
  const legs=[
-  [[-0.98,0.14,-0.98],[-0.44,4.85,-0.44]],
-  [[0.98,0.14,-0.98],[0.44,4.85,-0.44]],
-  [[-0.98,0.14,0.98],[-0.44,4.85,0.44]],
-  [[0.98,0.14,0.98],[0.44,4.85,0.44]]
+  [[-1.36,0.16,-1.36],[-0.64,7.40,-0.64]],
+  [[1.36,0.16,-1.36],[0.64,7.40,-0.64]],
+  [[-1.36,0.16,1.36],[-0.64,7.40,0.64]],
+  [[1.36,0.16,1.36],[0.64,7.40,0.64]]
  ]
  const legAt=(i,t)=>[
   legs[i][0][0]+(legs[i][1][0]-legs[i][0][0])*t,
@@ -176,26 +180,26 @@ export function heliotropeTower(m,far,kit){
   legs[i][0][2]+(legs[i][1][2]-legs[i][0][2])*t
  ]
  for(let i=0;i<4;i++){
-  addPart(timberParts,beamGeo(legs[i][0],legs[i][1],0.092,0.068,8),0x8f7458)
+  addPart(timberParts,beamGeo(legs[i][0],legs[i][1],0.118,0.084,8),0x8f7458)
   const [bx,by,bz]=legs[i][0]
-  addBox(metalParts,0.22,0.14,0.22,bx,by+0.02,bz,0x3c3a38)
-  addBox(metalParts,0.04,0.24,0.24,bx,by+0.12,bz,0x444240)
-  for(const by2 of [by+0.10,by+0.19]){
-   const bolt=new T.CylinderGeometry(0.016,0.016,0.25,6)
+  addBox(metalParts,0.28,0.16,0.28,bx,by+0.03,bz,0x3c3a38)
+  addBox(metalParts,0.05,0.28,0.28,bx,by+0.14,bz,0x444240)
+  for(const by2 of [by+0.12,by+0.22]){
+   const bolt=new T.CylinderGeometry(0.018,0.018,0.30,6)
    bolt.rotateZ(PI/2);bolt.translate(bx,by2,bz)
    addPart(metalParts,bolt,0x575450)
   }
  }
 
- const tiers=[0.24,0.54,0.84,0.98]
+ const tiers=[0.20,0.46,0.72,0.96]
  const pairs=[[0,1],[1,3],[3,2],[2,0]]
  for(let ti=0;ti<tiers.length;ti++){
   const t=tiers[ti]
   for(const [a,c] of pairs){
    if(ti===0&&a===3&&c===2)continue
-   addPart(timberParts,beamGeo(legAt(a,t),legAt(c,t),0.046,0.046,6),0x7c634a)
+   addPart(timberParts,beamGeo(legAt(a,t),legAt(c,t),0.056,0.056,6),0x7c634a)
    const p=legAt(a,t)
-   const bGeo=new T.CylinderGeometry(0.018,0.018,0.16,6)
+   const bGeo=new T.CylinderGeometry(0.022,0.022,0.20,6)
    bGeo.translate(p[0],p[1],p[2])
    addPart(metalParts,bGeo,0x42403e)
   }
@@ -203,68 +207,102 @@ export function heliotropeTower(m,far,kit){
    const t2=tiers[ti+1]
    for(const [a,c] of pairs){
     if(ti===0&&a===3&&c===2)continue
-    addPart(timberParts,beamGeo(legAt(a,t),legAt(c,t2),0.036,0.036,6),0x735b43)
-    addPart(timberParts,beamGeo(legAt(c,t),legAt(a,t2),0.036,0.036,6),0x6f5740)
+    addPart(timberParts,beamGeo(legAt(a,t),legAt(c,t2),0.044,0.044,6),0x735b43)
+    addPart(timberParts,beamGeo(legAt(c,t),legAt(a,t2),0.044,0.044,6),0x6f5740)
    }
   }
  }
 
- // Lookout plank deck at y = 2.75 m + side wooden rung ladder
- for(let pi=-3;pi<=3;pi++){
-  addBox(timberParts,1.62,0.065,0.21,0,2.74,pi*0.23,pi%2?0x876c52:0x7e644b)
+ // Mid-level rest deck at y = 3.80 m + full timber rung ladder from ground to 7.45 m
+ for(let pi=-4;pi<=4;pi++){
+  addBox(timberParts,2.14,0.07,0.22,0,3.80,pi*0.24,pi%2?0x876c52:0x7e644b)
  }
- addPart(timberParts,beamGeo([-0.88,0.16,-0.22],[-0.54,2.86,-0.22],0.034,0.032,6),0x866b50)
- addPart(timberParts,beamGeo([-0.88,0.16,0.22],[-0.54,2.86,0.22],0.034,0.032,6),0x866b50)
- for(let r=0;r<9;r++){
-  const u=(r+0.7)/9.4
-  const rx=-0.88+(-0.54+0.88)*u,ry=0.16+(2.86-0.16)*u
-  addPart(timberParts,beamGeo([rx,ry,-0.22],[rx,ry,0.22],0.022,0.022,6),0x987d61)
+ addPart(timberParts,beamGeo([-1.24,0.18,-0.24],[-0.74,7.48,-0.24],0.038,0.034,6),0x866b50)
+ addPart(timberParts,beamGeo([-1.24,0.18,0.24],[-0.74,7.48,0.24],0.038,0.034,6),0x866b50)
+ for(let r=0;r<22;r++){
+  const u=(r+0.6)/22.6
+  const rx=-1.24+(-0.74+1.24)*u,ry=0.18+(7.48-0.18)*u
+  addPart(timberParts,beamGeo([rx,ry,-0.24],[rx,ry,0.24],0.022,0.022,6),0x987d61)
  }
 
- // Top beacon cap platform at y = 4.88 m + soaring tapered signal mast up to y = 6.55 m
- for(let pi=-2;pi<=2;pi++){
-  addBox(timberParts,1.08,0.06,0.19,0,4.88,pi*0.21,0x7e644b)
+ // 3. Crow's-nest timber gallery (y = 7.40 m), waist parapet, open cab posts & red hip roof!
+ for(let pi=-5;pi<=5;pi++){
+  addBox(timberParts,2.40,0.08,0.20,0,7.40,pi*0.22,pi%2?0x84694f:0x7b6047)
  }
- addPart(timberParts,beamGeo([0,4.85,0],[0,6.55,0],0.068,0.038,8),0x957a5e)
- addPart(timberParts,beamGeo([-0.68,5.90,0],[0.68,5.90,0],0.034,0.028,6),0x82674d)
- const finial=new T.SphereGeometry(0.065,10,8)
- finial.translate(0,6.58,0)
+ // Gallery cantilevers under deck
+ for(const gx of [-0.72,0.72]){
+  addPart(timberParts,beamGeo([gx,6.65,-0.72],[gx*1.55,7.38,-1.12],0.055,0.05,6),0x755c44)
+  addPart(timberParts,beamGeo([gx,6.65,0.72],[gx*1.55,7.38,1.12],0.055,0.05,6),0x755c44)
+ }
+ // Four corner lookout cab posts + open observation balustrade
+ for(const [cx,cz] of [[-1.08,-1.08],[1.08,-1.08],[-1.08,1.08],[1.08,1.08]]){
+  addPart(timberParts,beamGeo([cx,7.42,cz],[cx,9.02,cz],0.068,0.062,6),0x7e644b)
+ }
+ // Red-painted wooden waist cladding around the crow's-nest cab (y = 7.44..8.22 m)
+ addBox(paintParts,2.24,0.78,0.06,0,7.84,-1.08,0x8d2e24)
+ addBox(paintParts,2.24,0.78,0.06,0,7.84,1.08,0x8d2e24)
+ addBox(paintParts,0.06,0.78,2.24,-1.08,7.84,0,0x852a21)
+ addBox(paintParts,0.06,0.78,2.24,1.08,7.84,0,0x852a21)
+ // Top handrail + eaves fascia frame
+ addBox(timberParts,2.30,0.07,0.09,0,8.26,-1.08,0x987d61)
+ addBox(timberParts,2.30,0.07,0.09,0,8.26,1.08,0x987d61)
+ addBox(timberParts,0.09,0.07,2.30,-1.08,8.26,0,0x987d61)
+ addBox(timberParts,0.09,0.07,2.30,1.08,8.26,0,0x987d61)
+ addBox(timberParts,2.32,0.10,0.10,0,9.00,-1.08,0x765d45)
+ addBox(timberParts,2.32,0.10,0.10,0,9.00,1.08,0x765d45)
+ addBox(timberParts,0.10,0.10,2.32,-1.08,9.00,0,0x765d45)
+ addBox(timberParts,0.10,0.10,2.32,1.08,9.00,0,0x765d45)
+
+ // Pyramid shingled hip roof cap (y = 9.02..9.88 m) in deep forestry red-ochre
+ const roofCone=new T.ConeGeometry(1.94,0.94,4)
+ roofCone.rotateY(PI/4)
+ roofCone.translate(0,9.48,0)
+ addPart(paintParts,roofCone,0x8c3025)
+ const roofTrim=new T.BoxGeometry(2.74,0.09,2.74)
+ roofTrim.translate(0,9.02,0)
+ addPart(timberParts,roofTrim,0x67503b)
+
+ // 4. Soaring tapered signal mast up to y = 11.45 m + cross-yardarm + amber beacon + pennant
+ addPart(timberParts,beamGeo([0,9.50,0],[0,11.45,0],0.076,0.040,8),0x957a5e)
+ addPart(timberParts,beamGeo([-0.86,10.62,0],[0.86,10.62,0],0.038,0.030,6),0x82674d)
+ const finial=new T.SphereGeometry(0.075,10,8)
+ finial.translate(0,11.50,0)
  addPart(metalParts,finial,0xc2994b)
- for(const hy of [4.95,5.90,6.44]){
-  const band=new T.CylinderGeometry(0.072,0.072,0.06,10)
+ for(const hy of [9.88,10.62,11.30]){
+  const band=new T.CylinderGeometry(0.082,0.082,0.07,10)
   band.translate(0,hy,0)
   addPart(metalParts,band,0x3f3d3b)
  }
 
  // Hanging amber ridge beacon cage on the +X yardarm
- const bx=0.56,by=5.54,bz=0
- addPart(metalParts,beamGeo([bx,5.90,bz],[bx,by+0.26,bz],0.012,0.012,6),0x3b3937)
- const capCone=new T.ConeGeometry(0.18,0.14,8)
- capCone.translate(bx,by+0.20,bz)
+ const bx=0.72,by=10.20,bz=0
+ addPart(metalParts,beamGeo([bx,10.62,bz],[bx,by+0.30,bz],0.014,0.014,6),0x3b3937)
+ const capCone=new T.ConeGeometry(0.22,0.16,8)
+ capCone.translate(bx,by+0.24,bz)
  addPart(metalParts,capCone,0x3b3937)
- const botRing=new T.CylinderGeometry(0.14,0.12,0.07,8)
- botRing.translate(bx,by-0.16,bz)
+ const botRing=new T.CylinderGeometry(0.16,0.14,0.08,8)
+ botRing.translate(bx,by-0.19,bz)
  addPart(metalParts,botRing,0x3b3937)
  for(let ci=0;ci<4;ci++){
   const a=ci*PI/2+PI/4
-  addPart(metalParts,beamGeo([bx+cos(a)*0.13,by-0.14,bz+sin(a)*0.13],[bx+cos(a)*0.14,by+0.15,bz+sin(a)*0.14],0.010,0.010,5),0x413f3d)
+  addPart(metalParts,beamGeo([bx+cos(a)*0.15,by-0.17,bz+sin(a)*0.15],[bx+cos(a)*0.16,by+0.18,bz+sin(a)*0.16],0.012,0.012,5),0x413f3d)
  }
- const beaconGeo=new T.CylinderGeometry(0.10,0.095,0.26,12)
+ const beaconGeo=new T.CylinderGeometry(0.12,0.115,0.32,12)
  beaconGeo.translate(bx,by+0.01,bz)
  disposables.push(beaconGeo)
  host.add(new T.Mesh(beaconGeo,sharedAmberBeaconMaterial()))
 
- // Snapping red linen forestry survey pennant at masthead (y = 6.26 m)
+ // Snapping red linen forestry survey pennant at masthead (y = 11.08 m)
  for(let seg=0;seg<5;seg++){
   const t0=seg/5
-  const hSeg=0.34*(1-t0*0.62)
-  const xMid=0.05+(seg+0.5)*0.21
-  const zWave=sin(seg*0.95)*0.055
-  addBox(paintParts,0.22,hSeg,0.018,xMid,6.28-t0*0.03,zWave,seg===0?0x8f261e:0xb43225,0,cos(seg*0.95)*0.16,0)
+  const hSeg=0.42*(1-t0*0.62)
+  const xMid=0.06+(seg+0.5)*0.25
+  const zWave=sin(seg*0.95)*0.065
+  addBox(paintParts,0.26,hSeg,0.022,xMid,11.08-t0*0.03,zWave,seg===0?0x8f261e:0xb83326,0,cos(seg*0.95)*0.16,0)
  }
 
- // 3. Waist-high Heliotrope Sighting Tripod & Brass Instrument (1-metre Hero at z = +1.18!)
- const tx=0,tz=1.18
+ // 5. Waist-high Heliotrope Sighting Tripod & Brass Instrument (1-metre Hero at z = +1.55!)
+ const tx=0,tz=1.55
  for(let i=0;i<3;i++){
   const a=i*(PI*2/3)+PI/6
   addPart(timberParts,beamGeo([tx+cos(a)*0.44,0.06,tz+sin(a)*0.44],[tx+cos(a)*0.13,1.02,tz+sin(a)*0.13],0.036,0.030,6),0x8c6e50)
