@@ -7,5 +7,5 @@ export function warmLayout(root,mesh){
  mesh.onAfterRender=(renderer,scene,camera)=>{
   if(renderer.late?.on&&!camera.sunEye&&!renderer._compilationPromises&&!renderer.late?.all)mesh.visible=false
  }
- root.add(mesh)
+ if(mesh.parent!==root)root.add(mesh)
 }

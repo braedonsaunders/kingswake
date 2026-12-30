@@ -16,6 +16,18 @@ let startedNear=0,finishedNear=0,startedAll=0,finishedAll=0
 const listeners=new Set()
 
 const limit=()=>curtain?6:4
+// A warm cache can finish a whole chain of detail upgrades between
+// pictures. Leave room for the next draw, with a little progress even
+// on slow devices. Never hold up a voice or the ground underfoot.
+let allowance=Infinity,slow=0
+export function finishStreamFrame(ms){
+ if(curtain||!curtainLiftedAt)return
+ slow=ms>=15?(slow+1)%4:0
+ allowance=slow?0:ms<10?2:1
+ if(queue.length)pump()
+}
+export const delayDetail=()=>!curtain&&slow!==0
+const detail=t=>t.track&&t.afterCurtain&&t.priority>PRI.FIRST
 
 function notify(){
  if(!curtain&&!nearDoneAt&&startedNear>0&&finishedNear>=startedNear&&!hasPending(PRI.NEAR)){
@@ -37,6 +49,7 @@ function pickNext(){
  for(let i=0;i<queue.length;i++){
   const t=queue[i]
   if(curtain&&t.afterCurtain)continue
+  if(!allowance&&detail(t))continue
   if(urgentBusy>0&&t.priority>PRI.URGENT)continue
   if(best<0||t.priority<queue[best].priority||(t.priority===queue[best].priority&&t.order<queue[best].order))best=i
  }
@@ -48,6 +61,7 @@ function pump(){
   const idx=pickNext()
   if(idx<0)break
   const task=queue.splice(idx,1)[0]
+  if(detail(task))allowance--
   if(task.key)byKey.delete(task.key)
   inFlight++
   if(task.track){
@@ -104,6 +118,8 @@ export function setCurtain(down){
  const next=!!down
  if(curtain===next)return
  curtain=next
+ slow=0
+ allowance=curtain?Infinity:1
  if(!curtain){
   curtainLiftedAt=performance.now()
   nearDoneAt=0;allDoneAt=0
