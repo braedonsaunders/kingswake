@@ -9,7 +9,20 @@ const sheet=process.env.SHEET,budget=process.env.BUDGET,farm=process.env.FARM
 const url=process.env.URL||'http://127.0.0.1:4181/',out=process.env.OUT||'output/wild',quality=process.env.QUALITY||'balanced';mkdirSync(out,{recursive:true})
 const [,W,H,R]=(process.env.SIZE||'1200x750@1').match(/(\d+)x(\d+)@?([\d.]+)?/)
 const world=new World(),{w}=world,p=world.add('wayfarer','Sable'),c=world.atlas,all=[],ids=new Set()
-if(!budget&&!farm)for(let x=-42000;x<44000;x+=1500)for(let z=-16000;z<14000;z+=1500)for(const h of herds(c,x,z,1100))if(!ids.has(h.id)){ids.add(h.id);all.push(h)}
+// The usual watch needs only the first few herds in lake order.
+const wanted=new Map()
+for(const item of (process.env.WATCH||'heron:0,20@400>0').split(';')){
+ const [kind,rest]=item.split(':'),n=1+(parseInt(rest)||0)
+ wanted.set(kind,Math.max(wanted.get(kind)||0,n))
+}
+if(!budget&&!farm)search:for(let x=-42000;x<44000;x+=1500)for(let z=-16000;z<14000;z+=1500)for(const h of herds(c,x,z,1100))if(!ids.has(h.id)){
+ ids.add(h.id);all.push(h)
+ if(!sheet&&!process.env.LIST&&wanted.has(h.kind)){
+  const n=wanted.get(h.kind)-1
+  if(n)wanted.set(h.kind,n);else wanted.delete(h.kind)
+  if(!wanted.size)break search
+ }
+}
 const book=sheet&&await import('./wildBook.mjs'),shots=sheet&&book.frames(c,all)
 const seen=(process.env.WATCH||'heron:0,20@400>0').split(';').map(line=>{const [kind,rest]=line.split(':'),[a,b]=rest.split('@'),[which,far=20,eye=1.67,walk=0]=a.split(',').map(Number),[clock,times]=b.split('>');return {kind,h:all.filter(h=>h.kind===kind)[which||0],far,eye,walk,clock:+clock,times:times.split(',').map(Number),name:kind+(which||0)}})
 if(process.env.LIST){for(const h of all.filter(h=>h.kind===process.env.LIST).slice(0,12))console.log(h.kind,h.id,Math.round(h.x),Math.round(h.z),'n',h.n,'seed',h.seed.toFixed(3));process.exit()}
@@ -19,13 +32,15 @@ try{
  page.on('pageerror',e=>console.log('PAGE',e.message.slice(0,1200)))
  page.on('console',m=>['error','warning'].includes(m.type())&&!/WebSocket|useProgram|403/.test(m.text())&&console.log(m.text().slice(0,1400)))
  await page.route(/\/src\/main\.js/,r=>r.fulfill({contentType:'text/javascript',body:"import '/src/style.css'"}))
+ await page.routeWebSocket('**/*',()=>{})
  await page.goto(url)
  await page.evaluate(async({w,p,quality})=>{
   document.querySelector('#front').hidden=true
   const at=x=>import(x),{viewport}=await at('/src/viewport.js'),{warmStone}=await at('/src/wildStone.js');await warmStone()
-  const g=window.g={safe:(k,f)=>f(),quests:{current(){return null}},w,p,players:[p],options:{fov:72,quality},mode:'play',clock:0,pace:0,steps:0,swings:{},swing:0,earth:[],heard:[],sound:{play(){},near(n){g.heard.push(n)},say(){},bark(){}},scope:{k:0,lens:(dt,f)=>f,turn:()=>1,aloft(){},draw(){}},report(){},clean:true}
+  const {stageWorld}=await import('/tests/studio.mjs')
+  const g=window.g=stageWorld({w,p,players:[p],options:{fov:72,quality},mode:'play',clock:0,clean:true,sound:{near(n){g.heard.push(n)}}})
   const [{province},{loadAtlas},{realmLand},wild]=await Promise.all([at('/src/province.js'),at('/src/atlas.js'),at('/shared/lakeside.js'),at('/shared/wildlife.js')])
-  const view=viewport(g),chart=realmLand(await loadAtlas(),[]),env=await province(view.renderer,chart,g,{send(){}});Object.assign(window,{w,chart,env,view});view.mount();g.hold=view.hold;p.tool='hands'
+  const view=g.view=await viewport(g),chart=realmLand(await loadAtlas(),[]),env=await province(view.renderer,chart,g,{send(){}});Object.assign(window,{w,chart,env,view});view.mount();g.hold=view.hold;p.tool='hands'
   let s,at_
   window.place=q=>{
    s=q;window.going=0;w.time=q.clock;const h=q.h
