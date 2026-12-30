@@ -87,7 +87,7 @@ export function optics(renderer,camera,weather,quality){
  const v2=()=>({value:new T.Vector2()}),m4=()=>({value:new T.Matrix4()}),tex=()=>({value:null})
  const u={
   ...lightUniforms(),
-  clearDay:weather.clearDay||{value:0},
+  clearDay:weather.clearDay||{value:0},visibility:weather.visibility||{value:0},
   submerged:weather.submerged,turbulence:weather.turbulence,drift:weather.drift,lightDir:weather.lightDir,
   day:weather.day,gold:weather.gold,radiance:weather.radiance,wall:weather.wall||{value:new T.Vector4()},wander:weather.wander||{value:0},dusk:weather.dusk||{value:0},wallTint:{value:new T.Color()},
   waterFrame:{value:new T.Matrix3()},waterEye:{value:new T.Vector3()},eyeAt:{value:new T.Vector3()},
@@ -307,7 +307,7 @@ export function optics(renderer,camera,weather,quality){
   uniform sampler2D image,shade,air;
   uniform vec4 wall;
   uniform vec3 wallTint,eyeAt;
-  uniform float wander;
+  uniform float wander,visibility;
   uniform mat3 viewTo;
   // A bank of fog with two faces, standing on the lake. Its edges are given
   // from the eye, so that it keeps its shape at any distance from the origin.
@@ -443,6 +443,16 @@ export function optics(renderer,camera,weather,quality){
     }
    }else{
     c+=beam.rgb;
+    #ifdef CONTACT
+     // Blue air builds up sooner than the thick haze on the horizon.
+     // Hand back to the ordinary fog before a distant sail can be lost.
+     if(clearDay>0.&&raw<1.&&z>35.){
+      vec3 ray=viewTo*p;
+      float d=length(ray),face=max(0.,dot(ray,lightDir)/d);
+      float path=clamp((min(visibility,.00032)*d-.018)*1.45,0.,1.);
+      c=mix(c,kwAir*vec3(.79,.97,1.09),clearDay*path*(1.-path)*(.3+.39*face));
+     }
+    #endif
     if(wall.w>.004&&z>0.)c=throughWall(c,p);
    }
    gl_FragColor=vec4(max(c,vec3(0.)),seen.a);
