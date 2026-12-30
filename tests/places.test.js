@@ -56,7 +56,7 @@ test('every place is complete: its pages, gifts, rumours, maps and sounds all ex
   }
   for(const m of s.marks){
    gives(m,s.id+'.'+m.id)
-   assert.ok(['talk','read','go','once','steps','count','fling','lures','sit','berries','sweat','roll','board','ring','chess','birl','hear','opens','lost'].some(k=>m[k]),s.id+'.'+m.id+' does nothing')
+   assert.ok(['talk','read','go','once','steps','count','fling','lures','sit','berries','sweat','roll','board','ring','chess','birl','hear','opens','lost','force'].some(k=>m[k]),s.id+'.'+m.id+' does nothing')
    for(const [id,n] of Object.entries(m.talk?.nodes||{})){
     const at=s.id+'.'+m.id+'/'+id
     assert.ok(n.text,at)
@@ -201,7 +201,7 @@ test('names and landmarks are entered as they are reached, and an older save is 
  const again=new World(save),u=again.add('one','Iris')
  for(const k of ['places','sights','keeps','heard','tales','maps','beasts'])assert.deepEqual(u[k],[],k)
  assert.doesNotThrow(()=>pass(again,3))
- assert.deepEqual(Object.keys(again.w.province.sites).sort(),['found','open','state'])
+ for(const k of ['found','open','state'])assert.ok(again.w.province.sites[k],k)
 })
 
 test('people talk on the first quay and in the inns, and never repeat themselves',()=>{

@@ -1,4 +1,4 @@
-import {gatePosition} from './swing.js'
+import {gatePosition,lockedDoor} from './swing.js'
 // Hand-built places outside the towns. One plan supplies the ground a player
 // stands on, the walls that stop them and whatever can be used there. The
 // server walks the same plan the renderer builds from.
@@ -216,6 +216,7 @@ export function siteBlocked(x,y,z,state){
   const p=toLocal(s,x,z),h=y-s.y
   for(const o of s.solids){
    if(h+1.7<(o.y||0)||h+.62>(o.top??3))continue
+   if(o.lock&&!lockedDoor(state,s.id,o.lock))continue
    if(o.gate&&state?.open?.[s.id+'.'+o.gate]){
     const k=gatePosition(state,s.id+'.'+o.gate)
     if(k===1)continue

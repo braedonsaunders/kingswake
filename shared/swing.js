@@ -25,3 +25,6 @@ export function gatePosition(book,key){
  if(!book?.open?.[key])return 0
  return swing(true,book.motion?.[key])
 }
+// A village store is locked while it is shut, until somebody breaks the door in.
+// The server keeps the hours; both sides read them from the same book.
+export const lockedDoor=(book,site,id)=>!!book?.shut&&!book.forced?.[site+'.'+id]

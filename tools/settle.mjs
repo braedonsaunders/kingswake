@@ -74,6 +74,7 @@ function toWorld(place,lx,lz){
 // Point-in-solid check in local site coordinates (radius = walker radius).
 function blockedLocal(site,x,z,y=0,r=.32){
  for(const o of site.solids){
+  if(o.lock)continue
   if(o.top!=null&&y>o.top-.1)continue
   if(o.y!=null&&y+1.6<o.y)continue
   if(o.r!=null){

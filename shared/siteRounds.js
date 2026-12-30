@@ -181,6 +181,7 @@ function hitsShape(o,x,z,girth){
 export function localBlocked(site,x,z,y=0,pad=.34,extra=null){
  const solids=site.solids||[]
  for(const o of solids){
+  if(o.lock)continue
   if(y+1.7<(o.y||0)||y+.62>(o.top??3))continue
   if(hitsShape(o,x,z,pad))return true
  }

@@ -3,6 +3,7 @@
 // chats, gunfire reaction and memory, swinging doors, chimney smoke, domestic
 // animals, night lamps, a running village child, and ambient village sounds.
 import {settlePeople,roleOf,personAt,hourOf,siteShaken} from '../../shared/settle/kit.js'
+import {lockedDoor} from '../../shared/swing.js'
 import {villagePoses,villageChildSpec,villageChildAt} from '../../shared/villager.js'
 import {grazeAt} from '../../shared/paddock.js'
 import {seasonAt} from '../../shared/season.js'
@@ -257,8 +258,11 @@ export function* makeSettleLife(kit,boats=[]){
    }
 
    // Swinging doors open smoothly as the player or a villager approaches.
+   const book=g.w?.province?.sites
    for(const dr of doors){
-    let near=eye&&hypot(eye.x-dr.x,eye.z-dr.z)<2.7
+    const key=s.id+'.'+dr.buildingId,shut=lockedDoor(book,s.id,dr.buildingId)
+    // Once broken in, a door hangs open until the store opens again.
+    let near=eye&&!shut&&hypot(eye.x-dr.x,eye.z-dr.z)<2.7||book?.shut&&book.forced?.[key]-g.w.time>40
     if(!near){
      for(const q of folk.all){
       if(q.group.visible&&hypot(q.o.x-dr.x,q.o.z-dr.z)<2.0){near=true;break}

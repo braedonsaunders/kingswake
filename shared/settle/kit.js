@@ -2,6 +2,7 @@
 // rooms, floors, walls, marks, finds, beasts and people through the day.
 // Both server and renderer read this same plan.
 import {room,block,from} from '../plan.js'
+import {lockedDoor} from '../swing.js'
 import {cargoNames} from '../goods.js'
 import {seasonAt} from '../season.js'
 import {weatherAt} from '../skies.js'
@@ -1192,6 +1193,11 @@ export function planPlace(rawPlace,{register=false}={}) {
    floors.push({...R.floor,_y0:.08,_b:b})
    for(const sl of R.solids)solids.push({...sl,_y0:.08,_h:sp.h,_b:b})
    rooms.push({...R.dark,_y0:R.dark.y0-by,_y1:R.dark.y1-by,_b:b})
+   if(b.type==='store'){
+    solids.push({...block(o,0,sp.d/2-.1,sp.door+.1,.24,sp.h),_y0:0,_h:sp.h,_b:b,lock:b.id})
+    const step=from(o,0,sp.d/2+.8)
+    marks.push({id:'door.'+b.id,x:step.x,z:step.z,y:by+.08,_y0:.08,_b:b,reach:1.7,label:'Closed until 7 am  ·  Break the door open',force:b.id,when:book=>lockedDoor(book,place.id,b.id)})
+   }
    if(sp.porch){
     const pm=from(o,0,sp.d/2+sp.porch/2)
     floors.push({x:pm.x,z:pm.z,a,w:sp.w,d:sp.porch,y:by+.08,_y0:.08,_b:b})

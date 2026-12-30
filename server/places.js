@@ -1,7 +1,10 @@
 import {absent} from '../shared/citizens.js'
 import {give as credit,pay as debit,reward as award} from './goods.js'
 import {placeAt,ranks} from '../shared/places.js'
-import {siteById,siteAt,reachMark,markAt,sites} from '../shared/sites.js'
+import {siteById,siteAt,reachMark,markAt,sites,toLocal} from '../shared/sites.js'
+import {buildingSpec} from '../shared/settle/kit.js'
+import {shopHours} from '../shared/shops.js'
+import {wanted} from './justice.js'
 import {newItem,initKit} from '../shared/kit.js'
 import {roadThreat} from '../shared/marches.js'
 import {herdById,roam,activeHerd,habitat,roomForAnimal} from '../shared/wildlife.js'
@@ -39,9 +42,40 @@ function reward(world,p,o){
  if(o.heal)p.hp=Math.min(100,p.hp+o.heal)
 }
 
+// Village stores lock up for the night. Nobody is locked in: whoever is inside,
+// or on the sill, keeps the door open until they have gone.
+function lockUp(world){
+ const {w}=world,book=w.province.sites
+ if(shopHours(w.time)){if(book.shut){book.shut=false;book.forced={}}return}
+ book.shut=true;const forced=book.forced??={}
+ for(const k in forced)if(forced[k]<=w.time)delete forced[k]
+ for(const p of world.active.values()){
+  const q=p.travel;if(!q||p.flight||q.aboard||q.deck)continue
+  const site=siteAt(q.x,q.z);if(!site?.settle)continue
+  const at=toLocal(site,q.x,q.z)
+  for(const o of site.solids){
+   if(!o.lock)continue
+   const {w:W,d}=buildingSpec(o._b),off=from=>{const c=Math.cos(from.a||0),n=Math.sin(from.a||0),x=at.x-from.x,z=at.z-from.z;return [Math.abs(c*x-n*z),Math.abs(n*x+c*z)]}
+   const [u,v]=off(o._b),[s,t]=off(o),k=site.id+'.'+o.lock
+   if((u<W/2&&v<d/2||s<o.w/2&&t<.2)&&!(forced[k]>w.time+12))forced[k]=Math.round(w.time+25)
+  }
+ }
+}
+const kicks=new WeakMap()
+function forceDoor(world,p,site,mark){
+ const {w}=world,book=w.province.sites,key=site.id+'.'+mark.force
+ if(!kicks.has(world))kicks.set(world,new Map())
+ const all=kicks.get(world),k=all.get(key),n=k&&w.time-k.at<20?k.n+1:1
+ all.set(key,{n,at:w.time});world.cool.set('site'+p.id,w.time+.55)
+ world.emit({type:'site',id:p.id,site:site.id,mark:mark.id,sound:'wood',n})
+ if(n<4)return world.msg(n===1?'The door holds. Hit it again.':n===2?'The frame is cracking.':'Once more.','',p.id)
+ all.delete(key);(book.forced??={})[key]=Math.round(w.time+((80-w.time%2400)+2400)%2400)
+ world.msg('The door is broken open.','',p.id);wanted(world,p,1,'burglary')
+}
 export function tickPlaces(world){
  const {w}=world
  if(Math.floor(w.time)===Math.floor(w.time-.1))return
+ lockUp(world)
  for(const p of world.active.values()){
   const q=p.travel||(p.ship?.active?p.ship:null)
   if(!q||p.hp<=0)continue
@@ -109,6 +143,7 @@ export function siteAction(world,p,a){
  world.cool.set('site'+p.id,w.time+.3)
  if(roadThreat(w,q))return fail('Not with steel drawn on you')
  if(mark.when&&!mark.when(book,isNight(w.time),w))return
+ if(mark.force)return forceDoor(world,p,site,mark)
  const known=k=>k.includes('.')?k:site.id+'.'+k
  if(mark.needs&&!p.tales.includes(mark.needs)||mark.after&&!mark.after.every(k=>book.open[known(k)]||book.found[known(k)]))return fail(mark.shut||'It will not move')
  const say=extra=>world.emit({type:'site',id:p.id,site:site.id,mark:mark.id,...extra})
