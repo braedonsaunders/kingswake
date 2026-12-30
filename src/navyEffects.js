@@ -100,31 +100,20 @@ function wreckage(root,seed,loose){
  }
 }
 
-const mud=[.41,.34,.24],froth=[.79,.81,.73]
+const mud=[.37,.32,.23],froth=[.66,.71,.65]
 const {smoothstep}=T.MathUtils
 // A hull folds the surface in on itself. A broad ring runs out, the
 // dirty water falls back and trapped air keeps coming up in little boils.
 function boil(air,q,age,rim){
- if(age<2||age>37)return
- const h=hulls[q.hull],size=clamp(h.B*.104,.55,1.36),seed=abs(q.id)
- const fall=age-21.2,late=age>19
- const pressure=late?1-smoothstep(age,25,37):smoothstep(age,2,17)*.59
- const u=cos(q.yaw),v=sin(q.yaw)
- for(let i=0;i<34;i++){
-  const a=i*2.4+seed,d=hash(i,seed),f=fall*.46-d*.67,level=rim[Math.round(a*4/Math.PI)&7].y
-  if(f>0&&f<1){
-   const r=size*(3+f*7+d*3),x=q.x+cos(a)*r,z=q.z+sin(a)*r
-   const y=level+4*f*(1-f)*(.45+size*.66)
-   air.add(SMOKE,x,y+.13,z,1.66*size,d,f,.95*(1-f),mud,0,.48)
-   air.add(WATER,x,y+.18,z,(1.13+f)*size,d,f,.46*(1-f),froth,0,.33)
-  }
-  if(i>pressure*33)continue
-  const life=(age*(.72+d*.8)+d*53)%1
-  const r=late?h.B*(.14+hash(i+1,seed)*.77)+life*1.72:h.B*.51+life
-  const along=h.L*(late?.15:.36)*sin(i*6.4)
-  const x=q.x+cos(a)*r-v*along,z=q.z+sin(a)*r+u*along
-  air.add(WATER,x,level+.17,z,(.54+life*.84)*size,d,life,.88*sin(life*Math.PI),froth,0,late?.23:.52)
-  if(late&&life<.52)air.add(WATER,x,level+.26+sin(life*6)*.23,z,.124+d*.18,d,life,.88,froth,0,.93)
+ const size=clamp(hulls[q.hull].B*.104,.55,1.36),seed=abs(q.id)
+ for(let i=0;i<48;i++){
+  const a=i*2.4+seed,d=hash(i,seed),f=(age-21.2)*.54-d*.87
+  if(f<=0||f>=1)continue
+  const level=rim[Math.round(a*4/Math.PI)&7].y
+  const r=size*(3+f*7+d*3),x=q.x+cos(a)*r,z=q.z+sin(a)*r
+  const y=level+4*f*(1-f)*(.18+size*.49)
+  air.add(SMOKE,x,y,z,1.36*size,d,f,.59*(1-f),mud,0,.42)
+  air.add(SMOKE,x,y+.13,z,.92*size,d,f,.43*(1-f),froth,0,.55)
  }
 }
 
@@ -142,7 +131,7 @@ function afloat(point,wave,x,z,t){
 
 // Both the helm and the shore see the same floating timber. Keep this
 // separate from the gun smoke so looking out from a pier needs no guns.
-export function wreckField(scene,wave,shipAt){
+export function wreckField(scene,wave,shipAt,wash){
  const pieces=new Map(),from=new T.Vector3(),to=new T.Vector3()
  let air
  return (fleet,eye,now,t)=>{
@@ -159,7 +148,8 @@ export function wreckField(scene,wave,shipAt){
     w.position.set(p.x,0,p.z)
    }
    w.visible=true
-   if(age<37&&p.hull){
+   if(p.hull&&age<40)wash?.(p,age,hulls[p.hull])
+   if(p.hull&&age>=21&&age<27){
     if(!air){air=vapour(420);scene.add(air.mesh)}
     if(!foam){air.begin();foam=true}
     const rim=w.userData.rim??=Array.from({length:8},(_,i)=>{
