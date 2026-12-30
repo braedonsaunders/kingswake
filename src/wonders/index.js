@@ -40,6 +40,8 @@ import {escarpmentTower,escarpmentYard,escarpmentSignalShack} from './escarpment
 import {snowPloughBarn,snowPloughYard,depotWarmingOffice} from './snowPloughDepot.js'
 import {mileZeroQuarryDerrick,mileZeroQuarryShed,mileZeroQuarryYard,distantMileZeroQuarry} from './mileZeroQuarry.js'
 import {veuveTrestleAbutment,veuveFlagmanBox,veuveTrestleYard,distantVeuveTrestle} from './veuveTrestle.js'
+import {tollArchMonument,tollArchAlcove,tollArchYard,distantTollArch} from './tollArch.js'
+import {mooseVanityMirror,greatPotholeMonument,honestyPieSafe,overlyHonestFingerpost,wirelessOttawaPhone,bearProofMailbox,fenceGateNoFence} from './northFinds.js'
 import {registerBuilding,registerProp} from '../settle/registry.js'
 import {doors,oddThings,wonderHeight,inDays} from '../../shared/wonders.js'
 import {gatePosition} from '../../shared/swing.js'
@@ -517,10 +519,15 @@ registerProp('mile-zero-quarry-yard',mileZeroQuarryYard)
 registerBuilding('veuve-trestle-abutment',veuveTrestleAbutment)
 registerBuilding('veuve-flagman-box',veuveFlagmanBox)
 registerProp('veuve-trestle-yard',veuveTrestleYard)
+registerBuilding('toll-arch-monument',tollArchMonument)
+registerBuilding('toll-arch-alcove',tollArchAlcove)
+registerProp('toll-arch-yard',tollArchYard)
 const models={
  'net-drying-reels':reels,'butter-churn-stump':churn,'tallow-dipping-rack':candles,
  'barber-stump':barberStump,'choir-shell':choirShell,'pike-notch-post':pikeNotchPost,
  'ox-collar-post':oxCollarPost,'snow-gauge-mast':snowGaugeMast,'shoal-beacon-lens':shoalBeaconLens,
+ 'moose-vanity-mirror':mooseVanityMirror,'great-pothole-monument':greatPotholeMonument,'honesty-pie-safe':honestyPieSafe,
+ 'overly-honest-fingerpost':overlyHonestFingerpost,'wireless-ottawa-phone':wirelessOttawaPhone,'bear-proof-mailbox':bearProofMailbox,'fence-gate-no-fence':fenceGateNoFence,
  'rail-anvil-forge':railAnvilForge,'south-shingle-horse':shingleHorse,'sleigh-runners':sleighRunners,
  'whirlpool-keg':whirlpoolKeg,'quitting-watch-rock':quittingWatchRock,'portage-stilt-rack':portageStiltRack,'leaning-table-rock':leaningTableRock,'iron-rung-outcrop':ironRungOutcrop,'copper-wash-boiler':copperWashBoiler,
  'root-cellar':rootCellar,'maple-arch-kettle':mapleArchKettle,'bush-cider-press':bushCiderPress,'eel-weir-creel':eelWeirCreel,'blueberry-barren-ledge':blueberryBarrenLedge,
@@ -544,6 +551,7 @@ for(const name of Object.keys(models))registerProp(name,(kit,pr)=>model(kit.b,ki
 export function distantWonders(b,s){
  distantMileZeroQuarry(b,s)
  distantVeuveTrestle(b,s)
+ distantTollArch(b,s)
  for(const pr of s.settle.props||[]){
   if(pr.days)continue
   if(pr.custom==='doors')field(b,s,pr,true)

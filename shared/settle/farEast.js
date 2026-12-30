@@ -4293,5 +4293,82 @@ export default [
      ]
     }}
   ]
+ },
+ {id:'highway-69-toll-arch',size:'cluster',kind:'Granite toll-arch and weighbridge',on:'road',
+  name:'The Stone Toll-Arch & Gravity-Wagon Scale',x:40569,z:18144,yaw:-2.763,r:32,
+  text:'A towering coursed granite bridge-toll arch straddles a gravel weigh-lane beside Highway 534 with a striped wooden boom, a creaking oak weighbridge counterbalanced by a chained one-ton test boulder, and a dry-stone weigh-alcove still collecting a penny for a bridge moved ten miles south in 1904.',
+  sight:[[0,10,16],[0,-10,14],[8,8,14],[-8,4,14]],
+  beacons:[{x:0,z:-2.5,y:7.6,colour:0xffb858,size:2.0,night:true,far:true}],
+  buildings:[
+   {id:'arch',type:'depot',custom:'toll-arch-monument',x:0,z:-2.5,a:0,w:8.6,d:3.4,h:7.4,name:'County Bridge Toll-Arch & Scale',paint:0xb9aca1,seed:191,open:false,yard:false},
+   {id:'alcove',type:'hut',custom:'toll-arch-alcove',x:-7.8,z:2.2,a:1.5708,w:4.6,d:4.2,h:2.65,name:'Dry-Stone Toll-Keeper’s Alcove',paint:0xb4a79c,seed:192,open:true}
+  ],
+  props:[
+   {id:'yard',type:'table',custom:'toll-arch-yard',x:0,z:0,a:0,fixed:true},
+   {id:'bench',type:'bench',x:4.8,z:2.2,a:-1.1},
+   {type:'lantern',x:-6.2,z:5.8,a:0},
+   {type:'lantern',x:4.4,z:4.2,a:0},
+   {type:'hitch',x:8.2,z:4.6,a:-.3}
+  ],
+  paths:[
+   [0,14,0,-10,3.2],
+   [-5.5,2.2,0,2.2,1.8],
+   [-4.4,4.6,0,4.6,1.5],
+   [6.8,7.8,2.0,8.2,1.6]
+  ],
+  finds:[
+   {id:'unissued-toll-tokens',x:-8.2,z:0.9,y:1.25,label:'Check behind Drawer 1904 in the toll-token cabinet',
+    text:'Behind twenty-four cubbies of untouched brass penny-toll tokens sit four silver crowns, a waxed brass plumb weight, and a neatly folded receipt marked PAID IN FULL (NO BRIDGE).',
+    give:{gold:4,tools:1,oil:1}}
+  ],
+  doings:[
+   {id:'weigh-yourself',do:'measure',x:0,z:-2.5,reach:3.6,sound:'bell',shared:true,flag:'highway-69-toll-arch.weigh',
+    label:'Step onto the oak gravity-wagon weighbridge',
+    lines:[
+     'Oak planks groan under your boots as the overhead iron balance beam tips, the chained one-ton test boulder swings softly off the east pier, and the brass toll bell clangs once over the empty highway.',
+     'The iron pointer settles squarely on TWO HUNDREDWEIGHT AND CHANGE, ONE PENNY OWING FOR A BRIDGE TEN MILES SOUTH.'
+    ],
+    rain:'Rainwater streams off the chained one-ton test boulder while the wet oak weighbridge dips with a muffled groan and a clear brass clang.',
+    winter:'Frost snaps off the balance-beam pivot while the one-ton granite counterweight rocks gently through the drifting snow.'},
+   {id:'drop-toll-boom',do:'signal',x:-2.15,z:-0.85,reach:3.4,sound:'bell',shared:true,flag:'highway-69-toll-arch.boom',
+    label:'Crank the red-and-white striped toll boom',
+    lines:[
+     'Cast-iron counterweight gears click briskly as the striped wooden boom drops level across the gravel weigh-lane, holding back zero wagons with full county authority.',
+     'Far up the empty stretch of Highway 534, a crow declines to pay the penny and flies straight over the granite keystone.'
+    ]},
+   {id:'read-toll-ledger',do:'read',x:-4.4,z:4.6,reach:3.2,
+    label:'Read the Highway 534 chalk toll ledger',
+    lines:[
+     'Neat white chalk totals the entire season: WAGONS TOLLED THIS YEAR: 2 (BOTH WERE ME). LAST ACTUAL BRIDGE CROSSING: MAY 1904.',
+     'Below it in careful capitals: STEP ON THE WEIGHBRIDGE TO RING THE BELL.'
+    ]},
+   {id:'test-boot-scale',do:'measure',x:-6.6,z:2.5,reach:3.0,sound:'bell',shared:true,flag:'highway-69-toll-arch.boot-scale',
+    label:'Weigh your boots in the hanging brass alcove pan',
+    lines:[
+     'Three brass chains chime as the giant hanging scale-pan dips under your pack, wobbles twice, and settles to the nearest half-ounce of wet Nipissing mud.',
+     'The framed 1904 Bridge Tariff beside the stone wall certifies that heavy boots are weighed free of charge.'
+    ]}
+  ]
+ },
+ {id:'hwy534-shortcut-gate',size:'stop',kind:'Fenceless highway gate',on:'road',
+  name:'The Fence Gate With No Fence',x:38700,z:19076,yaw:-2.845,r:16,
+  text:'Two monumental coursed granite pillars hold a freshly painted five-bar white farm gate standing utterly alone in open grass beside Highway 534, with not one inch of fence attached to either side.',
+  props:[
+   {id:'gate',type:'sign',custom:'fence-gate-no-fence',x:0,z:0,a:0}
+  ],
+  paths:[[0,6,0,-4,1.6]],
+  finds:[
+   {id:'fenceless-cowbell',x:1.4,z:0.2,y:.9,label:'Check the brass cowbell hung on the gate latch',
+    text:'Tucked inside the dangling brass cowbell are two copper road coins, a brass tripbell, and a pencil note: THANK YOU FOR SHUTTING THE GATE.',
+    give:{gold:2,tripbell:1}}
+  ],
+  doings:[
+   {id:'swing-fenceless-gate',do:'signal',x:0,z:0.8,reach:3.4,sound:'wood',shared:true,flag:'hwy534-shortcut-gate.swing',
+    label:'Unlatch and swing the gate with no fence',
+    lines:[
+     'Iron strap hinges creak dutifully as the five-bar white gate swings wide across nothing at all while open meadow stretches unbroken to both sides.',
+     'The enamel sign reminds you firmly: KEEP GATE SHUT AT ALL TIMES. CATTLE WILL NOT WALK AROUND IT (WE ASKED THEM POLITELY).'
+    ]}
+  ]
  }
 ]
