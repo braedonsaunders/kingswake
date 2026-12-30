@@ -85,7 +85,7 @@ export function advance(a,others,feet,w,dt){
    room=gap;slower=gap<21&&(o.v||0)<speed-.7&&cos(o.yaw-v.yaw)>.72
   }
  }
- if(!v.bridge&&!ahead.bridge&&j.road<47&&clear&&slower&&v.end>45)a.pass=w.time+5
+ if(!v.bridge&&!ahead.bridge&&(j.road<47||j.road>=52)&&clear&&slower&&v.end>45)a.pass=w.time+5
  if(!clear||v.bridge||ahead.bridge)a.pass=0
  const lane=a.pass>w.time?-1:shy?v.kind==='walk'?1.75:1.28:1
  for(const o of feet){
