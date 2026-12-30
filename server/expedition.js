@@ -36,7 +36,9 @@ import {digHoard} from './drift.js'
 import {inside,distance,plans,goods,reach,spoilFor,strokes,miningGrade,structureCollision,underMallet} from '../shared/rules.js'
 import {beside} from './rejoin.js'
 import {deepVein,mineralsBelow,layerAt,deepFinds,deposit,seamDelay} from '../shared/resources.js'
-import {digCheck,checkStroke} from '../shared/digging.js'
+import {probe} from '../shared/mineChambers.js'
+import {worked,opening} from '../shared/earthArchive.js'
+import {digCheck,checkStroke,ARCHIVE_LIMIT} from '../shared/digging.js'
 import {found,tended,finishing} from './holds.js'
 import {reserveAt} from '../shared/reserves.js'
 import {partOf,holdAt,whereIs} from '../shared/holds.js'
@@ -49,7 +51,7 @@ import {leaveSkiff,rideSkiff} from './skiffs.js'
 import {harbour,planks} from '../shared/harbours.js'
 import {clearSpot} from '../shared/unstuck.js'
 
-const atlasFull=(chart,e)=>chart.map.get(Math.floor(e.x/16)+Math.floor(e.z/16)*16384)?.length>440
+const atlasFull=(chart,e)=>chart.map.get(Math.floor(e.x/16)+Math.floor(e.z/16)*16384)?.filter(o=>!o.chamber).length>440
 const hinted=new WeakMap()
 // Fill a row across the pier before putting anybody behind another person.
 function pierSpace(world,p,town,at){
@@ -261,11 +263,11 @@ export function expedition(world,p,a){
   if(b.kind==='camp'&&!have(p,site.cost))return notify('Two timber for the fire. Fell a tree first.')
   if(site.cut){
    const cuts=grading(b,site,chart)
-   if(world.earth.length+cuts.length>32768||cuts.some(e=>atlasFull(chart,e)))return notify('This ground has been dug over too often. Build a little to one side.')
+   if(worked(world.earth)+cuts.length>ARCHIVE_LIMIT||cuts.some(e=>atlasFull(chart,e)))return notify('This ground has been dug over too often. Build a little to one side.')
    for(const e of cuts){
     stampGround(chart,e)
     chart.apply(e);world.earth.push(e)
-    world.emit({type:'earth',e,index:world.earth.length,id:p.id})
+    world.emit({type:'earth',e,index:world.earth.length,worked:worked(world.earth),id:p.id})
    }
    delete site.cut
   }
@@ -411,7 +413,7 @@ function workShore(world,p,a,notify){
   const fill=k==='shovel'&&a.fill===true,width=k==='shovel'?a.width:undefined
   const level=k==='shovel'&&Number.isFinite(a.level)&&Math.abs(a.level-q.y)<40?Math.round(a.level*100)/100:undefined
   const skill=p.skills.mining
-  const check=digCheck({atlas,v,q,tool:k,stroke,width,level,skill,fill,earthCount:world.earth.length,people:[...world.active.values()],me:p.id})
+  const check=digCheck({atlas,v,q,tool:k,stroke,width,level,skill,fill,earthCount:worked(world.earth),people:[...world.active.values()],me:p.id})
   if(!check.ok)return void(check.notice&&notify(check.notice))
   const {hit}=check
   if(fill)return cutEarth(world,p,hit)
@@ -496,11 +498,14 @@ export function learn(world,p,k){
 }
 function cutEarth(world,p,hit){
  const {atlas,earth}=world
+ const v=world.w.province,start=earth.length,room=probe(atlas,v,hit)
  const add=e=>{
   stampGround(atlas,e)
   atlas.apply(e);earth.push(e)
-  if(floodCut(atlas,earth,world.w.province,e,p.id))world.msg('Water seeping in · Fit a plank dam or get out','',p.id)
-  world.emit({type:'earth',e,index:earth.length,id:p.id})
+  if(!room?.cuts){
+   if(floodCut(atlas,earth,v,e,p.id))world.msg('Water seeping in · Fit a plank dam or get out','',p.id)
+   world.emit({type:'earth',e,index:earth.length,worked:worked(earth),id:p.id})
+  }
  }
  if(hit.fill)return add(hit)
  const {x,z}=hit,y=strokeLow(hit),depth=atlas.source.height(x,z)-y
@@ -525,14 +530,22 @@ function cutEarth(world,p,hit){
  p.skills.mining++
  add(hit)
  if(depth<8)digHoard(world,p,hit)
- // A few folds in deep rock open into small, dry pockets. The shaft
- // bottom stays level and the same protections apply to the whole void.
- if(depth<28||hit.box||hit.hi!==undefined||Math.sin(x*.53+z*.49+y*.17)<.997)return
- const pocket={x:x+1.5,y:hit.y+.9,z:z-.7,r:2.15}
- if(!atlas.solid(pocket.x,pocket.y,pocket.z))return
- if(!checkStroke({atlas,v:world.w.province,hit:pocket,earthCount:earth.length,people:[...world.active.values()]}).ok)return
- add(pocket)
- world.msg('A hollow in the rock','',p.id)
+ if(room?.hint){
+  world.msg(room.hint,'knock',p.id)
+ }else if(room?.cuts){
+  for(const e of room.cuts)add(e)
+  const mine=v.mine??={leaks:[],pools:[],pumps:[]}
+  if(room.district)(mine.books??={})[room.district]=true
+  // Water already in a sump sits below its lip. Do not pour a whole
+  // lake into a lower gallery on a first encounter.
+  floodCut(atlas,earth,v,hit,p.id)
+  if(room.water!==null)mine.pools.push({sump:true,runs:[start+1,earth.length-1],floor:Math.min(...room.cuts.map(strokeLow)),level:room.water})
+  world.emit(opening(earth,start))
+  for(const u of world.active.values()){
+   const q=u.travel
+   if(q&&Math.hypot(q.x-room.x,q.y-room.y,q.z-room.z)<14)world.msg(room.notice,'page',u.id)
+  }
+ }
 }
 
 const nearBlast=(p,h,r)=>p.travel&&Math.hypot(p.travel.x-h.x,p.travel.y+1-h.y,p.travel.z-h.z)<r
@@ -543,7 +556,7 @@ function fuses(world,v){
   if(p&&world.w.time<at)continue
   v.fuses.splice(i,1)
   if(!p)continue
-  const check=checkStroke({atlas,v,hit,earthCount:earth.length,people})
+  const check=checkStroke({atlas,v,hit,earthCount:worked(earth),people})
   if(!check.ok||people.some(u=>nearBlast(u,hit,6))||!pay(p,{powder:1})){
    world.msg(check.notice||'Fuse out · Keep everyone 6 m clear and carry powder','',id)
    continue

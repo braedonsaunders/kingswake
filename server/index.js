@@ -119,7 +119,7 @@ function load(){
  const broadcast=m=>{
   const str=JSON.stringify(m)
   for(const c of clients)if(!m.only||m.only===c.p.id){
-   if(m.type==='earth'&&!c.ground.includes(m.e))continue
+   if((m.type==='earth'||m.type==='earthPage'&&m.append)&&!c.ground.includes(m.e))continue
    if(m.only&&m.travel)groundAhead(c)
    // Somebody has been put somewhere. What their page says about where they
    // are does not count until it has heard so.

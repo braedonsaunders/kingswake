@@ -4,6 +4,7 @@ import {Mason,brass,pigments,tau} from './portsMason.js'
 import {lathe,hash} from './timbers.js'
 import {mineSurface,seep,wetLine,castIron} from './webgpu/mineRock.js'
 import {trackDistance} from '../shared/mineWorks.js'
+import {chambers} from './mineChambers.js'
 import {inPool} from '../shared/mineWater.js'
 import {square,strokeLow,strokeHigh} from '../shared/lakeside.js'
 import {eyes} from '../shared/posture.js'
@@ -264,7 +265,7 @@ function pumpModel(steam){
 // The lake surface stays above the roof. Only cuts intersecting a
 // connected pool get a patch of water, clipped by the rock itself.
 export function mineWorks(scene,chart){
- const group=new T.Group(),mat=mineSurface()
+ const group=new T.Group(),mat=mineSurface(),rooms=chambers(scene,chart)
  group.userData.mineKeep=true
  scene.add(group)
  const pools=new T.InstancedMesh(new T.CircleGeometry(1,28).rotateX(-Math.PI/2),mat,512)
@@ -290,10 +291,12 @@ export function mineWorks(scene,chart){
  return (mine,eye,time,light)=>{
   group.visible=false
   seep.value.w=wetLine.value.w=0
+  rooms(eye)
   if(!mine||eye.y>14)return
   const near=o=>Math.hypot(o.x-eye.x,o.y-eye.y,o.z-eye.z)<16
   for(const mesh of shapes)mesh.count=0
   mat.kw.clock.value=time
+  mat.kw.spring.value.w=0
   mat.kw.lamp.value.set(light.position.x,light.position.y,light.position.z,light.intensity)
   const walls=[]
   const seen=new Set()
@@ -305,7 +308,14 @@ export function mineWorks(scene,chart){
     seen.add(e)
     for(const pool of mine.pools){
      const y=pool.level
+     if((e.discovery==='pool'||e.discovery==='river')&&Math.abs(y-eye.y)<8&&inPool(pool,chart.cutId(e)))mat.kw.spring.value.set(e.x,y,e.z,e.discovery==='river'?2:1)
      if(y<=pool.floor+.005||y<=strokeLow(e)||y>=strokeHigh(e)||Math.abs(y-eye.y)>14||!inPool(pool,chart.cutId(e)))continue
+     if(e.discovery==='river'){
+      for(let j=0;j<36;j++){
+       const dz=(time*1.1+hash(j)*8)%8-4,dx=.63*Math.sin(dz/1.74)+1.3*(hash(17,j)-.5)
+       put(spray,e.x+dx,y+.004,e.z+dz,.012,.006,.024+hash(j,4)*.054)
+      }
+     }
      const r=e.box|| (e.hi===undefined?Math.sqrt(Math.max(0,e.r**2-(y-e.y)**2)):e.r)
      const d=Math.hypot(e.x-eye.x,e.z-eye.z,y-eye.y)
      walls.push({x:e.x,z:e.z,y,hi:strokeHigh(e),r,d})
