@@ -774,8 +774,8 @@ export function shipCabin(root,b,s,palette,lights=[]){
  const cut=z+run+.18
  if(low){
   const rise=top+.13-H
-  for(const a of [L-.05,R+.05])b.box('oak',oak,a,H-.05,(z+cut)/2,.095,rise+.05,cut-z)
-  panel(L-.09,R+.09,H-.05,top+.13,cut)
+  for(const a of [L-.05,R+.05])b.box('oak',oak,a,ceiling,(z+cut)/2,.104,rise+.1,cut-z)
+  panel(L-.09,R+.09,ceiling,top+.13,cut)
   b.box('oak',walnut,x,top+.13,(z+cut)/2,w*2+.29,.08,cut-z+.24)
   for(const a of [L,R])b.box('brass',gilt,a,top+.21,(z+cut)/2,.045,.025,cut-z+.16)
  }
@@ -826,10 +826,11 @@ export function shipCabin(root,b,s,palette,lights=[]){
    b.box('oak',walnut,l,floor,a,.105,ceiling-floor,.1)
    for(const h of [.1,.97])b.beam('oak',maple,[l*.974,floor+h,a],[r*.974,floor+h,d],.07,.065)
   }
-  if(!low||a>cut){
+  if(!low||a>=cut){
    b.box('oak',walnut,0,ceiling-.082,a,A*2,.19,.116)
    b.box('plain',cream,0,ceiling,(a+d)/2,2*A,.074,d-a)
   }else{
+   if(d>cut)b.box('plain',cream,x,ceiling,(cut+d)/2,w*2,.074,d-cut)
    for(const [l,r] of [[-A,L],[R,A]])if(r>l)b.box('plain',cream,(l+r)/2,ceiling,(a+d)/2,r-l,.074,d-a)
   }
  }
@@ -1073,6 +1074,17 @@ export function companionway(root,b,s,palette,deck){
     stove.put('bucket',-.98,0,0,0,.85)
    }
   }
+  if(s.hull==='brig'||s.hull==='gunscow'){
+   const arms=m.at(0,y,fore+.093)
+   arms.box('oak',walnut,0,.351,0,1.66,1.367,.058)
+   arms.box('plain',0x792824,0,.405,.029,1.554,1.263,.024)
+   for(const e of [-1,1]){
+    arms.put('sabre',e*.555,.472,.072,-.07,1.42,null,0,e*.921)
+    arms.put('shiplamp',e*.963,1.157,.141,0,.913)
+    arms.box('oak',maple,e*.963,1.109,.08,.239,.048,.288)
+   }
+   arms.put('shield',0,.552,.132,0,.644)
+  }
   if(hulls[s.hull].kind==='war'&&d>4){
    const rack=m.at(w-.37,y,aft-1.05,-Math.PI/2)
    rack.box('plain',0x642e2a,0,.88,-.17,1.7,.55,.085)
@@ -1147,9 +1159,13 @@ export function companionway(root,b,s,palette,deck){
   }
   let i=0
   const war=hulls[s.hull].kind==='war'
-  const stop=a.rooms.length?fore+9.41:aft-(war?2.38:.39)
+  // On the two short gunboats the magazine fills the entire starboard
+  // side after the mess. Stow freight to port, beyond the hammock.
+  const port=war&&aft-fore<5
+  const stop=a.rooms.length?fore+9.41:aft-(port?1.53:war?2.38:.41)
+  const side=port?-1:1
   const roof=hulls[s.hull].H-.114
-  for(let v=a.rooms.length?fore+7.29:fore+(w>1.23?2.797:1.28);v<stop&&i<cargo.length;v+=.86){
+  for(let v=fore+(a.rooms.length?7.29:port?2.59:w>1.23?2.797:1.28);v<stop&&i<cargo.length;v+=.86){
    if(a.screens.some(z=>Math.abs(z-v)<.438))continue
    // The lamps hang half a metre below the beams.
    const lamp=fore+.86+3.2*Math.round((v-fore-.86)/3.2)
@@ -1160,14 +1176,14 @@ export function companionway(root,b,s,palette,deck){
     const {name,scale,low,high}=cargo[i]
     const base=at+(at>y?.041:0)
     if(base+high-low>limit)break
-    if(base>y)m.box('oak',maple,u,at,v,bay,.041,.783)
-    m.put(name,u,base-low,v,0,scale)
+    if(base>y)m.box('oak',maple,side*u,at,v,bay,.041,.783)
+    m.put(name,side*u,base-low,v,0,scale)
     at=base+high-low
     i++
    }
    if(at>y)for(const e of [-1,1]){
-    m.box('oak',walnut,u-bay*.5,y,v+e*.376,.038,at-y,.048)
-    m.beam('oak',maple,[u-bay*.5,at,v+e*.376],[w-.044,at,v+e*.376],.041)
+    m.box('oak',walnut,side*(u-bay*.5),y,v+e*.376,.038,at-y,.048)
+    m.beam('oak',maple,[side*(u-bay*.5),at,v+e*.376],[side*(w-.044),at,v+e*.376],.041)
    }
   }
   if(i){freight=m.finish(palette);room.add(freight)}
