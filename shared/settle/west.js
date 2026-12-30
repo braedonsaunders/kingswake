@@ -2473,7 +2473,7 @@ export default [
   text:'Three nail-punched biscuit tins hang from a leaning cedar post beside the north-west road, ringing gently in the lake breeze like a trapper’s wind-chime.',
   buildings:[],
   props:[
-   {type:'sign',x:-2,z:2,a:.1},
+   {type:'sign',custom:'tin-can-milepost',x:-2,z:2,a:.1},
    {type:'stump',x:-3,z:-2,a:0},
    {type:'stones',x:3,z:-1,a:.4},
    {type:'crates',x:1,z:-2,a:.2},
@@ -2504,7 +2504,7 @@ export default [
   text:'A driftwood bench faces the open north bay from a flat shelf of red granite, with a final nail-punched biscuit tin wired tight beneath the seat planks.',
   buildings:[],
   props:[
-   {type:'bench',x:0,z:0,a:0},
+   {type:'bench',custom:'tincan-point-bench',x:0,z:0,a:0},
    {type:'stones',x:-4,z:2,a:.2},
    {type:'canoe',x:5,z:6,a:-.4},
    {type:'lantern',x:3,z:-2,a:0}
