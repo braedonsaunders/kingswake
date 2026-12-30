@@ -8,6 +8,12 @@
 // route([[0,0],[3,4]],1.2,-1) returns a pose. Phase and stride are metres.
 // Use stand, queue, orbit, dancePair, seat or workCycle for the other jobs.
 // Leave reactions, clearance, contact, conversation and drawing to the drivers.
+import {postCasts} from './postPeople.js'
+import {floatingPose} from './floatingDeck.js'
+import {campCasts,castaways} from './campCasts.js'
+import {airPeople} from './airPeople.js'
+import {packetCasts} from './packetPeople.js'
+import {cityCasts} from './cityPopulation.js'
 import {streetTime,stopped} from './rounds.js'
 import {yardCasts} from './yardCasts.js'
 import {deckCasts} from './deckCasts.js'
@@ -21,8 +27,8 @@ const {cos,sin,hypot,floor,PI,atan2}=Math
 const grid=new Map(),cell=192,index=(i,j)=>i+j*4096
 export const casts=[]
 const keys=new Set()
-export function cast({id,x,z,r=30,yaw=0,y=0,people,pose=stand,site,prepare,village}){
- const c={id,x,z,r,yaw,y,site,people,pose,prepare,village,c:cos(yaw),s:sin(yaw)}
+export function cast({id,x,z,r=30,yaw=0,y=0,people,pose=stand,site,prepare,village,deck,active,roster}){
+ const c={id,x,z,r,yaw,y,site,people,pose,prepare,village,deck,active,roster,c:cos(yaw),s:sin(yaw)}
  for(const p of people){
   const key=id+'.'+p.id
   if(!id||p.id==null||keys.has(key))throw Error('Invalid population key '+key)
@@ -36,11 +42,16 @@ export function cast({id,x,z,r=30,yaw=0,y=0,people,pose=stand,site,prepare,villa
  }
  return c
 }
+const air={id:'aloft',x:0,y:0,z:0,yaw:0,c:1,s:0,people:[],
+ roster:(w,atlas,q,reach,players)=>airPeople(w,players,q,reach),
+ pose(p,t,o){Object.assign(o,p.at);return true}}
+const rescue={...air,id:'rescue',roster:(w,atlas,q,reach)=>castaways(w,q,reach)}
 export function castsNear(atlas,{x,z},reach=150,w){
  const out=[]
  for(let i=floor((x-reach)/cell);i<=floor((x+reach)/cell);i++)for(let j=floor((z-reach)/cell);j<=floor((z+reach)/cell);j++){
   const list=grid.get(index(i,j))
   if(list)for(const c of list)if(!out.includes(c)&&hypot(x-c.x,z-c.z)<=c.r+reach){
+   if(c.active&&w&&!c.active(w))continue
    if(c.site?.crawler&&w){
     const f=floatPose(c.site,w.time,w.province?.sites?.state)
     if(hypot(x-f.x,z-f.z)>reach+80)continue
@@ -48,6 +59,7 @@ export function castsNear(atlas,{x,z},reach=150,w){
    out.push(c)
   }
  }
+ if(w){out.push(air);if(w.province?.damageAtSea)out.push(rescue)}
  return out
 }
 // The same final placement on either side of the wire. Never modify a plan.
@@ -62,9 +74,9 @@ export function worldPose(c,p,w,atlas,o={},players,plan){
  const law=w.province?.justice,hold=stopped(law,p.key,w.time)
  if(c.pose(p,streetTime(law,p.key,w.time),o)===false)return false
  const {x,z}=o
- if(c.site?.settle?.floating){
+ if(c.deck||c.site?.settle?.floating){
   // Match the deck's YXZ rotation, including the heave at the outer rail.
-  const f=floatPose(c.site,w.time,w.province?.sites?.state),h=o.y||0
+  const f=c.deck?floatingPose(c.deck,w.time):floatPose(c.site,w.time,w.province?.sites?.state),h=o.y||0
   const u=cos(f.roll)*x-sin(f.roll)*h,v=sin(f.roll)*x+cos(f.roll)*h
   const a=cos(f.pitch)*z+sin(f.pitch)*v
   o.x=f.x+cos(f.yaw)*u-sin(f.yaw)*a;o.z=f.z+sin(f.yaw)*u+cos(f.yaw)*a
@@ -82,7 +94,7 @@ export function worldPose(c,p,w,atlas,o={},players,plan){
   o.x=f.ox+f.x+dx*u;o.z=f.oz+f.z+dz*u
   o.a=u?atan2(-dx,-dz):f.a;o.clip=u?'walk':f.clip;o.run=u?hypot(dx,dz)*u:f.run;o.prop=null
  }else if(players&&p.yield!==false&&o.clip!=='sit'){
-  for(const q of players)stepAside(o,q.travel||q,p.seed,1.3)
+  for(const q of players)if(!q.flight)stepAside(o,q.travel||q,p.seed,1.3)
  }
  if(o.y===undefined){
   if(o.x!==o.gx||o.z!==o.gz||o.chart!==atlas){
@@ -105,21 +117,25 @@ cast({...fair,site:fair,people:fairWatch().map(p=>{
   name:fortune?'Madame Celeste':undefined,saved:fortune,walk:p.booth==='cider'?false:p.walk,yield:!['barker','music'].includes(p.job),detail:2}
 }),pose:fairLife})
 
+postCasts(cast)
+campCasts(cast)
+packetCasts(cast)
+cityCasts(cast)
 yardCasts(siteById,cast)
 deckCasts(siteById,cast)
 villageCasts(sites,cast)
 
 export function castPeople(world,q,reach=210,villagesOnly=false){
- const {atlas,w}=world,players=[...world.active?.values()||[]].filter(p=>p.travel&&!p.soar)
+ const {atlas,w}=world,players=[...world.active?.values()||[]].filter(p=>(p.travel||p.flight)&&!p.soar)
  const out=[]
  for(const c of castsNear(atlas,q,reach,w)){
   if(villagesOnly&&!c.village)continue
   const plan=c.prepare?.(w,atlas,players)
-  for(const p of c.people){
+  for(const p of c.roster?.(w,atlas,q,reach,players)??c.people){
    const o=worldPose(c,p,w,atlas,{},players,plan)
    if(!o||hypot(o.x-q.x,o.z-q.z)>reach)continue
    out.push({x:o.x,y:o.y,z:o.z,angle:o.a,key:p.key,name:p.name,seed:p.seed,as:p.as,
-    size:p.size,role:p.role,kid:child(p),saved:p.saved,friend:p.friend,walk:p.walk!==false,cast:true,mobile:!!c.site?.settle?.floating||p.id==='ferryman'})
+    size:p.size,role:p.role,kid:child(p),saved:p.saved,friend:p.friend,walk:p.walk!==false,cast:true,mobile:p.mobile||!!c.site?.settle?.floating||p.id==='ferryman'})
   }
  }
  return out

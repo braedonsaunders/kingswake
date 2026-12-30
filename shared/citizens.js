@@ -21,6 +21,7 @@ export function reactionAt(w,key){
   return {ox:c.ox,oz:c.oz,x:c.dx*u,z:c.dz*u,returning:back,
    a:clip==='run'?Math.atan2(-c.dx,-c.dz):c.face,clip,run:clip==='run'?step:t}
  }
+ if(!c.dx&&!c.dz)return {x:0,z:0,a:c.face||0,clip:t<.35?'gaze':'crouch',run:t}
  const u=Math.min(1,Math.max(0,(t-.35)/1.9),(c.alarm-w.time)/3)
  return {x:c.dx*u,z:c.dz*u,a:Math.atan2(-c.dx,-c.dz)+(t>4?Math.PI:0),clip:t<.35?'gaze':t<2.25?'run':t>4?'walk':'idle',run:t}
 }

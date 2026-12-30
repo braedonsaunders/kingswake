@@ -1072,7 +1072,7 @@ export async function crossing(g,view,api){
    g.safe('navy',()=>navy.update(dt,env.camera))
    return
   }
-  seaView(env.scene,g.p.air||g.walker||g.p.ship,g.w.fleet,g.w.time,g.towns?.throng,g.sound)
+  seaView(env.scene,g.p.air||g.walker||g.p.ship,g.w.fleet,g.w.time,g.population,g.sound)
   drawLoot()
   if(g.w.province.piles.length||bundles.size)drawPiles()
   if(g.walker){
