@@ -27,6 +27,9 @@ export function lakeMotion(chart,quality,u,fft){
    sea=field.sample(x,z)
    sea.x=x;sea.z=z
    sea.depth=max(1.25,chart.sounding?.(x,z)||-chart.height(x,z))
+   // In a developed sea the most energetic crests are further apart
+   // than the mean crossing period. Keep short, steep chop in the bays.
+   sea.period*=1+.18*smoothstep(sea.height,.69,1.6)
    // Normalize to a metre. Each vertex and each hull sample supplies
    // its own significant height, including in the lee of an island.
    const short=min(.44,fft.shortHeight/max(.001,sea.height))

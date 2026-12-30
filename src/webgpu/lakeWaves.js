@@ -58,17 +58,20 @@ export function windWaves(u){
    foam.addAssign(q.z.mul(far,[1,.62,.2][i]))
    variance.addAssign(q.w.sub(dot(q.xy,q.xy).mul(far,far)).max(0))
   }
-  const rows=vec2(dot(p,wind),dot(p,vec2(wind.y.negate(),wind.x))).add(driftUV.yx)
+  const rows=vec2(dot(p,wind),dot(p,vec2(wind.y.negate(),wind.x))).add(driftUV.yx).toVar()
   const beyond=smoothstep(25,135,r).mul(smoothstep(.035,.26,seaPower))
   If(r.greaterThan(25),()=>{
    const a=layers[0],b=layers[1%count]
+   // The gust field bends the long rows and hides the repeat of the
+   // small FFT tile. Wind coordinates wrap every 256 metres.
+   rows.y.addAssign(gust.sub(.5).mul(24,beyond))
    const coarse=spectrum.sample(rows.mul(1/256)).depth(1).level(footprint.mul(.82).max(1).log2())
-   const broad=spectrum.sample(rows.mul(1/256).yx).depth(1).level(footprint.mul(.91).max(1).log2())
+   const broad=spectrum.sample(rows.yx.mul(vec2(1/256,-2/256))).depth(1).level(footprint.mul(.91).max(1).log2())
    slope.subAssign(a.world(coarse.xy).mul(beyond,.82).add(b.world(broad.xy).mul(beyond,.51)))
    // Stretch worn breakers along the wind. A gust opens several rows at
    // once, leaving wide patches of clear water between them from the air.
-   const streak=spectrum.sample(rows.mul(vec2(1/256,7/256))).depth(1).level(footprint.mul(.6).max(1).log2()).z
-   foam.addAssign(beyond.mul(coarse.z.add(broad.z).mul(.24).add(streak.mul(1.46))))
+   const streak=spectrum.sample(rows.mul(vec2(1/256,5/256))).depth(1).level(footprint.mul(.6).max(1).log2()).z
+   foam.addAssign(beyond.mul(coarse.z.add(broad.z).mul(.19).add(streak.mul(1.37))))
   })
   const power=min(1.14,gain.mul(3)).mul(ice.oneMinus(),river.oneMinus())
   slope.mulAssign(chop.mul(power))

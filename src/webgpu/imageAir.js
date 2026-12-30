@@ -11,9 +11,9 @@ const overhead=(q,s)=>q.xz.sub(s.xz.mul(q.y.div(s.y)))
 const flip=q=>vec2(q.x,q.y.oneMinus())
 
 export function airUniforms(u,weather){
- const white=new T.Color(.86,.9,.93),direction=new T.Vector3()
+ const direction=new T.Vector3()
  Object.assign(u,{at:uniform(new T.Vector3()),waterEye:uniform(new T.Vector3()),disk:uniform(new T.Vector3()),
-  radiance:uniform(new T.Color()),wallTint:uniform(new T.Color()),wall:uniform(new T.Vector4()),
+  radiance:uniform(new T.Color()),wallTint:uniform(new T.Color()),wallWet:uniform(0),wall:uniform(new T.Vector4()),
   drift:uniform(0),wander:uniform(0),gold:uniform(0),field:texture(weather.turbulence.value)})
  return camera=>{
   const {x,y,z}=camera.position,m=camera.projectionMatrix.elements
@@ -21,7 +21,11 @@ export function airUniforms(u,weather){
   u.drift.value=weather.drift.value;u.wander.value=weather.wander?.value??0;u.gold.value=weather.gold.value
   u.radiance.value.copy(weather.radiance.value)
   if(weather.wall)u.wall.value.copy(weather.wall.value)
-  u.wallTint.value.copy(u.air.value).lerp(white,.55*u.day.value*(1-.75*u.gold.value)).multiplyScalar((.55+.42*u.day.value)*(1-.8*u.dusk.value))
+  const wet=Math.max(weather.storm.value*.76,weather.rain.value,weather.haze.value)
+  u.wallWet.value=wet
+  // The top takes light from above the horizon. Rain cuts the direct
+  // light and brings the bank towards the colour of the intervening air.
+  u.wallTint.value.copy(weather.horizon.value).lerp(weather.zenith.value,.22).lerp(u.air.value,.24+.54*wet)
   direction.copy(weather.sunDir.value).transformDirection(camera.matrixWorldInverse)
   const along=Math.max(.1,-direction.z)
   u.disk.value.set(.5+.5*direction.x*m[0]/along,.5-.5*direction.y*m[5]/along,T.MathUtils.smoothstep(-direction.z,.7,.94)*u.day.value)
@@ -30,7 +34,7 @@ export function airUniforms(u,weather){
 
 // Both margins lean with the bank seen by the boat. The noise breaks the
 // roof into heads and opens windows in it when looking down from the air.
-function throughWall(c,p,u,steps){
+function throughWall(c,p,raw,u,steps){
  const {wall,at,drift,wander,lightDir}=u
  const field=(q,lod)=>u.field.sample(q).level(lod)
  const lean=z=>sway.reduce((v,[a,b,k])=>v.add(z.mul(b).add(k).sin().mul(a)),float(0)).mul(wander)
@@ -72,10 +76,16 @@ function throughWall(c,p,u,steps){
   const up=normalize(lightDir.mul(vec3(1.1,.5,1.1)).add(vec3(0,.5,0)))
   const t=lo.toVar(),veil=float(1).toVar(),glow=vec3(0).toVar(),lod=lo.mul(.0011).log2().clamp(0,3)
   const halo=max(0,dot(d,lightDir)).pow(5),above=smoothstep(76,170,at.y).mul(wander)
+  const sky=raw.greaterThanEqual(.999999).select(.48,.0)
+  const ambient=mix(u.wallTint,c,sky).toVar()
+  const damp=u.wallWet.mul(.76).oneMinus()
   Loop(steps,({i})=>{
    const q=d.mul(t).add(vec3(0,at.yz)).toVar(),shape=bank(q,lod).toVar(),s=shape.x,far=smoothstep(90,520,t)
    const stride=max(6,abs(s).mul(.62)).add(t.mul(.008)).mul(i.equal(0).select(jitter().mul(.65).add(.35),1))
-   const step=min(stride,hi.sub(t)).toVar(),k=smoothstep(-3,mix(28,12,far),s).mul(mix(.036,.13,far),wall.w).toVar()
+   const step=min(stride,hi.sub(t)).toVar(),k=smoothstep(-12,32,s).mul(mix(.036,.047,far),wall.w).toVar()
+   // Thin the heads before they meet the sky. A long grazing ray must
+   // not turn a few metres of ragged mist into a solid white line.
+   k.mulAssign(smoothstep(.43,1.21,q.y.div(wall.z)).oneMinus().pow2())
    If(above.greaterThan(0),()=>{
     const thick=smoothstep(0,330,min(q.x.sub(wall.x),wall.y.sub(q.x)).add(lean(q.z).mul(.48)))
     k.mulAssign(mix(1,thick.mul(.095).add(.028).mul(smoothstep(0,wall.z.mul(.95),q.y).oneMinus()),above))
@@ -83,16 +93,22 @@ function throughWall(c,p,u,steps){
    If(k.greaterThan(.0002),()=>{
     const fold=smoothstep(-26,24,shape.y),away=s.sub(bank(q.add(up.mul(20)),lod).x)
     const lit=smoothstep(-8,30,away),tall=q.y.div(wall.z).saturate()
-    const fog=u.wallTint.mul(tall.mul(.24).add(.44,lit.mul(.5,tall.mul(.65).add(.35))),fold.mul(.4).add(.66))
+    const fog=mix(u.air,ambient,tall.mul(.74).add(.22))
+     .mul(tall.mul(.16).add(.67,lit.mul(.33,damp)),fold.mul(.24).add(.88))
     const light=u.radiance.mul(lit.mul(.035).add(halo.mul(.1,smoothstep(10,60,s).mul(.7).oneMinus())))
     const pass=k.mul(step).negate().exp()
-    glow.addAssign(fog.add(light).mul(veil,pass.oneMinus()));veil.mulAssign(pass)
+    const path=t.mul(u.visibility.add(u.wallWet.mul(.00034)))
+    const trans=path.pow2().negate().exp()
+    const distant=mix(u.air,c,sky)
+    const colour=mix(distant,fog.add(light.mul(damp)),trans)
+    glow.addAssign(colour.mul(veil,pass.oneMinus()));veil.mulAssign(pass)
     If(veil.lessThan(.015),()=>{Break()})
    })
    t.addAssign(step)
    If(t.greaterThanEqual(hi),()=>{Break()})
   })
-  c.assign(glow.div(max(.001,veil.oneMinus())).mul(veil.oneMinus()).add(c.mul(veil)))
+  const fade=lo.mul(u.visibility.add(u.wallWet.mul(.00034))).mul(.67).pow2().negate().exp()
+  c.assign(mix(c,glow.add(c.mul(veil)),fade))
  })
 }
 
@@ -198,6 +214,6 @@ export function atmosphere(c,p,z,raw,lin,air,u,quality){
    const path=min(u.visibility,.00032).mul(d).sub(.018).mul(1.45).saturate()
    c.assign(mix(c,u.air.mul(vec3(.79,.97,1.09)),u.clearDay.mul(path,path.mul(-.5).add(1),face.mul(.4).add(.5))))
   })
-  If(u.wall.w.greaterThan(.004).and(z.greaterThan(0)),()=>throughWall(c,p,u,quality==='high'?20:quality==='low'?8:14))
+  If(u.wall.w.greaterThan(.004).and(z.greaterThan(0)),()=>throughWall(c,p,raw,u,quality==='high'?20:quality==='low'?8:14))
  })
 }
