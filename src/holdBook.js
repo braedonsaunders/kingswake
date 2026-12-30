@@ -284,7 +284,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
    V.set(f.x,f.y+t*.35,f.z).project(camera);f.e.hidden=V.z>1||V.z<0;f.e.style.transform=`translate(${(V.x+1)*50}vw,${(1-V.y)*50}vh) translate(-50%,-50%)`;f.e.style.opacity=min(1,t*5,(2.6-t)*1.4)}
  }
  // What the corner of the screen says while you are at home.
- let told=null,toldAt=-9,ticks={}
+ let told=null,toldAt=-9,ticks={},tentUntil=0
  function seeking(){const who=sought(),h=who&&near()||{};return who&&{name:h.name,target:who,title:'Looking for '+who.name,text:who.indoors?who.name+' is indoors':round(who.far)+' m  ·  Follow the round mark'}}
  function guide(){
   if(g.clock-toldAt<.4&&g.clock>=toldAt)return told
@@ -293,6 +293,13 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
  function tell(){
   const who=seeking();if(who)return who
   const h=near();if(!h||!data(h.id))return null
+  if(g.p.first?.h===h.id&&!g.p.resting&&g.w.time-h.born<DAY&&distance(h,g.walker)<30&&['evening','night'].includes(partOf(g.w.time))){
+   const camp=g.w.province.builds.find(b=>b.id===h.id),tent=camp&&tentOf(camp)
+   if(tent){
+    tentUntil||=g.clock+10
+    if(g.clock<tentUntil)return {title:'First night',text:'There is a bedroll in the tent beside the fire. Face it to sleep until dawn.',target:{...tent,y:chart().height(tent.x,tent.z)+1}}
+   }
+  }
   const caller=g.callers.pin(h);if(caller)return {name:h.name,target:caller,title:caller.name,text:caller.text}
   const it=data(h.id).kids?.find(q=>q.tag?.by===g.p.id);if(it){const f=g.holds.live.get(h.id)?.folk.get(it.id);return {name:h.name,target:f?.seen?{x:f.x,z:f.z,y:f.y+1.5}:null,title:'Tag',text:'Catch '+firstOf(it)}}
   const t=state(h),d=data(h.id),s=townSteps(h,d,t,suppliesAt(g.w,g.p,h),g.w.time)
