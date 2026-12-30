@@ -914,7 +914,21 @@ const stRochsFolly={
   {id:'follycart',type:'cart',x:9,z:7,a:-.5},
   {id:'follywell',type:'well',x:-5,z:10,a:0},
   {type:'lantern',x:2,z:4,a:0},
-  {type:'fence',x:-10,z:16,a:0}
+  {type:'fence',x:-10,z:16,a:0},
+  {id:'social-board',type:'sign',x:-3.8,z:12.8,a:.25,fixed:true,text:'ST. ROCH’S BOX SOCIAL\nJUNE PARISH TALLY'},
+  {id:'box-social',type:'crates',custom:'box-social',x:0,z:17.0,a:0,days:[62,69],fixed:true},
+  {id:'social-bench',type:'bench',x:-4.4,z:15.5,a:1.2,days:[62,69],fixed:true}
+ ],
+ doings:[
+  {id:'social-board',do:'ledger',book:'social',x:-3.5,z:13.0,fixed:true,label:'Read the St. Roch’s Box Social Tally'},
+  {id:'heft-basket',do:'heft',days:[62,69],x:1.3,z:15.35,fixed:true,label:'Heft the hanging supper basket'},
+  {id:'bid-basket',do:'bid',days:[62,69],x:2.3,z:15.35,fixed:true,label:'Raise your hand to win the basket'},
+  {id:'share-pie',do:'feed',days:[62,69],x:-2.3,z:15.4,fixed:true,label:'Take a slice of parish pie',sound:'page',
+   lines:[
+    'Warm pork tourtiere and wild-berry pie on a clean linen napkin while Eugenie plays reels from the chapel porch.',
+    'Marta McBride laughs as she refills your plate. “Always check how deep the brass spring dips before raising your hand.”',
+    'Gilles Boudreau taps his pocket watch. “Even past four-fifteen, nobody leaves St. Roch’s table hungry.”'
+   ]}
  ],
  paths:[[0,-6,0,38,2.2],[-11,2,0,4,1.5],[11,-2,0,8,1.5]],
  beasts:[{kind:'horse',x:16,z:12,n:1},{kind:'hen',x:-10,z:-2,n:4}],
@@ -973,6 +987,32 @@ const stRochsFolly={
     known:['You handled those two stubborn brothers smoother than the bishop could have.'],
     trouble:['Saw a bright bundle of roof tin bounce off a freighter’s tailboard east by the painted watch rock.','My left knee hates east wind almost as much as Barnabé hates sermons.'],
     about:['I remember when Veilwater was three tents and a leaky scow. Time moves quick when you are watching trees grow back.','Down by Quitting Time Rock somebody painted a giant pocket watch on granite. Made me laugh till my pipe went out.']
+   }},
+  {id:'marta',name:'Marta McBride',sex:'f',age:35,craft:'homesteader',days:[62,69],voiceAfter:'2027-01-28',
+   looks:'blue calico apron, braided brown hair, ribbon-tied pie hamper tucked on her arm',temper:'warm',
+   day:[[7,'social-bench','ties hamper ribbons'],[11,[-2.3,15.4],'sets supper table'],[15,[1.4,15.4],'watches auction'],[20,'presbytery']],home:'presbytery',
+   lines:{
+    hello:['Walked over from our wagon camp with two real pork tourtieres tied in bright ribbon! Watch the brass spring-balance before you bid, and do not trust a light basket.','Barnabe Ouellet swore he only helped set the table, yet one of those hampers smells suspiciously like dry timothy hay.'],
+    again:['Heft the hanging hamper first if you are unsure. Honest pie pulls the brass pointer low and swings slow.'],
+    evening:['Eugenie’s harmonium carries clean down the pine road while the bunting snaps overhead.'],
+    rain:['Quick June shower just sends the whole auction under St. Roch’s wide porch.'],
+    winter:['By January we will have our own cabin rafters up on the Noelville lot, God willing.'],
+    known:['Fine eye on that brass scale! Every crown raised here buys dry cedar shingles for St. Roch’s roof.'],
+    trouble:['Caught Barnabe tucking two turnips and a ribbon into an empty crate behind the horse shed!'],
+    about:['Left Thomas guarding the mares and came down for the June box social. Neighbours ought to share pie when the road lets them.']
+   }},
+  {id:'gilles',name:'Gilles Boudreau',sex:'m',age:67,craft:'retired foreman',days:[62,69],voiceAfter:'2027-01-28',
+   looks:'lime-spotted flannel cuffs, Sunday wool waistcoat, brass pocket watch kept shut',temper:'stubborn',
+   day:[[7,'social-board','checks parish tally'],[11,[2.4,15.4],'calls the bids'],[16,'social-bench','eats pie'],[20,'presbytery']],home:'presbytery',
+   lines:{
+    hello:['Tools down at four-fifteen, and bids up under the bunting! Watch how far that brass spring stretches before you raise your hand.','Strolled down from Quitting-Time Rock for the week. Even a retired foreman knows good maple pie when it drags the hook low.'],
+    again:['Wait till the gavel lifts on a heavy basket. Barnabe’s hay-and-turnip decoys bob high like corks.'],
+    evening:['Best free entertainment on the West Reach road: bright ribbons, loud bidding, and Clément blushing every time the roof fund climbs.'],
+    rain:['June drizzle cannot spoil a covered wicker hamper.'],
+    winter:['Come winter my painted boulder stays frozen at quarter past four and the church goes quiet again.'],
+    known:['Honest bid and an honest supper! Chalked straight onto the parish board.'],
+    trouble:['Barnabe tried to slip a painted pine cone into Lot Four. Nearly got my walking stick across his boots.'],
+    about:['Five hundred paces east down the gravel road to my painted rock, and straight back here whenever St. Roch’s hangs ribbons.']
    }}
  ],
  jobs:[
@@ -2018,7 +2058,7 @@ const wagonFamilyCamp = {
     trouble:['Split two oak wheel felloes and sheared the pegs on a frost-heaved rock east along the road.','Only brought one spare wheel-wright auger and the tip chipped on a hidden nail.'],
     about:['Folks coming up from Veilwater say there is a half-finished church down the road called St. Roch’s Folly with walls twice as wide as its congregation.','Just west of us sits a big boulder somebody painted like a pocket watch stuck at quarter past four. Made the children laugh all morning.']
    }},
-  {id:'marta',name:'Marta McBride',sex:'f',age:35,craft:'homesteader',looks:'blue calico apron, braided brown hair, calm resourceful gaze',temper:'warm',
+  {id:'marta',name:'Marta McBride',sex:'f',age:35,craft:'homesteader',days:[70,61],looks:'blue calico apron, braided brown hair, calm resourceful gaze',temper:'warm',
    day:[[6,'fire','boils oats'],[9,'fire','mends linen'],[12,'fire','stirs stew'],[15,'campcrates','packs jars'],[18,'fire','serves supper'],[21,'tent']],
    home:'tent',
    trade:{sells:{bannock:3,salve:2,oatcakes:3},buys:{wood:4,peg:3,berries:4}},
@@ -2401,7 +2441,7 @@ const quittingTimeRock = {
   {id:'quitting-chalk',x:-1.8,z:8.6,y:.4,label:'Check the crevice below the painted dial',text:'Tucked behind a loose flake of granite sit a dry oatcake wrapped in waxed paper and four copper coins left for the watch-painter.',give:{oatcakes:1,gold:4}}
  ],
  people:[
-  {id:'gilles',name:'Gilles Boudreau',sex:'m',age:67,craft:'retired foreman',
+  {id:'gilles',name:'Gilles Boudreau',sex:'m',age:67,craft:'retired foreman',days:[70,61],
    looks:'lime-spotted flannel cuffs, dented tin lunchbox, brass pocket watch kept shut',temper:'stubborn',
    day:[[6,[1.4,9.8],'touches up dial'],[12,'gilles-bench','eats oatcake'],[15,[1.4,9.8],'guards 4:15'],[20,'gilles-bench','rests by dial']],
    lines:{

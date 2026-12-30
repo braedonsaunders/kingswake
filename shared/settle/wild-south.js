@@ -893,7 +893,7 @@ export default [
     give:{gold:1}}
   ],
   people:[
-   {id:'simeon',name:'Simeon Galt',sex:'m',age:64,craft:'wager keeper',
+   {id:'simeon',name:'Simeon Galt',sex:'m',age:64,craft:'wager keeper',days:[142,133],
     looks:'checked wool vest, spectacles on a silver chain, ink-stained fingers',temper:'cheerful',
     day:[[6,'wager-kettle','boils tea'],[10,'board-table','takes entries'],[15,'tripod-lamp','checks shore stake'],[19,'bench','tallies pot'],[22,'wager-kettle','watches embers']],
     lines:{

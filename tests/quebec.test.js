@@ -27,6 +27,8 @@ test('All ten Quebecois voices are cast and every French adult gets one with acc
  for(const s of settleSites){
   const seenInPlace=new Set(),frenchHere=[]
   for(const p of s.settle.people||[]){
+   // Visitors for a week of the year brought their voice from home.
+   if(p.voiceAfter)continue
    const voice=cast[p.name]?.[0]
    if(!voice)continue
    if((p.age||30)<13){

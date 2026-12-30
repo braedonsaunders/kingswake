@@ -5,7 +5,7 @@ import {postMarks} from './postMarks.js'
 import {survey,cliff} from './survey.js'
 import {raft,sleeper} from './flotilla.js'
 import {lamps} from './lamps.js'
-import {evaporator,skein,smeltRun,ciderPress} from './year.js'
+import {evaporator,skein,smeltRun,ciderPress,iceHarvest,berryPicnic,boxSocial,icePromenade} from './year.js'
 import {reels,churn,candles} from './shorework.js'
 import {barberStump,choirShell,pikeNotchPost,oxCollarPost,snowGaugeMast,shoalBeaconLens,railAnvilForge,shingleHorse,sleighRunners,whirlpoolKeg} from './weakStops.js'
 import {boiler,cedarPipe} from './steam.js'
@@ -104,6 +104,10 @@ registerProp('maple-evaporator',evaporator)
 registerProp('goose-skein',skein)
 registerProp('smelt-run',smeltRun)
 registerProp('cider-press',ciderPress)
+registerProp('ice-harvest',iceHarvest)
+registerProp('berry-picnic',berryPicnic)
+registerProp('box-social',boxSocial)
+registerProp('ice-promenade',icePromenade)
 const models={
  'net-drying-reels':reels,'butter-churn-stump':churn,'tallow-dipping-rack':candles,
  'barber-stump':barberStump,'choir-shell':choirShell,'pike-notch-post':pikeNotchPost,
