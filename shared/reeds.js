@@ -56,6 +56,9 @@ export const bond=worth.horse,hire=2
 const gates=new WeakMap()
 export function connection(r,chart){
  if(!r||r.step!==2||r.pony)return
+ return schoolGate(chart)
+}
+function schoolGate(chart){
  if(gates.has(chart))return gates.get(chart)
  const port=chart.ports.find(p=>p.id==='thorn')
  if(!port)return
@@ -63,6 +66,14 @@ export function connection(r,chart){
  const gate={...D.world(0,3),y:D.level(0,3),yaw:D.yaw,name:'Thornweir gate'}
  gates.set(chart,gate)
  return gate
+}
+// Turning back at the gate costs the hire, never the deposit.
+export function ponyReturn(r,chart,q){
+ if(!r?.pony||!q)return
+ const near=at=>at&&Math.hypot(q.x-at.x,q.z-at.z)<9
+ if(r.step>=4&&near(r.hives))return 'The beekeeper'
+ const gate=schoolGate(chart)
+ if(near(gate)&&Math.abs(q.y-gate.y)<3)return 'The groom'
 }
 export function travelNote(r,chart,w){
  if(r?.step===4&&!r.bill)return 'The wrapper is stamped Thornweir. Try the freight book on the pier, or go straight home.'

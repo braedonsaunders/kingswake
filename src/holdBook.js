@@ -1,4 +1,4 @@
-import {destination,nearReeds,chapter,travelNote,connection,bond,hire,freight} from '../shared/reeds.js'
+import {destination,nearReeds,chapter,travelNote,connection,ponyReturn,bond,hire,freight} from '../shared/reeds.js'
 import {resourcesAt} from '../shared/industry.js'
 import {suppliesAt,manages} from '../shared/goods.js'
 // Talking to the people of your town, the book it is kept in, and the page of
@@ -190,7 +190,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
     const gate=connection(r,chart())
     if(gate&&distance(q,gate)<4&&Math.abs(q.y-gate.y)<2)return {text:'Hire Sorrel · '+(hire+bond)+' crowns · '+bond+' back at the hives',go:()=>send('hold',{hold:h.id,op:'hire-pony'})}
    }
-   if(r.step>=4&&r.pony&&distance(q,r.hives)<9){
+   if(ponyReturn(r,chart(),q)){
     const v=g.w.province.vehicles?.[r.pony]
     if(v?.owner===g.p.id&&distance(v,q)<8)return {text:'Return Sorrel · +'+bond+' crowns',go:()=>send('hold',{hold:h.id,op:'return-pony'})}
    }
