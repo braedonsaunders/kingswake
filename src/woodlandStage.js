@@ -6,6 +6,7 @@ export function grove(stage,quality){
  function pool(){
   const rows=[]
   function group(name,geometry,material,capacity,shadows=false,levels){
+   stage.warm(geometry,material,{kind:'moves',levels})
    const matrices=new Float32Array(capacity*16),colours=new Float32Array(capacity*3)
    const leaves=levels&&new Float32Array(capacity*3)
    const room=material.userData.prune&&new Float32Array(capacity*4)

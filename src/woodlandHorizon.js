@@ -95,11 +95,14 @@ function material(map,distances,air,group,clock,patches){
  m.kw={key:m.name,order:group?10:8,place,output}
  return m
 }
+const portrait=new T.BufferGeometry()
+portrait.setIndex([0,1,2,2,1,3])
+portrait.setAttribute('position',new T.Float32BufferAttribute([-.5,0,0,.5,0,0,-.5,1,0,.5,1,0],3))
 function batch(tile,mat,values,props,low,high,margin){
  if(!values.length)return
  const geo=new T.InstancedBufferGeometry()
- geo.setIndex([0,1,2,2,1,3])
- geo.setAttribute('position',new T.Float32BufferAttribute([-.5,0,0,.5,0,0,-.5,1,0,.5,1,0],3))
+ geo.index=portrait.index
+ geo.setAttribute('position',portrait.attributes.position)
  geo.setAttribute('stand',new T.InstancedBufferAttribute(new Float32Array(values),4))
  geo.setAttribute('portrait',new T.InstancedBufferAttribute(new Float32Array(props),4))
  geo.instanceCount=values.length/4
@@ -175,6 +178,9 @@ export function horizon(chart,map,detail,quality,clock,patches){
  const limits=new T.Vector3(end,mid,far),aloft=new T.Vector3(0,mid,0)
  const masses=material(map,limits,aloft,true,clock,patches),singles=material(map,limits,aloft,false,clock,patches)
  const boughs=middleTrees(clock,patches,detail,end,aloft,high?28:low?14:21)
+ patches.warm(portrait,singles)
+ patches.warm(portrait,masses)
+ patches.warm(boughs.geometry,boughs.material)
  const cell=low?45:38
  const grid=28
  const islets=isletIndex(chart,cell*grid)
