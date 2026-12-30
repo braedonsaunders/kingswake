@@ -283,6 +283,14 @@ export function townAt(chart,x,z){
  const radius=port.kind==='capital'?470:235
  return Math.hypot(port.landX-x,port.landZ-z)<radius?district(chart.source||chart,port):null
 }
+// The preview and the builder check the same footprint, including the builder.
+export function placementError(w,chart,b,q,players,id,below){
+ const error=outpostError(w,chart,b)
+ if(error)return error
+ if(inside(b,q,.4))return 'Take a step back'
+ for(const p of players)if(p.id!==id&&p.travel&&(!below||Math.abs(p.travel.y-q.y)<2.6)&&inside(b,p.travel,.4))return 'Somebody is standing there'
+ return ''
+}
 export function outpostError(w,chart,b){
  if(!Object.hasOwn(plans,b.kind))return 'Select a plan'
  if(!Number.isFinite(b.x+b.z)||Math.abs(b.x)>49500||Math.abs(b.z)>21500)return 'Beyond the chart'

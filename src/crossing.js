@@ -1,3 +1,4 @@
+import {footfall} from './footsteps.js'
 import {railway} from '../shared/cities/blocks.js'
 import {railPosition,seatPassenger} from '../shared/cities/station.js'
 import {postDecks,atPost} from '../shared/seaDecks.js'
@@ -8,7 +9,8 @@ import {caveOffer,caveCartStep,caveLiftTrack} from './caves/play.js'
 import {openLedger} from './wonders/ledger.js'
 import {walkingFactor} from '../shared/medicine.js'
 import {ours} from '../shared/clans.js'
-import {fallStep,headroom} from '../shared/deckJump.js'
+import {landFall} from '../shared/deckLanding.js'
+import {headroom} from '../shared/deckJump.js'
 import {jump as leapUp} from '../shared/leap.js'
 import {rounds} from './firewood.js'
 import {bottleAt} from '../shared/treasure.js'
@@ -51,6 +53,7 @@ import {has,single,loadProps} from './props.js'
 import {loadSurfaces} from './surfaces.js'
 import {loadPlants} from './foliage.js'
 import {dressFigures} from './figures.js'
+import {askHeads} from './heads.js'
 import {province,prepareScenery} from './province.js'
 import {atTitle,nextTask} from './landing.js'
 import {graphics,firstQuality} from './gpu.js'
@@ -66,6 +69,7 @@ import {buildName} from '../shared/rooms.js'
 import {realmLand,townAt,walkable,roomToRise} from '../shared/lakeside.js'
 import {realmNPC,realmObjective,isPort,ids as realmIds,stories as realmStories} from '../shared/realm.js'
 import {ensureSiteText,ensurePortText} from './dialogueStream.js'
+import {mineNext,measureMine,lakeDepth,cartWork} from './mineGuide.js'
 import {looseRoof,airLimit} from '../shared/mineWorks.js'
 import {nearestLadder,rungOf,climb,dismount,pace as climbing,ridePace,progress as rungAt} from '../shared/ladders.js'
 import {partOf} from '../shared/holds.js'
@@ -92,7 +96,7 @@ export async function prepareLanding(renderer,g,point){
  graphics(renderer.gpu.chip)
  const {x,z}=point||knownPorts[0]
  async function dressing(){
-  for(const load of [loadPlants,loadSurfaces,loadProps,dressFigures]){
+  for(const load of [dressFigures,askHeads,loadPlants,loadSurfaces,loadProps]){
    await nextTask()
    if(!atTitle())return
    Promise.resolve(load(renderer)).catch(()=>{})
@@ -132,7 +136,11 @@ export async function crossing(g,view,api){
  g.postLean=(camera,q)=>{if(!g.options.steadyDeck&&!reduce.matches)leanAtPost(camera,q,g.w.time)}
  const targetPoint=new Vector3()
  const start=performance.now(),atlasP=survey(g.p)
- dressFigures(view.renderer);loadProps(view.renderer);loadSurfaces(view.renderer);loadPlants(view.renderer)
+ // The first crowd cannot stand on the pier until the shared faces
+ // arrive. Start both parcels alongside the survey, before props and
+ // the ground sheets occupy the stream slots.
+ dressFigures(view.renderer);askHeads()
+ loadProps(view.renderer);loadSurfaces(view.renderer);loadPlants(view.renderer)
  const base=await atlasP
  const ready=await preparing?.catch(()=>null)
  preparing=null
@@ -146,6 +154,7 @@ export async function crossing(g,view,api){
  const chart=reuse?ready.chart:realmLand(base,[],boxes)
  // Cuts can arrive while the province is still loading.
  g.shore=chart
+ const measure=measureMine(chart)
  g.earth.forEach(chart.apply)
  performance.measure('ship.atlas',{start})
  g.hold=view.hold
@@ -250,6 +259,7 @@ export async function crossing(g,view,api){
   const gone=boarding>g.clock&&!m.haul&&g.walker&&m.travel?Math.hypot(m.travel.x-g.walker.x,m.travel.z-g.walker.z):0
   if(gone)g.climb={at:g.clock,secs:Math.min(2.3,.75+gone*.05),from:env.camera.position.clone(),turn:env.camera.quaternion.clone()}
   boarding=0
+  if(m.travel?.rung?.e==='track'&&g.walker&&!g.walker.rung)cartBack=m.travel.rung.at>0
   if(m.travel?.rung&&g.walker&&!g.walker.rung){g.grip={from:env.camera.position.clone(),at:g.clock,secs:.5,held:true};g.sound.play('wood',.6)}
   g.haul=m.haul&&g.walker?{x:g.walker.x,z:g.walker.z,at:g.clock,t:0}:null
   Object.assign(g.p,{travel:m.travel,district:m.district,atYard:m.atYard,flight:m.flight||null})
@@ -311,7 +321,7 @@ export async function crossing(g,view,api){
   if(!town)return
   let best,speaker,range=5
   for(const [i,n] of town.npc.entries()){
-   if(absent(g.w,townKey(town.port.id,i)))continue
+   if(absent(g.w,townKey(town.port.id,i))||g.first.seeingOff(n))continue
    const d=distance(q,n)
    if(d>range||Math.abs(q.y-n.y)>3)continue
    if(d>1.75&&Math.abs(wrap(Math.atan2(n.x-q.x,q.z-n.z)-q.yaw))>1.36)continue
@@ -443,10 +453,23 @@ export async function crossing(g,view,api){
   const rogue=g.thief.near()
   if(rogue)return {text:g.thief.prompt(rogue),go:()=>g.thief.use(rogue)}
   if(q.cart)return {text:q.cart.seat===0?'Step out of cart &nbsp;·&nbsp; <kbd>W</kbd> Push &nbsp;·&nbsp; <kbd>S</kbd>/<kbd>Space</kbd> Brake':'Step out of cart',go:()=>send('cave',{op:'cart',cave:q.cart.cave,id:q.cart.id})}
-  if(q.rung?.e==='track')return {still:true,text:pad.on?'Left stick forward or back':'<kbd>W</kbd> Forward &nbsp; <kbd>S</kbd> Back',go:()=>{}}
+  if(q.rung?.e==='track'){
+   const r=q.rung,at=cartBack?r.y1-r.at:r.at
+   const keys=pad.on?'Left stick forward or back':'<kbd>W</kbd> Forward &nbsp; <kbd>S</kbd> Back'
+   return {still:true,text:keys+' · '+Math.round(at)+' / '+r.y1+' m · Step off at either end',go:()=>{}}
+  }
+  if(q.rung?.e==='shaft'){
+   const lift=rungOf(g.w.province,chart,q)?.hoist
+   const keys=pad.on?'Left stick up or down':'<kbd>W</kbd> Up &nbsp; <kbd>S</kbd> Down'
+   return {still:true,text:(lift?'Lift':'Ladder')+' · '+Math.ceil(q.rung.y1-q.y)+' m to landing · '+keys,go:()=>{}}
+  }
   if(q.rung)return {still:true,text:pad.on?'Left stick up or down to climb':'<kbd>W</kbd> Climb up &nbsp; <kbd>S</kbd> Climb down',go:()=>{}}
   const ladder=nearestLadder(g.w.province,chart,q)
-  if(ladder)return {text:ladder.e==='track'?'Ride the cart':ladder.hoist?'Ride the lift':ladder.down?'Climb down the ladder':'Climb the ladder',go:()=>{transfer('climb')}}
+  if(ladder?.e==='track'){
+   const crew=cartWork(ladder.b)
+   return {text:(ladder.down?'Ride back':'Ride the cart')+' · '+ladder.y1+' m'+(crew?' · '+crew:''),go:()=>transfer('climb')}
+  }
+  if(ladder)return {shaft:ladder.e==='shaft',text:ladder.hoist?'Ride the lift':ladder.down?'Climb down the ladder':'Climb the ladder',go:()=>{transfer('climb')}}
   const peal=g.toll.near();if(peal&&!peal.bell)return peal.busy?null:{text:g.toll.verb(peal),go:()=>g.toll.use(peal)}
   const job=g.handiwork.near();if(job?.busy||job?.v>=3)return job.busy?null:{...job,text:job.text+(job.hint?' <span class="hint">'+job.hint+'</span>':'')}
   const hall=g.halls.near();if(hall?.busy||hall?.v>=3)return hall.busy?null:hall
@@ -471,7 +494,11 @@ export async function crossing(g,view,api){
    g.pens?.near(q,add)
    if(!danger)g.cook.offer(chart,q,add)
    if(!danger)g.herbs?.offer(q,add,send)
-   if(!danger)g.wild?.offer?.(q,add)
+   // A print at the lip of the hole must not hide the blade or
+   // follow the digger down the shaft.
+   if(!danger)g.wild?.offer?.(q,(score,sign,action)=>{
+    if(Math.abs(sign.y-q.y)<=2.1)add(score,sign,p.tool==='shovel'?{...action,soft:true}:action)
+   })
    const list=nearby(g.w,{...g.p,travel:q})
    for(const c of list){
     const open=()=>g.inventory.open(c)
@@ -669,15 +696,15 @@ export async function crossing(g,view,api){
   shove=gone=0
  }
  // Hand over hand. The eyes come round to the rungs once and are then their own.
- let rungs=0
+ let rungs=0,cartBack=false
  function scale(q,input,dt){
   vx=vz=jump=0;g.pace=0;q.lift=0;leaveWater(g,q);wasJump=input.jump
   const l=rungOf(g.w.province,chart,q),grip=g.grip
   if(!l){pose();return}
-  const t=grip?g.clock-grip.at:9
-  if(grip&&t<grip.secs){const k=1-Math.exp(-9*dt);q.yaw+=wrap(l.yaw-q.yaw)*k;q.pitch+=((q.y>l.y1-1?-.42:.24)-q.pitch)*k}
+  const t=grip?g.clock-grip.at:9,cart=l.e==='track',back=cart&&cartBack
+  if(grip&&t<grip.secs){const k=1-Math.exp(-9*dt);q.yaw+=wrap(l.yaw+(back?Math.PI:0)-q.yaw)*k;q.pitch+=((cart?-.14:q.y>l.y1-1?-.42:.24)-q.pitch)*k}
   // The key that brought them here does not carry them straight off again.
-  let want=Math.max(-1,Math.min(1,input.fwd));if(grip?.held){if(Math.abs(want)<.2)grip.held=false;else if(want>0===rungAt(q)>(l.y0+l.y1)/2)want=0;else grip.held=false}
+  let want=Math.max(-1,Math.min(1,input.fwd))*(back?-1:1);if(grip?.held){if(Math.abs(want)<.2)grip.held=false;else if(want>0===rungAt(q)>(l.y0+l.y1)/2)want=0;else grip.held=false}
   if(t>.3&&Math.abs(want)>.15){
    const y=rungAt(q),end=climb(q,want*(ridePace(l)||(input.run?climbing.run:climbing.walk))*dt),d=Math.abs(rungAt(q)-y);q.steps+=d;g.pace=Math.min(1,d/dt/3)
    if((rungs+=d)>.6){rungs=0;g.sound.play(ridePace(l)?'metal':'wood',.34)}
@@ -701,7 +728,11 @@ export async function crossing(g,view,api){
    if(g.clock-last>.1)pose()
    return
   }
-  if(q.fall){fallStep(q,dt);q.y=Math.max(-.59,q.y);return}
+  if(q.fall){
+   // Hold the predicted landing until the lake names the deck or shore.
+   if(!q.fall.landed&&landFall(q,dt,chart,g.w,g.players))q.fall.landed=true
+   return
+  }
   if(q.ride){vx=vz=jump=0;return}
   if(slip){
    const {to,from}=slip,t=Math.min(1,(g.clock-slip.at)/slip.secs),k=t*t*(3-2*t)
@@ -834,6 +865,7 @@ export async function crossing(g,view,api){
    vx=vz=0;g.pace=0;return
   }
   g.footsteps.advance(chart,q,dx,dz,dt,v,{leap:q.lift>0||input.jump,settle:q.bed!==chart.version})
+  if(q.fall){g.footsteps.mark(q);pose();return}
   g.steam.gangway(q,x,z)
   if(q.swim){
    hulls.fend(q)
@@ -850,12 +882,8 @@ export async function crossing(g,view,api){
   g.steps+=step*.21
   g.pace=Math.min(1,step/(dt*5))
   if(q.steps>nextStep&&q.lift===0&&!q.swim){
-   const town=townAt(chart,x,z)
-   const pool=chart.still(q.x,q.z)
-   const wade=q.wade||0;if(wade>.1)g.ripple?.(q.x+vx*.05,q.z+vz*.05,.3+.5*Math.min(1,wade),{y:q.y+wade,wet:wade<.7?.8:.3})
-   if(!q.cave&&chart.source.height(q.x,q.z)>q.y+2.4)g.sound.step('stone',.87)
-   else g.sound.play(q.y<-.09&&chart.water(q.x,q.z)||pool!==null&&q.y<pool-.04?'splash':q.gang||q.aboard||town?.reserved(x,z)?'wood':q.y<.6?'gravel':'step',.87)
-   g.isle?.step()
+   footfall(g,q,chart,x,z,vx,vz)
+   if(!q.aboard&&!q.gang)g.isle?.step()
    nextStep=q.steps+1.85
   }
   if(g.clock-last>(g.lunge&&g.clock-g.lunge.time<.28?.024:.074))pose()
@@ -892,7 +920,7 @@ export async function crossing(g,view,api){
   const grip=(q.swim||q.wade>0||q.y<.55)&&!q.aboard&&!q.deck&&!q.row&&pierLanding(town,q,g.w.province,chart)
   const target=q.swim?(grip?null:steps):g.youngsters.goal()||(pin?pin.here?null:pin:story?story.target:goal[2])
   const coords=chart.lonlat(q.x,q.z)
-  write('quest',(!story&&pin?.here?'<strong>'+pin.name+'</strong>Within a hundred metres of here. Watch the compass':story?'<strong>'+story.title+'</strong>'+story.text:pin?`<strong>${pin.name||(pin.kind==='deck'?buildName(v.builds,pin,plans,{ground:(x,z)=>chart.height(x,z),wet:(x,z)=>chart.height(x,z)<-.45}):plans[pin.kind].name)} · ${distance(q,pin)<2000?Math.round(distance(q,pin))+' m':(distance(q,pin)/1000).toFixed(1)+' km'}</strong>${pinNeeds?pinNeeds.summary+(pinNeeds.missingText?' · '+pinNeeds.missingText:''):pin===g.lakePin?'Pinned in your lake book · J':pin.port?(v.encounters?.[pin.id]?.cleared?pin.chest?'Search the strongroom':'Search the chest by the fire':v.encounters?.[pin.id]?.runner&&v.encounters[pin.id].hunt>g.w.time&&!v.encounters[pin.id].rang&&!v.encounters[pin.id].silent?'Stop the bell runner':pin.radius?pin.story:'Approach with a weapon'):point.name+' · C to change waypoint'}`:`<strong>${name}</strong>${goal[1]}`)+goBtn)
+  write('quest',g.mode==='survey'?'':(!story&&pin?.here?'<strong>'+pin.name+'</strong>Within a hundred metres of here. Watch the compass':story?'<strong>'+story.title+'</strong>'+story.text:pin?`<strong>${pin.name||(pin.kind==='deck'?buildName(v.builds,pin,plans,{ground:(x,z)=>chart.height(x,z),wet:(x,z)=>chart.height(x,z)<-.45}):plans[pin.kind].name)} · ${distance(q,pin)<2000?Math.round(distance(q,pin))+' m':(distance(q,pin)/1000).toFixed(1)+' km'}</strong>${pinNeeds?pinNeeds.summary+(pinNeeds.missingText?' · '+pinNeeds.missingText:''):pin===g.lakePin?'Pinned in your lake book · J':pin.port?(v.encounters?.[pin.id]?.cleared?pin.chest?'Search the strongroom':'Search the chest by the fire':v.encounters?.[pin.id]?.runner&&v.encounters[pin.id].hunt>g.w.time&&!v.encounters[pin.id].rang&&!v.encounters[pin.id].silent?'Stop the bell runner':pin.radius?pin.story:'Approach with a weapon'):point.name+' · C to change waypoint'}`:`<strong>${name}</strong>${goal[1]}`)+goBtn)
   const home_=g.holds.here()
   write('bar',beltSlots(p))
   write('goods',pocketLine(w,p)+(home_||g.players.length>1?`<span title="${home_?'Townspeople':'On the lake'}">${icon('people')}${home_?g.hearths[home_.id].folk.length:g.players.length}</span>`:''))
@@ -921,6 +949,7 @@ export async function crossing(g,view,api){
    const far=p.tool==='axe'&&aimLog(v,q,chart,1.9),beyond=far?null:aimGrove(chart.source,q,v.felled,1.3)
    if(far||beyond&&(beyond.type==='tree')===(p.tool==='axe'))prompt='<span class="aside">'+(far?'Fallen trunk':called(beyond))+' &nbsp; · &nbsp; Step closer</span>'
   }
+  let shortcut='',minePrompt=q.rung?.e==='track'||q.rung?.e==='shaft'
   g.digBlocked=false;g.digAt=null
   if(!boating&&(p.tool==='shovel'||p.tool==='drill'||p.tool==='pick'&&!node)){
    const brush=brushAt(g.stroke,g.width),skill=p.skills.mining
@@ -934,11 +963,26 @@ export async function crossing(g,view,api){
    g.digAt=d.hit
    g.digBlocked=!d.ok&&!!d.hit&&d.reason!=='grade'
    prompt=d.prompt?head+' &nbsp; · &nbsp; '+(d.ok?d.prompt:'<span class="warn">'+d.prompt+'</span>'):head
+   const spade=p.tool==='shovel',cover=chart.source.height(q.x,q.z)-q.y
+   minePrompt||=cover>2.4||spade&&!!brush.hint
+   if(spade&&!q.rung){
+    if(brush.shaft&&d.ok)prompt='Shaft · '+lakeDepth(q.y)+' · '+d.rock+' · ↓ 2 m'
+    if(grade&&cover>2.4&&level===undefined&&(!d.hit||d.ok&&!d.hit.fill)){
+     prompt='Level tunnel · '+(brush.r*2).toFixed(2)+' m wide · '+lakeDepth(q.y)
+     if(chart.source.water(q.x,q.z))prompt+=' · Under lake bed by '+Math.floor(cover)+' m'
+    }
+    if(brush.fit==='track'||brush.fit==='ladder')prompt=brush.name+' · '+measure(v,q,brush.fit,g.clock)
+    if(minePrompt&&(brush.shaft||brush.fit||grade)){
+     shortcut=' &nbsp; '+(pad.on?'Hold '+cap(buttonNames[pad.map.food]):'<kbd>Shift</kbd> <kbd>R</kbd>')+' '+strokes[mineNext(brush)].name
+     prompt+=shortcut
+    }
+   }
   }
   if(!boating&&p.tool==='shovel'&&['track','prop'].includes(strokes[g.stroke].fit))prompt+=' · '+(pad.on?cap(stickName(buttonNames[pad.map.guard])):'<kbd>Z</kbd>')+' Pack up'
   if(!boating&&p.tool==='shovel'&&strokes[g.stroke].level){
    const at=g.gradeAt(),set=pad.on?cap(stickName(buttonNames[pad.map.scope])):'<kbd>X</kbd>'
-   prompt+='<br>'+(at===undefined?'Height follows your feet &nbsp; '+set+' Set height'
+   if(minePrompt&&at===undefined)prompt+=' &nbsp; '+set+' Set height'
+   else prompt+='<br>'+(at===undefined?'Height follows your feet &nbsp; '+set+' Set height'
     :'Height set at '+at.toFixed(1)+' m &nbsp; '+(pad.on?cap(buttonNames[pad.map.map])+' '+cap(buttonNames[pad.map.quests]):'<kbd>[</kbd> <kbd>]</kbd>')+' Change &nbsp; '+set+' Follow feet')
   }
   if(!boating&&chart.map.size&&g.clock>=(g.roofCheck||0)){
@@ -973,13 +1017,13 @@ export async function crossing(g,view,api){
   const climbing=q.swim&&now?.climb&&!grip
   document.getElementById('quest').hidden=!!(climbing&&story?.swim)||!grip&&now?.text===g.first.reason
   if(now?.errand)prompt=node?'<kbd>E</kbd> '+(node.type==='tree'?'Have '+now.errand.name+' take this one down':'Have '+now.errand.name+' break this up'):'Look at a tree or a rock for '+now.errand.name
-  else if(now&&!(now.soft&&prompt))prompt=(now.still?'':g.touch&&!pad.on?'<kbd>Tap</kbd> ':'<kbd>E</kbd> ')+now.text
+  else if(now&&!(now.soft&&prompt))prompt=(now.still?'':g.touch&&!pad.on?'<kbd>Tap</kbd> ':'<kbd>E</kbd> ')+now.text+(now.shaft?shortcut:'')
 
   if(!document.pointerLockElement&&!g.pace&&!pad.on&&!g.touch&&!now?.saddle)prompt='Click to look around &nbsp; · &nbsp; WASD move'
   const up=g.balloons.ends()
   if(up)prompt=g.clock-sleepy<4&&up.left>34?'<kbd>E</kbd> Again, to sleep until '+up.name:up.t<30&&up.t>9?'WASD lean out &nbsp; · &nbsp; <kbd>T</kbd> Spyglass':''
   // At this distance the ordinary prompt covers the dancer's mouth.
-  document.getElementById('prompt').style.top=q.ride?'84%':warning?'72%':p.doing?.k==='dance'?'71%':''
+  document.getElementById('prompt').style.top=q.ride?'84%':warning||minePrompt?'72%':p.doing?.k==='dance'?'71%':''
   if(q.ride){write('bar','');write('keys','');write('tool','');if(!now?.saddle)prompt=''}
   write('prompt',g.odd.seat?.free?g.seats.line():g.haul||g.odd.busy||g.youngsters.racing()?'':q.swim&&g.diveFind?.()?'<kbd>E</kbd> '+g.diveFind().label:grip&&!now?.vehicle&&!now?.bottle?'<kbd>E</kbd> Climb up':q.swim?now?(now.still?'':'<kbd>E</kbd> ')+now.text:'':prompt)
   const swim=q.swim&&g.mode==='play'&&!g.haul?swimPrompt(g):''
@@ -1049,7 +1093,7 @@ export async function crossing(g,view,api){
    if(mark?.vague){
     if(near<14&&!mark.here){mark.here=(g.p.echoes?.length||0)+1;note('Somewhere about here  ·  Look for it within a hundred metres')}
     else if(mark.here&&(near>260||(g.p.echoes?.length||0)>=mark.here))g.lakePin=null
-   }else if(near<14){note('Here it is  ·  '+mark.name);g.lakePin=null}
+   }else if(near<14){if(mark.name!==empty.name)note('Here it is  ·  '+mark.name);g.lakePin=null}
    g.safe('crowd',crowd.listen);env.onFoot(dt,g.walker);g.safe('names',()=>g.town.drift(env.camera,floating));g.safe('hail',g.hail.watch)
   }else if(navy&&g.mode==='nav'){
    const helm=g.helm=g.safe('navy',()=>navy.update(dt,env.camera))

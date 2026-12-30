@@ -7,7 +7,7 @@ import {barriers,fend} from '../shared/fending.js'
 import {hints} from './controlHints.js'
 import {ownsRail,railReady} from '../shared/railFishing.js'
 import {throughIce,slowed} from '../shared/iceHull.js'
-import {helmPrompt,looking,combatWatch} from './helmUse.js'
+import {helmPrompt,looking,combatWatch,rowCloser,bendHint} from './helmUse.js'
 import {chartControls,mark,sameMark} from './waypoint.js'
 import {besideMark,chartKeys} from './chartCard.js'
 import {walkingDeck} from './crewDeck.js'
@@ -165,7 +165,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(active){
    wantedAngle=.2;wantedTilt=.24;wantedZoom=1
   }else{
-   draft=design(s);departure=s.port;tab='hull';frameYard(0)
+   draft=design(s);departure=s.port;tab=g.p.first?.s===1&&!g.p.first.welcomed?'aboard':'hull';frameYard(0)
   }
   angle=wantedAngle;tilt=wantedTilt;zoom=wantedZoom
   show(active?'helm':'yard')
@@ -261,6 +261,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    case 'use':{
     const s=local||ship(),now=interaction(s,nearest(s,havens()))
     if(now?.op==='dock')return act('dock',{port:now.id})
+    if(!now&&rowingHint)return
     if(!now){
      const dock=dockTarget(chart,s,havens())
      return note(dock?dock.near?'Take the helm to dock.':'Move within '+maxDock+' m of '+dock.port.name+' or its chart marker.':'Nothing within reach.')
@@ -725,6 +726,12 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   // Forward and back are W and S. Only when there is no more sail to set, or none
   // left to take in, do the oars come out. Nobody wants to row because they turned.
   const way=Math.abs(L.y)>.62&&Math.abs(L.y)>Math.abs(L.x)?Math.sign(-L.y):0,s=ship()
+  // Keep the stick on the oars until it comes back to centre.
+  if(!way)approachOars=false
+  if(way>0&&!deck.pos&&mine()&&(approachOars||rowingHint&&!s.sail)){
+   approachOars=true
+   return {x:L.x,z:L.y,oars:1}
+  }
   if(way&&!deck.pos&&mine()&&clock>nextReef&&(way>0?s.sail<3:s.sail>0)&&!(s.pilotage)){press(way>0?'KeyW':'KeyS');row=0}
   else if(!way)row=1
   // Once she goes astern she keeps on, however hard over the stick is as well.
@@ -1096,7 +1103,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   hawser.lookAt(b.x,k.H,b.z)
   hawser.scale.z=Math.hypot(a.x-b.x,a.z-b.z,h.H-k.H)
  }
- let helmOffer
+ let approachOars=false,rowingHint='',helmOffer
  function interaction(s,port){
   if(s.pilotage)return {op:'piloted',text:(s.pilotage.kind==='off'?'Casting off · turning to '+heading(pilotEnd(s.pilotage).yaw):'Coming in to '+port.name)+(mine()&&free(s.pilotage,piloted(s.pilotage,g.w.time))?'  ·  Take the wheel':'')}
   if(aim||deck.pos||s.board)return
@@ -1148,8 +1155,11 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   // buttons stay live for touch, even as the general hints fall away.
   const critical=close&&s.hp<=h.hp*.2&&!deck.pos
   const save=critical?(fight.alert?.includes('Brace')&&!s.brace?fight.alert:s.repair?'Mending the hull':s.kits?'Hull low · '+(pad.on?'D-pad right':'R')+' to repair':'Hull low · Get clear'):''
+  const toward=g.p.waypoint||g.lakePin
+  const rowIn=!op&&!aim&&!deck.pos&&mine()&&!s.pilotage&&!s.board&&!s.aground&&!s.fire&&!s.sail&&!close&&(s.anchor||rowingHint)&&rowCloser(chart,s,toward)
+  rowingHint=rowIn>0?'Row '+rowIn+' m closer to land · '+(pad.on?'LS up':'↑'):rowIn===0?Math.abs(s.speed)>1.4?'Stop to go ashore · '+(pad.on?'A':'Space'):'Look towards land to go ashore':''
   const alert=s.pilotage?'':s.turnIn?'Waiting for a clear berth':aground?s.poled?'Crew poling off':'Aground · '+(pad.on?'Pull LS back':'Hold ↓')+' to reverse':brake?brake+'  ·  '+(pad.on?'A':'Space')+' to anchor':
-   save||fight.alert||focus.aimWarning||(focus.surrender?'White flag · Come alongside':uncharted?'No clear course · Try deeper water':s.pilot?'Pilot steering  ·  P to cancel':'')
+   save||fight.alert||focus.aimWarning||rowingHint||(focus.surrender?'White flag · Come alongside':uncharted?'No clear course · Try deeper water':s.pilot?'Pilot steering  ·  P to cancel':'')
   const escortPort=portByConvoy()
   const context=aim?'aim':deck.pos?inRoom(s,deck.pos)?'cabin':'walking':close?'combat':railReady(g.p)?'fish':s.route.length&&!s.pilot?'pilot':'helm'
   const rows={
@@ -1165,7 +1175,9 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    (pad.on?(b==='Wheel'?'Hold ':'')+cap(b):'<kbd>'+key+'</kbd>')+' '+label).join(' &nbsp; · &nbsp; ')
   set('crew',crewLine(s))
   ui.dataset.hints=g.options.controlHints
-  hudUI(set,s,depthAt(chart,s),g.w.time,flow,port,text,alert,focus.bank,tip,!!(close||aim||['left','right','deck'].some(k=>s.ready[k]>g.w.time)),g.p.waypoint||g.first?.sea(s)||g.lakePin||!s.route.length&&g.jobs?.pin?.(),g.p.hp,!!deck.pos,deck.job,freight,focus.berth)
+  const bound=g.p.waypoint||g.first?.sea(s)||g.lakePin||!s.route.length&&g.jobs?.pin?.()
+  const bend=bound&&(s.sail||s.pilot||Math.abs(s.speed)>1)&&bendHint(s,focus.course)
+  hudUI(set,s,depthAt(chart,s),g.w.time,flow,port,text,alert,focus.bank,tip,!!(close||aim||['left','right','deck'].some(k=>s.ready[k]>g.w.time)),bend?{...bound,tip:bend}:bound,g.p.hp,!!deck.pos,deck.job,freight,focus.berth)
   if(deck.pos){
    const post=deck.label()
    if(post)set('use','<button data-nav="work">'+post+'</button>')

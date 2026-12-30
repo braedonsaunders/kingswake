@@ -77,3 +77,16 @@ export function attend(b,m,dt,dx,dy,dz,facing){
  if(b.lids)b.lids.scale.z=1+min(1,(m.smile??.6)*m.k)
  return true
 }
+
+// The reply starts on the key press. The server may still be a pace
+// behind, or may never send a stop. Don't walk through the listener
+// while waiting for it. Rejoin the same walk on its own clock.
+export function answering(h,time,eye,p){
+ const a=h.answer
+ if(!a)return p
+ if(time>=a.end)return p
+ if(!a.walk)return a.pose
+ const dx=a.x-eye.x,dz=a.z-eye.z
+ const yaw=atan2(dx,dz)
+ return {...a.pose,x:a.x,z:a.z,a:yaw,walking:false,clip:a.pose.thing?'idle':'chat',run:time-a.start}
+}

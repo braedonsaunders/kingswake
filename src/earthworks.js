@@ -125,7 +125,7 @@ export function gauge(scene,t){
  const geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.BufferAttribute(ticks,3))
  const arms=new T.LineSegments(geo,new T.LineBasicMaterial({color:0xffeac2,transparent:true,opacity:.75,depthWrite:false}))
- const square=new T.LineLoop(new T.BufferGeometry().setFromPoints([[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>new T.Vector3(x,y,0))),arms.material)
+ const square=new T.Line(new T.BufferGeometry().setFromPoints([[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].map(([x,y])=>new T.Vector3(x,y,0))),arms.material)
  group.add(ring,arms,square)
  // From the ground to the height it is to have.
  const drop=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3(0,1,0)]),new T.LineBasicMaterial({color:0x76ebe7,transparent:true,opacity:.7,depthTest:false}))

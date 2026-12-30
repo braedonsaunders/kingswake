@@ -1,6 +1,7 @@
 import * as T from 'three/webgpu'
 import {origins} from './lakeGrid.js'
 import {seaField} from './waterSea.js'
+import {rockWash} from './lakeRock.js'
 import {bands,weather,probes,significant} from './lakeModes.js'
 
 const {sin,cos,PI,hypot,min,max,exp}=Math,tau=2*PI
@@ -42,6 +43,7 @@ export function lakeMotion(chart,quality,u,fft){
   phase=(world*omega)%tau;sets=(world*omega*.217)%tau
   u.sets.value=sets
   u.swash.value.set(phase,omega,(x*.13+z*.21)%(tau*5),(x*.72-z*.46)%tau)
+  rockWash(sea,u)
   fft.update(world,clock==null?0:t-clock,undefined,wind)
   hull.update(world,wind)
   clock=t

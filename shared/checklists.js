@@ -1,8 +1,9 @@
 // Next-step checklists for first light, a town's needs, and a building's materials.
 // Each item resolves to a concrete one-press action: show it on the map or open
 // the page where it gets done.
+import {roleOf} from './works.js'
 import {plans,goods} from './rules.js'
-import {slotsOf,isKind} from './holds.js'
+import {slotsOf,isKind,wants} from './holds.js'
 
 const {max,floor}=Math
 export const materialWord=k=>({wood:'timber',ore:'iron',gold:'crowns',food:'food',stone:'stone'}[k]||goods[k]?.toLowerCase()||k)
@@ -46,6 +47,16 @@ export function firstLightAction({step,west,aboard,onDryGround,osric,shipSide,he
  return null
 }
 
+// Put work we can pay for today ahead of wishes that need a different home.
+export function nextWish(h,folk,stock){
+ const pending=folk.filter(q=>!q.g)
+ return pending.find(q=>{
+  const kind=wants[q.w]?.needs
+  if(!kind||!stock||(roleOf({kind})?.grade||0)>h.grade||kind==='lamp'&&!q.h)return false
+  return Object.entries(plans[kind].cost).every(([k,n])=>(stock[k]||0)>=n)
+ })||pending[0]
+}
+
 // Resolve a single unfinished town goal or first-steps item into a one-press action.
 const YARDS=['woodyard','fishery']
 export function townGoalAction(goal,h,d,t,stock=null){
@@ -81,7 +92,7 @@ export function townGoalAction(goal,h,d,t,stock=null){
   return {op:'book',hold:h.id,tab:'folk',focus:idle?.id||0,label:'Assign in People'}
  }
  if(/^wishes/.test(id)){
-  const who=folk.find(q=>!q.g)
+  const who=nextWish(h,folk,stock)
   return {op:'book',hold:h.id,tab:'folk',focus:who?.id||0,label:'See wishes'}
  }
  if(/^food\d/.test(id)){

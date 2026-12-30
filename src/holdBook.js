@@ -284,7 +284,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
    V.set(f.x,f.y+t*.35,f.z).project(camera);f.e.hidden=V.z>1||V.z<0;f.e.style.transform=`translate(${(V.x+1)*50}vw,${(1-V.y)*50}vh) translate(-50%,-50%)`;f.e.style.opacity=min(1,t*5,(2.6-t)*1.4)}
  }
  // What the corner of the screen says while you are at home.
- let told=null,toldAt=-9,ticks={}
+ let told=null,toldAt=-9,ticks={},tentLeft=10,tentAt=-1
  function seeking(){const who=sought(),h=who&&near()||{};return who&&{name:h.name,target:who,title:'Looking for '+who.name,text:who.indoors?who.name+' is indoors':round(who.far)+' m  ·  Follow the round mark'}}
  function guide(){
   if(g.clock-toldAt<.4&&g.clock>=toldAt)return told
@@ -293,6 +293,17 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
  function tell(){
   const who=seeking();if(who)return who
   const h=near();if(!h||!data(h.id))return null
+  // Osric clears first.h as soon as the settlers step ashore.
+  if(tentLeft>0&&!g.p.resting&&g.w.time-h.born<DAY&&distance(h,g.walker)<30&&['evening','night'].includes(partOf(g.w.time))&&
+   (g.p.first?.h===h.id||g.w.province.holds.find(o=>o.owner===g.p.id)?.id===h.id)){
+   const camp=g.w.province.builds.find(b=>b.id===h.id),tent=camp&&tentOf(camp)
+   if(tent){
+    // A town announcement hides the corner. Count only time the hint can be read.
+    if(!$('landfall')?.classList.contains('on'))tentLeft-=min(.5,g.clock-tentAt)
+    tentAt=g.clock
+    return {title:'First night',text:'There is a bedroll in the tent beside the fire. Face it to sleep until dawn.',target:{...tent,y:chart().height(tent.x,tent.z)+1}}
+   }
+  }
   const caller=g.callers.pin(h);if(caller)return {name:h.name,target:caller,title:caller.name,text:caller.text}
   const it=data(h.id).kids?.find(q=>q.tag?.by===g.p.id);if(it){const f=g.holds.live.get(h.id)?.folk.get(it.id);return {name:h.name,target:f?.seen?{x:f.x,z:f.z,y:f.y+1.5}:null,title:'Tag',text:'Catch '+firstOf(it)}}
   const t=state(h),d=data(h.id),s=townSteps(h,d,t,suppliesAt(g.w,g.p,h),g.w.time)
@@ -330,7 +341,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   const since=(d.log||[]).filter(l=>l[0]>g.w.time-DAY*.36&&l[2]!=='ask').slice(-4).map(l=>l[1]),lines=[...new Set([...m.news,...since])].slice(0,4),diff=Object.entries(m.diff).filter(([k,n])=>goods[k]&&n)
   dialog().innerHTML=`<div class="panel hb-dawn"><button class="close" data-do="back" aria-label="Close">×</button><div class="label">Morning in ${safe(h.name)}</div><h2>Day ${m.day}</h2><p class="sky">${sky}</p>${lines.length?lines.map(t=>`<p>${safe(t)}</p>`).join(''):`<p>${m.cold?'The fires went out in the night. Nobody is saying much.':m.hungry?'There is nothing for breakfast.':'Somebody has put the kettle on.'}</p>`}
    ${diff.length?`<div class="hb-diff">${diff.map(([k,n])=>`<span class="${n<0?'bad':''}">${icon(k)}${n>0?'+':'−'}${Math.abs(n)}</span>`).join('')}<small>since yesterday morning</small></div>`:''}
-   ${d.asks?.length?`<h3>Asked for today</h3>${d.asks.map(o=>{const q=d.folk.find(q=>q.id===o.q);return q?`<div class="hb-ask"><p>“${o.text}”</p><small><b>${safe(firstOf(q))}</b> · ${o.hint}</small></div>`:''}).join('')}`:''}
+   ${d.asks?.length?`<h3>Daily requests</h3><p>These earn crowns. See People for wishes that count towards staying for good.</p>${d.asks.map(o=>{const q=d.folk.find(q=>q.id===o.q);return q?`<div class="hb-ask"><p>“${o.text}”</p><small><b>${safe(firstOf(q))}</b> · ${o.hint}</small></div>`:''}).join('')}`:''}
    <div class="hb-row">${btn('Get up','back','action')}<button class="action" data-hb="book">Town book</button></div></div>`
   dialog().firstChild.onclick=e=>{if(e.target.closest('[data-hb="book"]'))book(h.id,'town')}
   g.sound?.play('page',.6)
