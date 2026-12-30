@@ -147,17 +147,45 @@ function windowSeat(m,c){
  for(let i=0;i<Math.ceil(width/.7);i++)seat.box('brass',gilt,(i+.5)*width/Math.ceil(width/.7)-width*.5,.27,-.235,.094,.022,.036)
 }
 
+function oval(m,color,x,y,z,w,h,d,n=12){
+ for(let j=0;j<n/2;j++)band(m,'plain',n,(i,e)=>{
+  const a=i*Math.PI*2/n,b=(j+e)*Math.PI*2/n-Math.PI/2
+  const u=Math.cos(a)*Math.cos(b),v=Math.sin(b),t=Math.sin(a)*Math.cos(b)
+  const r=Math.hypot(u/w,v/h,t/d)
+  return [[x+w*u,y+h*v,z+d*t],[u/w/r,v/h/r,t/d/r],u,t,color]
+ })
+}
+
+// He can watch the door without taking a foot off the chest.
+function nightOwl(body,head){
+ const dark=0x402c25,bar=0x785139,rust=0xa2774a,down=0xffdfa8
+ oval(body,bar,0,.143,0,.093,.134,.089,16)
+ oval(body,down,0,.144,.04,.078,.114,.061)
+ oval(body,dark,0,.089,-.088,.06,.047,.096)
+ oval(head,bar,0,0,0,.113,.103,.092,16)
+ for(const e of [-1,1]){
+  oval(body,dark,e*.078,.139,-.027,.032,.103,.064)
+  for(let j=0;j<3;j++){
+   oval(body,rust,e*.101,.113+j*.032,-.026,.009,.013,.036,8)
+   body.tube('plain',0xc98d34,[[e*.044,.04,.042],[e*.044+.013*(j-1),.008,.079]],.008,6)
+  }
+  for(let j=0;j<4;j++)oval(body,bar,e*(j%2?.03:.016),.09+.026*j,.097-.004*Math.abs(j-2),.012,.006,.004,8)
+  head.tube('plain',dark,[[e*.062,.056,.01],[e*.101,.131,.004]],t=>.038*(1-t)+.001,8)
+  oval(head,down,e*.045,0,.069,.057,.068,.026)
+  oval(head,dark,e*.045,.005,.086,.041,.044,.014)
+  oval(head,0xf5a225,e*.045,.005,.097,.028,.029,.009)
+  oval(head,0x150f11,e*.045,.005,.103,.017,.02,.008)
+  oval(head,0xfff9e4,e*.045-.007,.015,.11,.005,.005,.003,8)
+  head.tube('plain',rust,[[0,.022,.098],[e*.089,.071,.073]],t=>.013-t*.007,6)
+ }
+ head.tube('plain',0xda8f36,[[0,.001,.087],[0,-.024,.114],[0,-.052,.106]],t=>.016*(1-t)+.001,7)
+}
+
 // The pilot left the good cushion unattended. A ginger tabby has it now.
 function tabby(c,palette){
  const fur=0xd77e3e,cream=0xffe1a2,stripe=0x884023,ink=0x291914
  const body=new Mason(),ear=new Mason()
- function ball(x,y,z,w,h,d,color){
-  for(let j=0;j<10;j++)band(body,'plain',18,(i,e)=>{
-   const a=i*Math.PI/9,b=(j+e-5)*Math.PI/10
-   const u=Math.cos(a)*Math.cos(b),v=Math.sin(b),t=Math.sin(a)*Math.cos(b)
-   return [[x+w*u,y+h*v,z+d*t],[u,v,t],u,t,color]
-  })
- }
+ const ball=(x,y,z,w,h,d,color)=>oval(body,color,x,y,z,w,h,d,18)
  ball(-.049,.089,.028,.198,.103,.154,fur)
  for(let i=0;i<5;i++){
   const a=1.9+.31*i
@@ -954,10 +982,8 @@ function keepsakes(m,c,list){
    const shot=sight.at(e*.831,0,0)
    shot.box('oak',walnut,0,0,0,.539,.069,.361)
    for(let i=0;i<3;i++)for(let j=i;j<3;j++){
-    const x=(j-1-i*.5)*.143,y=.079+i*.129
-    shot.round('plain',0x312f2b,x,y,0,.051,.034,.071,9)
-    shot.round('plain',0x494842,x,y+.034,0,.071,.065,.055,9)
-    shot.round('plain',0x494842,x,y+.099,0,.055,.034,.018,9)
+    const x=(j-1-i*.5)*.143
+    oval(shot,0x414347,x,.14+i*.124,0,.071,.071,.071,16)
    }
   }
   sight.box('oak',walnut,0,0,0,.991,.099,.413)
@@ -1084,8 +1110,8 @@ function curios(m,c,s,palette,contents){
   small.put('navalgun',0,0,0,Math.PI*1.5,.359)
   turn(small,(o,u)=>{o.position.x+=u*.228})
  }else if(hull==='brig'){
-  small.put('owl',0,0,0,Math.PI+.32,.91)
-  turn(small,(o,u,k)=>{o.rotation.y=1.03*u;o.position.y+=.069*sin(PI*u);o.rotation.z=.17*sin(PI*u)*sin(13*k)})
+  nightOwl(base.at(0,0,0,-2.26),small)
+  turn(small,(o,u,k)=>{o.position.y+=.284-.018*sin(PI*u);o.rotation.set(-.05-.196*u,-2.94+1.01*u,.21*sin(18*k)*u,'YXZ')})
  }else if(hull==='crown'){
   base.round('brass',gilt,0,0,0,.116,.056,.076,18)
   base.round('brass',gilt,0,.054,0,.076,.119,.144,18)
