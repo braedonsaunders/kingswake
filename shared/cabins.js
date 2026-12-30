@@ -5,8 +5,8 @@ import {form,hullPlan,companion,lowerDeck} from './hullDeck.js'
 const {min,max,hypot,abs,sin,cos}=Math
 const cabins=new Map()
 const galleries={
- dreadnought:{paint:0x241d25,cloth:0x901e19,lining:0xe7dac5,strake:0xaf7429,panes:13,double:true,lights:[.647,.72,.74,.823,.847,.945]},
- twodeck:{paint:0x233b50,cloth:0x75352c,lining:0xeee1c4,strake:0xdab87f,panes:11,double:true,lights:[.658,.745,.775,.86,.89,.962]},
+ dreadnought:{trophy:'blockade',table:[0,5.9,3.21,4.6],paint:0x241d25,cloth:0x901e19,lining:0xe7dac5,strake:0xaf7429,panes:13,double:true,lights:[.647,.72,.74,.823,.847,.945]},
+ twodeck:{trophy:'banquet',table:[0,5.24,2.52,5.16],paint:0x233b50,cloth:0x75352c,lining:0xeee1c4,strake:0xdab87f,panes:11,double:true,lights:[.658,.745,.775,.86,.89,.962]},
  alligator:{trophy:'winch',paint:0x343f45,cloth:0x874734,lining:0xe8ce9f,strake:0xd18d4d,panes:3,steel:true,lights:[.753,.901]},
  tug:{trophy:'logging',paint:0x89392b,cloth:0x434f4d,lining:0xf2dcb3,strake:0xd9a742,panes:3,steel:true,lights:[.683,.803]},
  launch:{trophy:'tea',paint:0x1a5057,cloth:0x9e6b32,lining:0xf8e7ba,strake:0xdac49a,panes:2,steel:true},
@@ -34,7 +34,7 @@ export function cabinOf(hull){
  const bed={x:-wide+.46,z:end-1.05},box={x:wide-.51,z:end-.37}
  const span=Math.floor(20*min(wide-.28,(end-z-1.21)*.5,2.5))/20
  const centre=z+.27+span
- const workshop=!['crown','liner','packet'].includes(hull)
+ const workshop=!['crown','liner','packet','dreadnought','twodeck'].includes(hull)
  const fitted=workshop&&span>=1.4?[{kind:'pot',x:-span+.61,z:centre-span+.54,r:0,id:-1,rev:0}]:[]
  if(workshop&&span>=1.94)fitted.push({kind:hull==='frigate'?'cabinet':'bench',x:-span+.49,z:centre-span+1.97,r:3,id:-2,rev:0})
  const sliding=f.beam<2.65

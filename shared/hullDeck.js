@@ -329,7 +329,10 @@ export function lowerDeck(hull){
   add('cabin'+e,x+.295*e,z-e*.91,e===1?Math.PI:0,'sleep',.61)
   add('saloon'+e,x,fore+10.11,Math.PI,'sit',.49)
  }
+ // Spare spars lie on chocks either side of the way to the galley.
+ const spars=hull==='longbarge'?{x:1.794,z:(screens[0]+screens[1])/2,half:3.22}:null
  const clear=(u,v)=>{
+  if(spars&&abs(abs(u)-spars.x)<.697&&abs(v-spars.z)<spars.half+.21)return false
   if(abs(u)>.61&&screens.some(z=>abs(z-v)<.22)||mess&&abs(u-mess.x)<.57&&abs(v-mess.z)<.6)return false
   if(hull==='crown'&&abs(u+1.317)<.516&&abs(v-fore-4.393)<1.11)return false
   if(hull==='crown'&&abs(u-1.596)<.712&&abs(v-fore-4.81)<1.103)return false
@@ -343,7 +346,7 @@ export function lowerDeck(hull){
   }
   return true
  }
- const plan={y,w,start,end,x,z,run,dir,top,foot,lip,fore,aft,lane,height,places,screens,mess,rooms,slings,clear}
+ const plan={y,w,start,end,x,z,run,dir,top,foot,lip,fore,aft,lane,height,places,screens,mess,rooms,slings,spars,clear}
  holds.set(hull,plan)
  return plan
 }
