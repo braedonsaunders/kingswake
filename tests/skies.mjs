@@ -28,9 +28,11 @@ if(which.includes('november')){
  })
 }
 if(which.includes('fog')){
- const t=420,f=fogAt(t,-8000),x=f.front-420
- await play('fog',at(x,-4000,Math.PI/2+.4,t),async v=>{
+ // Stay inside the dense bank for the full 34 s before it thins at dawn.
+ const t=365,z=-2000,x=fogAt(t,-8000,z).front-650
+ await play('fog',at(x,z,Math.PI/2+.4,t,{set:(w,p)=>Object.assign(p.ship,{sail:1,canvas:1/3})}),async v=>{
   await v.snap('in');await v.until(s=>s.steamer.fog,80000);for(let i=0;i<9;i++){await wait(5000);await v.snap('cross'+i)}
-  await seen(v,'lantern',30000);await v.snap('book')
+  // The entry is made when she vanishes, up to 92 s after the hail.
+  await seen(v,'lantern',55000);await v.snap('book')
  })
 }
