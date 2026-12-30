@@ -48,7 +48,7 @@ function fracture(q,way,w,range,soilN,soilC,mineral){
  soilC.mulAssign(mix(vec3(1),tint.mul(f.dot(vec2(a.z,b.z)).mul(.5).add(1),f.dot(vec2(a.w,b.w)).mul(.6).oneMinus()),near))
 }
 
-export function shoreMaterial(pit,roads,sky){
+export function shoreMaterial(pit,roads,sky,tiles){
  const mat=new MeshStandardMaterial({roughness:1})
  mat.defines.KW_BANK=1
  const firepit=uniform(pit),frost=uniform(exposure().value),dryGrass=live(meadow),rutWet=live(roads.uniforms.rutWet)
@@ -57,10 +57,11 @@ export function shoreMaterial(pit,roads,sky){
  earthMaps()
  const slope=property('vec3'),roughness=property('float'),pool=property('float')
  const colour=()=>{
-  const bank=positionWorld,bankNormal=varying(normalGeometry)
+  const bank=positionWorld,bankNormal=tiles?.bankNormal??varying(normalGeometry)
   const base=modelWorldMatrix.element(3).xyz
-  const grid=varying(positionGeometry.add(vec3(base.x.mod(period),base.y,base.z.mod(period))))
-  const strata=attribute('surface','vec2'),landA=attribute('groundA','vec4'),landB=attribute('groundB','vec4')
+  const grid=tiles?.grid??varying(positionGeometry.add(vec3(base.x.mod(period),base.y,base.z.mod(period))))
+  const strata=tiles?vec2(0,1):attribute('surface','vec2')
+  const landA=tiles?.landA??attribute('groundA','vec4'),landB=tiles?.landB??attribute('groundB','vec4')
   const {cartTrack,roadNear,roadFar}=roadAt(roads.uniforms,bank.xz)
   If(holes.element(0).z.greaterThan(0),()=>{
    Loop(4,({i})=>{
