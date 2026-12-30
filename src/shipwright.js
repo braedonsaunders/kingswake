@@ -210,6 +210,21 @@ function planking(b,s,k){
  moulding(b,gilt,trim,across(floorY+.02,3,.01),[0,0,1],scale(bead,1.2),{ends:false})
  moulding(b,'oak',dark,across(sheer(1)-.02,3,.02),[0,0,1],scale(wale,1.5))
  moulding(b,gilt,trim,across(sheer(1)+.13,3,.02),[0,0,1],scale(bead,.9),{ends:false})
+ if(glass?.table){
+  for(const e of sides){
+   for(const h of [floorY+.18,sheer(1)-.12]){
+    const wave=Array.from({length:41},(_,i)=>{
+     const x=i/40*W*.81+W*.13,y=h+.073*sin(i*pi/5)
+     return [e*x,y,back(y)+.077]
+    })
+    b.tube('gilt',trim,wave,.028,7)
+   }
+   for(let i=1;i<6;i++){
+    const x=e*W*(.27+.117*i),y=floorY+.64-.28*(x/W)**2
+    b.tube('gilt',trim,[[x,y-.069,back(y)+.105],[x,y+.069,back(y)+.105]],t=>.052*(1-abs(2*t-1)*.84),8)
+   }
+  }
+ }
  if(plain)return {ports,back,crown,W}
  if(!glass){
  // Great cabin windows, each in a carved frame with a round head.
@@ -854,6 +869,64 @@ function armament(root,b,s,k){
  return parts
 }
 
+// Goshawk carries the jolly boat right over the keel, on two fitted chocks.
+// An oar, a patch of canvas and its needle case lie across the thwarts.
+function jollyBoat(b,k,deck){
+ const boat=b.at(0,deck.deck(0,-4.74/k.half),-4.74)
+ const outline=(e,t,r)=>{
+  const u=Math.sin(Math.PI*t)**.67
+  return [e*(.025+.65*u)*(.5+r*.5),.215+.56*r+.206*(1-u),4.62*(t-.5)]
+ }
+ for(const e of sides){
+  const rail=[]
+  for(let i=0;i<18;i++){
+   const p=(t,r)=>outline(e,(i+t)/18,r)
+   rail.push(p(0,1))
+   if(i===17)rail.push(p(1,1))
+   for(let j=0;j<=4;j++){
+    const a=j*.25,c=a+.25,skin=j===4
+    const q=skin?[p(0,0),p(1,0),p(1,0),p(0,0)]:[p(0,a),p(1,a),p(1,c),p(0,c)]
+    if(skin){q[2][0]=0;q[3][0]=0}
+    if(e>0)q.reverse()
+    boat.face('oak',j===3?0x315868:cream,...q)
+    boat.face('oak',j===3?0x315868:honey,...q.reverse())
+   }
+  }
+  boat.tube('oak',dark,rail,.044,7)
+  for(const j of [.31,.69]){
+   const p=outline(e,j,0)
+   boat.box('oak',dark,0,0,p[2],1.28,.16,.146)
+   boat.beam('oak',oiled,[e*.56,.071,p[2]],[e*.41,.45,p[2]],.137,.146)
+   boat.cord([[e*.583,.09,p[2]],outline(e,j,1),outline(-e,j,1)],.018,cream,5)
+  }
+ }
+ for(const j of [.22,.4,.62,.8]){
+  const [x,y,z]=outline(1,j,.72)
+  boat.box('oak',oiled,0,y,z,x*2,.053,.21)
+ }
+ boat.tube('oak',honey,[[-.46,.8,.91],[.26,.86,-1.71]],.035,9)
+ boat.beam('oak',honey,[-.46,.8,.91],[-.49,.855,1.46],.145,.036)
+ for(let i=0;i<10;i++)boat.box('canvas',i%3?cream:0xc9af81,.28,.673+.022*Math.cos(i),.1+i*.092,.55,.069,.121)
+ boat.put('case',.2,.768,.53,.91,.38)
+}
+function quarterGear(b,k){
+ const box=b.at(2.34,k.floorY+.02,12.07)
+ for(const h of [0,.66])box.box('oak',oiled,0,h,0,.84,.06,1.36)
+ for(const side of sides){
+  for(let j=-5;j<=5;j++)box.box('oak',honey,side*.364,.06,j*.124,.029,.6,.03)
+  for(let j=-3;j<=3;j++)box.box('oak',honey,j*.119,.06,side*.627,.03,.6,.029)
+  box.put('hen',0,.062,side*.306,side*1.4,1.05)
+ }
+ const sky=b.at(-2.47,k.floorY+.016,12.95)
+ sky.box('oak',dark,0,0,0,1.02,.16,1.58)
+ for(const e of sides){
+  sky.face('cabin',0xe4e3bf,[0,.41,-.77],[e*.5,.16,-.77],[e*.5,.16,.77],[0,.41,.77])
+  sky.face('oak',honey,[-.52,.16,e*.77],[.52,.16,e*.77],[0,.41,e*.77])
+  for(let j=-3;j<=3;j++)sky.beam('oak',oiled,[0,.41,j*.256],[e*.5,.16,j*.256],.05)
+ }
+ sky.box('brass',brass,0,.413,0,.054,.022,1.62)
+}
+
 function fitout(root,b,fine,s,k,deck,lights,tie){
  const {L,B,H,half,width,sheer,wall,floorY,tall}=k,[,paint,trim]=liveries[s.fit.paint],f=sqrt(L/14)
  const y=(x,z)=>deck.deck(x,z/half)
@@ -902,6 +975,12 @@ function fitout(root,b,fine,s,k,deck,lights,tie){
  b.tube('oak',dark,[[bxx-.24,by+1.31,bz],[bxx,by+1.36,bz],[bxx+.24,by+1.31,bz]],.04,8)
  b.put('bell',bxx,by+.93,bz,0,.95)
  // Windlass abaft the bow gun, clear of the foremast.
+ if(s.hull==='frigate'){
+  jollyBoat(b,k,deck)
+  quarterGear(b,k)
+  b.put('barrel',1.39,y(1.39,-1.31),-1.31,.1,.94)
+  b.put('mug',1.45,y(1.39,-1.31)+.82,-1.3,.8,1.1)
+ }
  const cz=windlass(s.hull),cw=min(1,width(-.54)*.8)
  if(cz)b.put('windlass',0,y(0,cz),cz,pi,cw)
  // Catheads and the anchor.
@@ -981,6 +1060,11 @@ function nameboard(root,b,s,k,back){
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
  const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map,roughness:.55,metalness:.1,name:'Ship · name'}))
  m.position.set(0,y,z+.03);m.receiveShadow=true;m.matrixAutoUpdate=false;m.updateMatrix();root.add(m)
+ if(s.hull==='frigate'){
+  const d=cabinOf(s.hull),name=m.clone()
+  name.scale.set(1.43/w,.171/h,1);name.position.set(d.x,d.sill+2.21,d.z-.232)
+  name.rotation.y=pi;name.updateMatrix();root.add(name)
+ }
  const trim=liveries[s.fit.paint][2],loop=[[-w/2,y-h/2,z+.02],[w/2,y-h/2,z+.02],[w/2,y+h/2,z+.02],[-w/2,y+h/2,z+.02]]
  for(let i=0;i<4;i++)moulding(b,'gilt',trim,[loop[i],loop[(i+1)%4]],[0,0,1],scale(bead,.8),{up:i%2?X:Y1})
  let now
@@ -1118,7 +1202,7 @@ export function model(s,detail=true,lamps){
   spot:id=>crew.spot(id),stand:id=>crew.stand(id),
   update(s,t,dt,wave,aim=null,helm=false,day=1,worldTime=t,list=null){
    const {yaw,x,z}=s,far=away(x,root.position.y+3,z)
-   room.update(s,dt,far,t);lower?.update(s,far)
+   room.update(s,dt,far,t,day);lower?.update(s,far)
    plate.name(s.name)
    const stage=clamp(floor((100-s.rig)/24),0,4)
    if(stage!==tears){

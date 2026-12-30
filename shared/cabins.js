@@ -6,7 +6,7 @@ const {min,max,hypot,abs,sin,cos}=Math
 const cabins=new Map()
 const galleries={
  swift:{paint:0x375e61,cloth:0x476c74,panes:3},
- frigate:{trophy:'pike',paint:0x243d58,cloth:0x9f4136,lining:0xe9f0d5,strake:0xe6c481,panes:7,double:true,table:[1.34,2.81,1.58,2.16],lights:[.67,.78,.85,.946]}
+ frigate:{trophy:'pike',paint:0x243d58,cloth:0x9f4136,lining:0xe9f0d5,strake:0xe6c481,panes:7,double:true,table:[1.57,2.81,1.58,2.16],lights:[.67,.78,.85,.946]}
 }
 // The stern narrows towards the counter. Small ships need a raised companion
 // over the stair. Large ones have room for an ordinary door in the bulkhead.
@@ -86,20 +86,20 @@ function descend(a,q,X,Z){
 // The chart table unships whenever an owner uses its floor for a fitting.
 export function chartTable(c,list){
  if(!c.glass?.table)return
- const [x,back,w,d]=c.glass.table,z=c.end-back
+ const [x,back,w,d]=c.glass.table,z=c.end-back,chairs=c.glass.trophy==='pike'?.31:0
  if(list.some(f=>{
   if(!furniture[f.kind]?.h)return false
   const [u,v]=extents(f)
-  return abs(f.x-x)<w*.5+u+.025&&abs(f.z-z)<d*.5+v+.025
+  return abs(f.x-x)<w*.5+u+.025+chairs&&abs(f.z-z)<d*.5+v+.025
  }))return
- return {x,z,w,d}
+ return {x,z,w,d,chairs}
 }
 function occupied(c,ship,x,z){
  if(abs(x-c.bed.x)<.53&&abs(z-c.bed.z)<1.1||abs(x-c.box.x)<.56&&abs(z-c.box.z)<.4)return true
  if(c.glass&&z>c.end-(ship?.hull==='swift'?.64:.53))return true
  if(!ship)return false
  const base=cabinBase(ship),t=chartTable(c,base.furniture)
- return t&&abs(x-t.x)<t.w/2+.16&&abs(z-t.z)<t.d/2+.16||furnitureCollision(base,x,c.floor,z,.19)
+ return t&&abs(x-t.x)<t.w/2+.16+(abs(z-t.z+.23)<.49?t.chairs:0)&&abs(z-t.z)<t.d/2+.16||furnitureCollision(base,x,c.floor,z,.19)
 }
 export function paceCabin(hull,q,dx,dz,open=false,ship){
  const c=cabinOf(hull),d=hullPlan(hull),a=lowerDeck(hull)

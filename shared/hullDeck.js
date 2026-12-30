@@ -108,6 +108,10 @@ export function hullPlan(hull){
   const {rope,z}=gunMount(hull,side,i,'basilisk'),tip=rope[3][0]
   solid[0].push([min(side*B/2,tip),max(side*B/2,tip),z-.53,z+.53])
  }
+ if(hull==='frigate'){
+  solid[0].push([-.71,.71,-7.08,-2.38],post(1.39,-1.31,.36),post(.64,brk-.39,.19),post(2.4,brk-.39,.19))
+  solid[1].push([1.92,2.76,11.39,12.75],[-2.98,-1.96,12.16,13.74])
+ }
  const wind=windlass(hull)
  if(wind)solid[0].push([-.88*cw,.88*cw,wind-.57*cw,wind+.18*cw])
  // An open hold is not for walking over, and neither is a boiler.
