@@ -39,6 +39,13 @@ const across=new Vector3(),at=new Vector3(),way=new Vector3(),knuckles=new Vecto
 // In a skiff, with an oar in each fist, or as a guest in the stern.
 function afloat(o,b,t,{oars:m,bucket}){
  poses.sit(b,t)
+ // The floorboards are only a foot below the thwart. Brace both
+ // heels forward so the boots meet the boards instead of passing through.
+ for(const [thigh,calf,foot] of b.legs){
+  thigh.rotation.x=1.60
+  calf.rotation.x=-.95
+  foot.rotation.x=-.62
+ }
  const reach=bucket?.reach||0
  if(!m){b.armL.rotation.x=.5;b.armR.rotation.x=.46}
  if(!m&&!reach)return

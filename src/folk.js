@@ -170,20 +170,21 @@ export function makeFolk(kit,list){
       const say=talk?1:0,w=(.5+.5*cos(t*(talk?2.8:1.2)+i*2))**4
       b.head.rotation.x+=say*.06*sin(4*t+i);b.armR.rotation.x+=say*(.35+.4*w);b.elbR.rotation.x+=say*(.5+.4*w);b.armR.rotation.z-=say*.25*w
      }
-     mind(q,t,eye);flinch(q,t);continue
+     mind(q,t,eye,g.parley);flinch(q,t);continue
     }
     if(pose==='waltz')o.time=time
     if(poses[pose]&&pose!=='tend')poses[pose](b,k,q,o)
     else if(acts[pose])(q.work??=errand(group)).do(pose,1,k,{since:k,loaded:!!o.tool,first:!!o.first})
     if(o.tool||q.extra)q.grasp(1,pose==='bear'?.48:.85)
     if(pose==='net'||pose==='bear')q.grasp(-1,.44)
-    mind(q,t,eye);flinch(q,t)
+    mind(q,t,eye,g.parley);flinch(q,t)
    }
   },
   dispose(){for(const q of all){q.leave?.();if(q.b.slate)q.b.slate.traverse(m=>{m.geometry?.dispose();for(const w of m.userData.own||[])w.dispose()});q.hat?.release();q.body.skeleton.dispose();if(q.body.material.userData.own)q.body.material.dispose()}}
  }
 }
-const mind=(q,t,eye)=>{
+const mind=(q,t,eye,parley)=>{
+ parley?.regard?.(q.group,q.b.head)
  const dt=min(.1,max(0,t-(q.minded??t)));q.minded=t;if(!q.regard)return
  const p=q.at(),yaw=q.group.getWorldQuaternion(turned);if(!attend(q.parts??=partsOf(q.group),q.regard,dt,eye.x-p.x,eye.y-p.y-1.56,eye.z-p.z,atan2(2*(yaw.w*yaw.y+yaw.x*yaw.z),1-2*(yaw.y*yaw.y+yaw.x*yaw.x))))q.regard=null
 }

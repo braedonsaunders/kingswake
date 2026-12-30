@@ -312,7 +312,15 @@ function grade(t,bloom,meter,levels,u,low,portrait,depth,viewZ){
   }
   c.assign(max(c,0).mul(1.03))
  }else{
-  const halo=sample(bloom).rgb.div(levels)
+  const halo=sample(bloom).rgb.div(levels).toVar()
+  // The bloom pyramid already describes the light on the surrounding
+  // surfaces. Let sunlit relief stand out without deepening the blacks.
+  if(u.relief){
+   const here=luma(c),near=luma(halo)
+   const local=here.sub(near).div(here.add(near,.06))
+   const strength=u.day.mul(u.outside,u.under.oneMinus(),smoothstep(.018,.095,here))
+   c.mulAssign(local.mul(.26,strength).add(1))
+  }
   c.assign(mix(c,halo,u.under.greaterThan(.5).select(.11,.065)).add(halo.mul(.03)))
  }
  // Keep a flame and the bright wood around it warm. Only the dim end
@@ -420,7 +428,7 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
  const {renderer}=gpu,graph=frameGraph(gpu),low=quality==='low',levels=low?0:6
  // The grade writes sRGB itself.
  renderer.outputColorSpace=T.LinearSRGBColorSpace
- const u={outside:uniform(1),spray:uniform(new T.Vector3()),bead:varyingProperty('vec3'),lens:uniform(new T.Vector4(0,0,0,0)),viewTo:uniform(new T.Matrix3()),lightDir:uniform(new T.Vector3()),air:uniform(new T.Color()),
+ const u={relief:quality==='high',outside:uniform(1),spray:uniform(new T.Vector3()),bead:varyingProperty('vec3'),lens:uniform(new T.Vector4(0,0,0,0)),viewTo:uniform(new T.Matrix3()),lightDir:uniform(new T.Vector3()),air:uniform(new T.Color()),
   clearDay:uniform(0),visibility:uniform(0),frame:uniform(0),day:uniform(1),dusk:uniform(0),under:uniform(0),owl:uniform(0),dt:uniform(.016),fresh:uniform(1),cut:uniform(1)}
  for(const k of ['clip','inverse','handClip','handInverse','jitter','oldJitter'])u[k]=uniform(new T.Vector2())
  const air=weather.turbulence?.value?airUniforms(u,weather):null
@@ -443,8 +451,10 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
   // The viewport covers the whole target, so three omits setViewport.
   // Scale clip z instead to put the hands in the first 2% of device depth.
   if(held){m[10]*=HAND;m[14]*=HAND}
-  try{renderer.render(scene,eye)}
-  finally{eye.projectionMatrix.copy(projection);velocity.setProjectionMatrix(null)}
+  try{
+   if(!held)weather.drawClouds?.(renderer,eye,w,h)
+   renderer.render(scene,eye)
+  }finally{eye.projectionMatrix.copy(projection);velocity.setProjectionMatrix(null)}
  }
  graph.pass('world',{reads:[{name:'output',before:true},{name:'depth',before:true}],writes:low?['output','depth']:['output','velocity','depth'],budget:7,draw({read,write,frame}){
   if(weather.echo){

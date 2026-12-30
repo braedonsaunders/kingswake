@@ -110,13 +110,13 @@ class Caster extends T.NodeMaterial{
 // Plain opaque walls and people need only their position and cull side.
 // Keep custom vertex work, cutouts and the two sun projections separate.
 function caster(view,source){
- const {casters,opaque,clip}=view
- if(!source.alphaTest&&!source.positionNode&&!source.displacementMap&&(!source.kw?.place||source.kw.stageLayout)){
-  const side=sideOf(source),layout=source.kw?.stageLayout,key=(layout||'plain')+'/'+side
+ const {casters,opaque,clip}=view,solid=source.kw?.silhouette
+ if(!source.alphaTest&&!source.positionNode&&!source.displacementMap&&(!source.kw?.place||solid)){
+  const side=sideOf(source),key=(solid?.layout??'plain')+'/'+side
   let m=opaque.get(key)
   if(!m){
    // Keep no reference to the first wall or its textures.
-   m=new Caster({shadowSide:side,alphaTest:0,kw:layout?source.kw:null},clip)
+   m=new Caster({shadowSide:side,alphaTest:0,kw:solid},clip)
    opaque.set(key,m)
   }
   return m

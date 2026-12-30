@@ -453,8 +453,11 @@ export async function province(renderer,chart,g,api){
    }
    g.safe('steamers',()=>line.update(dt,camera,helm))
    towns.defer=shadowDue
-   if(landing)yield* steps('towns',towns.landing(dt,camera,g,helm))
-   else g.safe('towns',()=>towns(dt,camera,g,helm))
+   if(landing){
+    yield* steps('towns',towns.landing(dt,camera,g,helm))
+    // Call for the nearest clothes while the first picture is building.
+    towns.arrived(g.walker,camera,true)
+   }else g.safe('towns',()=>towns(dt,camera,g,helm))
    g.safe('boarders',()=>g.boarders?.update(dt,camera))
    if(landing)yield
    g.safe('moorings',()=>moorings(dt,helm))
@@ -506,6 +509,9 @@ export async function province(renderer,chart,g,api){
    shadowFrom.copy(camera.position)
   }
   g.renderScale=adapt(dt,g.mode)
+  // Low has no temporal reconstruction. Use the full Low canvas for
+  // a conversation so a one-pixel eyelid survives the final filter.
+  if(quality==='low'&&g.mode==='dialog'&&(g.talking||g.parley?.busy)&&!g.view.chosen())g.renderScale=1
   g.workshop?.draw(scene,camera)
   if(g.angling&&!g.angling.ready&&g.players.some(p=>p.fishing&&p.id!==g.p.id)){
    anglingLoad??=g.angling.fetch().catch(()=>{anglingLoad=null})
@@ -519,7 +525,7 @@ export async function province(renderer,chart,g,api){
   const draw=()=>compose(scene,g.renderScale,dt,g.angling?.rail||helm.ashore&&!helm.arrival&&!helm.tender&&g.mode==='play'&&!g.night?.aloft&&!g.parley?.busy&&!g.wounds?.busy()&&!g.party?.helping&&g.scope.k<.3&&!balloons.riding&&!g.odd?.busy&&!g.steam?.beyond()&&!g.walker?.rung&&!g.thief?.pinned()&&!(g.vault?.t<.5)&&dusk.value<.4?g.hold?.(dt,camera,sea.uniforms):null)
   if(landing){
    yield
-   yield* landingDraws(renderer,draw)
+   yield* landingDraws(renderer,draw,camera)
   }else g.safe('compose',draw)
   g.scope.draw(camera)
  }
@@ -589,6 +595,7 @@ export async function province(renderer,chart,g,api){
   const starting=render(dt,{arrival,tender:!!rowing,rower:rowing?.seat,dark:g.opening?.night,x:q.x,z:q.z,yaw:q.yaw,wind:windAt(g.w.time).yaw,speed:0,ashore:true,firstLanding,oars:rowing||(q.row?g.skiffs.under():q.ride?g.transport.floats():null)})
   if(starting)return starting
   if(late?.people){
+   if(late.nextGroup){late.nextGroup();return}
    const waiting=performance.now()-(landingAt||=performance.now())<12000
    if((deepNow||towns.arrived(q,camera,waiting))&&(!late.pending||!waiting)){
     late.people=false

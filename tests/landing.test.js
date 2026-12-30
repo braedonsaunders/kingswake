@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {assemble} from '../src/landing.js'
+import {assemble,separate} from '../src/landing.js'
 import {landingDraws} from '../src/webgpu/landingDraws.js'
 
 test('a landing yields a browser task between chunks and returns the completed chart',async t=>{
@@ -54,7 +54,7 @@ test('warming the first picture keeps bundle, pass and material state across yie
  assert.equal(renderer._compilationPromises,null)
  assert.equal(late.pending,1)
  for(const step of steps){
-  assert.equal(step,undefined)
+  assert.ok(step===undefined||step===separate)
   assert.equal(renderer.active,null)
   assert.deepEqual(lightsNode.getLights(),[])
   assert.equal(renderer.shadowMap.enabled,true)
@@ -66,4 +66,132 @@ test('warming the first picture keeps bundle, pass and material state across yie
  assert.throws(()=>landingDraws(renderer,()=>{throw Error('interrupted')}).next(),/interrupted/)
  assert.equal(renderer._renderObjectDirect,plain)
  assert.equal(late.pending,0)
+})
+
+test('empty samples yield to visible objects and retire without compiling disposed materials',t=>{
+ const pending=[],calls=[],late={pending:0},idle=globalThis.requestIdleCallback
+ globalThis.requestIdleCallback=f=>pending.push(f)
+ t.after(()=>{if(idle)globalThis.requestIdleCallback=idle;else delete globalThis.requestIdleCallback})
+ const lightsNode={getLights:()=>[],setLights(){}}
+ const direct=o=>calls.push('draw '+o.id)
+ const renderer={late,_renderObjectDirect:direct,shadowMap:{enabled:false},
+  _createObjectPipeline(object,material){
+   this._compilationPromises.push({object,material,lightsNode,precompilationState:{}})
+  },
+  _beginPreCompile(){},_finishPreCompile(){},
+  _objects:{get:object=>({object,getBindings:()=>[]})},
+  _nodes:{updateBefore(){},updateAfter(){},updateForRender(){}},
+  _geometries:{updateForRender(){}},_bindings:{updateForRender(){}},
+  _pipelines:{getForRender(work){calls.push('build '+work.object.id)}}
+ }
+ const objects=[0,1,2,3].map(id=>({id,geometry:Object.assign(new EventTarget(),{drawRange:{count:0}}),material:new EventTarget()}))
+ const draw=o=>renderer._renderObjectDirect(o,o.material)
+ const steps=landingDraws(renderer,()=>objects.forEach(draw))
+ while(!steps.next().done){}
+ draw(objects[0])
+ assert.deepEqual(calls,[])
+ assert.equal(late.pending,0)
+ assert.equal(pending.length,0)
+ objects[1].geometry.drawRange.count=3
+ draw(objects[1])
+ objects[2].material.dispatchEvent(new Event('dispose'))
+ late.background()
+ pending.shift()()
+ assert.deepEqual(calls,['draw 1','build 0'])
+ while(pending.length)pending.shift()()
+ assert.deepEqual(calls,['draw 1','build 0','build 3'])
+ assert.equal(renderer._renderObjectDirect,direct)
+})
+
+test('the pier and mirror can overtake ready cuts without reordering the rest',async t=>{
+ const {readFileSync}=await import('node:fs')
+ const {Tailor}=await import('../src/tailor.js')
+ const {sew}=await import('../src/tailorWorker.js')
+ const body=readFileSync(new URL('../public/folk/body.bin',import.meta.url))
+ t.mock.method(globalThis,'fetch',async()=>new Response(body))
+ t.mock.method(Tailor.prototype,'make',({shape})=>shape)
+ const done=[],orders=[{},{},{first:true},{}]
+ const jobs=orders.map((order,shape)=>sew({wear:[],shape},order).then(i=>done.push(i)))
+ orders[3].first=true
+ await Promise.all(jobs)
+ assert.deepEqual(done,[2,3,0,1])
+})
+
+test('the hidden view records the stage, walls and then glass before entry',()=>{
+ const eye={},light={sunEye:eye},calls=[],direct=o=>calls.push(o.name)
+ const renderer={late:{pending:0},_renderObjectDirect:direct}
+ for(const step of landingDraws(renderer,()=>{},eye))assert.equal(step,undefined)
+ function draw(){
+  const paint=(name,camera=eye,transparent=false)=>renderer._renderObjectDirect({name,isStageBatch:name==='stage'},{transparent},null,camera)
+  paint('shadow',light)
+  paint('stage')
+  paint('wall')
+  paint('window',eye,true)
+  paint('grade',{})
+  return calls.splice(0)
+ }
+ assert.deepEqual(draw(),['shadow','stage','grade'])
+ renderer.late.nextGroup()
+ assert.deepEqual(draw(),['shadow','stage','wall','grade'])
+ renderer.late.nextGroup()
+ assert.equal(renderer._renderObjectDirect,direct)
+ assert.equal(renderer.late.nextGroup,undefined)
+ assert.deepEqual(draw(),['shadow','stage','wall','window','grade'])
+})
+
+test('a new body between hidden passes gets its own task and holds the curtain',async t=>{
+ const jobs=[],scheduler=globalThis.scheduler
+ globalThis.scheduler={yield:()=>new Promise(r=>jobs.push(r))}
+ t.after(()=>{if(scheduler)globalThis.scheduler=scheduler;else delete globalThis.scheduler})
+ const material=new EventTarget(),object={isStageBatch:true,geometry:new EventTarget()}
+ const late={people:true,pending:0},bundle={version:3},lightsNode={getLights:()=>[],setLights(){}}
+ let drawn=0
+ const work={material,object,lightsNode,getBindings(){this._bindings=[]}}
+ const renderer={late,shadowMap:{enabled:true},_currentRenderBundle:bundle,backend:{get:b=>b},
+  _nodes:{},_objects:{get:()=>work},_renderObjectDirect(){drawn++},
+  _getPrecompilationState:()=>({}),_beginPreCompile(){},_finishPreCompile(){}}
+ const eye={}
+ for(const step of landingDraws(renderer,()=>{},eye))assert.equal(step,undefined)
+ const draw=()=>renderer._renderObjectDirect(object,material,null,eye,lightsNode)
+ draw();draw()
+ assert.equal(bundle.version,-1)
+ assert.equal(drawn,0)
+ assert.equal(jobs.length,1)
+ assert.equal(late.pending,1)
+ jobs.shift()()
+ await Promise.resolve()
+ assert.equal(late.pending,0)
+ draw()
+ assert.equal(drawn,1)
+})
+
+test('heavy sheets yield tasks while loading and wait for frames during play',async t=>{
+ const {sliceUploads,queueUpload}=await import('../src/surfaces.js')
+ const {setCurtain}=await import('../src/streamQueue.js')
+ const jobs=[],frames=[],done=[],scheduler=globalThis.scheduler,raf=globalThis.requestAnimationFrame
+ globalThis.scheduler={yield:()=>new Promise(r=>jobs.push(r))}
+ globalThis.requestAnimationFrame=f=>frames.push(f)
+ t.after(()=>{
+  sliceUploads(false)
+  setCurtain(false)
+  if(scheduler)globalThis.scheduler=scheduler;else delete globalThis.scheduler
+  if(raf)globalThis.requestAnimationFrame=raf;else delete globalThis.requestAnimationFrame
+ })
+ sliceUploads(true)
+ setCurtain(true)
+ for(let i=0;i<4;i++)queueUpload(()=>done.push(i),'sheet',{heavy:true})
+ assert.equal(jobs.length,1)
+ jobs.shift()()
+ await Promise.resolve()
+ assert.deepEqual(done,[0])
+ assert.equal(frames.length,0)
+ setCurtain(false)
+ jobs.shift()()
+ await Promise.resolve()
+ assert.deepEqual(done,[0,1])
+ assert.equal(jobs.length,0)
+ frames.shift()()
+ assert.deepEqual(done,[0,1,2])
+ frames.shift()()
+ assert.deepEqual(done,[0,1,2,3])
 })

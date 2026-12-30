@@ -113,10 +113,12 @@ export function face(s,u,{part,p,uv,vat,hair,dx,dy},fine){
    const pupil=step(.00325,.0025,r)
    const fibre=grit(vec2(atan(q.x,q.y).mul(32),r.mul(260)))
    const pigment=tex.rgb.mul(.24).add(vec3(.037,.026,.016)).mul(fibre.mul(.68).add(.62),ring).add(.006)
-   const white=tex.rgb.mul(.31).add(.052).min(vec3(.24,.21,.185))
+   const white=tex.rgb.mul(.36).add(.068).min(vec3(.28,.25,.23))
    const eye=mix(white,mix(pigment,vec3(.003,.002,.002),pupil),iris)
-   rgb.assign(mix(tex.rgb,eye.mul(mix(.96,.28,step(-.002,.004,q.y))),u.detail))
-   s.glint.assign(step(.00145,.00032,d).mul(u.gaze.z,.47))
+   rgb.assign(mix(tex.rgb,eye.mul(mix(.99,.41,step(-.002,.004,q.y))),u.detail))
+   // Keep one reflection when the iris is only a few pixels across.
+   const spread=q.fwidth().length().mul(.4).min(.00135)
+   s.glint.assign(step(spread.add(.0015),.0004,d).mul(u.gaze.z,.68))
   }
  }).ElseIf(w.lessThan(2.5),()=>locks(tex,tex.a,hair,.42)).Else(()=>{
   rgb.assign(fine?mix(tex.rgb,tex.rgb.mul(vat.rgb),u.detail??1):tex.rgb)
@@ -124,9 +126,17 @@ export function face(s,u,{part,p,uv,vat,hair,dx,dy},fine){
   let keep=fuzz
   if(fine){
    const cut=u.hairCut,shave=cut.z.greaterThan(.5).select(max(step(.014,.026,p.y.sub(cut.x)),step(.02,.045,p.z.sub(cut.y))),0)
-   If(shave.greaterThan(.01).and(fuzz.greaterThan(.002)),()=>{
-    const c=portrait(u.skinUV).level(3).rgb.mul(vat.rgb,mottle(p.mul(32)).mul(.07).add(.95))
-    bare.assign(shave.mul(step(.002,.055,fuzz)));rgb.assign(mix(rgb,c,bare))
+   If(shave.greaterThan(.01),()=>{
+    // When a parting moves, the old hairline is still painted on the
+    // skin. Feather the repair into the forehead below that line.
+    const height=p.y.sub(cut.x).add(p.x.abs().mul(.36),p.z.sub(cut.y).max(0).mul(.47))
+    const blend=step(.024,.048,height)
+    bare.assign(shave.mul(max(blend,step(.002,.055,fuzz))))
+    const grain=mottle(p.mul(320))
+    const c=portrait(u.skinUV).level(3).rgb.mul(vat.rgb,grain.mul(.12).add(.81))
+    const root=step(.038,.081,height.add(grain.mul(.009))).mul(u.hairMane.w)
+    const shade=root.mul(.62).oneMinus()
+    rgb.assign(mix(rgb,c.mul(shade),bare))
    })
    keep=fuzz.mul(shave.oneMinus())
   }

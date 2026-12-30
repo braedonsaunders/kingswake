@@ -28,6 +28,44 @@ function shadeAt(u,{x:px,y:pz}){
  return smoothstep(sum/(25*255),threshold-.054,threshold+.118)*smoothstep(sun.y,.03,.3)
 }
 
+// The main eye can see millions of sky pixels. Shade the soft layers
+// once per few pixels and leave the small, bright features to the dome.
+// The lake's much smaller reflected view keeps the single-pass material.
+function cloudLayer(u,dome,quality){
+ const direct=dome.material
+ const scene=new T.Scene()
+ let target,detail,cloud
+ direct.addEventListener('dispose',()=>{
+  target?.dispose()
+  cloud?.dispose()
+  detail?.dispose()
+ })
+ return (renderer,eye,w,h)=>{
+  dome.material=direct
+  if(w<=1920||!dome.visible||u.submerged.value||u.ceiling.value===1)return
+  if(!target){
+   target=new T.RenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:false})
+   target.texture.name='Light through the clouds'
+   detail=skyMaterial(u,quality,{behind:target.texture})
+   cloud=skyMaterial(u,quality,{diffuse:true})
+   const sky=new T.Mesh(dome.geometry,cloud)
+   sky.frustumCulled=false
+   scene.add(sky)
+  }
+  target.setSize(Math.ceil(w/3),Math.ceil(h/3))
+  const previous=renderer.getRenderTarget(),buffers=renderer.getMRT()
+  try{
+   renderer.setMRT(null)
+   renderer.setRenderTarget(target)
+   renderer.render(scene,eye)
+   dome.material=detail
+  }finally{
+   renderer.setRenderTarget(previous)
+   renderer.setMRT(buffers)
+  }
+ }
+}
+
 export function weather(scene,quality,renderer){
  const u={
   turbulence:{value:vapour()},drift:{value:0},day:{value:1},sheltered:{value:false},gold:{value:0},
@@ -35,13 +73,14 @@ export function weather(scene,quality,renderer){
   sunDir:{value:new T.Vector3()},moonDir:{value:new T.Vector3()},lightDir:{value:new T.Vector3()},
   radiance:{value:new T.Color()},air:{value:new T.Color()},horizon:{value:new T.Color()},zenith:{value:new T.Color()},
   vapourOffset:{value:new T.Vector2()},bankDrift:{value:new T.Vector2()},clouds:{value:new T.Vector2()},shear:{value:new T.Vector2()},frontAxis:{value:new T.Vector2()},
-  aurora:{value:0},meteors:{value:0},bow:{value:0},aloft:{value:0},storm:{value:0},rain:{value:0},flash:{value:0},strike:{value:new T.Vector3()},
+  aurora:{value:0},meteors:{value:0},bow:{value:0},aloft:{value:0},storm:{value:0},ceiling:{value:0},rain:{value:0},flash:{value:0},strike:{value:new T.Vector3()},
   visibility:{value:0},wall:{value:new T.Vector4(0,0,88,0)},wander:{value:1},inside:{value:0},front:{value:0},lightLeak:{value:1},...echoUniforms()
  }
  const dome=new T.Mesh(new T.SphereGeometry(1,32,16),skyMaterial(u,quality))
  dome.name='Open sky'
  dome.frustumCulled=false
  dome.renderOrder=90
+ if(quality==='high')u.drawClouds=cloudLayer(u,dome,quality)
  const key=new T.DirectionalLight(),fill=new T.HemisphereLight()
  key.castShadow=quality!=='low'
  key.shadow.bias=-.00019
@@ -83,9 +122,9 @@ export function weather(scene,quality,renderer){
   const {cycle,front:weather}=frontAt(world,x,z),front=lerp(weather,0,clear)
   u.front.value=front;u.aurora.value=auroraPower(world);u.meteors.value=meteorPower(world);u.bow.value=bowPower(world,x,z,sun.y)
   const storm=u.storm.value=smoothstep(front,.04,.87)
-  // The cloud base arrives before the rain. Leave the wind and the
-  // wave energy on the shared clock even as the sun disappears.
-  const ceiling=smoothstep(storm,.035,.64)
+  // A front at the horizon can raise a sea long before the sun goes
+  // behind it. A first sprinkle still leaves large gaps overhead.
+  const ceiling=u.ceiling.value=smoothstep(storm,.42,.85)
   const rain=u.rain.value=smoothstep(front,.41,1.1)
   const cloud=u.cloudiness.value=.48-.168*cos(cycle)+.11*sin(world*.016)
   const fog=u.haze.value=.52*rain+.67*exp(-((sun.y-.045)**2)*52)*(1-storm)*(.5+.5*sin(cycle*2.12))

@@ -137,7 +137,7 @@ function body(s,u,{part,p,uv,dx,dy,vat},fine){
  rgb.mulAssign(mix(.34,1,part.z.div(255)))
 }
 
-function pores({rgb,gloss,rise,flush},u,p,head){
+function pores({rgb,gloss,rise,flush,bare},u,p,head){
  const near=step(.0008,.0026,p.fwidth().length()).oneMinus(),blush=mottle(p.mul(95)).mul(.6).add(mottle(p.mul(260)).mul(.4)).sub(.5)
  If(near.greaterThan(.01),()=>{gloss.assign(mottle(p.mul(vec3(720,900,720))).sub(.5).add(mottle(p.mul(1500)).sub(.5).mul(.6)).mul(near))})
  if(u.eye)If(head.and(u.gaze.z.greaterThan(0)),()=>{
@@ -157,7 +157,7 @@ function pores({rgb,gloss,rise,flush},u,p,head){
   const red=max(ear,max(nose,cheek)).mul(blush)
   rgb.mulAssign(vec3(.16,-.13,-.13).mul(red).add(1))
   rgb.mulAssign(mix(vec3(1),vec3(1.13,1,.92),dark))
-  gloss.assign(gloss.mul(.46).add(oil.mul(.64),dark.mul(.21)).sub(cheek.mul(.19)))
+  gloss.assign(gloss.mul(.46).add(oil.mul(.64,bare.oneMinus()),dark.mul(.21)).sub(cheek.mul(.19),bare.mul(.28)))
   rise.addAssign(grain.mul(.000035,near))
   If(age.greaterThan(.01).and(front.greaterThan(.01)),()=>{
    const under=y.add(.01,side.mul(side,8),grain.mul(.0015))
@@ -257,7 +257,7 @@ export function complexion(own,headData=null,row=null,maps=null,sheet=null){
    const zero=()=>float(0).toVar()
    s={rgb:vec3(0).toVar(),skin:zero(),gloss:zero(),steel:zero(),nap:zero(),bare:zero(),mane:zero(),wet:zero(),deep:float(1).toVar(),rise:zero(),tilt:vec2(0).toVar()}
    s.flush=zero()
-   if(maps){
+   if(u.eye){
     s.glint=zero();s.bounce=vec3(0).toVar()
    }
    const part=attribute('part','vec4')
@@ -268,7 +268,7 @@ export function complexion(own,headData=null,row=null,maps=null,sheet=null){
     const head=part.x.greaterThan(254.5)
     If(head,()=>face(s,u,sample,true)).Else(()=>body(s,u,sample,true))
     If(s.skin.greaterThan(.5),()=>{
-     if(maps){
+     if(u.eye){
       // The portrait and the body have different painted necks. Both
       // meet at the same unshaded skin colour across the welded ring.
       const p=data.p,below=u.beardAt.y.sub(p.y)
@@ -277,7 +277,7 @@ export function complexion(own,headData=null,row=null,maps=null,sheet=null){
       s.bare.assign(max(s.bare,neck))
      }
      pores(s,u,data.p,head)
-     if(maps)If(u.beardAt.w.greaterThan(1.5),()=>{
+     if(u.eye)If(u.beardAt.w.greaterThan(1.5),()=>{
       const p=data.p,x=p.x.abs(),below=u.beardAt.y.sub(p.y)
       // A high linen front and a doubled stand collar. Follow the dip
       // of the throat and keep the placket centred over the sternum.

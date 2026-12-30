@@ -19,8 +19,9 @@ export function wetBoards(m,spray,half){
  const base=m.kw||{},p=positionGeometry
  const wet=spray?uniform(0).onFrameUpdate(()=>spray.wet):null
  const grain=p.z.mul(4.6).add(p.x.mul(3.3)).sin().mul(.032)
- const band=wet?wet.mul(smoothstep(-.24,.69,p.z.div(-half).add(grain))):
+ const crest=wet?wet.mul(smoothstep(-.24,.69,p.z.div(-half).add(grain))):
   smoothstep(.06,.36,p.y.add(grain,p.z.mul(1.3).sin().mul(.037))).oneMinus()
+ const band=base.tide?crest.mul(base.tide):crest
  m.kw={...base,key:(base.key||'wood')+(wet?' spray':' waterline'),
   colour:q=>(base.colour?.(q)??q.colour).mul(band.mul(-.38).add(1)),
   rough:q=>mix(base.rough?.(q)??q.rough,.23,band)}

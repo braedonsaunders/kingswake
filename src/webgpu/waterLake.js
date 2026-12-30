@@ -34,6 +34,19 @@ function shadow(cast,relative,soft=false){
  })
 }
 
+// The reflection reads two azimuths at each of two depths. Sample the
+// bank in the calling shader and share the calculation of its silhouette.
+const shoreCover=Fn(([profile,rise,range,fleck,visibility])=>{
+ const dist=profile.g.mul(profile.g,5000).toVar()
+ const height=profile.r.mul(profile.r,dist).toVar()
+ const hit=height.mul(add(.94,mul(.23,fleck.sub(.5)))).sub(rise.mul(max(0,dist.sub(range)))).toVar()
+ const blur=min(add(2.7,dist.mul(.042)),add(1.5,height.mul(.7))).toVar()
+ const fog=dist.mul(visibility).toVar()
+ return smoothstep(blur.negate(),blur,hit).mul(smoothstep(.2,2,height)).mul(exp(fog.negate().mul(fog))).mul(sub(1,smoothstep(dist,dist.add(25),range)))
+}).setLayout({name:'lakeShoreCover',type:'float',inputs:[
+ {name:'profile',type:'vec2'},...['rise','range','fleck','visibility'].map(name=>({name,type:'float'}))
+]})
+
 export function lakeMaterial(u,quality,cast){
  const detailed=quality!=='low'
  const {time,drive,energy,wind,size,pattern,driftUV,gustDrift,surveyWindow,detailWindow,ship,hollow,intoBoat,coast,bed,train,swimming}=inputs(u,'time drive energy wind size pattern driftUV gustDrift surveyWindow detailWindow ship hollow intoBoat coast bed train swimming')
@@ -330,15 +343,7 @@ export function lakeMaterial(u,quality,cast){
   return d.div(max(r,.001)).mul(ring).mul(t.oneMinus()).mul(smoothstep(0,.154,t))
  })
  // How much of a shore this ray meets, for the near bank and the one behind it.
- const woodsAt=Fn(([at,rise,range,fleck])=>{
-  const profile=banks.sample(at).setSampler(false).rg.toVar()
-  const dist=profile.g.mul(profile.g,5000).toVar()
-  const height=profile.r.mul(profile.r,dist).toVar()
-  const hit=height.mul(add(.94,mul(.23,fleck.sub(.5)))).sub(rise.mul(max(0,dist.sub(range)))).toVar()
-  const blur=min(add(2.7,dist.mul(.042)),add(1.5,height.mul(.7))).toVar()
-  const fog=dist.mul(visibility).toVar()
-  return smoothstep(blur.negate(),blur,hit).mul(smoothstep(.2,2,height)).mul(exp(fog.negate().mul(fog))).mul(sub(1,smoothstep(dist,dist.add(25),range)))
- })
+ const woodsAt=(at,rise,range,fleck)=>shoreCover(banks.sample(at).setSampler(false).rg,rise,range,fleck,visibility)
  const reflection=Fn(([ray,eye,range,fleck])=>{
   const d=vec3(ray).toVar()
   d.y.assign(abs(d.y))

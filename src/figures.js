@@ -32,6 +32,7 @@ export function dyed(kind,look){
  const cut=tailored(spec),outfit=[spec.sex==='m'?'m':'w',...spec.wear];fetchCloth(outfit)
  const make=()=>{const q=fabric({face:spec.head,sex:spec.sex,hairStyle:spec.hairStyle,beard:spec.beard,dyes:l,tan:l.tan,singed:l.singed,glove:l.glove,name:kind});if(spec.wear.some(open)){q.side=q.shadowSide=T.DoubleSide};Object.assign(q.userData,{cut,kind,outfit,look:l,remake:make});if(l.hat)capFor(q,l.hat)
   const grin=()=>{const k=cut.marks,u=q.userData.uniforms,[x=0,y=0,z=0]=k?.by||[];if(k?.mouth){u.grinAt.value.fromArray(k.mouth).add({x,y,z});u.beardAt.value.set(k.mouth[0]+x,k.mouth[1]+y,k.mouth[2]+z,(linen?2:0)+(spec.sex==='w'?1:0))}
+   if(k?.eyes)u.eye.value.fromArray(k.eyes[1])
    if(k?.eyes&&k?.mid){u.hairCut.value.x=(k.eyes[0][1]+k.eyes[1][1])/2;u.hairCut.value.y=k.mid[2]+z}
    if(k?.foreUV)u.skinUV.value.set(k.foreUV[0],k.foreUV[1])
    // One eyebrow short.
