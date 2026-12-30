@@ -134,6 +134,7 @@ export function gpuStage(gpu,light,limits={}){
    }
    revision=store.revision
   }
+  live?.refresh()
   for(const [t,b] of uploads)t.flush((a,start,n)=>queue.writeBuffer(b,start*a.BYTES_PER_ELEMENT,a,start,n))
  }
  function history(camera,width,height){
