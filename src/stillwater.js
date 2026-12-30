@@ -81,7 +81,7 @@ function pondMaterial(u,quality){
   const body=mix(vec3(.027,.0185,.0078),vec3(.0052,.0205,.0245),smoothstep(160,1500,wide)).toVar()
   body.mulAssign(mix(vec3(.084,.183,.291),vec3(1),day).mul(add(.5,mul(.6,sun))))
   const far=max(smoothstep(34,190,range),smoothstep(30,120,relative.y.negate()).mul(.92)).toVar()
-  const alpha=mix(clamp(fresnel.mul(1.02).add(.16),0,1),1,far).toVar()
+  const alpha=mix(clamp(fresnel.mul(1.02).add(.16,brook.mul(.15)),0,1),1,far).toVar()
   const colour=mirror.mul(vec3(.93,.96,1)).mul(fresnel).add(body.mul(max(0,alpha.sub(fresnel)))).div(alpha).toVar()
   const gloss=saturate(dot(n,normalize(eye.add(lightDir)))).toVar(),blur=smoothstep(12,160,range).toVar()
   sun.mulAssign(cloudBand.z)
@@ -90,8 +90,9 @@ function pondMaterial(u,quality){
    // The hump is stationary. Flecks leave its lip and travel with
    // the two faster streams curling round either side of a pier.
    const phase=fract(time.mul(.5)),other=fract(phase.add(.5))
-   const amount=fine.b.mul(.82).add(patches.r.mul(.58)).mul(breakage).add(race.w.mul(1.16))
-   const lace=t=>suds(uv.sub(speed.mul(t,2)).mul(2),vec2(0),amount)
+   const strands=smoothstep(.25,.71,fine.g.mul(.65).add(fine.b.mul(.35)))
+   const amount=strands.mul(.73).add(patches.r.mul(.38)).mul(breakage).add(race.w.mul(.84))
+   const lace=t=>suds(uv.sub(speed.mul(t,2)).add(fine.rg.mul(.22)).mul(5),vec2(0),amount)
    const foam=mix(lace(phase),lace(other),abs(phase.mul(2).sub(1))).mul(add(.44,mul(.71,fine.r)),smoothstep(150,550,range).mul(.5).oneMinus()).saturate().toVar()
    const white=vec3(.45,.51,.5).mul(day.mul(.87).add(.13),n.y.mul(.73).add(.27)).add(radiance.mul(sun,.12))
    colour.assign(mix(colour,white,foam))
