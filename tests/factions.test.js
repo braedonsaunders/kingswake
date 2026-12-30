@@ -3,11 +3,12 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {camps,byRoad} from '../shared/marches.js'
-import {companies} from '../shared/factions.js'
+import {companies,commission,terms,companyVoice} from '../shared/factions.js'
 import {DAY} from '../shared/holds.js'
 import {campPoint} from '../shared/combat.js'
 import {rope} from '../shared/bell.js'
-import {occupy,cutRope} from '../server/outlaws.js'
+import {prisonerPoint} from '../shared/campLife.js'
+import {occupy,cutRope,freePrisoner} from '../server/outlaws.js'
 import {outlawOps} from '../server/combat.js'
 import {taken,reoccupy,support,muster} from '../server/factions.js'
 
@@ -125,10 +126,16 @@ test('each wave has a warning and a boat that can be intercepted',()=>{
   w.time=(Math.floor(w.time/DAY)+1)*DAY+300;d.raidAt=w.time
   assert.ok(step(8,()=>h.warning),i)
   assert.equal(h.warning.stage,i)
+  const {side,tactic,landing}=h.warning,previous=d.raid?.last
   if(i===5)assert.ok(h.warning.camp)
   if(i===0||i===5)w.time=d.raidAt
   assert.ok(step(60,()=>call()?.k==='raid'),i)
   assert.equal(call().stage,i)
+  if(i){
+   assert.deepEqual(d.raid.last,{side,tactic})
+   assert.notDeepEqual(d.raid.last,previous)
+   assert.deepEqual(d.boat.p.slice(-2),[landing.x,landing.z])
+  }
   const at=boatAt(d.boat,w.time)
   assert.ok(struckRaid(world,null,{x:at.x,z:at.z}))
   assert.equal(r.step,Math.min(6,i+1))
@@ -305,4 +312,224 @@ test('a first reprisal saved under the old rules gets a day of notice and no sie
  step(10)
  assert.equal(d.raidAt,due)
  assert.ok(!call()&&!d.boat)
+})
+
+test('a quarrel at sea belongs to both companies, survives a save and buys two days of peace',()=>{
+ const world=new World(),pair=['chain','grubb']
+ assert.equal(world.companyStanding(...pair).grudge,2)
+ world.companyEvent(...pair,'fight')
+ assert.equal(world.companyStanding('grubb','chain').grudge,3)
+ world.companyEvent('grubb','chain','peace')
+ const copy=new World(JSON.parse(JSON.stringify(world.save())))
+ assert.deepEqual(copy.companyStanding(...pair),{grudge:1,truce:world.w.time+2*DAY})
+ copy.companyEvent(...pair,'fight')
+ assert.equal(copy.companyStanding('grubb','chain').truce,0)
+ copy.companyEvent(...pair,'trade')
+ assert.equal(copy.companyStanding(...pair).grudge,1)
+})
+test('one day makes one story with no catch-up, no village losses and separate memories at the inn',()=>{
+ const {world,w,h,d,p}=town(),q=world.add('second','Second')
+ const saved=JSON.stringify([h,d])
+ w.time=DAY*6+100
+ muster(world)
+ const one=JSON.stringify(w.factions)
+ muster(world)
+ assert.equal(JSON.stringify(w.factions),one)
+ assert.equal(JSON.stringify([h,d]),saved)
+ assert.equal(w.rumours.length,1)
+ assert.equal(w.quarrel.kind,'trade')
+ const first=w.quarrel.text
+ world.rumour('A sail.');world.rumour('A sail.')
+ assert.equal(world.readRumour(p),'A sail.')
+ assert.equal(world.readRumour(q),'A sail.')
+ assert.equal(world.readRumour(p),first)
+ assert.equal(world.readRumour(p),'')
+ const copy=new World(JSON.parse(JSON.stringify(world.save())))
+ assert.equal(copy.readRumour(copy.add('a','One')),'')
+ assert.equal(copy.readRumour(copy.add('second','Second')),first)
+ const idle=new World()
+ idle.w.time=DAY*20;muster(idle)
+ idle.add('guest','Guest');muster(idle)
+ assert.equal(idle.w.rumours.length,0)
+ idle.w.time+=DAY;muster(idle)
+ assert.equal(idle.w.rumours.length,1)
+})
+test('an unpaid watch leaves with its cook and a fight leaves smoke over a real camp',()=>{
+ const world=new World(),{w}=world
+ world.add('a','One')
+ w.time=DAY+100;muster(world)
+ assert.equal(w.quarrel.kind,'fight')
+ assert.ok(byRoad.get(w.quarrel.camp))
+ const s=w.factions.grubb
+ s.stores=0;s.men=60
+ w.time=DAY*2+100;muster(world)
+ assert.equal(w.quarrel.kind,'split')
+ assert.equal(w.quarrel.a,'grubb')
+ assert.equal(s.men,55)
+ assert.ok(s.split>2)
+})
+test('a claim passes over an occupied site and keeps the defeated home district broken',()=>{
+ const world=new World(),{w}=world,p=world.add('a','One'),c=byRoad.get('den-timber')
+ const e=w.province.encounters[c.id]
+ e.cleared=e.looted=e.broken=true
+ w.factions.cinder.held--
+ p.travel={...campPoint(c,0,9),y:2}
+ w.time=DAY+100;muster(world)
+ assert.equal(e.garrison,undefined)
+ p.travel=null
+ w.time=6*DAY+100;muster(world)
+ const claimed=w.province.encounters[c.id]
+ assert.equal(claimed.garrison,'pines')
+ assert.ok(claimed.broken&&!claimed.cleared)
+ assert.equal(w.quarrel.kind,'claim')
+})
+
+test('scouts choose from the defences they saw and cannot change their minds on the water',()=>{
+ const {world,w,h,p,d,v,step,call}=town()
+ d.raid={n:1,won:0}
+ world.factionEvent(p,'cinder','strike')
+ const wall={kind:'wall',id:72,x:h.x+9,z:h.z+5,done:true,r:0,y:2,owner:p.id}
+ v.builds.push(wall)
+ for(const [stage,kind,tactic] of [[1,'arch','gate'],[2,'wall','climb'],[3,'wall','powder'],[5,'wall','ram'],[4,'wall','torch']]){
+  wall.kind=kind
+  w.factions.cinder.ties['p'+p.id].step=stage
+  d.raidAt=w.time+110
+  assert.ok(step(8,()=>h.warning))
+  assert.equal(h.warning.tactic,tactic)
+  assert.equal(h.warning.target,wall.id)
+  if(stage!==4)delete h.warning
+ }
+ v.builds.splice(v.builds.indexOf(wall),1)
+ w.time=h.warning.at
+ assert.ok(step(8,()=>call()))
+ assert.equal(d.raid.last.tactic,'torch')
+ assert.ok(step(200,()=>call()?.st==='talk'))
+ assert.ok(v.enemies.some(e=>e.special==='torch'))
+})
+
+const message=(world,p,h,company,say,target)=>world.action(p,{type:'hold',op:'company',hold:h.id,company,say,target})
+test('a season belongs to the founding clan and even a second shot breaks one signature',()=>{
+ const {world,p,h,d,w,step}=town(),q=world.add('b','Two')
+ w.clans=[{id:9,with:[p.id,q.id],lead:p.id,asked:[]}]
+ world.factionEvent(p,'gull','strike')
+ assert.ok(step(8,()=>h.warning))
+ d.stock.gold=terms.season*2
+ message(world,p,h,'grubb','season')
+ assert.equal(d.stock.gold,terms.season)
+ assert.ok(!h.warning)
+ message(world,p,h,'gull','season')
+ assert.equal(d.stock.gold,terms.season)
+ for(const f of companies)assert.equal(world.factionStanding(q,f.id).truce,w.time+36*DAY)
+ world.factionEvent(q,'gull','strike')
+ assert.equal(world.factionStanding(p,'gull').truce,0)
+ assert.equal(world.factionStanding(p,'gull').grudge,1)
+ assert.ok(world.factionStanding(p,'chain').truce>w.time)
+})
+test('tips reach only the named cart and cannot send a crew against itself or a treaty',()=>{
+ const {world,p,h,w}=town(),s=w.factions.gull,before=s.men
+ for(const id of ['gull','nothing','constructor'])message(world,p,h,'gull','tip',id)
+ world.companyEvent('gull','chain','peace')
+ message(world,p,h,'gull','tip','chain')
+ assert.equal(s.men,before)
+ message(world,p,h,'gull','tip','pines')
+ assert.equal(s.men,before-3)
+ assert.ok(world.factionStanding(p,'pines').grudge)
+ assert.equal(world.factionStanding(p,'chain').grudge,0)
+ assert.equal(world.companyStanding('gull','pines').grudge,1)
+})
+test('a clan has one commission and gets paid once, at the named post',()=>{
+ const {world,p,h,w}=town(),q=world.add('b','Two')
+ w.clans=[{id:9,with:[p.id,q.id],lead:p.id,asked:[]}]
+ const f=companies[0],j=commission(w,f,camps)
+ assert.equal(j.op,'payroll')
+ const deal=()=>world.factionStanding(p,f.id).job
+ message(world,p,h,f.id,'job','fake')
+ assert.ok(!deal())
+ message(world,p,h,f.id,'job',j.camp)
+ message(world,p,h,'pines','job',commission(w,companies[1],camps).camp)
+ assert.ok(deal()&&!world.factionStanding(q,'pines').job)
+ world.factionEvent(p,j.against,j.op)
+ assert.ok(deal())
+ const gold=q.gold
+ world.marches.spoils(byRoad.get(j.camp),q,{marks:2,goods:{}})
+ assert.equal(q.gold,gold+2+terms.fee)
+ assert.ok(!deal()&&world.factionStanding(q,f.id).mood>0&&world.factionStanding(p,j.against).grudge>0)
+ world.factionEvent(q,j.against,j.op,j.camp)
+ assert.equal(q.gold,gold+2+terms.fee)
+})
+test('a doubtful ally misses one signal and then sends a bow to the fire',()=>{
+ const {world,p,h,w,d,v,step,call}=town()
+ w.factions.pines.ties['p'+p.id]={ally:true,mood:28,step:0}
+ for(const first of [true,false]){
+  assert.ok(step(10,()=>h.warning))
+  assert.equal(h.warning.friend,'pines')
+  assert.equal(h.warning.doubt,first)
+  w.time=h.warning.at
+  assert.ok(step(10,()=>call()))
+  if(first){
+   assert.ok(!call().aid)
+   assert.ok(struckRaid(world,null,boatAt(d.boat,w.time)))
+   step(60,()=>!call()&&!d.boat)
+   w.time=(Math.floor(w.time/DAY)+1)*DAY+300;d.raidAt=w.time
+  }
+ }
+ assert.equal(call().aid.faction,'pines')
+ assert.ok(step(180,()=>call()?.st==='talk'))
+ const boss=v.enemies.find(e=>e.id===call().boss)
+ Object.assign(p.travel,{x:boss.x,z:boss.z+1})
+ world.action(p,{type:'hold',hold:h.id,op:'raid',say:'fight'})
+ assert.ok(step(20,()=>call()?.aid?.shot>w.time+3))
+})
+
+test('a year on the lake without taking sides still produces splits, truces and new fights',()=>{
+ const world=new World(),{w}=world
+ world.add('a','One')
+ const events=new Set()
+ for(let day=1;day<=144;day++){
+  w.time=DAY*day+10;muster(world)
+  events.add(w.quarrel?.kind)
+  assert.ok(w.rumours.length<=8)
+  for(const s of Object.values(w.factions))assert.ok(!s.gone&&s.men>=0&&s.stores>=0)
+  if(day===108)events.delete('fight')
+ }
+ for(const k of ['split','trade','fight','peace'])assert.ok(events.has(k),k)
+})
+
+test('a captive brought out alive settles the right debt and a late rescue earns only the ordinary reward',()=>{
+ for(const late of [false,true]){
+  const {world,w,v,p,h}=town(),f=companies.find(o=>o.id==='pines')
+  const j=commission(w,f,camps),c=byRoad.get(j.camp)
+  assert.equal(j.op,'rescue')
+  message(world,p,h,f.id,'job',j.camp)
+  const copy=new World(JSON.parse(JSON.stringify(world.save()))),who=copy.add('a','One')
+  const job=copy.factionStanding(who,f.id).job
+  assert.equal(job.camp,c.id)
+  if(late)copy.w.time=job.until+1
+  const before=who.gold
+  copy.w.province.encounters[c.id].spawned=true
+  assert.ok(freePrisoner(copy.marches,{id:who.id,...prisonerPoint(c)},c.id))
+  assert.equal(who.gold-before,12+(c.rank||1)*6+(late?0:terms.fee))
+  assert.ok(copy.factionStanding(who,j.against).grudge)
+  assert.ok(!v.encounters[c.id].freed)
+ }
+})
+
+import {Director} from '../src/audioDirector.js'
+test('two listeners hear the same hand boast, spot them and attack in a single voice',()=>{
+ const voices=new Set()
+ for(const f of companies)for(let id=1;id<=3;id++){
+  const hear=()=>{
+   const said=[],d=new Director({warm(){},bark(who,event){said.push({who,event})}})
+   const p={id:33,x:0,z:0},e={id,group:f.seat,faction:f.id,hp:100,x:4,z:0,act:'warm'}
+   const g={p,w:{time:0}},tick=()=>d.land(g,p,{enemies:[e]},g.w.time,true)
+   tick();g.w.time+=27;tick();g.w.time+=27;tick()
+   e.target=p.id;tick();e.wind=55;tick()
+   return said
+  }
+  const log=hear()
+  assert.deepEqual(log,hear())
+  assert.deepEqual(log,['boast','idle','seen','attack'].map(key=>companyVoice(f.id,key,id)))
+  voices.add(log[0].who)
+ }
+ assert.equal(voices.size,15)
 })

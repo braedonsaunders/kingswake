@@ -1,3 +1,4 @@
+import {companyVoice,factions} from '../shared/factions.js'
 import './places.css'
 import {belowRock} from '../shared/lakeside.js'
 import {words} from './pad.js'
@@ -90,10 +91,17 @@ export function makeAnnouncer(g){
    g.sound?.play('page',.8)
   }
   if(m.type==='outlaw'){
+   if(m.key==='news')return say(m.inn?'Overheard at the next table':'On the road with all they own','“'+m.news.replaceAll('&','&amp;').replaceAll('<','&lt;')+'”',{time:9,aside:true})
    const q=g.walker
    if(!q||Math.hypot(q.x-m.at.x,q.z-m.at.z)>65)return
    const line=m.key==='freed'?(m.line||'Thank you, friend. Take what they missed in my coat.'):{keep:'Give them a volley! I’ll take the door!',gate:'Shields up! Hold the pay chest!',mouth:'Hold the jetty! Signal the sloop!',depot:'Keep that brass gun singing! Hold the hill!',wreck:'Boarders on the sand! Clear the main deck!',spike:'They’ve spiked the gun! Rush the pit!',chute:'Timber! Clear the gate, the chute’s gone!',boiler:'Get back! The boiler’s going up!',trail:'I’ll take the book to the others!',seen:'There! By the trees!',challenge:'Hold right there! One more step and we fire!',run:'Get to the bell!',quiet:'The rope! Who’s left to pull it?',bell:'To arms! Bring the reserve!',fetch:'Fetch the captain! Trouble at the gate!',yield:'Hands up! Don’t shoot, I’m done!',flee:'Leave the chest! Back to the bush!',dog:'Quiet, hound! Somebody’s in the yard!'}[m.key]
    const by=m.name||(byRoad.get(m.camp)||havenById.get(m.camp))?.name,at={x:m.at.x,y:m.at.y+1.5,z:m.at.z}
+   const id=g.w.province.encounters?.[m.camp]?.garrison||byRoad.get(m.camp)?.faction
+   if(id&&['challenge','seen','run','bell','flee','yield'].includes(m.key)){
+    const {who,event}=companyVoice(id,m.key,m.who)
+    if(!g.sound?.bark?.(who,event,{id:m.who,by:factions[id].name,at,rank:3,rest:3,r:90}))g.sound?.written?.(line,{by})
+    return
+   }
    if(m.key==='freed')g.sound?.words?.(line,{by,at,rank:3})
    // Each of them has their own words for it. What is written here is for a page without sound.
    else if(line&&!g.sound?.bark?.(['keep','gate','mouth','depot','wreck'].includes(m.key)?'captain':'bandit','camp-'+m.key,{id:m.who||0,by,at,rank:3,rest:3,r:90}))g.sound?.written?.(line,{by})

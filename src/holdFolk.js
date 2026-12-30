@@ -22,15 +22,16 @@ import {nearbyGround} from '../shared/lakeside.js'
 import {outfit} from './wardrobe.js'
 import {women} from './throng.js'
 import {stock,piece} from './props.js'
-import {burning} from './flames.js'
+import {blaze,burning} from './flames.js'
 import {wearIn,overgrow} from './trodden.js'
 import {trunk,holdPalette,holdTime,Mason} from './holdWorks.js'
 import {yawl,dispose} from './boatwright.js'
 import {yard} from './shipwright.js'
 import {makeIndoors} from './holdIndoors.js'
 import {makeCallers} from './callers.js'
+import {roadFighter} from './road.js'
 import {makeRaids,trophies} from './raids.js'
-import {looksLike} from '../shared/raids.js'
+import {looksLike,scoutNote} from '../shared/raids.js'
 import {boatAt,seats} from '../shared/getaway.js'
 import {small,voiceOf} from '../shared/kids.js'
 import {greet} from '../shared/strangers.js'
@@ -41,13 +42,16 @@ const flues={cabin:[-1.75,4.95,-.55,.24],tavern:[-3.05,6.85,-.9,.34],cottage:[1.
 const dyes=[[0x9e3b2b,0xd9b45a],[0x2d5876,0xe6dcc0],[0x3f6b4a,0xd9b45a],[0x7a5030,0xc9d2cf]]
 
 // A board with a name cut into it, on two posts.
-function board(name,under,paint){
+function board(name,under,paint,warning=false){
  const c=document.createElement('canvas');c.width=1024;c.height=300;const g=c.getContext('2d'),r=seeded(name.length*97+3)
  const tones=paint?[.96,1.05,.9].map(k=>'#'+new T.Color(paint).multiplyScalar(k).getHexString()):['#8a6b4a','#93734f','#836445'];for(let i=0;i<3;i++){g.fillStyle=tones[i];g.fillRect(0,i*100,1024,100);g.fillStyle='rgba(30,18,8,.55)';g.fillRect(0,i*100-2,1024,4)}
  for(let i=0;i<260;i++){g.strokeStyle=r()<.6?'rgba(40,24,10,.16)':'rgba(235,205,160,.12)';g.lineWidth=1+r()*2;const y=r()*300,x=r()*700;g.beginPath();g.moveTo(x,y);g.bezierCurveTo(x+110,y+5*(r()-.5),x+220,y+8*(r()-.5),x+330,y+4*(r()-.5));g.stroke()}
  g.textAlign='center';g.textBaseline='middle';let s=118;do g.font=`600 ${s}px Cinzel, Georgia, serif`;while(g.measureText(name.toUpperCase()).width>930&&(s-=5)>40)
  const cut=(t,y)=>{g.fillStyle=paint?'rgba(20,10,4,.6)':'rgba(255,226,178,.5)';g.fillText(t,513,y+4);g.fillStyle=paint?'#f6e6bd':'#22140a';g.fillText(t,512,y)}
- cut(name.toUpperCase(),128);g.font='500 46px Cinzel, Georgia, serif';cut(under.toUpperCase().split('').join('\u200a'),236)
+ cut(name.toUpperCase(),128)
+ if(warning){g.fillStyle='#341e13';g.fillRect(0,201,1024,91);paint=true}
+ g.font='bold 48px Cinzel, Georgia, serif';const line=under.toUpperCase().split('').join('\u200a')
+ g.save();g.translate(512,0);g.scale(min(1,936/g.measureText(line).width),1);g.translate(-512,0);cut(line,236);g.restore()
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t
 }
 
@@ -168,7 +172,7 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
    root.add(flags)
   }
   const frame=m.finish(holdPalette());frame.traverse(o=>{if(o.isMesh)o.userData.own=true});root.add(frame)
-  const map=board(h.name,grades[h.grade].name,h.paint),face=new T.MeshStandardMaterial({map,roughness:.86}),edge=new T.MeshStandardMaterial({color:0x5b4431,roughness:.9}),plank=new T.Mesh(new T.BoxGeometry(1.82,.533,.045),[edge,edge,edge,edge,face,face])
+  const map=board(h.name,scoutNote(h.warning)||grades[h.grade].name,h.paint,!!h.warning?.tactic),face=new T.MeshStandardMaterial({map,roughness:.86}),edge=new T.MeshStandardMaterial({color:0x5b4431,roughness:.9}),plank=new T.Mesh(new T.BoxGeometry(1.82,.533,.045),[edge,edge,edge,edge,face,face])
   plank.position.y=1.45;plank.castShadow=plank.receiveShadow=true;plank.userData.own=true;plank.userData.mat={dispose(){map.dispose();face.dispose();edge.dispose()}};root.add(plank);l.board={x,y,z,a}
   if(loon)root.add(stock([piece('loon',0,1.97,0,.25,.62)]))
   root.position.set(x,y,z);root.rotation.y=a;scene.add(root);root.updateMatrixWorld(true);root.traverse(c=>{if(c.name!=='Goods'&&!c.isGoods){c.matrixAutoUpdate=false;c.matrixWorldAutoUpdate=false}})
@@ -385,6 +389,21 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
  // ---- Every frame -----------------------------------------------------------
  const stockyards=g.stockyards=makeLivestock(scene,chart,g,throng)
  let slow=0,tick=0,wornKey='',wornAt=-99
+ function archer(l,aid,time){
+  if(l.archer&&l.archer.faction!==aid?.faction){
+   const a=l.archer
+   a.group.removeFromParent();a.dispose?.();l.archer=null
+  }
+  if(!aid)return
+  if(!l.archer){
+   l.archer=roadFighter({id:41,kind:'archer',faction:aid.faction})
+   l.archer.faction=aid.faction;scene.add(l.archer.group)
+  }
+  const a=l.archer
+  a.group.position.set(aid.x,aid.y,aid.z);a.group.rotation.y=aid.angle
+  const swing=(time-(aid.shot-4))/.52
+  a.update(time,0,swing>0&&swing<1?swing:0,false,aid,time,chart)
+ }
  function update(dt,camera,t){
   const holds=g.w.province.holds||[],time=g.w.time,eye=camera.position
   stockyards.update(dt,camera)
@@ -400,6 +419,15 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
    }
    if(l?.adrift){drop(h.id);l=null}
    if(!l)live.set(h.id,l={folk:new Map(),crops:new Map(),fresh:true})
+   archer(l,dist<far&&['line','talk','war'].includes(d.call?.st)?d.call.aid:null,time)
+   const fire=d.call?.fire
+   if(fire?.until>time&&d.call.st==='war'){
+    if(!l.smoulder){
+     const fx=l.smoulder=burning(blaze(0,0,0,.9,1.2,{smoke:2}))
+     fx.position.set(fire.x,chart.height(fire.x,fire.z),fire.z)
+     fx.userData.own=true;scene.add(fx)
+    }
+   }else if(l.smoulder){clear(l.smoulder);l.smoulder=null}
    if(due||l.fresh){
     l.builds=buildsOf(g.w.province,h,chart);piles(l,h,l.builds);sign(l,h,d);gifts(l,h,d,l.builds,time);hearths(l,h,l.builds,time)
     for(const b of l.builds)if(b.kind==='garden'&&b.done)crops(l,b,time)
@@ -421,7 +449,7 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
   if(light){const y=light[2]<2.2&&light[3]>1.2?chart.height(light[0],light[1])+1.15:light[2],k=(1-T.MathUtils.smoothstep(best,8,15))*(1-.93*(g.day??1))*light[3]*(g.lamps?.lit(light[0],y,light[1])?1-g.lamps.dark:1);lamp.position.set(light[0],y,light[1]);lamp.intensity=k*46*(1+.07*sin(11*t)+.04*cos(23*t))}else lamp.intensity=0
   tick++
  }
- function drop(id){const l=live.get(id);if(!l)return;live.delete(id);clear(l.schoolBoat);l.skiffs?.forEach(clear);for(const f of l.folk.values())f.who.leave();if(l.boat){for(const w of l.boat.crew)w.who.leave();l.boat.root.removeFromParent();dispose(l.boat.root)}clear(l.piles);clear(l.sign);clear(l.gifts);for(const c of l.crops.values())clear(c.root);l.smoke?.removeFromParent();l.smoke?.geometry?.dispose()}
+ function drop(id){const l=live.get(id);if(!l)return;live.delete(id);archer(l,null);clear(l.smoulder);clear(l.schoolBoat);l.skiffs?.forEach(clear);for(const f of l.folk.values())f.who.leave();if(l.boat){for(const w of l.boat.crew)w.who.leave();l.boat.root.removeFromParent();dispose(l.boat.root)}clear(l.piles);clear(l.sign);clear(l.gifts);for(const c of l.crops.values())clear(c.root);l.smoke?.removeFromParent();l.smoke?.geometry?.dispose()}
 
  // ---- For whoever is walking there ------------------------------------------
  const bodies=[]
