@@ -38,7 +38,11 @@ test('the watch returns at a price until its headquarters falls, then the last f
   assert.ok(s.stores<stores&&w.province.encounters[first.id].broken)
   const base=clear(home)
   reoccupy(world.marches,home,base)
-  assert.equal(base.cleared,true)
+  const deputy=w.province.encounters[home.id]
+  assert.equal(deputy.round,1)
+  deputy.cleared=true
+  reoccupy(world.marches,home,deputy)
+  assert.equal(w.province.encounters[home.id],deputy)
   assert.ok(!s.gone)
   for(const c of list)clear(c)
   assert.ok(s.gone)

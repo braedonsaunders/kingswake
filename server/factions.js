@@ -111,7 +111,7 @@ export function enlist(world,c,e){
  if(e.beast)return
  if(!e.index&&c.id===f.seat){
   if(!s.beaten){e.chief=true;e.name=f.leader}
-  else e.name='Deputy'
+  else if(e.name===f.leader)e.name='Deputy'
  }
  if(c.size&&e.index>0){
   if(c.dog&&e.index===1)e.special='handler'
@@ -148,7 +148,10 @@ export function taken(game,c,p){
 export function reoccupy(game,c,state){
  const {w,world}=game,s=world?.w.factions?.[c.faction]
  if(s){
-  if(s.gone||s.beaten||s.men<5||s.stores<10){state.back=w.time+DAY;return}
+  // A surviving crew may reclaim its headquarters under a deputy once.
+  // The company can no longer raise new hands or rebuild outlying posts.
+  const lastWatch=c.id===factions[c.faction].seat&&!state.round
+  if(s.gone||s.beaten&&!lastWatch||s.men<5||s.stores<10){state.back=w.time+DAY;return}
   s.stores-=10;s.men-=4;s.held++
  }
  w.enemies=w.enemies.filter(e=>e.group!==c.id)

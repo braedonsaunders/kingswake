@@ -140,7 +140,7 @@ export const strongholdRumours={
  wreck:'Pirates turned a beached lake steamer into a fort at The Iron Grounding on the east beach. Her old boiler’s still under pressure beside the oil drums.'
 }
 const names=['Kit Glover','Hester Bale','Seth Crow','Bea Scriven','Abel Flint','Nell Pike','Miles Tasker','Beth March','Walt Kerr','Jem Vane','Will Crimp','May Lowe','Isaac Penn','Tom Leek','Hugh Fenn','Molly Locke','Nate Dow','Elsie Bray','Gus Hart','Bess Cray','Alfred King','Mara Stubbs','Albin Carr','Rory Vance','Cora Whelm','Jude Cramp','Tessa Ward','Owen Rigg','Mabel Thorn','Gideon Pike','Ruth Finch','Paddy Moss','Lydia Croft','Silas Reed','Hannah Drake','Caleb Sloat','Nora Bent','Jonas Weir','Tamsin Holt','Ezra Rook','Fletcher Ward','Orla Vance','Hector Pike','Mina Crow','Bram Rook']
-export const leader=(c,round=0)=>factions[c.faction]?.seat===c.id?factions[c.faction].leader:names[(c.number+round*7)%names.length]
+export const leader=(c,round=0)=>!round&&factions[c.faction]?.seat===c.id?factions[c.faction].leader:names[(c.number+round*7)%names.length]
 import {captainRole} from './heavy.js'
 export function takings(c,round=0){
  const i=c.seed+round,n=c.size+1
