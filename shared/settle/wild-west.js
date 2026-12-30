@@ -1,16 +1,16 @@
 // Wild West: new places west of x = -11000 (Highways 64 and 535, the West Arm, and the country behind).
-// First five places for tone review; doings and custom shapes will plug in from docs/wonders.md.
+// First five places for tone review, with doings and custom shapes wired through shared/wonders.js.
 
 export default [
  {id:'the-pickerel',size:'stop',kind:'Roadside monument',on:'road',
-  name:'The Pickerel',x:-36270,z:12100,yaw:1.57,r:42,
+  name:'The Pickerel',x:-36278,z:12093,yaw:1.57,r:42,
   text:'A tin fish twelve metres long sits on timber cradles above the highway. Steps lead into the mouth.',
   buildings:[
    {id:'hut',type:'hut',x:-11,z:-8,a:.55,name:'Pickerel Works',paint:0x3b584c,seed:41,open:true}
   ],
   props:[
-   {id:'pickerel-hull',type:'raft',custom:'the-pickerel',x:0,z:-2,a:.22},
-   {id:'length-sign',type:'sign',x:3.2,z:10.5,a:-.15,text:'REAL ONE: FOUR FEET'},
+   {id:'pickerel-hull',type:'sign',custom:'pickerel',x:0,z:-1,a:.22},
+   {id:'road-sign',type:'sign',x:3.6,z:11.5,a:-.15,text:'THE PICKEREL · STEP INSIDE'},
    {id:'lookout-bench',type:'bench',x:6.5,z:7.5,a:-.55},
    {id:'paint-drums',type:'barrels',x:-8.2,z:-3.2,a:.3},
    {type:'crates',x:-12.8,z:-2.8,a:-.2},
@@ -20,9 +20,28 @@ export default [
    {type:'stones',x:9.2,z:-5.5,a:.4}
   ],
   paths:[
-   [0,-12,0,32,1.8],
-   [-11,-5,0,6,1.4],
-   [0,6,6.5,7.5,1.2]
+   [0,-12,1.4,5.4,1.8],
+   [1.4,5.4,0,32,1.8],
+   [-11,-5,1.4,5.4,1.4],
+   [1.4,5.4,6.5,7.5,1.2]
+  ],
+  doings:[
+   {id:'measure',label:'Check the length board',feet:4,
+    lines:[
+     'The board says the real one was {feet} feet. The white paint on the figure is still tacky.',
+     '{feet} feet now. Arthur has nailed a wider slat to the right to make room.',
+     'The mark has reached {feet} feet. The old four still shows under two coats of paint.'
+    ],
+    rain:'Rain runs off the board. The {feet}-foot mark is still drying.',
+    winter:'Frost along the tacks. The notch for {feet} feet is filed deeper than the rest.',
+    heard:'miss-pells-school'},
+   {id:'enter',
+    lines:[
+     'The tin rings underfoot. Through the brass hoop of the eye, the ridge sits clear.',
+     'Cool and hollow inside the jaw. It smells faintly of stove-polish and lake wind.'
+    ],
+    rain:'Dry as a barn inside the jaw. Rain hammers on the dorsal fin.',
+    winter:'Cold tin and a drift of snow on the tongue. The eye stays clear.'}
   ],
   finds:[
    {id:'scale-card',x:-8.8,z:-6.4,y:.9,label:'Read the notarised weight card',
@@ -32,7 +51,7 @@ export default [
   people:[
    {id:'arthur',name:'Arthur Dubeau',sex:'m',age:63,craft:'tinsmith',
     looks:'tin-snips in his belt, solder burns on both thumbs, wool cap',temper:'proud',
-    day:[[6,'hut','stokes stove'],[8,'pickerel-hull','hammers tin'],[12,'lookout-bench','eats lunch'],[14,'pickerel-hull','polishes fin'],[18,'length-sign','checks paint'],[21,'home']],
+    day:[[6,'hut','stokes stove'],[8,'pickerel-hull','hammers tin'],[12,'lookout-bench','eats lunch'],[14,'pickerel-hull','polishes fin'],[18,[3.1,3.9],'checks paint'],[21,'home']],
     home:'hut',
     lines:{
      hello:[
@@ -41,7 +60,7 @@ export default [
       'Four feet even, on the scale at the dock. He said it was two. So I built this.'
      ],
      again:[
-      'Back again. Have a look at the sign. I found the old ledger and the fish was five feet.',
+      'Back again. Have a look at the board. I found the old ledger and the fish was five feet.',
       'I put a fresh coat of stove-polish on the dorsal fin. You can see her from the bend now.'
      ],
      evening:[
@@ -102,6 +121,32 @@ export default [
   beasts:[
    {kind:'horse',x:6.5,z:-3.5,n:1,a:-.8},
    {kind:'horse',x:-6.5,z:43.5,n:1,a:2.3}
+  ],
+  doings:[
+   {id:'wave-north',do:'wave',x:2.2,z:4.5,label:'Wave Mr. Finch across',
+    lines:[
+     'Mr. Finch touches his hat and waves you back toward the south bank.',
+     'Mr. Finch nods gravely and gestures at Mr. Morissette. Nobody moves.',
+     'That makes {n} times. Mr. Finch thanks you for your interest and adjusts his oilcloth.'
+    ],
+    rain:'Mr. Finch lifts his hat an inch under the rain and points across to Mr. Morissette.',
+    winter:'Mr. Finch waves a mittened hand toward the far bank. The mare does not lift her head.'},
+   {id:'wave-south',do:'wave',x:-2.2,z:35.5,label:'Wave Mr. Morissette across',
+    lines:[
+     'Mr. Morissette bows from the seat and motions toward the north bank.',
+     'He lifts both hands off the reins so there can be no misunderstanding.',
+     'Mr. Morissette folds his arms politely. The oats are gone anyway, he reminds you.'
+    ],
+    rain:'Mr. Morissette tips the water off his cap brim and gestures north.',
+    winter:'He taps his boot on the footboard. Half a bridge is his, he says, and not an inch past.',
+    heard:'the-doors'},
+   {id:'sixth-plank',do:'measure',x:0,z:20,level:1.25,label:'Check the sixth plank',
+    lines:[
+     'A neat chalk line divides the middle plank in two. North side swept; south side swept.',
+     'Scuff marks stop a quarter inch short of the chalk on both sides.',
+     'A dry cabbage leaf sits on the north half of the line. Dill seed on the south.'
+    ],
+    winter:'Two clean shovel edges meet at the chalk line, sharp as a ruler.'}
   ],
   finds:[
    {id:'middle-plank-jar',x:.65,z:20,y:.25,label:'Check the jar on the sixth plank',
@@ -188,11 +233,11 @@ export default [
    {id:'leanto',type:'leanto',x:0,z:-19,a:0,name:'Hinge Bench',paint:0x6d5a47,seed:61,open:true}
   ],
   props:[
-   {id:'door-meadow',type:'fence',custom:'door-meadow',x:0,z:0,a:0},
+   {id:'door-meadow',type:'sign',custom:'doors',x:0,z:0,a:0},
    {id:'hinge-crates',type:'crates',x:-3.5,z:-17.5,a:.2},
    {id:'oiler-bench',type:'bench',x:4.5,z:-16.5,a:-.35},
    {type:'woodpile',x:-5.5,z:-20.5,a:1.2},
-   {id:'yellow-lamp',type:'lantern',x:6.5,z:4.5,a:0},
+   {id:'yellow-lamp',type:'lantern',x:6.4,z:2.7,a:0},
    {type:'lantern',x:-2.8,z:-16.2,a:0},
    {type:'sign',x:3.2,z:16.5,a:-.25,text:'PLEASE KNOCK'}
   ],
@@ -200,6 +245,46 @@ export default [
    [0,-18,0,26,1.6],
    [-10,0,10,0,1.2],
    [0,-15,4.5,-16.5,1.1]
+  ],
+  doings:[
+   {id:'door-1',answer:2,
+    lines:[
+     'It knocked before your knuckles touched the paint.',
+     'Two quick raps from the empty air on the far side.',
+     '“I heard you coming up the path.”'
+    ]},
+   {id:'door-3',
+    winter:'The far side of the sill is swept bare to the grass, though nobody has walked past.'},
+   {id:'door-9',
+    lines:[
+     'The latch catches until you lift with your thumb. Nothing behind it but timothy grass.',
+     'It swings wide with a dry sigh.'
+    ],
+    rain:'Swollen tight in the frame. It gives half an inch and refuses the rest.'},
+   {id:'door-11',
+    lines:[
+     '“Entrez donc.”',
+     '“Fermez la porte, il y a un courant d’air.”',
+     '“On ne passe pas par derrière, monsieur.”'
+    ]},
+   {id:'door-14',
+    lines:[
+     '“Your boots want grease.”',
+     '“South by the creek, two men are still waiting on a bridge.”'
+    ],
+    heard:'after-you'},
+   {id:'door-17',
+    lines:[
+     'A small bright click from the latch, as if someone checked it and went back to bed.',
+     'Warm pine under your palm, though the sun is off it.'
+    ],
+    night:'The brass latch clicks once by itself in the lantern light.'},
+   {id:'door-19',
+    lines:[
+     'Silence. It is waiting for news.',
+     '“Well? What did they say at the pier?”',
+     'A faint hum behind the panels, then nothing.'
+    ]}
   ],
   finds:[
    {id:'hinge-tin',x:-2.8,z:-17.2,y:.7,label:'Check the tin of spare hardware',
@@ -215,7 +300,7 @@ export default [
      hello:[
       'Knock before you open any of them. I do not care that you can walk round the back. It is rude.',
       'Number nine sticks in damp weather. Lift the latch with your thumb and give it a shoulder.',
-      'Do not touch the green one at the far end. That one knocks first.'
+      'Do not touch the red one by the path. That one knocks first.'
      ],
      again:[
       'Back for another go? Number fourteen answered a fellow from Cache Bay on Thursday. Told him his chimney needed sweeping. It did.',
@@ -250,29 +335,53 @@ export default [
   text:'A one-room schoolhouse in a clearing off the bush trail. A bell hangs over the door. One horse is tied to the rail.',
   buildings:[
    {id:'school',type:'school',x:0,z:-6,a:0,name:'Miss Pell’s School',paint:0x9b4638,seed:71,open:true},
-   {id:'cabin',type:'cabin',x:-14,z:-12,a:.35,name:'Pell Cottage',paint:0x73604b,seed:72,open:false},
-   {id:'privy',type:'privy',x:13,z:-13,a:-.4,paint:0x66594c,seed:73}
+   {id:'cabin',type:'cabin',x:-12,z:-11.5,a:.35,name:'Pell Cottage',paint:0x73604b,seed:72,open:false},
+   {id:'privy',type:'privy',x:11,z:-12,a:-.4,paint:0x66594c,seed:73}
   ],
   props:[
-   {id:'school-sign',type:'sign',x:3.8,z:12.5,a:.12,text:'KEEP QUIET · CLASS IN'},
-   {id:'swing',type:'swing',x:-8.5,z:4.5,a:.3},
-   {id:'hitch',type:'hitch',x:9.5,z:4,a:-.2},
-   {id:'pump',type:'pump',x:-6.2,z:-.5,a:0},
-   {id:'yard-bench',type:'bench',x:4.5,z:8,a:-.5},
-   {type:'woodpile',x:8.5,z:-7.5,a:1.5},
-   {type:'garden',x:-14,z:-4.2,a:.2},
-   {type:'lantern',x:-4.4,z:4.5,a:0},
-   {type:'lantern',x:4.4,z:4.5,a:0}
+   {id:'school-sign',type:'sign',x:3.8,z:11.5,a:.12,text:'KEEP QUIET · CLASS IN'},
+   {id:'swing',type:'swing',x:-8,z:4,a:.3},
+   {id:'hitch',type:'hitch',x:9,z:3.5,a:-.2},
+   {id:'pump',type:'pump',x:-5.8,z:-.5,a:0},
+   {id:'yard-bench',type:'bench',x:4.2,z:7.5,a:-.5},
+   {type:'woodpile',x:8,z:-7.5,a:1.5},
+   {type:'garden',x:-12.5,z:-4.2,a:.2},
+   {type:'lantern',x:-4.2,z:4,a:0},
+   {type:'lantern',x:4.2,z:4,a:0}
   ],
   paths:[
    [0,-10,0,26,1.6],
-   [-11,-9,0,4,1.2],
-   [0,4,9.5,4,1.2],
-   [0,4,-8.5,4.5,1.1]
+   [-10,-9,0,4,1.2],
+   [0,4,9,3.5,1.2],
+   [0,4,-8,4,1.1]
   ],
   beasts:[
-   {kind:'horse',x:10.5,z:6,n:1,a:-.6},
-   {kind:'hen',x:-11.5,z:-3,n:4}
+   {kind:'horse',x:10,z:5.5,n:1,a:-.6},
+   {kind:'hen',x:-10.5,z:-3,n:4}
+  ],
+  doings:[
+   {id:'school-bell',do:'ring',x:-2,z:-.4,label:'Ring the school bell',
+    lines:[
+     'The bell clangs across the clearing. Miss Pell opens the door and says it is not three o’clock.',
+     'Anselme starts on his bench and drops his chalk. Miss Pell glares through the glass.',
+     'Ring number {n}. Miss Pell holds up her birch ruler without leaving the desk.'
+    ],
+    night:'The bell carries a mile through the dark spruce. A shutter bangs open at the cottage.',
+    rain:'The wet rope squeaks. Inside, Anselme shouts seven times six louder to beat the tin roof.'},
+   {id:'recite-sevens',do:'call',x:-1.4,z:-5.6,label:'Recite the sevens',
+    lines:[
+     'Miss Pell listens to seven times eight and gives you eight out of ten for mumbling the fifty-six.',
+     'Anselme mouths the numbers behind his slate. Miss Pell raps the desk once.',
+     'Attempt {n}. She marks a small chalk star on the edge of the desk and wipes it off before Anselme sees.'
+    ],
+    heard:'the-pickerel'},
+   {id:'feed-mare',do:'feed',x:9.4,z:4.8,label:'Give the mare a handful of grain',cost:{grain:1},
+    short:'She sniffs your empty sleeve and turns back to the hitching rail.',
+    lines:[
+     'She takes the grain off your palm and nudges your shoulder for more.',
+     'Anselme’s mare chews slowly, watching the schoolhouse door.'
+    ],
+    winter:'Her breath plumes white over your hand as she clears the last oats.'}
   ],
   finds:[
    {id:'anselmes-slate',x:1.5,z:-4.5,y:.85,label:'Look at the slate on the front desk',
@@ -363,6 +472,11 @@ export default [
   ],
   paths:[
    [0,-16,0,6,1.1]
+  ],
+  doings:[
+   {id:'warm-stone',do:'sit',x:2.2,z:7.5,a:0,y:.22,label:'Sit on the warm stone',
+    lines:['The granite still holds the heat of the afternoon.','Water laps softly under the shelf.'],
+    night:'The stone is cool now. Stars sit plain in the black water.'}
   ],
   finds:[],
   people:[],
