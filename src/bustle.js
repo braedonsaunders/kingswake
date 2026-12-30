@@ -1,4 +1,4 @@
-import {stationHand} from './population.js'
+import {stationHand} from './stationHand.js'
 import {answering} from './greetings.js'
 import {weathering} from './seasonView.js'
 import {streetPose} from '../shared/streetPose.js'

@@ -1,4 +1,4 @@
-import {stationHand} from './population.js'
+import {stationHand} from './stationHand.js'
 import {keeperAt} from '../shared/processionPeople.js'
 import * as T from 'three'
 import {breeds,isPen,gate} from '../shared/pens.js'
