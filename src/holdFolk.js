@@ -277,7 +277,8 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
   for(const q of d.kids?.length||guests?[...d.folk,...d.kids||[],...guests||[]]:d.folk){
    seen.add(q.id);const f=person(l,q)
    const key=workerKey(h.id,q.id),panic=reactionAt(g.w,key)
-   if(absent(g.w,key)||q.st==='boat'){f.who.hide();f.seen=false;continue}
+   const below=q.j&&v.mineRails?.some(t=>t.crew?.h===h.id&&t.crew.q===q.id&&time<=t.crew.start+t.crew.duration+.6)
+   if(absent(g.w,key)||q.st==='boat'||below){f.who.hide();f.seen=false;continue}
    if(q.dazed&&q.a==='dazed'){laid(f,q,eye);continue}
    if(q.a==='sleep'&&q.in){const b=l.builds.find(b=>b.id===q.in);if(b&&(b.id===q.h?indoors.bed(scene,f,q,b,d.folk,time,eye):b.kind==='tavern'&&indoors.drink(f,q,b,d.folk,time,eye)))continue}
    if(f.who.flat){f.who.flat=false;f.who.size=f.tall;f.seen=false}

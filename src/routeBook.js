@@ -139,7 +139,7 @@ export function makeRouteBook({g,send,chart}){
  const start=(l,k,sell)=>l.findLast(r=>r<=wares[k].base*.8&&(!sell||r<sell))
 
  // ---- What a yard makes -----------------------------------------------------
- const names={'':'Sharpens the town’s tools',food:'Rations',rich:'Best seam'}
+ const names={'':'Sharpens the town’s tools',food:'Rations',rich:'Best seam',cart:'Cart run'}
  function made(b,h,d){
   const all=b.done&&makes[b.kind];if(!all)return ''
   if(!lays.has(b.id))lays.set(b.id,layOfLand(chart(),b.x,b.z))
@@ -158,6 +158,8 @@ export function makeRouteBook({g,send,chart}){
     return left>0?[left+' '+word(k)+(keep?' ('+keep+' reserved)':'')]:[]
    })
    status=missing.length?'Waiting for '+missing.join(' and '):roomFor(item[4],storesOf(g.w.province,h))-(h.stock[item[4]]||0)<item[5]?'Store full':'Materials ready'
+  }else if(current==='cart'){
+   status=b.cartStatus?safe(b.cartStatus):'Use a lift below 60 m. Lay track from its foot along a seam. The miner carries each load to the store.'
   }else if(sites){
    const keys=b.kind==='mine'?[...specialists.mine,'ore']:specialists.woodyard
    status='In reach · '+(keys.filter(k=>sites.all[k]).map(k=>(sites.ready[k]||0)+' '+word(k)).join(' · ')||'No special resources')
