@@ -50,6 +50,7 @@ export function livingBatches(scene,renderer,book){
  const store=livingStore(renderer),{actors,bones,runs}=store,bits=new Uint32Array(actors.buffer)
  const root=new Group(),batches=new Map(),hidden=[],groups=[],figures=new Map()
  root.name='Posed figures';root.matrixAutoUpdate=false;root.visible=false;scene.add(root)
+ let fur
  let firstShadow=true,frame=0,written=-1,points=0,indices=0,joints=0,count=0,work=0
  function batch(o){
   const {mode}=o.living,type=modes[mode],m=o.material
@@ -58,8 +59,18 @@ export function livingBatches(scene,renderer,book){
   const key=page?'figure/'+page.maps[0].id+'/'+m.side+'/'+m.userData.uniforms.hairMap.value.id:mode<=1?type:mode<=3?type+(m.kw?.key.endsWith(' goods')?' goods':m.name==='Tool'?' tool':m.id):m.id
   let b=batches.get(key)
   if(!b){
-   const material=page&&figures.get(m.side)||materialFor(o,store)
+   const coat=mode===5&&m.kw?.key==='fur'
+   const material=page&&figures.get(m.side)||coat&&fur||materialFor(o,store)
    const mesh=new Mesh(store.geometry(),material)
+   if(coat){
+    // The fur shader reads the material references at draw time. A new
+    // species needs its own maps and tint, but the same shader graph.
+    fur=material
+    mesh.onBeforeRender=()=>{
+     material.map=m.map;material.normalMap=m.normalMap
+     material.color.copy(m.color)
+    }
+   }
    if(page){
     figures.set(m.side,material)
     mesh.portrait=page.maps;mesh.locks=m.userData.uniforms.hairMap.value
@@ -220,7 +231,7 @@ export function livingBatches(scene,renderer,book){
   // Only this view goes away. The other batches keep the same buffers.
   for(const key in geometry.attributes)geometry.deleteAttribute(key)
   geometry.setIndex(null);geometry.dispose()
-  if(!b.mesh.portrait)material.dispose()
+  if(!b.mesh.portrait&&material!==fur)material.dispose()
  }
  function restore(){
   if(!root.visible)return
@@ -241,6 +252,13 @@ export function livingBatches(scene,renderer,book){
  const late=renderer.late,prepareLake=late.prepare
  late.prepare=(world,camera)=>{
   if(world!==scene)return prepareLake(world,camera)
+  if(!fur)for(const ref of tracked){
+   const o=ref.deref()
+   if(o?.living.mode===5&&o.material.kw?.key==='fur'){
+    warm.push(batch(o).mesh)
+    break
+   }
+  }
   root.visible=true
   for(const mesh of warm)mesh.visible=true
   try{return prepareLake(world,camera)}finally{root.visible=false}
@@ -270,6 +288,7 @@ export function livingBatches(scene,renderer,book){
   restore()
   for(const b of batches.values())release(b)
   for(const material of figures.values())material.dispose()
+  fur?.dispose()
   store.dispose()
  }}
 }

@@ -51,7 +51,7 @@ for(const [n,[secs,fps]] of Object.entries(stands)){const frames=Math.round(secs
 const LANE=75,lanes=8,WIDE=LANE*lanes
 // Everybody's joints in one picture: four figures side by side, the rest below.
 const kinds=Object.keys(cast),HIGH=Math.ceil(kinds.length/lanes)*rows
-let store,texture,allocated=null,baking=null
+let texture,allocated=null,baking=null
 const pending=[]
 const placed=new Map(),desk=[],order=Object.keys(cast)
 // How far each kind carries its head above where the tailor's own dummy has it.
@@ -59,8 +59,10 @@ const lifts={value:order.map(()=>new T.Vector3())}
 const cutOf=(kind,style)=>{const c=tailored(together(kind,style));c.kept=true;return c}
 function ledger(){
  if(texture)return texture
- store=new Uint16Array(WIDE*HIGH*4)
- texture=new T.DataTexture(store,WIDE,HIGH,T.RGBAFormat,T.HalfFloatType)
+ // The shader addresses the whole picture. On the CPU only the strips
+ // already baked need to exist, for shots and things held in the hands.
+ texture=new T.DataTexture(null,WIDE,HIGH,T.RGBAFormat,T.HalfFloatType)
+ texture.source.dataReady=false
  texture.minFilter=texture.magFilter=T.NearestFilter;texture.generateMipmaps=false;texture.needsUpdate=true
  return texture
 }
@@ -98,7 +100,7 @@ function startJot(kind,name){
  const clothed=()=>{skeleton.boneInverses=skeleton.bones.map((b,i)=>cut.inverses[i]||skeleton.boneInverses[i])}
  return {name,place,man,habit,skeleton,n,blend,c,dt,walk,act,hands,at,brow,clothed,t:place.t||40,from:0,warm:0,k:0,total:c.frames+(c.walk?0:blend),take:[]}
 }
-function stepJot(j,deadline,renderer){
+function stepJot(j,deadline){
  const {name,place,man,habit,skeleton,n,blend,c,dt,walk,act,hands,at,brow,clothed,take}=j
  while(j.warm<20){
   man.update(j.t+=c.walk?c.secs/20:turn/20,walk,0,false,{},j.t);j.warm++
@@ -114,28 +116,32 @@ function stepJot(j,deadline,renderer){
   const m=new Float32Array((n+4)*16);m.set(skeleton.boneMatrices.subarray(0,n*16));hands.forEach((h,i)=>h.matrixWorld.toArray(m,(n+i)*16));crest.fromArray(m,at*16).multiply(brow).toArray(m,(n+3)*16);take.push(m)
   if(j.k<j.total&&j.k%4===0&&performance.now()>=deadline)return false
  }
+ const strip=new Uint16Array(c.frames*LANE*4)
  for(let k=0;k<c.frames;k++){
   const m=take[k],was=k<blend&&!c.walk?take[c.frames+k]:null,w=was?(k+.5)/blend:1
-  let o=((place.row+c.row+k)*WIDE+place.lane*LANE)*4
-  for(let b=0;b<n+4;b++)for(let r=0;r<3;r++)for(let q=0;q<4;q++){const i=b*16+q*4+r;store[o++]=half(was?was[i]+(m[i]-was[i])*w:m[i])}
+  let o=k*LANE*4
+  for(let b=0;b<n+4;b++)for(let r=0;r<3;r++)for(let q=0;q<4;q++){const i=b*16+q*4+r;strip[o++]=half(was?was[i]+(m[i]-was[i])*w:m[i])}
  }
  place.t=j.t;place.palm=n;place.knows.add(name)
- if(renderer&&allocated===renderer)pending.push([place.lane*LANE,place.row+c.row,c.frames])
- else texture.needsUpdate=true
+ place.strips.set(place.row+c.row,strip)
+ pending.push([place.lane*LANE,place.row+c.row,strip])
  return true
 }
 function flushBones(renderer){
  if(!texture||!renderer)return
- if(allocated!==renderer){renderer.initTexture(texture);allocated=renderer;pending.length=0;return}
+ if(allocated!==renderer){
+  renderer.initTexture(texture);allocated=renderer;pending.length=0
+  for(const p of placed.values())for(const [row,strip] of p.strips)pending.push([p.lane*LANE,row,strip])
+ }
  while(pending.length){
-  const [x,y,h]=pending.pop()
+  const [x,y,strip]=pending.pop()
   const target={texture:renderer.backend.get(texture).texture,origin:[x,y,0]}
-  renderer.backend.device.queue.writeTexture(target,store,{offset:8*(y*WIDE+x),bytesPerRow:8*WIDE},[LANE,h])
+  renderer.backend.device.queue.writeTexture(target,strip,{bytesPerRow:8*LANE},[LANE,strip.length/(LANE*4)])
  }
 }
 function placeOf(kind){
  let p=placed.get(kind)
- if(!p){const i=placed.size;p={lane:i%lanes,row:floor(i/lanes)*rows,knows:new Set(),asked:new Set()};placed.set(kind,p);ledger();askHeads();p.cut=cutOf(kind,0);const up=()=>{if(p.cut.lift)lifts.value[order.indexOf(kind)].set(...p.cut.lift)};p.cut.ready?up():p.cut.waiting.push(up);learn(kind,'idle');learn(kind,'walk')}
+ if(!p){const i=placed.size;p={lane:i%lanes,row:floor(i/lanes)*rows,knows:new Set(),strips:new Map(),asked:new Set()};placed.set(kind,p);ledger();askHeads();p.cut=cutOf(kind,0);const up=()=>{if(p.cut.lift)lifts.value[order.indexOf(kind)].set(...p.cut.lift)};p.cut.ready?up():p.cut.waiting.push(up);learn(kind,'idle');learn(kind,'walk')}
  return p
 }
 const learn=(kind,clip)=>{const p=placed.get(kind);if(p.asked.has(clip))return;p.asked.add(clip);if(clip==='walk'||clip==='idle')desk.unshift([kind,clip]);else desk.push([kind,clip])}
@@ -268,8 +274,9 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    const bones={},blend=fade.getW(i)
    function sample(base,n,t,j){
     const a=floor(t),f=t-a
-    const at=k=>((base+((k%n)+n)%n)*WIDE+place.lane*LANE+j*3)*4
+    const store=place.strips.get(base),at=k=>(((k%n)+n)%n*LANE+j*3)*4
     const x=at(a),y=at(a+1),matrix=new T.Matrix4()
+    if(!store)return matrix
     for(let r=0;r<12;r++)matrix.elements[(r%4)*4+floor(r/4)]=wide(store[x+r])*(1-f)+wide(store[y+r])*f
     return matrix
    }
@@ -446,7 +453,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
      if(placed.get(job[0]).cut.ready)baking=startJot(...job)
      else{desk.push(job);continue}
     }
-    if(stepJot(baking,deadline,renderer))baking=null
+    if(stepJot(baking,deadline))baking=null
     else break
    }
   }
@@ -576,7 +583,9 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
  const wide=T.DataUtils.fromHalfFloat
  function palm(q,hand,v,hanging=false){
   const place=placed.get(q.kind);if(!place?.palm||!place.knows.has(q.clip))return null
-  const c=hanging?q.seen:clips[q.clip],f=hanging?q.phase*c.frames:(((q.run+(apart.has(q.clip)?0:q.offset))/c.secs)%1+1)%1*c.frames,a=floor(f),k=f-a,b=(a+1)%c.frames,row=place.row+c.row,at=n=>((row+n)*WIDE+place.lane*LANE+(place.palm+(hand>0?0:1))*3)*4,i=at(a),j=at(b),g=n=>{const p=wide(store[i+n]),w=wide(store[j+n]);return p+(w-p)*k}
+  const c=hanging?q.seen:clips[q.clip],f=hanging?q.phase*c.frames:(((q.run+(apart.has(q.clip)?0:q.offset))/c.secs)%1+1)%1*c.frames,a=floor(f),k=f-a,b=(a+1)%c.frames,store=place.strips.get(place.row+c.row)
+  if(!store)return null
+  const at=n=>(n*LANE+(place.palm+(hand>0?0:1))*3)*4,i=at(a),j=at(b),g=n=>{const p=wide(store[i+n]),w=wide(store[j+n]);return p+(w-p)*k}
   if(hanging)return v.set(g(3)-.023*g(0)-.077*g(1),g(7)-.023*g(4)-.077*g(5),g(11)-.023*g(8)-.077*g(9))
   const s=q.size;return v.set((g(1)*-.085+g(3))*s,(g(5)*-.085+g(7))*s,(g(9)*-.085+g(11))*s)
  }

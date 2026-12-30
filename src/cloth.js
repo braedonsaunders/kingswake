@@ -1,6 +1,6 @@
 import {complexion} from './webgpu/livingCloth.js'
 import * as T from 'three'
-import {transcoder,adopt,queueUpload} from './surfaces.js'
+import {transcoder,adopt,copyMips,queueUpload} from './surfaces.js'
 import {heads,garments,headNo} from './kinds.js'
 import {loadKtx2Progressive} from './ktxStream.js'
 import {PRI,isCurtain} from './streamQueue.js'
@@ -92,7 +92,9 @@ const faces=new Map(),pages=new Map()
 function portrait(f,c,n){
  adopt(f.map,c);adopt(f.normal,n);f.ready=true
  f.page=null
- if(f.side!=null)seat(f,f.side)
+ // Hair or a close-up can upload the individual map before the first
+ // crowd draw. Fill the atlas while its decoded pixels are still here.
+ seat(f,f.side??T.FrontSide)
 }
 function seat(f,side){
  if(f.page&&f.page!==blankPage)return
@@ -118,6 +120,18 @@ function seat(f,side){
  const layer=page.used++
  layArr(page.maps,page.targets,0,layer,c)
  layArr(page.maps,page.targets,1,layer,n)
+ // A close-up or a different hairstyle may need one head on its own.
+ // Copy it back out of this page on demand instead of keeping both sets
+ // of colour and normal mips on the CPU for every townsperson.
+ for(const [i,t] of [c,n].entries()){
+  t.mipmaps=t.mipmaps.map(({width,height})=>({data:null,width,height}))
+  t.source.dataReady=false
+  t.onUpdate=()=>{
+   const {backend}=gpu,encoder=backend.device.createCommandEncoder()
+   copyMips(encoder,page.targets[i],backend.get(t).texture,t.mipmaps,layer)
+   backend.device.queue.submit([encoder.finish()])
+  }
+ }
  f.page=page;f.layer=layer
 }
 let facesAsked=0
