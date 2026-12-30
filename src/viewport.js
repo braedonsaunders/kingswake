@@ -44,7 +44,7 @@ export async function viewport(game,lost){
  // A television has more than eight million of them. A chip that can keep up gets
  // to fill it from the start, any other as soon as it has shown that it can.
  const full=8300000,strong=strongChip(graphics().name)
- let pixels=options.quality==='high'||options.quality==='balanced'&&strong?full:options.quality==='low'?1300000:5200000
+ let pixels=options.quality==='high'||options.quality==='balanced'&&strong?full:options.quality==='low'?1000000:2500000
  // Unless somebody has said what they want: then it is the screen, point for
  // point, and the world is drawn with all of them or with the share they chose.
  const chosen=()=>({full:1,75:.75,50:.5})[options.resolution]||0
@@ -111,14 +111,14 @@ export async function viewport(game,lost){
 // How finely the world itself is drawn. The resolve, the sight and the text keep
 // the sharpness of the screen. See pictureSize.js for how it is settled.
 export function frameScale(quality,view){
- const size=()=>view.canvas.width*view.canvas.height
- let have=size(),pick=pictureSize({have,quality,strong:view.strong}),native=innerWidth*innerHeight
+ const size=()=>view.canvas.width*view.canvas.height,modest=!view.strong&&quality==='balanced'
+ let have=size(),pick=pictureSize({have,quality,modest,strong:view.strong}),native=innerWidth*innerHeight
  return (dt,mode)=>{
   if(import.meta.env?.VITE_DIAG&&globalThis.kwScale)return globalThis.kwScale
   // How fast it has been going lately, for the page that offers the choice.
   if(dt<.5&&dt>.001&&(mode==='play'||mode==='nav'||mode==='fly'))view.pace=(view.pace||dt)+(dt-(view.pace||dt))*.03
   if(view.chosen())return view.chosen()
-  if(have!==size()){have=size();const seen=innerWidth*innerHeight;pick=pictureSize({have,quality,strong:view.strong,from:seen===native?pick.pixels:0});native=seen}
+  if(have!==size()){have=size();const seen=innerWidth*innerHeight;pick=pictureSize({have,quality,modest,strong:view.strong,from:seen===native?pick.pixels:0});native=seen}
   if(mode!=='play'&&mode!=='nav'&&mode!=='fly'||dt>.15||dt<.002||document.hidden)return pick.scale
   const now=pick.step(dt)
   // Everything it was allowed, and still not working hard: the screen can have all its points.
