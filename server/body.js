@@ -2,7 +2,8 @@ import {quickFood} from '../shared/consume.js'
 import {cargoNames} from '../shared/goods.js'
 import {townHere,manages,stockOf} from '../shared/stores.js'
 import {roadThreat} from '../shared/marches.js'
-import {hunger,chilled} from '../shared/armour.js'
+import {forecast} from '../shared/skies.js'
+import {hunger,chilled,setOf} from '../shared/armour.js'
 import {tickConditions} from './conditions.js'
 // Hunger and mending. Nobody starves out here, but a body with nothing in it
 // heals slowly and not all the way. After a meal it heals fast.
@@ -15,6 +16,17 @@ export function tickBody(world){
   const q=p.travel;let m=seen.get(p);if(!m)seen.set(p,m={hp:p.hp,at:-99,told:p.food<25})
   if(p.hp<m.hp-.01)m.at=now
   tickConditions(world,p,.5,m)
+  if(p.worn?.body==='stormBody'&&!(m.glass>now)&&p.hp>0){
+   m.glass=now+10
+   const here=q||p.ship
+   if(here&&setOf(p)==='storm'){
+    const {now:sky,next}=forecast(now,here.x,here.z,90)
+    if(sky==='clear'&&next.some(o=>o.what==='storm')){
+     world.msg('The silver gorget rings  ·  A squall is coming here.','bell',p.id)
+     m.glass=now+120
+    }
+   }
+  }
   m.hp=p.hp
   // A page open stops the clock for whoever is alone; a bed or a balloon does not make one hungry.
   // Nobody mends on the ground, or in the stocks.

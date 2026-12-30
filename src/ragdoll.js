@@ -22,6 +22,13 @@ const STEP=1/120
 
 export function ragdoll({group,bones,weapon,grasp},{x=0,z=0,force=2.4,high=1.3,lift=.7,twist=0,vx=0,vz=0,up:rise=0,random=Math.random}={},height){
  group.updateMatrixWorld(true)
+ // The sticks know only the ends of each limb. Keep the twist of the
+ // last pose for the first few steps, especially for riders and seats.
+ const start=new Map()
+ for(const b of Object.values(bones))if(b.isBone)start.set(b,b.quaternion.clone())
+ const first=group.quaternion.clone().multiply(bones.hips.quaternion)
+ start.set(bones.hips,first)
+ const hip=bones.hips.getWorldPosition(V())
  const pts=names.map(n=>n==='crown'?bones.head.localToWorld(V(0,.2,0)):bones[n].getWorldPosition(V()))
  const old=pts.map(p=>p.clone()),rest=sticks.map(([a,b])=>pts[a].distanceTo(pts[b])),shape=every.map(([a,b])=>pts[a].distanceTo(pts[b]))
  const base=Math.min(pts[id['foot-1']].y,pts[id.foot1].y)-.07,sign=Math.sign(bones.thigh1.position.x)||1
@@ -119,7 +126,7 @@ export function ragdoll({group,bones,weapon,grasp},{x=0,z=0,force=2.4,high=1.3,l
   // The root goes along, so that he is still drawn if he rolls off somewhere.
   group.position.set(mid.x,mid.y-.4,mid.z);group.quaternion.identity()
   bones.hips.quaternion.copy(hipsQ)
-  bones.hips.position.copy(v.copy(seat).applyQuaternion(hipsQ).negate()).add(mid).sub(group.position)
+  bones.hips.position.copy(mid).sub(group.position).divide(group.scale).sub(v.copy(seat).applyQuaternion(hipsQ))
   X.subVectors(pts[3],pts[2]).multiplyScalar(sign);Y.subVectors(pts[4],mid);Z.crossVectors(X,Y).normalize();X.crossVectors(Y,Z).normalize();Y.normalize()
   chestQ.setFromRotationMatrix(basis.makeBasis(X,Y,Z))
   bones.chest.quaternion.copy(root.copy(hipsQ).invert().multiply(chestQ))
@@ -134,6 +141,11 @@ export function ragdoll({group,bones,weapon,grasp},{x=0,z=0,force=2.4,high=1.3,l
    bones['foot'+s].quaternion.slerp(loose,.05*ease)
   }
   for(const k of ['mantle','hem'])if(bones[k])bones[k].rotation.set(bones[k].rotation.x*.9,bones[k].rotation.y*.9,bones[k].rotation.z*.9)
+  if(age<.12){
+   const k=(1-age/.12)**2
+   for(const [b,q] of start)b.quaternion.slerp(q,k)
+   bones.hips.position.lerp(v.copy(hip).sub(group.position).divide(group.scale),k)
+  }
   if(bones.lids)bones.lids.scale.set(1+min(1,age*3),1.35,1)
   if(bones.jaw)bones.jaw.rotation.x=-.035*ease
   if(bones.shield)bones.shield.rotation.y*=.96

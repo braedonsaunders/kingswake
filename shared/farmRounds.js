@@ -1,3 +1,4 @@
+import {stepAside} from './populationMoves.js'
 import {streetTime,stopped} from './rounds.js'
 import {weatherAt} from './skies.js'
 import {family,indoors} from './farmFolk.js'
@@ -65,9 +66,10 @@ export function farmAt(h,id,time,f){
  return {x:from.x+(end?end.x-from.x:0)*k,z:from.z+(end?end.z-from.z:0)*k,as,a,clip,prop,moving:!!end,run:t-start}
 }
 
-export function familyPose(h,id,w,f){
+export function familyPose(h,id,w,f,players){
  const law=w.province?.justice,key=h.id+'.'+id,time=streetTime(law,key,w.time)
  if(id!=='elder'&&weatherAt(time,h.x,h.z).rain>.42)return
  const p=farmAt(h,id,time,f),hold=stopped(law,key,w.time)
+ if(players&&p?.moving&&!hold)for(const {travel:q} of players)if(q&&!q.swim&&!q.ride&&Math.abs(q.y-h.y)<2)stepAside(p,q,h.seed,.86)
  return p&&hold&&id!=='elder'?{...p,a:hold.a,moving:false,clip:'idle',prop:null}:p
 }

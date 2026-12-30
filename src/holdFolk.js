@@ -276,7 +276,7 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
    }
   }
   const seen=new Set(),v=g.w.province,parley=g.holdTalk
-  const places=townPlaces(h,d,g.w,chart)
+  const places=townPlaces(h,d,g.w,chart,g.players)
   const guests=d.call?.k==='thieves'?d.call.who:null
   for(const q of d.kids?.length||guests?[...d.folk,...d.kids||[],...guests||[]]:d.folk){
    seen.add(q.id);const f=person(l,q);wearTownKit(f.who,q)

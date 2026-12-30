@@ -2,6 +2,9 @@
 // All measurements here and in armourSmith are in centimetres.
 import {finish,hide,welt,soot,ember,thread} from './armourSmith.js'
 const {sin,cos,PI,abs,max}=Math,tau=PI*2
+// Unplated edges take the polish first. Only badges, buckles, the crest
+// and a few rolled lips get the more costly bright brass.
+const scuff=finish(0x7b8586,.79,.38),iron=finish(0x453e39,.58,.62),oxide=finish(0x74432d,.34,.69)
 const hot=finish(0xffdc5c,.01,.56,3.2),garnet=finish(0xbd2531,.37,.17),bone=finish(0xffe3af,.16,.47)
 const sides=[-1,1]
 const arc=(n,f)=>Array.from({length:n+1},(_,i)=>f(i/n))
@@ -31,7 +34,7 @@ export function helmet(b,p){
  if(pot){
   shell(steel,[[-2,11,13],[0,11,13],[1,16,17],[1.6,16,17],[2.1,11.2,13],[11,10,12],[13,7,7],[27,7,7],[27,6,6],[18,6,6]])
   band(hide,4,11.3,13.2,0,3)
-  for(const [y,x,z] of [[1.25,16,17],[6,11,13],[12,9,10],[15,7.2,7.2],[26,7.4,7.4]])oval(edge,y,x,z,0,.49)
+  for(const [y,x,z] of [[1.25,16,17],[6,11,13],[12,9,10],[15,7.2,7.2],[26,7.4,7.4]])oval(y===1.25||y===26?edge:iron,y,x,z,0,.49)
   for(const s of sides)line(dark,[s*5,26,0],[s*5,32,0],.7)
   shell(edge,[[31,10],[32,10],[35,.1]])
   studs(edge,4,11.6,13.4,0,.52)
@@ -42,10 +45,11 @@ export function helmet(b,p){
    }
    for(const s of sides){
     ball(dark,s*11,-1,0,1.5,5.5,5)
-    ball(edge,s*12.2,-1,0,.7,4.6,4.4)
+    ball(oxide,s*12.2,-1,0,.7,4.6,4.4)
     for(let i=-1;i<=1;i++)line(soot,[s*12.95,i*1.65-1,-2.7],[s*12.95,i*1.65-1,2.7],.42)
    }
   }
+  b.hinge(0,33,0)
   dial(b,p,0,7,-13.2,3.55)
   return
  }
@@ -68,10 +72,10 @@ export function helmet(b,p){
   ball(edge,s*11.2,-1,-2.2,1.2,2.35,2.35)
   if(!far){
    ball(gleam,s*12.3,-1,-2.2,.52,1.1,1.1)
-   wire(edge,[[s*9,0,-8.5],[s*9.1,-8,-8],[s*10.1,-12,-5.2],[s*10.6,-13,1]],.4)
+   wire(scuff,[[s*9,0,-8.5],[s*9.1,-8,-8],[s*10.1,-12,-5.2],[s*10.6,-13,1]],.4)
    for(let j=0;j<4;j++){
     const a=s*(.35+j*.7)
-    wire(edge,[[sin(a)*11.2,2.9,-cos(a)*13],[sin(a)*10.25,6,-cos(a)*12.3],[sin(a)*8.1,9,-cos(a)*10],[0,12.3,0]],.21)
+    wire(g===3&&j===0?edge:scuff,[[sin(a)*11.2,2.9,-cos(a)*13],[sin(a)*10.25,6,-cos(a)*12.3],[sin(a)*8.1,9,-cos(a)*10],[0,12.3,0]],.21)
    }
   }
  }
@@ -90,7 +94,7 @@ function dial(b,p,x,y,z,r){
   const a=(i/14-.5)*4.35,at=t=>[x+r*t*sin(a),y+r*t*cos(a),z-1.56]
   line(i>10?garnet:soot,at(.72),at(i%2?.59:.49),.085,4)
  }
- line(garnet,[x-r*.2,y-r*.1,z-1.72],[x+r*.55,y+r*.29,z-1.72],.14)
+ b.hinge(x,y,z-1.72,r)
  ball(soot,x,y,z-1.8,.4)
 }
 
@@ -99,14 +103,19 @@ function furnace(b,p,fit){
  shell(steel,[[107,19,17,-3],[110,20,18,-3],[114,19.6,17.5,-3],[137,20,18,-3],[140,21,18.5,-3],[142,20,17,-3],[150,10,10,-3]])
  for(const y of [110,140]){
   band(dark,y,21.4,19,-3,2.7)
-  oval(edge,y+.96,21.55,19.1,-3,.58)
-  studs(edge,y-.65,21.55,19.25,-3,.48,24)
+  oval(scuff,y+.96,21.55,19.1,-3,.58)
+  studs(iron,y-.65,21.55,19.25,-3,.48,24)
  }
  // The grate is recessed inside a beaded, arched cast door.
  const arch=(w,h,z)=>[[-w,115,z],...arc(far?6:22,u=>[-cos(u*PI)*w,128+h*sin(u*PI),z]),[w,115,z],[-w,115,z]]
  const corner=arch(11.4,8,-23)
  b.grid(dark,corner.length-1,3,(u,j,i)=>j===2?[0,125,-23]:[corner[i][0],corner[i][1],j?-23:-16],false)
- wire(edge,corner,.74);wire(steel,arch(10,6.8,-23.4),.55)
+ wire(iron,corner,.74);wire(steel,arch(10,6.8,-23.4),.55)
+ // The soot works out from the hinge and up over the door.
+ for(let i=-7;i<=7;i++){
+  const x=i*1.15,y=134-3*(x/8)**2
+  wire(soot,[[x,y,-23.16,.56],[x+.18,y+1.9,-23.25,.3],[x-.18,y+2.3+1.28*sin(i*3.5),-23.25,.02]])
+ }
  disc(soot,0,125,-23.3,8.45,.46);disc(garnet,0,125,-23.8,7.43,.21)
  for(let i=-3;i<=3;i++){
   const y=124+sin(i*3.7)*1.4
@@ -128,7 +137,7 @@ function furnace(b,p,fit){
   for(let j=0;j<5;j++){const a=j*tau/5;ball(soot,1.68*sin(a),114+1.68*cos(a),-24,.63)}
  }
  for(const s of sides){
-  wire(edge,[[s*16,135,9],[s*17,138,16],[s*15,141,19],[s*9,141,19],[s*7,137,18],[s*7,116,18],[s*11,113,14]],1.22)
+  wire(g===3?edge:oxide,[[s*16,135,9],[s*17,138,16],[s*15,141,19],[s*9,141,19],[s*7,137,18],[s*7,116,18],[s*11,113,14]],1.22)
   for(const y of [122,133])ball(dark,s*7,y,18,1.65,1.44,1.65)
  }
  b.bind('chest',0,0,0,-fit.wide,1,-fit.deep)
@@ -146,7 +155,7 @@ function cuirass(b,p){
  for(let i=0;i<3;i++){
   const y=106+i*4.8,x=19.9-i*.18,z=x-2.25,drop=a=>-1.86*cos(a*2)
   shell(i===2?dark:steel,[[y,x,z,-3],[y+1,x,z,-3],[y+7,x-1.4,z-.8,-3]],{warp:a=>[drop(a),0]})
-  oval(edge,y+.48,x,z,-3,.37,-PI,PI,drop)
+  oval(i===0?scuff:dark,y+.48,x,z,-3,.37,-PI,PI,drop)
  }
  for(const s of sides){
   const harness=rows.slice(1,-1).map(([y,x,d,z],i)=>[s*(8+i*.75),y,z+d*Math.sqrt(1-((8+i*.75)/x)**2)+.78])
@@ -162,9 +171,9 @@ function cuirass(b,p){
      const a=.25+j*.172+.14*i
      return [s*sin(a)*(x+.47),y,z-cos(a)*(d+.47)]
     })
-    wire(j%2?dark:edge,rib,.23)
+    wire(j%2?dark:scuff,rib,.23)
    }
-   wire(edge,[[s*3,139,-21],[s*8,142,-19.4],[s*13,143,-16.2],[s*16,142,-13.7]],.5)
+   wire(scuff,[[s*3,139,-21],[s*8,142,-19.4],[s*13,143,-16.2],[s*16,142,-13.7]],.5)
   }
  }
  compass(b,p,0,131,-22.6,g===3?9.8:8.55)
@@ -181,14 +190,14 @@ export function coat(b,p,fit){
  shell(dark,[[146,21,18,-3],[149,19,16,-3],[153,16,14,-3],[157,11,11,-3]],{warp:(a,y)=>[dip(a)*(157-y)/11,0]})
  oval(edge,146,21,18,-3,.52,-PI,PI,dip)
  if(!far){
-  oval(edge,147.35,20.3,17.25,-3,.17,-PI,PI,a=>dip(a)*.88)
+  oval(pot?iron:scuff,147.35,20.3,17.25,-3,.17,-PI,PI,a=>dip(a)*.88)
   for(let i=0;i<26;i++){
    const a=i*tau/26
    ball(edge,18.75*sin(a),150+dip(a)*.6,-3-15.64*cos(a),.38)
   }
  }
  shell(cloth,[[154,12.5,12,-3],[157,11,11,-3],[158,9,9,-3],[156,7.9,8,-3]],{warp:a=>[.68*sin(3*a),.21*cos(7*a)]})
- oval(edge,154,14.95,13.25,-3,.48,-PI,PI,a=>dip(a)*.32)
+ oval(pot?oxide:scuff,154,14.95,13.25,-3,.48,-PI,PI,a=>dip(a)*.32)
  bind('hips',0,0,0,wide,1,deep)
  shell(cloth,[[94,21,16,-2],[98,20,16,-2],[106,19.1,16,-3],[110,18,15,-3]],{warp:(a,y)=>[2*sin(a+.21*y),.54*cos(7*a+y)]})
  band(hide,101.5,21,17.9,-2,5)
@@ -207,7 +216,7 @@ export function coat(b,p,fit){
    shell(steel,[[131,9,10],[132,10,11],[140,10,11],[142,14,14],[143,14,14],[145,11,11],[148,10,10],[150,6],[150,.1]])
    band(hide,134,10.4,11.4,0,3.8)
    studs(edge,134,10.6,11.6,0,.5,12)
-   for(const [y,x,z] of [[132,10,11],[142.6,14,14],[145,11,11],[149.5,7,7]])oval(edge,y,x,z,0,.51)
+   for(const [y,x,z] of [[132,10,11],[142.6,14,14],[145,11,11],[149.5,7,7]])oval(y===142.6?edge:iron,y,x,z,0,.51)
    for(const a of sides)ball(edge,s*3,150,a*4,1.73,.7,1.72)
    wire(edge,arc(16,u=>[s*3,150+3.2*sin(PI*u),4*cos(PI*u)]),.69)
    for(let i=-2;i<=2;i++){
@@ -217,14 +226,14 @@ export function coat(b,p,fit){
   }else for(let j=0;j<3;j++){
    const y=130+j*5,x=10+j*.99,fall=a=>s*sin(a)*-1.63
    shell(j%2?dark:steel,[[y,x,x+1],[y+1,x+.18,x+1.15],[y+7,x-.8,x],[y+11,x*.81,x*.89],[y+14,x*.47,x*.54],[y+15.5,.1,.1]],{warp:(a,h)=>[fall(a)*(1-(h-y)/15.5),.18*cos(8*a)]})
-   oval(edge,y+.5,x+.18,x+1,0,.46,-PI,PI,fall)
+   oval(j===2?edge:scuff,y+.5,x+.18,x+1,0,.46,-PI,PI,fall)
    studs(edge,y+2,x+.08,x+1,0,.5,10)
    if(!far&&j===2){
     for(const a of [0,PI/2,PI,PI*1.5]){
      const around=(w,h)=>[sin(a)*w,y+h+fall(a)*(1-h/15.5),-cos(a)*(w+1)]
-     wire(edge,[around(x+.5,1),around(x-.5,7),around(x*.84,11),around(x*.48,14),[0,y+15.52,0]],.24)
+     wire(scuff,[around(x+.5,1),around(x-.5,7),around(x*.84,11),around(x*.48,14),[0,y+15.52,0]],.24)
     }
-    ball(edge,0,y+15.3,0,2.7,1,2.7)
+    ball(scuff,0,y+15.3,0,2.7,1,2.7)
    }
   }
   if(!pot){
@@ -232,7 +241,7 @@ export function coat(b,p,fit){
    for(let j=0;j<2;j++){
     const tail=(u,i)=>[s*(1+u*6+j*2-2*cos(i*.47)),98-i*(j?2.7:4.6)+2*u,-14.7-.64*cos(u*4+i*.4)-j+2.7*u]
     b.grid(cloth,far?3:10,8,tail,false,s<0)
-    if(!far)wire(edge,arc(10,t=>tail(t,6.6)),.24)
+    if(!far)wire(thread,arc(10,t=>tail(t,6.6)),.24)
    }
   }
  }
@@ -245,8 +254,8 @@ export function gauntlet(b,p){
  for(let j=0;j<(pot?3:4);j++){
   const y=j*(pot?5.3:4.1)+1,h=pot?4.85:3.95
   shell(pot?steel:j%2?dark:steel,[[y,r(y)],[y+h*.8,r(y+h)+.56],[y+h,r(y+h)+.58]])
-  oval(edge,y+h,r(y+h)+.58,r(y+h)+.58,0,pot?.41:.25)
-  if(g===3&&!far)oval(gleam,y+h-.73,r(y+h)+.55,r(y+h)+.55,0,.105)
+  oval(j===0?edge:pot?iron:scuff,y+h,r(y+h)+.58,r(y+h)+.58,0,pot?.41:.25)
+  if(g===3&&!far)oval(dark,y+h-.73,r(y+h)+.55,r(y+h)+.55,0,.105)
  }
  band(hide,3,6.1,6.1,0,2)
  studs(edge,3,6.2,6.2,0,.39,11)
@@ -254,13 +263,13 @@ export function gauntlet(b,p){
  for(let i=0;i<8;i++){
   const a=i*tau/8,pt=(y,x)=>[x*sin(a),y,-x*cos(a)]
   if(pot){
-   line(edge,pt(5,6.7),pt(16.9,8.25),.32)
+   line(oxide,pt(5,6.7),pt(16.9,8.25),.32)
    ball(gleam,...pt(15,8.15),.48)
   }else{
    for(let j=0;j<3;j++){
     const y=6+j*4
     ball(edge,...pt(y,r(y)+.34),.34)
-    if(g>1)for(const s of sides)line(s===1?edge:gleam,pt(y+.4,r(y)+.43),pt(y+1.4,r(y)+.49).map((x,k)=>x+s*[cos(a)*.85,0,sin(a)*.85][k]),.12,4)
+    if(g>1)for(const s of sides)line(s===1?scuff:dark,pt(y+.4,r(y)+.43),pt(y+1.4,r(y)+.49).map((x,k)=>x+s*[cos(a)*.85,0,sin(a)*.85][k]),.12,4)
    }
   }
  }
@@ -273,7 +282,7 @@ export function gloves(b,p,fit){
   b.bind('hand'+s,s*fit.wrist,88)
   for(let i=0;i<3;i++){
    b.ball(p.steel,s*.5,-2.2-i*2.5,-.6,2.1,2,4.5)
-   b.line(p.edge,[s*2.46,-2.6-i*2.5,-3.7],[s*2.46,-2.6-i*2.5,2.6],.19)
+   b.line(scuff,[s*2.46,-2.6-i*2.5,-3.7],[s*2.46,-2.6-i*2.5,2.6],.19)
   }
  }
 }
@@ -283,6 +292,20 @@ export function trousers(b,p,fit){
  for(const s of sides){
   bind('thigh'+s,s*10.5,0,-1,fit.leg,1,fit.leg)
   const lo=-1.66+s*.53,hi=1.66+s*.53
+  // Reverse side of the loose tassets. A padded seat with a centre
+  // seam, turned facings and a row of lacing under the two leather stays.
+  const seam=PI+s*.24
+  const seat=pot?hide:dark
+  shell(seat,[[60,9.9,11.65,-1],[67,10.2,12.44,-1],[78,10.35,12.57,-1],[87,10.1,12.5,-1]],{lo:hi-.21,hi:tau+lo+.21,n:21,warp:(a,y)=>[.68*cos(5*a+y*.2),.2*sin(6*a+y*.41)]})
+  for(const sign of sides){
+   const a=seam+.11*sign
+   wire(welt,[[9.9*sin(a),60,-1-11.72*cos(a)],[10.4*sin(a),67,-1-12.75*cos(a)],[10.4*sin(a),87,-1-12.77*cos(a)]],.28)
+  }
+  for(let j=0;j<6;j++){
+   const y=67.6+j*1.77,sign=j%2?1:-1
+   const stitch=(s,h)=>[10.52*sin(seam+s*.1),h,-1-12.94*cos(seam+s*.1)]
+   b.line(pot?welt:thread,stitch(sign,y),stitch(-sign,y+1.55),.17,5)
+  }
   for(const y of [65,81]){
    band(hide,y,10.38,12.75,-1,3.7,{lo:hi-.13,hi:tau+lo+.13})
    studs(edge,y,10.43,12.85,-1,.41,6,hi,tau+lo)
@@ -295,7 +318,7 @@ export function trousers(b,p,fit){
    const y=61+j*(pot?5.5:8.6),x=10+j*.26,h=pot?5.8:9
    const drop=a=>(pot?1.35:-2.15)*cos(a*2)
    shell(pot?j%2?hide:welt:steel,[[y,x+1,14.4,-1],[y+1,x+1,14.4,-1],[y+h,x,13.4,-1]],{lo,hi,n:far?6:22,warp:a=>[drop(a),0]})
-   oval(edge,y+.5,x+1.1,14.48,-1,.38,lo,hi,drop)
+   oval(pot?oxide:scuff,y+.5,x+1.1,14.48,-1,.38,lo,hi,drop)
    if(!far)studs(edge,y+2.5,x+.88,14.2,-1,.49,5,lo,hi)
   }
   bind('calf'+s,s*10,0,0,fit.leg,1,fit.leg)
@@ -303,10 +326,10 @@ export function trousers(b,p,fit){
   b.ball(dark,0,52,-8,8.2,8.9,4.3)
   b.ball(steel,0,52,-9.5,7.6,8,4.1)
   if(pot){
-   b.disc(edge,0,52,-13,5.8,.87)
+   b.disc(oxide,0,52,-13,5.8,.87)
    if(!far)for(let j=0;j<5;j++)b.ball(soot,3.52*sin(j*tau/5),52+3.52*cos(j*tau/5),-14,.98,.98,.35)
   }else if(!far){
-   wire(edge,[[0,45,-11],[0,52,-13.9],[0,59,-11]],.51)
+   wire(scuff,[[0,45,-11],[0,52,-13.9],[0,59,-11]],.51)
    for(const a of sides)b.ball(edge,a*6.2,52,-12,.65)
   }
  }
@@ -318,9 +341,17 @@ export function boots(b,p,fit){
   const lo=-1.98+s*.18,hi=1.98+s*.18
   shell(steel,[[11,6.2,8],[16,6.7,8],[30,8.5,9.5],[41,9.8,10.6],[44,10,11]],{lo,hi,n:far?6:30,warp:a=>[0,pot?.24*sin(a*14):1.1*max(0,1-abs(a)*4)]})
   shell(hide,[[12,5.8,7],[23,7.2,8],[42,9.3,10.6]],{lo:1.52,hi:tau-1.52,n:far?5:14})
+  for(const s of sides){
+   const at=PI+s*.41
+   wire(welt,[[5.8*sin(at),12,-7*cos(at)],[7.32*sin(at),23,-8.22*cos(at)],[9.5*sin(at),42,-10.76*cos(at)]],.32)
+   for(let j=0;j<9;j++){
+    const y=18+j*1.9,z=7.56+j*.239
+    b.line(thread,[(5.91+j*.25)*sin(at),y,-z*cos(at)],[(6.03+j*.25)*sin(at),y+1.05,-(z+.15)*cos(at)],.12,4)
+   }
+  }
   for(const y of [16,36,43]){
    const x=5+y*.126
-   band(y===43?edge:hide,y,x,x+1.5,0,y===43?1.4:3)
+   band(y===43?pot?iron:scuff:hide,y,x,x+1.5,0,y===43?1.4:3)
    studs(edge,y,x+.1,x+1.6,0,.48,9)
   }
   if(pot){
@@ -328,16 +359,16 @@ export function boots(b,p,fit){
    for(let j=0;j<5;j++){
     const y=20+3*j,x=7.4+.25*j
     shell(dark,[[y,x+1,10.6],[y+1,x+1,10.6],[y+3,x,9.5]],{lo:-.73,hi:.73,n:12})
-    oval(edge,y,x+1,10.6,0,.34,-.73,.73)
+    oval(iron,y,x+1,10.6,0,.34,-.73,.73)
    }
-  }else if(!far)for(const side of sides)b.line(edge,[side*4,18,-6.3],[side*6,42,-8.8],.31)
+  }else if(!far)for(const side of sides)b.line(scuff,[side*4,18,-6.3],[side*6,42,-8.8],.31)
   b.bind('foot'+s,s*11,0,0)
   for(let j=0;j<3;j++){
    const z=-16+j*4.3
    ball(j===0&&pot?edge:steel,0,3.7+j*1.5,z,6.65,3.25+j*.53,6.9,far?6:16)
   }
   oval(dark,2,6.84,11,-11,.76)
-  if(!far)for(let j=0;j<3;j++)wire(edge,arc(14,u=>[-cos(u*PI)*6.65,3.65+j*1.55+sin(u*PI)*(3.28+j*.52),-16+j*4.32]),.24)
+  if(!far)for(let j=0;j<3;j++)wire(pot?iron:scuff,arc(14,u=>[-cos(u*PI)*6.65,3.65+j*1.55+sin(u*PI)*(3.28+j*.52),-16+j*4.32]),.24)
  }
 }
 

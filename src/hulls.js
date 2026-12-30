@@ -28,7 +28,11 @@ export function makeHulls(g){
   let hit=false
   for(const h of gather(q)){
    const s=h.at,[u,v]=inside(s,q);if(abs(u)>h.L/2+.5)continue
-   const need=waist(h,u)+.55;if(abs(v)>=need)continue
+   // A barge lies 42 cm off the landing. A wider buffer shoves a
+   // swimmer back under the pier before the lake sees them jump off.
+   const tied=s.o?.k==='barge'&&s.s?.leg==='home'
+   const need=waist(h,u)+(tied ? .34 : .55)
+   if(abs(v)>=need)continue
    const f=v<0?-1:1,ends=h.L/2+.5-abs(u),out=need-abs(v)
    const a=sin(s.yaw),b=-cos(s.yaw),step=min(.5,min(ends,out)),along=ends<out?(u<0?-1:1)*step:0,over=ends<out?0:f*step
    q.x+=a*along-b*over;q.z+=b*along+a*over;hit=true

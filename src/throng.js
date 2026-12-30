@@ -263,7 +263,7 @@ export function given(group,name){
  group.getObjectByName(['hand1','hand-1','chest','head'][g.on||0]).add(item)
  return item
 }
-const stepped=new T.Vector3(),clash=new T.Matrix4(),here=new T.Matrix4(),sphere=new T.Sphere(new T.Vector3(),1.35),frustum=new T.Frustum(),spot=new T.Vector3(),grow=new T.Vector3()
+const stepped=new T.Vector3(),clash=new T.Matrix4(),tilt=new T.Matrix4(),here=new T.Matrix4(),sphere=new T.Sphere(new T.Vector3(),1.35),frustum=new T.Frustum(),spot=new T.Vector3(),grow=new T.Vector3()
 // Set by whoever is having a conversation: who would be standing in the picture.
 export const aside={test:null}
 // Where a lantern in somebody's hand reports itself.
@@ -324,7 +324,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   },level===1?32:Math.min(room,80),bodyRoot)
   // Read the same two frames and cross-fade as crowdJoint in the vertex shader.
   // Only the handful of figures along a shot need their joints back on the CPU.
-  m.shotIds=[]
+  m.shotIds=[];m.shotPeople=[]
   m.shotCrowd=(i,root)=>{
    const {beat,fade}=m.geometry.attributes,place=placeOf(kind),s=place.man.group.children[0].skeleton
    const bones={},blend=fade.getW(i)
@@ -509,7 +509,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   group.shotId=little(q)?false:q.shotId
   group.visible=true;group.matrixWorldAutoUpdate=true;group.position.set(q.x,q.y,q.z);group.rotation.set(q.flat?PI/2:0,q.a,0,'YXZ');group.scale.set(q.breadth,q.size,q.breadth)
   if(walking)man.beat((q.run/(c.step||step)+q.offset)*2*PI)
-  man.update(t+q.offset,walking?c.gait||gait:0,0,false,{id:q.offset*10|0,wound:q.wound},t)
+  man.update(t+q.offset,walking?c.gait||gait:0,0,false,{id:q.offset*10|0,wound:q.wound?.ball?null:q.wound},t)
   if(walking&&q.wound?.part==='leg')d.bones.hips.position.y-=.074*max(0,Math.sin((t-q.wound.time)*6))
   const act=clip==='walk'||clip==='run'||clip==='idle'?'':clip==='hear'?'chat':clip
   fingers(man,clip,clip===q.clip?q.prop:null)
@@ -518,6 +518,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   else if(act)habit.do(act,walking?1:min(1,q.since*3),q.run+(walking||apart.has(clip)?0:q.offset),{since:q.run,first:clip==='chat'})
   q.fitKit?.(man)
   q.onPose?.(man)
+  if(q.shot)group.takeShot(q.shot,max(.008,t-q.shot.time),q.a)
   const propChanged=d.prop!==q.prop
   if(propChanged){
    d.hand?.removeFromParent();d.hand=null;const g=grips[q.prop],m=g&&piece(q.prop);d.prop=m||!g?q.prop:null;d.other?.removeFromParent();d.other=g?.also&&m?piece(g.also):null
@@ -712,7 +713,8 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    }
    q.prevRun=q.run;q.prevClip=name
    if(q.last)q.lastPhase=((clips[q.last].walk?q.lastRun/(clips[q.last].step||step)+q.offset:(q.lastRun+(apart.has(q.last)?0:q.offset))/clips[q.last].secs)%1+1)%1
-   const wound=casualties?.[q.shotId]?.wound
+   if(q.shot&&t-q.shot.time>.8)q.shot=null
+   const wound=q.shot||casualties?.[q.shotId]?.wound
    q.wound=wound&&t-wound.time<9?wound:null
    // The crowd pose cannot grip a musket. Budget armed defenders with
    // the wounded, so the gun stays in hand across the width of the yard.
@@ -743,6 +745,12 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    const place=placeOf(q.kind);if(!place.knows.has('walk'))continue
    const m=body(q.kind,q.style,q.far<q.fine?1:2,q.uniform)||body(q.kind,q.style,2,q.uniform),h=crownsAt(q.far<q.fine?0:1);if(!m||m.count>=m.userData.room||!h||h.count>=h.userData.room)continue
    here.makeRotationY(q.a);if(q.flat)here.multiply(lying);here.scale(grow.set(q.breadth,q.size,q.breadth));here.setPosition(q.x,q.y,q.z)
+   if(q.shot){
+    const hit=q.shot,u=max(.01,t-hit.time)/.065,k=hit.ball*u*Math.exp(1-u)
+    const x=hit.x*cos(q.a)-hit.z*sin(q.a),z=hit.x*sin(q.a)+hit.z*cos(q.a)
+    here.multiply(tilt.makeRotationX(z*k*.16)).multiply(tilt.makeRotationZ(-x*k*.16))
+   }
+   m.shotPeople[m.count]=q
    m.shotIds[m.count]=little(q)?false:q.shotId
    write(m,m.count++,q,place,inView)
    if(inView||h.userData.canCast&&q.far<shadow)write(h,h.count++,q,place,inView)

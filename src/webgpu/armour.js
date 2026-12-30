@@ -1,5 +1,7 @@
 import * as T from 'three/webgpu'
 import {armour} from '../../shared/armour.js'
+import {bicorne,greatcoat,stormCuff,stormGloves,stormLegs,stormBoots} from './stormCaptain.js'
+import {boiler} from './stove.js'
 import {measure} from '../kinds.js'
 import {BUILD} from '../rig.js'
 import {block} from '../hats.js'
@@ -8,6 +10,7 @@ import {smith,smithMaterial,palette} from './armourSmith.js'
 import {helmet,coat,trousers,boots,gloves,gauntlet,distant} from './lakeArmour.js'
 
 const cache=modelIndex(),cuffs=new Map(),mat=smithMaterial()
+const oilskin=smithMaterial(true),storm={head:bicorne,body:greatcoat,hands:stormGloves,legs:stormLegs,feet:stormBoots}
 const parts={body:coat,legs:trousers,feet:boots,hands:gloves}
 export function forged(cut,kind,l,far){
  const key=[cut.key,l.plates,far].join('|')
@@ -25,11 +28,12 @@ export function forged(cut,kind,l,far){
    const [x,y,z]=q?new T.Vector3(q.x,q.y,q.z).applyMatrix4(new T.Matrix4().fromArray(cut.rest.head)).multiplyScalar(100).toArray():[0,171,-5]
    b.bind('head',x,y,z,head*(q?.s||1),head,head*(q?.s||1))
   }
-  if(far)distant(b,p,fit,at)
+  if(p.storm)storm[at](b,p,fit)
+  else if(far)distant(b,p,fit,at)
   else if(at==='head')helmet(b,p)
   else parts[at](b,p,fit)
  }
- const model={levels:[b.done()],far}
+ const model={levels:[b.done()],far,hinges:b.hinges}
  cache.set(key,model);keepModel(model)
  return model
 }
@@ -37,21 +41,25 @@ export function forged(cut,kind,l,far){
 // oars, but the armour has its own opaque material and a single draw call.
 export function mountArmour(who,look){
  const body=who.group.children[0]
+ who.boiler?.remove();who.boiler=null
  who.shell?.removeFromParent();who.shell=null;body.fitPlate=null;body.plateRoom=0
  if(!look?.plates)return
  const {cut,kind}=body.material.userData
+ const material=look.plates.some(([k])=>k==='stormBody')?oilskin:mat
  // Keep a relaxed wrist clear of the flared hip belt. Aiming and hand
  // targets are solved later, independently of this resting angle.
  const {weight=0,muscle=0,belly=0}=measure(kind,look).shape
  if(look.plates.some(([k])=>['body','hands'].includes(armour[k].at)))body.plateRoom=.096+Math.max(0,.067*weight+.033*muscle+.02*belly)
  let model
- body.fitPlate=()=>{
+ body.fitPlate=(t,walk,actor,run)=>{
   if(!cut.ready||cut!==body.userData.cut)return
   const far=body.geometry!==cut.levels[0]&&!who.studio
-  if(model&&model.far===far){touch(model);return}
+  if(model&&model.far===far){touch(model);who.boiler?.tick(t,walk,actor,run);return}
   model=forged(cut,kind,look,far)
+  who.boiler?.remove();who.boiler=model.hinges.length?boiler(who,model.hinges):null
+  who.boiler?.tick(t,walk,actor,run)
   if(who.shell){who.shell.geometry=model.levels[0];return}
-  const m=who.shell=new T.SkinnedMesh(model.levels[0],mat)
+  const m=who.shell=new T.SkinnedMesh(model.levels[0],material)
   m.name='Armour';m.castShadow=m.receiveShadow=true;m.boundingSphere=body.boundingSphere
   m.bind(body.skeleton,body.bindMatrix);who.group.add(m)
  }
@@ -61,7 +69,8 @@ export function ownCuff(make,grade){
  if(!cuffs.has(key)){
   const b=smith(null)
   b.bind('elbow',0,.15,0,1.15,1.18,1.15)
-  gauntlet(b,palette(make,grade))
+  const build=make==='storm'?stormCuff:gauntlet
+  build(b,palette(make,grade))
   cuffs.set(key,b.done())
  }
  return new T.Mesh(cuffs.get(key),mat)

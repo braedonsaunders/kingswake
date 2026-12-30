@@ -1,3 +1,4 @@
+import {sawFight} from './blade.js'
 import {fallMove} from './decks.js'
 import {postAction} from './seaPosts.js'
 import {fitMine,packMine,looseRoof,staleAir,airLimit} from '../shared/mineWorks.js'
@@ -174,6 +175,7 @@ export function expedition(world,p,a){
  const q=p.travel,land=world.w.province
  if(q.fall)return a.op==='move'?fallMove(world,p,a):undefined
  if(a.op==='move'){
+  sawFight(q,a.seen,world.w.time)
   if(a.sprint===true)q.sprintUntil=world.w.time+.3
   else if(q.sprintUntil)delete q.sprintUntil
  }
