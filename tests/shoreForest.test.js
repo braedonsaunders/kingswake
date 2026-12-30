@@ -82,10 +82,16 @@ test('without laser returns white and red pine close over both banks and the isl
 test('the laser survey keeps the real leaders including pairs in one cell',()=>{
  const chart=loadAtlas(),tile=chart.country.crowns(-31029,2604)
  const seen=new Set()
- let leaders=0,pairs=0,pine=0
+ let leaders=0,pairs=0,pine=0,young=0,snags=0,rust=0
  for(let i=Math.floor(tile.x/spacing);i*spacing<tile.x+tile.width;i++)for(let j=Math.floor(tile.z/spacing);j*spacing<tile.z+tile.height;j++){
   for(let n=groveCell(chart,i,j);n;n=n.next){
+   if(n.young){
+    assert.ok(n.height>=1.4&&n.height<=7.5&&!n.diameter)
+    young++
+   }
    if(!n.diameter)continue
+   if(n.form===13)snags++
+   if(n.form%4===0&&n.angle<.148)rust++
    assert.equal(n.x,Math.floor(n.x)+.5)
    assert.equal(n.z,Math.floor(n.z)+.5)
    assert.ok(n.height>=3&&n.height<=34&&n.diameter>=3&&n.diameter<=13.5)
@@ -102,4 +108,7 @@ test('the laser survey keeps the real leaders including pairs in one cell',()=>{
  }
  assert.ok(leaders>13000&&leaders<15000&&pairs>100)
  assert.ok(pine/leaders>.8)
+ assert.ok(young>leaders*.2&&young<leaders)
+ assert.ok(snags>leaders*.01&&snags<leaders*.05)
+ assert.ok(rust>pine*.015&&rust<pine*.035)
 })
