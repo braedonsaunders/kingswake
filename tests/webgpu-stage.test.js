@@ -76,6 +76,10 @@ test('only changed runs are sent after the first upload',()=>{
  for(const i of [1,2,5])h[i].move(new Matrix4())
  flush();flush()
  assert.deepEqual(runs,[[0,112],[16,32],[80,16]])
+ runs.length=0
+ for(const i of [5,2,4,3,2,0])h[i].move(new Matrix4().makeTranslation(i,0,0))
+ flush()
+ assert.deepEqual(runs,[[0,16],[32,64]])
 })
 
 test('an exhausted list does not corrupt an existing draw or leak a slot',()=>{
