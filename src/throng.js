@@ -401,7 +401,11 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
  function drop(q){const d=doubles.get(q);if(!d)return;doubles.delete(q);d.man.group.visible=false;d.man.group.matrixWorldAutoUpdate=false;if(d.hand)d.hand.removeFromParent();d.hand=null;d.other?.removeFromParent();d.other=null;bare(d);spare.push(d);if(spare.length>9){const o=spare.shift();o.man.group.removeFromParent();o.man.group.children[0].skeleton.dispose()}}
  const bare=d=>{if(d.hat){d.hat.removeFromParent();d.hat.release?.();d.hat=null}}
  // Somebody only steps out of the crowd when their own clothes are ready.
- const sewn=q=>{const m=q.cloth??=dyed(q.kind,q.hat&&!q.flat?{...q.look,hat:q.hat}:q.look);return m.userData.cut.ready}
+ const sewn=q=>{
+  const m=q.cloth??=dyed(q.kind,q.hat&&!q.flat?{...q.look,hat:q.hat}:q.look)
+  if(update.hurry&&q.far<13)m.userData.cut.prioritise?.()
+  return m.userData.cut.ready
+ }
  // The real thing, for whoever is close enough to be looked in the face.
  function double(q,t,dt){
   let d=doubles.get(q)
@@ -526,7 +530,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
  function update(dt,camera,t,origin=null,casualties){
   // A little writing down every frame until everybody asked for is known.
   if((baking||desk.length)&&(update.hurry||!update.defer)){
-   const deadline=performance.now()+(update.hurry?40:.35)
+   const deadline=performance.now()+(update.hurry?8:.35)
    let turn=desk.length
    while(performance.now()<deadline){
     if(!baking){
@@ -557,6 +561,12 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    if(q.taper)q.taper.visible=false
    q.far=q.shown&&!aside.test?.(q.x,q.z,q)?hypot(q.x-ex,(q.y+1.2-ey)*1.2,q.z-ez):1e9
    if(q.far>reach){if(doubles.has(q))drop(q);continue}
+   // A passer-by needs both the shared walking rig and the right coat.
+   // Allow for the eye height when catching the edge of the 12 m circle.
+   if(update.hurry&&q.far<13){
+    placeOf(q.kind).cut.prioritise?.()
+    cutOf(q.kind,q.style).prioritise?.()
+   }
    q.dress?.(q.clip==='dine'||q.clip==='sup'||q.clip==='sit'?-1:weather)
    const knows=placeOf(q.kind).knows,at=doing(q),name=knows.has(at)?at:clips[at].walk?'walk':'idle',c=q.seen=clips[name];q.since+=dt;q.left=max(0,q.left-dt*3.6)
    q.phase=((c.walk?q.run/(c.step||step)+q.offset:(q.run+(apart.has(q.clip)?0:q.offset))/c.secs)%1+1)%1
