@@ -1731,6 +1731,7 @@ async function start(){
    note(m.text);sound.play(m.sound)
   }
   if(m.type==='barter')g.barter.event(m)
+  if(m.type==='meeting')g.meetings?.event(m)
   if(['say','point','sign'].includes(m.type))g.company.hear(m)
   if(m.type==='swing')g.swings[m.id]=g.clock
   if(m.type==='struck')g.crowd?.struck(m)

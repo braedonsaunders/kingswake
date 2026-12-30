@@ -6,6 +6,7 @@ import {tau,brass,iron,sides} from '../portsMason.js'
 import {boulder,log,peeled,grey,shingles,canoe as barkCanoe,paddle,campfire,bench as logBench} from '../backwoods.js'
 import {wheel} from '../farmYard.js'
 import {registerProp} from './registry.js'
+import {glowball} from '../beacons.js'
 
 const {sin,cos,exp,max,min,PI}=Math
 const at=(kit,pr)=>kit.b.at(pr.x,pr._y??kit.ground(pr.x,pr.z),pr.z,pr.a||0)
@@ -801,6 +802,9 @@ registerProp("south-decoy-board",(kit,pr)=>{
  if(!part)return
  const chairman=part(()=>{},...m.point(0,1.34,0),m.a)
  buildDuck(chairman,red,0x7a160e,0x62120b,1.5,true)
+ const hatGlint=glowball(0xffe084,1.65)
+ hatGlint.position.set(0,1.18*1.5,.25*1.5);hatGlint.userData.own=true
+ chairman.add(hatGlint)
  const crank=part(()=>{},...m.point(0,.84,.48),m.a)
  buildCrank(crank)
  const ducks=seatRing.map(([dx,dz,bc,hc,wc])=>{
@@ -813,6 +817,7 @@ registerProp("south-decoy-board",(kit,pr)=>{
   crank.rotation.z=t*.3+kick*24
   chairman.rotation.y=m.a+.22*sin(t*.7)+(e<6?min(1,e/2.4)*tau:0)
   chairman.rotation.x=.06*sin(t*1.2)+kick*.38*sin(e*4.8)
+  hatGlint.material.uniforms.power.value=(.28+.92*max(0,sin(t*1.7))**8)*(.45+.65*(g.day??1))+kick*.5
   for(let i=0;i<ducks.length;i++){
    ducks[i].rotation.x=.06*sin(t*1.5+i*.7)+kick*.5*sin(e*6.2-i*.65)
   }
@@ -836,7 +841,7 @@ registerProp("south-float-chime",(kit,pr)=>{
  // Eleven graded hand-blown glass spheres (sea-green, amber, cobalt) hung clear inside the arch with woven hemp netting
  const palette=[0x44c29e,0xeaa43e,0x367ad1,0x64d0b0,0xdf8830,0x44c29e,0x3c86de,0xeaa43e,0x54c6a4,0x367ad1,0xdf8830]
  const part=kit.moving||kit.part
- const floats=[],glowMats=[]
+ const floats=[],glowMats=[],glints=[]
  const unitSphere=new T.SphereGeometry(1,22,16)
  for(let i=0;i<11;i++){
   const u=(i-5)/5,fx=u*1.56,archY=3.68,drop=.58+.85*(1-Math.abs(u))+.12*(i%2),rad=.175+.05*(1-Math.abs(u)),col=palette[i]
@@ -865,6 +870,10 @@ registerProp("south-float-chime",(kit,pr)=>{
   core.scale.setScalar(rad*.84)
   const shell=addMesh(f,unitSphere,blownGlassOuter(col),0,-drop-rad,0,0,0,0,false)
   shell.scale.setScalar(rad)
+  if(i===2||i===5||i===8){
+   const gl=glowball(i===5?0xffe49c:i===2?0x9ef7dc:0xa8dcff,1.5)
+   gl.position.set(0,-drop-rad,0);gl.userData.own=true;f.add(gl);glints.push(gl)
+  }
   floats.push(f)
  }
  if(part){
@@ -877,6 +886,9 @@ registerProp("south-float-chime",(kit,pr)=>{
     floats[i].rotation.z=.08*sin(t*1.4+i*.55)+kick*.44*wave
     floats[i].rotation.x=.05*cos(t*1.1+i*.4)+kick*.22*cos(e*5.4-i*.45)
     glowMats[i].emissiveIntensity=glow+.12*sin(t*1.7+i)
+   }
+   for(let j=0;j<glints.length;j++){
+    glints[j].material.uniforms.power.value=(.26+.88*max(0,sin(t*1.5+j*2.1))**8)*(.45+.65*(g.day??1))+kick*.55
    }
   })
  }
