@@ -1,3 +1,4 @@
+import {chase} from './portsCitiesRush.js'
 import {glassRoof,railwaySigns,rollingStock,platformShift} from './portsCitiesStation.js'
 import {dockSigns,harbourWorks,dockShift} from './portsCitiesDock.js'
 import {makeBeast} from './beasts.js'
@@ -11,6 +12,7 @@ import * as T from 'three'
 import {cities} from '../shared/cities/blocks.js'
 import {from} from '../shared/plan.js'
 import {seeded} from '../shared/rules.js'
+import {isNight} from '../shared/talk.js'
 import {hourOf} from '../shared/attend.js'
 import {outfit} from './wardrobe.js'
 import {atmosphere} from './portsAir.js'
@@ -64,6 +66,7 @@ function district(s,scene,chart,palette,stage,quality){
  }
  const civic=rooms.filter(b=>b.civic)
  if(civic.length)rows.push({at:s,range:520,trim:true})
+ const pursuit=s.rails&&chase(s,root)
  const teams=new Map()
  const carriages=s.rails?s.street.filter(b=>b.team):s.squares
  const clock=shops.find(b=>b.use==='clock')
@@ -188,7 +191,7 @@ function district(s,scene,chart,palette,stage,quality){
   row.parts=row.made=row.job=null
   row.ready=false
  }
- return {root,people,square,market,shops,rooms,civic,rows,detail:quality==='low'?2:3,update(eye,target,jobs,rung,time,g){
+ return {root,pursuit,people,square,market,shops,rooms,civic,rows,detail:quality==='low'?2:3,update(eye,target,jobs,rung,time,g){
   let connected=true
   for(const row of rows){
    const d=range(row.at,eye),ahead=target?range(row.at,target):Infinity
@@ -199,6 +202,16 @@ function district(s,scene,chart,palette,stage,quality){
    }
    row.wanted=d<row.range&&(!row.clapper||rung)
    if(row.job||!row.made){
+    // A chart jump gives us just a few seconds. Fit out the destination
+    // shop before the opposite bank, even across a cell boundary.
+    row.priority=row.wanted?1:0
+    if(row.sky)row.priority=3
+    else if(!s.rails&&row.near&&min(d,ahead)<50){
+     for(const b of row.lots)if(b.mark){
+      const distance=min(range(b,eye),target?range(b,target):Infinity)
+      if(distance<16)row.priority=Math.max(row.priority,2.5-distance/32)
+     }
+    }
     row.job??=raise(row)
     jobs.push(row)
     if(row.sky)connected=false
@@ -252,6 +265,7 @@ function district(s,scene,chart,palette,stage,quality){
   for(const q of market.values())q.leave()
   root.removeFromParent()
   for(const horse of teams.values())horse.dispose()
+  pursuit?.dispose()
   rolling?.dispose()
   hands?.dispose()
   materials.leadlight?.map.dispose()
@@ -268,7 +282,7 @@ function district(s,scene,chart,palette,stage,quality){
 // Council and market keep different hours from the quay. The actor
 // handles go back to the same pool as the people in the harbour towns.
 function assembly(s,site,throng,chart,eye,time,steam,rail){
- const hour=hourOf(time),night=hour>1480||hour<0,used=new Set()
+ const hour=hourOf(time),night=s.rails?isNight(time):hour>1480||hour<0,used=new Set()
  let arrivals=0
  const place=(i,p,a,as,clip,held)=>{
   if(range(eye,p)>66)return
@@ -277,13 +291,16 @@ function assembly(s,site,throng,chart,eye,time,steam,rail){
    // Two platform loads can arrive together. Spread their first costumes
    // over the walk in, keeping the same handles for everybody already here.
    if(s.rails&&++arrivals>3)return
-   person=throng.add({as,detail:site.detail,look:outfit(as,seeded(427+i))})
+   person=throng.add({as,size:as==='lad'?.79:1,detail:s.rails&&i>=700?2:site.detail,look:outfit(as,seeded(427+i))})
    site.square.set(i,person)
   }
   used.add(i)
   person.put(p.x,p.y,p.z,a,clip,time+i*.63,held)
  }
- if(s.rails)platformShift(s,night,time,place,rail)
+ if(s.rails){
+  platformShift(s,night,time,place,rail)
+  if(!s.ledge.plot.gone)site.pursuit.update(eye,time,night,place)
+ }
  if(s.house&&(range(eye,s.house)<88||range(eye,s.end)<104))dockShift(s,night,time,place,steam)
  for(const b of site.civic)if(range(eye,b)<48){
   const k=b.landmark
@@ -356,7 +373,7 @@ export function makeCities(scene,chart,palette,throng,stage,quality){
    if(site.rows[1].made?.visible||site.market.size)marketCompany(s,site,throng,chart,eye,g.w?.time??g.clock,quality)
   }
   if(!jobs.length)return
-  jobs.sort((a,b)=>Number(b.wanted)-Number(a.wanted))
+  jobs.sort((a,b)=>b.priority-a.priority)
   const stop=performance.now()+.65
   for(const row of jobs){
    while(!row.job.next().done)if(performance.now()>=stop)return

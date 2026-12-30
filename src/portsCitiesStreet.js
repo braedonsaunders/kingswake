@@ -4,19 +4,25 @@ import {iron,brass,oak,lime,sides} from './portsMason.js'
 const {PI,abs,min,max,round}=Math
 const slate=0x465164,stone=0xd7bb94,trim=0xffe5af,shadow=0x292125,copper=0x467568,green=0x174d45
 const paint=[0x733128,green,0x384760,0x74412b,0x493143]
-const brick=[0xb66341,0xebbc84,0x9b4836,0xdf9863,0xcb714c,0xe5c4a6,0xa25141]
+const finish=[
+ ['brick',0xad7e60],['lime',0xd2aa68],['stone',0xb5ac9a],['brick',0x845e48],['brick',0xc28665],
+ ['lime',0x95ac9d],['brick',0xe2be80],['stone',0x998773],['lime',0xb1c0c3],['brick',0x86584c],['lime',0xe4cdac]
+]
 const box=(f,c,...p)=>f.box('plain',c,...p)
 export const streetSigns=[
  'RIBBONS','STEAM LAUNDRY','NORTH STAR','PENDULUM HOTEL','HATTERS','UP HILL OUTFITTERS','CUT & CURL',
  'IRONMONGER','THE BRASS KEY','BOOTS','RAILWAY DINING','TACK & SADDLES','TELEGRAPH','EARLY BIRD CAFÉ',
  'BOOKBINDERS','NIGHT MAIL','CARRIAGE HIRE','DRUGGIST','THE DAILY BELL','ICE & SALT','LUGGAGE',
- 'BAKEHOUSE','MILL STORES','TEA ROOMS','PRINT WORKS','KITE HILL','CANVAS & TWINE','CLOCK REPAIRS',
+ 'BAKEHOUSE','THE TILTED PINT','TEA ROOMS','PRINT WORKS','KITE HILL','CANVAS & TWINE','CLOCK REPAIRS',
  'COAL  •  COKE','LAKE FOG   •   1','NEWS','FLOWERS','GOODS IN','LOST PROPERTY','MIND THE HILL'
 ]
-const name=b=>13+(b.bay<=28?b.bay:1+(b.bay*5%14)*2)
+const name=b=>{
+ const n=b.bay<=28?b.bay:1+(b.bay*5%14)*2
+ return 13+(n===23&&b.bay!==47?24:n)
+}
 
 // The long view needs a ridge, a cornice and dark chimney pots against the sky.
-function roof(f,w,d,h,type,colour=slate){
+function roof(f,w,d,h,type,colour=slate,[material,wall]=finish[0]){
  const x=w/2+.06,z=d/2+.14
  if(type===0){
   f.box('slate',colour,0,h,0,w,.16,d)
@@ -25,7 +31,7 @@ function roof(f,w,d,h,type,colour=slate){
  }else if(type===2){
   for(const side of sides){
    const g=f.at(0,0,0,side<0?PI:0)
-   g.face('brick',0xc37856,[-x,h,z],[x,h,z],[0,h+2.95,z])
+   g.face(material,wall,[-x,h,z],[x,h,z],[0,h+2.95,z])
    g.face('slate',colour,[x,h,z],[x,h,-z],[0,h+2.95,-z],[0,h+2.95,z])
    g.beam('plain',stone,[x,h,z],[0,h+2.95,z],.21,.24)
   }
@@ -44,31 +50,40 @@ function roof(f,w,d,h,type,colour=slate){
 
 function frontage(g,b){
  const {h,walk,roof:type,bay}=b,d=b.d-walk,w=b.w-.14,z=d/2
- const f=g.at(0,0,-walk/2),wall=brick[bay%brick.length]
+ const f=g.at(0,0,-walk/2),surface=finish[bay%finish.length],[material,wall]=surface
  if(b.trade){
-  f.box('brick',wall,0,3.84,0,w,h-3.84,d)
-  f.box('brick',wall,0,-1,-z+.15,w,4.85,.3)
+  f.box(material,wall,0,3.84,0,w,h-3.84,d)
+  f.box(material,wall,0,-1,-z+.15,w,4.85,.3)
   for(const side of sides){
-   f.box('brick',wall,side*(w/2-.15),-1,0,.3,4.85,d)
+   f.box(material,wall,side*(w/2-.15),-1,0,.3,4.85,d)
    const l=w/2-1.2
-   f.box('brick',wall,side*(1.2+l/2),-1,z-.15,l,4.85,.3)
+   f.box(material,wall,side*(1.2+l/2),-1,z-.15,l,4.85,.3)
   }
   f.box('oak',0xc3955f,0,-.73,0,w,.73,d)
   box(f,trim,0,3.01,z-.15,2.4,.85,.3)
- }else f.box('brick',wall,0,-1.45,0,w,h+1.45,d)
+ }else f.box(material,wall,0,-1.45,0,w,h+1.45,d)
  box(f,stone,0,h-.36,0,w+.13,.36,d+.56)
  box(f,paint[bay%5],0,h-.53,z,w,.18,.36)
  f.box('stone',stone,0,3.85,z,w+.07,.32,.62)
- roof(f,w,d,h,type,[slate,0x67473b,0x323941,copper][bay%4])
+ roof(f,w,d,h,type,[slate,0x67473b,0x323941,copper][bay%4],surface)
+ // Smoke collects under the cornice, especially above the flues.
+ for(const side of sides){
+  const g=f.at(0,h-.52,0,side>0?0:PI),v=z+.009
+  for(let i=0;i<5;i++){
+   const x=w*(i/5-.5),l=x+w/5
+   const drop=k=>.29+.17*Math.cos((bay+k)*2.24)
+   g.face(material,wall,[l,0,v],[x,0,v],[x,-drop(i),v],[l,-drop(i+1),v],.22+i*.056)
+  }
+ }
  if(type!==3)return
  for(const side of sides){
   const p=f.at(side*(w/2-3.45),0,z-1.4)
-  p.box('brick',wall,0,0,0,6.9,h+1.4,5.6)
+  p.box(material,wall,0,0,0,6.9,h+1.4,5.6)
   for(const y of [0,3.83,h+1.07])p.box('stone',stone,0,y,0,7,.37,5.83)
   roof(p,6.78,5.6,h+1.4,1,copper)
  }
  const t=f.at(w/2-2.82,0,z-.85)
- t.round('brick',wall,0,0,0,2.82,h+2.8,2.82,24)
+ t.round(material,wall,0,0,0,2.82,h+2.8,2.82,24)
  for(const y of [0,3.8,h+2.79])t.round('stone',stone,0,y,0,3.06,.46,3.06,24)
  t.round('plain',copper,0,h+3.25,0,3.19,4.51,.17,24)
  t.round('plain',brass,0,h+7.75,0,.21,1.66,.02,8)
@@ -149,7 +164,7 @@ function bays(f,b,row,sign){
   const span=min(width-.63,1.3+(i+bay)%3*.35)
   if(!trade)display(f,x,face,width-.08,c,i+bay,i===bay%n,row)
   if(deep&&row.front){
-   f.box('brick',brick[(bay+1)%7],x,4.08,face,width-.17,h-4.52,1.45)
+   f.box(...finish[bay%finish.length],x,4.08,face,width-.17,h-4.52,1.45)
    box(f,c,x,h-.51,face,width-.11,.27,1.65)
   }
   for(let j=1;j<b.n;j++){
@@ -188,6 +203,10 @@ function bays(f,b,row,sign){
    const x=trade?-1.46:W-.38
    box(f,iron,x,2.81,z+.44,.065,.08,.94)
    f.lamp(x,2.82,z+.81,1.13,{glow:trade?2.9:0})
+  }
+  if(bay%4!==2&&!hotel){
+   const side=bay%2?1:-1
+   sign(f,51+bay%3,side*(W-.58),.93,z+.364,.81,1.22)
   }
   if(trade)for(const t of sides)f.put('urnflowers',1.74*t,0,z+.66,0,1.17)
  }
