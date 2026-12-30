@@ -307,6 +307,9 @@ export class Tailor{
   let count=a.at.length;const starts=cut.map(c=>{const s=count;count+=c.m;return s}),headAt=count;if(head)count+=head.a.on.length/3
   const hairAt=count;if(hairHead)count+=hairHead.a.on.length/3
   const beardAt=count;if(BLAYERS)count+=beardSrc.length*BLAYERS
+  const trim=[],detail=head&&!crowd&&!farOnly&&count<64400?count:0
+  let next=detail
+  if(detail)count+=32+172*6
   const pos=new Float32Array(count*3),nor=new Int8Array(count*4),uv=new Float32Array(count*2),ji=new Uint8Array(count*4),jw=new Uint8Array(count*4),part=new Uint8Array(count*4),blink=new Int8Array(count*4),open=new Int8Array(count*4)
   const face=(i,x,y,z)=>{nor[i*4]=round(x*127);nor[i*4+1]=round(y*127);nor[i*4+2]=round(z*127)}
   let sole=9
@@ -423,6 +426,56 @@ export class Tailor{
     if(abs(x)>.058&&dy>-.008&&dy<.018&&dz>.065&&dz<.120)earZ=max(earZ,z)
     if(z<mzM){const fd=hypot(x,dy-.012);if(fd<foreD){foreD=fd;foreUV=[uv[e*2],uv[e*2+1]]}}
    }
+   if(detail){
+    // At conversation distance give the mouth a shallow dental arch
+    // behind its measured upper lip. Keep every crown below the gum.
+    let lip=0,front=Infinity
+    const point=(x,y,z,nx,ny,nz,u,v,kind)=>{
+     const i=next++
+     pos.set([x,y,z],i*3);face(i,nx,ny,nz);uv.set([u,v],i*2)
+     ji[i*4]=2;jw[i*4]=255;part.set([255,0,255,kind],i*4)
+     return i
+    }
+    for(let i=0;i<m;i++){
+     const j=(headAt+i)*3
+     if(q.kind[i]<100||abs(pos[j])>.009||q.open[i*3+1]<-8||pos[j+2]>=front)continue
+     front=pos[j+2];lip=pos[j+1]
+    }
+    if(front<1)for(let j=-4;j<4;j++){
+     const x=(j+.5)*.0063,h=.0039-abs(x)*.044,start=next
+     for(const up of [1,0])for(const side of [-1,1]){
+      const a=x+side*.00312
+      point(a,lip+(up?.0023:-h)-a*a*2.7,front+.0026+a*a*18,a*23,0,-.85,(side+1)*.5,1-up,8)
+     }
+     trim.push(start,start+1,start+2,start+1,start+3,start+2)
+    }
+    // Tapered wisps follow the scalp under the same hat as the head.
+    // The three layers of beard carry shorter whiskers at the edge.
+    let seed=341
+    const roll=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+    const strand=(i,beard)=>{
+     const j=i*3,w=i*4,x=pos[j],y=pos[j+1],z=pos[j+2],nx=nor[w]/127,ny=nor[w+1]/127,nz=nor[w+2]/127
+     const height=roll()*.004+.0016,length=roll()*.009+.008
+     const dx=beard?.002*(roll()-.5):Math.sign(x+.021)*length*.53
+     const dy=beard?-length*.67:-length*(.12+roll()*.28),dz=beard?.001:length
+     const start=next
+     for(const t of [0,.55,1])for(const side of [-1,1]){
+      const r=side*.00145*(1-.68*t),out=(t===0?-.0005:t===1?height*.66:height)
+      const k=point(x+t*dx+nx*out+r*(1-abs(nx)),y+t*dy+ny*out+(beard?0:r*abs(nx)),z+t*dz+nz*out-r*nx,nx,ny,nz,(side+1)/2,t,beard?9:7)
+      if(beard)for(let b=0;b<3;b++)open[k*4+b]=open[w+b]
+     }
+     for(let k=start;k<start+4;k+=2)trim.push(k,k+1,k+2,k+1,k+3,k+2,k+2,k+1,k,k+2,k+3,k+1)
+    }
+    if(!swap)for(let n=0;n<900&&next+6<=detail+32+112*6;n++){
+     const i=(roll()*m)|0,v=headAt+i,y=pos[v*3+1]-eyM,z=pos[v*3+2]-ezM
+     if(q.kind[i]>1||y<.018||y<.071&&z<.046||y<.046&&abs(pos[v*3])<.059)continue
+     strand(v,false)
+    }
+    if(BLAYERS)for(let n=0;n<60;n++){
+     const i=beardAt+2*beardSrc.length+((roll()*beardSrc.length)|0)
+     if(uv[i*2]>.42)strand(i,true)
+    }
+   }
    const limX=sex==='w'?[.064,.074]:[.068,.078]
    const glass={bridgeZ:bridgeZ<5?bridgeZ:ezM-.02,templeX:max(limX[0],min(limX[1],templeX?templeX-.004:.072)),earZ:earZ>-5?min(earZ,ezM+.112):ezM+.105}
    const hatMarks=hairHead?{wide:hairHead.marks.wide,front:hairHead.marks.front+by[2],back:hairHead.marks.back+by[2]}:hairStyle==='bald'?{wide:.152,front:head.marks.front+by[2],back:midZ+by[2]+.165}:{front:head.marks.front+by[2],back:head.marks.back+by[2]}
@@ -456,6 +509,7 @@ export class Tailor{
     const bt=beardTris[l],layers=l===2?1:BLAYERS
     for(let b=0;b<layers;b++){const off=beardAt+b*beardSrc.length;for(let i=0;i<bt.length;i+=3)idx.push(off+beardMap[bt[i]],off+beardMap[bt[i+1]],off+beardMap[bt[i+2]])}
    }
+   if(!l)idx.push(...trim)
    return Uint16Array.from(idx)
   })
   // Leave out every point that nothing uses.

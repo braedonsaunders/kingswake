@@ -20,7 +20,7 @@ import {makePerson} from './people.js'
 import {acts,errand,violin} from './errands.js'
 import {present,dyed} from './figures.js'
 import {packed,complete} from './wardrobe.js'
-import {hatFor,rack,capAll,capNo,crownOf,setOf,wearHat} from './hats.js'
+import {warmHat,hatFor,rack,capAll,capNo,crownOf,setOf,wearHat} from './hats.js'
 import {single,has} from './props.js'
 import {coatOf} from './beasts.js'
 import {warmPlane} from './dealers.js'
@@ -229,6 +229,7 @@ export function sayAt(at,v,r=1.5){
 export function makeThrong(scene,{quality='balanced',room=160,close=quality==='low'?6.5:9,most=quality==='low'?3:quality==='high'?8:6,renderer=null}={}){
  const skin=livingBatches(scene,renderer,{fabric,crowdCloth,headSheet,coatOf,single,get bones(){return ledger()},now:crowdClock,wide:()=>sharedLight(renderer).shadows.wide.shadow.camera})
  const root=new T.Group();root.name='Throng';root.matrixAutoUpdate=false;scene.add(root)
+ if(skin)warmHat(root)
  let aircraft=skin&&warmPlane(root)
  // Group instanced meshes by shader so tree-order shadow passes keep one program bound.
  const bodyRoot=new T.Group(),crownRoot=new T.Group(),thingRoot=new T.Group(),doubleRoot=new T.Group()
@@ -385,7 +386,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   if(!q.regard&&!q.flat&&!q.wound&&(clip==='idle'||clip==='walk')){
    const dx=spot.x-q.x,dz=spot.z-q.z
    const angle=atan2(dz*sin(q.a)-dx*cos(q.a),-dx*sin(q.a)-dz*cos(q.a))
-   const notice=(1-min(1,max(0,q.far-2)*.34))*max(0,min(1,(1.55-abs(angle))*2))
+   const notice=(1-min(1,max(0,q.far-2)*.34))*max(0,min(1,(1.55-Math.abs(angle))*2))
    const glance=notice*(.66+.34*sin(t*1.8+q.offset*3))
    d.glance=(d.fresh?0:d.glance||0)+(glance-(d.fresh?0:d.glance||0))*(1-Math.exp(-dt*6))
    d.bones.head.rotation.y+=max(-.62,min(.62,angle))*d.glance

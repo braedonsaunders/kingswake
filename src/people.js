@@ -1340,13 +1340,13 @@ export function makePerson(kind, as, aboard, carries) {
   // Faces: a blink every few seconds, sometimes two, and a jaw that follows a voice.
   let said=0,wide=0,saidAt=-9;
   // Nobody drops their jaw to talk. A shout is about two thirds of the way.
-  const speak=v=>{said=.64*(Math.max(0,Math.min(1,v))||0)**.85;saidAt=lastTime;};
+  const speak=v=>{said=v>.04?.76*Math.min(1,v)**.85:0;saidAt=lastTime;};
   function face(time,dt,shut=0){
     const seed=phase*3.1+(Number(actorId)||0)*1.317
     // A pause, sometimes a second blink, then a longer look.
     const t=((time+seed)%13.7+13.7)%13.7
     const wink=u=>smoothstep(u,0,.05)*(1-smoothstep(u,.07,.17));
-    wide=THREE.MathUtils.damp(wide,time-saidAt<.2?said:0,said>wide?34:20,dt);
+    wide=THREE.MathUtils.damp(wide,time-saidAt<.2?said:0,said>wide?34:said?24:55,dt);
     const blink=max(shut,wink(t-2.4),wink(t-7.8),wink(t-8.04),wink(t-11.2))
     bones.lids.scale.set(1+blink,1+wide,1)
     bones.jaw.rotation.x=-.115*wide;

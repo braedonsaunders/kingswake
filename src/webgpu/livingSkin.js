@@ -76,8 +76,8 @@ fn express(v:Vertex,part:vec4f,live:vec3f,grin:vec3f,eye:vec4f,look:vec3f)->vec3
   if(part.w==1.){
    // Turn the eyeball about its centre. A small convergence brings
    // both irises onto the person being addressed.
-   let turn=look.xy-vec2f(side*.018,.012)*look.z;
-   p+=vec3f(-turn*q.z,dot(turn,q.xy));
+   let turn=look.xy*.67-vec2f(side*.014,.016)*look.z;
+   p+=vec3f(-turn*(q.z-.006),dot(turn,q.xy));
   }else if(part.w==3.&&abs(q.z)<.035){
    let brow=falloff((q-vec3f(0,.019,.002))/vec3f(.021,.009,.024));
    p.y+=look.z*brow*(.005*live.y*(1.+side*.2)-.0015*live.x);
@@ -157,7 +157,7 @@ var<workgroup> joints:array<Pair,64>;
  }else if(kind==4u){
   p=express(v,part,a.live.xyz,a.grin.xyz,a.grip[0],a.beat.xyz);
   old=express(v,part,a.was.xyz,a.grin.xyz,a.grip[0],a.lastBeat.xyz);
-  if(a.fit.w>0.&&part.x>254.5&&part.w>1.5&&part.w<5.5){
+  if(a.fit.w>0.&&part.x>254.5&&part.w>1.5&&(part.w<5.5||part.w==7.)){
    let room=select(a.room,a.room*vec4f(.93,.93,.92,1),part.w>3.5);
    p=cap(p,a.capAt,room,a.fit.w);old=cap(old,a.capAt,room,a.fit.w);
   }

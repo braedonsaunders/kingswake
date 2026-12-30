@@ -1,5 +1,6 @@
 import {DoubleSide,FrontSide,Frustum,Matrix4,Mesh,Group,Sphere,Vector3} from 'three/webgpu'
 import {attribute,positionPrevious,positionGeometry,uv,varying,uniformArray,uniformTexture,normalMap,cameraViewMatrix,int,vec2,vec3,vec4} from 'three/tsl'
+import {lightData} from './lightField.js'
 import {heads,headNo,faceOf} from '../kinds.js'
 import {complexion,dye,wardrobe} from './livingCloth.js'
 import {livingStore,stride} from './livingStore.js'
@@ -161,6 +162,9 @@ export function livingBatches(scene,renderer,book){
       actors[off+40]=k*Math.max(-.35,Math.min(.35,gaze.x/distance))
       actors[off+41]=k*Math.max(-.22,Math.min(.22,(gaze.y-.14)/distance))
       actors[off+42]=k
+      const a=head.elements,sun=Math.max(0,-a[8]*lightData[0]-a[9]*lightData[1]-a[10]*lightData[2])
+      const shade=.18+.09*sun*Math.min(1,lightData[4])+.16*actors[off+94]
+      actors[off+92]+=shade*(1-actors[off+92])*k
      }
     }
     if(o.material.userData.portrait?.page){
