@@ -5,7 +5,7 @@ import {dateOn} from './seasonView.js'
 import {adrift} from '../shared/treasure.js'
 import {givesIn} from '../shared/steamers.js'
 import * as T from 'three'
-import {specs,range,clamp,direction,wrap,pi,bearing,solution,grapple,boardable,boardCheck,flagship,ammo,muzzle,offset} from '../shared/navy.js'
+import {specs,range,clamp,wrap,pi,bearing,solution,grapple,boardable,pursuer,muzzle,offset} from '../shared/navy.js'
 import {degrees,distanceLabel} from './navyChart.js'
 
 const gold='#ffda93',red='#ff9369',cream='#fff5e1',cyan='#8de7db'
@@ -139,7 +139,8 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
  const plates=[]
  if(crewLine===undefined||game.clock-crewAt>.5){crewAt=game.clock;crewLine=['nv-crew','race'].flatMap(id=>{const r=document.getElementById(id)?.getBoundingClientRect();return r?.width&&r.height&&(id!=='race'||document.getElementById(id).classList.contains('on'))?[{x:r.x+r.width/2,y:r.y+r.height/2+10,w:r.width/2,sign:1}]:[]})}
  plates.push(...crewLine||[])
- const edges=[]
+ const edges=[],hunter=pursuer(s,game.w.fleet.enemies)
+ game.hunterInView=null
  const marker=(q,y,col,text,extra)=>{
   const dx=wrap(bearing(s,q)-view)
   const p=xy(q,y,camera)
@@ -150,32 +151,34 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
    while(edges.some(e=>e.side===side&&Math.abs(e.y-y)<46))y+=8
    edges.push({side,y})
    for(const j of [-1,1])line(x,y,x-side*10,y+j*7,col,3)
+   if(q===hunter)return
    const [who,far=distanceLabel(range(q,s))]=text.split('  ·  ')
    label(who,x-side*(20+who.length*3.4),y,col,15)
    label(far,x-side*(20+far.length*3.4),y+16,cream,14)
    return
   }
-  const inset=Math.min(w*.38,Math.max(extra?158:0,text.length*3.9+8))
+  const inset=Math.min(w*.38,Math.max(extra?56:0,text.length*3.9+8))
   p.x=clamp(p.x,inset,w-inset)
   // A close rival can have its masthead above the camera. Keep its
   // name and health below the compass, on the bearing of the hull.
-  const lift=extra?40:0
+  const lift=extra?15:0
   p.y=Math.max(p.y,(Math.abs(p.x-mid)<scale+inset?96:110)+lift)
-  // A full plate extends from the name above the bar to the second
-  // line below it. A move for one neighbour can cross another plate.
-  const start=p.y-lift,step=extra?78:35
+  // A plate is the name and the bar under it. A move for one neighbour
+  // can cross another plate, so every free row is tried.
+  const start=p.y-lift,step=extra?54:35
   let up
   for(let i=0;i<=plates.length*2+2;i++){
    const y=start+Math.ceil(i/2)*(i%2?-step:step)
-   if(y<96||y>h-(extra?60:25))continue
+   if(y<96||y>h-25)continue
    if(plates.some(r=>Math.abs(r.x-p.x)<r.w+inset&&y-r.y<34+(r.below||0)&&r.y-y<step))continue
    up=y;break
   }
+  if(q===hunter)game.hunterInView={id:q.id,at:game.clock}
   if(up===undefined)return diamond(p.x,p.y,col)
-  plates.push({x:p.x,y:up,w:inset,below:extra?44:0})
+  plates.push({x:p.x,y:up,w:inset,below:extra?20:0})
   if(up<start-8)line(p.x,up+lift+6,p.x,p.y-8,col,1)
   else if(up>start+8)line(p.x,p.y+8,p.x,up-24,col,1)
-  diamond(p.x,p.y,col)
+  if(!extra)diamond(p.x,p.y,col)
   label(text,p.x,up-12,col,17)
   if(extra)extra(p.x,up)
  }
@@ -184,7 +187,7 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
  if(shoal)marker(shoal,1,gold,'Shallow water  ·  '+distanceLabel(range(s,shoal)))
  if(!privateIce(game))for(const e of f.enemies){
   if(e.hp<=0)continue
-  const eh=specs(e),target=focus.pick===e||focus.tracked===e
+  const eh=specs(e)
   const d=range(s,e)
   diamond(mid+clamp(wrap(bearing(s,e)-view)/1.42,-1,1)*scale,top,red)
   if(!e.lock&&d<250&&boardable(e)){
@@ -199,13 +202,8 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
    c.strokeStyle=d<=grapple?cyan:gold;c.lineWidth=2.4;c.setLineDash([10,6]);c.stroke();c.restore()
   }
   const spotted=s.spotted?.ship===e.id
-  marker(e,eh.masts[0][1]+2,spotted?cyan:red,(flagship(e)?'Dangerous · ':spotted?'Lookout · ':'')+e.name+'  ·  '+distanceLabel(d),(x,y)=>{
+  marker(e,eh.masts[0][1]+2,spotted?cyan:red,e.name,(x,y)=>{
    line(x-48,y,x+48,y,'#081114',7);line(x-48,y,x-48+96*Math.min(1,e.hp/eh.hp),y,red,4)
-   const bc=boardable(e)?boardCheck(s,e,game.w.time):null
-   const stance=e.lowerAt>game.w.time?e.lowerAt-game.w.time<1?'Lower guns · Brace now':'Lower guns · Brace in '+Math.ceil(e.lowerAt-game.w.time)+'s':e.fouled?'FOULED  ·  '+Math.ceil(e.fouled)+'s':e.aimAt>game.w.time?(e.aimShot||'Firing')+'  ·  B TO BRACE':bc?bc.why==='hooks'?'HOOKS CLEARING  ·  '+bc.wait+'s':bc.why==='lock'?'BOARDED':'BOARDABLE':e.tactic
-   if(stance)label(stance,x,y+21,boardable(e)?gold:cream)
-   // What she is, what she carries, and how she is holding up.
-   if(target||d<260||flagship(e))label(eh.name+', '+(eh.guns+(eh.lower||0))+(eh.guns>1?' guns':' gun')+' a side  ·  '+e.crew+' hands  ·  rig '+Math.round(e.rig)+'%',x,y+(stance?40:21),cream,14)
   })
   if(focus.showArc&&focus.pick===e){
    const bank=focus.bank,aim=solution(s,bank,e),p=xy(e,eh.H,camera)
@@ -224,9 +222,9 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
  // A steamer somebody has been shooting at.
  for(const l of game.steamers?.list||[]){
   const b=game.w.province?.steam?.[l.s.id];if(!(b?.hurt>0)||!(b.mend>game.w.time)||l.d>900||l.at.port)continue
-  marker(l.at,15,gold,l.s.name+'  ·  '+distanceLabel(range(s,l.at)),(x,y)=>{
+  marker(l.at,15,gold,l.s.name,(x,y)=>{
    const left=Math.max(0,1-b.hurt/givesIn);line(x-48,y,x+48,y,'#081114',7);if(left>.01)line(x-48,y,x-48+96*left,y,gold,4)
-   label(b.white>game.w.time?'GIVES IN  ·  come alongside':b.wheel>game.w.time?'PADDLE WHEEL SMASHED':'STOPPING',x,y+21,b.white>game.w.time?gold:cream)
+   if(b.white>game.w.time&&l.d<250)focus.surrender=true
   })
  }
  if(!privateIce(game))for(const p of game.players){
@@ -258,15 +256,11 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
  for(const l of labels){
   const p=xy(l,4+l.age*4,camera)
   if(p.visible){
-   // At long range the nameplate spans the entire height of a cutter.
-   // Keep volley totals beside it, away from the rig and crew readout.
+   // Keep volley totals off the hull and its nameplate.
    const hit=f.enemies.find(e=>e.id===l.id)
    if(hit){
-    const mast=xy(hit,specs(hit).masts[0][1]+2,camera)
-    if(p.y-mast.y<82){
-     const side=p.x<w*.5?1:-1
-     p.x=clamp(mast.x+side*138,60,w-60)
-    }
+    const side=p.x<w*.5?1:-1
+    p.x=clamp(p.x+side*clamp(specs(hit).L*h/(range(hit,s)+25),138,w*.34),60,w-60)
    }
    c.globalAlpha=clamp((1.35-l.age)*2,0,1)
    label('−'+l.damage+(l.hits>1?'  ·  '+l.hits+' hits':''),p.x,p.y,l.id===s.id?red:gold,24)
@@ -283,7 +277,7 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
   c.globalAlpha=1
  }
  if(focus.showArc){
-  const {bank,plan,load=1}=focus,deck=bank==='deck',ship=specs(s),weapon=deck?ship.gun:ship.shot,{x,y}=mouse
+  const {bank,plan,load=1}=focus,deck=bank==='deck',ship=specs(s),{x,y}=mouse
   const empty=!deck&&s.ammo!=='round'&&!s.mag[s.ammo],braced=s.brace>7
   const col=empty||braced?red:load<1?'#a9cbd6':plan?.far||plan?.wide?red:plan?.good?'#ff7b3d':gold
   // Two arms round the middle fill as the bank loads, a tick for every gun.
@@ -298,9 +292,8 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
   if(plan?.good&&load>=1&&!empty)for(const i of [-1,1])for(const j of [-1,1])line(x+i*9,y+j*9,x+i*15,y+j*15,col,2.2)
   const n=deck?1:ship.guns
   for(let i=0;i<n;i++)circle(x+(i-(n-1)/2)*9,y+42,2.6,i<n*load?col:'#ffffff40')
-  const name=deck?weapon.name:(bank==='left'?'Port':'Starboard')+'  ·  '+ammo[s.ammo].name
-  const status=empty?'None left, round shot next':braced?'Braced':load<1?'Loading':plan?.far?'Out of range':plan?.wide?'Bring her round':plan?.good?'On target':''
-  label(name+'  ·  '+Math.round(plan?.distance||0)+' m',x,y+64,cream,16)
-  if(status)label(status,x,y+83,col,17)
+  // The gun and reload gauges already live below the reticle.
+  focus.aimWarning=empty?'None left, round shot next':plan?.far?'Out of range':plan?.wide?'Bring her round':''
+  if(plan?.distance&&(!hunter||focus.pick!==hunter))focus.aimRange=Math.round(plan.distance)+' m'
  }
 }
