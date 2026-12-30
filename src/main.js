@@ -33,7 +33,6 @@ import './opening.css'
 import {makeOpening} from './opening.js'
 import {heading,goods,plans,crafts,talents,tools,distance,strokes,brushAt} from '../shared/rules.js'
 import {makePenBook} from './penBook.js'
-import {makeInventory} from './inventory.js'
 import {waterHUD} from './swimming.js'
 import {diveFind} from '../shared/dives.js'
 import {quests as rumours} from '../shared/quests.js'
@@ -267,7 +266,8 @@ g.footsteps=footsteps(g)
 g.pens=makePenBook(g,{send,modal,resume,began(){menuPage='pen'}})
 g.quick=makeQuickArms(g,{send,select,note,pose})
 g.cook=cook(g,send,{modal,dialog:()=>$('dialog'),resume,page:p=>{menuPage=p}})
-g.inventory=makeInventory(g,{modal,send,select,resume,note,stock,began(){menuPage='pack'}})
+g.inventory=later(()=>import('./inventory.js').then(m=>m.makeInventory(g,{modal,send,select,resume,note,stock,began(){menuPage='pack'}})),
+ {values:['isOpen'],waits:['open','loot','inspect']})
 g.first=makeFirst(g,{converse,send,note,chart:()=>ocean.chart})
 g.keeper=makeKeeper(g,{converse,send,note,resume,names:innNames})
 g.shops=makeShops(g,{send,note,modal,page:()=>menuPage='shop',active:()=>menuPage==='shop'&&g.mode==='dialog'})
@@ -1319,7 +1319,9 @@ function preloadDeferred(){
  if(deferredQueued)return;deferredQueued=true
  if(g.p?.god||g.p?.preview)soar.fetch().catch(()=>{})
  if(g.w?.province?.builds?.some(b=>b.furniture?.length))g.workshop.fetch().catch(()=>{})
- const steps=[()=>ocean?.preloadIdle?.(),g.workshop.fetch,g.cards.fetch,g.book.fetch,g.angling.fetch,g.mirror.fetch,soar.fetch]
+ // The workshop and card table contribute prompts while walking.
+ // Book, fishing, mirror and flight already wait for their first open.
+ const steps=[()=>ocean?.preloadIdle?.(),g.workshop.fetch,g.cards.fetch]
  const next=i=>{
   if(i>=steps.length)return
   const run=()=>{Promise.resolve().then(steps[i]).catch(()=>{}).finally(()=>setTimeout(()=>next(i+1),600))}
