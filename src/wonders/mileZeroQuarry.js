@@ -22,13 +22,14 @@ import {
  sharedTimberMaterial,sharedPaintedWoodMaterial,sharedMetalMaterial
 } from './stopArt.js'
 import {weathered,block,rockMaterial} from '../wildRocks.js'
+import {graniteMasonry} from '../webgpu/stonework.js'
 import {buildingSpec} from '../../shared/settle/kit.js'
 
 const {PI,sin,cos,abs,max,min}=Math
 
 let _stoneMat=null,_brassMat=null,_roofMat=null,_shedWallMat=null,_shedFloorMat=null
 let _obeliskTex=null,_tallyTex=null,_botch1Tex=null,_botch2Tex=null,_botch3Tex=null
-let _roadSignTex=null,_benchSignTex=null,_spellChartTex=null,_kegTex=null,_dustTex=null
+let _roadSignTex=null,_benchSignTex=null,_spellChartTex=null,_kegTex=null,_dustTex=null,_barrowSignTex=null
 const _rockGeos=new Map()
 
 function hash2(x,y){
@@ -208,25 +209,51 @@ function makeBotchTex(line1,line2,note){
  return sharpSignTex(c)
 }
 
+// Carved pink-granite monolith face texture (replaces the wooden charcoal highway signboard!)
 function getRoadSignTex(){
  if(_roadSignTex)return _roadSignTex
- const W=1024,H=512
+ const W=1024,H=640
  const c=document.createElement('canvas');c.width=W;c.height=H
  const g=c.getContext('2d')
- g.fillStyle='#23282d';g.fillRect(0,0,W,H)
- g.strokeStyle='#e2b24a';g.lineWidth=16;g.strokeRect(20,20,W-40,H-40)
- g.strokeStyle='#b83e2a';g.lineWidth=6;g.strokeRect(38,38,W-76,H-76)
+ g.fillStyle='#cfc2b6';g.fillRect(0,0,W,H)
+ for(let i=0;i<2200;i++){
+  const x=hash2(i,17)*W,y=hash2(i,18)*H,sz=2+hash2(i,19)*6
+  const p=hash2(i,20)
+  g.fillStyle=p>.66?'rgba(218,188,176,0.44)':p>.33?'rgba(104,96,90,0.34)':'rgba(246,240,232,0.40)'
+  g.fillRect(x,y,sz,sz)
+ }
+ g.strokeStyle='#5a4f48';g.lineWidth=18;g.strokeRect(26,26,W-52,H-52)
+ g.strokeStyle='#e6dcd2';g.lineWidth=5;g.strokeRect(46,46,W-92,H-92)
  g.textAlign='center'
- g.fillStyle='#faf2dc';g.font='bold 84px Georgia, serif'
- g.fillText('MILE-ZERO QUARRY',W/2,150,W-110)
- g.fillStyle='#f2be4c';g.font='bold 54px Georgia, serif'
- g.fillText('GRANITE & BLASTING',W/2,254,W-110)
- g.fillStyle='#e2dac4';g.font='bold 48px Georgia, serif'
- g.fillText('CRANK DERRICK · SOUND HORN',W/2,356,W-110)
- g.fillStyle='#c4d2da';g.font='bold 40px Georgia, serif'
- g.fillText('FOURTH TRY IS THE CHARM',W/2,436,W-110)
+ g.fillStyle='#241e1a';g.font='bold 84px Georgia, serif'
+ g.fillText('MILE-ZERO QUARRY',W/2,168,W-120)
+ g.fillStyle='#9c2418';g.font='bold 56px Georgia, serif'
+ g.fillText('GRANITE & BLASTING',W/2,276,W-120)
+ g.fillStyle='#2c241e';g.font='bold 50px Georgia, serif'
+ g.fillText('CRANK DERRICK · SOUND HORN',W/2,388,W-120)
+ g.fillStyle='#4a3e36';g.font='bold 46px Georgia, serif'
+ g.fillText('FOURTH TRY IS THE CHARM',W/2,494,W-120)
  _roadSignTex=sharpSignTex(c)
  return _roadSignTex
+}
+
+// Hand-lettered wooden crate sign on the stone-barrow overflowing with chiseled-off wrong granite letters!
+function getBarrowSignTex(){
+ if(_barrowSignTex)return _barrowSignTex
+ const W=768,H=320
+ const c=document.createElement('canvas');c.width=W;c.height=H
+ const g=c.getContext('2d')
+ g.fillStyle='#f3e8cc';g.fillRect(0,0,W,H)
+ g.strokeStyle='#422f1d';g.lineWidth=16;g.strokeRect(12,12,W-24,H-24)
+ g.textAlign='center'
+ g.fillStyle='#9c2218';g.font='bold 66px Georgia, serif'
+ g.fillText('SPARE LETTERS',W/2,118,W-60)
+ g.fillStyle='#1f242a';g.font='bold 52px Georgia, serif'
+ g.fillText('R · E · O · Z (CHISELED OFF)',W/2,202,W-60)
+ g.fillStyle='#4c3b28';g.font='bold 38px Georgia, serif'
+ g.fillText('DO NOT MIX UP AGAIN',W/2,272,W-60)
+ _barrowSignTex=sharpSignTex(c)
+ return _barrowSignTex
 }
 
 function getBenchmarkSignTex(){
@@ -487,7 +514,7 @@ export function mileZeroQuarryDerrick(kit,bldg,y){
  // Crooked wooden "0" correction patch nailed slapdash over the typo on the side!
  addBox(obWood,.32,.36,.04,.41,-5.96,.04,0xd8c394,PI/2,0,.14)
  addBox(obPaint,.18,.24,.05,.43,-5.96,.04,0xa8281c,PI/2,0,.14)
- addBatch(obeliskGrp,obStone,stoneMat,disposables,true,true)
+ addBatch(obeliskGrp,obStone,graniteMasonry({coursed:false,vertexColors:true}),disposables,true,true)
  addBatch(obeliskGrp,obMetal,metalMat,disposables,true,true)
  addBatch(obeliskGrp,obWood,timberMat,disposables,true,true)
  addBatch(obeliskGrp,obPaint,paintMat,disposables,true,true)
@@ -580,7 +607,7 @@ export function mileZeroQuarryDerrick(kit,bldg,y){
  addBatch(host,paint,paintMat,disposables,true,true)
  addBatch(host,metal,metalMat,disposables,true,true)
  addBatch(host,brass,brassMat,disposables,true,false)
- addBatch(host,stone,stoneMat,disposables,true,true)
+ addBatch(host,stone,graniteMasonry({vertexColors:true}),disposables,true,true)
 
  // --- F. Live Animation: Derrick Swing & Hoist + Blasting Horn Dust Puff! ---
  let lastCrank=-1,crankStart=-99,lastBlast=-1,blastStart=-99
@@ -858,7 +885,7 @@ export function mileZeroQuarryShed(kit,bldg,y){
  addBatch(host,inFloor,inFloorMat,disposables,false,true)
  addBatch(host,metal,metalMat,disposables,true,true)
  addBatch(host,brass,brassMat,disposables,true,false)
- addBatch(host,stone,stoneMat,disposables,true,true)
+ addBatch(host,stone,graniteMasonry({vertexColors:true}),disposables,true,true)
  addBatch(host,roof,roofMat,disposables,true,true)
 
  onKitClose(kit,()=>{
@@ -961,19 +988,58 @@ export function mileZeroQuarryYard(kit,pr){
   addCyl(metal,.025,.025,.42,hx+.12,hy+1.52,hz+.12,0x343c46,8)
  }
 
- // --- D. HIGHWAY ROADSIDE TIMBER SIGNBOARD (x = -4.2, z = +17.4, facing the highway!) ---
+ // --- D. SPLIT PINK-GRANITE MONOLITH ROADSIDE SIGN WITH IRON SPLITTING WEDGES! (x = -4.2, z = +17.4) ---
  {
   const sx=-4.2,sz=17.4,sy=gnd(sx,sz)
-  for(const dx of [-1.22,1.22]){
-   addBox(wood,.15,2.55,.15,sx+dx,sy-.20,sz,0x5e4630)
-   addBox(stone,.48,.48,.48,sx+dx,sy-.18,sz,0xf0ebe2)
+  // Heavy quarry-chocked pale pink-granite monolith slab standing upright right at the highway edge!
+  addBox(stone,2.78,2.14,.56,sx,sy-.18,sz,0xeee6dc,.04)
+  // Wedge chock boulders bracing both ends of the upright monolith
+  addBox(stone,.76,.58,.78,sx-1.56,sy-.12,sz+.06,0xe4dbd0,.22)
+  addBox(stone,.72,.52,.74,sx+1.52,sy-.12,sz-.08,0xe8e0d6,-.18)
+  // Five bright safety-orange iron splitting wedges still hammered into the rough top seam of the slab!
+  for(let k=0;k<5;k++){
+   const wx=sx-.96+k*.48
+   addBox(metal,.06,.18,.08,wx,sy+1.90,sz,0x252b32)
+   addBox(paint,.08,.26,.09,wx,sy+2.04,sz,0xe0641e)
   }
-  addBox(wood,2.78,.12,.22,sx,sy+2.32,sz,0x6e5339)
-  addBox(wood,2.58,1.28,.10,sx,sy+1.04,sz,0x4c3a29)
-  const rsGeo=new T.PlaneGeometry(2.46,1.18)
-  const rsF=new T.Mesh(rsGeo,roadSignMat);rsF.position.set(sx,sy+1.68,sz+.06)
-  const rsB=new T.Mesh(rsGeo,roadSignMat);rsB.position.set(sx,sy+1.68,sz-.06);rsB.rotation.y=PI
+  const rsGeo=new T.PlaneGeometry(2.44,1.52)
+  const rsF=new T.Mesh(rsGeo,roadSignMat);rsF.position.set(sx+.01,sy+.96,sz+.29);rsF.rotation.y=.04
+  const rsB=new T.Mesh(rsGeo,roadSignMat);rsB.position.set(sx-.01,sy+.96,sz-.29);rsB.rotation.y=PI+.04
   host.add(rsF,rsB);disposables.push(rsGeo)
+ }
+
+ // --- D2. OVERFLOWING OAK STONE-BARROW OF CHISELED-OFF WRONG LETTERS + LOADED GRANITE STONE-BOAT! ---
+ {
+  const barSignMat=new T.MeshStandardMaterial({map:getBarrowSignTex(),roughness:.76,name:'quarry-barrow-sign'})
+  disposables.push(barSignMat)
+  // Oak stone-barrow parked right beneath MILE ZREO at (-2.5, 7.4) overflowing with broken granite letter blocks!
+  const bx=-2.5,bz=7.4,by=gnd(bx,bz)
+  addBox(wood,1.28,.48,.92,bx,by+.36,bz,0x745436,.28) // oak barrow box
+  addBox(wood,.08,.08,2.35,bx-.34,by+.32,bz+.18,0x5a412a,.28) // left barrow shaft
+  addBox(wood,.08,.08,2.35,bx+.34,by+.32,bz-.02,0x5a412a,.28) // right barrow shaft
+  for(const ox of [-.36,.36])addBox(wood,.08,.36,.08,bx+ox,by,bz+.32,0x543c26,.28) // rear rest legs
+  addCyl(metal,.28,.28,.10,bx-.28,by+.28,bz-.96,0x2b313a,14,0,PI/2) // iron front wheel
+  // Mound of chiseled-off pink granite letter fragments & stone chips piled high inside the barrow!
+  const chips=[
+   [-.22,.84,-.12,.38,.28,.26,.4,.2],[.18,.86,-.08,.36,.30,.24,-.3,.1],
+   [-.04,.94,.16,.42,.26,.28,.2,-.25],[.26,.82,.20,.30,.24,.22,.6,.18],
+   [-.30,.88,.14,.32,.22,.24,-.5,-.14],[.02,1.08,-.04,.34,.22,.22,.15,.32]
+  ]
+  for(const [cx,cy,cz,w,h,d,ry,rz] of chips){
+   addBox(stone,w,h,d,bx+cx,by+cy,bz+cz,0xefe7de,ry,0,rz)
+  }
+  // Crisp sign leaning on the barrow front: "SPARE LETTERS: R · E · O · Z (CHISELED OFF)"
+  const bGeo=new T.PlaneGeometry(1.18,.48)
+  const bF=new T.Mesh(bGeo,barSignMat);bF.position.set(bx+.14,by+.62,bz+.48);bF.rotation.y=.28
+  host.add(bF);disposables.push(bGeo)
+
+  // Heavy oak granite stone-boat skid loaded with 2 dressed granite curbstones near the drive (-6.8, 14.8)!
+  const sbx=-6.8,sbz=14.8,sby=gnd(sbx,sbz)
+  addBox(wood,1.65,.14,2.45,sbx,sby+.02,sbz,0x664a30,-.24)
+  addBox(wood,1.65,.14,.62,sbx+.28,sby+.16,sbz+1.34,0x5a412a,-.24,-.42,0) // curved sled nose
+  addBox(stone,1.18,.62,.92,sbx-.04,sby+.16,sbz-.34,0xf0e9e0,-.24)
+  addBox(stone,1.12,.58,.86,sbx+.14,sby+.16,sbz+.62,0xe8e0d6,-.18)
+  addBox(metal,.06,.06,2.10,sbx+.48,sby+.22,sbz+1.95,0x2a3038,-.24) // iron tow chain to hitch
  }
 
  // --- E. NATURAL PALE SHIELD GRANITE BOULDERS & QUARRY SPOIL HEAPS (wildRocks rockMaterial) ---
@@ -1016,7 +1082,7 @@ export function mileZeroQuarryYard(kit,pr){
  addBatch(host,paint,paintMat,disposables,true,true)
  addBatch(host,metal,metalMat,disposables,true,true)
  addBatch(host,brass,brassMat,disposables,true,false)
- addBatch(host,stone,stoneMat,disposables,true,true)
+ addBatch(host,stone,graniteMasonry({coursed:false,vertexColors:true}),disposables,true,true)
 
  onKitClose(kit,()=>{
   host.removeFromParent()

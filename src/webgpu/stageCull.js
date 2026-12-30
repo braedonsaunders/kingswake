@@ -171,7 +171,7 @@ var<workgroup> size:u32;
   for(var j=lane;j<run;j+=64u){
    let entry=visible[part.list+start+j];
    let p=pose[entry&0xffffffu]*vec4f(part.sphere.xyz,1.);
-   let z=(view.now.clip*p).w;
+   let z=(view.now.clip*vec4f(p.xyz,1.)).w;
    let bin=clamp(i32(firstLeadingBit(u32(max(z,1.))))-3,0,7);
    let rank=atomicAdd(&lanes[bin],1u);
    rows[j]=vec2u(entry,(u32(bin)<<16u)|rank);

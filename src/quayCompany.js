@@ -1,9 +1,6 @@
 import * as T from 'three'
 import {quayWatch,quayLife,marketWatch,marketLife} from '../shared/quayLife.js'
-import {seeded} from '../shared/rules.js'
-import {outfit} from './wardrobe.js'
 import {makeDog} from './dog.js'
-import {strideOf} from './throng.js'
 
 const {abs,min}=Math
 const plans=new WeakMap()
@@ -14,18 +11,7 @@ function join(s,q,site,throng,detail){
   site.root.add(dog.group)
   return {dog,leave(){dog.group.removeFromParent();dog.dispose()}}
  }
- const rnd=seeded(q.seed),as=q.as,look=outfit(as,rnd)
- const size=as==='lad'||as==='lass'||as==='cub'?.74:.94+rnd()*.11
- if(q.job==='police'){look.top=0x253442;look.bottom=0x222936}
- if(q.job==='speech'){look.style=1;look.second=0x63352e}
- let hat=null
- if(q.job==='police')hat={name:'peaked',tint:0x202b3d}
- else if(q.job==='speech')hat={name:'topper',tint:0x34251c}
- else if(as==='docker'&&q.seed%3)hat={name:'tuque',tint:q.seed%2?0x953b29:0x2e3946}
- const hand=throng.add({as,look,size,hat,detail})
- hand.talk={place:s.id,id:q.id,kind:as,activity:q.job,seed:q.seed}
- hand.offset=rnd()*6
- return hand
+
 }
 
 // The skiffs pull against the wall. Lead each painter from its thwart
@@ -60,22 +46,6 @@ function painters(site,lines){
  }}
 }
 
-// Beyond eight metres, sample the pavement every quarter second of
-// the walk. The phase keeps both clients on the same slope and spreads
-// height queries across frames even when the walkers arrive together.
-function roadHeight(q,chart,d,t){
- const p=q.pose
- if(d<64)return chart.height(p.x,p.z)+.065
- if(!(t>=q.start&&t<q.end)){
-  const phase=q.seed%13/13,start=(Math.floor(t*4+phase)-phase)/4
-  const point=q.point??={}
-  q.y0=start===q.end?q.y1:quayLife(q,start,point)?chart.height(point.x,point.z):chart.height(p.x,p.z)
-  q.start=start;q.end=start+.25
-  q.y1=quayLife(q,q.end,point)?chart.height(point.x,point.z):q.y0
- }
- return q.y0+(q.y1-q.y0)*(t-q.start)*4+.065
-}
-
 // Throng stops drawing Low crowds at 84 m. Keep the routes on the
 // same clock, but stop asking for their clothes and feet past that.
 function period(d,low,hand){
@@ -84,7 +54,7 @@ function period(d,low,hand){
  return d<144?0:d<900?1/30:d<3600?1/18:1/10
 }
 
-export function passing(s,site,throng,chart,eye,time,quality){
+export function passing(s,site,throng,chart,eye,time,quality,population){
  const low=quality==='low',reach=low?84:145
  let plan=plans.get(site)
  if(!plan){
@@ -94,6 +64,10 @@ export function passing(s,site,throng,chart,eye,time,quality){
   plans.set(site,plan)
  }
  for(const q of plan){
+  if(q.as!=='dog'){
+   if(q.tie)q.hand=population?.live.get(s.id+'.quay'+q.id)?.hand
+   continue
+  }
   const p=q.pose,dt=time-q.last
   // Spread the distant updates. The route itself always uses lake time,
   // even on the first frame after a player arrives by ferry.
@@ -116,9 +90,6 @@ export function passing(s,site,throng,chart,eye,time,quality){
    dog.group.position.set(p.x-s.x,p.y,p.z-s.z)
    dog.group.rotation.y=p.a
    dog.update(time,min(.1,abs(dt)||.016),p.speed,{joy:1},Math.sqrt(d))
-  }else{
-   if(q.road)p.y=roadHeight(q,chart,d,time)
-   q.hand.put(p.x,p.y,p.z,p.a,p.clip,strideOf(q.hand,p.clip,p.run),p.prop)
   }
  }
  if(plan.lines.some(q=>q.hand)){
@@ -169,7 +140,7 @@ export function marketCompany(s,site,throng,chart,eye,time,quality){
  const square=s.squares.find(q=>q.ward===4)
  if(!square)return
  let watch=markets.get(site)
- if(!watch){watch=marketWatch(square);markets.set(site,watch)}
+ if(!watch){watch=marketWatch(square).filter(q=>q.as==='dog');markets.set(site,watch)}
  const dx=eye.x-square.x,dz=eye.z-square.z
  if(square.plot.gone||dx*dx+dz*dz>80**2){
   if(site.market.size){
@@ -191,7 +162,7 @@ export function marketCompany(s,site,throng,chart,eye,time,quality){
   const x=square.x+p.x,z=square.z+p.z,d=(p.x-dx)**2+(p.z-dz)**2
   q.period=period(d,low,q.hand)
   if(!q.hand){
-   q.hand=q.as==='dog'?thief(site):join(s,q,site,throng,low?2:3)
+   q.hand=thief(site)
    site.market.set(q.id,q.hand)
   }
   if(!q.y||x!==q.lastX||z!==q.lastZ){
@@ -204,6 +175,6 @@ export function marketCompany(s,site,throng,chart,eye,time,quality){
    dog.group.rotation.y=p.a
    dog.update(time,min(.1,abs(dt)||.016),p.speed,{graze:+p.eating,joy:p.links?1:.35},Math.sqrt(d))
    q.hand.bite(p.links,time)
-  }else q.hand.put(x,q.y,z,p.a,p.clip,strideOf(q.hand,p.clip,p.run),p.prop)
+  }
  }
 }

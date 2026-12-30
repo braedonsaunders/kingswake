@@ -1,3 +1,4 @@
+import {stationHand} from './population.js'
 import {muster,station,relief,passengerAt} from '../shared/steamCrew.js'
 import {seeded} from '../shared/rules.js'
 import {hourOf} from '../shared/attend.js'
@@ -11,7 +12,7 @@ import {women} from './throng.js'
 const {hypot,abs,max,floor}=Math
 export function makeSteamFolk(g,throng,quality){
  const sets=new Map(),p=new Vector3()
- const make=(as,seed,prop=null,hat)=>{const r=seeded(seed%99991+1);r();const o=throng.add({as,look:outfit(as,r),size:women.has(as)?.95+r()*.04:.98+r()*.05,thing:prop,hat});o.voice=women.has(as)?3+floor(r()*3):floor(r()*3);return o}
+ const make=(as,seed,prop=null,hat)=>{const r=seeded(seed%99991+1);r();const o=stationHand(throng,{mobile:true,as,look:outfit(as,r),size:women.has(as)?.95+r()*.04:.98+r()*.05,thing:prop,hat});o.voice=women.has(as)?3+floor(r()*3):floor(r()*3);return o}
  // The Line pays for the caps. Everybody else aboard has brought their own.
  const hats={captain:{name:'peaked',tint:null,lean:0},purser:{name:'peaked',tint:null,lean:.03},gambler:{name:'topper',tint:null,lean:-.09},steward:null}
  function crewOf(l){

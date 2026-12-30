@@ -3538,8 +3538,6 @@ const clusters=[
     {id:'bench',type:'bench',x:7.4,z:1.8,a:-.45},
     {type:'grindstone',x:-6.8,z:2.4,a:.25},
     {type:'woodpile',x:-13.2,z:-3.8,a:.32},
-    {type:'barrels',x:6.8,z:-2.4,a:.15},
-    {type:'crates',x:6.4,z:-5.2,a:-.22},
     {type:'lantern',x:4.4,z:5.6,a:0},
     {type:'lantern',x:-4.6,z:5.2,a:0},
     {type:'hitch',x:-4.2,z:15.0,a:.10}
@@ -3579,6 +3577,7 @@ const clusters=[
       'A hand-painted cedar arrow right beside it reads: "ACTUAL MILE ZERO -> 40 FEET EAST (IN THE DITCH) · DO NOT MOVE THIS BRASS DISK AGAIN."'
      ]}
    ],
+   beasts:[{kind:'horse',x:7.8,z:6.2,n:1}],
    finds:[
     {id:'quarry-square',x:-10.02,z:-2.17,y:.92,label:'Pick up Gédéon’s brass stonecutter square inside the Shed',
      text:'Beside a carefully chalked practice block spelling M-I-L-E Z-E-R-O rest a heavy oiled brass try-square, two forged iron splitting wedges, and three silver crowns wrapped in a railway voucher.',

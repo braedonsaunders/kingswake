@@ -26,7 +26,7 @@ export const eldest=(players,p)=>!players?.some(o=>o.id<p.id)
 // Who is on the deck of a ship: one of them at the wheel, and the rest beside it.
 export function ship(g,s){
  const fleet=g.w?.fleet?.enemies
- if(!(s.id>0)||!s.active)return {others:[],all:g.players,fleet,people:g.people,throng:g.towns?.throng,sound:g.sound,viewer:g.p,note:g.note}
+ if(!(s.id>0)||!s.active)return {others:[],all:g.players,lake:g.w,fleet,people:g.people,throng:g.towns?.throng,sound:g.sound,viewer:g.p,note:g.note}
  // Even an empty deck needs to know who is swimming alongside when
  // the first member of the crew comes over the rail.
  const all=(g.players||[]).filter(p=>p.ship?.id===s.id&&aboard(p))
@@ -36,5 +36,5 @@ export function ship(g,s){
  const angler=captain?.fishing?.rail?captain:null,away=!!captain?.soar
  const steer=angler||away?null:captain||null
  const others=all.filter(p=>p!==captain&&!p.soar).map(p=>p.fishing?.rail?{...p,deckhand:p.fishing.rail}:p)
- return {steer,angler,away,others,me:g.p.id,all:g.players,fleet,events:g.w?.fleet?.events,people:g.people,throng:g.towns?.throng,sound:g.sound,viewer:g.p,note:g.note}
+ return {steer,angler,away,others,me:g.p.id,all:g.players,lake:g.w,fleet,events:g.w?.fleet?.events,people:g.people,throng:g.towns?.throng,sound:g.sound,viewer:g.p,note:g.note}
 }

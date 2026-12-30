@@ -3,6 +3,7 @@ import {wind,flag,washing,garden,moss,fountain} from './webgpu/places.js'
 import {positionGeometry,varying,vec2,vec3,mix,smoothstep} from 'three/tsl'
 import {noise} from './webgpu/lightField.js'
 import {anchored} from './webgpu/land.js'
+import {runoff} from './webgpu/lakeRock.js'
 import {snowOn} from './seasonView.js'
 import {seated} from './seats.js'
 import * as T from 'three'
@@ -55,6 +56,16 @@ function cobbles({colour,at,normal}){
  const chaff=smoothstep(.72,.88,straw.g).mul(smoothstep(.55,.68,wear.g),up,path.mul(.77).oneMinus())
  return mix(green,vec3(.56,.357,.122),chaff.mul(.67))
 }
+// The same wash reaches the pale bathing steps.
+// Water soaks the porous courses above it in broken green-grey patches.
+function lakeFoot({colour,normal,at}){
+ const {near,uv}=anchored(at)
+ const broad=noise.sample(uv(.087)),fine=noise.sample(uv(.83,near.yy.mul(.45)))
+ const height=near.y.add(broad.g.sub(.5).mul(.62),fine.r.sub(.5).mul(.17))
+ const weed=smoothstep(.51,.78,fine.g.mul(.61).add(broad.r.mul(.39))).mul(smoothstep(.32,1.14,height).oneMinus())
+ const wet=runoff(at,normal,broad,fine,smoothstep(.16,.65,height).oneMinus().mul(-.58))
+ return mix(colour,colour.mul(vec3(.46,.63,.28)),weed).mul(wet.add(1))
+}
 let shared
 export function pigments(){
  if(shared)return {palette:{...shared.palette},clock:shared.clock}
@@ -98,6 +109,7 @@ export function pigments(){
  palette.pane=glazing({name:'Port · pane'})
  palette.lit=glazing({name:'Port · lit',color:0x6a675c})
  palette.brick=skin(new T.MeshStandardMaterial({vertexColors:true,name:'Port · brick'}),...scans.brick)
+ palette.marble.kw={key:'washed marble',colour:lakeFoot}
  palette.bark=skin(new T.MeshStandardMaterial({vertexColors:true,name:'Port · bark'}),...scans.bark)
  for(const k of ['rock','moss'])palette[k]=skin(new T.MeshStandardMaterial({vertexColors:true,name:'Port · '+k}),...scans[k])
  // Moss lies on the flat of a rock and in its hollows, and thins out down the sides.

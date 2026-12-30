@@ -1,3 +1,4 @@
+import {schoolRoad} from './forkSchool.js'
 import {outskirts} from './forkYard.js'
 import {block,from,room} from '../plan.js'
 
@@ -117,14 +118,14 @@ export function bellows(footprint){
  const outer=outskirts(add,market,works)
  street.push(...outer.second)
  const site={id,name,...pin,y:0,yaw:0,r:89,far:'The red clock',city:true,pinOnly:true,marks,kind:'City',way:true,small:true,line:'A locomotive arrived in twenty-seven crates. The twenty-eighth keeps whistling.'}
- return {id,name,...origin,outer,r:135,revision:6,site,plots,lots,marks,street,market,works,fork:true,walks:[],gardens:[],terrace:[],squares:[],quays:[]}
+ return {id,name,...origin,outer,extension:schoolRoad(add),r:265,revision:6,site,plots,lots,marks,street,market,works,fork:true,walks:[],gardens:[],terrace:[],squares:[],quays:[]}
 }
 
 export function seatFork(s,ground){
  for(const b of s.lots){
-  const p=b.revision===7?b:from(b,0,b.d/2-(b.bay?0:1))
+  const p=b.revision>=7?b:from(b,0,b.d/2-(b.bay?0:1))
   const y=b.y=b.plot.y=b.q===s.market?s.market.y:ground(p.x,p.z)+.14
-  if(b.kind==='lane')continue
+  if(!b.plot.shape.length)continue
   b.plot.shape[0].y=y-.14
   if(b.trade){b.counter.y=y;b.room.y0=y-.1;b.room.y1=y+3.9}
  }
