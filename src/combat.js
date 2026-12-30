@@ -527,8 +527,13 @@ function combatHUD(game,scene) {
       ctx.beginPath();ctx.arc(cx,cy,r,a,b)
       ctx.lineWidth=thickness;ctx.strokeStyle=c;ctx.stroke()
     }
-    const text=(msg,x,y,color,size=15)=>{
+    const text=(msg,x,y,color,size=15,avoid)=>{
       ctx.font='600 '+size+'px "Barlow Condensed",sans-serif';ctx.textAlign='center'
+      if(avoid?.width){
+        const m=ctx.measureText(msg)
+        if(x+m.actualBoundingBoxRight>avoid.left&&x-m.actualBoundingBoxLeft<avoid.right&&
+           y+m.actualBoundingBoxDescent>avoid.top&&y-m.actualBoundingBoxAscent<avoid.bottom)y=avoid.bottom+m.actualBoundingBoxAscent+5
+      }
       ctx.fillStyle=color;ctx.fillText(msg,x,y)
     }
     for(const id of lag.keys())if(!near.some(e=>e.id===id))lag.delete(id)
@@ -683,6 +688,9 @@ function combatHUD(game,scene) {
       }
     }
     // What each blow was worth, knocked loose from where it landed.
+    // The fine can be a narrow badge or a full banner. Measure it only
+    // while numbers are rising, once for the whole volley.
+    const banner=tally.length&&document.querySelector('.watch-status:not([hidden])')?.getBoundingClientRect()
     for(let i=tally.length-1;i>=0;i--){
       const o=tally[i],age=clock-o.time
       if(age>.95||age<0){tally.splice(i,1);continue}
@@ -697,7 +705,7 @@ function combatHUD(game,scene) {
       let top=y
       for(const box of boxes)if(Math.abs(box.x-x)<87&&Math.abs(box.y-top)<40)top=box.y-40
       ctx.globalAlpha=1-smoothstep(age,.55,.95)
-      text(String(o.n),x,top,o.fatal?hazard:o.big?accent:ivory,Math.round((o.big?31:22)*pop))
+      text(String(o.n),x,top,o.fatal?hazard:o.big?accent:ivory,Math.round((o.big?31:22)*pop),banner)
       ctx.globalAlpha=1
     }
     if(hit<.73){
