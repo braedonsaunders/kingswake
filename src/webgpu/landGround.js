@@ -109,9 +109,9 @@ export function shield(near,origin,landN,range,weight,soilC,soilN,mineral,mid,br
  rock.assign(mix(rock,ledge,dry.oneMinus().mul(.84)))
  // On low shelves spring floods leave grey silt and brown streaks
  // on the polished side. High backs keep their pale feldspar.
- const shelf=smoothstep(1.33,2.83,h.add(vein.r.sub(.5).mul(1.74))).oneMinus().mul(back,smoothstep(.43,.92,h))
- const silt=smoothstep(.36,.49,rock.g).mul(shelf,smoothstep(.21,.65,cloud.g.mul(.73).add(grain.r.mul(.27))))
- rock.assign(mix(rock,vec3(.181,.15,.127),silt.mul(.82)))
+ const shelf=smoothstep(1.61,3.14,h.add(vein.r.sub(.5).mul(1.74))).oneMinus().mul(back,smoothstep(.43,.92,h))
+ const silt=smoothstep(.29,.43,rock.g).mul(shelf,mix(.3,.94,smoothstep(.24,.59,cloud.g.mul(.61).add(grain.r.mul(.39)))))
+ rock.assign(mix(rock,vec3(.158,.135,.115),silt))
  rock.mulAssign(mix(.76,1.05,smoothstep(-.98,-.46,fold)).mul(add(.44,grain.b.mul(.39),grain.a.mul(.18),vein.a.mul(.29),cloud.g.mul(.29))))
  rock.mulAssign(mix(1,ice.a.mul(.39).add(.805),back))
  const run=sample(vec3(.68,0,.74),vec3(-.74,.129,.68),.095)
