@@ -1,3 +1,4 @@
+import {uniform} from 'three/tsl'
 import {atTitle} from './landing.js'
 import {uploadedVertices} from './webgpu/staticBuffers.js'
 import {weatherAt} from '../shared/skies.js'
@@ -141,7 +142,8 @@ export function coasts(scene,chart,quality,sky,renderer){
  // A reverse face is the inside of solid rock. Keep it opaque even
  // while the next stroke or a change of stance moves the eye.
  const lights=Array.from({length:4},()=>new T.Vector4()),skyEnd=shaftSky()
- const dug=mineRock(shoreMaterial(firepit,roads,sky)),rock=mineRock(null,lights)
+ const sight=uniform(0)
+ const dug=mineRock(shoreMaterial(firepit,roads,sky),null,sight),rock=mineRock(null,lights,sight)
  const send=coastBuilder((chart.source||chart).country,n,net.edge)
  const root=new T.Group()
  root.userData.mineKeep=true
@@ -401,14 +403,26 @@ export function coasts(scene,chart,quality,sky,renderer){
    }
   }
  }
- refresh.light=(lamp,builds)=>{
+ let darkSince,lastLit
+ refresh.light=(lamp,builds,eye,now)=>{
+  if(lastLit===undefined||now-lastLit>.3)darkSince=now
+  lastLit=now
   lights[0].set(lamp.position.x,lamp.position.y,lamp.position.z,lamp.intensity*.32)
-  let i=1
+  let i=1,lit=lamp.intensity>0
   for(const b of builds){
-   if(!b.done||b.kind!=='lamp'||Math.hypot(b.x-eyeX,b.z-eyeZ,b.y-lamp.position.y)>17)continue
-   lights[i++].set(b.x,b.y+2.1,b.z,10)
+   if(!b.done||Math.abs(b.y-eye.y)>16||Math.abs(b.x-eye.x)>17||Math.abs(b.z-eye.z)>17)continue
+   const add=(x,y,z)=>{
+    const dx=x-eye.x,dy=y-eye.y,dz=z-eye.z,d=Math.hypot(dx,dy,dz)
+    if(d>14||chart.ray(eye,{x:dx,y:dy,z:dz},d-.15))return
+    if(d<7)lit=true
+    lights[i++].set(x,y,z,10)
+   }
+   if(b.kind==='lamp')add(b.x,b.y+1.89,b.z)
+   if(b.furniture)for(const f of b.furniture)if(f.kind==='lamp'&&i<lights.length)add(f.x,b.y+1.22,f.z)
    if(i===lights.length)break
   }
+  if(lit)darkSince=now
+  sight.value=Math.max(0,Math.min(1,(now-darkSince-1.4)/3))
   for(;i<lights.length;i++)lights[i].w=0
  }
  refresh.dispose=send?.dispose
