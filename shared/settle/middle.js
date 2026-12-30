@@ -3790,7 +3790,7 @@ export default [
    {
     id:'nora',name:'Nora Lindqvist',sex:'f',age:52,craft:'stove-shanty cook',
     looks:'knitted teal cardigan, waxed canvas apron over dark wool skirt, brass pocket compass hung on a leather bootlace around her neck',temper:'dry',
-    day:[[6,[.8,-7.4],'stokes the potbelly stove'],[11,[2.2,-2.1],'reads the crazy compass mast'],[15,[.8,-7.4],'simmers pickerel chowder'],[19,[1.2,5.2],'hangs the landing lamps'],[22,[.8,-7.4],'banks the stove coals']],
+    day:[[6,[.25,-7.65],'stokes the potbelly stove'],[11,[2.2,-2.1],'reads the crazy compass mast'],[15,[.25,-7.65],'simmers pickerel chowder'],[19,[1.2,5.2],'hangs the landing lamps'],[22,[.25,-7.65],'banks the stove coals']],
     trade:{sells:{chowder:26,oil:30,tools:48},buys:{fish:22,ore:36,wedge:28}},
     lines:{
      hello:[
