@@ -43,7 +43,7 @@ export function layout(order,targets,width,height){
  order.forEach((p,i)=>{
   const outputs=p.writes?.filter(n=>targets.has(n))
   if(!outputs?.length)return
-  let w,h,history=false,end=i,bytes=0,depth=false
+  let w,h,history=false,end=i,bytes=0,shared=0,depth=false
   const colours=[]
   for(const name of outputs){
    const t=targets.get(name),format=t.depth?'depth32float':t.format||'rgba16float'
@@ -53,12 +53,15 @@ export function layout(order,targets,width,height){
    w=x;h=y;history||=!!t.history;end=Math.max(end,last.get(name)??i)
    bytes+=w*h*formats[format][2]
    if(t.depth)depth=true
-   else colours.push({name,format,nearest:!!t.nearest})
+   else{
+    if(!t.history)shared+=w*h*formats[format][2]
+    colours.push({name,format,nearest:!!t.nearest,history:!!t.history})
+   }
   }
   const key=JSON.stringify([w,h,depth,colours.map(c=>[c.format,c.nearest])])
   let slot=!history&&slots.find(s=>s.key===key&&s.end<i)
   if(!slot){
-   slot={key,w,h,depth,colours,history,bytes:bytes*(history?2:1),uses:[]}
+   slot={key,w,h,depth,colours,history,bytes:history?bytes*2-shared:bytes,uses:[]}
    slots.push(slot)
   }
   slot.end=history?Infinity:end
@@ -98,7 +101,20 @@ export function frameGraph({renderer,timed,has}){
   active=enabled
   order=schedule(active)
   plan=layout(order,targets,width,height)
-  for(const s of plan.slots)s.pair=s.history?[allocate(s),allocate(s)]:[allocate(s)]
+  for(const s of plan.slots){
+   s.pair=[allocate(s)]
+   if(!s.history)continue
+   const a=s.pair[0],b=allocate(s)
+   s.pair.push(b)
+   // Motion is only read this frame. Both sets of colour and depth
+   // attachments can write the same motion texture. Initialise both
+   // targets before a draw can cache a view of that shared texture.
+   if(s.colours.some(c=>!c.history)){
+    for(const [i,c] of s.colours.entries())if(!c.history)b.textures[i]=a.textures[i]
+    renderer.initRenderTarget?.(a)
+    renderer.initRenderTarget?.(b)
+   }
+  }
   for(const [name,both] of nodes)if(plan.names.has(name))bind(name,both)
  }
  function write(name){
