@@ -1,6 +1,6 @@
 # Moving to WebGPU
 
-Plan, 29 December 2026. Base commit 5de39cef. Nothing here has started.
+Plan, 29 December 2026. Started on 30 December from ca7fe8c2, on the branch `webgpu`. The look pass and stage 0 run side by side: they share no files. How the parts fit together is in `docs/webgpu-contract.md`.
 
 Kingswake moves to WebGPU completely. There is no WebGL fallback. The game must first look the same and run faster. Then it gets the graphics that WebGL could not carry.
 
@@ -102,7 +102,7 @@ Faces, relief in stone and bark, wear and dirt, and local reflections wait for s
 
 ## Stages
 
-### 0. Foundation. Orchestrator alone
+### 0. Foundation. Four helpers: engine, light, scene, views
 - Needs the work above to be on `main`, and `tests/play.mjs` to pass.
 - Record 24 reference views from today's game: towns, forest, lake, cave, ship, interiors, faces, night, fog, winter, under water. Record moving frame times in eight trips with `tools/frames.mjs`.
 - Boot three's WebGPU renderer, the frame graph and pass timers. Write the light contract and three example materials.
