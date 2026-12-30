@@ -151,14 +151,15 @@ export function sharedMetalMaterial(){
 
  const Rr=rng(431)
  const roughnessMap=makeCanvas(512,512,(ctx,w,h)=>{
-  ctx.fillStyle='#727272'
+  // Soft satin sand-cast / forged metal roughness (prevents hard black mirror reflection bands!).
+  ctx.fillStyle='#a8a8a8'
   ctx.fillRect(0,0,w,h)
   for(let i=0;i<90;i++){
    const x=Rr()*w,y=Rr()*h,r=22+Rr()*64
-   const rough=Rr()<0.52
+   const rough=Rr()<0.55
    const g=ctx.createRadialGradient(x,y,2,x,y,r)
-   g.addColorStop(0,rough?'rgba(175,175,175,0.28)':'rgba(48,48,48,0.28)')
-   g.addColorStop(1,'rgba(114,114,114,0)')
+   g.addColorStop(0,rough?'rgba(218,218,218,0.26)':'rgba(122,122,122,0.24)')
+   g.addColorStop(1,'rgba(168,168,168,0)')
    ctx.fillStyle=g
    ctx.beginPath();ctx.arc(x,y,r,0,PI*2);ctx.fill()
   }
@@ -168,10 +169,10 @@ export function sharedMetalMaterial(){
   name:'Shared weathered forged metal',
   map,
   bumpMap,
-  bumpScale:0.009,
+  bumpScale:0.008,
   roughnessMap,
-  roughness:0.86,
-  metalness:0.76,
+  roughness:0.88,
+  metalness:0.62,
   vertexColors:true
  })
  metalMatCache.userData.shared=true
@@ -667,7 +668,7 @@ export function addCastBellParts(parts,{
  const g=new T.LatheGeometry(pts,segs,PI*0.5,PI*2)
  const pos=g.attributes.position,uv=g.attributes.uv
  const col=new Float32Array(pos.count*3)
- const cBody=new T.Color(bodyHex),cRim=new T.Color(rimHex),cInner=new T.Color(innerHex),cDark=new T.Color(0x0d100f)
+ const cBody=new T.Color(bodyHex),cRim=new T.Color(rimHex),cInner=new T.Color(innerHex),cCrack=new T.Color(0x28211a)
  const tmp=new T.Color()
 
  for(let i=0;i<pos.count;i++){
@@ -678,31 +679,30 @@ export function addCastBellParts(parts,{
   const isInner=ny>0.12&&ny<0.96&&r<expectedOutR*0.86
   if(isInner){
    tmp.copy(cInner)
-  }else if(ny>0.85){
-   const u=min(1,(ny-0.85)/0.10)
-   tmp.copy(cBody).lerp(cRim,0.48+0.52*u)
+  }else if(ny>0.84){
+   const u=min(1,(ny-0.84)/0.12)
+   tmp.copy(cBody).lerp(cRim,0.45+0.55*u)
   }else{
    const patina=0.5+0.5*sin(a*5+ny*4.2)*cos(a*3-ny*2.1)
-   tmp.copy(cBody).lerp(cRim,0.16+0.20*(1-patina))
+   tmp.copy(cBody).lerp(cRim,0.22+0.22*(1-patina))
   }
 
-  // Authentic recessed jagged V-notch casting crack running up from the flared sound-bow lip!
-  if(crack&&!isInner&&ny>0.34){
-   for(const sideA of [PI/2,-PI/2]){
-    // Lightning-like jagged casting fissure sweeping slightly across the skirt.
-    const t=max(0,(ny-0.34)/0.66)
-    const zig=0.085*sin(t*13.5)+0.042*cos(t*25.0)-0.06*(1-t)
+  // Fine hairline casting crack offset naturally off-center (no wide mirror-trough pinching normals!).
+  if(crack&&!isInner&&ny>0.46){
+   for(const sideA of [PI/2+0.34,-PI/2+0.28]){
+    const t=max(0,(ny-0.46)/0.54)
+    const zig=0.075*sin(t*11.5)+0.030*cos(t*21.0)-0.04*(1-t)
     const da=atan2(sin(a-(sideA+zig)),cos(a-(sideA+zig)))
-    // Wide enough to catch 2-3 adjacent columns cleanly at 64 segs (dAngle = 0.098 rad).
-    const halfW=0.048+0.056*t
+    const halfW=0.020+0.022*t
     const d=abs(da)
     if(d<halfW){
      const depth=1-d/halfW
-     const pull=1-0.085*depth*scale/max(0.18,r)
+     // Tiny subtle notch without kinking curved bell normals into dark reflection bands.
+     const pull=1-0.012*depth*scale/max(0.22,r)
      x*=pull;z*=pull
-     tmp.lerp(cDark,0.92*min(1,depth*1.35))
-    }else if(d<halfW*1.9){
-     tmp.multiplyScalar(0.82)
+     tmp.lerp(cCrack,0.78*min(1,depth*1.25))
+    }else if(d<halfW*1.8){
+     tmp.lerp(cRim,0.18) // faint bright bronze wear lip along the crack edge
     }
    }
   }

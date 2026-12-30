@@ -119,18 +119,33 @@ export function boiler(m,far,kit){
   }
  }
 
- // Cast-iron firebox surround frame, soot cavity & internal grate bars visible when door swings open.
+ // Cast-iron firebox surround frame with warm rust patina, edge-lit bevel flange & corner bolts.
  const fbBack=new T.BoxGeometry(1.16,1.02,0.11)
  fbBack.translate(0,yC-0.02,1.86)
- addPart(mParts,fbBack,sootIron)
- // Raised cast-iron firebox doorframe lip + corner bolts.
+ addPart(mParts,fbBack,0x342924)
+ // Raised weathered cast-iron firebox doorframe lip + brighter worn-rust edge highlight + 8 hex bolts!
  for(const [bx,by,bw,bh] of [
   [0,yC+0.47,1.22,0.10],[0,yC-0.51,1.22,0.10],
   [-0.56,yC-0.02,0.10,1.02],[0.56,yC-0.02,0.10,1.02]
  ]){
   const fbar=new T.BoxGeometry(bw,bh,0.09)
   fbar.translate(bx,by,1.91)
-  addPart(mParts,fbar,darkIron)
+  addPart(mParts,fbar,0x6e4736,(_,py)=>0.84+0.20*max(0,min(1,(py-(yC-0.55))/1.10)))
+ }
+ // Thin edge-lit cast flange bead catching sky/sun light around the firebox perimeter.
+ for(const [bx,by,bw,bh] of [
+  [0,yC+0.515,1.24,0.022],[0,yC-0.555,1.24,0.022],
+  [-0.605,yC-0.02,0.022,1.08],[0.605,yC-0.02,0.022,1.08]
+ ]){
+  const edge=new T.BoxGeometry(bw,bh,0.024)
+  edge.translate(bx,by,1.955)
+  addPart(mParts,edge,0xa47c62)
+ }
+ for(const bx of [-0.56,0.56])for(const by of [yC+0.46,yC,yC-0.48]){
+  const fbBolt=new T.CylinderGeometry(0.022,0.022,0.028,6)
+  fbBolt.rotateX(PI/2)
+  fbBolt.translate(bx,by,1.962)
+  addPart(mParts,fbBolt,0xb58662)
  }
  // Recessed ash-pit grate bars inside the mouth.
  for(let g=-3;g<=3;g++){
@@ -234,50 +249,77 @@ export function boiler(m,far,kit){
  ],{seed:419,detail:3,castShadow:false,name:'Boiler granite cradles'})
  host.add(boulders)
 
- // 4. Hinged cast-iron firebox door (1 merged moving mesh, shared metal PBR material).
+ // 4. Hinged rust-patinated & edge-lit cast-iron firebox door (1 merged moving mesh).
  const door=new T.Group()
  door.position.set(-0.46,yC-0.02,1.96)
  const dParts=[]
- // Main bevelled heavy cast-iron door leaf.
+ // Main bevelled heavy rust-patinated cast-iron door leaf (reads cleanly even in shade!).
  const dLeaf=new T.BoxGeometry(0.96,0.84,0.065)
  dLeaf.translate(0.46,0,0)
- addPart(dParts,dLeaf,0x343130)
- const dPanel=new T.BoxGeometry(0.82,0.70,0.04)
- dPanel.translate(0.46,0,0.036)
- addPart(dParts,dPanel,0x44403e)
- // 6 recessed slotted draft-damper louver bars.
- for(let j=0;j<6;j++){
-  const slot=new T.BoxGeometry(0.052,0.30,0.022)
-  slot.translate(0.21+0.096*j,-0.02,0.058)
-  addPart(dParts,slot,sootIron)
+ addPart(dParts,dLeaf,0x6e4a39,(_,py)=>0.86+0.20*max(0,min(1,(py+0.42)/0.84)))
+ // Worn metallic edge-light bevel frame around all four borders of the door leaf!
+ for(const [ex,ey,ew,eh] of [
+  [0.46,0.405,0.96,0.028],[0.46,-0.405,0.96,0.028],
+  [-0.005,0,0.028,0.84],[0.925,0,0.028,0.84]
+ ]){
+  const rim=new T.BoxGeometry(ew,eh,0.032)
+  rim.translate(ex,ey,0.028)
+  addPart(dParts,rim,0xa8846a)
  }
- // Pair of forged iron strap hinges with cylindrical knuckle barrels & rivets.
+ // Raised inner cast-iron firebox door panel with warm rust-oxide wash & worn top lip.
+ const dPanel=new T.BoxGeometry(0.80,0.68,0.038)
+ dPanel.translate(0.46,0,0.036)
+ addPart(dParts,dPanel,0x82553f,(px,py)=>0.84+0.18*max(0,min(1,(py+0.34)/0.68))+0.08*sin(px*11+py*9))
+ // Raised edge-lit louver-box bezel framing the 6 recessed draft-damper vents!
+ for(const [lx,ly,lw,lh] of [
+  [0.46,0.145,0.62,0.026],[0.46,-0.185,0.62,0.026],
+  [0.16,-0.02,0.026,0.34],[0.76,-0.02,0.026,0.34]
+ ]){
+  const lBezel=new T.BoxGeometry(lw,lh,0.028)
+  lBezel.translate(lx,ly,0.060)
+  addPart(dParts,lBezel,0xb28a6c)
+ }
+ // 6 dark recessed draft-damper louver slots with bright rust-worn slat ribs between them.
+ for(let j=0;j<6;j++){
+  const slot=new T.BoxGeometry(0.050,0.29,0.022)
+  slot.translate(0.22+0.096*j,-0.02,0.058)
+  addPart(dParts,slot,0x221b18)
+  if(j<5){
+   const rib=new T.BoxGeometry(0.030,0.29,0.026)
+   rib.translate(0.268+0.096*j,-0.02,0.062)
+   addPart(dParts,rib,0x9e7154)
+  }
+ }
+ // Pair of forged rust-patinated iron strap hinges with cylindrical knuckle barrels & bright rivets.
  for(const f of sides){
   const hy=f*0.26
-  const strap=new T.BoxGeometry(0.44,0.072,0.030)
-  strap.translate(0.20,hy,0.062)
-  addPart(dParts,strap,0x64402f)
-  const knuckle=new T.CylinderGeometry(0.046,0.046,0.165,12)
-  knuckle.translate(0,hy,0.038)
-  addPart(dParts,knuckle,darkIron)
+  const strap=new T.BoxGeometry(0.46,0.074,0.030)
+  strap.translate(0.21,hy,0.064)
+  addPart(dParts,strap,0x985b3b)
+  const knuckle=new T.CylinderGeometry(0.048,0.048,0.165,12)
+  knuckle.translate(0,hy,0.040)
+  addPart(dParts,knuckle,0x785d4d)
   for(const rx of [0.14,0.34]){
-   const hr=new T.SphereGeometry(0.017,6,5)
-   hr.translate(rx,hy,0.078)
-   addPart(dParts,hr,rivetCol)
+   const hr=new T.SphereGeometry(0.019,7,5)
+   hr.translate(rx,hy,0.080)
+   addPart(dParts,hr,0xc49c68)
   }
  }
  // Wrought-iron latch bar, catch keeper & turned dull-brass cool-touch handle.
- const latch=new T.BoxGeometry(0.50,0.064,0.034)
- latch.translate(0.86,0.0,0.072)
- addPart(dParts,latch,darkIron)
- const handleNeck=new T.CylinderGeometry(0.020,0.020,0.07,8)
+ const latch=new T.BoxGeometry(0.52,0.066,0.036)
+ latch.translate(0.86,0.0,0.074)
+ addPart(dParts,latch,0x8c705c)
+ const keeper=new T.BoxGeometry(0.07,0.14,0.052)
+ keeper.translate(0.95,0.0,0.064)
+ addPart(dParts,keeper,0xa6866c)
+ const handleNeck=new T.CylinderGeometry(0.022,0.022,0.07,8)
  handleNeck.rotateX(PI/2)
- handleNeck.translate(1.06,0.0,0.095)
- addPart(dParts,handleNeck,darkIron)
- const grip=new T.CylinderGeometry(0.038,0.032,0.18,12)
+ handleNeck.translate(1.06,0.0,0.096)
+ addPart(dParts,handleNeck,0x9c806a)
+ const grip=new T.CylinderGeometry(0.039,0.033,0.18,12)
  grip.rotateZ(PI/2)
- grip.translate(1.07,0.0,0.125)
- addPart(dParts,grip,dullBrass)
+ grip.translate(1.07,0.0,0.128)
+ addPart(dParts,grip,0xd0b264)
 
  const doorGeo=mergeParts(dParts)
  disposables.push(doorGeo)
