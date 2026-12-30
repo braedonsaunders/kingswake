@@ -185,7 +185,7 @@ export function tickMarches(world){
  tickLoot(world)
  const area=world.marches,{w}=area
  for(const p of world.active.values()){
-  if(p.travel&&!p.flight){
+  if(p.travel&&!p.flight&&!p.soar){
    const q=avatar(p),last=(area.steps??=new Map()).get(p.id)
    if(last&&distance(q,last)>.05)q.moving=w.time
    area.steps.set(p.id,{x:q.x,z:q.z});area.active.set(p.id,q)

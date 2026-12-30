@@ -3,7 +3,7 @@ import {Mason,sides,tau,iron,brass} from './portsMason.js'
 import {single,has} from './props.js'
 import {lathe,moulding,scale,wale,rail,hash} from './timbers.js'
 import {yard,oiled,dark,cream,tarred} from './shipwright.js'
-import {engineRoom} from './engineRoom.js'
+import {engineRoom,wheelhouse} from './engineRoom.js'
 import {reek} from './reek.js'
 import {loadOf,holdLimit} from '../shared/goods.js'
 // What the boats that work for a living carry besides sails: a hold with the lid
@@ -52,7 +52,8 @@ export function steamworks(root,b,k,[,paint,trim],deck,lights,tie){
  const {L,B,width,half}=k,{at,w,d}=k.h.house,hz=L*at,W=B*w,D=L*d,big=L>24,y=deck.deck(0,hz/half)-.02,tall=big?2.35:k.h.plant?2.08:1.95
  const top=y+tall,open=k.h.plant==='launch',screw=open||k.h.plant==='tug'
  const engine=k.h.plant&&engineRoom(root,b,k.h,y,top,paint,trim,yard(),tie)
- if(!engine){
+ if(!engine&&big)wheelhouse(b,0,hz,W,D,y,tall,0x354568)
+ else if(!engine){
  const painted=(x,py,z,a,b2,c,col=cream)=>b.box('hull',col,x,py,z,a,b2,c)
  // The boiler house: white boards, a door at each end, and a window for every
  // face that wants to look out.

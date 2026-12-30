@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {firstSpace,placementError} from '../shared/workshop.js'
 import {headroom} from '../shared/deckJump.js'
 import library from '../src/library.js'
-import {hulls,gunAt} from '../shared/navy.js'
+import {hulls,gunAt,muzzle,portX} from '../shared/navy.js'
 import {form,hullPlan,wayOut,lowerDeck,gunMount,shrouds,partners} from '../shared/hullDeck.js'
 import {chartTable,cabinOf,paceCabin,cabinBase,safeAboard,refitCabin} from '../shared/cabins.js'
 
@@ -106,7 +106,6 @@ test('A captain can add a weapons bench and keep an old locker when its wall mov
  assert.ok(hullPlan(ship.hull).free(q.x,q.z,q.y))
 })
 
-
 test('A chart table gives way to the owner’s own workshop',()=>{
  const ship={hull:'frigate'},b=cabinBase(ship),c=cabinOf(ship.hull)
  const t=chartTable(c,b.furniture)
@@ -142,4 +141,39 @@ test('The saloon steps lead up to the piano and down to the door again',()=>{
   paceCabin(hull,q,0,c.end-back-q.z,true,s)
   assert.ok(abs(q.y-c.floor-rise)<.001)
  }
+})
+
+test('The fleet flagship has stern windows too, although she is never sold',()=>{
+ for(const hull of Object.getOwnPropertyNames(hulls))assert.ok(cabinOf(hull).glass?.panes>=2,hull)
+})
+
+test('The new fittings leave the same nine hulls available as weapons workshops',()=>{
+ for(const hull of ['scow','trader','barge','longbarge','brig','crown','frigate','liner','packet']){
+  for(const kind of ['bench','gunsmith']){
+   const b=cabinBase({hull}),f={...firstSpace(b,kind,[]),id:148,rev:3}
+   assert.equal(placementError(b,f),'',hull)
+   const saved={hull,furniture:[...b.furniture,f]}
+   assert.equal(refitCabin(saved),saved)
+  }
+ }
+})
+
+test('Only the fleet three-decker adds a third tier of firing positions',()=>{
+ assert.ok(!Object.keys(hulls).includes('dreadnought'))
+ for(const hull of Object.getOwnPropertyNames(hulls)){
+  const h=hulls[hull]
+  assert.deepEqual(muzzle(h,'deck'),[0,h.H+1.45,-h.L*.395-.85])
+  for(const bank of ['left','right']){
+   const e=bank==='left'?-1:1
+   for(let i=0;i<h.guns+(h.lower||0);i++){
+    const z=gunAt(h,i),x=e*(h.lower?portX(h,z):h.B*.48)+.65*e
+    const y=hull==='dreadnought'&&i>=24?h.H-3.28:h.H+(i>=h.guns?-1.64:.68)
+    assert.deepEqual(muzzle(h,bank,i),[x,y,z],hull)
+   }
+  }
+ }
+ const h=hulls.dreadnought
+ assert.equal(h.guns+h.lower,36)
+ assert.equal(new Set([0,12,24].map(i=>muzzle(h,'left',i)[1])).size,3)
+ assert.ok(hullPlan('dreadnought').way(1))
 })
