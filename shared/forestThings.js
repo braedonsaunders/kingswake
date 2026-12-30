@@ -67,8 +67,11 @@ function shelves(a,i,j,out){
  const nx=dx/l*side,nz=dz/l*side,u=x-nx*side*d,v=z-nz*side*d
  if(shoreKind(c,u+nx*3,v+nz*3)>1||reserved(a,u,v,9))return
  const close=narrows(x,z)
- if(close)brokenBank(a,i,j,u,v,nx,nz,out)
  const at=t=>a.height(u+nx*t,v+nz*t)
+ // High faces already shed big slabs at their feet. On lesser banks
+ // leave occasional fans of split stone, seeded from the land side.
+ if(close)brokenBank(a,i,j,u,v,nx,nz,out,.8*narrows(u,v))
+ else if(side>0&&at(6)<5)brokenBank(a,i,j,u,v,nx,nz,out,.58)
  if(at(9)<3.7&&at(15)<5)return
  const ang=Math.atan2(nx,nz),dip=(bed.z*nx-bed.x*nz)/bed.y
  let last=0
@@ -147,9 +150,9 @@ export function fall(chart,i,j){
 }
 // Place the largest piece where an upright joint meets the water.
 // Leave space between falls. Chips lie close to their parent block.
-function brokenBank(a,i,j,u,v,nx,nz,out){
+function brokenBank(a,i,j,u,v,nx,nz,out,chance){
  const c=a.country,roll=k=>rng(i,j,300+k)
- if(roll(0)>.8*narrows(u,v)||shoreKind(c,u,v)!==0||a.height(u+6*nx,v+6*nz)<.5)return
+ if(roll(0)>chance||shoreKind(c,u,v)!==0||a.height(u+6*nx,v+6*nz)<.5)return
  let along=Infinity,joint
  for(const p of splits){
   const d=p.x*nz-p.z*nx
