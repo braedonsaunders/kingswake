@@ -262,6 +262,28 @@ export function battleEffects(scene,g,marks){
   }
  }
  const tatters=(x,y,z,ox,oz,n,force=1)=>{for(let i=0;i<n;i++)scraps.push({x:x+rnd()*2.6,y:y+rnd()*2.2,z:z+rnd()*2.6,vx:ox*3*random()+rnd()*7*force,vy:1+3.5*random(),vz:oz*3*random()+rnd()*7*force,a:random()*6,b:random()*6,c:random()*6,sa:rnd()*9,sb:rnd()*7,size:.16+.62*random()**2,long:random()<.3?.12:1,seed:random()*6,age:0,life:4+random()*4})}
+ // The tip touches first. Water spreads across the spar on both
+ // sides and the last of the froth settles in the hollow it leaves.
+ function fallenSpar(m,h,mark){
+  if(mark.crash!==m.mastAt){mark.crash=m.mastAt;mark.wet=0}
+  const age=g.w.time-m.mastAt,side=m.mastSide||(m.id%2?1:-1)
+  const [z,height]=h.masts[0],c=cos(m.yaw),s=sin(m.yaw)
+  const n=clamp(Math.ceil(height*.5),6,20)
+  while(mark.wet<n){
+   const i=mark.wet,u=1-(i+.5)/n
+   if(age<1.95+.57*(1-u)**2)break
+   mark.wet++
+   const seed=m.id+i*37,k=(.64+.51*u)*(.7+.6*hash(seed))
+   const p=offset(m,side*(h.B*.56+height*(.12+.74*u)),h.L*z+rnd()*.8)
+   puff(SMOKE,p.x,.27,p.z,0,.16,0,i%3?froth:mud,1.35*k,2+random(),{alpha:.6,grow:1.2,tall:.32})
+   for(const way of sides){
+    const v=way*(1.6+random()*2.7)*k-m.speed*.27,x=c*side-s*v,y=s*side+c*v
+    puff(WATER,p.x,.04,p.z,x,.7+1.3*random()*k,y,spray,.76*k,.78+random()*.32,{grow:1,tall:.28+.28*random(),alpha:.64,fall:5,drag:1.4})
+    puff(SMOKE,p.x,.25,p.z,x,1.7*k,y,white,.9*k,1.28,{grow:1.5,tall:.62,alpha:.48,fall:1.8,drag:1.4})
+    puff(WATER,p.x,.14,p.z,x*1.4,2+random()*3*k,y*1.4,spray,.09+.13*random(),.95,{grow:.5,tall:.8,alpha:.78,fall:10,drag:.6})
+   }
+  }
+ }
  // Shot in the lake: a column, a crown at its foot, and mist drifting off.
  const fountain=(x,z,k=1)=>{
   puff(WATER,x,.1,z,0,2.2*k,0,spray,1.05*k,1.15,{grow:1.5,tall:2.9,alpha:.96,fall:3,drag:1})
@@ -441,16 +463,7 @@ export function battleEffects(scene,g,marks){
   if(time-last>.065){
    for(const m of ships){
     const h=specs(m),mark=marks.get(m.id),lost=m.hp<=0&&m.lost&&mark?.gone
-    if(mark&&m.mastAt!=null&&mark.crash!==m.mastAt&&g.w.time-m.mastAt>=1.95){
-     mark.crash=m.mastAt
-     if(g.w.time-m.mastAt<2.3){
-      const [z,height]=h.masts[0],side=m.mastSide||(m.id%2?1:-1)
-      for(let i=0;i<5;i++){
-       const p=offset(m,side*(h.B*.54+height*(.25+.11*i)),h.L*z)
-       fountain(p.x,p.z,.54+i*.062)
-      }
-     }
-    }
+    if(mark&&m.mastAt!=null&&g.w.time-m.mastAt>=1.95&&g.w.time-m.mastAt<2.9)fallenSpar(m,h,mark)
     if(lost){
      if(lost>=21.2&&mark.plunge!==m.lost){
       mark.plunge=m.lost
