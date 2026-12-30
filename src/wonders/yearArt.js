@@ -121,11 +121,17 @@ export function cutIceMaps(){
    ctx.stroke()
   }
 
-  // Irregular granular snow cap along top border (y=0..0.20*h) with chipped frosty scallops.
-  for(let i=0;i<90;i++){
-   const sx=R()*w,sy=h*(0.06+R()*0.13),sr=4+R()*14
-   ctx.fillStyle=`rgba(232,239,244,${0.25+R()*0.38})`
-   ctx.beginPath();ctx.ellipse(sx,sy,sr*1.4,sr*0.65,0,0,PI*2);ctx.fill()
+  // Rich wind-packed granular snow cap across top border (y=0..0.20*h) matching real snow up close.
+  for(let i=0;i<420;i++){
+   const sx=R()*w,sy=h*R()*0.19,sr=2+R()*10
+   const cool=R()<0.48
+   ctx.fillStyle=cool?`rgba(182,198,210,${0.14+R()*0.22})`:`rgba(244,248,252,${0.22+R()*0.40})`
+   ctx.beginPath();ctx.ellipse(sx,sy,sr*1.4,sr*0.75,0,0,PI*2);ctx.fill()
+  }
+  for(let i=0;i<600;i++){
+   const sx=R()*w,sy=h*R()*0.18
+   ctx.fillStyle=R()<0.5?`rgba(255,255,255,${0.25+R()*0.35})`:`rgba(150,168,180,${0.14+R()*0.18})`
+   ctx.fillRect(sx,sy,1.5,1.5)
   }
  },{srgb:true})
 
@@ -744,7 +750,7 @@ export function makeFoldedPicnicBlanket(groundFn,cx,cz,w=2.55,d=2.05){
   const fold1=0.022*sin(lx*3.6+lz*2.1)*expEdge(u,v)
   const fold2=0.016*cos(lx*5.4-lz*3.9+0.8)*expEdge(u,v)
   const ridge=0.028*Math.exp(-((lx*0.7+lz*0.9-0.25)**2)*7.5)
-  let y=gy+0.026+fold1+fold2+ridge
+  let y=gy+0.048+fold1+fold2+ridge
 
   // Lift & gently curl the southeast corner (+u, +v) as if caught by a summit breeze!
   const cDist=max(0,(u+v-1.08)/0.92) // 0..1 inside the +X,+Z corner triangle
@@ -809,7 +815,7 @@ function expEdge(u,v){
  return 0.45+0.55*(1-min(1,e*e))
 }
 
-// ── 5. Real Woven Wicker Hamper with Ribbon Band & Bow (Parish Box Social) ──
+// ── 5. Real Woven Wicker Hamper with Checked Cloth Drape, Ribbon & Bow (Parish Box Social) ──
 let boxWickerGeoCache
 function boxWickerGeo(){
  if(boxWickerGeoCache)return boxWickerGeoCache
@@ -819,37 +825,131 @@ function boxWickerGeo(){
  return g
 }
 
+const ginghamCache=new Map()
+function ginghamClothMaps(accentHex=0x9c2c28){
+ const key=String(accentHex)
+ if(ginghamCache.has(key))return ginghamCache.get(key)
+ const c=new T.Color(accentHex)
+ const r=Math.round(c.r*255),g=Math.round(c.g*255),b=Math.round(c.b*255)
+ const map=makeCanvas(256,256,(ctx,w,h)=>{
+  // Warm unbleached cream linen base.
+  ctx.fillStyle="#efe6d3"
+  ctx.fillRect(0,0,w,h)
+  // Classic woven gingham checks (half-opacity intersecting warp & weft bands).
+  const step=32
+  ctx.fillStyle=`rgba(${r},${g},${b},0.46)`
+  for(let x=0;x<w;x+=step*2)ctx.fillRect(x,0,step,h)
+  for(let y=0;y<h;y+=step*2)ctx.fillRect(0,y,w,step)
+  // Subtle woven linen thread texture.
+  for(let y=0;y<h;y+=3){
+   ctx.fillStyle=y%6===0?"rgba(255,250,240,0.10)":"rgba(30,22,16,0.06)"
+   ctx.fillRect(0,y,w,1)
+  }
+  for(let x=0;x<w;x+=3){
+   ctx.fillStyle=x%6===0?"rgba(255,250,240,0.08)":"rgba(30,22,16,0.05)"
+   ctx.fillRect(x,0,1,h)
+  }
+ },{srgb:true,repeat:[2.2,2.2]})
+ const out={map}
+ ginghamCache.set(key,out)
+ return out
+}
+
+// Soft pleated gingham cloth tucked inside the wicker rim and hanging gracefully over the side & corner.
+function makeHamperClothDrapeGeo(scale=1){
+ // Parameterize a single folded cloth corner-napkin:
+ // u in [-1..+1] wraps around the front-left corner of the elliptical wicker rim,
+ // v in [0..1] starts tucked inside the top (v=0), crests cleanly over the woven rim (v=0.22),
+ // and hangs down the outside wall with gentle fabric pleats to a pointed napkin corner (v=1).
+ const segU=26,segV=14
+ const positions=[],uvs=[],indices=[]
+ for(let iv=0;iv<=segV;iv++){
+  const v=iv/segV
+  for(let iu=0;iu<=segU;iu++){
+   const u=(iu/segU)*2-1 // -1..+1
+   // Wrap angle around the side/front corner (from left-back side to front-right, leaving bow visible!).
+   const ang=0.95+u*1.08 // radians centered near front-left corner (+Z, -X)
+   const pleat=v>0.20 ? sin(u*PI*4.5)*(v-0.20)*0.011 : 0
+   const flare=v>0.22 ? (v-0.22)*0.018 : 0
+   let radX,radZ,y
+   if(v<0.22){
+    // Tucked smoothly over the top supper contents & cresting the woven rim lip.
+    const t=v/0.22
+    const rx=0.145+t*0.068
+    const rz=0.105+t*0.052
+    radX=rx;radZ=rz
+    y=0.202+sin(t*PI)*0.016
+   }else{
+    // Hanging gracefully down the outer wicker wall with a natural triangular napkin point at u=0.
+    const t=(v-0.22)/0.78
+    const hangLen=(0.135-0.065*u*u)*(1+0.08*sin(u*PI*3))
+    radX=0.213+flare+pleat
+    radZ=0.157+flare+pleat
+    y=0.204-t*hangLen
+   }
+   positions.push(cos(ang)*radX*scale,y*scale,sin(ang)*radZ*scale)
+   uvs.push(iu/segU,v)
+  }
+ }
+ const stride=segU+1
+ for(let iv=0;iv<segV;iv++){
+  for(let iu=0;iu<segU;iu++){
+   const a=iv*stride+iu,b=a+1,c=a+stride,d=c+1
+   indices.push(a,c,b,b,c,d)
+  }
+ }
+ const geo=new T.BufferGeometry()
+ geo.setAttribute("position",new T.Float32BufferAttribute(positions,3))
+ geo.setAttribute("uv",new T.Float32BufferAttribute(uvs,2))
+ geo.setIndex(indices)
+ geo.computeVertexNormals()
+ return geo
+}
+
 export function makeWovenHamper(ribbonHex=0xb82e2a,{scale=1}={}){
  const grp=new T.Group()
- const wickerMat=new T.MeshStandardMaterial({name:'Woven willow hamper',vertexColors:true,roughness:0.82,metalness:0.02})
+ const wickerMat=new T.MeshStandardMaterial({name:"Woven willow hamper",vertexColors:true,roughness:0.82,metalness:0.02})
  const mesh=new T.Mesh(boxWickerGeo(),wickerMat)
  mesh.scale.setScalar(scale)
  grp.add(mesh)
 
+ // Checked gingham cloth draped neatly over the woven rim and hanging down the side.
+ const clothMaps=ginghamClothMaps(ribbonHex)
+ const clothMat=new T.MeshStandardMaterial({
+  name:"Hamper checked cloth",
+  map:clothMaps.map,
+  roughness:0.90,
+  metalness:0.0,
+  side:T.DoubleSide
+ })
+ const clothGeo=makeHamperClothDrapeGeo(scale)
+ const clothMesh=new T.Mesh(clothGeo,clothMat)
+ grp.add(clothMesh)
+
  // Satin ribbon waist-band + twin bow loops + draped tails around the woven basket.
- const ribMat=new T.MeshStandardMaterial({name:'Hamper satin ribbon',color:ribbonHex,roughness:0.46,metalness:0.04,side:T.DoubleSide})
+ const ribMat=new T.MeshStandardMaterial({name:"Hamper satin ribbon",color:ribbonHex,roughness:0.46,metalness:0.04,side:T.DoubleSide})
  const rParts=[]
- const band=new T.CylinderGeometry(0.208*scale,0.202*scale,0.036*scale,22,1,true)
- band.scale(1,1,0.74)
+ const band=new T.CylinderGeometry(0.214*scale,0.208*scale,0.036*scale,22,1,true)
+ band.scale(1,1,0.75)
  band.translate(0,0.125*scale,0)
  rParts.push(ensureNonIndexedColored(band))
  band.dispose()
- // Bow loops & ribbon tails on the front face (+Z).
+ // Bow loops & ribbon tails on the front-right face (+Z) clear of the draped checked cloth.
  for(const side of [-1,1]){
-  const loop=new T.TorusGeometry(0.028*scale,0.008*scale,6,12)
-  loop.scale(1.3,0.72,0.5)
+  const loop=new T.TorusGeometry(0.029*scale,0.0085*scale,6,12)
+  loop.scale(1.32,0.74,0.52)
   loop.rotateZ(side*0.32)
-  loop.translate(side*0.036*scale,0.138*scale,0.156*scale)
+  loop.translate((0.035+side*0.036)*scale,0.138*scale,0.162*scale)
   rParts.push(ensureNonIndexedColored(loop))
   loop.dispose()
-  const tail=new T.PlaneGeometry(0.022*scale,0.088*scale)
+  const tail=new T.PlaneGeometry(0.022*scale,0.092*scale)
   tail.rotateZ(-side*0.24)
-  tail.translate(side*0.026*scale,0.086*scale,0.158*scale)
+  tail.translate((0.035+side*0.026)*scale,0.084*scale,0.164*scale)
   rParts.push(ensureNonIndexedColored(tail))
   tail.dispose()
  }
- const knot=new T.SphereGeometry(0.014*scale,8,8)
- knot.translate(0,0.132*scale,0.158*scale)
+ const knot=new T.SphereGeometry(0.015*scale,8,8)
+ knot.translate(0.035*scale,0.132*scale,0.164*scale)
  rParts.push(ensureNonIndexedColored(knot))
  knot.dispose()
  const ribGeo=mergeGeometries(rParts,false)
@@ -860,115 +960,435 @@ export function makeWovenHamper(ribbonHex=0xb82e2a,{scale=1}={}){
  return {
   group:grp,
   ribbonMat:ribMat,
-  dispose(){wickerMat.dispose();ribGeo.dispose();ribMat.dispose()}
+  clothMat,
+  setAccent(hex){
+   ribMat.color.setHex(hex)
+   const m=ginghamClothMaps(hex)
+   if(clothMat.map!==m.map){clothMat.map=m.map;clothMat.needsUpdate=true}
+  },
+  dispose(){wickerMat.dispose();clothGeo.dispose();clothMat.dispose();ribGeo.dispose();ribMat.dispose()}
+ }
+}
+
+// ── 5b. Brass Hanging Spring-Balance Scale with Enamel Dial & Live Weight Needle ──
+let scaleDialTexCache
+function springBalanceDialTexture(){
+ if(scaleDialTexCache)return scaleDialTexCache
+ scaleDialTexCache=makeCanvas(512,512,(ctx,w,h)=>{
+  const cx=w/2,cy=h/2,R=w*0.46
+  // Warm aged cream enamel dial face with subtle outer brass shadow ring.
+  const bg=ctx.createRadialGradient(cx,cy,R*0.15,cx,cy,R)
+  bg.addColorStop(0.00,"#f5eedc")
+  bg.addColorStop(0.80,"#e6dbc0")
+  bg.addColorStop(0.95,"#c8b58b")
+  bg.addColorStop(1.00,"#8d7546")
+  ctx.fillStyle=bg
+  ctx.beginPath();ctx.arc(cx,cy,R,0,PI*2);ctx.fill()
+
+  // Inner engraved hairline circle & brass-framed outer tick ring.
+  ctx.strokeStyle="#2a241b"
+  ctx.lineWidth=4
+  ctx.beginPath();ctx.arc(cx,cy,R*0.86,0,PI*2);ctx.stroke()
+  ctx.lineWidth=2
+  ctx.beginPath();ctx.arc(cx,cy,R*0.72,0,PI*2);ctx.stroke()
+
+  // Graduated 0-6 lb ticks spanning 300 degrees clockwise from top (12 o-clock = 0 lb).
+  const startA=-PI/2
+  const spanA=PI*1.666
+  for(let i=0;i<=30;i++){
+   const lb=i*0.2
+   const a=startA+(lb/6)*spanA
+   const major=i%5===0
+   const half=!major&&i%2===0
+   const rOut=R*0.86
+   const rIn=major?R*0.66:half?R*0.74:R*0.78
+   ctx.strokeStyle="#201c16"
+   ctx.lineWidth=major?6:half?3:2
+   ctx.beginPath()
+   ctx.moveTo(cx+cos(a)*rIn,cy+sin(a)*rIn)
+   ctx.lineTo(cx+cos(a)*rOut,cy+sin(a)*rOut)
+   ctx.stroke()
+   if(major){
+    const num=Math.round(lb)
+    const nr=R*0.50
+    ctx.fillStyle="#1c1812"
+    ctx.font="bold 44px Georgia, serif"
+    ctx.textAlign="center"
+    ctx.textBaseline="middle"
+    ctx.fillText(String(num),cx+cos(a)*nr,cy+sin(a)*nr+2)
+   }
+  }
+  ctx.fillStyle="#4a3d28"
+  ctx.font="bold 24px Georgia, serif"
+  ctx.textAlign="center"
+  ctx.fillText("LBS",cx,cy+R*0.30)
+  ctx.font="italic 17px Georgia, serif"
+  ctx.fillText("ST. ROCH",cx,cy-R*0.23)
+ },{srgb:true})
+ return scaleDialTexCache
+}
+
+// Authentic dull yellow-brown brass circular hanging spring balance (r = 0.12 m)
+// with turned brass bezel, baked-enamel 0-6 lb dial face on front & back, and
+// rotating blued-steel weight needles showing the hanging basket's live poundage!
+export function makeBrassSpringBalance(){
+ const grp=new T.Group()
+ const brassMat=makeDullBrassMaterial("Spring-balance dull brass")
+ const ironMat=new T.MeshStandardMaterial({name:"Spring-balance iron",color:0x2e3338,roughness:0.42,metalness:0.82})
+ const needleMat=new T.MeshStandardMaterial({name:"Spring-balance blued needle",color:0x1b2432,roughness:0.32,metalness:0.85})
+ const dialMat=new T.MeshStandardMaterial({
+  name:"Spring-balance enamel dial",
+  map:springBalanceDialTexture(),
+  roughness:0.36,
+  metalness:0.04
+ })
+ const disposables=[brassMat,ironMat,needleMat,dialMat]
+
+ // Brass housing parts: top ring, circular casing drum, front & back turned brass bezels, lower collar.
+ const bParts=[]
+ const topRing=new T.TorusGeometry(0.028,0.006,8,16)
+ topRing.translate(0,-0.026,0)
+ bParts.push(ensureNonIndexedColored(topRing))
+ topRing.dispose()
+
+ const topNeck=new T.CylinderGeometry(0.015,0.020,0.036,12)
+ topNeck.translate(0,-0.064,0)
+ bParts.push(ensureNonIndexedColored(topNeck))
+ topNeck.dispose()
+
+ const drum=new T.CylinderGeometry(0.122,0.122,0.046,28)
+ drum.rotateX(PI/2)
+ drum.translate(0,-0.195,0)
+ bParts.push(ensureNonIndexedColored(drum))
+ drum.dispose()
+
+ for(const side of [-1,1]){
+  const bezel=new T.TorusGeometry(0.118,0.012,10,28)
+  bezel.translate(0,-0.195,side*0.024)
+  bParts.push(ensureNonIndexedColored(bezel))
+  bezel.dispose()
+ }
+
+ const botCollar=new T.CylinderGeometry(0.022,0.016,0.044,12)
+ botCollar.translate(0,-0.330,0)
+ bParts.push(ensureNonIndexedColored(botCollar))
+ botCollar.dispose()
+
+ const brassGeo=mergeGeometries(bParts,false)
+ for(const p of bParts)p.dispose()
+ disposables.push(brassGeo)
+ grp.add(new T.Mesh(brassGeo,brassMat))
+
+ // Crisp circular enamel dial faces on both front (+Z) and back (-Z).
+ const dialGeo=new T.CircleGeometry(0.110,28)
+ disposables.push(dialGeo)
+ const frontDial=new T.Mesh(dialGeo,dialMat)
+ frontDial.position.set(0,-0.195,0.0255)
+ const backDial=new T.Mesh(dialGeo,dialMat)
+ backDial.position.set(0,-0.195,-0.0255)
+ backDial.rotation.y=PI
+ grp.add(frontDial,backDial)
+
+ // Rotating blued-steel weight pointer needles (front + back) with brass center cap!
+ const needleParts=[]
+ const blade=new T.BufferGeometry()
+ blade.setAttribute("position",new T.BufferAttribute(new Float32Array([
+  -0.0065,-0.022,0,   0.0065,-0.022,0,   0,0.094,0
+ ]),3))
+ blade.computeVertexNormals()
+ needleParts.push(ensureNonIndexedColored(blade))
+ blade.dispose()
+ const tail=new T.CircleGeometry(0.011,10)
+ tail.translate(0,-0.024,0)
+ needleParts.push(ensureNonIndexedColored(tail))
+ tail.dispose()
+ const needleGeo=mergeGeometries(needleParts,false)
+ for(const p of needleParts)p.dispose()
+ const bossGeo=new T.CylinderGeometry(0.011,0.013,0.008,12)
+ bossGeo.rotateX(PI/2)
+ disposables.push(needleGeo,bossGeo)
+
+ const frontNeedle=new T.Group()
+ frontNeedle.position.set(0,-0.195,0.0305)
+ frontNeedle.add(new T.Mesh(needleGeo,needleMat),new T.Mesh(bossGeo,brassMat))
+
+ const backNeedle=new T.Group()
+ backNeedle.position.set(0,-0.195,-0.0305)
+ backNeedle.rotation.y=PI
+ backNeedle.add(new T.Mesh(needleGeo,needleMat),new T.Mesh(bossGeo,brassMat))
+ grp.add(frontNeedle,backNeedle)
+
+ // Lower iron draw-rod & forged hook ring holding the hanging wicker hamper handle.
+ const iParts=[]
+ const rod=new T.CylinderGeometry(0.0065,0.0065,0.135,8)
+ rod.translate(0,-0.405,0)
+ iParts.push(ensureNonIndexedColored(rod))
+ rod.dispose()
+ const hook=new T.TorusGeometry(0.025,0.0055,6,14,PI*1.45)
+ hook.rotateZ(PI*0.78)
+ hook.translate(0,-0.485,0)
+ iParts.push(ensureNonIndexedColored(hook))
+ hook.dispose()
+ const ironGeo=mergeGeometries(iParts,false)
+ for(const p of iParts)p.dispose()
+ disposables.push(ironGeo)
+ grp.add(new T.Mesh(ironGeo,ironMat))
+
+ return {
+  group:grp,
+  setWeight(lb){
+   // 0 lb = top (angle 0), 6 lb = 300 degrees clockwise (-PI*1.666 around +Z).
+   const ang=-(max(0,min(6,lb))/6)*(PI*1.666)
+   frontNeedle.rotation.z=ang
+   backNeedle.rotation.z=ang
+  },
+  dispose(){for(const d of disposables)d.dispose()}
  }
 }
 
 // ── 6. Hand-Frozen Translucent Lake-Ice Lantern (Harrow Cove Promenade) ──
-// Cool pale frosted bucket ice shell with frozen air-bubble streaks and chipped
-// rim; warm amber candlelight radiates ONLY from the recessed core behind the ice!
+// Nearly colourless grey-blue frozen bucket lake ice with white air-bubble strata,
+// smooth uneven melted rim, glossy sculpted frozen drips clinging down the outside,
+// and a separate opaque inner tallow candle + bright glowing flame visible RIGHT
+// THROUGH the translucent cold ice wall (brightest near the flame, fading cleanly
+// to clear cold ice at the rim).
 let frostedLanternMapsCache
 export function frostedIceLanternMaps(){
  if(frostedLanternMapsCache)return frostedLanternMapsCache
  const R=rng(827)
- const map=makeCanvas(256,256,(ctx,w,h)=>{
-  // Top rim (y=0) = cold frosty snow-white ice; middle = cool grey-blue translucent ice; bottom = dark iced spruce collar.
+ const map=makeCanvas(512,512,(ctx,w,h)=>{
+  // Canvas y=0 is UV v=1 (cold clear uneven rim), y=h is UV v=0 (thicker frosted base).
   const g=ctx.createLinearGradient(0,0,0,h)
-  g.addColorStop(0.00,'#dde8ef')
-  g.addColorStop(0.16,'#b8ccd8')
-  g.addColorStop(0.55,'#9db6c4')
-  g.addColorStop(0.88,'#78919e')
-  g.addColorStop(1.00,'#4f636b')
+  g.addColorStop(0.00,"#e2ecf2") // cold clear frosty ice lip
+  g.addColorStop(0.16,"#bfd0da") // pale near-colourless grey-blue ice
+  g.addColorStop(0.48,"#96adb7") // cool lake-ice body with faint greenish slate
+  g.addColorStop(0.82,"#748d97") // thicker darker lower ice wall
+  g.addColorStop(1.00,"#58717b") // wet cold ice base
   ctx.fillStyle=g
   ctx.fillRect(0,0,w,h)
-  // Vertical frozen water-bucket air-bubble streaks & icy frost crystals.
-  for(let i=0;i<160;i++){
-   const x=R()*w,y=h*(0.06+R()*0.86),ry=4+R()*22,rx=1+R()*2.6
-   ctx.fillStyle=`rgba(232,242,248,${0.18+R()*0.36})`
-   ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,PI*2);ctx.fill()
+
+  // Horizontal trapped white air-bubble bands & elongated freeze-crystal streaks.
+  for(const [by,bh,al] of [[0.14,0.04,0.34],[0.38,0.05,0.28],[0.68,0.05,0.30]]){
+   for(let i=0;i<160;i++){
+    const x=R()*w,y=h*(by+(R()-0.5)*bh*2),rx=1+R()*2.4,ry=3+R()*11
+    ctx.fillStyle=`rgba(240,248,252,${al*(0.35+R()*0.8)})`
+    ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,PI*2);ctx.fill()
+   }
   }
-  // Subtle frozen crack lines.
-  for(let i=0;i<14;i++){
-   let x=R()*w,y=h*(0.15+R()*0.65)
-   ctx.strokeStyle='rgba(235,245,250,0.28)'
-   ctx.lineWidth=0.8
+  // Delicate vertical frozen water-drip streaks & crystalline micro-fractures.
+  for(let i=0;i<54;i++){
+   let x=R()*w,y=h*(0.03+R()*0.65)
+   ctx.strokeStyle=`rgba(236,246,252,${0.18+R()*0.24})`
+   ctx.lineWidth=0.7+R()*0.9
    ctx.beginPath();ctx.moveTo(x,y)
-   for(let s=0;s<3;s++){x+=(R()-0.5)*24;y+=(R()-0.4)*18;ctx.lineTo(x,y)}
+   for(let s=0;s<3;s++){x+=(R()-0.5)*14;y+=12+R()*28;ctx.lineTo(x,y)}
    ctx.stroke()
   }
  },{srgb:true})
 
- // Emissive map: warm glowing candle heart strictly concentrated in the middle interior!
- // Top rim & thick base stay cold dark blue-white ice, never neon orange plastic!
- const emissiveMap=makeCanvas(256,256,(ctx,w,h)=>{
-  ctx.fillStyle='#000000'
-  ctx.fillRect(0,0,w,h)
-  const g=ctx.createLinearGradient(0,h*0.14,0,h*0.88)
-  g.addColorStop(0.00,'#060402')
-  g.addColorStop(0.24,'#6e3a10')
-  g.addColorStop(0.52,'#e89430')
-  g.addColorStop(0.76,'#7a3c0e')
-  g.addColorStop(1.00,'#080502')
+ // Emissive map: warm candle-scatter brightest right beside the inner flame (y=0.48..0.72),
+ // fading smoothly to ZERO (#000000 -> pure cold clear grey-blue ice!) across the upper
+ // wall, uneven rim, and frozen drips (y=0.00..0.28).
+ const emissiveMap=makeCanvas(512,512,(ctx,w,h)=>{
+  const g=ctx.createLinearGradient(0,0,0,h)
+  g.addColorStop(0.00,"#000000") // cold clear ice rim & frozen drips (zero orange!)
+  g.addColorStop(0.24,"#000000") // cold upper wall
+  g.addColorStop(0.37,"#381502") // gentle warm scatter fading upward
+  g.addColorStop(0.52,"#e88422") // warm golden-amber glow around flame
+  g.addColorStop(0.64,"#ffbe4d") // brightest honey-gold heart right beside flame
+  g.addColorStop(0.79,"#9e4309") // dimmer thicker lower wall
+  g.addColorStop(0.94,"#1c0801") // cold frosted base
+  g.addColorStop(1.00,"#000000")
   ctx.fillStyle=g
   ctx.fillRect(0,0,w,h)
-  // Modulate glow slightly by internal ice-thickness / bubble clouds.
-  for(let i=0;i<90;i++){
-   const x=R()*w,y=h*(0.24+R()*0.52),r=4+R()*16
-   ctx.fillStyle=R()<0.55?'rgba(0,0,0,0.26)':'rgba(255,210,120,0.18)'
-   ctx.beginPath();ctx.ellipse(x,y,r*0.6,r*1.2,0,0,PI*2);ctx.fill()
+  // Vertical frozen drip thickness & trapped bubble shadows refracting the candle light.
+  for(let i=0;i<150;i++){
+   const x=R()*w,y=h*(0.36+R()*0.50),rx=3+R()*12,ry=8+R()*28
+   ctx.fillStyle=R()<0.58?"rgba(0,0,0,0.28)":"rgba(255,216,130,0.16)"
+   ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,PI*2);ctx.fill()
   }
  },{srgb:true})
 
- const bumpMap=makeCanvas(256,256,(ctx,w,h)=>{
-  ctx.fillStyle='#808080'
+ const bumpMap=makeCanvas(512,512,(ctx,w,h)=>{
+  ctx.fillStyle="#808080"
   ctx.fillRect(0,0,w,h)
-  for(let i=0;i<220;i++){
-   const x=R()*w,y=R()*h,r=1.5+R()*6,v=Math.round(80+R()*95)
-   ctx.fillStyle=`rgba(${v},${v},${v},0.35)`
-   ctx.beginPath();ctx.ellipse(x,y,r*0.5,r*1.4,0,0,PI*2);ctx.fill()
+  // Smooth vertical frozen melt-drip ridges & subtle trapped-bubble dimples.
+  for(let i=0;i<260;i++){
+   const x=R()*w,y=R()*h,rx=2+R()*6,ry=8+R()*32,v=Math.round(92+R()*72)
+   ctx.fillStyle=`rgba(${v},${v},${v},0.32)`
+   ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,PI*2);ctx.fill()
   }
  },{srgb:false})
 
- frostedLanternMapsCache={map,emissiveMap,bumpMap}
+ const roughnessMap=makeCanvas(512,512,(ctx,w,h)=>{
+  // Glassy wet frozen ice (roughness ~0.18-0.36) with slightly frostier bubble strata.
+  ctx.fillStyle="#343434"
+  ctx.fillRect(0,0,w,h)
+  for(const [by,bh] of [[0.14,0.05],[0.38,0.06],[0.68,0.06]]){
+   const fg=ctx.createLinearGradient(0,h*(by-bh),0,h*(by+bh))
+   fg.addColorStop(0,"rgba(115,115,115,0)")
+   fg.addColorStop(0.5,"rgba(115,115,115,0.55)")
+   fg.addColorStop(1,"rgba(115,115,115,0)")
+   ctx.fillStyle=fg
+   ctx.fillRect(0,h*(by-bh),w,h*bh*2)
+  }
+ },{srgb:false})
+
+ frostedLanternMapsCache={map,emissiveMap,bumpMap,roughnessMap}
  return frostedLanternMapsCache
 }
 
-// Hand-frozen bucket ice-lantern shell (hollow slightly tapered thick ice wall
-// with organic wavy melted/chipped rim and inner candle glow depth).
+// Smooth 32-segment hollow hand-frozen bucket lake-ice shell with organic uneven
+// melted rim and glossy rounded frozen drip beads clinging down the outside.
+// Normals are computed WHILE INDEXED so the ice keeps silky glassy highlights!
 let frostedLanternGeoCache
 export function frostedIceLanternGeo(){
  if(frostedLanternGeoCache)return frostedLanternGeoCache
- // Lathe profile of a hollow frozen bucket-shell (outer wall -> wavy icy rim -> inner hollow cavity).
+ const parts=[]
+
+ // 1. Smooth hollow frozen bucket shell (thicker frosty base, thinner uneven melted rim).
  const pts=[
   new T.Vector2(0.001,0.00),
-  new T.Vector2(0.165,0.00),
-  new T.Vector2(0.185,0.12),
-  new T.Vector2(0.195,0.28),
-  new T.Vector2(0.188,0.38),
-  new T.Vector2(0.162,0.40), // frosty rounded upper lip
-  new T.Vector2(0.135,0.37),
-  new T.Vector2(0.122,0.16), // inner candle hollow
-  new T.Vector2(0.080,0.08),
-  new T.Vector2(0.001,0.08)
+  new T.Vector2(0.158,0.00),
+  new T.Vector2(0.172,0.05),
+  new T.Vector2(0.180,0.14),
+  new T.Vector2(0.184,0.24),
+  new T.Vector2(0.178,0.34),
+  new T.Vector2(0.166,0.385),
+  new T.Vector2(0.152,0.392), // smooth rounded melted rim crest
+  new T.Vector2(0.138,0.372),
+  new T.Vector2(0.132,0.26),
+  new T.Vector2(0.124,0.13),
+  new T.Vector2(0.098,0.068),
+  new T.Vector2(0.001,0.062)
  ]
- const g=new T.LatheGeometry(pts,14)
- const pos=g.attributes.position,uv=g.attributes.uv
+ const shell=new T.LatheGeometry(pts,32)
+ const pos=shell.attributes.position,uv=shell.attributes.uv
  const col=new Float32Array(pos.count*3)
  for(let i=0;i<pos.count;i++){
   let x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i)
   const a=Math.atan2(z,x),r=Math.hypot(x,z)
-  // Irregular frozen melt-lip at top & slight hand-frozen bucket organic irregularity.
-  if(y>0.30)y+=0.016*sin(a*3+0.5)+0.009*cos(a*5-0.8)
-  const bump=1+0.035*sin(a*4+y*9)
-  pos.setXYZ(i,x*bump,y,z*bump)
-  uv.setXY(i,(a/PI+1)*0.5,max(0.01,min(0.99,y/0.41)))
-  // Inner hollow catches warmer light; outer frosted rim stays crisp pale ice.
-  const inner=r<0.132&&y>0.07&&y<0.36
-  col[i*3]=inner?1.0:0.92;col[i*3+1]=inner?0.96:0.96;col[i*3+2]=inner?0.88:1.0
+  // Graceful natural uneven melted rim (low warm-air saddle on one side + gentle waves).
+  if(y>0.24){
+   const u=max(0,min(1,(y-0.24)/0.16))
+   const wave=0.024*sin(a*2+0.6)+0.015*cos(a*3-0.8)+0.008*sin(a*5+1.1)
+   y+=wave*u*u
+  }
+  // Subtle organic hand-frozen wall thickness undulation (never faceted spikes).
+  const wallBump=1+0.028*sin(a*3+y*7.5)+0.016*cos(a*5-y*5.5)
+  pos.setXYZ(i,x*wallBump,y,z*wallBump)
+  // Map height cleanly across v = 0.0..1.0 (base v=0, uneven rim v=0.98).
+  const v=max(0.01,min(0.99,y/0.415))
+  uv.setXY(i,(a/PI+1)*0.5,v)
+  const inner=r<0.136&&y>0.06&&y<0.34
+  col[i*3]=inner?1.0:0.95;col[i*3+1]=inner?0.98:0.98;col[i*3+2]=inner?0.94:1.0
  }
- g.setAttribute('color',new T.BufferAttribute(col,3))
- g.computeVertexNormals()
- g.userData.shared=true
- frostedLanternGeoCache=g
- return g
+ shell.setAttribute("color",new T.BufferAttribute(col,3))
+ shell.computeVertexNormals() // Smooth curved normals BEFORE toNonIndexed!
+ parts.push(ensureNonIndexedColored(shell))
+ shell.dispose()
+
+ // 2. Fourteen smooth glossy rounded frozen drip beads hugging the outside rim & upper wall.
+ const R=rng(839)
+ for(let d=0;d<14;d++){
+  const a=d*(PI*2/14)+(R()-0.5)*0.22
+  const dripLen=0.055+R()*0.115
+  const dripR=0.009+R()*0.007
+  const rimWave=0.024*sin(a*2+0.6)+0.015*cos(a*3-0.8)+0.008*sin(a*5+1.1)
+  const topY=0.372+rimWave*0.85
+  const rOut=0.175*(1+0.028*sin(a*3+topY*7.5)+0.016*cos(a*5-topY*5.5))
+  // Rounded glossy icicle teardrop profile (bulbous frozen bead at bottom, blended into rim at top).
+  const dPts=[
+   new T.Vector2(0.001,0.0),
+   new T.Vector2(dripR*0.72,dripLen*0.07),
+   new T.Vector2(dripR*0.95,dripLen*0.18),
+   new T.Vector2(dripR*0.82,dripLen*0.42),
+   new T.Vector2(dripR*0.76,dripLen*0.75),
+   new T.Vector2(dripR*0.92,dripLen*0.95),
+   new T.Vector2(0.001,dripLen)
+  ]
+  const drip=new T.LatheGeometry(dPts,10)
+  drip.scale(1.0,1.0,0.62) // flattened against the outer ice wall
+  drip.rotateY(-a+PI/2)
+  drip.translate(cos(a)*rOut,topY-dripLen,sin(a)*rOut)
+  drip.computeVertexNormals() // Smooth glassy drip normals BEFORE toNonIndexed!
+  const dNon=ensureNonIndexedColored(drip,0xe4f0f6)
+  const duv=dNon.attributes.uv
+  // Map drips strictly into cold clear upper-ice UV band (v = 0.84..0.96 -> zero orange glow!).
+  for(let k=0;k<duv.count;k++)duv.setXY(k,0.5,0.88)
+  parts.push(dNon)
+  drip.dispose()
+ }
+
+ // Do NOT call merged.computeVertexNormals() on non-indexed geometry (would flatten curved ice!).
+ const merged=mergeGeometries(parts,false)
+ for(const p of parts)p.dispose()
+ merged.userData.shared=true
+ frostedLanternGeoCache=merged
+ return merged
+}
+
+// Separate opaque inner ivory tallow candle + wick + bright glowing teardrop flame
+// rendered BEFORE the translucent lake-ice shell so the real warm flame shines clearly
+// right through the frosted ice wall and is directly visible inside the hollow cavity!
+let lanternCoreGeoCache
+export function iceLanternCoreGeo(){
+ if(lanternCoreGeoCache)return lanternCoreGeoCache
+ const parts=[]
+
+ // 1. Cream tallow candle stub sitting on the inner ice floor (y = 0.062..0.168),
+ // vertex-shaded warm amber-ivory at the melted top pool down to shaded cream at base.
+ const wax=new T.CylinderGeometry(0.031,0.035,0.106,14)
+ wax.translate(0,0.115,0)
+ wax.computeVertexNormals()
+ const waxNon=ensureNonIndexedColored(wax,0xffffff,(_,py)=>{
+  const u=max(0,min(1,(py-0.062)/0.106))
+  return 0.45+0.55*u
+ })
+ // Tint wax warm cream-amber (brighter golden wax glow right beneath the flame).
+ const wc=waxNon.attributes.color,wp=waxNon.attributes.position
+ for(let i=0;i<wp.count;i++){
+  const u=max(0,min(1,(wp.getY(i)-0.062)/0.106))
+  wc.setXYZ(i, 0.56+0.44*u, 0.44+0.44*u, 0.30+0.26*u)
+ }
+ parts.push(waxNon)
+ wax.dispose()
+
+ // 2. Tiny charred cotton wick rising out of the melted wax pool.
+ const wick=new T.CylinderGeometry(0.0028,0.0032,0.016,6)
+ wick.translate(0,0.172,0)
+ wick.computeVertexNormals()
+ parts.push(ensureNonIndexedColored(wick,0x2a1b10))
+ wick.dispose()
+
+ // 3. Sculpted glowing candle flame teardrop (y = 0.174..0.282, centered right in the lantern belly!).
+ // Vertex-colored incandescent white-gold heart -> bright honey yellow -> warm orange flame tip.
+ const flPts=[
+  new T.Vector2(0.001,0.174),
+  new T.Vector2(0.015,0.184),
+  new T.Vector2(0.025,0.206),
+  new T.Vector2(0.022,0.236),
+  new T.Vector2(0.012,0.264),
+  new T.Vector2(0.001,0.284)
+ ]
+ const flame=new T.LatheGeometry(flPts,14)
+ flame.computeVertexNormals()
+ const flNon=ensureNonIndexedColored(flame,0xffffff)
+ const fc=flNon.attributes.color,fp=flNon.attributes.position
+ for(let i=0;i<fp.count;i++){
+  const u=max(0,min(1,(fp.getY(i)-0.174)/0.110))
+  // Base blue-white wick glow -> incandescent cream-white core -> golden orange tip.
+  const r=1.0
+  const g=u<0.45 ? 0.92+0.07*(1-abs(u-0.25)*3) : max(0.42, 0.96-(u-0.45)*0.98)
+  const b=u<0.35 ? 0.72+0.24*(1-u/0.35) : max(0.08, 0.70-(u-0.35)*1.05)
+  fc.setXYZ(i,r,g,b)
+ }
+ parts.push(flNon)
+ flame.dispose()
+
+ const merged=mergeGeometries(parts,false)
+ for(const p of parts)p.dispose()
+ merged.userData.shared=true
+ lanternCoreGeoCache=merged
+ return merged
 }

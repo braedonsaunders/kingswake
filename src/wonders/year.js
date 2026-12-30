@@ -9,7 +9,7 @@ import {
  cutIceMaps,cutIceBlockGeo,cutIceBankGeo,makeStaticCutIceMaterial,
  lowbushBlueberryGeo,roundBerryClusterGeo,
  makeDullBrassMaterial,makeTinBerryPail,makeSteelyardRig,makeFoldedPicnicBlanket,
- makeWovenHamper,frostedIceLanternMaps,frostedIceLanternGeo
+ makeWovenHamper,makeBrassSpringBalance,frostedIceLanternMaps,frostedIceLanternGeo,iceLanternCoreGeo
 } from './yearArt.js'
 
 const {cos,sin,atan2,PI,max,min,abs}=Math
@@ -718,7 +718,6 @@ function makeIceMaterial(clock){
   transparent:true,
   opacity:.93
  })
- // WebGL vertex shader (kept cleanly separate from WebGPU TSL below)
  const now=uniform(clock.value)
  material.kw={key:'ice-cakes-real',clock:now,place:({position:p})=>{
   const seed=float(instanceIndex).mul(17.31).add(2.1).sin().mul(43758.5).fract().mul(6.28318)
@@ -806,8 +805,8 @@ export function iceHarvest(kit,pr){
  }
  for(const dz of [-.75,0,.75])b.box('oak',spruce,sx,.40,sz+dz,1.04,.07,.16,.85)
  b.box('oak',spruce,sx,.47,sz,1.02,.05,1.88,.85)
- b.tube('plain',rope,[[sx-.44,.47,sz-.42],[sx-.43,.92,sz-.42],[sx+.43,.92,sz-.42],[sx+.44,.47,sz-.42]],.016,6)
- b.tube('plain',rope,[[sx-.42,.47,sz+.44],[sx-.40,.90,sz+.44],[sx+.42,.90,sz+.44],[sx+.44,.47,sz+.44]],.016,6)
+ b.tube('plain',rope,[[sx-.45,.47,sz-.42],[sx-.44,.94,sz-.42],[sx,.965,sz-.42],[sx+.44,.94,sz-.42],[sx+.45,.47,sz-.42]],.015,6)
+ b.tube('plain',rope,[[sx-.43,.47,sz+.44],[sx-.41,.92,sz+.44],[sx,.945,sz+.44],[sx+.42,.92,sz+.44],[sx+.44,.47,sz+.44]],.015,6)
  // Leaning iron-tipped pike-poles & coiled haul line.
  b.tube('oak',spruce,[[1.55,.26,1.15],[1.84,2.55,.78]],.026,6)
  b.tube('oak',spruce,[[1.64,.26,1.35],[1.90,2.52,.98]],.026,6)
@@ -981,7 +980,6 @@ export function iceHarvest(kit,pr){
 // woven-wool tartan blanket with lifted corner & bent grass.
 function makeBerryMaterial(clock){
  const material=new T.MeshStandardMaterial({name:'Lowbush blueberries',vertexColors:true,roughness:.52,metalness:.04})
- // WebGL vertex shader (kept cleanly separate from WebGPU TSL below)
  const now=uniform(clock.value)
  material.kw={key:'summit-berries-round',clock:now,place:({position:p})=>{
   const seed=float(instanceIndex).mul(29.17).add(5.3).sin().mul(43758.5).fract().mul(6.28318)
@@ -994,7 +992,6 @@ function makeBerryMaterial(clock){
 
 function makeBushMaterial(clock){
  const material=new T.MeshStandardMaterial({name:'Lowbush blueberry twigs',vertexColors:true,roughness:.76,metalness:.02,side:T.DoubleSide})
- // WebGL vertex shader (kept cleanly separate from WebGPU TSL below)
  const now=uniform(clock.value)
  material.kw={key:'summit-berry-bushes',clock:now,place:({position:p})=>{
   const seed=float(instanceIndex).mul(19.73).add(1.9).sin().mul(43758.5).fract().mul(6.28318)
@@ -1029,7 +1026,7 @@ export function berryPicnic(kit,pr){
  const pails=[]
  for(const [idx,[px,pz,sc]] of [[.92,-3.46,1.0],[-.86,-2.78,.94]].entries()){
   const wp=b.point(px,0,pz)
-  const py=kit.ground(wp[0],wp[2])+.032
+  const py=kit.ground(wp[0],wp[2])+.052
   const pail=makeTinBerryPail({scale:sc,seed:11+idx*17,hanging:false})
   pail.group.position.set(wp[0],py,wp[2])
   pail.group.rotation.y=(pr.a||0)+idx*1.1+.3
@@ -1044,7 +1041,7 @@ export function berryPicnic(kit,pr){
   b.facets('stone',stone,bx+fx*1.16,.04,bz+fz*.90,.11,.06,.09,7)
  }
  for(const [px,pz] of [[-.52,-3.42],[.48,-2.88],[.08,-3.56]]){
-  b.round('plain',0xe5e0d4,px,.045,pz,.14,.018,.13,12)
+  b.round('plain',0xe5e0d4,px,.086,pz,.14,.018,.13,12)
  }
 
  // Tripod-hung blackened copper blueberry jam-kettle over picnic-fire (-2.4, -2.6).
@@ -1290,7 +1287,6 @@ function pennantShape(){
 function makePennantMaterial(clock){
  const material=new T.MeshStandardMaterial({name:'Box social bunting',vertexColors:true,roughness:.84,metalness:0,side:T.DoubleSide})
  skin(material,'hessian',{unit:.6,tone:[.92,.90,.86],own:.1,bump:.55,rough:.88})
- // WebGL vertex shader (kept cleanly separate from WebGPU TSL below)
  const now=uniform(clock.value)
  material.kw={key:'box-social-bunting',clock:now,place:({position:p})=>{
   const seed=float(instanceIndex).mul(41.7).add(3.1).sin().mul(43758.5).fract().mul(6.28318)
@@ -1387,31 +1383,17 @@ export function boxSocial(kit,pr){
  b.box('lime',white,gx+.48,gy-.04,gz,.56,1.02,.52)
  b.box('oak',cedar,gx+.48,gy+.98,gz,.62,.06,.58,.85)
 
- // Animated hanging woven-willow hamper + dull yellow-brown brass spring-balance scale!
+ // Animated hanging woven-willow hamper (with checked cloth & bow) + circular dull-brass
+ // spring-balance scale with baked-enamel 0-6 lb dial and live blued-steel weight needle!
  const hookPt=b.point(gx-.82,gy+2.14,gz)
  const hanger=new T.Group()
  hanger.position.set(hookPt[0],hookPt[1],hookPt[2])
  hanger.rotation.y=pr.a||0
- const scaleBrassMat=makeDullBrassMaterial('Spring-balance dull brass')
- const scaleIronMat=new T.MeshStandardMaterial({name:'Spring-balance iron',color:0x393c40,roughness:.46,metalness:.78})
- const cylGeo=new T.CylinderGeometry(.032,.032,.26,12)
- cylGeo.translate(0,-.15,0)
- const slotGeo=new T.BoxGeometry(.012,.18,.012)
- slotGeo.translate(0,-.15,.030)
- const rodGeo=new T.CylinderGeometry(.006,.006,.24,8)
- rodGeo.translate(0,-.36,0)
- const hookRing=new T.TorusGeometry(.024,.005,6,12)
- hookRing.translate(0,-.48,0)
- disposables.push(scaleBrassMat,scaleIronMat,cylGeo,slotGeo,rodGeo,hookRing)
- hanger.add(
-  new T.Mesh(cylGeo,scaleBrassMat),
-  new T.Mesh(slotGeo,scaleIronMat),
-  new T.Mesh(rodGeo,scaleIronMat),
-  new T.Mesh(hookRing,scaleIronMat)
- )
+ const springScale=makeBrassSpringBalance()
+ hanger.add(springScale.group)
  // Real woven willow hamper suspended cleanly from the scale hook (hoop top at y = 0.43 * 1.15 = 0.495).
  const hangHamper=makeWovenHamper(0x9c2c28,{scale:1.15})
- hangHamper.group.position.set(0,-.975,0)
+ hangHamper.group.position.set(0,-.985,0)
  hanger.add(hangHamper.group)
  hanger.visible=false
  kit.root.add(hanger)
@@ -1450,7 +1432,7 @@ export function boxSocial(kit,pr){
   pennants.removeFromParent();pennants.dispose();pMat.dispose()
   socialGroup.removeFromParent();hanger.removeFromParent()
   for(const th of tableHampers)th.dispose()
-  hangHamper.dispose()
+  hangHamper.dispose();springScale.dispose()
   for(const d of disposables)d.dispose()
  }
 
@@ -1477,9 +1459,10 @@ export function boxSocial(kit,pr){
   hanger.visible=true
 
   const auct=boxAuction(wt)
-  hangHamper.ribbonMat.color.setHex(auct.ribbon.hex)
+  hangHamper.setAccent(auct.ribbon.hex)
 
   const weightBob=auct.tier==='heavy'?.016*sin(t*1.5):.028*sin(t*3.1)
+  springScale.setWeight(auct.lb+weightBob*4.5)
   hanger.position.set(hookPt[0],hookPt[1]-auct.sag+weightBob,hookPt[2])
   const swayRate=auct.tier==='heavy'?1.2:auct.tier==='fair'?1.8:2.6
   const swayAmp=auct.tier==='heavy'?.045:.09
@@ -1502,33 +1485,52 @@ export function boxSocial(kit,pr){
 }
 
 // ── First-Ice Lantern Promenade (harrow-cove, days 134-141) ──
-// Hand-frozen hollow bucket ice-lantern shells (pale icy-white frosted walls
-// with air-bubble streaks, chipped rim, and warm amber candle glow concentrated
-// inside the hollow core via emissiveMap) drawn in one InstancedMesh flanking
-// the jetty approach, cove crescent, and outer singing black-ice sheet.
+// Hand-frozen hollow bucket lake-ice lanterns (pale grey-blue frosted walls with
+// air-bubble streaks, uneven melted rim, glossy frozen drips, and a real warm
+// flickering candle flame burning INSIDE the translucent shell) flanking the
+// boardwalk approach, cove crescent, featured stations, and black-ice rim.
 function makeIceLanternMaterial(clock){
  const maps=frostedIceLanternMaps()
  const material=new T.MeshStandardMaterial({
-  name:'Frozen cove ice-lanterns',
+  name:"Frozen cove ice-lanterns",
   vertexColors:true,
   map:maps.map,
   emissiveMap:maps.emissiveMap,
   bumpMap:maps.bumpMap,
-  bumpScale:.012,
-  roughness:.30,
-  metalness:.05,
-  emissive:new T.Color(0xffa43c),
-  emissiveIntensity:1.15,
+  bumpScale:.008,
+  roughness:.24,
+  roughnessMap:maps.roughnessMap,
+  metalness:.04,
+  emissive:new T.Color(0xff9d32),
+  emissiveIntensity:1.10,
   transparent:true,
-  opacity:.92
+  opacity:.64,
+  depthWrite:false,
+  side:T.DoubleSide
  })
- // WebGL vertex shader (kept cleanly separate from WebGPU TSL below)
  const now=uniform(clock.value)
- material.kw={key:'cove-ice-lanterns-frosted',clock:now,place:({position:p})=>{
+ material.kw={key:"cove-ice-lanterns-frosted-v2",clock:now,place:({position:p})=>{
   const seed=float(instanceIndex).mul(37.3).add(7.1).sin().mul(43758.5).fract().mul(6.28318)
-  const tip=smoothstep(float(.08),float(.40),p.y)
-  const dy=now.mul(3.6).add(seed).sin().mul(.008).mul(tip)
+  const tip=smoothstep(float(.12),float(.40),p.y)
+  const dy=now.mul(3.2).add(seed).sin().mul(.004).mul(tip)
   return p.add(vec3(0,dy,0))
+ }}
+ return {material,gpuClock:now}
+}
+
+function makeIceLanternCoreMaterial(clock){
+ const material=new T.MeshBasicMaterial({
+  name:"Ice lantern inner candles & flames",
+  vertexColors:true
+ })
+ const now=uniform(clock.value)
+ material.kw={key:"cove-ice-lantern-flames",clock:now,place:({position:p})=>{
+  const seed=float(instanceIndex).mul(53.7).add(2.3).sin().mul(43758.5).fract().mul(6.28318)
+  const f=smoothstep(float(.174),float(.280),p.y)
+  const dx=now.mul(7.4).add(seed).sin().mul(.006).mul(f)
+  const dz=now.mul(6.1).add(seed.mul(1.4)).cos().mul(.005).mul(f)
+  const dy=now.mul(9.2).add(seed.mul(2.1)).sin().mul(.012).mul(f)
+  return p.add(vec3(dx,dy,dz))
  }}
  return {material,gpuClock:now}
 }
@@ -1540,7 +1542,6 @@ export function icePromenade(kit,pr){
  const days=pr.days||[134,141]
  const y0=kit.ground(pr.x,pr.z)
  const b=kit.b.at(pr.x,y0,pr.z,pr.a||0)
- const part=kit.moving||kit.part
  const spruceA=0x21442d,spruceB=0x2d583b,cedar=0x6b472b
  const disposables=[]
 
@@ -1548,112 +1549,116 @@ export function icePromenade(kit,pr){
  const archZ=.6,archY=kit.ground(pr.x,pr.z+archZ)-y0
  for(const side of [-1,1]){
   const ax=side*1.52,ay=kit.ground(pr.x+ax,pr.z+archZ)-y0
-  b.box('oak',cedar,ax,ay-.18,archZ,.13,3.08,.13,.85)
-  b.round('plain',spruceA,ax,ay+2.58,archZ,.24,.30,.22,8)
-  b.round('plain',spruceB,ax,ay+2.36,archZ,.20,.22,.20,8)
+  b.box("oak",cedar,ax,ay-.18,archZ,.13,3.08,.13,.85)
+  b.round("plain",spruceA,ax,ay+2.58,archZ,.24,.30,.22,8)
+  b.round("plain",spruceB,ax,ay+2.36,archZ,.20,.22,.20,8)
  }
- b.box('oak',cedar,0,archY+2.86,archZ,3.34,.12,.14,.85)
+ b.box("oak",cedar,0,archY+2.86,archZ,3.34,.12,.14,.85)
  for(let k=-4;k<=4;k++){
-  b.round('plain',k%2?spruceA:spruceB,k*.36,archY+2.94,archZ,.22,.14,.18,7)
+  b.round("plain",k%2?spruceA:spruceB,k*.36,archY+2.94,archZ,.22,.14,.18,7)
  }
  for(const lx of [-.92,0,.92]){
   const drop=lx===0?.46:.34
-  b.box('plain',iron,lx,archY+2.86-drop,archZ,.025,drop,.025)
-  b.round('plain',iron,lx,archY+2.84-drop,archZ,.14,.05,.08,8)
-  b.round('lit',0xffc75c,lx,archY+2.56-drop,archZ,.11,.26,.10,8)
-  b.round('plain',iron,lx,archY+2.52-drop,archZ,.12,.04,.11,8)
+  b.box("plain",iron,lx,archY+2.86-drop,archZ,.025,drop,.025)
+  b.round("plain",iron,lx,archY+2.84-drop,archZ,.14,.05,.08,8)
+  b.round("lit",0xffc75c,lx,archY+2.56-drop,archZ,.11,.26,.10,8)
+  b.round("plain",iron,lx,archY+2.52-drop,archZ,.12,.04,.11,8)
  }
  if(kit.lights){
   const ap=b.point(0,archY+2.35,archZ)
   kit.lights.push({x:ap[0],y:ap[1],z:ap[2],colour:0xffb44c,power:16,on:g=>{
    if(!inDays(days,g.w))return 0
    const s=iceSing(g.w.time||0)
-   return s.state==='singing'?1.25:s.state==='booming'?.45:.92
+   return s.state==="singing"?1.25:s.state==="booming"?.45:.92
   }})
  }
 
- // Rough bark-clad cedar stump pedestals flanking the boardwalk approach (z local +13.5 down to +2.7).
+ // Rough bark-clad cedar stump pedestals capped with packed snow flanking the boardwalk approach.
  const jettyLanterns=[]
  for(const jz of [13.5,10.8,8.1,5.4,2.7]){
   for(const side of [-1,1]){
    const jx=side*1.58,jy=kit.ground(pr.x+jx,pr.z+jz)-y0
-   b.round('bark',0x6e5642,jx,jy-.06,jz,.17,.58,.16,10)
-   b.round('plain',spruceA,jx,jy+.50,jz,.26,.06,.24,8)
-   jettyLanterns.push({x:jx,y:jy+.54,z:jz,s:1.05,phase:jz*.6+side})
+   b.round("bark",0x6e5642,jx,jy-.06,jz,.17,.58,.16,12)
+   b.round("plain",0xe2eaf0,jx,jy+.50,jz,.185,.048,.175,12)
+   jettyLanterns.push({x:jx,y:jy+.54,z:jz,s:1.06,phase:jz*.6+side})
   }
  }
 
  // Dark shimmering black-ice mirror apron out along the cove rim (z local -10..-16.5).
  const iceLevel=-kit.site.y+.04-y0
- b.box('plain',0x142430,0,iceLevel,-13.0,24,.04,7.5)
+ b.box("plain",0x142430,0,iceLevel,-13.0,24,.04,7.5)
  for(const fx of [-9,-3.5,2.5,8.5]){
-  b.box('plain',0x49687a,fx,iceLevel+.025,-12.8+sin(fx)*.8,.05,.012,4.8)
+  b.box("plain",0x49687a,fx,iceLevel+.025,-12.8+sin(fx)*.8,.05,.012,4.8)
  }
 
  // Five featured iron-hooded station lantern posts along the walkable crescent,
- // using real hand-frozen hollow frosted-ice shells!
+ // using the exact same translucent hand-frozen lake-ice shells + inner glowing candles!
  const stationGroup=new T.Group()
- stationGroup.name='Harrow Cove station ice shells'
+ stationGroup.name="Harrow Cove station ice shells"
  const stMaps=frostedIceLanternMaps()
  const stIceMat=new T.MeshStandardMaterial({
-  name:'Station frozen ice shell',
+  name:"Station frozen ice shell",
   vertexColors:true,
   map:stMaps.map,
   emissiveMap:stMaps.emissiveMap,
   bumpMap:stMaps.bumpMap,
-  bumpScale:.014,
-  roughness:.28,
-  metalness:.05,
-  emissive:new T.Color(0xffaa44),
-  emissiveIntensity:.95,
+  bumpScale:.008,
+  roughness:.22,
+  roughnessMap:stMaps.roughnessMap,
+  metalness:.04,
+  emissive:new T.Color(0xff9d32),
+  emissiveIntensity:1.05,
   transparent:true,
-  opacity:.90
+  opacity:.64,
+  depthWrite:false,
+  side:T.DoubleSide
  })
- disposables.push(stIceMat)
+ const stCoreMat=new T.MeshBasicMaterial({name:"Station inner candle flame",vertexColors:true})
+ disposables.push(stIceMat,stCoreMat)
  const flameGroups=[]
  for(let si=0;si<LANTERN_STOPS.length;si++){
   const [sx,sz]=LANTERN_STOPS[si]
   const sy=kit.ground(pr.x+sx,pr.z+sz)-y0
-  b.round('plain',spruceA,sx,sy+.01,sz,.68,.07,.62,10)
-  for(let k=0;k<5;k++){
-   const ka=k*1.25+si*.4
-   b.at(sx+.45*cos(ka),sy+.03,sz+.45*sin(ka),ka).box('plain',k%2?spruceA:spruceB,0,0,0,.16,.05,.46)
-  }
-  b.box('oak',cedar,sx+.38,sy-.12,sz,.09,1.38,.09,.85)
-  b.box('oak',cedar,sx+.16,sy+1.18,sz,.52,.07,.07,.85)
-  b.round('plain',iron,sx,sy+.96,sz,.24,.08,.09,8)
+  b.round("plain",0xdde6ed,sx,sy+.01,sz,.56,.07,.52,12)
+  b.box("oak",cedar,sx+.38,sy-.12,sz,.09,1.38,.09,.85)
+  b.box("oak",cedar,sx+.16,sy+1.18,sz,.52,.07,.07,.85)
+  b.round("plain",iron,sx,sy+.96,sz,.24,.08,.09,8)
 
   const sp=b.point(sx,sy+.06,sz)
+  const core=new T.Mesh(iceLanternCoreGeo(),stCoreMat)
+  core.position.set(sp[0],sp[1],sp[2])
+  core.scale.setScalar(1.22)
+  core.renderOrder=1
+  stationGroup.add(core)
+  flameGroups.push({mesh:core,baseScale:1.22})
+
   const shell=new T.Mesh(frostedIceLanternGeo(),stIceMat)
   shell.position.set(sp[0],sp[1],sp[2])
   shell.scale.setScalar(1.22)
+  shell.renderOrder=2
   stationGroup.add(shell)
-
-  const fp=b.point(sx,sy+.24,sz)
-  const flame=part(m=>{
-   m.round('lit',0xffd168,0,0,0,.09,.26,.024,8)
-  },fp[0],fp[1],fp[2])
-  flameGroups.push({mesh:flame,pt:fp})
 
   if((si===1||si===2||si===3)&&kit.lights){
    const lp=b.point(sx,sy+.72,sz)
    kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb854,power:14,on:g=>{
     if(!inDays(days,g.w))return 0
     const s=iceSing(g.w.time||0)
-    return s.state==='singing'?1.25:s.state==='booming'?.35:.85
+    return s.state==="singing"?1.25:s.state==="booming"?.35:.85
    }})
   }
  }
  stationGroup.visible=false
  kit.root.add(stationGroup)
 
- // Single-draw InstancedMesh of 44 hand-frozen translucent cove ice-lanterns.
+ // Paired InstancedMeshes for all 44 promenade lanterns:
+ // 1) opaque inner tallow candles & bright flames (renderOrder = 1)
+ // 2) translucent cold frosted lake-ice shells with uneven rim & drips (renderOrder = 2)
  const lanternSpots=[...jettyLanterns]
  for(let i=0;i<20;i++){
   const u=i/19,ang=-PI*.72+u*PI*1.44
   const rx=10.8*sin(ang),rz=-.2-6.6*cos(ang)
   const ry=kit.ground(pr.x+rx,pr.z+rz)-y0
-  b.round('plain',0xdde6ed,rx,ry-.02,rz,.30,.22,.24,8)
+  b.round("plain",0xdde6ed,rx,ry-.02,rz,.30,.22,.24,10)
   lanternSpots.push({x:rx,y:ry+.18,z:rz,s:.96+.20*abs(sin(i*1.9)),phase:i*.73})
  }
  const outerN=MAX_LANTERNS-lanternSpots.length
@@ -1663,21 +1668,35 @@ export function icePromenade(kit,pr){
  }
 
  const clock={value:0}
+ const {material:coreMat,gpuClock:coreGpuClock}=makeIceLanternCoreMaterial(clock)
+ const cores=new T.InstancedMesh(iceLanternCoreGeo(),coreMat,lanternSpots.length)
+ cores.name="Harrow Cove lantern candles & flames"
+ cores.frustumCulled=false
+ cores.renderOrder=1
+
  const {material:lMat,gpuClock}=makeIceLanternMaterial(clock)
  const lanterns=new T.InstancedMesh(frostedIceLanternGeo(),lMat,lanternSpots.length)
- lanterns.name='Harrow Cove frozen ice-lanterns'
+ lanterns.name="Harrow Cove frozen ice-lanterns"
  lanterns.frustumCulled=false
+ lanterns.renderOrder=2
+
  const dummy=new T.Object3D()
- const cGold=new T.Color(0xfff1d6),cCalm=new T.Color(0xe6edf2),cBoom=new T.Color(0x9cbcd6),cTmp=new T.Color()
+ const cGold=new T.Color(0xfff4e0),cCalm=new T.Color(0xeef4f8),cBoom=new T.Color(0xbcd0de),cTmp=new T.Color()
  for(let i=0;i<lanternSpots.length;i++){
   const sp=lanternSpots[i],wp=b.point(sp.x,sp.y,sp.z)
   dummy.position.set(wp[0],wp[1],wp[2])
   dummy.rotation.set(0,(pr.a||0)+sp.phase,0)
   dummy.scale.setScalar(sp.s)
   dummy.updateMatrix()
+  cores.setMatrixAt(i,dummy.matrix)
   lanterns.setMatrixAt(i,dummy.matrix)
   lanterns.setColorAt(i,cCalm)
  }
+ cores.instanceMatrix.needsUpdate=true
+ cores.count=0
+ cores.visible=false
+ kit.root.add(cores)
+
  lanterns.instanceMatrix.needsUpdate=true
  if(lanterns.instanceColor)lanterns.instanceColor.needsUpdate=true
  lanterns.count=0
@@ -1685,40 +1704,47 @@ export function icePromenade(kit,pr){
  kit.root.add(lanterns)
 
  kit.close=()=>{
+  cores.removeFromParent();cores.dispose();coreMat.dispose()
   lanterns.removeFromParent();lanterns.dispose();lMat.dispose()
   stationGroup.removeFromParent()
   for(const d of disposables)d.dispose()
  }
 
  kit.onHide=()=>{
-  lanterns.visible=false;lanterns.count=0;stationGroup.visible=false
+  cores.visible=false;cores.count=0
+  lanterns.visible=false;lanterns.count=0
+  stationGroup.visible=false
  }
 
  kit.turn=env=>{
   const {g,d}=env
   if(!inDays(days,g.w)||d>400){
-   lanterns.visible=false;lanterns.count=0;stationGroup.visible=false
+   cores.visible=false;cores.count=0
+   lanterns.visible=false;lanterns.count=0
+   stationGroup.visible=false
    return
   }
   const t=g.clock,wt=g.w.time||0
-  clock.value=t;gpuClock.value=t
+  clock.value=t;gpuClock.value=t;coreGpuClock.value=t
+  cores.count=lanternSpots.length
+  cores.visible=true
   lanterns.count=lanternSpots.length
   lanterns.visible=true
   stationGroup.visible=true
 
   const sing=iceSing(wt)
-  const flameH=sing.state==='singing'?1.18+.48*sing.intensity:sing.state==='calm'?.95+.08*sin(t*2.4):.42-.14*sing.intensity
-  const glow=sing.state==='singing'?1.45+.55*sing.intensity:sing.state==='calm'?1.05:.28
+  const flameH=sing.state==="singing"?1.08+.18*sing.intensity:sing.state==="calm"?1.0+.04*sin(t*2.4):.72-.10*sing.intensity
+  const glow=sing.state==="singing"?1.35+.45*sing.intensity:sing.state==="calm"?1.05:.48
   lMat.emissiveIntensity=glow
-  stIceMat.emissiveIntensity=glow*.9
-  cTmp.copy(sing.state==='singing'?cGold:sing.state==='calm'?cCalm:cBoom)
+  stIceMat.emissiveIntensity=glow*.95
+  cTmp.copy(sing.state==="singing"?cGold:sing.state==="calm"?cCalm:cBoom)
   for(let i=0;i<lanternSpots.length;i++)lanterns.setColorAt(i,cTmp)
   if(lanterns.instanceColor)lanterns.instanceColor.needsUpdate=true
 
   for(let i=0;i<flameGroups.length;i++){
    const fg=flameGroups[i]
-   const flick=1+.08*sin(t*5.4+i*1.7)
-   fg.mesh.scale.set(flick,flameH*flick,flick)
+   const flick=1+.04*sin(t*5.4+i*1.7)
+   fg.mesh.scale.set(fg.baseScale,fg.baseScale*flameH*flick,fg.baseScale)
   }
  }
 }
