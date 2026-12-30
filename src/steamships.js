@@ -100,14 +100,22 @@ export function makeSteamships(scene,chart,g,throng,quality,u){
   root.add(o);return o
  }
  function drop(l,k){const o=l[k];if(!o)return;o.traverse(q=>{if(q.isBatchedMesh)q.dispose?.();if(q.name==='Fire'||q.name==='Cloth')q.geometry.dispose()});o.removeFromParent();l[k]=null}
- function draw(dt,camera){
-  const time=told?clock:now(dt),{x:ex,y:ey,z:ez}=camera.position,reach=low?1700:ey>120?5200:3200
-  told=false;kit??=steamship()
-  smoke.m.uniforms.density.value=scene.fog?.density||0
+ // A chart needs their positions even when nobody can see the models.
+ function positions(time){
   for(const l of list){
    follow(chart,l,time,state(l.s),g.steam?.orders?.(l.s.id));if(l.sail)been(l,time)
    const d=l.damage=g.w?.province.damageAtSea?.['s'+l.s.id]
    if(d?.sunk!=null)Object.assign(l.at,{x:d.x,z:d.z,yaw:d.yaw,speed:0,port:null})
+  }
+  told=false
+ }
+ function draw(dt,camera){
+  const time=told?clock:now(dt),{x:ex,y:ey,z:ez}=camera.position,reach=low?1700:ey>120?5200:3200
+  kit??=steamship()
+  smoke.m.uniforms.density.value=scene.fog?.density||0
+  positions(time)
+  for(const l of list){
+   const d=l.damage
    l.d=d?.sunk!=null&&time>d.sunk+9?Infinity:hypot(l.at.x-ex,l.at.z-ez)
   }
   const order=list.slice().sort((a,b)=>a.d-b.d),ns_=min(steamers,list.filter(l=>l.d<(low?5000:12000)).length);let ns=0,nh=0
@@ -191,5 +199,5 @@ export function makeSteamships(scene,chart,g,throng,quality,u){
   const out=[];for(const l of list)if(l.rooms?.visible){const a=-l.at.yaw,add=(x,z,w,d,y0,y1)=>{const p=toWorld(l.at,x,z);out.push({x:p.x,z:p.z,a,w,d,y0,y1})};add(0,(saloon.z0+saloon.z1)/2,saloon.x,(saloon.z1-saloon.z0)/2,Y1-.1,Y2-.1);add(0,(office.z0+office.z1)/2,main.x,(office.z1-office.z0)/2,Y0-.1,Y1-.1)}
   return out
  }
- return {update:draw,rooms,list,folk,times,pose,now:()=>clock,get nearest(){return list.reduce((a,b)=>a.d<b.d?a:b)}}
+ return {update:draw,positions,rooms,list,folk,times,pose,now:()=>clock,get nearest(){return list.reduce((a,b)=>a.d<b.d?a:b)}}
 }

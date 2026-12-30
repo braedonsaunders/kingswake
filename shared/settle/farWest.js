@@ -2420,7 +2420,7 @@ const quittingTimeRock = {
  text:'A shoulder-high granite boulder right beside the road wears a lime-painted pocket watch stuck at 4:15. A retired road foreman guards the whitewash from his bench.',
  sight:[[0,22,18]],
  props:[
-  {id:'watch-rock',type:'stones',x:0,z:8.2,a:.2},
+  {id:'watch-rock',type:'stones',custom:'quitting-watch-rock',x:0,z:8.2,a:.2},
   {type:'stones',x:-1.1,z:7.7,a:1.4},
   {id:'watch-sign',type:'sign',x:2.3,z:9.0,a:-.15,text:'4:15 · TOOLS DOWN'},
   {id:'gilles-bench',type:'bench',x:-2.8,z:9.6,a:.25}
