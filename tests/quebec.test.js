@@ -1,16 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {cast,script,shouts} from '../tools/audio/script.mjs'
+import {readFileSync} from 'node:fs'
+import {cast,script,shouts,french} from '../tools/audio/script.mjs'
 import {settleSites} from '../shared/settle/index.js'
 import {journeys} from '../shared/wayfarers.js'
 import {isFrenchName,isPriest,qcBarkVoice} from '../shared/quebec.js'
 import {registerQcSite,qcShoutFrom,qcReact,qcCheckSound,qcClearRain,inRealFight,resetQcLife} from '../src/quebecLife.js'
 
-const QC_IDS=new Set([
- 'RBhYSNMNu6b2CGZ9Fn1M','SLhJQg3VdZI7WdEazpYM','4a0Khp1o5b79lIkuf4ia','SiR4zZ1flVz0NT6S7XGX',
- 'j9RedbMRSNQ74PyikQwD','s6w9aeDifUqNIV5QeIBE','2CjvGoUw3yLswYUbWLpH','I7qs7sGMuqqIuJ1AE3eT',
- 'GMiYOSKrjrtKjU1G8xyM','noFfZd5hWSczK22nwc12'
-])
+// Four actors the owner listened to and approved, each at two or three pitches: ten people to the ear.
+const QC_IDS=new Set(['4a0Khp1o5b79lIkuf4ia','u7WgLXI5u2QREYzkAB18','1hIScOW98xkqE5ttC10C','xNtG3W2oqJs0cJZuTyBc'])
+const mouth=c=>c[0]+' '+(c[3]||1)
+const QC_MOUTHS=new Set(Object.keys(cast).filter(k=>k.startsWith('qc-')).map(k=>mouth(cast[k])))
 const QC_BARK_VOICES=['qc-felix','qc-don','qc-maude','qc-kasandra']
 const QC_EVENTS=['bump','shot','dock','horse','rain','stuck','tool']
 const HARD_SWEARS=/\b(tabarnac|câlisse|crisse|ostie|viarge|ciboire)\b/i
@@ -41,12 +41,12 @@ test('All ten Quebecois voices are cast and every French adult gets one with acc
     const clip=byName.get(p.name)
     assert.ok(clip?.direct?.includes('thick Québécois accent] '),'Accent direct on '+p.name)
     frenchHere.push([p.name,voice])
-    seenInPlace.add(voice)
+    seenInPlace.add(mouth(cast[p.name]))
    }else{
     assert.ok(!QC_IDS.has(voice),'English name stayed non-QC: '+p.name)
    }
   }
-  const want=Math.min(frenchHere.length,QC_IDS.size)
+  const want=Math.min(frenchHere.length,QC_MOUTHS.size)
   assert.equal(seenInPlace.size,want,`Distinct QC voices in ${s.settle.id} (${seenInPlace.size}/${want})`)
  }
  for(const j of journeys){
@@ -60,6 +60,17 @@ test('All ten Quebecois voices are cast and every French adult gets one with acc
   }
  }
  assert.ok(frenchAdults>=180,'Expected ~195 French adults, got '+frenchAdults)
+})
+
+test('Nobody French is left without the accent, and nobody has a voice that was not approved',()=>{
+ const approved=JSON.parse(readFileSync(new URL('../tools/audio/quebec.json',import.meta.url)))
+ assert.equal(QC_MOUTHS.size,10)
+ const lines=script()
+ for(const l of lines)for(const c of l.clips){
+  if(isFrenchName(c.who)||c.who in french)assert.match(c.direct,/Québécois/,c.who+' in '+l.id)
+  if(/Québécois/.test(c.direct))assert.ok(approved[cast[c.who][0]],c.who+' has no approved voice')
+ }
+ for(const c of shouts())if(/Québécois/.test(c.direct))assert.ok(approved[cast[c.who][0]],c.who)
 })
 
 test('Four Quebecois bark voices have fifteen shouts each covering all 7 live events',()=>{

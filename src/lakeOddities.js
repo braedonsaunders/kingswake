@@ -31,6 +31,64 @@ function lamp(b,x,y,z){
  glow.position.set(x,y+.211,z)
  return glow
 }
+function breakfast(b,palette){
+ const kettle=(pot,colour)=>{
+  lathe(pot,'plain',colour,0,0,0,[[0,-.19],[.29,-.19],[.36,-.11],[.37,.21],[.34,.36],[.25,.46],[.195,.47],[.19,.51]],20)
+  for(const y of [.13,.19])pot.round('plain',cream,0,y,0,.375,.035,.375,20,false)
+  pot.round('plain',iron,0,.485,0,.204,.027)
+  pot.tube('plain',colour,[[.29,.11,0],[.46,.19,0],[.54,.43,0],[.69,.53,0]],u=>.128-.065*u,12)
+  pot.tube('plain',iron,[[.68,.525,0],[.71,.545,0]],.071,12)
+  pot.tube('plain',tar,[[0,.33,-.32],[0,.7,-.33],[0,.84,-.21],[0,.84,.21],[0,.7,.33],[0,.33,.32]],.026)
+  pot.tube('oak',oak,[[0,.84,-.17],[0,.84,.17]],.048)
+ }
+ const cap=(pot,y)=>{
+  lathe(pot,'plain',cream,0,y,0,[[.22,0],[.22,.028],[.13,.079],[0,.083]],16)
+  pot.round('plain',iron,0,y+.075,0,.05,.07,.067)
+ }
+ kettle(b,red)
+ const top=new Mason(),other=new Mason(),hat=new Mason(),rope=new Mason()
+ cap(top,0)
+ kettle(other,blue);cap(other,.51)
+ lathe(hat,'canvas',cream,0,0,0,[[.27,-.18],[.23,.22],[.33,.31],[.35,.42],[.27,.52],[0,.53]],18)
+ hat.round('canvas',red,0,.13,0,.261,.07)
+ other.cord([[0,.84,-.17],[.12,.22,-.65],[.18,.04,-1.12],[.21,.02,-1.95]],.026)
+ hat.cord([[0,.17,-.21],[-.16,.05,-.54],[-.43,.03,-1.5]],.026)
+ rope.cord([[0,0,0],[0,-.38,-5],[0,-.55,-11],[0,-.4,-16],[0,0,-20]],.031)
+ const lid=top.finish(palette),tea=other.finish(palette),toque=hat.finish(palette),line=rope.finish(palette)
+ line.position.set(0,.84,-.2)
+ const post=line.position.clone()
+ function afloat(part,x,z,wave){
+  const root=line.parent
+  root.localToWorld(post.set(x,0,z))
+  part.position.set(x,(wave?.(post.x,post.z)??post.y)-post.y,z)
+ }
+ return {parts:[lid,tea,toque,line],move(age,t,g,at,wave){
+  const tug=age>0?sin(12*age)*Math.exp(-age*2):0
+  lid.position.y=.51+.036*max(0,sin(t*19))**4+.14*max(0,tug)
+  lid.rotation.z=.1*sin(19*t)+.34*tug
+  tea.visible=age>.15;toque.visible=age>.94
+  if(tea.visible){
+   afloat(tea,-.21,1.87,wave)
+   tea.position.y-=1.16*(1-ease((age-.15)/.61))
+   tea.rotation.z=.21*sin(t*2.4)+tug
+  }
+  if(toque.visible){
+   afloat(toque,.22,3.31,wave)
+   toque.position.y-=.93*(1-ease((age-.94)/.64))
+   toque.rotation.z=-.28+.22*sin(t*3)
+  }
+  // Follow the rendered post through the waves and local traffic avoidance.
+  const raft=g.traffic?.live.get(at.raft)?.rig?.root
+  if(raft){
+   post.set(2.4,1.16,13).applyMatrix4(raft.matrixWorld)
+   line.parent.worldToLocal(post)
+  }else post.set(0,1.16,-at.tow)
+  post.sub(line.position)
+  line.rotation.set(Math.atan2(post.y,Math.hypot(post.x,post.z)),Math.atan2(-post.x,-post.z),0,'YXZ')
+  line.scale.z=post.length()/20
+ }}
+}
+
 function privy(b,palette){
  float(b,2.62,2.92)
  for(const f of sides){
@@ -165,8 +223,8 @@ function regatta(b,palette){
  parts[1].add(cup)
  return {parts,halos,dispose(){
   for(const {m} of tints)m.dispose()
- },move(age,t,day){
-  const n=ease(1-day)
+ },move(age,t,g){
+  const n=ease(1-(g.day??1))
   for(const {m,c,r,g,blue} of tints)m.color.setRGB(c.r*(1+r*n),c.g*(1+g*n),c.b*(1+blue*n))
   for(let j=-1;j<=1;j++){
    const part=parts[j+1]
@@ -258,7 +316,7 @@ function windsock(b,palette){
  }}
 }
 
-const builders={laundry,privy,regatta,scarecrow,windsock}
+const builders={breakfast,laundry,privy,regatta,scarecrow,windsock}
 export function buildOddity(m,palette){
  const b=new Mason(),vis=builders[m.kind](b,palette)
  const root=b.finish(palette)
@@ -269,9 +327,10 @@ export function buildOddity(m,palette){
   dispose(root)
  }}
 }
-export function updateOddity(e,at,t,wave,day=1){
+export function updateOddity(e,at,t,wave,g){
  const {vis,m}=e,{root}=vis
  root.position.set(at.x,wave?.(at.x,at.z)??0,at.z)
- root.rotation.set(.052*cos(1.8*t),-at.yaw+.09*sin(t*.67),.068*sin(t*1.72),'YXZ')
- vis.move(m.state==='acted'?t-m.actAt:-1,t,day)
+ const cook=m.kind==='breakfast'
+ root.rotation.set(.052*cos(1.8*t),-at.yaw+(cook?0:.09*sin(t*.67)),.068*sin(t*1.72),'YXZ')
+ vis.move(m.state==='acted'?t-m.actAt:-1,t,g,at,wave)
 }

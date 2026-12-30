@@ -1,4 +1,4 @@
-import {oddities} from './lakeOddities.js'
+import {oddities,kettleAt} from './lakeOddities.js'
 import {hazards,hazardPrompt,canHelp} from './lakeHazards.js'
 import {DAY} from './skies.js'
 import {seaAt} from './seaState.js'
@@ -325,6 +325,13 @@ export function meetingAt(m,t,out={}){
  const dirX=sin(baseYaw),dirZ=-cos(baseYaw)
  const rightX=cos(baseYaw),rightZ=sin(baseYaw)
 
+ if(m.kind==='breakfast'){
+  const tow=1.5+18.5*ease(left/12),dt=min(1,max(0,t-m.pt))
+  const q=kettleAt({x:m.x0+m.vx*dt,z:m.z0+m.vz*dt,yaw:baseYaw},tow)
+  out.x=q.x;out.z=q.z;out.yaw=baseYaw;out.tow=tow;out.raft=m.raft;out.hidden=false
+  out.speed=baseSpeed;out.age=age;out.left=left
+  return out
+ }
  if(m.kind==='laundry'){
   const run=min(72,age*1.35)
   out.x=m.x0+dirX*run;out.z=m.z0+dirZ*run;out.yaw=baseYaw

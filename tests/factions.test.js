@@ -51,7 +51,15 @@ test('the watch returns at a price until its headquarters falls, then the last f
   assert.equal(s.held,0)
   assert.ok(w.province.encounters[first.id].cleared)
  }
- assert.equal(events.filter(m=>m.ev==='fallen').length,5)
+ const ends=events.filter(m=>m.ev==='fallen')
+ assert.equal(ends.length,5)
+ assert.deepEqual(ends.map(m=>m.last),[false,false,false,false,true])
+ for(const m of ends){
+  const s=w.factions[m.faction]
+  assert.equal(m.camp,s.last)
+  assert.equal(s.by,p.id)
+  assert.ok(w.rumours.some(o=>o.text.includes(byRoad.get(s.last).name)))
+ }
  const copy=new World(JSON.parse(JSON.stringify(world.save())))
  copy.add('a','One');copy.w.time+=10*DAY;muster(copy)
  for(const s of Object.values(copy.w.factions))assert.ok(s.gone&&!s.men&&!s.held)
@@ -546,4 +554,73 @@ test('an ambushed pay cart brings its owners to the town ahead of an old siege',
  assert.equal(h.warning.id,'gull')
  assert.equal(h.warning.cause,'payroll')
  assert.equal(h.warning.stage,1)
+})
+
+test('the guard takes a frontal hit, a stun opens a gap and breaking parley costs the purse',()=>{
+ const {world,w,h,p,v,d,step,call}=town()
+ d.raid={n:2,won:1}
+ w.factions.cinder.ties['p'+p.id]={mood:-45,step:3,grudge:3}
+ assert.ok(step(8,()=>h.warning))
+ w.time=h.warning.at
+ assert.ok(step(220,()=>call()?.st==='talk'))
+ const boss=v.enemies.find(e=>e.id===call().boss),guard=v.enemies.find(e=>e.id===call().escort)
+ assert.equal(guard.kind,'vanguard')
+ assert.ok(Math.hypot(guard.x-boss.x,guard.z-boss.z)<2.6)
+ const hp=boss.hp,health=guard.hp,gold=d.stock.gold
+ Object.assign(p.travel,{x:guard.x-Math.sin(guard.angle),z:guard.z-Math.cos(guard.angle)})
+ const hit=()=>world.marches.hit(boss,{...p,...p.travel},18,'cut',{x:boss.x,y:boss.y+1,z:boss.z})
+ hit()
+ assert.equal(boss.hp,hp)
+ assert.ok(guard.hp<health)
+ world.action(p,{type:'hold',hold:h.id,op:'raid',say:'peace'})
+ assert.equal(call().st,'war')
+ guard.stun=w.time+1
+ hit()
+ assert.ok(boss.hp<hp)
+ world.marches.strike(boss,p,400)
+ assert.ok(step(120,()=>d.flags))
+ assert.equal(d.stock.gold,gold)
+})
+
+test('rushing a guarded envoy leaves the shield in command until staggered',()=>{
+ const {world,w,h,p,v,d,step,call}=town()
+ d.raid={n:2,won:1}
+ w.factions.cinder.ties['p'+p.id]={mood:-45,step:3,grudge:3}
+ assert.ok(step(8,()=>h.warning))
+ w.time=h.warning.at
+ assert.ok(step(220,()=>call()?.st==='talk'))
+ const boss=v.enemies.find(e=>e.id===call().boss),guard=v.enemies.find(e=>e.id===call().escort)
+ Object.assign(p.travel,{x:boss.x,z:boss.z+1})
+ world.action(p,{type:'hold',hold:h.id,op:'raid',say:'fight'})
+ const gold=d.stock.gold
+ world.marches.strike(boss,p,400)
+ assert.ok(step(1,()=>call()?.rally))
+ assert.equal(call().st,'war')
+ assert.ok(boss.calm&&!boss.wind)
+ guard.stun=w.time+1
+ assert.ok(step(1,()=>call()?.st==='go'))
+ assert.ok(step(120,()=>d.flags))
+ assert.ok(d.stock.gold>gold)
+})
+
+test('the last flag cancels both an appointment and a raid already afloat',()=>{
+ for(const afloat of [false,true]){
+  const {world,w,h,p,v,d,step,call}=town()
+  assert.ok(step(8,()=>h.warning))
+  const id=h.warning.id
+  if(afloat){
+   w.time=h.warning.at
+   assert.ok(step(12,()=>call()?.st==='sail'))
+  }
+  const gold=d.stock.gold
+  for(const c of camps)if(c.faction===id){
+   v.encounters[c.id].cleared=true
+   taken(world.marches,c,p)
+  }
+  step(1)
+  assert.ok(w.factions[id].gone)
+  assert.ok(!h.warning&&!d.soon&&!call()&&!d.boat)
+  assert.ok(d.raidAt>w.time)
+  assert.equal(d.stock.gold,gold)
+ }
 })

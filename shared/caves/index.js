@@ -53,6 +53,9 @@ export function caveClear(x,z,pad=0,low=false){
   // the haulage way and both stopes, even well back from the portals.
   if(c===secondShaft){
    const [dx,dz]=c.mouths[0].dir,s=lx*dx+lz*dz,u=lz*dx-lx*dz
+   // The mine gate faces down the cart road. Leave room for a team
+   // to turn without a windfall or a boulder across the entrance.
+   if(s<0&&s> -24-pad&&abs(u)<2.6+pad)return true
    if(s>12-pad&&s<44+pad&&abs(u)<5+pad)return true
    for(const r of c.rooms)if((lx-r.x)**2+(lz-r.z)**2<(r.rx+3.5+pad)**2)return true
   }

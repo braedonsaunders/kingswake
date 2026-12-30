@@ -3,6 +3,7 @@
 // vignettes, soft native WebGPU lantern glows & evening pools, and 64-person
 // throng crowd for Noelville Travelling Fair (Highway 535). Pure Three.js PBR.
 import * as T from 'three'
+import {yardApron,yardMaterial,wheelRut} from './yard.js'
 import { registerProp } from './registry.js'
 import {
   addPart, mergeParts, beamGeo, onKitClose,
@@ -183,14 +184,14 @@ function sharedMidwayGroundMaterial() {
       ctx.lineCap = 'round'; ctx.lineJoin = 'round'
       ctx.strokeStyle = `rgba(148,122,90,${(alpha * 0.45).toFixed(2)})`
       ctx.lineWidth = 11
-      ctx.stroke()
+      wheelRut(ctx,side)
       // Darker compacted mud/clay wheel rut core
       ctx.strokeStyle = `rgba(62,45,30,${alpha.toFixed(2)})`
       ctx.lineWidth = 5.5
-      ctx.stroke()
+      wheelRut(ctx,side)
       ctx.strokeStyle = `rgba(48,34,22,${(alpha * 0.55).toFixed(2)})`
       ctx.lineWidth = 2.4
-      ctx.stroke()
+      wheelRut(ctx,side)
     }
   }
   // Main wagon entry curving east around carousel toward barn & hitching rails
@@ -323,11 +324,8 @@ function sharedMidwayGroundMaterial() {
   const tex = new T.CanvasTexture(c)
   tex.colorSpace = T.SRGBColorSpace
   tex.anisotropy = 4
-  _midwayGroundMat = new T.MeshStandardMaterial({
+  _midwayGroundMat = yardMaterial({
     map: tex,
-    transparent: true,
-    alphaTest: 0.02,
-    depthWrite: true,
     roughness: 0.95,
     metalness: 0.0,
     polygonOffset: true,
@@ -1036,14 +1034,7 @@ export function buildNoelvilleFair(kit) {
   // -------------------------------------------------------------------------
   // A. LAYERED FAIRGROUND SURFACE (1 terrain draw + 1 glossy puddle draw!)
   // -------------------------------------------------------------------------
-  const apronGeo = new T.PlaneGeometry(54, 62, 24, 28)
-  apronGeo.rotateX(-PI / 2)
-  const posAttr = apronGeo.attributes.position
-  for (let i = 0; i < posAttr.count; i++) {
-    const lx = posAttr.getX(i), lz = posAttr.getZ(i)
-    posAttr.setY(i, ground(lx, lz) - baseY + 0.032)
-  }
-  apronGeo.computeVertexNormals()
+  const apronGeo=yardApron(ground,54,62,0,0,-baseY)
   const apronMesh = new T.Mesh(apronGeo, sharedMidwayGroundMaterial())
   apronMesh.receiveShadow = true
   apronMesh.castShadow = false

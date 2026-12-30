@@ -1,5 +1,5 @@
 import {clanOf,asksFor,nameOf,most} from '../shared/clans.js'
-import {apart,whereabouts} from '../shared/crewmates.js'
+import {apart,crewDistance} from '../shared/crewmates.js'
 import {pad,words as said} from './pad.js'
 import './clan.css'
 const words=k=>pad.on?said('Menu'):'<kbd>'+k+'</kbd>'
@@ -9,10 +9,10 @@ export function makeClan(g,{modal,btn,send,note,escaped,began,open}){
  let first=true,key='',leaving=false
  const here=id=>g.players.some(o=>o.id===id),name=id=>escaped(nameOf(g.w,id)||'Somebody')
  function position(id){
-  const o=g.players.find(p=>p.id===id),q=o?.air,me=whereabouts(g.p)
-  if(!q)return o?'On the lake':'Away'
-  const d=me&&Math.hypot(q.x-me.x,q.y-me.y,q.z-me.z)
-  return 'Flying · '+Math.round(q.y)+' m up'+(d&&id!==g.p.id?' · '+apart(d)+' away':'')
+  const o=g.players.find(p=>p.id===id),q=o?.air
+  if(!q&&!o?.travel?.ride)return o?'On the lake':'Away'
+  const d=crewDistance(g.p,o)
+  return (q?'Flying · '+Math.round(q.y)+' m up':'Riding')+(d&&id!==g.p.id?' · '+apart(d)+' away':'')
  }
  const location=id=>`<i data-flight="${id}">${position(id)}</i>`
  const stamp=()=>JSON.stringify([g.w.clans,g.w.roll,g.players.map(o=>o.id),leaving])
