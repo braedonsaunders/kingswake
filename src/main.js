@@ -1512,9 +1512,11 @@ function tick(dt){
   if(g.swing>=1)g.swing=g.p.tool==='sword'&&g.cut?.held&&g.clock-g.cut.start<.61?.999:0
  }
 }
+// Keep the last picture under the menus. At low frame rates the usual
+// 85 ms interval can otherwise draw the town on every settings frame.
+const stillPages=new Set(['lakebook','pack','pause','settings','guide','bind'])
 function paintWorld(dt){
- // The workshop has its own preview. Keep the blurred scene behind it still.
- if(!veiled&&(g.navPaused||g.mode==='workshop'||g.mode==='dialog'&&(menuPage==='lakebook'||menuPage==='pack')))return
+ if(!veiled&&(g.navPaused||g.mode==='workshop'||g.mode==='dialog'&&stillPages.has(menuPage)))return
  const late=view.renderer?.late
  if(late)late.on=true
  try{paintIt(dt);late?.submitted()}finally{if(late)late.on=false}
