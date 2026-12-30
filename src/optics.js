@@ -87,6 +87,7 @@ export function optics(renderer,camera,weather,quality){
  const v2=()=>({value:new T.Vector2()}),m4=()=>({value:new T.Matrix4()}),tex=()=>({value:null})
  const u={
   ...lightUniforms(),
+  clearDay:weather.clearDay||{value:0},
   submerged:weather.submerged,turbulence:weather.turbulence,drift:weather.drift,lightDir:weather.lightDir,
   day:weather.day,gold:weather.gold,radiance:weather.radiance,wall:weather.wall||{value:new T.Vector4()},wander:weather.wander||{value:0},dusk:weather.dusk||{value:0},wallTint:{value:new T.Color()},
   waterFrame:{value:new T.Matrix3()},waterEye:{value:new T.Vector3()},eyeAt:{value:new T.Vector3()},
@@ -103,7 +104,7 @@ export function optics(renderer,camera,weather,quality){
   fragmentShader:`
    varying vec2 st;
    uniform vec2 clip,inverse,handInverse,handClip,texel,screen,jitter,px;
-   uniform float day,gold,dt;
+   uniform float day,gold,dt,clearDay;
    uniform vec3 radiance;
    uniform highp sampler2D zbuffer,lin;
    ${T.ShaderChunk.lights_pars_begin.slice(0,T.ShaderChunk.lights_pars_begin.indexOf('uniform bool receiveShadow'))}
@@ -579,6 +580,8 @@ export function optics(renderer,camera,weather,quality){
    }
    float light=exp(sum/n);
    float want=clamp(pow(.215/light,.52),.74,2.3);
+   // A dark stand of trees still looks darker than the clearing beside it.
+   want-=clearDay*.12*max(0.,want-1.16);
    // By night it hardly moves: a lit wall must not go darker for walking up to it.
    want=mix(clamp(want,.92,1.2),want,kwDay);
    // When the day is put out on purpose the eye does not go looking for it.
@@ -645,8 +648,13 @@ export function optics(renderer,camera,weather,quality){
    vec3 tint=mix(vec3(.93,.99,1.10),vec3(1.03,1.,.965),smoothstep(.012,.42,lum));
    c*=mix(vec3(.93,.99,1.09),tint,day);
    c=max(vec3(0.),mix(vec3(lum),c,1.09));
-   // By day an eye looks into shade and sees what is there.
-   c*=1.+day*.55*exp(-lum*9.);
+   // Keep the lift in the deepest folds. Between there and sunlight,
+   // let the blue of the sky show through in the shade.
+   vec3 lift=vec3(.55*day);
+   #ifndef EDGE_FILTER
+    lift-=vec3(.43,.35,.22)*clearDay*smoothstep(.012,.063,lum);
+   #endif
+   c*=1.+lift*exp(-lum*9.);
    vec2 v=st-.5;
    c*=1.05-.42*dot(v,v);
    vec3 each=curve(c);

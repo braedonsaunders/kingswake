@@ -572,7 +572,7 @@ export function highSeas(scene,chart,quality='balanced',renderer){
   mist.visible=!wet
   if(wet)camera.layers.enable(1)
   else camera.layers.disable(1)
-  const energy=sky.update(dt,camera,g.w?.time??t,helm)
+  const energy=sky.update(dt,camera,g.w?.time??t,helm,g.roofed||g.walker?.cave)
   shoals(camera.position,t)
   field.update(dt,camera,t,helm,energy)
   banks(camera)
