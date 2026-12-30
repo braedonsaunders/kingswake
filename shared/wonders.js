@@ -109,12 +109,19 @@ function landmark(s,pr,built){
   for(const x of [-1,1])for(const z of [-1,1])post(x*5.65,z*5.65,.54,17)
   act('dance','dance','Take the last dance',[0,0,.38],{hours:[20,5],clear:true,lines:['A hand in the small of your back.','They have kept your place.']})
   break
+ case 'drowned-roof':
+  s.tall=15
+  break
  case 'ice-hill':
   wall(0,-2,8.1,9,4.9)
   wall(0,4,1.9,5.7,1.45)
   act('slide','slide','Go down the slide',[0,8,0],{centre:point([0,0,0]),sound:'step-wood'})
   break
+ case 'doors':break
+ default:return
  }
+ s.view=Math.max(s.view,520+Math.hypot(pr.x,pr.z)*1.7)
+ if(pr.custom!=='drowned-roof')s.clear.push({x:pr.x,z:pr.z,r:pr.custom==='doors'?16:10,lawn:true})
 }
 
 export function planWonders(s){
