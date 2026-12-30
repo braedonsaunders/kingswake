@@ -128,7 +128,7 @@ function overhear(world,p,q){
  if(atRoad&&story.until>w.time&&!q.cave&&p.heardRoad!==story.until&&Math.hypot(q.x-atRoad.x,q.z-atRoad.z)<8){
   p.heardRoad=story.until
   const news=world.readRumour(p,story.text)
-  if(news)return world.emit({type:'rumour',only:p.id,news})
+  if(news)return world.emit({type:'outlaw',key:'news',only:p.id,news})
  }
  if(!town){p.quay=null;return}
  const at=town.local(q.x,q.z),inn=town.lots.find(l=>l.room),inside=inn&&Math.abs(at.x-inn.x)<inn.w/2&&Math.abs(at.z-inn.z)<inn.d/2&&Math.abs(q.y-inn.y)<3
@@ -139,7 +139,7 @@ function overhear(world,p,q){
   const news=world.readRumour?.(p)
   if(news){
    world.cool.set('talk'+p.id,w.time+90)
-   return world.emit({type:'rumour',only:p.id,news,inn:true})
+   return world.emit({type:'outlaw',key:'news',only:p.id,news,inn:true})
   }
  }
  const near=sites.filter(s=>s.rumour&&!known(s.id)).map(s=>[Math.hypot(s.x-q.x,s.z-q.z),s]).sort((a,b)=>a[0]-b[0]),old=first?null:nextEcho(p,q,9000)
