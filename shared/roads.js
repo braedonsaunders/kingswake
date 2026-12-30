@@ -116,7 +116,7 @@ const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 export function grade(x,z,h){
  const list=fine.get(key(small(x),small(z)))
  if(!list)return h
- let near=Infinity,limit=REACH,Y=0,W=0,F=0,wide=false,bank=1
+ let near=Infinity,limit=REACH,Y=0,W=0,F=0,wide=false,crowned=false,bank=1
  for(const s of list){
   if(s.bridge){
    // Round ends on the two banks can meet under a short deck and dam
@@ -135,7 +135,7 @@ export function grade(x,z,h){
   const w=1/(.06+max(0,e))**3
   Y+=w*(s.y0+(s.y1-s.y0)*t);F+=w*(s.f0+(s.f1-s.f0)*t);W+=w
   if(e<near){
-   near=e;wide=s.r>1.5;limit=s.reach
+   near=e;wide=s.r>1.5;crowned=s.r>2.4;limit=s.reach
    // Spread across the road more than along it, leaving the channel open.
    if(limit>REACH)limit=min(limit,12+.4*abs(a*s.dz-b*s.dx)/s.long)
   }
@@ -143,7 +143,8 @@ export function grade(x,z,h){
  if(!W)return h
  Y/=W;F/=W
  const off=near-SHOULDER,dy=Y-h
- let y=Y
+ // A shallow crown drains the numbered gravel roads to both sides.
+ let y=Y+(near<0&&crowned?.035*smooth(-near/2.45):0)
  if(off>0){const reach=min(dy>0?limit:REACH,max(2.2,abs(dy)*2.4));y=Y+(h-Y)*smooth(off/reach);if(wide&&h>1.5&&Y>1.5)y-=.17*exp(-(((off-.75)/.55)**2))}
  return h+(y-h)*F*bank
 }
