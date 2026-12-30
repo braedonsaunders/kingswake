@@ -3,6 +3,18 @@
 export const chartRatio=(width,low,dpr)=>Math.min(low?1:1.5,dpr,2560/width)
 const margin=(width,height,ratio)=>[Math.min(Math.ceil(width*.3),Math.max(0,Math.floor((2560/ratio-width)/2))),Math.ceil(height*.2)]
 
+// Keep the whole lake, the close survey, the ships and the ink on one
+// moving sheet. The glass with the compass and scale stays in front.
+function sheet(canvas){
+ if(!canvas.surface){
+  const node=document.createElement('div')
+  node.className='chart-sheet'
+  canvas.before(node)
+  canvas.surface=node
+ }
+ return canvas.surface
+}
+
 // The compass needs its own small sheet. Both full-screen charts share
 // the large one, including the last view on leaving one for the other.
 export function chartPaper(survey){
@@ -82,9 +94,9 @@ export function chartPaper(survey){
     c.style.transform='translate3d('+u+'px,'+v+'px,0) scale('+k+')'
    }
    if(!whole)return
-   const opening=canvas.sheet!==whole||whole.canvas.parentNode!==canvas.parentNode
+   const surface=sheet(canvas),opening=canvas.sheet!==whole||whole.canvas.parentNode!==surface
    if(opening){
-    canvas.before(whole.canvas)
+    surface.prepend(whole.canvas)
     canvas.sheet=whole;canvas.lastScale=0
    }
    // Never present a large new bitmap on the frame that repaints the
@@ -93,7 +105,7 @@ export function chartPaper(survey){
     near=mount(near?.canvas||document.createElement('canvas'),waiting)
     waiting=null
    }
-   if(near&&near.canvas.parentNode!==canvas.parentNode)whole.canvas.after(near.canvas)
+   if(near&&near.canvas.parentNode!==surface)whole.canvas.after(near.canvas)
    canvas.detail=near
    // During a gesture even a completed bitmap waits. The overview
    // underneath covers the water beyond the edge of the last sheet.
@@ -115,7 +127,8 @@ export function lettering(canvas){
  const ships=document.createElement('canvas')
  page.className=spare.className=ships.className='chart-layer'
  spare.style.visibility='hidden'
- canvas.after(ships,page,spare)
+ const surface=sheet(canvas)
+ surface.append(ships,page,spare)
  let at,boxes=[],contacts=[],draw,moved=-Infinity
  function locate(list){
   for(const r of list){r.u=r.x;r.v=r.y;r.span=r.w}
@@ -128,14 +141,29 @@ export function lettering(canvas){
   locate(contacts)
   move(view)
  }
- function move(view){
+ function move(view,print=true){
   const k=view.scale/at.scale,x=view.width/2+(at.x-view.x)*view.scale-at.width*k/2,y=view.height/2+(at.z-view.z)*view.scale-at.height*k/2
-  page.style.transform=ships.style.transform='translate3d('+x+'px,'+y+'px,0) scale('+k+')'
+  if(print)page.style.transform=ships.style.transform='translate3d('+x+'px,'+y+'px,0) scale('+k+')'
   for(const list of [boxes,contacts])for(const r of list){r.x=x+r.u*k;r.y=y+r.v*k;if(r.span)r.w=r.span*k}
  }
  return {
-  // Never repaint midway through a gesture, even when zooming across
-  // several levels. Hit boxes follow the same transform as the ink.
+  // A gesture moves just the common parent. Even the hit boxes can
+  // wait until someone picks a name or lets go.
+  slide(view){
+   if(!at||canvas.sheet?.canvas.parentNode!==surface)return false
+   const k=view.scale/at.lastScale
+   const x=view.width*(1-k)*.5+(at.lastX-view.x)*view.scale
+   const y=view.height*(1-k)*.5+(at.lastZ-view.z)*view.scale
+   surface.style.transform='translate3d('+x+'px,'+y+'px,0) scale('+k+')'
+   return true
+  },
+  hit(view){move(view,false)},
+  settle(view){
+   surface.style.transform=''
+   at.lastX=view.x;at.lastZ=view.z;at.lastScale=view.scale
+   moved=-Infinity
+   move(view)
+  },
   reuse(view,now){
    if(!at)return false
    if(view.x!==at.lastX||view.z!==at.lastZ||view.scale!==at.lastScale){
@@ -164,7 +192,7 @@ export function lettering(canvas){
    return {c,mx,my}
   },
   sail,
-  remove(){page.remove();spare.remove();ships.remove()},
+  remove(){surface.remove();canvas.surface=null},
   finish(view,list,movers,traffic,ship){
    if(at){
     const old=page;page=spare;spare=old

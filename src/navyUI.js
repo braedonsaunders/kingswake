@@ -1,3 +1,4 @@
+import {bySettlement} from './chartSettlements.js'
 import {buildLock} from '../shared/shipTrades.js'
 import {rail} from './chartCard.js'
 import {icon as sign} from './icons.js'
@@ -128,7 +129,8 @@ export function chartInfo(s,q,chart,route){
  const pos=chart.lonlat(q.site?.x??q.x,q.site?.z??q.z),town=chart.nearest(q.x,q.z)
  const path=route?.length?route:s.route.length&&range(s.route.at(-1),q)<1?s.route:[]
  const length=path.reduce((sum,p,i)=>sum+range(p,i?path[i-1]:s),0)
- return '<b>'+(q.name||(range(q,town)<12?town.name:'Chart pin'))+'</b><small>'+(length?distanceLabel(length)+' by water':distanceLabel(range(q,s))+' direct')+
+ const kind=q.kindName||(q.id&&bySettlement.get('h.'+q.id)?.kind)
+ return '<b>'+(q.name||(range(q,town)<12?town.name:'Chart pin'))+'</b><small>'+(kind?kind+' · ':'')+(length?distanceLabel(length)+' by water':distanceLabel(range(q,s))+' direct')+
  (q.site?' &nbsp; · &nbsp; '+distanceLabel(range(q.site,q))+' from anchorage':'')+'</small><small>'+pos.lat.toFixed(4)+'° N &nbsp; '+Math.abs(pos.lon).toFixed(4)+'° W &nbsp; / &nbsp; '+(q.dry?Math.round(chart.height(q.x,q.z))+' m above the lake':'Depth '+depthAt(chart,q).toFixed(1)+' m')+'</small>'
 }
 export function stationUI(s,id){
