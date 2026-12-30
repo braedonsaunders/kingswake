@@ -1,5 +1,10 @@
+import * as T from 'three'
 import {windAt} from '../../shared/navy.js'
 import {iron,brass,sides,tau} from '../portsMason.js'
+import {
+ addPart,mergeParts,beamGeo,onKitClose,
+ sharedMetalMaterial,sharedTimberMaterial,makeGraniteInstanced,addCastBellParts
+} from './stopArt.js'
 
 const {sin,cos,PI,min,max,exp}=Math
 const red=0x9c3721,black=0x262423,edge=0x70635a,paint=0xd49b35
@@ -111,42 +116,193 @@ export function reefBell(m,far,kit){
  }
 }
 
-function bronze(b){
+function bronzeFar(b){
  const patina=0x477769,rim=0xb48a48
  b.box('plain',iron,0,-.114,0,1.82,.22,.22)
  b.round('plain',rim,0,-.32,0,.34,.24,.16)
- b.round('plain',patina,0,-.52,0,.465,.23,.32,20)
- b.round('plain',patina,0,-1.18,0,.58,.66,.465,20)
- b.round('plain',0x386257,0,-1.39,0,.76,.21,.58,20)
- b.round('plain',rim,0,-1.49,0,.785,.1,.76,20)
- b.round('plain',black,0,-1.496,0,.72,.02,.72,20)
- for(const y of [-.49,-.56,-1.11,-1.16])b.round('plain',rim,0,y,0,y<-.8?.6:.488,.024,undefined,20)
- for(let i=0;i<12;i++){
-  const q=b.at(0,0,0,i*PI/6)
-  q.facets('plain',rim,0,-.78,.476,.058,.123,.008,5)
- }
- for(const a of [0,PI]){
-  const q=b.at(0,0,0,a)
-  const edge=[[.12,-.71,.502],[-.01,-.94,.56],[.094,-1.03,.576],[-.06,-1.21,.62],[-.012,-1.29,.695],[-.121,-1.39,.769],[-.115,-1.5,.789]]
-  for(let i=1;i<edge.length;i++)q.beam('plain',0x141615,edge[i-1],edge[i],.012+i*.012)
- }
+ b.round('plain',patina,0,-.52,0,.465,.23,.32,12)
+ b.round('plain',patina,0,-1.18,0,.58,.66,.465,12)
+ b.round('plain',0x386257,0,-1.39,0,.76,.21,.58,12)
+ b.round('plain',rim,0,-1.49,0,.785,.1,.76,12)
 }
 export function mudhen(m,far,kit){
- belfry(m)
- if(far)return bronze(m.at(0,3.06,0))
- const part=kit.moving||kit.part
- const bell=part(bronze,...m.point(0,3.06,0),m.a)
- const pull=part(b=>{
-  b.round('plain',iron,0,-1.75,0,.048,1.75)
-  b.round('plain',edge,0,-1.85,0,.152,.24,.124)
-  b.tube('plain',0xb3864c,[[0,-1.83,0],[0,-2.07,.13],[0,-2.25,.46],[0,-2.48,.62]],.032,7)
-  for(let i=0;i<3;i++)b.round('plain',0xd3a55a,0,-2.5+.054*i,.62-.032*i,.051,.053)
- },...m.point(0,3.06,0),m.a)
- bell.rotation.order=pull.rotation.order='YXZ'
+ if(far||!kit){
+  belfry(m)
+  bronzeFar(m.at(0,3.06,0))
+  return
+ }
+ const host=new T.Group()
+ host.name='Mudhen fog bell'
+ host.position.set(m.x,m.y,m.z)
+ host.rotation.y=m.a
+ kit.root.add(host)
+
+ const disposables=[]
+ const timberMat=sharedTimberMaterial()
+ const metalMat=sharedMetalMaterial()
+
+ // 1. Heavy weathered squared-timber A-frame belfry (1 merged draw, real cedar/oak woodgrain).
+ const tParts=[]
+ const cedarBeam=0x7c583c,darkOak=0x5c3f2a,ridgeWood=0x8d6847,ironBlk=0x2d2c2c
+ for(const f of sides){
+  const x=0.94*f
+  // Twin mortised A-frame legs rising from granite pier footings to the ridge beam.
+  for(const side of sides){
+   addPart(tParts,beamGeo([x,-0.10,0.74*side],[x,3.40,0],0.102,0.095,4,{square:true,uvScale:0.75}),cedarBeam,
+    (_,py)=>0.74+0.28*min(1,max(0,py/3.4)))
+  }
+  // Notched lower tie-beam + upper collar brace with wooden pegs.
+  const tie=new T.BoxGeometry(0.22,0.16,1.62)
+  tie.translate(x,0.48,0)
+  addPart(tParts,tie,darkOak)
+  const collar=new T.BoxGeometry(0.20,0.14,0.68)
+  collar.translate(x,2.42,0)
+  addPart(tParts,collar,darkOak)
+  // Forged pillow-block bearing housings & bolts cradling the iron bell axle.
+  const pillow=new T.BoxGeometry(0.25,0.28,0.42)
+  pillow.translate(x,3.02,0)
+  addPart(tParts,pillow,ironBlk)
+  // Base iron ankle straps tying legs to granite footings.
+  for(const side of sides){
+   const shoe=new T.BoxGeometry(0.23,0.14,0.23)
+   shoe.translate(x,0.04,0.70*side)
+   addPart(tParts,shoe,ironBlk)
+  }
+ }
+ // Heavy weathered top lintel timber + pitched protective shed cap.
+ const lintel=new T.BoxGeometry(2.52,0.23,0.36)
+ lintel.translate(0,3.34,0)
+ addPart(tParts,lintel,ridgeWood)
+ for(const side of sides){
+  const roof=new T.BoxGeometry(2.68,0.06,0.36)
+  roof.rotateX(side*0.24)
+  roof.translate(0,3.52,side*0.16)
+  addPart(tParts,roof,darkOak)
+ }
+ const ridge=new T.BoxGeometry(2.70,0.07,0.10)
+ ridge.translate(0,3.58,0)
+ addPart(tParts,ridge,ironBlk)
+
+ const belfryGeo=mergeParts(tParts)
+ disposables.push(belfryGeo)
+ const belfryMesh=new T.Mesh(belfryGeo,timberMat)
+ belfryMesh.castShadow=true
+ belfryMesh.receiveShadow=true
+ host.add(belfryMesh)
+
+ // 2. Genuine Lake Nipissing granite pier boulders under the A-frame footings (1 InstancedMesh).
+ const boulders=makeGraniteInstanced([
+  {x:-0.96,y:-0.16,z: 0.72,sx:0.44,sy:0.34,sz:0.46,ry:0.35},
+  {x:-0.96,y:-0.16,z:-0.72,sx:0.46,sy:0.32,sz:0.44,ry:1.95},
+  {x: 0.96,y:-0.16,z: 0.72,sx:0.45,sy:0.35,sz:0.45,ry:2.70},
+  {x: 0.96,y:-0.16,z:-0.72,sx:0.43,sy:0.33,sz:0.47,ry:4.40}
+ ],{seed:433,detail:3,castShadow:false,name:'Mudhen granite footings'})
+ host.add(boulders)
+
+ // 3. Sculpted 36-segment cast-bronze cracked fog bell + forged iron headstock yoke & axle (1 moving draw).
+ const bellPivot=new T.Group()
+ bellPivot.position.set(0,3.06,0)
+ const bParts=[]
+ // Forged horizontal iron axle & cast-iron bell headstock yoke with bolted iron straps.
+ const axle=new T.CylinderGeometry(0.056,0.056,2.14,14)
+ axle.rotateZ(PI/2)
+ addPart(bParts,axle,0x343232)
+ for(const f of sides){
+  const cap=new T.CylinderGeometry(0.072,0.072,0.09,12)
+  cap.rotateZ(PI/2)
+  cap.translate(f*1.08,0,0)
+  addPart(bParts,cap,0xb6954f)
+ }
+ const yoke=new T.BoxGeometry(1.48,0.22,0.24)
+ yoke.translate(0,-0.04,0)
+ addPart(bParts,yoke,0x2c2b2a)
+ // Heavy crown mounting cannon loops & iron hanger straps.
+ const cannon=new T.CylinderGeometry(0.16,0.22,0.22,16)
+ cannon.translate(0,-0.22,0)
+ addPart(bParts,cannon,0x9e8248)
+ for(const f of sides){
+  const strap=new T.BoxGeometry(0.07,0.34,0.28)
+  strap.translate(f*0.18,-0.12,0)
+  addPart(bParts,strap,0x3b3837)
+ }
+ // Authentic hollow cast-bronze ship/fog bell with verdigris patina, burnished gold sound-bow rim,
+ // and crisp recessed jagged V-crack carved directly into the bronze skirt (zero Lego blocks!).
+ addCastBellParts(bParts,{
+  scale:1.0,
+  yTop:-0.26,
+  bodyHex:0x4e7a6b,
+  rimHex:0xb8964e,
+  innerHex:0x24302c,
+  crack:true
+ })
+
+ const bellGeo=mergeParts(bParts)
+ disposables.push(bellGeo)
+ const bellMesh=new T.Mesh(bellGeo,metalMat)
+ bellMesh.castShadow=true
+ bellMesh.receiveShadow=true
+ bellPivot.add(bellMesh)
+ host.add(bellPivot)
+
+ // 4. Swinging cast-iron clapper & braided hemp fog-bell pull rope + wood toggle (1 moving draw).
+ const pullPivot=new T.Group()
+ pullPivot.position.set(0,3.06,0)
+ const pParts=[]
+ // Internal iron clapper shaft & spherical striking ball hanging at the bell lip.
+ const clapperRod=new T.CylinderGeometry(0.026,0.032,1.38,10)
+ clapperRod.translate(0,-1.04,0)
+ addPart(pParts,clapperRod,0x363433)
+ const clapperBall=new T.SphereGeometry(0.118,14,10)
+ clapperBall.scale(1,1.12,1)
+ clapperBall.translate(0,-1.64,0)
+ addPart(pParts,clapperBall,0x494542)
+ const clapperEye=new T.TorusGeometry(0.048,0.016,6,12)
+ clapperEye.translate(0,-1.79,0)
+ addPart(pParts,clapperEye,0x32302f)
+
+ // Braided natural hemp fog-bell rope curving gracefully down toward the standing player.
+ const ropeCurve=new T.CatmullRomCurve3([
+  new T.Vector3(0,-1.82,0.0),
+  new T.Vector3(0,-2.06,0.12),
+  new T.Vector3(0,-2.28,0.40),
+  new T.Vector3(0,-2.54,0.58),
+  new T.Vector3(0,-2.72,0.62)
+ ])
+ const ropeGeo=new T.TubeGeometry(ropeCurve,22,0.024,10,false)
+ const ruv=ropeGeo.attributes.uv
+ for(let i=0;i<ruv.count;i++)ruv.setXY(i,ruv.getX(i)*2.5,ruv.getY(i)*12)
+ addPart(pParts,ropeGeo,0xb89662)
+
+ // Braided hemp sally grip & turned cedar end-toggle at hand height.
+ for(let k=0;k<4;k++){
+  const knot=new T.TorusGeometry(0.032,0.014,6,12)
+  knot.rotateX(PI/2)
+  knot.translate(0,-2.48-k*0.034,0.56+k*0.012)
+  addPart(pParts,knot,k%2?0x9e7d4b:0xc6a670)
+ }
+ const toggle=new T.CylinderGeometry(0.028,0.024,0.15,10)
+ toggle.rotateZ(PI/2)
+ toggle.translate(0,-2.72,0.62)
+ addPart(pParts,toggle,0x7c5334)
+
+ const pullGeo=mergeParts(pParts)
+ disposables.push(pullGeo)
+ const pullMesh=new T.Mesh(pullGeo,timberMat)
+ pullMesh.castShadow=false
+ pullMesh.receiveShadow=true
+ pullPivot.add(pullMesh)
+ host.add(pullPivot)
+
+ onKitClose(kit,()=>{
+  host.removeFromParent()
+  boulders.dispose()
+  for(const d of disposables)d.dispose()
+ })
+
  kit.turn=()=>{
   const t=max(0,age(kit,'pull-mudhen'))
-  bell.rotation.x=.57*sin(4*t)*exp(-t*.31)
-  pull.rotation.x=bell.rotation.x-.25*sin(7.9*t)*exp(-t*.39)
+  bellPivot.rotation.x=0.57*sin(4*t)*exp(-t*0.31)
+  pullPivot.rotation.x=bellPivot.rotation.x-0.25*sin(7.9*t)*exp(-t*0.39)
  }
 }
 
