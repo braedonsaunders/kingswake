@@ -307,6 +307,20 @@ export const acts={
   put(b.R,-1,[-.17,.815,-.4],{on:null,way:[.55,-.05,-.83],palm:[0,-1,0],elbow:[-.8,-.6,.2]})
   put(b.L,1,[.17-.13*up,.83+.37*up,-.41+.19*up],{on:null,way:[-.5,.05+.35*up,-.8+.5*up],palm:[-.6*up,-1+.9*up,.4*up],elbow:[.8,-.6,.2]})
  },
+ // Wrists turn the rope while the knees absorb the landing.
+ skip(b,t){
+  const phase=t*2*PI/.64,k=.5-.5*cos(phase)
+  bend(b,.095*k)
+  for(const s of [-1,1])put(s<0?b.R:b.L,s,[s*.35,.94-.05*cos(phase),-.09+.054*sin(phase)],{on:null,way:[s*.74,-.25,-.7],thumb:[0,1,0]})
+ },
+ toss(b,t){
+  const wind=ease(t,.1,.54)*(1-ease(t,.54,.83)),throwing=ease(t,.54,.84)*(1-ease(t,.86,1.32))
+  b.chest.rotation.y+=.44*(wind-throwing)
+  b.head.rotation.y-=.31*(wind-throwing)
+  b.R.a.rotation.set(.12+1.54*throwing,.1,-.1-1.47*wind)
+  b.R.e.rotation.set(.24+1.84*wind,.1,0)
+  bend(b,.19*ease(t,1.6,2.25)*(1-ease(t,2.25,2.92)))
+ },
  // The speaker keeps one elbow tucked in. A listener has time for a sip.
  taproom(b,t,{reach,scale,turn,first,since}){
   const s=since/3.4,n=floor(s),mine=(n%2===0)===!!first,f=s-n
