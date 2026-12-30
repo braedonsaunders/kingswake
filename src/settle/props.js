@@ -376,12 +376,35 @@ export function drawProp(kit,pr,boats){
    break
   }
   case 'piano':{
-   // Upright parlour piano with music desk, ivory keys & stool
-   m.box('oak',0x3d2618,0,0,0,1.48,1.26,.58,.86)
-   m.box('oak',0x4d311f,0,.72,.28,1.44,.14,.28,.9)
-   m.box('plain',0xf2ead8,0,.84,.32,1.26,.04,.16,1)
-   for(let i=-5;i<=5;i++)if(i%3)m.box('plain',0x181412,i*.1,.87,.28,.04,.03,.1,.7)
-   m.put('stool',0,0,.75,0,.9)
+   // Upright parlour piano with music desk, ivory keys, brass pedals, optional open lid & tilt, and stool
+   const draw=p=>{
+    p.box('oak',0x3d2618,0,0,0,1.48,1.26,.58,.86)
+    p.box('oak',0x4d311f,0,.72,.28,1.44,.14,.28,.9)
+    p.box('plain',0xf2ead8,0,.84,.32,1.26,.04,.16,1)
+    for(let i=-5;i<=5;i++)if(i%3)p.box('plain',0x181412,i*.1,.87,.28,.04,.03,.1,.7)
+    p.box('oak',0x4d311f,0,.94,.26,1.32,.04,.06,.92)
+    p.box('plain',0xf5eedb,0,.98,.29,.46,.28,.02,1)
+    for(const px of [-.12,.12])p.box('brass',0xd8a84e,px,.06,.31,.05,.04,.12,.95)
+    if(pr.tilt||pr.open){
+     p.box('brass',0xc79942,0,1.22,0,1.32,.05,.46,.95)
+     for(let i=-6;i<=6;i++)p.box('plain',0x2a1f18,i*.095,1.25,.02,.015,.03,.42,.8)
+     p.box('oak',0x6a442a,.64,1.25,.22,.035,.30,.035,.9)
+    }
+   }
+   if((pr.tilt||pr.open)&&kit.part){
+    const body=kit.part(draw,pr.x,y-(pr.tilt?.08:0),pr.z,a)
+    body.rotation.order='YXZ'
+    body.rotation.y=a
+    if(pr.tilt)body.rotation.z=pr.tilt
+    const lid=kit.part(p=>{
+     p.box('oak',0x4f3220,0,0,.3,1.52,.055,.6,.92)
+    },0,1.26,-.28,0)
+    lid.rotation.x=-.55
+    body.add(lid)
+   }else{
+    draw(m)
+   }
+   m.put('stool',0,0,.78,0,.9)
    break
   }
   default:{
