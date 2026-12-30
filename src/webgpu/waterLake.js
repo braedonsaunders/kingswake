@@ -54,7 +54,7 @@ export function lakeMaterial(u,quality,cast){
  const {banks,ripples,calm,bankMask,bankUV,canalUV,canal,impacts,impactCount,trailMap,trailNear,trailFar,trailCount,quay,roofs,pierBasis,lanterns,harbourFade,canvas,spar,cloth,rigCount}=inputs(u,'banks ripples calm bankMask bankUV canalUV canal impacts impactCount trailMap trailNear trailFar trailCount quay roofs pierBasis lanterns harbourFade canvas spar cloth rigCount')
  const {visibility,storm,lightDir,air,rain,day,turbulence,aloft,radiance,submerged,iceLevel}=inputs(u,'visibility storm lightDir air rain day turbulence aloft radiance submerged iceLevel')
  const {sunDir,moonDir,deckCut,hold,intoHold}=inputs(u,'sunDir moonDir deckCut hold intoHold')
- const {river,seaPower,mirrorMap,mirrorProject,foamMap,chutes,bankBound}=inputs(u,'river seaPower mirrorMap mirrorProject foamMap chutes bankBound')
+ const {river,seaPower,sweep,mirrorMap,mirrorProject,foamMap,chutes,bankBound}=inputs(u,'river seaPower sweep mirrorMap mirrorProject foamMap chutes bankBound')
  const openness=varyingProperty('float')
  const long=swell(u),short=windWaves(u),frothMap=texture(frothTile())
  const inRiver=smoothstep(.48,.81,calm),heightAt=varyingProperty('float'),surf=varyingProperty('vec3'),bottom=varyingProperty('vec2')
@@ -346,7 +346,7 @@ export function lakeMaterial(u,quality,cast){
  })
  // How much of a shore this ray meets, for the near bank and the one behind it.
  const woodsAt=(at,rise,range,fleck)=>shoreCover(banks.sample(at).setSampler(false).rg,rise,range,fleck,visibility)
- const reflection=Fn(([ray,eye,range,fleck])=>{
+ const reflection=Fn(([ray,eye,range,fleck,blur])=>{
   const d=vec3(ray).toVar()
   d.y.assign(abs(d.y))
   const clip=mirrorProject.mul(vec4(d,0)).toVar()
@@ -354,7 +354,7 @@ export function lakeMaterial(u,quality,cast){
   const edge=abs(uv.sub(.5))
   const trust=smoothstep(.4,.5,max(edge.x,edge.y)).oneMinus().mul(smoothstep(76,150,range).oneMinus(),step(.001,clip.w)).toVar()
   const colour=vec3(0).toVar()
-  If(trust.greaterThan(0),()=>{colour.assign(mirrorMap.sample(uv).level(0).rgb)})
+  If(trust.greaterThan(0),()=>{colour.assign(mirrorMap.sample(uv).level(blur.mul(5.5).add(sweep.mul(2.7)).min(5)).rgb)})
   If(trust.lessThan(1),()=>{colour.assign(mix(vault(d),colour,trust))})
   If(d.y.mul(range.mul(bankBound.y).oneMinus()).lessThanEqual(bankBound.x).or(harbourFade.greaterThan(0)),()=>{
    // Trace the bank in the reflected bearing. A slope disturbance moves
@@ -502,7 +502,7 @@ export function lakeMaterial(u,quality,cast){
   }).Else(()=>{
    const facing=mix(abs(dot(eye,normal)),abs(eye.y).add(blur.mul(.1)),blur.mul(.68)).saturate().toVar()
    const reflected=reflect(eye.negate(),normal).toVar()
-   const mirror=reflection(reflected,eye,range,cells.g).toVar()
+   const mirror=reflection(reflected,eye,range,cells.g,blur).toVar()
    If(harbourFade.greaterThan(0),()=>{
     mirror.assign(waterfront(mirror,landing,reflected,cells.g))
    })
@@ -558,13 +558,9 @@ export function lakeMaterial(u,quality,cast){
    body.mulAssign(mix(vec3(.084,.183,.291),vec3(1),day))
    body.mulAssign(add(.41,mul(.59,sunlit)).mul(add(.83,mul(.34,gust.g))).mul(sub(1,mul(.56,storm))))
    body.mulAssign(add(.83,mul(.37,smoothstep(-.09,.11,dot(slope,lightDir.xz)))))
-   const vein=abs(vec2(cells.r.add(fine.r.mul(.16)),cells.b.sub(.04)).sub(.53)).toVar()
-   const caustic=exp(min(vein.x,vein.y).negate().mul(66)).toVar()
    const clearSky=smoothstep(.42,.85,storm).oneMinus().mul(rain.oneMinus(),frozen.oneMinus())
    const clearSun=clearSky.mul(sunlit,day,smoothstep(.08,.37,lightDir.y))
    const sand=smoothstep(.12,.45,seen).mul(smoothstep(1.34,2.18,seen).oneMinus(),smoothstep(19,48,range).oneMinus())
-   const focus=smoothstep(.27,.62,eddy.b).mul(caustic)
-   body.addAssign(vec3(.064,.094,.062).mul(sand,clearSun,focus))
    const thin=smoothstep(.14,.89,rise.add(slopeHeight.z.mul(.62)))
    const back=max(0,dot(eye.negate(),lightDir)).pow(3)
    body.addAssign(vec3(.049,.101,.032).mul(thin,back.mul(.83).add(.12),radiance,sunlit,storm.oneMinus()))
@@ -583,7 +579,11 @@ export function lakeMaterial(u,quality,cast){
    const glitter=pow(gloss,mix(3650,145,blur)).mul(mix(8,.32,blur)).add(pow(gloss,108).mul(.162)).toVar()
    sunlit.mulAssign(cloudBand.z)
    glitter.mulAssign(sunlit.mul(occlusion.oneMinus(),rain.mul(.86).oneMinus()))
-   colour.addAssign(radiance.mul(glitter))
+   // Let a broad unresolved highlight roll off before it washes out
+   // an entire facet, especially when looking down from a moving eye.
+   const sunlight=radiance.mul(glitter)
+   const shoulder=max(aloft,smoothstep(.06,.58,sweep)).mul(blur.mul(1.8).add(.5))
+   colour.addAssign(sunlight.div(sunlight.mul(shoulder).add(1)))
    // The light used for shade is raised above the horizon at dusk.
    // Follow the actual disc here. The long facets carry the broken
    // path and the capillaries pick out individual flashes within it.
@@ -646,7 +646,7 @@ export function lakeMaterial(u,quality,cast){
    // while the lip of the crest is still throwing up dense white foam.
    const cluster=smoothstep(.26,.71,gust.r.add(line.sub(.5).mul(.51)))
    const patch=mix(1,smoothstep(.29,.72,gust.r.add(gust.b.sub(.5).mul(.26))).mul(1.52),smoothstep(65,245,range))
-   const wash=chop.foam.mul(1.32,openness).add(breaker.mul(.71)).mul(line.mul(.74).add(.68))
+   const wash=chop.foam.mul(1.61,openness).add(breaker.mul(.71)).mul(line.mul(.74).add(.68))
    // A bow wave breaks like any other crest. Use its coverage in the
    // same bubbles instead of drawing a second wash over the whole wake.
    const wake=churn.add(bow.x.mul(.78)).mul(cells.r.mul(.52).add(.82),frozen.oneMinus())
@@ -666,7 +666,7 @@ export function lakeMaterial(u,quality,cast){
    // Once the gaps between caps are smaller than a pixel, retain the
    // fraction covered. Cutting the filtered mask again leaves isolated dots.
    const distant=smoothstep(60,215,range)
-   const coverage=chop.foam.mul(1.26).add(breaker.mul(.39)).mul(gust.r.mul(.83).add(.31),patch,seaPower.pow2(),heightAt.mul(3).min(1),inRiver.oneMinus(),frozen.oneMinus()).add(wake)
+   const coverage=chop.foam.mul(1.48).add(breaker.mul(.39)).mul(gust.r.mul(.83).add(.31),patch,seaPower.pow2(),heightAt.mul(3).min(1),inRiver.oneMinus(),frozen.oneMinus()).add(wake)
    cap.assign(mix(cap,coverage.mul(smoothstep(210,850,range).mul(.58).oneMinus()).saturate(),distant))
    const spray=mix(vec3(.19,.28,.22),vec3(.68,.76,.72),mix(fresh,.72,distant))
     .mul(vec3(day.mul(.35).add(.035)).add(radiance.mul(sunlit,.21)),net.r.mul(.32).add(.83,wake.mul(.26))).toVar()

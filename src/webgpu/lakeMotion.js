@@ -31,7 +31,7 @@ export function lakeMotion(chart,quality,u,fft){
   // Integrate fine relief over a short exposure when flying. A cut
   // between views has no exposure along the intervening path.
   const d=hypot(x-lastX,z-lastZ),dt=t-clock
-  u.sweep.value=d<15&&dt>0?min(1.4,d/(120*dt)):0
+  u.sweep.value=d<15&&dt>0?min(.57,d/(120*dt)):0
   lastX=x;lastZ=z
   // A common clock keeps the front of a breaker in the same place
   // for a person on the beach and a person looking in from a boat.

@@ -3,8 +3,8 @@ import {windAt} from '../../shared/navy.js'
 
 const {PI,cos,sin,sqrt,exp,log,floor,round,max,min,hypot}=Math,tau=2*PI
 export const bands=[
- {span:337,long:200,short:13,peak:31,count:260,height:1.6,chop:2.16},
- {span:73,long:13,short:3,peak:8,count:196,height:.49,chop:1.67},
+ {span:337,long:200,short:13,peak:31,count:260,height:1.6,chop:2.58},
+ {span:73,long:13,short:3,peak:8,count:196,height:.49,chop:1.85},
  {span:17,long:3,short:.61,peak:1.74,count:1280,height:.081,chop:1.43},
  {span:3.7,long:.61,short:.095,peak:.31,count:2700,height:.018,chop:1.21}
 ]
@@ -16,7 +16,7 @@ export function gains(height,period,out){
  out[0]=sqrt(max(0,h*h-mid*mid))/bands[0].height
  out[1]=mid/bands[1].height
  out[2]=min(1,h*1.12)
- out[3]=min(1,h*3)
+ out[3]=min(1,h*6.5)
  return out
 }
 
@@ -35,7 +35,10 @@ export function modes(){
    const dk=tau/span,omega=rate(r*dk),ratio=sqrt(peak/length)
    // Equal intervals of log frequency. The short tail in each interval
    // falls as the fourth power, with a broad peak in the long band.
-   const weight=sqrt(-log(max(.0001,rng()))*exp(-1.25/ratio**4))/ratio**2
+   // Bound the energy of any one cell in the sparse train. An
+   // unusually large draw here would repeat an entire rank of waves.
+   const energy=.36+.64*min(2.1,-log(max(.0001,rng())))
+   const weight=sqrt(energy*exp(-1.25/ratio**4))/ratio**2
    list.push({x,z,kx:x*dk,kz:z*dk,nx:x/r,nz:z/r,phase:tau*rng(),omega,weight,band})
   }
   return list
@@ -49,10 +52,11 @@ export function weather(time){
  return {start,a:a.yaw,b:b.yaw,f,speed:a.speed+(b.speed-a.speed)*f,yaw:a.yaw+(b.yaw-a.yaw)*f}
 }
 function spread(list,angle,key,height){
+ const focus=[4,3.4,3,3][list[0].band]
  const u=sin(angle),v=-cos(angle)
  let energy=0
  for(const w of list){
-  const a=max(0,w.nx*u+w.nz*v)**6*w.weight
+  const a=max(0,w.nx*u+w.nz*v)**focus*w.weight
   w[key]=a
   energy+=a*a
  }
