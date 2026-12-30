@@ -12,6 +12,6 @@ export function doingAction(world,p,a){
 export function tickDoing(world){
  for(const p of world.active.values()){
   const d=p.doing;if(!d)continue
-  const q=p.travel;if(!q||p.down||p.hp<=0||p.flight||p.soar||hypot(d.x-q.x,d.z-q.z)>3.4)delete p.doing
+  const q=p.travel;if(d.track&&world.w.time>=d.track.until||!q||p.down||p.hp<=0||p.flight||p.soar||hypot(d.x-q.x,d.z-q.z)>3.4)delete p.doing
  }
 }

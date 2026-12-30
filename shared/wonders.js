@@ -15,3 +15,133 @@ import {manitou} from './sitesManitou.js'
 import {waySites} from './waySites.js'
 import {settleSites} from './settle/index.js'
 export const wonders=[nightglass,ferrymen,camp,music,haven,gullrock,duchesnay,wasi,sisters,lavase,sturgeon,gold,fraser,wisps,mine,brigade,...balloons,...curios,fleche,...manitou,...waySites,...settleSites]
+
+import {from} from './plan.js'
+import {weatherAt} from './skies.js'
+
+const {sin,cos,PI}=Math
+const replies=[
+ ['“Come in.”','“Mind the cat.”','“Did you let the cat out?”'],
+ ['There is a knock at the back.','There is a knock at the front.'],
+ ['A chair scrapes.','The chair goes back.'],
+ ['“I am out.”','“Still out.”'],
+ ['A dog wakes up.','Two dogs wake up.','“For pity’s sake.”'],
+ ['“Just leave it on the step.”','“Have you brought a step?”'],
+ ['Somebody draws the curtains.'],
+ ['“Who is it?”','“I thought so.”']
+]
+// The same doors in the plan and the picture. Leave an aisle into the middle.
+export const doors=Array.from({length:23},(_,i)=>{
+ const a=i<15?(i+.5)*PI*2/15:(i-14.5)*PI/4,r=(i<15?11:5.8)+sin(i*7)*.65
+ return {x:r*sin(a),z:r*cos(a),a:a+.4*sin(i*13),id:'door-'+(i+1)}
+})
+export const wonderHeight=(s,o)=>o.level!=null?o.level-s.y:(s._ground?.(o.base?.x??o.x,o.base?.z??o.z)??0)+(o.y??(o.do==='sit'?.45:0))
+export function available(d,s,w){
+ const h=((w.time+620)%2400+2400)%2400/100
+ if(d.hours){
+  const [a,b]=d.hours
+  if(!(a>b?h>=a||h<b:h>=a&&h<b))return false
+ }
+ return !d.clear||weatherAt(w.time,s.x,s.z).rain<.1
+}
+
+// The brass rail and the floor underneath it share the same measure.
+export const flights=Array.from({length:5},(_,i)=>({x:i%2?1.5:-1.5,y:i*3,a:i%2?PI:0}))
+function landmark(s,pr,built){
+ const a=pr.a||0
+ const floor=(x,z,w,d,y,to,turn=0)=>s.floors.push({...from(pr,x,z),w,d,y,to,a:a+turn,_on:pr,_y0:y,_to0:to})
+ const wall=(x,z,w,d,top,y=0)=>s.solids.push({...from(pr,x,z),w,d,a,y,top,_on:pr,_y0:y,_h:top-y})
+ const post=(x,z,r,top,y=0)=>s.solids.push({...from(pr,x,z),r,y,top,_on:pr,_y0:y,_h:top-y})
+ const point=([x,z,y,turn=0])=>({...from(pr,x,z),y,base:pr,a:a+turn})
+ const act=(id,verb,label,at,opts={})=>built.set(id,{id,do:verb,label,...point(at),...opts})
+ const climb=(id,label,at,to)=>act(id,'climb',label,at,{to:point(to)})
+ switch(pr.custom){
+ case 'pickerel':
+  wall(0,1,2.8,8.9,1.76)
+  wall(0,1,2.8,2.4,4.7)
+  for(const f of [-1,1])wall(f*1.37,3.84,.12,3.36,4.8,1.75)
+  floor(0,3.85,2.75,3.4,1.8)
+  climb('enter','Climb into the mouth',[0,6.6,0],[0,3.38,1.8,PI/2])
+  climb('leave','Climb down',[0,5,1.8],[0,6.6,0])
+  act('measure','measure','Check the length',[2,5,0],{lines:'The one he put back was {feet} feet long.',feet:39})
+  break
+ case 'grand-stair':
+  wall(1.5,-2.84,2.75,.11,16,15)
+  s.tall=17
+  for(const {x,y,a:turn} of flights){
+   const step={x,z:0,a:turn}
+   floor(x,0,2.7,5.6,y+3,y,turn)
+   floor(0,from(step,0,-3.85).z,5.8,2.14,y+3)
+   for(const f of [-1,1]){
+    for(let i=0;i<8;i++)wall(x+f*1.32,from(step,0,2.45-i*.7).z,.12,.7,y+1.3+i*.375,y+i*.375)
+    wall(f*2.82,from(step,0,-3.85).z,.12,2.15,y+4,y+3)
+   }
+   wall(0,from(step,0,-4.88).z,5.8,.12,y+4,y+3)
+  }
+  break
+ case 'inland-light':
+  s.tall=27;s.view=790
+  s.solids.push({...from(pr,0,0),ring:3.05,t:.08,y:20,top:21,_on:pr,_y0:20,_h:1})
+  post(0,0,3.22,19.98)
+  post(0,0,1.62,25,20)
+  s.floors.push({...from(pr,0,0),r:3.1,y:20,_on:pr,_y0:20})
+  s.beacon=[{x:pr.x,z:pr.z,get y(){return wonderHeight(s,pr)+22.2},colour:0xffd48c,size:17,sweep:.38,reach:4500}]
+  climb('ascend','Climb to the lantern',[0,3.88,0],[0,2.4,20])
+  climb('descend','Go down the tower',[0,2.4,20],[0,3.88,0])
+  break
+ case 'mary-bright':
+  s.tall=12
+  wall(0,-.25,4.5,12,2.75)
+  wall(0,-.7,2.9,7.5,5.35,2.8)
+  floor(0,-.25,5.25,12.5,2.8)
+  climb('board','Go aboard',[3.25,0,0],[2,0,2.8,PI])
+  climb('disembark','Go ashore',[2,0,2.8],[3.25,0,0,PI/2])
+  act('watch','sign-on','Sign on for a watch',[0,4,2.8],{lines:['“Stand by the lead. Sing out when you get a depth.”','“Take the wheel. Keep her between those two birches.”','“Keep a light in the stern. There might be others.”'],sound:'bell-ship'})
+  break
+ case 'carousel':
+  post(0,0,1,10)
+  s.floors.push({...from(pr,0,0),r:4.1,y:.32,_on:pr,_y0:.32})
+  act('ride','ride','Ride the striped horse',[0,4,.32],{centre:point([0,0,0]),radius:3,lines:['Both ears point to Africa.','The stripes go all the way round.']})
+  break
+ case 'ballroom':
+  s.tall=22
+  floor(0,0,12,12,.38)
+  for(const x of [-1,1])for(const z of [-1,1])post(x*5.65,z*5.65,.54,17)
+  act('dance','dance','Take the last dance',[0,0,.38],{hours:[20,5],clear:true,lines:['A hand in the small of your back.','They have kept your place.']})
+  break
+ case 'drowned-roof':
+  s.tall=15
+  break
+ case 'ice-hill':
+  wall(0,-2,8.1,9,4.9)
+  wall(0,4,1.9,5.7,1.45)
+  act('slide','slide','Go down the slide',[0,8,0],{centre:point([0,0,0]),sound:'step-wood'})
+  break
+ case 'doors':break
+ default:return
+ }
+ s.view=Math.max(s.view,520+Math.hypot(pr.x,pr.z)*1.7)
+ if(pr.custom!=='drowned-roof')s.clear.push({x:pr.x,z:pr.z,r:pr.custom==='doors'?16:10,lawn:true})
+}
+
+export function planWonders(s){
+ const {props=[],doings=[]}=s.settle,built=new Map()
+ for(const pr of props){
+  if(pr.custom)landmark(s,pr,built)
+  if(pr.custom==='doors')for(const [i,o] of doors.entries()){
+   const p={...from(pr,o.x,o.z),a:(pr.a||0)+o.a}
+   s.solids.push({...p,w:1.38,d:.2,y:0,top:2.5,_prop:pr})
+   s.clear.push({...p,r:2,lawn:true})
+   built.set(o.id,{...p,id:o.id,do:'knock',label:i?'Knock':'Knock back',first:!i,answer:i%3===2?0:1+i%3,lines:replies[i%8]})
+  }
+ }
+ for(const d of doings)built.set(d.id,{...built.get(d.id),...d})
+ for(const d of built.values()){
+  const mark={id:'do.'+d.id,doing:d,x:d.x,z:d.z,label:d.label,reach:d.reach||2.4,
+   at:()=>({x:d.x,z:d.z,y:wonderHeight(s,d)}),when:(_book,_night,w)=>available(d,s,w)}
+  s.marks.push(mark)
+  if(d.first)s.knocker=mark
+ }
+}
+
+for(const s of settleSites)planWonders(s)
