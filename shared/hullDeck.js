@@ -80,8 +80,9 @@ export function shrouds(hull,[m,height]){
  let at=min(z+.12+span*.25,h.L*.3-2.35-span*.5)
  if(abs(at-f.gang)<span*.5+.93)at=f.gang+(at<f.gang?-1:1)*(span*.5+.93)
  // Alligator takes the plank abreast of her signal mast in town.
- // Lead both stays back to the forward end of the paddle guards.
- const pole=hull==='alligator'?z+1.09:z,lines=[]
+ // Lead both stays forward, clear of the gun and of a face coming
+ // over the rail. The paddle guards are too far aft for the job.
+ const pole=hull==='alligator'?z-1.13:z,lines=[]
  for(const side of [-1,1])for(let i=0;i<n;i++){
   const zz=n===1?pole:at+span*(i/(n-1)-.5),t=zz/f.half
   const p=[side*(f.width(t)+.14),f.sheer(t)+f.wall(t)-.28,zz]
