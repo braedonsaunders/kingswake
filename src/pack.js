@@ -95,10 +95,10 @@ function kitImage(k,gear){
  return asset(`/art/gear/${key}.webp`)
 }
 export const kitIcon=(k,p)=>`<img alt="" class="gear-picture" draggable="false" src="${kitImage(k,p.gear)}">`
-export function beltSlots(p,edit=false){
+export function beltSlots(p,edit=false,kit=false){
  return p.belt.map((k,i)=>{
   const tag=edit?'button':'div'
-  return `<${tag} class="slot ${k===p.tool?'selected':''} ${k?'':'blank'}" data-slot="${i}" title="${k?title(p,k):'Empty'}" ${edit?'aria-label="Assign to slot '+(i+1)+'"':''}><b>${i+1}</b>${k?kitIcon(k,p):edit?'＋':''}${p.goods?.[k]?`<em>${p.goods[k]}</em>`:''}</${tag}>`
+  return `<${tag} class="slot ${!kit&&k===p.tool?'selected':''} ${k?'':'blank'}" data-slot="${i}" title="${k?title(p,k):'Empty'}" ${edit?'aria-label="Assign to slot '+(i+1)+'"':''}><b>${i+1}</b>${k?kitIcon(k,p):edit?'＋':''}${p.goods?.[k]?`<em>${p.goods[k]}</em>`:''}</${tag}>`
  }).join('')
 }
 
