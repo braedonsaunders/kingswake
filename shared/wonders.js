@@ -81,9 +81,10 @@ function landmark(s,pr,built){
   wall(0,1,2.8,8.9,1.76)
   wall(0,1,2.8,2.4,4.7)
   for(const f of [-1,1])wall(f*1.37,3.84,.12,3.36,4.8,1.75)
-  floor(0,3.85,2.75,3.4,1.8)
-  climb('enter','Climb into the mouth',[0,6.6,0],[0,3.38,1.8,PI/2])
-  climb('leave','Climb down',[0,5,1.8],[0,6.6,0])
+  floor(0,4.07,1.88,3.85,1.8)
+  floor(0,7.4,1.58,2.9,1.8,0)
+  climb('enter','Climb into the mouth',[0,8.16,0],[0,3.38,1.8,PI/2])
+  climb('leave','Climb down',[0,3.45,1.8],[0,8.98,0])
   act('measure','measure','Check the length',[2,5,0],{lines:'The one he put back was {feet} feet long.',feet:39})
   break
  case 'grand-stair':

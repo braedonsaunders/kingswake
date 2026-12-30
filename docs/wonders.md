@@ -23,7 +23,7 @@ doings:[
 | --- | --- | --- |
 | goose | 7 × 4 | Bar across X at z=0, goose faces +Z at (0,1). Override doing biscuit for her reply or price. Default cost is one food. Any bribe opens the road for 15 seconds |
 | doors | 26 × 26 | Twenty-three freestanding doors in rings. Approach from +Z. door-1 through door-23, one knocks first |
-| pickerel | 6 × 15 | Nose +Z, board at (2,5), climb from (0,6.6) and back. measure, enter, leave |
+| pickerel | 6 × 18 | Nose +Z, board at (2,5), walk up from (0,8.85) or climb from (0,8.16) and back. measure, enter, leave |
 | grand-stair | 8 × 10 | Five flights, up from (-1.5,3), fourth landing at +Z. Walk up freely. Supply clerk and booking |
 | inland-light | 8 × 9 | climb from (0,3.88). ascend, descend |
 | mary-bright | 8 × 17 | Bow +Z, board from (3.25,0). board, disembark, watch |

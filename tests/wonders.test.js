@@ -52,6 +52,11 @@ test('The fish has a way in, an eye at standing height and a way back down',t=>{
  assert.equal(p.travel.yaw,Math.PI/2-s.yaw)
  use(p,'leave')
  assert.equal(p.travel.y,11)
+ const [deck,stair]=s.floors
+ assert.equal(stair.y,deck.y)
+ assert.equal(stair.to,0)
+ assert.ok(stair.z-stair.d/2<=deck.z+deck.d/2)
+ assert.ok(Math.hypot(p.travel.x-s.x,p.travel.z-s.z)>stair.z+stair.d/2)
 })
 
 test('All eighty steps agree with their landings in a turned plan',t=>{
