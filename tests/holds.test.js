@@ -12,7 +12,7 @@ import {roomNews} from '../shared/rooms.js'
 import {reserves} from '../shared/reserves.js'
 import {plans,inside} from '../shared/rules.js'
 import {nearbyGrove} from '../shared/grove.js'
-const X=-18390,Z=2271,{sin,cos,PI,round,hypot}=Math
+const X=-18350,Z=2231,{sin,cos,PI,round,hypot}=Math
 function setting(saved){
  const heard=[],world=new World(saved,m=>heard.push(m)),p=world.add('k','Tester')
  p.ship.active=false;p.travel={x:X,z:Z+8,y:world.atlas.height(X,Z+8),yaw:0,pitch:0,steps:0}
@@ -97,7 +97,7 @@ test('names, wishes and jobs hold together',()=>{
  assert.ok(helper.name)
 })
 test('there is room for many towns, and a plain answer when there is none left',()=>{
- const world=new World(null),v=world.w.province,at={kind:'camp',x:-18390,z:2271,r:0}
+ const world=new World(null),v=world.w.province,at={kind:'camp',x:-18350,z:2231,r:0}
  v.holds=Array.from({length:39},(_,i)=>({id:i+1,x:1e6+i*1000,z:0,name:'Far '+i,grade:0}))
  assert.equal(outpostError(v,world.atlas,at),'');v.holds.push({id:99,x:2e6,z:0,name:'Last',grade:0});assert.match(outpostError(v,world.atlas,at),/40 towns on the lake already/)
  v.holds=[];v.builds=Array.from({length:4999},(_,i)=>({id:i+1,kind:'lamp',x:1e6+i*9,z:0,r:0,done:true}))

@@ -12,7 +12,7 @@ import {roomFor,storesOf,feelings,goalOf,matters,matterById,fill,asks,gifts,burn
 import {betterment,canImprove,gapOf,roleOf,stageFor,stagingSpot,onStaging,tentOf,logsOf,logRing} from '../shared/works.js'
 import {floorAt,doorway} from '../shared/foundation.js'
 import {nearbyGround} from '../shared/lakeside.js'
-const X=-18390,Z=2271,{sin,cos,PI,round,hypot,floor}=Math
+const X=-18350,Z=2231,{sin,cos,PI,round,hypot,floor}=Math
 function town(saved){
  const heard=[],world=new World(saved,m=>heard.push(m)),p=world.add('k','Tester'),v=world.w.province
  p.ship.active=false;p.travel={x:X,z:Z+3,y:world.atlas.height(X,Z+3),yaw:0,pitch:0,steps:0}
