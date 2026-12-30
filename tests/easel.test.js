@@ -10,7 +10,8 @@ function studio(t){
  t.after(()=>{delete globalThis.document;delete globalThis.ImageData;lend(null)})
  const ready=work=>work!==r.waiting
  const r={
-  _pipelines:{isReady:ready},late:{pending:9},target:'game',
+  _pipelines:{isReady:ready,get:pipeline=>({pipeline}),backend:{get:pipeline=>({error:pipeline===r.broken})}},
+  late:{pending:9},target:'game',
   getRenderTarget(){return this.target},setRenderTarget(value){this.target=value},
   getClearColor(){},getClearAlpha(){},setClearColor(){},clear(){},
   render(scene){this._pipelines.isReady(scene.isScene?'model':'paper')},
@@ -49,6 +50,24 @@ test('a late portrait cannot cover a tool selected while the portrait was on its
  reads.shift()(2)
  await next
  assert.deepEqual(printed,[2])
+})
+
+test('a slow shader can finish after two seconds, but a failed one releases the catalogue',async t=>{
+ const {paint,canvas,r,reads}=studio(t)
+ t.mock.timers.enable({apis:['setTimeout']})
+ r.waiting='model'
+ const first=new Promise(resolve=>paint({},1,1,resolve))
+ for(let i=0;i<26;i++)t.mock.timers.tick(80)
+ assert.equal(reads.length,0)
+ r.waiting=null
+ t.mock.timers.tick(400)
+ assert.equal(reads.length,1)
+ reads.shift()(4)
+ assert.equal(await first,canvas)
+ r.waiting=r.broken='paper'
+ const next=new Promise(resolve=>paint({},1,1,resolve))
+ assert.equal(await next,null)
+ assert.equal(reads.length,0)
 })
 
 test('an untouched workshop preview finishes even when nobody drags to turn it',async t=>{

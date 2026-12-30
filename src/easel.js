@@ -40,12 +40,16 @@ export function hang(r,texture,{exposure=.78,dim=0}={}){
 // Three skips a draw whose pipeline is still compiling. Only count skips
 // in this picture and its final quad. A ship arriving outside can be busy
 // compiling for seconds without holding up the whole furniture catalogue.
+// False means try again. Only a failed pipeline returns null.
 export function studioReady(r,draw){
  const pipelines=r._pipelines,ready=pipelines.isReady
  let whole=true
  pipelines.isReady=function(work){
   const ok=ready.call(this,work)
-  if(!ok)whole=false
+  if(!ok&&whole!==null){
+   const pipeline=this.get(work).pipeline
+   whole=pipeline&&!this.backend.get(pipeline).error?false:null
+  }
   return ok
  }
  try{draw();return whole}finally{pipelines.isReady=ready}
@@ -87,10 +91,10 @@ export function easel({exposure=.78,onPrint}={}){
    if(!whole){
     // The large workshop view has no callback and otherwise only
     // draws on a drag. A fresh request supersedes the scheduled retry.
-    if(tries>=25)done?.(null)
+    if(whole===null)done?.(null)
     else retry=setTimeout(()=>{
      if(turn===turns&&(done||canvas.isConnected))paint(camera,w,h,done,tries+1)
-    },80)
+    },tries<25?80:400)
     return canvas
    }
    reading=true
