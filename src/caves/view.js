@@ -1,7 +1,7 @@
 import * as T from 'three/webgpu'
 import {caves} from '../../shared/caves/index.js'
 import {mouthBasis} from '../../shared/caves/stone.js'
-import {shaft,waterfall,cavePool,caveStone} from '../webgpu/lightCaves.js'
+import {shaft,waterfall,cavePool,caveStone,lightFittings} from '../webgpu/lightCaves.js'
 import {rockMaterial} from '../wildRocks.js'
 import {reveal} from './cut.js'
 import {caveLampLit} from './play.js'
@@ -103,7 +103,9 @@ function buildMouthArches(c,chart){
     const [lx,_,lz]=toLocal(u,s,0)
     const gy=groundAt(lx,lz),fY=flAt(s)
     const top=t<.16?gy+.88:max(gy+1.4,fY+H*(.72+.22*sin(t*PI)))
-    const bot=min(fY-.6,gy-.7),sy=(top-bot)*.54
+    // Beyond a timbered portal the surface stones rest on the roof.
+    // Taking them down to the drift floor puts one in the first crosscut.
+    const bot=m.timber&&s>D?gy-.3:min(fY-.6,gy-.7),sy=(top-bot)*.54
     geos.push(rockBlob(lx,(top+bot)*.5,lz,1.5+.32*hash(k,seed,4),sy,1.6+.3*hash(k,seed,5),seed+k*2.1+side*7,true,0,Math.atan2(dx,-dz)+(hash(k,side,6)-.5)*.45,0,3))
    }
    for(let k=0;k<5;k++){
@@ -667,12 +669,12 @@ export function underground(scene,chart,g){
  }
  function excavate(c){
   worker=new Worker(new URL('./worker.js',import.meta.url),{type:'module'})
-  worker.onmessage=({data:{points,indices}})=>{
+  worker.onmessage=({data:{points,indices,normals}})=>{
    if(current!==c)return
    const geo=new T.BufferGeometry()
    geo.setAttribute('position',new T.BufferAttribute(points,3))
    geo.setIndex(new T.BufferAttribute(indices,1))
-   geo.computeVertexNormals()
+   geo.setAttribute('normal',new T.BufferAttribute(normals,3))
    lampRig=makeLampUniforms(c)
    const rock=gneiss(c,lampRig.lamps,lampRig.lampCols,false)
    mats=[rock]
@@ -709,6 +711,7 @@ export function underground(scene,chart,g){
    falls=buildFalls(c);if(falls)root.add(falls.group)
    mist=buildMist(c);if(mist)root.add(mist.group)
    bats=buildBats(c);if(bats)root.add(bats.group)
+   lightFittings(c,rock,things,timbers,lanterns?.group,railsObj?.group,ladders)
    scene.add(root);reveal(c)
   }
   worker.postMessage(c)

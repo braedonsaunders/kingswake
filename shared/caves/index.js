@@ -5,13 +5,18 @@ import {mouthBasis} from './stone.js'
 const {abs,hypot,min,max}=Math
 export const caves=[tally,westbay,secondShaft]
 export const caveById=new Map(caves.map(c=>[c.id,c]))
-const squares=new Map(),key=(x,z)=>Math.floor(x/128)+65536*Math.floor(z/128)
+const axes=new Map(),squares=new Map(),key=(x,z)=>Math.floor(x/128)+65536*Math.floor(z/128)
 for(const c of caves){
  const [a,,b,d,,e]=c.bounds
- // Pad spatial index by 32 m so exterior approach paths and mouths hit cleanly.
- for(let x=a-32;x<=d+160;x+=128)for(let z=b-32;z<=e+160;z+=128){
-  const k=key(c.x+x,c.z+z),list=squares.get(k)
-  if(list){if(!list.includes(c))list.push(c)}else squares.set(k,[c])
+ for(const m of c.mouths||[])axes.set(m,mouthBasis(m))
+ // The 32 m apron includes the paths outside the mouths. Index only
+ // the squares it touches, since grove placement checks every plant.
+ const x0=Math.floor((c.x+a-32)/128),x1=Math.floor((c.x+d+32)/128)
+ const z0=Math.floor((c.z+b-32)/128),z1=Math.floor((c.z+e+32)/128)
+ for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){
+  const k=x+65536*z,list=squares.get(k)
+  if(list)list.push(c)
+  else squares.set(k,[c])
  }
 }
 export function caveNear(x,z){
@@ -29,7 +34,7 @@ export function caveCutAt(x,z){
   const lx=x-c.x,lz=z-c.z
   for(const m of c.mouths||[]){
    if(m.kind==='sink'){if(hypot(lx-m.x,lz-m.z)<m.w+.15)return true;continue}
-   const [dx,dz]=mouthBasis(m),px=lx-m.x,pz=lz-m.z
+   const [dx,dz]=axes.get(m),px=lx-m.x,pz=lz-m.z
    const s=px*dx+pz*dz,u=-px*dz+pz*dx
    if(abs(u)<m.w+.08&&abs(s)<m.d+.08)return true
   }
@@ -42,6 +47,8 @@ export function caveClear(x,z,pad=0,low=false){
  if(!list)return false
  for(const c of list){
   const lx=x-c.x,lz=z-c.z
+  const [a,,b,d,,e]=c.bounds
+  if(lx<a-32-pad||lx>d+32+pad||lz<b-32-pad||lz>e+32+pad)continue
   // The Second Shaft is just below the turf. Tree roots would pierce
   // the haulage way and both stopes, even well back from the portals.
   if(c===secondShaft){
@@ -51,7 +58,7 @@ export function caveClear(x,z,pad=0,low=false){
   }
   for(const m of c.mouths||[]){
    if(m.kind==='sink'){if(hypot(lx-m.x,lz-m.z)<m.w+(low?.9:pad+2.8))return true;continue}
-   const [dx,dz]=mouthBasis(m),px=lx-m.x,pz=lz-m.z
+   const [dx,dz]=axes.get(m),px=lx-m.x,pz=lz-m.z
    const s=px*dx+pz*dz,u=-px*dz+pz*dx
    // Keep undergrowth right up to the mossy boulders; keep tree trunks & boulders clear of the mouth apron.
    const wu=m.w+(low?1.5:pad+3.6),ds=m.d+(low?1.2:pad+3.4)

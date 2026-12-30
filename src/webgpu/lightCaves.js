@@ -1,6 +1,6 @@
 import * as T from 'three/webgpu'
 import {Fn,If,Loop,vec2,vec3,vec4,float,uniform,uniformArray,varying,uv,positionGeometry,positionWorld,positionView,normalGeometry,
- normalViewGeometry,mix,max,smoothstep} from 'three/tsl'
+ normalViewGeometry,diffuseColor,mix,max,smoothstep} from 'three/tsl'
 import {lampScene} from './lightLamps.js'
 import {mineRock} from './mineRock.js'
 
@@ -48,6 +48,26 @@ function eachLight({lamps,lampCols},fn){
  Loop(lamps.array.length,({i})=>{
   const lamp=lamps.element(i)
   If(lamp.w.greaterThan(0),()=>{fn(lamp,lampCols.element(i))})
+ })
+}
+// The cave lamps live in the rock material. Share their actual positions
+// and switches with the fittings, including the lantern in the player's hand.
+export function lightFittings(c,rock,...groups){
+ const u=rock.uniforms
+ const light={key:'mine fittings '+rock.id,shared:true,finish({reflectedLight,at,normal}){
+  const p=at.sub(vec3(c.x,c.y,c.z)),glow=vec3(0).toVar()
+  function lamp(d,tint,strength){
+   const r=d.dot(d).add(.15)
+   const face=normal.dot(d).div(r.sqrt()).mul(.64).add(.36).max(.085)
+   glow.addAssign(tint.mul(face,strength).div(r.mul(.29).add(1.7)))
+  }
+  lamp(u.eye.add(u.eyeOff).sub(p),vec3(1,.71,.46),u.torch)
+  eachLight(u,(l,col)=>lamp(l.xyz.sub(p),col,l.w))
+  reflectedLight.indirectDiffuse.addAssign(diffuseColor.rgb.mul(glow))
+ }}
+ for(const group of groups)group?.traverse(o=>{
+  const m=o.material
+  if(m?.isMeshStandardMaterial&&!m.kw)m.kw=light
  })
 }
 export function cavePool(p,lamps,cols){
