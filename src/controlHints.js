@@ -26,6 +26,7 @@ export function footHints(g,button){
  const p=g.p,t=p.tool,q=g.walker,controller=!!button
  if(!q||q.ride||q.swim||q.row||g.mode!=='play'||g.scope?.on)return []
  const key=(name,literal)=>controller?button(name):literal
+ if(t==='shovel'&&g.earthTools)return []
  const attack=t==='axe'?'Chop':t==='pick'?'Mine':t==='hammer'?'Build':t==='drill'?'Bore':t==='shovel'?'Dig':isGun(t)?'Fire':isThrown(t)?(trap(t)?'Place':'Throw'):t==='bow'?'Shoot':melee(t)?'Strike':''
  const other=t==='shovel'?'Fill':isGun(t)||t==='bow'||(isThrown(t)&&!trap(t))?'Aim':melee(t)?'Guard':''
  const rows=attack?[[key('attack','Click'),attack],other&&[key('guard','Right click'),other]]:[[key('wheel','H'),controller?'Hold for wheel':'Controls'],[key('book','I'),'Inventory']]

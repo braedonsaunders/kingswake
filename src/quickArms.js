@@ -1,3 +1,4 @@
+import {earthArt} from './earthArt.js'
 import {pad,cap,buttonNames} from './pad.js'
 import {owns,title} from '../shared/kit.js'
 import {tools} from '../shared/rules.js'
@@ -29,10 +30,11 @@ export function makeQuickArms(g,{send,select,pose,note}){
   device=input;pending=page=0
   const own=tools.filter(k=>owns(p,k)),gear=own.filter(k=>!isThrown(k)),shots=own.filter(isThrown)
   const group=(name,a)=>a.length?[[name,a]]:[]
-  pages=[...group('Belt',[...new Set(p.belt.filter(k=>own.includes(k)))]),
+  const kit=own.includes('shovel')?['miner']:[]
+  pages=[...group('Belt',[...new Set(p.belt.filter(k=>own.includes(k))),...kit]),
    ...group('Weapons',gear.filter(k=>arms[k]||isGun(k)||k==='sword'||k==='bow')),
    ...group('Throws and traps',shots),...group('Arrows',owns(p,'bow')?available():[]),
-   ...group('Tools',gear.filter(k=>['axe','pick','shovel','hammer','drill','lantern'].includes(k)))]
+   ...group('Tools',[...gear.filter(k=>['axe','pick','shovel','hammer','drill','lantern'].includes(k)),...kit])]
   el.hidden=false
   draw()
  }
@@ -40,13 +42,14 @@ export function makeQuickArms(g,{send,select,pose,note}){
   const [name,keys]=pages[page]
   x=y=0;index=-1
   items=keys.map(k=>{
+   if(k==='miner')return {k,name:'Miner’s kit'}
    const a=name==='Arrows',grade=weaponGrade(g.p,k==='sword'&&g.p.gear.steel?'steel':k)
    return {k,a,name:a?arrowName(k)+' arrows':title(g.p,k),picture:k==='sword'&&g.p.gear.steel?'steel':k,
     count:k==='plain'?'∞':isThrown(k)||ammo[k]?g.p.goods[k]:grade>1?['','','Fine','Masterwork'][grade]:''}
   })
   el.innerHTML='<div class="qa-ring">'+items.map(({k,picture,count},i)=>{
    const t=i*2*Math.PI/items.length
-   return '<div class="qa-item" data-item="'+k+'" style="left:'+(50+42*Math.sin(t))+'%;top:'+(50-42*Math.cos(t))+'%"><img src="/art/gear/'+picture+'.webp">'+(count?'<small>'+count+'</small>':'')+'</div>'
+   return '<div class="qa-item" data-item="'+k+'" style="left:'+(50+42*Math.sin(t))+'%;top:'+(50-42*Math.cos(t))+'%">'+(k==='miner'?earthArt('kit'):'<img src="/art/gear/'+picture+'.webp">')+(count?'<small>'+count+'</small>':'')+'</div>'
   }).join('')+'<div class="qa-choice"><small>'+name+' · '+(page+1)+' / '+pages.length+'</small><b>Choose an item</b><span>'+(device==='pad'?'Move the stick':'Move the mouse')+'</span></div></div><div class="qa-keys">'+(device==='pad'?cap(buttonNames[pad.map.next])+' Next &nbsp; · &nbsp; '+cap(buttonNames[pad.map.dodge])+' Cancel &nbsp; · &nbsp; Release '+cap(buttonNames[pad.map.prev])+' to select':'Scroll to change page  ·  Esc cancel  ·  Release R to select')+'</div>'
  }
  function turn(dx,dy){
