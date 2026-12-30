@@ -63,6 +63,48 @@ function play(root,h,p,far){
   set(-.26*(1-u),1.36*(1-u)+.2*u+4.6*u*(1-u),-.52-2*q.r*u/size)
  }
 }
+// One reading per town. A rapid camera cut is not a runner, nor is
+// somebody on the other side of the wall or up on a roof.
+export function passing(site,g,eye){
+ const watch=site.watch??={at:-1,skyAt:-1,hello:-1}
+ const t=g.clock,dt=t-watch.at
+ if(!dt)return watch
+ const u=eye.x-watch.x,v=eye.z-watch.z,step=hypot(u,v)
+ watch.running=dt>0&&dt<.15&&step>dt*3.7&&step<dt*10&&g.walker&&!g.walker.ride&&!g.parley?.busy
+ if(watch.running){watch.u=u/step;watch.v=v/step}
+ watch.at=t;watch.x=eye.x;watch.z=eye.z
+ if(t>watch.skyAt){
+  watch.skyAt=t+.38;watch.sky=null
+  let best=240
+  const see=p=>{
+   if(!p||p.y<14)return
+   const q=site.d.local(p.x,p.z),r=hypot(eye.x-q.x,eye.z-q.z)
+   if(r<best){best=r;watch.sky={x:q.x,z:q.z,y:p.y}}
+  }
+  for(const o of g.scene?.children||[])if(o.visible&&o.name==='Balloon')see(o.position)
+  for(const v of Object.values(g.w?.province?.vehicles||{}))if(v.kind==='plane'&&v.air)see(v)
+ }
+ return watch
+}
+// A half step sideways, then back into the stream. Keep the feet on the
+// same paving and use the position afresh each frame so the offset can't grow.
+export function makeRoom(d,watch,h,p,i){
+ const t=watch.at
+ if(watch.running&&!(h.until>t)){
+  const dx=p.x-watch.x,dz=p.z-watch.z,along=dx*watch.u+dz*watch.v,side=dx*watch.v-dz*watch.u
+  if(along>.4&&along<3.7&&abs(side)<.77){
+   const step=(side<0||!side&&i%2?-.61:.61)
+   h.u=step*watch.v;h.v=-step*watch.u;h.until=t+1.18
+  }
+ }
+ const left=h.until-t
+ if(!(left>0&&left<=1.18))return 0
+ const f=T.MathUtils.smoothstep(1.18-left,0,.29)*T.MathUtils.smoothstep(left,0,.47)
+ const x=p.x+f*h.u,z=p.z+f*h.v,w=d.world(x,z)
+ if(d.blocked(w.x,w.z)||!d.paved(x,z)||abs(d.level(x,z)-d.level(p.x,p.z))>.23)return 0
+ p.x=x;p.z=z
+ return f
+}
 // The crowd of one town, for as long as somebody is there to see it.
 export function makeBustle(site,throng,share=1){
  const doors=refuge(site),{d}=site,here=[],bodies=[];const pots=[],c=cos(d.yaw),s=sin(d.yaw);let plan=known.get(d),job=plan?null:survey(d),goods=null,ready=false
@@ -113,8 +155,11 @@ export function makeBustle(site,throng,share=1){
    // Out this late you bring your own light.
    if(p&&dark&&q.kind==='walk'&&p.clip==='walk'&&(q.job!=='pair'||q.side<0))p.thing='lantern'
    if(!p){h.who.hide();h.seen=false;continue}
-   let {x,z,a}=p
    const run=g?.w&&reactionAt(g.w,key)
+   if(!run&&g?.walker&&p.walking&&p.clip==='walk'&&abs(p.x-eye.x)<4&&abs(p.z-eye.z)<4&&abs(d.level(p.x,p.z)-g.walker.y)<1.4){
+    makeRoom(d,passing(site,g,eye),h,p,n)
+   }
+   let {x,z,a}=p
    if(run){
     const w=d.world(x,z),local=d.local(w.x+run.x,w.z+run.z)
     h.held=null;x=local.x;z=local.z;a=run.a+d.yaw

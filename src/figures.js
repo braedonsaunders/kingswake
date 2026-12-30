@@ -45,7 +45,7 @@ export function dyed(kind,look){
 // shared by several people, so change outfits instead of its uniforms.
 export function outdoors(group,kind,look,who){
  const {hat:own,...l}=complete(kind,look),body=group.children[0],named=hatOf(who,kind,l)
- let last,hat,choice
+ let last,hat,choice,lift=0
  function update(inside,rain){
   const weather=inside?-1:hatWeather(rain)
   if(weather===last)return
@@ -53,12 +53,18 @@ export function outdoors(group,kind,look,who){
   const next=inside?null:own||(!weather&&named)||hatFor(kind,l,weather)
   if(choice===next||choice&&next&&choice.name===next.name&&choice.tint===next.tint)return
   hat?.removeFromParent();hat?.release()
-  choice=next
+  choice=next;lift=0
   body.material=dyed(kind,next?{...l,hat:next}:l)
   hat=next?wearHat(group,kind,next):null
  }
  update(true,0)
- return {update,release(){hat?.removeFromParent();hat?.release()}}
+ function tip(up){
+  if(!hat?.visible||lift===up)return
+  hat.position.y+=(up-lift)*.045
+  hat.rotation.x-=(up-lift)*.17
+  lift=up
+ }
+ return {update,tip,release(){hat?.removeFromParent();hat?.release()}}
 }
 // Whoever has a name may have a hat to go with it. Gives back the hat, which has
 // to be released when they go.
