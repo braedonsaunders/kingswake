@@ -536,3 +536,14 @@ test('two listeners hear the same hand boast, spot them and attack in a single v
  }
  assert.equal(voices.size,15)
 })
+
+test('an ambushed pay cart brings its owners to the town ahead of an old siege',()=>{
+ const {world,p,h,w,d,step}=town()
+ d.raid={n:2,won:1}
+ w.factions.cinder.ties['p'+p.id]={mood:-45,step:6,grudge:0}
+ message(world,p,h,'grubb','tip','gull')
+ assert.ok(step(8,()=>h.warning))
+ assert.equal(h.warning.id,'gull')
+ assert.equal(h.warning.cause,'payroll')
+ assert.equal(h.warning.stage,1)
+})

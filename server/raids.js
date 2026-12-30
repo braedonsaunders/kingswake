@@ -45,7 +45,10 @@ function choose(world,c){
  for(const f of companies){
   const id=f.id,s=w.factions[id],r=council(w,h,id),grudge=r?.grudge||0
   if(s.gone||s.beaten||r?.ally||r?.truce>w.time||s.men<2||s.stores<3||d.raid?.over&&(id==='grubb'||!grudge))continue
-  const score=id==='grubb'&&d.raid?.won>=beaten?300:grudge*20+(id==='grubb'&&!d.raid?.n?12:0)+(r?.step||0)*16+
+  // A crew looking for its missing wages gets the next boat before
+  // a company returning for another try, even after a long siege.
+  const debt=grudge?100+grudge*20:0
+  const score=id==='grubb'&&d.raid?.won>=beaten?400:debt+(id==='grubb'&&!d.raid?.n?12:0)+(r?.step||0)*16+
    (id===local&&(rich||!manned(c).length)?6:0)+(id==='grubb'?1:0)
   if(score<=best)continue
   best=score

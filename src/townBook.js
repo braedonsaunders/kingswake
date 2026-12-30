@@ -182,8 +182,12 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek,ch
   const client=live.find(f=>ties(f).job?.until>w.time)
   const job=client&&ties(client).job
   const work=j=>(j.op==='rescue'?'Free the captive at ':'Take the payroll at ')+byRoad.get(j.camp).name
+  const risk=j=>{
+   const f=factions[j.against],r=ties(f)
+   return r.ally?'This breaks your alliance with '+f.name+'.':r.truce>w.time?'This ends your peace with '+f.name+'.':f.leader+' will remember.'
+  }
   const contract=job?`<div class="hb-matter"><small>${client.name} · ${ceil((job.until-w.time)/60)} min left</small>
-   <p>${work(job)} · ${cost({gold:terms.fee})}. ${factions[job.against].leader} will remember.</p>
+   <p>${work(job)} · ${cost({gold:terms.fee})}. ${risk(job)}</p>
    <div class="hb-chips">${b_('camp/'+job.camp,'Mark camp','chip')}${b_('company/'+client.id+'/drop','Give up contract','chip')}</div></div>`:''
   const paid=live.filter(f=>ties(f).season>w.time)
   const season=paid.length?`<p>Paid peace · ${ceil((ties(paid[0]).season-w.time)/DAY)} days left with ${list(paid.map(f=>f.name))}.</p>`:
@@ -207,14 +211,14 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek,ch
    const cooldown=ceil(((r.next||0)-w.time)/5)*5
    return `<section><h3>${head} · ${disposition(r)} ${r.mood||0}</h3>
     <p>${f.leader} · ${s.beaten?'Defeated':f.temper} · Fears ${f.fear}<br>“${f.quip}”</p>
-    <p>${s.held} camps held · ${s.men} hands · ${s.stores} stores · Strength ${might(s)}<br>${f.tactic} ${r.ally?'Your clan can pass freely.':r.truce>w.time?'Peace for '+ceil((r.truce-w.time)/60)+' min.':r.grudge?grievances[r.cause]||'Scouts saw them gathering for revenge.':''}</p>
+    <p>${s.held} camps held · ${s.men} hands · ${s.stores} stores · Strength ${might(s)}<br>${f.tactic} ${r.ally?'Your clan can pass freely.':r.season>w.time?'Covered by the paid peace.':r.truce>w.time?'Peace for '+ceil((r.truce-w.time)/60)+' min.':r.grudge?grievances[r.cause]||'Scouts saw them gathering for revenge.':''}</p>
     ${f.want==='food'&&after&&cooldown<=0?'<p class="hb-note">After a sale · '+after+'</p>':''}
     ${cooldown>0?`<p class="hb-note">Messenger back in ${cooldown} s</p>`:`<div class="hb-chips">
     ${button('trade','Sell '+cost({[f.want]:terms.trade})+' for '+cost({gold:6}),h.stock[f.want]<terms.trade)}
     ${r.ally?'':(r.truce>w.time?'':button('bribe','Buy a day '+cost({gold:terms.bribe}),h.stock.gold<terms.bribe))+button('ally','Ally at +'+terms.pact,!(r.mood>=terms.pact))}
     ${foes.length?b_('word/'+f.id,plot?'Close':'Tip off…','chip'):''}</div>
     ${plot?'<p>Choose a pay cart. Its owners will blame you.</p><div class="hb-chips">'+foes.map(sendTo).join('')+'</div>':''}`}
-    ${task?`<p>${work(task)} in three days. ${factions[task.against].leader} will remember.</p>${button('job/'+task.camp,'Take job · '+cost({gold:terms.fee}))}`:''}
+    ${task?`<p>${work(task)} in three days. ${risk(task)}</p>${button('job/'+task.camp,'Take job · '+cost({gold:terms.fee}))}`:''}
     ${posts.length?'<p>New outposts</p>'+posts.map(c=>b_('camp/'+c.id,c.name,'chip')).join(''):''}
     <p class="hb-note">Mark a camp · ${left.length} left to break</p>
     <div class="hb-chips">${left.map(c=>b_('camp/'+c.id,(c.id===f.seat?'★ ':'')+c.name,'chip')).join('')}</div></section>`
