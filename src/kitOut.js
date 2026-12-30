@@ -88,7 +88,7 @@ export function makeEquipment(g,{send,modal,began,note}){
   if(m.reply&&who.at)g.people.say(who,gearReply(m.reply))
   state=m;draw()
  }
- const register=()=>g.people.action({label:'Equip',when:can,open})
+ const register=()=>g.people.action({label:'Equip',stay:true,when:can,open})
  function armoury(id){
   const q=g.hearths[id]?.folk.find(q=>!q.kid&&!q.dazed),at=g.p.travel
   if(!q||!at||!g.w.province.builds.some(b=>b.kind==='store'&&b.done&&Math.hypot(b.x-at.x,b.z-at.z)<=7))return
