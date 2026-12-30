@@ -12,8 +12,8 @@ import {streetRandom} from '../shared/streets.js'
 import {crownLean} from './crowns.js'
 
 const stands=uniformArray([
- [.99,.90,1.42],[1.10,.96,1.30],[1.10,.94,1.25],[.87,.85,1.42],
- [1.01,.92,1.29],[.97,.89,1.28],[1.03,.92,1.36],[1.07,.94,1.26]
+ [1.39,1.03,.92],[1.10,.96,1.30],[1.10,.94,1.25],[.87,.85,1.42],
+ [1.22,.97,.9],[.97,.89,1.28],[1.34,1.02,.89],[1.07,.94,1.26]
 ].map(c=>new T.Vector3(...c)))
 // The eight group photographs are mixtures, not the first eight
 // individual trees. Use the dominant species of each for its season.
