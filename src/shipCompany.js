@@ -1,10 +1,11 @@
 import {reactionAt,absent} from '../shared/citizens.js'
+import {stationHand} from './stationHand.js'
 import {reactFigure} from './reactFigure.js'
 import {wearShipKit} from './kitOutWear.js'
 import * as T from 'three/webgpu'
 import {pi,clamp,damp,wrap} from '../shared/navy.js'
 import {blocksSight} from '../shared/crewDeck.js'
-import {shipLife,orders,makeRoom,companyLife,cabinWatch,changeWatch,gunDivisions,gunDetail} from '../shared/shipLife.js'
+import {shipLife,orders,makeRoom,companyLife,cabinWatch,changeWatch,gunDivisions,gunDetail,onDuty,crewKey,watchSize,watchKinds} from '../shared/shipLife.js'
 import {cabinOf,inCabin,shipLocal} from '../shared/cabins.js'
 import {single} from './props.js'
 import {errand} from './errands.js'
@@ -23,10 +24,10 @@ const {sin,cos,abs,min,floor}=Math
 const {smoothstep,lerp}=T.MathUtils
 const palm=new T.Vector3(),along=new T.Vector3()
 export function company(root,s,k,deck,detail,wheel){
- const {B,hands,half,width,floorY}=k,foe=s.id<0,folk=[]
- const own=['sailor','deckhand','docker','sailor','smith','deckhand','docker','cook','sailor'],their=['raider','cutthroat','raider','brute','cutthroat','raider','raider','cutthroat','raider']
+ const {B,half,width,floorY}=k,foe=s.id<0,folk=[]
+ const their=['raider','cutthroat','raider','brute','cutthroat','raider','raider','cutthroat','raider']
  const division=s.hull==='dreadnought'?batteries(root,s):null
- const count=min(division?6:detail?9:foe?6:5,floor(hands/2)+(s.fit.hold==='hammocks'?2:0))
+ const count=min(detail?9:foe?6:5,watchSize(s))
  let helmsman,goose,lastNote=-1,visiting=false,victories=s.victories,victory
  let remark,grumbled=false
  let crewCast=true,crewStep=(abs(s.id)%7)*.014,wasHide=false
@@ -37,7 +38,7 @@ export function company(root,s,k,deck,detail,wheel){
    helmsman.group.position.set(wheel[0],floorY+.02,wheel[2]+.49);if(!crewCast)setCast(helmsman.group,false);root.add(helmsman.group)
    return
   }
-  const i=folk.length,as=(foe?their:own)[i],woman=as==='deckhand'
+  const i=folk.length,as=(foe?their:watchKinds)[i],woman=as==='deckhand'
   const p=makePerson('settler',present(as,woman),true)
   p.group.scale.setScalar((woman?.93:.96)+.08*hash(i,s.id))
   const kind=p.group.children[0].material.userData.kind
@@ -219,7 +220,7 @@ export function company(root,s,k,deck,detail,wheel){
      if(gun.runIn!==offset){gun.runIn=offset;gun.moving=true}
     }
    }
-   const key='crew.'+s.id+'.'+i,fear=!foe&&list?.lake&&reactionAt(list.lake,key)
+   const key=crewKey(s,i),fear=!foe&&list?.lake&&reactionAt(list.lake,key)
    if(!foe)g.shotId=key
    g.visible=g.matrixWorldAutoUpdate=!!q&&!q.hidden&&(foe||!list?.lake||!absent(list.lake,key))&&(!q.cabin||far<=half+12)&&(!q.below||belowVisible)&&!blocksSight(list?.sight,q.x,q.z)
    if(!g.visible)return
@@ -367,7 +368,7 @@ function batteries(root,ship){
  }
  root.release=()=>{for(const p of posts)p.hand?.leave()}
  function enrol(index,post){
-  const as=post.role==='officer'?'cutthroat':index%3?'docker':'sailor'
+  const {as}=post
   let n=0
   const look=outfit(as,()=>hash(index*7+(++n),ship.id))
   look.style=as==='docker'?0:1
@@ -382,37 +383,27 @@ function batteries(root,ship){
   for(const m of gear.values())m.count=0
   for(let j=0;j<posts.length;j++){
    const post=posts[j]
-   if(post.number>s.crew||post.row&&(!o.fight||far>95)){
+   if(!onDuty(post,s,o)||post.row&&far>95){
     post.hand?.hide()
     continue
    }
-   const q=gunDetail(post,t,s,o)
+   const q=gunDetail(post,t,s,o,players)
    if(post.role==='gun'&&guns){
     const g=post.gun??=guns.find(a=>a.i===post.i&&a.bank===post.bank)
     const slide=.36*(1-smoothstep(q.progress,.72,.97))
     if(g&&g.runIn!==slide){g.runIn=slide;g.moving=true}
    }
-   // Leave the next gun's crew their lane. Step straight inboard or
-   // outboard when a boarder comes down this one.
-   if(!post.row){
-    const e=post.side,reach=post.role==='mate'?1.6:1.1
-    for(const p of players)if(abs(p.z-q.z)<.84&&Math.hypot(p.x-q.x,p.z-q.z,p.y-q.y)<.88){
-     const out=(p.x-post.x)*e
-     q.x=post.x+e*(out<-.9?0:-reach)
-    }
-    if(post.hand?.shown)q.x=post.lastX+clamp(q.x-post.lastX,-2.8*dt,2.8*dt)
-    post.lastX=q.x
-   }
-   const hand=post.hand??=throng.add(enrol(j,post))
-   const talk=hand.talk||={ship:s.id,kind:hand.kind,activity:post.role,seed:j}
+   const hand=post.hand??=stationHand(throng,{...enrol(j,post),ship:true,mobile:true},s.id<0?null:crewKey(s,post.seat))
+   const talk=hand.talk||={ship:s.id,kind:hand.kind,seed:j}
    talk.x=q.x;talk.y=q.y;talk.z=q.z
+   talk.activity=o.fight&&post.i!=null?'gun':q.clip==='sweep'?'swab':q.clip
    hand.offset=j*1.93%7
    const a=q.yaw-s.yaw
    v.set(q.x,q.y,q.z).applyMatrix4(root.matrix)
-   wearShipKit(hand,s,6+j)
+   wearShipKit(hand,s,post.seat)
    hand.put(v.x,v.y,v.z,hand.shown?hand.a+wrap(a-hand.a)*(1-Math.exp(-dt*10)):a,q.clip,q.run,q.prop)
    hand.onPose=null
-   if(o.fight&&far<60&&post.gun)serve(throng,hand,q,hand.a+s.yaw,post.gun)
+   if(hand.shown&&o.fight&&far<60&&post.gun)serve(throng,hand,q,hand.a+s.yaw,post.gun)
   }
   for(const m of gear.values())m.visible=m.count>0
  }}
