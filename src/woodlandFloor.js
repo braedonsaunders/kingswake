@@ -342,7 +342,7 @@ export function understory(chart,quality,clock,copse,patches){
  const sheer=(x,y,z)=>abs(native.height(x+.45,z)-y)+abs(native.height(x,z+.45)-y)>.5
  const rows=(x,z)=>country&&country.mix(x,z)[5]>.5
  function* seed(tile){
-  const stems=[],sprays=[],stones=[],leaves=[],pads=[],wash=[]
+  const stems=[],sprays=[],stones=[],leaves=[],pads=[],wash=[],shingle=[]
   const rnd=streetRandom(seedAt(tile.i,tile.j))
   let lo=Infinity,hi=-Infinity
   const step=span/count
@@ -358,7 +358,7 @@ export function understory(chart,quality,clock,copse,patches){
    if(rows(tile.x,tile.z)){
     // Drilled in rows, as the shader ploughs them.
     const l=lotAt(x,z)
-    if(l.crop<2){const v=l.across?x:z,r=(Math.round(v*8.2/6.28318-.25)+.25)*6.28318/8.2+(v-Math.round(v))*.12;if(l.across)x=r;else z=r}
+    if(l.crop<2&&country.nearWater(x,z)>2.6){const v=l.across?x:z,r=(Math.round(v*8.2/6.28318-.25)+.25)*6.28318/8.2+(v-Math.round(v))*.12;if(l.across)x=r;else z=r}
    }
    if(native.fast(x,z)<-4||reserved(native,x,z,0,true))continue
    const y=native.height(x,z)
@@ -370,7 +370,12 @@ export function understory(chart,quality,clock,copse,patches){
     const stony=m[0]*.08+m[8]*.16+m[9]*.05+m[2]*.03+m[7]*.05+
      (strand?(.13+.82*ridge)*(1-.77*m[1]-.67*m[3]-.84*m[4]-.43*m[9]):
       pool!==null&&dry<.5&&dry>-.25?.34*(1-m[1]-m[3]-m[4]-m[9]*.8):0)
-    if(scale<stony&&(pool===null||dry>-.25)&&!sheer(x,y,z))stones.push(x,y,z,a,.028+(.28+.29*ridge)*pick**3)
+    if(pool!==null&&dry>-.64&&dry<0&&country.waterAt(x,z)?.half){
+     // Glacial rubble across the bed. A few stones reach through the
+     // surface, most are visible only through the moving water.
+     const s=.057+.219*pick**2+(scale>.93?.19:0)
+     shingle.push(x,y,z,a,s,pool)
+    }else if(scale<stony&&(pool===null||dry>-.25)&&!sheer(x,y,z))stones.push(x,y,z,a,.028+(.28+.29*ridge)*pick**3)
     const grown=undergrowth(country,x,z,y,false,pick,rnd(),roll)
     if(dry<-.045&&dry>-.79&&scale<.42)wash.push(x,pool??0,z,a)
     if(plant.pad)pads.push(x,pool??0,z,a,plant.pad)
@@ -424,6 +429,7 @@ export function understory(chart,quality,clock,copse,patches){
    stems.push(x,y,z,h);sprays.push(w*cos(a),w*sin(a),k,light)
    lo=min(lo,y);hi=max(hi,y+h)
   }
+  tile.shingle=shingle
   tile.stones=stones
   tile.leaves=leaves
   tile.pads=pads
@@ -514,6 +520,7 @@ export function chips(stage,chart,quality,stone,clock,water){
  const {group,begin,end}=stage.pool()
  const tuft=lowGrowth(group,clock,quality,chart)
  const ashore=wrack(group,chart)
+ const riffles=water?.riffles?.value
  const gravel=group('Shale and shingle',weathered(711,false,1),stone,870)
  const litterMat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
  const fallen=group('Fallen leaves',litter(),litterMat,1300)
@@ -533,9 +540,29 @@ export function chips(stage,chart,quality,stone,clock,water){
   if((px-x)**2+(pz-z)**2<1.44&&rev===floor.revision+revision+weathering.revision)return
   px=x;pz=z;rev=floor.revision+revision+weathering.revision
   begin()
+  let far=0
+  if(riffles)for(const q of riffles)q.w=0
   for(const t of floor.cache.values()){
    const limit=t.pads?.length?27:22
    if(!t.stones||abs(t.x-x)>limit+t.span*.5||abs(t.z-z)>limit+t.span*.5)continue
+   for(let i=0;i<t.shingle.length;i+=6){
+    const X=t.shingle[i],Y=t.shingle[i+1],Z=t.shingle[i+2],a=t.shingle[i+3],s=t.shingle[i+4],level=t.shingle[i+5]
+    const d=(X-x)**2+(Z-z)**2
+    if(d>near*near||excluded({x:X,z:Z}))continue
+    const h=s*(.41+.38*abs(cos(2*a))),y=Y+.21*h-s*smoothstep(d,(near*.74)**2,near*near)
+    temp.position.set(X,y,Z)
+    temp.rotation.set(.16*sin(a),a,.32*cos(a))
+    temp.scale.set(s,h,s*.81)
+    temp.updateMatrix()
+    gravel(temp.matrix,.43+.2*sin(a*3))
+    // Only stones within a hand of the surface split the current.
+    if(!riffles||y+h<level-.076||d>112||riffles[far].w&&d>=riffles[far].z)continue
+    riffles[far].set(X,Z,d,s)
+    for(let j=0;j<riffles.length;j++){
+     if(!riffles[j].w){far=j;break}
+     if(riffles[j].z>riffles[far].z)far=j
+    }
+   }
    for(let i=0;i<t.stones.length;i+=5){
     const X=t.stones[i],y=t.stones[i+1],Z=t.stones[i+2],a=t.stones[i+3],s=t.stones[i+4]
     const d=(X-x)**2+(Z-z)**2

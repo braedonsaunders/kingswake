@@ -88,10 +88,22 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
  }
  if(siteLawn(x,z))return !bush&&pick<.46&&say(pick<.35?grass:fescue,.07+.1*scale,.45+.24*scale,.92+.2*patch)
  const nearWater=kind===5||depth>-1.2||m[0]>.5&&damp<.35?c.nearWater(x,z):99
- // A sickle leaves a grass verge where a grain field meets the water.
- if(nearWater<1.15&&c.brookNear(x,z)?.d<1.15){
-  if(kind===5)return !bush&&pick<.63&&say(bent,.12+.2*scale,.54+.37*scale,.88+.22*patch)
-  if(roll<(bush?.84:.52))return false
+ // The sickle turns well short of a soft bank. Thin stalks among
+ // low, spreading grass mark the irregular edge of the crop.
+ let verge=1
+ if(nearWater<3){
+  const brook=c.brookNear(x,z)
+  if(kind===5&&brook){
+   const edge=.93+1.11*patch+.51*damp+.52*roll
+   const rise=ease(brook.d,edge-.96,edge)
+   verge=.36+.64*ease(brook.d,edge-.1,edge+.74)
+   if(brook.d<edge){
+    if(bush||pick>.84+.12*rise)return false
+    const high=.093+(.105+.25*rise+.15*patch)*scale
+    return say(pick<.31?fescue:pick<.62?grass:bent,high,.71+.49*scale,.72+.36*patch+.17*rise)
+   }
+  }
+  if(brook?.d<1.15&&roll<(bush?.84:.52))return false
  }
  // Along a brook, whatever the country is.
  if(nearWater<4.5&&pick<.5&&kind!==5){
@@ -107,7 +119,7 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
   if(edge<2.6)return bush?pick<.42&&(pick<.2?say(choke,1.2+scale,1.4+scale,.8):say(goldenrod,1+.3*scale,1.1+.3*scale,.95)):pick<.72&&(pick<.12?say(goldenrod,.8+.4*scale,.7,1):pick<.22?say(aster,.6+.3*scale,.6,.95):say(pick<.45?bluejoint:grass,.5+.5*scale,1,.95))
   if(edge<4||k===4)return false
   if(mown(lot))return !bush&&pick<.8&&say(pick<.5?grass:timothy,.09+.08*scale,.5+.3*scale,1.06+.25*patch)
-  if(k===1)return pick<.96&&say(wheat,(.84+.16*scale)*(.92+.16*patch),bush?1.9:.92+.2*scale,(.92+.24*patch)*.95)
+  if(k===1)return pick<.96&&say(wheat,verge*(.84+.16*scale)*(.92+.16*patch),(bush?1.9:.92+.2*scale)*(.35+.65*verge),(.92+.24*patch)*.95)
   if(k===2)return pick<.8&&say(buckwheat,.5+.2*scale,bush?1.7:.78+.2*scale,.82+.24*patch)
   if(k===3)return bush?pick<.6&&say(bluejoint,.6+.2*scale,1.8,.8+.25*tint):pick<.86&&say(pick<.32?timothy:pick<.4?bluejoint:grass,(pick<.4?.66:.42)+.24*scale,1+.3*scale,.88+.3*patch)
   // Cut short, and gone over by the gleaners.

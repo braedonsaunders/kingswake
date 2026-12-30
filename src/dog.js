@@ -8,30 +8,74 @@ import {coatOf,beast,another,makeBeast,manners} from './beasts.js'
 // given up, a tail that never has, and a coat of its own.
 const {sin,cos,min,max,hypot,abs,exp,PI}=Math
 const soft=(v,a,b)=>{const t=max(0,min(1,(v-a)/(b-a)));return t*t*(3-2*t)}
-manners.dog=manners.cur={walk:1.25,run:6.2,swing:.52,roll:.03,heavy:.25}
+manners.dog=manners.cur={walk:1.25,run:6.2,swing:.446,roll:.022,heavy:.25}
 book.dog=book.cur=book.wolf
 // The wolf was caught looking over its shoulder, so the head is set straight
 // first. Then the nose comes back, the ruff goes down, and the ears fold over.
-const turned=.4636
+const turned=.4636,brush=Object.keys(book.wolf.joints).indexOf('tail0')
+// Below the knee the brush and hock overlap in profile. Follow
+// connected triangles from the tip, joining twins along the UV seams.
+function tailTip(g){
+ const p=g.attributes.position,ix=g.index.array,twins=new Map(),part=new Int32Array(p.count).fill(-1)
+ let end=-1
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
+  if(y>=.37||x>.04||z<.41)continue
+  const key=Math.round(x*10000)*1e8+Math.round(y*10000)*1e4+Math.round(z*10000)
+  part[i]=twins.get(key)??i
+  twins.set(key,i)
+  if(end<0||z>p.getZ(end))end=i
+ }
+ const root=i=>{while(part[i]!==i)i=part[i];return i}
+ for(let j=0;j<ix.length;j+=3){
+  let first=-1
+  for(let i=j;i<j+3;i++){
+   const k=ix[i]
+   if(part[k]<0)continue
+   if(first<0)first=root(k)
+   else part[root(k)]=first
+  }
+ }
+ const tip=end<0?-1:root(end)
+ return i=>part[i]>=0&&root(i)===tip
+}
 function breed(src,flop){
  const g=new T.BufferGeometry();for(const [k,a] of Object.entries(src.attributes))g.setAttribute(k,a);g.setIndex(src.index)
+ const tail=tailTip(src)
+ const joints=src.attributes.skinIndex.clone(),weights=src.attributes.skinWeight.clone()
+ g.setAttribute('skinIndex',joints);g.setAttribute('skinWeight',weights)
  const from=src.attributes.position,was=src.attributes.normal,n=from.count,p=new Float32Array(n*3),N=new Float32Array(n*3),folded=new Float32Array(n)
  for(let i=0;i<n;i++){
   let x=from.getX(i),y=from.getY(i),z=from.getZ(i)
   const w=soft(-z,.26,.42)*soft(y,.58,.7),f=turned*w,c=cos(f),q=sin(f),Z=z+.36,X=x;x=X*c-Z*q-.0246*w;z=X*q+Z*c-.36
   const nx=was.getX(i),nz=was.getZ(i);N[i*3]=nx*c-nz*q;N[i*3+1]=was.getY(i);N[i*3+2]=nx*q+nz*c
   const head=soft(-z,.4,.48)*soft(y,.62,.7),s=Math.sign(x)||1
-  // Less of a mane.
-  const ruff=soft(-z,.12,.24)*(1-soft(-z,.38,.46))*soft(y,.4,.6);x*=1-.17*ruff;if(y<.62)y+=.05*ruff*soft(.62-y,0,.16)
-  const muzzle=soft(-z,.55,.65)*head;z+=.034*muzzle;x*=1+.16*muzzle
+  // Taper from the shoulder into a lighter foreleg. Keep the paw
+  // under the same joint so the foot still plants on the ground.
+  const body=1-head,leg=soft(.56-y,0,.22)*soft(y,.045,.15)
+  const axis=s*(z>0?.117:.087)
+  x-=body*(.09*x*(1-leg)+.19*(x-axis)*leg)
+  y+=.017*body*soft(y,.23,.35)*(1-soft(y,.4,.49))*(1-soft(abs(z-.08),.05,.24))
+  const ruff=soft(-z,.12,.24)*(1-soft(-z,.38,.46))*soft(y,.4,.6);x*=1-.23*ruff;if(y<.62)y+=.05*ruff*soft(.62-y,0,.16)
+  const muzzle=soft(-z,.55,.65)*head;z+=.024*muzzle;x*=1+.27*muzzle
   const ear=soft(abs(x),.036,.056)*soft(y,.876,.9)*soft(-z,.41,.445)
   if(ear>0){
    const t=max(0,min(1,(y-.882)/.066));folded[i]=ear
    if(flop){x+=s*ear*(.05*soft(t,0,.42)+.012*t);y=y*(1-ear)+ear*(.893+.008*sin(PI*min(1,t*2))-.108*soft(t,.24,1));z-=.022*ear*t}
    else{y+=.02*ear*t;x+=s*.006*ear*t}
   }
-  // And less of a brush behind.
-  const tail=soft(z,.44,.5)*soft(.64-y,0,.06);if(tail>0){const k=(.62-y)/.4;y+=.1*k*tail;x=(x+.05*k)*(1-.34*tail)-.05*k;z-=.02*k*tail}
+  // The hanging brush touches one hock on the scan. Free the
+  // tip from the ankle before lifting the tail to wag it.
+  if(tail(i)){
+   const u=soft(y,.312,.467)
+   joints.setXYZW(i,brush,brush+1,0,0);weights.setXYZW(i,u,1-u,0,0)
+  }
+  if(joints.getX(i)===brush||joints.getX(i)===brush+1){
+   const k=(.62-y)/.56,slim=soft(k,0,.45)
+   x-=(x+.026+.084*k)*.54*slim
+   z-=(z-.447-.145*k)*.57*slim
+   y+=.061*k
+  }
   p[i*3]=x;p[i*3+1]=y;p[i*3+2]=z
  }
  g.setAttribute('position',new T.BufferAttribute(p,3));g.boundingSphere=src.boundingSphere
@@ -56,10 +100,14 @@ function kennel(flop){
  return p
 }
 // A coat: the main colour, the white of it and where that is, and a third for the points.
+function fibre(hex){
+ const c=new T.Color(hex),grey=c.r*.3+c.g*.56+c.b*.14
+ return c.lerp(new T.Color().setRGB(grey,grey,grey),.36)
+}
 export function dogCoat(c){
- const source=coatOf('wolf'),m=another({material:source}),base=uniform(new T.Color(c.coat)),white=uniform(new T.Color(c.white??0xf0e9dc)),points=uniform(new T.Color(c.points??c.coat))
+ const source=coatOf('wolf'),m=another({material:source}),base=uniform(fibre(c.coat)),white=uniform(new T.Color(c.white??0xf0e9dc)),points=uniform(fibre(c.points??c.coat))
  const k=uniform(new T.Vector4(c.chest??.6,c.socks??.6,c.patch??0,c.seed??1)),f=uniform(new T.Vector3(c.face??.5,c.tip??1,c.saddle??0))
- m.name='Dog · '+c.name;m.map=source.map;m.normalMap=source.normalMap
+ m.name='Dog · '+c.name;m.map=source.map;m.normalMap=source.normalMap;m.normalScale.set(.33,-.33)
  const noise=p=>{
   const a=p.x.mul(17).add(k.w.mul(3.1),p.z.mul(9).add(k.w).sin()).sin()
   const b=p.z.mul(13).add(k.w.mul(1.7),p.y.mul(11).sin()).sin()
@@ -75,24 +123,32 @@ export function dogCoat(c){
   const patch=ramp(k.z.oneMinus(),k.z.oneMinus().add(.06),noise(p.mul(1.35).add(k.w)).mul(.9).add(.5))
   const mark=chest.mul(k.x).max(k.y.greaterThanEqual(.05).select(sock,0)).max(blaze.mul(f.x)).max(tip.mul(f.y)).max(k.z.greaterThanEqual(.01).select(patch,0)).saturate()
   const ear=ramp(.066,.08,x).mul(head,ramp(.79,.82,y)),saddle=f.z.mul(ramp(.52,.6,y.add(wob)),head.mul(.75).oneMinus()).max(ear.mul(.85))
-  const tone=mix(mix(base,points.mul(mix(1,.72,ear)),saddle.saturate()),white,mark.mul(ear.oneMinus()))
+  const mantle=ramp(.39,.67,y.add(wob)).mul(head.oneMinus()).max(ear)
+  const tone=mix(mix(base,points,saddle.saturate()).mul(mix(1.08,.61,mantle)),white,mark.mul(ear.oneMinus()))
   // Keep the lie of the fur, and the wet black of the nose and eyes.
   const hair=p.z.mul(46).add(p.x.mul(170).add(y.mul(150)).sin().mul(1.6),p.x.sub(y).mul(310).sin().mul(1.1)).sin()
   const dark=ramp(.028,.012,lum).mul(head,ramp(.46,.52,z))
-  return mix(tone.mul(mix(.46,1.24,ramp(.35,1.5,fur)),hair.mul(.07,head.oneMinus()).add(1)),vec3(.012,.01,.01),dark)
+  return mix(tone.mul(mix(.62,1.11,ramp(.35,1.5,fur)),hair.mul(.07,head.oneMinus()).add(1)),vec3(.012,.01,.01),dark)
  }}
  return m
 }
 const leather=new T.MeshStandardMaterial({name:'Dog · collar',roughness:.7}),brass=new T.MeshStandardMaterial({name:'Dog · tag',color:0xc79a45,roughness:.35,metalness:.8}),dyes=new Map()
-const ball=new T.SphereGeometry(1,14,10),wet=new T.MeshStandardMaterial({name:'Dog · eye',color:0x1c0e06,roughness:.08,metalness:0})
+const ball=new T.SphereGeometry(1,14,10),wet=new T.MeshStandardMaterial({name:'Dog · eye',vertexColors:true,roughness:.12})
+const iris=[],eye=ball.attributes.position
+for(let i=0;i<eye.count;i++){
+ const y=eye.getY(i),z=eye.getZ(i)
+ const tint=y>.21&&y<.54&&z<-.87?0xb6a389:z<-.78||y>.25?0x140f0d:0x613b19
+ new T.Color(tint).toArray(iris,i*3)
+}
+ball.setAttribute('color',new T.Float32BufferAttribute(iris,3))
 const strap=c=>{let m=dyes.get(c);if(!m){m=leather.clone();m.color.set(c);dyes.set(c,m)}return m}
 export function makeDog(c){
- const flop=c.ears!=='up',p=kennel(flop),b=makeBeast('wolf',{scale:(c.size||1)*.74,seed:c.seed||0}),{bones,mesh,group}=b,material=dogCoat(c)
- mesh.material=material;group.name='Dog · '+c.name;b.way=manners.dog
+ const flop=c.ears!=='up',p=kennel(flop),b=makeBeast('wolf',{scale:(c.size||1)*.74,seed:c.seed||0,pace:manners.dog}),{bones,mesh,group}=b,material=dogCoat(c)
+ mesh.material=material;group.name='Dog · '+c.name
  const ring=new T.Mesh(new T.TorusGeometry(1,.062,7,30),strap(c.collar??0x9a2f26)),tag=new T.Mesh(new T.CylinderGeometry(.018,.018,.004,12),brass),band=new T.Group(),J=book.wolf.joints
  band.position.set(0,site[1]-J.neck[2],site[2]-J.neck[3]);band.rotation.x=slope-PI/2+PI/2;ring.castShadow=true;band.add(ring,tag);bones.neck.add(band)
  const fit=()=>{const {w,mid,r}=p.neck;ring.position.y=mid;ring.scale.set(w*.95,r*.95,.2);tag.position.set(0,mid-r-.012,-.014)};if(p.ready)fit();else p.waiting.push(fit)
- const eyes=[1,-1].map(f=>{const m=new T.Mesh(ball,wet);m.position.set(f*.0385,.8185-J.head[2],-.5465-J.head[3]);m.scale.setScalar(.0118);bones.head.add(m);return m})
+ const eyes=[1,-1].map(f=>{const m=new T.Mesh(ball,wet);m.position.set(f*.0395-.013,.797-.002*f-J.head[2],-.562+.004*f-J.head[3]);m.rotation.y=-.47*f;m.scale.set(.013,.0095,.0085);bones.head.add(m);return m})
  const mood={sit:0,lie:0,joy:0,lean:0,bow:0},ease=(k,to,r,dt)=>mood[k]+=((to||0)-mood[k])*(1-exp(-dt*r)),update=b.update
  let wag=0
  const lean_=()=>max(mood.lean,mood.lie*(mood.doze||0)),blink=t=>((t+(c.seed||0)*3.7)%4.3)<.13?1:0
@@ -100,14 +156,15 @@ export function makeDog(c){
   dispose(){material.dispose();b.dispose()},
   // want: sit, lie, joy (0..1), lean (into a hand), graze, look, up
   update(t,dt,speed=0,want={},d=0){
-   update(t,dt,speed,{graze:want.graze,look:want.look,up:want.up},d)
-   mesh.geometry=p.levels[d<9?0:d<34?1:2];mesh.visible=p.ready&&beast('wolf').ready;band.visible=mesh.visible&&d<40;for(const e of eyes){e.visible=mesh.visible&&d<18;e.scale.y=.0118*(1-.85*max(lean_(),blink(t)))}
+   const posed=update(t,dt,speed,{graze:want.graze,look:want.look,up:want.up},d)
+   mesh.geometry=p.levels[d<9?0:d<34?1:2];mesh.visible=p.ready&&beast('wolf').ready;band.visible=mesh.visible&&d<40;for(const e of eyes){e.visible=mesh.visible&&d<18;e.scale.y=.0095*(1-.85*max(lean_(),blink(t)))}
+   if(posed===false)return
    ease('sit',want.sit,4,dt);ease('lie',want.lie,2.6,dt);ease('joy',want.joy,3.4,dt);ease('lean',want.lean,4,dt);ease('bow',want.bow,6,dt)
    const {sit,lie,joy,lean}=mood,down=max(sit*(1-lie),0),flat=lie,B=bones,reach=.646
    // Over the back while there is anything to be pleased about.
    wag+=dt*(3.2+joy*12)
-   const up=(1-flat)*(.62+.38*joy)*(1-.25*down),swing=(.12+.46*joy)*sin(wag)*(1-.5*flat)
-   B.tail0.rotation.set(-1.95*up-.35*flat*0,swing*(1-up*.3),swing*.9*up,'YXZ');B.tail1.rotation.set(-.55*up,swing*.7,swing*.5*up)
+   const up=(1-flat)*(.41+.59*joy)*(1-.25*down),swing=(.12+.46*joy)*sin(wag)*(1-.5*flat)
+   B.tail0.rotation.set(-1.52*up,swing*(1-up*.3),swing*.9*up,'YXZ');B.tail1.rotation.set(-.83*up,swing*.7,swing*.5*up)
    B.hips.rotation.y+=.05*sin(wag)*joy*(1-flat);B.hips.rotation.z+=.035*sin(wag)*joy*(1-flat)
    if(down>.01){
     B.hips.position.y-=.335*down;B.hips.position.z+=.02*down;B.hips.rotation.x+=.70*down;B.chest.rotation.x+=.05*down
