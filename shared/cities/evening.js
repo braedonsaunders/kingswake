@@ -20,7 +20,7 @@ function lanes(s){
  const route=(o,x,z,u,v,...args)=>line(from(o,x,z),from(o,u,v),...args)
  if(s.streets){
   for(const r of s.streets){
-   if(r.index>=23&&r.index<=25||r.index===28||r.index===54)continue
+   if(r.index===28||r.index===54)continue
    // Leave the full width of the lift stairs free for the player.
    if(r.index===21||r.index===35){
     line(r,from(s,-234,r.index===21?-29:73),1.64,'patrol',r.walk?.y)
