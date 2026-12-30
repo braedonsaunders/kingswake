@@ -4,15 +4,15 @@ import {voyage,wait} from './harness.mjs'
 import assert from 'node:assert/strict'
 const out={}
 // One place a run: node tests/toolSteady.mjs far
-for(const [name,x,z] of [['middle',null,null],['far',-40180,8352]].filter(o=>o[0]===(process.argv[2]||'far'))){
+for(const [name,x,z] of [['middle',null,null],['far',-40140,8339]].filter(o=>o[0]===(process.argv[2]||'far'))){
  const v=await voyage('tool-steady-'+name,({p,world,ashore})=>{
-  p.first={s:5};world.w.time=900;p.god=true;p.gear.pistol=true;p.tool='pistol';p.loaded={pistol:true}
-  if(x!=null)ashore(x,z)
+  p.first={s:5};world.w.time=900;p.god=true;p.gear.pistol=true;p.tool='pistol';p.loaded={pistol:true};p.belt=['axe','pick','shovel','sword','pistol','hammer',null,'lantern']
+  if(x!=null)ashore(x,z,undefined,1.6)
  },{width:1280,height:720})
  const {page}=v
  try{
   await page.waitForFunction(()=>window.kw?.mode==='play'&&window.kw.walker,null,{timeout:60000})
-  await wait(7000)
+  await wait(6000);await page.keyboard.press('Digit5');await wait(1500)
   for(const way of ['coarse','fine']){
   await page.evaluate(c=>{window.kwCoarse=c},way==='coarse');await wait(3500)
   const shots=[]
