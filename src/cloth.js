@@ -113,8 +113,15 @@ let facesAsked=0
 export function faceMaps(id){
  let f=faces.get(id);if(f)return f
  f={map:blankOf(true),normal:blankOf(false),ready:false,seat(side){seat(this,side)}};faces.set(id,f);if(!gpu)return f
- const u='/folk/heads/'+id,k=transcoder(gpu)
- const n=++facesAsked,defer=isCurtain()&&n>4
+ // Most townspeople stay in the crowd atlas. Beyond the first few
+ // faces, wait until the close-up material actually needs this head.
+ const n=++facesAsked
+ if(n<=4)loadFace(id,f,n)
+ else f.map.onUpdate=()=>{f.map.onUpdate=null;loadFace(id,f,n)}
+ return f
+}
+function loadFace(id,f,n){
+ const u='/folk/heads/'+id,k=transcoder(gpu),defer=isCurtain()&&n>4
  const opts={priorityLow:PRI.FIRST,priorityFull:n<=4?PRI.NEAR:PRI.TOWN,afterCurtainLow:defer,afterCurtainFull:true}
  Promise.all([loadKtx2Progressive(k,u+'.c.ktx2',opts),loadKtx2Progressive(k,u+'.n.ktx2',opts)]).then(([rc,rn])=>{
   queueUpload(()=>{portrait(f,rc.tex,rn.tex)},'face-lo:'+id,{urgent:true})
@@ -124,7 +131,6 @@ export function faceMaps(id){
    })
   }
  }).catch(e=>console.warn('No face '+id,e.message))
- return f
 }
 // Out of the vats, as the light sees them. 0 skin, 1 top, 2 bottom, 3 second, 4 hair, 5 leather, 6 linen.
 const lin=h=>new T.Color(h)

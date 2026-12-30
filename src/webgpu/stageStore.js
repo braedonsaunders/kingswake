@@ -162,9 +162,9 @@ export function stageStore({live=false,vertices=262144,indices=786432,instances=
      sphere.center.toArray(bounds,d*8)
      bounds[d*8+3]=sphere.radius
      spans.array[d*8+4]=s.count
-     key+='/'+(p.leaves?1:0)+'/'+Object.entries(g.attributes).map(([k,a])=>k+a.itemSize).join(',')
+     key+='/'+(chain.length>1?'fade':'solid')+'/'+(p.leaves?1:0)+'/'+Object.entries(g.attributes).map(([k,a])=>k+a.itemSize).join(',')
     }else box.union(pack(p.geometry,p.local,s.start,s.count,d,claim))
-    entries.push({key,material,p,s,d:d++})
+    entries.push({key,material,p,s,fade:chain.length>1,d:d++})
    }
    const sphere=box.getBoundingSphere(new Sphere()),o=id*20
    sphere.center.toArray(lod.array,o)

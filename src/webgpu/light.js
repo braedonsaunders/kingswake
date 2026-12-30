@@ -12,7 +12,9 @@ const worlds=new WeakMap(),scenes=new WeakMap()
 export const sunMaps={near:null,far:null}
 export const sunlight=Fn(([at,normal],{renderer,scene})=>(scenes.get(scene)||sharedLight(renderer).shadows).sample(at,normal))
 
-const types=['Standard','Physical','Lambert','Phong','Basic']
+// Static references let the bundler discard unrelated Three exports.
+const types={Standard:T.MeshStandardNodeMaterial,Physical:T.MeshPhysicalNodeMaterial,
+ Lambert:T.MeshLambertNodeMaterial,Phong:T.MeshPhongNodeMaterial,Basic:T.MeshBasicNodeMaterial}
 const flags=['KW_PACKED','KW_LEAF','SPRAYS','KW_CLOTH','KW_COAT','KW_FIGURE','KW_DRAINED','KW_BANK','KW_NO_VIEW']
 
 function dress(Base){
@@ -67,10 +69,10 @@ export function dressMaterials(renderer){
  if(dressed.has(renderer))return
  dressed.add(renderer)
  const {library}=renderer
- for(const type of types){
+ for(const type in types){
   const name='Mesh'+type+'Material'
   library.materialNodes.delete(name)
-  library.addMaterial(dress(T['Mesh'+type+'NodeMaterial']),name)
+  library.addMaterial(dress(types[type]),name)
  }
  const draw=renderer.getRenderObjectFunction()||renderer.renderObject
  renderer.setRenderObjectFunction(function(object,scene,camera,geometry,material,group,lights,clip,id){

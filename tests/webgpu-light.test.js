@@ -159,3 +159,25 @@ test('Each cascade restores its own still depth and redraws only moving casters'
  assert.equal(renderer.getRenderTarget(),null)
  shadow.dispose()
 })
+
+test('A jump in daylight replaces both drawn projections even between scheduled updates',()=>{
+ const renderer=new T.WebGPURenderer({canvas:{width:32,height:32}})
+ const shadow=gpu.sharedLight(renderer).shadows,scene=new T.Scene(),eye=new T.PerspectiveCamera(),draws=[]
+ renderer.render=()=>draws.push(renderer.getRenderTarget())
+ const centre=new T.Vector3(),sun=new T.Vector3(.4,.9,.1).normalize()
+ shadow.follow(centre,sun);shadow.draw(scene,eye)
+ draws.length=0
+ shadow.refresh();shadow.draw(scene,eye)
+ assert.deepEqual(draws.splice(0),[shadow.maps.near])
+ sun.set(-.7,.3,.2).normalize()
+ shadow.follow(centre,sun);shadow.draw(scene,eye,false)
+ assert.deepEqual(draws.splice(0),[shadow.maps.near,shadow.maps.far])
+ const wide=new T.Matrix4().fromArray(gpu.lightData,32).multiply(shadow.matrix.value)
+ for(const {elements:e} of [shadow.matrix.value,wide]){
+  const direction=new T.Vector3(-e[2],-e[6],-e[10]).normalize()
+  assert.ok(direction.distanceTo(sun)<1e-6)
+ }
+ shadow.follow(centre,sun);shadow.draw(scene,eye,false)
+ assert.equal(draws.length,0)
+ shadow.dispose()
+})

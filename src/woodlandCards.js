@@ -5,8 +5,8 @@ import {pool} from './webgpu/stageStore.js'
 // A patch carries just one transform and one culling sphere for 32 plants.
 // Keep the original shuffle so a new meadow fills in all over at once.
 const size=32
-function patch(source){
- const g=new T.BufferGeometry(),n=source.attributes.position.count
+function patch(source,g=new T.BufferGeometry()){
+ const n=source.attributes.position.count
  for(const [name,a] of Object.entries(source.attributes)){
   if(a.isInstancedBufferAttribute)continue
   const values=new Float32Array(size*a.array.length)
@@ -35,7 +35,7 @@ export function cards(stage,capacity){
   const stem=plants.element(i).toVar(),spray=plants.element(i.add(1)).toVar()
   // Positions are planted in world space. Return a point relative to the
   // patch so the stage can use the same transform in both passes.
-  const local=p=>lane.lessThan(batch.y).select(p.sub(matrix.element(3).xyz).div(matrix.element(0).x),vec3(0))
+  const local=p=>lane.lessThan(batch.y).select(matrix?p.sub(matrix.element(3).xyz).div(matrix.element(0).x):p,vec3(0))
   return {stem,spray,local}
  }
  function add(mesh){
@@ -82,7 +82,41 @@ export function cards(stage,capacity){
    handle.count(end)
    active=count
   }
-  return {sync,remove(){handle?.remove();slots.give(first,n)}}
+  return {sync,first:first*size,remove(){handle?.remove();slots.give(first,n)}}
  }
- return {read,add,dispose(){buffer.dispose()}}
+ // A projected shadow multiplies the soil after the opaque stage.
+ // All the tiles share one quad. Only its list of patches changes.
+ function shadows(root,tiles,material,corners){
+  const quad=new T.BufferGeometry().setIndex([0,1,2,2,1,3]).setAttribute('position',corners)
+  const g=patch(quad,new T.InstancedBufferGeometry())
+  const row=new T.InstancedBufferAttribute(new Float32Array(capacity*2),2)
+  g.setAttribute('shadowRow',row)
+  const mesh=new T.Mesh(g,material)
+  mesh.name=material.name;mesh.renderOrder=1;mesh.frustumCulled=false
+  root.add(mesh)
+  const clip=new T.Matrix4(),view=new T.Frustum(),owners=[]
+  mesh.onBeforeRender=(_,scene,camera)=>{
+   view.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem)
+   let n=0,k=0,changed=false
+   for(const t of tiles.values()){
+    if(!t.shadow||!view.intersectsSphere(t.sphere))continue
+    const count=t.trees.instanceCount
+    if(!count)continue
+    const end=n+Math.ceil(count/size)
+    if(owners[k]!==t||t.drawn!==count)changed=true
+    if(changed){
+     for(let i=n;i<end;i++){
+      const j=(i-n)*size
+      row.setXY(i,t.batch.first+j,Math.min(size,count-j))
+     }
+     t.drawn=count;owners[k]=t
+    }
+    n=end;k++
+   }
+   owners.length=k
+   if(changed){row.addUpdateRange(0,n*2);row.needsUpdate=true}
+   g.instanceCount=n
+  }
+ }
+ return {read,add,shadows,dispose(){buffer.dispose()}}
 }
