@@ -214,9 +214,14 @@ export function shape(form,level,twigs,spray=branchCard){
  // The low bare stubs make the height of the first live branch legible.
  const stubs=own?own.stubs||0:hardwood?0:pine?13:4
  if(close)for(let j=0;j<stubs;j++){
-  const y=1.67+foot()*(own?own.low-1:pine?4.6:1.49),a=j*2.38,long=own?1.6:1
-  const mid=spine(y).add(V(cos(a)*.56*long,foot()*.54-.21,sin(a)*.56*long))
-  tube(wood,[spine(y),mid,mid.clone().add(V(cos(a)*.24*long,foot()*.43-.27,sin(a)*.24*long))],[.108,.056,.019].map(k=>k*(own?.6:1)),4,.77,false,true,own?.bark,gone)
+  const y=1.67+foot()*(own?own.low-1:pine?4.6:1.49),a=j*2.38
+  // A dead lower limb snaps near the collar. Keep the kink in a
+  // longer stub and a blunt break instead of a row of pointed spikes.
+  const long=(own?1.3:1)*(.35+.61*(.5+.5*cos(j*4.29+form)))
+  const mid=spine(y).add(V(cos(a)*.48*long,foot()*.36-.13,sin(a)*.48*long))
+  const tip=mid.clone().add(V(cos(a+.32)*.25*long,foot()*.24-.17,sin(a+.32)*.25*long))
+  const end=tip.clone().lerp(mid,-.055)
+  tube(wood,[spine(y),mid,tip,end],[.097,.051,.036,0].map(k=>k*(own?.65:1)),4,.75,false,true,own?.bark,gone)
  }
  const bend=vase?[0,.3,.6,.92]:[0,.49,.87]
  const count=own?.count??(hardwood?22:pine?49:68)
