@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {travelSeat,vehicle,seats} from '../shared/transport.js'
 import {driver} from './driver.mjs'
+import {rideOffer} from '../src/rideInput.js'
 const act=(w,p,op,v)=>w.action(p,{type:'transport',op,id:v.id})
 function setup(kind){
  const w=new World(),p=w.add('rowan','Rowan'),q=w.add('fern','Fern')
@@ -48,4 +49,22 @@ test('a passenger takes the reins of their clan’s carriage once the driver has
  p.kin=[q.id];q.kin=[p.id];w.w.clans=[{id:900,name:'Two',lead:p.id,with:[p.id,q.id],asked:[]}]
  act(w,q,'reins',v);assert.partialDeepStrictEqual(q.travel,travelSeat(v));assert.ok(!q.travel.passenger)
  const x=v.x;driver(w,q).go({go:1,turn:0},8);assert.notEqual(v.x,x)
+})
+
+test('the owner sees a shared vehicle in use until the driver steps down',()=>{
+ const owner={id:1},rider={id:2,kin:[1],travel:{ride:7}},g={p:owner,players:[owner,rider]}
+ const sent=[],offer=kind=>rideOffer(g,{id:7,owner:1,kind,v:0},kind,(type,m)=>sent.push(m.op))
+ for(const kind of ['horse','plane']){
+  const full=offer(kind)
+  assert.match(full.text,/In use/)
+  full.go()
+ }
+ offer('carriage').go()
+ delete rider.travel.ride
+ offer('horse').go()
+ g.p=rider
+ offer('plane').go()
+ assert.deepEqual(sent,['passenger','take','take'])
+ g.p={id:3}
+ assert.match(offer('horse').text,/Privately owned/)
 })

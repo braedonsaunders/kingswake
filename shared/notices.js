@@ -3,7 +3,7 @@ import {camps} from './marches.js'
 import {leader,takings,strongholdRumours} from './outlaws.js'
 import {campStrength} from './campLife.js'
 import {coves,captainAt} from './anchorages.js'
-import {hunts,patrolAt} from './patrols.js'
+import {captains,courseOf} from './patrols.js'
 import {wareKeys,costs,pays,wares,lot} from './market.js'
 import {shores,ids} from './realm.js'
 import {callsAt} from './steamers.js'
@@ -28,9 +28,9 @@ export function notices(w,id,eye,p){
  jobs.push(...nearest(coves.flatMap(c=>{
   const s=f.havens?.[c.id]
   return s?.lost?.[0]?[]:[{x:c.x,z:c.z,id:c.id,name:c.name,who:captainAt(c,s?.round||0),reward:c.bounty,kind:campStrength(c,s)}]
- })),...nearest(hunts.flatMap(h=>{
+ })),...nearest(captains.flatMap(h=>{
   if(f.hunts?.[h.id]?.lost?.[0])return []
-  const {x,z}=f.enemies.find(e=>e.hunt===h.id&&!e.post)||patrolAt(h,time)
+  const {x,z}=courseOf(f,h,time)
   return [{x,z,name:h.name,who:h.story,reward:h.bounty,kind:'Patrol',track:'hunt',id:h.id}]
  })))
  let best=0,trade=''

@@ -1247,11 +1247,11 @@ export function sharedStiltSignMaterial(){
   ctx.fillStyle='rgba(24,16,10,0.58)'
   ctx.fillRect(0,h*0.5-2,w,4)
   ctx.fillStyle='rgba(232,223,200,0.92)'
-  ctx.font='bold 40px Georgia, serif'
+  ctx.font='bold 33px Georgia, serif'
   ctx.textAlign='center'; ctx.textBaseline='middle'
   ctx.fillText('BLUE PAIR: SHORT MEN',w*0.5,h*0.30)
   ctx.fillStyle='rgba(206,196,172,0.85)'
-  ctx.font='bold 27px Georgia, serif'
+  ctx.font='bold 23px Georgia, serif'
   ctx.fillText('LONG CEDAR: DEEP BOG',w*0.5,h*0.72)
   for(let i=0;i<90;i++){
    const x=R()*w,y=R()*h,r=2+R()*7

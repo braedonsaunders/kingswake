@@ -90,6 +90,36 @@ export function approach(chart,site,s){
  }
  return null
 }
+// The chart and compass share one survey. Follow it until the next leg
+// opens up, or the helmsman takes us round the other side of an island.
+const courses=new WeakMap()
+export function pinCourse(chart,s,pin){
+ // Only the pilot advances the ship's saved course. When steering by
+ // hand a new pin can lead elsewhere without erasing that course.
+ if(!pin||!s.active||s.pilotage||s.pilot)return s.route
+ let c=courses.get(chart)
+ const need=draught(hulls[s.hull]||hulls.swift)
+ // A beached boat cannot start a course. Once she has backed off,
+ // even a few metres can make the very same pin reachable.
+ if(chart.height(s.x,s.z)>-need){courses.delete(chart);return []}
+ if(!c||c.id!==s.id||c.hull!==s.hull||range(c.pin,pin)>(pin.track?20:0))c=null
+ if(c&&range(c.from,s)<(c.path[1]&&range(s,c.path[0])<48?2:12))return c.path
+ if(c){
+  const [next]=c.path
+  if(next){
+   if(range(c.from,s)>200&&range(s,next)>45||!channel(chart,s,next,need))c=null
+   else c.from={x:s.x,z:s.z}
+  }else if(range(c.from,s)>100)c=null
+ }
+ if(!c){
+  let path=plot(chart,s,pin)
+  if(!path.length)path=approach(chart,pin,s)?.route||[]
+  c={id:s.id,hull:s.hull,pin:{x:pin.x,z:pin.z},from:{x:s.x,z:s.z},path}
+  courses.set(chart,c)
+ }
+ while(c.path.length>1&&range(s,c.path[0])<45&&channel(chart,s,c.path[1],need))c.path=c.path.slice(1)
+ return c.path
+}
 export function mapTools(chart){
  const {minX,maxX,minZ,maxZ}=chart.bounds
  const contacts=[]
@@ -238,16 +268,14 @@ export function mapTools(chart){
    }
   }
  }
- function name(c,view,width,height,sx,sz,rects,game,text,edge=0,brow=0){
-  const p=game.p
-  const all=game.reveal&&{includes:()=>true},known=all||p?.places||[],seen=all||p?.sights||[]
-  const detail=clamp((view.zoom-1.25)/1.15,0,1),story=new Set()
+ // Put the fixed camp pins down before choosing which side of each
+ // harbour to write on. Camp names take the remaining gaps.
+ function campPins(game,view,width,height,sx,sz,rects){
+  const p=game.p,story=new Set(),pins=[]
   for(const id in p?.quests?.open)if(quests[id]&&!p.quests.done[id]){
    const at=readQuest(id,p.quests).page?.at
    if(at)story.add(at)
   }
-  buoyed(c,view,width,height,sx,sz,text)
-  const room=(x,y,w,h=9)=>!rects.some(r=>Math.abs(r.y-y)<h+9+(r.h||0)&&Math.abs(r.x-x)<r.w+w+5)
   for(const t of allCamps){
    const s=game.w.province?.encounters?.[t.id]
    if(s?.retired)continue
@@ -255,6 +283,18 @@ export function mapTools(chart){
    if(x<10||x>width-10||y<24||y>height-10)continue
    const fort=t.size===2,mid=t.size===1
    if(!fort&&game.hunt!==t.id&&!story.has(t.id.replace('road-','')+'.road')&&view.zoom<1.65)continue
+   rects.push({x,y:y+3,w:(fort?12:mid?9:8)*grow,h:fort?6:4,outlaw:t})
+   pins.push({t,x,y,s,fort,mid})
+  }
+  return {story,pins}
+ }
+ function name(c,view,width,height,sx,sz,rects,game,text,{story,pins},edge=0,brow=0){
+  const p=game.p
+  const all=game.reveal&&{includes:()=>true},known=all||p?.places||[],seen=all||p?.sights||[]
+  const detail=clamp((view.zoom-1.25)/1.15,0,1)
+  buoyed(c,view,width,height,sx,sz,text)
+  const room=(x,y,w,h=9)=>!rects.some(r=>Math.abs(r.y-y)<h+9+(r.h||0)&&Math.abs(r.x-x)<r.w+w+5)
+  for(const {t,x,y,s,fort,mid} of pins){
    const ink=s?.cleared?'#91cabb':fort?'#ff4f3a':mid?'#ff7853':'#e8944a'
    const label=t.name+' · '+campStrength(t)+(s?.cleared?' · Taken':'')
    c.save();c.translate(x,y);c.scale(grow,grow)
@@ -267,7 +307,6 @@ export function mapTools(chart){
     c.moveTo(-7,6);c.lineTo(0,-8);c.lineTo(7,6)
    }
    c.closePath();c.fill();c.stroke();c.restore()
-   rects.push({x,y:y+3,w:(fort?12:mid?9:8)*grow,h:fort?6:4,outlaw:t})
    if(fort||mid&&view.zoom>1.8||view.zoom>2.8||game.hunt===t.id){
     const font=(fort?'600 18px':'600 16px')+' "Barlow Condensed"';c.font=font
     const w=c.measureText(label).width/2
@@ -418,8 +457,7 @@ export function mapTools(chart){
   let lay
   const layered=!mini&&paper?.ready
   if(!mini){
-   if(layered)paper.show(canvas,view,ratio)
-   else if(canvas.letters){
+   if(!layered&&canvas.letters){
     canvas.letters.remove();canvas.letters=null
     canvas.sheet.canvas.remove();canvas.detail?.canvas.remove()
    }
@@ -445,7 +483,9 @@ export function mapTools(chart){
    const sailing=canvas.time!==time||s.x!==canvas.boatX||s.z!==canvas.boatZ||s.yaw!==canvas.heading
    if(canvas.time!==time){game.steamers?.positions(game.w.time);canvas.time=time}
    if(sailing){canvas.boatX=s.x;canvas.boatZ=s.z;canvas.heading=s.yaw}
-   if(layered&&same&&canvas.letters.reuse(view,now)){
+   const reuse=layered&&same&&canvas.letters.reuse(view,now)
+   if(layered)paper.show(canvas,view,ratio,!reuse)
+   if(reuse){
     if(sailing)canvas.letters.sail(view,s)
     return moved||pointed||sailing
    }
@@ -534,8 +574,14 @@ export function mapTools(chart){
   if(mini)coastMini()
   else if(layered){
    canvas.letters??=lettering(canvas)
-   coast()
-   if(canvas.chartPress)chartAim(c,canvas,width,height)
+   // The rose, edge shade and depth key stay on the glass while the
+   // sheet slides. Only a change of scale or frame need repaint them.
+   const f=canvas.frame,glass=[width,height,ratio,scale,f?.left,f?.bottom,f?.brief,pad.on,canvas.buttons].join('/')
+   if(canvas.glass!==glass){
+    canvas.glass=glass
+    coast()
+    if(canvas.chartPress)chartAim(c,canvas,width,height)
+   }
    const page=canvas.letters.start(view,ratio)
    c=page.c;mx=page.mx;my=page.my
    width+=2*mx;height+=2*my
@@ -544,10 +590,11 @@ export function mapTools(chart){
   else if(!lay)c.drawImage(cache.image,0,0,width,height)
   else coast()
   const route=preview?.length?preview:s.route
-  if(route.length){
-   c.setLineDash([5,4]);let prev=s
+  const course=preview?.length?route:pinCourse(chart,s,game.p?.waypoint||game.lakePin)
+  if(course.length){
+   c.setLineDash(course===route?[5,4]:[2,4]);let prev=s
    if(!mini)c.lineDashOffset=-game.clock*6
-   for(const q of route){
+   for(const q of course){
     line(sx(prev.x),sz(prev.z),sx(q.x),sz(q.z),gold,2)
     dot(sx(q.x),sz(q.z),mini?2:2.6,gold);prev=q
    }
@@ -584,6 +631,7 @@ export function mapTools(chart){
   // Names keep off whoever is sailing about: one's own ship, the Magpies, and the roofs of one's own towns.
   const pies=game.magpies?.now(),thieves=pies&&!(game.p.first?.s<2)?pies:null
   if(!mini)for(const [q,r] of [[s,16],[thieves,18],...(game.w.province?.holds||[]).map(h=>[h,20])])if(q)rects.push({x:sx(q.x),y:sz(q.z)+5,w:r,mark:true})
+  const camps=!mini&&campPins(game,view,width,height,sx,sz,rects)
   // A tankard over the inn of whichever town one is in, a horseshoe at each
   // livery, a wheel at each motor works and the player's own parked vehicles.
   const active=dealers.filter(d=>!siteById.get(d.id).gone)
@@ -651,7 +699,7 @@ export function mapTools(chart){
    text(port.name,tx,ty,open?col:'#e2c08c',font)
    rects.push({x:tx,y:ty,w,port})
   }
-  if(!mini)name(c,{...view,width,height},width,height,sx,sz,rects,game,text,edge,brow)
+  if(!mini)name(c,{...view,width,height},width,height,sx,sz,rects,game,text,camps,edge,brow)
   if(!mini)marks(c,canvas,scale,width,height,sx,sz,text)
   // Towns of one's own, by name, with the way their barge goes and where she is on it.
   const homes=game.w.province?.holds||[];if(!mini)piers=harbours(game.w.province)
@@ -762,8 +810,9 @@ export function mapTools(chart){
     c.restore()
    }
   }
-  if(game.p?.waypoint){
-   const dx=sx(pin.x)-width/2,dy=sz(pin.z)-height/2
+  if(game.p?.waypoint||mini&&game.lakePin&&course.length){
+   const aim=mini&&course[0]||pin
+   const dx=sx(aim.x)-width/2,dy=sz(aim.z)-height/2
    const ratio=mini?Math.min(1,(width/2-17)/Math.hypot(dx,dy)):1
    const x=width/2+dx*ratio,y=height/2+dy*ratio
    c.save();c.translate(x,y);if(mini)c.rotate(Math.atan2(dy,dx)+pi/2)

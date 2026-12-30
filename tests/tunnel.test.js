@@ -1,8 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {MeshBasicMaterial,PerspectiveCamera} from 'three/webgpu'
-import {bankTile,bankOrigin} from '../src/bank.js'
+import {DoubleSide,MeshBasicMaterial,PerspectiveCamera,Raycaster,Vector3} from 'three/webgpu'
+import {bankGround,bankTile,bankOrigin} from '../src/bank.js'
 import {mineEye,mineView} from '../src/earthworks.js'
+import {Director} from '../src/audioDirector.js'
 import {loadAtlas} from '../server/atlas.js'
 import {realmLand,stride} from '../shared/lakeside.js'
 
@@ -81,4 +82,66 @@ test('the two copies of a rim have identical GPU coordinates even at different d
  assert.ok(left.entries.length>48)
  assert.deepEqual(left,right)
  mat.dispose()
+})
+
+test('a deep shaft keeps its walls at every band and the bottom follows the last stroke',()=>{
+ const x=8,z=8,mat=new MeshBasicMaterial({side:DoubleSide})
+ const t=realmLand({height:()=>3,water:()=>false}),edits=[],bank=bankGround(t,mat,0,0)
+ const add=e=>{edits.push(e);t.apply(e)}
+ for(let y=0;y>=-300;y-=2)add({x,y:y+1,z,r:1.25,lo:y,hi:y?y+2.3:4})
+ assert.equal(t.floor(x,0,z),-300)
+ for(let y=0;y>=-300;y-=8){
+  const group=bank.update(edits,Math.floor(y/8),true)
+  group.updateMatrixWorld()
+  assert.ok(group.children.length<=13)
+  for(const dy of [-.01,.01]){
+   const hit=new Raycaster(new Vector3(x,y+dy,z),new Vector3(1,0,0)).intersectObject(group)[0]
+   assert.ok(hit&&Math.abs(hit.distance-1.25)<.08,'wall at '+(y+dy))
+  }
+ }
+ add({x,y:-299,z,r:.8,lo:-300,hi:-299,fill:true})
+ const group=bank.update(edits,-38,true)
+ group.updateMatrixWorld()
+ const floor=new Raycaster(new Vector3(x,-298,z),new Vector3(0,-1,0)).intersectObject(group)[0]
+ assert.ok(Math.abs(floor.point.y-t.floor(x,-298,z))<.08)
+ bank.dispose();mat.dispose()
+})
+
+test('the birds stay above the shaft and a bigger room returns a longer echo',()=>{
+ const director=new Director({emit(){}}),walker={x:0,y:-100,z:0}
+ const g={walker,p:{},w:{province:{}},day:1,weather:{storm:1,rain:1}}
+ const chart=realmLand({height:()=>4})
+ chart.apply({x:0,y:-98,z:0,r:1.42,box:1,lo:-100,hi:6})
+ const shaft=director.look(g,{chart})
+ assert.deepEqual(Object.keys(shaft.plan).sort(),['drip','hollow'])
+ assert.equal(director.ground(),'stone')
+ chart.apply({x:0,z:0,y:-99,r:5})
+ assert.ok(director.look(g,{chart}).cave>shaft.cave)
+})
+
+test('the end of a loaded stretch of stairs does not uncover the underside of the map',()=>{
+ const chart=realmLand({height:()=>5}),camera=new PerspectiveCamera(68,1.78,.04,18000)
+ const hidden=mineView(chart)
+ for(let j=0;j<55;j++){
+  const z=j*1.41,y=-13.13+j*.36
+  chart.apply({x:0,z,y:y+1,r:1.45,lo:y,hi:y+2.65})
+ }
+ camera.position.set(0,-11.46,0)
+ camera.rotation.set(.12,Math.PI,0,'YXZ')
+ assert.ok(hidden(camera))
+ camera.position.set(0,3.8,60)
+ assert.equal(hidden(camera),false)
+})
+
+test('the lake can be heard through the roof and a climbing miner catches their breath',()=>{
+ const sounds=[],director=new Director({emit:key=>sounds.push(key)})
+ const walker={x:0,y:-12,z:0},chart=realmLand({height:()=>-4,water:()=>true})
+ chart.apply({x:0,z:0,y:-11,r:1.5,lo:-12,hi:-9})
+ const g={walker,pace:.8,p:{},w:{province:{}}}
+ director.at['miner-breath']=0
+ const room=director.look(g,{chart})
+ assert.ok(room.plan.wash>0&&room.spots.wash.y>walker.y)
+ assert.ok(sounds.some(s=>s.startsWith('winded-')))
+ walker.rung={e:'track'}
+ assert.ok(director.look(g,{chart}).plan['ride-board'])
 })

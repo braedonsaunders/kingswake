@@ -92,3 +92,15 @@ export const cards={
 export const flagsMost=5
 export const mended=(o)=>o.replace(/\{(\w)\}/g,'')
 export const round5=n=>max(5,round(n/5)*5)
+
+// Marks left at the board. Even in a town without a tower there is time
+// to send a reply before the oars go in.
+export const assaults=[
+ {name:'The counting boat',sign:'A letter under a knife',hint:'They will stop for a word on the shore.',crew:['captain','bandit','bandit','archer','outrider','bandit','vanguard']},
+ {name:'The shield line',sign:'A shield nailed to the post',hint:'Get behind the shields. Watch for a thief on the other side.',crew:['vanguard','bandit','vanguard','duelist','bandit','archer','vanguard']},
+ {name:'The scaling party',sign:'A ladder against the board',hint:'Stop the climber at the wall before the ladder goes up.',crew:['duelist','outrider','bandit','archer','duelist','bandit','vanguard']},
+ {name:'The powder boat',sign:'A powder keg with a cold fuse',hint:'Hit the sapper before the fuse burns down. A breach lets the raiders through.',crew:['mauler','bandit','bandit','musketeer','vanguard','duelist','bandit']},
+ {name:'The firing line',sign:'A musket ball in the wood',hint:'Break their sight line. Rush the guns while they reload.',crew:['musketeer','bandit','musketeer','vanguard','bandit','musketeer','duelist']},
+ {name:'The siege',sign:'A strip of scorched tent cloth',hint:'Burn their camp after dark or stop the ram at the wall.',crew:['vanguard','bandit','mauler','bandit','musketeer','duelist','bandit']},
+ {name:'The last word',sign:'The captain’s own colours',hint:'Defeat the leader to end the siege. The camps will still stand.',crew:['captain','bandit','mauler','musketeer','vanguard','duelist','bandit']}
+]

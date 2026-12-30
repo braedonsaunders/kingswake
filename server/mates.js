@@ -1,5 +1,5 @@
 import {crewDeck,inReach} from '../shared/crewDeck.js'
-import {unsold,osricLine} from '../shared/firstLight.js'
+import {unsold,waiting,osricLine} from '../shared/firstLight.js'
 import {roadThreat} from '../shared/marches.js'
 import {resetCombat} from './combat.js'
 import {leaveAngling} from './angling.js'
@@ -7,7 +7,7 @@ import {stopRace} from './races.js'
 import {pullUp,layBy,haven,portOf} from './navy.js'
 import {beside} from './rejoin.js'
 import {aboard,friendly,wayUp} from '../shared/crewmates.js'
-import {gangway,boardPoint} from '../shared/gangway.js'
+import {gangway,boardPoint,pierPoint} from '../shared/gangway.js'
 import {hullPlan} from '../shared/hullDeck.js'
 import {shipLocal} from '../shared/cabins.js'
 import {townAt} from '../shared/lakeside.js'
@@ -107,12 +107,24 @@ export function climbAboard(world,p,a){
  delete p.yardFrom
  world.emit({type:'rejoin',only:p.id,where:'foot',travel:p.travel,district:p.district,atYard:false,ship:s.id})
 }
+// A position on the captain's deck does not belong to the guest's ship,
+// which can be in another slip entirely. Step off before changing ships.
+export function leaveDeck(world,p){
+ if(!p.travel?.aboard&&!p.travel?.gang)return
+ const q=pierPoint(gangway(world.atlas,world.w.province,p.ship))
+ p.travel=q;p.atYard=!q
+ p.district=q?townAt(world.atlas,q.x,q.z)?.port.id||'':''
+ delete p.yardFrom
+ p.walkAt=world.w.time;p.walkCredit=2
+ if(world.active.has(p.id))world.emit({type:'rejoin',only:p.id,where:q?'foot':'yard',travel:q,district:p.district,atYard:p.atYard,ship:p.own.id})
+}
 // Back to a ship of one's own, laid alongside or at the nearest pier.
 export function signOff(world,p){
  const s=p.ship,own=p.own
  if(!own)return
  if(s.wheel===p.id)s.wheel=0
  if(s.asked===p.id)s.asked=0
+ if(!waiting(p))leaveDeck(world,p)
  p.ship=own;delete p.own;delete p.mate
  if(unsold(p)){
   pullUp(world,own,portOf(world,'west'))

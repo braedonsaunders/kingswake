@@ -2,7 +2,7 @@ import {dockTarget} from '../shared/harbours.js'
 import {iceLanding} from '../shared/navy.js'
 import {alongside} from '../shared/steamDeck.js'
 import {Vector3} from 'three'
-import {range,grapple,beach,boardCheck} from '../shared/navy.js'
+import {range,grapple,beach,boardCheck,specs,flagship} from '../shared/navy.js'
 import {district} from '../shared/streets.js'
 import {walled} from './sightline.js'
 import {placeAt} from '../shared/places.js'
@@ -59,6 +59,7 @@ export function helmPrompt({g,s,chart,camera,yaw,port,foe,wreck,beaten,captain,p
   if(Number.isFinite(score))options.push({op,text:labelled(text,range(s,at)),score,id,go,reason})
  }
  if(captain&&s.aground&&!s.poled)return {op:'pole',text:'Pole off the shoal'}
+ if(captain&&s.turnIn)return
  if(captain&&dock?.near)return {op:'dock',text:'Dock at '+dock.port.name+' · '+Math.round(dock.distance)+' m',id:dock.port.id}
  const danger=foe?range(s,foe):Infinity
  if(beaten){
@@ -108,4 +109,26 @@ export function steamerInView(s,list,look,own,asked,clock){
    if(cost<score){score=cost;l=o}
   }
   return {l,score}
+}
+
+// A new snapshot of the same ship must not restart the three seconds.
+// A volley can come from another ship, even with the camera locked.
+export function combatWatch(){
+ let id,locked,until=0
+ return (s,enemies,foe,tracked,time,clock,pad)=>{
+  const target=tracked||foe
+  if(id!==target?.id||locked!==!!tracked){
+   id=target?.id;locked=!!tracked;until=clock+3
+  }
+  const brief=!!target&&clock<until
+  for(const e of enemies){
+   if(e.chasing!==s.id||e.hp<=0)continue
+   if(e.lowerAt>time)return {brief,alert:e.lowerAt-time<1?'Lower guns · Brace now':'Lower guns · Brace in '+Math.ceil(e.lowerAt-time)+'s'}
+   if(e.aimAt>time)return {brief,alert:(e.aimShot||'Incoming shot')+' · Brace now'}
+   if(e.tactic?.startsWith('Ramming'))return {brief,alert:'Ramming · Brace now'}
+  }
+  if(!brief)return {brief,alert:''}
+  const h=specs(target),guns=h.guns+(h.lower||0)
+  return {brief,alert:(flagship(target)?'Dangerous · ':'')+h.name+' · '+guns+(guns===1?' gun':' guns')+' a side · '+(pad?'Press RS':'T')+(locked?' to release':' to track')}
+ }
 }

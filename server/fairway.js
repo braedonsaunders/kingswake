@@ -35,7 +35,10 @@ export function inTurn(world,s,port,lay){
  const first=o
  if(o.ship){
   const at=steamAt(world.atlas,o.ship,world.w.time,world.w.province?.steam?.[o.ship.id],{})
-  if(at.port===port.id)makeWay(world,o.ship.id);else heave(world,o.ship.id,max(4,lasts(plan)-8),'way')
+  if(at.port===port.id)makeWay(world,o.ship.id)
+  // An inbound ship retries every two seconds. Asking the same steamer
+  // to stop at every retry holds her across the berth indefinitely.
+  else if(!s.turnIn)heave(world,o.ship.id,max(4,lasts(plan)-8),'way')
  }
  for(let n=0;n<=40;n+=n<16?2:4){plan=lay(n,not);if(plan&&!foul(world,s,plan))return {plan,first,late:n}}
  return {first}

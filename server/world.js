@@ -34,7 +34,7 @@ import {initAngling,joinAngling,leaveAngling,tickAngling,anglingAction} from './
 import {initMarches,leaveRoad,marchAction,tickMarches,carry} from './marches.js'
 import {loadAtlas} from './atlas.js'
 import {initNavy,joinNavy,leaveNavy,tickNavy,navyAction} from './navy.js'
-import {realmLand,townAt} from '../shared/lakeside.js'
+import {realmLand,townAt,oldGround,stampGround} from '../shared/lakeside.js'
 import {attend} from '../shared/attend.js'
 import {soarAction,tickSoar} from './soar.js'
 import {rejoin} from './rejoin.js'
@@ -98,7 +98,7 @@ const initPlayer=(id,name)=>({id,name,firstWatch:3600,...newPockets(),hp:100,foo
 
 export const stepTime=.1
 export class World{
- constructor(saved,emit=()=>{}){
+ constructor(saved,emit=()=>{},chart=loadAtlas()){
   this.w=saved?.w||fresh()
   this.w.yearStart??=yearStartFor(this.w.time)
   this.people=saved?.people||{}
@@ -116,7 +116,9 @@ export class World{
   initRealm(this)
   this.earth=saved?.earth||[]
   kinfolk(this)
-  initNavy(this,realmLand(loadAtlas(),this.earth))
+  const v=this.w.province
+  this.retained=oldGround(chart,v,this.people,this.earth,saved?.oldGround)
+  initNavy(this,realmLand(chart,this.earth,this.retained))
   this.deliveries=saved?.deliveries||{}
   for(const p of Object.values(this.people)){if(saved)restoreCabins(p);register(this,p)}
   this.steamTracks=saved?.steamTracks||{}
@@ -131,7 +133,16 @@ export class World{
  // Tests want to hear about it when something breaks. A lake with people on it
  // is given a guard instead.
  safe(name,fn){return fn()}
- save(){saveTraffic(this);syncStorage(this,true);return {version:goodsVersion,towns:this.towns,deliveries:this.deliveries,steamTracks:this.steamTracks,w:this.w,people:this.people,earth:this.earth,ghosts:this.ghosts,said:this.said}}
+ save(){
+  saveTraffic(this);syncStorage(this,true)
+  // A ship or a traveller may now be standing on a different survey.
+  // Keep the ground already blended under any work they left behind.
+  for(const p of Object.values(this.people)){
+   stampGround(this.atlas,p.travel)
+   for(const s of [p.own||p.ship,...p.ships||[]])stampGround(this.atlas,s)
+  }
+  return {...this.retained.length?{oldGround:this.retained}:{},version:goodsVersion,towns:this.towns,deliveries:this.deliveries,steamTracks:this.steamTracks,w:this.w,people:this.people,earth:this.earth,ghosts:this.ghosts,said:this.said}
+ }
  add(key,name){
   const fresh=!Object.hasOwn(this.people,key)
   if(fresh){
@@ -152,7 +163,7 @@ export class World{
   resetCombat(this.marches,p);p.name=name
   if(p.hp<=0)carry(this,p)
   if(p.travel?.cave){const safe=caveSafeSpot(this.atlas,p.travel,this.w.province);if(safe)p.travel=safe}
-  ashore(this,p)
+  ashore(this,p,true)
   seenBy(this,p,()=>safeThaw(this,p,true))
   return p
  }
@@ -164,7 +175,7 @@ export class World{
   syncStorage(this)
   const v=this.w.province
   const holds=v.holds?.map(h=>({...h,stock:v.hearths[h.id].stock,rack:v.hearths[h.id].rack,lay:v.hearths[h.id].lay}))
-  const w={...this.w,roadBook:undefined,roadTime:undefined,roadSide:undefined,lifts:{...bridgeStates(this.w)},traffic:traffic(this),meetings:waterMeetings(this),roll:roll(this),province:{...v,holds,hearths:undefined,berths:berths(this)}}
+  const w={...this.w,roadBook:undefined,roadTime:undefined,roadSide:undefined,lifts:{...bridgeStates(this.w)},traffic:traffic(this),meetings:waterMeetings(this),roll:roll(this),province:{...v,holds,...this.retained.length?{oldGround:this.retained}:{},hearths:undefined,berths:berths(this)}}
   const players=[...this.active.values()].map(({wonders,oddDays,farms,places,sights,keeps,heard,tales,maps,beasts,cards,deck,beat,odd,ways,skies,echoes,echoed,omen,hailed,ships,nextHull,own,left,quay,goodsQuay,ateInFight,fightAt,_pairHp,soar,...p})=>({...p,soar:!!soar,air:soar?.air,goodsQuay,jump:jumpHeight(this,p.travel),deckhand:deckhand(this,this.active.get(p.id)),chest:this.openChests.get(p.id)}))
   return {w,players}
  }

@@ -59,10 +59,10 @@ const shut=new Set(['cabin','cottage','tavern','smithy','watchtower','beacon']),
 export function underMallet(builds,q,want=b=>!b.done){
  const clear=b=>{
   const [w,d]=size(b),x=Math.max(b.x-w/2,Math.min(b.x+w/2,q.x)),z=Math.max(b.z-d/2,Math.min(b.z+d/2,q.z)),n=Math.max(1,Math.ceil(Math.hypot(x-q.x,z-q.z)/.25))
-  for(const o of builds)if(o!==b&&o.done&&closed(o.kind)&&Math.abs(o.x-q.x)<14&&Math.abs(o.z-q.z)<14)for(let i=0;i<=n;i++)if(inside(o,{x:q.x+(x-q.x)*i/n,z:q.z+(z-q.z)*i/n},-.3))return false
+  for(const o of builds)if(o!==b&&o.done&&(!Number.isFinite(o.mine)||Math.abs(o.y-q.y)<2.8)&&closed(o.kind)&&Math.abs(o.x-q.x)<14&&Math.abs(o.z-q.z)<14)for(let i=0;i<=n;i++)if(inside(o,{x:q.x+(x-q.x)*i/n,z:q.z+(z-q.z)*i/n},-.3))return false
   return true
  }
- return builds.filter(b=>want(b)&&inside(b,q,malletReach)).sort((a,b)=>distance(a,q)-distance(b,q)).find(clear)
+ return builds.filter(b=>want(b)&&(!Number.isFinite(b.mine)||Math.abs(b.y-q.y)<2.8)&&inside(b,q,malletReach)).sort((a,b)=>distance(a,q)-distance(b,q)).find(clear)
 }
 export function structureCollision(b,p,pad=0){
  if((b.furniture?.length||b.upper)&&furnitureCollision(b,p.x,p.y,p.z,pad))return true
@@ -79,19 +79,30 @@ export const strokes=[
  {name:'Detail',r:.46,fill:.50,depth:.19},
  {name:'Spade',r:.79,fill:.82,depth:.32},
  {name:'Bank',r:1.45,fill:1.16,depth:.44},
- {name:'Grade',r:1.25,fill:1.25,depth:.4,level:true}
+ {name:'Grade',r:1.25,fill:1.25,depth:.4,level:true},
+ {name:'Shaft',r:1,shaft:true,hint:'2 × 2 m · Down one section'},
+ {name:'Steps',r:1.16,steps:true,hint:'Look up or down · Walk between cuts'},
+ {name:'Ramp',r:1.16,ramp:true,hint:'Look up or down · Walk between cuts'},
+ {name:'Blast',r:2.15,blast:true,hint:'1 powder · Stand back 6 m in 5 s'},
+ {name:'Plank dam',r:1,water:'seal',hint:'Seal the leak · 3 timber'},
+ {name:'Hand pump',r:.4,water:'pump',hint:'2 timber and 1 iron · Hold to pump'},
+ {name:'Steam pump',r:.4,water:'steam',hint:'Upgrade the hand pump · 4 iron and 1 tool'},
+ {name:'Shaft ladder',r:.3,fit:'ladder',hint:'Face a wall · 1 timber per 5 m'},
+ {name:'Timber prop',r:.2,fit:'prop',hint:'Brace the roof · 2 timber'},
+ {name:'Shaft lift',r:.5,fit:'hoist',hint:'Face a ladder · 5 timber, 3 iron and a tool'},
+ {name:'Track and cart',r:.5,fit:'track',hint:'Face along a level gallery · Up to 32 m'}
 ]
 // Diameter is an integer number of centimetres on the wire. Keep the
 // four quick presets and let a builder fine-tune the active tool.
 export function brushAt(stroke,width){
  const preset=strokes[stroke]||strokes[2]
- if(!Number.isInteger(width)||width<70||width>320||width%5)return preset
+ if(preset.hint||!Number.isInteger(width)||width<70||width>320||width%5)return preset
  const r=width/200
  return {...preset,r,fill:r,depth:Math.min(.48,r*.385)}
 }
 export function spoilFor(stroke,width){
  const brush=brushAt(stroke,width)
- if(brush===strokes[stroke])return [1,4,8,6][stroke]
+ if(brush===strokes[stroke])return [1,4,8,6][stroke]??8
  return Math.min(8,Math.max(1,Math.round(brush.r**2*4.5)))
 }
 // The Grade works on the whole column under the blade: whatever is missing below
@@ -124,20 +135,37 @@ function levelTarget(t,p,r,level,fill){
  return {x,y:Math.min(y,hi),z,r,level,lo:level,hi:cm(hi)}
 }
 // level: a height that was set for the grade. Without one it is where they stand.
-export function digTarget(t,p,tool,stroke=2,width,level=p.y){
- const brush=brushAt(stroke,width)
- const r=tool==='drill'?2.15:brush.r,eye={x:p.x,y:p.y+1.4,z:p.z}
+export const miningGrade=skill=>skill>=80?3:skill>=20?2:1
+export function digTarget(t,p,tool,stroke=2,width,level=p.y,skill=0){
+ const brush=tool==='shovel'?brushAt(stroke,width):strokes[2],grade=miningGrade(skill)
+ const r=tool==='drill'?[0,1.83,2,2.15][grade]:tool==='pick'?[0,.72,.91,1.12][grade]:brush.r,eye={x:p.x,y:p.y+1.4,z:p.z}
  const v=heading(p.yaw,p.pitch)
- if(brush.level&&tool!=='drill')return levelTarget(t,p,r,level)
+ if(brush.shaft){
+  const {x,y,z}=p
+  return {x,y,z,r:Math.SQRT2,box:1,lo:cm(y-2),hi:cm(y+.44)}
+ }
+ if(brush.steps||brush.ramp){
+  // Leave a short tread under the boots. The grade continues under
+  // the next cut, even if the player took a shorter stride this time.
+  const dx=Math.sin(p.yaw),dz=-Math.cos(p.yaw),s=p.pitch>.06?1:-1
+  const x=p.x+dx*1.42,z=p.z+dz*1.42,y=cm(p.y+s*.36)
+  const a={x,y,z,r,lo:y,hi:cm(Math.max(y,p.y)+2.45)}
+  if(brush.ramp){
+   a.dx=dx*s*.25;a.dz=dz*s*.25
+   a.lo=y-r*.25
+  }
+  return a
+ }
+ if(brush.level)return levelTarget(t,p,r,level)
  const hit=t.ray(eye,v,5.7)
  if(!hit)return null
- const d=tool==='drill'||stroke===2&&r>=1?.46:r<.45?.04:-r*.2
+ const d=tool==='pick'?.18:tool==='drill'||brush.blast||stroke===2&&r>=1?.46:r<.45?.04:-r*.2
  return {x:hit.x+v.x*d,y:hit.y+v.y*d,z:hit.z+v.z*d,r}
 }
 // Place the mound just beneath the surface. One pass adds a walkable step.
 // A wall, lake bed or tunnel ceiling uses its own local normal.
 export function fillTarget(t,p,stroke=2,width,level=p.y){
- const brush=brushAt(stroke,width)
+ const brush=strokes[stroke]?.hint?strokes[1]:brushAt(stroke,width)
  const eye={x:p.x,y:p.y+1.4,z:p.z}
  const v=heading(p.yaw,p.pitch)
  if(brush.level)return levelTarget(t,p,brush.fill,level,true)

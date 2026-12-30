@@ -571,6 +571,7 @@ export function planWonders(s){
   s.dirt=(s.settle.paths||[]).map(p=>[...p])
  }
  for(const [x,z,width] of s.settle.sight||[])s.clear.push({x0:x,z0:z,x1:0,z1:0,r:width/2,sight:true})
+ for(const [x,z,r] of s.settle.bare||[])s.clear.push({x,z,r})
  for(const d of doings)built.set(d.id,{...built.get(d.id),...d})
  for(const d of built.values()){
   // On the oars the bow reaches the jetty well before the rower.
@@ -595,7 +596,7 @@ export function planWonders(s){
   }
   if(d.first)s.knocker=mark
  }
- if(s.settle.on==='water')waterPlan(s)
+ if(s.settle.on==='water'&&!s.settle.floating)waterPlan(s)
  applySiteReach(s,buildingSpec)
 }
 
@@ -669,6 +670,8 @@ decoy-committee|wood|All in favour nodded.
 net-float-chime|wind|Eleven floats, one slow chord.
 up-ended-skiff|water|It was exactly skiff o’clock.
 weather-stone|gate|Still there. No tornado.
+trestle-handcar|wheels|We pumped a railway out over the lake.
+fallen-pine-saw|wood|It takes two to open that road.
 nightglass|wind|The tower keeps its light out.
 ferrymen|water|Two men taller than the trees.
 camp|wood|A little smoke above Round Bay.
