@@ -327,3 +327,36 @@ test('each return desk sells its own second special after a question',()=>{
   assert.equal(p.goods[item],n+1)
  }
 })
+test('a majority of shops have transparent cases stocked from the inside',async()=>{
+ const {stationBlocks}=await import('../src/portsCitiesStreet.js')
+ const {Mason}=await import('../src/portsMason.js')
+ const shops=s.street.filter(b=>b.bay)
+ let clear=0
+ for(const b of shops){
+  const m=new Mason()
+  Array.from(stationBlocks(m,s,{near:true,lots:[b]},()=>{}))
+  if(m.batches.glass){
+   clear++
+   assert.ok(m.goods.length)
+   assert.ok(m.goods.every(q=>q.name&&q.name!=='loaf'))
+  }
+ }
+ assert.ok(clear>=shops.length/2)
+})
+test('a scored loaf fits the shelf and the crowd dresses for work',async()=>{
+ const {loaf}=await import('../src/portsCitiesWindows.js')
+ const {sundayBest}=await import('../src/portsCitiesRush.js')
+ const {Mason}=await import('../src/portsMason.js')
+ const {styleOf}=await import('../src/kinds.js')
+ const m=new Mason()
+ loaf(m,0,0,0,0)
+ const g=m.batches.plain.geometry()
+ g.computeBoundingBox()
+ assert.ok(g.boundingBox.max.x<.2&&g.boundingBox.max.y<.13&&g.boundingBox.min.y>=0)
+ g.dispose()
+ for(const [kind,item] of [['clerk','waistcoat'],['goodwife','apron'],['maid','bodice']]){
+  const look=sundayBest(kind,{},0)
+  assert.ok(styleOf(kind,look).includes(item))
+  assert.notEqual(look.top,look.bottom)
+ }
+})

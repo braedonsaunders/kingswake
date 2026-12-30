@@ -71,7 +71,7 @@ function district(s,scene,chart,palette,stage,quality){
  const teams=new Map()
  const carriages=s.rails?s.street.filter(b=>b.team):s.squares
  const clock=shops.find(b=>b.use==='clock')
- let hands,rolling
+ let hands,rolling,plateGlass
  if(tower)rows.push({at:tower,range:190,bell:true},{at:tower,range:190,clapper:true})
  // Window glass reads all the way across the channel. Millwork and
  // counters arrive a few doors at a time, before the next street corner.
@@ -156,7 +156,14 @@ function district(s,scene,chart,palette,stage,quality){
    }
   }
   yield
-  const made=split?yield* m.finish(materials):m.finish(materials)
+  // A flat shop pane catches the sky twice through the two-sided glass.
+  // Keep the tint of the curved station vault off the goods behind it.
+  let finish=materials
+  if(row.near&&m.batches.glass){
+   plateGlass??=Object.assign(materials.glass.clone(),{side:T.FrontSide,opacity:.14})
+   finish={...materials,glass:plateGlass}
+  }
+  const made=split?yield* m.finish(finish):m.finish(finish)
   row.made=made;made.visible=false
   yield
   for(const air of atmosphere(m.fx))made.add(air)
@@ -285,6 +292,7 @@ function district(s,scene,chart,palette,stage,quality){
   pursuit?.dispose()
   rolling?.dispose()
   hands?.dispose()
+  plateGlass?.dispose()
   materials.leadlight?.map.dispose()
   materials.leadlight?.dispose()
   materials.sunpatch?.dispose()
