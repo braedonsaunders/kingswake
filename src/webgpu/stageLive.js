@@ -122,10 +122,22 @@ export function liveBatches(scene,store,buffers,args,batches,backend){
    const mesh=new T.Mesh(geometry,dressed(b,buffers))
    mesh.isStageBatch=true
    mesh.name=b.material.name
+   mesh.renderOrder=b.material.kw?.order||0
    mesh.castShadow=mesh.receiveShadow=true
    mesh.matrixAutoUpdate=mesh.matrixWorldAutoUpdate=mesh.frustumCulled=false
    group.add(mesh)
-   batches.set(key,{geometry,mesh,parts:[...b.parts.values()]})
+   batches.set(key,{geometry,mesh,source:b,version:b.material.version,parts:[...b.parts.values()]})
+   group.needsUpdate=true
+  }
+ }
+ // Prints and a few other atlases swap the whole texture after loading.
+ // A newly compiled material must see the replacement even if its geometry
+ // and draw list are unchanged.
+ function refresh(){
+  for(const b of batches.values())if(b.version!==b.source.material.version){
+   b.mesh.material.dispose()
+   b.mesh.material=dressed(b.source,buffers)
+   b.version=b.source.material.version
    group.needsUpdate=true
   }
  }
@@ -137,5 +149,5 @@ export function liveBatches(scene,store,buffers,args,batches,backend){
    group.needsUpdate=true
   }
  }
- return {update,changed,dispose(){backend.destroyTexture=destroy;for(const b of batches.values())remove(b)}}
+ return {update,changed,refresh,dispose(){backend.destroyTexture=destroy;for(const b of batches.values())remove(b)}}
 }

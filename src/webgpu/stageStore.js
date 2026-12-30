@@ -230,7 +230,7 @@ export function stageStore({live=false,vertices=262144,indices=786432,instances=
    revision++
   }
   m.count+=n;count+=n
-  const dynamic=kind!=='still'||m.entries.some(e=>e.material.kw?.place)
+  const dynamic=kind!=='still'||!options.rigid&&m.entries.some(e=>e.material.kw?.place)
   const flags=1+(shadow?2:0)+(k<<2)+(dynamic?16:0)
   if(shadow&&dynamic)movingShadows+=n
   let alive=true,prefix=n
@@ -275,6 +275,7 @@ export function stageStore({live=false,vertices=262144,indices=786432,instances=
    for(const name of ['colours','leaves','branchRoom','stem','spray'])if(options[name])field(name,options[name])
   }
   return {at,show,field,
+   invalidateShadow(){if(alive&&shadow&&!dynamic)shadowRevision++},
    trim:(data,offset)=>field('branchRoom',data,offset),
    colour:(data,offset,leaves)=>field(leaves?'leaves':'colours',data,offset),
    count(value){
