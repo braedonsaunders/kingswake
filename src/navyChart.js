@@ -195,6 +195,7 @@ export function mapTools(chart){
   }
   idle(go,{timeout:120})
  }
+ let inputUntil=0
  const map={x:(minX+maxX)/2,z:(minZ+maxZ)/2,zoom:1}
  const dial={x:0,z:0,zoom:1}
  const point=(view,x,y)=>({x:view.x+(x-view.width/2)/view.scale,z:view.z+(y-view.height/2)/view.scale})
@@ -557,7 +558,7 @@ export function mapTools(chart){
    if(moved&&canvas.viewKey)pauseUploads()
    canvas.viewKey=key;canvas.hover=hover
    const reuse=layered&&canvas.letters?.reuse(view,now)
-   const moving=layered&&canvas.letters?.moving(now)
+   const moving=layered&&canvas.letters&&(now<inputUntil||canvas.letters.moving(now))
    if(layered)paper.show(canvas,view,ratio,!reuse||!same,moving)
    if(moving){
     canvas.settling=true
@@ -986,6 +987,7 @@ export function mapTools(chart){
  // Leave the whole survey visible beside the open resource list.
  const fit=()=>map.inset&&map.width?Math.max(.25,1-map.inset/map.width):1
  function zoom(x,y,d){
+  if(d!==1)inputUntil=performance.now()+120
   const p=point(map,x,y),z=map.zoom
   map.zoom=clamp(map.zoom*d,fit(),100)
   if(map.scale)map.scale*=map.zoom/z
@@ -1001,6 +1003,7 @@ export function mapTools(chart){
    map.x=(Math.max(...xs)+Math.min(...xs))/2;map.z=(Math.max(...zs)+Math.min(...zs))/2;map.zoom=clamp(.72*Math.min((maxX-minX)/w,(maxZ-minZ)/h),1,60)}
  }
  function pan(dx,dz){
+  if(dx||dz)inputUntil=performance.now()+120
   map.x=clamp(map.x-dx/map.scale,Math.min(minX,surveyEnds.west),easternLimit(-7600,maxX));map.z=clamp(map.z-dz/map.scale,Math.min(minZ,-19200),Math.max(maxZ,surveyEnds.south))
  }
  function select(x,y){
