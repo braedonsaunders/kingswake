@@ -173,7 +173,8 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
    root.add(flags)
   }
   const frame=m.finish(holdPalette());frame.traverse(o=>{if(o.isMesh)o.userData.own=true});root.add(frame)
-  const map=board(h.name,scoutNote(h.warning)||grades[h.grade].name,h.paint,!!h.warning?.tactic),face=new T.MeshStandardMaterial({map,roughness:.86}),edge=new T.MeshStandardMaterial({color:0x5b4431,roughness:.9}),plank=new T.Mesh(new T.BoxGeometry(1.82,.533,.045),[edge,edge,edge,edge,face,face])
+  const notice=h.warning?.first?'Raid · Town book · Factions':scoutNote(h.warning)
+  const map=board(h.name,notice||grades[h.grade].name,h.paint,!!notice),face=new T.MeshStandardMaterial({map,roughness:.86}),edge=new T.MeshStandardMaterial({color:0x5b4431,roughness:.9}),plank=new T.Mesh(new T.BoxGeometry(1.82,.533,.045),[edge,edge,edge,edge,face,face])
   plank.position.y=1.45;plank.castShadow=plank.receiveShadow=true;plank.userData.own=true;plank.userData.mat={dispose(){map.dispose();face.dispose();edge.dispose()}};root.add(plank);l.board={x,y,z,a}
   if(loon)root.add(stock([piece('loon',0,1.97,0,.25,.62)]))
   root.position.set(x,y,z);root.rotation.y=a;scene.add(root);root.updateMatrixWorld(true);root.traverse(c=>{if(c.name!=='Goods'&&!c.isGoods){c.matrixAutoUpdate=false;c.matrixWorldAutoUpdate=false}})
@@ -443,6 +444,7 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
    schoolBoat(l,d,time,eye);walkers(l,h,d,time,dt,eye);boats(l,h,d,time,t,dt);callers.draw(h,d,time,dt,eye)
    for(const p of l.lamps){const r=hypot(p[0]-eye.x,p[1]-eye.z);if(r<best){best=r;light=p}}
   }
+  notice=home?.h.warning&&home.board
   if(due&&(home||wornKey)){
    const key=home?home.h.id+':'+(home.d.wornRev||0)+':'+home.builds.map(b=>b.id+(b.done?'.':'')+b.r).join():''
    if(key!==wornKey&&(t-wornAt>12||key.split(':')[0]!==wornKey.split(':')[0]||key.split(':')[2]!==wornKey.split(':')[2])){wornKey=key;wornAt=t;if(home)wearIn(home.h,home.d.worn||{},home.builds);else overgrow()}
@@ -479,6 +481,13 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
   }
   return best
  }
+ let notice
+ function reading(){
+  const q=g.walker
+  if(!notice||!q)return false
+  const x=notice.x-q.x,z=notice.z-q.z,d=hypot(x,z)
+  return d<4.5&&x*sin(q.yaw)-z*cos(q.yaw)>d*.92&&abs(atan2(notice.y-q.y-.15,d)-q.pitch)<.42
+ }
  const here=()=>{const q=g.walker;return q?holdAt(g.w.province,q.x,q.z):null}
  // The barges of every town, for whatever draws the boats.
  const muster=()=>enlist(chart,Object.entries(g.hearths).flatMap(([,d])=>Object.entries(d.lines||{}).map(([id,l])=>vesselOf(+id,l))))
@@ -493,7 +502,7 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
   if(m.op==='raid')raids.event(m)
   if(m.op==='caller'||m.op==='huff')callers.event(m,g.w.province.holds?.find(h=>h.id===m.id))
   // Whoever is awake to shout it, or whoever just woke up.
-  if(m.op==='shout'&&d){const q=d.folk.find(q=>q.id===m.q),f=live.get(m.id)?.folk.get(m.q),h=g.w.province.holds?.find(h=>h.id===m.id),b=q?.in&&g.w.province.builds.find(b=>b.id===q.in),at=b?{x:b.x,y:b.y+2,z:b.z}:f?.seen?{x:f.x,y:f.y+1.5,z:f.z}:h&&{x:h.x,y:chart.height(h.x,h.z)+1.5,z:h.z};if(at)g.sound?.bark(holdVoice(q),m.k,{id:q.id,at,r:90,rank:3})}
+  if(m.op==='shout'&&d){const q=d.folk.find(q=>q.id===m.q),f=live.get(m.id)?.folk.get(m.q),h=g.w.province.holds?.find(h=>h.id===m.id),b=q?.in&&g.w.province.builds.find(b=>b.id===q.in),at=b?{x:b.x,y:b.y+2,z:b.z}:f?.seen?{x:f.x,y:f.y+1.5,z:f.z}:h&&{x:h.x,y:chart.height(h.x,h.z)+1.5,z:h.z};if(at)g.sound?.bark(holdVoice(q),m.k,{id:q.id,at,r:90,rank:3,take:m.k==='raid'&&d.call?.faction!=='grubb'?1:undefined})}
   if(m.op==='pipe'||m.op==='tag'){const f=live.get(m.id)?.folk.get(m.q),k=m.op==='pipe'?m.k:m.ev==='go'?'tag':m.ev==='caught'?'lose':'win';if(f?.seen)g.sound?.bark('young',k,{id:voiceOf[f.q.k]??0,at:{x:f.x,y:f.y+1,z:f.z},r:26,rank:m.op==='tag'?2:1})}
   if((m.op==='spotted'||m.op==='nabbed')&&d){const f=live.get(m.id)?.folk.get(m.q);if(f?.seen)g.sound?.bark('magpie',m.op,{id:m.q==='t1'?0:1,at:{x:f.x,y:f.y+1.5,z:f.z},r:60,rank:3})}
   if(m.op==='boat'&&d)d.boat=m.boat
@@ -509,5 +518,5 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
  const actor=f=>throng.actor(f.who)
  const titleOf=q=>{if(q.kid)return q.tag?'Run!':'Play tag'
   const h=q.j&&g.w.province.holds?.find(h=>g.hearths[h.id]?.folk.includes(q)),b=h&&buildsOf(g.w.province,h,chart).find(b=>b.id===q.j);return b?jobs[roleOf(b).job].name:helper.name}
- return {update,near,at,here,event,actor,titleOf,live,count:()=>{let n=0;for(const l of live.values())for(const f of l.folk.values())if(f.seen)n++;return n}}
+ return {update,near,at,here,reading,event,actor,titleOf,live,count:()=>{let n=0;for(const l of live.values())for(const f of l.folk.values())if(f.seen)n++;return n}}
 }
