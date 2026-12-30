@@ -1,3 +1,4 @@
+import {surveySheets} from './surveySheets.js'
 import {chartPaper} from './chartPaper.js'
 import {assemble} from './landing.js'
 import {decodeAtlas,tiledSurvey} from '../shared/atlas.js'
@@ -62,13 +63,13 @@ export function loadAtlas(startX=-22152,startZ=-445){
   if(!hasTiled){
    const [lake,land,laser]=await Promise.all([readGzip('shore.bin'),readGzip('land.bin'),readGzip('narrows.bin')])
    const chart=decodeAtlas(lake,decodeCountry(land,null,laser))
-   return Object.assign(chart,{
+   return surveySheets(Object.assign(chart,{
     paper:chartPaper({files:['/lake/shore.bin','/lake/land.bin','/lake/narrows.bin']}),
     hasAt:()=>true,
     ensureAt:()=>Promise.resolve(),
     prefetchNear:()=>{},
     streamAround:()=>{}
-   })
+   }),startX,startZ,readGzip)
   }
 
   const initial=tilesFor(startX,startZ,2000)
@@ -145,6 +146,6 @@ export function loadAtlas(startX=-22152,startZ=-445){
    }
   }
 
-  return Object.assign(chart,{ensureAt,prefetchNear,streamAround})
+  return surveySheets(Object.assign(chart,{ensureAt,prefetchNear,streamAround}),startX,startZ,readGzip)
  })().catch(e=>{atlas=undefined;throw e})
 }

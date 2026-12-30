@@ -6,6 +6,7 @@ import {gunzipSync,brotliCompressSync,constants} from 'node:zlib'
 import {loadAtlas} from '../server/atlas.js'
 import {surveyCountry} from '../shared/country.js'
 import {dressPoint} from '../src/ground.js'
+import {surveySheets} from '../src/surveySheets.js'
 import {surveyQueue} from '../src/atlas.js'
 import {assemble} from '../src/landing.js'
 import {decodeAtlas,decodeTiledAtlas,tiledSurvey} from '../shared/atlas.js'
@@ -165,6 +166,40 @@ test('the laser shore lands with its crowns and keeps its old foundations and na
   assert.equal(client.height(u,v),server.height(u,v))
   assert.equal(client.heightBeforeSurvey(u,v),server.heightBeforeSurvey(u,v))
  }
+})
+
+test('West Arm sheets stream only on approach and both sides of a join match the server',async()=>{
+ const files=buildLakeSplit(pub,cache)
+ const bytes=b=>b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)
+ const a=decodeTiledAtlas(bytes(files['/lake/base.bin']))
+ const server=loadAtlas(),reads=[]
+ for(const i of [0,1])for(const j of [1,2])a.applyTile(bytes(files['/lake/t_'+i+'_'+j+'.bin']))
+ const read=async name=>{
+  reads.push(name)
+  return bytes(gunzipSync(readFileSync(join(pub,'lake',name))))
+ }
+ const client=await surveySheets(Object.assign(a,{ensureAt:async()=>{},prefetchNear:()=>{}}),0,21000,read)
+ assert.deepEqual(reads,[])
+ const x=-39844,z=-1699
+ assert.ok(!client.hasAt(x,z))
+ await Promise.all([client.ensureAt(x,z,2100),client.ensureAt(x,z,2100)])
+ assert.equal(new Set(reads).size,reads.length)
+ assert.ok(client.hasAt(x,z))
+ assert.equal(client.surveyAt(x,z),1)
+ assert.ok(client.height(x,z-8)>8)
+ assert.ok(client.height(x,z+4)<0)
+ assert.equal(client.surveyAt(-39535,-257),0)
+ await client.ensureAt(-36864,0,100)
+ const worker=surveyCountry(structuredClone(client.country.snapshot()))
+ let seams=0
+ for(const u of [-39844,-36864])for(let v=-2100;v<200;v+=5.5){
+  for(const d of [-.01,.01]){
+   assert.equal(client.height(u+d,v),server.height(u+d,v))
+   assert.equal(client.surveyAt(u+d,v),server.surveyAt(u+d,v))
+   if(worker.crowns(u+d,v))seams++
+  }
+ }
+ assert.ok(seams>20)
 })
 
 test('props.lo.bin and props.hi.bin reconstruct every prop LOD without duplicate vertices',()=>{

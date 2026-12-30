@@ -193,7 +193,8 @@ function measured(chart,i,j,tile,within){
   // dominate this reach. Keep the odd birch and maple among them.
   const w=c.forest(x,z),west=x<8000&&c.soil(x,z)==='rock'
   const pine=west?min(.94,.77+.23*(w.pine+w.jack)):w.pine+w.jack
-  const form=roll<pine?(roll<pine*.19?12:height>17&&roll<pine*.58?4:0):
+  const form=tile.cells?choose(c,x,z,kind,c.nearWater(x,z),w.tall>15,roll,'',0,c.lakeEdge(x,z),pineCover(c,x,z,kind,w)):
+   roll<pine?(roll<pine*.19?12:height>17&&roll<pine*.58?4:0):
    west?(roll<pine+(1-pine)*.68?1:2):choose(c,x,z,kind,c.nearWater(x,z),w.tall>15,roll,'',0,36,0)
   const id=(i+16384+(j+16384)*32768+k*cells).toString(36)
   first={id,type:'tree',name:treeNames[form],x,y,z,s,angle,height,diameter,radius:stout[form]*s,form,stand:'',next:first}

@@ -6,6 +6,7 @@ import {grade} from './roads.js'
 import {seatSettle,seatSteps} from './settle/kit.js'
 import {decodeCountry} from './country.js'
 
+import {surveyed} from './forestStand.js'
 import {readRelief,coverage,measured} from './lidar.js'
 import {beaches,shield} from './shore.js'
 
@@ -203,8 +204,20 @@ function* readAtlas(buffer,country,tiled){
   const d=country.lastEdge=lakeEdge(x,z)
   // The laser sees the surface of the water. Keep the lake outline,
   // the sounding below it and the old bed of each brook and pond.
-  if(water(x,z))return original(x,z)
-  const weight=coverage(tile,x,z)*country.wild(x,z)*Math.min(1,country.nearWater(x,z)/8)
+  if(water(x,z))return tile.cells&&d<8?height(x,z):original(x,z)
+  const near=country.nearWater(x,z)
+  // A pond bank behind a point must not raise the front of the
+  // point across the waterline. Keep actual pond and creek beds.
+  const inland=tile.cells&&d<8&&near>0?1-d/8:0
+  let weight=coverage(tile,x,z)*country.wild(x,z)*Math.max(inland,Math.min(1,near/8))
+  if(tile.cells)weight*=surveyed(x,z)
+  // A landing or a wilderness stop may extend beyond the clearing.
+  // Keep its grade, including the walk from the water.
+  if(tile.cells)for(const s of sitesNear(x,z)){
+   const a=(Math.hypot(x-s.x,z-s.z)-(s.reach??s.r)-8)/24
+   if(a<=0)return original(x,z)
+   if(a<1)weight*=a*a*(3-2*a)
+  }
   if(!weight)return original(x,z)
   const rise=Math.max(Math.min(.14,d*.07),measured(tile,x,z))*Math.min(1,d/1.5)
   return weight===1?rise:rise*weight+original(x,z)*(1-weight)
