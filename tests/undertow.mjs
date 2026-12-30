@@ -106,10 +106,10 @@ const init=()=>{
  }
  requestAnimationFrame(frame)
 }
-let D,slip,west
+let D,slip,west,berth
 const v=await voyage('undertow',({world,p,w})=>{
  world.action(p,{type:'expedition',op:'land',port:'west'});p.first={s:1};w.time=700
- west=world.atlas.ports[0];D=pierside(world.atlas,west,p.ship).D;slip=slipOf(world.atlas,'west')
+ west=world.atlas.ports[0];berth=pierside(world.atlas,west,p.ship);D=berth.D;slip=slipOf(world.atlas,'west')
 },{init,width:1440,height:860,options:{god:true}})
 const {page,key,snap}=v,cdp=await page.context().newCDPSession(page)
 const save=(file,data)=>writeFileSync((process.env.OUT||'output/undertow')+'/'+file+'.json',JSON.stringify(data))
@@ -120,6 +120,8 @@ const stand=async(x,z,tx,tz,pitch=-.06)=>{
  await page.evaluate(s=>{kwSend('soar',{op:'up'});setTimeout(()=>kwSend('soar',{op:'land',...s}),230)},{...a,yaw})
  await wait(880);await v.face(yaw,pitch);await wait(260)
 }
+// The gangway moves with the berth, independently of the skiff slip.
+const plank=()=>stand(berth.walk-1,berth.foot,berth.walk+4,berth.foot,-.12)
 const hold=async(k,ms)=>{await page.keyboard.down(k);await wait(ms);await page.keyboard.up(k)}
 const stats=async()=>{
  const r=await page.evaluate(()=>course)
@@ -162,7 +164,7 @@ try{
   await page.keyboard.up('ShiftLeft')
  })
  await snap('street')
- await stand(1,31.6,6,31.6)
+ await plank()
  await lap('plank',43000,async()=>{await hold('KeyW',1320);await wait(200);await hold('KeyS',1300);await wait(320)})
  await snap('plank')
  await stand(0,38,0,55)
@@ -176,6 +178,7 @@ try{
  if(part!=='walk'){
  const o=D.local(slip.x,slip.z)
  await stand(-2.9,o.z,o.x,o.z,-.5)
+ await v.until(s=>/Take the oars/.test(s.prompt),4000)
  await snap('slip')
  await key('KeyE');await v.until(s=>s.travel?.row,5000)
  await lap('row',95000,async i=>{
@@ -185,7 +188,8 @@ try{
  })
  await snap('row')
  await stats()
- await stand(1,31.6,6,31.6,-.12)
+ await plank()
+ await v.until(s=>/Go aboard Daybreak/.test(s.prompt),4000)
  await phase('cast',120);await key('KeyE');await castOff(page,v)
  await snap('cast')
  await phase('sail',40)
