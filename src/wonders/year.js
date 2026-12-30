@@ -9,47 +9,219 @@ import {
  cutIceMaps,cutIceBlockGeo,cutIceBankGeo,makeStaticCutIceMaterial,
  lowbushBlueberryGeo,roundBerryClusterGeo,
  makeDullBrassMaterial,makeTinBerryPail,makeSteelyardRig,makeFoldedPicnicBlanket,
- makeWovenHamper,makeBrassSpringBalance,frostedIceLanternMaps,frostedIceLanternGeo,iceLanternCoreGeo
+ makeWovenHamper,makeBrassSpringBalance,frostedIceLanternMaps,frostedIceLanternGeo,iceLanternCoreGeo,iceLanternSnowGlowTexture
 } from './yearArt.js'
+import {
+ addPart,mergeParts,beamGeo,onKitClose,
+ sharedMetalMaterial,sharedTimberMaterial,sharedBrickMaterial,
+ sharedAppleMaterial,addApplePart,sharedSyrupMaterial
+} from './stopArt.js'
 
-const {cos,sin,atan2,PI,max,min,abs}=Math
+const {cos,sin,atan2,PI,max,min,abs,sqrt}=Math
 const black=0x221f1a,tin=0xa7a99f,brick=0x853927
 
-// Maple evaporator arch (built by thr_h2v96stbhv): brick furnace, tin sap pan
-// with amber syrup & bubbles, black flue, glowing firebox, brass tap and bucket.
+// Maple evaporator arch: hand-laid weathered fire-brick masonry furnace, hammered galvanized-tin
+// boiling pan with corrugated divider baffles, glossy rippling amber maple syrup & creamy boiling
+// froth, riveted soot-iron flue stack, cast-iron firebox grate, dull-brass spigot & tin sap bucket.
 export function evaporator(kit,pr){
- const b=kit.b.at(pr.x,kit.ground(pr.x,pr.z),pr.z,pr.a||0)
- b.box('plain',black,0,-.24,0,2.25,1.03,1.04)
- for(const f of sides){
-  for(let i=0;i<6;i++)for(let j=0;j<5;j++){
-   const c=[brick,0xa14829,0x6a3429,0x92452b][(i+j*3)%4]
-   b.box('plain',c,(i-2.5)*.389,j*.165-.05,.504*f,.381,.155,.117)
-  }
-  b.box('plain',tin,0,.82,f*.548,2.43,.29,.038)
-  b.box('plain',tin,1.18*f,.82,0,.049,.29,1.13)
-  b.box('plain',iron,0,.974,f*.553,2.46,.041,.055)
- }
- b.box('plain',0xb65b13,0,.88,0,2.31,.036,1.07)
- for(let i=0;i<4;i++)b.box('plain',tin,(i-1.5)*.431,.885,0,.02,.087,.92)
- for(let i=0;i<35;i++){
-  const x=.88*sin(i*9),z=.41*cos(i*3.1)
-  b.facets('plain',i%2?0xf9d687:0xe9ae51,x,.89,z,.046,.034,.033,6)
- }
- b.box('plain',iron,-.96,.93,0,.45,.27,1.09)
- b.round('plain',black,-.96,1,0,.225,2.47,.178,14)
- for(const y of [1.25,2.31,3.37])b.round('plain',iron,-.96,y,0,.25-.015*y,.068,.25-.015*y,14)
- b.round('plain',black,-.96,3.46,0,.182,.012)
- b.box('plain',iron,1.134,.044,0,.094,.54,.84)
- b.box('fire',0xff6319,1.19,.123,0,.04,.34,.72)
- for(let i=-3;i<4;i++)b.box('plain',black,1.23,.111,i*.098,.052,.372,.048)
- b.box('plain',iron,1.17,.458,0,.107,.101,.84)
- b.tube('plain',brass,[[.78,.81,.53],[.78,.81,.88],[.78,.72,.88]],.043)
- b.box('plain',brick,.78,.92,.71,.24,.035,.047)
- b.round('plain',tin,.78,-.05,.88,.16,.37,.228)
- b.round('plain',0x974108,.78,.322,.88,.192,.012)
+ const gy=kit.ground(pr.x,pr.z)
+ const b=kit.b.at(pr.x,gy,pr.z,pr.a||0)
+ // Keep glowing firebed + rising chimney smoke, boiling sap steam & firebox sparks!
+ b.box('fire',0xff6319,1.18,.16,0,.04,.34,.72)
  b.effect('smoke',-.96,3.48,0,.34,.03)
- for(const x of [-.43,.27,.77])b.effect('smoke',x,.91,.17*sin(8*x),.26,.02)
- b.effect('spark',1.23,.24,0,.14,.42)
+ for(const x of [-.43,.27,.77])b.effect('smoke',x,.96,.17*sin(8*x),.26,.02)
+ b.effect('spark',1.24,.24,0,.14,.42)
+
+ const host=new T.Group()
+ host.name='Maple evaporator'
+ host.position.set(pr.x,gy,pr.z)
+ host.rotation.y=pr.a||0
+ kit.root.add(host)
+
+ const disposables=[]
+ const brickMat=sharedBrickMaterial()
+ const metalMat=sharedMetalMaterial()
+ const syrupMat=sharedSyrupMaterial()
+
+ // 1. Hand-laid fire-brick evaporator masonry arch with corbelled coping bricks (1 draw).
+ const brParts=[]
+ const mainArch=new T.BoxGeometry(2.28,0.88,1.04)
+ mainArch.translate(0,0.34,0)
+ addPart(brParts,mainArch,0xffffff,(px,py)=>{
+  const soot=px>0.85&&py<0.55?0.78:1.0
+  return soot*(0.76+0.26*max(0,min(1,py/0.82)))
+ })
+ // Corbelled top brick coping course framing the evaporator pan seat.
+ const cope=new T.BoxGeometry(2.38,0.11,1.12)
+ cope.translate(0,0.77,0)
+ addPart(brParts,cope,0xf4ece4)
+ // Recessed brick hearth apron step at the firebox end (+X).
+ const hearth=new T.BoxGeometry(0.42,0.14,1.14)
+ hearth.translate(1.24,-0.02,0)
+ addPart(brParts,hearth,0xd8cfc4)
+ const brickGeo=mergeParts(brParts)
+ disposables.push(brickGeo)
+ const brickMesh=new T.Mesh(brickGeo,brickMat)
+ brickMesh.castShadow=false
+ brickMesh.receiveShadow=true
+ host.add(brickMesh)
+
+ // 2. Hammered galvanized-tin boiling pan with rolled rim, corrugated baffles, riveted soot-iron
+ // smokestack, cast-iron firebox doorframe/grate, dull-brass spigot & hanging tin sap bucket (1 draw).
+ const mParts=[]
+ const tinCol=0xb6bec4,tinDark=0x8d969d,sootIron=0x282625,castIron=0x3a3736,brassCol=0xb89a4e
+
+ // Galvanized-tin pan walls (hollow open-top boiling trough with rolled top bead & corner gussets).
+ const panFloor=new T.BoxGeometry(2.34,0.04,1.08)
+ panFloor.translate(0,0.83,0)
+ addPart(mParts,panFloor,tinDark)
+ for(const f of sides){
+  const wallZ=new T.BoxGeometry(2.42,0.28,0.036)
+  wallZ.translate(0,0.96,f*0.545)
+  addPart(mParts,wallZ,tinCol)
+  // Rolled tin top rim tube along pan edges.
+  addPart(mParts,beamGeo([-1.21,1.10,f*0.545],[1.21,1.10,f*0.545],0.022,0.022,8),tinCol)
+  // Iron tie-bar bracing strap across pan lip.
+  const strap=new T.BoxGeometry(2.46,0.036,0.046)
+  strap.translate(0,0.99,f*0.558)
+  addPart(mParts,strap,castIron)
+  const wallX=new T.BoxGeometry(0.042,0.28,1.12)
+  wallX.translate(f*1.19,0.96,0)
+  addPart(mParts,wallX,tinCol)
+  addPart(mParts,beamGeo([f*1.19,1.10,-0.545],[f*1.19,1.10,0.545],0.022,0.022,8),tinCol)
+  // Corner riveted lift-handles on front & rear ends.
+  const lug=new T.TorusGeometry(0.055,0.012,6,12)
+  lug.rotateY(PI/2)
+  lug.translate(f*1.23,0.96,0)
+  addPart(mParts,lug,castIron)
+ }
+ // 4 internal galvanized-tin boiling partition baffles with rolled top edges.
+ for(let i=0;i<4;i++){
+  const bx=(i-1.5)*0.44
+  const baf=new T.BoxGeometry(0.024,0.16,0.94)
+  baf.translate(bx,0.94,i%2?0.04:-0.04)
+  addPart(mParts,baf,tinCol)
+ }
+
+ // Riveted soot-iron chimney hood & tall tapered flue stack with joint collars & damper lever.
+ const flueBox=new T.BoxGeometry(0.48,0.32,1.10)
+ flueBox.translate(-0.96,0.98,0)
+ addPart(mParts,flueBox,castIron)
+ const stack=new T.CylinderGeometry(0.182,0.228,2.48,20,3,false)
+ stack.translate(-0.96,2.24,0)
+ addPart(mParts,stack,sootIron,(_,py)=>0.82+0.20*max(0,min(1,(py-1.0)/2.5)))
+ for(const y of [1.26,2.26,3.28]){
+  const rr=0.236-(y-1.0)*0.018
+  const collar=new T.TorusGeometry(rr,0.018,7,20)
+  collar.rotateX(PI/2)
+  collar.translate(-0.96,y,0)
+  addPart(mParts,collar,castIron)
+ }
+ // Damper rod & iron butterfly handle near base of flue.
+ addPart(mParts,beamGeo([-0.96,1.42,-0.25],[-0.96,1.42,0.32],0.012,0.012,6),castIron)
+ const dampRing=new T.TorusGeometry(0.036,0.009,6,10)
+ dampRing.translate(-0.96,1.42,0.35)
+ addPart(mParts,dampRing,brassCol)
+
+ // Cast-iron firebox surround doorframe, lintel arch & vertical forged iron grate bars (+X end).
+ const fbFrame=new T.BoxGeometry(0.11,0.62,0.88)
+ fbFrame.translate(1.13,0.34,0)
+ addPart(mParts,fbFrame,castIron)
+ for(let i=-3;i<=3;i++){
+  const bar=new T.CylinderGeometry(0.016,0.016,0.40,6)
+  bar.translate(1.21,0.30,i*0.098)
+  addPart(mParts,bar,sootIron)
+ }
+ const lintel=new T.BoxGeometry(0.14,0.11,0.92)
+ lintel.translate(1.16,0.64,0)
+ addPart(mParts,lintel,castIron)
+
+ // Turned dull-brass maple-syrup draw-off spigot with T-valve handle & pipe flange (+Z side).
+ const flange=new T.CylinderGeometry(0.058,0.064,0.03,12)
+ flange.rotateX(PI/2)
+ flange.translate(0.78,0.88,0.56)
+ addPart(mParts,flange,brassCol)
+ const spigotCurve=new T.CatmullRomCurve3([
+  new T.Vector3(0.78,0.88,0.55),
+  new T.Vector3(0.78,0.88,0.84),
+  new T.Vector3(0.78,0.84,0.88),
+  new T.Vector3(0.78,0.74,0.88)
+ ])
+ addPart(mParts,new T.TubeGeometry(spigotCurve,12,0.028,10,false),brassCol)
+ const valveStem=new T.CylinderGeometry(0.016,0.020,0.10,8)
+ valveStem.translate(0.78,0.94,0.72)
+ addPart(mParts,valveStem,brassCol)
+ addPart(mParts,beamGeo([0.69,0.99,0.72],[0.87,0.99,0.72],0.014,0.014,8),0x7c2b20)
+
+ // Galvanized-tin draw-off sap bucket with rolled rim, swage beads & wire bail sitting below spigot!
+ const bk=new T.CylinderGeometry(0.215,0.162,0.37,20,1,false)
+ bk.translate(0.78,0.165,0.88)
+ addPart(mParts,bk,tinCol)
+ const bkRim=new T.TorusGeometry(0.218,0.011,7,20)
+ bkRim.rotateX(PI/2)
+ bkRim.translate(0.78,0.35,0.88)
+ addPart(mParts,bkRim,tinCol)
+ for(const ry of [0.10,0.24]){
+  const bead=new T.TorusGeometry(0.178+ry*0.14,0.006,6,20)
+  bead.rotateX(PI/2)
+  bead.translate(0.78,ry,0.88)
+  addPart(mParts,bead,tinCol)
+ }
+ const bailC=new T.CatmullRomCurve3([
+  new T.Vector3(0.56,0.33,0.88),new T.Vector3(0.62,0.48,0.76),
+  new T.Vector3(0.78,0.53,0.72),new T.Vector3(0.94,0.48,0.76),new T.Vector3(1.00,0.33,0.88)
+ ])
+ addPart(mParts,new T.TubeGeometry(bailC,12,0.007,6,false),castIron)
+
+ const metalGeo=mergeParts(mParts)
+ disposables.push(metalGeo)
+ const metalMesh=new T.Mesh(metalGeo,metalMat)
+ metalMesh.castShadow=true
+ metalMesh.receiveShadow=true
+ host.add(metalMesh)
+
+ // 3. Glossy rippling boiling amber maple syrup & smooth creamy froth domes (1 draw, NO hex discs!).
+ const syParts=[]
+ const sySurf=new T.PlaneGeometry(2.30,1.04,24,10)
+ sySurf.rotateX(-PI/2)
+ const sp=sySurf.attributes.position
+ for(let i=0;i<sp.count;i++){
+  const x=sp.getX(i),z=sp.getZ(i)
+  const boil=0.009*sin(x*9.5+z*7.2)+0.006*cos(x*16.2-z*12.5)
+  sp.setY(i,0.945+boil)
+ }
+ sySurf.computeVertexNormals()
+ addPart(syParts,sySurf,0xffffff,(px)=>{
+  // Deeper caramelized amber near the finishing draw-off end (+X), paler golden sap near flue (-X).
+  const u=max(0,min(1,(px+1.15)/2.30))
+  return [1.05-0.16*u, 0.96-0.28*u, 0.85-0.42*u]
+ })
+ // Smooth small rounded creamy-amber boiling froth bubbles clustered along the baffles.
+ for(let i=0;i<36;i++){
+  const bx=0.92*sin(i*7.3),bz=0.40*cos(i*4.1)
+  const br=0.018+0.016*((i*5)%7)/7
+  const bub=new T.SphereGeometry(br,8,6,0,PI*2,0,PI*0.55)
+  bub.scale(1.15,0.48,1.15)
+  bub.translate(bx,0.948,bz)
+  addPart(syParts,bub,i%3?0xf0cb84:0xdba14d)
+ }
+ // Glossy amber syrup pool inside the tin draw-off bucket.
+ const bkPool=new T.CircleGeometry(0.205,18)
+ bkPool.rotateX(-PI/2)
+ bkPool.translate(0.78,0.335,0.88)
+ addPart(syParts,bkPool,0x94410d)
+
+ const syrupGeo=mergeParts(syParts)
+ disposables.push(syrupGeo)
+ const syrupMesh=new T.Mesh(syrupGeo,syrupMat)
+ syrupMesh.castShadow=false
+ syrupMesh.receiveShadow=true
+ host.add(syrupMesh)
+
+ onKitClose(kit,()=>{
+  host.removeFromParent()
+  for(const d of disposables)d.dispose()
+ })
 }
 
 // Real-size Canada goose (1.60 m wingspan, ~1.06 m bill-to-tail). One modelled
@@ -579,18 +751,15 @@ export function ciderPress(kit,pr){
  const s=kit.site,days=pr.days||[98,105]
  const gy=kit.ground(pr.x,pr.z)
  const b=kit.b.at(pr.x,gy,pr.z,pr.a||0)
- const oak=0x744f32,oakDark=0x533722,oakLight=0x916742,amber=0xc86b18,appleRed=0xb82d22,appleGold=0xd9a838,appleGreen=0x6e8c32
+ const oak=0x744f32,oakDark=0x533722,oakLight=0x916742
 
- // Heavy ground sled sills & cross-bearers embedded flush into the yard.
+ // Heavy ground sled sills & mortised oak press frame (keeps textured Mason oak woodgrain!).
  for(const f of sides){
   b.box('oak',oakDark,0,-.08,f*.52,1.92,.22,.22,.85)
   b.box('oak',oak,f*.68,.1,0,.22,2.04,.22,.85)
-  b.box('plain',iron,f*.68,1.96,0,.25,.2,.25)
   b.box('oak',oakDark,f*.52,.14,0,.14,.68,.88,.85)
  }
- // Massive mortised oak cross-head beam at y=1.96 m.
  b.box('oak',oak,0,1.88,0,1.74,.28,.3,.85)
- b.round('plain',iron,0,1.85,0,.14,.34,.14,12)
 
  // Grooved oak pressing table & protruding front cider spout (+Z).
  b.box('oak',oakLight,0,.74,0,1.24,.12,1.12,.85)
@@ -600,64 +769,187 @@ export function ciderPress(kit,pr){
  b.box('oak',oakDark,-.1,.77,.74,.05,.08,.44,.85)
  b.box('oak',oakDark,.1,.77,.74,.05,.08,.44,.85)
 
- // Slatted hardwood apple-crib (14 spaced staves bound by 2 iron hoops) heaped with apples.
+ // Slatted hardwood apple-crib staves, oak catch tub, orchard crates, tasting stool & extra keg.
  for(let i=0;i<14;i++){
   const a=i/14*2*PI
   b.box('oak',i%2?oakLight:oak,.42*cos(a),.82,.42*sin(a),.07,.66,.05,.85)
  }
- b.round('plain',iron,0,.96,0,.46,.045,.46,16)
- b.round('plain',iron,0,1.34,0,.46,.045,.46,16)
- for(let i=0;i<16;i++){
-  const a=i*2.39,r=.12+.22*((i*5)%7)/7
-  const col=[appleRed,appleGold,appleRed,appleGreen][i%4]
-  b.facets('plain',col,r*cos(a),1.38+.04*(i%3),r*sin(a),.09,.08,.09,7)
- }
-
- // Hooped oak catch tub directly under the front spout (+Z = 0.94).
  b.round('oak',oak,0,-.02,.94,.34,.66,.31,14)
- b.round('plain',iron,0,.12,.94,.345,.04,.345,14)
- b.round('plain',iron,0,.48,.94,.355,.04,.355,14)
-
- // Overflowing orchard crates of Fameuse apples + tasting stool with tin mug & ladle + extra keg.
  for(const [cx,cz,ca] of [[-1.18,.48,.22],[-1.06,-.38,-.18]]){
-  const cr=b.at(cx,0,cz,ca)
-  cr.box('oak',oakLight,0,-.02,0,.58,.44,.44,.85)
-  for(let i=0;i<9;i++){
-   const col=[appleRed,appleGold,appleGreen,appleRed][i%4]
-   cr.facets('plain',col,((i%3)-1)*.16,.44+.04*(i%2),(Math.floor(i/3)-1)*.12,.085,.075,.085,7)
-  }
+  b.at(cx,0,cz,ca).box('oak',oakLight,0,-.02,0,.58,.44,.44,.85)
  }
  b.box('oak',oakDark,.96,-.02,.72,.44,.52,.44,.85)
- b.round('plain',tin,.92,.5,.68,.065,.13,.06,10)
- b.round('plain',amber,.92,.61,.68,.058,.012,.058,10)
- b.tube('plain',brass,[[1.08,.52,.78],[1.02,.74,.74]],.016,6)
  b.round('oak',oak,1.15,-.02,-.28,.3,.72,.28,14)
- b.round('plain',iron,1.15,.14,-.28,.305,.04,.305,14)
- b.round('plain',iron,1.15,.52,-.28,.305,.04,.305,14)
 
- // Animated iron screw + heavy oak pressing platen + 2.15 m horizontal capstan turn-bar.
- const topPt=b.point(0,1.52,0)
- const screwRig=(kit.moving||kit.part)(m=>{
-  m.round('oak',oakDark,0,-.05,0,.38,.12,.38,14)
-  m.round('plain',iron,0,.04,0,.052,1.02,.052,10)
-  for(let k=0;k<8;k++)m.round('plain',black,0,.18+k*.09,0,.064,.025,.064,10)
-  m.round('plain',iron,0,.74,0,.12,.16,.12,12)
-  // Long horizontal oak lever bar (2.15 m span) with iron end-ferrules.
-  m.tube('oak',oakLight,[[-1.08,.82,0],[0,.82,0],[1.08,.82,0]],.042,8)
-  for(const f of sides)m.round('plain',iron,f*1.04,.82,0,.048,.09,.048,8)
- },topPt[0],topPt[1],topPt[2],pr.a||0)
+ // Rich PBR host for all forged iron hoops, acme screw, tin mug, brass ladle, smooth apples & cider!
+ const host=new T.Group()
+ host.name='Cider press craft'
+ host.position.set(pr.x,gy,pr.z)
+ host.rotation.y=pr.a||0
+ kit.root.add(host)
 
- // Animated golden cider stream + rising amber juice surface in catch tub.
- const spoutPt=b.point(0,.68,.92)
- const stream=(kit.moving||kit.part)(m=>{
-  m.round('plain',0xe28c1d,0,-.34,0,.028,.36,.02,8)
- },spoutPt[0],spoutPt[1],spoutPt[2],pr.a||0)
- const tubPt=b.point(0,.36,.94)
- const tubFill=(kit.moving||kit.part)(m=>{
-  m.round('plain',amber,0,0,0,.3,.02,.3,14)
- },tubPt[0],tubPt[1],tubPt[2],pr.a||0)
+ const disposables=[]
+ const metalMat=sharedMetalMaterial()
+ const timberMat=sharedTimberMaterial()
+ const appleMat=sharedAppleMaterial()
+
+ // 1. Static forged-iron crib hoops, barrel bands, post iron caps, cast bearing nut,
+ // hammered galvanized-tin tasting mug & turned dull-brass cider ladle (1 draw).
+ const mParts=[]
+ const ironCol=0x333130,tinCol=0xb4bcc2,brassCol=0xb89a4e
+ // Top oak post forged-iron bolster caps & bolts.
+ for(const f of sides){
+  const cap=new T.BoxGeometry(0.26,0.20,0.26)
+  cap.translate(f*0.68,2.04,0)
+  addPart(mParts,cap,ironCol)
+ }
+ // Cast-iron threaded collar nut inset into the oak cross-head beam.
+ const nut=new T.CylinderGeometry(0.145,0.145,0.34,12)
+ nut.translate(0,2.02,0)
+ addPart(mParts,nut,ironCol)
+ // Pair of heavy forged-iron crib hoops with bolted clasp lugs around the slatted apple basket.
+ for(const hy of [0.96,1.34]){
+  const hoop=new T.CylinderGeometry(0.465,0.465,0.052,24,1,true)
+  hoop.translate(0,hy,0)
+  addPart(mParts,hoop,ironCol)
+  const rimTop=new T.TorusGeometry(0.462,0.012,6,24)
+  rimTop.rotateX(PI/2);rimTop.translate(0,hy+0.024,0)
+  addPart(mParts,rimTop,ironCol)
+  const clasp=new T.BoxGeometry(0.08,0.068,0.075)
+  clasp.translate(0,hy,0.475)
+  addPart(mParts,clasp,0x494442)
+ }
+ // Forged iron barrel hoops around the catch tub & extra cedar keg.
+ for(const [bx,bz,rr,ys] of [[0,0.94,0.348,[0.12,0.48]],[1.15,-0.28,0.306,[0.14,0.52]]]){
+  for(const hy of ys){
+   const band=new T.CylinderGeometry(rr,rr,0.044,20,1,true)
+   band.translate(bx,hy,bz)
+   addPart(mParts,band,ironCol)
+  }
+ }
+ // Galvanized-tin tasting mug with rolled lip & handle + dull-brass cider ladle on stool!
+ const mug=new T.CylinderGeometry(0.064,0.056,0.132,16)
+ mug.translate(0.92,0.565,0.68)
+ addPart(mParts,mug,tinCol)
+ const mugLip=new T.TorusGeometry(0.064,0.007,6,16)
+ mugLip.rotateX(PI/2);mugLip.translate(0.92,0.631,0.68)
+ addPart(mParts,mugLip,tinCol)
+ const mugH=new T.TorusGeometry(0.036,0.008,6,12,PI*1.35)
+ mugH.rotateZ(-PI*0.65);mugH.translate(0.855,0.565,0.68)
+ addPart(mParts,mugH,tinCol)
+ // Turned dull-brass cider ladle leaning beside the mug.
+ addPart(mParts,beamGeo([1.08,0.53,0.78],[1.01,0.76,0.73],0.011,0.011,8),brassCol)
+ const bowl=new T.SphereGeometry(0.044,12,8,0,PI*2,PI*0.45,PI*0.55)
+ bowl.translate(1.08,0.545,0.78)
+ addPart(mParts,bowl,brassCol)
+
+ const staticMetalGeo=mergeParts(mParts)
+ disposables.push(staticMetalGeo)
+ const staticMetalMesh=new T.Mesh(staticMetalGeo,metalMat)
+ staticMetalMesh.castShadow=false
+ staticMetalMesh.receiveShadow=true
+ host.add(staticMetalMesh)
+
+ // 2. Genuine sculpted smooth dimpled Fameuse, russet & green orchard apples with woody stems!
+ // (Single 1-draw merged mesh replacing ALL neon hex-pucks in crib & crates!)
+ const aParts=[]
+ const applePalette=[0x9c2820,0xb33626,0xc99438,0x6e8036,0x8d241d,0xc27c2e]
+ // 26 heaped dimpled apples packed inside & mounding cleanly at the top of the slatted crib.
+ for(let i=0;i<26;i++){
+  const a=i*2.39996,r=sqrt((i+0.5)/26)*0.33
+  const dome=max(0,1-(r/0.36)**2)
+  const ay=1.35+dome*0.085+((i%3)-1)*0.018
+  const col=applePalette[i%applePalette.length]
+  addApplePart(aParts,r*cos(a),ay,r*sin(a),0.052+(i%3)*0.006,col,(i%5-2)*0.18,a)
+ }
+ // 18 plump orchard apples heaped naturally atop each of the two wooden apple crates!
+ const crateList=[[-1.18,0.48,0.22],[-1.06,-0.38,-0.18]]
+ for(let ci=0;ci<crateList.length;ci++){
+  const [cx,cz,ca]=crateList[ci],cs=cos(ca),sn=sin(ca)
+  for(let i=0;i<18;i++){
+   const lx=((i%4)-1.5)*0.125+((i%3)-1)*0.016
+   const lz=(Math.floor(i/4)-1.6)*0.095
+   const mound=max(0,1-(lx*lx/0.075+lz*lz/0.045))
+   const ly=0.45+mound*0.075+(i%2)*0.016
+   const wx=cx+cs*lx+sn*lz,wz=cz-sn*lx+cs*lz
+   const col=applePalette[(i+ci*2)%applePalette.length]
+   addApplePart(aParts,wx,ly,wz,0.050+(i%3)*0.005,col,(i%4-1.5)*0.22,i*1.1)
+  }
+ }
+ const appleGeo=mergeParts(aParts)
+ disposables.push(appleGeo)
+ const appleMesh=new T.Mesh(appleGeo,appleMat)
+ appleMesh.castShadow=false
+ appleMesh.receiveShadow=true
+ host.add(appleMesh)
+
+ // 3. Moving acme-threaded forged-iron press screw, oak pressing platen & capstan lever bar!
+ const screwRig=new T.Group()
+ screwRig.position.set(0,1.52,0)
+ const scIron=[],scWood=[]
+ // Heavy oak pressing platen disc seated on the apples.
+ const platen=new T.CylinderGeometry(0.385,0.385,0.12,20)
+ platen.translate(0,0.01,0)
+ addPart(scWood,platen,0x64432a)
+ // Long weathered oak capstan turn-bar (2.15 m span).
+ const turnBar=new T.CylinderGeometry(0.040,0.040,2.14,12)
+ turnBar.rotateZ(PI/2)
+ turnBar.translate(0,0.82,0)
+ addPart(scWood,turnBar,0x8d6542)
+ // Forged-iron acme-threaded press screw shaft with 12 crisp raised thread ridges!
+ const shaft=new T.CylinderGeometry(0.046,0.046,1.02,14)
+ shaft.translate(0,0.54,0)
+ addPart(scIron,shaft,ironCol)
+ for(let k=0;k<12;k++){
+  const th=new T.TorusGeometry(0.052,0.013,6,16)
+  th.rotateX(PI/2)
+  th.translate(0,0.14+k*0.068,0)
+  addPart(scIron,th,0x252322)
+ }
+ // Cast-iron capstan head hub & iron bar end-ferrules.
+ const hub=new T.CylinderGeometry(0.118,0.128,0.18,16)
+ hub.translate(0,0.82,0)
+ addPart(scIron,hub,ironCol)
+ for(const f of sides){
+  const fer=new T.CylinderGeometry(0.046,0.046,0.11,10)
+  fer.rotateZ(PI/2)
+  fer.translate(f*1.04,0.82,0)
+  addPart(scIron,fer,ironCol)
+ }
+ const scIronGeo=mergeParts(scIron),scWoodGeo=mergeParts(scWood)
+ disposables.push(scIronGeo,scWoodGeo)
+ const scIronMesh=new T.Mesh(scIronGeo,metalMat),scWoodMesh=new T.Mesh(scWoodGeo,timberMat)
+ scIronMesh.castShadow=false;scIronMesh.receiveShadow=true
+ scWoodMesh.castShadow=true;scWoodMesh.receiveShadow=true
+ screwRig.add(scIronMesh,scWoodMesh)
+ host.add(screwRig)
+
+ // 4. Glossy translucent pressed amber cider stream & rising frothy cider surface in catch tub!
+ const ciderMat=new T.MeshStandardMaterial({
+  name:'Fresh pressed amber cider',
+  color:0xc96c16,
+  roughness:0.12,
+  metalness:0.06,
+  transparent:true,
+  opacity:0.88
+ })
+ const streamGeo=new T.CylinderGeometry(0.022,0.016,0.38,10)
+ streamGeo.translate(0,-0.19,0)
+ const stream=new T.Mesh(streamGeo,ciderMat)
+ stream.position.set(0,0.70,0.92)
+ stream.castShadow=false
+ host.add(stream)
+
+ const tubGeo=new T.CircleGeometry(0.30,18)
+ tubGeo.rotateX(-PI/2)
+ const tubFill=new T.Mesh(tubGeo,ciderMat)
+ tubFill.position.set(0,0.36,0.94)
+ tubFill.castShadow=false
+ host.add(tubFill)
+ disposables.push(ciderMat,streamGeo,tubGeo)
 
  // Single-draw InstancedMesh of buzzing golden harvest wasps around the spout & apples.
+ const spoutPt=b.point(0,.68,.92)
  const waspMat=new T.MeshStandardMaterial({name:'Harvest wasps',vertexColors:true,roughness:.45})
  const wasps=new T.InstancedMesh(waspShape(),waspMat,MAX_WASPS)
  wasps.name='Cider harvest wasps'
@@ -667,7 +959,11 @@ export function ciderPress(kit,pr){
  wasps.boundingSphere=new T.Sphere(new T.Vector3(spoutPt[0],gy+1,spoutPt[2]),3.5)
  kit.root.add(wasps)
  if(import.meta.env?.VITE_DIAG&&kit.g)kit.g.ciderWasps=wasps
- kit.close=()=>{wasps.removeFromParent();wasps.dispose();waspMat.dispose()}
+ onKitClose(kit,()=>{
+  host.removeFromParent()
+  wasps.removeFromParent();wasps.dispose();waspMat.dispose()
+  for(const d of disposables)d.dispose()
+ })
 
  const swarm=Array.from({length:MAX_WASPS},(_,i)=>({
   rad:.22+.55*((i*7)%11)/11,
@@ -677,7 +973,7 @@ export function ciderPress(kit,pr){
   center:i<11?[0,.94]:[-1.12,.25]
  }))
  const dummy=new T.Object3D()
- let visAngle=pr.a||0,visDrop=0
+ let visAngle=0,visDrop=0
 
  kit.onHide=()=>{wasps.visible=false;wasps.count=0}
 
@@ -693,19 +989,19 @@ export function ciderPress(kit,pr){
   const fresh=max(0,1-(wt-at)/4.5)
 
   // Smoothly turn capstan bar 90 deg per heave and drive platen downward.
-  const wantAngle=(pr.a||0)+step*(PI*.5)
+  const wantAngle=step*(PI*.5)
   const wantDrop=turns*.085
   visAngle+=(wantAngle-visAngle)*.12
   visDrop+=(wantDrop-visDrop)*.12
   screwRig.rotation.y=visAngle
-  screwRig.position.y=topPt[1]-visDrop
+  screwRig.position.y=1.52-visDrop
 
   // Cider stream swells right after a heave or while under tension.
   const flow=max(turns*.28,fresh)
   stream.visible=flow>.04
   const thick=.55+.85*flow
   stream.scale.set(thick,1,thick)
-  tubFill.position.y=tubPt[1]+(turns/3)*.22+.03*fresh
+  tubFill.position.y=0.36+(turns/3)*.22+.03*fresh
 
   // Buzzing harvest wasps dart faster right after a turn.
   const buzz=1+fresh*1.6
@@ -1582,10 +1878,10 @@ function makeIceLanternMaterial(clock){
   roughness:.24,
   roughnessMap:maps.roughnessMap,
   metalness:.04,
-  emissive:new T.Color(0xff9d32),
-  emissiveIntensity:1.10,
+  emissive:new T.Color(0xfff1c2),
+  emissiveIntensity:1.75,
   transparent:true,
-  opacity:.64,
+  opacity:.56,
   depthWrite:false,
   side:T.DoubleSide
  })
@@ -1614,6 +1910,7 @@ function makeIceLanternMaterial(clock){
 function makeIceLanternCoreMaterial(clock){
  const material=new T.MeshBasicMaterial({
   name:"Ice lantern inner candles & flames",
+  color:new T.Color(4.2,3.8,3.0),
   vertexColors:true
  })
  // WebGL vertex shader: gentle live flicker ONLY on the flame tip (y > 0.172), wax stays still.
@@ -1713,14 +2010,18 @@ export function icePromenade(kit,pr){
   roughness:.22,
   roughnessMap:stMaps.roughnessMap,
   metalness:.04,
-  emissive:new T.Color(0xff9d32),
-  emissiveIntensity:1.05,
+  emissive:new T.Color(0xfff1c2),
+  emissiveIntensity:1.70,
   transparent:true,
-  opacity:.64,
+  opacity:.56,
   depthWrite:false,
   side:T.DoubleSide
  })
- const stCoreMat=new T.MeshBasicMaterial({name:"Station inner candle flame",vertexColors:true})
+ const stCoreMat=new T.MeshBasicMaterial({
+  name:"Station inner candle flame",
+  color:new T.Color(4.2,3.8,3.0),
+  vertexColors:true
+ })
  disposables.push(stIceMat,stCoreMat)
  const flameGroups=[]
  for(let si=0;si<LANTERN_STOPS.length;si++){
@@ -1787,8 +2088,37 @@ export function icePromenade(kit,pr){
  lanterns.frustumCulled=false
  lanterns.renderOrder=2
 
+ // Soft warm golden snow-glow pool circles lying on the snow around each lantern's foot (1 InstancedMesh!).
+ const snowGlowGeo=new T.PlaneGeometry(1,1)
+ snowGlowGeo.rotateX(-PI/2)
+ const snowGlowMat=new T.MeshBasicMaterial({
+  name:"Ice lantern snow foot glow",
+  map:iceLanternSnowGlowTexture(),
+  transparent:true,
+  blending:T.AdditiveBlending,
+  depthWrite:false,
+  opacity:0.78
+ })
+ disposables.push(snowGlowGeo,snowGlowMat)
+ const glowSpots=[]
+ for(let i=0;i<lanternSpots.length;i++){
+  const sp=lanternSpots[i]
+  // Jetty stump lanterns cast a warm pool on the snow at the stump's foot; snowbank/ice lanterns cast around their own foot!
+  const isJetty=i<jettyLanterns.length
+  const gy=isJetty?(kit.ground(pr.x+sp.x,pr.z+sp.z)-y0+0.025):(sp.y+0.015)
+  glowSpots.push({x:sp.x,y:gy,z:sp.z,r:isJetty?1.15:1.22*sp.s})
+ }
+ for(const [sx,sz] of LANTERN_STOPS){
+  const sy=kit.ground(pr.x+sx,pr.z+sz)-y0
+  glowSpots.push({x:sx,y:sy+0.075,z:sz,r:1.45})
+ }
+ const snowGlows=new T.InstancedMesh(snowGlowGeo,snowGlowMat,glowSpots.length)
+ snowGlows.name="Harrow Cove lantern snow glow pools"
+ snowGlows.frustumCulled=false
+ snowGlows.renderOrder=1
+
  const dummy=new T.Object3D()
- const cGold=new T.Color(0xfff4e0),cCalm=new T.Color(0xeef4f8),cBoom=new T.Color(0xbcd0de),cTmp=new T.Color()
+ const cGold=new T.Color(0xfff6e2),cCalm=new T.Color(0xf0f6fa),cBoom=new T.Color(0xc2d4e0),cTmp=new T.Color()
  for(let i=0;i<lanternSpots.length;i++){
   const sp=lanternSpots[i],wp=b.point(sp.x,sp.y,sp.z)
   dummy.position.set(wp[0],wp[1],wp[2])
@@ -1799,10 +2129,23 @@ export function icePromenade(kit,pr){
   lanterns.setMatrixAt(i,dummy.matrix)
   lanterns.setColorAt(i,cCalm)
  }
+ for(let i=0;i<glowSpots.length;i++){
+  const gp=glowSpots[i],wp=b.point(gp.x,gp.y,gp.z)
+  dummy.position.set(wp[0],wp[1],wp[2])
+  dummy.rotation.set(0,0,0)
+  dummy.scale.set(gp.r,1,gp.r)
+  dummy.updateMatrix()
+  snowGlows.setMatrixAt(i,dummy.matrix)
+ }
  cores.instanceMatrix.needsUpdate=true
  cores.count=0
  cores.visible=false
  kit.root.add(cores)
+
+ snowGlows.instanceMatrix.needsUpdate=true
+ snowGlows.count=0
+ snowGlows.visible=false
+ kit.root.add(snowGlows)
 
  lanterns.instanceMatrix.needsUpdate=true
  if(lanterns.instanceColor)lanterns.instanceColor.needsUpdate=true
@@ -1812,6 +2155,7 @@ export function icePromenade(kit,pr){
 
  kit.close=()=>{
   cores.removeFromParent();cores.dispose();coreMat.dispose()
+  snowGlows.removeFromParent();snowGlows.dispose()
   lanterns.removeFromParent();lanterns.dispose();lMat.dispose()
   stationGroup.removeFromParent()
   for(const d of disposables)d.dispose()
@@ -1819,6 +2163,7 @@ export function icePromenade(kit,pr){
 
  kit.onHide=()=>{
   cores.visible=false;cores.count=0
+  snowGlows.visible=false;snowGlows.count=0
   lanterns.visible=false;lanterns.count=0
   stationGroup.visible=false
  }
@@ -1827,6 +2172,7 @@ export function icePromenade(kit,pr){
   const {g,d}=env
   if(!inDays(days,g.w)||d>400){
    cores.visible=false;cores.count=0
+   snowGlows.visible=false;snowGlows.count=0
    lanterns.visible=false;lanterns.count=0
    stationGroup.visible=false
    return
@@ -1835,15 +2181,18 @@ export function icePromenade(kit,pr){
   clock.value=t;gpuClock.value=t;coreGpuClock.value=t
   cores.count=lanternSpots.length
   cores.visible=true
+  snowGlows.count=glowSpots.length
+  snowGlows.visible=true
   lanterns.count=lanternSpots.length
   lanterns.visible=true
   stationGroup.visible=true
 
   const sing=iceSing(wt)
   const flameH=sing.state==="singing"?1.08+.18*sing.intensity:sing.state==="calm"?1.0+.04*sin(t*2.4):.72-.10*sing.intensity
-  const glow=sing.state==="singing"?1.35+.45*sing.intensity:sing.state==="calm"?1.05:.48
+  const glow=sing.state==="singing"?2.25+.55*sing.intensity:sing.state==="calm"?1.78:.82
   lMat.emissiveIntensity=glow
-  stIceMat.emissiveIntensity=glow*.95
+  stIceMat.emissiveIntensity=glow*.96
+  snowGlowMat.opacity=sing.state==="singing"?0.88:sing.state==="calm"?0.74:0.34
   cTmp.copy(sing.state==="singing"?cGold:sing.state==="calm"?cCalm:cBoom)
   for(let i=0;i<lanternSpots.length;i++)lanterns.setColorAt(i,cTmp)
   if(lanterns.instanceColor)lanterns.instanceColor.needsUpdate=true

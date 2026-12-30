@@ -228,6 +228,49 @@ export const poses={
    q?.grasp?.(-1,.05);q?.grasp?.(1,.2)
   }
  },
+ bail(b,t,q,o){
+  seat(b,o?.sits||.44)
+  const bail=o?.bailing||0,stroke=sin(t*4.2)
+  if(bail>0){
+   const dip=sin(bail*PI),fling=max(0,sin((bail-.45)*PI/.55))
+   b.chest.rotation.set(-.34*dip+.14*fling,-.22*dip+.26*fling,-.14*fling)
+   b.head.rotation.set(-.18*dip+.1*fling,-.18*dip+.22*fling,0)
+   b.armR.rotation.set(.55+.95*fling,.15,-.22-.85*fling)
+   b.elbR.rotation.set(1.2-.55*fling,-.15,0)
+   b.armL.rotation.set(.75,0,.35);b.elbL.rotation.set(.95,0,0)
+   q?.grasp?.(-1,.9);q?.grasp?.(1,.75)
+  }else{
+   b.chest.rotation.set(-.18+.22*stroke,0,.06*sin(t*3.8))
+   b.head.rotation.set(.05-.08*stroke,.06*sin(t*1.9),0)
+   b.armL.rotation.set(.85+.38*stroke,.12,.38);b.elbL.rotation.set(.82-.28*stroke,0,0)
+   b.armR.rotation.set(.85+.38*stroke,-.12,-.38);b.elbR.rotation.set(.82-.28*stroke,0,0)
+   q?.grasp?.(-1,.85);q?.grasp?.(1,.85)
+  }
+ },
+ duet(b,t,q,o){
+  const role=o?.role?1:0,beat=sin(t*3.2+(role?PI/2:0)),tap=max(0,beat)
+  b.chest.rotation.set(-.1+.05*tap,role?-.12:.12,.04*sin(t*1.6))
+  b.head.rotation.set(-.05+.07*tap,(role?-.18:.18)+.08*sin(t*1.4),0)
+  b.armR.rotation.set(.92+.34*tap,.08,-.14);b.elbR.rotation.set(.86-.32*tap,-.1,0)
+  b.armL.rotation.set(.82+.24*max(0,-beat),-.08,.14);b.elbL.rotation.set(.8-.22*max(0,-beat),.1,0)
+  q?.grasp?.(-1,.2);q?.grasp?.(1,.2)
+ },
+ signal(b,t,q,o){
+  const role=o?.role?1:0,s=sin(t*2.6)
+  if(!role){
+   const pull=max(0,sin(t*2.4))
+   b.chest.rotation.set(.06-.08*pull,0,0);b.head.rotation.set(.22,.12*sin(t*1.1),0)
+   b.armR.rotation.set(1.75+.35*pull,0,-.22);b.elbR.rotation.set(1.05-.42*pull,-.1,0)
+   b.armL.rotation.set(.45,.08,.15);b.elbL.rotation.set(.75,0,0)
+   q?.grasp?.(-1,.75);q?.grasp?.(1,.25)
+  }else{
+   const ring=max(0,sin(t*1.8-1.4))
+   b.chest.rotation.set(.04-.12*ring,0,0);b.head.rotation.set(.18+.06*s,.14*sin(t*.9),0)
+   b.armL.rotation.set(1.55,.22,.28);b.elbL.rotation.set(1.55,.28,0)
+   b.armR.rotation.set(.75+1.05*ring,0,-.24);b.elbR.rotation.set(.95-.35*ring,-.1,0)
+   q?.grasp?.(-1,.65);q?.grasp?.(1,.2)
+  }
+ },
  clap(b,t){const s=.5+.5*sin(t*7.6);b.armL.rotation.set(1.0,-.28*s,.05);b.armR.rotation.set(1.0,.28*s,-.05);b.elbL.rotation.set(1.05,-.5*s-.15,0);b.elbR.rotation.set(1.05,.5*s+.15,0);b.hips.position.y+=.02*s;b.head.rotation.x=.05*s},
  cheer(b,t){const s=sin(t*5);b.armR.rotation.set(1.95+.3*s,0,-.2);b.elbR.rotation.x=1.75-.75*s;b.armL.rotation.set(.3,0,.3);b.hips.position.y+=.03*Math.abs(s)},
  lean(b,t){b.chest.rotation.x=-.26;b.armL.rotation.x=.95;b.armR.rotation.x=.95;b.elbL.rotation.x=.75;b.elbR.rotation.x=.75;b.head.rotation.x=.12;b.head.rotation.y=.4*sin(t*.23)},
