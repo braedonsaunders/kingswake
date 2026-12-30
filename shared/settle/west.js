@@ -4029,42 +4029,42 @@ export default [
    ]},
  {
   id:'monarch-drydock',size:'cluster',kind:'Floating timber drydock and bell-foundry barge',on:'water',floating:true,
-  name:'The S.S. Monarch Drydock',x:-18200,z:19600,y:.72,yaw:-.68,r:34,view:1550,
-  text:'A listing timber-crib floating drydock wedged between the tall granite bluffs of the Lower French River, cradling the half-rebuilt side-wheeler S.S. Monarch in red-oxide scaffolding while a glowing charcoal bell-foundry roars on the starboard wing-wall.',
+  name:'The S.S. Monarch Drydock',x:-18200,z:19600,y:.72,yaw:-.68,r:42,view:1650,
+  text:'A long listing timber-crib floating drydock wedged between the granite bluffs of the Lower French River, cradling the twenty-six-metre side-wheeler S.S. Monarch in red-oxide scaffolding while a glowing charcoal bell-foundry roars at the forward starboard bow.',
   decks:[
-   {x:0,z:11.4,w:6.2,d:3.0,y:-.32},
-   {x:0,z:9.3,w:12.6,d:1.8,y:0},
-   {x:-5.3,z:-.2,w:2.6,d:19.6,y:0},
-   {x:5.5,z:-.2,w:3.4,d:19.6,y:0},
-   {x:0,z:-9.5,w:13.8,d:2.2,y:0},
-   {x:-3.2,z:2.0,w:2.2,d:2.4,y:.36},
-   {x:3.1,z:-3.2,w:2.0,d:2.2,y:.36},
-   {x:0,z:-.6,w:4.8,d:13.6,y:.72}
+   {x:0,z:19.1,w:6.4,d:3.0,y:-.32},
+   {x:.4,z:16.7,w:16.0,d:1.8,y:0},
+   {x:-6.2,z:0,w:2.8,d:33.2,y:0},
+   {x:6.6,z:0,w:3.6,d:33.2,y:0},
+   {x:.4,z:-16.5,w:16.0,d:2.2,y:0},
+   {x:-3.95,z:4.4,w:2.3,d:2.4,y:.36},
+   {x:3.95,z:-7.6,w:2.3,d:2.2,y:.36},
+   {x:0,z:-.2,w:6.2,d:24.0,y:.72}
   ],
   beacons:[
-   {x:0,z:-1.4,y:12.2,colour:0xffc864,size:17,night:true,far:true,reach:1650},
-   {x:-2.3,z:12.4,y:.6,colour:0xffad52,size:4.2,night:true,flame:true},
-   {x:2.3,z:12.4,y:.6,colour:0xffad52,size:4.2,night:true,flame:true}
+   {x:0,z:-8.3,y:13.4,colour:0xffc864,size:17,night:true,far:true,reach:1700},
+   {x:-2.4,z:20.0,y:.6,colour:0xffad52,size:4.2,night:true,flame:true},
+   {x:2.4,z:20.0,y:.6,colour:0xffad52,size:4.2,night:true,flame:true}
   ],
   buildings:[],
   props:[
    {id:'monarch-drydock',type:'raft',custom:'monarch-drydock',x:0,z:0,a:0,fixed:true}
   ],
   paths:[
-   [-5.2,9.2,-5.2,-9.2,1.5],
-   [4.7,9.2,4.7,-9.2,1.5],
-   [-5.2,-9.5,5.2,-9.5,1.5],
-   [-5.2,9.3,5.2,9.3,1.4]
+   [-6.2,16.2,-6.2,-16.0,1.5],
+   [5.6,16.2,5.6,-16.0,1.5],
+   [-6.2,-16.5,6.2,-16.5,1.5],
+   [-6.2,16.7,6.2,16.7,1.4]
   ],
   finds:[
    {
-    id:'rivet-keg',x:-5.5,z:5.4,y:.45,
+    id:'rivet-keg',x:-6.5,z:10.2,y:.45,
     label:'Rummage through Benoit’s oak rivet keg',
     text:'A grease-cloth bundle of fresh copper hull rivets, a cold chisel stamped MONTREAL 1882, and five silver dollars tucked under a caulking mallet.',
     give:{gold:5,tools:1}
    },
    {
-    id:'bronze-dross-box',x:5.8,z:5.6,y:.45,
+    id:'bronze-dross-box',x:6.6,z:5.2,y:.45,
     label:'Check Gilles’s bronze skimming tray',
     text:'Bright golden slag curls from Casting Attempt Number Six, a wedge of honest copper-tin ore, and four warm silver dollars.',
     give:{gold:4,ore:1}
@@ -4072,32 +4072,32 @@ export default [
   ],
   doings:[
    {
-    id:'monarch-bell-pour',do:'work',x:4.9,z:-.8,reach:3.8,fixed:true,sound:'bell-ship',
+    id:'monarch-bell-pour',do:'work',x:5.6,z:-10.2,reach:4.0,fixed:true,sound:'bell-ship',
     label:'Pump the leather bellows and pour molten bronze for the Monarch’s new fog-bell',
     pair:{
-     kind:'work',stateKey:'bellPour',wait:10,reach:9,leave:10,
+     kind:'work',stateKey:'bellPour',wait:10,reach:9.5,leave:10,
      resident:'gilles',residentName:'Gilles Pelletier',
      verb:'pump the foundry bellows and tip the bronze crucible with',
      solo:'pump the cupola bellows with Gilles Pelletier',
      secs:22,soloSecs:8,sound:'bell-ship',
      tale:'monarch-seventh-casting',keep:'monarch-bell-clapper',good:'ore',
      waitMsg:'Stoking the starboard cupola hearth to white heat. Waiting up to {wait} s for a second hand on the crucible yoke, or press again to {solo}.',
-     hostMsg:'You lean into the twin leather bellows until the charcoal hearth roars orange-white while {partner} swings the iron yoke and pours a blazing ribbon of molten bronze straight into the bell mould! When Gilles taps the cooled lip, a deep, stubborn D-flat booms clean down the French River gorge and he presses his own bronze tuning striker into your hand.',
+     hostMsg:'You lean into the twin leather bellows until the charcoal hearth roars orange-white while {partner} swings the iron yoke and pours a blazing ribbon of molten bronze straight into the bow bell mould! When Gilles taps the cooled lip, a deep, stubborn D-flat booms clean down the French River gorge and he presses his own bronze tuning striker into your hand.',
      guestMsg:'You haul the pouring yoke steady while {partner} drives the leather bellows to a gale! Bright molten bronze streams into the green-sand flask in a shower of sparks, the gorge answers the test-toll, and Gilles hands you his stamped Monarch bronze tuning striker.',
-     bonusLine:'Benoit tosses a lump of spare foundry ore across the drydock and shouts that the extra heat just warped his third rib.',
+     bonusLine:'Benoit tosses a lump of spare foundry ore across the drydock and shouts in French that the extra heat just warped his third rib.',
      soloMsg:'You and Gilles pump the bellows until the hearth glows bright cherry and test-strike the cracked 1879 bell, which answers with a sad tin clonk. Gilles wipes soot from his brow: pouring a full crucible cleanly takes one hand on the bellows and a second steady hand on the iron tipping yoke.'
     },
     lines:[
-     'The twin leather bellows wheeze and orange charcoal sparks spiral up past the red-oxide scaffolding.',
+     'The twin leather bellows wheeze and orange charcoal sparks spiral up past the clipper bow and red-oxide scaffolding.',
      'Down the granite narrows of the French River, a low bronze hum rolls off the cliffs and comes back twice.'
     ]
    },
    {
-    id:'monarch-bilge-pump',do:'work',x:-5.4,z:-3.8,reach:3.4,fixed:true,sound:'creak',
+    id:'monarch-bilge-pump',do:'work',x:-6.2,z:-4.8,reach:3.4,fixed:true,sound:'creak',
     label:'Work the clanking caisson bilge pump on the port wing-wall',
     lines:[
      'You throw your weight onto the tall red-iron rocker beam. The timber valves bark, frothy river water surges out the discharge chute, and the entire drydock rises half an inch with a long wooden sigh.',
-     'Benoit cups an ear from the scaffolding: keep that rhythm up for twenty minutes and I can finally caulk the sternpost!'
+     'Benoit cups an ear from the scaffolding: continue comme ça vingt minutes et je finis enfin l’étambot!'
     ]
    }
   ],
@@ -4105,105 +4105,105 @@ export default [
    {
     id:'benoit',name:'Benoit Pelletier',sex:'m',age:54,craft:'elder drydock shipwright',
     looks:'sawdust-dusted canvas apron over a faded flannel shirt, iron caulking mallet tucked through his belt, red-oxide primer smeared across both knuckles',temper:'cantankerous',
-    day:[[6,[-5.1,4.4,0],'checks the drydock mooring hawsers'],[11,[-5.1,-.6,0],'caulks the red-oxide hull seams of the Monarch'],[15,[-5.1,-5.4,0],'shapes white-oak ribs by the bilge pump'],[19,[-4.9,6.2,0],'surveys the starboard list at dusk'],[22,[-5.1,1.4,0],'packs oakum under the lantern']],
+    day:[[6,[-6.0,7.2,0],'checks the drydock mooring hawsers'],[11,[-6.0,-1.4,0],'caulks the riveted iron seams of the Monarch'],[15,[-6.0,-7.8,0],'shapes white-oak ribs by the bilge pump'],[19,[-6.0,11.6,0],'surveys the starboard list at dusk'],[22,[-6.0,2.4,0],'packs oakum under the lantern']],
     trade:{sells:{wood:6,tools:9},buys:{wood:4,oil:7}},
     lines:{
      hello:[
-      'Watch your step on the starboard gangplank, stranger. My brother put three tons of firebrick on that wing-wall and now the whole dock leans like a Sunday drunk.',
-      'Benoit Pelletier. Six summers we have had the S.S. Monarch propped up here, and I swear to you she only needs two more oak knees and a calm Tuesday.',
-      'If you came to look at a handsome steamer, stay on the port side. We have not finished painting the starboard paddlewheel yet.'
+      'Attention à la planche, mon ami! My brother piled three tons of firebrick on starboard and now the whole dock leans like a Sunday drunk.',
+      'Benoit Pelletier. Six étés qu’on tient le S.S. Monarch debout ici, and I swear to you she only needs two more oak knees and a calm Tuesday.',
+      'Si tu veux voir un beau vapeur, reste à bâbord. We have not finished half the starboard paddlewheel yet, and two of my hired hands are hiding somewhere with a fishing pole!'
      ],
      again:[
-      'Gilles wants a D-flat fog-bell before I have finished bolting the bottom on. I told him a boat with a hole in her hull rings plenty loud going down.',
-      'Mind the fresh red-oxide paint on the bow plates. That is our third coat this season and the pike still will not stop rubbing against the caisson gate.'
+      'Gilles wants a D-flat fog-bell before I finish riveting the bottom. Une coque percée sonne déjà très fort en coulant!',
+      'Mind the fresh red-oxide primer along the bow plates. C’est notre troisième couche cet été, and the pike still keep rubbing the caisson gate.'
      ],
      evening:[
-      'Best hour on the gorge is dusk, when the furnace stops roaring long enough for me to hear which seam is still weeping.'
+      'Le plus beau moment sur la rivière, c’est le soir, when that furnace finally hushes long enough for me to hear which seam is still weeping.'
      ],
      rain:[
-      'Rain fills the drydock basin faster than my brother’s foundry boils it off. Give that red bilge pump a heave if you want to earn my undying gratitude.'
+      'La pluie remplit le bassin plus vite que mon frère fait bouillir son bronze. Give that red bilge pump a heave if you want my undying gratitude!'
      ],
      winter:[
-      'Frozen straight into the narrows every January. Honestly it saves me pumping the caisson for four whole months.'
+      'Pris dans la glace tout le mois de janvier. Honestly it saves me pumping the caisson for four straight months.'
      ],
      known:[
-      'Good timber hands are rare on the French River. You ever need honest oak planking or a cold chisel that holds an edge, talk to me before you talk to Gilles.'
+      'Les bons charpentiers sont rares ici. You ever need honest white oak or a cold chisel that holds an edge, parle-moi avant de parler a Gilles.'
      ],
      trouble:[
-      'Easy with that hardware around my shoring wedges! Knock one timber loose and the Monarch slides back into the river sideways!'
+      'Doucement avec ça près de mes cales! Knock one timber shore loose and the Monarch slides back into the river sideways!'
      ],
      about:[
-      'Bought the Monarch off a sandbar below Chaudiere for forty dollars and a box of salt pork. Everybody laughed, and six summers later they are still laughing, which proves we have staying power.'
+      'On a acheté le Monarch sur un banc de sable en bas de Chaudière for forty dollars and a crate of salt pork. Tout le monde riait, and six summers later they are still laughing, which proves we have staying power.'
      ]
     }
    },
    {
     id:'gilles',name:'Gilles Pelletier',sex:'m',age:49,craft:'bell-founder and ironmonger',
     looks:'soot-streaked leather foundry apron, rolled sleeves, brass tuning fork hanging from a lanyard, singed wool cap tilted back on his head',temper:'earnest',
-    day:[[6,[4.6,1.8,0],'rakes the green-sand bell mould'],[11,[4.5,-1.2,0],'stokes the charcoal cupola hearth'],[15,[4.6,4.6,0],'tests the cracked 1879 bronze bell'],[19,[4.5,.2,0],'skims dross off the crucible pot'],[22,[4.6,5.8,0],'banks the night embers']],
+    day:[[6,[5.6,-11.2,0],'rakes the forward green-sand bell mould'],[11,[5.6,-7.0,0],'stokes the charcoal cupola hearth'],[15,[5.6,2.2,0],'tests the cracked 1879 bronze bell'],[19,[5.6,-9.2,0],'skims dross off the crucible pot'],[22,[5.6,6.8,0],'banks the night embers']],
     trade:{sells:{ore:8,stone:5},buys:{ore:5,wood:4}},
     lines:{
      hello:[
-      'Do not listen to Benoit. A paddle-wheeler without an honest D-flat fog-bell is just a noisy raft with a smokestack!',
-      'Gilles Pelletier, founder of six nearly serviceable river bells and one masterpiece currently warming in that charcoal cupola.',
-      'Give the old cracked bell on the gallows a look if you want a laugh. Castings one through five sounded like a kicked milk pail, and number six split when my brother dropped a caulking maul.'
+      'N’écoute pas Benoit! Un vapeur sans vraie cloche de brume en ré bémol, c’est juste un gros radeau avec une cheminée!',
+      'Gilles Pelletier, fondeur de six cloches presque honorables and one masterpiece warming right now in that bow cupola.',
+      'Va jeter un œil au salon arrière si tu veux rire. Castings one through three sounded like a kicked milk pail, so I strapped Number Four into a velvet dining chair until we launch!'
      ],
      again:[
-      'Bring a friend over to the bellows and crucible yoke if you have one. Two pairs of hands give a clean pour, and the gorge echoes a good bronze bell clean back to the upper rapids.',
-      'Benoit complains about the weight of my firebrick, yet he is the very first man holding his coffee mug over my tuyere grate at six in the morning.'
+      'Amène un ami aux soufflets et au creuset! Two steady pairs of hands give a clean pour, and the gorge carries a true bronze toll clean back to the upper rapids.',
+      'Benoit chiale tout le temps apres mes briques, yet he is the very first man warming his coffee tin on my furnace grate at six in the morning.'
      ],
      evening:[
-      'Look at that firelight dancing on the cliffs. Nobody else on the Lower French River has a floating foundry lit up like a theatre!'
+      'Regarde-moi ce feu qui danse sur le granit! Nobody else on the Lower French River has a floating foundry lit up like a theatre!'
      ],
      rain:[
-      'Wet pine smoke and sizzling iron! Keep the tin hood pulled over the green-sand mould or our seventh casting comes out full of steam pits.'
+      'Fumée de pin mouillé et fer qui siffle! Keep the tin hood pulled over the green-sand mould or our seventh casting comes out full of steam pits.'
      ],
      winter:[
-      'Coldest river wind in the province, and here I stand in shirtsleeves beside a glowing charcoal pot. Smartest trade in Nipissing.'
+      'Le vent le plus froid du nord, et moi je travaille en manches de chemise à côté d’un bon feu de charbon. Le plus beau métier du Nipissing!'
      ],
      known:[
-      'You have the steadiest pour hand I have seen since Ottawa. Keep that bronze striker dry and she will ring true for fifty years.'
+      'Tu as la main sûre au creuset, mon ami. Keep that bronze striker dry and she will ring true for fifty years.'
      ],
      trouble:[
-      'Back off from the furnace hearth! I have got three hundred pounds of copper-tin soup simmering right behind your boots!'
+      'Recule du fourneau, vite! J’ai trois cents livres de bronze fondu qui mijotent juste derrière tes bottes!'
      ],
      about:[
-      'Apprenticed at a church-bell foundry in Montreal before Benoit talked me into salvaging a sunken side-wheeler. Turns out river bells and cathedral bells share the exact same stubborn temper.'
+      'J’ai appris mon metier dans une fonderie de cloches à Montréal before Benoit talked me into raising a sunken side-wheeler. Les cloches de rivière et les cloches d’église ont exactement le même mauvais caractère.'
      ]
     }
    },
    {
     id:'alistair',name:'Captain Alistair McCrae',sex:'m',age:63,craft:'retired steamer engineer',
     looks:'salt-and-pepper side-whiskers, oil-stained wool waistcoat with a brass pocket-watch chain, peaked steamer cap jammed squarely over sharp grey eyes',temper:'dry',
-    day:[[6,[.9,3.8,.72],'polishes the Monarch brass engine telegraph'],[11,[-1.1,1.8,.72],'inspects the exposed starboard paddlewheel'],[15,[1.35,1.2,.72],'watches the furnace sparks from the steamer deck'],[19,[-1.0,4.2,.72],'rings half-astern on the telegraph at sunset'],[22,[.8,2.2,.72],'leans on the stern rail with a pipe']],
+    day:[[6,[1.8,2.5,.72],'polishes the Monarch brass engine telegraph'],[11,[-1.6,10.6,.72],'inspects the aft saloon and counter stern'],[15,[1.7,-5.8,.72],'checks the pressure gauge on the riveted copper dome'],[19,[-1.6,2.8,.72],'rings half-astern on the telegraph at sunset'],[22,[1.4,10.4,.72],'leans on the stern taffrail with a pipe']],
     trade:{sells:{oil:7},buys:{tools:6,oil:5}},
     lines:{
      hello:[
-      'Welcome aboard the S.S. Monarch, currently making zero knots in four feet of dry air. Mind the five-degree starboard list; Gilles has been piling pig-iron again.',
-      'Captain Alistair McCrae, chief engineer and sole passenger since eighty-four. A man does not abandon his own engine room merely because somebody slid a drydock underneath it.',
-      'Climb right up the port gangplank and stand by the wheel. Every afternoon at four I ring Half Astern on the brass telegraph just to watch both Pelletier brothers jump.'
+      'Welcome aboard the S.S. Monarch, currently making zero knots in four feet of dry air. Step right inside the engine room or the aft saloon; mind the bronze bell Gilles seated at the head of the dining table.',
+      'Captain Alistair McCrae, chief engineer and sole passenger since eighty-four. A man does not abandon twenty-six metres of honest Lake Nipissing steamer merely because somebody slid a drydock underneath her.',
+      'Climb up the port gangplank and walk through the engine room to the wheel. Every afternoon at four I ring Half Astern on the brass telegraph just to watch both Pelletier brothers jump.'
      ],
      again:[
-      'Between Benoit’s red-oxide patches and Gilles’s bell experiments, this vessel has more iron bolted onto her now than the day she left Collingwood.',
-      'Listen to the timber shores creak when a long swell rolls down the gorge. She still remembers how to float, even if the boys cannot agree on a Tuesday to launch her.'
+      'Between Benoit’s red-oxide rivets and Gilles’s saloon-chair bells, this ship has more iron bolted onto her now than the day she left Collingwood.',
+      'Have a look at the pressure gauge on the copper steam dome. Zero pounds since eighty-four, and still cleaner brass than half the ferries on the lake.'
      ],
      evening:[
-      'Once the furnace dies down and the mist creeps off the granite, you could almost believe we are steaming straight for Georgian Bay.'
+      'Once the bow furnace dies down and the mist creeps off the granite, you could almost believe we are steaming straight for Georgian Bay.'
      ],
      rain:[
-      'Good test for Benoit’s deck caulking. So far only three drips into my bunk, which beats last August by a wide margin.'
+      'Good test for Benoit’s deck caulking. So far only three drips onto the saloon tablecloth, which beats last August by a wide margin.'
      ],
      winter:[
-      'Come January the gorge freezes flat as a bowling alley and the brothers argue over whether we should fit iron runners under the drydock.'
+      'Come January the gorge freezes flat as a bowling alley and the brothers argue over whether we should bolt iron sleigh runners under the drydock.'
      ],
      known:[
-      'Ah, a sailor who does not flinch at red lead or flying foundry sparks. Come aboard anytime; the telegraph is always oiled.'
+      'Ah, a sailor who does not flinch at red lead or flying foundry sparks. Come aboard anytime; the engine crank is oiled and the saloon table is set.'
      ],
      trouble:[
-      'Put that away on my deck! This boiler has been cold six years, and I am still not letting anybody poke holes in my funnel!'
+      'Put that away on my deck! This boiler has been cold six years, and I am still not letting anybody poke holes in my copper dome!'
      ],
      about:[
-      'Ran the Monarch’s side-paddles across Nipissing for eleven seasons before a sunken pine deadhead opened her bilge. Stumbled onto the Pelletier brothers patching her in this gorge and simply unpacked my sea-chest.'
+      'Ran the Monarch’s side-paddles across Nipissing for eleven seasons before a sunken pine deadhead opened her bilge. Stumbled onto the Pelletier brothers patching her in this gorge and simply unpacked my sea-chest in the aft saloon.'
      ]
     }
    }

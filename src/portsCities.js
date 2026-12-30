@@ -1,3 +1,4 @@
+import {shunter} from './portsCitiesEdge.js'
 import {forkSigns,forkStreet,atMarket} from './portsCitiesFork.js'
 import {chase,sundayBest} from './portsCitiesRush.js'
 import {towerHands,glassRoof,railwaySigns,rollingStock,platformShift} from './portsCitiesStation.js'
@@ -76,7 +77,7 @@ function district(s,scene,chart,palette,stage,quality){
  const teams=new Map()
  const carriages=s.rails?s.street.filter(b=>b.team):s.squares
  const clock=shops.find(b=>b.use==='clock')
- let hands,rolling,plateGlass
+ let hands,rolling,plateGlass,lastBlow
  if(tower)rows.push({at:tower,range:190,bell:true},{at:tower,range:190,clapper:true})
  // Window glass reads all the way across the channel. Millwork and
  // counters arrive a few doors at a time, before the next street corner.
@@ -110,6 +111,10 @@ function district(s,scene,chart,palette,stage,quality){
   if(s.fork){
    if(!row.sky&&!row.ground&&!materials.letters){materials.letters=forkSigns();yield}
    yield* forkStreet(m,s,row,chart)
+   if(row.stock&&!s.outer.siding.plot.gone&&!rolling){
+    yield
+    rolling=shunter(root,s,materials)
+   }
   }else if(s.rails){
    materials.letters??=railwaySigns()
    yield
@@ -291,6 +296,10 @@ function district(s,scene,chart,palette,stage,quality){
     hands=towerHands(root,p.x-s.x,b.y+7,p.z-s.z,b.a)
    }
    hands?.update(time,show)
+   const beat=Math.floor((time+1.26)/.92)
+   if(show&&beat!==lastBlow&&!isNight(time)&&range(eye,b.anvil)<39&&beat%7<4)g.sound?.emit('hammer',{at:b.anvil,r:39,v:.56})
+   lastBlow=beat
+   rolling?.update(time,show&&rows[1].made?.visible&&range(eye,s.outer.siding)<580)
   }
   if(clock){
    const show=range(clock,eye)<24&&clockRow.made?.visible
@@ -345,7 +354,7 @@ function assembly(s,site,throng,chart,eye,time,steam,rail){
   platformShift(s,night,time,place,rail,site.dining)
   if(!s.ledge.plot.gone)site.pursuit.update(eye,time,night,place)
  }
- if(s.fork&&site.rows[1].made?.visible)atMarket(s,night,time,place,site.dining)
+ if(s.fork&&site.rows[1].made?.visible)atMarket(s,night,time,place,site.dining,chart)
  if(s.house&&(range(eye,s.house)<88||range(eye,s.end)<104))dockShift(s,night,time,place,steam)
  for(const b of site.civic)if(range(eye,b)<48){
   const k=b.landmark
