@@ -134,6 +134,24 @@ test('the rice bed has tall heads, short rushes and gaps at the same stage of gr
  assert.ok(rice>=4&&rush>=4&&open>=2)
 })
 
+test('the beds by Mudhen, the balloon, the town swing and the bottle have a broken skyline',()=>{
+ const chart=loadAtlas(),c=chart.country
+ for(const [X,Z,kind] of [[-21671,207,'bulrush'],[-21964,-542,'bulrush'],[-21430,312,'wild rice'],[-21217,-274,'wild rice']]){
+  let tall=0,short=0,gaps=0,stems=0
+  for(let i=-20;i<=20;i++)for(let j=-12;j<=12;j++){
+   const x=X+i*.5,z=Z+j*.5,y=chart.height(x,z)
+   if(y>-.34||y<-1.15)continue
+   if(!undergrowth(c,x,z,y,false,at(i,j),at(i+23,j),at(i,j+84))){gaps++;continue}
+   if(herbNames[plant.kind]!==kind)continue
+   stems++
+   if(plant.high+y>(kind==='bulrush'?1.1:1.32))tall++
+   if(plant.high+y<(kind==='bulrush'?.8:1))short++
+   assert.ok(plant.wide<1.16)
+  }
+  assert.ok(tall>=3&&short>=3&&gaps>stems,kind+' at '+X)
+ }
+})
+
 test('the grain and its furrows end inland of the Veuve River',()=>{
  const chart=loadAtlas(),c=chart.country,a=new Uint8Array(4),b=new Uint8Array(4)
  const sample=z=>{
