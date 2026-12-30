@@ -32,6 +32,8 @@ export function crewDistance(a,b){
 // Who has the wheel of a ship: whoever it was handed to, for as long as they
 // are aboard, and otherwise the one who owns her.
 export const aboard=o=>!o.travel&&!o.flight&&!!(o.ship?.active||o.atYard)
+// A flyer keeps a place on the ship but cannot answer a handover.
+export const canTakeHelm=o=>aboard(o)&&!o.soar
 export const shipmates=(g,s=g.p.ship)=>(g.players||[]).filter(o=>o.id!==g.p.id&&o.ship?.id===s.id)
 export function helmOf(players,s){if(s.wheel===-1)return null;const q=s.wheel&&(players||[]).find(o=>o.id===s.wheel);return q&&q.ship?.id===s.id&&aboard(q)?q.id:s.id}
 export const mates=g=>(g.players||[]).filter(o=>o.id!==g.p.id)

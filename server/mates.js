@@ -6,7 +6,7 @@ import {leaveAngling} from './angling.js'
 import {stopRace} from './races.js'
 import {pullUp,layBy,haven,portOf} from './navy.js'
 import {beside} from './rejoin.js'
-import {aboard,friendly,wayUp} from '../shared/crewmates.js'
+import {aboard,canTakeHelm,friendly,wayUp} from '../shared/crewmates.js'
 import {gangway,boardPoint,pierPoint} from '../shared/gangway.js'
 import {hullPlan} from '../shared/hullDeck.js'
 import {shipLocal} from '../shared/cabins.js'
@@ -19,7 +19,7 @@ import {leaveSkiff} from './skiffs.js'
 // guns, and the wheel changes hands as often as they like.
 const {hypot}=Math
 export const hands=(world,s)=>[...world.active.values()].filter(p=>p.ship===s)
-export {aboard}
+export {aboard,canTakeHelm}
 const nearest=(world,q)=>haven(world,q)
 export const tell=(world,s,text,sound='')=>{for(const p of hands(world,s))world.msg(text,sound,p.id)}
 export function helmsman(world,s){
@@ -37,8 +37,8 @@ export function give(world,s,q){
 // One key: whoever has the wheel hands it over, whoever wants it asks. Nobody
 // has to ask an empty deck.
 export function wheel(world,p){
- const s=p.ship,at=helmsman(world,s),crew=hands(world,s).filter(q=>q!==p&&aboard(q))
- if(!s.active||!aboard(p))return
+ const s=p.ship,at=helmsman(world,s),crew=hands(world,s).filter(q=>q!==p&&canTakeHelm(q))
+ if(!s.active||!canTakeHelm(p))return
  if(s.wheel===-1){
   const pos=world.helms.get(p.id)?.deck
   if(!pos||!inReach(pos,crewDeck(s.hull).posts.find(o=>o.job==='wheel')))return world.msg('Walk to the wheel first.','',p.id)
@@ -48,7 +48,7 @@ export function wheel(world,p){
   return q?give(world,s,q):world.msg('Nobody else is aboard to take her','',p.id)
  }
  const q=world.active.get(at)
- if(!q||!aboard(q)||world.helms.get(at)?.paused)return give(world,s,p)
+ if(!q||!canTakeHelm(q)||world.helms.get(at)?.paused)return give(world,s,p)
  if(s.asked===p.id)return
  s.asked=p.id
  world.msg(p.name+' asks for the helm','bell',q.id);world.msg('You ask '+q.name+' for the helm','',p.id)
