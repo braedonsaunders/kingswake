@@ -50,7 +50,7 @@ export function openHold(root,b,k,{w,d,z,y}){
 const day={value:1}
 export function steamworks(root,b,k,[,paint,trim],deck,lights,tie){
  const {L,B,width,half}=k,{at,w,d}=k.h.house,hz=L*at,W=B*w,D=L*d,big=L>24,y=deck.deck(0,hz/half)-.02,tall=big?2.35:k.h.plant?2.08:1.95
- const top=y+tall,open=k.h.plant==='launch',screw=open||k.h.plant==='tug'
+ const top=y+tall,open=k.h.plant==='launch',tug=k.h.plant==='tug',screw=open||tug
  const engine=k.h.plant&&engineRoom(root,b,k.h,y,top,paint,trim,yard(),tie)
  if(!engine&&big)wheelhouse(b,0,hz,W,D,y,tall,0x354568)
  else if(!engine){
@@ -73,10 +73,17 @@ export function steamworks(root,b,k,[,paint,trim],deck,lights,tie){
  b.box('oak',paint,0,top,hz,W*2+.42,.09,D*2+.5);b.box(open?'plain':'deck',open?0xe2c292:0xb39a78,0,top+.09,hz,W*2+.34,.03,D*2+.42)
  for(const e of sides){b.box('oak',trim,e*(W+.215),top+.005,hz,.02,.075,D*2+.5);b.box('oak',trim,0,top+.005,hz+e*(D+.255),W*2+.42,.075,.02)}
  // The funnel, its band in the owner's colours, and stays to keep it up.
- const r=open?.173:big?.46:.3,fz=hz-D*(engine?.58:.42),high=open?1.82:k.h.plant==='liner'?6.3:big?5.4:3.6
+ const r=open?.173:big?.46:.3,fz=tug?hz+.81:hz-D*(engine?.58:.42),high=open?1.82:k.h.plant==='liner'?6.3:big?5.4:3.6
+ // Black Spruce carries her uptake aft in a low casing under the
+ // pilothouse. The funnel and all four of its stays clear the windows.
+ if(tug){
+  const a=hz-D*.58
+  b.box('plain',black,0,top+.1,(a+fz)/2,.69,.239,fz-a+.56)
+  for(const e of sides)b.box('plain',iron,e*.35,top+.13,hz+.24,.03,.15,.81)
+ }
  lathe(b,'plain',black,0,top+.1,fz,[[r*1.5,0],[r*1.5,.16],[r*1.1,.3],[r,.42],[r*.97,high*.86],[r*1.05,high*.87],[r*1.05,high*.9],[r*1.32,high*.98],[r*1.38,high],[r*1.2,high],[r*.8,high*.9]],24)
  b.round('oak',trim,0,top+.1+high*.58,fz,r*1.02,high*.14,r*1.02,24,false);for(const q of [.575,.715])b.round('brass',brass,0,top+.1+high*q,fz,r*1.05,.05,r*1.05,24)
- for(const e of sides)for(const f of sides)b.cord([[e*(W+.1),top+.1,fz+f*min(D*.5,1.5)],[e*r*1.05,top+.1+high*.8,fz+f*.05]],.013,tarred,5)
+ for(const e of sides)for(const f of sides)b.cord([[e*(W+.1),top+.1,fz+f*(tug?.93:min(D*.5,1.5))],[e*r*1.05,top+.1+high*.8,fz+f*.05]],.013,tarred,5)
  // The whistle, and the steam pipe she lets off by.
  b.tube('brass',brass,[[r*1.7,top+.1,fz+.1],[r*1.7,top+1.15,fz+.1]],.032,8);lathe(b,'brass',brass,r*1.7,top+1.15,fz+.1,[[.03,0],[.07,.02],[.07,.07],[.03,.09],[.07,.12],[.07,.34],[.02,.4]],12)
  b.tube('plain',iron,[[-r*1.8,top+.1,fz],[-r*1.8,top+high*.42,fz],[-r*1.8-.1,top+high*.45,fz]],.045,8)
