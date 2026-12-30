@@ -3,7 +3,7 @@
 // a sail; and coming home they do the same thing the other way about. The whole
 // of it is laid down when the order is given, so that everybody on the lake can
 // work out for themselves where she is, and nobody has to be told twice.
-import {specs,beamOf,offset,draught,wrap} from './navy.js'
+import {specs,beamOf,offset,draught,wrap,drive,sailing} from './navy.js'
 import {pierside,mooring} from './harbours.js'
 import {barriers,touching} from './fending.js'
 const {PI,sin,cos,abs,min,max,hypot,atan2,sqrt,round:whole}=Math,TAU=2*PI
@@ -50,6 +50,7 @@ export function canvasOf(p,time,q=pose(p,time)){
   const open=q.run===0&&p.runs[0][0]===1?.32*clamp((1-q.u)*4,0,1):0
   return max(0,(p.canvas||0)*(1-(time-p.at)/2.6),open*clamp(time-p.at,0,1))
  }
+ if(p.still)return 0
  const last=p.runs.length-1;return q.done?.5:q.run<last?0:.5*clamp((q.u-.25)/.75,0,1)
 }
 // From when somebody who would rather do it themselves may have the wheel.
@@ -109,42 +110,137 @@ const make=(kind,q,time,runs,o={})=>({kind,x:round(q.x),z:round(q.z),yaw:round(q
 export const end=p=>pose(p,p.at+lasts(p)+1e-6)
 // Ahead over so many metres in so many seconds, with so much way on at the last.
 const away=(long,secs,v,...legs)=>[1,secs,0,min(2.8,v*secs/long),...legs]
-// taken(q): somebody is already lying there.
-// wait: so long with the lines still fast, for somebody else to get out of the way.
-export function castOff(chart,port,s,time,{still=false,taken=()=>false,foul=()=>false,wait=0,land,ships}={}){
- const late=p=>{if(wait){p.runs.unshift([2,wait,0,0]);p.wait=wait}return p}
- return late(lay(chart,port,s,time,still,taken,{land,ships},p=>foul(wait?late({...p,runs:[...p.runs]}):p)))
+// The hands put up two sails as they finish the turn. Follow the same
+// boat, with the wind and leeway she will have then, until somebody steers.
+export function outwards(s,h,plan,visit,limit=120){
+ const q=end(plan),at=plan.at+lasts(plan)
+ Object.assign(q,{hull:s.hull,fit:s.fit,crew:s.crew??h.hands,rig:s.rig??100,trim:s.trim,
+  order:s.order,stations:s.stations,gust:s.gust,canvas:plan.still?0:.5,sail:plan.still?0:2,oars:0,rudder:0,heel:0,turn:0})
+ for(let t=.5;t<=limit;t+=.5){
+  const to=drive(q,h,sailing(q,at+t,h),0,.5)
+  if(!visit(q,to,at+t))return false
+  q.x=to.x;q.z=to.z
+ }
+ return true
 }
-function lay(chart,port,s,time,still,taken,around,foul){
- const o=berthing(chart,port,s,around),{B,h,side,slide,back}=o,L=h.L,pace=3.2
- if(o.roads){
-  for(const n of [22,14,8]){const p=make('off',B,time,[[2,1.6,0,0],away(n,5,still?.8:pace,[n,0])]);if(clear(chart,o,p))return p}
-  return make('off',B,time,[[2,1.6,0,0]])
- }
- const lines=[2,1.3,0,0]
- // Steam straight out between neighbouring fingers before turning.
- if(port.own?.finger){
-  const d=16+L*.6,run=make('off',B,time,[lines,away(d,6.4,still?.8:pace,[d,0])])
-  if(clear(chart,o,run,4)&&!taken(end(run))&&!foul(run))return run
- }
- const off=[0,2.6,0,0,[slide,B.yaw+side*PI/2]]
- let spare=null
- // Stern away from the pier for choice, or across the end of it if something is lying there.
- for(const more of [0,22,44])for(const way of o.own?[1]:[1,-1])for(const R of [.72,.55,.42].map(k=>clamp(k*L,8.5,24))){
-  const c=way*side/R
-  // Along one's own pier she only has to go forward. At a town's she lies nose
-  // in: back past the end, stern swung away from it, and then round and out.
-  const runs=o.own?[lines,off,away(R*.95+L*.5+10+more,5.6,still?.8:pace,[4,0],[R*.95,c],[L*.5+6+more,0])]
-   :[lines,off,[-1,clamp((back+R*PI/2)/4,4.6,8.1),0,0,[back,0],[R*PI/2,-c]],away(R*PI/2+8+more,clamp((R*PI/2+8+more)/4,4.6,9.3),still?.8:pace,[R*PI/2,-c],[8+more,0])]
+// Sound across the beam, not just along the keel. Survey the straight
+// course too, even if she will be making leeway or carrying no sail.
+function waterAhead(chart,o,s,p){
+ const q=end(p),{h}=o,need=draught(h),half=beamOf(h)/2
+ const dx=sin(q.yaw),dz=-cos(q.yaw),xw=-dz*half,zw=dx*half
+ const wet=(x,z)=>chart.height(x,z)<-need&&chart.height(x+xw,z+zw)<-need&&chart.height(x-xw,z-zw)<-need
+ for(let d=-h.L*.45;d<=152+h.L/2;d+=2)if(!wet(q.x+dx*d,q.z+dz*d))return
+ return plan=>outwards(s,h,plan,(a,b)=>{
+  const n=Math.ceil(hypot(b.x-a.x,b.z-a.z)/2)
+  for(let i=1;i<=n;i++){
+   const x=a.x+(b.x-a.x)*i/n,z=a.z+(b.z-a.z)*i/n
+   if(!wet(x,z))return false
+  }
+  return true
+ })
+}
+// Coarse bearings first. A straight run through the narrows may be
+// only a degree wide when seen from the end of the pier.
+const coarse=[0],fine=[]
+for(const n of [10,5,1])for(let i=n;i<=120;i+=n){
+ if(n===5&&i%10===0||n===1&&i%5===0)continue
+ const list=n===10?coarse:fine
+ list.push(i*PI/180,-i*PI/180)
+}
+const sweeps=[coarse,fine],angles=sweeps.flat()
+const delayed=(p,n)=>n?{...p,wait:n,runs:[[2,n,0,0],...p.runs]}:p
+// taken(q): somebody is already lying there. Wait with the lines fast.
+export function castOff(chart,port,s,time,{still=false,taken=()=>false,foul=()=>false,wait=0,land,ships}={}){
+ const o=berthing(chart,port,s,{land,ships}),{B,h,side,slide,back}=o,L=h.L,v=still?.8:3.2,need=draught(h)
+ const lines=[2,1.3,0,0],off=[0,2.6,0,0,[slide,B.yaw+side*PI/2]]
+ let busy,short
+ function tryWay(runs,from=0){
   const p=make('off',B,time,runs)
-  if(!clear(chart,o,p,4))continue
-  if(!taken(end(p))&&!foul(p))return p
-  spare??=p
+  const e=end(p)
+  if(taken(e))return
+  for(const d of [0,45,100,150]){
+   const a=offset(e,0,-d)
+   if(chart.height(a.x,a.z)>-need)return
+  }
+  if(still)p.still=true
+  const safe=waterAhead(chart,o,s,p)
+  if(!safe)return
+  if(!clear(chart,o,p,from))return
+  const long=safe(delayed(p,wait))
+  if(!long&&short)return
+  for(let d=0;d<=150;d+=2)if(o.solid({...offset(e,0,-d),yaw:e.yaw},.5))return
+  if(!long){short=p;return}
+  // Only the timetable and the wind change when we wait. Keep the turn.
+  for(let n=wait;n<=30;n+=2){
+   const candidate=delayed(p,n)
+   if(!foul(candidate)&&(!n||safe(candidate)))return candidate
+  }
+  busy=p
  }
- if(spare)return spare
- // No room to turn. Then only as far out as there is water.
- for(const n of [back+10,back])if(!o.own){const p=make('off',B,time,[lines,off,[-1,6,0,.4,[n,0]]]);if(clear(chart,o,p,4))return p}
- return make('off',B,time,[lines,off])
+ if(port.own?.finger){
+  // Keep straight until the stern has cleared the neighbouring fingers.
+  const d=16+L*.6,r=max(10,.7*L),straight=away(d,6.4,v,[d,0])
+  const p=tryWay([lines,straight],4)
+  if(p)return p
+  straight[3]=0
+  for(const angle of angles){
+   if(!angle)continue
+   const turn=abs(angle)*r
+   const q=tryWay([lines,straight,away(turn+6,2+turn/4,v,[turn,Math.sign(angle)/r],[6,0])],lines[1]+straight[1])
+   if(q)return q
+  }
+  const run=make('off',B,time,[lines,straight])
+  if(!short&&!taken(end(run))&&clear(chart,o,run,4))short=run
+ }else if(o.roads){
+  for(const angle of angles){
+   const r=max(10,.56*L),turn=abs(angle)*r
+   const p=tryWay([[2,1.6,0,0],away(turn+22,5+abs(angle)*2,v,[turn,Math.sign(angle)/r],[22,0])])
+   if(p)return p
+  }
+ }else{
+  // Try the usual side first. If a boat is stopped across the stern,
+  // start the turn earlier or pole farther out along the pier.
+  const paths=[[0,0],[0,-1],[0,1],[14,0],[24,0],[16,1],[34,0],[7,0],[11,-1],[5,-1]]
+  // A wide steamer has to back clear of the fishing boats before
+  // moving across the channel, even if the packet is in her way.
+  if(!o.own)paths.push([14,0,L*.5],[24,0,L*.5],[14,0,L*.32],[24,0,L*.32])
+  for(const [across,along,first=0] of paths){
+   const slant=first?4:across?min(back*.65,20):0
+   const pull=across?[0,2.6+hypot(across,slant)/4.5,0,0,[hypot(slide+across,slant),B.yaw+side*atan2(slide+across,-slant)]]:off
+   const astern=back+along*L*.5-slant-first
+   const begin=first?[lines,[-1,first/4,0,0,[first,0]],pull]:[lines,pull]
+   for(const sweep of sweeps)for(const way of o.own?[1]:[1,-1])for(const k of [.72,.45]){
+    const R=clamp(k*L,8.5,24),c=way*side/R
+    const start=o.own?begin:[...begin,[-1,clamp((astern+R*PI/2)/4,4.6,8.1),0,0,[astern,0],[R*PI/2,-c]]]
+    const initial=make('off',B,time,start)
+    if(!clear(chart,o,initial,across?0:4))continue
+    const from=lasts(initial),before=busy
+    for(const angle of sweep){
+     const arc=(o.own?.95:PI/2)+angle
+     if(arc<0)continue
+     const out=o.own?L*.5+6:8,d=R*arc+out+(o.own?4:0),secs=clamp(d/4,4.6,9.3)
+     const run=o.own?away(d,secs,v,[4,0],[R*arc,c],[out,0]):away(d,secs,v,[R*arc,-c],[out,0])
+     const p=tryWay([...start,run],from)
+     if(p)return p
+     if(busy!==before&&abs(angle)>PI/12)break
+    }
+   }
+  }
+ }
+ if(busy)return null
+ // In a boxed-in private yard keep the canvas furled if there is no
+ // safe run beyond the first stretch of open water.
+ if(short){
+  const r=short.runs.at(-1)
+  r[3]=0
+  short.still=true
+  for(let n=wait;n<=30;n+=2){
+   const p=delayed(short,n)
+   if(!foul(p))return p
+  }
+  return null
+ }
+ return make('off',B,time,[lines],{still:true})
 }
 const reach=(a,legs)=>{const q={...a};for(const [d,c] of legs)ahead(q,1,d,c);return q}
 // The ways from one heading to another that a ship can be steered: round,
