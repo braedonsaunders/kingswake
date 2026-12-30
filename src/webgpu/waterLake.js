@@ -575,7 +575,7 @@ export function lakeMaterial(u,quality,cast){
    const net=foamMap.sample(rows.mul(vec2(78/256,151/256)).sub(vec2(time.mul(10/256),0))).rgb.toVar()
    // Where the wash drains into gravel the bubbles open up and the
    // last centimetres of the sheet show the dark ground through them.
-   const fringe=smoothstep(-.04,.14,shore.add(slopeHeight.z,net.g.sub(.5).mul(.12),fine.r.sub(.5).mul(.09)))
+   const fringe=shore.add(slopeHeight.z,fine.r.sub(.5).mul(.11)).toVar()
    foam.mulAssign(mix(1,smoothstep(.09,.67,max(net.r,net.g)).mul(.78).add(.19),beach))
    const thickness=white.saturate()
    const web=mix(max(net.r.mul(.83),net.g),max(net.b,net.r.mul(.72)),thickness)
@@ -617,6 +617,8 @@ export function lakeMaterial(u,quality,cast){
     const stream=rows.mul(vec2(66/256,142/256)).sub(vec2(time.mul(13/256),0))
     const torn=frothMap.sample(stream.add(tiny.ga.mul(.024),slopeHeight.xy.mul(beach,.22))).level(lod).toVar()
     const gaps=torn.g.mul(.78).add(small.g.mul(.47),tiny.g.mul(.24))
+    // Let the same small holes open onto sand at the water's edge.
+    fringe.addAssign(sub(.72,gaps).mul(.105,close))
     const tornEdge=small.a.mul(.38).add(torn.a.mul(.29),bead.mul(.46)).sub(gaps.mul(mix(1.03,.39,thick)))
     const lace=smoothstep(.28,1.08,depth.mul(.76).add(tornEdge))
     const streak=smoothstep(.58,1.17,torn.a.add(bead.mul(.51),line.mul(.26)))
@@ -651,7 +653,7 @@ export function lakeMaterial(u,quality,cast){
    // drawn, so look through at that from the air instead of guessing.
    const unsounded=sub(1,smoothstep(.2,2.3,seen)).toVar()
    alpha.assign(mix(alpha,1,saturate(fresnel.mul(add(1,mul(2,unsounded))).add(cap).add(foam).add(storm.mul(.74,smoothstep(.04,.68,seen))).add(glitter).add(contact).add(smoothstep(mix(38,240,unsounded),mix(106,620,unsounded),range)))))
-   result.assign(vec4(colour,alpha.mul(mix(1,fringe,beach))))
+   result.assign(vec4(colour,alpha.mul(mix(1,smoothstep(-.04,.14,fringe),beach))))
   })
   return result
  })
