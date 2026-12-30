@@ -1,3 +1,4 @@
+import {Quaternion,Vector3} from 'three'
 import {steamerInView} from './helmUse.js'
 import {atHelm} from '../shared/paddle.js'
 import {pad,cap} from './pad.js'
@@ -38,6 +39,9 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
  function pace(q,dx,dz){
   const d=q.deck,y=last?.yaw||0,u=dx*cos(y)+dz*sin(y),v=dz*cos(y)-dx*sin(y),x=d.x,z=d.z
   if(u||v)pacing(d,...meant(d,u,v))
+  // Out along the plank again when she lies at a pier.
+  const s=u>.004&&u>abs(v)&&abs(d.x-x)<u*.4&&d.x>5.2&&abs(d.z-plank.z)<1&&d.y<Y0+1&&find(d.id)?.at
+  if(s&&s.port&&s.at>4&&s.left>2&&g.clock-refused>3){refused=g.clock;send('steam',{op:'leave',how:'plank'})}
   const c=line_()?.folk.crowding(d.id,d);if(c){const k=(.52-c.d)*.35/c.d;pacing(d,(d.x-c.x)*k,(d.z-c.z)*k)}
   const p=toWorld(last||poseOf(d.id),d.x,d.z);q.x=p.x;q.z=p.z
   return hypot(d.x-x,d.z-z)
@@ -52,8 +56,31 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
   const l=find(q.deck.id),s=l?.at;if(!s?.port||s.at<4||s.left<2||q.deck.y<Y0+1||alarmed(q.deck.id))return null
   return {v:0,text:'Go down and ashore at '+town(s.port),go:()=>send('steam',{op:'leave',how:'plank'})}
  }
- const steering=()=>state(mine()?.id)?.drive?.pilot===g.p?.id&&!!mine()
- let ordered=-1,prior=''
+ // --- At her wheel ------------------------------------------------------------------
+ // The wheel is let go of the moment one asks, whatever is still on its way to
+ // or from the server. The asking is repeated until the server has heard it.
+ const held=()=>!!mine()&&state(mine().id)?.drive?.pilot===g.p?.id,steering=()=>held()&&!freed
+ let ordered=-1,prior='',freed=0,outside=true,away=0,swing=0,drop=0
+ const eyeAt=new Vector3(),turnOf=new Quaternion()
+ function release(){if(!held())return false;freed=g.clock;send('steam',{op:'release'});return true}
+ function view(){outside=!outside;return true}
+ function wheel(){if(!freed)return;if(!held())freed=0;else if(g.clock-freed>.7){freed=g.clock;send('steam',{op:'release'})}}
+ // From astern and above, looking where one looks. V goes in to the wheel and back.
+ function camera(cam,chart,dt){
+  const on=steering()&&outside,s=last
+  away=on?min(1,away+dt*1.5):max(0,away-dt*2.4)
+  if(!s||!away)return false
+  const q=g.walker,k=away*away*(3-2*away)
+  if(away<=dt*1.5+1e-6){swing=q.yaw;drop=q.pitch}
+  swing+=wrap(q.yaw-swing)*(1-Math.exp(-dt*5));drop+=(max(-1.1,min(.12,q.pitch))-drop)*(1-Math.exp(-dt*9))
+  const slope=drop-.12,R=74,flat=R*cos(slope),x=s.x-sin(swing)*flat,z=s.z+cos(swing)*flat,y=max(11-R*sin(slope),chart.height(x,z)+3,3)
+  eyeAt.copy(cam.position);turnOf.copy(cam.quaternion)
+  cam.position.set(x,y,z);cam.rotation.set(-atan2(y-11,flat),-swing,0,'YXZ')
+  if(k<1){cam.position.lerpVectors(eyeAt,cam.position,k);turnOf.slerp(cam.quaternion,k);cam.quaternion.copy(turnOf)}
+  else cam.near=.8
+  return true
+ }
+ const beyond=()=>away>.05
  function steer(input){
   if(!steering())return false
   const stop=!!input.jump||g.mode!=='play'
@@ -68,7 +95,7 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
   const d=q.deck,l=find(d.id);if(!l)return null
   const s=l.at,loud=alarmed(d.id),b=state(d.id),folk=line_().folk,o=folk.of(d.id),armed=armedTool(g.p.tool),clear=(x,z)=>unwalled(d,{x,z,y:d.y});let best=null
   const add=(v,x,z,o)=>{const dx=x-d.x,dz=z-d.z,r=hypot(dx,dz),aim=r<.35?1:(dx*sin(d.yaw)-dz*cos(d.yaw))/r;v+=aim*2-r*.35;if(aim<.1&&r>.8)return;if(!best||v>best.v)best={...o,v}}
-  if(steering())return {text:'Leave the wheel',go:()=>send('steam',{op:'release'})}
+  if(steering())return {text:'Leave the wheel',go:release}
   if(atHelm(d)&&!b?.drive?.pilot&&(!loud||!guardsUp(d.id))){
    add(q.pitch>-.08||Math.cos(d.yaw-Math.atan2(-d.x,d.z+9.08))<.9?.5:3.5,0,-9.08,{focus:true,text:'Pilot the '+l.s.name,go:()=>{g.stowTool?.();send('steam',{op:'pilot'})}})
   }
@@ -114,7 +141,7 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
   if(steering()){
    const h=b.drive,heading=(Math.round(h.yaw*180/PI)%360+360)%360
    const speed=Math.abs(h.v*1.944).toFixed(1)+' kn'+(h.v<-.1?' astern':'')
-   const help=pad.on?'Left stick to steer and set speed · Hold '+cap('A')+' to stop · '+cap('X')+' to leave · '+cap('RT')+' whistle':'W / S ahead and reverse · A / D steer · Space to stop · E to leave · Click to whistle'
+   const help=pad.on?'Left stick to steer and set speed · Hold '+cap('A')+' to stop · '+cap('X')+' to leave · '+cap('R3')+' view · '+cap('RT')+' whistle':'W / S ahead and reverse · A / D steer · Space to stop · E to leave · V view · Click to whistle'
    return {title:l.s.name+' · '+speed+' · '+heading+'°',text:h.shallow?'Shallow water. Reverse or turn away.':help}
   }
   if(!alarmed(d.id)&&!white){
@@ -241,6 +268,20 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
   }
   return null
  }
+ // Whoever walks out along her plank walks aboard, and pays at the top of it. The
+ // hand there keeps everybody else on the pier: nobody falls in between.
+ let refused=-9
+ function gangway(q,x,z){
+  if(q.deck||q.swim||q.aboard||g.p.flight||g.p.soar)return
+  for(const l of line_()?.list||[]){
+   const s=l.at;if(l.d>70||!s.port||abs(q.y-(s.head?.top??q.y))>1.6)continue
+   const p=toShip(s,q.x,q.z);if(p.x>8.5||p.x<4||abs(p.z-plank.z)>1.4)continue
+   const from=toShip(s,x,z),in_=from.x-p.x
+   if(p.x<7.8){const k=toWorld(s,7.8,p.z);q.x=k.x;q.z=k.z}
+   if(in_>.004&&in_>abs(from.z-p.z)*.7&&s.at>4&&s.left>4&&g.clock-refused>3){refused=g.clock;board(l)}
+   return
+  }
+ }
  const verb=l=>g.walker?.swim?'Climb aboard the '+l.s.name:state(l.s.id)?.white>g.w.time?'Board the '+l.s.name+'  \u00b7  they have given in':state(l.s.id)?.angry>g.w.time?'Board the '+l.s.name+'  \u00b7  the guards are up':`Board the ${l.s.name} for ${town(l.at.to)}  \u00b7  ${fare} crowns`
  const board=l=>{if(g.clock-off<1)return;off=g.clock;g.purse?.why?.('Fare');send('steam',{op:'board',id:l.s.id})}
  let asked=null
@@ -314,7 +355,7 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
  function update(dt){
   const list=line_()?.list;if(!list)return
   if(boxed){if(!atBox())boxed=false;else if(g.clock-since>.25){since=g.clock;tick();const d=mine();if(!d||alarmed(d.id))shutBox()}}
-  const d=mine();outcry()
+  const d=mine();outcry();wheel()
   if(welcome&&g.clock>welcome.at){const l=find(welcome.id);welcome=null;if(l&&!alarmed(l.s.id))g.places.say('The '+l.s.name,next(l)+' '+({arm:'Four towns and an hour of the West Arm.',north:'The north shore, the sugar bush and the light at Lamplighters’ Rest.',long:'The long way round, with six of her sisters.',middle:'Up the middle and through the islands.',east:'The big water, and Bellsound at the end of it.'}[l.s.round.id]||''),{kind:line.name,time:7})}
   // Twenty minutes of lake is not for everybody.
   if(d&&!cot&&g.clock-boarded>100&&g.mode==='play'&&!alarmed(d.id)){const s=find(d.id)?.at;if(s&&!s.port&&s.eta>150){cot=true;note('The purser, in the office by the plank, has a free cabin. Sleep, and wake up at any town on the round')}}
@@ -348,7 +389,7 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
   if(g.w.time-blown<2)return
   blown=g.w.time;send('steam',{op:'whistle'})
  }
- const api={steering,steer,whistle,sight,step:{x:0,z:0},carry,pace,offer,pier,verb,board,sea,times,event,moved,update,key,guide,noises,band,where,berthOf,poseOf,town,get deck(){return mine()},get alarm(){const d=mine();return !!d&&alarmed(d.id)},near:(...a)=>line_()?.folk.near(...a)||[],
+ const api={steering,steer,release,view,camera,beyond,gangway,whistle,sight,step:{x:0,z:0},carry,pace,offer,pier,verb,board,sea,times,event,moved,update,key,guide,noises,band,where,berthOf,poseOf,town,get deck(){return mine()},get alarm(){const d=mine();return !!d&&alarmed(d.id)},near:(...a)=>line_()?.folk.near(...a)||[],
   state(){const d=mine(),l=d&&find(d.id);return d?{ship:d.id,x:+d.x.toFixed(2),z:+d.z.toFixed(2),y:+d.y.toFixed(2),yaw:+d.yaw.toFixed(2),speed:+(l?.at.speed||0).toFixed(1),port:l?.at.port,to:l?.at.to,eta:l?.at.eta,left:l?.at.left,alarm:alarmed(d.id),box:boxed?[...dials]:null,notes:Object.keys(noted(d.id))}:null}}
  return api
 }

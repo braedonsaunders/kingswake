@@ -1196,6 +1196,10 @@ function press(k){
   if(k==='KeyV')return g.transport.view()
   if(k!=='KeyM'&&k!=='KeyI'&&k!=='KeyF')return
  }
+ if(g.mode==='play'&&g.steam?.steering()){
+  if(['KeyE','Backspace','KeyX'].includes(k))return g.steam.release()
+  if(k==='KeyV'||k==='AltLeft')return g.steam.view()
+ }
  if(g.mode==='play'&&!g.p.down&&justiceKey(g,k,send))return
  if(detained()&&['KeyN','KeyB','KeyO','KeyE','KeyV','AltLeft'].includes(k)){if(k==='KeyN')note('Cannot send for a ship while in custody.');return}
  if(g.mode==='play'&&k==='KeyL')return g.quests.open()

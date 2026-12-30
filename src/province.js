@@ -302,7 +302,7 @@ export async function province(renderer,chart,g,api){
    culled.clear()
   }
   const walker=g.walker,d=walker?.deck
-  if(d&&helm.ashore&&!g.vault&&!g.climb&&!g.parley?.busy){
+  if(d&&helm.ashore&&!g.vault&&!g.climb&&!g.steam.beyond()&&!g.parley?.busy){
    g.steam.stand(d,d.x,d.y+eyes(walker)+(walker.lift||0)+.029*Math.sin(walker.steps*2.02),d.z,camera.position)
    if(d.visitor){
     const root=g.drawnHull(d.visitor)
@@ -331,7 +331,7 @@ export async function province(renderer,chart,g,api){
   g.safe('lamps',()=>{g.roofed=inside.some(q=>within(q,-.05));const under=covered()||(g.fog?.inside||0)>.25;burnLamps(g.day,under);lamps.update(camera.position,g.day,under)})
   g.safe('daylight',()=>daylight(sea.uniforms,dt,g.clock,{albedo:0x6b6a4e,indoor:inside}))
   compose.lens=g.parley?.lens
-  g.safe('compose',()=>compose(scene,g.renderScale,dt,g.angling?.rail||helm.ashore&&!helm.arrival&&!helm.tender&&g.mode==='play'&&!g.night?.aloft&&!g.parley?.busy&&!g.wounds?.busy()&&!g.party?.helping&&g.scope.k<.3&&!balloons.riding&&!g.odd?.busy&&!g.walker?.rung&&!g.thief?.pinned()&&!(g.vault?.t<.5)&&dusk.value<.4?g.hold?.(dt,camera,sea.uniforms):null))
+  g.safe('compose',()=>compose(scene,g.renderScale,dt,g.angling?.rail||helm.ashore&&!helm.arrival&&!helm.tender&&g.mode==='play'&&!g.night?.aloft&&!g.parley?.busy&&!g.wounds?.busy()&&!g.party?.helping&&g.scope.k<.3&&!balloons.riding&&!g.odd?.busy&&!g.steam?.beyond()&&!g.walker?.rung&&!g.thief?.pinned()&&!(g.vault?.t<.5)&&dusk.value<.4?g.hold?.(dt,camera,sea.uniforms):null))
   g.scope.draw(camera)
  }
  let eye=-1000
@@ -389,6 +389,7 @@ export async function province(renderer,chart,g,api){
   if(g.night?.pose(camera))eye=-1000
   g.transport.draw(scene,chart,dt,q)
   if(q.ride)g.transport.camera(camera,chart)
+  if(q.deck)g.steam?.camera(camera,chart,dt)
   const rowing=g.tender?.pose(camera,dt)
   const arrival=rowing?0:g.opening?.camera(camera)||0
   camera.updateProjectionMatrix()

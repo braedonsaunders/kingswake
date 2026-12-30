@@ -607,6 +607,7 @@ export async function crossing(g,view,api){
    vx=vz=0;g.pace=0;return
   }
   g.footsteps.advance(chart,q,dx,dz,dt,v,{leap:q.lift>0||input.jump,settle:q.bed!==chart.version})
+  g.steam.gangway(q,x,z)
   if(q.swim){
    hulls.fend(q)
    if(!g.swimmer?.active)swimSpeed(g,q,input,dt)

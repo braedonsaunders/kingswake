@@ -93,6 +93,16 @@ export function makePad(g,h){
    if(pad.hit('menu'))h.press('Escape')
    return
   }
+  // At the wheel of a steamer: the same hands as any other vehicle.
+  if(g.steam?.steering()){
+   out.attack=out.guard=false
+   if(pad.hit('attack'))g.steam.whistle()
+   if(pad.hit('scope'))g.steam.view()
+   if(pad.hit('interact')||pad.hit('dodge'))g.steam.release()
+   if(pad.hit('map'))h.press('KeyM')
+   if(pad.hit('menu'))h.press('Escape')
+   return
+  }
   if(pad.hit('scope')){
    if(!glass&&!swim&&(melee(tool)||tool==='bow'||bayonet(p)))h.press('KeyX')
    else g.scope.set(!g.scope.on)
