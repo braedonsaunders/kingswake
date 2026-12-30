@@ -1,46 +1,43 @@
-// A shader takes the driver up to half a second to build, and the first thing
-// that asks for one stands and waits. Here nothing waits: what isn't ready is
-// left out of the picture for the few frames it takes, and everybody else is
-// drawn on time. Behind the loading screen even the lens may be left out, and
-// the screen stays up until nothing is.
-import {HalfFloatType,WebGLRenderTarget} from 'three'
-
-const NOT_YET={}
+// Three skips a draw until the pipeline exists. In r188 the switch between
+// synchronous and asynchronous creation is the list of promises passed to
+// the backend. Supply one even for objects first seen during a frame.
 export function patience(renderer){
- const late={on:false,all:false,pending:0,missed:0,sweep:()=>0,prepare:()=>{}}
- renderer.late=late
- if(!renderer.extensions.has('KHR_parallel_shader_compile'))return late
- const list=renderer.info.programs,push=list.push,draw=renderer.renderBufferDirect,seen=new WeakSet(),building=new Set()
- let strict=true
- list.push=function(...fresh){
-  for(const p of fresh){
-   const uniforms=p.getUniforms
-   building.add(p);late.pending=building.size
-   p.getUniforms=()=>{
-    if(!strict&&!p.isReady())throw NOT_YET
-    building.delete(p);late.pending=building.size
-    p.getUniforms=uniforms
-    return uniforms.call(p)
+ const backend=renderer.backend
+ const late=renderer.late={on:false,all:false,pending:0,sweep:()=>late.pending}
+ for(const [name,count] of [['createRenderPipeline',1],['createComputePipeline',2]]){
+  const create=backend[name]
+  backend[name]=function(...args){
+   const list=args[count]??=[],start=list.length
+   create.apply(this,args)
+   for(let i=start;i<list.length;i++){
+    late.pending++
+    list[i].finally(()=>late.pending--)
    }
   }
-  return push.apply(this,fresh)
  }
- renderer.renderBufferDirect=function(camera,scene,geometry,material,object,group){
-  // Something already on screen that changes its coat must not blink, and a
-  // pass over the whole picture has nothing to be left out of.
-  strict=!late.on||!late.all&&(scene===object||scene!==null&&seen.has(object))
-  try{draw.call(this,camera,scene,geometry,material,object,group);if(scene!==null)seen.add(object)}
-  catch(e){if(e!==NOT_YET)throw e;late.missed++}
-  finally{strict=true}
+ // The draw path checks readiness, the compute path doesn't.
+ const compute=backend.compute
+ backend.compute=function(group,node,bindings,pipeline,size){
+  if(this.get(pipeline).pipeline)compute.call(this,group,node,bindings,pipeline,size)
  }
- // Ask for everything in the scene at once, seen or not, so that turning round
- // finds it ready. The pictures are drawn into a target, and so is this.
  late.prepare=(scene,camera)=>{
-  const target=new WebGLRenderTarget(1,1,{type:HalfFloatType}),was=renderer.getRenderTarget()
-  renderer.setRenderTarget(target)
-  try{renderer.compile(scene,camera)}finally{renderer.setRenderTarget(was);target.dispose()}
+  const target=renderer.getRenderTarget(),mrt=renderer.getMRT()
+  try{
+   if(late.world){renderer.setRenderTarget(late.world);renderer.setMRT(late.buffers)}
+   renderer.compileAsync(scene,camera).catch(e=>console.warn('Preparing the scene',e))
+  }finally{renderer.setMRT(mrt);renderer.setRenderTarget(target)}
  }
- // Programs nobody asked for again (gone before they were done) don't count.
- late.sweep=()=>{for(const p of building)if(p.isReady())building.delete(p);return late.pending=building.size}
  return late
+}
+
+// Three's internal mipmap draws bypass the material pipeline. Prepare the
+// two formats used by the game's canvas uploads behind the loading screen.
+export async function warmCopies(renderer){
+ const {device,textureUtils}=renderer.backend
+ const {mipmapShaderModule:module,transferPipelines}=textureUtils._getPassUtils()
+ await Promise.all(['rgba8unorm','rgba8unorm-srgb'].map(async format=>{
+  const key=format+'-2d-array'
+  transferPipelines[key]=await device.createRenderPipelineAsync({label:'mipmap-'+key,layout:'auto',
+   vertex:{module},fragment:{module,entryPoint:'main_2d_array',targets:[{format}]}})
+ }))
 }

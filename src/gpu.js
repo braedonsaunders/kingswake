@@ -7,13 +7,8 @@ export function rank(name=''){return weak.test(name)&&!/\barc\b|rtx|gtx/i.test(n
 // "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 …)" to "GeForce RTX 3060 Laptop GPU"
 export const plain=(name='')=>name.replace(/^ANGLE \([^,]*, */,'').replace(/ \(0x[\s\S]*$| Direct3D[\s\S]*$|, (Unspecified|Version|OpenGL|D3D)[\s\S]*$/,'').replace(/^ANGLE Metal Renderer: |\((R|TM)\)|NVIDIA (?=GeForce)/gi,'').replace(/\s+/g,' ').trim()
 let known
-export function graphics(){
- if(known)return known
- let name=''
- try{
-  const gl=document.createElement('canvas').getContext('webgl2',{powerPreference:'high-performance'}),e=gl?.getExtension('WEBGL_debug_renderer_info')
-  name=gl?String(gl.getParameter(e?e.UNMASKED_RENDERER_WEBGL:gl.RENDERER)):'';gl?.getExtension('WEBGL_lose_context')?.loseContext()
- }catch{}
+export function graphics(name=''){
+ if(known&&!name)return known
  return known={name:plain(name),rank:rank(name),software:/swiftshader|basic render|llvmpipe/i.test(name),windows:/Win/.test(navigator.userAgentData?.platform||navigator.platform||'')}
 }
 export const suits=({rank})=>rank?'balanced':'low'

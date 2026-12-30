@@ -6,7 +6,7 @@ import {makeEating} from './eating.js'
 import {makeArmful} from './armful.js'
 import {holdStage} from './hold.js'
 import {lend} from './easel.js'
-import {patience} from './late.js'
+import {gameRenderer} from './webgpu/game.js'
 import {zoom} from './zoom.js'
 import {graphics} from './gpu.js'
 import {inHand} from './strikePoint.js'
@@ -32,17 +32,11 @@ T.Skeleton.prototype.update=function(){
 }
 
 // The one canvas, and what is held in front of it.
-export function viewport(game){
+export async function viewport(game){
  const {options}=game
- const renderer=new T.WebGLRenderer({antialias:false,powerPreference:'high-performance'})
- lend(renderer);patience(renderer)
- renderer.toneMapping=T.ACESFilmicToneMapping
- renderer.shadowMap.enabled=options.quality!=='low'
- renderer.shadowMap.type=T.PCFShadowMap
- renderer.shadowMap.autoUpdate=false
- renderer.info.autoReset=false
- renderer.autoClear=false
- renderer.localClippingEnabled=true
+ const renderer=await gameRenderer()
+ graphics(renderer.gpu.chip)
+ lend(renderer)
  // The picture resolves at up to two pixels per point. The world inside it
  // draws at a fraction of that, set by frameScale.
  // A television has more than eight million of them. A chip that can keep up gets

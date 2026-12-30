@@ -231,6 +231,7 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
  graph.pass('world',{writes:low?['output','depth']:['output','velocity','depth'],budget:7,draw({write,frame}){
   renderer.setRenderTarget(write('output'))
   renderer.setMRT(low?null:buffers)
+  if(renderer.late){renderer.late.world=write('output');renderer.late.buffers=renderer.getMRT()}
   try{
    renderer.clear()
    draw(frame.scene,camera,false)

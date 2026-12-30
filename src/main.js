@@ -1582,7 +1582,7 @@ async function start(){
    g.hearths=m.hearths||{}
    g.company.recall(m.said)
    await warmStone()
-   view=viewport(g);view.drawn=settings.quality
+   view=await viewport(g);view.drawn=settings.quality
    told()
    for(const update of pending)await onmessage(update)
    // The lake says where they are.
