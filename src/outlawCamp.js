@@ -1,3 +1,4 @@
+import {factions} from '../shared/factions.js'
 import {bridgeRise} from '../shared/outlaws.js'
 import {oak} from './portsMason.js'
 const {sin,cos}=Math
@@ -248,10 +249,14 @@ export function* furnish(b,c,ground,line,cloth=0xc79a8b,ridgeTent,base=0){
    for(let j=-9;j<=9;j++)a.round('bark',0x95623c,.3*j,4.2,.52,.165,.66,.016,6)
    if(c.kind==='gate')a.put('shield',0,3.52,1.11,0,.78,0xb34531)
    else{
-    a.box('oak',0x223c40,0,3.86,1.09,4.05,.69,.13)
+    const f=factions[c.faction]
+    a.box('oak',f?.colour||0x223c40,0,3.86,1.09,4.05,.69,.13)
     for(const k of [-1,1]){
-     a.box('brass',0xd5ac55,1.33*k,4.16,1.17,1.14,.064,.05)
-     a.beam('brass',0xd5ac55,[-.59*k,3.94,1.19],[.59*k,4.46,1.19],.083,.055)
+     a.box('brass',f?.trim||0xd5ac55,1.33*k,4.16,1.17,1.14,.064,.05)
+     if(f?.mark==='wing')a.beam('oak',f.trim,[0,3.96,1.24],[.68*k,4.39,1.24],.12,.06)
+     else if(f?.mark==='ring'){
+      if(k===1)a.tube('oak',f.trim,Array.from({length:17},(_,i)=>[.24*cos(i*Math.PI/8),4.2+.24*sin(i*Math.PI/8),1.24]),.059,6)
+     }else a.beam('brass',f?.trim||0xd5ac55,[-.59*k,3.94,1.24],[.59*k,4.46,1.24],.083,.055)
     }
    }
   }
