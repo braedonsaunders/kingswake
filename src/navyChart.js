@@ -3,6 +3,7 @@ import {badge,iconOf,tints} from './placeIcons.js'
 import {ours} from '../shared/clans.js'
 import {quests,readQuest} from '../shared/quests.js'
 import {camps as allCamps,hideouts} from '../shared/marches.js'
+import {companies,factions} from '../shared/factions.js'
 import {campStrength} from '../shared/campLife.js'
 import {sizes} from '../shared/outlaws.js'
 import {hunts,patrolAt} from '../shared/patrols.js'
@@ -116,6 +117,56 @@ export function pinCourse(chart,s,pin){
  }
  while(c.path.length>1&&range(s,c.path[0])<45&&channel(chart,s,c.path[1],need))c.path=c.path.slice(1)
  return c.path
+}
+const colour=n=>'#'+n.toString(16).padStart(6,'0')
+// Each headquarters owns the ground nearer to it than to any of its
+// rivals. Clip the paper at each halfway line, just once for the lake.
+function districtOf(f){
+ let ring=[[-100000,-100000],[100000,-100000],[100000,100000],[-100000,100000]]
+ for(const q of companies){
+  if(q===f)continue
+  const side=([x,z])=>(2*x-f.x-q.x)*(q.x-f.x)+(2*z-f.z-q.z)*(q.z-f.z)
+  const cut=[]
+  let a=ring.at(-1),da=side(a)
+  for(const b of ring){
+   const db=side(b)
+   if((da>0)!==(db>0)){
+    const t=da/(da-db)
+    cut.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])
+   }
+   if(db<=0)cut.push(b)
+   a=b;da=db
+  }
+  ring=cut
+ }
+ return {f,ring}
+}
+const districts=companies.map(districtOf)
+function territories(c,w,sx,sz,zoom){
+ if(zoom>9)return
+ c.save()
+ c.setLineDash([7,5])
+ for(const {f,ring} of districts){
+  if(w.factions?.[f.id]?.gone)continue
+  c.save()
+  c.beginPath()
+  for(const [x,z] of ring)c.lineTo(sx(x),sz(z))
+  c.closePath();c.clip()
+  // Leave the depth colours alone. Each district has a strip of its
+  // own colour on its own side of the boundary.
+  c.strokeStyle=colour(f.colour);c.lineWidth=10;c.globalAlpha=.58;c.stroke()
+  c.strokeStyle=colour(f.trim);c.lineWidth=2;c.globalAlpha=.8;c.stroke()
+  c.restore()
+ }
+ c.restore()
+}
+function companyFlags(w){
+ let flags=''
+ for(const f of companies){
+  const state=w.factions?.[f.id]
+  flags+=state?.inroad||(state?.gone?'x':'-')
+ }
+ return flags
 }
 export function mapTools(chart){
  const {minX,maxX,minZ,maxZ}=chart.bounds
@@ -292,10 +343,11 @@ export function mapTools(chart){
   buoyed(c,view,width,height,sx,sz,text)
   const room=(x,y,w,h=9)=>!rects.some(r=>Math.abs(r.y-y)<h+9+(r.h||0)&&Math.abs(r.x-x)<r.w+w+5)
   for(const {t,x,y,s,fort,mid} of pins){
+   const company=!s?.cleared&&factions[s?.garrison||t.faction]
    const ink=s?.cleared?'#91cabb':fort?'#ff4f3a':mid?'#ff7853':'#e8944a'
    const label=t.name+' · '+campStrength(t)+(s?.cleared?' · Taken':'')
    c.save();c.translate(x,y);c.scale(grow,grow)
-   c.strokeStyle=fort&&!s?.cleared?'#ffd98f':'#211108';c.lineWidth=fort?2.2:1.8;c.fillStyle=ink;c.beginPath()
+   c.strokeStyle=company?colour(company.trim):'#211108';c.lineWidth=fort?2.2:1.8;c.fillStyle=company?colour(company.colour):ink;c.beginPath()
    if(fort){
     c.moveTo(-10,8);c.lineTo(-10,-8);c.lineTo(-6,-8);c.lineTo(-6,-4);c.lineTo(-2,-4);c.lineTo(-2,-9);c.lineTo(2,-9);c.lineTo(2,-4);c.lineTo(6,-4);c.lineTo(6,-8);c.lineTo(10,-8);c.lineTo(10,8)
    }else if(mid){
@@ -461,7 +513,7 @@ export function mapTools(chart){
    // The server holds lake time while everyone reads. At other times
    // keep moving ships on the chart at the rate of the lake reports.
    const time=Math.floor(game.w.time*10),pin=game.p.waypoint||game.lakePin
-   const stamp=[width,height,ratio,canvas.frame?.left,canvas.frame?.brief,layered?null:time,s.rev,chosen?.x,chosen?.z,chosen?.id,canvas.told,canvas.buttons,pad.on,pin?.x,pin?.z,pin?.name,game.shorePin,game.hunt,game.reveal,document.fonts.status,layered].join('/')
+   const stamp=[width,height,ratio,canvas.frame?.left,canvas.frame?.brief,layered?null:time,s.rev,chosen?.x,chosen?.z,chosen?.id,canvas.told,canvas.buttons,pad.on,pin?.x,pin?.z,pin?.name,game.shorePin,game.hunt,game.reveal,companyFlags(game.w),document.fonts.status,layered].join('/')
    const same=canvas.stamp===stamp&&canvas.entries===canvas.marks&&canvas.preview===preview
    const moved=canvas.viewKey!==key,pointed=canvas.hover!==hover
    canvas.viewKey=key;canvas.hover=hover
@@ -586,6 +638,7 @@ export function mapTools(chart){
   }
   else if(!lay)c.drawImage(cache.image,0,0,width,height)
   else coast()
+  if(!mini)territories(c,game.w,sx,sz,view.zoom)
   const route=preview?.length?preview:s.route
   const course=preview?.length?route:pinCourse(chart,s,game.p?.waypoint||game.lakePin)
   if(course.length){
