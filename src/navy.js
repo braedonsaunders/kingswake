@@ -755,7 +755,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   try{
    renderer.compileAsync(m.root,camera,scene).then(()=>performance.measure('ship.shaders',{start:before})).catch(e=>console.warn('Ship shaders',e))
   }finally{renderer.setRenderTarget(was);target.dispose()}
-  map.survey()
+  if(!window.requestIdleCallback)map.survey()
  }
  function position(q,dt,main=false){
   if(dt>.0999)dt=whole
