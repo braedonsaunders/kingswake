@@ -32,7 +32,7 @@ export function moss({colour,at,normal},height){
 
 // Scanned bark for boles and limbs, whose uv runs once around and .25 a metre
 // up. Crowns are handed their sheet of boughs instead of a name.
-const barks={pine:{tone:[.2,.16,.125],own:.6,bump:1.3},birch:{tone:[.46,.42,.36],own:.7,bump:1.1}}
+const barks={pine:{tone:[.2,.16,.125],own:.6,bump:1.68},birch:{tone:[.46,.42,.36],own:.7,bump:1.32}}
 // tuck: between how far and how far it folds into the plainer model, dim: how dark
 // its leaves are by then, cast: where its shade gives out, gone: where it does.
 export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1,distant=1,cast=[1e4,2e4],gone=[reach-5.5,reach-1.25,1],limber=0}={}){
@@ -64,6 +64,10 @@ export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1
    ray.assign(at.xz.sub(sun.xz.div(sun.y.max(.2)).mul(at.y.sub(root.y))))
   }
   thinning.assign(fade.max(mask.mul(smoothstep(.17,1.56,h))))
+  // Only the roots follow the rock. Keep their shoulders in the bole.
+  const grip=!leaves&&branchRoom&&builder.geometry.hasAttribute('bough')?
+   branchRoom.x.equal(0).and(attribute('bough','float').lessThan(0)).select(
+    at.xz.sub(root.xz).dot(branchRoom.yz).mul(smoothstep(.06,.39,p.y).oneMinus()),0):0
   const tip=uv().y.mul(4).fract().pow2()
   // A sapling bends from its root. On an old tree only the low tips
   // beside the walker yield, so the wood stays firmly in the ground.
@@ -80,23 +84,31 @@ export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1
    let lift=drift.dot(drift).mul(-.5).div(h.max(3.6)).sub(part.dot(part).mul(.34))
    // Snow builds on the broad back of each spray and weighs down the tip.
    if(leaves)lift=lift.add(tip.mul(-.14).add(.057).mul(frost.z,smoothstep(.1,1,h)))
-   const bent=p.add(localDrift(m,vec3(d.x,lift,d.y)))
+   const bent=p.add(localDrift(m,vec3(d.x,lift.add(grip),d.y)))
    return instanceColour?instanceColour.g.equal(0).select(vec3(0),bent):bent
   })
  })()
  const d2=positionView.dot(positionView)
- // Share the same atlas and pine samples for the dye and its cutout.
- // Sampling either side of a branch forces both reads again for alpha.
- const pine=d2.lessThan(100).and(uv().x.lessThan(.25)).and(uv().y.lessThan(.5))
- // Only a white pine within ten metres needs its individual needles.
- // Take derivatives outside the branch, while the entire quad is live.
+ // A single close sheet covers pine, birch, maple and trembling aspen.
+ // Keep its gradients inside the same spray when a quad straddles a seam.
+ const id=uv().mul(4).floor().dot(vec2(1,4)),sheet=id.equal(9).select(3,id.mod(4))
+ const near=d2.lessThan(81).and(id.lessThan(3).or(id.equal(4)).or(id.equal(9)).or(id.equal(12)))
  const fan=Fn(()=>{
-  const p=uv().mul(4).fract(),dx=p.dFdx().toVar(),dy=p.dFdy().toVar(),sample=vec4(0).toVar()
-  If(pine,()=>{sample.assign(texture(needles(),p).grad(dx,dy))})
+  const p=uv().mul(4),dx=p.dFdx().mul(.31).toVar(),dy=p.dFdy().mul(.31).toVar(),sample=vec4(0).toVar()
+  If(near,()=>{
+   const tile=vec2(sheet.mod(2),sheet.mul(.5).floor())
+   sample.assign(texture(needles(),p.fract().add(tile).mul(.5)).grad(dx,dy))
+  })
   return sample
  })().toVar()
  const flight=clock.flight??uniform(0)
- const detail=pine.select(smoothstep(9,100,d2).oneMinus().mul(flight.oneMinus()),0)
+ const detail=near.select(smoothstep(23,81,d2).oneMinus().mul(flight.oneMinus()),0)
+ // Resin runs down a narrow fissure and catches a point of sun.
+ const resin=Fn(()=>{
+  const p=uv().mul(vec2(2.8,.31))
+  const sap=noise.sample(p).toVar()
+  return smoothstep(.69,.81,sap.r).mul(smoothstep(.44,.71,sap.g),smoothstep(9,36,d2).oneMinus())
+ })().toVar()
  const cut=({alpha,uv})=>Fn(builder=>{
   If(thinning.greaterThan(0),()=>{stipple(seed).lessThan(thinning).discard()})
   if(!builder.material.colorWrite){
@@ -121,6 +133,7 @@ export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1
    opacity.mulAssign(corners.oneMinus())
   })
   if(!small)If(d2.lessThan(784),()=>{
+   opacity.mulAssign(smoothstep(.003,.055,q.abs().x.max(q.y).negate().add(.5)))
    const edge=flat.dot(positionView).abs().div(flat.length().mul(d2.sqrt()).max(1e-9))
    const slim=smoothstep(.06,.2,edge).oneMinus().mul(smoothstep(256,784,d2).oneMinus())
    opacity.mulAssign(smoothstep(.16,2.56,d2).mul(slim.oneMinus()))
@@ -128,10 +141,13 @@ export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1
   return opacity
  })()
  const colour=({colour,at,normal})=>{
-  if(!leaves)return moss({colour,at,normal},tint)
+  if(!leaves){
+   const bark=moss({colour,at,normal},tint)
+   return map==='pine'?mix(bark,vec3(.39,.182,.048),resin.mul(.63)):bark
+  }
   const turning=colour.r.sub(colour.g.mul(.69)).max(0)
   const dye=colour.add(vec3(-.88,.63,0).mul(turning))
-  const spray=small?dye:mix(dye,fan.rgb,detail)
+  const spray=small?dye:mix(dye,fan.rgb.mul(vec3(.85,.96,.98)),detail)
   return spray.mul(tint,vec3(.87,.78,.88))
  }
  const season=({colour})=>{
@@ -148,7 +164,7 @@ export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1
  // A backlit spray picks up extra warmth from its translucent tips.
  const finish=({reflectedLight,at})=>{
   const through=at.sub(cameraPosition).normalize().dot(sunDir).clamp().pow4().pow2()
-  const vein=uv().y.mul(4).fract().mul(.65).add(.35)
+  const vein=uv().y.mul(4).fract().mul(.82).add(.23)
   const kind=uv().x.mul(4).floor(),broad=kind.equal(1).or(kind.equal(2))
   reflectedLight.indirectDiffuse.mulAssign(vec3(1.48,1.55,1.29))
   reflectedLight.directDiffuse.mulAssign(vec3(1.12,.94,.32).mul(through,vein,broad.select(1,.82),frost.z.oneMinus()).add(1))
@@ -156,6 +172,7 @@ export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1
  // Behind the solid trunks and hills, draw the nearest cutouts first.
  const order=leaves?(distant<1?5:dim<1?4:2):0
  base.kw={key:leaves?'sprays':'wood',order,place,colour,cut,finish:leaves?finish:undefined,tint:leaves?season:undefined,bump:leaves?({normal})=>normal.mul(faceDirection):undefined}
+ if(map==='pine')base.kw.rough=({rough})=>mix(rough,.21,resin)
  if(leaves)base.kw.bias=flight.mul(1.72).sub(1.1)
  // Outside the shadow cascades a leaf fits in a couple of pixels.
  // Keep the same wrap and skylight, without the local lamps and probes.

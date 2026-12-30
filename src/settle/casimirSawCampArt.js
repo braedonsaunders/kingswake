@@ -334,11 +334,11 @@ function sharedPineLogMat(){
  if(_pineMat)return _pineMat
  const rng=makeRng(96366)
  const tex=makeCanvasTex(256,256,(ctx,W,H)=>{
-  ctx.fillStyle='#b88e5c'
+  ctx.fillStyle='#9a8368'
   ctx.fillRect(0,0,W,H)
   for(let i=0;i<420;i++){
    const y=rng()*H,h=2+rng()*6
-   ctx.fillStyle=rng()<.44?'rgba(90,60,36,0.34)':'rgba(222,188,136,0.28)'
+   ctx.fillStyle=rng()<.46?'rgba(74,56,42,0.36)':'rgba(196,176,144,0.26)'
    ctx.fillRect(0,y,W,h)
   }
   for(let i=0;i<180;i++){
@@ -857,8 +857,8 @@ function drawCasimirMiseryWhip(kit,pr){
    addPart(cedarParts,beamGeo([sx+bx,sy+.58,sz-.66],[sx+bx,sy+.58,sz+.66],.07,.07,6),0x755e47)
   }
   // Massive 5.2 m peeled white-pine butt-log cradled in the X-notches (two halves with real saw-kerf!)
-  addCyl(pineParts,.41,.43,2.52,sx-1.32,sy+1.04,sz,0xd6ae78,14,0,PI/2,0)
-  addCyl(pineParts,.40,.41,2.52,sx+1.32,sy+1.04,sz,0xd4ab74,14,0,PI/2,0)
+  addCyl(pineParts,.41,.43,2.52,sx-1.32,sy+1.04,sz,0xbca484,14,0,PI/2,0)
+  addCyl(pineParts,.40,.41,2.52,sx+1.32,sy+1.04,sz,0xb8a080,14,0,PI/2,0)
   // Golden freshly cut log end-grain discs + dark kerf recess at x=0
   addCyl(pineParts,.38,.38,.06,sx-2.59,sy+1.04,sz,0xe8cc98,12,0,PI/2,0)
   addCyl(pineParts,.37,.37,.06,sx+2.59,sy+1.04,sz,0xe8cc98,12,0,PI/2,0)
@@ -868,7 +868,7 @@ function drawCasimirMiseryWhip(kit,pr){
   // Four freshly bucked 1.1 m white-pine butt-rounds stacked beside the sawbuck
   for(const [rx,rz,ry] of [[-2.7,2.15,.18],[-1.15,2.55,-.12],[1.45,2.45,.24],[2.95,2.05,-.22]]){
    const gy=ground(sx+rx,sz+rz)
-   addCyl(pineParts,.36,.37,1.08,sx+rx,gy+.36,sz+rz,0xd4aa74,12,0,PI/2,ry)
+   addCyl(pineParts,.36,.37,1.08,sx+rx,gy+.36,sz+rz,0xb69e80,12,0,PI/2,ry)
   }
  }
 
@@ -921,7 +921,7 @@ function drawCasimirMiseryWhip(kit,pr){
     const zOff=(j-(count-1)/2)*.74
     const yOff=.52+t*.62
     const len=5.2+((idx*17)%7)*.14
-    const shade=[0xd6ae78,0xcba26c,0xdfb984,0xc29864][idx%4]
+    const shade=[0xbca484,0xb09878,0xc8b292,0xa68e70][idx%4]
     addCyl(pineParts,.33,.35,len,lx+((idx%3)-1)*.18,ly+yOff,lz+zOff,shade,10,0,PI/2,0)
     idx++
    }

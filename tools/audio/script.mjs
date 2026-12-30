@@ -39,6 +39,14 @@ import {coves} from '../../shared/anchorages.js'
 
 export const cast=JSON.parse(readFileSync(new URL('./cast.json',import.meta.url)))
 const n='narrator'
+// Everybody French who is not cast by the rules in neighbours.mjs, and whose voice they have.
+// The four children keep a child's voice.
+const accent='thick Québécois accent'
+export const french={
+ 'Philomène':'qc-maude','Zotique':'qc-felix','Télesphore Cobb':'qc-don','Gaspard Roy':'qc-pierre','Odile':'qc-julie','Marguerite':'qc-kasandra','Baptiste':'qc-darren',
+ 'Luc March':'qc-louis','Adèle Park':'qc-kasandra','Emile Long':'qc-old',
+ 'Pascal Couture':'','Amélie Couture':'','Aimé Deschamps':'','Léo Tremblay':''
+}
 // Who says the quoted parts of a page when it is not the person standing there.
 // A name alone reads the whole page. In a list, + joins a part to the one before.
 // At the wonders a page is told by the narrator, except for what is said aloud.
@@ -184,6 +192,10 @@ export function script(){
  freed([...camps,...coves],add)
  // The watch at work, and whoever is in the street when it comes to blows.
  list.push(...watch())
+ // French people whose lines come from elsewhere than their own household.
+ for(const [name,as] of Object.entries(french))if(as)cast[name]=[cast[as][0],cast[as][1],'as '+as,...cast[as].slice(3)]
+ for(const l of list)for(const c of l.clips)if(c.who in french&&!c.direct.includes('Québécois'))
+  c.direct=c.direct?c.direct.replace(']',', '+accent+']'):'['+accent+'] '
  return list
 }
 export function shouts(){

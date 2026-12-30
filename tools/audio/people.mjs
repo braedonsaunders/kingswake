@@ -55,7 +55,7 @@ const yards={
 export function people(cast,add,tell,spoken){
  const turn={},from=as=>{const l=pool[as]||pool.docker;return l[(turn[as]=(turn[as]??-1)+1)%l.length]}
  // A new name in the cast with somebody's voice.
- const lend=(name,voice)=>{if(!cast[voice])throw Error('Nobody is called '+voice);cast[name]=[cast[voice][0],cast[voice][1],'as '+voice];return name}
+ const lend=(name,voice)=>{if(!cast[voice])throw Error('Nobody is called '+voice);cast[name]=[cast[voice][0],cast[voice][1],'as '+voice,...cast[voice].slice(3)];return name}
  const told=(id,text,who,voice='')=>tell(id,text,text.includes('“')?{quote:who}:n,voice)
 
  for(const s of sites)if(s.land)for(const m of s.marks)if(m.talk?.voice){

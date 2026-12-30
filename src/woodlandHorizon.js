@@ -74,7 +74,7 @@ function material(map,distances,air,group,clock,patches){
   const world=stand.xyz.add(right.mul(sx,portrait.y))
   const normal=vec3(0,.78,0).add(right.mul(sx,portrait.y.sign(),1.37)).sub(delta.normalize().mul(.48)).normalize()
   const sun=group?sunlight.mul(cloudShade(stand.xz)):sunlight
-  const light=fill(.79).add(sun.mul(normal.dot(sunDir).max(0).mul(.81).add(.12)))
+  const light=fill(.79).mul(1.17).add(sun.mul(normal.dot(sunDir).max(0).mul(.73).add(.16)))
   const dye=treeDye(form,angle,portrait.w.abs()),base=group?islet.select(dye,stands.element(int(id.min(7)))):dye
   const kind=group?islet.select(form,leaders.element(int(id.min(7)))):form
   const face=mix(y,.76,top),species=kind.mod(4),hard=species.equal(1).or(species.equal(2)).and(kind.notEqual(13))
@@ -103,7 +103,7 @@ function material(map,distances,air,group,clock,patches){
   })
  })()
  const output=()=>Fn(()=>{
-  const scan=texture(map,leafUV).bias(-.4)
+  const scan=texture(map,leafUV).bias(group?-.24:.02)
   const p=leafUV.mul(vec2(4096,3072)),dx=p.dFdx(),dy=p.dFdy()
   const lod=dx.dot(dx).max(dy.dot(dy)).max(1).log2().mul(.5)
   let texel=scan
