@@ -32,7 +32,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
  let idle=false,lastX,lastZ
  function settleAhead(deadline){
   idle=false
-  if(!ahead.length||deadline.timeRemaining()<3)return
+  if(!ahead.length||!deadline.didTimeout&&deadline.timeRemaining()<3)return
   const [x,z]=ahead.pop()
   herds(chart,x,z,0)
  }
@@ -245,7 +245,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
     for(const [id,a] of live)if(!keep.has(id)&&a.scare<=0&&!inSight(a,q,camera,snow))drop(id,a)
     scanned=true
    }
-   if(!idle&&ahead.length){idle=true;requestIdleCallback(settleAhead)}
+   if(!idle&&ahead.length){idle=true;requestIdleCallback(settleAhead,{timeout:120})}
    prints(live,q,clock,snow)
    fieldSigns.update(q,clock)
    for(const [id,a] of live){

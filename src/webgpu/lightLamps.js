@@ -1,4 +1,5 @@
 import * as T from 'three/webgpu'
+import {probeGrid} from './lightProbeGrid.js'
 import {localFaces} from './lightBlockers.js'
 import {lampShadows} from './lightLampShadows.js'
 import {If,Loop,Break,vec3,float,int,storage,uniform,renderGroup,smoothstep,cameraPosition} from 'three/tsl'
@@ -68,6 +69,7 @@ export function nearbyLamps(g){
  current?.dispose();current=null
  if(g.options?.quality==='low')return
  const blockers=localFaces(g),shadows=lampShadows(g.options?.quality,blockers)
+ const probes=probeGrid(g,blockers,g.options?.quality)
  const clusters=lampClusters(),{table,origin,lights}=clusters
  const grid=uniform(new T.Vector4()).setGroup(renderGroup)
  const data=storage(table,'vec4',table.count).toReadOnly()
@@ -76,8 +78,10 @@ export function nearbyLamps(g){
   if(enabled)clusters.update(eye,list)
   grid.value.set(origin.x,origin.y,origin.z,enabled?lights.length:0)
  }
- function draw(renderer,eye){
-  shadows.update(renderer,eye,clusters,hand?.intensity>0?hand:null,grid.value.w>0)
+ function draw(renderer,eye,sun){
+  blockers.update(eye)
+  shadows.update(renderer,clusters,hand?.intensity>0?hand:null,grid.value.w>0)
+  probes.update(renderer,eye,sun,lights,grid.value.w>0)
  }
  function shade(at,N,q,sky,dusk,fill,add){
   const mixIn=smoothstep(45,66,at.distance(cameraPosition)).oneMinus().toVar()
@@ -94,15 +98,18 @@ export function nearbyLamps(g){
      const index=int(data.element(start.add(1).add(i.div(4))).element(i.mod(4))).toVar()
      const l=data.element(index),params=data.element(index.add(1))
      const d=l.xyz.sub(at).toVar(),r=d.dot(d).toVar()
-     const fall=r.mul(params.x).oneMinus().max(0)
-     const energy=l.w.mul(fall.pow2(),dusk,sky.mul(-1.7).add(2.7),amount).div(r.add(1.3))
-     const lit=shadows.visibility(N.mul(.045).sub(d),params.y).mul(.72).add(.28)
-     add(energy.mul(lit),d.div(r.add(.09).sqrt()),fill,1)
+     const fall=r.mul(params.x).oneMinus()
+     If(fall.greaterThan(0),()=>{
+      const energy=l.w.mul(fall.pow2(),dusk,sky.mul(-1.7).add(2.7),amount).div(r.add(1.3))
+      const lit=shadows.visibility(N.mul(.045).sub(d),params.y).mul(.72).add(.28)
+      add(energy.mul(lit).toVar(),d.div(r.add(.09).sqrt()),fill,1)
+     })
     })
    })
   })
   return amount.oneMinus()
  }
- current={scene:g.scene,hand,update,shade,draw,clusters,shadows,dispose:shadows.dispose}
+ current={scene:g.scene,hand,update,shade,draw,clusters,shadows,probes,
+  dispose(){shadows.dispose();probes.dispose();blockers.dispose();table.dispose()}}
  return current
 }

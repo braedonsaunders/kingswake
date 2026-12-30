@@ -30,7 +30,7 @@ export function lakeMaterial(u,quality,cast){
  const {visibility,storm,lightDir,air,rain,day,turbulence,aloft,radiance,submerged,iceLevel}=inputs(u,'visibility storm lightDir air rain day turbulence aloft radiance submerged iceLevel')
  const {river,seaPower,mirrorMap,mirrorProject,foamMap}=inputs(u,'river seaPower mirrorMap mirrorProject foamMap')
  const long=swell(u),short=windWaves(u)
- const inRiver=smoothstep(.48,.81,calm),heightAt=varyingProperty('float'),bottom=varyingProperty('vec2')
+ const inRiver=smoothstep(.48,.81,calm),heightAt=varyingProperty('float'),surf=varyingProperty('float'),bottom=varyingProperty('vec2')
  const {iceBelow,iceStill}=iceField(u)
  const {vault}=skyLight(u,5)
  const {whitewater,suds}=frothAt(u)
@@ -110,6 +110,13 @@ export function lakeMaterial(u,quality,cast){
   })
   return c
  })
+ const bankSlope=Fn(([p])=>{
+  const uv=p.mul(detailWindow.z).add(detailWindow.xy).toVar()
+  const pixel=vec2(div(1,float(coast.size().x)),0).toVar()
+  const sides=vec2(coast.sample(uv.add(pixel.xy)).g.sub(coast.sample(uv.sub(pixel.xy)).g),coast.sample(uv.add(pixel.yx)).g.sub(coast.sample(uv.sub(pixel.yx)).g)).toVar()
+  const gradient=clamp(sides.mul(255,detailWindow.w).mul(detailWindow.z).div(mul(2,pixel.x)),-.45,.45).toVar()
+  return gradient
+ })
  const waves=(train,time,current,age)=>{
   const chill=float(0).toVar()
   const p=positionGeometry.xz.toVar()
@@ -119,7 +126,11 @@ export function lakeMaterial(u,quality,cast){
   const w=long(train,p,r,shore,age,p.y.add(cameraPosition.z))
   const shift=short.displace(p,r,w,inRiver)
   const {h,slope,tip}=w
-  if(current){heightAt.assign(w.gain);bottom.assign(soundings)}
+  if(current){
+   heightAt.assign(w.gain);bottom.assign(soundings)
+   surf.assign(w.spill.mul(inRiver.oneMinus()))
+   If(w.run.greaterThan(0),()=>{slope.subAssign(bankSlope(p).mul(w.tilt))})
+  }
   If(inRiver.greaterThan(0),()=>{
    const gain=add(.1,mul(.9,smoothstep(-.03,4.2,depth))).toVar()
    const slope=vec2(0).toVar()
@@ -141,11 +152,7 @@ export function lakeMaterial(u,quality,cast){
     const phase=mul(7,shore).add(time.mul(PI2,102 / 256)).toVar()
     const a=mul(.054,energy).mul(sub(1,smoothstep(.14,1.43,abs(shore)))).mul(sub(1,smoothstep(24,38,r))).toVar()
     h.subAssign(a.mul(sin(phase)))
-    const uv=p.mul(detailWindow.z).add(detailWindow.xy).toVar()
-    const pixel=vec2(div(1,float(coast.size().x)),0).toVar()
-    const sides=vec2(coast.sample(uv.add(pixel.xy)).g.sub(coast.sample(uv.sub(pixel.xy)).g),coast.sample(uv.add(pixel.yx)).g.sub(coast.sample(uv.sub(pixel.yx)).g)).toVar()
-    const gradient=clamp(sides.mul(255,detailWindow.w).mul(detailWindow.z).div(mul(2,pixel.x)),-.45,.45).toVar()
-    slope.addAssign(mul(7,a).mul(cos(phase)).mul(gradient))
+    slope.addAssign(mul(7,a).mul(cos(phase)).mul(bankSlope(p)))
    })
    w.h.assign(mix(w.h,h,inRiver))
    w.slope.assign(mix(w.slope,slope,inRiver))
@@ -524,8 +531,12 @@ export function lakeMaterial(u,quality,cast){
    const reach=heightAt.mul(.73).clamp(.09,.58)
    const run=smoothstep(-.09,.035,tide).mul(smoothstep(.04,reach,tide).oneMinus(),smoothstep(.09,.41,heightAt))
    froth.addAssign(run.mul(eddy.g.mul(.89).add(.28),smoothstep(14,32,r).oneMinus()))
+   // One line over the shoal, then the remnants of another at the foot.
+   froth.addAssign(surf.mul(eddy.b.mul(.88).add(.56),cells.r.mul(.95).add(.53)))
+   const beach=smoothstep(1.4,2.1,shore).oneMinus().mul(smoothstep(20,38,r).oneMinus(),inRiver.oneMinus(),frozen.oneMinus())
+   froth.assign(mix(froth,min(1.02,froth.mul(.79)),beach))
    // A lap against the stones is not seen from across the bay.
-   froth.mulAssign(sub(1,mul(.86,smoothstep(70,330,range))).mul(calm.oneMinus()))
+   froth.mulAssign(sub(1,mul(.86,smoothstep(70,330,range))).mul(inRiver.oneMinus()))
    // Nor does it lie in one white sheet, where only the coarse soundings know the beach.
    froth.mulAssign(sub(1,smoothstep(26,54,r).mul(clamp(sub(.85,mul(.5,energy)),.2,.85))))
    froth.addAssign(contact.mul(add(.13,mul(.08,flicker)).add(mul(.44,drive)).add(mul(.13,quayMask.r))))
@@ -545,6 +556,10 @@ export function lakeMaterial(u,quality,cast){
    const wash=chop.foam.mul(1.51).add(breaker.mul(.72),line.sub(.5).mul(.72))
    const white=wash.mul(cluster.mul(.94).add(.48),patch,seaPower.pow2(),inRiver.oneMinus(),frozen.oneMinus(),heightAt.mul(3).min(1.3)).toVar()
    const net=foamMap.sample(rows.mul(vec2(78/256,151/256)).sub(vec2(time.mul(10/256),0))).rgb.toVar()
+   // Where the wash drains into gravel the bubbles open up and the
+   // last centimetres of the sheet show the dark ground through them.
+   const fringe=smoothstep(-.04,.14,shore.add(slopeHeight.z,net.g.sub(.5).mul(.12),fine.r.sub(.5).mul(.09)))
+   foam.mulAssign(mix(1,smoothstep(.09,.67,max(net.r,net.g)).mul(.78).add(.19),beach))
    const thickness=white.saturate()
    const web=mix(max(net.r.mul(.83),net.g),max(net.b,net.r.mul(.72)),thickness)
    const fresh=smoothstep(.62,1.38,web.add(thickness.mul(.91))).mul(thickness.mul(.49).add(.51))
@@ -575,7 +590,7 @@ export function lakeMaterial(u,quality,cast){
    // drawn, so look through at that from the air instead of guessing.
    const unsounded=sub(1,smoothstep(.2,2.3,seen)).toVar()
    alpha.assign(mix(alpha,1,saturate(fresnel.mul(add(1,mul(2,unsounded))).add(cap).add(foam).add(storm.mul(.74,smoothstep(.04,.68,seen))).add(glitter).add(contact).add(smoothstep(mix(38,240,unsounded),mix(106,620,unsounded),range)))))
-   result.assign(vec4(colour,alpha))
+   result.assign(vec4(colour,alpha.mul(mix(1,fringe,beach))))
   })
   return result
  })
