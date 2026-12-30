@@ -49,8 +49,8 @@ export function goods({colour,normal,colourHi,normalHi,hiMask},{flame,vat,stain,
    const hideTint=mix(vec3(.13,.058,.024),vec3(.43,.255,.125),smoothstep(.01,.12,l.add(worn.sub(.5).mul(.05))))
    return colour.mul(hideTint,grain.mul(.24).add(.82),worn.mul(.42).add(.8))
   },
-  bump:({at,normal,uv})=>{
-   const q0=at.dFdx(),q1=at.dFdy(),s0=uv.dFdx(),s1=uv.dFdy()
+  bump:({relative,normal,uv})=>{
+   const q0=relative.dFdx(),q1=relative.dFdy(),s0=uv.dFdx(),s1=uv.dFdy()
    const a=q1.cross(normal),b=normal.cross(q0)
    const u=a.mul(s0.x).add(b.mul(s1.x)),v=a.mul(s0.y).add(b.mul(s1.y))
    const m=max(u.dot(u),v.dot(v))
