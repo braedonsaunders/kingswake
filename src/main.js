@@ -139,8 +139,8 @@ let hear=null
 // mended behind it, and an old page cannot read a new lake.
 for(const k of ['kwLake','kwLakes','kwToken','kwShared'])localStorage.removeItem(k)
 const born=fetch('/health',{cache:'no-store'}).then(r=>r.headers.get('x-kingswake'),()=>null)
-watchVersion(()=>{menuPage='stale';modal('New version of Kingswake',`<p>There is a new version of Kingswake. Reload the page to get it. Your progress is saved.</p>${btn('Reload page','back-now','action')}`)})
 let ws,view,serverError='',mouseDown=false,nextHit=0,guard=false,tab='Crafting',lastHUD=0,menuPage='',modalKey='',grab=false,ignoreLoss=0
+watchVersion(()=>{menuPage='stale';modal('New version of Kingswake',`<p>There is a new version of Kingswake. Reload the page to get it. Your progress is saved.</p>${btn('Reload page','back-now','action')}`)},()=>g.mending||menuPage==='lost')
 const save=()=>saveOptions(settings)
 // Flying is for looking round and for building. It is not part of the voyage, so
 // nobody meets it who has not asked for it.
