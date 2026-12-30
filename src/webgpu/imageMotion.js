@@ -5,8 +5,14 @@ import {If,Loop,Break,bool,uniform,uniformArray,vec2,vec3,vec4,positionGeometry 
 // where it stood last frame, so a ship under way or a passer-by keeps the
 // detail that builds up over time, just like the ground does.
 const carried=new Set(),most=9
+// A passenger can go away with the whole ship, still parented to its
+// deck. Motion history must not keep either alive, even on Low where
+// the resolve never visits this list.
+const forgotten=new FinalizationRegistry(c=>carried.delete(c))
 export function carry(object,x,y,z,low=0){
- carried.add({object,half:new T.Vector3(x,(y-low)/2,z),mid:(y+low)/2,was:new T.Matrix4(),seen:-1})
+ const c={ref:new WeakRef(object),half:new T.Vector3(x,(y-low)/2,z),mid:(y+low)/2,was:new T.Matrix4(),seen:-1}
+ carried.add(c)
+ forgotten.register(object,c)
  return object
 }
 // A crowd is too many for boxes. Whoever walks says where they are and how far
@@ -93,8 +99,8 @@ export function trackMotion(graph,renderer,u,clipNow,clipWas,eyeWas,low){
   round++
   near.length=0
   for(const c of carried){
-   const {object}=c
-   if(!object.parent){if(c.seen>=0&&round-c.seen>600)carried.delete(c);continue}
+   const object=c.ref.deref()
+   if(!object?.parent)continue
    let shown=object.visible
    for(let p=object.parent;shown&&p;p=p.parent){shown=p.visible;if(!p.parent)shown&&=p.isScene}
    if(!shown)continue
@@ -114,13 +120,13 @@ export function trackMotion(graph,renderer,u,clipNow,clipWas,eyeWas,low){
   // A hull holds its crew, so ask the small boxes first.
   first.length=n;for(let i=0;i<n;i++)first[i]=near[i];first.sort((a,b)=>a.half.x-b.half.x)
   for(let i=0;i<n;i++){
-   const {object,half,mid,was}=first[i]
+   const {ref,half,mid,was}=first[i]
    shift.makeTranslation(x,y,z)
-   box.copy(object.matrixWorld).invert().multiply(shift)
+   box.copy(ref.deref().matrixWorld).invert().multiply(shift)
    u.boxWas.array[i].multiplyMatrices(clipWas,scratch.makeTranslation(-eyeWas.x,-eyeWas.y,-eyeWas.z)).multiply(was).multiply(box)
    u.toBox.array[i].makeScale(1/half.x,1/half.y,1/half.z).multiply(scratch.makeTranslation(0,-mid,0)).multiply(box)
   }
-  for(const c of near)c.was.copy(c.object.matrixWorld)
+  for(const c of near)c.was.copy(c.ref.deref().matrixWorld)
   u.carriers.value=n
  }
  return (at,gone,hold)=>{
