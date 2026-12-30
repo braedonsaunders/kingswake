@@ -216,7 +216,7 @@ export function* streets(m,s,chart){
   const g=m.at(t.x,0,0)
   for(const [i,k] of t.plot.floors.entries()){
    const last=i===t.plot.floors.length-1
-   g.box(last||!i?'pave':'stone',last?0x9e8d7e:cap,0,-.5,k.z,t.w,k.y+.5+(last?.012:0),k.d)
+   g.box(last||!i?'pave':'granite',last?0x9e8d7e:cap,0,-.5,k.z,t.w,k.y+.5+(last?.012:0),k.d)
   }
   const row=s.streets.slice(23,26).find(r=>r.u>s.x+t.x)
   const A=x=>{
@@ -240,7 +240,7 @@ export function* streets(m,s,chart){
   const m0=m.at(t.x,0,t.plot.z-s.z)
   const steps=t.plot.floors
   for(const [j,k] of steps.entries()){
-   m0.box('stone',stone,0,k.y-1.42,k.z,k.w,1.32,k.d)
+   m0.box('granite',stone,0,k.y-1.42,k.z,k.w,1.32,k.d)
    m0.box('pave',cap,0,k.y-.1,k.z,k.w,.1,k.d)
    for(const side of sides)m0.box('stone',cap,(k.w/2-.085)*side,k.y-.33,k.z,.27,.53,k.d)
    if(j%7===0)yield
@@ -268,7 +268,7 @@ export function* streets(m,s,chart){
     if(j%9===0)yield
    }
    const mid=steps[steps.length>>1],x=(t.w/2+1.85)*side
-   m0.box('stone',stone,x,mid.y-2.3,mid.z,3.33,2.62,3.36)
+   m0.box('granite',stone,x,mid.y-2.3,mid.z,3.33,2.62,3.36)
    m0.box('stone',cap,x,mid.y+.32,mid.z,3.53,.18,3.53)
    tree(m0.at(x,mid.y+.5,mid.z),i+(side>0?1:0))
    const q=steps[1]
@@ -293,7 +293,7 @@ export function* streets(m,s,chart){
  const {x,north,south,steps}=s.city.bridge
  const f=m.at(x,0,(north+south)/2)
  for(const t of steps){
-  f.box('stone',stone,0,-.3,t.z,t.w,t.y+.3,t.d)
+  f.box('granite',0xb9aca1,0,-.3,t.z,t.w,t.y+.3,t.d)
   f.box('stone',cap,0,t.y-.22,t.z,t.w+.06,.22,t.d+.009)
  }
  for(const side of sides)for(const dir of sides){
