@@ -200,3 +200,19 @@ test('Lamp clusters keep the strongest lights in each volume and follow the eye'
  assert.equal(c.lights.length,0)
  assert.equal(a[offset],0)
 })
+
+test('Local shadow faces include detached walls, then follow an opened door and a removed wall',async()=>{
+ const {localFaces}=await import('../src/webgpu/lightBlockers.js')
+ const scene=new T.Scene(),eye=new T.Vector3(),door=new T.Mesh(new T.BoxGeometry(1,2,.2))
+ door.castShadow=true
+ const faces=localFaces({scene,towns:{pick:visit=>{if(door.visible)visit(door)}}})
+ faces.update(eye)
+ assert.equal(faces.count,36)
+ const v=faces.vertices[0]
+ door.position.x=2;door.updateMatrixWorld()
+ for(let i=0;i<12;i++)faces.update(eye)
+ assert.equal(faces.vertices[0],v+2)
+ door.visible=false
+ for(let i=0;i<12;i++)faces.update(eye)
+ assert.equal(faces.count,0)
+})
