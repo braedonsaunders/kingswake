@@ -443,8 +443,10 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
   // The viewport covers the whole target, so three omits setViewport.
   // Scale clip z instead to put the hands in the first 2% of device depth.
   if(held){m[10]*=HAND;m[14]*=HAND}
-  try{renderer.render(scene,eye)}
-  finally{eye.projectionMatrix.copy(projection);velocity.setProjectionMatrix(null)}
+  try{
+   if(!held)weather.drawClouds?.(renderer,eye,w,h)
+   renderer.render(scene,eye)
+  }finally{eye.projectionMatrix.copy(projection);velocity.setProjectionMatrix(null)}
  }
  graph.pass('world',{reads:[{name:'output',before:true},{name:'depth',before:true}],writes:low?['output','depth']:['output','velocity','depth'],budget:7,draw({read,write,frame}){
   if(weather.echo){

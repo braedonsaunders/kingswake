@@ -28,6 +28,44 @@ function shadeAt(u,{x:px,y:pz}){
  return smoothstep(sum/(25*255),threshold-.054,threshold+.118)*smoothstep(sun.y,.03,.3)
 }
 
+// The main eye can see millions of sky pixels. Shade the soft layers
+// once per few pixels and leave the small, bright features to the dome.
+// The lake's much smaller reflected view keeps the single-pass material.
+function cloudLayer(u,dome,quality){
+ const direct=dome.material
+ const scene=new T.Scene()
+ let target,detail,cloud
+ direct.addEventListener('dispose',()=>{
+  target?.dispose()
+  cloud?.dispose()
+  detail?.dispose()
+ })
+ return (renderer,eye,w,h)=>{
+  dome.material=direct
+  if(w<=1920||!dome.visible||u.submerged.value||u.storm.value>=.64)return
+  if(!target){
+   target=new T.RenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:false})
+   target.texture.name='Light through the clouds'
+   detail=skyMaterial(u,quality,{behind:target.texture})
+   cloud=skyMaterial(u,quality,{diffuse:true})
+   const sky=new T.Mesh(dome.geometry,cloud)
+   sky.frustumCulled=false
+   scene.add(sky)
+  }
+  target.setSize(Math.ceil(w/3),Math.ceil(h/3))
+  const previous=renderer.getRenderTarget(),buffers=renderer.getMRT()
+  try{
+   renderer.setMRT(null)
+   renderer.setRenderTarget(target)
+   renderer.render(scene,eye)
+   dome.material=detail
+  }finally{
+   renderer.setRenderTarget(previous)
+   renderer.setMRT(buffers)
+  }
+ }
+}
+
 export function weather(scene,quality,renderer){
  const u={
   turbulence:{value:vapour()},drift:{value:0},day:{value:1},sheltered:{value:false},gold:{value:0},
@@ -42,6 +80,7 @@ export function weather(scene,quality,renderer){
  dome.name='Open sky'
  dome.frustumCulled=false
  dome.renderOrder=90
+ if(quality==='high')u.drawClouds=cloudLayer(u,dome,quality)
  const key=new T.DirectionalLight(),fill=new T.HemisphereLight()
  key.castShadow=quality!=='low'
  key.shadow.bias=-.00019

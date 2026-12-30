@@ -1,5 +1,5 @@
 import {BackSide} from 'three/webgpu'
-import {cameraPosition,cameraViewMatrix,cameraProjectionMatrix,positionGeometry,screenCoordinate,screenSize,Fn,max,distance,dot,exp,smoothstep,add,mul,mix,vec3,sub,float,vec2,varyingProperty,varying,mat3,min,If,sqrt,vec4,sin,Loop,pow,abs,div,floor,fract,select,Continue,normalize,cos,cross,clamp,length,degrees,acos,atan} from 'three/tsl'
+import {cameraPosition,cameraViewMatrix,cameraProjectionMatrix,positionGeometry,screenUV,texture,screenCoordinate,screenSize,Fn,max,distance,dot,exp,smoothstep,add,mul,mix,vec3,sub,float,vec2,varyingProperty,varying,mat3,min,If,sqrt,vec4,sin,Loop,pow,abs,div,floor,fract,select,Continue,normalize,cos,cross,clamp,length,degrees,acos,atan} from 'three/tsl'
 import {inputs,painted} from './water.js'
 import {projectCloud as cloudPoint} from '../cloudShade.js'
 
@@ -72,7 +72,9 @@ export function skyLight(u,auroraSteps=5){
  return {boreal,vault,weatherAt,densityFloor,cloudLight,cloudShade,stormLight}
 }
 
-export function skyMaterial(u,quality){
+// On large displays the diffuse layers go to a smaller target. Its
+// alpha carries the visible fraction of the sky behind the clouds.
+export function skyMaterial(u,quality,{diffuse=false,behind}={}){
  const steps=quality==='low'?4:quality==='high'?8:6,auroraSteps=quality==='low'?7:quality==='high'?22:15
  const {boreal,vault,weatherAt,densityFloor,cloudLight,cloudShade,stormLight}=skyLight(u,auroraSteps)
  const {sunDir,moonDir,lightDir,day,gold,storm,flash,strike,cloudiness,turbulence,aurora,drift,meteors,bankDrift,shear,haze,air,clouds,radiance,rain,bow,submerged}=inputs(u,'sunDir moonDir lightDir day gold storm flash strike cloudiness turbulence aurora drift meteors bankDrift shear haze air clouds radiance rain bow submerged')
@@ -94,19 +96,27 @@ export function skyMaterial(u,quality){
   const clip=cameraProjectionMatrix.mul(vec4(eye,1)).toVar()
   return clip.xyww
  })
- const borealis=Fn(([d])=>{
+ function galaxy(d){
   const st=d.xz.div(add(1,d.y)).toVar()
   const dust=turbulence.sample(st.mul(.92)).toVar()
   const belt=abs(dot(d,vec3(.36,.21,-.91)).add(mul(.12,dust.r.sub(.5)))).toVar()
   const stars=sub(1,smoothstep(0,.26,belt)).toVar()
-  const sky=vec3(.012,.021,.037).mul(stars,stars).mul(dust.g).toVar()
+  return {st,dust,stars}
+ }
+ const starField=Fn(([d])=>{
+  const {st,dust,stars}=galaxy(d)
   const grid=st.mul(164).toVar(),cell=floor(grid).toVar()
   const h=turbulence.sample(cell.add(.5).div(256)).bias(-6).a.toVar()
   const offset=add(.16,mul(.68,fract(vec2(97.17,52.66).mul(h)))).toVar()
   const uv=fract(grid).sub(offset).toVar()
   const bright=smoothstep(sub(.9,mul(.09,stars)),1,h).toVar()
   const core=exp(dot(uv,uv).negate().mul(mix(156,51,bright))).toVar()
-  sky.addAssign(mix(vec3(.94,.72,.49),vec3(.53,.76,1),dust.g).mul(bright,bright).mul(core))
+  const sky=mix(vec3(.94,.72,.49),vec3(.53,.76,1),dust.g).mul(bright,bright,core)
+  return sky.mul(smoothstep(.02,.33,d.y))
+ })
+ const borealis=Fn(([d])=>{
+  const {dust,stars}=galaxy(d)
+  const sky=vec3(.012,.021,.037).mul(stars,stars).mul(dust.g).toVar()
   const axis=vec2(d.x.div(add(.82,d.y)),fract(drift.div(2400)).add(mul(.21,d.y))).toVar()
   const fold=turbulence.sample(axis.mul(vec2(.58,1))).toVar()
   const y=d.y.sub(.16).sub(mul(.28,fold.r)).sub(mul(.051,fold.g)).toVar()
@@ -154,9 +164,10 @@ export function skyMaterial(u,quality){
   uv.addAssign(farBank.mul(vec2(.498,.265)))
   // Fixed LOD avoids the azimuth derivative spike at +/- pi.
   const broad=turbulence.sample(vec2(turn.mul(2).add(bankDrift.x),add(.534,mul(.256,up)).add(mul(.26,farBank)))).level(0).toVar()
-  const cells=turbulence.sample(uv).level(0).toVar()
-  const fold=turbulence.sample(uv.mul(3).add(mul(.024,cells.bg)).add(shear)).level(.63).toVar()
-  const rag=turbulence.sample(uv.mul(9).add(mul(.017,fold.gb))).level(1.67).toVar()
+  const lod=mix(.58,1.32,farBank)
+  const cells=turbulence.sample(uv).level(lod).toVar()
+  const fold=turbulence.sample(uv.mul(3).add(mul(.024,cells.bg)).add(shear)).level(lod.add(.84)).toVar()
+  const rag=turbulence.sample(uv.mul(9).add(mul(.017,fold.gb))).level(lod.add(1.65)).toVar()
   const height=mix(.162,.073,farBank).toVar()
   const floorY=height.mul(sub(.51,mul(.34,weather)).add(mul(.12,cells.g.sub(.5))).add(mul(.23,broad.g.sub(.5)))).toVar()
   const y=up.sub(floorY).div(height).toVar()
@@ -166,7 +177,7 @@ export function skyMaterial(u,quality){
   const alpha=smoothstep(-.063,.187,density).mul(smoothstep(-.114,.093,y.add(mul(.19,puff)))).toVar()
   // Backlit silver shoulders and blue undersides receding into haze.
   const sunFace=dot(lightDir.xz,vec2(d.z.negate(),d.x)).toVar()
-  const block=turbulence.sample(uv.add(vec2(mul(.014,sunFace),.018))).level(0).r.toVar()
+  const block=turbulence.sample(uv.add(vec2(mul(.014,sunFace),.018))).level(lod).r.toVar()
   const light=clamp(add(.34,mul(.72,y)).add(mul(2.4,cells.r.sub(block))).add(mul(.57,fold.g.sub(.5))).sub(mul(.57,density)),0,1).toVar()
   const rim=sub(1,smoothstep(-.035,.31,density)).toVar()
   const tint=mix(cloudShade(),cloudLight(gold.mul(add(.52,mul(.48,glare)))),light.mul(light)).toVar()
@@ -203,7 +214,7 @@ export function skyMaterial(u,quality){
   return spill
  })
  function upperSky(d,up,uv,p,shapes,ceiling){
-  const solar=distance(d,sunDir).toVar(),lunar=distance(d,moonDir).toVar()
+  const solar=distance(d,sunDir).toVar()
   const lit=dot(sunDir,moonDir).oneMinus().mul(.5).clamp()
   const glare=pow(max(0,dot(d,lightDir)),9).mul(mix(lit,1,day)).toVar()
   const heat=gold.mul(add(.44,mul(.56,glare))).toVar()
@@ -265,9 +276,26 @@ export function skyMaterial(u,quality){
    const radius=length(sunOffset.xy).div(sunOffset.z).toVar()
    solar.assign(mix(radius,solar,smoothstep(.13,.55,solar)))
   })
-  const pin=sub(1,smoothstep(.019,.022,solar)).toVar()
   result.addAssign(radiance.mul(add(.064,mul(.94,clear))).mul(sunup).mul(mul(.85,exp(solar.negate().mul(18))).add(mul(1.99,exp(solar.negate().mul(47))))))
-  result.addAssign(vec3(16,10,5).mul(pin,sunup).mul(add(.025,mul(.975,clear))).mul(ceiling.oneMinus()))
+  const mist=exp(up.negate().mul(sub(39,mul(21,haze)))).mul(sub(.85,mul(.63,glare))).toVar()
+  const fog=clamp(mist.add(haze.mul(.43)),0,1)
+  const visible=sunDir.y.greaterThan(-.069).select(clear.mul(.975).add(.025).mul(ceiling.oneMinus()),clear)
+  return vec4(mix(result,air,fog),visible.mul(fog.oneMinus()))
+ }
+ // The stellar cores and both limbs remain at the resolution of the
+ // main camera, even where a bank crosses the disc.
+ function details(d,sky){
+  const clear=sky.a,lit=dot(sunDir,moonDir).oneMinus().mul(.5).clamp()
+  const result=sky.rgb.toVar(),lunar=distance(d,moonDir).toVar()
+  If(day.lessThan(.99).and(d.y.greaterThan(.02)).and(clear.greaterThan(0)),()=>{
+   result.addAssign(starField(d).mul(clear,day.oneMinus(),day.oneMinus()))
+  })
+  If(sunOffset.z.greaterThan(.001).and(sunDir.y.greaterThan(-.069)),()=>{
+   const solar=length(sunOffset.xy).div(sunOffset.z)
+   const sunup=smoothstep(-.069,.061,sunDir.y)
+   const pin=sub(1,smoothstep(.019,.022,solar))
+   result.addAssign(vec3(16,10,5).mul(pin,sunup,clear))
+  })
   If(lunar.lessThan(.22).and(moonDir.y.greaterThan(-.03)),()=>{
    const east=normalize(cross(moonDir,vec3(0,1,0))).toVar()
    const st=vec2(dot(d,east),dot(d,cross(east,moonDir))).mul(35).toVar()
@@ -281,8 +309,7 @@ export function skyMaterial(u,quality){
    const moon=vec3(1.03,1.48,2.05).mul(phase).mul(add(.73,mul(.43,rock.g)).sub(mul(.54,maria))).toVar()
    result.addAssign(moon.mul(sub(1,smoothstep(.027,.029,lunar))).add(vec3(.21,.43,.86).mul(lit,exp(lunar.negate().mul(23)))).mul(clear))
   })
-  const mist=exp(up.negate().mul(sub(39,mul(21,haze)))).mul(sub(.85,mul(.63,glare))).toVar()
-  return mix(result,air,clamp(mist.add(haze.mul(.43)),0,1))
+  return vec4(result,1)
  }
  const skyColour=Fn(([d])=>{
   const up=max(0,d.y).toVar()
@@ -294,9 +321,9 @@ export function skyMaterial(u,quality){
   const az=d.xz.div(max(length(d.xz),.001)).toVar()
   const approaching=weatherAt(az.mul(1.39)).toVar()
   const bank=max(ceiling,approaching.mul(smoothstep(.09,.58,up).oneMinus())).toVar()
-  const result=vec3(0).toVar()
+  const upper=vec4(0).toVar()
   // The low deck hides the sun, stars and high clouds completely.
-  If(bank.lessThan(1),()=>{result.assign(upperSky(d,up,uv,p,shapes,ceiling))})
+  If(bank.lessThan(1),()=>{upper.assign(upperSky(d,up,uv,p,shapes,ceiling))})
   const fall=az.mul(.38).add(clouds,vec2(.083,-.06).mul(up)).toVar()
   const sheet=turbulence.sample(fall).level(1.6).toVar()
   // The green channel erodes the tops of sunlit clouds. Under the
@@ -313,17 +340,18 @@ export function skyMaterial(u,quality){
   const streaks=shaft.mul(smoothstep(.016,.18,up).oneMinus(),approaching).toVar()
   const gap=air.mul(vec3(1.1,1.07,.98),streaks.mul(-.54).add(1))
   const shelfLight=mix(gap,baseLight,lid).add(vec3(.25,.33,.57).mul(flash))
-  result.assign(mix(result,shelfLight,bank))
+  const result=mix(upper.rgb,shelfLight,bank).toVar()
   If(bow.greaterThan(.004),()=>{
    result.addAssign(rainbow(d).mul(radiance.mul(.2).add(air.mul(.16))).mul(bow).mul(add(.5,mul(.7,sheet.r))))
   })
   If(flash.greaterThan(.0004),()=>{
    result.addAssign(lightning(d,sheet.g).mul(smoothstep(0,.035,up)))
   })
-  return result
+  return vec4(result,upper.a.mul(bank.oneMinus()))
  })
 
- const m=painted('Nipissing • lake effect sky',{side:BackSide,depthWrite:false})
+ const map=behind?texture(behind,screenUV):null
+ const m=painted(map?'Sun, moon and stars':'Nipissing • lake effect sky',{side:BackSide,depthWrite:false})
  m.uniforms=u
  m.vertexNode=skyVertex()
  m.outputNode=Fn(()=>{
@@ -331,9 +359,9 @@ export function skyMaterial(u,quality){
   // From above, lower the foot of the sky to the distant shoreline.
   const dip=cameraPosition.y.sub(30).max(0).div(34000).min(.3)
   If(d.y.lessThan(.6),()=>{d.assign(normalize(vec3(d.x,d.y.add(dip).mul(.6).div(dip.add(.6)),d.z)))})
-  const colour=vec3(air).toVar()
-  If(submerged.lessThanEqual(.5).and(d.y.greaterThanEqual(-.007)),()=>{colour.assign(skyColour(d))})
-  return vec4(colour,1)
+  const colour=vec4(air,0).toVar()
+  If(submerged.lessThanEqual(.5).and(d.y.greaterThanEqual(-.007)),()=>{colour.assign(map||skyColour(d))})
+  return diffuse?colour:details(d,colour)
  })()
  return m
 }
