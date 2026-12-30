@@ -45,11 +45,16 @@ function rig(u){
 export function sternWake(u,trails){
  const reflect=rig(u)
  const hull=new T.Vector4(),size=new T.Vector2(5.5,1.575),into=new T.Matrix4(),offset=new T.Vector3()
- Object.assign(u,{ship:{value:hull},size:{value:size},drive:{value:0},hollow:{value:0},intoBoat:{value:into}})
+ const cut=new T.Vector3()
+ Object.assign(u,{ship:{value:hull},size:{value:size},drive:{value:0},hollow:{value:0},intoBoat:{value:into},deckCut:{value:cut}})
  return function update(t,camera,h,vessel){
   const skiff=h.oars?.skiff,aboard=!h.ashore&&!h.oars&&!h.gone&&h.aboardRoot
   u.hollow.value=skiff&&!h.oars.floats?1:aboard?2:0
-  if(aboard)into.makeRotationFromQuaternion(aboard.quaternion).setPosition(offset.subVectors(aboard.position,camera.position)).invert()
+  if(aboard){
+   const spec=hulls[vessel.hull],c=spec.cut
+   cut.set(c?.bow??2.12,c?.bluff??.71,c?.tail??(spec.tall?.27:.38))
+   into.makeRotationFromQuaternion(aboard.quaternion).setPosition(offset.subVectors(aboard.position,camera.position)).invert()
+  }
   if(h.oars)h={...h,...h.oars,ashore:false,yard:false}
   if(skiff){
    into.makeRotationFromQuaternion(skiff.quaternion).setPosition(offset.subVectors(skiff.position,camera.position)).invert()
