@@ -526,7 +526,7 @@ export function lakeMaterial(u,quality,cast){
    const lee=dot(slopeHeight.xy,wind)
    const breaker=smoothstep(.23,.64,rise.add(slopeHeight.z.mul(.23),lee.mul(-.56)))
    const beach=smoothstep(1.4,2.1,shore).oneMinus().mul(smoothstep(20,38,r).oneMinus(),inRiver.oneMinus(),frozen.oneMinus())
-   const foam=float(0).toVar()
+   const foam=float(0).toVar(),sheet=float(0).toVar()
    If(shore.lessThan(2.1).or(contact.greaterThan(0)).or(blow.greaterThan(0)).or(chutes.element(0).w.greaterThan(0)),()=>{
     const lap=sin(mul(7,shore).add(time.mul(PI2,102 / 256)).add(cells.r.mul(1.3))).toVar()
     const tide=shore.add(clamp(slopeHeight.z,-.17,.17)).sub(mul(.036,lap)).add(mul(.19,cells.r.sub(.5))).add(mul(.14,fine.g.sub(.5))).toVar()
@@ -552,6 +552,7 @@ export function lakeMaterial(u,quality,cast){
      froth.addAssign(torn.mul(.95).mul(smoothstep(.36,.68,cells.r.mul(.5).add(eddy.g.mul(.5)).add(mul(.1,sin(time.mul(PI2,166 / 256).add(cells.b.mul(9))))))))
     })
     froth.addAssign(blast.x.add(trail.r.mul(.98)).add(trail.g.mul(.73)).add(bow.x.mul(1.18)))
+    sheet.assign(froth.mul(frozen.oneMinus()).saturate())
     foam.assign(suds(uv.add(slope.mul(.5)),time.mul(vec2(.00390625,-.0078125)),froth.mul(add(.52,mul(.3,eddy.b)).add(mul(.26,cells.r)))).mul(add(.44,mul(.56,smoothstep(.15,.85,froth)))).mul(sub(1,mul(.86,frozen))))
    })
    // The bubbles stretch downwind. An old streak wears into holes
@@ -571,8 +572,24 @@ export function lakeMaterial(u,quality,cast){
    const web=mix(max(net.r.mul(.83),net.g),max(net.b,net.r.mul(.72)),thickness)
    const fresh=smoothstep(.62,1.38,web.add(thickness.mul(.91))).mul(thickness.mul(.49).add(.51))
    const cap=fresh.mul(smoothstep(.015,.19,white),smoothstep(42,380,range).mul(.71).oneMinus()).toVar()
+   // Within a few steps distinguish the bubbles from the gaps between
+   // clumps. Two sizes drift apart, leaving holes only in a thinning edge.
+   const close=smoothstep(2.8,6,range).oneMinus()
+   const fleck=float(1).toVar()
+   If(range.lessThan(6).and(max(sheet,white).greaterThan(0)),()=>{
+    const small=foamMap.sample(rows.mul(vec2(2,2.5)).sub(vec2(time.mul(49/256),0))).rgb.toVar()
+    const tiny=foamMap.sample(rows.yx.mul(vec2(-4,4.5)).sub(vec2(0,time.mul(138/256)))).rgb.toVar()
+    const bead=small.r.mul(.55).add(tiny.r.mul(.36),tiny.g.mul(.28),small.b.mul(.31))
+    const grains=bead.add(net.b.mul(.21),fine.g.mul(.29)).toVar()
+    const froth=d=>smoothstep(.42,1.04,grains.add(d.mul(.8))).mul(smoothstep(.02,.92,d).mul(.76).add(.24),smoothstep(0,.15,d))
+    foam.assign(mix(foam,froth(sheet),close))
+    cap.assign(mix(cap,froth(thickness),close))
+    fleck.assign(mix(1,bead.mul(.53).add(.76),close))
+    const shade=max(sheet,thickness).mul(close,sunlit.mul(.11).add(.12))
+    colour.mulAssign(shade.oneMinus())
+   })
    const spray=mix(vec3(.19,.28,.22),vec3(.68,.76,.72),fresh)
-    .mul(vec3(day.mul(.35).add(.035)).add(radiance.mul(sunlit,.21)),net.r.mul(.32).add(.83))
+    .mul(vec3(day.mul(.35).add(.035)).add(radiance.mul(sunlit,.21)),mix(net.r.mul(.32).add(.83),fleck,close))
    colour.assign(mix(colour,spray,cap))
    If(foam.greaterThan(0).or(trail.r.greaterThan(0)),()=>{
     // Broken bubbles keep the water behind a hull milky for a while.
@@ -585,7 +602,7 @@ export function lakeMaterial(u,quality,cast){
     bubbles.mulAssign(sub(1,heap.mul(sub(.3,mul(.52,fine.g.mul(.65).add(cells.g.mul(.35)))))))
     // Thin froth lets the water through and is greyer than a heap of it.
     bubbles.mulAssign(add(.62,mul(.46,smoothstep(.12,.82,foam)).mul(add(.72,mul(.42,fine.g)))))
-    colour.assign(mix(colour,bubbles,saturate(foam)))
+    colour.assign(mix(colour,bubbles.mul(fleck),saturate(foam)))
    })
    colour.assign(mix(vec3(.004,.026,.031).add(colour.mul(.077)),colour,exposed))
    If(r.lessThan(110),()=>{
