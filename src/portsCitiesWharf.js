@@ -199,6 +199,9 @@ export function* garden(m,t,i){
   const x=side*w/2
   m.box('stone',0x897f73,x,-7,0,1.08,7,d+.65)
   m.box('moss',0x978d78,x,-.15,0,1.13,.23,d+.85)
+  const base=x+side*.79
+  m.box('stone',0x7d7164,base,-7,0,.84,6.39,d+.77)
+  m.box('moss',0x887c61,base,-.61,0,.91,.16,d+.83)
  }
  // The survey triangles outside the plot slope away under this apron.
  // Project the ashlar beyond them, all the way down to the lower quay.

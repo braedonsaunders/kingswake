@@ -4,7 +4,7 @@
 import {siteById,markAt} from './sites.js'
 import {available} from './wonders.js'
 
-const {hypot,ceil,max,min,sin,cos,atan2,floor,PI}=Math
+const {hypot,ceil,max,min,sin,cos,atan2,floor,abs,PI}=Math
 export const MAX_PAIR_WAIT=10
 
 // Shared geometry and smooth extrapolation for the High Trestle pump handcar.
@@ -141,6 +141,66 @@ export function cecilTubPos(heat,time,to){
  }
 }
 
+
+// Shared geometry and 3-minute descent trajectory for the Manitou Shoal diving bell.
+// Role 0 rides dry inside the patinated copper bell looking out the brass viewing windows;
+// Role 1 works the twin-flywheel brass air pump on deck (or Captain Arthur Bell solos the pump).
+export const DIVE_BELL_X=1.0
+export const DIVE_BELL_Z=10.6
+export const DIVE_PUMP_X=-1.8
+export const DIVE_PUMP_Z=6.8
+export const DIVE_REST_Y=1.55
+export const DIVE_MAX_DEPTH=12.6
+export const DIVE_SECS=180
+
+export function divePos(st,time){
+ if(!st||!(st.until>time)){
+  return {
+   active:false,drop:0,bellY:DIVE_REST_Y,air:1,flywheel:0,
+   bubbles:0,phase:'rest',remaining:0,paired:false,
+   found:false,depthFrac:0,touchdown:false
+  }
+ }
+ const t=time??st.at??0
+ const start=st.start??st.at??t
+ const total=max(12,(st.until-start)||DIVE_SECS)
+ const age=max(0,t-start)
+ const rem=max(0,st.until-t)
+ const dt=min(1.5,max(0,t-(st.at??t)))
+ // Smoothly approach server target depth, rising cleanly during the final 16 s or on haul.
+ const downTime=18,upTime=16
+ const target=st.haul?0:(rem<upTime?DIVE_MAX_DEPTH*(rem/upTime):age<downTime?DIVE_MAX_DEPTH*(age/downTime):DIVE_MAX_DEPTH*min(1,max(.38,(st.air??.8)/.55)))
+ const cur=st.depth??0
+ const rate=target>=cur?.72:.95
+ const drop=min(DIVE_MAX_DEPTH,max(0,cur+(target-cur)*min(1,dt*rate/(abs(target-cur)||1))))
+ const bellY=DIVE_REST_Y-drop
+ const phase=st.haul||rem<upTime?'rising':drop<DIVE_MAX_DEPTH-.9&&age<downTime+6?'lowering':'bottom'
+ const air=min(1,max(0,(st.air??.85)-dt*(st.paired?.014:0)))
+ const flywheel=(st.pump||0)*1.9+(st.solo?age*2.6:age*.9)
+ const bubbles=bellY<.25?min(1,.45+(st.paired?.45:.25)+(air>.5?.2:0)):0
+ const depthFrac=min(1,max(0,drop/DIVE_MAX_DEPTH))
+ const touchdown=drop>=DIVE_MAX_DEPTH-1.5
+ return {
+  active:true,drop,bellY,air,flywheel,bubbles,phase,
+  remaining:ceil(rem),paired:!!st.paired,
+  found:!!st.found,depthFrac,touchdown
+ }
+}
+
+export function diveRiderLocal(st,time,role=0){
+ const d=divePos(st,time)
+ if(role===0){
+  return {
+   x:DIVE_BELL_X,y:d.bellY+.08,z:DIVE_BELL_Z,eyeY:d.bellY+.94,
+   insideBell:true,drop:d.drop,air:d.air,remaining:d.remaining,phase:d.phase
+  }
+ }
+ return {
+  x:DIVE_PUMP_X,y:0,z:DIVE_PUMP_Z+.92,eyeY:1.58,
+  insideBell:false,drop:d.drop,air:d.air,remaining:d.remaining,phase:d.phase,flywheel:d.flywheel
+ }
+}
+
 export function pairConfig(site,mark){
  const p=mark?.doing?.pair
  if(!p)return null
@@ -155,7 +215,16 @@ export function pairConfig(site,mark){
   solo:p.solo||('Go with '+(p.residentName||'the keeper')),
   secs:p.secs??24,
   beat:p.beat||0,
-  water:!!p.water
+  water:!!p.water,
+  stateKey:p.stateKey||p.kind||'work',
+  sound:p.sound||'creak',
+  waitMsg:p.waitMsg||null,
+  hostMsg:p.hostMsg||null,
+  guestMsg:p.guestMsg||null,
+  soloMsg:p.soloMsg||null,
+  tale:p.tale||null,
+  good:p.good||null,
+  bonusLine:p.bonusLine||''
  }
 }
 

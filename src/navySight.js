@@ -162,21 +162,29 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
   // A close rival can have its masthead above the camera. Keep its
   // name and health below the compass, on the bearing of the hull.
   const lift=extra?15:0
-  p.y=Math.max(p.y,(Math.abs(p.x-mid)<scale+inset?96:110)+lift)
+  const floor=Math.abs(p.x-mid)<scale+inset?(focus.course?.length?136:116):110
+  p.y=Math.max(p.y,floor+lift)
   // A plate is the name and the bar under it. A move for one neighbour
   // can cross another plate, so every free row is tried.
-  const start=p.y-lift,step=extra?54:35
+  const start=p.y-lift,step=36
   let up
-  for(let i=0;i<=plates.length*2+2;i++){
-   const y=start+Math.ceil(i/2)*(i%2?-step:step)
-   if(y<96||y>h-25)continue
-   if(plates.some(r=>Math.abs(r.x-p.x)<r.w+inset&&y-r.y<34+(r.below||0)&&r.y-y<step))continue
-   up=y;break
+  // If several ships are on one bearing, try a second column before
+  // putting their names down among the sails.
+  const free=(x,y)=>x>=inset&&x<=w-inset&&y>=floor&&y<=h-25&&!plates.some(r=>Math.abs(r.x-x)<r.w+inset&&Math.abs(y-r.y)<step)
+  const mast=p.x
+  if(extra)for(const dx of [0,2*inset+10,-2*inset-10]){
+   for(let y=start;y>=floor;y-=step)if(free(mast+dx,y)){p.x=mast+dx;up=y;break}
+   if(up!==undefined)break
   }
-  if(q===hunter)game.hunterInView={id:q.id,at:game.clock}
+  if(up===undefined)for(let i=0;i<=plates.length*2+2;i++){
+   const y=start+Math.ceil(i/2)*(i%2?-step:step)
+   if(free(mast,y)){up=y;break}
+  }
   if(up===undefined)return diamond(p.x,p.y,col)
-  plates.push({x:p.x,y:up,w:inset,below:extra?20:0})
-  if(up<start-8)line(p.x,up+lift+6,p.x,p.y-8,col,1)
+  if(q===hunter)game.hunterInView={id:q.id,at:game.clock}
+  plates.push({x:p.x,y:up,w:inset})
+  if(p.x!==mast)line(mast,p.y,p.x+Math.sign(mast-p.x)*50,up,col,1)
+  else if(up<start-8)line(p.x,up+lift+6,p.x,p.y-8,col,1)
   else if(up>start+8)line(p.x,p.y+8,p.x,up-24,col,1)
   if(!extra)diamond(p.x,p.y,col)
   label(text,p.x,up-12,col,17)

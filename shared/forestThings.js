@@ -31,13 +31,38 @@ export function talus(chart,ci,cj,q){
  }
  return out
 }
-// A fall of jointed stone just above the water, under a high face. Project
-// one point per plot onto the shore, then lay the two halves along it.
+// A height map cannot fold back under a lip. Bed the split ends of
+// the upper layers in the surveyed face, clear of the landing below.
+function shelves(a,i,j,x,z,d){
+ if(d>17||rng(i,j,165)>.76||!a.surveyAt?.(x,z)||a.water(x,z))return
+ const y=a.height(x,z)
+ if(y<3.6||y>30||a.treeFree?.(x,z))return
+ const dx=a.height(x+1,z)-a.height(x-1,z),dz=a.height(x,z+1)-a.height(x,z-1),l=hypot(dx,dz)
+ if(l<2.14||shoreKind(a.country,x,z)>1||reserved(a,x,z,5))return
+ const nx=dx/l,nz=dz/l,ang=Math.atan2(nx,nz),out=[]
+ const width=3.35+1.95*rng(i,j,170),pitch=.24*(rng(i,j,171)-.5)
+ for(let k=0;k<3;k++){
+  const t=rng(i,j,174+k),u=k===0?0:k===1?-1.6:1.25,v=k===0?0:(t-.5)*width
+  const X=x+nx*u+nz*v,Z=z+nz*u-nx*v,h=a.height(X,Z)
+  const sy=.66+t*.74,sz=.93+t*.48
+  if(h<3.2+sy||h-a.height(X-nx*2,Z-nz*2)<1.9||a.height(X+nx,Z+nz)<h+.6)continue
+  out.push({x:X+.47*nx,y:h-sy*.16,z:Z+.47*nz,ang:ang+pitch,sx:width*(k?.58+t*.29:1),sy,sz,tilt:pitch,lip:true})
+ }
+ return out
+}
 export function fall(chart,i,j){
  const a=chart.source||chart,c=a.country
- if(!c?.lakeEdge||rng(i,j,151)>.66)return
+ if(!c?.lakeEdge)return
  const x=(i+.5)*SPAN,z=(j+.5)*SPAN,d=c.lakeEdge(x,z)
- if(d>5||d<.2)return
+ const ledges=shelves(a,i,j,x,z,d),blocks=foot(a,i,j,x,z,d)
+ if(!ledges?.length)return blocks
+ return blocks?.length?ledges.concat(blocks):ledges
+}
+// A fall of jointed stone just above the water, under a high face. Project
+// one point per plot onto the shore, then lay the two halves along it.
+function foot(a,i,j,x,z,d){
+ const c=a.country
+ if(d>5||d<.2||rng(i,j,151)>.66)return
  const dx=c.lakeEdge(x+.2,z)-c.lakeEdge(x-.2,z),dz=c.lakeEdge(x,z+.2)-c.lakeEdge(x,z-.2)
  const l=Math.hypot(dx,dz)
  if(l<.33)return

@@ -10,6 +10,7 @@ import './farWest.js'
 import './west.js'
 import './middle.js'
 import './east.js'
+import {distantOpenLake} from './openLake.js'
 import {register as farEast} from './farEast.js'
 import {straw} from '../farmYard.js'
 import {drawBuilding,distantBuilding} from './buildings.js'
@@ -26,6 +27,7 @@ farEast(registerProp)
 // Cheap distant stand-in for a whole settlement (drawn into one Mason -> <= 3 draws).
 export function distantSettle(b,s){
  distantWonders(b,s)
+ distantOpenLake(b,s)
  const place=s.settle
  for(const bldg of place.buildings||[]){
   distantBuilding(b,bldg,bldg._y??bldg.y??0,place)

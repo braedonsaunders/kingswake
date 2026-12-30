@@ -59,6 +59,7 @@ import {role as portRole} from '../shared/market.js'
 import {buildingNeeds} from '../shared/checklists.js'
 import {survey as resourceSurvey} from './resourceChart.js'
 import {placeAt} from '../shared/gazetteer.js'
+import {receiveEarth} from '../shared/earthArchive.js'
 import {icon} from './icons.js'
 import {Sound} from './audio.js'
 import {warmStone} from './wildStone.js'
@@ -1636,6 +1637,7 @@ async function start(){
    history.replaceState(null,'',location.pathname)
    const mine=await born;if(mine&&mine!==m.release)return comeBack()
    g.earth=m.earth||[]
+   receiveEarth(g.earth,m.earthPage)
    g.w=m.w;retire(g.w.province?.wayGone||[]);g.players=m.players;g.p={...m.players.find(p=>p.id===m.id),...m.lore};initKit(g.p);hydratePlayerJobs(g.p.jobs);localStorage.kwName=g.p.name
    g.hearths=m.hearths||{}
    g.company.recall(m.said)
@@ -1731,8 +1733,9 @@ async function start(){
   if(m.type==='boarders')g.boarders.event(m)
   if(m.type==='tune'&&m.id===g.p.id)note('♪  '+tunes[m.n].name)
   if(m.type==='adrift'||m.type==='fished'||m.type==='map'||m.type==='hoard')g.drift?.event(m)
-  if(m.type==='earth'&&m.index===g.earth.length+1){
-   g.earth.push(m.e);ocean?.chart.apply(m.e)
+  if(m.type==='earthPage')receiveEarth(g.earth,m,g.shore)
+  if(m.type==='earth'&&m.index>g.earth.length){
+   g.earth[m.index-1]=m.e;g.shore?.apply(m.e,m.index-1)
    if(g.walker&&m.id!==g.p.id)sound.near(m.e.fill?'bank':'dig',m.e,g.walker)
   }
   if(m.type==='shoreHit'&&m.id&&m.id!==g.p.id&&!(g.clock-g.swings[m.id]<.3))g.swings[m.id]=g.clock
@@ -1790,7 +1793,9 @@ async function pickUp(){
 const sealed=o=>{if(o&&typeof o==='object'&&!Object.isFrozen(o)){Object.freeze(o);Object.values(o).forEach(sealed)}}
 async function welcomeBack(m){
  // Somebody dug while we were away, or this is not who we were: start afresh.
- if(m.id!==g.p.id||m.release!==g.release||(m.earth||[]).length!==g.earth.length)return comeBack()
+ if(m.id!==g.p.id||m.release!==g.release||(m.earthPage?.count??m.earth?.length??0)!==g.earth.length)return comeBack()
+ if(m.earthPage){g.earth=[];receiveEarth(g.earth,m.earthPage,g.shore)}
+ else if(m.earth){g.earth=m.earth;g.shore?.replay(g.earth)}
  if(soar.on)soar.leave()
  const q={...m.players.find(p=>p.id===m.id),...m.lore}
  for(const k in g.p)if(!(k in q))delete g.p[k]
