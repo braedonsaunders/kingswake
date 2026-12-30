@@ -217,7 +217,7 @@ function district(s,scene,chart,palette,stage,quality){
 
 // Council and market keep different hours from the quay. The actor
 // handles go back to the same pool as the people in the harbour towns.
-function assembly(s,site,throng,chart,eye,time){
+function assembly(s,site,throng,chart,eye,time,steam){
  const hour=hourOf(time),night=hour>1480||hour<0,used=new Set()
  const place=(i,p,a,as,clip,held)=>{
   if(range(eye,p)>66)return
@@ -229,7 +229,7 @@ function assembly(s,site,throng,chart,eye,time){
   used.add(i)
   person.put(p.x,p.y,p.z,a,clip,time+i*.63,held)
  }
- if(s.house)dockShift(s,night,time,place)
+ if(s.house&&(range(eye,s.house)<88||range(eye,s.end)<104))dockShift(s,night,time,place,steam)
  for(const b of site.civic)if(range(eye,b)<48){
   const k=b.landmark
   if(night&&k!=='hotel'&&k!=='theatre')continue
@@ -288,7 +288,7 @@ export function makeCities(scene,chart,palette,throng,stage,quality){
    }
    if(!site){site=district(s,scene,chart,palette,stage,quality);live.set(s,site)}
    const visible=site.update(eye,target,jobs,!!owner,g.w?.time??g.clock)
-   if(visible&&d<s.r+95||site.square.size)assembly(s,site,throng,chart,eye,g.w?.time??g.clock)
+   if(visible&&d<s.r+95||site.square.size)assembly(s,site,throng,chart,eye,g.w?.time??g.clock,g.w?.province?.steam)
    if(s.house)continue
    if(visible&&d<s.r+95||site.people.size)passing(s,site,throng,chart,eye,g.w?.time??g.clock)
    if(site.rows[1].made?.visible||site.market.size)marketCompany(s,site,throng,chart,eye,g.w?.time??g.clock)

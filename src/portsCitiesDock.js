@@ -1,5 +1,7 @@
 import * as T from 'three'
 import {from} from '../shared/plan.js'
+import {seeded} from '../shared/rules.js'
+import {callsAt} from '../shared/steamers.js'
 import {brass,iron,lime,oak,honey,sides} from './portsMason.js'
 import {high} from './props.js'
 
@@ -37,6 +39,19 @@ function gable(f,w,d,y,rise){
   for(const s of sides)g.beam('plain',cream,[0,rise,d+.45],[s*(w+.45),-.14,d+.45],.18,.19)
  }
 }
+// Pitch down the ribs where the bolts have rusted and fade the edges
+// of the vertical boards under the cornice.
+function siding(f,width,z){
+ const r=seeded(771+width),n=Math.ceil(width/.36)
+ for(let i=0;i<n;i++){
+  const x=width*(i/n-.5),u=x+width/n-.009
+  f.face('oak',[0x943e31,0x873127,0x984334,0x8c392e][i%4],[x,7.52,z],[u,7.52,z],[u,28.55,z],[x,28.55,z],.67+r()*.33)
+  if(r()<.4)for(let j=0;j<3;j++){
+   const a=x+.12+r()*.13,h=28.54-r()*.07
+   f.face('plain',0x632b1f,[a,h,z+.02],[a+.018,h-.44-r()*3,z+.02],[a+.046,h,z+.02])
+  }
+ }
+}
 function skyline(m){
  m.box('brick',0xb88560,0,-3,0,24,3,30)
  m.box('oak',wood,0,-.16,0,24,.17,30)
@@ -63,6 +78,7 @@ function skyline(m){
  gable(m,6,13,36.96,3.82)
  for(const side of sides){
   const f=m.at(0,0,0,side===1?0:PI)
+  siding(f,22,13.51)
   for(let j=-8;j<=8;j++)f.box('plain',paint,j*1.33,7.49,13.56,.134,21.11,.21)
   for(const x of [-10.8,10.8])f.box('plain',cream,x,7.5,13.65,.21,21.1,.2)
   notice(f,0,0,21.24,13.89,20.07,4.3)
@@ -88,6 +104,7 @@ function skyline(m){
   }
   const g=m.at(0,0,0,side*PI/2)
   g.box('plain',paint,0,7.51,11.08,27,21.04,.19)
+  siding(g,27,11.18)
   for(let i=-9;i<=9;i++)g.box('plain',red,i*1.46,7.51,11.23,.17,21,.23)
   for(let i=-4;i<=4;i++){
    g.panel('lit',cream,i*2.72,32.1,6.04,1.91,2.8)
@@ -164,10 +181,39 @@ function signal(f){
  f.effect('halo',0,4,0,4.22)
 }
 
+// Stagger the butt joints. Repaired boards retain more pitch, while
+// hand trucks scour a pale pair of tracks through the older boards.
+function planks(f,w,d,y,to,seed){
+ const r=seeded(seed),n=Math.ceil(d/.29)
+ const pt=(x,z,h=0)=>[x,y+(to-y)*(z/d+.5)+h,z]
+ for(let i=0;i<n;i++){
+  const z=d*(i/n-.5),b=z+d/n-.009
+  let a=-w/2
+  while(a<w/2){
+   const end=a+3.3+3.8*r(),u=end>w/2-1?w/2:end
+   const c=[0x64574a,0x726152,0x66594d,0x645243,0x8a7056,0x77614c][Math.floor(6*r())]
+   const v=r(),l=(u-a)/2.6
+   f.face('oak',c,pt(a,b),pt(u-.008,b),pt(u-.008,z),pt(a,z),.86+r()*.14,[0,v,l,v,l,v+.103,0,v+.103])
+   a=u
+  }
+  if(i%2===0)for(const x of [-2.62,-2.14,2.14,2.62]){
+   const a=x+r()*.05
+   f.face('oak',0x98816a,pt(a,z+.105,.006),pt(a+.03,z+.18,.006),pt(a+.036,z+.02,.006))
+  }
+  if(r()>.17)continue
+  const x=(r()-.5)*(w-1),tar=r()<.65
+  for(let j=0;j<7;j++){
+   const a=x+r()*.2,b=z+.03+r()*.15,p=tar?.07+r()*.15:.014+r()*.046
+   f.face('plain',tar?0x352f2b:0xd3cfc1,pt(a,b,.007),pt(a+p,b+.047,.007),pt(a+p*.67,b-.021,.007))
+  }
+ }
+}
+
 function track(f,q){
  const {w,d,floor}=q,y=floor.y,t=floor.to??y
  const run=(mat,c,x,h,b,k)=>f.beam(mat,c,[x,y+h,-d/2],[x,t+h,d/2],b,k)
- run('oak',oak,0,-.23,w,.46)
+ run('oak',wood,0,-.255,w,.46)
+ planks(f,w,d,y,t,Math.floor(q.v*100))
  for(const s of sides){
   run('plain',iron,s*.62,.016,.089,.045)
   run('plain',cream,s*1.94,.003,.062,.01)
@@ -227,7 +273,8 @@ function car(f){
 }
 
 function wharf(f){
- f.box('oak',oak,0,-.54,0,68,.54,16)
+ f.box('oak',wood,0,-.54,0,68,.51,16)
+ planks(f,68,16,0,0,713)
  for(const side of sides)f.box('plain',iron,side*.62,0,-4.16,.089,.04,7.68)
  for(let i=0;i<6;i++)f.box('oak',wood,0,-.036,-7.7+i*1.32,1.84,.05,.18)
  f.box('oak',wood,0,0,-.34,1.93,.29,.24)
@@ -248,7 +295,7 @@ function wharf(f){
   notice(g,1,0,4.58,.18,11.71,1.95)
  }
 }
-function freight(f){
+function freight(f,loads){
  const scale=f.at(-13,0,0)
  scale.box('oak',blue,0,0,0,6,1.06,2.2)
  for(const x of [-2.85,2.85])for(const z of [-.95,.95])scale.box('oak',wood,x,1,z,.14,2.15,.14)
@@ -281,11 +328,17 @@ function freight(f){
  g.cord([[0,1.48,-1.56],[0,8.81,0]],.051)
  g.cord([[0,8.8,0],[0,8.91,8.67],[0,4.92,8.67]],.052)
  g.put('block',0,4.55,8.67,0,2.03)
- for(const x of [22,24,30]){
-  g.put('coil',x-15,0,3)
-  for(let i=0;i<3;i++)g.put('crate',x-15,high('crate')*i,-2,i*.076)
+ for(const [x,z] of loads){
+  const h=f.at(x,0,z)
+  for(let i=-2;i<=2;i++)for(const side of sides){
+   const kind=i===2?'barrel':i===-1?'sack':'crate'
+   for(let j=0;j<(kind==='crate'?(side===1?2:3):1);j++)h.put(kind,i*.94,j*high(kind),side*.49,i*.14+j*.08)
+  }
+  h.put('coil',-2.02,0,1.42)
+  h.put('shiplamp',1.2,0,1.45)
  }
 }
+
 
 export function* harbourWorks(m,s,row){
  const b=s.house,place=(p,y=0)=>m.at(p.x-s.x,y,p.z-s.z,p.a)
@@ -294,7 +347,7 @@ export function* harbourWorks(m,s,row){
   return
  }
  if(row.inside){scales(place(b,b.y));return}
- if(row.freight){freight(place(s.end,s.end.floor.y));return}
+ if(row.freight){freight(place(s.end,s.end.floor.y),s.loads);return}
  for(const q of s.quays)if(!q.plot.gone){
   if(q===s.end)wharf(place(q,q.floor.y))
   else if(q===s.steps){
@@ -309,7 +362,7 @@ export function* harbourWorks(m,s,row){
  }
 }
 
-export function dockShift(s,night,time,place){
+export function dockShift(s,night,time,place,steam){
  const b=s.house,a=s.origin.a
  if(!b.plot.gone){
   place(1,from(b,-.3,-1.36,b.y),a+PI,'clerk','tally','books')
@@ -321,6 +374,17 @@ export function dockShift(s,night,time,place){
  if(!night){
   place(12,from(s.end,16.64,-1.56,y),a+PI/2,'docker','wheel',null)
   place(13,from(s.end,-25.61,1.76,y),a,'merchant','tally','books')
+  for(const [i,[x,z]] of s.loads.entries()){
+   const busy=(time+3.5*i)%12<7
+   place(14+i,from(s.end,x,z+1.78,y),a,i%2?'docker':'deckhand',busy?'lift':'bear','crate')
+  }
+  place(18,from(s.end,27.9,-.44,y),a,'merchant','read','books')
+ }
+ // The liner still ties up at the old harbour. Passengers waiting for
+ // their baggage gather here while she is in, even if she runs late.
+ if(callsAt('crown',time,steam,1)[0]?.at<=time){
+  for(let i=0;i<6;i++)place(20+i,from(s.end,2.63+(i%2)*1.05,-5.4+1.3*Math.floor(i/2),y),a+PI/2,
+   ['goodwife','merchant','maid','captain','sailor','deckhand'][i],i%2?'chat':'hear',i%2?'books':null)
  }
  for(let i=0;i<(night?1:5);i++){
   const t=(time*1.25+i*14.8)%74

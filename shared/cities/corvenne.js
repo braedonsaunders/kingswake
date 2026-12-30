@@ -45,6 +45,8 @@ export function governmentDock(footprint){
  for(const q of quays)if(q!==end)for(const side of [-1,1]){
   q.plot.solids.push(block(local,side*4.89,0,.15,q.d,10))
  }
+ const loads=[[-29,-5],[-19,-5],[21,-3.6],[29,-3.6]]
+ for(const [x,z] of loads)end.plot.solids.push(block(local,x,z,4.75,2,2.7))
  const car=quays[1]
  car.plot.solids.push(block(local,0,42-car.v,2.62,4.4,4))
  end.plot.solids.push(block(local,0,-3,2.62,4.4,4),block(local,-23.7,-.65,12.32,2.54,2.7))
@@ -76,7 +78,7 @@ export function governmentDock(footprint){
   short:{text:'One short. Take the tally back to the scales. The baggage car stops beside the rails.'}
  }}})
  const site={id:'government',name:'Government Dock',...pin,y:0,yaw:0,r:257,far:'A grain elevator above the shoal',city:true,pinOnly:true,marks,kind:'Dock',way:true,small:true,line:'The Tall House pays for a careful count. Start at the scales.'}
- return {id:site.id,name:site.name,...pin,r:270,revision:2,origin,head,house,desk,ramp,end,steps,site,plots,quays,marks,lots:[house],squares:[],gardens:[],walks:[],terrace:[]}
+ return {id:site.id,name:site.name,...pin,r:270,revision:2,loads,origin,head,house,desk,ramp,end,steps,site,plots,quays,marks,lots:[house],squares:[],gardens:[],walks:[],terrace:[]}
 }
 
 export function seatDock(s,ground){
