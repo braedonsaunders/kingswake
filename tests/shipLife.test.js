@@ -270,3 +270,93 @@ test('The three-decker has room for every gun party, including the six roving ha
   }
  }
 })
+
+test('A hit interrupts the runners and a fire needs more than a line of identical buckets',()=>{
+ const s=ship('frigate',1)
+ s.order='gun';s.hitAt=1102;s.crew-=2;s.flood=6
+ const jobs=(t,victory)=>{
+  const o=orders(s,t,null,victory)
+  return Array.from({length:9},(_,i)=>shipLife(s,t,i,o).job)
+ }
+ assert.deepEqual(new Set(jobs(1102.3)),new Set(['duck','reel']))
+ s.fire=4
+ const party=jobs(1108)
+ for(const task of ['pump','douse','relay','smother','alarm'])assert.ok(party.includes(task))
+ s.fire=0
+ assert.ok(jobs(1116).includes('pump'))
+ assert.deepEqual(jobs(1122,1120).slice(0,3),['cheer','clap','pump'])
+ assert.ok(!jobs(1126,1120).includes('cheer'))
+ s.order='sheet';s.repair=10
+ for(let t=1130;t<1150;t+=.1){
+  const work=jobs(t)
+  assert.ok(work.includes('pump')&&work.includes('wound'))
+  assert.ok(!work.includes('climb'))
+ }
+ s.flood=0
+ assert.ok(!jobs(1170).includes('pump'))
+ assert.ok(!jobs(1200).includes('wound'))
+})
+test('A dry pump, a gale and supper without a mess bench on Tern',()=>{
+ const s=ship('swift',1)
+ s.order='pump'
+ assert.equal(shipLife(s,616,2).job,'grumble')
+ s.hp-=2
+ assert.equal(orders(s,616).dry,false)
+ Object.assign(s,{order:'sheet',sail:2,canvas:2/3,anchor:false})
+ for(let t=960;t<1030;t+=.125){
+  if(orders(s,t).storm>.67)assert.ok(!shipLife(s,t,1).height)
+ }
+ s.sail=0;s.anchor=true
+ assert.equal(shipLife(s,1284,2).job,'bite')
+ assert.equal(shipLife(s,1284,3).job,'cook')
+})
+test('The cook waits clear of a mate on the ladder with the tray still in hand',()=>{
+ for(const hull of ['swift','schooner','frigate']){
+  const d=lowerDeck(hull),s=ship(hull,1),n=Math.min(9,s.crew>>1)
+  const z=(d.foot+d.top)/2,p={x:d.x,y:d.height(z),z}
+  const directions=new Set()
+  for(let t=1255;t<1290;t+=.1){
+   const watch=Array.from({length:n},(_,i)=>shipLife(s,t,i))
+   const q=watch.at(-1),job=q.job
+   makeRoom(hull,watch,[p])
+   if(!q.yielding)continue
+   assert.ok(!q.hidden&&!q.walk&&distance(q,p)>.77)
+   assert.equal(q.job,job==='meal'?'meal':'wait')
+   assert.ok(q.down?hullPlan(hull).free(q.x,q.z,q.y):d.clear(q.x,q.z))
+   directions.add(q.down)
+  }
+  assert.equal(directions.size,2,hull)
+ }
+})
+test('The same two messmates finish yesterday’s joke on both copies of the ship',()=>{
+ const s=ship('swift',1)
+ const scene=(s,t)=>{
+  const o=orders(s,t),watch=[0,1,2,3].map(i=>shipLife(s,t,i,o))
+  const line=companyLife(s,t,watch,o)
+  return {line,watch}
+ }
+ const heard=new Set()
+ for(let day=0;day<4;day++)for(const at of [366,370]){
+  const t=day*2400+at,a=scene(s,t)
+  assert.deepEqual(a,scene(structuredClone(s),t))
+  assert.ok(a.line)
+  heard.add(a.line)
+ }
+ assert.equal(heard.size,8)
+ s.fire=3
+ assert.equal(scene(s,366).line,undefined)
+})
+
+test('A serving run cannot put the cook through a player when the tray is due back',()=>{
+ const s=ship('schooner',1),d=lowerDeck(s.hull),z=(d.top+d.foot)/2
+ const mate={x:d.x,y:d.height(z),z}
+ let previous
+ for(let t=1255;t<1268;t+=.1){
+  const q=shipLife(s,t,6,orders(s,t),previous)
+  makeRoom(s.hull,[q],[mate])
+  if(q.yielding)assert.ok(q.below&&q.job==='meal')
+  if(previous)assert.ok(distance(q,previous)<.83)
+  previous=q
+ }
+ assert.ok(previous.yielding&&previous.down)
+})
