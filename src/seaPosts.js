@@ -1,4 +1,5 @@
 import * as T from 'three/webgpu'
+import {makePerson} from './people.js'
 import {Mason,sides,iron,brass,oak,honey} from './portsMason.js'
 import {yard} from './shipwright.js'
 import {dispose} from './boatwright.js'
@@ -155,13 +156,17 @@ function market(b){
 }
 function jail(b,open){
  hulk(b,0x344e69)
- b.box('oak',tar,0,1.74,0,7.2,4.9,23)
+ b.box('oak',tar,0,1.74,0,4.72,4.9,23)
+ b.box('oak',tar,0,6.39,0,7.86,.31,23)
  for(const f of sides){
   const w=b.at(f*3.65,1.8,0,PI*f/2)
   for(let i=-4;i<=4;i++){
    const x=i*2.54
-   w.box('plain',iron,x,.4,0,2.44,3.51,.2)
-   w.panel('fire',0x784824,x,.64,.13,2.17,3.02)
+   w.box('oak',0x4f3326,x,.01,-1.23,2.55,4.62,.15)
+   w.box('oak',tar,x-1.22,.01,-.57,.18,4.62,1.54)
+   w.box('oak',tar,x,3.28,-.57,2.54,1.34,1.54)
+   w.panel('fire',0x613917,x,1.03,-1.12,1.37,1.13)
+   for(const j of [-1,0,1])w.box('plain',iron,x+j*.39,1,-1.09,.08,1.22,.05)
    if(!open)for(let j=-4;j<=4;j++)w.round('plain',iron,x+j*.23,.53,.21,.056,3.25)
    w.box('brass',brass,x,1.63,.19,2.35,.09,.09)
   }
@@ -207,6 +212,36 @@ function wreck(b,open){
   b.put('gold',1.2,3,-1,.3,2)
  }
 }
+// The keeper and traders stay at their posts. When the cell doors open
+// or the box is lifted there is nobody left to hail from that deck.
+function watch(view,eye,time){
+ const {post,root,open}=view
+ if(post.id==='boom'||post.id==='keep'||open||time===view.at)return
+ const near=(post.x-eye.x)**2+(post.z-eye.z)**2<190**2
+ if(!near&&!view.folk)return
+ if(!view.folk){
+  const folk=view.folk=[]
+  function add(as,x,y,z,face){
+   const o=makePerson('settler',as,true)
+   o.group.position.set(x,y,z)
+   o.group.rotation.y=face
+   o.actor={id:folk.length+1,tool:'hands'}
+   folk.push(o);root.add(o.group)
+  }
+  for(const f of sides){
+   if(post.id==='tap')add('cook',f*4.56,1.81,-2.1,-f*PI/2)
+   if(post.id==='float')for(let i=-1;i<=1;i++)add(['docker','sailor','deckhand'][i+1],f*1.67,1.81,i*4.34,-f*PI/2)
+   if(post.id==='gaol')for(let i=-1;i<=1;i++)add('sailor',f*3.03,1.81,i*5.08,-f*PI/2)
+   if(post.id==='bones')add('raider',-.88,1.81,f*2.68,-PI/2)
+  }
+ }
+ if(view.at>time-.12&&time>view.at&&near===view.near)return
+ view.at=time;view.near=near
+ for(const o of view.folk){
+  o.group.visible=near
+  if(near)o.update(time+o.actor.id,0,0,false,o.actor,time)
+ }
+}
 const build={tap:tavern,keep:fort,gaol:jail,float:market,bones:wreck,boom:gate}
 const shown=new WeakMap()
 export function seaView(scene,eye,fleet,time){
@@ -214,7 +249,7 @@ export function seaView(scene,eye,fleet,time){
  if(!post&&!old)return
  const open=!!post&&fleet?.posts?.[post.id]>time
  if(old){
-  if(old.post===post&&old.open===open)return
+  if(old.post===post&&old.open===open)return watch(old,eye,time)
   if(old.sign){old.sign.map.dispose();old.sign.dispose()}
   dispose(old.root);shown.delete(scene)
  }
