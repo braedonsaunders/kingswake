@@ -81,7 +81,7 @@ function beard({rgb,nap,mane},u,p,uv){
  const bend=grit(locks).mul(3.4).add(uv.y.mul(1.7))
  const q=mix(vec2(ang.mul(161).add(bend),p.y.mul(79)),vec2(p.x.mul(970).add(p.x.sign().mul(p.y,280)),p.y.mul(210)),lip)
  const strand=step(.21,.81,grit(q).mul(.57).add(grit(q.mul(vec2(1.91,1.22))).mul(.43)))
- const end=step(.02,.82,uv.x).mul(.64).add(strand.mul(.68))
+ const end=step(.09,.82,uv.x).mul(.64).add(strand.mul(.68,step(.06,.38,uv.x)))
  end.lessThan(uv.y.mul(.61).add(.22)).discard()
  rgb.assign(beardColour(u).mul(mix(.56,1.22,strand),mix(.78,1.06,uv.y)).min(.78))
  nap.assign(.32);mane.assign(1)
@@ -145,7 +145,7 @@ export function face(s,u,{part,p,uv,vat,hair,dx,dy},fine){
   const tip=step(.49,.16,mid).mul(step(.04,.61,uv.y),step(.005,.06,mid).mul(.28).add(.72))
   rgb.assign(mix(vec3(.145,.021,.018),vec3(.41,.09,.074),tip))
   deep.assign(.74)
-  if(u.eye)s.bounce.assign(rgb.mul(.12))
+  if(u.eye)s.bounce.assign(rgb.mul(.18))
  }).ElseIf(w.greaterThan(7.5).and(w.lessThan(8.5)),()=>{
   // Individual upper teeth are just behind the lip. Only the lower
   // edge of the arch catches light through the opening.
@@ -178,7 +178,7 @@ export function face(s,u,{part,p,uv,vat,hair,dx,dy},fine){
    // Diffuse light reflected from the lips reaches the mouth even
    // when the directional light is blocked by the upper lip.
    const rim=step(.04,.69,light)
-   s.bounce.assign(vec3(.15,.025,.022).mul(rim.mul(.10).add(.018)))
+   s.bounce.assign(vec3(.15,.025,.022).mul(rim.mul(.16).add(.027)))
   }
   deep.assign(mouth.depth)
   if(fine)rise.addAssign(mouth.rise)

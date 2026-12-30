@@ -20,7 +20,7 @@ const keyOf=l=>[l.sex,l.face,l.hairStyle||'',l.beard||'',l.glasses||'',l.skin,l.
 // The same people from another vat. A number is a dye for whatever shows most,
 // and an outfit from the wardrobe says what everything looks like.
 // What one can see the inside of.
-const open=n=>wide.has(n)||['coat','over'].includes(garments[n].kind)
+const open=n=>wide.has(n)||['coat','over','top'].includes(garments[n].kind)
 const rail=modelIndex()
 export function dyed(kind,look){
  const l=complete(kind,look),key=kind+keyOf(l);let m=rail.get(key)

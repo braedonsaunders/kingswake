@@ -46,6 +46,13 @@ function body(s,u,{part,p,uv,dx,dy,vat},fine){
   if(fine){
    If(pic,()=>{tilt.assign(hi.select(sample(u.weftHi),sample(u.weft)).ra.mul(2).sub(1).mul(vec2(1,-1)))})
    detail(s,p,uv,of,part.w.div(255))
+   // The turned inside of a collar gets diffuse light reflected by
+   // the neck. Its painted underside can be black on the cloth sheet.
+   if(u.eye)If(p.y.greaterThan(u.beardAt.y.sub(.19)).and(faceDirection.lessThan(0)),()=>{
+    const lining=mix(vat.rgb,vec3(.17,.119,.08),.38)
+    rgb.assign(mix(rgb,lining,.64))
+    s.bounce.assign(lining.mul(.11))
+   })
    // Linen at a collar goes pale where the folded edge rubs. A worn
    // sleeve takes a darker patch at the elbow, with a stitched edge.
    const edgeWear=step(.016,.001,part.w.mul(.04/255)).mul(step(.18,.42,p.y))
@@ -59,8 +66,6 @@ function body(s,u,{part,p,uv,dx,dy,vat},fine){
     rgb.mulAssign(vec3(.72,.68,.62).sub(1).mul(patch).add(1,seam.mul(.38)))
     s.rise.addAssign(patch.mul(.0012).add(seam.mul(.0004)))
    })
-   // A row of horn buttons down a shirt front. The shape follows the
-   // rest position so the placket bends with the chest.
    const number=name=>Object.keys(garments).indexOf(name)+2
    const shirt=number('shirt')
    // Cotton webbing narrows into leather tabs at the waistband.
@@ -86,6 +91,7 @@ function body(s,u,{part,p,uv,dx,dy,vat},fine){
     s.rise.addAssign(hem.mul(.0025,down.mul(163).cos().mul(.29).add(1)))
     nap.assign(mix(nap,1.1,hem))
    })
+   // A row of horn buttons follows the rest position of the shirt.
    If(part.x.equal(shirt).and(p.z.lessThan(-.035)).and(p.y.greaterThan(.08)).and(p.y.lessThan(.47)),()=>{
     const d=vec2(p.x,p.y.sub(.09).div(.058).fract().sub(.5).mul(.058))
     const edge=p.fwidth().length().clamp(.0005,.004)
@@ -247,7 +253,7 @@ export function complexion(own,headData=null,row=null,maps=null){
       const p=data.p,x=p.x.abs(),below=u.beardAt.y.sub(p.y)
       // A high linen front and a doubled stand collar. Follow the dip
       // of the throat and keep the placket centred over the sternum.
-      const h=below.sub(.086).add(p.z.add(.08).mul(.13),x.mul(.11))
+      const h=below.sub(.082).add(p.z.add(.08).mul(.075),x.mul(.26))
       If(h.greaterThan(0).and(below.lessThan(.35)).and(x.lessThan(.2)),()=>{
        const stand=step(.023,.021,h)
        const band=step(.012,.01,x)
@@ -257,7 +263,8 @@ export function complexion(own,headData=null,row=null,maps=null){
        const weave=mottle(p.mul(440))
        const fold=p.x.mul(114).add(p.y.mul(7)).sin().mul(.06)
        const linen=vec3(.43,.36,.26).mul(fold.add(.80,weave.mul(.15),stand.mul(.16),band.mul(.09)).sub(welt.mul(.19)))
-       s.rgb.assign(mix(linen,vec3(.17,.094,.041),button))
+       const shaded=linen.mul(mix(.62,1,step(.021,.062,h))).mul(mix(.84,1,step(.18,.06,x)))
+       s.rgb.assign(mix(shaded,vec3(.17,.094,.041),button))
        s.skin.assign(0);s.nap.assign(.5);s.gloss.assign(button.mul(.44))
        s.rise.assign(weave.mul(.00019).add(welt.mul(.00063),button.mul(.0011)))
       })
