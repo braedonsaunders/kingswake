@@ -87,17 +87,25 @@ export function lakeMotion(chart,quality,u,fft){
   const surf=lerp(1.1*push*push-.1,peak,smoothstep(shore,.02,.46))*min(.38,.51*gain)
   return lerp(y,surf,near*(1-smoothstep(shore,.48,1.94)))
  }
- return {update,sample}
+ return {update,sample,height:(x,z)=>clock==null?0:field.sample(x,z).height}
 }
 
-// A long ship can span two crests. Sample along the keel as well as
-// across the beam so a short wave cannot lift the whole deck.
+// Fit the plane of the loaded waterline. Midships carries more weight
+// than the tapered ends. A long hull can straddle several different seas.
 export function ride(wave,x,z,yaw,length,beam,t){
  const s=sin(yaw),c=cos(yaw)
  const h=(u,v=0)=>wave?.(x+s*u+c*v,z-c*u+s*v,t)??0
- const l=length*.39,b=beam*.41
- const bow=h(l),stern=h(-l),port=h(0,-b),starboard=h(0,b)
- const fore=length>12?h(l*.5):bow,aft=length>12?h(-l*.5):stern
- return {y:(bow+stern+fore+aft+port+starboard+h(0)*2)/8,
-  pitch:Math.atan2(bow-stern+fore-aft,l*(length>12?3:4)),roll:Math.atan2(starboard-port,2*b)}
+ const l=length*.4,b=beam*.39
+ const bow=h(l),stern=h(-l),port=h(0,-b),starboard=h(0,b),mid=h(0)
+ if(length<9)return {y:(bow+stern+port+starboard+2*mid)/6,
+  pitch:Math.atan2(bow-stern,l*2),roll:Math.atan2(starboard-port,b*2)}
+ const fp=h(l*.5,-b),fs=h(l*.5,b),ap=h(-l*.5,-b),as=h(-l*.5,b)
+ const ends=bow+stern,fore=fp+fs,aft=ap+as
+ const centre=port+starboard+2*mid
+ const y=(ends+fore+aft+centre)/10
+ // A crest under the middle supports the hull even if both ends
+ // are clear of it. Do not chase the splash at a single station.
+ const lift=max(0,centre*.25-y,fore*.5-y-(bow-stern)*.25,aft*.5-y+(bow-stern)*.25)
+ return {y:y+min(.26,.36*lift),pitch:Math.atan2(bow-stern+(fore-aft)*.5,l*3),
+  roll:Math.atan2(2*(starboard-port)+fs-fp+as-ap,b*8)}
 }
