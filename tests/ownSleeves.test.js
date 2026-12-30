@@ -92,3 +92,18 @@ test('both palms close on the oars throughout a stroke under way',()=>{
   }
  }
 })
+
+test('the hand away from the bucket stays on its oar while bailing',()=>{
+ const root=makeSkiff(),p={id:1},game={p,players:[p],w:{time:45},clock:1},own=makeOwnBody(new Group(),game)
+ root.oars(0,0,0,1,5)
+ const handle=new Group()
+ root.add(handle)
+ for(const side of [-1,1]){
+  handle.position.set(.34*side,.59,.26)
+  root.updateMatrixWorld(true)
+  const o=own.update({x:0,y:-.09,z:.55,neck:new Vector3(0,.99,.7),q:root.quaternion,oars:{root,l:0,r:0,beat:0},bucket:{side,handle,reach:1}})
+  const v=root.grips[side<0?1:0].getWorldPosition(new Vector3())
+  assert.ok(o.bones['hand'+(-side)].localToWorld(new Vector3(side*.024,-.07,0)).distanceTo(v)<.005)
+  assert.ok(o.bones['hand'+side].localToWorld(new Vector3(0,-.07,0)).distanceTo(handle.position)<.005)
+ }
+})
