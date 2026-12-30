@@ -4,6 +4,25 @@ import {schedule,layout,frameGraph} from '../src/webgpu/graph.js'
 import {reflectionWeight} from '../src/webgpu/engineOptics.js'
 import * as T from 'three/webgpu'
 import {weather} from '../src/highseasSky.js'
+import {stillWater} from '../src/stillwater.js'
+
+test('a pond restores screen reflections before any of its water comes within 240 m',()=>{
+ const pond={box:[0,0,100,100],level:10,area:10000,rings:[[0,0,100,0,100,100,0,100]]}
+ const chart={country:{waters:[pond],streams:[]}}
+ for(const quality of ['high','balanced','low']){
+  const scene=new T.Scene(),uniforms=new Proxy({},{get:(t,k)=>t[k]??={value:0}})
+  const draw=stillWater(scene,chart,uniforms,quality)
+  const water=scene.getObjectByName('Inland waters')
+  const visit=x=>{
+   draw({position:{x,z:50}})
+   return water.children[0].material===draw.material
+  }
+  assert.equal(visit(50),true)
+  assert.equal(visit(450),quality==='low')
+  assert.equal(visit(400),quality==='low')
+  assert.equal(visit(320),true)
+ }
+})
 
 test('a High sky keeps its prepared material when the world shrinks past 1920',()=>{
  const renderer=new T.WebGPURenderer({canvas:{width:2560,height:1440}})
