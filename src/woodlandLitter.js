@@ -1,4 +1,4 @@
-import {attribute,varying,vec3,int,mat4,smoothstep as ramp} from 'three/tsl'
+import {Fn,attribute,varying,vec3,int,mat4,positionPrevious,smoothstep as ramp} from 'three/tsl'
 import {matrix} from './webgpu/land.js'
 import {snowOn,weathering} from './seasonView.js'
 import * as T from 'three/webgpu'
@@ -123,7 +123,7 @@ function duff(){
   }
  })
  map.anisotropy=4
- const m=new T.MeshLambertMaterial({transparent:true,map,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1})
+ const m=new T.MeshLambertMaterial({transparent:true,map,alphaTest:.035,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1})
  return m
 }
 
@@ -141,12 +141,14 @@ export function bedding(root,chart,quality){
  mat.kw={key:'pine duff',cut:({alpha,uv})=>{
   const q=uv.sub(.5)
   return alpha.mul(varying(fade),ramp(.037,.19,q.dot(q)).oneMinus())
- },place:({position})=>{
+ },place:({position})=>Fn(builder=>{
   const heights=mat4(...[0,1,2,3].map(i=>attribute('lie'+i,'vec4')))
   const slot=attribute('slot','float'),k=int(slot.sub(1).max(0))
   const y=heights.element(k.div(int(4))).element(k.mod(int(4))).div(fade.max(.001))
-  return vec3(position.x,slot.lessThan(.5).select(0,y),position.z)
- }}
+  const point=vec3(position.x,slot.lessThan(.5).select(0,y),position.z)
+  if(builder.needsPreviousData())positionPrevious.assign(point)
+  return point
+ })()}
  // This translucent layer must draw after the ground, outside the opaque stage.
  const mesh=new T.InstancedMesh(g,mat,room),m=new T.Matrix4(),color=new T.Color()
  mesh.name='Pine duff'

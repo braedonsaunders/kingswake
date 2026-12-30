@@ -96,7 +96,7 @@ export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1
   // In coarse mip levels the dense birches fill right to the corners
   // of the sheet. Taper those corners before they read as rectangles.
   const q=uv.mul(4).fract().sub(.5)
-  const corners=smoothstep(.13,.29,q.dot(q)).mul(smoothstep(144,900,d2))
+  const corners=smoothstep(.11,.32,q.dot(q).add(whim(q.mul(23).floor()).sub(.5).mul(.12))).mul(smoothstep(144,900,d2))
   return spray(uv,alpha,true).mul(smoothstep(.16,2.56,d2),slim.oneMinus(),corners.oneMinus())
  })()
  const colour=({colour,uv,at,normal})=>{
