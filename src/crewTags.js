@@ -1,4 +1,5 @@
 import {Vector3} from 'three'
+import {placeNames} from './crewLayout.js'
 import {moving} from './wonders/motion.js'
 import {whereabouts,mates,apart,aboard,crewDistance} from '../shared/crewmates.js'
 import './crewTags.css'
@@ -36,7 +37,7 @@ export function crewTags(g){
  let bandAt=-1,band=[56,664]
  // place: where somebody is in the world now being drawn, or nothing.
  function update(dt,camera,paths){
-  const show=['play','nav','fly'].includes(g.mode)&&!g.clean&&!(g.scope?.k>.05),keep=new Set(),edge={left:[],right:[]}
+  const show=['play','nav','fly'].includes(g.mode)&&!g.clean&&!(g.scope?.k>.05),keep=new Set(),edge={left:[],right:[]},seenTags=[]
   box.hidden=!show
   if(show){
    camera.getWorldDirection(look)
@@ -61,15 +62,15 @@ export function crewTags(g){
     const range=crewDistance(g.p,o)??d
     const far=air?Math.round(t.y)+' m up'+(range<14?'':' · '+apart(range)):o.down?(range<14?'Down':'Down · '+apart(range))+' · '+Math.max(0,Math.ceil(o.down.until-g.w.time))+' s':range<14||deck?'':apart(range),said=o.name+'|'+far
     if(said!==t.said){t.said=said;t.name.textContent=o.name;t.far.textContent=far;t.h=0}
-    if(seen){
-     const top=air&&v.y>.60&&Math.abs(v.x)<.32
-     const x=top?(v.x<0?-110:10):-50,y=top?min(.61,v.y):min(.86,v.y)
-     t.el.style.transform=`translate(${((v.x+1)*50).toFixed(3)}vw,${((1-max(-.7,y))*50).toFixed(3)}vh) translate(${x}%,-100%)`
+    if(seen&&op>0){
+     if(!t.h){t.h=t.el.offsetHeight;t.w=t.el.offsetWidth}
+     seenTags.push({t,id:o.id,w:t.w,h:t.h,x:(1+v.x)*innerWidth*.5,y:(1-max(-.7,v.y))*innerHeight*.5})
     }else if(op>0){
      edge[side>0?'right':'left'].push({t,side,down:!!o.down,h:t.h||(t.h=t.el.offsetHeight)||(far?40:24)})
     }
    }
    const vh=typeof innerHeight==='number'&&innerHeight>0?innerHeight:720
+   for(const {t,left,top} of placeNames(seenTags,innerWidth,vh))t.el.style.transform=`translate(${left.toFixed(1)}px,${top.toFixed(1)}px)`
    if(edge.left.length){
     const now=typeof performance!=='undefined'?performance.now():0
     if(bandAt<0||now-bandAt>120){bandAt=now;band=leftBand(vh)}
