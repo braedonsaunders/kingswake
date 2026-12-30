@@ -1,4 +1,4 @@
-import {DepthTexture,FloatType} from 'three/webgpu'
+import {DepthTexture,FloatType,DataTexture} from 'three/webgpu'
 import {uniformTexture,Fn,float,Loop,If,Break,max,sub,smoothstep,length,mix,mul,clamp,vec4} from 'three/tsl'
 import {echoTrace} from '../light.js'
 import {inputs} from './water.js'
@@ -28,9 +28,13 @@ export function frothAt(u){
  return {whitewater,suds}
 }
 
-// A history texture can change on every frame and after resizing.
+// The graph swaps the two targets before drawing the world. Write straight
+// to the sampled nodes, even when the lake was culled on the previous draw.
 export function reflections(u,steps){
  if(!steps)return ()=>vec4(0)
- const echoDepth=uniformTexture(new DepthTexture(1,1,FloatType)).onRenderUpdate(()=>u.echoDepth.value)
- return echoTrace({...inputs(u,'echo echoFrom echoClip echoReady'),echoDepth},steps)
+ if(!u.echoDepth.isNode){
+  u.echoDepth=uniformTexture(new DepthTexture(1,1,FloatType))
+  u.echo=uniformTexture(new DataTexture(new Uint8Array(4),1,1))
+ }
+ return echoTrace({...inputs(u,'echoFrom echoClip echoReady'),echo:u.echo,echoDepth:u.echoDepth},steps)
 }
