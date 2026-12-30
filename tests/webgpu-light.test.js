@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three/webgpu'
-import * as gl from '../src/light.js'
+import * as gl from '../lab/webgpu/lightReference.js'
 import * as gpu from '../src/webgpu/light.js'
 
 test('The clock, six rooms, lamps, movers and grain agree byte for byte',()=>{

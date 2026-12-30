@@ -1,7 +1,7 @@
 import {WebGLRenderer,WebGLRenderTarget} from 'three'
 import * as T from 'three/webgpu'
 import {boot} from '../../src/webgpu/boot.js'
-import * as before from '../../src/light.js'
+import * as before from './lightReference.js'
 import * as after from '../../src/webgpu/light.js'
 import {shore} from './lightScene.js'
 import {masonry} from '../../src/webgpu/lightExamples.js'

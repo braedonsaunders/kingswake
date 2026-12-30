@@ -8,7 +8,7 @@
 // and the light times how high it hangs. One fetch gives back a brightness, a
 // direction and a distance.
 import * as T from 'three'
-import {lampMap,lampSize as N,setLamps,setMover,movers} from './light.js'
+import {lampMap,lampSize as N,setLamps,setMover,movers} from './webgpu/light.js'
 import {fires} from './flames.js'
 import {glow} from './throng.js'
 import {burning} from './lamplit.js'

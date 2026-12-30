@@ -3,14 +3,14 @@ import {Fn,vec4,positionWorld} from 'three/tsl'
 import {daylight,lightData,kw,grainMap,lampMap,haze} from './lightField.js'
 import {lakeModel} from './lightModel.js'
 import {surface,weather,place,bump} from './lightSurface.js'
-import {sunShadow} from './lightShadows.js'
+import {sunShadow as cascades} from './lightShadows.js'
 
 export * from './lightField.js'
 export {echoTrace} from './lightEcho.js'
-export {sunShadow}
 
-const worlds=new WeakMap()
-export const sunlight=Fn(([at,normal],{renderer})=>sharedLight(renderer).shadows.sample(at,normal))
+const worlds=new WeakMap(),scenes=new WeakMap()
+export const sunMaps={near:null,far:null}
+export const sunlight=Fn(([at,normal],{renderer,scene})=>(scenes.get(scene)||sharedLight(renderer).shadows).sample(at,normal))
 
 const types=['Standard','Physical','Lambert','Phong','Basic']
 const flags=['KW_PACKED','KW_LEAF','SPRAYS','KW_CLOTH','KW_COAT','KW_FIGURE','KW_DRAINED','KW_BANK','KW_NO_VIEW']
@@ -85,7 +85,7 @@ export function sharedLight(renderer,{key,...options}={}){
   key.shadow.bias=-.00016
  }
  renderer.shadowMap.enabled=false
- const shadows=sunShadow(renderer,key,options)
+ const shadows=cascades(renderer,key,options)
  const light={key,daylight,kw,data:lightData,grainMap,lampMap,shadows,
   prepare(scene){
    scene.traverse(({material:m})=>Array.isArray(m)?m.forEach(prepare):prepare(m))
@@ -93,4 +93,44 @@ export function sharedLight(renderer,{key,...options}={}){
   dispose(){shadows.dispose();worlds.delete(renderer)}}
  worlds.set(renderer,light)
  return light
+}
+
+// The lake and the portrait studio have different suns. Keep the maps with
+// the scene that drew them. Hands share the main scene's maps.
+const connected=new WeakSet()
+export function sunShadow(renderer,key,options){
+ const light=sharedLight(renderer,{key,...options})
+ const cast=light.key===key?light.shadows:cascades(renderer,key,options)
+ key.shadow.map=cast.maps.near
+ if(light.key===key)Object.assign(sunMaps,cast.maps)
+ const follow=cast.follow
+ cast.follow=(...args)=>{
+  follow(...args)
+  if(key.parent)scenes.set(key.parent,cast)
+ }
+ if(connected.has(renderer))return cast
+ connected.add(renderer)
+ // The province schedules the near pass on shadowMap. Keep three's
+ // automatic shadow pass off while building and drawing the actual scene.
+ const schedule=renderer.shadowMap,draw=renderer.render,compile=renderer.compileAsync
+ schedule.enabled=key.castShadow
+ renderer.render=function(scene,camera,...rest){
+  const enabled=schedule.enabled
+  schedule.enabled=false
+  try{
+   const shadows=scenes.get(scene)
+   if(enabled&&shadows?.key.castShadow&&camera!==shadows.key.shadow.camera&&camera!==shadows.wide.shadow.camera){
+    shadows.draw(scene,camera,schedule.needsUpdate)
+    schedule.needsUpdate=false
+   }
+   return draw.call(this,scene,camera,...rest)
+  }finally{schedule.enabled=enabled}
+ }
+ renderer.compileAsync=function(scene,...rest){
+  light.prepare(scene)
+  const enabled=schedule.enabled
+  schedule.enabled=false
+  try{return compile.call(this,scene,...rest)}finally{schedule.enabled=enabled}
+ }
+ return cast
 }
