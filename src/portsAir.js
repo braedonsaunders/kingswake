@@ -24,8 +24,8 @@ export function softShadows(root,d,actors){
  const mat=new NodeMaterial()
  mat.name='Ground occlusion'
  mat.depthWrite=false;mat.transparent=true;mat.fog=false
- const rim=attribute('rim','vec4'),on=positionLocal.xz
- const off=varying(vec4(on.sub(rim.xy),rim.zw.sub(on)))
+ const edge=attribute('rim','vec4'),on=positionLocal.xz
+ const off=varying(vec4(on.sub(edge.xy),edge.zw.sub(on)))
  mat.fragmentNode=Fn(()=>{
   off.x.min(off.y).min(off.z).min(off.w).lessThan(0).discard()
   const st=uv().mul(2).sub(1),a=st.dot(st).oneMinus().max(0)
