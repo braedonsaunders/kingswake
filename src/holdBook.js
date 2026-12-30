@@ -182,19 +182,26 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   const since=performance.now(),mine=new Set;input.onkeydown=e=>{e.stopPropagation();const early=performance.now()-since<600;if(!e.repeat&&!early)mine.add(e.code);if(e.key.length===1&&(early||e.repeat&&!mine.has(e.code)))e.preventDefault()}
   input.onpointerdown=e=>{if(document.activeElement!==input){e.preventDefault();input.focus();input.select()}}
   form.querySelectorAll('[data-idea]').forEach(b=>b.onclick=()=>{input.value=b.dataset.idea;g.sound?.play('page',.5)})
-  const end=()=>{if(done)return;done=true;tell(hold(h.id)?.name||was)}
-  form.onsubmit=e=>{e.preventDefault();const name=input.value.replace(/[^\p{L}\d '’.-]/gu,'').replace(/\s+/g,' ').trim();done=true;if(name.length>1&&name!==was)send('hold',{hold:h.id,op:'rename',name});resume();tell(name.length>1?name:was)}
+  const end=()=>{if(done)return;done=true;const name=hold(h.id)?.name||was;send('hold',{hold:h.id,op:'rename',name,christen:true});tell(name)}
+  form.onsubmit=e=>{e.preventDefault();const name=input.value.replace(/[^\p{L}\d '’.-]/gu,'').replace(/\s+/g,' ').trim();const chosen=name.length>1?name:was;done=true;send('hold',{hold:h.id,op:'rename',name:chosen,christen:true});resume();tell(chosen)}
   // Closing the page keeps the name it has.
   const wait=setInterval(()=>{if(done||!form.isConnected){clearInterval(wait);end()}},300)
  }
+ const pendingFound=new Map()
  const list=n=>n.length<2?n.join(''):n.slice(0,-1).join(', ')+' and '+n.at(-1)
  function event(m){
   const h=hold(m.id)||m.hold,close=g.walker&&h&&distance(g.walker,h)<reach+40,say=(...a)=>g.places.say(...a)
+  const announce=(name,by)=>say(name,'A fire on the shore, and a name for it. Somebody out there has seen the smoke.',{big:true,kind:by?by+' founded a camp':'You have founded a camp',time:8,note:'G · Town book',now:true})
   if(m.op==='found'){
-   if(g.mode==='survey')resume();if(close)g.echoes?.face(m.hold.x,m.hold.z)
-   const tell=name=>say(name,'A fire on the shore, and a name for it. Somebody out there has seen the smoke.',{big:true,kind:'You have founded a camp',time:8,note:'G · Town book'})
-   if(m.hold.owner===g.p.id&&close)setTimeout(()=>g.mode==='play'?christen(m.hold,tell):tell(hold(m.hold.id)?.name||m.hold.name),60);else tell(m.hold.name)
-g.sound?.play('founded',1)??0;g.sound?.play('bell-ship',.7)}
+   if(g.mode==='survey')resume();if(close)g.echoes?.face?.(m.hold.x,m.hold.z)
+   if(m.hold.owner===g.p.id&&close)setTimeout(()=>g.mode==='play'?christen(m.hold,n=>announce(n)):announce(hold(m.hold.id)?.name||m.hold.name),60)
+   else{
+    const id=m.hold.id,show=name=>{const p=pendingFound.get(id);if(!p)return;clearTimeout(p.timer);pendingFound.delete(id);announce(name||hold(id)?.name||p.name,p.by)}
+    pendingFound.set(id,{by:m.by,name:m.hold.name,show,timer:setTimeout(()=>show(),15000)})
+   }
+   g.sound?.play('founded',1)??0;g.sound?.play('bell-ship',.7)
+   return
+  }
   if(m.op==='line'){
    const l=m.line,n=l?.name
    if(m.ev==='off'&&close){note(n+' is off to '+m.port);g.sound?.play('gull',.4)}
@@ -229,7 +236,12 @@ g.sound?.play('founded',1)??0;g.sound?.play('bell-ship',.7)}
   if(m.op==='due'){const d=data(m.id);if(d)d.dues=m.dues;note('The '+m.boat+' ties up at the pier  ·  +'+m.gold+' crowns');g.sound?.play('coin',.6)}
   if(m.op==='sold'){note('Sold '+list(m.sold.map(([k,n])=>n+' '+(wares[k]?.name||goods[k]||k).toLowerCase()))+'  ·  +'+m.gold+' crowns');g.sound?.play('coin',.8)}
   if(m.op==='room'){const at={x:m.x,z:m.z};if(g.walker&&distance(g.walker,at)<60){say('A '+m.name.toLowerCase().replace(/^joiner/,'joiner'),[m.beds?m.beds+(m.beds===1?' bed':' beds')+'. Somebody will sleep here tonight.':'',m.jobs?'There is work for '+m.jobs+' in it.':''].filter(Boolean).join(' '),{kind:'Drawn by your own hand',time:6.5,note:'It belongs to the town now'});g.sound?.play('success',.8)}}
-  if(m.op==='named')note('The board says '+m.name+' now')
+  if(m.op==='named'){
+   const target=hold(m.id);if(target)target.name=m.name
+   const p=pendingFound.get(m.id)
+   if(p)p.show(m.name)
+   else if(!m.christen)note('The board says '+m.name+' now')
+  }
   if(m.op==='brought'&&g.walker&&hypot(m.x-g.walker.x,m.z-g.walker.z)<16)float(m)
  }
  // What somebody has just put down, said quietly over the pile.

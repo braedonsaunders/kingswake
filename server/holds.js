@@ -811,7 +811,7 @@ export function holdAction(world,p,a){
  if(a.op==='rename'){const name=(typeof a.name==='string'?a.name:'').replace(/[^\p{L}\d '’.-]/gu,'').replace(/\s+/g,' ').trim().slice(0,26);if(name.length<2)return
   // The chronicle remembers what it was called on the day, not a minute before.
   const lit=d.log?.[0];if(lit?.[2]==='found'&&!d.folk.length&&w.time-lit[0]<DAY/4){lit[1]=lit[1].replace(h.name,name);world.emit({type:'hold',op:'tale',id:h.id,log:d.log})}
-  h.name=name;world.emit({type:'hold',op:'named',id:h.id,name});return}
+  h.name=name;world.emit({type:'hold',op:'named',id:h.id,name,...(a.christen?{christen:true,by:p.name}:{})});return}
  if(a.op==='route'){
   const error=setRoute(world,c,a)
   if(error)world.msg(error,'',p.id)

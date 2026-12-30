@@ -110,7 +110,7 @@ export function makeEchoes(scene,chart,g,palette,quality,{send,wave,dusk,hush}){
    g.sound?.play('echo-wake',1);year.textContent=e.year;title.textContent=e.name;el.style.setProperty('--tint','#'+new T.Color(eras[e.era].tint).lerp(new T.Color(1,1,1),.35).getHexString());line.textContent=''
    el.className='on card';document.body.classList.add('echoing')
    if(!g.walker)g.gaze={x:e.x,z:e.z,until:g.clock+4}
-   else if(!g.soar?.on)turn={at:clock,to:atan2(e.x-g.walker.x,-(e.z-g.walker.z)),yaw:g.walker.yaw,pitch:g.walker.pitch}
+   else face(e.x,e.z)
   }
   const ready=(e._h&&!e._loaded?ensureEchoText(e).catch(()=>{}):Promise.resolve())
    .then(()=>g.sound?.ensureVoiceLines?.(words(e))?.catch?.(()=>{}))
@@ -197,8 +197,9 @@ export function makeEchoes(scene,chart,g,palette,quality,{send,wave,dusk,hush}){
   if(jolt>.001){const a=jolt*.02;camera.rotation.x+=a*sin(clock*31);camera.rotation.z+=a*.7*sin(clock*27+1);camera.updateMatrixWorld();jolt*=exp(-dt*3)}
  }
  let jolt=0,turn=null;const v_=q=>q.k
+ function face(x,z){if(g.walker&&!g.soar?.on)turn={at:clock,to:atan2(x-g.walker.x,-(z-g.walker.z)),yaw:g.walker.yaw,pitch:g.walker.pitch}}
  function dispose(){for(const o of [...marks.values()])unmark(o);for(const v of [...shows.values()])clear(v);el.remove();document.body.classList.remove('echoing')}
  // Where the nearest one nobody has heard is, for the compass.
  const pull=q=>near&&!known(near.id)&&hypot(near.sx-q.x,near.sz-q.z)<320?{x:near.sx,z:near.sz}:null
- return {update,at,verb,use,begin,dispose,pull,get active(){return !!playing},get dream(){return dream}}
+ return {update,at,verb,use,begin,face,dispose,pull,get active(){return !!playing},get dream(){return dream}}
 }

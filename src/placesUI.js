@@ -11,6 +11,7 @@ import {kinds} from '../shared/gazetteer.js'
 import {echoById,hearsay} from '../shared/echoes.js'
 import {siteById,markAt} from '../shared/sites.js'
 import {furniture} from '../shared/workshop.js'
+import {holdAt} from '../shared/holds.js'
 
 // The name of the water, set across the sky for a few seconds as you enter it.
 export function makeAnnouncer(g){
@@ -47,6 +48,7 @@ export function makeAnnouncer(g){
   since=performance.now()
   const q=g.walker||(g.mode==='nav'?g.p.ship:null)
   if(!q)return
+  if(g.walker&&holdAt(g.w.province||{},q.x,q.z))return
   const at=placeAt(q.x,q.z)
   if(at===here)return
   const old=here
