@@ -109,7 +109,7 @@ function open(world,h){
  const now=()=>w.time
  c.census=()=>census(v,h,d.folk,d.stock,chart)
  c.near=()=>buildsOf(v,h,chart)
- c.set=(q,o)=>{delete q.p;delete q.f;delete q.cast;Object.assign(q,o,{at:r1(now())});c.dirty.add(q)}
+ c.set=(q,o)=>{delete q.p;delete q.f;delete q.cast;delete q.rations;Object.assign(q,o,{at:r1(now())});c.dirty.add(q)}
  c.pace=q=>q.kid?1:(traits[q.t].pace||1)*(.86+q.m/360)
  c.craft=q=>(traits[q.t].craft||1)*(.82+q.m/300)*edgeOf(d.edge??100)[2]*([1.35,1.15][h.grade]||1)*(1+.25*(q.j&&c.near().find(b=>b.id===q.j)?.level||0))
  c.count=k=>c.near().filter(b=>b.done&&(b.kind===k||b.as===k)).length
@@ -127,13 +127,13 @@ function open(world,h){
     let run=(now()-q.at)*q.v,x=at.x,z=at.z,ok=true;const p=q.p
     for(let k=2;k<p.length&&ok;k+=2){run-=hypot(p[k]-p[k-2],p[k+1]-p[k-1]);if(run>0)continue;ok=c.feet.clear(x,z,p[k],p[k+1]);x=p[k];z=p[k+1]}
     if(ok)continue
-    const way=hypot(at.x-h.x,at.z-h.z)<far&&c.feet.way(at,{x:q.x,z:q.z});if(way){c.set(q,{a:q.a,p:way,v:q.v,x:way.at(-2),z:way.at(-1)});m.e=now()+lengthOf(way)/q.v;continue}
+    const way=hypot(at.x-h.x,at.z-h.z)<far&&c.feet.way(at,{x:q.x,z:q.z});if(way){c.set(q,{a:q.a,p:way,rations:q.rations,v:q.v,x:way.at(-2),z:way.at(-1)});m.e=now()+lengthOf(way)/q.v;continue}
    }else if(!changed.some(b=>b.kind!=='room'&&inside(b,at,.4))||q.a!=='sit'&&c.feet.free(at.x,at.z))continue
    const from={x:at.x,z:at.z};Object.assign(q,from);c.rouse(q,(function*(){yield* c.go(q,from)})())
   }
  }
  // Walks somewhere. Gives back whether they got there.
- c.go=function*(q,to,{short=0,as='walk',v:speed=1.32}={}){
+ c.go=function*(q,to,{short=0,as='walk',v:speed=1.32,rations}={}){
   while(c.searches>1)yield now()+.1
   c.searches++
   const way=world.paths?yield* world.paths(c.feet,q,to,short):c.feet.way(q,to,short)
@@ -146,7 +146,7 @@ function open(world,h){
   delete q.shut
   const L=lengthOf(way);if(L<.25){q.x=way.at(-2);q.z=way.at(-1);return true}
   const k=speed*c.pace(q)*(as==='walk'?1:.86)
-  c.set(q,{a:as,p:way,v:r1(k*10)/10,x:way.at(-2),z:way.at(-1)});yield now()+L/q.v
+  c.set(q,{a:as,p:way,rations,v:r1(k*10)/10,x:way.at(-2),z:way.at(-1)});yield now()+L/q.v
   return true
  }
  c.act=function*(q,a,secs,to){
@@ -167,7 +167,8 @@ function open(world,h){
  c.full=k=>d.stock[k]>=roomFor(k,storesOf(v,h))-.5
  const jitter=(p,r=.5)=>({x:p.x+(random()-.5)*r*2,z:p.z+(random()-.5)*r*2})
  c.bring=function*(q,as,k,goods){
-  const at=c.depot(k);if(!(yield* c.go(q,jitter(at,.45),{as})))yield* c.go(q,h,{as,short:3.5})
+  const at=c.depot(k),rations=goods.food
+  if(!(yield* c.go(q,jitter(at,.45),{as,rations})))yield* c.go(q,h,{as,rations,short:3.5})
   yield* c.act(q,'lift',1.1,at.a??at)
   // What there is no room for stays on the ground, and they say so.
   const stores=storesOf(v,h);let full='';for(const [g,n] of Object.entries(goods)){const room=roomFor(g,stores)-d.stock[g];if(room<n)full=g;const got=goods[g]=max(0,min(n,floor(room)));give(store(w,h),{[g]:got})}
