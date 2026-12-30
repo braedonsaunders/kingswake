@@ -723,3 +723,241 @@ export function addCastBellParts(parts,{
   addPart(parts,ring,rimHex)
  }
 }
+
+// ── 10. Shared Weathered Painted Clapboard & Timber Material ──
+// Aged whitewash / painted timber planks with horizontal clapboard overlap shadow lines,
+// subtle woodgrain showing through thin paint, and gentle weather-peel patina.
+let paintedWoodMatCache
+export function sharedPaintedWoodMaterial(){
+ if(paintedWoodMatCache)return paintedWoodMatCache
+ const R=rng(809)
+ const map=makeCanvas(512,512,(ctx,w,h)=>{
+  ctx.fillStyle='#e5e0d4'
+  ctx.fillRect(0,0,w,h)
+  const step=h/8
+  for(let row=0;row<8;row++){
+   const y0=row*step
+   const tone=Math.round(218+(R()-0.5)*14)
+   const g=ctx.createLinearGradient(0,y0,0,y0+step)
+   g.addColorStop(0.00,`rgb(${tone+6},${tone+4},${tone})`)
+   g.addColorStop(0.84,`rgb(${tone-6},${tone-8},${tone-11})`)
+   g.addColorStop(0.95,`rgb(${tone-36},${tone-38},${tone-42})`)
+   g.addColorStop(1.00,`rgb(${tone-64},${tone-66},${tone-68})`)
+   ctx.fillStyle=g
+   ctx.fillRect(0,y0,w,step)
+   for(let dy=2;dy<step-4;dy+=2){
+    const v=Math.round(194+R()*34)
+    ctx.fillStyle=`rgba(${v},${v-3},${v-8},0.22)`
+    ctx.fillRect(0,y0+dy,w,1.5)
+   }
+   for(let i=0;i<18;i++){
+    const fx=R()*w,fy=y0+step*(0.65+R()*0.30),fw=4+R()*16,fh=1.5+R()*3.5
+    ctx.fillStyle=`rgba(136,118,96,${0.14+R()*0.20})`
+    ctx.fillRect(fx,fy,fw,fh)
+   }
+  }
+  for(let i=0;i<60;i++){
+   const x=R()*w,y=R()*h,len=28+R()*95
+   ctx.fillStyle=`rgba(116,110,98,${0.05+R()*0.08})`
+   ctx.fillRect(x,y,1.5+R()*2,len)
+  }
+ },{srgb:true,repeat:[1,1]})
+
+ const Rb=rng(811)
+ const bumpMap=makeCanvas(512,512,(ctx,w,h)=>{
+  ctx.fillStyle='#808080'
+  ctx.fillRect(0,0,w,h)
+  const step=h/8
+  for(let row=0;row<8;row++){
+   const y0=row*step
+   for(let dy=0;dy<step;dy+=2){
+    const v=Math.round(112+Rb()*30)
+    ctx.fillStyle=`rgb(${v},${v},${v})`
+    ctx.fillRect(0,y0+dy,w,2)
+   }
+   ctx.fillStyle='#242424'
+   ctx.fillRect(0,y0+step-4,w,4)
+   ctx.fillStyle='#bdbdbd'
+   ctx.fillRect(0,y0,w,2)
+  }
+ },{srgb:false,repeat:[1,1]})
+
+ paintedWoodMatCache=new T.MeshStandardMaterial({
+  name:'Shared weathered painted wood',
+  map,
+  bumpMap,
+  bumpScale:0.015,
+  roughness:0.80,
+  metalness:0.02,
+  vertexColors:true
+ })
+ paintedWoodMatCache.userData.shared=true
+ return paintedWoodMatCache
+}
+
+// ── 11. Shared Fire-Kilned Masonry Brick & Lime Mortar Material ──
+let brickMatCache
+export function sharedBrickMaterial(){
+ if(brickMatCache)return brickMatCache
+ const R=rng(853)
+ const map=makeCanvas(512,512,(ctx,w,h)=>{
+  ctx.fillStyle='#9f9584'
+  ctx.fillRect(0,0,w,h)
+  const rows=12,cols=6,bh=h/rows,bw=w/cols,mort=4
+  const tones=['#8c3f2a','#7c3624','#9b4a30','#6e3223','#85402b','#633022']
+  for(let r=0;r<rows;r++){
+   const off=(r%2)*(bw*0.5)
+   for(let c=-1;c<=cols;c++){
+    const x=c*bw+off+mort*0.5,y=r*bh+mort*0.5
+    ctx.fillStyle=tones[Math.floor(R()*tones.length)]
+    ctx.fillRect(x,y,bw-mort,bh-mort)
+    for(let k=0;k<8;k++){
+     const sx=x+R()*(bw-mort),sy=y+R()*(bh-mort),sr=3+R()*11
+     ctx.fillStyle=R()<0.55?'rgba(32,20,14,0.18)':'rgba(196,128,88,0.14)'
+     ctx.beginPath();ctx.arc(sx,sy,sr,0,PI*2);ctx.fill()
+    }
+    ctx.strokeStyle='rgba(44,24,16,0.28)'
+    ctx.lineWidth=1.5
+    ctx.strokeRect(x+1,y+1,bw-mort-2,bh-mort-2)
+   }
+  }
+ },{srgb:true,repeat:[1.6,1.2]})
+
+ const bumpMap=makeCanvas(512,512,(ctx,w,h)=>{
+  ctx.fillStyle='#363636'
+  ctx.fillRect(0,0,w,h)
+  const rows=12,cols=6,bh=h/rows,bw=w/cols,mort=5
+  for(let r=0;r<rows;r++){
+   const off=(r%2)*(bw*0.5)
+   for(let c=-1;c<=cols;c++){
+    const x=c*bw+off+mort*0.5,y=r*bh+mort*0.5
+    ctx.fillStyle='#b8b8b8'
+    ctx.fillRect(x,y,bw-mort,bh-mort)
+   }
+  }
+ },{srgb:false,repeat:[1.6,1.2]})
+
+ brickMatCache=new T.MeshStandardMaterial({
+  name:'Shared fire-kilned masonry brick',
+  map,
+  bumpMap,
+  bumpScale:0.020,
+  roughness:0.90,
+  metalness:0.02,
+  vertexColors:true
+ })
+ brickMatCache.userData.shared=true
+ return brickMatCache
+}
+
+// ── 12. Shared Orchard Apple Skin Material & Dimpled Apple Helper ──
+let appleMatCache
+export function sharedAppleMaterial(){
+ if(appleMatCache)return appleMatCache
+ const R=rng(877)
+ const map=makeCanvas(256,256,(ctx,w,h)=>{
+  ctx.fillStyle='#dcd4c4'
+  ctx.fillRect(0,0,w,h)
+  for(let x=0;x<w;x+=3){
+   const v=Math.round(196+sin(x*0.22)*18+R()*22)
+   ctx.fillStyle=`rgba(${v},${v-6},${v-12},0.35)`
+   ctx.fillRect(x,0,3,h)
+  }
+  for(let i=0;i<320;i++){
+   const x=R()*w,y=R()*h
+   ctx.fillStyle=R()<0.7?'rgba(248,238,208,0.42)':'rgba(94,68,38,0.22)'
+   ctx.fillRect(x,y,1.5,1.5)
+  }
+ },{srgb:true,repeat:[1,1]})
+ appleMatCache=new T.MeshStandardMaterial({
+  name:'Shared orchard apples',
+  map,
+  roughness:0.34,
+  metalness:0.02,
+  vertexColors:true
+ })
+ appleMatCache.userData.shared=true
+ return appleMatCache
+}
+
+export function addApplePart(parts,x,y,z,r,hex,tilt=0,yaw=0){
+ const pts=[
+  new T.Vector2(0.002,-0.78),
+  new T.Vector2(0.42, -0.84),
+  new T.Vector2(0.84, -0.56),
+  new T.Vector2(1.00, -0.08),
+  new T.Vector2(0.94,  0.48),
+  new T.Vector2(0.60,  0.84),
+  new T.Vector2(0.20,  0.82),
+  new T.Vector2(0.002, 0.58)
+ ].map(v=>new T.Vector2(v.x*r,v.y*r))
+ const g=new T.LatheGeometry(pts,10)
+ g.rotateZ(tilt)
+ g.rotateY(yaw)
+ g.translate(x,y,z)
+ addPart(parts,g,hex,(_,py)=>0.80+0.26*max(0,min(1,(py-(y-r))/(2*r))))
+ const st=new T.CylinderGeometry(r*0.07,r*0.09,r*0.46,5)
+ st.rotateZ(tilt+0.18)
+ st.rotateY(yaw)
+ st.translate(x,y+r*0.86,z)
+ addPart(parts,st,0x422b18)
+}
+
+// ── 13. Shared Boiling Amber Maple Syrup & Froth Material ──
+let syrupMatCache
+export function sharedSyrupMaterial(){
+ if(syrupMatCache)return syrupMatCache
+ const R=rng(907)
+ const map=makeCanvas(512,512,(ctx,w,h)=>{
+  const bg=ctx.createLinearGradient(0,0,w,0)
+  bg.addColorStop(0.00,'#9d4b12')
+  bg.addColorStop(0.45,'#b86019')
+  bg.addColorStop(0.82,'#964610')
+  bg.addColorStop(1.00,'#7c350a')
+  ctx.fillStyle=bg
+  ctx.fillRect(0,0,w,h)
+  for(let i=0;i<110;i++){
+   const x=R()*w,y=R()*h,r=14+R()*48
+   const g=ctx.createRadialGradient(x,y,2,x,y,r)
+   g.addColorStop(0,R()<0.55?'rgba(232,164,72,0.34)':'rgba(92,36,6,0.28)')
+   g.addColorStop(1,'rgba(160,82,20,0)')
+   ctx.fillStyle=g
+   ctx.beginPath();ctx.arc(x,y,r,0,PI*2);ctx.fill()
+  }
+  for(let i=0;i<260;i++){
+   const x=R()*w,y=R()*h,r=2+R()*9
+   const g=ctx.createRadialGradient(x,y,0.5,x,y,r)
+   g.addColorStop(0,'rgba(248,224,168,0.68)')
+   g.addColorStop(0.6,'rgba(226,170,92,0.32)')
+   g.addColorStop(1,'rgba(180,96,24,0)')
+   ctx.fillStyle=g
+   ctx.beginPath();ctx.arc(x,y,r,0,PI*2);ctx.fill()
+  }
+ },{srgb:true,repeat:[1.2,1.0]})
+
+ const Rb=rng(911)
+ const bumpMap=makeCanvas(256,256,(ctx,w,h)=>{
+  ctx.fillStyle='#808080'
+  ctx.fillRect(0,0,w,h)
+  for(let i=0;i<260;i++){
+   const x=Rb()*w,y=Rb()*h,r=3+Rb()*12
+   const g=ctx.createRadialGradient(x,y,0,x,y,r)
+   g.addColorStop(0,'rgba(210,210,210,0.45)')
+   g.addColorStop(1,'rgba(128,128,128,0)')
+   ctx.fillStyle=g
+   ctx.beginPath();ctx.arc(x,y,r,0,PI*2);ctx.fill()
+  }
+ },{srgb:false,repeat:[1.2,1.0]})
+
+ syrupMatCache=new T.MeshStandardMaterial({
+  name:'Shared boiling amber maple syrup',
+  map,
+  bumpMap,
+  bumpScale:0.008,
+  roughness:0.16,
+  metalness:0.08,
+  vertexColors:true
+ })
+ syrupMatCache.userData.shared=true
+ return syrupMatCache
+}

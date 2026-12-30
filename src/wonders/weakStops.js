@@ -5,7 +5,7 @@ import {age} from './ironwork.js'
 import {
  addPart,mergeParts,beamGeo,onKitClose,
  sharedMetalMaterial,sharedTimberMaterial,sharedLeatherMaterial,
- sharedCutStumpMaterial,sharedBarberPoleMaterial,sharedMirrorMaterial,
+ sharedCutStumpMaterial,sharedBarberPoleMaterial,sharedMirrorMaterial,sharedPaintedWoodMaterial,
  makeGraniteInstanced,addCastBellParts
 } from './stopArt.js'
 
@@ -825,38 +825,179 @@ export function snowGaugeMast(m,far,kit){
  }
 }
 
-// 6. Lantern-Glass Shoal: 3.9 m whitewashed shoal-beacon tripod & rotating golden Fresnel prism lantern.
+// 6. Lantern-Glass Shoal: 3.9 m whitewashed weathered-timber shoal beacon tripod on granite
+// outcrop with forged-iron straps, red sheet-iron cupola & rotating concentric Fresnel prism lens.
 export function shoalBeaconLens(m,far,kit){
- // Whitewashed timber tripod bolted into granite rock
- m.facets('plain',stone,0,-.22,0,1.45,.55,1.25,9)
- for(let i=0;i<3;i++){
-  const a=i*tau/3+.4
-  m.beam('plain',cream,[1.08*sin(a),-.1,1.08*cos(a)],[.38*sin(a),2.9,.38*cos(a)],.15)
-  m.beam('plain',red,[.76*sin(a),1.2,.76*cos(a)],[.76*sin(a+tau/3),1.2,.76*cos(a+tau/3)],.09)
- }
- m.round('plain',wood,0,2.88,0,.64,.14,.64,12)
- m.round('plain',iron,0,3.02,0,.52,.12,.52,12)
- m.round('plain',red,0,3.88,0,.56,.34,.12,12)
- m.round('plain',brass,0,4.18,0,.12,.22,.04,8)
- function lens(b){
-  for(let i=0;i<6;i++){
-   const q=b.at(0,0,0,i*tau/6)
-   q.box('plain',brass,0,.38,.4,.06,.76,.06)
-   q.box('plain',0xffd275,0,.38,.36,.34,.54,.04)
+ if(far||!kit){
+  m.facets('plain',stone,0,-.22,0,1.45,.55,1.25,9)
+  for(let i=0;i<3;i++){
+   const a=i*tau/3+.4
+   m.beam('plain',cream,[1.08*sin(a),-.1,1.08*cos(a)],[.38*sin(a),2.9,.38*cos(a)],.15)
+   m.beam('plain',red,[.76*sin(a),1.2,.76*cos(a)],[.76*sin(a+tau/3),1.2,.76*cos(a+tau/3)],.09)
   }
-  b.round('plain',0xfff0b2,0,.38,0,.24,.48,.24,10)
+  m.round('plain',wood,0,2.88,0,.64,.14,.64,12)
+  m.round('plain',red,0,3.88,0,.56,.34,.12,12)
+  m.round('plain',0xffd275,0,3.44,0,.36,.54,.36,10)
+  return
  }
- if(far){lens(m.at(0,3.06,0));return}
- const hood=glow(kit,lens,...m.point(0,3.06,0),m.a,[4.6,2.8,.85])
+ const host=new T.Group()
+ host.name='Shoal beacon lens'
+ host.position.set(m.x,m.y,m.z)
+ host.rotation.y=m.a
+ kit.root.add(host)
+
+ const disposables=[]
+ const paintMat=sharedTimberMaterial()
+
+ // 1. Static weathered whitewashed timber tripod, barn-red bolted cross-ties, gallery deck,
+ // iron anchor straps, eye-level wick-service box, red cupola & brass finial (1 shadow-casting draw!).
+ const wParts=[]
+ const whitewash=0xe6dfd0,barnRed=0x8d2d22,deckTimber=0x7c583b,ironDark=0x2e2c2d,brassTip=0xb89a50
+ for(let i=0;i<3;i++){
+  const a=i*tau/3+0.4,aNext=(i+1)*tau/3+0.4
+  const p0=[1.08*sin(a),-0.10,1.08*cos(a)],p1=[0.38*sin(a),2.92,0.38*cos(a)]
+  addPart(wParts,beamGeo(p0,p1,0.088,0.074,4,{square:true,uvScale:0.55}),whitewash,
+   (_,py)=>0.76+0.26*min(1,max(0,py/3.0)))
+  // Forged iron ankle shoe & bolt flange anchoring each tripod leg into the granite shoal!
+  const shoe=new T.BoxGeometry(0.24,0.16,0.24)
+  shoe.rotateY(-a)
+  shoe.translate(1.02*sin(a),0.04,1.02*cos(a))
+  addPart(wParts,shoe,ironDark)
+  // Snug forged-iron strap collars aligned exactly to the tilted leg axis at y = 1.20 & y = 2.15!
+  const legAt=u=>[1.08*sin(a)+(0.38-1.08)*sin(a)*u,-0.10+3.02*u,1.08*cos(a)+(0.38-1.08)*cos(a)*u]
+  addPart(wParts,beamGeo(legAt(0.405),legAt(0.455),0.092,0.092,4,{square:true}),ironDark)
+  addPart(wParts,beamGeo(legAt(0.725),legAt(0.765),0.085,0.085,4,{square:true}),ironDark)
+  // Crisp barn-red horizontal cross-tie beams at mid-height (y = 1.20) & upper strut (y = 2.15).
+  addPart(wParts,beamGeo([0.775*sin(a),1.20,0.775*cos(a)],[0.775*sin(aNext),1.20,0.775*cos(aNext)],0.036,0.036,4,{square:true,uvScale:0.55}),barnRed)
+  addPart(wParts,beamGeo([0.555*sin(a),2.15,0.555*cos(a)],[0.555*sin(aNext),2.15,0.555*cos(aNext)],0.030,0.030,4,{square:true,uvScale:0.55}),barnRed)
+  // Diagonal barn-red X-brace strut between tripod legs.
+  addPart(wParts,beamGeo([0.765*sin(a),1.22,0.765*cos(a)],[0.555*sin(aNext),2.13,0.555*cos(aNext)],0.024,0.024,4,{square:true,uvScale:0.55}),barnRed)
+ }
+ // Weathered cedar & iron keeper wick-trimming locker mounted on the front red mid-tie (between a2 & a0)!
+ {
+  const a0=0.4,a2=2*tau/3+0.4
+  const mx=0.775*(sin(a0)+sin(a2))*0.5,mz=0.775*(cos(a0)+cos(a2))*0.5
+  const faceAng=Math.atan2(mx,mz)
+  const boxBody=new T.BoxGeometry(0.34,0.28,0.20)
+  boxBody.rotateY(faceAng)
+  boxBody.translate(mx,1.38,mz)
+  addPart(wParts,boxBody,deckTimber)
+  const boxLid=new T.BoxGeometry(0.37,0.042,0.24)
+  boxLid.rotateX(0.14)
+  boxLid.rotateY(faceAng)
+  boxLid.translate(mx,1.53,mz)
+  addPart(wParts,boxLid,barnRed)
+  const hasp=new T.BoxGeometry(0.038,0.11,0.024)
+  hasp.rotateY(faceAng)
+  hasp.translate(mx+0.105*sin(faceAng),1.38,mz+0.105*cos(faceAng))
+  addPart(wParts,hasp,ironDark)
+  // Dull-brass coal-oil can resting atop the keeper locker.
+  const can=new T.CylinderGeometry(0.044,0.050,0.115,12)
+  can.translate(mx-0.07*cos(faceAng),1.605,mz+0.07*sin(faceAng))
+  addPart(wParts,can,brassTip)
+  const spout=new T.ConeGeometry(0.015,0.095,8)
+  spout.translate(mx-0.07*cos(faceAng),1.70,mz+0.07*sin(faceAng))
+  addPart(wParts,spout,brassTip)
+ }
+ // Forged-iron climbing rungs bolted up the rear leg.
+ for(let r=0;r<6;r++){
+  const u=0.14+r*0.14,ry=u*2.85,rad=1.08-(1.08-0.38)*u,ra=0.4
+  addPart(wParts,beamGeo([rad*sin(ra)-0.16*cos(ra),ry,rad*cos(ra)+0.16*sin(ra)],[rad*sin(ra)+0.16*cos(ra),ry,rad*cos(ra)-0.16*sin(ra)],0.015,0.015,6),ironDark)
+ }
+ // Octagonal weathered timber lantern gallery deck + iron railing ring & cast-iron lantern pedestal.
+ const deck=new T.CylinderGeometry(0.68,0.65,0.14,12)
+ deck.translate(0,2.89,0)
+ addPart(wParts,deck,deckTimber)
+ const pedestal=new T.CylinderGeometry(0.50,0.54,0.14,16)
+ pedestal.translate(0,3.03,0)
+ addPart(wParts,pedestal,ironDark)
+ // Painted barn-red sheet-iron lantern cupola dome, ventilator ball & brass lightning spire!
+ const roofEave=new T.TorusGeometry(0.56,0.032,7,18)
+ roofEave.rotateX(PI/2)
+ roofEave.translate(0,3.84,0)
+ addPart(wParts,roofEave,ironDark)
+ const dome=new T.ConeGeometry(0.57,0.38,16)
+ dome.translate(0,4.03,0)
+ addPart(wParts,dome,barnRed)
+ const ventBall=new T.SphereGeometry(0.11,12,8)
+ ventBall.translate(0,4.24,0)
+ addPart(wParts,ventBall,brassTip)
+ const spire=new T.ConeGeometry(0.028,0.22,8)
+ spire.translate(0,4.42,0)
+ addPart(wParts,spire,brassTip)
+
+ const tripodGeo=mergeParts(wParts)
+ disposables.push(tripodGeo)
+ const tripodMesh=new T.Mesh(tripodGeo,paintMat)
+ tripodMesh.castShadow=true
+ tripodMesh.receiveShadow=true
+ host.add(tripodMesh)
+
+ // 2. Genuine Lake Nipissing granite shoal outcrop boulders grounding the beacon (1 InstancedMesh).
+ const boulders=makeGraniteInstanced([
+  {x: 0.00,y:-0.26,z: 0.00,sx:1.25,sy:0.44,sz:1.18,ry:0.30},
+  {x: 0.72,y:-0.22,z: 0.62,sx:0.74,sy:0.36,sz:0.68,ry:1.55},
+  {x:-0.78,y:-0.24,z: 0.45,sx:0.70,sy:0.34,sz:0.74,ry:2.85},
+  {x:-0.12,y:-0.24,z:-0.82,sx:0.82,sy:0.38,sz:0.66,ry:4.20}
+ ],{seed:461,detail:3,castShadow:false,name:'Shoal beacon granite'})
+ host.add(boulders)
+
+ // 3. Rotating stepped concentric Fresnel prism glass drum + brass glazing bars & glowing core!
+ const hood=new T.Group()
+ hood.position.set(0,3.10,0)
+ const lParts=[]
+ // Concentric stepped prismatic Fresnel lens rings (LatheGeometry with horizontal dioptric ridges).
+ const fPts=[
+  new T.Vector2(0.36,0.00),new T.Vector2(0.41,0.05),new T.Vector2(0.37,0.10),
+  new T.Vector2(0.42,0.18),new T.Vector2(0.38,0.24),new T.Vector2(0.43,0.34),
+  new T.Vector2(0.43,0.40),new T.Vector2(0.38,0.50),new T.Vector2(0.42,0.56),
+  new T.Vector2(0.37,0.64),new T.Vector2(0.41,0.69),new T.Vector2(0.36,0.74)
+ ]
+ const fresnel=new T.LatheGeometry(fPts,24)
+ addPart(lParts,fresnel,0xffe4a2)
+ // 6 vertical tarnished brass glazing ribs framing the stepped Fresnel drum.
+ for(let i=0;i<6;i++){
+  const a=i*tau/6
+  addPart(lParts,beamGeo([0.43*sin(a),0,0.43*cos(a)],[0.43*sin(a),0.74,0.43*cos(a)],0.022,0.022,6),0x7c6430)
+ }
+ // Upper & lower brass lens retaining rings.
+ for(const ly of [0.02,0.72]){
+  const ring=new T.TorusGeometry(0.42,0.024,6,20)
+  ring.rotateX(PI/2)
+  ring.translate(0,ly,0)
+  addPart(lParts,ring,0x7c6430)
+ }
+ const lensGeo=mergeParts(lParts)
+ const lensMat=new T.MeshStandardMaterial({
+  name:'Fresnel prism lantern',
+  vertexColors:true,
+  emissive:new T.Color(2.4,1.5,0.48),
+  emissiveIntensity:0.75,
+  roughness:0.18,
+  metalness:0.25
+ })
+ disposables.push(lensGeo,lensMat)
+ const lensMesh=new T.Mesh(lensGeo,lensMat)
+ lensMesh.castShadow=false
+ hood.add(lensMesh)
+ host.add(hood)
+
  const [lx,ly,lz]=m.point(0,3.45,0)
  kit.lights.push({x:lx,y:ly,z:lz,power:28,colour:0xffc456,on:g=>{
   const e=g.w.time-(g.w.province.sites.state[kit.site.id+'.trim-beacon.at']??-100)
   return .55+min(1,max(0,1-e/24))*1.8
  }})
+
+ onKitClose(kit,()=>{
+  host.removeFromParent()
+  boulders.dispose()
+  for(const d of disposables)d.dispose()
+ })
+
  kit.turn=({g})=>{
   const t=g.w.time,e=elapsed(kit,'trim-beacon'),hot=e<24?max(0,1-e/24):0
-  hood.group.rotation.y=m.a+t*(.35+1.45*hot)
-  hood.mat.emissiveIntensity=.75+2.6*hot
+  hood.rotation.y=t*(.35+1.45*hot)
+  lensMat.emissiveIntensity=.75+2.6*hot
  }
 }
 

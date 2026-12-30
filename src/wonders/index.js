@@ -1,4 +1,6 @@
+import * as T from 'three'
 import {stakeRate} from './voices.js'
+import {addPart,mergeParts,onKitClose,sharedPaintedWoodMaterial,sharedMetalMaterial,addCastBellParts} from './stopArt.js'
 import {liftDeck} from './motion.js'
 import {instruments} from './instruments.js'
 import {postMarks} from './postMarks.js'
@@ -58,25 +60,122 @@ function field(b,s,pr,far){
 registerProp('doors',({b,site},pr)=>field(b,site,pr,false))
 // Leave room to walk between the four voices. The first, third, fifth
 // and last boxes stand at the four taps marked out by the beekeeper.
-registerProp('tuned-hives',({site:s,b,ground},pr)=>{
+registerProp('tuned-hives',(kit,pr)=>{
+ const {site:s,ground}=kit
  const rows=s.settle.props.filter(p=>p.custom==='tuned-hives'),i=rows.indexOf(pr)
- const paint=[0x935330,0x59745f,0x315675,0x96392a][i]
- const next=rows[i+1]||pr,n=[2,2,6,1][i]
- for(let j=0;j<n;j++){
-  const x=pr.x+(next.x-pr.x)*j/n,z=pr.z+(next.z-pr.z)*j/n
-  const m=b.at(x,ground(x,z),z,pr.a)
-  for(const u of [-.25,.25])m.box('plain',0x604531,u,-.16,0,.09,.46,.5)
-  m.box('plain',paint,0,.24,.06,.76,.07,.84)
-  for(let k=0;k<3;k++){
-   const y=.31+k*.25
-   m.box('plain',0xf3ecd0,0,y,0,.68,.246,.68)
-   m.box('plain',0x7c5732,0,y+.15,.34,.17,.033,.03)
+ // Build all 11 Langstroth hives across all 4 rows in a single merged 2-draw pass!
+ if(i>0)return
+ const host=new T.Group()
+ host.name='Tuned apiary hives'
+ kit.root.add(host)
+
+ const disposables=[]
+ const paintMat=sharedPaintedWoodMaterial()
+ const metalMat=sharedMetalMaterial()
+ const wParts=[],mParts=[]
+ const rowPaints=[0x8c4e2e,0x556f5b,0x365672,0x8d3728]
+ const counts=[2,2,6,1]
+ const standCol=0x5f4430,creamCol=0xeae2cb,gripCol=0x735030,slotCol=0x231a15,tinCap=0xaab2b8,brassCol=0xb89a4e
+
+ for(let r=0;r<rows.length;r++){
+  const row=rows[r],next=rows[r+1]||row,n=counts[r]||1,paint=rowPaints[r%rowPaints.length]
+  const ang=row.a||0
+  const mRot=new T.Matrix4()
+  for(let j=0;j<n;j++){
+   const hx=row.x+(next.x-row.x)*j/n,hz=row.z+(next.z-row.z)*j/n,hy=ground(hx,hz)
+   mRot.makeRotationY(ang).setPosition(hx,hy,hz)
+   const pushW=(g,col,fn)=>{g.applyMatrix4(mRot);addPart(wParts,g,col,fn)}
+   const pushM=(g,col,fn)=>{g.applyMatrix4(mRot);addPart(mParts,g,col,fn)}
+
+   // Weathered cedar hive-stand runners & bottom cross-cleats.
+   for(const u of [-0.25,0.25]){
+    const leg=new T.BoxGeometry(0.095,0.44,0.56)
+    leg.translate(u,0.06,0)
+    pushW(leg,standCol)
+   }
+   // Painted bottom board with protruding sloped wooden landing alighting-board (+Z).
+   const bot=new T.BoxGeometry(0.76,0.072,0.84)
+   bot.translate(0,0.28,0.05)
+   pushW(bot,paint)
+   const alight=new T.BoxGeometry(0.68,0.032,0.16)
+   alight.rotateX(0.18)
+   alight.translate(0,0.265,0.46)
+   pushW(alight,0x8a6443)
+   // Recessed dark bee-entrance slot with little wooden entrance reducer cleats.
+   const slot=new T.BoxGeometry(0.42,0.044,0.03)
+   slot.translate(0,0.33,0.34)
+   pushW(slot,slotCol)
+
+   // Three stacked weathered white-painted wooden Langstroth brood & honey supers with
+   // crisp horizontal joint bevels & carved wooden side/front hand-grips.
+   for(let k=0;k<3;k++){
+    const sy=0.435+k*0.248
+    const box=new T.BoxGeometry(0.68,0.236,0.68)
+    const uv=box.attributes.uv
+    for(let q=0;q<uv.count;q++)uv.setXY(q,uv.getX(q)*0.85,uv.getY(q)*0.32)
+    box.translate(0,sy,0)
+    pushW(box,creamCol,(_,py)=>0.88+0.12*Math.min(1,Math.max(0,(py-(hy+0.31))/0.76)))
+    // Thin dark shadow seam between stacked wooden hive bodies.
+    const seam=new T.BoxGeometry(0.668,0.012,0.668)
+    seam.translate(0,sy-0.122,0)
+    pushW(seam,0x3c3024)
+    // Carved hardwood hand-cleat grips on front & back of each super.
+    for(const f of [-1,1]){
+     const grip=new T.BoxGeometry(0.19,0.034,0.032)
+     grip.translate(0,sy+0.035,f*0.345)
+     pushW(grip,gripCol)
+    }
+   }
+
+   // Painted wooden telescopic outer-cover skirt rim framing the lid.
+   const rim=new T.BoxGeometry(0.79,0.078,0.79)
+   rim.translate(0,1.08,0)
+   pushW(rim,paint)
+
+   // Folded galvanized-tin sheet-metal weather cap covering the telescopic hive lid!
+   const capTop=new T.BoxGeometry(0.81,0.026,0.81)
+   capTop.translate(0,1.132,0)
+   pushM(capTop,tinCap)
+   // Folded tin drip-lip rim edges around the outer lid perimeter.
+   for(const f of [-1,1]){
+    const lipZ=new T.BoxGeometry(0.815,0.038,0.016)
+    lipZ.translate(0,1.116,f*0.402)
+    pushM(lipZ,0x949ca3)
+    const lipX=new T.BoxGeometry(0.016,0.038,0.815)
+    lipX.translate(f*0.402,1.116,0)
+    pushM(lipX,0x949ca3)
+   }
+
+   // On each of the 4 tuned lead hives (j === 0), mount a turned cast-brass tuning bell finial!
+   if(!j){
+    const plinth=new T.CylinderGeometry(0.072,0.088,0.030,16)
+    plinth.translate(0,1.160,0)
+    pushM(plinth,0x6e5a30)
+    const bTmp=[]
+    addCastBellParts(bTmp,{scale:0.125,yTop:0.168,bodyHex:0xa28642,rimHex:brassCol,innerHex:0x362d1a,crack:false})
+    const bOne=mergeParts(bTmp)
+    bOne.translate(0,1.175,0)
+    bOne.applyMatrix4(mRot)
+    mParts.push(bOne)
+   }
   }
-  m.box('plain',0x2e211d,0,.31,.342,.44,.045,.02)
-  m.box('plain',paint,0,1.05,0,.8,.075,.8)
-  m.box('plain',0xf5ebcd,0,1.125,0,.73,.038,.73)
-  if(!j)m.round('brass',0xeeb651,0,1.16,0,.095,.085,.052)
  }
+
+ const woodGeo=mergeParts(wParts)
+ const metalGeo=mergeParts(mParts)
+ disposables.push(woodGeo,metalGeo)
+ const woodMesh=new T.Mesh(woodGeo,paintMat)
+ woodMesh.castShadow=true
+ woodMesh.receiveShadow=true
+ const metalMesh=new T.Mesh(metalGeo,metalMat)
+ metalMesh.castShadow=false
+ metalMesh.receiveShadow=true
+ host.add(woodMesh,metalMesh)
+
+ onKitClose(kit,()=>{
+  host.removeFromParent()
+  for(const d of disposables)d.dispose()
+ })
 })
 registerProp('lifting-bar',(kit,pr)=>{
  const {b,site:s,ground}=kit,[end,z]=pr.to,w=end-pr.x,y=ground(pr.x,z)+1.1
