@@ -40,7 +40,7 @@ export function shoreKind(country,x,z){
 const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 // Keep the former shoulder only for foundations and shafts dug
 // before the laser survey. New ground uses the measured rise.
-export function northBluff(x,z){
+function northBluff(x,z){
  const east=x+30828
  if(Math.abs(east)>35||Math.abs(z-2554)>46)return 0
  const along=z-2554+east*.42
