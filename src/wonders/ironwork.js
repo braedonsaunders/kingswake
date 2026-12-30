@@ -3,7 +3,7 @@ import {iron,brass,sides,tau} from '../portsMason.js'
 
 const {sin,cos,PI,min,max,exp}=Math
 const red=0x9c3721,black=0x262423,edge=0x70635a,paint=0xd49b35
-const age=(kit,id)=>kit.g.w.time-(kit.g.w.province.sites.state[kit.site.id+'.'+id+'.at']??-100)
+export const age=(kit,id)=>kit.g.w.time-(kit.g.w.province.sites.state[kit.site.id+'.'+id+'.at']??-100)
 function wheel(b,x,z,f,oval){
  const rim=(i,r,offset=0)=>[x+offset,r*cos(i*PI/10)*(oval?1.22:1),z+r*sin(i*PI/10)*(oval?.85:1)]
  for(let i=0;i<20;i++){
@@ -73,7 +73,7 @@ function bell(b){
  b.round('plain',edge,0,-1.62,0,.094,.16)
  for(const y of [-.44,-.51,-.97])b.round('plain',edge,0,y,0,y<-.8?.498:.4,.027)
 }
-export function reefBell(m,far,kit){
+function belfry(m){
  for(const f of sides){
   const x=.94*f
   m.facets('plain',0x706764,x,-.38,0,.57,.6,.41,7)
@@ -85,6 +85,9 @@ export function reefBell(m,far,kit){
  m.box('plain',0x8e5b39,0,3.28,0,2.48,.23,.36)
  m.box('plain',black,0,3.51,0,2.56,.055,.5)
  m.beam('plain',iron,[-.95,3.06,0],[.95,3.06,0],.117)
+}
+export function reefBell(m,far,kit){
+ belfry(m)
  const l=m.at(.94,1.63,.75)
  l.beam('plain',black,[0,.35,-.47],[0,.35,.1],.062)
  l.round('brass',brass,0,.1,0,.24,.15,.087)
@@ -104,6 +107,45 @@ export function reefBell(m,far,kit){
   wick.visible=night>.1||u<45
   wick.scale.y=1+.22*exp(-max(0,u)*.1)
   lamp.power=u<45?22:11
+ }
+}
+
+function bronze(b){
+ const patina=0x477769,rim=0xb48a48
+ b.box('plain',iron,0,-.114,0,1.82,.22,.22)
+ b.round('plain',rim,0,-.32,0,.34,.24,.16)
+ b.round('plain',patina,0,-.52,0,.465,.23,.32,20)
+ b.round('plain',patina,0,-1.18,0,.58,.66,.465,20)
+ b.round('plain',0x386257,0,-1.39,0,.76,.21,.58,20)
+ b.round('plain',rim,0,-1.49,0,.785,.1,.76,20)
+ b.round('plain',black,0,-1.496,0,.72,.02,.72,20)
+ for(const y of [-.49,-.56,-1.11,-1.16])b.round('plain',rim,0,y,0,y<-.8?.6:.488,.024,undefined,20)
+ for(let i=0;i<12;i++){
+  const q=b.at(0,0,0,i*PI/6)
+  q.facets('plain',rim,0,-.78,.476,.058,.123,.008,5)
+ }
+ for(const a of [0,PI]){
+  const q=b.at(0,0,0,a)
+  const edge=[[.12,-.71,.502],[-.01,-.94,.56],[.094,-1.03,.576],[-.06,-1.21,.62],[-.012,-1.29,.695],[-.121,-1.39,.769],[-.115,-1.5,.789]]
+  for(let i=1;i<edge.length;i++)q.beam('plain',0x141615,edge[i-1],edge[i],.012+i*.012)
+ }
+}
+export function mudhen(m,far,kit){
+ belfry(m)
+ if(far)return bronze(m.at(0,3.06,0))
+ const part=kit.moving||kit.part
+ const bell=part(bronze,...m.point(0,3.06,0),m.a)
+ const pull=part(b=>{
+  b.round('plain',iron,0,-1.75,0,.048,1.75)
+  b.round('plain',edge,0,-1.85,0,.152,.24,.124)
+  b.tube('plain',0xb3864c,[[0,-1.83,0],[0,-2.07,.13],[0,-2.25,.46],[0,-2.48,.62]],.032,7)
+  for(let i=0;i<3;i++)b.round('plain',0xd3a55a,0,-2.5+.054*i,.62-.032*i,.051,.053)
+ },...m.point(0,3.06,0),m.a)
+ bell.rotation.order=pull.rotation.order='YXZ'
+ kit.turn=()=>{
+  const t=max(0,age(kit,'pull-mudhen'))
+  bell.rotation.x=.57*sin(4*t)*exp(-t*.31)
+  pull.rotation.x=bell.rotation.x-.25*sin(7.9*t)*exp(-t*.39)
  }
 }
 
