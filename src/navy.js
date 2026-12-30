@@ -224,6 +224,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     board(departure)
     return
    case 'jobs':show('jobs');return
+   case 'duty':if(deck.job)press(deck.job==='mend'?'KeyR':'Space');return
    case 'work':deck.use();return
    case 'station':if(deck.pos)deck.flush(angle);act('station',{job:k});show('helm');return
    case 'back':show('helm');return
@@ -1209,7 +1210,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   hudUI(set,s,depthAt(chart,s),g.w.time,flow,port,text,alert,focus.bank,tip,!!(close||aim||['left','right','deck'].some(k=>s.ready[k]>g.w.time)),bend?{...bound,tip:bend}:bound,g.p.hp,!!deck.pos,deck.job,freight,focus.berth)
   if(deck.pos){
    const post=deck.label()
-   if(post)set('use','<button data-nav="work">'+post+'</button>')
+   if(post)set('use',post)
   }
   ui.classList.toggle('nv-walking',!!deck.pos)
   ui.classList.toggle('nv-at-wheel',deck.post?.job==='wheel')
