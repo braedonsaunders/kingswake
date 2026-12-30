@@ -31,7 +31,8 @@ import {model,lookout,sailcloth} from './shipwright.js'
 import {ship as shipCompany} from './dress.js'
 import {battleEffects,sinkingHulls} from './navyEffects.js'
 import {flotilla} from './navyEscort.js'
-import {approach,pinCourse,depthAt,heading,mapTools} from './navyChart.js'
+import {surveyCourse} from './chartCourse.js'
+import {approach,pinCourse,plotting,depthAt,heading,mapTools} from './navyChart.js'
 import {makeMarines} from './marines.js'
 import {shipWorkshop} from './cabinUse.js'
 import {inRoom} from '../shared/cabins.js'
@@ -231,12 +232,17 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    case 'map':
     if(page==='map')return show('helm')
     routePreview=[];hover=null;planOrigin=null;selected=s.route.at(-1)||null
-    if(g.p.waypoint){const q=g.p.waypoint;selected={...q,dry:!chart.water(q.x,q.z)};planOrigin={x:s.x,z:s.z};if(!selected.dry)routePreview=map.route(s,q)}
+    if(g.p.waypoint){const q=g.p.waypoint;selected={...q,dry:!chart.water(q.x,q.z)};preview(s)}
     // Opens on the ship. In a race, on the course.
     map.center(g.p.race?null:s,g.p.race);show('map');sound('page');return
    case 'guide':case 'orders':show(page===op?'helm':op);sound('page');return
    case 'plot':case 'follow':
     if(selected&&planOrigin){
+     if(planOrigin.pending){
+      planOrigin.command=op
+      get('route-error').textContent='Plotting course…'
+      return
+     }
      const route=range(planOrigin,s)>42?map.route(s,selected):routePreview
      if(op==='follow'&&!route.length){
       get('route-error').textContent='No open channel from here. Move into deeper water or choose another point.'
@@ -328,6 +334,25 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const port=map.named(x,y)?.port
   selectPoint(q.site?{site:q.site}:!q.track&&port||{...q,dry:!chart.water(q.x,q.z)},false)
  }
+ // The distance can arrive after the player has picked a different
+ // harbour. Update the card in place so the chart stays under the hand.
+ function preview(s){
+  const origin=planOrigin={x:s.x,z:s.z}
+  routePreview=[]
+  if(!selected||selected.dry)return
+  if(!chart.paper?.course||chart.paper.failed){routePreview=map.route(s,selected);return}
+  origin.pending=true
+  surveyCourse(chart,s,selected,false).then(path=>{
+   if(planOrigin!==origin||page!=='map'||!enabled)return
+   origin.pending=false
+   routePreview=path.length<=48?path:[]
+   get('selection').innerHTML=chartInfo(ship(),selected,chart,routePreview)
+   if(origin.command){
+    get('route-error').textContent=''
+    if(g.mode==='nav')handle(origin.command)
+   }
+  })
+ }
  function selectPoint(q,center=true){
   const s=ship()
   hover=null
@@ -335,15 +360,14 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    const landing=approach(chart,q.site,s)
    if(!landing){get('route-error').textContent='No open channel from here. Try a nearby bay.';return}
    g.shorePin=q.site.id
-   selected=landing.point;routePreview=landing.route
+   selected=landing.point;routePreview=landing.route;planOrigin={x:s.x,z:s.z}
    if(center)map.center(q.site)
   }else{
    selected=q
    if(!q)note('Choose a point on water, a port or an outpost')
-   routePreview=q&&!q.dry?map.route(s,q):[]
+   preview(s)
    if(center&&q?.id)map.center()
   }
-  planOrigin={x:s.x,z:s.z}
   paint()
  }
  const enemies=()=>g.w.fleet.enemies.filter(e=>e.hp>0)
@@ -682,9 +706,8 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    if(turn){
     const i=chart.ports.findIndex(q=>q.id===selected?.id)
     selected=chart.ports[(Math.max(i,turn<0?0:-1)+turn+chart.ports.length)%chart.ports.length]
-    planOrigin={x:ship().x,z:ship().z}
     if(map.map.zoom>1.05)Object.assign(map.map,{x:selected.x,z:selected.z})
-    routePreview=map.route(ship(),selected);paint();pad.rumble(0,.2,40)
+    preview(ship());paint();pad.rumble(0,.2,40)
    }
    return {}
   }
@@ -1152,7 +1175,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const flow=sailing(s,g.w.time,h),aground=s.aground
   const brake=brakeCue(chart,s,h,focus.course.at(-1)||g.p.waypoint||g.lakePin,g.p.waypoint)
   prudence(s,chart)
-  const uncharted=(g.p.waypoint||g.lakePin)&&!s.pilot&&!focus.course.length
+  const uncharted=(g.p.waypoint||g.lakePin)&&!s.pilot&&!focus.course.length&&!plotting(chart)
   // When the hull is failing, keep the next action in sight. The
   // buttons stay live for touch, even as the general hints fall away.
   const critical=close&&s.hp<=h.hp*.2&&!deck.pos
@@ -1285,7 +1308,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    trackChart()
    const canvas=get('map')
    canvas.frame={left:76,top:0,bottom:18}
-   if(map.draw(canvas,s,g,false,selected,routePreview,hover))chartCard(canvas)
+   if(map.draw(canvas,s,g,false,selected,planOrigin?.pending?false:routePreview,hover))chartCard(canvas)
    return
   }
   const was=deck.pos,face=deck.sync(s.active&&!mine()&&!s.board&&!losing)
