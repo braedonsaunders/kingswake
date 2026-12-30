@@ -6,7 +6,7 @@ import {localPlayer} from './cabinUse.js'
 import {seesPiece} from './fixtureSight.js'
 import {suppliesAt} from '../shared/goods.js'
 import {mayBuild} from '../shared/stores.js'
-import {tech,learned,missing,furniture,extents,limit,snap,placementError,within,storeysOf} from '../shared/workshop.js'
+import {tech,learned,missing,furniture,extents,limit,snap,firstSpace,placementError,within,storeysOf} from '../shared/workshop.js'
 
 const {abs,max,min,floor,hypot}=Math
 const ray=new T.Raycaster(),hit=new T.Vector3(),inverse=new T.Matrix4()
@@ -24,7 +24,10 @@ export function roomBuilder(g,{send,pose}){
  }
  const floors=()=>{
   const q=me();if(!q)return []
-  if(aboard())return inRoom(g.p.ship,q)&&cabinBase(g.p.ship).span?[cabinBase(g.p.ship)]:[]
+  if(aboard()){
+   const base=inRoom(g.p.ship,q)&&cabinBase(g.p.ship,q)
+   return base?.span?[base]:[]
+  }
   return g.w.province.builds.flatMap(b=>abs(b.x-q.x)<9&&abs(b.z-q.z)<9?storeysOf(b):[]).filter(b=>within(b,q)).sort((a,b)=>hypot(a.x-q.x,a.z-q.z)-hypot(b.x-q.x,b.z-q.z))
  }
  const crew=()=>[me(),...(g.players||[]).filter(p=>p.id!==g.p.id&&(!aboard()||p.ship?.id===g.p.ship.id)).map(p=>aboard()?localPlayer(p):p.travel).filter(Boolean)]
@@ -47,21 +50,46 @@ export function roomBuilder(g,{send,pose}){
   const o=at();if(!o)return null
   o.r??=0
   const list=floors(),q=me();o.base=null
-  if(!list.length){o.error=aboard()?cabinBase(g.p.ship).span?'Furniture goes in the cabin at the stern':'This cabin is too small for furniture':'Stand on a finished floor';return o}
+  if(!list.length){o.error=aboard()?inRoom(g.p.ship,q)?'This cabin is too small for furniture':'Stand in the cabin or below deck':'Stand on a finished floor';return o}
   ray.setFromCamera({x:0,y:0},camera)
   const ship=hull();if(ship)ray.ray.applyMatrix4(inverse.copy(ship.matrixWorld).invert())
   const {origin:e,direction:d}=ray.ray;let to=null,best=11
   if(abs(d.y)>.001)for(const b of list){
    const t=(b.y-e.y)/d.y;if(t<=.15||t>=best)continue
    ray.ray.at(t,hit);const span=(b.span??(b.kind==='deck'?1.5:2.5))+.35
-   if(abs(hit.x-b.x)<=span&&abs(hit.z-b.z)<=span){best=t;to={b,x:hit.x,z:hit.z}}
+   if(abs(hit.x-b.x)<=span&&abs(hit.z-b.z)<=(b.runBelow??span)){best=t;to={b,x:hit.x,z:hit.z}}
   }
-  const b=to?.b||list.find(b=>b.id===o.baseId)||list[0],[u,v]=extents(o)
+  const b=to?.b||list.find(b=>b.id===o.baseId)||list[0]
+  if(b.runBelow&&o.fitted!==o.kind&&!o.from){
+   o.fitted=o.kind
+   if(!o.r)o.r=firstSpace(b,o.kind,[]).r
+  }
+  const [u,v]=extents(o)
   const mx=max(0,floor((limit(b)-u)*20)/20),mz=max(0,floor((limit(b)-v)*20)/20)
   // Past the wall, or straight ahead: as far along the floor as one is looking.
   const flat=hypot(d.x,d.z)||1,far=min(3.4,abs(d.y)>.02&&d.y*(b.y-e.y)>0?(b.y-e.y)/d.y*flat:3.4)
   const x=to?to.x:e.x+d.x/flat*far,z=to?to.z:e.z+d.z/flat*far
-  o.x=snap(max(b.x-mx,min(b.x+mx,x)));o.z=snap(max(b.z-mz,min(b.z+mz,z)))
+  if(b.runBelow){
+   // A narrow frame may only have a single legal five-centimetre snap.
+   // Guide the piece into the bay in sight, never past a partition.
+   let best=Infinity
+   o.bay=null
+   for(const bay of b.bays){
+    const [l,r,a,d]=bay
+    const fit=(n,lo,hi)=>max(Math.ceil(lo*20-.001),min(Math.floor(hi*20+.001),Math.round(n*20)))/20
+    const X=fit(x,l+u,r-u),Z=fit(z,a+v,d-v)
+    if(X+u>r+.0001||Z+v>d+.0001)continue
+    const gap=hypot(X-x,Z-z)
+    if(gap<best){best=gap;o.bay=bay;o.x=X;o.z=Z}
+   }
+   if(best>1.45){
+    o.x=snap(x);o.z=snap(z)
+    o.error=o.bay?'Aim beside the passage':'Turn the piece or choose a smaller one'
+    return o
+   }
+  }else{
+   o.x=snap(max(b.x-mx,min(b.x+mx,x)));o.z=snap(max(b.z-mz,min(b.z+mz,z)))
+  }
   o.baseId=b.id;o.base=b;o.y=b.y;o.error=fault(b,o)
   return o
  }

@@ -293,6 +293,25 @@ const lower={
  liner:[-.21,3.18,-10.4,9.86,0,8.04,2.13],
  packet:[-.49,2.17,-8.6,8,0,-5.28,1.9]
 }
+// Clear floor between knees and screens, measured aft from the forward
+// bulkhead. A berth, the stove and the cook’s way to the ladder stay put.
+// Loose cargo can move to another frame when the captain fits a bench.
+const fittingBays={
+ swift:[[-.78,-.24,2.27,3.29]],
+ heron:[[.34,.95,.28,1.56]],
+ schooner:[[.45,1.29,2.11,4.26]],
+ scow:[[.45,1.25,2.12,6.07],[-1.24,-.44,4.51,5.82]],
+ trader:[[-2.09,-.45,2.26,4.37],[.45,2.09,2.16,4.37]],
+ barge:[[-1.79,-.45,4.51,6.97],[.45,1.79,2.61,6.97]],
+ longbarge:[[.45,3.36,13,14.78],[-1.25,-.45,4.71,10.94],[.45,1.25,4.5,10.94]],
+ gunscow:[[-1.57,-.45,2.26,4.01]],
+ brig:[[.45,1.36,.46,2.53],[-1.36,-.45,.46,2.13]],
+ crown:[[.45,2.94,2.7,3.61],[.45,2.94,5.98,7.32]],
+ frigate:[[-2.99,-.45,4.57,5.51],[.45,2.99,2.77,5.51]],
+ tug:[[.48,1.53,2.59,7.63],[-1.53,-.45,4.55,5.96]],
+ liner:[[.46,3.03,2.68,3.84],[.46,3.03,14.12,15.92]],
+ packet:[[-2.02,-.45,4.6,10.4],[.45,2.02,2.7,10.4]]
+}
 const holds=new Map()
 export function lowerDeck(hull){
  const a=lower[hull]
@@ -346,7 +365,8 @@ export function lowerDeck(hull){
   }
   return true
  }
- const plan={y,w,start,end,x,z,run,dir,top,foot,lip,fore,aft,lane,height,places,screens,mess,rooms,slings,spars,clear}
+ const bays=fittingBays[hull].map(([left,right,first,last])=>[left,right,fore+first,fore+last])
+ const plan={bays,y,w,start,end,x,z,run,dir,top,foot,lip,fore,aft,lane,height,places,screens,mess,rooms,slings,spars,clear}
  holds.set(hull,plan)
  return plan
 }

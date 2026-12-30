@@ -1,5 +1,5 @@
 import {angle,swing,gap} from './swing.js'
-import {extents,furnitureCollision,furniture,atStation,placementError} from './workshop.js'
+import {extents,furnitureCollision,furniture,atStation,placementError,usable} from './workshop.js'
 import {hulls,offset} from './navy.js'
 import {form,hullPlan,companion,lowerDeck} from './hullDeck.js'
 const {min,max,hypot,abs,sin,cos}=Math
@@ -61,6 +61,7 @@ export function shipLocal(s,q){
 }
 export function cabinUse(s,q){
  if(!q)return
+ if(below(s,q))return cabinPiece(s,q)?'piece':undefined
  const c=cabinOf(s.hull),inside=inCabin(c,q)&&q.z>c.z
  if(q.y>=c.sill+.16)return
  const near=(p,r)=>hypot(p.x-q.x,p.z-q.z)<r&&
@@ -68,15 +69,20 @@ export function cabinUse(s,q){
  if(inside&&q.z>c.z+.31){
   const piece=cabinPiece(s,q)
   if(piece)return 'piece'
-  if(near(c.box,1.54))return 'hold'
-  if(near(c.bed,1.53))return 'bunk'
+  const hold=near(c.box,1.54),bunk=near(c.bed,1.53)
+  if(hold&&bunk){
+   const aim=p=>((p.x-q.x)*sin(q.yaw)-(p.z-q.z)*cos(q.yaw))/(hypot(p.x-q.x,p.z-q.z)||1)
+   return aim(c.bed)>aim(c.box)?'bunk':'hold'
+  }
+  if(hold)return 'hold'
+  if(bunk)return 'bunk'
  }
  if(near(c,1.83))return s.cabinOpen?'close':'open'
 }
 // From outside the opening is a coaming. The open end takes you below as
 // soon as you step between its cheeks. Reconstruct the level from height
 // as the moored walk stores world coordinates, without a deck number.
-function descend(a,q,X,Z){
+function descend(a,q,X,Z,ship){
  const {top,foot,x,dir,lip,y,height,fore,aft,lane}=a
  const shaft=(u,v)=>abs(u-x)<.36&&(v-top)*dir>=-.34&&(v-foot)*dir<=0
  const stairs=shaft(q.x,q.z)&&abs(q.y-height(q.z))<.35
@@ -92,7 +98,7 @@ function descend(a,q,X,Z){
    Object.assign(q,{x:u,y:height(v),z:v,level:2.5})
    break
   }
-  if(!a.clear(u,v))continue
+  if(!clearBelow(a,ship,u,v))continue
   if((v-foot)*dir>=0&&abs(q.y-y)<.4&&v>=fore-.22&&v<=aft+.22&&
    (abs(u)<lane||abs(u-x)<.36&&abs(v-foot)<.75)){
    Object.assign(q,{x:u,y,z:v,level:3})
@@ -140,7 +146,7 @@ export function paceCabin(hull,q,dx,dz,open=false,ship){
  const steps=Math.max(1,Math.ceil(hypot(dx,dz)/.15))
  for(let i=0;i<steps;i++){
   const X=q.x+dx/steps,Z=q.z+dz/steps
-  if(a&&descend(a,q,X,Z))continue
+  if(a&&descend(a,q,X,Z,ship))continue
   const below=inCabin(c,q),door=q.y<c.sill+.16&&abs(X-c.x)<c.w-.13
   if(!below&&(!door||!clear(X)||Z<c.z-.32||q.z>c.z)){
    // No walking through the companion hood from above.
@@ -165,15 +171,32 @@ export function paceCabin(hull,q,dx,dz,open=false,ship){
  }
 }
 
-export function cabinBase(s){
+function clearBelow(a,s,x,z){
+ return a.clear(x,z)&&(!s?.lowerFurniture?.length||!furnitureCollision({y:a.y,furniture:s.lowerFurniture},x,a.y,z,.19))
+}
+export function below(s,q){
+ const a=q&&s&&lowerDeck(s.hull)
+ return !!a&&abs(q.y-a.y)<.1&&q.z>=a.fore-.22&&q.z<=a.aft+.22&&abs(q.x)<a.w
+}
+export function lowerBase(s){
+ const a=lowerDeck(s.hull)
+ if(!a)return
+ return {kind:'cabin',done:true,id:'cabin:'+(s.uid??s.id)+':lower',owner:s.id,ship:s.name,r:0,
+  x:0,y:a.y,z:(a.fore+a.aft)/2,span:a.w,runBelow:(a.aft-a.fore)/2,bays:a.bays,screens:a.screens,
+  height:hulls[s.hull].H-.18-a.y,furniture:s.lowerFurniture||[]}
+}
+export function cabinBase(s,q){
+ if(below(s,q))return lowerBase(s)
  const c=cabinOf(s.hull)
  return {kind:'cabin',done:true,id:'cabin:'+(s.uid??s.id),owner:s.id,ship:s.name,r:0,
   x:0,y:c.floor,z:c.centre,door:c.x,run:c.run,end:c.end,bed:c.bed.x,span:c.span>=1.05?c.span:0,
   height:c.ceiling-c.floor,furniture:s.furniture||c.fitted}
 }
 export function cabinPiece(s,q){
+ const b=cabinBase(s,q)
  let best,score=Infinity
- for(const f of cabinBase(s).furniture){
+ for(const f of b.furniture){
+  if(b.runBelow&&!usable(b,f,q))continue
   const dx=f.x-q.x,dz=f.z-q.z,d=hypot(dx,dz)
   if(d>2.35||!atStation(f.kind).length&&furniture[f.kind].group!=='Storage')continue
   const look=(dx*sin(q.yaw)-dz*cos(q.yaw))/(d||1)
@@ -189,7 +212,7 @@ export function inEngine(s,q){
 export function inRoom(s,q){
  if(!s||!q)return false
  const c=cabinOf(s.hull)
- return inCabin(c,q)&&q.z>c.z+.18&&q.z<=c.end
+ return below(s,q)||inCabin(c,q)&&q.z>c.z+.18&&q.z<=c.end
 }
 
 // A swimmer can climb a line on either side, including aft of amidships.
@@ -241,10 +264,11 @@ export function safeAboard(s,q){
  const d=hullPlan(s.hull),c=cabinOf(s.hull),a=lowerDeck(s.hull)
  if(a&&abs(q.y-a.y)<.1&&q.z>a.fore-.22&&q.z<a.aft+.22){
   const x=max(-a.lane,min(a.lane,q.x))
-  if(!a.clear(x,q.z)){
+  if(!clearBelow(a,s,x,q.z)){
    const choices=[]
-   for(let dz=-.75;dz<=.75;dz+=.05)for(let dx=-.75;dx<=.75;dx+=.05){
-    if(abs(x+dx)<a.lane&&q.z+dz>=a.fore&&q.z+dz<=a.aft&&a.clear(x+dx,q.z+dz))choices.push({x:x+dx,z:q.z+dz,d:hypot(dx,dz)})
+   const radius=s.lowerFurniture?.length?max(1.5,a.lane):.75
+   for(let dz=-radius;dz<=radius;dz+=.05)for(let dx=-radius;dx<=radius;dx+=.05){
+    if(abs(x+dx)<a.lane&&q.z+dz>=a.fore&&q.z+dz<=a.aft&&clearBelow(a,s,x+dx,q.z+dz))choices.push({x:x+dx,z:q.z+dz,d:hypot(dx,dz)})
    }
    const at=choices.sort((a,b)=>a.d-b.d)[0]
    return {...q,x:at?.x??0,z:at?.z??q.z}

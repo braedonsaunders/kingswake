@@ -151,11 +151,12 @@ export function storeyOf(b,l){
 }
 export const storeysOf=b=>[b,...b.joinery?[1,2,3].map(l=>storeyOf(b,l)).filter(Boolean):[]]
 export const isBase=b=>b?.done&&(b.kind==='deck'||b.kind==='cottage'||b.kind==='cabin')
-export const reach=(b,q)=>isBase(b)&&Math.abs(q.y-b.y)<2.1&&Math.hypot(q.x-b.x,q.z-b.z)<=5
+export const reach=(b,q)=>isBase(b)&&Math.abs(q.y-b.y)<2.1&&Math.hypot(q.x-b.x,q.z-b.z)<=(b.runBelow?b.runBelow+1:5)
 // Putting a piece down is done by looking, from anywhere in the same room or so.
-export const within=(b,q)=>isBase(b)&&Math.abs(q.y-b.y)<3.4&&Math.hypot(q.x-b.x,q.z-b.z)<=8.5
+export const within=(b,q)=>isBase(b)&&Math.abs(q.y-b.y)<3.4&&Math.hypot(q.x-b.x,q.z-b.z)<=(b.runBelow?b.runBelow+1:8.5)
 export function usable(b,f,q){
  if(!reach(b,q)||Math.abs(q.y-b.y)>1.25||Math.hypot(f.x-q.x,f.z-q.z)>2.45)return false
+ if(b.runBelow&&b.screens.some(z=>(f.z-z)*(q.z-z)<0&&Math.abs(q.x+(f.x-q.x)*(z-q.z)/(f.z-q.z))>.78))return false
  if(b.kind==='cottage')return Math.max(Math.abs(q.x-b.x),Math.abs(q.z-b.z))<=2.15
  // A bench can sit within arm's reach on the far side of a shut door.
  if(b.joinery)for(let i=0;i<16;i++){
@@ -186,11 +187,13 @@ export const limit=b=>b.span??(b.kind==='deck'?1.18:2.07)
 export const snap=v=>Math.round(v*20)/20
 export function placementError(b,f,people=[]){
  const [u,v]=extents(f),solid=furniture[f.kind].h>0
- if(Math.abs(f.x-b.x)+u>limit(b)+.0001||Math.abs(f.z-b.z)+v>limit(b)+.0001)return 'Keep inside the brass border'
+ if(Math.abs(f.x-b.x)+u>limit(b)+.0001||Math.abs(f.z-b.z)+v>(b.runBelow??limit(b))+.0001)return 'Keep inside the brass border'
  if(b.kind==='cabin'){
   if(!b.span)return 'There is no spare floor here.'
   if(furniture[f.kind].h>b.height)return 'That is too tall for this cabin.'
-  if(solid){
+  if(b.runBelow){
+   if(!b.bays.some(([l,r,a,d])=>f.x-u>=l-.0001&&f.x+u<=r+.0001&&f.z-v>=a-.0001&&f.z+v<=d+.0001))return 'Leave the passage and berths clear.'
+  }else if(solid){
    if(f.x+u>b.door-.65&&f.z-v<b.z-b.span+b.run+.33)return 'Leave the cabin steps clear.'
    if(Math.abs(f.x)<u+.38)return 'Keep a passage through the cabin.'
    if(f.x-u<b.bed+.62&&f.z+v>b.end-2.15)return 'Leave the bunk clear.'
@@ -213,6 +216,19 @@ export function firstSpace(b,kind,people){
  for(let r=0;r<2;r++){
   f.r=(b.r+r)%4
   const [u,v]=extents(f),[a,c]=b.r%2?[v,u]:[u,v]
+  if(b.runBelow){
+   for(const [l,r,start,end] of b.bays){
+    for(let x=Math.ceil((l+u-.0001)*20);x<=(r-u+.0001)*20;x+=2)for(let z=Math.ceil((start+v-.0001)*20);z<=(end-v+.0001)*20;z+=2){
+     f.x=x/20;f.z=z/20
+     if(!placementError(b,f,people)){
+      // Face the passage when a long bench has to stand along the hull.
+      if(f.r===1&&f.x>0)f.r=3
+      return f
+     }
+    }
+   }
+   continue
+  }
   const x=snap(a-limit(b)+.025),z=snap(c-limit(b)+.025)
   for(let j=0;j<=-2*z+.001;j+=.1)for(let i=0;i<=-2*x+.001;i+=.1){
    Object.assign(f,at(b,snap(x+i),snap(z+j)))

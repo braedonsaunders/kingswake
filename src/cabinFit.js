@@ -11,7 +11,7 @@ export function cabinFit(g,{trigger,write,stock,pad}){
  addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear())
  function begin(kind){
   if(!inRoom(g.p?.ship,local()))return false
-  if(!cabinBase(g.p.ship).span){g.note('This cabin has no spare floor space.');return true}
+  if(!cabinBase(g.p.ship,local()).span){g.note('This cabin has no spare floor space.');return true}
   if(g.p.ship.id!==g.p.id){g.note('Only the captain can furnish the cabin.');return true}
   g.workshop.fetch?.().catch(()=>{})
   g.survey={first:true,palette:false,sea:true,x:0,z:0,zoom:33,kind:'deck',r:0,trestle:false,rise:0,snap:true,bearing:0,mx:innerWidth/2,my:innerHeight/2,room:{kind:'table',r:0}}

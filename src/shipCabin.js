@@ -1,5 +1,6 @@
 import {form,lowerDeck} from '../shared/hullDeck.js'
 import {hulls} from '../shared/navy.js'
+import {extents} from '../shared/workshop.js'
 import {angle,swing} from '../shared/swing.js'
 import {Mason} from './portsMason.js'
 import library from './library.js'
@@ -793,8 +794,8 @@ function keepsakes(m,c,list){
   pots.box('oak',maple,0,-.055,0,1.117,.055,.376)
   for(const e of [-1,1])pots.beam('oak',walnut,[e*.462,-.29,.145],[e*.462,-.04,-.121],.058)
   for(let i=-1;i<=1;i++){
-   pots.put('planter',i*.33,0,0,.71,.88)
-   pots.put(i?'herbs':'flowers',i*.33,i?.213:.19,0,i,.766)
+   if(i)pots.put('planter',i*.33,0,0,.71,.88)
+   pots.put(i?'herbs':'flowers',i*.33,i?.19:0,0,i,.766)
   }
  }
  if(trophy==='merchant'){
@@ -1374,17 +1375,12 @@ export function companionway(root,b,s,palette,deck){
   if(s.hull==='trader'||s.hull==='heron')tradeLocker(m.at(0,y,fore+.092),s.hull)
   if(a.slings.length)messTables(m,a,roof)
   if(a.rooms.length)passengerDeck(m,a,roof)
-  const glow=y+h-.5
-  for(let v=fore+.86;v<aft;v+=3.2){
-   m.box('brass',gilt,w-.22,glow+.388,v,.026,.12,.027)
-   m.put('shiplamp',w-.22,glow,v,.3,.82)
-   m.box('fire',0xffaa53,w-.22,glow+.12,v,.096,.153,.096)
-  }
   return m.finish(palette)
  }
  function load(ship){
   const goods=Object.entries(ship.goods||{}).filter(([,n])=>n>0)
-  const now=goods.map(([k,n])=>k+Math.ceil(n/100)).join(',')+(ship.bill?.cargo||0)
+  const pieces=ship.lowerFurniture||[]
+  const now=goods.map(([k,n])=>k+Math.ceil(n/100)).join(',')+(ship.bill?.cargo||0)+'|'+pieces.map(f=>f.id+'/'+f.rev).join(',')
   if(now===key)return
   key=now
   if(freight){
@@ -1395,6 +1391,17 @@ export function companionway(root,b,s,palette,deck){
    })
   }
   const m=new Mason(),cargo=[]
+  const glow=hulls[s.hull].H-.565
+  for(let v=fore+.86;v<aft;v+=3.2){
+   if(pieces.some(f=>{
+    const [dx,dz]=extents(f)
+    return Math.abs(f.x-w+.22)<dx+.14&&Math.abs(f.z-v)<dz+.14
+   }))continue
+   m.box('brass',gilt,w-.22,glow+.388,v,.026,.12,.027)
+   m.put('shiplamp',w-.22,glow,v,.3,.82)
+   m.box('fire',0xffaa53,w-.22,glow+.12,v,.096,.153,.096)
+  }
+  for(const f of pieces)furnish(m.at(f.x,y,f.z,f.r*Math.PI/2),f.kind)
   if(ship.bill?.cargo)goods.push(['freight',ship.bill.cargo*100])
   // Containers in one bay travel together. The bearing surfaces below
   // are measured to the lip of each model so cases sit on other cases.
@@ -1418,6 +1425,11 @@ export function companionway(root,b,s,palette,deck){
    const lamp=fore+.86+3.2*Math.round((v-fore-.86)/3.2)
    const limit=roof-(Math.abs(v-lamp)<.48?.504:0)
    const bay=w<1.2?.449:.61,u=w-(w<1.2?.299:.404)
+   // Move loose stores along to the next frame, keeping their counts.
+   if(pieces.some(f=>{
+    const [dx,dz]=extents(f)
+    return Math.abs(f.x-side*u)<dx+bay*.5+.04&&Math.abs(f.z-v)<dz+.42
+   }))continue
    let at=y
    while(i<cargo.length){
     const {name,scale,low,high}=cargo[i]
@@ -1433,7 +1445,7 @@ export function companionway(root,b,s,palette,deck){
     m.beam('oak',maple,[side*(u-bay*.5),at,v+e*.376],[side*(w-.044),at,v+e*.376],.041)
    }
   }
-  if(i){freight=m.finish(palette);room.add(freight)}
+  freight=m.finish(palette);room.add(freight)
  }
  let inside=false
  return {
