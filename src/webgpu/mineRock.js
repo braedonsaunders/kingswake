@@ -49,7 +49,15 @@ export function mineRock(mat,lights){
    return glow
   },output:({colour})=>colour}
  }else mat.kw.key='dug bank'
- const {output,rough}=mat.kw,[scan,relief]=earthMaps(),moisture=property('float')
+ const {output,rough,finish}=mat.kw,[scan,relief]=earthMaps(),moisture=property('float')
+ if(finish)mat.kw.finish=state=>{
+  finish(state)
+  // The same bank can carry both the shore and the inside of a
+  // breach. Lose the sky in the throat, leaving the lamp untouched.
+  const sky=smoothstep(.06,1.16,attribute('surface','vec2').x.mul(8/9)).oneMinus()
+  state.reflectedLight.indirectDiffuse.mulAssign(sky)
+  state.reflectedLight.indirectSpecular.mulAssign(sky)
+ }
  if(rough)mat.kw.rough=state=>mix(rough(state),.21,moisture)
  mat.side=DoubleSide
  mat.kw.mined=(top,slope,grid,up,strata,landB)=>{

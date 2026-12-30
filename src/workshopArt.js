@@ -63,6 +63,7 @@ export function drawFurniture(g){
    const light=scene.userData?.roomLamp||new T.PointLight(0xffbe74,0,12,2),placer=makePlacer()
    light.color.setHex(0xffbe74);light.distance=12
    if(!light.parent)scene.add(light)
+   placer.root.userData.mineKeep=true
    scene.add(placer.root)
    scenes.set(scene,{light,placer,cells:new Map(),groups:new Map(),flame:[0,0,0],power:0})
   }
@@ -77,7 +78,8 @@ export function drawFurniture(g){
   const move=g.mode==='survey'&&g.survey.room?.from==='move'?g.survey.room:null,carried=move?.id,hand=move?.home
   for(const b of g.w.province.builds){
    const dx=b.x-eye.x,dz=b.z-eye.z
-   if(dx*dx+dz*dz>3600)continue
+   const mine=Number.isFinite(b.mine)
+   if(dx*dx+dz*dz>3600||mine&&Math.abs(b.y-eye.y)>36)continue
    // Built panel fireplaces and fires on any storey cast warm light to see by.
    if(b.done&&dx*dx+dz*dz<256){
     for(const h of panelHearths(b))consider(h.x,h.y+.75,h.z,18)
@@ -88,7 +90,9 @@ export function drawFurniture(g){
     }
    }
    const list=carried?b.furniture?.filter(f=>f.id!==carried||b.id!==hand):b.furniture;if(!list?.length)continue
-   const ci=Math.floor(b.x/CELL),cj=Math.floor(b.z/CELL),ck=ci+8192*cj
+   // A surface cell can share its map square with several galleries.
+   const ci=Math.floor(b.x/CELL),cj=Math.floor(b.z/CELL),key=ci+8192*cj
+   const ck=mine?key+'/'+Math.floor(b.y/8):key
    let gr=groups.get(ck)
    if(!gr)groups.set(ck,gr={cx:(ci+.5)*CELL,cz:(cj+.5)*CELL,list:[],sig:[]})
    const lift=b.y+(b.joinery?.floor?.032:.004)
@@ -111,6 +115,7 @@ export function drawFurniture(g){
     }
     const root=m.finish(yard()),fires=roomFires(m.fx)
     if(fires.length)root.add(burning(fires))
+    root.userData.mineKeep=Number.isFinite(gr.list[0].mine)
     root.name='Furniture';root.position.set(gr.cx,0,gr.cz);root.updateMatrixWorld(true)
     root.matrixAutoUpdate=false;for(const o of root.children)if(o.name!=='Goods')o.traverse(q=>{q.matrixAutoUpdate=false;q.matrixWorldAutoUpdate=false})
     scene.add(root);cells.set(ck,{root,sig:gr.sig.slice()})

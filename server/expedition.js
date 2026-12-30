@@ -1,4 +1,5 @@
 import {postAction} from './seaPosts.js'
+import {fitShaft} from '../shared/mineWorks.js'
 import {floodCut,advanceWater,mineTool,poolAt} from '../shared/mineWater.js'
 import {ours} from '../shared/clans.js'
 import {guardDoors} from './doorways.js'
@@ -222,7 +223,7 @@ export function expedition(world,p,a){
   if(seat){land.holds.splice(land.holds.indexOf(seat),1);delete land.hearths[b.id];world.emit({type:'hold',op:'gone',id:b.id})}
   land.builds.splice(index,1)
   if(b.joinery)refit(land.builds,[b])
-  for(const n of nearbyGrove(chart.source,b.x,b.z,13)){
+  if(!Number.isFinite(b.mine))for(const n of nearbyGrove(chart.source,b.x,b.z,13)){
    if(land.felled[n.id]!==-1||!inside(b,n,swath(b,n))||land.builds.some(o=>inside(o,n,swath(o,n))))continue
    if(b.regrow?.[n.id]>world.w.time)land.felled[n.id]=b.regrow[n.id]
    else if(b.done)land.felled[n.id]=world.w.time+180
@@ -234,6 +235,12 @@ export function expedition(world,p,a){
   if(typeof a.kind!=='string'||!Object.hasOwn(plans,a.kind)||![a.x,a.z,a.r].every(Number.isFinite)||distance(q,a)>43)return
   const {w,d}=plans[a.kind],fine=w<3.2&&d<3.2&&!Object.hasOwn(pieces,a.kind)?10:2,to=n=>Math.round(n*fine)/fine
   const b={id:world.w.serial+1,kind:a.kind,x:to(a.x),z:to(a.z),r:Math.abs(Math.round(a.r))%4,owner:p.id,paid:{},count:0,done:false}
+  const underground=inDig(chart,q)
+  if(underground){
+   if(distance(q,b)>9||q.swim)return notify('Stand closer on dry rock')
+   b.mine=q.y
+  }
+  const level=underground?land.builds.filter(o=>Math.abs(o.y-q.y)<2):land.builds
   if(chestSize(b))Object.assign(b,{goods:emptyGoods(),lay:[],locked:false,by:p.name})
   if(a.block===true&&b.kind==='deck'){
    b.block=true;if(a.skin==='brick')b.skin='brick';b.rise=Number.isFinite(a.rise)?Math.max(0,Math.min(10,Math.round(a.rise))):0
@@ -242,13 +249,13 @@ export function expedition(world,p,a){
   }
   if(b.kind==='deck'&&a.grid===true)b.grid=true
   if(Number.isInteger(a.step)&&Math.abs(a.step)<=16)b.step=a.step
-  if(!tieFloor(b,land.builds,a.tie)&&b.grid&&(a.tie!=null||b.x%3||b.z%3))return notify('The foundation changed. Aim again.')
+  if(!tieFloor(b,level,a.tie)&&b.grid&&(a.tie!=null||b.x%3||b.z%3))return notify('The foundation changed. Aim again.')
   delete b.grid;delete b.step
-  restOn(b,land.builds,chart)
+  restOn(b,level,chart)
   if(!canBuild(world.w,p,b))return notify('The owner has not shared this town with you. Ask for an invitation to their clan.')
   const error=outpostError(land,chart,b)
   if(error)return notify(error)
-  if([...world.active.values()].some(u=>u.travel&&inside(b,u.travel,.4)))return notify('Leave space for your crew')
+  if([...world.active.values()].some(u=>u.travel&&(!underground||Math.abs(u.travel.y-q.y)<2.6)&&inside(b,u.travel,.4)))return notify('Leave space for your crew')
   const site=footing(b,chart,plans[b.kind])
   if(b.kind==='camp'&&!have(p,site.cost))return notify('Two timber for the fire. Fell a tree first.')
   if(site.cut){
@@ -265,7 +272,7 @@ export function expedition(world,p,a){
   for(const k of ['floor','ledge','flaw','error'])delete b[k]
   if(b.on){delete b.trestle;delete b.rise}
   b.total=Object.values(b.cost).reduce((a,b)=>a+b,0)
-  for(const n of nearbyGrove(chart.source,b.x,b.z,13))if(inside(b,n,swath(b,n))){
+  if(!underground)for(const n of nearbyGrove(chart.source,b.x,b.z,13))if(inside(b,n,swath(b,n))){
    if(land.felled[n.id]&&land.felled[n.id]!==-1)(b.regrow??={})[n.id]=land.felled[n.id]
    land.felled[n.id]=-1
   }
@@ -275,7 +282,7 @@ export function expedition(world,p,a){
   if(b.kind==='camp'){b.paid={...b.cost};pay(p,b.cost);b.count=b.total;b.done=true;return found(world,p,b)}
   // Whoever has the timber in hand lays a floor or sets down a chest there and then.
   // Only what is short of something waits as a plan.
-  if(handmade(b)&&have(materials(world.w,p,b),b.cost)){
+  if((handmade(b)||underground)&&have(materials(world.w,p,b),b.cost)){
    while(!b.done&&world.work(b,p,false,true));
    if(b.done)return world.emit({type:'shoreHit',at:{x:b.x,y:b.y,z:b.z},sound:b.block?'metal':'wood',id:p.id})
   }
@@ -365,6 +372,10 @@ function workShore(world,p,a,notify){
  }
  if(k==='shovel'||k==='drill'||k==='pick'&&!aimGrove(atlas.source,q,v.felled)){
   const stroke=k==='shovel'&&Number.isInteger(a.stroke)&&strokes[a.stroke]?a.stroke:2
+  if(strokes[stroke].fit){
+   if(!inDig(atlas,q))return notify('Stand inside a dug shaft')
+   return notify(fitShaft(atlas,v,q,p.id,cost=>pay(p,cost)))
+  }
   if(strokes[stroke].water)return notify(mineTool(atlas,v,q,strokes[stroke].water,cost=>pay(p,cost),p.id))
   const fill=k==='shovel'&&a.fill===true,width=k==='shovel'?a.width:undefined
   const level=k==='shovel'&&Number.isFinite(a.level)&&Math.abs(a.level-q.y)<40?Math.round(a.level*100)/100:undefined

@@ -138,11 +138,14 @@ function plan(def){
     plot.solids.push({x,z,r:.54,y:-5,top:18})
    }
    q.bus={x:23,z:0}
+   q.team=[-.66,.66].map(u=>({x:q.bus.x+u,z:-6.14}))
+   for(const horse of q.team)plot.solids.push({...horse,w:.94,d:3.03,y:-5,top:18})
    plot.solids.push({...q.bus,w:2.24,d:7.58,y:-5,top:18})
   }
-  if(q.ward===4)for(const x of [-8,8])for(const z of [-9,0,9]){
+  if(q.ward===4)for(const x of [-7,7])for(const z of [-12,-4,4,12]){
    q.stalls.push({x,z})
    plot.solids.push({x,z,w:2.2,d:4.1,y:-5,top:18})
+   for(const side of [-1,1])plot.solids.push({x:x-Math.sign(x)*.27,z:z+side*2.48,w:1.84,d:.56,y:-5,top:18})
   }
   plots.push(plot)
  }
