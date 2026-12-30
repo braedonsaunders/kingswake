@@ -168,14 +168,12 @@ const shots={
  nets:{port:'west',lot:'nets',back:3.2,clock:420,tool:'hands'},
 }
 const wanted=(process.env.SHOTS||Object.keys(shots).join(',')).split(',')
-const browser=await chromium.launch({channel:'chrome',headless:true,args:['--use-angle=metal','--ignore-gpu-blocklist','--disable-gpu-vsync','--disable-frame-rate-limit']})
+const browser=await chromium.launch({channel:'chrome',headless:true,args:['--disable-gpu-vsync','--disable-frame-rate-limit']})
 async function open(url){
  const page=await browser.newPage({viewport:{width:+W,height:+H},deviceScaleFactor:+(R||1)})
  page.on('pageerror',e=>console.log('PAGE',e.message.slice(0,1200)))
  page.on('console',m=>{
   const t=m.text()
-  if(/program not valid|too many errors/.test(t))return
-  if(/Shader Error/.test(t)){const n=/Material Name: (.*)/.exec(t)?.[1]||'?';if(broken.has(n))return;broken.add(n)}
   if(['error','warning'].includes(m.type()))console.log(t.slice(0,1600))
  })
  await page.route(/\/src\/main\.js/,r=>r.fulfill({contentType:'text/javascript',body:"import '/src/style.css'"}))
@@ -190,11 +188,11 @@ async function open(url){
   const dives=await at('/shared/dives.js'),sites=await at('/shared/sites.js')
   const [{province},{loadAtlas},{realmLand},{district},navy,{model},{marches},yards,{battleEffects}]=await Promise.all([
    at('/src/province.js'),at('/src/atlas.js'),at('/shared/lakeside.js'),at('/shared/streets.js'),at('/shared/navy.js'),at('/src/shipwright.js'),at('/shared/marches.js'),at('/src/boatwright.js'),at('/src/navyEffects.js')])
-  const view=viewport(g),chart=realmLand(await loadAtlas(),[])
-  const env=await province(view.renderer,chart,g)
+  const view=g.view=await viewport(g),chart=realmLand(await loadAtlas(),[])
+  const env=await province(view.renderer,chart,g,{send(){}})
   view.mount()
   g.hold=view.hold
-  window.gl=view.renderer.getContext();window.view=view
+  window.view=view
   window.stats=()=>({...view.renderer.info.render,scale:g.renderScale})
   let shot,boat,s
   window.pose=q=>{
@@ -302,19 +300,18 @@ async function open(url){
  return page
 }
 // Finished frames: wait for the card after each one, and keep the middle.
-const broken=new Set()
 const measure=page=>page.evaluate(async()=>{
- const times=[],cpu=[],px=new Uint8Array(4)
+ const times=[],cpu=[]
  for(let i=0;i<46;i++){
   await new Promise(r=>requestAnimationFrame(r))
   const t=performance.now()
   g.clock+=.016;g.w.time+=.016;paint(.016)
   cpu.push(performance.now()-t)
-  gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px)
+  await view.renderer.gpu.device.queue.onSubmittedWorkDone()
   times.push(performance.now()-t)
  }
  const at=(a,f)=>+a.sort((a,b)=>a-b)[Math.floor(a.length*f)].toFixed(1)
- const {calls,triangles,scale}=stats()
+ const {drawCalls:calls,triangles,scale}=stats()
  return {ms:at(times,.25),p50:at(times,.5),cpu:at(cpu,.5),calls,tris:Math.round(triangles/1000)+'k',scale}
 })
 try{
@@ -335,7 +332,6 @@ try{
    },shots[name])
    await page.screenshot({path:out+'/'+label+'.jpg',quality:92})
   }
-  if(process.env.UNITS)console.log(await pages[0].evaluate(()=>{const kinds={[gl.SAMPLER_2D]:'2D',[gl.SAMPLER_CUBE]:'cube',[gl.SAMPLER_3D]:'3D',[gl.SAMPLER_2D_SHADOW]:'shadow',[gl.SAMPLER_2D_ARRAY]:'array'};return window.view.renderer.info.programs.map(p=>{const l=[];for(let i=0,n=gl.getProgramParameter(p.program,gl.ACTIVE_UNIFORMS);i<n;i++){const u=gl.getActiveUniform(p.program,i);if(kinds[u.type])l.push(u.name+(u.size>1?'x'+u.size:''))}return [l.reduce((a,b)=>a+(+b.split(']x')[1]||1),0),p.name,l.join(' ')]}).filter(a=>a[0]>12).sort((a,b)=>b[0]-a[0]).slice(0,14).map(a=>a.join(' | ')).join('\n')}))
  if(process.env.TIME){
    const rows=pages.map(()=>[])
    for(let k=0;k<3;k++)for(const [i,page]of pages.entries()){await page.bringToFront();rows[i].push(await measure(page))}
@@ -344,4 +340,3 @@ try{
  }
  for(const page of pages)await page.close()
 }finally{await browser.close()}
-if(broken.size){console.log('BROKEN SHADERS: '+[...broken].join(', '));process.exitCode=1}
