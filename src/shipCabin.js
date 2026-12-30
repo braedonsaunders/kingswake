@@ -8,7 +8,7 @@ import {cabinBase,cabinOf,chartTable,stateStep} from '../shared/cabins.js'
 import {furnish} from './furnishings.js'
 import {bump,PRI} from './streamQueue.js'
 import {picture,rug,on} from './prints.js'
-import {band,glaze} from './timbers.js'
+import {band} from './timbers.js'
 
 const oak=0x95603c,walnut=0x553720,maple=0xce9c6e,gilt=0xd4a558,cream=0xf3dab0
 function watertight(door,u,w,paint){
@@ -755,7 +755,7 @@ function sideLight(b,c,side,a,d,A,D,light){
 // The raised hood only covers the flight on shallow hulls. The sole, lining,
 // coamings and door frame share the hull batch, including when seen from shore.
 export function shipCabin(root,b,s,palette,lights=[]){
- const c=cabinOf(s.hull),{f,x,w,z,sill,floor,run,low,ceiling,end,wide}=c
+ const c=cabinOf(s.hull),{f,x,w,z,sill,floor,run,low,ceiling,end}=c
  const W=f.width(f.quarter)-.11,H=f.floorY,top=c.top,L=x-w,R=x+w
  const panel=(l,r,y,t,d,color=oak)=>{
   if(t<=y||r<=l)return
@@ -833,20 +833,7 @@ export function shipCabin(root,b,s,palette,lights=[]){
    for(const [l,r] of [[-A,L],[R,A]])if(r>l)b.box('plain',cream,(l+r)/2,ceiling,(a+d)/2,r-l,.074,d-a)
   }
  }
- if(c.glass)gallery(b,c)
- else{
- panel(-wide,wide,floor,ceiling+.12,end)
- const panes=Math.max(1,Math.floor(wide*1.76))
- for(let i=0;i<panes;i++){
-  const a=wide*(1-(2*i+1)/panes),u=wide*.78/panes
-  b.box('oak',walnut,a,floor+.91,end-.067,2*u+.09,.89,.062)
-  const pane=b.at(a,floor+.985,end-.103,Math.PI)
-  glaze(pane,0,0,.005,u*2,.72)
-  for(const v of [0,.34,.72])pane.box('oak',maple,0,v,.027,2*u+.05,.035,.05)
-  pane.box('oak',maple,0,0,.03,.031,.72,.045)
- }
- b.box('oak',maple,0,floor+.89,end-.088,2*wide,.055,.21)
- }
+ gallery(b,c)
  // Lanterns on hooks under the beams, one each side, clear of anybody's head.
  const hung=s.hull==='liner'?[]:c.span>1.1?[[-.52,-.6],[.52,.55]]:[[-.5,0]]
  for(const [e,t] of hung){
@@ -885,10 +872,9 @@ export function shipCabin(root,b,s,palette,lights=[]){
   else{
    furnish(m.at(c.bed.x,floor,c.bed.z),'cot')
    furnish(m.at(c.box.x,floor,c.box.z),'chest')
-   if(c.glass){windowSeat(m,c);keepsakes(m,c,list)}
+   windowSeat(m,c);keepsakes(m,c,list)
   }
   if(s.hull==='frigate')chartRoom(m,c,list)
-  else if(!c.glass&&c.span>=1.3)furnish(m.at(0,floor,c.centre),'runner')
   for(const f of list)furnish(m.at(f.x,floor,f.z,f.r*Math.PI/2),f.kind)
   contents=m.finish(palette)
   if(s.hull==='swift'){

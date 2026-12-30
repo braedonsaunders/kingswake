@@ -16,7 +16,7 @@ import {away} from './figures.js'
 import {heraldry,visualTrim} from './navyLoft.js'
 import {shipCabin,companionway} from './shipCabin.js'
 import {cabinOf} from '../shared/cabins.js'
-import {mix,add,dot,cross,norm,hash,band,moulding,lathe,slab,glaze,ringed,rail,wale,bead,scale} from './timbers.js'
+import {mix,add,dot,cross,norm,hash,band,moulding,lathe,slab,ringed,rail,wale,bead,scale} from './timbers.js'
 export * from './timbers.js'
 import {form,stowage,lowerDeck,gunMount,shrouds,windlass,partners} from '../shared/hullDeck.js'
 import {pi,clamp,damp,liveries,specs,muzzle,gunAt,sailing,apparentWind,windAt,wrap} from '../shared/navy.js'
@@ -194,7 +194,7 @@ function planking(b,s,k){
  b.face('hull',dark,[-.09,-H*.95,half+.03],[.09,-H*.95,half+.03],[.09,sheer(1),half+.05],[-.09,sheer(1),half+.05])
  for(const e of sides){const q=[[e*.09,-H*.95,half+.03],[e*.09,-H*.95,half*.9],[e*.09,sheer(1),half-.03],[e*.09,sheer(1),half+.05]];b.face('hull',dark,...(e>0?q:q.reverse()),.8)}
  const crown=x=>floorY+.98+(tall?.42:.3)*cos(pi*x/(W*2))**2,edge=y=>W-.03*(y-sheer(1))
- const base=glass?floorY-.13:sheer(1)
+ const base=floorY-.13
  const full=ceil((crown(0)-base)/.19)
  for(let j=0;j<full;j++)band(b,'hull',12,(i,e)=>{
   const y=base+(j+e)*.19,x=(i/6-1)*edge(y),Y=min(y,crown(x))
@@ -226,38 +226,6 @@ function planking(b,s,k){
   }
  }
  if(plain)return {ports,back,crown,W}
- if(!glass){
- // Great cabin windows, each in a carved frame with a round head.
- const count=k.lower?11:tall?7:5,cell=W*1.86/count,y0=sheer(1)+(tall?.42:.2),y1=floorY-(tall?.3:.12)
- for(let i=0;i<=count;i++){
-  const x=(i-count/2)*cell,p=y=>[x,y,back(y)+.02]
-  moulding(b,gilt,trim,[p(y0-.09),p(y1+.12)],X,[[-.045,-.02],[.045,-.02],[.035,.05],[-.035,.05]],{up:[0,0,1]})
-  lathe(b,gilt,trim,x,y1+.1,back(y1)+.04,[[.03,0],[.065,.02],[.05,.05],[.02,.08]],10)
- }
- for(let i=0;i<count;i++){
-  const x=(i+.5-count/2)*cell,w=cell*.33
-  glaze(b,x,y0,back((y0+y1)/2)+.022,w*2,y1-y0)
-  const arch=[[x-w,y0,0],...Array.from({length:9},(_,j)=>{const a=pi-j*pi/8;return [x+w*cos(a),y1-w*.42+w*.42*sin(a),0]}),[x+w,y0,0]].map(([a,c])=>[a,c,back(c)+.03])
-  moulding(b,'oak',cream,arch,[0,0,1],[[-.02,-.03],[.035,-.024],[.035,.024],[-.02,.03]],{up:X})
-  moulding(b,'oak',cream,[[x-w-.05,y0-.02,back(y0)+.03],[x+w+.05,y0-.02,back(y0)+.03]],[0,0,1],scale(rail,.55,.7))
- }
- if(k.lower){
-  for(let j=-4;j<=4;j++){
-   const x=j*W*.2,y=sheer(1)-1.48
-   glaze(b,x,y,back(y)+.08,W*.148,.91)
-   for(const side of sides)b.box('oak',trim,x+side*W*.08,y+.46,back(y)+.09,.052,1.03,.1)
-  }
-  for(const y of [sheer(1)-1.52,sheer(1)-.5])b.box('gilt',trim,0,y,back(y)+.1,W*1.85,.09,.15)
- }
- // Side lights of the cabin, for the tall ships only.
- if(tall)for(const side of sides)for(let i=0;i<(k.lower?6:3);i++){
-  const t=.69+i*(k.lower?.05:.095),q=y=>outer(side,t,y,.015),d=.36
-  const [a,c]=[q(.42),q(k.lower?1.84:1.12)],pane=b.at(a[0],a[1],a[2],side*pi/2)
-  glaze(pane,0,0,.02,d*1.6,c[1]-a[1])
-  for(const e of sides)pane.box('oak',cream,e*d*.86,-.04,.03,.07,c[1]-a[1]+.08,.06)
-  for(const y of [-.06,c[1]-a[1]])pane.box('oak',cream,0,y,.035,d*1.9,.07,.09)
- }
- }
  // The crest carved in the middle of the taffrail, between scrolls.
  const top=crown(0),cy=floorY+.55+(tall?.12:0),R=tall?.34:.26,z=back(cy)+.05
  const disc=b.at(0,cy,z)
