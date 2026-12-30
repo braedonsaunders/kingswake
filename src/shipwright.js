@@ -18,7 +18,7 @@ import {shipCabin,companionway} from './shipCabin.js'
 import {cabinOf} from '../shared/cabins.js'
 import {mix,add,dot,cross,norm,hash,band,moulding,lathe,slab,glaze,ringed,rail,wale,bead,scale} from './timbers.js'
 export * from './timbers.js'
-import {form,stowage,lowerDeck,gunMount,shrouds,windlass} from '../shared/hullDeck.js'
+import {form,stowage,lowerDeck,gunMount,shrouds,windlass,partners} from '../shared/hullDeck.js'
 import {pi,clamp,damp,liveries,specs,muzzle,gunAt,sailing,apparentWind,windAt,wrap} from '../shared/navy.js'
 import {steamworks,openHold} from './workboats.js'
 
@@ -69,7 +69,8 @@ function lines(s){
 
 function planking(b,s,k){
  const {H,B,half,width,sheer,wall,skinAt,outer,castle,guns,floorY,tall}=k
- const [,paint,trim]=liveries[s.fit.paint],{plain}=k,gilt=plain?'oak':'gilt'
+ const {glass,lights}=cabinOf(s.hull),[,dye,trim]=liveries[s.fit.paint],{plain}=k,gilt=plain?'oak':'gilt'
+ const paint=s.fit.paint==='dawn'&&glass?.strake?glass.paint:dye
  const stations=Array.from({length:39},(_,i)=>{const f=i/38;return -1+2*(.62*f*f+.38*f)})
  const rows=clamp(round((2*H+B*.42)/.2),15,30)
  const normal=(side,t,u)=>{
@@ -103,6 +104,14 @@ function planking(b,s,k){
   if(H>1.8)moulding(b,'oak',dark,sweep(.63),out,scale(wale,1+.1*H),{ends:false})
   moulding(b,'oak',dark,stations.map(t=>outer(side,t,0,.02)),out,scale(wale,1),{ends:false})
   moulding(b,gilt,trim,stations.map(t=>outer(side,t,.1,.012)),out,scale(bead,.72),{ends:false})
+  if(glass?.strake){
+   const boot=stations.slice(1).map(t=>{
+    const a=skinAt(side,t,0)[1],u=(.13-a)/(sheer(t)-a)
+    return skinAt(side,t,Math.max(0,u),.045)
+   })
+   moulding(b,'plain',glass.cloth,boot,out,[[-.02,-.063],[.01,-.062],[.01,.06],[-.02,.06]],{ends:false})
+   moulding(b,'oak',paint,sweep(.82,.035),out,scale(wale,1.32),{ends:false})
+  }
   if(s.fit.frame==='iron'){
    for(let i=2;i<stations.length-1;i+=2){
     const t=stations[i],c=[.5,.6,.7,.8,.9,1].map(u=>skinAt(side,t,u,.05))
@@ -115,7 +124,7 @@ function planking(b,s,k){
  // The bulwarks: courses of planks, broken by the gun ports.
  const wide=(k.lower?.51:.26)/half,ports=[...Array(guns).keys()].map(i=>2*gunAt(k.h,i)/k.L)
  const low=k.lower?.27:.43,high=k.lower?1.07:.89
- const cuts=[...new Set([...Array.from({length:35},(_,i)=>-1+2*i/34),...ports.flatMap(t=>[t-wide,t+wide])])].sort((a,b)=>a-b)
+ const cuts=[...new Set([...Array.from({length:35},(_,i)=>-1+2*i/34),...lights.flatMap(({a,b})=>[a/half,b/half]),...ports.flatMap(t=>[t-wide,t+wide])])].sort((a,b)=>a-b)
   .filter((t,i,a)=>ports.some(p=>abs(abs(t-p)-wide)<1e-9)||!ports.some(p=>abs(t-p)<wide+.015))
  for(const side of sides){
   const tops=cuts.map(wall),most=max(...tops),course=.19
@@ -123,13 +132,14 @@ function planking(b,s,k){
    const row=(j*5+(side>0?3:0)+(face>0?0:6))%13
    for(let i=1;i<cuts.length;i++){
     const t0=cuts[i-1],t1=cuts[i],hole=ports.some(p=>abs((t0+t1)/2-p)<wide*.5)
-    for(const [bottom,top] of hole?[[0,low],[high,9]]:[[0,9]]){
+    const light=lights.find(o=>half*(t0+t1)*.5>o.a&&half*(t0+t1)*.5<o.b)
+    for(const [bottom,top] of light?[[0,light.y-sheer(t1)],[light.head-sheer(t0),9]]:hole?[[0,low],[high,9]]:[[0,9]]){
      const y0=max(bottom,j*course),y1=min(top,(j+1)*course)
      if(y1-y0<.004||y0>max(tops[i],tops[i-1])-.004)continue
      band(b,'hull',1,(q,e)=>{
       const t=q?t1:t0,y=min(e?y1:y0,tops[i-1+q]),p=outer(side,t,y,face>0?0:-.1)
       const f=(y/course-j)
-      const colour=face>0?paint:j*course>=.2?0xb5835a:0x8a5c3a
+      const colour=face>0?glass?.strake&&j>=2&&j<5&&t<.58?glass.strake:paint:j*course>=.2?0xb5835a:0x8a5c3a
       return [p,norm([side*face,.045*face,0]),half*t/1.8+hash(j,side)*3,(row+.05+.9*f)/13,colour,.82+.2*hash(j,floor(half*t/3.1))-(face<0&&y<.1?.3:0)]
      })
     }
@@ -140,7 +150,9 @@ function planking(b,s,k){
   moulding(b,gilt,trim,line(y=>y-.12,.004),out,scale(bead,.8),{ends:false})
   // A row of panels under the rail of the quarterdeck.
   for(let i=0;i<cuts.length;i++)if(cuts[i]>.64&&i%2===0){
-   const t=cuts[i],p=outer(side,t,.2,.012),q=outer(side,t,tops[i]-.17,.012)
+   const t=cuts[i]
+   if(lights.some(o=>half*t>o.a-.1&&half*t<o.b+.1))continue
+   const p=outer(side,t,.2,.012),q=outer(side,t,tops[i]-.17,.012)
    moulding(b,gilt,trim,[p,q],out,[[-.02,-.035],[.02,-.03],[.02,.03],[-.02,.035]],{up:[0,0,1]})
   }
   // Timber heads inside, one between every pair of ports.
@@ -182,7 +194,7 @@ function planking(b,s,k){
  b.face('hull',dark,[-.09,-H*.95,half+.03],[.09,-H*.95,half+.03],[.09,sheer(1),half+.05],[-.09,sheer(1),half+.05])
  for(const e of sides){const q=[[e*.09,-H*.95,half+.03],[e*.09,-H*.95,half*.9],[e*.09,sheer(1),half-.03],[e*.09,sheer(1),half+.05]];b.face('hull',dark,...(e>0?q:q.reverse()),.8)}
  const crown=x=>floorY+.98+(tall?.42:.3)*cos(pi*x/(W*2))**2,edge=y=>W-.03*(y-sheer(1))
- const glass=cabinOf(s.hull).glass,base=glass?floorY-.13:sheer(1)
+ const base=glass?floorY-.13:sheer(1)
  const full=ceil((crown(0)-base)/.19)
  for(let j=0;j<full;j++)band(b,'hull',12,(i,e)=>{
   const y=base+(j+e)*.19,x=(i/6-1)*edge(y),Y=min(y,crown(x))
@@ -198,7 +210,8 @@ function planking(b,s,k){
  moulding(b,gilt,trim,across(floorY+.02,3,.01),[0,0,1],scale(bead,1.2),{ends:false})
  moulding(b,'oak',dark,across(sheer(1)-.02,3,.02),[0,0,1],scale(wale,1.5))
  moulding(b,gilt,trim,across(sheer(1)+.13,3,.02),[0,0,1],scale(bead,.9),{ends:false})
- if(plain||glass)return {ports,back,crown,W}
+ if(plain)return {ports,back,crown,W}
+ if(!glass){
  // Great cabin windows, each in a carved frame with a round head.
  const count=k.lower?11:tall?7:5,cell=W*1.86/count,y0=sheer(1)+(tall?.42:.2),y1=floorY-(tall?.3:.12)
  for(let i=0;i<=count;i++){
@@ -228,6 +241,7 @@ function planking(b,s,k){
   glaze(pane,0,0,.02,d*1.6,c[1]-a[1])
   for(const e of sides)pane.box('oak',cream,e*d*.86,-.04,.03,.07,c[1]-a[1]+.08,.06)
   for(const y of [-.06,c[1]-a[1]])pane.box('oak',cream,0,y,.035,d*1.9,.07,.09)
+ }
  }
  // The crest carved in the middle of the taffrail, between scrolls.
  const top=crown(0),cy=floorY+.55+(tall?.12:0),R=tall?.34:.26,z=back(cy)+.05
@@ -407,7 +421,8 @@ function standing(b,fine,s,k){
   b.tube('oak',oiled,[[0,foot-.1,z],[0,foot+(height*.72-foot)*.5,z],neck],f=>r*(1.45-.55*f*f),16)
   b.tube('oak',honey,[[0,height*.655,z-r*1.6],[0,height*.8,z-r*1.5],[0,height*.985,z-r*1.4]],f=>r*(.84-.42*f),12)
   // Partners at the deck, iron hoops and woolding, cap and truck.
-  b.round('oak',dark,0,foot-.02,z,r*2.5,.13,r*2.25,14)
+  const collar=r*partners(s.hull)
+  b.round(s.hull==='swift'?'brass':'oak',s.hull==='swift'?brass:dark,0,foot-.02,z,collar,.13,collar*.9,14)
   for(const y of [.62,.7])b.box('oak',dark,0,height*y,z-r*.8,r*3.1,r*1.5,r*5)
   for(const f of [.22,.42,.6,.8]){
    const y=foot+(height*.68-foot)*f
