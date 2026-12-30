@@ -7,12 +7,12 @@ import {crown,plant} from './portsGreens.js'
 
 const {sin,cos,PI}=Math
 export function sausages(m,x,y,z,n=4){
- m.cord([[x,y,z],[x,y-.18*n,z]],.009)
+ m.cord([[x,y,z],[x,y-.217*n,z]],.009)
  for(let i=1;i<=n;i++){
-  const h=y-.18*i,c=i%2?0xa3432e:0x8b3727
-  m.round('plain',c,x,h+.006,z,.012,.032,.043,7,false)
-  m.round('plain',c,x,h+.038,z,.043,.104,.043,7,false)
-  m.round('plain',c,x,h+.142,z,.043,.032,.012,7,false)
+  const h=y-.217*i,c=i%2?0x8b4026:0x73351f
+  m.round('plain',c,x,h+.008,z,.01,.022,.031,8,false)
+  m.round('plain',c,x,h+.03,z,.031,.158,.031,8,false)
+  m.round('plain',c,x,h+.188,z,.031,.022,.01,8,false)
  }
 }
 
