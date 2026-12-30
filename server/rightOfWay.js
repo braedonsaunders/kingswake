@@ -74,7 +74,8 @@ export function giveWay(chart,c,s,prev,blocks,dt){
  const pad=c.L*.5+1.7
  for(const b of blocks){
   let x=b.x-p.x,z=b.z-p.z
-  const r=b.r+pad,ship=b.ship
+  const r=b.r+pad,ship=b.ship,reach=r+max(14,speed*8),look=reach+max(0,ship?.speed||0)*7
+  if(abs(x)>look||abs(z)>look)continue
   // Aim for the stern the skipper will see in a few seconds. A fast
   // ship crossing the bow can cover the old lookout distance in one.
   if(ship?.speed>1&&!ship.anchor){
@@ -87,7 +88,7 @@ export function giveWay(chart,c,s,prev,blocks,dt){
    }
   }
   const d=hypot(x,z)
-  if(d>r+max(14,speed*8))continue
+  if(d>reach)continue
   const along=x*fx+z*fz,cross=z*fx-x*fz
   if(along<0&&d>r||abs(cross)>r+1||along<=0&&d<r&&along<-.3*d)continue
   hit=true
