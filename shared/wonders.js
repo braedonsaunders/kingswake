@@ -19,6 +19,7 @@ export const wonders=[nightglass,ferrymen,camp,music,haven,gullrock,duchesnay,wa
 import {from} from './plan.js'
 import {hourOf,routePoints,samplePolyline,buildingSpec} from './settle/kit.js'
 import {applySiteReach} from './stopReach.js'
+import {mistHookCycle} from './mistHook.js'
 import {weatherAt} from './skies.js'
 import {dayOfYear,lakeDay,yearDays,yearStartFor} from './season.js'
 
@@ -337,6 +338,8 @@ export function ledgerBook(kind,w){
  return {spec,open,year:yr,entries,prevEntries,lastWinner,winner,target:spec.target?.(yr)}
 }
 export function available(d,s,w){
+ if(s?.settle?.fogOnly&&!mistHookCycle(w?.time??0,w?.province?.sites?.state).active)return false
+ if(typeof d?.when==='function'&&!d.when(w?.province?.sites,false,w))return false
  if(d.days&&!inDays(d.days,w))return false
  const h=((w.time+620)%2400+2400)%2400/100
  if(d.hours){

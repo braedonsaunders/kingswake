@@ -342,7 +342,7 @@ export async function crossing(g,view,api){
    if(!still&&mark.id==='caller')setTimeout(()=>g.isle.say('“'+String(g.p.name).replace(/[<>&]/g,'')+'.”'),4200)
    return send('site',{site:site.id,mark:mark.id})
   }
-  if(mark.read)api.letter(...mark.read,site.name)
+  if(mark.read)api.letter(...(typeof mark.read==='function'?mark.read(g.w):mark.read),site.name)
   if(!mark.read||mark.once||mark.returns)send('site',{site:site.id,mark:mark.id})
   else g.sound.play('page',.8)
  }

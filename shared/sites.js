@@ -9,6 +9,7 @@ import {toRoad,track} from './roads.js'
 import {wireSiteMarks} from './siteRounds.js'
 import {markReach} from './stopReach.js'
 import {floatingPose,floatingHeightAt} from './floatingDeck.js'
+import {mistHookCycle} from './mistHook.js'
 
 const {sin,cos,hypot,abs,min,max,floor,ceil,atan2,PI}=Math
 const tau=2*PI
@@ -210,10 +211,11 @@ export function floatHeightAt(s,lx,lz,time){
  if(!s?.settle?.floating||time==null||!Number.isFinite(time))return 0
  return floatingHeightAt(floatDeck(s),lx,lz,time)
 }
-export function rideFloatingSite(q,time){
+const fogAbsent=(s,time,state)=>!!s?.settle?.fogOnly&&time!=null&&!mistHookCycle(time,state).active
+export function rideFloatingSite(q,time,state){
  if(!q||time==null||q.swim||q.aboard||q.air||q.deck)return false
  for(const s of sitesNear(q.x,q.z)){
-  if(!s.settle?.floating||hypot(s.x-q.x,s.z-q.z)>s.r)continue
+  if(!s.settle?.floating||fogAbsent(s,time,state)||hypot(s.x-q.x,s.z-q.z)>s.r)continue
   const p=toLocal(s,q.x,q.z),fy=floatHeightAt(s,p.x,p.z,time)
   let best=-Infinity
   for(const f of s.floors){
@@ -224,10 +226,10 @@ export function rideFloatingSite(q,time){
  }
  return false
 }
-export function siteFloor(x,z,y,step=.62,time){
+export function siteFloor(x,z,y,step=.62,time,state){
  let best=-Infinity
  for(const s of groundSites(x,z)){
-  if(s.gone)continue
+  if(s.gone||fogAbsent(s,time,state))continue
   if(hypot(s.x-x,s.z-z)>s.r)continue
   const p=toLocal(s,x,z)
   for(const f of s.floors){

@@ -131,7 +131,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
    return [...groups].map(([k,a])=>`<h3>${k} · ${a.filter(q=>known.includes(q.id)).length} / ${a.length}</h3>`+a.sort((a,b)=>b.weight-a.weight||a.name.localeCompare(b.name)).map(q=>row({name:q.name,key:'p.'+q.id},known.includes(q.id),kinds[q.kind])).join('')).join('')
   }
   if(tab==='wonders'){
-   const met=sites.filter(s=>!s.small&&seen.includes(s.id)),told=sites.filter(s=>(!s.small||s.land||oddThings.has(s.id))&&!s.gone&&!found(p,s)&&heard.includes(s.id)),small=sites.filter(s=>s.small&&!s.way),road=sites.filter(s=>s.way&&!s.gone),odd=small.filter(s=>p.odd?.includes(s.id))
+   const met=sites.filter(s=>!s.small&&!s.uncharted&&seen.includes(s.id)),told=sites.filter(s=>(!s.small||s.land||oddThings.has(s.id))&&!s.gone&&!s.uncharted&&!found(p,s)&&heard.includes(s.id)),small=sites.filter(s=>s.small&&!s.way&&!s.uncharted),road=sites.filter(s=>s.way&&!s.gone&&!s.uncharted),odd=small.filter(s=>p.odd?.includes(s.id))
    return `<h3>Seen with your own eyes · ${met.length}</h3>`+(met.map(s=>row({name:s.name,key:'s.'+s.id},true,s.kind)).join('')||'<p class="desc">Nothing yet. The lake keeps its best things a little out of the way.</p>')+
     `<h3>Only heard about · ${told.length}</h3>`+(told.map(s=>{const n=wildNoticeById.get(s.id);return row({name:n?say(n.head):s.land?s.name:s.talk||'A story',key:'s.'+s.id},false,n?'Pencilled':'Rumour')}).join('')||'<p class="desc">Ask people what they have seen. Someone always has a story.</p>')+
     `<h3>Odd things · ${odd.length} / ${small.length}</h3>`+(odd.map(s=>row({name:s.name,key:'s.'+s.id},true,'Odd')).join('')||'<p class="desc">Walk out of any town, along the shore, and keep looking at the trees.</p>')+
