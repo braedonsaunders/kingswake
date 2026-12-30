@@ -1,6 +1,6 @@
 import {roadKey,roadCompany,riderAt} from '../shared/roadPeople.js'
 import {absent,reactionAt} from '../shared/citizens.js'
-import {reactFigure} from './population.js'
+import {reactFigure} from './reactFigure.js'
 import {armed} from '../shared/justice.js'
 import * as T from 'three'
 import {byId,travellers,wares,roadClock} from '../shared/wayfarers.js'

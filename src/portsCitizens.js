@@ -1,4 +1,4 @@
-import {reactFigure} from './population.js'
+import {reactFigure} from './reactFigure.js'
 import {passing,makeRoom} from './bustle.js'
 import {armedTool} from '../shared/arms.js'
 import * as T from 'three'
