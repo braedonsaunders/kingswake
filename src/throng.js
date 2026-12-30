@@ -155,6 +155,7 @@ const book={get bones(){return ledger()},laneWidth:LANE,now:crowdClock,last:prev
 // which way it then lies. A figure faces -z, and an arm that hangs down is -y.
 const R=0,L=1,CHEST=2,HEAD=3,palms=[[0,-.085,0],[0,-.085,0],[0,0,0],[0,0,0]]
 const grips={
+ netting:{on:CHEST,at:[0,.11,-.34]},pipe:{},pitcher:{of:'tankard',hold:[0,.08,0],at:[0,0,-.06],turn:[-1.4,-PI/2,0]},
  mallet:{on:L,hold:[0,.08,0],turn:[-1.2,0,0],also:'caulker'},caulker:{on:R,hold:[0,.1,0],turn:[-PI/2,0,0]},
  axe:{hold:[0,.4,-.06],turn:[-2.3,0,0],s:1.15},pick:{hold:[0,.45,0],turn:[-2.3,PI/2,0]},hammer:{hold:[0,.07,0],turn:[-1.75,PI/2,0],s:1.1},spade:{hold:[0,.74,0],turn:[-.95,0,0],s:1.12},broom:{hold:[0,1.27,0],turn:[-1.12,0,0]},
  saw:{hold:[0,.09,-.24],turn:[1.2,0,0]},pan:{hold:[0,.02,-.17],turn:[1.05,0,0]},pitchfork:{hold:[0,.83,0],turn:[-.54,0,0]},hoe:{hold:[0,1.06,0],turn:[-1.12,0,0]},scythe:{hold:[0,1.06,0],turn:[-1.1,0,0]},rod:{hold:[0,.22,0],turn:[-2.1,0,0]},
@@ -175,7 +176,18 @@ function shape(name){
  const parts=[],put=(g,c,m)=>{const n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++){const k=.86+.28*((i*7919%97)/97);a.set([c[0]*k,c[1]*k,c[2]*k],i*3)}g.setAttribute('color',new T.BufferAttribute(a,3));g.deleteAttribute('uv');if(m)g.applyMatrix4(m);parts.push(g.index?g.toNonIndexed():g)}
  const rod=(a,b,r,R,c,n=7)=>{const p=new T.Vector3(...a),q=new T.Vector3(...b),d=q.clone().sub(p),g=new T.CylinderGeometry(R,r,d.length(),n);put(g,c,new T.Matrix4().compose(p.add(q).multiplyScalar(.5),new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.normalize()),new T.Vector3(1,1,1)))}
  const box=(x,y,z,w,h,d,c,turn=[0,0,0])=>put(new T.BoxGeometry(w,h,d),c,new T.Matrix4().compose(new T.Vector3(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(...turn)),new T.Vector3(1,1,1)))
- if(name==='pitchfork'){
+ if(name==='netting'){
+  const cord=[.18,.128,.072],knot=(i,j)=>[(i-3)*.044+(j%2)*.018,-j*.053-.026*sin(i*.52),.036*sin(j*.82)]
+  for(let i=0;i<7;i++)for(let j=0;j<6;j++){
+   if(i<6)rod(knot(i,j),knot(i+1,j),.0017,.0017,cord,4)
+   if(j<5)rod(knot(i,j),knot(i,j+1),.0017,.0017,cord,4)
+  }
+  for(const i of [0,3,6])box(...knot(i,0),.032,.014,.014,ash)
+ }else if(name==='pipe'){
+  rod([0,0,0],[0,-.115,0],.006,.003,wood)
+  rod([0,0,.016],[0,0,-.039],.014,.021,wood)
+  rod([0,0,-.039],[0,0,-.04],.015,.015,[.023,.009,.005])
+ }else if(name==='pitchfork'){
   rod([0,0,0],[0,1.56,0],.022,.017,ash)
   box(0,1.56,0,.32,.03,.024,steel)
   for(const x of [-.145,0,.145])rod([x,1.56,0],[x,1.92,-.046],.014,.002,steel)

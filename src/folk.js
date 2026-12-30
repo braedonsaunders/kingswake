@@ -15,6 +15,44 @@ const {sin,cos,PI,atan2,hypot,min,max,exp,sqrt}=Math,spot=new T.Vector3(),turned
 const women=new Set(['captain','goodwife','crone','deckhand','maid','abbess'])
 const walkParam=v=>v>.04?min(1.35,(-4.65+sqrt(21.6225+104.72*v))/10.2):0
 
+// The timetable describes particular jobs as well as poses. Choose
+// once per change of task, never while the person is en route.
+function task(act,pose){
+ if(!act||pose==='chat'||pose==='sit'||pose==='sup')return pose
+ if(/\b(nets?|gillnets?|mesh|floats)\b/i.test(act))return 'net'
+ if(/^smokes?( a pipe| pipe)?$/i.test(act))return 'smoke'
+ if(/^pours?|serves? (beer|tea|drink)/i.test(act))return 'pour'
+ if(/^waves? (to|at)|^greets?/i.test(act))return 'wave'
+ if(pose)return pose
+ if(/check|inspect|test|weigh|count|measure|tall(y|ies)/i.test(act))return 'tally'
+ if(/stack|haul|load|lift|unpack|carr(y|ies)/i.test(act))return 'bear'
+ if(/oil|polish|grease|file|carve|fit|tie|coil|trim|shape|paint|repair/i.test(act))return 'mend'
+ if(/write|sketch|note|stud(y|ies)|book|list|plan/i.test(act))return 'read'
+ if(/talk|argue|tell|sell|discuss|call/i.test(act))return 'chat'
+ if(/look|watch|wait|rest|survey|listen/i.test(act))return 'gaze'
+ if(/stoke|fire|light|warm/i.test(act))return 'warm'
+ return 'tend'
+}
+const needed={net:'netting',pour:'pitcher',smoke:'pipe',bear:'crate',read:'books'}
+function atWork(q,near){
+ const o=q.o
+ if(q.task!==o.act||q.pose!==o.pose){
+  q.task=o.act;q.pose=o.pose;q.job=task(o.act,o.pose)
+ }
+ const tool=near&&o.act&&!o.tool&&needed[q.job]
+ if(tool!==q.extra){
+  if(q.heldTool)q.heldTool.visible=false
+  q.extra=tool
+  if(tool){
+   const items=q.items??=new Map()
+   q.heldTool=items.get(tool)||given(q.group,tool)
+   if(q.heldTool){items.set(tool,q.heldTool);q.heldTool.visible=true}
+   else q.extra=null
+  }
+ }
+ return q.job
+}
+
 const young=new Set(['lad','cub','lass'])
 
 let own
@@ -110,7 +148,7 @@ export function makeFolk(kit,list){
     }
     q.hat?.update(o.indoors||o.sits||o.pose==='sit'||o.pose==='sup'||o.pose==='sleep',g.weather?.rain)
     const wound=g.w?.province?.casualties?.[q.key]?.wound
-    const k=time+(o.pose==='chat'?0:q.person.id*.37)
+    const pose=atWork(q,d<34),k=time+(pose==='chat'?0:q.person.id*.37)
     const want=(o.a||0)+PI
     if(q.rounds||o.walk){
      if(fresh||!dt)q.yaw=want
@@ -123,17 +161,19 @@ export function makeFolk(kit,list){
      q.hit=t-(time-wound.time);q.wound=wound
      if(o.speed&&wound.part==='leg'&&time-wound.time<9)b.hips.position.y-=.08*max(0,sin((time-wound.time)*6))
     }
-    const talk=o.pose==='chat'||g.w?.province?.justice?.stops?.[q.key]?.until>time
+    const talk=pose==='chat'||g.w?.province?.justice?.stops?.[q.key]?.until>time
     q.talk=talk
-    if(!o.pose){
+    if(!pose){
      if(!(o.speed>.05)){
       const say=talk?1:0,w=(.5+.5*cos(t*(talk?2.8:1.2)+i*2))**4
       b.head.rotation.x+=say*.06*sin(4*t+i);b.armR.rotation.x+=say*(.35+.4*w);b.elbR.rotation.x+=say*(.5+.4*w);b.armR.rotation.z-=say*.25*w
      }
      mind(q,t,eye);flinch(q,t);continue
     }
-    if(poses[o.pose])poses[o.pose](b,k,q,o);else if(acts[o.pose])(q.work??=errand(group)).do(o.pose,1,k,{since:k,loaded:!!o.tool,first:!!o.first})
-    if(o.tool)q.grasp(1,.85)
+    if(poses[pose]&&pose!=='tend')poses[pose](b,k,q,o)
+    else if(acts[pose])(q.work??=errand(group)).do(pose,1,k,{since:k,loaded:!!o.tool,first:!!o.first})
+    if(o.tool||q.extra)q.grasp(1,pose==='bear'?.48:.85)
+    if(pose==='net'||pose==='bear')q.grasp(-1,.44)
     mind(q,t,eye);flinch(q,t)
    }
   },
