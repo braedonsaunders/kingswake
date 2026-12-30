@@ -1,6 +1,7 @@
 import {voyage,wait} from './harness.mjs'
 import {fakePad,thumbs} from './gamepad.mjs'
 import {vessel,offset} from '../shared/navy.js'
+import {form} from '../shared/hullDeck.js'
 import {cabinOf} from '../shared/cabins.js'
 import {pullUp} from '../server/navy.js'
 import assert from 'node:assert/strict'
@@ -16,6 +17,7 @@ const v=await voyage('cabin',({p,w,world})=>{
  }
 },{width:1440,height:860,init:fakePad})
 const {page}=v,key=k=>page.keyboard.press(k)
+const limit=setTimeout(()=>page.close().catch(()=>{}),115000)
 // Look about until there is room for it, and put it down.
 const put=async turn=>{
  const said=()=>page.evaluate(()=>document.getElementById('build-action')?.innerText)
@@ -60,8 +62,10 @@ try{
     }finally{await page.keyboard.up(code)}
     await wait(160)
    }
-   await walk('d','x',[1.24,5])
-   await walk('w','z',[0,7.94])
+   // Come down the quarterdeck stair before crossing to the cabin door.
+   const {stairs,run}=form(hull),x=stairs[0].x
+   await walk(x<0?'a':'d','x',[x-.21,x+.21])
+   await walk('w','z',[0,c.z-run-.68])
    await walk('d','x',[c.x-.15,5])
    await walk('s','z',[c.z-1.25,c.z])
    await page.evaluate(()=>window.dispatchEvent(new MouseEvent('mousemove',{movementX:1496})))
@@ -90,4 +94,4 @@ try{
   }
  }
  assert.deepEqual(v.errors,[])
-}catch(e){console.log((await v.state()).nav?.deck);await v.snap('error');throw e}finally{await v.close()}
+}catch(e){console.log((await v.state()).nav?.deck);await v.snap('error');throw e}finally{clearTimeout(limit);await v.close()}
