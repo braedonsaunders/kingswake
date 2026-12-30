@@ -111,6 +111,7 @@ export function gpuStage(gpu,light,limits={}){
  const module=device.createShaderModule({code:culling})
  const reset=compile(module,'reset'),cull=compile(module)
  const init=bind(reset,[0,4,5].map(i=>storageBindings[i]))
+ const direct=limits.live&&gpu.quality==='low'
  const reductions=[true,false].map(first=>compile(device.createShaderModule({code:reduceDepth(first)})))
  const histories=new Map(),scenes=[new T.Scene(),new T.Scene()],batches=new Map()
  const live=limits.live&&liveBatches(scenes[0],store,buffers,args,batches,backend)
@@ -193,11 +194,11 @@ export function gpuStage(gpu,light,limits={}){
   const target=renderer.getRenderTarget()
   depth=depth?.value||depth||target?.depthTexture
   const width=depth?.width||target?.width||renderer.domElement.width,height=depth?.height||target?.height||renderer.domElement.height
-  const h=history(camera,width,height)
+  const h=direct?history(camera,1,1):history(camera,width,height)
   active={camera,depth,h,shadow:pass==='shadow'}
   const p=camera.projectionMatrix.elements
   clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).toArray(params)
-  params.set([p[0],p[5],height,camera.isPerspectiveCamera?1:0,Math.abs(p[10]),width,height,0],16)
+  params.set([p[0],p[5],direct?height*.68:height,camera.isPerspectiveCamera?1:0,Math.abs(p[10]),width,height,0],16)
   if(h.before)params.set(h.before,24)
   frustum.setFromProjectionMatrix(clip,T.WebGPUCoordinateSystem)
   frustum.planes.forEach((plane,i)=>{plane.normal.toArray(params,48+4*i);params[51+4*i]=plane.constant})
@@ -317,12 +318,17 @@ export function sceneStage(scene,renderer){
  const stage=gpuStage(renderer.gpu,null,{live:true,instances:262144,visible:2097152,models:8192,draws:16384})
  const finishWarmup=warmLayouts(stage,renderer)
  const opaque=stage.scene
+ // Low draws the bundle once at the head of the world pass. Frustum
+ // and size selection still run on the GPU. There is no second draw
+ // for newly revealed objects, so nothing uses the last frame's depth.
+ const direct=renderer.gpu.quality==='low'?opaque.children[0]:null
+ if(direct){direct.visible=false;scene.add(direct)}
  opaque.name='Stage'
  // Only the indirect arguments and visible list change in the recheck.
  // Replay the same bundle at the start of the enclosing world pass. This
  // avoids visiting every material again and storing and loading the MRT
  // just to draw a handful of newly uncovered objects.
- const {backend}=renderer,begin=backend.beginRender
+ const {backend}=renderer,begin=backend.beginRender,add=backend.addBundle
  const restoreUniforms=compactUniforms(backend)
  let recorded,pending
  opaque.onBeforeRender=()=>{recorded=backend.get(renderer._currentRenderContext)}
@@ -331,7 +337,13 @@ export function sceneStage(scene,renderer){
   pending=renderer._currentRenderContext
   return true
  }
- backend.beginRender=function(context){
+ // Three queues bundles for the end of the pass. Run the opaque one
+ // first so the water and other transparent draws see its depth.
+ if(direct)backend.addBundle=function(context,bundle){
+  if(bundle.bundleGroup!==direct)return add.call(this,context,bundle)
+  this.get(context).currentPass.executeBundles([this.get(bundle).bundleGPU])
+ }
+ else backend.beginRender=function(context){
   begin.call(this,context)
   if(context===pending){
    pending=null
@@ -341,11 +353,17 @@ export function sceneStage(scene,renderer){
  const before=scene.onBeforeRender,after=scene.onAfterRender,dispose=stage.dispose
  let restore=false
  scene.onBeforeRender=function(r,world,camera,target){
+  if(direct)direct.visible=false
   before.apply(this,arguments)
   if(camera.stageShadow==='skip'||r!==renderer||!target?.depthTexture||r._compilationPromises)return
   finishWarmup()
   if(stage.hidden||!stage.size){
    if(stage.pending&&!camera.sunEye)stage.flush()
+   return
+  }
+  if(direct){
+   stage.cull({camera,pass:camera.sunEye?'shadow':'colour'})
+   direct.visible=true
    return
   }
   opaque.fog=scene.fog;opaque.environment=scene.environment
@@ -359,12 +377,15 @@ export function sceneStage(scene,renderer){
   }catch(e){r.autoClear=clear;throw e}
  }
  scene.onAfterRender=function(){
+  if(direct)direct.visible=false
   if(restore){renderer.autoClear=true;restore=false}
   after.apply(this,arguments)
  }
  stage.dispose=()=>{
+  direct?.removeFromParent()
   restoreUniforms()
-  backend.beginRender=begin
+  if(direct)backend.addBundle=add
+  else backend.beginRender=begin
   scene.onBeforeRender=before;scene.onAfterRender=after
   worlds.delete(scene);dispose()
  }
