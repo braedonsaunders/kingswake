@@ -46,7 +46,7 @@ function drift(name,fly,colour,cells,diameter,coverage){
 
 export function bowMist(u){
  const {energy,wind,plumes,jets,breaks,pointScale,radiance,day,storm}=inputs(u,'energy wind plumes jets breaks pointScale radiance day storm')
- const opacity=varyingProperty('float'),diameter=property('float')
+ const opacity=varyingProperty('float')
  const seed=attribute('seed','vec3'),jet=attribute('jet','vec2'),shine=varyingProperty('float')
  const id=instanceIndex.div(u.plumeSize).toUint()
  const fly=time=>{
@@ -66,13 +66,26 @@ export function bowMist(u){
   const aft=add(.057,mul(.34,jet.y)).toVar()
   const normal=vec2(ship.w.negate(),ship.z).mul(side).toVar()
   const width=size.y.mul(add(.074,mul(1.1,sqrt(aft))).add(mul(.43,aft))).toVar()
-  const xz=ship.xy.add(ship.zw.mul(size.x.mul(aft.oneMinus()).sub(age.mul(size.w.min(17).mul(.68).add(1,head.mul(3.6)))))).toVar()
-  xz.addAssign(normal.mul(width.add(age.mul(add(.72,jet.x.mul(3.72))).mul(power)).mul(high.mul(head,t,1.28).oneMinus())))
-  xz.addAssign(wind.mul(age,age).mul(energy).mul(add(.43,mul(1.54,mist))))
+  const back=size.w.min(17).mul(.68).add(1,head.mul(3.6)),out=jet.x.mul(3.72).add(.72).mul(power)
+  const bend=high.mul(head,rate,1.28),gust=wind.mul(energy,add(.43,mul(1.54,mist)))
+  const xz=ship.xy.add(ship.zw.mul(size.x.mul(aft.oneMinus()).sub(age.mul(back)))).toVar()
+  xz.addAssign(normal.mul(width.add(age.mul(out)),bend.mul(age).oneMinus()))
+  xz.addAssign(gust.mul(age,age))
   const y=mix(impact.x,impact.y,step(0,side)).add(mul(.11,power)).add(h).toVar()
   const eye=mat3(cameraViewMatrix).mul(vec3(xz.x,y.sub(cameraPosition.y),xz.y)).toVar()
-  diameter.assign(clamp(pointScale.mul(add(7,mul(15,seed.z)).add(mist.mul(add(73,mul(163,t))))).div(max(1,eye.z.negate())),1,pointScale.mul(mix(8,46,mist))))
-  opacity.assign(sin(mul(3.14159,t)).mul(power,mix(1,slam,high),mix(add(.32,mul(.5,jet.x)),.078,mist)))
+  // Project the tangent of the flight onto the glass. A fast drop
+  // crossing the eye makes a short stroke, even on the way down.
+  const lateral=out.sub(bend.mul(width.add(age.mul(out,2))))
+  const speed=normal.mul(lateral).sub(ship.zw.mul(back)).add(gust.mul(age,2))
+  const up=v.sub(age.mul(9.81)).mul(power.mul(.41).add(.44))
+  const view=mat3(cameraViewMatrix).mul(vec3(speed.x,up,speed.y))
+  const depth=max(.5,eye.z.negate()),line=view.xy.add(eye.xy.mul(view.z.div(depth)))
+  const along=normalize(line.add(vec2(.0001))),across=vec2(along.y.negate(),along.x)
+  const thin=clamp(seed.z.mul(4).add(2).div(depth),.88,1.8).mul(pointScale)
+  const reach=clamp(length(line).mul(4).div(depth),1,13).mul(pointScale)
+  const streak=across.mul(positionGeometry.x,thin).add(along.mul(positionGeometry.y,thin.add(reach)))
+  eye.xy.addAssign(streak.mul(depth,2).div(screenSize.y.mul(cameraProjectionMatrix[1][1])))
+  opacity.assign(sin(mul(3.14159,t)).mul(power,mix(1,slam,high),mix(add(.12,mul(.13,jet.x)),.065,mist),smoothstep(.32,1.3,depth)).min(.28))
   shine.assign(mist.oneMinus().mul(seed.z,seed.z))
   return eye
  }
@@ -82,7 +95,7 @@ export function bowMist(u){
   const c=vec3(.55,.81,.83).mul(add(.12,mul(.88,day))).mul(sub(1,mul(.44,storm))).add(radiance.mul(add(.32,shine.mul(.54)))).toVar()
   return vec4(c,opacity.mul(fade))
  })
- return drift('Windblown spray',fly,paint(),[u.time],diameter)
+ return drift('Windblown spray',fly,paint(),[u.time],null,opacity)
 }
 
 export function fallingRain(u){

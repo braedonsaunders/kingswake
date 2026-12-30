@@ -275,12 +275,17 @@ export async function crossing(g,view,api){
    if(!sc&&g.p?.travel){q.x=g.p.travel.x;q.y=g.p.travel.y;q.z=g.p.travel.z;q.cave=g.p.travel.cave}
   }
  }
+ // A show on the road or the water can be hailed from a long way off, so it has
+ // to wait for whatever is at hand: a wheel, a door, somebody being looked at.
  function offer(danger){
+  const own=atHand(danger),q=g.walker
+  if(own&&!own.soft||!q||g.odd.busy||danger||q.ride||g.p.doing)return own
+  return g.shows?.offer(q,send)||own
+ }
+ function atHand(danger){
   const q=g.walker,p=g.p
   if(!q||g.odd.busy)return null
   if(p.doing?.track)return {text:'Step off',go:()=>send('doing')}
-  const company=!danger&&!q.ride&&!p.doing&&g.shows?.offer(q,send)
-  if(company)return company
   syncCart(q)
   const ride=g.transport.offer(q)
   if(ride)return ride
