@@ -19,6 +19,7 @@ import {signals} from './anchorages.js'
 import {road} from './road.js'
 import {makeOutposts} from './outposts.js'
 import {shelters} from './houseRooms.js'
+import {wonderSounds} from './wonders/sound.js'
 import {processions} from './wonders/travellers.js'
 import {makeSites} from './sites.js'
 import {makeWayMarks} from './wayMarks.js'
@@ -206,6 +207,7 @@ export async function province(renderer,chart,g,api){
   for(const [key,m] of models)if(!active.has(key)){m.dispose();models.delete(key)}
   for(const [key,m] of crew)if(!visible.has(key)){scene.remove(m.group);crew.delete(key)}
  }
+ const hearWonders=wonderSounds(g)
  function render(dt,helm){
   seasonView(g.w)
   renderer.info.reset()
@@ -218,6 +220,7 @@ export async function province(renderer,chart,g,api){
   g.safe('battle',()=>battle.update(dt,camera))
   owl.value=T.MathUtils.damp(owl.value,guarded(g.p,'night')?1:0,1.6,dt)
   g.safe('splashes',()=>splashes.update(dt))
+  g.safe('wonder sounds',hearWonders)
   if(!isDeep){
    if(!helm.ashore)g.transport.draw(scene,chart,dt,camera.position)
    g.safe('outposts',()=>outposts.inspect(g,camera))

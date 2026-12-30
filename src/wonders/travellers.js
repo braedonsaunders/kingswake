@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {companies,companyAt,canHelpCompany} from '../../shared/wayfarers.js'
+import {muleShape} from './mule.js'
 import {makeBeast} from '../beasts.js'
 import {makePerson} from '../people.js'
 import {dressed} from '../figures.js'
@@ -31,8 +32,8 @@ function company(scene,palette,build){
   release.push(()=>b.dispose())
   return b
  }
- function person(parent,as,tint,x,y,z){
-  const p=makePerson('settler',as),hat=dressed(p.group,as,likeness(as+tint+':'+x+','+z,as,tint),as)
+ function person(parent,as,tint,x,y,z,clothes){
+  const p=makePerson('settler',as),hat=dressed(p.group,as,clothes||likeness(as+tint+':'+x+','+z,as,tint),as)
   p.group.shotId=false
   parent.add(p.group);p.group.position.set(x,y,z)
   release.push(()=>{hat?.release?.();p.group.children[0]?.skeleton?.dispose()})
@@ -217,11 +218,16 @@ function moose({root,beast}){
  }
 }
 function postman({root,part,person}){
- const p=person(root,'clerk',blue,0,0,0)
+ const navy=0x1c314f
+ const p=person(root,'clerk',blue,0,0,0,{face:'m16',hairStyle:'m04',hair:0x382320,
+  wear:['shirt','jacket','trousers','boots'],top:0xf1e6d3,bottom:navy,second:navy,hat:{name:'peaked',tint:navy}})
  part(p.bones.chest,m=>{
   m.box('plain',oak,.31,-.42,.08,.32,.35,.29)
   m.box('plain',0x65402c,.31,-.32,.08,.34,.17,.31)
-  m.beam('plain',oak,[-.2,.26,0],[.34,-.27,.03],.044)
+  for(const f of sides)m.tube('plain',0x71371e,[[-.16,.28,0],[-.17,.19,f*.16],[.13,-.09,f*.18],[.32,-.23,.09+f*.12]],.029)
+  for(let i=0;i<5;i++)m.round('brass',brass,0,.14-i*.077,-.156,.017,.024)
+  m.box('plain',0x60301b,.325,-.41,-.08,.3,.24,.042)
+  m.box('brass',brass,.33,-.307,-.107,.055,.061,.022)
   m.box('plain',gold,.23,-.33,.28,.06,.044,.025)
  })
  part(p.bones['elbow1'],m=>{
@@ -246,28 +252,6 @@ function hull(m,w,l){
   m.box('plain',lime,f*w*.5,1.53,0,.09,.087,l)
  }
 }
-// Each player hears the beat that has just arrived. Do not replay a
-// missed bar at once when a rider comes over the hill above the quay.
-function brassNote(sound,o,pitch,length,volume){
- const c=sound?.ctx
- if(!sound?.master||c.state!=='running')return
- const voice=c.createOscillator(),tone=c.createBiquadFilter(),level=c.createGain()
- const start=c.currentTime,hz=146.83*2**(pitch/12)
- voice.type='sawtooth'
- voice.frequency.setValueAtTime(hz*.983,start)
- voice.frequency.exponentialRampToValueAtTime(hz,start+.043)
- tone.type='lowpass'
- tone.frequency.setValueAtTime(hz*2,start)
- tone.frequency.linearRampToValueAtTime(hz*5,start+.075)
- tone.frequency.linearRampToValueAtTime(hz*1.8,start+length)
- level.gain.setValueAtTime(0,start)
- level.gain.linearRampToValueAtTime(volume,start+.052)
- level.gain.exponentialRampToValueAtTime(.0001,start+length)
- voice.connect(tone).connect(level)
- const source=sound.place(level,o,{r:230,air:.33,near:false})
- voice.onended=()=>{voice.disconnect();tone.disconnect();source.drop()}
- voice.start();voice.stop(start+length)
-}
 function band({root,part,person}){
  part(root,m=>{
   hull(m,4.5,10)
@@ -280,7 +264,6 @@ function band({root,part,person}){
   m.round('plain',red,0,3.72,4,.34,.46)
   m.box('plain',oak,0,.77,-2,1,.32,.84)
  })
- let lastBeat
  const players=[0,1,2,3,4].map(i=>{
   const p=person(root,i===2?'sailor':'guard',red,i?i%2?-1:1:0,i?.77:1.09,i?i<3?-.49:1.23:-2)
   if(!i)p.group.scale.setScalar(.88)
@@ -291,11 +274,10 @@ function band({root,part,person}){
   },0,.4,0)
   return {p,horn}
  })
- return (o,t,dt,d,g)=>{
+ return (o,t)=>{
   place(root,o)
   root.rotation.z=.025*sin(t*1.12)
   root.position.y+=.084*sin(t*1.37)
-  const beat=Math.floor(t*3),step=beat%24
   for(const [i,{p,horn}] of players.entries()){
    const play=o.solo?!i:o.playing
    p.update(t+i,0,0,false,{tool:'hands'})
@@ -310,15 +292,6 @@ function band({root,part,person}){
     p.hold(f,palm.set(f*.06,play?1.42:.99,f>0?-.43:-.34),along.set(0,0,-1))
    }
   }
-  if(d<210&&beat!==lastBeat&&(o.solo||o.playing)&&step<15){
-   lastBeat=beat
-   const note=[0,4,9,7,2,4,0,7,9,14,11,7,4,5,2][step]
-   brassNote(g.sound,o,note+(o.solo?0:12),step%3===0?.68:.44,.14)
-   if(!o.solo&&step%3===0){
-    brassNote(g.sound,o,[0,7,0,7,2][step/3],.93,.13)
-    brassNote(g.sound,o,note+5,.81,.076)
-   }
-  }
  }
 }
 function race({root,part,beast,person}){
@@ -329,11 +302,9 @@ function race({root,part,beast,person}){
   m.box('plain',oak,0,1.71,.28,.28,.07,.36)
  })
  const high=part(bike,m=>wheel(m,.81,23),0,.85,0),low=part(bike,m=>wheel(m,.19),0,.23,1.12)
- const rider=person(bike,'sailor',red,0,.81,.26)
+ const rider=person(bike,'sailor',red,0,.81,.26,{face:'m23',hairStyle:'m04',beard:'moustache',hair:0x301b15,
+  top:0x9b301d,bottom:0x483d32,wear:['gansey','breeches','riding'],hat:{name:'peaked',tint:0x58422b,lean:.06}})
  const mule=beast(root,'horse',2,0,0,0,.82)
- part(mule.bones.head,m=>{
-  for(const f of sides)m.beam('plain',0x483229,[f*.064,.12,0],[f*.14,.44,.078],.067)
- })
  const boat=part(root,m=>hull(m,3.9,6))
  return (o,t,dt,d)=>{
   const p=o.mule
@@ -351,6 +322,7 @@ function race({root,part,beast,person}){
    rider.bones['calf'+f].rotation.x=-.88+f*.42*sin(a)
   }
   mule.update(t,dt,o.packet?0:o.v,{look:.26*sin(t)},d)
+  muleShape(mule)
  }
 }
 const builders={circus,house,moose,band,postman,race}
@@ -369,13 +341,7 @@ export function processions(g,scene,palette){
     if(d>390){if(c){c.close();live.delete(id)}continue}
     if(!c){c=company(scene,palette,builders[id]);live.set(id,c)}
     c.o=o
-    c.move(o,t,dt,d,g)
-    const beat=Math.floor(t/13)
-    if(c.beat!==beat&&d<90){
-     c.beat=beat
-     const cue={house:'moo',race:'hoof-road',moose:'blow',postman:'guard-whistle'}[id]||o.sound
-     g.sound?.emit(cue,{at:o,r:100,v:.65})
-    }
+    c.move(o,t,dt,d)
    }
   },
   offer(q,send){
