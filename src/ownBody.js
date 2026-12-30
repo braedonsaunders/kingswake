@@ -1,6 +1,6 @@
 import {Group,Matrix4,Quaternion,Vector3} from 'three'
 import {dressed,same,eldest} from './dress.js'
-import {cutSleeve,sleeveOf} from './ownSleeves.js'
+import {cutSleeve,sleeveOf,upperSleeve} from './ownSleeves.js'
 import {posture} from './posture.js'
 // In the boat the eye can get within a hand's breadth of the sleeve.
 // Take in the lining beneath the close cloth on this skeleton alone. Moving
@@ -8,20 +8,24 @@ import {posture} from './posture.js'
 function fit(me,p){
  const mesh=me.group.children[0],cut=mesh.userData.cut
  if(!cut)return
- if(me.fitted!==cut)me.cloth=!!sleeveOf(p)
+ if(me.fitted!==cut)me.cloth=sleeveOf(p)?.kind
  if(!me.cloth){me.fitted=cut;return}
  const rig=mesh.skeleton
  for(const side of [-1,1]){
-  const elbow=me.bones['elbow'+side],hand=me.bones['hand'+side]
+  const arm=me.bones['arm'+side],elbow=me.bones['elbow'+side],hand=me.bones['hand'+side]
   if(me.fitted!==cut){
-   for(const [joint,r] of [[elbow,.59],[me.bones['arm'+side],.82]]){
+   for(const [joint,r] of [[elbow,.54],[arm,.62]]){
     const i=rig.bones.indexOf(joint)
     rig.boneInverses[i]=new Matrix4().makeScale(r,1,r).multiply(cut.inverses[i])
    }
    const cuff=me['cuff'+side]??=new Group()
    cutSleeve(cuff,null,p)
    elbow.add(cuff)
+   arm.add(me['upper'+side]??=upperSleeve(me.cloth))
   }
+  const upper=me['upper'+side]
+  upper.position.copy(elbow.position)
+  upper.scale.set(.1*side,-elbow.position.y/6.6,.1)
   const cuff=me['cuff'+side]
   cuff.position.copy(hand.position)
   cuff.scale.set(.059*side,-hand.position.y/6.6,.059)

@@ -65,6 +65,23 @@ function cloth(kind){
  m.kw=weave(kind,band.value)
  sorts.set(kind,m);return m
 }
+// When rowing, the distance from shoulder to elbow changes with the reach.
+// Carry the folds on the upper arm itself so they turn with the shoulder.
+export function upperSleeve(kind){
+ const key=kind+'-upper'
+ if(!forms.has(key)){
+  const crease=creases(24,43,.036,0)
+  const rows=span(-.5,6.6,62).map(y=>[y,(.43+.19*step(y,.3,4.7))*step(y,-.5,.1)*(1-.84*step(y,5.15,6.6))])
+  const part=tube(rows,(a,y,r)=>{
+   const h=crease(a,y,r)*step(y,-.4,.2)+.013*sin(a*3+y*2)
+   return [max(.01,r+h),hollow(h)]
+  },48)
+  const arm=new T.Mesh(part,cloth(kind))
+  arm.castShadow=arm.receiveShadow=true
+  forms.set(key,arm)
+ }
+ return forms.get(key).clone()
+}
 function build(kind,short){
  const key=short?kind+'-forearm':kind
  if(forms.has(key))return forms.get(key).clone()
@@ -75,7 +92,7 @@ function build(kind,short){
   if(short){
    const p=part.attributes.position
    for(let i=0;i<p.count;i++){
-    const y=p.getY(i),r=1-.14*step(y,2,5)-.72*step(y,5,6.6)
+    const y=p.getY(i),r=1-.2*step(y,1.35,5)-.68*step(y,5.6,6.6)
     p.setXYZ(i,p.getX(i)*r,y,p.getZ(i)*r)
    }
    part.computeVertexNormals()
