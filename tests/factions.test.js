@@ -125,10 +125,16 @@ test('each wave has a warning and a boat that can be intercepted',()=>{
   w.time=(Math.floor(w.time/DAY)+1)*DAY+300;d.raidAt=w.time
   assert.ok(step(8,()=>h.warning),i)
   assert.equal(h.warning.stage,i)
+  const {side,tactic,landing}=h.warning,previous=d.raid?.last
   if(i===5)assert.ok(h.warning.camp)
   if(i===0||i===5)w.time=d.raidAt
   assert.ok(step(60,()=>call()?.k==='raid'),i)
   assert.equal(call().stage,i)
+  if(i){
+   assert.deepEqual(d.raid.last,{side,tactic})
+   assert.notDeepEqual(d.raid.last,previous)
+   assert.deepEqual(d.boat.p.slice(-2),[landing.x,landing.z])
+  }
   const at=boatAt(d.boat,w.time)
   assert.ok(struckRaid(world,null,{x:at.x,z:at.z}))
   assert.equal(r.step,Math.min(6,i+1))
@@ -375,4 +381,27 @@ test('a claim passes over an occupied site and keeps the defeated home district 
  assert.equal(claimed.garrison,'pines')
  assert.ok(claimed.broken&&!claimed.cleared)
  assert.equal(w.quarrel.kind,'claim')
+})
+
+test('scouts choose from the defences they saw and cannot change their minds on the water',()=>{
+ const {world,w,h,p,d,v,step,call}=town()
+ d.raid={n:1,won:0}
+ world.factionEvent(p,'cinder','strike')
+ const wall={kind:'wall',id:72,x:h.x+9,z:h.z+5,done:true,r:0,y:2,owner:p.id}
+ v.builds.push(wall)
+ for(const [stage,kind,tactic] of [[1,'arch','gate'],[2,'wall','climb'],[3,'wall','powder'],[5,'wall','ram'],[4,'wall','torch']]){
+  wall.kind=kind
+  w.factions.cinder.ties['p'+p.id].step=stage
+  d.raidAt=w.time+110
+  assert.ok(step(8,()=>h.warning))
+  assert.equal(h.warning.tactic,tactic)
+  assert.equal(h.warning.target,wall.id)
+  if(stage!==4)delete h.warning
+ }
+ v.builds.splice(v.builds.indexOf(wall),1)
+ w.time=h.warning.at
+ assert.ok(step(8,()=>call()))
+ assert.equal(d.raid.last.tactic,'torch')
+ assert.ok(step(200,()=>call()?.st==='talk'))
+ assert.ok(v.enemies.some(e=>e.special==='torch'))
 })

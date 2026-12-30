@@ -3,7 +3,7 @@ import {factions} from '../shared/factions.js'
 // they are, what he says when he is spoken to, and what is hung up afterwards.
 import {whereIs} from '../shared/holds.js'
 import {boatAt,gone,listed} from '../shared/getaway.js'
-import {assaults,captain,pages,said,aloud,counted,cards,earshotOf,inWords} from '../shared/raids.js'
+import {scoutNote,assaults,captain,pages,said,aloud,counted,cards,earshotOf,inWords} from '../shared/raids.js'
 const {sin,cos,atan2,hypot,round,max,min,abs}=Math
 const winds=['north','north-east','east','south-east','south','south-west','west','north-west']
 const far=d=>d<950?round(d/50)*50+' m':(d/1000).toFixed(1)+' km'
@@ -92,9 +92,9 @@ export function makeRaids(g){
   if(m.ev==='soon'){
    const a=assaults[m.stage]
    g.sound?.play(['gull','bell-alarm','wood','horn','bell-alarm','horn','victory'][m.stage],.8)
-   return g.places.say(a.sign,f.name+' · '+(m.first?'Tomorrow. Talk for peace or make the captain yield.':a.hint),{kind:h.name,note:'Town book · Factions',time:8,now:true})
+   return g.places.say(a.sign,f.name+' · '+(m.first?'Tomorrow. Talk for peace or make the captain yield.':scoutNote(m)||a.hint),{kind:h.name,note:'Town book · Factions',time:8,now:true})
   }
-  if(m.ev==='wall')return g.places.say(m.ram?'Ram at the wall':m.ladder?'Ladder going up':'The fuse is lit','Hit the carrier at the wall.',{kind:h.name,urgent:true,time:4,now:true})
+  if(m.ev==='wall')return g.places.say(m.torch?'A torch at the wall':m.ram?'Ram at the wall':m.ladder?'Ladder going up':'The fuse is lit','Hit the carrier at the wall.',{kind:h.name,urgent:true,time:4,now:true})
   if(m.ev==='blast'||m.ev==='burn'){g.sound?.play(m.ram?'wood':'horn',.8);return g.note?.(m.ev==='burn'?'Their supplies have burned.':'They are through the wall!')}
   if(m.ev==='peace')return g.note?.('A day of peace with '+f.name)
   if(f&&f.id!=='grubb'){
