@@ -135,6 +135,7 @@ test('emptyShore never recommends fen/marsh and verifies fire eligibility, dry g
  const land=emptyLand(),west=atlas.ports.find(p=>p.id==='west')
  const spot=emptyShore(atlas,land,west)
  assert.ok(spot,'should find a valid empty shore from West Reach')
+ assert.ok(Number.isInteger(spot.x*2)&&Number.isInteger(spot.z*2))
  assert.equal(outpostError(land,atlas,{kind:'camp',x:spot.x,z:spot.z,r:0}),'')
  assert.equal(wetland(atlas,spot.x,spot.z),false,'recommended shore must not be wetland')
  assert.equal(dryClearing(atlas,land,spot.x,spot.z),true,'recommended shore must be dry clearing')
