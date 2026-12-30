@@ -141,13 +141,13 @@ export function lakeModel(base,surface,sunlight){
    if(lamp.isPointLight)fill=fill.add(sample.lightColor.mul(light.fill))
   }
   if(lamp.isDirectionalLight){
-   if(lamp.castShadow&&builder.object.receiveShadow)lit=sunlight(positionWorld,surface.shadowNormal)
+   if(lamp.castShadow&&(builder.object.receiveShadow||lamp.userData.held))lit=sunlight(positionWorld,surface.shadowNormal)
    else lit=surface.room.x
    sample.lightColor=sample.lightColor.mul(max(lit,surface.patch.x))
    // The shore already applies cloud cover to its wet and dry layers.
    // Close figures take the light at the eye. Their cloth and skin
    // already fill all sixteen texture slots on a default device.
-   if(!surface.flags.KW_BANK&&!surface.flags.KW_FIGURE)sample.lightColor=sample.lightColor.mul(cloudLight(positionWorld.xz))
+   if(!surface.flags.KW_BANK&&!surface.flags.KW_FIGURE&&!lamp.userData.held)sample.lightColor=sample.lightColor.mul(cloudLight(positionWorld.xz))
   }
   if(surface.lambert&&surface.flags.KW_LEAF)leaf(sample,surface)
   else direct.call(this,sample,builder)

@@ -32,8 +32,9 @@ function contact(t,u,high,st,point){
  const r=at(st.add(e)).sub(p),l=p.sub(at(st.sub(e))),top=at(st.sub(f)).sub(p),b=p.sub(at(st.add(f)))
  const n=normalize(cross(abs(r.z).lessThan(abs(l.z)).select(r,l),abs(top.z).lessThan(abs(b.z)).select(top,b)))
  // Tighten the search at our feet without outlining passing figures.
- const ground=hand.select(0,u.clearDay.mul(smoothstep(.32,.84,u.viewTo.mul(n).y),smoothstep(5,17,z).oneMinus()))
- const v=normalize(p.negate()),origin=p.add(n.mul(mix(.004,.0026,ground),abs(z)))
+ const close=u.day.mul(u.outside,u.under.oneMinus(),smoothstep(5,17,z).oneMinus())
+ const ground=hand.select(0,close.mul(smoothstep(.32,.84,u.viewTo.mul(n).y)))
+ const v=normalize(p.negate()),origin=p.add(n.mul(mix(.004,.0026,close).sub(ground.mul(.0013)),abs(z)))
  const radius=mix(hand.select(.11,mix(.55,2.4,smoothstep(2,40,z))),.38,ground)
  const reach=vec2(radius).div(inverse.mul(abs(z).mul(2)))
  const extent=reach.mul(min(1,max(reach.x,reach.y).reciprocal().mul(.24)))
@@ -89,7 +90,10 @@ function combine(image,lin,shade,z,raw,u,air,quality,motion,meter,st,point,size)
    const w=b.x.mul(b.y).add(.02).div(abs(sample(lin,q).r.sub(z)).div(abs(z).mul(.06).add(.05)).add(.01))
    sum.addAssign(sample(shade,q).r.mul(w));n.addAssign(w)
   }
-  const ao=sum.div(n),l=luma(c),tint=c.div(max(l,.0001)),many=max(vec3(ao),tint.mul(ao.oneMinus()).mul(.34).add(1).mul(ao))
+  const ao=sum.div(n),l=luma(c),tint=c.div(max(l,.0001))
+  // Let less of the wood colour bleed into the narrow joint at a post.
+  const spill=mix(.34,.19,u.day.mul(u.outside,u.under.oneMinus(),smoothstep(4,10,z).oneMinus()))
+  const many=max(vec3(ao),tint.mul(ao.oneMinus(),spill).add(1).mul(ao))
   c.mulAssign(mix(many,vec3(1),smoothstep(.5,2.6,l).mul(.55)))
  })
  if(air)atmosphere(c,eye(st,z,u),z,raw,lin,air,u,quality,st,point,size)
