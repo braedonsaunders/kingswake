@@ -36,9 +36,11 @@ test('the lake edge stays put, the shelf rolls up and the high bank stands above
  const [x,z]=a.coast[128][0]
  assert.equal(c.lakeEdge(x,z),0)
  assert.equal(c.lakeEdge(0,0),36)
- const high=a.height(-12660,14134)
- assert.ok(high>8&&high<16)
+ const bench=a.height(-12660,14134)
  assert.ok(c.lastEdge>4&&c.lastEdge<8)
+ const high=a.height(-12660,14137)
+ assert.ok(high>8&&high<16)
+ assert.ok(bench>3&&bench<high-2)
  assert.ok(a.height(-12660,14124)<0)
  const low=a.height(28310,6652)
  assert.ok(low>1&&low<5)
