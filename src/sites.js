@@ -162,8 +162,8 @@ export function makeSites(scene,chart,g,quality,renderer){
     entry.root.updateMatrix()
    }else if(s.settle?.floating){
     const fp=floatPose(s,g.w?.time??g.clock)
-    entry.root.position.set(s.x,s.y+fp.y,s.z)
-    entry.root.rotation.set(fp.pitch,s.yaw||0,fp.roll,'YXZ')
+    entry.root.position.set(fp.x,s.y+fp.y,fp.z)
+    entry.root.rotation.set(fp.pitch,-fp.yaw,fp.roll,'YXZ')
     entry.root.updateMatrix()
     entry.root.updateMatrixWorld(true)
    }

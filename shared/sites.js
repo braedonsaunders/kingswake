@@ -7,7 +7,7 @@ import {awake} from './echoes.js'
 import {toRoad,track} from './roads.js'
 import {wireSiteMarks} from './siteRounds.js'
 import {markReach} from './stopReach.js'
-import {seaAt} from './seaState.js'
+import {floatingPose,floatingPoint} from './floatingDeck.js'
 
 const {sin,cos,hypot,abs,min,max,floor,ceil,atan2,PI}=Math
 const tau=2*PI
@@ -176,38 +176,23 @@ function level(f,x,z,y){
  return f.to===undefined?f.y:f.y+(f.to-f.y)*(v/f.d+.5)
 }
 
-// Deterministic wave heave & tilt for moored floating settlements, driven by
-// shared seaAt(x,z,time) so the server and every client agree to the millimetre.
-const seaCache=new Map()
-function cachedSea(s,time){
- const b=floor(time/2),k=s.id+':'+b
- let v=seaCache.get(k)
- if(!v){
-  if(seaCache.size>64)seaCache.clear()
-  v=seaAt(s.x,s.z,b*2)
-  seaCache.set(k,v)
+// Moored floating settlements share shared/floatingDeck.js so server, walkers,
+// seaPosts, and WebGPU meshes all ride the exact same wave pose.
+function floatDeck(s){
+ let d=s._floatDeck
+ if(!d||d.x!==s.x||d.z!==s.z||d.yaw!==-(s.yaw||0)){
+  const main=s.settle?.decks?.[0]
+  d=s._floatDeck={id:s.id,x:s.x,z:s.z,yaw:-(s.yaw||0),L:main?.d||20,B:main?.w||14,floor:0}
  }
- return v
+ return d
 }
 export function floatPose(s,time){
- if(!s?.settle?.floating||time==null||!Number.isFinite(time))return {y:0,pitch:0,roll:0,sea:0}
- const sea=cachedSea(s,time)
- // Even in light lake breeze a moored timber raft breathes gently on a 0.22 m swell,
- // scaling smoothly up with real significant wave height in chop and storms.
- const H=min(1.45,max(.22,sea.height||.22))
- const T=max(2.9,min(6.4,sea.period||4.2))
- const w1=tau/T,w2=w1*1.43,ph=s.x*.013+s.z*.017
- const rel=(sea.direction||0)-(s.yaw||0)
- const y=(.34*sin(w1*time+ph)+.12*sin(w2*time+ph*1.7))*H
- const kTilt=.042*min(1.35,H)
- const slope=(.74*cos(w1*time+ph)+.26*cos(w2*time+ph*1.7))*kTilt
- return {y,pitch:slope*cos(rel),roll:-slope*sin(rel),sea:H}
+ if(!s?.settle?.floating||time==null||!Number.isFinite(time))return {x:s?.x||0,y:0,z:s?.z||0,yaw:-(s?.yaw||0),pitch:0,roll:0}
+ return floatingPose(floatDeck(s),time)
 }
 export function floatHeightAt(s,lx,lz,time){
  if(!s?.settle?.floating||time==null||!Number.isFinite(time))return 0
- const p=floatPose(s,time)
- // Exact Y displacement of (lx, 0, lz) under Three.js Euler(pitch, yaw, roll, 'YXZ'):
- return p.y+lx*sin(p.roll)*cos(p.pitch)-lz*sin(p.pitch)
+ return floatingPoint(floatDeck(s),lx,lz,time).y
 }
 export function rideFloatingSite(q,time){
  if(!q||time==null||q.swim||q.aboard||q.air||q.deck)return false
