@@ -19,6 +19,7 @@ function tint(u,part,fine,row){
   slot.lessThan(3.5).select(dye(d.z,vec4(.1,.07,.042,1)),
   slot.lessThan(5.5).select(vec4(1,1,1,0),vec4(.64,.58,.44,1))))))
 }
+const jersey=Object.keys(garments).indexOf('stripes')+2
 function body(s,u,{part,p,uv,dx,dy,vat},fine){
  const {rgb,skin,gloss,steel,nap,tilt}=s
  const of=u.cloths.element(int(part.x.add(.5))),layer=int(of.x.add(.5)),slot=part.y
@@ -38,6 +39,13 @@ function body(s,u,{part,p,uv,dx,dy,vat},fine){
  }).Else(()=>{
   const w=of.y,base=tex.rgb.mul(vat.rgb),l=tex.rgb.dot(vec3(.33))
   rgb.assign(mix(base,base.div(.22),tex.a.mul(1.03).min(1)))
+  If(part.x.equal(jersey),()=>{
+   // Two narrow rows of contrast yarn across the upper chest.
+   const chest=step(.172,.144,p.x.abs()).mul(step(-.025,-.067,p.z))
+   const hem=p.y.add(p.x.mul(p.x,.39)).sub(.355).abs()
+   const stripe=step(.0045,.002,hem.sub(.011).abs()).mul(chest)
+   rgb.mulAssign(stripe.mul(.27).add(.79))
+  })
   nap.assign(w.equal(2).select(1,w.equal(5).select(.9,w.equal(6).or(w.equal(7)).select(0,w.equal(9).select(2.6,.4)))))
   gloss.assign(w.equal(6).select(1,w.equal(7).select(1.5,0)))
   steel.assign(w.equal(7).select(1,0))
