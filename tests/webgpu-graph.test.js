@@ -43,3 +43,27 @@ test('compute can use last frame before the world draws this frame',()=>{
  assert.match(graph.describe(),/4800 bytes/)
  graph.dispose()
 })
+
+test('motion is shared by the two world targets while colour and depth alternate',()=>{
+ const graph=frameGraph({renderer:{}})
+ let previous
+ graph.target('colour',{history:true})
+ graph.target('motion',{})
+ graph.target('depth',{depth:true,history:true})
+ graph.pass('world',{writes:['colour','motion','depth'],draw({write,read}){
+  const target=write('colour')
+  assert.equal(read('motion').value,target.textures[1])
+  assert.notEqual(read('colour',{before:true}).value,target.texture)
+  assert.notEqual(read('depth',{before:true}).value,target.depthTexture)
+  if(previous){
+   assert.notEqual(target,previous)
+   assert.equal(target.textures[1],previous.textures[1])
+  }
+  previous=target
+ }})
+ graph.pass('present',{reads:['motion','colour'],draw(){}})
+ graph.resize(10,20)
+ graph.run();graph.run()
+ assert.match(graph.describe(),/6400 bytes/)
+ graph.dispose()
+})

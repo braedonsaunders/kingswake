@@ -155,7 +155,7 @@ export function gpuStage(gpu,light,limits={}){
   let h=histories.get(camera)
   if(h&&h.width===width&&h.height===height)return h
   h?.dispose()
-  const w=Math.max(1,width>>1),y=Math.max(1,height>>1),mips=Math.floor(Math.log2(Math.max(w,y)))+1
+  const w=Math.max(1,width>>2),y=Math.max(1,height>>2),mips=Math.floor(Math.log2(Math.max(w,y)))+1
   const pyramids=Array.from({length:2},()=>{
    const t=device.createTexture({size:[w,y],mipLevelCount:mips,format:'r32uint',usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.STORAGE_BINDING})
    let size=0
