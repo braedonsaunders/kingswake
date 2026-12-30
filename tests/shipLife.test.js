@@ -100,8 +100,9 @@ test('Cards require a partner and a clear space between the players',()=>{
  assert.equal(new Set(watch.filter(p=>!p.walk).map(p=>p.job)).size,watch.filter(p=>!p.walk).length)
 })
 test('The night watch uses only real hammocks and the cook carries supper up the stair',()=>{
- for(const hull of ['swift','frigate']){
+ for(const hull in hulls){
   const s=ship(hull,1),d=lowerDeck(hull),n=Math.min(9,Math.floor(hulls[hull].hands/2))
+  if(!d)continue
   const watch=Array.from({length:n},(_,i)=>shipLife(s,1900,i))
   assert.equal(watch.filter(q=>q.below).length,Math.floor(n/2))
   assert.equal(watch[0].job,'lamp')
@@ -109,15 +110,18 @@ test('The night watch uses only real hammocks and the cook carries supper up the
    assert.equal(p.job,'nap')
    assert.ok(d.places.some(a=>a.kind==='sleep'&&distance(a,p)<.01))
   }
+  const station=d.places.find(p=>p.kind==='cook'||p.kind==='stoke')
+  if(!station)continue
   let last,cook=false,serve=false
   for(let t=1221;t<1360;t+=.125){
    const p=shipLife(s,t,n-1)
-   if(p.job==='cook')cook=true
-   if(p.job==='meal'&&!p.below)serve=true
+   assert.ok(d.clear(p.x,p.z),hull)
+   if(p.job===station.kind&&p.below)cook=true
+   if(!p.below&&p.lower)serve=true
    if(last)assert.ok(distance(last,p)<.2)
    last=p
   }
-  assert.ok(cook&&serve)
+  assert.ok(cook&&serve,hull)
  }
 })
 test('Swimmers, fire and a leak interrupt the ordinary watch',()=>{

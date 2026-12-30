@@ -217,7 +217,7 @@ export function shipLife(s,t,i,o=orders(s,t),previous){
  const q=along(track,at,returning)
  q.at=at;q.time=t;q.wet=o.wet;q.track=track
  q.walk=moving?.64:0;q.returning=returning
- q.job=moving?o.fight?'powder':i===2&&!back?'cask':'walk':duty(s,t,i,q,track,o,back,turn)
+ q.job=moving?o.fight?'powder':o.night&&i===0?'lamp':i===2&&!back?'cask':'walk':duty(s,t,i,q,track,o,back,turn)
  // The climber must also come down when a squall or a shot
  // interrupts the climb. Never jump straight back to the deck.
  if(i===1&&!o.steam&&stay){
@@ -315,14 +315,18 @@ function below(s,i,q,o){
  // A run from the galley to the companion with the mess trays, and
  // back empty handed. Walk along the clear lane before taking the stair.
  const z=d.foot+d.dir*.52,dx=d.x-place.x,dz=z-place.z
- const length=hypot(dx,dz),climb=hypot(d.run,d.lip-d.y),out=length+.52+climb
+ // Round the end of the galley before turning down the passage.
+ // A diagonal cuts through the screens on the barges.
+ const across=abs(dx),length=across+abs(dz),climb=hypot(d.run,d.lip-d.y),out=length+.52+climb
  const clock=(q.time+abs(s.id)*2)%(44+2*out)-30
  if(clock<=0||clock>out*2+5)return
  const back=clock>out+5,at=back?2*out+5-clock:min(clock,out)
  q.job=back?'walk':o.steam?'stoke':'meal'
  q.walk=at<out?.62:0
- if(at<length){
-  q.x+=dx*at/length;q.z+=dz*at/length;q.yaw=atan2(-dx,-dz)
+ if(at<across){
+  q.x+=dx*at/across;q.yaw=atan2(-dx,0)
+ }else if(at<length){
+  q.x=d.x;q.z+=Math.sign(dz)*(at-across);q.yaw=atan2(0,-dz)
  }else{
   q.x=d.x;q.z=z-d.dir*min(.52,at-length)
   q.z-=d.dir*d.run*max(0,at-length-.52)/climb

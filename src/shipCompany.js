@@ -344,6 +344,9 @@ function work(p,q,t,far){
    }
   }else if(show==='nap'&&!q.below){
    g.add(p.gear=single('coil'));p.gear.position.z=-.62
+  }else if(show==='eat'){
+   p.gear=carry(b,...carried.eat)
+   g.add(p.other=single('bowl'));p.other.position.set(-.062,.73,-.39)
   }else if(show==='cook'){
    p.gear=carry(b,...carried.cook);p.other=carry(b,'spoon','hand-1',0,0,-.12,pi,0,pi/2)
   }else if(show==='powder'||show==='pump'||show==='douse'||show==='lamp'){
