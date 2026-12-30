@@ -39,7 +39,7 @@ export function makeAnnouncer(g){
  // When two people turn to trade, keep the name of the bay off their faces.
  function beside(o){
   const q=g.walker
-  return o.spot&&!o.aside&&q&&g.players?.some(p=>p.id!==g.p.id&&p.travel&&Math.hypot(q.x-p.travel.x,q.z-p.travel.z,q.y-p.travel.y)<4)
+  return o.spot&&!o.aside&&q&&(g.p.tool==='shovel'||g.players?.some(p=>p.id!==g.p.id&&p.travel&&Math.hypot(q.x-p.travel.x,q.z-p.travel.z,q.y-p.travel.y)<4))
  }
  function show(o){
   shown=o

@@ -1,3 +1,5 @@
+import {smoothHeight} from './earthBrush.js'
+import {earthTools} from './earthTools.js'
 import {mineNext} from './mineGuide.js'
 import {caveEvent} from './caves/play.js'
 import {shopClock} from '../shared/shops.js'
@@ -268,6 +270,7 @@ g.converse=converse
 g.opening=makeOpening(g)
 g.footsteps=footsteps(g)
 g.pens=makePenBook(g,{send,modal,resume,began(){menuPage='pen'}})
+g.earthTools=earthTools(g,{lamp:()=>survey(true,'choose-lamp')})
 g.quick=makeQuickArms(g,{send,select,note,pose})
 g.cook=cook(g,send,{modal,dialog:()=>$('dialog'),resume,page:p=>{menuPage=p}})
 g.inventory=later(()=>import('./inventory.js').then(m=>m.makeInventory(g,{modal,send,select,resume,note,stock,began(){menuPage='pack'}})),
@@ -585,7 +588,7 @@ const thumbs=[
  ['Build on foot','Press the right stick to switch views. Hold Y and lean a stick for house pieces. View opens all plans. A jumps, LT slows your hand, RT places. Press the left stick to pin the preview. Use X to turn or move to the next edge. Nudge a pinned foundation with the D-pad. For panels, D-pad left changes material, right switches storeys, and down copies the piece. In either view, press D-pad up to remove a blueprint. Hold it to remove a building or panel. B finishes.'],
  ['House','Survey, View, House. Lay a deck, then point at a brass edge to fit a wall, window, double door or ladder. Leave a shared edge empty for an open room. Switch to Upper for the loft. Use Cutaway to work inside. X opens a door or climbs a ladder.'],
  ['Workshop','Open it from the wheel beside a completed deck or hearth hall. Make or buy a crafting table. Push it into place, X to turn, A to set. Press X at the table to carve pins. Research Joinery and Smelting to work toward a weapons bench. Beds and lighting make a room more comfortable.'],
- ['Water','Walk in at a beach to swim. Press the left stick in for a fast stroke, hold B to dive and A to surface. Look for treasure beneath floating markers. Your last breath is reserved for the swim back up. With the spade, RT digs and LT fills. D-pad up changes the shape, left and right the size.'],
+ ['Water','Walk in at a beach to swim. Press the left stick in for a fast stroke, hold B to dive and A to surface. Look for treasure beneath floating markers. Your last breath is reserved for the swim back up. Spade or miner’s kit in hand, tap D-pad up to choose a shape or fitting. Hold RT to work. With the spade, left and right change size, or height after you set it with the right stick.'],
  ['Sailing','D-pad up and down raise and reef the sails. The left stick steers. A drops anchor. Press the left stick in and hold it for a burst of speed. Hold LT to lay the guns, then RT to fire. Look over a rail for a broadside, or use LB and RB. X docks, boards and salvages. Hold Y for the pilot, fast passage and your crew.'],
  ['Fishing','Fish is on the wheel. Hold RT and let go in the gold to cast. A tempts a trophy. RT sets the hook, then reel with it and lean against the fish with the left stick. Ease off before the line snaps. You will feel it.'],
  ['Port life','Read local rumours and answer strangers under Quests. People startle when you draw a weapon, so tap Y to stow it. If the watch charges you, pay with D-pad left, or give yourself up with Y and stand in the stocks. A warrant follows you across the lake.'],
@@ -605,7 +608,7 @@ const lessons={
    ['House','B → House. Lay a deck, then point at a brass edge to fit a wall, window, double door or ladder. Leave a shared edge empty for an open room. Switch to Upper for the loft. Rotate stairs or a roof with R. Use Cutaway to work inside. Press E at a door or ladder.'],
    ['Workshop','Press O beside a completed deck or hearth hall. Make or buy a crafting table. Drag it into place, R to turn, Enter to set. Press E at the table to carve pins. Research Joinery and Smelting to work toward a weapons bench. Beds and lighting make a room more comfortable.']]},
  'Water':{keys:[['W S','More sail, less sail'],['A D','Steer'],['Space','Anchor'],['V','Change the view'],['F','Dock, land, board, salvage'],['R','Repair'],['M','Chart and course'],['Shift','All hands: a burst of speed'],['Click','Fire the side you look at'],['RMB','Lay the guns'],['N','Fast passage']],
-  text:[['Waterways','Walk in at a beach to swim. Shift for a fast stroke, X to dive and Space to surface. Look for treasure beneath floating markers. Press E close to a find. Your last breath is reserved for the swim back up. Use the centre steps or face the side of a low pier and press E to pull up. Train with the spade, then craft a crank borer and cut through rock. Advance between cuts. R cycles spade presets. Grade levels a path at your feet. Shift and scroll or use the bracket keys to change the diameter in 5 cm steps. Right click or hold Z with the spade to fill a hole or build a bank. It costs nothing. To level ground, press R for Grade. It levels to your feet, or press X to set the height you are looking at and the bracket keys to change it.'],
+  text:[['Waterways','Walk in at a beach to swim. Shift for a fast stroke, X to dive and Space to surface. Look for treasure beneath floating markers. Press E close to a find. Your last breath is reserved for the swim back up. Use the centre steps or face the side of a low pier and press E to pull up. Train with the spade, then craft a crank borer and cut through rock. Advance between cuts. Press R for shapes. Scroll to change size. Hold the mouse button to work, or right click to fill. In Level, X takes a height from the ground. [ and ] lower and raise it. Press X again to follow your feet. Press 9 for the miner’s kit and R for fittings.'],
    ['Sailing','W and S raise and reef sails. A and D steer. Space drops anchor. Drag with the left button to look. V changes view. Hold right mouse or G to raise the sight, then click to fire. Aim over a rail for a broadside. T tracks a ship without aiming. H opens the captain’s controls. Escape opens the menu.']]},
  'Fighting':{keys:[['Right click','Guard, or steady the bow'],['Left click','Strike, or shoot'],['X','Heavy strike or bayonet'],['R','Reload'],['V','Dodge'],['P','Pay the watch'],['Y','Give yourself up']],
   text:[['Combat','Equip a sword. Hold right mouse to guard. Tap V to dodge. Hold to crouch, hold longer to lie down. Tap again to stand. Press X for a heavy attack. Turn as you strike to choose a side. Guard early in a swing to feint. Attack while guarding to shove, or just after a parry to riposte. With a gun, hold right click to look down the sights and click to fire. Guns reload automatically. You can fire while loading if a round is ready. Press X to thrust with a fitted bayonet. Time your guard to parry. Overheads break a held guard. Equip a bow, hold right to steady and click to shoot.'],
@@ -833,18 +836,21 @@ function select(k){
  if(g.waking)return
  if(g.skiffs?.mine())return k==='hands'?0:note('Both your hands are on the oars')
  if(!k||k==='hands')return stow(false)
+ const kit=k==='miner'
+ if(kit)k='shovel'
  if(g.p.farm?.carry&&!g.fight)return note('Your arms are full')
  if(!owns(g.p,k))return note('Make this item first')
  // Oil burns away in three minutes, so nobody lights it by leaning on a key.
  if(k==='oil'&&!(performance.now()-oiled<4000)){oiled=performance.now();return note('Beacon oil makes your lantern brighter for three minutes. Press again to use it')}
  if(supplies[k]){oiled=-1e9;send('use',{kind:k});return}
  if(g.p.tool!==k)sound.play(k==='sword'?'sheathe':'tools',.56)
+ if(k==='shovel')g.earthTools.equip(kit)
  holdTool(g.p,k)
  g.aim=false
 }
 function stow(toggle=true){
  const p=g.p
- if(toggle&&p.tool==='hands')select(owns(p,p.stowed)?p.stowed:'axe')
+ if(toggle&&p.tool==='hands')select(!owns(p,p.stowed)?'axe':p.stowed==='shovel'&&g.earthTools.kit?'miner':p.stowed)
  else if(p.tool!=='hands'){
   sound.play(p.tool==='sword'?'sheathe':'tools',.45)
   holdTool(p,'hands')
@@ -854,8 +860,9 @@ function stow(toggle=true){
 }
 function cycle(dir){
  const available=g.p.belt.filter(k=>tools.includes(k)&&owns(g.p,k))
+ if(owns(g.p,'shovel'))available.push('miner')
  if(!available.length)return pack()
- const i=available.indexOf(g.p.tool)
+ const i=available.indexOf(g.p.tool==='shovel'&&g.earthTools.kit?'miner':g.p.tool)
  select(available[((i<0&&dir<0?0:i)+dir+available.length)%available.length])
 }
 // The watch wants to see it put away: then that is what R does.
@@ -885,7 +892,18 @@ function attack(fill=false,special=false,load=false){
  if(g.waking)return
  if(g.p.stagger>g.w.time)return
  if(g.steam?.steering())return g.steam.whistle()
- if(g.quick.active)return
+ if(g.quick.active||g.earthTools.active)return
+ if(g.p.tool==='shovel'){
+  const brush=strokes[g.stroke]
+  if(fill&&g.earthTools.kit&&!['track','prop'].includes(brush.fit))return
+  const q=g.walker
+  if(q&&!brush.fit&&!brush.water&&!brush.level&&(fill||!brush.steps&&!brush.ramp&&!brush.shaft)){
+   const reach=fill||g.earthTools.id==='fill'?6.5:5.7
+   if(!g.shore.ray({x:q.x,y:q.y+1.4,z:q.z},heading(q.yaw,q.pitch),reach))return
+  }
+  // A level sheet on finished ground is a reference, not another blow.
+  if(brush.level&&g.digAt?.level!=null&&g.digAt.hi==null)return
+ }
  if(g.scope.on||g.mode!=='play'||g.swim||g.haul||g.walker?.rung||detained()||g.clock<nextHit)return
  // Nobody stands there with empty hands while somebody swings at them.
  if(g.p.tool==='hands'){
@@ -923,7 +941,9 @@ function attack(fill=false,special=false,load=false){
  }
  g.swing=.001
  if(g.p.tool!=='bow')g.crowd?.swing(),g.callers?.swing()
- ocean.move('attack',{fill,stroke:g.stroke,width:g.width,level:grading()?g.gradeAt():undefined,at:g.sight?g.butts.now:undefined})
+ const level=g.p.tool==='shovel'&&strokes[g.stroke].level?g.gradeAt():undefined
+ if(g.p.tool==='shovel'&&g.earthTools.id==='fill')fill=true
+ ocean.move('attack',{fill,stroke:g.stroke,width:g.width,level,at:g.sight?g.butts.now:undefined})
  sound.play(({shovel:fill?'bank':'dig',drill:'rotary',hammer:'build',lantern:'page'})[g.p.tool]||'swing')
 }
 function rivals(){
@@ -1166,39 +1186,37 @@ document.addEventListener('pointermove',e=>{
  if((g.mode==='play'&&!g.night.on||g.mode==='fly'||aiming())&&(document.pointerLockElement||grab))turn(e.movementX*.000021*settings.sensitivity,-e.movementY*.000021*settings.sensitivity)
  if(g.mode==='survey'&&!g.survey.first&&!g.survey.due&&e.target===view?.canvas&&(!pad.on||e.isTrusted)){g.survey.startAim=false;g.survey.mx=e.clientX;g.survey.my=e.clientY}
 })
-let strokeNotice
 function changeStroke(quick){
- g.width=undefined
- g.stroke=quick?mineNext(strokes[g.stroke]):(g.stroke+1)%strokes.length
- const brush=strokes[g.stroke]
- // Keep ore finds and danger notices when passing through several tools.
- if(strokeNotice)for(const el of $('notices').children)if(el.kw===strokeNotice)el.remove()
- strokeNotice=brush.hint?brush.name+' · '+brush.hint:brush.level?'Grade  ·  Levels to '+(g.gradeAt()===undefined?'your feet':'the height you set'):brush.name+'  ·  '+(brush.r*2).toFixed(2)+' m wide'
- note(strokeNotice)
+ if(quick)g.earthTools.shortcut(mineNext(strokes[g.stroke]))
+ else g.earthTools.open()
 }
 g.mineStroke=()=>changeStroke(true)
 function adjustBlade(dir){
  if(strokes[g.stroke].hint)return
- const base=g.width??Math.round(strokes[g.stroke].r*40)*5
+ const brush=strokes[g.stroke],r=g.earthTools.id==='fill'?brush.fill:brush.r
+ const base=g.width??Math.round(r*40)*5
  g.width=clamp(base+dir*5,70,320)
 }
 // The height the Grade cuts and fills to: one that was set, or that of their feet.
 // A height set for one place is of no use a long way off.
-g.gradeAt=()=>{const l=g.level,q=g.walker;if(l&&q&&Math.hypot(q.x-l.x,q.z-l.z)>200)g.level=null;return g.level?.y}
-const grading=g.grading=()=>g.p?.tool==='shovel'&&!!strokes[g.stroke].level&&!g.swim
+g.gradeAt=()=>{
+ if(g.earthTools.id==='tunnel')return undefined
+ if(g.earthTools.id==='smooth')return smoothHeight(g)
+ const l=g.level,q=g.walker;if(l&&q&&Math.hypot(q.x-l.x,q.z-l.z)>200)g.level=null;return g.level?.y}
+const grading=g.grading=()=>g.p?.tool==='shovel'&&g.earthTools.id==='level'&&!g.swim
 g.setGrade=()=>{
  if(!grading()||!g.walker)return false
- if(g.gradeAt()!==undefined){g.level=null;note('Height follows your feet');return true}
- const q=g.walker,hit=ocean?.chart.ray({x:q.x,y:q.y+1.4,z:q.z},heading(q.yaw,q.pitch),6.5),y=Math.round((hit?.y??q.y)*100)/100
- g.level={x:q.x,z:q.z,y};note('Height set at '+Math.abs(y).toFixed(1)+' m '+(y<0?'below':'above')+' the lake');return true
+ if(g.gradeAt()!==undefined){g.level=null;return true}
+ const q=g.walker,hit=ocean?.chart.ray({x:q.x,y:q.y+1.4,z:q.z},heading(q.yaw,q.pitch),12),y=Math.round((hit?.y??q.y)*100)/100
+ g.level={x:q.x,z:q.z,y};return true
 }
 // By ten centimetres. False when there is no height to change.
 g.nudgeGrade=dir=>{if(!grading()||g.gradeAt()===undefined)return false;g.level.y=Math.round(clamp(g.level.y+dir*.1,BEDROCK,250)*100)/100;return true}
 const wheelStep=makeWheel()
 document.addEventListener('wheel',e=>{
  const step=wheelStep(e,g.mode+(g.mode==='survey'&&g.survey.palette?'+':''))
- if(g.mode==='play'&&g.p.tool==='shovel'&&e.shiftKey){
-  adjustBlade(-Math.sign(e.deltaY||e.deltaX))
+ if(g.mode==='play'&&g.p.tool==='shovel'&&!g.swim&&!g.earthTools.kit){
+  if(step)adjustBlade(-step)
   return
  }
  if(g.mode==='fly')return soar.wheel(e)
@@ -1295,10 +1313,11 @@ function press(k){
  if(k==='Digit0'||k==='Numpad0')return stow(false)
  if(k==='KeyR'&&isGun(g.p.tool)&&!putAway())return attack(false,true,true)
  if(k==='KeyY'||k==='KeyR'&&g.p.tool!=='shovel')return stow(!putAway())
+ if(k==='Digit9'&&owns(g.p,'shovel'))return g.p.tool==='shovel'&&g.earthTools.kit?stow(false):select('miner')
  if(/^Digit[1-8]$/.test(k)){
   const at=g.p.belt[+k.at(-1)-1]
   // The same number again puts it away.
-  return at&&at===g.p.tool&&!supplies[at]?stow(false):select(at)
+  return at&&at===g.p.tool&&!(at==='shovel'&&g.earthTools.kit)&&!supplies[at]?stow(false):select(at)
  }
  if(k==='KeyE'){
   pose()
@@ -1337,6 +1356,7 @@ window.addEventListener('keydown',e=>{
  if(g.mode==='nav'&&['F4','Backquote'].includes(e.code)&&!e.repeat){e.preventDefault();e.stopImmediatePropagation();return grounded()||void soar.start()}
  if(g.mode==='nav'||g.mode==='workshop')return
  if(e.target.matches('input,select')&&e.code!=='Escape')return
+ if(g.earthTools.key(e.code)){e.preventDefault();return}
  if(!g.walker?.ride&&g.quick.down(e)){e.preventDefault();return}
  if(!e.repeat){keys.add(e.code);if(e.code==='Space')g.tapped=g.clock;press(e.code)}
  if(g.mode==='play'||g.mode==='fly'||g.mode==='survey'||ledger.on&&e.code==='Tab'||g.mode==='dialog'&&menuPage==='pack'&&(/^Arrow/.test(e.code)||e.code==='Enter'))e.preventDefault()
@@ -1427,7 +1447,7 @@ function hud(){
  }
 }
 function releaseFight(){
- keys.clear();pad.clear();g.quick.cancel();g.scope.set(false)
+ keys.clear();pad.clear();g.quick.cancel();g.earthTools.close();g.scope.set(false)
  g.aim=mouseDown=guard=laying=g.dodgeKey=g.p.guard=false
  g.swing=nextHit=0;g.cut=g.lunge=g.bite=g.gun.load=null
  holdTool(g.p,'hands')
@@ -1453,7 +1473,7 @@ function tick(dt){
  }
  if(g.angling.update(dt))return
  if(g.mode==='nav'||g.mode==='loading')return
- if(g.quick.active){mouseDown=guard=g.aim=false;return}
+ if(g.quick.active||g.earthTools.active){mouseDown=guard=g.aim=false;return}
  const c=pads.out
  if(!view)return
  const held=k=>keys.has(k)?1:0
