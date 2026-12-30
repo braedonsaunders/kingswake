@@ -236,6 +236,7 @@ function* readAtlas(buffer,country,tiled){
     const shoal=signed*(.25-.217*ridge(x,z)),fade=rimWeight(x,z,d)
     if(fade===1)return shoal
     const old=country.shape(x,z,height(x,z),water)
+    country.lastEdge=-signed
     return Math.min(0,old+(shoal-old)*fade)
    }
    d=signed

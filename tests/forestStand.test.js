@@ -106,7 +106,7 @@ test('what is drawn in a stand of bush stops a walker, and never beside a buildi
 })
 test('the high ledges join the measured face and stop a walker at either end',()=>{
  const chart=loadAtlas(),[p]=rockPlanes()
- for(const [x,z] of [[11025,5103],[-43720,19440],[11036,5086],[-49289,17249],[9551,4838],[-13994,12036],[-39844,-1699]]){
+ for(const [x,z] of [[11025,5103],[-43720,19440],[11036,5086],[-49289,17249],[9551,4838],[-13994,12036],[-39844,-1699],[-30845,2580]]){
   let count=0
   eachShelf(chart,x,z,45,o=>{
    count++

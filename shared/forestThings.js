@@ -68,7 +68,8 @@ function shelves(a,i,j,out){
  if(l<.26)return
  const nx=dx/l*side,nz=dz/l*side,u=x-nx*side*d,v=z-nz*side*d
  if(shoreKind(c,u+nx*3,v+nz*3)>1||reserved(a,u,v,9))return
- if(narrows(x,z))brokenBank(a,i,j,u,v,nx,nz,out)
+ const close=narrows(x,z)
+ if(close)brokenBank(a,i,j,u,v,nx,nz,out)
  const at=t=>a.height(u+nx*t,v+nz*t)
  if(at(9)<3.7&&at(15)<5)return
  const ang=Math.atan2(nx,nz),dip=(bed.z*nx-bed.x*nz)/bed.y
@@ -77,7 +78,7 @@ function shelves(a,i,j,out){
   const t=sections[k],y=at(t)
   if(y<3||y-last<1.6||y>34)continue
   const drop=y-at(t-1.6),rise=at(t+1.5)-y
-  if(drop<1.1||rise<.55)continue
+  if(drop<(close?.78:1.1)||rise<.55)continue
   // Follow the section to the nearest bedding plane. A very steep
   // face can cross several layers between two survey samples.
   const error=toJoint(bed,u+nx*t,y,v+nz*t)
@@ -86,8 +87,8 @@ function shelves(a,i,j,out){
   if(r<.4||r>15)continue
   const X=u+nx*r,Z=v+nz*r,h=y+(error-(r-t)*(nx*bed.x+nz*bed.z))/bed.y
   if(h<3.5||h-last<2||abs(at(r)-h)>.85)continue
-  const w=4+5*rng(i,j,k+172),phase=rng(i,j,k+188)
-  const reach=Math.min(1.5,.59+drop*.1)*(.62+.38*phase)
+  const w=(4+5*rng(i,j,k+172))*(1-.35*close),phase=rng(i,j,k+188)
+  const reach=Math.min(1.5,.59+drop*.1+.37*close)*(.62+.38*phase)
   if(a.treeFree?.(X,Z)||reserved(a,X,Z,w))continue
   // Follow the measured section at either end. Sink a missing end in
   // the hill instead of projecting the middle of a cliff over a gully.
@@ -160,11 +161,11 @@ function brokenBank(a,i,j,u,v,nx,nz,out){
  const x=u+nz*along,z=v-nx*along
  if(c.lakeEdge(x,z)>2.5||reserved(a,x,z,4)||a.treeFree?.(x,z))return
  const stones=nearbyGrove(a,x,z,8).filter(t=>t.type==='rock')
- const span=.66+1.49*roll(1)**1.6,dir=roll(2)>.5?1:-1
+ const span=.86+1.3*roll(1)**1.4,dir=roll(2)>.5?1:-1
  const n=5+floor(10*roll(3))
  for(let k=0;k<n;k++){
   const t=k*7+6
-  const w=span*(k===0?1:k<3?.34+.42*roll(t):.045+.26*roll(t)**2)
+  const w=span*(k===0?1:k<3?.44+.41*roll(t):k===3?.4:.045+.26*roll(t)**2)
   const offset=k===0?0:k<3?(k===1?dir:-dir)*(span*.77+w):span*(roll(t+1)-.5)*5
   const depth=k===0?-.36*span:span*(roll(t+2)*1.9-1.35)
   const X=x+nz*offset+nx*depth,Z=z-nx*offset+nz*depth
