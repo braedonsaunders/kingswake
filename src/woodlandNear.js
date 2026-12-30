@@ -264,7 +264,8 @@ export function* nearTrees(root,chart,map,clock,quality,reach,stage){
     if(i===undefined)continue
     n.row=i;n.stamp=stamp;n.batch=put
     if(bare)put.crown(n.pose,n.tone,n.tone,n.tone)
-    else foliage(put.crown,n,n.tone,n.amber??=.74*sin(n.angle*4)+(n.tone-.93)*2.35)
+    else if(n.form%4===0&&n.angle<.148)put.crown(n.pose,n.tone*1.8,n.tone*.56,n.tone*.48)
+    else foliage(put.crown,n,n.tone,n.amber??=(.74*sin(n.angle*4)+(n.tone-.93)*2.35)*(n.form%4===0?.38:1))
    }
   }
   wide.end()
