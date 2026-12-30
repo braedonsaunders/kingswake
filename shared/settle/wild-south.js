@@ -662,7 +662,8 @@ export default [
     }}
   ],
   doings:[
-   {id:'regatta-heat',do:'race',x:4,z:25,level:0,to:{x:-2,z:85},
+   {id:'regatta-heat',do:'race',x:4,z:25,level:0,reach:6,to:{x:-2,z:85},
+     pair:{kind:'race',wait:10,reach:20,leave:16,water:true,resident:'cecil',residentName:'Cecil Armitage',verb:'Race',solo:'Row against Cecil Armitage',secs:90,beat:18},
     label:'Start the buoy run (in a skiff)',
     lines:['Winnie drops her red handkerchief and clicks her stopwatch. Pull straight out across the open water!'],
     finish:'Winnie rings the dishpan from the jetty! You cleared the channel mark in',
@@ -893,7 +894,7 @@ export default [
     give:{gold:1}}
   ],
   people:[
-   {id:'simeon',name:'Simeon Galt',sex:'m',age:64,craft:'wager keeper',
+   {id:'simeon',name:'Simeon Galt',sex:'m',age:64,craft:'wager keeper',days:[142,133],
     looks:'checked wool vest, spectacles on a silver chain, ink-stained fingers',temper:'cheerful',
     day:[[6,'wager-kettle','boils tea'],[10,'board-table','takes entries'],[15,'tripod-lamp','checks shore stake'],[19,'bench','tallies pot'],[22,'wager-kettle','watches embers']],
     lines:{

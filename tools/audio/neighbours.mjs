@@ -93,6 +93,7 @@ export function neighbours(add,lend){
   // Reserve voices of seasonal recurring visitors first so nobody shares their voice in this place.
   for(const o of p.people||[])if(known.has(o.name))taken.add(known.get(o.name))
   for(const o of p.people||[]){
+   if(o.voiceAfter)continue // held back from recording until after the marked date
    const who=lend(o.name,assign(o,taken,p.id)),L=o.lines||{},how=qcDirect(o)
    for(const [key,text] of [['hello',L.hello?.[0]],['pass',L.hello?.[1]],['again',L.again?.[0]]])if(text)add('settle.'+p.id+'.'+o.id+'.'+key,text,who,who,'',how)
   }

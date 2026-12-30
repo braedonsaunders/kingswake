@@ -53,6 +53,7 @@ test('Everybody in a village or camp greets, calls out and knows you again in th
  const spoken=new Map(script().filter(l=>l.id.startsWith('near.settle.')).map(l=>[l.key,l]))
  let heads=0
  for(const s of settleSites)for(const o of s.settle.people||[]){
+  if(o.voiceAfter)continue // lines held back from recording until after the marked date
   heads++
   const talk=buildTalk(s.settle,o)
   for(const text of [talk.nodes.first.line,talk.nodes.again?.line,o.lines.hello[1]])if(text){

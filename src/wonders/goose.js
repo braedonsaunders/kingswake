@@ -53,16 +53,20 @@ export function goose(m,far,kit){
   const t=g.w.time,paid=t-(state.state[kit.site.id+'.bar']??-100)
   const u=ease((paid-.6)/2),v=ease((paid-13)/2),step=sin((u+v)*PI*6)
   gate.rotation.z=1.42*ease((paid-.3)/1.6)*ease((15-paid)/2)
-  const clock=t%21,sit=ease(clock-7)*ease(15-clock)*ease(paid-15)
-  const hiss=clock>2&&clock<3&&paid>=15
+  const waiting=[g.p,...(g.players||[])].some(pl=>pl?.pair?.s===kit.site.id&&pl.pair.u>t)
+  const clock=t%21,sit=waiting?0:ease(clock-7)*ease(15-clock)*ease(paid-15)
+  const hiss=!waiting&&clock>2&&clock<3&&paid>=15
   const [x,,z]=m.point(-2*(u-v),0,1)
   hen.position.set(x,kit.ground(x,z)-.14*sit+.022*Math.abs(step),z)
-  hen.rotation.y=m.a+PI/2*(ease(paid-12)*ease(16-paid)-ease(paid*2)*ease(3.4-paid))
+  const scan=waiting?.52*sin(t*2.2):0
+  hen.rotation.y=m.a+PI/2*(ease(paid-12)*ease(16-paid)-ease(paid*2)*ease(3.4-paid))+scan
   for(const [i,l] of legs.entries()){
    l.position.z=sides[i]*step*.12
    l.position.y=.2+.14*sit+max(0,sides[i]*cos((u+v)*PI*6))*.08*Math.abs(step)
   }
-  neck.rotation.x=.11+.07*sin(t*2)+.48*sit+1.08*ease((clock-1.6)*2)*ease((3.6-clock)*2)
+  const nod=paid>=0&&paid<2.2?-.35*sin(PI*min(1,paid/.8)):0
+  neck.rotation.x=.11+.07*sin(t*2)+.48*sit+(waiting?.28:1.08*ease((clock-1.6)*2)*ease((3.6-clock)*2))+nod
+  neck.rotation.y=waiting?.4*sin(t*3):0
   jaw.rotation.x=hiss?.38:0
  }
 }

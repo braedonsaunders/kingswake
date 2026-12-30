@@ -110,7 +110,7 @@ export function makeSkiffs(scene,chart,g,{wave,send}){
   camera.quaternion.premultiply(tilt);return true
  }
  // --- What E means ---------------------------------------------------------------
- const mineName=id=>id===ownId(g.p)?'your skiff':String(id).startsWith('own.')?(g.players.find(p=>ownId(p)===id)?.name||'somebody')+'’s skiff':'the skiff'
+ const mineName=id=>id===ownId(g.p)?'your skiff':String(id).startsWith('own.')?(g.players.find(p=>ownId(p)===id)?.name||'somebody')+'’s skiff':String(id).startsWith('regatta:')?'the regatta skiff':'the skiff'
  function handy(q){
   for(const o of near(chart,land(),q,6.5)){
    const m=drawn.get(o.id),s=m?{...o.s,...m.at}:o.s;if(!reachable(s,q))continue

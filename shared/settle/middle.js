@@ -247,7 +247,25 @@ export default [
    {type:'trough',x:-6.5,z:-4.5,a:0},{type:'hitch',x:-6.5,z:-6.0,a:0},
    {id:'roadsign',type:'sign',x:-6,z:21.6,a:.15,text:'HARROW COVE\nSTUMPS PULLED OR PLAYED'},
    {type:'lantern',x:-3.2,z:21,a:0},{type:'lantern',x:3.2,z:21,a:0},{type:'lantern',x:-4.2,z:11,a:0},{type:'lantern',x:4.2,z:11,a:0},{type:'lantern',x:-4.2,z:1,a:0},{type:'lantern',x:4.2,z:1,a:0},{type:'lantern',x:-4.2,z:-11,a:0},{type:'lantern',x:4.2,z:-11,a:0},{type:'lantern',x:2,z:-32,a:0},
-   {id:'bench-e',type:'bench',x:5.5,z:6,a:-1.57},{id:'bench-w',type:'bench',x:-5.5,z:6,a:1.57},{id:'cove-grindstone',type:'grindstone',x:-6.2,z:12.5,a:0}
+   {id:'bench-e',type:'bench',x:5.5,z:6,a:-1.57},{id:'bench-w',type:'bench',x:-5.5,z:6,a:1.57},{id:'cove-grindstone',type:'grindstone',x:-6.2,z:12.5,a:0},
+   {id:'lantern-board',type:'sign',x:-3.2,z:-36.5,a:.2,fixed:true,text:'HARROW COVE ICE-LANTERNS\nFIRST-ICE PROMENADE'},
+   {id:'ice-promenade',type:'lantern',custom:'ice-promenade',x:0,z:-49.0,a:0,days:[134,141],fixed:true},
+   {id:'lantern-fire',type:'fire',x:-4.2,z:-39.5,a:0,days:[134,141],fixed:true},
+   {id:'lantern-bench',type:'bench',x:-6.2,z:-39.0,a:.6,days:[134,141],fixed:true}
+  ],
+  doings:[
+   {id:'lantern-board',do:'ledger',book:'lantern',x:-3.0,z:-36.8,fixed:true,label:'Read the Harrow Cove Lantern Roll'},
+   {id:'lantern-0',do:'lantern',station:0,days:[134,141],x:-11.5,z:-44.5,fixed:true,label:'Light the West Spruce Turn ice-lantern'},
+   {id:'lantern-1',do:'lantern',station:1,days:[134,141],x:-6.5,z:-52.5,fixed:true,label:'Light the Cove Point Glass ice-lantern'},
+   {id:'lantern-2',do:'lantern',station:2,days:[134,141],x:0,z:-54.5,fixed:true,label:'Light the Singing-Ice Crown ice-lantern'},
+   {id:'lantern-3',do:'lantern',station:3,days:[134,141],x:6.5,z:-52.5,fixed:true,label:'Light the East Reed ice-lantern'},
+   {id:'lantern-4',do:'lantern',station:4,days:[134,141],x:11.5,z:-44.5,fixed:true,label:'Light the Jetty Lantern Post ice-lantern'},
+   {id:'warm-cider',do:'feed',days:[134,141],x:-4.4,z:-38.8,fixed:true,label:'Warm your hands with spruce tea',sound:'fire',
+    lines:[
+     'Hot cedar-spiced spruce tea steaming in a tin cup while the cove ice sings softly below the jetty.',
+     'Hannah Kell wraps her shawl tight. “Keep your boots between the spruce boughs and pause whenever the black ice booms.”',
+     'Simeon Galt taps his notebook. “Four inches of clear black glass already. Finest lantern walk since ninety-six.”'
+    ]}
   ],
   paths:[[0,-18,0,26,2.2],[0,26,0,39,2.0],[-6,16,6,16,1.8],[-12,14,12,14,1.8],[-12,2,12,2,1.8],[-12,-11,12,-11,1.6],[0,-18,0,-34,1.6]],
   beasts:[{kind:'sheep',x:5,z:-18,n:5},{kind:'cow',x:16,z:-15,n:2},{kind:'hen',x:-7,z:-17,n:6},{kind:'dog',x:-2.2,z:13,n:1},{kind:'horse',x:-8,z:-7,n:2}],
@@ -392,7 +410,33 @@ export default [
      winter:['Once the ice sets, I’m skating straight across to Sandy Island with a sail on my back.'],
      known:['Hey! If you go over to Pinebar Point, tell Finn McLeod I’ll race him round the buoy come Sunday!'],
      trouble:['Grandmother Flora nearly whacked my shins when I offered to walk her west. She trusts strangers more than kin.','The mooring ring on the crib pulled half loose in Tuesday’s blow.'],
-     about:['Born right in that cottage with lake water practically under the floorboards. Never wanted to push a plough.','One day I’ll own a thirty-foot schooner and never haul another sack of postcards.']}}
+     about:['Born right in that cottage with lake water practically under the floorboards. Never wanted to push a plough.','One day I’ll own a thirty-foot schooner and never haul another sack of postcards.']}},
+   {id:'hannah',name:'Hannah Kell',sex:'f',age:35,craft:'settler wife',days:[134,141],voiceAfter:'2027-01-28',
+    looks:'wool shawl pinned over her blue apron, brass matchbox, steaming kettle of spruce tea',temper:'steady',
+    day:[[7,'lantern-bench','tends tea kettle'],[11,'lantern-fire','stirs spruce tea'],[16,'lantern-bench','watches cove lanterns'],[21,'inn']],home:'inn',
+    lines:{
+     hello:['Brought my kettle down from the road camp once the cove froze smooth! Walk slow between the spruce boughs and light all five frozen lanterns.','When the black ice sings bright gold, strike your match; when it booms low, stand still a breath so the draft does not snuff the flame.'],
+     again:['Five frozen shells around the cove make one full promenade. Take a hot cup of spruce tea by the fire when you finish the ring.'],
+     evening:['Forty amber candles shining through clear lake ice while the stars come out over Harrow Cove. Makes a hard winter feel gentle.'],
+     rain:['Sleet glazes the spruce boughs, yet the iron wind-hoods keep every candle burning steady.'],
+     winter:['First black ice is the prettiest week of December, before the heavy January drifts bury the bay.'],
+     known:['Saw all five stations catch gold along the curve! Your round is inked on the Lantern Roll.'],
+     trouble:['Ben wanted to skate straight past the outer boughs with a burning torch. I handed him a broom instead.'],
+     about:['Even old Malcolm Fraser forgets our wagon feud when the first ice-lanterns are lit along the shore.']
+    }},
+   {id:'simeon',name:'Simeon Galt',sex:'m',age:64,craft:'wager keeper',days:[134,141],voiceAfter:'2027-01-28',
+    looks:'checked wool vest under a heavy mackinaw, spectacles misted by frost, ink-stained fingers',temper:'cheerful',
+    day:[[7,'lantern-board','checks ice thickness'],[12,'lantern-fire','warms ink bottle'],[16,'lantern-board','keeps lantern roll'],[21,'inn']],home:'inn',
+    lines:{
+     hello:['Walked over from the Ice-Out Post to hear the first black ice sing! Light all five cove lanterns while the golden hum is up, and hold still whenever the sheet booms.','Every December Harrow Cove freezes forty bucket-shells and lays spruce boughs along the rim. Best sound on Nipissing.'],
+     again:['Watch the station flames: when they stretch tall and bright gold, the ice is singing clear for full resonance.'],
+     evening:['Same bay I watch melt in April, now ringing like a cello string under forty tallow candles.'],
+     rain:['Cold mist makes halos round every ice-lantern along the shore.'],
+     winter:['Four inches of clear black glass today; by February it will be three feet thick out to my breakup tripod.'],
+     known:['Splendid quiet circuit! Chalked straight onto the Harrow Cove Lantern Roll.'],
+     trouble:['Keep your ink bottle inside your coat pocket or it freezes solid before you can write a name.'],
+     about:['I keep the spring breakup book out on my island post, so it is only fair I show up for freeze-up too.']
+    }}
   ],
   jobs:[
    {id:'harrow-cove.stump-dispute',giver:'malcolm',title:'The Missing Lot-Stake',kind:'mystery',
@@ -1480,7 +1524,7 @@ export default [
      known:['You didn’t stare at our broken wheel like it was a fairground show. Appreciate it.'],
      trouble:['My boy Ben hid Malcolm’s brass lot-stake under the stump-puller to stall him. Meant well, nearly jailed us.','Agnes Baird could band this hub in an hour if Malcolm weren’t glaring at us.'],
      about:['Sold our stony ten acres down near Parry Sound for forty good ones up on the Nipissing colonization road. Still believe in it, hub or no hub.','A family on the move learns quick what matters: dry boots, iron pots and a hen that lays inside a crate.']}},
-   {id:'hannah',name:'Hannah Kell',sex:'f',age:35,craft:'settler wife',looks:'blue cotton apron patched twice, dark hair tied back, calm steady voice',temper:'steady',
+   {id:'hannah',name:'Hannah Kell',sex:'f',age:35,craft:'settler wife',days:[142,133],looks:'blue cotton apron patched twice, dark hair tied back, calm steady voice',temper:'steady',
     day:[[6,'fire','cooks'],[10,'washing','scrubs'],[15,'fire','mends'],[21,'tent']],home:'tent',
     trade:{sells:{bannock:2,food:2},buys:{wood:2,peg:2,cloth:4}},
     lines:{

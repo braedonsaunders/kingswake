@@ -5,7 +5,7 @@ import {postMarks} from './postMarks.js'
 import {survey,cliff} from './survey.js'
 import {raft,sleeper} from './flotilla.js'
 import {lamps} from './lamps.js'
-import {evaporator,skein,smeltRun,ciderPress} from './year.js'
+import {evaporator,skein,smeltRun,ciderPress,iceHarvest,berryPicnic,boxSocial,icePromenade} from './year.js'
 import {reels,churn,candles} from './shorework.js'
 import {barberStump,choirShell,pikeNotchPost,oxCollarPost,snowGaugeMast,shoalBeaconLens,railAnvilForge,shingleHorse,sleighRunners,whirlpoolKeg} from './weakStops.js'
 import {boiler,cedarPipe} from './steam.js'
@@ -104,6 +104,10 @@ registerProp('maple-evaporator',evaporator)
 registerProp('goose-skein',skein)
 registerProp('smelt-run',smeltRun)
 registerProp('cider-press',ciderPress)
+registerProp('ice-harvest',iceHarvest)
+registerProp('berry-picnic',berryPicnic)
+registerProp('box-social',boxSocial)
+registerProp('ice-promenade',icePromenade)
 const models={
  'net-drying-reels':reels,'butter-churn-stump':churn,'tallow-dipping-rack':candles,
  'barber-stump':barberStump,'choir-shell':choirShell,'pike-notch-post':pikeNotchPost,
@@ -260,8 +264,9 @@ function lilies(kit){
 function channelMark(kit){
  const s=kit.site,d=s.marks.find(m=>m.doing?.to&&['tow','race','row'].includes(m.doing.do))?.doing
  if(!d||s.landing||s.settle.props?.some(p=>p.custom==='drowned-roof'))return
- const red=0xb73525,white=0xffefcb
- const spar=(kit.moving||kit.part)(b=>{
+ const red=0xb73525,white=0xffefcb,blue=0x2b5e8a,tin=0x8d979f,cedar=0x8b5b34
+ const part=kit.moving||kit.part
+ const spar=part(b=>{
   b.round('plain',red,0,-.41,0,.46,.88,.34,10)
   b.round('plain',white,0,.15,0,.4,.18,.38,10)
   b.round('plain',0x563822,0,.45,0,.094,3.63,.065)
@@ -273,7 +278,51 @@ function channelMark(kit){
    b.face('plain',red,...(f>0?sail:sail.reverse()))
   }
  },d.to.x,-s.y,d.to.z)
- return ({g})=>{
+ // At the Tin-Tub Regatta, float a start buoy off the jetty tip and Cecil
+ // Armitage's galvanized tin washtub so solo heats have a live pace rival.
+ let startBuoy=null,tub=null,paddles=null
+ if(s.id==='bathtub-regatta'){
+  startBuoy=part(b=>{
+   b.round('plain',blue,0,-.22,0,.32,.46,.24,10)
+   b.round('plain',white,0,.14,0,.28,.12,.26,10)
+   b.round('plain',0x563822,0,.26,0,.05,1.45,.04)
+   for(const f of [1,-1]){
+    const flag=[[0,1.68,0],[0,1.16,0],[.92,1.42,.08]]
+    b.face('plain',blue,...(f>0?flag:flag.reverse()))
+   }
+  },6.0,-s.y,25.0)
+  tub=part(b=>{
+   const N=16,r0=.66,r1=.8,y0=-.1,y1=.46,rim=.055
+   // Open-top hollow galvanized tin washtub: floor disc, flared corrugated staves, rolled rim, cedar thwart and iron handles.
+   b.round('plain',0x4d565d,0,y0-.04,0,r0,.06,r0,N)
+   for(let i=0;i<N;i++){
+    const a0=i*2*PI/N,a1=(i+1)*2*PI/N
+    const c0=Math.cos(a0),s0=Math.sin(a0),c1=Math.cos(a1),s1=Math.sin(a1)
+    const wall=i%2?0x9ba7b0:0x86929b,inner=i%2?0x5d676f:0x535c64,lip=0x677179
+    const p00=[r0*s0,y0,r0*c0],p10=[r0*s1,y0,r0*c1],p11=[r1*s1,y1,r1*c1],p01=[r1*s0,y1,r1*c0]
+    b.face('plain',wall,p00,p10,p11,p01)
+    b.face('plain',inner,p01,p11,p10,p00)
+    const q00=[(r1-rim)*s0,y1,(r1-rim)*c0],q10=[(r1-rim)*s1,y1,(r1-rim)*c1]
+    const q11=[(r1+rim)*s1,y1,(r1+rim)*c1],q01=[(r1+rim)*s0,y1,(r1+rim)*c0]
+    b.face('plain',lip,q00,q10,q11,q01)
+    b.face('plain',0x4c545b,q01,q11,[ (r1+rim)*s1,y1-.06,(r1+rim)*c1 ],[ (r1+rim)*s0,y1-.06,(r1+rim)*c0 ])
+   }
+   b.box('plain',cedar,0,.16,0,1.38,.06,.3)
+   for(const f of [-1,1]){
+    b.box('plain',0x3b4147,f*(r1+.07),.35,0,.09,.07,.28)
+    b.box('plain',0x3b4147,f*(r1+.02),.48,0,.07,.09,.07)
+   }
+  },7.5,-s.y,22.5)
+  paddles=[-1,1].map(f=>{
+   const p=part(b=>{
+    b.box('plain',cedar,f*.44,0,0,1.22,.055,.055)
+    b.box('plain',0xc48b52,f*.98,-.03,0,.44,.035,.19)
+   },f*.32,.51,0)
+   tub.add(p)
+   return p
+  })
+ }
+ return ({g,state})=>{
   const t=g.w.time,here=s.drift?.(t,g.w)
   if(here){
    const course=g.p.course?.site===s.id?g.p.course:null
@@ -283,7 +332,31 @@ function channelMark(kit){
    spar.position.z=n*(x-here.x)+c*(z-here.z)
    spar.visible=!!here.towed
   }
-  spar.position.y=-s.y-kit.root.position.y+.09*Math.sin(t*1.3)
+  const wy=-s.y-kit.root.position.y
+  spar.position.y=wy+.09*Math.sin(t*1.3)
   spar.rotation.z=.052*Math.sin(t*1.7)
+  if(startBuoy){
+   startBuoy.position.y=wy+.06*Math.sin(t*1.8+1.1)
+   startBuoy.rotation.z=.06*Math.sin(t*2.1)
+  }
+  if(tub){
+   const heat=state?.state?.[s.id+'.heat']
+   const dt=heat?.solo==='cecil'?t-heat.start:-1
+   const beat=heat?.beat||18
+   const racing=dt>=0&&dt<=beat+6
+   if(racing){
+    const u=Math.min(1,dt/beat)
+    tub.position.set(6.2+(d.to.x-6.2)*u,wy+.05*Math.sin(t*2.4),25+(d.to.z-25)*u)
+    tub.rotation.set(0,Math.atan2(d.to.x-6.2,d.to.z-25),.09*Math.sin(t*3.8))
+    const stroke=u<1?.55*Math.sin(t*4.2):0
+    paddles[0].rotation.set(0,stroke,.28+.2*Math.cos(t*4.2))
+    paddles[1].rotation.set(0,-stroke,-.28-.2*Math.cos(t*4.2))
+   }else{
+    tub.position.set(7.5,wy+.05*Math.sin(t*1.5),22.5)
+    tub.rotation.set(0,.4,.04*Math.sin(t*1.6))
+    paddles[0].rotation.set(0,.25,.12)
+    paddles[1].rotation.set(0,-.25,-.12)
+   }
+  }
  }
 }

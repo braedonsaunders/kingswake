@@ -11,6 +11,7 @@ export function pairConfig(site,mark){
  const p=mark?.doing?.pair
  if(!p)return null
  return {
+  kind:p.kind||'dance',
   wait:min(MAX_PAIR_WAIT,max(1,p.wait??MAX_PAIR_WAIT)),
   reach:p.reach??max(mark.reach||2.4,8),
   leave:p.leave??max(mark.reach||2.4,6),
@@ -19,6 +20,7 @@ export function pairConfig(site,mark){
   verb:p.verb||'Join',
   solo:p.solo||('Go with '+(p.residentName||'the keeper')),
   secs:p.secs??24,
+  beat:p.beat||0,
   water:!!p.water
  }
 }
@@ -41,10 +43,11 @@ export function pairWaiter(players,meId,siteId,markId,now){
 }
 
 const dryOrBoat=(q,cfg)=>cfg.water?!!q.row&&!q.seat:!q.swim&&!q.row
+export const pairBarOpen=(site,cfg,w)=>cfg.kind==='witness'&&w.time-(w.province?.sites?.state?.[site.id+'.bar']??-100)<16
 
 export function pairSpotLabel(g,site,mark){
  const cfg=pairConfig(site,mark)
- if(!cfg||!g?.w||!g.p)return null
+ if(!cfg||!g?.w||!g.p||pairBarOpen(site,cfg,g.w))return null
  const now=g.w.time
  if(g.p.pair?.s===site.id&&g.p.pair.m===mark.id&&g.p.pair.u>now){
   const left=max(1,min(MAX_PAIR_WAIT,ceil(g.p.pair.u-now)))
@@ -59,7 +62,7 @@ export function pairSpotLabel(g,site,mark){
 // a door, a person being looked at, or anything else directly at hand.
 export function pairOfferFor(g,q,send){
  const p=g?.p,w=g?.w
- if(!p||!w||!q||p.doing||p.down||!(p.hp>0)||p.flight||p.soar||q.ride||q.cart||q.deck||q.aboard)return null
+ if(!p||!w||!q||p.doing||p.course||p.down||!(p.hp>0)||p.flight||p.soar||q.ride||q.cart||q.deck||q.aboard)return null
  const now=w.time
  let best=null,bestDist=Infinity
  for(const o of g.players||[]){
@@ -67,7 +70,7 @@ export function pairOfferFor(g,q,send){
   const hit=pairTarget(o.pair)
   if(!hit)continue
   const {site,mark,cfg}=hit
-  if(!dryOrBoat(q,cfg)||!available(mark.doing,site,w))continue
+  if(!dryOrBoat(q,cfg)||!available(mark.doing,site,w)||pairBarOpen(site,cfg,w))continue
   const at=markAt(site,mark,now,w)
   const d=hypot(at.x-q.x,at.z-q.z)
   if(d>cfg.reach||Math.abs(at.y-q.y)>3.2)continue
@@ -81,7 +84,7 @@ export function pairOfferFor(g,q,send){
   const hit=pairTarget(p.pair)
   if(hit){
    const {site,mark,cfg}=hit
-   if(dryOrBoat(q,cfg)&&available(mark.doing,site,w)){
+   if(dryOrBoat(q,cfg)&&available(mark.doing,site,w)&&!pairBarOpen(site,cfg,w)){
     const at=markAt(site,mark,now,w)
     if(hypot(at.x-q.x,at.z-q.z)<=cfg.leave&&Math.abs(at.y-q.y)<=3.2){
      const left=max(1,min(MAX_PAIR_WAIT,ceil(p.pair.u-now)))

@@ -1,6 +1,6 @@
 // Whatever a person is at when they are not on their feet, so that whoever is
 // with them sees it too. A place on a bench takes one.
-import {untie} from './wonders.js'
+import {untie,crossLine} from './wonders.js'
 import {leavePair,tickPair} from './pair.js'
 import {tell} from './places.js'
 const {hypot}=Math,kinds=new Set(['sit'])
@@ -14,7 +14,7 @@ export function doingAction(world,p,a){
  p.doing={k:a.k,x:a.x,y:a.y,z:a.z,yaw:a.yaw,...(a.table?{table:1}:{})}
 }
 export function tickDoing(world){
- tickPair(world,tell)
+ tickPair(world,tell,crossLine)
  for(const p of world.active.values()){
   const d=p.doing;if(!d)continue
   const q=p.travel;if(d.track?.skiff&&q?.row!==d.track.skiff||d.track&&world.w.time>=d.track.until||!q||p.down||p.hp<=0||p.flight||p.soar||hypot(d.x-q.x,d.z-q.z)>3.4){leavePair(world,p,'walk');untie(world,p);delete p.doing}
