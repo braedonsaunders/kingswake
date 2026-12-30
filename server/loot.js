@@ -23,10 +23,10 @@ function spoils(e,id){
  const rank=e.kind==='captain'?3:e.maxHp||e.kind==='vanguard'||e.gun?2:1
  const captain=e.danger||e.leader&&e.group?.startsWith('den-')
  const k=e.civilian?null:captain?signature(e.kind,e.danger):gearOf(e),goods={gold:rank*2+roll(4*rank)}
- const pool=k==='pistol'||k==='musket'?['powder','shot']:odds[e.civilian?'civilian':e.kind==='captain'?'captain':e.deck?'crew':e.maxHp?'watch':e.kind==='archer'?'archer':'bandit']
+ const pool=isGun(k)?['ammo']:odds[e.civilian?'civilian':e.kind==='captain'?'captain':e.deck?'crew':e.maxHp?'watch':e.kind==='archer'?'archer':'bandit']
  const i=roll(pool.length)
  goods[pool[i]]=1+roll(rank)
- if(rank>1||roll(2))goods[pool[(i+1)%pool.length]]=1+roll(rank)
+ if(pool.length>1&&(rank>1||roll(2)))goods[pool[(i+1)%pool.length]]=1+roll(rank)
  let weapon
  if(k&&(captain||roll(5))){
   weapon={key:k,grade:captain||rank===3?2:1,condition:46+rank*10+roll(23)}

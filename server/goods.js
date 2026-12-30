@@ -22,8 +22,43 @@ export function canBuild(w,p,b){
 export const emptyGoods=()=>Object.fromEntries(cargoKeys.map(k=>[k,0]))
 export const newStore=()=>({...emptyGoods(),gold:0})
 export const newPockets=()=>({gold:0,goods:{...emptyGoods(),food:4},held:emptyGoods(),stores:{}})
-export const validGoods=o=>!!o&&typeof o==='object'&&!Array.isArray(o)&&cargoKeys.every(k=>
+const savedKeys=[...cargoKeys,'powder','shot']
+export const validGoods=o=>!!o&&typeof o==='object'&&!Array.isArray(o)&&savedKeys.every(k=>
  !Object.hasOwn(o,k)||(Number.isSafeInteger(o[k])&&o[k]>=0))
+// Only balances and their orders change. A ship's selected cannon shot,
+// a player's last shot number and the armour rating are unrelated.
+function combine(o){
+ if(!o||!Object.hasOwn(o,'shot')&&!Object.hasOwn(o,'powder'))return
+ o.ammo=Math.max(o.ammo||0,o.powder||0,o.shot||0)
+ delete o.shot;delete o.powder
+}
+function quote(o){
+ if(!o||!o.powder&&!o.shot)return
+ o.ammo??=o.powder||o.shot
+ delete o.shot;delete o.powder
+}
+function rename(o,k){
+ if(o?.[k]==='powder'||o?.[k]==='shot')o[k]='ammo'
+}
+export function restoreAmmo({w,people}){
+ const v=w.province
+ for(const p of Object.values(people)){
+  combine(p.goods);combine(p.held)
+  for(const s of [p.ship,p.own,...p.ships||[]])combine(s?.goods)
+ }
+ for(const b of v.builds){combine(b.goods);rename(b,'makes')}
+ for(const t of Object.values(v.trunks||{}))combine(t.goods)
+ for(const list of [v.piles,v.loot])for(const o of list||[])combine(o.goods)
+ for(const d of Object.values(v.hearths||{})){
+  combine(d.stock);combine(d.kept);combine(d.sacks);quote(d.board)
+  for(const l of Object.values(d.lines||{})){
+   for(const plan of [l,l.next]){rename(plan,'send');rename(plan,'bring')}
+   for(const item of [l.load,l.got,l.traded,l.receipt])rename(item,'k')
+  }
+ }
+ for(const shop of Object.values(w.shops||{}))combine(shop.sold)
+ for(const port of Object.values(w.market||{}))quote(port)
+}
 // Existing lakes have no balances yet for the new trade goods. Routes and
 // inventory transfers both do arithmetic directly on these balances.
 export function fillBalances(people,v){

@@ -67,7 +67,7 @@ const v=await voyage('together-'+place+'-'+delay,async({world,p,w})=>{
   o.tool='hands';o.safe=1e9
   const k=o===p?gun:'rifle'
   o.gear[k]=true;o.belt=['axe','pick','shovel','sword',k,'hammer',null,'lantern']
-  o.loaded={[k]:1};if(place==='own'){o.gear.pistol=true;o.belt[5]='pistol';o.loaded.pistol=1}o.skills.fighting=5;Object.assign(o.goods,{powder:5,shot:5})
+  o.loaded={[k]:1};if(place==='own'){o.gear.pistol=true;o.belt[5]='pistol';o.loaded.pistol=1}o.skills.fighting=5;Object.assign(o.goods,{ammo:5})
  }
 },{width:960,height:600})
 const {page:a}=v,ctx=await a.context().browser().newContext({viewport:{width:960,height:600}}),b=await ctx.newPage();b.on('pageerror',e=>/WebSocket closed/.test(e.message)||v.errors.push(e.stack))

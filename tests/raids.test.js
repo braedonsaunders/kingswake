@@ -345,7 +345,7 @@ test('the watch fires the last loaded shot, draws steel and earns thanks by name
  const u=town({souls:7}),{h,d,world}=u,q=d.folk[0]
  const gun={key:'musket',grade:1,condition:100,loaded:1}
  q.kit={hand:gun,second:{key:'sword',grade:1,condition:100}}
- d.stock.shot=0
+ d.stock.ammo=0
  const boss=u.talk()
  // Keep the fight going through the reload even on a headshot.
  boss.hp=900;u.say('fight')
@@ -386,7 +386,7 @@ test('a wounded defender retreats with their weapon before another hit can put t
 test('a tower gunner shoots the issued round from above, then comes down with the sword',()=>{
  const u=town({souls:6,tower:true}),q=u.d.folk[3],b=u.v.builds.find(b=>b.kind==='watchtower')
  q.kit={hand:{key:'musket',grade:1,condition:100,loaded:1},second:{key:'sword',grade:1,condition:100}}
- u.stock.shot=0
+ u.stock.ammo=0
  // A loaded musket can end a first visit in a single shot.
  u.talk().hp=900;u.say('fight')
  assert.ok(u.run(12,()=>u.heard.some(m=>m.type==='combat'&&m.kind==='report'&&m.gun==='musket'&&m.at.y>b.y+8)))

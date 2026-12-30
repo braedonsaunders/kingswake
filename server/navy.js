@@ -521,7 +521,7 @@ function stow(s,add){
  for(const [k,n] of got)s.mag[k]=(s.mag[k]||0)+n
  return got.map(([k,n])=>'+'+n+' '+ammo[k].name.toLowerCase()).join(', ')
 }
-// Coming alongside: top up food, lamp oil, powder and shot from own hold/stores,
+// Coming alongside: top up food, lamp oil and ammo from own hold/stores,
 // and only buy missing supplies or cannon shot when spending is explicitly allowed.
 export function restockAlongside(world,owner,s,port){
  if(!owner?.goods||owner.autoRefill===false)return null

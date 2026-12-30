@@ -262,22 +262,22 @@ test('walk down steps and a ramp beneath deep water without swimming through sol
  }
 })
 
-test('the fuse checks the whole crew again and spends powder only on a safe blast',()=>{
+test('the fuse checks the whole crew again and spends ammo only on a safe blast',()=>{
  const {world,p,q,use}=mine(),other=world.add('b','Rowan')
- p.goods.powder=2
+ p.goods.ammo=2
  use(7)
  assert.equal(world.earth.length,0)
  assert.equal(world.w.province.fuses.length,1)
  other.travel={...q};q.x+=10
  world.w.time+=5;workOutposts(world)
- assert.equal(p.goods.powder,2)
+ assert.equal(p.goods.ammo,2)
  assert.equal(world.earth.length,0)
  q.x-=10;use(7);q.x+=10;other.travel=null
  world.w.time+=4;workOutposts(world)
  assert.equal(world.earth.length,0)
  world.w.time++;workOutposts(world)
  assert.equal(world.earth.length,1)
- assert.equal(p.goods.powder,1)
+ assert.equal(p.goods.ammo,1)
 })
 
 test('a mining grade improves each hand tool, veins continue at depth and cave bounds stop the whole blade',()=>{

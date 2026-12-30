@@ -493,7 +493,7 @@ function combatHUD(game,scene) {
       ctx.font='600 13px "Barlow Condensed",sans-serif';ctx.fillStyle=accent;ctx.fillText('Reloading',bar.x,bar.y-14)
     }
     ctx.textAlign='center'
-    if(!n&&!more&&clock-(gun?.dry??-9)<2)text('No powder and shot',innerWidth/2,cy+88,hazard,15)
+    if(!n&&!more&&clock-(gun?.dry??-9)<2)text('No Ammo',innerWidth/2,cy+88,hazard,15)
   }
   function draw(dt,camera,charge,incoming){
     const {p,w,clock,feedback}=game

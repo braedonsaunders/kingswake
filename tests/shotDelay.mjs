@@ -14,7 +14,7 @@ const v=await voyage('shot-delay',({world,p,w,ashore})=>{
  p.first={s:9};w.time=700
  Object.assign(p.gear,{repeater:true})
  p.belt=['repeater','musket','sword','axe','lantern']
- Object.assign(p.goods,{shot:60,powder:60});p.loaded={repeater:10}
+ Object.assign(p.goods,{ammo:60});p.loaded={repeater:10}
 },{width:1280,height:720,quality:'low'})
 const median=a=>a.sort((p,q)=>p-q)[a.length>>1],out={}
 try{

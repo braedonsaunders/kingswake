@@ -55,8 +55,8 @@ export function caveOffer(g,send){
   if(st?.doors?.[dr.id])continue
   const d=hypot(lx-dr.at[0],lz-dr.at[2])
   const burning=st?.fuses?.[dr.id]>now
-  const hasPow=(g.p?.goods?.powder||0)>=1
-  const text=burning?'Fuse burning · Stand back!':hasPow?(dr.label||'Set powder charge'):'Collapsed seam (needs black powder)'
+  const hasAmmo=(g.p?.goods?.ammo||0)>=1
+  const text=burning?'Fuse burning · Stand back!':hasAmmo?(dr.label||'Set charge'):'Collapsed seam (needs 1 Ammo)'
   check(dr.at,max(0,d-.95),{text,go:()=>send('cave',{op:'door',cave:c.id,id:dr.id})},2.6,3.8)
  }
 

@@ -121,7 +121,7 @@ export default [
      about:['Thirty-two years on the Grand Trunk and the CPR. Saw four moose try to race a cowcatcher. None of them learned a thing.','A good brakeman only needs three things: wool mitts, short prayers and long legs.']}},
    {id:'fergus',name:'Fergus Baird',sex:'m',age:44,craft:'blacksmith',looks:'leather apron scorched at the hem, soot in his beard, squinting with his left eye',temper:'gruff',
     day:[[6,'smithy','fires'],[12,'cookhouse','eats'],[13,'smithy','hammers'],[20,'smithy']],home:'smithy',
-    trade:{sells:{bar:5,wedge:4,tools:6,shot:2},buys:{ore:4,wood:2}},
+    trade:{sells:{bar:5,wedge:4,tools:6,ammo:2},buys:{ore:4,wood:2}},
     lines:{
      hello:['Leave the door shut if there’s a draft. Keeps my coal even.','If you borrowed my flat tongs yesterday, put them back on the nail and I won’t ask your name.','Iron ore or hardwood? Drop it by the bin, I’ll weigh it when this shoe cools.'],
      again:['That goat’s been chewing my bellows strap again. Next time I’m forging her a brass muzzle.','Need a splitting wedge or steel bar? Mine don’t chip on frozen maple.'],
@@ -948,7 +948,7 @@ export default [
      about:['Read every book in our crate twice, including an 1874 Almanac and a treatise on sheep rot.','There’s nothing wrong with bush children’s heads, they just lack slates and dry shoes.']}},
    {id:'gavin',name:'Gavin McLennan',sex:'m',age:19,craft:'young trapper',looks:'woollen cap, fox-tail tied to his belt, mud up to his shins',temper:'restless',
     day:[[6,'barn','checks traps'],[11,'woodpile','splits'],[16,'sugarshack','skins'],[21,'house']],home:'house',
-    trade:{sells:{furs:5,hide:4,meat:3},buys:{snare:3,shot:2,food:2}},
+    trade:{sells:{furs:5,hide:4,meat:3},buys:{snare:3,ammo:2,food:2}},
     lines:{
      hello:['Watch your step by the barn corner, I’ve got two wolf snares oiled and drying on the rail.','Need furs, deer hide or fresh game meat? Saves me hauling them to Eliza Pym.','Seen any big wolf tracks north of the cedar maze? Old grey male’s been shadowing our bush trail.'],
      again:['Father says trapping’s laziness compared to pulling stumps. Funny how my mink skins paid for his new harness.','Tell Florent over at Hemlock Trapline his wolverine hasn’t wandered this far east yet.'],
@@ -1324,7 +1324,7 @@ export default [
   people:[
    {id:'florent',name:'Florent Brisson',sex:'m',age:46,craft:'trapper',looks:'greasy buckskin vest, scarred left cheek, fur cap pulled low',temper:'fiery',
     day:[[6,'trap','sets'],[12,'fire','cooks'],[15,'hides','scrapes'],[21,'lean']],home:'lean',
-    trade:{sells:{furs:5,pelt:6,snare:3},buys:{food:2,shot:2,powder:2}},
+    trade:{sells:{furs:5,pelt:6,snare:3},buys:{food:2,ammo:2}},
     lines:{
      hello:['If you saw a low brown devil with a yellow stripe grinning at my salt pork, that’s him, le tabarnac! Shoot first and tell me second!','That wolverine stole four martens right out of my sets and left one chewed bootlace on my pillow.','Need prime furs or oiled snares? Saves me hauling packs to Driftwood.'],
      again:['Ewan says we should respect a clever beast. Ewan didn’t lose his last slab of bacon to it.','Stay north of the Dokis marker blaze down south; we keep our lines well clear of reserve bush.'],

@@ -50,7 +50,7 @@ test('A loaded musket keeps its condition on the lake. Powder runs out, then the
  const {p,q,d,h,world,c,give,send}=home()
  Object.assign(p.gear,{musket:2,knife:1,coat:1})
  p.condition={musket:53};p.loaded={musket:1}
- Object.assign(d.stock,{powder:1,shot:2})
+ Object.assign(d.stock,{ammo:1})
  assert.equal(give('musket','hand').reply,'musket')
  give('knife','second');give('coat','body')
  assert.ok(!p.gear.musket&&!p.loaded.musket)
@@ -59,9 +59,9 @@ test('A loaded musket keeps its condition on the lake. Powder runs out, then the
  const hit=fighterKit(q,d.stock)
  assert.ok(hit.guard>0&&hit.shot>0)
  assert.equal(hit.range,55);assert.equal(hit.ammo,2)
- assert.ok(useRound(world,c,q,hit));assert.equal(d.stock.shot,2)
- assert.ok(useRound(world,c,q,hit));assert.equal(d.stock.shot,1)
- assert.ok(!useRound(world,c,q,hit));assert.equal(d.stock.shot,1)
+ assert.ok(useRound(world,c,q,hit));assert.equal(d.stock.ammo,1)
+ assert.ok(useRound(world,c,q,hit));assert.equal(d.stock.ammo,0)
+ assert.ok(!useRound(world,c,q,hit));assert.equal(d.stock.ammo,0)
  assert.equal(fighterKit(q,d.stock).weapon,'knife')
  send('take',{slot:'hand'})
  assert.equal(p.condition.musket,53);assert.equal(p.gear.musket,2)
@@ -161,7 +161,7 @@ test('The barge watch keeps its own kit by key, can defend the landing and canno
  assert.ok(t)
  const key=t.key
  p.travel={...p.travel,x:t.x,y:t.y,z:t.z}
- p.gear.musket=3;d.stock.powder=d.stock.shot=1
+ p.gear.musket=3;d.stock.ammo=1
  const view=send('open',{key}),list=view.sources[0].pieces,item=list.findIndex(o=>o.key==='musket')
  send('give',{item,slot:'hand',piece:list[item],key})
  assert.equal(v.outfits[key].kit.hand.grade,3)

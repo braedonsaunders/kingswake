@@ -170,8 +170,8 @@ test('each company has a different first leader, ammunition and something its ha
  assert.equal(new Set(hideouts.map(c=>leader(c))).size,hideouts.length)
  for(const c of hideouts){
   const {goods}=takings(c)
-  assert.ok(goods.shot&&goods.powder)
-  assert.ok(Object.entries(goods).some(([k,n])=>k!=='shot'&&k!=='powder'&&pays({time:700},c.port.id,k,n)>0),c.id)
+  assert.ok(goods.ammo)
+  assert.ok(Object.entries(goods).some(([k,n])=>k!=='ammo'&&pays({time:700},c.port.id,k,n)>0),c.id)
   for(let j=0;j<5;j++)for(const k of Object.keys(takings(c,j).goods))assert.ok(cargoNames[k],k)
  }
 })

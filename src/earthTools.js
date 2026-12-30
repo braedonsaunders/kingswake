@@ -6,7 +6,7 @@ import {pad,cap,buttonNames} from './pad.js'
 import {earthArt} from './earthArt.js'
 import './earthTools.css'
 
-const labels={wood:'Timber',ore:'Iron',tools:'Tools',powder:'Powder'}
+const labels={wood:'Timber',ore:'Iron',tools:'Tools',ammo:'Ammo'}
 const key=(name,k)=>pad.on?cap(buttonNames[pad.map[name]]):'<kbd>'+k+'</kbd>'
 const badge=earthArt('kit')
 export const kitSlot=selected=>'<div class="slot et-kit'+(selected?' selected':'')+'" title="Miner’s kit"><b>9</b>'+badge+'</div>'

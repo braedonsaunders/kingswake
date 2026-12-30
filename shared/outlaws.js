@@ -144,7 +144,7 @@ export const leader=(c,round=0)=>!round&&factions[c.faction]?.seat===c.id?factio
 import {captainRole} from './heavy.js'
 export function takings(c,round=0){
  const i=c.seed+round,n=c.size+1
- const goods={...c.reward,powder:n+1+i%3,shot:3*n+i%4}
+ const goods={...c.reward,ammo:Math.max(n+1+i%3,3*n+i%4)}
  const extra=['gunparts','dressing','oil','smokepot'][i%4]
  goods[extra]=(goods[extra]||0)+n
  if(c.kind==='lantern')goods.cloth=5

@@ -23,7 +23,7 @@ export function useRound(world,c,q,hit){
   return true
  }
  const supply=store(world.w,c.h)
- if(hit.kind==='firearm')return pay(supply,{powder:1,shot:1})
+ if(hit.kind==='firearm')return pay(supply,{ammo:1})
  const k=arrowIn(c.d.stock)
  return !!k&&pay(supply,{[k]:1})
 }
@@ -201,7 +201,7 @@ function transfer(q,at,source,o){
 function best(c,q){
  let count=0
  for(const at in slots){
-  // A blade in reserve still works when the store is out of shot.
+  // A blade in reserve still works when the store is out of ammo.
   const ranged=at==='second'&&q.kit?.hand&&attack(q.kit.hand,c.stock).kind!=='melee'
   const rank=o=>merit(o,c.stock)+(ranged&&o&&weapon(o.key)&&attack(o,c.stock).kind==='melee'?300:0)
   let value=rank(q.kit?.[at]),take,from
@@ -247,7 +247,7 @@ export function kitOut(world,p,a){
   ;(world.w.province.outfits??={})[c.key]=q
  }
  if(h&&changed.length)world.emit({type:'hold',op:'folk',id:h.id,list:changed})
- const ammo={powder:stock.powder||0,shot:stock.shot||0}
+ const ammo={ammo:stock.ammo||0}
  let n=0
  for(const k of arrows)if(k!=='plain'&&stock[k]){ammo[k]=stock[k];n+=stock[k]}
  answer({name,place,field:c.field,ship:a.ship,armoury,rev:q.kitRev||0,kit:q.kit||{},stock:ammo,arrows:n,message,reply,sources:sources.map(s=>({key:s.key,name:s.name,pieces:pieces(s)}))})
