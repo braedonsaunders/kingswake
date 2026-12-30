@@ -520,7 +520,7 @@ export async function province(renderer,chart,g,api){
   const draw=()=>compose(scene,g.renderScale,dt,g.angling?.rail||helm.ashore&&!helm.arrival&&!helm.tender&&g.mode==='play'&&!g.night?.aloft&&!g.parley?.busy&&!g.wounds?.busy()&&!g.party?.helping&&g.scope.k<.3&&!balloons.riding&&!g.odd?.busy&&!g.steam?.beyond()&&!g.walker?.rung&&!g.thief?.pinned()&&!(g.vault?.t<.5)&&dusk.value<.4?g.hold?.(dt,camera,sea.uniforms):null)
   if(landing){
    yield
-   yield* landingDraws(renderer,draw)
+   yield* landingDraws(renderer,draw,camera)
   }else g.safe('compose',draw)
   g.scope.draw(camera)
  }
@@ -590,6 +590,7 @@ export async function province(renderer,chart,g,api){
   const starting=render(dt,{arrival,tender:!!rowing,rower:rowing?.seat,dark:g.opening?.night,x:q.x,z:q.z,yaw:q.yaw,wind:windAt(g.w.time).yaw,speed:0,ashore:true,firstLanding,oars:rowing||(q.row?g.skiffs.under():q.ride?g.transport.floats():null)})
   if(starting)return starting
   if(late?.people){
+   if(late.nextGroup){late.nextGroup();return}
    const waiting=performance.now()-(landingAt||=performance.now())<12000
    if((deepNow||towns.arrived(q,camera,waiting))&&(!late.pending||!waiting)){
     late.people=false

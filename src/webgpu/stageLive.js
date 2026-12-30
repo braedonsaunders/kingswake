@@ -114,6 +114,9 @@ export function liveBatches(scene,store,buffers,args,batches,backend){
     group.needsUpdate=true
    }
    if(b.reserve(source,jobs,store.spans)){
+    // A real entry can join the same batch as a hidden warm-up triangle.
+    b.mesh.warmOnly=true
+    for(const {p} of source.parts.values())if(!p.geometry.userData.warmOnly){b.mesh.warmOnly=false;break}
     encoder??=device.createCommandEncoder()
     b.grow(encoder,retire)
     b.geometry.setIndirect(args,[...source.offsets])

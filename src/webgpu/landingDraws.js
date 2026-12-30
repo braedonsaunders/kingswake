@@ -1,7 +1,9 @@
+import {separate} from '../landing.js'
+
 // Replay the first hidden view as three's r188 compileAsync work items.
 // A separate scene compile would miss the stage, both sun views and the
 // actual attachments used by the scaled picture. Never yield inside a pass.
-export function* landingDraws(renderer,draw){
+export function* landingDraws(renderer,draw,eye){
  const items=[],direct=renderer._renderObjectDirect,late=renderer.late
  function collect(...args){
   const previous=this._compilationPromises
@@ -25,39 +27,103 @@ export function* landingDraws(renderer,draw){
    if(renderer._handleObjectFunction===collect)renderer._handleObjectFunction=direct
   }
   yield
-  const seen=new Set()
+  const seen=new Set(),spare=[]
   for(const item of items){
-   const {object,material,scene,camera,lightsNode,renderContext,clippingContext,passId,group}=item
-   const work=inPass(renderer,item,()=>{
-    const work=renderer._objects.get(object,material,scene,camera,lightsNode,renderContext,clippingContext,passId)
-    work.drawRange=object.geometry.drawRange
-    work.group=group
-    // Build the shader now. Otherwise creating the first bind group also
-    // uploads every texture the lake samples in this same browser task.
-    work.getBindings()
-    return work
-   })
-   yield
-   for(const set of work.getBindings())for(const binding of set.bindings){
-    if(!binding.isSampledTexture)continue
-    const t=binding.texture
-    if(!t||seen.has(t)||t.isRenderTargetTexture||t.isStorageTexture||t.isDepthTexture)continue
-    seen.add(t)
-    renderer.initTexture(t)
-    yield
-   }
-   inPass(renderer,item,()=>{
-    renderer._nodes.updateBefore(work)
-    renderer._geometries.updateForRender(work)
-    renderer._nodes.updateForRender(work)
-    renderer._bindings.updateForRender(work)
-    // patience() supplies the promise list and counts outstanding pipelines.
-    renderer._pipelines.getForRender(work,[])
-    renderer._nodes.updateAfter(work)
-   })
-   yield
+   if(empty(item.object))spare.push(item)
+   else yield* prepare(renderer,item,seen)
   }
+  if(eye||spare.length)defer(renderer,direct,spare,eye)
  }finally{late.pending--}
+}
+
+function empty(o){
+ const g=o.geometry
+ return o.warmOnly||g.drawRange.count===0||o.isInstancedMesh&&o.count===0||g.isInstancedBufferGeometry&&g.instanceCount===0
+}
+
+// Hold only empty layouts. If a real actor uses a sample before we reach
+// it, let the normal draw through immediately. Recheck before each pass.
+function defer(renderer,direct,items,eye){
+ const {late}=renderer,hidden=new Set(items.map(i=>i.object)),seen=new Set()
+ // The first real frames already run while the people are arriving.
+ // Let the stage record first, then the opaque world, then glass and
+ // water. Never split a shadow, a recorded bundle or a post pass.
+ let part=eye?0:2
+ const waiting=function(object,material,scene,camera,...args){
+  if(part<2&&camera===eye&&!object.isStageBatch&&!this._currentRenderBundle&&(!part||material.transparent))return
+  if(hidden.has(object)&&empty(object))return
+  return direct.call(this,object,material,scene,camera,...args)
+ }
+ renderer._renderObjectDirect=waiting
+ function restore(){
+  if(renderer._renderObjectDirect===waiting)renderer._renderObjectDirect=direct
+ }
+ if(eye)late.nextGroup=()=>{
+  if(++part<2)return
+  delete late.nextGroup
+  if(!items.length)restore()
+ }
+ if(!items.length)return
+ for(const item of items){
+  item.lights=item.lights.slice()
+  const geometry=item.object.geometry
+  const gone=()=>{item.retired=true}
+  geometry.addEventListener('dispose',gone)
+  item.material.addEventListener('dispose',gone)
+  item.release=()=>{
+   geometry.removeEventListener('dispose',gone)
+   item.material.removeEventListener('dispose',gone)
+  }
+ }
+ const idle=fn=>globalThis.requestIdleCallback?requestIdleCallback(fn,{timeout:80}):setTimeout(fn,16)
+ function next(){
+  const item=items.shift()
+  item.release()
+  try{
+   if(!item.retired&&empty(item.object)){
+    const steps=prepare(renderer,item,seen)
+    while(!steps.next().done){}
+   }
+  }finally{
+   if(items.length)idle(next)
+   else restore()
+  }
+ }
+ late.background=()=>{delete late.background;idle(next)}
+}
+
+function* prepare(renderer,item,seen){
+ const {object,material,scene,camera,lightsNode,renderContext,clippingContext,passId,group}=item
+ let built=false
+ const work=inPass(renderer,item,()=>{
+  const work=renderer._objects.get(object,material,scene,camera,lightsNode,renderContext,clippingContext,passId)
+  work.drawRange=object.geometry.drawRange
+  work.group=group
+  // Build the shader now. Otherwise creating the first bind group also
+  // uploads every texture the lake samples in this same browser task.
+  built=!work._bindings&&!renderer._nodes.nodeBuilderCache?.has(work.initialCacheKey)
+  work.getBindings()
+  return work
+ })
+ yield built?separate:undefined
+ for(const set of work.getBindings())for(const binding of set.bindings){
+  if(!binding.isSampledTexture)continue
+  const t=binding.texture
+  if(!t||seen.has(t)||t.isRenderTargetTexture||t.isStorageTexture||t.isDepthTexture)continue
+  seen.add(t)
+  renderer.initTexture(t)
+  yield
+ }
+ inPass(renderer,item,()=>{
+  renderer._nodes.updateBefore(work)
+  renderer._geometries.updateForRender(work)
+  renderer._nodes.updateForRender(work)
+  renderer._bindings.updateForRender(work)
+  // patience() supplies the promise list and counts outstanding pipelines.
+  renderer._pipelines.getForRender(work,[])
+  renderer._nodes.updateAfter(work)
+ })
+ yield
 }
 
 function inPass(renderer,item,run){

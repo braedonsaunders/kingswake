@@ -366,6 +366,7 @@ function unveil(ms){
  veiled=0
  const el=$('loading');if(g.mode==='loading')return
  el.classList.add('lifting')
+ late?.background?.()
  setTimeout(()=>{
   el.classList.remove('lifting');if(g.mode==='loading'||veiled)return
   el.hidden=true;curtain=false;document.body.classList.remove('veiled')
