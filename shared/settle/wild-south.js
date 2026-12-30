@@ -27,7 +27,7 @@ export default [
     give:{oil:2}}
   ],
   people:[
-   {id:'martin',name:'Martin Oakes',sex:'m',age:61,trade:'lighthouse keeper',
+   {id:'martin',name:'Martin Oakes',sex:'m',age:61,craft:'lighthouse keeper',
     looks:'waxed oilskin coat in dry weather, brass buttons, soot on his thumbs',temper:'proud',
     day:[[6,'oil-barrels','checks oil'],[9,'telescope','scans treeline'],[13,'keeper-house','writes log'],[17,[0,1.2],'trims wick'],[21,'keeper-house','keeps watch']],
     home:'keeper-house',
@@ -105,7 +105,7 @@ export default [
     give:{cloth:2}}
   ],
   people:[
-   {id:'owen',name:'Owen Pringle',sex:'m',age:63,trade:'steamer captain',
+   {id:'owen',name:'Owen Pringle',sex:'m',age:63,craft:'steamer captain',
     looks:'blue serge coat, salt-stiff cap, brass dividers in his breast pocket',temper:'worried',
     day:[[6,'ship-bell','calls watch'],[8,[2.2,2.8],'keeps bridge'],[14,'anchor','checks cable'],[18,'galley-fire','takes supper'],[20,[2.2,2.8],'keeps night watch']],
     lines:{
@@ -213,7 +213,7 @@ export default [
     give:{oil:1}}
   ],
   people:[
-   {id:'beatrice',name:'Beatrice Cowl',sex:'f',age:54,trade:'dance mistress',nightOnly:'clear',arrive:[-15,-9],
+   {id:'beatrice',name:'Beatrice Cowl',sex:'f',age:54,craft:'dance mistress',nightOnly:'clear',arrive:[-15,-9],
     looks:'pressed dark wool skirt, white gloves, hair pinned high with cedar combs',temper:'formal',
     day:[[20,[6.8,-1.2],'calls sets'],[23,[6.8,1.6],'calls sets']],
     home:'shed',
@@ -246,7 +246,7 @@ export default [
       'Three summers later somebody rigged the brass chandelier from the four pines. Nobody claimed it, and everybody brings candles.'
      ]
     }},
-   {id:'malcolm',name:'Malcolm Finlay',sex:'m',age:58,trade:'fiddler',nightOnly:'clear',arrive:[15,-9],
+   {id:'malcolm',name:'Malcolm Finlay',sex:'m',age:58,craft:'fiddler',nightOnly:'clear',arrive:[15,-9],
     looks:'rosin dust on his lapel, spectacles mended with wire, polished Sunday boots',temper:'cheerful',
     day:[[20,[-6.8,-1.2],'fiddles'],[23,[-6.8,1.6],'fiddles']],
     home:'shed',
@@ -314,7 +314,7 @@ export default [
     give:{gold:1}}
   ],
   people:[
-   {id:'amos',name:'Amos Pledger',sex:'m',age:49,trade:'echo keeper',
+   {id:'amos',name:'Amos Pledger',sex:'m',age:49,craft:'echo keeper',
     looks:'woollen muffler, brass pocket watch open in his palm, one ear turned to the rock',temper:'curious',
     day:[[6,'wait-bench','listens'],[12,'shelter','eats'],[14,'wait-bench','times echoes'],[20,'shelter','rests']],
     home:'shelter',
@@ -425,7 +425,7 @@ export default [
     give:{gold:1}}
   ],
   people:[
-   {id:'vernon',name:'Vernon Hesketh',sex:'m',age:52,trade:'customs officer',
+   {id:'vernon',name:'Vernon Hesketh',sex:'m',age:52,craft:'customs officer',
     looks:'brushed serge tunic, pocket inkwell on a string, brass ruler tucked in his belt',temper:'fussy',
     day:[[6,'desk','checks tariffs'],[11,'jetty','watches river'],[14,'desk','weighs hats'],[18,'lamp','lights post'],[21,'booth','sleeps']],
     home:'booth',
@@ -498,7 +498,7 @@ export default [
     give:{oil:1}}
   ],
   people:[
-   {id:'ruthie',name:'Ruthie Dunning',sex:'f',age:46,trade:'dairy keeper',
+   {id:'ruthie',name:'Ruthie Dunning',sex:'f',age:46,craft:'dairy keeper',
     looks:'blue print apron, rolled sleeves, knitted shawl pinned with a wooden toggle',temper:'chatty',
     day:[[6,'dairy','skims cream'],[10,'trough','sets oats'],[14,'bench','knits'],[17,'cow-lamp','watches strait'],[21,'dairy','sleeps']],
     home:'dairy',
@@ -597,7 +597,7 @@ export default [
     give:{gold:1}}
   ],
   people:[
-   {id:'cecil',name:'Cecil Armitage',sex:'m',age:59,trade:'regatta commodore',
+   {id:'cecil',name:'Cecil Armitage',sex:'m',age:59,craft:'regatta commodore',
     looks:'peaked yachting cap, brass megaphone under one arm, chalk dust on his cuffs',temper:'strict',
     day:[[6,'boathouse','checks tubs'],[10,'jetty','measures course'],[15,'timer-table','checks rules'],[19,'lamp','trims lamp'],[22,'boathouse','sleeps']],
     home:'boathouse',
@@ -629,7 +629,7 @@ export default [
       'Started as a bet between three timber scalers and a tinsmith from Sturgeon Falls. The tinsmith sank ten feet off the dock and immediately became chief judge.'
      ]
     }},
-   {id:'winnie',name:'Winnie Cobbold',sex:'f',age:41,trade:'timekeeper',
+   {id:'winnie',name:'Winnie Cobbold',sex:'f',age:41,craft:'timekeeper',
     looks:'bright red handkerchief tied at her wrist, silver stopwatch on a ribbon, sun-pink cheeks',temper:'cheerful',
     day:[[6,'timer-table','winds watch'],[11,'jetty','waves starts'],[16,'bench','polishes basin'],[20,'boathouse','rests']],
     home:'boathouse',
@@ -753,7 +753,7 @@ export default [
     give:{wood:2}}
   ],
   people:[
-   {id:'lottie',name:'Lottie Spicer',sex:'f',age:51,trade:'bridge clerk',
+   {id:'lottie',name:'Lottie Spicer',sex:'f',age:51,craft:'bridge clerk',
     looks:'canvas carpenter apron, red pencil behind her ear, brass tape coiled on her belt',temper:'stubborn',
     day:[[6,'crates','counts spikes'],[10,'sawhorse','checks beams'],[15,'bench','keeps subscription book'],[19,'end-lamp','lights bridge'],[22,'bench','guards timber']],
     lines:{
@@ -821,7 +821,7 @@ export default [
     give:{oil:1}}
   ],
   people:[
-   {id:'elsie',name:'Elsie Naylor',sex:'f',age:57,trade:'signal keeper',
+   {id:'elsie',name:'Elsie Naylor',sex:'f',age:57,craft:'signal keeper',
     looks:'heavy knitted cardigan, brass whistle on a cord, woollen cap pulled low over her ears',temper:'worried',
     day:[[6,'horn-shed','taps barometer'],[9,'telescope','watches shoals'],[14,'horn-post','oils crank'],[18,'bench','checks mist'],[21,'horn-shed','keeps ear out']],
     home:'horn-shed',
@@ -892,7 +892,7 @@ export default [
     give:{gold:1}}
   ],
   people:[
-   {id:'simeon',name:'Simeon Galt',sex:'m',age:64,trade:'wager keeper',
+   {id:'simeon',name:'Simeon Galt',sex:'m',age:64,craft:'wager keeper',
     looks:'checked wool vest, spectacles on a silver chain, ink-stained fingers',temper:'cheerful',
     day:[[6,'wager-kettle','boils tea'],[10,'board-table','takes entries'],[15,'tripod-lamp','checks shore stake'],[19,'bench','tallies pot'],[22,'wager-kettle','watches embers']],
     lines:{
@@ -1096,7 +1096,7 @@ export default [
     give:{gold:1}}
   ],
   people:[
-   {id:'beulah',name:'Beulah Baines',sex:'f',age:58,trade:'tide clerk',
+   {id:'beulah',name:'Beulah Baines',sex:'f',age:58,craft:'tide clerk',
     looks:'high navy collar, brass dividers clipped to her lapel, chalk dust on both cuffs',temper:'stubborn',
     day:[[6,'jetty','reads gauge'],[10,'board-table','sets tables'],[15,'jetty','times flood'],[19,'tide-lamp','trims lamp'],[22,'office','calculates moon']],
     home:'office',
@@ -1161,7 +1161,7 @@ export default [
     give:{wood:2}}
   ],
   people:[
-   {id:'alvin',name:'Alvin Truelove',sex:'m',age:39,trade:'sandbar listener',
+   {id:'alvin',name:'Alvin Truelove',sex:'m',age:39,craft:'sandbar listener',
     looks:'sun-faded linen shirt, bare ankles above rolled wool trousers, cedar whistle on a leather string',temper:'peaceful',
     day:[[6,[0,6.5],'listens to wind'],[11,'bench','carves reeds'],[16,'bar-stones','tunes stakes'],[19,'camp-fire','tends driftwood'],[22,'bench','rests by embers']],
     lines:{
