@@ -4,6 +4,7 @@ import {strips,tube} from './woodlandTrees.js'
 import {moss} from './woodlandWind.js'
 import {field,nearbyGrove} from '../shared/grove.js'
 import {SPAN,rng,plot,talus,fall,breaks,heelDepth,eachShelf,thrown,lies} from '../shared/forestThings.js'
+import {narrows} from '../shared/rockPlanes.js'
 import {bankStone} from './webgpu/landGround.js'
 import {weathered,bankBlocks} from './wildRocks.js'
 import {snowOn} from './seasonView.js'
@@ -189,7 +190,7 @@ function ledgeGeometry(variant){
  return g
 }
 
-export function forestFeatures(stage,chart,quality,stone){
+export function forestFeatures(stage,chart,quality,stone,banks){
  const source=chart.source||chart,country=source.country
  if(!country)return ()=>{}
  const {group,begin,end}=stage.pool()
@@ -207,19 +208,20 @@ export function forestFeatures(stage,chart,quality,stone){
  const roots=group('Rootball mounds',makeRootballGeo(detail*2),barkMat('Rootball earth','mud',[.24,.18,.13],1.3),quality==='low'?80:160,true)
  // The same stone as every other boulder, which grows moss wherever rain can lie.
  const boulders=group('Mossy talus boulders',weathered(519,false,quality==='low'?3:6),stone,quality==='low'?140:300,true)
- const granite=bankStone(stone)
+ const rock=banks.pool(),granite=bankStone(stone)
  snowOn(granite,false,'stone')
- const beds=breaks.map((_,k)=>group('Granite ledges '+k,ledgeGeometry(k),granite,quality==='low'?90:300,true))
+ const beds=breaks.map((_,k)=>rock.group('Granite ledges '+k,ledgeGeometry(k),granite,quality==='low'?90:300,true))
  const stumps=group('Beaver meadow stumps',makeStumpGeo(),barkMat('Gnawed stump','timber',[.55,.45,.32],1.0),quality==='low'?60:120,true)
  const snapped=group('Broken stumps',brokenStump(),bark,96,true)
- const shore=bankBlocks(group,granite)
+ const shore=bankBlocks(rock.group,granite)
 
  const reach=quality==='low'?44:quality==='high'?72:58
  const ledgeReach=quality==='low'?74:quality==='high'?238:148
+ const chipReach=quality==='high'?350:235
  const cache=new Map()
  const plate=new T.Matrix4()
  const obj=new T.Object3D(),axis=new T.Vector3(),quat=new T.Quaternion(),q2=new T.Quaternion()
- let lx=Infinity,lz=Infinity,lastRev=-1,lastStamp=-1
+ let lx=Infinity,ly=Infinity,lz=Infinity,walking=false,lastRev=-1,lastStamp=-1
 
  function placeLog(pool,x0,y0,z0,x1,y1,z1,r,cr,cg,cb){
   const dx=x1-x0,dy=y1-y0,dz=z1-z0,len=Math.sqrt(dx*dx+dy*dy+dz*dz)
@@ -344,10 +346,30 @@ export function forestFeatures(stage,chart,quality,stone){
   return list
  }
 
- function update(camera,excluded,revision){
-  const {x,z}=camera.position
-  if((x-lx)**2+(z-lz)**2<25&&revision===lastRev&&lastStamp===country.stamp)return
-  lx=x;lz=z;lastRev=revision;lastStamp=country.stamp
+ function update(camera,excluded,revision,close){
+  const {x,y,z}=camera.position
+  // From above the crowns the forest floor can go away, but blocks
+  // on either side of the narrows are still visible against water.
+  const visible=close||y<ledgeReach&&!!narrows(x,z,ledgeReach)
+  banks.show(visible)
+  if(!visible)return
+  if((x-lx)**2+(y-ly)**2+(z-lz)**2<25&&walking===close&&revision===lastRev&&lastStamp===country.stamp)return
+  lx=x;ly=y;lz=z;walking=close;lastRev=revision;lastStamp=country.stamp
+  rock.begin()
+  if(close)floorCover(x,z,excluded)
+  eachShelf(chart,x,z,ledgeReach,t=>{
+   if(excluded&&excluded(t))return
+   const c=cos(t.ang),s=sin(t.ang)
+   plate.set(c*t.sx,0,s*t.sz,t.x,t.dip*t.sx,t.sy,0,t.y,-s*t.sx,0,c*t.sz,t.z,0,0,0,1)
+   beds[t.variant](plate)
+  },t=>{
+   // Cull the smallest chips before filling the draw list.
+   if((t.x-x)**2+(t.y-y)**2+(t.z-z)**2>(t.sx*chipReach)**2||excluded&&excluded(t))return
+   shore(t.x,t.y,t.z,t.sx,t.sy,t.sz,t.ang,t.variant)
+  })
+  rock.end()
+ }
+ function floorCover(x,z,excluded){
   begin()
   const r2=reach*reach
   const i0=floor((x-reach)/SPAN),i1=floor((x+reach)/SPAN)
@@ -395,19 +417,6 @@ export function forestFeatures(stage,chart,quality,stone){
     }
    }
   }
-  // Slabs show from a boat well beyond the range of the forest floor.
-  eachShelf(chart,x,z,ledgeReach,t=>{
-   if(excluded&&excluded(t))return
-   const c=cos(t.ang),s=sin(t.ang)
-   plate.set(c*t.sx,0,s*t.sz,t.x,t.dip*t.sx,t.sy,0,t.y,-s*t.sx,0,c*t.sz,t.z,0,0,0,1)
-   beds[t.variant](plate)
-  },t=>{
-   // The skiff sees loose chips. From above, only the blocks need
-   // a silhouette. Cull the small ones before filling the draw list.
-   const d=(t.x-x)**2+(t.z-z)**2+camera.position.y**2
-   if(d>(t.sx*235)**2||excluded&&excluded(t))return
-   shore(t.x,t.y,t.z,t.sx,t.sy,t.sz,t.ang,t.variant)
-  })
   end()
   if(cache.size>360){
    const keep=(reach+40)**2
