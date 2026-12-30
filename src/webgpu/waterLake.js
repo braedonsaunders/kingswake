@@ -584,7 +584,12 @@ export function lakeMaterial(u,quality,cast){
   const fetch=smoothstep(0,3.8,depth).toVar()
   const rough=add(.69,mul(.69,gust.b)).mul(add(.57,mul(.43,fetch))).mul(add(.47,mul(.53,energy))).toVar()
   rough.mulAssign(sub(1,mul(.62,frozen)))
-  const chop=short.textureAt(rest,p,slopeHeight.z,power,gust.r,frozen,inRiver)
+  // Let the wind riffles bend over the same patches as the bed.
+  // Fixed levels keep their phase independent of distance and filter
+  // out the sharp bends which could turn a ripple back on itself.
+  const broad=turbulence.sample(uv.div(256).add(.37)).level(2).toVar()
+  const narrow=turbulence.sample(uv.div(64).add(.11)).level(2).toVar()
+  const chop=short.textureAt(rest,p,slopeHeight.z,power,gust.r,frozen,inRiver,broad.rg,narrow.rg)
   const slope=slopeHeight.xy.add(chop.slope).toVar()
   // Wind can ruffle a short reach even where there is no room for
   // swell. Let a little of the last band break the reflected branches.
@@ -719,7 +724,7 @@ export function lakeMaterial(u,quality,cast){
    If(aloft.greaterThan(0),()=>{
     // Looking down, tea-coloured water over sand, stones and beds of weed,
     // each lost at its own depth.
-    const a=turbulence.sample(uv.div(256).add(.37)).toVar(),b=turbulence.sample(uv.div(64).add(.11)).toVar(),c=turbulence.sample(uv.div(16)).toVar()
+    const a=broad,b=narrow,c=turbulence.sample(uv.div(16)).toVar()
     // The old soundings missed the rivers. Trust the shape of the bed there.
     const under=max(max(0,seen),min(shore.mul(.42),2.8).mul(sub(1,smoothstep(1,1.7,depth)))).add(mul(.9,b.r.sub(.5)).mul(smoothstep(.2,1.5,depth))).toVar()
     under.assign(max(0,under))
