@@ -9,6 +9,8 @@ import {garment,around} from './garment.js'
 import {isArmour,armour} from '../shared/armour.js'
 import {title} from '../shared/kit.js'
 import {asset} from './asset.js'
+import {portrait} from './portrait.js'
+import {lookOf} from '../shared/looks.js'
 import './pack.css'
 
 // How far each is tipped towards whoever is looking.
@@ -17,12 +19,12 @@ const laid={mouldstone:.61,wheelstone:.91,concentrate:.59,gold:.68,rest:.34,fed:
 // one buffer, so its box says nothing about its size. [scale, x, y]
 const framed={bayonet:[4.2,-.72,0],gunparts:[1.39,0,.01],fish:[1.62,0,.02],food:[1.38,0,.3],furs:[1.25,0,.3],grain:[1.38,-.05,.37],tools:[2.6,0,0]}
 export function turntable(){
- const {canvas,scene,paint}=easel(),camera=new T.OrthographicCamera(-1.07,1.07,1.03,-1.03,.05,20)
+ const {canvas,scene,paint,reset}=easel({onPrint:()=>{canvas.style.backgroundImage=''}}),camera=new T.OrthographicCamera(-1.07,1.07,1.03,-1.03,.05,20)
  camera.position.set(0,0,6)
  const turn=new T.Group(),pivot=new T.Group()
  turn.rotation.z=-.58;turn.add(pivot);scene.add(turn)
  const models=new Map()
- let drag=null,angle=.18,who=null,self=null
+ let drag=null,angle=.18,who=null,self=null,card
  const full=new T.OrthographicCamera(-.7,.7,1.001,-1.001,.05,20);full.position.set(0,.12,6);full.lookAt(0,0,0)
  canvas.onpointerdown=e=>{drag=e.clientX;canvas.setPointerCapture(e.pointerId)}
  canvas.onpointermove=e=>{
@@ -35,6 +37,12 @@ export function turntable(){
   // Whoever is carrying all this, with nothing chosen: head to boots, and what is in the hand.
   attach(host,kind,gear,p,first){
    host.classList.toggle('me',kind==='me')
+   // The first draw may still be waiting on the tailor or the GPU. Keep
+   // the same picture as the pack square until the model can turn.
+   const next=kind==='me'?portrait(lookOf(p,first).face):'background:center / 82% auto no-repeat url('+kitImage(kind,gear)+')'
+   if(card!==next){
+    reset();card=next;canvas.style.cssText=next
+   }
    if(kind==='me'){
     if(!who||!same(who,p,first)){who=dressed(p,first);who.group.traverse(o=>{if(o.isMesh)o.frustumCulled=false});who.group.scale.setScalar(1.06);who.group.position.y=-.97}
     self=p;turn.rotation.set(0,0,0);pivot.clear();pivot.add(who.group);host.append(canvas)
@@ -71,6 +79,7 @@ export function turntable(){
    if(!canvas.isConnected)return
    if(self){
     who.update(time,0,0,false,{...self,shown:true},0);who.group.position.y=-.97
+    if(!who.group.children[0].userData.cut)return
     pivot.rotation.y=Math.PI+angle+Math.sin(time*.4)*.16;turn.position.y=0;const fine=Math.min(2,Math.max(1,innerHeight*devicePixelRatio/1000));paint(full,Math.round(400*fine),Math.round(572*fine));return
    }
    pivot.rotation.y=angle+Math.sin(time*.86)*.28
@@ -79,10 +88,11 @@ export function turntable(){
   }
  }
 }
-export const kitIcon=(k,p)=>{
- const key=k==='axe'&&p.gear.axe?'oak':k==='sword'&&p.gear.steel?'steel':k
- return `<img alt="" class="gear-picture" draggable="false" src="${asset(`/art/gear/${key}.webp`)}">`
+function kitImage(k,gear){
+ const key=k==='axe'&&gear.axe?'oak':k==='sword'&&gear.steel?'steel':k
+ return asset(`/art/gear/${key}.webp`)
 }
+export const kitIcon=(k,p)=>`<img alt="" class="gear-picture" draggable="false" src="${kitImage(k,p.gear)}">`
 export function beltSlots(p,edit=false){
  return p.belt.map((k,i)=>{
   const tag=edit?'button':'div'
