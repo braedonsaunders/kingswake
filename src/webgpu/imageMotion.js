@@ -85,7 +85,9 @@ export function trackMotion(graph,renderer,u,clipNow,clipWas,eyeWas,low){
   let n=0,m=0
   for(let i=0;i<pacing;i++){
    const s=strides[i];s.x-=x;s.y-=y;s.z-=z;const far=s.x*s.x+s.y*s.y+s.z*s.z
-   if(far>90*90)continue
+   // A swimmer can still see a ladder and its climber. Do not draw
+   // motion cards for the people walking above the lake or beyond sight.
+   if(u.under.value?far>16*16||s.y+y>1.6:far>90*90)continue
    s.far=far;strideOrder[m++]=s
   }
   pacing=0;strideOrder.length=m

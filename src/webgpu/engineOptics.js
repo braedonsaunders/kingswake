@@ -12,6 +12,8 @@ const HAND=.02
 const sample=(t,q=st)=>t.sample(q).level(0)
 const pixel=t=>vec2(1).div(vec2(textureSize(t)))
 const luma=c=>dot(c,vec3(.2126,.7152,.0722))
+// At ten metres silt has swallowed the contact shadow.
+const contactRange=u=>u.under.greaterThan(.5).select(10,110)
 const peak=c=>max(c.x,max(c.y,c.z))
 const dither=(q,frame)=>fract(fract(dot(q.add(frame.mul(5.588238)),vec2(.06711056,.00583715))).mul(52.9829189))
 const halton=(i,b)=>{let f=1,r=0;while(i>0){f/=b;r+=f*(i%b);i=Math.floor(i/b)}return r}
@@ -37,7 +39,8 @@ function contact(t,u,high,st,point){
  const extent=reach.mul(min(1,max(reach.x,reach.y).reciprocal().mul(.24)))
  const turn=dither(point,u.frame),push=fract(turn.mul(7.77).add(.37))
  const open=float(0).toVar()
- If(z.lessThanEqual(110),()=>{
+ const end=contactRange(u)
+ If(z.lessThanEqual(end),()=>{
   Loop(slices,({i})=>{
    const a=float(i).add(turn).mul(Math.PI/slices),d=vec2(cos(a),sin(a)),dir=vec3(d,0)
    const ortho=dir.sub(v.mul(dot(dir,v))),axis=normalize(cross(ortho,v)),proj=n.sub(axis.mul(dot(n,axis)))
@@ -59,7 +62,7 @@ function contact(t,u,high,st,point){
   })
  })
  const cover=pow(clamp(open.div(slices),0,1),1.35)
- return vec4(mix(cover.sub(ground.mul(.92,cover,cover,cover.oneMinus())),1,smoothstep(60,110,z)))
+ return vec4(mix(cover.sub(ground.mul(.92,cover,cover,cover.oneMinus())),1,smoothstep(end.mul(60/110),end,z)))
 }
 
 function soften(lin,source,st){
@@ -78,7 +81,7 @@ function eye(q,z,u){
 }
 function combine(image,lin,shade,z,raw,u,air,quality,motion,meter,st,point,size){
  const seen=sample(image,st),c=seen.rgb.toVar(),px=pixel(lin)
- if(shade)If(z.lessThan(110).and(raw.lessThan(1)),()=>{
+ if(shade)If(z.lessThan(contactRange(u)).and(raw.lessThan(1)),()=>{
   const grid=st.div(px).sub(.5),f=fract(grid),base=floor(grid).add(.5).mul(px)
   const sum=float(0).toVar(),n=float(0).toVar()
   for(let j=0;j<4;j++){
@@ -540,9 +543,10 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
   const focus=develop.lens
   if(!low&&focus?.k>0)u.lens.value.set(focus.from,focus.to,size.y*.0135*focus.k,focus.k)
   else u.lens.value.w=0
+  u.under.value=under
   track(camera.position,gone,hold)
   previous.copy(camera.position)
-  u.under.value=under;u.day.value=weather.day?.value??1;u.dusk.value=weather.dusk?.value??0
+  u.day.value=weather.day?.value??1;u.dusk.value=weather.dusk?.value??0
   u.owl.value=weather.owl?.value??0;u.dt.value=Math.min(.1,dt);u.frame.value=turn
   u.oldJitter.value.set(u.jitter.value.x/w,u.jitter.value.y/h)
   turn=(turn+1)%Math.min(48,Math.ceil(8/(scale*scale)))
