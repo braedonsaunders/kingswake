@@ -119,6 +119,10 @@ export function livingBatches(scene,renderer,book){
    actors[off+42]+=book.now.value*a[k+3]
    if(mode<=1){
     copy(actors,off+72,a,k+8,7)
+    if(mode===0&&who.seen?.walk){
+     const t=who.phase*6.283185
+     actors[off+95]=.74*(.82*Math.cos(t)+.36*Math.sin(t))
+    }
     if(mode===1){
      const {caps,lifts}=opts.head,hat=a[k+14]-1
      lifts[a[k+13]].toArray(actors,off+88)
@@ -146,6 +150,7 @@ export function livingBatches(scene,renderer,book){
    if(mode===4){
     const u=o.material.userData.uniforms,s=skeleton.bones[20]?.scale
     if(s)for(let j=0;j<3;j++)actors[off+92+j]=Math.min(1,Math.max(0,s.getComponent(j)-1))
+    actors[off+95]=o.userData.hem||0
     u.grinAt.value.toArray(actors,off+100)
     // Close figures have no grip matrix. Its first row holds the two
     // eye centres reflected about the nose, measured on this head.

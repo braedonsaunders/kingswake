@@ -43,7 +43,9 @@ function shade(from,u){
 export function makeFolk(kit,list){
  const all=list.map((o,i)=>{
   const as=present(o.as,women.has(o.as)),{group,update,grasp,speak}=makePerson(o.kind||'settler',as,false,o.carries)
-  const scale=o.size||(women.has(o.as)?.95:1)
+  let seed=31
+  for(const c of kit.site.id+o.id)seed=Math.imul(seed,31)+c.charCodeAt(0)>>>0
+  const scale=o.size||(women.has(o.as)?.95:1)*(o.person?.day?.length?.939+(seed%123)*.001:1)
   const rounds=!o.fixed&&!o.ghost&&o.boat===undefined&&hasRound(kit.site,o.id)
   kit.root.add(group)
   group.visible=false;group.matrixWorldAutoUpdate=false;group.children[0].castShadow=false
@@ -69,7 +71,7 @@ export function makeFolk(kit,list){
   if(o.wears){const m=o.wears;b.chest.add(m)}
   if(o.tool)given(group,o.tool)
   if(o.slate){b.slate=slate(o.slate);b.slate.rotation.x=.2;b.chest.add(b.slate)}
-  const q={o,veil,hat,key:kit.site.id+'.'+o.id,rounds,scale,yaw:(o.a||0)+PI,called:0,still:!rounds&&!!o.pose,speak,group,update,grasp,body,b,last:-1,ghost:o.ghost,hit:-9,voice:(women.has(o.as)?3:0)+i%3,at(){const p=kit.toWorld(group.position.x,group.position.z);group.getWorldPosition(spot);p.y=spot.y;return p},
+  const q={o,veil,hat,person:{id:1+seed%211,paces:!!(rounds||o.walk)},key:kit.site.id+'.'+o.id,rounds,scale,yaw:(o.a||0)+PI,called:0,still:!rounds&&!!o.pose,speak,group,update,grasp,body,b,last:-1,ghost:o.ghost,hit:-9,voice:(women.has(o.as)?3:0)+i%3,at(){const p=kit.toWorld(group.position.x,group.position.z);group.getWorldPosition(spot);p.y=spot.y;return p},
    strike(t,wound){q.hit=t;q.wound=wound},
    // Whoever has an instrument, or an oar, or a sleep to finish, only nods.
    free:rounds?(o.holds?.length?1:2):!o.pose||o.pose==='stand'?2:['sit','lean','clap','sing','dance'].includes(o.pose)&&!o.holds?.length?1:0,
@@ -108,21 +110,20 @@ export function makeFolk(kit,list){
     }
     q.hat?.update(o.indoors||o.sits||o.pose==='sit'||o.pose==='sup'||o.pose==='sleep',g.weather?.rain)
     const wound=g.w?.province?.casualties?.[q.key]?.wound
-    const k=time+i*2.7
+    const k=time+(o.pose==='chat'?0:q.person.id*.37)
     const want=(o.a||0)+PI
-    if(q.rounds){
+    if(q.rounds||o.walk){
      if(fresh||!dt)q.yaw=want
      else{const dy=atan2(sin(want-q.yaw),cos(want-q.yaw));q.yaw+=dy*(1-exp(-dt*(o.speed>.05?9:7)))}
      group.rotation.y=q.yaw
     }else group.rotation.y=want
     const pace=q.rounds?walkParam((o.speed||0)/q.scale):(o.speed||0)
-    q.update(k,pace,0,false,o.actor||{id:i+31},t)
+    q.update(time+q.person.id*.37,pace,0,false,o.actor||q.person,t)
     if(wound){
      q.hit=t-(time-wound.time);q.wound=wound
      if(o.speed&&wound.part==='leg'&&time-wound.time<9)b.hips.position.y-=.08*max(0,sin((time-wound.time)*6))
     }
     const talk=o.pose==='chat'||g.w?.province?.justice?.stops?.[q.key]?.until>time
-    if(!q.rounds)group.rotation.y=want
     q.talk=talk
     if(!o.pose){
      if(!(o.speed>.05)){

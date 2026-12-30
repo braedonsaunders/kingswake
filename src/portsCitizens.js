@@ -275,7 +275,7 @@ export function actor(site,i,palette,successor=0){
  const day=path?rounds(d):null
  const k=i-d.npc.length,habit=errand(group)
  group.scale.setScalar(profile.size)
- const data={id:i+1}
+ const data={id:i+1,paces:!stall}
  const terrain={height:d.level}
  let heard=0,toward=0,held=null,seenAt=0,regard=null,parts=null,waved=''
  let fear=0,bearing=0,startled=-10,busy=0,doing='',side=1,blow=null,sore=-99
