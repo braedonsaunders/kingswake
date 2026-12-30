@@ -68,12 +68,14 @@ import {makeCrowd} from './crowd.js'
 import {makeHulls} from './hulls.js'
 const floating=new Vector3()
 const minutes=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0')
+export function survey(p){
+ const port=p?.ship?.port&&knownPorts.find(o=>o.id===p.ship.port)
+ return loadAtlas(p?.travel?.x??port?.landX,p?.travel?.z??port?.landZ)
+}
 export async function crossing(g,view,api){
  const {mode,send,note,resume,dialog,write,stock}=api
  const targetPoint=new Vector3()
- const port0=g.p?.ship?.port&&knownPorts.find(p=>p.id===g.p.ship.port)
- const startX=g.p?.travel?.x??port0?.landX??-22152,startZ=g.p?.travel?.z??port0?.landZ??-445
- const start=performance.now(),atlasP=loadAtlas(startX,startZ)
+ const start=performance.now(),atlasP=survey(g.p)
  dressFigures(view.renderer);loadProps(view.renderer);loadSurfaces(view.renderer);loadPlants(view.renderer)
  const chart=realmLand(await atlasP,g.earth)
  performance.measure('ship.atlas',{start})

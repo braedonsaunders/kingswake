@@ -1557,6 +1557,7 @@ async function start(){
  const why=obstacle()
  if(why)return unavailable(why)
  const socket=ws=new WebSocket(lakeAt)
+ import('./crossing.js').catch(()=>{})
  let newcomer=false
  socket.onopen=()=>send('join',{v:5})
  const progress=text=>$('loadtext').textContent=text
@@ -1600,7 +1601,10 @@ async function start(){
    g.w=m.w;retire(g.w.province?.wayGone||[]);g.players=m.players;g.p={...m.players.find(p=>p.id===m.id),...m.lore};initKit(g.p);hydratePlayerJobs(g.p.jobs);localStorage.kwName=g.p.name
    g.hearths=m.hearths||{}
    g.company.recall(m.said)
-   await warmStone()
+   // Start the survey at the saved position while the device opens.
+   // Both imports and the atlas are shared with charted(), which handles errors.
+   import('./crossing.js').then(m=>m.survey(g.p)).catch(()=>{})
+   const stone=warmStone()
    try{view=await viewport(g,graphicsLost)}catch(e){
     if(g.graphicsLost)return
     if(!(e instanceof NoWebGPU))throw e
@@ -1608,6 +1612,7 @@ async function start(){
     return unavailable(e.message)
    }
    if(g.graphicsLost)return
+   await stone
    view.drawn=settings.quality
    told()
    for(const update of pending)await onmessage(update)
