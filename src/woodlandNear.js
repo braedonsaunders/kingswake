@@ -181,7 +181,9 @@ export function nearTrees(root,chart,map,clock,quality,reach,stage){
  // next before it is swapped for it, so none of these edges can be seen.
  const close=low?15:high?32:25,clearing=low?34:high?60:50,copse=low?11:high?20:16
  const models=treeModels(map,clock,group,reach,wide.group,{close,clearing}),young=saplings(map,clock,group,{out:copse,close:high?11:8})
- const rings=ringMap(),showLog=timber(group,models,chart,rings),cuts=axeCuts(root,models.sections,rings.map,quality!=='low')
+ const rings=ringMap(),showLog=timber(group,models,chart,rings)
+ const notches=new T.Group(),cuts=axeCuts(notches,models.sections,rings.map,!low)
+ root.add(notches)
  const stone=rockMaterial()
  const flakes=quarry(group,chart,stone)
  // Six stones, each as fine as it is near.
@@ -199,7 +201,7 @@ export function nearTrees(root,chart,map,clock,quality,reach,stage){
  }
  const distant=stones(1).map(g=>group('Erratics',g,stone,400))
  const temp=new T.Object3D()
- let cx=Infinity,cz=Infinity,last='',moving=false
+ let cx=Infinity,cz=Infinity,last='',moving=false,first=true
  // A standing tree only moves when the ground underneath it changes.
  let ox=Infinity,oz=Infinity,seenAt='',stamp=0
  const pose=n=>{if(!n.pose){temp.position.set(n.x,n.y,n.z);temp.rotation.set(0,n.angle,0);temp.scale.setScalar(n.s);temp.updateMatrix();n.pose=temp.matrix.clone();n.poseY=n.y}else if(n.poseY!==n.y)n.pose.elements[13]=n.poseY=n.y;return n.pose}
@@ -251,6 +253,14 @@ export function nearTrees(root,chart,map,clock,quality,reach,stage){
   moving=false
   leaves.twigs.length=0
   begin();cuts.begin();floor.begin()
+  if(first){
+   // The first swing hides the staged trunk immediately. Prepare
+   // both barks and the cut faces with empty draws during loading.
+   // The next update retires these just like any other closed cut.
+   for(const form of [0,1])cuts.show({id:Symbol(),form,s:1,pose:temp.matrix,cut:0,tone:1},1)
+   for(const m of notches.children)m.geometry.setDrawRange(0,0)
+   first=false;moving=true
+  }
   for(const tile of stands.cache.values()){
    if(!tile.nodes||abs(tile.x-x)>tile.span*.5+bank||abs(tile.z-z)>tile.span*.5+bank)continue
    for(const n of tile.nodes){

@@ -101,7 +101,7 @@ function ring(root,span,radius,create,patches){
  return {scan,fill,grow,cache,pending,sync,dispose,get revision(){return revision}}
 }
 
-export function woodland(scene,chart,quality='balanced',renderer){
+export function woodland(scene,chart,quality='balanced',renderer,water){
  const gpu=sceneStage(scene,renderer),stage=grove(gpu,quality),patches=cards(gpu,18432)
  const root=new T.Group()
  root.name='Nipissing • mixed forest'
@@ -127,7 +127,7 @@ export function woodland(scene,chart,quality='balanced',renderer){
  const scrub=scrubland(root,chart,quality,plants.band,above.parts,gpu)
  const ground=ring(low,plants.span,plants.reach,plants.seed,patches)
  const brush=ring(low,60,plants.band,plants.thickets,patches),sward=ring(low,plants.wide,plants.out,plants.meadow,patches)
- const scatter=chips(stage,chart,quality,near.stone,clock)
+ const scatter=chips(stage,chart,quality,near.stone,clock,water)
  const features=forestFeatures(stage,chart,quality,near.stone)
  const ridge=ring(root,forest.farSpan,forest.far,forest.skyline,patches)
  const stands=ring(pictures,forest.midSpan,forest.range,forest.woodlot,patches)
