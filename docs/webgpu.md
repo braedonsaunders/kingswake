@@ -1,0 +1,184 @@
+# Moving to WebGPU
+
+Plan, 29 December 2026. Base commit 5de39cef. Nothing here has started.
+
+Kingswake moves to WebGPU completely. There is no WebGL fallback. The game must first look the same and run faster. Then it gets the graphics that WebGL could not carry.
+
+## What was measured
+
+Mac Studio M5 Max, High, headless Chrome 159, dev build. Use these to compare, not as real frame rates.
+
+| | West Reach, noon | Deep forest |
+| --- | ---: | ---: |
+| GPU, 1440 × 900 | 11.2 ms | 14.0 ms |
+| GPU, 3840 × 2160 | 17.0 ms | 19.1 ms |
+| Draw calls | 400 to 640 | 420 to 480 |
+| Triangles | 1.3 to 2.7 M | 2.2 to 2.3 M |
+| Shader programs | 196 | 114 |
+
+A CPU profile of West Reach shows where the main thread goes:
+
+| Work | ms per frame |
+| --- | ---: |
+| three.js walking the scene, matrices, uniforms, draws | 5.4 |
+| `coast` | 1.2 |
+| `towns` | 1.2 |
+| `forests` | 0.4, worst 3.8 |
+| Everything else in the game, each | 0.3 or less |
+
+So the largest JavaScript cost is handling objects one at a time. A plain swap of renderers makes that worse: on a synthetic scene, three's WebGPU renderer took 2 to 2.6 times the CPU of its WebGL one for separate meshes, the same for bundled static ones, and next to nothing for instanced ones.
+
+JavaScript download: 7.3 MB, 2.9 MB gzipped. JS heap in the opening scene on the dev build: 1.5 GB.
+
+## Targets
+
+Goals, not predictions. Measured in a visible window on the Mac Studio at High, with the camera moving.
+
+| | Now | At the switch | After the new graphics |
+| --- | ---: | ---: | ---: |
+| Main thread spent on drawing, town | 5.4 ms | 1.5 ms | 1.5 ms |
+| GPU at 4K, town and forest | 17 to 19 ms | 10 ms | 14 ms |
+| Draws encoded by JavaScript | 400 to 640 | 150 | 150 |
+| Pipelines | 196 | 50 | 60 |
+| JavaScript, gzipped | 2.9 MB | 2.0 MB | 2.0 MB |
+| JS heap | 1.5 GB | 600 MB | 600 MB |
+| Frames over 25 ms on foot, riding, flying | to be measured | 0 in 60 s | 0 in 60 s |
+
+A small Intel PC also gets a baseline and a target before stage 2, so that this does not become a game for one Mac.
+
+## Architecture
+
+**three.js stays as the authoring layer. It stops being the drawing loop.** 249 files build meshes with it, and that code is good. What changes is what happens to a mesh after it is made.
+
+1. **GPU scene.** `stage.add(object, kind)` copies geometry into shared vertex and index buffers and its transform into one storage buffer. Kinds: `still`, `moves`, `skinned`, `blend`. After that JavaScript only writes transforms that changed.
+2. **GPU culling.** A compute pass tests every instance and cluster against the view and against last frame's depth pyramid, picks its level of detail and writes the indirect draws. A second pass catches what has just come into view. Shadows use the same path.
+3. **Material table.** Parameters live in a storage buffer and textures in arrays by size, so hundreds of materials share a few pipelines. WebGPU has no bindless textures.
+4. **One shading language.** All shading is TSL. Hot compute kernels may be WGSL through `wgslFn`. No GLSL is left.
+5. **Frame graph.** Each pass declares what it reads and writes. The graph owns the targets, reuses memory, times every pass and fails a test when a pass goes over budget.
+6. **Forward+ with a thin G-buffer.** Clustered lights, and normal, roughness and motion beside the colour, for reflections, bounced light and the temporal resolve.
+7. **Work off the main thread.** Coast, town and forest building goes to workers and comes back as buffers ready to upload. CPU copies are let go after the upload.
+8. **No stalls.** Pipelines are compiled asynchronously and warmed behind the loading screen, as `src/late.js` does now.
+
+Chrome on the Mac Studio offers timestamp queries, subgroups, 16-bit floats, primitive index and indirect first instance without flags. Only core WebGPU may be required. Everything else has to be optional. The adapter allows ten storage buffers per shader stage and the guaranteed number is eight: design for eight.
+
+**Tried on the side, never on the critical path:** a visibility buffer, and cluster levels of detail for terrain and buildings. Either is adopted only if it beats the finished baseline in the same scene.
+
+WebGPU needs a secure page. HTTPS and localhost work. Plain `http://` to a LAN address will not.
+
+## Work that comes first
+
+These jobs change `src/` files that the helpers will own, so they land on `main` before stage 1 freezes the drawing code. Each is tested and released on its own.
+
+### Two people on one lake
+In this order. Found in a two-player playtest on 29 December.
+1. **Solid things.** A player can walk into the wall of the Harrow Post & Store at Harrow Cove and not get out. The bandstand there and the tents at The Last Raft can be walked through.
+2. **Side quests and founding milestones shared with a nearby clan.** One person accepts, the other gets a card and joins with one press. Joining replays the friend's steps only when both are on the same path, and each still meets their own requirements, pays their own costs and gets their own reward.
+3. **Crowns** go in and out of a shared store, like any other goods.
+4. **Helm, sail and crew badges** come from the ship's real state.
+5. **Carriage passengers** see the speed and "Get off", and can take the reins when the driver leaves. The camera stays out of signs.
+6. **Text that overlaps** in a fight and when somebody is down, and a clan invitation that is seen when it arrives. It must not be possible to accept one by accident, since a clan shares property.
+7. **Credit shared** for discoveries, animals and pirates. A wounded deer runs.
+8. **The same moment for both:** shouts, thunder, and where people in a group stand.
+
+### Roads and small places
+- A reason to ride a road twice, such as carrying flour.
+- People at the small stops that have nobody.
+- Boulders come through the firebox at the Bear Landing Griddle.
+- Check that the livery keeper sells horses again after giving advice.
+- Look inside the village buildings, and fix props that are out of place.
+- A heavier load test, and the two outdated tests. `play.mjs` is one.
+
+### The look pass
+Today's renderer, a few days before the reference views are recorded, so that the better picture is the one that gets matched.
+- Deeper shade by day. `src/optics.js` lifts dark parts, which flattens the woods.
+- Calmer, more varied greens.
+- Contact shadows under people, props and undergrowth.
+- Haze over distance at midday, and cloud shadows that can be seen crossing the land.
+- It may cost at most 1 ms of GPU time at 4K.
+
+Faces, relief in stone and bark, wear and dirt, and local reflections wait for stage 3.
+
+## Stages
+
+### 0. Foundation. Orchestrator alone
+- Needs the work above to be on `main`, and `tests/play.mjs` to pass. It fails at the shipyard, since N now opens the ship list when the ship is elsewhere.
+- Record 24 reference views from today's game: towns, forest, lake, cave, ship, interiors, faces, night, fog, winter, under water. Record moving frame times in eight trips with `tools/frames.mjs`.
+- Boot three's WebGPU renderer, the frame graph and pass timers. Write the light contract and three example materials.
+- Build the forest twice through the GPU scene, with and without clusters. The faster one is the design.
+- **Done when** the forest runs through GPU culling and the contracts are written down.
+
+### 1. The same picture. Six helpers
+Every shader moves to TSL under the ownership below. No redesign and no new effects.
+- **Done when** all 24 views match by number and by eye, there are no validation errors, and `play.mjs` passes.
+
+### 2. GPU-driven. Six helpers
+| Helper | Work |
+| --- | --- |
+| Scene | Buffers, two-pass culling, indirect draws, picking and removal |
+| Materials | Material table, texture arrays, fewer pipelines, warm-up |
+| Crowds | Compute skinning for people, animals and birds, animation in buffers |
+| Green | Trees, grass and undergrowth placed and culled on the GPU |
+| Shadows | Cached cascades that redraw only what moved |
+| Diet | Coast, towns and forests in workers, heap, bundle size |
+
+- **Done when** the "at the switch" targets are met.
+- **Then the switch.** WebGL code is deleted, a browser without WebGPU gets a plain message, and the version goes to the Mac and to Kubernetes.
+
+### 3. The new picture. Six helpers, one feature at a time onto `main`
+In this order. Each has a GPU budget at 4K and a setting to lower it.
+
+| Feature | Budget | What the player sees |
+| --- | ---: | --- |
+| The lake | 2.0 ms | Wind-driven waves in several scales, wakes that cross, foam that stays, water that breaks on the real shore. The hull rides the same low-frequency waves as now, so sailing does not change. |
+| Bounced light | 2.5 ms | Sun off a street warms a wall. A fire fills a room. Follows doors, digging and building. |
+| Lamps | 1.0 ms | Hundreds of real lights at night, the nearest few with shadows |
+| Air | 1.0 ms | One volume for fog, smoke, lantern glow and shafts of sun |
+| People | 0.8 ms | Skin, eyes and hair, better faces and hands. The weakest part of the picture today. |
+| Forest and effects | 1.5 ms | Real trees further out, denser floor, spray, embers, snow, debris |
+| Resolve and screen | saves time | Better upscaling, and HDR on screens that have it |
+
+The budgets add up to 8.8 ms and the targets leave 4 ms. Better upscaling, half-resolution passes and sharing between them have to find the rest. A feature that does not fit waits.
+
+### 4. Finish
+Long sessions with several players, memory over two hours, Chrome, Safari and Firefox, the small Intel PC, documentation.
+
+## Ownership in stage 1
+
+A file has one owner. Anyone who needs a change elsewhere asks its owner.
+
+```owners
+light: light lampfield flames props panelKit panelWork frontier roomBuild buildGhost beacons materials surfaces masonry furnishings glazing caves/*
+image: optics easel viewport gpu late swimHands ownSleeves mirror* hands hold carried shotView firearms anglingArt echo* chaudiere
+water: highseas* atmosphere* ice iceRafts iceHulls stillwater submerged splashes quayLake dives trails vapour reek whitewater cloudShade
+land: woodland* wildPlants wildRocks wildStone wildfowl herbs earth coast backwoods seasonView snowTracks rideDust undergrowth foliage roads overhead trodden dragonflies
+living: people* throng folk cloth cat cats penBirds dealers tailor* wardrobe youngsters visages livestock beasts dog gulls heads
+places: ports* shipwright steamer steamship* traffic floatplane balloon* camps site* settle/* navy* wayMarks races quayTrades curios
+```
+
+`light` publishes the shared light nodes first, since the other five need them.
+
+## How the helpers work
+
+- Codex `gpt-6.3-astra`, as bb threads under the orchestrator. At most six at once, each in its own worktree from the `webgpu` branch.
+- Each gets this file, its owned files, its contract, its reference views and its budget.
+- Code first. One build and one look at the picture for each piece of work. No full test suites and no CI. After three failed attempts at the same thing, stop and report.
+- Two browsers at a time on the Mac. Timings run alone, by the orchestrator. The live game on 4179 is never touched.
+- A report has before and after pictures, pass times and what is not finished.
+- The orchestrator reviews every diff and every picture, merges one at a time, runs the full suite in parallel parts and `play.mjs`, and measures the frame. A merge that costs time or looks worse goes back.
+
+`main` stays playable on WebGL until the switch. While stages 1 and 2 run, nobody else changes `src/` drawing code. Server and `shared/` work can go on.
+
+## Risks
+
+| Risk | Answer |
+| --- | --- |
+| The shared light patch in `src/light.js` touches nearly every material | It goes first, with one owner |
+| three's WebGPU renderer changes between releases | Stay on 0.188 until the switch |
+| three is slow with many separate meshes | They go through the GPU scene. A test caps the draw count. |
+| It looks nearly right everywhere | Fixed reference views, compared by number and by eye |
+| Fast on this Mac only | The Intel PC is measured at every stage |
+| A player's browser has no WebGPU | Check everybody who plays before the switch |
+
+## Releases
+
+`zsh tools/release.sh <commit>` tests a commit, pushes it to `main` and puts it on the Mac when nobody is playing. The push releases to Kubernetes, which waits for an empty lake in the same way. The orchestrator runs it. Helpers do not.
