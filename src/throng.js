@@ -19,7 +19,9 @@ import {headSheet,askHeads,headsReady,crowdHeads} from './heads.js'
 import {makePerson} from './people.js'
 import {acts,errand,violin} from './errands.js'
 import {present,dyed} from './figures.js'
-import {packed,complete} from './wardrobe.js'
+import {companyAt} from '../shared/wayfarers.js'
+import {streetRandom} from '../shared/streets.js'
+import {packed,complete,outfit} from './wardrobe.js'
 import {lightData} from './webgpu/lightField.js'
 import {warmHat,hatFor,hatWeather,rack,capAll,capNo,crownOf,setOf,wearHat} from './hats.js'
 import {single,has} from './props.js'
@@ -45,7 +47,7 @@ const walks=['walk','crate','cradle','shoulder','sling','pail','barrow','haul','
  chop:[1.55,20],hammer:[.92,20],hoe:[1.6,15],dig:[2.3,17],saw:[2.417,18],sow:[1.4,16],reap:[2.1,16],stir:[2.513,13],sit:[6,7],sweep:[2.167,14],heave:[2.2,14],clap:[1.366,18],cheer:[4.12,14],dance:[4.654,15],lute:[3.4,17],swim:[1.6,14],wave:[1.963,14],lean:[6,7],angle:[5.15,9],
  row:[2.7,12],paddle:[1.68,14],paddler:[1.68,14],peg:[5.2,11],steer:[4.189,8],dangle:[5.15,8],ahoy:[1.963,14],
  surrender:[3.6,14],crouch:[3.2,12],huddle:[3.2,12],shout:[2.6,16],
- fiddle:[3.2,20],wheel:[4.189,8],dine:[6,11],bear:[5.6,7],bring:[5.6,7],lug:[5.6,7],sup:[7.2,10]}
+ fiddle:[3.2,20],wheel:[4.189,8],dine:[6,11],bear:[5.6,7],bring:[5.6,7],lug:[5.6,7],sup:[7.2,10],skip:[.64,25],toss:[3,12]}
 export const clips={}
 let rows=0
 for(const n of walks){clips[n]={row:rows,frames:20,secs:turn,walk:true};rows+=20}
@@ -79,7 +81,7 @@ const mugs=new Set(['tankard','mug'])
 const full=new Set(['caulk','barrow','haul','row','paddle','paddler','steer','wheel','fiddle','lute','saw','dine'])
 const carry=(clip,prop)=>!prop?clip:prop==='lamppole'&&(clip==='walk'||standing.has(clip))?'staff':prop==='pick'&&clip==='dig'?'chop':mugs.has(prop)&&standing.has(clip)?'sup':snug.has(prop)?clip==='crate'?'cradle':standing.has(clip)?'bring':clip:broad.has(prop)?standing.has(clip)?'bear':clip:long.has(prop)&&standing.has(clip)?'lug':clip
 // These begin when they begin; the rest go round and round.
-const apart=new Set(['caulk','kindle','chat','hear','knock','lift'])
+const apart=new Set(['skip','toss','caulk','kindle','chat','hear','knock','lift'])
 const open=new Set(['wave','ahoy','clap','sling','surrender'])
 function fingers(man,name,prop){
  const box=name==='crate'||name==='bear'||name==='lift',basket=name==='cradle'||name==='bring'
@@ -487,6 +489,25 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    if(dd){if(i<u.dynMin)u.dynMin=i;if(i>u.dynMax)u.dynMax=i}
   }
  }
+ // The circus road runs miles from the town squares. The two children
+ // who keep up with the last wagon are travelling with the company.
+ let followers,lastShow=-Infinity
+ function follow(time,eye){
+  if(!followers&&Math.abs(time-lastShow)<.6)return
+  const hour=((time-180)%2400+2400)%2400,o=hour<1050&&companyAt('circus',{time})
+  if(!o||hypot(eye.x-o.x,eye.z-o.z)>105){
+   if(followers)for(const q of followers)q.leave()
+   followers=null;lastShow=time
+   return
+  }
+  followers??=['lad','lass'].map((as,i)=>add({as,size:.71-i*.065,look:outfit(as,streetRandom(701+i))}))
+  for(const [i,q] of followers.entries()){
+   const wagon=o.part(-2.58-i*.2),s=sin(wagon.yaw),c=cos(wagon.yaw)
+   const side=-1.36+.24*sin(time*1.6+i),x=wagon.x+side*c,z=wagon.z+side*s
+   const stopped=!o.v,clip=stopped?sin(time*1.2+i)>.59?'clap':'gaze':o.v>1.6?'run':'walk'
+   q.put(x,wagon.y+.036,z,stopped?atan2(x-o.x,z-o.z):-wagon.yaw,clip,stopped?time:o.phase/q.size)
+  }
+ }
  function update(dt,camera,t,origin=null,casualties){
   // A little writing down every frame until everybody asked for is known.
   if((baking||desk.length)&&(update.hurry||!update.defer)){
@@ -507,6 +528,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   root.updateMatrixWorld();camera.updateMatrixWorld?.()
   frustum.setFromProjectionMatrix(clash.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(root.matrixWorld))
   spot.setFromMatrixPosition(camera.matrixWorld);root.worldToLocal(spot);const ex=spot.x,ey=spot.y,ez=spot.z
+  follow(t,spot)
   if(epoch===null||Math.abs(t-epoch)>3600){epoch=floor(t);prevCt=t-epoch}
   previousClock.value=prevCt
   const ct=crowdClock.value=t-epoch,dCt=ct-prevCt;prevCt=ct
