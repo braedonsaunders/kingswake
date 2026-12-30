@@ -29,7 +29,7 @@ export default {
   {id:'woods',kind:'lantern',at:at(37,-3.79,1.37),lit:true}
  ],
  things:[
-  {id:'rations',kind:'chest',at:at(25,-3.8,10),label:'Open the biscuit tin',text:'Ship’s biscuit, lamp oil and two rather oily bandages.',give:{food:8,oil:1,dressing:2},once:'player'},
-  {id:'pay',kind:'chest',at:at(31,-3.8,-9),label:'Lift the false bottom',text:'The pay for six crews. All six signed with the same thumb.',give:{gold:36,ore:5,powder:3},once:'cycle'}
+  {id:'rations',kind:'chest',at:at(25,-3.8,10),yaw:Math.atan2(dz,-dx),label:'Open the biscuit tin',text:'Ship’s biscuit, lamp oil and two rather oily bandages.',give:{food:8,oil:1,dressing:2},once:'player'},
+  {id:'pay',kind:'chest',at:at(31,-3.8,-9),yaw:Math.atan2(-dz,dx),label:'Lift the false bottom',text:'The pay for six crews. All six signed with the same thumb.',give:{gold:36,ore:5,powder:3},once:'cycle'}
  ]
 }

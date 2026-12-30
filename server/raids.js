@@ -45,7 +45,10 @@ function choose(world,c){
  for(const f of companies){
   const id=f.id,s=w.factions[id],r=council(w,h,id),grudge=r?.grudge||0
   if(s.gone||s.beaten||r?.ally||r?.truce>w.time||s.men<2||s.stores<3||d.raid?.over&&(id==='grubb'||!grudge))continue
-  const score=id==='grubb'&&d.raid?.won>=beaten?300:grudge*20+(id==='grubb'&&!d.raid?.n?12:0)+(r?.step||0)*16+
+  // A crew looking for its missing wages gets the next boat before
+  // a company returning for another try, even after a long siege.
+  const debt=grudge?100+grudge*20:0
+  const score=id==='grubb'&&d.raid?.won>=beaten?400:debt+(id==='grubb'&&!d.raid?.n?12:0)+(r?.step||0)*16+
    (id===local&&(rich||!manned(c).length)?6:0)+(id==='grubb'?1:0)
   if(score<=best)continue
   best=score
@@ -112,7 +115,8 @@ function warn(world,c,plan){
   plan.friend=ally.id
   plan.doubt=!r.failed&&(r.mood<40||w.factions[ally.id].stores<8||between(w,ally.id,plan.id).truce>now)
  }
- h.warning={...plan,at:d.raidAt}
+ const cause=plan.grudge&&council(w,h,plan.id)?.cause
+ h.warning={...plan,at:d.raidAt,...cause?{cause}:{}}
  d.soon=1;event(world,c,'soon',{faction:plan.id,stage:plan.stage,first:plan.first,side:plan.side,tactic:plan.tactic})
 }
 export function parley(world,p,c,a){
@@ -168,7 +172,11 @@ export function expect(world,c){
   const plan=choose(world,c)
   if(!plan){d.raidAt=now+120;return false}
   if(far>within*1.6)return false
-  d.raidAt=max(now+35,d.raidAt)
+  // A raid coming due overnight or during a trade still needs time
+  // for somebody to walk to the board and send an answer.
+  d.raidAt=max(now+150,d.raidAt)
+  // Do not promise a boat at supper if it cannot sail until morning.
+  if(span(d.raidAt)>until)d.raidAt=now+DAY-s+from
   warn(world,c,plan)
  }
  // Honour a pending first letter from a lake saved before the longer notice.
