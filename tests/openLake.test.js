@@ -5,7 +5,8 @@ import {loadAtlas} from '../server/atlas.js'
 import {World} from '../server/world.js'
 import {siteById,siteFloor,toWorld,floatPose,floatHeightAt} from '../shared/sites.js'
 import {personAt,settlePeople,seatSite} from '../shared/settle/kit.js'
-import {realmLand,nearbyGround,walkable} from '../shared/lakeside.js'
+import {realmLand,nearbyGround,walkable,stride} from '../shared/lakeside.js'
+import {bridgeClock} from '../shared/bridgePlan.js'
 import {floats,landing} from '../shared/skiffs.js'
 import {reserveAt} from '../shared/reserves.js'
 import {seaPosts} from '../shared/rovers.js'
@@ -65,6 +66,15 @@ test('Floating decks heave and tilt with real waves and server/client height mat
   }
   const span=Math.max(...ys)-Math.min(...ys)
   assert.ok(span>.02,`${id} visibly heaves on real waves (span=${span.toFixed(3)} m)`)
+  // Standing still on deck with province clock bound via bridgeClock tracks real wave heave!
+  const fakeW={time:12.3,province:{builds:[],sites:{found:{},open:{},state:{}}}}
+  bridgeClock(fakeW,fakeW.province)
+  const wp0=toWorld(s,2.2,4.2)
+  const q={x:wp0.x,z:wp0.z,y:s.y+floatHeightAt(s,2.2,4.2,12.3),swim:false,depth:0}
+  fakeW.time=14.8
+  stride(chart,q,0,0,.1,fakeW.province)
+  const y148=s.y+floatHeightAt(s,2.2,4.2,14.8)
+  assert.ok(Math.abs(q.y-y148)<.01,`${id} standing walker rides wave heave via bridgeClock (${q.y} vs ${y148})`)
  }
 })
 

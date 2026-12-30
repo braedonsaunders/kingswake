@@ -209,6 +209,20 @@ export function floatHeightAt(s,lx,lz,time){
  // Exact Y displacement of (lx, 0, lz) under Three.js Euler(pitch, yaw, roll, 'YXZ'):
  return p.y+lx*sin(p.roll)*cos(p.pitch)-lz*sin(p.pitch)
 }
+export function rideFloatingSite(q,time){
+ if(!q||time==null||q.swim||q.aboard||q.air||q.deck)return false
+ for(const s of sitesNear(q.x,q.z)){
+  if(!s.settle?.floating||hypot(s.x-q.x,s.z-q.z)>s.r)continue
+  const p=toLocal(s,q.x,q.z),fy=floatHeightAt(s,p.x,p.z,time)
+  let best=-Infinity
+  for(const f of s.floors){
+   const h=s.y+fy+level(f,p.x,p.z,q.y-s.y-fy+1.25)
+   if(h<=q.y+1.25&&h>best)best=h
+  }
+  if(best>-Infinity&&Math.abs(best-q.y)<1.25){q.y=best;return true}
+ }
+ return false
+}
 export function siteFloor(x,z,y,step=.62,time){
  let best=-Infinity
  for(const s of sitesNear(x,z)){
