@@ -103,7 +103,11 @@ function ring(root,span,radius,create,patches){
   for(const t of cache.values())t.batch?.sync(visible)
  }
  function dispose(){for(const t of cache.values())t.batch?.remove()}
- return {scan,fill,grow,cache,pending,sync,dispose,get revision(){return revision}}
+ function range(metres){
+  if(metres===radius)return
+  radius=metres;sx=Infinity
+ }
+ return {scan,range,fill,grow,cache,pending,sync,dispose,get revision(){return revision}}
 }
 
 export function* woodland(scene,chart,quality='balanced',renderer,water){
@@ -143,10 +147,27 @@ export function* woodland(scene,chart,quality='balanced',renderer,water){
  yield
  const scatter=chips(stage,chart,quality,near.stone,clock,water)
  yield
- const features=forestFeatures(stage,chart,quality,near.stone)
+ const banks=grove(gpu,quality)
+ const features=forestFeatures(stage,chart,quality,near.stone,banks)
  const ridge=ring(root,forest.farSpan,forest.far,forest.skyline,patches)
  const stands=ring(pictures,forest.midSpan,forest.range,forest.woodlot,patches)
  const rings=[stands,ridge,brush,ground,sward]
+ let distance=1,loaded=1
+ // Fade the far end of each band before dropping its outer tiles.
+ // Keep nearby trees, cover, and the transition to distant grass intact.
+ function shorten(dt){
+  const goal=renderer?.gpu?.detailStep>=2?.74:1
+  if(distance===goal)return
+  distance+=T.MathUtils.clamp(goal-distance,-dt*.15,dt*.15)
+  forest.limits.z=forest.far*distance
+  plants.shrubRange.x=plants.band*distance
+  plants.meadowRange.x=plants.out*distance
+  if(loaded===goal||distance!==goal&&goal<loaded)return
+  loaded=goal
+  ridge.range(forest.far*goal)
+  brush.range(plants.band*goal)
+  sward.range(plants.out*goal)
+ }
  let stamp='',revision=0,lastEarth=-1,lastPlot='',plots=[]
  let lastX=Infinity,lastZ=Infinity,lastCover=-1
  let cut={}
@@ -382,6 +403,7 @@ export function* woodland(scene,chart,quality='balanced',renderer,water){
   if(delta>1e-5&&delta<4){const w=clock.walk.value,l=Math.sqrt(delta),k=Math.min(1,l*2.2);w.set(w.x+((x-lastX)/l-w.x)*k,w.y+((z-lastZ)/l-w.y)*k);const n=w.length();n>.01?w.divideScalar(n):w.set((x-lastX)/l,(z-lastZ)/l)}
   const sprint=!helm?.ashore&&delta>6.25&&delta<1600
   lastX=x;lastZ=z
+  shorten(dt)
   for(const stream of rings)stream.scan(x,z,stream!==ground||!sprint)
   stands.fill(start+.83)
   ridge.fill(start+1.17)
@@ -410,10 +432,10 @@ export function* woodland(scene,chart,quality='balanced',renderer,water){
   clearRidge()
   for(const stream of rings)stream.sync(moved)
   tracks.update(g,x,z,weathering.snow,stands,excluded,revision)
+  features(camera,bare,revision,close.visible)
   if(!close.visible)return
   clock.swath.update(g,x,z)
   near.update(camera,g,stands,excluded,revision,brush,ground)
-  features(camera,bare,revision)
   scatter(x,z,ground,bare,revision)
  }
  update.above=above;update.scrub=scrub
@@ -437,7 +459,7 @@ export function* woodland(scene,chart,quality='balanced',renderer,water){
   if(smoke){smoke.removeFromParent();smoke.geometry.dispose();smoke.material.dispose()}
   tracks.clear()
   for(const stream of rings)stream.dispose()
-  above.dispose();scrub.dispose();patches.dispose();stage.dispose()
+  above.dispose();scrub.dispose();patches.dispose();stage.dispose();banks.dispose()
  }
  return update
 }

@@ -45,6 +45,9 @@ export function footpaths(chart,v,home){
   const i=id%W,j=(id-i)/W,x=X(i),z=Z(j);let y=chart.height(x,z),extra=0,ok=true,deck=false,close=0
   for(const b of around(x,z)){
    if(!close&&(b.jetty||b.stage?abs(b.x-x)<16+(b.jetty||15)&&abs(b.z-z)<16+(b.jetty||15):inside(b,{x,z},1.8)))close=1
+   // A built wall reaches beyond the planks. A blocked corner on the
+   // fine grid must not be a turning point on the metre grid.
+   if(b.kind==='deck'&&b.done&&b.joinery&&inside(b,{x,z},.8)&&quarter(ajar(b),x,z))ok=false
    if(b.kind==='deck'&&b.done&&inside(b,{x,z},.05)){
     // Four walls are gone round, not through. Whoever has business inside uses the door.
     if(b.joinery&&(b.joinery.roof||[0,1,2,3].some(r=>['wall','window','door'].includes(b.joinery['e0'+r]?.kind)))&&inside(b,{x,z},-.05))ok=false

@@ -35,6 +35,9 @@ test('a raid that nobody is left to see goes home, and gives back what it had',(
  // The town's own record is only handed out while it is being run.
  const near=v.holds.map(o=>o.id);assert.ok(near.length)
  d.raidAt=world.w.time-1;d.next=1e9;d.boat=null;world.w.time=floor(world.w.time/2400)*2400+2400+700
+ for(let i=0;i<9000&&!h.warning;i++){world.tick();p.hp=p.food=100}
+ assert.ok(h.warning,'no letter came')
+ world.w.time=h.warning.at
  for(let i=0;i<9000&&d.boat?.k!=='raid';i++){world.tick();p.hp=p.food=100}
  assert.equal(d.boat?.k,'raid','no raid came');run(20)
  world.remove(p);run(10);assert.ok(d.boat?.k!=='raid');assert.ok(!(v.enemies||[]).some(e=>e.group==='raid:'+h.id));assert.ok(d.raidAt>world.w.time)

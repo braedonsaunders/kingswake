@@ -147,3 +147,21 @@ test('a recall cannot back across a spit of land',()=>{
  const chart={ports:[],height:(x,z)=>z>=1&&z<=2?1:z<3?-1:-10,water:()=>true}
  assert.equal(passage(chart,s,{x:0,z:100,yaw:0},0),null)
 })
+test('an outside mooring leaves the West Reach pilot a way in from either approach',()=>{
+ for(const [x,z,time] of [[-22131.48,-326.27,26938.1],[-22110.60,-337.62,27071.6]]){
+  const {w,p,s}=start(),port=w.atlas.ports.find(o=>o.id==='west')
+  const spare=vessel(10002001,port,'swift')
+  Object.assign(spare,{uid:spare.id,x:-22119.51,z:-388.74,yaw:-1.9265,waiting:true,rented:true,active:false,anchor:true})
+  p.ships=[spare];w.w.time=time;p.atYard=false
+  Object.assign(s,{hull:'heron',active:true,x,z,yaw:1.07281,anchor:true})
+  const lake=restart(w),q=lake.add('1','One'),boat=q.ship
+  assert.ok(q.ships[0].waiting&&range(spare,q.ships[0])>20)
+  lake.action(q,{type:'navy',op:'dock',rev:boat.rev,port:'west'})
+  assert.ok(boat.pilotage)
+  for(let i=0;i<400&&boat.active;i++){
+   lake.tick()
+   assert.ok(range(q.ships[0],boat)>(specs(boat).B+specs(spare).B)/2)
+  }
+  assert.ok(!boat.active);assert.equal(boat.port,'west')
+ }
+})

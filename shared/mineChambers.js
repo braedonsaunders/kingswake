@@ -5,7 +5,7 @@ import {square,strokeLow,strokeHigh} from './lakeside.js'
 import {checkStroke,BEDROCK} from './digging.js'
 
 const stories={
- dry:['A hollow knock','A dry chamber. Listen to that echo.'],
+ dry:['A hollow knock','A boarded opening. Four strokes and a slash. Somebody counted the days.'],
  pool:['Water dripping behind the wall','A flooded hollow. A hand pump will drain it.'],
  crystal:['A thin, ringing note','A room lined with quartz. Move your lamp.'],
  book:['A draught through the cracks','An old pay book. “Charged for one lost shovel. Found it in the accounts.”'],
@@ -27,17 +27,40 @@ export function chamberAt(i,j,k){
  if(y> -26||y<BEDROCK+4)return
  const cuts=[],wet=kind==='pool'||kind==='river'
  function hollow(a,b,r,h,d=0){
-  cuts.push({x:x+a,y:y+1,z:z+b,r,lo:y-d,hi:y+h,chamber:true})
+  cuts.push({x:x+a,y:y+1-Math.min(0,d),z:z+b,r,lo:y-d,hi:y+h,chamber:true})
  }
- hollow(0,0,2.08,3.68)
+ // Take sloping bites out of the bed. These are ordinary saved ramp
+ // strokes, so feet, pumps and old pages agree on the water's edge.
+ function shelf(a,b,r,dx,dz,depth){
+  const low=y-depth
+  cuts.push({x:x+a,y:low,z:z+b,r,dx,dz,lo:low-r*Math.hypot(dx,dz),hi:y+2.54,chamber:true})
+ }
+ const high=kind==='crystal'||kind==='dry'||kind==='river'
+ hollow(0,0,2.08,high?6.4+roll()*2.3:3.68)
  if(kind==='river'){
-  for(let n=-2;n<=2;n++)hollow(Math.sin(n)*.63,n*1.74,1.65,3.3+roll(),.68)
+  for(let n=-2;n<=2;n++){
+   const a=Math.sin(n)*.63,b=n*1.74
+   hollow(a,b,1.48+roll()*.58,3.3+roll())
+   hollow(a,b,1.05+roll()*.24,2.8,.68)
+   for(const side of [-1,1])shelf(a+.93*side,b+.38*(roll()-.5),.91+roll()*.48,side*.36,.21*(roll()-.5),.22+.13*roll())
+  }
  }else{
   for(let n=0;n<5;n++){
    const a=n*Math.PI*.4+.14*roll(),r=1.66+.5*roll()
    hollow(Math.sin(a)*r,Math.cos(a)*r,1.54+.42*roll(),2.55+roll()*1.09)
   }
-  if(wet)hollow(0,0,1.98,3,2.1)
+  // A high shelf on the back wall and a narrow recess beside it.
+  if(high){
+   hollow(-1.82,-1.85,1.72,5.2,-1.25)
+   hollow(2.36,-2.37,1.4,3.1,-.28)
+  }
+  if(wet){
+   hollow(.08,-.1,1.24,3,2.1)
+   for(let i=0;i<8;i++){
+    const a=i*Math.PI/4,dx=Math.cos(a),dz=Math.sin(a),r=1.25+roll()*.36
+    shelf(dx*r,dz*r,.79+roll()*.43,dx*.46,dz*.46,.22+.31*roll())
+   }
+  }
  }
  cuts[0].discovery=kind
  return {kind,x,y,z,cuts,water:wet?y-.13:null}

@@ -33,7 +33,8 @@ import {pickerel} from './pickerel.js'
 import {highTrestle} from './trestle.js'
 import {fallenPineSaw} from './pineSaw.js'
 import {wasiMillGorge,wasiWeighWagon} from './wasiGorge.js'
-import {laVaseDivideStone} from './divideCairn.js'
+import {laVaseDivideStone,laVaseStreetWear} from './divideCairn.js'
+import {yellekWaterTower,yellekTurntable,yellekSidingTrack} from './yellekRail.js'
 import {registerProp} from '../settle/registry.js'
 import {doors,oddThings,wonderHeight,inDays} from '../../shared/wonders.js'
 import {gatePosition} from '../../shared/swing.js'
@@ -490,6 +491,10 @@ registerProp('ice-promenade',icePromenade)
 registerProp('wasi-mill-gorge',wasiMillGorge)
 registerProp('wasi-weigh-wagon',wasiWeighWagon)
 registerProp('la-vase-divide-stone',laVaseDivideStone)
+registerProp('la-vase-street-wear',laVaseStreetWear)
+registerProp('yellek-water-tower',yellekWaterTower)
+registerProp('yellek-turntable',yellekTurntable)
+registerProp('yellek-siding-track',yellekSidingTrack)
 const models={
  'net-drying-reels':reels,'butter-churn-stump':churn,'tallow-dipping-rack':candles,
  'barber-stump':barberStump,'choir-shell':choirShell,'pike-notch-post':pikeNotchPost,

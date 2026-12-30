@@ -4,7 +4,8 @@ import * as T from 'three/webgpu'
 import {bedding,leafFall} from './woodlandLitter.js'
 import {treeModels,saplings} from './woodlandTrees.js'
 import {paint,tau,stroke} from './wildPlants.js'
-import {block,weathered,rockMaterial,studs,studStuff,seamTint} from './wildRocks.js'
+import {block,weathered,rockMaterial,studs,studStuff,seamTint,bankBlocks} from './wildRocks.js'
+import {bankStone} from './webgpu/landGround.js'
 import {seams,seamAt,richPocket} from '../shared/materials.js'
 import {rockStrikes,settleTime} from '../shared/woods.js'
 import {streetRandom} from '../shared/streets.js'
@@ -195,6 +196,9 @@ export function* nearTrees(root,chart,map,clock,quality,reach,stage){
  const notches=new T.Group(),cuts=axeCuts(notches,models.sections,rings.map,!low)
  root.add(notches)
  const stone=rockMaterial()
+ const granite=bankStone(stone),country=(chart.source||chart).country
+ snowOn(granite,false,'stone')
+ const shore=bankBlocks(group,granite)
  const flakes=quarry(group,chart,stone)
  // Six stones, each as fine as it is near.
  function* stones(detail){
@@ -304,11 +308,18 @@ export function* nearTrees(root,chart,map,clock,quality,reach,stage){
      const limit=bank*(.55+.45*min(n.s,1))
      if(distance>limit*limit)continue
      const fade=1-smoothstep(distance,(limit-16)**2,limit*limit)
+     // Ore studs fit the original rock exactly. Keep their shape even
+     // after mining, and leave the saved stone and its footing in place.
+     const seam=seamAt(g.w.province,n,g.w.time)
+     if(!n.seam&&n.s>.58&&n.y<3&&(n.shore??=country?.lakeEdge?.(n.x,n.z)<5)){
+      shore(n.x,n.y-n.height*(1-fade),n.z,n.s,n.height,n.s*.82,n.angle,n.form,hits?1-.3*hits/rockStrikes(n):1)
+      continue
+     }
      temp.position.set(n.x,n.y-n.height*(1-fade),n.z)
      temp.rotation.set(.09*sin(n.angle),n.angle,.14*cos(n.angle))
      temp.scale.set(n.s,n.height,n.s*.82)
      temp.updateMatrix()
-     const kind=n.form+(sin(n.angle*97)>0?3:0),seam=seamAt(g.w.province,n,g.w.time),light=richPocket(n,seam)?1.38:.79+.17*cos(n.angle),[tr,tg,tb]=seamTint[seam]||[1,1,1]
+     const kind=n.form+(sin(n.angle*97)>0?3:0),light=richPocket(n,seam)?1.38:.79+.17*cos(n.angle),[tr,tg,tb]=seamTint[seam]||[1,1,1]
      // The rock keeps its mineral colour at range. Only draw individual
      // crystals up close, even where a whole hillside carries ore.
      if(seam&&distance<(low?16:high?32:24)**2)ores[seam][kind](temp.matrix)

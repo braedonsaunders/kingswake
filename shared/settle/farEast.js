@@ -239,7 +239,7 @@ export default [
      trouble:['Hey, don’t spook the horses! Leave them out of this!','Stop! You’ll stampede the whole stable!'],
      about:['Aldéric’s teaching me how to turn a horseshoe nail straight. Takes more wrist than you’d think.','Henri swears he once outran a wolf pack on snowshoes, though Lucette says it was two farm dogs.']
     }},
-   {id:'oskar',name:'Oskar Salo',sex:'m',age:51,trade:'visiting ice-sawyer',days:[10,19],voiceAfter:'2027-01-28',
+   {id:'oskar',name:'Oskar Salo',sex:'m',age:51,trade:'visiting ice-sawyer',days:[10,19],
     looks:'sheepskin winter mittens, ice-spud slung over his coat, frost riming his brows',temper:'patient',
     day:[[6,[.5,38.5],'watches canal'],[11,'ice-brazier','warms hands'],[14,[.5,38.5],'guides blocks'],[19,'ice-bench','drinks tea'],[22,'bunkhouse']],home:'bunkhouse',
     lines:{
@@ -252,7 +252,7 @@ export default [
      trouble:['Keep your distance from the open saw-cut unless you want a cold bath.'],
      about:['Every January Niilo and I lend Baptiste a week on the saw-canal in trade for sawdust and salt pork.']
     }},
-   {id:'niilo',name:'Niilo Koski',sex:'m',age:33,trade:'visiting ice-hauler',days:[10,19],voiceAfter:'2027-01-28',
+   {id:'niilo',name:'Niilo Koski',sex:'m',age:33,trade:'visiting ice-hauler',days:[10,19],
     looks:'wool toque pulled low, wet sawdust across his leather apron, iron pike-pole in hand',temper:'quiet',
     day:[[6,'chute','packs sawdust'],[10,[.6,39.8],'poles ice cakes'],[15,'ice-brazier','heats tea'],[20,'ice-bench','rests'],[22,'bunkhouse']],home:'bunkhouse',
     lines:{
@@ -925,7 +925,7 @@ export default [
    {id:'forge-roll',x:-1.2,z:21.5,y:.6,label:'Look inside the forge cooling keg',text:'An oiled rag wrapped around two hand-forged horseshoe wedges and a small leather pouch of boot grease.',give:{wedge:2,grease:1}}
   ],
   people:[
-   {id:'eileen',name:'Eileen Bracken',sex:'f',age:53,craft:'roadhouse innkeeper',voiceAfter:'2027-01-28',
+   {id:'eileen',name:'Eileen Bracken',sex:'f',age:53,craft:'roadhouse innkeeper',
     looks:'iron-grey hair pinned neat, deep green wool shawl, brass ledger key at her belt',temper:'steady',
     day:[[6,'bench1','sweeps inn verandah'],[10,'inn','tends roadhouse hearth'],[15,'table1','sorts kitchen stores'],[19,'inn','pours supper bowls'],[22,'home']],
     home:'inn',
@@ -940,7 +940,7 @@ export default [
      trouble:['Put that iron away right now! My porch is a roadhouse, not a bush-camp tavern!','Take that nonsense back onto the highway before I fetch Calum with a red-hot bar!'],
      about:['Orville has watched that bell-tower since eighty-six; he knows every wagon axle on Highway 11 by its squeak.','Sylvie keeps our feed loft honest even when the wholesale wagons try to starve us out.']
     }},
-   {id:'calum',name:'Calum Tierney',sex:'m',age:47,craft:'blacksmith',voiceAfter:'2027-01-28',
+   {id:'calum',name:'Calum Tierney',sex:'m',age:47,craft:'blacksmith',
     looks:'soot-dark forearms, wide leather apron, burnt flannel sleeves rolled past the elbow',temper:'gruff',
     day:[[6,'grindstone1','dresses iron wedges'],[10,'grindstone1','hammers wagon tires'],[14,'smithy','forges horse shoes'],[19,'fire','drinks spruce beer'],[21,'home']],
     home:'cabin1',
@@ -955,7 +955,7 @@ export default [
      trouble:['I have a four-pound rounding hammer in my right hand. Think twice!','Step out of my forge before you learn how fast hot iron moves!'],
      about:['Eileen stood down two railway land-men in ninety-one with nothing but a broom and a tax receipt. My money is on her again.','Gideon has a calm hand with nervous Percherons, which saves my shins half the week.']
     }},
-   {id:'sylvie',name:'Sylvie Marcotte',sex:'f',age:36,craft:'storekeeper',voiceAfter:'2027-01-28',
+   {id:'sylvie',name:'Sylvie Marcotte',sex:'f',age:36,craft:'storekeeper',
     looks:'dark braid looped with red ribbon, chalk pencil tucked behind her ear, neat linen apron',temper:'brisk',
     day:[[6,'crates1','counts grain sacks'],[10,'crates1','weighs oat sacks'],[14,'store','keeps feed counter'],[18,'bench1','tallies freight bills'],[21,'home']],
     home:'store',
@@ -970,7 +970,7 @@ export default [
      trouble:['Out of my shop right now! Keep your hands clear of my counter!','Put that away before the whole crossing hears about it!'],
      about:['Orville swears somebody filed a false notch on the freight scale beam last Tuesday night.','Nora bakes forty loaves a week and still finds time to chase the hens out of her turnips.']
     }},
-   {id:'orville',name:'Orville Kester',sex:'m',age:62,trade:'bell-tower watchman',voiceAfter:'2027-01-28',
+   {id:'orville',name:'Orville Kester',sex:'m',age:62,trade:'bell-tower watchman',
     looks:'wind-chapped cheeks, brass pocket watch on a hemp cord, faded wool mackinaw',temper:'wry',
     day:[[6,'bench2','watches highway grade'],[9,[35.0,1.6],'argues over freight scale'],[14,'depot','logs scale receipts'],[18,'bench2','listens for gorge wind'],[21,'home']],
     home:'depot',
@@ -984,7 +984,7 @@ export default [
      trouble:['Easy there! One yank on that bell-rope brings six teamsters and a blacksmith running!','Put that iron down. This is a peaceful crossing.'],
      about:['Damien runs that flume saw like a fiddler, though he never oils the carriage until it shrieks.','Eileen has fed half this township on credit in bad winters. Nobody here is letting a syndicate push her out.']
     }},
-   {id:'damien',name:'Damien Pelletier',sex:'m',age:29,trade:'flume sawyer and teamster',voiceAfter:'2027-01-28',
+   {id:'damien',name:'Damien Pelletier',sex:'m',age:29,trade:'flume sawyer and teamster',
     looks:'cedar shavings in his dark curls, red wool sash, broad shoulders',temper:'cheerful',
     day:[[6,'sawhorse1','squares hemlock sills'],[10,'sawhorse1','saws gorge planks'],[14,'mill','runs flume wheel'],[18,'fire','plays mouth organ'],[21,'home']],
     home:'bunkhouse',
@@ -998,7 +998,7 @@ export default [
      trouble:['Whoa, easy friend! I am only holding a pine board here!','Take that back up to the road, not near my saw bench!'],
      about:['Callum MacQuarrie up at the shingle mill buys half our clear cedar trimmings when the road is dry.','Gideon swears the big bay mare understands English better than half the freight clerks.']
     }},
-   {id:'nora',name:'Nora Halstead',sex:'f',age:41,trade:'baker and laundress',voiceAfter:'2027-01-28',
+   {id:'nora',name:'Nora Halstead',sex:'f',age:41,trade:'baker and laundress',
     looks:'flour dusted across her apron, rolled sleeves, quick warm laugh',temper:'warm',
     day:[[5,'woodpile2','fires bake oven'],[9,'washing1','hangs roadhouse washing'],[13,'garden1','weeds turnip beds'],[17,'table1','cools oatcake tins'],[21,'home']],
     home:'cookhouse',
@@ -1012,7 +1012,7 @@ export default [
      trouble:['Put that away this instant! You will not frighten folks on my kitchen yard!','Leave us in peace! We have enough trouble with land-buyers without gunplay!'],
      about:['Sylvie knows the price of every sack of oats from Toronto to North Bay without opening a book.','Orville pretends to be gruff, yet he leaves suet on the bell-tower rail for the winter jays.']
     }},
-   {id:'gideon',name:'Gideon Marsh',sex:'m',age:22,trade:'relay hostler',voiceAfter:'2027-01-28',
+   {id:'gideon',name:'Gideon Marsh',sex:'m',age:22,trade:'relay hostler',
     looks:'straw stuck in his cap brim, leather harness punch on his hip, eager grin',temper:'earnest',
     day:[[6,'trough1','waters relay teams'],[10,'trough2','tends freight teams'],[14,'cart1','greases wagon hubs'],[18,'cart2','feeds yoke oxen'],[21,'home']],
     home:'bunkhouse',
@@ -1026,7 +1026,7 @@ export default [
      trouble:['Hey, do not spook the relay horses! Put that away!','Keep that iron away from my stable yard!'],
      about:['Calum is teaching me how to clinch a shoe nail without pricking the hoof.','Damien plays a mean mouth organ by the yard fire once the mill saw stops humming.']
     }},
-   {id:'hilaire',name:'Hilaire Mercier',sex:'m',age:44,trade:'timber syndicate buyer',voiceAfter:'2027-01-28',
+   {id:'hilaire',name:'Hilaire Mercier',sex:'m',age:44,trade:'timber syndicate buyer',
     looks:'stiff black felt hat, buttoned wool frock coat, brass pocket ledger held high',temper:'sharp',
     day:[[7,[36.2,0.8],'disputes scale reading'],[13,[35.6,3.2],'inspects turnout yard'],[17,'bench1','writes syndicate notes'],[21,'home']],
     home:'inn',
@@ -1040,7 +1040,7 @@ export default [
      trouble:['Good heavens, put that away! I am a licensed buyer, not a bush ruffian!','Keep back! You will hear from our Toronto solicitors!'],
      about:['That old watchman Orville acts like he carved the Wasi gorge with his bare thumbnails.','Brisson can shout till his face turns purple; the beam does not lie!']
     }},
-   {id:'marcel',name:'Marcel Brisson',sex:'m',age:39,trade:'highway freight teamster',voiceAfter:'2027-01-28',
+   {id:'marcel',name:'Marcel Brisson',sex:'m',age:39,trade:'highway freight teamster',
     looks:'heavy wool vest, rawhide whip tucked in his belt, flushed cheeks and loud voice',temper:'blunt',
     day:[[7,[35.4,-1.4],'argues over hay weight'],[13,[32.2,6.5],'checks wagon straps'],[17,'fire','drinks hot tea'],[21,'home']],
     home:'bunkhouse',
@@ -1129,6 +1129,7 @@ export default [
   ],
   props:[
    {id:'divide-cairn',type:'stones',custom:'la-vase-divide-stone',x:0,z:37,a:0,fixed:true},
+   {id:'street-wear',type:'stones',custom:'la-vase-street-wear',x:0,z:0,a:0,fixed:true},
    {id:'entry-sign',type:'sign',x:-5.6,z:-54,a:.25,fixed:true,text:'LA VASE DIVIDE\nNIPISSING WEST · OTTAWA EAST'},
    {id:'toll-sign',type:'sign',x:6.2,z:-9.5,a:-1.55,fixed:true,text:'PORTAGE & MAIL SLATE\nCARRY FREE'},
    {id:'canoe1',type:'canoe',x:-6.8,z:-29.5,a:.12},
@@ -1194,12 +1195,14 @@ export default [
    [4.2,-15,21.5,-15,1.8]
   ],
   beasts:[
-   {kind:'horse',x:6.5,z:-46.5,n:2},
-   {kind:'horse',x:-4.6,z:3.2,n:2},
-   {kind:'dog',x:-3.5,z:-12,n:1},
-   {kind:'dog',x:3.5,z:25,n:1},
-   {kind:'hen',x:21,z:12,n:5},
-   {kind:'cat',x:-8.2,z:12.5,n:1}
+   {kind:'horse',x:4.8,z:-44.5,n:2},
+   {kind:'horse',x:-4.5,z:-31.5,n:2},
+   {kind:'ox',x:4.4,z:-14.0,n:2},
+   {kind:'dog',x:-1.4,z:-40.5,n:1},
+   {kind:'dog',x:2.0,z:-18.0,n:1},
+   {kind:'dog',x:3.2,z:22.0,n:1},
+   {kind:'hen',x:-3.6,z:-42.0,n:4},
+   {kind:'cat',x:-5.2,z:12.0,n:1}
   ],
   finds:[
    {id:'pitchtin',x:-7.8,z:-27.5,y:.6,label:'Lift the lid of Placide’s birch-pitch kettle box',
@@ -1210,9 +1213,9 @@ export default [
     give:{bannock:2,gold:3}}
   ],
   people:[
-   {id:'placide',name:'Placide Bélisle',sex:'m',age:62,craft:'portage warden',voiceAfter:'2027-01-28',
+   {id:'placide',name:'Placide Bélisle',sex:'m',age:62,craft:'portage warden',
     looks:'white beard trimmed neat, resin-stained canvas vest, brass surveyor’s rule in his pocket',temper:'measured',
-    day:[[6,'depot','heats spruce pitch'],[10,[-6.2,-25],'checks canoe seams'],[14,[0,33.5],'tends the divide stone'],[18,'inn','shares brigade supper'],[21,'home']],
+    day:[[6,'depot','heats spruce pitch'],[10,[-2.8,-31.0],'checks canoe seams'],[14,[0,33.5],'tends the divide stone'],[18,'inn','shares brigade supper'],[21,'home']],
     home:'house1',
     lines:{
      hello:['Easy up the grade, friend! Every step past the stable climbs closer to the roof of the watershed.','Half the rain on this street runs west to Lake Nipissing and the other half runs east to the Ottawa. Keeps the neighbours polite.','Need a canoe patched or a cedar yoke balanced? My pitch kettle stays warm till dusk.'],
@@ -1224,9 +1227,9 @@ export default [
      trouble:['Put that away before you nick a birchbark rib!','Peace on the height of land, friend. Neither river wants blood in it.'],
      about:['Léandre up at the chapel has kept the rainfall ledger since eighty-two and still beats everybody at checkers.','Nadine’s pea soup at the Auberge is the only reason eastbound crews stop arguing long enough to eat.']
     }},
-   {id:'nadine',name:'Nadine Verville',sex:'f',age:49,craft:'innkeeper',voiceAfter:'2027-01-28',
+   {id:'nadine',name:'Nadine Verville',sex:'f',age:49,craft:'innkeeper',
     looks:'crisp white apron over slate-blue wool, braided chestnut hair, warm laugh',temper:'warm',
-    day:[[6,'cookhouse','bakes sourdough loaves'],[10,[-6.8,11.5],'airs verandah blankets'],[14,'inn','serves portage soup'],[18,'inn','pours evening tea'],[22,'home']],
+    day:[[6,'cookhouse','bakes sourdough loaves'],[10,[-3.4,8.5],'greets midday brigades'],[14,'inn','serves portage soup'],[18,'inn','pours evening tea'],[22,'home']],
     home:'inn',
     trade:{sells:{stew:3,bannock:2,cordial:2,oatcakes:2},buys:{whitefish:3,berries:2,maple:3}},
     lines:{
@@ -1239,9 +1242,9 @@ export default [
      trouble:['Not in my doorway, thank you kindly! Take your temper back down the hill.','Put that iron away before I fetch my cast-iron ladle!'],
      about:['Hervé across the porch sells honest oilskin, though he guards his maple sugar like Crown silver.','Solange teaches twelve children in the morning and maps every beaver pond on the divide in the afternoon.']
     }},
-   {id:'herve',name:'Hervé Chabot',sex:'m',age:54,craft:'outfitter',voiceAfter:'2027-01-28',
+   {id:'herve',name:'Hervé Chabot',sex:'m',age:54,craft:'outfitter',
     looks:'brass spectacles perched low, neat grey moustache, twine spool looped on his belt',temper:'dry',
-    day:[[6,'crates1','checks freight bales'],[10,[-6.6,-7.5],'sorts portage stock'],[14,'store','keeps trade counter'],[18,'bench1','reads Ottawa gazette'],[21,'home']],
+    day:[[6,'crates1','checks freight bales'],[10,[-3.5,-9.5],'sorts portage stock'],[14,'store','keeps trade counter'],[18,'bench1','reads Ottawa gazette'],[21,'home']],
     home:'store',
     trade:{sells:{oil:3,peg:1,tools:5,pemmican:4,bannock:2},buys:{furs:5,whitefish:3,ore:4,berries:2}},
     lines:{
@@ -1254,7 +1257,7 @@ export default [
      trouble:['Easy with that near my oil barrels, friend!','Put it up! I keep a heavy ash yardstick behind the counter.'],
      about:['Placide claims birchbark beats cedar-strip canoes, and he has been winning that argument for forty years.','Romuald across the street can shrink an iron tire onto a cartwheel before the kettle boils.']
     }},
-   {id:'leandre',name:'Léandre Labbé',sex:'m',age:67,craft:'bell-ringer and surveyor',voiceAfter:'2027-01-28',
+   {id:'leandre',name:'Léandre Labbé',sex:'m',age:67,craft:'bell-ringer and surveyor',
     looks:'black wool cassock coat dusted with chalk, silver hair, brass pocket compass on a chain',temper:'gentle',
     day:[[6,'chapel','sweeps stone steps'],[10,[1.6,41.5],'checks watershed rain-gauge'],[14,'chapel','tends altar brass'],[18,'bench3','watches western light'],[21,'home']],
     home:'house2',
@@ -1268,9 +1271,9 @@ export default [
      trouble:['Lower that at once, please. This hilltop has kept the peace since the first portage trail.','Put it away; anger carries poorly up a steep grade.'],
      about:['Solange Perron has the sharpest surveyor’s eye I have seen since the Crown crew came through in seventy-nine.','Placide Bélisle built half the cedar yokes still riding down to Mattawa.']
     }},
-   {id:'solange',name:'Solange Perron',sex:'f',age:33,craft:'schoolmistress and mail clerk',voiceAfter:'2027-01-28',
+   {id:'solange',name:'Solange Perron',sex:'f',age:33,craft:'schoolmistress and mail clerk',
     looks:'ink-stained fingertips, neat slate-blue shawl, rolled linen map under one arm',temper:'bright',
-    day:[[6,'station','sorts morning mail'],[10,[6.4,-4.0],'posts portage slate'],[14,'school','teaches watershed maps'],[18,'bench2','sketches creek notes'],[21,'home']],
+    day:[[6,'station','sorts morning mail'],[10,[3.6,-5.5],'posts portage slate'],[14,'school','teaches watershed maps'],[18,'bench2','sketches creek notes'],[21,'home']],
     home:'school',
     lines:{
      hello:['Good morning from the La Vase Mail Office! If a letter is headed west to Nipissing or east to Mattawa, it climbs this street first.','My pupils can name every portage pond between Callander Bay and Trout Lake before they turn nine.','Check the slate outside if you want to know which creek is high enough to float a loaded canoe.'],
@@ -1282,9 +1285,9 @@ export default [
      trouble:['Keep that out of my mail office, please!','Put that away before you frighten the schoolchildren!'],
      about:['Léandre keeps an 1858 brass plumb-bob in the chapel vestibule that still reads true to the hair.','Fabien and Yvette pretend they cannot stand each other, yet they always split the mail-bag weight down the middle.']
     }},
-   {id:'romuald',name:'Romuald Archambault',sex:'m',age:46,craft:'wheelwright and smith',voiceAfter:'2027-01-28',
+   {id:'romuald',name:'Romuald Archambault',sex:'m',age:46,craft:'wheelwright and smith',
     looks:'heavy leather apron, soot across his brow, thick forearms',temper:'blunt',
-    day:[[6,'smithy','stokes forge coal'],[10,[6.6,-22.0],'fits iron cart tires'],[14,'smithy','forges skidway pins'],[18,'inn','drinks spruce beer'],[21,'home']],
+    day:[[6,'smithy','stokes forge coal'],[10,[2.9,-23.0],'fits iron cart tires'],[14,'smithy','forges skidway pins'],[18,'inn','drinks spruce beer'],[21,'home']],
     home:'cabin2',
     trade:{sells:{tools:5,peg:1,bar:4},buys:{ore:4,wood:2}},
     lines:{
@@ -1297,9 +1300,9 @@ export default [
      trouble:['Drop that before I come out with my three-pound rounding hammer!','No foolishness beside my forge fire!'],
      about:['Hervé across the street keeps me in coal oil and tobacco, and I keep his freight wagon rolling.','The lower canoe skidway is missing half its oak pins since spring frost heaved the sills.']
     }},
-   {id:'fabien',name:'Fabien Courtemanche',sex:'m',age:31,trade:'Ottawa brigade guide',voiceAfter:'2027-01-28',
+   {id:'fabien',name:'Fabien Courtemanche',sex:'m',age:31,trade:'Ottawa brigade guide',
     looks:'bright woven sash, rolled wool sleeves, quick grin and loud voice',temper:'boisterous',
-    day:[[6,'bunkhouse','packs cedar paddles'],[10,[2.2,34.8],'argues skidway right-of-way'],[14,[4.6,36.2],'lashes eastbound canoe'],[18,'inn','sings Mattawa shanties'],[21,'home']],
+    day:[[6,'bunkhouse','packs cedar paddles'],[10,[2.0,22.5],'argues skidway right-of-way'],[14,[4.6,36.2],'lashes eastbound canoe'],[18,'inn','sings Mattawa shanties'],[21,'home']],
     home:'bunkhouse',
     lines:{
      hello:['Tell Yvette right now: an eastbound canoe climbing from Nipissing gets first turn on the crest rack! Everybody on the Mattawa knows that!','Sixty pounds of flour, a thirty-foot birchbark hull, and not one drop of sweat till the chapel steps!','Come over to the divide stone and judge for yourself: Ottawa water runs twice as lively as Nipissing water!'],
@@ -1311,9 +1314,9 @@ export default [
      trouble:['Whoa, easy! A friendly portage quarrel does not call for steel!','Save that for the wolves, friend!'],
      about:['Yvette Provencher can out-walk half the men on this ridge, though do not tell her I admitted it.','Placide’s spruce-gum pitch held my bow seam tight through three miles of Mattawa whitewater.']
     }},
-   {id:'yvette',name:'Yvette Provencher',sex:'f',age:38,trade:'Nipissing freight guide',voiceAfter:'2027-01-28',
+   {id:'yvette',name:'Yvette Provencher',sex:'f',age:38,trade:'Nipissing freight guide',
     looks:'sturdy wool cap, flour-dusted sleeves, brass pocket watch on her waistcoat',temper:'spirited',
-    day:[[6,'cookhouse','pulls morning loaves'],[10,[-2.2,34.8],'debates Fabien at the cairn'],[14,[-4.6,36.2],'checks westbound packs'],[18,'table1','shares warm bread'],[21,'home']],
+    day:[[6,'cookhouse','pulls morning loaves'],[10,[-2.0,22.5],'debates Fabien on the grade'],[14,[-4.6,36.2],'checks westbound packs'],[18,'table1','shares warm bread'],[21,'home']],
     home:'cabin1',
     lines:{
      hello:['Do not listen to Fabien Courtemanche! Westbound freight from Trout Lake climbs the steeper pitch, so we get the shady canoe rack!','You can time a good brigade by my brass watch: twenty-eight minutes from the lower sign to Chapelle du Partage.','Wait till you taste the sourdough coming out of the bake-oven at noon; stops every argument on the street.'],
@@ -1324,6 +1327,48 @@ export default [
      known:['Thank you for clearing our creek and settling that Montreal toll nonsense! Both sides owe you supper.'],
      trouble:['Put that down right now! We settle disputes with stopwatches and honest loaves here.','No iron on the portage street, friend!'],
      about:['Fabien talks twice as loud as he paddles, yet he was first to lend his dry coat when a mail boy fell in the creek last autumn.','Solange’s maps have saved our westbound crew two hours of portage mud every spring.']
+    }},
+   {id:'gaspard',name:'Gaspard Dionne',sex:'m',age:43,trade:'pack-horse teamster',
+    looks:'mud-spattered leather gaiters, faded blue wool toque, brass currycomb tucked in his sash',temper:'easy',
+    day:[[6,'stable','harnesses pack teams'],[10,[-1.4,-41.5],'cinches freight packs'],[14,[3.4,-33.0],'waters dray horses'],[18,'fire','mends leather breeching'],[21,'home']],
+    home:'bunkhouse',
+    lines:{
+     hello:['Watch your boots around the wheel ruts! Last night’s shower turned the lower grade into a frog pond.','Two pack mares and one stubborn cart haul sixty sacks up to the chapel before dinner bell.','Step around the off-side of the bay; he only kicks folks who smell like Ottawa tax clerks.'],
+     again:['Back down at the foot of the street? Good day for a steady climb.','Just cinching two more flour sacks before we roll past Romuald’s forge.'],
+     evening:['Horses brushed down, oats measured, and my feet glad to be off the gravel.'],
+     rain:['A wet road keeps the dust out of your teeth, even if it fills every rut from here to the cairn.'],
+     winter:['Give me sleigh runners on hard snow over muddy ruts any morning of the year.'],
+     known:['Good to see a friendly stride on the lower grade! Horses know your step already.'],
+     trouble:['Whoa now, do not spook my pack mares with that iron!','Keep back from the teams, friend!'],
+     about:['Romuald keeps every tire on this street tight enough to ring like a bell.','Émilie carries twice her weight in willow baskets without spilling one loaf.']
+    }},
+   {id:'emilie',name:'Émilie Robitaille',sex:'f',age:29,trade:'basket weaver and canoe lasher',
+    looks:'woven cedar-bark apron, red neckerchief, bundle of split ash ribs under one arm',temper:'lively',
+    day:[[6,'depot','soaks ash canoe ribs'],[10,[2.2,-35.0],'delivers willow pack baskets'],[14,[-3.2,-18.0],'lashes portage thwarts'],[18,'bench1','weaves spruce-root ties'],[21,'home']],
+    home:'cabin1',
+    lines:{
+     hello:['Fresh ash thwarts and woven pack-baskets! Lighter than oak and twice as kind to your shoulders on a steep carry.','Mind the puddles by the middle grass strip; Gaspard’s cart splashed my hem twice already this morning!','Half the street is out trading before noon while the hill is still in good sun.'],
+     again:['Climbing up for Nadine’s soup or down to check the creek?','Placide promised to trade me two pounds of boiled pitch for three fresh carry-baskets.'],
+     evening:['Fingers smell like cedar and sweetgrass after weaving all afternoon.'],
+     rain:['Damp air is a gift for bending ash ribs without a single crack.'],
+     winter:['We weave snowshoe frames indoors while the wind howls straight down the street from the chapel.'],
+     known:['Always glad to pass you on the hill! Want a spare spruce-root lashing for your pack?'],
+     trouble:['Put that away right now! Plenty of folks on this street right beside us!','Keep your temper off our portage road!'],
+     about:['Toussaint claims he can roll a salt-pork barrel uphill without resting once, though he always stops to chat outside Chabot’s door.','Solange’s pupils bring me bundles of sweetgrass from the east pond every June.']
+    }},
+   {id:'toussaint',name:'Toussaint Gagnon',sex:'m',age:35,trade:'brigade barrel-roller and runner',
+    looks:'rolled flannel sleeves, wide leather belt, cheeky grin dusted with road chalk',temper:'jovial',
+    day:[[6,'crates1','rolls salt-pork casks'],[10,[-1.8,-27.5],'hauls freight up the street'],[14,[2.8,-8.5],'unloads mail pouches'],[18,'inn','tells brigade yarns'],[21,'home']],
+    home:'bunkhouse',
+    lines:{
+     hello:['Gangway on the west rut! One hundred pounds of salt pork rolling uphill, and I am not letting it roll back down!','Best calves in northern Ontario grow right on this hundred-yard gravel hill.','If you see a black hound following my heels, that is because Hervé dropped a biscuit behind the barrel.'],
+     again:['Still beating the grade? You have better wind than half the Trout Lake brigade!','Wait till noon hits; every dog, horse and teamster in the village crowds this lower stretch at once.'],
+     evening:['Arms feel three inches longer after rolling casks up to the Auberge all day.'],
+     rain:['A muddy street turns barrel-rolling into a wrestling match with gravity.'],
+     winter:['Come January we slide the heavy casks downhill on ash skids and laugh all the way past the stable.'],
+     known:['Hey! Always a good day when you climb the ridge. Watch your toes around the ruts!'],
+     trouble:['Easy there, friend! No call for weapons on a busy village street!','Put that iron away before the whole street turns round!'],
+     about:['Gaspard’s pack mares know every pothole from the sign to the chapel by heart.','Nadine slips an extra warm oatcake to anybody who hauls her flour sacks up without dropping one.']
     }}
   ],
   jobs:[
@@ -1375,6 +1420,302 @@ export default [
      {do:'mend',good:{wood:3,peg:2},at:'la-vase-divide',x:-6.2,z:-34.0,label:'Re-pin the lower hillside canoe skidway',text:'You seat fresh cedar cross-bearers into the granite clefts and drive stout oak pins flush through the skidway rails. The portage track holds rock-steady up the hill again.',log:'Re-pinned the lower La Vase Divide canoe skidway.'}
     ],
     reward:{gold:16,pemmican:2},after:'Solid as bedrock! Every paddler climbing from Nipissing will thank your hands for that one.'}
+  ]
+ },
+
+ {id:'yellek-siding',size:'village',kind:'Railway siding and turntable stop',on:'road',
+  name:'Yellek Siding',x:29685,z:-10160,yaw:0,r:74,
+  text:'Beside Highway 17, a hooped-cedar railway water tower rises above an L-shaped rail settlement of Tuscan-red station sheds and mustard-ochre boarding houses. Twin steel tracks run straight along the lower terrace past a timber freight platform, an animated semaphore signal mast, a trackside mail-bag catcher crane, and a hand-pushed granite-pit turntable where section hands spin freight flatcars by hand.',
+  buildings:[
+   {id:'station',type:'station',x:0,z:-2.5,a:0,name:'Yellek Telegraph & Ticket Station',paint:0x8c3528,style:0,ridge:2.5,seed:211,open:true},
+   {id:'depot',type:'depot',x:16.5,z:-2.0,a:0,name:'Mile 118 Freight & Baggage Shed',paint:0x7a2e26,style:1,ridge:2.2,seed:223,open:true},
+   {id:'icehouse',type:'icehouse',x:32.5,z:-1.5,a:0,name:'Trackside Ice & Milk-Can House',paint:0xd9d4c7,style:0,ridge:1.9,seed:227,open:false},
+   {id:'barn',type:'barn',x:-18.0,z:-2.0,a:0,name:'Section-Car & Creosote Tie Barn',paint:0x8e6b32,style:2,ridge:3.3,seed:229,open:false},
+   {id:'smithy',type:'smithy',x:5.5,z:26.5,a:3.14,name:'Siding Rail-Bender & Blacksmith Shop',paint:0x7d3d33,style:1,ridge:2.1,seed:233,open:true},
+   {id:'bunkhouse',type:'bunkhouse',x:-12.0,z:29.5,a:3.14,name:'Section-Crew Bunkhouse',paint:0xc79a4b,style:0,ridge:2.1,seed:239,open:false},
+   {id:'cookhouse',type:'cookhouse',x:-27.5,z:27.5,a:3.14,name:'Gandy-Dancer Cookhouse',paint:0xe5dcc8,style:1,ridge:2.1,seed:241,open:false},
+   {id:'inn',type:'inn',x:17.5,z:-22.5,a:-1.35,name:'The Railman’s Rest Boarding House',paint:0xd4a652,style:2,ridge:2.8,seed:251,open:true},
+   {id:'store',type:'store',x:-15.5,z:-22.5,a:1.30,name:'Siding General Store & Post Counter',paint:0x923b2c,style:0,ridge:2.4,seed:257,open:true},
+   {id:'school',type:'school',x:33.0,z:-19.5,a:-1.57,name:'Yellek Section Schoolhouse',paint:0x7f8e82,style:1,ridge:2.6,seed:263,open:true},
+   {id:'stable',type:'stable',x:-31.0,z:-23.5,a:1.45,name:'Freight Dray & Horse Barn',paint:0x6d5642,style:0,ridge:2.7,seed:269,open:false},
+   {id:'house1',type:'house',x:19.0,z:-38.0,a:-1.45,name:'Stationmaster’s House',paint:0xe8e0cc,style:2,ridge:2.6,seed:271,open:false},
+   {id:'cabin1',type:'cabin',x:-14.5,z:-38.0,a:1.40,name:'Telegrapher’s Cottage',paint:0xcda04e,style:1,ridge:2.0,seed:277,open:false},
+   {id:'cabin2',type:'cabin',x:34.5,z:-34.5,a:-1.65,name:'Switchman’s Cottage',paint:0x75838d,style:0,ridge:2.0,seed:281,open:false}
+  ],
+  props:[
+   {id:'siding-track',type:'sledge',custom:'yellek-siding-track',x:0,z:10,a:0,fixed:true},
+   {id:'water-tower',type:'pump',custom:'yellek-water-tower',x:-17,z:16,a:0,fixed:true},
+   {id:'turntable',type:'cart',custom:'yellek-turntable',x:25,z:25,a:0,fixed:true},
+   {id:'hwy-sign',type:'sign',x:-6.5,z:-52,a:.18,fixed:true,text:'YELLEK SIDING · MILE 118\nWATER · TURNTABLE · TELEGRAPH'},
+   {id:'depot-sign',type:'sign',x:12.5,z:3.5,a:0,fixed:true,text:'FREIGHT & MILK EXPRESS\nSTOP ON SIGNAL'},
+   {id:'cart1',type:'cart',x:-7.8,z:-27.5,a:.22},
+   {id:'cart2',type:'cart',x:14.0,z:-12.0,a:-.45},
+   {id:'sledge1',type:'sledge',x:-26.5,z:4.5,a:.12},
+   {id:'crates1',type:'crates',x:15.5,z:5.8,a:.08},
+   {id:'crates2',type:'crates',x:-7.5,z:-17.5,a:-.12},
+   {id:'barrels1',type:'barrels',x:23.0,z:4.8,a:0},
+   {id:'barrels2',type:'barrels',x:-11.5,z:17.5,a:.25},
+   {id:'hitch1',type:'hitch',x:9.2,z:-24.0,a:-1.35},
+   {id:'hitch2',type:'hitch',x:-8.8,z:-20.0,a:1.30},
+   {id:'trough1',type:'trough',x:-23.5,z:-22.5,a:1.45},
+   {id:'bench1',type:'bench',x:-2.8,z:5.6,a:0},
+   {id:'bench2',type:'bench',x:10.5,z:-18.0,a:-1.35},
+   {id:'bench3',type:'bench',x:-7.8,z:-14.5,a:1.25},
+   {id:'table1',type:'table',x:-20.5,z:23.5,a:.15},
+   {id:'grindstone1',type:'grindstone',x:2.2,z:21.5,a:-.25},
+   {id:'sawhorse1',type:'sawhorse',x:-6.0,z:21.0,a:.3},
+   {id:'woodpile1',type:'woodpile',x:-24.5,z:17.5,a:.15},
+   {id:'woodpile2',type:'woodpile',x:-22.5,z:-34.5,a:.2},
+   {id:'woodpile3',type:'woodpile',x:27.5,z:-31.0,a:-.15},
+   {id:'well',type:'well',x:3.2,z:-29.5,a:0},
+   {id:'fire',type:'fire',x:-12.5,z:22.0,a:0},
+   {id:'washing1',type:'washing',x:26.5,z:-38.5,a:.14},
+   {id:'washing2',type:'washing',x:-21.0,z:35.5,a:-.18},
+   {id:'flag',type:'flag',x:7.8,z:-13.5,a:0},
+   {type:'lantern',x:-6.0,z:-46.0,a:0},
+   {type:'lantern',x:6.5,z:-35.0,a:0},
+   {type:'lantern',x:-6.5,z:-22.0,a:0},
+   {type:'lantern',x:7.5,z:-15.5,a:0},
+   {type:'lantern',x:-6.5,z:5.5,a:0},
+   {type:'lantern',x:9.5,z:5.5,a:0},
+   {type:'lantern',x:16.5,z:17.5,a:0},
+   {type:'lantern',x:-12.5,z:14.5,a:0},
+   {type:'fence',x:35.5,z:4.5,to:[42.5,4.5]},
+   {type:'fence',x:-36.5,z:-32.0,to:[-24.5,-32.0]}
+  ],
+  doings:[
+   {id:'turn-turntable',do:'lift',x:18.2,z:22.8,reach:3.8,sound:'metal',flag:'yellek-siding.turntable-spun',shared:true,
+    label:'Lean on the turntable armstrong push-bar',
+    lines:['Cast-iron carriage wheels rumble around the granite pit ring as the fourteen-metre steel bridge swings a quarter-turn under your shoulder.','Cyprien grins from the far lever: "Easy with two hands on the oak bars! One hand works up a sweat; a pair spins a loaded tie-car like a top."']},
+   {id:'pull-semaphore',do:'ring',x:8.4,z:7.4,reach:3.4,sound:'metal',flag:'yellek-siding.semaphore-clear',shared:true,
+    label:'Throw the Mile 118 semaphore order-board lever',
+    lines:['The counterweight clunks home and the red-and-white swallowtail blade drops clear across the tracks, flashing emerald through its glass spectacle.','Hector peeks out the ticket window: "Clear board at Mile 118! Put it back to stop before the 2:10 thinks we have no milk cans."']},
+   {id:'hang-mailbag',do:'measure',x:-7.6,z:7.6,reach:3.2,
+    label:'Check the trackside mail-bag catcher crane',
+    lines:['The cinched leather Royal Mail pouch hangs taut between two spring-iron jaws right at express-car hook height, swaying lightly in the breeze off the rails.','Noémie calls from her store steps: "Cinched tight in the middle! Too loose and the express hook rips the leather clean off the crane."']},
+   {id:'spout-chain',do:'listen',x:-17.0,z:12.6,reach:3.4,
+    label:'Tug the cedar water-tower spout chain',
+    lines:['Iron pulley sheaves creak overhead and cold clear spring water sloshes heavily inside the ten-hooped cedar vat five metres above the siding.','Barnaby taps the red water-gauge board: "Ten thousand gallons of cold northern water, and not a single stave leaking."']}
+  ],
+  paths:[
+   [0,-62,0,-14,3.8],
+   [0,-14,-11,-14,2.6],
+   [0,-14,12,-14,2.6],
+   [12,-14,25,-18,2.2],
+   [-11,-14,-24,-22,2.2],
+   [0,-14,0,4,3.2],
+   [0,4,15,4,2.4],
+   [15,4,28,4,2.2],
+   [0,4,-14,4,2.4],
+   [0,4,0,18,2.6],
+   [0,18,16,22,2.6],
+   [16,22,25,25,7.8],
+   [25,25,33,25,4.2],
+   [25,25,25,33,4.2],
+   [0,18,-14,21,2.2],
+   [-14,21,-24,23,2.0],
+   [0,-38,14,-38,2.0],
+   [0,-38,-10,-38,2.0],
+   [14,-38,28,-35,1.8]
+  ],
+  beasts:[
+   {kind:'horse',x:-6.2,z:-34.0,n:2},
+   {kind:'horse',x:6.5,z:-24.5,n:2},
+   {kind:'ox',x:-2.5,z:20.5,n:2},
+   {kind:'dog',x:2.2,z:-26.0,n:1},
+   {kind:'dog',x:-4.5,z:6.5,n:1},
+   {kind:'dog',x:14.5,z:18.5,n:1},
+   {kind:'hen',x:10.0,z:-34.5,n:4},
+   {kind:'cat',x:4.0,z:4.5,n:1}
+  ],
+  finds:[
+   {id:'torpedo-tin',x:-16.2,z:13.2,y:.6,label:'Open the water-tower watchman tin',
+    text:'Wrapped in oilcloth beside the frost-box riser sit two brass track-signal caps, a clean lamp wick, and four silver coins.',
+    give:{gold:4,oil:1}},
+   {id:'spike-keg',x:7.8,z:23.0,y:.6,label:'Check the forge spike keg',
+    text:'Half-buried in oak sawdust lie three hand-forged rail wedges, a roll of dry hemp twine, and three crowns left for ironwork.',
+    give:{wedge:2,gold:3}}
+  ],
+  people:[
+   {id:'hector',name:'Hector Paquette',sex:'m',age:58,craft:'station agent and telegrapher',
+    looks:'green celluloid eyeshade, brass pocket watch chained across his waistcoat, ink-stained cuffs',temper:'crisp',
+    day:[[6,'station','taps morning wire'],[10,[4.2,4.8],'checks semaphore orders'],[14,'station','stamps freight waybills'],[18,'bench2','compares pocket watches'],[21,'home']],
+    home:'house1',
+    lines:{
+     hello:['Mile 118, Yellek Siding! Mind the yellow lip of the platform if you hear a whistle off the west cut.','Every eastbound freight needs two things before the North Bay grade: ten thousand gallons from Barnaby’s cedar tank and a clean semaphore board from me.','Pull that order-board lever if you want to see a proper railway signal move; just remember to set her back to red before the milk express!'],
+     again:['Back along the steel again? My sounder has been clicking non-stop since eight o’clock.','Watch Barnaby and Arthur argue over whether the 2:10 is late or my wall clock runs fast. Neither man ever checks the telegraph time-signal.'],
+     evening:['Red spectacle glass glows clean down half a mile of straight rail once dusk settles over the siding.'],
+     rain:['Wet steel makes the freight drivers sand both rails all the way past the icehouse.'],
+     winter:['In January we burn four cords of birch just keeping the frost-box riser and my telegraph fingers thawed.'],
+     known:['Good steady ally to Mile 118! Any railwayman from Mattawa to Sudbury would be glad to share a caboose bench with you.'],
+     trouble:['Put that iron away on company platform right now!','Step back from my ticket window with that weapon!'],
+     about:['Cyprien Lemieux can balance a six-ton flatcar dead over the turntable kingpin by ear alone.','Noémie Castonguay ties a neater Royal Mail cinch than any clerk on the whole North Bay subdivision.']
+    }},
+   {id:'cora',name:'Cora Halpenny',sex:'f',age:46,craft:'boarding-house keeper',
+    looks:'warm mustard wool shawl, starched apron, cast-iron dinner triangle hanging from her porch',temper:'warm',
+    day:[[6,'inn','stokes morning range'],[10,[9.8,-21.5],'airs boarding-house rugs'],[14,'inn','serves section-crew dinner'],[18,'inn','pours hot tea'],[22,'home']],
+    home:'inn',
+    trade:{sells:{stew:3,tourtiere:4,oatcakes:2,bannock:2,cordial:2},buys:{whitefish:3,meat:3,berries:2,maple:3}},
+    lines:{
+     hello:['Welcome off Highway 17 into The Railman’s Rest! Soup kettle is always on before the noon freight whistles.','Brakemen, road travellers, and section hands all eat at the same long pine table here. Nobody leaves hungry.','If you hear my iron dinner triangle ringing down the Spur Lane, walk fast or the gandy-dancers leave only crusts!'],
+     again:['Back for another plate of tourtiere or just warming up out of the highway breeze?','Hector swore he would eat on time today, which means his soup will be cold by one o’clock as usual.'],
+     evening:['Six oil lamps along the Spur Lane and hot pie cooling on the sill; makes Mile 118 feel like a proper town.'],
+     rain:['A wet afternoon fills my front parlour with muddy boots and tall stories from every siding east of Sudbury.'],
+     winter:['Snowdrifts bank right over the yard fence, yet nobody misses hot oatcakes at six sharp.'],
+     known:['Always a warm seat near the stove for you, friend! Take an extra oatcake for the road.'],
+     trouble:['Not on my boarding-house steps! Put that away this instant!','Take that nonsense back out onto the highway!'],
+     about:['Noémie across the lane stocks better tea and salt pork than half the big shops in North Bay.','Ewan MacAllister eats twice as much stew as any two brakemen and earns every bite at his anvil.']
+    }},
+   {id:'barnaby',name:'Barnaby Quinton',sex:'m',age:51,craft:'water-tower pumpman',
+    looks:'soot-smudged canvas overalls, brass pressure gauge on his belt, oilcan tucked in his hip pocket',temper:'dry',
+    day:[[6,'water-tower','checks tank frost-box'],[10,[-13.0,14.5],'oils spout pulley chains'],[14,'woodpile1','stacks boiler birch'],[18,'fire','smokes cedar pipe'],[21,'home']],
+    home:'bunkhouse',
+    lines:{
+     hello:['Look straight up: forty-five feet of hooped red cedar holding ten thousand gallons of cold northern spring water!','Give the spout chain a tug if you like. Smooth as a pocket watch since I greased the upper sheaves.','A steam locomotive runs on coal and bragging, friend, and it dies dead in ten miles without honest water.'],
+     again:['Checking my red gauge board again? Holding eight feet of clean head today.','Tell Arthur Delorme my tank has never once been late for a train, which is more than you can say for his switch lantern.'],
+     evening:['Pump fire banked low, frost-box latched tight, and ten thousand gallons humming quiet overhead.'],
+     rain:['Everybody complains about rain except a water-tower man; fills my spring well without burning a single billet of birch.'],
+     winter:['Keeping a forty-foot wooden tank from freezing solid at thirty below is an art they do not teach in Montreal offices.'],
+     known:['Glad to see you back under the hoops! That clean oil kept my steam pump purring like a barn cat.'],
+     trouble:['Easy with that iron near my boiler fittings!','Back off, friend! I carry a two-foot pipe wrench for stubborn valves.'],
+     about:['Hector watches that telegraph key like a hawk watches a meadow mouse.','Cyprien’s crew built that granite turntable pit true to a sixteenth of an inch.']
+    }},
+   {id:'cyprien',name:'Cyprien Lemieux',sex:'m',age:39,craft:'section foreman',
+    looks:'heavy leather gauntlets, red plaid flannel shirt, railway spike hammer looped at his belt',temper:'hearty',
+    day:[[6,'barn','checks tie flatcar'],[10,[17.2,18.8],'spins turntable bridge'],[14,[19.0,15.5],'checks turnout points'],[18,'inn','shares dinner yarn'],[21,'home']],
+    home:'bunkhouse',
+    lines:{
+     hello:['Welcome to the Mile 118 turntable! Fourteen metres of riveted iron balanced on one cast-iron kingpin.','Put your shoulder to that oak armstrong bar with a partner and you can spin six tons of creosote ties like a dance floor!','Half the little sidings along this line only have a blind spur; Yellek can turn a locomotive or a flatcar clean round before supper.'],
+     again:['Ready to give the push-bar another shove? Greased the ring-rail rollers right after breakfast.','Watch your boots near the granite pit rim; it is a four-foot drop onto oiled cinders.'],
+     evening:['Tie-flatcar chocked, push-bars pinned, and every spike from mile 116 to 120 rung tight with a maul.'],
+     rain:['Rain washes the granite ballast clean and lets you spot a loose tie-plate from twenty paces.'],
+     winter:['Shovelling snow out of a fourteen-metre turntable pit at dawn builds an appetite Cora Halpenny respects.'],
+     known:['Best pair of shoulders ever leaned on my oak push-bar! That divisional inspector did not know what hit him.'],
+     trouble:['Whoa now! Put that iron up before my section crew comes out with six-foot lining bars!','No weapons in my turntable yard!'],
+     about:['Ewan MacAllister can bend a cold steel fishplate straight without cracking a single bolt hole.','Octave Rancourt stacks milk cans faster than two men can roll them off the freight ramp.']
+    }},
+   {id:'noemie',name:'Noémie Castonguay',sex:'f',age:32,craft:'storekeeper and postmistress',
+    looks:'neat burgundy wool cardigan, brass post-scale key on a ribbon, keen humorous eyes',temper:'brisk',
+    day:[[6,'store','sorts royal mail'],[10,[-8.8,-20.5],'weighs freight parcels'],[14,'store','keeps post counter'],[18,'bench3','tallies express bills'],[21,'home']],
+    home:'store',
+    trade:{sells:{oil:3,peg:1,cloth:4,leather:4,bannock:2,grain:2},buys:{furs:5,maple:3,berries:2,ore:4}},
+    lines:{
+     hello:['Siding General Store & Post Counter! Oil, canvas, dry grain, and a brass mail stamp that hits straight every time.','See that iron gallows crane down by the tracks? Hang the leather pouch right at express height and the mail car snatches it at thirty miles an hour without slowing!','Come inside off the Spur Lane; my shelves are stocked straight off the Tuesday freight car.'],
+     again:['Checking for a letter off the eastbound or stocking up before you hit Highway 17?','If you see a big grey raven eyeing my trackside mail crane, shoo him off; he thinks leather straps are his personal breakfast.'],
+     evening:['Mail pouch sorted, shutters hooked, and the ledger balanced to the last copper cent.'],
+     rain:['Rain sends everybody off Highway 17 straight into my store for dry socks and lamp oil.'],
+     winter:['When the snowplow train blows through Mile 118, it throws snow clear onto my store porch roof.'],
+     known:['Honest coin and quick boots! Your parcel always goes first on my express shelf.'],
+     trouble:['Out of my post office right now! Keep your hands off that weapon!','Put that away before Hector wires the North Bay constable!'],
+     about:['Cora’s boarding house across the lane keeps every lonely brakeman cheerful through a three-day snowstorm.','Clémentine’s schoolchildren love watching the express hook snatch the mailbag at noon.']
+    }},
+   {id:'ewan',name:'Ewan MacAllister',sex:'m',age:44,craft:'rail-bender and blacksmith',
+    looks:'charcoal-dusted leather apron, rolled wool sleeves, iron tongs resting against his knee',temper:'gruff',
+    day:[[6,'smithy','fires rail-bender forge'],[10,[3.6,20.5],'hammers rail fishplates'],[14,'smithy','forges turnout wedges'],[18,'fire','drinks spruce beer'],[21,'home']],
+    home:'cookhouse',
+    trade:{sells:{bar:5,wedge:3,tools:6,peg:1},buys:{ore:4,charcoal:2,wood:1}},
+    lines:{
+     hello:['Mind the hot rail-spikes by the threshold! Railway iron is thicker than wagon tires and twice as stubborn.','Between bent turnout rods, snapped spout chains, and dray-horse shoes, my bellows never cool till dusk.','Need forged iron bar, stout wedges, or honest hand-tools? Lay your coin on the stump.'],
+     again:['Still walking the ballast? Good for the calves, hard on boot leather.','Cyprien brought me three frost-twisted switch rods before breakfast. Keeps me out of mischief.'],
+     evening:['Slack-tub steaming, anvil wiped clean, and a big plate of Cora’s stew waiting across the rails.'],
+     rain:['Nothing smells sharper than rain blowing off wet creosote ties into a coal forge.'],
+     winter:['Cold steel snaps clean in January if you hammer it before warming the grain.'],
+     known:['Solid worker and straight talker. You are welcome beside my forge fire anytime.'],
+     trouble:['Drop that iron before you find out how heavy a railway spike-maul feels!','Step back from my forge door right now!'],
+     about:['Barnaby treats that cedar water tank like a prized violin, and truthfully it runs sweeter than one.','Arthur Delorme talks twice as fast as he swings a shovel, yet he never misses a loose bolt.']
+    }},
+   {id:'clementine',name:'Clémentine Ouellet',sex:'f',age:28,craft:'section schoolmistress',
+    looks:'slate-green wool jacket, chalk-dusted fingers, neatly bound railway geography primer',temper:'bright',
+    day:[[6,'school','opens classroom shutters'],[10,[25.5,-19.0],'chalks railway arithmetic'],[14,'school','teaches section children'],[18,'bench2','reads timetables'],[21,'home']],
+    home:'cabin1',
+    lines:{
+     hello:['Good morning from Yellek Section Schoolhouse! Even a railway flag-stop raises sharp minds when the chalk stays busy.','My pupils learn arithmetic straight from Hector’s freight tariffs and geography straight off the water-tank map!','Step inside the schoolroom if you like; we pinned a brass milepost chart right beside the slate.'],
+     again:['Hello again! Did you hear the children counting ties all the way from the platform to the turntable?','The 2:10 whistle is our afternoon recess bell; saves me buying a brass handbell.'],
+     evening:['Slates wiped clean and fresh birch stacked by the school stove for morning.'],
+     rain:['Rain drums loud on a tin schoolhouse roof, so we practise multiplication tables at the top of our lungs.'],
+     winter:['Half my pupils arrive on cedar skis straight down the cleared highway ditch.'],
+     known:['Thank you for keeping Mile 118 on the timetable! The whole school cheered when the semaphore dropped green.'],
+     trouble:['Keep that far away from my schoolhouse steps, please!','Put that away right now! Children walk this lane!'],
+     about:['Hector lends us old telegraph paper ribbons so the younger ones can practise their handwriting.','Noémie saves peppermint drops under her counter for whoever spells Saskatchewan right on the first try.']
+    }},
+   {id:'octave',name:'Octave Rancourt',sex:'m',age:35,trade:'freight and ice-house clerk',
+    looks:'canvas freight vest, brass tally pencil behind his ear, sawdust on his heavy boots',temper:'steady',
+    day:[[6,'icehouse','packs milk-can ice'],[10,[14.2,3.6],'tallies platform crates'],[14,'depot','loads baggage shed'],[18,'table1','shares crew supper'],[21,'home']],
+    home:'cabin2',
+    lines:{
+     hello:['Twenty cold milk cans packed in lake-ice sawdust and ready for the express! Step clear of the hand-truck ramp.','That icehouse stays cold right through August if nobody leaves the double-planked door propped open.','Between the Spur Lane wagons and the steel siding, freight never sits still at Yellek for more than an hour.'],
+     again:['Still counting crates with me? Half this timber freight is bound straight for Montreal.','If the west ramp felt springy under your boots, tell Cyprien; frost lifted two stringers last April.'],
+     evening:['Baggage shed padlocked and fresh sawdust packed tight around tomorrow’s cream cans.'],
+     rain:['Tarpaulins strapped tight over every crate on the platform before the first drop hits the ballast.'],
+     winter:['We cut two-foot clear ice blocks off the bay every February and pack the icehouse floor to rafters.'],
+     known:['Always glad to see you along the freight deck! Everything rolls smoother since you lent a hand.'],
+     trouble:['Whoa, easy with that around the freight deck!','Put that away! We run a quiet siding here!'],
+     about:['Cyprien has the strongest back on the North Bay subdivision and the loudest laugh at supper.','Cora Halpenny keeps a warm pot of tea ready whenever the night freight drops late baggage.']
+    }},
+   {id:'arthur',name:'Arthur Delorme',sex:'m',age:26,trade:'switchman and section hand',
+    looks:'striped ticking railway cap, red signal kerchief at his throat, oilcan in his left hand',temper:'cheerful',
+    day:[[6,'barn','oils switch lanterns'],[10,[-6.8,6.5],'checks mail-crane jaws'],[14,[11.5,11.5],'greases turnout points'],[18,'fire','plays tin whistle'],[21,'home']],
+    home:'cabin2',
+    lines:{
+     hello:['Watch the rail lip! Just oiled the turnout points so smooth you could throw the switch with your little finger.','Tell Barnaby right now: the 2:10 freight is not late, Hector’s station clock gained four minutes on Tuesday!','Give the mail-bag crane a look if you never saw one work; the express hook grabs that leather sack cleaner than a hawk takes a perch.'],
+     again:['Hey! Did you test the turntable push-bar yet? Makes a fine rumble in the granite pit!','If that cheeky grey raven comes back for the mail straps, I am trading my oilcan for a scarecrow hat.'],
+     evening:['Switch lamps trimmed and burning bright green along the main steel before first dark.'],
+     rain:['Wet gravel and wet iron make a switchman’s boots shine like patent leather.'],
+     winter:['We sweep drifting snow out of the switch points every hour in a north-west blow so the express never splits a rail.'],
+     known:['Good to see you back at Mile 118! Every railman in the bunkhouse heard how you saved our turntable.'],
+     trouble:['Hey, easy! Put that iron down beside the tracks!','No trouble on the siding, friend!'],
+     about:['Barnaby acts grumpy around his water tower, yet he stayed up till two in the morning thawing my frozen pump last January.','Ewan MacAllister can forge a switch-rod clevis faster than I can walk from the station to his door.']
+    }}
+  ],
+  jobs:[
+   {id:'yellek-siding.missing-mailbag',giver:'hector',title:'The Express Mail Snatch',kind:'mystery',
+    offer:'The dawn express roared past Mile 118 right on time, our iron catcher-crane snapped empty, and my telegraph just clicked from North Bay swearing the mail car arrived without Yellek’s pouch! Check the trackside cedar fence east of the icehouse where the slipstream blows, talk to Barnaby under the water tower, and bring word back to Noémie at the post counter.',
+    ask:'Trace the vanished express mailbag',
+    steps:[
+     {do:'find',at:'yellek-siding',x:38.5,z:6.0,label:'Search the cedar fence ditch east of the icehouse',text:'Caught neat as a hat on a weathered cedar rail sits the intact Royal Mail pouch, its leather cinch-strap pecked clean through beside two glossy black raven feathers.',log:'Found the intact Royal Mail pouch snagged on the east fence beside raven feathers.'},
+     {do:'ask',who:'yellek-siding.barnaby',text:'Barnaby bursts out laughing so hard his oilcan rattles. "That big grey raven from the water-tower eaves! Perched right on the crane jaw at dawn, untied the leather cinch with his beak, and the express wind tossed the whole sack forty yards into the ditch!"',log:'Barnaby confirmed the water-tower raven untied the mail-pouch strap before the express passed.'},
+     {do:'ask',who:'yellek-siding.noemie',text:'Noémie shakes her head laughing as she re-lashes the leather cinch with heavy waxed twine. "A raven picking the Royal Mail! Wait till Hector wires that explanation to North Bay. Stop back next trip, friend; Barnaby says our cedar water tank is dropping low."',log:'Returned the intact mailbag to Noémie Castonguay at the Siding General Store.'}
+    ],
+    reward:{gold:18,bannock:2},after:'North Bay laughed right back over the telegraph key! Come see me again next time you pass Mile 118; August heat is draining Barnaby’s cedar water tank fast.'},
+   {id:'yellek-siding.dry-water-tank',giver:'hector',title:'Steam Before the 2:10',kind:'delivery',
+    offer:'Dry heat has dropped our ten-thousand-gallon water tank below the red gauge mark right before the heavy timber freight climbs Mile 118. Carry my telegraph barometer query north-east to Clement Pomeroy at The Weather Office to see if real rain is headed our way, then bring lamp oil to Barnaby for his steam pump and an iron bar to Ewan so he can forge a fresh spout chain link.',
+    ask:'Refill the Mile 118 water tower',
+    steps:[
+     {do:'carry',parcel:'Hector Paquette’s telegraph rain query',to:'weather-office.pomeroy',
+      text:'Clement Pomeroy adjusts his spectacles, taps his brass barometer, and beams proudly. "Tell Mr. Paquette yesterday was bone-dry at noon sharp, and a fine cold squall crosses Nipissing tonight! Always glad to assist the railway with exact precision."',
+      log:'Delivered Hector’s barometer query to Clement Pomeroy at The Weather Office.'},
+     {do:'bring',good:'oil',n:2,to:'yellek-siding.barnaby',
+      text:'Barnaby pours clear oil into his pump cups and cranks the flywheel to a steady chug. "Hear that cedar tank filling already? Drop that iron bar across the tracks at Ewan’s forge so we mend the spout chain before the 2:10 whistles."',
+      log:'Delivered pump oil to Barnaby Quinton at the Yellek water tower.'},
+     {do:'bring',good:'bar',n:1,to:'yellek-siding.ewan',
+      text:'Ewan heats the bar cherry-red, welds two stout oval links in four hammer blows, and quenches them with a hiss. "Spout chain will hold an elephant now. Hector says stop by once more soon; a divisional inspector wired about our turntable."',
+      log:'Delivered iron bar to Ewan MacAllister’s rail-bender forge.'}
+    ],
+    reward:{gold:24,tourtiere:2},after:'Ten thousand gallons topped to the brim and the 2:10 steamed right through without a hitch! Drop back in soon; a divisional office clerk is threatening to close our turntable.'},
+   {id:'yellek-siding.turntable-wager',giver:'hector',title:'Turning the Inspector’s Car',kind:'mystery',
+    offer:'A divisional clerk in Montreal wired that Yellek’s hand-pushed turntable is unregistered surplus and wants it scrapped by Friday! Pure desk nonsense, because our original 1888 brass Mile 118 turntable charter plate sits tucked in the rusted section tool-box beside the pit rim. Recover that brass plate, check with Cyprien at the turntable, and help us show the inspector how Mile 118 earns its keep.',
+    ask:'Recover the 1888 Mile 118 turntable plate',
+    steps:[
+     {do:'find',at:'yellek-siding',x:18.5,z:29.5,label:'Open the section tool-box beside the turntable pit',text:'Beneath a folded canvas tarpaulin gleams the heavy cast-brass 1888 Mile 118 Turntable Patent Plate, stamped with a permanent Crown timber-haulage operating warrant.',log:'Recovered the 1888 Mile 118 cast-brass turntable operating plate.'},
+     {do:'ask',who:'yellek-siding.cyprien',text:'Cyprien polishes the brass lettering on his flannel sleeve and grins wide. "Permanent operating warrant, signed in eighty-eight! Want to lean on the oak push-bars with me, spin the tie-car clean round and drop Hector’s semaphore green when the inspector’s trolley rolls in, or bolt this plate straight onto fresh timber framing beside the platform sign?"',log:'Cyprien verified the permanent 1888 turntable warrant.'},
+     {do:'choose',text:'You hold the gleaming 1888 brass Mile 118 turntable plate beside the granite pit while the inspector’s trolley whistles down the west cut.',
+      options:[
+       {say:'Spin the turntable with Cyprien and drop the semaphore arm green in full view of the inspector.',then:[
+        {do:'ask',who:'yellek-siding.hector',text:'With two shoulders on the oak bars the fourteen-metre bridge glides round smooth as butter, the semaphore blade drops emerald, and the divisional inspector tips his hat from the trolley without even stepping off. Hector laughs till his eyeshade slips: "Mile 118 stays on every timetable in Ontario!"',log:'Demonstrated the live turntable and kept Yellek Siding on the railway timetable.'}
+       ],end:'spin'},
+       {say:'Bring squared pine to frame the brass 1888 patent plate straight onto the Mile 118 station board.',then:[
+        {do:'bring',good:'wood',n:3,to:'yellek-siding.hector',text:'You mortise a crisp squared-pine frame beneath the Mile 118 station nameboard and bolt the gleaming 1888 operating plate square into the timber. The inspector reads the Crown warrant twice, scribbles a neat cancellation on his clip-board, and waves the trolley on east.',log:'Mounted the 1888 patent plate on the station board and saved Yellek’s turntable.'}
+       ],end:'plate'}
+      ]}
+    ],
+    reward:{gold:28,cordial:2,stew:2},after:'Yellek Siding keeps its water tower, its semaphore, and its hand-pushed turntable! Whenever you ride Highway 17 or walk the steel, Mile 118 stands open to you.'},
+   {id:'yellek-siding.platform-planks',giver:'cyprien',title:'Fresh Ties for the Freight Ramp',kind:'build',
+    offer:'Spring frost heaved three timber stringers under the west end of our station freight ramp, and Octave’s milk-can hand-truck jolts every time he rolls a load down to the siding. Bring squared wood and wooden pins and spike the freight ramp solid again.',
+    ask:'Repair the west station freight ramp',
+    steps:[
+     {do:'mend',good:{wood:3,peg:2},at:'yellek-siding',x:-11.5,z:6.2,label:'Re-spike the west freight platform ramp',text:'You wedge fresh squared pine stringers beneath the sloped ramp deck and drive stout oak pins flush through the planks. The freight ramp sits rock-solid beside the steel siding again.',log:'Repaired the west freight platform ramp at Yellek Siding.'}
+    ],
+    reward:{gold:16,oatcakes:2},after:'Smooth as polished rail! Octave can roll ten milk cans down that ramp without rattling a single lid.'}
   ]
  },
 

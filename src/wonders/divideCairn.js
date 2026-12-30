@@ -1,12 +1,16 @@
-// La Vase Divide custom WebGPU landmark:
-// Height-of-Land Watershed Divide Cairn & Twin Portage Canoe Rest
-// - Dry-laid pink-grey Canadian Shield granite survey obelisk on stepped plinth
-// - Engraved directional brass arms pointing WEST (Lake Nipissing / Huron) & EAST (Trout Lake / Ottawa)
-// - Split-water granite spring basin with dual animated trickles parting west & east
-// - Twin weathered cedar portage canoe-rest yokes flanking the crest so paddlers can set down their canoes
+// La Vase Divide custom WebGPU landmarks:
+// 1. laVaseDivideStone: Height-of-Land Watershed Divide Cairn & Twin Portage Canoe Rest
+//    - Dry-laid Canadian Shield granite survey obelisk on stepped plinth with weathered shore granite rocks
+//    - Engraved directional brass arms pointing WEST (Lake Nipissing / Huron) & EAST (Trout Lake / Ottawa)
+//    - Split-water granite spring basin with dual animated trickles parting west & east
+//    - Twin weathered cedar portage canoe-rest yokes flanking the crest
+// 2. laVaseStreetWear: Lived-in cart-street ground dressing along the 95 m hillside street:
+//    - Earthy horse manure ("road-apple") clusters with straw wisps along the cart track & hitching edges
+//    - Scattered shore-granite gutter cobbles along the grassy street verges
+//    (Wheel ruts, patchy grassy middle crown & terrain-hugging rain puddles are painted seamlessly by roads.js/earth.js.)
 import * as T from 'three'
 import {
- addPart,mergeParts,beamGeo,onKitClose,
+ addPart,mergeParts,onKitClose,makeGraniteInstanced,
  sharedTimberMaterial,sharedMetalMaterial
 } from './stopArt.js'
 
@@ -136,7 +140,7 @@ export function laVaseDivideStone(kit,pr){
  })
  disposables.push(stoneMat,plaqueMat,westTex,eastTex,westWaterMat,eastWaterMat)
 
- const stones=[],brass=[],wood=[]
+ const stones=[],brass=[]
 
  // A. Stepped octagonal Canadian Shield granite plinth (2.8 m wide)
  const plinth1=new T.CylinderGeometry(1.55,1.72,.32,8)
@@ -154,15 +158,15 @@ export function laVaseDivideStone(kit,pr){
  cap.rotateY(PI/4);cap.translate(0,2.96,0)
  addPart(stones,cap,0xc9c1b6)
 
- // Natural rough Shield boulders tucked gently around the base of the plinth
- for(const [bx,bz,rx,ry,rz,col] of [
-  [-1.75,.55,.52,.32,.44,0xbcb4aa],[1.78,.48,.48,.30,.42,0xc2bab0],
-  [-1.55,-.85,.44,.26,.40,0xb6aea4],[1.62,-.80,.46,.28,.38,0xc0b8ae]
- ]){
-  const g=new T.DodecahedronGeometry(1,1)
-  g.scale(rx,ry,rz);g.translate(bx,ry*.65,bz)
-  addPart(stones,g,col)
- }
+ // Natural weathered Shield shore-granite boulders tucked gently around the base of the plinth
+ const cairnRocks=makeGraniteInstanced([
+  {x:-1.75,y:.18,z:.55,sx:.52,sy:.32,sz:.44,ry:.3},
+  {x:1.78,y:.17,z:.48,sx:.48,sy:.30,sz:.42,ry:-.4},
+  {x:-1.55,y:.15,z:-.85,sx:.44,sy:.26,sz:.40,ry:.9},
+  {x:1.62,y:.16,z:-.80,sx:.46,sy:.28,sz:.38,ry:-.8}
+ ],{seed:427,detail:3,castShadow:true,name:'divide-cairn-granite'})
+ host.add(cairnRocks)
+ disposables.push(cairnRocks)
 
  // C. Engraved bronze plaque mounted on both north (down-street) and south (chapel) faces
  const plaqueGeo=new T.PlaneGeometry(.82,.42)
@@ -180,7 +184,6 @@ export function laVaseDivideStone(kit,pr){
  const orb=new T.SphereGeometry(.11,10,8)
  orb.translate(0,3.34,0)
  addPart(brass,orb,0xd4ad58)
- // East-West watershed directional arrow bar (x-axis: -x West Nipissing, +x East Ottawa)
  const arm=new T.BoxGeometry(1.75,.055,.055)
  arm.translate(0,3.88,0)
  addPart(brass,arm,0xd2a852)
@@ -190,7 +193,6 @@ export function laVaseDivideStone(kit,pr){
  const eastTip=new T.ConeGeometry(.12,.28,4)
  eastTip.rotateZ(-PI/2);eastTip.translate(.98,3.88,0)
  addPart(brass,eastTip,0xd9b35e)
- // Brass compass ring & small survey rain-gauge mounted on the north-west ledge
  const ring=new T.TorusGeometry(.26,.024,6,18)
  ring.translate(0,3.88,0)
  addPart(brass,ring,0xb88e3d)
@@ -210,11 +212,9 @@ export function laVaseDivideStone(kit,pr){
   chFloor.translate(sx*1.18,.38,-.85)
   addPart(stones,chFloor,0x9e978e)
  }
- // Center watershed divider wedge stone
  const wedge=new T.ConeGeometry(.24,.34,4)
  wedge.rotateY(PI/4);wedge.translate(0,.52,-.85)
  addPart(stones,wedge,0xd0c8be)
- // Animated split-water ribbons flowing opposite ways (west -> -x, east -> +x)
  const wRunGeo=new T.PlaneGeometry(2.05,.30)
  wRunGeo.rotateX(-PI/2)
  const wRun=new T.Mesh(wRunGeo,westWaterMat)
@@ -271,8 +271,77 @@ export function laVaseDivideStone(kit,pr){
   const t=g?.w?.time||0
   const dt=lastT==null?0.016:min(.1,max(0,abs(t-lastT)))
   lastT=t
-  // Water visibly parts opposite ways from the crest!
   westTex.offset.x=(westTex.offset.x+dt*.55)%1
   eastTex.offset.x=(eastTex.offset.x-dt*.55)%1
+ })
+}
+
+// 2. La Vase Street Wear: earthy horse manure ("road-apple") clusters with straw wisps
+//    along the cart track & hitching edges + scattered shore-granite gutter cobbles.
+export function laVaseStreetWear(kit,pr){
+ const gnd=(lx,lz)=>kit.ground?kit.ground(pr.x+lx,pr.z+lz):0
+ const host=new T.Group()
+ host.name='La Vase Street Wear'
+ host.position.set(pr.x,0,pr.z)
+ kit.root.add(host)
+
+ const disposables=[]
+ const mudMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.94,metalness:.01,name:'lavase-street-manure'})
+ disposables.push(mudMat)
+
+ const mudParts=[],cobbles=[]
+
+ // A. 10 earthy horse manure ("road-apple") clusters along the cart track & pack-horse hitching zones
+ const droppings=[
+  [2.4,-45.2],[-0.4,-42.6],[1.2,-36.4],[-1.5,-30.8],[0.5,-24.5],
+  [2.1,-16.0],[-0.8,-9.5],[0.9,-1.2],[-0.5,8.4],[1.1,18.2]
+ ]
+ for(let di=0;di<droppings.length;di++){
+  const [mx,mz]=droppings[di]
+  // 6-7 irregular organic olive-brown lumps per cluster, each seated on exact local terrain height
+  for(let k=0;k<7;k++){
+   const ang=k*1.05+di*1.7,rad=.05+hash2(di,k+3)*.22
+   const lx=mx+cos(ang)*rad,lz=mz+sin(ang)*rad,ly=gnd(lx,lz)
+   const r=.044+hash2(di,k+11)*.032
+   const lump=new T.DodecahedronGeometry(r,1)
+   lump.scale(1.18,.58,.96)
+   lump.rotateY(ang)
+   lump.translate(lx,ly+r*.32,lz)
+   addPart(mudParts,lump,k%3===0?0x5a4a2a:k%2?0x4c3d22:0x3e321b)
+  }
+  // A couple of pale dried-hay wisps scattered beside the horse droppings
+  for(let s=0;s<3;s++){
+   const ang=hash2(di,s+41)*PI*2,rad=.08+hash2(di,s+45)*.18
+   const lx=mx+cos(ang)*rad,lz=mz+sin(ang)*rad,ly=gnd(lx,lz)
+   const straw=new T.BoxGeometry(.11,.012,.015)
+   straw.rotateY(ang+.7);straw.translate(lx,ly+.014,lz)
+   addPart(mudParts,straw,0xa68e54)
+  }
+ }
+
+ // B. Scattered small Canadian Shield shore-granite cobbles along the street gutters
+ for(let i=0;i<24;i++){
+  const side=i%2?1:-1
+  const z=-52+i*3.4+(hash2(i,121)-.5)*1.4
+  const x=side*(3.25+hash2(i,122)*1.20)
+  const y=gnd(x,z)
+  const sc=.14+hash2(i,123)*.16
+  cobbles.push({x,y:y+sc*.22,z,sx:sc*1.3,sy:sc*.52,sz:sc,ry:hash2(i,124)*PI})
+ }
+ if(cobbles.length){
+  const cMesh=makeGraniteInstanced(cobbles,{seed:439,detail:2,castShadow:false,name:'lavase-gutter-cobbles'})
+  host.add(cMesh)
+  disposables.push(cMesh)
+ }
+
+ const mudGeo=mergeParts(mudParts)
+ disposables.push(mudGeo)
+ const mM=new T.Mesh(mudGeo,mudMat)
+ mM.receiveShadow=true
+ host.add(mM)
+
+ onKitClose(kit,()=>{
+  host.removeFromParent()
+  for(const d of disposables)d.dispose()
  })
 }

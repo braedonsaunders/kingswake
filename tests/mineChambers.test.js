@@ -18,6 +18,8 @@ test('the same fold holds six different rooms and gives a warning before the bre
  for(const r of Object.values(rooms)){
   const chart=realmLand(base),hit=approach(r)
   assert.deepEqual(probe(chart,{},hit)?.cuts,r.cuts)
+  if(['dry','river','crystal'].includes(r.kind))assert.ok(r.cuts[0].hi-r.y>=6)
+  if(r.kind==='crystal')assert.ok(r.cuts.some(c=>c.lo>r.y+1))
   assert.ok(probe(chart,{},{...hit,z:r.z+6.85})?.hint)
   const e=r.cuts.at(-1)
   chart.apply({...e,fill:true})
@@ -76,7 +78,8 @@ test('one stroke opens the whole room to a second tunnel, late arrivals and a re
   assert.deepEqual(earth,game.earth)
   assert.equal(worked(earth),3)
   for(const c of r.cuts){
-   assert.equal(land.floor(c.x,c.y,c.z),strokeLow(c))
+   assert.equal(land.floor(c.x,c.y,c.z),game.atlas.floor(c.x,c.y,c.z))
+   assert.ok(land.floor(c.x,c.y,c.z)<=strokeLow(c))
    assert.equal(land.solid(c.x,c.y,c.z),false)
   }
  }
@@ -107,4 +110,30 @@ test('a local pool can be pumped without flooding a lower passage',async()=>{
  assert.ok(poolAt(land,mine,x,y-1,z))
  mineTool(land,{mine},{x:x+2.02,y,z},'pump',()=>true,1)
  assert.equal(mine.pumps.length,1)
+})
+
+test('the river grows louder towards the step and goes quiet after pumping',async()=>{
+ const {Director}=await import('../src/audioDirector.js')
+ const {cuts,x,y,z}=rooms.river,chart=realmLand(base,cuts)
+ const pool={sump:true,runs:[0,cuts.length-1],level:y-.13,floor:y-.68}
+ const director=new Director({emit(){}}),g={walker:{x,y,z},p:{},earth:cuts,w:{province:{mine:{leaks:[],pools:[pool]}}},day:1,weather:{}}
+ const volume=()=>director.look(g,{chart}).plan['cave-falls']
+ const near=volume()
+ g.walker.z+=2.4
+ assert.ok(near>volume())
+ pool.level=pool.floor
+ assert.equal(volume(),undefined)
+})
+
+test('new basins have sloping wet shelves as well as deep water',()=>{
+ for(const r of [rooms.pool,rooms.river]){
+  const chart=realmLand(base,r.cuts)
+  let shallow=0,deep=0
+  for(let i=-24;i<=24;i++)for(let j=-24;j<=24;j++){
+   const x=r.x+i*.1,z=r.z+j*.1,d=r.water-chart.floor(x,r.water,z)
+   if(d>.04&&d<.42)shallow++
+   if(d>.5)deep++
+  }
+  assert.ok(shallow>80&&deep>180)
+ }
 })

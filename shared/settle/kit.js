@@ -10,6 +10,7 @@ import {isNight} from '../talk.js'
 import {streetTime,stopped} from '../rounds.js'
 import {placesIn,cramped,seatsAt} from './interiors.js'
 import {applySiteReach} from '../stopReach.js'
+import {mistHookCycle} from '../mistHook.js'
 
 const {sin,cos,hypot,atan2,min,max,abs,floor,PI}=Math
 
@@ -952,15 +953,23 @@ function wetSpells(site,start){
 // go there on foot. Everybody works it out from the lake's clock alone, so it
 // comes out the same for whoever is looking.
 const dawn=300-620
-function dayOf(site,person,n,weather){
+function dayOf(site,person,n,weather,slice=false){
  const start=n*2400+dawn,given=weather&&((weather.rain||0)>.45||(weather.storm||0)>.55)
  const book=site._days&&site._days.ground===site._ground?site._days:site._days={ground:site._ground,plans:new Map(),wet:new Map()}
  const key=person.id+'|'+n+(weather?given?'|w':'|d':'')
  const kept=book.plans.get(key)
- if(kept)return kept
+ if(kept)return slice?NONE:kept
+ const steps=planDay(site,person,n,weather,start,given,book,key)
+ if(slice)return steps
+ let next=steps.next()
+ while(!next.done)next=steps.next()
+ return next.value
+}
+function* planDay(site,person,n,weather,start,given,book,key){
  if(book.plans.size>240){book.plans.clear();book.wet.clear()}
  if(!weather&&!book.wet.has(n))book.wet.set(n,wetSpells(site,start))
  const spells=weather?[[start,given]]:book.wet.get(n),wetAt=t=>{let w=spells[0][1];for(const [at,v] of spells)if(at<=t+.001)w=v;return w}
+ yield
  const turns=new Set([5.5,7,19,21]);for(let h=4;h<27;h+=2)turns.add(h%24)
  for(const o of site.settle?.people||[])for(const d of o.day||[])turns.add(d[0])
  const times=[...[...turns].map(h=>start+((h-3+24)%24)*100),...spells.map(o=>o[0])].filter(t=>t>start).sort((a,b)=>a-b)
@@ -971,6 +980,7 @@ function dayOf(site,person,n,weather){
  for(const t of times){
   const next=mean(t),m=sign(next)
   if(m===mark)continue
+  yield
   // The hour strikes for all of them, but one still has a button to do up and
   // another a word to finish. Rain hurries them.
   const last=legs[legs.length-1],go=max(last.t+.5,t+seedOf(person.id+'|'+Math.round(t-start))%(sudden.has(t)?6:64))
@@ -1112,6 +1122,7 @@ function legAt(site,person,leg,time){
 
 // Where a villager is right now.
 export function personAt(site,person,time=600,weather,w){
+ if(site.settle?.fogOnly&&!mistHookCycle(time,w?.province?.sites?.state).active)return {x:0,y:0,z:0,hidden:true}
  if(person.days&&site.inDays&&!site.inDays(person.days,w||{time}))return {x:0,y:0,z:0,hidden:true}
  if(person.nightOnly&&site.nightGuest)return site.nightGuest(site,person,time,intention)
  const legs=dayOf(site,person,floor((time-dawn)/2400),weather)
@@ -1153,6 +1164,18 @@ export function buildTalk(place,person){
    if(price>0)choices.push({say:'Sell '+goodLabel(k)+' (+'+price+' crowns)',cost:{[k]:1},give:{gold:price},sound:'coin',flag:met,to:'sold'})
   }
  }
+ if(Array.isArray(person.deals)){
+  person.deals.forEach((dl,di)=>{
+   const to='deal'+di
+   choices.push({
+    say:dl.say,to,
+    ...(dl.cost?{cost:dl.cost}:{}),...(dl.give?{give:dl.give}:{}),
+    ...(dl.keep?{keep:dl.keep}:{}),...(dl.once?{once:true}:{}),
+    ...(dl.sound?{sound:dl.sound}:{}),...(dl.tells?{tells:dl.tells}:{}),
+    flag:dl.flag?[met,...[dl.flag].flat()]:met
+   })
+  })
+ }
  const homeB=(place.buildings||[]).find(b=>b.id===person.home)
  const occ=person.craft||person.role||(typeof person.trade==='string'?person.trade:'')
  if(homeB?.type==='inn'||/\binn/i.test(occ)){
@@ -1184,6 +1207,11 @@ export function buildTalk(place,person){
   L.trouble.forEach((line,i)=>{
    const next=i+1<L.trouble.length?[{say:'Anything else?',to:'trouble'+(i+1)}]:[]
    nodes['trouble'+i]={text:'“'+line+'”',line,choices:next}
+  })
+ }
+ if(Array.isArray(person.deals)){
+  person.deals.forEach((dl,di)=>{
+   nodes['deal'+di]={text:'“'+dl.reply+'”',line:dl.reply,choices}
   })
  }
  nodes.bought={text:'“There you are. Fair weight.”',line:'There you are. Fair weight.',choices}
@@ -1337,7 +1365,10 @@ export function planPlace(rawPlace,{register=false}={}) {
  for(const f of finds){
   marks.push({
    id:'find.'+f.id,find:f,x:f.x,z:f.z,y:f.y||0,_y0:f.y||0,_find:f,
-   reach:f.reach||2.3,label:f.label,once:'player',read:[f.label,f.text],give:f.give,empty:'Already looked through.',...(place._h&&!place._loaded&&!f.text?{_slim:true}:{})
+   reach:f.reach||2.3,label:f.label,once:f.once===false?false:'player',
+   read:typeof f.read==='function'?f.read:[f.label,f.text],
+   ...(f.give?{give:f.give}:{}),...(f.keep?{keep:f.keep}:{}),...(f.when?{when:f.when}:{}),
+   empty:f.empty||'Already looked through.',...(place._h&&!place._loaded&&!f.text&&typeof f.read!=='function'?{_slim:true}:{})
   })
  }
  // Expand beasts into individual entries for rendering.
@@ -1374,10 +1405,11 @@ export function planPlace(rawPlace,{register=false}={}) {
  const view=max({village:660,cluster:520,camp:380,stop:340}[place.size]||480,place.view||0)
  const site={
   id:place.id,settle:place,seed,build:'settle',way:true,small:true,
+  ...(place.uncharted?{uncharted:true,secret:true}:{}),...(place.fogOnly?{fogOnly:true}:{}),
   name:place.name,kind:place.kind,far:place.kind,line:place.text,
   x:place.x,z:place.z,y:place.y??0,yaw:place.yaw||0,c:cos(place.yaw||0),n:sin(place.yaw||0),r:place.r||45,tall,view,
   shape,clear,dirt,floors,solids,rooms,marks,sounds,folk:[],beasts:settleBeasts,...(place.band?{band:place.band}:{}),
-  beacon:place.beacons?.length?place.beacons.map(o=>({...o})):(place.size==='village'||place.size==='cluster'?[(()=>{
+  beacon:place.noBeacon?null:place.beacons?.length?place.beacons.map(o=>({...o})):(place.size==='village'||place.size==='cluster'?[(()=>{
    const lm=props.find(pr=>pr.type==='fire'||pr.type==='lantern')||buildings.find(b=>b.type==='inn'||b.type==='store'||b.type==='chapel')||buildings[0]
    return {x:lm?.x||0,z:lm?.z||0,y:lm?.type==='fire'?1.2:2.8,colour:0xffaa55,size:place.size==='village'?2.8:2.0,night:true,far:true}
   })()]:null)
@@ -1392,7 +1424,11 @@ export function planPlace(rawPlace,{register=false}={}) {
   marks.push({
    id:p.id,personId:p.id,reach:3.2,
    get x(){return position().x},get z(){return position().z},get y(){return position().y||0},
-   seat(){mid=undefined},plan:position,
+   seat(){mid=undefined},
+   *plan(){
+    if(!p.days&&!p.nightOnly)yield* dayOf(site,p,0,undefined,true)
+    position()
+   },
    label:'Talk to '+p.name,talk,
    at(time,w){return personAt(site,p,time,undefined,w)},
    when(_book,_night,w){return !personAt(site,p,w?.time??600,undefined,w).hidden}
@@ -1480,11 +1516,11 @@ export function* seatSteps(baseHeight,changed){
  baseGround=baseHeight
  for(const s of seatedSites)if(!changed||changed(s)){
   // Move the whole village in one turn. A day's walk can take longer
-  // than all the houses, so prepare the new routes one person at a time.
+  // than all the houses, so give the survey queue each leg separately.
   // Until then the position getters can plan a walk on first use.
   seatSite(s,baseHeight)
   yield
-  for(const m of s.marks)if(m.personId){m.plan();yield}
+  for(const m of s.marks)if(m.personId){yield* m.plan();yield}
  }
 }
 export function seatSettle(baseHeight,changed){

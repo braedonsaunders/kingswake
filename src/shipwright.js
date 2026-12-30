@@ -1,4 +1,5 @@
-import {bowStrike,wetBoards} from './webgpu/lakeWake.js'
+import {weatherAt} from '../shared/skies.js'
+import {bowStrike,wetBoards,greenWater,scuppers} from './webgpu/lakeWake.js'
 import {ride} from './webgpu/lakeMotion.js'
 import {rubbed,scars,sail} from './webgpu/placesShips.js'
 import * as T from 'three'
@@ -138,6 +139,13 @@ function planking(b,s,k){
   if(H>1.8)moulding(b,'oak',black?pitch:dark,sweep(.63),out,scale(wale,1+.1*H),{ends:false})
   moulding(b,'oak',dark,stations.map(t=>outer(side,t,0,.02)),out,scale(wale,1),{ends:false})
   moulding(b,gilt,trim,stations.map(t=>outer(side,t,.1,.012)),out,scale(bead,.72),{ends:false})
+  // A short iron lip throws the water clear of the wale.
+  for(const t of scuppers){
+   const lip=(e,h,d)=>outer(side,t+e*.13/half,h,d)
+   b.beam('plain',iron,lip(-1,.026,.078),lip(1,.026,.078),.041,.129)
+   b.beam('plain',0x1e1918,lip(-1,.071,.05),lip(1,.071,.05),.087,.026)
+   for(const e of sides)b.beam('plain',iron,lip(e,.024,.078),lip(e,.117,.078),.126,.029)
+  }
   if(glass?.strake){
    const boot=stations.slice(1).map(t=>{
     const a=skinAt(side,t,0)[1],u=(.13-a)/(sheer(t)-a)
@@ -1668,7 +1676,7 @@ export function model(s,detail=true,lamps){
  // A heavy ship takes longer to answer, especially across the beam.
  const weight=clamp(Math.cbrt(k.mass/180),.18,1.25),trim=7.7-3.9*weight
  const damage=battleDamage(root,k,sail.fore,made[0],cuts,[hull,small],shots.value)
- let pitch=0,roll=0,heave=0,tears=0,pyre,blow=0,since=9,cast=true,smallCast=true
+ let pitch=0,roll=0,heave=0,tears=0,pyre,wash,blow=0,since=9,cast=true,smallCast=true
  return {root,
   kick(bank,i,yaw){
    const g=guns.find(o=>o.bank===bank&&o.i===i)
@@ -1715,6 +1723,16 @@ export function model(s,detail=true,lamps){
    const motion=ride(wave,x,z,yaw,k.L,k.B,t)
    const strike=far<125?bowStrike(wave,x,z,yaw,s.speed,k.L,t):0
    spray.wet=max(spray.wet*Math.exp(-dt*.72),strike)
+   const near=far<115&&!s.lost&&!s.yard&&!s.anchor
+   if(wash||near&&strike>.12){
+    const gale=near&&strike>.12?weatherAt(worldTime,x,z).storm:0
+    const a=windAt(worldTime).yaw-yaw
+    const hit=gale*smoothstep(strike,.12,.78)*(.68-.32*cos(a))
+    if(!wash&&hit>.11){
+     wash=greenWater(k);root.add(wash.mesh);own.push(wash.mesh.material,wash.sheet.material)
+    }
+    wash?.update(t,dt,hit,sin(a),day,near)
+   }
    pitch=damp(pitch,motion.pitch+abs(s.speed)*.0012,trim,dt)
    const calm=s.mascot==='wilson'?.58:1
    const side=damage(s,worldTime),water=clamp((s.flood||0)*3/k.hp,0,hurt.value)

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {loadAtlas} from '../server/atlas.js'
 import {bank,fogAt,fogPower,swayed} from '../shared/fog.js'
-import {skies,skyIds,glassAt,auroraPower,meteorPower,forecast,weatherAt} from '../shared/skies.js'
+import {skies,skyIds,glassAt,auroraPower,meteorPower,forecast,weatherAt,bowPower} from '../shared/skies.js'
 import {steamerAt,track,crossing,stop,pace} from '../shared/steamer.js'
 import {siteById} from '../shared/sites.js'
 
@@ -69,6 +69,22 @@ test('in every bank of fog somebody else has the right of way, once',()=>{
  const m=list[0],mid=crossing(m,m.at+46);assert.ok(Math.hypot(mid.x-m.x,mid.z-m.z)<1);assert.equal(crossing(m,m.at+200),null)
  for(let u=0;u<92;u+=4){const q=crossing(m,m.at+u);assert.ok(atlas.height(q.x,q.z)<-3,'in deep water all the way')}
  a.w.action(a.p,{type:'sky',id:'lantern'});assert.ok(saw(a,'lantern'))
+})
+
+test('a rainbow needs low sun and a local shower or the edge of a fog bank',()=>{
+ let showers=0
+ for(let t=630;t<1800;t++){
+  const {rain}=weatherAt(t,0,0),bow=bowPower(t,0,0,.25)
+  if(!rain)assert.equal(bow,0)
+  if(rain>.2&&rain<.5){assert.ok(bow>.35);showers++}
+  assert.equal(bowPower(t,0,0,-.1),0)
+  assert.equal(bowPower(t,0,0,.9),0)
+ }
+ assert.ok(showers)
+ const edge=fogAt(320,0).front
+ assert.ok(bowPower(320,edge-40,0,.2,0)>0)
+ assert.equal(bowPower(320,edge+20,0,.2,0),0)
+ assert.equal(bowPower(320,edge-400,0,.2,0),0)
 })
 
 test('the weather glass is right',()=>{

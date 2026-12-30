@@ -1,4 +1,7 @@
-import {square} from './lakeside.js'
+import {checkStroke} from './digging.js'
+import {deposit} from './resources.js'
+import {poolAt} from './mineWater.js'
+import {square,strokeLow,strokeHigh} from './lakeside.js'
 
 // The same climb works from either end of a shaft. Find the first
 // landing beside it with room for both feet and a head. Measure from
@@ -125,4 +128,75 @@ export function packMine(v,q,mode,owner,people,refund){
  if(!refund(track?{wood:2+Math.ceil(part.length/4),ore:1+Math.ceil(part.length/8)}:{wood:2}))return 'Make room in your pack first'
  list.splice(list.indexOf(part),1)
  return track?'Track packed':'Prop packed'
+}
+
+// Only the mouth of a player-built lift is on the settler's walking
+// map. At its foot the rail must actually reach the loading platform.
+export function mineRoute(chart,v,b,earth){
+ let shaft=false,rail=false,spent=false
+ for(const l of v.shafts||[]){
+  if(!l.hoist||l.owner!==b.owner||l.y0>=-60||Math.hypot(b.x-l.x,b.z-l.z)>72)continue
+  if(Math.abs(l.y1-chart.source.height(l.top.x,l.top.z))>1.2)continue
+  shaft=true
+  for(const t of v.mineRails||[]){
+   if(t.owner!==l.owner||Math.abs(t.y-l.y0)>.45||Math.hypot(t.x-l.x,t.z-l.z)>4)continue
+   rail=true
+   const feet={x:l.x,y:l.y0,z:l.z}
+   if(chart.ray({...feet,y:l.y0+1},{x:t.x-l.x,y:0,z:t.z-l.z},Math.hypot(t.x-l.x,t.z-l.z)))continue
+   let clear=true
+   for(let i=0;i<=t.length;i++){
+    const q={x:t.x+i*t.dx,y:t.y,z:t.z+i*t.dz}
+    const pool=poolAt(chart,v.mine,q.x,q.y+.1,q.z)
+    if(pool?.level>q.y+.05||staleAir(chart,v,q)||Math.abs(chart.floor(q.x,q.y,q.z)-q.y)>.2||
+     chart.solid(q.x,q.y+1.8,q.z)||i%3===0&&looseRoof(chart,v,q)){clear=false;break}
+   }
+   if(!clear)continue
+   const sample=earth&&wallSample(chart,earth,t)
+   if(!earth||sample)return {lift:l,track:t,sample}
+   spent=true
+  }
+ }
+ return {why:spent?'No ore left beside the track · Lay track along a fresh seam':rail?'Drain, ventilate and prop the track':shaft?'Start a track within 4 m of the lift':'Fit a lift below 60 m within 72 m of the mine'}
+}
+
+// A worker reaches only the exposed sides of the rail cutting. A
+// physical cut carries the receipt over a save, like a player's blow.
+export function wallSample(chart,earth,t){
+ for(let i=t.length;i>=0;i--)for(const side of [-1,1]){
+  const at={x:t.x+i*t.dx,y:t.y+1,z:t.z+i*t.dz}
+  const wall=chart.ray(at,{x:-side*t.dz,y:0,z:side*t.dx},2.45)
+  if(!wall)continue
+  const {x,y,z}=wall,depth=chart.source.height(x,z)-y
+  const sample=deposit(earth,x,y,z,depth)
+  if(!sample||!checkStroke({atlas:chart,hit:{x,y,z,r:.08}}).ok)continue
+  const cut=chart.map.get(square(x,z))?.find(e=>!e.fill&&strokeLow(e)<y&&strokeHigh(e)>y&&Math.hypot(e.x-x,e.z-z)<e.r+.03)
+  if(cut)return {...sample,cut,x,y,z,depth,at:i,side,reach:Math.hypot(x-at.x,z-at.z)}
+ }
+}
+
+// The server moves an empty cart out and a loaded cart back. A rider
+// taking over cancels the run, even if they step off straight away.
+export function freightAt(t,time){
+ const f=t.freight
+ if(!f||time>f.start+f.duration+.5)return t.at
+ return f.from+(f.to-f.from)*Math.min(1,Math.max(0,(time-f.start)/f.duration))
+}
+
+// A shift has one clock, including the short walk between the two
+// platforms. A late arrival sees the same stroke as everyone else.
+export function minerAt(t,l,time){
+ const c=t.crew
+ if(!c||!l||time>c.start+c.duration+.6)return
+ const {side,stage}=c,elapsed=time-c.start
+ if(stage==='cage')return {x:l.x,y:freightAt(l,time)+.05,z:l.z,a:Math.atan2(l.x-t.x,l.z-t.z)}
+ const d=freightAt(t,time),along=Math.atan2(-t.dx,-t.dz)
+ const reach=Math.max(.6,Math.min(1.34,c.reach-.96))
+ const x=t.x+d*t.dx-side*t.dz*reach,z=t.z+d*t.dz+side*t.dx*reach
+ if(stage==='pick'){
+  const step=c.aside!==undefined?c.step*Math.max(0,Math.min(1,(time-c.aside)*3,1+(c.wait-time)*3)):0
+  return {x:x+t.dx*step,y:t.y,z:z+t.dz*step,a:Math.atan2(side*t.dz,-side*t.dx),pick:c.aside===undefined,step}
+ }
+ if(stage==='cart')return {x:t.x+d*t.dx,y:t.y+.51,z:t.z+d*t.dz,a:along+(t.freight?.loaded?Math.PI:0),sit:true}
+ const out=stage==='out',f=Math.max(0,Math.min(1,elapsed/c.duration)),k=out?f:1-f
+ return {x:l.x+(x-l.x)*k,y:t.y,z:l.z+(z-l.z)*k,a:Math.atan2(l.x-x,l.z-z)+(out?0:Math.PI),walk:true}
 }

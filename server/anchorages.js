@@ -70,6 +70,7 @@ function muster(world,c,state){
  }
  for(const p of world.active.values())if(p.travel&&!p.down&&p.hp>0&&range(p.travel,c.fort?chest:c)<(c.fort?1.7:2.5)){
   mark.looted=true
+  ;(p.tales??=[]).push('cove.'+c.id+'.'+state.round)
   reward(world,p,{gold:c.bounty,tools:2+c.rank,food:4,[(state.round%2?'cloth':'ore')]:4+c.rank})
   world.msg(c.name+' taken. '+c.bounty+' crowns and supplies.','haul',p.id)
   break

@@ -57,7 +57,7 @@ export function seaGrid(time,weather){
  return (i,j)=>{
   const cell=i>=-128&&i<128?cells[i+128+(j+57)*256]:0
   const {speed,yaw}=wind(i*spacing,j*spacing)
-  if(!cell||speed<=0||!growth)return {height:0,period:0,direction:yaw}
+  if(!cell||speed<=0||!growth)return {height:0,period:0,direction:yaw,speed}
   const dir=yaw*8/PI,n=floor(dir),f=dir-n
   const a=bearing(cell,n),b=bearing(cell,n+1)
   const fetch=5*mix((a&127)**2,(b&127)**2,f)
@@ -68,7 +68,7 @@ export function seaGrid(time,weather){
   const h=tanh(.53*(depth/scale)**.75),p=tanh(.833*(depth/scale)**.375)
   const height=.283*scale*h*tanh(.00565*sqrt(fetch/scale)/h)*sqrt(growth)
   const period=7.54*u/g*p*tanh(.0379*(fetch/scale)**(1/3)/p)*growth**(1/3)
-  return {height:min(height,.6*raw[cell]/4),period,direction:yaw}
+  return {height:min(height,.6*raw[cell]/4),period,direction:yaw,speed}
  }
 }
 

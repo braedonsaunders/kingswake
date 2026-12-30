@@ -100,7 +100,9 @@ export function roadFighter(e){
  if(e.danger)outfitCaptain(a,e,as)
  else if(e.faction){
   const kind=a.group.children[0].material.userData.kind
-  wrap(a,e,dressed(a.group,kind,livery(e,kind)))
+  // Grubb comes to the landing in person, even on his first polite visit.
+  const look=e.boss&&e.faction==='grubb'?{...e,chief:true}:e
+  wrap(a,look,dressed(a.group,kind,livery(look,kind)))
  }else wear(a,e.id,colours[e.command]||e.boss&&looksLike)
  if(e.special)kit(a,e)
  return a

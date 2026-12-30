@@ -62,6 +62,7 @@ export function lakeMaterial(u,quality,cast){
  const {vault}=skyLight(u,5)
  const {zenith,horizon}=inputs(u,'zenith horizon')
  const aerial=smoothstep(6,37,cameraPosition.y).mul(day)
+ const {whiteWind,front,frontAxis}=inputs(u,'whiteWind front frontAxis')
  const {whitewater,suds}=frothAt(u)
  const foot=obstacles(u),race=varyingProperty('vec4'),{downstream}=inputs(u,'downstream')
  const echoTrace=reflections(u,quality==='high'?10:detailed?6:0)
@@ -494,21 +495,31 @@ export function lakeMaterial(u,quality,cast){
   })
   // Clip against the gunwales, in the frame of the pitching skiff.
   // Use the same pointed bow and broad transom as openBoat.
+  const local=localHull(p).toVar()
+  const seam=vec2(hullDistance(local),0).toVar()
   If(hollow.greaterThan(1.5),()=>{
    // Stop the sea a plank inside the deck edge, in the tilted
    // ship's frame. A boarding sea comes over the rail as spray.
    const q=intoBoat.mul(vec4(relative,1)).xyz.toVar()
    // Leave the trough under a raised keel intact.
-   If(q.y.greaterThan(spar.w.mul(.52)).and(abs(q.z).lessThan(size.x.mul(.98))),()=>{
+   If(abs(q.z).lessThan(size.x.mul(.98)),()=>{
     const t=abs(q.z).div(size.x)
     const w=select(q.z.lessThan(0),t.pow(deckCut.x).oneMinus().max(.0005).pow(deckCut.y),t.pow(2.3).mul(deckCut.z).oneMinus())
-    If(abs(q.x).lessThan(size.y.mul(w).sub(.14)),()=>{Discard()})
+    const beam=size.y.mul(w).toVar()
+    If(q.y.greaterThan(spar.w.mul(.52)).and(abs(q.x).lessThan(beam.sub(.14))),()=>{Discard()})
+    // Follow the flared side as the water rises up the planks.
+    // Leave the water undisturbed when the keel is clear of it.
+    const height=q.y.div(spar.w.max(.1))
+    const side=beam.mul(mix(.68,1,smoothstep(-.74,.49,height)))
+    const gap=max(abs(q.x).sub(side),abs(q.z).sub(size.x)).add(smoothstep(-1,-.68,height).oneMinus().mul(size.y.add(1)))
+    seam.assign(vec2(gap,smoothstep(-.19,.54,height)))
    })
   }).ElseIf(hollow.greaterThan(.5).and(dot(p,p).lessThan(30)),()=>{
    const q=intoBoat.mul(vec4(relative,1)).xyz.toVar()
    const t=abs(q.z).div(size.x).min(1)
    const width=select(q.z.lessThan(0),t.pow(2.25).oneMinus().pow(.74),t.pow(2.5).mul(.34).oneMinus())
    If(abs(q.z).lessThanEqual(size.x).and(abs(q.x).lessThan(width.mul(size.y).add(.025))),()=>{Discard()})
+   seam.assign(vec2(max(abs(q.x).sub(width.mul(size.y)),abs(q.z).sub(size.x)),smoothstep(.07,.37,q.y)))
   })
   If(bankUV.z.greaterThan(0),()=>{
    const maskUv=p.add(bankUV.xy).mul(bankUV.z).add(.5).toVar()
@@ -532,8 +543,7 @@ export function lakeMaterial(u,quality,cast){
    exposed.subAssign(smoothstep(.1,.59,edit.b.mul(48)).mul(blend))
   })
   const depth=bedDepth.x.toVar(),shore=bedDepth.y.toVar()
-  const local=localHull(p).toVar()
-  const hull=hullDistance(local).toVar()
+  const hull=seam.x
   const bow=bowAt(local).toVar()
   const uv=p.add(pattern).toVar()
   const gust=turbulence.sample(uv.div(512).sub(gustDrift)).toVar()
@@ -693,7 +703,10 @@ export function lakeMaterial(u,quality,cast){
    const sand=smoothstep(.12,.45,seen).mul(smoothstep(1.34,2.18,seen).oneMinus(),smoothstep(19,48,range).oneMinus())
    const thin=smoothstep(.14,.89,rise.add(slopeHeight.z.mul(.62)))
    const back=max(0,dot(eye.negate(),lightDir)).pow(3)
-   body.addAssign(vec3(.016,.021,.013).mul(day,gale,thin.mul(.76).add(.46)))
+   // On a steep face we see into the water. In full sun there is no
+   // patch of bed showing through the crest out in the deep channel.
+   const blue=clearSky.mul(deep,gale)
+   body.addAssign(mix(vec3(.016,.021,.013),vec3(.004,.018,.029),blue).mul(day,gale,mix(thin.mul(.76).add(.46),.78,blue)))
    body.addAssign(vec3(.018,.053,.026).mul(gale,thin,back,sunlit,clearSky))
    mirror.assign(mix(mirror,vec3(mirror.g).mul(vec3(1.01,1,.89)),gale.mul(storm,.61)))
    body.addAssign(vec3(.042,.059,.043).mul(thin,back.mul(.83).add(.12),radiance,sunlit,storm.oneMinus()))
@@ -704,6 +717,12 @@ export function lakeMaterial(u,quality,cast){
    const line=cells.r.add(turbulence.sample(drift).r).mul(.5).toVar()
    const silver=day.mul(.48,rain.mul(.62).oneMinus(),smoothstep(.09,.42,seaPower),aloft.oneMinus()).add(1)
    const colour=mix(body,mirror.mul(silver),fresnel).toVar()
+   // Look down the same moving front as the sky. The leading gusts
+   // roughen a strip of water before the rain reaches this boat.
+   const arrival=front.add(dot(p,frontAxis).mul(.001),gust.r.sub(.5).mul(.15))
+   const squall=smoothstep(0,.18,arrival).mul(smoothstep(.32,.66,arrival).oneMinus())
+   const cats=paws.mul(smoothstep(.045,.28,heightAt),smoothstep(.27,.65,heightAt).oneMinus())
+   colour.mulAssign(squall.mul(.59,smoothstep(65,225,range)).add(cats.mul(.24,aloft.oneMinus())).oneMinus())
    const halfRay=normalize(eye.add(lightDir)).toVar()
    const gloss=saturate(dot(normal,halfRay)).toVar()
    const glitter=pow(gloss,mix(3650,145,blur)).mul(mix(8,.32,blur)).add(pow(gloss,108).mul(.162)).toVar()
@@ -770,7 +789,8 @@ export function lakeMaterial(u,quality,cast){
     froth.mulAssign(sub(1,mul(.86,smoothstep(70,330,range))).mul(inRiver.oneMinus()))
     // Nor does it lie in one white sheet, where only the coarse soundings know the beach.
     froth.mulAssign(sub(1,smoothstep(26,54,r).mul(clamp(sub(.85,mul(.5,energy)),.2,.85))))
-    froth.addAssign(contact.mul(add(.13,mul(.08,flicker)).add(mul(.44,drive)).add(mul(.13,quayMask.r))))
+    const slap=seam.y.mul(gale,smoothstep(.06,.6,hull).oneMinus(),cells.g.mul(.53).add(.49))
+    froth.addAssign(contact.mul(add(.13,mul(.08,flicker)).add(mul(.44,drive)).add(mul(.13,quayMask.r),slap)))
     // Rapids stand still while the water runs through them.
     If(fall.greaterThan(.01),()=>{
      froth.addAssign(fall.mul(.95).mul(smoothstep(.36,.68,cells.r.mul(.5).add(eddy.g.mul(.5)).add(mul(.1,sin(time.mul(PI2,166 / 256).add(cells.b.mul(9))))))))
@@ -787,6 +807,11 @@ export function lakeMaterial(u,quality,cast){
    // groups leave open water, with thin remnants in the wind rows.
    const active=mix(1,smoothstep(.02,.36,rise).mul(.38).add(.62),gale)
    const wash=chop.foam.mul(1.61,openness).add(breaker.mul(gale.mul(.61).add(.71))).mul(line.mul(.74).add(.68),active).toVar()
+   const first=whiteWind.mul(smoothstep(.18,.4,heightAt),smoothstep(.5,1.05,heightAt).oneMinus())
+   // A small sea can already have steep crests. Compare the height
+   // of the lip with the local waves, so only the highest groups break.
+   const peak=slopeHeight.z.div(heightAt.max(.22)).add(rise.mul(.52))
+   const tips=smoothstep(.32,.54,peak).mul(first,smoothstep(.33,.57,gust.r),line.mul(.85).add(1.05))
    If(gale.greaterThan(.01).and(range.lessThan(95)),()=>{
     // Wind stretches the spent wash along the face. Average along
     // its bearing so only the narrow crosswind gaps survive.
@@ -802,7 +827,7 @@ export function lakeMaterial(u,quality,cast){
    // An occasional feather also lifts on a sunny sand bar. Keep
    // the water clear between these short patches of spent bubbles.
    const feather=shoal.mul(sand,smoothstep(.52,.76,eddy.g),smoothstep(.54,.73,cells.r),smoothstep(.14,.58,energy),clearSky,.44)
-   const white=wash.mul(cluster.mul(.94).add(.48),patch,seaPower.pow2(),inRiver.oneMinus(),frozen.oneMinus(),heightAt.mul(3).min(1.3)).add(wake,feather).toVar()
+   const white=wash.mul(cluster.mul(.94).add(.48),patch,seaPower.pow2()).add(tips.mul(1.34)).mul(inRiver.oneMinus(),frozen.oneMinus(),heightAt.mul(3).min(1.3)).add(wake,feather).toVar()
    const net=foamMap.sample(rows.mul(112/256)).rgb.toVar()
    // Where the wash drains into gravel the bubbles open up and the
    // last centimetres of the sheet show the dark ground through them.
@@ -815,7 +840,7 @@ export function lakeMaterial(u,quality,cast){
    // Once the gaps between caps are smaller than a pixel, retain the
    // fraction covered. Cutting the filtered mask again leaves isolated dots.
    const distant=smoothstep(60,215,range)
-   const coverage=chop.foam.mul(1.48).add(breaker.mul(gale.mul(.44).add(.39))).mul(gust.r.mul(.83).add(.31),patch,seaPower.pow2(),heightAt.mul(3).min(1),inRiver.oneMinus(),frozen.oneMinus()).add(wake)
+   const coverage=chop.foam.mul(1.48).add(breaker.mul(gale.mul(.44).add(.39))).mul(gust.r.mul(.83).add(.31),patch,seaPower.pow2()).add(tips).mul(heightAt.mul(3).min(1),inRiver.oneMinus(),frozen.oneMinus()).add(wake)
    cap.assign(mix(cap,coverage.mul(smoothstep(210,850,range).mul(.58).oneMinus()).saturate(),distant))
    const old=chop.foam.mul(smoothstep(.1,.53,rise).oneMinus()).saturate()
    const strand=smoothstep(.29,.63,line.add(cells.g.sub(.5).mul(.24)))
@@ -829,9 +854,12 @@ export function lakeMaterial(u,quality,cast){
     // A grazing pixel can cover a long strip down a wave face.
     // Filter the bubbles over that strip, keeping the larger gaps
     // in separate, bent patches as the lip recedes.
-    const face=film.sub(wind.mul(relative.y.add(cameraPosition.y),.18,gale.oneMinus()))
+    // Carry the lace with the Fourier grid as the face compresses.
+    // Keep part of its motion in world metres where the lip folds.
+    const follow=rest.sub(p).mul(gale,beach.oneMinus(),.68)
+    const face=film.add(follow).sub(wind.mul(relative.y.add(cameraPosition.y),.18,gale.oneMinus())).toVar()
     const headOn=range.mul(230).div(screenSize.y).max(1)
-    const lod=max(headOn,footprint.mul(128)).log2().min(5)
+    const lod=max(headOn,footprint.mul(mix(128,72,gale))).log2().min(5)
     const tile=face.mul(.5).toVar()
     const small=frothMap.sample(tile).level(lod).toVar()
     const tiny=frothMap.sample(face.yx.mul(vec2(-1.125,1.125))).level(lod.add(1)).toVar()
@@ -852,7 +880,7 @@ export function lakeMaterial(u,quality,cast){
     const bead=small.r.mul(.39).add(tiny.r.mul(.26),small.b.mul(.32),tiny.b.mul(.21)).toVar()
     // Fresh foam opens in round pockets. Stretch the older gaps
     // where the crest leans under the wind, then let them close.
-    const stream=rows.sub(wind.mul(slopeHeight.z,.32,gale.oneMinus())).mul(106/256)
+    const stream=rows.add(follow).sub(wind.mul(slopeHeight.z,.32,gale.oneMinus())).mul(106/256)
      .add(vec2(surf.y.mul(.064).add(surf.z.mul(.12)),0))
     const torn=frothMap.sample(stream.add(tiny.ga.mul(.024),slopeHeight.xy.mul(beach,.22))).level(lod).toVar()
     const gaps=torn.g.mul(.78).add(small.g.mul(.47),tiny.g.mul(.24),cells.g.sub(.5).mul(.57))
@@ -861,7 +889,13 @@ export function lakeMaterial(u,quality,cast){
     const tornEdge=small.a.mul(.38).add(torn.a.mul(.29),bead.mul(.46)).sub(gaps.mul(mix(1.03,.39,thick)))
     const lace=smoothstep(.28,1.08,depth.mul(.76).add(tornEdge))
     const streak=smoothstep(.58,1.17,torn.a.add(bead.mul(.51),line.mul(.26)))
-    const cover=mix(streak.mul(.43),lace,smoothstep(.04,.48,depth)).mul(smoothstep(0,.29,depth))
+    const cover=mix(streak.mul(.43),lace,smoothstep(.04,.48,depth)).mul(smoothstep(0,.29,depth)).toVar()
+    // The retreating water opens dark holes, leaving bubbles at
+    // their rims even where the crest itself was solid white.
+    const holes=torn.g.mul(.72).add(small.g.mul(.63),tiny.g.mul(.28),cells.g.sub(.5).mul(.38))
+    const edge=depth.min(1.2).mul(.56).add(bead.mul(.85),torn.a.mul(.27)).sub(holes)
+    const bubbles=smoothstep(.32,.64,edge).mul(smoothstep(.025,.34,depth))
+    cover.assign(mix(cover,bubbles,gale.mul(beach.oneMinus(),.89)))
     const shade=depth.mul(.16).add(lip.mul(.25)).min(.38).mul(close)
     colour.mulAssign(shade.oneMinus())
     const flecks=bead.mul(.43).add(.44,small.a.mul(.27),thick.mul(.28),spill.mul(.16)).sub(gaps.mul(.18))

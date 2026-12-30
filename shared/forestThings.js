@@ -1,5 +1,6 @@
+import {narrows,rockPlanes} from './rockPlanes.js'
 import {shoreKind} from './shore.js'
-import {reserved,seedAt} from './grove.js'
+import {reserved,seedAt,nearbyGrove} from './grove.js'
 import {standAt} from './forestStand.js'
 // What lies about in a stand of bush that somebody could walk into: the heaps
 // of boulders the ice left, and the roots of a tree that the wind has laid over.
@@ -31,32 +32,148 @@ export function talus(chart,ci,cj,q){
  }
  return out
 }
-// A height map cannot fold back under a lip. Bed the split ends of
-// the upper layers in the surveyed face, clear of the landing below.
-function shelves(a,i,j,x,z,d){
- if(d>17||rng(i,j,165)>.76||!a.surveyAt?.(x,z)||a.water(x,z))return
- const y=a.height(x,z)
- if(y<3.6||y>30||a.treeFree?.(x,z))return
- const dx=a.height(x+1,z)-a.height(x-1,z),dz=a.height(x,z+1)-a.height(x,z-1),l=hypot(dx,dz)
- if(l<2.14||shoreKind(a.country,x,z)>1||reserved(a,x,z,5))return
- const nx=dx/l,nz=dz/l,ang=Math.atan2(nx,nz),out=[]
- const width=3.35+1.95*rng(i,j,170),pitch=.24*(rng(i,j,171)-.5)
- for(let k=0;k<3;k++){
-  const t=rng(i,j,174+k),u=k===0?0:k===1?-1.6:1.25,v=k===0?0:(t-.5)*width
-  const X=x+nx*u+nz*v,Z=z+nz*u-nx*v,h=a.height(X,Z)
-  const sy=.66+t*.74,sz=.93+t*.48
-  if(h<3.2+sy||h-a.height(X-nx*2,Z-nz*2)<1.9||a.height(X+nx,Z+nz)<h+.6)continue
-  out.push({x:X+.47*nx,y:h-sy*.16,z:Z+.47*nz,ang:ang+pitch,sx:width*(k?.58+t*.29:1),sy,sz,tilt:pitch,lip:true})
+const [bed,...splits]=rockPlanes()
+export const breaks=[-.56,.42,.14],heelDepth=3.6
+function toJoint(p,x,y,z){
+ const d=p.x*x+p.y*y+p.z*z+p.offset
+ return Math.round(d/p.spacing)*p.spacing-d
+}
+// Choose the cut which brings the vertical crack nearest to either
+// cross-joint. The two halves of a bed weather back at different rates.
+function fracture(x,y,z,nx,nz,dip,sx){
+ let gap=Infinity,variant=0
+ for(const p of splits){
+  const along=p.x*nz+p.y*dip-p.z*nx
+  if(abs(along)<.25)continue
+  const where=toJoint(p,x,y,z)/along
+  for(let i=0;i<breaks.length;i++){
+   const d=abs(where-sx*breaks[i])
+   if(d<gap){gap=d;variant=i}
+  }
  }
- return out
+ return variant
+}
+// A height map cannot fold back under a lip. Trace a section from the
+// water uphill and sink the back of each projecting layer into that same
+// section. Sampling out from shore also catches a face only a metre deep.
+function shelves(a,i,j,out){
+ const c=a.country
+ const x=(i+.5)*SPAN,z=(j+.5)*SPAN
+ if(!a.surveyAt(x,z))return
+ const d=c.lakeEdge(x,z)
+ if(d>6||d<.05)return
+ const side=a.water(x,z)?-1:1
+ const dx=c.lakeEdge(x+.3,z)-c.lakeEdge(x-.3,z),dz=c.lakeEdge(x,z+.3)-c.lakeEdge(x,z-.3)
+ const l=hypot(dx,dz)
+ if(l<.26)return
+ const nx=dx/l*side,nz=dz/l*side,u=x-nx*side*d,v=z-nz*side*d
+ if(shoreKind(c,u+nx*3,v+nz*3)>1||reserved(a,u,v,9))return
+ const close=narrows(x,z)
+ if(close)brokenBank(a,i,j,u,v,nx,nz,out)
+ const at=t=>a.height(u+nx*t,v+nz*t)
+ if(at(9)<3.7&&at(15)<5)return
+ const ang=Math.atan2(nx,nz),dip=(bed.z*nx-bed.x*nz)/bed.y
+ let last=0
+ for(let k=0;k<sections.length;k++){
+  const t=sections[k],y=at(t)
+  if(y<3||y-last<1.6||y>34)continue
+  const drop=y-at(t-1.6),rise=at(t+1.5)-y
+  if(drop<(close?.78:1.1)||rise<.55)continue
+  // Follow the section to the nearest bedding plane. A very steep
+  // face can cross several layers between two survey samples.
+  const error=toJoint(bed,u+nx*t,y,v+nz*t)
+  const slope=bed.y*(rise+drop)/3.1+bed.x*nx+bed.z*nz
+  const r=t+error/slope
+  if(r<.4||r>15)continue
+  const X=u+nx*r,Z=v+nz*r,h=y+(error-(r-t)*(nx*bed.x+nz*bed.z))/bed.y
+  if(h<3.5||h-last<2||abs(at(r)-h)>.85)continue
+  const w=(4+5*rng(i,j,k+172))*(1-.35*close),phase=rng(i,j,k+188)
+  const reach=Math.min(1.5,.59+drop*.1+.37*close)*(.62+.38*phase)
+  if(a.treeFree?.(X,Z)||reserved(a,X,Z,w))continue
+  // Follow the measured section at either end. Sink a missing end in
+  // the hill instead of projecting the middle of a cliff over a gully.
+  const rock=(u,d)=>a.height(X+nx*d+nz*u,Z+nz*d-nx*u)-h-dip*u
+  const fits=u=>rock(u,reach*2)>-.3
+  const half=r=>fits(r)?1:fits(r*.6)?.6:.28
+  const left=w*half(-w),right=w*half(w)
+  const shift=(right-left)*.5,sx=(left+right)*.5
+  const sy=Math.min(h-3-Math.max(dip*left,-dip*right),rise+.7,drop,.7+2.38*phase)
+  if(sy<.38)continue
+  // Both halves must be keyed into the hill. At the crest a section
+  // can be steep at the lip but fall away again immediately behind it.
+  const held=u=>fits(u)&&rock(u,heelDepth*reach)>sy*.5+.45
+  if(!held(shift)||!held(shift-.8*sx)||!held(shift+.8*sx))continue
+  last=h+sy*.84
+  const x=X+nz*shift,y0=h+shift*dip,z=Z-nx*shift
+  const variant=fracture(x-nx*reach,y0,z-nz*reach,nx,nz,dip,sx)
+  out.push({x,y:y0,z,ang,sx,sy,sz:reach,dip,variant})
+ }
+}
+const sections=[.62,1.04,1.53,2.28,3.33,4.7,6.4,8.6,11.35,14.5]
+// A shelf can reach two plots beyond the section which found it. Both
+// walkers and boats use the same groups, including the neighbouring ends.
+const ledges=new WeakMap(),stride=SPAN*4
+export function eachShelf(chart,x,z,r,visit,block){
+ const a=chart.source||chart,c=a.country
+ if(!c?.lakeEdge||!a.surveyAt)return
+ let cache=ledges.get(a)
+ if(!cache||cache.stamp!==c.stamp||cache.groups.size>512){
+  cache={stamp:c.stamp,groups:new Map()}
+  ledges.set(a,cache)
+ }
+ const edge=r+24
+ for(let i=floor((x-edge)/stride);i<=floor((x+edge)/stride);i++)for(let j=floor((z-edge)/stride);j<=floor((z+edge)/stride);j++){
+  const key=i+65536*j
+  let list=cache.groups.get(key)
+  if(!list){
+   list=[]
+   // Even the furthest plot centre is within 26 m of the middle.
+   if(c.lakeEdge((i+.5)*stride,(j+.5)*stride)<32){
+    for(let u=i*4;u<i*4+4;u++)for(let v=j*4;v<j*4+4;v++)shelves(a,u,v,list)
+   }
+   cache.groups.set(key,list)
+  }
+  for(const o of list)if((o.x-x)**2+(o.z-z)**2<=(r+o.sx+o.sz)**2){
+   if(o.split)block?.(o)
+   else visit(o)
+  }
+ }
 }
 export function fall(chart,i,j){
  const a=chart.source||chart,c=a.country
  if(!c?.lakeEdge)return
- const x=(i+.5)*SPAN,z=(j+.5)*SPAN,d=c.lakeEdge(x,z)
- const ledges=shelves(a,i,j,x,z,d),blocks=foot(a,i,j,x,z,d)
- if(!ledges?.length)return blocks
- return blocks?.length?ledges.concat(blocks):ledges
+ const x=(i+.5)*SPAN,z=(j+.5)*SPAN
+ if(!narrows(x,z))return foot(a,i,j,x,z,c.lakeEdge(x,z))
+}
+// Place the largest piece where an upright joint meets the water.
+// Leave space between falls. Chips lie close to their parent block.
+function brokenBank(a,i,j,u,v,nx,nz,out){
+ const c=a.country,roll=k=>rng(i,j,300+k)
+ if(roll(0)>.8*narrows(u,v)||shoreKind(c,u,v)!==0||a.height(u+6*nx,v+6*nz)<.5)return
+ let along=Infinity,joint
+ for(const p of splits){
+  const d=p.x*nz-p.z*nx
+  if(abs(d)<.24)continue
+  const t=toJoint(p,u,0,v)/d
+  if(abs(t)<abs(along)){along=t;joint=p}
+ }
+ if(abs(along)>5)return
+ const x=u+nz*along,z=v-nx*along
+ if(c.lakeEdge(x,z)>2.5||reserved(a,x,z,4)||a.treeFree?.(x,z))return
+ const stones=nearbyGrove(a,x,z,8).filter(t=>t.type==='rock')
+ const span=.86+1.3*roll(1)**1.4,dir=roll(2)>.5?1:-1
+ const n=5+floor(10*roll(3))
+ for(let k=0;k<n;k++){
+  const t=k*7+6
+  const w=span*(k===0?1:k<3?.44+.41*roll(t):k===3?.4:.045+.26*roll(t)**2)
+  const offset=k===0?0:k<3?(k===1?dir:-dir)*(span*.77+w):span*(roll(t+1)-.5)*5
+  const depth=k===0?-.36*span:span*(roll(t+2)*1.9-1.35)
+  const X=x+nz*offset+nx*depth,Z=z-nx*offset+nz*depth
+  const y=a.height(X,Z),sy=w*(.49+.44*roll(t+3)),sz=w*(.59+.35*roll(t+4))
+  if(y<-.36-sy*.72||y>1.4||c.lakeEdge(X,Z)>3.2||stones.some(t=>hypot(X-t.x,Z-t.z)<t.radius+w))continue
+  const ang=k?roll(t+5)*6.283:Math.atan2(joint.z,joint.x)
+  out.push({x:X,y:y-sy*.18,z:Z,sx:w,sy,sz,ang,variant:floor(roll(t+6)*3),split:true})
+ }
 }
 // A fall of jointed stone just above the water, under a high face. Project
 // one point per plot onto the shore, then lay the two halves along it.
@@ -114,5 +231,18 @@ export function bushNear(chart,x,z,r,builds){
   if(hypot(o.x-x,o.z-z)>r+o.radius||builds?.some(b=>abs(b.x-o.x)<18&&abs(b.z-o.z)<18))continue
   if(out===none)out=[];out.push(o)
  }
+ eachShelf(chart,x,z,r,o=>{
+  if(builds?.some(b=>abs(b.x-o.x)<18&&abs(b.z-o.z)<18))return
+  const dx=cos(o.ang),dz=-sin(o.ang),end=o.sx*.83
+  const u=Math.max(-end,Math.min(end,(x-o.x)*dx+(z-o.z)*dz))
+  const X=o.x+dx*u,Z=o.z+dz*u
+  if(hypot(X-x,Z-z)>r+o.sz)return
+  if(out===none)out=[]
+  out.push({type:'rock',id:'ledge',x:X,y:o.y+u*o.dip,z:Z,radius:o.sz,height:o.sy})
+ },o=>{
+  if(o.sy<.55||hypot(o.x-x,o.z-z)>r+o.sx||builds?.some(b=>abs(b.x-o.x)<18&&abs(b.z-o.z)<18))return
+  if(out===none)out=[]
+  out.push({type:'rock',id:'block',x:o.x,y:o.y,z:o.z,radius:(o.sx+o.sz)*.42,height:o.sy*.85})
+ })
  return out
 }

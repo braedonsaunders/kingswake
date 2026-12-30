@@ -277,7 +277,8 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
   for(const q of d.kids?.length||guests?[...d.folk,...d.kids||[],...guests||[]]:d.folk){
    seen.add(q.id);const f=person(l,q)
    const key=workerKey(h.id,q.id),panic=reactionAt(g.w,key)
-   if(absent(g.w,key)||q.st==='boat'){f.who.hide();f.seen=false;continue}
+   const below=q.j&&v.mineRails?.some(t=>t.crew?.h===h.id&&t.crew.q===q.id&&time<=t.crew.start+t.crew.duration+.6)
+   if(absent(g.w,key)||q.st==='boat'||below){f.who.hide();f.seen=false;continue}
    if(q.dazed&&q.a==='dazed'){laid(f,q,eye);continue}
    if(q.a==='sleep'&&q.in){const b=l.builds.find(b=>b.id===q.in);if(b&&(b.id===q.h?indoors.bed(scene,f,q,b,d.folk,time,eye):b.kind==='tavern'&&indoors.drink(f,q,b,d.folk,time,eye)))continue}
    if(f.who.flat){f.who.flat=false;f.who.size=f.tall;f.seen=false}
@@ -295,6 +296,28 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
    if(!panic&&near&&!q.kid&&g.walker&&!held)hello(f,q,h,time)
   }
   for(const [id,f] of l.folk)if(!seen.has(id)){f.who.leave();l.folk.delete(id)}
+ }
+ // The post stays at the apiary even when home is out of sight.
+ let packet
+ function post(holds,eye){
+  let p
+  for(const h of holds){
+   const r=g.hearths[h.id]?.reeds
+   if(r?.step===3&&distance(r.hives,eye)<55){p=r.hives;break}
+  }
+  if(!p){clear(packet);packet=null;return}
+  if(packet)return
+  const m=new Mason(),tie=0x962419
+  for(let i=0;i<4;i++)m.at(0,.022+i*.039,0,i%2?.035:-.04).box('plain',i%2?0xe5c991:0xffefce,0,0,0,.46,.038,.3)
+  m.box('plain',tie,0,.082,0,.035,.165,.31)
+  m.box('plain',tie,0,.082,0,.47,.166,.021)
+  const tag=m.at(-.1,.17,.091,.23)
+  tag.box('plain',0xfff2d4,0,0,0,.15,.007,.094)
+  for(let i=0;i<3;i++)tag.box('plain',0x553221,0,.004,i*.016-.016,.088-i*.013,.002,.005)
+  packet=m.finish(holdPalette());packet.traverse(o=>{if(o.isMesh)o.userData.own=true})
+  packet.rotation.y=-.55
+  packet.position.set(p.x,chart.height(p.x,p.z),p.z);packet.translateZ(.32).translateX(-.22)
+  scene.add(packet)
  }
  function schoolBoat(l,d,time,eye){
   const r=d.reeds,p=r?.boat
@@ -359,7 +382,7 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
  function update(dt,camera,t){
   const holds=g.w.province.holds||[],time=g.w.time,eye=camera.position
   stockyards.update(dt,camera)
-  indoors.start();holdTime(t);slow-=dt;const due=slow<0;if(due)slow=.4
+  indoors.start();holdTime(t);slow-=dt;const due=slow<0;if(due){slow=.4;post(holds,eye)}
   let best=15,light=null,home=null,nigh=reach+90
   for(const h of holds){
    const d=g.hearths[h.id],dist=hypot(h.x-eye.x,h.z-eye.z);let l=live.get(h.id)

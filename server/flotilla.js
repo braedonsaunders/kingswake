@@ -1,3 +1,4 @@
+import {district} from '../shared/streets.js'
 import {buildLock} from '../shared/shipTrades.js'
 import {vessel,design,defaults,hulls,supply,range,specs,nearest,offset,tiedToPort} from '../shared/navy.js'
 import {mooring,harbours,harbour} from '../shared/harbours.js'
@@ -71,6 +72,12 @@ export function untangle(world,p){
   const free=slipFor(world,s,here);if(free)dock(world,s,free)
  }
  for(const o of p.ships||[]){
+  // Old outside moorings were measured from the chart dot. That
+  // could leave a spare Tern right across the mouth of the pier.
+  if(o.rented&&o.waiting&&!o.active&&!o.eta&&!o.pilotage){
+   const at=portOf(world,o.port)
+   if(at&&!at.own&&inFairway(world,at,o,o))outside(world,o,at)
+  }
   const port=lies(o)&&harbour(v,o.port)
   if(port&&!vacant(world,o,port))park(world,p,o,port)
  }
@@ -84,10 +91,21 @@ export function park(world,p,s,base){
  const near=nearest(base,homes(world,p,s))
  if(near){dock(world,s,near);return}
  const port=nearest(base,world.atlas.ports)
+ if(!outside(world,s,port))dock(world,s,port)
+}
+function inFairway(world,port,s,q){
+ if(!world.atlas.source||range(port,q)>260)return false
+ const D=district(world.atlas,port),{x,z}=D.local(q.x,q.z),end=specs(s).L*.5
+ return Math.abs(x)<28+end&&z<D.tip+72+end&&z>0
+}
+function outside(world,s,port){
+ const clear=soundings(world.atlas,s,{land:world.w.province})
  const others=Array.from(shipsOf(world),e=>e[1]).filter(o=>o!==s&&range(o,port)<2400)
- const q=rendezvous(world.atlas,s,port,o=>range(o,port)>44&&others.every(a=>range(o,a)>(specs(a).L+specs(s).L)/2+5))
- if(q){settled(s,q,port.id);s.rented=s.waiting=true}
- else dock(world,s,port)
+ const q=rendezvous(world.atlas,s,port,o=>range(o,port)>44&&!inFairway(world,port,s,o)&&clear(o)&&others.every(a=>range(o,a)>(specs(a).L+specs(s).L)/2+5))
+ if(!q)return false
+ settled(s,q,port.id);s.rented=s.waiting=true
+ lying.delete(world)
+ return true
 }
 export function build(p,d,port){
  const id=serial(p),s=vessel(id,port,d.hull)

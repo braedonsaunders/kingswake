@@ -1,6 +1,6 @@
 // Highways 535 & 64 and the French River country (south-west Nipissing).
 // Walkable settlements and substantial roadside/river places, kept clear of
-// Dokis 9, French River 13, and the new city sites. Text-only residents (voiceAfter).
+// Dokis 9, French River 13, and the new city sites. Residents marked voiceAfter are not recorded yet.
 
 const daoustRidgeWaystation={
  id:'daoust-ridge-waystation',size:'village',kind:'Highway waystation & rooms',on:'road',
@@ -152,7 +152,7 @@ const daoustRidgeWaystation={
    give:{oil:1,oatcakes:2}}
  ],
  people:[
-  {id:'aurore',name:'Aurore Bérubé',sex:'f',age:52,craft:'innkeeper',voiceAfter:'2027-01-28',
+  {id:'aurore',name:'Aurore Bérubé',sex:'f',age:52,craft:'innkeeper',
    looks:'blue gingham apron dusted with flour, brass room-keys pinned to her waist, sharp warm eyes',temper:'warm',
    day:[[6,'inn','stokes kitchen range'],[9,'yard-table','airs bed-linens'],[12,'inn','ladles pea soup'],[15,'hitch-front','greets passing teams'],[18,'inn','sets supper lamps'],[22,'inn']],
    home:'inn',
@@ -187,7 +187,7 @@ const daoustRidgeWaystation={
      'Duncan McAllister retired from the forestry towers ten years ago, and still climbs that cedar ladder faster than boys half his age.'
     ]
    }},
-  {id:'alcide',name:'Alcide Lavoie',sex:'m',age:61,craft:'wheelwright',voiceAfter:'2027-01-28',
+  {id:'alcide',name:'Alcide Lavoie',sex:'m',age:61,craft:'wheelwright',
    looks:'heavy scorched leather apron, iron calipers hooked in his belt, grey moustache singed on one corner',temper:'dry',
    day:[[6,'smithy','lights coal forge'],[9,'freight-cart','checks iron tires'],[12,'yard-table','eats soup'],[14,'forge-grind','trues axle bolts'],[18,'smithy','banks hearth'],[21,'house']],
    home:'house',
@@ -222,7 +222,7 @@ const daoustRidgeWaystation={
      'My wife Thérèse runs the cedar shingle mill up on the east shelf and can spot a crooked saw-cut from forty yards.'
     ]
    }},
-  {id:'duncan',name:'Duncan McAllister',sex:'m',age:68,trade:'retired fire-ranger',voiceAfter:'2027-01-28',
+  {id:'duncan',name:'Duncan McAllister',sex:'m',age:68,trade:'retired fire-ranger',
    looks:'faded green forestry wool jacket, brass pocket compass on a leather thong, squinting bright eyes',temper:'wry',
    day:[[6,'tower-post','polishes brass mirror'],[10,'vane-bench','checks granite sightline'],[12,'inn','takes noon soup'],[14,'tower-post','watches south pines'],[18,'cookfire','smokes pipe'],[21,'cabin']],
    home:'cabin',
@@ -256,7 +256,7 @@ const daoustRidgeWaystation={
      'Aurore pretends she hates my "P for pea-soup" signal, yet she always puts an extra pot on when the mirror blinks.'
     ]
    }},
-  {id:'nadine',name:'Nadine Bérubé',sex:'f',age:24,craft:'freight clerk',voiceAfter:'2027-01-28',
+  {id:'nadine',name:'Nadine Bérubé',sex:'f',age:24,craft:'freight clerk',
    looks:'ink-smudged cuffs, green wool shawl pinned with a brass clip, cedar clipboard tucked under one arm',temper:'brisk',
    day:[[7,'store','opens freight shutters'],[10,'gate-lantern','logs passing wagons'],[13,'store','tallies provision bins'],[16,'store-barrels','weighs cedar sacks'],[19,'inn','suppers with mother'],[21,'store']],
    home:'store',
@@ -291,7 +291,7 @@ const daoustRidgeWaystation={
      'Édouard runs the stage depot beside the inn and always leaves his mail pouch three minutes before the rain starts.'
     ]
    }},
-  {id:'edouard',name:'Édouard Paquette',sex:'m',age:47,craft:'stage driver',voiceAfter:'2027-01-28',
+  {id:'edouard',name:'Édouard Paquette',sex:'m',age:47,craft:'stage driver',
    looks:'oiled canvas duster, brass bugle looped to his shoulder strap, gloved hands worn shiny from leather reins',temper:'steady',
    day:[[6,'depot','sorts mail pouches'],[9,'depot-hitch','harnesses lead team'],[12,'inn','takes noon bread'],[14,'depot','stamps stage tickets'],[17,'depot-bench','greases whiffletrees'],[21,'bunkhouse']],
    home:'bunkhouse',
@@ -326,7 +326,7 @@ const daoustRidgeWaystation={
      'Alcide forged every king-bolt on my three coaches and not one has ever sheared.'
     ]
    }},
-  {id:'therese',name:'Thérèse Lavoie',sex:'f',age:54,craft:'shingle sawyer',voiceAfter:'2027-01-28',
+  {id:'therese',name:'Thérèse Lavoie',sex:'f',age:54,craft:'shingle sawyer',
    looks:'sawdust-speckled wool vest, leather wrist-guards, cedar pencil tucked behind one ear',temper:'keen',
    day:[[7,'mill-sawhorse','grades white cedar bolts'],[10,'mill-wood','bundles roof shakes'],[13,'yard-table','shares noon tea'],[15,'mill-sawhorse','files circular teeth'],[18,'house','suppers with Alcide'],[21,'house']],
    home:'house',
@@ -408,281 +408,286 @@ const daoustRidgeWaystation={
 
 
 const noelvilleFairground={
- id:'noelville-fairground',size:'village',kind:'Travelling fair & capstan ground',on:'road',
- name:'Noelville Travelling Fair',x:-40180,z:8340,yaw:1.58,r:50,
- text:'A festive parish fairground and teamster show-camp beside Highway 535: a soaring striped capstan tent-pole hung with bunting, a painted high-striker bell tower, a red draft-horse show barn, and a warm boarding pavilion with rooms.',
+ id:'noelville-fairground',size:'village',kind:'Travelling fair & carousel ground',on:'road',
+ name:'Noelville Travelling Fair',x:-40180,z:8340,yaw:1.58,r:60,
+ text:'A bustling Highway 535 parish fairground spread across trodden earth and patchy golden straw: a ten-metre rideable carousel with bobbing carved animals, sagging cloth game tents with guy ropes, ring toss, a towering high-striker bell, a blue-ribbon pie table, Barnabé the rosette prize hog, small cider and pinwheel carts, three silly midway scenes, and a lantern-lit fiddle stage for evening square-dancing.',
+ band:{x:0,y:2.8,z:-17.0,r:145,v:1.05,night:['nipissing','lanterns','alehouse'],day:['fair']},
  sight:[
-  [0,31,14],[28,31,12],[-28,31,12],[0,21.5,10],[0,3.5,14],[11.5,11.5,10]
+  [0,34,16],[30,34,14],[-30,34,14],[0,23.0,12],[0,-2.5,18],[0,-17.6,14]
+ ],
+ bare:[
+  [0,2,25],[0,20,14],[0,-16,15],[-14,2,15],[14,2,15],[-24,-14,12],[24,-14,12]
  ],
  buildings:[
-  {id:'inn',type:'inn',x:-13.5,z:9.0,a:.45,name:'La Salle Boarding Pavilion',paint:0x8c633b,seed:71,open:true},
-  {id:'store',type:'store',x:-14.0,z:-7.5,a:1.08,name:'Côté Prize & Ribbon Booth',paint:0x3a5166,seed:72,open:true},
-  {id:'smithy',type:'smithy',x:2.0,z:-16.0,a:.04,name:'Gagnon Ring-Forge & Wheel Shop',paint:0x48443f,seed:73,open:true},
-  {id:'barn',type:'barn',x:16.0,z:-7.5,a:-.98,name:'Draft-Horse & Oxen Show Barn',paint:0x7d3228,seed:74,open:true},
-  {id:'bunkhouse',type:'bunkhouse',x:-16.5,z:-21.0,a:.38,name:'Showmen’s Bunkhouse',paint:0x465b47,seed:75,open:true},
-  {id:'cookhouse',type:'cookhouse',x:-23.5,z:-1.0,a:.62,name:'Fairground Pie & Cider Kitchen',paint:0x6b4f3a,seed:76},
-  {id:'privy',type:'privy',x:-24.5,z:-14.0,a:.4,paint:0x594d40,seed:77}
+  // Barns and boarding house pushed strictly to the outer edges so the midway is pure fairground!
+  {id:'inn',type:'inn',x:-28.5,z:9.5,a:.55,name:'La Salle Fairhouse & Rooms',paint:0x8c633b,seed:71,open:true},
+  {id:'store',type:'store',x:-29.5,z:-6.5,a:1.15,name:'Côté Prize & Ribbon Office',paint:0x3a5166,seed:72,open:true},
+  {id:'barn',type:'barn',x:-28.0,z:-22.5,a:.45,name:'Edge Show-Stock Barn',paint:0x7d3228,seed:74,open:true},
+  {id:'stable',type:'stable',x:28.5,z:-20.5,a:-.62,name:'Teamster Wagon Barn',paint:0x6b4534,seed:75,open:true},
+  {id:'smithy',type:'smithy',x:28.5,z:12.5,a:-1.18,name:'Gagnon Rim & Mallet Shed',paint:0x48443f,seed:73,open:true},
+  {id:'privy',type:'privy',x:-32.5,z:-15.5,a:.4,paint:0x594d40,seed:77}
  ],
  props:[
-  {id:'fairground-gate',type:'sign',custom:'fairground-gate',x:0,z:21.5,a:0,text:'NOELVILLE FAIR · HWY 535'},
-  {id:'fairground-capstan',type:'stones',custom:'fairground-capstan',x:0,z:3.5,a:0},
-  {id:'fairground-bell-striker',type:'sign',custom:'fairground-bell-striker',x:11.5,z:11.5,a:-.62},
-  {id:'capstan-bench',type:'bench',x:-4.4,z:4.8,a:.75},
-  {id:'striker-bench',type:'bench',x:8.2,z:13.6,a:-.55},
-  {id:'gate-post',type:'lantern',x:-4.8,z:20.6,a:0},
-  {id:'cookfire',type:'fire',x:-4.8,z:-2.2,a:0},
-  {id:'midway-table',type:'table',x:-6.8,z:9.6,a:.22},
-  {id:'hitch-fair',type:'hitch',x:11.2,z:18.5,a:-.15},
-  {id:'water-trough',type:'trough',x:14.2,z:18.2,a:-.12},
-  {id:'show-cart',type:'cart',x:7.8,z:-4.8,a:-.45},
-  {id:'forge-grind',type:'grindstone',x:6.8,z:-12.8,a:.25},
-  {id:'pawl-crates',type:'crates',x:-3.8,z:-14.6,a:.18},
-  {id:'ribbon-barrels',type:'barrels',x:-8.2,z:-6.4,a:.25},
-  {id:'pump',type:'pump',x:4.8,z:-2.8,a:0},
-  {id:'wood-stack',type:'woodpile',x:-2.2,z:-21.4,a:.12},
-  {id:'washing',type:'washing',x:-20.5,z:-9.0,a:.68},
-  {type:'lantern',x:4.8,z:20.6,a:0},
-  {type:'lantern',x:-6.5,z:11.8,a:0},
-  {type:'lantern',x:2.6,z:-10.8,a:0},
-  {type:'lantern',x:10.5,z:-3.2,a:0}
+  {id:'noelville-fair-ground',type:'stones',custom:'noelville-fair-ground',x:0,z:0,a:0},
+  {id:'capstan-bench',type:'bench',x:-4.6,z:4.4,a:.75},
+  {id:'striker-bench',type:'bench',x:4.8,z:13.4,a:-.55},
+  {id:'gate-post',type:'lantern',x:-4.8,z:23.0,a:0},
+  {id:'midway-table',type:'table',x:-21.5,z:9.5,a:.22},
+  {id:'hitch-fair',type:'hitch',x:16.5,z:21.5,a:-.15},
+  {id:'water-trough',type:'trough',x:19.5,z:21.2,a:-.12},
+  {id:'show-cart',type:'cart',x:21.5,z:-11.5,a:-.45},
+  {id:'forge-grind',type:'grindstone',x:22.8,z:11.8,a:.25},
+  {id:'ribbon-barrels',type:'barrels',x:-22.5,z:-6.2,a:.25},
+  {id:'pump',type:'pump',x:-21.5,z:1.2,a:0},
+  {id:'wood-stack',type:'woodpile',x:-22.5,z:-24.5,a:.12},
+  {type:'lantern',x:4.8,z:23.0,a:0}
  ],
  paths:[
-  [0,29,0,21.5,2.8],
-  [0,21.5,0,8.5,2.6],
-  [0,8.5,-8.5,9.0,2.0],
-  [0,8.5,9.2,11.8,1.9],
-  [0,8.5,-4.8,-2.2,1.8],
-  [-4.8,-2.2,-9.0,-6.8,1.7],
-  [-4.8,-2.2,2.0,-11.5,1.8],
-  [4.2,3.5,11.5,-5.8,1.9],
-  [-9.0,-6.8,-13.5,-18.0,1.6]
+  [0,30,0,23.0,3.2],
+  [0,23.0,0,3.6,3.0],
+  [0,10.2,-7.2,10.2,2.0],
+  [0,10.6,7.2,10.6,2.0],
+  [0,4.5,-6.2,-1.5,2.2],
+  [0,4.5,6.2,-1.5,2.2],
+  [-6.2,-1.5,-6.2,-11.5,2.0],
+  [6.2,-1.5,6.2,-11.5,2.0],
+  [-6.2,-11.5,0,-12.5,2.2],
+  [6.2,-11.5,0,-12.5,2.2],
+  [-11.5,9.5,-24.5,9.5,1.8],
+  [-11.5,-6.5,-24.5,-6.5,1.8],
+  [-24.5,-6.5,-24.5,-18.5,1.7],
+  [11.5,-12.5,24.5,-17.5,1.8],
+  [11.5,12.5,24.5,12.5,1.8]
  ],
  beasts:[
-  {kind:'horse',x:14.2,z:0.5,n:2,a:-1.2},
-  {kind:'dog',x:-6.2,z:11.4,n:1,a:.5},
-  {kind:'hen',x:-12.2,z:-16.2,n:4}
+  {kind:'horse',x:23.5,z:-15.5,n:2,a:-1.1},
+  {kind:'horse',x:-22.5,z:-19.5,n:1,a:.5},
+  {kind:'dog',x:-5.6,z:19.0,n:1,a:.25}
  ],
  doings:[
-  {id:'capstan-heave',do:'signal',x:0,z:5.6,reach:2.8,flag:'noelville-capstan-pulled',
-   label:'Heave the fairground capstan bar',
-   pair:{kind:'capstan',wait:10,reach:14,leave:14,resident:'clairette',residentName:'Clairette Thibault',
-    verb:'Heave the opposite capstan bar with',solo:'Walk the capstan round with Clairette',secs:16},
+  {id:'ride-carousel',do:'ride',x:0,z:3.1,centre:{x:0,z:-2.5},radius:3.65,bob:.22,reach:3.4,flag:'noelville-carousel-rode',
+   label:'Ride the Noelville Carousel',
    lines:[
-    'You set your shoulder into the smooth ash bar and walk the circle. The iron pawls clack sharp over the granite collar and the striped centre-pole tightens against the sky.',
-    'Hemp groans round the maple waist while crimson and gold pennants snap straight overhead.'
+    'You swing onto a painted wooden mount as the crown-gears catch and the whole striped canopy turns overhead, eight carved animals rising and dipping on their brass poles.',
+    'The bustling midway, striped cloth tents, and bunting cables sweep smoothly round while children cheer from the boarding steps.'
    ],
-   rain:'Wet hemp grips hard on the drum. Raindrops fly off the bunting as the iron pawls click notch by notch.',
-   winter:'Cold maple rings like a bell under every pawl click. Hoarfrost dusts the red-painted bar ends.'},
-  {id:'fair-v1-pawl',do:'look',x:-0.9,z:2.1,reach:2.6,flag:'noelville-v1-pawl',
-   label:'Inspect the chipped ratchet tooth under the capstan',
+   evening:'Sixteen amber canopy lanterns blur into a warm golden ring above the bobbing animals while the fiddles strike up behind you.',
+   rain:'Rain patters briskly on the taut crimson-and-cream canvas while the painted animals still bob dry underneath.'},
+  {id:'ring-toss',do:'ringtoss',x:-7.1,z:10.2,reach:3.0,flag:'noelville-ring-toss',
+   label:'Play Ring Toss (time the gliding ring · solo or vs friend)'},
+  {id:'high-striker',do:'striker',x:7.2,z:10.6,reach:3.0,flag:'noelville-high-striker',
+   label:'Swing the High-Striker Mallet (time the gauge · solo or vs friend)'},
+  {id:'barnabe-pig',do:'look',x:7.2,z:-1.5,reach:2.8,flag:'noelville-v1-pawl',
+   label:'Admire Barnabé the Blue-Ribbon Prize Hog',
    lines:[
-    'Half-buried in the granite grit beside the iron pawl collar lies a fresh lead shim wedged into the pulling-sledge scale notch, stamped with a Sturgeon Falls foundry mark.',
-    'Whoever slipped lead under the fair scales knew every Percheron team on Highway 535 and meant to rig Saturday’s timber pull.'
-   ],
-   rain:'Rain washes grit off the shiny grey lead shim tucked beneath the iron ratchet tooth.',
-   winter:'The heavy lead shim gleams cold against the frosted granite collar.'},
-  {id:'fair-v2-scales',do:'read',x:-11.8,z:-6.6,reach:2.8,needs:'noelville-v1-pawl',
-   shut:'Émile’s brass counter scale sits neat beside the blue silk ribbons. Nothing looks out of place until you know what foundry mark to look for.',
+    'Barnabé, 412 pounds of rosy contentment bedded deep in golden straw, wears a broad silk blue-and-gold First-Prize rosette strapped proudly across his shoulder and blinks lazily at his admirers.',
+    'Tucked under the straw beside his chalked judging slate sits a stray stamped lead shim from the Sturgeon Falls foundry.'
+   ]},
+  {id:'silly-turnip',do:'look',x:-4.8,z:9.2,reach:2.8,flag:'noelville-silly-turnip',
+   label:'Help steady the enormous prize turnip',
+   lines:[
+    '“Careful! Do not let go of the leaves!” The winner leans far back hugging a two-metre stuffed purple flannel turnip wider than his own shoulders. “Third ring landed square and now it will not fit in my buckboard. My wife is going to murder me.”',
+    'The giant turnip wobbles, sheds a puff of buckwheat hulls, and tilts dangerously toward the cider stand while everyone nearby bursts out laughing.'
+   ]},
+  {id:'silly-fortune',do:'fortune',x:8.8,z:-10.2,reach:3.0,flag:'noelville-silly-fortune',
+   label:'Have Madame Céleste read your fortune'},
+  {id:'silly-pie-boy',do:'look',x:-13.6,z:-3.2,reach:2.8,flag:'noelville-silly-pie-boy',
+   label:'Check on the boy behind the pie tent',
+   lines:[
+    'Tucked behind the crimson canvas skirt sits a lad on an upturned apple crate, blue-stained from nose to cuff amid five licked-clean tin pie plates. “Five,” he whispers weakly. “Solange swore nobody ever cleared four. Please do not say the word crust.”',
+    'He eyes the last half-slice of blueberry pie sitting on the crate beside him and groans softly into his knees.'
+   ]},
+  {id:'fair-v2-scales',do:'read',x:-26.5,z:-6.5,reach:2.8,needs:'noelville-v1-pawl',
+   shut:'Fairmaster Émile Côté’s brass balance scale sits neatly beside the ribbon rolls. Nothing looks amiss yet.',
    flag:'noelville-v2-scales',
-   label:'Check the brass weight-pan behind Émile’s ribbon booth',
+   label:'Inspect Émile’s counter scale inside the Prize Office',
    lines:[
-    'Under the brass poise-hook sits a matching Sturgeon Falls lead slug wired tight with waxed twine, adding forty extra pounds to every local driver’s draw while slipping free on a flick of the thumb.',
-    'Pinned beside the prize ledger is a pencilled entry: "Visiting bay geldings, Sturgeon Falls, double purse wager."'
-   ],
-   winter:'Even in cold weather the waxed twine under the poise-hook is freshly tied. Forty extra pounds of quiet cheating.'},
-  {id:'fair-v3-bell',do:'signal',x:10.7,z:12.6,reach:2.8,needs:'noelville-v2-scales',
-   shut:'Two heavy oak mallets lean in the timber rack beside the red high-striker tower. Take a look around the fairground first before calling a crowd to the bell.',
+    'Under the brass scale pan hangs a forty-pound lead slug wired cleanly onto waxed twine, stamped with the same foundry mark found by Barnabé’s pen.',
+    'A visiting sharper rigged the timber-pull scales so no local team could claim the parish purse.'
+   ]},
+  {id:'fair-v3-bell',do:'signal',x:7.2,z:10.6,reach:2.8,needs:'noelville-v2-scales',
+   shut:'The High-Striker crown bell waits for a challenger, though you have no fraud to announce to the crowd yet.',
    flag:'noelville-v3-bell',
-   label:'Swing the oak mallet and ring the High-Striker bell',
+   label:'Ring the High-Striker bell and expose the rigged scales',
    lines:[
-    'You plant your boots, swing the iron-banded oak mallet true onto the anvil pad, and send the iron puck screaming straight up the brass wire. CLANG! The crown bell rings clear across Highway 535.',
-    'Clairette cheers from the barn doorway and Émile cuts the visiting sharper’s name straight out of the prize book with one flourish of his pen.'
-   ],
-   winter:'The iron puck shoots up the frosty brass wire and strikes a crystal winter CLANG that echoes down the snow-banked highway.'},
-  {id:'fair-poster',do:'read',x:2.6,z:22.4,reach:2.8,flag:'noelville-poster-read',
-   label:'Read the Noelville Fair broadside on the gate post',
+    'CLANG! The crown bell echoes down Highway 535. Fairgoers pack round as you hold up the cast-lead slug; the Sturgeon Falls sharper bolts for his buggy in a cloud of straw.',
+    'From the Fiddle Stage two fiddles strike into a jubilant reel while Émile waves the true ribbon purse.'
+   ]},
+  {id:'pie-bench',do:'sit',x:-7.2,z:-1.5,y:.46,a:1.57,
+   label:'Sit at the Blue-Ribbon Pie & Cider Table',
    lines:[
-    'Tacked to the spruce portal mast is a rain-crinkled parish broadside: "NOELVILLE TRAVELLING FAIR · DRAFT-HORSE TIMBER PULL · HIGH-STRIKER BELL · PEA SOUP & ROOMS AT LA SALLE PAVILION."',
-    'At the bottom in bold charcoal: "TWO HANDS NEEDED ON THE CAPSTAN BAR BEFORE DUSK. FREE MAPLE SUGAR TO A CLEAN PULL."'
+    'Warm blueberry pie, tart apple cider, and the steady rhythm of boots and laughter rolling past on the trodden midway.',
+    'Across the dirt lane the striped carousel spins above the crowd while Barnabé grunts happily in his deep straw pen.'
    ],
-   rain:'Ink runs slightly along the lower border, yet "FREE MAPLE SUGAR TO A CLEAN PULL" still reads bright.',
-   winter:'Snow curls along the wooden tack-rail above the parish broadside.'},
-  {id:'fair-bench',do:'sit',x:-4.4,z:4.8,y:.44,a:.75,
-   label:'Sit by the fairground midway',
-   lines:[
-    'Bunting flutters high above the capstan pole while woodsmoke from Solange’s kitchen drifts across the gravel oval.',
-    'From here you hear Hector’s anvil ring, Percheron hooves shifting in the red barn, and wind singing softly up the high-striker wire.'
-   ],
-   evening:'Four warm amber lanterns light up the capstan hoop while Highway 535 settles into blue dusk.',
-   winter:'Frost sparkles along the painted red-and-cream pole bands while warm supper light pours from La Salle Boarding Pavilion.'}
+   evening:'Festoon lanterns cast warm golden pools across the linen table while couples swing past toward the footlit Fiddle Stage.'}
  ],
  finds:[
-  {id:'fair-sugar-tin',x:-10.8,z:9.6,y:.82,label:'Open Solange’s fairground sugar tin',
-   text:'On the sheltered pavilion rail sits a bright maple-leaf tin left for passing travellers: two wedges of maple sugar, a warm bannock loaf, and three crowns.',
-   give:{maple:2,bannock:1,gold:3}},
-  {id:'striker-chalk-box',x:12.6,z:12.4,y:.68,label:'Check the rosin box beside the mallet rack',
-   text:'Inside the pine rosin box used to grip the fair mallets sit two fresh oak wedges, a tin of axle grease, and two crowns.',
-   give:{wedge:2,grease:1,gold:2}},
-  {id:'ribbon-keg',x:-10.5,z:-8.2,y:.74,label:'Lift the ribbon-booth prize drawer',
-   text:'Underneath coiled blue and red fair ribbons sit a corked bottle of spruce beer, two wrapped oatcakes, and a fresh bottle of black ink.',
-   give:{sprucebeer:1,oatcakes:2,ink:1}}
+  {id:'pie-hamper',x:-8.0,z:-3.0,y:.92,label:'Claim a slice from Solange’s pie table',
+   text:'Solange sets a stoneware jug of sweet apple cider, two warm blueberry pie slices, and three crowns of fairground change beside the blue baking ribbons.',
+   give:{gold:3,bannock:2,maple:1}},
+  {id:'ribbon-box',x:-26.2,z:-5.2,y:.8,label:'Check Émile’s prize-ribbon tin',
+   text:'Inside a painted tin beside the ribbon rolls sit a coil of silk twine, a bottle of lamp oil, and two crowns.',
+   give:{oil:1,gold:2,cloth:1}},
+  {id:'forge-grease',x:25.2,z:12.5,y:.75,label:'Open Hector’s mallet-and-grease crate',
+   text:'Hector keeps spare oak wedges, axle grease, and two crowns tucked beside the mallet bench.',
+   give:{grease:1,peg:2,gold:2}}
  ],
  people:[
-  {id:'solange',name:'Solange La Salle',sex:'f',age:48,craft:'innkeeper',voiceAfter:'2027-01-28',
-   looks:'maroon wool shawl pinned with a silver maple brooch, linen apron pockets jingling with room keys',temper:'warm',
-   day:[[6,'inn','bakes tourtière and pies'],[9,'midway-table','sets morning cider jugs'],[12,'inn','serves noon tables'],[15,'capstan-bench','greets Highway 535 arrivals'],[18,'inn','lights parlour lamps'],[22,'inn']],
+  {id:'emile',name:'Émile Côté',sex:'m',age:56,craft:'fairmaster',voiceAfter:'2027-01-28',
+   looks:'navy wool waistcoat strung with red and blue prize ribbons, pocket watch chain, booming cheerful voice',temper:'jovial',
+   day:[[6,'store','counts ribbon rolls'],[9,'gate-post','greets Highway 535 wagons'],[12,'midway-table','takes noon cider'],[14,'store','judges county entries'],[18,'gate-post','lights midway festoons'],[21,'inn']],
    home:'inn',
-   trade:{sells:{peasoup:3,bannock:2,sprucebeer:3,maple:3,food:3,oil:2},buys:{berries:5,whitefish:5,wood:5,furs:6}},
+   trade:{sells:{food:3,cloth:3,ink:3,maple:3,oil:2,bannock:2},buys:{furs:6,wood:5,berries:5,whitefish:5}},
    lines:{
     hello:[
-     'Welcome to Noelville Fair! Warm rooms upstairs, fresh cider on the pine counter, and a stove hot enough to thaw a Highway 535 teamster.',
-     'Even between parish fair weeks the troupe stays put right here, mending canvas, shoeing the draft horses, and feeding anybody who walks through the banner gate.',
-     'Take a bed until morning if the road wore your boots thin. My mattresses are stuffed with clean oat straw and smell of cedar.'
+     'Welcome to the Noelville Travelling Fair! Trodden earth underfoot, ten metres of painted carousel overhead, and half the parish queuing for Ring Toss.',
+     'Step right through the arch. Barnabé took First Prize again at four hundred and twelve pounds, and Solange’s blueberry pies will not last till dusk.',
+     'Stay past sundown if you can: when the festoon lanterns light, the fiddles take the stage and the whole midway dances.'
     ],
     again:[
-     'Back under the bunting already? There is hot pea soup on the back ring and fresh maple pie cooling by the sash.',
-     'Émile says half the county turns in through our gate just to hear somebody ring the high-striker bell.'
+     'Back for another swing at the High-Striker? The bell still carries clear down Highway 535.',
+     'Try the Ring Toss booth on the west lane if you want to carry home a felt prize turnip.'
     ],
     evening:[
-     'When the capstan lanterns come on at dusk, you can spot Noelville Fair half a mile down Highway 535.'
+     'Lanterns up, fiddles tuned, and straw swept back from the stage floor! Best hour on the whole West Arm road.'
     ],
     rain:[
-     'Rain drives every fiddler and horse-trader straight into my parlour. Pull a chair up near the chimney.'
+     'Duck under the striped pie marquee till the shower blows east; cider stays dry under tight canvas.'
     ],
     winter:[
-     'In winter we fold the main canvas in the barn loft, keep the bunting flying, and double the woodpile for passing sleighs.'
+     'Even when snow drifts over the midway we haul out the sleigh bells and keep the pie stove roaring.'
     ],
     known:[
-     'Clean scales and an honest timber pull at last! Take your supper on the house whenever you pass down 535.'
+     'That Sturgeon Falls sharper will not show his face on Highway 535 again! Honest scales and loud bells all afternoon.'
     ],
     trouble:[
-     'Clairette swears the visiting horse-trader from Sturgeon Falls slipped a lead weight into our pulling-sledge rig. Ask her by the barn.'
+     'A visiting sharper rigged our timber-pull scales with hidden lead. Check around Barnabé’s pen and then inspect my office scale.'
     ],
     about:[
-     'Émile Côté has announced every timber pull from Lavigne to the French River without ever losing his voice.',
-     'Hector Gagnon forged every iron hoop on that capstan drum by hand twenty summers ago.'
+     'Clairette keeps every carousel animal painted and every brass pole gleaming.',
+     'Hector forged the crown bell on that High-Striker from an old sawmill gong.'
     ]
    }},
-  {id:'emile',name:'Émile Côté',sex:'m',age:57,craft:'fairmaster',voiceAfter:'2027-01-28',
-   looks:'striped waistcoat with brass watch-chain, crisp felt derby tilted back, red silk ribbon tucked in his lapel',temper:'jovial',
-   day:[[7,'store','opens ribbon shutters'],[10,'gate-post','hails passing travellers'],[13,'store','tallies prize entries'],[16,'ribbon-barrels','stacks maple sugar tins'],[19,'inn','calls evening jigs'],[21,'store']],
-   home:'store',
-   trade:{sells:{maple:3,sugar:3,cloth:3,oatcakes:2,ink:3,food:3},buys:{furs:6,berries:5,wood:5,maple:4}},
+  {id:'solange',name:'Solange La Salle',sex:'f',age:49,craft:'fairhouse keeper',voiceAfter:'2027-01-28',
+   looks:'cream linen apron bright with blueberry stains, straw bonnet tied with crimson ribbon, warm laughing eyes',temper:'warm',
+   day:[[6,'inn','bakes blueberry pies'],[9,'midway-table','sets out cider jugs'],[12,'inn','serves fairhouse dinner'],[15,'capstan-bench','watches the carousel'],[18,'inn','lights boarding lamps'],[22,'inn']],
+   home:'inn',
+   trade:{sells:{peasoup:3,bannock:2,sprucebeer:3,maple:3,food:3,oatcakes:2},buys:{berries:5,maple:5,wood:5,furs:6}},
    lines:{
     hello:[
-     'Step right under the banner, friend! Noelville Travelling Fair: honest ribbons, loud bells, and the best maple sugar west of the West Arm.',
-     'Every fairground needs three things: a stout capstan to raise the ridge-pole, a bell loud enough to wake the parish, and a clerk who keeps both thumbs off the scales.',
-     'Need cloth, ink, sugar, or trail rations for Highway 535? My booth stays open from first light until the lanterns come on.'
+     'Fresh blueberry pie at the long red-and-cream tent, warm beds inside the Fairhouse on the west edge, and not a sour face allowed on the midway.',
+     'You can smell my cinnamon apples clear from the Highway 535 turnoff when the breeze blows east.',
+     'Dance till your boots wear thin tonight; the Fairhouse stairs stay lit till midnight.'
     ],
     again:[
-     'Care to try the high-striker mallet or take a turn on the ash capstan bars? Two hands together make the ridge bell sing.',
-     'Business on Highway 535 picks up every week the frost stays out of the corduroy.'
+     'Save room for a second slice before the fiddlers call the evening reel! Just do not try for five like that poor lad behind my tent.',
+     'Did you see Barnabé’s new blue rosette? He knows he is the handsomest gentleman at the fair.'
     ],
     evening:[
-     'Dusk is the finest hour on a fairground. Lanterns warm the painted wood and every voice carries clean.'
+     'Nothing beats the smell of cider and cedar lanterns once the sun drops behind the fair tents.'
     ],
     rain:[
-     'Canvas sheds a shower better than an umbrella. Duck inside my ribbon booth until the squall rolls east.'
+     'Come onto the Fairhouse porch or under the pie marquee; a summer shower only settles the midway dust.'
     ],
     winter:[
-     'Even in January we keep the prize booth stocked with warm flannel, sugar cakes, and cedar kindling.'
+     'Winter guests get hot tourtière and thick wool quilts stitched right here in the parish.'
     ],
     known:[
-     'Forty pounds of Sturgeon Falls lead hidden right under my own poise-hook! You saved the honour of Noelville Fair.'
+     'Half the parish cheered when that bell rang! Come have a slice on the house.'
     ],
     trouble:[
-     'Somebody tampered with the fair scales before Saturday’s timber pull. Check the capstan pit and come inspect my counter scale.'
+     'Folks are grumbling about the visiting horse-trader winning every pull by forty pounds flat. Ask Clairette.'
     ],
     about:[
-     'Solange runs the cleanest boarding house on either side of the French River.',
-     'Clairette can back a matched Percheron team through a barn door with two inches to spare on both hubs.'
+     'Émile runs the fairest midway west of Sturgeon Falls.',
+     'Hector claims he only comes for the forge work, yet he eats three slices of pie before noon.'
     ]
    }},
-  {id:'hector',name:'Hector Gagnon',sex:'m',age:63,craft:'ring-smith',voiceAfter:'2027-01-28',
-   looks:'sooty canvas smith’s smock, heavy iron tongs hooked at his belt, neat grey beard flecked with forge scale',temper:'steady',
-   day:[[6,'smithy','builds coal fire'],[9,'show-cart','checks wagon bands'],[12,'midway-table','takes noon bread'],[14,'forge-grind','files iron ratchet pawls'],[18,'smithy','quenches iron'],[21,'bunkhouse']],
-   home:'bunkhouse',
+  {id:'hector',name:'Hector Gagnon',sex:'m',age:58,craft:'fairground smith',voiceAfter:'2027-01-28',
+   looks:'soot-darkened leather vest, rolled sleeves, brass hammer tucked in his sash, broad grin',temper:'dry',
+   day:[[6,'smithy','stokes forge'],[9,'forge-grind','trues striker wire'],[12,'midway-table','eats two pies'],[15,'striker-bench','watches mallet challengers'],[18,'smithy','banks coals'],[21,'smithy']],
+   home:'smithy',
    trade:{sells:{bar:4,wedge:3,peg:3,tools:6,grease:2},buys:{ore:5,wood:5,charcoal:4}},
    lines:{
     hello:[
-     'Keep clear of the quench tub. Just cooled a fresh capstan pawl and the steam still bites.',
-     'A travelling fair is half timber and half iron. Hoops, pawls, bell wires, wagon tires: everything rattles loose on Highway 535 sooner or later.',
-     'Bring me honest steel or stop by for wedges, pegs, and axle grease. My anvil does not play favourites.'
+     'Gagnon Rim and Mallet Shed, tucked out on the east edge where sparks stay clear of the striped canvas.',
+     'Think you have a logger’s shoulders? Step up to the High-Striker tower and see if you can ring my brass crown bell.',
+     'I cast the carousel crown-gears too: turns smooth as butter with eight carved mounts bobbing overhead.'
     ],
     again:[
-     'The iron ratchet collar on the capstan took a bad chip last week. I need two clean steel bars to forge a fresh pawl tooth.',
-     'Greased the high-striker wire this morning. Give that mallet a fair swing and you will wake the crows in Monetville.'
+     'Care to test your swing on the High-Striker again? Beat 17.5 feet and you beat my standing timber-camp mark.',
+     'Bring clean steel bar if you pass down 535; fair wheels eat iron fast.'
     ],
     evening:[
-     'Nothing beats the smell of coal smoke mixing with Solange’s maple pie at suppertime.'
+     'Once the evening lanterns glow, even an old smith trades his hammer for a mug of cider by the dance floor.'
     ],
     rain:[
-     'Rain hisses straight off the smithy chimney. Step under my roof if your boots are soaked.'
+     'Step inside the shed if the rain squalls up; coal fire stays hot in any weather.'
     ],
     winter:[
-     'Cold iron gets brittle below zero. I warm every pawl tooth over pine coals before setting it in the granite collar.'
+     'In winter I mend timber-sleigh runners for every bush camp between Noelville and French River.'
     ],
     known:[
-     'Knew that chipped ratchet tooth was no accident. Lead shims do not drop out of the sky.'
+     'Knew that lead slug was freshly poured the minute I saw the seam. Good on you for ringing him off the grounds!'
     ],
     trouble:[
-     'Somebody wedged a soft lead foundry shim right against my capstan ratchet collar. Take a look in the grit by the base.'
+     'Somebody cast a sneaky lead scale-weight on a cold mould. Show me if you find a stray shim by the pens.'
     ],
     about:[
-     'Émile loves a speech, yet he pays every workman on the stroke of Saturday noon.',
-     'Clairette treats those two bay Percherons better than most folk treat their cousins.'
+     'Clairette can swing that oak mallet higher than half the shantymen on the French River.',
+     'Solange’s apple pie is worth two days of hard hammering.'
     ]
    }},
-  {id:'clairette',name:'Clairette Thibault',sex:'f',age:29,craft:'teamster',voiceAfter:'2027-01-28',
-   looks:'braided dark hair under a peaked teamster cap, leather driving gauntlets tucked into a red sash',temper:'spirited',
-   day:[[6,'barn','curries Percheron team'],[9,'capstan-bench','checks hemp hoist lines'],[12,'inn','takes noon soup'],[14,'striker-bench','dares passersby at the bell'],[18,'cookfire','mends harness traces'],[21,'bunkhouse']],
-   home:'bunkhouse',
+  {id:'clairette',name:'Clairette Thibault',sex:'f',age:31,craft:'carousel keeper',voiceAfter:'2027-01-28',
+   looks:'crimson wool neckerchief, brass oil-can clipped to her belt, leather driving gloves, quick bright laugh',temper:'spirited',
+   day:[[6,'barn','curries show horses'],[9,'capstan-bench','oils carousel gears'],[12,'midway-table','takes noon cider'],[14,'show-cart','checks wagon harness'],[17,'capstan-bench','turns evening carousel'],[21,'inn']],
+   home:'inn',
    lines:{
     hello:[
-     'Two stout bay Percherons in the barn and a seventy-foot hemp hawser on the capstan! Ever help raise a fairground ridge-pole?',
-     'Grab the opposite ash bar with me anytime you want to test your shoulders, or bring a second traveller and ring the ridge bell straight off the winch.',
-     'Fair warning: if you swing at the high-striker tower, plant your left boot first or the mallet handle will rattle your elbows.'
+     'Step right up the boarding stairs! Six painted horses, one carved stag, and one spotted prize hog all bobbing smooth under the crimson canopy.',
+     'Between the carousel, the Ring Toss, the High-Striker, and Barnabé’s rosette paddock, nobody walks down Highway 535 without stopping.',
+     'Stick around till the festoon lanterns flare; the fiddlers on the north stage can make even a mule step a reel.'
     ],
     again:[
-     'The draft horses are rested and the bunting is flying straight. Care to take a turn round the capstan?',
-     'Keep an eye on that visiting Sturgeon Falls sharper. Nobody beats my bays by forty pounds without dirty lead on the scales.'
+     'Ready for another spin on the carousel? The chestnut horse has the springiest pole.',
+     'Barnabé ate three apples already this morning and still wants his ears scratched.'
     ],
     evening:[
-     'Best sound in northern Ontario is the capstan pawls clacking at sunset while the lanterns sway overhead.'
+     'When the sixteen canopy lanterns light up, the carousel looks like a bright jewel floating in the pines.'
     ],
     rain:[
-     'Wet grass makes a fairground slippery for draft teams, though the Percherons never mind a summer shower.'
+     'Canvas tent-tops stay bone dry inside; best place in the county to wait out a July shower.'
     ],
     winter:[
-     'In winter my bays haul cordwood for the whole fair camp and pull bogged freight sleighs out of the Highway 535 drifts.'
+     'We drape the carousel mounts in stitched canvas blankets come November and paint fresh saddles by spring.'
     ],
     known:[
-     'You should have seen that sharper’s face when the fair bell rang and Émile read out the true weights! Best afternoon all summer.'
+     'Best afternoon all summer when that bell clanged and the sharper bolted!'
     ],
     trouble:[
-     'That visiting horse-trader from Sturgeon Falls rigged our pulling-sledge scales with a hidden lead slug. Look by the capstan pit and ask Émile.'
+     'Spotted that Sturgeon Falls trader sneaking near Barnabé’s straw pen before sunrise. Take a look by the slate board.'
     ],
     about:[
-     'Hector keeps my harness chains welded tight enough to pull a locomotive.',
-     'Solange always saves me the corner piece of tourtière when I get back from exercising the horses.'
+     'Hector keeps every gear-tooth on my carousel running quiet as a pocket watch.',
+     'Émile remembers every parish dancer’s favourite reel.'
     ]
    }}
  ],
  jobs:[
   {id:'noelville-fairground.rigged-pull',giver:'clairette',title:'The Rigged Pulling-Sledge',kind:'mystery',
-   offer:'A visiting horse-trader from Sturgeon Falls keeps beating every local team in our Highway 535 timber pull by forty pounds flat. I spotted him poking round the capstan pit at dawn. Check the granite collar by the capstan, ask Émile inside the Prize & Ribbon Booth to check his counter scales, then show Hector at the forge what you turned up.',
+   offer:'A visiting horse-trader from Sturgeon Falls keeps beating every local team in our Highway 535 timber pull by forty pounds flat. I spotted him sneaking round Barnabé’s straw pen at dawn. Check beside the prize pig’s pen, ask Émile inside the Prize Office to check his counter scales, then show Hector at his shed what you turned up.',
    ask:'Investigate the rigged timber pull',
    steps:[
-    {do:'find',at:'noelville-fairground',x:-0.9,z:2.1,label:'Search the granite collar beside the capstan',
-     text:'Wedged in the granite grit beside the iron pawl sits a fresh lead scale-shim stamped with a Sturgeon Falls foundry mark.',
-     log:'Found a Sturgeon Falls lead shim hidden beside the fairground capstan.'},
+    {do:'find',at:'noelville-fairground',x:7.2,z:-1.5,label:'Search the straw beside Barnabé’s prize-pig pen',
+     text:'Wedged in the golden straw beside Barnabé’s slate board sits a fresh lead scale-shim stamped with a Sturgeon Falls foundry mark.',
+     log:'Found a Sturgeon Falls lead shim hidden beside Barnabé’s pig pen.'},
     {do:'ask',who:'noelville-fairground.emile',
      text:'Émile lifts his brass counter scale and gasps as a matching forty-pound lead slug drops free on waxed twine. “Right under my own poise-hook! No wonder the visiting geldings won twice running.”',
      log:'Émile uncovered a matching lead slug wired beneath the prize scale.'},
     {do:'ask',who:'noelville-fairground.hector',
-     text:'Hector bites the soft lead edge and grunts. “Freshly poured in a spoon mould. That sharper slips it off with his thumb before his own bays step up. Want to read him out on the stage, or ring the high-striker bell and let the whole fairground watch him bolt?”',
+     text:'Hector bites the soft lead edge and grunts. “Freshly poured in a spoon mould. Want to turn him in to Émile, or ring the High-Striker crown bell and let the whole midway watch him bolt?”',
      log:'Hector confirmed the lead slug was freshly cast to rig the pulling-sledge scale.'},
-    {do:'choose',text:'You hold the rigged lead weight. Hand it to Émile to ban the sharper publicly and claim the fairmaster’s bounty, or ring the High-Striker crown bell to gather the crowd and expose him right in the midway?',
+    {do:'choose',text:'You hold the rigged lead weight. Hand it to Émile to ban the sharper publicly, or ring the High-Striker crown bell to gather the midway crowd and expose him?',
      options:[
       {say:'Turn the lead slug over to Émile for the fairmaster’s ledger',end:'sharper-banned',then:[
        {do:'ask',who:'noelville-fairground.emile',
@@ -690,25 +695,25 @@ const noelvilleFairground={
         log:'Turned the rigged lead slug over to Fairmaster Émile Côté.'}
       ]},
       {say:'Swing the High-Striker mallet and ring the bell to call the crowd',end:'bell-exposed',then:[
-       {do:'mend',good:{grease:1},at:'noelville-fairground',x:10.7,z:12.6,label:'Grease the brass wire and ring the High-Striker bell',
-        text:'CLANG! The crown bell echoes clear down Highway 535. When the whole midway crowds round and sees the lead slug beside the anvil, the Sturgeon Falls sharper hitches his buggy and vanishes east in a cloud of gravel.',
+       {do:'mend',good:{grease:1},at:'noelville-fairground',x:7.2,z:10.6,label:'Grease the striker wire and ring the High-Striker bell',
+        text:'CLANG! The crown bell echoes clear down Highway 535. When the whole midway crowds round and sees the lead slug, the Sturgeon Falls sharper hitches his buggy and vanishes east in a cloud of straw.',
         log:'Rang the High-Striker bell and ran the scale-rigger cleanly off the fairground.'}
       ]}
      ]}
    ],
    reward:{gold:26,maple:2,sprucebeer:2},after:'Every teamster on Highway 535 pulls on honest brass scales again, and the Noelville bunting flies proud.'},
-  {id:'noelville-fairground.hoop-capstan',giver:'hector',title:'Iron Pawls for the Fair Capstan',kind:'build',
-   offer:'A chipped iron ratchet tooth on the central capstan keeps slipping when two hands haul the tent pole taut. Bring me two steel bars at the forge and help pin the new forged pawl into the granite collar, and I will pay coin plus a set of smith’s tools.',
-   ask:'Help Hector re-tooth the fair capstan',
+  {id:'noelville-fairground.hoop-capstan',giver:'hector',title:'Crown-Gears for the Noelville Carousel',kind:'build',
+   offer:'A worn iron pinion on the carousel crank-box keeps chattering when two hands spin the horses up to speed. Bring me two steel bars at my shed and help pin the fresh oak gear-pegs beside the carousel steps, and I will pay coin plus a set of smith’s tools.',
+   ask:'Help Hector mend the carousel crank-gears',
    steps:[
     {do:'bring',good:'bar',n:2,to:'noelville-fairground.hector',
-     text:'Hector taps both steel bars on the anvil horn and nods. “Good tough stock. Meet me by the capstan collar before dusk.”',
+     text:'Hector taps both steel bars on the anvil horn and nods. “Good tough stock. Meet me by the carousel steps before dusk.”',
      log:'Delivered two steel bars to Hector Gagnon.'},
-    {do:'mend',good:{wood:3,peg:2},at:'noelville-fairground',x:0,z:5.6,label:'Pin the forged iron pawl and wedge the ash capstan bars',
-     text:'You drive the oak wedges flush and test the forged iron pawl. Every click bites crisp and solid against the granite collar while the tall bunting pole stands dead plumb.',
-     log:'Pinned the new forged pawl and wedged the ash bars on the Noelville capstan.'}
+    {do:'mend',good:{wood:3,peg:2},at:'noelville-fairground',x:2.1,z:2.9,label:'Pin the iron pinion and wedge the carousel gear-teeth',
+     text:'You drive the seasoned oak pegs flush and test the iron flywheel. The entire striped canopy glides into a smooth whisper while eight wooden animals bob effortlessly overhead.',
+     log:'Pinned the new gear pinion on the Noelville carousel.'}
    ],
-   reward:{gold:22,tools:1,maple:2},after:'That capstan will haul canvas through twenty Lake Nipissing gales without slipping a single notch.'}
+   reward:{gold:22,tools:1,maple:2},after:'That carousel will spin through twenty summer fairs without missing a single beat.'}
  ]
 }
 

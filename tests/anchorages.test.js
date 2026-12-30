@@ -31,6 +31,7 @@ test('The watches have clear approaches outside reserve and historic sites',()=>
 test('By day an alarm gets the other ships moving. They break off and leave a distant player alone',()=>{
  for(const c of coves){
   const {g,p,s,f,run}=visit(c)
+  s.victories=2
   run(1)
   const enemies=f.enemies.filter(e=>e.haven===c.id)
   assert.equal(enemies.length,c.berths.length)
