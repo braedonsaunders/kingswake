@@ -1,3 +1,4 @@
+import {uniform,vec3,mix,smoothstep} from 'three/tsl'
 // Talking to whoever sells horses, motors and the flying boat: what stands in
 // the yard, what one's own would fetch, and having it brought here.
 import {Color} from 'three'
@@ -135,11 +136,13 @@ export function wayOut(id,v){
 // Everybody's own colour. A coat keeps the light and dark of the hide, and any
 // white on the face; paint goes on wherever the maker had put his green.
 export function coated(from,coat){
- const c=from.clone(),[hide,mane]=coats[coat],{onBeforeCompile:before,customProgramCacheKey:key}=from
+ const c=from.clone(),[hide,mane]=coats[coat].map(rgb=>uniform(new Color(...rgb)))
  c.defines={...from.defines}
- c.onBeforeCompile=s=>{before.call(c,s);s.uniforms.kwHide={value:new Color(...hide)};s.uniforms.kwMane={value:new Color(...mane)}
-  s.fragmentShader='uniform vec3 kwHide,kwMane;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{float l=dot(diffuseColor.rgb,vec3(.3,.59,.11));vec3 k=mix(kwMane*(.55+l*22.),kwHide*(.35+.65*l/.13),smoothstep(.018,.075,l));diffuseColor.rgb=mix(min(k,vec3(.92)),diffuseColor.rgb,smoothstep(.34,.6,l));}')}
- c.customProgramCacheKey=()=>key.call(from)+' coat';return c
+ c.kw={...from.kw,key:'horse coat',colour:({colour})=>{
+  const l=colour.dot(vec3(.3,.59,.11)),k=mix(mane.mul(l.mul(22).add(.55)),hide.mul(l.mul(.65/.13).add(.35)),smoothstep(.018,.075,l))
+  return mix(k.min(.92),colour,smoothstep(.34,.6,l))
+ }}
+ return c
 }
 const washed=new Map(),painted=new Map()
 export function dressUp(m,v){
@@ -158,14 +161,12 @@ export function paintCar(root,paint){
   if(!o.isMesh||o.material.name!=='body')return
   const key=o.material.uuid+paint
   if(!painted.has(key)){
-   const m=o.material.clone(),colour=new Color(paints[paint])
-   m.onBeforeCompile=s=>{
-    s.uniforms.kwPaint={value:colour}
-    s.fragmentShader='uniform vec3 kwPaint;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-     {vec3 c=diffuseColor.rgb;float mask=smoothstep(.003,.019,min(c.g,c.b)-c.r);
-      diffuseColor.rgb=mix(c,kwPaint*clamp(c.g/.06,.2,1.8),mask);}`)
-   }
-   m.customProgramCacheKey=()=>'paintCar'
+   const m=o.material.clone(),colour=uniform(new Color(paints[paint]))
+   m.defines={...o.material.defines}
+   m.kw={...o.material.kw,key:'car paint',colour:({colour:c})=>{
+    const mask=smoothstep(.003,.019,c.g.min(c.b).sub(c.r))
+    return mix(c,colour.mul(c.g.div(.06).clamp(.2,1.8)),mask)
+   }}
    painted.set(key,m)
   }
   o.material=painted.get(key)
@@ -178,15 +179,12 @@ export function paintPlane(root,paint){
   if(!o.isMesh||o.material.name!=='body')return
   const key='plane:'+o.material.uuid+paint
   if(!painted.has(key)){
-   const m=o.material.clone(),colour=new Color(paints[paint])
-   m.onBeforeCompile=s=>{
-    s.uniforms.kwPaint={value:colour}
-    s.fragmentShader='uniform vec3 kwPaint;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-     {vec3 c=diffuseColor.rgb;float l=dot(c,vec3(.3,.59,.11));
-      float mask=smoothstep(.16,.28,l);
-      diffuseColor.rgb=mix(c,kwPaint*clamp(l/.48,.32,1.5),mask*.92);}`)
-   }
-   m.customProgramCacheKey=()=>'paintPlane'
+   const m=o.material.clone(),colour=uniform(new Color(paints[paint]))
+   m.defines={...o.material.defines}
+   m.kw={...o.material.kw,key:'plane paint',colour:({colour:c})=>{
+    const l=c.dot(vec3(.3,.59,.11))
+    return mix(c,colour.mul(l.div(.48).clamp(.32,1.5)),smoothstep(.16,.28,l).mul(.92))
+   }}
    painted.set(key,m)
   }
   o.material=painted.get(key)
