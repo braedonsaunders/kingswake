@@ -100,7 +100,16 @@ export function makeSteamships(scene,chart,g,throng,quality,u){
   if(k!=='rooms')o.add(o.colours=colours(c))
   root.add(o);return o
  }
- function drop(l,k){const o=l[k];if(!o)return;o.traverse(q=>{if(q.isBatchedMesh)q.dispose?.();if(q.name==='Fire'||q.name==='Cloth')q.geometry.dispose()});o.removeFromParent();l[k]=null}
+ function drop(l,k){
+  const o=l[k];if(!o)return
+  o.traverse(q=>{
+   // BatchedMesh.dispose also frees the shared library on every other ship.
+   if(q.isGoods)q.release()
+   else if(q.isBatchedMesh)q.dispose()
+   if(q.name==='Fire'||q.name==='Cloth')q.geometry.dispose()
+  })
+  o.removeFromParent();l[k]=null
+ }
  function draw(dt,camera){
   const time=told?clock:now(dt),{x:ex,y:ey,z:ez}=camera.position,reach=low?1700:ey>120?5200:3200
   told=false;kit??=steamship()

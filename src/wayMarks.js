@@ -97,7 +97,7 @@ export function makeWayMarks(scene,chart,palette){
   ...posts.map(p=>({x:p[0],z:p[1],y:null,a:0,far:260,build:k=>finger(k,p)})),
   ...roadStops.map(rs=>({x:rs.x,z:rs.z,y:null,a:rs.a,far:260,build:k=>stopSign(k,rs)}))
  ],live=new Map()
- function drop(o,e){e.root.traverse(m=>{if(m.isGoods)return;if(m.release)return void m.release();if(m.isInstancedMesh)m.dispose?.();m.geometry?.dispose()});e.root.removeFromParent();live.delete(o)}
+ function drop(o,e){e.root.traverse(m=>{if(m.isGoods)return;if(m.release)return void m.release();if(m.isInstancedMesh)m.dispose();if(m.geometry&&!m.geometry.userData.shared)m.geometry.dispose()});e.root.removeFromParent();live.delete(o)}
  return {live,update({x,z}){
   const start=performance.now()
   for(const o of all){

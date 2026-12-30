@@ -324,7 +324,10 @@ function* pitch(scene,game,c){
  run.dispose=()=>{
   captive?.dispose?.()
   scene.remove(root)
-  root.traverse(o=>{if(o.geometry)o.geometry.dispose()})
+  root.traverse(o=>{
+   if(o.userData.goods)o.release()
+   else if(o.geometry&&!o.geometry.userData.shared)o.geometry.dispose()
+  })
   bannerTex.dispose();wind.material.dispose()
  }
  return run
