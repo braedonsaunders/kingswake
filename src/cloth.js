@@ -126,6 +126,8 @@ export function fabric({face,sex=null,hairStyle=null,beard=null,dyes={},tan=0,si
 export function crowdCloth(kind){
  const m=new T.MeshStandardMaterial({name:'Figure · '+kind+' · crowd',metalness:0})
  m.defines={...m.defines,KW_FIGURE:1}
- m.kw=complexion({...clothes,skins:{value:heads.map(h=>new T.Vector3(...h.skin))}})
+ const own={...clothes,skins:{value:heads.map(h=>new T.Vector3(...h.skin))}}
+ m.kw=complexion(own)
+ m.userData.posedCloth=row=>complexion(own,null,row)
  return m
 }

@@ -3,9 +3,9 @@
 // from the last clip. The vertex and index streams feed both cameras.
 export const skinKernel=/* wgsl */`
 struct Vertex {
- point:vec3f, normal:u32,
- uv:vec2f, part:u32, weight:u32,
- joints:u32, blink:u32, open:u32, colour:u32
+ point:array<f32,3>, normal:u32,
+ uv:u32, part:u32, weight:u32,
+ joints:u32, blink:u32, open:u32
 }
 struct Actor {
  source:vec4u, // first vertex, count, first index, count
@@ -22,7 +22,7 @@ struct Pair { now:mat4x4f, last:mat4x4f }
 @group(0) @binding(2) var<storage,read> actors:array<Actor>;
 @group(0) @binding(3) var<storage,read> bones:array<Pair>;
 @group(0) @binding(4) var<storage,read> runs:array<u32>;
-@group(0) @binding(5) var<storage,read_write> outPoints:array<vec4f>;
+@group(0) @binding(5) var<storage,read_write> outPoints:array<u32>;
 @group(0) @binding(6) var<storage,read_write> outCorners:array<u32>;
 @group(0) @binding(7) var ledger:texture_2d<f32>;
 
@@ -69,9 +69,9 @@ fn cap(p:vec3f,at:vec4f,room:vec4f,low:f32)->vec3f{
 fn falloff(p:vec3f)->f32{return exp(-dot(p,p));}
 fn express(v:Vertex,part:vec4f,live:vec3f,grin:vec3f)->vec3f{
  let blink=unpack4x8snorm(v.blink).xyz;
- var p=v.point+.05*(blink*live.x+unpack4x8snorm(v.open).xyz*live.y);
+ var p=vec3f(v.point[0],v.point[1],v.point[2])+.05*(blink*live.x+unpack4x8snorm(v.open).xyz*live.y);
  if(live.z>.001&&part.x>254.5){
-  let m=v.point-grin;
+  let m=vec3f(v.point[0],v.point[1],v.point[2])-grin;
   let a=falloff((vec3f(abs(m.x),m.yz)-vec3f(.026,0,.012))/vec3f(.013,.015,.032));
   let b=falloff((vec3f(abs(m.x),m.yz)-vec3f(.037,.029,.02))/vec3f(.018,.018,.034));
   p+=live.z*(vec3f(sign(m.x)*(.0052*a+.0015*b),.0074*a+.0034*b,.0035*a-.0026*b)+.008*blink);
@@ -119,11 +119,12 @@ var<workgroup> joints:array<Pair,64>;
  let i=(run&65535u)*64u+lane;
  if(i>=a.source.y){return;}
  for(var k=i;k<a.source.w;k+=a.source.y){
-  outCorners[a.dest.y+k]=a.dest.x+corners[a.source.z+k];
+  let ids=corners[(a.source.z+k)>>1u];
+  outCorners[a.dest.y+k]=a.dest.x+((ids>>((k&1u)*16u))&65535u);
  }
  let v=points[a.source.x+i];
  let part=round(unpack4x8unorm(v.part)*255.);
- var p=v.point;var old=p;
+ var p=vec3f(v.point[0],v.point[1],v.point[2]);var old=p;
  var pair=joints[0];
  if(kind==0u||kind==1u||kind==4u||kind==5u){
   let ids=(vec4u(v.joints)>>vec4u(0,8,16,24))&vec4u(255);
@@ -158,12 +159,18 @@ var<workgroup> joints:array<Pair,64>;
  let world=(pair.now*vec4f(p,1)).xyz;
  let last=(pair.last*vec4f(old,1)).xyz;
  let n=(pair.now*vec4f(unpack4x8snorm(v.normal).xyz,0)).xyz;
- let o=(a.dest.x+i)*6u;
- outPoints[o]=vec4f(world,last.x);
- outPoints[o+1u]=vec4f(last.yz,v.point.xy);
- outPoints[o+2u]=vec4f(v.point.z,n);
- outPoints[o+3u]=vec4f(v.uv,a.who.x,0);
- outPoints[o+4u]=part;
- outPoints[o+5u]=select(a.dye,a.dye*unpack4x8unorm(v.colour),kind>=2u);
+ let o=(a.dest.x+i)*11u;
+ let delta=last-world;
+ outPoints[o]=bitcast<u32>(world.x);
+ outPoints[o+1u]=bitcast<u32>(world.y);
+ outPoints[o+2u]=bitcast<u32>(world.z);
+ outPoints[o+3u]=pack2x16float(delta.xy);
+ outPoints[o+4u]=pack2x16float(vec2f(delta.z,f32(index)));
+ outPoints[o+5u]=pack2x16float(vec2f(v.point[0],v.point[1]));
+ outPoints[o+6u]=pack2x16float(vec2f(v.point[2],0));
+ outPoints[o+7u]=pack4x8snorm(vec4f(normalize(n),0));
+ outPoints[o+8u]=v.uv;
+ outPoints[o+9u]=v.part;
+ outPoints[o+10u]=pack4x8unorm(a.dye*unpack4x8unorm(v.blink));
 }
 `
