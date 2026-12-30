@@ -85,7 +85,7 @@ test('a flyer can send a wave, speech and a ping but is out of the fight',()=>{
 })
 
 test('a pass at 10 km/s stays continuous through 150 ms of delay and a turn across the yaw wrap',async()=>{
- const {airborne}=await import('../src/air.js')
+ const {flightPath}=await import('../src/air.js')
  const paths=new Map(),p={id:1},w={}
  let last
  for(let frame=0;frame<90;frame++){
@@ -94,7 +94,7 @@ test('a pass at 10 km/s stays continuous through 150 ms of delay and a turn acro
   if(packet<0)continue
   w.stamp=packet/10
   p.air={...pose,x:packet*1000,yaw:packet%2?Math.PI-.03:-Math.PI+.03,speed:10000}
-  const q=airborne(paths,p,w,1/60)
+  const q=flightPath(paths,p,w,1/60)
   if(w.time>.26){
    assert.ok(Math.abs(q.x-last-10000/60)<.001)
    assert.ok(Math.abs(Math.cos(q.yaw)+1)<.001)
@@ -102,10 +102,35 @@ test('a pass at 10 km/s stays continuous through 150 ms of delay and a turn acro
   last=q.x
  }
  p.travel={...pose,x:last+1,y:1};delete p.air
- assert.equal(airborne(paths,p,w,1/60).x,last)
+ assert.equal(flightPath(paths,p,w,1/60).x,last)
  w.time+=.22
- const midway=airborne(paths,p,w,1/60)
+ const midway=flightPath(paths,p,w,1/60)
  assert.ok(midway.y<pose.y&&midway.y>1&&midway.pitch<0)
  w.time+=1
- assert.equal(airborne(paths,p,w,1/60),undefined)
+ assert.equal(flightPath(paths,p,w,1/60),undefined)
+})
+
+test('take-off starts at the feet and a repeated snapshot does not stop a pass',async()=>{
+ const {flightPath}=await import('../src/air.js')
+ const paths=new Map(),p={id:1,travel:{...pose,y:7},air:pose},w={time:0,stamp:0}
+ const draw=()=>flightPath(paths,p,w,.016)
+ assert.equal(draw().y,7)
+ w.time=w.stamp=.2
+ assert.ok(draw().y>7&&draw().y<12)
+ w.time=w.stamp=.4
+ assert.equal(draw().y,12)
+ p.air={...pose,speed:100,x:pose.x+10}
+ w.time=w.stamp=.5;draw()
+ w.time=w.stamp=.6;draw()
+ p.air={...p.air,x:pose.x+30}
+ w.time=w.stamp=.7;draw()
+ w.time=.8
+ assert.equal(draw().x,pose.x+15)
+ delete p.air
+ draw()
+ w.time+=.61
+ const knees=draw()
+ assert.equal(knees.y,7);assert.ok(knees.bend>.8)
+ w.time+=.25
+ assert.equal(draw(),undefined);assert.equal(paths.size,0)
 })

@@ -61,7 +61,7 @@ export function crewTags(g){
     if(said!==t.said){t.said=said;t.name.textContent=o.name;t.far.textContent=far;t.h=0}
     if(seen){
      const top=air&&v.y>.60&&Math.abs(v.x)<.32
-     const x=top?(v.x<0?-105:5):-50,y=top?min(.73,v.y):min(.86,v.y)
+     const x=top?(v.x<0?-110:10):-50,y=top?min(.61,v.y):min(.86,v.y)
      t.el.style.transform=`translate(${((v.x+1)*50).toFixed(3)}vw,${((1-max(-.7,y))*50).toFixed(3)}vh) translate(${x}%,-100%)`
     }else if(op>0){
      edge[side>0?'right':'left'].push({t,side,down:!!o.down,h:t.h||(t.h=t.el.offsetHeight)||(far?40:24)})

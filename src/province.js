@@ -10,7 +10,8 @@ import {eyes} from '../shared/posture.js'
 import {berthKey} from '../shared/flotilla.js'
 import {flood} from './foundering.js'
 import * as T from 'three'
-import {airborne,flying} from './air.js'
+import {stream} from './airCloth.js'
+import {flightPath,flying} from './air.js'
 import {tread} from './tread.js'
 import {makeLampfield} from './lampfield.js'
 import {burnLamps} from './lamplit.js'
@@ -148,6 +149,11 @@ export async function province(renderer,chart,g,api){
   return {...s,...at,steady:!s.active&&!s.eta}
  }
  const paths=new Map()
+ function leaveCrew(id){
+  const o=crew.get(id)
+  o.loose?.cloth?.dispose();o.hat?.release?.();o.glasses?.release?.()
+  scene.remove(o.group);crew.delete(id)
+ }
  function moorings(dt,helm){
   const active=new Set(),visible=new Set(),moored=new Set()
   // A berth has one visible slip. Keep the local ship in it until
@@ -181,7 +187,7 @@ export async function province(renderer,chart,g,api){
    visible.add(p.id)
    const deck=here.deck,ship=deck&&g.steam.poseOf(deck.id),at=deck&&g.steam.stand,spot=deck&&crew.get(p.id)?.spot;if(deck&&spot){const s=tread(spot,deck,g.w);spot.x=s.x;spot.z=s.z}
    const trackAt=!air&&moving(p,g.w.time),aboard=!air&&!p.doing?.track&&skiffs.seatOf(p),on=deck&&at(deck,(spot||deck).x,deck.y+(deck.lift||0),(spot||deck).z),q=air||aboard||trackAt||placed(p,deck?{...p.travel,x:on.x,y:on.y,z:on.z,yaw:ship.yaw+deck.yaw}:p.travel)
-   const first=eldest(g.players,p);if(crew.has(p.id)&&!same(crew.get(p.id),p,first)){scene.remove(crew.get(p.id).group);crew.delete(p.id)}
+   const first=eldest(g.players,p);if(crew.has(p.id)&&!same(crew.get(p.id),p,first))leaveCrew(p.id)
    if(!crew.has(p.id)){
     const other=dressed(p,first)
     other.group.position.set(q.x,q.y,q.z);other.group.userData.caveKeep=true
@@ -203,8 +209,9 @@ export async function province(renderer,chart,g,api){
    if(air){
     const actor={...p,travel:air,tool:'hands',doing:null,tuneEnd:0}
     other.update(g.clock,0,0,false,actor,g.w.time);posture(other,actor,g.clock,air,g.thief)
-    flying(other,air,g.clock,p.sign)
+    stream(other,g.clock,flying(other,air,g.clock,p.sign))
    }else{
+    if(other.loose){other.loose.cloth?.dispose();other.loose=null}
     other.update(g.clock,p.doing||p.down||p.lifting||aboard?0:stride,swing,!!p.guard,p,g.w.time);posture(other,p,g.clock,p.travel,g.thief)
    }
   }
@@ -218,7 +225,7 @@ export async function province(renderer,chart,g,api){
   }
   fast.end()
   for(const [key,m] of models)if(!active.has(key)){m.dispose();models.delete(key)}
-  for(const [key,m] of crew)if(!visible.has(key)){scene.remove(m.group);crew.delete(key)}
+  for(const key of crew.keys())if(!visible.has(key))leaveCrew(key)
  }
  const hearWonders=wonderSounds(g)
  function render(dt,helm){
@@ -263,7 +270,7 @@ export async function province(renderer,chart,g,api){
   g.safe('skiffs',()=>skiffs.update(dt,camera))
   camera.updateMatrixWorld(true)
   for(const id of paths.keys())if(!g.players.some(o=>o.id===id))paths.delete(id)
-  for(const o of g.players)if(o.id!==g.p.id)airborne(paths,o,g.w,dt)
+  for(const o of g.players)if(o.id!==g.p.id)flightPath(paths,o,g.w,dt)
   g.safe('tags',()=>g.tags?.update(dt,camera,paths));g.safe('company',()=>g.company?.draw(camera));g.soar?.draw(camera)
   watchFrom(camera)
   g.safe('dives',()=>dives(g,camera))
