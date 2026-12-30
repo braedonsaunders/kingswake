@@ -18,10 +18,10 @@ export function passengers(world,q,reach=155){
   function add(token,as,seed,at){
    if(b?.lost?.includes(token)||!at)return
    const {x,z,y,a}=at
-   out.push({...toWorld(s,x,z),y,as,seed,angle:a-s.yaw,token,deck:{id,x,z,y},key:'steam.'+id+'.'+token})
+   out.push({...toWorld(s,x,z),y,as,role:token,seed,angle:a-s.yaw,token,deck:{id,x,z,y},key:'steam.'+id+'.'+token})
   }
   for(const [i,m] of muster(id).entries()){
-   if((m.role==='fiddler'||m.role==='player')&&(hour<430||hour>1560))continue
+   if(m.role==='player'&&(hour<430||hour>1560))continue
    const at=spot(station(id,m,b,time))
    add(m.key,m.as,s.ship.n*61+11+i*17,at)
   }

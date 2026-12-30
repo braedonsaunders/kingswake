@@ -1,5 +1,6 @@
 import * as T from 'three/webgpu'
-import {Fn,vec4,positionWorld,normalWorld,uv,specularColor,diffuseColor} from 'three/tsl'
+import {centred,instanced,nearPoint} from './eyeView.js'
+import {Fn,vec4,positionLocal,positionWorld,normalWorld,uv,specularColor,diffuseColor} from 'three/tsl'
 import {daylight,lightData,kw,grainMap,lampMap,haze} from './lightField.js'
 import {lampScene} from './lightLamps.js'
 import {lakeModel} from './lightModel.js'
@@ -23,6 +24,10 @@ function dress(Base){
   setupPosition(builder){
    place(this.kw)
    return super.setupPosition(builder)
+  }
+  setupPositionView(builder){
+   if(instanced(builder.object))return nearPoint(centred,positionLocal).xyz
+   return super.setupPositionView(builder)
   }
   setupDiffuseColor(builder){
    this.surface=surface(this)

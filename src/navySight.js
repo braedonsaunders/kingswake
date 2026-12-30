@@ -254,10 +254,9 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
  }
  // One name for one place: a course that ends at the pin is called by the name of the pin.
  const pinned=game.p.waypoint||game.lakePin,same=goal&&pinned&&s.route.length<2&&range(goal,pinned)<Math.max(60,range(s,pinned)*.06)
- const titled=document.body.classList.contains('titled')
- if(goal&&!same&&!titled&&(!freight||range(goal,freight)>60))marker(goal,8,gold,(s.pilot?'Pilot':'Course')+'  ·  '+distanceLabel(range(s,goal)))
+ if(goal&&!same&&(!freight||range(goal,freight)>60))marker(goal,8,gold,(s.pilot?'Pilot':'Course')+'  ·  '+distanceLabel(range(s,goal)))
  const turn=focus.course?.[0]
- if(pinned&&turn&&!titled){
+ if(pinned&&turn){
   const b=bearing(s,turn)
   diamond(mid+clamp(wrap(b-view)/1.42,-1,1)*scale,top,gold)
   if(range(s,turn)>20)label('Steer '+degrees(b),mid,top+58,gold,16)
@@ -270,7 +269,7 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
  // towards it. Orders, dangers and a chosen course keep their marks.
  const near=range(s,focus.port),angle=Math.abs(wrap(bearing(s,focus.port)-view))
  if(near>1100||angle>.65)canvas.portLook=null
- if(!goal&&!game.p.race&&!titled&&focus.port!==freight&&near<1100&&near>65&&angle<.48){
+ if(!goal&&!game.p.race&&focus.port!==freight&&near<1100&&near>65&&angle<.48){
   if(canvas.portLook!==focus.port.id){canvas.portLook=focus.port.id;canvas.portTime=game.clock}
   const t=game.clock-canvas.portTime
   if(t<4){

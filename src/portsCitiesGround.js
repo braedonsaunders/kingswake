@@ -211,6 +211,23 @@ export function* marketGoods(m,q,chart){
  }
 }
 
+// Bent beech chairs leave a sightline across the outdoor tables.
+function chair(g){
+ const beech=0x78472a
+ g.round('plain',beech,0,.425,0,.241,.057,.237,16)
+ g.round('plain',0xc09355,0,.48,0,.21,.009,.21,16)
+ for(const side of sides){
+  for(const end of sides)g.beam('plain',beech,[side*.19,0,end*.185],[side*.142,.44,end*.14],.037)
+  g.beam('plain',beech,[side*.17,.18,-.17],[side*.17,.18,.17],.03)
+ }
+ const arc=(width,h)=>Array.from({length:11},(_,i)=>{
+  const a=i*PI/10
+  return [width*cos(a),h+.139*sin(a),.206+.054*sin(a)]
+ })
+ g.tube('plain',beech,[[.184,.425,.134],...arc(.184,.78),[-.184,.425,.134]],.024,7)
+ g.tube('plain',beech,[[.107,.48,.19],...arc(.107,.666),[-.107,.48,.19]],.015,6)
+}
+
 // The trees carry two strings of oil lamps. Hang them low enough to
 // light faces on both sides of the band and between the market awnings.
 function festoon(g,q,chart,z){
@@ -345,7 +362,7 @@ export function* streets(m,s,chart){
     g.put('roundtable',x,y,z,0,1.02)
     g.put('jug',x,y+.98,z)
     for(const side of sides){
-     g.put('chair',x,y,z+side,side>0?PI:0,.96)
+     chair(g.at(x,y,z+side,side>0?0:PI))
      g.put('goblet',x,y+.99,z+.37*side)
     }
    }

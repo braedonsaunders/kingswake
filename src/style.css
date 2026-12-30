@@ -150,9 +150,6 @@ body:has(#loading:not([hidden])) #notices{visibility:hidden}
 body.veiled #hud,body.veiled #notices,body.veiled #subtitle,body.veiled #landfall,body.veiled #crew-tags{visibility:hidden}
 /* Beside the tool belt there is room for two columns, not four. */
 @media(max-width:1560px){#keys{grid-template-columns:repeat(2,max-content);font-size:14px;gap:4px 12px}#keys span{max-width:178px;overflow:hidden;text-overflow:ellipsis}}
-body.titled:has(#landfall.big.on) #quest{opacity:0}
-/* On a laptop even the smaller card reaches the list. The list waits until it has been read. */
-@media(max-width:1500px){body.titled:has(#landfall.on) #hud #quest{opacity:0}}
 kbd{display:inline-block;background:#091313ce;border:1px solid #f1dcad87;border-radius:3px;font:500 15px var(--small);text-align:center;min-width:19px;padding:0 4px 1px;color:var(--lit)}
 #reticle{top:50%;left:50%;width:5px;height:5px;transform:translate(-50%,-50%);background:white;border-radius:100%;box-shadow:0 0 3px #000,0 0 0 3px #0002}
 #reticle.focus{outline:1px solid #ffe3a0;outline-offset:5px}
@@ -208,7 +205,7 @@ body.touch #prompt:not(:empty){pointer-events:auto;cursor:pointer}
 /* One above the other when somebody is talking as well. */
 #dialog:not([hidden])~#subtitle:not([hidden])~#notices{bottom:44px}
 #dialog:not([hidden])~#notices div,body:has(#navy .nv-overlay) #notices div{border:1px solid #cfac7066;background:#0a1619f2;padding:5px 16px 6px;margin:0;font-size:15px;line-height:1.25}
-#dialog:not([hidden])~#notices div:not(:last-child),body:has(#navy .nv-overlay) #notices div:not(:last-child){display:none}
+#notices div:not(:last-child),body:has(#notices:not(:empty)) #landfall{display:none}
 body:has(#dialog:not([hidden]),#workshop:not([hidden]),#navy .nv-overlay,#navy .nv-yard) #heard{visibility:hidden}
 
 /* Who is there? On the title itself, where the menu will be from then on. */
@@ -260,7 +257,6 @@ body:has(#dialog:not([hidden]),#workshop:not([hidden]),#navy .nv-overlay,#navy .
 #hud:has(#swimming:not([hidden])) :is(#tool,#bar,#keys){visibility:hidden}
 #hud:has(#swimming.submerged:not([hidden])) :is(#marker,#quest,#goods){visibility:hidden}
 body.down #hud,body.down #notices,body.down #subtitle,body.down #landfall,body.down #watch{opacity:0!important}
-body.titled #notices{top:36%}
 #notices{transition:top .5s}
 #wounds{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:3;background:radial-gradient(ellipse 74% 70% at 50% 50%,transparent 46%,#6d0a0670 78%,#3b0403d9 108%)}
 #beaten{position:fixed;inset:0;z-index:60;display:grid;place-items:center;text-align:center;pointer-events:none;background:rgb(5 4 4/calc(var(--k,0)*1))}

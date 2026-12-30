@@ -3,15 +3,16 @@ import {If,vec3,dot,length,smoothstep,uniform} from 'three/tsl'
 
 // Only the closest lighthouse in range can light the scene. Its position
 // is relative to the eye so the narrow end stays on the lens across the lake.
-const lamp=uniform(new T.Vector4(0,0,0,0)),axis=uniform(new T.Vector4()),tint=uniform(new T.Color())
-export function sweepLight(x,y,z,power,dx,dz,reach,height,colour){
+const lamp=uniform(new T.Vector4(0,0,0,0)),axis=uniform(new T.Vector4()),tint=uniform(new T.Color()),pulse=uniform(0)
+export function sweepLight(x,y,z,power,dx,dz,reach,height,colour,flash){
  lamp.value.set(x,y,z,power)
  axis.value.set(dx,dz,reach,height)
  tint.value.set(colour)
+ pulse.value=flash
 }
 export function clearSweep(){lamp.value.w=0}
 
-export function inBeam(c,p,z,u){
+export function inBeam(c,p,z,u,transmission){
  If(lamp.w.greaterThan(.001).and(z.greaterThan(0)),()=>{
   const hit=u.viewTo.mul(p).toVar(),distance=length(hit).max(.001).toVar(),ray=hit.div(distance)
   const dir=vec3(axis.x,0,axis.y),reach=axis.z
@@ -23,14 +24,22 @@ export function inBeam(c,p,z,u){
   const width=along.abs().mul(.038).add(.22).toVar(),off=at.sub(dir.mul(along)).div(width).toVar()
   const ends=smoothstep(width.negate(),width,t).mul(smoothstep(width.negate(),width,distance.sub(t)))
   const clear=d=>d.mul(u.visibility).pow2().negate().exp()
-  const beam=dot(off,off).mul(-1.8).sub(r.mul(6)).exp().mul(ends,clear(t),smoothstep(.001,.055,crossing),smoothstep(.6,1,r).oneMinus(),
-   u.mist.mul(.039).add(.00014),face.pow2().pow2().mul(.85).add(1))
+  // Fog hides the landscape first. The light scattered towards the eye
+  // in front of the lamp still draws the sweep across a bank.
+  const mist=u.mist.sqrt(),carry=transmission.sqrt().mul(.43).add(.57)
+  const beam=dot(off,off).mul(-1.8).sub(r.mul(4.5)).exp().mul(ends,clear(t),smoothstep(.001,.055,crossing),smoothstep(.6,1,r).oneMinus(),
+   mist.mul(.157).add(.026),face.pow2().pow2().mul(.85).add(1),carry)
+  // Looking straight down the shaft, a brief glint takes its place.
+  const depth=dot(lamp.xyz,ray).toVar(),gap=lamp.xyz.sub(ray.mul(depth)).toVar()
+  const spread=depth.max(0).mul(.0054).add(.17)
+  const flash=dot(gap,gap).negate().div(spread.pow2()).exp().mul(smoothstep(0,1,depth),
+   smoothstep(-1,.25,distance.sub(depth)),clear(depth),mist.mul(.08).add(pulse.mul(mist.add(.48))))
   // The lower fringe grazes the deck and widens to a dim pool on the shore.
   const b=hit.sub(lamp.xyz).toVar(),run=dot(b,dir).abs().toVar()
   const across=b.x.mul(axis.y).sub(b.z.mul(axis.x)).div(run.mul(.13).add(.47))
   const below=b.y.add(run.mul(.08)).div(run.mul(.21).add(axis.w.mul(.55),.8))
   const pool=across.pow2().add(below.pow2(),run.mul(.024)).negate().exp()
    .mul(smoothstep(.35,2,run),smoothstep(.24,.72,run.div(reach)).oneMinus(),clear(distance))
-  c.addAssign(tint.mul(lamp.w,beam.add(c.mul(1.6).add(.038).mul(pool))))
+  c.addAssign(tint.mul(lamp.w,beam.add(flash,c.mul(1.6).add(.038).mul(pool,transmission))))
  })
 }

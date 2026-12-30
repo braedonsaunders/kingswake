@@ -1,6 +1,8 @@
+import {reactFigure} from './population.js'
 import {normalViewGeometry,positionView,positionLocal,varying,vec3,mix,smoothstep,reference,diffuseColor} from 'three/tsl'
-import {absent,child} from '../shared/citizens.js'
-import {hasRound,siteFolkAt} from '../shared/siteRounds.js'
+import {absent,child,reactionAt} from '../shared/citizens.js'
+import {isNight} from '../shared/talk.js'
+import {hasRound,siteFolkAt,ringAt} from '../shared/siteRounds.js'
 import * as T from 'three'
 import {makePerson} from './people.js'
 import {outdoors,dyed,present} from './figures.js'
@@ -137,7 +139,11 @@ export function makeFolk(kit,list){
    anyShown=false
    const time=g.w?.time??t,w=g.w&&g.w.time!=null?g.w:{time}
    for(const [i,q] of all.entries()){
-    const {o,group,b}=q,on=!o.when||o.when(g,night)
+    const {o,group,b}=q,on=!o.when||o.when(g,['music','camp','haven'].includes(kit.site.id)?+isNight(time):night)
+    if(on&&o.ring){
+     Object.assign(o,ringAt(o,time,kit.ground))
+     group.position.set(o.x,o.y,o.z)
+    }
     if(on&&q.rounds){
      const at=siteFolkAt(kit.site,o,w,kit.ground)
      o.x=at.x;o.z=at.z;o.y=at.y;o.a=at.a;o.speed=at.speed;o.pose=at.pose;o.sits=at.sits;o.turns=at.turns
@@ -147,6 +153,10 @@ export function makeFolk(kit,list){
     const p=kit.toWorld(o.x,o.z),d=hypot(p.x-wx,p.z-wz)
     group.visible=on&&d<max(90,o.far||95)&&(!g.w||!absent(g.w,q.key))
     if(!group.visible){group.matrixWorldAutoUpdate=false;q.last=-1;continue}
+    if(!o.ghost&&d<24&&g.population){
+     const at=q.at()
+     g.population.track(q.key,o,group,at.x,at.y,at.z,group.rotation.y+(kit.site.yaw||0),o.pose)
+    }
     anyShown=true
     q.body.castShadow=d<30&&!o.ghost;if(q.veil)q.veil.geometry=q.body.geometry
     if(d>30&&q.last>=0&&t-q.last<.05){group.matrixWorldAutoUpdate=false;continue}
@@ -170,6 +180,11 @@ export function makeFolk(kit,list){
     if(wound){
      q.hit=t-(time-wound.time);q.wound=wound
      if(o.speed&&wound.part==='leg'&&time-wound.time<9)b.hips.position.y-=.08*max(0,sin((time-wound.time)*6))
+    }
+    const reaction=!o.ghost&&reactionAt(w,q.key)
+    if(reaction){
+     group.rotation.y=reaction.a-(kit.site.yaw||0)
+     reactFigure(q,reaction);flinch(q,t);continue
     }
     const talk=pose==='chat'||g.w?.province?.justice?.stops?.[q.key]?.until>time
     q.talk=talk

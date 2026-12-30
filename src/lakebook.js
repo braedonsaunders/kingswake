@@ -294,7 +294,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   }
   side.dataset.tab=tab
   if(drawer){
-   el('head').innerHTML=`<div class="turn">${pad.on?cap('LB'):''}<h2>${parts[tab]}</h2>${pad.on?cap('RB'):''}<button data-lb="shut" class="lb-shut" aria-label="Close this list">‹</button></div>`+(unit?`<small>${name===parts[tab]?'':name+' · '}${n} of ${all} ${unit}${more?' · '+more:''}</small><div class="lb-bar"><i style="width:${all?n/all*100:0}%"></i></div>`:'')+`<p>${text}</p>`
+   el('head').innerHTML=`<div class="turn"><h2>${parts[tab]}</h2>${pad.on?cap('X'):''}<button data-lb="shut" class="lb-shut" aria-label="Close this list">‹</button></div>`+(unit?`<small>${name===parts[tab]?'':name+' · '}${n} of ${all} ${unit}${more?' · '+more:''}</small><div class="lb-bar"><i style="width:${all?n/all*100:0}%"></i></div>`:'')+`<p>${text}</p>`
    if(tab==='places'){
     el('head').insertAdjacentHTML('beforeend',`<div class="lb-find"><input type="search" id="lb-find" maxlength="64" aria-label="Find on the lake" placeholder="Find a place, goods or a player" autocomplete="off">${[['market','Markets'],['camp','Camps'],['falls','Falls'],['crew','Crew']].map(([key,name])=>`<button data-lb="find/${key}">${name}</button>`).join('')}</div>`)
     const input=el('find')
@@ -331,7 +331,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
  function prompts(canvas){
   const pin=pad.on&&!canvas.buttons?tools.marked(tools.map.width/2,tools.map.height/2,g.p.waypoint):false,now=[pad.on,drawer,!!canvas.buttons,pin].join()
   if(now===keysNow)return;keysNow=now
-  el('keys').innerHTML=chartKeys(!pad.on?[['','<i>Click</i> Set or clear waypoint'],['','<i>Drag</i> Move'],['','<i>Scroll</i> Zoom'],['Esc',drawer?'Close list':'Close map']]:drawer?[['A','Choose'],['LS','List'],['LB RB','Collection'],['RS','Move map'],['LT RT','Zoom'],['B','Close list']]:
+  el('keys').innerHTML=chartKeys(!pad.on?[['','<i>Click</i> Set or clear waypoint'],['','<i>Drag</i> Move'],['','<i>Scroll</i> Zoom'],['Esc',drawer?'Close list':'Close map']]:drawer?[['A','Choose'],['LS','List'],['X','Next collection'],['RS','Move map'],['LT RT','Zoom'],['B','Close list']]:
    canvas.buttons?[['A','Choose'],['LS','Back to map'],['Y','Collections'],['B','Close map']]:[['A',pin?'Clear waypoint':'Set waypoint'],['LS','Move'],['LT RT','Zoom'],['X','Where I am'],['Y','Collections'],['Pad','Buttons'],['B','Close map']])
  }
  function draw(){
@@ -593,8 +593,8 @@ export function makeLakebook(g,{modal,resume,note,chart}){
    if(!drawer){if(pad.hit(2)){toMe();return true}return false}
    // A page with nothing to choose on it is only read.
    const page=el('list'),read=!page.querySelector('button'),up=pad.L.y||(pad.down(13)?1:0)-(pad.down(12)?1:0);if(read&&Math.abs(up)>.1)page.scrollTop+=up*13
-   const way=(pad.hit(5)?1:0)-(pad.hit(4)?1:0)
-   if(way){turn(order[(order.indexOf(tab)+way+order.length)%order.length]);pad.rumble(0,.2,40);return true}
+   // The bumpers turn the pages of the whole book, here as everywhere.
+   if(pad.hit(2)){turn(order[(order.indexOf(tab)+1)%order.length]);pad.rumble(0,.2,40);return true}
    return false
   }
   canvas.onpointerleave=()=>pending=hover=null

@@ -1,11 +1,9 @@
 import * as T from 'three'
 import {gunAt,silent} from '../shared/harbourBattery.js'
-import {offset,range} from '../shared/navy.js'
+import {range} from '../shared/navy.js'
 import {Mason} from './portsMason.js'
 import {yard} from './shipwright.js'
 import {burning} from './flames.js'
-import {seeded} from '../shared/rules.js'
-import {outfit} from './wardrobe.js'
 
 export function harbourWatch(scene,chart,g,throng){
  const posts=new Map()
@@ -20,7 +18,7 @@ export function harbourWatch(scene,chart,g,throng){
   root.updateWorldMatrix(true,true);root.matrixAutoUpdate=false;root.matrixWorldAutoUpdate=false
   base.traverse(m=>{m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false})
   smoke.matrixAutoUpdate=false;smoke.matrixWorldAutoUpdate=false
-  return {root,gun,smoke,crew:[]}
+  return {root,gun,smoke}
  }
  return camera=>{
   for(const port of chart.ports){
@@ -30,18 +28,12 @@ export function harbourWatch(scene,chart,g,throng){
    const at=gunAt(chart,port)
    if(!at)continue
    if(!post)posts.set(port.id,post=build(at))
-   const {root,gun,smoke,crew}=post,state=g.w.fleet.batteries?.[port.id],now=g.w.time
+   const {root,gun,smoke}=post,state=g.w.fleet.batteries?.[port.id],now=g.w.time
    root.visible=d<800
    gun.visible=!silent(state,now)
    const yaw=at.yaw-(state?.yaw??at.yaw)
    if(gun.rotation.y!==yaw){gun.rotation.y=yaw;gun.updateWorldMatrix(false,true)}
    smoke.visible=!gun.visible&&now<state.hit+32
-   if(!gun.visible||d>210){for(const who of crew)who.leave();crew.length=0;continue}
-   for(let i=0;i<2;i++){
-    const who=crew[i]??=throng.add({as:'sailor',look:outfit('sailor',seeded(169+i)),size:1})
-    const p=offset(at,i?0:1.68,i?1.85:.28)
-    who.put(p.x,at.y,p.z,-at.yaw+(i?0:1.4),state?.reload>now?'crouch':'gaze',g.clock+i,null)
-   }
   }
  }
 }

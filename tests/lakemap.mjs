@@ -45,7 +45,7 @@ try{
   await push('L',.5,-.2,500);await push('L',0,0,250);await snap('pad-moved')
   await press('X');await wait(900);await page.evaluate(()=>window.kw.book.show('places'));await press('Y');await wait(500);assert.equal(await open(),true);await snap('pad-list')
   await press('Down');await press('Down');await press('A');await wait(1000);await snap('pad-chosen');await inside('#lb-card')
-  await press('RB');await wait(400);assert.match(await q('.lb-drawer h2').innerText(),/Wonders/i);await press('LB');await press('LB');await wait(400);assert.match(await q('.lb-drawer h2').innerText(),/Map symbols/i);await snap('pad-symbols')
+  await press('X');await wait(400);assert.match(await q('.lb-drawer h2').innerText(),/Wonders/i);for(let i=0;i<9&&!/Map symbols/i.test(await q('.lb-drawer h2').innerText());i++){await press('X');await wait(150)}await wait(300);assert.match(await q('.lb-drawer h2').innerText(),/Map symbols/i);await snap('pad-symbols')
   await press('B');await wait(350);assert.equal(await open(),false)
   await press('Down');await wait(250);assert.equal(await q('#lb-card .pad-at').count(),1);await snap('pad-card')
   await press('RB');await wait(600);assert.equal(await open(),null);await press('LB');await wait(600);assert.equal(await open(),false)

@@ -1,3 +1,4 @@
+import {campPoint} from '../shared/combat.js'
 import {stencil,hex} from './bandColours.js'
 import {factions} from '../shared/factions.js'
 import {warmLayout} from './webgpu/warmLayout.js'
@@ -11,11 +12,6 @@ import {blaze,burning} from './flames.js'
 import {yard} from './shipwright.js'
 import {has} from './props.js'
 import {box,lid,hoard,chest} from './relics.js'
-import {hollow} from '../shared/caves/ground.js'
-import {campPoint} from '../shared/combat.js'
-import {makePerson} from './people.js'
-import {wear} from './figures.js'
-import {errand} from './errands.js'
 import {distance,inside,seeded} from '../shared/rules.js'
 
 // Outlaw camps. A ridge tent pitched to the lie of the ground, a kettle over
@@ -277,19 +273,13 @@ function* pitch(scene,game,c){
  yield
  const cord=c.bell&&line?.finish(palette)
  if(cord)root.add(cord)
- let captive,capLug,freedLocal=null
  const bound=c.prisoner||c.bellCaptive
  if(bound){
   const [bx,bz]=bound,by=ground(bx,bz)
   b.tube('bark',0x6e523a,[[bx,by-.2,bz],[bx,by+1.55,bz]],.085,8)
   for(let k=0;k<4;k++)b.cord([[bx-.1,by+.55+k*.08,bz],[bx,by+.55+k*.08,bz+.1],[bx+.1,by+.55+k*.08,bz],[bx,by+.55+k*.08,bz-.1],[bx-.1,by+.55+k*.08,bz]],.016,0xd8be8b)
-  const seed=c.id.split('').reduce((a,ch)=>a*31+ch.charCodeAt(0),7)
-  captive=wear(makePerson('settler'),seed)
-  captive.group.position.set(bx,by,bz+.32);captive.group.rotation.y=0
-  capLug=errand(captive.group)
-  root.add(captive.group)
  }
- let kegs,chuteLogs,chuteFallen,gunSpike,nest,shift
+ let kegs,chuteLogs,chuteFallen,gunSpike,nest
  const powder=c.objects?.find(o=>o[0]==='powder'||o[0]==='boiler')
  if(powder){
   const [kind,u,v]=powder,rack=new Mason()
@@ -361,51 +351,9 @@ function* pitch(scene,game,c){
    nest=wren(palette,gun[1],ground(gun[1],gun[2]),gun[2])
    root.add(nest)
   }
-  if(state.shift!=null&&gap<72){
-   shift??=[-1,1,0].map((side,i)=>{
-    const who=wear(makePerson('settler'),156+i)
-    root.add(who.group)
-    return {who,side,id:i+1,paces:true}
-   })
-   for(const worker of shift){
-    const {who,side,id}=worker,age=w.time-state.shift-1.8*id
-    who.group.visible=age>=0
-    if(age<0)continue
-    const d=min(14,age*1.46),turn=max(0,d-10)
-    const x=side*(.38+.6*turn),z=-16+d-.18*turn
-    let y=ground(x,z)
-    if(z< -11){
-     const q=campPoint(c,x,z)
-     y=(hollow(q.x,base+(11+z)*.45,q.z)?.lo??base+y)-base
-    }
-    who.group.position.set(x,y,z)
-    who.group.rotation.y=PI+(d===14?-side*1.6:turn?side*.63:0)
-    who.update(w.time,d<14?1:0,0,false,worker,w.time)
-   }
-  }
   flames.visible=!state.cleared
-  if(captive){
-   if(!state.freed&&!(c.bellCaptive&&state.cleared)){
-    freedLocal=null;captive.group.visible=true
-    const [bx,bz]=bound
-    captive.group.position.set(bx,ground(bx,bz),bz+.32)
-    captive.update(w.time,0,0,false,{act:'bound'},w.time)
-    capLug.do('crouch',1,clock,{since:clock})
-   }else{
-    freedLocal??=seen?clock:-99
-    const gone=clock-freedLocal
-    captive.group.visible=gone>=0&&gone<6
-    if(captive.group.visible){
-     const [bx,bz]=bound,nx=bx+gone*.6,nz=bz+.32+gone*1.45
-     captive.group.position.set(nx,ground(nx,nz),nz);captive.group.rotation.y=.38
-     captive.update(w.time,1,0,false,{},w.time)
-    }
-   }
-  }
  }
  run.dispose=()=>{
-  captive?.dispose?.()
-  if(shift)for(const {who} of shift)who.dispose?.()
   scene.remove(root)
   root.traverse(o=>{
    if(o.userData.goods)o.release()

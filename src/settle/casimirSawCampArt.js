@@ -19,8 +19,6 @@ import {burning,blaze} from '../flames.js'
 import {yardApron,yardMaterial,yardPool,wheelRut} from './yard.js'
 import {whitePineLogMaterials,addPineLog,addPineStump} from './pineLogs.js'
 import {graniteMasonry} from '../webgpu/stonework.js'
-import {seeded} from '../../shared/rules.js'
-import {outfit} from '../wardrobe.js'
 
 const {sin,cos,abs,min,max,hypot,atan2,PI}=Math
 
@@ -784,125 +782,6 @@ function drawCasimirFilerShed(kit,bldg,y){
  })
 }
 
-// ── Throng Company: 16 midday shanty-men + 8 evening camp-hands ─────────────
-function makeCasimirCompany(kit){
- const s=kit.site
- const ground=kit.ground
- const slots=[]
- let built=false,released=false
- const specs=[
-  {id:'cs-saw-1',role:'citizen',x:-.2,z:-1.55,a:.12,clip:'saw',prop:'saw',mode:'day'},
-  {id:'cs-axe-1',role:'citizen',x:-3.8,z:-5.2,a:-.65,clip:'chop',prop:'axe',mode:'day'},
-  {id:'cs-log-1',role:'citizen',path:[[-5.5,-7.5],[-2.5,-3.2],[2.5,-1.5],[-2.5,-3.2]],speed:.76,clip:'shoulder',prop:'log',mode:'all'},
-  {id:'cs-barrow-1',role:'citizen',path:[[-1.8,-2.2],[4.8,-4.5],[6.8,-1.8],[2.5,2.5]],speed:.84,clip:'barrow',prop:'wheelbarrow',mode:'day'},
-  {id:'cs-axe-2',role:'citizen',x:2.2,z:8.2,a:1.35,clip:'chop',prop:'axe',mode:'day'},
-  {id:'cs-tally-1',role:'citizen',x:-4.4,z:-8.2,a:-.95,clip:'tally',prop:'books',mode:'day'},
-  {id:'cs-crate-1',role:'citizen',path:[[-8.5,-6.2],[-6.8,-1.4],[-2.5,2.2],[-6.8,-1.4]],speed:.74,clip:'crate',prop:'crate',mode:'day'},
-  {id:'cs-hammer-1',role:'citizen',x:5.2,z:-6.2,a:1.45,clip:'hammer',prop:'hammer',mode:'day'},
-  {id:'cs-books-1',role:'citizen',x:5.6,z:-5.6,a:-2.2,clip:'idle',prop:'books',mode:'day'},
-  {id:'cs-pail-1',role:'goodwife',path:[[7.2,6.2],[2.5,6.8],[-1.2,5.6],[2.8,5.8]],speed:.80,clip:'pail',prop:'bucket',mode:'day'},
-  {id:'cs-basket-1',role:'goodwife',x:6.2,z:3.8,a:-1.35,clip:'idle',prop:'handbasket',mode:'day'},
-  {id:'cs-spade-1',role:'citizen',x:-4.2,z:5.4,a:1.15,clip:'dig',prop:'spade',mode:'day'},
-  {id:'cs-road-1',role:'goodwife',path:[[-10.4,-4.2],[-7.2,1.2],[-8.4,5.8],[-7.2,1.2]],speed:.92,clip:'walk',prop:'handbasket',mode:'day'},
-  {id:'cs-road-2',role:'citizen',x:-8.6,z:-2.2,a:1.25,clip:'idle',prop:'bucket',mode:'all'},
-  {id:'cs-road-3',role:'citizen',x:3.8,z:2.2,a:-2.4,clip:'idle',prop:'books',mode:'all'},
-  {id:'cs-barrel-1',role:'citizen',x:6.6,z:7.4,a:2.1,clip:'idle',prop:'barrel',mode:'day'},
-  {id:'cs-eve-1',role:'citizen',x:-4.8,z:5.2,a:1.15,clip:'idle',prop:'lantern',mode:'eve'},
-  {id:'cs-eve-2',role:'citizen',path:[[-6.2,2.5],[1.2,3.4],[6.4,1.2],[1.2,3.4]],speed:.72,clip:'walk',prop:'lantern',mode:'eve'},
-  {id:'cs-eve-3',role:'goodwife',x:3.4,z:6.4,a:-1.55,clip:'idle',prop:'lantern',mode:'eve'},
-  {id:'cs-eve-4',role:'citizen',x:5.8,z:-4.2,a:-1.45,clip:'idle',prop:'lantern',mode:'eve'},
-  {id:'cs-eve-5',role:'citizen',x:-1.8,z:-2.4,a:.55,clip:'idle',prop:'lantern',mode:'eve'}
- ]
- function ensure(throng){
-  if(built||released||!throng)return
-  built=true
-  for(let i=0;i<specs.length;i++){
-   const sp=specs[i]
-   const seedNum=9650+i*47
-   const r=seeded(seedNum)
-   const as=sp.role==='goodwife'?'goodwife':'citizen'
-   const look=outfit(as,r)
-   const hatPick=r()
-   const hat=as==='citizen'&&hatPick<.48
-    ?{name:'tuque',tint:[0x8c2f27,0x2f4b6a,0x4c6238,0x6e543a][i%4]}
-    :(as==='citizen'&&hatPick<.68?{name:'peaked',tint:0x363b42}:null)
-   const hand=throng.add({as,look,size:.95+r()*.10,hat})
-   hand.offset=(seedNum%997)/997
-   let totalLen=0
-   if(sp.path&&sp.path.length>=2){
-    for(let k=0;k<sp.path.length;k++){
-     const a=sp.path[k],b=sp.path[(k+1)%sp.path.length]
-     totalLen+=hypot(b[0]-a[0],b[1]-a[1])
-    }
-   }
-   const slot={...sp,hand,seedNum,totalLen,hidden:false}
-   if(!sp.path){
-    const w=kit.toWorld(sp.x,sp.z)
-    slot._wx=w.x;slot._wz=w.z;slot._wy=s.y+ground(sp.x,sp.z)
-   }
-   slots.push(slot)
-  }
- }
- function sampleLoop(path,totalLen,dist){
-  let d=((dist%totalLen)+totalLen)%totalLen
-  for(let k=0;k<path.length;k++){
-   const a=path[k],b=path[(k+1)%path.length]
-   const seg=hypot(b[0]-a[0],b[1]-a[1])
-   if(d<=seg||k===path.length-1){
-    const u=seg>1e-4?d/seg:0
-    return {x:a[0]+(b[0]-a[0])*u,z:a[1]+(b[1]-a[1])*u,yaw:atan2(b[0]-a[0],b[1]-a[1])}
-   }
-   d-=seg
-  }
-  return {x:path[0][0],z:path[0][1],yaw:0}
- }
- return {
-  update(env){
-   if(released)return
-   const g=env?.g
-   const throng=g?.towns?.throng
-   if(!throng)return
-   ensure(throng)
-   const wTime=g?.w?.time??env?.t??0
-   const isEve=(env?.night??0)>.25||(env?.day??1)<.52
-   const px=g?.me?.x??g?.p?.x??1e9,pz=g?.me?.z??g?.p?.z??1e9
-   for(const slot of slots){
-    const active=slot.mode==='all'||(slot.mode==='day'?!isEve:isEve)
-    if(!active){
-     if(!slot.hidden){slot.hand.hide();slot.hidden=true}
-     continue
-    }
-    slot.hidden=false
-    let wx,wy,wz,yaw,clip=slot.clip||'idle',run=wTime
-    if(slot.path){
-     const dist=wTime*(slot.speed||.8)+(slot.seedNum%19)
-     const pt=sampleLoop(slot.path,slot.totalLen,dist)
-     const wp=kit.toWorld(pt.x,pt.z)
-     wx=wp.x;wz=wp.z;wy=s.y+ground(pt.x,pt.z);yaw=pt.yaw
-     run=dist
-    }else{
-     wx=slot._wx;wy=slot._wy;wz=slot._wz;yaw=slot.a||0
-     run=wTime
-    }
-    const dx=wx-px,dz=wz-pz,dp=hypot(dx,dz)
-    if(dp<1.25&&dp>1e-3){
-     const push=(1.25-dp)/dp
-     wx+=dx*push;wz+=dz*push
-    }
-    const held=(slot.id==='cs-log-1'||slot.id==='cs-road-2'||slot.id==='cs-road-3')&&isEve?'lantern':(slot.prop||null)
-    if(held==='lantern'&&slot.clip==='shoulder')clip='walk'
-    slot.hand.put(wx,wy,wz,yaw,clip,run,held)
-   }
-  },
-  dispose(){
-   if(released)return
-   released=true
-   for(const slot of slots)slot.hand.leave()
-   slots.length=0
-  }
- }
-}
-
 // ── Hero Prop: Live Animated Misery-Whip Crosscut Sawbuck, 22-Log White-Pine
 //    Skidway (./pineLogs.js), Ankle-Deep Bark/Sawdust/Stumps, Cook-Fire! ─────
 function drawCasimirMiseryWhip(kit,pr){
@@ -1239,7 +1118,6 @@ function drawCasimirMiseryWhip(kit,pr){
   })
  }
 
- const company=makeCasimirCompany(kit)
  const dummy=new T.Object3D()
 
  onKitTurn(kit,env=>{
@@ -1287,11 +1165,9 @@ function drawCasimirMiseryWhip(kit,pr){
    p.mat.color.setRGB(.95+gMix*.05,.92-gMix*.18,.88-gMix*.44)
   }
 
-  company.update(env)
  })
 
  onKitClose(kit,()=>{
-  company.dispose()
   cookFire.geometry?.dispose?.()
   cookFire.material?.dispose?.()
   haloMesh.geometry?.dispose?.()

@@ -4,6 +4,7 @@
 // where the ball went, see ownShot.js.
 import {guns,isGun,rounds,spare,bayonet,loadTime} from '../shared/arms.js'
 import {benefit} from '../shared/meals.js'
+import {report} from './gunReport.js'
 import {pad} from './pad.js'
 import {Vector3} from 'three'
 const {min,max,abs,exp}=Math
@@ -11,22 +12,26 @@ const {min,max,abs,exp}=Math
 // back and up: how the gun moves in the hands, in decimetres and radians. view: how
 // far the eye is thrown. roll: which way it twists. shake: what a controller feels.
 export const kicks={
- musket:{back:.8,up:.13,roll:-.05,view:.05,slow:10,shake:[.95,.5,190]},
- pistol:{back:.34,up:.42,roll:-.1,view:.022,slow:14,shake:[.55,.6,110]},
- scatter:{back:1,up:.2,roll:.05,view:.066,slow:9.5,shake:[1,.75,230]},
- repeater:{back:.52,up:.085,roll:-.03,view:.027,slow:13,shake:[.7,.4,130]},
- rifle:{back:.85,up:.11,roll:-.04,view:.045,slow:10,shake:[.95,.45,190]}
+ musket:{back:.81,up:.15,roll:-.057,view:.046,stock:25,rise:11,eye:16,aim:12,shake:[.93,.43,176]},
+ pistol:{back:.29,up:.39,roll:-.115,view:.019,stock:52,rise:24,eye:36,aim:24,shake:[.36,.78,79]},
+ scatter:{back:1.07,up:.215,roll:.063,view:.061,stock:31,rise:13,eye:20,aim:15,shake:[1,.77,204]},
+ repeater:{back:.43,up:.087,roll:-.027,view:.024,stock:42,rise:21,eye:29,aim:20,shake:[.58,.48,94]},
+ rifle:{back:.86,up:.098,roll:-.032,view:.042,stock:37,rise:17,eye:25,aim:13,shake:[.82,.61,138]}
 }
-// A weight on a spring that never swings past where it came from.
+// Exact critical damping. The short travel of the stock should not
+// disappear between frames or kick harder on a faster screen.
 export function spring(){
  return {x:0,v:0,hit(peak,w){this.v+=peak*w*Math.E},step(dt,w){
-  for(let left=min(dt,.1);left>1e-5;left-=1/120){const h=min(left,1/120);this.v+=(-w*w*this.x-2*w*this.v)*h;this.x+=this.v*h}
+  if(!this.x&&!this.v)return 0
+  const a=this.v+w*this.x,b=exp(-w*dt)
+  this.x=(this.x+a*dt)*b
+  this.v=(this.v-w*a*dt)*b
   if(abs(this.x)<1e-5&&abs(this.v)<1e-4)this.x=this.v=0
   return this.x
  }}
 }
 export function gunPlay(g,{send,aim}){
- const s={k:null,fired:-9,shots:0,dry:-9,load:null,done:-9,stuck:-9,gun:spring(),view:spring(),lean:0,tip:new Vector3(),scoped:0,left,trigger,reload,update,answered,thrust}
+ const s={k:null,fired:-9,shots:0,dry:-9,load:null,done:-9,stuck:-9,gun:spring(),rise:spring(),view:spring(),lean:0,tip:new Vector3(),scoped:0,left,trigger,reload,update,answered,thrust}
  let sent=[],id=Date.now(),next=0,wanted=-9,special=false
  // Rounds that have left the barrel but are not yet struck off in the last news.
  function left(k=g.p?.tool){
@@ -47,12 +52,13 @@ export function gunPlay(g,{send,aim}){
  function fire(p,k,now){
   const o=kicks[k],seed=Math.floor(Math.random()*2**31),calm=g.reduceCombat
   wanted=-9;next=now+guns[k].delay;s.fired=now;s.shots++;s.load=null
-  s.lean=Math.random()-.5;s.gun.hit(1,o.slow);if(!calm)s.view.hit(o.view,o.slow+2)
+  s.lean=Math.random()-.5;s.gun.hit(1,o.stock);s.rise.hit(1,o.rise);if(!calm)s.view.hit(o.view,o.eye)
   id=max(id+1,(p.shot||0)+1);sent.push({id,k,at:now});if(sent.length>12)sent.shift()
   const sight=s.sight?.(k)
   s.round={k,seed,sight,steady:!!g.aim,skill:!!benefit(p,'aim')}
   aim();send('combat',{move:'attack',shot:id,seed,sight})
   s.land?.(s.round)
+  report(g,k)
   g.sound?.emit?.(guns[k].sound);if(!calm)pad.rumble(...o.shake)
  }
  function reload(){
@@ -87,10 +93,10 @@ export function gunPlay(g,{send,aim}){
  }
  function update(dt){
   const p=g.p,k=isGun(p?.tool)?p.tool:null
-  if(k!==s.k){s.k=k;s.load=null;s.fired=s.done=-9;s.taken=g.clock;wanted=-9;next=max(next,g.clock+.28);s.gun.x=s.gun.v=0}
+  if(k!==s.k){s.k=k;s.load=null;s.fired=s.done=-9;s.taken=g.clock;wanted=-9;next=max(next,g.clock+.28);s.gun.x=s.gun.v=s.rise.x=s.rise.v=s.view.x=s.view.v=0}
   if(sent.length&&g.clock-sent[0].at>3)sent.shift()
   const o=kicks[k]
-  s.gun.step(dt,o?.slow||12);s.view.step(dt,(o?.slow||12)+2)
+  s.gun.step(dt,o?.stock||12);s.rise.step(dt,o?.rise||12);s.view.step(dt,o?.eye||12)
   if(!k)return
   if(g.mode!=='play'||g.sprinting||g.swim||g.walker?.ride||g.walker?.rung||g.walker?.row||g.balloons?.riding||p.stagger>g.w.time||p.down){s.load=null;wanted=-9;return}
   follow(p,k,dt)
