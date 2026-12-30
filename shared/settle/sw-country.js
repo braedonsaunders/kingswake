@@ -1,5 +1,6 @@
 import {lavigneLimeWorks} from './lavigneLimeWorks.js'
 import {wolseleyTimberSlide} from './wolseleyTimberSlide.js'
+import {casimirSawCamp} from './casimirSawCamp.js'
 import {FERRY_ID,FERRY_ORIGIN_X,FERRY_ORIGIN_Z,westArmFerryStatus} from '../westArmFerry.js'
 // Highways 535 & 64 and the French River country (south-west Nipissing).
 // Walkable settlements and substantial roadside/river places, kept clear of
@@ -1206,5 +1207,6 @@ export default [
  stCharlesCreamery,
  westArmFerry,
  lavigneLimeWorks,
- wolseleyTimberSlide
+ wolseleyTimberSlide,
+ casimirSawCamp
 ]
