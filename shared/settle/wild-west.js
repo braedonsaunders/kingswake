@@ -100,7 +100,7 @@ export default [
  {id:'after-you',size:'cluster',kind:'One-lane bridge',on:'river',
   name:'After You',x:-36140,z:-5704,yaw:0,r:56,
   text:'Two wagons face each other across a one-lane bridge. Both drivers have built houses.',
-  sight:[[0,-20,18],[0,56,18],[-9.5,-4,12],[9.5,44,12]],
+  sight:[[0,-58,10],[0,66,12],[0,-20,18],[0,56,18],[-9.5,-4,12],[9.5,44,12]],
   buildings:[
    {id:'north-house',type:'cabin',x:-9.5,z:-4,a:.45,name:'North Abutment',paint:0x5c6e58,seed:51,open:true},
    {id:'south-house',type:'cabin',x:9.5,z:44,a:-2.65,name:'South Abutment',paint:0x6f5544,seed:52,open:true}
@@ -234,7 +234,22 @@ export default [
      ]
     }}
   ],
-  jobs:[]
+  jobs:[
+   {id:'after-you.walter-letter',giver:'walter',title:'Three Paces Across the Planks',kind:'delivery',
+    offer:'Since you have already crossed the sixth plank, would you carry a formal letter to Mr. Morissette at the south end? I am offering to back my team two inches if he rolls up his parlour rug, and I will not shout it across a public creek.',
+    ask:'Carry Walter Finch’s letter across the bridge to Eugène Morissette',
+    steps:[
+     {do:'carry',parcel:'Walter Finch’s sealed bridge letter',to:'after-you.eugene',
+      text:'Eugène puts on his spectacles, reads every word twice, and scribbles a reply on the back. “Tell Walter Finch I will fold one corner of the rug if he chocks his wheel and brings the kettle halfway.”',
+      log:'Carried Walter Finch’s formal letter across the planks to Eugène Morissette.'},
+     {do:'ask',who:'after-you.walter',
+      text:'Walter breaks the wax, studies the reply, and gives a single satisfied nod. “Two inches and a tea kettle on the sixth plank. That is how civilised men settle a road.”',
+      log:'Brought Eugène Morissette’s reply back to Walter Finch.'}
+    ],
+    reward:{gold:8,bannock:1},
+    after:'A cedar wheel-chock sits behind Walter’s hub and a shared tea kettle rests squarely on the sixth plank. Neither wagon has moved an inch, of course.',
+    changes:{prop:'after-you-kettle'}}
+  ]
  },
 
  {id:'the-doors',size:'stop',kind:'Meadow of doors',on:'bush',
@@ -471,7 +486,22 @@ export default [
      ]
     }}
   ],
-  jobs:[]
+  jobs:[
+   {id:'miss-pells-school.anselme-letter',giver:'anselme',title:'A Letter Without a Q',kind:'delivery',
+    offer:'I wrote my first whole letter by myself this morning, straight to my cousin Émile Turcotte down at the tuned beehives. Not a single Q in the whole sheet, though Miss Pell is watching. Would you carry it south and bring back his word?',
+    ask:'Carry Anselme Roy’s letter south to Émile Turcotte at the Tuned Hives',
+    steps:[
+     {do:'carry',parcel:'Anselme Roy’s first handwritten letter',to:'the-tuned-hives.emile',
+      text:'Émile holds the page up to the sunlight and beams. “Every stroke straight as a cedar rail! Tell Anselme his basswood honey is waiting, and I drew him one big friendly Q on the back so it stops scaring him.”',
+      log:'Delivered Anselme Roy’s handwritten letter to his cousin Émile Turcotte.'},
+     {do:'ask',who:'miss-pells-school.anselme',
+      text:'Anselme turns the card over, laughs out loud, and fetches a piece of chalk. “Look at the tail on that Q. I am putting one on a slate right on the porch so Miss Pell sees it when she comes out.”',
+      log:'Returned Émile Turcotte’s card to Anselme Roy at Miss Pell’s School.'}
+    ],
+    reward:{gold:14,sugar:2},
+    after:'A framed practice slate hangs on the schoolhouse porch with one proud, slightly crooked chalk Q right in the middle.',
+    changes:{prop:'school-q-slate'}}
+  ]
  },
 
  {id:'the-warm-rock',size:'stop',kind:'Granite islet',on:'island',
@@ -482,10 +512,11 @@ export default [
   props:[
    {id:'landing',type:'jetty',x:0,z:-15,to:[0,-32],w:1.8},
    {id:'sunset-bench',type:'bench',x:0,z:4,a:0},
-   {type:'stones',x:5.5,z:1.5,a:.4}
+   {type:'stones',x:3.2,z:7.8,a:.4}
   ],
   paths:[
-   [0,-16,0,6,1.1]
+   [0,-16,0,6,1.1],
+   [0,6,2.2,7.5,1.0]
   ],
   doings:[
    {id:'warm-stone',do:'sit',x:2.2,z:7.5,a:0,y:.22,label:'Sit on the warm stone',
@@ -593,7 +624,7 @@ export default [
  {id:'pike-museum',size:'stop',kind:'Fishery shed',on:'shore',
   name:'Pike Museum',x:-39500,z:940,yaw:.79,r:42,
   text:'A weathered netshed on a granite point of the West Arm. Shelves along the wall hold things taken out of pike.',
-  sight:[[0,-26,12],[0,24,12]],
+  sight:[[0,-62,9],[-6,-20,9],[0,-26,12],[0,24,12]],
   buildings:[
    {id:'shed',type:'netshed',x:0,z:-4,a:0,name:'Pike Museum',paint:0x465b53,seed:82,open:true}
   ],
@@ -685,10 +716,10 @@ export default [
   jobs:[]
  },
 
- {id:'the-tuned-hives',size:'stop',kind:'Apiary',on:'bush',
+ {id:'the-tuned-hives',size:'camp',kind:'Apiary',on:'bush',
   name:'The Tuned Hives',x:-30600,z:12400,yaw:0,r:42,
   text:'Eleven white beehives stand in a curve across a sunny clearing, each pitched a step higher than the last.',
-  sight:[[0,32,12]],
+  sight:[[0,62,10],[0,32,16],[10,12,10],[-10,12,10]],
   buildings:[
    {id:'honeyhouse',type:'cabin',x:0,z:-9,a:0,name:'Honey House',paint:0x9b7a3c,seed:83,open:true}
   ],
@@ -698,7 +729,7 @@ export default [
    {id:'hive-row-3',type:'beehives',x:2.6,z:-.6,a:-.08},
    {id:'hive-row-4',type:'beehives',x:7.5,z:1.5,a:-.25},
    {id:'clover-patch',type:'garden',x:-10.5,z:-6.5,a:.2},
-   {id:'smoker-bench',type:'bench',x:6.5,z:8,a:-.5},
+   {id:'smoker-bench',type:'bench',x:7.2,z:10.5,a:-.55},
    {id:'apiary-sign',type:'sign',x:4.2,z:13.5,a:-.15,text:'ELEVEN HIVES · DO NOT WHISTLE'},
    {type:'lantern',x:-3.8,z:-4.8,a:0},
    {type:'lantern',x:3.8,z:-4.8,a:0},
@@ -710,7 +741,7 @@ export default [
    [0,5,-7.5,1.5,1.2],
    [0,5,7.5,1.5,1.2],
    [0,5,0,-5,1.3],
-   [0,5,6.5,8,1.1]
+   [0,5,7.2,10.5,1.1]
   ],
   beasts:[
    {kind:'hen',x:-9.5,z:-3.5,n:3}
@@ -786,7 +817,7 @@ export default [
  {id:'the-gate',size:'stop',kind:'Field toll',on:'bush',
   name:'The Gate',x:-19200,z:-14800,yaw:0,r:44,
   text:'A single timber toll bar stands across a dirt track in an open meadow. There is no fence on either side.',
-  sight:[[0,36,28],[0,-34,28],[-34,2,26],[34,2,26],[-24,24,20],[24,24,20],[-24,-24,20],[24,-24,20]],
+  sight:[[0,62,14],[0,36,28],[0,-34,28],[-34,2,26],[34,2,26],[-24,24,20],[24,24,20],[-24,-24,20],[24,-24,20]],
   buildings:[
    {id:'booth',type:'leanto',x:-6.5,z:-2,a:.35,name:'Toll Booth',paint:0x5e5446,seed:84,open:true}
   ],
@@ -873,7 +904,7 @@ export default [
  {id:'the-hermits',size:'cluster',kind:'Two solitudes',on:'bush',
   name:'The Hermits',x:-35800,z:-15400,yaw:0,r:46,
   text:'Two tidy cabins stand forty paces apart in the deep bush, facing away from each other. A single clothesline runs between them.',
-  sight:[[0,34,14],[-14,-2,10],[14,-2,10]],
+  sight:[[0,62,10],[0,34,14],[-14,-2,10],[14,-2,10]],
   buildings:[
    {id:'west-cabin',type:'cabin',x:-14,z:-2,a:-1.57,name:'West Solitude',paint:0x576158,seed:85,open:true},
    {id:'east-cabin',type:'cabin',x:14,z:-2,a:1.57,name:'East Solitude',paint:0x6e5948,seed:86,open:true}
@@ -986,7 +1017,22 @@ export default [
      ]
     }}
   ],
-  jobs:[]
+  jobs:[
+   {id:'the-hermits.owen-letter',giver:'owen',title:'Thirty Paces, Strictly By Post',kind:'delivery',
+    offer:'I do not speak to Rémi Rochon, as you can see by the way our chimneys face, so I cannot thank him for pinning my good wool socks back on the line. Slip this note across to his porch and tell him the third wooden peg is cracked.',
+    ask:'Carry Owen Kavanagh’s note thirty paces to Rémi Rochon',
+    steps:[
+     {do:'carry',parcel:'Owen Kavanagh’s stiffly folded note',to:'the-hermits.remi',
+      text:'Rémi reads the note without lifting his eyes from the spruce and folds a crisp answer in return. “Tell Owen Kavanagh the peg was cracked in eighty-eight, and I am hanging a red flannel shirt and a brass bell in the middle so nobody miscounts sides.”',
+      log:'Delivered Owen Kavanagh’s note across the clearing to Rémi Rochon.'},
+     {do:'ask',who:'the-hermits.owen',
+      text:'Owen reads Rémi’s slip, grunts once, and tucks it into his waistcoat. “A brass bell on the line. Sensible enough, for a neighbour I do not have.”',
+      log:'Brought Rémi Rochon’s reply back to Owen Kavanagh.'}
+    ],
+    reward:{gold:8,oatcakes:1},
+    after:'A bright red flannel shirt and a tiny brass bell now hang squarely at the midpoint of the shared clothesline.',
+    changes:{prop:'hermits-shirt-bell'}}
+  ]
  },
 
  {id:'cedar-point-ledge',size:'stop',kind:'Cedar point',on:'shore',
@@ -1017,14 +1063,14 @@ export default [
  {id:'the-dogs-ferry',size:'stop',kind:'Channel ferry',on:'shore',
   name:'The Dog’s Ferry',x:-37350,z:750,yaw:0,r:64,
   text:'A low timber jetty juts into a narrow reach of the West Arm. A retriever sits square beside the painter rope.',
-  sight:[[0,-28,16],[0,34,18]],
+  sight:[[0,-58,10],[0,-28,16],[0,34,18]],
   buildings:[
    {id:'ferry-hut',type:'cabin',x:-8.5,z:-7.5,a:0,name:'Ferry House',paint:0x4e646d,seed:141,open:true}
   ],
   props:[
    {id:'ferry-jetty',type:'jetty',x:0,z:10,to:[0,18],w:2.2},
    {id:'ferry-skiff',type:'rowboat',x:3.8,z:15.5,a:.15},
-   {id:'ferry-sign',type:'sign',x:4.4,z:5.5,a:-.25,text:'DOG’S FERRY · PAY TOBY'},
+   {id:'ferry-sign',type:'sign',x:3.8,z:6.2,a:-.25,text:'DOG’S FERRY · PAY TOBY'},
    {id:'ferry-flag',type:'flag',x:-3.6,z:8.5,a:0},
    {id:'shore-bench',type:'bench',x:5.2,z:-2.2,a:-.55},
    {type:'washing',x:-12.2,z:-3.5,a:.7},
@@ -1039,11 +1085,11 @@ export default [
    [0,1.5,5.2,-2.2,1.1]
   ],
   beasts:[
-   {kind:'dog',x:1.6,z:10.4,n:1,a:0},
+   {kind:'dog',x:1.2,z:7.2,n:1,a:3.14},
    {kind:'duck',x:-6.5,z:21,n:4}
   ],
   doings:[
-   {id:'dogs-fare',do:'bribe',x:1.6,z:10.4,cost:{bannock:1},flag:'toby-paid',
+   {id:'dogs-fare',do:'bribe',x:1.2,z:7.2,cost:{bannock:1},flag:'toby-paid',
     label:'Pay Toby a piece of bannock',
     short:'Toby sniffs your hand, sets his paw back on the rope, and waits.',
     lines:[
@@ -1114,10 +1160,11 @@ export default [
  {id:'the-scarecrow-conference',size:'stop',kind:'Bush assembly',on:'bush',
   name:'The Scarecrow Conference',x:-24000,z:14400,yaw:0,r:44,wild:true,
   text:'Through a gap in a weathered split-rail fence, nine straw figures stand in a circle around a long pine table in the uncut grass. A clerk keeps the minutes beside a low fire.',
-  sight:[[-14,18,8],[0,14,12],[-6,-8,10]],
+  sight:[[-32,42,10],[-14,18,10],[0,14,12],[-6,-8,10]],
   buildings:[],
   props:[
    {id:'council-table',type:'table',x:0,z:-2,a:0},
+   {id:'ballot-tin',type:'kettle',x:0,z:.6,a:0},
    {id:'delegate-1',type:'scarecrow',x:0,z:-6.2,a:0},
    {id:'delegate-2',type:'scarecrow',x:-3.8,z:-5.2,a:.55},
    {id:'delegate-3',type:'scarecrow',x:3.8,z:-5.2,a:-.55},
@@ -1206,10 +1253,10 @@ export default [
   jobs:[]
  },
 
- {id:'the-waiting-room',size:'stop',kind:'Bush depot',on:'bush',
+ {id:'the-waiting-room',size:'camp',kind:'Bush depot',on:'bush',
   name:'The Waiting Room',x:-42800,z:7600,yaw:0,r:44,
   text:'A tidy railway waiting room stands on bare granite forty kilometres from the nearest track. Two benches face an empty cut in the spruce.',
-  sight:[[0,38,18]],
+  sight:[[0,64,12],[0,38,18]],
   buildings:[
    {id:'depot',type:'cabin',x:0,z:-6,a:0,name:'West Bush Depot',paint:0x4b5c6b,seed:161,open:true}
   ],
@@ -1225,8 +1272,8 @@ export default [
    {type:'lantern',x:3.2,z:1.6,a:0}
   ],
   paths:[
-   [0,28,0,1,1.8],
-   [-7.5,3.2,7.5,3.2,1.5]
+   [0,36,0,1,1.8],
+   [-8.5,3.2,8.5,3.2,1.6]
   ],
   beasts:[
    {kind:'cat',x:-4.4,z:4.4,n:1}
@@ -1304,7 +1351,7 @@ export default [
  {id:'the-lost-mile',size:'stop',kind:'Survey crest',on:'bush',
   name:'The Lost Mile',x:-29000,z:-15000,yaw:0,r:44,wild:true,
   text:'Round a pair of granite outcrops on the high crest stand a brass survey tripod, a painted map easel, and a range flag marking the gap between Mile 14 and Mile 16.',
-  sight:[[-22,10,8],[0,-24,14],[10,-8,10]],
+  sight:[[-54,24,9],[-22,10,8],[0,-24,14],[10,-8,10]],
   buildings:[],
   props:[
    {id:'survey-glass',type:'telescope',x:3.8,z:-2.2,a:0},
