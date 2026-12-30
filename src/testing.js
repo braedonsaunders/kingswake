@@ -56,6 +56,7 @@ export function openTesting(g,{modal,send,resume}){
  function give(id){
   const o=testingItems.get(id)
   if(!o)return
+  if(o.op==='vehicle')import('./rides.js').then(m=>m.requestRide(o.key))
   send('testing',{id,...option(o)})
   recent=[id,...recent.filter(k=>k!==id)].slice(0,8)
   try{localStorage.kwTesting=JSON.stringify(recent)}catch{}

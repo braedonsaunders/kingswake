@@ -37,8 +37,14 @@ try{
  await until(()=>document.activeElement?.dataset.give==='vehicle.car')
  await snap('controller');await press('A');await wait(350);assert.equal(await cars(),1)
  await press('View');await until(()=>kw.mode==='play')
- await wait(550);await snap('drive');await press('X')
- await until(()=>kw.walker?.ride)
+ await until(()=>{
+  const v=Object.values(kw.w.province.vehicles).find(o=>o.kind==='car'&&o.owner===kw.p.id)
+  let ready=false
+  if(v)kw.scene.getObjectByName('vehicle-'+v.id)?.traverseVisible(o=>{if(o.isMesh)ready=true})
+  return ready
+ })
+ await wait(400);await snap('drive');await press('X')
+ await until(()=>kw.walker?.ride);await wait(700)
  await open()
  for(let i=0;i<8&&!await f.evaluate(()=>document.activeElement?.dataset.give==='rounds.ammo');i++)await press('Down')
  await until(()=>document.activeElement?.dataset.give==='rounds.ammo')
@@ -48,7 +54,7 @@ try{
  await press('Y');await until(()=>document.querySelector('#pad-keys'))
  await press('RB');await until(()=>document.body.dataset.leaf==='map'&&!document.querySelector('#pad-keys'))
  await press('View');await until(()=>kw.mode==='play')
- await press('X');await until(()=>!kw.walker.ride)
+ await press('X');await until(()=>!kw.walker.ride);await wait(700)
  await press('RB');await until(()=>kw.p.tool==='rifle')
  await down('LT');await until(()=>kw.gun.scoped>.9)
  await press('X');await until(()=>kw.gun.left()===1)
