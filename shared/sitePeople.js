@@ -11,8 +11,14 @@ import {stand as lift} from './siteBalloons.js'
 import {isNight} from './talk.js'
 import {siteById,sitesNear,toWorld} from './sites.js'
 import {settlePeople,roleOf} from './settle/kit.js'
+import {siteFolkAt,hasRound} from './siteRounds.js'
 const {sin,cos,PI,floor}=Math,tau=2*PI
 const hash=(a,b=0)=>{const v=sin(a*127.1+b*311.7)*43758.5453;return v-floor(v)}
+const balloonPilots={
+ westair:{name:'Hobb',as:'lord',dye:0x7a3222,family:'Three brothers',singed:true},
+ roundair:{name:'Lucien',as:'lord',dye:0x2a4468,family:'Three brothers'},
+ eastair:{name:'Ozias',as:'lord',dye:0x2c5642,family:'Three brothers'}
+}
 export function sitePeople(id,G,{has=()=>false,lute=[],fid=()=>[],music=()=>[],crew=[],time,law}={}){
  switch(id){
   case 'camp':{
@@ -50,13 +56,13 @@ export function sitePeople(id,G,{has=()=>false,lute=[],fid=()=>[],music=()=>[],c
  for(const [i,s] of seats.entries())for(const e of [-1,0,1]){if(hash(i*3+e,2)<.45)continue;const x=s.x+cos(s.a)*e*1.05,z=s.z-sin(s.a)*e*1.05;crowd.push({id:'sit'+crowd.length,x,z,y:G(x,z)-.06,a:face(x,z),as:kinds[(i*5+e+3)%14],dye:dyes[(i+e+2)%7]||undefined,pose:hash(i,e+4)<.42?'clap':'sit',sits:.5,when:N,far:70});if(hash(i,e+4)<.42)Object.assign(crowd.at(-1),{y:G(x,z)-.02,x:x-sin(s.a)*.55*-1,z:z+cos(s.a)*.55*1})}
  for(let i=0;i<7;i++){const a=i*tau/7,x=3.6*sin(a),z=-11.6+2.5*cos(a);crowd.push({id:'step'+i,x,z,y:G(x,z),a:a+PI/2,as:kinds[(i*3+1)%14],dye:dyes[(i*2)%7]||undefined,pose:'dance',when:N,far:80,ring:[0,-11.6,a]})}
  return [
-  {id:'leader',x:-1.9,z:S.z-3.4,y:S.y,a:PI,as:'rover',dye:0x9b3d2c,pose:'lute',holds:lute,when:N,far:160},{id:'leader',x:-1.9,z:S.z-3.4,y:S.y,a:PI,as:'rover',dye:0x9b3d2c,when:D},
+  {id:'leader',x:-1.9,z:S.z-3.4,y:S.y,a:PI,as:'rover',dye:0x9b3d2c,pose:'lute',holds:lute,when:N,far:160,fixed:true},{id:'leader',x:-1.9,z:S.z-3.4,y:S.y,a:PI,as:'rover',dye:0x9b3d2c,when:D},
   {id:'fid',x:1.6,z:S.z-2.6,y:S.y,a:PI-.2,as:'maid',dye:0x2f5d6b,pose:'fiddle',holds:fid(),when:N,far:160},
   {id:'fid2',x:-4.2,z:S.z-.6,y:S.y,a:PI+.35,as:'elder',pose:'fiddle',holds:fid(),when:N,far:160},
   {id:'sing',x:0,z:S.z-4.3,y:S.y,a:PI,as:'goodwife',dye:0xa57a2f,pose:'sing',when:N,far:160},
   {id:'drums',x:3.2,z:S.z+2.45,y:S.y,a:PI,as:'smith',pose:'drum',sits:.5,when:N,far:160},
   {id:'low',x:-3.1,z:S.z+1.65,y:S.y,a:PI+.25,as:'merchant',pose:'lute',sits:.5,holds:lute,when:N,far:160},
-  {id:'brewer',x:-19.3,z:-17.1,y:G(-19,-17),a:.5,as:'cook',dye:0x4d6b3a},{id:'baker',x:19.3,z:-17.1,y:G(19,-17),a:-.5,as:'crone'},
+  {id:'brewer',x:-17.2,z:-13.6,y:G(-17.2,-13.6),a:.5,as:'cook',dye:0x4d6b3a},{id:'baker',x:17.2,z:-13.6,y:G(17.2,-13.6),a:-.5,as:'crone'},
   {id:'dancer',x:3.6,z:-8.2,y:G(3.6,-8.2),a:PI*.9,as:'docker',dye:0xa57a2f,when:N},{id:'sleeper',x:seats[1].x,z:seats[1].z,y:G(seats[1].x,seats[1].z)-.06,a:PI,as:'docker',dye:0xa57a2f,pose:'sit',when:D},
   ...crowd,
   ...boats.slice(0,6).map(([x,z,a,i])=>({id:'afloat'+i,x:x+.25*sin(a),z:z+.25*cos(a),y:-.22,a:face(x,z),as:kinds[(i*4+2)%14],dye:dyes[i%6]||undefined,pose:'sit',when:N,far:90}))
@@ -68,11 +74,11 @@ export function sitePeople(id,G,{has=()=>false,lute=[],fid=()=>[],music=()=>[],c
   }
   case 'brigade': return [{id:'guide',x:3.8,z:4.6,y:1.9,a:-1.2,as:'captain',dye:0x7b2f25},
   {id:'f1',x:-1.8,z:.4,y:1.9,a:.5,as:'rover',dye:0x3f5a6b,pose:'fiddle',holds:music()},{id:'f2',x:2.6,z:1.0,y:1.9,a:-.8,as:'docker',dye:0x8f2f25,pose:'clap'},{id:'f3',x:-3.1,z:1.6,y:1.86,a:1.3,as:'sailor',pose:'sit'},{id:'f4',x:-2.6,z:6,y:1.86,a:2.4,as:'elder',dye:0x6b6236,pose:'sit'},{id:'f5',x:-1.6,z:6.6,y:1.86,a:2.7,as:'deckhand',dye:0xa8452f,pose:'sit'},{id:'f6',x:-1.5,z:3.7,y:1.9,a:1.6,as:'cook',pose:'tend'},{id:'f7',x:1.2,z:6.6,y:1.9,a:PI+.2,as:'merchant',dye:0x2f5661,pose:'sing'},{id:'f8',x:-5.2,z:15.4,y:G(-5.2,15.4),a:.2,as:'sailor',dye:0x9a7a3f,pose:'tend'},...crew]
-  case 'mine':return [{id:'nettie',x:-4.7,z:25.4,y:3,as:'crone'}]
-  case 'gullrock':return [{id:'keeper',x:.6,z:-1.3,y:K.floor,as:'elder'}]
-  case 'duchesnay':return [{id:'painter',x:10.9,z:10,y:G(10.9,10),as:'maid'}]
-  case 'sturgeon':return [{id:'rollo',x:9.2,z:6,y:G(9.2,6)+.42,as:'docker'}]
-  case 'westair':case 'roundair':case 'eastair':return [{...lift,id:'pilot',as:'sailor'}]
+  case 'mine':return [{id:'nettie',x:-4.7,z:25.4,y:3,a:.2,as:'crone',dye:0x6b4a2f}]
+  case 'gullrock':return [{id:'keeper',x:.6,z:-1.3,y:K.floor,a:0,as:'elder',dye:0x2f4a5b}]
+  case 'duchesnay':return [{id:'painter',x:10.9,z:10,y:G(10.9,10),a:PI+.25,as:'maid',dye:0x4d6b3a}]
+  case 'sturgeon':return [{id:'rollo',x:9.2,z:6,y:G(9.2,6)+.42,a:-2.4,as:'docker',dye:0x4d5b3a,pose:'sit'}]
+  case 'westair':case 'roundair':case 'eastair':return [{...balloonPilots[id],...lift,id:'pilot',a:PI,turns:true}]
   // Along the roads and in the settlements whoever lives there is written on the plan.
   default:{const s=siteById.get(id);return s?.settle?settlePeople(s,G,time,undefined,law):s?.folk||[]}
  }
@@ -99,10 +105,14 @@ export function travellers(world,q){
   }
   for(const t of sitePeople(site.id,G,{time})){
    if(t.when&&!t.when(null,+isNight(time)))continue
+   const rounds=!t.fixed&&hasRound(site,t.id)
+   const at=rounds?siteFolkAt(site,t,world.w,G):null
    const a=t.ring&&t.ring[2]+time*.5
-   const x=t.ring?t.ring[0]+2.7*sin(a):t.x,z=t.ring?t.ring[1]+2.7*cos(a):t.z
+   const x=at?at.x:t.ring?t.ring[0]+2.7*sin(a):t.x
+   const z=at?at.z:t.ring?t.ring[1]+2.7*cos(a):t.z
+   const y=at?at.y:(t.y||0),ang=at?at.a:(t.a||0)
    const saved=t.saved??!/^(?:c\d+|f\d+|soak|step|sit|afloat|eater|guest|drinker|sleeper|dancer)/.test(t.id)
-   out.push({...toWorld(site,x,z),y:site.y+(t.y||0),angle:(t.a||0)+PI+(site.yaw||0),as:t.as,name:t.name,size:t.size,walk:t.walk,key:site.id+'.'+t.id,saved})
+   out.push({...toWorld(site,x,z),y:site.y+y,angle:ang+PI+(site.yaw||0),as:t.as,name:t.name,size:t.size,walk:t.walk||rounds,key:site.id+'.'+t.id,saved})
   }
  }
  return out

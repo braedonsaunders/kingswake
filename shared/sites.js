@@ -5,6 +5,7 @@ import {gatePosition} from './swing.js'
 import {wonders} from './wonders.js'
 import {awake} from './echoes.js'
 import {toRoad,track} from './roads.js'
+import {wireSiteMarks} from './siteRounds.js'
 
 const {sin,cos,hypot,abs,min,max,floor,ceil,atan2,PI}=Math
 const tau=2*PI
@@ -14,6 +15,7 @@ export const sites=wonders.map((s,index)=>{
  for(const o of [...s.solids||[],...s.floors||[],...s.shape||[]]){o.x??=0;o.z??=0}
  return Object.assign(s,{index,c,n,r:s.r||30,floors:s.floors||[],solids:s.solids||[],marks:s.marks||[],clear:[...s.clear||[],...(s.dirt||[]).map(([x0,z0,x1,z1,r])=>({x0,z0,x1,z1,r,path:true}))],shape:s.shape||[]})
 })
+wireSiteMarks(sites)
 export const siteById=new Map(sites.map(s=>[s.id,s]))
 export const toWorld=(s,x,z)=>({x:s.x+s.c*x+s.n*z,z:s.z-s.n*x+s.c*z})
 export const toLocal=(s,x,z)=>{const dx=x-s.x,dz=z-s.z;return {x:s.c*dx-s.n*dz,z:s.n*dx+s.c*dz}}
@@ -259,8 +261,8 @@ export function siteLawn(x,z,list=sitesNear(x,z)){
 export function* trodden(x,z,r){
  for(const s of sites)if(s.dirt&&!s.gone&&hypot(s.x-x,s.z-z)<r*1.42+s.reach)for(const [x0,z0,x1,z1,w] of s.dirt){const a=toWorld(s,x0,z0),b=toWorld(s,x1,z1);yield [a.x,a.z,b.x-a.x,b.z-a.z,w]}
 }
-export const markAt=(s,m,time)=>{const p=m.at&&time!==undefined?m.at(time):m;return {...toWorld(s,p.x,p.z),y:s.y+(p.y||0)}}
-export function reachMark(q,s,m,radius=m.reach||2.4,time){
- const at=markAt(s,m,time)
+export const markAt=(s,m,time,w)=>{const p=m.at&&time!==undefined?m.at(time,w):m;return {...toWorld(s,p.x,p.z),y:s.y+(p.y||0)}}
+export function reachMark(q,s,m,radius=m.reach||2.4,time,w){
+ const at=markAt(s,m,time,w)
  return hypot(at.x-q.x,at.z-q.z)<radius&&abs(at.y-q.y)<2.6
 }

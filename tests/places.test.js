@@ -23,20 +23,20 @@ function party(){
  return {w,p,q,v:w.w.province,book:w.w.province.sites,events}
 }
 // Puts somebody within reach of a mark, on whatever is there to stand on.
-function stand(p,id,mark){
- const s=siteById.get(id),m=s.marks.find(m=>m.id===mark),at=markAt(s,m)
+function stand(p,id,mark,w){
+ const s=siteById.get(id),m=s.marks.find(m=>m.id===mark),at=markAt(s,m,w?.w?.time,w?.w)
  p.travel={x:at.x+.4,y:at.y,z:at.z,yaw:0,pitch:0,steps:0}
  return [s,m]
 }
 const pass=(w,n=.4)=>{for(let i=0;i<n*10+1;i++)w.tick()}
 function say(w,p,id,mark,node,words){
- const [s,m]=stand(p,id,mark),i=m.talk.nodes[node].choices.findIndex(c=>c.say.includes(words))
+ const [s,m]=stand(p,id,mark,w),i=m.talk.nodes[node].choices.findIndex(c=>c.say.includes(words))
  assert.ok(i>=0,node+': '+words)
  w.action(p,{type:'site',site:id,mark,node,choice:i});pass(w)
  return m.talk.nodes[node].choices[i]
 }
 function turn(w,p,id,mark,to){
- const [s,m]=stand(p,id,mark)
+ const [s,m]=stand(p,id,mark,w)
  for(let i=0;i<m.steps&&(w.w.province.sites.state[id+'.'+mark]??m.start??0)!==to;i++){w.action(p,{type:'site',site:id,mark});pass(w)}
  assert.equal(w.w.province.sites.state[id+'.'+mark],to)
 }
@@ -121,7 +121,7 @@ test('a letter lost at Frank’s Bay lets a garrison go home, once, and only by 
 })
 
 test('a page only offers what the server will allow',()=>{
- const {w,p}=party(),[s,m]=stand(p,'camp','bear')
+ const {w,p}=party(),[s,m]=stand(p,'camp','bear',w)
  const known=m.talk.nodes.known.choices
  assert.ok(known.some(c=>c.need?.keep==='pan'))
  assert.ok(!choices(s,m,'known',p,w.w,false).some(c=>c.need?.keep==='pan'))

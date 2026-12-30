@@ -101,7 +101,7 @@ export function siteAction(world,p,a){
  if(!site||!q||p.hp<=0)return
  const {w}=world
  const mark=site.marks.find(m=>m.id===a.mark)
- if(!mark||!reachMark(q,site,mark,(mark.reach||2.4)+.5,w.time))return
+ if(!mark||!reachMark(q,site,mark,(mark.reach||2.4)+.5,w.time,w))return
  const book=w.province.sites,key=site.id+'.'+mark.id
  if(absent(w,key))return
  const fail=text=>world.msg(text,'',p.id)

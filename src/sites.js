@@ -145,10 +145,10 @@ export function makeSites(scene,chart,g,quality){
    if(s.gone||Math.abs(s.x-q.x)>s.r+4||Math.abs(s.z-q.z)>s.r+4)continue
    for(const m of s.marks){
     if(absent(g.w,s.id+'.'+m.id))continue
-    if(!!m.deep!==!!deep||!reachMark(q,s,m,undefined,time))continue
+    if(!!m.deep!==!!deep||!reachMark(q,s,m,undefined,time,g.w))continue
     if(m.once==='player'?!m.empty&&g.p?.tales?.includes('find.'+s.id+'.'+m.id):m.once&&!m.empty&&state().found[s.id+'.'+m.id])continue
     if(m.when&&!m.when(state(),night,g.w)||s.build==='balloon'&&g.balloons.away(s.id))continue
-    const p=markAt(s,m,time),d=Math.hypot(p.x-q.x,p.z-q.z)
+    const p=markAt(s,m,time,g.w),d=Math.hypot(p.x-q.x,p.z-q.z)
     const turn=Math.abs(Math.atan2(Math.sin(Math.atan2(p.x-q.x,q.z-p.z)-q.yaw),Math.cos(Math.atan2(p.x-q.x,q.z-p.z)-q.yaw)))
     const v=d+turn*1.1
     if(d>.8&&turn>1.25||v>score)continue

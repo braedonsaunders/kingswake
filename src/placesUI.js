@@ -75,7 +75,7 @@ export function makeAnnouncer(g){
   if(m.type==='site'){
    const s=siteById.get(m.site),k=s?.marks.find(k=>k.id===m.mark)
    if(!k||!g.walker)return
-   const at=markAt(s,k),d=Math.hypot(at.x-g.walker.x,at.z-g.walker.z)
+   const at=markAt(s,k,g.w?.time,g.w),d=Math.hypot(at.x-g.walker.x,at.z-g.walker.z)
    if(d<60)g.sound?.play(m.sound==='note'?'note'+(m.n??0)%4:m.sound,1/(1+d*.12))
   }
   if(m.type==='creature'){

@@ -35,7 +35,7 @@ export function dealerAction(world,p,a){
  if(!q||q.ride||q.deck||q.aboard||q.row||q.rung||q.gang||p.flight||p.soar||p.hp<=0||p.down)return
  const d=typeof a.at==='string'&&dealerById.get(a.at)
  const site=d&&siteById.get(d.id)
- if(!site||site.gone||absent(w,d.id+'.keeper')||!reachMark(q,site,site.marks[0]))return
+ if(!site||site.gone||absent(w,d.id+'.keeper')||!reachMark(q,site,site.marks[0],undefined,w.time,w))return
  const done=data=>{
   remember(p,voices.get(d.id))
   world.emit({type:'dealer',only:p.id,at:d.id,...data})
