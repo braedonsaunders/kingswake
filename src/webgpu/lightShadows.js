@@ -1,12 +1,12 @@
 import * as T from 'three/webgpu'
-import {Fn,If,Loop,vec2,vec3,vec4,float,mat4,mix,smoothstep,texture,textureLoad,uniform,renderGroup,
+import {Fn,If,Loop,ivec2,vec2,vec3,vec4,float,mat4,mix,smoothstep,texture,textureLoad,uniform,renderGroup,
  screenCoordinate,screenSize,uv,materialReference} from 'three/tsl'
 import {row,lightData,dither,rim} from './lightField.js'
 import {place} from './lightSurface.js'
 
 const size=2048
 function target(){
- const depthTexture=new T.DepthTexture(size,size,T.FloatType)
+ const depthTexture=new T.DepthTexture(size,size,T.UnsignedIntType)
  depthTexture.compareFunction=T.LessEqualCompare
  depthTexture.magFilter=depthTexture.minFilter=T.LinearFilter
  return new T.RenderTarget(size,size,{depthTexture,format:T.RedFormat,minFilter:T.NearestFilter,magFilter:T.NearestFilter})
@@ -36,7 +36,7 @@ function filter({near,far,matrix,settings},at,normal){
    const a=turn.add(float(i).mul(1.5708))
    const uv=p.xy.add(circle(a).mul(row(12).z,float(i).mul(.2).add(.35)))
    // The same depth attachment serves both raw and comparison reads.
-   const depth=textureLoad(near.depthTexture,flip(uv).mul(size).clamp(0,size-1).toIvec2())
+   const depth=textureLoad(near.depthTexture,ivec2(flip(uv).mul(size).clamp(0,size-1)))
    If(depth.lessThan(z),()=>{sum.addAssign(depth);n.addAssign(1)})
   })
   If(n.greaterThan(0),()=>{
