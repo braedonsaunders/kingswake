@@ -54,3 +54,17 @@ export function commission(w,f,camps){
   if(c)return {camp:c.id,against:foe.id,op:rescue?'rescue':'payroll'}
  }
 }
+
+// Keep a hand's voice when the alarm sounds. The same roster is used in
+// the recording script, at the fire and by the envoy at the landing.
+const voices={
+ grubb:['clerk','bandit-1','private'],
+ pines:['watch-pine','bandit-3','sleeper'],
+ chain:['qc-louis','qc-pierre','qc-darren'],
+ cinder:['glassblower','bandit-4','stuck'],
+ gull:['sentry','bandit-2','late']
+}
+export function companyVoice(id,key,n){
+ const cast=voices[id]
+ if(cast)return {who:cast[n%cast.length],event:'camp-'+id+'-'+key}
+}

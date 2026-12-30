@@ -1,4 +1,4 @@
-import {factions} from '../shared/factions.js'
+import {factions,companyVoice} from '../shared/factions.js'
 // Grubb & Company, as they look from the shore: who is coming and how far off
 // they are, what he says when he is spoken to, and what is hung up afterwards.
 import {whereIs} from '../shared/holds.js'
@@ -89,6 +89,13 @@ export function makeRaids(g){
   const o={t:h.name,m:inWords(m.men||0),n:m.took&&upper(m.took),l:m.took?' '+upper(m.took)+' went along with them, in the confusion.':'',k:m.ev==='some'?m.down===1?'is one of them':'are '+inWords(m.down).toLowerCase()+' of them':k,f:upper(far(d))+' '+winds[round(atan2(q.x-h.x,h.z-q.z)/(Math.PI/4)+8)%8]}
   const say=(key,x={})=>g.places.say(word(cards[key][0],o),word(cards[key][1],o),{kind:h.name,time:7,now:true,...x})
   const f=factions[m.faction]
+  if(m.ev==='land'&&f&&d<90){
+   const crew=men(call(h)||{men:[]}),hand=crew.find(e=>!e.boss)||crew[0]
+   if(hand){
+    const {who,event}=companyVoice(f.id,'bargain',hand.id)
+    g.sound?.bark?.(who,event,{by:f.name,id:hand.id,at:hand,rank:3,r:90})
+   }
+  }
   if(m.ev==='soon'){
    const a=assaults[m.stage]
    g.sound?.play(['gull','bell-alarm','wood','horn','bell-alarm','horn','victory'][m.stage],.8)

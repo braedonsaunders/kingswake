@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {camps,byRoad} from '../shared/marches.js'
-import {companies,commission,terms} from '../shared/factions.js'
+import {companies,commission,terms,companyVoice} from '../shared/factions.js'
 import {DAY} from '../shared/holds.js'
 import {campPoint} from '../shared/combat.js'
 import {rope} from '../shared/bell.js'
@@ -512,4 +512,24 @@ test('a captive brought out alive settles the right debt and a late rescue earns
   assert.ok(copy.factionStanding(who,j.against).grudge)
   assert.ok(!v.encounters[c.id].freed)
  }
+})
+
+import {Director} from '../src/audioDirector.js'
+test('two listeners hear the same hand boast, spot them and attack in a single voice',()=>{
+ const voices=new Set()
+ for(const f of companies)for(let id=1;id<=3;id++){
+  const hear=()=>{
+   const said=[],d=new Director({warm(){},bark(who,event){said.push({who,event})}})
+   const p={id:33,x:0,z:0},e={id,group:f.seat,faction:f.id,hp:100,x:4,z:0,act:'warm'}
+   const g={p,w:{time:0}},tick=()=>d.land(g,p,{enemies:[e]},g.w.time,true)
+   tick();g.w.time+=27;tick();g.w.time+=27;tick()
+   e.target=p.id;tick();e.wind=55;tick()
+   return said
+  }
+  const log=hear()
+  assert.deepEqual(log,hear())
+  assert.deepEqual(log,['boast','idle','seen','attack'].map(key=>companyVoice(f.id,key,id)))
+  voices.add(log[0].who)
+ }
+ assert.equal(voices.size,15)
 })

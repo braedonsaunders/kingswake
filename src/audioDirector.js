@@ -1,3 +1,4 @@
+import {companyVoice,factions} from '../shared/factions.js'
 import {lot,turnOf,whose} from './sameEar.js'
 import {caveById,caveNear} from '../shared/caves/index.js'
 import {caveDeep} from '../shared/caves/ground.js'
@@ -491,10 +492,17 @@ export class Director{
     if(e.hp<old.hp&&e.hp<34&&foes.filter(q=>q.hp>0).length<3)s.bark(kind,'deckflee',{id,at,delay:.5,chance:.8})
     continue
    }
-   // They shout at whoever they are after, and everybody there hears it.
-   if(e.target&&old.target!==e.target)s.bark(kind,'spot',{id,at,rank:e.target===own?2:1,wait:.8,turn:'at'+e.target})
-   else if(e.wind&&!old.wind&&e.target)s.bark(kind,'attack',{id,at,chance:.5,wait:0,turn:Math.round(e.wind*10)})
-   else if(d<30&&idlers.get(e.group)?.who===e)s.bark(kind,'idle',{id,at,r:30,turn:idlers.get(e.group).turn})
+   // One speaker for the whole encounter, even when the watch changes.
+   const cry=(key,opts)=>{
+    const event=key==='spot'?'seen':key==='idle'&&opts.turn%2?'boast':key
+    const voice=companyVoice(e.faction,event,id)
+    if(voice)return s.bark(voice.who,voice.event,{by:factions[e.faction].name,id,at,...opts})
+    return s.bark(kind,key,{id,at,...opts})
+   }
+   if(e.beast||e.fled||e.surrendered)continue
+   if(e.target&&old.target!==e.target)cry('spot',{rank:e.target===own?2:1,wait:.8,turn:'at'+e.target})
+   else if(e.wind&&!old.wind&&e.target)cry('attack',{chance:.5,wait:0,turn:Math.round(e.wind*10)})
+   else if(d<30&&idlers.get(e.group)?.who===e&&e.act!=='sleep')cry('idle',{r:30,turn:idlers.get(e.group).turn})
    if(e.hp<old.hp&&foes.length>1&&e.hp<34&&!foes.some(q=>q!==e&&q.hp>0&&away(q,p)<24))s.bark(kind,'flee',{id,at,delay:.8,chance:.6,turn:'flee'+e.id})
   }
   for(const id of this.foes.keys())if(!foes.some(e=>e.id===id))this.foes.delete(id)
