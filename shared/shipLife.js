@@ -603,7 +603,7 @@ export function gunDetail(post,t,s,o){
     yaw+=progress<.38?PI:side*.34
     clip=trip>0&&trip<1?'walk':progress<.72?'lift':'heave'
     if(progress>.35&&progress<.65)prop='bucket'
-   }else clip=progress<.12?'crouch':progress<.37?'heave':progress<.72?'lift':progress<.97?'heave':'gaze'
+   }else clip=progress<.12?'crouch':progress<.37?'tend':progress<.72?'lift':progress<.97?'heave':'gaze'
   }else{
    x-=side*at*(mate?1.36:1.08)
    clip=drill[(floor(age/13)+i+(mate?4:0))%drill.length]

@@ -237,6 +237,19 @@ export function company(root,s,k,deck,detail,wheel){
  }}
 }
 
+// The swab ends .88 m ahead of the grip. Keep the wet end on the bore
+// as the carriage recoils, even while the gunner bends or the ship rolls.
+const bore=new T.Vector3(),forward=new T.Vector3(0,0,-1)
+function sponge(m,gun,f,man){
+ const at=Math.max(gun.kick*.44,gun.runIn||0)+gun.sz*(.24-.15*sin(f*36))
+ bore.set(gun.bx+sin(gun.rotY)*at,gun.by+gun.sy*.66,gun.bz+cos(gun.rotY)*at)
+ if(man)bore.sub(man.position).applyQuaternion(alongRotation.copy(man.quaternion).invert()).divide(man.scale)
+ bore.sub(m.position)
+ m.scale.z=bore.length()/.88
+ m.quaternion.setFromUnitVectors(forward,bore.normalize())
+}
+const alongRotation=new T.Quaternion()
+
 // Share the port's instanced figures and baked joint poses. A gun
 // captain close enough to examine gets the usual fully articulated body.
 function batteries(root,ship){
@@ -246,7 +259,7 @@ function batteries(root,ship){
   for(const p of posts)p.hand?.hide()
   for(const m of gear.values())m.visible=false
  }
- function serve(throng,hand,q,yaw){
+ function serve(throng,hand,q,yaw,gun){
   const f=q.progress
   if(f<.12||f>=.72)return
   const name=f<.37?'sponge':'load'
@@ -261,13 +274,14 @@ function batteries(root,ship){
    m.onBeforeRender=()=>{
     local.copy(root.matrixWorld).invert()
     for(let i=0;i<m.count;i++){
-     const {hand,yaw}=m.held[i],actor=throng.actor(hand)
+     const {hand,yaw,gun,f}=m.held[i],actor=throng.actor(hand)
      if(!actor)continue
      const g=actor.group
      let bone=wrists.get(g)
      if(!bone){bone=g.getObjectByName('hand1');wrists.set(g,bone)}
      grip.position.set(0,-.085,0).applyMatrix4(bone.matrixWorld).applyMatrix4(local)
-     grip.rotation.set(name==='sponge'?-.58:0,yaw,0,'YXZ')
+     if(name==='sponge')sponge(grip,gun,f)
+     else{grip.scale.z=1;grip.rotation.set(0,yaw,0,'YXZ')}
      grip.updateMatrix()
      m.setMatrixAt(i,grip.matrix)
     }
@@ -280,9 +294,10 @@ function batteries(root,ship){
   if(name==='load')grip.position.lerp(right,.5)
   grip.position.applyAxisAngle(up,yaw)
   grip.position.x+=q.x;grip.position.y+=q.y;grip.position.z+=q.z
-  grip.rotation.set(name==='sponge'?-.58:0,yaw,0,'YXZ')
+  if(name==='sponge')sponge(grip,gun,f)
+  else{grip.scale.z=1;grip.rotation.set(0,yaw,0,'YXZ')}
   grip.updateMatrix()
-  m.held[m.count]={hand,yaw}
+  m.held[m.count]={hand,yaw,gun,f}
   m.setMatrixAt(m.count++,grip.matrix)
  }
  root.release=()=>{for(const p of posts)p.hand?.leave()}
@@ -328,7 +343,7 @@ function batteries(root,ship){
    const a=q.yaw-s.yaw
    v.set(q.x,q.y,q.z).applyMatrix4(root.matrix)
    hand.put(v.x,v.y,v.z,hand.shown?hand.a+wrap(a-hand.a)*(1-Math.exp(-dt*10)):a,q.clip,q.run,q.prop)
-   if(o.fight&&far<60&&post.role==='gun')serve(throng,hand,q,hand.a+s.yaw)
+   if(o.fight&&far<60&&post.gun)serve(throng,hand,q,hand.a+s.yaw,post.gun)
   }
   for(const m of gear.values())m.visible=m.count>0
  }}
@@ -607,7 +622,9 @@ function work(p,q,t,far){
   crouch(b,.31+.07*push);b.chest.rotation.x-=.38+reach;b.head.rotation.x=-.26
   if(job==='sponge'){
    p.gear.position.set(0,y,z)
-   for(const e of sides)grip(e,0,y,z+.14*e,0,0,-1)
+   if(p.gun)sponge(p.gear,p.gun,f,g)
+   end.copy(forward).applyQuaternion(p.gear.quaternion)
+   for(const e of sides)grip(e,-.14*e*end.x,y-.14*e*end.y,z-.14*e*end.z,end.x,end.y,end.z)
   }else if(job==='load'){
    p.gear.position.set(0,y,z)
    for(const e of sides)grip(e,.069*e,y,z,0,1,0)
