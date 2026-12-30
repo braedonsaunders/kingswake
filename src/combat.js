@@ -10,6 +10,7 @@ import {attacks,bodyHeight,quarry,threats} from '../shared/hunt.js'
 import {pad} from './pad.js'
 import {blows as tells} from '../shared/combat.js'
 import {guns,isGun,rounds,spare} from '../shared/arms.js'
+import {edgeContact} from './edgeFeel.js'
 import {kicks} from './gunPlay.js'
 import {gunEffects} from './gunEffects.js'
 import * as T from 'three'
@@ -848,17 +849,22 @@ export function makeCombat(scene,game) {
         const strength=m.kind==='hurt'||m.kind==='parry'||m.kind==='heavy'?1:m.kind==='pierce'||m.kind==='head'?.18:.64
         const direction=m.from?atan2(m.from.x-game.p.x,game.p.z-m.from.z):null
         const blow=blows[m.kind]
-        if(!game.reduceCombat&&blow&&!told)pad.rumble(.37*strength,m.kind==='parry'?.96:.48,m.kind==='parry'?180:82)
+        const weapon=!m.gun&&game.swing?game.p.tool:null,edge=edgeContact(weapon,m.kind)
+        const stop=game.reduceCombat||m.kind==='hurt'?0:edge?edge.stop*(m.kind==='heavy'?1.24:m.kind==='deflect'?.64:1):blow?.stop||.04
+        if(!game.reduceCombat&&blow&&!told){
+          if(edge)pad.rumble(edge.low,m.kind==='deflect'?.95:edge.high,edge.ms)
+          else pad.rumble(.37*strength,m.kind==='parry'?.96:.48,m.kind==='parry'?180:82)
+        }
         if(m.kind==='parry'&&m.move!=='arrow')game.replyUntil=game.clock+replyWindow
         if(m.kind==='crack')game.replyUntil=0
         const c=game.cut
         if(c&&!c.hit&&!c.cancel&&game.p.tool==='sword'&&game.swing&&['cut','heavy','counter','break','deflect'].includes(m.kind)){
-          c.hit=game.clock;c.stop=game.reduceCombat?0:blow?.stop||.04;c.turned=m.kind==='deflect'
+          c.hit=game.clock;c.stop=stop;c.turned=m.kind==='deflect'
           if(!c.turned&&m.n&&m.kind!=='break')c.blood=true
         }
         // Shown when it was fired. A kill, or a head nobody saw, is marked again.
         if(told&&game.feedback?.shot===told)game.feedback={...game.feedback,kind:m.kind,head:m.head,n:m.n,fatal:m.fatal,stop:0,mark:m.fatal||m.head&&!told.head?game.clock:game.feedback.mark}
-        else game.feedback={kind:m.kind,head:m.head,n:m.n,fatal:m.fatal,time:game.clock,mark:game.clock,shot:m.early?m:null,strength,direction,stop:game.reduceCombat||m.kind==='hurt'?0:blow?.stop||.04,side:blow&&m.kind!=='hurt'?course(game,m).side:0}
+        else game.feedback={kind:m.kind,head:m.head,n:m.n,fatal:m.fatal,time:game.clock,mark:game.clock,shot:m.early?m:null,strength,direction,stop,weapon:edge?weapon:null,side:blow&&m.kind!=='hurt'?course(game,m).side:0}
         if(m.n&&m.kind!=='hurt'&&m.kind!=='crack'){
           tally.push({n:m.n,at:{x:m.at.x,y:m.at.y+.35,z:m.at.z},big:blow?.power>1.4||m.fatal||m.head,fatal:m.fatal,time:game.clock,lean:Math.random()-.5})
           if(tally.length>8)tally.shift()

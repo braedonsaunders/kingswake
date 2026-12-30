@@ -6,6 +6,7 @@ import {windAt} from '../shared/navy.js'
 import {gunPlay} from '../src/gunPlay.js'
 import {gunEffects} from '../src/gunEffects.js'
 import {report} from '../src/gunReport.js'
+import {edgeContact,heldStroke} from '../src/edgeFeel.js'
 
 function fire(k,hz,reduceCombat=false){
  const g={mode:'play',clock:0,w:{time:0},p:{tool:k,loaded:{[k]:guns[k].holds}},reduceCombat}
@@ -64,4 +65,19 @@ test('a report has two close layers and only the open air sends a delayed return
  report(g,'rifle')
  assert.equal(shots.length,8)
  assert.ok(shore[0]>.05&&shots[7][0]>shore[0]&&shots[7][1]>shore[1])
+})
+test('a late impact can check a stroke but cannot reverse it or delay the next swing',()=>{
+ assert.equal(edgeContact('axe','miss'),undefined)
+ assert.equal(edgeContact('axe','hurt'),undefined)
+ const stops=['knife','sword','axe','boardingaxe'].map(k=>edgeContact(k,'cut').stop)
+ assert.deepEqual(stops,[...stops].sort((a,b)=>a-b))
+ for(const stop of stops)for(const hit of [.27,.61,.91]){
+  let last=hit
+  for(let i=Math.ceil(hit*100);i<=100;i++){
+   const p=i/100,q=heldStroke(p,.55,(p-hit)*.55,stop)
+   assert.ok(q>=last-1e-8&&q<=p+1e-8)
+   last=q
+  }
+  assert.equal(last,1)
+ }
 })

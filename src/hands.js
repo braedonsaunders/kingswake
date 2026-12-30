@@ -1,3 +1,5 @@
+import {edgeContact,heldStroke} from './edgeFeel.js'
+import {swingTime} from '../shared/reach.js'
 import {tuckSleeve} from './ownSleeves.js';
 import {followThrough,tip as workingEnd} from './followThrough.js'
 import {arms,melee,trap,isThrown,isAmmo} from '../shared/weapons.js'
@@ -434,6 +436,7 @@ export function makeHands() {
   let shieldName;
   scene.add(grip,arm,support,left,pluck,shieldGrip);
   let combo=0,lastSwing=0,lastCut=-10,block=0,focus=0,calm=0,reading=0,rest=1,run=0,fall=0,lastYaw,lastPitch,serverCut;
+  const kickTurn=new THREE.Quaternion(),kickAxis=new THREE.Vector3(.67,.41,.61).normalize()
   let yawLag=0,pitchLag=0,stop=0,contactTime=-10;
   // A wrist only bends so far. Where the elbow would ask for more, given the
   // way the glove's cuff points, the forearm follows the hand instead.
@@ -523,7 +526,9 @@ export function makeHands() {
     }
     if(melee(equipped)&&!swing&&p.chain===0)combo=0;
     lastSwing=swing;
-    const s=swing>0?max(0,swing-min(max(0,swing-.34),stop*1.8)):0;
+    const edge=feedback.weapon===equipped&&edgeContact(equipped,feedback.kind)
+    const s=edge?heldStroke(swing,swingTime(equipped,game.power),hitAge,feedback.stop):
+      swing>0?max(0,swing-min(max(0,swing-.34),stop*1.8)):0;
     if(hitAge>(feedback.stop??.048))stop=max(0,stop-dt*.8);
     block=damp(block,p.guard&&melee(equipped)?1:0,22,dt);
     focus=damp(focus,game.aim&&(isGun(equipped)||equipped==='bow')?1:0,10,dt);
@@ -555,7 +560,7 @@ export function makeHands() {
     // A little kick back as the bit bites. A spade stays in the ground
     // longer, with the back hand pressing down to lever the earth free.
     if(equipped==='axe'){
-      const kick=smooth(s,.48,.54)*(1-smooth(s,.54,.71))
+      const kick=game.work?smooth(s,.43,.54)*(1-smooth(s,.54,.71)):0
       grip.rotation.x+=.105*kick
       grip.position.z+=.19*kick
     }else if(equipped==='shovel'){
@@ -768,6 +773,23 @@ export function makeHands() {
       }
     }
     if(!isGun(equipped))followThrough(model,equipped,grip,left,game,s);
+    // A parry knocks the wrist aside. A clean cut checks it briefly,
+    // with the supporting hand still on the same part of the haft.
+    if(edge&&!game.reduceCombat&&hitAge>=0&&hitAge<.23){
+      const blocked=feedback.kind==='deflect',hook=feedback.kind==='break'
+      const u=hitAge/(blocked?.028:edge.stop*.73)
+      const jolt=u*Math.exp(1-u)*(1-smooth(hitAge,.14,.23))
+      const side=game.cut&&slash?game.cut.side:feedback.side||1
+      const twist=side*edge.turn*jolt*(blocked?1.65:hook?-1.33:1)
+      const back=edge.back*jolt*(blocked?1.45:1)
+      grip.position.z+=back
+      if(equipped==='axe'&&left.visible){
+        left.position.z+=back
+        left.position.sub(grip.position).applyQuaternion(kickTurn.setFromAxisAngle(kickAxis,twist)).add(grip.position)
+        left.quaternion.premultiply(kickTurn)
+      }
+      grip.rotateOnWorldAxis(kickAxis,twist)
+    }
     if(left.visible&&equipped!=='bow'){
       heel('grip').applyQuaternion(left.quaternion).add(left.position);
       reach(support,pivot,-x-1.19,-4.24-6*lower,-2.94,left.quaternion,-1,1.24);
