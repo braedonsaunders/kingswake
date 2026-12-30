@@ -66,8 +66,11 @@ function district(s,scene,chart,palette,stage,quality){
    const f=m.at(tower.x-s.x,tower.y+tower.h+15,tower.z-s.z,tower.a).at(0,0,8)
    if(row.clapper)tongue(f)
    else bell(f)
-  }else if(row.ground)yield* streets(m,s,chart)
-  else{
+  }else if(row.ground){
+   materials.letters??=signSheet(s)
+   yield
+   yield* streets(m,s,chart)
+  }else{
    if(row.front&&!materials.letters){materials.letters=signSheet(s);yield}
    if(row.near){
     materials.boards??=skin(new T.MeshStandardMaterial({name:'Painted boards',vertexColors:true}),'timber',{unit:[.75,.65],own:.12,bump:.48,rough:1})
@@ -79,7 +82,7 @@ function district(s,scene,chart,palette,stage,quality){
     if(b.plot.gone)continue
     const f=m.at(b.x-s.x,b.y,b.z-s.z,b.a)
     if(row.near){facade(f,b,true);if(b.mark)inside(f,b)}
-    else if(row.front)facade(f,b,false)
+    else if(row.front)facade(f,b,false,s.vote)
     else shell(f,b)
     yield
    }

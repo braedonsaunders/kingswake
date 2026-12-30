@@ -1,3 +1,4 @@
+import {poster} from './portsCitiesVote.js'
 import {moored,dressing,tree,berth,garden,omnibus} from './portsCitiesWharf.js'
 import {from} from '../shared/plan.js'
 import {iron,brass,oak,lime,sides} from './portsMason.js'
@@ -130,6 +131,11 @@ export function* streets(m,s,chart){
    g.beam('stone',cap,l,r,.14,.23)
   }
   dressing(m.at(t.x,1.5,0),t)
+  if(t.index%3===1){
+   const stand=m.at(t.x-4.84,1.5,-15.2)
+   stand.box('oak',oak,0,0,0,.16,2.15,.16)
+   for(const side of sides)poster(stand.at(0,.99,side*.12,side>0?0:PI),s.vote)
+  }
   yield
  }
  for(const [i,t] of s.walks.entries())if(!t.plot.gone&&!t.q.plot.gone){
@@ -213,11 +219,12 @@ export function* streets(m,s,chart){
    const y=chart.height(q.x+x,q.z+z)
    g.box('stone',stone,x,y-.35,z,1.56,.61,1.56)
    tree(g.at(x,y+.26,z),i)
+   if(i%2)poster(g.at(x-Math.sign(x)*.22,y+1.09,z,-Math.sign(x)*PI/2),s.vote)
    yield
   }
   if(q.bus){
    const {x,z}=q.bus
-   omnibus(g.at(x,chart.height(q.x+x,q.z+z)+.09,z))
+   omnibus(g.at(x,chart.height(q.x+x,q.z+z)+.09,z),s.vote,q.ward===4)
    yield
   }
   for(const {x,z} of q.stalls){

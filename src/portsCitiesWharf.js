@@ -1,3 +1,4 @@
+import {destination,poster} from './portsCitiesVote.js'
 import {seeded} from '../shared/rules.js'
 import {brass,iron,honey,oak,lime,sides} from './portsMason.js'
 import {boat,oar} from './portsGreatWork.js'
@@ -211,7 +212,7 @@ export function garden(m,t,i){
 
 // A short omnibus at the end of its run. The two open platforms are
 // identical so the driver can change ends at the market.
-export function omnibus(m){
+export function omnibus(m,vote,market){
  const green=0x224a42
  m.box('oak',green,0,.62,0,2.21,.32,7.46)
  m.box('oak',green,0,.94,0,2.13,.83,5.48)
@@ -221,6 +222,8 @@ export function omnibus(m){
  for(const s of sides){
   const f=m.at(0,0,0,s<0?PI:0)
   f.box('oak',green,0,.91,3.68,2.12,.79,.13)
+  destination(f.at(0,2.72,3.92),vote,market)
+  poster(f.at(0,.93,3.82),vote)
   f.box('plain',brass,0,1.71,3.68,2.14,.06,.15)
   for(const u of sides){
    f.round('brass',brass,u,1.75,3.68,.043,1.14,.043,8)

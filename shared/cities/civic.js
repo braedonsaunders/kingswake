@@ -5,9 +5,9 @@ import {block,room,from} from '../plan.js'
 // with the drawing, so the centre aisle stays open.
 const plans={
  church:['Notre-Dame-des-Deux-Rives',10,4.2,-8,'Le registre des mariages. The same couple signed twice. Once in each parish, to keep both mothers happy.'],
- hall:['Hôtel de ville',7.2,7,-2,'Une seule ville. One city, two sets of minutes. The south clerk insists the meeting never happened.'],
+ hall:['Hôtel de ville',7.2,7,-2,'Le canard se présente à la mairie ! The duck in the top hat is running for mayor. He promises a pond on every street.'],
  theatre:['Théâtre des Traversées',11.74,3.4,3.8,'Ce soir, Le maire et le canard. Tonight, The Mayor and the Duck. The duck plays both parts.'],
- market:['Halles du Marché',6,4,-1.5,'Tout est frais. Everything is fresh, including this morning’s scandal.'],
+ market:['Halles du Marché',6,4,-1.5,'Ça vote au marché ! We vote at the market. Get a ballot at city hall, east of the highway.'],
  hotel:['Grand Hôtel',5.6,5.8,-1,'La suite donne sur le marché. Our best suite overlooks the market. The onion auction starts at five.']
 }
 function pages(kind,text){
@@ -17,14 +17,18 @@ function pages(kind,text){
   nodes.hotel={text:'The tower door is just inside the church, to the left. The iron tongue is gone. Try Au Bon Repos, the little hotel on the north quay.'}
   nodes.after={opens:true,need:{open:'cloche'},text:'Merci ! The whole parish heard it. Both mothers have sent the bill for the wedding.'}
  }else if(kind==='hall'){
-  first.choices.push({say:'Take the minutes to the market',flag:'deux-minutes',to:'errand',need:{not:'deux-minutes'}},
-   {say:'Return the vote',once:true,need:{flag:'deux-votes'},give:{gold:7},to:'paid'})
-  nodes.errand={text:'Ask the market clerk how many stalls voted in favour of making the square a park.'}
-  nodes.paid={text:'So the motion carried, sixteen to nothing. The cabbages have demanded a recount.'}
+  first.choices.push({say:'Take a ballot to the market',flag:'deux-minutes',to:'errand',need:{not:'deux-minutes'}},
+   {say:'Deliver the count',once:true,need:{flag:'deux-votes',not:'deux-counted'},give:{gold:7},open:'mayor',flag:'deux-counted',to:'paid'})
+  nodes.errand={text:'Mark your ballot at the covered market, west of the highway. Bring the count back here for seven crowns.'}
+  nodes.paid={text:'Élu ! The duck wins. His first act as mayor is to ban breadcrumbs. He prefers croissants.'}
+  nodes.mayor={opens:true,need:{flag:'deux-counted'},text:'Le maire est au théâtre. The mayor is at the theatre. He plays himself twice a night.'}
+  nodes.returning={opens:true,need:{flag:'deux-minutes'},text:'The ballot box is at the covered market. Have you got the count?',choices:first.choices}
  }else if(kind==='market'){
-  first.choices.push({say:'Count the votes for the park',to:'vote',flag:'deux-votes',need:{flag:'deux-minutes',not:'deux-votes'}},
-   {say:'Buy a basket of provisions',cost:{gold:4},give:{food:3}})
-  nodes.vote={text:'Seize pour, personne contre. Sixteen for, none against. We put the ballot box in the flower stall. Take that to city hall.'}
+  first.choices.push({say:'Vote for the duck',to:'vote',flag:'deux-votes',need:{flag:'deux-minutes',not:'deux-votes'}},
+   {say:'Buy a basket of provisions',cost:{gold:4},give:{food:3}},
+   {say:'Vote for his hat',to:'hat',flag:'deux-votes',need:{flag:'deux-minutes',not:'deux-votes'}})
+  nodes.hat={text:'Deux voix pour le chapeau ! Two votes for his hat. Fifteen for the duck. Take the count back to city hall.'}
+  nodes.vote={text:'Seize voix ! Sixteen votes for the duck, one for his hat. Take the count to city hall.'}
  }else if(kind==='hotel')first.choices.push({say:'Stay until morning',bed:true,cost:{gold:5}})
  else{
   first.choices.push({say:'Raise the curtain',to:'firstAct'})

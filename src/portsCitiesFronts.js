@@ -1,3 +1,4 @@
+import {printVote,poster} from './portsCitiesVote.js'
 import {publicFront} from './portsCitiesCivic.js'
 import * as T from 'three'
 import {brass,iron,oak,lime} from './portsMason.js'
@@ -20,7 +21,7 @@ export function signSheet(city){
  const signs=city.lots.filter(b=>b.mark||b.desk)
  if(!signs.length)return
  const c=document.createElement('canvas')
- c.width=1024;c.height=96*signs.length+832
+ c.width=1024;c.height=96*signs.length+1344
  const g=c.getContext('2d')
  g.textAlign='center';g.textBaseline='middle'
  for(const [i,b] of signs.entries()){
@@ -32,6 +33,7 @@ export function signSheet(city){
   b.sign=[1-(y+93)/c.height,1-(y+3)/c.height]
  }
  // The clerk can point out every building on the plan behind the desk.
+ city.vote=printVote(g,signs.length*96,c.height)
  const sheet=c.height-832
  g.save()
  g.translate(512,sheet+288)
@@ -208,7 +210,7 @@ function window(m,x,y,z,w,h,lit,near){
  m.box('stone',lime,x,y-.14,z+.09,w+.39,.16,.28)
  m.box('stone',0xe3c9aa,x,y+h+.05,z+.065,w+.3,.18,.21)
 }
-export function facade(m,b,near){
+export function facade(m,b,near,vote){
  const {w,d,h,floors,seed,use}=b,D=d/2,W=w/2,c=trim(b)
  for(let i=0;i<4;i++){
   const f=m.at(0,0,0,i*PI/2),width=i%2?d:w,z=(i%2?W:D)+.03
@@ -238,6 +240,9 @@ export function facade(m,b,near){
   return
  }
  const z=D+(use?.18:.032)
+ if(!near&&vote&&w>6.32&&(use||seed%5===0)){
+  poster(m.at(-W+1.04,1.05,z+.28),vote)
+ }
  if(!near&&use){
   m.box('oak',c,0,2.83,z+.2,w-.4,.74,.16)
   if(b.sign){

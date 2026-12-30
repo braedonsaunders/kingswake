@@ -7,7 +7,7 @@ import {track} from '../roads.js'
 
 export const deux={
  id:'deux',name:'Deux-Rives',...river,
- text:'Thornweir built a fort to watch the strait. Deux-Rives built a city to sell it supper.',
+ text:'The duck in the top hat is running for mayor. Pick up a ballot at city hall.',
  quays:waterfront(),bridge:footbridge,
  wards:['La Grande-Rue','Vieux-Port','Les Forges','La Côte','Le Marché','Les Fumées','Le Trou','La Gare'],
  squares:[

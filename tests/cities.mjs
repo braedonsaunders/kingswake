@@ -245,3 +245,24 @@ test('the new landings meet the water and leave both bascules clear',()=>{
   assert.equal(siteFloor(p.x,p.z,g.plot.y),g.plot.y)
  }
 })
+
+test('the duck and the hat share one ballot, and the count pays once through either council page',()=>{
+ const w=new World(),p=w.add('poll','Poll')
+ w.w.time=395
+ const visit=(k,node,choice)=>{
+  const b=city.lots.find(l=>l.landmark===k)
+  p.travel={...from(b,0,b.civic.z+1.13,b.y),yaw:-b.a,pitch:0,steps:0}
+  w.action(p,{type:'site',site:city.id,mark:b.desk.id,node,choice})
+  w.w.time++
+ }
+ const gold=p.gold
+ visit('market','first',2)
+ assert.ok(!p.tales.includes('deux-votes'))
+ visit('hall','first',0)
+ visit('market','first',2)
+ visit('market','first',0)
+ visit('hall','returning',1)
+ visit('hall','first',1)
+ assert.equal(p.gold,gold+7)
+ assert.equal(w.w.province.sites.open['deux.mayor'],p.name)
+})

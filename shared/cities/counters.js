@@ -20,7 +20,7 @@ const quay=[
  [37,3,'lamp','La Veilleuse','Garde ta lampe. Keep your lamp. We sell the oil by the night.'],
  [37,5,'sail','La Grande Voile','On coupe dans le vent. We cut sails to the wind. We can’t take it in at the waist.'],
  [37,7,'post','Bureau de poste','Pas d’adresse. No address, just “To the brightest person on the south bank.”'],
- [38,3,'flowers','Les Lilas','Ça sent le printemps. Smells like spring. The mayor sends lilacs every time the park vote comes up.']
+ [38,3,'flowers','Les Lilas','Ça sent le printemps. Smells like spring. The duck sent lilacs to every voter.']
 ]
 const offers={
  store:['Buy a roll of cloth',5,'cloth'],baker:['Buy a loaf',2,'food'],
@@ -57,7 +57,7 @@ export function counter(city,b){
   nodes.thanks={text:'Une facture ! A bill for all the street lamps! Take this signed envelope back to the post office.'}
  }else if(kind==='flowers'){
   choices.push({say:'Read the card',to:'card'})
-  nodes.card={text:'“To the flower stall. Whatever the result, we shall always have the votes of the cabbages.”'}
+  nodes.card={text:'“Merci pour votre vote ! Thank you for your vote. Please return the ribbon. I need it for my hat.”'}
  }
  return {name,title:city.name,nodes}
 }
