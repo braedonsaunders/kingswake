@@ -138,3 +138,29 @@ test('the hidden view records the stage, walls and then glass before entry',()=>
  assert.equal(renderer.late.nextGroup,undefined)
  assert.deepEqual(draw(),['shadow','stage','wall','window','grade'])
 })
+
+test('a new body between hidden passes gets its own task and holds the curtain',async t=>{
+ const jobs=[],scheduler=globalThis.scheduler
+ globalThis.scheduler={yield:()=>new Promise(r=>jobs.push(r))}
+ t.after(()=>{if(scheduler)globalThis.scheduler=scheduler;else delete globalThis.scheduler})
+ const material=new EventTarget(),object={isStageBatch:true,geometry:new EventTarget()}
+ const late={people:true,pending:0},bundle={version:3},lightsNode={getLights:()=>[],setLights(){}}
+ let drawn=0
+ const work={material,object,lightsNode,getBindings(){this._bindings=[]}}
+ const renderer={late,shadowMap:{enabled:true},_currentRenderBundle:bundle,backend:{get:b=>b},
+  _nodes:{},_objects:{get:()=>work},_renderObjectDirect(){drawn++},
+  _getPrecompilationState:()=>({}),_beginPreCompile(){},_finishPreCompile(){}}
+ const eye={}
+ for(const step of landingDraws(renderer,()=>{},eye))assert.equal(step,undefined)
+ const draw=()=>renderer._renderObjectDirect(object,material,null,eye,lightsNode)
+ draw();draw()
+ assert.equal(bundle.version,-1)
+ assert.equal(drawn,0)
+ assert.equal(jobs.length,1)
+ assert.equal(late.pending,1)
+ jobs.shift()()
+ await Promise.resolve()
+ assert.equal(late.pending,0)
+ draw()
+ assert.equal(drawn,1)
+})

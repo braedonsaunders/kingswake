@@ -1,4 +1,4 @@
-import {separate} from '../landing.js'
+import {nextTask,separate} from '../landing.js'
 
 // Replay the first hidden view as three's r188 compileAsync work items.
 // A separate scene compile would miss the stage, both sun views and the
@@ -48,10 +48,22 @@ function defer(renderer,direct,items,eye){
  // The first real frames already run while the people are arriving.
  // Let the stage record first, then the opaque world, then glass and
  // water. Never split a shadow, a recorded bundle or a post pass.
+ const queued=new Set()
  let part=eye?0:2
  const waiting=function(object,material,scene,camera,...args){
   if(part<2&&camera===eye&&!object.isStageBatch&&!this._currentRenderBundle&&(!part||material.transparent))return
   if(hidden.has(object)&&empty(object))return
+  // Streaming can supply real geometry between the survey and the first
+  // submission. Build its graph off the frame, just as for the survey.
+  if(late.people&&!this._currentSourceMaterial){
+   const [lights,,clip,id]=args
+   const work=this._objects.get(object,material,scene,camera,lights,this._currentRenderContext,clip,id)
+   if(fresh(this,work)){
+    if(this._currentRenderBundle)this.backend.get(this._currentRenderBundle).version=-1
+    if(!queued.has(work))buildLater(this,work,queued)
+    return
+   }
+  }
   return direct.call(this,object,material,scene,camera,...args)
  }
  renderer._renderObjectDirect=waiting
@@ -92,6 +104,30 @@ function defer(renderer,direct,items,eye){
  late.background=()=>{delete late.background;idle(next)}
 }
 
+function fresh(renderer,work){
+ return !work._bindings&&!renderer._nodes.nodeBuilderCache?.has(work.initialCacheKey)
+}
+
+async function buildLater(renderer,work,queued){
+ const {late}=renderer,{object,material,lightsNode}=work,geometry=object.geometry
+ const item={material,side:material.side,shadows:renderer.shadowMap.enabled,lightsNode,
+  lights:lightsNode.getLights().slice(),precompilationState:renderer._getPrecompilationState()}
+ const gone=()=>queued.delete(work)
+ material.addEventListener('dispose',gone)
+ geometry.addEventListener('dispose',gone)
+ queued.add(work)
+ late.pending++
+ try{
+  await nextTask()
+  if(queued.has(work)&&object.geometry===geometry)inPass(renderer,item,()=>work.getBindings())
+ }finally{
+  late.pending--
+  queued.delete(work)
+  material.removeEventListener('dispose',gone)
+  geometry.removeEventListener('dispose',gone)
+ }
+}
+
 function* prepare(renderer,item,seen){
  const {object,material,scene,camera,lightsNode,renderContext,clippingContext,passId,group}=item
  let built=false
@@ -101,7 +137,7 @@ function* prepare(renderer,item,seen){
   work.group=group
   // Build the shader now. Otherwise creating the first bind group also
   // uploads every texture the lake samples in this same browser task.
-  built=!work._bindings&&!renderer._nodes.nodeBuilderCache?.has(work.initialCacheKey)
+  built=fresh(renderer,work)
   work.getBindings()
   return work
  })
