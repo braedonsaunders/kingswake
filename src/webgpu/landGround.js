@@ -121,11 +121,21 @@ export function shoreMaterial(pit,roads,sky,tiles){
   soil(3,dug.mul(.6),vec3(.7,.6,.52))
   soil(7,dug.mul(.5),vec3(.85))
   left.subAssign(dug)
+  // Broken stone at the foot of both Sturgeon approaches.
+  const bankOffset=bank.xz.sub(vec2(-1997.4,-13280)).abs()
+  If(bankOffset.x.lessThan(58).and(bankOffset.y.lessThan(23)).and(bank.y.lessThan(6)),()=>{
+   const d=length(vec2(max(0,sub(28.5,bankOffset.x)).mul(1.35),bankOffset.y))
+   const stone=smoothstep(9,13,d).mul(smoothstep(18,21,d).oneMinus()).mul(smoothstep(3,6,bank.y).oneMinus())
+   face(6,grid.mul(.22),landN,stone,vec3(.91,.96,1.04))
+   soil(7,stone.mul(.6),vec3(.7,.76,.81))
+  })
   // The road: packed earth with grass down the middle where only the horse
   // walks, two ruts, and water standing in the ruts where it is low.
   const cart=cartTrack.toVar()
   const way=smoothstep(.16,.8,cart.x.add(mul(.42,mid.r.sub(.5))).add(mul(.3,needles.r.sub(.5)))).mul(uncut).toVar()
-  const off=cart.y.mul(4).toVar()
+  const type=cart.y.mul(255).sub(127).toVar()
+  const gravel=type.greaterThan(0).toVar()
+  const off=sub(5,abs(type).div(25.4)).toVar()
   const rut=float(0).toVar()
   const puddle=float(0).toVar()
   const rimMud=float(0).toVar()
@@ -134,6 +144,11 @@ export function shoreMaterial(pit,roads,sky,tiles){
    const worked=smoothstep(.3,.7,mid.b.mul(.5).add(broad.g.mul(.5))).toVar()
    rut.assign(sub(1,smoothstep(.1,.36,abs(off.sub(.79).add(mul(.14,needles.g.sub(.5)))))).mul(way).mul(mix(.5,1,worked)))
    crown.assign(sub(1,smoothstep(.2,.62,off.add(mul(.5,needles.r.sub(.5))))).mul(step(off,.98)).mul(smoothstep(.36,.6,broad.r.mul(.55).add(mid.g.mul(.45)).add(.12))).mul(way))
+   If(gravel,()=>{
+    crown.assign(0)
+    rut.mulAssign(.33)
+    soil(7,left.mul(way).mul(.96),vec3(1.05,.98,.87))
+   })
    // Shallow basins along each wheel track. A wider damp bank dries last.
    If(off.lessThan(1.45).and(range.lessThan(65)),()=>{
     const phase=mat2(vec2(1.17,.69),vec2(-.76,1.36)).mul(p.xz).toVar()
@@ -145,11 +160,21 @@ export function shoreMaterial(pit,roads,sky,tiles){
     rimMud.assign(smoothstep(-.56,-.08,basin).mul(levelRoad))
     puddle.assign(smoothstep(-.09,.14,basin).mul(levelRoad))
    })
-   soil(4,left.mul(way).mul(sub(1,crown)).mul(.85),vec3(1.08,.9,.69).mul(add(.8,mul(.45,mid.g))))
+   soil(4,left.mul(way).mul(sub(1,crown)).mul(select(gravel,.22,.85)),vec3(1.08,.9,.69).mul(add(.8,mul(.45,mid.g))))
    soil(7,left.mul(way).mul(sub(1,crown)).mul(sub(1,rut)).mul(.3).mul(smoothstep(.4,.6,mid.a)),vec3(.86,.74,.6))
    soil(3,left.mul(rut).mul(.8),vec3(.82,.66,.5))
    soil(0,left.mul(crown),vec3(.82,.98,.5))
    left.mulAssign(sub(1,way))
+  })
+  // The grader leaves the bottom of the ditch about 1.65 m beyond
+  // each wheelway. Only the level hollows keep water after rain.
+  If(off.greaterThan(3).and(off.lessThan(4.7)).and(range.lessThan(68)).and(bank.y.greaterThan(1.5)),()=>{
+   const ditch=abs(off.sub(select(gravel,4.1,3.65)).add(mid.r.sub(.5).mul(.18)))
+   const wet=smoothstep(.08,.4,rutWet).mul(roadNear).mul(uncut).mul(smoothstep(.88,.99,landN.y))
+   const pool=wet.mul(smoothstep(.12,.39,ditch).oneMinus()).mul(smoothstep(.21,.51,mid.g))
+   puddle.assign(max(puddle,pool))
+   rimMud.assign(max(rimMud,wet.mul(smoothstep(.15,.52,ditch).oneMinus())))
+   soil(3,rimMud,vec3(.47,.5,.52))
   })
   const shingle=smoothstep(.4,.56,mid.b.mul(.6).add(mul(.4,needles.r))).mul(sub(1,mul(.94,dune))).toVar()
   soil(6,left.mul(beach).mul(shingle),vec3(.86,.82,.74))

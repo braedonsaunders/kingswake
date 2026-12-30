@@ -1,3 +1,4 @@
+import {bridgeClock} from '../shared/bridgePlan.js'
 import {caveSafeSpot} from '../shared/caves/ground.js'
 import {tickTraffic,traffic,saveTraffic,wayAction} from './wayfarers.js'
 import {tickAir} from './airmail.js'
@@ -116,6 +117,7 @@ export class World{
   this.steamTracks=saved?.steamTracks||{}
   initMarches(this)
   resettle(this,saved)
+  bridgeClock(this.w)
   this.checkThaw=true;checkIce(this)
   initAngling(this)
   initPlaces(this);initJobs(this);initDealers(this,saved)

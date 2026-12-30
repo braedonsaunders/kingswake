@@ -333,3 +333,12 @@ body.veiled #plate,.clean-view #plate{visibility:hidden}
 html.framed,html.framed body{margin:0;height:100%;overflow:hidden;background:#0b1719}
 html.framed iframe{position:fixed;left:0;top:0;border:0;transform-origin:0 0;background:#0b1719}
 img.icon{object-fit:contain}
+
+#graphics-help{margin:0;inset:0;width:100%;height:100%;max-width:none;max-height:none;border:0;padding:0;background:#09151c;color:#f7f2e6;font:17px/1.55 system-ui,sans-serif;overflow:auto;user-select:text}
+#graphics-help main{max-width:42rem;margin:auto;padding:clamp(24px,9vh,100px) 24px}
+#graphics-help h1,#graphics-help h2{font:600 1.8em/1.22 system-ui,sans-serif;text-transform:none;letter-spacing:normal;margin:0 0 .6em}
+#graphics-help h2{font-size:1.15em;margin-top:1.7em}
+#graphics-help ol{padding-left:1.4em}
+#graphics-help li{margin-bottom:.65em}
+#graphics-help button{margin-top:.8em;padding:.65em 1.3em;border-radius:4px;background:#f0d197;color:#101922;font:600 1em system-ui,sans-serif}
+#graphics-help button:focus-visible{outline:2px solid white;outline-offset:4px}

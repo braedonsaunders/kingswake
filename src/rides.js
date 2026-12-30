@@ -58,7 +58,7 @@ function part(mesh,scene,{z,y,pivot,horse,hook,spread,lift},lod){
 }
 async function open(kind,i){
  const run=async()=>(await loader()).loadAsync('/rides/'+kind+names[i])
- const {scene}=await (typeof document==='undefined'?run():enqueue({key:'ride:'+kind+':'+i,priority:PRI.TOWN,afterCurtain:true,track:false,run})),bodies=[]
+ const {scene}=await (typeof document==='undefined'?run():enqueue({key:'ride:'+kind+':'+i,priority:PRI.TOWN,afterCurtain:kind!=='plane'||i!==2,track:false,run})),bodies=[]
  scene.traverse(o=>{
   if(!o.isMesh)return
   const glass=o.material.name==='glass';o.castShadow=!glass;o.receiveShadow=true;o.isGoods=true;o.renderOrder=glass?3:0

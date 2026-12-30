@@ -36,7 +36,7 @@ function materialFor(o,store){
  if(mode===4&&page)kw=complexion(source.userData.uniforms,null,store.row(),page.maps)
  if(mode===0)kw=source.userData.posedCloth(store.row())
  if(mode===2||mode===3)m.vertexColors=true
- if(mode===5&&kw?.key==='fur'){
+ if(mode===5&&source.defines.KW_COAT){
   // Three keys normalMap by format. Bind the packed coat like a portrait
   // so replacing a blank map with a compressed one keeps the warm graph.
   const map=uniformTexture(m.normalMap).onObjectUpdate(({object})=>object.coatNormal)
@@ -60,7 +60,7 @@ export function livingBatches(scene,renderer,book){
  const store=livingStore(renderer),{actors,bones,runs}=store,bits=new Uint32Array(actors.buffer)
  const root=new Group(),batches=new Map(),hidden=[],groups=[],figures=new Map()
  root.name='Posed figures';root.matrixAutoUpdate=false;root.visible=false;scene.add(root)
- let fur
+ const coats=new Map()
  let firstShadow=true,frame=0,written=-1,points=0,indices=0,joints=0,count=0,work=0
  function batch(o){
   const {mode}=o.living,type=modes[mode],m=o.material
@@ -69,14 +69,14 @@ export function livingBatches(scene,renderer,book){
   const key=page?'figure/'+page.maps[0].id+'/'+m.side+'/'+m.userData.uniforms.hairMap.value.id:mode<=1?type:mode<=3?type+(m.kw?.key.endsWith(' goods')?' goods':m.name==='Tool'?' tool':m.id):m.id
   let b=batches.get(key)
   if(!b){
-   const coat=mode===5&&m.kw?.key==='fur'
-   const material=page&&figures.get(m.side)||coat&&fur||materialFor(o,store)
+   const coat=mode===5&&m.defines.KW_COAT&&(m.kw?.key||'plain')
+   const material=page&&figures.get(m.side)||coat&&coats.get(coat)||materialFor(o,store)
    const mesh=new Mesh(store.geometry(),material)
    if(coat){
     // The fur shader reads the material references at draw time. A new
     // species needs its own maps and tint, but the same shader graph.
     mesh.coatNormal=m.normalMap
-    fur=material
+    coats.set(coat,material)
     mesh.onBeforeRender=()=>{
      material.map=m.map
      material.color.copy(m.color)
@@ -242,7 +242,7 @@ export function livingBatches(scene,renderer,book){
   // Only this view goes away. The other batches keep the same buffers.
   for(const key in geometry.attributes)geometry.deleteAttribute(key)
   geometry.setIndex(null);geometry.dispose()
-  if(!b.mesh.portrait&&material!==fur)material.dispose()
+  if(!b.mesh.portrait&&!b.mesh.coatNormal)material.dispose()
  }
  function restore(){
   if(!root.visible)return
@@ -260,7 +260,7 @@ export function livingBatches(scene,renderer,book){
  }
  warm.push(batch({living:{mode:0},material:book.crowdCloth('town')}).mesh)
  warm.push(batch({living:{mode:1,head:book.headSheet()},material:book.crowdCloth('heads')}).mesh)
- for(const kind of ['horse','bear'])warm.push(batch({living:{mode:5},material:book.coatOf(kind)}).mesh)
+ for(const kind of ['horse','bear','beaver'])warm.push(batch({living:{mode:5},material:book.coatOf(kind)}).mesh)
  let sample=book.single('hammer')
  // Zero-index draws build the colour and shadow variants with exactly
  // the targets and lighting that will be used after the curtain lifts.
@@ -305,7 +305,7 @@ export function livingBatches(scene,renderer,book){
   restore()
   for(const b of batches.values())release(b)
   for(const material of figures.values())material.dispose()
-  fur?.dispose()
+  for(const material of coats.values())material.dispose()
   store.dispose()
  }}
 }

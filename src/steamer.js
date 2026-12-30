@@ -1,3 +1,4 @@
+import {wetBoards} from './webgpu/lakeWake.js'
 import {ride} from './webgpu/lakeMotion.js'
 import {uniform} from 'three/tsl'
 import {ghost} from './webgpu/placesShips.js'
@@ -93,7 +94,7 @@ function beamEngine(){
 }
 const LAMPS=[[0,9.4,-11],[-3.2,4.0,-7],[3.2,4.0,-7],[-3.2,4.0,-2.6],[3.2,4.0,-2.6],[-3.2,4.0,5.6],[3.2,4.0,5.6],[-3.2,4.0,10.4],[3.2,4.0,10.4],[0,6.3,13.2],[-1.62,6.6,-7.8,0xff4a30],[1.62,6.6,-7.8,0x48ff9a]]
 function build(palette){
- const own={oak:paint('boards',{map:palette.oak.map}),plain:paint('iron',{roughness:.6}),brass:paint('brass',{roughness:.4}),hemp:paint('line'),lit:paint('window',{window:true})}
+ const own={oak:wetBoards(paint('boards',{map:palette.oak.map})),plain:paint('iron',{roughness:.6}),brass:paint('brass',{roughness:.4}),hemp:paint('line'),lit:paint('window',{window:true})}
  const b=new Mason()
  hull(b)
  cabin(b,0,2.2,5.0,19.5,1.78,2.42,1.5)

@@ -1,3 +1,4 @@
+import {bowStrike,wetBoards} from './webgpu/lakeWake.js'
 import {ride} from './webgpu/lakeMotion.js'
 import {scars,sail} from './webgpu/placesShips.js'
 import * as T from 'three'
@@ -38,7 +39,7 @@ export function yard(){
  if(stores)return stores
  const {palette}=pigments()
  const wood=(name,o)=>skin(new T.MeshStandardMaterial({vertexColors:true,name:'Ship · '+name}),'planks',{unit:[1.8,1.8],...o})
- palette.hull=wood('hull',{tone:[.86,.84,.8],own:.22,bump:1.4})
+ palette.hull=wetBoards(wood('hull',{tone:[.86,.84,.8],own:.22,bump:1.4}))
  palette.deck=wood('deck',{tone:[.6,.545,.45],own:.1,bump:1.1})
  snowOn(palette.deck,false,'deck')
  palette.gilt=new T.MeshStandardMaterial({vertexColors:true,name:'Ship · gilt',color:0xffffff,metalness:.55,roughness:.42})
@@ -47,7 +48,9 @@ export function yard(){
 function scarred(material,hurt,holed,shots){
  const m=material.clone()
  m.defines={...material.defines}
- m.kw={...material.kw,...scars(hurt,holed,shots)}
+ const damage=scars(hurt,holed,shots)
+ m.kw={...material.kw,...damage}
+ if(holed)m.kw.colour=q=>material.kw.colour({...q,colour:damage.colour(q)})
  return m
 }
 
@@ -1175,6 +1178,8 @@ export function model(s,detail=true,lamps){
  const root=new T.Group(),k=lines(s),palette={...yard()},hurt={value:0},shots={value:Array.from({length:10},()=>new T.Vector4(0,0,0,0))},own=[]
  root.name='Ship · '+(s.name||s.hull)
  for(const name of ['hull','deck','oak'])own.push(palette[name]=scarred(palette[name],hurt,name==='hull',shots))
+ const spray={wet:0}
+ wetBoards(palette.deck,spray,k.half)
  snowOn(palette.deck,false,'deck')
  // Candles behind the cabin glass once the light goes.
  const cabin=palette.cabin=glazing({name:'Ship · cabin',color:0x4a5658,emissive:0xff9a45,quarries:[3.3,2.9]})
@@ -1248,6 +1253,8 @@ export function model(s,detail=true,lamps){
     blaze(x*k.B,deck.deck(x*k.B,z*2)+.05,z*k.L,w*(.7+k.B*.09),h*(.7+k.B*.08),{n:7,depth:1,sparks:true,halo:7-i}))))
    if(pyre)pyre.visible=pyre.matrixWorldAutoUpdate=s.fire>0
    const motion=ride(wave,x,z,yaw,k.L,k.B,t)
+   const strike=far<125?bowStrike(wave,x,z,yaw,s.speed,k.L,t):0
+   spray.wet=max(spray.wet*Math.exp(-dt*.72),strike)
    pitch=damp(pitch,motion.pitch+abs(s.speed)*.0012,3.9,dt)
    const calm=s.mascot==='wilson'?.58:1
    roll=damp(roll,s.heel*(.4+.6*calm)+calm*motion.roll*.4+(abs(s.id)%2?1:-1)*(s.steady?.03:.1)*clamp((hurt.value-.55)/.45,0,1),5.6,dt)

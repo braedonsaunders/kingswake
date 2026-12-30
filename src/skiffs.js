@@ -37,7 +37,7 @@ export function makeSkiffs(scene,chart,g,{wave,send}){
    const k=1-exp(-dt*6);a.x+=sin(a.yaw)*v*dt;a.z-=cos(a.yaw)*v*dt;a.x+=(x-a.x)*k;a.z+=(z-a.z)*k;a.yaw+=wrap(s.yaw-a.yaw)*k;a.y=s.y||0
    const work=crewed?max(abs(s.l||0),abs(s.r||0)):0;m.l+=((crewed?s.l||0:0)-m.l)*k;m.r+=((crewed?s.r||0:0)-m.r)*k
    m.rate+=((work>.05?(v>5.9?5.3:3.7):0)-m.rate)*k;m.beat+=m.rate*dt
-   if(v>1&&!g.far)dabble(m,dt,.5)
+   if(work>.15&&!g.far)dabble(m,dt,.5)
   }
   if(m.lx!==undefined&&dt>0){const v=min(8,hypot(m.at.x-m.lx,m.at.z-m.lz)/dt);m.way=(m.way||0)+(v-(m.way||0))*(1-exp(-dt*4));if(m.way>.3&&!mine)g.trails?.pass('b'+id,m.at.x,m.at.z,m.at.yaw,m.way,4.2,1.35)}
   m.lx=m.at.x;m.lz=m.at.z
@@ -52,7 +52,7 @@ export function makeSkiffs(scene,chart,g,{wave,send}){
   if(was===undefined||was===bite||max(abs(m.l),abs(m.r))<.2)return
   m.root.blades.forEach((b,i)=>{
    if(abs(i?m.r:m.l)<.2)return
-   b.getWorldPosition(spot);g.ripple?.(spot.x,spot.z,bite?.42:.26,{wet:bite?.5:.8})
+   b.getWorldPosition(spot);g.ripple?.(spot.x,spot.z,bite?.59:.39,{wet:bite?.5:.8})
   })
   if(bite)g.sound?.emit?.('row',{v:v*(.75+.35*Math.random()),rate:.94+.14*Math.random(),at:{x:m.at.x,y:.3,z:m.at.z}})
   else if(Math.random()<.4)g.sound?.emit?.('creak',{v:v*.3,rate:1.25+.3*Math.random(),at:{x:m.at.x,y:.6,z:m.at.z}})

@@ -21,9 +21,9 @@ try{
  const same=async what=>{
   await wait(500)
   for(let i=0;i<40;i++){
-   const mine=await page.evaluate(()=>({time:kw.w.stamp,land:kw.w.province,stock:kw.p.goods,names:kw.players.map(p=>p.name)})),his=f.state
+   const mine=await page.evaluate(()=>({id:kw.p.id,time:kw.w.stamp,land:kw.w.province,stock:kw.p.goods,names:kw.players.map(p=>p.name)})),his=f.state
    if(mine.time!==his.w.time){await wait(35);continue}
-   assert.deepEqual(mine.land,JSON.parse(JSON.stringify(his.w.province)),what);assert.deepEqual(mine.stock,his.players[0].goods);assert.deepEqual(mine.names.sort(),his.players.map(p=>p.name).sort());return console.log(what,'the same lake')
+   assert.deepEqual(mine.land,JSON.parse(JSON.stringify(his.w.province)),what);assert.deepEqual(mine.stock,his.players.find(p=>p.id===mine.id).goods);assert.deepEqual(mine.names.sort(),his.players.map(p=>p.name).sort());return console.log(what,'the same lake')
   }
   throw Error(what+': never at the same moment')
  }
