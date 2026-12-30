@@ -1,6 +1,7 @@
 import {settleSites} from './settle/index.js'
 import {roadStops} from './sites.js'
 import {placeWorld} from './jobs.js'
+import {wagonDistance} from './roads.js'
 import {trunks} from './trunks.js'
 import {ours} from './clans.js'
 // Loads for whoever has a horse, a cart or a car. Every village on a road has
@@ -35,13 +36,23 @@ export const ends=settleSites.filter(s=>stops.has(s.id)&&(s.settle?.people||[]).
 export const endById=new Map(ends.map(e=>[e.id,e]))
 const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);h^=h>>>15;h=Math.imul(h,2246822519);return (h^h>>>13)>>>0}
 const crow=(a,b)=>hypot(a.x-b.x,a.z-b.z)/1000
-// A day's drive and no more, and never to the far side of the water.
+// Normal road pace in metres per second, allowing for bends in a car.
+const pace={horse:5.46,buggy:7.14,carriage:6.392,car:18}
+function trip(a,b){
+ const d=wagonDistance(a,b)
+ return Number.isFinite(d)?d/1000:crow(a,b)*1.3
+}
+// Keep the old day's range in road kilometres. A bridge is a way across,
+// even when the straight line between the doors goes over open water.
 const known=new Map()
 export function reachable(chart,id){
  let list=known.get(id);if(list)return list
  const a=endById.get(id);if(!a)return []
  list=ends.filter(b=>{
-  const km=crow(a,b);if(b===a||km<1.8||km>13)return false
+  if(b===a||crow(a,b)<1.8)return false
+  const road=wagonDistance(a,b)
+  if(Number.isFinite(road))return road<=16900
+  if(crow(a,b)>13)return false
   let wet=0;const n=40;for(let i=1;i<n;i++)if(chart.height(a.x+(b.x-a.x)*i/n,a.z+(b.z-a.z)*i/n)<0)wet++
   return wet<4
  }).map(b=>b.id)
@@ -56,8 +67,8 @@ export function offerAt(chart,time,p,id,kind='buggy'){
  const seed=id+'.'+floor((time||0)/DAY)+'.'+(p.hauls?.[id]||0)
  const to=endById.get(back?p.hauled.from:near[hash(seed)%near.length]);if(!to)return null
  const k=a.deals[hash(seed+'k')%a.deals.length],n=room(kind,k);if(!n)return null
- const km=crow(a,to)*1.3
- return {from:id,to:to.id,k,n,km:round(km*10)/10,back,pay:round((4+.0052*n*freight[k].weight*km)*(1+regular(p,to.id)))}
+ const km=trip(a,to)
+ return {from:id,to:to.id,k,n,km:round(km*10)/10,seconds:round(km*1000/pace[kind]),back,pay:round((4+.0052*n*freight[k].weight*km)*(1+regular(p,to.id)))}
 }
 // The vehicle that is meant: theirs or a clan friend's, standing by the door.
 export const cartAt=(land,p,e)=>{
