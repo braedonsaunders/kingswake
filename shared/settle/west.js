@@ -2537,31 +2537,57 @@ export default [
  // Chain 3: Missing Choir Books of Sainte-Cecile (cart -> beaver -> cove)
  {id:'stop-choir-cart',size:'stop',kind:'Ditched handcart',on:'road',
   name:'The Broken Choir Cart',x:-13540,z:2335,yaw:.16,r:15,
-  text:'A splintered two-wheeled parish handcart lies tilted in the roadside ditch with a frayed crimson bookmark fluttering from a bent iron tire.',
+  text:'A splintered parish handcart lies tilted in the south ditch with a frayed crimson bookmark fluttering from its bent tire.',
   buildings:[],
   props:[
-   {type:'cart',x:0,z:1,a:.7},
-   {type:'crates',x:-3,z:-1,a:-.3},
-   {type:'sign',x:3,z:2,a:.2}
+   {id:'cart',type:'cart',x:0,z:1,a:.7},
+   {id:'crate',type:'crates',x:-3,z:-1,a:-.3},
+   {id:'seat',type:'bench',x:3,z:2,a:-.4}
   ],
-  paths:[[0,-2,0,22,1.1]],
+  beasts:[{kind:'goat',x:2.6,z:-.8,n:1}],
+  paths:[[0,-2,0,22,1.1],[0,1,3,2,.9],[0,1,2.6,-.8,.9]],
   finds:[
    {id:'choir-cart-clue',x:0,z:1,y:.7,label:'Read the chalked slate tied to the cart shaft',text:'Brother Cyrille’s hurried hand reads: "AXLE SNAPPED HAULING THE LATIN HYMNALS! SOME CREATURE OR RASCAL DRAGGED THE CRATE A MILE AND A HALF SOUTH INTO THE BEAVER MEADOW. FOLLOW THE TORN PSALM PAGES!" A jar of church lamp-oil survived intact.',give:{oil:2,cloth:1}}
+  ],
+  doings:[
+   {id:'spin-wheel',do:'turn',x:0,z:2.0,y:.7,sound:'creak',label:'Spin the bent iron cartwheel',
+    lines:['The warped iron tire clacks twice per turn, knocking dry red ditch-clay off the splintered spokes.'],
+    again:['The axle groans softer on the second spin, and the crimson ribbon streams out straight. Spins counted: {all}.'],
+    flag:'wheel-spun'},
+   {id:'bribe-goat',do:'feed',x:2.4,z:-.2,y:.8,sound:'goat',
+    needs:'wheel-spun',shut:'Inspect the bent parish cartwheel first.',
+    label:'Offer roadside clover to the parish goat',
+    lines:['She spits out a corner of crimson silk, takes the clover off your palm with a sharp bleat, and watches the south bush trail.'],
+    again:['The white nanny chews with dignified calm, plainly innocent of every missing hymnal in the parish.']}
   ]},
 
- {id:'stop-choir-beaver',size:'stop',kind:'Meadow trail clue',on:'bush',
+ {id:'stop-choir-beaver',size:'stop',kind:'Meadow trail clue',on:'bush',wild:true,
   name:'Psalm-Page Beaver Dam',x:-13100,z:4600,yaw:2.54,r:15,
-  text:'Soggy scraps of gilt-edged sheet music cling to peeled alder branches along a mossy creek bank where a wooden shipping crate was dragged through the sedges.',
+  sight:[[0,12,8]],
+  text:'Gilt-edged psalm sheets flutter from peeled alders along a mossy creek where a parish crate was hauled through the sedges.',
   buildings:[],
   props:[
-   {type:'stump',x:0,z:0,a:.4},
-   {type:'woodpile',x:4,z:1,a:-.6},
-   {type:'trap',x:-3,z:2,a:.2},
-   {type:'lantern',x:3,z:-2,a:0}
+   {id:'stump',type:'stump',x:0,z:0,a:.4},
+   {id:'damwood',type:'woodpile',x:4,z:1,a:-.6},
+   {id:'seat',type:'bench',x:-2.6,z:1.8,a:.4},
+   {id:'lamp',type:'lantern',x:3,z:-2,a:0}
   ],
-  paths:[[0,-2,0,8,1.0]],
+  paths:[[0,-2,0,8,1.0],[0,0,-2.6,1.8,.9]],
   finds:[
    {id:'choir-beaver-clue',x:0,z:0,y:.8,label:'Read the cedar shingle wedged in the stump',text:'Written in blunt carpenter’s pencil by a kind fisherman: "FOUND FATHER’S HYMNAL CRATE BEFORE THE BEAVERS ATE ST. AUGUSTINE! ROWED IT DRY NEARLY THREE MILES NORTH-NORTHEAST TO THE LITTLE WOODED ISLAND COVE." Two cedar boat-pegs sit beside it.',give:{peg:4,berries:2}}
+  ],
+  doings:[
+   {id:'dry-psalm',do:'borrow',x:0,z:1.0,y:.8,sound:'page',label:'Smooth a damp psalm sheet on the stump',
+    lines:['You peel a gilt-edged leaf off the alder twigs and weight it flat with a pebble; black square notes shine clear in the sun.'],
+    again:['The ink has dried crisp enough to hum a bar of plainsong right beside the creek. Pages saved here: {all}.'],
+    rain:['You tuck the loose sheet dry beneath the cedar shingle before the drops blur the Latin.'],
+    flag:'psalm-dried'},
+   {id:'hear-beaver',do:'listen',x:-2.6,z:1.8,y:.5,sound:'splash',
+    needs:'psalm-dried',shut:'Rescue a loose psalm sheet off the alders first.',
+    label:'Sit quiet and listen to the beaver creek',
+    lines:['Downstream a broad flat tail slaps the dark pool once, and cool water spills soft over peeled alder sticks.'],
+    again:['A red-winged blackbird drops onto the dam logs and sings three clear notes right over the hush of the creek.'],
+    night:['Only steady water over fresh cedar chips, and a lantern gleam catching gilt paper on the bank.']}
   ]},
 
  {id:'stop-choir-cove',size:'stop',kind:'Sheltered island cache',on:'island',

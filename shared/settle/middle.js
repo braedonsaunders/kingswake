@@ -2694,37 +2694,80 @@ export default [
     again:['You tap a loose cedar rider back into its fork; {feet} panels squared up tight for another season.']}
   ]
  },
- {id:'tamarack-whistle-bench',size:'stop',kind:'Echo bench',on:'bush',name:'Tamarack Whistle Bench',x:3600,z:13100,yaw:0,r:15,
-  text:'A hand-adzed tamarack bench set on a south-central ridge above a quiet timber draw, with a big wooden horn chained to the armrest.',
+ {id:'tamarack-whistle-bench',size:'stop',kind:'Echo bench',on:'bush',wild:true,name:'Tamarack Whistle Bench',x:3600,z:13100,yaw:0,r:15,
+  sight:[[0,12,8]],
+  text:'A hand-adzed tamarack bench set above a quiet south timber draw, with a wooden horn chained to the armrest.',
   props:[
-   {type:'bench',x:0,z:0,a:0},{type:'stump',x:-2,z:1,a:0},{type:'sign',x:2,z:1,a:-.2,text:'BLOW ONCE · WAIT 3 SEC\nHEAR YOURSELF BACK'},
-   {type:'lantern',x:-2,z:-1,a:0}
+   {id:'seat',type:'bench',x:0,z:0,a:0},{id:'boxstump',type:'stump',x:-2,z:1,a:0},
+   {id:'notice',type:'sign',x:2,z:1,a:-.2,text:'BLOW ONCE · WAIT 3 SEC\nHEAR YOURSELF BACK'},
+   {id:'lamp',type:'lantern',x:-2,z:-1,a:0}
   ],
-  paths:[[0,-4,0,6,.9]],
+  paths:[[0,-4,0,6,.9],[0,0,-2,1,.9]],
   finds:[
    {id:'hornbox',x:-2,z:1,y:.7,label:'Open the weatherbox beneath the bench',text:'A notebook tallies echo times in rain, frost, and fog, alongside a spruce-beer bottle, a hand-carved whistle, and two coins for upkeep.',give:{gold:2,sprucebeer:1,gum:1}}
+  ],
+  doings:[
+   {id:'blow-horn',do:'call',x:0,z:1.0,y:.9,sound:'horn',label:'Blow the chained wooden horn',
+    lines:['One low pine-wood note sails out across the draw. Count three quiet heartbeats, and the far ridge hands your own voice cleanly back.'],
+    again:['The echo returns rounder and clearer on the second try, lingering in the hemlocks. Calls timed from this ridge: {all}.'],
+    winter:['Frost tightens the air; your note snaps back half a second faster off the frozen granite wall.'],
+    rain:['Wet spruce needles soften the answer into a warm muffled hum that hangs above the mist.'],
+    flag:'horn-blown'},
+   {id:'rest-echo',do:'sit',x:0,z:0,y:.48,a:0,sound:'echo-wake',
+    needs:'horn-blown',shut:'Try the wooden horn chained to the armrest first.',
+    label:'Sit and let the timber draw settle',
+    lines:['You sit back on the adzed tamarack while the last thin ring fades between the spruce ridges.'],
+    again:['Warm wood, cool pine air, and three clean seconds of silence between every breeze.']}
   ]
  },
 
  // 11 Other Shore & Island Stops
- {id:'sandy-drift-arch',size:'stop',kind:'Pine-root arch',on:'bush',name:'Sandy Drift Arch',x:3450,z:9000,yaw:2.618,r:15,
-  text:'Two bleached red-pine root knees propped into a clean arch across a dry sandy knoll in the south bush, stacked around the base with smooth river cobbles by passing cruisers.',
+ {id:'sandy-drift-arch',size:'stop',kind:'Pine-root arch',on:'bush',wild:true,name:'Sandy Drift Arch',x:3450,z:9000,yaw:2.618,r:15,
+  sight:[[0,12,8]],
+  text:'Two bleached red-pine root knees propped into a clean arch on a sandy knoll, weighted at the base with river cobbles.',
   props:[
-   {type:'woodpile',x:0,z:0,a:.4},{type:'stones',x:-2,z:1,a:.2},{type:'fire',x:2,z:2,a:0},{type:'bench',x:-3,z:-1,a:.5}
+   {id:'arch',type:'woodpile',x:0,z:0,a:.4},{id:'cobbles',type:'stones',x:-2,z:1,a:.2},
+   {id:'hearth',type:'fire',x:2,z:2,a:0},{id:'seat',type:'bench',x:-3,z:-1,a:.5}
   ],
-  paths:[[0,-4,0,6,.9]],
+  paths:[[0,-4,0,6,.9],[0,0,-3,-1,.9],[0,0,2,2,.9]],
   finds:[
    {id:'berrytin',x:-2,z:1,y:.6,label:'Lift the blue enamel tin in the root hollow',text:'Packed dry under the curved roots: a pail of sweet ridge blueberries, two bannocks wrapped in wax paper, and a polished garnet pebble.',give:{berries:3,bannock:2,garnet:1}}
+  ],
+  doings:[
+   {id:'stack-cobble',do:'sign-on',x:-1.4,z:1.2,y:.7,feet:32,sound:'stone',label:'Wedge a river cobble under the pine arch',
+    lines:['You tuck a smooth pale pebble snug against the bleached knee. Cobbles steadying the arch: {feet}.'],
+    again:['Another flat stone locks in without a wobble; the old root knees look good for twenty more winters. Count: {feet}.'],
+    flag:'arch-stacked'},
+   {id:'rest-arch',do:'sit',x:-3,z:-1,y:.48,a:.5,
+    needs:'arch-stacked',shut:'Set one cobble against the bleached pine roots first.',
+    label:'Sit beside the sandy root arch',
+    lines:['Sun-warmed sand and dry pine resin rise off the knoll while the wind combs soft through the jack-pines.'],
+    again:['You rest your shoulders against the rough bench; a cedar waxwing drops onto the arch and tilts its crest.'],
+    night:['Low embers blink orange beneath the pale curved roots while crickets keep slow time in the sand.']}
   ]
  },
- {id:'ice-saw-trestle',size:'stop',kind:'Winter saw trestle',on:'bush',name:'Ice-Saw Trestle',x:5700,z:9000,yaw:0.524,r:15,
-  text:'A heavy timber sawhorse bolted onto a flat granite shelf in the south pine country, racked with a six-foot toothed steel ice-saw hauled up from the winter ponds.',
+ {id:'ice-saw-trestle',size:'stop',kind:'Winter saw trestle',on:'bush',wild:true,name:'Ice-Saw Trestle',x:5700,z:9000,yaw:0.524,r:15,
+  sight:[[0,12,8]],
+  text:'A heavy timber sawhorse bolted to flat granite, racked with a six-foot steel ice-saw hauled up from the winter ponds.',
   props:[
-   {type:'sawhorse',x:0,z:0,a:0},{type:'crates',x:-2,z:-1,a:.3},{type:'barrels',x:3,z:1,a:-.2},{type:'woodpile',x:2,z:-2,a:.5}
+   {id:'trestle',type:'sawhorse',x:0,z:0,a:0},{id:'locker',type:'crates',x:-2,z:-1,a:.3},
+   {id:'greasecask',type:'barrels',x:3,z:1,a:-.2},{id:'blocks',type:'woodpile',x:2,z:-2,a:.5}
   ],
-  paths:[[0,-4,0,6,.9]],
+  paths:[[0,-4,0,6,.9],[0,0,-2,-1,.9]],
   finds:[
    {id:'icegear',x:-2,z:-1,y:.7,label:'Open the winter crew locker',text:'Wrapped in greased flannel against rust sit a sharp iron bar, two wooden wedges, and a tin of stout winter salve for cracked hands.',give:{bar:1,wedge:2,salve:1}}
+  ],
+  doings:[
+   {id:'ring-saw',do:'ring',x:0,z:1.1,y:.9,sound:'metal',label:'Thrum the six-foot ice-saw blade',
+    lines:['A low cold shiver runs the full length of the heavy steel, ringing like a frozen pond settling at dusk.'],
+    again:['The wide toothed blade holds its pitch longer this time, humming straight into the granite shelf. Tests counted: {all}.'],
+    winter:['In frost the steel sings high and clear, eager for twenty-inch blue lake ice.'],
+    flag:'saw-rung'},
+   {id:'oil-teeth',do:'turn',x:-1.2,z:.4,y:.8,sound:'saw',
+    needs:'saw-rung',shut:'Test the steel blade first to hear whether frost has cracked it.',
+    label:'Wipe the saw teeth with tallow rag',
+    lines:['You draw the greased flannel down both rows of wide teeth; dull grey steel brightens clean against the pines.'],
+    again:['Every tooth shines dry and dark with tallow, ready whenever February brings the sleigh crews back.']}
   ]
  },
  {id:'iron-cairn-vane',size:'stop',kind:'Sheet-iron wind vane',on:'bush',name:'Iron Cairn Vane',x:300,z:9000,yaw:0,r:15,
@@ -2767,54 +2810,191 @@ export default [
    {id:'capstantin',x:2,z:2,y:.7,label:'Check the river-driver’s grease cask',text:'Wedged above the tar bucket are a heavy iron peavey spike, four cedar pegs, and a dry tin of pemmican left for the rear-guard sweep boat.',give:{spikes:2,peg:4,pemmican:1}}
   ]
  },
- {id:'lonely-bay-boathook',size:'stop',kind:'Cleft pike-pole',on:'bush',name:'Lonely Bay Boathook',x:-10050,z:9350,yaw:0,r:15,
-  text:'A twelve-foot ash pike-pole jammed upright in a narrow cleft of upland granite like a mast, left far south of the lake with a tarnished brass ring still hung on its iron hook.',
+ {id:'lonely-bay-boathook',size:'stop',kind:'Cleft pike-pole',on:'bush',wild:true,name:'Lonely Bay Boathook',x:-10050,z:9350,yaw:0,r:15,
+  sight:[[0,12,8]],
+  text:'A twelve-foot ash pike-pole jammed upright in a granite cleft like a mast, wearing one tarnished brass ring on its iron hook.',
   props:[
-   {type:'stones',x:0,z:0,a:.2},{type:'flag',x:0,z:-1,a:0},{type:'fire',x:2,z:2,a:0},{type:'woodpile',x:-3,z:1,a:.6}
+   {id:'cleft',type:'stones',x:0,z:0,a:.2},{id:'pikepole',type:'flag',x:0,z:-1,a:0},
+   {id:'hearth',type:'fire',x:2,z:2,a:0},{id:'fuel',type:'woodpile',x:-3,z:1,a:.6},
+   {id:'seat',type:'bench',x:-2.6,z:-1.6,a:.5}
   ],
-  paths:[[0,-4,0,6,.9]],
+  paths:[[0,-4,0,6,.9],[0,0,2,2,.9],[0,0,-2.6,-1.6,.9]],
   finds:[
    {id:'cleftpouch',x:0,z:0,y:.8,label:'Pull the oiled pouch out of the rock cleft',text:'A weathered logbook is mostly pulp, but its brass clasp, three silver coins, and a dry bottle of juniper tonic survived intact.',give:{gold:3,tonic:1,juniper:2}}
+  ],
+  doings:[
+   {id:'ring-hook',do:'ring',x:0,z:.9,y:1.1,sound:'bell',label:'Tap the brass ring on the pike-pole',
+    lines:['A crisp bright bell-note slips off the tarnished hoop and carries over the ridge, miles from any wharf.'],
+    again:['The brass ring spins twice on the iron hook and answers brighter than before. Signals struck here: {all}.'],
+    night:['The high metallic chime cuts clean through the dark spruce like an anchor watch out at sea.'],
+    flag:'ring-tapped'},
+   {id:'warm-cleft',do:'light',x:2,z:2,y:.6,sound:'match',
+    needs:'ring-tapped',shut:'Strike the brass ring on the pike-pole first.',
+    label:'Kindle cedar slivers in the camp ring',
+    lines:['Dry red cedar catches at once and sends a neat curl of camp smoke past the upright ash mast.'],
+    again:['Warm ash still sleeps beneath the cobbles; a fresh twig wakes a tidy cooking flame.']}
   ]
  },
- {id:'channel-skiff-ribs',size:'stop',kind:'Bush skiff ribs',on:'bush',name:'Channel Skiff Ribs',x:-1500,z:9000,yaw:0,r:15,
-  text:'Fourteen steam-bent white-oak skiff ribs laid out in exact order on a sun-warmed granite shelf deep in the south bush, built over a winter for a haul to the French River that never happened.',
+ {id:'channel-skiff-ribs',size:'stop',kind:'Bush skiff ribs',on:'bush',wild:true,name:'Channel Skiff Ribs',x:-1500,z:9000,yaw:0,r:15,
+  sight:[[0,12,8]],
+  text:'Fourteen steam-bent white-oak skiff ribs laid out in exact order on warm upland granite, five miles from the French River.',
   props:[
-   {type:'rowboat',x:0,z:0,a:.4},{type:'sawhorse',x:-3,z:-1,a:.2},{type:'woodpile',x:3,z:-1,a:-.3},{type:'crates',x:2,z:2,a:.1}
+   {id:'ribs',type:'rowboat',x:0,z:0,a:.4},{id:'horse',type:'sawhorse',x:-3,z:-1,a:.2},
+   {id:'oakstack',type:'woodpile',x:3,z:-1,a:-.3},{id:'chest',type:'crates',x:2,z:2,a:.1}
   ],
-  paths:[[0,-4,0,6,.9]],
+  paths:[[0,-4,0,6,.9],[0,0,-3,-1,.9],[0,0,2,2,.9]],
   finds:[
    {id:'boatbuilderbox',x:2,z:2,y:.7,label:'Open the shipwright’s tool box',text:'Dry oak trunnels, a sharp block plane, two tins of boat pitch, and a pencil drawing of a sixteen-foot Nipissing skiff.',give:{peg:5,gum:2,tools:1}}
+  ],
+  people:[
+   {id:'duncan',name:'Duncan Cranshaw',sex:'m',age:54,craft:'boatbuilder',
+    looks:'white-oak curls caught in his grey beard, folded brass rule in his breast pocket, scarred thumbs',temper:'patient',
+    day:[[6,'oakstack','selects oak'],[10,'ribs','checks sheer'],[15,'horse','planes trunnels'],[19,'chest','oils planes']],
+    lines:{
+     hello:[
+      'People ask why I bend skiff ribs five miles uphill from water. Because the straightest white oak in the district grows right on this ledge, and snow hauls easier than green logs.',
+      'Sight down the third rib from the bow. Not a knot, not a check, and sweet as a fiddle back.'
+     ],
+     again:[
+      'Still waiting for good sledding snow to haul her down to the French. No harm in letting white oak cure one extra autumn.',
+      'Run your thumb down the gunwale line. You can feel a fair curve faster than you can measure it.'
+     ],
+     evening:[
+      'Low sun shows every bump a hand plane missed at noon. Best hour to finish a sheer strake.'
+     ],
+     rain:[
+      'A damp afternoon keeps the oak supple while I shave pegs under the spruce boughs.'
+     ],
+     winter:[
+      'Wait for two feet of crusted February snow, lash her on birch skids, and she will glide down to the river like a swan.'
+     ],
+     known:[
+      'Good eye for a clean curve. Care to drive a cedar peg while the glue is warm?'
+     ],
+     trouble:[
+      'Porcupines keep licking the salt off my steam-box staves. Nearly chewed a bevel right out of the sternpost.'
+     ],
+     about:[
+      'Built twenty-seven skiffs between Callander and the French mouth. Every single one still floats dry.'
+     ]
+    }}
+  ],
+  doings:[
+   {id:'sight-ribs',do:'measure',x:0,z:1.5,y:.8,sound:'wood',label:'Sight along the fourteen steam-bent ribs',
+    lines:['Every pale oak curve falls into an unbroken sweep from stem to transom, fair as a drawn line.'],
+    again:['Duncan squints beside you and nods: not a single rib has sprung a hair out of true. Inspections counted: {all}.'],
+    flag:'ribs-sighted'},
+   {id:'drive-trunnel',do:'turn',x:-2.3,z:-.4,y:.8,sound:'hammer',
+    needs:'ribs-sighted',shut:'Sight the curve of the oak ribs first so you know her sheer.',
+    label:'Tap an oak trunnel snug on the horse',
+    lines:['Three crisp mallet blows seat the seasoned oak pin tight in its mortise with a solid wooden ring.'],
+    again:['Clean cedar and oak shavings curl off the bench; the frame stands one peg closer to the French River.']}
   ]
  },
- {id:'granite-bake-oven',size:'stop',kind:'Shanty bake oven',on:'bush',name:'Granite Bake Oven',x:-5950,z:8550,yaw:0,r:15,
-  text:'A low domed clay-and-granite bread oven built by winter timber shanty crews on a dry south granite ridge, its iron door propped ajar with a cedar billet.',
+ {id:'granite-bake-oven',size:'stop',kind:'Shanty bake oven',on:'bush',wild:true,name:'Granite Bake Oven',x:-5950,z:8550,yaw:0,r:15,
+  sight:[[0,12,8]],
+  text:'A low domed clay-and-granite bread oven built by winter shanty crews on a dry south ridge, its iron door propped ajar.',
   props:[
-   {type:'stones',x:0,z:0,a:0},{type:'fire',x:0,z:2,a:0},{type:'woodpile',x:-3,z:0,a:.3},{type:'table',x:3,z:1,a:-.2}
+   {id:'oven',type:'stones',x:0,z:0,a:0},{id:'hearth',type:'fire',x:0,z:2,a:0},
+   {id:'birchwood',type:'woodpile',x:-3,z:0,a:.3},{id:'board',type:'table',x:3,z:1,a:-.2}
   ],
-  paths:[[0,-4,0,6,.9]],
+  paths:[[0,-4,0,6,.9],[0,1,3,1,.9],[0,0,-3,0,.9]],
   finds:[
    {id:'ovencrock',x:3,z:1,y:.8,label:'Check the stoneware crock under the table',text:'Sealed tight with beeswax: a sack of clean grain, two dry oatcakes, a chunk of maple sugar, and a cast-iron bread peel.',give:{grain:2,oatcakes:2,maple:1}}
+  ],
+  people:[
+   {id:'flora',name:'Flora Wetherby',sex:'f',age:51,craft:'camp baker',
+    looks:'flour dusted across her wool sleeves, iron bread peel propped near her boot, merry hazel eyes',temper:'brisk',
+    day:[[5,'hearth','fires maple'],[10,'oven','checks heat'],[15,'board','kneads dough'],[19,'birchwood','stacks kindling']],
+    lines:{
+     hello:[
+      'Stand clear of the mouth till I draw the coals. Dry sugar-maple embers turn that stone dome hot enough to bake forty loaves before supper.',
+      'No thermometer needed out here. Hold your bare wrist inside for five counts: if you pull back on four, the bread goes in.'
+     ],
+     again:[
+      'Smell the birch smoke and toasted crust? Best perfume in the south bush, and half the cruisers follow it two miles off trail.',
+      'The stone hearth is still warm from this morning’s batch if you want to try the iron peel.'
+     ],
+     evening:[
+      'When the last loaves come out brown, I slide a pot of beans in and let the dying granite cook them till dawn.'
+     ],
+     rain:[
+      'Clay dome sheds rain like a turtle shell. Only my apron gets damp running between the table and the door.'
+     ],
+     winter:[
+      'Twenty below and a hot bake oven on a pine ridge makes every teamster on the tote road remember his manners.'
+     ],
+     known:[
+      'You have a clean hand with a fire. Help me dust the board before the next rising.'
+     ],
+     trouble:[
+      'A red fox tried to steal a cooling loaf straight off the cedar table last week and burned his whiskers on the tin.'
+     ],
+     about:[
+      'Baked for three river camps on the French before I claimed this ridge. Good stone never forgets how to hold heat.'
+     ]
+    }}
+  ],
+  doings:[
+   {id:'test-oven',do:'light',x:0,z:1.3,y:.8,sound:'match',label:'Rake maple embers clear of the oven floor',
+    lines:['Glowing hardwood coals spill out onto the hearth apron, leaving the granite dome radiating clean dry baking heat.'],
+    again:['Flora taps the hot clay crown with her knuckle: evenly fired right to the back wall. Batches fired here: {all}.'],
+    winter:['Warm bread-stone heat wraps your cold knuckles the instant the iron door swings wide.'],
+    flag:'oven-warm'},
+   {id:'slide-peel',do:'turn',x:2.3,z:1.1,y:.8,sound:'wood',
+    needs:'oven-warm',shut:'Draw the maple coals off the stone floor first.',
+    label:'Dust the bread peel on the kneading table',
+    lines:['A soft cloud of white flour settles across the iron paddle; the warm granite smell makes you hungry on the spot.'],
+    again:['You slide the dusted peel smooth across the warm stone floor like a shanty baker of ten winters.']}
   ]
  },
- {id:'whitefish-salt-barrel',size:'stop',kind:'Stencilled bush barrel',on:'bush',name:'Whitefish Salt Barrel',x:-2860,z:9850,yaw:0,r:15,
-  text:'A cedar fish cask wedged firmly between two mossy boulders deep in the south bush, stencilled in faded lampblack: "FIRST CATCH OF ’89. NOT FOR THE INSPECTOR."',
+ {id:'whitefish-salt-barrel',size:'stop',kind:'Stencilled bush barrel',on:'bush',wild:true,name:'Whitefish Salt Barrel',x:-2860,z:9850,yaw:0,r:15,
+  sight:[[0,12,8]],
+  text:'A cedar fish cask wedged between two mossy boulders, stencilled in faded lampblack: "FIRST CATCH OF ’89. NOT FOR THE INSPECTOR."',
   props:[
-   {type:'barrels',x:0,z:0,a:.2},{type:'stones',x:-2,z:0,a:.4},{type:'stones',x:2,z:-1,a:-.3},{type:'crates',x:1,z:2,a:.1}
+   {id:'cask',type:'barrels',x:0,z:0,a:.2},{id:'rock-w',type:'stones',x:-2,z:0,a:.4},
+   {id:'rock-e',type:'stones',x:2,z:-1,a:-.3},{id:'box',type:'crates',x:1,z:2,a:.1},
+   {id:'seat',type:'bench',x:-2.6,z:2.2,a:.5}
   ],
-  paths:[[0,-4,0,6,.9]],
+  paths:[[0,-4,0,6,.9],[0,0,-2.6,2.2,.9]],
   finds:[
    {id:'falsehead',x:0,z:0,y:.8,label:'Tap out the barrel’s false head',text:'No fish left after all these seasons, only a stoneware bottle of contraband spirits, two tins of spiced fish chowder, and five silver dollars.',give:{spirit:1,chowder:2,gold:5}}
+  ],
+  doings:[
+   {id:'knock-cask',do:'knock',x:0,z:1.1,y:.8,answer:1,sound:'wood',label:'Rap the stencilled cedar staves',
+    lines:['The top half rings drum-hollow, the bottom half thuds flat. Something loose inside shifts and knocks once back against the wood.'],
+    again:['Definitely a false head three inches above the chimes. Travellers who checked the smuggling cask: {all}.'],
+    flag:'cask-rapped'},
+   {id:'snug-hoop',do:'turn',x:1.1,z:1.4,y:.7,sound:'metal',
+    needs:'cask-rapped',shut:'Sound the cedar staves first to hear where the false head sits.',
+    label:'Tap the loose iron hoop back tight',
+    lines:['Two sharp blows seat the rusted band snug around the salt-cured cedar so the rain stays out of the secret compartment.'],
+    again:['The old cask sits tight as a cellar keg between the mossy boulders, keeping its joke dry.']}
   ]
  },
- {id:'lantern-perch-point',size:'stop',kind:'Ridge beacon pole',on:'bush',name:'Lantern-Perch Point',x:7050,z:9700,yaw:2.094,r:15,
-  text:'A tall peeled spruce spar guyed to three iron eye-bolts on a dark highland rock, rigged with a creaking pulley rope and an iron storm-lantern basket above the south pines.',
+ {id:'lantern-perch-point',size:'stop',kind:'Ridge beacon pole',on:'bush',wild:true,name:'Lantern-Perch Point',x:7050,z:9700,yaw:2.094,r:15,
+  sight:[[0,12,8]],
+  text:'A tall peeled spruce spar guyed to highland rock, rigged with a creaking pulley rope and an iron storm-lantern basket.',
   props:[
-   {type:'lantern',x:0,z:0,a:0},{type:'flag',x:0,z:-1,a:0},{type:'crates',x:2,z:1,a:.3},{type:'woodpile',x:-2,z:1,a:-.2}
+   {id:'beacon',type:'lantern',x:0,z:0,a:0},{id:'spar',type:'flag',x:0,z:-1,a:0},
+   {id:'oilchest',type:'crates',x:2,z:1,a:.3},{id:'fuel',type:'woodpile',x:-2,z:1,a:-.2}
   ],
-  paths:[[0,-4,0,6,.9]],
+  paths:[[0,-4,0,6,.9],[0,0,2,1,.9]],
   finds:[
    {id:'pulleybox',x:2,z:1,y:.7,label:'Unlock the tender’s oil chest',text:'Stocked for a week of autumn fog: two full cans of lamp oil, a spare hurricane wick, a bottle of warming nightdrops, and three coins left by passing cruisers.',give:{oil:2,nightdrops:1,gold:3}}
+  ],
+  doings:[
+   {id:'hoist-beacon',do:'turn',x:0,z:1.0,y:1.0,sound:'rope',label:'Haul the storm-lantern pulley line',
+    lines:['The ash block squeaks overhead as the iron basket climbs clear above the spruce crown and swings gently in the highland wind.'],
+    again:['The hemp halyard runs cleaner on the greased sheave; you belay it firm on the granite eye-bolt. Hoists made here: {all}.'],
+    rain:['Wet hemp bites tight in your palms as the iron basket rises above the dripping boughs.'],
+    flag:'beacon-hoisted'},
+   {id:'light-beacon',do:'light',x:1.1,z:.6,y:.9,sound:'lantern',
+    needs:'beacon-hoisted',shut:'Haul the pulley rope first so the storm-lantern basket hangs clear.',
+    label:'Strike a match to the hurricane wick',
+    lines:['Warm golden light blooms inside the thick storm glass, throwing tall spruce shadows across the bare rock.'],
+    again:['The trimmed wick catches clean without a flicker, steady enough to mark the ridge through fog.'],
+    night:['A clean yellow eye lifts above the black highland pines, visible for miles across the south bush.']}
   ]
  }
 ]
