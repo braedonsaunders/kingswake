@@ -36,3 +36,25 @@ test('the schedule cannot hide or release somebody mid reply',()=>{
  assert.ok(!crowd.people.has(q))
  crowd.dispose()
 })
+
+test('a walker stops for a greeting and follows the corner after it',()=>{
+ const crowd=makeThrong(new Scene()),q=crowd.add({as:'docker'})
+ q.put(0,0,-2,0,'walk')
+ q.talk={place:'deux',activity:'walk',seed:13}
+ crowd.closePeople.push(q)
+ const g={clock:1,p:{},towns:{throng:crowd}}
+ makePeople(g).offer({x:0,y:0,z:0,yaw:0}).go()
+ for(const [x,z] of [[1,-2],[1,-3]]){
+  q.pauseAt.elapsed=.2
+  q.put(x,0,z,0,'walk')
+  assert.equal(q.x,0)
+  assert.equal(q.clip,'chat')
+ }
+ q.reply=0
+ q.pauseAt.elapsed=.2
+ q.put(1,0,-3,0,'walk')
+ assert.ok(q.x>0&&q.x<1)
+ assert.equal(q.z,-2)
+ assert.equal(q.clip,'walk')
+ crowd.dispose()
+})

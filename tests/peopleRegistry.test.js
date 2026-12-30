@@ -101,3 +101,33 @@ test('town and ship prompts only ask the registry for people',()=>{
  }
  for(const name of ['shipCompany','portsCitizens','holdFolk','bustle'])assert.doesNotMatch(file(name),/Greet  ·|crowdVoice|function hello\(/)
 })
+test('day and evening shifts keep the same local voice across three answers',()=>{
+ const takes=[...peopleScript()],books=new Map()
+ for(const {role,text} of takes)if(role!=='crew'){
+  if(!books.has(role))books.set(role,new Set())
+  books.get(role).add(text)
+ }
+ for(const town of ['deux','government','glasshouse','bellows']){
+  assert.ok(books.get(town).size>=25)
+  for(const job of ['docker','shopper','drunk','couple','theatre','police','news','porter','child']){
+   const fr=town==='deux'?'fr-':''
+   assert.ok(books.get(fr+job).size>=12)
+   for(const [seed,kind] of [[1,'sailor'],[2,'maid']]){
+    const {g,api,words}=fixture()
+    const person={kind,shown:true,x:0,y:0,z:-2.5,talk:{place:town,activity:job,kind,seed}}
+    g.towns={throng:{closePeople:[person]}}
+    for(const when of [510,1200,1690]){
+     g.w.time=when
+     api.offer(here).go()
+    }
+    assert.equal(new Set(words.map(q=>q.voice)).size,1)
+    assert.equal(new Set(words.map(q=>q.text)).size,3)
+    for(const [i,w] of words.entries()){
+     assert.ok(books.get(fr+[job,'again','tired'][i]).has(w.text))
+     assert.equal(w.voice.startsWith('qc-'),!!fr)
+     assert.ok(takes.some(t=>w.text===t.text&&w.voice===t.voice))
+    }
+   }
+  }
+ }
+})
