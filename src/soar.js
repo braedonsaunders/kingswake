@@ -1,3 +1,4 @@
+import {destination,response} from './approach.js'
 import {easternLimit} from '../shared/mattawa.js'
 import {seeMonth,dateOn} from './seasonView.js'
 import {months,calendar} from '../shared/season.js'
@@ -21,7 +22,7 @@ export function makeSoar(g,h){
  const said=document.createElement('div');said.id='month-preview';document.body.append(said)
 const godly=document.createElement('div');godly.id='god-mode';godly.textContent='God mode is on';godly.hidden=true;document.body.append(godly)
  const canvas=root.firstChild,at=root.children[1],keys=root.lastChild,ctx=canvas.getContext('2d'),v=new Vector3()
- let on=false,body=null,kept=null,keptSwimmer=null,from='',quick=1,names=true,busy=false,vx=0,vy=0,vz=0,marks=null,asked=0,reported=0,down=null
+ let approach=null,on=false,body=null,kept=null,keptSwimmer=null,from='',quick=1,names=true,busy=false,vx=0,vy=0,vz=0,marks=null,asked=0,reported=0,down=null
  const chart=()=>h.ocean().chart,bare=s=>s.replace(/^The /,'')
  const floor=(x,z)=>{const c=chart(),t=townAt(c,x,z);return max(0,t?.reserved(x,z)?t.ground(x,z):c.height(x,z))}
  function list(){
@@ -55,7 +56,7 @@ const godly=document.createElement('div');godly.id='god-mode';godly.textContent=
    root.hidden=false;document.body.classList.add('soaring');h.sound('gust')
   }finally{busy=false}
  }
- function leave(){on=false;down=null;keptSwimmer=null;g.reveal=false;g.walker=null;root.hidden=true;document.body.classList.remove('soaring')}
+ function leave(){approach=null;on=false;down=null;keptSwimmer=null;g.reveal=false;g.walker=null;root.hidden=true;document.body.classList.remove('soaring')}
  async function stop(){
   if(!on||busy)return
   busy=true
@@ -71,6 +72,7 @@ const godly=document.createElement('div');godly.id='god-mode';godly.textContent=
  const ask=()=>h.send('soar',{op:'land',x:body.x,z:body.z,yaw:body.yaw})
  const land=()=>{
   if(!on||down)return
+  approach={x:body.x,z:body.z}
   down={at:performance.now(),n:1,waitingTile:false};vx=vy=vz=0;h.sound('gust')
   const c=chart()
   if(c.hasAt&&!c.hasAt(body.x,body.z,200)){
@@ -82,6 +84,7 @@ const godly=document.createElement('div');godly.id='god-mode';godly.textContent=
  // Straight there, and looking at it.
  function go(p){
   if(p.landX!==undefined)p={...p,x:p.landX,z:p.landZ}
+  approach=null
   chart().prefetchNear?.(p.x,p.z,3600)
   const high=p.place&&p.r?clamp(p.r*.55,60,900):p.landX!==undefined?70:46,yaw=body.yaw,back=high*1.9,y=floor(p.x,p.z)
   Object.assign(body,{x:p.x-sin(yaw)*back,z:p.z+cos(yaw)*back,y:y+high,pitch:-.42});vx=vy=vz=0
@@ -98,11 +101,17 @@ const godly=document.createElement('div');godly.id='god-mode';godly.textContent=
   // The ground goes by at the same rate from any height.
   const pace=(9+above*.62)*quick*(input.run?4.5:1)
   const up=(held('Space')||input.jump?1:0)-(held('KeyC')||held('ControlLeft')||held('KeyX')||input.dive?1:0),n=max(1,hypot(input.fwd,input.right,up))
-  const k=1-exp(-dt*5.5),w=[pace*(input.fwd*s*cp+input.right*c)/n,pace*(input.fwd*sp+up)/n,pace*(input.right*s-input.fwd*c*cp)/n]
+  const k=1-exp(-dt*response),w=[pace*(input.fwd*s*cp+input.right*c)/n,pace*(input.fwd*sp+up)/n,pace*(input.right*s-input.fwd*c*cp)/n]
   vx+=(w[0]-vx)*k;vy+=(w[1]-vy)*k;vz+=(w[2]-vz)*k
   body.z=clamp(body.z+vz*dt,-20500,20500);body.x=clamp(body.x+vx*dt,-47000,easternLimit(body.z,47000))
-  chart().prefetchNear?.(body.x,body.z,3600)
   const low=max((chart().still(body.x,body.z)??0)-.8,floor(body.x,body.z)-(floor(body.x,body.z)>.05?.9:.2));body.y=clamp(body.y+vy*dt,low,3600);if(body.y===low&&vy<0)vy=0
+  const target=destination(body,vx,vy,vz,w,dt,floor)
+  if(target){
+   target.z=clamp(target.z,-20500,20500)
+   target.x=clamp(target.x,-47000,easternLimit(target.z,47000))
+   chart().prefetchNear?.(target.x,target.z,1400)
+  }else if(above<240)chart().prefetchNear?.(body.x,body.z,3600)
+  approach=target
   if(g.clock-reported>=.095){reported=g.clock;h.send('soar',{op:'view',x:body.x,z:body.z})}
  }
  function press(k){
@@ -189,5 +198,5 @@ const godly=document.createElement('div');godly.id='god-mode';godly.textContent=
   const s=(pad.down(5)?1:0)-(pad.down(4)?1:0);if(s)quick=clamp(quick*exp(s*dt*1.6),.08,12)
   if(pad.hit(1))land();if(pad.hit('book'))return g.inventory.open();if(pad.hit('map'))h.book();if(pad.hit(3))names=!names;if(pad.hit(9))h.pause()
  }
- return {start,stop,hear,ending,choices,refused,land,go,step,press,trigger,wheel,draw,hands,leave,get on(){return on},get body(){return body}}
+ return {start,stop,hear,ending,choices,refused,land,go,step,press,trigger,wheel,draw,hands,leave,get approach(){return approach},get on(){return on},get body(){return body}}
 }
