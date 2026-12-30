@@ -6,7 +6,7 @@ import {siteById,markAt} from '../shared/sites.js'
 import {siteAction} from '../server/places.js'
 import {moving} from '../src/wonders/motion.js'
 import {doingAction,tickDoing} from '../server/doing.js'
-import {knockFirst,crossLine} from '../server/wonders.js'
+import {listenForEcho,knockFirst,crossLine} from '../server/wonders.js'
 
 function visit(t,custom,doings=[],opts={}){
  const s=planPlace({id:'test-wonder',x:400,z:60,yaw:.3,size:'stop',props:[{type:'sign',custom,x:0,z:0}],doings,...opts})
@@ -204,4 +204,24 @@ test('A tow follows the stern, then lies at the landing',t=>{
  crossLine(world,p,()=>{})
  assert.equal(s.drift(w.time+55,w).x,s.x)
  assert.notEqual(s.drift(w.time+190,w).x,s.x)
+})
+
+test('A bystander hears the words after one full day without having to shout',t=>{
+ const {s,world,events,guest}=visit(t,null,[{id:'east',do:'shout',words:'Hold the ferry!',x:1,z:1}])
+ const first=guest(1,'east'),next=guest(2,'east')
+ siteAction(world,first,{site:s.id,mark:'do.east',words:'uninvited words'})
+ assert.deepEqual(world.w.province.sites.state[s.id+'.echo'],[{id:'do.east',at:520}])
+ events.length=0
+ world.w.time+=2399
+ listenForEcho(world,next,s)
+ assert.equal(events.length,0)
+ world.w.time++
+ listenForEcho(world,next,s)
+ assert.equal(events[0].line,'Hold the ferry!')
+ assert.equal(events[0].only,next.id)
+ world.w.time+=10
+ listenForEcho(world,next,s)
+ assert.equal(events.length,1)
+ listenForEcho(world,first,s)
+ assert.equal(events.length,2)
 })

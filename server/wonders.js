@@ -32,6 +32,27 @@ function tie(world,p,s,m){
  p.doing={k:'sit',x:p.travel.x,y:p.travel.y+.45,z:p.travel.z,yaw:p.travel.yaw,track:{site:s.id,mark:m.id,start:w.time,until,berth,skiff}}
 }
 
+// Only mark IDs and lake times go into the book. A visitor cannot put
+// their own text in another traveller's ear, even through an old save.
+function calls(s,w){
+ const history=w.province.sites.state[s.id+'.echo']
+ return Array.isArray(history)?history.filter(c=>w.time-c.at<4800):[]
+}
+function words(s,c){
+ const d=s.marks.find(o=>o.id===c?.id)?.doing
+ return d?.do==='shout'&&typeof d.words==='string'?d.words:null
+}
+export function listenForEcho(world,p,s){
+ const {w}=world,key='listen.'+s.id+'.'+p.id
+ if(world.cool.get(key)>w.time)return
+ const heard=p.wonders?.[s.id+'.heard']??-1
+ const call=calls(s,w).find(c=>c.at>heard&&w.time-c.at>=2400&&words(s,c))
+ if(!call||!s.calls.some(m=>reachMark(p.travel,s,m,14,w.time,w)))return
+ ;(p.wonders??={})[s.id+'.heard']=call.at
+ world.cool.set(key,w.time+5)
+ world.emit({type:'site',only:p.id,id:p.id,site:s.id,mark:call.id,line:words(s,call),sound:'gust'})
+}
+
 const sounds={ring:'bell-ship',bribe:'coin',donate:'chest',ride:'creak',listen:'page',dance:'step-wood',row:'plunge',tow:'rope',feed:'food','sign-on':'page',light:'sizzle',play:'note'}
 export function knockFirst(world,p,s){
  const key='knock.'+s.id
@@ -81,11 +102,11 @@ export function doWonder(world,p,s,m,{say,fail,tell}){
  const n=own[key]=(own[key]||0)+1,all=state[key]=(state[key]||0)+1
  const lines=(d.winter&&calendar(w).season==='Winter'&&d.winter)||(d.rain&&weatherAt(w.time,s.x,s.z).rain>.1&&d.rain)||(d.night&&isNight(w.time)&&d.night)||(n>1&&d.again)||d.lines
  let line=Array.isArray(lines)?lines[((d.shared?all:n)-1)%lines.length]:lines
- if(d.words){
-  const day=Math.floor((w.time+620)/2400),k=s.id+'.echo',last=state[k]
-  if(last?.day!==day)state[k]={day,old:last?.day===day-1?last.words:null}
-  line=state[k].old||line
-  state[k].words=d.words
+ if(d.do==='shout'&&typeof d.words==='string'){
+  const history=calls(s,w),last=history.findLast(c=>w.time-c.at>=2400&&words(s,c))
+  if(last)line=words(s,last)
+  state[s.id+'.echo']=[...history.slice(-31),{at:w.time,id:m.id}]
+  say({call:d.words})
  }
  if(d.order){
   const k=s.id+'.tune'

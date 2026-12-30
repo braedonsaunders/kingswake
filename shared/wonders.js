@@ -225,6 +225,10 @@ export function planWonders(s){
   const mark={id:'do.'+d.id,doing:d,x:d.x,z:d.z,label:d.label,reach:d.reach||2.4,
    at:()=>({x:d.x,z:d.z,y:wonderHeight(s,d)}),when:(_book,_night,w)=>available(d,s,w)}
   s.marks.push(mark)
+  if(d.do==='shout'&&typeof d.words==='string'){
+   mark.label=d.label||'Shout “'+d.words+'”'
+   ;(s.calls??=[]).push(mark)
+  }
   if(d.first)s.knocker=mark
  }
  if(s.settle.on==='water')waterPlan(s)

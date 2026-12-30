@@ -1,4 +1,4 @@
-import {waterStop,doWonder,knockFirst,crossLine} from './wonders.js'
+import {listenForEcho,waterStop,doWonder,knockFirst,crossLine} from './wonders.js'
 import {beside} from './together.js'
 import {absent} from '../shared/citizens.js'
 import {give as credit,pay as debit,reward as award} from './goods.js'
@@ -103,6 +103,7 @@ export function tickPlaces(world){
   if(p.travel&&!p.flight)overhear(world,p,q)
   const site=waterStop(q,world.w)||siteAt(q.x,q.z,p.travel?0:70,!p.travel)
   tickCurios(world,p);tickAdmirer(world,p)
+  if(site?.calls&&p.travel&&!p.flight)listenForEcho(world,p,site)
   if(site?.knocker&&p.travel&&!p.flight)knockFirst(world,p,site)
   if(site?.way){if(p.travel&&!p.flight&&!p.ways.includes(site.id)&&(site.drift||Math.hypot(site.x-q.x,site.z-q.z)<site.r+4)){p.ways.push(site.id);tell(world,p);world.emit({type:'way',only:p.id,id:site.id})}continue}
   if(site?.small){if(p.travel&&!p.flight&&Math.hypot(site.x-q.x,site.z-q.z)<13&&!p.odd.includes(site.id))for(const o of [p,...beside(world,p,45)])if(o.travel&&!o.flight)foundOdd(world,o,site,tell);continue}

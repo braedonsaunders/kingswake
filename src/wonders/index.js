@@ -77,7 +77,8 @@ export function wonderLife(kit,life){
    if(!me&&hypot(at.x-q.x,at.z-q.z)>16)return
    if(d.do==='play'&&d.note!=null)g.sound?.emit('note0',{at,tune:true,rate:2**(d.note/12)})
    if(me&&d.do==='sit')g.odd.sit({...at,top:at.y,yaw:PI-(d.a||0)-s.yaw})
-   if(e.line)g.places.say(s.name,e.line,{time:4,now:true})
+   if(e.call&&!me)g.places.say(s.name,e.call,{time:3,now:true})
+   if(e.line&&(d.do!=='shout'||me))g.places.say(s.name,e.line,{time:4,now:true})
    for(let i=0;i<e.answer;i++)echo.push({at,t:g.clock+.58+i*.26})
   }
  }

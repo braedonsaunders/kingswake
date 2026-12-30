@@ -57,3 +57,7 @@ doings:[{id:'board',lines:['“Keep your thumb there.”','“You may take your 
 * `lending-raft` has a seat at the front for `board`. Row alongside, board to borrow, then step off to cast off. The skiff keeps the raft still for up to a minute. Use `again` for a returning reader.
 * `sleeper` has `board` at the stern and `tow` at the bow. Take the oars to tow. Bring him back to (0,0) to hear `finish`. He stays at home for three minutes before drifting off again. Set the landing as waypoint zero.
 * Other doings move with the prop. Give them a `reach` of about 4 to 5 m for a rower. The waterline is `level:0`. Keep props and marks clear of every other place on the whole loop.
+
+## The Slow Echo
+
+Give each possible shout its own place to stand a few steps apart. Each is a fixed choice, for example `{id:'ferry',do:'shout',words:'Hold the ferry!',x:3,z:0,lines:'The water goes on running.'}`. Omit the label for a prompt quoting the exact words. Others hear the call. One full lake day later the gorge gives it back to anyone within 14 m of a shouting place. No action needed. It keeps the last 32 calls for a day after they fall due. No typed words are accepted.
