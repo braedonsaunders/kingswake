@@ -31,6 +31,7 @@ export function lakeMaterial(u,quality,cast){
  const {banks,ripples,calm,bankMask,bankUV,canalUV,canal,impacts,impactCount,trailMap,trailNear,trailFar,trailCount,quay,roofs,pierBasis,lanterns,harbourFade,canvas,spar,cloth,rigCount}=inputs(u,'banks ripples calm bankMask bankUV canalUV canal impacts impactCount trailMap trailNear trailFar trailCount quay roofs pierBasis lanterns harbourFade canvas spar cloth rigCount')
  const {visibility,storm,lightDir,air,rain,day,turbulence,aloft,radiance,submerged,iceLevel}=inputs(u,'visibility storm lightDir air rain day turbulence aloft radiance submerged iceLevel')
  const {river,seaPower,mirrorMap,mirrorProject,foamMap,chutes,bankBound}=inputs(u,'river seaPower mirrorMap mirrorProject foamMap chutes bankBound')
+ const openness=varyingProperty('float')
  const long=swell(u),short=windWaves(u),frothMap=texture(frothTile())
  const inRiver=smoothstep(.48,.81,calm),heightAt=varyingProperty('float'),surf=varyingProperty('vec2'),bottom=varyingProperty('vec2')
  const {iceBelow,iceStill}=iceField(u)
@@ -127,7 +128,7 @@ export function lakeMaterial(u,quality,cast){
   const shift=short.displace(p,r,w,inRiver)
   const {h,slope,tip}=w
   if(current){
-   heightAt.assign(w.gain);bottom.assign(soundings)
+   heightAt.assign(w.gain);bottom.assign(soundings);openness.assign(w.open)
    surf.assign(vec2(w.spill,w.tilt).mul(inRiver.oneMinus()))
    If(w.run.greaterThan(0),()=>{slope.subAssign(bankSlope(p).mul(w.tilt))})
   }
@@ -154,9 +155,9 @@ export function lakeMaterial(u,quality,cast){
     h.subAssign(a.mul(sin(phase)))
     slope.addAssign(mul(7,a).mul(cos(phase)).mul(bankSlope(p)))
    })
-   w.h.assign(mix(w.h,h,inRiver))
-   w.slope.assign(mix(w.slope,slope,inRiver))
-   w.tip.assign(mix(w.tip,tip,inRiver))
+   w.h.assign(mix(w.h,h.mul(w.open),inRiver))
+   w.slope.assign(mix(w.slope,slope.mul(w.open),inRiver))
+   w.tip.assign(mix(w.tip,tip.mul(w.open),inRiver))
   })
   const obstruction=foot(p).toVar()
   if(current)race.assign(obstruction)
@@ -406,7 +407,7 @@ export function lakeMaterial(u,quality,cast){
   const slope=slopeHeight.xy.add(chop.slope).toVar()
   const blur=chop.rough.add(rain.mul(.17)).saturate().toVar()
   If(inRiver.greaterThan(0),()=>{
-   slope.addAssign(capillary(p,rough).mul(inRiver,frozen.oneMinus()))
+   slope.addAssign(capillary(p,rough).mul(inRiver,openness.sqrt(),frozen.oneMinus()))
   })
   const ripple=ripples.sample(uv.mul(1.375).add(time.mul(vec2(11/256,21/256)))).rg.sub(.5).toVar()
   if(!detailed){
@@ -584,7 +585,7 @@ export function lakeMaterial(u,quality,cast){
    const line=turbulence.sample(rows.mul(vec2(3/256,46/256)).sub(vec2(time.mul(3/256),0))).r
    const cluster=smoothstep(.26,.71,gust.r.add(line.sub(.5).mul(.51)))
    const patch=mix(1,smoothstep(.29,.72,gust.r.add(gust.b.sub(.5).mul(.26))).mul(1.52),smoothstep(65,245,range))
-   const wash=chop.foam.mul(1.32).add(breaker.mul(.71)).mul(line.mul(.74).add(.68))
+   const wash=chop.foam.mul(1.32,openness).add(breaker.mul(.71)).mul(line.mul(.74).add(.68))
    // A bow wave breaks like any other crest. Use its coverage in the
    // same bubbles instead of drawing a second wash over the whole wake.
    const wake=churn.add(bow.x.mul(.78)).mul(cells.r.mul(.52).add(.82),frozen.oneMinus())

@@ -1,6 +1,7 @@
 // Metres east and south of the survey origin. All shader coordinates smaller
 // than a metre are relative to the eye. Phases cross grid and UTM boundaries
 // in double precision on the CPU, including when the wind changes heading.
+import {shelter} from './webgpu/lakeShelter.js'
 import {lakeMotion} from './webgpu/lakeMotion.js'
 import {swellAt} from '../shared/ice.js'
 import * as T from 'three/webgpu'
@@ -277,7 +278,7 @@ export function waveTrain(chart,quality,u,fft){
   train:{value:waves.map(w=>w.q)},wind:{value:wind},energy:{value:1},
   ripples:{value:capillaries()},gustDrift:{value:new T.Vector2()},pattern:{value:origin},driftUV:{value:travel}
  })
- const lake=fft&&lakeMotion(chart,quality,u,fft)
+ const lake=fft&&lakeMotion(chart,quality,u,fft),lee=fft&&shelter(chart,u)
  if(lake)u.river={value:waves.map(w=>w.q)}
  let cx=0,cz=0,heading=0,time,localWindX=0,localWindZ=0,exposure=1
  function update(dt,camera,t,helm,energy,world=t){
@@ -313,6 +314,7 @@ export function waveTrain(chart,quality,u,fft){
    q.set(kx,kz,phase%tau,w.height*energy)
   }
   lake?.update(camera,t,world)
+  lee?.update(x,z,wind)
   time=t;cx=x;cz=z
  }
  function wave(x,z,t=time){
@@ -339,6 +341,7 @@ export function waveTrain(chart,quality,u,fft){
    }
   }
   if(river<1)y=lerp(lake.sample(x,z,t,shore),y,river)
+  if(lee)y*=lee.sample(x,z,r)
   const swell=Math.max(0,(swellAt(chart,x,z)-.06)/.94)
   return y*swell-.13*(1-swell)
  }
