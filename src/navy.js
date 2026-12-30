@@ -36,7 +36,7 @@ import {approach,pinCourse,plotting,depthAt,heading,mapTools} from './navyChart.
 import {makeMarines} from './marines.js'
 import {shipWorkshop} from './cabinUse.js'
 import {inRoom} from '../shared/cabins.js'
-import {helmOf,shipmates,aboard,whereabouts,apart} from '../shared/crewmates.js'
+import {helmOf,shipmates,canTakeHelm,whereabouts,apart} from '../shared/crewmates.js'
 import {boarding,chartInfo,chartUI,guestUI,guide,helmLine,helmUI,hudUI,wheelUI,stationUI,yardUI,changed,pinTabs,invoice,launch} from './navyUI.js'
 import {lead,sight,targetAt,showPins} from './navySight.js'
 import {bankFor,gunsight} from './navyGuns.js'
@@ -95,7 +95,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  const friends=()=>g.p.mate?[]:g.players.filter(o=>o.id!==g.p.id&&!o.mate&&whereabouts(o)).map(o=>({id:o.id,name:o.name,ship:o.ship.name}))
  function notMine(op){
   if(!wheelwork.has(op)||mine()||op==='trim'&&ship().stations?.trim===g.p.id)return false
-  if(clock>told){told=clock+2.5;const at=helmOf(g.players,ship()),o=g.players.find(p=>p.id===at);note((o&&aboard(o)?o.name+' has the helm':'Nobody has the helm')+'  ·  '+(pad.on?'Ask for it on the wheel':ownsRail(g.p)?'Shift K asks for it':'K asks for it'))}
+  if(clock>told){told=clock+2.5;const at=helmOf(g.players,ship()),o=g.players.find(p=>p.id===at);note((o&&canTakeHelm(o)?o.name+' has the helm':'Nobody has the helm')+'  ·  '+(pad.on?'Ask for it on the wheel':ownsRail(g.p)?'Shift K asks for it':'K asks for it'))}
   return true
  }
  const sound=(key,amount=.85)=>g.sound?.play(key,amount)
@@ -1225,7 +1225,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  // Who is aboard, who is steering, and the one key that changes it.
  function crewLine(s){
   const crew=shipmates(g,s);if(!crew.length)return ''
-  const at=helmOf(g.players,s),me=at===g.p.id,ask=s.asked&&s.asked!==g.p.id&&me&&crew.find(o=>o.id===s.asked),hand=crew.find(aboard),away=crew.filter(o=>!aboard(o))
+  const at=helmOf(g.players,s),me=at===g.p.id,ask=me&&crew.find(o=>o.id===s.asked&&canTakeHelm(o)),hand=crew.find(canTakeHelm)
   if(at==null)return ''
   const role=dutyOf(s,me?hand?.id:g.p.id)
   let job=duties[role]?.[0]
@@ -1235,7 +1235,8 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   }
   if(role==='bail')job+=' · '+Math.ceil(s.flood||0)+' to pump'
   if(role==='mend')job+=s.repair?' · '+Math.ceil(s.repair/2)+' s':me?'':pad.on?' · D-pad right':' · R'
-  return helmLine({me,job,anchor:ownsRail(g.p),at:name(at),free:!me&&!crew.some(o=>o.id===at&&aboard(o)),ask:ask&&ask.name,asked:s.asked===g.p.id&&!me,hand:hand?.name,away:away.map(o=>o.name+' is ashore  ·  '+apart(range(s,whereabouts(o))))})
+  const away=crew.filter(o=>!canTakeHelm(o)).map(o=>o.soar?o.name+' is flying':o.name+' is ashore  ·  '+apart(range(s,whereabouts(o))))
+  return helmLine({me,job,anchor:ownsRail(g.p),at:name(at),free:!me&&!crew.some(o=>o.id===at&&canTakeHelm(o)),ask:ask&&ask.name,asked:s.asked===g.p.id&&!me,hand:hand?.name,away})
  }
  // She only ever says one thing, and she is usually right.
  let hushed=0,felt=0,stuck=false
