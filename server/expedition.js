@@ -46,9 +46,29 @@ import {clearSpot} from '../shared/unstuck.js'
 
 const atlasFull=(chart,e)=>chart.map.get(Math.floor(e.x/16)+Math.floor(e.z/16)*16384)?.length>440
 const hinted=new WeakMap()
+// Fill a row across the pier before putting anybody behind another person.
+function pierSpace(world,p,town,at){
+ const free=q=>{
+  for(const o of world.active.values())if(o!==p&&o.travel&&Math.abs(o.travel.y-at.y)<1.8&&distance(o.travel,q)<1.1)return false
+  return true
+ }
+ if(free(at))return at
+ for(const row of [0,-1,1,2,-2,-3,-4,-5,-6,-7,-8,-9,-10,-11,-12]){
+  for(const side of [0,1,-1,2,-2]){
+   const q=town.world(side*1.2,town.tip-3.5+row*1.2)
+   if(free(q)&&!town.blocked(q.x,q.z)&&Math.abs(town.ground(q.x,q.z)-at.y)<.15&&
+    !town.npc.some(n=>distance(n,q)<1))return {...at,...q}
+  }
+ }
+ return at
+}
 // There is one map, and it is the lake. Somebody who is neither at sea, in a
 // yard nor on their feet is put ashore where their ship lies.
-export function ashore(world,p){
+export function ashore(world,p,joining=false){
+ if(joining&&p.travel&&!p.travel.swim&&p.first?.s===0&&p.district==='west'){
+  const town=townAt(world.atlas,p.travel.x,p.travel.z)
+  if(town&&Math.abs(p.travel.y-town.spawn.y)<.15&&distance(p.travel,town.spawn)<3)p.travel=pierSpace(world,p,town,p.travel)
+ }
  if(p.travel||p.atYard||p.ship?.active||p.flight)return false
  if(!fleet.portOf(world,p.ship.port))fleet.pullUp(world,p.ship,fleet.portOf(world,'west'))
  expedition(world,p,{op:'land'});return !!p.travel
@@ -118,7 +138,11 @@ export function expedition(world,p,a){
    if(!port||a.port&&a.port!==s.port)return notify('First sail to that port')
    const back=p.yardFrom;delete p.yardFrom
    if(back&&back.port===s.port&&(!back.aboard||back.rev===s.rev)){const {port:_p,rev:_r,...saved}=back;point=saved}
-   else point=port.own?planks(port):district(chart.source,port).spawn
+   else if(port.own)point=planks(port)
+   else{
+    const town=district(chart.source,port)
+    point=pierSpace(world,p,town,town.spawn)
+   }
   }
   if(!p.first&&!s.active&&s.port==='west'&&!(s.total>40))p.first={s:0}
   p.travel={pitch:0,...point,steps:0}
