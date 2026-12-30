@@ -60,14 +60,30 @@ let wet=0,frame=0
 const ground=new T.Color()
 // The first midnight on the lake is full. The sun and moon cross the
 // sky each lake day, but the lit fraction follows the synodic month.
-export function moonPhase(time){
- return .5+.5*Math.cos(2*Math.PI*(time-1780)/(29.53059*lakeDay))
+const lunarAngle=time=>2*Math.PI*(time-1780)/(29.53059*lakeDay)
+export const moonPhase=time=>.5+.5*Math.cos(lunarAngle(time))
+
+// Follow the lake's compressed solar path. The tangent points along the
+// daily sweep, so the waning moon rises later and the waxing moon earlier.
+export function moonOrbit(moon,sun,time){
+ const {x,y,z}=sun,a=lunarAngle(time),h=Math.max(.0001,Math.hypot(x,z))
+ const rise=-Math.sin(2*Math.PI*(time-580)/lakeDay)
+ moon.set(-z-x*y*rise/h,h*rise,x-z*y*rise/h)
+ moon.setLength(1).multiplyScalar(Math.sin(a)).addScaledVector(sun,-Math.cos(a))
+ return moon
+}
+
+export function lightBearing(light,sun,moon,t){
+ // Pass overhead while the two lights exchange places. Opposite rays
+ // otherwise cancel at half light and the shadow flips in a single step.
+ light.copy(moon).lerp(sun,t)
+ light.y=Math.max(.2,light.y+2*t*(1-t))
+ return light.normalize()
 }
 
 // The sky resets its colours and light powers just before daylight.
 // Keep the light seen on a wave in step with the one falling on a pier.
-function nightSky(u){
- if(!u.moonDir||!u.drift||!u.keyLight||!u.fillLight||u.submerged.value)return
+export function nightSky(u){
  const night=1-T.MathUtils.smoothstep(u.day.value,0,.46)
  if(!night)return
  const up=T.MathUtils.smoothstep(u.moonDir.value.y,0,.52)
@@ -82,7 +98,6 @@ function nightSky(u){
 }
 // Called once a frame by the world that is about to be drawn.
 export function daylight(u,dt,time,{albedo=0x6d6a4c,indoor,sun=1,sky=1,tint}={}){
- nightSky(u)
  frame=(frame+1)%64
  const {x,y,z}=u.lightDir.value,day=u.day.value,r=u.radiance.value,under=u.submerged.value
  const rain=u.rain?.value||0

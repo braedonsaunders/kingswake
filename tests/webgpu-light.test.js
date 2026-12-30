@@ -306,6 +306,7 @@ test('The first midnight is full and moonlight fades to starlight half a cycle l
    lightDir:{value:new T.Vector3(0,1,0)},moonDir:{value:new T.Vector3(0,1,0)},
    keyLight:new T.DirectionalLight(),fillLight:new T.HemisphereLight()}
   for(const name of ['zenith','horizon','air','radiance'])u[name]={value:new T.Color(1,1,1)}
+  gpu.nightSky(u)
   gpu.daylight(u,0,time)
   return [u.keyLight.intensity,u.fillLight.intensity,gpu.lightData[4]]
  }
@@ -314,4 +315,23 @@ test('The first midnight is full and moonlight fades to starlight half a cycle l
  assert.ok(dark[1]>0&&dark[1]<full[1])
  assert.ok(full[0]>1&&Math.abs(full[0]-full[2])<1e-6)
  assert.deepEqual(sky(1780+month*.5,1),[1,1,1])
+})
+
+test('The lunar disc and the key agree through an opposition at twilight',()=>{
+ const sun=new T.Vector3(.3,-.7,.5).normalize(),moon=new T.Vector3()
+ for(let i=0;i<60;i++){
+  const time=1780+i*1200
+  gpu.moonOrbit(moon,sun,time)
+  assert.ok(Math.abs(moon.length()-1)<1e-7)
+  assert.ok(Math.abs((1-moon.dot(sun))*.5-gpu.moonPhase(time))<1e-7)
+ }
+ sun.set(1,0,0)
+ moon.copy(sun).negate()
+ const prev=new T.Vector3(),light=new T.Vector3()
+ for(let i=0;i<=100;i++){
+  gpu.lightBearing(light,sun,moon,i/100)
+  if(i)assert.ok(light.distanceTo(prev)<.05)
+  assert.ok(light.y>0)
+  prev.copy(light)
+ }
 })

@@ -246,7 +246,7 @@ function grade(t,bloom,meter,levels,u,low,portrait){
  // Keep a flame and the bright wood around it warm. Only the dim end
  // of the curve gets the blue shift and the extra stop of adaptation.
  const warm=smoothstep(.05,.23,c.r.sub(c.b))
- const shade=u.day.oneMinus().mul(smoothstep(.035,.34,luma(c)).oneMinus(),warm.mul(.74).oneMinus()).toVar()
+ const shade=u.day.oneMinus().mul(u.outside,smoothstep(.035,.34,luma(c)).oneMinus(),warm.mul(.74).oneMinus()).toVar()
  const gain=sample(meter,vec2(.5)).r
  c.mulAssign(mix(min(gain,1.2),gain,u.day.add(shade)).mul(1.06))
  const lum=luma(c).toVar(),tint=mix(vec3(.93,.99,1.10),vec3(1.03,1,.965),smoothstep(.012,.42,lum))
@@ -268,7 +268,7 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
  const {renderer}=gpu,graph=frameGraph(gpu),low=quality==='low',levels=low?3:6
  // The grade writes sRGB itself.
  renderer.outputColorSpace=T.LinearSRGBColorSpace
- const u={spray:uniform(new T.Vector3()),lens:uniform(new T.Vector4(0,0,0,0)),viewTo:uniform(new T.Matrix3()),lightDir:uniform(new T.Vector3()),air:uniform(new T.Color()),
+ const u={outside:uniform(1),spray:uniform(new T.Vector3()),lens:uniform(new T.Vector4(0,0,0,0)),viewTo:uniform(new T.Matrix3()),lightDir:uniform(new T.Vector3()),air:uniform(new T.Color()),
   clearDay:uniform(0),visibility:uniform(0),frame:uniform(0),day:uniform(1),dusk:uniform(0),under:uniform(0),owl:uniform(0),dt:uniform(.016),fresh:uniform(1)}
  for(const k of ['clip','inverse','handClip','handInverse','jitter'])u[k]=uniform(new T.Vector2())
  const air=weather.turbulence?.value?airUniforms(u,weather):null
@@ -405,6 +405,7 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
    weather.echoFrom.value.multiplyMatrices(clipWas,scratch.makeTranslation(gone.x,gone.y,gone.z))
    weather.echoReady.value=u.fresh.value?0:1
   }
+  u.outside.value=weather.sheltered?.value?0:1
   if(weather.sprayEye)u.spray.value.copy(weather.sprayEye.value)
   const focus=develop.lens
   if(!low&&focus?.k>0)u.lens.value.set(focus.from,focus.to,size.y*.0135*focus.k,focus.k)
