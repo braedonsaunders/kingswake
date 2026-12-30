@@ -75,7 +75,8 @@ export function makeSites(scene,chart,g,quality,renderer){
   entry.root.removeFromParent();live.delete(s)
  }
  const state=()=>g.w?.province?.sites||{found:{},open:{},state:{}}
- function update(dt,camera){
+ const update=(dt,camera)=>landing(dt,camera,false).next().value
+ function* landing(dt,camera,slice=true){
   const {x,z}=camera.position,start=performance.now()
   clock.value=g.clock%3600
   beacons(dt,camera.position)
@@ -125,6 +126,7 @@ export function makeSites(scene,chart,g,quality,renderer){
      if(stage)entry.outside=s.drift?movingParts(stage,[entry.far]):batch(entry.far)
     }
     entry.job=raise(s,entry,builders[name])
+    if(slice)yield
    }
    if(s.drift){
     entry.root.position.set(here.x,s.y,here.z)
@@ -136,7 +138,10 @@ export function makeSites(scene,chart,g,quality,renderer){
    const nearR=s.settle?s.r+75:72
    if(entry.job)entry.outside?.show(true)
    if(entry.far&&entry.job&&d>nearR)continue
-   while(entry.job&&(first&&d<500||performance.now()-start<1.6))if(entry.job.next().done)entry.job=null
+   while(entry.job&&(first&&d<500||performance.now()-start<1.6)){
+    if(entry.job.next().done)entry.job=null
+    if(slice)yield
+   }
    if(entry.job)continue
    if(entry.far){
     entry.far.visible=d>nearR
@@ -211,5 +216,5 @@ export function makeSites(scene,chart,g,quality,renderer){
   out.push(...near.sort((a,b)=>a.off-b.off).slice(0,3))
   return out
  }
- return {update,at,event,rooms,palette,live,pick,root:s=>live.get(s)?.root}
+ return {update,landing,at,event,rooms,palette,live,pick,root:s=>live.get(s)?.root}
 }
