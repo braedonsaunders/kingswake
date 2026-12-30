@@ -38,7 +38,7 @@ export function company(root,s,k,deck,detail,wheel){
   p.kind=kind;p.look=outfit(kind,()=>hash(++n+i*11,s.id))
   p.index=i
   dressForDeck(p,false,foe)
-  if(i===2||i===5)p.bones.chest.add(tool('scarf'))
+  if(i===2||i===5)p.bones.chest.add(p.scarf=tool('scarf'))
   if(!crewCast)setCast(p.group,false)
   root.add(p.group)
   p.act=errand(p.group);p.path={};p.actor={id:i+1,tool:'hands'}
@@ -165,6 +165,14 @@ export function company(root,s,k,deck,detail,wheel){
    p.actor.act=q.job==='nap'?'sleep':null
    p.update(t,q.walk,0,false,p.actor,t,null,p.path)
    if(far<40&&p.wet!==q.wet)dressForDeck(p,q.wet,foe)
+   // The head already casts the cap's shadow. Tiny fittings should
+   // not cost another set of shadow draws for a whole harbour.
+   const hat=p.cap?.children[0]
+   if(hat){
+    hat.visible=hat.matrixWorldAutoUpdate=far<40
+    hat.userData.casts=hat.castShadow=false
+   }
+   if(p.scarf)p.scarf.visible=p.scarf.matrixWorldAutoUpdate=far<40
    work(p,q,t+i*2.3,far)
    const glance=smoothstep(sin(t*.71+2.7*i),.86,.995)
    if(q.job!=='pipe'&&q.job!=='nap'&&glance){
@@ -289,7 +297,7 @@ function tool(name){
    }
   }
   const model=b.finish({...pigments().palette,mist:smoke})
-  for(const m of model.children)m.geometry.userData.shared=true
+  for(const m of model.children){m.geometry.userData.shared=true;m.castShadow=false}
   tools.set(name,model)
  }
  return tools.get(name).clone()
@@ -317,6 +325,7 @@ function crouch(b,drop){
   b['thigh'+e].rotation.x+=k;b['calf'+e].rotation.x-=2*k;b['foot'+e].rotation.x+=k
  }
 }
+const noShadow=m=>{if(m.isMesh)m.userData.casts=m.castShadow=false}
 function work(p,q,t,far){
  const {bones:b,group:g}=p,job=q.job,near=far<40
  const show=near?job:''
@@ -357,6 +366,9 @@ function work(p,q,t,far){
   }else if(show==='caulk'){
    p.gear=carry(b,'mallet','hand-1',0,-.08,0,-1.2);p.other=carry(b,'iron','hand1',0,-.1,0,-pi/2)
   }else if(carried[show])p.gear=carry(b,...carried[show])
+  if(show!=='cards'&&show!=='cask'){
+   p.gear?.traverse(noShadow);p.other?.traverse(noShadow)
+  }
  }
  const grip=(s,x,y,z,dx,dy,dz)=>{
   p.hold(s,palm.set(x,y,z),along.set(dx,dy,dz));p.grasp(s,1)
