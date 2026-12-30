@@ -44,13 +44,13 @@ function quartz(m,x,y,z,i,down=false){
 // The rock has split through the chambers of a straight shell.
 // Two missing sections, a broken lip and loose stem discs beside it.
 function shell(m){
- const b=m.at(-.18,-.004,-.04,-.61)
+ const b=m.at(-.095,-.003,.084,-.61)
  // The same rock carries both the cast and its broken septa. Let
  // the tips run back through the floor instead of outlining a cone.
  const at=(j,k)=>{
-  const t=j/21,a=k*Math.PI/12,w=.021+.12*t
-  const y=.019*Math.sin(a)+.003*Math.sin(j*2.7+a*2)-.014*(1-t)
-  return [1.31*t-.68+w*.33*Math.sin(a),y,w*Math.cos(a)+.015*Math.sin(j*.27)]
+  const t=j/21,a=k*Math.PI/12,w=.035+.161*t
+  const y=.027*Math.sin(a)+.002*Math.sin(j*2.7+a*2)-.008*(1-t)
+  return [1.48*t-.74+w*.45*Math.sin(a),y,w*Math.cos(a)+.015*Math.sin(j*.27)]
  }
  for(let j=0;j<21;j++){
   if(j===6||j===16)continue
@@ -59,7 +59,7 @@ function shell(m){
    const a=at(j,k),c=at(j,k+1),d=at(j+1,k+1),e=at(j+1,k)
    b.face('cast',0x514e49,a,e,d,c)
    if(k===0||k>10)continue
-   b.tube('rubble',0x595551,[a,c],.005+.002*hash(j),5)
+   b.tube('rubble',0x595551,[a,c],.007+.002*hash(j),6)
   }
  }
  for(let i=0;i<10;i++){
@@ -203,7 +203,7 @@ export function chambers(scene,chart,lamp){
  }
  return eye=>{
   light.copy(lamp.value);light.w*=.29
-  dim.copy(light);dim.w*=.71
+  dim.copy(light);dim.w*=.39
   if(version===chart.version&&Math.abs(x0-eye.x)+Math.abs(y0-eye.y)+Math.abs(z0-eye.z)<3)return
   x0=eye.x;y0=eye.y;z0=eye.z;version=chart.version
   const wanted=new Set()
