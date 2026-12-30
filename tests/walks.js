@@ -8,7 +8,9 @@ import {loadAtlas} from '../server/atlas.js'
 import {sites,siteById,markAt,reachMark,siteBlocked} from '../shared/sites.js'
 import {walkable} from '../shared/lakeside.js'
 export const parts=8
-export const share=k=>sites.filter((_,i)=>i%parts===k-1)
+// Places that drift on the open lake have no shore to walk from: they are reached
+// by boat, and tests/wonders.test.js boards them.
+export const share=k=>sites.filter(s=>!s.drift).filter((_,i)=>i%parts===k-1)
 export function walks(k){
  const atlas=loadAtlas(),w=new World(null,()=>{}),v=w.w.province,D=.5
  function flood(s,open){

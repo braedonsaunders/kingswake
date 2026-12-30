@@ -89,8 +89,8 @@ export default [
  },
  {
   id:'the-magistrate',size:'stop',kind:'Disputed road',on:'road',
-  name:'The Magistrate',x:40588,z:-1355,yaw:.32,r:28,
-  text:'A timber bar stands across the east road with a brass county seal nailed to it. A grey goose sits on the deed box, and court is in session.',
+  name:'The Magistrate',x:40574,z:-1351,yaw:.32,r:28,
+  text:'A timber bar stands across an old loop of the east road with a brass county seal nailed to it. Every wagon goes round by the new road. A grey goose sits on the deed box, and court is in session.',
   sight:[[0,24,10],[0,-24,10]],
   buildings:[
    {id:'booth',type:'leanto',x:-12,z:-1.5,a:1.57,name:'Clerk’s Shelter',paint:0x5c5346,seed:51,open:true}
