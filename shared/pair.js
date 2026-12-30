@@ -4,8 +4,116 @@
 import {siteById,markAt} from './sites.js'
 import {available} from './wonders.js'
 
-const {hypot,ceil,max,min,sin,atan2,floor,PI}=Math
+const {hypot,ceil,max,min,sin,cos,atan2,floor,PI}=Math
 export const MAX_PAIR_WAIT=10
+
+// Shared geometry and smooth extrapolation for the High Trestle pump handcar.
+// Both riders, any third spectator, and the solo resident share the exact same
+// car position, wheel spin, walking-beam rock, and brake state.
+export const TRESTLE_Z0=2.5
+export const TRESTLE_LEN=60
+export const TRESTLE_RISE=2.6
+export const TRESTLE_RAIL_Y=.62
+export const TRESTLE_DECK_H=.66
+export const HANDCAR_SPAN=1.02
+export const HANDCAR_GRADE=-.78
+export const HANDCAR_PITCH=atan2(TRESTLE_RISE,TRESTLE_LEN)
+
+export function handcarPos(car,time){
+ if(!car){
+  return {
+   u:0,v:0,p:0,beam:0,brake:0,sync:0,peak:0,active:false,
+   z:TRESTLE_Z0,railY:TRESTLE_RAIL_Y,deckY:TRESTLE_RAIL_Y+TRESTLE_DECK_H,
+   pitch:HANDCAR_PITCH,wheelAngle:0
+  }
+ }
+ const dt=min(.25,max(0,(time??car.at??0)-(car.at??time??0)))
+ let v=car.v||0
+ const brake=car.b?1:0
+ if(dt>0){
+  let a=HANDCAR_GRADE-v*.16
+  if(brake){
+   const dec=8.5*dt
+   if(Math.abs(v)<=dec){v=0;a=0}
+   else v-=Math.sign(v)*dec
+  }
+  v=max(-8.5,min(11.5,v+a*dt))
+ }
+ const u0=car.u||0
+ const u=min(1,max(0,u0+((car.v||0)+v)*.5*dt/TRESTLE_LEN))
+ if((u<=0&&v<0)||(u>=1&&v>0))v=0
+ // Smooth walking-beam angle: tracks server phase p plus subtle crank roll when coasting.
+ const p=(car.p||0)+(car.b?0:v*dt*.35)
+ const beam=sin(p)*.46
+ const dist=u*TRESTLE_LEN
+ const railY=TRESTLE_RAIL_Y+u*TRESTLE_RISE
+ return {
+  u,v,p,beam,brake,sync:car.sync||0,peak:car.peak?1:0,
+  active:!!(car.pair||car.solo),
+  z:TRESTLE_Z0+dist,
+  railY,
+  deckY:railY+TRESTLE_DECK_H,
+  pitch:HANDCAR_PITCH,
+  wheelAngle:dist/.34
+ }
+}
+
+// Site-local rider stand position on the moving handcar deck.
+// Role 0 stands at the stern facing +z (forward down the trestle and across at role 1).
+// Role 1 stands at the bow facing -z (opposite role 0 across the walking beam).
+export function handcarRiderLocal(car,time,role=0){
+ const c=handcarPos(car,time)
+ const side=role?1:-1
+ const dz=side*HANDCAR_SPAN
+ const yOff=dz*sin(HANDCAR_PITCH)
+ return {
+  x:0,
+  y:c.deckY+yOff,
+  z:c.z+dz*cos(HANDCAR_PITCH),
+  localYaw:role?PI:0,
+  beam:c.beam,
+  brake:c.brake,
+  u:c.u,
+  v:c.v,
+  sync:c.sync,
+  peak:c.peak
+ }
+}
+
+// Shared geometry and smooth interpolation for the Fallen Pine crosscut saw.
+// Role 0 stands at x = -SAW_SPAN facing +x; Role 1 stands at x = +SAW_SPAN facing -x.
+export const SAW_SPAN=1.32
+export const SAW_STROKE=.20
+
+export function sawPos(st,time){
+ if(!st){
+  return {c:0,x:0,sync:0,split:0,active:false,handleY:1.21}
+ }
+ const dt=min(.35,max(0,(time??st.at??0)-(st.at??time??0)))
+ const k=1-Math.exp(-dt*12)
+ const x0=st.px??st.x??0,tx=st.x??0
+ const x=x0+(tx-x0)*k
+ const c=min(1,max(0,st.c||0))
+ return {
+  c,x,sync:st.sync||0,split:st.split?1:0,
+  active:!!(st.pair||st.solo),
+  handleY:1.21-c*.82
+ }
+}
+
+export function sawRiderLocal(st,time,role=0){
+ const p=sawPos(st,time)
+ return {
+  x:(role?SAW_SPAN:-SAW_SPAN)+p.x*.5,
+  y:0,
+  z:0,
+  sawX:p.x,
+  cut:p.c,
+  handleY:p.handleY,
+  split:p.split,
+  sync:p.sync
+ }
+}
 
 // Shared trajectory for Cecil Armitage's tin washtub in a solo Regatta heat.
 // Starts abreast of the rower, pulls slightly ahead for the first third, then

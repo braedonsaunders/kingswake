@@ -8,5 +8,5 @@ const read=name=>{
  return data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength)
 }
 export function loadAtlas(){
- return loaded??=decodeAtlas(read('shore.bin'),decodeCountry(read('land.bin')))
+ return loaded??=decodeAtlas(read('shore.bin'),decodeCountry(read('land.bin'),null,read('narrows.bin')))
 }

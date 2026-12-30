@@ -12,6 +12,10 @@ import {reels,churn,candles} from './shorework.js'
 import {barberStump,choirShell,pikeNotchPost,oxCollarPost,snowGaugeMast,shoalBeaconLens,railAnvilForge,shingleHorse,sleighRunners,whirlpoolKeg} from './weakStops.js'
 import {boiler,cedarPipe} from './steam.js'
 import {quittingWatchRock,gooseWatchGlass,portageStiltRack,leaningTableRock,ironRungOutcrop,copperWashBoiler} from './plainProps.js'
+import {rootCellar,mapleArchKettle,bushCiderPress,eelWeirCreel,blueberryBarrenLedge} from './plainPropsB.js'
+import {wagerBiscuitTin,echoMegaphoneSeat,heronShelfBench,tinCanMilepost,tincanPointBench} from './plainPropsC.js'
+import {scarecrowBallotTin,surveyChainStakes,pikeCurioTable,warmGraniteShelf,cedarPointBench} from './plainPropsD.js'
+import {ferryFarePost,afterYouPost,hermitsSlateWell,porchTeaBench,watchmanSpyglassTripod,oxCiderBarrel} from './plainPropsE.js'
 import {handcar,pikeVane,reefBell,mudhen} from './ironwork.js'
 import {apple,woodland} from './woodland.js'
 import {goose} from './goose.js'
@@ -23,12 +27,16 @@ import {bright} from './bright.js'
 import {light} from './light.js'
 import {grand} from './grand.js'
 import {pickerel} from './pickerel.js'
+import {highTrestle} from './trestle.js'
+import {fallenPineSaw} from './pineSaw.js'
 import {registerProp} from '../settle/registry.js'
 import {doors,oddThings,wonderHeight,inDays} from '../../shared/wonders.js'
 import {gatePosition} from '../../shared/swing.js'
 import {from} from '../../shared/plan.js'
 import {markAt,toWorld} from '../../shared/sites.js'
 import {cecilTubPos} from '../../shared/pair.js'
+import {weatherAt} from '../../shared/skies.js'
+import {fogPower} from '../../shared/fog.js'
 
 const {PI,hypot}=Math
 const lacquer=[0x9d3426,0x22595b,0xb97a32,0x415879,0x51653b,0x714356,0xe4d4b4]
@@ -480,11 +488,15 @@ const models={
  'ox-collar-post':oxCollarPost,'snow-gauge-mast':snowGaugeMast,'shoal-beacon-lens':shoalBeaconLens,
  'rail-anvil-forge':railAnvilForge,'south-shingle-horse':shingleHorse,'sleigh-runners':sleighRunners,
  'whirlpool-keg':whirlpoolKeg,'quitting-watch-rock':quittingWatchRock,'portage-stilt-rack':portageStiltRack,'leaning-table-rock':leaningTableRock,'iron-rung-outcrop':ironRungOutcrop,'copper-wash-boiler':copperWashBoiler,
+ 'root-cellar':rootCellar,'maple-arch-kettle':mapleArchKettle,'bush-cider-press':bushCiderPress,'eel-weir-creel':eelWeirCreel,'blueberry-barren-ledge':blueberryBarrenLedge,
+ 'wager-biscuit-tin':wagerBiscuitTin,'echo-megaphone-seat':echoMegaphoneSeat,'heron-shelf-bench':heronShelfBench,'tin-can-milepost':tinCanMilepost,'tincan-point-bench':tincanPointBench,
+ 'scarecrow-ballot-tin':scarecrowBallotTin,'survey-chain-stakes':surveyChainStakes,'pike-curio-table':pikeCurioTable,'warm-granite-shelf':warmGraniteShelf,'cedar-point-bench':cedarPointBench,
+ 'ferry-fare-post':ferryFarePost,'after-you-post':afterYouPost,'hermits-slate-well':hermitsSlateWell,'porch-tea-bench':porchTeaBench,'watchman-spyglass-tripod':watchmanSpyglassTripod,'ox-cider-barrel':oxCiderBarrel,
  'tug-boiler':boiler,'cedar-pipe':cedarPipe,'mudhen-bell':mudhen,
  handcar,'reef-bell':reefBell,'pike-vane':pikeVane,'apple-tree':apple,
  'cord-map':survey,'echo-rock':cliff,'lending-raft':raft,sleeper,goose,
  'drowned-roof':steeple,'ice-hill':hill,ballroom,carousel,'mary-bright':bright,
- 'inland-light':light,'grand-stair':grand,pickerel
+ 'inland-light':light,'grand-stair':grand,pickerel,'high-trestle':highTrestle,'fallen-pine-saw':fallenPineSaw
 }
 function model(b,s,pr,far,kit){
  const m=b.at(pr.x,s.drift||pr.custom==='drowned-roof'?-s.y:wonderHeight(s,pr),pr.z,pr.a||0)
@@ -558,7 +570,11 @@ export function wonderLife(kit,life){
    if(d.id==='check-notch')g.sound?.emit('raven',{at,v:.45,delay:.38,r:120})
    if(d.id==='read-snow-mark')g.sound?.emit('metal',{at,rate:1.24,v:.4,delay:.35,r:80,tune:true})
    if(d.id==='trim-beacon')g.sound?.emit('gull',{at,v:.42,delay:.52,r:140})
-   if(d.id==='ring-rail'){
+   if(e.op==='pump'){g.sound?.emit('wood',{at,v:.34,rate:.86+(e.sync||0)*.05,r:48});g.sound?.emit('metal',{at,v:.22,rate:.92+(e.sync||0)*.06,r:44});return}
+    if(e.op==='brake'){g.sound?.emit('metal',{at,v:.36,rate:1.65,r:48});return}
+    if(e.op==='sawpull'){g.sound?.emit('chop',{at,v:.34,rate:1.12+(e.sync||0)*.05,r:42});g.sound?.emit('wood',{at,v:.28,rate:.92+(e.role?.08:0),r:38});return}
+    if(e.op==='split'){g.sound?.emit('treefall',{at,v:.58,rate:1.05,r:65});return}
+    if(d.id==='ring-rail'){
     g.sound?.emit('parry',{at,rate:1.32,v:.5,delay:0,r:140,tune:true})
     g.sound?.emit('metal',{at,rate:1.48,v:.36,delay:.08,r:140,tune:true})
    }
@@ -670,28 +686,119 @@ function channelMark(kit){
     b.face('plain',blue,...(f>0?flag:flag.reverse()))
    }
   },8.8,-s.y,25.0)
-  tub=part(b=>{
-   const N=16,r0=.68,r1=.84,y0=-.1,y1=.42,rim=.058
-   // Open-top hollow galvanized tin washtub: corrugated staves, rolled rim, cedar thwart and iron handles.
-   b.round('plain',0x4d565d,0,y0-.04,0,r0,.06,r0,N)
+  // Straight-sided oval galvanized tin washtub: rolled wire rim, two end bail
+  // handles, vertical riveted seams, swaged stiffening ribs, dents, and waterline.
+  tub=new T.Group()
+  tub.position.set(5.6,-s.y,23.8)
+  kit.root.add(tub)
+  {
+   const N=32,y0=-.06,y1=.44
+   const rx0=.47,rz0=.76,rx1=.54,rz1=.86
+   const metalParts=[],woodParts=[]
+   const dent=(a,y)=>{
+    // Three subtle hammered dents on the side walls.
+    const d1=Math.exp(-((a-1.18)**2)/.055-((y-.26)**2)/.012)*-.022
+    const d2=Math.exp(-((a-4.42)**2)/.048-((y-.21)**2)/.01)*-.02
+    const d3=Math.exp(-((a-2.55)**2)/.045-((y-.33)**2)/.009)*-.016
+    // Two crisp horizontal swaged stiffening ribs.
+    const rib=Math.exp(-((y-.19)**2)/.00035)*.011+Math.exp(-((y-.31)**2)/.00035)*.011
+    return d1+d2+d3+rib
+   }
+   const pt=(a,y,dr=0)=>{
+    const u=(y-y0)/(y1-y0),d=dent(a,y)+dr
+    const rx=rx0+(rx1-rx0)*u+d,rz=rz0+(rz1-rz0)*u+d
+    return [rx*Math.sin(a),y,rz*Math.cos(a)]
+   }
+   // Build vertex-colored oval wall rings (waterline -> tide-line -> ribbed galvanized tin).
+   const ys=[y0,.03,.11,.125,.175,.19,.205,.295,.31,.325,y1]
+   const pos=[],col=[],idx=[]
+   const cTmp=new T.Color()
+   const addQuad=(p00,p10,p11,p01,hex)=>{
+    const base=pos.length/3
+    cTmp.setHex(hex)
+    for(const p of [p00,p10,p11,p01]){pos.push(p[0],p[1],p[2]);col.push(cTmp.r,cTmp.g,cTmp.b)}
+    idx.push(base,base+1,base+2,base,base+2,base+3)
+   }
+   for(let j=0;j<ys.length-1;j++){
+    const ya=ys[j],yb=ys[j+1],ym=(ya+yb)/2
+    for(let i=0;i<N;i++){
+     const a0=i*2*PI/N,a1=(i+1)*2*PI/N,am=(a0+a1)/2
+     const spangle=((i*7+j*13)%5)
+     let outHex=spangle===0?0xa0acb6:spangle===1?0x8a97a1:spangle===2?0x94a1ab:spangle===3?0x7e8c96:0x98a4ae
+     if(ym<.11)outHex=i%2?0x434f58:0x4b5761
+     else if(ym<.126)outHex=0xb8c3ca
+     else if(Math.abs(ym-.19)<.018||Math.abs(ym-.31)<.018)outHex=0xb0bcc6
+     else if(dent(am,ym)<-.008)outHex=0x6f7b85
+     const inHex=ym<.11?0x3a434b:i%2?0x58626b:0x505a62
+     addQuad(pt(a0,ya),pt(a1,ya),pt(a1,yb),pt(a0,yb),outHex)
+     addQuad(pt(a1,ya,-.012),pt(a0,ya,-.012),pt(a0,yb,-.012),pt(a1,yb,-.012),inHex)
+    }
+   }
+   // Oval floor plate inside bottom.
+   const cBot=pos.length/3;cTmp.setHex(0x465058);pos.push(0,y0+.01,0);col.push(cTmp.r,cTmp.g,cTmp.b)
+   for(let i=0;i<N;i++){
+    const a0=i*2*PI/N,a1=(i+1)*2*PI/N,p0=pt(a0,y0+.01,-.01),p1=pt(a1,y0+.01,-.01)
+    const b0=pos.length/3
+    pos.push(p0[0],p0[1],p0[2],p1[0],p1[1],p1[2]);col.push(cTmp.r,cTmp.g,cTmp.b,cTmp.r,cTmp.g,cTmp.b)
+    idx.push(cBot,b0+1,b0)
+   }
+   const wallGeo=new T.BufferGeometry()
+   wallGeo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+   wallGeo.setAttribute('color',new T.Float32BufferAttribute(col,3))
+   wallGeo.setIndex(idx)
+   wallGeo.computeVertexNormals()
+   addPart(metalParts,wallGeo,0xffffff)
+   wallGeo.dispose()
+   // Thin metallic rolled wire rim along the top oval edge.
    for(let i=0;i<N;i++){
     const a0=i*2*PI/N,a1=(i+1)*2*PI/N
-    const c0=Math.cos(a0),s0=Math.sin(a0),c1=Math.cos(a1),s1=Math.sin(a1)
-    const wall=i%2?0xa4b0b9:0x86929b,inner=i%2?0x5d676f:0x535c64,lip=0x6f7982
-    const p00=[r0*s0,y0,r0*c0],p10=[r0*s1,y0,r0*c1],p11=[r1*s1,y1,r1*c1],p01=[r1*s0,y1,r1*c0]
-    b.face('plain',wall,p00,p10,p11,p01)
-    b.face('plain',inner,p01,p11,p10,p00)
-    const q00=[(r1-rim)*s0,y1,(r1-rim)*c0],q10=[(r1-rim)*s1,y1,(r1-rim)*c1]
-    const q11=[(r1+rim)*s1,y1,(r1+rim)*c1],q01=[(r1+rim)*s0,y1,(r1+rim)*c0]
-    b.face('plain',lip,q00,q10,q11,q01)
-    b.face('plain',0x4c545b,q01,q11,[(r1+rim)*s1,y1-.06,(r1+rim)*c1],[(r1+rim)*s0,y1-.06,(r1+rim)*c0])
+    const p0=pt(a0,y1,.006),p1=pt(a1,y1,.006)
+    const seg=beamGeo(p0,p1,.015,.015,8)
+    if(seg)addPart(metalParts,seg,0x737f89)
    }
-   b.box('plain',cedar,0,.2,0,1.42,.06,.32)
+   // Two proud vertical lapped & riveted side seams (port & starboard).
+   for(const a of [PI/2,3*PI/2]){
+    const pB=pt(a,y0+.02,.009),pT=pt(a,y1-.01,.009)
+    const seam=beamGeo(pB,pT,.011,.011,6)
+    if(seam)addPart(metalParts,seam,0x5a656e)
+    for(let r=0;r<5;r++){
+     const ry=y0+.07+r*.082,rp=pt(a,ry,.016)
+     const rv=new T.CylinderGeometry(.009,.009,.008,6);rv.rotateZ(PI/2);rv.translate(rp[0],rp[1],rp[2])
+     addPart(metalParts,rv,0x49535c)
+    }
+   }
+   // Two galvanized drop-bail handles on bow and stern ends (ear brackets + drooping wire U-loops).
+   for(const end of [-1,1]){
+    const ez=end*(rz1+.008)
+    const plate=new T.BoxGeometry(.18,.085,.014);plate.translate(0,.33,ez)
+    addPart(metalParts,plate,0x555f68)
+    for(const f of [-1,1]){
+     const ear=new T.BoxGeometry(.024,.032,.038);ear.translate(f*.068,.345,ez+end*.018)
+     addPart(metalParts,ear,0x485159)
+    }
+    const bail=[[-.068,.345,ez+end*.034],[-.082,.275,ez+end*.056],[.082,.275,ez+end*.056],[.068,.345,ez+end*.034]]
+    for(let k=0;k<3;k++){
+     const bSeg=beamGeo(bail[k],bail[k+1],.01,.01,6)
+     if(bSeg)addPart(metalParts,bSeg,0x3c434a)
+    }
+   }
+   const tinMat=sharedMetalMaterial({metalness:.58,roughness:.44,name:'cecil-tin-tub'})
+   const tubMesh=new T.Mesh(mergeParts(metalParts),tinMat)
+   tubMesh.castShadow=tubMesh.receiveShadow=true
+   tub.add(tubMesh)
+   // Weathered cedar plank thwart seated across the oval interior.
+   const thwart=new T.BoxGeometry(.96,.042,.24);thwart.translate(0,.22,0)
+   addPart(woodParts,thwart,cedar)
    for(const f of [-1,1]){
-    b.box('plain',0x3b4147,f*(r1+.07),.33,0,.09,.07,.28)
-    b.box('plain',0x3b4147,f*(r1+.02),.45,0,.07,.09,.07)
+    const cleat=new T.BoxGeometry(.05,.045,.26);cleat.translate(f*.47,.185,0)
+    addPart(woodParts,cleat,0x6a4324)
    }
-  },5.6,-s.y,23.8)
+   const woodMat=sharedTimberMaterial({roughness:.84,name:'cecil-tub-thwart'})
+   const thwartMesh=new T.Mesh(mergeParts(woodParts),woodMat)
+   thwartMesh.castShadow=thwartMesh.receiveShadow=true
+   tub.add(thwartMesh)
+   onKitClose(kit,()=>{tubMesh.geometry.dispose();thwartMesh.geometry.dispose()})
+  }
   paddles=[-1,1].map(f=>{
    const p=part(b=>{
     b.box('plain',cedar,f*.46,0,0,1.26,.055,.055)
@@ -771,145 +878,258 @@ function channelMark(kit){
  }
 }
 
-// Golden bee swarm over The Tuned Hives: low hum idle, figure-eight ribbon on
-// solo duet, and a tall luminous eleven-hive crown when two hands play at once.
+// Living honeybee swarm over The Tuned Hives: tiny dark specks with sunlit
+// fluttering wings moving in flowing ribbons (quiet idle, figure-eight solo,
+// and three soaring interwoven ribbons across all eleven hives when paired).
 function hiveSwarm(kit){
  const s=kit.site
  if(s.id!=='the-tuned-hives')return null
- const part=kit.moving||kit.part,ground=kit.ground
- const glow=(grp,hex,ei=1.4,op=1)=>{
-  for(const ch of grp.children){
-   if(!ch.material)continue
-   ch.material=ch.material.clone()
-   ch.material.emissive?.setHex?.(hex)
-   if('emissiveIntensity' in ch.material)ch.material.emissiveIntensity=ei
-   if(op<1){ch.material.transparent=true;ch.material.opacity=op;ch.material.depthWrite=false}
-  }
+ const ground=kit.ground,COUNT=420
+ const bodyGeo=new T.SphereGeometry(.0115,6,5)
+ bodyGeo.scale(.82,.72,1.6)
+ const bodyMat=new T.MeshStandardMaterial({color:0x1c1208,roughness:.55,metalness:.06})
+ const bodies=new T.InstancedMesh(bodyGeo,bodyMat,COUNT)
+ bodies.frustumCulled=false
+
+ // Twin angled translucent wings that catch sunlight as they beat along the ribbons.
+ const wPos=new Float32Array([
+  0,0,0, .022,.005,.009, .027,.002,-.007,
+  0,0,0, -.027,.002,-.007, -.022,.005,.009
+ ])
+ const wingGeo=new T.BufferGeometry()
+ wingGeo.setAttribute('position',new T.BufferAttribute(wPos,3))
+ wingGeo.computeVertexNormals()
+ const wingMat=new T.MeshBasicMaterial({color:0xfffbe8,transparent:true,opacity:.84,side:T.DoubleSide,depthWrite:false})
+ const wings=new T.InstancedMesh(wingGeo,wingMat,COUNT)
+ wings.frustumCulled=false
+
+ const group=new T.Group()
+ group.add(bodies,wings)
+ kit.root.add(group)
+
+ const meta=[]
+ for(let i=0;i<COUNT;i++){
+  const r=i%3,frac=Math.floor(i/3)/(COUNT/3)
+  const h1=Math.sin(i*12.9898)*43758.5453,u1=h1-Math.floor(h1)
+  const h2=Math.sin(i*78.233+1.7)*43758.5453,u2=h2-Math.floor(h2)
+  meta.push({r,s:frac*2*PI,j1:(u1-.5),j2:(u2-.5),wPh:i*2.31})
  }
- const bees=[]
- for(let i=0;i<36;i++){
-  const g=part(b=>{
-   b.round('plain',i%3?0xf5b824:0xffe054,0,0,0,.048,.038,.062,6)
-   b.round('plain',0x2a1f10,0,.004,.012,.042,.034,.026,6)
-   b.box('plain',0xfffbe8,0,.034,0,.12,.008,.045)
-  },0,0,0)
-  glow(g,0xffc938,.65)
-  bees.push({g,ph:i*1.73,ring:i%3})
- }
- const crown=part(b=>{
-  for(let i=0;i<32;i++){
-   const a=i*2*PI/32,rx=7.4*Math.cos(a),rz=1.6*Math.sin(a)
-   b.round('plain',i%2?0xffe066:0xfff4ad,rx,.4*Math.sin(a*2),rz,.075,.075,.075,8)
-   if(i%2===0)b.round('plain',0xffc633,rx*.86,.72+.26*Math.cos(a*3),rz*.86,.058,.058,.058,8)
-  }
- },0,ground(0,1)+2.6,.6)
- glow(crown,0xffcf3d,1.5)
- crown.visible=false
+ const dummy=new T.Object3D()
+ const zero=new T.Matrix4().makeScale(0,0,0)
+
  return {
   update({g,state}){
    const t=g.w.time,duet=state?.state?.[s.id+'.duet']
    const live=!!duet&&duet.until>t,paired=live&&!!duet.paired
    const baseY=ground(0,1)
-   for(const {g:m,ph,ring} of bees){
-    const speed=paired?1.55:live?1.1:.55
-    const a=t*speed+ph
-    const rx=paired?7.5:live?5.4:4.2
-    const x=rx*Math.sin(a),z=.9+1.7*Math.sin(a*2)+ring*.35
-    const lift=paired?1.9+1.05*Math.sin(a*1.5+ring):live?1.5+.5*Math.sin(a*2):1.1+.25*Math.sin(a*1.7)
-    m.position.set(x,baseY+lift,z)
-    m.rotation.y=a
-    const sc=paired?1.45:live?1.15:.82
-    m.scale.set(sc,sc,sc)
+   const active=paired?COUNT:live?260:150
+   const rx=paired?5.6:live?4.4:3.2
+   const spd=paired?1.35:live?.95:.52
+   for(let i=0;i<COUNT;i++){
+    if(i>=active){
+     bodies.setMatrixAt(i,zero)
+     wings.setMatrixAt(i,zero)
+     continue
+    }
+    const m=meta[i]
+    const ribShift=m.r*(2*PI/3)
+    const a=m.s+t*spd*(m.r===1?-1:1)+ribShift
+    // Tight organic ribbon cross-section flowing right across the eleven hive boxes.
+    const spread=paired?.11:live?.12:.16
+    const x=rx*Math.sin(a)+m.j1*spread
+    const z=.65+(paired?1.25:live?.95:.72)*Math.sin(2*a+m.r*.95)+m.j2*spread
+    const wave=paired?(1.48+.62*Math.sin(a*1.5+m.r*2.1)+.28*Math.cos(3*a)):live?(1.18+.42*Math.sin(2*a+m.r)):(.86+.26*Math.sin(a*1.7+m.r))
+    const y=baseY+wave+(m.j1+m.j2)*.09
+    const vx=rx*Math.cos(a)*(m.r===1?-1:1)
+    const vz=2*(paired?1.25:live?.95:.72)*Math.cos(2*a+m.r*.95)*(m.r===1?-1:1)
+    const yaw=Math.atan2(vx,vz)
+    dummy.position.set(x,y,z)
+    dummy.rotation.set(0,yaw,0)
+    const sc=paired?1.08:live?1.0:.92
+    dummy.scale.set(sc,sc,sc)
+    dummy.updateMatrix()
+    bodies.setMatrixAt(i,dummy.matrix)
+
+    // Rapid wing flutter catching sunlight along the ribbon.
+    const beat=Math.sin(t*46+m.wPh)
+    dummy.position.set(x,y+.009,z)
+    dummy.rotation.set(.24*beat,yaw,.68*beat)
+    const ws=sc*(.92+.38*Math.abs(beat))
+    dummy.scale.set(ws,ws,ws)
+    dummy.updateMatrix()
+    wings.setMatrixAt(i,dummy.matrix)
    }
-   crown.visible=paired
-   if(paired){
-    crown.position.y=baseY+2.75+.22*Math.sin(t*2.4)
-    crown.rotation.y=Math.sin(t*.7)*.18
-   }
+   bodies.instanceMatrix.needsUpdate=true
+   wings.instanceMatrix.needsUpdate=true
   },
   dispose(){
-   for(const {g:m} of bees)for(const ch of m.children)ch.material?.dispose?.()
-   for(const ch of crown.children)ch.material?.dispose?.()
+   kit.root.remove(group)
+   bodyGeo.dispose();bodyMat.dispose()
+   wingGeo.dispose();wingMat.dispose()
   }
  }
 }
 
-// Rotating golden lighthouse beam, distant answering glints over the pines,
-// and swinging fog bell striker at The Inland Light.
+let _beamTex=null,_flareTex=null
+function getBeamTexture(){
+ if(_beamTex)return _beamTex
+ const c=document.createElement('canvas');c.width=128;c.height=64
+ const ctx=c.getContext('2d'),img=ctx.createImageData(128,64),d=img.data
+ for(let y=0;y<64;y++){
+  const v=(y+.5)/64,edge=Math.pow(Math.sin(PI*v),2.8)
+  for(let x=0;x<128;x++){
+   const u=(x+.5)/128
+   const rampIn=Math.min(1,u/.08)
+   const along=rampIn*rampIn*(3-2*rampIn)*Math.pow(1-u,2.0)
+   const a=Math.max(0,Math.min(1,along*edge))
+   const p=(y*128+x)*4
+   d[p]=255;d[p+1]=238;d[p+2]=182;d[p+3]=Math.round(a*255)
+  }
+ }
+ ctx.putImageData(img,0,0)
+ _beamTex=new T.CanvasTexture(c)
+ _beamTex.wrapS=_beamTex.wrapT=T.ClampToEdgeWrapping
+ return _beamTex
+}
+function getFlareTexture(){
+ if(_flareTex)return _flareTex
+ const c=document.createElement('canvas');c.width=64;c.height=64
+ const ctx=c.getContext('2d'),g=ctx.createRadialGradient(32,32,0,32,32,32)
+ g.addColorStop(0,'rgba(255,254,238,1)')
+ g.addColorStop(.24,'rgba(255,240,180,.88)')
+ g.addColorStop(.55,'rgba(255,222,135,.26)')
+ g.addColorStop(1,'rgba(255,215,120,0)')
+ ctx.fillStyle=g;ctx.fillRect(0,0,64,64)
+ _flareTex=new T.CanvasTexture(c)
+ return _flareTex
+}
+
+// Rotating soft feathered lighthouse beam, pulsing Fresnel lens flash inside the
+// lantern bars, distant answering glints, and swinging fog-bell striker at The Inland Light.
+// By clear day only the lamp flashes in the lantern with a whisper-faint soft shaft;
+// at dusk, in mist/fog, and at night the feathered shaft strengthens cleanly.
 function signalBeam(kit){
  const s=kit.site
  if(s.id!=='inland-light')return null
  const part=kit.moving||kit.part,ground=kit.ground
- const lanternY=ground(0,-4)+22.2
- const beam=part(b=>{
-  // Twin opposing golden light cones projecting out from the Fresnel prism.
-  for(const dir of [1,-1]){
-   const N=10,r0=.72,r1=3.9,L=34*dir
-   for(let i=0;i<N;i++){
-    const a0=i*2*PI/N,a1=(i+1)*2*PI/N
-    const c0=Math.cos(a0),s0=Math.sin(a0),c1=Math.cos(a1),s1=Math.sin(a1)
-    b.face('plain',0xffe680,[r0*c0,r0*s0,0],[r0*c1,r0*s1,0],[r1*c1,r1*s1-6.2,L],[r1*c0,r1*s0-6.2,L])
-   }
-  }
- },0,lanternY,-4)
- for(const ch of beam.children){
-  if(ch.material){
-   ch.material=ch.material.clone()
-   ch.material.transparent=true;ch.material.opacity=.34;ch.material.depthWrite=false;ch.material.side=2
-   ch.material.emissive?.setHex?.(0xffe066)
-   if('emissiveIntensity' in ch.material)ch.material.emissiveIntensity=1.6
+ const lanternY=ground(0,-4)+22.25
+ const beamTex=getBeamTexture(),flareTex=getFlareTexture()
+
+ // 1. Soft feathered twin volumetric shafts starting right outside the lantern glass
+ //    (4 crossed radial ribbons per side, fading smoothly along length and edges).
+ const beam=new T.Group()
+ beam.position.set(0,lanternY,-4)
+ kit.root.add(beam)
+ const shaftMat=new T.MeshBasicMaterial({
+  map:beamTex,color:0xffeaa8,transparent:true,opacity:0,
+  depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending
+ })
+ const shaftGeos=[]
+ for(const dir of [1,-1]){
+  const z0=1.42*dir,z1=42*dir,r0=.76,r1=5.6,drop=-4.8
+  for(let k=0;k<4;k++){
+   const ang=k*PI/4,ca=Math.cos(ang),sa=Math.sin(ang)
+   const pos=new Float32Array([
+    -r0*ca,-r0*sa,z0,   r0*ca,r0*sa,z0,
+     r1*ca,r1*sa+drop,z1, -r1*ca,-r1*sa+drop,z1
+   ])
+   const uv=new Float32Array([0,0, 0,1, 1,1, 1,0])
+   const geo=new T.BufferGeometry()
+   geo.setAttribute('position',new T.BufferAttribute(pos,3))
+   geo.setAttribute('uv',new T.BufferAttribute(uv,2))
+   geo.setIndex([0,1,2,0,2,3])
+   shaftGeos.push(geo)
+   const m=new T.Mesh(geo,shaftMat)
+   m.frustumCulled=false
+   beam.add(m)
   }
  }
- const makeGlint=(x,y,z,coreHex,flareHex,r=0.72)=>{
-  const g=part(b=>{
-   b.round('plain',coreHex,0,0,0,r,r,r,10)
-   b.box('plain',flareHex,0,0,0,r*4.2,.16,.16)
-   b.box('plain',flareHex,0,0,0,.16,r*4.2,.16)
-  },x,y,z)
-  for(const ch of g.children){
-   if(ch.material){
-    ch.material=ch.material.clone()
-    ch.material.emissive?.setHex?.(flareHex)
-    if('emissiveIntensity' in ch.material)ch.material.emissiveIntensity=2.2
-   }
-  }
-  return g
+
+ // 2. Bright pulsing Fresnel lens flash right inside the 1.62 m outer iron mullions
+ //    (r=1.39 m sleeve outside the 1.34 m brass rings, plus soft radial star-halo).
+ const lamp=new T.Group()
+ lamp.position.set(0,lanternY,-4)
+ kit.root.add(lamp)
+ const lampSleeveGeo=new T.CylinderGeometry(1.39,1.39,1.56,24,1,true)
+ const lampSleeveMat=new T.MeshBasicMaterial({color:0xfff9db,transparent:true,opacity:.92,side:T.DoubleSide,depthWrite:false})
+ lamp.add(new T.Mesh(lampSleeveGeo,lampSleeveMat))
+ const lampHaloGeo=new T.PlaneGeometry(6.2,6.2)
+ const lampHaloMat=new T.MeshBasicMaterial({map:flareTex,color:0xffe99a,transparent:true,opacity:.88,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending})
+ for(let k=0;k<3;k++){
+  const p=new T.Mesh(lampHaloGeo,lampHaloMat)
+  p.rotation.y=k*PI/3
+  lamp.add(p)
  }
- // Answering signal stars + rising steamer steam plume framed in the clear sky
- // on either side of the tower above the pines.
- const glintA=makeGlint(-10.5,ground(0,-4)+18.2,-34,0xfffbe0,0xffdc6b,.72)
- const glintB=makeGlint(11.6,ground(0,-4)+21.8,-36,0xf2fffb,0xc8ffea,.78)
+
+ // 3. Distant answering mirror/steamer lantern glints (soft radial flares, no hard boxes).
+ const makeGlint=(x,y,z,hex,sz)=>{
+  const grp=new T.Group();grp.position.set(x,y,z);kit.root.add(grp)
+  const geo=new T.PlaneGeometry(sz,sz)
+  const mat=new T.MeshBasicMaterial({map:flareTex,color:hex,transparent:true,opacity:.92,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending})
+  for(let k=0;k<2;k++){const m=new T.Mesh(geo,mat);m.rotation.y=k*PI/2;grp.add(m)}
+  return {grp,geo,mat}
+ }
+ const glintA=makeGlint(-10.5,ground(0,-4)+18.2,-34,0xffefad,4.6)
+ const glintB=makeGlint(11.6,ground(0,-4)+21.8,-36,0xe8fff6,5.2)
+
  const puff=part(b=>{
   for(const [x,y,z,r] of [[0,0,0,1.35],[1.0,.7,.2,1.05],[-.95,.6,-.1,1.0],[.2,1.5,0,1.1]]){
    b.round('plain',0xf6f5ef,x,y,z,r,r*.88,r,8)
   }
  },9.5,ground(0,-4)+18.0,-34)
+
  // Swinging fog-bell clapper at the bell post (3.8, 9.8).
  const bellArm=part(b=>{
   b.round('brass',0xe0ab4d,0,-.34,0,.2,.26,.11,10)
  },3.8,ground(3.8,9.8)+2.45,9.8)
- glintA.visible=glintB.visible=puff.visible=false
+ glintA.grp.visible=glintB.grp.visible=puff.visible=false
+
  return {
   update({g,state,night}){
    const t=g.w.time,sig=state?.state?.[s.id+'.signal']
    const live=!!sig&&sig.until>t,paired=live&&!!sig.paired
    const age=live?t-sig.at:0
-   const flash=live?(Math.sin(age*4.4)>-.35?1:.48):night>.12?.55:0
-   beam.visible=flash>0
+   const wx=weatherAt(t,s.x,s.z)
+   const mist=Math.max(fogPower(t),wx.rain*.85,wx.storm*.55)
+   // Smooth twilight/dusk rise as the sun nears the horizon, plus night and mist/fog.
+   const sDay=((t%2400)+2400)%2400
+   const duskEve=Math.max(0,Math.min(1,(sDay-1230)/160))
+   const duskDawn=Math.max(0,Math.min(1,(210-sDay)/150))
+   const dusk=Math.max(duskEve,duskDawn)
+   const air=Math.min(1,Math.max(night*1.25,dusk*.95,mist*1.15))
+   const flash=live?(.36+.64*Math.pow(.5+.5*Math.sin(age*3.8+.8),1.6)):air>.12?.72:0
+
+   // Lantern Fresnel lens flashes crisply inside the mullions even in bright daylight.
+   lamp.visible=flash>.02
+   if(lamp.visible){
+    const pulse=live?(.92+.24*flash):.9
+    lamp.scale.set(1,1,1)
+    lampSleeveMat.opacity=Math.min(.96,(live?.95:.75)*flash)
+    lampHaloMat.opacity=Math.min(1,(paired?.95:live?.78:.55)*flash*(.72+.28*air))
+    for(let k=1;k<lamp.children.length;k++)lamp.children[k].scale.set(pulse,pulse,pulse)
+   }
+
+   // Beam shaft: whisper-faint soft ray in clear midday, strong feathered shaft at dusk/mist/night.
+   const shaftOp=live
+    ?((paired?.13+.48*air:.08+.36*air)*flash)
+    :(air>.14?.34*air*flash:0)
+   beam.visible=shaftOp>.015
    if(beam.visible){
-    beam.rotation.y=live?PI/2-.18+.36*Math.sin(age*1.15):t*.42
-    const op=paired?.36*flash:live?.25*flash:.18*night
-    for(const ch of beam.children)if(ch.material)ch.material.opacity=op
+    beam.rotation.y=live?PI/2-.16+.32*Math.sin(age*1.15):t*.42
+    shaftMat.opacity=shaftOp
    }
-   glintA.visible=live&&age>.6
-   if(glintA.visible){
-    const s1=.85+.42*Math.abs(Math.sin(age*3.6))
-    glintA.scale.set(s1,s1,s1)
+
+   glintA.grp.visible=live&&age>.6
+   if(glintA.grp.visible){
+    const s1=.78+.48*Math.abs(Math.sin(age*3.6))
+    glintA.grp.scale.set(s1,s1,s1)
+    glintA.mat.opacity=.72+.28*air
    }
-   glintB.visible=paired&&age>1.1
-   if(glintB.visible){
-    const s2=.9+.42*Math.abs(Math.sin(age*3.6+1.2))
-    glintB.scale.set(s2,s2,s2)
+   glintB.grp.visible=paired&&age>1.1
+   if(glintB.grp.visible){
+    const s2=.84+.48*Math.abs(Math.sin(age*3.6+1.2))
+    glintB.grp.scale.set(s2,s2,s2)
+    glintB.mat.opacity=.78+.22*air
    }
    puff.visible=paired&&age>1.4
    if(puff.visible){
@@ -921,7 +1141,13 @@ function signalBeam(kit){
    bellArm.rotation.z=paired?.45*Math.sin(age*7.2)*Math.exp(-Math.max(0,age-1.2)*.35):0
   },
   dispose(){
-   for(const grp of [beam,glintA,glintB])for(const ch of grp.children)ch.material?.dispose?.()
+   kit.root.remove(beam,lamp,glintA.grp,glintB.grp)
+   for(const g of shaftGeos)g.dispose()
+   shaftMat.dispose()
+   lampSleeveGeo.dispose();lampSleeveMat.dispose()
+   lampHaloGeo.dispose();lampHaloMat.dispose()
+   glintA.geo.dispose();glintA.mat.dispose()
+   glintB.geo.dispose();glintB.mat.dispose()
   }
  }
 }

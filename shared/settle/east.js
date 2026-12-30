@@ -2399,7 +2399,7 @@ const clusters=[
      known:['Always glad to see a working traveller instead of another Ottawa shareholder.'],
      trouble:[
       'Easy now! Don’t make me hit you with an oak boathook!',
-      'Take your quarrel down the beach before the old man faints!'
+      'Take your quarrel down the rocks before the old man faints!'
      ],
      about:[
       'Eleanor cooks fish so fine Mr. Bramwell thinks he’s dining at the Queen’s Hotel.',
@@ -3639,7 +3639,7 @@ const camps=[
      hello:[
       'Don’t mind Gordon’s grin. Tuesday a sturgeon big as a canoe dragged me halfway to Goose Island, câlisse!',
       'Pointer-boat handles Nipissing chop better than any fancy skiff, long as you keep the bow into the swell.',
-      'Need a crossing? Can’t leave the nets today, though I’ll show you where the hidden sandbars lie.'
+      'Need a crossing? Can’t leave the nets today, though I’ll show you where the hidden rock shoals lie.'
      ],
      again:[
       'Watch the shallow reef just north of this point. Took two planks off a timber scow last summer.',
@@ -3651,7 +3651,7 @@ const camps=[
      known:['Hey there! Next big sturgeon we haul, I’ll save you the sweetest cut near the collar.'],
      trouble:[
       'Easy, friend! No sense bleeding on clean cedar planks!',
-      'Step off the beach before Gordon loses his temper!'
+      'Step off the rocks before Gordon loses his temper!'
      ],
      about:[
       'Sylvie knows more about lake weather from the colour of the clouds than any steamer captain.',
@@ -3940,7 +3940,7 @@ const camps=[
  {
   id:'tug-wooders-cove',size:'camp',kind:'Steamer cordwood camp',on:'shore',
   name:'Cordwood Cove',x:17650,z:4750,yaw:3.14,r:16,
-  text:'Three beach cordwood cutters stacking four-foot split birch and tamarack ricks along the shore, keeping a white signal flag ready to wave down passing lake tugs needing boiler fuel.',
+  text:'Three shore cordwood cutters stacking four-foot split birch and tamarack ricks along the shore, keeping a white signal flag ready to wave down passing lake tugs needing boiler fuel.',
   buildings:[
    {id:'tent',type:'tent',x:-5,z:-4,a:.2,name:'Wooders’ Tent',seed:84,open:true},
    {id:'cook',type:'leanto',x:5,z:-4,a:-.25,name:'Cook Lean-to',seed:85,open:true}
@@ -3977,7 +3977,7 @@ const camps=[
      winter:['When the boats haul out for winter we sled our remaining cords up to Callander West Wharf.'],
      known:['Good strong back on you! Step by the fire and share a mug of boiled tea.'],
      trouble:[
-      'Try starting trouble on my beach and I’ll split your hat with an eight-pound maul!',
+      'Try starting trouble on my landing and I’ll split your hat with an eight-pound maul!',
       'Off my cove, right now!'
      ],
      about:[
@@ -4016,7 +4016,7 @@ const camps=[
     }
    },
    {
-    id:'owen',name:'Owen Davies',sex:'m',age:25,trade:'beach loader',
+    id:'owen',name:'Owen Davies',sex:'m',age:25,trade:'shore loader',
     looks:'faded navy jersey, rope belt, squinting out over the bay',temper:'restless',
     day:[[6,'rick2','watches horizon'],[12,'fire','toasts bread'],[14,'rick2','rolls billets to shore'],[21,'tent']],
     home:'tent',
@@ -4032,7 +4032,7 @@ const camps=[
      ],
      evening:['Watch the navigation lanterns slide across the dark bay. Best sight on Nipissing.'],
      rain:['Mist hides the islands completely. You hear the paddlewheel thumping ten minutes before you see the bow.'],
-     winter:['Winter on a bare beach is cold business. I’m heading to Cedar Slip to help mend hulls.'],
+     winter:['Winter on bare granite is cold business. I’m heading to Cedar Slip to help mend hulls.'],
      known:['Seen any smoke trails out west? We’ve got twelve dry cords itching for a furnace!'],
      trouble:[
       'Don’t push me! Duncan’s got a maul twice the size of your head!',
@@ -4779,9 +4779,9 @@ const stops=[
   ]
  },
  {
-  id:'stop-steamer-boiler',size:'stop',kind:'Beached boiler hulk',on:'shore',
+  id:'stop-steamer-boiler',size:'stop',kind:'Shoreline boiler hulk',on:'shore',
   name:'Beached Steamer Boiler',x:10595,z:5180,yaw:3.67,r:15,
-  text:'The riveted iron drum of the old tug Nipissing Queen, dragged onto the sand after blowing a flue in 1881 and now used by passing boatmen as a windproof fire-box.',
+  text:'The riveted iron drum of the old tug Nipissing Queen, dragged onto the granite shelf after blowing a flue in 1881 and now used by passing boatmen as a windproof fire-box.',
   props:[
    {type:'kettle',x:0,z:0,a:0},
    {type:'fire',x:1,z:2,a:0},
@@ -4931,7 +4931,7 @@ const stops=[
  {
   id:'stop-canoe-rollers',size:'stop',kind:'Portage landing rollers',on:'shore',
   name:'Cedar Canoe Rollers',x:17465,z:4675,yaw:2.88,r:15,
-  text:'Six bark-peeled cedar logs pegged parallel up a clean sand landing so freight canoes can be rolled out of the chop without bruising their birchbark.',
+  text:'Six bark-peeled cedar logs pegged parallel up a smooth granite landing so freight canoes can be rolled out of the chop without bruising their birchbark.',
   props:[
    {type:'woodpile',x:0,z:0,a:.1},
    {type:'canoe',x:3,z:2,a:-.2},
