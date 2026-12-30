@@ -60,6 +60,7 @@ The server listens on loopback. `PORT` defaults to 4179. `KINGSWAKE_DATA` is the
 | Deck elevation | [ and ]. Keep rise at zero to match a snapped trestle to the next floor |
 | Dig, fill, change spade profile | Left click, right click, R |
 | Adjust spade diameter | [ and ] or Shift and scroll. Each step changes the brush by 5 cm |
+| Set, change or clear the height for Grade | X, [ and ], X |
 | Fishing | K near water. Hold and release Space to cast. Strike when the float sinks |
 | Chart or realm, shipyard, field guide | M, N, H |
 | Swim | Shift for a fast stroke, X to dive, Space to surface. E claims a find, or pulls you onto an open pier edge |

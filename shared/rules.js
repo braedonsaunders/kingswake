@@ -94,19 +94,20 @@ export function spoilFor(stroke,width){
  if(brush===strokes[stroke])return [1,4,8,6][stroke]
  return Math.min(8,Math.max(1,Math.round(brush.r**2*4.5)))
 }
-export function digTarget(t,p,tool,stroke=2,width){
+// level: a height that was set for the grade. Without one it is where they stand.
+export function digTarget(t,p,tool,stroke=2,width,level=p.y){
  const brush=brushAt(stroke,width)
  const r=tool==='drill'?2.15:brush.r,eye={x:p.x,y:p.y+1.4,z:p.z}
  const v=heading(p.yaw,p.pitch)
  const hit=t.ray(eye,v,5.7)
  if(!hit)return null
- if(brush.level&&tool!=='drill')return {x:hit.x,y:hit.y,z:hit.z,r,level:p.y}
+ if(brush.level&&tool!=='drill')return {x:hit.x,y:hit.y,z:hit.z,r,level}
  const d=tool==='drill'||stroke===2&&r>=1?.46:r<.45?.04:-r*.2
  return {x:hit.x+v.x*d,y:hit.y+v.y*d,z:hit.z+v.z*d,r}
 }
 // Place the mound just beneath the surface. One pass adds a walkable step.
 // A wall, lake bed or tunnel ceiling uses its own local normal.
-export function fillTarget(t,p,stroke=2,width){
+export function fillTarget(t,p,stroke=2,width,level=p.y){
  const brush=brushAt(stroke,width)
  const eye={x:p.x,y:p.y+1.4,z:p.z}
  const v=heading(p.yaw,p.pitch)
@@ -116,7 +117,7 @@ export function fillTarget(t,p,stroke=2,width){
  const dx=t.density(x+d,y,z)-t.density(x-d,y,z)
  const dy=t.density(x,y+d,z)-t.density(x,y-d,z)
  const dz=t.density(x,y,z+d)-t.density(x,y,z-d)
- if(brush.level)return {x,y,z,r:brush.fill,fill:true,level:p.y}
+ if(brush.level)return {x,y,z,r:brush.fill,fill:true,level}
  const scale=(brush.fill-brush.depth)/(Math.hypot(dx,dy,dz)||1)
  return {x:x-dx*scale,y:y-dy*scale,z:z-dz*scale,r:brush.fill,fill:true}
 }

@@ -8,8 +8,8 @@ export const ARCHIVE_LIMIT=32768
 
 // Check whether a spade or crank borer stroke can cut or fill here.
 // Gives a pre-stroke depth forecast with its reason, or what to do instead when blocked.
-export function digCheck({atlas,v,q,tool,stroke=2,width,fill=false,earthCount=0,people=[]}){
- const hit=fill?fillTarget(atlas,q,stroke,width):digTarget(atlas,q,tool,stroke,width)
+export function digCheck({atlas,v,q,tool,stroke=2,width,level,fill=false,earthCount=0,people=[]}){
+ const hit=fill?fillTarget(atlas,q,stroke,width,level):digTarget(atlas,q,tool,stroke,width,level)
  if(!hit)return {ok:false,reason:'aim',hit:null,depth:0,prompt:'',notice:'Aim at earth within reach'}
  const own=reserveAt(hit.x,hit.z)
  if(own)return {ok:false,reason:'reserve',hit,depth:0,
@@ -31,8 +31,12 @@ export function digCheck({atlas,v,q,tool,stroke=2,width,fill=false,earthCount=0,
    prompt:'Cannot dig here · Protected building foundation · Step clear or tunnel 3 m below',
    notice:'Protected foundation. Step clear of the building, or tunnel more than 3 m below its floor.'}
  }
+ // Earth that comes no higher than their boots buries nobody.
+ const top=Math.min(hit.y+hit.r,hit.level??Infinity)
+ if(fill&&people.some(u=>u.travel&&distance(u.travel,hit)<hit.r+.33&&top>u.travel.y+.02&&hit.y-hit.r<u.travel.y+1.8)){
+  return {ok:false,reason:'crew',hit,depth:0,prompt:'Someone is standing here · Step back or aim further away',notice:'Someone is standing here. Step back or aim further away.'}
+ }
  if(people.some(u=>
-  fill&&u.travel&&distance(u.travel,hit)<hit.r+.33&&hit.y+hit.r>u.travel.y&&hit.y-hit.r<u.travel.y+1.8||
   u.ship&&distance(u.ship,hit)<11&&hit.y-hit.r<2)){
   return {ok:false,reason:'hull',hit,depth:0,
    prompt:'Cannot dig here · Ship hull or crew within 11 m · Move ship or step clear',
@@ -49,7 +53,8 @@ export function digCheck({atlas,v,q,tool,stroke=2,width,fill=false,earthCount=0,
    prompt:'Patch limit reached (470 cuts here) · Step into fresh ground nearby',
    notice:'This 16 m patch is at its 470-cut limit. Step into fresh ground nearby, or use a wider blade (R or ]) elsewhere.'}
  }
- if(Number.isFinite(hit.level)&&(fill?hit.y>=q.y:hit.y<=q.y)){
+ if(Number.isFinite(hit.level)&&(fill?hit.y>=hit.level-.02:hit.y<=hit.level+.02)){
+  if(Number.isFinite(level))return {ok:false,reason:'grade',hit,depth:0,prompt:'Level here',notice:''}
   return {ok:false,reason:'grade',hit,depth:0,
    prompt:fill?'At grade · Step higher or press R to switch off Grade':'At grade (0 m down here) · Press R to switch off Grade or step lower',
    notice:fill?'Already at grade. Step higher or press R to switch off Grade to build higher.':'Already at grade. Press R to switch off Grade or step lower to dig deeper.'}
@@ -61,9 +66,9 @@ export function digCheck({atlas,v,q,tool,stroke=2,width,fill=false,earthCount=0,
    notice:narrower?'Too close to bedrock (−7.5 m) for a '+(hit.r*2).toFixed(2)+' m blade. Press R for Detail or [ to narrow, or dig higher ground.':'Bedrock reached (−7.5 m below lake). Dig sideways, move to higher ground, or right-click to fill.'}
  }
  if(Number.isFinite(hit.level)){
-  const depth=Math.max(0,hit.y-q.y)
+  const depth=Math.abs(hit.y-hit.level),far=depth.toFixed(depth<.1?2:1)+' m '
   return {ok:true,reason:'',hit,depth,
-   prompt:'Cut '+depth.toFixed(1)+' m down to feet (Grade)',notice:''}
+   prompt:(fill?'Fill ':'Cut ')+far+(fill?'up':'down')+(Number.isFinite(level)?' to the height you set':' to feet (Grade)'),notice:''}
  }
  const depth=Math.max(0,hit.y-BEDROCK),cutsLeft=PATCH_LIMIT-(changes?.length||0)
  const parts=['bedrock −7.5 m below lake']

@@ -110,3 +110,26 @@ test('server expedition notifies with bedrock/grade guidance instead of vague ai
  expedition(world,p,{type:'expedition',op:'attack',stroke:3})
  assert.ok(log.some(t=>/Already at grade/.test(t)&&/switch off Grade/.test(t)),'got: '+JSON.stringify(log))
 })
+
+test('a set height is cut and filled to from anywhere, and the server holds everybody to it',()=>{
+ const v={builds:[]},ask=(y,feet,level,fill)=>digCheck({atlas:mockLand(y),v,q:{x:0,y:feet,z:0,yaw:0,pitch:-.5},tool:'shovel',stroke:3,level,fill})
+ let d=ask(2.8,2.8,2.3);assert.ok(d.ok);assert.equal(d.hit.level,2.3);assert.match(d.prompt,/Cut 0\.5 m down to the height you set/)
+ d=ask(2,2,2.6,true);assert.ok(d.ok);assert.equal(d.hit.level,2.6);assert.match(d.prompt,/Fill 0\.6 m up to the height you set/)
+ for(const fill of [true,false]){d=ask(2.3,2.3,2.3,fill);assert.ok(!d.ok);assert.equal(d.reason,'grade');assert.equal(d.prompt,'Level here')}
+ // Without one it is still the feet that count.
+ d=ask(2.8,2,undefined);assert.equal(d.hit.level,2);assert.match(d.prompt,/0\.8 m down to feet/)
+})
+test('filling level with their boots is no burial, filling over them is',()=>{
+ const at=(level,u)=>digCheck({atlas:mockLand(1.6),v:{builds:[]},q:{x:0,y:2,z:0,yaw:0,pitch:-1.1},tool:'shovel',stroke:3,level,fill:true,people:[{travel:{x:0,y:2,z:0}}]})
+ assert.ok(at(2).ok);assert.equal(at(2.6).reason,'crew')
+})
+test('the lake levels a rough patch to the height that was asked for, and to no nonsense',()=>{
+ const world=new World(),p=world.add('a','Elm'),t=world.atlas,x0=-21000,z0=383,H=Math.round((t.height(x0,z0)+.4)*100)/100
+ p.first={s:9};p.tool='shovel';p.goods.stone=0
+ const go=(x,z,fill,level)=>{p.travel={x,z:z+2.4,y:t.height(x,z+2.4),yaw:0,pitch:-.62,steps:0};world.w.time+=1;world.action(p,{type:'expedition',op:'attack',fill,stroke:3,width:300,level})}
+ const rough=()=>{let worst=0;for(let x=-2;x<=2;x+=.5)for(let z=-2;z<=2;z+=.5)worst=Math.max(worst,Math.abs(t.height(x0+x,z0+z)-H));return worst}
+ const before=rough();assert.ok(before>.3)
+ for(let k=0;k<3;k++)for(let x=-3;x<=3;x+=1)for(let z=-3;z<=3;z+=1){go(x0+x,z0+z,true,H);go(x0+x,z0+z,false,H)}
+ assert.ok(rough()<.05,'still '+rough()+' off')
+ const n=world.earth.length;go(x0,z0,true,H+500);assert.ok(world.earth.length===n||world.earth.at(-1).level<H+2)
+})

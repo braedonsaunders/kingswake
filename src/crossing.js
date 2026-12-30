@@ -22,7 +22,7 @@ import {pocketLine} from './pocket.js'
 import {shore as empty} from '../shared/firstLight.js'
 import {behind as hidden,walled} from './sightline.js'
 import {silenced,hushed} from '../shared/manitou.js'
-import {pad,cap,buttonNames} from './pad.js'
+import {pad,cap,buttonNames,stickName} from './pad.js'
 import {quickFood} from '../shared/consume.js'
 import {cabinOffer} from './cabinUse.js'
 import {inEngine,inRoom,ladderSide,shipLocal} from '../shared/cabins.js'
@@ -711,9 +711,18 @@ export async function crossing(g,view,api){
   g.digBlocked=false
   if(!boating&&(p.tool==='shovel'||p.tool==='drill')){
    const head=p.tool==='shovel'?strokes[g.stroke].name+' &nbsp; '+(brushAt(g.stroke,g.width).r*2).toFixed(2)+' m':'Crank borer'
-   const d=digCheck({atlas:chart,v,q,tool:p.tool,stroke:g.stroke,width:g.width,earthCount:g.earth?.length||0,people:g.players||[]})
+   const grade=p.tool==='shovel'&&strokes[g.stroke].level,level=grade?g.gradeAt():undefined
+   const ask=fill=>digCheck({atlas:chart,v,q,tool:p.tool,stroke:g.stroke,width:g.width,level,fill,earthCount:g.earth?.length||0,people:g.players||[]})
+   let d=ask(false)
+   // Below the grade it is a fill that is wanted.
+   if(grade&&d.reason==='grade'&&d.hit.y<(level??q.y)-.02)d=ask(true)
    g.digBlocked=!d.ok&&!!d.hit
    prompt=d.prompt?head+' &nbsp; · &nbsp; '+(d.ok?d.prompt:'<span class="warn">'+d.prompt+'</span>'):head
+  }
+  if(!boating&&p.tool==='shovel'&&strokes[g.stroke].level){
+   const at=g.gradeAt(),set=pad.on?cap(stickName(buttonNames[pad.map.scope])):'<kbd>X</kbd>'
+   prompt+='<br>'+(at===undefined?'Height follows your feet &nbsp; '+set+' Set height'
+    :'Height set at '+at.toFixed(1)+' m &nbsp; '+(pad.on?cap(buttonNames[pad.map.map])+' '+cap(buttonNames[pad.map.quests]):'<kbd>[</kbd> <kbd>]</kbd>')+' Change &nbsp; '+set+' Follow feet')
   }
   const b=boating?null:underMallet(v.builds,q)
   if(b)prompt=(b.block?'Foundation':plans[b.kind].name)+' · '+b.count+'/'+b.total+(b.short?' · Needs '+b.short:' · Use mallet')

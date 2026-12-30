@@ -95,6 +95,14 @@ export function makePad(g,h){
    if(pad.hit('menu'))h.press('Escape')
    return
   }
+  const grade=spade&&!glass&&g.grading()
+  if(grade&&pad.hit('scope')){g.setGrade();pad.rumble(.1,.25,50);return}
+  // With a height set, left and right are lower and higher, for as long as they are held.
+  if(grade&&!p.justice?.level&&g.gradeAt()!==undefined){
+   const up=(pad.down('quests')?1:0)-(pad.down('map')?1:0)
+   if(again(up?'grade'+up:'',330,95)){g.nudgeGrade(up);pad.rumble(0,.12,26)}
+   pad.take('map');pad.take('quests')
+  }
   if(pad.hit('scope')){
    if(!glass&&!swim&&(melee(tool)||tool==='bow'||bayonet(p)))h.press('KeyX')
    else g.scope.set(!g.scope.on)

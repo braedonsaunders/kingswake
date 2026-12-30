@@ -31,7 +31,7 @@ import {sayAt} from './throng.js'
 import './style.css'
 import './opening.css'
 import {makeOpening} from './opening.js'
-import {goods,plans,crafts,talents,tools,distance,strokes,brushAt} from '../shared/rules.js'
+import {heading,goods,plans,crafts,talents,tools,distance,strokes,brushAt} from '../shared/rules.js'
 import {makePenBook} from './penBook.js'
 import {makeInventory} from './inventory.js'
 import {waterHUD} from './swimming.js'
@@ -578,7 +578,7 @@ const lessons={
    ['House','B → House. Lay a deck, then point at a brass edge to fit a wall, window, double door or ladder. Leave a shared edge empty for an open room. Switch to Upper for the loft. Rotate stairs or a roof with R. Use Cutaway to work inside. Press E at a door or ladder.'],
    ['Workshop','Press O beside a completed deck or hearth hall. Make or buy a crafting table. Drag it into place, R to turn, Enter to set. Press E at the table to carve pins. Research Joinery and Smelting to work toward a weapons bench. Beds and lighting make a room more comfortable.']]},
  'Water':{keys:[['W S','More sail, less sail'],['A D','Steer'],['Space','Anchor'],['V','Change the view'],['F','Dock, land, board, salvage'],['R','Repair'],['M','Chart and course'],['Shift','All hands: a burst of speed'],['Click','Fire the side you look at'],['RMB','Lay the guns'],['N','Fast passage']],
-  text:[['Waterways','Walk in at a beach to swim. Shift for a fast stroke, X to dive and Space to surface. Look for treasure beneath floating markers. Press E close to a find. Your last breath is reserved for the swim back up. Use the centre steps or face the side of a low pier and press E to pull up. Train with the spade, then craft a crank borer and cut through rock. Advance between cuts. R cycles spade presets. Grade levels a path at your feet. Shift and scroll or use the bracket keys to change the diameter in 5 cm steps. Right click or hold Z with the spade to fill a hole or build a bank. It costs nothing.'],
+  text:[['Waterways','Walk in at a beach to swim. Shift for a fast stroke, X to dive and Space to surface. Look for treasure beneath floating markers. Press E close to a find. Your last breath is reserved for the swim back up. Use the centre steps or face the side of a low pier and press E to pull up. Train with the spade, then craft a crank borer and cut through rock. Advance between cuts. R cycles spade presets. Grade levels a path at your feet. Shift and scroll or use the bracket keys to change the diameter in 5 cm steps. Right click or hold Z with the spade to fill a hole or build a bank. It costs nothing. To level ground, press R for Grade. It levels to your feet, or press X to set the height you are looking at and the bracket keys to change it.'],
    ['Sailing','W and S raise and reef sails. A and D steer. Space drops anchor. Drag with the left button to look. V changes view. Hold right mouse or G to raise the sight, then click to fire. Aim over a rail for a broadside. T tracks a ship without aiming. H opens the captain’s controls. Escape opens the menu.']]},
  'Fighting':{keys:[['Right click','Guard, or steady the bow'],['Left click','Strike, or shoot'],['X','Heavy strike or bayonet'],['R','Reload'],['V','Dodge'],['P','Pay the watch'],['Y','Give yourself up']],
   text:[['Combat','Equip a sword. Hold right mouse to guard. Tap V to dodge. Hold to crouch, hold longer to lie down. Tap again to stand. Press X for a heavy attack. Turn as you strike to choose a side. Guard early in a swing to feint. Attack while guarding to shove, or just after a parry to riposte. With a gun, hold right click to look down the sights and click to fire. Guns reload automatically. You can fire while loading if a round is ready. Press X to thrust with a fitted bayonet. Time your guard to parry. Overheads break a held guard. Equip a bow, hold right to steady and click to shoot.'],
@@ -896,7 +896,7 @@ function attack(fill=false,special=false,load=false){
  }
  g.swing=.001
  if(g.p.tool!=='bow')g.crowd?.swing(),g.callers?.swing()
- ocean.move('attack',{fill,stroke:g.stroke,width:g.width,at:g.sight?g.butts.now:undefined})
+ ocean.move('attack',{fill,stroke:g.stroke,width:g.width,level:grading()?g.gradeAt():undefined,at:g.sight?g.butts.now:undefined})
  sound.play(({shovel:fill?'bank':'dig',drill:'rotary',hammer:'build',lantern:'page'})[g.p.tool]||'swing')
 }
 function rivals(){
@@ -1138,6 +1138,18 @@ function adjustBlade(dir){
  const base=g.width??Math.round(strokes[g.stroke].r*40)*5
  g.width=clamp(base+dir*5,70,320)
 }
+// The height the Grade cuts and fills to: one that was set, or that of their feet.
+// A height set for one place is of no use a long way off.
+g.gradeAt=()=>{const l=g.level,q=g.walker;if(l&&q&&Math.hypot(q.x-l.x,q.z-l.z)>200)g.level=null;return g.level?.y}
+const grading=g.grading=()=>g.p?.tool==='shovel'&&!!strokes[g.stroke].level&&!g.swim
+g.setGrade=()=>{
+ if(!grading()||!g.walker)return false
+ if(g.gradeAt()!==undefined){g.level=null;note('Height follows your feet');return true}
+ const q=g.walker,hit=ocean?.chart.ray({x:q.x,y:q.y+1.4,z:q.z},heading(q.yaw,q.pitch),6.5),y=Math.round((hit?.y??q.y)*100)/100
+ g.level={x:q.x,z:q.z,y};note('Height set at '+y.toFixed(1)+' m above the lake');return true
+}
+// By ten centimetres. False when there is no height to change.
+g.nudgeGrade=dir=>{if(!grading()||g.gradeAt()===undefined)return false;g.level.y=Math.round(clamp(g.level.y+dir*.1,-7,250)*100)/100;return true}
 const wheelStep=makeWheel()
 document.addEventListener('wheel',e=>{
  const step=wheelStep(e,g.mode+(g.mode==='survey'&&g.survey.palette?'+':''))
@@ -1263,14 +1275,14 @@ function press(k){
  if(k==='KeyQ'&&!g.seats.supper()){const eat=quickFood(g.p);if(!eat)return note('No food in your pack.');if(g.odd.seat?.table)g.seats.serve();send('use',{kind:eat})}
  if(k==='KeyH')guide()
  if(k==='KeyV'||k==='AltLeft')g.dodgeKey={at:performance.now(),start:posture(g.walker)}
- if(g.p.tool==='shovel'&&['BracketLeft','BracketRight'].includes(k))adjustBlade(k==='BracketLeft'?-1:1)
+ if(g.p.tool==='shovel'&&['BracketLeft','BracketRight'].includes(k)){const dir=k==='BracketLeft'?-1:1;if(!g.nudgeGrade(dir))adjustBlade(dir)}
  if(k==='KeyR'&&g.p.tool==='shovel'){
   g.width=undefined
   g.stroke=(g.stroke+1)%strokes.length
   const brush=brushAt(g.stroke,g.width)
-  note(brush.level?'Grade  ·  Cut or fill to your foot height':brush.name+'  ·  '+(brush.r*2).toFixed(2)+' m wide')
+  note(brush.level?'Grade  ·  Levels to '+(g.gradeAt()===undefined?'your feet':'the height you set'):brush.name+'  ·  '+(brush.r*2).toFixed(2)+' m wide')
  }
- if(k==='KeyX')attack(false,true)
+ if(k==='KeyX'&&!g.setGrade())attack(false,true)
  if(k==='KeyZ'&&g.gunFind&&performance.now()<g.gunFind.until){const f=g.gunFind;g.gunFind=null;send('belt',{kind:f.key,slot:f.slot});select(f.key);note(f.name+' on belt slot '+(f.slot+1));return}
  if(k==='KeyZ'&&g.p.tool==='shovel')attack(true)
 }
