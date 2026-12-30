@@ -47,7 +47,7 @@ export function drawProp(kit,pr,boats){
    kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb066,power:8.5,on:g=>(g.day??1)<.75})
    // Moor a bobbing skiff alongside the outer jetty if over water
    const sidePt=end.point(w/2+1.05,0,-1.4)
-   if(ground(sidePt[0],sidePt[2])+site.y<-.25){
+   if(site.id!=='bathtub-regatta'&&ground(sidePt[0],sidePt[2])+site.y<-.25){
     const skiff=makeRowboat(kit,sidePt[0],sidePt[2],ang+.08,{L:4.1,B:1.42,paint:0x365c52,y:-site.y,rest:false,oars:true})
     boats.push(skiff)
     b.cord([end.point(w/2-.05,.18,-1.8),[sidePt[0],-site.y+.36,sidePt[2]]],.016,0x7a684e,5)

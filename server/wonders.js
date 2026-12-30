@@ -10,6 +10,7 @@ import {reserveAt} from '../shared/reserves.js'
 import {wonders,spin,wonderHeight,oddThings,inDays,yearOf,SEASONAL_BOOKS,pickWinner,smeltCatch,iceCatch,berryPick,boxAuction,iceSing,LANTERN_STATIONS} from '../shared/wonders.js'
 
 const floats=wonders.filter(s=>s.drift)
+const beaten=new WeakMap()
 export function waterStop(q,w){
  return floats.find(s=>{
   const p=s.drift(w.time,w)
@@ -461,16 +462,18 @@ export function doWonder(world,p,s,m,{say,fail,tell,a={}}){
 // A crossing is finished in the same skiff. Nobody gets a free trip overland.
 export function crossLine(world,p,tell){
  const c=p.course,q=p.travel
- if(!q||q.row!==c.boat||p.hp<=0){delete p.course;return}
+ if(!q||q.row!==c.boat||p.hp<=0){delete p.course;delete p._pairHp;return}
  const s=siteById.get(c.site),d=s?.marks.find(m=>m.id===c.mark)?.doing
- if(!d){delete p.course;return}
+ if(!d){delete p.course;delete p._pairHp;return}
  if(s.drift){
   const tow=world.w.province.sites.state[s.id+'.drift']
   if(tow?.boat!==c.boat||tow.pause!==c.start){delete p.course;return}
   tow.until=world.w.time+4
  }
- if(Math.hypot(q.x-c.x,q.z-c.z)>5)return
+ const radius=d.do==='race'?6.5:5
+ if(Math.hypot(q.x-c.x,q.z-c.z)>radius)return
  delete p.course
+ delete p._pairHp
  if(s.drift){
   // Leave the tow where it came to rest. Snapping to the waypoint
   // here would drive her straight through the boat that brought her.
@@ -478,7 +481,32 @@ export function crossLine(world,p,tell){
   world.w.province.sites.state[s.id+'.drift']={pause:t,until:t+180,delay:t,moored:{x,z,yaw}}
  }
  if(d.flag&&!p.tales.includes(d.flag)){p.tales.push(d.flag);tell(world,p)}
- const stamp=d.do==='race'?' '+(world.w.time-c.start).toFixed(1)+' seconds.':''
+ const elapsed=(world.w.time-c.start).toFixed(1)
+ if(c.pair!=null){
+  const winner=beaten.get(c)
+  const other=world.active.get(c.pair)
+  if(!winner){
+   const rival=other?.name||'your rival'
+   world.msg('Winnie rings the dishpan! You beat '+rival+' to the spar buoy in '+elapsed+' seconds.','bell-ship',p.id)
+   if(other?.course?.pair===p.id&&other.course.start===c.start){
+    beaten.set(other.course,p.name)
+    world.msg('Winnie rings the dishpan! '+p.name+' reached the spar buoy first in '+elapsed+' seconds. Pull through to finish!','bell-ship',other.id)
+   }
+  }else{
+   world.msg('You clear the spar buoy in '+elapsed+' seconds, just behind '+winner+'.','bell-ship',p.id)
+  }
+  return
+ }
+ if(c.solo){
+  const beat=c.beat||18,dt=world.w.time-c.start
+  const rival=d.pair?.residentName||'your rival'
+  const line=dt<=beat
+   ?'Winnie rings the dishpan! You beat '+rival+' to the spar buoy in '+elapsed+' seconds.'
+   :'Winnie rings the dishpan! You cleared the spar buoy in '+elapsed+' seconds, behind '+rival+' ('+beat+' s).'
+  world.msg(line,'bell-ship',p.id)
+  return
+ }
+ const stamp=d.do==='race'?' '+elapsed+' seconds.':''
  world.msg((d.finish||'You are across.')+stamp,'bell-ship',p.id)
 }
 

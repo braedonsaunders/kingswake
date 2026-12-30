@@ -7,7 +7,7 @@ import {bearingIce} from './ice.js'
 // The same water and the same timber stop her on both sides of the wire.
 import {district} from './streets.js'
 import {townAt,nearbyGround,walkable} from './lakeside.js'
-import {siteBlocked} from './sites.js'
+import {siteBlocked,siteById,toWorld} from './sites.js'
 import {distance} from './rules.js'
 import {berthOf,hull as steamHull} from './steamers.js'
 import {headOf} from './ferries.js'
@@ -24,6 +24,13 @@ export const spotOn=(b,u,v)=>{const s=sin(b.yaw),c=cos(b.yaw);return {x:b.x+s*u+
 const rim=[[2.2,0],[1.3,.62],[1.3,-.62],[-.1,.84],[-.1,-.84],[-1.9,.6],[-1.9,-.6]]
 export const levelAt=(chart,x,z)=>chart.water(x,z)?0:chart.still?.(x,z)??null
 const probe={x:0,y:0,z:0}
+const REGATTA_SLIPS=[['regatta:1',2.2,17.4],['regatta:2',2.3,23.2]]
+function regattaSlip(id){
+ const hit=REGATTA_SLIPS.find(o=>o[0]===id);if(!hit)return null
+ const s=siteById.get('bathtub-regatta');if(!s)return null
+ const at=toWorld(s,hit[1],hit[2]),to=toWorld(s,-2,85)
+ return {id,x:at.x,z:at.z,y:0,yaw:atan2(to.x-at.x,at.z-to.z)}
+}
 function caveBoatSlip(id){
  if(!id?.startsWith?.('cave:'))return null
  const [,cid,bid]=id.split(':'),c=caveById.get(cid),b=c?.boats?.find(o=>o.id===bid)
@@ -163,6 +170,7 @@ function laneClear(chart,lake,berth,b,far=38){
 const slips=new WeakMap()
 export function slipOf(chart,id){
  if(id?.startsWith?.('cave:'))return caveBoatSlip(id)
+ if(id?.startsWith?.('regatta:'))return regattaSlip(id)
  const base=chart.source||chart;let m=slips.get(base);if(!m)slips.set(base,m=new Map());if(m.has(id))return m.get(id)
  const port=chart.ports.find(p=>p.id===id);let slip=null
  if(port){
@@ -211,6 +219,7 @@ export function near(chart,land,q,range){
  for(const id in land.skiffs||{})add(id,land.skiffs[id])
  const port=chart.nearest(q.x,q.z);if(port&&!seen.has(port.id))add(port.id,slipOf(chart,port.id))
  const cc=caveNear(q.x,q.z);if(cc)for(const b of cc.boats||[]){const id='cave:'+cc.id+':'+b.id;if(!seen.has(id))add(id,caveBoatSlip(id))}
+ const reg=siteById.get('bathtub-regatta');if(reg&&distance(reg,q)<range+40)for(const [id] of REGATTA_SLIPS)if(!seen.has(id))add(id,regattaSlip(id))
  return out.sort((a,b)=>a.d-b.d)
 }
 // Within a step of her side, from a pier, a beach or the water.
