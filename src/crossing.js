@@ -28,7 +28,7 @@ import {cabinOffer} from './cabinUse.js'
 import {inEngine,inRoom,ladderSide,shipLocal} from '../shared/cabins.js'
 import {gangway,atWheel,canBoard} from '../shared/gangway.js'
 import {friendly,wayUp} from '../shared/crewmates.js'
-import {pairOfferFor,pairSpotLabel} from '../shared/pair.js'
+import {pairConfig,pairOfferFor,pairSpotLabel,pairBarOpen} from '../shared/pair.js'
 import {plank,toWorld} from '../shared/steamDeck.js'
 import {swimSpeed,swimDepth,leaveWater,swimPrompt,wading} from './swimming.js'
 import {nearbyGround,pierLanding} from '../shared/lakeside.js'
@@ -284,7 +284,7 @@ export async function crossing(g,view,api){
  function atHand(danger){
   const q=g.walker,p=g.p
   if(!q||g.odd.busy)return null
-  if(p.doing?.track)return {text:'Step off',go:()=>send('doing')}
+  if(p.doing?.track)return {text:p.doing.k==='witness'?'Step away':'Step off',go:()=>send('doing')}
   syncCart(q)
   const ride=g.transport.offer(q)
   if(ride)return ride
@@ -314,7 +314,7 @@ export async function crossing(g,view,api){
    const aboard=hulls.beside(q)
    if(aboard&&!g.first.locked)return boardingOffer('Climb aboard '+aboard.name)
    const wonder=g.sites.at()
-   if(wonder?.mark.doing)return {text:wonder.mark.label,go:()=>handle(wonder)}
+   if(wonder?.mark.doing&&!(p.course&&wonder.mark.doing.pair))return {text:pairSpotLabel(g,wonder.site,wonder.mark)||wonder.mark.label,go:()=>handle(wonder)}
    const out=g.skiffs.offer(q);if(out&&!out.soft)return out
    if(aboard)return boardingOffer('')
    const packet=g.hail?.near();return packet?{soft:true,text:g.hail.verb(packet),go:()=>g.hail.hail(packet)}:out
@@ -387,8 +387,8 @@ export async function crossing(g,view,api){
   const sideJob=g.jobs?.offer?.()
   if(sideJob)add(.98,sideJob.at,{focus:sideJob.focus,text:sideJob.text,go:sideJob.go})
   const load=g.haulage?.offer(q);if(load)add(.9,load.at,{focus:true,...load})
-  const spot=g.sites.at()
-  if(spot)add(.95,spot.at,{focus:true,text:(pairSpotLabel(g,spot.site,spot.mark)||(typeof spot.mark.label==='function'?spot.mark.label(g):spot.mark.label))+(spot.mark.steps&&spot.site.winds?` <span class="hint">facing ${spot.site.winds[g.w.province.sites?.state[spot.site.id+'.'+spot.mark.id]||0]}</span>`:''),go:()=>handle(spot)})
+  const spot=g.sites.at(),spotCfg=spot&&pairConfig(spot.site,spot.mark)
+  if(spot&&!(spotCfg&&pairBarOpen(spot.site,spotCfg,g.w)))add(.95,spot.at,{focus:true,text:(pairSpotLabel(g,spot.site,spot.mark)||(typeof spot.mark.label==='function'?spot.mark.label(g):spot.mark.label))+(spot.mark.steps&&spot.site.winds?` <span class="hint">facing ${spot.site.winds[g.w.province.sites?.state[spot.site.id+'.'+spot.mark.id]||0]}</span>`:''),go:()=>handle(spot)})
   const shopOffer=g.shops.offer()
   if(shopOffer)return shopOffer
   const sale=g.dealers.at();if(sale)add(.9,sale.at,{focus:true,...sale})

@@ -109,6 +109,7 @@ export default [
   ],
   doings:[
    {id:'biscuit',cost:{trailbread:1},label:'Offer trail bread to the goose',
+     pair:{kind:'witness',wait:10,reach:11,leave:8,resident:'vatcher',residentName:'Barnaby Vatcher',verb:'Stand witness for',solo:'Call Barnaby Vatcher as witness',secs:4},
     short:'She eyes your empty hand and settles harder on the deed box.',
     lines:[
      'She takes the biscuit from your fingers, steps back, and the cedar bar rises.',

@@ -662,7 +662,8 @@ export default [
     }}
   ],
   doings:[
-   {id:'regatta-heat',do:'race',x:4,z:25,level:0,to:{x:-2,z:85},
+   {id:'regatta-heat',do:'race',x:4,z:25,level:0,reach:6,to:{x:-2,z:85},
+     pair:{kind:'race',wait:10,reach:20,leave:16,water:true,resident:'cecil',residentName:'Cecil Armitage',verb:'Race',solo:'Row against Cecil Armitage',secs:90,beat:18},
     label:'Start the buoy run (in a skiff)',
     lines:['Winnie drops her red handkerchief and clicks her stopwatch. Pull straight out across the open water!'],
     finish:'Winnie rings the dishpan from the jetty! You cleared the channel mark in',

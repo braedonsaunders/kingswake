@@ -3,7 +3,7 @@
 // chats, gunfire reaction and memory, swinging doors, chimney smoke, domestic
 // animals, night lamps, a running village child, and ambient village sounds.
 import {settlePeople,roleOf,personAt,hourOf,siteShaken} from '../../shared/settle/kit.js'
-import {toLocal} from '../../shared/sites.js'
+import {toLocal,toWorld,siteFloor} from '../../shared/sites.js'
 import {waltzPose} from '../wonders/motion.js'
 import {lockedDoor} from '../../shared/swing.js'
 import {villagePoses,villageChildSpec,villageChildAt} from '../../shared/villager.js'
@@ -170,13 +170,20 @@ export function* makeSettleLife(kit,boats=[]){
    const turn=turnOf(s.id+'chat',time,24);if(turn!==chatTurn){chatting=chatTurn===null?0:t+2;chatTurn=turn}
    for(const boat of boats)boat.bob?.(t)
 
-   const shot=g.w?.province?.sites?.state?.[s.id+'.shot']??-Infinity
+   const siteState=g.w?.province?.sites?.state
+   const shot=siteState?.[s.id+'.shot']??-Infinity
    const alarmOn=time-shot<26,wary=siteShaken(s.id,g.w)
    if(shot>lastServerShot&&alarmOn){lastServerShot=shot;triggerAlarm(t,0,0,g)}
 
    const poses=villagePoses(s,g.w||{time})
-   const soloTrack=[g.p,...(g.players||[])].find(pl=>pl?.doing?.track?.site===s.id&&pl.doing.track.solo)?.doing.track
+   const everyone=[g.p,...(g.players||[])]
+   const soloTrack=everyone.find(pl=>pl?.doing?.track?.site===s.id&&pl.doing.track.solo)?.doing.track
    const soloMark=soloTrack&&s.marks.find(m=>m.id===soloTrack.mark)
+   const regattaHeat=s.id==='bathtub-regatta'?siteState?.['bathtub-regatta.heat']:null
+   const regattaWait=s.id==='bathtub-regatta'&&everyone.some(pl=>pl?.pair?.s===s.id&&pl.pair.u>time)
+   const heatAge=regattaHeat?time-regattaHeat.start:-1
+   const cecilRacing=regattaHeat?.solo==='cecil'&&heatAge>=0&&heatAge<=(regattaHeat.beat||18)+6
+   const winnieStarting=regattaWait||(heatAge>=0&&heatAge<5)
    const occupied=new Set()
    let bestWorker=null,bestWorkDist=42
    for(const [i,q] of folk.all.entries()){
@@ -187,14 +194,37 @@ export function* makeSettleLife(kit,boats=[]){
     }
     const at=poses.get(p.id),{held,panic,chat,first}=at
     if(at.building&&(at.indoors||at.hidden))occupied.add(at.building)
-    const dancing=soloTrack?.solo===p.id&&soloMark?.doing
-    q.o.when=()=>dancing||!at.hidden
+    const dancing=soloTrack?.solo===p.id&&soloMark?.doing?.do==='dance'?soloMark.doing:null
+    const witnessing=soloTrack?.solo===p.id&&soloMark?.doing?.pair?.kind==='witness'
+    const paceBoat=cecilRacing&&p.id==='cecil'
+    const wavingStart=winnieStarting&&p.id==='winnie'
+    q.o.when=()=>dancing||witnessing||paceBoat||wavingStart||!at.hidden
     if(dancing){
      const w=waltzPose(s,dancing,soloTrack,time,1),loc=toLocal(s,w.x,w.z)
      const baseX=at.hidden?loc.x:at.x,baseZ=at.hidden?loc.z:at.z,baseY=at.hidden?w.y-s.y:(at.elevated?(at.y??ground(at.x,at.z)):ground(at.x,at.z))
      const k=w.k
      q.o.x=baseX+(loc.x-baseX)*k;q.o.z=baseZ+(loc.z-baseZ)*k;q.o.y=baseY+((w.y-s.y)-baseY)*k
      q.o.a=PI-w.yaw-(s.yaw||0);q.o.pose='waltz';q.o.role=1;q.o.time=time;q.o.speed=0;q.o.first=false;q.o.indoors=false;q.o.turns=false
+     setTool(q,null);q.free=1;q.group.position.set(q.o.x,q.o.y,q.o.z)
+     continue
+    }
+    if(witnessing){
+     q.o.x=-2.2;q.o.z=2.1;q.o.y=ground(-2.2,2.1)
+     q.o.a=Math.atan2(2.2,-1.3);q.o.pose='witness';q.o.role=1;q.o.speed=0;q.o.first=false;q.o.indoors=false;q.o.turns=false
+     setTool(q,null);q.free=1;q.group.position.set(q.o.x,q.o.y,q.o.z)
+     continue
+    }
+    if(paceBoat){
+     const beat=regattaHeat.beat||18,u=min(1,max(0,heatAge/beat))
+     q.o.x=6.2+(-2-6.2)*u;q.o.z=25+(85-25)*u;q.o.y=-s.y-.24+.05*sin(time*2.4)
+     q.o.a=Math.atan2(-8.2,60);q.o.pose='sit';q.o.sits=.34;q.o.speed=0;q.o.first=false;q.o.indoors=false;q.o.turns=false
+     setTool(q,null);q.free=1;q.group.position.set(q.o.x,q.o.y,q.o.z)
+     continue
+    }
+    if(wavingStart){
+     const wj=toWorld(s,0,21.2),wy=siteFloor(wj.x,wj.z,s.y+6)
+     q.o.x=0;q.o.z=21.2;q.o.y=wy>-1e8?wy-s.y:ground(0,21.2)
+     q.o.a=.65;q.o.pose='cheer';q.o.speed=0;q.o.first=false;q.o.indoors=false;q.o.turns=false
      setTool(q,null);q.free=1;q.group.position.set(q.o.x,q.o.y,q.o.z)
      continue
     }
