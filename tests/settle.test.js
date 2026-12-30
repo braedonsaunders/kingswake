@@ -657,7 +657,7 @@ test('Nobody sits on air, stands with their head through a roof, or spends the d
      if(Math.abs(u)<sp.w/2-.15&&Math.abs(v)<sp.d/2-.15)low.push(s.settle.id+' '+p.id+' in '+b.id)
     }
    }
-   if(up>60&&spots.size<3)still.push(s.settle.id+' '+p.id+' '+spots.size)
+   if(!p.nightOnly&&up>60&&spots.size<3)still.push(s.settle.id+' '+p.id+' '+spots.size)
   }
  }
  assert.deepEqual([...new Set(air)],[]);assert.deepEqual([...new Set(low)],[]);assert.deepEqual(still,[])

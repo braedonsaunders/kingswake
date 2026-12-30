@@ -703,7 +703,7 @@ export default [
   ]
  },
 
- {id:'birch-cathedral',size:'stop',kind:'Highland tarn',on:'shore',wild:true,
+ {id:'birch-tarn',size:'stop',kind:'Highland tarn',on:'shore',wild:true,
   name:'The Birch Tarn',x:4100,z:16600,yaw:0,r:28,
   sight:[[0,16,14],[0,-12,5]],
   text:'Tall trunks ring a small green pond deep in the south bush. A cedar bench sits close to the reeds.',
@@ -732,33 +732,30 @@ export default [
  }
 ,
 
- {id:'half-bridge',size:'stop',kind:'Unfinished bridge',on:'shore',
+ {id:'half-bridge',size:'stop',kind:'Unfinished bridge',on:'shore',wild:true,
   name:'The Half-Bridge',x:-16780,z:11440,yaw:1.57,r:36,
-  sight:[[0,24,14],[0,-16,10]],
-  text:'A stout timber bridge walks cleanly out over the French River and stops halfway across.',
-  buildings:[
-   {id:'tool-shed',type:'hut',x:-7.8,z:-6.5,a:.2,name:'Bridge Works',paint:0x6d5846,seed:81}
-  ],
+  sight:[[0,24,14],[-14,2,10]],
+  text:'A stout timber bridge walks cleanly out over the French River from a stack of cedar cribbing and stops halfway across.',
+  buildings:[],
   props:[
    {id:'span',type:'footbridge',x:0,z:6,to:[0,21],w:2.2},
-   {id:'end-lamp',type:'lantern',x:2.2,z:6.2,a:0},
-   {id:'flag',type:'flag',x:-5.0,z:5.2,a:0,colour:0xb87a2e},
-   {id:'wood',type:'woodpile',x:7.8,z:-4.2,a:1.4},
-   {id:'sawhorse',type:'sawhorse',x:6.2,z:1.2,a:.4},
-   {id:'bench',type:'bench',x:-5.5,z:1.5,a:.3},
-   {id:'sign',type:'sign',x:4.5,z:-7.2,a:.1,text:'TOWNSHIP BRIDGE NO. 4\nSECOND HALF PENDING'}
+   {id:'end-lamp',type:'lantern',x:1.8,z:6.4,a:0},
+   {id:'wood',type:'woodpile',x:-9.5,z:.2,a:1.2},
+   {id:'sawhorse',type:'sawhorse',x:-5.8,z:2.2,a:.35},
+   {id:'crates',type:'crates',x:-8.0,z:4.4,a:.2},
+   {id:'bench',type:'bench',x:5.2,z:2.8,a:-.45},
+   {id:'sign',type:'sign',x:-3.8,z:5.8,a:.2,text:'TOWNSHIP BRIDGE NO. 4\nSECOND HALF PENDING'}
   ],
-  paths:[[0,-16,0,6,1.6],[0,0,-7.8,-3.5,1.2],[0,1,-5.5,1.5,1.1]],
+  paths:[[-16,0,-5.5,3.8,1.6],[-5.5,3.8,0,6,1.8],[0,5,5.2,2.8,1.1]],
   finds:[
-   {id:'minutes',x:-5.5,z:1.5,y:.65,label:'Read the council minutes',
+   {id:'minutes',x:5.2,z:2.8,y:.65,label:'Read the council minutes',
     text:'Council minutes from October 1892, folded inside an oilskin pouch. Moved and carried: that work cease at pier two until the far township agrees to meet us in the middle. Two cedar planks lean beneath the bench.',
     give:{wood:2}}
   ],
   people:[
    {id:'lottie',name:'Lottie Spicer',sex:'f',age:51,trade:'bridge clerk',
     looks:'canvas carpenter apron, red pencil behind her ear, brass tape coiled on her belt',temper:'stubborn',
-    day:[[6,'tool-shed','counts spikes'],[10,'sawhorse','checks beams'],[15,'bench','keeps subscription book'],[19,'end-lamp','lights bridge'],[22,'tool-shed','sleeps']],
-    home:'tool-shed',
+    day:[[6,'crates','counts spikes'],[10,'sawhorse','checks beams'],[15,'bench','keeps subscription book'],[19,'end-lamp','lights bridge'],[22,'bench','guards timber']],
     lines:{
      hello:[
       'Walk right out to the end and test the stringers with your boot. Best cedar joinery on the French River, and do not let anybody tell you we mismeasured.',
@@ -804,30 +801,29 @@ export default [
 
  {id:'foghorn-point',size:'cluster',kind:'Signal headland',on:'shore',
   name:'Foghorn Point',x:4790,z:4900,yaw:2.36,r:36,
-  sight:[[0,24,14],[0,-16,10]],
-  text:'A weathered signal cabin looks out over the south shoals. A brass crank-horn stands beside the pier lamp.',
+  sight:[[0,24,14],[11,-12,10]],
+  text:'A weathered signal cabin sits high on the east rock above the south shoals. A brass crank-horn stands out on the bare point.',
   buildings:[
-   {id:'horn-shed',type:'cabin',x:-7.8,z:-7.2,a:.15,name:'Signal Point',paint:0xc8bda8,seed:91,open:true}
+   {id:'horn-shed',type:'cabin',x:8.5,z:-5.2,a:-1.05,name:'Signal Point',paint:0xc8bda8,seed:91,open:true}
   ],
   props:[
-   {id:'jetty',type:'jetty',x:0,z:8,to:[0,20],w:1.8},
-   {id:'horn-post',type:'lantern',x:3.2,z:6.4,a:0},
-   {id:'flag',type:'flag',x:-5.2,z:5.8,a:0,colour:0x2b5e73},
-   {id:'telescope',type:'telescope',x:4.8,z:2.2,a:0},
-   {id:'barrels',type:'barrels',x:7.8,z:-3.5,a:.2},
-   {id:'bench',type:'bench',x:-4.8,z:2.2,a:.35},
-   {id:'sign',type:'sign',x:5.2,z:-6.5,a:-.1,text:'FOGHORN POINT\nTWO BLASTS FOR CLEAR'}
+   {id:'headland-rock',type:'stones',x:4.2,z:-9.8,a:.6},
+   {id:'horn-post',type:'lantern',x:-2.8,z:6.8,a:0},
+   {id:'telescope',type:'telescope',x:2.8,z:5.4,a:-.3},
+   {id:'barrels',type:'barrels',x:10.5,z:.2,a:.3},
+   {id:'bench',type:'bench',x:-5.8,z:1.2,a:.75},
+   {id:'skiff',type:'rowboat',x:-7.2,z:7.6,a:.55}
   ],
-  paths:[[0,-16,0,8,1.5],[0,0,-7.8,-3.5,1.2],[0,2,4.8,2.2,1.1]],
+  paths:[[13,-14,6.5,-9.5,1.2],[6.5,-9.5,1.0,-2.5,1.2],[1.0,-2.5,-2.2,6.2,1.2],[1.0,-2.5,5.5,-3.8,1.1]],
   finds:[
-   {id:'barometer',x:-7.8,z:-7.2,y:.85,label:'Read the barometer card',
+   {id:'barometer',x:8.5,z:-5.2,y:.85,label:'Read the barometer card',
     text:'A brass aneroid barometer tapped so often the glass is polished smooth in the middle. Beneath it, a card: One blast, haze. Two blasts, clear sky, do not get complacent. A bottle of machine oil sits on the sill.',
     give:{oil:1}}
   ],
   people:[
    {id:'elsie',name:'Elsie Naylor',sex:'f',age:57,trade:'signal keeper',
     looks:'heavy knitted cardigan, brass whistle on a cord, woollen cap pulled low over her ears',temper:'worried',
-    day:[[6,'horn-shed','taps barometer'],[9,'telescope','watches shoals'],[14,'horn-post','oils crank'],[18,'jetty','checks mist'],[21,'horn-shed','keeps ear out']],
+    day:[[6,'horn-shed','taps barometer'],[9,'telescope','watches shoals'],[14,'horn-post','oils crank'],[18,'bench','checks mist'],[21,'horn-shed','keeps ear out']],
     home:'horn-shed',
     lines:{
      hello:[
@@ -859,12 +855,12 @@ export default [
     }}
   ],
   doings:[
-   {id:'crank-horn',do:'call',x:3.2,z:6.4,sound:'bell-ship',label:'Crank the brass foghorn',
+   {id:'crank-horn',do:'call',x:-2.8,z:6.8,sound:'bell-ship',label:'Crank the brass foghorn',
     lines:['A low woollen groan rolls out over the open water. Three gulls lift off the rocks and settle back down.'],
     rain:['The horn carries heavy through the mist. Far out in the grey, a steamer answers with two short toots.'],
     again:['Two crisp blasts roll across the shoals. Elsie glances at the horizon and breathes easier.'],
     flag:'horn-cranked'},
-   {id:'check-glass',do:'measure',x:4.8,z:2.2,
+   {id:'check-glass',do:'measure',x:2.8,z:5.4,
     needs:'horn-cranked',shut:'Give the foghorn a test turn first so Elsie knows the reed is clear.',
     label:'Sight the horizon through the glass',
     lines:['Clear water all the way to the north shore, with one small white sail tacking east of the shoals.'],
@@ -873,36 +869,35 @@ export default [
   ]
  },
 
- {id:'ice-out-post',size:'stop',kind:'Breakup post',on:'island',
+ {id:'ice-out-post',size:'stop',kind:'Breakup post',on:'island',wild:true,
   name:'The Ice-Out Post',x:-3140,z:4520,yaw:.79,r:34,
-  sight:[[0,24,14],[0,-16,10]],
-  text:'A painted yellow flag flies above a small shore office. A copper wire runs from a stake down into the bay.',
-  buildings:[
-   {id:'book-hut',type:'hut',x:-7.8,z:-6.8,a:.25,name:'Breakup Office',paint:0x4b5c6e,seed:101}
-  ],
+  sight:[[0,22,12],[14,-3,9]],
+  text:'A yellow flag snaps above an open ledger desk on the island rocks. A copper wire runs from a shore stake down into the bay.',
+  buildings:[],
   props:[
-   {id:'jetty',type:'jetty',x:0,z:8,to:[0,20],w:1.8},
-   {id:'tripod-lamp',type:'lantern',x:3.6,z:6.5,a:0},
-   {id:'flag',type:'flag',x:-5.4,z:5.8,a:0,colour:0xd19a3a},
-   {id:'board-table',type:'table',x:5.8,z:-1.5,a:-.2},
-   {id:'bench',type:'bench',x:-4.8,z:2.0,a:.35},
-   {id:'wood',type:'woodpile',x:8.5,z:-5.5,a:1.4},
-   {id:'sign',type:'sign',x:-4.2,z:8.2,a:.1,text:'ICE-OUT WAGER POST\nAPRIL GUESSES ONLY'}
+   {id:'plank',type:'footbridge',x:9.5,z:-1.5,to:[3.5,.5],w:1.4},
+   {id:'rock-east',type:'stones',x:7.5,z:-5.0,a:.3},
+   {id:'board-table',type:'table',x:.5,z:1.5,a:.15},
+   {id:'wager-kettle',type:'kettle',x:-3.6,z:.2,a:0},
+   {id:'wood',type:'woodpile',x:-6.2,z:-2.0,a:1.1},
+   {id:'bench',type:'bench',x:-2.5,z:3.5,a:.4},
+   {id:'tripod-lamp',type:'lantern',x:1.2,z:7.2,a:0},
+   {id:'flag',type:'flag',x:-4.8,z:6.2,a:0,colour:0xd19a3a},
+   {id:'sign',type:'sign',x:3.8,z:3.8,a:-.35,text:'ICE-OUT WAGER POST\nAPRIL GUESSES ONLY'}
   ],
-  paths:[[0,-16,0,8,1.5],[0,0,-7.8,-3.5,1.2],[0,0,5.8,-1.5,1.2]],
+  paths:[[15,-4,9.5,-1.5,1.1],[3.5,.5,.5,1.5,1.1],[.5,1.5,1.0,6.8,1.1]],
   finds:[
-   {id:'almanac',x:5.8,z:-1.5,y:.9,label:'Read the breakup almanac',
+   {id:'almanac',x:.5,z:1.5,y:.9,label:'Read the breakup almanac',
     text:'Ten years of breakup dates in blue pencil. 1889, April 22, 4:10 pm. 1892, May 1, 7:45 am. 1895, April 26, 2:18 pm, won by Mrs. Pelletier of Sturgeon Falls. A stray silver crown sits in the ink tray.',
     give:{gold:1}}
   ],
   people:[
    {id:'simeon',name:'Simeon Galt',sex:'m',age:64,trade:'wager keeper',
     looks:'checked wool vest, spectacles on a silver chain, ink-stained fingers',temper:'cheerful',
-    day:[[6,'book-hut','checks clock'],[10,'board-table','takes entries'],[15,'jetty','checks shore stake'],[19,'tripod-lamp','lights post'],[22,'book-hut','sleeps']],
-    home:'book-hut',
+    day:[[6,'wager-kettle','boils tea'],[10,'board-table','takes entries'],[15,'tripod-lamp','checks shore stake'],[19,'bench','tallies pot'],[22,'wager-kettle','watches embers']],
     lines:{
      hello:[
-      'Welcome ashore! Never too early to put your minute down for next April. Every crown goes straight into the pot and the clock indoors is checked by telegraph twice a month.',
+      'Welcome ashore! Never too early to put your minute down for next April. Every crown goes straight into the pot and the pocket chronometer in my tin box is checked by telegraph twice a month.',
       'People love arguing about whether a wet autumn makes an early spring. Sit down and look at the ten-year book if you want to study the dates!'
      ],
      again:[
@@ -912,7 +907,7 @@ export default [
       'Pretty evening across the bay. Hard to picture three feet of blue ice sitting out there in February, is it not?'
      ],
      rain:[
-      'Warm rain is what melts the snowpack in April. Step under the eaves if you want to keep your ink dry.'
+      'Warm rain is what melts the snowpack in April. Stand close to the kettle fire if you want to keep your ink dry.'
      ],
      winter:[
       'The tripod is painted bright red and standing sixty yards out on the bay ice! Pull the wire tight and wait for spring!'
@@ -921,7 +916,7 @@ export default [
       'Your minute is cleanly written in the April ledger. Step down to the shore stake anytime and sight the tripod line.'
      ],
      trouble:[
-      'Once a pair of boys tried to saw round the tripod in March to win the pot early, and both fell in up to their knees while everybody watched from the pier.'
+      'Once a pair of boys tried to saw round the tripod in March to win the pot early, and both fell in up to their knees while everybody watched from the rocks.'
      ],
      about:[
       'We started the pool in eighty-five to give the whole lake something cheerful to look forward to in March. Every settlement sends a page of guesses by snowshoe.'
@@ -929,16 +924,16 @@ export default [
     }}
   ],
   doings:[
-   {id:'place-guess',do:'donate',x:5.8,z:-1.5,y:.9,cost:{gold:1},
+   {id:'place-guess',do:'donate',x:.5,z:1.5,y:.9,cost:{gold:1},
     short:'Simeon smiles and taps the tin box. “One crown buys your minute on the April sheet, friend.”',
     label:'Enter an April ice-out guess (1 crown)',
     lines:['Simeon dips his nib, writes April 24 at 3:15 pm beside your name, and blots it carefully with dry cedar sawdust.'],
     again:['He opens a fresh line for your second guess. The April pot now stands at {all} entries.'],
     flag:'ice-out-entered'},
-   {id:'sight-tripod',do:'measure',x:3.6,z:6.5,
+   {id:'sight-tripod',do:'measure',x:1.2,z:7.2,
     needs:'ice-out-entered',shut:'Enter your minute in Simeon’s book first, then he lets you sight the tripod line.',
     label:'Sight the breakup marker line',
-    lines:['A taut copper wire runs from the shore stake down to the water’s edge. When the winter tripod goes through the ice, it pulls the brass bell indoors.'],
+    lines:['A taut copper wire runs from the shore stake down to the water’s edge. When the winter tripod goes through the ice, it pulls the brass bell bolted to the table leg.'],
     winter:['Out on the grey bay ice, the painted red tripod leans slightly east in the wind, holding the copper wire tight.']}
   ]
  },
@@ -1079,23 +1074,24 @@ export default [
 
  {id:'tide-table',size:'cluster',kind:'Freshwater tide station',on:'island',
   name:'The Tide Table',x:-9040,z:-8200,yaw:4.71,r:36,
-  sight:[[0,24,14],[0,-16,10]],
-  text:'A narrow white office sits above a painted tide stick in the shallows. A chalkboard lists four daily floods for a freshwater lake.',
+  sight:[[0,24,14],[-9,-14,10]],
+  text:'A narrow white office sits on the east side of a fenced yard above a painted tide stick in the shallows. A chalkboard lists four daily floods for a freshwater lake.',
   buildings:[
-   {id:'office',type:'cabin',x:-7.8,z:-7.2,a:.15,name:'Tide Office',paint:0xd9d4c7,seed:111,open:true}
+   {id:'office',type:'cabin',x:8.2,z:-1.8,a:-1.35,name:'Tide Office',paint:0xd9d4c7,seed:111,open:true}
   ],
   props:[
-   {id:'jetty',type:'jetty',x:0,z:8,to:[0,20],w:1.8},
-   {id:'tide-lamp',type:'lantern',x:3.2,z:6.4,a:0},
-   {id:'flag',type:'flag',x:-5.2,z:5.6,a:0,colour:0x2c4d69},
-   {id:'board-table',type:'table',x:5.6,z:-1.5,a:-.25},
-   {id:'bench',type:'bench',x:-4.8,z:2.0,a:.35},
-   {id:'wood',type:'woodpile',x:8.2,z:-5.2,a:1.4},
-   {id:'sign',type:'sign',x:-4.2,z:8.0,a:.1,text:'LAKE NIPISSING TIDES\nHIGH WATER 4:12 PM'}
+   {id:'hedge-w',type:'fence',x:-10.5,z:-8.2,to:[-1.8,-8.2]},
+   {id:'hedge-e',type:'fence',x:1.8,z:-8.2,to:[10.5,-8.2]},
+   {id:'jetty',type:'jetty',x:-3.2,z:8.0,to:[-5.0,20.0],w:1.6},
+   {id:'tide-lamp',type:'lantern',x:-1.2,z:7.2,a:0},
+   {id:'board-table',type:'table',x:2.4,z:3.2,a:.3},
+   {id:'bench',type:'bench',x:-6.2,z:1.8,a:.85},
+   {id:'wood',type:'woodpile',x:9.5,z:-7.0,a:.2},
+   {id:'sign',type:'sign',x:2.8,z:-6.4,a:-.25,text:'LAKE NIPISSING TIDES\nHIGH WATER 4:12 PM'}
   ],
-  paths:[[0,-16,0,8,1.5],[0,0,-7.8,-3.5,1.2],[0,0,5.6,-1.5,1.2]],
+  paths:[[-9,-14,0,-8.2,1.3],[0,-8.2,-1.8,1.5,1.3],[-1.8,1.5,-3.2,8.0,1.3],[-1.8,1.5,4.2,-1.5,1.2]],
   finds:[
-   {id:'almanac',x:-7.8,z:-7.2,y:.85,label:'Read the printed tide sheet',
+   {id:'almanac',x:8.2,z:-1.8,y:.85,label:'Read the printed tide sheet',
     text:'Printed on stiff blue card in tidy columns. First flood: 4:12 am, plus one and a quarter inches. Ebb: 10:28 am, minus three-quarters of an inch. Footnote: West wind accounts for ninety-nine percent of variance, ignored for clarity. A copper coin holds the corner down.',
     give:{gold:1}}
   ],
@@ -1134,11 +1130,11 @@ export default [
     }}
   ],
   doings:[
-   {id:'read-gauge',do:'measure',x:0,z:18,label:'Read the painted tide stick',
+   {id:'read-gauge',do:'measure',x:-4.6,z:17.5,label:'Read the painted tide stick',
     lines:['A gentle ripple laps three quarters of an inch above the red noon mark. A warm west breeze pushes steadily past the island.'],
     again:['The water stands dead level with the four-o’clock line. Beulah nods briskly from the shore.'],
     flag:'tide-logged',heard:'singing-bar'},
-   {id:'set-tide-board',do:'turn',x:5.6,z:-1.5,y:.9,
+   {id:'set-tide-board',do:'turn',x:2.4,z:3.2,y:.9,
     needs:'tide-logged',shut:'Read the pier stick first. Beulah refuses to move the tide arrow on guesswork.',
     label:'Set the wooden tide arrow',
     lines:['You slide the painted oak arrow onto HIGH WATER. Beulah enters your reading in blue pencil with great satisfaction.'],
@@ -1146,32 +1142,28 @@ export default [
   ]
  },
 
- {id:'singing-bar',size:'stop',kind:'Singing sandbar',on:'shore',
+ {id:'singing-bar',size:'stop',kind:'Singing sandbar',on:'shore',wild:true,
   name:'The Bar That Sings',x:-1640,z:4600,yaw:.79,r:34,
-  sight:[[0,24,14],[0,-16,10]],
-  text:'A pale sand spit stretches into the south bay. Three tuned cedar stakes stand along the edge where the west wind hums across the wet sand.',
-  buildings:[
-   {id:'lean',type:'leanto',x:-7.8,z:-6.5,a:.25,name:'Sandbar Shelter',paint:0x6b5c49,seed:121}
-  ],
+  sight:[[0,22,12],[-14,-6,9]],
+  text:'A pale sand spit stretches into the south bay past a shoulder of grey boulders. Three tuned cedar stakes stand along the edge where the west wind hums across the wet sand.',
+  buildings:[],
   props:[
-   {id:'jetty',type:'jetty',x:0,z:8,to:[0,19],w:1.6},
-   {id:'bar-lamp',type:'lantern',x:3.2,z:5.8,a:0},
-   {id:'flag',type:'flag',x:-4.8,z:5.4,a:0,colour:0xc7a354},
-   {id:'bench',type:'bench',x:-4.5,z:1.5,a:.35},
-   {id:'bar-stones',type:'stones',x:5.2,z:2.5,a:.4},
-   {id:'sign',type:'sign',x:-4.0,z:-7.2,a:.1,text:'THE SINGING BAR\nTOUCH LOW TO HIGH'}
+   {id:'bar-stones',type:'stones',x:-6.5,z:-2.5,a:.4},
+   {id:'camp-fire',type:'fire',x:-6.2,z:2.2,a:0},
+   {id:'bench',type:'bench',x:-3.2,z:3.0,a:.55},
+   {id:'bar-lamp',type:'lantern',x:4.2,z:3.4,a:0},
+   {id:'shore-canoe',type:'canoe',x:5.8,z:5.2,a:-.6}
   ],
-  paths:[[0,-16,0,8,1.5],[0,0,-7.8,-3.5,1.2],[0,1,-4.5,1.5,1.1]],
+  paths:[[-14,-7,-7.5,-3.5,1.0],[-7.5,-3.5,-2.5,2.8,1.0],[-2.5,2.8,0,6.5,1.0]],
   finds:[
-   {id:'reed-notes',x:-4.5,z:1.5,y:.65,label:'Read the cedar tuning card',
+   {id:'reed-notes',x:-3.2,z:3.0,y:.65,label:'Read the cedar tuning card',
     text:'Three pencilled staves on birchbark. West stake, low D. Middle stake, A. East stake, high D. Beneath them: Play them in order while the breeze is up and hear the shoal join in. Two sticks of dry cedar kindling lie under the bench.',
     give:{wood:2}}
   ],
   people:[
    {id:'alvin',name:'Alvin Truelove',sex:'m',age:39,trade:'sandbar listener',
     looks:'sun-faded linen shirt, bare ankles above rolled wool trousers, cedar whistle on a leather string',temper:'peaceful',
-    day:[[6,'jetty','listens to wind'],[11,'bench','carves reeds'],[16,'bar-stones','tunes stakes'],[19,'bar-lamp','lights shore'],[22,'lean','sleeps']],
-    home:'lean',
+    day:[[6,[0,6.5],'listens to wind'],[11,'bench','carves reeds'],[16,'bar-stones','tunes stakes'],[19,'camp-fire','tends driftwood'],[22,'bench','rests by embers']],
     lines:{
      hello:[
       'Sit right down and take your boots off if you feel like it. The wet sand is warm today and the wind is sitting nicely in the west.',
@@ -1185,13 +1177,13 @@ export default [
       'Best hour of the twenty-four right here. When the sun drops behind the west islands, the sandbar keeps humming after the breeze settles.'
      ],
      rain:[
-      'Warm summer rain makes the wet sand ring a whole tone lower. Come sit under the bark roof and listen with me.'
+      'Warm summer rain makes the wet sand ring a whole tone lower. Pull your collar up beside the stones and listen with me.'
      ],
      winter:[
       'Even under January snow the wind across the point makes a clean soft whistle through the dry sedge.'
      ],
      known:[
-      'You caught the whole chord cleanly! Walk out to the end of the planks now and hear the bay carry it back.'
+      'You caught the whole chord cleanly! Step down onto the wet sand now and hear the bay carry it back.'
      ],
      trouble:[
       'Nothing to complain about at all. The gulls borrowed half my lunch bread yesterday, and they looked hungry enough to need it.'
@@ -1202,17 +1194,17 @@ export default [
     }}
   ],
   doings:[
-   {id:'stake-low',do:'play',x:-3.2,z:7.2,note:2,order:1,label:'Tap the west cedar stake (low)',
+   {id:'stake-low',do:'play',x:-3.2,z:7.0,note:2,order:1,label:'Tap the west cedar stake (low)',
     lines:['A warm low tone rises off the damp sand and hangs over the shallow water.']},
-   {id:'stake-mid',do:'play',x:0,z:7.2,note:5,order:2,label:'Tap the middle cedar stake',
+   {id:'stake-mid',do:'play',x:0,z:7.4,note:5,order:2,label:'Tap the middle cedar stake',
     lines:['A clear fifth rings out along the spit, lifting right into the west breeze.']},
-   {id:'stake-high',do:'play',x:3.2,z:7.2,note:7,order:3,label:'Tap the east cedar stake (high)',
+   {id:'stake-high',do:'play',x:3.2,z:7.0,note:7,order:3,label:'Tap the east cedar stake (high)',
     lines:['The bright upper note carries over the bay.'],
     finish:'All three notes meet the low hum of the wet sandbar and swell together into one clear chord across the water.',
     flag:'bar-tuned'},
-   {id:'listen-bar',do:'listen',x:0,z:18,
+   {id:'listen-bar',do:'listen',x:0,z:8.8,
     needs:'bar-tuned',shut:'Sound the three cedar stakes in order from west to east first to wake the bar.',
-    label:'Listen at the end of the spit',
+    label:'Listen on the wet sand spit',
     lines:['Under your boots the whole sandbank hums steady and warm, carrying out toward the open islands.'],
     night:['Stars double in the calm wash while the shoal holds one long golden note.'],
     again:['The west breeze strokes the wet sand and answers with the same gentle hum.']}
