@@ -204,7 +204,8 @@ function axe() {
 }
 function hammer() { return { head: held('hammer', [0, .075, 0], [0, 0, 0], 13) } }
 function pick() { return { head: held('pick', [-.004, .56, 0], [0, PI, 0], 7.4) } }
-function shovel() { return { head: held('spade', [0, .68, .004], [0, 0, PI], 8.4) } }
+// Grip just under the crosspiece so the butt clears the sleeve on the thrust.
+function shovel() { return { head: held('spade', [0, .988, .004], [0, 0, PI], 6.3) } }
 // Plain steel first; the smith's own blade once it has been earned.
 function sword() {
   return { blade: held('sabre', [0, .098, -.004], [0, -PI/2, 0], 12.6), inlay: held('sword', [0, .22, 0], [0, 0, 0], 8.6) };
@@ -551,11 +552,26 @@ export function makeHands() {
       (isLamp ? .012 : -.197)+.024*sway-.194*b+.168*a
         +.32*strike-.45*lower+.013*sin(time*1.68),
       'YXZ');
+    // A little kick back as the bit bites. A spade stays in the ground
+    // longer, with the back hand pressing down to lever the earth free.
+    if(equipped==='axe'){
+      const kick=smooth(s,.48,.54)*(1-smooth(s,.54,.71))
+      grip.rotation.x+=.105*kick
+      grip.position.z+=.19*kick
+    }else if(equipped==='shovel'){
+      const pry=smooth(s,.5,.67)*(1-smooth(s,.67,.95))
+      grip.position.y-=.52*pry
+      grip.position.z-=.44*pry
+      grip.rotation.x+=.24*pry
+      grip.rotation.z-=.21*pry
+    }
     model.group.rotation.y = (facing[equipped]||0)+(equipped==='drill' ? TAU*smooth(s,.085,.864) : 0)
       +.032*sin(time*1.933)+.029*sway;
     if (isLamp) {
-      model.body.rotation.set(.088+.071*sin(phase)*walk,.13*sin(time*2.2),
-        .078*sin(phase-.771)*walk+.033*sin(time*2.48)-.142*lift);
+      // The bail is in the fist. The weight below it lags a turn or a lift.
+      model.body.rotation.set(.088+.071*sin(phase)*walk+.46*pitchLag-.075*sin(s*2*PI),
+        .13*sin(time*2.2)-.58*yawLag,
+        .078*sin(phase-.771)*walk+.033*sin(time*2.48)-.142*lift+.49*yawLag)
       mats.ember.color.setRGB(1,.945+.045*sin(time*13.1),.89);
     }
     const free=equipped==='hands';
@@ -635,7 +651,7 @@ export function makeHands() {
       grip.rotation.z+=.25*brace;
       if(brace>.003){
         left.visible=support.visible=true;
-        left.position.set(crank?-.928:0,crank?1.49:1.94-.62*a,0)
+        left.position.set(crank?-.928:0,crank?1.49:2.45-.53*a,0)
           .applyQuaternion(model.group.quaternion).applyQuaternion(grip.quaternion).add(grip.position);
         left.quaternion.copy(grip.quaternion);
         left.rotateY(-.89+.39*strike);
@@ -765,7 +781,7 @@ export function makeHands() {
     scene.position.set(-(slip?.r||0)*.64*duck-.35*calm,-.65*duck-1.15*calm,-1.5*calm);
     scene.rotation.z=(slip?.r||0)*duck*.18;
     trace(grip,glow,model);
-    support.scale.x=support.scale.z=arm.scale.x=arm.scale.z=isGun(equipped)?.8:1;
+    support.scale.x=support.scale.z=arm.scale.x=arm.scale.z=isGun(equipped)?.8:.85
     if(!isBow&&!isGun(equipped)){
       pivot.copy(free?heels.open:wrist).applyQuaternion(grip.quaternion).add(grip.position);
       reach(arm,pivot,x+1.53,-3.28-6.2*lower,-2.89,free?null:grip.quaternion,1,slash?1.56:.95);

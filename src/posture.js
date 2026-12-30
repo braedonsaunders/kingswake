@@ -35,7 +35,7 @@ function asleep(o,b,t){
  for(const [i,[a,c,f]] of b.legs.entries()){a.rotation.set(.1+.16*i,0,(i?1:-1)*.05);c.rotation.x=-.2-.2*i;f.rotation.x=-.5}
  b.armR.rotation.set(.25,0,-.12);b.elbR.rotation.set(1.35,-.9,0);b.armL.rotation.set(.1,0,.14);b.elbL.rotation.set(.3,0,0);o.grasp(-1,.3);o.grasp(1,.3)
 }
-const at=new Vector3(),way=new Vector3(),knuckles=new Vector3()
+const across=new Vector3(),at=new Vector3(),way=new Vector3(),knuckles=new Vector3()
 // In a skiff, with an oar in each fist, or as a guest in the stern.
 function afloat(o,b,t,{oars:m,bucket}){
  poses.sit(b,t)
@@ -46,7 +46,11 @@ function afloat(o,b,t,{oars:m,bucket}){
  b.chest.rotation.set(-.1-.24*s-.18*reach,0,-.19*reach*(bucket?.side||0))
  b.head.rotation.set(.06+.2*s,.12*sin(t*.4),0);o.group.updateMatrixWorld(true)
  m?.root.grips.forEach((g,i)=>{const e=i?1:-1;g.getWorldPosition(at);o.group.worldToLocal(at);o.grasp(e,1)
-  g.parent.getWorldPosition(way);o.group.worldToLocal(way);way.subVectors(at,way).normalize();o.hold(e,at,way,1,knuckles.set(-e*.12,-.42,-.9))})
+  g.parent.getWorldPosition(way);o.group.worldToLocal(way);way.subVectors(at,way).normalize()
+  // The shaft sits inside the fingers, a radius below the palm.
+  knuckles.set(-e*.12,-.42,-.9)
+  at.addScaledVector(across.crossVectors(knuckles,way).normalize(),e*.024)
+  o.hold(e,at,way,1,knuckles)})
  if(reach){
   const e=bucket.side
   bucket.handle.getWorldPosition(at);o.group.worldToLocal(at)
