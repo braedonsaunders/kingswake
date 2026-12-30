@@ -506,10 +506,11 @@ export function mapTools(chart){
   // Reading the canvas size after a transform can make Chrome lay out
   // the whole page. The zoom and pan handlers already have the scale.
   if(start<inputUntil&&canvas.letters&&paper&&!paper.failed){
+   const key=[map.x,map.z,map.scale].join('/'),changed=canvas.viewKey!==key||canvas.hover!==hover
+   canvas.viewKey=key;canvas.hover=hover;canvas.settling=true
    canvas.letters.reuse(map,start)
    paper.show(canvas,map,null,false,true)
-   canvas.settling=true
-   return true
+   return changed
   }
   const job=canvas.printing?.job||paint(canvas,s,game,false,chosen,preview,hover)
   do{
