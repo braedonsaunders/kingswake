@@ -4,7 +4,7 @@ import {If,Loop,Break,float,vec2,vec3,vec4,mat4,uniform,texture,screenUV as st,s
 import {row,noise,shelter,dither,rim} from './lightField.js'
 import {sway,swayed} from '../../shared/fog.js'
 
-const jitter=()=>dither(vec2(screenCoordinate.x,screenSize.y.sub(screenCoordinate.y)))
+const jitter=(point=screenCoordinate,size=screenSize)=>dither(vec2(point.x,size.y.sub(point.y)))
 const tap=(t,q=st)=>t.sample(q).level(0)
 const sun=u=>refract(u.lightDir.negate(),vec3(0,1,0),.75).negate()
 const overhead=(q,s)=>q.xz.sub(s.xz.mul(q.y.div(s.y)))
@@ -34,7 +34,7 @@ export function airUniforms(u,weather){
 
 // Both margins lean with the bank seen by the boat. The noise breaks the
 // roof into heads and opens windows in it when looking down from the air.
-function throughWall(c,p,raw,u,steps){
+function throughWall(c,p,raw,u,steps,point,size){
  const {wall,at,drift,wander,lightDir}=u
  const field=(q,lod)=>u.field.sample(q).level(lod)
  const lean=z=>sway.reduce((v,[a,b,k])=>v.add(z.mul(b).add(k).sin().mul(a)),float(0)).mul(wander)
@@ -81,7 +81,7 @@ function throughWall(c,p,raw,u,steps){
   const damp=u.wallWet.mul(.76).oneMinus()
   Loop(steps,({i})=>{
    const q=d.mul(t).add(vec3(0,at.yz)).toVar(),shape=bank(q,lod).toVar(),s=shape.x,far=smoothstep(90,520,t)
-   const stride=max(6,abs(s).mul(.62)).add(t.mul(.008)).mul(i.equal(0).select(jitter().mul(.65).add(.35),1))
+   const stride=max(6,abs(s).mul(.62)).add(t.mul(.008)).mul(i.equal(0).select(jitter(point,size).mul(.65).add(.35),1))
    const step=min(stride,hi.sub(t)).toVar(),k=smoothstep(-12,32,s).mul(mix(.036,.047,far),wall.w).toVar()
    // Thin the heads before they meet the sky. A long grazing ray must
    // not turn a few metres of ragged mist into a solid white line.
@@ -114,8 +114,8 @@ function throughWall(c,p,raw,u,steps){
 
 // Stop at the first surface. A ray samples both shadow cascades in the
 // same coordinates as the surface shaders, including the feathered rim.
-export function shafts(lin,u,shadows,high){
- const z=tap(lin).r,depth=z.lessThan(0).select(200,min(z,200))
+export function shafts(depthMap,u,shadows,high,viewZ){
+ const z=viewZ(tap(depthMap).r),depth=z.lessThan(0).select(200,min(z,200))
  const p=vec3(st.mul(2).sub(1).mul(u.inverse,vec2(1,-1)),-1).mul(depth)
  const ray=normalize(p),dir=u.viewTo.mul(ray),len=length(p),turn=jitter(),out=vec4(0).toVar()
  If(u.under.greaterThan(.5),()=>{
@@ -155,7 +155,7 @@ export function shafts(lin,u,shadows,high){
    const way=u.disk.xy.sub(st),far=length(way.mul(u.inverse)),streak=float(0).toVar()
    Loop(12,({i})=>{
     const f=float(i).add(turn).div(12)
-    streak.addAssign(smoothstep(24,108,tap(lin,st.add(way.mul(f,.86))).r).mul(f.mul(.72).oneMinus()))
+    streak.addAssign(smoothstep(24,108,viewZ(tap(depthMap,st.add(way.mul(f,.86))).r)).mul(f.mul(.72).oneMinus()))
    })
    light.addAssign(u.radiance.mul(mix(.05,.11,u.gold),streak,u.disk.z,.13,far.mul(-4.1).exp(),smoothstep(.4,6,abs(z))))
   })
@@ -164,8 +164,8 @@ export function shafts(lin,u,shadows,high){
  return out
 }
 
-export function calm(lin,source){
- const z=tap(lin).r,n=float(1).toVar(),sum=tap(source).toVar()
+export function calm(lin,source,st,screenSize){
+ const z=tap(lin,st).r,n=float(1).toVar(),sum=tap(source,st).toVar()
  for(let i=0;i<8;i++){
   const a=i*.785398,q=st.add(vec2(Math.cos(a),-Math.sin(a)).mul(i%2?2.7:1.5).div(screenSize))
   const w=max(.02,abs(tap(lin,q).r.sub(z)).div(abs(z).mul(.2).add(.2)).oneMinus())
@@ -174,7 +174,7 @@ export function calm(lin,source){
  return sum.div(n)
 }
 
-function lightInAir(lin,air,z){
+function lightInAir(lin,air,z,st){
  const cell=vec2(2).div(vec2(textureSize(lin))),grid=st.div(cell).sub(.5),f=fract(grid),base=floor(grid).add(.5).mul(cell)
  const sum=vec4(0).toVar(),n=float(0).toVar(),far=min(z,90)
  for(let j=0;j<4;j++){
@@ -186,8 +186,8 @@ function lightInAir(lin,air,z){
  return z.lessThan(0).select(vec4(0),sum.div(n))
 }
 
-export function atmosphere(c,p,z,raw,lin,air,u,quality){
- const beam=air?lightInAir(lin,air,z):vec4(0)
+export function atmosphere(c,p,z,raw,lin,air,u,quality,st,point,size){
+ const beam=air?lightInAir(lin,air,z,st):vec4(0)
  If(u.under.greaterThan(.5),()=>{
   const path=u.viewTo.mul(p),ray=normalize(path),d=length(path),point=u.waterEye.add(path),s=sun(u)
   const sunbeam=mix(vec3(.59,1,.87),vec3(1,.81,.43),u.gold).mul(u.day,min(1,u.radiance.r.mul(.72)))
@@ -214,6 +214,6 @@ export function atmosphere(c,p,z,raw,lin,air,u,quality){
    const path=min(u.visibility,.00032).mul(d).sub(.018).mul(1.45).saturate()
    c.assign(mix(c,u.air.mul(vec3(.79,.97,1.09)),u.clearDay.mul(path,path.mul(-.5).add(1),face.mul(.4).add(.5))))
   })
-  If(u.wall.w.greaterThan(.004).and(z.greaterThan(0)),()=>throughWall(c,p,raw,u,quality==='high'?20:quality==='low'?8:14))
+  If(u.wall.w.greaterThan(.004).and(z.greaterThan(0)),()=>throughWall(c,p,raw,u,quality==='high'?20:quality==='low'?8:14,point,size))
  })
 }

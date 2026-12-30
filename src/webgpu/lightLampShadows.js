@@ -98,6 +98,7 @@ export function lampShadows(quality,blockers){
   }
   pass.end()
   device.queue.submit([encoder.finish()])
+  return true
  }
  const visibility=Fn(([d,index])=>{
   const lit=float(1).toVar()
