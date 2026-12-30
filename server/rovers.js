@@ -123,6 +123,10 @@ function company(w,e){
  const f=w.w.fleet
  return (e.hunt?f.hunts?.[e.hunt]:e.haven?f.havens?.[e.haven]:null)||e
 }
+function grievance(e,key){
+ if(e.haven)return 'cove.'+e.haven+'.'+key.round
+ return 'fight.'+(e.hunt||'boat')+'.'+key.quarrel
+}
 export function provoke(w,e,s){
  if(!smallFry(s)&&e.company!==5)return
  const key=company(w,e)
@@ -130,24 +134,27 @@ export function provoke(w,e,s){
  if(!ids)quarrels.set(key,ids=new Set())
  if(ids.has(s.id))return
  ids.add(s.id)
+ if(!e.watch)e.quiet=false
  // The public watch knows which ship began this fight. Only the
  // character's private book records who fired or took the chest.
  const p=w.active.get(s.id)
- if(p&&(e.hunt||e.haven||e.company===5)){
-  const book=p.tales??=[],prefix=e.haven?'cove.'+e.haven+'.':'fight.'+(e.hunt||'line')+'.'
-  const tag=prefix+(e.haven?key.round:key.quarrel??=e.id)
-  const i=book.findIndex(t=>t.startsWith(prefix))
-  if(i===-1)book.push(tag)
-  else book[i]=tag
+ if(p){
+  if(!e.haven)key.quarrel??=e.id
+  const tag=grievance(e,key),prefix=tag.slice(0,tag.lastIndexOf('.')+1),book=p.tales??=[]
+  // Replace a relieved watch, but remember every independent boat
+  // until she leaves the lake. A restart must not pardon the shooter.
+  for(let i=book.length-1;i>=0;i--)if(book[i].startsWith(prefix)){
+   if(book[i]===tag)return
+   if(e.hunt||e.haven||!w.w.fleet.enemies.some(o=>prefix+o.id===book[i]))book.splice(i,1)
+  }
+  book.push(tag)
  }
- if(!e.watch)e.quiet=false
 }
 export function spared(w,e,s){
  if(!smallFry(s))return false
  const key=company(w,e)
  if(quarrels.get(key)?.has(s.id)||e.company===5&&!key.quarrel)return false
- if(e.haven)return !w.active.get(s.id)?.tales?.includes('cove.'+e.haven+'.'+key.round)
- if(key.quarrel&&w.active.get(s.id)?.tales?.includes('fight.'+(e.hunt||'line')+'.'+key.quarrel)){
+ if((e.haven||key.quarrel)&&w.active.get(s.id)?.tales?.includes(grievance(e,key))){
   provoke(w,e,s)
   return false
  }
@@ -342,7 +349,13 @@ function rally(world,e,s,step){
   e.smokeUntil=time+e.repair+2;e.brace=9
   for(const o of world.active.values())if(!o.travel&&o.ship?.active&&range(e,o.ship)<650)
    world.msg(e.name+' repairs under smoke. '+secondCall[role],'bell',o.id)
-  fleet.events.push({n:++fleet.seq,t:time,id:e.id,kind:'smoke',x:e.x,z:e.z})
+  // Throw the pots clear of the rail facing the pursuer. A cloud
+  // started on the centreline disappears inside a three-decker.
+  const {B,L}=hulls[e.hull],side=wrap(bearing(e,s)-e.yaw)>0?1:-1
+  for(const along of role==='dread'?[-.28,.28]:[.18]){
+   const p=offset(e,side*(B*.5+3),along*L)
+   fleet.events.push({n:++fleet.seq,t:time,id:e.id,kind:'smoke',...p})
+  }
  }
  if(e.smokeUntil>time){
   e.burst=e.rig>55

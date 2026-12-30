@@ -1120,7 +1120,12 @@ function skipper(w,e,targets){
    if(d<near&&!s.shroud&&!s.pilotage&&!s.board&&!s.racing){passing=s;near=d}
    return false
   })
-  if(passing&&!willing.some(s=>range(s,e)<600)&&lookOver(w,e,passing,step))return
+  if(passing&&!willing.some(s=>range(s,e)<600)){
+   // The Magpies still post their lookouts. They can see a trader
+   // without having leave to fire at her.
+   if(e.pie!==undefined&&e.fat)minded(w,e,passing)
+   if(lookOver(w,e,passing,step))return
+  }
   targets=willing
  }
  if(e.hunt){

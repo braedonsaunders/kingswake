@@ -185,7 +185,7 @@ export function huntPrize(world,e,s,divide=n=>prize(world,s,n),crew){
    }
    if(e.raidFit==='dread')mine.figurehead='eagle'
    const gold=Math.floor(r.bounty/team.length)+Number(i<r.bounty%team.length)
-   world.msg(r.name+' defeated. '+gold+' crowns'+(tools?' and '+tools+' tools':'')+'. '+(e.raidFit==='dread'?'Eagle and flag won.':'Flag in your cabin.'),'haul',o.id)
+   world.msg(r.name+' defeated. '+gold+' crowns'+(tools?' and '+tools+(tools===1?' tool':' tools'):'')+'. '+(e.raidFit==='dread'?'Eagle and flag won.':'Flag in your cabin.'),'haul',o.id)
   }
  }else{
   divide(r.bounty)
