@@ -132,3 +132,14 @@ test('An owner can take up the state room platform for a workshop',()=>{
  assert.equal(q.y,c.floor)
  assert.equal(refitCabin(s),s)
 })
+
+test('The saloon steps lead up to the piano and down to the door again',()=>{
+ const hull='liner',s={hull},c=cabinOf(hull)
+ const q={x:c.x,z:c.z-.65,y:c.sill}
+ paceCabin(hull,q,0,c.run+1.98,true,s)
+ paceCabin(hull,q,-.84-q.x,0,true,s)
+ for(const [back,rise] of [[2.65,.15],[1.31,.295],[3.75,0]]){
+  paceCabin(hull,q,0,c.end-back-q.z,true,s)
+  assert.ok(abs(q.y-c.floor-rise)<.001)
+ }
+})
