@@ -1,7 +1,7 @@
 import {makeBeast} from './beasts.js'
 import {dressHorse} from './rides.js'
 import {promenade} from '../shared/cities/promenade.js'
-import {passing} from './quayCompany.js'
+import {passing,marketCompany} from './quayCompany.js'
 import {skin} from './surfaces.js'
 import {windows} from './portsCitiesGlass.js'
 import {publicInside,civicTrim} from './portsCitiesCivic.js'
@@ -45,7 +45,7 @@ function blocks(){
 }
 
 function district(s,scene,chart,palette,stage,quality){
- const root=new T.Group(),materials={...palette},people=new Map(),square=new Map()
+ const root=new T.Group(),materials={...palette},people=new Map(),square=new Map(),market=new Map()
  root.name=s.name;root.position.set(s.x,0,s.z);scene.add(root)
  const shops=s.lots.filter(b=>b.mark&&!b.plot.gone)
  const tower=s.lots.find(b=>b.tower&&!b.plot.gone)
@@ -140,7 +140,7 @@ function district(s,scene,chart,palette,stage,quality){
   row.made?.removeFromParent()
   row.handles=row.made=row.job=null
  }
- return {root,people,square,shops,rooms,civic,rows,update(eye,target,jobs,rung,time){
+ return {root,people,square,market,shops,rooms,civic,rows,update(eye,target,jobs,rung,time){
   let connected=true
   for(const row of rows){
    const d=range(row.at,eye),ahead=target?range(row.at,target):Infinity
@@ -191,6 +191,7 @@ function district(s,scene,chart,palette,stage,quality){
   for(const row of rows)release(row)
   for(const q of people.values())q.leave()
   for(const q of square.values())q.leave()
+  for(const q of market.values())q.leave()
   root.removeFromParent()
   for(const horse of teams.values())horse.dispose()
   hands?.dispose()
@@ -279,6 +280,7 @@ export function makeCities(scene,chart,palette,throng,stage,quality){
    const visible=site.update(eye,target,jobs,!!owner,g.w?.time??g.clock)
    if(visible&&d<s.r+95||site.square.size)assembly(s,site,throng,chart,eye,g.w?.time??g.clock)
    if(visible&&d<s.r+95||site.people.size)passing(s,site,throng,chart,eye,g.w?.time??g.clock)
+   if(site.rows[1].made?.visible||site.market.size)marketCompany(s,site,throng,chart,eye,g.w?.time??g.clock)
   }
   if(!jobs.length)return
   const stop=performance.now()+.8
