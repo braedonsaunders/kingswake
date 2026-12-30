@@ -808,3 +808,16 @@ test('after a bow strike the raider backs clear and comes round for another broa
  }
  assert.ok(backed&&clear&&returned)
 })
+
+test('passage leaves the anchor down until the neighbouring ship clears',()=>{
+ const t=fixture(),{w,s,act}=t,other=join(w,2).ship
+ launch(t)
+ Object.assign(s,{anchor:true,sail:0})
+ Object.assign(other,{active:true,x:s.x+100,z:s.z})
+ act('passage')
+ assert.ok(s.anchor&&!s.passage)
+ assert.match(w.log.at(-1),/160 m/)
+ other.x+=100
+ act('passage')
+ assert.ok(s.passage&&!s.anchor)
+})
