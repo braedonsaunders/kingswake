@@ -1,5 +1,6 @@
 import {actorDelay} from '../shared/citizens.js'
 import {eyes} from '../shared/posture.js'
+import {planeAt,outline} from './airmail.js'
 import {quarry} from '../shared/hunt.js'
 const {hypot,abs,min,max,sqrt}=Math
 const gap=(a,b)=>hypot(a.x-b.x,a.y-b.y,a.z-b.z)
@@ -60,6 +61,8 @@ function shape(row,e){
 export function targetsAt(game,targets,shot){
  const rows=shot.poses||[],used=new Set()
  return targets.map(e=>{
+  // A plane goes by the clock, so she was exactly where they saw her.
+  if(e.wings){const o=planeAt(game.world,e.id,shot.time==null?game.w.time:min(game.w.time+.25,max(game.w.time-.5,shot.time)));return o&&{e,bones:outline(o),at:e}}
   const t=e.contact&&game.world?.watch?.contacts.get(e.id)?.t,id=t?t.key??t.id:e.id
   // New sights timestamp the lake, including scheduled contacts on a
   // moving deck. Only snapshot-interpolated actors use the older pose.

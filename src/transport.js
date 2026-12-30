@@ -24,6 +24,7 @@ import {trunks,trunkAccess} from '../shared/trunks.js'
 import {nearby} from '../shared/goods.js'
 import {rideDust} from './rideDust.js'
 import {pad} from './pad.js'
+import {airmail} from './airmail.js'
 const {cos,sin,abs,min,max,hypot,atan2}=Math
 // Whatever you drive, you drive here: a hundred and more small steps of
 // shared/driving.js or shared/flying.js in every frame, and the picture is of
@@ -35,7 +36,7 @@ export function transport(g,{note,send}){
    e.preventDefault();skipLesson()
   }
  })
- const drawn=new Map(),panel=ridePanel(g,{skip:skipLesson}),chase=rideCamera(g),sound=rideSound(g)
+ const drawn=new Map(),panel=ridePanel(g,{skip:skipLesson}),chase=rideCamera(g),sound=rideSound(g),mail=airmail(g)
  let told=-10,harm=0,mine=null,world=null,ride=null,pending=null,tracks,marks,dust,scenery,leaving=0,leaveWait=false,bumped=-9,skidded=-9
  const list=()=>Object.values(g.w.province.vehicles||{})
  const current=()=>g.w.province.vehicles?.[g.walker?.ride]||g.w.traffic?.find(v=>v.id===g.walker?.ride)
@@ -238,6 +239,7 @@ export function transport(g,{note,send}){
     }
    }else m.riding=false
   }
+  mail.draw(scene,chart,dt,eye,ride?.see?.kind==='plane');if(mail.moving)self.moving=true
   tracks?.finish(g.clock);marks?.finish(g.clock);dust?.update(dt,g.day)
   const source=ride||heard
   sound.update(dt,source?(ride&&mine?mine.s:{...source.see,u:source.see.v,power:source.see.throttle}):null,source,ride?1:.68*(1-range/38)**2)
@@ -302,6 +304,6 @@ export function transport(g,{note,send}){
  }
  // In the seat the trunk is the first thing the pack opens beside itself.
  const trunk=()=>current()&&!current().air?nearby(g.w,{...g.p,travel:g.walker}).find(c=>c.vehicle&&c.id===g.walker.ride):undefined
- const self={moving:false,trunk,hold,offer,stop,floats,event,ran,service(){if(current()?.kind==='plane')send('transport',{op:'service'})},view:()=>chase.swap(),drive,draw,camera,turn:chase.turn,get own(){return mine?.s}}
+ const self={moving:false,mail,trunk,hold,offer,stop,floats,event,ran,service(){if(current()?.kind==='plane')send('transport',{op:'service'})},view:()=>chase.swap(),drive,draw,camera,turn:chase.turn,get own(){return mine?.s}}
  return self
 }

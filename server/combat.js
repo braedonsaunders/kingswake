@@ -1,4 +1,5 @@
 import {roadTargets,hitRoad,fright} from './wayfarers.js'
+import {airTargets,hitPlane} from './airmail.js'
 import {obstacle,barrel} from '../shared/cover.js'
 import {incoming} from '../shared/exchange.js'
 import {ropeWalk} from '../shared/lakeside.js'
@@ -129,6 +130,13 @@ function rouse(game,e,p){
 const breath=p=>(p.skills?.fighting||0)<3?1.6:(p.skills?.fighting||0)<6?.75:.35
 function impact(game,e,p,n,kind,at,force=0,gun){
   if(e.hp<=0)return
+  if(e.wings){
+   const wound=reaction(e,p,at,n,kind,game.w.time,!!gun)
+   hitPlane(game.world,e,p,n,at,wound)
+   // A hole in the linen is heard where the ball goes in, and nobody cries out.
+   if(!at.part||at.part==='head'||at.part==='chest')emit(game,kind,{id:p.id,enemy:e.id,at,n,gun,wound,fatal:e.hp<=0})
+   return
+  }
   if(e.roadParty){
    const wound=reaction(e,p,at,n,kind,game.w.time,!!gun)
    hitRoad(game.world,e,p,n,wound)
@@ -206,7 +214,7 @@ function trample(game,{p,ram:{ride,kind,way,speed,back}}){
   const now=game.w.time,book=game.combat.ridden??=new Map(),here=way.at(-1)
   for(const [k,t] of book)if(t<=now)book.delete(k)
   for(const e of opponents(game,p)){
-    if(e.hp<=0||e.deck||e.boat||e.roadParty&&!e.foot||game.active.has(e.id)||abs(e.x-here.x)>12||abs(e.z-here.z)>12)continue
+    if(e.hp<=0||e.deck||e.boat||e.roadParty&&!e.foot||e.wings||game.active.has(e.id)||abs(e.x-here.x)>12||abs(e.z-here.z)>12)continue
     const at=way.find(o=>abs(o.y-e.y)<1.5&&under(kind,o,e.x,e.z,.24));if(!at)continue
     const who=game.world?.watch?.contacts.get(e.id)?.t,key=who?.key??who?.id??e.id
     if(book.has(key))continue
@@ -1079,7 +1087,7 @@ const partner=(game,p)=>{
 function opponents(game,p){
  const q=partner(game,p)
  const targets=p.ally||!game.hunt?game.w.enemies:game.w.enemies.concat(Object.values(game.hunt.animals))
- const road=!p.ally&&game.world?.traffic?.size?roadTargets(game.world,p):[]
+ const road=p.ally?[]:game.world?.traffic?.size?roadTargets(game.world,p).concat(airTargets(game.world,p)):airTargets(game.world,p)
  return road.length?targets.concat(road,q?[q]:[]):q?[...targets,q]:targets
 }
 function challenge(game,p,id){
@@ -1216,7 +1224,7 @@ function discharge(game,shot){
   const stop=obstacle(game,origin,e?best:end)
   if(stop)ignite(game,p,stop,impact,defend)
   if(!e||stop){far.push(stop?mark(origin,stop):0);what+=stop?stop.what||'g':'-';continue}
-  far.push(mark(origin,best));what+='b'
+  far.push(mark(origin,best));what+=e.wings&&!['head','chest'].includes(best.part)?'w':'b'
   const prev=hits.get(e),head=best.part?best.part==='head':e.beast?best.snout:best.y-e.y>1.5*(e.danger?e.size:e.spar?stature(e)/1.9:1)
   hits.set(e,{hit:prev?.head?prev.hit:best,head:head||prev?.head,n:(prev?.n||0)+g.damage*conditionFactor(p,gun)*(1-g.fall*best.u)*(head?1.6:1)})
  }
