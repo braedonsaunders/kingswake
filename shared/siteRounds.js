@@ -125,16 +125,16 @@ export function siteObstacles(site){
   out.push({x:-7,z:27,r:.9,y:2,top:4.5},{x:0,z:29.6,w:1.3,d:1.6,y:2,top:4.5},{x:0,z:15.4,w:1.3,d:1.6,y:2,top:4.5})
   out.push({x:4.4,z:22.4,r:.6,y:2,top:4.5},{x:5.2,z:23.3,r:.7,y:2,top:4.5},{x:7.6,z:27,r:2.9,y:2,top:5.5})
  }else if(site.id==='fleche'){
-  // Circular pavilion canvas wall is closed except i in [6..9] (roughly -Z/-X arc).
-  out.push({x:P.x,z:P.z,ring:P.r-.05,t:.32,y:0,top:4,gaps:[[PI*1.12,.68]]})
+  // Circular pavilion canvas wall is closed except i in [6..9], rotated +.2.
+  out.push({x:P.x,z:P.z,ring:P.r-.05,t:.32,y:0,top:4,gaps:[[PI+.2,.78]]})
  }else if(site.id==='wasi'){
   for(const o of wasiBasins)out.push({x:o.x,z:o.z,r:o.r+.7,y:9,top:14})
   out.push({x:-11,z:-22,r:.9,y:9,top:14},{x:-12.9,z:-26,w:3.4,d:.6,y:9,top:14},{x:-10.4,z:-16.4,r:.4,y:9,top:14})
   out.push({x:0,z:-22,w:7.5,d:44,y:8,top:14})
  }else if(site.id==='brigade'){
-  out.push({x:0,z:3,r:1.5,y:0,top:4},{x:-1.5,z:3.7,r:.6,y:0,top:4},{x:-1.8,z:.4,r:.6,y:0,top:4},{x:2.6,z:1,r:.6,y:0,top:4},{x:-3.1,z:1.6,r:.6,y:0,top:4},{x:-2.6,z:6,r:.6,y:0,top:4},{x:-1.6,z:6.6,r:.6,y:0,top:4},{x:1.2,z:6.6,r:.6,y:0,top:4})
+  out.push({x:0,z:3,r:1.25,y:0,top:4},{x:-1.8,z:.4,r:.6,y:0,top:4},{x:2.6,z:1,r:.6,y:0,top:4},{x:-3.1,z:1.6,r:.6,y:0,top:4},{x:-2.6,z:6,r:.6,y:0,top:4},{x:-1.6,z:6.6,r:.6,y:0,top:4},{x:1.2,z:6.6,r:.6,y:0,top:4})
  }else if(site.id==='duchesnay'){
-  out.push({x:11.6,z:10.8,r:.85,y:0,top:5},{x:12.35,z:13.5,r:1.15,y:0,top:5},{x:0,z:.8,r:8.4,y:0,top:5})
+  out.push({x:11.6,z:10.8,r:.55,y:0,top:5},{x:12.35,z:13.5,r:1.15,y:0,top:5},{x:0,z:.8,r:8.4,y:0,top:5})
  }else if(site.id==='sturgeon'){
   out.push({x:7.4,z:6.6,r:1.05,y:0,top:4},{x:4.2,z:7.4,r:.45,y:0,top:4},{x:12.8,z:5,r:.9,y:0,top:4})
  }else if(site.id==='gullrock'){
@@ -143,7 +143,7 @@ export function siteObstacles(site){
   out.push({x:fry.x-1.6,z:fry.z+3.4,r:.6,y:-1,top:3},{x:fry.x+1.2,z:fry.z+3.2,r:.6,y:-1,top:3})
   out.push({x:5.2,z:-29.95,r:.6,y:0,top:3},{x:2.2,z:-36.2,r:.6,y:0,top:3})
   // Water slip inside boathouse
-  out.push({x:B.x,z:B.z+2,w:B.slip-.2,d:B.d-4,y:-2,top:2})
+  out.push({x:B.x,z:B.z+2,w:B.slip-.7,d:B.d-4,y:-2,top:2})
  }else if(site.build==='homestead'){
   if(site.garden)out.push({x:site.garden[0],z:site.garden[1],w:6.2,d:5,y:0,top:2})
   if(site.line_)out.push({x:site.line_[0],z:site.line_[1],w:.9,d:4.9,y:0,top:2.5})
@@ -437,20 +437,25 @@ function landmarkSpec(s,id){
   }
   if(id==='shipwright')return {
    spots:[
-    {id:'bench',x:B.x-2.35,z:B.z+1.4,y:B.y,a:-PI/2,pose:'tend',turns:true},
-    {id:'stern',x:B.x-3.4,z:B.z+5.5,y:B.y,a:PI/2,pose:'caulk'},
+    {id:'bench',x:B.x-2.6,z:B.z+1.4,y:B.y,a:-PI/2,pose:'tend',turns:true,side:'w'},
+    {id:'stern',x:B.x-3.4,z:B.z+5.5,y:B.y,a:PI/2,pose:'caulk',side:'w'},
     {id:'back',x:B.x,z:B.z-B.d/2+2.1,y:B.y,a:0,pose:'tally'},
-    {id:'east',x:B.x+3.6,z:B.z+2.2,y:B.y,a:-PI/2,pose:'hammer'},
+    {id:'east',x:B.x+3.6,z:B.z+2.2,y:B.y,a:-PI/2,pose:'hammer',side:'e'},
     {id:'door',x:B.x,z:B.z-B.d/2-3.4,y:0,a:PI,pose:'gaze',out:1}
    ],
    night:[0,2],
    via:(a,b)=>{
-    const back=[B.x,B.z-B.d/2+2.1,B.y]
-    if(a.out&&!b.out)return [[B.x,B.z-B.d/2-1.5,B.y*.5],back]
-    if(!a.out&&b.out)return [back,[B.x,B.z-B.d/2-1.5,B.y*.5]]
-    if(a.id==='east'||b.id==='east')return [back]
-    return []
-   },seed:102
+    const back=[B.x,B.z-B.d/2+2.1,B.y],pass=[B.x-2.6,B.z+1.4,B.y],ramp=[B.x,B.z-B.d/2-1.5,B.y*.5]
+    const pts=[]
+    if(a.id==='stern'&&b.id!=='bench')pts.push(pass)
+    if(a.out&&!b.out)pts.push(ramp,back)
+    else if(!a.out&&b.out){pts.push(back,ramp)}
+    else if((a.side&&b.side&&a.side!==b.side)||a.id==='east'||b.id==='east')pts.push(back)
+    if(b.id==='stern'&&a.id!=='bench')pts.push(pass)
+    return pts
+   },
+   bounds:(x,z)=>x>=B.x-4.6&&x<=B.x+4.6&&z>=B.z-B.d/2-4&&z<=B.z+B.d/2-.9&&!(abs(x-B.x)<B.slip/2-.15&&z>B.z-B.d/2+3.9),
+   seed:102
   }
   if(id==='cook')return {
    spots:[
@@ -509,42 +514,48 @@ function landmarkSpec(s,id){
   }
   if(id==='warden')return {
    spots:[
-    {id:'post',x:-1.9,z:58.2,y:3.02,a:0,pose:'watch'},
+    {id:'post',x:-3.5,z:58.2,y:3.02,a:0,pose:'watch'},
     {id:'mid',x:-4.4,z:54.0,y:3.02,a:0,pose:'watch'},
-    {id:'east',x:3.5,z:54.5,y:3.02,a:-.4,pose:'gaze'}
+    {id:'east',x:3.5,z:54.5,y:3.02,a:-.4,pose:'gaze'},
+    {id:'court',x:-1.5,z:51.0,y:3.02,a:0,pose:'watch'}
    ],
    night:[0,1],seed:204
   }
   if(id==='w2')return {
    spots:[
-    {id:'post',x:-8.1,z:58.2,y:3.02,a:0,pose:'watch'},
+    {id:'post',x:-6.5,z:58.2,y:3.02,a:0,pose:'watch'},
     {id:'mid',x:-6.0,z:53.5,y:3.02,a:0,pose:'watch'},
-    {id:'west',x:-13.2,z:54.5,y:3.02,a:.4,pose:'gaze'}
+    {id:'west',x:-13.2,z:54.5,y:3.02,a:.4,pose:'gaze'},
+    {id:'court',x:-9.2,z:51.0,y:3.02,a:.2,pose:'watch'}
    ],
    night:[0,1],seed:205
   }
   if(id==='w3')return {
    spots:[
-    {id:'post',x:3.4,z:-39.6,y:15.3,a:0,pose:'watch'},
-    {id:'mid',x:1.5,z:-39.6,y:15.3,a:0,pose:'gaze'},
-    {id:'door',x:2.6,z:-41.0,y:15.3,a:0,pose:'watch'}
+    {id:'post',x:3.4,z:-38.9,y:15.3,a:0,pose:'watch'},
+    {id:'mid',x:1.7,z:-38.9,y:15.3,a:0,pose:'gaze'},
+    {id:'inside',x:2.6,z:-42.2,y:15.3,a:0,pose:'watch',in:1},
+    {id:'step',x:3.9,z:-38.7,y:15.3,a:-.3,pose:'watch'}
    ],
-   night:[0,2],seed:206
+   night:[0,2],
+   via:(a,b)=>!!a.in===!!b.in?[]:[[.8,-38.9,15.3],[.8,-41.4,15.3]],seed:206
   }
   if(id==='w4')return {
    spots:[
-    {id:'post',x:-3.4,z:-39.6,y:15.3,a:0,pose:'watch'},
-    {id:'mid',x:-1.5,z:-39.6,y:15.3,a:0,pose:'gaze'},
-    {id:'door',x:-2.6,z:-41.0,y:15.3,a:0,pose:'watch'}
+    {id:'post',x:-3.4,z:-38.9,y:15.3,a:0,pose:'watch'},
+    {id:'mid',x:-1.7,z:-38.9,y:15.3,a:0,pose:'gaze'},
+    {id:'inside',x:-2.6,z:-42.2,y:15.3,a:0,pose:'watch',in:1},
+    {id:'step',x:-3.9,z:-38.7,y:15.3,a:.3,pose:'watch'}
    ],
-   night:[0,2],seed:207
+   night:[0,2],
+   via:(a,b)=>!!a.in===!!b.in?[]:[[-.8,-38.9,15.3],[-.8,-41.4,15.3]],seed:207
   }
   if(id==='c3')return {spots:[{x:-27.4,z:12.6,y:3.02,a:1.4,pose:'chat'},{x:-22.0,z:6.5,y:3.02,a:.8,pose:'gaze'},{x:-30.5,z:18.0,y:3.02,a:2.1,pose:'browse'}],night:[0,2],seed:208}
   if(id==='c4')return {spots:[{x:-25.9,z:12.9,y:3.02,a:-1.6,pose:'chat'},{x:-20.5,z:16.5,y:3.02,a:1.2,pose:'tend'},{x:-29.5,z:8.0,y:3.02,a:.6,pose:'browse'}],night:[0,1],seed:209}
   if(id==='c5')return {spots:[{x:33,z:23.6,y:3.02,a:-1.2,pose:'browse'},{x:26.5,z:29.5,y:3.02,a:-1.8,pose:'gaze'},{x:35.0,z:15.5,y:3.02,a:-1.4,pose:'tally'}],night:[0,1],seed:210}
   if(id==='c6')return {spots:[{x:-32.6,z:23.4,y:3.02,a:1.4,pose:'browse'},{x:-27.0,z:30.0,y:3.02,a:2.0,pose:'tally'},{x:-35.5,z:15.0,y:3.02,a:1.5,pose:'gaze'}],night:[0,1],seed:211}
   if(id==='c7')return {spots:[{x:4,z:9.4,y:3.02,a:PI+.3,pose:'read'},{x:10.5,z:8.0,y:3.02,a:PI,pose:'gaze'},{x:-3.5,z:8.0,y:3.02,a:0,pose:'watch'}],night:[0,2],seed:212}
-  if(id==='c8')return {spots:[{x:20,z:-14.4,y:9.02,a:0,pose:'lean'},{x:13.0,z:-14.4,y:9.02,a:0,pose:'gaze'},{x:24.5,z:-15.6,y:9.02,a:-.4,pose:'watch'}],night:[0,1],seed:213}
+  if(id==='c8')return {spots:[{x:21.0,z:-14.4,y:9.02,a:0,pose:'lean'},{x:13.0,z:-14.4,y:9.02,a:0,pose:'gaze'},{x:24.5,z:-15.6,y:9.02,a:-.4,pose:'watch'},{x:16.4,z:-16.2,y:9.02,a:.2,pose:'browse'}],night:[0,1],seed:213}
  }
  if(sid==='fleche'){
   if(id==='dibble')return {
@@ -559,17 +570,20 @@ function landmarkSpec(s,id){
   }
   if(id==='pour')return {
    spots:[
-    {id:'front',x:P.x+.2,z:P.z+2,y:1.3,a:PI,pose:'tend',turns:true},
-    {id:'west',x:P.x-2.4,z:P.z+1.4,y:1.3,a:.7,pose:'tally'},
-    {id:'door',x:P.x-1.2,z:P.z-.4,y:1.3,a:PI/2,pose:'browse'},
-    {id:'keg',x:P.x-.6,z:P.z-2.6,y:1.3,a:0,pose:'tend'}
+    {id:'front',x:P.x+.2,z:P.z+2.1,y:1.3,a:PI,pose:'tend',turns:true},
+    {id:'keg',x:P.x+.5,z:P.z-.7,y:1.3,a:PI/2,pose:'tend'},
+    {id:'door',x:P.x-.6,z:P.z-2.3,y:1.3,a:PI,pose:'watch'},
+    {id:'lawn',x:P.x-1.8,z:P.z-5.2,y:1.3,a:PI-.3,pose:'gaze'}
    ],
-   night:[0,2],
+   night:[0,1],
    via:(a,b)=>{
-    const out=[P.x-2.5,P.z-2.6,1.3]
-    if((a.id==='front'||a.id==='west')&&(b.id==='door'||b.id==='keg'))return [[P.x-3.9,P.z+.8,1.3],out]
-    if((b.id==='front'||b.id==='west')&&(a.id==='door'||a.id==='keg'))return [out,[P.x-3.9,P.z+.8,1.3]]
-    return []
+    const w0=[P.x-2.25,P.z+2.1,1.3],w1=[P.x-2.85,P.z+.9,1.3],w2=[P.x-2.8,P.z-.5,1.3],mouth=[P.x-.7,P.z-3.6,1.3]
+    const pts=[]
+    if(a.id==='front')pts.push(w0,w1,w2)
+    if(a.id==='lawn')pts.push(mouth)
+    if(b.id==='lawn')pts.push(mouth)
+    if(b.id==='front')pts.push(w2,w1,w0)
+    return pts
    },seed:302
   }
  }
@@ -589,7 +603,7 @@ function landmarkSpec(s,id){
    spots:[
     {id:'stall',x:-17.2,z:-13.6,y:2.6,a:.5,pose:'tend',turns:true},
     {id:'side',x:-15.2,z:-15.0,y:2.6,a:.5,pose:'tally'},
-    {id:'out',x:-15.5,z:-11.8,y:2.6,a:.2,pose:'gaze'},
+    {id:'out',x:-14.6,z:-13.8,y:2.6,a:.2,pose:'gaze'},
     {id:'kegs',x:-19.0,z:-12.4,y:2.6,a:.7,pose:'lift'}
    ],
    night:[0,1],seed:402
@@ -598,7 +612,7 @@ function landmarkSpec(s,id){
    spots:[
     {id:'stall',x:17.2,z:-13.6,y:2.6,a:-.5,pose:'tend',turns:true},
     {id:'side',x:15.2,z:-15.0,y:2.6,a:-.5,pose:'tally'},
-    {id:'out',x:15.5,z:-11.8,y:2.6,a:-.2,pose:'gaze'},
+    {id:'out',x:14.6,z:-13.8,y:2.6,a:-.2,pose:'gaze'},
     {id:'ovens',x:19.0,z:-12.4,y:2.6,a:-.7,pose:'warm'}
    ],
    night:[0,3],seed:403
@@ -606,7 +620,7 @@ function landmarkSpec(s,id){
   if(id==='dancer')return {
    nightOnly:true,
    spots:[
-    {id:'ring',x:3.6,z:-8.2,y:2.6,a:PI*.9,pose:'clap',turns:true},
+    {id:'ring',x:3.8,z:-9.6,y:2.6,a:PI*.9,pose:'clap',turns:true},
     {id:'east',x:5.2,z:-10.8,y:2.6,a:-PI/2,pose:'cheer'},
     {id:'south',x:1.5,z:-16.2,y:2.6,a:0,pose:'gaze'},
     {id:'west',x:-4.8,z:-10.2,y:2.6,a:PI/2,pose:'clap'}
@@ -697,7 +711,7 @@ function landmarkSpec(s,id){
    spots:[
     {id:'easel',x:10.9,z:10.0,y:2.1,a:PI+.25,pose:'tend',turns:true},
     {id:'back',x:10.1,z:11.6,y:2.1,a:face(10.1,11.6,11.6,10.8),pose:'gaze'},
-    {id:'tree',x:11.0,z:13.2,y:2.1,a:face(11.0,13.2,12.35,13.5),pose:'tally'},
+    {id:'tree',x:10.7,z:13.2,y:2.1,a:face(10.7,13.2,12.35,13.5),pose:'tally'},
     {id:'falls',x:9.2,z:8.4,y:2.1,a:face(9.2,8.4,0,-4),pose:'gaze'}
    ],
    night:[0,1],seed:901
@@ -706,7 +720,7 @@ function landmarkSpec(s,id){
  if(sid==='sturgeon'){
   if(id==='rollo')return {
    spots:[
-    {id:'boat',x:9.2,z:6.0,y:1.5,seatLift:.42,a:-2.4,pose:'sit',sits:.5},
+    {id:'boat',x:9.2,z:6.0,y:1.5,a:-2.4,pose:'sit',sits:.5},
     {id:'fire',x:6.3,z:5.6,y:1.5,a:face(6.3,5.6,7.4,6.6),pose:'warm'},
     {id:'ribs',x:4.6,z:1.2,y:1.5,a:face(4.6,1.2,2,-3),pose:'gaze'},
     {id:'poles',x:11.6,z:4.6,y:1.5,a:PI/2,pose:'mend'},
