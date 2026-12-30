@@ -204,6 +204,7 @@ test('The watch goes below by the companion and comes back by the same flight',(
     if(last)assert.ok(distance(last,q)<.29,hull+' '+t+' '+distance(last,q))
     if(q.job==='walk'&&q.lower&&q.y>d.y+.01&&q.y<d.lip-.01&&Math.abs(q.x-d.x)<.01){
      assert.ok(Math.abs(d.height(q.z)-q.y)<.01)
+     assert.ok(watch.every(r=>q===r||r.hidden||distance(r,q)>.6),hull+' '+t)
      steps++
     }
     last=q

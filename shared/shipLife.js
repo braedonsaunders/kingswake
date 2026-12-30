@@ -352,8 +352,13 @@ function below(s,i,q,o){
  // A diagonal cuts through the screens on the barges.
  const across=abs(dx),length=across+abs(dz),climb=hypot(d.run,d.lip-d.y),out=length+.52+climb
  // Finish the last firing round before the stoker turns in.
- const period=1270/floor(1270/(44+2*out))
- const clock=o.steam?(hour-240)%period-20:hour-1255
+ let clock=hour-1255
+ if(o.steam){
+  const start=hour<1220?240:hour<1360?1220:1360
+  const span=(hour<1220?1220:hour<1360?1360:1510)-start
+  const period=span/max(1,floor(span/(68+2*out)))
+  clock=(hour-start)%period-31
+ }
  if(clock<=0||clock>out*2+5)return
  const back=clock>out+5,at=back?2*out+5-clock:min(clock,out)
  q.job=back?'walk':o.steam?'stoke':'meal'
@@ -398,9 +403,14 @@ export function changeWatch(s,t,watch,o){
    const path=stoker?[{...start,at:0}]:crewDeck(s.hull).way(start,{x,z:top-dir*.36,y:lip})
    if(!path)continue
    const add=(x,y,z)=>path.push({x,y,z,at:path.at(-1).at+distance(path.at(-1),{x,y,z})})
+   let wait=0
    if(stoker)add(0,y,start.z)
    else{
     add(x,lip,top)
+    // Reserve the stair, not just the departure. A short route from
+    // the last gun can otherwise put two hands on the same tread.
+    const due=path.at(-1).at/1.52+(i%4)*2.5
+    wait=((i%4)*1.5-due%6+6)%6
     add(x,y,foot)
     add(x,y,foot+dir*.52)
     add(0,y,foot+dir*.52)
@@ -410,14 +420,35 @@ export function changeWatch(s,t,watch,o){
     add(q.x,q.y,q.z)
    }
    while(path[1].at===0)path.shift()
-   route={when,hands,path,long:path.at(-1).at}
+   route={when,hands,path,wait,long:path.at(-1).at}
    if(routes.size>=32)routes.clear()
    routes.set(s.id,route)
   }
-  const at=age*1.52
+  const at=max(0,age-route.wait)*1.52
   if(at>=route.long)continue
   const pos=along(route,at,!down)
-  Object.assign(q,pos,{job:'walk',walk:.69,lower:true,hidden:false,below:!!stoker||pos.y<stair.lip-1.7})
+  Object.assign(q,pos,{job:at?'walk':'wait',walk:at?.69:0,lower:true,hidden:false,below:!!stoker||pos.y<stair.lip-1.7})
+ }
+ for(const q of watch)if(q?.lower&&q.walk&&!q.below)clearPassage(s.hull,q,watch)
+}
+
+// A hand at a gun sees the watch coming. Step to the near side of
+// their course, only as far as the clear boards beside the carriage.
+function clearPassage(hull,q,watch){
+ const d=hullPlan(hull)
+ for(const p of watch){
+  if(!p||p.hidden||p.cabin||p.lower||p.height||distance(q,p)>1)continue
+  const side=(p.x-q.x)*cos(q.yaw)-(p.z-q.z)*sin(q.yaw)<0?-1:1
+  let best,score=distance(q,p)
+  for(const a of [0,-.75,.75,PI,-1.57,1.57,-2.37,2.37]){
+   const n={x:p.x,y:p.y,z:p.z}
+   d.pacing(n,side*cos(q.yaw+a)*.94,-side*sin(q.yaw+a)*.94)
+   const gap=distance(q,n)
+   if(gap<=score||watch.some(r=>r&&r!==q&&r!==p&&!r.hidden&&distance(n,r)<.63))continue
+   best=n;score=gap
+   if(score>.88)break
+  }
+  if(best)Object.assign(p,best,{job:'wait',walk:0})
  }
 }
 
