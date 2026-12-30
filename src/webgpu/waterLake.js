@@ -52,7 +52,7 @@ export function lakeMaterial(u,quality,cast){
  const {time,drive,energy,wind,size,pattern,driftUV,gustDrift,surveyWindow,detailWindow,ship,hollow,intoBoat,coast,bed,train,swimming}=inputs(u,'time drive energy wind size pattern driftUV gustDrift surveyWindow detailWindow ship hollow intoBoat coast bed train swimming')
  const {banks,ripples,calm,bankMask,bankUV,canalUV,canal,impacts,impactCount,trailMap,trailNear,trailFar,trailCount,quay,roofs,pierBasis,lanterns,harbourFade,canvas,spar,cloth,rigCount}=inputs(u,'banks ripples calm bankMask bankUV canalUV canal impacts impactCount trailMap trailNear trailFar trailCount quay roofs pierBasis lanterns harbourFade canvas spar cloth rigCount')
  const {visibility,storm,lightDir,air,rain,day,turbulence,aloft,radiance,submerged,iceLevel}=inputs(u,'visibility storm lightDir air rain day turbulence aloft radiance submerged iceLevel')
- const {sunDir,moonDir,deckCut}=inputs(u,'sunDir moonDir deckCut')
+ const {sunDir,moonDir,deckCut,hold,intoHold}=inputs(u,'sunDir moonDir deckCut hold intoHold')
  const {river,seaPower,mirrorMap,mirrorProject,foamMap,chutes,bankBound}=inputs(u,'river seaPower mirrorMap mirrorProject foamMap chutes bankBound')
  const openness=varyingProperty('float')
  const long=swell(u),short=windWaves(u),frothMap=texture(frothTile())
@@ -381,6 +381,11 @@ export function lakeMaterial(u,quality,cast){
  const lake=Fn(()=>{
   const result=vec4(0).toVar()
   const p=relative.xz.toVar()
+  If(hold.x.greaterThan(0),()=>{
+   const q=intoHold.mul(vec4(relative,1)).xyz.toVar()
+   const inside=abs(q.x).lessThan(hold.x).and(q.z.greaterThan(hold.y)).and(q.z.lessThan(hold.z))
+   If(inside.and(q.y.greaterThan(hold.w)),()=>{Discard()})
+  })
   // Clip against the gunwales, in the frame of the pitching skiff.
   // Use the same pointed bow and broad transom as openBoat.
   If(hollow.greaterThan(1.5),()=>{
