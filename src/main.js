@@ -568,13 +568,24 @@ function pause(){
  menuPage='pause'
  const sea=g.mode==='nav'||g.navPaused,fly=soar.on,two=(a,b)=>`<div class="pair">${a+b}</div>`
  if(sea)g.navPaused=true
- const asked=g.clan.asks()[0],clan=btn(g.clan.clan?'Clan  ·  '+escaped(g.clan.clan.name):'Clan','clan')
- const tools=settings.flying||g.p.god?two(btn('Fly over the lake  ·  F4','soar'),btn('God mode  ·  '+(g.p.god?'On':'Off'),'god')):''
- modal(sea?'Lake Nipissing':fly?'Over the lake':whereAt(g.walker,g.p.district),`<p id="watch-status">${sea?watchStatus():g.players.length+' on the lake'+'  ·  Autosaving'}</p>${asked?btn('Answer the invitation to '+escaped(asked.name),'clan','action'):''}${crewList()}
- ${btn(sea?'Return to helm':fly?'Fly on':'Continue','resume','action')+two(btn('Map  ·  M','site-map'),btn('Journal  ·  '+ledger.lastPage,'ledger'))+soar.ending()}
- ${fly?soar.choices():(sea?'':two(btn('Your ships  ·  N','ship'),btn('Workshop  ·  O','workshop')))+tools}
- ${(sea||fly?two(clan,btn('Settings','settings')):two(btn('How you look','mirror'),clan)+two(btn('Settings','settings'),btn('Controls & guide','guide')))+(sea||fly?two(btn('Controls & guide','guide'),btn('Title screen','exit')):btn('Title screen','exit'))}
- <div class="hint">${sea&&g.players.length<2?'Game paused. If someone joins, your crew drops anchor and play resumes.':g.players.length>1?'The game pauses when everyone has a page open.':'Game paused.'}</div>`,'Kingswake'+(sea?'  ·  At sea':''))
+ const asked=g.clan.asks()[0],month=soar.preview()
+ // One thing to press, a few places to go, switches, and the rest small at the foot.
+ const tile=([name,action,sign,key])=>`<button class="pm-tile" data-do="${action}">${icon(sign)}<b>${name}</b>${key?`<kbd class="hk">${key}</kbd>`:''}</button>`
+ const flip=([name,action,on])=>`<button class="pm-flip" role="switch" aria-checked="${!!on}" data-do="${action}"><i></i>${name}</button>`
+ const link=([name,action])=>`<button class="pm-link" data-do="${action}">${name}</button>`
+ const go=[['Map','site-map','maps','M'],['Journal','ledger','cards','J']]
+ if(fly)go.push(['Find a place','book','locate','Tab'],['Set down here','soar-land','places','Enter'],['Back to where I was','soar-stop','compass','F4'])
+ else{
+  if(!sea)go.push(['Your ships','ship','ship','N'],['Workshop','workshop','tools','O'])
+  if(settings.flying||g.p.god)go.push(['Fly over the lake','soar','wings','F4'])
+ }
+ const flips=[settings.flying||g.p.god?['God mode','god',g.p.god]:0,fly?['Place names','soar-names',soar.choices().names]:0,month?[month+' preview','soar-date',true]:0].filter(Boolean)
+ const rest=[[g.clan.clan?'Clan '+escaped(g.clan.clan.name):'Clan','clan'],...sea||fly?[]:[['How you look','mirror']],['Settings','settings'],['Controls','guide'],['Title screen','exit']]
+ modal(sea?'Lake Nipissing':fly?'Over the lake':whereAt(g.walker,g.p.district),`<p id="watch-status">${sea?watchStatus():(g.players.length>1?g.players.length+' on the lake  ·  ':'')+'Progress is saved'}</p>${asked?btn('Answer the invitation to '+escaped(asked.name),'clan','action'):''}${crewList()}
+ ${btn(sea?'Return to helm':fly?'Fly on':'Continue','resume','action')}
+ <div class="pm-go n${go.length}">${go.map(tile).join('')}</div>${flips.length?`<div class="pm-flips">${flips.map(flip).join('')}</div>`:''}
+ <div class="pm-rest">${rest.map(link).join('')}</div>${g.players.length>1||sea?`<div class="hint">${sea&&g.players.length<2?'If someone joins, your crew drops anchor and play resumes.':'The game pauses when everyone has a page open.'}</div>`:''}`,'Paused')
+ $('dialog').firstChild.classList.add('pm')
  $('dialog').firstChild.classList.add('start')
 }
 // The same pages for somebody with a controller in their hands.
@@ -1360,7 +1371,7 @@ const pads=makePad(g,{settings,save,note,btn,modal,press,turn,cycle,plan,trigger
  wake(){sound.unlock();if(muted||!view)return;muted=setTimeout(()=>{if(sound.ctx&&sound.ctx.state!=='running')note('Click the mouse once to turn the sound on')},2500)}})
 const ledger=makeLedger(g,{page:()=>menuPage,tab:()=>tab,resume,pack,journal,realm:()=>ocean.realm(),map:()=>openBook()})
 const soar=g.soar=later(()=>import('./soar.js').then(m=>m.makeSoar(g,{send,note,modal,btn,mode,lock,pause,resume,fullscreen,page:k=>menuPage=k,book:()=>openBook(),ocean:()=>ocean,sound:k=>sound.play(k,.6),
- release(){keys.clear();mouseDown=guard=false;g.aim=false}})),{values:['on','body','approach'],waits:['start','go','trigger'],rest:{ending:()=>'',choices:()=>''}})
+ release(){keys.clear();mouseDown=guard=false;g.aim=false}})),{values:['on','body','approach'],waits:['start','go','trigger'],rest:{ending:()=>'',preview:()=>'',choices:()=>({})}})
 let deferredQueued=false
 function preloadDeferred(){
  if(deferredQueued)return;deferredQueued=true
