@@ -150,11 +150,11 @@ function plan(def){
   }
   if(q.ward===4){
    q.rostrum={x:0,z:5.5,w:1.45,d:1.21}
-   plot.solids.push({...q.rostrum,y:-5,top:18})
+   plot.solids.push({...q.rostrum,y:-5,top:18,talkOver:true})
   }
   if(q.ward===4)for(const x of [-7,7])for(const z of [-12,-4,4,12]){
    q.stalls.push({x,z})
-   plot.solids.push({x,z,w:2.2,d:4.1,y:-5,top:18})
+   plot.solids.push({x,z,w:2.2,d:4.1,y:-5,top:18,talkOver:true})
    for(const side of [-1,1])plot.solids.push({x:x-Math.sign(x)*.27,z:z+side*2.48,w:1.84,d:.56,y:-5,top:18})
   }
   plots.push(plot)

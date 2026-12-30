@@ -6,7 +6,20 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {realmLand} from '../shared/lakeside.js'
 import {nearestLadder,rungOf,mount,climb,dismount} from '../shared/ladders.js'
-import {ladderPlan,trackPlan,fitShaft,fitMine,looseRoof,packMine} from '../shared/mineWorks.js'
+import {ladderPlan,trackPlan,fitShaft,fitMine,looseRoof,packMine,packableMine} from '../shared/mineWorks.js'
+
+test('pack up is offered only beside your prop or the start of your own line',()=>{
+ const q={x:0,y:-100,z:0},rail={...q,owner:1,length:12,dx:1,dz:0},prop={...q,x:1,owner:2}
+ const v={mineRails:[rail],mineProps:[prop]}
+ assert.equal(packableMine({},q,'track',1),undefined)
+ assert.equal(packableMine(v,q,'track',1),rail)
+ assert.equal(packableMine(v,q,'track',2),undefined)
+ assert.equal(packableMine(v,q,'prop',1),undefined)
+ assert.equal(packableMine(v,q,'prop',2),prop)
+ assert.equal(packableMine(v,q,'ladder',2),undefined)
+ assert.equal(packableMine(v,{...q,x:5},'track',1),undefined)
+ assert.equal(packableMine(v,{...q,y:-97},'prop',2),undefined)
+})
 
 test('two lengths of ladder meet and hold the climber both ways over a hundred metres',()=>{
  const chart=realmLand({...loadAtlas(),height:()=>3,water:()=>false,still:null})

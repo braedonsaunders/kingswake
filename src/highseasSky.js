@@ -12,20 +12,41 @@ const {smoothstep,lerp}=T.MathUtils
 const tau=PI*2
 
 
-function shadeAt(u,{x:px,y:pz}){
+// Follow the ray to the disc through the same layers as upperSky.
+// The broad density alone misses gaps carved by the finer erosion maps.
+function shadeAt(u,{x:px,y:pz},clear,steps){
  const {data,width:n}=u.turbulence.value.image
- const sun=u.sunDir.value,advect=u.clouds.value
- const x=(px+advect.x)*n-.5,z=(pz+advect.y)*n-.5
- const i=Math.floor(x),j=Math.floor(z)
- const sample=(a,b)=>data[4*((a&(n-1))+(b&(n-1))*n)]
- let sum=0
- for(let a=i-2;a<=i+2;a++)for(let b=j-2;b<=j+2;b++){
-  sum+=lerp(lerp(sample(a,b),sample(a+1,b),x-i),lerp(sample(a,b+1),sample(a+1,b+1),x-i),z-j)
+ const sun=u.sunDir.value,advect=u.clouds.value,shear=u.shear.value
+ const x=px+advect.x,z=pz+advect.y
+ const sample=(a,b,c)=>data[4*((a&(n-1))+(b&(n-1))*n)+c]
+ function field(a,b,c=0){
+  a=a*n-.5;b=b*n-.5
+  const i=Math.floor(a),j=Math.floor(b)
+  return lerp(lerp(sample(i,j,c),sample(i+1,j,c),a-i),lerp(sample(i,j+1,c),sample(i+1,j+1,c),a-i),b-j)/255
  }
  const front=smoothstep(u.front.value+px*u.frontAxis.value.x+pz*u.frontAxis.value.y,.04,.87)
  const threshold=.613-.149*u.cloudiness.value-.154*front
  cloudUniforms.cloudBand.value.x=lerp(.54,threshold-.054,u.clearDay.value)
- return smoothstep(sum/(25*255),threshold-.054,threshold+.118)*smoothstep(sun.y,.03,.3)
+ if(sun.y<=.03)return 0
+ let cover=0
+ if(clear<1){
+  let sum=0
+  for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++)sum+=field(x+a/n,z+b/n)
+  cover=smoothstep(sum/25,threshold-.054,threshold+.118)
+ }
+ if(clear>0){
+  const a=x*2+shear.x,b=z*2+shear.y,shape=field(a,b,1)
+  const fx=x*9+.034*shape-shear.x,fz=z*9+.034*field(a,b,2)-shear.y
+  const cut=threshold-.27*(field(a,b)-.5)-.117*(field(fx,fz)-.5)-.052*(field(fx,fz,1)-.5)
+  let through=1
+  for(let i=0;i<steps;i++){
+   const h=(i+.5)/steps,s=x+(.162*px+.003)*(h-.39),t=z+(.162*pz+.005)*(h-.39)
+   const mass=field(s,t)+.182*(field(s,t,1)-.5)+.086*(shape-.5)-cut-.485*(h-.29)**2
+   through*=1-smoothstep(mass,-.018,.139)*3.94/steps
+  }
+  cover=lerp(cover,1-through,clear)
+ }
+ return cover*smoothstep(sun.y,.03,.3)
 }
 
 // The main eye can see millions of sky pixels. Shade the soft layers
@@ -136,8 +157,9 @@ export function weather(scene,quality,renderer){
   const cloud=u.cloudiness.value=.48-.168*cos(cycle)+.11*sin(world*.016)
   const fog=u.haze.value=.52*rain+.67*exp(-((sun.y-.045)**2)*52)*(1-storm)*(.5+.5*sin(cycle*2.12))
   // Keep the eye open under a roof, underground and in heavy air.
-  u.clearDay.value=sheltered||u.submerged.value||quality==='low'?0:
+  const clearAir=sheltered||u.submerged.value?0:
    day*(1-gold)*(1-smoothstep(Math.max(storm,fog,u.inside.value,u.wall.value.w),0,.25))
+  u.clearDay.value=quality==='low'?0:clearAir
   const cellNumber=Math.floor(world/29)
   const flashTime=world%29-13-8*sin(cellNumber*51.3)
   const flash=u.flash.value=rain*(.48*exp(-((flashTime-.3)**2)*31)+.17*exp(-((flashTime-.61)**2)*119))
@@ -164,21 +186,21 @@ export function weather(scene,quality,renderer){
   const sunPoint=castClouds(u)
   // From the air the shadow of each cloud can be seen for what it is.
   u.aloft.value=smoothstep(camera.position.y,13,42)
-  const shadow=shadeAt(u,sunPoint),local=1-.62*shadow*(1-.9*u.aloft.value)
+  const clearSun=clearAir*smoothstep(sun.y,.31,.66)
+  const shadow=shadeAt(u,sunPoint,clearSun,quality==='high'?8:quality==='low'?4:6),local=1-(.62+.21*clearSun)*shadow*(1-.9*u.aloft.value)
   const band=cloudUniforms.cloudBand.value
   band.y=u.clearDay.value;band.z=1/lerp(1,local,band.y);band.w=u.aloft.value
   // On a clear day the far air is bright but there is very little
   // between the eye and a nearby stand of trees.
-  const clearSun=u.clearDay.value*smoothstep(sun.y,.31,.66)
   const direct=u.lightLeak.value=local*(1-.88*ceiling)*(1-.48*rain)*(1-.45*fog)*(1-.8*u.inside.value)
   key.color.setHex(0xabcfff).lerp(tint.setHex(0xfff6df).lerp(winterNoon,cold),twilight).lerp(tint.setHex(0xffb85f),gold)
   key.color.lerp(tint.setHex(0xff8649),dusk*.52)
-  key.intensity=(.91*(1.-twilight)+smoothstep(sun.y,-.04,.36)*(3.68+.56*clearSun+1.35*gold))*direct
+  key.intensity=(.91*(1.-twilight)+smoothstep(sun.y,-.04,.36)*(3.68+2.32*clearSun+1.35*gold))*direct
   u.radiance.value.copy(key.color).multiplyScalar(key.intensity*.55)
   fill.color.setHex(0xa4c6fb).lerp(tint.setHex(0xbedcff),day)
   fill.groundColor.setHex(0x6985ae).lerp(tint.setHex(0x8c9e9c),day)
   fill.color.lerp(tint.setHex(0xd0d2ca),ceiling*day)
-  fill.intensity=(1.18+.39*day-.16*gold+.23*shadow)*(1-.31*ceiling)+flash*1.7
+  fill.intensity=(1.18+.39*day-.16*gold+.23*shadow-.39*clearSun)*(1-.31*ceiling)+flash*1.7
   // Keep hull colours readable in the yard after dark.
   if(helm.yard)fill.intensity+=.2+1.1*(1-day)
   const rim=u.horizon.value.setRGB(.037,.074,.148)
