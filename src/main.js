@@ -276,13 +276,15 @@ function warrantArm(k){
  const label=k==='steel'?'Steel blade':title({gear:{}},k)
  return `<span class="row"><img width="52" height="52" alt="" src="/art/gear/${k}.webp"><span>${label}${k==='maul'?' · Step aside, then strike while the head is down.':''}</span></span>`
 }
-function showNotices(name,{trade,steamer,jobs}){
+function showNotices(name,{trade,steamer,jobs,bills=[]}){
  menuPage='letter'
+ const pinned=bills.length?'<div class="shore-town">Pinned by the gate<small>Noted in your Lake Book</small></div>'+bills.map(b=>'<div class="card road-entry"><div class="label">'+escaped(b.kind)+'</div><strong>'+escaped(b.head)+'</strong><span class="desc">'+escaped(b.body)+'</span><span class="hint">'+escaped(b.by)+'</span></div>').join(''):''
  const notices=jobs.map((q,i)=>{
   const km=(distance(g.walker,q)/1000).toFixed(1)
   return '<div class="card road-entry"><div class="label">'+q.kind+' · '+km+' km · '+q.reward+' crowns</div><strong>'+q.name+'</strong><span class="desc">'+q.who+'</span>'+warrantArm(q.weapon)+btn('Mark on chart','notice/'+i,'small')+'</div>'
  }).join('')
- modal(name+' notices','<div class="letter"><p>'+trade+'</p><p>'+steamer+'</p></div><div class="grid">'+notices+'</div>'+btn('Continue','resume','action'),'Bounties and departures',true)
+ const head=pinned&&notices?'<div class="shore-town">Warrants &amp; bounties</div>':''
+ modal(name+' notices','<div class="letter"><p>'+trade+'</p><p>'+steamer+'</p></div><div class="grid">'+pinned+head+notices+'</div>'+btn('Continue','resume','action'),'Notices, bounties and departures',true)
 }
 g.strangers=makeStrangers(g,{send,note});g.audience=makeAudience(g)
 g.seats=makeSeats(g,{send,note})
