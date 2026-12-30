@@ -37,7 +37,21 @@ export function hang(r,texture,{exposure=.78,dim=0}={}){
  display(r,texture,null,exposure,dim)
 }
 
-export function easel({exposure=.78}={}){
+// Three skips a draw whose pipeline is still compiling. Only count skips
+// in this picture and its final quad. A ship arriving outside can be busy
+// compiling for seconds without holding up the whole furniture catalogue.
+function complete(r,draw){
+ const pipelines=r._pipelines,ready=pipelines.isReady
+ let whole=true
+ pipelines.isReady=function(work){
+  const ok=ready.call(this,work)
+  if(!ok)whole=false
+  return ok
+ }
+ try{draw();return whole}finally{pipelines.isReady=ready}
+}
+
+export function easel({exposure=.78,onPrint}={}){
  const canvas=document.createElement('canvas'),page=canvas.getContext('2d')
  const scene=new T.Scene(),key=new T.DirectionalLight(0xfff0dc,3.1),rim=new T.DirectionalLight(0xb9d4ff,2.1)
  key.position.set(-5,7.2,6.2);rim.position.set(4,3,-5)
@@ -65,20 +79,34 @@ export function easel({exposure=.78}={}){
   const r=house,target=r.getRenderTarget(),clear=r.getClearColor(new T.Color()),alpha=r.getClearAlpha()
   try{
    r.setClearColor(0,0);r.setRenderTarget(rough);r.clear()
-   studioLight(()=>r.render(scene,camera))
-   print(r,rough.texture,fine,exposure)
-   const whole=!r.late?.pending||tries>24
+   const whole=complete(r,()=>{
+    studioLight(()=>r.render(scene,camera))
+    print(r,rough.texture,fine,exposure)
+   })
+   if(!whole){
+    // A spinning preview draws every frame. A still needs its own retry.
+    if(done){
+     if(tries>=25)done(null)
+     else setTimeout(()=>{if(turn===turns)paint(camera,w,h,done,tries+1)},80)
+    }
+    return canvas
+   }
    reading=true
    r.readRenderTargetPixelsAsync(fine,0,0,w,h).then(bytes=>{
+    if(turn!==turns)return
     page.putImageData(new ImageData(new Uint8ClampedArray(bytes.buffer,bytes.byteOffset,w*h*4),w,h),0,0)
-    if(whole)done?.(canvas)
+    onPrint?.();done?.(canvas)
    },()=>done?.(null)).finally(()=>{
     reading=false
     if(next){const again=next;next=null;paint(...again)}
-    else if(!whole)setTimeout(()=>{if(turn===turns)paint(camera,w,h,done,tries+1)},80)
    })
   }finally{r.setRenderTarget(target);r.setClearColor(clear,alpha)}
   return canvas
  }
- return {canvas,scene,paint}
+ // An old readback must not replace the card of a newly selected item.
+ function reset(){
+  turns++;next=null
+  page.clearRect(0,0,canvas.width,canvas.height)
+ }
+ return {canvas,scene,paint,reset}
 }
