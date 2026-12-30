@@ -1443,13 +1443,17 @@ export function planPlace(rawPlace,{register=false}={}) {
    solids.push({x:pr.x,z:pr.z,r:1.0,y:0,top:1.1,_prop:pr})
   }
  }
- // Walkable floating decks & optional rail coamings for moored open-water settlements.
- if(place.floating){
-  for(const dk of place.decks||[])floors.push({x:dk.x||0,z:dk.z||0,a:dk.a||0,...(dk.r?{r:dk.r}:{w:dk.w,d:dk.d}),y:dk.y||0,_float:true})
-  for(const rl of place.rails||[])solids.push({x:rl.x||0,z:rl.z||0,a:rl.a||0,...(rl.r?{r:rl.r}:{w:rl.w,d:rl.d}),y:rl.y||0,top:rl.top??1.1,_float:true})
+ // Walkable decks (floating barges or fixed water-crib piers, including sloped floors & spiral stairs) and rail coamings.
+ if(place.floating||place.decks?.length||place.rails?.length){
+  for(const dk of place.decks||[]){
+   const f={x:dk.x||0,z:dk.z||0,a:dk.a||0,...(dk.r?{r:dk.r}:{w:dk.w,d:dk.d}),y:dk.y||0,_float:!!place.floating}
+   for(const k of ["to","turns","rise","from","hand","hole","arc"])if(dk[k]!==undefined)f[k]=dk[k]
+   floors.push(f)
+  }
+  for(const rl of place.rails||[])solids.push({x:rl.x||0,z:rl.z||0,a:rl.a||0,...(rl.r?{r:rl.r}:{w:rl.w,d:rl.d}),y:rl.y||0,top:rl.top??1.1,_float:!!place.floating})
  }
  // Automatic house yards: lawn clearings, door-to-street paths, fences/hedges, woodpiles, privies, gardens, laundry, tools.
- if(!place.floating)planYards(place,clear,dirt,solids)
+ if(!place.floating&&!(place.decks&&place.decks.length))planYards(place,clear,dirt,solids)
  // Gentle daytime village murmur for populated places (read by src/audioPlaces.js).
  if(place.size==='village'||people.length>=5){
   sounds.push({key:'crowd',x:0,z:0,y:1.6,r:min(68,(place.r||45)+14),v:place.size==='village'?.22:.14,when:'day'})
@@ -1544,6 +1548,29 @@ export function seatSite(s,baseHeight){
  if(s.settle.floating){
   s.y=s.settle.y??.45
   s._ground=()=>0
+  for(const b of s.settle.buildings||[]){b._y=b.y??0;if(b._src)b._src._y=b._y}
+ }else if(s.settle.on==="water"&&s.settle.decks?.length){
+  // Fixed open-water crib/shoal piers stay anchored at lake level; residents and
+  // marks follow the primary deck plane (including tilted floors).
+  s.y=s.settle.y??0
+  s._ground=(x,z)=>{
+   let best=-Infinity
+   for(const f of s.floors){
+    if(f.turns||f.y>4.5)continue
+    if(f.r){
+     const d=hypot(x-f.x,z-f.z)
+     if(d<=f.r&&d>=(f.hole||0)&&f.y>best)best=f.y
+    }else{
+     const cf=f.a?cos(f.a):1,sf=f.a?sin(f.a):0,dx=x-f.x,dz=z-f.z
+     const u=cf*dx-sf*dz,v=sf*dx+cf*dz
+     if(abs(u)<=f.w/2&&abs(v)<=f.d/2){
+      const h=f.to===undefined?f.y:f.y+(f.to-f.y)*(v/f.d+.5)
+      if(h>best)best=h
+     }
+    }
+   }
+   return best>-Infinity?best:0
+  }
   for(const b of s.settle.buildings||[]){b._y=b.y??0;if(b._src)b._src._y=b._y}
  }else{
   if(s.settle.y==null)s.y=baseHeight(s.x,s.z)
