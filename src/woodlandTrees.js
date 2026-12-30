@@ -174,6 +174,23 @@ export function shape(form,level){
    [.47,.44,.24,.079].map(k=>k*baseRadius),5,.87,false,true,own?.bark,gone)
  }
  const roots=wood.mark()
+ // A snag has lost its leader. Leave splinters on the break and
+ // a few bleached, forked branches even after the finer twigs recede.
+ if(dead){
+  const silver=hide([1.69,1.58,1.37])
+  for(let i=0;i<5;i++){
+   const a=i*2.4,r=.054+.012*sin(i*4)
+   const at=(d,h)=>spine(top).add(V(d*cos(a),h,d*sin(a)))
+   tube(wood,[at(.03,-.24),at(.06,0),at(.12,.15+.28*(1+sin(a)))],[r,r*.74,.004],4,1,false,true,silver)
+  }
+  for(let i=0;i<6;i++){
+   const a=i*2.4+.18,y=3.4+i*1.36+.31*cos(a),length=1.56+.48*sin(i*5)
+   const at=(f,h,b=0)=>spine(y).add(V(length*f*cos(a+b),h,length*f*sin(a+b)))
+   const elbow=at(.53,-.14)
+   tube(wood,[spine(y),elbow,at(1,.3*sin(a),.18)],[.092,.054,.014],4,.8,false,true,own.bark)
+   tube(wood,[elbow,at(.68,.12,-.1),at(.78,.34,-.23)],[.042,.026,.008],3,.75,false,true,silver)
+  }
+ }
  // The low bare stubs make the height of the first live branch legible.
  const stubs=own?own.stubs||0:hardwood?0:pine?13:4
  if(close)for(let j=0;j<stubs;j++){

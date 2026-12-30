@@ -61,7 +61,7 @@ function material(map,distances,air,group,clock,patches){
   const normal=vec3(0,.78,0).add(right.mul(sx,portrait.y.sign(),1.37)).sub(delta.normalize().mul(.48)).normalize()
   const light=fill(.79).add(sunlight.mul(normal.dot(sunDir).max(0).mul(.81).add(.12)))
   const dye=treeDye(form,angle),base=group?islet.select(dye,stands.element(int(id.min(7)))):dye
-  const face=mix(y,.76,top),species=id.mod(4),hard=species.equal(1).or(species.equal(2))
+  const face=mix(y,.76,top),species=id.mod(4),hard=species.equal(1).or(species.equal(2)).and(form.notEqual(13))
   const season=distantDye(species,hard,frost)
   pigment.assign(light.mul(.3183,portrait.w,base,mix(vec3(.38,.52,.67),vec3(1.35,1.36,1.14),face),season))
   coverage.assign(life.mul(hard.select(frost.y.mul(.98).oneMinus(),1)))

@@ -52,7 +52,7 @@ export function middleTrees(clock,patches,reach,end,air,count){
   const range=root.xz.distance(cameraPosition.xz).add(angle.mul(2).sin().mul(3))
   const point=vec3(0).toVar()
   If(range.greaterThan(reach-5.5).and(range.lessThan(end)).and(stem.w.greaterThan(0)).and(aloft.x.lessThan(1)),()=>{
-   const profile=forms.element(int(form)),kind=form.mod(4),hard=kind.equal(1).or(kind.equal(2))
+   const profile=forms.element(int(form)),kind=form.mod(4),hard=kind.equal(1).or(kind.equal(2)).and(form.notEqual(13))
    const wood=uv().x.lessThan(0),t=p.y,v=uv().y,side=uv().x.sub(.5)
    const taper=kind.equal(3).select(t.mul(-.85).add(.99),t.pow2().mul(-.57).add(.94))
    const lift=hard.select(3.5,2.1),lean=side.mul(t.mul(47).sin(),1.7)

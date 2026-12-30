@@ -1,4 +1,7 @@
 import * as T from 'three'
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+import {strips,tube} from './woodlandTrees.js'
+import {moss} from './woodlandWind.js'
 import {field,nearbyGrove} from '../shared/grove.js'
 import {SPAN,rng,plot,talus,thrown,lies} from '../shared/forestThings.js'
 import {weathered} from './wildRocks.js'
@@ -9,23 +12,34 @@ const {floor,sin,cos,min,max,abs,hypot}=Math
 const Y=new T.Vector3(0,1,0)
 
 // Ribbed bark log along Y in [-0.5, 0.5] so orientation matches any ground slope.
-function makeLogGeo(mossy=false){
+function makeLogGeo(detail){
  const g=new T.CylinderGeometry(.82,1.06,1,9,4,false)
  const p=g.attributes.position,n=g.attributes.normal,u=g.attributes.uv,c=new Float32Array(p.count*3)
  for(let i=0;i<p.count;i++){
   const x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=Math.atan2(z,x)
   const rib=1+.08*sin(a*5+y*4)+.05*cos(a*3-y*7)
-  p.setXYZ(i,x*rib,y,z*rib)
+  // The broken end recedes in strips where the fibre tore away.
+  const split=y>.48?(.028*sin(a*4)+.021*sin(a*7))*hypot(x,z):0
+  p.setXYZ(i,x*rib,y+split,z*rib)
   u.setXY(i,u.getX(i)*1.2,u.getY(i)*2.4)
-  const end=abs(y)>.48,top=mossy&&n.getZ(i)>.25
+  const end=abs(n.getY(i))>.95
   const v=.68+.22*sin(a*3+y*9)
-  if(end){c[3*i]=.72;c[3*i+1]=.56;c[3*i+2]=.38}
-  else if(top){c[3*i]=.42*v;c[3*i+1]=.58*v;c[3*i+2]=.3*v}
+  if(end){c[3*i]=1.48;c[3*i+1]=1.13;c[3*i+2]=.79}
   else{c[3*i]=v;c[3*i+1]=v*.93;c[3*i+2]=v*.84}
  }
  g.setAttribute('color',new T.BufferAttribute(c,3))
  g.computeVertexNormals()
- return g
+ // Make the branches before the long axis is stretched to fit the
+ // actual log. A few broken stubs stick up through the brush.
+ const limbs=strips()
+ for(let i=0;i<detail;i++){
+  const a=i*2.39,y=-6+16*i/detail
+  const v=(r,h,b=0)=>new T.Vector3(cos(a+b)*r,y+h,sin(a+b)*r)
+  const elbow=v(1.37,.45),length=1.74+.6*sin(a)
+  tube(limbs,[v(.65,0),elbow,v(length,.98,.17)],[.35,.19,.087],5,.69,false,false)
+  if(i%3===0)tube(limbs,[elbow,v(1.83,.31,-.23),v(2.43,.57,-.35)],[.14,.085,.025],4,.76,false,false)
+ }
+ return mergeGeometries([g,limbs.finish().scale(1,1/24,1)])
 }
 
 // Weathered mossy cedar boardwalk pole with dark wet bark and olive moss on top.
@@ -49,19 +63,32 @@ function makeCedarPoleGeo(){
 }
 
 // Upturned earthy rootball plate lifted at the butt of a windthrown trunk.
-function makeRootballGeo(){
+function makeRootballGeo(detail){
  const g=new T.IcosahedronGeometry(1,1)
  const p=g.attributes.position,c=new Float32Array(p.count*3)
  for(let i=0;i<p.count;i++){
   const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
   const r=.72+.34*abs(sin(x*7.3+z*5.1+y*4.7))
-  p.setXYZ(i,x*r,y*.34*r,z*r)
+  p.setXYZ(i,x*r,y*.31*r,z*r)
   const dark=.36+.2*abs(cos(x*5-z*9))
   c[3*i]=dark*1.05;c[3*i+1]=dark*.82;c[3*i+2]=dark*.58
  }
  g.setAttribute('color',new T.BufferAttribute(c,3))
  g.computeVertexNormals()
- return g
+ // The wind peeled up a mat of soil. Thick roots wrap both faces
+ // of it, with their pale, torn ends reaching past the rim.
+ const mat=strips(),woody=()=>[1.26,1.06,.84],tips=()=>[1.96,1.67,1.34]
+ for(let i=0;i<detail;i++){
+  const a=i*2.39996,f=i%2?1:-1,b=.2*sin(a*4),r=.066+.031*cos(a*3)
+  const v=(d,h,k=0)=>new T.Vector3(d*cos(a+k),f*h,d*sin(a+k))
+  const stem=v(.57,.26,b),elbow=v(.88,.15,b*.6)
+  tube(mat,[v(.09,.31),stem,elbow,v(1.06+.19*cos(a*6),.08+.21*sin(a*5),-.13)],
+   [r*1.45,r,r*.52,.009],5,.91,false,false,woody)
+  tube(mat,[stem,v(.81,.22,b+.19),v(1.07+.14*sin(a*7),.36,b+.3)],[r*.59,.023,.005],4,.91,false,false,tips)
+  if(i%3===0)tube(mat,[elbow,v(1.02,.32,b),v(1.22,.4,b+.17)],[r*.39,.014,.004],3,.74,false,false,tips)
+ }
+ g.setIndex(Array.from({length:p.count},(_,i)=>i))
+ return mergeGeometries([g,mat.finish()])
 }
 
 // Beaver-chewed hourglass stump with pale freshly gnawed wood at the waist.
@@ -119,10 +146,10 @@ function makePool(parent,name,geo,mat,cap,quality){
 }
 
 // Keep boardwalks and windthrow clear of standing trunks so no stem pierces a log.
-function clearOfSegment(nodes,x0,z0,x1,z1,pad){
+function clearOfSegment(nodes,x0,z0,x1,z1,pad,stones=false){
  const dx=x1-x0,dz=z1-z0,l2=dx*dx+dz*dz||1
  for(const n of nodes){
-  if(n.type!=='tree')continue
+  if(!stones&&n.type!=='tree')continue
   const t=max(0,min(1,((n.x-x0)*dx+(n.z-z0)*dz)/l2))
   const px=x0+dx*t,pz=z0+dz*t
   if((n.x-px)**2+(n.z-pz)**2<(n.radius+pad)**2)return false
@@ -138,13 +165,15 @@ export function forestFeatures(root,chart,quality,stone){
  root.add(group)
  const barkMat=(name,surf,tone,bump=1.2)=>{
   const m=skin(new T.MeshStandardMaterial({name,vertexColors:true}),surf,{unit:[scale(surf)[0]*2,4],tone,own:.65,bump})
-  snowOn(m,true)
+  if(surf==='pine')m.kw={key:'nurse log',colour:args=>moss(args)}
+  snowOn(m)
   return m
  }
+ const detail=quality==='high'?9:quality==='low'?4:6
  const poles=makePool(group,'Cedar boardwalk logs',makeCedarPoleGeo(),barkMat('Boardwalk cedar','bark',[.36,.31,.24],1.25),quality==='low'?160:320,quality)
- const fallen=makePool(group,'Windthrown trunks',makeLogGeo(true),barkMat('Windthrow bark','pine',[.3,.24,.18],1.35),quality==='low'?120:260,quality)
- const charred=makePool(group,'Charred burn logs',makeLogGeo(false),barkMat('Charred timber','bark',[.11,.1,.095],1.4),quality==='low'?80:160,quality)
- const roots=makePool(group,'Rootball mounds',makeRootballGeo(),barkMat('Rootball earth','mud',[.24,.18,.13],1.3),quality==='low'?80:160,quality)
+ const fallen=makePool(group,'Windthrown trunks',makeLogGeo(detail),barkMat('Windthrow bark','pine',[.3,.24,.18],1.35),quality==='low'?120:260,quality)
+ const charred=makePool(group,'Charred burn logs',makeLogGeo(detail),barkMat('Charred timber','bark',[.11,.1,.095],1.4),quality==='low'?80:160,quality)
+ const roots=makePool(group,'Rootball mounds',makeRootballGeo(detail*2),barkMat('Rootball earth','mud',[.24,.18,.13],1.3),quality==='low'?80:160,quality)
  // The same stone as every other boulder, which grows moss wherever rain can lie.
  const boulders=makePool(group,'Mossy talus boulders',weathered(519,false,quality==='low'?3:6),stone,quality==='low'?140:300,quality)
  boulders.mesh.castShadow=quality!=='low'
@@ -248,6 +277,22 @@ export function forestFeatures(root,chart,quality,stone){
      const ang=r3*6.283,len=2.8+r0*2.6
      const px=x+cos(ang)*.45,pz=z+sin(ang)*.45,qx=px+cos(ang)*len,qz=pz+sin(ang)*len
      list.push({t:'log',x0:px,y0:chart.height(px,pz),z0:pz,x1:qx,y1:chart.height(qx,qz),z1:qz,r:sr*.82,cr:1.15,cg:1.08,cb:.95})
+    }
+   }
+  }else if(k==='sugar_bush'||k==='birch_hill'){
+   // A broken stump and a rotting section of bole. Keep them low
+   // enough to step over, and clear of the live trees and boulders.
+   if(r2<.46*s&&slope<.24){
+    const len=2.4+3*r0,r=.11+.07*r1,ang=r3*6.283
+    const nodes=nearbyGrove(source,x,z,len+2)
+    for(const turn of [ang,ang+2.4,ang-2.4]){
+     const dx=cos(turn),dz=sin(turn),x1=x+dx*len,z1=z+dz*len
+     if(!clearOfSegment(nodes,x,z,x1,z1,.36,true))continue
+     const y1=chart.height(x1,z1)
+     if(abs(y1-y)>len*.25||abs(chart.height((x+x1)*.5,(z+z1)*.5)-(y+y1)*.5)>r)continue
+     list.push({t:'stump',x,y:y-.06,z,ang:turn,r:r*1.85,h:.31+.09*r3})
+     list.push({t:'log',x0:x+dx*.33,y0:y-.02,z0:z+dz*.33,x1,y1:y1-.03,z1,r,cr:.88,cg:.84,cb:.71})
+     break
     }
    }
   }else if(k==='hemlock_dark'){
