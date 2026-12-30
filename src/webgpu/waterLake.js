@@ -28,7 +28,7 @@ export function lakeMaterial(u,quality,cast){
  const {time,drive,energy,wind,size,pattern,driftUV,gustDrift,surveyWindow,detailWindow,ship,hollow,coast,bed,wake,wakeWindow,train,swimming}=inputs(u,'time drive energy wind size pattern driftUV gustDrift surveyWindow detailWindow ship hollow coast bed wake wakeWindow train swimming')
  const {banks,ripples,calm,bankMask,bankUV,canalUV,canal,impacts,impactCount,trailMap,trailNear,trailFar,trailCount,quay,roofs,pierBasis,lanterns,harbourFade,canvas,spar,cloth,rigCount}=inputs(u,'banks ripples calm bankMask bankUV canalUV canal impacts impactCount trailMap trailNear trailFar trailCount quay roofs pierBasis lanterns harbourFade canvas spar cloth rigCount')
  const {visibility,storm,lightDir,air,rain,day,turbulence,aloft,radiance,submerged,iceLevel}=inputs(u,'visibility storm lightDir air rain day turbulence aloft radiance submerged iceLevel')
- const {river,seaPower,mirrorMap,mirrorProject,foamMap}=inputs(u,'river seaPower mirrorMap mirrorProject foamMap')
+ const {river,seaPower,mirrorMap,mirrorProject,foamMap,chutes,bankBound}=inputs(u,'river seaPower mirrorMap mirrorProject foamMap chutes bankBound')
  const long=swell(u),short=windWaves(u)
  const inRiver=smoothstep(.48,.81,calm),heightAt=varyingProperty('float'),surf=varyingProperty('float'),bottom=varyingProperty('vec2')
  const {iceBelow,iceStill}=iceField(u)
@@ -328,20 +328,22 @@ export function lakeMaterial(u,quality,cast){
   const colour=vec3(0).toVar()
   If(trust.greaterThan(0),()=>{colour.assign(mirrorMap.sample(uv).level(0).rgb)})
   If(trust.lessThan(1),()=>{colour.assign(mix(vault(d),colour,trust))})
-  // Trace the bank in the reflected bearing. A slope disturbance moves
-  // the point of reflection, but only distance beyond the water counts.
-  const bearing=d.xz.mul(max(1,range.mul(.24))).sub(eye.xz.mul(range)).toVar()
-  const az=atan(bearing.y,bearing.x).div(6.2831853).toVar()
-  // Halfway between an island and the mainland there is no third shore, so
-  // it is the two pictures that are mixed and not the distances.
-  const columns=int(banks.size().x)
-  const column=fract(az).mul(float(columns)).sub(.5).toVar(),between=smoothstep(0,1,fract(column)).toVar()
-  const one=int(floor(column)).add(columns).mod(columns).toVar(),two=one.add(1).mod(columns).toVar()
-  const treeline=max(mix(woodsAt(ivec2(one,0),d.y,range,fleck),woodsAt(ivec2(two,0),d.y,range,fleck),between),mix(woodsAt(ivec2(one,1),d.y,range,fleck),woodsAt(ivec2(two,1),d.y,range,fleck),between)).mul(sub(1,smoothstep(25,90,range.mul(eye.y)))).toVar()
-  const woods=vec3(.031,.059,.047).mul(add(.21,mul(.79,day))).mul(add(.75,mul(.56,fleck))).toVar()
-  colour.assign(mix(colour,woods,treeline.mul(.86)))
-  If(harbourFade.greaterThan(0),()=>{
-   colour.assign(buildings(colour,az,range,d.y,fleck))
+  If(d.y.mul(range.mul(bankBound.y).oneMinus()).lessThanEqual(bankBound.x).or(harbourFade.greaterThan(0)),()=>{
+   // Trace the bank in the reflected bearing. A slope disturbance moves
+   // the point of reflection, but only distance beyond the water counts.
+   const bearing=d.xz.mul(max(1,range.mul(.24))).sub(eye.xz.mul(range)).toVar()
+   const az=atan(bearing.y,bearing.x).div(6.2831853).toVar()
+   // Halfway between an island and the mainland there is no third shore, so
+   // it is the two pictures that are mixed and not the distances.
+   const columns=int(banks.size().x)
+   const column=fract(az).mul(float(columns)).sub(.5).toVar(),between=smoothstep(0,1,fract(column)).toVar()
+   const one=int(floor(column)).add(columns).mod(columns).toVar(),two=one.add(1).mod(columns).toVar()
+   const treeline=max(mix(woodsAt(ivec2(one,0),d.y,range,fleck),woodsAt(ivec2(two,0),d.y,range,fleck),between),mix(woodsAt(ivec2(one,1),d.y,range,fleck),woodsAt(ivec2(two,1),d.y,range,fleck),between)).mul(sub(1,smoothstep(25,90,range.mul(eye.y)))).toVar()
+   const woods=vec3(.031,.059,.047).mul(add(.21,mul(.79,day))).mul(add(.75,mul(.56,fleck))).toVar()
+   colour.assign(mix(colour,woods,treeline.mul(.86)))
+   If(harbourFade.greaterThan(0),()=>{
+    colour.assign(buildings(colour,az,range,d.y,fleck))
+   })
   })
   return colour
  })
@@ -517,36 +519,41 @@ export function lakeMaterial(u,quality,cast){
    colour.mulAssign(sub(1,mul(.54,contact)))
    colour.mulAssign(sub(1,mul(.56,quayMask.g)))
    colour.mulAssign(sub(1,mul(.78,min(1,fleet.a))))
-   const lamp=lampLight(vec3(reflectedDir.x,reflected.y,reflectedDir.y),local.negate().sub(vec2(0,size.x)),size.y.mul(1.24)).toVar()
-   colour.addAssign(vec3(.92,.37,.067).mul(lamp).mul(day.oneMinus()).mul(add(.61,mul(.61,cells.g))))
+   If(day.lessThan(1).and(hull.lessThan(240)),()=>{
+    const lamp=lampLight(vec3(reflectedDir.x,reflected.y,reflectedDir.y),local.negate().sub(vec2(0,size.x)),size.y.mul(1.24)).toVar()
+    colour.addAssign(vec3(.92,.37,.067).mul(lamp).mul(day.oneMinus()).mul(add(.61,mul(.61,cells.g))))
+   })
    const lee=dot(slopeHeight.xy,wind)
    const breaker=smoothstep(.23,.64,rise.add(slopeHeight.z.mul(.23),lee.mul(-.56)))
-   const lap=sin(mul(7,shore).add(time.mul(PI2,102 / 256)).add(cells.r.mul(1.3))).toVar()
-   const tide=shore.add(clamp(slopeHeight.z,-.17,.17)).sub(mul(.036,lap)).add(mul(.19,cells.r.sub(.5))).add(mul(.14,fine.g.sub(.5))).toVar()
-   // The far soundings are coarse. Where they put land under open water beside
-   // a steep shore there is no beach to break on.
-   const froth=sub(1,smoothstep(0,.159,tide)).mul(smoothstep(-.5,-.12,tide)).toVar()
-   froth.addAssign(mul(.65,sub(1,smoothstep(0,.068,abs(tide.sub(.215))))))
-   // A steep wave leaves a broken wash as it runs back down the beach.
-   const reach=heightAt.mul(.73).clamp(.09,.58)
-   const run=smoothstep(-.09,.035,tide).mul(smoothstep(.04,reach,tide).oneMinus(),smoothstep(.09,.41,heightAt))
-   froth.addAssign(run.mul(eddy.g.mul(.89).add(.28),smoothstep(14,32,r).oneMinus()))
-   // One line over the shoal, then the remnants of another at the foot.
-   froth.addAssign(surf.mul(eddy.b.mul(.88).add(.56),cells.r.mul(.95).add(.53)))
    const beach=smoothstep(1.4,2.1,shore).oneMinus().mul(smoothstep(20,38,r).oneMinus(),inRiver.oneMinus(),frozen.oneMinus())
-   froth.assign(mix(froth,min(1.02,froth.mul(.79)),beach))
-   // A lap against the stones is not seen from across the bay.
-   froth.mulAssign(sub(1,mul(.86,smoothstep(70,330,range))).mul(inRiver.oneMinus()))
-   // Nor does it lie in one white sheet, where only the coarse soundings know the beach.
-   froth.mulAssign(sub(1,smoothstep(26,54,r).mul(clamp(sub(.85,mul(.5,energy)),.2,.85))))
-   froth.addAssign(contact.mul(add(.13,mul(.08,flicker)).add(mul(.44,drive)).add(mul(.13,quayMask.r))))
-   // Rapids stand still while the water runs through them.
-   const torn=whitewater(relative.xz).toVar()
-   If(torn.greaterThan(.01),()=>{
-    froth.addAssign(torn.mul(.95).mul(smoothstep(.36,.68,cells.r.mul(.5).add(eddy.g.mul(.5)).add(mul(.1,sin(time.mul(PI2,166 / 256).add(cells.b.mul(9))))))))
+   const foam=float(0).toVar()
+   If(shore.lessThan(2.1).or(contact.greaterThan(0)).or(blow.greaterThan(0)).or(chutes.element(0).w.greaterThan(0)),()=>{
+    const lap=sin(mul(7,shore).add(time.mul(PI2,102 / 256)).add(cells.r.mul(1.3))).toVar()
+    const tide=shore.add(clamp(slopeHeight.z,-.17,.17)).sub(mul(.036,lap)).add(mul(.19,cells.r.sub(.5))).add(mul(.14,fine.g.sub(.5))).toVar()
+    // The far soundings are coarse. Where they put land under open water beside
+    // a steep shore there is no beach to break on.
+    const froth=sub(1,smoothstep(0,.159,tide)).mul(smoothstep(-.5,-.12,tide)).toVar()
+    froth.addAssign(mul(.65,sub(1,smoothstep(0,.068,abs(tide.sub(.215))))))
+    // A steep wave leaves a broken wash as it runs back down the beach.
+    const reach=heightAt.mul(.73).clamp(.09,.58)
+    const run=smoothstep(-.09,.035,tide).mul(smoothstep(.04,reach,tide).oneMinus(),smoothstep(.09,.41,heightAt))
+    froth.addAssign(run.mul(eddy.g.mul(.89).add(.28),smoothstep(14,32,r).oneMinus()))
+    // One line over the shoal, then the remnants of another at the foot.
+    froth.addAssign(surf.mul(eddy.b.mul(.88).add(.56),cells.r.mul(.95).add(.53)))
+    froth.assign(mix(froth,min(1.02,froth.mul(.79)),beach))
+    // A lap against the stones is not seen from across the bay.
+    froth.mulAssign(sub(1,mul(.86,smoothstep(70,330,range))).mul(inRiver.oneMinus()))
+    // Nor does it lie in one white sheet, where only the coarse soundings know the beach.
+    froth.mulAssign(sub(1,smoothstep(26,54,r).mul(clamp(sub(.85,mul(.5,energy)),.2,.85))))
+    froth.addAssign(contact.mul(add(.13,mul(.08,flicker)).add(mul(.44,drive)).add(mul(.13,quayMask.r))))
+    // Rapids stand still while the water runs through them.
+    const torn=whitewater(relative.xz).toVar()
+    If(torn.greaterThan(.01),()=>{
+     froth.addAssign(torn.mul(.95).mul(smoothstep(.36,.68,cells.r.mul(.5).add(eddy.g.mul(.5)).add(mul(.1,sin(time.mul(PI2,166 / 256).add(cells.b.mul(9))))))))
+    })
+    froth.addAssign(blast.x.add(trail.r.mul(.98)).add(trail.g.mul(.73)).add(bow.x.mul(1.18)))
+    foam.assign(suds(uv.add(slope.mul(.5)),time.mul(vec2(.00390625,-.0078125)),froth.mul(add(.52,mul(.3,eddy.b)).add(mul(.26,cells.r)))).mul(add(.44,mul(.56,smoothstep(.15,.85,froth)))).mul(sub(1,mul(.86,frozen))))
    })
-   froth.addAssign(blast.x.add(trail.r.mul(.98)).add(trail.g.mul(.73)).add(bow.x.mul(1.18)))
-   const foam=suds(uv.add(slope.mul(.5)),time.mul(vec2(.00390625,-.0078125)),froth.mul(add(.52,mul(.3,eddy.b)).add(mul(.26,cells.r)))).mul(add(.44,mul(.56,smoothstep(.15,.85,froth)))).mul(sub(1,mul(.86,frozen))).toVar()
    // The bubbles stretch downwind. An old streak wears into holes
    // while the lip of the crest is still throwing up dense white foam.
    const rows=chop.rows
@@ -567,17 +574,19 @@ export function lakeMaterial(u,quality,cast){
    const spray=mix(vec3(.19,.28,.22),vec3(.68,.76,.72),fresh)
     .mul(vec3(day.mul(.35).add(.035)).add(radiance.mul(sunlit,.21)),net.r.mul(.32).add(.83))
    colour.assign(mix(colour,spray,cap))
-   // Broken bubbles keep the water behind a hull milky for a while.
-   foam.assign(max(foam,mul(.2,trail.r).mul(add(.56,mul(.8,fine.r))).mul(sub(1,mul(.9,frozen)))))
-   const bubbles=vec3(.47,.55,.56).mul(add(.135,mul(.865,day))).mul(sub(1,mul(.42,storm))).add(radiance.mul(sunlit,.196)).toVar()
-   colour.assign(mix(colour,vec3(.06,.15,.14).mul(add(.21,mul(.79,day))).mul(sub(1,mul(.6,storm))),trail.r.mul(.45).mul(sub(1,mul(.9,frozen)))))
-   // A heap of froth is never a sheet: it opens in holes and stands in little ridges.
-   const heap=smoothstep(.52,.95,foam).mul(sub(1,smoothstep(120,420,range))).toVar(),lace=fine.r.mul(.6).add(cells.r.mul(.4)).toVar()
-   foam.mulAssign(sub(1,heap.mul(.62).mul(smoothstep(.62,.3,lace))))
-   bubbles.mulAssign(sub(1,heap.mul(sub(.3,mul(.52,fine.g.mul(.65).add(cells.g.mul(.35)))))))
-   // Thin froth lets the water through and is greyer than a heap of it.
-   bubbles.mulAssign(add(.62,mul(.46,smoothstep(.12,.82,foam)).mul(add(.72,mul(.42,fine.g)))))
-   colour.assign(mix(colour,bubbles,saturate(foam)))
+   If(foam.greaterThan(0).or(trail.r.greaterThan(0)),()=>{
+    // Broken bubbles keep the water behind a hull milky for a while.
+    foam.assign(max(foam,mul(.2,trail.r).mul(add(.56,mul(.8,fine.r))).mul(sub(1,mul(.9,frozen)))))
+    const bubbles=vec3(.47,.55,.56).mul(add(.135,mul(.865,day))).mul(sub(1,mul(.42,storm))).add(radiance.mul(sunlit,.196)).toVar()
+    colour.assign(mix(colour,vec3(.06,.15,.14).mul(add(.21,mul(.79,day))).mul(sub(1,mul(.6,storm))),trail.r.mul(.45).mul(sub(1,mul(.9,frozen)))))
+    // A heap of froth is never a sheet: it opens in holes and stands in little ridges.
+    const heap=smoothstep(.52,.95,foam).mul(sub(1,smoothstep(120,420,range))).toVar(),lace=fine.r.mul(.6).add(cells.r.mul(.4)).toVar()
+    foam.mulAssign(sub(1,heap.mul(.62).mul(smoothstep(.62,.3,lace))))
+    bubbles.mulAssign(sub(1,heap.mul(sub(.3,mul(.52,fine.g.mul(.65).add(cells.g.mul(.35)))))))
+    // Thin froth lets the water through and is greyer than a heap of it.
+    bubbles.mulAssign(add(.62,mul(.46,smoothstep(.12,.82,foam)).mul(add(.72,mul(.42,fine.g)))))
+    colour.assign(mix(colour,bubbles,saturate(foam)))
+   })
    colour.assign(mix(vec3(.004,.026,.031).add(colour.mul(.077)),colour,exposed))
    If(r.lessThan(110),()=>{
     colour.addAssign(lamps(reflected,normal,foam,deep))
@@ -616,9 +625,18 @@ export function lakeMaterial(u,quality,cast){
   last.value=u.time.value
  }
  m.vertexNode=Fn(()=>{
-  relative.assign(waves(train,time,true,float(0)))
+  // The grid wraps all the way round the eye. Spare the hidden
+  // vertices both wave sums, leaving room for displacement and wide cells.
+  const flat=vec3(positionGeometry.x,cameraPosition.y.negate(),positionGeometry.z)
+  const view=mat3(cameraViewMatrix).mul(flat).toVar()
+  const side=abs(view.x.mul(cameraProjectionMatrix.element(0).x))
+  const pad=length(positionGeometry.xz).mul(.38).add(7)
+  relative.assign(flat)
+  If(side.add(view.z).lessThan(pad),()=>{
+   relative.assign(waves(train,time,true,float(0)))
+   if(detailed)positionPrevious.assign(waves(before,last,false,age).add(cameraPosition))
+  })
   positionLocal.assign(relative.add(cameraPosition))
-  if(detailed)positionPrevious.assign(waves(before,last,false,age).add(cameraPosition))
   return cameraProjectionMatrix.mul(vec4(mat3(cameraViewMatrix).mul(relative),1))
  })()
  m.outputNode=lake()
