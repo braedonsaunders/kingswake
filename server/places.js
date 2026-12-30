@@ -1,3 +1,4 @@
+import {listenForEcho,waterStop,doWonder,knockFirst,crossLine} from './wonders.js'
 import {beside} from './together.js'
 import {absent} from '../shared/citizens.js'
 import {give as credit,pay as debit,reward as award} from './goods.js'
@@ -84,6 +85,7 @@ export function tickPlaces(world){
  if(Math.floor(w.time)===Math.floor(w.time-.1))return
  lockUp(world)
  for(const p of world.active.values()){
+  if(p.course)crossLine(world,p,tell)
   const q=p.travel||(p.ship?.active?p.ship:null)
   if(!q||p.hp<=0)continue
   const at=placeAt(q.x,q.z)
@@ -99,9 +101,11 @@ export function tickPlaces(world){
    world.emit({type:'place',only:p.id,id:at.id,n:p.places.length,rank:rank?.title,gold:rank?.gold,marks:rank?.marks})
   }
   if(p.travel&&!p.flight)overhear(world,p,q)
-  const site=siteAt(q.x,q.z,p.travel?0:70,!p.travel)
+  const site=waterStop(q,world.w)||siteAt(q.x,q.z,p.travel?0:70,!p.travel)
   tickCurios(world,p);tickAdmirer(world,p)
-  if(site?.way){if(p.travel&&!p.flight&&!p.ways.includes(site.id)&&Math.hypot(site.x-q.x,site.z-q.z)<site.r+4){p.ways.push(site.id);tell(world,p);world.emit({type:'way',only:p.id,id:site.id})}continue}
+  if(site?.calls&&p.travel&&!p.flight)listenForEcho(world,p,site)
+  if(site?.knocker&&p.travel&&!p.flight)knockFirst(world,p,site)
+  if(site?.way){if(p.travel&&!p.flight&&!p.ways.includes(site.id)&&(site.drift||Math.hypot(site.x-q.x,site.z-q.z)<site.r+4)){p.ways.push(site.id);tell(world,p);world.emit({type:'way',only:p.id,id:site.id})}continue}
   if(site?.small){if(p.travel&&!p.flight&&Math.hypot(site.x-q.x,site.z-q.z)<13&&!p.odd.includes(site.id))for(const o of [p,...beside(world,p,45)])if(o.travel&&!o.flight)foundOdd(world,o,site,tell);continue}
   if(site&&!p.flight&&!p.sights.includes(site.id)&&!site.secret){
    for(const o of [p,...beside(world,p,45)])if(!o.sights.includes(site.id)&&!o.flight){
@@ -156,6 +160,7 @@ export function siteAction(world,p,a){
  const known=k=>k.includes('.')?k:site.id+'.'+k
  if(mark.needs&&!p.tales.includes(mark.needs)||mark.after&&!mark.after.every(k=>book.open[known(k)]||book.found[known(k)]))return fail(mark.shut||'It will not move')
  const say=extra=>world.emit({type:'site',id:p.id,site:site.id,mark:mark.id,...extra})
+ if(mark.doing)return doWonder(world,p,site,mark,{say,fail,tell})
  if(site.small&&!site.way&&curioAction(world,p,site,mark,{say,fail,tell}))return
  if(mark.talk){
   const node=mark.talk.nodes[a.node],c=Array.isArray(node?.choices)&&Number.isInteger(a.choice)?node.choices[a.choice]:null

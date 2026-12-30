@@ -15,3 +15,238 @@ import {manitou} from './sitesManitou.js'
 import {waySites} from './waySites.js'
 import {settleSites} from './settle/index.js'
 export const wonders=[nightglass,ferrymen,camp,music,haven,gullrock,duchesnay,wasi,sisters,lavase,sturgeon,gold,fraser,wisps,mine,brigade,...balloons,...curios,fleche,...manitou,...waySites,...settleSites]
+
+import {from} from './plan.js'
+import {routePoints,samplePolyline} from './settle/kit.js'
+import {weatherAt} from './skies.js'
+
+const {sin,cos,PI}=Math
+export const spin=t=>t*.52
+const replies=[
+ ['“Come in.”','“Mind the cat.”','“Did you let the cat out?”'],
+ ['There is a knock at the back.','There is a knock at the front.'],
+ ['A chair scrapes.','The chair goes back.'],
+ ['“I am out.”','“Still out.”'],
+ ['A dog wakes up.','Two dogs wake up.','“For pity’s sake.”'],
+ ['“Just leave it on the step.”','“Have you brought a step?”'],
+ ['Somebody draws the curtains.'],
+ ['“Who is it?”','“I thought so.”']
+]
+// The same doors in the plan and the picture. Leave an aisle into the middle.
+export const doors=Array.from({length:23},(_,i)=>{
+ const a=i<15?(i+.5)*PI*2/15:(i-14.5)*PI/4,r=(i<15?11:5.8)+sin(i*7)*.65
+ return {x:r*sin(a),z:r*cos(a),a:a+.4*sin(i*13),id:'door-'+(i+1)}
+})
+export const wonderHeight=(s,o)=>o.level!=null?o.level-s.y:(s._ground?.(o.base?.x??o.x,o.base?.z??o.z)??0)+(o.y??(o.do==='sit'?.45:0))
+export function available(d,s,w){
+ const h=((w.time+620)%2400+2400)%2400/100
+ if(d.hours){
+  const [a,b]=d.hours
+  if(!(a>b?h>=a||h<b:h>=a&&h<b))return false
+ }
+ return !d.clear||weatherAt(w.time,s.x,s.z).rain<.1
+}
+
+// The brass rail and the floor underneath it share the same measure.
+export const flights=Array.from({length:5},(_,i)=>({x:i%2?1.5:-1.5,y:i*3,a:i%2?PI:0}))
+function landmark(s,pr,built){
+ const a=pr.a||0
+ const floor=(x,z,w,d,y,to,turn=0)=>s.floors.push({...from(pr,x,z),w,d,y,to,a:a+turn,_on:pr,_y0:y,_to0:to})
+ const wall=(x,z,w,d,top,y=0)=>s.solids.push({...from(pr,x,z),w,d,a,y,top,_on:pr,_y0:y,_h:top-y})
+ const post=(x,z,r,top,y=0)=>s.solids.push({...from(pr,x,z),r,y,top,_on:pr,_y0:y,_h:top-y})
+ const point=([x,z,y,turn=0])=>({...from(pr,x,z),y,base:pr,a:a+turn})
+ const act=(id,verb,label,at,opts={})=>built.set(id,{id,do:verb,label,...point(at),...opts})
+ const climb=(id,label,at,to)=>act(id,'climb',label,at,{to:point(to)})
+ switch(pr.custom){
+ case 'lending-raft':
+  act('board','board','Go aboard and borrow a book',[0,1.7,0],{reach:5,lines:['A sprig of cedar marks the place.','The sprig has kept its colour.'],sound:'page'})
+  break
+ case 'sleeper':
+  act('tow','tow','Take his boat in tow',[0,1.8,0],{reach:5,to:{x:0,z:0},lines:'He draws the coat over his ears.',finish:'“Leave him by the steps, please.”'})
+  act('board','board','Sit in the stern',[0,-1.6,0],{reach:4,lines:'He makes room without waking.'})
+  break
+ case 'cord-map':
+  s.clear.push({...from(pr,0,0),a,w:43,d:19,lawn:true})
+  break
+ case 'echo-rock':
+  s.tall=21
+  for(let i=-6;i<=6;i++)post(i*2.25,.065*(i*2.25)**2,2.32,18)
+  for(const f of [-1,1])for(let i=0;i<12;i++)post(f*(7+.67*i),7+i*.64,1.6,1.3)
+  break
+ case 'goose':
+  for(const f of [-1,1])post(f*3,0,.16,1.5)
+  act('biscuit','bribe','Offer a biscuit',[0,1,0],{cost:{food:1},sound:'goose',short:'She inspects the empty hand.',lines:['She lifts the bar.','She counts the crumbs.']})
+  break
+ case 'pickerel':
+  wall(0,1,2.8,8.9,1.76)
+  wall(0,1,2.8,2.4,4.7)
+  for(const f of [-1,1])wall(f*1.37,3.84,.12,3.36,4.8,1.75)
+  floor(0,4.07,1.88,3.85,1.8)
+  floor(0,7.4,1.58,2.9,1.8,0)
+  climb('enter','Climb into the mouth',[0,8.16,0],[0,3.38,1.8,PI/2])
+  climb('leave','Climb down',[0,3.45,1.8],[0,8.98,0])
+  act('measure','measure','Check the length',[2,5,0],{lines:'The one he put back was {feet} feet long.',feet:39})
+  break
+ case 'grand-stair':
+  wall(1.5,-2.84,2.75,.11,16,15)
+  s.tall=17
+  for(const {x,y,a:turn} of flights){
+   const step={x,z:0,a:turn}
+   floor(x,0,2.7,5.6,y+3,y,turn)
+   floor(0,from(step,0,-3.85).z,5.8,2.14,y+3)
+   for(const f of [-1,1]){
+    for(let i=0;i<8;i++)wall(x+f*1.32,from(step,0,2.45-i*.7).z,.12,.7,y+1.3+i*.375,y+i*.375)
+    wall(f*2.82,from(step,0,-3.85).z,.12,2.15,y+4,y+3)
+   }
+   wall(0,from(step,0,-4.88).z,5.8,.12,y+4,y+3)
+  }
+  break
+ case 'inland-light':
+  s.tall=27;s.view=790
+  s.solids.push({...from(pr,0,0),ring:3.05,t:.08,y:20,top:21,_on:pr,_y0:20,_h:1})
+  post(0,0,3.22,19.98)
+  post(0,0,1.62,25,20)
+  s.floors.push({...from(pr,0,0),r:3.1,y:20,_on:pr,_y0:20})
+  s.beacon=[{x:pr.x,z:pr.z,get y(){return wonderHeight(s,pr)+22.2},colour:0xffd48c,size:17,sweep:.38,reach:4500}]
+  climb('ascend','Climb to the lantern',[0,3.88,0],[0,2.4,20])
+  climb('descend','Go down the tower',[0,2.4,20],[0,3.88,0])
+  break
+ case 'mary-bright':
+  s.tall=12
+  wall(0,-.25,4.5,12,2.75)
+  wall(0,-.7,2.9,7.5,5.35,2.8)
+  floor(0,-.25,5.25,12.5,2.8)
+  climb('board','Go aboard',[3.25,0,0],[2,0,2.8,PI])
+  climb('disembark','Go ashore',[2,0,2.8],[3.25,0,0,PI/2])
+  act('watch','sign-on','Sign on for a watch',[0,4,2.8],{lines:['“Stand by the lead. Sing out when you get a depth.”','“Take the wheel. Keep her between those two birches.”','“Keep a light in the stern. There might be others.”'],sound:'bell-ship'})
+  break
+ case 'carousel':
+  post(0,0,1,10)
+  s.floors.push({...from(pr,0,0),r:4.1,y:.32,_on:pr,_y0:.32})
+  act('ride','ride','Ride the striped horse',[0,4,.32],{centre:point([0,0,0]),radius:3,lines:['Both ears point to Africa.','The stripes go all the way round.']})
+  break
+ case 'ballroom':
+  s.tall=22
+  floor(0,0,12,12,.38)
+  for(const x of [-1,1])for(const z of [-1,1])post(x*5.65,z*5.65,.54,17)
+  act('dance','dance','Take the last dance',[0,0,.38],{hours:[20,5],clear:true,lines:['A hand in the small of your back.','They have kept your place.']})
+  break
+ case 'drowned-roof':
+  s.tall=15
+  ;(s.beacon??=[]).push({...from(pr,0,4.35),get y(){return .09-s.y},night:true,flame:true,size:5,colour:0x67d4c2})
+  break
+ case 'ice-hill':
+  wall(0,-2,8.1,9,4.9)
+  wall(0,4,1.9,5.7,1.45)
+  act('slide','slide','Go down the slide',[0,8,0],{centre:point([0,0,0]),sound:'step-wood'})
+  break
+ case 'doors':break
+ default:return
+ }
+ const glow={'mary-bright':6.4,'grand-stair':16,carousel:4,pickerel:3.4,'ice-hill':4.8,doors:1,'drowned-roof':2.4,ballroom:5}[pr.custom]
+ if(glow)(s.beacon??=[]).push({...from(pr,0,pr.custom==='pickerel'?3.47:0),get y(){return (pr.custom==='drowned-roof'?-s.y:wonderHeight(s,pr))+glow},night:true,far:true,size:7,colour:['ice-hill','drowned-roof'].includes(pr.custom)?0x81dcff:0xffb966})
+ s.view=Math.max(s.view,520+Math.hypot(pr.x,pr.z)*1.7)
+ if(pr.custom!=='drowned-roof')s.clear.push({x:pr.x,z:pr.z,r:pr.custom==='doors'?16:10,lawn:true})
+}
+
+// The same walk in both directions. Take the last dry steps under the
+// trees, so even a squall doesn't whisk a guest off the dance floor.
+function nightGuest(s,p,time,intention){
+ const dusk=Math.floor((time-1380)/2400)*2400+1380
+ let since=time-dusk,left=900-since
+ const hidden={x:0,y:0,z:0,hidden:true}
+ if(left<=0)return hidden
+ if(p.nightOnly==='clear'||p.clear){
+  if(s._dry?.dusk!==dusk){
+   const spans=[]
+   let start
+   for(let t=dusk;t<=dusk+900;t+=4){
+    if(t<dusk+900&&weatherAt(t,s.x,s.z).rain<.1)start??=t
+    else if(start!=null){spans.push([start,t]);start=null}
+   }
+   s._dry={dusk,spans}
+  }
+  const window=s._dry.spans.find(([a,b])=>time>=a&&time<b)
+  if(!window)return hidden
+  since=time-window[0];left=window[1]-time
+ }
+ const {spot,pose,tool,act}=intention(s,p,20,false)
+ const [x,z]=p.arrive||s._entry,way=routePoints(s,{x,z},spot)
+ const distance=Math.min(since,left)*1.42,step=samplePolyline(way,distance)
+ if(distance>=step.len)return {...spot,pose,tool,act,moving:false}
+ return {...step,y:s._ground?.(step.x,step.z)??0,a:step.a+(left<since?PI:0),moving:true,hidden:false,act:'walking',tool:'lantern'}
+}
+
+// A water stop is anchored on the chart at its first waypoint. Its real
+// position belongs to a particular lake, never to the shared plan.
+function waterPlan(s){
+ const points=s.settle.waypoints?.length?s.settle.waypoints:[[0,0]],loop=[...points,points[0]]
+ const {len}=samplePolyline(loop,0),period=s.settle.period||2400
+ s.settle.wild=true
+ s.clear=[];s.dirt=[];s.beacon=null
+ s.drift=(time,w)=>{
+  const state=w?.province?.sites?.state?.[s.id+'.drift']
+  if(state?.boat&&time<state.until){
+   const b=w.province.skiffs?.[state.boat]
+   if(b)return {x:b.x-6*sin(b.yaw),z:b.z+6*cos(b.yaw),yaw:PI-b.yaw,towed:true}
+  }
+  const t=time-(state?.delay||0)-(state?Math.min(time,state.until)-state.pause:0)
+  const {x,z}=samplePolyline(loop,len*((t%period+period)%period)/period)
+  const at={x:s.x+s.c*x+s.n*z,z:s.z-s.n*x+s.c*z,yaw:s.yaw}
+  if(state?.moored&&time<state.until+24){
+   const k=Math.max(0,(time-state.until)/24),b=state.moored,a=at.yaw-b.yaw
+   return {x:b.x+k*(at.x-b.x),z:b.z+k*(at.z-b.z),yaw:b.yaw+k*Math.atan2(sin(a),cos(a))}
+  }
+  return at
+ }
+ for(const m of s.marks){
+  const d=m.doing
+  if(!d)continue
+  m.at=(time,w)=>{
+   const q=s.drift(time,w),p=from({...q,a:q.yaw},d.x,d.z)
+   const x=p.x-s.x,z=p.z-s.z
+   return {x:s.c*x-s.n*z,z:s.n*x+s.c*z,y:(d.level??.36)-s.y}
+  }
+ }
+}
+
+export function planWonders(s){
+ if(s.settle.people?.some(p=>p.nightOnly)){
+  s.nightGuest=nightGuest
+  const ends=(s.settle.paths||[]).flatMap(([a,b,c,d])=>[[a,b],[c,d]])
+  s._entry=ends.sort((a,b)=>Math.hypot(...b)-Math.hypot(...a))[0]||[0,32]
+ }
+ const {props=[],doings=[]}=s.settle
+ if(s.settle.on!=='water'&&!s.settle.wild&&!s.settle.sight&&!doings.length&&!props.some(o=>o.custom))return
+ const built=new Map()
+ for(const pr of props){
+  if(pr.custom)landmark(s,pr,built)
+  if(pr.custom==='doors')for(const [i,o] of doors.entries()){
+   const p={...from(pr,o.x,o.z),a:(pr.a||0)+o.a}
+   s.solids.push({...p,w:1.38,d:.2,y:0,top:2.5,_prop:pr})
+   s.clear.push({...p,r:2,lawn:true})
+   built.set(o.id,{...p,id:o.id,do:'knock',label:i?'Knock':'Knock back',first:!i,answer:i%3===2?0:1+i%3,lines:replies[i%8]})
+  }
+ }
+ // A wild stop leaves only its footpath. A view takes out tall things
+ // without turning the flowers under them into a village lawn.
+ if(s.settle.wild){
+  s.clear=[]
+  s.dirt=(s.settle.paths||[]).map(p=>[...p])
+ }
+ for(const [x,z,width] of s.settle.sight||[])s.clear.push({x0:x,z0:z,x1:0,z1:0,r:width/2,sight:true})
+ for(const d of doings)built.set(d.id,{...built.get(d.id),...d})
+ for(const d of built.values()){
+  const mark={id:'do.'+d.id,doing:d,x:d.x,z:d.z,label:d.label,reach:d.reach||2.4,
+   at:()=>({x:d.x,z:d.z,y:wonderHeight(s,d)}),when:(_book,_night,w)=>available(d,s,w)}
+  s.marks.push(mark)
+  if(d.do==='shout'&&typeof d.words==='string'){
+   mark.label=d.label||'Shout “'+d.words+'”'
+   ;(s.calls??=[]).push(mark)
+  }
+  if(d.first)s.knocker=mark
+ }
+ if(s.settle.on==='water')waterPlan(s)
+}
+
+for(const s of settleSites)planWonders(s)
