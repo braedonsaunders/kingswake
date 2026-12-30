@@ -256,7 +256,9 @@ export function planWonders(s){
  for(const [x,z,width] of s.settle.sight||[])s.clear.push({x0:x,z0:z,x1:0,z1:0,r:width/2,sight:true})
  for(const d of doings)built.set(d.id,{...built.get(d.id),...d})
  for(const d of built.values()){
-  const mark={id:'do.'+d.id,doing:d,x:d.x,z:d.z,label:d.label,reach:d.reach||2.4,
+  // On the oars the bow reaches the jetty well before the rower.
+  const afloat=d.to&&['race','tow','row'].includes(d.do)
+  const mark={id:'do.'+d.id,doing:d,x:d.x,z:d.z,label:d.label,reach:d.reach||(afloat?4.5:2.4),
    at:()=>({x:d.x,z:d.z,y:wonderHeight(s,d)}),when:(_book,_night,w)=>available(d,s,w)}
   s.marks.push(mark)
   // A pole across a path uses the ordinary fence footprint until lifted.
