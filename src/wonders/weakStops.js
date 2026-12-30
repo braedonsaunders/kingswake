@@ -1040,34 +1040,209 @@ export function railAnvilForge(m,far,kit){
  }
 }
 
-// 8. Cedar Shingle-Horse: upgraded 3.1 m roofed red-cedar drying gantry, straddle horse & animated froe/mallet splitting a shake.
+// 8. Cedar Shingle-Horse: roofed red-cedar shake drying gantry with banded split-shake bundles,
+// pegged straddle shaving-horse, curled shavings heap, wooden club mallet, and animated forged-iron froe.
 export function shingleHorse(m,far,kit){
- // Tall peaked cedar-shake drying rack behind the shaving-horse
- for(const fx of [-1.7,1.7]){
-  m.beam('plain',wood,[fx,-.2,-1.15],[fx,2.55,-1.15],.15)
-  m.beam('plain',bark,[fx,2.55,-1.85],[fx,3.05,-1.15],.11)
-  m.beam('plain',bark,[fx,2.55,-.45],[fx,3.05,-1.15],.11)
+ if(far||!kit){
+  for(const fx of [-1.7,1.7]){
+   m.beam('plain',wood,[fx,-.2,-1.15],[fx,2.55,-1.15],.15)
+   m.beam('plain',bark,[fx,2.55,-1.85],[fx,3.05,-1.15],.11)
+   m.beam('plain',bark,[fx,2.55,-.45],[fx,3.05,-1.15],.11)
+  }
+  m.box('plain',cedar,0,2.82,-1.15,3.8,.18,1.65)
+  for(const ry of [.48,1.2,1.92])m.box('plain',0xc47743,0,ry,-1.15,3.0,.46,.82)
+  m.box('plain',wood,0,.86,.82,2.25,.18,.4)
+  for(const fx of [-.86,.86])for(const fz of [.52,1.12])m.beam('plain',bark,[fx,-.15,fz],[fx*.72,.88,.82],.08)
+  m.box('plain',cedar,-.15,1.12,.82,.26,.48,.22)
+  return
  }
- m.box('plain',cedar,0,2.82,-1.15,3.8,.18,1.65)
- // Stacked bundles of fresh bright red-cedar roof shakes neatly racked inside
- for(const ry of [.48,1.2,1.92])m.box('plain',0xc47743,0,ry,-1.15,3.0,.46,.82)
- // Foreground pegged straddle shaving-horse + bright curled cedar shavings heap
- m.box('plain',wood,0,.86,.82,2.25,.18,.4)
- for(const fx of [-.86,.86])for(const fz of [.52,1.12])m.beam('plain',bark,[fx,-.15,fz],[fx*.72,.88,.82],.08)
- m.round('plain',0xe2be82,0,.04,.82,1.4,.26,1.0,10)
- // Cedar bolt clamped upright in the horse
- m.box('plain',cedar,-.15,1.12,.82,.26,.48,.22)
- function froe(b){
-  b.box('plain',iron,0,0,0,.44,.08,.06)
-  b.beam('plain',cut,[-.2,0,0],[-.2,.52,0],.045)
-  b.box('plain',0xe5b170,.24,.04,0,.22,.46,.04)
+ const host=new T.Group()
+ host.name='Cedar shingle horse'
+ host.position.set(m.x,m.y,m.z)
+ host.rotation.y=m.a
+ kit.root.add(host)
+
+ const disposables=[]
+ const timberMat=sharedTimberMaterial()
+ const metalMat=sharedMetalMaterial()
+ const wParts=[]
+ const postCol=0x7a5234,barkCol=0x523927,benchCol=0x8c5b37,strapCol=0x332d28
+ const shakeCols=[0xb86634,0xc77742,0xa6582c,0xd28b4e,0x995832]
+ const shavCols=[0xe5c387,0xd9ad6a,0xecce96,0xc98f4f]
+
+ // 1. Peaked weathered-cedar shake drying gantry behind the horse (z = -1.15).
+ for(const fx of [-1.70,1.70]){
+  addPart(wParts,beamGeo([fx,-0.20,-1.15],[fx,2.58,-1.15],0.095,0.088,4,{square:true,uvScale:0.55}),postCol,
+   (_,py)=>0.74+0.26*min(1,max(0,py/2.6)))
+  // Peaked roof rafters & angled diagonal knee braces
+  addPart(wParts,beamGeo([fx,2.44,-1.92],[fx,3.04,-1.15],0.052,0.052,4,{square:true,uvScale:0.55}),barkCol)
+  addPart(wParts,beamGeo([fx,2.44,-0.38],[fx,3.04,-1.15],0.052,0.052,4,{square:true,uvScale:0.55}),barkCol)
+  addPart(wParts,beamGeo([fx,1.98,-1.15],[fx-Math.sign(fx)*0.52,2.50,-1.15],0.044,0.044,4,{square:true}),barkCol)
  }
- if(far){froe(m.at(-.12,1.44,.82));return}
- const blade=(kit.moving||kit.part)(froe,...m.point(-.12,1.44,.82),m.a)
+ // Top tie-beam & ridge beam
+ addPart(wParts,beamGeo([-1.82,2.52,-1.15],[1.82,2.52,-1.15],0.068,0.068,4,{square:true,uvScale:0.55}),postCol)
+ addPart(wParts,beamGeo([-1.92,3.04,-1.15],[1.92,3.04,-1.15],0.055,0.055,4,{square:true,uvScale:0.55}),barkCol)
+ // Pitched overlapping cedar-board roof slopes (front & back, instead of a flat slab!)
+ for(const side of [-1,1]){
+  for(let b=0;b<4;b++){
+   const t=(b+0.5)/4
+   const ry=3.02-t*0.56,rz=-1.15+side*(t*0.76)
+   const plank=new T.BoxGeometry(3.86,0.036,0.23)
+   plank.rotateX(side*0.64)
+   plank.translate(0,ry,rz)
+   addPart(wParts,plank,b%2?0x8a5837:0x7b4e30)
+  }
+ }
+ // Three open shelf-rail tiers holding 12 banded split-cedar shake bundles (4 per tier)!
+ for(let ti=0;ti<3;ti++){
+  const sy=[0.46,1.18,1.90][ti]
+  for(const rz of [-1.46,-0.84]){
+   addPart(wParts,beamGeo([-1.72,sy,rz],[1.72,sy,rz],0.042,0.042,4,{square:true,uvScale:0.55}),barkCol)
+  }
+  for(let bi=0;bi<4;bi++){
+   const bx=-1.14+bi*0.76
+   const seed=ti*13+bi*7
+   // Each bundle is 5 staggered split cedar shake layers with subtle colour & taper variation
+   for(let li=0;li<5;li++){
+    const lx=bx+((seed+li*3)%5-2)*0.008
+    const lz=-1.15+((seed+li*5)%5-2)*0.014
+    const ly=sy+0.075+li*0.078
+    const layer=new T.BoxGeometry(0.65,0.068,0.74+((seed+li)%3)*0.025)
+    layer.rotateY(((seed+li*7)%7-3)*0.012)
+    layer.translate(lx,ly,lz)
+    addPart(wParts,layer,shakeCols[(seed+li)%shakeCols.length],
+     (_,py)=>0.88+0.14*min(1,max(0,(py-sy)/0.44)))
+   }
+   // Two dark binding straps cinched around each shake bundle
+   for(const sx of [-0.18,0.18]){
+    const band=new T.BoxGeometry(0.028,0.405,0.78)
+    band.translate(bx+sx,sy+0.235,-1.15)
+    addPart(wParts,band,strapCol)
+   }
+  }
+ }
+
+ // 2. Foreground pegged straddle shaving-horse (z = 0.82).
+ // Heavy hewn plank bench with chamfered underside cleats & protruding round oak tenon pegs
+ const seat=new T.BoxGeometry(2.26,0.135,0.38)
+ seat.translate(0,0.92,0.82)
+ addPart(wParts,seat,benchCol,(_,py)=>0.86+0.16*min(1,max(0,(py-0.84)/0.14)))
+ // Sloped breast-table rising toward the clamping head on the left side
+ const ramp=new T.BoxGeometry(0.68,0.075,0.30)
+ ramp.rotateZ(0.24)
+ ramp.translate(-0.34,1.04,0.82)
+ addPart(wParts,ramp,0x99653d)
+ // Four splayed shaved-bark round legs + lower cross stretchers + foot-treadle clamp bar
+ for(const fx of [-0.88,0.88]){
+  for(const fz of [0.54,1.10]){
+   addPart(wParts,beamGeo([fx,-0.12,fz],[fx*0.76,0.94,0.82+(fz-0.82)*0.42],0.056,0.048,8),barkCol,
+    (_,py)=>0.70+0.30*min(1,max(0,py/0.95)))
+   // Visible pegged tenon cap protruding slightly through top of the bench
+   const peg=new T.CylinderGeometry(0.036,0.036,0.025,8)
+   peg.translate(fx*0.76,0.995,0.82+(fz-0.82)*0.42)
+   addPart(wParts,peg,0xc69862)
+  }
+  addPart(wParts,beamGeo([fx*0.86,0.28,0.58],[fx*0.86,0.28,1.06],0.034,0.034,6),barkCol)
+ }
+ // Foot-clamp pivot frame & wooden clamping jaw holding the upright bolt
+ addPart(wParts,beamGeo([-0.30,0.22,0.68],[-0.26,1.22,0.68],0.028,0.028,6),postCol)
+ addPart(wParts,beamGeo([-0.30,0.22,0.96],[-0.26,1.22,0.96],0.028,0.028,6),postCol)
+ addPart(wParts,beamGeo([-0.30,0.24,0.64],[-0.30,0.24,1.00],0.032,0.032,6),postCol)
+ const jaw=new T.BoxGeometry(0.11,0.085,0.34)
+ jaw.translate(-0.26,1.22,0.82)
+ addPart(wParts,jaw,postCol)
+
+ // Upright quarter-round red-cedar bolt clamped in the horse (rough bark back, warm split cedar face!)
+ const bolt=new T.CylinderGeometry(0.135,0.148,0.52,10)
+ bolt.translate(-0.14,1.24,0.82)
+ addPart(wParts,bolt,0xc4733e,(px,py,pz)=>{
+  const barkSide=px<-0.18||pz<0.76
+  return barkSide?0.58:0.96+0.08*min(1,max(0,(py-1.0)/0.5))
+ })
+ // Freshly riven cedar shake resting flat on the right side of the horse + turned wooden froe club (mallet)!
+ const spareShake=new T.BoxGeometry(0.46,0.020,0.19)
+ spareShake.rotateY(0.18)
+ spareShake.translate(0.48,1.00,0.83)
+ addPart(wParts,spareShake,0xdaa162)
+ // Wooden club mallet (beetle) resting beside the spare shake
+ const malHead=new T.CylinderGeometry(0.056,0.064,0.21,12)
+ malHead.rotateZ(PI/2)
+ malHead.rotateY(-0.32)
+ malHead.translate(0.84,1.045,0.77)
+ addPart(wParts,malHead,0x9e7144)
+ const malHandle=new T.CylinderGeometry(0.021,0.025,0.28,10)
+ malHandle.rotateZ(PI/2)
+ malHandle.rotateY(-0.32)
+ malHandle.translate(0.64,1.03,0.835)
+ addPart(wParts,malHandle,0xcda56e)
+
+ // 3. Organic pile of 54 curled fresh cedar wood shavings & split chips around the shaving-horse!
+ for(let i=0;i<54;i++){
+  const ang=i*2.39996
+  const r=0.12+Math.sqrt(i/54)*0.86
+  const sx=Math.cos(ang)*r*1.12,sz=0.82+Math.sin(ang)*r*0.74
+  const hgt=0.015+max(0,1-r/0.95)*0.095
+  const len=0.11+(i%5)*0.028,wid=0.032+(i%4)*0.011
+  const curl=new T.BoxGeometry(len,0.008,wid)
+  curl.rotateX(((i*7)%11-5)*0.09)
+  curl.rotateZ(((i*11)%13-6)*0.08)
+  curl.rotateY(ang+((i*3)%5)*0.4)
+  curl.translate(sx,hgt,sz)
+  addPart(wParts,curl,shavCols[i%shavCols.length])
+ }
+
+ const staticGeo=mergeParts(wParts)
+ disposables.push(staticGeo)
+ const staticMesh=new T.Mesh(staticGeo,timberMat)
+ staticMesh.castShadow=true
+ staticMesh.receiveShadow=true
+ host.add(staticMesh)
+
+ // 4. Animated forged-iron froe, turned ash handle & freshly splitting cedar shake!
+ const blade=new T.Group()
+ blade.position.set(-0.12,1.44,0.82)
+ const fmParts=[],fwParts=[]
+ // Forged dark-iron froe blade with tapered honed bevel & circular forged eye collar
+ const fSpine=new T.BoxGeometry(0.42,0.072,0.024)
+ fSpine.translate(0.02,0.01,0)
+ addPart(fmParts,fSpine,0x34363a)
+ const fEdge=new T.BoxGeometry(0.41,0.026,0.010)
+ fEdge.translate(0.02,-0.034,0)
+ addPart(fmParts,fEdge,0x8e969e)
+ const fEye=new T.CylinderGeometry(0.038,0.038,0.082,12)
+ fEye.translate(-0.19,0.005,0)
+ addPart(fmParts,fEye,0x2e3034)
+ const fMetalGeo=mergeParts(fmParts)
+ // Turned blonde-ash froe handle rising from the forged eye
+ const handle=new T.CylinderGeometry(0.020,0.026,0.54,10)
+ handle.translate(-0.19,0.26,0)
+ addPart(fwParts,handle,0xdac094)
+ // Tapered split cedar shake peeling cleanly away from the bolt under the froe edge
+ const splitShake=new T.BoxGeometry(0.022,0.44,0.20)
+ splitShake.rotateZ(-0.16)
+ splitShake.translate(0.14,-0.02,0)
+ addPart(fwParts,splitShake,0xdfaa68)
+ const fWoodGeo=mergeParts(fwParts)
+ disposables.push(fMetalGeo,fWoodGeo)
+
+ const fMetalMesh=new T.Mesh(fMetalGeo,metalMat)
+ fMetalMesh.castShadow=false
+ fMetalMesh.receiveShadow=true
+ const fWoodMesh=new T.Mesh(fWoodGeo,timberMat)
+ fWoodMesh.castShadow=false
+ fWoodMesh.receiveShadow=true
+ blade.add(fMetalMesh,fWoodMesh)
+ host.add(blade)
+
+ onKitClose(kit,()=>{
+  host.removeFromParent()
+  for(const d of disposables)d.dispose()
+ })
+
  kit.turn=({g})=>{
   const t=g.w.time,e=elapsed(kit,'split-shake'),kick=e<5?exp(-e*.55):0
   blade.rotation.z=-.12+.04*sin(t*1.2)-kick*.88*sin(e*7.2)
-  blade.position.y=m.y+1.44-.18*kick*max(0,sin(e*7.2))
+  blade.position.y=1.44-.18*kick*max(0,sin(e*7.2))
  }
 }
 

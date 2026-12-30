@@ -2,7 +2,8 @@ import {walkable,nearbyGround} from './lakeside.js'
 import {nearbyGrove,bulk,field} from './grove.js'
 import {bushNear} from './forestThings.js'
 import {farmBlocked} from './farms.js'
-import {track,roadAt,roadBlocked} from './roads.js'
+import {bridgeTime} from './bridgePlan.js'
+import {track,roadAt,roadBlocked,rideBridge} from './roads.js'
 import {bearingIce,iceHeight} from './ice.js'
 
 // How a car, a cart and a horse go over the ground. Whoever drives one works
@@ -147,6 +148,11 @@ function walls(world,s,m,last){
 // fast. Everything about how it stands and moves is left in s.
 export function driveStep(world,s,c,dt){
  const n=max(1,ceil(min(dt,.1)*240)),h=min(dt,.1)/n,m=makes[s.kind]
+ if(rideBridge(s,bridgeTime(world.land))){
+  s.u=s.w=s.r=s.vy=s.pitch=s.roll=s.knock=0
+  for(const wheel of s.wheels)wheel.g=s.y
+  return
+ }
  const grove=world.near(s.x,s.z,7),big=[],stones=[]
  for(const o of grove)(o.type==='rock'&&o.height<=(m.stone??1.15)?stones:big).push(o)
  const last={x:s.x,z:s.z,yaw:s.yaw}

@@ -54,7 +54,7 @@ export function lakeMaterial(u,quality,cast){
  const {banks,ripples,calm,bankMask,bankUV,canalUV,canal,impacts,impactCount,trailMap,trailNear,trailFar,trailCount,quay,roofs,pierBasis,lanterns,harbourFade,canvas,spar,cloth,rigCount}=inputs(u,'banks ripples calm bankMask bankUV canalUV canal impacts impactCount trailMap trailNear trailFar trailCount quay roofs pierBasis lanterns harbourFade canvas spar cloth rigCount')
  const {visibility,storm,lightDir,air,rain,day,turbulence,aloft,radiance,submerged,iceLevel}=inputs(u,'visibility storm lightDir air rain day turbulence aloft radiance submerged iceLevel')
  const {sunDir,moonDir,deckCut,hold,intoHold}=inputs(u,'sunDir moonDir deckCut hold intoHold')
- const {river,seaPower,mirrorMap,mirrorProject,foamMap,chutes,bankBound}=inputs(u,'river seaPower mirrorMap mirrorProject foamMap chutes bankBound')
+ const {river,seaPower,sweep,mirrorMap,mirrorProject,foamMap,chutes,bankBound}=inputs(u,'river seaPower sweep mirrorMap mirrorProject foamMap chutes bankBound')
  const openness=varyingProperty('float')
  const long=swell(u),short=windWaves(u),frothMap=texture(frothTile())
  const inRiver=smoothstep(.48,.81,calm),heightAt=varyingProperty('float'),surf=varyingProperty('vec3'),bottom=varyingProperty('vec2')
@@ -344,9 +344,37 @@ export function lakeMaterial(u,quality,cast){
   const ring=sin(mul(93,wave)).mul(exp(float(-676).mul(wave,wave))).toVar()
   return d.div(max(r,.001)).mul(ring).mul(t.oneMinus()).mul(smoothstep(0,.154,t))
  })
+ // Start with a bearing to the reflected tree. Its distance in the
+ // previous picture gives the parallax between the eye and its mirror
+ // below water. Correct the bearing at that distance, then once more
+ // where a nearer pine stands out in front of the rocks.
+ const bankReflection=Fn(([from,way])=>{
+  const {echoFrom,echoClip,echoReady,echoDepth,echo}=inputs(u,'echoFrom echoClip echoReady echoDepth echo')
+  const hit=vec4(0).toVar()
+  const project=v=>v.xy.div(v.w.max(.001)).mul(vec2(.5,-.5)).add(.5)
+  const along=echoFrom.mul(vec4(way,0)).toVar()
+  If(echoReady.greaterThan(.5).and(along.w.greaterThan(.1)),()=>{
+   const origin=echoFrom.mul(vec4(from,1)).toVar()
+   const uv=project(along).toVar(),travel=float(0).toVar()
+   const near=echoClip.x,far=echoClip.y
+   for(let i=0;i<2;i++){
+    const raw=echoDepth.sample(uv).level(0).r.toVar()
+    const depth=near.mul(far).div(far.sub(raw.mul(far.sub(near))))
+    travel.assign(depth.sub(origin.w).div(along.w))
+    uv.assign(project(origin.add(along.mul(travel))))
+   }
+   const rim=min(uv,uv.oneMinus())
+   const visible=smoothstep(0,.05,min(rim.x,rim.y)).mul(smoothstep(.12,.62,travel),smoothstep(165,340,travel).oneMinus())
+   // Reject the lake itself and anything below it, including the bottom
+   // visible through the first metre of water at a beach.
+   const above=from.y.add(cameraPosition.y,way.y.mul(travel))
+   hit.assign(vec4(echo.sample(uv).level(0).rgb.min(4),visible.mul(smoothstep(.03,.36,above))))
+  })
+  return hit
+ })
  // How much of a shore this ray meets, for the near bank and the one behind it.
  const woodsAt=(at,rise,range,fleck)=>shoreCover(banks.sample(at).setSampler(false).rg,rise,range,fleck,visibility)
- const reflection=Fn(([ray,eye,range,fleck])=>{
+ const reflection=Fn(([ray,eye,range,fleck,blur])=>{
   const d=vec3(ray).toVar()
   d.y.assign(abs(d.y))
   const clip=mirrorProject.mul(vec4(d,0)).toVar()
@@ -354,7 +382,7 @@ export function lakeMaterial(u,quality,cast){
   const edge=abs(uv.sub(.5))
   const trust=smoothstep(.4,.5,max(edge.x,edge.y)).oneMinus().mul(smoothstep(76,150,range).oneMinus(),step(.001,clip.w)).toVar()
   const colour=vec3(0).toVar()
-  If(trust.greaterThan(0),()=>{colour.assign(mirrorMap.sample(uv).level(0).rgb)})
+  If(trust.greaterThan(0),()=>{colour.assign(mirrorMap.sample(uv).level(blur.mul(5.5).add(sweep.mul(2.7)).min(5)).rgb)})
   If(trust.lessThan(1),()=>{colour.assign(mix(vault(d),colour,trust))})
   If(d.y.mul(range.mul(bankBound.y).oneMinus()).lessThanEqual(bankBound.x).or(harbourFade.greaterThan(0)),()=>{
    // Trace the bank in the reflected bearing. A slope disturbance moves
@@ -367,8 +395,15 @@ export function lakeMaterial(u,quality,cast){
    const column=fract(az).mul(float(columns)).sub(.5).toVar(),between=smoothstep(0,1,fract(column)).toVar()
    const one=int(floor(column)).add(columns).mod(columns).toVar(),two=one.add(1).mod(columns).toVar()
    const treeline=max(mix(woodsAt(ivec2(one,0),d.y,range,fleck),woodsAt(ivec2(two,0),d.y,range,fleck),between),mix(woodsAt(ivec2(one,1),d.y,range,fleck),woodsAt(ivec2(two,1),d.y,range,fleck),between)).mul(sub(1,smoothstep(25,90,range.mul(eye.y)))).toVar()
-   const woods=vec3(.031,.059,.047).mul(add(.21,mul(.79,day))).mul(add(.75,mul(.56,fleck))).toVar()
-   colour.assign(mix(colour,woods,treeline.mul(.86)))
+   const woods=vec3(.024,.029,.015).mul(add(.21,mul(.79,day))).mul(add(.75,mul(.56,fleck))).toVar()
+   colour.assign(mix(colour,woods,treeline.mul(.95)))
+   if(detailed){
+    const still=smoothstep(.09,.48,seaPower).oneMinus().mul(smoothstep(25,74,range).oneMinus(),smoothstep(.08,.3,sweep).oneMinus())
+    If(still.greaterThan(.01).and(d.y.greaterThan(.004)),()=>{
+     const bank=bankReflection(relative,d).toVar()
+     colour.assign(mix(colour,bank.rgb,bank.a.mul(still)))
+    })
+   }
    If(harbourFade.greaterThan(0),()=>{
     colour.assign(buildings(colour,az,range,d.y,fleck))
    })
@@ -444,7 +479,7 @@ export function lakeMaterial(u,quality,cast){
   const fetch=smoothstep(0,3.8,depth).toVar()
   const rough=add(.69,mul(.69,gust.b)).mul(add(.57,mul(.43,fetch))).mul(add(.47,mul(.53,energy))).toVar()
   rough.mulAssign(sub(1,mul(.62,frozen)))
-  const chop=short.textureAt(rest,slopeHeight.z,power,gust.r,frozen,inRiver)
+  const chop=short.textureAt(rest,p,slopeHeight.z,power,gust.r,frozen,inRiver)
   const slope=slopeHeight.xy.add(chop.slope).toVar()
   const blur=chop.rough.add(rain.mul(.17)).saturate().toVar()
   If(inRiver.greaterThan(0),()=>{
@@ -502,7 +537,7 @@ export function lakeMaterial(u,quality,cast){
   }).Else(()=>{
    const facing=mix(abs(dot(eye,normal)),abs(eye.y).add(blur.mul(.1)),blur.mul(.68)).saturate().toVar()
    const reflected=reflect(eye.negate(),normal).toVar()
-   const mirror=reflection(reflected,eye,range,cells.g).toVar()
+   const mirror=reflection(reflected,eye,range,cells.g,blur).toVar()
    If(harbourFade.greaterThan(0),()=>{
     mirror.assign(waterfront(mirror,landing,reflected,cells.g))
    })
@@ -527,7 +562,8 @@ export function lakeMaterial(u,quality,cast){
     })
    }
    // Schlick, eased off where unresolved waves turn facets towards the eye.
-   const fresnel=facing.oneMinus().pow(5).mul(blur.mul(-.32).add(.78)).add(.035).toVar()
+   const clearMirror=smoothstep(.09,.49,seaPower).oneMinus().mul(aloft.oneMinus())
+   const fresnel=facing.oneMinus().pow(5).mul(blur.mul(-.32).add(.78,clearMirror.mul(.14))).add(.035).toVar()
    // From above, the far side of every wavelet still carries some sky.
    fresnel.addAssign(aloft.mul(add(.012,mul(.05,gust.g).mul(fetch))).mul(smoothstep(30,120,range)))
    // The chart can put a sand bar a couple of metres above the
@@ -535,9 +571,10 @@ export function lakeMaterial(u,quality,cast){
    const shoal=smoothstep(.35,.97,depth).mul(smoothstep(1.45,2.1,depth).oneMinus(),smoothstep(3.7,4.7,shore).oneMinus())
    const seen=max(depth,shore.mul(smoothstep(2.3,3.7,shore),shoal.oneMinus())).toVar()
    const deep=smoothstep(.12,6.9,seen.add(mul(.87,gust.r.sub(.5)))).toVar()
-   // A northern lake: bottle green over sand, close to black slate beyond it.
-   const shallow=vec3(.048,.097,.078).toVar()
-   const body=mix(shallow,vec3(.0045,.0215,.0275),deep).add(vec3(.009,.011,.001).mul(gust.r.add(.45))).toVar()
+   // The light between reflected branches comes from the shallow
+   // brown bed. Almost none returns from the deep water beneath it.
+   const shallow=vec3(.043,.035,.016).toVar()
+   const body=mix(shallow,vec3(.0028,.0046,.0062),deep).add(vec3(.0026,.0022,.0012).mul(gust.r.add(.45))).toVar()
    If(aloft.greaterThan(0),()=>{
     // Looking down, tea-coloured water over sand, stones and beds of weed,
     // each lost at its own depth.
@@ -550,7 +587,7 @@ export function lakeMaterial(u,quality,cast){
     const ground=mix(vec3(.31,.228,.112).mul(add(.72,mul(.56,c.g))),vec3(.105,.088,.06).mul(add(.45,mul(1.1,c.b))),stones.mul(.85)).toVar()
     ground.assign(mix(ground,vec3(.026,.034,.009).mul(add(.6,mul(.8,c.a))),weed.mul(.88)))
     const through=exp(under.negate().mul(vec3(1.4,1.25,2.3))).toVar()
-    const clear=ground.mul(through).add(vec3(.0042,.0165,.0235).mul(through.oneMinus())).add(vec3(.013,.03,.012).mul(exp(under.negate().mul(.3))).mul(through.oneMinus())).toVar()
+    const clear=ground.mul(through).add(vec3(.0038,.0051,.009).mul(through.oneMinus())).add(vec3(.012,.009,.004).mul(exp(under.negate().mul(.3))).mul(through.oneMinus())).toVar()
     body.assign(mix(body,clear.mul(add(1,mul(2.2,dot(slope,lightDir.xz)))),aloft))
    })
    // Under a frozen lake it is dark: what little is seen of it is black slate.
@@ -558,22 +595,21 @@ export function lakeMaterial(u,quality,cast){
    body.mulAssign(mix(vec3(.084,.183,.291),vec3(1),day))
    body.mulAssign(add(.41,mul(.59,sunlit)).mul(add(.83,mul(.34,gust.g))).mul(sub(1,mul(.56,storm))))
    body.mulAssign(add(.83,mul(.37,smoothstep(-.09,.11,dot(slope,lightDir.xz)))))
-   const vein=abs(vec2(cells.r.add(fine.r.mul(.16)),cells.b.sub(.04)).sub(.53)).toVar()
-   const caustic=exp(min(vein.x,vein.y).negate().mul(66)).toVar()
    const clearSky=smoothstep(.42,.85,storm).oneMinus().mul(rain.oneMinus(),frozen.oneMinus())
    const clearSun=clearSky.mul(sunlit,day,smoothstep(.08,.37,lightDir.y))
    const sand=smoothstep(.12,.45,seen).mul(smoothstep(1.34,2.18,seen).oneMinus(),smoothstep(19,48,range).oneMinus())
-   const focus=smoothstep(.27,.62,eddy.b).mul(caustic)
-   body.addAssign(vec3(.064,.094,.062).mul(sand,clearSun,focus))
    const thin=smoothstep(.14,.89,rise.add(slopeHeight.z.mul(.62)))
    const back=max(0,dot(eye.negate(),lightDir)).pow(3)
-   body.addAssign(vec3(.049,.101,.032).mul(thin,back.mul(.83).add(.12),radiance,sunlit,storm.oneMinus()))
+   body.addAssign(vec3(.042,.059,.043).mul(thin,back.mul(.83).add(.12),radiance,sunlit,storm.oneMinus()))
    // The game meters the whole sky. Restore the lab's exposure on
    // daylight glints without raising the floor in the shadows or at night.
    // Use the same rippled wind rows for sky reflections from a
    // plane and for the thin streaks that break up older whitecaps.
    const rows=film
-   const line=turbulence.sample(rows.mul(vec2(3/256,46/256))).r.toVar()
+   // Sample along the drift as well as across it. The wake of a
+   // broken crest lengthens downwind even when the bearing changes.
+   const drift=rows.add(twist.mul(.13)).div(8).toVar()
+   const line=turbulence.sample(drift).r.add(turbulence.sample(drift.sub(wind.mul(.086))).r).mul(.5).toVar()
    const flash=aloft.mul(clearSun,smoothstep(52,148,range),smoothstep(900,2200,range).oneMinus())
    const facet=smoothstep(.37,.68,line.add(gust.g.sub(.5).mul(.62)))
    const silver=day.mul(.48,rain.mul(.62).oneMinus(),smoothstep(.09,.42,seaPower)).add(1,flash.mul(facet.mul(.94).sub(.36)))
@@ -583,7 +619,11 @@ export function lakeMaterial(u,quality,cast){
    const glitter=pow(gloss,mix(3650,145,blur)).mul(mix(8,.32,blur)).add(pow(gloss,108).mul(.162)).toVar()
    sunlit.mulAssign(cloudBand.z)
    glitter.mulAssign(sunlit.mul(occlusion.oneMinus(),rain.mul(.86).oneMinus()))
-   colour.addAssign(radiance.mul(glitter))
+   // Let a broad unresolved highlight roll off before it washes out
+   // an entire facet, especially when looking down from a moving eye.
+   const sunlight=radiance.mul(glitter)
+   const shoulder=max(aloft,smoothstep(.06,.58,sweep)).mul(blur.mul(1.8).add(.5))
+   colour.addAssign(sunlight.div(sunlight.mul(shoulder).add(1)))
    // The light used for shade is raised above the horizon at dusk.
    // Follow the actual disc here. The long facets carry the broken
    // path and the capillaries pick out individual flashes within it.
@@ -646,7 +686,7 @@ export function lakeMaterial(u,quality,cast){
    // while the lip of the crest is still throwing up dense white foam.
    const cluster=smoothstep(.26,.71,gust.r.add(line.sub(.5).mul(.51)))
    const patch=mix(1,smoothstep(.29,.72,gust.r.add(gust.b.sub(.5).mul(.26))).mul(1.52),smoothstep(65,245,range))
-   const wash=chop.foam.mul(1.32,openness).add(breaker.mul(.71)).mul(line.mul(.74).add(.68))
+   const wash=chop.foam.mul(1.61,openness).add(breaker.mul(.71)).mul(line.mul(.74).add(.68))
    // A bow wave breaks like any other crest. Use its coverage in the
    // same bubbles instead of drawing a second wash over the whole wake.
    const wake=churn.add(bow.x.mul(.78)).mul(cells.r.mul(.52).add(.82),frozen.oneMinus())
@@ -666,10 +706,13 @@ export function lakeMaterial(u,quality,cast){
    // Once the gaps between caps are smaller than a pixel, retain the
    // fraction covered. Cutting the filtered mask again leaves isolated dots.
    const distant=smoothstep(60,215,range)
-   const coverage=chop.foam.mul(1.26).add(breaker.mul(.39)).mul(gust.r.mul(.83).add(.31),patch,seaPower.pow2(),heightAt.mul(3).min(1),inRiver.oneMinus(),frozen.oneMinus()).add(wake)
+   const coverage=chop.foam.mul(1.48).add(breaker.mul(.39)).mul(gust.r.mul(.83).add(.31),patch,seaPower.pow2(),heightAt.mul(3).min(1),inRiver.oneMinus(),frozen.oneMinus()).add(wake)
    cap.assign(mix(cap,coverage.mul(smoothstep(210,850,range).mul(.58).oneMinus()).saturate(),distant))
-   const spray=mix(vec3(.19,.28,.22),vec3(.68,.76,.72),mix(fresh,.72,distant))
-    .mul(vec3(day.mul(.35).add(.035)).add(radiance.mul(sunlit,.21)),net.r.mul(.32).add(.83,wake.mul(.26))).toVar()
+   const old=chop.foam.mul(smoothstep(.1,.53,rise).oneMinus()).saturate()
+   const strand=smoothstep(.29,.63,line.add(cells.g.sub(.5).mul(.24)))
+   cap.mulAssign(mix(1,strand.mul(1.24),old.mul(1.5).add(distant.mul(.64)).saturate()))
+   const spray=mix(vec3(.26,.3,.34),vec3(.71,.74,.78),mix(fresh,.64,distant))
+    .mul(vec3(day.mul(.42).add(.035)).add(radiance.mul(sunlit,.118)),net.r.mul(.32).add(.83,wake.mul(.26))).toVar()
    // Measure bubbles in metres on the displaced face. The two
    // layers of froth slide past each other as the sheet drains.
    const close=smoothstep(9,17,range).oneMinus()
@@ -734,7 +777,7 @@ export function lakeMaterial(u,quality,cast){
    // Refraction bends a grazing ray down into the water. Even at
    // the horizon it travels less than twice the vertical depth.
    const angle=add(.438,mul(.562,facing,facing)).sqrt()
-   const alpha=add(.17,mul(.83,smoothstep(0,2.84,max(0,seen).div(angle)))).toVar()
+   const alpha=add(.21,mul(.79,smoothstep(0,2.06,max(0,seen).div(angle)))).toVar()
    // Creeks and river mouths are not in the soundings at all. Their bed is
    // drawn, so look through at that from the air instead of guessing.
    const unsounded=sub(1,smoothstep(.2,2.3,seen)).toVar()

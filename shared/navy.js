@@ -1,3 +1,4 @@
+import {fairways} from './roads.js'
 import {bearingIce,iceHeight,iceState} from './ice.js'
 import {convoyStep} from './realm.js'
 
@@ -22,7 +23,7 @@ export const hulls={
   desc:'A long cedar waterline for high-speed dispatches. Light scantlings need careful handling.'},
  schooner:{name:'Loon',type:'Racing schooner',kind:'fast',cost:280,L:25,B:5.2,H:1.5,turn:35,mass:31,hp:205,speed:25,guns:3,hands:14,cargo:4,masts:[[-.17,19.5],[.11,21]],cut:{castle:.6,bow:1.8,tail:.46},
   desc:'All waterline and canvas. Nothing under sail on this lake will catch her, and she knows it.'},
- scow:{name:'Grebe',type:'Scow schooner',kind:'cargo',cost:95,L:20,B:6.2,H:1.35,turn:27,mass:40,hp:195,speed:15,guns:1,hands:8,cargo:13,draft:.9,fore:-.29,masts:[[-.2,15],[.17,15.6]],
+ scow:{name:'Grebe',type:'Scow schooner',kind:'cargo',cost:95,L:20,B:6.2,H:1.35,turn:27,mass:40,hp:195,speed:15,guns:1,hands:8,cargo:13,draft:.9,fore:-.29,masts:[[-.316,15],[.17,15.6]],
   cut:{castle:.5,bow:4.6,bluff:.55,tail:.16,sheer:.5,keel:.66,flat:.42,waist:.6,plain:true},open:{at:-.02,w:.23,d:.115},
   desc:'Flat underneath and square at both ends, built by farmers in a week. Carries hay, brick and pigs into places with no pier.'},
  trader:{name:'Osprey',type:'Trading ketch',kind:'cargo',cost:130,L:21,B:6.9,H:2.1,turn:27,mass:49,hp:265,speed:15.6,guns:3,hands:14,cargo:8,tall:true,masts:[[-.11,18],[.27,12]],
@@ -329,7 +330,9 @@ export function plot(chart,start,end,h=hulls[start.hull]||hulls.swift){
     path=search(chart,a,b,hop,need,true)
     if(!path.length)continue
    }
-   return reverse?[...path.slice(0,-1).reverse(),{x:end.x,z:end.z}]:path
+   const route=reverse?[...path.slice(0,-1).reverse(),{x:end.x,z:end.z}]:path
+   const guided=fairways(start,route,beamOf(h),(a,b)=>channel(chart,a,b,need))
+   if(guided.length)return guided
   }
  }
  return []

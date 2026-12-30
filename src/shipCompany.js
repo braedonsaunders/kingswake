@@ -38,7 +38,7 @@ export function company(root,s,k,deck,detail,wheel){
   p.kind=kind;p.look=outfit(kind,()=>hash(++n+i*11,s.id))
   p.index=i
   dressForDeck(p,false,foe)
-  if(i===2||i===5)p.bones.chest.add(tool('scarf'))
+  if(i===2||i===5)p.bones.chest.add(p.scarf=tool('scarf'))
   if(!crewCast)setCast(p.group,false)
   root.add(p.group)
   p.act=errand(p.group);p.path={};p.actor={id:i+1,tool:'hands'}
@@ -165,6 +165,14 @@ export function company(root,s,k,deck,detail,wheel){
    p.actor.act=q.job==='nap'?'sleep':null
    p.update(t,q.walk,0,false,p.actor,t,null,p.path)
    if(far<40&&p.wet!==q.wet)dressForDeck(p,q.wet,foe)
+   // The head already casts the cap's shadow. Tiny fittings should
+   // not cost another set of shadow draws for a whole harbour.
+   const hat=p.cap?.children[0]
+   if(hat){
+    hat.visible=hat.matrixWorldAutoUpdate=far<40
+    hat.userData.casts=hat.castShadow=false
+   }
+   if(p.scarf)p.scarf.visible=p.scarf.matrixWorldAutoUpdate=far<40
    work(p,q,t+i*2.3,far)
    const glance=smoothstep(sin(t*.71+2.7*i),.86,.995)
    if(q.job!=='pipe'&&q.job!=='nap'&&glance){
@@ -234,10 +242,10 @@ function tool(name){
    const points=Array.from({length:9},(_,j)=>[0,j*.36,-.007*j*j])
    b.tube('plain',0xad8556,points,v=>.017-.014*v,7)
    b.tube('plain',0x4d382a,[[0,0,0],[0,.34,0]],.019,7)
-  }else if(name==='cards'||name==='deal'){
+  }else if(name==='cards'||name==='table'){
    for(let j=0;j<4;j++){
     const red=j%2?0x962621:0x352924
-    const a=b.at((j-1.5)*.033,.002*j,0,(j-1.5)*.26)
+    const a=name==='table'?b.at(.12*sin(1.6*j),.87,.12*cos(1.6*j),1.6*j+.17):b.at((j-1.5)*.036,.002*j,0,(j-1.5)*.26)
     a.box('plain',0xf2e0b7,0,0,0,.067,.002,.102)
     for(const e of sides)a.box('plain',red,e*.021,.003,e*.034,.009,.001,.012)
     a.box('plain',red,0,.003,0,.012,.001,.016)
@@ -289,7 +297,7 @@ function tool(name){
    }
   }
   const model=b.finish({...pigments().palette,mist:smoke})
-  for(const m of model.children)m.geometry.userData.shared=true
+  for(const m of model.children){m.geometry.userData.shared=true;m.castShadow=false}
   tools.set(name,model)
  }
  return tools.get(name).clone()
@@ -317,6 +325,14 @@ function crouch(b,drop){
   b['thigh'+e].rotation.x+=k;b['calf'+e].rotation.x-=2*k;b['foot'+e].rotation.x+=k
  }
 }
+// At the end of the reach the wrist may stop short of the target.
+// Keep the tool against the closed fingers even then.
+function fist(b,e){
+ palm.set(0,-.07,0)
+ for(let n=b['hand'+e];n?.isBone;n=n.parent)palm.applyQuaternion(n.quaternion).add(n.position)
+ return palm
+}
+const noShadow=m=>{if(m.isMesh)m.userData.casts=m.castShadow=false}
 function work(p,q,t,far){
  const {bones:b,group:g}=p,job=q.job,near=far<40
  const show=near?job:''
@@ -336,14 +352,15 @@ function work(p,q,t,far){
   }else if(['haul','sound','weigh','moor','lash'].includes(show)){
    g.add(p.gear=tool('line'),p.other=tool(show==='sound'?'lead':'line'))
   }else if(handTools.has(show)){
-   g.add(p.gear=tool(show))
+   g.add(p.gear=tool(show==='deal'?'cards':show))
    if(show==='cards'){
     g.add(p.other=single('barrel'));p.other.position.z=-q.cask/g.scale.x
+    p.other.add(tool('table'))
    }else if(show==='paint'){
     g.add(p.other=single('bucket'));p.other.scale.setScalar(.63);p.other.position.set(-.36,0,-.2)
    }
   }else if(show==='nap'&&!q.below){
-   g.add(p.gear=single('coil'));p.gear.position.z=-.62
+   g.add(p.gear=single('coil'));p.gear.position.z=.62
   }else if(show==='eat'){
    p.gear=carry(b,...carried.eat)
    g.add(p.other=single('bowl'));p.other.position.set(-.062,.73,-.39)
@@ -356,6 +373,9 @@ function work(p,q,t,far){
   }else if(show==='caulk'){
    p.gear=carry(b,'mallet','hand-1',0,-.08,0,-1.2);p.other=carry(b,'iron','hand1',0,-.1,0,-pi/2)
   }else if(carried[show])p.gear=carry(b,...carried[show])
+  if(show!=='cards'&&show!=='cask'){
+   p.gear?.traverse(noShadow);p.other?.traverse(noShadow)
+  }
  }
  const grip=(s,x,y,z,dx,dy,dz)=>{
   p.hold(s,palm.set(x,y,z),along.set(dx,dy,dz));p.grasp(s,1)
@@ -385,20 +405,21 @@ function work(p,q,t,far){
    grip(e,.17*e,1.26+.61*(1-bend),-.34,1,0,0)
   }
  }else if(job==='nap'){
-  // Lay the hips over the centre of the hammock, head to the bow.
-  b.hips.rotation.set(-pi/2,.06,.07);b.hips.position.set(0,q.below?.19:.145,.06)
-  b.chest.rotation.x=(q.below?.33:.08)+.017*sin(t*1.4);b.head.rotation.x=-.18
+  // On the back, hips in the dip, shoulders and feet up the two slopes.
+  b.hips.rotation.set(pi/2,0,.015);b.hips.position.set(0,q.hammock?.16:.145,.045)
+  b.chest.rotation.x=(q.hammock?-.45:q.below?-.06:-.17)+.017*sin(t*1.4);b.head.rotation.x=-.16
   for(const e of sides){
-   b['arm'+e].rotation.set(.21,.18*e,e*.06)
+   b['arm'+e].rotation.set(.23,.42*e,-e*.09)
    b['elbow'+e].rotation.x=.89
-   b['thigh'+e].rotation.x=q.below?.49:.19;b['calf'+e].rotation.x=-.26
+   b['thigh'+e].rotation.x=q.hammock?.69:.19;b['calf'+e].rotation.x=q.hammock?-.48:-.32
   }
  }else if(job==='cards'||job==='deal'){
   const play=smoothstep(sin(q.time*1.34+(job==='deal'?pi:0)),.12,.92)
   b.head.rotation.x=-.4;b.chest.rotation.x-=.21+.12*play
-  p.gear.position.set(.14-.1*play,1.16-.22*play,-.32-.28*play)
+  p.gear.position.set(.14-.1*play,1.2-.31*play,-.36-.29*play)
   p.gear.rotation.x=-1.12*(1-play)
-  grip(1,p.gear.position.x,p.gear.position.y,p.gear.position.z,1,0,0)
+  grip(1,p.gear.position.x+.016,p.gear.position.y-.026*(1-play),p.gear.position.z+.035,1,0,0)
+  p.gear.position.copy(fist(b,1)).add(end.set(-.016,.026*(1-play),-.035))
   grip(-1,-.16,1.08,-.32,-1,.4,0)
  }else if(job==='paint'){
   const f=sin(3.48*t)
@@ -406,6 +427,7 @@ function work(p,q,t,far){
   p.gear.position.set(.12+.24*f,.93+.08*cos(t*3.48),-.56)
   p.gear.rotation.x=-.34
   grip(1,p.gear.position.x,p.gear.position.y,-.56,0,0,-1)
+  p.gear.position.copy(fist(b,1))
  }else if(job==='wash'){
   p.act.do('peg',1,t);p.grasp(1,.72);p.grasp(-1,.72)
  }else if(job==='stone'){
@@ -495,6 +517,7 @@ function work(p,q,t,far){
   b.head.rotation.x=-.39;b.chest.rotation.x-=.12;b.chest.rotation.y+=.11*u
   p.gear.position.set(x,y,z)
   grip(1,x,y,z,1,0,0)
+  p.gear.position.copy(fist(b,1))
   const m=p.other
   m.position.set(-.15+.114*u,1.12+.176*v,-.408-.055*u)
   end.subVectors(p.gear.position,m.position)
@@ -505,8 +528,9 @@ function work(p,q,t,far){
   b.head.rotation.y=-.09;b.head.rotation.x=-.12+.06*puff
   const m=p.gear
   m.position.set(.225-.17*puff,1.19+.39*puff,-.335+.08*puff)
-  p.other.position.copy(m.position);p.other.position.y+=.034;p.other.rotation.y=.65*sin(t*1.7)
   grip(1,m.position.x+.008,m.position.y,m.position.z+.03,0,1,0)
+  m.position.copy(fist(b,1)).add(end.set(-.008,0,-.03))
+  p.other.position.copy(m.position);p.other.position.y+=.034;p.other.rotation.y=.65*sin(t*1.7)
  }else if(job==='tune'){
   p.act.do('lute',1,t);p.grasp(-1,.8);p.grasp(1,.42)
  }else if(job!=='walk'){

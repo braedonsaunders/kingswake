@@ -5,7 +5,7 @@ import * as T from 'three/webgpu'
 export function lakeMirror(renderer,sky,quality){
  const u=sky.uniforms,scene=new T.Scene(),eye=new T.PerspectiveCamera(96,1.8,.1,50000)
  const h=quality==='high'?256:quality==='low'?100:160
- const target=new T.RenderTarget(Math.round(h*1.8),h,{type:T.HalfFloatType,depthBuffer:false})
+ const target=new T.RenderTarget(Math.round(h*1.8),h,{type:T.HalfFloatType,depthBuffer:false,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
  target.texture.name='Sky reflected by the lake'
  eye.coordinateSystem=T.WebGPUCoordinateSystem
  eye.updateProjectionMatrix()

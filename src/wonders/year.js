@@ -9,7 +9,7 @@ import {
  cutIceMaps,cutIceBlockGeo,cutIceBankGeo,makeStaticCutIceMaterial,
  lowbushBlueberryGeo,roundBerryClusterGeo,
  makeDullBrassMaterial,makeTinBerryPail,makeSteelyardRig,makeFoldedPicnicBlanket,
- makeWovenHamper,makeBrassSpringBalance,frostedIceLanternMaps,frostedIceLanternGeo,iceLanternCoreGeo
+ makeWovenHamper,makeBrassSpringBalance,frostedIceLanternMaps,frostedIceLanternGeo,iceLanternCoreGeo,iceLanternSnowGlowTexture
 } from './yearArt.js'
 import {
  addPart,mergeParts,beamGeo,onKitClose,
@@ -1797,10 +1797,10 @@ function makeIceLanternMaterial(clock){
   roughness:.24,
   roughnessMap:maps.roughnessMap,
   metalness:.04,
-  emissive:new T.Color(0xff9d32),
-  emissiveIntensity:1.10,
+  emissive:new T.Color(0xfff1c2),
+  emissiveIntensity:1.75,
   transparent:true,
-  opacity:.64,
+  opacity:.56,
   depthWrite:false,
   side:T.DoubleSide
  })
@@ -1817,6 +1817,7 @@ function makeIceLanternMaterial(clock){
 function makeIceLanternCoreMaterial(clock){
  const material=new T.MeshBasicMaterial({
   name:"Ice lantern inner candles & flames",
+  color:new T.Color(4.2,3.8,3.0),
   vertexColors:true
  })
  const now=uniform(clock.value)
@@ -1902,14 +1903,18 @@ export function icePromenade(kit,pr){
   roughness:.22,
   roughnessMap:stMaps.roughnessMap,
   metalness:.04,
-  emissive:new T.Color(0xff9d32),
-  emissiveIntensity:1.05,
+  emissive:new T.Color(0xfff1c2),
+  emissiveIntensity:1.70,
   transparent:true,
-  opacity:.64,
+  opacity:.56,
   depthWrite:false,
   side:T.DoubleSide
  })
- const stCoreMat=new T.MeshBasicMaterial({name:"Station inner candle flame",vertexColors:true})
+ const stCoreMat=new T.MeshBasicMaterial({
+  name:"Station inner candle flame",
+  color:new T.Color(4.2,3.8,3.0),
+  vertexColors:true
+ })
  disposables.push(stIceMat,stCoreMat)
  const flameGroups=[]
  for(let si=0;si<LANTERN_STOPS.length;si++){
@@ -1976,8 +1981,37 @@ export function icePromenade(kit,pr){
  lanterns.frustumCulled=false
  lanterns.renderOrder=2
 
+ // Soft warm golden snow-glow pool circles lying on the snow around each lantern's foot (1 InstancedMesh!).
+ const snowGlowGeo=new T.PlaneGeometry(1,1)
+ snowGlowGeo.rotateX(-PI/2)
+ const snowGlowMat=new T.MeshBasicMaterial({
+  name:"Ice lantern snow foot glow",
+  map:iceLanternSnowGlowTexture(),
+  transparent:true,
+  blending:T.AdditiveBlending,
+  depthWrite:false,
+  opacity:0.78
+ })
+ disposables.push(snowGlowGeo,snowGlowMat)
+ const glowSpots=[]
+ for(let i=0;i<lanternSpots.length;i++){
+  const sp=lanternSpots[i]
+  // Jetty stump lanterns cast a warm pool on the snow at the stump's foot; snowbank/ice lanterns cast around their own foot!
+  const isJetty=i<jettyLanterns.length
+  const gy=isJetty?(kit.ground(pr.x+sp.x,pr.z+sp.z)-y0+0.025):(sp.y+0.015)
+  glowSpots.push({x:sp.x,y:gy,z:sp.z,r:isJetty?1.15:1.22*sp.s})
+ }
+ for(const [sx,sz] of LANTERN_STOPS){
+  const sy=kit.ground(pr.x+sx,pr.z+sz)-y0
+  glowSpots.push({x:sx,y:sy+0.075,z:sz,r:1.45})
+ }
+ const snowGlows=new T.InstancedMesh(snowGlowGeo,snowGlowMat,glowSpots.length)
+ snowGlows.name="Harrow Cove lantern snow glow pools"
+ snowGlows.frustumCulled=false
+ snowGlows.renderOrder=1
+
  const dummy=new T.Object3D()
- const cGold=new T.Color(0xfff4e0),cCalm=new T.Color(0xeef4f8),cBoom=new T.Color(0xbcd0de),cTmp=new T.Color()
+ const cGold=new T.Color(0xfff6e2),cCalm=new T.Color(0xf0f6fa),cBoom=new T.Color(0xc2d4e0),cTmp=new T.Color()
  for(let i=0;i<lanternSpots.length;i++){
   const sp=lanternSpots[i],wp=b.point(sp.x,sp.y,sp.z)
   dummy.position.set(wp[0],wp[1],wp[2])
@@ -1988,10 +2022,23 @@ export function icePromenade(kit,pr){
   lanterns.setMatrixAt(i,dummy.matrix)
   lanterns.setColorAt(i,cCalm)
  }
+ for(let i=0;i<glowSpots.length;i++){
+  const gp=glowSpots[i],wp=b.point(gp.x,gp.y,gp.z)
+  dummy.position.set(wp[0],wp[1],wp[2])
+  dummy.rotation.set(0,0,0)
+  dummy.scale.set(gp.r,1,gp.r)
+  dummy.updateMatrix()
+  snowGlows.setMatrixAt(i,dummy.matrix)
+ }
  cores.instanceMatrix.needsUpdate=true
  cores.count=0
  cores.visible=false
  kit.root.add(cores)
+
+ snowGlows.instanceMatrix.needsUpdate=true
+ snowGlows.count=0
+ snowGlows.visible=false
+ kit.root.add(snowGlows)
 
  lanterns.instanceMatrix.needsUpdate=true
  if(lanterns.instanceColor)lanterns.instanceColor.needsUpdate=true
@@ -2001,6 +2048,7 @@ export function icePromenade(kit,pr){
 
  kit.close=()=>{
   cores.removeFromParent();cores.dispose();coreMat.dispose()
+  snowGlows.removeFromParent();snowGlows.dispose()
   lanterns.removeFromParent();lanterns.dispose();lMat.dispose()
   stationGroup.removeFromParent()
   for(const d of disposables)d.dispose()
@@ -2008,6 +2056,7 @@ export function icePromenade(kit,pr){
 
  kit.onHide=()=>{
   cores.visible=false;cores.count=0
+  snowGlows.visible=false;snowGlows.count=0
   lanterns.visible=false;lanterns.count=0
   stationGroup.visible=false
  }
@@ -2016,6 +2065,7 @@ export function icePromenade(kit,pr){
   const {g,d}=env
   if(!inDays(days,g.w)||d>400){
    cores.visible=false;cores.count=0
+   snowGlows.visible=false;snowGlows.count=0
    lanterns.visible=false;lanterns.count=0
    stationGroup.visible=false
    return
@@ -2024,15 +2074,18 @@ export function icePromenade(kit,pr){
   clock.value=t;gpuClock.value=t;coreGpuClock.value=t
   cores.count=lanternSpots.length
   cores.visible=true
+  snowGlows.count=glowSpots.length
+  snowGlows.visible=true
   lanterns.count=lanternSpots.length
   lanterns.visible=true
   stationGroup.visible=true
 
   const sing=iceSing(wt)
   const flameH=sing.state==="singing"?1.08+.18*sing.intensity:sing.state==="calm"?1.0+.04*sin(t*2.4):.72-.10*sing.intensity
-  const glow=sing.state==="singing"?1.35+.45*sing.intensity:sing.state==="calm"?1.05:.48
+  const glow=sing.state==="singing"?2.25+.55*sing.intensity:sing.state==="calm"?1.78:.82
   lMat.emissiveIntensity=glow
-  stIceMat.emissiveIntensity=glow*.95
+  stIceMat.emissiveIntensity=glow*.96
+  snowGlowMat.opacity=sing.state==="singing"?0.88:sing.state==="calm"?0.74:0.34
   cTmp.copy(sing.state==="singing"?cGold:sing.state==="calm"?cCalm:cBoom)
   for(let i=0;i<lanternSpots.length;i++)lanterns.setColorAt(i,cTmp)
   if(lanterns.instanceColor)lanterns.instanceColor.needsUpdate=true
