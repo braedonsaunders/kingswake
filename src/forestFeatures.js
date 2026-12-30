@@ -3,7 +3,8 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {strips,tube} from './woodlandTrees.js'
 import {moss} from './woodlandWind.js'
 import {field,nearbyGrove} from '../shared/grove.js'
-import {SPAN,rng,plot,talus,fall,breaks,eachShelf,thrown,lies} from '../shared/forestThings.js'
+import {SPAN,rng,plot,talus,fall,breaks,heelDepth,eachShelf,thrown,lies} from '../shared/forestThings.js'
+import {bankStone} from './webgpu/landGround.js'
 import {weathered,bankBlocks} from './wildRocks.js'
 import {snowOn} from './seasonView.js'
 import {skin,scale} from './surfaces.js'
@@ -152,7 +153,7 @@ function ledgeGeometry(variant){
   }
  }
  const seam=breaks[variant]
- const section=[[-1,2,.64],[-.96,.74,.62],[-.58,-.3,.83],[.12,-.61,.87],[.23,-.89,.63],[.37,-1,1.03],[.64,-.83,1.09],[.75,-.33,1.16],[1,1.3,1.07],[.93,2,.88]]
+ const section=[[-1,heelDepth,.64],[-.96,.27,.72],[-.69,-.37,.92],[.04,-.58,.94],[.23,-.76,.71],[.37,-1,1.03],[.55,-.78,1.06],[.74,-.27,1.09],[1,.84,1.04],[.44,heelDepth,.88]]
  for(const side of [-1,1]){
   let last
   const from=side<0?-1:seam,to=side<0?seam:1
@@ -165,10 +166,12 @@ function ledgeGeometry(variant){
    const row=section.map(([y,z,c],k)=>{
     const nick=sin(9*k+variant*4+side)*.04
     const cut=split?.061*y+side*(.012+.01*y):0
-    const heel=variant===0?.78:variant===1?.13:.45
-    const front=z+max(0,taper)*1.36+max(0,-y)*(heel-.6)+(split?.16:0)+warp+nick
+    // Return both outer ends into the wall. Leave only the middle
+    // of a projecting layer exposed to the sky on its underside.
+    const turn=max(0,abs(x)-.61)*3.9
+    const front=z+max(0,taper)*.92+turn+(split?.11:0)+warp+nick
     const depth=side===1&&variant!==1?.68:1
-    return [x+cut+y*.024,y*(.84-.28*max(taper,0))+warp+nick,z>1?z:max(-1,front*depth),c*(split?.68:1)]
+    return [x+cut+y*.024,y*(.84-.28*max(taper,0))+warp+nick,z===heelDepth?z:max(-1,front*depth),c*(split?.68:1)]
    })
    for(let k=0;k<row.length;k++){
     const j=(k+1)%row.length
@@ -203,7 +206,9 @@ export function forestFeatures(stage,chart,quality,stone){
  const roots=group('Rootball mounds',makeRootballGeo(detail*2),barkMat('Rootball earth','mud',[.24,.18,.13],1.3),quality==='low'?80:160,true)
  // The same stone as every other boulder, which grows moss wherever rain can lie.
  const boulders=group('Mossy talus boulders',weathered(519,false,quality==='low'?3:6),stone,quality==='low'?140:300,true)
- const beds=breaks.map((_,k)=>group('Granite ledges '+k,ledgeGeometry(k),stone,quality==='low'?90:300,true))
+ const granite=bankStone()
+ snowOn(granite,false,'stone')
+ const beds=breaks.map((_,k)=>group('Granite ledges '+k,ledgeGeometry(k),granite,quality==='low'?90:300,true))
  const stumps=group('Beaver meadow stumps',makeStumpGeo(),barkMat('Gnawed stump','timber',[.55,.45,.32],1.0),quality==='low'?60:120,true)
  const snapped=group('Broken stumps',brokenStump(),bark,96,true)
  const shore=bankBlocks(group)
@@ -394,7 +399,7 @@ export function forestFeatures(stage,chart,quality,stone){
    if(excluded&&excluded(t))return
    const c=cos(t.ang),s=sin(t.ang)
    plate.set(c*t.sx,0,s*t.sz,t.x,t.dip*t.sx,t.sy,0,t.y,-s*t.sx,0,c*t.sz,t.z,0,0,0,1)
-   beds[t.variant](plate,1.32,1.29,1.38)
+   beds[t.variant](plate)
   })
   end()
   if(cache.size>360){
