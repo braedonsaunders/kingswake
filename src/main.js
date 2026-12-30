@@ -1530,7 +1530,7 @@ function paintIt(dt){
  if(ocean&&(g.walker||g.mode==='nav'))ocean.render(dt)
 }
 // A page that goes on below its frame says so by fading at the foot.
-let lastFold=0
+let lastFold=0,lastAside=0,asideTime=0
 // The charts keep extra paper outside the window for panning. Only
 // their lists scroll. Measuring the paper masks the whole chart.
 const fold=()=>{for(const e of document.querySelectorAll('.panel:not(.lakebook),.lb-list,.nv-overlay>div:not(.nv-map),.nv-yard aside section,.lr-split article'))e.classList.toggle('more',e.scrollHeight-e.clientHeight-e.scrollTop>10)}
@@ -1580,16 +1580,23 @@ function frame(ms){
   if(g.mode==='dialog'&&menuPage==='pack')safe('pack',()=>g.inventory.render(g.clock))
   if(ms-lastHUD>(g.shadowRan?96:48)){safe('hud',hud);lastHUD=ms}
  }
- if(view&&!curtain&&!g.opening.active){safe('places',()=>g.places.update());safe('oddments',()=>g.odd.update(dt));safe('ferry',()=>g.ferry.update());safe('steam',()=>g.steam.update(dt));safe('youngsters',()=>g.youngsters.update(dt));safe('strangers',()=>{g.strangers.update();g.audience.update()});safe('magpies',()=>g.magpies.update())}
- if(view&&(!curtain||g.opening.active))safe('dogs',()=>{g.dogs.update(dt);g.cats.update(dt)})
+ // While the chart is moving, sample the covered notices and nearby
+ // scenery together. Keep every tick, input, sound and server update.
+ const moving=start<g.chartHand&&(g.mode==='nav'&&g.charted?.()||g.mode==='dialog'&&menuPage==='lakebook')
+ const refresh=!moving||ms-lastAside>=80
+ asideTime+=dt
+ if(refresh)lastAside=ms
+ if(refresh&&view&&!curtain&&!g.opening.active){safe('places',()=>g.places.update());safe('oddments',()=>g.odd.update(asideTime));safe('ferry',()=>g.ferry.update());safe('steam',()=>g.steam.update(asideTime));safe('youngsters',()=>g.youngsters.update(asideTime));safe('strangers',()=>{g.strangers.update();g.audience.update()});safe('magpies',()=>g.magpies.update())}
+ if(refresh&&view&&(!curtain||g.opening.active))safe('dogs',()=>{g.dogs.update(asideTime);g.cats.update(asideTime)})
+ if(refresh)asideTime=0
  // Nobody is robbed or sunk while they read. With friends aboard the lake only
  // waits once everybody has a page open.
  const loading=g.mode==='loading'||curtain||g.opening.active,reading=loading||!!view&&(g.mode==='dialog'&&!g.parley.busy&&!g.talking&&menuPage!=='cards'&&menuPage!=='lost'||g.mode==='nav'&&!!g.desk)
  if(view&&(reading!==g.reading||loading!==g.waiting)&&ws?.readyState===1){g.reading=reading;g.waiting=loading;send('still',{value:reading,loading})}
  if(view&&ms-foes>200){foes=ms;const q=g.walker;g.fight=g.mode==='play'&&rivals().some(e=>e.hp>0&&distance(e,q)<(e.target===g.p.id?22:11)&&Math.abs(e.y-q.y)<8)}
  safe('wounds',()=>g.wounds.update(dt));safe('party',()=>g.party.update(dt));safe('mirror',()=>g.mirror.update(dt,k=>keys.has(k)));safe('sunk',()=>g.sunk.update(dt))
- if(ms-lastFold>240&&(g.mode==='dialog'||g.mode==='nav')){lastFold=ms;fold()}
- safe('ledger',()=>ledger.update());safe('hush',()=>g.hush.update());safe('purse',()=>view&&g.purse.look())
+ if(!moving&&ms-lastFold>240&&(g.mode==='dialog'||g.mode==='nav')){lastFold=ms;fold()}
+ safe('ledger',()=>ledger.update());safe('hush',()=>g.hush.update());if(refresh)safe('purse',()=>view&&g.purse.look())
  safe('mouths',()=>{g.mouths=sound.mouths();g.parley.tick(g.mouths)})
  // Whoever calls out in the street opens their mouth to do it.
  for(const m of g.mouths||[])if(m.at&&g.folk){let near,d=1.4;for(const b of g.folk){const r=Math.hypot(b.x-m.at.x,b.z-m.at.z);if(r<d){d=r;near=b}}if(near?.who.speak)near.who.speak(m.v);else sayAt(m.at,m.v)}
