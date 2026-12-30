@@ -36,6 +36,7 @@ export function holdStage(){
   key.shadow.normalBias=.02
   fill.color.copy(fillLight.color);fill.groundColor.copy(fillLight.groundColor)
   if(own.track){
+   if(own.camera.coordinateSystem!==T.WebGPUCoordinateSystem){own.camera.coordinateSystem=T.WebGPUCoordinateSystem;own.camera.updateProjectionMatrix()}
    lens.copy(own.camera.matrix).invert().premultiply(own.camera.projectionMatrix)
    own.scene.updateMatrix();own.track.updateMatrix()
    now.multiplyMatrices(lens,own.scene.matrix).multiply(own.track.matrix)
