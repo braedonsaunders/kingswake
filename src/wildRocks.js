@@ -3,8 +3,69 @@ import * as T from 'three'
 import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js'
 import {seeded} from '../shared/rules.js'
 import {granite} from './wildStone.js'
+import {bankStone} from './webgpu/landGround.js'
+import {rockPlanes} from '../shared/rockPlanes.js'
 
 const vec = (x,y,z) => new T.Vector3(x,y,z)
+
+// A slab has split down the middle. The two sides still fit at the
+// foot, but one has settled lower, exposing a dark face in the gap.
+function splitBlock(k){
+ const pos=[],col=[],r=seeded(510+k)
+ const tri=(a,b,c,side)=>{
+  for(const p of side>0?[a,b,c]:[a,c,b]){
+   pos.push(p[0],p[1],p[2])
+   col.push(p[3],p[3],p[3])
+  }
+ }
+ const seam=[-.31,.23,.04][k]
+ for(const side of [-1,1]){
+  const top=side===1?.89-.16*k:.64+.145*k
+  const reach=.68+.21*r(),angle=.15*r()-.07
+  const rim=[[0,-.78],[0,.81],[.53,.88],[.89,.55],[.97,-.43],[.6,-.89]]
+  let last
+  for(const [y,scale] of [[-1,.79],[.24,1],[.77,.94],[1,reach]]){
+   const row=rim.map(([u,v],i)=>{
+    const gap=u===0?.012+.022*y+.013*r():0
+    const z=v*scale+.09*r()
+    const x=seam+(side-seam)*u*scale+side*gap-y*.084
+    const h=y*top+angle*z+(r()-.5)*(y===1?.044:.15)
+    return [x,h,z,(u===0&&y<1?.39:1)*(y<0?.45:.94+.1*r())]
+   })
+   for(let i=0;i<row.length;i++){
+    const j=(i+1)%row.length
+    if(last){
+     tri(last[i],last[j],row[i],side)
+     tri(row[i],last[j],row[j],side)
+    }
+    if(y===1||y===-1)tri([seam*.5+side*.37,y*top,0,1],row[i],row[j],side*y)
+   }
+   last=row
+  }
+ }
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+ g.setAttribute('color',new T.Float32BufferAttribute(col,3))
+ g.computeVertexNormals()
+ return g
+}
+
+export function bankBlocks(group){
+ const mat=bankStone(),matrix=new T.Matrix4()
+ snowOn(mat,false,'stone')
+ const blocks=[0,1,2].map(i=>group('Split shore granite',splitBlock(i),mat,144,true))
+ const [bed,a,b]=rockPlanes()
+ return (x,y,z,w,h,d,angle,form,light=1)=>{
+  // The break follows one of the two upright sets. Shear the top
+  // along the bedding, even when the block is wider than it is tall.
+  const p=Math.sin(angle*13)>0?a:b
+  const s=(Math.cos(angle*7)>0?1:-1)/Math.hypot(p.x,p.z)
+  const u=p.x*s,v=p.z*s
+  const dx=-(bed.x*u+bed.z*v)/bed.y,dz=(bed.x*v-bed.z*u)/bed.y
+  matrix.set(u*w,0,-v*d,x,dx*w,h,dz*d,y,v*w,0,u*d,z,0,0,0,1)
+  blocks[form](matrix,light)
+ }
+}
 
 // Intersect inclined planes around a core. Keeping their edges sharp gives
 // the boulders actual chipped silhouettes even in shadow and in the water.
