@@ -42,7 +42,7 @@ Set `wild:true` on the place to leave the trees, flowers, ponds and rocks alone,
 
 ## Night visitors
 
-On a person set `nightOnly:true` for every night or `nightOnly:'clear'` for dry nights. Give them a station at eight, e.g. `day:[[20,[2,1],'watches the dancing']]`. They walk in at 20 and are gone by 5, taking the path back before rain if they need dry weather. Set `arrive:[x,z]` in cover out of sight, or the most distant path end is used. Give each visitor their own stretch of path or entrance.
+On a person set `nightOnly:true` for every night or `nightOnly:'clear'` for dry nights. Give them three stations, e.g. `day:[[20,[2,1],"watches the dancing"],[23,[1,6],"turns the pages"],[2,[-3,1],"packs away"]]`. They walk in at 20 and are gone by 5, taking the path back before rain if they need dry weather. Set `arrive:[x,z]` in cover out of sight, or the most distant path end is used. Give each visitor their own stretch of path or entrance.
 
 ## Drifting stops
 
@@ -66,3 +66,16 @@ Give each possible shout its own place to stand a few steps apart. Each is a fix
 
 * `custom:'cord-map'` lays out forty metres of shore between red and white survey poles. Allow 44 × 20 m of fairly level ground. The tripod is at (4,4), the approach from +Z. Add your own doing and surveyor.
 * `custom:'echo-rock'` gives a dry gorge a granite wall. The rock spans x from -16 to 16. The wings run out to z=16. Stand between them at (0,8), facing -Z. Leave 36 × 24 m. Give it your own shout marks.
+
+## On the road
+
+The travellers have no fixed map pin. Use `companyAt(id,w)` in `shared/wayfarers.js` for the position, facing and business at a given lake time. The server checks the distance again before recording the change under `road.<id>` in the lake's site book. All six have a single action on foot. The band also takes requests from a skiff.
+
+| ID | Where to look | What changes |
+| --- | --- | --- |
+| circus | Highway 17 west of the old road. The five wagons travel from 8 until 17. | The bell calls the wire walker back for another crossing. |
+| house | Highway 64, southbound at the start of the game | A fresh roller gains six metres in twelve seconds. The family keeps the distance. |
+| band | The right of a different town pier each evening, from 18.30 | The band falls silent for a bass solo. |
+| moose | Highway 535 | The moose steps to the willow and the drivers follow their road again. |
+| race | East on 17, down 11 and 654, back by packet from Tarn | Daisy takes the lead. |
+| postman | Highway 534 | Point back the way he came. He turns and carries the letter that way until another traveller offers directions. |

@@ -243,3 +243,110 @@ test('Guests cross the floor for their later calls, even after midnight',()=>{
  assert.equal(at(2100).z,12)
  assert.ok(at(2278).moving&&at(2278).z>12)
 })
+
+import {companyAt,canHelpCompany} from '../shared/wayfarers.js'
+import {helpCompany} from '../server/wonders.js'
+import {reserveAt} from '../shared/reserves.js'
+
+function encounter(id,time){
+ const w={time,province:{sites:{state:{}}}},p={id:1,travel:companyAt(id,w)},heard=[]
+ const world={w,active:new Map([[1,p],[2,{id:2,travel:p.travel}]]),msg:(line,sound,to)=>heard.push(to)}
+ return {w,world,p,heard}
+}
+test('The five wagons keep a different pitch each night, clear of reserves and bridges',()=>{
+ let prev
+ for(let i=0;i<=12;i++){
+  const c=companyAt('circus',{time:1200+2400*i})
+  assert.equal(c.v,0)
+  if(prev)assert.ok(Math.hypot(c.x-prev.x,c.z-prev.z)>700)
+  for(const j of [-2,-1,0,1,2]){
+   const p=c.part(j)
+   assert.ok(!p.bridge&&!reserveAt(p.x,p.z))
+  }
+  prev=c
+ }
+ const {w,world,p,heard}=encounter('circus',1200)
+ helpCompany(world,p,'circus')
+ helpCompany(world,p,'circus')
+ assert.deepEqual(heard,[1,2])
+ w.time+=5
+ assert.equal(companyAt('circus',w).act,5)
+})
+test('A roller adds six metres to the shared journey without a jump',()=>{
+ const {w,world,p,heard}=encounter('house',500)
+ helpCompany(world,p,'circus')
+ helpCompany(world,p,'constructor')
+ assert.equal(heard.length,0)
+ helpCompany(world,p,'house')
+ assert.equal(companyAt('house',w).phase,p.travel.phase)
+ assert.equal(canHelpCompany(p.travel,companyAt('house',w)),false)
+ w.time+=2400
+ assert.equal(companyAt('house',w).phase-companyAt('house',{time:w.time}).phase,6)
+})
+
+test('The concert visits every harbour and makes room for a solo',()=>{
+ const ports=new Set()
+ for(let i=0;i<19;i++){
+  const {w,world,p,heard}=encounter('band',1300+i*2400)
+  const c=p.travel
+  assert.equal(c.playing,true)
+  assert.ok(!reserveAt(c.x,c.z))
+  ports.add(c.port)
+  helpCompany(world,p,'band')
+  assert.equal(companyAt('band',w).solo,true)
+  assert.deepEqual(heard,[1,2])
+ }
+ assert.equal(ports.size,18)
+})
+test('A willow branch clears the road and a call puts the mule ahead',()=>{
+ const {w,world,p}=encounter('moose',140)
+ assert.equal(p.travel.wait,true)
+ helpCompany(world,p,'moose')
+ w.time+=4
+ const q=companyAt('moose',w)
+ assert.ok(!q.wait&&Math.hypot(q.x-p.travel.x,q.z-p.travel.z)>2.5)
+ const race=encounter('race',535)
+ helpCompany(race.world,race.p,'race')
+ race.w.time+=4
+ assert.ok(companyAt('race',race.w).lead>6)
+})
+test('The letter carrier takes the same turn for everybody',()=>{
+ const {world,w,p}=encounter('postman',535)
+ helpCompany(world,p,'postman')
+ const turn=companyAt('postman',w)
+ assert.equal(turn.phase,p.travel.phase)
+ assert.equal(turn.x,p.travel.x)
+ assert.equal(turn.z,p.travel.z)
+ assert.equal(turn.dir,-p.travel.dir)
+ w.time+=6
+ assert.ok(companyAt('postman',w).phase<turn.phase)
+})
+test('Going round again never sends a wagon or a racer across country',()=>{
+ for(const id of ['circus','race']){
+  let prev=companyAt(id,{time:0})
+  for(let t=1;t<=33000;t++){
+   const q=companyAt(id,{time:t})
+   assert.ok(Math.hypot(q.x-prev.x,q.z-prev.z)<9)
+   if(reserveAt(q.x,q.z))assert.equal(canHelpCompany(q,q),false)
+   prev=q
+  }
+ }
+})
+
+import {start,tickTraffic} from '../server/wayfarers.js'
+import {roadLines} from '../shared/roads.js'
+test('A driver waits at the moose and goes on when she steps away',()=>{
+ const {w,world,p}=encounter('moose',140),here=p.travel
+ const car=start({id:-42,kind:'car',role:'proud',road:64,length:roadLines[64].length_-42,speed:4,phase:here.at-21-10},0)
+ world.traffic=new Map([[car.j.id,car]])
+ world.beats=1
+ world.active.delete(2)
+ p.travel={x:here.x+5,y:here.y,z:here.z}
+ const run=n=>{for(let i=0;i<n;i++){w.time+=.1;tickTraffic(world)}}
+ run(40)
+ assert.equal(car.v.v,0)
+ assert.ok(car.v.at<here.at)
+ helpCompany(world,p,'moose')
+ run(70)
+ assert.ok(car.v.at>here.at)
+})
