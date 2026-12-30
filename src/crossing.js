@@ -467,7 +467,7 @@ export async function crossing(g,view,api){
   // they are looking at.
   if(dry&&g.moored()){
    const dock=g.dock()
-   add(g.first.step===1?1.9:1.2,dock.foot||dock.distant,{ahead:true,...boardingOffer((dock.foot?'Go aboard ':'Row out to ')+g.p.ship.name)})
+   add(g.first.step===1&&!best?.who?1.9:1.2,dock.foot||dock.distant,{ahead:true,...boardingOffer((dock.foot?'Go aboard ':'Row out to ')+g.p.ship.name)})
   }
   const steamer=g.steam.pier()
   if(steamer)add(dry?1.5:3,dry?toWorld(steamer.at,plank.x,plank.z):null,{ahead:true,text:g.steam.verb(steamer),go:()=>g.steam.board(steamer)})
