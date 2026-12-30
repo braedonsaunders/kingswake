@@ -722,7 +722,7 @@ function keepsakes(m,c,list){
   const rack=m.at(-.14,floor+.546,end-.11,Math.PI)
   rack.box('oak',walnut,0,0,0,1.03,.416,.06)
   for(const e of [-1,1]){
-   rack.put('axe',e*.333,.001,.059,Math.PI/2,.908,null,0,e*1.012)
+   rack.put('axe',e*.333,.02,.065+e*.017,Math.PI/2,.908,null,-e*1.012)
    rack.box('brass',gilt,e*.322,.024,.079,.105,.064,.076)
   }
   rack.put('hat_fur',0,.429,.017,.43,1)
@@ -1130,7 +1130,10 @@ export function companionway(root,b,s,palette,deck){
   key=now
   if(freight){
    freight.removeFromParent()
-   freight.children.forEach(o=>o.release?.())
+   freight.children.forEach(o=>{
+    if(o.release)o.release()
+    else if(o.isMesh)o.geometry.dispose()
+   })
   }
   const m=new Mason(),cargo=[]
   if(ship.bill?.cargo)goods.push(['freight',ship.bill.cargo*100])
@@ -1151,13 +1154,20 @@ export function companionway(root,b,s,palette,deck){
    // The lamps hang half a metre below the beams.
    const lamp=fore+.86+3.2*Math.round((v-fore-.86)/3.2)
    const limit=roof-(Math.abs(v-lamp)<.48?.504:0)
+   const bay=w<1.2?.449:.61,u=w-(w<1.2?.299:.404)
    let at=y
    while(i<cargo.length){
     const {name,scale,low,high}=cargo[i]
-    if(at+high-low>limit)break
-    m.put(name,w-(w<1.2?.299:.404),at-low,v,0,scale)
-    at+=high-low
+    const base=at+(at>y?.041:0)
+    if(base+high-low>limit)break
+    if(base>y)m.box('oak',maple,u,at,v,bay,.041,.783)
+    m.put(name,u,base-low,v,0,scale)
+    at=base+high-low
     i++
+   }
+   if(at>y)for(const e of [-1,1]){
+    m.box('oak',walnut,u-bay*.5,y,v+e*.376,.038,at-y,.048)
+    m.beam('oak',maple,[u-bay*.5,at,v+e*.376],[w-.044,at,v+e*.376],.041)
    }
   }
   if(i){freight=m.finish(palette);room.add(freight)}
