@@ -1,6 +1,7 @@
 import {caves} from '../shared/caves/index.js'
 import {badge,iconOf,tints} from './placeIcons.js'
 import {ours} from '../shared/clans.js'
+import {quests,readQuest} from '../shared/quests.js'
 import {camps as allCamps,hideouts} from '../shared/marches.js'
 import {campStrength} from '../shared/campLife.js'
 import {sizes} from '../shared/outlaws.js'
@@ -119,14 +120,15 @@ export function mapTools(chart){
    return {path,x0,x1,z0,z1}
   })
   roads=roadLines.flatMap(r=>{
-   if(!r.wide)return [r]
+   if(!r.wide)return [[r.number,r[2],r[3]]]
    const [a,b]=r.wide,p=r[3]
-   return [[,,r[2],p.slice(0,a*2+2)],[,,4.9,p.slice(a*2,b*2+2)],[,,r[2],p.slice(b*2)]]
-  }).map(([,,wide,path])=>{
+   return [[0,r[2],p.slice(0,a*2+2)],[r.number,4.9,p.slice(a*2,b*2+2)],[0,r[2],p.slice(b*2)]]
+  }).map(([number,wide,path])=>{
    let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity
    for(let i=0;i<path.length;i+=2){const x=path[i],z=path[i+1];if(x<x0)x0=x;if(x>x1)x1=x;if(z<z0)z0=z;if(z>z1)z1=z}
-   return {wide,path,x0,x1,z0,z1}
+   return {number,wide,path,x0,x1,z0,z1}
   })
+  roads.sort((a,b)=>(a.number?1:0)-(b.number?1:0))
   if(!land_)return
   ponds=land_.waters.filter(w=>!w.gone).map(w=>{
    const path=new Path2D()
@@ -235,9 +237,44 @@ export function mapTools(chart){
  }
  // Real names, where they really are. Waters lean and land stands upright, as
  // on any lake chart. The great bays show first and the coves as you close in.
+ // Choose a visible stretch of each highway, leaving room for towns
+ // and the open book. A long highway can carry another shield further on.
+ function shields(c,view,sx,sz,rects,edge,brow){
+  const placed=[],{width,height}=view
+  for(const r of roads){
+   if(!r.number||sx(r.x1)<edge||sx(r.x0)>width||sz(r.z1)<brow||sz(r.z0)>height)continue
+   const p=r.path,w=r.number>99?16:13
+   let gap=0
+   for(let i=2;i<p.length;i+=2){
+    const u=sx(p[i-2]),v=sz(p[i-1]),dx=sx(p[i])-u,dz=sz(p[i+1])-v,d=Math.hypot(dx,dz)
+    for(;gap<d;gap+=26){
+     const x=u+dx*gap/d,y=v+dz*gap/d
+     if(x<edge+28||x>width-48||y<brow+20||y>height-56)continue
+     if(placed.some(o=>Math.hypot(x-o.x,y-o.y)<(o.number===r.number?Math.min(width*.43,380):75)))continue
+     const off=[0,-23,23].find(t=>y+t>brow+16&&!rects.some(o=>Math.abs(o.x-x)<w+o.w+5&&Math.abs(o.y-y-t)<23+(o.h||0)))
+     if(off===undefined)continue
+     placed.push({x,y,number:r.number});rects.push({x,y:y+off+4,w,h:4,mark:true})
+     c.save();c.translate(Math.round(x),Math.round(y+off))
+     c.strokeStyle='#ffd18a';c.lineWidth=1.5
+     if(off){c.beginPath();c.moveTo(0,0);c.lineTo(0,-off);c.stroke()}
+     c.beginPath();c.moveTo(-w,-10);c.lineTo(w,-10);c.lineTo(w,1)
+     c.quadraticCurveTo(w,10,0,13);c.quadraticCurveTo(-w,10,-w,1);c.closePath()
+     c.fillStyle='#0a292c';c.strokeStyle='#101917';c.lineWidth=4;c.stroke();c.fill()
+     c.strokeStyle='#f5c784';c.lineWidth=1.5;c.stroke()
+     c.fillStyle='#ffedc8';c.font='700 16px "Barlow Condensed"';c.textAlign='center';c.fillText(String(r.number),0,6);c.restore()
+    }
+    gap-=d
+   }
+  }
+ }
  function name(c,view,width,height,sx,sz,rects,game,text,edge=0,brow=0){
   const p=game.p
   const all=game.reveal&&{includes:()=>true},known=all||p?.places||[],seen=all||p?.sights||[]
+  const detail=clamp((view.zoom-1.25)/1.15,0,1),story=new Set()
+  for(const id in p?.quests?.open)if(quests[id]&&!p.quests.done[id]){
+   const at=readQuest(id,p.quests).page?.at
+   if(at)story.add(at)
+  }
   buoyed(c,view,width,height,sx,sz,text)
   const room=(x,y,w,h=9)=>!rects.some(r=>Math.abs(r.y-y)<h+9+(r.h||0)&&Math.abs(r.x-x)<r.w+w+5)
   for(const t of allCamps){
@@ -246,6 +283,7 @@ export function mapTools(chart){
    const x=sx(t.x),y=sz(t.z)
    if(x<10||x>width-10||y<24||y>height-10)continue
    const fort=t.size===2,mid=t.size===1
+   if(!fort&&game.hunt!==t.id&&!story.has(t.id.replace('road-','')+'.road')&&view.zoom<1.65)continue
    const ink=s?.cleared?'#91cabb':fort?'#ff4f3a':mid?'#ff7853':'#e8944a'
    const label=t.name+' · '+campStrength(t)+(s?.cleared?' · Taken':'')
    c.save();c.translate(x,y);c.scale(grow,grow)
@@ -266,14 +304,26 @@ export function mapTools(chart){
     if(dy!=null){text(label,x,y+dy,ink,font);rects.push({x,y:y+dy,w,outlaw:t})}
    }
   }
+  // An open story at a port stays marked even when the player follows
+  // a different lead. Its house and the pier share the same town badge.
+  for(const o of rects)if(story.size&&o.port&&o.h!==undefined&&[...story].some(at=>at.startsWith(o.port.id+'.')&&!at.endsWith('.road'))){
+   c.save();c.strokeStyle='#ffda84';c.lineWidth=2.5;c.beginPath();c.arc(o.x,o.y-5,o.w+4,0,tau);c.stroke();c.restore()
+  }
   const dense=view.scale*1000
   for(const s of wonders){
+   const active=story.has('site.'+s.id)
+   if(!detail&&!active)continue
    if(s.small){
     if(s.gone||s.trade)continue
     const x=sx(s.x),y=sz(s.z);if(x<10||x>width-10||y<24||y>height-10)continue
     const kind=iconOf(s),been=!!all||visited(p,s),town=kind==='village'
-    // The whole lake at once is a scatter of dots. The pictures come as you close in.
-    if(view.zoom<2.4&&!town){for(const [r,ink] of [[(been?3.4:2.8)*grow+1.3,'#0f1c1d'],[(been?3.4:2.8)*grow,tints[kind]]]){c.fillStyle=ink;c.beginPath();c.arc(x,y,r,0,7);c.fill()};continue}
+    if(detail<1&&!active){
+     c.save();c.globalAlpha=detail
+     for(const [r,ink] of [[(been?3.4:2.8)*grow+1.3,'#0f1c1d'],[(been?3.4:2.8)*grow,tints[kind]]]){
+      c.fillStyle=ink;c.beginPath();c.arc(x,y,r,0,tau);c.fill()
+     }
+     c.restore();continue
+    }
     const r=badge(c,kind,x,y,been,Math.round((view.zoom<4?.9:view.zoom<7?1.1:1.3)*grow*20)/20)
     rects.push({x,y:y+5,w:r,h:r-9,wonder:s})
     const nearHold=s.land?.big&&(game.w.province?.holds||[]).some(h=>(h.x-s.x)**2+(h.z-s.z)**2<400**2)
@@ -287,7 +337,7 @@ export function mapTools(chart){
    if(s.gone)continue
    const x=sx(s.x),y=sz(s.z),met=seen.includes(s.id)
    if(x<10||x>width-10||y<24||y>height-10)continue
-   c.save();c.translate(x,y)
+   c.save();c.globalAlpha=active?1:detail;c.translate(x,y)
    c.fillStyle=met?'#ffd98f':'#15292bee';c.strokeStyle=met?'#1b1108':'#ffd98f';c.lineWidth=1.4;c.beginPath()
    for(let i=0;i<16;i++){const r=(i%2?5:i%4?9.5:15.5)*grow,a=i*pi/8;c.lineTo(r*Math.sin(a),-r*Math.cos(a))}
    c.closePath();c.fill();c.stroke();c.restore();rects.push({x,y:y+5,w:11*grow,h:2,wonder:s})
@@ -297,7 +347,8 @@ export function mapTools(chart){
     if(at)rects.push({x,y:at.y,w,wonder:s})
    }
   }
-  for(const q of caves){
+  shields(c,view,sx,sz,rects,edge,brow)
+  if(view.zoom>1.6)for(const q of caves){
    const x=sx(q.x),y=sz(q.z);if(x<10||x>width-10||y<24||y>height-10)continue
    const kind=q.kind==='Old mine'?'mine':'cave'
    const r=badge(c,kind,x,y,true,Math.round((view.zoom<2.4?.85:view.zoom<5?1.05:1.25)*grow*20)/20)
@@ -421,8 +472,8 @@ export function mapTools(chart){
     ctx.beginPath()
     for(let i=0;i<r.path.length;i+=2)ctx.lineTo(fx(r.path[i]),fz(r.path[i+1]))
     ctx.setLineDash(r.wide<3?[3,4]:[])
-    ctx.strokeStyle='#20150699';ctx.lineWidth=r.wide<3?2:r.wide===3.6?2.4:3.4;ctx.stroke()
-    ctx.strokeStyle=r.wide<3?'#d8c6a4':'#efbf83';ctx.lineWidth=r.wide<3?1:r.wide===3.6?1.05:1.55;ctx.stroke()
+    ctx.strokeStyle='#20150699';ctx.lineWidth=r.wide<3?2:r.number?4.7:r.wide===3.6?2.4:3.4;ctx.stroke()
+    ctx.strokeStyle=r.wide<3?'#d8c6a4':r.number?'#ffdb8e':'#efbf83';ctx.lineWidth=r.wide<3?1:r.number?2.45:r.wide===3.6?1.05:1.55;ctx.stroke()
    }
    ctx.restore()
    margin(ctx,w,h,fx,fz,scale)
@@ -561,7 +612,7 @@ export function mapTools(chart){
   if(bar)stables.push({...town.world(bar.x,bar.z),kind:'inn',name:'The inn'})
   const parked=Object.values(game.w.province?.vehicles||{}).filter(v=>ours(v.owner,game.p)&&v.id!==game.walker?.ride)
   const nudges=[[0,0],[24,-15],[-24,-15],[24,17],[-24,17],[0,-26],[0,26],[32,0],[-32,0]]
-  for(const v of [...parked,...bases,...(scale>.22?stables:[])]){
+  for(const v of [...parked,...(mini||view.zoom>1.65?bases:[]),...(scale>.22?stables:[])]){
    const x0=sx(v.x),y0=sz(v.z),r=mini?4:(v.base?Math.max(9.5,11*grow):11*grow),col=v.owner?teal:gold
    if(x0<edge+r||y0<brow+r||x0>width-r||y0>height-r)continue
    let x=x0,y=y0
@@ -678,7 +729,7 @@ export function mapTools(chart){
    }
   }
   // A place someone has marked in the lake book shows on every chart.
-  const pin=game.p?.waypoint||game.lakePin||game.jobs?.pin?.()
+  const pin=game.p?.waypoint||game.lakePin||game.jobs?.pin?.()||game.quests?.guide?.()?.target
   if(pin&&!game.p?.waypoint){
    const x=sx(pin.x),y=sz(pin.z)
    c.strokeStyle='#241509';c.fillStyle=red;c.lineWidth=1.5
@@ -731,6 +782,7 @@ export function mapTools(chart){
    contact(q,name,live?'enemy':off?null:'hunt',live?.id||r.id)
   }
   for(const site of coves){
+   if(!mini&&view.zoom<1.65&&!site.fort)continue
    const state=game.w.fleet.havens?.[site.id],present=site.berths.filter((_,i)=>!state?.lost?.[i]).length
    const seen=!!game.p.havens?.[site.id],x=sx(site.x),y=sz(site.z)
    const strength=campStrength(site,state)
