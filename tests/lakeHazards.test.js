@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {meetingAction,spawnWaterMeeting,tickWaterMeetings,waterMeetings} from '../server/waterMeetings.js'
 import {inSeason,roomFor} from '../server/lakeHazards.js'
-import {boomArm} from '../shared/lakeHazards.js'
+import {boomArm,crossesNet} from '../shared/lakeHazards.js'
 import {canMeetAction} from '../shared/waterMeetings.js'
 
 function pair(kind='boom'){
@@ -129,6 +129,12 @@ test('The net gives way to reverse, a cut or three seconds sailing on, and Ned c
   assert.equal(owner[0].text.includes('two'),way==='cut')
   assert.equal(b.ship.speed,10)
  }
+})
+test('The bow clears the same lamp as the line swings away',()=>{
+ const m={x0:0,z0:0,t0:0,yaw:0,seed:0},bow={x:15,z:6.7,yaw:0}
+ const h={L:10,B:3}
+ assert.ok(crossesNet(m,bow,h,Math.PI/.54))
+ assert.ok(!crossesNet(m,bow,h,3*Math.PI/.54))
 })
 test('No slowdown for a new ship, a careful approach or a pursued crew',()=>{
  const {w,a,m,live}=pair('net')

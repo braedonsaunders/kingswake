@@ -92,7 +92,7 @@ export function tendNet(world,st,m,t,notify){
  if(m.ttl-(t-m.t0)<5)return
  for(const p of world.active.values()){
   const s=p.ship
-  if(!atRisk(s,p)||!crossesNet(m,s,hulls[s.hull]))continue
+  if(!atRisk(s,p)||!crossesNet(m,s,hulls[s.hull],t))continue
   if(world.w.fleet.enemies.some(e=>e.hp>0&&Math.hypot(e.x-s.x,e.z-s.z)<550))continue
   s.speed*=.74
   change({state:'snag',by:p.id,actAt:t},'Net on the bow! Cut it, back up or let it slip.','creak')
