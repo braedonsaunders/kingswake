@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu'
-import {cameraPosition,positionGeometry,cameraProjectionMatrix,cameraViewMatrix,modelWorldMatrix,screenCoordinate,screenSize,uniform,varying,attribute,varyingProperty,vec2,Fn,vec4,mat3,If,length,step,max,smoothstep,add,mul,sub,dot,fract,abs,mix,normalize,vec3,reflect,saturate,pow,sin,clamp,exp} from 'three/tsl'
+import {cameraPosition,positionGeometry,cameraProjectionMatrix,cameraViewMatrix,modelWorldMatrix,screenCoordinate,screenSize,uniform,varying,attribute,varyingProperty,vec2,Fn,Loop,Break,uniformArray,vec4,mat3,If,length,step,max,smoothstep,add,mul,sub,dot,fract,abs,mix,normalize,vec3,reflect,saturate,pow,sin,clamp,exp} from 'three/tsl'
 import {cloudSun,cloudBand,cloudAt} from './light.js'
 import {projectCloud as cloudPoint} from './cloudShade.js'
 import {inputs,painted} from './webgpu/water.js'
@@ -14,6 +14,10 @@ import {skyLight} from './webgpu/waterSky.js'
 function pondMaterial(u,quality){
  const detailed=quality!=='low'
  const {time,energy,wind,pattern,driftUV,ripples,turbulence,clouds,gold,storm,day,lightDir,radiance,visibility,air}=inputs(u,'time energy wind pattern driftUV ripples turbulence clouds gold storm day lightDir radiance visibility air')
+ // Shingle is placed with the ground cover. Only the nearest few
+ // stones can show a standing wave or split the stream.
+ if(detailed)u.riffles={value:Array.from({length:8},()=>new T.Vector4(0,0,0,0))}
+ const stones=detailed&&uniformArray(u.riffles.value)
  const brookReach=uniform(quality==='low'?480:quality==='high'?1050:760)
  const {whitewater,suds}=frothAt(u),foot=obstacles(u)
  const {vault,weatherAt,densityFloor,cloudShade,cloudLight}=skyLight(u)
@@ -46,7 +50,23 @@ function pondMaterial(u,quality){
   const race=foot(p).toVar(),torn=whitewater(p).toVar()
   const steep=max(run.z,torn.mul(.082)).toVar(),quick=length(run.xy).toVar()
   const speed=run.xy.mul(steep.mul(19).add(.64).min(3.7)).add(race.xy.mul(3)).toVar()
-  const breakage=smoothstep(.009,.087,steep).toVar()
+  const creek=brook.mul(smoothstep(.08,.52,quick)).toVar()
+  const crest=vec2(0).toVar()
+  if(detailed)If(creek.greaterThan(.1).and(range.lessThan(12)),()=>{
+   const across=vec2(run.y.negate(),run.x)
+   Loop(8,({i})=>{
+    const rock=stones.element(i).toVar()
+    If(rock.w.lessThanEqual(0),()=>{Break()})
+    const v=p.sub(rock.xy.sub(cameraPosition.xz)).div(rock.w)
+    const along=dot(v,run.xy),side=dot(v,across)
+    const distance=length(vec2(along.mul(.6),side)).sub(.62)
+    const curl=smoothstep(.02,.52,distance.abs()).oneMinus()
+    crest.x.assign(max(crest.x,curl))
+    crest.y.assign(max(crest.y,smoothstep(.1,.69,side.abs().sub(along.mul(.29)).abs()).oneMinus().mul(smoothstep(0,.72,along),smoothstep(1,3.3,along).oneMinus())))
+   })
+   crest.mulAssign(smoothstep(6.7,10,range).oneMinus())
+  })
+  const breakage=smoothstep(.009,.087,steep).mul(mix(1,.17,creek)).max(crest.x.mul(.71).add(crest.y.mul(.4))).toVar()
   const fine=vec4(0).toVar()
   const lod=p.fwidth().length().mul(96).max(1).log2().toVar()
   If(quick.greaterThan(.01).and(range.lessThan(150)).or(breakage.greaterThan(0)).or(race.w.greaterThan(0)),()=>{
@@ -54,6 +74,8 @@ function pondMaterial(u,quality){
    fine.assign(advect(turbulence,uv,speed,time,.5,lod))
    slope.addAssign(fine.rg.sub(.5).mul(breakage.mul(.61).add(.23,race.w.mul(.78))).add(race.xy).mul(fade))
   })
+  // Keep the glints moving downstream even in a sheltered cut.
+  slope.addAssign(run.xy.mul(fine.b.sub(.5),creek,.096))
   const n=normalize(vec3(slope.x,1,slope.y)).toVar(),way=reflect(eye.negate(),n).toVar()
   way.y.assign(abs(way.y).add(.004))
   const facing=saturate(dot(eye,n)).toVar(),fresnel=add(.02,mul(.98,pow(facing.oneMinus(),5))).toVar()
@@ -81,7 +103,9 @@ function pondMaterial(u,quality){
   const body=mix(vec3(.027,.0185,.0078),vec3(.0052,.0205,.0245),smoothstep(160,1500,wide)).toVar()
   body.mulAssign(mix(vec3(.084,.183,.291),vec3(1),day).mul(add(.5,mul(.6,sun))))
   const far=max(smoothstep(34,190,range),smoothstep(30,120,relative.y.negate()).mul(.92)).toVar()
-  const alpha=mix(clamp(fresnel.mul(1.02).add(.16,brook.mul(.15)),0,1),1,far).toVar()
+  const clear=creek.mul(far.oneMinus())
+  fresnel.assign(mix(fresnel,fresnel.mul(.7).add(.082),clear))
+  const alpha=mix(clamp(fresnel.mul(1.02).add(.16,brook.mul(.15),clear.mul(-.19)),0,1),1,far).toVar()
   const colour=mirror.mul(vec3(.93,.96,1)).mul(fresnel).add(body.mul(max(0,alpha.sub(fresnel)))).div(alpha).toVar()
   const gloss=saturate(dot(n,normalize(eye.add(lightDir)))).toVar(),blur=smoothstep(12,160,range).toVar()
   sun.mulAssign(cloudBand.z)
@@ -91,9 +115,10 @@ function pondMaterial(u,quality){
    // the two faster streams curling round either side of a pier.
    const phase=fract(time.mul(.5)),other=fract(phase.add(.5))
    const strands=smoothstep(.25,.71,fine.g.mul(.65).add(fine.b.mul(.35)))
-   const amount=strands.mul(.73).add(patches.r.mul(.38)).mul(breakage).add(race.w.mul(.84))
+   const amount=strands.mul(.73).add(patches.r.mul(.38)).mul(breakage).add(race.w.mul(.84),crest.x.mul(.14),crest.y.mul(.17))
    const lace=t=>suds(uv.sub(speed.mul(t,2)).add(fine.rg.mul(.22)).mul(5),vec2(0),amount)
    const foam=mix(lace(phase),lace(other),abs(phase.mul(2).sub(1))).mul(add(.44,mul(.71,fine.r)),smoothstep(150,550,range).mul(.5).oneMinus()).saturate().toVar()
+   foam.mulAssign(mix(1,.54,creek))
    const white=vec3(.45,.51,.5).mul(day.mul(.87).add(.13),n.y.mul(.73).add(.27)).add(radiance.mul(sun,.12))
    colour.assign(mix(colour,white,foam))
    alpha.assign(max(alpha,foam))
