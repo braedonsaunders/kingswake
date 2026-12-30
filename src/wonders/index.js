@@ -1,3 +1,4 @@
+import {liftDeck} from './motion.js'
 import {instruments} from './instruments.js'
 import {survey,cliff} from './survey.js'
 import {raft,sleeper} from './flotilla.js'
@@ -118,6 +119,7 @@ export function wonderLife(kit,life){
  return {
   dispose(){glass?.dispose();kit.close?.();life.dispose?.()},
   update(env){
+   if(s.drift&&g.seaWave)liftDeck(kit,env.dt)
    life.update(env);kit.turn?.(env);glass?.update(env);spar?.(env);cove?.(env);tools?.update()
    for(let i=echo.length-1;i>=0;i--)if(echo[i].t<=g.clock){
     const {at}=echo.splice(i,1)[0]
@@ -216,7 +218,7 @@ function channelMark(kit){
    spar.position.z=n*(x-here.x)+c*(z-here.z)
    spar.visible=!!here.towed
   }
-  spar.position.y=-s.y+.09*Math.sin(t*1.3)
+  spar.position.y=-s.y-kit.root.position.y+.09*Math.sin(t*1.3)
   spar.rotation.z=.052*Math.sin(t*1.7)
  }
 }
