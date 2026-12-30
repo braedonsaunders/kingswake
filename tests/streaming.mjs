@@ -2,7 +2,7 @@
 // PLAYWRIGHT_SKIP_BROWSER_GC=1 node tests/streaming.mjs
 // Optional QUALITY=low|balanced|high, SHOTS=1, MAX_P95_MS=4, MAX_UPDATE_MS=12.
 // Fixed-step travel. Time the normal province update on *every* step. Measure
-// actual WebGL submission separately on a subset, draining outside both timers.
+// actual WebGPU submission separately on a subset, draining outside both timers.
 import assert from 'node:assert/strict'
 import {homedir} from 'node:os'
 import {chromium} from 'playwright'
@@ -23,8 +23,8 @@ const probes={
   'road.update':'battle.update(dt,camera)',
   'outposts.update':'outposts.update(g,camera)',
   'highSeas':'sea.update(dt,camera,g,helm)',
-  'coast.refresh':'coast(camera.position.x,camera.position.z)',
-  woodland:'forests(dt,camera,g,helm)',
+  'coast.refresh':'coast(camera.position.x,camera.position.z,false,camera.position.y,g.p?.tool===\'shovel\'||g.p?.tool===\'drill\')',
+  woodland:'forests(dt,camera,g,helm,sea.uniforms)',
   ports:'towns(dt,camera,g,helm)',
   moorings:/(?<!function )moorings\(dt,helm\)/g
  },
@@ -33,24 +33,22 @@ const probes={
   'woodland.ridge':/ridge\.fill\([^\n)]+\)/g,
   'woodland.brush':/brush\.fill\([^\n)]+\)/g,
   'woodland.ground':/ground\.fill\([^\n)]+\)/g,
-  'woodland.near':'near.update(camera,g,stands,excluded,revision)',
-  'woodland.scatter':'scatter(x,z,ground,excluded,revision)'
+  'woodland.near':'near.update(camera,g,stands,excluded,revision,brush,ground)',
+  'woodland.scatter':'scatter(x,z,ground,bare,revision)'
  },
  highseas:{
-  'highSeas.waveTrain':'field.update(dt,camera,t,helm,energy)',
+  'highSeas.waveTrain':'field.update(dt,camera,t,helm,energy,g.w?.time??t)',
   'highSeas.harbour':'landing(camera)',
   'highSeas.sternWake':/trail\(t,camera,helm,[^\n]+\)/g
  },
  ports:{
   'ports.bake':'w.job.next()',
-  'ports.actor':'actor(site,people.length,palette,dress)',
+  'ports.actor':/actor\(site,(?:people\.length|i),palette(?:,next)?\)/g,
   'ports.lettering':'lettering(site)'
  },
- coast:{'coast.shoreTile':/(?<!function )shoreTile\(chart,mat,x,z,size,n,net\)/g},
+ coast:{'coast.shoreTile':/(?:tile\.)?job\(budget\)/g},
  combat:{
-  'road.makeCamp':/(?<!function )makeCamp\(scene,game,[^,()]+,soft\)/g,
-  'road.clothNormals':'cloth.computeVertexNormals()',
-  'road.stage':'job.next()'
+  'road.makeCamp':'makeCamp(scene,game,site)'
  }
 }
 function instrument(file,src){
@@ -69,8 +67,10 @@ function instrument(file,src){
   }
  }
  if(file==='province'){
-  patch('compose(scene,g.renderScale)','')
-  patch('return {scene,camera,render,','return {forests,present:()=>compose(scene,g.renderScale),scene,camera,render,')
+  patch("g.safe('compose',()=>compose(", "present=()=>compose(")
+  patch('g.hold?.(dt,camera,sea.uniforms):null))','g.hold?.(dt,camera,sea.uniforms):null)')
+  patch('const compose=','let present;const compose=')
+  patch('return {scene,camera,render,','return {forests,present:()=>present(),scene,camera,render,')
  }
  return src
 }
@@ -105,7 +105,7 @@ function report(frames){
  }
  console.log('Main-thread update CPU ms and elapsed wall maximum')
  console.table(phases)
- console.log('Sampled WebGL submission CPU ms and draw calls')
+ console.log('Sampled WebGPU submission CPU ms and draw calls')
  console.table(render)
  console.log('Inclusive subsystem CPU ms per step (inner peaks below 0.30 ms omitted)')
  console.table(costs)
@@ -134,7 +134,7 @@ try{
    await r.fulfill({response:res,body:instrument(file,await res.text())})
   }catch(e){console.error(e.message);errors.push(e.message);await r.abort()}
  })
- await page.goto('http://127.0.0.1:4181/')
+ await page.goto(process.env.URL||'http://127.0.0.1:4181/')
  // Chrome's thread timestamps count CPU used on the renderer main thread.
  // performance.now() alone charges unrelated preemption to arbitrary functions.
  const cdp=await page.context().newCDPSession(page)
@@ -156,11 +156,12 @@ try{
   const {reserved}=await import('/shared/grove.js')
   const d=district(chart,port),camp=marches.find(c=>c.port.id===port.id)
   const ship=vessel(1,port),p={id:1,ship,tool:'axe',stamina:100}
-  const g={p,players:[p],options:{fov:69,quality},mode:'play',clock:80,
-   w:{time:80,province:{builds:[],logs:{},felled:{},damage:{},enemies:[]}}}
+  const {stageWorld}=await import('/tests/studio.mjs')
+  const g=stageWorld({p,players:[p],options:{fov:69,quality},mode:'play',clock:80,
+   w:{time:80,province:{builds:[],logs:{},felled:{},damage:{},enemies:[]}}})
   document.querySelector('#front').hidden=true
   document.body.style.margin='0'
-  const {renderer,mount}=viewport(g)
+  const {renderer,mount}=g.view=await viewport(g)
   mount()
   let recording=false
   window.measure=(key,fn)=>{
@@ -170,22 +171,9 @@ try{
    performance.mark('kw/')
    return value
   }
-  const env=await province(renderer,chart,g),{camera}=env
+  const env=await province(renderer,chart,g,{send(){}}),{camera}=env
   const boat=model(ship),h=specs(ship)
-  const gl=renderer.getContext()
-  async function drain(){
-   const fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
-   gl.flush()
-   const start=performance.now()
-   try{
-    while(true){
-     await new Promise(resolve=>setTimeout(resolve,0))
-     const status=gl.clientWaitSync(fence,0,0)
-     if(status===gl.WAIT_FAILED||performance.now()-start>6000)throw Error('WebGL fence failed')
-     if(status!==gl.TIMEOUT_EXPIRED)return
-    }
-   }finally{gl.deleteSync(fence)}
-  }
+  const drain=()=>Promise.race([renderer.backend.device.queue.onSubmittedWorkDone(),new Promise((_,reject)=>setTimeout(()=>reject(Error('WebGPU fence failed')),6000))])
   const dt=1/30,walk=8.1*dt
   const {sin,cos,hypot}=Math
   const q=g.walker=p.travel={...d.world(43,-268),steps:0,pitch:-.08,yaw:d.yaw-Math.PI}
@@ -196,6 +184,7 @@ try{
    warm++
    g.clock+=dt;g.w.time+=dt
    env.onFoot(dt,q)
+   if(warm%8===0)await new Promise(requestAnimationFrame)
    if(warm>=64&&!env.coast.stats().pending&&!env.forests.stats().pending)break
   }
   if(warm===500)throw Error('Streaming queues did not settle')
@@ -235,7 +224,7 @@ try{
    if(step%stride===1){
     const shadow=renderer.shadowMap.enabled&&renderer.shadowMap.needsUpdate
     window.measure('submit',env.present)
-    const {calls,triangles}=renderer.info.render
+    const {drawCalls:calls,triangles}=renderer.info.render
     if(!calls||!triangles)throw Error('Empty render')
     Object.assign(row,{shadow,calls,triangles})
     await drain()
