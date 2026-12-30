@@ -1,6 +1,7 @@
 import {sides,tau,brass,iron} from '../portsMason.js'
 import {makeFolk} from '../folk.js'
 import {available} from '../../shared/wonders.js'
+import {WALTZ_SPAN,waltzRise} from './motion.js'
 
 const {sin,cos,PI}=Math
 function pine(b,h,far){
@@ -63,18 +64,19 @@ export function ballroom(m,far,kit){
   const [u,y,v]=m.point(x*1.08,3.28,z*1.08)
   kit.lights.push({wonder:true,x:u,y,z:v,power:65,on})
  }
- const folk=makeFolk(kit,['maid','sailor','goodwife','clerk','maid'].map((as,i)=>({
-  id:'waltz-'+i,as,fixed:true,x:m.x,y:m.y+.38,z:m.z,pose:'dance',when:on
+ const folk=makeFolk(kit,['sailor','maid','clerk','goodwife','sailor','maid'].map((as,i)=>({
+  id:'waltz-'+i,as,fixed:true,x:m.x,y:m.y+.38,z:m.z,pose:'waltz',role:i%2,when:on
  })))
  for(const q of folk.all)q.group.shotId=false
  kit.turn=env=>{
-  const t=env.g.w.time
+  const t=env.g.w.time,h=WALTZ_SPAN/2,lift=.055*waltzRise(t)
   group.visible=!!on(env.g)
   for(const [i,{o,group}] of folk.all.entries()){
-   const a=t*.41+(i>>1)*tau/3,v=a+t*1.14+PI*(i%2)
-   o.a=v+PI
-   o.x=m.x+sin(a)*3.72+sin(v)*.75
-   o.z=m.z+cos(a)*3.72+cos(v)*.75
+   const a=t*.34+PI/3+(i>>1)*tau/3,v=a+t*.88+PI*(i%2)
+   o.a=v+PI;o.role=i%2;o.time=t
+   o.x=m.x+sin(a)*3.75+sin(v)*h
+   o.z=m.z+cos(a)*3.75+cos(v)*h
+   o.y=m.y+.38+lift
    group.position.set(o.x,o.y,o.z)
   }
   folk.update(env)

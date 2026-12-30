@@ -18,6 +18,8 @@ export function makeAnnouncer(g){
  const el=document.createElement('div')
  el.id='landfall';el.setAttribute('role','status')
  document.body.append(el)
+ const syncAside=()=>{if(el.classList.contains('aside')&&el.classList.contains('on')&&!el.hidden&&el.offsetHeight>0)document.body.style.setProperty('--aside-h',(el.offsetHeight+16)+'px')}
+ if(typeof ResizeObserver!=='undefined')new ResizeObserver(syncAside).observe(el)
  const queue=[],seen=new Map(),named=new Map()
  const plain=t=>t.toLowerCase().replace(/^the /,'').replace(/[^a-z]/g,'')
  let until=0,here,since=0,rested=0
@@ -40,6 +42,7 @@ export function makeAnnouncer(g){
   el.className=(helm?'helm ':o.big?'big ':o.aside?'aside ':'')+'on'
   document.body.classList.toggle('titled',!o.aside&&!helm)
   el.innerHTML=(o.kind?`<small>${o.kind}</small>`:'')+`<h2>${o.title}</h2><i></i>`+(o.line?`<p>${o.line}</p>`:'')+(o.note?`<b>${words(o.note)}</b>`:'')
+  syncAside()
   until=performance.now()+o.time*1000
  }
  // A place already on the chart is only named again after a long absence.
@@ -141,9 +144,15 @@ export function makeAnnouncer(g){
    if(shown?.kind===kinds.bay){until=0;shown=null;el.classList.remove('on');document.body.classList.remove('titled')}
   }
   const at=g.walker||g.p?.ship,combating=!!(g.fight||g.feedback&&(g.feedback.kind==='hurt'||g.feedback.kind==='crack')&&g.clock-g.feedback.time<4||at&&g.w?.province?.enemies?.some(e=>e.hp>0&&!e.calm&&e.target===g.p?.id&&Math.hypot(e.x-at.x,e.z-at.z)<48))
-  const busy=g.angling?.active||combating||g.aim||Object.values(g.w?.province?.tracks||{}).some(e=>e.warn&&e.target===g.p?.id)||g.halls?.free||g.wounds?.on||g.mode==='nav'&&(g.helm?.combat||g.p?.race||g.p?.ship?.lost),pressing=busy&&queue.findIndex(o=>o.urgent)
+  const dancing=g.p?.doing?.k==='dance'
+  const busy=dancing||g.angling?.active||combating||g.aim||Object.values(g.w?.province?.tracks||{}).some(e=>e.warn&&e.target===g.p?.id)||g.halls?.free||g.wounds?.on||g.mode==='nav'&&(g.helm?.combat||g.p?.race||g.p?.ship?.lost),pressing=busy&&queue.findIndex(o=>o.urgent)
   if(pressing>0)queue.unshift(...queue.splice(pressing,1))
-  if(busy&&!(shown?.urgent)&&!(pressing>=0)){if(el.classList.contains('on')){el.classList.remove('on');document.body.classList.remove('titled');until=performance.now()+900}shown=null;return}
+  if(busy&&!(shown?.urgent)&&!(pressing>=0)){
+   // Hold back non-urgent title cards while dancing so they never cover the partner's face.
+   if(dancing&&shown&&!shown.urgent&&until-performance.now()>1200)queue.unshift(shown)
+   if(el.classList.contains('on')){el.classList.remove('on');document.body.classList.remove('titled');until=performance.now()+900}
+   shown=null;return
+  }
   visit()
   // Not over a page somebody is reading, and not over a dog with a hand on its head.
   const quiet=g.dogs?.state()?.petting||g.mode==='nav'&&document.getElementById('navy')?.className===''||g.opening?.quiet||g.first?.hush||g.sound?.talking||g.mode==='dialog'||g.mode==='nav'&&(g.desk||g.charted?.())||g.mode==='loading'||g.mode==='menu'||g.mode==='survey'||g.clean||document.body.classList.contains('asleep')

@@ -1,13 +1,13 @@
-#company{position:fixed;left:3%;bottom:352px;width:min(420px,34vw);z-index:7;pointer-events:none;font:500 16px/1.35 var(--small);color:#f4efe0;text-shadow:0 1px 3px #000,0 0 8px #000b}
+#company{position:fixed;left:3%;bottom:calc(var(--party-base,212px) + var(--party,0px) + 14px);width:min(420px,34vw);z-index:7;pointer-events:none;font:500 16px/1.35 var(--small);color:#f4efe0;text-shadow:0 1px 3px #000,0 0 8px #000b}
 #company[hidden]{display:none}
-#company .lines{display:flex;flex-direction:column;justify-content:flex-end;max-height:168px;overflow:hidden}
+#company .lines{display:flex;flex-direction:column;justify-content:flex-end;max-height:clamp(64px,calc(100vh - var(--party-base,212px) - var(--party,0px) - 170px),168px);overflow:hidden}
 #company .lines p{margin:0;padding:2px 0;overflow-wrap:anywhere;transition:opacity .8s}
 #company .lines p.old{display:none}
 #company b{font:600 16px var(--title);color:#a9ecd9;letter-spacing:.03em;margin-right:2px}
 #company .mine b{color:#f1d9a0}
 #company .deed{font-size:14px;opacity:.85}
 #company.open{pointer-events:auto}
-#company.open .lines{display:block;max-height:216px;overflow-y:auto;background:#071417d9;padding:8px 12px;border-radius:4px 4px 0 0}
+#company.open .lines{display:block;max-height:clamp(96px,calc(100vh - var(--party-base,212px) - var(--party,0px) - 200px),216px);overflow-y:auto;background:#071417d9;padding:8px 12px;border-radius:4px 4px 0 0}
 #company.open .lines:empty{display:none}
 #company.open .lines p.old{display:block}
 #company form{background:#071417f2;padding:9px 12px 8px;border-top:1px solid #a9ecd955;border-radius:0 0 4px 4px}

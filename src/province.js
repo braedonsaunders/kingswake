@@ -219,7 +219,8 @@ export async function province(renderer,chart,g,api){
    const deck=p.travel.deck,aboard=!p.doing?.track&&skiffs.seatOf(p)
    // Sample the walk in deck coordinates before the ship adds this
    // frame's roll and heave. Nobody marches to keep up with the hull.
-   let q=aboard||moving(p,g.w.time)
+   const trackAt=!aboard&&moving(p,g.w.time)
+   let q=aboard||trackAt
    const spot=deck&&(crew.get(p.id)?.spot||{})
    if(!q&&deck){
     const step=tread(spot,deck,g.w,3,deck.lift),on=g.steam.stand(deck,step.x,step.y+step.lift,step.z)
@@ -233,7 +234,7 @@ export async function province(renderer,chart,g,api){
     scene.add(other.group);crew.set(p.id,other)
    }
    const other=crew.get(p.id)
-   const way=deck||aboard?null:tread(other,q,g.w,3,p.jump)
+   const way=deck||aboard||trackAt?null:tread(other,q,g.w,3,p.jump)
    other.spot=spot
    const path=way||spot?.tread
    other.pace=(other.pace||0)+(Math.min(1,(path?.v||0)*.19)-(other.pace||0))*(1-Math.exp(-9*dt))
@@ -249,8 +250,9 @@ export async function province(renderer,chart,g,api){
    }
    if(aboard)other.group.quaternion.copy(aboard.q);else other.group.rotation.set(0,-(way?.yaw??q.yaw),0)
    other.aboard=aboard
-   other.group.visible=!p.resting&&(g.mode==='survey'||!g.walker||Math.abs(q.y-g.walker.y)>1.75||
-    Math.hypot(g.walker.x-other.group.position.x,g.walker.z-other.group.position.z)>.51)
+   const meAt=g.p.doing?.track?moving(g.p,g.w.time)||g.walker:g.walker
+   other.group.visible=!p.resting&&(g.mode==='survey'||!meAt||Math.abs(q.y-meAt.y)>1.75||
+    Math.hypot(meAt.x-other.group.position.x,meAt.z-other.group.position.z)>.51)
    const swing=g.swings?.[p.id]!=null?Math.max(0,1-(g.clock-g.swings[p.id])*2):0
    other.time=g.w.time
    const busy=p.doing||p.down||p.lifting||aboard
@@ -489,7 +491,7 @@ export async function province(renderer,chart,g,api){
    inside=indoors(camera.position)
   }
   if(landing)yield
-  g.safe('self',()=>self.update(helm.rower??(helm.ashore&&g.walker?.row&&!g.p.doing?.track?skiffs.seatOf({travel:g.walker}):self.seated()?self.sit(camera):self.strumming()?self.stand(camera):null)))
+  g.safe('self',()=>self.update(helm.rower??(helm.ashore&&g.walker?.row&&!g.p.doing?.track?skiffs.seatOf({travel:g.walker}):self.dancing()?self.dance():self.seated()?self.sit(camera):self.strumming()?self.stand(camera):null)))
   // A moving hull can travel many shadow texels in a single frame.
   // Keep the deck and water in sync with the current rig and hull pose.
   shadowGap++

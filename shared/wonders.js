@@ -255,7 +255,7 @@ function landmark(s,pr,built){
   s.tall=22
   floor(0,0,12,12,.38)
   for(const x of [-1,1])for(const z of [-1,1])post(x*5.65,z*5.65,.54,17)
-  act('dance','dance','Take the last dance',[0,0,.38],{hours:[20,5],clear:true,lines:['A hand in the small of your back.','They have kept your place.']})
+  act('dance','dance','Take the last dance',[0,0,.38],{hours:[20,5],clear:true,reach:5.2,lines:['A hand in the small of your back.','They have kept your place.'],pair:{wait:10,reach:9.5,leave:6.8,resident:'beatrice',residentName:'Beatrice Cowl',verb:'Dance with',solo:'Dance with Beatrice Cowl',secs:24}})
   break
  case 'drowned-roof':
   s.tall=15

@@ -2,6 +2,7 @@ import {Group,Matrix4,Quaternion,Vector3} from 'three'
 import {dressed,same,eldest} from './dress.js'
 import {cutSleeve,sleeveOf,upperSleeve} from './ownSleeves.js'
 import {posture} from './posture.js'
+import {moving} from './wonders/motion.js'
 // In the boat the eye can get within a hand's breadth of the sleeve.
 // Take in the lining beneath the close cloth on this skeleton alone. Moving
 // the joint itself would also flatten the fist and pull it off the handle.
@@ -44,12 +45,12 @@ export function makeOwnBody(scene,g){
   const first=eldest(g.players,p);if(me&&!same(me,p,first))drop()
   if(!me){me=dressed(p,first);me.lengthen(2.05);me.group.traverse(o=>{if(o.isMesh)o.frustumCulled=false});me.group.userData.caveKeep=true;scene.add(me.group)}
   me.group.visible=true;me.group.position.set(seat.x,seat.y,seat.z);me.group.quaternion.copy(seat.q)
-  me.aboard=seat.strum||seat.sit?null:seat;me.time=g.w.time;me.update(g.clock,0,0,false,p,g.w.time)
+  me.aboard=seat.strum||seat.sit||seat.dance?null:seat;me.time=g.w.time;me.update(g.clock,0,0,false,p,g.w.time)
   // Hung from the eye by the neck, and then the arms again, because the oars
   // have stayed where they were.
-  const pose=()=>posture(me,{...p,doing:seat.sit||null,lifting:0,justice:null,tuneEnd:seat.strum?p.tuneEnd:0,sign:null},g.clock,g.walker,g.thief)
-  pose();me.group.updateMatrixWorld(true);me.bones.head.getWorldPosition(neck);want.copy(seat.neck)
-  me.group.position.add(want.sub(neck));pose()
+  const pose=()=>posture(me,{...p,doing:seat.dance?p.doing:seat.sit||null,lifting:0,justice:null,tuneEnd:seat.strum?p.tuneEnd:0,sign:null},g.clock,g.walker,g.thief)
+  pose()
+  if(seat.neck){me.group.updateMatrixWorld(true);me.bones.head.getWorldPosition(neck);want.copy(seat.neck);me.group.position.add(want.sub(neck));pose()}
   fit(me,p)
   // Somebody with a rod in their hands is drawn holding it, on the stage in front.
   const fishing=!!g.angling?.active;for(const s of [-1,1])me.bones['arm'+s].scale.setScalar(fishing?.001:1)
@@ -64,5 +65,8 @@ export function makeOwnBody(scene,g){
  // On a bench: one's own knees, and one's hands on them.
  const seated=()=>{const s=g.odd?.seat;return !!s&&s.k>.7&&g.mode==='play'&&!g.clean&&!!g.walker}
  const sit=eye=>{const s=g.odd.seat,n=Math.sin(s.yaw),c=Math.cos(s.yaw),e=eye.position;return {sit:{k:'sit',y:s.top??s.y+.42,table:s.table},x:s.x,y:g.walker.y,z:s.z,yaw:s.yaw,q:turn.setFromAxisAngle(up,-s.yaw),neck:{x:e.x-n*.17,y:e.y-.045,z:e.z+c*.17}}}
- return {update,strumming,stand,seated,sit,get body(){return me}}
+ // On the ballroom floor: one's own joined arm and hand meeting the partner's.
+ const dancing=()=>{const d=g.p?.doing;return !!d&&d.k==='dance'&&(d.track?.pair!=null||!!d.track?.solo)&&g.mode==='play'&&!g.clean&&!g.p.down}
+ const dance=()=>{const at=moving(g.p,g.w.time);if(!at||at.k<.15)return null;return {dance:true,x:at.x,y:at.y,z:at.z,yaw:at.yaw,q:turn.setFromAxisAngle(up,-at.yaw)}}
+ return {update,strumming,stand,seated,sit,dancing,dance,get body(){return me}}
 }

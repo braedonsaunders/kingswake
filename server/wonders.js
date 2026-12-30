@@ -1,4 +1,5 @@
 import {signAction} from './company.js'
+import {pairAction} from './pair.js'
 import {pay} from './goods.js'
 import {isNight} from '../shared/talk.js'
 import {weatherAt} from '../shared/skies.js'
@@ -84,6 +85,7 @@ function seat(world,s,m){
 export function doWonder(world,p,s,m,{say,fail,tell,a={}}){
  const d=m.doing,{w}=world,q=p.travel,key=s.id+'.'+m.id
  if(p.flight||p.soar||p.doing||q.cart||q.deck||q.aboard)return
+ if(d.pair)return q.ride?fail('Dismount first.'):pairAction(world,p,s,m,{say,fail,tell})
  const course=d.to&&['tow','row','race'].includes(d.do)
  const secs={ride:13.6,slide:4.65,dance:9.3}[d.do]
  if((secs||d.do==='sit'||d.do==='climb'||d.to&&!course)&&(q.swim||q.row))return fail('Set foot on shore first.')
