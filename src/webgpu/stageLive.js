@@ -2,23 +2,37 @@ import {streams} from './stageStreams.js'
 import * as T from 'three/webgpu'
 import {Fn,attribute,float,fract,instanceIndex,positionPrevious,screenCoordinate,storage,transformNormal,uint,varyingProperty,vec2,vec4} from 'three/tsl'
 
+function transforms(buffers){
+ const pose=storage(buffers.pose,'mat4').toReadOnly(),list=storage(buffers.list,'uint').toReadOnly()
+ const spans=storage(buffers.spans,'uvec4').toReadOnly()
+ return ()=>{
+  const d=attribute('stageDraw','uint'),start=spans.element(d.mul(uint(2)).add(uint(1))).w
+  const entry=list.element(start.add(instanceIndex)).toVar(),id=entry.bitAnd(uint(0xffffff))
+  return {entry,id,matrix:pose.element(id).toVar()}
+ }
+}
+
+// Every solid wall, stone and board in a stage uses the same transforms.
+// Their shadow needs no dye, surface normal or material-specific fields.
+function silhouette(buffers){
+ const instance=transforms(buffers)
+ return {key:'stage solid',layout:buffers.pose.id,place:({position})=>Fn(()=>instance().matrix.mul(vec4(position,1)).xyz)()}
+}
+
 // Wrap the vertex part of the game's material, not the lighting model. The
 // shadow caster calls place and cut on this same object. Leave firstInstance
 // at zero, so adapters without indirect-first-instance follow the same path.
-function dressed(source,buffers,leaves,fadeLevel){
+function dressed(source,buffers,leaves,fadeLevel,solid){
  const kw=source.kw||{},m=source.clone()
  m.color=source.color
  if(source.emissive)m.emissive=source.emissive
  m.defines=source.defines
- const pose=storage(buffers.pose,'mat4').toReadOnly(),list=storage(buffers.list,'uint').toReadOnly()
- const spans=storage(buffers.spans,'uvec4').toReadOnly(),fields=storage(buffers.fields,'vec4').toReadOnly()
+ const instance=transforms(buffers),fields=storage(buffers.fields,'vec4').toReadOnly()
  const dye=varyingProperty('vec3'),fade=varyingProperty('float')
  if(fadeLevel)m.alphaTest=source.alphaTest||.000001
  m.kw={...kw,key:'stage '+(kw.key||'plain'),
   place:({position,normal})=>Fn(builder=>{
-   const d=attribute('stageDraw','uint'),start=spans.element(d.mul(uint(2)).add(uint(1))).w
-   const entry=list.element(start.add(instanceIndex)).toVar(),id=entry.bitAnd(uint(0xffffff))
-   const matrix=pose.element(id).toVar()
+   const {entry,id,matrix}=instance()
    const lane=i=>fields.element(id.mul(uint(5)).add(uint(i)))
    const instanceColour=lane(leaves?1:0).xyz
    dye.assign(instanceColour)
@@ -41,6 +55,7 @@ function dressed(source,buffers,leaves,fadeLevel){
  }
  // With no custom hook, the only captured resources are the shared
  // stage buffers. Three still keys the geometry, maps and material flags.
+ if(!kw.place&&!m.alphaTest)m.kw.silhouette=solid
  if(!source.kw)m.kw.stageLayout='stage/'+buffers.pose.id+'/'+Number(!!leaves)+'/'+Number(!!fadeLevel)
  return m
 }
@@ -48,7 +63,7 @@ function dressed(source,buffers,leaves,fadeLevel){
 // A recorded bundle per view keeps JS from encoding empty indirect draws
 // each frame. Only changes in the set of parts need new commands.
 export function liveBatches(scene,store,buffers,args,batches,backend){
- const group=new T.BundleGroup()
+ const group=new T.BundleGroup(),solid=silhouette(buffers)
  group.static=false
  group.name='Opaque stage'
  scene.add(group)
@@ -72,7 +87,7 @@ export function liveBatches(scene,store,buffers,args,batches,backend){
  function create(key,source,part){
   const {material}=source,{fade,p:{leaves}}=part
   const data=streams(device,backend,part)
-  const mesh=new T.Mesh(data.geometry,dressed(material,buffers,leaves,fade))
+  const mesh=new T.Mesh(data.geometry,dressed(material,buffers,leaves,fade,solid))
   mesh.isStageBatch=true
   mesh.visible=!!renderer.late?.all
   mesh.name=material.name
@@ -175,7 +190,7 @@ export function liveBatches(scene,store,buffers,args,batches,backend){
     m.map=map
    }else{
     m.dispose()
-    b.mesh.material=dressed(b.material,buffers,b.leaves,b.fade)
+    b.mesh.material=dressed(b.material,buffers,b.leaves,b.fade,solid)
    }
    b.version=b.material.version
    group.needsUpdate=true
