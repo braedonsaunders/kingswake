@@ -29,6 +29,9 @@ export function tickConditions(game,p,sec,clock){
   const n=p.ills[k],hurt=ill.hurt(n)*sec
   const hp=p.hp
   if(hp>ill.floor)p.hp=two(max(ill.floor,hp-hurt))
+  // An old wound is not a new attack on a pair. Keep any hit already
+  // taken this tick visible to the partner check.
+  if(p._pairHp!=null&&hp>=p._pairHp&&p.hp<hp)p._pairHp=p.hp
   if(p.hp<hp)game.emit?.({type:'exchange',only:p.id,kind:k,n:two(hp-p.hp),fatal:p.hp<=0})
   const left=two(n-ill.fades*sec);if(left>0)p.ills[k]=left;else{delete p.ills[k];game.msg(ill.over,'page',p.id)}
  }

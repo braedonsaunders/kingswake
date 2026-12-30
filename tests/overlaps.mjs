@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import {voyage,known,pulse,wait} from './harness.mjs'
 const at={x:-15192,z:1912}
+const limit=setTimeout(()=>process.emit('SIGALRM'),160000).unref()
 let lake
 const v=await voyage('overlaps',({world,p,w})=>{
  lake=world
@@ -17,13 +18,25 @@ const snap=(p,n)=>p.screenshot({path:v.out+'/'+n+'.jpg',type:'jpeg',quality:88})
 const box=(p,s)=>p.$eval(s,e=>{const r=e.getBoundingClientRect(),c=getComputedStyle(e);return c.display==='none'||!r.height?null:{x:r.x,y:r.y,r:r.right,b:r.bottom,text:e.innerText}}).catch(()=>null)
 const apart=(p,q)=>!p||!q||p.r<=q.x||q.r<=p.x||p.b<=q.y||q.b<=p.y
 try{
- await known(b,a.url(),'Iris');await b.goto(a.url());await b.click('[data-do="continue"]');assert.ok(await until(()=>b.evaluate(()=>window.render_game_to_text&&JSON.parse(window.render_game_to_text()).mode==='play').catch(()=>false),60000));await wait(900)
+ await known(b,a.url(),'Iris');await b.goto(a.url());await b.click('[data-do="continue"]');assert.ok(await until(()=>b.evaluate(()=>window.render_game_to_text&&document.getElementById('loading')?.hidden&&JSON.parse(window.render_game_to_text()).mode==='play').catch(()=>false),60000));await wait(900)
  for(const p of [a,b])if(!await p.evaluate(()=>!!document.pointerLockElement))await p.mouse.click(640,300)
  const id=await b.evaluate(()=>window.kw.p.id)
+ await b.setViewportSize({width:800,height:540})
+ await b.evaluate(()=>{
+  for(const s of ['A bird sings','Wind in the pines','A door opens'])kw.sound.spelled.cue(s)
+  for(const kind of ['cut','shove','bleeding'])kw.wounds.record({type:'exchange',kind,n:1})
+ })
+ await a.evaluate(()=>kwSend('sign',{k:'wave'}))
+ assert.ok(await until(async()=>/waves/.test((await box(b,'#company'))?.text||''),3000))
+ await wait(480);await snap(b,'0-captions')
+ const column=await Promise.all(['#company','#exchange','#party','#heard','#vitals'].map(s=>box(b,s)))
+ assert.ok(column.every(Boolean))
+ for(let i=1;i<column.length;i++)assert.ok(apart(column[i-1],column[i]),JSON.stringify(column))
+ await b.setViewportSize({width:1280,height:760})
  await a.evaluate(id=>window.kwSend('clan',{op:'invite',id}),id)
  assert.ok(await until(async()=>/invites you to/.test((await box(b,'#clan-ask'))?.text||''),5000),'the card')
  await wait(5000);await snap(b,'1-card');const card=await box(b,'#clan-ask');assert.ok(card,'still there')
  for(const s of ['#party','#exchange','#compass','#notices','#quest','#clock'])assert.ok(apart(card,await box(b,s)),'card on '+s)
  await b.keyboard.press('Escape');await wait(900);await snap(b,'2-menu');assert.equal(await box(b,'#clan-ask'),null)
  console.log('ok overlaps')
-}catch(e){await snap(a,'fail-a');await snap(b,'fail-b');throw e}finally{await v.close()}
+}catch(e){await snap(a,'fail-a');await snap(b,'fail-b');throw e}finally{clearTimeout(limit);await v.close()}
