@@ -66,3 +66,20 @@ export function mineralAt(x,z,roll){
  }
  return null
 }
+
+// Invented folded seams. Sample the same fold for a chip in the wall
+// and for the miner's reward. Small offshoots continue across tile edges.
+export const strata=['Soil','Clay','Broken rock','Granite','Gneiss']
+export const horizons=[.55,1.8,6,55]
+export const layerAt=depth=>depth<horizons[0]?0:depth<horizons[1]?1:depth<horizons[2]?2:depth<horizons[3]?3:4
+export const mineralsBelow=['ore','soapstone','garnet','nickel']
+export function deepVein(x,y,z,depth){
+ if(depth<8)return -1
+ const fold=y+x*.27+z*.19+Math.sin(x*.13-z*.09)*2
+ const seam=Math.round(fold/14)
+ if(Math.abs(fold-seam*14)>.5+Math.min(.6,depth/380))return -1
+ const spot=Math.sin(x*.34+z*.21+seam*27)
+ if(spot<-.56)return -1
+ const kind=((seam%7)+7)%7
+ return kind<4||depth<23?0:kind===4?1:kind===5||depth<105?2:3
+}

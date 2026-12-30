@@ -3,7 +3,7 @@ import {caveById,caveNear} from '../shared/caves/index.js'
 import {caveDeep} from '../shared/caves/ground.js'
 import {doorTime} from '../shared/swing.js'
 import {armedTool} from '../shared/arms.js'
-import {townAt} from '../shared/lakeside.js'
+import {townAt,square} from '../shared/lakeside.js'
 import {inside as within} from '../shared/rules.js'
 import {towns} from '../shared/realm.js'
 import {hulls,windAt} from '../shared/navy.js'
@@ -96,6 +96,34 @@ export class Director{
   if(!p){plan.birds=.06;return {plan,spots,mood:'calm',level:1}}
   const {province}=g.w,{rain=0,storm=0,flash=0}=g.weather||{},night=1-day
   const submerged=!!g.swimmer?.submerged
+  // The topmost floor drops with an open shaft. Measure from the rim,
+  // even when the miner can still see the sky straight overhead.
+  const depth=walker&&!walker.cave&&!walker.swim&&chart?.map?.has(square(p.x,p.z))?chart.source.height(p.x,p.z)-p.y:0
+  if(depth>2.4){
+   this.surface={walker,chart,tunnel:true}
+   const cover=clamp((depth-2.4)/3)
+   const eye={x:p.x,y:p.y+1.25,z:p.z}
+   let span=0
+   for(const [x,z] of [[1,0],[-1,0],[0,1],[0,-1]]){
+    const wall=chart.ray(eye,{x,y:0,z},9)
+    span+=wall?away(p,wall):9
+   }
+   const room=clamp(span/30)
+   plan.hollow=.13+.17*room
+   plan.drip=.18+.12*clamp(depth/120)
+   for(const l of province.mine?.leaks||[]){
+    if(l.sealed||l.closed||hypot(l.x-p.x,l.y-p.y,l.z-p.z)>19)continue
+    plan['cave-falls']=l.wait>0?.24:.66
+    spots['cave-falls']={x:l.x,y:l.y,z:l.z,r:19}
+    break
+   }
+   if(cover<1){plan.pines=.12*(1-cover);plan.birds=.06*day*(1-cover)}
+   if(this.due('rock-tick',now,9,27))s.emit('stone',{v:.23,rate:between(1.18,1.55),at:{x:p.x+between(-3,3),y:p.y+1.4,z:p.z+between(-3,3)}})
+   for(const fuse of province.fuses||[])if(hypot(fuse.hit.x-p.x,fuse.hit.y-p.y,fuse.hit.z-p.z)<15){
+    plan['mine-fuse']=.46;spots['mine-fuse']={...fuse.hit,r:15}
+   }
+   return {plan,spots,mood:'none',level:0,cave:.32+room*.46,outdoors:false}
+  }
   const town=this.town=chart?townAt(chart,p.x,p.z):null
   const local=town?.local(p.x,p.z)
   const inn=town?.lots.find(q=>q.room)

@@ -1,0 +1,258 @@
+import {skiffAction,skiffs} from '../server/skiffs.js'
+import {byRoad} from '../shared/marches.js'
+import {campPoint} from '../shared/combat.js'
+import {stoppedByChain} from '../shared/sluice.js'
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {World} from '../server/world.js'
+import {tickNavy,defeat} from '../server/navy.js'
+import {steamAt,shipOf} from '../shared/steamers.js'
+import {tickPatrols,pirateShot} from '../server/patrols.js'
+import {exposed} from '../server/rovers.js'
+import {rovers,seaPosts,roverById} from '../shared/rovers.js'
+import {offset,range,bearing,supply} from '../shared/navy.js'
+import {reserveAt} from '../shared/reserves.js'
+
+function meet(id,hull='brig',friend=false){
+ const g=new World(),p=g.add('test','Test'),s=p.ship,r=roverById.get(id),f=g.w.fleet
+ g.w.time=640;p.first={s:9};p.travel=null;p.atYard=false
+ Object.assign(s,{hull,active:true,anchor:true,x:r.x+240,z:r.z,grace:1e9,ambush:1e9})
+ supply(s);g.helms.get(p.id).calm=0
+ const run=n=>{for(let i=0;i<n;i++){g.w.time+=.1;tickNavy(g)}}
+ if(friend){
+  const other=g.add('mate','Mate')
+  other.travel=null;other.first={s:9}
+  Object.assign(other.ship,{active:true,anchor:true,x:s.x+150,z:s.z+50,grace:1e9,ambush:1e9})
+ }
+ tickPatrols(g,[s])
+ const fleet=f.enemies.filter(e=>e.hunt===id)
+ return {g,p,s,r,f,run,fleet,e:fleet[0]}
+}
+test('Both wings have room to turn on every leg, clear of shore and protected land',()=>{
+ const {atlas}=new World()
+ for(const p of seaPosts)assert.ok(atlas.height(p.x,p.z)<-3&&!reserveAt(p.x,p.z))
+ for(const r of rovers){
+  assert.ok(seaPosts.some(p=>p.id===r.home&&range(r,p)<500))
+  for(const a of r.stops)for(const b of r.stops)if(a!==b){
+   const from={...a,yaw:bearing(a,b)}
+   const margin=r.role==='dread'?250:150
+   for(let j=-margin;j<=margin;j+=50)for(let i=0;i<=range(a,b);i+=24){
+    const q=offset(from,j,-i)
+    assert.ok(atlas.height(q.x,q.z)<-4&&!reserveAt(q.x,q.z),r.name)
+   }
+  }
+ }
+})
+test('A passing crew gets time to turn back. A green crew beside it is safe from the same guns',()=>{
+ const {g,s,e,f,run,fleet}=meet('tongs')
+ assert.equal(fleet.length,3)
+ const p=g.add('green','Green'),o=p.ship
+ p.travel=null;p.first={s:1}
+ Object.assign(o,{...offset(s,0,-40),active:true,anchor:true,ambush:1e9})
+ g.helms.get(p.id).calm=0
+ run(76)
+ assert.ok(!exposed(g,e.hunt,s)&&!e.free)
+ run(20)
+ assert.ok(exposed(g,e.hunt,s)&&e.free)
+ assert.ok(!exposed(g,e.hunt,o))
+ f.shots.push({x:o.x,z:o.z+2,y:1,age:0,yaw:0,id:e.id,raid:e.hunt,kind:'round',v:100,life:.4,arc:0,dmg:90})
+ run(1)
+ assert.equal(o.hp,o.rating)
+})
+test('Smoke breaks the cutter’s hooks and sends her home',()=>{
+ const {g,p,s,e,run}=meet('needle')
+ p.gold=100
+ run(94)
+ const beside=()=>Object.assign(s,offset(e,0,-19),{yaw:e.yaw})
+ beside();run(1)
+ assert.ok(e.hookAt>g.w.time)
+ s.shroud=10;run(3)
+ assert.ok(!e.hookAt)
+ run(110)
+ assert.ok(e.run&&e.quiet&&!e.hookAt)
+ assert.equal(p.gold,100)
+})
+test('The cutter cannot rob a swimmer and an armed crew can get its purse back',()=>{
+ const {g,p,s,e,run}=meet('needle')
+ const beside=()=>Object.assign(s,offset(e,0,-19),{yaw:e.yaw})
+ p.gold=100;run(94)
+ p.travel={x:s.x,z:s.z,swim:true}
+ run(38)
+ assert.equal(p.gold,100)
+ p.travel=null
+ for(let i=0;i<40&&!e.haul;i++){beside();run(1)}
+ assert.equal(p.gold,92)
+ defeat(g,e,s,true)
+ assert.ok(p.gold>=100+roverById.get('needle').bounty)
+ assert.equal(g.w.fleet.hunts.needle.lost[0],true)
+})
+
+test('A captain in harbour or ashore is never fair game, even with a veteran crew',()=>{
+ const {g,p,s,e,run}=meet('needle')
+ const port={...g.atlas.ports[0],x:s.x,z:s.z}
+ g.atlas.ports.push(port)
+ try{
+  run(120)
+  assert.ok(!exposed(g,e.hunt,s)&&!e.free)
+ }finally{g.atlas.ports.pop()}
+ p.travel={x:s.x,z:s.z}
+ run(120)
+ assert.ok(!exposed(g,e.hunt,s)&&!e.free)
+})
+test('The keeper feeds an anchored crew once and cannot be paid from open water',()=>{
+ const {g,p,s}=meet('needle'),tap=seaPosts.find(q=>q.id==='tap')
+ p.gold=12;p.hp=45
+ const dine=()=>g.action(p,{type:'navy',op:'post',id:'tap'})
+ dine()
+ assert.equal(p.gold,12)
+ Object.assign(s,{x:tap.x+16,z:tap.z,anchor:false})
+ dine()
+ assert.equal(p.gold,12)
+ s.anchor=true;dine();dine()
+ assert.equal(p.gold,9)
+ assert.equal(p.hp,80)
+ assert.ok(s.roundAt>g.w.time&&Object.keys(p.hunts).length>1)
+})
+
+test('A long stroke cannot skip the chain. Boats inside can leave, and the cut chain lets both ways through',()=>{
+ const g=new World(),p=g.add('row','Rower'),camp=byRoad.get('den-mouth')
+ const at=v=>campPoint(camp,30,v),out=at(15),inside=at(3)
+ const b=skiffs(g).boat={...out,yaw:camp.facing}
+ p.travel={...out,row:'boat',seat:0}
+ const row=q=>{
+  p.walkAt=g.w.time-10
+  skiffAction(g,p,{op:'move',...q,yaw:b.yaw,look:0,pitch:0})
+ }
+ row(inside)
+ assert.equal(range(b,out),0)
+ assert.equal(p.travel.row,'boat')
+ assert.equal(p.hp,100)
+ Object.assign(b,inside);row(out)
+ assert.ok(range(b,out)<.001)
+ assert.ok(stoppedByChain(g.w.province,b,inside,{L:14,B:4}))
+ g.w.province.encounters[camp.id]={cut:true}
+ row(inside)
+ assert.ok(range(b,inside)<.001)
+ row(out)
+ assert.ok(range(b,out)<.001)
+})
+
+test('The mortar reaches beyond a basilisk. Changing course after the flash avoids the pitch',()=>{
+ const {run,s,e,f}=meet('bellows','frigate')
+ Object.assign(s,offset(e,0,-530))
+ run(95)
+ const ball=f.shots.find(b=>b.id===e.id)
+ assert.ok(ball?.kind==='pot'&&ball.life>4)
+ s.x+=100
+ run(70)
+ assert.equal(s.hp,s.rating)
+ Object.assign(s,offset(e,0,-80))
+ e.ready.deck=0
+ run(1)
+ assert.ok(!f.shots.some(b=>b.id===e.id))
+})
+test('The steam ram commits, the fire raft leaves a fuse, and thin ranks break a boarding attack',()=>{
+ for(const id of ['ox','match','press']){
+  const {run,s,e,f,g}=meet(id)
+  run(94)
+  Object.assign(s,offset(e,0,id==='ox'?-90:-26))
+  run(1)
+  if(id==='ox'){
+   assert.ok(e.rush>g.w.time)
+   const line=e.line
+   s.x+=95;run(5)
+   assert.equal(e.line,line)
+  }else if(id==='match'){
+   assert.ok(e.run&&f.shots.some(b=>b.id===e.id&&b.radius===33))
+   s.x+=75;run(34)
+   assert.equal(s.fire,0)
+  }else{
+   assert.ok(e.hookAt>g.w.time)
+   e.crew=15;run(1)
+   assert.equal(e.hookAt,0)
+  }
+ }
+})
+test('The three-decker only musters for company and fires two staggered lower batteries',()=>{
+ assert.equal(meet('assize','frigate').fleet.length,0)
+ const {run,s,e,f,g,fleet}=meet('assize','frigate',true)
+ assert.equal(fleet.length,3)
+ assert.equal(e.rating,1620)
+ run(94)
+ Object.assign(s,offset(e,155,0))
+ e.lowerAt=g.w.time;e.lowerSide='right';e.mark={x:s.x,z:s.z}
+ run(1)
+ const guns=f.shots.filter(b=>b.id===e.id)
+ assert.ok(guns.some(b=>b.i===12&&Math.abs(b.y-4.56)<.001))
+ assert.ok(guns.some(b=>b.i===35&&Math.abs(b.y-2.92)<.001&&b.age<-1))
+ defeat(g,e,s)
+ assert.equal(s.figurehead,'eagle')
+ assert.equal(s.pennants.length,1)
+})
+test('Allied ships pass safely. A beaten captain remembers who took the flag',()=>{
+ const {p,g,s,e,run,f}=meet('needle')
+ g.factionStanding=()=>({ally:true})
+ run(102)
+ assert.ok(!exposed(g,e.hunt,s))
+ let news
+ g.factionEvent=(o,id,op)=>news=[o.id,id,op]
+ defeat(g,e,s,true)
+ assert.deepEqual(news,[p.id,'gull','win'])
+ assert.equal(f.hunts.needle.grudge,p.id)
+ assert.ok(p.ships.some(o=>o.hull==='heron'))
+})
+
+test('A captured cutter follows the tow, then stays at anchor when released',()=>{
+ const {g,p,s,e,run}=meet('needle')
+ Object.assign(e,offset(s,0,30),{yaw:s.yaw})
+ defeat(g,e,s,true)
+ const o=p.ships.find(q=>q.hull==='heron')
+ assert.equal(s.hawser,o.uid)
+ assert.ok(o.waiting&&!o.active)
+ const start=o.z
+ s.z-=30;run(10)
+ assert.ok(o.z<start&&range(s,o)<53)
+ g.action(p,{type:'navy',op:'releasePrize'})
+ const at=o.z
+ assert.equal(s.hawser,undefined)
+ s.z-=30;run(4)
+ assert.equal(o.z,at)
+})
+test('Pirate fire can distress a steamer but cannot harm a passenger crossing the line of fire',()=>{
+ const {g,p}=meet('needle')
+ const id='augusta',at=steamAt(g.atlas,shipOf.get(id),g.w.time)
+ const b={x:at.x,z:at.z,alt:1,prey:'s'+id,dmg:14}
+ p.travel={...at,deck:{id}}
+ assert.ok(pirateShot(g,b))
+ assert.ok(!g.w.province.damageAtSea?.[b.prey]?.damage)
+ p.travel=null
+ assert.ok(pirateShot(g,b))
+ assert.equal(g.w.province.damageAtSea[b.prey].damage,14)
+ assert.ok(!p.justice?.level)
+})
+test('A battery stays closed until its ship falls. A disbanded guard cannot lock it forever',()=>{
+ const {p,g,s,f}=meet('bellows','frigate')
+ const post=seaPosts.find(o=>o.id==='keep')
+ Object.assign(s,{x:post.x+32,z:post.z})
+ const take=()=>g.action(p,{type:'navy',op:'post',id:'keep'})
+ take()
+ assert.ok(!f.posts?.keep&&p.hunts.bellows)
+ g.w.factions={chain:{gone:true}}
+ take()
+ assert.ok(f.posts.keep>g.w.time&&s.owned.includes('basilisk'))
+})
+test('A damaged captain repairs at home, keeps a grudge and brings a second boat after defeat',()=>{
+ const {r,g,p,s,e,f,run}=meet('needle')
+ Object.assign(e,{hp:e.rating*.5,last:p.id})
+ run(2)
+ assert.ok(e.dock>g.w.time&&e.quiet)
+ e.dock=g.w.time;run(1)
+ assert.equal(e.hp,e.rating)
+ defeat(g,e,s)
+ s.x=r.x+3500;run(15)
+ f.hunts.needle.due=g.w.time
+ run(15)
+ s.x=r.x+1900;run(15)
+ assert.equal(f.enemies.filter(o=>o.hunt===r.id).length,2)
+ assert.equal(f.hunts.needle.grudge,p.id)
+})

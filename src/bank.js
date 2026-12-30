@@ -1,11 +1,14 @@
 import * as T from 'three/webgpu'
-import {square,strokeLow,strokeHigh,HALO} from '../shared/lakeside.js'
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+import {bandHeight,square,strokeLow,strokeHigh,HALO} from '../shared/lakeside.js'
+import {deepVein} from '../shared/resources.js'
 import {dressPoint} from './ground.js'
 
 // A dug bank, in tiles of 16 m. Only sections touched by a tool need 3D
 // samples. No volume proportional to lake area. The lattice of one tile is 48
-// cells a side with a row around them, counted from its own lowest point.
+// cells a side with a row around them. Bands also share one layer of cells.
 const n=48,unit=16/n,CELL=.375,scale=unit/CELL,SIZE=n+2,UNDER=2
+const rows=Math.round(bandHeight/unit),empty={ks:[]}
 const edges=[]
 for(let a=0;a<8;a++)for(const axis of [1,2,4])if(!(a&axis))edges.push([a,a|axis])
 const crossings=Array.from({length:256},(_,mask)=>edges.filter(([a,b])=>((mask>>a)^(mask>>b))&1))
@@ -25,22 +28,19 @@ export const bankOrigin=(x,z)=>({x:768*Math.round(x/768),z:768*Math.round(z/768)
 // at the centroid of its edge crossings. A sign-changing edge owns a quad
 // between the four cells touching it. Neighbouring tiles duplicate only
 // their border vertices, evaluating positions and normals in world space.
-export function bankGround(chart,mat,x,z,origin={x:0,z:0}){
+function bankSlice(chart,mat,x,z,origin,level,ground,deep){
  const count=SIZE*SIZE,cells=(n+1)**2,sampleHeight=chart.source.height,country=(chart.source||chart).country
- const ground=new Float32Array(count),low=new Int16Array(count),high=new Int16Array(count),base=new Float32Array(count)
- let lowest=Infinity,highest=-Infinity
- for(let j=-1,k=0;j<=n;j++)for(let i=-1;i<=n;i++,k++){
-  const h=ground[k]=sampleHeight(x+i*unit,z+j*unit)
-  lowest=Math.min(lowest,h);highest=Math.max(highest,h)
- }
+ const low=new Int16Array(count),high=new Int16Array(count),base=new Float32Array(count)
  const mesh=new T.Mesh(new T.BufferGeometry(),mat)
  mesh.scale.setScalar(scale);mesh.castShadow=mesh.receiveShadow=true
  // Per cell: its corners, the layer and the pattern of each, and what grows there.
  const kept=Array(cells).fill(null),dirty=new Uint8Array(cells),corner=new Float64Array(8)
- let done=0,links=-1,level=0,layers=0,field,ids
+ const layers=rows+UNDER+1,ids=new Uint32Array(2*(n+1)*layers)
+ let done=-1,links=-1,field
  const at=(k,v)=>{
-  const p=k*layers+v+UNDER;let d=field[p]
-  if(d!==d)d=field[p]=chart.density(x+(k%SIZE-1)*unit,level+v*unit,z+(Math.floor(k/SIZE)-1)*unit,ground[k])/scale
+  const column=field[k]??=new Float32Array(layers).fill(NaN),p=v+UNDER
+  let d=column[p]
+  if(d!==d)d=column[p]=chart.density(x+(k%SIZE-1)*unit,level+v*unit,z+(Math.floor(k/SIZE)-1)*unit,ground[k])/scale
   return d
  }
  // Only the lighting samples between lattice points. Reuse the four
@@ -48,6 +48,7 @@ export function bankGround(chart,mat,x,z,origin={x:0,z:0}){
  // per vertex. Keep a five-cell margin for the shade probes on shared
  // vertices so that even snow displacement agrees across seams.
  function density(u,y,v){
+  if(deep)return chart.density(x+u*scale,level+y*scale,z+v*scale,level+12)/scale
   const a=u/CELL+1,b=v/CELL+1,i=Math.floor(a),j=Math.floor(b)
   let h
   if(i>=6&&i<SIZE-6&&j>=6&&j<SIZE-6){
@@ -61,8 +62,10 @@ export function bankGround(chart,mat,x,z,origin={x:0,z:0}){
  // all the way to the skirt instead. Tool footprints include a 2 m halo.
  function cell(cx,cz){
   const i=cz*SIZE+cx,v=[],ks=[],masks=[]
-  const end=Math.max(high[i],high[i+1],high[i+SIZE],high[i+SIZE+1])
-  for(let k=Math.min(low[i],low[i+1],low[i+SIZE],low[i+SIZE+1]);k<end;k++){
+  const end=Math.min(rows,Math.max(high[i],high[i+1],high[i+SIZE],high[i+SIZE+1]))
+  const start=Math.max(-1,Math.min(low[i],low[i+1],low[i+SIZE],low[i+SIZE+1]))
+  if(start>=end)return empty
+  for(let k=start;k<end;k++){
    let mask=0
    for(let c=0;c<8;c++)if((corner[c]=at(i+(c&1)+(c&4?SIZE:0),k+(c>>1&1)))<=0)mask|=1<<c
    if(mask===0||mask===255)continue
@@ -92,18 +95,37 @@ export function bankGround(chart,mat,x,z,origin={x:0,z:0}){
    // Distance below the old surface separates fresh cut stone from lichens
    // and turf, even when the tunnel still has a roof.
    const depth=(1-w)*((1-u)*(base[i]-py)+u*(base[i+1]-py))+w*((1-u)*(base[i+SIZE]-py)+u*(base[i+SIZE+1]-py))
+   // Break up the regular scallops left by identical tools. Cut into
+   // the rock, never into the headroom, and leave walkable floors flat.
+   if(depth>5&&ny*inv<.45){
+    const X=x+px*scale,Y=level+py*scale,Z=z+pz*scale
+    const split=Math.sin(X*2.8+Z*2.2+Y*1.6)+Math.sin(Y*4.1-X*1.8+Z*3.2)
+    // Adjacent blows sometimes knock off a whole flake. Offset its
+    // shoulder along the wall so successive steps do not line up.
+    const chips=Math.sin(X*12+Y*9-Z*7+split*2)
+    const flake=Math.max(0,split+.52*chips)
+    const cleft=Math.min(.084,.027+.024*chips+.04*flake)*Math.min(1,(depth-5)*.4)*inv
+    py+=.065*chips*Math.max(0,1-Math.abs(ny*inv)*2)
+    px-=nx*cleft;py-=ny*cleft;pz-=nz*cleft
+   }
    // Local horizon occlusion and skylight loss under unbroken rock.
    const shut=(a,b)=>Math.max(0,-density(px+a,py+.3,pz+b))
    const occlusion=shut(-SHADE,0)+shut(SHADE,0)+shut(0,-SHADE)+shut(0,SHADE)
    ks.push(k);masks.push(mask)
    v.push(px,py,pz,nx*inv,ny*inv,nz*inv,depth,Math.max(.32,1-Math.min(.32,occlusion*.15)-Math.min(.38,Math.max(0,depth)*.12)-Math.max(0,-ny*inv)*.24))
   }
+  if(!ks.length)return empty
   const m=ks.length,a=new Uint8Array(4*m),b=new Uint8Array(4*m)
-  if(country)for(let i=0;i<m;i++)dressPoint(a,b,i,x+v[i*PARTS]*scale,z+v[i*PARTS+2]*scale,level+v[i*PARTS+1]*scale,country)
+  if(country&&!deep)for(let i=0;i<m;i++)dressPoint(a,b,i,x+v[i*PARTS]*scale,z+v[i*PARTS+2]*scale,level+v[i*PARTS+1]*scale,country)
   // All banks in view share one transform. Rounding before the tile
   // offset, or projecting from two origins, can separate identical rim
   // vertices by a fraction of a pixel and let the sky through.
   for(let i=0;i<v.length;i+=PARTS){
+   const ore=deepVein(x+v[i]*scale,level+v[i+1]*scale,z+v[i+2]*scale,v[i+6]*scale)
+   // At depth there is no leaf cover or pond water. The four channels
+   // can carry mineral colours without another WebGPU interpolator.
+   if(v[i+6]*scale>=7)b.fill(0,i/2,i/2+4)
+   if(ore>=0)b[i/2+ore]=255
    v[i]=Math.round((v[i]+(x-origin.x)/scale)*4096)/4096
    v[i+1]=Math.round((v[i+1]+level/scale)*4096)/4096
    v[i+2]=Math.round((v[i+2]+(z-origin.z)/scale)*4096)/4096
@@ -124,15 +146,17 @@ export function bankGround(chart,mat,x,z,origin={x:0,z:0}){
   }
   let q=0
   for(let cz=0,i=0;cz<=n;cz++)for(let cx=0;cx<=n;cx++,i++){
+   if(!cx)ids.copyWithin(0,sz)
    const c=kept[i],{v,ks,masks}=c
+   if(!ks.length)continue
    A.set(c.a,q*4);B.set(c.b,q*4)
    for(let j=0;j<ks.length;j++,q++){
-    const o=j*PARTS,p=cz*sz+cx*sx+ks[j]+UNDER,mask=masks[j]
+    const o=j*PARTS,p=sz+cx*sx+ks[j]+UNDER,mask=masks[j]
     ids[p]=q
     position[q*3]=v[o];position[q*3+1]=v[o+1];position[q*3+2]=v[o+2]
     normal[q*3]=v[o+3];normal[q*3+1]=v[o+4];normal[q*3+2]=v[o+5]
     surface[q*2]=v[o+6];surface[q*2+1]=v[o+7]
-    if(!cx||!cz)continue
+    if(!cx||!cz||ks[j]<0)continue
     const out=(mask&1)!==0
     if(out!==!!(mask&2))quad(p,1,sz,out)
     if(out!==!!(mask&4))quad(p,sz,sx,out)
@@ -157,22 +181,24 @@ export function bankGround(chart,mat,x,z,origin={x:0,z:0}){
  }
  function update(edits){
   const has=(dx,dz)=>chart.map.has(square(x+dx,z+dz)),now=(has(-16,0)?1:0)|(has(16,0)?2:0)|(has(0,-16)?4:0)|(has(0,16)?8:0)
-  let min=lowest,max=highest,fresh=edits.slice(done)
-  for(const e of edits){min=Math.min(min,strokeLow(e));max=Math.max(max,strokeHigh(e))}
-  const whole=!done||edits.length<done||now!==links||min<level||(max-level)/unit+6>layers-UNDER
+  if(now===links&&edits.length===done)return mesh
+  const whole=done<0||edits.length<done||now!==links,fresh=whole?edits:edits.slice(done)
   if(whole){
-   links=now;level=Math.floor(min)-(done?3:0);layers=Math.ceil((max-level)/unit)+6+UNDER+(done?9:0);fresh=edits
-   field=new Float32Array(count*layers).fill(NaN);ids=new Uint32Array(cells*layers);dirty.fill(1)
+   links=now
+   field=Array(count);dirty.fill(1)
    for(let k=0;k<count;k++){
     const h=base[k]=(ground[k]-level)/scale
     low[k]=Math.floor(h/CELL)-1;high[k]=low[k]+3
+    if(deep){low[k]=rows;high[k]=-1}
+    else if(low[k]>rows)low[k]=high[k]=rows
+    else if(high[k]<-1)low[k]=high[k]=-1
    }
   }
   for(const e of fresh){
    const bottom=Math.floor((strokeLow(e)-level)/unit)-1,top=Math.ceil((strokeHigh(e)-level)/unit)+1
    near(e,e.r+unit*1.5,n,(i,j)=>{const k=(j+1)*SIZE+i+1;low[k]=Math.min(low[k],bottom);high[k]=Math.max(high[k],top)})
    if(whole)continue
-   near(e,e.r+HALO+unit,n,(i,j)=>{const k=((j+1)*SIZE+i+1)*layers;field.fill(NaN,k,k+layers)})
+   near(e,e.r+HALO+unit,n,(i,j)=>{field[(j+1)*SIZE+i+1]?.fill(NaN)})
    near(e,e.r+REACH,n-1,(i,j)=>{dirty[(j+1)*(n+1)+i+1]=1})
   }
   for(let i=0;i<cells;i++)if(dirty[i]){dirty[i]=0;kept[i]=cell(i%(n+1),Math.floor(i/(n+1)))}
@@ -183,4 +209,57 @@ export function bankGround(chart,mat,x,z,origin={x:0,z:0}){
  }
  return {mesh,update}
 }
-export const bankTile=(chart,mat,x,z,edits,origin)=>bankGround(chart,mat,x,z,origin).update(edits)
+
+// Keep the survey and the rim in common. A stroke in the bottom of a
+// shaft only changes the bands it touches. Rows at a join belong to the
+// upper band, exactly as the west and north edges belong to one tile.
+export function bankGround(chart,mat,x,z,origin=bankOrigin(x,z),rock=mat){
+ const mesh=new T.Group(),ground=new Float32Array(SIZE*SIZE)
+ const bands=new Map(),shown=new Map()
+ let low=Infinity,high=-Infinity,done=0
+ for(let j=-1,k=0;j<=n;j++)for(let i=-1;i<=n;i++,k++){
+  const h=ground[k]=chart.source.height(x+i*unit,z+j*unit)
+  low=Math.min(low,h);high=Math.max(high,h)
+ }
+ const first=Math.floor((low-unit)/bandHeight),last=Math.floor((high+unit)/bandHeight)
+ for(let i=first;i<=last;i++)bands.set(i,[])
+ const release=(i,s)=>{
+  mesh.remove(s.mesh);s.mesh.geometry.dispose();shown.delete(i)
+ }
+ function update(edits,eye=0,inside=false,all=false){
+  for(;done<edits.length;done++){
+   const e=edits[done],lo=Math.floor((strokeLow(e)-2)/bandHeight),hi=Math.floor((strokeHigh(e)+2)/bandHeight)
+   for(let i=lo;i<=hi;i++){
+    if(!bands.has(i))bands.set(i,[])
+    bands.get(i).push(e)
+   }
+  }
+  for(const [i,list] of bands){
+   const level=i*bandHeight
+   let slice=shown.get(i)
+   if(!all&&Math.abs(i-eye)>6&&(inside||i<first-1||i>last+1)){
+    if(slice)release(i,slice)
+    continue
+   }
+   if(!slice){
+    const deep=level+bandHeight+2<low
+    slice=bankSlice(chart,deep?rock:mat,x,z,origin,level,ground,deep)
+    shown.set(i,slice);mesh.add(slice.mesh)
+   }
+   slice.update(list)
+   slice.mesh.visible=slice.mesh.geometry.index.count>0
+  }
+  return mesh
+ }
+ return {mesh,update,dispose(){for(const [i,s] of shown)release(i,s)}}
+}
+
+// A single snapshot for geometry queries outside the streaming scene.
+export function bankTile(chart,mat,x,z,edits,origin={x:0,z:0}){
+ const bank=bankGround(chart,mat,x,z,origin)
+ const parts=bank.update(edits,0,false,true).children.filter(m=>m.visible)
+ const mesh=new T.Mesh(mergeGeometries(parts.map(m=>m.geometry)),mat)
+ mesh.position.set(origin.x,0,origin.z);mesh.scale.setScalar(scale)
+ bank.dispose()
+ return mesh
+}
