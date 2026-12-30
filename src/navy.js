@@ -8,7 +8,7 @@ import {helmPrompt,looking} from './helmUse.js'
 import {chartControls,mark,sameMark} from './waypoint.js'
 import {besideMark,chartKeys} from './chartCard.js'
 import {walkingDeck} from './crewDeck.js'
-import {battery} from '../shared/crewDeck.js'
+import {battery,gunEye} from '../shared/crewDeck.js'
 import {duties,dutyOf} from '../shared/stations.js'
 import {carried,nearby as containers} from '../shared/goods.js'
 import {pad,strike,cap} from './pad.js'
@@ -849,9 +849,8 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   aim.yaw+=wrap(aim.wanted-aim.yaw)*(1-Math.exp(-dt*26))
   if(aim.source==='post'){
    // Sight along the chosen carriage, with the rail just below the shot.
-   const q=deck.pos,o=deck.station,side=deck.job==='deck'?0:deck.job==='left'?-1:1
    const root=marks.get(s.id).model.root
-   head.set(side*(h.B*.48-1.18),q.y+1.29,side?o.z:-h.L*.395+.72)
+   head.fromArray(gunEye(s.hull,deck.job,deck.pos,deck.station))
    camera.position.copy(root.localToWorld(head));viewYaw=aim.yaw
    const pitch=Math.atan2(camera.position.y,aim.range)
    camera.rotation.set(-pitch+.026*punch,-viewYaw,s.heel*.12,'YXZ')
@@ -1177,7 +1176,12 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    const train=track?wrap(bearing(q,track)-q.yaw):null
    if(mark.deep){mark.model.root.position.y+=mark.deep;mark.deep=0}
    const fray=s.board?.how==='marines'&&!s.board.foot
-   mark.model.update(q.hp<=0&&mark.gone>2.9&&q.fire?{...q,fire:0}:s.board?.enemy===q.id&&(fray||s.board.foot||s.board.clear)?{...q,crew:0,steady:true}:fray&&q===s?{...q,crew:Math.max(1,q.crew-s.board.men)}:q,g.clock,dt,wave,train,q===local&&(travel===1||!!g.angling.rail),g.day,g.w.time,shipCompany(g,q));mark.q=q
+   const people=shipCompany(g,q)
+   if(people&&q===local&&aim?.source==='post'&&deck.pos&&battery(deck.job)){
+    const [ex,,ez]=gunEye(q.hull,deck.job,deck.pos,deck.station),rel=wrap(aim.yaw-q.yaw)
+    people.sight={x:ex,z:ez,dx:Math.sin(rel),dz:-Math.cos(rel),bank:deck.job}
+   }
+   mark.model.update(q.hp<=0&&mark.gone>2.9&&q.fire?{...q,fire:0}:s.board?.enemy===q.id&&(fray||s.board.foot||s.board.clear)?{...q,crew:0,steady:true}:fray&&q===s?{...q,crew:Math.max(1,q.crew-s.board.men)}:q,g.clock,dt,wave,train,q===local&&(travel===1||!!g.angling.rail||aim?.source==='post'),g.day,g.w.time,people);mark.q=q
    if(q===local)mark.model.veil?.(sheer=damp(sheer,aim?1:0,aim?13:8,dt))
    // Everybody in the water. She fills, leans the way she was hit, and goes by the stern.
    const lost=q.hp<=0&&q.lost;if(!lost){mark.sink=0;mark.gone=0}
@@ -1242,7 +1246,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  }
  function state(){
   const s=ship()
-  return {page,suspended,deck:deck.pos&&{...deck.pos,near:deck.post?.job,job:deck.job},crew:shipmates(g).map(o=>o.deckhand),drawn:local&&{x:local.x,z:local.z,yaw:local.yaw},aim:aim&&{bank:focus?.bank,source:aim.source,yaw:aim.yaw,enemy:focus?.pick?.id},tracked:locked,ship:s,preview:page==='yard'?draft:undefined,port:departure,chartPin:selected,interaction:interact,viewYaw,
+  return {page,suspended,deck:deck.pos&&{...deck.pos,near:deck.post?.job,job:deck.job},crew:shipmates(g).map(o=>o.deckhand),drawn:local&&{x:local.x,z:local.z,yaw:local.yaw},aim:aim&&{bank:focus?.bank,source:aim.source,yaw:aim.yaw,enemy:focus?.pick?.id},eye:camera&&[+camera.position.x.toFixed(2),+camera.position.y.toFixed(2),+camera.position.z.toFixed(2)],tracked:locked,ship:s,preview:page==='yard'?draft:undefined,port:departure,chartPin:selected,interaction:interact,viewYaw,
    wind:windAt(g.w.time),enemies:g.w.fleet.enemies,wrecks:g.w.fleet.wrecks,shots:g.w.fleet.shots}
  }
  // The lines are short enough to step across.

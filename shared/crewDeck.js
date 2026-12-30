@@ -5,6 +5,25 @@ const {hypot,abs,sin,cos,PI}=Math
 const decks=new Map()
 export const runSpeed=6
 export const battery=k=>k==='left'||k==='right'||k==='deck'
+// Eye point for a gun station in the hull's local frame, clear of bow timber,
+// catheads, bowsprit and broadside rails on every hull.
+export function gunEye(hull,job,q,o){
+ const h=hulls[hull],f=form(hull)
+ if(job==='deck'){
+  const bowRail=f.sheer(-1)+f.wall(-1)
+  return [h.plant?0:.65,Math.max(bowRail+.95,h.plant?h.H+2.2:h.H+3.15),-h.L*.48]
+ }
+ const side=job==='left'?-1:1
+ return [side*(h.B*.48-1.18),q.y+1.29,o?.z??q.z]
+}
+// Whether a deckhand at (x, z) stands in front of an aiming gunner.
+export function blocksSight(sight,x,z){
+ if(!sight)return false
+ const vx=x-sight.x,vz=z-sight.z
+ if(hypot(vx,vz)<1.85)return true
+ const proj=vx*sight.dx+vz*sight.dz,perp=abs(vx*sight.dz-vz*sight.dx)
+ return proj>-.35&&proj<9.5&&perp<1.25+Math.max(0,proj)*.55
+}
 export function crewDeck(hull){
  if(decks.has(hull))return decks.get(hull)
  const h=hulls[hull],{L,B}=h,d=hullPlan(hull),{stairs}=form(hull),stores=stowage(hull)

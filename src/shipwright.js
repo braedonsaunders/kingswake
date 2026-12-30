@@ -16,6 +16,7 @@ import {cabinOf} from '../shared/cabins.js'
 import {mix,add,dot,cross,norm,hash,band,moulding,lathe,slab,glaze,ringed,rail,wale,bead,scale} from './timbers.js'
 export * from './timbers.js'
 import {form,stowage} from '../shared/hullDeck.js'
+import {blocksSight} from '../shared/crewDeck.js'
 import {pi,clamp,damp,liveries,specs,muzzle,gunAt,sailing,apparentWind,wrap} from '../shared/navy.js'
 import {steamworks,openHold} from './workboats.js'
 
@@ -1124,17 +1125,23 @@ function company(root,s,k,deck,detail,wheel){
    }
   }
   if(hide)return
+  const st=s.stations,sight=list?.sight
+  const yielded=p=>!!st&&((p.task==='gun'||p.task==='haul')&&(p.x<0?!!st.left:!!st.right)||p.task==='watch'&&!!st.deck)
   folk.forEach((p,i)=>{
-   const g=p.group,shown=s.hp>0&&i<s.crew&&!list?.others.some(o=>o.deckhand&&Math.hypot(o.deckhand.x-g.position.x,o.deckhand.z-g.position.z)<.96)
+   const g=p.group
+   let walking=0,back=false
+   if(p.task==='walk'){
+    // Up and down the lee side, with a pause at either end to look about.
+    const run=L*.3,time=run/1.05,rest=3.4,q=(t+i*7)%(2*(time+rest)),u=min(1,(q>time+rest?q-time-rest:q)/time),z=-L*.12+(q>time+rest?1-u:u)*run*.8
+    back=q>time+rest;walking=u<1?smoothstep(u,0,.04)*(1-smoothstep(u,.96,1)):0
+    g.position.z=z;g.position.y=y(g.position.x,z)
+   }
+   const shown=s.hp>0&&i<s.crew&&!yielded(p)&&!blocksSight(sight,g.position.x,g.position.z)&&!list?.others.some(o=>o.deckhand&&Math.hypot(o.deckhand.x-g.position.x,o.deckhand.z-g.position.z)<.96)
    g.visible=g.matrixWorldAutoUpdate=shown
    if(!shown)return
    const id=i*2.3+1,busy=s.repair>0&&p.task!=='gun'||s.board||s.lock
    g.rotation.z=-roll*.4*cos(g.rotation.y);g.rotation.x=roll*.4*sin(g.rotation.y)
    if(p.task==='walk'){
-    // Up and down the lee side, with a pause at either end to look about.
-    const run=L*.3,time=run/1.05,rest=3.4,q=(t+i*7)%(2*(time+rest)),back=q>time+rest,u=min(1,(back?q-time-rest:q)/time),z=-L*.12+(back?1-u:u)*run*.8
-    const walking=u<1?smoothstep(u,0,.04)*(1-smoothstep(u,.96,1)):0
-    g.position.z=z;g.position.y=y(g.position.x,z)
     const want=walking>.05?(back?0:pi):(back?0:pi)+1.3*sin(t*.4)
     g.rotation.y+=wrap(want-g.rotation.y)*(1-Math.exp(-stepDt*5))
     p.update(t,.55*walking,busy?.5+.5*sin(t*5):0,false,{id:i+1},t)
