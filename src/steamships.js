@@ -13,6 +13,7 @@ import {carry} from './optics.js'
 import {makeSteamFolk} from './steamFolk.js'
 import {lightDecks} from './deckLamps.js'
 import {timeBoard} from './steamBoard.js'
+import {follow,been,once,gap} from './steamCourse.js'
 
 // The nineteen steamers, wherever the clock has got them to. A few miles off
 // there is a smear of smoke; then a white shape; then paddles, bunting, people.
@@ -65,7 +66,7 @@ function colours(colour){
 export function makeSteamships(scene,chart,g,throng,quality,u){
  const low=quality==='low',root=new T.Group();root.name='Steamers';root.matrixAutoUpdate=false;scene.add(root)
  const smoke=reek(u,puffs*steamers+wounds);smoke.mesh.matrixAutoUpdate=false;smoke.mesh.matrixWorldAutoUpdate=false;root.add(smoke.mesh)
- const list=ships.map(s=>({s,at:{},turn:0,d:1e9,far:null,near:null,rooms:null,shown:false,hist:null,histRef:null})),past={},v=new T.Vector3()
+ const list=ships.map(s=>({s,at:{},turn:0,d:1e9,far:null,near:null,rooms:null,shown:false,hist:null,sail:null})),past={},v=new T.Vector3()
  const folk=makeSteamFolk(g,throng,quality),times=timeBoard(root,chart,g)
  let kit=null,clock=null,told=false,smokeAt=-1e9
  const names=new Map(),lead=l=>{let m=names.get(l.s.id);if(!m)names.set(l.s.id,m=nameplate(l.s.name,l.s.round.sash));return m}
@@ -74,7 +75,7 @@ export function makeSteamships(scene,chart,g,throng,quality,u){
  function now(){return clock=g.w?.time??0}
  const state=s=>g.w?.province?.steam?.[s.id]
  // Where she is in the picture about to be drawn, for whoever stands on her.
- const pose=(id,dt)=>{if(!told){now(dt);told=true}const l=list.find(l=>l.s.id===id);return l&&g.w?.province.damageAtSea?.['s'+id]?.sunk==null?steamAt(chart,l.s,clock,state(l.s),l.at):null}
+ const pose=(id,dt)=>{if(!told){now(dt);told=true}const l=list.find(l=>l.s.id===id);return l&&g.w?.province.damageAtSea?.['s'+id]?.sunk==null?follow(chart,l,clock,state(l.s),g.steam?.orders?.(id)):null}
  function engine(l,near){
   const e=new T.Group();e.matrixAutoUpdate=false
   const w=assemble(near?kit.wheel:kit.wheelFar,l.s.round.sash,{shadow:near&&!low});w.position.set(0,wheel.y,wheel.z);for(const c of w.children)still(c)
@@ -104,7 +105,7 @@ export function makeSteamships(scene,chart,g,throng,quality,u){
   told=false;kit??=steamship()
   smoke.m.uniforms.density.value=scene.fog?.density||0
   for(const l of list){
-   steamAt(chart,l.s,time,state(l.s),l.at)
+   follow(chart,l,time,state(l.s),g.steam?.orders?.(l.s.id));if(l.sail)been(l,time)
    const d=l.damage=g.w?.province.damageAtSea?.['s'+l.s.id]
    if(d?.sunk!=null)Object.assign(l.at,{x:d.x,z:d.z,yaw:d.yaw,speed:0,port:null})
    l.d=d?.sunk!=null&&time>d.sunk+9?Infinity:hypot(l.at.x-ex,l.at.z-ez)
@@ -149,21 +150,11 @@ export function makeSteamships(scene,chart,g,throng,quality,u){
    if(doSmoke&&ns<steamers&&l.d<(low?5000:12000)){
     // Close overlapping puffs at the funnels. Once they have spread, keep
     // every other puff, alternating funnels down the length of the plume.
-    const w=windAt(time),wx=sin(w.yaw),wz=cos(w.yaw),st=state(l.s),life=44,gap=.2,first=floor(time/gap);let j=0
-    // Historical steamAt(n*0.2) positions are fixed once elapsed unless state changed or driven.
-    const canCache=!st?.drive
-    if(canCache&&(!l.hist||l.histRef!==st)){l.hist=Array.from({length:256},()=>({n:-1,x:0,z:0,c:1,s:0,port:0}));l.histRef=st}
-    const hist=canCache?l.hist:null
+    const w=windAt(time),wx=sin(w.yaw),wz=cos(w.yaw),st=state(l.s),life=44,first=floor(time/gap);let j=0
     for(let n=first;j<puffs&&n>first-life/gap;n--){
      const t0=n*gap,age=time-t0,old=n%2===0;if(age>8&&!old)continue
-     let px,pz,pc,ps,inPort
-     if(hist){
-      const slot=hist[n&255]
-      if(slot.n!==n){steamAt(chart,l.s,t0,st,past);slot.n=n;slot.x=past.x;slot.z=past.z;slot.c=cos(past.yaw);slot.s=sin(past.yaw);slot.port=past.port?1:0}
-      px=slot.x;pz=slot.z;pc=slot.c;ps=slot.s;inPort=slot.port
-     }else{
-      steamAt(chart,l.s,t0,st,past);px=past.x;pz=past.z;pc=cos(past.yaw);ps=sin(past.yaw);inPort=past.port?1:0
-     }
+     // Fixed once she has been there, whoever steers her now.
+     const {x:px,z:pz,c:pc,s:ps,port:inPort,lost}=once(chart,l,n,st,past);if(lost)continue
      const f=((n>>1)%2+2)%2,fx=stacks[f][0],fz=stacks[f][1],k=age/life,r=abs(sin(n*12.9898)*43758.5)%1,drift=w.speed*.33*age*(1-.25*k)
      const x=px+fx*pc-fz*ps+wx*drift+(r-.5)*14*k,z=pz+fx*ps+fz*pc-wz*drift+sin(n*7.7)*7*k,y=Y2+7.6+(1-exp(-age*.2))*11+age*.12
      const o=(ns*puffs+j)*4;smoke.site.array[o]=x;smoke.site.array[o+1]=y;smoke.site.array[o+2]=z;smoke.site.array[o+3]=1.3+3.2*(1-exp(-age*.55))+age*.34
@@ -184,7 +175,7 @@ export function makeSteamships(scene,chart,g,throng,quality,u){
    }
    if(b?.white>time&&(near||far)){l.cloth??=root.add(tablecloth()).children.at(-1);const p=toWorld(at,-2.7,-10);l.cloth.visible=l.cloth.matrixWorldAutoUpdate=true;l.cloth.position.set(p.x,Y2,p.z);l.cloth.rotation.y=PI/2-windAt(time).yaw;if(near)l.cloth.wave(time)}
    else if(l.cloth)l.cloth.visible=l.cloth.matrixWorldAutoUpdate=false
-   if(abs(at.speed||0)>.3&&l.d<1050){const f=at.way<0?PI:0;l.now=time;g.trails?.pass('p'+l.s.id,at.x,at.z,at.yaw+f,at.speed,47,14.4,{wheels:1,past:l.past??=(age,out)=>{steamAt(chart,l.s,l.now-age,state(l.s),out);if(out.way<0)out.yaw+=PI}})}
+   if(abs(at.speed||0)>.3&&l.d<1050){const f=at.way<0?PI:0;l.now=time;g.trails?.pass('p'+l.s.id,at.x,at.z,at.yaw+f,at.speed,47,14.4,{wheels:1,past:l.past??=(age,out)=>{const o=once(chart,l,floor((l.now-age)/gap),state(l.s),past);out.x=o.x;out.z=o.z;out.yaw=o.yaw+(o.v<0?PI:0);out.speed=o.v}})}
   })
   // Her lamps go where she goes, so they are not in anybody's map of the town.
   // They are on a map of her own, and all of them burn whoever is looking.

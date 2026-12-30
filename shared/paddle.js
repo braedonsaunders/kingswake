@@ -30,13 +30,13 @@ export function driven(out,s,p,now){
  return Object.assign(out,{ship:s,x:p.x+sin(yaw)*p.v*t,z:p.z-cos(yaw)*p.v*t,yaw,speed:p.v,way:p.v<0?-1:1,
   at:0,port:null,head:null,left:0,eta:0,from:p.from,to:p.to})
 }
-export function unwind(p,track,dt){
+export function unwind(p,track,dt,speed=13){
  // A return follows exactly the water already sounded by this hull, even
  // inside a winding channel. Move stern first when retracing forward travel.
  let left=dt
  while(track.length&&left>0){
   const [x,z,yaw]=track.at(-1),d=hypot(x-p.x,z-p.z),a=atan2(sin(yaw-p.yaw),cos(yaw-p.yaw))
-  const duration=max(d/13,abs(a)/.15,.001),k=min(1,left/duration)
+  const duration=max(d/speed,abs(a)/.15,.001),k=min(1,left/duration)
   p.v=((x-p.x)*sin(yaw)-(z-p.z)*cos(yaw))/duration;p.turn=a/duration;p.rudder=0
   p.x+=(x-p.x)*k;p.z+=(z-p.z)*k;p.yaw+=a*k
   left-=duration

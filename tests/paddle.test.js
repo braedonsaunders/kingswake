@@ -35,12 +35,29 @@ test('only the player inside the wheelhouse can steer and passengers stay free t
  act(w,q,'release');assert.equal(b().drive.pilot,p.id)
  act(w,p,'release');assert.equal(b().drive.returning,true)
  const restarted=new World(JSON.parse(JSON.stringify(w.save())))
- for(let i=0;i<150&&restarted.w.province.steam[id].drive;i++){
-  const a=poseOf(restarted,id);restarted.w.time+=.1;pilotTick(restarted);const after=poseOf(restarted,id)
-  assert.ok(Math.hypot(a.x-after.x,a.z-after.z)<1.31)
+ home(restarted)
+})
+// Let go of, she comes about and takes up her round bow first, without a jump.
+function home(w){
+ let from=poseOf(w,id),astern=0,n=0
+ for(;w.w.province.steam[id].drive&&n<9000;n++){
+  const a=poseOf(w,id);w.w.time+=.1;pilotTick(w);const q=poseOf(w,id)
+  assert.ok(Math.hypot(a.x-q.x,a.z-q.z)<1.9,'she jumped')
+  assert.ok(Math.abs(Math.atan2(Math.sin(q.yaw-a.yaw),Math.cos(q.yaw-a.yaw)))<.02,'she spun')
+  assert.ok(w.atlas.height(q.x,q.z)<-1.6,'she ran aground')
+  astern+=Math.max(0,-((q.x-a.x)*Math.sin(q.yaw)-(q.z-a.z)*Math.cos(q.yaw)))
  }
- assert.equal(restarted.steamTracks[id],undefined)
- assert.ok(Math.abs(poseOf(restarted,id).z-s.z)<.001)
+ assert.ok(n<9000,'she never came home')
+ assert.equal(w.steamTracks[id],undefined)
+ const a=poseOf(w,id);w.w.time+=.1;const q=poseOf(w,id);assert.ok(Math.hypot(a.x-q.x,a.z-q.z)<1.9)
+ return {astern,off:Math.hypot(from.x-q.x,from.z-q.z),secs:n/10}
+}
+test('the crew bring her round and home bow first from well off her course',()=>{
+ const {w,p,b}=setup();act(w,p,'pilot')
+ // Out of the harbour, then a hard turn away and a long straight.
+ for(let i=0;i<1100;i++){act(w,p,'steer',{fwd:1,right:i>350&&i<640?.9:0});w.tick()}
+ act(w,p,'release');assert.ok(b().drive.returning)
+ const {astern}=home(w);assert.ok(astern<60,'she backed '+astern+' m')
 })
 test('disconnection returns the steamer to its run, active guards keep the wheel',()=>{
  const {w,p,b}=setup()
@@ -48,7 +65,7 @@ test('disconnection returns the steamer to its run, active guards keep the wheel
  w.w.province.enemies.push({group:'steam:'+id,hp:80})
  act(w,p,'pilot');assert.equal(b().drive,undefined)
  w.w.province.enemies.pop();act(w,p,'pilot')
- assert.ok(b().drive);w.remove(p);pilotTick(w);assert.ok(!b().drive)
+ assert.ok(b().drive);w.remove(p);pilotTick(w);assert.ok(b().drive?.returning);home(w)
 })
 test('shallow water stops either end, and the engines can brake and go astern',()=>{
  const {w,s}=setup()

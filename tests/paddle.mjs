@@ -30,6 +30,10 @@ assert.match(await page.locator('body').innerText(),/Hold A to stop · X to leav
  await pad.press('X');await wait(500)
  assert.ok(!(await read()).pilot)
  await wait(700);assert.ok((await eyes()).far<14);await snap('left')
+ // The crew have her now. She moves evenly in the picture while they bring her round.
+ const steps=await page.evaluate(()=>new Promise(done=>{const l=window.kw.steamers.list.find(l=>l.s.id==='augusta'),out=[];let was=null;const f=()=>{const {x,z}=l.at,t=window.kw.w.time;if(was&&t>was.t)out.push(Math.hypot(x-was.x,z-was.z)/(t-was.t));was={x,z,t};out.length<150?requestAnimationFrame(f):done(out)};f()}))
+ const jolt=Math.max(...steps.slice(1).map((v,i)=>Math.abs(v-steps[i])));console.log('m/s',Math.min(...steps).toFixed(2),Math.max(...steps).toFixed(2),'largest change between frames',jolt.toFixed(2))
+ assert.ok(Math.max(...steps)<15,'a jump in the picture')
  // Free to walk about again, out through the door.
  const stood=(await read()).deck;await pad.push('L',0,1,1300);const walked=(await read()).deck
  assert.ok(Math.hypot(walked.x-stood.x,walked.z-stood.z)>1,JSON.stringify([stood,walked]));await snap('walked')

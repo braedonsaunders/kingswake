@@ -1,4 +1,5 @@
-import {atHelm,bridge,engine,afloat,unwind} from '../shared/paddle.js'
+import {atHelm,bridge,engine,afloat} from '../shared/paddle.js'
+import {homeward,forget,note} from './homeward.js'
 import {lagOf,shipOf,steamAt} from '../shared/steamers.js'
 import {standOn} from './decks.js'
 import {holdTool} from '../shared/kit.js'
@@ -35,10 +36,10 @@ export function steamHelm(world,p,a){
  const s=steamAt(world.atlas,shipOf.get(id),now,b)
  if(!b.drive){
   const v=s.speed
-  b.drive={x:s.x,z:s.z,yaw:s.yaw,v,turn:0,rudder:0,from:s.port||s.from,to:s.to,time:now,routeTime:now-lagOf(b,now)}
+  b.drive={x:s.x,z:s.z,yaw:s.yaw,v,turn:0,rudder:0,from:s.port||s.from,to:s.to,time:now,began:now,routeTime:now-lagOf(b,now)}
   world.steamTracks[id]=[[s.x,s.z,s.yaw]]
  }
- Object.assign(b.drive,{pilot:p.id,returning:false})
+ Object.assign(b.drive,{pilot:p.id,returning:false});forget(b.drive)
  controls.set(b.drive,{...rest,until:now+.4})
  holdTool(p,'hands');p.aim=p.guard=false
  Object.assign(d,bridge,{yaw:0});q.pitch=-.14
@@ -55,12 +56,14 @@ export function pilotTick(world){
   if(d.pilot&&(!p||p.travel?.deck?.id!==id||!atHelm(p.travel.deck)||p.down||p.hp<=0||!controls.has(d)||now-controls.get(d).until>10||world.still.has(p.id)||b.wheel>now))release(b)
   if(b.wheel>now){d.v=d.turn=d.rudder=0;d.time=now;continue}
   if(d.returning){
-   unwind(d,track,.1)
-   if(!track.length){
-    // Continue at the same point on the timetable, adding only the time
-    // actually spent away. This also restores a paused stop at a pier.
+   const home=homeward(world,id,d,track,.1)
+   if(home){
+    // From here the timetable has her again, later or earlier than she was.
+    // Come in under way she keeps her way; back at the very place she left,
+    // she gathers it again, or finishes her stay at the pier.
     delete b.ahead;delete b.from;delete b.rush
-    b.at=now-14;b.until=Math.max(now,b.wheel||0);b.lag=now-d.routeTime-7
+    if(home.joined!=null)Object.assign(b,{at:now-34,until:now-20,lag:now-home.joined-17})
+    else Object.assign(b,{at:now-14,until:Math.max(now,b.wheel||0),lag:now-d.routeTime-7})
     delete b.drive;delete world.steamTracks[id]
    }
   }else{
@@ -68,8 +71,7 @@ export function pilotTick(world){
    const next=engine(d,order?.until>now?order:rest,.1)
    if(afloat(world.atlas,next)){
     Object.assign(d,next);delete d.shallow
-    const [x,z,a]=track.at(-1)
-    if(Math.hypot(d.x-x,d.z-z)>4||Math.abs(d.yaw-a)>.07)track.push([d.x,d.z,d.yaw])
+    note(d,track)
    }else{
     if(!d.shallow)world.msg('Shallow water. Reverse or turn away.','',d.pilot)
     d.shallow=true;d.turn=0;d.v=0

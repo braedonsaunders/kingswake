@@ -81,11 +81,14 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
   return true
  }
  const beyond=()=>away>.05
+ // What the wheel and the telegraph say now, for drawing her answer to them.
+ let given=null
+ const orders=id=>steering()&&mine()?.id===id?given&&g.clock-given.at<.5?given:{fwd:0,right:0,stop:true}:null
  function steer(input){
   if(!steering())return false
   const stop=!!input.jump||g.mode!=='play'
   const fwd=stop?0:Math.round((input.fwd||0)*32)/32,right=stop?0:Math.round((input.right||0)*32)/32
-  const order=[fwd,right,stop].join()
+  const order=[fwd,right,stop].join();given={fwd,right,stop,at:g.clock}
   if(g.clock-ordered>(order===prior?.19:.055)){
    send('steam',{op:'steer',right,fwd,stop});prior=order;ordered=g.clock
   }
@@ -389,7 +392,7 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
   if(g.w.time-blown<2)return
   blown=g.w.time;send('steam',{op:'whistle'})
  }
- const api={steering,steer,release,view,camera,beyond,gangway,whistle,sight,step:{x:0,z:0},carry,pace,offer,pier,verb,board,sea,times,event,moved,update,key,guide,noises,band,where,berthOf,poseOf,town,get deck(){return mine()},get alarm(){const d=mine();return !!d&&alarmed(d.id)},near:(...a)=>line_()?.folk.near(...a)||[],
+ const api={steering,steer,orders,release,view,camera,beyond,gangway,whistle,sight,step:{x:0,z:0},carry,pace,offer,pier,verb,board,sea,times,event,moved,update,key,guide,noises,band,where,berthOf,poseOf,town,get deck(){return mine()},get alarm(){const d=mine();return !!d&&alarmed(d.id)},near:(...a)=>line_()?.folk.near(...a)||[],
   state(){const d=mine(),l=d&&find(d.id);return d?{ship:d.id,x:+d.x.toFixed(2),z:+d.z.toFixed(2),y:+d.y.toFixed(2),yaw:+d.yaw.toFixed(2),speed:+(l?.at.speed||0).toFixed(1),port:l?.at.port,to:l?.at.to,eta:l?.at.eta,left:l?.at.left,alarm:alarmed(d.id),box:boxed?[...dials]:null,notes:Object.keys(noted(d.id))}:null}}
  return api
 }
