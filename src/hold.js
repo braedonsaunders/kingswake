@@ -11,7 +11,7 @@ export function holdStage(){
  key.shadow.map=sunMaps.near
  key.shadow.mapSize.set(2048,2048)
  scene.add(rig,key,key.target,fill)
- const offset=new T.Vector3()
+ const offset=new T.Vector3(),flame=new T.Color(0xffcf96),earth=new T.Color(0x836142)
  // Where the leading hand was drawn last frame, seen through its own lens.
  // The picture is built up over many frames and has to follow it.
  const was=new T.Matrix4(),now=new T.Matrix4(),lens=new T.Matrix4(),swayed=new T.Matrix4()
@@ -47,6 +47,10 @@ export function holdStage(){
   held=own
   // Hands are always read against the ground, so give them a little more sky.
   fill.intensity=fillLight.intensity*1.5+.1
+  if(u.underground){
+   fill.color.lerp(flame,u.underground);fill.groundColor.lerp(earth,u.underground)
+   fill.intensity+=u.underground*(u.beltLight?1.38:-.1)
+  }
   return {scene,camera,swayed}
  }
 }
