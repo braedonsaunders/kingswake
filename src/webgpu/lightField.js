@@ -1,7 +1,7 @@
 // The same 41 vec4s as light.js. The lamp field, decks and the clock all
 // write straight into the array that backs this uniform buffer.
 import * as T from 'three/webgpu'
-import {Fn,If,Loop,Break,buffer,renderGroup,texture,uniform,reference,cameraPosition,cameraViewMatrix,
+import {Fn,If,Loop,Break,buffer,renderGroup,texture,uniformTexture,uniform,reference,cameraPosition,cameraViewMatrix,
  float,vec2,vec3,vec4,mix,smoothstep,max,min} from 'three/tsl'
 
 export const rooms=6,movers=4,lampSize=384
@@ -147,7 +147,7 @@ export const shelter=Fn(([p])=>{
 })
 
 export const cloudAt=uniform(new T.Vector4(0,0,0,1)).setGroup(renderGroup)
-export const cloudMap=texture(grainMap)
+export const cloudMap=uniformTexture(grainMap)
 export const cloudShade=Fn(([xz])=>{
  const p=xz.sub(cameraPosition.xz)
  const cloud=cloudMap.sample(p.mul(vec2(.000164,.000215)).add(cloudAt.xy)).r

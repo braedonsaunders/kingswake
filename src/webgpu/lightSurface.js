@@ -75,7 +75,7 @@ export function weather(m,state,builder){
  if(m.kw?.rough)rough=m.kw.rough({rough,at,normal})
  const r=m.roughnessNode=rough.toVar(),pool=state.pool=float(0).toVar()
  const {KW_BANK,KW_DRAINED}=state.flags
- // Derivatives for the bed and normal maps must be taken before branching.
+ // Read the normal before smoothing it under a puddle.
  const soak=wetness.mul(state.room.x,smoothstep(-.35,.5,normal.y)).toVar()
  If(wetness.greaterThan(.004),()=>{
   if(!KW_DRAINED){
