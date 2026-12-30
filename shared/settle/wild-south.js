@@ -1,16 +1,16 @@
 // Wild places south of Lake Nipissing, in the French River country and out on the water.
-// First five places for tone review; the rest follow once tone and docs/wonders.md are settled.
+// First five places for tone review; the rest follow once tone is settled.
 
 export default [
  {id:'inland-light',size:'cluster',kind:'Inland lighthouse',on:'bush',
   name:'The Inland Light',x:7250,z:8000,yaw:3.14,r:42,
   text:'A white tower stands above the pines, three kilometres from the water. The lamp is turning.',
   buildings:[
-   {id:'tower',type:'lookout',custom:'inland-lighthouse',x:0,z:-4,a:0,w:4.2,d:4.2,h:13.5,name:'South Ridge Light',paint:0xefeae0,seed:11},
    {id:'keeper-house',type:'cabin',x:-9,z:2,a:.35,name:'Keeper’s Quarters',paint:0xe8e2d5,seed:12,open:true},
    {id:'oil-shed',type:'hut',x:8,z:3,a:-.3,name:'Oil House',paint:0x8c342b,seed:13}
   ],
   props:[
+   {id:'tower',type:'sign',custom:'inland-light',x:0,z:-4,a:0},
    {id:'sign',type:'sign',x:-3.5,z:12,a:.1,text:'SOUTH RIDGE LIGHT\n19 YEARS · NO WRECKS'},
    {id:'telescope',type:'telescope',x:3.2,z:6.5,a:0},
    {id:'bell-post',type:'lantern',x:3.6,z:9.8,a:0},
@@ -20,7 +20,7 @@ export default [
    {id:'flag',type:'flag',x:9.5,z:-5,a:0,colour:0x9e3228},
    {type:'washing',x:-12,z:6,a:.4}
   ],
-  paths:[[0,20,0,4,1.6],[0,4,-9,6,1.3],[0,4,8,6,1.3],[0,4,0,-1,1.3]],
+  paths:[[0,20,0,-.1,1.6],[0,4,-9,6,1.3],[0,4,8,6,1.3]],
   finds:[
    {id:'logbook',x:-9,z:2,y:.85,label:'Read the wreck ledger',
     text:'Nineteen pages, ruled in red ink. Every line reads: Clear. No vessels lost. On the back page, in pencil: One deer, looked confused, went east. Two tins of oil sit beneath the desk.',
@@ -29,7 +29,7 @@ export default [
   people:[
    {id:'martin',name:'Martin Oakes',sex:'m',age:61,trade:'lighthouse keeper',
     looks:'waxed oilskin coat in dry weather, brass buttons, soot on his thumbs',temper:'proud',
-    day:[[6,'oil-barrels','checks oil'],[9,'telescope','scans treeline'],[13,'keeper-house','writes log'],[17,'tower','trims wick'],[21,'keeper-house','keeps watch']],
+    day:[[6,'oil-barrels','checks oil'],[9,'telescope','scans treeline'],[13,'keeper-house','writes log'],[17,[0,1.2],'trims wick'],[21,'keeper-house','keeps watch']],
     home:'keeper-house',
     lines:{
      hello:[
@@ -64,14 +64,15 @@ export default [
     }}
   ],
   doings:[
-   {id:'watch-beam',kind:'climb',at:'tower',label:'Climb to the lantern gallery',
-    day:'Miles of pine canopy, and three kilometres north a thin silver strip of Lake Nipissing.',
-    night:'The warm beam sweeps across the treetops. Far north, a tiny white glint answers off the south bay.',
-    again:'Martin has chalked your name on the gallery rail under Competent Watch.'},
-   {id:'ring-fogbell',kind:'knock',at:'bell-post',label:'Strike the fog bell',
-    day:'A deep brass note rolls through the spruce woods. Two crows answer from the next ridge.',
-    rain:'Martin calls from the doorway: “Good stroke. Three seconds between them, please.”',
-    again:'The bell rings out clear. Down in the alders, nothing runs aground.'}
+   {id:'ascend',label:'Climb to the lantern gallery',
+    lines:['Miles of pine canopy, and three kilometres north a thin silver strip of Lake Nipissing.'],
+    night:['The warm beam sweeps across the treetops. Far north, a tiny white glint answers off the south bay.'],
+    again:['Martin has chalked your name on the gallery rail under Competent Watch.'],
+    heard:'mary-bright'},
+   {id:'ring-fogbell',do:'ring',x:3.6,z:9.8,label:'Strike the fog bell',
+    lines:['A deep brass note rolls through the spruce woods. Two crows answer from the next ridge.'],
+    rain:['Martin calls from the doorway: “Good stroke. Three seconds between them, please.”'],
+    again:['The bell rings out clear. Down in the alders, nothing runs aground.']}
   ]
  },
 
@@ -79,30 +80,29 @@ export default [
   name:'The Mary Bright',x:-7000,z:9500,yaw:.6,r:44,
   text:'A wooden steamer sits upright among the red pines, four hundred metres from the river. Smoke rises from her funnel.',
   buildings:[
-   {id:'hull',type:'bunkhouse',custom:'mary-bright-hull',x:0,z:-2,a:0,w:6.2,d:12.6,h:3.2,porch:1.4,name:'S.S. Mary Bright',paint:0xded8cc,seed:21,open:true},
-   {id:'coal-shed',type:'hut',x:10,z:4,a:-.4,name:'Bunker Shed',paint:0x4a433c,seed:22}
+   {id:'coal-shed',type:'hut',x:15,z:4.5,a:-.4,name:'Bunker Shed',paint:0x4a433c,seed:22}
   ],
   props:[
-   {id:'ship-bell',type:'lantern',x:4.4,z:6.8,a:0},
-   {id:'anchor',type:'stones',custom:'mary-bright-anchor',x:-5.6,z:7.2,a:.3},
+   {id:'hull',type:'sign',custom:'mary-bright',x:0,z:-2,a:0},
+   {id:'gangplank-crates',type:'crates',x:5.2,z:1.5,a:.2},
+   {id:'ship-bell',type:'lantern',x:4.6,z:7.2,a:0},
+   {id:'anchor',type:'stones',x:-5.4,z:7.2,a:.3},
    {id:'wheelhouse-sign',type:'sign',x:-4.2,z:12.5,a:.15,text:'S.S. MARY BRIGHT\nSAILS AT HIGH WATER'},
-   {id:'stack-wood',type:'woodpile',x:9.5,z:-2,a:1.5},
+   {id:'stack-wood',type:'woodpile',x:11.5,z:-3.5,a:1.5},
    {id:'galley-fire',type:'kettle',x:-8.5,z:3.5,a:0},
-   {id:'casks',type:'barrels',x:7.5,z:7.5,a:.2},
-   {id:'bench',type:'bench',x:-7.5,z:7.5,a:.5},
-   {id:'flag',type:'flag',x:0,z:-10.2,a:0,colour:0x2b4e73}
+   {id:'casks',type:'barrels',x:8.5,z:8.5,a:.2},
+   {id:'bench',type:'bench',x:-7.5,z:7.5,a:.5}
   ],
-  paths:[[0,20,0,7,1.8],[0,7,-8,7,1.3],[0,7,8,6,1.3],[0,7,0,4,1.6]],
+  paths:[[0,20,0,7.5,1.8],[0,7.5,-8,7,1.3],[0,7.5,4.8,6.8,1.5],[4.8,6.8,4.2,-2,1.5],[4.8,6.8,13.5,5,1.2]],
   finds:[
-   {id:'articles',x:0,z:-2,y:.9,label:'Read the ship’s log',
+   {id:'articles',x:5.2,z:1.5,y:.95,label:'Read the ship’s log',
     text:'Daily entries in neat copperplate. Wind, sky, squirrels sighted on the bowsprit, depth under keel: minus fifty-four feet. A folded bolt of good sailcloth sits beside the desk.',
     give:{cloth:2}}
   ],
   people:[
    {id:'owen',name:'Owen Pringle',sex:'m',age:63,trade:'steamer captain',
     looks:'blue serge coat, salt-stiff cap, brass dividers in his breast pocket',temper:'steady',
-    day:[[6,'ship-bell','calls watch'],[8,'hull','keeps bridge'],[14,'anchor','checks cable'],[18,'galley-fire','takes supper'],[20,'hull','keeps night watch']],
-    home:'hull',
+    day:[[6,'ship-bell','calls watch'],[8,[4.4,-1.2],'keeps bridge'],[14,'anchor','checks cable'],[18,'galley-fire','takes supper'],[20,[4.4,-1.2],'keeps night watch']],
     lines:{
      hello:[
       'Step up the plank, not over the rail. Paint is still soft on the starboard gunwale.',
@@ -136,8 +136,7 @@ export default [
     }},
    {id:'ira',name:'Ira Craddock',sex:'m',age:47,craft:'first engineer',
     looks:'oil-stained singlet, brass oilcan on a lanyard, grey muttonchops',temper:'dry',
-    day:[[6,'stack-wood','splits boiler wood'],[10,'galley-fire','boils tea'],[12,'hull','oils engine'],[16,'ship-bell','strikes bells'],[22,'hull','sleeps']],
-    home:'hull',
+    day:[[6,'stack-wood','splits boiler wood'],[10,'galley-fire','boils tea'],[12,[5.8,-2.8],'oils engine'],[16,'ship-bell','strikes bells'],[22,'coal-shed','sleeps']],
     trade:{sells:{oil:3,cloth:4,wood:2},buys:{ore:4,tools:5}},
     lines:{
      hello:[
@@ -169,14 +168,15 @@ export default [
     }}
   ],
   doings:[
-   {id:'sign-watch',kind:'sign-on',at:'hull',label:'Sign the ship’s articles',
-    first:'Captain Pringle hands you a broom and a pencil. You sweep pine needles off the foredeck and log the wind: light, southwest, no shoals sighted.',
-    again:'Pringle promotes you to Bosun of the Pines and chalks your watch on the bulkhead. The kettle is already on.',
-    rain:'You check the draft marks on the stem. Sixteen metres short of floating, but holding steady.'},
-   {id:'strike-bells',kind:'knock',at:'ship-bell',label:'Strike the ship’s bell',
-    day:'Four crisp strokes carry through the red pines. Nobody hails back.',
-    rain:'Ira pokes his head out of the hatch: “Are we afloat yet?”',
-    night:'The bell answers itself off the ridge. Somewhere east, the inland light blinks once.'}
+   {id:'watch',label:'Sign the ship’s articles',
+    lines:['Captain Pringle hands you a broom and a pencil. You sweep pine needles off the foredeck and log the wind: light, southwest, no shoals sighted.'],
+    again:['Pringle promotes you to Bosun of the Pines and chalks your watch on the bulkhead. The kettle is already on.'],
+    rain:['You check the draft marks on the stem. Sixteen metres short of floating, but holding steady.']},
+   {id:'strike-bells',do:'ring',x:4.6,z:7.2,label:'Strike the ship’s bell',
+    lines:['Four crisp strokes carry through the red pines. Nobody hails back.'],
+    rain:['Ira pokes his head out of the hatch: “Are we afloat yet?”'],
+    night:['The bell answers itself off the ridge. Somewhere east, the inland light blinks once.'],
+    heard:'inland-light'}
   ]
  },
 
@@ -184,29 +184,27 @@ export default [
   name:'The Ballroom',x:3000,z:11250,yaw:0,r:40,
   text:'Four tall pines hold a brass chandelier above a laid maple floor. An upright piano waits at the edge of the clearing.',
   buildings:[
-   {id:'floor',type:'bandstand',custom:'pine-ballroom-floor',x:0,z:0,a:0,w:9.2,d:9.2,h:4.2,name:'The Pines Floor',paint:0x8c6844,seed:31,open:true},
    {id:'shed',type:'hut',x:-11,z:-8,a:.3,name:'Instrument Shed',paint:0x5b4a3a,seed:32}
   ],
   props:[
-   {id:'piano',type:'piano',x:0,z:-6.2,a:0},
-   {id:'post-nw',type:'lantern',x:-5.8,z:-5.8,a:0},
-   {id:'post-ne',type:'lantern',x:5.8,z:-5.8,a:0},
-   {id:'post-sw',type:'lantern',x:-5.8,z:5.8,a:0},
-   {id:'post-se',type:'lantern',x:5.8,z:5.8,a:0},
-   {id:'coat-bench',type:'bench',x:-7.6,z:1.5,a:1.57},
-   {id:'punch-table',type:'table',x:7.8,z:1.2,a:-1.57},
-   {id:'sign',type:'sign',x:-4.5,z:10.5,a:.1,text:'CLEAR NIGHTS ONLY\nBOOTS WIPED'}
+   {id:'floor',type:'sign',custom:'ballroom',x:0,z:0,a:0},
+   {id:'piano',type:'piano',x:0,z:-7.4,a:0},
+   {id:'post-sw',type:'lantern',x:-5.2,z:8.2,a:0},
+   {id:'post-se',type:'lantern',x:5.2,z:8.2,a:0},
+   {id:'coat-bench',type:'bench',x:-8.2,z:1.5,a:1.57},
+   {id:'punch-table',type:'table',x:8.2,z:1.2,a:-1.57},
+   {id:'sign',type:'sign',x:-4.5,z:11.2,a:.1,text:'CLEAR NIGHTS ONLY\nBOOTS WIPED'}
   ],
-  paths:[[0,20,0,5.5,1.8],[-7.6,1.5,7.8,1.2,1.2]],
+  paths:[[0,20,0,6.2,1.8],[-8.2,1.5,-6.4,1.5,1.2],[6.4,1.2,8.2,1.2,1.2]],
   finds:[
-   {id:'card',x:0,z:-5.6,y:1.2,label:'Read the card on the piano',
+   {id:'card',x:0,z:-6.6,y:1.15,label:'Read the card on the piano',
     text:'A dance card tied with faded ribbon. Four waltzes, two reels, and at the bottom: Partner needed for the eighth place. Clean boots. Two wax candles wait beside the keys.',
     give:{oil:1}}
   ],
   people:[
    {id:'beatrice',name:'Beatrice Cowl',sex:'f',age:54,trade:'dance mistress',nightOnly:true,
     looks:'pressed dark wool skirt, white gloves, hair pinned high with cedar combs',temper:'dry',
-    day:[[6,'shed','keeps floor'],[19,'piano','tunes keys'],[20,'floor','calls sets'],[23,'floor','dances']],
+    day:[[6,'shed','keeps floor'],[19,'piano','tunes keys'],[20,[6.8,-1.2],'calls sets'],[23,[6.8,1.6],'calls sets']],
     home:'shed',
     lines:{
      hello:[
@@ -239,7 +237,7 @@ export default [
     }},
    {id:'malcolm',name:'Malcolm Finlay',sex:'m',age:58,trade:'fiddler',nightOnly:true,
     looks:'rosin dust on his lapel, spectacles mended with wire, polished Sunday boots',temper:'quiet',
-    day:[[6,'shed','rests'],[19,'coat-bench','rosins bow'],[20,'floor','fiddles'],[23,'floor','fiddles']],
+    day:[[6,'shed','rests'],[19,'coat-bench','rosins bow'],[20,[-6.8,-1.2],'fiddles'],[23,[-6.8,1.6],'fiddles']],
     home:'shed',
     lines:{
      hello:[
@@ -270,14 +268,13 @@ export default [
     }}
   ],
   doings:[
-   {id:'dance-set',kind:'dance',at:'floor',label:'Take the eighth place',
-    day:'The floor is empty and warm with sun. Your boots tap once on the maple planks and a jay scolds from the pines.',
-    night:'The fiddle lifts, the chandelier turns slowly overhead, and for four minutes the square has all eight.',
-    rain:'Rain drums on the bare maple. The piano sits wrapped in grey canvas.',
-    again:'Malcolm plays a faster reel this time. Across the square, Beatrice nods once.'},
-   {id:'play-piano',kind:'sit',at:'piano',label:'Try the piano',
-    day:'One warm chord rings into the quiet bush. B-flat sticks, then lifts by itself.',
-    night:'Beatrice calls from the floor: “B-flat is stuck again. Play round it.”'}
+   {id:'dance',label:'Take the eighth place',
+    lines:['The fiddle lifts, the chandelier turns slowly overhead, and for four minutes the square has all eight.'],
+    again:['Malcolm plays a faster reel this time. Across the square, Beatrice nods once.']},
+   {id:'play-piano',do:'play',x:0,z:-6.6,note:4,label:'Try the piano',
+    lines:['One warm chord rings into the quiet bush. B-flat sticks, then lifts by itself.'],
+    night:['Beatrice calls from the floor: “B-flat is stuck again. Play round it.”'],
+    rain:['Rain drums on the grey canvas tied over the keys.']}
   ]
  },
 
@@ -289,7 +286,7 @@ export default [
   ],
   props:[
    {id:'echo-post',type:'sign',x:0,z:4.5,a:3.14,text:'SHOUT HERE\nRETURN TOMORROW'},
-   {id:'horn-rock',type:'stones',custom:'slow-echo-horn',x:2.8,z:3.5,a:0},
+   {id:'horn-rock',type:'stones',x:2.8,z:3.5,a:0},
    {id:'wait-bench',type:'bench',x:-3.8,z:1.2,a:.35},
    {id:'cairn-lantern',type:'lantern',x:-4.8,z:5.5,a:0}
   ],
@@ -334,14 +331,16 @@ export default [
     }}
   ],
   doings:[
-   {id:'shout-cliff',kind:'shout',at:'echo-post',label:'Shout at the cliff',
-    memory:'lake',
-    first:'Nothing answers. Then, out of the grey rock, comes yesterday’s voice: “HAS ANYBODY SEEN A COW SWIMMING EAST?”',
-    again:'Your own shout from yesterday rolls cleanly back down the scree, just as Hector checks his watch.',
-    rain:'The rock waits a breath longer in the wet, then hands back a distant piano chord in G.'},
-   {id:'listen-bench',kind:'listen',at:'wait-bench',label:'Sit and listen to the rock',
-    day:'A faint voice drifts off the ledge, a day old: “THREE HOURS FOR A KETTLE.”',
-    evening:'Only wind in the cedar roots, and somewhere behind it a fiddle finishing a reel from last night.'}
+   {id:'shout-cliff',do:'shout',x:0,z:4.5,label:'Shout at the cliff',
+    words:'Yesterday’s shout comes cleanly off the granite: “HALLOO FROM THE SOUTH RIDGE.”',
+    lines:['Nothing answers. Then, out of the grey rock, comes yesterday’s voice: “HAS ANYBODY SEEN A COW SWIMMING EAST?”'],
+    again:['Your voice goes into the granite and stays there. Hector clicks his watch shut.'],
+    rain:['The rock waits a breath longer in the wet, then hands back a distant piano chord in G.']},
+   {id:'listen-bench',do:'listen',x:-3.8,z:1.2,label:'Listen to the rock',
+    lines:['A faint voice drifts off the ledge, a day old: “THREE HOURS FOR A KETTLE.”'],
+    night:['Only wind in the cedar roots, and somewhere behind it a fiddle finishing a reel from last night.'],
+    again:['A tin pan clangs softly from the cliff face. Hector nods without looking up.'],
+    heard:'pine-ballroom'}
   ]
  },
 
@@ -358,12 +357,12 @@ export default [
   people:[],
   finds:[],
   doings:[
-   {id:'sit-pool',kind:'sit',at:'seat',label:'Sit on the bench',
-    day:'The water is dark as tea. A cedar bough dips and lifts.',
-    evening:'A loon calls from the far bend. The water holds the last light.',
-    rain:'Rings widen and cross on the black glass.',
-    winter:'The channel keeps a dark seam open along the ledge.',
-    again:'Still here. Nothing has moved except the shadow of the pine.'}
+   {id:'sit-pool',do:'sit',x:0,z:6,y:.48,a:0,label:'Sit on the bench',
+    lines:['The water is dark as tea. A cedar bough dips and lifts.'],
+    night:['A loon calls from the far bend. The water holds the last light.'],
+    rain:['Rings widen and cross on the black glass.'],
+    winter:['The channel keeps a dark seam open along the ledge.'],
+    again:['Still here. Nothing has moved except the shadow of the pine.']}
   ]
  }
 ]
