@@ -67,7 +67,8 @@ const growth=/* glsl */`
  if(keep<=0.)growth=0.;
  vec2 across=vec2(side.y,-side.x);
  vec3 card=vec3(position.x,position.y,position.z);
- vec2 axis=panel.xy,shift=panel.zw;
+ vec2 axis=panel.xy,shift;
+ float foot=panel.z,lean=panel.w;
  // Heath and juniper grow as cushions: petals leaning out around a middle.
  bool cushion=k>20.5&&k<24.5||k==10.;
  if(cushion){
@@ -76,22 +77,21 @@ const growth=/* glsl */`
   axis=vec2(-sin(a),cos(a));
   card=vec3(axis.x*u*.74,position.y*mix(.66,1.,mid),axis.y*u*.74);
   shift=away_*(.22-.14*position.y);
- }else if(petal>sides-.5)growth=0.;
- // A young tree has one stem, and the pictures of it cross there.
- else if(k==14.||k==15.){card=vec3(axis.x,0.,axis.y)*(uv.x-.5)*1.12;card.y=position.y;shift=vec2(0.);}
- vec2 dx=(card.x*side+card.z*across)*mix(.16,1.,growth);
- // The fronds fan out from one tight foot. Keep that foot under the
- // soil on a slope, even when the wind blows the tips apart.
- if(!cushion){
-  dx*=mix(.73,1.14,position.y);
-  shift*=mix(.35,1.,position.y);
+ }else{
+  if(petal>sides-.5)growth=0.;
+  // A young tree has one stem, and the pictures of it cross there.
+  if(k==14.||k==15.){card.xz=axis*(uv.x-.5)*1.12;foot=lean=0.;}
+  card.xz*=mix(.73,1.14,position.y);
+  shift=vec2(-axis.y,axis.x)*(foot+lean*position.y);
  }
- // A card seen along its edge is a line. Fold it away before it becomes one.
- vec2 along=normalize(axis.x*side+axis.y*across);
- float facing=abs(along.x*away.y-along.y*away.x)/max(.05,length(away));
- float fold=mix(1.,smoothstep(.02,.15,facing),smoothstep(.4,1.2,range)*(cushion?.0:1.));
- dx*=fold;
- dx+=(shift.x*side+shift.y*across)*growth;
+ vec2 dx=(card.x*side+card.z*across)*mix(.16,1.,growth);
+ // Look along a sloping frond from above and it becomes a line. Test
+ // against its plane at eye height so those edges fold away too.
+ vec2 along=axis.x*side+axis.y*across;
+ float span=length(along),rise=(eye.y-stem.y+.058+.045*h)/max(.05,1.045*h);
+ float facing=abs(along.x*away.y-along.y*away.x-(foot+lean*rise)*span*span)/max(.05,length(away)*span);
+ float fold=mix(1.,smoothstep(.04,.21,facing),smoothstep(.4,1.2,range)*(cushion?.0:1.));
+ dx=(dx+(shift.x*side+shift.y*across)*growth)*fold;
  vec2 phase=stem.xz*.53;
  float wave=.5+.5*sin(dot(phase,vec2(.72,-.46))-breeze*1.47+sin(phase.y*.49+breeze*.65));
  float ripple=sin(3.21*phase.x+phase.y-breeze*3.25);
@@ -172,14 +172,14 @@ function tuftGeometry(stems,sprays,tile,lo,hi,sides,cards){
  const geo=new T.InstancedBufferGeometry()
  const pos=[],norm=[],color=[],uv=[],panel=[],petal=[],indices=[]
  for(let i=0;i<cards;i++){
-  const turn=sides===2?i*1.72:i*2.0944,k=i*4,c=cos(turn),s=sin(turn),out=sides===2?0:.17
+  const turn=sides===2?i*1.72:i*2.0944,k=i*4,c=cos(turn),s=sin(turn)
   for(const y of [0,1])for(const d of [-1,1]){
    const w=.5*d
-   pos.push(w*c-.15*y*s,y,w*s+.15*y*c)
+   pos.push(w*c,y,w*s)
    norm.push(w*c,.91,w*s)
    uv.push(.5+w,y)
    color.push(y?1.12:.074,y?1.03:.092,y?1.09:.078)
-   panel.push(c,s,-s*out,c*out);petal.push(i)
+   panel.push(c,s,sides===2?0:.06,sides===2?.17:.28);petal.push(i)
   }
   indices.push(k,k+2,k+1,k+2,k+3,k+1)
  }
