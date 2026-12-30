@@ -16,7 +16,8 @@ import {manifest} from '../shared/market.js'
 import {trace} from './resourceChart.js'
 import {dealers} from '../shared/dealers.js'
 import {townAt} from '../shared/lakeside.js'
-import {lettering} from './chartPaper.js'
+import {lettering,chartRatio} from './chartPaper.js'
+import {pauseUploads} from './surfaces.js'
 import {traceGround} from './chartGround.js'
 import {machines} from '../shared/transport.js'
 import {pad} from './pad.js'
@@ -161,7 +162,7 @@ export function mapTools(chart){
   names=[...best.values()].filter(q=>!places.some(p=>p.name===q.name&&Math.hypot(p.x-q.x,p.z-q.z)<Math.max(4000,q.size*1.5))).sort((a,b)=>b.size-a.size)
  }
  let job=traceChart()
- function survey(ms=Infinity){
+ function survey(ms=2){
   if(!job)return
   const start=performance.now()
   do{
@@ -194,6 +195,7 @@ export function mapTools(chart){
   }
   idle(go,{timeout:120})
  }
+ let inputUntil=0
  const map={x:(minX+maxX)/2,z:(minZ+maxZ)/2,zoom:1}
  const dial={x:0,z:0,zoom:1}
  const point=(view,x,y)=>({x:view.x+(x-view.width/2)/view.scale,z:view.z+(y-view.height/2)/view.scale})
@@ -478,11 +480,14 @@ export function mapTools(chart){
   }
  }
  function draw(canvas,s,game,mini=false,chosen,preview,hover){
-  survey()
   const view=mini?dial:map
   let width=canvas.clientWidth,height=canvas.clientHeight,mx=0,my=0
-  const ratio=Math.min(2*enlarged(),devicePixelRatio)
+  const ratio=mini?Math.min(2*enlarged(),devicePixelRatio):chartRatio(width,game.options?.quality==='low',devicePixelRatio)
   if(!width||!height)return
+  if(job&&(mini||!paper||paper.failed)){
+   survey()
+   if(job)return
+  }
   const scale=mini?width/(s.passage?3800:940):.94*view.zoom*Math.min(width/(maxX-minX),height/(maxZ-minZ))
   if(mini){view.x=s.x;view.z=s.z}
   Object.assign(view,{width,height,scale})
@@ -517,7 +522,7 @@ export function mapTools(chart){
   }
   const key=[width,height,ratio,scale,a.x,a.z,canvas.frame?.left,canvas.frame?.brief].join('/'),now=performance.now()
   let lay,read
-  const layered=!mini&&paper?.ready
+  const layered=!mini&&paper&&!paper.failed
   function reading(){
    if(!read)return
    const {width,height}=view
@@ -541,22 +546,30 @@ export function mapTools(chart){
   if(!mini){
    if(!layered&&canvas.letters){
     canvas.letters.remove();canvas.letters=null
-    canvas.sheet.canvas.remove();canvas.detail?.canvas.remove()
+    canvas.sheet?.canvas.remove();canvas.detail?.canvas.remove()
    }
    // The server holds lake time while everyone reads. At other times
    // keep moving ships on the chart at the rate of the lake reports.
+   if(job&&!idle)survey()
    const time=Math.floor(game.w.time*10),pin=game.p.waypoint||game.lakePin
-   const stamp=[width,height,ratio,canvas.frame?.left,canvas.frame?.brief,layered?null:time,s.rev,chosen?.x,chosen?.z,chosen?.id,canvas.told,canvas.buttons,pad.on,pin?.x,pin?.z,pin?.name,game.shorePin,game.hunt,game.reveal,companyFlags(game.w),document.fonts.status,layered].join('/')
+   const stamp=[width,height,ratio,canvas.frame?.left,canvas.frame?.brief,layered?null:time,s.rev,chosen?.x,chosen?.z,chosen?.id,canvas.told,canvas.buttons,pad.on,pin?.x,pin?.z,pin?.name,game.shorePin,game.hunt,game.reveal,companyFlags(game.w),document.fonts.status,!!job,layered].join('/')
    const same=canvas.stamp===stamp&&canvas.entries===canvas.marks&&canvas.preview===preview
    const moved=canvas.viewKey!==key,pointed=canvas.hover!==hover
+   if(moved&&canvas.viewKey)pauseUploads()
    canvas.viewKey=key;canvas.hover=hover
-   read=moved||pointed||!same
+   const reuse=layered&&canvas.letters?.reuse(view,now)
+   const moving=layered&&canvas.letters&&(now<inputUntil||canvas.letters.moving(now))
+   if(layered)paper.show(canvas,view,ratio,!reuse||!same,moving)
+   if(moving){
+    canvas.settling=true
+    return moved||pointed
+   }
+   read=moved||pointed||!same||canvas.settling
+   canvas.settling=false
    const sailing=canvas.time!==time||s.x!==canvas.boatX||s.z!==canvas.boatZ||s.yaw!==canvas.heading
    if(canvas.time!==time){game.steamers?.positions(game.w.time);canvas.time=time}
    if(sailing){canvas.boatX=s.x;canvas.boatZ=s.z;canvas.heading=s.yaw}
-   const reuse=layered&&same&&canvas.letters.reuse(view,now)
-   if(layered)paper.show(canvas,view,ratio,!reuse)
-   if(reuse){
+   if(same&&reuse){
     reading()
     if(sailing)canvas.letters.sail(view,s)
     return moved||pointed||sailing
@@ -565,8 +578,7 @@ export function mapTools(chart){
    canvas.stamp=stamp;canvas.entries=canvas.marks;canvas.preview=preview
    ease=layered||same&&!moved||now-clock>400?1:1-Math.exp(-Math.min(.1,(now-clock)/1000)*11);clock=now;beat++
    if(!layered&&(cache?.key!==key||!cache.still)){
-    if(paper&&!paper.failed)lay=()=>{}
-    else{tiles.work(4);lay=tiles.plan(a,b,scale)}
+    tiles.work(4);lay=tiles.plan(a,b,scale)
    }
   }
   function coastMini(){
@@ -975,6 +987,7 @@ export function mapTools(chart){
  // Leave the whole survey visible beside the open resource list.
  const fit=()=>map.inset&&map.width?Math.max(.25,1-map.inset/map.width):1
  function zoom(x,y,d){
+  if(d!==1)inputUntil=performance.now()+120
   const p=point(map,x,y),z=map.zoom
   map.zoom=clamp(map.zoom*d,fit(),100)
   if(map.scale)map.scale*=map.zoom/z
@@ -990,6 +1003,7 @@ export function mapTools(chart){
    map.x=(Math.max(...xs)+Math.min(...xs))/2;map.z=(Math.max(...zs)+Math.min(...zs))/2;map.zoom=clamp(.72*Math.min((maxX-minX)/w,(maxZ-minZ)/h),1,60)}
  }
  function pan(dx,dz){
+  if(dx||dz)inputUntil=performance.now()+120
   map.x=clamp(map.x-dx/map.scale,Math.min(minX,surveyEnds.west),easternLimit(-7600,maxX));map.z=clamp(map.z-dz/map.scale,Math.min(minZ,-19200),Math.max(maxZ,surveyEnds.south))
  }
  function select(x,y){
