@@ -678,5 +678,377 @@ export default [
   ],
   people:[],
   finds:[]
+ },
+ {
+  id:'noon-ghost',size:'stop',kind:'Roadside haunting',on:'road',
+  name:'The Noon Ghost',x:9131,z:-14310,yaw:2.83,r:28,
+  text:'A pale linen banner hangs above a whitewashed stone beside the north road, with a single bench and a brass lantern kept lit at noon.',
+  sight:[[0,22,12]],
+  buildings:[
+   {id:'shelter',type:'hut',x:-4.5,z:-6.5,a:.15,name:'Linen Cottage',paint:0xdcd5c7,seed:121,open:true}
+  ],
+  props:[
+   {id:'cairn',type:'stones',x:0,z:1.5,a:0},
+   {id:'banner',type:'flag',x:3.2,z:2.2,a:0,colour:0xeee8da},
+   {id:'sign',type:'sign',x:5.2,z:6.5,a:0,text:'HAUNTING HOURS · NOON TO TWO'},
+   {id:'lamp',type:'lantern',x:-2.8,z:4.5,a:0},
+   {id:'bench',type:'bench',x:-4.8,z:2.2,a:.35},
+   {id:'fire',type:'fire',x:-7.8,z:-1.5,a:0},
+   {id:'line',type:'washing',x:-8.8,z:-6.8,a:.3}
+  ],
+  paths:[
+   [0,18,0,1.5,1.6],
+   [0,1.5,-4.5,-3.5,1.2]
+  ],
+  doings:[
+   {id:'noon-meet',do:'listen',x:0,z:1.5,hours:[11,14],label:'Wait beside the white stone at noon',
+    flag:'met-noon-ghost',
+    lines:[
+     'A crisp starch rustle crosses the grass in broad daylight. Eulalie adjusts her bonnet in the sun and asks if you brought pins.',
+     'The shadow of the stone shrinks to nothing under your boots while a kettle whistles gently inside the cottage.'
+    ],
+    rain:'Even in a noon shower, the linen on the line stays dry enough to snap in the wind.',
+    winter:'Bright noon glare off the snow nearly hides the white shawl until she coughs politely.'},
+   {id:'noon-lamp',do:'light',x:-2.8,z:4.5,y:1.1,label:'Light the noon lantern',
+    flag:'lit-noon-lamp',
+    lines:[
+     'A pale yellow flame catches in full daylight. Nobody riding the north road can say they were not warned.',
+     'You trim the wick high. Eulalie watches from the porch and murmurs about wasted paraffin.'
+    ],
+    night:'She blows it straight back out from the doorway. "We do not carry on after dark here."'},
+   {id:'hem-ribbon',do:'donate',x:3.2,z:2.2,y:1.1,label:'Pin fresh linen to the white banner',
+    needs:'lit-noon-lamp',cost:{cloth:1},
+    shut:'Light the noon lamp first so Eulalie knows you take daylight hours seriously.',
+    short:'Bring a length of cloth if you mean to mend a proper hem.',
+    lines:[
+     'You knot a clean strip of white cloth to the pole. It lifts immediately in the road breeze.',
+     'Eulalie inspects your stitching from two paces off and grudgingly approves the knot.'
+    ],
+    flag:'hemmed-ghost'}
+  ],
+  finds:[
+   {id:'thimble',x:-4.8,z:2.2,y:.55,label:'Pick up the silver thimble on the bench',
+    text:'Wrapped in a folded card from a North Bay draper: "White cambric, four yards. Best for midday wear. Night damp ruins the collar and brings on rheumatism." A fresh roll of cloth lies tucked beneath.',
+    give:{cloth:1}}
+  ],
+  people:[
+   {
+    id:'eulalie',name:'Eulalie Burbidge',sex:'f',age:71,craft:'retired seamstress',
+    looks:'stiff white Sunday shawl, neat lace cap, spectacles perched halfway down her nose',temper:'tart',
+    day:[[6,'shelter','presses linen'],[11,'cairn','walks the verge'],[14,'bench','sits in sun'],[18,'fire','brews tea'],[21,'home']],
+    home:'shelter',
+    lines:{
+     hello:[
+      'Do stop crossing yourself in the middle of the road. Have you never seen clean white cambric at twelve o’clock before? If folks expect a ghost to catch her death in the midnight dew, they can haunt the ditch themselves.',
+      'Are you riding east or west? Did the dust catch on my skirt when you came round the bend?'
+     ],
+     again:[
+      'Back again, and still squinting at me like a startled calf. I only come out between twelve and two because the light is good for darning.',
+      'Did you bring a bit of cloth? The south corner of the banner frayed in yesterday’s gust, which always happens when a merchant sells loose weave, same as that bolting silk Mr. McLeod stocked in eighty-nine.'
+     ],
+     evening:['Past four already. I am going indoors before the mosquitoes start, and anyone wanting a fright can come back at lunch.'],
+     rain:['Rain spots white linen worse than mud. Step under the eaves if you mean to talk.'],
+     winter:['Best time for white wool, though nobody sees you until they nearly trip over the lantern post.'],
+     known:['Thank you for that cloth on the pole. You stitch tidier than half the girls in Sturgeon Falls.'],
+     trouble:['Put that away at once. Have you no manners in front of an old woman?'],
+     about:[
+      'Agnes Trew down the east road told a cart driver I missed my own clock. I did not miss it; I reset it to a civil hour.',
+      'Midnight is for owls and bad backs. Noon has proper sun and you can see where you put your spectacles.'
+     ]
+    }
+   }
+  ]
+ },
+ {
+  id:'listening-poles',size:'camp',kind:'Wire ridge',on:'bush',
+  name:'The Listening Poles',x:22640,z:-12080,yaw:0,r:34,
+  text:'Five tall cedar poles stand along the open ridge strung with taut copper wire that hums in a west wind like a distant cello.',
+  sight:[[0,24,14]],
+  buildings:[
+   {id:'hut',type:'cabin',x:-9.5,z:-4.5,a:.25,name:'Lineman’s Cabin',paint:0x525a4c,seed:131,open:true},
+   {id:'mast',type:'lookout',x:8.5,z:-5.5,a:0,h:7.5,name:'Copper Mast',paint:0x634d3d,seed:132}
+  ],
+  props:[
+   {id:'line-w',type:'fence',x:-6.5,z:2.5,to:[0,2.5]},
+   {id:'line-e',type:'fence',x:0,z:2.5,to:[6.5,2.5]},
+   {id:'sign',type:'sign',x:7.2,z:8.8,a:0,text:'PRESS EAR TO CEDAR'},
+   {id:'flag-w',type:'flag',x:-6.5,z:2.5,a:0,colour:0x36647a},
+   {id:'flag-e',type:'flag',x:6.5,z:2.5,a:0,colour:0xb56a32},
+   {id:'lantern1',type:'lantern',x:-3.5,z:6.8,a:0},
+   {id:'lantern2',type:'lantern',x:3.5,z:6.8,a:0},
+   {id:'fire',type:'fire',x:-11.5,z:3.5,a:0},
+   {id:'bench',type:'bench',x:-6.2,z:6.2,a:.4},
+   {type:'crates',x:-12.8,z:-7.2,a:.1}
+  ],
+  paths:[
+   [0,22,0,2.8,1.6],
+   [0,2.8,-6.5,2.8,1.3],
+   [0,2.8,6.5,2.8,1.3],
+   [-6.5,2.8,-9.5,-2.5,1.2]
+  ],
+  doings:[
+   {id:'pole-west',do:'listen',x:-6.5,z:2.5,y:1.2,label:'Press your ear to the west pole',
+    shared:true,flag:'heard-wire',
+    lines:[
+     'The cedar vibrates warm against your cheekbone. Far down the wire comes the clink of oarlocks and somebody arguing about pickerel.',
+     'A low steady fifth hums right through the wood. You hear a church bell ten miles west, three seconds late.',
+     'Listener number {all} on this wire. Today it carries timber wagons creaking over the Sturgeon bridge.'
+    ],
+    rain:'Raindrops tick along the copper like tiny telegraph keys.',
+    winter:'Frost pulls the wire tight and raises the whole ridge by a full musical tone.'},
+   {id:'pole-east',do:'listen',x:6.5,z:2.5,y:1.2,label:'Press your ear to the east pole',
+    lines:[
+     'Down the east span comes a clear brass hotel bell and the rattle of a tea kettle.',
+     'The wire hums softly with a brisk north breeze and a distant goose honking on the highway.'
+    ],
+    night:'After dark the copper picks up every lantern post and tug whistle on the lake.'},
+   {id:'tune-wire',do:'turn',x:0,z:2.5,y:1.1,label:'Tighten the brass wire strainer',
+    needs:'heard-wire',shut:'Put your ear to the west pole first so you can tell which way the pitch leans.',
+    lines:[
+     'Two clicks on the brass ratchet. The humming climbs cleanly into a warm open chord across the ridge.',
+     'The copper rings clear for ten full seconds and settles into a steady hum.'
+    ],
+    flag:'tuned-line'}
+  ],
+  finds:[
+   {id:'spool',x:-12.8,z:-7.2,y:.75,label:'Inspect the lineman’s copper spool',
+    text:'A wooden drum of bright gauge-twelve wire and a pencil diagram of six spans that go nowhere near any telegraph office. Note on the flange: "Best resonance at thirty-two paces, green glass insulators, cedar cut in January." A coil of heavy grease-twine sits beside the pliers.',
+    give:{grease:1}}
+  ],
+  people:[
+   {
+    id:'gowdy',name:'Sylvester Gowdy',sex:'m',age:59,craft:'retired lineman',
+    looks:'climbing spurs hung by his belt, bright eyes, cedar shavings in his shirt pocket',temper:'cheerful',
+    day:[[6,'line-w','tests tension'],[11,'line-e','listens to wind'],[16,'bench','whittles pins'],[19,'fire','heats soup'],[22,'home']],
+    home:'hut',
+    lines:{
+     hello:[
+      'Come try the west pole! The wind came round past noon and she is singing in D today, clear as a chapel pipe.',
+      'I put these five spans up with leftover railway wire just to hear the weather come across the basin, and I have never had a dull afternoon since.'
+     ],
+     again:[
+      'Good to see you back up on the ridge! Put your ear right above the knot on the west post where the grain runs straight.',
+      'The east wire picked up a steamer whistle clear from Callander Bay an hour ago.'
+     ],
+     evening:['Dusk is the sweetest hour for it. When the trees quiet down you can hear the wire hum from ten paces off.'],
+     rain:['Wet copper drops half a note and sounds like a warm cello. Step inside the cabin whenever you want to dry off.'],
+     winter:['Wait till January frost tightens the spans! You barely have to touch the cedar to feel it ring in your collarbones.'],
+     known:['You have a good ear for the strainer. Give it a half-turn whenever the breeze shifts south.'],
+     trouble:['Whoa there, mind the glass insulators! Took me two weeks to haul those up the hill.'],
+     about:[
+      'People think telegraph wire is only for telegrams, which is a terrible waste of good copper when the wind plays it for free.',
+      'My brother works the main line near Sudbury and comes up every autumn just to sit on the bench and listen.'
+     ]
+    }
+   }
+  ]
+ },
+ {
+  id:'standing-argument',size:'cluster',kind:'Split homestead',on:'bush',
+  name:'The Standing Argument',x:42520,z:14480,yaw:0,r:34,
+  text:'Two identical clapboard cabins face each other across a chalked cedar stump and a neat stone boundary line, one painted slate blue and the other ochre.',
+  sight:[[0,24,14]],
+  buildings:[
+   {id:'west-cabin',type:'cabin',x:-10,z:-2,a:1.57,name:'Phineas’s Side',paint:0x3c5c75,seed:141,open:true},
+   {id:'east-cabin',type:'cabin',x:10,z:-2,a:-1.57,name:'Ambrose’s Side',paint:0x9c6b2d,seed:142,open:true}
+  ],
+  props:[
+   {id:'stump',type:'stump',x:0,z:0,a:0},
+   {id:'line-n',type:'fence',x:0,z:-8,to:[0,-1.8]},
+   {id:'line-s',type:'fence',x:0,z:1.8,to:[0,8]},
+   {id:'flag-w',type:'flag',x:-5.5,z:6.5,a:0,colour:0x3c5c75},
+   {id:'flag-e',type:'flag',x:5.5,z:6.5,a:0,colour:0x9c6b2d},
+   {id:'lantern-w',type:'lantern',x:-4.8,z:2.5,a:0},
+   {id:'lantern-e',type:'lantern',x:4.8,z:2.5,a:0},
+   {id:'bench-w',type:'bench',x:-5.2,z:-6.5,a:1.57},
+   {id:'bench-e',type:'bench',x:5.2,z:-6.5,a:-1.57},
+   {id:'fire',type:'fire',x:0,z:10.5,a:0},
+   {id:'sign',type:'sign',x:4.8,z:11.5,a:0,text:'NORTH OR SOUTH · CAST PEBBLE'},
+   {type:'woodpile',x:-14.5,z:-6.5,a:.1},
+   {type:'woodpile',x:14.5,z:-6.5,a:-.1}
+  ],
+  paths:[
+   [0,22,0,10.5,1.6],
+   [0,10.5,-5.5,2,1.3],
+   [0,10.5,5.5,2,1.3]
+  ],
+  doings:[
+   {id:'vote-west',do:'vote',x:-3.2,z:2.2,y:.8,label:'Drop a pebble in Phineas’s jar',
+    shared:true,flag:'voted-line',
+    lines:[
+     'Your pebble clinks onto {all} others. Phineas taps the brim of his hat without glancing east.',
+     'Across the fence, Ambrose loudly clears his throat and pretends to inspect his chimney.'
+    ]},
+   {id:'vote-east',do:'vote',x:3.2,z:2.2,y:.8,label:'Drop a pebble in Ambrose’s jar',
+    shared:true,flag:'voted-line',
+    lines:[
+     'Your pebble joins {all} others in the ochre jar. Ambrose nods sharply toward the stump.',
+     'From the slate-blue porch, Phineas mutters something about crooked compasses.'
+    ]},
+   {id:'chalk-stump',do:'measure',x:0,z:0,y:.6,label:'Measure the stump against the chalk string',
+    needs:'voted-line',shut:'Drop a pebble in one of the jars first. Neither brother lets an undecided traveller near the string.',
+    lines:[
+     'The cedar stump sits dead centre under the string, split to the exact sixteenth of an inch. Neither brother is willing to hear this.',
+     'The north root curls two inches east and the south root curls two inches west. You step back quietly.'
+    ],
+    flag:'checked-stump'}
+  ],
+  finds:[
+   {id:'deed-copy',x:0,z:10.5,y:.4,label:'Read the folded lot sketch beside the fire',
+    text:'Two halves of the same land grant, torn down the crease and taped back together with pine pitch. Every compass arrow has been crossed out and redrawn at least four times. A clean wedge of soapstone chalk sits under the corner.',
+    give:{soapstone:1}}
+  ],
+  people:[
+   {
+    id:'phineas',name:'Phineas Pratt',sex:'m',age:66,craft:'west lot holder',
+    looks:'blue flannel shirt, brass plumb-bob on a string, stubborn jaw',temper:'opinionated',
+    day:[[6,'bench-w','sights stump'],[11,'lantern-w','watches jar'],[16,'west-cabin','makes supper'],[19,'fire','warms boots'],[22,'home']],
+    home:'west-cabin',
+    lines:{
+     hello:[
+      'Look at the moss on that cedar stump. Moss grows on the south side of a stump in Nipissing because of the warm lake air coming down from Hudson Bay, which puts the whole root system squarely on my half, though my brother went to school in Pembroke for six months and thinks he knows magnetic north.',
+      'Drop a pebble in the blue jar if you have working eyes.'
+     ],
+     again:[
+      'I checked the plumb-bob again after breakfast. Leans half a degree west, which proves the hillside shifted toward Ambrose’s porch.',
+      'Tell my brother if you speak to him that his stove pipe is throwing ash onto my side of the fence.'
+     ],
+     evening:['We share the firepit at dusk because cedar split from the stump burns too good to waste, not because I agree with him.'],
+     rain:['Rain runs off the stump toward my boots. Water always runs downhill toward the rightful owner.'],
+     winter:['Snow drifts deeper against his wall, which proves his side is on the wrong compass point.'],
+     known:['You put a stone in a jar, so you may look at the string yourself. Do not listen if he starts asking questions.'],
+     trouble:['Put that up. We settle boundary matters with string and pebbles here.'],
+     about:[
+      'Father left us eighty acres and one sawed cedar stump in eighty-six, and if Ambrose had just admitted the stump leans north we could have built one barn.',
+      'That surveyor north of Trout Lake offered to settle it for two shillings, and both of us chased him off with brooms.'
+     ]
+    }
+   },
+   {
+    id:'ambrose',name:'Ambrose Pratt',sex:'m',age:64,craft:'east lot holder',
+    looks:'ochre suspenders, chewed pencil behind his ear, raised eyebrows',temper:'inquisitive',
+    day:[[6,'bench-e','checks fence'],[11,'lantern-e','counts pebbles'],[16,'east-cabin','bakes bannock'],[19,'fire','sits opposite'],[22,'home']],
+    home:'east-cabin',
+    lines:{
+     hello:[
+      'Did he tell you moss grows on the south side again? Did you ask him where he thinks Hudson Bay is?',
+      'Have you looked at the stump from my porch, or did you only hear the blue side of the fence?'
+     ],
+     again:[
+      'Did you notice he moved the chalk string a quarter inch west while I was splitting kindling? Can a man not even boil potatoes without watching a plumb-bob?',
+      'Are you going to put a pebble in the ochre jar, or are you just here for the free fire?'
+     ],
+     evening:['Why do you suppose we sit at the same fire every night? Who else out here knows how to play cribbage properly?'],
+     rain:['Did he claim the rainwater belongs to him too? Isn’t that just like Phineas?'],
+     winter:['Who dug out his porch steps after the January blizzard? Do you think he thanked me once?'],
+     known:['Well, you measured the stump yourself now, didn’t you? Why are you smiling like that?'],
+     trouble:['What is that for? Are you trying to settle an 1886 survey with hardware?'],
+     about:[
+      'Do you know how many tea kettles we would have saved if he had just admitted the cedar leaned south?',
+      'If I let him win the stump, what on earth would we talk about all winter?'
+     ]
+    }
+   }
+  ]
+ },
+ {
+  id:'lost-milestone',size:'stop',kind:'Wayward stone',on:'road',
+  name:'The Lost Milestone',x:38175,z:5796,yaw:.28,r:28,
+  text:'A crisp granite milestone stands beside the east road pointing straight into a spruce swamp: NORTH BAY 12 MILES.',
+  sight:[[0,22,12]],
+  buildings:[
+   {id:'shed',type:'leanto',x:-6.5,z:-4.5,a:.4,name:'Cutter’s Shelter',paint:0x635d54,seed:151,open:true}
+  ],
+  props:[
+   {id:'stone',type:'stones',x:0,z:2.5,a:0},
+   {id:'sign',type:'sign',x:0,z:4.8,a:2.4,text:'NORTH BAY · 12 MILES'},
+   {id:'wheel',type:'grindstone',x:-5.5,z:1.2,a:.3},
+   {id:'lantern',type:'lantern',x:3.5,z:4.2,a:0},
+   {id:'fire',type:'fire',x:-7.8,z:2.8,a:0},
+   {id:'bench',type:'bench',x:4.8,z:.8,a:-.4},
+   {type:'crates',x:-8.8,z:-5.2,a:.2}
+  ],
+  paths:[
+   [0,18,0,2.5,1.6],
+   [0,2.5,-6.5,-2.5,1.2]
+  ],
+  doings:[
+   {id:'check-stone',do:'measure',x:0,z:2.5,label:'Check the milestone arrow with a compass',
+    flag:'checked-milestone',
+    lines:[
+     'The carved arrow points dead southeast into three hundred acres of wet cedar. North Bay lies twelve miles the other way.',
+     'The chiselled letters are deep and spotless. Not a flake of lichen sits on the twelve.'
+    ]},
+   {id:'nudge-stone',do:'turn',x:0,z:4.8,y:.8,label:'Try to turn the milestone toward the road',
+    needs:'checked-milestone',shut:'Check your compass first before you accuse dressed granite.',
+    lines:[
+     'You put your shoulder against the post. It does not budge a hair; Verrall set the footing four feet deep in river gravel.',
+     'Verrall hurries out with a mallet and checks the plumb line nervously.'
+    ],
+    flag:'nudged-milestone'}
+  ],
+  finds:[
+   {id:'chisel',x:-8.8,z:-5.2,y:.75,label:'Inspect the stonecutter’s leather roll',
+    text:'Three tempered cold chisels and a faded road contract dated 1888, before the county moved the highway three chains west to miss a sinkhole. A spare steel wedge lies wrapped in oiled cloth.',
+    give:{wedge:1}}
+  ],
+  people:[
+   {
+    id:'verrall',name:'Cornelius Verrall',sex:'m',age:63,craft:'stonecutter',
+    looks:'granite dust in his eyebrows, canvas apron, worried squint',temper:'worried',
+    day:[[6,'wheel','sharpens chisels'],[10,'stone','brushes letters'],[15,'bench','watches road'],[19,'fire','boils tea'],[22,'home']],
+    home:'shed',
+    lines:{
+     hello:[
+      'Do not touch the footing, please. I set that stone to the 1888 survey stakes with my own plumb line, and if the county went and moved the road four years later without telling me, that is the county’s blunder, not mine.',
+      'Twelve miles by the old chain. I checked every link twice before I cut the serif on the N.'
+     ],
+     again:[
+      'Did another wagon turn into the spruce ditch? Oh dear, I keep meaning to write to the roads inspector, only if I admit the arrow points wrong they will make me dig out four feet of rubble.',
+      'I brushed the moss out of the twelve this morning. Good lettering ought to be kept legible.'
+     ],
+     evening:['I keep the lantern lit so riders do not follow the arrow straight into the alders after dark.'],
+     rain:['Wet granite shows the chisel strokes best. Look how clean the bevel holds.'],
+     winter:['Frost never heaved it a quarter inch. That is what proper footing does.'],
+     known:['You tried shifting it, did you not? I told you it was seated to bedrock.'],
+     trouble:['Please keep that back from the carved face. One chip ruins an uppercase B.'],
+     about:[
+      'The inspector rode past in ninety-three and laughed, which I did not care for. Granite outlasts gravel.',
+      'Sooner or later the sinkhole will dry up and they will bring the road back where it belongs.'
+     ]
+    }
+   }
+  ]
+ },
+ {
+  id:'sun-shelf',size:'stop',kind:'Granite shore',on:'shore',wild:true,
+  name:'Sun Shelf',x:27780,z:6780,yaw:0,r:24,
+  text:'Flat shore granite warms quickly in the afternoon sun above open Lake Nipissing. One low bench sits on the rock facing south.',
+  sight:[[0,26,16]],
+  buildings:[],
+  props:[
+   {id:'bench',type:'bench',x:0,z:5.5,a:0},
+   {id:'rocks',type:'stones',x:-4.5,z:4.5,a:.3}
+  ],
+  paths:[
+   [0,-14,0,5.5,1.0]
+  ],
+  people:[],
+  finds:[]
+ },
+ {
+  id:'spruce-mirror',size:'stop',kind:'Highland tarn',on:'shore',wild:true,
+  name:'Spruce Mirror',x:41040,z:-15480,yaw:3.93,r:24,
+  text:'Dark highland water lies still beneath the trees, reflecting the western clouds from bank to bank.',
+  sight:[[0,26,16]],
+  buildings:[],
+  props:[
+   {id:'bench',type:'bench',x:0,z:5.5,a:0}
+  ],
+  paths:[
+   [0,-14,0,5.5,1.0]
+  ],
+  people:[],
+  finds:[]
  }
 ]
