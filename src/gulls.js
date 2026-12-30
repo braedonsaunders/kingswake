@@ -1,3 +1,4 @@
+import {instanceIndex,float,positionPrevious,uniform,smoothstep,mix,vec3} from 'three/tsl'
 import * as T from 'three'
 import {band,norm} from './timbers.js'
 import {Mason} from './portsMason.js'
@@ -43,23 +44,21 @@ function shape(){
 }
 export function flock(count,clock){
  const material=new T.MeshStandardMaterial({name:'Gull',vertexColors:true,roughness:.78})
- material.onBeforeCompile=shader=>{
-  shader.uniforms.wingTime=clock
-  shader.vertexShader='uniform float wingTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
-   vec3 transformed=position;
-   float gull=fract(sin(float(gl_InstanceID)*12.9898)*43758.5)*6.283;
-   float beat=smoothstep(-.25,.45,sin(wingTime*(.42+.05*sin(gull))+gull*2.3));
-   float phase=wingTime*(12.5+1.6*sin(gull*3.))+gull;
-   float reach=max(abs(position.x)-.05,0.),hand=max(abs(position.x)-.46,0.);
+ const now=uniform(clock.value),last=uniform(clock.value)
+ material.kw={key:'gull',place:({position:p})=>{
+  const gull=float(instanceIndex).mul(12.9898).sin().mul(43758.5).fract().mul(6.283)
+  const reach=p.x.abs().sub(.05).max(0),hand=p.x.abs().sub(.46).max(0)
+  const flap=time=>{
+   const beat=smoothstep(-.25,.45,time.mul(gull.sin().mul(.05).add(.42)).add(gull.mul(2.3)).sin())
+   const phase=time.mul(gull.mul(3).sin().mul(1.6).add(12.5)).add(gull)
    // The wrist lags the shoulder, and the hand folds in on the way up.
-   float arm=mix(.12,.58*sin(phase)+.12,beat),tip=mix(-.16+.03*sin(wingTime*2.+gull),.75*sin(phase-1.05)-.1,beat);
-   transformed.y+=reach*arm+hand*tip;
-   transformed.x-=sign(position.x)*(reach*arm*arm*.42+hand*beat*max(0.,cos(phase))*.3);
-   transformed.z+=hand*beat*max(0.,cos(phase))*.35;
-   if(abs(position.x)<.09&&position.z<.42)transformed.y-=.028*beat*sin(phase);
-  `)
- }
- material.customProgramCacheKey=()=>'gull'
+   const arm=phase.sin().mul(.58,beat).add(.12),tip=mix(time.mul(2).add(gull).sin().mul(.03).sub(.16),phase.sub(1.05).sin().mul(.75).sub(.1),beat)
+   const fold=hand.mul(beat,phase.cos().max(0)),dip=p.x.abs().lessThan(.09).and(p.z.lessThan(.42)).select(beat.mul(.028,phase.sin()),0)
+   return p.add(vec3(p.x.sign().negate().mul(reach.mul(arm,arm,.42).add(fold.mul(.3))),reach.mul(arm).add(hand.mul(tip)).sub(dip),fold.mul(.35)))
+  }
+  positionPrevious.assign(flap(last))
+  return flap(now)
+ }}
  const mesh=new T.InstancedMesh(shape(),material,count)
  mesh.name='Ring-billed gulls'
  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
@@ -71,7 +70,7 @@ export function flock(count,clock){
    p.position.set(x,y,z);p.rotation.set(climb,heading,bank,'YXZ');p.scale.setScalar(size);p.updateMatrix()
    mesh.setMatrixAt(i,p.matrix)
   },
-  done(){mesh.instanceMatrix.needsUpdate=true},
+  done(){last.value=now.value;now.value=clock.value;mesh.instanceMatrix.needsUpdate=true},
   dispose(){mesh.removeFromParent();material.dispose();mesh.dispose()}
  }
 }
