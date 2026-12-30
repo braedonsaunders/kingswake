@@ -126,12 +126,14 @@ export async function crossing(g,view,api){
  const base=await atlasP
  const ready=await preparing?.catch(()=>null)
  preparing=null
- const reuse=ready&&ready.quality===g.options.quality&&ready.chart.source===base
+ // The title's coast was made without the player's saved ground.
+ const boxes=g.w.province.oldGround
+ const reuse=!boxes?.length&&ready&&ready.quality===g.options.quality&&ready.chart.source===base
  if(ready&&!reuse){
   ready.dispose()
   view.renderer.shadowMap.enabled=g.options.quality!=='low'
  }
- const chart=reuse?ready.chart:realmLand(base)
+ const chart=reuse?ready.chart:realmLand(base,[],boxes)
  for(const edit of g.earth)chart.apply(edit)
  performance.measure('ship.atlas',{start})
  g.hold=view.hold

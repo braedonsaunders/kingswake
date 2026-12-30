@@ -1,3 +1,4 @@
+import {hulls} from './navy.js'
 import {vergeBlocked} from './roadVerge.js'
 import {bridgeTime,bridgeClock} from './bridgePlan.js'
 import {air,hollow,caveStep,caveLiftAt} from './caves/ground.js'
@@ -40,7 +41,90 @@ export const bandHeight=8
 const layer=(key,i)=>key+i*4294967296
 const bottomAt=(e,x,z)=>e.dx===undefined?e.lo:e.y+e.dx*(x-e.x)+e.dz*(z-e.z)
 const patch=(x,z)=>Math.floor(x/2)+Math.floor(z/2)*131072
-export function realmLand(chart,history=[]){
+
+// A survey must not move the floor under a house or close the top of
+// a shaft. Freeze the whole footprint and an approach to every door.
+// The same anonymous rectangles are used on both sides of the wire.
+const walkUp=5,blend=12
+export function stampGround(chart,o){
+ if(!o||!Number.isFinite(o.x)||!Number.isFinite(o.z))return
+ const v=chart.surveyAt?.(o.x,o.z)||0
+ if(v)o.survey=v
+ else delete o.survey
+}
+
+export function oldGround(chart,land,people,earth,previous=[]){
+ const boxes=previous.slice(),seen=new Set(boxes.map(b=>b.join()))
+ if(!chart.surveyAt||!chart.heightBeforeSurvey)return boxes
+ function hold(o,dx=0,dz=dx,box){
+  if(!Number.isFinite(o?.x)||!Number.isFinite(o.z))return
+  const {x0=o.x-dx,x1=o.x+dx,z0=o.z-dz,z1=o.z+dz}=box||{}
+  const v=o.survey||0
+  if(v>=chart.surveyVersion)return
+  const b=[x0-walkUp,z0-walkUp,x1+walkUp,z1+walkUp],key=b.join()
+  if(seen.has(key))return
+  seen.add(key)
+  // A long wharf can start on one survey and end on the next.
+  for(let x=b[0];x<b[2]+8;x+=8)for(let z=b[1];z<b[3]+8;z+=8){
+   if(chart.surveyAt(Math.min(x,b[2]),Math.min(z,b[3]))<=v)continue
+   boxes.push(b)
+   return
+  }
+ }
+ for(const b of land.builds){
+  const [w,d]=plans[b.kind]?size(b):[2,2]
+  let box
+  if(isPier(b.kind))box=jettyBox(b)
+  if(b.stage){
+   const [x,z,a,len]=b.stage,X=x+Math.sin(a)*(len+2),Z=z+Math.cos(a)*(len+2)
+   box={x0:Math.min(b.x-w/2,x-3,X-3),x1:Math.max(b.x+w/2,x+3,X+3),z0:Math.min(b.z-d/2,z-3,Z-3),z1:Math.max(b.z+d/2,z+3,Z+3)}
+  }
+  hold(b,w/2,d/2,box)
+ }
+ for(const e of earth)hold(e,e.r+HALO)
+ for(const set of [land.graves,land.buoys,land.chests,land.crops,land.camps,land.slips])if(set)for(const item of Object.values(set))hold(item,1)
+ for(const p of Object.values(people)){
+  hold(p.travel)
+  for(const ship of [p.own||p.ship,...p.ships||[]]){
+   if(!ship||ship.eta||ship.active&&!ship.anchor&&!ship.waiting)continue
+   const {L=22,B=6}=hulls[ship.hull]||{},c=Math.abs(Math.cos(ship.yaw||0)),s=Math.abs(Math.sin(ship.yaw||0))
+   hold(ship,(L*s+B*c)/2,(L*c+B*s)/2)
+  }
+ }
+ return boxes
+}
+
+export function retainedGround(base,boxes){
+ if(!boxes?.length||!base.heightBeforeSurvey)return base
+ const cells=new Map()
+ for(const b of boxes){
+  const [x0,z0,x1,z1]=b
+  for(let i=Math.floor((x0-blend)/16);i<=Math.floor((x1+blend)/16);i++)for(let j=Math.floor((z0-blend)/16);j<=Math.floor((z1+blend)/16);j++){
+   const key=square(i*16,j*16)
+   if(!cells.has(key))cells.set(key,[])
+   cells.get(key).push(b)
+  }
+ }
+ // Distance to the union, never a sum of weights. Two neighbours and
+ // the path between their doors stay on one unbroken piece of ground.
+ const protect=sample=>(x,z)=>{
+  const list=cells.get(square(x,z))
+  if(!list)return sample(x,z)
+  let d=blend*blend
+  for(const [x0,z0,x1,z1] of list){
+   const dx=Math.max(0,x0-x,x-x1),dz=Math.max(0,z0-z,z-z1)
+   d=Math.min(d,dx*dx+dz*dz)
+   if(!d)return base.heightBeforeSurvey(x,z)
+  }
+  if(d>=blend*blend)return sample(x,z)
+  const t=Math.sqrt(d)/blend,old=base.heightBeforeSurvey(x,z)
+  return old+(sample(x,z)-old)*t*t*(3-2*t)
+ }
+ return {...base,height:protect(base.height),fast:protect(base.fast||base.height)}
+}
+
+export function realmLand(base,history=[],boxes){
+ const chart=retainedGround(base,boxes)
  const map=new Map(),flooded=new Map(),local=new Map(),bands=new Map()
  let version=0
  function apply(e){

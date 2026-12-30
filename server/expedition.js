@@ -18,7 +18,7 @@ import {chestSize} from '../shared/goods.js'
 import {canBuild,materials,have,give,pay,gather,reward,emptyGoods,spillChest} from './goods.js'
 import {district} from '../shared/streets.js'
 import {findBeach} from '../shared/expedition.js'
-import {townAt,walkable,outpostError,pierLanding,square,strokeLow} from '../shared/lakeside.js'
+import {townAt,walkable,outpostError,pierLanding,square,strokeLow,stampGround} from '../shared/lakeside.js'
 import {footing,doorway,tieFloor,grading,at as placed} from '../shared/foundation.js'
 import {anyFurniture} from '../shared/workshop.js'
 import {refit} from '../shared/joinery.js'
@@ -228,6 +228,7 @@ export function expedition(world,p,a){
    const cuts=grading(b,site,chart)
    if(world.earth.length+cuts.length>32768||cuts.some(e=>atlasFull(chart,e)))return notify('This ground has been dug over too often. Build a little to one side.')
    for(const e of cuts){
+    stampGround(chart,e)
     chart.apply(e);world.earth.push(e)
     world.emit({type:'earth',e,index:world.earth.length,id:p.id})
    }
@@ -241,6 +242,7 @@ export function expedition(world,p,a){
    if(land.felled[n.id]&&land.felled[n.id]!==-1)(b.regrow??={})[n.id]=land.felled[n.id]
    land.felled[n.id]=-1
   }
+  stampGround(chart,b)
   land.builds.push(b);world.w.serial++
   // A fire needs no crew. It is lit, and the place exists.
   if(b.kind==='camp'){b.paid={...b.cost};pay(p,b.cost);b.count=b.total;b.done=true;return found(world,p,b)}
@@ -424,6 +426,7 @@ export function learn(world,p,k){
 function cutEarth(world,p,hit){
  const {atlas,earth}=world
  const add=e=>{
+  stampGround(atlas,e)
   atlas.apply(e);earth.push(e)
   world.emit({type:'earth',e,index:earth.length,id:p.id})
  }
