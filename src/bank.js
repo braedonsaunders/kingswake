@@ -28,6 +28,18 @@ export const bankOrigin=(x,z)=>({x:768*Math.round(x/768),z:768*Math.round(z/768)
 // at the centroid of its edge crossings. A sign-changing edge owns a quad
 // between the four cells touching it. Neighbouring tiles duplicate only
 // their border vertices, evaluating positions and normals in world space.
+export function bankGeometry(position,normal,surface,A,B,indices){
+ const geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.BufferAttribute(position,3))
+ geo.setAttribute('normal',new T.BufferAttribute(normal,3))
+ geo.setAttribute('surface',new T.BufferAttribute(surface,2))
+ geo.setAttribute('groundA',new T.BufferAttribute(A,4,true))
+ geo.setAttribute('groundB',new T.BufferAttribute(B,4,true))
+ geo.setIndex(indices)
+ geo.computeBoundingSphere()
+ return geo
+}
+
 function bankSlice(chart,mat,x,z,origin,level,ground,deep){
  const count=SIZE*SIZE,cells=(n+1)**2,sampleHeight=chart.source.height,country=(chart.source||chart).country
  const low=new Int16Array(count),high=new Int16Array(count),base=new Float32Array(count)
@@ -165,15 +177,7 @@ function bankSlice(chart,mat,x,z,origin,level,ground,deep){
     if(out!==!!(mask&16))quad(p,sx,1,out)
    }
   }
-  const geo=new T.BufferGeometry()
-  geo.setAttribute('position',new T.BufferAttribute(position,3))
-  geo.setAttribute('normal',new T.BufferAttribute(normal,3))
-  geo.setAttribute('surface',new T.BufferAttribute(surface,2))
-  geo.setAttribute('groundA',new T.BufferAttribute(A,4,true))
-  geo.setAttribute('groundB',new T.BufferAttribute(B,4,true))
-  geo.setIndex(indices)
-  geo.computeBoundingSphere()
-  return geo
+  return bankGeometry(position,normal,surface,A,B,indices)
  }
  // The part of the lattice within r metres of a stroke's middle.
  function near(e,r,edge,visit){
