@@ -460,7 +460,9 @@ export function walkable(chart,p,x,z,w,checkGrove=true){
  // A gallery beneath an intact lake bed has a floor of its own.
  const covered=chart.map.size&&editsAt(chart.map,x,z)&&chart.height(x,z)>y+.62
  const sump=w?.mine&&poolAt(chart,w.mine,x,y+.25,z)
- const lake=!covered&&!sump&&y<-.01&&chart.water(x,z)
+ // A roof above zero still leaves a flooded passage. Only a solid
+ // layer between the floor and the waterline keeps the lower cut dry.
+ const lake=!sump&&y<-.01&&chart.water(x,z)&&(!covered||chart.floor(x,0,z)<=y+.01)
  const pool=sump?sump.level:lake||covered?null:chart.still?.(x,z)??null
  // Never put a swimmer on the far side of the roof of a drowned gallery.
  if(sump&&pool>y+1&&chart.ray({x,y:y+.35,z},{x:0,y:1,z:0},Math.min(3,pool-y+.15)))return false

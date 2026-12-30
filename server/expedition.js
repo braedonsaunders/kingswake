@@ -381,7 +381,8 @@ function workShore(world,p,a,notify){
   }
   const depth=atlas.source.height(hit.x,hit.z)-strokeLow(hit),hard=layerAt(depth)
   const rate=k==='shovel'?.18:(k==='pick'?.12:.08)/miningGrade(skill)
-  world.cool.set(p.id,time+.36+hard*rate)
+  // Earth and clay keep the ordinary spade cadence. Only rock slows it.
+  world.cool.set(p.id,time+.36+(k==='shovel'?Math.max(0,hard-1):hard)*rate)
   const spoil=(p.spoil||0)+spoilFor(stroke,width)
   // Loose rock stays at the face if the pack is full.
   if(spoil>=8&&depth<8)give(p,{stone:1})
