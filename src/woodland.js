@@ -1,3 +1,4 @@
+import {swath} from './wildPlants.js'
 import {trail} from './webgpu/landSnow.js'
 import {weathering} from './seasonView.js'
 import {sceneStage} from './webgpu/stage.js'
@@ -116,6 +117,7 @@ export function woodland(scene,chart,quality='balanced',renderer,water){
  const reach=quality==='low'?66:quality==='high'?165:128
  const tracks=trail()
  const clock={time:{value:0},contact:{value:new T.Vector3()},grassRange:{value:new T.Vector3(0,0,quality==='low'?0:quality==='high'?15:12.5)}}
+ clock.swath=swath()
  clock.paws={value:Array.from({length:4},()=>new T.Vector3())}
  clock.heading={value:new T.Vector2(1,0)}
  // Which way whoever is walking is going, for what has to make room.
@@ -394,6 +396,7 @@ export function woodland(scene,chart,quality='balanced',renderer,water){
   for(const stream of rings)stream.sync(moved)
   tracks.update(g,x,z,weathering.snow,stands,excluded,revision)
   if(!close.visible)return
+  clock.swath.update(g,x,z)
   near.update(camera,g,stands,excluded,revision,brush,ground)
   features(camera,bare,revision)
   scatter(x,z,ground,bare,revision)
@@ -405,6 +408,7 @@ export function woodland(scene,chart,quality='balanced',renderer,water){
  })
  update.hush=clock.hush.value
  update.dispose=()=>{
+  clock.swath.dispose()
   tracks.clear()
   for(const stream of rings)stream.dispose()
   above.dispose();scrub.dispose();patches.dispose();stage.dispose()

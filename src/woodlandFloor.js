@@ -1,14 +1,14 @@
 import {If,Loop,abs as absNode,cos as cosNode,distance,dot,fract,length,max as maxNode,mix,mul,property,select,sin as sinNode,step,sub,vec2,vec3} from 'three/tsl'
 import {Fn,float,cameraPosition,vec4,attribute,uniform,uniformArray,uv,varyingProperty,positionView,texture,screenCoordinate,faceDirection,smoothstep as ramp} from 'three/tsl'
 import {frames,gust,moving,parted,stipple,whim,gone,live} from './webgpu/land.js'
-import {exposure,snowOn,meadow,weathering} from './seasonView.js'
+import {exposure,snowOn,meadow,weathering,standingGrain} from './seasonView.js'
 import * as T from 'three'
 import {field,reserved,seedAt} from '../shared/grove.js'
 import {streetRandom} from '../shared/streets.js'
 import {square} from '../shared/lakeside.js'
 import {plate,leafy,grassDye} from './foliage.js'
 import {weathered} from './wildRocks.js'
-import {paint,stroke,tau} from './wildPlants.js'
+import {paint,stroke,tau,stalks} from './wildPlants.js'
 import {lowGrowth,litter,mapleLitter} from './woodlandLitter.js'
 import {swell,windWaves} from './webgpu/lakeWaves.js'
 import {inputs} from './webgpu/water.js'
@@ -31,12 +31,17 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
  const frost=uniform(exposure().value)
  const panel=attribute('panel','vec4'),petal=attribute('petal','float')
  const keep=varyingProperty('float'),seed=varyingProperty('float'),coords=uv()
+ const grain=varyingProperty('float'),standing=live(standingGrain)
  const tile=varyingProperty('vec2'),tint=varyingProperty('vec3')
  const place=args=>Fn(()=>{
   const {position}=args,{stem,spray,local}=patches.read(args),k=spray.z.mod(32)
-  // Stubble is the foot of the straw and nothing above it.
-  const v=k.equal(26).and(stem.w.lessThan(.3)).select(coords.y.mul(.32),coords.y)
-  tile.assign(vec2(coords.x,v).clamp(.006,.994).add(vec2(spray.z.mod(4),k.mul(.25).floor())).mul(vec2(.25,.125)))
+  const wheat=k.equal(26),rank=wheat.or(k.equal(25)).or(k.equal(2))
+  const cut=wheat.and(stem.w.lessThan(.29).or(standing.lessThan(.32)))
+  const tuft=coords.clamp(.006,.994).add(vec2(spray.z.mod(4),k.mul(.25).floor())).mul(vec2(.25,.125))
+  const driftSeed=fract(stem.x.mul(.573).add(stem.z.mul(.433),petal.mul(.38197)))
+  grain.assign(rank.select(1,0))
+  const u=mix(coords.x,coords.x.oneMinus(),step(.5,driftSeed)).mul(.72).add(fract(driftSeed.mul(4)).mul(.28))
+  tile.assign(rank.select(vec2(u,coords.y.mul(cut.select(.226,.999))),tuft))
   const own=stem.xz.mul(7).floor().dot(vec2(12.9898,78.233)).sin().mul(43758.5453).fract()
   const drift=stem.x.mul(.21).add(stem.z.mul(.17).sin().mul(2)).sin().mul(.5).add(.5)
   const tone=mix(vec3(.77,.81,1.11),vec3(1.22,1.01,.83),own.mul(.58).add(drift.mul(.42)))
@@ -45,12 +50,18 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
    dye=k.equal(kind).select(vec3(r,g,b),dye)
   }
   tint.assign(tone.mul(dye,spray.w,drift.mul(.34).add(.79),spray.z.greaterThanEqual(63.5).select(vec3(1.48,.52,1.18),vec3(1))))
+  const trampled=float(0).toVar()
+  If(rank.and(distance(eye.xz,stem.xz).lessThan(10)),()=>{
+   trampled.assign(clock.swath.sample(stem.xz))
+  })
+  const straw=wheat.select(mix(vec3(.49,.93,.46),vec3(1),standing.max(cut.select(1,0))),vec3(.51,.89,.59))
+  tint.mulAssign(rank.select(straw,vec3(1)))
   return moving(clock.time,breeze=>{
    const transformed=stem.xyz.toVar()
    const side=spray.xy.toVar()
    // Crops seen from afar stand aside for the finer rows around your feet.
 
-   const h=stem.w.toVar()
+   const h=stem.w.mul(wheat.and(stem.w.greaterThanEqual(.29)).select(standing.mul(.8).add(.2),1)).toVar()
    // Where another year is coming through, this one lies down.
    const lay=stem.xz.sub(hush.xy).toVar()
    const laid=select(hush.w.greaterThan(0),hush.w.mul(sub(1,ramp(hush.z.mul(.7),hush.z,length(lay)))),0).toVar()
@@ -64,6 +75,7 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
      })
     })
    })
+   laid.assign(maxNode(laid,trampled))
    // Snow presses the soft plants down first. A few stiff stalks
    // still hold their heads up, as do the reeds and small trees.
    const stiff=k.greaterThanEqual(12).and(k.lessThanEqual(20)).or(k.equal(26))
@@ -144,6 +156,17 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
     }
     shift.assign(vec2(axis.y.negate(),axis.x).mul(bow))
    })
+   // Separate feet all along the drill. Each rank leans with its
+   // neighbours, but its ears dip a little earlier or later.
+   If(rank,()=>{
+    const a=petal.sub(1).mul(cut.select(.035,.68)).add(driftSeed.sub(.5).mul(.33))
+    axis.assign(vec2(cosNode(a),sinNode(a)))
+    const width=driftSeed.mul(.16).add(cut.select(.49,.56))
+    card.xz.assign(axis.mul(coords.x.sub(.5),width))
+    card.y.mulAssign(mix(.9,1.12,driftSeed).mul(cut.select(mix(.74,1.16,own),1)))
+    foot.assign(0);lean.assign(0)
+    shift.assign(vec2(driftSeed.sub(.5).mul(.35),petal.sub(1).mul(.18).add(driftSeed.sub(.5).mul(.07))))
+   })
    const dx=card.x.mul(side).add(card.z.mul(across)).mul(mix(.16,1,growth)).toVar()
    // Look along a sloping frond from above and it becomes a line. Test
    // against its plane at eye height so those edges fold away too.
@@ -151,7 +174,7 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
    const span=length(along).toVar()
    const rise=eye.y.sub(stem.y).add(.058).add(mul(.045,h)).div(maxNode(.05,mul(1.045,h))).toVar()
    const facing=absNode(along.x.mul(away.y).sub(along.y.mul(away.x)).sub(foot.add(lean.mul(rise)).mul(span).mul(span))).div(maxNode(.05,length(away).mul(span))).toVar()
-   const fold=mix(1,ramp(.04,.21,facing),ramp(.4,1.2,range).mul(select(cushion,.0,1))).toVar()
+   const fold=mix(1,ramp(.04,.21,facing),ramp(.4,1.2,range).mul(select(cushion.or(cut),0,1))).toVar()
    dx.assign(dx.add(shift.x.mul(side).add(shift.y.mul(across)).mul(growth)).mul(fold))
    const phase=stem.xz.mul(.53).toVar()
    const wave=gust(stem.xz,breeze).mul(.88).add(.12).toVar()
@@ -165,12 +188,17 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
     transformed.xz.addAssign(parted(stem.xz,tip.mul(h),eye,walk).mul(tall))
    })
    transformed.xz.addAssign(away.mul(push))
+   If(rank,()=>{
+    transformed.xz.addAssign(heading.mul(tip,h,wave,driftSeed,.09))
+    transformed.y.subAssign(tip.mul(h,wave,wave,.023))
+   })
    transformed.xz.addAssign(heading.mul(tip,tip,stood,buried,.53))
    // Looked down on, a plant leans back to show its face.
    const dive=ramp(.42,.9,eye.y.sub(stem.y).div(maxNode(1,length(stem.xyz.sub(eye))))).mul(ramp(6,14,range)).toVar()
    transformed.xz.addAssign(away.div(maxNode(.1,length(away))).mul(tip).mul(h).mul(dive).mul(.95))
    transformed.y.addAssign(tip.mul(h).mul(sub(1,mul(.45,dive))).sub(.058).sub(mul(.267,push)).sub(mul(.045,h).mul(sub(1,card.y))))
    If(laid.greaterThan(0),()=>{
+    If(trampled.greaterThan(.01),()=>{lay.assign(heading)})
     transformed.xz.addAssign(lay.div(maxNode(1,length(lay))).mul(tip).mul(tip).mul(stood).mul(laid).mul(.55))
    })
    If(h.lessThanEqual(0).or(growth.lessThanEqual(0)),()=>{
@@ -179,7 +207,13 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
    return local(transformed)
   })
  })()
- const scan=texture(map,tile)
+ const row=texture(stalks()),plants=texture(map)
+ const scan=Fn(()=>{
+  const dx=tile.dFdx().toVar(),dy=tile.dFdy().toVar(),texel=vec4(0).toVar()
+  If(grain.greaterThan(.5),()=>{texel.assign(row.sample(tile).grad(dx,dy))})
+  .Else(()=>{texel.assign(plants.sample(tile).grad(dx,dy))})
+  return texel
+ })().toVar()
  const colour=()=>{
   const straw=ramp(.78,1.02,scan.r.div(scan.g.max(.001)))
   return hashed?scan.rgb.mul(tint,mix(vec3(1),vec3(.83,.79,1.08),straw)):scan.rgb.mul(tint)
@@ -189,7 +223,8 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
   if(!builder.material.colorWrite)return scan.a
   const d2=positionView.dot(positionView)
   stipple(seed.add(.61)).lessThan(ramp(.2,.64,d2).oneMinus()).discard()
-  const fx=tile.dFdx().mul(vec2(2048,4096)),fy=tile.dFdy().mul(vec2(2048,4096))
+  const size=grain.greaterThan(.5).select(vec2(384),vec2(2048,4096))
+  const fx=tile.dFdx().mul(size),fy=tile.dFdy().mul(size)
   const x=fx.dot(fx),y=fy.dot(fy),footprint=x.min(y).max(x.max(y).div(64))
   const a=scan.a.mul(footprint.max(1).log2().mul(.12).add(1))
   if(!hashed)return a.mul(ramp(12,43,d2.sqrt()).mul(.81).add(1))
@@ -355,10 +390,13 @@ export function understory(chart,quality,clock,copse,patches){
    const i=o*STRIDE%(count*count)
    let x=tile.i*span+(i%count+rnd())*step
    let z=tile.j*span+(floor(i/count)+rnd())*step
-   if(rows(tile.x,tile.z)){
+   const farm=rows(tile.x,tile.z)?lotAt(x,z):null
+   if(farm){
     // Drilled in rows, as the shader ploughs them.
-    const l=lotAt(x,z)
-    if(l.crop<2&&country.nearWater(x,z)>2.6){const v=l.across?x:z,r=(Math.round(v*8.2/6.28318-.25)+.25)*6.28318/8.2+(v-Math.round(v))*.12;if(l.across)x=r;else z=r}
+    if(farm.crop<2&&country.nearWater(x,z)>2.6){
+     x+=(tile.i*span+(i%count+.5)*step-x)*.68
+     z+=(tile.j*span+(floor(i/count)+.5)*step-z)*.68
+    }
    }
    if(native.fast(x,z)<-4||reserved(native,x,z,0,true))continue
    const y=native.height(x,z)
@@ -381,7 +419,8 @@ export function understory(chart,quality,clock,copse,patches){
     if(plant.pad)pads.push(x,pool??0,z,a,plant.pad)
     if(dry>.1&&pick>leafCut&&m[0]+m[2]+m[7]*.5>roll&&!sheer(x,y,z))leaves.push(x,y,z,a)
     if(!grown||wall(x,z,y))continue
-    stems.push(x,y,z,plant.high);sprays.push(plant.wide*cos(a),plant.wide*sin(a),plant.kind+(plant.fire?64:0),plant.light)
+    const angle=plant.kind===26&&farm?(farm.across?Math.PI/2:0)+.14*sin(a):a
+    stems.push(x,y,z,plant.high);sprays.push(plant.wide*cos(angle),plant.wide*sin(angle),plant.kind+(plant.fire?64:0),plant.light)
     lo=min(lo,y);hi=max(hi,y+plant.high)
     continue
    }

@@ -3,7 +3,7 @@ import {shelter,noise} from './webgpu/lightField.js'
 import {anchored,localDrift} from './webgpu/land.js'
 import {packedSnow} from './webgpu/landSnow.js'
 import {Fn,If,float,vec2,positionWorld,transformNormal,vec4,uv,positionPrevious,attribute,uniform,vec3,mix,smoothstep,normalWorldGeometry} from 'three/tsl'
-import {Vector4} from 'three'
+import {Vector4,MathUtils} from 'three'
 import {dayOfYear,seasonAt,yearStartFor,dateLine} from '../shared/season.js'
 // A lake has one sky, shared by the terrain, timber and both tree distances.
 const surfaces=new WeakSet()
@@ -11,7 +11,7 @@ const colour={value:new Vector4()}
 export let weathering={leaves:0,bare:0,snow:0,cold:0,spring:0,revision:0}
 // Meadow grasses dry before the first maples turn. Cultivated wheat
 // has its own growth cycle and is deliberately excluded.
-export const meadow={value:0}
+export const meadow={value:0},standingGrain={value:1}
 let sample,offset
 // Whoever previews a month has it everywhere on this side of the wire: in the
 // air, on foot and at the helm. The lake keeps the same month for them in
@@ -34,6 +34,8 @@ export function seasonView(w){
  // Mostly green through August, then pale seed heads and dry stems.
  const ripening=Math.max(0,Math.min(1,(d-84)/24))
  meadow.value=.1+.9*ripening*ripening*ripening
+ // Gather the grain in September. Only straw remains through the thaw.
+ standingGrain.value=MathUtils.smoothstep(d,53,76)*(1-MathUtils.smoothstep(d,97,102))
  const spring=1-Math.min(1,Math.abs(d-55)/13)
  const r=Math.round(state.leaves*26)+Math.round(state.bare*33)*40+Math.round(state.snow*24)*2000+Math.round(spring*12)*60000
  weathering={...state,spring,revision:r}

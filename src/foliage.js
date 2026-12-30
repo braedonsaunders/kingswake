@@ -75,8 +75,8 @@ export function sward(seed,count=22,{width=.03,reach=.42,wild=1}={}){
  const position=[],normal=[],color=[],index=[]
  for(let i=0;i<count;i++){
   const a=i*2.39996+rnd()*.8,r=reach*Math.sqrt((i+rnd())/count),x=Math.cos(a)*r,z=Math.sin(a)*r
-  const b=a+(rnd()-.5)*2.2,c=Math.cos(b),s=Math.sin(b)
-  const h=(.5+.5*rnd())*(1-.42*r/reach),lean=(.1+.42*rnd())*wild*h,w=width*(.55+.6*rnd())
+  const b=rnd()*Math.PI*2,c=Math.cos(b),s=Math.sin(b)
+  const h=.35+.58*rnd(),lean=(.056+.38*rnd())*wild*h,w=width*(.55+.6*rnd())
   const turn=b+Math.PI/2+(rnd()-.5)*1.3,u=Math.cos(turn),v=Math.sin(turn)
   const dry=rnd()<.13,shade=.72+.5*rnd(),at=position.length/3
   const root=dry?[.032,.022,.011]:[.01,.016,.007],tip=dry?[.48,.29,.135]:[.16+.085*rnd(),.27,.076]
