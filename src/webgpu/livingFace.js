@@ -71,14 +71,18 @@ const dyed=(c,hue,hair)=>hue.rgb.mul(lum(c).div(lum(hair.rgb).max(.004)).pow(.62
 function beardColour(u){
  const hair=u.hairMane.a.greaterThan(.5).select(u.hairMane.rgb,u.mane.a.greaterThan(.5).select(u.mane.rgb,vec3(.042,.026,.016)))
  const dye=u.vats.element(4)
- return dye.a.greaterThan(.5).select(dye.rgb,hair.mul(2.1).add(vec3(.005,.0035,.0025)).min(.55))
+ return dye.a.greaterThan(.5).select(dye.rgb,hair)
 }
 function beard({rgb,nap,mane},u,p,uv){
  const ang=atan(p.x,u.beardAt.z.add(.08).sub(p.z)),lip=step(.002,.014,p.y.sub(u.beardAt.y)).mul(step(.038,.016,p.x.abs()))
- const q=mix(vec2(ang.mul(44),p.y.mul(68)),vec2(p.x.mul(95).add(p.x.sign().mul(p.y,25)),p.y.mul(120)),lip)
- const a=grit(q.add(vec2(grit(q.mul(.25)).mul(2.2),0))),b=grit(q.mul(2.4).add(vec2(3.7,1.9)))
- const strand=step(.15,.85,a.mul(.62).add(b.mul(.38)))
- step(.04,.58,uv.x).mul(strand.mul(.84).add(.44)).sub(uv.y.sub(.16).mul(.54)).lessThan(.18).discard()
+ // Comb the three shells down the chin. The outer hairs end at
+ // different heights, even where the source mesh has a straight edge.
+ const locks=vec2(ang.mul(34),p.y.mul(51))
+ const bend=grit(locks).mul(3.4).add(uv.y.mul(1.7))
+ const q=mix(vec2(ang.mul(161).add(bend),p.y.mul(79)),vec2(p.x.mul(970).add(p.x.sign().mul(p.y,280)),p.y.mul(210)),lip)
+ const strand=step(.21,.81,grit(q).mul(.57).add(grit(q.mul(vec2(1.91,1.22))).mul(.43)))
+ const end=step(.09,.82,uv.x).mul(.64).add(strand.mul(.68,step(.06,.38,uv.x)))
+ end.lessThan(uv.y.mul(.61).add(.22)).discard()
  rgb.assign(beardColour(u).mul(mix(.56,1.22,strand),mix(.78,1.06,uv.y)).min(.78))
  nap.assign(.32);mane.assign(1)
 }
@@ -127,21 +131,29 @@ export function face(s,u,{part,p,uv,vat,hair,dx,dy},fine){
   if(fine)If(u.hairCut.w.greaterThan(.5),()=>{
    const mask=beardMask(p,u.beardAt.xyz,u.hairCut.x,u.hairCut.w)
    If(mask.greaterThan(.01),()=>{
-    const stubble=u.hairCut.w.lessThan(1.5),g=mottle(p.mul(460)).mul(.6).add(mottle(p.mul(920)).mul(.4))
-    const amount=stubble.select(mask.mul(step(.3,.72,g),.68),mask.mul(mask,.48))
+    const stubble=u.hairCut.w.lessThan(1.5)
+    const across=atan(p.x,u.beardAt.z.add(.08).sub(p.z))
+    const grain=grit(vec2(across.mul(155).add(p.y.mul(264)),p.y.mul(490)))
+    const amount=stubble.select(mask.mul(grain.mul(.27).add(.22)),mask.mul(mask,.48))
     rgb.assign(mix(rgb,beardColour(u).mul(stubble.select(.9,.75)),amount))
     skin.mulAssign(amount.mul(stubble.select(.55,1)).oneMinus())
    })
   })
  })}
- if(fine)If(w.greaterThan(7.5).and(w.lessThan(8.5)),()=>{
+ if(fine)If(w.greaterThan(9.5),()=>{
+  const mid=uv.x.sub(.5).abs()
+  const tip=step(.49,.16,mid).mul(step(.04,.61,uv.y),step(.005,.06,mid).mul(.28).add(.72))
+  rgb.assign(mix(vec3(.145,.021,.018),vec3(.41,.09,.074),tip))
+  deep.assign(.74)
+  if(u.eye)s.bounce.assign(rgb.mul(.18))
+ }).ElseIf(w.greaterThan(7.5).and(w.lessThan(8.5)),()=>{
   // Individual upper teeth are just behind the lip. Only the lower
   // edge of the arch catches light through the opening.
   const rim=uv.x.sub(.5).mul(3.14).cos()
   const enamel=rim.mul(.09).add(.91).mul(mix(.48,1,uv.y),step(.026,.013,p.x.abs()))
   rgb.assign(vec3(.28,.165,.122).mul(enamel).add(vec3(.058,.021,.014)))
   deep.assign(.66)
-  if(u.eye)s.glint.assign(enamel.mul(.008))
+  if(u.eye)s.bounce.assign(rgb.mul(.16))
  }).ElseIf(w.greaterThan(6.5),()=>{
   const fibre=grit(vec2(uv.x.mul(9),uv.y.mul(2)))
   const width=uv.y.mul(.42).oneMinus().mul(.47)
@@ -163,7 +175,10 @@ export function face(s,u,{part,p,uv,vat,hair,dx,dy},fine){
   if(fine&&u.eye){
    const tongue=step(.004,-.01,p.y.sub(u.beardAt.y)).mul(step(.024,.012,p.x.abs()))
    rgb.assign(mix(vec3(.078,.014,.012),vec3(.38,.072,.06),tongue))
-   s.glint.assign(tongue.mul(.022))
+   // Diffuse light reflected from the lips reaches the mouth even
+   // when the directional light is blocked by the upper lip.
+   const rim=step(.04,.69,light)
+   s.bounce.assign(vec3(.15,.025,.022).mul(rim.mul(.16).add(.027)))
   }
   deep.assign(mouth.depth)
   if(fine)rise.addAssign(mouth.rise)
