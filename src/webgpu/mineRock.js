@@ -48,7 +48,8 @@ export function mineRock(mat,lights,sight=uniform(0)){
     // Metal reflects the lamp in broken facets. No ambient term or
     // emission survives when the player puts the light away.
     const gloss=facets.dot(half).clamp().pow(roughness.pow(-2).mul(2)).mul(spark,rim.mul(.55).add(.45))
-    const flash=mix(vec3(.8),vec3(1.29,1.05,.64),metalness).mul(gloss)
+    const glance=facets.dot(half).abs().pow(17).mul(spark,smoothstep(2.1,4,d),1.4)
+    const flash=mix(vec3(.8),vec3(1.29,1.05,.64),metalness).mul(gloss.add(glance))
     const beam=lamp.w.mul(smoothstep(8,14,d).oneMinus()).div(d.mul(d).add(3.4))
     glow.addAssign(rock.mul(rim.mul(.84).add(.16),metalness.mul(.75).oneMinus()).add(gleam,flash).mul(beam,vec3(1,.72,.47)))
    }
@@ -205,12 +206,12 @@ export function mineSurface(){
   // their reflections out in the direction of the current.
   const local=p.xz.sub(spring.xz),flow=smoothstep(1,2,spring.w)
   const wet=spring.w.clamp().mul(smoothstep(3.6,5.3,local.length()).oneMinus())
-  const wave=local.y.mul(17).sub(clock.mul(8)).add(film.x.mul(7),local.x.mul(3).sin().mul(4)).sin()
+  const current=local.mul(vec2(.41,.29)).sub(vec2(0,clock.mul(.085)))
   const edge=local.add(vec2(.39,.21)),radius=clock.mul(.64).fract()
   const ring=edge.length().sub(radius.mul(1.43))
   const crest=ring.mul(82).cos().mul(smoothstep(.02,.18,ring.abs()).oneMinus(),radius.oneMinus())
-  const eddy=local.dot(vec2(8.5,11)).add(film.y.mul(9)).sub(clock.mul(5)).sin()
-  const surface=mix(crest,wave.mul(.47).add(eddy.mul(.49)),flow).mul(wet)
+  const eddy=noise.sample(current).r.add(noise.sample(current.mul(1.63).add(film.mul(.12))).g).sub(1)
+  const surface=mix(crest,eddy,flow).mul(wet)
   const slope=ripple.add(film.mul(.034),vec2(film.x,surface).mul(wet,.105))
   const n=vec3(slope.x,1,slope.y).normalize()
   const dir=ray.sub(n.mul(ray.dot(n),2)).toVar()
@@ -230,8 +231,30 @@ export function mineSurface(){
   const reach=lamp.xyz.sub(hit),light=lamp.w.div(reach.dot(reach).add(2))
   const glaze=ray.y.abs().oneMinus().pow(4).mul(.63).add(.093)
   const shine=dir.dot(lamp.xyz.sub(p).normalize()).clamp().pow(70)
-  const rings=ripple.length().mul(.047).add(surface.abs().pow(7).mul(.0042))
+  const rings=ripple.length().mul(.047).add(surface.abs().pow(6).mul(.003))
   return rock.mul(glaze,light,vec3(.8,.63,.49)).add(vec3(1,.76,.42).mul(shine.mul(.15).add(rings),lamp.w))
+ }}
+ return mat
+}
+
+// Clouds inside quartz return the colour of the lamp. The facets
+// change abruptly across an edge and the fine inclusions continue
+// through it. Both go dark together when the light leaves the room.
+export function quartzGlass(lamp){
+ const mat=new MeshBasicMaterial({name:'Quartz',vertexColors:true,transparent:true,opacity:.78,depthWrite:false,side:DoubleSide,fog:false})
+ mat.forceSinglePass=true
+ mat.kw={key:'mine quartz',colour:({normal})=>{
+  const p=varying(positionGeometry),eye=cameraPosition.sub(positionWorld).normalize()
+  const delta=lamp.xyz.sub(positionWorld),d=delta.length(),shine=delta.normalize()
+  const half=shine.add(eye).normalize(),uv=p.xz.add(p.y.mul(vec2(.52,.74)))
+  const milk=noise.sample(uv.mul(.74)).g,grain=noise.sample(uv.mul(7.4)).r
+  const split=normal.dot(half).abs(),frost=smoothstep(.53,.77,milk.add(grain.mul(.16)))
+  const glint=split.pow(135).mul(4.8).add(split.pow(13).mul(.41))
+  const edge=normal.dot(eye).abs().oneMinus().pow(4)
+  const cloud=mix(vec3(.08,.086,.098),vec3(.42,.4,.375),frost).mul(split.mul(.68).add(.34))
+  const catchLight=glint.add(edge.mul(.27),smoothstep(.82,.9,grain).mul(.32))
+  const beam=lamp.w.mul(smoothstep(8,14,d).oneMinus()).div(d.mul(d).add(3.4))
+  return cloud.add(catchLight).mul(beam,vec3(1,.91,.78))
  }}
  return mat
 }

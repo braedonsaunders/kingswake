@@ -265,7 +265,7 @@ function pumpModel(steam){
 // The lake surface stays above the roof. Only cuts intersecting a
 // connected pool get a patch of water, clipped by the rock itself.
 export function mineWorks(scene,chart){
- const group=new T.Group(),mat=mineSurface(),rooms=chambers(scene,chart)
+ const group=new T.Group(),mat=mineSurface(),rooms=chambers(scene,chart,mat.kw.lamp)
  group.userData.mineKeep=true
  scene.add(group)
  const pools=new T.InstancedMesh(new T.CircleGeometry(1,28).rotateX(-Math.PI/2),mat,512)
@@ -311,9 +311,9 @@ export function mineWorks(scene,chart){
      if((e.discovery==='pool'||e.discovery==='river')&&Math.abs(y-eye.y)<8&&inPool(pool,chart.cutId(e)))mat.kw.spring.value.set(e.x,y,e.z,e.discovery==='river'?2:1)
      if(y<=pool.floor+.005||y<=strokeLow(e)||y>=strokeHigh(e)||Math.abs(y-eye.y)>14||!inPool(pool,chart.cutId(e)))continue
      if(e.discovery==='river'){
-      for(let j=0;j<36;j++){
-       const dz=(time*1.1+hash(j)*8)%8-4,dx=.63*Math.sin(dz/1.74)+1.3*(hash(17,j)-.5)
-       put(spray,e.x+dx,y+.004,e.z+dz,.012,.006,.024+hash(j,4)*.054)
+      for(let j=0;j<112;j++){
+       const t=(time*.87+hash(j))%1,dz=-1.47+t*.58,dx=2.15*hash(j,4)-1.71
+       put(spray,e.x+dx,y+.012+.08*Math.sin(t*3.14),e.z+dz,.031,.022,.058*(1-t))
       }
      }
      const r=e.box|| (e.hi===undefined?Math.sqrt(Math.max(0,e.r**2-(y-e.y)**2)):e.r)

@@ -27,15 +27,21 @@ export function chamberAt(i,j,k){
  if(y> -26||y<BEDROCK+4)return
  const cuts=[],wet=kind==='pool'||kind==='river'
  function hollow(a,b,r,h,d=0){
-  cuts.push({x:x+a,y:y+1,z:z+b,r,lo:y-d,hi:y+h,chamber:true})
+  cuts.push({x:x+a,y:y+1-Math.min(0,d),z:z+b,r,lo:y-d,hi:y+h,chamber:true})
  }
- hollow(0,0,2.08,3.68)
+ const high=kind==='crystal'||kind==='dry'||kind==='river'
+ hollow(0,0,2.08,high?6.4+roll()*2.3:3.68)
  if(kind==='river'){
-  for(let n=-2;n<=2;n++)hollow(Math.sin(n)*.63,n*1.74,1.65,3.3+roll(),.68)
+  for(let n=-2;n<=2;n++)hollow(Math.sin(n)*.63,n*1.74,1.48+roll()*.58,3.3+roll(),.68)
  }else{
   for(let n=0;n<5;n++){
    const a=n*Math.PI*.4+.14*roll(),r=1.66+.5*roll()
    hollow(Math.sin(a)*r,Math.cos(a)*r,1.54+.42*roll(),2.55+roll()*1.09)
+  }
+  // A high shelf on the back wall and a narrow recess beside it.
+  if(high){
+   hollow(-1.82,-1.85,1.72,5.2,-1.25)
+   hollow(2.36,-2.37,1.4,3.1,-.28)
   }
   if(wet)hollow(0,0,1.98,3,2.1)
  }
