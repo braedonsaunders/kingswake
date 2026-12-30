@@ -38,3 +38,7 @@ Use the usual settlement region imports. The plan assigns mark IDs as `do.` plus
 ## Paths through the bush
 
 Set `wild:true` on the place to leave the trees, flowers, ponds and rocks alone, apart from the paths you draw. There is no automatic lawn, approach sign or roadside clearing. Use `sight:[[0,35,8],[-24,12,4]]` on any place for views to the middle. Each entry is a local x, z and **full width** in metres. It keeps trunks and boulders out, makes no track and leaves low growth alone. Allow a few extra metres for overhanging branches.
+
+## Night visitors
+
+On a person set `nightOnly:true` for every night or `nightOnly:'clear'` for dry nights. Give them a station at eight, e.g. `day:[[20,[2,1],'watches the dancing']]`. They walk in at 20 and are gone by 5, taking the path back before rain if they need dry weather. Set `arrive:[x,z]` in cover out of sight, or the most distant path end is used. Give each visitor their own stretch of path or entrance.

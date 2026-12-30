@@ -1093,6 +1093,7 @@ function legAt(site,person,leg,time){
 
 // Where a villager is right now.
 export function personAt(site,person,time=600,weather){
+ if(person.nightOnly&&site.nightGuest)return site.nightGuest(site,person,time,intention)
  const legs=dayOf(site,person,floor((time-dawn)/2400),weather)
  let leg=legs[0];for(const o of legs)if(o.t<=time)leg=o;else break
  return legAt(site,person,leg,time)

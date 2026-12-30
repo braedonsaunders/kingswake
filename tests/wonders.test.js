@@ -1,7 +1,7 @@
 import {planWonders} from '../shared/wonders.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {planPlace,seatSite} from '../shared/settle/kit.js'
+import {planPlace,seatSite,personAt} from '../shared/settle/kit.js'
 import {siteById,markAt} from '../shared/sites.js'
 import {siteAction} from '../server/places.js'
 import {moving} from '../src/wonders/motion.js'
@@ -146,4 +146,22 @@ test('A wild place preserves the meadow outside the paths and sight lines',()=>{
  planWonders(s)
  assert.deepEqual(s.dirt,paths)
  assert.deepEqual(s.clear,[{x0:0,z0:35,x1:0,z1:0,r:4,sight:true}])
+})
+
+test('Night guests walk the same path home before dawn and before rain',()=>{
+ const p={id:'visitor',nightOnly:true,day:[[20,[0,0],'looks about']]}
+ const s=planPlace({id:'arrival',x:400,z:60,size:'stop',people:[p],paths:[[0,0,0,20,2]]})
+ planWonders(s)
+ const at=t=>personAt(s,p,t)
+ assert.equal(at(800).hidden,true)
+ assert.ok(at(1386).moving&&at(1386).z>10)
+ assert.equal(at(1500).moving,false)
+ assert.equal(at(2274).z,at(1386).z)
+ assert.equal(at(2280).hidden,true)
+ p.nightOnly='clear'
+ assert.equal(at(1400).hidden,true)
+ assert.equal(at(1650).hidden,false)
+ const [a,b]=s._dry.spans.find(([a,b])=>a<1650&&b>1650)
+ assert.equal(at(a+1).moving,true)
+ assert.equal(at(b-1).moving,true)
 })

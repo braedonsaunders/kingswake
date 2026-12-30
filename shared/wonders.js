@@ -17,6 +17,7 @@ import {settleSites} from './settle/index.js'
 export const wonders=[nightglass,ferrymen,camp,music,haven,gullrock,duchesnay,wasi,sisters,lavase,sturgeon,gold,fraser,wisps,mine,brigade,...balloons,...curios,fleche,...manitou,...waySites,...settleSites]
 
 import {from} from './plan.js'
+import {routePoints,samplePolyline} from './settle/kit.js'
 import {weatherAt} from './skies.js'
 
 const {sin,cos,PI}=Math
@@ -125,7 +126,40 @@ function landmark(s,pr,built){
  if(pr.custom!=='drowned-roof')s.clear.push({x:pr.x,z:pr.z,r:pr.custom==='doors'?16:10,lawn:true})
 }
 
+// The same walk in both directions. Take the last dry steps under the
+// trees, so even a squall doesn't whisk a guest off the dance floor.
+function nightGuest(s,p,time,intention){
+ const dusk=Math.floor((time-1380)/2400)*2400+1380
+ let since=time-dusk,left=900-since
+ const hidden={x:0,y:0,z:0,hidden:true}
+ if(left<=0)return hidden
+ if(p.nightOnly==='clear'||p.clear){
+  if(s._dry?.dusk!==dusk){
+   const spans=[]
+   let start
+   for(let t=dusk;t<=dusk+900;t+=4){
+    if(t<dusk+900&&weatherAt(t,s.x,s.z).rain<.1)start??=t
+    else if(start!=null){spans.push([start,t]);start=null}
+   }
+   s._dry={dusk,spans}
+  }
+  const window=s._dry.spans.find(([a,b])=>time>=a&&time<b)
+  if(!window)return hidden
+  since=time-window[0];left=window[1]-time
+ }
+ const {spot,pose,tool,act}=intention(s,p,20,false)
+ const [x,z]=p.arrive||s._entry,way=routePoints(s,{x,z},spot)
+ const distance=Math.min(since,left)*1.42,step=samplePolyline(way,distance)
+ if(distance>=step.len)return {...spot,pose,tool,act,moving:false}
+ return {...step,y:s._ground?.(step.x,step.z)??0,a:step.a+(left<since?PI:0),moving:true,hidden:false,act:'walking',tool:'lantern'}
+}
+
 export function planWonders(s){
+ if(s.settle.people?.some(p=>p.nightOnly)){
+  s.nightGuest=nightGuest
+  const ends=(s.settle.paths||[]).flatMap(([a,b,c,d])=>[[a,b],[c,d]])
+  s._entry=ends.sort((a,b)=>Math.hypot(...b)-Math.hypot(...a))[0]||[0,32]
+ }
  const {props=[],doings=[]}=s.settle
  if(!s.settle.wild&&!s.settle.sight&&!doings.length&&!props.some(o=>o.custom))return
  const built=new Map()
