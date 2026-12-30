@@ -13,6 +13,7 @@ export function moving(p,time){
  const d=s?.marks.find(m=>m.id===mark)?.doing
  if(!d)return
  const o=d.centre||d,q=p.travel,t=time-start
+ if(d.do==='board')return {...track.berth,k:1}
  const at=markAt(s,{...o,y:wonderHeight(s,o)})
  const k=ease(t/.85)*ease((until-time)/.85),a=(o.a||0)+s.yaw
  let angle=a,r=d.radius??1.2,y=0,turn=0
@@ -38,6 +39,6 @@ export function movingEye(g,camera,q){
  if(!at)return
  const {x,y,z,k}=at,sit=g.p.doing.k==='sit'
  camera.position.set(x,y+1.6-(sit?.46:0)*k,z)
- const turn=at.yaw-q.yaw
+ const turn=g.p.doing.track.berth?0:at.yaw-q.yaw
  camera.rotation.set(q.pitch-.16*k,-q.yaw-k*Math.atan2(sin(turn),cos(turn)),0,'YXZ')
 }
