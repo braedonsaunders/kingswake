@@ -35,12 +35,12 @@ export const talents={
   sailor:['Lakeborn','Swim 45% faster.','sailing',2],
   artisan:['Master builder','Double the speed of all your building crews.','building',2],
 }
-export const tools=['axe','pick','shovel','sword','hammer','bow','drill','lantern',...Object.keys(guns),...Object.keys(arms),...Object.keys(thrown)]
+export const tools=['axe','pick','shovel','sword','hammer','bow','drill','lantern','grain',...Object.keys(guns),...Object.keys(arms),...Object.keys(thrown)]
 const said=k=>Object.fromEntries(Object.entries({...arms,...thrown}).map(([n,o])=>[n,o[k]]))
 // What to press for a tool, for somebody who has the wrong one in their hands.
-const brief={axe:'axe',pick:'pick',shovel:'spade',hammer:'mallet',sword:'sword',bow:'bow',...said('brief')}
+const brief={axe:'axe',pick:'pick',shovel:'spade',hammer:'mallet',sword:'sword',bow:'bow',grain:'grain',...said('brief')}
 export const reach=(p,k)=>{const i=p.belt?.indexOf(k)??-1;return i<0?'Take the '+brief[k]+' from your gear  ·  I':'Press '+(i+1)+' for the '+brief[k]}
-export const names={axe:'Woodsman’s axe',pick:'Iron pick',shovel:'Spade',sword:'Cutlass',hammer:'Mallet',bow:'Yew bow',drill:'Crank borer',lantern:'Storm lantern',...Object.fromEntries(Object.entries(guns).map(([k,g])=>[k,g.name])),...said('name')}
+export const names={axe:'Woodsman’s axe',pick:'Iron pick',shovel:'Spade',sword:'Cutlass',hammer:'Mallet',bow:'Yew bow',drill:'Crank borer',lantern:'Storm lantern',grain:'Grain',...Object.fromEntries(Object.entries(guns).map(([k,g])=>[k,g.name])),...said('name')}
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 export function seeded(seed){return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)}
 export const afford=(stock,cost)=>Object.entries(cost).every(([k,n])=>stock[k]>=n)

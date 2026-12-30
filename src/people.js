@@ -993,6 +993,11 @@ export function fitting(name) {
     } else if (name === 'sword'||name === 'steel') {
       weapon(m,{steel:name==='steel'},0);
       for(let i=1;i<m.positions.length;i+=3)m.positions[i]-=.81;
+    } else if (name === 'grain') {
+      m.cord(iron,[[0,-14,-7],[0,0,-7],[0,0,7],[0,-14,7]],1.05);
+      m.loft(oak,[[-30,7,7],[-14,9,9]],10);
+      for (const y of [-26,-17])m.loft(iron,[[y,8.4,8.4],[y+1.8,8.6,8.6]],10);
+      m.loft(0xd8b156,[[-15,8.2,8.2],[-10.5,5.2,5.2],[-8.5,1,1]],10);
     } else if (name === 'lantern') {
       m.cord(iron,[[0,-21,-7],[0,0,-7],[0,0,7],[0,-21,7]],1.22);
       m.loft(0xffba49,[[-29,6,6],[-18,7,7,0,0,3],[-13,4,4]],8);
@@ -1769,7 +1774,7 @@ export function makePerson(kind, as, aboard, carries) {
       // models. Solve the other hand on the moving spinner in tool space.
       const pitch=THREE.MathUtils.clamp(actor.pitch||0,-1.26,.77);
       const crank=tool==='drill',spade=tool==='shovel';
-      if(tool==='lantern'){
+      if(tool==='lantern'||tool==='grain'){
         palm.set(-.39,1.19+.24*busy,-.39-.13*busy);
         direction.set(.05,.05*sin(step)*walk,-1);
       }else if(crank||spade||long){

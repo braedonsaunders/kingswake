@@ -3,8 +3,8 @@ import {single,whenReady} from './props.js'
 
 // The scan looks diagonally across the two feet. Rotate the step into
 // that axis, and share a single draw and a single texture among the flock.
-export function penBirds(root,kind){
- const hen=kind==='hen',a=hen?1.36:.75,x=Math.sin(a),z=-Math.cos(a),limit=10
+export function penBirds(root,kind,limit=36){
+ const hen=kind==='hen',a=hen?1.36:.75,x=Math.sin(a),z=-Math.cos(a)
  const poses=new T.InstancedBufferAttribute(new Float32Array(limit*4),4)
  let mesh,dead=false
  whenReady(()=>{
@@ -40,16 +40,17 @@ export function penBirds(root,kind){
    const group=new T.Object3D();group.scale.setScalar(size)
    let step=seed*12
    return {kind,group,dispose(){},update(t,dt,v,want,d,index){
-    if(!mesh)return
+    if(!mesh||index>=limit)return
     step+=v*dt*19
-    local.position.set(0,Math.abs(Math.sin(step))*.032*v-.08*want.sit,0)
-    local.rotation.set(-want.graze*.17-want.sit*.09,a-want.look*.41,Math.cos(step)*v*.095,'YXZ')
+    const sl=want.sleep||0,sit=want.sit||0
+    local.position.set(0,Math.abs(Math.sin(step))*.032*v-.08*sit-.03*sl,0)
+    local.rotation.set(-(want.graze||0)*.17-sit*.09-sl*.18,a-(want.look||0)*.41+sl*.22*(seed<.5?1:-1),Math.cos(step)*v*.095,'YXZ')
     local.updateMatrix();group.updateMatrix();local.matrix.premultiply(group.matrix)
     mesh.setMatrixAt(index,local.matrix)
-    poses.setXYZW(index,Math.sin(step),Math.min(1,v*2),Math.cos(step),want.graze*(.65+.35*Math.sin(t*6)))
+    poses.setXYZW(index,Math.sin(step),Math.min(1,v*2),Math.cos(step),Math.max((want.graze||0)*(.65+.35*Math.sin(t*6)),sl*.45))
    }}
   },
-  show(n){if(mesh){mesh.count=n;poses.needsUpdate=mesh.instanceMatrix.needsUpdate=true}},
+  show(n){if(mesh){mesh.count=Math.min(n,limit);poses.needsUpdate=mesh.instanceMatrix.needsUpdate=true}},
   dispose(){dead=true;if(mesh){mesh.geometry.dispose();mesh.material.dispose();mesh.dispose()}}
  }
 }

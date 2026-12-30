@@ -1,8 +1,10 @@
 import * as T from 'three'
 import {breeds,isPen,gate} from '../shared/pens.js'
+import {partOf} from '../shared/holds.js'
 import {keeperOf} from '../shared/yardTalk.js'
 import {yardsNear,trading,counter} from '../shared/livestock.js'
 import {seeded} from '../shared/rules.js'
+import {createYardHerd,stepYardHerd,holdingFeed} from '../shared/yardHerd.js'
 import {outfit} from './wardrobe.js'
 import {workModel} from './holdWorks.js'
 import {penBirds} from './penBirds.js'
@@ -12,7 +14,6 @@ import {makeBeast} from './beasts.js'
 const {sin,cos,hypot,min,max,abs,PI,atan2}=Math
 const numbers={pigsty:6,byre:3,sheepfold:5,henHouse:8,horse:1,goose:5,goat:4}
 const call={byre:'moo',sheepfold:'baa',henHouse:'cluck',pigsty:'pig',goat:'goat',horse:'horse',goose:'goose'}
-const smooth=x=>x<0?0:x>1?1:x*x*(3-2*x)
 const turn=a=>atan2(sin(a),cos(a))
 function notice(person){
  const canvas=document.createElement('canvas')
@@ -29,30 +30,49 @@ function notice(person){
  sign.position.set(1.65,1,4.96)
  return sign
 }
-function yard(scene,chart,g,throng,b){
+export function yard(scene,chart,g,throng,b){
  const site=typeof b.id==='string',root=new T.Group(),a=b.a??b.r*PI/2,c=cos(a),s=sin(a),kind=b.kind
  const X=(x,z)=>b.x+c*x+s*z,Z=(x,z)=>b.z-s*x+c*z
  const ground=b.platform!==undefined?()=>0:(x,z)=>chart.height(X(x,z),Z(x,z))-b.y
+ const GN=9,gridH=new Float32Array(GN*GN)
+ let gridVer=-1
+ function bakeGround(ver){
+  gridVer=ver
+  const {minX,maxX,minZ,maxZ}=herd.layout
+  for(let j=0;j<GN;j++){
+   const gz=minZ+(maxZ-minZ)*j/(GN-1)
+   for(let i=0;i<GN;i++)gridH[j*GN+i]=ground(minX+(maxX-minX)*i/(GN-1),gz)
+  }
+ }
+ function fastGround(x,z){
+  if(b.platform!==undefined)return 0
+  const {minX,maxX,minZ,maxZ}=herd.layout
+  const u=max(0,min(1,(x-minX)/(maxX-minX)))*(GN-1),v=max(0,min(1,(z-minZ)/(maxZ-minZ)))*(GN-1)
+  const i0=min(GN-2,u|0),j0=min(GN-2,v|0),fu=u-i0,fv=v-j0,o=j0*GN+i0
+  return (gridH[o]*(1-fu)+gridH[o+1]*fu)*(1-fv)+(gridH[o+GN]*(1-fu)+gridH[o+GN+1]*fu)*fv
+ }
  root.name='Livestock · '+b.id;root.position.set(b.x,b.y,b.z);root.rotation.y=a;root.updateMatrix();root.matrixAutoUpdate=false;scene.add(root);root.updateWorldMatrix(true,false)
  let fixtures,goods,keeper,voice=4,anim=0
- const birds=!b.run&&(kind==='henHouse'||kind==='goose')&&penBirds(root,kind==='henHouse'?'hen':'goose')
- const animals=[],rnd=seeded(Math.round(b.x*15+b.z*37))
+ const birds=!b.run&&(kind==='henHouse'||kind==='goose')&&penBirds(root,kind==='henHouse'?'hen':'goose',36)
+ const animals=[],seedBase=Math.round(b.x*15+b.z*37),rnd=seeded(seedBase)
+ const herd=createYardHerd(kind,0,seedBase,b.yard)
  if(site&&!b.run){
   const model=workModel({...b,id:Math.floor(rnd()*8901)},ground)
   fixtures=model.root;goods=stock(model.goods);root.add(fixtures,goods)
   fixtures.updateWorldMatrix(true,true);fixtures.traverse(m=>{m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false})
   goods.updateWorldMatrix(true,false);goods.matrixAutoUpdate=false;goods.matrixWorldAutoUpdate=false
  }
- let frame=0
+ let frame=0,keeperFeed=null
  const remove=()=>{const q=animals.pop();q.body.dispose();q.body.group.removeFromParent()}
  function populate(n,young){
+  herd.sync(n)
   while(animals.length>n)remove()
   while(animals.length<n){
    const i=animals.length,as=kind==='byre'&&site&&i===1?'ox':breeds[kind]?.one||kind
-   const seed=rnd()
+   const seed=herd.animals[i].seed
    const scale=.96+.08*seed,body=birds?birds.add(seed,scale):makeBeast(as,{scale,seed})
    root.add(body.group)
-   animals.push({body,seed,size:body.group.scale.x})
+   animals.push({body,seed,size:body.group.scale.x,gx:1e9,gz:1e9,y:0,slope:0,version:-1,wait:0})
   }
   for(let i=0;i<n;i++){
    const q=animals[i],baby=young&&i===n-1||site&&kind==='pigsty'&&i>=2
@@ -62,7 +82,9 @@ function yard(scene,chart,g,throng,b){
  }
  const seller=site&&isPen(b)&&keeperOf(b),spot=seller&&counter(b)
  let heading=a,sign
+ const localFeed={x:0,z:0},watch={x:0,z:0},want={sit:0,graze:0,look:0,up:0,sleep:0},stepOpts={feeder:null,watch:null,night:false}
  function visit(t,d,dt){
+  keeperFeed=null
   if(seller){
    const open=trading(g.w.time)
    if(sign)sign.visible=!open
@@ -92,6 +114,25 @@ function yard(scene,chart,g,throng,b){
   const x=-4.7+4.7*min(1,at/4,(88-at)/4),z=6.16,go=at<4||at>84
   if(g.walker&&hypot(X(x,z)-g.walker.x,Z(x,z)-g.walker.z)<.62){keeper.hide();return}
   keeper.put(X(x,z),ground(x,z)+b.y,Z(x,z),a+(go?at<4?-PI*.5:PI*.5:0),go?'pail':at%12<9?'tend':'idle',t,go?'bucket':null)
+  if(go)keeperFeed={x,z}
+ }
+ // Find the closest person holding feed within 16 m and transform into yard-local coordinates.
+ function findFeeder(){
+  let best=16,fx=0,fz=0,found=false
+  const check=(wx,wz)=>{
+   const dx=wx-b.x,dz=wz-b.z,dist=hypot(dx,dz)
+   if(dist<best){best=dist;fx=c*dx-s*dz;fz=s*dx+c*dz;found=true}
+  }
+  if(g.walker&&holdingFeed(g.p))check(g.walker.x,g.walker.z)
+  const players=g.w?.players
+  if(players)for(let i=0;i<players.length;i++){
+   const o=players[i]
+   if(o&&o!==g.p&&o.travel&&holdingFeed(o))check(o.travel.x,o.travel.z)
+  }
+  if(!found&&keeperFeed){fx=keeperFeed.x;fz=keeperFeed.z;found=true}
+  if(!found)return null
+  localFeed.x=fx;localFeed.z=fz
+  return localFeed
  }
  function update(dt,t,eye,d,state){
   const n=b.run?0:site?numbers[kind]:state?.n||0,young=state?.young&&t-state.young<2400
@@ -102,45 +143,44 @@ function yard(scene,chart,g,throng,b){
   root.matrixWorldAutoUpdate=n>0&&!birds
   dt=anim;anim=0
   frame++;visit(t,d,dt)
-  if(n&&d<56&&(voice-=dt)<0){
+  const night=partOf(g.w?.time??t)==='night'
+  if(n&&d<56&&(!night||kind==='henHouse'&&t%2400<180)&&(voice-=dt)<0){
    voice=11+12*rnd()
    g.sound?.near(kind==='henHouse'&&t%2400<180?'cockcrow':call[kind],gate(b,0),eye)
   }
-  // One short lane per animal. They walk out, browse, turn and walk back.
-  // Adjacent lanes are staggered and keep muzzles clear of the rails.
-  const big=kind==='horse'||kind==='byre',cols=kind==='henHouse'?4:big?2:3
+  const toward=g.walker||eye
+  if(toward){
+   const dx=toward.x-b.x,dz=toward.z-b.z
+   watch.x=c*dx-s*dz;watch.z=s*dx+c*dz
+   stepOpts.watch=watch
+  }else stepOpts.watch=null
+  stepOpts.night=night
+  stepOpts.feeder=night?null:findFeeder()
+  stepYardHerd(herd,dt,t,stepOpts)
+
+  const ver=chart.version
+  if(gridVer!==ver&&b.platform===undefined)bakeGround(ver)
   for(let i=0;i<n;i++){
-   const animal=animals[i]
-   if(animal.slope!=null&&d>14&&d<=34&&!animal.wait&&((i+frame)&1)){
+   const animal=animals[i],h=herd.animals[i]
+   if(animal.version===ver&&d>14&&d<=34&&!animal.wait&&((i+frame)&1)){
     animal.wait=dt;continue
    }
-   const step=dt+(animal.wait||0);animal.wait=0
-   const {body,seed}=animal,G=body.group,j=i%cols,row=Math.floor(i/cols)
-   const phase=(t+seed*49)%52,second=phase>=26,u=phase%26
-   const span=big?1.87:1.59,travel=smooth(u/4)
-   const x=(j-(cols-1)*.5)*(big?4.9:cols===3?3.42:2.47)+(second?1:-1)*span*(.5-travel)
-   const z=(big?2.02:2.14)-row*(big?2.64:1.57)+.12*sin(seed*64)
-   const yaw=(second?-1:1)*(PI*.5-PI*smooth((u-19)/6))+.12*sin(seed*93)
-   const speed=u>=4?0:1.5*span*travelSlope(u/4)
-   if(animal.x!==x||animal.version!==chart.version){
-    animal.y=ground(x,z);animal.x=x;animal.version=chart.version;animal.slope=null
+   const step=dt+animal.wait;animal.wait=0
+   const {body}=animal,G=body.group,x=h.x,z=h.z,yaw=h.yaw
+   if(animal.version!==ver||hypot(x-animal.gx,z-animal.gz)>.12){
+    animal.y=fastGround(x,z);animal.gx=x;animal.gz=z;animal.version=ver
+    const fx=sin(yaw)*.47,fz=-cos(yaw)*.47
+    animal.slope=atan2(fastGround(x+fx,z+fz)-fastGround(x-fx,z-fz),.94)
    }
-   const y=animal.y,W=X(x,z),V=Z(x,z),toward=g.walker||eye
-   const look=turn(atan2(toward.x-W,V-toward.z)-yaw+a)
-   const aware=hypot(toward.x-W,toward.z-V)<6&&abs(look)<1.84
-   const sit=(i+Math.floor((t+seed*49)/26))%3===0?smooth((u-6)/2)*smooth((19-u)/2):0
-   const graze=aware?0:(1-sit)*smooth((u-4)/1.6)*smooth((19-u)/2)*(.86+.14*sin(t*1.52))
-   if(animal.slope==null||u>19)animal.slope=atan2(ground(x+sin(yaw)*.47,z-cos(yaw)*.47)-ground(x-sin(yaw)*.47,z+cos(yaw)*.47),.94)
-   const pitch=animal.slope
-   G.position.set(x,y,z);G.rotation.set(pitch,-yaw,0,'YXZ')
-   body.update(t+i,step,speed,{sit,graze,look:aware?max(-1,min(1,look)):0,up:aware?.24:0},d,i)
+   G.position.set(x,animal.y,z);G.rotation.set(animal.slope,-yaw,0,'YXZ')
+   want.sit=h.sit;want.graze=h.graze;want.look=h.look;want.up=h.up;want.sleep=h.sleep
+   body.update(t+i,step,h.speed,want,d,i)
   }
   if(birds)birds.show(n)
  }
- return {root,animals,update,hide(){root.matrixWorldAutoUpdate=false;if(birds)birds.show(0);keeper?.hide();for(const q of animals)q.body.group.visible=false},show(){for(const q of animals)q.body.group.visible=true},
+ return {root,animals,herd,update,hide(){root.matrixWorldAutoUpdate=false;if(birds)birds.show(0);keeper?.hide();for(const q of animals)q.body.group.visible=false},show(){for(const q of animals)q.body.group.visible=true},
   dispose(){if(birds)birds.dispose();while(animals.length)remove();keeper?.leave();sign?.geometry.dispose();sign?.material.map.dispose();sign?.material.dispose();goods?.release();fixtures?.traverse(o=>o.geometry?.dispose());root.removeFromParent()}}
 }
-const travelSlope=x=>x*(1-x)
 export function makeLivestock(scene,chart,g,throng){
  const live=new Map()
  let scan=-1,clock,queue=[],cursor=0

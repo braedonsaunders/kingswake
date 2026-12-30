@@ -286,16 +286,20 @@ function lantern(p, mats) {
   return { body };
 }
 
-const tools = { hands(){}, axe, hammer, shovel, pick, sword, drill, lantern, bow };
+function grain() {
+  return { body: held('grain', [0, .04, -.02], [.55, .45, -.14], 2.25) };
+}
+
+const tools = { hands(){}, axe, hammer, shovel, pick, sword, drill, lantern, grain, bow };
 const heavy = new Set(['axe','hammer','shovel','pick','drill']);
 const facing = { hands:0, axe:-.81, hammer:-.86, shovel:-.69, pick:-.723, sword:-.67,
-  drill:-.76, lantern:-.55, bow:-1.321 };
+  drill:-.76, lantern:-.55, grain:-.28, bow:-1.321 };
 // Wrist travel to put each tool's working edge near the sight at 45%.
 // The downturned pick reaches much further past the wrist than the hammer.
 const contact = {
   hands:[0,0],
   axe:[.56,-.043], hammer:[.53,.016], pick:[.364,-.145], sword:[.712,-.19],
-  shovel:[.894,.193], drill:[.908,.19], bow:[0,0], lantern:[0,0],
+  shovel:[.894,.193], drill:[.908,.19], bow:[0,0], lantern:[0,0], grain:[0,0],
 };
 
 // The back of the shield faces its bearer.
@@ -527,20 +531,20 @@ export function makeHands() {
     const hit = smooth(s,.213,.479) * (1-smooth(s,.526,1));
     const snap = smooth(s,.423,.485) * (1-smooth(s,.485,.611));
     const follow = smooth(s,.39,.589) * (1-smooth(s,.589,.936));
-    const isLamp = equipped === 'lantern', isBow = equipped === 'bow';
+    const isLamp = equipped === 'lantern', isFeed = equipped === 'grain', isBow = equipped === 'bow';
     const thrust = equipped === 'drill' || equipped === 'shovel';
     const slash = equipped === 'sword';
     const [dip, turn] = contact[equipped]||[0,0];
-    const a = isLamp || isBow ? 0 : hit, b = isLamp || isBow ? 0 : wind;
-    const strike = isLamp || isBow ? 0 : follow;
+    const a = isLamp || isFeed || isBow ? 0 : hit, b = isLamp || isFeed || isBow ? 0 : wind;
+    const strike = isLamp || isFeed || isBow ? 0 : follow;
     const lift = isLamp ? smooth(s,0,.39)*(1-smooth(s,.51,1)) : 0;
     const x = min(2.47,1.407*aspect);
-    const y = isLamp ? -.14 : isBow ? -1.02 : -1.417;
+    const y = isLamp ? -.14 : isFeed ? -1.28 : isBow ? -1.02 : -1.417;
     grip.position.set(
       x*(1-.524*a-.155*lift)+.367*b-.305*strike+.089*sway+.019*cos(time*1.61)+.366*lower,
       y+.02*breath+.051*step+.46*b+.474*a-.178*strike+.618*lift-6.2*lower,
       -5.86+.039*step+.677*b-(thrust?1.68:1.07)*a+.121*snap*a-.33*lift+.334*lower);
-    const pitch = isLamp ? -.084 : -.413;
+    const pitch = isLamp ? -.084 : isFeed ? -.18 : -.413;
     grip.rotation.set(
       pitch+.23*b-dip*a-.266*strike+.026*step+.006*breath-.68*lower,
       .009*cos(time*1.224)-.23*b+turn*a+.348*strike+.041*sway,

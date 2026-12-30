@@ -161,41 +161,49 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette}={}) {
   delta.copy(l.rest).sub(point)
   delta.z+=l.travel
   delta.multiplyScalar(weight).clampLength(0,reach*.24)
-  for(const b of [bones.hips,bones.chest,u]){
-   if(b===bones.chest&&l.f!=='f')continue
-   delta.applyQuaternion(inv.copy(b.quaternion).invert())
-  }
+  delta.applyQuaternion(inv.copy(bones.hips.quaternion).invert())
+  if(l.f==='f')delta.applyQuaternion(inv.copy(bones.chest.quaternion).invert())
+  delta.applyQuaternion(inv.copy(u.quaternion).invert())
   k.position.addScaledVector(delta,.56)
   e.position.addScaledVector(delta.applyQuaternion(inv.copy(k.quaternion).invert()),.44)
  }
  const walker=way.gaits&&gaits({bones,joints,mesh,legs,way})
- let phase=seed%1,gait=0,mood={graze:0,rear:0,sit:0,swim:0,look:0,alert:0,tired:0},posed=false,carryDt=0,stagger=(seed%5)*.017
+ let phase=seed%1,gait=0,mood={graze:0,rear:0,sit:0,sleep:0,swim:0,look:0,alert:0,tired:0},posed=false,carryDt=0,stagger=(seed%5)*.017
  return {group,mesh,bones,kind,way,rest:base,
   dispose(){mesh.skeleton.dispose()},
-  // speed in m/s over the ground. want: graze, rear, swim, look (-1..1), up (head).
+  // speed in m/s over the ground. want: graze, rear, sit, sleep, swim, look (-1..1), up (head).
   update(t,dt,speed=0,want={},d=0){
    mesh.geometry=p.levels[d<14?0:d<55?1:2]
    mesh.visible=p.ready
-   // Distant animals do not need 60 Hz bone updates or bone-texture uploads.
-   if(posed&&p.ready&&d>38&&!want.move&&!want.flinch&&!want.fall&&!want.air&&!want.swim){
-    const gap=(d>75?(speed<.1?.25:.1):(speed<.1?.12:.05))+stagger
+   // Distant or deeply sleeping animals do not need 60 Hz bone updates.
+   const quiet=!want.move&&!want.flinch&&!want.fall&&!want.air&&!want.swim
+   if(posed&&p.ready&&quiet&&(d>38||mood.sleep>.98&&mood.sit>.98&&gait<.02&&speed<.02&&(want.sleep||0)>.9)){
+    const gap=(d>75?(speed<.1?.25:.1):d>38?(speed<.1?.12:.05):.066)+stagger
     if(carryDt+dt<gap){carryDt=min(1,carryDt+dt);return false}
     dt+=carryDt;carryDt=0;stagger=0
    }else if(carryDt){dt+=carryDt;carryDt=0}
    if(p.ready)posed=true
-   const ease=k=>1-Math.exp(-dt*k)
+   const e24=1-Math.exp(-dt*2.4),e3=1-Math.exp(-dt*3),e6=1-Math.exp(-dt*6)
    if(want.swim)mood.swim=1
-   for(const k in mood)mood[k]+=((want[k]||0)-mood[k])*ease(k==='rear'&&want.move?9:k==='tired'?11:k==='look'?3:2.4)
-   gait+=(speed-gait)*ease(6)
+   mood.graze+=((want.graze||0)-mood.graze)*e24
+   mood.rear+=((want.rear||0)-mood.rear)*(want.move?1-Math.exp(-dt*9):e24)
+   mood.sit+=((want.sit||0)-mood.sit)*e24
+   mood.sleep+=((want.sleep||0)-mood.sleep)*e24
+   mood.swim+=((want.swim||0)-mood.swim)*e24
+   mood.look+=((want.look||0)-mood.look)*e3
+   mood.alert+=((want.alert||0)-mood.alert)*e24
+   mood.tired+=((want.tired||0)-mood.tired)*(want.tired||mood.tired>.001?1-Math.exp(-dt*11):e24)
+   gait+=(speed-gait)*e6
    // A hare has no walk. It sits, or it hops.
    const run=way.hop?soft(gait/.5):soft((gait-way.walk*1.25)/(way.run*.55-way.walk)),go=soft(gait/(way.walk*.5)),A=way.swing*(1+.55*run)*go
    const stride=mix(stepLength,4*reach*sin(way.swing*1.55)*1.9,run)
    phase=(phase+dt*speed/max(.05,stride*scale))%1
-   const breath=sin(t*(1.7+run*4)+seed*9),w=phase*tau
-   for(const b of articulation)b.rotation.set(0,0,0)
+   const breath=sin(t*(1.7-mood.sleep*.85+run*4)+seed*9),w=phase*tau
+   for(let i=0;i<articulation.length;i++)articulation[i].rotation.set(0,0,0)
    if(walker)walker.step(t,dt,speed/scale,want,mood,breath,seed)
    else{
-   for(const q of legs){
+   for(let i=0;i<legs.length;i++){
+    const q=legs[i]
     // A walk is four beats. A run gathers the pairs together.
     const at=mix(q.at,q.f==='b'?(q.s>0?0:.1):(q.s>0?.5:.6),run),a=w+at*tau,s=sin(a),lift=max(0,cos(a))*go
     if(q.f==='f'){q.u.rotation.x=A*s+.1*lift;q.l.rotation.x=-(.75+.7*run)*lift*way.swing*2;q.e.rotation.x=-.45*lift-.25*A*min(0,s)}
@@ -207,15 +215,17 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette}={}) {
    }
    const bob=go*(1-run)*.018*cos(2*w)+run*(way.hop?.16*max(-.2,sin(w+.6)):.055*sin(w+.6))
    bones.hips.position.set(base.x,base.y*(1+bob),base.z)
-   bones.hips.rotation.x=.009*breath-run*(way.hop?.3:way.arch?.34:.15)*cos(w)*go
-   bones.hips.rotation.z=way.roll*sin(w)*go;bones.hips.rotation.y=.05*sin(w)*go
-   bones.chest.rotation.x=run*(way.hop?.36:way.arch?.6:.24)*cos(w)*go+.012*breath;bones.chest.rotation.y=-.08*sin(w)*go;bones.chest.rotation.z=-way.roll*sin(w)*go*.6
-   bones.neck.rotation.x=-.03*breath-.05*sin(2*w)*go-run*.18-mood.graze*(bow[kind]??.62)
-   bones.head.rotation.x=.04*sin(2*w+.8)*go+.02*breath-mood.graze*.28+mood.graze*.05*sin(t*5+seed)+(want.up||0)*.4
-   bones.neck.rotation.y=mood.look*.45+.06*sin(t*.4+seed*5)*(1-go);bones.head.rotation.y=mood.look*.5+.05*sin(t*.63+seed*3)*(1-go)
+   const sw=sin(w),cw=cos(w),s2w=sin(2*w),still=(1-go)*(1-mood.sleep)
+   bones.hips.rotation.set(.009*breath-run*(way.hop?.3:way.arch?.34:.15)*cw*go,.05*sw*go,way.roll*sw*go)
+   bones.chest.rotation.set(run*(way.hop?.36:way.arch?.6:.24)*cw*go+.012*breath,-.08*sw*go,-way.roll*sw*go*.6)
+   bones.neck.rotation.set(-.03*breath-.05*s2w*go-run*.18-mood.graze*(bow[kind]??.62),mood.look*.45+.06*sin(t*.4+seed*5)*still,0)
+   bones.head.rotation.set(.04*sin(2*w+.8)*go+.02*breath-mood.graze*.28+mood.graze*.05*sin(t*5+seed)+(want.up||0)*.4,mood.look*.5+.05*sin(t*.63+seed*3)*still,0)
    }
    if(flag){flag.visible=run>.18;flag.scale.setScalar(run)}
-   tails.forEach((b,i)=>{b.rotation.y=(.16+.1*i)*sin(t*(1.4+run*2)+seed*4-i*.8);b.rotation.x=.07*sin(t*.9+i)-(lift[i]?.[0]||0)-run*(lift[i]?.[1]||.08)})
+   for(let i=0;i<tails.length;i++){
+    const b=tails[i]
+    b.rotation.set(.07*sin(t*.9+i)-(lift[i]?.[0]||0)-run*(lift[i]?.[1]||.08),(.16+.1*i)*sin(t*(1.4+run*2)+seed*4-i*.8)*(1-mood.sleep*.8),0)
+   }
    if(mood.rear>.01){
     // Up on the hind legs to have a proper look.
     const r=soft(mood.rear),k=1.12*r
@@ -226,15 +236,24 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette}={}) {
    if(mood.sit>.001){
     const rest=soft(mood.sit)
     bones.hips.position.y-=rest*reach*(kind==='pig'?.42:kind==='sheep'?.45:.55)
-    for(const q of legs){
-     const sign=q.f==='b'?1:-1
+    for(let i=0;i<legs.length;i++){
+     const q=legs[i],sign=q.f==='b'?1:-1
      q.u.rotation.x+=sign*1.01*rest
      q.l.rotation.x-=sign*2.15*rest
      q.e.rotation.x+=sign*.76*rest
     }
    }
-   if(!walker&&mood.sit<.01&&d<56&&run<1&&mood.rear<.1&&!want.swim){
-    for(const q of legs)if(q.contact>0)plant(q,q.contact*(1-run)*(1-mood.rear*10))
+   if(mood.sleep>.001){
+    const sl=soft(mood.sleep),side=seed<.5?1:-1
+    bones.hips.position.y-=sl*reach*.08
+    bones.hips.rotation.z+=sl*.12*side
+    bones.neck.rotation.x-=sl*.46
+    bones.neck.rotation.y+=sl*.22*side
+    bones.head.rotation.x-=sl*.24
+    bones.head.rotation.y+=sl*.28*side
+   }
+   if(!walker&&mood.sit<.01&&d<24&&(gait>.02||speed>.02)&&run<1&&mood.rear<.1&&!want.swim){
+    for(let i=0;i<legs.length;i++){const q=legs[i];if(q.contact>0)plant(q,q.contact*(1-run)*(1-mood.rear*10))}
    }
    if(want.move||want.flinch||want.fall||mood.alert>.01){
     const {move,wind=0,run=0,swing=0,flinch=0,fall=0,side=1}=want
@@ -274,7 +293,7 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette}={}) {
     bones.neck.rotation.x=mix(bones.neck.rotation.x,otter?-.32:.3,r)
     bones.hips.rotation.x=mix(bones.hips.rotation.x,(otter?.025:.1)+.03*sin(t*1.7),r)
     bones.chest.rotation.x*=1-r
-    tails.forEach((b,i)=>{b.rotation.y=.35*sin(t*2.4-i)*r})
+    for(let i=0;i<tails.length;i++)tails[i].rotation.y=.35*sin(t*2.4-i)*r
    }
    return true
   }

@@ -24,10 +24,11 @@ export const toolUse={
  hammer:['Building','Stand within reach of a plan and drive each piece into place. Your crew can finish the rest.'],
  bow:['Fighting','Hold guard to take aim, then fire. Allow for drop over long distances.'],
  drill:['Mining','Bore a passage through rock. Advance after each cut.'],
- lantern:['Exploration','Carry a flame into darkness. Beacon oil gives a wider pool of light.']
+ lantern:['Exploration','Carry a flame into darkness. Beacon oil gives a wider pool of light.'],
+ grain:['Livestock','Hold grain near a pen to call the animals over to the fence.']
 }
 // A few tools everybody has. The rest are made or bought, and some are used up.
-export const owns=(p,k)=>!!(tools.includes(k)&&(Object.hasOwn(thrown,k)?p.goods?.[k]>0:Object.hasOwn(starter,k)&&(!p.issued||p.issued[k]||k==='sword'&&p.gear.steel)||p.gear[k])||Object.hasOwn(supplies,k)&&p.goods?.[k]>0)
+export const owns=(p,k)=>!!(tools.includes(k)&&(Object.hasOwn(thrown,k)||k==='grain'?p.goods?.[k]>0:Object.hasOwn(starter,k)&&(!p.issued||p.issued[k]||k==='sword'&&p.gear.steel)||p.gear[k])||Object.hasOwn(supplies,k)&&p.goods?.[k]>0)
 export const title=(p,k)=>k==='hands'?'Empty hands':k==='sword'&&p.gear.steel?'Steel blade':k==='axe'&&p.gear.axe?'Hardwood axe':names[k]||supplies[k]?.name
 // Empty hands are a stance. They never consume a slot or count as equipment.
 export function holdTool(p,k){
