@@ -1215,7 +1215,7 @@ function press(k){
  }
  if(!view)return
  if(g.mode==='play'&&g.walker?.ride){
-  if(k==='KeyE')return g.transport.stop()
+  if(k==='KeyE')return ocean.interact()
   if(k==='KeyR')return g.transport.service()
   if(k==='KeyV')return g.transport.view()
   if(k!=='KeyM'&&k!=='KeyI'&&k!=='KeyF')return
