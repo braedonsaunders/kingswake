@@ -84,7 +84,7 @@ export function stageStore({live=false,vertices=262144,indices=786432,instances=
  // Two RGB choices and three spare vec4s. Keep the lanes together so
  // the vertex shader needs only one more storage binding.
  const fields=live?table(new Float32Array(instances*20),20):null
- let count=0,revision=0
+ let count=0,revision=0,shadowRevision=0,movingShadows=0
  function pack(g,local,start,n,d,claim){
   const {position:p,normal,color,uv}=g.attributes,ids=new Map(),points=[]
   const box=new Box3(),v=new Vector3(),a=new Vector3()
@@ -230,7 +230,9 @@ export function stageStore({live=false,vertices=262144,indices=786432,instances=
    revision++
   }
   m.count+=n;count+=n
-  const flags=1+(shadow?2:0)+(k<<2)
+  const dynamic=kind!=='still'||m.entries.some(e=>e.material.kw?.place)
+  const flags=1+(shadow?2:0)+(k<<2)+(dynamic?16:0)
+  if(shadow&&dynamic)movingShadows+=n
   let alive=true,prefix=n
   function range(offset,length){
    if(!Number.isInteger(offset)||!Number.isInteger(length)||offset<0||length<0||offset+length>n)throw RangeError('Outside stage handle')
@@ -244,6 +246,7 @@ export function stageStore({live=false,vertices=262144,indices=786432,instances=
     objects.array[i*2+1]=on?flags:0
    }
    if(length)objects.dirty(at+offset,length)
+   if(shadow&&!dynamic)shadowRevision++
   }
   function write(values,offset=0){
    const packed=ArrayBuffer.isView(values),length=packed?values.length/16:values.length
@@ -292,6 +295,7 @@ export function stageStore({live=false,vertices=262144,indices=786432,instances=
    remove(){
     if(!alive)return
     show(false);alive=false
+    if(shadow&&dynamic)movingShadows-=n
     slot.give(at,n);count-=n;m.count-=n
     if(m.count)return
     for(const {key,d} of m.entries){
@@ -306,6 +310,7 @@ export function stageStore({live=false,vertices=262144,indices=786432,instances=
   }
  }
  return {attributes,elements,fields,poses,objects,lod,spans,batches,draws,visible,instances,
+  get shadowRevision(){return shadowRevision},get movingShadows(){return movingShadows},
   get count(){return count},get revision(){return revision},get end(){return slot.end},get commands(){return command.end},
   add(object,options={}){
    object.updateWorldMatrix?.(true,false)
