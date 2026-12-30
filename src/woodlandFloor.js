@@ -1,6 +1,6 @@
-import {If,Loop,abs as absNode,add,cos as cosNode,distance,dot,fract,length,max as maxNode,mix,mul,property,select,sin as sinNode,step,sub,vec2,vec3} from 'three/tsl'
+import {If,Loop,abs as absNode,cos as cosNode,distance,dot,fract,length,max as maxNode,mix,mul,property,select,sin as sinNode,step,sub,vec2,vec3} from 'three/tsl'
 import {Fn,attribute,uniform,uniformArray,uv,varyingProperty,positionView,texture,screenCoordinate,faceDirection,smoothstep as ramp} from 'three/tsl'
-import {moving,parted,stipple,whim,gone,live} from './webgpu/land.js'
+import {gust,moving,parted,stipple,whim,gone,live} from './webgpu/land.js'
 import {snowOn,meadow,weathering} from './seasonView.js'
 import * as T from 'three'
 import {field,reserved,seedAt} from '../shared/grove.js'
@@ -110,7 +110,16 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
      foot.assign(0)
      lean.assign(0)
     })
-    card.xz.mulAssign(mix(.73,1.14,position.y))
+    // From above, three equally spaced feet make a dark triangle.
+    // Draw the fronds in at the root and let each open to its own height.
+    if(count===3&&!from){
+     const near=ramp(2,7,range).oneMinus().mul(k.lessThan(12).or(k.equal(31)).select(1,0))
+     const spread=own.add(petal.mul(.382)).fract()
+     foot.mulAssign(near.oneMinus())
+     lean.mulAssign(mix(1,spread.mul(.68).add(.61),near))
+     card.y.mulAssign(mix(1,spread.mul(.38).add(.79),near))
+     card.xz.mulAssign(mix(mix(.73,.24,near),1.14,position.y))
+    }else card.xz.mulAssign(mix(.73,1.14,position.y))
     shift.assign(vec2(axis.y.negate(),axis.x).mul(foot.add(lean.mul(position.y))))
    })
    const dx=card.x.mul(side).add(card.z.mul(across)).mul(mix(.16,1,growth)).toVar()
@@ -123,12 +132,12 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
    const fold=mix(1,ramp(.04,.21,facing),ramp(.4,1.2,range).mul(select(cushion,.0,1))).toVar()
    dx.assign(dx.add(shift.x.mul(side).add(shift.y.mul(across)).mul(growth)).mul(fold))
    const phase=stem.xz.mul(.53).toVar()
-   const wave=add(.5,mul(.5,sinNode(dot(phase,vec2(.72,-.46)).sub(breeze.mul(1.47)).add(sinNode(phase.y.mul(.49).add(breeze.mul(.65))))))).toVar()
+   const wave=gust(stem.xz,breeze).mul(.88).add(.12).toVar()
    const ripple=sinNode(mul(3.21,phase.x).add(phase.y).sub(breeze.mul(3.25))).toVar()
    // What comes up to the chest is walked through, not over: it leans out of the way.
    const tall=ramp(.69,1.2,h).toVar()
    const tip=card.y.mul(growth).mul(ramp(0,.3,fold)).toVar()
-   transformed.xz.addAssign(dx.add(tip.mul(tip).mul(h).mul(mul(.071,heading).mul(wave).add(mul(.027,vec2(heading.y,heading.x.negate())).mul(ripple)))))
+   transformed.xz.addAssign(dx.add(tip.mul(tip).mul(h).mul(mul(.152,heading).mul(wave).add(mul(.027,vec2(heading.y,heading.x.negate())).mul(ripple)))))
    const push=tip.mul(sub(1,ramp(.15,.97,range))).mul(sub(1,tall)).toVar()
    If(tall.greaterThan(0),()=>{
     transformed.xz.addAssign(parted(stem.xz,tip.mul(h),eye,walk).mul(tall))
