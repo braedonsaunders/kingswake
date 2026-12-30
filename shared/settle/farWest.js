@@ -2375,17 +2375,56 @@ const tinPeddlerTurnout = {
 // ── STOPS (45: 15 road, 15 shore/island, 15 bush) ────────────────────────────
 
 const quittingTimeRock = {
- id:'quitting-time-rock',size:'stop',kind:'Roadside landmark',on:'road',
- name:'Quitting-Time Rock',x:-25263,z:-798,yaw:0.17,r:15,
- text:'A shoulder-high roadside boulder painted in white lime like an open pocket watch whose hands are stuck permanently at 4:15, signed by three generations of tired road-crews.',
+ id:'quitting-time-rock',size:'stop',kind:'Painted boulder',on:'road',
+ name:'Quitting-Time Rock',x:-25263,z:-798,yaw:0.17,r:16,
+ text:'A shoulder-high granite boulder by the road wears a lime-painted pocket watch whose hands never leave 4:15. A retired road foreman guards the paint tin beside his bench.',
+ sight:[[0,18,10]],
  props:[
-  {type:'stones',x:0,z:-1,a:.2},
-  {type:'sign',x:2,z:-1,a:-.1,text:'4:15 Quitting Time'},
-  {type:'bench',x:-2,z:1,a:.1}
+  {id:'watch-rock',type:'stones',x:0,z:-1.4,a:.2},
+  {id:'watch-sign',type:'sign',x:2.6,z:-1.2,a:-.15,text:'4:15 · TOOLS DOWN'},
+  {id:'gilles-bench',type:'bench',x:-2.8,z:1.4,a:.25},
+  {id:'lunch-fire',type:'fire',x:-4.6,z:-1.2,a:0},
+  {type:'barrels',x:3.8,z:-2.8,a:.3}
  ],
- paths:[[0,-2,0,10,1.0]],
+ paths:[[0,-1.4,0,10,1.2],[0,2,-2.8,1.4,1.0]],
+ doings:[
+  {id:'nudge-hand',do:'turn',x:.2,z:.4,shared:true,flag:'watch-nudged',
+   label:'Chalk the minute hand past 4:15',
+   lines:[
+    'You smudge the lime minute hand up to 4:16. Gilles clicks his tongue and fetches the whitewash rag before the chalk dries.',
+    'Back to 4:15 already. You scratch 4:17 beside it; {all} passers-by have tried to stretch the shift and lost.',
+    'At 4:18 Gilles sets his lunchbox across the lower rim so nobody can reach the four.'
+   ],
+   rain:'Rain washes your chalk straight down the granite before it hits 4:16.',
+   winter:'Frozen lime will not budge; 4:15 holds firm through January.'}
+ ],
  finds:[
   {id:'quitting-chalk',x:-2,z:0,y:.4,label:'Check the crevice below the painted dial',text:'Tucked behind a loose flake of granite sit a dry oatcake wrapped in waxed paper and four copper coins left for the watch-painter.',give:{oatcakes:1,gold:4}}
+ ],
+ people:[
+  {id:'gilles',name:'Gilles Boudreau',sex:'m',age:67,craft:'retired foreman',
+   looks:'lime-spotted flannel cuffs, dented tin lunchbox, brass pocket watch kept shut',temper:'stubborn',
+   day:[[6,'lunch-fire','boils tea'],[9,[1.6,1.2],'touches up dial'],[13,'gilles-bench','eats oatcake'],[16,[1.6,1.2],'guards 4:15'],[20,'lunch-fire','banks coals']],
+   lines:{
+    hello:[
+     'Quarter past four. Do not bother pulling out your own timepiece, the granite has had it right since 1887.',
+     'Three crews tried to paint it to five o’clock and every one of them broke an axle before the creek.',
+     'Sit down if your boots are hot. Nobody works past the lime mark on my stretch.'
+    ],
+    again:[
+     'Still 4:15. I wiped that smudge you left last time with spit and a burlap sack.',
+     'You walk a long road for somebody who keeps trying to add minutes to it.'
+    ],
+    evening:['Best hour of the day is the one after the pickaxes hit the ditch.'],
+    rain:['Wet lime runs if you let it. I keep a dry bucket under the spruce just for fresh fours.'],
+    winter:['Frost sets the whitewash hard as enamel. Not a foreman in Nipissing can move it till April.'],
+    known:['You are the fellow who tried to push the minute hand. Sit down, the tea is hot anyway.'],
+    trouble:['Put that iron down before you chip my Roman numerals!'],
+    about:[
+     'Up west along this road some farmer hung an ox-yoke on a post with an apology nailed under it. That ox had the right idea.',
+     'Down on West Arm there is a whole parlour piano sitting on bare rock where nobody can ask it for overtime.'
+    ]
+   }}
  ]
 }
 
@@ -2431,34 +2470,88 @@ const graniteTroughSpring = {
 
 const runawayOxCollar = {
  id:'runaway-ox-collar',size:'stop',kind:'Trail clue',on:'road',
- name:'Runaway Ox Collar',x:-29555,z:253,yaw:0.32,r:15,
- text:'A chewed birch ox-yoke hangs from a broken roadside fence-post with a pencilled apology nailed below: “If you find a fat red ox answering to Hector, he bolted a mile and a half south-southeast down the Thornweir road dragging half my split rails and a keg of cider. Do not shout; he prefers fiddle tunes.”',
+ name:'Runaway Ox Collar',x:-29555,z:253,yaw:0.32,r:16,
+ text:'A chewed birch ox-yoke hangs from a snapped fence post beside an apology nailed in pencil. A lean red hound sits in the ditch watching the southern treeline.',
+ sight:[[0,18,10]],
  props:[
-  {type:'fence',x:-2,z:-1,a:.2},
-  {type:'sign',x:1,z:0,a:-.1},
-  {type:'stump',x:2,z:-2,a:0}
+  {id:'yoke-post',type:'fence',x:-2.6,z:-1,to:[.8,-1]},
+  {id:'apology-sign',type:'sign',x:1.8,z:.2,a:-.15,text:'HECTOR BOLTED SOUTH · WHISTLE A REEL'},
+  {type:'stump',x:2.6,z:-2.4,a:0},
+  {type:'stones',x:-3.2,z:2.2,a:.3}
  ],
- paths:[[0,-2,0,10,1.0]],
+ paths:[[0,-1.5,0,10,1.2]],
+ beasts:[
+  {kind:'dog',x:-1.8,z:2.2,n:1,a:.6}
+ ],
+ doings:[
+  {id:'whistle-reel',do:'call',x:.4,z:1.6,sound:'note',flag:'hector-called',heard:'runaway-ox-hollow',
+   label:'Whistle a fiddle reel toward the trees',
+   lines:[
+    'The red hound perks both ears and trots three paces south-southeast, sniffing a drag-mark of split cedar bark.',
+    'The second tune brings a faint brass clank from far down the hardwood hollow, and the hound settles back on his haunches satisfied.',
+    'Halfway through the reel the hound yawns and drops his chin on his paws; Hector is not hurrying home today.'
+   ],
+   rain:'Rain flattens the whistle into the wet alder ditch; the hound shakes his ears and stays under the post.',
+   night:'Your whistle carries clear across the dark timber; two distant branches snap down the southern slope.'}
+ ],
  finds:[
   {id:'ox-collar-strap',x:0,z:0,y:.5,label:'Unbuckle the frayed ox-yoke strap',text:'Beneath the pencilled note hangs a salvageable strip of oiled harness leather and a clear trail of hoofprints heading south-southeast down the Thornweir road.',give:{leather:1}}
  ]
 }
 
 const haircutStump = {
- id:'haircut-stump',size:'stop',kind:'Bush shaving block',on:'bush',
- name:'Haircut Stump',x:-40800,z:-4800,yaw:0,r:22,
- text:'A broad cedar chopping block sits beside a rainwater barrel and a bench in a quiet timber opening. A cracked looking-glass and a tin cup hang from a birch peg.',
- sight:[[0,22,12]],
+ id:'haircut-stump',size:'stop',kind:'Bush barber',on:'bush',
+ name:'Haircut Stump',x:-40800,z:-4800,yaw:0,r:24,wild:true,
+ text:'A flat-sawn cedar block stands in wild fern beside a rainwater barrel and a hanging linen towel. A bush barber keeps his shears dry by a low fire.',
+ sight:[[-12,14,10],[0,16,10]],
+ buildings:[],
  props:[
-  {type:'stump',x:0,z:0,a:0},
-  {type:'bench',x:-2.6,z:1.2,a:.25},
-  {type:'barrels',x:2.6,z:-1.2,a:0},
-  {type:'washing',x:-4.5,z:-2.2,a:.6},
-  {type:'sign',x:2.4,z:2.4,a:-.2,text:'SHAVE & WASH'}
+  {id:'barber-block',type:'stump',x:0,z:0,a:0},
+  {id:'wait-bench',type:'bench',x:-3.2,z:1.4,a:.3},
+  {id:'rain-barrel',type:'barrels',x:2.8,z:-1.4,a:0},
+  {id:'towel-line',type:'washing',x:-4.8,z:-2.4,a:.6},
+  {id:'barber-fire',type:'fire',x:4.4,z:1.8,a:0},
+  {type:'stones',x:-6.5,z:6.8,a:.3}
  ],
- paths:[[0,-2,0,12,1.2]],
+ paths:[[-10,13,-3,6,1.1],[-3,6,0,2,1.1],[0,2,4.4,1.8,1.0]],
+ doings:[
+  {id:'take-trim',do:'sit',x:0,z:0,a:0,y:.62,flag:'bush-trimmed',
+   label:'Sit on the barber block',
+   lines:[
+    'Cold shears snip clean above both ears. Miloš holds up the rainwater barrel so you can approve your own reflection.',
+    'Miloš tilts your chin toward the sun and clicks his tongue: “Who took a dull pocketknife to your left sideburn while you were gone?”',
+    'Two passes with the comb and a splash of spruce water; you smell like a fresh-peeled cedar post.'
+   ],
+   rain:'Miloš drapes a waxed canvas apron over your shoulders and trims fast between drops.',
+   night:'By firelight he trims by shadow alone and swears it is straighter than noon.'}
+ ],
  finds:[
   {id:'barber-salve',x:0,z:1,y:.6,label:'Inspect the tin shelf under the cracked mirror',text:'Left beside a worn razor hone sit a clean linen shaving cloth and a jar of soothing spruce salve.',give:{salve:1,cloth:1}}
+ ],
+ people:[
+  {id:'milos',name:'Miloš Kovač',sex:'m',age:46,craft:'bush barber',
+   looks:'striped waistcoat over wool shirt, brass-pinned shears on a lanyard, neat moustache',temper:'particular',
+   day:[[6,'barber-fire','heats water'],[8,[1.4,.6],'hones shears'],[12,'wait-bench','drinks coffee'],[15,[1.4,.6],'sweeps cedar hair'],[20,'barber-fire','stirs coals']],
+   lines:{
+    hello:[
+     'Sit straight, chin level, no fidgeting. A crooked neck makes a crooked collar and I have a reputation along three camps.',
+     'Rainwater from the barrel softens hair better than any town pump. Take a seat on the block when you are ready.',
+     'Shantymen think nobody notices their ears in winter. The spruce jays notice.'
+    ],
+    again:[
+     'Back already? Good, my line held clean over the crown. Hold still while I tidy the nape.',
+     'I remember the cowlick on your left side. Do not try hiding it under a cap.'
+    ],
+    evening:['Last light is the best light for whiskers; shadows show every missed bristle.'],
+    rain:['A wet head cuts quieter than a dry one. Sit by the fire first if you are shivering.'],
+    winter:['I warm the shears over the coals before touching a cheek. Nobody pays twice for cold steel.'],
+    known:['There sits my best advertisement! Tell the fellows down at the narrows who trimmed that line.'],
+    trouble:['Easy with that! My father brought those shears from Zagreb and I will not see them nicked.'],
+    about:[
+     'If you row south-west past the narrows, some madman dropped an upright parlour piano on bare rock. Sounds fine in dry weather.',
+     'Up north of here a French clerk takes minutes for nine scarecrows. Needs a trim himself, and so do half his delegates.'
+    ]
+   }}
  ]
 }
 
@@ -2493,17 +2586,32 @@ const runawayOxKeg = {
 }
 
 const squirrelCabin = {
- id:'squirrel-cabin',size:'stop',kind:'Roadside curiosity',on:'road',
- name:'Squirrel Cabin',x:-27562,z:3740,yaw:-0.15,r:15,
- text:'A knee-high miniature log cabin notched out of cedar billets, complete with split roof shingles and a condensed-milk-tin chimney, built on a roadside stump for a fiercely territorial red squirrel.',
+ id:'squirrel-cabin',size:'stop',kind:'Roadside miniature',on:'road',
+ name:'Squirrel Cabin',x:-27562,z:3740,yaw:-0.15,r:16,
+ text:'A knee-high cedar log cabin sits notched and shingled at the base of a roadside stump. A patient barn cat watches the tiny pine doorstep without blinking.',
+ sight:[[0,18,10]],
  props:[
-  {type:'stump',x:0,z:0,a:0},
-  {type:'crates',x:2,z:-1,a:.2},
-  {type:'sign',x:-2,z:0,a:.1}
+  {id:'mini-stump',type:'stump',x:0,z:0,a:0},
+  {type:'crates',x:2.4,z:-1.4,a:.2},
+  {type:'stones',x:-2.6,z:-1.2,a:.5},
+  {type:'woodpile',x:3.4,z:.8,a:.8}
  ],
- paths:[[0,-2,0,10,1.0]],
+ paths:[[0,-1.2,0,10,1.1]],
+ beasts:[
+  {kind:'cat',x:-1.8,z:1.6,n:1,a:.9}
+ ],
+ doings:[
+  {id:'knock-mini',do:'knock',x:0,z:1.4,answer:2,flag:'squirrel-knocked',
+   label:'Tap the miniature cedar door',
+   lines:[
+    'Two sharp knuckles answer from inside the stump. A pine cone rolls out under the sill and stops against the cat’s front paw.',
+    'This time a matchstick latch slides shut with a tiny click; somebody has hung a bit of red yarn across the keyhole.',
+    'Three quick raps back and a dry spruce scale drops neatly onto your boot.'
+   ],
+   winter:'The miniature doorstep is swept cleaner than the highway; two faint taps answer through the frost.'}
+ ],
  finds:[
-  {id:'squirrel-hoard',x:0,z:1,y:.5,label:'Peek through the tiny cedar doorway',text:'Alongside a hoard of dried berries sit five shiny coins the red squirrel apparently levied as road toll.',give:{berries:2,gold:5}}
+  {id:'squirrel-hoard',x:0,z:1,y:.5,label:'Peek through the tiny cedar doorway',text:'Alongside a hoard of dried berries sit five shiny coins the red squirrel apparently levied as road toll.',give:{berries:2,"gold":5}}
  ]
 }
 
@@ -2649,31 +2757,59 @@ const portageTube1 = {
 }
 
 const pianoCrateReef = {
- id:'piano-crate-reef',size:'stop',kind:'Lake wreck',on:'island',
- name:'Piano-Crate Reef',x:-41052,z:-465,yaw:1.96,r:15,
- text:'An upright parlour piano and its broken pine shipping crate stranded high on a granite reef, stencilled “BEETHOVEN PIANO CO., FOR THORNWEIR HALL” after sliding off a wet barge in 1892.',
+ id:'piano-crate-reef',size:'stop',kind:'Stranded piano',on:'island',
+ name:'Piano-Crate Reef',x:-41052,z:-465,yaw:1.96,r:16,wild:true,
+ text:'An upright parlour piano sits tilted out of its splintered shipping crate on bare granite above the West Arm swells. Salt wind hums softly across the open strings.',
+ sight:[[0,18,12]],
+ buildings:[],
  props:[
-  {type:'piano',x:0,z:0,a:.2},
-  {type:'crates',x:-2,z:1,a:.4},
-  {type:'stones',x:2,z:-1,a:-.2}
+  {id:'reef-piano',type:'piano',x:0,z:0,a:.2},
+  {type:'crates',x:-2.6,z:1.2,a:.4},
+  {type:'stones',x:2.6,z:-1.2,a:-.2}
  ],
- paths:[[0,-2,0,10,1.0]],
+ paths:[[0,9,0,1.8,1.1]],
+ doings:[
+  {id:'key-bass',do:'play',x:-1.1,z:1.1,note:0,order:1,sound:'note',
+   label:'Strike the low bass key',
+   lines:['A deep brass note rolls across the shoal and lifts two gulls off the far boulder.']},
+  {id:'key-mid',do:'play',x:0,z:1.3,note:4,order:2,sound:'note',
+   label:'Strike the middle ivory',
+   lines:['The middle wire answers clean and dry, holding over the lap of the water.']},
+  {id:'key-high',do:'play',x:1.1,z:1.1,note:7,order:3,sound:'note',flag:'reef-chord',shared:true,
+   label:'Strike the high treble key',
+   lines:['A bright high chime rings out, slightly sharp from the morning sun.'],
+   finish:'All three strings catch together in a warm parlour chord across the open water. The damp bass string settles a quarter-tone truer on visit {all}.',
+   heard:'echo-amphitheatre'}
+ ],
  finds:[
   {id:'piano-bench-pouch',x:1,z:1,y:.5,label:'Lift the warped lid of the piano keyboard',text:'Inside the felt-lined keybed lie a dry roll of linen cloth and ten silver coins from the Thornweir hall deposit.',give:{gold:10,cloth:1}}
  ]
 }
 
 const spyglassTripod = {
- id:'spyglass-tripod',size:'stop',kind:'Watchman’s point',on:'island',
- name:'Spyglass Tripod',x:-38026,z:-1709,yaw:0.79,r:15,
- text:'A crooked cedar tripod lashed with wire holding a weathered brass spyglass aimed across West Arm squarely at a rival lumber company’s cordwood landing.',
+ id:'spyglass-tripod',size:'stop',kind:'Channel lookout',on:'island',
+ name:'Spyglass Tripod',x:-38026,z:-1709,yaw:0.79,r:16,wild:true,
+ text:'A wire-lashed cedar tripod holds a weathered brass spyglass aimed across the West Arm narrows. Someone has notched bearings into the flat granite beside the stool.',
+ sight:[[0,18,12]],
+ buildings:[],
  props:[
-  {type:'telescope',x:0,z:0,a:0},
-  {type:'bench',x:-2,z:-1,a:.2},
-  {type:'crates',x:2,z:-1,a:-.3},
-  {type:'lantern',x:1,z:-2,a:0}
+  {id:'brass-glass',type:'telescope',x:0,z:0,a:0},
+  {type:'bench',x:-2.4,z:-1.2,a:.25},
+  {type:'crates',x:2.4,z:-1.2,a:-.3},
+  {type:'lantern',x:1.4,z:-2.2,a:0}
  ],
- paths:[[0,-3,0,10,1.8],[-3,-1,3,-1,2.0]],
+ paths:[[0,9,0,1.6,1.1],[-2.4,-1.2,0,0,1.0]],
+ doings:[
+  {id:'swing-glass',do:'turn',x:0,z:1.6,shared:true,flag:'arm-sighted',heard:'piano-crate-reef',
+   label:'Swing the brass spyglass across the channel',
+   lines:[
+    'The lens settles on a low white reef west-southwest: an upright piano gleaming through its broken pine crate.',
+    'Watch {all}: the boom-raft smoke has shifted a mile east, and a red canoe crosses the shadow of the north bluff.',
+    'You nudge the brass collar a hair north; three loons ride the glass-flat eddy in single file.'
+   ],
+   rain:'Rain beads the front glass; through the blur only the lantern on Big Cut shows.',
+   night:'A pale lantern blinks steadily across the black narrows, answering yours beat for beat.'}
+ ],
  finds:[
   {id:'watchman-slate',x:2,z:0,y:.5,label:'Check the watchman’s tally box beside the tripod',text:'Next to a pencilled log of rival boom rafts sit a pocket bottle of ink and a warm flask of cordial.',give:{cordial:1,ink:1}}
  ]
@@ -2725,46 +2861,108 @@ const portageTube3 = {
 }
 
 const alligatorBoiler = {
- id:'alligator-boiler',size:'stop',kind:'Steam-tug relic',on:'shore',
- name:'Stranded Alligator Boiler',x:-33240,z:-3020,yaw:0.39,r:15,
- text:'The riveted iron boiler of an 1880s steam warping-tug hauled high onto a bare granite shore like a rusting iron whale, its brass whistle long since claimed by loggers.',
+ id:'alligator-boiler',size:'stop',kind:'Stranded boiler',on:'shore',
+ name:'Stranded Alligator Boiler',x:-33240,z:-3020,yaw:0.39,r:16,wild:true,
+ text:'The riveted iron boiler of an old steam warping-tug rests high on bare granite above the north shore. Warm iron ticks softly as the sun moves across the shell.',
+ sight:[[0,18,12]],
+ buildings:[],
  props:[
-  {type:'barrels',x:0,z:0,a:.2},
-  {type:'stones',x:-2,z:-1,a:.3},
-  {type:'crates',x:2,z:1,a:-.2},
-  {type:'sign',x:2,z:-2,a:.1}
+  {id:'boiler-drum',type:'barrels',x:0,z:0,a:.2},
+  {type:'stones',x:-2.6,z:-1.2,a:.3},
+  {type:'crates',x:2.6,z:1.2,a:-.2},
+  {type:'woodpile',x:-3.2,z:2.4,a:.7}
  ],
- paths:[[0,-2,0,10,1.0]],
+ paths:[[0,9,0,1.6,1.1]],
+ doings:[
+  {id:'ring-boiler',do:'knock',x:0,z:1.5,answer:1,sound:'bell-ship',flag:'boiler-rung',
+   label:'Rap the riveted firebox door',
+   lines:[
+    'The hollow iron shell answers with a deep kettle-drum boom that rolls half a mile across the bay. Two swallows burst out of the flue.',
+    'A tiny brown wren hops onto the fire-grate rim, scolds you roundly for waking the flue, and tucks a fresh twig behind the damper.',
+    'The iron rings mellow and low; soot dust puffs once out of the stack like a ghost of steam.'
+   ],
+   rain:'Rain hisses off the rust-red rivets; your knock dulls to a heavy wet thud.',
+   winter:'Cold steel sings a clear note that hangs over the frozen cove for five full seconds.'}
+ ],
  finds:[
   {id:'boiler-fittings',x:1,z:1,y:.5,label:'Unbolt the loose fittings by the firebox door',text:'Salvaged from the ashpan sit two heavy wrought-iron bars and a clean boiler-wrench roll.',give:{bar:2,tools:1}}
  ]
 }
 
 const stiltsPortage = {
- id:'stilts-portage',size:'stop',kind:'Portage landing',on:'shore',
- name:'Stilts Portage',x:-31550,z:2730,yaw:2.36,r:15,
- text:'A rack of notched cedar mud-stilts propped beside a swampy canoe carry under a hand-lettered board reading “SHORT MEN TAKE THE BLUE PAIR.”',
+ id:'stilts-portage',size:'stop',kind:'Mud portage',on:'shore',
+ name:'Stilts Portage',x:-31550,z:2730,yaw:2.36,r:16,wild:true,
+ text:'Notched cedar mud-stilts lean against a weathered board beside a boggy canoe carry. A marsh-walker sits on an upturned hull stitching new leather foot-straps.',
+ sight:[[0,18,12]],
+ buildings:[],
  props:[
-  {type:'sign',x:0,z:-1,a:0,text:'Blue Pair: Short Men'},
-  {type:'woodpile',x:-2,z:0,a:.2},
-  {type:'canoe',x:2,z:2,a:-.3}
+  {id:'stilt-sign',type:'sign',x:0,z:-1.4,a:0,text:'BLUE PAIR: SHORT MEN'},
+  {id:'stilt-rack',type:'woodpile',x:-2.6,z:0,a:.2},
+  {id:'portage-canoe',type:'canoe',x:2.6,z:2.2,a:-.3},
+  {id:'mud-fire',type:'fire',x:-3.8,z:2.6,a:0}
  ],
- paths:[[0,-2,0,10,1.0]],
+ paths:[[0,9,0,1.2,1.1],[0,1.2,-3.8,2.6,1.0]],
+ doings:[
+  {id:'check-mudline',do:'measure',x:-1.4,z:1.2,feet:3,flag:'mudline-checked',
+   label:'Check the mud-line on the cedar stilts',
+   lines:[
+    'Dried clay coats the cedar pole up to {feet} feet. Odette nods toward the alder bog and says the tall pair is still wet.',
+    'Now the fresh black silt sits at {feet} feet. Odette has notched a higher stirrup-peg for the next traveller.',
+    'At {feet} feet even the painted blue band has disappeared under river mud.'
+   ],
+   rain:'Rain slicks the fresh clay to {feet} feet; the bog beyond the alders squelches audibly.',
+   winter:'Frozen bog holds a wagon now; the {feet}-foot mud mark hangs dry in the snow.'}
+ ],
  finds:[
   {id:'portage-lunch',x:-1,z:1,y:.5,label:'Check the waterproof pack hung on the stilt-post',text:'Left high and dry out of the mud sit two loaves of trail bannock and a bar of dried pemmican.',give:{bannock:2,pemmican:1}}
+ ],
+ people:[
+  {id:'odette',name:'Odette Lépine',sex:'f',age:41,craft:'portage tender',
+   looks:'rolled wool trousers caked dry at the knees, leather awl on a cord, braided dark hair',temper:'wry',
+   day:[[6,'mud-fire','warms pitch'],[9,[1.2,.4],'straps stilts'],[13,'portage-canoe','mends gunwale'],[17,'mud-fire','dries socks'],[21,'mud-fire','banks coals']],
+   lines:{
+    hello:[
+     'Take the unpainted pair if you have long legs; the blue ones belong to a surveyor from Parry Sound who sank to his pockets.',
+     'Half the men on West Arm would rather drag a canoe six hundred yards through soup than admit they need stilts.',
+     'Mind the third alder clump. Looks solid as a church floor until it eats your left boot.'
+    ],
+    again:[
+     'Mud rose another two inches since you passed. I put a fresh rawhide lace on the tall pair for you.',
+     'Still dry above the ankles? Then you listened better than the boys from Lavigne.'
+    ],
+    evening:['Frogs start up the minute the mud cools. Loudest choir on the whole bay.'],
+    rain:['Good rain turns this carry into porridge inside twenty minutes. Stick to the high pegs.'],
+    winter:['January is my holiday. Walk straight across in moccasins and laugh at the stilts.'],
+    known:['You checked the mud-line first instead of plunging in blind. That puts you ahead of nine out of ten.'],
+    trouble:['Steady on! One spill into that bog and neither of us is pulling that iron back out.'],
+    about:[
+     'Just across the water lies Echo Amphitheatre. Shout your supper order there today and hear it back tomorrow.',
+     'North shore has an old alligator tug boiler sitting on bare granite. Knock on her door if you want to wake the wrens.'
+    ]
+   }}
  ]
 }
 
 const echoAmphitheatre = {
- id:'echo-amphitheatre',size:'stop',kind:'Echo cliff',on:'island',
- name:'Echo Amphitheatre',x:-32190,z:2920,yaw:5.11,r:15,
- text:'A curved natural theatre of pale West Arm granite where a shout across the narrows returns three clear voices off the facing shore cliff.',
+ id:'echo-amphitheatre',size:'stop',kind:'Echo granite',on:'island',
+ name:'Echo Amphitheatre',x:-32190,z:2920,yaw:5.11,r:16,wild:true,
+ text:'A curved wall of pale West Arm granite cups the open narrows like a band shell. Any call sent across the water returns three clear times, and lingers a whole lake day.',
+ sight:[[0,18,12]],
+ buildings:[],
  props:[
-  {type:'stones',x:0,z:-2,a:.1},
-  {type:'bench',x:0,z:1,a:0},
-  {type:'lantern',x:2,z:0,a:0}
+  {type:'stones',x:0,z:-2.4,a:.1},
+  {type:'stones',x:-3.8,z:-1.4,a:.6},
+  {type:'stones',x:3.8,z:-1.4,a:-.5},
+  {type:'bench',x:0,z:1.2,a:0},
+  {type:'lantern',x:2.6,z:.4,a:0}
  ],
- paths:[[0,-2,0,10,1.0]],
+ paths:[[0,9,0,1.6,1.1]],
+ doings:[
+  {id:'shout-flatboat',do:'shout',words:'Send the flatboat!',x:-2.2,z:3.2,
+   lines:['Your voice skips three times across the narrows and settles into the pale granite for tomorrow.']},
+  {id:'shout-supper',do:'shout',words:'Supper is on the stove!',x:2.2,z:3.2,
+   lines:['The curved stone catches the call and holds it warm against the cliff until the next lake day.']}
+ ],
  finds:[
   {id:'echo-horn',x:1,z:1,y:.4,label:'Inspect the tin megaphone resting on the stone seat',text:'Tucked behind a weathered speaking-horn sit six bright coins and a small bottle of clear spirit left by celebrating rivermen.',give:{gold:6,spirit:1}}
  ]
@@ -2816,15 +3014,28 @@ const submergedCribIsle = {
 }
 
 const heronGraniteShelf = {
- id:'heron-granite-shelf',size:'stop',kind:'Granite reef',on:'island',
- name:'Heron Granite Shelf',x:-24551,z:2512,yaw:0,r:15,
- text:'A low sun-warmed slab of pink granite on the eastern edge of West Bay where a bleached wooden decoy and one weathered ash oar rest lashed to a twisted jackpine.',
+ id:'heron-granite-shelf',size:'stop',kind:'Granite shoal',on:'island',
+ name:'Heron Granite Shelf',x:-24551,z:2512,yaw:0,r:16,wild:true,
+ text:'A low sun-warmed slab of pink granite leans out into the eastern shoals of West Bay. An old driftwood bench faces the reed channel where great blue herons fish in silence.',
+ sight:[[0,20,14]],
+ buildings:[],
  props:[
-  {type:'rowboat',x:1,z:2,a:.3},
-  {type:'stones',x:-2,z:-1,a:.1},
-  {type:'crates',x:2,z:-1,a:-.2}
+  {id:'heron-bench',type:'bench',x:0,z:1.2,a:0},
+  {type:'rowboat',x:2.8,z:2.8,a:.35},
+  {type:'stones',x:-3.2,z:-1.2,a:.1}
  ],
- paths:[[0,-2,0,10,1.0]],
+ paths:[[0,8,0,1.8,1.0]],
+ doings:[
+  {id:'heron-seat',do:'sit',x:-2.2,z:2.6,a:0,y:.24,flag:'heron-watched',
+   label:'Sit on the warm pink slab',
+   lines:[
+    'A tall grey heron stands motionless in the reeds twenty paces out, mirrored clean in the calm bay.',
+    'The granite stays warm under your palms long after the sun drops behind the western pines; the heron lifts once and settles two rocks closer.',
+    'Nothing moves on the shoal except the slow drift of pollen and a single minnow ring.'
+   ],
+   rain:'Soft rain stipples the reed channel while the heron folds its neck tight against the grey.',
+   night:'Silver moonlight lies flat across the shallow shelf; somewhere out in the reeds a bittern pumps twice.'}
+ ],
  finds:[
   {id:'heron-tackle',x:2,z:0,y:.4,label:'Open the waxed tackle tin under the oar blade',text:'Inside sit two smoked fillets of perch and a tin of waterproofing tallow grease.',give:{fish:2,grease:1}}
  ]
