@@ -7,6 +7,7 @@ import {makePerson} from '../src/people.js'
 import {posture} from '../src/posture.js'
 import {pivot,approachFriend} from '../src/peerPose.js'
 import {angleRod,onRod} from '../src/rodGrip.js'
+import {ship} from '../src/dress.js'
 import {tread} from '../src/tread.js'
 import {heed,tidings} from '../shared/tidings.js'
 import {offset} from '../shared/navy.js'
@@ -76,6 +77,22 @@ test('a stalled frame splits a step or take-off and catches up to the newest fee
  assert.deepEqual(at.toArray(),[.5,5.1,0])
  approachFriend(at,{x:600,y:1,z:10})
  assert.equal(at.x,600)
+})
+
+test('the captain leaves the wheel to fish or fly without a second body on deck',()=>{
+ const s={id:1,active:true},p={id:1,ship:s},q={id:2,ship:s},g={p:q,players:[p,q]}
+ assert.equal(ship(g,s).steer,p)
+ p.fishing={rail:{x:1,y:2,z:3}}
+ const cast=ship(g,s)
+ assert.equal(cast.steer,null)
+ assert.equal(cast.angler,p)
+ assert.deepEqual(cast.others,[q])
+ s.wheel=q.id
+ assert.equal(ship(g,s).steer,q)
+ assert.equal(ship(g,s).others[0].deckhand,p.fishing.rail)
+ delete s.wheel;delete p.fishing;p.soar=true
+ assert.equal(ship(g,s).away,true)
+ assert.deepEqual(ship(g,s).others,[q])
 })
 
 test('a rod stays in the hand when the ship heels and the fish pulls',()=>{
