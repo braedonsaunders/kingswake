@@ -1592,7 +1592,7 @@ function frame(ms){
  for(const m of g.mouths||[])if(m.at&&!g.folk)sayAt(m.at,m.v)
  if(ms-mixTime>180){safe('mix',()=>sound.mix(view?g:null,ocean));mixTime=ms}
  if(meter.active&&view)meter.sample(g,view,ms,start)
- finishStreamFrame(performance.now()-start)
+ finishStreamFrame(performance.now()-start,dt*1000)
 }
 requestAnimationFrame(frame)
 window.advanceTime=ms=>{

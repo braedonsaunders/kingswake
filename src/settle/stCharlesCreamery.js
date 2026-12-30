@@ -84,32 +84,44 @@ function sharedRubbleStoneMaterial() {
   const rng = makeRng(4419)
   const stones = []
   const W = 512, H = 512
-  // Generate layered courses of irregular Nipissing fieldstone boulders
-  let rowY = 0
+  // Authentic weathered Nipissing Shield fieldstone: cool granite greys, muted dusty rose,
+  // subtle pale ochre (half saturation, zero bright orange!) & irregular broken-coursed polygons!
+  const palette = [
+    [176, 178, 175], [158, 162, 161], [142, 146, 148], [186, 184, 178],
+    [176, 166, 162], [166, 156, 153], // muted half-saturation dusty rose gneiss
+    [168, 157, 145], [156, 148, 138], // subtle iron-flecked ochre/buff
+    [164, 164, 160], [148, 150, 146]  // split grey Shield boulders
+  ]
+  let rowY = 0, rowIdx = 0
   while (rowY < H) {
-    const rowH = 26 + rng() * 22
-    let x = -12 + rng() * 14
-    while (x < W + 16) {
-      const sw = 34 + rng() * 44
-      const sh = rowH * (0.76 + rng() * 0.34)
-      const jitterY = (rng() - 0.5) * 7
-      const palette = [
-        [192, 194, 190], [176, 180, 178], // Light Shield silver-grey granite
-        [208, 166, 152], [198, 154, 140], // Classic Nipissing pink/rose gneiss
-        [198, 140, 102], [184, 126, 88],  // Iron-stained rust & warm ochre fieldstone
-        [212, 198, 174], [166, 162, 154]  // Pale feldspar buff & medium granite
-      ]
+    const rowH = 34 + floor(rng() * 34)
+    let x = -floor(rng() * 54) - (rowIdx % 2) * 26
+    rowIdx++
+    while (x < W + 48) {
+      const big = rng() < 0.24
+      const spall = !big && rng() < 0.24
+      const sw = spall ? (22 + floor(rng() * 24)) : big ? (66 + floor(rng() * 44)) : (36 + floor(rng() * 44))
+      const sh = (spall ? rowH * 0.62 : big ? rowH * 1.18 : rowH * (0.76 + rng() * 0.34)) - 3
+      const jitterY = (rng() - 0.5) * 14
       const base = palette[floor(rng() * palette.length)]
-      const shade = 0.92 + rng() * 0.16
+      const shade = 0.88 + rng() * 0.20
+      const nVerts = 6 + floor(rng() * 3)
+      const pts = []
+      for (let k = 0; k < nVerts; k++) {
+        const ang = (k / nVerts) * PI * 2 + (rng() - 0.5) * 0.28
+        const radK = 0.78 + rng() * 0.26
+        pts.push([cos(ang) * radK, sin(ang) * radK])
+      }
       stones.push({
-        x, y: rowY + jitterY, w: sw - 5, h: sh - 4,
+        x, y: rowY + jitterY, w: sw - 4, h: sh - 3,
         r: min(255, floor(base[0] * shade)),
         g: min(255, floor(base[1] * shade)),
         b: min(255, floor(base[2] * shade)),
-        moss: rng() < 0.22,
-        tilt: (rng() - 0.5) * 0.08
+        moss: rng() < 0.18,
+        tilt: (rng() - 0.5) * 0.18,
+        pts
       })
-      x += sw
+      x += sw - floor(rng() * 6)
     }
     rowY += rowH
   }
@@ -118,17 +130,15 @@ function sharedRubbleStoneMaterial() {
     ctx.save()
     ctx.translate(s.x + ox + s.w * 0.5, s.y + oy + s.h * 0.5)
     ctx.rotate(s.tilt)
-    const hw = s.w * 0.5, hh = s.h * 0.5, rad = min(hw, hh) * 0.35
+    const hw = s.w * 0.5, hh = s.h * 0.5
+    const pts = s.pts
     ctx.beginPath()
-    ctx.moveTo(-hw + rad, -hh)
-    ctx.lineTo(hw - rad, -hh)
-    ctx.quadraticCurveTo(hw, -hh, hw, -hh + rad)
-    ctx.lineTo(hw, hh - rad)
-    ctx.quadraticCurveTo(hw, hh, hw - rad, hh)
-    ctx.lineTo(-hw + rad, hh)
-    ctx.quadraticCurveTo(-hw, hh, -hw, hh - rad)
-    ctx.lineTo(-hw, -hh + rad)
-    ctx.quadraticCurveTo(-hw, -hh, -hw + rad, -hh)
+    for (let k = 0; k < pts.length; k++) {
+      const a = pts[k], b = pts[(k + 1) % pts.length]
+      const mx = ((a[0] + b[0]) * 0.5) * hw, my = ((a[1] + b[1]) * 0.5) * hh
+      if (k === 0) ctx.moveTo(mx, my)
+      ctx.quadraticCurveTo(b[0] * hw, b[1] * hh, ((b[0] + pts[(k + 2) % pts.length][0]) * 0.5) * hw, ((b[1] + pts[(k + 2) % pts.length][1]) * 0.5) * hh)
+    }
     ctx.closePath()
     ctx.fill()
     ctx.restore()
@@ -136,7 +146,7 @@ function sharedRubbleStoneMaterial() {
 
   const map = makeCanvasTex(W, H, ctx => {
     // Recessed lime-sand mortar bed
-    ctx.fillStyle = '#dfd8c6'
+    ctx.fillStyle = '#cfc9bc'
     ctx.fillRect(0, 0, W, H)
     for (let i = 0; i < 420; i++) {
       ctx.fillStyle = i % 2 ? 'rgba(92,86,74,0.16)' : 'rgba(218,210,192,0.15)'
@@ -1153,14 +1163,14 @@ function makeCreameryCompany() {
     // Right in the MIDDLE of the sunlit courtyard around the Curd Press & cheese-cart tracks!
     { id: 'cr-mid-1', role: 'docker', x: 2.35, z: 9.2, a: -1.45, clip: 'chat', mode: 'day' },
     { id: 'cr-mid-2', role: 'goodwife', x: 3.45, z: 8.6, a: 1.75, clip: 'chat', mode: 'day' },
-    { id: 'cr-mid-3', role: 'farmer', x: -2.45, z: 10.6, a: 0.55, clip: 'tend', mode: 'day' },
+    { id: 'cr-mid-3', role: 'farmer', x: -2.45, z: 10.6, a: 0.55, clip: 'bear', prop: 'crate', mode: 'day' },
     { id: 'cr-mid-4', role: 'maid', x: -1.15, z: 12.2, a: -2.45, clip: 'chat', mode: 'day' },
     { id: 'cr-mid-5', role: 'elder', x: 0.85, z: 13.4, a: -0.45, clip: 'gaze', mode: 'day' },
     // Buyers gathered right at the top of the granite cellar stairs!
-    { id: 'cr-buyer-1', role: 'goodwife', x: 2.25, z: 4.1, a: -0.75, clip: 'chat', mode: 'day' },
+    { id: 'cr-buyer-1', role: 'goodwife', x: 2.25, z: 4.1, a: -0.75, clip: 'chat', prop: 'handbasket', mode: 'day' },
     { id: 'cr-buyer-2', role: 'elder', x: 3.45, z: 3.5, a: -2.35, clip: 'chat', mode: 'day' },
     // Farmers unloading & weighing cans at the Highway 535 milk-stand
-    { id: 'cr-hauler-1', role: 'docker', x: -2.2, z: 16.0, a: -0.95, clip: 'tend', mode: 'day' },
+    { id: 'cr-hauler-1', role: 'docker', x: -2.2, z: 16.0, a: -0.95, clip: 'idle', prop: 'bucket', mode: 'day' },
     { id: 'cr-hauler-2', role: 'farmer', x: -5.4, z: 15.2, a: 0.72, clip: 'chat', mode: 'day' },
     // Comic Verner visitor outside the stone cellar air-vent catching the cheese whiff!
     { id: 'cr-vent-sniffer', role: 'merchant', x: -3.55, z: 0.35, a: PI, clip: 'gaze', mode: 'all' },
@@ -1173,7 +1183,7 @@ function makeCreameryCompany() {
     { id: 'cr-smith-pal', role: 'smith', x: 9.6, z: 5.8, a: 1.25, clip: 'gaze', mode: 'day' },
     { id: 'cr-dairy-hand', role: 'rover', x: 6.4, z: 10.4, a: -0.95, clip: 'lean', mode: 'all' },
     // Evening lantern visitors outside Céleste's Auberge porch & cellar arch
-    { id: 'cr-eve-1', role: 'clerk', x: -8.8, z: 9.6, a: -1.25, clip: 'chat', mode: 'eve' },
+    { id: 'cr-eve-1', role: 'clerk', x: -8.8, z: 9.6, a: -1.25, clip: 'chat', prop: 'lantern', mode: 'eve' },
     { id: 'cr-eve-2', role: 'goodwife', x: -7.6, z: 10.1, a: 1.85, clip: 'chat', mode: 'eve' }
   ]
   return specs.map((sp, i) => {
@@ -1481,7 +1491,7 @@ export function buildCreameryYardAndCrowd(kit) {
         q._lx = wx; q._lz = wz
         q._wy = (chart ? chart.height(wx, wz) : s.y + ground(lx, lz)) + 0.04
       }
-      q.hand.put(wx, q._wy, wz, yawSite + la, clip, run, null)
+      q.hand.put(wx, q._wy, wz, yawSite + la, clip, run, q.prop || null)
     }
   }
 

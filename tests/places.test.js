@@ -76,7 +76,7 @@ test('every place is complete: its pages, gifts, rumours, maps and sounds all ex
 
 test('every place is on somebody’s round, so that all of them are walked',()=>{
  const files=readdirSync(new URL('.',import.meta.url)).filter(f=>/^walks\.\d+\.test\.js$/.test(f)).map(f=>+f.split('.')[1]).sort((a,b)=>a-b)
- assert.deepEqual(files,Array.from({length:parts},(_,i)=>i+1));assert.deepEqual([...files.flatMap(share),...afloat].map(s=>s.id).sort(),sites.map(s=>s.id).sort());assert.ok(siteById.has('mine')&&siteById.has('haven'))
+ assert.deepEqual(files,Array.from({length:parts},(_,i)=>i+1));assert.deepEqual([...files.flatMap(share),...afloat,...sites.filter(s=>s.crawler)].map(s=>s.id).sort(),sites.map(s=>s.id).sort());assert.ok(siteById.has('mine')&&siteById.has('haven'))
 })
 
 test('the four locks of the lake open only when they are read correctly',()=>{

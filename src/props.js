@@ -356,7 +356,7 @@ export function loadProps(renderer){
    enqueue({
     key:'props-hi',priority:PRI.NEAR,afterCurtain:true,track:true,
     run:()=>fetch(asset('/props/props.hi.bin')).then(r=>{checkStale(r);if(!r.ok)throw Error('props.hi '+r.status);return r.arrayBuffer()})
-   }).then(hiRaw=>{
+   }).then(async hiRaw=>{
     const hh=new Uint32Array(hiRaw,0,4)
     if(hh[0]!==0x4B575048)return
     const nHiVerts=hh[1],nHiIdx=hh[2],hnProps=hh[3]
@@ -369,10 +369,20 @@ export function loadProps(renderer){
     const idx=new Uint32Array(nLoIdx+nHiIdx)
     idx.set(loIndex,0)
     idx.set(new Uint32Array(hiRaw,hiIBase,nHiIdx),nLoIdx)
-    names.forEach((name,pi)=>{
-     const vs=hiRec[pi*4],vc=hiRec[pi*4+1]
-     decodePropVerts(hView,hvBase,vs,vc,nLoVerts+vs,name,pos,norm,tr,u)
-    })
+    // The coarse model stays in use until all of the new vertices
+    // are decoded. Share the upload queue with the pictures instead
+    // of unpacking the whole harbour in the fetch callback.
+    let until=performance.now()+1
+    for(const [pi,name] of names.entries()){
+     const vs=hiRec[pi*4],end=vs+hiRec[pi*4+1]
+     for(let v=vs;v<end;v+=4096){
+      if(performance.now()>=until){
+       await new Promise(done=>queueUpload(done,'props-hi-decode',{heavy:true}))
+       until=performance.now()+1
+      }
+      decodePropVerts(hView,hvBase,v,Math.min(end-v,4096),nLoVerts+v,name,pos,norm,tr,u)
+     }
+    }
     queueUpload(()=>{
      names.forEach((name,pi)=>{
       props[name].lods[0]=[nLoIdx+hiRec[pi*4+2],hiRec[pi*4+3]]
