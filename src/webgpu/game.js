@@ -1,3 +1,4 @@
+import {retireTextures} from './retire.js'
 import * as T from 'three/webgpu'
 import {boot} from './boot.js'
 import {patience,warmCopies} from '../late.js'
@@ -18,6 +19,7 @@ export async function gameRenderer(lost){
   return draw.call(this,object,scene,camera,geometry,...rest)
  }
  patience(renderer)
+ retireTextures(renderer)
  await warmCopies(renderer)
  return renderer
 }
