@@ -9,17 +9,16 @@ export function frothTile(){
  for(let i=0;i<data.length;i+=4){
   data[i]=rand()*124
   data[i+2]=rand()*136
-  data[i+3]=255
  }
- function stamp(channel,count,size){
+ function stamp(channel,count,base,size){
   for(let i=0;i<count;i++){
-   const cx=rand()*n,cy=rand()*n,r=1.3+rand()**3*size
+   const cx=rand()*n,cy=rand()*n,r=base+rand()**3*size
    const mass=120+135*rand()
    for(let y=Math.floor(cy-r);y<=cy+r;y++)for(let x=Math.floor(cx-r);x<=cx+r;x++){
     const dx=(x-cx)/r,dy=(y-cy)/r,d=dx*dx+dy*dy
     if(d>=1)continue
     const j=((y&511)*n+(x&511))*4
-    const profile=Math.min(1,(1-d)*3)
+    const profile=channel===3?(1-d)**2:Math.min(1,(1-d)*2.5)
     data[j+channel]=Math.max(data[j+channel],mass*profile)
     if(channel===0){
      const rim=Math.max(0,1-Math.abs(d-.57)*3)
@@ -28,8 +27,11 @@ export function frothTile(){
    }
   }
  }
- stamp(0,21400,4.1)
- stamp(1,2150,14)
+ // Millimetre bubbles sit on soft mounds. The gradients of the
+ // mounds light the heap even when individual bubbles are subpixel.
+ stamp(0,56800,.91,1.68)
+ stamp(1,940,3,22)
+ stamp(3,600,10,34)
  const t=new DataTexture(data,n,n)
  t.name='White water'
  t.wrapS=t.wrapT=RepeatWrapping
