@@ -135,10 +135,14 @@ function resolve(image,depth,motion,history,u,walked,lastDepth,viewZ,meter,st,sc
  const mean=vec3(0).toVar(),square=vec3(0).toVar(),lo=vec3(9).toVar(),hi=vec3(-9).toVar()
  const sum=vec3(0).toVar(),votes=float(0).toVar(),wide=float(0).toVar(),wash=vec3(0).toVar()
  const best=float(0).toVar(),near=float(1).toVar(),pick=st.toVar(),lake=float(0).toVar(),cover=float(0).toVar()
+ const rows=vec3(0).toVar()
  const melted=float(0).toVar(),crisp=float(1).toVar(),loose=float(0).toVar()
  Loop(9,({i})=>{
   const q=base.add(vec2(i.mod(3),i.div(3))).sub(.5),index=ivec2(clamp(q,0,size.sub(1)))
   const raw=image.load(index),c=raw.rgb,z=depth.load(index).r
+  // A dark rope can fall between two jitter phases. Summing along
+  // each row lets a vertical strand cross it without losing the rung.
+  rows.element(i.div(3)).addAssign(c.x)
   lake.addAssign(min(raw.a,0).negate())
   If(z.lessThan(near),()=>{near.assign(z);pick.assign(q.mul(texel))})
   // A narrow reconstruction with one negative lobe, and a positive
@@ -179,15 +183,20 @@ function resolve(image,depth,motion,history,u,walked,lastDepth,viewZ,meter,st,sc
  const k=max(blend,max(reactive.mul(.8),smoothstep(1.2,4,over).mul(.36)))
  const fresh=mix(now,wash,water.mul(.4))
  const reset=lost.or(uncovered.and(speed.greaterThan(.5).or(trodden)))
- // A thread can vanish from all nine taps for a jitter phase. Mark
- // contrast in spare negative alpha for at most two missed frames.
- // Motion or a change of lens gives the pixel back immediately.
- const steady=reset.or(trodden).or(near.lessThan(HAND)).or(u.lens.w.greaterThan(0)).select(0,
-  smoothstep(.04,.6,speed).oneMinus().mul(max(water,cover).oneMinus()))
- const keep=detail.mul(steady).toVar()
- const hold=keep.mul(.72,smoothstep(.01,.065,hi.x.sub(lo.x)).oneMinus())
- const result=reset.select(mix(fresh,wash,.42),mix(mix(old,fresh,k),past,hold))
- const soft=melted.div(wide),alpha=max(thin.mul(steady),keep.sub(.5)).negate().toVar()
+ // The spare negative alpha carries contrast over at most two misses.
+ // Hold a moving strand only along its length, and only when upscaling.
+ const drift=abs(uv.y.sub(st.y)).mul(screenSize.y)
+ const along=smoothstep(18,42,speed).oneMinus().mul(smoothstep(.4,2,drift).oneMinus())
+ const fine=smoothstep(.09,.33,min(rows.x,rows.z).sub(rows.y))
+ const safe=lost.or(trodden).or(near.lessThan(HAND)).or(u.lens.w.greaterThan(0)).select(0,max(water,cover).oneMinus())
+ const steady=reset.select(0,smoothstep(.04,.6,speed).oneMinus()).mul(safe)
+ const sliding=size.x.lessThan(screenSize.x).select(along.mul(safe),0)
+ const thread=fine.mul(sliding)
+ const keep=detail.mul(max(steady,sliding)).toVar()
+ const hold=keep.mul(.84,smoothstep(.015,.085,hi.x.sub(lo.x)).oneMinus())
+ const result=mix(reset.select(mix(fresh,wash,thread.oneMinus().mul(.42)),mix(old,fresh,k)),past,hold)
+ const mark=max(thin.mul(steady),thread)
+ const soft=melted.div(wide),alpha=max(mark,keep.sub(.5)).negate().toVar()
  If(u.lens.w.greaterThan(0),()=>{alpha.assign(reset.select(soft,mix(clamp(sample(history,uv).a,crisp,loose),soft,k)))})
  return vec4(unpack(result).div(gain),alpha)
 }
