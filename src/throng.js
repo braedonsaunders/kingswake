@@ -396,8 +396,31 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    q.capped=hat?capNo(cast[kind].sex,hat.name):0
    q.tint=hat?new T.Color(hat.tint??0xffffff):null
   }
+  q.pause=eye=>{
+   if(!q.pauseAt)q.pauseAt={x:q.x,y:q.y,z:q.z,eye,path:[],elapsed:0,step:q.run}
+  }
   q.put=(x,y,z,a,clip,run=0,prop)=>{
    q.waitHide=false
+   // Remember the turns of the street during an answer. Walking straight
+   // to the new position can cut right through the corner of a building.
+   const stop=q.pauseAt
+   if(stop){
+    const tail=stop.path.at(-1)||stop
+    if(hypot(x-tail.x,z-tail.z)>.25)stop.path.push({x,y,z})
+    const dt=min(.2,stop.elapsed);stop.elapsed=0
+    const next=stop.path[0],d=next&&hypot(next.x-q.x,next.z-q.z)
+    if(q.reply>0){
+     x=q.x;y=q.y;z=q.z;clip='chat';run=q.run+dt;prop=null
+     a=atan2(x-stop.eye.x,z-stop.eye.z)
+    }else if(next&&d<4){
+     const k=min(1,dt*2.15/max(.001,d))
+     a=atan2(q.x-next.x,q.z-next.z)
+     x=q.x+(next.x-q.x)*k;y=q.y+(next.y-q.y)*k;z=q.z+(next.z-q.z)*k
+     clip='walk';run=stop.step+=d*k/q.breadth;prop=null
+     if(k===1)stop.path.shift()
+    }else q.pauseAt=null
+    if(q.pauseAt)a=q.a+atan2(sin(a-q.a),cos(a-q.a))*min(1,dt*10)
+   }
    if(prop!==undefined)q.prop=prop
    clip=carry(clips[clip]?clip:'idle',q.prop);learn(kind,clip)
    if(clip!==q.clip){q.last=q.clip;q.lastRun=q.run;q.left=q.shown?1:0;q.clip=clip;q.since=0}
@@ -596,6 +619,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   const weather=hatWeather(lightData[11])
   near.length=0;closePeople.length=0;carried.start();for(const q of shining)carried.add(q,t);shining.length=0
   for(const q of people){
+   if(q.pauseAt)q.pauseAt.elapsed+=dt
    if(q.reply>0)q.reply-=dt
    q.speaking=speaking(q)
    if(!q.speaking){

@@ -23,7 +23,7 @@ function join(s,q,site,throng,detail){
  else if(q.job==='speech')hat={name:'topper',tint:0x34251c}
  else if(as==='docker'&&q.seed%3)hat={name:'tuque',tint:q.seed%2?0x953b29:0x2e3946}
  const hand=throng.add({as,look,size,hat,detail})
- hand.talk={place:s.id,kind:as,activity:q.job,seed:q.seed}
+ hand.talk={place:s.id,id:q.id,kind:as,activity:q.job,seed:q.seed}
  hand.offset=rnd()*6
  return hand
 }
