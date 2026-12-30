@@ -1,6 +1,7 @@
 import * as T from 'three/webgpu'
 import {cameraPosition,positionGeometry,positionLocal,positionPrevious,cameraProjectionMatrix,cameraViewMatrix,screenCoordinate,screenSize,PI2,Fn,vec4,float,If,texture,vec2,mix,smoothstep,varyingProperty,vec3,lightPosition,getDistanceAttenuation,abs,sub,max,dot,add,mul,sqrt,Loop,Break,length,cos,clamp,sin,div,min,select,exp,exp2,sign,step,floor,fract,atan,int,ivec2,pow,Discard,normalize,refract,saturate,reflect,uniformArray,uniform,mat3} from 'three/tsl'
 import {cloudSun,cloudBand,dither} from '../light.js'
+import {frothTile} from './lakeFroth.js'
 import {windWaves,swell} from './lakeWaves.js'
 import {inputs,painted} from './water.js'
 import {iceField} from './waterIce.js'
@@ -29,7 +30,7 @@ export function lakeMaterial(u,quality,cast){
  const {banks,ripples,calm,bankMask,bankUV,canalUV,canal,impacts,impactCount,trailMap,trailNear,trailFar,trailCount,quay,roofs,pierBasis,lanterns,harbourFade,canvas,spar,cloth,rigCount}=inputs(u,'banks ripples calm bankMask bankUV canalUV canal impacts impactCount trailMap trailNear trailFar trailCount quay roofs pierBasis lanterns harbourFade canvas spar cloth rigCount')
  const {visibility,storm,lightDir,air,rain,day,turbulence,aloft,radiance,submerged,iceLevel}=inputs(u,'visibility storm lightDir air rain day turbulence aloft radiance submerged iceLevel')
  const {river,seaPower,mirrorMap,mirrorProject,foamMap,chutes,bankBound}=inputs(u,'river seaPower mirrorMap mirrorProject foamMap chutes bankBound')
- const long=swell(u),short=windWaves(u)
+ const long=swell(u),short=windWaves(u),frothMap=texture(frothTile())
  const inRiver=smoothstep(.48,.81,calm),heightAt=varyingProperty('float'),surf=varyingProperty('float'),bottom=varyingProperty('vec2')
  const {iceBelow,iceStill}=iceField(u)
  const {vault}=skyLight(u,5)
@@ -579,24 +580,40 @@ export function lakeMaterial(u,quality,cast){
    const distant=smoothstep(60,215,range)
    const coverage=chop.foam.mul(1.12).add(breaker.mul(.39)).mul(cluster,patch,seaPower.pow2(),heightAt.mul(3).min(1),inRiver.oneMinus(),frozen.oneMinus())
    cap.assign(mix(cap,coverage.mul(smoothstep(210,850,range).mul(.58).oneMinus()).saturate(),distant))
-   // Within a few steps distinguish the bubbles from the gaps between
-   // clumps. Two sizes drift apart, leaving holes only in a thinning edge.
-   const close=smoothstep(4.3,6,range).oneMinus()
+   const spray=mix(vec3(.19,.28,.22),vec3(.68,.76,.72),mix(fresh,.72,distant))
+    .mul(vec3(day.mul(.35).add(.035)).add(radiance.mul(sunlit,.21)),net.r.mul(.32).add(.83)).toVar()
    const fleck=float(1).toVar()
-   If(range.lessThan(6).and(max(sheet,white).greaterThan(0)),()=>{
-    const small=foamMap.sample(rows.mul(vec2(2,2.5)).sub(vec2(time.mul(49/256),0))).rgb.toVar()
-    const tiny=foamMap.sample(rows.yx.mul(vec2(-4,4.5)).sub(vec2(0,time.mul(138/256)))).rgb.toVar()
-    const bead=small.r.mul(.55).add(tiny.r.mul(.36),tiny.g.mul(.28),small.b.mul(.31))
-    const grains=bead.add(net.b.mul(.21),fine.g.mul(.29)).toVar()
-    const froth=d=>smoothstep(.42,1.04,grains.add(d.mul(.8))).mul(smoothstep(.02,.92,d).mul(.76).add(.24),smoothstep(0,.15,d))
-    foam.assign(mix(foam,froth(sheet),close))
-    cap.assign(mix(cap,froth(thickness),close))
-    fleck.assign(mix(1,bead.mul(.53).add(.76),close))
-    const shade=max(sheet,thickness).mul(close,sunlit.mul(.11).add(.12))
+   // The long wind rows locate a breaker. Measure its bubbles on the
+   // displaced face, independently of the wind and the spectrum's mips.
+   const close=smoothstep(10,17,range).oneMinus()
+   If(range.lessThan(17).and(max(sheet,white).greaterThan(0)),()=>{
+    const face=uv.sub(wind.mul(relative.y.add(cameraPosition.y),.24))
+    const lod=range.mul(230).div(screenSize.y).log2().clamp(0,1.9)
+    const small=frothMap.sample(face.mul(.5).sub(time.mul(vec2(18/256,7/256)))).level(lod).rgb.toVar()
+    const tiny=frothMap.sample(face.yx.mul(vec2(-1.125,1.125)).sub(time.mul(vec2(-12/256,49/256)))).level(lod.add(.95)).rgb.toVar()
+    const bead=small.r.mul(.46).add(tiny.r.mul(.24),tiny.g.mul(.2),small.b.mul(.32)).toVar()
+    // Leave the draining wash on the beach open enough to see the sand.
+    If(sheet.greaterThan(0),()=>{
+     const near=smoothstep(4.3,6,range).oneMinus()
+     const grains=bead.add(net.b.mul(.21),fine.g.mul(.29))
+     const froth=smoothstep(.42,1.04,grains.add(sheet.mul(.8))).mul(smoothstep(.02,.92,sheet).mul(.76).add(.24),smoothstep(0,.15,sheet))
+     foam.assign(mix(foam,froth,near))
+     fleck.assign(mix(1,bead.mul(.53).add(.76),near))
+     colour.mulAssign(sheet.mul(near,sunlit.mul(.11).add(.12)).oneMinus())
+    })
+    // As a cap wears out the dark gaps grow. Only soften a bubble's
+    // rim. The white inside it still catches the full light of the sky.
+    const grain=bead.mul(.76).add(tiny.b.mul(.17),net.b.mul(.25)).sub(small.g.mul(.58))
+    const mass=thickness.mul(.9).add(grain.mul(smoothstep(0,.36,thickness))).toVar()
+    const mask=smoothstep(.92,1.01,mass)
+    const shade=smoothstep(.63,.87,mass).mul(close,.2)
     colour.mulAssign(shade.oneMinus())
+    const sky=vec3(.46,.51,.56).mul(day.mul(.91).add(.09),storm.mul(.42).oneMinus(),normal.y.mul(.68).add(.32))
+    const sun=radiance.mul(sunlit,normal.dot(lightDir).max(0),.25)
+    const flecks=bead.mul(.63).add(.43,tiny.b.mul(.41),thickness.mul(.13)).sub(small.g.mul(.29))
+    spray.assign(mix(spray,sky.add(sun).mul(flecks),close))
+    cap.assign(mix(cap,mask,close))
    })
-   const spray=mix(vec3(.19,.28,.22),vec3(.68,.76,.72),mix(mix(fresh,thickness,close),.72,distant))
-    .mul(vec3(day.mul(.35).add(.035)).add(radiance.mul(sunlit,.21)),mix(net.r.mul(.32).add(.83),fleck,close))
    colour.assign(mix(colour,spray,cap))
    If(foam.greaterThan(0).or(churn.greaterThan(0)),()=>{
     // Broken bubbles keep the water behind a hull milky for a while.
