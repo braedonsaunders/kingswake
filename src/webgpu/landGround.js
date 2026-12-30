@@ -4,6 +4,7 @@ import {vec4,Loop,attribute,uniform,uniformArray,varying,positionGeometry,normal
 import {MeshStandardMaterial} from 'three/webgpu'
 import {cuts,cutDirs} from '../caves/cut.js'
 import {skyLight} from './waterSky.js'
+import {runoff} from './lakeRock.js'
 import {cloudBand,cloudShade,sunDir} from './lightField.js'
 import {exposure,meadow} from '../seasonView.js'
 import {roadAt} from '../roads.js'
@@ -96,11 +97,11 @@ export function shield(near,origin,landN,range,weight,soilC,soilN,mineral,mid,br
 
 // One high-water mark crosses the face, the projecting beds and the
 // blocks that have fallen into the shallows.
-function waterMark(y,mid,needles){
- const height=y.add(mid.b.sub(.5).mul(.18),needles.r.sub(.5).mul(.06)).toVar()
+function waterMark(at,normal,mid,needles){
+ const height=at.y.add(mid.b.sub(.5).mul(.18),needles.r.sub(.5).mul(.06)).toVar()
  const stain=smoothstep(.32,.45,height).oneMinus()
  const rim=smoothstep(.025,.11,height.sub(.49).abs()).oneMinus()
- return stain.mul(-.83).add(rim.mul(.14))
+ return runoff(at,normal,mid,needles,stain.mul(-.83).add(rim.mul(.14)))
 }
 
 // The indirect draw batches ledges and loose stones by material identity.
@@ -122,7 +123,7 @@ export function bankStone(owner){
   // Dust gathers on the upper ledges, above the clean splash band.
   const dust=smoothstep(.56,2.8,near.y).mul(smoothstep(.32,.86,normal.y),mix(.47,.24,mid.r))
   rough.assign(mix(.37,.67,dry))
-  return stone.mul(waterMark(at.y,mid,needles).add(1),mix(.5,1,dry),mid.g.mul(.42).add(.8),dust.oneMinus())
+  return stone.mul(waterMark(at,normal,mid,needles).add(1),mix(.5,1,dry),mid.g.mul(.42).add(.8),dust.oneMinus())
  }}
  if(owner)banks.set(owner,mat)
  return mat
@@ -458,7 +459,7 @@ export function shoreMaterial(pit,roads,sky,tiles){
    If(range.lessThan(640),()=>{
     shield(near,origin,landN,range,wash.mul(smoothstep(320,640,range).oneMinus()).toVar(),soilC,soilN,mineral,mid,broad)
    })
-   soilC.mulAssign(add(1,waterMark(p.y,mid,needles).mul(wash)))
+   soilC.mulAssign(add(1,waterMark(p,landN,mid,needles).mul(wash)))
    soilR.assign(mix(soilR,.58,wash))
   })
   // Pond water is weak tea.
