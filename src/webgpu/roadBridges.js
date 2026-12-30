@@ -180,7 +180,7 @@ function moving(kit,o,b,d,u,h,axis,angle){
 }
 function watch(kit,o){
  const {x,y,z,a}=o.booth,m=kit.b.at(x-o.x,y,z-o.z,a)
- const wood=0x924f36,cream=0xeadbb6,tar=0x373d3e
+ const wood=0x924f36,cream=0xffedc2,tar=0x373d3e
  // A porch cantilevered off the abutment. The keeper can see the road
  // and both approaches through the three windows beside the brake.
  m.box('oak',0x49352b,-.27,-.25,0,3.38,.25,3.04)
@@ -194,24 +194,51 @@ function watch(kit,o){
   }
   // Sills, sash bars and the strip of clapboards under the eaves.
   for(const [r,w] of [[m.at(0,0,f*1.22),2.15],[m.at(f*1.03,0,0,Math.PI/2),2.4]]){
-   r.box('oak',cream,0,.94,0,w,.095,.19)
-   r.box('oak',wood,0,2.02,0,w,.24,.13)
-   r.box('oak',cream,0,1.8,0,w,.036,.059)
-   for(const j of sides)r.box('oak',cream,j*w*.24,1.02,0,.036,1.02,.06)
+   r.box('plain',cream,0,.94,0,w,.095,.19)
+   r.box('plain',wood,0,2.02,0,w,.24,.13)
+   r.box('plain',cream,0,1.8,0,w,.036,.059)
+   r.box('plain',cream,0,2,0,w,.044,.12)
+   r.box('plain',cream,0,2.19,0,w+.12,.084,.21)
+   r.box('plain',tar,0,.92,0,w,.04,.158)
+   for(const j of sides)r.box('plain',cream,j*w*.24,1.02,0,.036,1.02,.06)
   }
-  for(const j of sides)m.box('oak',cream,j*1.04,0,f*1.2,.105,2.26,.105)
+  for(const j of sides)m.box('plain',cream,j*1.04,0,f*1.2,.135,2.26,.155)
   m.beam('plain',tar,[0,2.59,0],[f*1.39,2.18,0],.14,2.92)
-  m.face('oak',wood,[-1.11*f,2.24,1.22*f],[1.11*f,2.24,1.22*f],[0,2.59,1.22*f])
+  m.face('plain',wood,[-1.11*f,2.24,1.22*f],[1.11*f,2.24,1.22*f],[0,2.59,1.22*f])
  }
- m.box('oak',0x52372a,-1.092,0,-.59,.055,1.04,.81)
+ m.box('plain',0x663c2d,-1.092,0,-.59,.055,1.04,.81)
  for(const f of sides){
-  m.box('oak',cream,-1.11,0,-.59+.38*f,.08,2.05,.066)
-  m.box('oak',cream,-1.12,.56+f*.39,-.59,.043,.055,.64)
+  m.box('plain',cream,-1.11,0,-.59+.38*f,.08,2.05,.066)
+  m.box('plain',cream,-1.12,.56+f*.39,-.59,.043,.055,.64)
  }
  m.box('brass',ochre,-1.14,.83,-.32,.08,.07,.057)
- m.box('oak',0x795139,-.61,.87,.54,.63,.11,1.13)
- m.box('plain',joint,-.66,.98,.51,.43,.14,.58)
- m.beam('plain',joint,[-.64,1.09,.53],[-.43,1.33,.53],.04)
+ // The brake has a slotted quadrant and a stop at either end.
+ m.box('plain',0x743624,-.65,.87,.54,.66,.11,1.13)
+ m.box('brass',ochre,-.65,.97,.54,.66,.02,1.13)
+ for(const f of sides){
+  m.box('plain',steel,-.66,.99,.35+f*.049,.4,.072,.049)
+  m.box('brass',ochre,-.66,1.062,.35+f*.049,.4,.018,.053)
+  m.box('plain',tar,-.66+.17*f,1.08,.35,.038,.055,.16)
+ }
+ m.tube('brass',ochre,[[-.66,1.04,.248],[-.66,1.04,.45]],.039,10)
+ // Porcelain dials, brass rims and a red needle on the line cabinet.
+ m.box('plain',0x245551,-.78,.99,.81,.23,.34,.45)
+ for(const h of [.995,1.29])m.box('brass',ochre,-.78,h,.81,.26,.031,.49)
+ for(const f of sides){
+  const z=.81+f*.103
+  for(const side of sides){
+   const x=-.78+side*.16,at=(r,t)=>[x,1.16+r*Math.cos(t),z+side*r*Math.sin(t)]
+   m.tube('brass',ochre,[[-.78+side*.114,1.16,z],[x+side*.004,1.16,z]],.085,16)
+   for(let i=0;i<16;i++){
+    const t=i*Math.PI/8,u=(i+1)*Math.PI/8
+    m.face('plain',cream,[x,1.16,z],at(.075,t),at(.075,u))
+    m.face('brass',ochre,at(.075,t),at(.085,t),at(.085,u),at(.075,u))
+    if(Math.cos(t)>-.1)m.beam('plain',joint,at(.054,t),at(.071,t),.005)
+   }
+   m.beam('plain',0xb82616,[x+side*.004,1.15,z],[x+side*.004,1.209,z+f*.028],.009)
+  }
+  m.round('brass',ochre,-.77,1.32,z,.036,.043,.032,9)
+ }
  m.round('plain',tar,.68,0,-.67,.29,.91,.27,10)
  m.round('plain',joint,.68,.91,-.67,.092,2.23,.092,9)
  m.round('plain',tar,.68,3.14,-.67,.16,.11,.16,9)
@@ -221,26 +248,54 @@ function watch(kit,o){
  m.round('brass',ochre,-1.52,1.84,.72,.177,.24,.082,12)
  m.round('brass',ochre,-1.52,1.8,.72,.206,.044,.187,12)
  m.round('plain',joint,-1.52,1.75,.72,.036,.09,.036,7)
- let person
+ let person,gear,lever
+ const palm=new T.Vector3(),along=new T.Vector3()
  kit.moves.push({
   update(state,time,range){
    if(range>125){
-    if(person)person.group.visible=false
+    if(gear)gear.visible=false
     return
    }
    if(!person){
-    person=wear(makePerson('settler','docker'),o.id)
-    person.group.position.set(...m.point(-.13,.01,.28))
-    kit.root.add(person.group)
+    const windows=new Mason(),arm=new Mason()
+    for(const f of sides){
+     windows.panel('glass',0xabcbd7,0,1.03,f*1.22,2.04,1)
+     windows.at(f*1.03,0,0,Math.PI/2).panel('glass',0xb4d2d8,0,1.03,0,2.36,1)
+    }
+    gear=windows.finish(kit.palette)
+    gear.position.set(x-o.x,y,z-o.z)
+    gear.rotation.y=a
+    kit.root.add(gear)
+    arm.round('plain',joint,0,0,0,.022,.32,.015,9)
+    arm.round('brass',ochre,0,.29,0,.036,.038,.034,10)
+    arm.round('plain',0xbb3520,0,.328,0,.034,.104,.038,12)
+    arm.round('brass',ochre,0,.432,0,.039,.024,.032,10)
+    lever=arm.finish(kit.palette)
+    lever.position.set(-.66,1.04,.35)
+    person=wear(makePerson('settler','docker',true),o.id)
+    person.group.position.set(-.17,.01,.54)
+    person.group.rotation.y=Math.PI/2
+    gear.add(lever,person.group)
    }
-   const {group,bones}=person
-   group.visible=true
-   group.rotation.y=a+1.91+.58*state.gate
+   gear.visible=true
+   const {bones}=person,pull=state.gate*.65+state.exit*.35
+   const angle=.39-.83*pull
+   lever.rotation.z=angle
    person.update(time)
-   bones.head.rotation.y+=.57*Math.sin(time*.93)
-   bones.head.rotation.x+=.12*state.gate
+   bones.head.rotation.y+=.5*Math.sin(time*.93)*(1-state.gate)+.36*state.gate
+   bones.head.rotation.x+=.21*Math.sin(pull*Math.PI)
+   // The hand follows the grip in the keeper's frame. The other hand
+   // rests on the desk as the keeper leans over the brake.
+   bones.chest.rotation.x-=.12*(1-pull)
+   person.hold(1,palm.set(.19,1.03+.38*Math.cos(angle),-.49-.38*Math.sin(angle)),along.set(0,Math.cos(angle),-Math.sin(angle)))
+   person.grasp(1,1)
+   person.hold(-1,palm.set(-.25,.995,-.32),along.set(0,0,-1))
   },
-  remove(){person?.group.removeFromParent();person?.group.children[0].skeleton.dispose()}
+  remove(){
+   if(!person)return
+   person.group.removeFromParent()
+   person.group.children[0].skeleton.dispose()
+  }
  })
 }
 function bearing(b,o,d,f){
@@ -348,7 +403,17 @@ function gates(kit,o,d,f){
  const stop=d-f*5,post=frame(kit.b,o,stop),width=o.w/2
  for(const g of sides){
   const gate=new Mason(),arm=frame(gate,o,stop)
-  post.box('plain',joint,-g*width,0,0,.32,1.45,.37)
+  const x=-g*width
+  post.box('plain',steel,x,0,0,.32,1.45,.37)
+  post.box('plain',joint,x,0,0,.41,.18,.45)
+  post.box('brass',ochre,x,1.43,0,.36,.045,.41)
+  post.box('plain',joint,x,1.475,0,.39,.072,.45)
+  for(const k of sides){
+   post.box('plain',joint,x,.29,k*.186,.22,.56,.024)
+   for(let j=0;j<4;j++)post.box('plain',edge,x,.55+j*.059,k*.21,.17,.022,.04)
+   post.tube('brass',ochre,[[x,1.12,k*.18],[x,1.12,k*.236]],.12,12)
+   post.box('plain',edge,x,1.046,k*.22,.15,.15,.045)
+  }
   for(let i=0;i<6;i++)arm.box('plain',i%2?0xbc351e:0xffedd2,g*(-width+(i+.5)*o.w/12),1,0,o.w/12,.23,.12)
   moving(kit,o,gate,stop,-g*width,1.12,g===f?'gate':'exit',g*Math.PI/2)
  }
