@@ -56,7 +56,7 @@ const pending=[]
 const placed=new Map(),desk=[],order=Object.keys(cast)
 // How far each kind carries its head above where the tailor's own dummy has it.
 const lifts={value:order.map(()=>new T.Vector3())}
-const cutOf=(kind,style)=>{const c=tailored(together(kind,style));c.kept=true;return c}
+const cutOf=(kind,style)=>tailored(together(kind,style))
 function ledger(){
  if(texture)return texture
  // The shader addresses the whole picture. On the CPU only the strips

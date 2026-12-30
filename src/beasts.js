@@ -1,3 +1,4 @@
+import {keepModel,modelIndex} from './modelCache.js'
 import {followActor} from './webgpu/livingBatches.js'
 import {mix as blendCoat,vec3} from 'three/tsl'
 import * as T from 'three'
@@ -14,7 +15,7 @@ import {gaits} from './gaits.js'
 // Animals and great statues, written by tools/wild/build.py. Everyone of a kind
 // shares one skin and one pair of pictures, fetched when the first is needed.
 const {sin,cos,PI,max,min,hypot,abs}=Math,tau=2*PI
-const kinds=new Map()
+const kinds=modelIndex()
 let gpu
 function blank(srgb){
  const t=new T.CompressedTexture([{data:new Uint8Array([128,128,128,srgb?200:128]),width:1,height:1}],1,1,T.RGBAFormat,T.UnsignedByteType)
@@ -76,6 +77,7 @@ async function load(kind,p,colour,normal){
  })
  queueUpload(()=>{adopt(colour,c);adopt(normal,n)})
  unpack(raw,book[kind],p.levels)
+ keepModel(p)
  const {low,high}=book[kind],size=new T.Vector3(...high).sub(new T.Vector3(...low)).length()
  for(const g of p.levels)g.boundingSphere=new T.Sphere(new T.Vector3((low[0]+high[0])/2,(low[1]+high[1])/2,(low[2]+high[2])/2),size*.62)
  p.ready=true

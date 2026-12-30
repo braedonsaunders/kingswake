@@ -1,3 +1,4 @@
+import {keepModel,modelIndex} from './modelCache.js'
 import * as T from 'three'
 import {RIG,BUILD} from './rig.js'
 import {garments,tall,wide} from './kinds.js'
@@ -29,12 +30,11 @@ function hand(job){
 const names=Object.keys(garments),empty=()=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(9),3));g.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),1.4);return g}
 // The number of a garment, in every table there is of them. Two are the skins.
 export const garmentNo=n=>names.indexOf(n)+2
-const made=new Map(),MOST=90
-let turn=0
+const made=modelIndex()
 const keyOf=s=>s.sex+'|'+(s.head||'')+'|'+(s.hairStyle||'')+'|'+(s.beard||'')+'|'+s.wear.join()+'|'+Object.keys(s.shape).filter(k=>s.shape[k]).sort().map(k=>k+Math.round(s.shape[k]*100)).join()+(s.crowd?'|crowd':'')
 export function tailored(spec){
- const key=keyOf(spec);let c=made.get(key);if(c){c.used=++turn;return c}
- c={key,sex:spec.sex,ready:false,levels:[empty(),empty(),empty()],inverses:null,waiting:[],used:++turn};made.set(key,c);if(!page)return c
+ const key=keyOf(spec);let c=made.get(key);if(c)return c
+ c={key,sex:spec.sex,ready:false,levels:[empty(),empty(),empty()],inverses:null,waiting:[]};made.set(key,c);if(!page)return c
  hand({...spec,wear:spec.wear.map(n=>[n,garmentNo(n),{kind:garments[n].kind,tall:tall.has(n),wide:wide.has(n)}])}).then(r=>{
   const A={position:new T.BufferAttribute(r.position,3),normal:new T.BufferAttribute(r.normal,4,true),uv:new T.BufferAttribute(r.uv,2),skinIndex:new T.BufferAttribute(r.skinIndex,4),skinWeight:new T.BufferAttribute(r.skinWeight,4,true),part:new T.BufferAttribute(r.part,4)}
   if(r.blink){
@@ -42,16 +42,10 @@ export function tailored(spec){
    A.agape=new T.BufferAttribute(r.agape,4,true)
   }
   r.levels.forEach((ix,l)=>{const g=c.levels[l];g.deleteAttribute('position');for(const k in A)g.setAttribute(k,A[k]);g.setIndex(new T.BufferAttribute(ix,1));g.userData.shared=true})
+  keepModel(c)
   // From the way the tailor's dummy stands to the way a skeleton rests.
   const rig=rigOf(spec.sex);c.inverses=Object.entries(rig).map(([n,[,x,y,z]])=>{const m=new T.Matrix4().fromArray(r.rest[n]||r.rest.head);return new T.Matrix4().makeTranslation(-x*.01,-y*.01,-z*.01).multiply(m)})
   c.rest=r.rest;c.marks=r.marks;c.lift=r.lift;c.ready=true;for(const f of c.waiting.splice(0))f(c)
  }).catch(e=>console.warn('The tailor could not make '+key,e.message))
  return c
-}
-export const touch=c=>{c.used=++turn}
-// Nobody keeps clothes for people who have not been seen for a while.
-export function tidy(){
- if(made.size<=MOST)return
- const old=[...made.values()].filter(c=>c.ready&&!c.kept&&turn-c.used>40).sort((a,b)=>a.used-b.used)
- for(const c of old.slice(0,made.size-MOST)){made.delete(c.key);c.gone=true;for(const g of c.levels)g.dispose()}
 }
