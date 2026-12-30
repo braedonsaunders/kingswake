@@ -1,7 +1,7 @@
 import {If,attribute,positionView,cameraViewMatrix,positionGeometry,normalWorldGeometry,negateOnBackSide,faceDirection,cameraPosition,uniform,uniformTexture,uniformArray,varying,texture,textureLoad,ivec2,vec2,vec3,vec4,float,int,max,mix,smoothstep as step} from 'three/tsl'
 import {garments} from '../kinds.js'
 import {exposure} from '../seasonView.js'
-import {sunDir,wetness,radiance} from './lightField.js'
+import {sunDir,day,wetness,radiance} from './lightField.js'
 import {mottle,detail} from './livingWeave.js'
 import {face,facePlace} from './livingFace.js'
 
@@ -179,6 +179,14 @@ function finish({reflectedLight:l,at,normal},s){
  l.directSpecular.mulAssign(s.deep.lessThan(1).select(0,s.mane.mul(.45).oneMinus()))
  l.indirectSpecular.mulAssign(s.deep.lessThan(1).select(0,s.mane.mul(.8).oneMinus()))
  if(s.glint){
+  // Break up the line where the warm lamp gives way to blue sky.
+  // Let each side keep its brightness and share some of the skin hue.
+  const wrap=day.oneMinus().mul(s.skin,.58)
+  const weights=vec3(.24,.68,.08)
+  const hue=s.rgb.div(s.rgb.dot(weights).max(.018))
+  for(const light of [l.directDiffuse,l.indirectDiffuse]){
+   light.assign(mix(light,hue.mul(light.dot(weights)),wrap))
+  }
   // Light through the thin cartilage and the edge of the nostrils.
   const through=nl.negate().saturate().mul(edge).add(.13)
   l.directDiffuse.addAssign(radiance.mul(vec3(.085,.014,.005),s.flush,through))
@@ -230,11 +238,30 @@ export function complexion(own,headData=null,row=null,maps=null){
       // The portrait and the body have different painted necks. Both
       // meet at the same unshaded skin colour across the welded ring.
       const p=data.p,below=u.beardAt.y.sub(p.y)
-      const neck=step(.036,.051,below).mul(step(.149,.108,below),step(.104,.073,p.x.abs()))
-      s.rgb.assign(mix(s.rgb,u.vats.element(int(0)).rgb.mul(.39),neck))
+      const neck=step(.029,.063,below).mul(step(.155,.103,below),step(.104,.073,p.x.abs()))
+      s.rgb.assign(mix(s.rgb,u.vats.element(int(0)).rgb.mul(vec3(.57,.323,.215)),neck))
       s.bare.assign(max(s.bare,neck))
      }
      pores(s,u,data.p,head)
+     if(maps)If(u.beardAt.w.greaterThan(1.5),()=>{
+      const p=data.p,x=p.x.abs(),below=u.beardAt.y.sub(p.y)
+      // A high linen front and a doubled stand collar. Follow the dip
+      // of the throat and keep the placket centred over the sternum.
+      const h=below.sub(.086).add(p.z.add(.08).mul(.13),x.mul(.11))
+      If(h.greaterThan(0).and(below.lessThan(.35)).and(x.lessThan(.2)),()=>{
+       const stand=step(.023,.021,h)
+       const band=step(.012,.01,x)
+       const edge=h.sub(.021).abs().min(x.sub(.011).abs())
+       const welt=step(.002,.0006,edge)
+       const button=step(.004,.0028,vec2(x,h.add(.014).mod(.038).sub(.019)).length())
+       const weave=mottle(p.mul(440))
+       const fold=p.x.mul(114).add(p.y.mul(7)).sin().mul(.06)
+       const linen=vec3(.43,.36,.26).mul(fold.add(.80,weave.mul(.15),stand.mul(.16),band.mul(.09)).sub(welt.mul(.19)))
+       s.rgb.assign(mix(linen,vec3(.17,.094,.041),button))
+       s.skin.assign(0);s.nap.assign(.5);s.gloss.assign(button.mul(.44))
+       s.rise.assign(weave.mul(.00019).add(welt.mul(.00063),button.mul(.0011)))
+      })
+     })
     })
    }else body(s,u,sample,false)
    return s.rgb
