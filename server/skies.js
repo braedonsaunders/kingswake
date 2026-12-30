@@ -3,6 +3,7 @@ import {skies,glassAt,auroraPower,meteorPower,weatherAt} from '../shared/skies.j
 import {fogAt} from '../shared/fog.js'
 import {steamerAt} from '../shared/steamer.js'
 import {tell} from './places.js'
+import {beside} from './together.js'
 
 // The clock is the same for everybody, so what somebody says they saw can be
 // held up against it. The rest is a matter of having been out of doors.
@@ -20,6 +21,9 @@ export function skyAction(world,p,a){
  const {w}=world,q=p.travel||(p.ship?.active?p.ship:null),o=typeof a.id==='string'&&Object.hasOwn(skies,a.id)&&skies[a.id]
  if(!o||!q||p.hp<=0||p.skies.includes(a.id))return
  if(could[a.id]&&!could[a.id](w,q,p))return
+ for(const o of [p,...beside(world,p,120)])if(!o.skies.includes(a.id)&&(o===p||!could[a.id]||could[a.id](w,o.travel||o.ship,o)))saw(world,o,a)
+}
+function saw(world,p,a){
  p.skies.push(a.id)
  if(p.ship)credit(p,{gold:3})
  const n=p.skies.length,glass=n>=glassAt&&!p.keeps.includes('weatherglass')

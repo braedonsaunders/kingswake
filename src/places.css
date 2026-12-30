@@ -55,4 +55,5 @@ body.down #mishap,body.veiled #mishap,body.echoing #mishap,.scoped #mishap{visib
 @media(prefers-reduced-motion:reduce){#mishap,#mishap.on{transition:none;transform:translate(-50%,0)}}
 /* While somebody is telling you something the rest keeps out of its corner. */
 body:has(#landfall.aside.on) #heard div:nth-last-child(n+3){display:none}
+body:has(#landfall.aside.on) #exchange:not(:empty){bottom:calc(clamp(190px,26vh,250px) + 182px + var(--party,0px))}
 body:has(#landfall.aside.on) #party{bottom:calc(clamp(190px,26vh,250px) + 172px)}

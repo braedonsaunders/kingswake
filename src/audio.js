@@ -1,3 +1,4 @@
+import {lot,lineOf} from './sameEar.js'
 import {makeSoundCaptions} from './soundCaptions.js'
 import {feel} from './pad.js'
 import {seasonAt} from '../shared/season.js'
@@ -449,7 +450,7 @@ export class Sound{
  // A short cry from the street, the deck or the other ship.
  // kind: a person of cast.json, or bandit, captain, folk, watch, bosun, topman, gunner
  bark(kind,event,opts={}){
-  const {by,at,id=0,rank=1,wait=rank>1?1.6:0,delay=0,chance=1,subtitle,r,v=1,rest,take,_replayed}=opts
+  const {by,at,id=0,rank=1,wait=rank>1?1.6:0,delay=0,chance=1,subtitle,r,v=1,rest,take,turn,_replayed}=opts,shared=turn!==undefined
   if(this.game?.opening?.quiet&&rank<3)return false
   if(!this.master)return false
   const asked=opts._asked??performance.now()
@@ -465,19 +466,19 @@ export class Sound{
    return false
   }
   const set=this.voiceList.barks?.[who]?.[event],now=performance.now()/1000
-  if(!set||Math.random()>chance)return false
+  if(!set||(shared?lot(who,event,turn,'chance'):Math.random())>chance)return false
   const every=kind+'/'+event,own=who+'#'+id
   if(now<(this.rests[every]||0)||now<(this.rests[own]||0)||this.talking&&rank<3)return false
-  let line=set[take===undefined?this.turns.next(who+event,set.length):take%set.length]
+  let line=set[take===undefined?shared?lineOf(who,event,turn,set.length):this.turns.next(who+event,set.length):take%set.length]
   // Nobody says good afternoon by lantern light.
-  if(!inSeason(line[2],this.game?.w?.time,this.game?.w)){const rest=set.filter(l=>inSeason(l[2],this.game?.w?.time,this.game?.w));if(!rest.length)return false;line=rest[this.turns.next(who+event+'?',rest.length)]}
+  if(!inSeason(line[2],this.game?.w?.time,this.game?.w)){const rest=set.filter(l=>inSeason(l[2],this.game?.w?.time,this.game?.w));if(!rest.length)return false;line=rest[shared?lineOf(who,event,turn,rest.length):this.turns.next(who+event+'?',rest.length)]}
   const [file,seconds,text]=line
   // Nobody asks after a fight you have not had.
   if(/real fight/.test(text)&&!this.game?.p?.ship?.victories)return false
   const item={by,clips:[{file:file,seconds,who,text,first:true}],at,rank,wait,delay,r:r||(kind==='captain'?320:kind==='bandit'||kind==='watch'?60:kind==='folk'?34:70),v,
    subtitle:subtitle??(rank>1||!at||Math.hypot(at.x-(this.ear?.x??at.x),at.z-(this.ear?.z??at.z))<9),cry:true,keep:true,asked}
   if(!this.offer(this.street,item))return false
-  this.rests[every]=now+(rest??patience[event]??9)*pick(.8,1.35);this.rests[own]=now+seconds+1.2
+  this.rests[every]=now+(rest??patience[event]??9)*(shared?.8:pick(.8,1.35));this.rests[own]=now+seconds+1.2
   return true
  }
  offer(stage,item){

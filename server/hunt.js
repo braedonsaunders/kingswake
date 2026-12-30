@@ -1,5 +1,6 @@
 import {flies,floats,flight,flush,passage,passing} from '../shared/flush.js'
 import {leaveLoot} from './loot.js'
+import {beside,hitBy,wounded} from './together.js'
 import {quiet as quietClothes} from '../shared/armour.js'
 import {creatures,herds,activeHerd,habitat,roam,perchHeight,roomForAnimal} from '../shared/wildlife.js'
 import {attacks,quarry,beastScale,butcher} from '../shared/hunt.js'
@@ -42,9 +43,25 @@ function miss(game,e){
 }
 export function bolt(e,p,now){
  calm(e)
- e.flee=now+4.5
+ e.flee=now+(e.hurt>now?7.5:4.5)
  e.awayX=p.x;e.awayZ=p.z
  delete e.coverStop
+}
+// Away from everybody at once. Turning from whoever is nearest leaves an animal
+// between two hunters turning on the spot. It keeps to the way it has chosen
+// unless another is a good deal better.
+const lame=25
+function escape(e,players,running){
+ const near=players.filter(p=>distance(p,e)<60)
+ if(!near.length)return atan2(e.x-e.awayX,e.awayZ-e.z)
+ let best=-Infinity,yaw=0
+ for(let i=0;i<16;i++){
+  const a=i*PI/8,to={x:e.x+14*sin(a),z:e.z-14*cos(a)},half={x:e.x+5*sin(a),z:e.z-5*cos(a)}
+  let room=Infinity;for(const p of near)room=min(room,distance(p,to),distance(p,half)*1.6)
+  if(running)room+=2.6*cos(a-e.yaw)
+  if(room>best){best=room;yaw=a}
+ }
+ return yaw
 }
 // A shot, falling tree or loud blow startles nearby game.
 export function scatter(game,p,radius){
@@ -55,7 +72,8 @@ export function scatter(game,p,radius){
 export function hitAnimal(game,e,p,n,knife=false){
  const {w}=game,now=w.time,s=quarry[e.kind]
  if(e.hp<=0||w.taken[e.id]>now)return
- e.flash=now+.26;e.hp=max(0,e.hp-n)
+ e.flash=now+.26;e.hp=max(0,e.hp-n);wounded(e,p.id)
+ if(e.hp&&!s.warn)e.hurt=now+lame
  if(!e.hp){
   calm(e);e.fell=now
   w.taken[e.id]=now+DAY
@@ -63,7 +81,8 @@ export function hitAnimal(game,e,p,n,knife=false){
   const air=e.phase==='fly'||e.phase==='land'||e.kind==='eagle'||e.kind==='osprey'||e.kind==='cormorant'
   const bag=leaveLoot(game.world,air?{...e,y:game.t.height(e.x,e.z)}:e,bundle)
   if(air&&bag)game.w.bodies.at(-1).fall=max(0,e.y-bag.y)
-  game.msg(e.name+' · Search the body to collect the goods.','success',p.id)
+  const who=game.world.active.get(p.id)
+  for(const id of new Set([p.id,...hitBy(e),...who?beside(game.world,who,45,e).map(o=>o.id):[]]))game.msg(e.name+' · Search the body to collect the goods.','success',id)
   onJobHuntKill(game.world,p,e)
  }
  for(const o of Object.values(game.hunt.animals)){
@@ -97,7 +116,7 @@ export function survey(game,players){
   if(e.jobSpawn)continue
   const eyes=waterside(e.kind)?watching:walking
   if(e.hp>0&&(e.flush||waterside(e.kind)&&w.tracks[id])&&eyes.some(p=>distance(e,p)<850||e.flush&&distance(e.flush.start,p)<850))continue
-  if(e.hp<=0?now>e.fell+1.4:!eyes.some(p=>distance(e,p)<reach(p)+18)||!nearby.has(e.group)&&!e.target&&!(e.flee>now)){
+  if(e.hp<=0?now>e.fell+1.4:!eyes.some(p=>distance(e,p)<reach(p)+(e.hurt>now?90:18))||!nearby.has(e.group)&&!e.target&&!(e.flee>now)&&!(e.hurt>now)){
    delete hunt.animals[id];delete w.tracks[id];hunt.herds.delete(id)
   }
  }
@@ -267,6 +286,7 @@ function fleeLog(e,h,foe){
 function respond(game,e,players,refs,pack){
  const {hunt,w}=game,now=w.time,s=quarry[e.kind],h=hunt.herds.get(e.id)
  if(!h||e.hp<=0)return
+ const ran=e.speed>1
  e.speed=e.rest=0;e.climb=0;e.forage=0
  if(h.fishing||h.kind==='eagle'){Object.assign(e,roam(game.t,h,0,now));return}
  if(floats(e.kind)||flies(e.kind))return startled(game,e,h,players)
@@ -311,9 +331,10 @@ function respond(game,e,players,refs,pack){
    const toCover=heading(e,h.cover),toFoe=heading(e,foe)
    if(cos(toCover-toFoe)<.35)return stride(game,e,toCover,s.run*.1)
   }
-  const a=nearest<40?heading(foe,e):atan2(e.x-e.awayX,e.awayZ-e.z)
-  return stride(game,e,a,s.run*.1)
+  return stride(game,e,escape(e,players,ran),s.run*.1)
  }
+ // A wounded animal stands and listens where it got to. It does not walk home.
+ if(!s.warn&&e.hurt>now&&!h.trunk&&!h.log){e.listen=now+.85;return}
  if(e.coverStop>now&&foe&&nearest<18){e.listen=now+.8;e.yaw=heading(e,foe);return}
  // Lanterns make wolves and bears keep a slightly wider margin unless pushed close.
  const lampWary=foe&&foe.tool==='lantern'&&duskOrDark(now)&&!e.target&&(e.kind==='wolf'||e.kind==='bear')

@@ -48,7 +48,8 @@ export function makeParty(g,{send,note,held,place}){
   const list=g.clean?[]:mates(g);for(const o of list)watch(o)
   const html=list.map(o=>{const [say,cls]=doing(o),n=max(0,min(100,Math.round(o.hp)))
    return `<div class="${cls}"><b>${esc(o.name)}</b><span class="track"><i style="width:${n}%"></i></span><small>${say}</small></div>`}).join('')
-  if(html!==was)strip.innerHTML=was=html
+  // What sits above the names is told how much room they take.
+  if(html!==was){strip.innerHTML=was=html;document.body.style.setProperty('--party',strip.offsetHeight+'px')}
  }
  // --- somebody down
  function near(){

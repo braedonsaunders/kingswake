@@ -1,14 +1,25 @@
 import {clanOf,asksFor,nameOf,most} from '../shared/clans.js'
+import {pad,words as said} from './pad.js'
 import './clan.css'
+const words=k=>pad.on?said('Menu'):'<kbd>'+k+'</kbd>'
 
 // The page on which people decide to share. Everything on it is one press.
 export function makeClan(g,{modal,btn,send,note,escaped,began,open}){
  let first=true,key='',leaving=false
  const here=id=>g.players.some(o=>o.id===id),name=id=>escaped(nameOf(g.w,id)||'Somebody')
  const stamp=()=>JSON.stringify([g.w.clans,g.w.roll,g.players.map(o=>o.id),leaving])
+ // An invitation stays in sight until it is answered. It is answered on a page
+ // of its own, and never by a key pressed for something else.
+ const card=document.createElement('div');card.id='clan-ask';card.hidden=true;card.setAttribute('role','status');document.body.append(card)
+ let told=''
+ function invite(){
+  const c=clanOf(g.w,g.p)?null:asksFor(g.w,g.p)[0],text=c?`<b>${name(c.asked.find(o=>o.id===g.p.id).by)} invites you to ${escaped(c.name)}</b><span>Clan members share towns, buildings and vehicles.</span><small>${words('Esc')} · Answer in the menu</small>`:''
+  if(text!==told){card.innerHTML=told=text;card.hidden=!text}
+ }
  // A message sent while somebody was away is only seen if it is said again.
  function hear(){
   if(first){first=false;const c=asksFor(g.w,g.p)[0];if(c)note(nameOf(g.w,c.asked.find(o=>o.id===g.p.id).by)+' invites you to '+c.name+'. Open the menu to answer.')}
+  invite()
   if(open()&&key!==stamp()&&document.activeElement?.id!=='clan-name')page()
  }
  const asks=()=>asksFor(g.w,g.p)

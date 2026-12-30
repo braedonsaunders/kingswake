@@ -1,3 +1,4 @@
+import {lot,turnOf,whose} from './sameEar.js'
 import {caveById,caveNear} from '../shared/caves/index.js'
 import {caveDeep} from '../shared/caves/ground.js'
 import {doorTime} from '../shared/swing.js'
@@ -55,13 +56,20 @@ export class Director{
    d.due=null
   }
  }
- reset(){this.was=null;this.foes=new Map();this.fleet=new Map();this.guards=new Map();this.doors=new Map();this.seen=null;this.hold={};this.town=null;this.prefetchedPort=null}
+ reset(){this.was=null;this.turns={};this.foes=new Map();this.fleet=new Map();this.guards=new Map();this.doors=new Map();this.seen=null;this.hold={};this.town=null;this.prefetchedPort=null}
  // True once every few seconds. Used by everything that happens now and then.
  due(k,now,a,b){
   if(this.at[k]===undefined){this.at[k]=now+between(a*.3,b);return false}
   if(now<this.at[k])return false
   this.at[k]=now+between(a,b)
   return true
+ }
+
+ // The same, for what everybody standing here hears at once: which turn it is,
+ // the first time it is looked at after that turn began.
+ turn(k,time,every){
+  const n=turnOf(k,time,every),old=(this.turns??={})[k];this.turns[k]=n
+  return old!==undefined&&n===old+1?n:null
  }
 
  // ---- Beds and mood ------------------------------------------------------
@@ -131,10 +139,11 @@ export class Director{
    put('squall',storm*.26*open)
    if(ship)put('gale',storm*.4),put('swell',storm*.42)
    if(flash>.065&&now>(this.thunder||0)){
-    const close=storm>.6&&random()<.34
+    // One flash, one clap. It is as far off for the person beside you.
+    const cell=Math.floor(g.w.time/29),of=(k,a,b)=>a+(b-a)*lot('thunder',cell,k),close=storm>.6&&lot('thunder',cell)<.34
     this.thunder=now+6
-    s.emit(close?'thunder-near':'thunder-far',{v:submerged?.4:close?1:between(.6,1),pan:between(-.6,.6),delay:close?between(.15,.7):between(1.4,4)})
-    if(close&&walker&&town)this.folk('storm',{delay:1.8})
+    s.emit(close?'thunder-near':'thunder-far',{v:submerged?.4:close?1:of('v',.6,1),pan:of('pan',-.6,.6),delay:close?of('near',.15,.7):of('far',1.4,4)})
+    if(close&&walker&&town)this.folk('storm',{delay:1.8,turn:cell})
    }
   }
   if(ship)this.helm(g,ship,put,now,{storm,rain,night,town})
@@ -294,7 +303,7 @@ export class Director{
    this.landfall=town.port.id
    crew('topman','land',{delay:.8})
   }
-  if(!this.sighted&&n.active&&random()<.5&&this.due('chatter',now,55,150)){const r=random();crew(r<.45?'bosun':r<.8||steam?'topman':'gunner','idle',{rank:1})}
+  const idle=this.turn('chatter'+q.id,g.w.time,95);if(idle!==null&&!this.sighted&&n.active){const r=lot('chatter',q.id,idle);crew(r<.45?'bosun':r<.8||steam?'topman':'gunner','idle',{rank:1,turn:idle})}
   if(this.due('watchbell',now,150,300))s.emit('bell-ship',{at:part(0,L*.5,2)})
  }
  full(q){return this.best=max(this.best||0,q.hp)}
@@ -313,7 +322,7 @@ export class Director{
    if(d<430&&!old?.hailed){
     this.fleet.get(e.id).hailed=true
     s.emit('horn',{at:e,v:.9});s.emit('quarters',{delay:1.6})
-    s.bark('captain','hail',{id:e.company??id,at,rank:2,delay:3.4,wait:4,r:620})
+    s.bark('captain','hail',{id:e.company??id,at,rank:2,delay:3.4,wait:4,r:620,turn:id})
    }
    if(old&&/Retreat/.test(e.tactic||'')&&!/Retreat/.test(old.tactic||''))s.bark('captain','flee',{id:e.company??id,at,rank:1})
   }
@@ -330,21 +339,21 @@ export class Director{
    this.seen=e.n
    const foe=this.fleet.get(e.id)||foes.find(q=>q.id===e.id)
    if(e.kind==='gun'){
-    if(e.id===own&&!e.i)s.bark('gunner',e.bank==='deck'?'deck':e.bank,{at:deck,rank:2,wait:0})
-    else if(e.id<0&&!e.i&&foe&&away(e,ship)<260)s.bark('captain','fire',{id:foe.company??abs(e.id),at:foe,wait:0})
-   }else if(e.kind==='hit'&&e.by){if(e.by===own&&random()<.4)s.bark('gunner','good',{at:deck,delay:.7})
+    if(e.id===own&&!e.i)s.bark('gunner',e.bank==='deck'?'deck':e.bank,{at:deck,rank:2,wait:0,turn:e.n})
+    else if(e.id<0&&!e.i&&foe&&away(e,ship)<260)s.bark('captain','fire',{id:foe.company??abs(e.id),at:foe,wait:0,turn:e.n})
+   }else if(e.kind==='hit'&&e.by){if(e.by===own&&lot('good',e.n)<.4)s.bark('gunner','good',{at:deck,delay:.7,turn:e.n})
    }else if(e.kind==='hit'){
-    if(e.id===own){if(random()<.6)s.bark('bosun','hit',{at:deck,rank:2,delay:.5});if(random()<.12)s.emit('mast-crack',{v:.6,delay:.2,at:deck})}
+    if(e.id===own){if(lot('hit',e.n)<.6)s.bark('bosun','hit',{at:deck,rank:2,delay:.5,turn:e.n});if(lot('mast',e.n)<.12)s.emit('mast-crack',{v:.6,delay:.2,at:deck})}
     else if(e.id<0&&foe){
-     if(random()<.55)s.bark('gunner','good',{at:deck,delay:.7})
-     else if(away(foe,ship)<200)s.bark('captain','hurt',{id:foe.company??abs(e.id),at:foe,delay:.4})
+     if(lot('good',e.n)<.55)s.bark('gunner','good',{at:deck,delay:.7,turn:e.n})
+     else if(away(foe,ship)<200)s.bark('captain','hurt',{id:foe.company??abs(e.id),at:foe,delay:.4,turn:e.n})
     }
-   }else if(e.kind==='splash'&&e.id===own&&random()<.3)s.bark('gunner','miss',{at:deck,delay:.8})
+   }else if(e.kind==='splash'&&e.id===own&&lot('miss',e.n)<.3)s.bark('gunner','miss',{at:deck,delay:.8,turn:e.n})
    else if((e.kind==='sink'||e.kind==='prize')&&e.id<0){
     this.sunk=now
     s.emit('mast-crack',{at:{x:e.x,z:e.z,y:5}});s.emit('cheer',{delay:1.2,at:deck})
-    s.bark(e.kind==='prize'?'bosun':'topman',e.kind==='prize'?'won':'sunk',{at:deck,rank:3,delay:.9})
-    if(random()<.6)s.bark('captain','sunk',{id:e.company??abs(e.id),at:{x:e.x,z:e.z,y:4},delay:.3})
+    s.bark(e.kind==='prize'?'bosun':'topman',e.kind==='prize'?'won':'sunk',{at:deck,rank:3,delay:.9,turn:e.n})
+    if(lot('sunk',e.n)<.6)s.bark('captain','sunk',{turn:e.n,id:e.company??abs(e.id),at:{x:e.x,z:e.z,y:4},delay:.3})
     if(!foes.some(q=>q.id!==e.id))s.score.sting('st-victory',.85)
    }
   }
@@ -368,6 +377,13 @@ export class Director{
   const s=this.sound,own=g.p.id,foes=(province?.enemies||[]).filter(e=>!e.calm&&away(e,p)<70)
   let near=1e9,hunted=false
   if(foes.length&&!this.banditPrefetched){this.banditPrefetched=true;s.prefetchNearby?.({speakers:['bandit-1','bandit-2','bandit-3','bandit-4']})}
+  // One of a camp says something now and then, as long as none of them is after
+  // anybody. The clock says which of them.
+  const idlers=new Map()
+  for(const e of foes)if(e.group&&!idlers.has(e.group)){
+   const all=(province.enemies||[]).filter(q=>q.group===e.group&&q.hp>0),turn=this.turn('camp'+e.group,g.w.time,27)
+   idlers.set(e.group,turn===null||all.some(q=>q.target)?null:{turn,who:whose(all,q=>q.id,turn)})
+  }
   for(const e of foes){
    const d=away(e,p),at=e,id=number(e.id),kind='bandit'
    const old=this.foes.get(e.id),now_={target:e.target,hp:e.hp,wind:e.wind,waits:e.waits,x:e.x,z:e.z}
@@ -394,10 +410,11 @@ export class Director{
     if(e.hp<old.hp&&e.hp<34&&foes.filter(q=>q.hp>0).length<3)s.bark(kind,'deckflee',{id,at,delay:.5,chance:.8})
     continue
    }
-   if(e.target===own&&old.target!==own)s.bark(kind,'spot',{id,at,rank:2,wait:.8})
-   else if(e.wind&&!old.wind&&e.target===own)s.bark(kind,'attack',{id,at,chance:.5,wait:0})
-   else if(!e.target&&d<24&&!hunted&&this.due('camp',now,14,40))s.bark(kind,'idle',{id,at,r:30})
-   if(e.hp<old.hp&&foes.length>1&&e.hp<34&&!foes.some(q=>q!==e&&q.hp>0&&away(q,p)<24))s.bark(kind,'flee',{id,at,delay:.8,chance:.6})
+   // They shout at whoever they are after, and everybody there hears it.
+   if(e.target&&old.target!==e.target)s.bark(kind,'spot',{id,at,rank:e.target===own?2:1,wait:.8,turn:'at'+e.target})
+   else if(e.wind&&!old.wind&&e.target)s.bark(kind,'attack',{id,at,chance:.5,wait:0,turn:Math.round(e.wind*10)})
+   else if(d<30&&idlers.get(e.group)?.who===e)s.bark(kind,'idle',{id,at,r:30,turn:idlers.get(e.group).turn})
+   if(e.hp<old.hp&&foes.length>1&&e.hp<34&&!foes.some(q=>q!==e&&q.hp>0&&away(q,p)<24))s.bark(kind,'flee',{id,at,delay:.8,chance:.6,turn:'flee'+e.id})
   }
   for(const id of this.foes.keys())if(!foes.some(e=>e.id===id))this.foes.delete(id)
   if(near<44||armed(g.p))s.warm('fight')
@@ -541,7 +558,8 @@ export class Director{
   if(!p||!town)return false
   // Code that draws the crowd may name real people in game.folk = [{x,y,z}].
   const crowd=s.game?.folk?.length?s.game.folk:this.crowd(town)
-  const q=crowd.map(q=>({q,d:away(q,p)})).filter(e=>e.d<17).sort((a,b)=>a.d-b.d)[Math.floor(random()*2)]
+  const by=crowd.map(q=>({q,d:away(q,p)})).filter(e=>e.d<17)
+  const q=o.turn===undefined?by.sort((a,b)=>a.d-b.d)[Math.floor(random()*2)]:whose(by.filter(e=>e.d<14),e=>e.q.who?.key??e.q.voice??0,o.turn)
   return !!q&&s.bark('folk',event,{id:q.q.voice??Math.round(q.q.x*3+q.q.z*7),at:{x:q.q.x,y:(q.q.y||0)+1.5,z:q.q.z},...o})
  }
  crowd(town){
@@ -589,13 +607,14 @@ export class Director{
    const drawn=armed(q)&&!q.gear?.sheathed
    if(drawn&&!this.drawn&&this.folk('drawn',{rank:2,wait:.5}))this.drawn=true
    else if(!drawn&&this.drawn){this.drawn=false;this.folk('relief')}
-   if(!drawn&&this.due('street',now,16,46)){
+   const street=this.turn('street'+town.port.id,g.w.time,31)
+   if(!drawn&&street!==null){
     const talk=['greet','greet','talk']
     if(rain>.3)talk.push('rain','rain')
     if(night>.6)talk.push('night','night')
     if(g.w.time%2400<260||g.w.time%2400>2300)talk.push('morning','morning')
     if(p.y<3.2)talk.push('boat')
-    this.folk(talk[Math.floor(random()*talk.length)])
+    this.folk(talk[Math.floor(lot('talk',town.port.id,street)*talk.length)],{turn:street})
    }
   }
   if(town?.port.id!==this.port){

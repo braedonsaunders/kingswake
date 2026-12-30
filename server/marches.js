@@ -2,7 +2,7 @@ import {caveById,caveMouthSpot} from '../shared/caves/index.js'
 import {leaveLoot,tickLoot} from './loot.js'
 import {tickField} from './field.js'
 import {bolt,initHunt,leaveHunt,survey,tickHunt} from './hunt.js'
-import {pay,reward} from './goods.js'
+import {give as credit,pay,reward} from './goods.js'
 import {initJustice,leaveJustice,prepareJustice,finishJustice,brandish,justiceEvent,bystanders} from './justice.js'
 import {newItem} from '../shared/kit.js'
 import {isGun,gunUpgradeInfo} from '../shared/arms.js'
@@ -24,6 +24,7 @@ import {stepOf} from '../shared/rooms.js'
 import {holdAt,buildsOf,lodging} from '../shared/holds.js'
 import {doorway} from '../shared/foundation.js'
 import {onJobClearKill} from './jobs.js'
+import {beside,hitBy,wounded} from './together.js'
 import {siteAt} from '../shared/sites.js'
 import {furniture} from '../shared/workshop.js'
 
@@ -60,12 +61,12 @@ export function initMarches(world){
   },
   strike(e,q,n){
    if(e.contact||e.hp<=0||e.yield)return
-   e.hp-=n;e.flash=w.time+.18
+   e.hp-=n;e.flash=w.time+.18;if(!q.ally)wounded(e,q.id)
    // Some of them know when they have had enough.
    if(e.boss&&e.hp<=0){e.hp=1;e.yield=true}
    if(e.hp<=0){
     leaveLoot(world,e)
-    if(!q.ally)q.skills.fighting++
+    if(!q.ally)for(const id of new Set([q.id,...hitBy(e)])){const o=world.active.get(id);if(o)o.skills.fighting++}
     onJobClearKill(world,q,e)
    }
   },
@@ -83,7 +84,10 @@ export function initMarches(world){
     p.stores??={};p.stores[trophy]=(p.stores[trophy]||0)+1
     world.msg('Trophy taken  ·  '+furniture[trophy].name+' placed in your stores','treasure',p.id)
    }
-   for(const q of world.active.values())if(q===p||q.travel&&distance(q.travel,c)<60)world.emit({type:'spoils',only:q.id,camp:c.id,haul:q===p?haul:undefined,marks:q===p?marks:0})
+   // Whoever stood beside them is paid the same crowns. There is one of the rest.
+   const with_=c.x===undefined?beside(world,p):beside(world,p,60,c)
+   for(const o of with_)credit(o,{gold:marks})
+   for(const q of world.active.values())if(q===p||with_.includes(q)||q.travel&&distance(q.travel,c)<60)world.emit({type:'spoils',only:q.id,camp:c.id,haul:q===p?haul:undefined,marks:q===p||with_.includes(q)?marks:0,...(q!==p&&{by:p.name})})
   },
   fallen:q=>goDown(world,world.active.get(q.id)),
   rescue:q=>carry(world,world.active.get(q.id))

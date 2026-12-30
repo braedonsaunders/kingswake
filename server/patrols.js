@@ -91,13 +91,13 @@ export function pirateShot(world,b){
  if(!v||range(v,b)>v.B*.6)return false
  return damageBoat(world,null,{s:v,x:b.x,z:b.z,pirate:true},b.dmg)
 }
-export function huntPrize(world,e,s){
+export function huntPrize(world,e,s,divide=n=>prize(world,s,n)){
  const {w}=world,state=w.fleet.hunts[e.hunt],r=huntById.get(e.hunt)
  state.lost[e.post]=true;state.due??=w.time+day*3
  if(!s||s.id<0||e.post)return
  const p=world.active.get(s.id)
  if(!p)return
- prize(world,s,r.bounty)
+ divide(r.bounty)
  reward(world,p,{[e.hunt==='gold'?'ore':e.hunt==='night'?'cloth':'tools']:3+Math.floor(w.time/day)%4})
  if(flagship(e)&&!s.owned.includes('warden')){
   s.owned.push('warden')

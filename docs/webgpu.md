@@ -76,9 +76,9 @@ In this order. Found in a two-player playtest on 29 December.
 3. ~~**Crowns** go in and out of a shared store, like any other goods.~~ Done.
 4. ~~**Helm, sail and crew badges** come from the ship's real state.~~ Done. When the one with the helm is ashore, the others are offered it. The sail setting only differed for the quarter second after a key press.
 5. Done. ~~**Carriage passengers** see the speed and "Get off", and can take the reins when the driver leaves. The camera stays out of signs.~~
-6. **Text that overlaps** in a fight and when somebody is down, and a clan invitation that is seen when it arrives. It must not be possible to accept one by accident, since a clan shares property.
-7. **Credit shared** for discoveries, animals and pirates. A wounded deer runs.
-8. **The same moment for both:** shouts, thunder, and where people in a group stand.
+6. ~~**Text that overlaps** in a fight and when somebody is down, and a clan invitation that is seen when it arrives.~~ Done. The invitation stays in sight and is answered only in the menu, never by a key.
+7. ~~**Credit shared** for discoveries, animals and pirates. A wounded deer runs.~~ Done, in `server/together.js`. The deer always ran from one hunter, and stood still between two.
+8. ~~**The same moment for both:** shouts and thunder.~~ Done, in `src/sameEar.js`. People in a group already stood in the same places: one was hidden behind another.
 
 ### Roads and small places
 - A reason to ride a road twice, such as carrying flour.

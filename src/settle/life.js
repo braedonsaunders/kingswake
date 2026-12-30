@@ -11,6 +11,7 @@ import {weatherAt} from '../../shared/skies.js'
 import {makeFolk} from '../folk.js'
 import {given} from '../throng.js'
 import {mannerOf} from '../greetings.js'
+import {turnOf} from '../sameEar.js'
 import {herd} from '../wayside.js'
 import {dimmed} from '../wayKit.js'
 import {makeDog} from '../dog.js'
@@ -132,7 +133,7 @@ export function* makeSettleLife(kit,boats=[]){
  })
 
  let lastServerShot=-1
- let nextGreetSound=0,nextChatBark=6,nextWorkSound=4,nextBirdSound=9,nextBeastSound=15
+ let nextGreetSound=0,chatTurn=null,chatting=0,nextWorkSound=4,nextBirdSound=9,nextBeastSound=15
 
  function triggerAlarm(t,fx,fz,g){
   let best=null,bd=48
@@ -163,6 +164,8 @@ export function* makeSettleLife(kit,boats=[]){
    const weather=weatherAt(time,s.x,s.z)
    const wet=(weather.rain||0)>.45||(weather.storm||0)>.55
    dim(env)
+   // Who hears a chat does not decide when it is said.
+   const turn=turnOf(s.id+'chat',time,24);if(turn!==chatTurn){chatting=chatTurn===null?0:t+2;chatTurn=turn}
    for(const boat of boats)boat.bob?.(t)
 
    const shot=g.w?.province?.sites?.state?.[s.id+'.shot']??-Infinity
@@ -190,10 +193,10 @@ export function* makeSettleLife(kit,boats=[]){
     const ta=at.a||0,pose=moving?undefined:at.pose,tool=at.tool
     const speed=moving?panic?1.4:.74:0
 
-    if(chat&&first&&eye&&t>nextChatBark&&g.mode!=='dialog'&&hypot(tx-eye.x,tz-eye.z)<11){
-     nextChatBark=t+18
+    if(chat&&first&&eye&&t<chatting&&g.mode!=='dialog'&&hypot(tx-eye.x,tz-eye.z)<11){
+     chatting=0
      const wp=kit.toWorld(tx,tz)
-     g.sound?.bark('folk','talk',{id:q.voice,at:{x:wp.x,y:s.y+(at.y??ground(tx,tz))+1.5,z:wp.z},rank:1,chance:.55,rest:20})
+     g.sound?.bark('folk','talk',{id:q.voice,at:{x:wp.x,y:s.y+(at.y??ground(tx,tz))+1.5,z:wp.z},rank:1,chance:.55,rest:20,turn:chatTurn})
     }
 
     const ty=at.elevated?(at.y??ground(tx,tz)):ground(tx,tz)

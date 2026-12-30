@@ -1,3 +1,4 @@
+import {beside} from './together.js'
 import {absent} from '../shared/citizens.js'
 import {give as credit,pay as debit,reward as award} from './goods.js'
 import {placeAt,ranks} from '../shared/places.js'
@@ -27,6 +28,9 @@ export function initPlaces(world){
  v.sites??={found:{},open:{},state:{}}
  for(const k of ['found','open','state'])v.sites[k]??={}
 }
+// There is one of a thing, and one of them has it. What it says, everybody who
+// was standing there has read.
+const share=(world,p,{flag,heard,maps})=>{if(flag||heard||maps)for(const o of beside(world,p,45)){reward(world,o,{flag,heard,maps});tell(world,o)}}
 export const joinPlaces=p=>{for(const k of loreKeys)p[k]??=[]}
 // Only the owner reads these, and only when a line has been added.
 export const tell=(world,p)=>world.emit({type:'lore',only:p.id,lore:lore(p)})
@@ -98,11 +102,13 @@ export function tickPlaces(world){
   const site=siteAt(q.x,q.z,p.travel?0:70,!p.travel)
   tickCurios(world,p);tickAdmirer(world,p)
   if(site?.way){if(p.travel&&!p.flight&&!p.ways.includes(site.id)&&Math.hypot(site.x-q.x,site.z-q.z)<site.r+4){p.ways.push(site.id);tell(world,p);world.emit({type:'way',only:p.id,id:site.id})}continue}
-  if(site?.small){if(p.travel&&!p.flight&&Math.hypot(site.x-q.x,site.z-q.z)<13)foundOdd(world,p,site,tell);continue}
+  if(site?.small){if(p.travel&&!p.flight&&Math.hypot(site.x-q.x,site.z-q.z)<13&&!p.odd.includes(site.id))for(const o of [p,...beside(world,p,45)])if(o.travel&&!o.flight)foundOdd(world,o,site,tell);continue}
   if(site&&!p.flight&&!p.sights.includes(site.id)&&!site.secret){
-   p.sights.push(site.id)
-   tell(world,p)
-   world.emit({type:'sight',only:p.id,id:site.id,n:p.sights.length})
+   for(const o of [p,...beside(world,p,45)])if(!o.sights.includes(site.id)&&!o.flight){
+    o.sights.push(site.id)
+    tell(world,o)
+    world.emit({type:'sight',only:o.id,id:site.id,n:o.sights.length})
+   }
   }
  }
 }
@@ -211,7 +217,7 @@ export function siteAction(world,p,a){
     if(site.id==='mine')(book.motion??={})['mine.heart']={from:0,at:Date.now(),ms:2600}
     book.open[site.id+'.'+done.gate]=p.name
     world.msg(done.text,'success')
-    reward(world,p,done);tell(world,p)
+    reward(world,p,done);tell(world,p);share(world,p,done)
     say({sound:'success',opened:done.gate})
    }
   }
@@ -233,7 +239,7 @@ export function siteAction(world,p,a){
  if(mark.once){
   if(book.found[key])return fail(mark.empty||'Nothing left here but the story')
   book.found[key]=p.name
-  reward(world,p,mark);tell(world,p)
+  reward(world,p,mark);tell(world,p);share(world,p,mark)
   if(mark.opens)book.open[site.id+'.'+mark.opens]=p.name
   world.msg(p.name+' found '+(mark.prize||site.name),'success')
   return say({sound:'success',found:true})
@@ -262,8 +268,10 @@ export function spotBeast(world,p,a){
   found=true;break
  }
  if(!found)return
- p.beasts.push(h.kind)
- if(p.ship)credit(p,{gold:3})
- tell(world,p)
- world.emit({type:'creature',only:p.id,kind:h.kind,n:p.beasts.length})
+ for(const o of [p,...beside(world,p)])if(!o.beasts.includes(h.kind)){
+  o.beasts.push(h.kind)
+  if(o.ship)credit(o,{gold:3})
+  tell(world,o)
+  world.emit({type:'creature',only:o.id,kind:h.kind,n:o.beasts.length})
+ }
 }

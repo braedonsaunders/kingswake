@@ -480,7 +480,7 @@ function combatHUD(game,scene) {
     const near=w.enemies.concat(threats(w),Object.values(w.tracks||{}).filter(e=>!e.target&&e.hp>0&&e.hp<quarry[e.kind].hp)).filter(e=>distance(e,p)<(e.danger?45:18)&&e.hp>0&&!e.calm)
     wounded(scene,w,p,near)
     const bell=activeBell(game)
-    const inHand=!game.swim&&!game.walker?.ride&&!game.walker?.rung&&!game.walker?.row&&!game.balloons?.riding&&!game.scope?.on
+    const inHand=!p.down&&!game.swim&&!game.walker?.ride&&!game.walker?.rung&&!game.walker?.row&&!game.balloons?.riding&&!game.scope?.on
     const shown=game.mode==='play'&&(bell||tally.length||p.stamina<100||near.length||inHand&&(isGun(p.tool)||isThrown(p.tool)||p.tool==='bow')||hit<.73||incoming)
     canvas.hidden=!shown
     // The sights are the mark then, and the dot would only lie on top of them.
@@ -584,7 +584,7 @@ function combatHUD(game,scene) {
       // Leave clear air around the floating hit result.
       for(const box of boxes)if(Math.abs(box.x-cx)<98&&Math.abs(box.y-cy+79)<37)box.conflict=true
     }
-    if(p.stamina<100||near.length&&(melee(p.tool)||p.tool==='bow')){
+    if(!p.down&&(p.stamina<100||near.length&&(melee(p.tool)||p.tool==='bow'))){
       const y=Math.round(cy*1.53),width=122
       const stamina=p.stamina??100
       ctx.fillStyle='#080b0bb0';ctx.fillRect(cx-width/2-2,y-2,width+4,8)
@@ -616,7 +616,7 @@ function combatHUD(game,scene) {
     }
     if(inHand&&p.tool==='bow'){
       const k=p.arrowKind||'plain'
-      if(!game.quick?.active&&(!charge||k!=='plain'))text(arrowName(k)+' arrows  '+(k==='plain'?'∞':p.goods[k]),cx,cy+98,ivory)
+      if(!p.down&&!game.quick?.active&&(!charge||k!=='plain'))text(arrowName(k)+' arrows  '+(k==='plain'?'∞':p.goods[k]),cx,cy+98,ivory)
       const settled=charge>=1
       const radius=8+9*(1-charge)
       for(let i=0;i<4;i++){

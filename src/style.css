@@ -256,7 +256,7 @@ body.titled #notices{top:36%}
 #wounds{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:3;background:radial-gradient(ellipse 74% 70% at 50% 50%,transparent 46%,#6d0a0670 78%,#3b0403d9 108%)}
 #beaten{position:fixed;inset:0;z-index:60;display:grid;place-items:center;text-align:center;pointer-events:none;background:rgb(5 4 4/calc(var(--k,0)*1))}
 #exchange,.recap{white-space:pre-line;font:500 16px/1.45 var(--small);color:#ffe6ba}
-#exchange:not(:empty){left:2vw;bottom:30%;padding:5px 10px;background:#160f09be;border-left:2px solid #c5764a}
+#exchange:not(:empty){left:2vw;bottom:max(30%,calc(222px + var(--party,0px)));padding:5px 10px;background:#160f09be;border-left:2px solid #c5764a}
 .recap{margin-top:20px;font-size:20px}
 #beaten[hidden]{display:none}
 #beaten h2{font:500 46px/1.1 var(--title);color:#ecdcb8;letter-spacing:.04em;margin:0 0 14px}
@@ -297,7 +297,7 @@ body:has(#navy:not([hidden])) #subtitle{bottom:max(27%,205px)}
 body:has(#navy .nv-overlay) #subtitle{top:auto;bottom:5px;font-size:15px;max-width:90vw;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 
 /* What there is to hear, written down. */
-#heard{margin-bottom:calc(var(--ills,0)*28px);position:fixed;left:42px;bottom:112px;z-index:5;pointer-events:none;display:flex;flex-direction:column;gap:3px;align-items:flex-start;font:italic 500 15px/1.35 Lora,Georgia,serif;color:#e9e2cd;text-shadow:0 1px 2px #000,0 0 10px #000a}
+#heard{margin-bottom:calc(var(--ills,0)*28px);position:fixed;left:42px;bottom:max(112px,calc(7.6% + 60px));z-index:5;pointer-events:none;display:flex;flex-direction:column;gap:3px;align-items:flex-start;font:italic 500 15px/1.35 Lora,Georgia,serif;color:#e9e2cd;text-shadow:0 1px 2px #000,0 0 10px #000a}
 #heard div{opacity:0;transform:translateX(-6px);transition:opacity .4s,transform .4s;padding:1px 9px 2px;background:linear-gradient(90deg,#07101299,#07101244 70%,transparent)}
 #heard div.on{opacity:.92;transform:none}
 body:has(#navy:not([hidden])) #heard{bottom:max(17%,150px)}

@@ -113,7 +113,7 @@ export function makeAnnouncer(g){
     g.sound?.play('chest',1);return
    }
    say(c.prize,'Taken back from '+c.name+'. '+c.effect+'.',{big:true,kind:'The road is clear',time:7.5,
-    note:Object.entries({...c.reward,gold:(c.reward.gold||0)+(m.marks||0)}).filter(e=>e[1]).map(([k,n])=>'+'+n+' '+(goods[k]||'crowns').toLowerCase()).join(' · ')})
+    note:Object.entries(m.by?{gold:m.marks||0}:{...c.reward,gold:(c.reward.gold||0)+(m.marks||0)}).filter(e=>e[1]).map(([k,n])=>'+'+n+' '+(goods[k]||'crowns').toLowerCase()).join(' · ')})
    g.sound?.play('chest',1);g.sound?.play('treasure',.8)
   }
   if(m.type==='rumour'){

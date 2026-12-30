@@ -9,3 +9,8 @@
 #clan-form label{grid-column:1/3;font-size:.85em;opacity:.75}
 #clan-form input{min-width:0}
 #clan-form button{margin:0;width:auto}
+#clan-ask{position:fixed;right:2.3%;top:104px;z-index:6;width:max-content;max-width:min(300px,30vw);display:grid;gap:3px;padding:10px 14px;pointer-events:none;background:linear-gradient(105deg,#06161cd9,#06161cf0);border-right:2px solid #a9ecd9;color:#f4efe0;font:500 15px/1.3 var(--small);text-shadow:0 1px 3px #020708}
+#clan-ask[hidden],.clean-view #clan-ask,body.veiled #clan-ask,body.fallen #clan-ask,body:has(#dialog:not([hidden])) #clan-ask,body:has(#navy .nv-overlay) #clan-ask{display:none}
+#clan-ask b{font:600 17px/1.2 var(--title);color:#a9ecd9;letter-spacing:.02em}
+#clan-ask small{font-size:14px;color:#f1d9a0}
+#clan-ask kbd{border:1px solid #f1d9a088;border-radius:3px;padding:0 5px;font:600 13px var(--small)}

@@ -27,6 +27,7 @@ import {abandon,seaShot,tickWrecks,trafficNear,damageBoat} from './marine.js'
 import {unsold,osricLine} from '../shared/firstLight.js'
 import {release,takeStation,stations,pace} from './stations.js'
 import {holdLimit,shipLoad,fits,burden} from '../shared/goods.js'
+import {hitBy,wounded} from './together.js'
 import {give as credit,pay as debit,reward as award,exchange,captain,prize as splitPrize} from './goods.js'
 import {emptyGoods} from './goods.js'
 import {crowns} from '../shared/purse.js'
@@ -721,14 +722,18 @@ export function defeat(w,e,killer,prize=false,sailed=false,lost=0){
   }
   return
  }
- if(e.hunt)huntPrize(w,e,killer)
+ // Every ship that hit her and is still about has a share of what she was worth.
+ const others=killer?.id>0?hitBy(e).map(id=>id!==killer.id&&w.active.get(id)?.ship).filter(s=>s?.id>0&&s!==killer&&s.active&&s.hp>0&&range(s,e)<600):[]
+ const divide=n=>{const part=Math.floor(n/(others.length+1));for(const s of others)splitPrize(w,s,part);splitPrize(w,killer,n-part*others.length);return part}
+ if(e.hunt)huntPrize(w,e,killer,divide)
  if(e.haven)taken(w,e,killer)
  if(e.fat)spill(w,e,killer,prize)
  if(!prize)f.wrecks.push({x:e.x,z:e.z,id:e.id,until:w.w.time+210,pay,shot:special[Math.abs(e.id)%special.length]})
  if(killer?.id>0){
   killer.victories++;killer.prizes+=Number(prize)
   const reward=prize?pay*2+8:6
-  splitPrize(w,killer,reward+(prize?3:0))
+  const part=divide(reward+(prize?3:0))
+  for(const s of others){s.victories++;msg(w,s,e.name+(prize?' taken':' sunk')+' with '+(w.active.get(killer.id)?.name||killer.name)+'  ·  +'+crowns(part),'success')}
   let trophy=''
   if(prize){
    const before=killer.crew
@@ -749,7 +754,7 @@ export function defeat(w,e,killer,prize=false,sailed=false,lost=0){
    const fate=sailed?'  ·  sailed off as your ship':prizeHull(w,w.active.get(killer.id),e)||'  ·  '+e.name+' stripped and scuttled'
    trophy+='  ·  '+handsNote+fate
   }
-  msg(w,killer,(prize?'Prize taken':'Ship sunk  ·  Close to salvage')+'  ·  +'+crowns(reward)+trophy,'success')
+  msg(w,killer,(prize?'Prize taken':'Ship sunk  ·  Close to salvage')+'  ·  +'+crowns(others.length?part:reward)+trophy,'success')
  }
 }
 // Who did what to her, for the reckoning afterwards. A quarter of an hour of
@@ -785,7 +790,7 @@ function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
  // Part of a hull hit can be recovered by bailing. No extra damage
  // for sailing alone and no unattended ship sinks from a leak.
  if(v.id>0)v.flood=Math.min(16,(v.flood||0)+n*.32)
- if(attacker)v.last=attacker.id
+ if(attacker){v.last=attacker.id;if(v.id<0)wounded(v,attacker.id)}
  const rig=v.fit.cloth==='silk'?1.5:v.fit.cloth==='hemp'?.5:1
  if(kind==='chain')v.rig=Math.max(0,v.rig-(line?5:33)*rig*brace)
  if(!closed&&(kind==='bolt'||kind==='grape'))v.crew=Math.max(1,v.crew-(kind==='grape'?Math.ceil((line?1:3)*brace):1))

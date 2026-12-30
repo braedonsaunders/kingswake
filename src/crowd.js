@@ -29,24 +29,23 @@ export function makeCrowd(g){
   return list
  }
  // A conversation in the street, line by line, as each of them raises a hand.
- let talk=null;const told=new Set(),turns=new Map(),aired={}
+ // Which one, and how far they have got with it, is a matter of whose turn it is
+ // and nothing else, so that two people walking past hear the same words.
+ const turns=new Map(),round=10
  // Every other time it is about somebody who lives here.
  function topic(turn){
-  const town=ports.reduce((b,o)=>hypot(o.x-g.walker.x,o.z-g.walker.z)<hypot(b.x-g.walker.x,b.z-g.walker.z)?o:b),own=local[town.id],n=aired[town.id]=(aired[town.id]??turn%2)+1
-  if(own&&n%2&&hypot(town.x-g.walker.x,town.z-g.walker.z)<700){const i=(turn+(n>>1))%own.length;return {list:town.id+i,lines:own[i]}}
+  const town=ports.reduce((b,o)=>hypot(o.x-g.walker.x,o.z-g.walker.z)<hypot(b.x-g.walker.x,b.z-g.walker.z)?o:b),own=local[town.id],n=turn
+  if(own&&n%2&&hypot(town.x-g.walker.x,town.z-g.walker.z)<700){const i=(n>>1)%own.length;return {list:town.id+i,lines:own[i]}}
   const i=turn%gossip.length;return {list:i,lines:gossip[i]}
  }
  function overhear(){
-  if(talk&&!(g.clock-talk.at<9))talk=null
   for(const b of g.folk){
    const c=b.who.chat;if(!c){turns.delete(b.who);continue}
    const fresh=turns.has(b.who)&&turns.get(b.who)!==c.n;turns.set(b.who,c.n)
    if(!fresh||!c.mine||hypot(b.x-g.walker.x,b.z-g.walker.z)>12)continue
-   if(!talk&&c.turn!=null&&!told.has(c.turn)&&c.n%2===0&&g.clock>(g.nextGossip||0)){told.add(c.turn);talk={turn:c.turn,line:0,...topic(c.turn)}}
-   if(!talk||talk.turn!==c.turn)continue
-   const n=talk.line++,{lines}=talk;talk.at=g.clock
+   if(c.turn==null)continue
+   const n=c.n%round,talk=topic(Math.abs(c.turn)+Math.floor(c.n/round)),{lines}=talk
    if(n<lines.length)g.sound.bark(parts[n%2][b.who.women?1:0],'g'+talk.list+'.'+n,{at:{x:b.x,y:b.y+1.5,z:b.z},rank:2,r:22,wait:.5,rest:1})
-   else{talk=null;g.nextGossip=g.clock+20}
   }
  }
  return {
