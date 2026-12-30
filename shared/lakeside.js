@@ -1,3 +1,5 @@
+import {poolAt} from './mineWater.js'
+import {reserveAt} from './reserves.js'
 import {hulls} from './navy.js'
 import {vergeBlocked} from './roadVerge.js'
 import {bridgeTime,bridgeClock} from './bridgePlan.js'
@@ -126,8 +128,10 @@ export function retainedGround(base,boxes){
 export function realmLand(base,history=[],boxes){
  const chart=retainedGround(base,boxes)
  const map=new Map(),flooded=new Map(),local=new Map(),bands=new Map()
+ const numbers=new WeakMap()
  let version=0
  function apply(e){
+  numbers.set(e,version)
   const r=e.r+2
   for(let i=Math.floor((e.x-r)/16);i<=Math.floor((e.x+r)/16);i++)
    for(let j=Math.floor((e.z-r)/16);j<=Math.floor((e.z+r)/16);j++){
@@ -254,7 +258,7 @@ export function realmLand(base,history=[],boxes){
   for(const id of open)flooded.set(id,wet)
   return wet
  }
- return {...chart,camps:camps.concat(coves),source:chart,apply,density,solid,floor,height:(x,z)=>floor(x,Infinity,z),water,ray,map,get version(){return version}}
+ return {...chart,camps:camps.concat(coves),source:chart,cutId:e=>numbers.get(e),apply,density,solid,floor,height:(x,z)=>floor(x,Infinity,z),water,ray,map,get version(){return version}}
 }
 export function townAt(chart,x,z){
  const port=chart.nearest(x,z)
@@ -264,7 +268,10 @@ export function townAt(chart,x,z){
 export function outpostError(w,chart,b){
  if(!Object.hasOwn(plans,b.kind))return 'Select a plan'
  if(!Number.isFinite(b.x+b.z)||Math.abs(b.x)>49500||Math.abs(b.z)>21500)return 'Beyond the chart'
- const held=holdError(w,chart,b)
+ // A miner can light a gallery or rest on a bench without founding
+ // a settlement. The same reserve and ownership rules still apply.
+ const fitting=Number.isFinite(b.mine)&&['lamp','gardenBench'].includes(b.kind)
+ const held=fitting&&!reserveAt(b.x,b.z)?'':holdError(w,chart,b)
  if(held)return held
  const [sx,sz]=size(b)
  if(isPen(b)&&chart.country)for(let i=-6;i<=6;i+=2)for(let j=-6;j<=6;j+=2)
@@ -292,7 +299,13 @@ export function outpostError(w,chart,b){
   if(w.builds.some(q=>{if(!q.jetty)return false;const e=jettyBox(q);return e.x0-6<o.x1&&e.x1+6>o.x0&&e.z0-6<o.z1&&e.z1+6>o.z0}))return 'Two landings side by side would be in each other’s way'
  }
  for(const q of w.builds)if(q.jetty){const o=jettyBox(q);if(b.x+sx/2>o.x0&&b.x-sx/2<o.x1&&b.z+sz/2>o.z0&&b.z-sz/2<o.z1)return q.kind==='wharf'?'The barge needs that water':'The ship needs that water'}
- if(!b.trestle&&!b.on&&!plans[b.kind].span){
+ const mine=Number.isFinite(b.mine)
+ if(mine){
+  if(isPier(b.kind)||b.kind==='camp'||b.kind==='slipway'||b.kind==='airSlip')return 'Choose a site on the surface'
+  const pool=poolAt(chart,w.mine,b.x,site.y+.15,b.z)
+  if(pool&&pool.level>site.y+.05)return 'Pump out the water first'
+ }
+ if(!mine&&!b.trestle&&!b.on&&!plans[b.kind].span){
   if(pieces[b.kind]){
    const reason=pieceError(chart,b)
    if(reason)return reason+' · Press T for trestles'
@@ -303,6 +316,7 @@ export function outpostError(w,chart,b){
  }
  if(chart.camps?.some(c=>inside(b,c,c.radius||3.7)&&!w.encounters?.[c.id]?.looted))return 'Clear the bandit camp and recover its chest first'
  for(const q of w.builds){
+  if((mine||Number.isFinite(q.mine))&&Math.abs(q.y-site.y)>3.2)continue
   const [u,v]=size(q),dx=Math.abs(q.x-b.x)-(sx+u)/2,dz=Math.abs(q.z-b.z)-(sz+v)/2,gap=gapOf(b,q)
   if(b.on&&q.kind==='deck'||q.on&&b.kind==='deck')continue
   if(dx<-.01&&dz<-.01)return q.kind==='deck'&&b.kind==='deck'?'There is a floor here already':q.kind==='deck'&&!mayStand(b.kind)?'The '+plans[b.kind].name.toLowerCase()+' needs open ground':'Site occupied'
@@ -312,13 +326,13 @@ export function outpostError(w,chart,b){
  }
  // The granite mesh extends past its walking collision. A large slab
  // must be broken first, small stones and brush clear with the plan.
- if(w.felled&&!b.on&&!isPier(b.kind))for(const n of nearbyGrove(chart.source||chart,b.x,b.z,Math.hypot(sx,sz)/2+4)){
+ if(!mine&&w.felled&&!b.on&&!isPier(b.kind))for(const n of nearbyGrove(chart.source||chart,b.x,b.z,Math.hypot(sx,sz)/2+4)){
   if(n.type!=='rock'||n.height<.65||w.felled[n.id]||!inside(b,n,n.s+.12))continue
   // Match woodland.js after digging or filling over the original ground.
   const y=chart.height(n.x,n.z)
   if(y>=-.3&&Math.abs(y-(n.original??n.y))<=1.31&&(!b.trestle||site.y<y+n.height+.25))return 'Break the boulder first or choose another spot.'
  }
- if(Object.values(w.logs).some(q=>inside(b,q,.6)))return 'Split the trunk first'
+ if(!mine&&Object.values(w.logs).some(q=>inside(b,q,.6)))return 'Split the trunk first'
  if(w.builds.length>=room)return 'The lake has '+room.toLocaleString('en')+' buildings, and that is the most it can hold'
  return ''
 }
@@ -382,7 +396,7 @@ export function dryshod(chart,q,dx,dz,dt,w,strict){
 // slid along, then round anything narrow enough to step round, such as a post.
 export function stride(chart,q,dx,dz,dt,w,{leap=false,settle=false}={}){
  const x=q.x,z=q.z,clock=bridgeTime(w)
- rideBridge(q,clock)
+ if(rideBridge(q,clock))return
  rideFloatingSite(q,w?.time??clock?.time)
  // Filter buildings once per step so dryshod and wall-slide probes don't rescan whole towns.
  if(w?.builds?.length>24){
@@ -457,7 +471,13 @@ export function walkable(chart,p,x,z,w,checkGrove=true){
  // A pond, or a river above the lake, has a level of its own.
  // A gallery beneath an intact lake bed has a floor of its own.
  const covered=chart.map.size&&editsAt(chart.map,x,z)&&chart.height(x,z)>y+.62
- const lake=!covered&&y<-.01&&chart.water(x,z),pool=lake||covered?null:chart.still?.(x,z)??null
+ const sump=w?.mine&&poolAt(chart,w.mine,x,y+.25,z)
+ // A roof above zero still leaves a flooded passage. Only a solid
+ // layer between the floor and the waterline keeps the lower cut dry.
+ const lake=!sump&&y<-.01&&chart.water(x,z)&&(!covered||chart.floor(x,0,z)<=y+.01)
+ const pool=sump?sump.level:lake||covered?null:chart.still?.(x,z)??null
+ // Never put a swimmer on the far side of the roof of a drowned gallery.
+ if(sump&&pool>y+1&&chart.ray({x,y:y+.35,z},{x:0,y:1,z:0},Math.min(3,pool-y+.15)))return false
  const level=pool??0,wet=lake||pool!==null&&y<pool-.01,low=(h,top)=>chart.map.size&&(chart.solid(x,h+top,z)||chart.solid(x,h+Math.min(.77,top*.8),z))
  // Where the roof is too low to stand up under, one goes on swimming.
  const swims=wet&&(y<level-(p.swim?p.depth>.08?.75:standAt:afloatAt)||y<level-.59&&low(y,1.64))

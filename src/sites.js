@@ -104,7 +104,7 @@ export function makeSites(scene,chart,g,quality,renderer){
   const lit=[]
   if(start-portScan>500){portScan=start;for(const p of chart.ports||[])if(Math.hypot(p.x-x,p.z-z)<420)prefetchPortText(p.id)}
   for(const s of sites){
-   if(s.gone)continue
+   if(s.gone||s.city)continue
    const dx=approach?Math.abs(s.x-approach.x):Infinity
    if(!s.drift&&(s.land||s.settle)&&Math.min(Math.abs(s.x-x),dx)>(s.settle?Math.max(800,s.view||800):600)&&!live.has(s))continue
    const here=s.drift?.(g.w?.time??0,g.w)||s,far=range(s)

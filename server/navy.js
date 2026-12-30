@@ -1,6 +1,6 @@
 import {stoppedByChain} from '../shared/sluice.js'
 import {nearPost,gateEnds} from '../shared/rovers.js'
-import {callAt} from './seaPosts.js'
+import {callAt,carryPost} from './seaPosts.js'
 import {strikeBattery,train} from './harbourBattery.js'
 import {silent} from '../shared/harbourBattery.js'
 import {holdAt,manages} from '../shared/stores.js'
@@ -49,7 +49,7 @@ import {tickMagpies,minded,keepStation,run,spill,wing} from './magpies.js'
 import {shotAt,struckSteamer} from './steamers.js'
 import {struckRaid} from './raids.js'
 import {open as openChest} from './boarders.js'
-import {hands,aboard,helmsman,give,wheel,signOff,allAboard,mayTake,takeOut} from './mates.js'
+import {hands,aboard,helmsman,give,wheel,signOff,leaveDeck,allAboard,mayTake,takeOut} from './mates.js'
 
 const dt=.1
 export const portOf=(world,id)=>world.atlas.ports.find(p=>p.id===id)||harbour(world.w.province,id)
@@ -79,7 +79,7 @@ export function initNavy(world,chart){
 export function joinNavy(world,p){
  const home=world.atlas.ports[0]
  // A lake that stopped while somebody was aboard a friend's ship.
- if(p.own){p.ship=p.own;delete p.own;delete p.mate;if(!p.travel)p.atYard=true}
+ if(p.own){leaveDeck(world,p);p.ship=p.own;delete p.own;delete p.mate;if(!p.travel)p.atYard=true}
  p.ship??=vessel(p.id,home)
  p.ship.goods??=emptyGoods()
  register(world,p)
@@ -111,7 +111,7 @@ function still(s){
 }
 export function leaveNavy(world,p){
  if(!p.ship)return
- if(p.travel?.deck?.hull)p.travel=null
+ if(p.travel?.deck?.hull||p.travel?.floatPost)p.travel=null
  if(!p.mate)settle(world,p.ship)
  release(p.ship,p.id)
  if(p.mate)signOff(world,p)
@@ -1448,6 +1448,7 @@ function founder(world,now){
 }
 export function tickNavy(world){
  tickWrecks(world)
+ for(const p of world.active.values())if(p.travel?.floatPost)carryPost(world,p)
  const f=world.w.fleet,now=world.w.time
  const going=founder(world,now),players=combatants(world)
  const before=new Map()

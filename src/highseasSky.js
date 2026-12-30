@@ -162,10 +162,13 @@ export function weather(scene,quality,renderer){
   const shadow=shadeAt(u,sunPoint),local=1-.62*shadow*(1-.9*u.aloft.value)
   const band=cloudUniforms.cloudBand.value
   band.y=u.clearDay.value;band.z=1/lerp(1,local,band.y);band.w=u.aloft.value
+  // On a clear day the far air is bright but there is very little
+  // between the eye and a nearby stand of trees.
+  const clearSun=u.clearDay.value*smoothstep(sun.y,.31,.66)
   const direct=u.lightLeak.value=local*(1-.88*ceiling)*(1-.48*rain)*(1-.45*fog)*(1-.8*u.inside.value)
   key.color.setHex(0xabcfff).lerp(tint.setHex(0xfff6df).lerp(winterNoon,cold),twilight).lerp(tint.setHex(0xffb85f),gold)
   key.color.lerp(tint.setHex(0xff8649),dusk*.52)
-  key.intensity=(.91*(1.-twilight)+smoothstep(sun.y,-.04,.36)*(3.68+1.35*gold))*direct
+  key.intensity=(.91*(1.-twilight)+smoothstep(sun.y,-.04,.36)*(3.68+.56*clearSun+1.35*gold))*direct
   u.radiance.value.copy(key.color).multiplyScalar(key.intensity*.55)
   fill.color.setHex(0xa4c6fb).lerp(tint.setHex(0xbedcff),day)
   fill.groundColor.setHex(0x6985ae).lerp(tint.setHex(0x8c9e9c),day)
@@ -176,6 +179,7 @@ export function weather(scene,quality,renderer){
   const rim=u.horizon.value.setRGB(.037,.074,.148)
   rim.lerp(tint.setRGB(.59,.824,1.04),day).lerp(tint.setRGB(1.21,.55,.46),gold*.395).lerp(tint.setRGB(1.02,.4,.21),dusk)
   rim.lerp(tint.setRGB(.46,.411,.296).multiplyScalar(.16+.84*day),ceiling)
+  rim.lerp(tint.setRGB(.97,1.11,1.25),clearSun)
   const top=u.zenith.value.setRGB(.0016,.004,.014)
   top.lerp(tint.setRGB(.021,.142,.354),day).lerp(tint.setRGB(.012,.079,.207),gold).lerp(tint.setRGB(.024,.056,.15),dusk)
   top.lerp(tint.setRGB(.054,.065,.078).multiplyScalar(.16+.84*day),ceiling)
@@ -183,6 +187,7 @@ export function weather(scene,quality,renderer){
   const air=u.air.value.setRGB(.034,.068,.12)
   air.lerp(tint.setRGB(.531,.716,.89),day).lerp(tint.setRGB(.943,.51,.414),gold*.55).lerp(tint.setRGB(.58,.36,.29),dusk*.75)
   air.lerp(tint.setRGB(.258,.25,.218).multiplyScalar(.115+.885*day),ceiling).addScalar(flash*.17)
+  air.lerp(tint.setRGB(.828,.94,1.08),clearSun)
   // Average an exponential layer of mist along the ray down to the
   // lake. Rain still cuts the view short, but mostly near the ground.
   const height=camera.position.y,high=smoothstep(height,60,300)
@@ -190,7 +195,7 @@ export function weather(scene,quality,renderer){
   // depth. Ease it out before it can trace a line across the survey.
   u.clearDay.value*=1-high
   const depth=Math.max(height,1)/275,layer=-Math.expm1(-depth)/depth
-  const surface=.000236+.000099*cloud+.00048*storm+.0021*fog*fog
+  const surface=.000236+.000099*cloud-.000119*clearSun+.00048*storm+.0021*fog*fog
   const sky=.000024+layer*(.000157+.000027*cloud+.00016*storm+.00016*fog)
   air.lerp(tint.setRGB(.36-.218*ceiling,.562-.363*ceiling,.826-.528*ceiling).multiplyScalar(.095+.905*day).addScalar(flash*.17),high)
   scene.fog.color.copy(air)

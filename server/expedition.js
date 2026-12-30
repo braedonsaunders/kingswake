@@ -1,3 +1,6 @@
+import {postAction} from './seaPosts.js'
+import {fitShaft} from '../shared/mineWorks.js'
+import {floodCut,advanceWater,mineTool,poolAt} from '../shared/mineWater.js'
 import {ours} from '../shared/clans.js'
 import {guardDoors} from './doorways.js'
 import {reverse} from '../shared/swing.js'
@@ -11,7 +14,7 @@ import {melee,isThrown} from '../shared/weapons.js'
 import {isGun} from '../shared/arms.js'
 import {welcomeAboard} from './firstLight.js'
 import {unsold,osricLine} from '../shared/firstLight.js'
-import {gangway,canBoard,boardPoint,atWheel} from '../shared/gangway.js'
+import {gangway,canBoard,boardPoint,pierPoint,atWheel} from '../shared/gangway.js'
 import {offset,specs,range} from '../shared/navy.js'
 import {walkTo} from './footsteps.js'
 import {chestSize} from '../shared/goods.js'
@@ -76,6 +79,7 @@ export function ashore(world,p,joining=false){
  expedition(world,p,{op:'land'});return !!p.travel
 }
 export function expedition(world,p,a){
+ if(p.travel?.floatPost)return postAction(world,p,a)
  const chart=world.atlas,s=p.ship
  const notify=text=>world.msg(text,'',p.id)
  const send=(haul=false,rowing=false)=>world.emit({type:'expedition',haul,...(rowing?{rowing}:{}),only:p.id,travel:p.travel,district:p.district,atYard:p.atYard})
@@ -90,9 +94,9 @@ export function expedition(world,p,a){
   if(!g)return
   if(a.op==='returnPier'){
    // Down the plank from anywhere on her deck, or over the water in her boat.
-   const to=g.foot||g.distant
+   const to=pierPoint(g)
    if(!p.travel?.aboard&&!p.travel?.gang||!to)return
-   p.travel={x:to.x,z:to.z,y:to.y,yaw:g.foot?Math.atan2(to.x-g.deck.x,g.deck.z-to.z):to.yaw,pitch:-.05,steps:0}
+   p.travel=to
   }else{
    if(!yard&&!canBoard(g,p.travel,s))return notify('Move closer to the ship.')
    leaveSkiff(p)
@@ -219,7 +223,7 @@ export function expedition(world,p,a){
   if(seat){land.holds.splice(land.holds.indexOf(seat),1);delete land.hearths[b.id];world.emit({type:'hold',op:'gone',id:b.id})}
   land.builds.splice(index,1)
   if(b.joinery)refit(land.builds,[b])
-  for(const n of nearbyGrove(chart.source,b.x,b.z,13)){
+  if(!Number.isFinite(b.mine))for(const n of nearbyGrove(chart.source,b.x,b.z,13)){
    if(land.felled[n.id]!==-1||!inside(b,n,swath(b,n))||land.builds.some(o=>inside(o,n,swath(o,n))))continue
    if(b.regrow?.[n.id]>world.w.time)land.felled[n.id]=b.regrow[n.id]
    else if(b.done)land.felled[n.id]=world.w.time+180
@@ -231,6 +235,12 @@ export function expedition(world,p,a){
   if(typeof a.kind!=='string'||!Object.hasOwn(plans,a.kind)||![a.x,a.z,a.r].every(Number.isFinite)||distance(q,a)>43)return
   const {w,d}=plans[a.kind],fine=w<3.2&&d<3.2&&!Object.hasOwn(pieces,a.kind)?10:2,to=n=>Math.round(n*fine)/fine
   const b={id:world.w.serial+1,kind:a.kind,x:to(a.x),z:to(a.z),r:Math.abs(Math.round(a.r))%4,owner:p.id,paid:{},count:0,done:false}
+  const underground=inDig(chart,q)
+  if(underground){
+   if(distance(q,b)>9||q.swim)return notify('Stand closer on dry rock')
+   b.mine=q.y
+  }
+  const level=underground?land.builds.filter(o=>Math.abs(o.y-q.y)<2):land.builds
   if(chestSize(b))Object.assign(b,{goods:emptyGoods(),lay:[],locked:false,by:p.name})
   if(a.block===true&&b.kind==='deck'){
    b.block=true;if(a.skin==='brick')b.skin='brick';b.rise=Number.isFinite(a.rise)?Math.max(0,Math.min(10,Math.round(a.rise))):0
@@ -239,13 +249,13 @@ export function expedition(world,p,a){
   }
   if(b.kind==='deck'&&a.grid===true)b.grid=true
   if(Number.isInteger(a.step)&&Math.abs(a.step)<=16)b.step=a.step
-  if(!tieFloor(b,land.builds,a.tie)&&b.grid&&(a.tie!=null||b.x%3||b.z%3))return notify('The foundation changed. Aim again.')
+  if(!tieFloor(b,level,a.tie)&&b.grid&&(a.tie!=null||b.x%3||b.z%3))return notify('The foundation changed. Aim again.')
   delete b.grid;delete b.step
-  restOn(b,land.builds,chart)
+  restOn(b,level,chart)
   if(!canBuild(world.w,p,b))return notify('The owner has not shared this town with you. Ask for an invitation to their clan.')
   const error=outpostError(land,chart,b)
   if(error)return notify(error)
-  if([...world.active.values()].some(u=>u.travel&&inside(b,u.travel,.4)))return notify('Leave space for your crew')
+  if([...world.active.values()].some(u=>u.travel&&(!underground||Math.abs(u.travel.y-q.y)<2.6)&&inside(b,u.travel,.4)))return notify('Leave space for your crew')
   const site=footing(b,chart,plans[b.kind])
   if(b.kind==='camp'&&!have(p,site.cost))return notify('Two timber for the fire. Fell a tree first.')
   if(site.cut){
@@ -262,7 +272,7 @@ export function expedition(world,p,a){
   for(const k of ['floor','ledge','flaw','error'])delete b[k]
   if(b.on){delete b.trestle;delete b.rise}
   b.total=Object.values(b.cost).reduce((a,b)=>a+b,0)
-  for(const n of nearbyGrove(chart.source,b.x,b.z,13))if(inside(b,n,swath(b,n))){
+  if(!underground)for(const n of nearbyGrove(chart.source,b.x,b.z,13))if(inside(b,n,swath(b,n))){
    if(land.felled[n.id]&&land.felled[n.id]!==-1)(b.regrow??={})[n.id]=land.felled[n.id]
    land.felled[n.id]=-1
   }
@@ -272,7 +282,7 @@ export function expedition(world,p,a){
   if(b.kind==='camp'){b.paid={...b.cost};pay(p,b.cost);b.count=b.total;b.done=true;return found(world,p,b)}
   // Whoever has the timber in hand lays a floor or sets down a chest there and then.
   // Only what is short of something waits as a plan.
-  if(handmade(b)&&have(materials(world.w,p,b),b.cost)){
+  if((handmade(b)||underground)&&have(materials(world.w,p,b),b.cost)){
    while(!b.done&&world.work(b,p,false,true));
    if(b.done)return world.emit({type:'shoreHit',at:{x:b.x,y:b.y,z:b.z},sound:b.block?'metal':'wood',id:p.id})
   }
@@ -362,6 +372,11 @@ function workShore(world,p,a,notify){
  }
  if(k==='shovel'||k==='drill'||k==='pick'&&!aimGrove(atlas.source,q,v.felled)){
   const stroke=k==='shovel'&&Number.isInteger(a.stroke)&&strokes[a.stroke]?a.stroke:2
+  if(strokes[stroke].fit){
+   if(!inDig(atlas,q))return notify('Stand inside a dug shaft')
+   return notify(fitShaft(atlas,v,q,p.id,cost=>pay(p,cost)))
+  }
+  if(strokes[stroke].water)return notify(mineTool(atlas,v,q,strokes[stroke].water,cost=>pay(p,cost),p.id))
   const fill=k==='shovel'&&a.fill===true,width=k==='shovel'?a.width:undefined
   const level=k==='shovel'&&Number.isFinite(a.level)&&Math.abs(a.level-q.y)<40?Math.round(a.level*100)/100:undefined
   const skill=p.skills.mining
@@ -379,7 +394,8 @@ function workShore(world,p,a,notify){
   }
   const depth=atlas.source.height(hit.x,hit.z)-strokeLow(hit),hard=layerAt(depth)
   const rate=k==='shovel'?.18:(k==='pick'?.12:.08)/miningGrade(skill)
-  world.cool.set(p.id,time+.36+hard*rate)
+  // Earth and clay keep the ordinary spade cadence. Only rock slows it.
+  world.cool.set(p.id,time+.36+(k==='shovel'?Math.max(0,hard-1):hard)*rate)
   const spoil=(p.spoil||0)+spoilFor(stroke,width)
   // Loose rock stays at the face if the pack is full.
   if(spoil>=8&&depth<8)give(p,{stone:1})
@@ -452,6 +468,7 @@ function cutEarth(world,p,hit){
  const add=e=>{
   stampGround(atlas,e)
   atlas.apply(e);earth.push(e)
+  if(floodCut(atlas,earth,world.w.province,e,p.id))world.msg('Water seeping in · Fit a plank dam or get out','',p.id)
   world.emit({type:'earth',e,index:earth.length,id:p.id})
  }
  if(hit.fill)return add(hit)
@@ -497,9 +514,29 @@ function fuses(world,v){
  }
  if(!v.fuses.length)delete v.fuses
 }
+// No elapsed wall time. A crew returning after a long absence gets
+// exactly the warning and water level it had when it left.
+function mineWater(world,v){
+ const {atlas,active}=world
+ advanceWater(v.mine,active,.1)
+ for(const p of active.values()){
+  const q=p.travel
+  if(!q||q.cave||q.y>=0||q.deck||q.aboard||q.row)continue
+  const pool=poolAt(atlas,v.mine,q.x,q.y+.25,q.z)
+  if(!pool||pool.level<q.y+1.12)continue
+  const to=surfaceExit(atlas,q,v)
+  delete q.rung;delete q.wade;delete q.pool
+  Object.assign(q,{x:to.x,z:to.z,y:to.y,swim:false,depth:0})
+  p.guard=p.aim=false;p.walkAt=world.w.time;p.walkCredit=3
+  p.district=townAt(atlas,q.x,q.z)?.port.id||''
+  world.emit({type:'expedition',only:p.id,travel:q,district:p.district,atYard:false})
+  world.msg('Rising water · Hauled out with your gear','',p.id)
+ }
+}
 export function workOutposts(world){
  const v=world.w.province
  if(v.fuses)fuses(world,v)
+ if(v.mine)mineWater(world,v)
  guardDoors(world)
  const night=['night','morning'].includes(partOf(world.w.time))
  const folk=[]

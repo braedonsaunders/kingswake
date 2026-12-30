@@ -132,17 +132,24 @@ function picture(air,light,shadow,count,cast,patches){
   }
   alpha.mul(lod.mul(.16).add(1)).lessThan(.46).or(stipple(seed).lessThan(coverage.oneMinus())).discard()
   let paint=a.rgb.mul(wa).add(b.rgb.mul(wb)).div(alpha)
-  paint=count?blades.select(vec3(tuft.y.mul(.75).add(.5)),vec3(paint.dot(vec3(.3,.6,.1)))):paint.add(vec3(-.88,.63,0).mul(paint.r.sub(paint.g.mul(.69)).max(0)))
+  const value=paint.dot(vec3(.3,.6,.1))
+  if(count)paint=blades.select(vec3(tuft.y.mul(.75).add(.5)),vec3(value))
+  else{
+   // The picture already holds the shade within a branch. Let the
+   // normal light the crown without burying its inner needles twice.
+   const leaf=value.div(value.add(.14)).mul(.175).add(.054)
+   paint=mix(paint,vec3(.73,1,.55).mul(leaf),.82)
+  }
   paint=paint.mul(tint)
   paint=mix(paint,vec3(.61,.71,.82).mul(paint.dot(vec3(.6,1.45,.5))),frost.z)
   const n=mix(texture(faces,crown.xy).rgb,texture(faces,crown.xz).rgb,between).mul(2).sub(1)
   let normal=across.mul(n.x).add(up.mul(n.y),toward.mul(n.z)).normalize()
   if(count)normal=blades.select(vec3(0,1,0).add(across.mul(tuft.x,.5),toward.mul(.35)).normalize(),normal)
   const open=count?smoothstep(.3,.75,high):smoothstep(.12,.82,high)
-  const sky=mix(.34,1,open).mul(normal.y.mul(.38).add(.62))
+  const sky=mix(count?.34:.72,1,open).mul(normal.y.mul(count?.38:.22).add(count?.62:.78))
   const lit=normal.dot(sunDir),direct=cloudShade(positionWorld.xz).mul(mix(.2,1,smoothstep(.1,.75,high.add(sunDir.y.pow2().mul(.5)))))
   const back=vec3(.34,.3,.06).mul(toward.negate().dot(sunDir).max(0).pow3(),open.mul(.6,lit.abs()).oneMinus())
-  const light=fill(normal.y.mul(.5).add(.5)).mul(sky).add(sunlight.mul(direct,back.add(lit.mul(.86).add(.14).max(0))))
+  const light=fill(normal.y.mul(.5).add(.5)).mul(sky).add(sunlight.mul(direct,back.add(lit.mul(count?.86:.65).add(count?.14:.24).max(0))))
   paint=mix(paint,vec3(.4,.6,.74).mul(paint.dot(vec3(.3,.6,.1))),day.oneMinus().mul(.45))
   return haze(paint.mul(light,1/Math.PI),positionWorld)
  })()
