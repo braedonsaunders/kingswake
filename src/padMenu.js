@@ -58,7 +58,7 @@ export function letters(input){
  const box=document.createElement('div');box.id='pad-keys';const secret=input.type==='password',plain=input.id==='code'||input.name==='password'||input.id==='word';let caps=!input.value&&!plain
  const draw=()=>{box.innerHTML=`<div><output>${(secret?input.value.replace(/.(?=.)/g,'•'):input.value).replace(/[<&]/g,'')||'&nbsp;'}</output>${rows.map(r=>'<p>'+[...r].map(c=>`<button data-c="${c}">${caps?c.toUpperCase():c}</button>`).join('')+'</p>').join('')}<p><button data-c="up" class="w">Shift</button><button data-c=" " class="s">Space</button><button data-c="back" class="w">Delete</button><button data-c="done" class="w action">Done</button></p><small>${cap('X')} Delete ${cap('Y')} Space ${cap('Menu')} Done</small></div>`}
  const type=c=>{
-  if(c==='done'){box.remove();keysUp=null;input.dispatchEvent(new Event('change',{bubbles:true}));page=null;focus(input.closest('#testing')?.querySelector('[data-give]')||input);return}
+  if(c==='done'){box.remove();keysUp=null;input.dispatchEvent(new Event('change',{bubbles:true}));page=null;focus(input);return}
   if(c==='up')caps=!caps
   else{input.value=c==='back'?input.value.slice(0,-1):input.value.length<(input.maxLength>0?input.maxLength:120)?input.value+(caps?c.toUpperCase():c):input.value;if(c!=='back'&&c!==' ')caps=false;if(!input.value&&!plain)caps=true;input.dispatchEvent(new Event('input',{bubbles:true}))}
   const was=document.activeElement?.dataset?.c;draw();focus(box.querySelector(`[data-c="${CSS.escape(was||'q')}"]`))
@@ -84,15 +84,6 @@ export function driveMenu(root,dt,{back,skip={},move}={}) {
   if(pad.hit('book')){keysUp?.type('done');leaveMenu();return strip.querySelector('[data-exit]')?.click()}
  }
  if(keysUp)root=keysUp.box
- else if(strip&&document.body.dataset.leaf==='testing'){
-  if(pad.hit(3))return letters(root.querySelector('#testing input'))
-  if(pad.hit(2)){
-   const row=document.activeElement?.closest('[data-test-row]')
-   row?.querySelector('[data-test-action=amount],[data-test-action=grade]')?.click()
-   row?.querySelector('[data-give]')?.focus()
-   return
-  }
- }
  let list=all(root);if(!list.length&&!root.querySelector('canvas')){if(pad.hit('menu')||pad.hit(1))back?.();return}
  let at=list.find(o=>o.el===document.activeElement)
  if(chart?.chartPan){
