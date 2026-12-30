@@ -422,9 +422,9 @@ const noelvilleFairground={
   // Barns and boarding house pushed strictly to the outer edges so the midway is pure fairground!
   {id:'inn',type:'inn',x:-28.5,z:9.5,a:.55,name:'La Salle Fairhouse & Rooms',paint:0x8c633b,seed:71,open:true},
   {id:'store',type:'store',x:-29.5,z:-6.5,a:1.15,name:'Côté Prize & Ribbon Office',paint:0x3a5166,seed:72,open:true},
-  {id:'barn',type:'barn',x:-28.0,z:-22.5,a:.45,name:'Edge Show-Stock Barn',paint:0x7d3228,seed:74,open:true},
-  {id:'stable',type:'stable',x:28.5,z:-20.5,a:-.62,name:'Teamster Wagon Barn',paint:0x6b4534,seed:75,open:true},
-  {id:'smithy',type:'smithy',x:28.5,z:12.5,a:-1.18,name:'Gagnon Rim & Mallet Shed',paint:0x48443f,seed:73,open:true},
+  {id:'barn',type:'barn',x:-28.0,z:-22.5,a:.45,name:'Edge Show-Stock Barn',paint:0x7d3228,seed:74},
+  {id:'stable',type:'stable',x:28.5,z:-20.5,a:-.62,name:'Teamster Wagon Barn',paint:0x6b4534,seed:75},
+  {id:'smithy',type:'smithy',x:28.5,z:12.5,a:-1.18,name:'Gagnon Rim & Mallet Shed',paint:0x48443f,seed:73},
   {id:'privy',type:'privy',x:-32.5,z:-15.5,a:.4,paint:0x594d40,seed:77}
  ],
  props:[
@@ -533,7 +533,7 @@ const noelvilleFairground={
    give:{grease:1,peg:2,gold:2}}
  ],
  people:[
-  {id:'emile',name:'Émile Côté',sex:'m',age:56,craft:'fairmaster',voiceAfter:'2027-01-28',
+  {id:'emile',name:'Émile Côté',sex:'m',age:56,craft:'fairmaster',
    looks:'navy wool waistcoat strung with red and blue prize ribbons, pocket watch chain, booming cheerful voice',temper:'jovial',
    day:[[6,'store','counts ribbon rolls'],[9,'gate-post','greets Highway 535 wagons'],[12,'midway-table','takes noon cider'],[14,'store','judges county entries'],[18,'gate-post','lights midway festoons'],[21,'inn']],
    home:'inn',
@@ -568,7 +568,7 @@ const noelvilleFairground={
      'Hector forged the crown bell on that High-Striker from an old sawmill gong.'
     ]
    }},
-  {id:'solange',name:'Solange La Salle',sex:'f',age:49,craft:'fairhouse keeper',voiceAfter:'2027-01-28',
+  {id:'solange',name:'Solange La Salle',sex:'f',age:49,craft:'fairhouse keeper',
    looks:'cream linen apron bright with blueberry stains, straw bonnet tied with crimson ribbon, warm laughing eyes',temper:'warm',
    day:[[6,'inn','bakes blueberry pies'],[9,'midway-table','sets out cider jugs'],[12,'inn','serves fairhouse dinner'],[15,'capstan-bench','watches the carousel'],[18,'inn','lights boarding lamps'],[22,'inn']],
    home:'inn',
@@ -603,7 +603,7 @@ const noelvilleFairground={
      'Hector claims he only comes for the forge work, yet he eats three slices of pie before noon.'
     ]
    }},
-  {id:'hector',name:'Hector Gagnon',sex:'m',age:58,craft:'fairground smith',voiceAfter:'2027-01-28',
+  {id:'hector',name:'Hector Gagnon',sex:'m',age:58,craft:'fairground smith',
    looks:'soot-darkened leather vest, rolled sleeves, brass hammer tucked in his sash, broad grin',temper:'dry',
    day:[[6,'smithy','stokes forge'],[9,'forge-grind','trues striker wire'],[12,'midway-table','eats two pies'],[15,'striker-bench','watches mallet challengers'],[18,'smithy','banks coals'],[21,'smithy']],
    home:'smithy',
@@ -615,7 +615,7 @@ const noelvilleFairground={
      'I cast the carousel crown-gears too: turns smooth as butter with eight carved mounts bobbing overhead.'
     ],
     again:[
-     'Care to test your swing on the High-Striker again? Beat 17.5 feet and you beat my standing timber-camp mark.',
+     'Care to test your swing on the High-Striker again? Beat seventeen and a half feet and you beat my standing timber-camp mark.',
      'Bring clean steel bar if you pass down 535; fair wheels eat iron fast.'
     ],
     evening:[
@@ -638,7 +638,7 @@ const noelvilleFairground={
      'Solange’s apple pie is worth two days of hard hammering.'
     ]
    }},
-  {id:'clairette',name:'Clairette Thibault',sex:'f',age:31,craft:'carousel keeper',voiceAfter:'2027-01-28',
+  {id:'clairette',name:'Clairette Thibault',sex:'f',age:31,craft:'carousel keeper',
    looks:'crimson wool neckerchief, brass oil-can clipped to her belt, leather driving gloves, quick bright laugh',temper:'spirited',
    day:[[6,'barn','curries show horses'],[9,'capstan-bench','oils carousel gears'],[12,'midway-table','takes noon cider'],[14,'show-cart','checks wagon harness'],[17,'capstan-bench','turns evening carousel'],[21,'inn']],
    home:'inn',
