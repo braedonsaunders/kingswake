@@ -926,11 +926,11 @@ test('Blueberry Fire-Tower Picnic (stop-granite-lookout, days 85-92) runs 4-ledg
  assert.equal(personAt(ng,ng.settle.people.find(p=>p.id==='lorenzo'),may.time,clear,may).hidden,false)
  assert.equal(personAt(ef,ef.settle.people.find(p=>p.id==='cyril'),may.time,clear,may).hidden,false)
 
- // Deferred voices (voiceAfter: 2027-01-28) add zero new clips to tools/audio/script.mjs.
+ // The visitors say hello, pass a word and know a face again.
  const clips=audioScript()
- assert.ok(!clips.some(c=>c.id.startsWith('near.settle.portage-landing.oskar.')))
- assert.ok(!clips.some(c=>c.id.startsWith('near.settle.portage-landing.niilo.')))
- assert.ok(!clips.some(c=>c.id.startsWith('near.settle.stop-granite-lookout.')))
+ assert.equal(clips.filter(c=>c.id.startsWith('near.settle.portage-landing.oskar.')).length,3)
+ assert.equal(clips.filter(c=>c.id.startsWith('near.settle.portage-landing.niilo.')).length,3)
+ assert.equal(clips.filter(c=>c.id.startsWith('near.settle.stop-granite-lookout.')).length,6)
 
  // Pick across all 4 granite ledges -> cap at 4 picks -> weigh on brass steelyard -> log to Summit Berry Tally.
  const events=[],makeWorld=w=>({active:new Map(),w,cool:new Map(),emit:e=>events.push(e),msg:(line,sound,only)=>events.push({line,sound,only})})
@@ -977,7 +977,7 @@ test('Blueberry Fire-Tower Picnic (stop-granite-lookout, days 85-92) runs 4-ledg
 })
 
 
-test('Parish Box Social (st-rochs-folly, days 62-69) runs deterministic ribbon hampers, heft clues, live bids, visiting neighbours, deferred voices, and Gazette notices',async()=>{
+test('Parish Box Social (st-rochs-folly, days 62-69) runs deterministic ribbon hampers, heft clues, live bids, visiting neighbours, voices, and Gazette notices',async()=>{
  const {script:audioScript}=await import('../tools/audio/script.mjs')
  const {yearBuilt}=await import('../shared/strangers.js')
  assert.ok(yearBuilt.has('social'))
@@ -1006,10 +1006,10 @@ test('Parish Box Social (st-rochs-folly, days 62-69) runs deterministic ribbon h
  assert.equal(personAt(wfc,wfc.settle.people.find(p=>p.id==='marta'),oct.time,clear,oct).hidden,false)
  assert.equal(personAt(qtr,qtr.settle.people.find(p=>p.id==='gilles'),oct.time,clear,oct).hidden,false)
 
- // Deferred voices add zero clips to tools/audio/script.mjs.
+ // The visitors say hello, pass a word and know a face again.
  const clips=audioScript()
- assert.ok(!clips.some(c=>c.id.startsWith('near.settle.st-rochs-folly.marta.')))
- assert.ok(!clips.some(c=>c.id.startsWith('near.settle.st-rochs-folly.gilles.')))
+ assert.equal(clips.filter(c=>c.id.startsWith('near.settle.st-rochs-folly.marta.')).length,3)
+ assert.equal(clips.filter(c=>c.id.startsWith('near.settle.st-rochs-folly.gilles.')).length,3)
 
  // Live heft & bid flow on a heavy lot.
  const events=[],makeWorld=w=>({active:new Map(),w,cool:new Map(),emit:e=>events.push(e),msg:(line,sound,only)=>events.push({line,sound,only})})
@@ -1052,7 +1052,7 @@ test('Parish Box Social (st-rochs-folly, days 62-69) runs deterministic ribbon h
  assert.ok(gazette('cairn',gp,wAfter).adverts.some(a=>a.includes('Clara')&&a.includes(wantLb.toFixed(1)+' lb')))
 })
 
-test('First-Ice Lantern Promenade (harrow-cove, days 134-141) runs singing-ice resonance, booming snuff, 5-station rounds, visiting neighbours, deferred voices, and Gazette notices',async()=>{
+test('First-Ice Lantern Promenade (harrow-cove, days 134-141) runs singing-ice resonance, booming snuff, 5-station rounds, visiting neighbours, voices, and Gazette notices',async()=>{
  const {script:audioScript}=await import('../tools/audio/script.mjs')
  const {yearBuilt,yearTalk}=await import('../shared/strangers.js')
  assert.ok(yearBuilt.has('lantern'))
@@ -1080,10 +1080,10 @@ test('First-Ice Lantern Promenade (harrow-cove, days 134-141) runs singing-ice r
  assert.equal(personAt(sm,sm.settle.people.find(p=>p.id==='hannah'),jul.time,clear,jul).hidden,false)
  assert.equal(personAt(iop,iop.settle.people.find(p=>p.id==='simeon'),jul.time,clear,jul).hidden,false)
 
- // Deferred voices add zero clips to tools/audio/script.mjs.
+ // The visitors say hello, pass a word and know a face again.
  const clips=audioScript()
- assert.ok(!clips.some(c=>c.id.startsWith('near.settle.harrow-cove.hannah.')))
- assert.ok(!clips.some(c=>c.id.startsWith('near.settle.harrow-cove.simeon.')))
+ assert.equal(clips.filter(c=>c.id.startsWith('near.settle.harrow-cove.hannah.')).length,3)
+ assert.equal(clips.filter(c=>c.id.startsWith('near.settle.harrow-cove.simeon.')).length,3)
 
  // Live promenade walk: booming snuffs match (0 progress); lighting all 5 during singing logs 15/15.
  const events=[],makeWorld=w=>({active:new Map(),w,cool:new Map(),emit:e=>events.push(e),msg:(line,sound,only)=>events.push({line,sound,only})})

@@ -23,9 +23,9 @@ test('Every patrol completes her circuit in open, unrestricted water including b
  assert.equal(patrolAt(hunts[0],600).speed,0)
  assert.ok(patrolAt(hunts[0],1700).speed>0)
 })
-function watch(r,time=500){
+function watch(r,time=500,victories=2){
  const g=new World(),p=g.add('hunt','Hunt'),s=p.ship,f=g.w.fleet
- p.travel=null;p.first={s:9};p.atYard=false;g.w.time=time
+ p.travel=null;p.first={s:9};p.atYard=false;g.w.time=time;s.victories=victories
  const move=d=>Object.assign(s,offset(patrolAt(r,g.w.time),d,0),{active:true,anchor:true,ambush:1e8,grace:1e8})
  const run=n=>{for(let i=0;i<n;i++){g.w.time+=.1;tickNavy(g)}}
  g.helms.get(p.id).calm=0
@@ -211,4 +211,16 @@ test('the lower guns hold their aim, take time to reload and leave both ends exp
  g.w.time+=4
  assert.ok(!screen(g,a,s,0).raid)
  assert.equal(a.hookAt,0)
+})
+
+test('A first Tern at anchor gets a hail and a clear passage past each patrol',()=>{
+ for(const r of hunts){
+  const {g,s,move,fleet,run}=watch(r,500,0)
+  const calls=[]
+  g.msg=t=>{if(t.includes('worth the powder'))calls.push(t)}
+  move(124);run(160)
+  assert.equal(s.hp,s.rating,r.name)
+  assert.equal(calls.length,1,r.name)
+  assert.ok(fleet().every(o=>!o.aimAt&&!o.chasing),r.name)
+ }
 })

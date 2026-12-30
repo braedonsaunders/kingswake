@@ -103,7 +103,7 @@ export const fittings={
   falcon:{name:'Falconet',cost:12,reach:300,load:3,dmg:23,v:275,desc:'Long-range solid shot. Aim ahead of a turning target.'},
   pot:{name:'Pitch mortar',cost:20,reach:220,load:5.6,dmg:25,v:84,desc:'Lobs burning pitch in a high arc. Blast radius 14 m.'}},
  stern:{
-  fog:{name:'Smoke rack',cost:0,load:28,desc:'Cast a smoke curtain. Evade pursuit for ten seconds or until you fire.'},
+  fog:{name:'Smoke screen',cost:0,load:28,desc:'Hide for ten seconds or until you fire.'},
   keg:{name:'Fire casks',cost:14,load:14,desc:'Drop a floating powder charge. Detonates within 18 m of an enemy.'},
   claw:{name:'Chain claw',cost:19,load:18,desc:'Drag a pursuer within 145 m under a tangle of hooks. Breaks rigging.'}},
  hold:{

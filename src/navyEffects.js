@@ -100,31 +100,20 @@ function wreckage(root,seed,loose){
  }
 }
 
-const mud=[.41,.34,.24],froth=[.79,.81,.73]
+const mud=[.37,.32,.23],froth=[.66,.71,.65]
 const {smoothstep}=T.MathUtils
 // A hull folds the surface in on itself. A broad ring runs out, the
 // dirty water falls back and trapped air keeps coming up in little boils.
 function boil(air,q,age,rim){
- if(age<2||age>37)return
- const h=hulls[q.hull],size=clamp(h.B*.104,.55,1.36),seed=abs(q.id)
- const fall=age-21.2,late=age>19
- const pressure=late?1-smoothstep(age,25,37):smoothstep(age,2,17)*.59
- const u=cos(q.yaw),v=sin(q.yaw)
- for(let i=0;i<34;i++){
-  const a=i*2.4+seed,d=hash(i,seed),f=fall*.46-d*.67,level=rim[Math.round(a*4/Math.PI)&7].y
-  if(f>0&&f<1){
-   const r=size*(3+f*7+d*3),x=q.x+cos(a)*r,z=q.z+sin(a)*r
-   const y=level+4*f*(1-f)*(.45+size*.66)
-   air.add(SMOKE,x,y+.13,z,1.66*size,d,f,.95*(1-f),mud,0,.48)
-   air.add(WATER,x,y+.18,z,(1.13+f)*size,d,f,.46*(1-f),froth,0,.33)
-  }
-  if(i>pressure*33)continue
-  const life=(age*(.72+d*.8)+d*53)%1
-  const r=late?h.B*(.14+hash(i+1,seed)*.77)+life*1.72:h.B*.51+life
-  const along=h.L*(late?.15:.36)*sin(i*6.4)
-  const x=q.x+cos(a)*r-v*along,z=q.z+sin(a)*r+u*along
-  air.add(WATER,x,level+.17,z,(.54+life*.84)*size,d,life,.88*sin(life*Math.PI),froth,0,late?.23:.52)
-  if(late&&life<.52)air.add(WATER,x,level+.26+sin(life*6)*.23,z,.124+d*.18,d,life,.88,froth,0,.93)
+ const size=clamp(hulls[q.hull].B*.104,.55,1.36),seed=abs(q.id)
+ for(let i=0;i<48;i++){
+  const a=i*2.4+seed,d=hash(i,seed),f=(age-21.2)*.54-d*.87
+  if(f<=0||f>=1)continue
+  const level=rim[Math.round(a*4/Math.PI)&7].y
+  const r=size*(3+f*7+d*3),x=q.x+cos(a)*r,z=q.z+sin(a)*r
+  const y=level+4*f*(1-f)*(.18+size*.49)
+  air.add(SMOKE,x,y,z,1.36*size,d,f,.59*(1-f),mud,0,.42)
+  air.add(SMOKE,x,y+.13,z,.92*size,d,f,.43*(1-f),froth,0,.55)
  }
 }
 
@@ -142,7 +131,7 @@ function afloat(point,wave,x,z,t){
 
 // Both the helm and the shore see the same floating timber. Keep this
 // separate from the gun smoke so looking out from a pier needs no guns.
-export function wreckField(scene,wave,shipAt){
+export function wreckField(scene,wave,shipAt,wash){
  const pieces=new Map(),from=new T.Vector3(),to=new T.Vector3()
  let air
  return (fleet,eye,now,t)=>{
@@ -159,7 +148,8 @@ export function wreckField(scene,wave,shipAt){
     w.position.set(p.x,0,p.z)
    }
    w.visible=true
-   if(age<37&&p.hull){
+   if(p.hull&&age<40)wash?.(p,age,hulls[p.hull])
+   if(p.hull&&age>=21&&age<27){
     if(!air){air=vapour(420);scene.add(air.mesh)}
     if(!foam){air.begin();foam=true}
     const rim=w.userData.rim??=Array.from({length:8},(_,i)=>{
@@ -255,7 +245,7 @@ export function battleEffects(scene,g,marks){
  }
  const kegs=[]
  let seen=0,dust=[],chips=[],scraps=[],labels=[],shake=0,narrow=1,last=0,lastSfx=0,snapshot,lag=0,trail=0
- const white=[1,.98,.94],powder=[.93,.89,.82],soot=[.13,.12,.115],grey=[.5,.48,.45],spray=[1,1,1],ember=[2.6,.8,.12]
+ const white=[1,.98,.94],powder=[.93,.89,.82],charcoal=[.225,.215,.205],soot=[.13,.12,.115],grey=[.5,.48,.45],spray=[1,1,1],ember=[2.6,.8,.12]
  const puff=(kind,x,y,z,vx,vy,vz,color,size,time,{alpha=1,heat=0,grow=1.6,drag=2.1,tall=1,fall=0,lift=0}={})=>
   dust.push({kind,x,y,z,vx,vy,vz,color,size,time,age:0,seed:random(),alpha,heat,grow,drag,tall,fall,lift})
  const debris=(x,y,z,n,force=1)=>{
@@ -366,8 +356,8 @@ export function battleEffects(scene,g,marks){
    // Let the dense billows lift clear of the surface. A ragged fringe of
    // smaller wisps drifts out below them instead of a wall cut by the water.
    for(let i=0;i<34;i++){
-    const low=i%3===0,a=random()*tau,v=low?6:3,r=random()*v,k=low?.8+random():1.9+random()*2
-    puff(SMOKE,x+r*cos(a),k*(.74+random()*.48),z+r*sin(a),v*cos(a),low?.35:1+random()*1.8,v*sin(a),powder,k,low?4+random()*3:8+random()*4,{alpha:low?.32:.74,grow:1.55,lift:low?.36:1.25})
+    const low=i%3===0,a=random()*tau,v=low?6:3,r=random()*v,k=low?.8+random():2.8+random()*2.6
+    puff(SMOKE,x+r*cos(a),k*(.74+random()*.48),z+r*sin(a),v*cos(a),low?.35:1+random()*1.8,v*sin(a),low?powder:i%2?grey:charcoal,k,low?4+random()*3:8+random()*2,{alpha:low?.32:1,grow:1.9,lift:low?.36:1.5})
    }
   }else if(kind==='claw'){
    play('grapple')
@@ -387,9 +377,9 @@ export function battleEffects(scene,g,marks){
    // The jet out of the barrel, still burning, then the bank it leaves behind.
    for(let i=0;i<7;i++){
     const power=5+i*3.6
-    puff(SMOKE,x+dx*i*.22,e.y+rnd()*.15,z+dz*i*.22,power*dx+rnd()*1.7,.25+rnd()*1.1,power*dz+rnd()*1.7,powder,.55+i*.1,3+random()*2.4,{heat:(.95-i*.09)*(.3+.7*at),grow:3.1,drag:2.5,alpha:.95*(.35+.65*at),lift:.35})
+    puff(SMOKE,x+dx*i*.22,e.y+rnd()*.15,z+dz*i*.22,power*dx+rnd()*1.7,.25+rnd()*1.1,power*dz+rnd()*1.7,i%2?grey:powder,.76+i*.14,3+random()*2.4,{heat:(.95-i*.09)*(.3+.7*at),grow:3.1,drag:2.5,alpha:.95*(.35+.65*at),lift:.35})
    }
-   for(let i=0;i<5;i++)puff(SMOKE,x+dx*(1+i*.5)+rnd()*.7,e.y+rnd()*.5,z+dz*(1+i*.5)+rnd()*.7,dx*3+rnd()*2.2,.5+random()*.7,dz*3+rnd()*2.2,powder,1+random()*.6,4.4+random()*2.8,{grow:2.7,alpha:.8,lift:.3})
+   for(let i=0;i<5;i++)puff(SMOKE,x+dx*(1+i*.5)+rnd()*.7,e.y+rnd()*.5,z+dz*(1+i*.5)+rnd()*.7,dx*3+rnd()*2.2,.5+random()*.7,dz*3+rnd()*2.2,i%2?charcoal:grey,1.4+random()*.75,6+random()*4,{grow:2.7,alpha:.94*(.42+.58*at),lift:.64})
    for(let i=0;i<5;i++)puff(GLOW,x+dx,e.y,z+dz,dx*(12+random()*14)+rnd()*7,random()*4,dz*(12+random()*14)+rnd()*7,ember,.13,.5+random()*.5,{fall:9,grow:.4,drag:1.4,alpha:3})
   }else if(kind==='hit'||kind==='burst'||kind==='sink'){
    const blast=kind!=='hit',wreck=marks.get(e.id)
@@ -503,7 +493,17 @@ export function battleEffects(scene,g,marks){
   shake*=exp(-dt*9);light.intensity*=exp(-dt*13)
   if(light.intensity>.1){const {x,y,z}=light.position;g.lamps?.move(x,y,z,light.intensity,1)}
   labels=labels.filter(l=>(l.age+=dt)<1.36)
-  dust=dust.filter(p=>(p.age+=dt)<p.time).slice(-most)
+  dust=dust.filter(p=>(p.age+=dt)<p.time)
+  // The previous frame is sorted farthest first. Cutting off its front
+  // would clear the enemy’s smoke as soon as our own guns answered.
+  if(dust.length>most){
+   let excess=dust.length-most
+   dust=dust.filter(p=>{
+    if(!excess||p.kind===FLASH||p.kind===SMOKE&&p.time>=6)return true
+    excess--
+    return false
+   }).slice(-most)
+  }
   const eye=camera.position
   for(const p of dust){
    const u=p.age/p.time,k=exp(-dt*p.drag),blow=p.kind===SMOKE?min(1,p.age*.8)*wind.speed*.2:0

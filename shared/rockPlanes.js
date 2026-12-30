@@ -6,3 +6,10 @@ const planes=[
  {x:-.34,y:.23,z:1,spacing:13,offset:5}
 ]
 export const rockPlanes=()=>planes
+
+// Full metre returns cover both faces of the Highway 64 narrows.
+// Keep the bridge embankments and the head of the bay out of the blend.
+export function narrows(x,z,margin=0){
+ const edge=Math.max(Math.abs(x+30800),Math.abs(z-2640))-margin
+ return edge>=180?0:Math.min(1,(180-edge)/34)
+}

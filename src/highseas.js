@@ -101,7 +101,7 @@ export async function highSeas(scene,chart,quality='balanced',renderer){
   mirror(camera)
   shoals(camera.position,t)
   u.calm.value=still_(camera.position)
-  field.update(dt,camera,t,helm,energy,(g.w?.time??t)+(g.line?.lag?.()||0),!!g.p?.firstWatch)
+  field.update(dt,camera,t,helm,energy,g.w?.time??t,!!g.p?.firstWatch)
   banks(camera)
   cuts(camera)
   landing(camera)

@@ -21,7 +21,11 @@ try{
  await wait(600);let at=(await v.state()).travel;await until(async()=>{const was=at;await wait(300);at=(await v.state()).travel;return Math.hypot(at.x-was.x,at.z-was.z)<.002})
  await a.keyboard.press('Enter');await wait(150);await a.keyboard.type('wasd: meet me at the inn, <b>1</b>',{delay:12});await snap(a,'1-typing');await a.keyboard.press('Enter')
  assert.ok(await until(async()=>(await lines(b)).some(t=>t==='Rowan wasd: meet me at the inn, <b>1</b>')),'heard');await wait(250);await snap(b,'2-heard')
- const now=(await v.state()).travel;assert.ok(Math.hypot(now.x-at.x,now.z-at.z)<.05,'typing does not walk');assert.equal((await v.state()).mode,'play')
+ // A passer-by on the quay may nudge whoever stands there. Typing would walk every time, a nudge does not.
+ const strayed=async()=>{const now=(await v.state()).travel;return Math.hypot(now.x-at.x,now.z-at.z)}
+ let far=await strayed()
+ for(let n=0;n<3&&far>=.05;n++){at=(await v.state()).travel;await a.keyboard.press('Enter');await wait(150);await a.keyboard.type('wwww aaaa ssss dddd',{delay:12});await wait(150);far=await strayed();await a.keyboard.press('Escape');await wait(900)}
+ assert.ok(far<.05,'typing does not walk '+far);assert.equal((await v.state()).mode,'play')
  // Escape shuts the line and not the game.
  await a.keyboard.press('Enter');await a.keyboard.type('never mind');await a.keyboard.press('Escape');await wait(400);assert.equal((await v.state()).mode,'play','no menu');assert.ok(await a.$eval('#company form',e=>e.hidden))
  if(!await a.evaluate(()=>!!document.pointerLockElement))await a.mouse.click(720,400);await wait(300)

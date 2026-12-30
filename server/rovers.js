@@ -1,5 +1,5 @@
 import {rovers,roverById,rigs} from '../shared/rovers.js'
-import {vessel,range,nearest,specs,offset,wrap,bearing,clamp,boardable,supply,loft,windAt} from '../shared/navy.js'
+import {hulls,vessel,range,nearest,specs,offset,wrap,bearing,clamp,boardable,supply,loft,windAt} from '../shared/navy.js'
 import {bearingIce} from '../shared/ice.js'
 import {pay,reward} from './goods.js'
 import {canHunt} from './anchorages.js'
@@ -95,8 +95,8 @@ export function cruise(world,e,r){
 // crossing a line of fire does not inherit the first ship's warning.
 const watches=new WeakMap()
 export function exposed(world,id,s){
- const at=watches.get(s)?.get(id),t=world.w.time
- return !world.active.get(s.id)?.travel&&at&&(!at.invited||at.accepted)&&!at.sheltered(world,s)&&at.ready<=t&&at.until>=t&&canHunt(world,s)&&!s.board&&!s.pilotage
+ const at=watches.get(s)?.get(id),t=world.w.time,p=world.active.get(s.id)
+ return !p?.travel&&at&&(!at.invited||at.accepted)&&!at.sheltered(world,s)&&at.ready<=t&&at.until>=t&&canHunt(world,s)&&!s.board&&!s.pilotage&&!(world.factionStanding?.(p,at.faction)?.truce>t)
 }
 // Only a deliberate, aimed shot at the marked three-decker accepts the
 // invitation. A passing frigate can fire at another ship in peace.
@@ -112,6 +112,92 @@ export function callOut(world,s,id,target){
  at.accepted=true
  world.msg('Challenge accepted. Cut her sails or rake the stern.','bell',s.id)
 }
+// A new crew is of little interest to a hunter. The decision to fight
+// belongs to each boat, even when friends are firing from alongside.
+const quarrels=new WeakMap(),lookouts=new WeakMap()
+export function smallFry(s){
+ const h=hulls[s.hull]
+ return (s.victories||0)<2&&(h.guns<=3||h.kind==='cargo')
+}
+function company(w,e){
+ const f=w.w.fleet
+ return (e.hunt?f.hunts?.[e.hunt]:e.haven?f.havens?.[e.haven]:null)||e
+}
+function grievance(e,key){
+ if(e.haven)return 'cove.'+e.haven+'.'+key.round
+ return 'fight.'+(e.hunt||'boat')+'.'+key.quarrel
+}
+export function provoke(w,e,s){
+ if(!smallFry(s)&&e.company!==5)return
+ const key=company(w,e)
+ let ids=quarrels.get(key)
+ if(!ids)quarrels.set(key,ids=new Set())
+ if(ids.has(s.id))return
+ ids.add(s.id)
+ if(!e.watch)e.quiet=false
+ // The public watch knows which ship began this fight. Only the
+ // character's private book records who fired or took the chest.
+ const p=w.active.get(s.id)
+ if(p){
+  if(!e.haven)key.quarrel??=e.id
+  const tag=grievance(e,key),prefix=tag.slice(0,tag.lastIndexOf('.')+1),book=p.tales??=[]
+  // Replace a relieved watch, but remember every independent boat
+  // until she leaves the lake. A restart must not pardon the shooter.
+  for(let i=book.length-1;i>=0;i--)if(book[i].startsWith(prefix)){
+   if(book[i]===tag)return
+   if(e.hunt||e.haven||!w.w.fleet.enemies.some(o=>prefix+o.id===book[i]))book.splice(i,1)
+  }
+  book.push(tag)
+ }
+}
+export function spared(w,e,s){
+ if(!smallFry(s))return false
+ const key=company(w,e)
+ if(quarrels.get(key)?.has(s.id)||e.company===5&&!key.quarrel)return false
+ if((e.haven||key.quarrel)&&w.active.get(s.id)?.tales?.includes(grievance(e,key))){
+  provoke(w,e,s)
+  return false
+ }
+ return true
+}
+// Take a look and sheer away. A sentry fires into empty water ahead
+// of the bow. The warning ball can never hit another crew.
+export function lookOver(w,e,s,step){
+ const {time,fleet}=w.w,d=range(e,s)
+ if(e.post||e.watch||e.iced||e.lock||e.merchant||boardable(e)||e.pie!==undefined&&!e.fat)return false
+ let watch=lookouts.get(e)
+ if(!watch)lookouts.set(e,watch={seen:new Set()})
+ const close=e.haven?210:174
+ if(d<close&&!watch.seen.has(s.id)){
+  watch.seen.add(s.id)
+  watch.until=time+10
+  watch.yaw=wrap(bearing(s,e)+.54)
+  e.aimAt=e.lowerAt=e.hookAt=0;e.quiet=true
+  if(e.hunt)e.free=true
+  if(e.haven){
+   const q=offset(s,0,-specs(s).L*.5-19),r=range(e,q)
+   fleet.shots.push({id:e.id,n:++fleet.seq,bank:'deck',kind:'round',warning:true,i:0,x:e.x,y:3,z:e.z,yaw:bearing(e,q),v:94,age:0,life:r/94+.06,arc:loft('round',r),dmg:0})
+  }
+  w.msg(e.name+(e.haven?' · Leave the chest and sail on!':' · Nothing aboard worth the powder.'),'toll',s.id)
+ }
+ if(watch.until>time){
+  steer(w,e,step,watch.yaw,2,'Turning away')
+  return true
+ }
+ if(!e.hunt&&!e.haven&&e.pie===undefined){
+  e.quiet=true
+  const pass=watch.seen.has(s.id)
+  steer(w,e,step,pass?bearing(s,e):bearing(e,s),pass?3:2,pass?'Sailing on':'Looking you over')
+  return true
+ }
+ return false
+}
+// A warning is addressed to one ship. Her mates hear the same words,
+// even when an escort was the first to see them.
+function hail(world,r,s,line){
+ const {fleet:f,time}=world.w
+ f.events.push({n:++f.seq,t:time,id:s.id,x:s.x,z:s.z,kind:'hail',captain:r.id,line})
+}
 function challenge(world,r,s,sheltered){
  const p=world.active.get(s.id),now=world.w.time
  // A full smoke screen buys time to sail clear. Firing through it
@@ -124,19 +210,26 @@ function challenge(world,r,s,sheltered){
  }
  if(!p||p.travel||p.first?.s<2||!canHunt(world,s)||s.board||s.pilotage)return false
  if(sheltered(world,s))return false
- if(s.victories<2&&specs(s).guns<=2)return false
- if(r.rank>1&&s.victories<4&&specs(s).guns<4)return false
- if(r.rank>=3&&s.victories<8&&specs(s).guns<6)return false
+ const joined=quarrels.get(world.w.fleet.hunts[r.id])?.has(s.id)
+ if(!joined){
+  if(r.rank>1&&s.victories<4&&specs(s).guns<4)return false
+  if(r.rank>=3&&s.victories<8&&specs(s).guns<6)return false
+ }
  const invited=r.rank===4&&veteran(s)
- if(r.rank===4&&!invited&&![...world.active.values()].some(o=>o.ship!==s&&!o.travel&&o.ship?.active&&o.ship.hp>0&&range(s,o.ship)<680))return false
+ if(r.rank===4&&!joined&&!invited&&![...world.active.values()].some(o=>o.ship!==s&&!o.travel&&o.ship?.active&&o.ship.hp>0&&range(s,o.ship)<680))return false
  const standing=world.factionStanding?.(p,r.faction),grudge=world.w.fleet.hunts[r.id].grudge===p.id
- if(world.w.factions?.[r.faction]?.gone||standing?.gone||standing?.ally||!grudge&&standing?.mood>=25)return false
+ if(world.w.factions?.[r.faction]?.gone||standing?.gone||standing?.ally||standing?.truce>now||!grudge&&standing?.mood>=25){
+  watches.get(s)?.delete(r.id)
+  return false
+ }
  let book=watches.get(s)
  if(!book)watches.set(s,book=new Map())
  let at=book.get(r.id)
  if(!at||at.until<now||invited!==at.invited&&!at.accepted){
-  book.set(r.id,at={sheltered,invited,offered:now,hostile:standing?.mood<=-25,ready:now+9,until:now+12})
-  if(invited)world.msg('The Last Assize. Aim and fire to fight. Sail past to decline.','toll',s.id)
+  const again=grudge||at||p.seaFlags?.[r.id]!=null
+  book.set(r.id,at={sheltered,invited,faction:r.faction,offered:now,hostile:standing?.mood<=-25,ready:joined?now:now+9,until:now+12})
+  if(!world.w.fleet.hunts[r.id].lost[0])hail(world,r,s,again?'again':'hail')
+  if(invited)world.msg(s.hp<=s.rating*.2?'The Last Assize will only fight if you fire.':'The Last Assize. Aim and fire to fight. Sail past to decline.','toll',s.id)
   else{
    s.passage=false
    for(const o of world.active.values())if(o.ship===s&&!o.travel)world.msg(r.name+(grudge?' remembers you. ':at.hostile?' is hunting you. ':' · ')+r.story,'toll',o.id)
@@ -267,7 +360,13 @@ function rally(world,e,s,step){
   e.smokeUntil=time+e.repair+2;e.brace=9
   for(const o of world.active.values())if(!o.travel&&o.ship?.active&&range(e,o.ship)<650)
    world.msg(e.name+' repairs under smoke. '+secondCall[role],'bell',o.id)
-  fleet.events.push({n:++fleet.seq,t:time,id:e.id,kind:'smoke',x:e.x,z:e.z})
+  // Throw the pots clear of the rail facing the pursuer. A cloud
+  // started on the centreline disappears inside a three-decker.
+  const {B,L}=hulls[e.hull],side=wrap(bearing(e,s)-e.yaw)>0?1:-1
+  for(const along of role==='dread'?[-.28,.28]:[.18]){
+   const p=offset(e,side*(B*.5+3),along*L)
+   fleet.events.push({n:++fleet.seq,t:time,id:e.id,kind:'smoke',...p})
+  }
  }
  if(e.smokeUntil>time){
   e.burst=e.rig>55
@@ -285,6 +384,17 @@ export function roverOrders(world,e,targets,step,sheltered){
  if(s&&range(e,s)<(mortar?570:hunt?510:360)){
   e.free=true;e.quiet=e.anchor=false
   const d=range(s,e)
+  if(!e.post){
+   const watch=watches.get(s).get(r.id)
+   if(!e.second&&e.hp<=e.rating*.53){
+    hail(world,r,s,'hurt')
+    watch.pause=now+7
+   }else if(!watch.taunted&&now>watch.ready+3&&!(watch.pause>now)){
+    hail(world,r,s,'taunt');watch.taunted=now
+   }else if(watch.taunted&&!watch.answered&&now>watch.taunted+12&&!(watch.pause>now)&&(r.role!=='dread'||e.second)){
+    hail(world,r,s,'taunt2');watch.answered=true
+   }
+  }
   if(rally(world,e,s,step))return []
   // One hard pull to close before the second broadside. Chain shot
   // stops it and a cutter cannot sprint away with the purse as well.
@@ -310,7 +420,7 @@ export function roverOrders(world,e,targets,step,sheltered){
   return [s]
  }
  if(e.quarry&&targets.some(o=>o.id===e.quarry&&o.shroud>0)){
-  e.run=true;e.quarry=0
+  e.run=true
  }
  e.aimAt=e.hookAt=e.lowerAt=e.rush=0;e.burst=false
  if(!e.free&&e.hp>e.rating*.52)return []
@@ -318,11 +428,15 @@ export function roverOrders(world,e,targets,step,sheltered){
  e.quiet=true
  const back=e.run||e.hp<=e.rating*.52,home=station(back?{...r,yaw:a.course.yaw}:a.course,e.post),d=range(e,home)
  if(back&&e.last>0)a.grudge=e.last
+ if(back&&!e.post&&e.tactic!=='Running for home'&&e.tactic!=='Refitting'){
+  const chased=targets.find(s=>s.id===(e.quarry||e.last)&&range(s,e)<620)
+  if(chased)hail(world,r,chased,'away')
+ }
  if(back&&d<42){
   e.anchor=true;e.speed=e.sway=e.turn=e.sail=e.canvas=0;e.tactic='Refitting'
   e.dock??=now+60
   if(e.dock<=now){
-   supply(e);e.dock=null;e.run=false;e.second=false;e.oars=0;e.haul=null;e.missing=0;e.last=0
+   supply(e);e.dock=null;e.run=false;e.quarry=0;e.second=false;e.oars=0;e.haul=null;e.missing=0;e.last=0
   }
  }else if(!back&&d<2&&abs(wrap(a.course.yaw-e.yaw))<.3)e.free=false
  else steer(world,e,step,bearing(e,home),back||d>70?3:1,back?'Running for home':'Rejoining the fleet')

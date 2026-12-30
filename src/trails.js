@@ -1,4 +1,4 @@
-import {bowStrike} from './webgpu/lakeWake.js'
+import {bowStrike,wreckWash} from './webgpu/lakeWake.js'
 import {wakeMaterial} from './webgpu/waterTrails.js'
 import {form} from '../shared/hullDeck.js'
 import {hulls} from '../shared/navy.js'
@@ -37,6 +37,11 @@ export function makeTrails(renderer,quality,u,wave){
  const scene=new T.Scene();scene.add(mesh);scene.matrixWorldAutoUpdate=false
  const camera=new T.OrthographicCamera(-1,1,1,-1,0,1),centre=[new T.Vector2(),new T.Vector2()],windows=[new T.Vector3(0,0,1/spans[0]),new T.Vector3(0,0,1/spans[1])]
  Object.assign(u,{trailMap:{value:film.texture},trailNear:{value:windows[0]},trailFar:{value:windows[1]},trailCount:{value:0}})
+ let wrecks
+ function wreck(q,age,h){
+  wrecks??=wreckWash(scene,m.uniforms.frame)
+  wrecks.pass(q,age,h)
+ }
  const tracks=new Map(),kept=new T.Color(),spot={};let now=0,wiped=true
  // Every boat says where she is, every frame she is drawn. past(age, out): where
  // she was, for those that go by the clock, so a wake is there from the first.
@@ -71,8 +76,10 @@ export function makeTrails(renderer,quality,u,wave){
   for(const [id,q] of tracks){if(t-q.seen>.7||t<q.seen-1){tracks.delete(id);continue}q.d=hypot(q.x-eye.x,q.z-eye.z);if(q.d<spans[1]*.56)list.push(q)}
   list.sort((a,b)=>a.d-b.d);list.length=min(list.length,most)
   for(const [i,span] of spans.entries()){const s=span/n*(i?8:4),c=centre[i].set(round(eye.x/s)*s,round(eye.z/s)*s);windows[i].set((eye.x-c.x)/span+.5,(eye.z-c.y)/span+.5,1/span)}
-  u.trailCount.value=list.length;if(!list.length){if(wiped)return list;wiped=true}else wiped=false
   const ox=round(eye.x/64)*64,oz=round(eye.z/64)*64
+  const boil=wrecks?.flush(ox,oz)
+  u.trailCount.value=list.length+(boil?1:0)
+  if(!u.trailCount.value){if(wiped)return list;wiped=true}else wiped=false
   list.forEach((q,s)=>{
    const hit=q.d<125?bowStrike(wave,q.x,q.z,q.yaw,q.v,q.length,t):0
    q.slam=max(hit,(q.slam||0)*Math.exp(-dt*4))
@@ -92,7 +99,7 @@ export function makeTrails(renderer,quality,u,wave){
   // the half outside the scissor rectangle.
   renderer.autoClear=false;renderer.setClearColor(0,0)
   renderer.setRenderTarget(film);renderer.clear(true,false,false)
-  if(list.length){
+  if(u.trailCount.value){
    for(let i=0;i<2;i++)m.uniforms.frame.array[i].set(centre[i].x-ox,centre[i].y-oz,1/spans[i],spans[i]/n)
    m.uniforms.grain.value.set((ox%512+512)%512,(oz%512+512)%512)
    renderer.render(scene,camera)
@@ -100,5 +107,5 @@ export function makeTrails(renderer,quality,u,wave){
   renderer.setRenderTarget(was);renderer.setClearColor(kept,alpha);renderer.autoClear=auto
   return list
  }
- return {pass,update,clear(){tracks.clear()},tracks,film}
+ return {pass,wreck,update,clear(){tracks.clear();wrecks?.flush(0,0)},tracks,film}
 }
