@@ -95,6 +95,15 @@ export function makeFirst(g,{converse,send,note,chart}){
     if(helm)return {title:g.p.ship.name,text:atWheel(dock,q)?atHelm():'Go up the steps to the wheel to cast off, or '+(dock.distant?'press '+(pad.on?'X':'E')+' to row back to the pier.':'walk down the plank to go ashore.'),target:helm,action:act}
    }
    if(!q||s===undefined||s>1)return null
+   // Help with the work underfoot. The empty shore can wait until
+   // we leave the clan town, even on a visit before the auction.
+   if(!q.row&&!q.swim&&!q.gang&&!q.aboard&&g.p.kin?.length){
+    const h=g.town?.near()
+    if(h&&g.p.kin.includes(h.owner)&&g.hearths?.[h.id]){
+     if(g.lakePin?.name===shore.name){g.lakePin=null;marked=false}
+     return null
+    }
+   }
    if(s===0){
     const port=chart()?.ports?.find(p=>p.id==='west'),o=spot()
     const act=firstLightAction({step:0,west:west(),osric:o||port})
