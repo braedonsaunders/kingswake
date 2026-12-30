@@ -39,7 +39,7 @@ export function steeple(m,far,kit){
  b.round('plain',trim,0,8.5,0,.07,1.98)
  b.box('plain',trim,0,9.71,0,1.2,.15,.15)
  if(!far){
-  const bell=kit.part(q=>{
+  const bell=kit.moving(q=>{
    q.round('brass',brass,0,-1.56,0,.68,.18,.55)
    q.round('brass',brass,0,-1.39,0,.55,1.03,.24)
    q.round('plain',trim,0,-1.8,0,.12,1.84)

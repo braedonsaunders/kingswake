@@ -38,12 +38,12 @@ export function goose(m,far,kit){
   m.round('plain',brass,x,1.32,0,.16,.18,.02)
  }
  if(far)return pole(m.at(-3,1,.21))
- const gate=kit.part(pole,...m.point(-3,1,.21),m.a)
+ const gate=kit.moving(pole,...m.point(-3,1,.21),m.a)
  gate.rotation.order='YXZ'
- const hen=kit.part(body),neck=kit.part(head,0,.43,.28)
- const jaw=kit.part(b=>oval(b,ink,0,0,.102,.068,.019,.118),0,.482,.193)
+ const hen=kit.moving(body),neck=kit.moving(head,0,.43,.28)
+ const jaw=kit.moving(b=>oval(b,ink,0,0,.102,.068,.019,.118),0,.482,.193)
  neck.add(jaw);hen.add(neck)
- const legs=sides.map(f=>kit.part(b=>{
+ const legs=sides.map(f=>kit.moving(b=>{
   b.box('plain',ink,0,-.2,0,.042,.23,.04)
   oval(b,ink,0,-.2,.06,.071,.022,.115)
  },f*.095,.2,0))

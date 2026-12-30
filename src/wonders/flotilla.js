@@ -70,6 +70,6 @@ export function sleeper(m,far,kit){
  m.round('plain',0xd6ad60,0,.689,1,.31,.044)
  m.round('plain',0xb99351,0,.731,1,.185,.123,.14)
  if(far)return
- const rope=kit.part(b=>b.beam('plain',0xd9ba83,[0,.78,2.62],[0,.39,4],.043),m.x,m.y,m.z,m.a)
+ const rope=kit.moving(b=>b.beam('plain',0xd9ba83,[0,.78,2.62],[0,.39,4],.043),m.x,m.y,m.z,m.a)
  kit.turn=({g})=>{rope.visible=!!kit.site.drift(g.w.time,g.w).towed}
 }

@@ -1,3 +1,4 @@
+import {warmWonders,movingParts} from './webgpu/wonders.js'
 import {sceneStage} from './webgpu/stage.js'
 import {solid,stageSet} from './webgpu/stageGoods.js'
 import {absent} from '../shared/citizens.js'
@@ -22,11 +23,13 @@ export function makeSites(scene,chart,g,quality,renderer){
  const batch=root=>stageSet(stage,quality,root.children.filter(solid),root.children.filter(o=>o.userData.goods))
  const pick=visit=>{
   for(const entry of live.values()){
+   entry.parts?.pick(visit)
    entry.outside?.pick(visit)
    entry.inside?.pick(visit)
   }
  }
  const live=new Map(),voicePrefetched=new Set(),{palette,clock}=pigments()
+ warmWonders(stage,palette)
  palette.lit=glazing({name:'Site · lit',color:0x6a675c})
  // Three real lights follow the player from flame to flame. One that is no
  // longer among the brightest goes out before it is carried to the next.
@@ -41,12 +44,18 @@ export function makeSites(scene,chart,g,quality,renderer){
   const kit={b,root,site:s,ground,chart,scene,palette,quality,g,rng:seeded(s.index*917+13),lights:entry.lights,toWorld:(x,z)=>toWorld(s,x,z),
    // Anything with its own movement gets its own Mason and its own group.
    part(draw,x=0,y=0,z=0,a=0){const m=new Mason();draw(m);const o=m.finish(palette);o.position.set(x,y,z);o.rotation.y=a;root.add(o);return o}}
+  const hinges=[]
+  kit.moving=(...args)=>{const o=kit.part(...args);hinges.push(o);return o}
   entry.moves=yield* build(kit)
   yield
   const walls=b.finish(palette)
   root.add(walls)
   if(!s.drift)freeze(walls)
-  if(stage){entry.inside=batch(walls);entry.inside.show(root.visible)}
+  if(stage){
+   entry.inside=s.drift?movingParts(stage,[walls]):batch(walls)
+   entry.inside.show(root.visible)
+   if(hinges.length){entry.parts=movingParts(stage,hinges);entry.parts.show(false)}
+  }
   if(Object.keys(b.fx).length){
    yield
    for(const air of atmosphere(b.fx))root.add(air)
@@ -54,7 +63,7 @@ export function makeSites(scene,chart,g,quality,renderer){
   root.traverse(o=>{if(o.isMesh&&!o.isGoods&&!o.userData.moves){o.updateMatrix()}})
  }
  function drop(s,entry){
-  entry.inside?.remove();entry.outside?.remove()
+  entry.parts?.remove();entry.inside?.remove();entry.outside?.remove()
   entry.moves?.dispose?.()
   entry.root.traverse(m=>{
    if(m.isGoods)return
@@ -98,7 +107,7 @@ export function makeSites(scene,chart,g,quality,renderer){
    let entry=live.get(s)
    const name=s.build||s.id,builders=!entry&&d<far+200?buildersFor(name):null
    if(d>far){
-    if(entry){entry.inside?.show(false);entry.outside?.show(false);entry.root.visible=false;if(d>far*1.25)drop(s,entry)}
+    if(entry){entry.parts?.show(false);entry.inside?.show(false);entry.outside?.show(false);entry.root.visible=false;if(d>far*1.25)drop(s,entry)}
     continue
    }
    if(!entry){
@@ -113,7 +122,7 @@ export function makeSites(scene,chart,g,quality,renderer){
      entry.far=m.finish(palette)
      entry.near=new T.Group();entry.near.visible=false;entry.near.updateMatrix();entry.near.matrixAutoUpdate=false
      root.add(entry.far,entry.near);entry.near.updateMatrixWorld(true);if(!s.drift)freeze(entry.far)
-     if(stage)entry.outside=batch(entry.far)
+     if(stage)entry.outside=s.drift?movingParts(stage,[entry.far]):batch(entry.far)
     }
     entry.job=raise(s,entry,builders[name])
    }
@@ -133,11 +142,13 @@ export function makeSites(scene,chart,g,quality,renderer){
     entry.far.visible=d>nearR
     entry.near.visible=d<=nearR
     entry.inside?.show(entry.near.visible);entry.outside?.show(entry.far.visible)
-    if(d>nearR)continue
+    if(d>nearR){entry.parts?.show(false);continue}
    }
    const eye=toLocal(s,x,z)
    entry.moves?.update?.({dt,t:g.clock,g,camera,d,eye,day:g.day??1,night:1-(g.day??1),state:state(),read:id=>state().state[s.id+'.'+id]??s.marks.find(m=>m.id===id)?.start??0,open:k=>!!state().open[s.id+'.'+k],found:k=>state().found[s.id+'.'+k]})
+   entry.parts?.show(true)
    for(const l of entry.lights){
+    if(l.wonder)continue
     const gap=Math.hypot(l.x-eye.x,l.z-eye.z,l.y+s.y-camera.position.y)
     const amp=l.on?+l.on(g):1
     if(gap>24||amp<=0)continue

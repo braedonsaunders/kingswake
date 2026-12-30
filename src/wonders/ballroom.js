@@ -53,12 +53,11 @@ export function ballroom(m,far,kit){
  if(far)return
  const {site:s}=kit,d=s.marks.find(o=>o.doing?.do==='dance')?.doing
  const on=g=>!!d&&available(d,s,g.w)
- const group=kit.part(b=>{
+ const group=kit.moving(b=>{
   for(let i=0;i<12;i++)b.at(0,0,0,i*tau/12).round('plain',0xffd680,0,4.79,1.6,.058,.16,.01)
  },m.x,m.y,m.z,m.a)
- const candle=group.children[0],wax=candle.material=candle.material.clone()
- wax.emissive.setRGB(5,2.4,.4)
- kit.lights.push({x:m.x,y:m.y+3.6,z:m.z,power:90,on})
+ group.children[0].material=kit.palette.wonderwax
+ kit.lights.push({wonder:true,x:m.x,y:m.y+3.6,z:m.z,power:90,on})
  const folk=makeFolk(kit,['maid','sailor','goodwife','clerk','maid'].map((as,i)=>({
   id:'waltz-'+i,as,fixed:true,x:m.x,y:m.y+.38,z:m.z,pose:'dance',when:on
  })))
@@ -75,5 +74,5 @@ export function ballroom(m,far,kit){
   }
   folk.update(env)
  }
- kit.close=()=>{wax.dispose();folk.dispose()}
+ kit.close=()=>folk.dispose()
 }

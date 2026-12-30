@@ -18,11 +18,8 @@ function cakes(m,far){
 }
 export function hill(m,far,kit){
  if(kit){
-  const blocks=kit.part(b=>cakes(b,false),m.x,m.y,m.z,m.a)
-  const mesh=blocks.children[0],mat=mesh.material=mesh.material.clone()
-  mat.emissive.setRGB(.025,.235,.6)
-  kit.turn=({night})=>{mat.emissiveIntensity=night}
-  kit.close=()=>mat.dispose()
+  const blocks=kit.moving(b=>cakes(b,false),m.x,m.y,m.z,m.a)
+  blocks.children[0].material=kit.palette.wonderice
  }else cakes(m,far)
  for(let j=0;j<6;j++){
   const n=9-Math.floor(j*.65),z=2.88-j*.33

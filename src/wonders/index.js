@@ -63,7 +63,7 @@ export function wonderLife(kit,life){
  const glass=lamps(kit)
  if(!glass&&!kit.turn&&!s.marks.some(m=>m.doing))return life
  return {
-  dispose(){glass?.dispose();kit.close?.();life.dispose?.()},
+  dispose(){kit.close?.();life.dispose?.()},
   update(env){
    life.update(env);kit.turn?.(env);glass?.update(env)
    for(let i=echo.length-1;i>=0;i--)if(echo[i].t<=g.clock){

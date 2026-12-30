@@ -17,11 +17,11 @@ export function lamps(kit){
   if(!pr.custom)continue
   const m=kit.b.at(pr.x,pr.custom==='drowned-roof'?-s.y:wonderHeight(s,pr),pr.z,pr.a||0)
   const cast=(x,y,z,power,colour)=>{
-   const [u,v,w]=m.point(x,y,z),lamp={x:u,y:v,z:w,power,colour,on:g=>1-(g.day??1)}
+   const [u,v,w]=m.point(x,y,z),lamp={wonder:true,x:u,y:v,z:w,power,colour,on:g=>1-(g.day??1)}
    kit.lights.push(lamp)
    return lamp
   }
-  let glass,tick,rgb=[4.2,1.8,.44]
+  let glass,tick,key='glass'
   switch(pr.custom){
   case 'doors':{
    const lamp=cast(0,0,0,8)
@@ -57,7 +57,7 @@ export function lamps(kit){
       q.box('plain',white,((i+.5)/count-.5)*len,.84,.072,len/count*.73-.14,.94,.009)
     }
    }
-   rgb=[2,1.02,.31]
+   key='cabin'
    break
   case 'carousel':
    glass=b=>{for(let i=0;i<32;i++)b.at(0,0,0,i*tau/32).round('plain',white,0,3.72,4.36,.104,.17,.085)}
@@ -71,23 +71,21 @@ export function lamps(kit){
   case 'drowned-roof':
    cast(0,-.14,4.6,42,0x8ee1d4)
    glass=b=>b.round('plain',white,0,-.62,2,.52,.46,.32)
-   rgb=[.38,1.4,1.25]
+   key='pool'
    break
   default:continue
   }
-  const group=kit.part(glass,m.x,m.y,m.z,m.a),mesh=group.children[0],mat=mesh.material=mesh.material.clone()
-  mat.emissive.setRGB(...rgb)
+  const group=kit.moving(glass,m.x,m.y,m.z,m.a),mesh=group.children[0]
+  mesh.material=kit.palette['wonder'+key]
   mesh.castShadow=false
-  list.push({mat,group,tick})
+  list.push({group,tick})
  }
  return list.length?{
   update({g,night}){
-   for(const {group,mat,tick} of list){
+   for(const {group,tick} of list){
     group.visible=night>.03
-    mat.emissiveIntensity=night
     if(group.visible)tick?.(group,g.w.time)
    }
-  },
-  dispose(){for(const {mat} of list)mat.dispose()}
+  }
  }:null
 }
