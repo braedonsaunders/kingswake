@@ -123,6 +123,14 @@ export function shoreMaterial(pit,roads,sky,tiles){
   left.subAssign(dug)
   // The road: packed earth with grass down the middle where only the horse
   // walks, two ruts, and water standing in the ruts where it is low.
+  // Broken stone at the foot of both Sturgeon approaches.
+  const bankOffset=bank.xz.sub(vec2(-1997.4,-13280)).abs()
+  If(bankOffset.x.lessThan(58).and(bankOffset.y.lessThan(23)).and(bank.y.lessThan(6)),()=>{
+   const d=length(vec2(max(0,sub(28.5,bankOffset.x)).mul(1.35),bankOffset.y))
+   const stone=smoothstep(9,13,d).mul(smoothstep(18,21,d).oneMinus()).mul(smoothstep(3,6,bank.y).oneMinus())
+   face(6,grid.mul(.22),landN,stone,vec3(.91,.96,1.04))
+   soil(7,stone.mul(.6),vec3(.7,.76,.81))
+  })
   const cart=cartTrack.toVar()
   const way=smoothstep(.16,.8,cart.x.add(mul(.42,mid.r.sub(.5))).add(mul(.3,needles.r.sub(.5)))).mul(uncut).toVar()
   const off=cart.y.mul(4).toVar()
