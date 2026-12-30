@@ -665,6 +665,7 @@ export default [
  },
  {
   id:'beaver-pond',size:'stop',kind:'Woodland pond',on:'shore',wild:true,
+  wildlife:{kind:'beaver',x:0,z:20,lodge:[4,21],reach:15},
   name:'Beaver Pond',x:1500,z:-15980,yaw:3.14,r:22,
   text:'A quiet woodland pond lies tucked beneath tall spruce and birch, with a low bench set on the grassy bank.',
   sight:[[0,24,14]],

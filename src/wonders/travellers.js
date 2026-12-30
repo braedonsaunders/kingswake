@@ -335,7 +335,7 @@ function landing({root,part,person}){
  part(root,m=>{
   for(let i=0;i<n;i++)m.box('plain',[0xac7750,0x955f3e,0xae805f][i%3],end+step*(i+.5),-.16,0,step-.009,.16,w)
   for(const f of sides){
-   m.box('plain',oak,(x+end)/2,-.34,f, x-end,.2,.19)
+   m.box('plain',oak,(x+end)/2,-.34,f,x-end,.2,.19)
    for(let j=0;j<=10;j++){
     const a=end+.15+(x-end-.3)*j/10
     m.round('plain',oak,a,-2,1.21*f,.115,2.36)

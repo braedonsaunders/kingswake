@@ -1502,6 +1502,7 @@ export default [
  },
 
  {id:'the-beaver-pond',size:'stop',kind:'Quiet pond',on:'shore',
+  wildlife:{kind:'beaver',x:-2,z:16,lodge:[-6,14],reach:14},
   name:'The Beaver Pond',x:-26660,z:13220,yaw:-1.57,r:28,wild:true,
   text:'Still dark water pooled behind a mossy bank in deep timber. Across the pond, a wooded granite slope catches the evening sun.',
   sight:[[0,26,14]],

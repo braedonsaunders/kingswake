@@ -108,6 +108,7 @@ export function doWonder(world,p,s,m,{say,fail,tell}){
  const n=own[key]=(own[key]||0)+1,all=state[key]=(state[key]||0)+1
  const lines=(d.winter&&calendar(w).season==='Winter'&&d.winter)||(d.rain&&weatherAt(w.time,s.x,s.z).rain>.1&&d.rain)||(d.night&&isNight(w.time)&&d.night)||(n>1&&d.again)||d.lines
  let line=Array.isArray(lines)?lines[((d.shared?all:n)-1)%lines.length]:lines
+ if(d.id==='ring-six'||d.id==='hear-tail')state[s.id+'.stir']=w.time
  if(d.id==='light-lily')state[s.id+'.lit']=w.time
  if(d.do==='shout'&&typeof d.words==='string'){
   const history=calls(s,w),last=history.findLast(c=>w.time-c.at>=2400&&words(s,c))
@@ -197,6 +198,11 @@ export function meetOddities(p,w,q,site){
  // The ordinary ship lookout skips small sites. A sailor can still
  // pass through the church window without tying up.
  if(!p.travel&&!site?.drift)site=siteAt(q.x,q.z)||site
+ const animal=site?.settle?.wildlife
+ if(animal?.reach){
+  const at=markAt(site,animal),state=w.province.sites.state,key=site.id+'.stir'
+  if(Math.hypot(at.x-q.x,at.z-q.z)<animal.reach&&w.time-(state[key]??-100)>60)state[key]=w.time
+ }
  if(site?.bar){
   const book=w.province.sites,k=site.id+'.'+site.bar.doing.id
   if(book.open[k]&&w.time-book.state[site.id+'.bar']>16){

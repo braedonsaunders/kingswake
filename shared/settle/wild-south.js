@@ -490,7 +490,7 @@ export default [
    {id:'wood',type:'woodpile',x:8.5,z:-6.2,a:1.3},
    {id:'sign',type:'sign',x:-3.8,z:7.5,a:.1,text:'DAIRY LANDING\nCLEAR WATER AT SIX'}
   ],
-  beasts:[{kind:'cow',x:2.6,z:2.5,n:1}],
+  wildlife:{kind:'cow'},
   paths:[[0,-14,0,8,1.5],[0,1,-7.5,-2.5,1.3],[0,1,4.5,-1.5,1.2]],
   finds:[
    {id:'churn-note',x:-7.8,z:-8.5,y:.85,label:'Read the milking slate',
@@ -676,6 +676,7 @@ export default [
  },
 
  {id:'heron-island',size:'stop',kind:'Granite point',on:'island',wild:true,
+  wildlife:{kind:'heron',x:2,z:13.5,reach:9},
   name:'Heron Point',x:-6640,z:-7800,yaw:4.71,r:28,
   sight:[[0,16,14],[0,-10,5]],
   text:'Pale granite sloping into clear water. A cedar bench faces the open lake.',
@@ -974,7 +975,7 @@ export default [
   props:[
    {id:'seat',type:'bench',x:0,z:2.2,a:0},
    {id:'old-wall',type:'stones',x:-4.5,z:1.0,a:.2},
-   {id:'windfall-stump',type:'stump',x:3.8,z:1.5,a:0}
+   {id:'old-apple',type:'stump',custom:'apple-tree',x:-3,z:1,a:0}
   ],
   paths:[[0,-14,0,2.2,1.0]],
   people:[],
@@ -987,7 +988,7 @@ export default [
     winter:['Deer tracks cross the clearing straight toward the mossy stones.'],
     again:['Quiet enough to hear a single leaf turn in the grass.'],
     flag:'apple-sat'},
-   {id:'pick-windfall',do:'feed',x:3.8,z:1.5,
+   {id:'pick-windfall',do:'feed',x:-2,z:1.5,
     needs:'apple-sat',shut:'Rest on the bench a moment first.',
     label:'Take a small green windfall',
     lines:['Green-skinned and sharp enough to make your jaw jump. Whoever planted this clearing left no fence behind.'],
@@ -996,6 +997,7 @@ export default [
  },
 
  {id:'beaver-dusk',size:'stop',kind:'Beaver backwater',on:'shore',wild:true,
+  wildlife:{kind:'beaver',x:0,z:16,lodge:[4,18],reach:12},
   name:'Beaver Backwater',x:-15520,z:14000,yaw:0,r:28,
   sight:[[0,16,14],[0,-12,5]],
   text:'Still dark water in a deep west bend of the river. Gnawed alder stumps sit beside a cedar bench.',
@@ -1052,7 +1054,7 @@ export default [
  {id:'mr-amory',size:'stop',kind:'Drifting skiff',on:'water',
   name:'Mr. Amory, Asleep',x:1280,z:-2780,yaw:0,r:36,
   landing:{x:28,z:-3,to:[-6,-3],w:2.6},
-  waypoints:[[0,0],[-300,-60],[-560,35],[-290,95]],period:2400,
+  waypoints:[[0,0],[-300,18],[-560,40],[-290,135]],period:2400,
   text:'A green skiff drifts with both oars shipped and a straw hat tipped neatly over its passenger’s nose.',
   props:[
    {id:'skiff',type:'sign',custom:'sleeper',x:0,z:0,a:0}
