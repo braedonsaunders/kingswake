@@ -48,7 +48,6 @@ const sheets=page&&{colour:uniformTexture(colour),normal:uniformTexture(normal),
 let propGpu=null
 const loTargets=[null,null],loArrays=[colour,normal]
 const hiTargets=[null,null],hiArrays=[colourHi,normalHi]
-let hiDone=0
 function roomPropArr(arr,targets,k,like,mips){
  const t=arr[k]
  t.dispose()
@@ -304,12 +303,9 @@ export function loadProps(renderer){
    queueUpload(()=>{layPropArr(hiArrays,hiTargets,1,i,hn,0,0,1)},'prop-hi-n0:'+i,{heavy:true})
    queueUpload(()=>{
     layPropArr(hiArrays,hiTargets,1,i,hn,0,1);hn.dispose()
+    // The mask selects the full sheet. Recorded draws still bind both
+    // arrays, even when every layer has arrived.
     hiThere[i]=255;hiMask.needsUpdate=true
-    if(++hiDone===library.sheets){
-     sheets.colour.value=colourHi
-     sheets.normal.value=normalHi
-     colour.dispose();normal.dispose()
-    }
    },'prop-hi-n1:'+i,{heavy:true})
   }
   for(const i of orderedPages){
