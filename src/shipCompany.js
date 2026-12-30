@@ -325,6 +325,13 @@ function crouch(b,drop){
   b['thigh'+e].rotation.x+=k;b['calf'+e].rotation.x-=2*k;b['foot'+e].rotation.x+=k
  }
 }
+// At the end of the reach the wrist may stop short of the target.
+// Keep the tool against the closed fingers even then.
+function fist(b,e){
+ palm.set(0,-.07,0)
+ for(let n=b['hand'+e];n?.isBone;n=n.parent)palm.applyQuaternion(n.quaternion).add(n.position)
+ return palm
+}
 const noShadow=m=>{if(m.isMesh)m.userData.casts=m.castShadow=false}
 function work(p,q,t,far){
  const {bones:b,group:g}=p,job=q.job,near=far<40
@@ -412,6 +419,7 @@ function work(p,q,t,far){
   p.gear.position.set(.14-.1*play,1.2-.31*play,-.36-.29*play)
   p.gear.rotation.x=-1.12*(1-play)
   grip(1,p.gear.position.x+.016,p.gear.position.y-.026*(1-play),p.gear.position.z+.035,1,0,0)
+  p.gear.position.copy(fist(b,1)).add(end.set(-.016,.026*(1-play),-.035))
   grip(-1,-.16,1.08,-.32,-1,.4,0)
  }else if(job==='paint'){
   const f=sin(3.48*t)
@@ -419,6 +427,7 @@ function work(p,q,t,far){
   p.gear.position.set(.12+.24*f,.93+.08*cos(t*3.48),-.56)
   p.gear.rotation.x=-.34
   grip(1,p.gear.position.x,p.gear.position.y,-.56,0,0,-1)
+  p.gear.position.copy(fist(b,1))
  }else if(job==='wash'){
   p.act.do('peg',1,t);p.grasp(1,.72);p.grasp(-1,.72)
  }else if(job==='stone'){
@@ -508,6 +517,7 @@ function work(p,q,t,far){
   b.head.rotation.x=-.39;b.chest.rotation.x-=.12;b.chest.rotation.y+=.11*u
   p.gear.position.set(x,y,z)
   grip(1,x,y,z,1,0,0)
+  p.gear.position.copy(fist(b,1))
   const m=p.other
   m.position.set(-.15+.114*u,1.12+.176*v,-.408-.055*u)
   end.subVectors(p.gear.position,m.position)
@@ -518,8 +528,9 @@ function work(p,q,t,far){
   b.head.rotation.y=-.09;b.head.rotation.x=-.12+.06*puff
   const m=p.gear
   m.position.set(.225-.17*puff,1.19+.39*puff,-.335+.08*puff)
-  p.other.position.copy(m.position);p.other.position.y+=.034;p.other.rotation.y=.65*sin(t*1.7)
   grip(1,m.position.x+.008,m.position.y,m.position.z+.03,0,1,0)
+  m.position.copy(fist(b,1)).add(end.set(-.008,0,-.03))
+  p.other.position.copy(m.position);p.other.position.y+=.034;p.other.rotation.y=.65*sin(t*1.7)
  }else if(job==='tune'){
   p.act.do('lute',1,t);p.grasp(-1,.8);p.grasp(1,.42)
  }else if(job!=='walk'){
