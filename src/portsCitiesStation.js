@@ -512,7 +512,7 @@ export function platformShift(s,night,time,place,state){
    const at=(x,z)=>from(b,x,z-b.walk/2,b.y)
    if(b.trade==='cafe')for(const side of [-1,1])for(const chair of [-1,1]){
     if(night&&side>0)continue
-    place(2000+side*3+chair,at(side*3.12,3.72+chair),b.a+(chair<0?PI:0),side*chair>0?'sailor':'goodwife',chair>0?'sup':'dine',chair>0?'tankard':null)
+    place(2000+side*3+chair,at(side*3.12,3.72+chair),b.a+(chair<0?PI:0),side*chair>0?'sailor':'goodwife',chair>0?'sit':'dine',null)
    }
    if(b.trade==='shop'&&!night){
     place(2020,at(-1.56,1.53),b.a,'merchant','tally','books')

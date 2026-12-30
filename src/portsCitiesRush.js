@@ -27,6 +27,13 @@ export function rush(s,night,time,place){
   walk(700+i,t,side*(4.21+k%2*.77),walkers[i%8],'walk',night?i%4?null:'lantern':loads[i%7])
  }
  if(!night)for(let i=0;i<6;i++)walk(850+i,time*.26+i*n/3,(i%2?1:-1)*2.53,'docker','barrow','wheelbarrow')
+ // Cross the carriageway in the gaps between the lamps. The two
+ // deliveries start a pace apart and keep their side of the crossing.
+ if(!night)for(let i=0;i<6;i++)for(let j=0;j<2;j++){
+  const k=(time*(.13+i*.002)+i*.43-j*.11)%2
+  const p=foot(s,9.4+2.58*i+j*.14,((k<1?k:2-k)-.5)*8.1)
+  if(p)place(900+i*2+j,p,p.a+(k<1?-1:1)*PI/2,j?'lad':'docker','walk',j?'books':'sack')
+ }
  for(let i=0;i<n;i++){
   const {end}=s.route[i]
   if(floor(end.x/4)%4!==0)continue
@@ -63,7 +70,7 @@ export function chase(s,root){
  let hat,last
  return {update(eye,time,night,place){
   const loop=time*.127,mid=17.5,span=6.12
-  const at=t=>foot(s,mid+span*sin(t),1.39*cos(t)+.41*sin(3*t))
+  const at=(t,lane=0)=>foot(s,mid+span*sin(t),1.39*cos(t)+.41*sin(3*t)+lane)
   const p=at(loop)
   const show=!night&&p&&hypot(eye.x-p.x,eye.z-p.z)<61
   if(hat)hat.visible=!!show
@@ -79,7 +86,7 @@ export function chase(s,root){
    dogs.push(dog);root.add(dog.group)
   }
   for(let i=0;i<3;i++){
-   const t=loop-.09*(i+1),q=at(t),r=at(t+.002)
+   const t=loop-.105*(i+1),lane=i===2?0:i?.61:-.61,q=at(t,lane),r=at(t+.002,lane)
    if(!q||!r)continue
    const a=Math.atan2(q.x-r.x,q.z-r.z)
    if(i===2){place(1681,q,a,'lad','skip',null);continue}

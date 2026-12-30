@@ -16,7 +16,10 @@ export const streetSigns=[
  'BAKEHOUSE','THE TILTED PINT','TEA ROOMS','PRINT WORKS','KITE HILL','CANVAS & TWINE','CLOCK REPAIRS',
  'COAL  •  COKE','LAKE FOG   •   1','NEWS','FLOWERS','GOODS IN','LOST PROPERTY','MIND THE HILL'
 ]
-const name=b=>13+(b.bay<=28?b.bay:1+(b.bay*5%14)*2)
+const name=b=>{
+ const n=b.bay<=28?b.bay:1+(b.bay*5%14)*2
+ return 13+(n===23&&b.bay!==47?24:n)
+}
 
 // The long view needs a ridge, a cornice and dark chimney pots against the sky.
 function roof(f,w,d,h,type,colour=slate,[material,wall]=finish[0]){
