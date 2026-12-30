@@ -156,6 +156,10 @@ export function orders(s,t,list,victory){
  const night=t%2400>1510||t%2400<240
  const hour=t%2400,supper=hour>1220&&hour<1360
  let ship,swimmer,won=since>=0&&since<5,near=85
+ // The off watch comes up before supper and before the night watch.
+ // Keep the first three hands at their stations, even on a short run.
+ const rest=underway&&!setting&&!fight&&!repair&&!s.fire&&!s.flood&&!won&&storm<.63&&
+  (hour>300&&hour<550?300:hour>610&&hour<890?610:hour>950&&hour<1160?950:0)
  const notice=o=>{
   if(!o||o.id===s.id||abs(o.x-s.x)>near||abs(o.z-s.z)>near)return
   const d=hypot(o.x-s.x,o.z-s.z)
@@ -168,7 +172,7 @@ export function orders(s,t,list,victory){
   if(p.ship?.active)notice(p.ship)
  }
  for(const o of list?.fleet||[])notice(o)
- return {wet,storm,trim,steam,dismasted,underway,setting,fight,hit,repair,night,supper,ship,swimmer,won,hurt,dry,
+ return {wet,storm,trim,steam,dismasted,underway,setting,fight,hit,repair,night,supper,rest,ship,swimmer,won,hurt,dry,
   bail:s.flood?min(2,s.crew-1):-1,injured:hurt&&!fight?min(3,s.crew-1):-1,complain:dry&&!fight&&t%36<9,
   load:fight?loadTime(s,'left')*(s.id<0?1.5:1):0}
 }
@@ -339,7 +343,7 @@ export function shipLife(s,t,i,o=orders(s,t),previous){
 function giveWay(hull,q,players,watch){
  const d=lowerDeck(hull)
  if(abs(q.x-d.x)>.82||(q.z-d.top)*d.dir<-.82||(q.z-d.foot)*d.dir>.83)return false
- const blocker=players.find(p=>abs(p.x-d.x)<.69&&(p.z-d.top)*d.dir>-.5&&(p.z-d.foot)*d.dir<.58&&abs(p.y-d.height(p.z))<.65)
+ const blocker=players.find(p=>abs(p.x-d.x)<.76&&(p.z-d.top)*d.dir>-1.52&&(p.z-d.foot)*d.dir<.58&&abs(p.y-d.height(p.z))<.65)
  if(!blocker)return false
  const clear=p=>players.every(r=>distance(r,p)>.77)&&watch.every(r=>!r||r===q||r.hidden||distance(r,p)>.77)
  let n
@@ -496,14 +500,20 @@ function below(s,i,q,o){
  if((hour>1510||hour<240)&&i>=hands-floor(hands/2)){
   place=d.places.filter(a=>a.kind==='sleep')[hands-i-1]
   if(!place){q.hidden=true;q.below=true;return}
- }else if(i===hands-1&&(o.supper||o.steam))place=d.places.find(a=>a.kind==='cook'||a.kind==='stoke')
+ }else if(i===hands-1&&(o.supper||o.steam||o.rest&&i>=3))place=d.places.find(a=>a.kind==='cook'||a.kind==='stoke')
  else if(o.supper&&i>=2&&i<=hands-2)place=d.places.filter(a=>a.kind==='sit')[hands-i-2]
+ else if(o.rest&&i>=3){
+  const watch=hands-i
+  if(watch===2)place=d.places.find(a=>a.place==='watch1')||d.places.find(a=>a.kind==='sleep')
+  if(watch===3&&d.places.some(a=>a.place==='watch1'))place=d.places.find(a=>a.kind==='sleep')
+ }
  if(!place)return
  q.x=place.x;q.z=place.z;q.y=place.kind==='sleep'?place.y:d.y
  q.yaw=-place.yaw;q.walk=0;q.below=true;q.lower=true;q.wet=false
  q.place=place.place
  q.hammock=place.place.startsWith('hammock')
  q.job=place.kind==='sleep'?'nap':place.kind==='sit'?'eat':place.kind==='cook'?'cook':'stoke'
+ if(o.rest&&place.kind==='sit')q.job='patience'
  if(place.kind==='sleep'||place.kind==='sit')return
  // A run from the galley to the companion with the mess trays, and
  // back empty handed. Walk along the clear lane before taking the stair.
@@ -544,15 +554,16 @@ function below(s,i,q,o){
 const reliefs=new WeakMap()
 export function changeWatch(s,t,watch,o){
  const hour=t%2400
- const bell=hour<240?240:hour>1510?1510:o.supper?hour<1290?1220:1360:null
+ const end=o.rest===300?550:o.rest===610?890:1160
+ const bell=hour<240?240:hour>1510?1510:o.supper?hour<1290?1220:1360:o.rest?hour-o.rest<end-hour?o.rest:end:null
  if(bell==null||abs(hour-bell)>45)return
  const stair=lowerDeck(s.hull)
  if(!stair)return
  const hands=min(9,floor(hulls[s.hull].hands/2)+(s.fit.hold==='hammocks'?2:0),s.crew)
- const down=bell===1510||bell===1220
+ const down=bell===1510||bell===1220||bell===o.rest
  for(const [i,q] of watch.entries()){
   const stoker=o.steam&&i===hands-1
-  if(!q||q.cabin||!q.below&&!q.lower||stoker&&o.supper)continue
+  if(!q||q.cabin||!q.below&&!q.lower||stoker&&(o.supper||o.rest))continue
   const age=abs(hour-bell)-(stoker?0:(i%4)*2.5)
   if(age<0){watch[i]=onDeck(s,t,i,o);continue}
   const when=t+(down?-age:age)
