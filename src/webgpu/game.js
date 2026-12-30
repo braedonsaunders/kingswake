@@ -3,22 +3,6 @@ import {cameraPosition,positionLocal,attribute,vec3} from 'three/tsl'
 import {boot} from './boot.js'
 import {patience,warmCopies} from '../late.js'
 
-// Goods picks its own LOD and writes the multi-draw arrays in onBeforeRender.
-// Three's default batch update would replace that list with an empty one.
-// The WebGPU backend takes a start, count and instance count for each run.
-function goodsDraws(){
- let n=0
- for(let i=0;i<this._multiDrawCount;i++){
-  const start=this._multiDrawStarts[i],count=this._multiDrawCounts[i]
-  if(n&&this._mergedDrawStarts[n-1]===start&&this._mergedDrawCounts[n-1]===count)this._mergedDrawInstanceCounts[n-1]++
-  else{
-   this._mergedDrawStarts[n]=start;this._mergedDrawCounts[n]=count
-   this._mergedDrawInstanceCounts[n++]=1
-  }
- }
- this._mergedDrawCount=n;this._multiDrawBytesPerElement=4
-}
-
 // A material keeps its identity for the game and its callbacks. Substitute
 // only at draw and compile time, so a node material can take over on its own.
 function standIns(renderer){
@@ -26,10 +10,6 @@ function standIns(renderer){
  renderer.renderObject=function(object,scene,camera,geometry,source,...rest){
   // The tailor fills in the geometry when the worker hands it back.
   if(object.isSkinnedMesh&&!geometry.attributes.skinIndex)return
-  if(object.isBatchedMesh&&object.isGoods&&object._updateDrawParameters===T.BatchedMesh.prototype._updateDrawParameters){
-   object.perObjectFrustumCulled=false
-   object._updateDrawParameters=goodsDraws
-  }
   const glsl=!source.isNodeMaterial&&!source.kw&&(source.isShaderMaterial||source.onBeforeCompile!==T.Material.prototype.onBeforeCompile)
   if(!glsl)return render.call(this,object,scene,camera,geometry,source,...rest)
   let m=substitutes.get(source)
@@ -60,8 +40,8 @@ function standIns(renderer){
  }
 }
 
-// The old prop and cloth loaders also unpack geometry. Let them finish
-// that work while discarding uploads to arrays only their GLSL reads.
+// The old cloth loader still unpacks geometry. Let it finish that work
+// while discarding uploads to arrays only its shader reads.
 function legacyArrays(renderer){
  const ignore=()=>{},uploads=Object.create({texStorage3D:ignore,texSubImage3D:ignore,compressedTexSubImage3D:ignore})
  const init=renderer.initTexture.bind(renderer)
@@ -95,7 +75,6 @@ export async function gameRenderer(){
  renderer.shadowMap.enabled=false
  renderer.outputColorSpace=T.LinearSRGBColorSpace
  renderer.capabilities=renderer.backend.capabilities
- renderer.extensions={has:key=>key==='EXT_color_buffer_float'}
  renderer.getCurrentViewport=out=>renderer.getRenderTarget()?out.copy(renderer.getRenderTarget().viewport):renderer.getViewport(out).multiplyScalar(renderer.getPixelRatio())
  patches(renderer)
  legacyArrays(renderer)

@@ -1,3 +1,4 @@
+import {vec3,mix,texture,smoothstep} from 'three/tsl'
 import * as T from 'three'
 import {transcoder,adopt,queueUpload} from './surfaces.js'
 import {loadKtx2Progressive} from './ktxStream.js'
@@ -22,19 +23,14 @@ export function plate(name){
  return t
 }
 let ready
-export const foamGLSL=`
- uniform sampler2D foamMap;
- // White water breaks up into the picture's lace as it thins, instead of
- // fading: froth is how much of it there is, from 0 to 1.
- float suds(vec2 uv,vec2 drift,float froth){
-  vec3 a=texture2D(foamMap,uv/4.+drift).rgb;
-  vec3 b=texture2D(foamMap,uv.yx/8.-drift.yx*.5).rgb;
-  float thick=smoothstep(.35,1.,froth);
-  float web=mix(max(a.r*.8,b.g),max(max(a.b,b.b*.9),a.r*.7),thick);
-  float edge=1.02-1.12*clamp(froth,0.,1.);
-  return smoothstep(edge,edge+.42,web+.08)*smoothstep(0.,.1,froth);
- }
-`
+export const foamGLSL=''
+export function suds(map,p,drift,froth){
+ const a=texture(map,p.div(4).add(drift)),b=texture(map,p.yx.div(8).sub(drift.yx.mul(.5)))
+ const thick=smoothstep(.35,1,froth)
+ const web=mix(a.r.mul(.8).max(b.g),a.b.max(b.b.mul(.9)).max(a.r.mul(.7)),thick)
+ const edge=froth.clamp().mul(-1.12).add(1.02)
+ return smoothstep(edge,edge.add(.42),web.add(.08)).mul(smoothstep(0,.1,froth))
+}
 const folders={flame:'effects',foam:'effects'}
 const NEAR_PLANTS=new Set(['sprays'])
 export function loadPlants(renderer){
@@ -75,7 +71,7 @@ export function leafy(m){
 }
 
 // From the blades underfoot to the distant meadow, the stems turn together.
-export const grassDye='mix(vec3(.61,1.01,.98),vec3(1.16,.93,.81),dryGrass)'
+export const grassDye=dry=>mix(vec3(.61,1.01,.98),vec3(1.16,.93,.81),dry)
 
 // A tuft of real blades one unit wide and tall, for the grass underfoot. They
 // spring from their own roots, lean out, and bend over at the tip. Colour
