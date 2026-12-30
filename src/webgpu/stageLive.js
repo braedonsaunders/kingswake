@@ -157,9 +157,11 @@ export function liveBatches(scene,store,buffers,args,batches,backend){
    const m=b.mesh.material
    // Prints swaps its placeholder for a compressed sheet. Keep the
    // program when only the referenced texture has changed.
-   if(m.map&&b.material.map&&m.map!==b.material.map){
-    m.map=b.material.map
-    m.needsUpdate=true
+   const map=b.material.map
+   if(m.map&&map&&m.map!==map&&m.map.channel===map.channel&&m.map.mapping===map.mapping){
+    // MaterialReference updates the texture and sampler when the bundle
+    // is recorded below. The UV channel and shader have stayed the same.
+    m.map=map
    }else{
     m.dispose()
     b.mesh.material=dressed(b.material,buffers,b.leaves,b.fade)
