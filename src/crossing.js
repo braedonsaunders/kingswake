@@ -117,7 +117,8 @@ export async function prepareLanding(renderer,g,point){
 }
 
 export function survey(p){
- const port=p?.ship?.port&&knownPorts.find(o=>o.id===p.ship.port)
+ // At sea the port on the ship is where she left, often several tiles away.
+ const port=!p?.ship?.active&&p?.ship?.port&&knownPorts.find(o=>o.id===p.ship.port)
  const x=p?.travel?.x??port?.landX??p?.ship?.x,z=p?.travel?.z??port?.landZ??p?.ship?.z
  const atlas=loadAtlas(x,z).then(async chart=>{
   if(x!=null&&z!=null)await chart.ensureAt(x,z,2000)
