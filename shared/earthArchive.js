@@ -5,6 +5,28 @@ const key=(x,z)=>x+4096*z
 const column=e=>key(cell(e.x),cell(e.z))
 const moving=['x','y','z','lo','hi','level']
 
+// IDs include natural rooms. The player's allowance counts only their
+// strokes, even on a page that has unloaded most of the lake.
+const totals=new WeakMap()
+export function worked(earth){
+ if(!earth)return 0
+ let t=totals.get(earth)
+ if(!t)totals.set(earth,t={end:0,count:0})
+ for(;t.end<earth.length;t.end++)if(!earth[t.end]?.chamber)t.count++
+ return t.count
+}
+
+export function receiveStroke(earth,m,chart){
+ earth[m.index-1]=m.e
+ if(m.worked!==undefined)totals.set(earth,{end:m.index,count:m.worked})
+ chart?.apply(m.e,m.index-1)
+}
+
+export function opening(earth,start){
+ return {type:'earthPage',e:earth[start],count:earth.length,worked:worked(earth),drop:[],append:true,
+  rows:pack(earth,Array.from({length:earth.length-start},(_,i)=>start+i))}
+}
+
 // Send a run of equal strokes once, with the step to the next one.
 // Use it only if every original coordinate comes back exactly.
 function pack(earth,ids){
@@ -55,11 +77,11 @@ export function earthArchive(earth){
    }
    for(const k of near)if(!next.has(k)&&columns.has(k))drop.push(k)
    x=a;z=b;near=next
-   if(drop.length||ids.length)return {count:earth.length,rows:pack(earth,ids.sort((a,b)=>a-b)),drop}
+   if(drop.length||ids.length)return {count:earth.length,worked:worked(earth),rows:pack(earth,ids.sort((a,b)=>a-b)),drop}
   }
   function welcome(p){
    const page=move(p)
-   return earth.length<=64&&earth.every(e=>near.has(column(e)))?{earth}:{earth:[],earthPage:page||{count:earth.length,rows:[],drop:[]}}
+   return earth.length<=64&&earth.every(e=>near.has(column(e)))?{earth}:{earth:[],earthPage:page||{count:earth.length,worked:worked(earth),rows:[],drop:[]}}
   }
   return {welcome,move,includes:e=>near.has(column(e))}
  }
@@ -67,6 +89,8 @@ export function earthArchive(earth){
 
 export function receiveEarth(earth,page,chart){
  if(!page)return
+ if(page.append&&earth.length>=page.count)return
+ if(page.worked!==undefined)totals.set(earth,{end:page.count,count:page.worked})
  if(page.drop.length)earth.forEach((e,i)=>{if(page.drop.includes(column(e)))delete earth[i]})
  earth.length=page.count
  for(const [i,first,n=1,step] of page.rows){
@@ -76,5 +100,7 @@ export function receiveEarth(earth,page,chart){
    for(const k in step)e[k]=first[k]+j*step[k]
   }
  }
- chart?.replay(earth)
+ if(page.append){
+  for(let i=page.rows[0][0];i<page.count;i++)chart?.apply(earth[i],i)
+ }else chart?.replay(earth)
 }

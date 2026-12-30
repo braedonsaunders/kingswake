@@ -22,7 +22,7 @@ export function digCheck({atlas,v,q,tool,stroke=2,width,level,skill,fill=false,e
 }
 
 // Recheck a delayed stroke against today's buildings and crew.
-export function checkStroke({atlas,v,q,tool,hit,level,fill,earthCount,people,me}){
+export function checkStroke({atlas,v,q,tool,hit,level,fill,earthCount=0,people=[],me}){
  const low=strokeLow(hit),column=hit.hi!==undefined
  const stop=(reason,prompt)=>({ok:false,reason,hit,depth:0,prompt,notice:prompt})
  for(const c of caves){
@@ -77,8 +77,8 @@ export function checkStroke({atlas,v,q,tool,hit,level,fill,earthCount,people,me}
    notice:'Earthwork archive full (32,768 cuts). Build with timber or stone instead.'}
  }
  const changes=atlas.map?.get(square(hit.x,hit.z))
- const count=changes?.reduce((n,e)=>n+(!(strokeHigh(e)<low-8||strokeLow(e)>strokeHigh(hit)+8)?1:0),0)||0
- if(count>=PATCH_LIMIT){
+ const count=changes?.reduce((n,e)=>n+(!e.chamber&&!(strokeHigh(e)<low-8||strokeLow(e)>strokeHigh(hit)+8)?1:0),0)||0
+ if(!hit.chamber&&count>=PATCH_LIMIT){
   return {ok:false,reason:'patch',hit,depth:0,
    prompt:'Patch limit reached (470 cuts here) · Step into fresh ground nearby',
    notice:'This 16 m patch is at its 470-cut limit. Step into fresh ground nearby, or use a wider blade (R or ]) elsewhere.'}
