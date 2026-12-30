@@ -34,7 +34,7 @@ export function streetCounters(street,marks,origin,open){
   jar:{text:'Now you’ve let the fog out. Still, there’s a pickled egg in the bottom.'}
  }}}
  for(const b of street)if(b.counter){
-  const p=b===square?from(b,-1.29,5.2):from(b,0,-b.walk/2+.54)
+  const p=b.kiosk?from(b.kiosk,0,.9):from(b,0,-b.walk/2+.54)
   Object.assign(b.counter,{x:p.x-origin.x,z:p.z-origin.z,when:()=>open()&&!b.plot.gone})
   marks.push(b.counter)
  }
@@ -73,6 +73,7 @@ export function stationStreet(origin,part,ledge,track,path){
     b.plot.floors.push(r.floor)
     b.plot.solids.push(...r.solids,block(o,0,0,desk==='hotel'?8:4,1.08,1.13))
     if(desk==='hotel')for(const side of [-1,1])b.plot.solids.push(block(o,side*(w/2-3.52),d/2-1.4,6.9,5.6,4))
+    if(desk!=='hotel')b.plot.solids.push(block(o,0,-3.3,desk==='cafe'?4.6:5.9,.72,desk==='cafe'?1.14:2.64))
     if(desk==='cafe')for(const side of [-1,1])b.plot.solids.push(block(o,side*3.12,3.72,1.37,1.38,1))
    }else b.plot.solids.push(block(a,0,-walk/2,w-.16,d,b.h+2,-1))
    b.plot.floors.push(floor(b,0,d/2,w,walk))
@@ -153,7 +154,9 @@ export function stationStreet(origin,part,ledge,track,path){
  const square=lot('square',-187,63,18,16,0)
  square.plot.shape.length=0
  solid(square,3,-2,2.4,2.4,5)
- solid(square,-.4,5.2,1.8,4,3)
+ square.kiosk=at(-187,57.96,2.37)
+ const stand=block({...axis,a:square.kiosk.a},0,0,4,1.8,3)
+ square.plot.solids.push({...stand,x:square.kiosk.x-square.x,z:square.kiosk.z-square.z})
  // Separate little plots let a saved dig keep its own patch of garden.
  for(const [x,z,n,a] of [[-30,104,7,-.13072],[44,108,6,-.13072],[-153,12,2,0],[60,53.4,5,0],[124,71,3,0]]){
   const edge=at(x,z,a)
@@ -189,6 +192,25 @@ export function stationStreet(origin,part,ledge,track,path){
  court(58,-46,107,28)
  // Each piece belongs to the same protected parcel as the paving below.
  const tiles=street.filter(b=>b.kind==='paving')
+ // Attach the waiting carts and steps to the paving. They withdraw
+ // with their own parcel on an occupied save.
+ for(const [x,z,a] of [[-99,48,1.61],[-32,58.3,1.84],[43,68.5,-1.53],[-129,44,1.47],[137,55,.51]]){
+  const b=tiles.find(b=>x>=b.u&&x<b.u+b.w&&z>=b.v&&z<b.v+b.d)
+  const cart=at(x,z,a)
+  b.cart=cart
+  b.plot.solids.push({x:cart.x-b.x,z:cart.z-b.z,a:cart.a,w:1.5,d:3.4,y:-1,top:1.64})
+ }
+ for(const [side,z] of [[-1,54],[1,54]]){
+  for(const [offset,w] of [[23.5,5],[32.25,12.5]]){
+   const x=side*offset,b=tiles.find(b=>x>=b.u&&x<b.u+b.w&&z>=b.v&&z<b.v+b.d)
+   for(let i=0;i<8;i++){
+    const p=at(x,z+(i+.5)*.38)
+    const step={x:p.x-b.x,z:p.z-b.z,a:p.a,w,d:.381,y:0}
+    b.plot.floors.push(step)
+    ;(b.steps??=[]).push({step,p,i})
+   }
+  }
+ }
  const roadLine=[[-177,50],[-171,50],[-147,52],[-115,56],[-76,61],[16,73],[99,84],[126,87.5]]
  let prev
  for(let i=1;i<roadLine.length;i++){
@@ -213,6 +235,14 @@ export function stationStreet(origin,part,ledge,track,path){
 export function seatStreet(s,ground){
  for(const b of s.street){
   if(b.kind==='paving'){
+   for(const {step,p,i} of b.steps||[]){
+    const foot=from(p,0,(8-i)*.38)
+    step.y=s.y+(ground(foot.x,foot.z)+.12-s.y)*i/8
+   }
+   if(b.cart){
+    b.cart.y=ground(b.cart.x,b.cart.z)+.105
+    Object.assign(b.plot.solids[0],{y:b.cart.y-.2,top:b.cart.y+1.68})
+   }
    for(const {start,end,slab} of b.strips||[]){
     slab.y=ground(start.x,start.z)+.12
     slab.to=ground(end.x,end.z)+.12

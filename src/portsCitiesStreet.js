@@ -164,6 +164,13 @@ function bays(f,b,row,sign){
    for(let i=0;i<b.n;i++)window(t,0,i?4.83+(i-1)*step:.86,2.83,1.04,2.11,4+i+j,row)
   }
   display(f,-12.04,z+1.4,4.4,green,3,false,row)
+  if(row.stock){
+   sign(f,12,-12.04,3.11,z+1.78,5.56,.69)
+   const g=f.at(-12.04,h-1.9,z+1.45)
+   g.panel('plain',green,0,0,0,5.63,2.26)
+   sign(g,17,0,.43,.13,5.17,1.28)
+   for(const t of sides)for(let i=0;i<3;i++)box(f,stone,t*7.57,4.27+i*4.24,z+.12,.32,4.25,.44)
+  }
  }
  const W=hotel?8.33:w*.5-.23
  if(trade)for(const t of sides){
@@ -193,13 +200,17 @@ function bays(f,b,row,sign){
    display(g,x,0,pitch-.05,c,i,false,row)
    if(bay%2===0)for(let j=1;j<b.n;j++)window(g,x,4.83+(j-1)*step,0,1.52,step*.63,i+j,row)
   }
-  if(bay%2&&row.stock)sign(g,10+bay%4,0,4.63,.13,d*.89,min(3.7,h-5))
+  if(bay%2&&row.stock)sign(g,b.kind==='hill'?48:10+bay%4,0,4.63,.13,d*.89,min(3.7,h-5))
  }
- if(!row.front)return
+ if(!row.front&&!row.stock)return
  const rear=f.at(0,0,-b.d/2,PI)
  for(let i=0;i<n;i++){
   const x=(i-(n-1)/2)*width
-  rear.panel('plain',c,x,.22,.06,width*.54,2.38)
+  if(row.front)rear.panel('plain',c,x,.22,.06,width*.54,2.38)
+  else{
+   rear.panel('pane',lime,x,1.38,.079,width*.41,.97)
+   box(rear,stone,x,2.64,.12,width*.64,.13,.44)
+  }
   for(let j=1;j<b.n;j++)window(rear,x,4.83+(j-1)*step,0,1.21,1.76,i+j+bay,row)
  }
 }
@@ -208,7 +219,23 @@ function interior(f,b,sign){
  const hotel=b.trade==='hotel',cafe=b.trade==='cafe',c=hotel?green:cafe?0x8c392a:0x374562
  const d=(b.d-b.walk)/2,w=b.w/2,L=hotel?8:4
  const g=f.at(0,0,-b.walk/2)
- g.box('lime',lime,0,3.77,0,b.w-.56,.09,2*d-.56)
+ box(g,hotel?0xf2ddba:cafe?0xffedd1:0xe9d4aa,0,3.77,0,b.w-.56,.09,2*d-.56)
+ for(const t of sides){
+  const side=g.at(t*(w-.42),0,0,-t*PI/2)
+  side.panel(cafe?'lime':'oak',hotel?0x6a3726:cafe?0xffdaa1:0xaf753e,0,0,0,d*2-.62,3.76)
+  box(side,c,0,1.23,.035,d*2-.62,.14,.17)
+  for(let i=-d+1;i<d-.8;i+=.86)box(side,c,i,.12,.041,.074,1.11,.074)
+  if(hotel)for(const z of [-6,.23,5.9])side.lamp(z,2.88,.36,1.34)
+  else if(cafe){
+   for(const h of [1.42,2.22]){
+    side.box('oak',oak,-.81,h,.22,4,.095,.41)
+    for(let j=-3;j<=3;j++)side.put(j%2?'jar':h<2?'loaf':'bottle',-.8+j*.49,h+.1,.23,.21*j,1.07)
+   }
+  }else for(let j=-4;j<=4;j++){
+   side.put(j%3?'hatchet':'hammer',.77*j,2.11,.14,PI/2,1.22,null,0,PI)
+   box(side,brass,j*.77,1.51,.12,.36,.18,.08)
+  }
+ }
  for(const side of sides){
   for(const h of [0,3.52])g.box('plain',c,side*(w-.47),h,0,.18,.23,d*2-.59)
   const a=g.at(0,0,0,side<0?PI:0)
@@ -239,21 +266,47 @@ function interior(f,b,sign){
    }
    g.put('cabinet',side*2,0,-d+.82)
   }else{
-   g.put('bookshelf',side*2.1,0,-d+.85)
+   g.put('chest',side*2.1,0,-d+.85)
    for(let j=0;j<3;j++){
     g.put('crate',side*2.94,0,2.55+j*1.06,j*.12)
     g.put(j%2?'sack':'hat_tricorne',side*2.94,.88,2.55+j*1.06)
    }
   }
  }
- g.box('plain',c,0,0,0,L,1.05,1.08)
+ g.box(hotel?'plain':cafe?'lime':'oak',hotel?c:cafe?0xffdfa4:oak,0,0,0,L,1.05,1.08)
  g.box('oak',oak,0,1.05,0,L+.2,.08,1.24)
- for(let i=-L/2+.5;i<L/2;i++){
+ if(cafe){
+  for(let i=-9;i<=9;i++)box(g,c,i*.21,0,.54,.114,1.03,.064)
+  for(const x of [-1.2,.99]){
+   g.round('plain',green,x,1.13,.24,.38,.06,.38,12)
+   g.put('pie',x,1.2,.24,0,1.26)
+  }
+  g.put('urnflowers',-1.72,1.13,-.28,.41,.61)
+  for(let i=-3;i<=3;i++)g.put('loaf',i*.53,1.15,-3.13,i)
+  g.box('oak',oak,0,1.04,-3.19,4.6,.11,.72)
+ }else if(!hotel){
+  for(const y of [.12,.9])box(g,c,0,y,.54,L,.11,.084)
+  for(const x of [-1.82,-1.1,.94,1.78])box(g,iron,x,0,.55,.096,1.05,.063)
+  g.put('coil',-1.16,1.13,.066,.16,.87)
+  g.put('hammer',.98,1.14,.12,.22,1.16,null,0,-PI/2)
+  g.put('compass',.46,1.13,.21,.6,1.39)
+  for(let j=-2;j<=2;j++){
+   g.box('oak',oak,0,.54+j*.45+1,-3.35,5.9,.085,.71)
+   for(let i=-3;i<=3;i++)g.put(j%2?'books':i%2?'hat_felt':'hat_tricorne',.74*i,1.63+j*.45,-3.31,.23*i,.85)
+  }
+ }else for(let i=-L/2+.5;i<L/2;i++){
   box(g,brass,i,.17,.545,.86,.72,.03)
   box(g,c,i,.218,.57,.775,.62,.03)
  }
  g.put('ledger',-.17,1.13,0,.12,1.17,null,0,PI/2)
- g.put(hotel?'candlestick':cafe?'jug':'hatchet',1.18,1.13,.11,.16)
+ if(hotel){
+  g.put('bell',.85,1.13,.21,0,.84)
+  g.put('scrolls',-1.27,1.13,0,-.22)
+  for(const t of sides){
+   g.put('candlestick',1.82*t,1.13,.1)
+   g.put('urnflowers',3.54*t,1.13,0)
+  }
+ }
  if(hotel){
   g.box('plain',green,0,0,-3.24,8.51,3.78,.27)
   sign(g,17,0,2.58,-3.04,6.54,.89)

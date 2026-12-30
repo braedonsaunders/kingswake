@@ -49,13 +49,27 @@ export function* streetGround(m,s,chart){
  for(const b of s.street){
   if(b.kind!=='paving'||b.plot.gone)continue
   const f=m.at(b.x-s.x,0,b.z-s.z,b.a),w=ceil(b.w/2),d=ceil(b.d/2)
+  if(b.cart){
+   const c=b.cart,g=m.at(c.x-s.x,c.y,c.z-s.z,c.a)
+   g.put('wagon',0,0,0,0,.92)
+   for(const x of [-.34,.34])g.put(x<0?'crate':'sack',x,.71,.31,.02)
+  }
+  for(const {step,p} of b.steps||[]){
+   const g=m.at(p.x-s.x,step.y,p.z-s.z,p.a)
+   g.box('stone',curb,0,-1.66,0,step.w,1.66,.38)
+  }
   const row=i=>Array.from({length:w+1},(_,j)=>{
-   const x=b.w*(j/w-.5),z=b.d*(i/d-.5),p=from(b,x,z)
+   const x=b.w*(j/w-.5)
+   let z=b.d*(i/d-.5)
+   const X=b.u+j*b.w/w
+   if(b.v===-46)z+=(1-i/d)*(.052*(X-58)+.87*sin(X*.24)+.47*sin(X*.91))
+   if(b.v===-40)z+=(1-i/d)*(-.041*(X+121)+.6*sin(X*.31))
+   const p=from(b,x,z)
    const u=b.u+j*b.w/w,v=b.v+i*b.d/d
    const h=chart.height(p.x,p.z)
    const road=u>=-181&&v>42&&abs(v-(u< -145?52+(u+147)*.088:70.51+u*.13146))<5
    // Follow the siding past the coal bins and feather the outer cinders.
-   const verge=v<0?v< -40+sin(u*.23)*2+(u-112)*.074:v>111+.13*u&&u> -80||v>126&&u< -80
+   const verge=v>111+.13*u&&u> -80||v>126&&u< -80
    return [x,h+(road?.036:verge?-.08:.099),z]
   })
   if(b.strips)road(m.at(b.x-s.x,0,b.z-s.z),chart,b)
@@ -70,6 +84,10 @@ export function* streetGround(m,s,chart){
     const clinker=z< -21+sin(.23*x)*2.3||z<20+sin(x)*1.7
     const c=square?0xc6956a:clinker?0x52473d:lane?0x846550:bank?0x947453:0xad9174
     f.face(bank?'stone':'pave',c,next[j],next[j+1],prev[j+1],prev[j])
+    if(i===1&&b.v<=-40){
+     const [u,y,v]=prev[j]
+     for(let k=0;k<4;k++)plant(f,k%3?10:4,u+.44*k,y-.06,v+.44*sin(j*k),.38+.14*sin(x+k),1.04,x+k)
+    }
     if(bank&&(j+i)%4===0&&(z< -35||z>108||z>17&&z<22&&abs(x)>53)){
      const [u,y,v]=next[j]
      plant(f,10,u,y-.05,v,.18+.13*sin(x),.76,x)
@@ -102,7 +120,7 @@ function garden(f,b){
  f.put('wheelbarrow',-x,.08,2.37,.6*x,1.23)
 }
 
-function kiosk(f,sign){
+function kiosk(f,b,sign){
  // The light was sent by rail with the last half mile of freight unpaid.
  const g=f.at(3,0,-2)
  g.round('stone',0x806955,0,-.45,0,1.67,.98,1.36,10)
@@ -113,7 +131,7 @@ function kiosk(f,sign){
  g.round('plain',green,0,6.02,0,.77,.78,.04,10)
  for(let i=0;i<8;i++)box(g.at(0,0,0,i*PI/4),iron,0,5.09,.53,.063,.96,.07)
  g.effect('halo',0,5.48,0,4)
- const k=f.at(-.4,0,5.2,-PI/2)
+ const k=f.at(0,0,-5.04,b.kiosk.a-b.a)
  k.box('oak',green,0,-.55,.51,4,1.52,.76)
  k.box('oak',oak,0,.97,.51,4.12,.11,.89)
  for(const side of sides){
@@ -129,7 +147,7 @@ function kiosk(f,sign){
 export function yardBlock(f,b,roof,sign){
  const {kind,w,d,h}=b
  if(kind==='garden')return garden(f,b)
- if(kind==='square')return kiosk(f,sign)
+ if(kind==='square')return kiosk(f,b,sign)
  if(kind==='coal'){
   for(const x of [-11,0,11]){
    for(const side of sides)f.box('oak',board,x+side*5.3,-.8,1,.32,3.7,12)
@@ -155,6 +173,14 @@ export function yardBlock(f,b,roof,sign){
    g.panel('lit',lime,0,4.14,d/2+.08,w-.32,2.22)
    for(let i=-3;i<=3;i++)box(g,green,i,4.13,d/2+.11,.12,2.26,.15)
    box(g,curb,0,4,d/2,w+.2,.22,.54)
+   g.box('oak',green,1.9,0,d/2,1.38,2.88,.21)
+   g.panel('lit',lime,1.9,1.31,d/2+.13,1.08,1.26)
+   sign(g,4,-.98,1.94,d/2+.16,3.17,.64)
+   const flank=g.at(-w/2,0,0,-PI/2)
+   flank.panel('lit',lime,0,4.14,.066,d-.31,2.22)
+   for(let j=-2;j<=2;j++)box(flank,green,j,4.11,.11,.1,2.27,.13)
+   box(flank,curb,0,4,0,d+.2,.22,.56)
+   sign(flank,46,0,2.21,.14,d*.83,.83)
    g.round('plain',coal,2,6.8,0,.12,5.5,.12,8)
    box(g,red,2.85,11.51,0,2,.41,.19)
   }else{
