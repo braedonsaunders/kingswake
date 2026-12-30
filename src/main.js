@@ -528,7 +528,8 @@ function crewList(){
  const me=whereabouts(g.p),list=mates(g)
  const offer=g.p.rumour,track=g.p.quests?.track
  const visiting=g.p.first?.visit
- const back=visiting&&(g.p.district!=='west'||g.p.mate)?btn('Return to Osric Grey<span class="desc">West Reach pier'+(g.p.mate?' · leave the crew':'')+'</span>','mate-osric'):''
+ const ashore=g.p.travel&&!g.p.travel.gang&&!g.p.travel.aboard
+ const back=visiting&&ashore&&g.p.district!=='west'?btn('Return to Osric Grey<span class="desc">West Reach pier'+(g.p.mate?' · leave the crew':'')+'</span>','mate-osric'):''
  if(!list.length&&!offer)return back
  const accept=offer?btn('Track '+escaped(rumours[offer.id].title)+'<span class="desc">Shared by '+escaped(offer.name)+'</span>','rumour-'+offer.id):''
  return '<div class="crewmates">'+back+accept+list.map(o=>{
@@ -549,7 +550,7 @@ function crewList(){
    j.level?btn('Pay the fine for '+escaped(o.name)+' · '+j.fine+' crowns','cover-'+o.id+'-'+j.fine):'':''
   const ask=g.clan.canAsk(o.id)&&!g.clan.asks().some(c=>c.with.includes(o.id))?btn('Invite '+escaped(o.name)+' to your clan<span class="desc">share towns, buildings and vehicles</span>','clan-invite-'+o.id):''
   return (here?'<p class="with">'+here+'</p>':asCrew?'':btn('Join '+escaped(o.name)+`<span class="desc">${o.flight?'up in a balloon':!at?'on the way':(at.foot?'ashore':at.yard?'in the shipyard':'at sea')+(d<Infinity?' · '+apart(d)+' away':'')}</span>`,'rejoin-'+o.id))+both+help+tradeBtn+bout+sign+share+pass+ask
- }).join('')+(g.p.mate?btn(visiting?'Leave the crew<span class="desc">'+(g.p.travel&&!g.p.travel.gang&&!g.p.travel.aboard?'Stay here · Daybreak is at West Reach':'Return to West Reach')+'</span>':'Take your own ship<span class="desc">it is laid alongside</span>','mate-leave'):'')+'</div>'
+ }).join('')+(g.p.mate?btn(visiting?'Leave the crew<span class="desc">'+(ashore?'Stay here · Daybreak is at West Reach':'Return to West Reach')+'</span>':'Take your own ship<span class="desc">it is laid alongside</span>','mate-leave'):'')+'</div>'
 }
 async function rejoined(m){
  // Nobody stands on a deck before the ship under it is theirs.
