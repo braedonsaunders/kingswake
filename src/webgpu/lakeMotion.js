@@ -1,0 +1,87 @@
+import * as T from 'three/webgpu'
+import {seaField} from './waterSea.js'
+import {components} from './lakeTrain.js'
+import {bands} from './lakeSpectrum.js'
+
+const {sin,cos,PI,hypot,min,max,exp}=Math,tau=2*PI
+const {smoothstep,lerp}=T.MathUtils
+
+// Follow the eye without dragging either spectrum along with it. Rotate
+// about the last eye position as the wind veers, never about the map origin.
+export function lakeMotion(chart,quality,u,fft){
+ const field=seaField(),axes=bands.slice(0,fft.count).map(()=>new T.Vector4())
+ const waves=components({height:1,period:3,depth:5,direction:0},0,quality)
+ const rates=waves.map(w=>w.omega)
+ Object.assign(u,{
+  train:{value:waves.map(w=>w.q)},rates:{value:rates},seaMap:{value:field.map},seaWindow:{value:field.window},
+  spectrum:{value:fft.texture},axes:{value:axes},seaPower:{value:0},swash:{value:new T.Vector2()}
+ })
+ let last=-Infinity,cx=0,cz=0,clock,phase=0,sea,goal,angle=0
+ function update(camera,t,world){
+  const {x,z}=camera.position,dx=x-cx,dz=z-cz
+  const jump=clock==null||hypot(dx,dz)>180||Math.abs(t-clock)>2||Math.abs(world-last)>5
+  const dt=jump?0:t-clock,blend=jump?1:1-exp(-Math.abs(dt)*.65)
+  if(jump||Math.abs(world-last)>.5||Math.abs(x-sea.x)+Math.abs(z-sea.z)>16){
+   last=world
+   field.update(x,z,last)
+   sea=field.sample(x,z)
+   sea.x=x;sea.z=z
+   sea.depth=max(1.25,chart.sounding?.(x,z)||-chart.height(x,z))
+   // Normalize to a metre. Each vertex and each hull sample supplies
+   // its own significant height, including in the lee of an island.
+   const short=min(.44,fft.shortHeight/max(.001,sea.height))
+   goal=components({...sea,height:1},short,quality)
+  }else field.update(x,z,last)
+  angle=jump?sea.direction:angle+Math.atan2(sin(sea.direction-angle),cos(sea.direction-angle))*blend
+  u.wind.value.set(sin(angle),-cos(angle))
+  u.seaPower.value=lerp(u.seaPower.value,min(1,sea.height/.99),blend)
+  for(let i=0;i<waves.length;i++){
+   const w=waves[i],q=w.q,b=goal[i]
+   const moved=q.z+q.x*dx+q.y*dz-w.omega*dt
+   q.lerp(b.q,blend)
+   w.k=hypot(q.x,q.y)
+   rates[i]=w.omega=lerp(w.omega,b.omega,blend)
+   q.z=(jump?q.x*x+q.y*z+w.phase-t*w.omega:moved)%tau
+  }
+  const omega=tau/max(1.6,sea.period)
+  phase=(jump?t*omega:phase+dt*omega)%tau
+  u.swash.value.set(phase,omega)
+  for(let i=0;i<axes.length;i++){
+   const {span,turn}=bands[i],a=axes[i],s=sin(turn+angle),c=cos(turn+angle)
+   const px=jump?x*c+z*s:a.z*span+dx*a.x+dz*a.y
+   const pz=jump?z*c-x*s:a.w*span+dz*a.x-dx*a.y
+   a.set(c,s,(px/span)%1,(pz/span)%1)
+  }
+  cx=x;cz=z;clock=t
+  fft.update(t,Math.max(0,dt))
+ }
+ function sample(x,z,t,shore){
+  const p=x-cx,q=z-cz,r=hypot(p,q)
+  if(clock==null||r>1600)return 0
+  const gain=field.sample(x,z).height
+  if(!gain)return 0
+  const near=1-smoothstep(r,24,38),shoal=(1-smoothstep(shore,.02,2.85))*near
+  const shift=2.4*shoal*shoal,u0=p+shift*u.wind.value.x,v0=q+shift*u.wind.value.y
+  let y=0
+  for(const {q,k,omega} of waves){
+   if(r*k>=235)continue
+   const s=sin(q.x*u0+q.y*v0+q.z-omega*(t-clock))
+   y+=gain*q.w*(1-smoothstep(r*k,64,235))*(s+(.09+.16*shoal)*(2*s*s-1))
+  }
+  const push=.5+.5*sin(phase+(t-clock)*u.swash.value.y+shore*5+sin(z*.45)*.5+z*.21)
+  return lerp(y,(1.1*push*push-.1)*min(.34,.42*gain),near*(1-smoothstep(shore,.03,.92)))
+ }
+ return {update,sample}
+}
+
+// A long ship can span two crests. Sample along the keel as well as
+// across the beam so a short wave cannot lift the whole deck.
+export function ride(wave,x,z,yaw,length,beam,t){
+ const s=sin(yaw),c=cos(yaw)
+ const h=(u,v=0)=>wave?.(x+s*u+c*v,z-c*u+s*v,t)??0
+ const l=length*.39,b=beam*.41
+ const bow=h(l),stern=h(-l),port=h(0,-b),starboard=h(0,b)
+ const fore=length>12?h(l*.5):bow,aft=length>12?h(-l*.5):stern
+ return {y:(bow+stern+fore+aft+port+starboard+h(0)*2)/8,
+  pitch:Math.atan2(bow-stern+fore-aft,l*(length>12?3:4)),roll:Math.atan2(starboard-port,2*b)}
+}

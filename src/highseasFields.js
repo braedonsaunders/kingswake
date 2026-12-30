@@ -1,6 +1,7 @@
 // Metres east and south of the survey origin. All shader coordinates smaller
 // than a metre are relative to the eye. Phases cross grid and UTM boundaries
 // in double precision on the CPU, including when the wind changes heading.
+import {lakeMotion} from './webgpu/lakeMotion.js'
 import {swellAt} from '../shared/ice.js'
 import * as T from 'three/webgpu'
 import {square} from '../shared/lakeside.js'
@@ -252,9 +253,8 @@ const spectrum=[
  [9.13,.063,.72,1.46],[7.72,.055,-.84,5.45],[5.95,.047,.115,2.91],
  [4.25,.034,-.39,4.83],[3.01,.022,.51,1.92]
 ]
-export const waveCount=spectrum.length
 
-export function waveTrain(chart,quality,u){
+export function waveTrain(chart,quality,u,fft){
  const coast=soundings(chart,true),bed=soundings(chart,false),trees=banks(chart,quality)
  const waves=spectrum.map(([length,height,offset,phase])=>{
   const k=tau/length
@@ -267,8 +267,10 @@ export function waveTrain(chart,quality,u){
   train:{value:waves.map(w=>w.q)},wind:{value:wind},energy:{value:1},
   ripples:{value:capillaries()},gustDrift:{value:new T.Vector2()},pattern:{value:origin},driftUV:{value:travel}
  })
+ const lake=fft&&lakeMotion(chart,quality,u,fft)
+ if(lake)u.river={value:waves.map(w=>w.q)}
  let cx=0,cz=0,heading=0,time,localWindX=0,localWindZ=0,exposure=1
- function update(dt,camera,t,helm,energy){
+ function update(dt,camera,t,helm,energy,world=t){
   const {x,z}=camera.position
   const dx=x-cx,dz=z-cz
   const jump=time===undefined||dx*dx+dz*dz>40000||Math.abs(t-time)>2
@@ -300,6 +302,7 @@ export function waveTrain(chart,quality,u){
    const phase=jump?kx*x+kz*z+w.phase-w.omega*t:q.z+q.x*dx+q.y*dz-w.omega*(t-time)
    q.set(kx,kz,phase%tau,w.height*energy)
   }
+  lake?.update(camera,t,world)
   time=t;cx=x;cz=z
  }
  function wave(x,z,t=time){
@@ -307,7 +310,7 @@ export function waveTrain(chart,quality,u){
   const dx=x-cx,dz=z-cz,r=Math.hypot(dx,dz)
   // Match the grid's distance filter. At long range, waves shorter
   // than the triangles are represented by normals only.
-  if(r*waves[0].k>=111)return 0
+  if(r>1600)return 0
   let y=0
   for(const {q,omega,k} of waves){
    if(r*k>=111)break
@@ -318,13 +321,14 @@ export function waveTrain(chart,quality,u){
   const blend=smoothstep(r,24,38)
   const depth=r>=38?bed.depth(x,z):lerp(coast.depth(x,z),bed.depth(x,z),blend)
   y*=.1+.9*smoothstep(depth,-.03,4.2)
+  const shore=r<38?lerp(coast.depth(x,z,1),bed.depth(x,z,1),blend):10
   if(r<38){
-   const shore=lerp(coast.depth(x,z,1),bed.depth(x,z,1),blend)
    const amp=.054*u.energy.value*(1-smoothstep(Math.abs(shore),.14,1.43))*(1-blend)
    y-=amp*sin(7*shore+(t%256)*tau*(102/256))
   }
-  const swell=swellAt(chart,x,z)
-  return swell===1?y:y*swell-.13*(1-swell)
+  if(lake)y=lerp(lake.sample(x,z,t,shore),y,smoothstep(u.calm.value,.48,.81))
+  const swell=Math.max(0,(swellAt(chart,x,z)-.06)/.94)
+  return y*swell-.13*(1-swell)
  }
  return {update,wave}
 }

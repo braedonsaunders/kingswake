@@ -1,3 +1,4 @@
+import {ride} from './webgpu/lakeMotion.js'
 import * as T from 'three'
 import {Mason,sides,tau,iron,brass} from './portsMason.js'
 import {yard,band,moulding,lathe,slab,ringed,sailcloth,canvasFor,tether,grain,oiled,dark,pitch,honey,cream,tarred,rail,bead,scale,mix,add,norm,hash} from './shipwright.js'
@@ -283,8 +284,9 @@ export function tender(index){
   root.add(who.group);folk.push(who)
  }
  return {root,place(q,t,wave,trim,open,day=1){
-  root.position.set(q.x,(wave?.(q.x,q.z,t)||0)+.06*sin(1.7*t+index),q.z)
-  root.rotation.set(.042*cos(1.71*t+index),-q.yaw,.043*sin(1.41*t+index*3),'YXZ')
+  const motion=ride(wave,q.x,q.z,q.yaw,q.length,q.beam,t)
+  root.position.set(q.x,motion.y,q.z)
+  root.rotation.set(motion.pitch,-q.yaw,motion.roll,'YXZ')
   const far=away(q.x,2,q.z)
   if(far<130&&folk.length<2)board()
   folk.forEach((w,i)=>{
