@@ -1,44 +1,6 @@
 import * as T from 'three/webgpu'
-import {cameraPosition,positionLocal,attribute,vec3} from 'three/tsl'
 import {boot} from './boot.js'
 import {patience,warmCopies} from '../late.js'
-
-// A material keeps its identity for the game and its callbacks. Substitute
-// only at draw and compile time, so a node material can take over on its own.
-function standIns(renderer){
- const substitutes=new WeakMap(),render=renderer.renderObject
- renderer.renderObject=function(object,scene,camera,geometry,source,...rest){
-  // The tailor fills in the geometry when the worker hands it back.
-  if(object.isSkinnedMesh&&!geometry.attributes.skinIndex)return
-  const glsl=!source.isNodeMaterial&&!source.kw&&(source.isShaderMaterial||source.onBeforeCompile!==T.Material.prototype.onBeforeCompile)
-  if(!glsl)return render.call(this,object,scene,camera,geometry,source,...rest)
-  let m=substitutes.get(source)
-  if(!m){
-   const title=source.name||object.name||source.type+' '+source.id
-   console.info('WebGPU stand-in',title,source.id)
-   const sky=source.side===T.BackSide&&!source.depthWrite&&geometry.type==='SphereGeometry'
-   const water=source.isShaderMaterial&&source.uniforms?.surveyWindow&&source.uniforms?.wake
-   const lit=geometry.attributes.normal&&!sky&&!object.isPoints&&!object.isLine
-   m=object.isPoints?new T.PointsNodeMaterial():object.isLine?new T.LineBasicNodeMaterial():lit?new T.MeshLambertNodeMaterial():new T.MeshBasicNodeMaterial()
-   m.name=title
-   m.color.set(sky?0x88bfeb:water?0x427f94:0xcc925d)
-   if(source.color)m.color.lerp(source.color,.68)
-   m.vertexColors=!!(source.vertexColors&&geometry.attributes.color)
-   m.side=source.side;m.depthWrite=source.depthWrite;m.depthTest=source.depthTest
-   m.transparent=source.transparent;m.forceSinglePass=true
-   if(sky){m.fog=false;m.positionNode=positionLocal.mul(8000).add(cameraPosition)}
-   if(water)m.positionNode=positionLocal.add(vec3(cameraPosition.x,0,cameraPosition.z))
-   if(geometry.attributes.stand?.isInstancedBufferAttribute){
-    const stand=attribute('stand','vec4')
-    m.positionNode=positionLocal.mul(stand.w).add(stand.xyz)
-   }
-   substitutes.set(source,m)
-   source.addEventListener('dispose',()=>{m.dispose();substitutes.delete(source)})
-  }
-  m.opacity=source.opacity*(source.transparent&&!source.depthWrite?.2:1)
-  return render.call(this,object,scene,camera,geometry,m,...rest)
- }
-}
 
 export async function gameRenderer(){
  const gpu=await boot({timed:!!import.meta.env?.VITE_DIAG}),{renderer}=gpu
@@ -49,7 +11,13 @@ export async function gameRenderer(){
  renderer.outputColorSpace=T.LinearSRGBColorSpace
  renderer.capabilities=renderer.backend.capabilities
  renderer.getCurrentViewport=out=>renderer.getRenderTarget()?out.copy(renderer.getRenderTarget().viewport):renderer.getViewport(out).multiplyScalar(renderer.getPixelRatio())
- standIns(renderer)
+ // A tailor can hand over a skinned mesh before the worker has filled
+ // its buffers. Wait for the joints before building its render object.
+ const draw=renderer.renderObject
+ renderer.renderObject=function(object,scene,camera,geometry,...rest){
+  if(object.isSkinnedMesh&&!geometry.attributes.skinIndex)return
+  return draw.call(this,object,scene,camera,geometry,...rest)
+ }
  patience(renderer)
  await warmCopies(renderer)
  return renderer
