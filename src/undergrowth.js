@@ -41,7 +41,7 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
  let kind=0,sum=0
  for(;kind<10;kind++)if((sum+=m[kind])>=roll)break
  const patch=field(x*.49,z*.47),damp=field(x*.129-z*.084,z*.119+x*.058),tint=field(x*.089+23,z*.14-16)
- const edgeM=lake&&y<6&&y>=-1.35?c.lakeEdge?.(x,z)??36:36
+ const edgeM=lake&&y<19&&y>=-1.35?c.lakeEdge?.(x,z)??36:36
  const margin=edgeM<22?shoreKind(c,x,z):null
  plant.shield=margin!==null&&margin<2
  const wet=margin===3?1:m[1]+m[3]+m[4]+m[2]*.5
@@ -107,8 +107,8 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
   if(bush){
    if(pick>cover*(.54+.38*damp))return false
    if(earth>.35&&pick<.36&&y>.23){
-    const h=1.45+3.46*scale
-    return say(tint<.37?spruce:pine,h,h*.77,.52+.27*patch)
+    const h=1.2+3.6*scale
+    return say(tint<.37?spruce:pine,h,h*(.81+.56*damp),.58+.27*patch)
    }
    if(tint<.62)return say(juniper,.55+.86*scale,2.4+1.86*scale,.55+.29*tint)
    return say(blueberry,.43+.66*scale,1.48+1.05*scale,.62+.31*patch)

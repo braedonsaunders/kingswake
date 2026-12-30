@@ -1,6 +1,6 @@
 import {outcrops} from './resources.js'
 import {ports} from './harbors.js'
-import {shoreKind,outcrop,shelfSoil} from './shore.js'
+import {shoreKind,outcrop,shelfSoil,northBluff} from './shore.js'
 import {at,field,seedAt} from './field.js'
 export {field,seedAt}
 import {caveClear} from './caves/index.js'
@@ -227,6 +227,7 @@ export function groveCell(chart,i,j,within){
    p=max(p,crowns*min(1,.4+.3*y+.44*coverAtEdge))
    p*=1-.53*(1-coverAtEdge)*min(1,(19-edgeM)/8)
    if(brow)p=max(p,.7+.34*local)
+   p*=1-.96*max(0,northBluff(x,z)*2-1)
   }
   if(chance<bank*min(.94,max(0,p))+m[1]*.006){
    if((nearSite||edgeM<9||brow)&&lean(chart,x,z)>(nearSite?1.9:1))return null
