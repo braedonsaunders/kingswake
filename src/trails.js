@@ -16,8 +16,9 @@ const {sin,cos,min,max,hypot,sqrt,round,abs}=Math
 const stations=[0,.035,.085,.16,.29,.5,.77,1],hullRows=stations.length,rows=hullRows+33,spans=[210,1900]
 // The same ship can reach us through the helm, the harbour or another
 // player's track. All three give us the length and beam, even at a distance.
-const shapes=Object.entries(hulls).map(([id,h])=>{
- const {width}=form(id)
+// The two warships hidden from the shipyard still go to sea.
+const shapes=Object.getOwnPropertyNames(hulls).map(id=>{
+ const h=hulls[id],{width}=form(id)
  return {length:h.L,beam:h.B,side:stations.map(f=>width(2*f-1)),wheels:!!h.guard}
 })
 export function makeTrails(renderer,quality,u,wave){
