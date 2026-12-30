@@ -122,7 +122,7 @@ export function shoreMaterial(pit,roads,sky,tiles){
   If(steep.greaterThan(0),()=>{
    // Continue the two side projections to the foot of a cliff. Moss
    // collects on steps and gives way to pale stone in the wave wash.
-   face(8,grid,landN,steep.mul(.75),mix(vec3(.8,1.08,1.7),vec3(1.56,2.13,3.54),shelf))
+   face(8,grid,landN,steep.mul(.75),mix(vec3(.8,1.08,1.7),vec3(1.15,1.61,2.72),shelf))
    const moss=smoothstep(.16,.58,landN.y).mul(smoothstep(.45,.6,mid.a),sub(1,shelf))
    face(9,grid,landN,steep.mul(moss,.8),vec3(.8,.82,.86))
    const broken=steep.mul(sub(1,shelf))
@@ -378,18 +378,21 @@ export function shoreMaterial(pit,roads,sky,tiles){
    const fold=strike.add(mid.r.sub(.5).mul(.53),needles.g.sub(.5).mul(.11)).toVar()
    const band=sin(fold.add(sin(wave(vec2(.12,.43))),broad.r.mul(4))).mul(.5).add(.5).toVar()
    const pink=smoothstep(.22,.71,broad.g.mul(.47).add(mid.b.mul(.33),band.mul(.2)))
-   const slab=mix(vec3(.245,.257,.28),vec3(.51,.431,.415),pink).mul(mid.a.mul(.65).add(.675)).toVar()
+   const slab=mix(vec3(.164,.169,.181),vec3(.349,.268,.245),pink).mul(mid.a.mul(.65).add(.675)).toVar()
    slab.mulAssign(mix(.63,1,smoothstep(.04,.47,band)))
+   // Broad patches of black crust stay visible from across the bay.
+   const crust=smoothstep(.54,.674,mid.g.mul(.74).add(mid.a.mul(.26))).mul(smoothstep(.32,1.04,height))
+   slab.mulAssign(crust.mul(-.76).add(1))
    If(range.lessThan(94),()=>{
     const line=sin(fold).toVar()
     const exposed=sub(1,smoothstep(48,94,range)).mul(smoothstep(-.48,.04,height)).toVar()
     const split=smoothstep(.009,.066,line.abs()).oneMinus().mul(exposed,smoothstep(.31,.62,mid.b))
     const quartz=smoothstep(.012,.072,line.sub(.15).abs()).oneMinus().mul(exposed,needles.g,smoothstep(.39,.63,mid.r))
-    const iron=smoothstep(.035,.24,line.add(.08).abs()).oneMinus().mul(exposed,mid.a,mid.b)
+    const iron=smoothstep(.062,.39,line.add(.08).abs()).oneMinus().mul(exposed,mid.a,mid.b)
     const lace=smoothstep(.485,.637,mid.g.mul(.55).add(needles.a.mul(.45))).mul(smoothstep(.36,1.3,height),exposed)
-    slab.mulAssign(mix(vec3(1),vec3(1.23,.65,.41),iron))
+    slab.mulAssign(mix(vec3(1),vec3(1.31,.52,.27),iron))
     slab.addAssign(quartz.mul(vec3(.31,.29,.28)))
-    slab.assign(mix(slab,mix(vec3(.039,.046,.032),vec3(.225,.253,.164),needles.b),lace))
+    slab.assign(mix(slab,mix(vec3(.016,.017,.014),vec3(.126,.144,.082),needles.b),lace))
     slab.assign(mix(slab,mix(vec3(.014,.013,.019),vec3(.051,.071,.023),needles.g),split))
    })
    soilC.assign(mix(soilC,slab,back))
@@ -399,7 +402,7 @@ export function shoreMaterial(pit,roads,sky,tiles){
   If(ledge.greaterThan(.01),()=>{
    const stain=smoothstep(.32,.45,height).oneMinus()
    const rim=smoothstep(.025,.11,height.sub(.49).abs()).oneMinus()
-   soilC.mulAssign(add(1,stain.mul(-.83).add(rim.mul(.26)).mul(ledge)))
+   soilC.mulAssign(add(1,stain.mul(-.83).add(rim.mul(.14)).mul(ledge)))
    soilR.assign(mix(soilR,.58,ledge))
   })
   // Pond water is weak tea.
