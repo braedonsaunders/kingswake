@@ -78,21 +78,21 @@ function getCurdTex(){
  const S=512
  const c=document.createElement('canvas');c.width=S;c.height=S
  const g=c.getContext('2d')
- // Warm pale ivory-cream cheddar base (zero olive or greenish tones)
+ // Warm yellow-ivory aged Ontario cheddar base (stays rich buttery cream even in blue sky shade)
  const grad=g.createLinearGradient(0,0,S,0)
- grad.addColorStop(0,'#f2e5be')
- grad.addColorStop(0.28,'#f8eed0')
- grad.addColorStop(0.88,'#f6e9c4')
- grad.addColorStop(0.975,'#ecd69c')
- grad.addColorStop(1,'#c98524')
+ grad.addColorStop(0,'#f4d87c')
+ grad.addColorStop(0.26,'#fceb9e')
+ grad.addColorStop(0.86,'#f7df85')
+ grad.addColorStop(0.97,'#e8bf54')
+ grad.addColorStop(1,'#c67f1c')
  g.fillStyle=grad;g.fillRect(0,0,S,S)
- // Subtle crumbly curd-facet polygons (bright cream & pale butter-buff plates where wire fractured the curd)
- for(let i=0;i<420;i++){
+ // Crumbly curd-facet polygons (warm butter-yellow & ivory curd plates where the wire broke the grain)
+ for(let i=0;i<480;i++){
   const cx=hash2(i,11)*S,cy=hash2(i,12)*S
-  const r=7+hash2(i,13)*18
+  const r=6+hash2(i,13)*17
   const sides=4+Math.floor(hash2(i,14)*3)
   const k=hash2(i,15)
-  g.fillStyle=k<.42?'rgba(255,250,234,0.44)':k<.78?'rgba(242,226,180,0.34)':'rgba(229,206,148,0.24)'
+  g.fillStyle=k<.40?'rgba(255,246,196,0.52)':k<.75?'rgba(240,206,104,0.42)':'rgba(214,168,62,0.30)'
   g.beginPath()
   for(let v=0;v<sides;v++){
    const ang=v/sides*PI*2+hash2(i*7+v,16)*.7
@@ -107,7 +107,7 @@ function getCurdTex(){
  for(let i=0;i<260;i++){
   const x=hash2(i,31)*(S-18),y=14+hash2(i,32)*(S-28)
   const len=5+hash2(i,33)*16,ang=hash2(i,34)*PI
-  g.strokeStyle=hash2(i,35)>.45?'rgba(182,150,96,0.30)':'rgba(255,252,240,0.46)'
+  g.strokeStyle=hash2(i,35)>.42?'rgba(158,108,28,0.38)':'rgba(255,248,204,0.56)'
   g.lineWidth=1+hash2(i,36)*1.2
   g.beginPath()
   g.moveTo(x,y)
@@ -118,7 +118,7 @@ function getCurdTex(){
  for(let i=0;i<320;i++){
   const x=hash2(i,41)*(S-16),y=12+hash2(i,42)*(S-24)
   const rx=1.2+hash2(i,43)*2.6,ry=1.0+hash2(i,44)*1.9
-  g.fillStyle=hash2(i,45)>.35?'rgba(186,154,100,0.26)':'rgba(255,252,242,0.52)'
+  g.fillStyle=hash2(i,45)>.38?'rgba(162,110,28,0.36)':'rgba(255,248,208,0.62)'
   g.beginPath();g.ellipse(x,y,rx,ry,hash2(i,46)*PI,0,PI*2);g.fill()
  }
  // Gentle warm inner-corner AO near the V-notch spine (u = 0)
@@ -370,6 +370,26 @@ function buildCheeseWheel({waxMat,curdMat,timberMat,metalMat,cutRad=0,disposable
   cutM.castShadow=false;cutM.receiveShadow=true
   grp.add(cutM)
   disposables.push(cutGeo)
+  // Real 3D crumbly yellow-ivory cheddar fragments & crumbs breaking along both cut edges & lower lip
+  const crumbParts=[]
+  for(const [ang,sideSign] of [[thetaStart,-1],[thetaStart+thetaLen,1]]){
+   for(let c=0;c<18;c++){
+    const f=.16+hash2(c,ang*13)*.78
+    const cy=(c<11)?(-halfH+.05+hash2(c,71)*.26):(-halfH+.25+hash2(c,73)*(H-.48))
+    const cr=.026+hash2(c,79)*.044
+    const nx=cos(ang)*sideSign*.028,nz=-sin(ang)*sideSign*.028
+    const cx=sin(ang)*R*f+nx,cz=cos(ang)*R*f+nz
+    const cg=new T.DodecahedronGeometry(cr,0)
+    cg.rotateX(hash2(c,83)*3.1);cg.rotateY(hash2(c,89)*3.1)
+    cg.scale(1.15,.82,1.0);cg.translate(cx,cy,cz)
+    addPart(crumbParts,cg,c%2?0xfae494:0xf2cf68)
+   }
+  }
+  const crumbGeo=mergeParts(crumbParts)
+  const crumbMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.88,metalness:.01,emissive:0x3d2a08,emissiveIntensity:.08,name:'verner-cut-crumbs'})
+  const crumbM=new T.Mesh(crumbGeo,crumbMat)
+  grp.add(crumbM)
+  disposables.push(crumbGeo,crumbMat)
  }
 
  // 3 steam-bent white-oak reinforcement hoops + iron turnbuckle lugs wrapping the uncut arc
@@ -426,7 +446,7 @@ export function vernerCheeseGallows(kit,pr){
  const metalMat=sharedMetalMaterial({metalness:.72,roughness:.36,name:'verner-gallows-iron'})
  const stoneMat=sharedVernerStone()
  const waxMat=new T.MeshStandardMaterial({map:getWaxTex(),roughness:.44,metalness:.04,name:'verner-cheese-wax'})
- const curdMat=new T.MeshStandardMaterial({map:getCurdTex(),roughness:.88,metalness:.01,side:T.DoubleSide,name:'verner-cheese-curd'})
+ const curdMat=new T.MeshStandardMaterial({map:getCurdTex(),color:0xfff6dc,emissive:0x4a3308,emissiveIntensity:.11,roughness:.86,metalness:.01,side:T.DoubleSide,name:'verner-cheese-curd'})
  const strawMat=new T.MeshStandardMaterial({map:getStrawTex(),roughness:.92,metalness:.01,side:T.DoubleSide,name:'verner-straw-hat'})
  const bannerMat=new T.MeshStandardMaterial({map:getBannerTex(),roughness:.78,metalness:.02,name:'verner-banner'})
  const plaqueMat=new T.MeshStandardMaterial({map:getPlaqueTex(),roughness:.48,metalness:.26,name:'verner-plaque'})
