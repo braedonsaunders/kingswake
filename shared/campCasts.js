@@ -37,12 +37,13 @@ export function campCasts(cast){
   },pose:prepared})
  }
  for(const port of ports)cast({id:'battery.'+port.id,x:port.x,z:port.z,r:230,people:[0,1].map(i=>({
-  id:i,seed:169+i,role:'soldier',as:'sailor',walk:false
+  id:i,seed:169+i,role:'soldier',as:'sailor',walk:false,yield:false
  })),prepare(w,atlas){
   const b=w.fleet?.batteries?.[port.id],gun=gunAt(atlas,port),list=new Map()
   if(gun&&!silent(b,w.time))for(let i=0;i<2;i++){
-   const p=offset(gun,i?0:1.68,i?1.85:.28)
-   list.set(i,{x:p.x-port.x,y:gun.y,z:p.z-port.z,a:PI-gun.yaw+(i?0:1.4),clip:b?.reload>w.time?'crouch':'gaze',run:w.time+i})
+   // Keep both crew on the plinth, clear of the gangplank and landing.
+   const p=offset(gun,i?-.91:1.13,i?.51:-.95)
+   list.set(i,{x:p.x-port.x,y:gun.y+.12,z:p.z-port.z,a:PI-gun.yaw+(i?-1.4:1.4),clip:b?.reload>w.time?'crouch':'gaze',run:w.time+i})
   }
   return list
  },pose:prepared})
