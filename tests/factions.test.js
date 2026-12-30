@@ -290,3 +290,19 @@ test('a first boat waits a full lake day and cannot launch on the strength of a 
  assert.ok(step(200,()=>call()?.st==='talk'))
  assert.ok(w.province.enemies.find(e=>e.id===call().boss).hp<=87)
 })
+
+test('a first reprisal saved under the old rules gets a day of notice and no siege camp',()=>{
+ const {w,h,d,step,call}=town()
+ h.warning={id:'pines',stage:5,price:80,at:w.time,camp:{x:h.x+49,z:h.z}}
+ d.soon=1
+ assert.ok(step(8,()=>h.warning?.first))
+ assert.equal(h.warning.id,'pines')
+ assert.equal(h.warning.stage,0)
+ assert.ok(!h.warning.camp)
+ assert.equal(d.raidAt,h.warning.at)
+ assert.ok(d.raidAt>=w.time+DAY)
+ const due=d.raidAt
+ step(10)
+ assert.equal(d.raidAt,due)
+ assert.ok(!call()&&!d.boat)
+})
