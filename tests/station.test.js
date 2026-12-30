@@ -268,3 +268,20 @@ test('the beacon seller charges for fog and leaves a pickled egg',()=>{
  assert.equal(p.gold,2)
  assert.equal(p.goods.food,food+1)
 })
+test('the express brings a crowd without sending people through a luggage trolley',async()=>{
+ const {platformShift}=await import('../src/portsCitiesStation.js')
+ const w=new World(),at=(t,night=false)=>{
+  let crowd=0
+  platformShift(s,night,t,(id,p,a,as,clip)=>{
+   if(id>=100&&id<150)crowd++
+   if(id<100||id>=600||clip!=='walk')return
+   const foot=Math.max(w.atlas.height(p.x,p.z),siteFloor(p.x,p.z,p.y+.22))
+   assert.ok(Math.abs(foot-p.y)<.32)
+   assert.ok(!siteBlocked(p.x,p.y,p.z,w.w.province.sites))
+  })
+  return crowd
+ }
+ assert.ok(at(1)>at(train.run+train.pause))
+ assert.ok(at(1)>at(1,true))
+ for(let i=0;i<400;i+=2)at(i)
+})

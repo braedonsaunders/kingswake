@@ -222,9 +222,10 @@ export function stationStreet(origin,part,ledge,track,path){
     const b=tiles.find(b=>X>=b.u&&X<=b.u+b.w&&Z>=b.v&&Z<=b.v+b.d)
     const dx=p.x-prev.x,dz=p.z-prev.z,a=atan2(dx,dz)
     const slab={x:p.x-b.x-dx/2,z:p.z-b.z-dz/2,a,w:8.8,d:Math.hypot(dx,dz)+.06}
-    b.plot.floors.push(slab)
+    const walks=[-4.4,4.4].map(x=>({...slab,...from(slab,x,0),w:2.38}))
+    b.plot.floors.push(slab,...walks)
     b.strips??=[]
-    b.strips.push({start:prev,end:p,slab})
+    b.strips.push({start:prev,end:p,slab,walks})
    }
    prev=p
   }
@@ -243,9 +244,10 @@ export function seatStreet(s,ground){
     b.cart.y=ground(b.cart.x,b.cart.z)+.105
     Object.assign(b.plot.solids[0],{y:b.cart.y-.2,top:b.cart.y+1.68})
    }
-   for(const {start,end,slab} of b.strips||[]){
+   for(const {start,end,slab,walks} of b.strips||[]){
     slab.y=ground(start.x,start.z)+.12
     slab.to=ground(end.x,end.z)+.12
+    for(const walk of walks){walk.y=slab.y+.1;walk.to=slab.to+.1}
    }
    continue
   }

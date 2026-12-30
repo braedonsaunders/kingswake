@@ -479,8 +479,8 @@ export function platformShift(s,night,time,place,state){
  const crowd=night?2:6+Math.max(0,15-Math.floor(near/4))
  for(let i=0;i<crowd;i++){
   const t=(time*(.96+.041*(i%5))+i*8.37)%36
-  const spread=Math.max(0,Math.min(1,(Math.min(t,36-t)-3)*.16))
-  const x=(i%2?1:-1)*(.52+i%4*.38+spread*(1+2.14*sin(i*7.5)))
+  const spread=Math.max(0,Math.min(1,(Math.min(t,36-t)-9)*.14))
+  const x=(i%2?1:-1)*(.52+i%4*.38+spread*(1.33+1.48*sin(i*7.5)))
   place(100+i,from(s,x,t<18?29+t:65-t,s.y),s.a+(t<18?PI:0),['maid','sailor','merchant','docker'][i%4],'walk',i%2?'handbasket':'books')
  }
  for(const [i,b] of s.street.entries()){
