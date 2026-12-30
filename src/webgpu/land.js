@@ -47,9 +47,15 @@ export function surveyCut(point,survey,eye){
  const q=eye.xz.sub(survey.xy),p=point.sub(survey.xy),t=q.dot(p).div(q.dot(q).max(.0001)).clamp()
  return survey.z.lessThanEqual(0).select(0,smoothstep(survey.z.mul(.77),survey.z.add(1),p.sub(q.mul(t)).length()).oneMinus())
 }
-export function sway(p,height,time){
- return p.dot(vec2(.172,-.133)).sub(time.mul(1.27)).sin().mul(.46)
-  .add(.38,p.dot(vec2(.28,.073)).sub(time.mul(2.03)).sin().mul(.19)).mul(height,height,.00076)
+// A gust takes several seconds to cross a stand. Anchor its front to
+// the land so turning the wind never swings it round the map origin.
+export function gust(p,time){
+ const front=p.dot(vec2(.135,-.164)).sub(time.mul(1.49))
+ const curl=p.dot(vec2(.097,.073)).add(time.mul(.51)).sin()
+ return front.add(curl).sin().mul(.5).add(.5).pow2()
+}
+export function sway(p,height,time,wind=gust(p,time)){
+ return wind.mul(1.28).add(.075,p.dot(vec2(.28,.073)).sub(time.mul(2.03)).sin().mul(.19)).mul(height,height,.00087)
 }
 export function parted(point,height,eye,walk){
  const off=point.sub(eye.xz),cross=vec2(walk.y.negate(),walk.x),side=off.dot(cross)
