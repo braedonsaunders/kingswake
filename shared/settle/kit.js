@@ -416,8 +416,9 @@ function bldgOverlap(a,b,pad=0){
 
 // Pull overly sparse village/cluster plans inward so houses read as a street (~12-14 m spacing)
 // while keeping shore buildings, jetties, road approaches and axis landmarks intact.
-function onDeck(site,x,z,pad=.55){
+function onDeck(site,x,z,pad=.55,y=null){
  return (site.floors||[]).some(f=>{
+  if(y!=null&&abs((f.y||0)-y)>.6)return false
   const dx=x-f.x,dz=z-f.z,ca=cos(f.a||0),sa=sin(f.a||0)
   const lx=ca*dx-sa*dz,lz=sa*dx+ca*dz
   return f.r?hypot(lx,lz)<f.r-pad:abs(lx)<(f.w||0)/2-pad&&abs(lz)<(f.d||0)/2-pad
@@ -824,11 +825,12 @@ function stationSpot(site,person,target,hour,wet){
  const place=site.settle,buildings=place.buildings||[],props=place.props||[]
  if(Array.isArray(target)){
   const [x,z]=outside(site,...target),{slot,count}=stationSlot(place,person,target[0]+','+target[1],hour)
+  const ySpec=target.length>=3&&Number.isFinite(target[2])?target[2]:null
   if(count>1){
    const ang=slot/count*PI*2,px=x+sin(ang)*.95,pz=z+cos(ang)*.95
-   return {x:px,z:pz,y:site._ground?.(px,pz)??0,a:ang+PI,indoors:false,hidden:false}
+   return {x:px,z:pz,y:ySpec??site._ground?.(px,pz)??0,elevated:ySpec!=null,a:ang+PI,indoors:false,hidden:false}
   }
-  return {x,z,y:site._ground?.(x,z)??0,a:0,indoors:false,hidden:false}
+  return {x,z,y:ySpec??site._ground?.(x,z)??0,elevated:ySpec!=null,a:0,indoors:false,hidden:false}
  }
  const id=target==='home'?person.home:target
  const b=buildings.find(o=>o.id===id)
@@ -1051,6 +1053,13 @@ function errandsNear(site,person,leg,rnd){
   for(const k of [-2.6,-1.4,1.4,2.6])if(u+k>.6&&u+k<L-.5)out.push({...spot,x:spot.x+ux*k,z:spot.z+uz*k,a:spot.a+(k<0?PI*.5:-PI*.5),pose:pose==='angle'?'angle':'gaze',tool:pose==='angle'?tool:null,act:pose==='angle'?undefined:'looks at the water'})
   return out
  }
+ if(spot.elevated&&!spot.building&&site.settle?.floating){
+  for(const [dx,dz] of [[0,-.9],[0,.9],[-.7,0],[.7,0]]){
+   const nx=spot.x+dx,nz=spot.z+dz
+   if(onDeck(site,nx,nz,.32,spot.y))out.push({...spot,x:nx,z:nz,near:true,a:atan2(dx,dz),pose:'gaze',tool:null,act:'checks the bearings'})
+  }
+  return out
+ }
  for(const pr of place.props||[]){
   const c=chores[pr.type];if(!c||pr.custom)continue
   const d=hypot(pr.x-spot.x,pr.z-spot.z);if(d>11||d<1)continue
@@ -1105,7 +1114,8 @@ function legAt(site,person,leg,time){
  const ground=(x,z)=>site._ground?.(x,z)??spot.y
  if(time<leg.arrive){
   const step=samplePolyline(leg.way,(time-leg.t)*leg.speed)
-  return {x:step.x,z:step.z,y:ground(step.x,step.z),a:step.a,indoors:false,hidden:false,moving:true,building:spot.building,act:'walking',pose:undefined,tool:night?'lantern':null}
+  const wy=spot.elevated&&!spot.building?spot.y:ground(step.x,step.z)
+  return {x:step.x,z:step.z,y:wy,elevated:!!spot.elevated&&!spot.building,a:step.a,indoors:false,hidden:false,moving:true,building:spot.building,act:'walking',pose:undefined,tool:night?'lantern':null}
  }
  const turn=(leg.round??=roundOf(site,person,leg)||NONE)
  if(turn.length>1){
@@ -1113,7 +1123,7 @@ function legAt(site,person,leg,time){
   const {q,way,t,arrive}=turn[lo]
   if(time<arrive){
    const step=samplePolyline(way,(time-t)*pacing),y=roomFloor(site,step.x,step.z)
-   return {x:step.x,z:step.z,y:y??ground(step.x,step.z),elevated:y!=null||!!spot.jetty,a:step.a,indoors:!!spot.indoors,hidden:false,moving:true,building:spot.building,act:'walking',pose:undefined,tool:night?'lantern':null,...(spot.jetty?{y:spot.y}:{})}
+   return {x:step.x,z:step.z,y:spot.elevated&&!spot.building?spot.y:(y??ground(step.x,step.z)),elevated:y!=null||!!spot.jetty||(!!spot.elevated&&!spot.building),a:step.a,indoors:!!spot.indoors,hidden:false,moving:true,building:spot.building,act:'walking',pose:undefined,tool:night?'lantern':null,...(spot.jetty?{y:spot.y}:{})}
   }
   if(q!==spot)return {...q,moving:false,act:q.act??act,pose:q.pose,tool:q.tool??null}
  }
@@ -1206,7 +1216,7 @@ export function personAt(site,person,time=600,weather,w){
 export function seatsOutdoors(site){
  if(site._stools)return site._stools
  const out=[],dry={rain:0,storm:0},sat=['sit','dine']
- const add=(q,pose)=>{if(!sat.includes(pose)||q.indoors||q.hidden||q.built||q.elevated&&q.building||out.some(o=>hypot(o.x-q.x,o.z-q.z)<.45))return;out.push({x:q.x,z:q.z,y:q.jetty?q.y:null,a:q.a||0,fire:(site.settle.props||[]).some(p=>p.type==='fire'&&hypot(p.x-q.x,p.z-q.z)<2.6)})}
+ const add=(q,pose)=>{if(!sat.includes(pose)||q.indoors||q.hidden||q.built||q.elevated&&q.building||out.some(o=>hypot(o.x-q.x,o.z-q.z)<.45))return;out.push({x:q.x,z:q.z,y:q.jetty||q.elevated?q.y:null,a:q.a||0,fire:(site.settle.props||[]).some(p=>p.type==='fire'&&hypot(p.x-q.x,p.z-q.z)<2.6)})}
  for(const p of site.settle?.people||[])for(const leg of dayOf(site,p,0,dry)){
   add(leg.to.spot,leg.to.pose)
   for(const o of (leg.round??=roundOf(site,p,leg)||NONE))if(o.q!==leg.to.spot)add(o.q,o.q.pose)

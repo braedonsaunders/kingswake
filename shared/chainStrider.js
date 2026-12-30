@@ -18,8 +18,8 @@ export const STRIDER_BUOY_X=STRIDER_X+10.5 // channel-marker line clear of hulls
 // Hull & arch geometry constants shared identically by collision, walking, and WebGPU rendering.
 export const STRIDER_HULL_X=4.30     // hull centreline offset (±4.30 m)
 export const STRIDER_HULL_W=2.20     // each hull width (inner face at ±3.20 m -> 6.40 m open canal!)
-export const STRIDER_HULL_L=22.0     // double-ended twin hull length (-11..+11 m)
-export const STRIDER_SKIRT_Y=.54     // low outer boarding skirt for dry skiff/swim boarding
+export const STRIDER_HULL_L=22.0     // double-ended twin scow hull length (-11..+11 m)
+export const STRIDER_SKIRT_Y=.62     // low outer boarding skirt for dry skiff/swim boarding
 export const STRIDER_DECK_Y=1.16     // twin hull main deck height above waterline
 export const STRIDER_CROWN_Y=8.96    // elevated open-air crown pulpit height above waterline
 export const STRIDER_ARCH_OUT=5.35   // outer start of stepped parabolic arch stairs on hull deck
@@ -53,17 +53,24 @@ function legProfile(u){
  }
 }
 
+// Gentle wave heave & pitch/roll: clearly rides the swell while keeping stair climbing exact!
+const STRIDER_SPEC={id:STRIDER_ID,x:STRIDER_X,z:STRIDER_Z_MID,yaw:0,L:STRIDER_HULL_L,B:11.4,floor:0,heave:1.55,tilt:1.45}
 function deckSpec(x,z){
- return {id:STRIDER_ID,x,z,yaw:0,L:STRIDER_HULL_L,B:11.4,floor:0}
+ STRIDER_SPEC.x=x;STRIDER_SPEC.z=z
+ return STRIDER_SPEC
 }
 
 export function chainStriderPose(time,state){
  const t=Number.isFinite(time)?time:0
- // Optional brake-clutch hold pause hook (used when players brake the wheel in Pass 2).
+ // Continuous brake-clutch hold: freezes travel smoothly for the hold duration, then resumes
+ // from the exact same millimetre with zero teleport before, during, or after release!
  const clutch=state?.['chain-strider.clutch']
- const effT=clutch?.holdAt!=null&&t>clutch.holdAt&&t<clutch.until
-  ?clutch.holdAt-(clutch.delay||0)
-  :t-(clutch?.delay||0)
+ const baseDelay=clutch?.delay||0
+ const hasHold=clutch?.holdAt!=null&&clutch?.until!=null&&clutch.until>clutch.holdAt
+ const braked=hasHold&&t>clutch.holdAt&&t<clutch.until
+ const effT=braked
+  ?clutch.holdAt-baseDelay
+  :(hasHold&&t>=clutch.until?t-(baseDelay+(clutch.until-clutch.holdAt)):t-baseDelay)
  const shifted=effT+START_OFFSET
  const cycles=Math.floor(shifted/STRIDER_CYCLE_SECS)
  const inCycle=shifted-cycles*STRIDER_CYCLE_SECS
@@ -74,7 +81,7 @@ export function chainStriderPose(time,state){
  const zMax=STRIDER_Z_MID+STRIDER_HALF_TRACK
  const dir=leg===0?1:-1
  const z=leg===0?zMin+prof.d:zMax-prof.d
- const vz=clutch?.holdAt!=null&&t>clutch.holdAt&&t<clutch.until?0:dir*prof.v
+ const vz=braked?0:dir*prof.v
  // Signed net travel drives the spoked chain-wheel in exact rolling contact with the chain!
  const signedTravel=z-zMin
  const wheelAngle=signedTravel/STRIDER_WHEEL_R
@@ -89,6 +96,7 @@ export function chainStriderPose(time,state){
   vz,
   dir,
   leg,
+  braked,
   wheelAngle,
   signedTravel
  }
@@ -96,7 +104,7 @@ export function chainStriderPose(time,state){
 
 export function chainStriderWaveAt(lx,lz,time,pose){
  const p=pose||chainStriderPose(time)
- return floatingHeightAt(deckSpec(p.x,p.z),lx,lz,Number.isFinite(time)?time:0)
+ return p.y+lx*sin(p.roll)*cos(p.pitch)-lz*sin(p.pitch)
 }
 
 // Continuous stepped parabolic arch stair height as a function of |lx| in [STRIDER_ARCH_IN, STRIDER_ARCH_OUT].
@@ -119,7 +127,7 @@ export function chainStriderFloor(x,z,y,step=.62,time,state){
  let best=-Infinity
  const tryH=h=>{if(h<=y+step&&h>best)best=h}
 
- // 1. Outer low boarding skirts (both sides, y = 0.54 m + wave heave)
+ // 1. Outer low boarding skirts (both sides, y = 0.62 m + wave heave)
  if(ax>=5.20&&ax<=6.25&&az<=5.4)tryH(STRIDER_SKIRT_Y+fy)
  // 2. Twin hull main decks (y = 1.16 m + wave heave, open canal between -3.15 and +3.15!)
  if(ax>=3.15&&ax<=5.45&&az<=10.2)tryH(STRIDER_DECK_Y+fy)

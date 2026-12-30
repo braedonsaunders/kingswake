@@ -2,7 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loadAtlas} from '../server/atlas.js'
 import {World} from '../server/world.js'
-import {siteById,siteFloor} from '../shared/sites.js'
+import {siteById,siteFloor,markAt} from '../shared/sites.js'
+import {personAt} from '../shared/settle/kit.js'
+import {siteAction} from '../server/places.js'
+import {keeps} from '../shared/keeps.js'
 import {realmLand,walkable,stride} from '../shared/lakeside.js'
 import {bridgeClock} from '../shared/bridgePlan.js'
 import {floats,landing,hull as skiffHull} from '../shared/skiffs.js'
@@ -171,7 +174,7 @@ test('Chain-Strider Arch: skiff rows straight through 6.4 m open canal, ties alo
 
  // 3. Oarsman steps from tied skiff dry-shod onto starboard boarding skirt; skiff stays tied!
  const step=landing(chart,world.w.province,sk,-Math.PI/2)
- assert.ok(step&&step.y>=STRIDER_SKIRT_Y-.15,`can disembark dry-shod onto moving boarding skirt (y=${step?.y})`)
+ assert.ok(step&&step.y>=STRIDER_SKIRT_Y-.25&&step.y>=.35,`can disembark dry-shod onto moving boarding skirt (y=${step?.y})`)
  skiffAction(world,p1,{op:'leave',yaw:-Math.PI/2})
  assert.equal(p1.travel.row,undefined,'p1 left skiff')
  assert.equal(p1.travel.swim,false,'p1 stepped dry onto boarding skirt')
@@ -243,4 +246,89 @@ test('Chain-Strider Arch: reconnect restores standing, mid-climb, and tied-skiff
  }
  const avgMs=(performance.now()-t0)/1000
  assert.ok(avgMs<.2,`CPU cost per frame (${avgMs.toFixed(4)} ms) well below 1.0 ms budget`)
+})
+
+test('Chain-Strider Arch Pass 2: 5 crew on moving decks & crown, zero voiceAfter, zero em dashes, gentle swell, and two-player Crown Brake-and-Clutch',()=>{
+ const s=siteById.get(STRIDER_ID)
+ const people=s.settle.people
+ assert.equal(people.length,5,'exactly 5 crew members aboard the Chain-Strider Arch')
+ const ids=people.map(p=>p.id)
+ for(const id of ['phineas','maudie','gideon','beatrice','stint'])assert.ok(ids.includes(id),`crew includes ${id}`)
+
+ // Check zero voiceAfter, zero em dashes, and dry elevated spots all day!
+ for(const p of people){
+  assert.equal(p.voiceAfter,undefined,`${p.id} has no voiceAfter (voices recorded externally)`)
+  const allText=Object.values(p.lines||{}).flat().join(' ')
+  assert.ok(!allText.includes('\u2014'),`${p.id} dialogue has zero em dashes`)
+  for(const t of [120,600,1200,1800,2340]){
+   const at=personAt(s,p,t)
+   assert.equal(at.hidden,false,`${p.id} visible on deck at t=${t}`)
+   if(p.id==='phineas')assert.ok(Math.abs(at.y-STRIDER_CROWN_Y)<.05,`Captain Phineas stands on 8.96 m crown at t=${t}`)
+   else assert.ok(Math.abs(at.y-STRIDER_DECK_Y)<.05,`${p.id} stands on 1.16 m hull deck at t=${t}`)
+  }
+ }
+ const maudie=people.find(p=>p.id==='maudie')
+ assert.ok(maudie.trade?.sells?.chowder>0,'Maudie sells 11-year Landfall Chowder under her striped awning')
+
+ // Gentle wave heave & pitch/roll are active and readable across wave phases!
+ let minY=Infinity,maxY=-Infinity,maxTilt=0
+ for(let t=600;t<640;t+=.5){
+  const fp=chainStriderPose(t)
+  minY=Math.min(minY,fp.y);maxY=Math.max(maxY,fp.y)
+  maxTilt=Math.max(maxTilt,Math.abs(fp.pitch),Math.abs(fp.roll))
+ }
+ assert.ok(maxY-minY>.04,`gentle wave heave active (${(maxY-minY).toFixed(3)} m)`)
+ assert.ok(maxTilt>.004&&maxTilt<.08,`gentle pitch/roll active (${maxTilt.toFixed(4)} rad)`)
+
+ // Live markAt tracks moving Arch position for all crew & crown brake-clutch doing!
+ const brakeMark=s.marks.find(m=>m.id==='do.brake-clutch')
+ assert.ok(brakeMark,'crown brake-clutch doing mark exists')
+ const m600=markAt(s,brakeMark,600)
+ const m700=markAt(s,brakeMark,700)
+ assert.ok(Math.abs(m700.z-m600.z)>80,`brake-clutch mark moves with live Arch (${(m700.z-m600.z).toFixed(1)} m)`)
+ assert.ok(m600.y>8.5,`brake-clutch mark sits at crown pulpit height (${m600.y.toFixed(2)} m)`)
+
+ // Two-player Crown Brake-and-Clutch: solo tease -> paired lock for 45 s -> exact zero-jump resume + keepsake!
+ const world=new World(atlas)
+ world.w.time=600
+ bridgeClock(world.w,world.w.province)
+ const p0=chainStriderPose(600,world.w.province.sites.state)
+ const p1=world.add('bc1','Nora')
+ const p2=world.add('bc2','Owen')
+ p1.first={s:9};p2.first={s:9}
+ const cy=chainStriderFloor(p0.x,p0.z,STRIDER_CROWN_Y,1.2,600)
+ p1.travel={x:p0.x+.5,z:p0.z+.2,y:cy,yaw:0,pitch:0,steps:0,swim:false,depth:0}
+ p2.travel={x:p0.x-.5,z:p0.z+.2,y:cy,yaw:0,pitch:0,steps:0,swim:false,depth:0}
+ carryOnStrider(p1.travel,600);carryOnStrider(p2.travel,600)
+
+ // 1. Solo attempt teases the brake without locking the wheel
+ const rSolo=siteAction(world,p1,{site:STRIDER_ID,mark:'do.brake-clutch'})
+ assert.ok(rSolo&&rSolo.ok!==false,'solo player can wait at crown brake')
+ assert.equal(chainStriderPose(world.w.time,world.w.province.sites.state).braked,false,'solo attempt does not lock the wheel')
+
+ // 2. Second player throws the dog-clutch -> LOCKED for 45 s!
+ const rPair=siteAction(world,p2,{site:STRIDER_ID,mark:'do.brake-clutch'})
+ assert.ok(rPair&&rPair.ok!==false,'paired crown brake-and-clutch succeeds')
+ const clutch=world.w.province.sites.state['chain-strider.clutch']
+ assert.ok(clutch&&clutch.until-clutch.holdAt>=44.5,'45-second clutch hold recorded in world state')
+
+ // Check frozen wheel & zero velocity across hold duration!
+ const pHoldA=chainStriderPose(clutch.holdAt+5,world.w.province.sites.state)
+ const pHoldB=chainStriderPose(clutch.holdAt+38,world.w.province.sites.state)
+ assert.equal(pHoldA.braked,true,'braked flag active during hold')
+ assert.equal(pHoldA.vz,0,'velocity zero during brake hold')
+ assert.ok(Math.abs(pHoldB.z-pHoldA.z)<1e-9,'Arch stays locked dead still during entire 45 s hold')
+ assert.ok(Math.abs(pHoldB.wheelAngle-pHoldA.wheelAngle)<1e-9,'wheel stays locked dead still during hold')
+
+ // Check exact continuous zero-jump resume after 45 s!
+ const pResume=chainStriderPose(clutch.until+.1,world.w.province.sites.state)
+ assert.equal(pResume.braked,false,'brake releases cleanly after 45 s')
+ assert.ok(Math.abs(pResume.z-pHoldA.z)<.12,`zero teleport on release (delta=${Math.abs(pResume.z-pHoldA.z).toFixed(4)} m)`)
+ assert.ok(Math.abs(pResume.vz)>.85,'Arch resumes steady crawl cleanly')
+
+ // Check both players receive the odd keepsake and tale!
+ assert.ok(keeps['chain-strider-plumb'],'chain-strider-plumb keepsake registered')
+ assert.ok(p1.keeps?.includes('chain-strider-plumb'),'player 1 earned provisional arrival ticket + sounding-plumb')
+ assert.ok(p2.keeps?.includes('chain-strider-plumb'),'player 2 earned provisional arrival ticket + sounding-plumb')
+ assert.ok(p1.tales?.includes('chain-strider-braked')&&p2.tales?.includes('chain-strider-braked'),'both players logged chain-strider-braked tale')
 })

@@ -354,7 +354,7 @@ export class World{
   checkIce(this)
   this.safe('shops',()=>tickShops(this))
   if(!(++this.beats%10))this.safe('farms',()=>tidyFarms(this))
-  for(const p of this.active.values())if(p.travel?.rideSite?.id===STRIDER_ID)carryOnStrider(p.travel,w.time,w.province.sites?.state)
+  for(const p of this.active.values())if(p.travel?.rideSite?.id===STRIDER_ID){const ox=p.travel.x,oz=p.travel.z;carryOnStrider(p.travel,w.time,w.province.sites?.state);if(p.doing?.track?.site===STRIDER_ID){p.doing.x+=p.travel.x-ox;p.doing.z+=p.travel.z-oz}}
   for(const part of [tickSoar,tickTransport,tickTraffic,tickAir,underway,tickNavy,tickRealm,workOutposts,tickHolds,tickSteamers,tickBoarders,tickMarches,tickAngling,tickFlights,tickCards,tickPlaces,tickJobs,tickManitou,tickDrift,tickWaterMeetings,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing,tickCompany,tickBarter,tickSkiffs,tickCaves,tickBody,tickMeals,tickWaypoints])this.safe(part.name,()=>part(this))
   syncStorage(this)
  }

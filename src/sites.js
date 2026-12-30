@@ -61,7 +61,7 @@ export function makeSites(scene,chart,g,quality,renderer){
  function* raise(s,entry,build){
   const b=new Mason({},{}),root=entry.near||entry.root
   const ground=s.settle?.floating?()=>0:(x,z)=>chart.height(s.x+s.c*x+s.n*z,s.z-s.n*x+s.c*z)-s.y
-  const kit={b,root,site:s,ground,chart,scene,palette,quality,g,rng:seeded(s.index*917+13),lights:entry.lights,toWorld:(x,z)=>toWorld(s,x,z),
+  const kit={b,root,site:s,ground,chart,scene,palette,quality,g,rng:seeded(s.index*917+13),lights:entry.lights,toWorld:(x,z)=>{if(s.crawler){const h=s.crawler(g.w?.time??0,g.w);return {x:h.x+x,z:h.z+z}}return toWorld(s,x,z)},
    // Anything with its own movement gets its own Mason and its own group.
    part(draw,x=0,y=0,z=0,a=0){const m=new Mason();draw(m);const o=m.finish(palette);o.position.set(x,y,z);o.rotation.y=a;root.add(o);return o}}
   const hinges=[]
