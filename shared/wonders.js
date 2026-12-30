@@ -239,6 +239,7 @@ export function planWonders(s){
  const built=new Map()
  for(const pr of props){
   if(pr.custom)landmark(s,pr,built)
+  if(s.id==='the-tuned-hives'&&pr.type==='beehives'&&!pr.custom)pr.custom='tuned-hives'
   if(pr.custom==='doors')for(const [i,o] of doors.entries()){
    const p={...from(pr,o.x,o.z),a:(pr.a||0)+o.a}
    s.solids.push({...p,w:1.38,d:.2,y:0,top:2.5,_prop:pr})
@@ -255,9 +256,20 @@ export function planWonders(s){
  for(const [x,z,width] of s.settle.sight||[])s.clear.push({x0:x,z0:z,x1:0,z1:0,r:width/2,sight:true})
  for(const d of doings)built.set(d.id,{...built.get(d.id),...d})
  for(const d of built.values()){
-  const mark={id:'do.'+d.id,doing:d,x:d.x,z:d.z,label:d.label,reach:d.reach||2.4,
+  // On the oars the bow reaches the jetty well before the rower.
+  const afloat=d.to&&['race','tow','row'].includes(d.do)
+  const mark={id:'do.'+d.id,doing:d,x:d.x,z:d.z,label:d.label,reach:d.reach||(afloat?4.5:2.4),
    at:()=>({x:d.x,z:d.z,y:wonderHeight(s,d)}),when:(_book,_night,w)=>available(d,s,w)}
   s.marks.push(mark)
+  // A pole across a path uses the ordinary fence footprint until lifted.
+  if(d.do==='turn'&&d.id==='lift-bar'){
+   const bar=s.solids.find(o=>o._prop?.type==='fence'&&o.x===d.x&&o.z===d.z)
+   if(bar){
+    bar.gate=d.id
+    bar._prop.custom='lifting-bar'
+    s.bar=mark
+   }
+  }
   if(d.do==='shout'&&typeof d.words==='string'){
    mark.label=d.label||'Shout “'+d.words+'”'
    ;(s.calls??=[]).push(mark)
@@ -286,7 +298,7 @@ the-scarecrow-conference|cloth|There was a motion to adjourn.
 the-waiting-room|clock|A waiting room. No railway.
 the-lost-mile|wood|Mile fifteen is missing.
 the-porch|wood|The kettle was already on.
-the-lone-apple-tree|leaves|One apple tree in all that wood.
+the-sumac-bank|leaves|Red sumac over the river.
 the-beaver-pond|water|The dam held.
 the-fireweed-burn|leaves|The wind ran down the cattails.
 still-bay-shelf|water|A ripple went the length of the bay.
