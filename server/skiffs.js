@@ -1,3 +1,4 @@
+import {stoppedByChain} from '../shared/sluice.js'
 import {bearingIce} from '../shared/ice.js'
 import {allowance,correct} from './footsteps.js'
 import {distance} from '../shared/rules.js'
@@ -88,6 +89,7 @@ function move(world,p,a){
  const dx=x-s.x,dz=z-s.z,d=Math.hypot(dx,dz)
  const credit=allowance(world,p,top*rowingPace(s,Math.atan2(dx,-dz)),true)
  if(d>credit.limit+.15)return correct(world,p,'row speed',s)
+ if(stoppedByChain(world.w.province,s,a,hull))return correct(world,p,'chain',s)
  credit.spend(d)
  const arm=v=>Number.isFinite(v)?Math.round(Math.max(-1,Math.min(1,v))*10)/10:0
  Object.assign(s,{x:tidy(x),z:tidy(z),yaw:tidy(Math.atan2(Math.sin(yaw),Math.cos(yaw))),v:Number.isFinite(a.v)?Math.round(Math.max(-4,Math.min(top,a.v))*10)/10:0,l:arm(a.l),r:arm(a.r),at:now})

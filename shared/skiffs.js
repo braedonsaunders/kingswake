@@ -1,3 +1,4 @@
+import {stoppedByChain} from './sluice.js'
 import {bridgeBlocked} from './roads.js'
 import {caveNear,caveById} from './caves/index.js'
 import {hollow,air,cavePoolAt} from './caves/ground.js'
@@ -129,6 +130,7 @@ export function glide(b,dt,chart,land,fend,flow=null){
   const share=top/max(top,hypot(vx,vz));vx*=share;vz*=share
  }
  const was=aground(chart,land,b),q={x:b.x+vx*dt,z:b.z+vz*dt,yaw:b.yaw+b.w*dt,y:b.y}
+ if(stoppedByChain(land,b,q,hull)){b.vx=b.vz=0;b.yaw=q.yaw;return}
  const at=aground(chart,land,q)
  if(at.n<=was.n&&(!at.n||at.n<was.n||hypot(b.vx,b.vz)>.01))Object.assign(b,q)
  if(at.n&&at.n>=was.n){
