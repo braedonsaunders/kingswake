@@ -235,7 +235,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   if(id!==peeking){peeking=id;peekAt=performance.now();if(!id)peek=null}
   if(id&&performance.now()-peekAt>170)peek=q
   const o=peek||(chosen?.x===undefined?null:chosen);canvas.told=false
-  if(!o){box.className='lb-card away';shown=null;return}
+  if(!o){if(!box.classList.contains('away'))box.className='lb-card away';shown=null;return}
   if(shown!==(o===peek?id:o)){
    shown=o===peek?id:o;box.innerHTML=o===peek?told(o,false,true):'<button class="lb-off" data-lb="off" aria-label="Close">×</button>'+told(o);box.className='lb-card'+(o===peek?' peek':'')
   }
@@ -260,10 +260,11 @@ export function makeLakebook(g,{modal,resume,note,chart}){
    if(Math.hypot(glide.x-m.x,glide.z-m.z)*(m.scale||0)<.5&&Math.abs(z)<.004){Object.assign(m,glide);glide=null}
   }
   canvas.frame={left:drawer?RAIL+DRAWER:RAIL,top:TOP,bottom:18,brief:drawer&&canvas.clientWidth<1400}
-  tools.draw(canvas,{...s,x:me.x,z:me.z,yaw:me.yaw,route:g.navPaused?s.route:[]},g,false,chosen?.x!==undefined?{x:chosen.x,z:chosen.z,id:1}:null,null,peek||pad.on?null:hover)
+  const changed=tools.draw(canvas,{...s,x:me.x,z:me.z,yaw:me.yaw,route:g.navPaused?s.route:[]},g,false,chosen?.x!==undefined?{x:chosen.x,z:chosen.z,id:1}:null,null,peek||pad.on?null:hover)
   // How wide the paper is only shows once it has been drawn.
   if(home){const to=typeof home==="object"?home:me;home=false;Object.assign(m,over(to,m.zoom))}
-  card(canvas);prompts(canvas)
+  if(changed||peeking&&shown!==peeking)card(canvas)
+  prompts(canvas)
  }
  // The named thing under a point of the glass, if there is one.
  function thing(x,y){
@@ -424,7 +425,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
    if(op==='show'){g.company.mark(chosen);g.sound?.play('page',.8)}
    if(op==='fly'){if(!g.soar.on){await g.soar.start()}resume();return g.soar.go(chosen)}
    if(op==='sail'){mark(g,chosen);resume();g.sailTo?.(chosen)}
-   last=''
+   if(op==='off'||op==='see'||op==='pin')last=''
   }
   const canvas=el('map'),spot=e=>{const r=canvas.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}}
   canvas.onpointerdown=e=>{glide=null;drag={...spot(e),far:0};canvas.setPointerCapture(e.pointerId)}

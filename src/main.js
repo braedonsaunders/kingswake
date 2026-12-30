@@ -1347,6 +1347,7 @@ function freshen(){
  if(focused)document.querySelector('[data-do="'+focused+'"]')?.focus()
 }
 function hud(){
+ if(g.mode==='dialog'&&menuPage==='lakebook')return
  if(menuPage==='shop')g.shops.update()
  if(g.opening.active)return
  if(g.mode==='fly')return
@@ -1471,7 +1472,7 @@ function tick(dt){
  }
 }
 function paintWorld(dt){
- if(g.navPaused&&!veiled)return
+ if(!veiled&&(g.navPaused||g.mode==='dialog'&&menuPage==='lakebook'))return
  const late=view.renderer?.late
  if(late)late.on=true
  try{paintIt(dt)}finally{if(late)late.on=false}

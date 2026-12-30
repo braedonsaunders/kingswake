@@ -1139,6 +1139,14 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     }
    }else if(page==='board'){wantedTilt=.24;show('helm')}
   }
+  // A boarding or sinking can still close the chart. While it covers
+  // the glass there is no call to pose the crew, guns, sails or camera.
+  if(page==='map'){
+   const canvas=get('map')
+   canvas.frame={left:76,top:0,bottom:18}
+   if(map.draw(canvas,s,g,false,selected,routePreview,hover))chartCard(canvas)
+   return
+  }
   const was=deck.pos,face=deck.sync(s.active&&!mine()&&!s.board&&!losing)
   if(!!was!==!!deck.pos&&local&&!s.board&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
    bridge={t:clock,at:cam.position.clone(),rot:cam.quaternion.clone(),fov:cam.fov}
@@ -1236,7 +1244,6 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   }
   if(page==='helm'&&!g.angling.rail)hud(local,h,ships,effects.labels)
   else if(page==='yard'&&pins)showPins(get('pins'),marks.get(s.id).model.root,h,cam)
-  else if(page==='map'){const canvas=get('map');canvas.frame={left:76,top:0,bottom:18};map.draw(canvas,s,g,false,selected,routePreview,hover);chartCard(canvas)}
   snap=false
   return {vessel:local,x:local.x,z:local.z,yaw:local.yaw,speed:local.speed,yard,combat:ships.some(o=>o.id<0&&range(s,o)<310),wind:windAt(g.w.time).yaw,length:h.L,beam:h.B,gone:clamp(((marks.get(local.id)?.gone||0)-3.4)/3.4,0,1),
    ships:ships.map(q=>{

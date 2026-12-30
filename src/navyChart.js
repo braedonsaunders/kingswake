@@ -17,6 +17,7 @@ import {townAt} from '../shared/lakeside.js'
 import {district} from '../shared/streets.js'
 import {roadLines} from '../shared/roads.js'
 import {machines} from '../shared/transport.js'
+import {pad} from './pad.js'
 import {chartAim} from './waypoint.js'
 import {races,raceById} from '../shared/races.js'
 import {awake,eras} from '../shared/echoes.js'
@@ -445,10 +446,18 @@ export function mapTools(chart){
   function vessel(x,y,yaw,k,fill){
    c.save();c.translate(x,y);c.rotate(yaw||0);c.scale(k,k);c.fillStyle=fill;c.strokeStyle='#071b20';c.lineWidth=1.3;c.beginPath();c.moveTo(0,-8);c.quadraticCurveTo(5,-1,3.4,7);c.lineTo(-3.4,7);c.quadraticCurveTo(-5,-1,0,-8);c.fill();c.stroke();c.restore()
   }
-  const key=[width,height,scale,a.x,a.z,canvas.frame?.left,canvas.frame?.brief].join('/'),now=performance.now()
+  const key=[width,height,ratio,scale,a.x,a.z,canvas.frame?.left,canvas.frame?.brief].join('/'),now=performance.now()
   let lay
   if(!mini){
-   ease=1-Math.exp(-Math.min(.1,(now-clock)/1000)*11);if(now-clock>400)ease=1;clock=now;beat++
+   // The server holds lake time while everyone reads. At other times
+   // keep moving ships on the chart at the rate of the lake reports.
+   const time=Math.floor(game.w.time*10),pin=game.p.waypoint||game.lakePin
+   const stamp=[key,time,s.x,s.z,s.yaw,s.rev,chosen?.x,chosen?.z,chosen?.id,hover?.x,hover?.y,canvas.told,canvas.buttons,pad.on,pin?.x,pin?.z,pin?.name,game.shorePin,game.hunt,game.reveal,document.fonts.status].join('/')
+   const same=canvas.stamp===stamp&&canvas.entries===canvas.marks&&canvas.preview===preview
+   if(cache?.still&&same&&ease===1)return false
+   canvas.stamp=stamp;canvas.entries=canvas.marks;canvas.preview=preview
+   if(canvas.time!==time){game.steamers?.positions(game.w.time);canvas.time=time}
+   ease=same||now-clock>400?1:1-Math.exp(-Math.min(.1,(now-clock)/1000)*11);clock=now;beat++
    if(cache?.key!==key||!cache.still){tiles.work(tiles.tiles.size<8?24:7);lay=tiles.plan(a,b,scale)}
   }
   function coastBase(ctx,w,h,va,vb,fx,fz,isMini){
@@ -853,6 +862,7 @@ export function mapTools(chart){
   c.strokeStyle='#0d1718';c.fillStyle=teal;c.lineWidth=2
   c.beginPath();c.moveTo(0,-11);c.lineTo(7,8);c.lineTo(0,5);c.lineTo(-7,8);c.closePath();c.stroke();c.fill();c.restore()
   if(!mini&&canvas.chartPress)chartAim(c,canvas,width,height)
+  return true
  }
  // Leave the whole survey visible beside the open resource list.
  const fit=()=>map.inset&&map.width?Math.max(.25,1-map.inset/map.width):1
