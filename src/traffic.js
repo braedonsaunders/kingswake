@@ -144,8 +144,9 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
   // sample of each common surface for the next vessel over the horizon.
   if(!prepared&&!helm?.ashore&&g.p?.ship?.active&&g.view?.renderer.late?.all){
    prepared=true
+   warmLayout(root,burning([['wick',0,0,0,.05,.1]]))
    const b=new Mason()
-   for(const key of ['canvas','oak','deck','hull'])b.box(key,0xffffff,0,0,0,1,1,1)
+   for(const key of ['canvas','oak','deck','hull','fire'])b.box(key,0xffffff,0,0,0,1,1,1)
    // Three includes the normal map format in the shader key. A draw
    // with the plain placeholder won't match the compressed planks.
    for(const m of [...b.finish(palette()).children]){
