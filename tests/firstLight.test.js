@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {tickHolds} from '../server/holds.js'
-import {outpostError,realmLand} from '../shared/lakeside.js'
+import {outpostError,realmLand,placementError} from '../shared/lakeside.js'
 import {distance} from '../shared/rules.js'
 import {shore,gift,lotTalk,thanks,emptyShore,whyNot,dryClearing,landable,nearClearing,recommendedShore,wetland} from '../shared/firstLight.js'
 import {loadAtlas} from '../server/atlas.js'
@@ -210,4 +210,11 @@ test('a saved newcomer sharing a plank on rejoin moves once, without displacing 
  assert.deepEqual(p.travel,start)
  assert.ok(distance(back.travel,start)>1)
  finishSale(world,back);assert.equal(back.first.s,1)
+})
+test('the fire preview checks the clearing and tells the builder who must move',()=>{
+ const s=newcomer(),b={kind:'camp',x:shore.x,z:shore.z,r:0},q={...b,x:b.x+6}
+ const check=(at,players=[])=>placementError(s.v,s.world.atlas,b,at,players,1,false)
+ assert.equal(check(b),'Take a step back')
+ assert.equal(check(q,[{id:2,travel:b}]),'Somebody is standing there')
+ assert.equal(check(q,[{id:1,travel:b}]),'')
 })

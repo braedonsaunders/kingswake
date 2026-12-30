@@ -99,6 +99,8 @@ export function makeFirst(g,{converse,send,note,chart}){
    }
    const t=g.townAt?.()
    if(t)return {title:'First light',text:t.port.name+' has a fire already. Find a dry shore with nobody on it',action:mapAct}
+   if(g.mode==='survey')return null
+   if(to&&hypot(q.x-to.x,q.z-to.z)<14)return {title:'First light',text:'Press B to place the fire in the clearing.',action:firstLightAction({step:1,onDryGround:true})}
    if(g.clock-felt>.8){
     felt=g.clock
     const c=chart(),v=g.w.province
