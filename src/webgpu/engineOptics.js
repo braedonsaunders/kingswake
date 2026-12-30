@@ -144,8 +144,11 @@ function resolve(image,depth,motion,history,u,walked,lastDepth,viewZ){
  const over=peak(abs(off.div(upper.sub(lower).mul(.5).add(.0001)))),old=mid.add(off.div(max(1,over)))
  const weight=mix(.055,.13,smoothstep(0,14,speed)).mul(mix(.45,1.3,best))
  const blend=clamp(max(weight,trodden.select(strider.select(.12,.16),0)).add(smoothstep(1,4,over).mul(.12)),.03,1)
- const small=smoothstep(1.04,1.45,texel.x.mul(screenSize.x)),water=near.lessThan(HAND).select(0,small.mul(smoothstep(.5,.9,lake.div(9))))
- const fresh=mix(now,wash,water.mul(.85)),k=mix(blend,max(blend,.55),water)
+ // The velocity of the mesh follows the swell. A breaking cap tears
+ // across it much faster, so old bubbles trail down the face if held.
+ const small=smoothstep(1.04,1.45,texel.x.mul(screenSize.x)),water=near.lessThan(HAND).select(0,smoothstep(.5,.9,lake.div(9)))
+ const close=water.mul(smoothstep(11,23,viewZ(near)).oneMinus())
+ const fresh=mix(now,wash,water.mul(small,.85)),k=max(mix(blend,max(blend,.55),water.mul(small)),close.mul(.84))
  const a=k.div(fresh.x.add(1)),b=k.oneMinus().div(old.x.add(1))
  const result=fresh.mul(a).add(old.mul(b)).div(a.add(b))
  const edge=near.lessThan(HAND).select(0,small.mul(.85).mul(max(smoothstep(1.15,2.6,over),trodden.select(.8,0))))
