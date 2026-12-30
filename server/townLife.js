@@ -1,3 +1,4 @@
+import {occasion} from './weddings.js'
 import {enlist} from './shoreGun.js'
 import {store,give,pay,deliver} from './goods.js'
 // The days of a town: wood burnt, tools blunted, mornings with something asked
@@ -177,7 +178,7 @@ function evening(world,c){
   else if(now-d.court.at>DAY*.5&&d.stock.food>=4){wed(world,c,A,B);tellState(world,c);return}
  }else if(n>4&&now-(d.wedAt??h.born)>DAY*1.4&&random()<.5){
   const keen=d.folk.filter(q=>!q.wed&&q.m>=66&&now-(q.c||0)>DAY*.55),pairs=keen.flatMap((a,i)=>keen.slice(i+1).filter(b=>last(a)!==last(b)).map(b=>[(a.h===b.h?2:0)+(a.j&&a.j===b.j?2:0)+random()*3,a,b])).sort((a,b)=>b[0]-a[0])[0]
-  if(pairs){const [,a,b]=pairs;d.court={a:a.id,b:b.id,at:now};const text=first(a)+' and '+first(b)+' have been seen walking the long way round.';log(world,c,text,'court');world.emit({type:'hold',op:'court',id:h.id,text})}
+  if(pairs){const [,a,b]=pairs;d.court={a:a.id,b:b.id,at:now};const text=first(a)+' and '+first(b)+' '+occasion(w,d,'court',a,b);log(world,c,text,'court');world.emit({type:'hold',op:'court',id:h.id,text})}
  }
  if(!d.matter&&!d.later&&n>2&&d.bear?.n>1&&!d.bear.pact){const two=[...d.folk].sort(()=>random()-.5);d.matter={id:'bear',a:two[0].id,b:two[1].id,x:bearOf(h),at:round(now)};d.matterAt=now;world.emit({type:'hold',op:'matter',id:h.id,name:h.name,matter:d.matter,title:matterById.get('bear').title})}
  if(!d.matter&&!d.later&&n>3&&now-(d.matterAt??-DAY)>DAY*.9&&random()<.8){
@@ -195,7 +196,7 @@ function wed(world,c,A,B){
  // One door from now on. Whoever shared with them changes places.
  if(A.h&&B.h&&A.h!==B.h){const r=d.folk.find(q=>q.h===A.h&&q!==A);if(r){r.h=B.h;c.dirty.add(r)}B.h=A.h}
  pay(store(w,c.h),{food:4});for(const q of d.folk)lift(c,q,q===A||q===B?18:12,'The wedding',now,1.5)
- const text=A.n+' and '+B.n+' were married at the fire. '+any(['Somebody cried. Everybody has agreed to say it was the smoke.','There was dancing. Nobody was good at it, and nobody stopped.','The speeches were short. The one long one was about a boat.']);log(world,c,text,'wed')
+ const news=occasion(w,d,'wed',A,B),text=A.n+' and '+B.n+' were married at the fire.'+(news?' '+news:'');log(world,c,text,'wed')
  world.emit({type:'hold',op:'wed',id:h.id,name:h.name,a:A.n,b:B.n,text})
 }
 

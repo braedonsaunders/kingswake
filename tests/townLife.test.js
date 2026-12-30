@@ -201,3 +201,22 @@ test('the night waits for both players, even at different fires, and stops on wa
  world.add('third','Third')
  assert.equal(hurry(world),1);assert.ok(!world.rest)
 })
+
+test('each town remembers its own wedding captions through New Year and a reload',async()=>{
+ const {occasion}=await import('../server/weddings.js')
+ const w={time:140*DAY,yearStart:0},a={g:true,w:'neighbour'},b={g:false,w:'bell'}
+ let d={}
+ const first=occasion(w,d,'wed',a,b)
+ assert.match(first,/borrowed pan/)
+ assert.equal(occasion(w,{},'wed',a,b),first)
+ d=JSON.parse(JSON.stringify(d));w.time=146*DAY
+ const lines=new Set([first]),court=new Set()
+ for(let i=0;i<17;i++){
+  lines.add(occasion(w,d,'wed',a,b))
+  court.add(occasion(w,d,'court',a,b))
+ }
+ assert.equal(lines.size,18);assert.equal(court.size,17)
+ assert.equal(occasion(w,d,'wed',a,b),'')
+ w.time=168*DAY
+ assert.equal(occasion(w,d,'wed',a,b),first)
+})

@@ -61,7 +61,7 @@ export function found(world,p,b){
  const d=detail(v,h);d.next=world.w.time+4;d.provisions=true
  world.emit({type:'hold',op:'found',hold:h,by:p.name});tellHolds(world);log(world,{h,d},p.name+' lit a fire here and called it '+name+'.','found');return h
 }
-const slim=({stock,kept,finished,provisions,waiting,ate,wear,burnt,later,stood,had,askedFor,matterAt,wedAt,dawn,...d})=>({...d,lines:linesOut(d),worn:levels(wear)})
+const slim=({stock,kept,finished,provisions,waiting,ate,wear,burnt,later,stood,had,askedFor,matterAt,wedAt,occasions,dawn,...d})=>({...d,lines:linesOut(d),worn:levels(wear)})
 const levels=wear=>{const o={};for(const k in wear){const n=wornBy(wear[k]);if(n)o[k]=n}return o}
 const whole=(world,h)=>({...slim(detail(world.w.province,h)),call:callOf(mindOf(world).get(h.id))})
 export function tellHolds(world,only){
