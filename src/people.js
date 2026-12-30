@@ -1,3 +1,4 @@
+import {followActor} from './webgpu/livingBatches.js'
 import {posture} from '../shared/posture.js'
 import {arms as fieldArms,isThrown,trap} from '../shared/weapons.js'
 import {weaponHand} from './armsHands.js'
@@ -1197,6 +1198,7 @@ export function makePerson(kind, as, aboard, carries) {
   group.name = kind;
   fabric ??= makeMaterial();
   const mesh = new THREE.SkinnedMesh(geometry, figure ? figure.material : fabric);
+  if(figure)followActor(mesh,4)
   mesh.name = kind+' body';
   mesh.castShadow = mesh.receiveShadow = true;
   // Include the raised blade and the full reach of a lunge in culling.

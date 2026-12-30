@@ -1,3 +1,4 @@
+import {followActor} from './webgpu/livingBatches.js'
 import {instanceIndex,float,positionPrevious,uniform,smoothstep,mix,vec3} from 'three/tsl'
 import * as T from 'three'
 import {band,norm} from './timbers.js'
@@ -60,6 +61,7 @@ export function flock(count,clock){
   return flap(now)
  }}
  const mesh=new T.InstancedMesh(shape(),material,count)
+ followActor(mesh,6,{clock:now})
  mesh.name='Ring-billed gulls'
  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
  const p=new T.Object3D()
