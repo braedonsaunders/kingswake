@@ -641,7 +641,23 @@ export default [
    {type:'woodpile',x:6.5,z:18,a:.15},{type:'woodpile',x:-6.5,z:18,a:-.1},{type:'woodpile',x:-8,z:22,a:.2},{type:'woodpile',x:8.5,z:14,a:-.15},
    {id:'yard-sawhorse',type:'sawhorse',x:-4.8,z:16,a:.3},{type:'cart',x:8.4,z:19.2,a:-.45},
    {id:'yard-crates',type:'crates',x:5,z:15.5,a:.15},{type:'barrels',x:-5.5,z:12,a:0},{type:'trough',x:-6,z:-15,a:0},{type:'hitch',x:-8,z:-15,a:0},
-   {type:'lantern',x:-3.5,z:19,a:0},{type:'lantern',x:3.5,z:19,a:0},{type:'sign',x:4.4,z:23.5,a:0,text:'PIKE RAPIDS MILL\nWATCH YOUR FINGERS'}
+   {type:'lantern',x:-3.5,z:19,a:0},{type:'lantern',x:3.5,z:19,a:0},{type:'sign',x:4.4,z:23.5,a:0,text:'PIKE RAPIDS MILL\nWATCH YOUR FINGERS'},
+   {id:'smelt-post',type:'sign',x:-2.8,z:53.5,a:.25,fixed:true,text:'PIKE RAPIDS SMELT RUN\nWATCH THE LANTERN POOL'},
+   {id:'smelt-ring',type:'stones',x:-2.4,z:50.8,a:.1,fixed:true},
+   {id:'smelt-run',type:'lantern',custom:'smelt-run',days:[46,53],x:0,z:67.2,a:0,fixed:true},
+   {id:'smelt-fire',type:'fire',days:[46,53],x:-2.4,z:50.8,a:0,fixed:true},
+   {id:'smelt-pan',type:'kettle',days:[46,53],x:-2.4,z:50.8,a:0,fixed:true},
+   {id:'smelt-bench',type:'bench',days:[46,53],x:-4.4,z:51.4,a:.45,fixed:true}
+  ],
+  doings:[
+   {id:'smelt-board',do:'ledger',book:'smelt',x:-2.8,z:52.8,fixed:true,label:'Read the Pike Rapids Smelt Board'},
+   {id:'dip-smelt',do:'dip',days:[46,53],x:-.4,z:67.2,level:1.25,reach:3.0,fixed:true,label:'Dip the willow smelt net'},
+   {id:'eat-smelt',do:'feed',days:[46,53],x:-2.4,z:51.6,fixed:true,label:'Taste pan-fried smelt',sound:'sizzle',
+    lines:[
+     'Crisp silver smelt rolled in cornmeal and browned in spruce-smoke butter. Worth wet boots on the jetty.',
+     'Marta slides three hot fish onto a cedar shingle. “Eat them tails and all while they still hiss.”',
+     'Yves grins across the skillet. “Best eating on the Sturgeon, and the river delivers them to our feet.”'
+    ]}
   ],
   paths:[[0,58,0,-14,1.8],[-13,-3,13,-3,1.5],[0,10,13,-3,1.4]],
   beasts:[{kind:'horse',x:-7,z:-13,n:2},{kind:'dog',x:4,z:16,n:1}],
@@ -705,7 +721,31 @@ export default [
      winter:['Give me a packed snow road and iron runners over August mud any year.'],
      known:['The bay didn’t lay her ears back when you passed. She likes your boots.'],
      trouble:['Last runner from Cinder Switch vaulted my feed-trough racing Gideon’s kettle. Spilled half a bushel.','Need two new singletree pins from Fergus’s forge.'],
-     about:['Hauled timber from Port Arthur to Lake Nipissing. Horses are the same everywhere: feed them first, talk second.','A quiet driver gets twice the pull out of half the whip.']}}
+     about:['Hauled timber from Port Arthur to Lake Nipissing. Horses are the same everywhere: feed them first, talk second.','A quiet driver gets twice the pull out of half the whip.']}},
+   {id:'marta',name:'Marta Lind',sex:'f',age:58,craft:'herbalist',days:[46,53],
+    looks:'grey braid pinned under a wool scarf, cornmeal-dusted apron, iron spatula in hand',temper:'calm',
+    day:[[6,'smelt-bench','salts pans'],[11,'smelt-fire','fries smelt'],[17,'smelt-fire','tends skillet'],[22,'bunk']],home:'bunk',
+    lines:{
+     hello:['Walked over from the spruce-gum camp with butter and cornmeal. Step onto the jetty when the silver flashes under the lanterns.','Two minutes with that willow hoop feeds the whole mill crew till midnight.'],
+     again:['Don’t dip empty water. Watch the golden pool till the whole shoal rolls bright silver.'],
+     evening:['Lanterns bright on black April water and a hot cast-iron pan on the bank. Spring is officially open.'],
+     rain:['Smelt don’t care a bit for April rain, and neither does a cast-iron skillet.'],
+     winter:['Wait for ice-out in late April and they come right up to the pilings.'],
+     known:['Good wrist on that net. Grab a hot smelt off the shingle before Yves finishes the pan.'],
+     trouble:['Baptiste keeps swearing he dipped forty in one heave back in ninety-nine. Nobody saw the bucket.'],
+     about:['My kettle at the gum camp can wait a week while the river hands out free supper.']}},
+   {id:'yves',name:'Yves Gagnon',sex:'m',age:44,trade:'bark & gum gatherer',days:[46,53],
+    looks:'oilskin jacket, spare willow dip-net over his shoulder, lantern-warmed grin',temper:'patient',
+    day:[[6,'smelt-post','checks lanterns'],[12,'smelt-bench','eats smelt'],[15,'jetty','watches the run'],[22,'bunk']],home:'bunk',
+    lines:{
+     hello:['Every twelve seconds or so a fresh silver wave packs tight right beneath the lanterns. That is when you drop the hoop.','Left the gum-chisel lean-to for a week. You only get eight nights of this run all year.'],
+     again:['Hear them dimpling the surface? When the light turns all silver, heave quick.'],
+     evening:['Best watch on the river. Lantern smoke, cold spray, and a frypan ten paces back.'],
+     rain:['Ripple hides the small ones, not a thirty-fish surge.'],
+     winter:['April thaw brings them up the Sturgeon every year like clockwork.'],
+     known:['Saw your last heave from the bank! Check the smelt board by the post.'],
+     trouble:['My cousin Louise at Cinder Switch asked for a bucket salted down, and Marta’s pan is eating my profit.'],
+     about:['We lash cedar lantern poles to the mill jetty every April; by May only charred stubs stay by the bank.']}}
   ]
  },
 
@@ -796,7 +836,20 @@ export default [
    {type:'sawhorse',x:-9,z:-10,a:0},{type:'washing',x:10,z:-5,a:.3},{type:'barrels',x:7.5,z:7,a:.2},
    {type:'scarecrow',x:8.5,z:15.5,a:.2},{id:'bench',type:'bench',x:3.2,z:-1,a:0},
    {type:'lantern',x:-3.5,z:18,a:0},{type:'lantern',x:3.5,z:8,a:0},{type:'lantern',x:-2.5,z:-1,a:0},
-   {type:'sign',x:4.5,z:22,a:0,text:'MCLENNAN LOT 14\nSHUT THE GATE'}
+   {type:'sign',x:4.5,z:22,a:0,text:'MCLENNAN LOT 14\nSHUT THE GATE'},
+   {id:'cider-post',type:'sign',x:-4.4,z:7.2,a:.35,text:'MCLENNAN CIDER PRESS\nBRING A MUG'},
+   {id:'cider-press',type:'barrels',custom:'cider-press',days:[98,105],x:-3.1,z:10.0,a:.25},
+   {id:'cider-table',type:'table',days:[98,105],x:2.6,z:12.6,a:.25}
+  ],
+  doings:[
+   {id:'cider-board',do:'ledger',book:'cider',x:-4.0,z:7.7,label:'Read the McLennan Cider Keg Tally'},
+   {id:'turn-press',do:'press',days:[98,105],x:-2.2,z:10.2,reach:2.9,label:'Heave the cider press bar'},
+   {id:'drink-cider',do:'feed',days:[98,105],x:-2.7,z:11.3,reach:2.6,label:'Ladle a mug of fresh cider',sound:'plunge',
+    lines:[
+     'Cold amber Fameuse cider straight off the oak spout, sharp enough to wake your heels, with one wasp flicked off the rim.',
+     'Mairi laughs from the porch. “Drink quick before the yellowjackets claim half your tin.”',
+     'Caleb raises a thumb. “Wild crabapple gives the bite; Fameuse gives the honey. Best year since ninety-four.”'
+    ]}
   ],
   paths:[[0,28,0,-2,1.6],[-11,5,11,6,1.4],[0,-2,10,-10,1.2]],
   beasts:[{kind:'pig',x:-14,z:14,n:3},{kind:'hen',x:12,z:-9,n:6},{kind:'cow',x:-18,z:10,n:2},{kind:'dog',x:0,z:3,n:1}],
@@ -871,7 +924,31 @@ export default [
      winter:['In winter I go north to the tie camps if the homestead doesn’t need an extra axe.'],
      known:['Good gate latch you shut. Saves me chasing three pigs through the turnips.'],
      trouble:['My iron splitting wedge cracked a corner on a frozen hemlock knot. Need a fresh one from Agnes Baird.','Pigs found the one low rail in the whole clearing inside twenty minutes.'],
-     about:['Built fences from Parry Sound to Sturgeon Falls. A good rail fence outlasts the man who split it.','Straight rails, honest food, quiet nights. No complaint.']}}
+     about:['Built fences from Parry Sound to Sturgeon Falls. A good rail fence outlasts the man who split it.','Straight rails, honest food, quiet nights. No complaint.']}},
+   {id:'caleb',name:'Caleb Braddock',sex:'m',age:63,craft:'orchardist',days:[98,105],
+    looks:'apple-stained cuffs, wool waistcoat unbuttoned for work, basket of Fameuse at his boot',temper:'warm',
+    day:[[6,'cider-press','loads apples'],[12,'cider-table','pours cider'],[15,'cider-press','turns the press'],[20,'house']],home:'house',
+    lines:{
+     hello:['Hauled four baskets of my grafted Fameuse up the south track before dew dried. Put your shoulder to the oak bar!','Four good turns of the screw fill a whole jug, and every mug tastes better than town ale.'],
+     again:['Watch the yellowjackets round the spout. They have better noses for ripe fruit than the pigs do.'],
+     evening:['Sticky palms, full barrels, and maples turning copper all round the clearing. Proper September.'],
+     rain:['Cool September shower slows the wasps down and keeps the cider sweet in the tub.'],
+     winter:['By January every jug we press this week will put hair on Lachlan’s chest.'],
+     known:['Good lean on that lever! Check the keg tally by the post to see where the clearing stands.'],
+     trouble:['Oswald insists the press sits an eighth of an inch off level. He wants to wedge it with a cedar rail.'],
+     about:['Three hundred paces south through the spruce to my trees, and straight into the McLennan oak crib every autumn.']}},
+   {id:'oswald',name:'Oswald Kettlewell',sex:'m',age:69,craft:'stone fencer',days:[98,105],
+    looks:'chalk stub behind his ear, rolled shirtsleeves, cider-sweetened white whiskers',temper:'stubborn',
+    day:[[6,'cider-post','chalks tally'],[11,'cider-press','checks beam'],[15,'cider-table','drinks cider'],[20,'barn']],home:'barn',
+    lines:{
+     hello:['Left my pink boulder under lock and rail for the week. A man has to drink cider once a year or turn to granite himself.','Put your back into that oak turn-bar! Four quarter-turns make a jug.'],
+     again:['Told Eero those mortised uprights are good work, nearly as square as my spiral fence.'],
+     evening:['Sweet apple pomace smells better than pine pitch, and Alistair’s fiddle comes out after supper.'],
+     rain:['Rain washes the wasps off the apple crates. Best pressing weather you can ask for.'],
+     winter:['A sealed oak jug of McLennan cider makes a February storm almost polite.'],
+     known:['You pull steady on the bar. Better help than the pigs, who only show up for the mash.'],
+     trouble:['Two yellowjackets tried to inspect my waistcoat pocket. Told them to wait their turn.'],
+     about:['Walked over from the cedar maze to lend a shoulder and chalk the keg tally.']}}
   ],
   jobs:[
    {id:'mclennan-clearing.three-generations',giver:'moira',title:'Two Desks for One Teacher',kind:'collection',
@@ -1834,7 +1911,7 @@ export default [
   paths:[[0,14,0,-2,1.1]],
   finds:[{id:'herb-bundle',x:5,z:1,y:.8,label:'Check the drying herb rack',text:'Fresh-bundled willow bark, yarrow flowers and a clean tin of spruce gum salve.',give:{willow:2,yarrow:2,salve:1}}],
   people:[
-   {id:'marta',name:'Marta Lind',sex:'f',age:58,craft:'herbalist',looks:'grey braid wrapped in linen, resin-scented apron, sharp dark eyes',temper:'calm',
+   {id:'marta',name:'Marta Lind',sex:'f',age:58,craft:'herbalist',days:[54,45],looks:'grey braid wrapped in linen, resin-scented apron, sharp dark eyes',temper:'calm',
     day:[[6,'table','sorts herbs'],[11,'fire','simmers gum'],[16,'table','packs'],[20,'lean']],home:'lean',
     trade:{sells:{willowtea:3,salve:4,poultice:3,gum:2,yarrow:2,willow:2},buys:{berries:2,sugar:3,cloth:4}},
     lines:{
@@ -1846,7 +1923,7 @@ export default [
      known:['You didn’t brush against the drying rack. Take a sprig of yarrow for your pocket.'],
      trouble:['A bold spruce grouse keeps pecking at my drying juniper berries whenever I step down to the creek.','Clean cheesecloth’s getting scarce; bring cloth if you want fair trade.'],
      about:['Learned northern plants from my mother in Karelia and found half the same roots thriving round Lake Nipissing.','The woods hand you everything you need for a cut or a fever, long as you learn which leaf to leave alone.']}},
-   {id:'yves',name:'Yves Gagnon',sex:'m',age:44,trade:'bark & gum gatherer',looks:'curved gum-chisel on a long pole, sap-stained sleeves, soft-spoken smile',temper:'patient',
+   {id:'yves',name:'Yves Gagnon',sex:'m',age:44,trade:'bark & gum gatherer',days:[54,45],looks:'curved gum-chisel on a long pole, sap-stained sleeves, soft-spoken smile',temper:'patient',
     day:[[6,'woodpile','checks poles'],[10,'crates','packs bark'],[15,'fire','stokes'],[20,'lean']],home:'lean',
     lines:{
      hello:['See this tin cup under my chisel? Pop an amber gum blister fifteen feet up a spruce and catch it clean!','Every lumberjack on the north shore chews spruce gum to keep his jaw busy and his teeth tight.','My cousin Louise scales timber up at Cinder Switch. She measures the wood; I take the tears off the bark.'],
@@ -2215,7 +2292,7 @@ export default [
    {id:'ciderjug',x:-3,z:1,y:.8,label:'Check the cool barrel behind the fence',text:'Tucked in damp moss are two bottles of sharp orchard cordial, three maple cakes, two bags of sugar, and six silver coins left by some grateful traveller who came before you.',give:{gold:6,maple:3,cordial:2,sugar:2}}
   ],
   people:[
-   {id:'caleb',name:'Caleb Braddock',sex:'m',age:63,craft:'orchardist',
+   {id:'caleb',name:'Caleb Braddock',sex:'m',age:63,craft:'orchardist',days:[106,97],
     looks:'pruning knife looped to his belt, grey wool waistcoat, twigs caught in his cap band',temper:'warm',
     day:[[6,[1.6,2.4],'checks grafts'],[11,'casks','turns moss'],[15,'seat','whittles scions'],[19,[-1.8,2.4],'mends cedar fence']],
     lines:{
@@ -3098,7 +3175,7 @@ export default [
    {id:'rockprize',x:0,z:0,y:.8,label:'Check the tin wired to the boulder’s crown',text:'A dry biscuit tin holds a folded poem cursing Ontario glacial stone, four silver coins, and a small soapstone carving of a cow.',give:{gold:4,soapstone:1}}
   ],
   people:[
-   {id:'oswald',name:'Oswald Kettlewell',sex:'m',age:69,craft:'stone fencer',
+   {id:'oswald',name:'Oswald Kettlewell',sex:'m',age:69,craft:'stone fencer',days:[106,97],
     looks:'stubby white whiskers, cedar splinters stuck in his wool braces, pocket chalk in hand',temper:'stubborn',
     day:[[6,[0,3.8],'checks rails'],[10,[2.2,3.4],'measures chalk line'],[15,[-2.4,3.4],'wedges stakes'],[19,'notice','reads his own sign']],
     lines:{

@@ -5,7 +5,7 @@ import {postMarks} from './postMarks.js'
 import {survey,cliff} from './survey.js'
 import {raft,sleeper} from './flotilla.js'
 import {lamps} from './lamps.js'
-import {evaporator,skein} from './year.js'
+import {evaporator,skein,smeltRun,ciderPress} from './year.js'
 import {reels,churn,candles} from './shorework.js'
 import {boiler,cedarPipe} from './steam.js'
 import {handcar,pikeVane,reefBell,mudhen} from './ironwork.js'
@@ -101,6 +101,8 @@ registerProp('lifting-bar',(kit,pr)=>{
 // Near props only: dated seasonal props never enter the year-round distant batch.
 registerProp('maple-evaporator',evaporator)
 registerProp('goose-skein',skein)
+registerProp('smelt-run',smeltRun)
+registerProp('cider-press',ciderPress)
 const models={
  'net-drying-reels':reels,'butter-churn-stump':churn,'tallow-dipping-rack':candles,
  'tug-boiler':boiler,'cedar-pipe':cedarPipe,'mudhen-bell':mudhen,
