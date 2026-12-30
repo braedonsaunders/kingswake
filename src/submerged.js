@@ -3,7 +3,7 @@ import {matrix,moving} from './webgpu/land.js'
 import * as T from 'three/webgpu'
 import {seeded} from '../shared/rules.js'
 import {portFinds} from '../shared/dives.js'
-import {perchSchool,fishClearance} from './atmosphereFish.js'
+import {perchSchool,fishClearance,shyOfEye} from './atmosphereFish.js'
 import {suspendedSilt} from './atmosphereDepth.js'
 import {rockMaterial} from './wildRocks.js'
 
@@ -132,17 +132,17 @@ export function openShoals(scene,chart,uniforms,quality){
  const silt=suspendedSilt({time,day:uniforms.day},quality)
  scene.add(silt)
  const count=quality==='low'?4:7
- const fish=perchSchool(scene,time,25*count)
+ const fish=perchSchool(scene,time,25*count),near=perchSchool(scene,time,25*count,true)
  const pose=new T.Object3D()
  const bed=lakeBottom(scene,chart,time)
  return (eye,t)=>{
   time.value=t
   const wet=!!uniforms.submerged.value
   bed(eye,wet)
-  silt.visible=fish.visible=wet
+  silt.visible=fish.visible=near.visible=wet
   if(!wet)return
   const col=floor(eye.x/6),row=floor(eye.z/6)
-  fish.count=0
+  fish.count=near.count=0
   for(let a=col-2;a<=col+2;a++)for(let b=row-2;b<=row+2;b++){
    const rand=seeded(Math.imul(a,93111133)^Math.imul(b,85439243))
    const x=6*a+1+4*rand(),z=6*b+1+4*rand()
@@ -159,14 +159,15 @@ export function openShoals(scene,chart,uniforms,quality){
     const bottom=chart.height(px,pz)
     const y=fishClearance(portFinds,px,pz,Math.max(bottom+.32+.36*rand(),-depth+.14*sin(4*t)-.57*rand()-scatter*.72))
     const size=.95+.72*rand()
-    if(y>-.4||!chart.water(px,pz))continue
-    pose.position.set(px,y,pz)
+    const p=pose.position.set(px,y,pz),d=shyOfEye(p,eye,size)
+    if(p.y>-.4||!chart.water(p.x,p.z)||d<2&&p.y<chart.height(p.x,p.z)+.1)continue
     pose.rotation.set(0,-Math.atan2(uz,ux)-Math.atan2(w*cos(t),-r*sin(t)),.07*cos(t),'YXZ')
     pose.scale.setScalar(size*(1-T.MathUtils.smoothstep(range,10,15)))
     pose.updateMatrix()
-    fish.setMatrixAt(fish.count++,pose.matrix)
+    const school=d<4?near:fish
+    school.setMatrixAt(school.count++,pose.matrix)
    }
   }
-  fish.instanceMatrix.needsUpdate=true
+  fish.instanceMatrix.needsUpdate=near.instanceMatrix.needsUpdate=true
  }
 }
