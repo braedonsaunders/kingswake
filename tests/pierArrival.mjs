@@ -37,7 +37,7 @@ function observe(){
    visible:o?.visible,dist:o&&+Math.hypot(o.x-q.x,o.z-q.z).toFixed(2),pos:p?.toArray().map(x=>+x.toFixed(2)),
    verts:b?.geometry.attributes.skinIndex?.count||0,ready:a?.ready?.(),pending:window.KWR?.late.pending,opening:g.opening.active})
  }
- function poll(){requestAnimationFrame(poll);capture()}
+ function poll(){requestAnimationFrame(poll);queueMicrotask(capture)}
  requestAnimationFrame(poll)
 }
 async function visit(page,quality,first){
@@ -82,6 +82,7 @@ async function visit(page,quality,first){
   const result=await page.evaluate(()=>window.arrival)
   writeFileSync(out+'/'+tag+'.json',JSON.stringify({...result,errors}))
   const {frames,tasks,click}=result,fade=frames.find(f=>f.phase==='fade')
+  if(!fade)console.log('Waiting for',await page.evaluate(()=>kw.towns.near(kw.walker.x,kw.walker.z,12).map(o=>{const b=o.who.who||o.who;return [b.kind,b.ready?.(),b.prepared?.()]})))
   console.log(tag,JSON.stringify({fade,firstPrompt:frames.find(f=>f.prompt),last:frames.at(-1),tasks:tasks.filter(t=>t[0]>=click&&t[0]<fade?.ms).map(t=>t[1]),errors:errors.slice(0,2)}))
   if(process.env.CHECK!=='0'){
    assert.equal(errors.length,0)
