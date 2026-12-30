@@ -1,3 +1,6 @@
+import {light} from './light.js'
+import {grand} from './grand.js'
+import {pickerel} from './pickerel.js'
 import {registerProp} from '../settle/registry.js'
 import {doors,wonderHeight} from '../../shared/wonders.js'
 import {from} from '../../shared/plan.js'
@@ -33,8 +36,17 @@ function field(b,s,pr,far){
  }
 }
 registerProp('doors',({b,site},pr)=>field(b,site,pr,false))
+const models={'inland-light':light,'grand-stair':grand,pickerel}
+function model(b,s,pr,far,kit){
+ const m=b.at(pr.x,pr.custom==='drowned-roof'?-s.y:wonderHeight(s,pr),pr.z,pr.a||0)
+ models[pr.custom](m,far,kit)
+}
+for(const name of Object.keys(models))registerProp(name,(kit,pr)=>model(kit.b,kit.site,pr,false,kit))
 export function distantWonders(b,s){
- for(const pr of s.settle.props||[])if(pr.custom==='doors')field(b,s,pr,true)
+ for(const pr of s.settle.props||[]){
+  if(pr.custom==='doors')field(b,s,pr,true)
+  else if(Object.hasOwn(models,pr.custom))model(b,s,pr,true)
+ }
 }
 
 export function wonderLife(kit,life){

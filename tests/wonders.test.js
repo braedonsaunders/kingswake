@@ -38,3 +38,27 @@ test('One door knocks first. A traveller at another cannot answer for you.',t=>{
  assert.equal(world.w.province.sites.state['test-wonder.do.door-1'],3)
  assert.ok(events.every(e=>e.type==='site'&&!e.only))
 })
+
+test('The fish has a way in, an eye at standing height and a way back down',t=>{
+ const {s,guest,use,stand}=visit(t,'pickerel')
+ const p=guest(1,'measure')
+ assert.match(use(p,'measure').line,/39 feet/)
+ assert.match(use(p,'measure').line,/40 feet/)
+ Object.assign(p.travel,stand('enter'))
+ use(p,'enter')
+ assert.equal(p.travel.y,12.8)
+ assert.equal(p.travel.yaw,Math.PI/2-s.yaw)
+ use(p,'leave')
+ assert.equal(p.travel.y,11)
+})
+
+test('All eighty steps agree with their landings in a turned plan',t=>{
+ const {s}=visit(t,'grand-stair')
+ for(let i=0;i<5;i++){
+  const ramp=s.floors[i*2],landing=s.floors[i*2+1]
+  assert.equal(ramp.to,3*i)
+  assert.equal(ramp.y,landing.y)
+  assert.equal(landing.y,3*i+3)
+  assert.equal(landing.z,i%2?3.85:-3.85)
+ }
+})
