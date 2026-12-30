@@ -1,5 +1,7 @@
 import {stencil,hex} from './bandColours.js'
 import {factions} from '../shared/factions.js'
+import {warmLayout} from './webgpu/warmLayout.js'
+import {wind,standard} from './webgpu/places.js'
 import {furnish} from './outlawCamp.js'
 import * as T from 'three'
 import {Mason,sides,gilt,oak,tau} from './portsMason.js'
@@ -26,18 +28,17 @@ const colours=[['#8a3f1c','#c0622a'],['#4c4a28','#6f6b3a'],['#5b1d1b','#8c2f29']
 // Cloth hung by its upper edge, blown about on the GPU.
 function windcloth(map){
  const cloth=new T.MeshStandardMaterial({name:'Standard',map,side:T.DoubleSide,roughness:.86}),clock={value:0}
- cloth.onBeforeCompile=shader=>{
-  shader.uniforms.wind=clock
-  shader.vertexShader='uniform float wind;\n'+shader.vertexShader
-   .replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
-    float slack=1.-uv.y,yaw=modelMatrix[3].x;
-    float p1=wind*2.6+position.x*3.1+position.y*1.7+yaw,p2=wind*4.7+position.x*6.3-position.y*2.6;
-    objectNormal=normalize(vec3(-(.13*3.1*cos(p1)+.05*6.3*cos(p2))*slack-.42*cos(position.x*15.)*.16,-(.13*1.7*cos(p1)-.05*2.6*cos(p2))*slack,1.));`)
-   .replace('#include <begin_vertex>',`#include <begin_vertex>
-    transformed.z+=slack*(.13*sin(p1)+.05*sin(p2))+.0045*sin(position.x*15.);
-    transformed.x+=.04*slack*sin(wind*1.9+position.y*2.2+yaw);`)
- }
+ cloth.kw=wind('camp standard',clock,standard)
  return {material:cloth,clock}
+}
+export function warmStandard(scene){
+ const canvas=document.createElement('canvas')
+ canvas.width=canvas.height=2
+ const map=new T.CanvasTexture(canvas)
+ map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
+ const flag=new T.Mesh(new T.PlaneGeometry(),windcloth(map).material)
+ flag.castShadow=flag.receiveShadow=true
+ warmLayout(scene,flag)
 }
 function device(kind,f){
  const c=document.createElement('canvas');c.width=384;c.height=640
@@ -336,7 +337,10 @@ function* pitch(scene,game,c){
  run.dispose=()=>{
   captive?.dispose?.()
   scene.remove(root)
-  root.traverse(o=>{if(o.geometry)o.geometry.dispose()})
+  root.traverse(o=>{
+   if(o.userData.goods)o.release()
+   else if(o.geometry&&!o.geometry.userData.shared)o.geometry.dispose()
+  })
   bannerTex.dispose();wind.material.dispose()
  }
  return run

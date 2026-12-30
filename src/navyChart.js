@@ -9,14 +9,15 @@ import {hunts,patrolAt} from '../shared/patrols.js'
 import {coves,captainAt} from '../shared/anchorages.js'
 import {privateIce} from './iceHulls.js'
 import {easternLimit} from '../shared/mattawa.js'
-import {margin,surveyEnds} from './chartMargin.js'
+import {surveyEnds} from './chartMargin.js'
 import {manifest} from '../shared/market.js'
 import {trace} from './resourceChart.js'
 import {dealers} from '../shared/dealers.js'
 import {townAt} from '../shared/lakeside.js'
-import {district} from '../shared/streets.js'
-import {roadLines} from '../shared/roads.js'
+import {lettering} from './chartPaper.js'
+import {traceGround} from './chartGround.js'
 import {machines} from '../shared/transport.js'
+import {pad} from './pad.js'
 import {chartAim} from './waypoint.js'
 import {races,raceById} from '../shared/races.js'
 import {awake,eras} from '../shared/echoes.js'
@@ -92,9 +93,8 @@ export function approach(chart,site,s){
 export function mapTools(chart){
  const {minX,maxX,minZ,maxZ}=chart.bounds
  const contacts=[]
- const land_=(chart.source||chart).country
- const tiles=chartTiles(chart),memo=new Map(),berths=new Map()
- let grow=1,paths,roads=[],ponds=[],brooks=[],names=[],cache,miniCache,bayKey="",bayMap=new Map(),labels=[],sites=[],piers=[],clock=0,ease=1,beat=0,flock=0
+ const paper=chart.paper,tiles=chartTiles(chart),memo=new Map(),berths=new Map()
+ let grow=1,ground,roads=[],names=[],cache,miniCache,bayKey="",bayMap=new Map(),labels=[],sites=[],piers=[],clock=0,ease=1,beat=0,flock=0
  function baysOf(builds){
   if(!builds.length){bayKey="";if(bayMap.size)bayMap=new Map();return bayMap}
   let sig=String(builds.length)
@@ -108,46 +108,24 @@ export function mapTools(chart){
   if(sig!==bayKey){bayKey=sig;bayMap=roomMap(builds,{ground:(x,z)=>chart.height(x,z),wet:(x,z)=>chart.height(x,z)<-.45})}
   return bayMap
  }
- function survey(){
-  if(paths)return
-  const start=performance.now()
-  paths=chart.coast.map(ring=>{
-   const path=new Path2D()
-   let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity
-   for(const [x,z] of ring){
-    x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)
-    path.lineTo(x,z)
-   }
-   path.closePath()
-   return {path,x0,x1,z0,z1}
-  })
-  roads=roadLines.flatMap(r=>{
-   if(!r.wide)return [[r.number,r[2],r[3]]]
-   const [a,b]=r.wide,p=r[3]
-   return [[0,r[2],p.slice(0,a*2+2)],[r.number,4.9,p.slice(a*2,b*2+2)],[0,r[2],p.slice(b*2)]]
-  }).map(([number,wide,path])=>{
-   let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity
-   for(let i=0;i<path.length;i+=2){const x=path[i],z=path[i+1];if(x<x0)x0=x;if(x>x1)x1=x;if(z<z0)z0=z;if(z>z1)z1=z}
-   return {number,wide,path,x0,x1,z0,z1}
-  })
-  roads.sort((a,b)=>(a.number?1:0)-(b.number?1:0))
-  if(!land_)return
-  ponds=land_.waters.filter(w=>!w.gone).map(w=>{
-   const path=new Path2D()
-   for(const p of w.rings){path.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)path.lineTo(p[i],p[i+1]);path.closePath()}
-   return {path,x0:w.box[0],z0:w.box[1],x1:w.box[2],z1:w.box[3],size:Math.sqrt(w.area),name:w.name,kind:w.kind,w}
-  })
-  brooks=land_.streams.map(q=>{
-   const path=new Path2D(),p=q.points
-   path.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)path.lineTo(p[i],p[i+1])
-   return {path,x0:q.box[0],z0:q.box[1],x1:q.box[2],z1:q.box[3],half:q.half,name:q.name,points:p}
-  })
+ function* traceChart(){
+  ground=yield* traceGround(chart)
+  roads=ground.roads
+  const {ponds,brooks}=ground
   // One label for each named water: the largest piece, or the middle of the
   // longest run of a creek. Nothing smaller than its own name is worth it.
   const best=new Map()
-  for(const q of ponds)if(q.name){const k=q.name+Math.round(q.x0/9000);if(!(best.get(k)?.size>q.size))best.set(k,{name:q.name,size:q.size,...middle(q.w)})}
+  for(const q of ponds)if(q.name){const k=q.name+Math.round(q.x0/9000);if(!(best.get(k)?.size>q.size)){best.set(k,{name:q.name,size:q.size,...middle(q.w)});yield}}
   for(const q of brooks)if(q.name){const k=q.name,l=Math.hypot(q.x1-q.x0,q.z1-q.z0),n=q.points.length>>2;if(!(best.get(k)?.size>l*.3))best.set(k,{name:q.name,size:l*.3,x:q.points[2*n],z:q.points[2*n+1],creek:true})}
   names=[...best.values()].filter(q=>!places.some(p=>p.name===q.name&&Math.hypot(p.x-q.x,p.z-q.z)<Math.max(4000,q.size*1.5))).sort((a,b)=>b.size-a.size)
+ }
+ let job=traceChart()
+ function survey(ms=Infinity){
+  if(!job)return
+  const start=performance.now()
+  do{
+   if(job.next().done){job=null;break}
+  }while(performance.now()-start<ms)
   performance.measure('ship.chart',{start})
  }
  // A point well inside the water, to hang its name on.
@@ -167,28 +145,17 @@ export function mapTools(chart){
  }
  // Drawn up while nobody is waiting for it.
  const idle=window.requestIdleCallback
- if(idle){const go=()=>{if(!paths)survey();else if(tiles.warm(4))return;idle(go)};idle(go)}
+ if(idle){
+  const go=deadline=>{
+   if(job)survey(deadline.didTimeout?1:Math.min(2,deadline.timeRemaining()))
+   else if(paper&&!paper.failed||tiles.warm(4))return
+   idle(go,job?{timeout:120}:undefined)
+  }
+  idle(go,{timeout:120})
+ }
  const map={x:(minX+maxX)/2,z:(minZ+maxZ)/2,zoom:1}
  const dial={x:0,z:0,zoom:1}
  const point=(view,x,y)=>({x:view.x+(x-view.width/2)/view.scale,z:view.z+(y-view.height/2)/view.scale})
- // Ponds, rivers and brooks behind the shore.
- function inland(c,view,a,b,ratio,mini){
-  const scale=view.scale,seen=q=>q.x0<b.x&&q.x1>a.x&&q.z0<b.z&&q.z1>a.z
-  c.save();c.setTransform(ratio,0,0,ratio,0,0);c.scale(scale,scale);c.translate(-a.x,-a.z);c.lineJoin=c.lineCap='round'
-  if(scale>.022){
-   const fine=scale>.09
-   for(const q of brooks){
-    if(!seen(q)||!fine&&q.half<1.6)continue
-    c.lineWidth=Math.max(q.half*2,(q.half>2?1.7:1.1)/scale);c.strokeStyle=mini?'#23505a':q.half>1.6?'#2c5c68':'#33616bb0';c.stroke(q.path)
-   }
-  }
-  for(const q of ponds){
-   if(q.size*scale<1.1||!seen(q))continue
-   c.fillStyle='#1d4a57';c.fill(q.path,'evenodd')
-   if(q.size*scale>5||mini){c.lineWidth=1.1/scale;c.strokeStyle='#cfd8b88c';c.stroke(q.path)}
-  }
-  c.restore()
- }
  // The race courses, dotted in as they were laid.
  function buoyed(c,view,width,height,sx,sz,text){
   if(view.zoom<2.2)return
@@ -412,7 +379,8 @@ export function mapTools(chart){
  function draw(canvas,s,game,mini=false,chosen,preview,hover){
   survey()
   const view=mini?dial:map
-  const width=canvas.clientWidth,height=canvas.clientHeight,ratio=Math.min(2*enlarged(),devicePixelRatio)
+  let width=canvas.clientWidth,height=canvas.clientHeight,mx=0,my=0
+  const ratio=Math.min(2*enlarged(),devicePixelRatio)
   if(!width||!height)return
   const scale=mini?width/(s.passage?3800:940):.94*view.zoom*Math.min(width/(maxX-minX),height/(maxZ-minZ))
   if(mini){view.x=s.x;view.z=s.z}
@@ -423,7 +391,8 @@ export function mapTools(chart){
   if(canvas.width!==Math.floor(width*ratio)||canvas.height!==Math.floor(height*ratio)){
    canvas.width=width*ratio;canvas.height=height*ratio
   }
-  const c=canvas.getContext('2d'),sx=x=>(x-a.x)*scale,sz=z=>(z-a.z)*scale
+  let c=canvas.getContext('2d')
+  const sx=x=>(x-a.x)*scale+mx,sz=z=>(z-a.z)*scale+my
   const gold='#ffd18a',cream='#f2e6cc',red='#ff7654',teal='#85f4e3'
   const text=(name,x,y,color=cream,font='18px "Barlow Condensed"')=>{
    c.font=font;c.textAlign='center';c.lineJoin='round';c.lineWidth=4.5;c.strokeStyle='#081819d9'
@@ -445,43 +414,48 @@ export function mapTools(chart){
   function vessel(x,y,yaw,k,fill){
    c.save();c.translate(x,y);c.rotate(yaw||0);c.scale(k,k);c.fillStyle=fill;c.strokeStyle='#071b20';c.lineWidth=1.3;c.beginPath();c.moveTo(0,-8);c.quadraticCurveTo(5,-1,3.4,7);c.lineTo(-3.4,7);c.quadraticCurveTo(-5,-1,0,-8);c.fill();c.stroke();c.restore()
   }
-  const key=[width,height,scale,a.x,a.z,canvas.frame?.left,canvas.frame?.brief].join('/'),now=performance.now()
+  const key=[width,height,ratio,scale,a.x,a.z,canvas.frame?.left,canvas.frame?.brief].join('/'),now=performance.now()
   let lay
+  const layered=!mini&&paper?.ready
   if(!mini){
-   ease=1-Math.exp(-Math.min(.1,(now-clock)/1000)*11);if(now-clock>400)ease=1;clock=now;beat++
-   if(cache?.key!==key||!cache.still){tiles.work(tiles.tiles.size<8?24:7);lay=tiles.plan(a,b,scale)}
-  }
-  function coastBase(ctx,w,h,va,vb,fx,fz,isMini){
-   if(isMini){ctx.fillStyle='#514c3d';ctx.fillRect(0,0,w,h)}
-   else{ctx.fillStyle='#424a32';ctx.fillRect(0,0,w,h);lay(ctx,'dry',fx,fz)}
-   ctx.save();ctx.scale(scale,scale);ctx.translate(-va.x,-va.z)
-   const field=new Path2D()
-   for(const p of paths)if(p.x0<vb.x&&p.x1>va.x&&p.z0<vb.z&&p.z1>va.z)field.addPath(p.path)
-   if(!isMini){ctx.lineJoin='round';for(const [weight,col]of [[15,'#0a14101c'],[8,'#0a141030'],[4,'#0a141060']]){ctx.lineWidth=weight/scale;ctx.strokeStyle=col;ctx.stroke(field)}}
-   const wash=ctx.createLinearGradient(0,va.z,0,vb.z)
-   wash.addColorStop(0,'#1c4851');wash.addColorStop(.5,'#10313e');wash.addColorStop(1,'#194654')
-   ctx.fillStyle=wash;ctx.fill(field,'evenodd')
-   ctx.clip(field,'evenodd');ctx.lineJoin='round'
-   if(!isMini&&chart.sounding){
-    ctx.save();ctx.setTransform(ratio,0,0,ratio,0,0);lay(ctx,'wet',fx,fz);ctx.restore()
+   if(layered)paper.show(canvas,view,ratio)
+   else if(canvas.letters){
+    canvas.letters.remove();canvas.letters=null
+    canvas.sheet.canvas.remove();canvas.detail?.canvas.remove()
    }
-   for(const [weight,col] of isMini?[[26,'#68a6a318'],[12,'#75b7ad20'],[4,'#afd4bb38'],[1.5,'#c2ceacba']]:[[22,'#a8e0d012'],[11,'#b4e6d61c'],[4.5,'#d2f0dc30'],[1.3,'#f1e7c4d0']]){
-    ctx.lineWidth=weight/scale;ctx.strokeStyle=col;ctx.stroke(field)
+   // The server holds lake time while everyone reads. At other times
+   // keep moving ships on the chart at the rate of the lake reports.
+   const time=Math.floor(game.w.time*10),pin=game.p.waypoint||game.lakePin
+   const stamp=[width,height,ratio,canvas.frame?.left,canvas.frame?.brief,layered?null:time,s.rev,chosen?.x,chosen?.z,chosen?.id,canvas.told,canvas.buttons,pad.on,pin?.x,pin?.z,pin?.name,game.shorePin,game.hunt,game.reveal,document.fonts.status,layered].join('/')
+   const same=canvas.stamp===stamp&&canvas.entries===canvas.marks&&canvas.preview===preview
+   const moved=canvas.viewKey!==key,pointed=canvas.hover!==hover
+   canvas.viewKey=key;canvas.hover=hover
+   if(moved||pointed||!same){
+    if(hover&&hover.x>0&&hover.y>0&&hover.x<width&&hover.y<height){
+     const q=point(view,hover.x,hover.y),d=chart.water(q.x,q.z)?depthAt(chart,q):0
+     const x=clamp(hover.x+70,78,width-78),y=clamp(hover.y+29,28,height-12)
+     const tip=canvas.reading??=document.createElement('span')
+     if(!tip.parentNode){tip.className='chart-reading';canvas.after(tip)}
+     tip.style.transform='translate('+x+'px,'+y+'px)'
+     tip.style.color=d?teal:cream
+     const reading=(d?d.toFixed(1)+' m':'Land')+'   ·   '+distanceLabel(range(s,q))
+     if(tip.textContent!==reading)tip.textContent=reading
+    }else canvas.reading?.remove()
    }
-   ctx.restore()
-   if(land_)inland(ctx,view,va,vb,ratio,isMini)
-   // Pack trails are dashed. Wagon routes carry two fine shoulders.
-   ctx.save();ctx.lineJoin=ctx.lineCap='round'
-   for(const r of roads){
-    if(r.wide<3&&scale<.12||r.x1<va.x||r.x0>vb.x||r.z1<va.z||r.z0>vb.z)continue
-    ctx.beginPath()
-    for(let i=0;i<r.path.length;i+=2)ctx.lineTo(fx(r.path[i]),fz(r.path[i+1]))
-    ctx.setLineDash(r.wide<3?[3,4]:[])
-    ctx.strokeStyle='#20150699';ctx.lineWidth=r.wide<3?2:r.number?4.7:r.wide===3.6?2.4:3.4;ctx.stroke()
-    ctx.strokeStyle=r.wide<3?'#d8c6a4':r.number?'#ffdb8e':'#efbf83';ctx.lineWidth=r.wide<3?1:r.number?2.45:r.wide===3.6?1.05:1.55;ctx.stroke()
+   const sailing=canvas.time!==time||s.x!==canvas.boatX||s.z!==canvas.boatZ||s.yaw!==canvas.heading
+   if(canvas.time!==time){game.steamers?.positions(game.w.time);canvas.time=time}
+   if(sailing){canvas.boatX=s.x;canvas.boatZ=s.z;canvas.heading=s.yaw}
+   if(layered&&same&&canvas.letters.reuse(view,now)){
+    if(sailing)canvas.letters.sail(view,s)
+    return moved||pointed||sailing
    }
-   ctx.restore()
-   margin(ctx,w,h,fx,fz,scale)
+   if(!layered&&cache?.still&&same&&!sailing&&!moved&&ease===1)return pointed
+   canvas.stamp=stamp;canvas.entries=canvas.marks;canvas.preview=preview
+   ease=layered||same&&!moved||now-clock>400?1:1-Math.exp(-Math.min(.1,(now-clock)/1000)*11);clock=now;beat++
+   if(!layered&&(cache?.key!==key||!cache.still)){
+    if(paper&&!paper.failed)lay=()=>{}
+    else{tiles.work(4);lay=tiles.plan(a,b,scale)}
+   }
   }
   function coastMini(){
    // Pan across a 2.5x offscreen tile instead of re-stroking every coast and road at 12 Hz.
@@ -492,23 +466,27 @@ export function mapTools(chart){
     if(img.width!==pw||img.height!==ph){img.width=pw;img.height=ph}
     const mc=img.getContext('2d'),ma={x:view.x-mw/(2*scale),z:view.z-mh/(2*scale)},mb={x:view.x+mw/(2*scale),z:view.z+mh/(2*scale)}
     mc.setTransform(ratio,0,0,ratio,0,0)
-    coastBase(mc,mw,mh,ma,mb,x=>(x-ma.x)*scale,z=>(z-ma.z)*scale,true)
+    ground.draw(mc,mw,mh,ma,mb,scale,ratio)
     miniCache={image:img,x:view.x,z:view.z,ax:ma.x,az:ma.z,width,height,scale,ratio}
    }
    const ox=(a.x-miniCache.ax)*scale*ratio,oy=(a.z-miniCache.az)*scale*ratio
    c.drawImage(miniCache.image,ox,oy,width*ratio,height*ratio,0,0,width,height)
   }
+  const measure=()=>[50,100,200,500,1000,2000,5000,10000,20000].find(n=>n*scale>54)||20000
+  function grid(step){
+   const over=step*(String(step)[0]==='2'?2.5:2),fresh=clamp((step*scale-54)/26,0,1)
+   for(let x=Math.ceil((a.x-mx/scale)/step)*step;x<b.x+mx/scale;x+=step){c.globalAlpha=x%over?fresh:1;line(sx(x),0,sx(x),height,'#e6d7a81c')}
+   for(let z=Math.ceil((a.z-my/scale)/step)*step;z<b.z+my/scale;z+=step){c.globalAlpha=z%over?fresh:1;line(0,sz(z),width,sz(z),'#e6d7a81c')}
+   c.globalAlpha=1
+  }
   function coast(){
-   coastBase(c,width,height,a,b,sx,sz,false)
-   if(scale>.24)for(const port of chart.ports)if(!port.own&&port.landX!=null&&sx(port.landX)>-260*scale&&sx(port.landX)<width+260*scale&&sz(port.landZ)>-260*scale&&sz(port.landZ)<height+260*scale)streets(c,district(chart.source||chart,port),sx,sz,scale)
+   if(layered)c.clearRect(0,0,width,height)
+   else ground.draw(c,width,height,a,b,scale,ratio,lay)
    const shade=c.createRadialGradient(width*.47,height*.5,20,width*.5,height*.5,width*.6)
    shade.addColorStop(0,'#06131d00');shade.addColorStop(.62,'#04161714');shade.addColorStop(1,'#010a0ea8')
    c.fillStyle=shade;c.fillRect(0,0,width,height)
-   const step=[50,100,200,500,1000,2000,5000,10000,20000].find(n=>n*scale>54)||20000
-   const over=step*(String(step)[0]==='2'?2.5:2),fresh=clamp((step*scale-54)/26,0,1)
-   for(let x=Math.ceil(a.x/step)*step;x<b.x;x+=step){c.globalAlpha=x%over?fresh:1;line(sx(x),0,sx(x),height,'#e6d7a81c')}
-   for(let z=Math.ceil(a.z/step)*step;z<b.z;z+=step){c.globalAlpha=z%over?fresh:1;line(0,sz(z),width,sz(z),'#e6d7a81c')}
-   c.globalAlpha=1
+   const step=measure()
+   if(!layered)grid(step)
    // Where the chart is the whole screen, its furniture keeps clear of what lies over it.
    const f=canvas.frame,rose=f?[f.left+62,height-f.bottom-112]:[83,78]
    if(!f){c.strokeStyle='#dec59b78';c.lineWidth=1;c.strokeRect(7,7,width-14,height-14)}
@@ -544,6 +522,7 @@ export function mapTools(chart){
     })
     text('m',x+172,y+9)
    }
+   if(layered)return
    // While anything is still coming in there is no use in keeping a copy.
    const still=!tiles.busy,image=cache?.image||document.createElement('canvas')
    cache={key:still?key:'',still,image}
@@ -553,6 +532,15 @@ export function mapTools(chart){
   }
   c.setTransform(ratio,0,0,ratio,0,0)
   if(mini)coastMini()
+  else if(layered){
+   canvas.letters??=lettering(canvas)
+   coast()
+   if(canvas.chartPress)chartAim(c,canvas,width,height)
+   const page=canvas.letters.start(view,ratio)
+   c=page.c;mx=page.mx;my=page.my
+   width+=2*mx;height+=2*my
+   grid(measure())
+  }
   else if(!lay)c.drawImage(cache.image,0,0,width,height)
   else coast()
   const route=preview?.length?preview:s.route
@@ -580,8 +568,7 @@ export function mapTools(chart){
   }
   const rects=[],tags=[],F=canvas.frame,edge=F?.left||0,brow=F?.top||0
   // Nothing is written underneath the compass, the scale or the depths.
-  if(F&&!mini){const y=height-F.bottom;for(const d of [170,152,134,116,98,80,62])rects.push({x:edge+62,y:y-d,w:48,mark:true});for(const d of [24,8,-8]){rects.push({x:edge+75,y:y-d,w:72,mark:true});if(!F.brief)rects.push({x:width-114,y:y-d,w:106,mark:true})}}
-  if(!mini)contacts.length=0
+  if(F&&!mini){const y=height-my-F.bottom;for(const d of [170,152,134,116,98,80,62])rects.push({x:mx+edge+62,y:y-d,w:48,mark:true});for(const d of [24,8,-8]){rects.push({x:mx+edge+75,y:y-d,w:72,mark:true});if(!F.brief)rects.push({x:width-mx-114,y:y-d,w:106,mark:true})}}
   function contact(q,name,track,id,town){
    if(!mini)contacts.push({x:sx(q.x),y:sz(q.z),target:{x:q.x,z:q.z,name,track,id,town}})
   }
@@ -593,16 +580,6 @@ export function mapTools(chart){
    const r=(current?19:15.5)*grow
    tags.push({port,x,y,r,col,current,open:unlocked||to})
    rects.push({x,y:y+5,w:r,h:r-9,port})
-  }
-  // The steamers, each in the colour of her round. They pass under the badges and
-  // the names, and one that lies at a pier lies beside its badge.
-  const under=[]
-  for(const l of game.steamers?.list||[]){
-   const q=l.at,x=sx(q.x),y=sz(q.z);if(!(x>-20&&x<width+20&&y>-20&&y<height+20))continue
-   contact(q,l.s.name,'steamer',l.s.id);under.push({l,x,y})
-   const k=mini?.8:clamp(1.15+Math.log2(view.zoom)*.22,1.15,1.95),by=!mini&&q.port&&view.zoom<9?15*grow+9:0;c.save();c.translate(x+by,y+by*.3);c.rotate(by?0:q.yaw);c.scale(k,k);c.strokeStyle='#071b20';c.lineWidth=1
-   c.fillStyle='#f6efe0';c.beginPath();c.moveTo(0,-10);c.quadraticCurveTo(4,-4,3,9);c.lineTo(-3,9);c.quadraticCurveTo(-4,-4,0,-10);c.fill();c.stroke()
-   c.fillStyle='#'+l.s.round.sash.toString(16).padStart(6,'0');c.fillRect(-5.4,-3,2.8,6);c.fillRect(2.6,-3,2.8,6);c.strokeRect(-5.4,-3,2.8,6);c.strokeRect(2.6,-3,2.8,6);c.restore()
   }
   // Names keep off whoever is sailing about: one's own ship, the Magpies, and the roofs of one's own towns.
   const pies=game.magpies?.now(),thieves=pies&&!(game.p.first?.s<2)?pies:null
@@ -660,8 +637,12 @@ export function mapTools(chart){
   for(const {port,x,y,r,col,current,open}of tags){
    const font='600 '+(current?step+2:step)+'px "Barlow Condensed"'
    c.font=font;const w=c.measureText(port.name).width/2+2
-   const spots=[[0,-r-7],[0,r+19],[w+r+5,6],[-w-r-5,6],[w*.7,-r-7],[-w*.7,-r-7],[w*.7,r+19],[-w*.7,r+19],[0,-r-27],[0,r+38],[-w*.8,-r-27],[w*.8,-r-27],[-w*.8,r+38],[w*.8,r+38]],at=([dx,dy])=>[clamp(x+dx,edge+w+12,width-w-12),y+dy]
-   const fits=([tx,ty])=>!rects.some(r=>r.port!==port&&Math.abs(r.y-ty)<19+(r.h||0)&&Math.abs(r.x-tx)<r.w+w)&&ty>brow+18&&ty<height-8
+   // A harbour barely in view still gets its name on this side of
+   // the frame. The spare paper must not steal it from the pilot.
+   const visible=x>=mx-64&&x<=width-mx+64&&y>=my-30&&y<=height-my+30
+   const left=visible?mx+edge:0,right=visible?width-mx:width,top=visible?my+brow:0,bottom=visible?height-my:height
+   const spots=[[0,-r-7],[0,r+19],[w+r+5,6],[-w-r-5,6],[w*.7,-r-7],[-w*.7,-r-7],[w*.7,r+19],[-w*.7,r+19],[0,-r-27],[0,r+38],[-w*.8,-r-27],[w*.8,-r-27],[-w*.8,r+38],[w*.8,r+38]],at=([dx,dy])=>[clamp(x+dx,left+w+12,right-w-12),y+dy]
+   const fits=([tx,ty])=>!rects.some(r=>r.port!==port&&Math.abs(r.y-ty)<19+(r.h||0)&&Math.abs(r.x-tx)<r.w+w)&&ty>top+18&&ty<bottom-8
    let side=berths.get(port.id)??0
    if(!fits(at(spots[side])))side=Math.max(0,spots.findIndex(q=>fits(at(q))))
    berths.set(port.id,side)
@@ -670,28 +651,14 @@ export function mapTools(chart){
    text(port.name,tx,ty,open?col:'#e2c08c',font)
    rects.push({x:tx,y:ty,w,port})
   }
-  if(!mini)name(c,view,width,height,sx,sz,rects,game,text,edge,brow)
+  if(!mini)name(c,{...view,width,height},width,height,sx,sz,rects,game,text,edge,brow)
   if(!mini)marks(c,canvas,scale,width,height,sx,sz,text)
-  // A steamer's name, where nothing else is written.
-  if(!mini&&view.zoom>1.9)for(const {l,x,y}of under)if(!l.at.port){
-   const font='500 18px "Barlow Condensed"';c.font=font;const w=c.measureText(l.s.name).width/2+2,d=[34,-24,53].find(d=>!rects.some(r=>Math.abs(r.y-y-d)<19+(r.h||0)&&Math.abs(r.x-x)<r.w+w))
-   if(d){text(l.s.name,x,y+d,'#f6e8d0',font);rects.push({x,y:y+d,w,mark:true})}
-  }
   // Towns of one's own, by name, with the way their barge goes and where she is on it.
   const homes=game.w.province?.holds||[];if(!mini)piers=harbours(game.w.province)
   for(const h of homes){
    const x=sx(h.x),y=sz(h.z)
    for(const [wharf,l] of Object.entries(game.hearths?.[h.id]?.lines||{}))if(l.to&&l.go){
     c.save();c.strokeStyle=mini?'#7fd8c855':'#7fd8c888';c.lineWidth=mini?1:1.4;c.setLineDash([2,5]);c.beginPath();for(let i=0;i<l.go.length;i+=2)c[i?'lineTo':'moveTo'](sx(l.go[i]),sz(l.go[i+1]));c.stroke();c.restore()
-    const q=whereBarge(l,game.w.time,barge),bx=sx(q.x),by=sz(q.z)
-    if(q.leg!=='home'&&!bySleigh(game.shore,l,game.w.time)){contact(q,l.name,'barge',wharf,h.id);vessel(bx,by,q.yaw,mini?.9:1.5*grow,'#e9f6ef');if(!mini&&map.zoom>2.4){
-     const label=l.name+' · '+manifest(l),font='italic 500 18px "Barlow Condensed"'
-     c.font=font
-     const w=c.measureText(label).width/2+5,tx=clamp(bx,w,width-w),ty=by+34>height-14?by-23:by+34
-     if(bx>=0&&bx<=width&&by>=0&&by<=height){
-      text(label,tx,ty,teal,font);rects.push({x:tx,y:ty-6,w,h:12})
-     }
-    }}
    }
    if(x<-40||x>width+40||y<-20||y>height+20)continue
    if(!mini)dot(x,y+1.5,22*grow,'#0610138c');const H=mini?.6:1.65*grow;c.save();c.translate(x,y);c.scale(H,H);c.fillStyle='#0b2a2c';c.strokeStyle=gold;c.lineWidth=1.6;c.beginPath();c.moveTo(-9,7);c.lineTo(-9,-2);c.lineTo(-3,-9);c.lineTo(3,-2);c.lineTo(3,-5);c.lineTo(7,-9);c.lineTo(11,-5);c.lineTo(11,7);c.closePath();c.fill();c.stroke();c.fillStyle=gold;c.fillRect(-4.6,1,3.2,6);c.fillRect(5.6,-1,2.6,2.6);c.restore()
@@ -741,15 +708,8 @@ export function mapTools(chart){
    const P=mini?1:1.6;c.beginPath();c.moveTo(x,y);c.lineTo(x-6*P,y-12*P);c.arc(x,y-15*P,6.6*P,pi*.85,pi*2.15);c.closePath();c.fill();c.stroke()
    dot(x,y-15*P,2.3*P,'#ffe8c4')
   }
-  // And what one of us has just pointed at.
-  for(const o of game.players||[]){
-   if(!o.ping)continue
-   const x=sx(o.ping.x),y=sz(o.ping.z),r=(performance.now()/1100)%1
-   c.save();c.strokeStyle='#ffd98a';c.lineWidth=2;c.globalAlpha=1-r;c.beginPath();c.arc(x,y,4+r*(mini?12:32),0,tau);c.stroke();c.restore()
-   dot(x,y,mini?3.4:8,'#241509');dot(x,y,mini?2.4:6,'#ffd98a');if(!mini)text(o.id===game.p.id?'You':o.name,x,y-16,'#ffd98a','600 19px "Barlow Condensed"')
-  }
   if(!mini){
-   canvas.placeNames=labels=rects.filter(r=>!r.mark)
+   canvas.placeNames=labels=rects.filter(r=>!r.mark).map(r=>({...r}))
    if(chosen){
     const x=sx(chosen.x),y=sz(chosen.z),r=(chosen.id?25:15)*grow+Math.cos(game.clock*4)
     c.strokeStyle='#0d1512';c.lineWidth=5;c.beginPath();c.arc(x,y,r,0,tau);c.stroke();c.strokeStyle=gold;c.lineWidth=2.6;c.stroke()
@@ -758,33 +718,6 @@ export function mapTools(chart){
      c.setLineDash([2,4]);line(x,y,sx(chosen.site.x),sz(chosen.site.z),cream,1.7);c.setLineDash([])
     }
    }
-   if(hover&&hover.x>0&&hover.y>0&&hover.x<width&&hover.y<height){
-    const q=point(view,hover.x,hover.y),d=chart.water(q.x,q.z)?depthAt(chart,q):0
-    const x=clamp(hover.x+70,78,width-78),y=clamp(hover.y+29,28,height-12)
-    c.fillStyle='#031315db';c.fillRect(x-64,y-20,128,28)
-    text((d?d.toFixed(1)+' m':'Land')+'   ·   '+distanceLabel(range(s,q)),x,y,d?teal:cream)
-   }
-  }
-  if(thieves){
-   const x=sx(thieves.x),y=sz(thieves.z),k=mini?.8:1.7*grow
-   if(x>-20&&y>-20&&x<width+20&&y<height+20){
-    dot(x,y,mini?8:18*grow,'#0b0d10e6');dot(x,y,mini?6.8:15.8*grow,'#e9e3d2')
-    c.save();c.translate(x,y);c.scale(k,k);c.fillStyle='#14171c'
-    c.beginPath();c.moveTo(6.5,-1.5);c.quadraticCurveTo(3,-4,1,-1.5);c.quadraticCurveTo(-1,-7,-6,-6.5);c.quadraticCurveTo(-4,-3,-2.6,.2);c.lineTo(-7.5,4.6);c.lineTo(-5.6,5.4);c.lineTo(-1,2.4);c.quadraticCurveTo(3,3,4.4,-.4);c.closePath();c.fill();c.restore()
-    if(!mini){
-     c.font='600 19px "Barlow Condensed"';const w=c.measureText('The Magpies').width/2+2,R=18*grow,spots=[[0,R+18],[0,-R-7],[w+R+5,6],[-w-R-5,6],[0,R+38]],free=([dx,dy])=>!rects.some(r=>Math.abs(r.y-y-dy)<19+(r.h||0)&&Math.abs(r.x-x-dx)<r.w+w)
-     if(!spots[flock]||!free(spots[flock]))flock=spots.findIndex(free)
-     if(flock>=0)text('The Magpies',x+spots[flock][0],y+spots[flock][1],'#efe7d2','600 19px "Barlow Condensed"')
-    }
-   }
-  }
-  if(!mini)for(const r of hunts)if(game.p.hunts?.[r.id]){
-   const off=game.w.fleet.hunts?.[r.id]?.lost[0],live=game.w.fleet.enemies.find(e=>e.hunt===r.id&&!e.post)
-   const q=live||patrolAt(r,game.w.time),x=sx(q.x),y=sz(q.z)
-   const name=r.name+' · '+(off?'Defeated':live?.iced?'Frozen in':live?'In sight':q.speed?'Expected course':'At anchor')
-   if(!live&&!off)vessel(x,y,q.yaw,1.5*grow,red)
-   if(x>0&&y>0&&x<width&&y<height)text(name,x,y-16,cream,'600 16px "Barlow Condensed"')
-   contact(q,name,live?'enemy':off?null:'hunt',live?.id||r.id)
   }
   for(const site of coves){
    if(!mini&&view.zoom<1.65&&!site.fort)continue
@@ -804,15 +737,7 @@ export function mapTools(chart){
    }
    contact(site,name)
   }
-  if(!privateIce(game))for(const enemy of game.w.fleet.enemies){if(enemy.haven&&!game.p.havens?.[enemy.haven]||enemy.hunt&&!game.p.hunts?.[enemy.hunt])continue;if(mini)dot(sx(enemy.x),sz(enemy.z),4,red);else vessel(sx(enemy.x),sz(enemy.z),enemy.yaw,1.6*grow,red);contact(enemy,enemy.name,'enemy',enemy.id)}
   for(const q of game.w.fleet.wrecks){const x=sx(q.x),y=sz(q.z);if(mini)dot(x,y,3,gold);else{const k=6*grow;for(const [w,col]of [[6,'#1d1206'],[3,gold]]){line(x-k,y-k,x+k,y+k,col,w);line(x+k,y-k,x-k,y+k,col,w)}}}
-  for(const o of mates(game)){
-   const at=whereabouts(o);if(!at||at.ship&&privateIce(game))continue
-   const x=sx(at.x),y=sz(at.z)
-   contact(at,at.ship?o.ship.name:o.name,'mate',o.id)
-   dot(x,y,mini?4:10*grow,'#08201f');dot(x,y,mini?3:7.6*grow,teal)
-   if(!mini&&x>-20&&y>-20&&x<width+20&&y<height+20)text(o.name,x,y+30,'#bdf5e6','600 19px "Barlow Condensed"')
-  }
   if(mini){
    const n=width*.5,air=apparentWind(s,windAt(game.w.time))
    c.save();c.translate(n,n);c.rotate(air.rel+s.yaw)
@@ -848,17 +773,93 @@ export function mapTools(chart){
    c.closePath();c.fill();c.stroke();c.restore()
    if(!mini){dot(x,y-25.6,4.8,'#483219');if(!canvas.told&&x>0&&x<width&&y>0&&y<height+20)text(pin.name+' · '+distanceLabel(range(s,pin)),clamp(x,86,width-86),Math.max(22,y-48),gold,'600 19px "Barlow Condensed"')}
   }
-  if(!mini){const r=20*grow+1.5*Math.sin((game.clock||0)*2.6);dot(sx(s.x),sz(s.z),r,'#85f4e32e');c.strokeStyle='#85f4e3a0';c.lineWidth=1.6;c.beginPath();c.arc(sx(s.x),sz(s.z),r,0,tau);c.stroke()}
-  c.save();c.translate(sx(s.x),sz(s.z));c.rotate(s.yaw);if(!mini)c.scale(1.6*grow,1.6*grow)
-  c.strokeStyle='#0d1718';c.fillStyle=teal;c.lineWidth=2
-  c.beginPath();c.moveTo(0,-11);c.lineTo(7,8);c.lineTo(0,5);c.lineTo(-7,8);c.closePath();c.stroke();c.fill();c.restore()
-  if(!mini&&canvas.chartPress)chartAim(c,canvas,width,height)
+  // A steamer going by should never lay out the names of the lake again.
+  function traffic(s){
+   const old=rects.length
+   if(!mini)contacts.length=0
+   // The steamers, each in the colour of her round. They pass under the badges and
+   // the names, and one that lies at a pier lies beside its badge.
+   const under=[]
+   for(const l of game.steamers?.list||[]){
+    const q=l.at,x=sx(q.x),y=sz(q.z);if(!(x>-20&&x<width+20&&y>-20&&y<height+20))continue
+    contact(q,l.s.name,'steamer',l.s.id);under.push({l,x,y})
+    const k=mini?.8:clamp(1.15+Math.log2(view.zoom)*.22,1.15,1.95),by=!mini&&q.port&&view.zoom<9?15*grow+9:0;c.save();c.translate(x+by,y+by*.3);c.rotate(by?0:q.yaw);c.scale(k,k);c.strokeStyle='#071b20';c.lineWidth=1
+    c.fillStyle='#f6efe0';c.beginPath();c.moveTo(0,-10);c.quadraticCurveTo(4,-4,3,9);c.lineTo(-3,9);c.quadraticCurveTo(-4,-4,0,-10);c.fill();c.stroke()
+    c.fillStyle='#'+l.s.round.sash.toString(16).padStart(6,'0');c.fillRect(-5.4,-3,2.8,6);c.fillRect(2.6,-3,2.8,6);c.strokeRect(-5.4,-3,2.8,6);c.strokeRect(2.6,-3,2.8,6);c.restore()
+   }
+   // A steamer's name, where nothing else is written.
+   if(!mini&&view.zoom>1.9)for(const {l,x,y}of under)if(!l.at.port){
+    const font='500 18px "Barlow Condensed"';c.font=font;const w=c.measureText(l.s.name).width/2+2,d=[34,-24,53].find(d=>!rects.some(r=>Math.abs(r.y-y-d)<19+(r.h||0)&&Math.abs(r.x-x)<r.w+w))
+    if(d){text(l.s.name,x,y+d,'#f6e8d0',font);rects.push({x,y:y+d,w,mark:true})}
+   }
+   for(const h of homes)for(const [wharf,l] of Object.entries(game.hearths?.[h.id]?.lines||{}))if(l.to&&l.go){
+    const q=whereBarge(l,game.w.time,barge),bx=sx(q.x),by=sz(q.z)
+    if(q.leg!=='home'&&!bySleigh(game.shore,l,game.w.time)){contact(q,l.name,'barge',wharf,h.id);vessel(bx,by,q.yaw,mini?.9:1.5*grow,'#e9f6ef');if(!mini&&map.zoom>2.4){
+     const label=l.name+' · '+manifest(l),font='italic 500 18px "Barlow Condensed"'
+     c.font=font
+     const w=c.measureText(label).width/2+5,tx=clamp(bx,w,width-w),ty=by+34>height-14?by-23:by+34
+     if(bx>=0&&bx<=width&&by>=0&&by<=height){
+      text(label,tx,ty,teal,font);rects.push({x:tx,y:ty-6,w,h:12})
+     }
+    }}
+   }
+   // And what one of us has just pointed at.
+   for(const o of game.players||[]){
+    if(!o.ping)continue
+    const x=sx(o.ping.x),y=sz(o.ping.z),r=(performance.now()/1100)%1
+    c.save();c.strokeStyle='#ffd98a';c.lineWidth=2;c.globalAlpha=1-r;c.beginPath();c.arc(x,y,4+r*(mini?12:32),0,tau);c.stroke();c.restore()
+    dot(x,y,mini?3.4:8,'#241509');dot(x,y,mini?2.4:6,'#ffd98a');if(!mini)text(o.id===game.p.id?'You':o.name,x,y-16,'#ffd98a','600 19px "Barlow Condensed"')
+   }
+   const thieves=game.p.first?.s<2?null:game.magpies?.now()
+   if(thieves){
+    const x=sx(thieves.x),y=sz(thieves.z),k=mini?.8:1.7*grow
+    if(x>-20&&y>-20&&x<width+20&&y<height+20){
+     dot(x,y,mini?8:18*grow,'#0b0d10e6');dot(x,y,mini?6.8:15.8*grow,'#e9e3d2')
+     c.save();c.translate(x,y);c.scale(k,k);c.fillStyle='#14171c'
+     c.beginPath();c.moveTo(6.5,-1.5);c.quadraticCurveTo(3,-4,1,-1.5);c.quadraticCurveTo(-1,-7,-6,-6.5);c.quadraticCurveTo(-4,-3,-2.6,.2);c.lineTo(-7.5,4.6);c.lineTo(-5.6,5.4);c.lineTo(-1,2.4);c.quadraticCurveTo(3,3,4.4,-.4);c.closePath();c.fill();c.restore()
+     if(!mini){
+      c.font='600 19px "Barlow Condensed"';const w=c.measureText('The Magpies').width/2+2,R=18*grow,spots=[[0,R+18],[0,-R-7],[w+R+5,6],[-w-R-5,6],[0,R+38]],free=([dx,dy])=>!rects.some(r=>Math.abs(r.y-y-dy)<19+(r.h||0)&&Math.abs(r.x-x-dx)<r.w+w)
+      if(!spots[flock]||!free(spots[flock]))flock=spots.findIndex(free)
+      if(flock>=0)text('The Magpies',x+spots[flock][0],y+spots[flock][1],'#efe7d2','600 19px "Barlow Condensed"')
+     }
+    }
+   }
+   if(!mini)for(const r of hunts)if(game.p.hunts?.[r.id]){
+    const off=game.w.fleet.hunts?.[r.id]?.lost[0],live=game.w.fleet.enemies.find(e=>e.hunt===r.id&&!e.post)
+    const q=live||patrolAt(r,game.w.time),x=sx(q.x),y=sz(q.z)
+    const name=r.name+' · '+(off?'Defeated':live?.iced?'Frozen in':live?'In sight':q.speed?'Expected course':'At anchor')
+    if(!live&&!off)vessel(x,y,q.yaw,1.5*grow,red)
+    if(x>0&&y>0&&x<width&&y<height)text(name,x,y-16,cream,'600 16px "Barlow Condensed"')
+    contact(q,name,live?'enemy':off?null:'hunt',live?.id||r.id)
+   }
+   if(!privateIce(game))for(const enemy of game.w.fleet.enemies){if(enemy.haven&&!game.p.havens?.[enemy.haven]||enemy.hunt&&!game.p.hunts?.[enemy.hunt])continue;if(mini)dot(sx(enemy.x),sz(enemy.z),4,red);else vessel(sx(enemy.x),sz(enemy.z),enemy.yaw,1.6*grow,red);contact(enemy,enemy.name,'enemy',enemy.id)}
+   for(const o of mates(game)){
+    const at=whereabouts(o);if(!at||at.ship&&privateIce(game))continue
+    const x=sx(at.x),y=sz(at.z)
+    contact(at,at.ship?o.ship.name:o.name,'mate',o.id)
+    dot(x,y,mini?4:10*grow,'#08201f');dot(x,y,mini?3:7.6*grow,teal)
+    if(!mini&&x>-20&&y>-20&&x<width+20&&y<height+20)text(o.name,x,y+30,'#bdf5e6','600 19px "Barlow Condensed"')
+   }
+   if(!mini){const r=20*grow+1.5*Math.sin((game.clock||0)*2.6);dot(sx(s.x),sz(s.z),r,'#85f4e32e');c.strokeStyle='#85f4e3a0';c.lineWidth=1.6;c.beginPath();c.arc(sx(s.x),sz(s.z),r,0,tau);c.stroke()}
+   c.save();c.translate(sx(s.x),sz(s.z));c.rotate(s.yaw);if(!mini)c.scale(1.6*grow,1.6*grow)
+   c.strokeStyle='#0d1718';c.fillStyle=teal;c.lineWidth=2
+   c.beginPath();c.moveTo(0,-11);c.lineTo(7,8);c.lineTo(0,5);c.lineTo(-7,8);c.closePath();c.stroke();c.fill();c.restore()
+   rects.length=old
+  }
+  if(layered){
+   canvas.letters.finish(view,[...labels,...sites],contacts,(ctx,ship)=>{c=ctx;traffic(ship)},s)
+  }else{
+   traffic(s)
+   if(!mini&&canvas.chartPress)chartAim(c,canvas,width,height)
+  }
+  return true
  }
  // Leave the whole survey visible beside the open resource list.
  const fit=()=>map.inset&&map.width?Math.max(.25,1-map.inset/map.width):1
  function zoom(x,y,d){
   const p=point(map,x,y),z=map.zoom
   map.zoom=clamp(map.zoom*d,fit(),100)
+  if(map.scale)map.scale*=map.zoom/z
   map.x=p.x-(p.x-map.x)*z/map.zoom;map.z=p.z-(p.z-map.z)*z/map.zoom
   if(map.zoom===fit())center()
  }
@@ -911,36 +912,4 @@ export function mapTools(chart){
   return {name:'Waypoint',x:clamp(raw.x,minX,easternLimit(raw.z,maxX)),z:clamp(raw.z,minZ,maxZ)}
  }
  return {draw,survey,pan,zoom,hand,select,route,center,map,named,target,marked,at:(x,y)=>point(map,x,y)}
-}
-// A town from straight above, once one is close enough to walk about in it:
-// quays, piers, and every roof with the sun on its north-west side.
-const roofs={inn:'#a4472f',hall:'#4f6d74',shop:'#7b6a86',warehouse:'#8a7658',barracks:'#6d6a5c',outskirts:'#8d5f41',house:'#96583a'}
-function streets(c,d,sx,sz,scale){
- const at=(x,z)=>{const p=d.world(x,z);return [sx(p.x),sz(p.z)]}
- const box=(o,u0,v0,u1,v1,fill,edge)=>{
-  const a=o.a||0,s=Math.sin(a),k=Math.cos(a);c.beginPath()
-  for(const [u,v] of [[u0,v0],[u1,v0],[u1,v1],[u0,v1]])c.lineTo(...at(o.x+u*k+v*s,o.z-u*s+v*k))
-  c.closePath();c.fillStyle=fill;c.fill();if(edge){c.strokeStyle=edge;c.stroke()}
- }
- const ring=(x,z,r,fill,edge)=>{c.beginPath();c.arc(...at(x,z),Math.max(1,r*scale),0,tau);c.fillStyle=fill;c.fill();if(edge){c.strokeStyle=edge;c.stroke()}}
- c.save();c.lineWidth=clamp(scale*.5,.6,1.6);c.lineJoin='round'
- for(const q of d.decks)if(!['slip','knee'].includes(q.type))box({...q,x:q.x,z:(q.front+q.back)/2||q.z},-q.w/2,-(q.front-q.back)/2||-q.d/2,q.w/2,(q.front-q.back)/2||q.d/2,/pier|jetty/.test(q.type)?'#8b6b48':'#b3a78d','#2a211799')
- if(d.square?.green)ring(d.square.centre,d.square.z,d.square.radius,'#879354','#675633')
- for(const l of d.lots){
-  if(l.great){
-   for(const [x,z,r] of l.great.towers||[])ring(l.x+x,l.z+z,r*1.15,'#56707a','#1c1712')
-   box(l,-l.w/2,-l.d/2,l.w/2,l.d/2,'#c5b792','#1c1712');box(l,-l.w/2+1.4,-l.d/2+1.4,l.w/2-1.4,0,'#6f8a92');box(l,-l.w/2+1.4,0,l.w/2-1.4,l.d/2-1.4,'#4c666f')
-   for(const [x,z,r] of l.great.towers||[])ring(l.x+x,l.z+z,r*.8,'#7c97a0','#1c1712')
-  }else if(l.type==='house'){
-   const tone=roofs[l.use]||roofs.house,long=l.w>=l.d
-   box(l,-l.w/2,-l.d/2,l.w/2,l.d/2,tone,'#1c1712')
-   // The slope that looks away from the light.
-   c.globalAlpha=.3;if(long)box(l,-l.w/2,0,l.w/2,l.d/2,'#0c0a08');else box(l,0,-l.d/2,l.w/2,l.d/2,'#0c0a08');c.globalAlpha=1
-  }else if(l.type==='tower'||l.type==='well'||l.type==='monument')ring(l.x,l.z,l.type==='tower'?(l.w||5)/2:l.type==='well'?1.3:1.7,l.type==='tower'?'#7b8a8c':'#d8c79c','#1c1712')
-  else if(l.type==='gate')for(const f of [-1,1])box(l,f*l.opening/2,-l.d/2,f*l.w/2,l.d/2,'#a89c80','#1c1712')
-  else if(l.type==='wall')box(l,-l.w/2,-l.d/2,l.w/2,l.d/2,'#a89c80','#1c1712')
-  else if(l.type==='stall'||l.type==='cart')box(l,-1.6,-1.1,1.6,1.1,'#c9a24f','#1c171288')
-  else if(l.type==='planter')box(l,-(l.w||2)/2,-(l.d||2)/2,(l.w||2)/2,(l.d||2)/2,'#6f8a4c')
- }
- c.restore()
 }

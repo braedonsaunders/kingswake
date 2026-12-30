@@ -1,3 +1,5 @@
+import {uniform} from 'three/tsl'
+import {guides,fallOfShot} from './webgpu/placesEffects.js'
 import * as T from 'three'
 import {bearing,clamp,direction,loft,offset,range,specs,traverse,volley,wrap} from '../shared/navy.js'
 
@@ -13,28 +15,13 @@ export function gunsight(scene,chart,wave){
  for(let w=0;w<ways;w++)for(let i=0;i<steps;i++){const a=(w*(steps+1)+i)*2;index.push(a,a+1,a+2,a+1,a+3,a+2)}
  g.setIndex(index)
  for(const [k,a,s] of [['position',pos,3],['path',uv,3],['hue',col,4]])g.setAttribute(k,new T.BufferAttribute(a,s).setUsage(T.DynamicDrawUsage))
- const time={value:0},common={transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide}
- // path: along, across, and whether it beats.
- const lines=new T.Mesh(g,new T.ShaderMaterial({name:'Shot guides',...common,uniforms:{time},
-  vertexShader:'attribute vec4 hue;attribute vec3 path;varying vec4 c;varying vec3 q;void main(){c=hue;q=path;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
-  fragmentShader:`uniform float time;varying vec4 c;varying vec3 q;
-   void main(){float e=1.-abs(q.y);float core=smoothstep(.0,.55,e);float beat=mix(1.,.42+.58*smoothstep(.35,.95,sin(q.x*38.-time*9.)*.5+.5),q.z);
-   gl_FragColor=vec4(c.rgb*core*beat*c.a,1.);}`}))
+ const time=uniform(0)
+ const lines=new T.Mesh(g,guides(time))
  lines.frustumCulled=false;lines.renderOrder=940;lines.material.depthTest=true
  const plate=new T.InstancedBufferGeometry().copy(new T.PlaneGeometry(2,2).rotateX(-PI/2))
  const at=new T.InstancedBufferAttribute(new Float32Array(rings*4),4),hue=new T.InstancedBufferAttribute(new Float32Array(rings*4),4)
  plate.setAttribute('at',at);plate.setAttribute('hue',hue);plate.instanceCount=0
- const marks=new T.Mesh(plate,new T.ShaderMaterial({name:'Fall of shot',...common,depthTest:false,uniforms:{time},
-  vertexShader:'attribute vec4 at;attribute vec4 hue;varying vec4 h;varying vec2 q;void main(){h=hue;q=position.xz;gl_Position=projectionMatrix*viewMatrix*vec4(at.xyz+vec3(position.x,0.,position.z)*at.w,1.);}',
-  // hue.a: 0 a shot in the water, 1 the ship it is meant for, 2 out of reach, 3 a wide blast.
-  fragmentShader:`uniform float time;varying vec4 h;varying vec2 q;
-   float ring(float r,float at,float w){float d=fwidth(r);return 1.-smoothstep(w,w+d*1.6,abs(r-at));}
-   void main(){float r=length(q),a=atan(q.y,q.x),k=0.;if(r>1.)discard;
-    if(h.a<.5){k=ring(r,.8,.07)+.9*(1.-smoothstep(.12,.2,r))+.22*(1.-smoothstep(.0,.8,r));}
-    else if(h.a<1.5){float t=step(.36,fract((a+time*.7)/1.5708));k=ring(r,.93,.022)*t+.07*smoothstep(.4,.93,r);}
-    else if(h.a<2.5){vec2 p=abs(q);k=(1.-smoothstep(.05,.1,abs(p.x-p.y)))*step(r,.72)*step(.16,r);}
-    else k=ring(r,.96,.014)+.1*smoothstep(.2,.96,r);
-    gl_FragColor=vec4(h.rgb*k,1.);}`}))
+ const marks=new T.Mesh(plate,fallOfShot(time))
  marks.frustumCulled=false;marks.renderOrder=941
  group.add(lines,marks)
  let row=0,dots=0,eye

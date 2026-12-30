@@ -2762,7 +2762,7 @@ export default [
   buildings:[],
   props:[
    {id:'wash-line',type:'washing',x:-2.4,z:11.0,a:.18},
-   {id:'copper-boiler',type:'kettle',x:1.0,z:12.2,a:0}
+   {id:'copper-boiler',type:'kettle',custom:'copper-wash-boiler',x:1.0,z:12.2,a:0}
   ],
   paths:[[-.2,13.6,-.7,21.0,.7]],
   doings:[

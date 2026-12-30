@@ -1,14 +1,18 @@
-import {snowOn,meadow,weathering} from './seasonView.js'
+import {If,Loop,abs as absNode,cos as cosNode,distance,dot,fract,length,max as maxNode,mix,mul,property,select,sin as sinNode,step,sub,vec2,vec3} from 'three/tsl'
+import {Fn,float,cameraPosition,vec4,attribute,uniform,uniformArray,uv,varyingProperty,positionView,texture,screenCoordinate,faceDirection,smoothstep as ramp} from 'three/tsl'
+import {frames,gust,moving,parted,stipple,whim,gone,live} from './webgpu/land.js'
+import {exposure,snowOn,meadow,weathering,standingGrain} from './seasonView.js'
 import * as T from 'three'
 import {field,reserved,seedAt} from '../shared/grove.js'
 import {streetRandom} from '../shared/streets.js'
 import {square} from '../shared/lakeside.js'
 import {plate,leafy,grassDye} from './foliage.js'
 import {weathered} from './wildRocks.js'
+import {paint,stroke,tau,stalks} from './wildPlants.js'
 import {lowGrowth,litter,mapleLitter} from './woodlandLitter.js'
-import {pool} from './woodlandNear.js'
-import {wrack} from './woodlandWrack.js'
-import {parting,stipple,whim} from './woodlandWind.js'
+import {swell,windWaves} from './webgpu/lakeWaves.js'
+import {inputs} from './webgpu/water.js'
+import {wrack,driftAngle} from './woodlandWrack.js'
 import {undergrowth,plant} from './undergrowth.js'
 import {lotAt} from '../shared/farmland.js'
 import {standAt} from '../shared/forestStand.js'
@@ -18,162 +22,236 @@ const {smoothstep}=T.MathUtils
 // Plants lie shuffled within their tile, so that one that is made late can fill
 // in all over instead of from one edge.
 const STRIDE=241
-const vertex=/* glsl */`
- attribute vec4 stem;
- attribute vec4 spray;
- attribute vec4 panel;
- attribute float petal;
- uniform float sides,dryGrass;
- uniform vec3 eye;
- uniform float breeze;
- uniform vec2 heading;
- uniform vec3 reach;
- uniform vec4 hush;
- uniform vec3 paws[4];
- uniform float copse;
- varying float keep;
- varying float seed;
- ${parting}
- ${whim}
-`
-const growth=/* glsl */`
- vec3 transformed=stem.xyz;
- vec2 side=spray.xy;
- // Crops seen from afar stand aside for the finer rows around your feet.
- float k=mod(spray.z,32.);
- float h=stem.w;
- // Where another year is coming through, this one lies down.
- vec2 lay=stem.xz-hush.xy;
- float laid=hush.w>0.?hush.w*(1.-smoothstep(hush.z*.7,hush.z,length(lay))):0.;
- if(distance(eye.xz,stem.xz)<14.){
-  for(int i=0;i<4;i++){
-   vec2 foot=stem.xz-paws[i].xy;
-   float trail=paws[i].z*(1.-smoothstep(.22,1.44,dot(foot,foot)));
-   if(trail>laid){laid=trail;lay=foot;}
-  }
- }
- float stood=h;h*=1.-.8*laid;
- vec2 away=stem.xz-eye.xz;
- float range=length(vec3(away,max(0.,eye.y-stem.y-2.5)));
- // The tufts at your feet thin out over the same belt in which the broad ones
- // beyond them come up. Only the bushes stay whole until near the end of theirs.
- float whose=whim(stem.xz),far=reach.x;
- float growth=1.-(reach.z<=0.&&far>60.?gone(whose,far*.5,far,far*.1,range):reach.z>0.?gone(whose,far*.34,far*.98,far*.12,range):gone(whose,far*.32,far*.97,far*.16,range));
- if(k<4.)growth*=gone(whose,reach.y*.3,reach.y*.86,reach.y*.18,length(away));
- if(reach.z>0.)growth*=gone(whose,reach.z*.32,reach.z*.97,reach.z*.16,range);
- if(spray.z>31.5&&spray.z<63.5)growth*=gone(whose,11.,31.,5.,range);
- // Young trees have a model of their own from here in.
- keep=k==14.||k==15.?smoothstep(copse-4.,copse,length(away)):1.;seed=fract(dot(stem.xz,vec2(.5271,.3263)));
- if(keep<=0.)growth=0.;
- vec2 across=vec2(side.y,-side.x);
- vec3 card=vec3(position.x,position.y,position.z);
- vec2 axis=panel.xy,shift;
- float foot=panel.z,lean=panel.w;
- // Heath and juniper grow as cushions: petals leaning out around a middle.
- bool cushion=k>20.5&&k<24.5||k==10.;
- if(cushion){
-  float a=petal*1.2566,mid=step(4.5,petal),u=uv.x-.5;
-  vec2 away_=vec2(cos(a),sin(a))*(1.-mid);
-  axis=vec2(-sin(a),cos(a));
-  card=vec3(axis.x*u*.74,position.y*mix(.66,1.,mid),axis.y*u*.74);
-  shift=away_*(.22-.14*position.y);
- }else{
-  if(petal>sides-.5)growth=0.;
-  // A young tree has one stem, and the pictures of it cross there.
-  if(k==14.||k==15.){card.xz=axis*(uv.x-.5)*1.12;foot=lean=0.;}
-  card.xz*=mix(.73,1.14,position.y);
-  shift=vec2(-axis.y,axis.x)*(foot+lean*position.y);
- }
- vec2 dx=(card.x*side+card.z*across)*mix(.16,1.,growth);
- // Look along a sloping frond from above and it becomes a line. Test
- // against its plane at eye height so those edges fold away too.
- vec2 along=axis.x*side+axis.y*across;
- float span=length(along),rise=(eye.y-stem.y+.058+.045*h)/max(.05,1.045*h);
- float facing=abs(along.x*away.y-along.y*away.x-(foot+lean*rise)*span*span)/max(.05,length(away)*span);
- float fold=mix(1.,smoothstep(.04,.21,facing),smoothstep(.4,1.2,range)*(cushion?.0:1.));
- dx=(dx+(shift.x*side+shift.y*across)*growth)*fold;
- vec2 phase=stem.xz*.53;
- float wave=.5+.5*sin(dot(phase,vec2(.72,-.46))-breeze*1.47+sin(phase.y*.49+breeze*.65));
- float ripple=sin(3.21*phase.x+phase.y-breeze*3.25);
- // What comes up to the chest is walked through, not over: it leans out of the way.
- float tall=smoothstep(.69,1.2,h);
- float tip=card.y*growth*smoothstep(0.,.3,fold);
- transformed.xz+=dx+tip*tip*h*(.071*heading*wave+.027*vec2(heading.y,-heading.x)*ripple);
- float push=tip*(1.-smoothstep(.15,.97,range))*(1.-tall);
- if(tall>0.)transformed.xz+=parted(stem.xz,tip*h)*tall;
- transformed.xz+=away*push;
- // Looked down on, a plant leans back to show its face.
- float dive=smoothstep(.42,.9,(eye.y-stem.y)/max(1.,length(stem.xyz-eye)))*smoothstep(6.,14.,range);
- transformed.xz+=away/max(.1,length(away))*tip*h*dive*.95;
- transformed.y+=tip*h*(1.-.45*dive)-.058-.267*push-.045*h*(1.-card.y);
- if(laid>0.)transformed.xz+=lay/max(1.,length(lay))*tip*tip*stood*laid*.55;
- if(h<=0.||growth<=0.)transformed=stem.xyz-vec3(0.,.3,0.);
-`
 
-function fieldMaterial(map,clock,reach,sides,from=0,hashed=true,copse=0){
- const base=new T.MeshLambertMaterial({map,alphaTest:.36,side:T.DoubleSide,vertexColors:true})
- const depth=new T.MeshDepthMaterial({map,alphaTest:.36,side:T.DoubleSide})
- for(const m of [base,depth]){
-  leafy(m)
-  if(hashed&&m===base)m.defines.HASHED=1
-  m.customProgramCacheKey=()=> 'Woodland • herbs'
-  m.onBeforeCompile=shader=>{
-   Object.assign(shader.uniforms,{dryGrass:meadow,breeze:clock.time,eye:clock.contact,heading:clock.heading,paws:clock.paws,hush:clock.hush,reach:{value:new T.Vector3(reach,clock.grassRange.value.z,from)},sides:{value:sides},copse:{value:copse}})
-   shader.vertexShader=vertex+shader.vertexShader
-    .replace('#include <uv_vertex>',`#include <uv_vertex>
-     // Stubble is the foot of the straw, and nothing above it.
-     if(mod(spray.z,32.)==26.&&stem.w<.3)vMapUv.y*=.32;
-     vMapUv=(clamp(vMapUv,.006,.994)+vec2(mod(spray.z,4.),floor(mod(spray.z,32.)*.25)))*vec2(.25,.125);`)
-    .replace('#include <color_vertex>',`#include <color_vertex>
-     vColor.rgb*=spray.w;
-     // No two of a kind are the same green, and some always go first.
-     float own=fract(sin(dot(floor(stem.xz*7.),vec2(12.9898,78.233)))*43758.5453),drift_=.5+.5*sin(stem.x*.21+2.*sin(stem.z*.17));
-     vColor.rgb*=mix(vec3(.77,.81,1.11),vec3(1.22,1.01,.83),own*.58+drift_*.42)*(.79+.34*drift_);
-     float variety=mod(spray.z,32.);
-     if(variety<4.||variety==25.)vColor.rgb*=${grassDye};
-     // Olive bracken, blue-green woodland ferns and young conifers.
-     else if(variety==4.)vColor.rgb*=vec3(1.12,.98,.91);
-     else if(variety==31.)vColor.rgb*=vec3(.92,.94,1.13);
-     else if(variety==14.)vColor.rgb*=vec3(.85,.88,1.27);
-     else if(variety==15.)vColor.rgb*=vec3(1.,.96,1.19);
-     if(variety==26.)vColor.rgb*=vec3(1.1,.95,.72);
-      if(spray.z>=63.5)vColor.rgb*=vec3(1.48,.52,1.18);`)
-    .replace('#include <begin_vertex>',growth)
-   shader.fragmentShader='varying float keep;\nvarying float seed;\n'+stipple+shader.fragmentShader.replace('#include <alphatest_fragment>',`#include <alphatest_fragment>
-    if(keep<1.&&stipple(gl_FragCoord.xy,seed)>=keep)discard;`)
-   if(m===base)shader.fragmentShader=shader.fragmentShader
-    .replace('#include <map_fragment>',`#include <map_fragment>
-     float d2=dot(vViewPosition,vViewPosition);
-     if(d2<.64&&stipple(gl_FragCoord.xy,seed+.61)<1.-smoothstep(.2,.64,d2))discard;
-     // Retain the fine tips of distant rushes as the mip footprint widens.
-     float distant=smoothstep(12.,43.,length(vViewPosition));
-     #ifdef HASHED
-      // Once a blade is thinner than a pixel, keep as many pixels as there is
-      // blade. Anything else grows into a solid bush or thins to nothing.
-      float chance=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
-      vec2 fx=dFdx(vMapUv)*vec2(2048.,4096.),fy=dFdy(vMapUv)*vec2(2048.,4096.);
-      float mip=smoothstep(.4,1.9,.5*log2(max(1.,max(dot(fx,fx),dot(fy,fy)))));
-      if(mip>0.)diffuseColor.a=.36+mix(diffuseColor.a-.36,texture2D(map,vMapUv).a*1.35-.03-chance*.95,mip);
-      // Straw is straw-coloured, not lemon, however the sun comes through it.
-      float straw=smoothstep(.78,1.02,diffuseColor.r/max(.001,diffuseColor.g));
-      diffuseColor.rgb*=mix(vec3(1.),vec3(.83,.79,1.08),straw);
-     #else
-      diffuseColor.a*=1.+.81*distant;
-     #endif`)
-    .replace('#include <normal_fragment_begin>',
-    '#include <normal_fragment_begin>\nnormal*=faceDirection;')
+function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0){
+ const base=leafy(new T.MeshLambertMaterial({alphaTest:.36,side:T.DoubleSide,vertexColors:true}))
+ const eye=uniform(clock.contact.value),heading=uniform(clock.heading.value),walk=uniform(clock.walk.value)
+ const paws=uniformArray(clock.paws.value),hush=uniform(clock.hush.value)
+ const reach=uniform(new T.Vector3(end,clock.grassRange.value.z,from)),sides=uniform(count),copse=uniform(saplings)
+ const frost=uniform(exposure().value)
+ const panel=attribute('panel','vec4'),petal=attribute('petal','float')
+ const keep=varyingProperty('float'),seed=varyingProperty('float'),coords=uv()
+ const grain=varyingProperty('float'),standing=live(standingGrain)
+ const tile=varyingProperty('vec2'),tint=varyingProperty('vec3')
+ const place=args=>Fn(()=>{
+  const {position}=args,{stem,spray,local}=patches.read(args),k=spray.z.mod(32)
+  const wheat=k.equal(26),rank=wheat.or(k.equal(25)).or(k.equal(2))
+  const cut=wheat.and(stem.w.lessThan(.29).or(standing.lessThan(.32)))
+  const tuft=coords.clamp(.006,.994).add(vec2(spray.z.mod(4),k.mul(.25).floor())).mul(vec2(.25,.125))
+  const driftSeed=fract(stem.x.mul(.573).add(stem.z.mul(.433),petal.mul(.38197)))
+  grain.assign(rank.select(1,0))
+  const u=mix(coords.x,coords.x.oneMinus(),step(.5,driftSeed)).mul(.72).add(fract(driftSeed.mul(4)).mul(.28))
+  const v=cut.select(coords.y.mul(.221),coords.y.mul(.747).add(.251))
+  tile.assign(rank.select(vec2(u,v),tuft))
+  const own=stem.xz.mul(7).floor().dot(vec2(12.9898,78.233)).sin().mul(43758.5453).fract()
+  const drift=stem.x.mul(.21).add(stem.z.mul(.17).sin().mul(2)).sin().mul(.5).add(.5)
+  const tone=mix(vec3(.77,.81,1.11),vec3(1.22,1.01,.83),own.mul(.58).add(drift.mul(.42)))
+  let dye=k.lessThan(4).or(k.equal(25)).select(grassDye(live(meadow)),vec3(1))
+  for(const [kind,r,g,b] of [[4,1.12,.98,.91],[31,.92,.94,1.13],[14,.85,.88,1.27],[15,1,.96,1.19]]){
+   dye=k.equal(kind).select(vec3(r,g,b),dye)
   }
+  tint.assign(tone.mul(dye,spray.w,drift.mul(.34).add(.79),spray.z.greaterThanEqual(63.5).select(vec3(1.48,.52,1.18),vec3(1))))
+  const trampled=float(0).toVar()
+  If(rank.and(distance(eye.xz,stem.xz).lessThan(10)),()=>{
+   trampled.assign(clock.swath.sample(stem.xz))
+  })
+  // At a damp field edge the shorter grain stays green a little longer.
+  const ripe=ramp(.31,.84,stem.w.add(driftSeed.mul(.14))).mul(standing)
+  const straw=wheat.select(mix(vec3(.43,.86,.38),vec3(1.04,1.06,.83),cut.select(1,ripe)),vec3(.51,.89,.59))
+  tint.mulAssign(rank.select(straw,vec3(1)))
+  return moving(clock.time,breeze=>{
+   const transformed=stem.xyz.toVar()
+   const side=spray.xy.toVar()
+   // Crops seen from afar stand aside for the finer rows around your feet.
+
+   const h=stem.w.mul(wheat.and(stem.w.greaterThanEqual(.29)).select(standing.mul(.8).add(.2),1)).toVar()
+   // Where another year is coming through, this one lies down.
+   const lay=stem.xz.sub(hush.xy).toVar()
+   const laid=select(hush.w.greaterThan(0),hush.w.mul(sub(1,ramp(hush.z.mul(.7),hush.z,length(lay)))),0).toVar()
+   If(distance(eye.xz,stem.xz).lessThan(14),()=>{
+    Loop(4,({i})=>{
+     const foot=stem.xz.sub(paws.element(i).xy).toVar()
+     const trail=paws.element(i).z.mul(sub(1,ramp(.22,1.44,dot(foot,foot)))).toVar()
+     If(trail.greaterThan(laid),()=>{
+      laid.assign(trail)
+      lay.assign(foot)
+     })
+    })
+   })
+   laid.assign(maxNode(laid,trampled))
+   // Snow presses the soft plants down first. A few stiff stalks
+   // still hold their heads up, as do the reeds and small trees.
+   const stiff=k.greaterThanEqual(12).and(k.lessThanEqual(20)).or(k.equal(26))
+   const resistance=stiff.select(.63,own.greaterThan(.86).select(.5,.045))
+   const buried=ramp(.13,.89,frost.z).mul(resistance.oneMinus())
+   h.mulAssign(buried.oneMinus())
+   const stood=stem.w
+   h.mulAssign(sub(1,mul(.8,laid)))
+   const away=stem.xz.sub(eye.xz).toVar()
+   const range=length(vec3(away,maxNode(0,eye.y.sub(stem.y).sub(2.5)))).toVar()
+   // The tufts at your feet thin out over the same belt in which the broad ones
+   // beyond them come up. Only the bushes stay whole until near the end of theirs.
+   const whose=whim(stem.xz).toVar()
+   const far=reach.x.toVar()
+   const growth=sub(1,select(reach.z.lessThanEqual(0).and(far.greaterThan(60)),gone(whose,far.mul(.5),far,far.mul(.1),range),select(reach.z.greaterThan(0),gone(whose,far.mul(.34),far.mul(.98),far.mul(.12),range),gone(whose,far.mul(.32),far.mul(.97),far.mul(.16),range)))).toVar()
+   If(k.lessThan(4),()=>{
+    growth.mulAssign(gone(whose,reach.y.mul(.3),reach.y.mul(.86),reach.y.mul(.18),length(away)))
+   })
+   If(reach.z.greaterThan(0),()=>{
+    growth.mulAssign(gone(whose,reach.z.mul(.32),reach.z.mul(.97),reach.z.mul(.16),range))
+   })
+   If(spray.z.greaterThan(31.5).and(spray.z.lessThan(63.5)),()=>{
+    growth.mulAssign(gone(whose,11,31,5,range))
+   })
+   // Young trees have a model of their own from here in.
+   keep.assign(select(k.equal(14).or(k.equal(15)),ramp(copse.sub(4),copse,length(away)),1))
+   seed.assign(fract(dot(stem.xz,vec2(.5271,.3263))))
+   If(keep.lessThanEqual(0),()=>{
+    growth.assign(0)
+   })
+   const across=vec2(side.y,side.x.negate()).toVar()
+   const card=vec3(position.x,position.y,position.z).toVar()
+   const axis=panel.xy.toVar()
+   const shift=property('vec2')
+   const foot=panel.z.toVar()
+   const lean=panel.w.toVar()
+   // Heath and juniper grow as cushions: petals leaning out around a middle.
+   const cushion=k.greaterThan(20.5).and(k.lessThan(24.5)).or(k.equal(10)).toVar()
+   If(cushion,()=>{
+    const a=petal.mul(1.2566).toVar()
+    const mid=step(4.5,petal).toVar()
+    const u=coords.x.sub(.5).toVar()
+    const away_=vec2(cosNode(a),sinNode(a)).mul(sub(1,mid)).toVar()
+    axis.assign(vec2(sinNode(a).negate(),cosNode(a)))
+    card.assign(vec3(axis.x.mul(u).mul(.74),position.y.mul(mix(.66,1,mid)),axis.y.mul(u).mul(.74)))
+    shift.assign(away_.mul(sub(.22,mul(.14,position.y))))
+   }).Else(()=>{
+    If(petal.greaterThan(sides.sub(.5)),()=>{
+     growth.assign(0)
+    })
+    // A young tree has one stem, and the pictures of it cross there.
+    If(k.equal(14).or(k.equal(15)),()=>{
+     card.xz.assign(axis.mul(coords.x.sub(.5)).mul(1.12))
+     foot.assign(0)
+     lean.assign(0)
+    })
+    // From above, three equally spaced feet make a dark triangle.
+    // Draw the fronds in at the root and let each open to its own height.
+    if(count===3&&!from){
+     const near=ramp(2,7,range).oneMinus().mul(k.lessThan(12).or(k.equal(31)).select(1,0))
+     const spread=own.add(petal.mul(.382)).fract()
+     foot.mulAssign(near.oneMinus())
+     lean.mulAssign(mix(1,spread.mul(1.74).sub(.65),near))
+     card.y.mulAssign(mix(1,spread.mul(.38).add(.79),near))
+     card.xz.mulAssign(mix(mix(.73,.24,near),1.14,position.y))
+    }else card.xz.mulAssign(mix(.73,1.14,position.y))
+    let bow=foot.add(lean.mul(position.y))
+    if(!from){
+     // Look down the crease of a folded blade. Close to the eye leave
+     // lanes between stems, without pulling their feet out of the mud.
+     const reeds=k.greaterThanEqual(12).and(k.lessThanEqual(13)).or(k.greaterThanEqual(16).and(k.lessThanEqual(20)))
+     const near=reeds.select(ramp(1.2,5,range).oneMinus(),0)
+     const spine=coords.x.sub(.5).abs().mul(-2).add(1)
+     const spray=own.add(petal.mul(.382)).fract()
+     bow=bow.add(near.mul(spine.sub(.5),mix(.09,.21,position.y)))
+     card.xz.mulAssign(mix(1,spray.mul(.36).add(.28),near))
+     card.y.mulAssign(mix(1,spray.mul(.35).add(.67),near))
+    }
+    shift.assign(vec2(axis.y.negate(),axis.x).mul(bow))
+   })
+   // Separate feet all along the drill. Each rank leans with its
+   // neighbours, but its ears dip a little earlier or later.
+   If(rank,()=>{
+    const scatter=fract(own.mul(7.1).add(driftSeed.mul(5.43)))
+    const a=cut.select(scatter.mul(3.14),petal.sub(1).mul(.68).add(driftSeed.sub(.5).mul(.33)))
+    axis.assign(vec2(cosNode(a),sinNode(a)))
+    const width=cut.select(mix(.32,.64,driftSeed),driftSeed.mul(.16).add(.56))
+    card.xz.assign(axis.mul(coords.x.sub(.5),width))
+    card.y.mulAssign(mix(.9,1.12,driftSeed).mul(cut.select(mix(.74,1.16,own),1)))
+    foot.assign(0);lean.assign(0)
+    shift.assign(vec2(driftSeed.sub(.5).mul(.35),petal.sub(1).mul(.18).add(driftSeed.sub(.5).mul(.07))))
+    If(cut,()=>{
+     shift.addAssign(vec2(scatter,own).sub(.5).mul(.27))
+     shift.addAssign(vec2(axis.y.negate(),axis.x).mul(position.y,h,scatter.sub(.42),1.18))
+    })
+   })
+   const dx=card.x.mul(side).add(card.z.mul(across)).mul(mix(.16,1,growth)).toVar()
+   // Look along a sloping frond from above and it becomes a line. Test
+   // against its plane at eye height so those edges fold away too.
+   const along=axis.x.mul(side).add(axis.y.mul(across)).toVar()
+   const span=length(along).toVar()
+   const rise=eye.y.sub(stem.y).add(.058).add(mul(.045,h)).div(maxNode(.05,mul(1.045,h))).toVar()
+   const facing=absNode(along.x.mul(away.y).sub(along.y.mul(away.x)).sub(foot.add(lean.mul(rise)).mul(span).mul(span))).div(maxNode(.05,length(away).mul(span))).toVar()
+   const fold=mix(1,ramp(.04,.21,facing),ramp(.4,1.2,range).mul(select(cushion.or(cut),0,1))).toVar()
+   dx.assign(dx.add(shift.x.mul(side).add(shift.y.mul(across)).mul(growth)).mul(fold))
+   const phase=stem.xz.mul(.53).toVar()
+   const wave=gust(stem.xz,breeze).mul(.88).add(.12).toVar()
+   const ripple=sinNode(mul(3.21,phase.x).add(phase.y).sub(breeze.mul(3.25))).toVar()
+   // What comes up to the chest is walked through, not over: it leans out of the way.
+   const tall=ramp(.69,1.2,h).toVar()
+   const tip=card.y.mul(growth).mul(ramp(0,.3,fold)).toVar()
+   transformed.xz.addAssign(dx.add(tip.mul(tip).mul(h).mul(mul(.152,heading).mul(wave).add(mul(.027,vec2(heading.y,heading.x.negate())).mul(ripple)))))
+   const push=tip.mul(sub(1,ramp(.15,.97,range))).mul(sub(1,tall)).toVar()
+   If(tall.greaterThan(0),()=>{
+    transformed.xz.addAssign(parted(stem.xz,tip.mul(h),eye,walk).mul(tall))
+   })
+   transformed.xz.addAssign(away.mul(push))
+   If(rank,()=>{
+    transformed.xz.addAssign(heading.mul(tip,h,wave,driftSeed,.09))
+    transformed.y.subAssign(tip.mul(h,wave,wave,.023))
+   })
+   transformed.xz.addAssign(heading.mul(tip,tip,stood,buried,.53))
+   // Looked down on, a plant leans back to show its face.
+   const dive=ramp(.42,.9,eye.y.sub(stem.y).div(maxNode(1,length(stem.xyz.sub(eye))))).mul(ramp(6,14,range)).toVar()
+   transformed.xz.addAssign(away.div(maxNode(.1,length(away))).mul(tip).mul(h).mul(dive).mul(.95))
+   transformed.y.addAssign(tip.mul(h).mul(sub(1,mul(.45,dive))).sub(.058).sub(mul(.267,push)).sub(mul(.045,h).mul(sub(1,card.y))))
+   If(laid.greaterThan(0),()=>{
+    If(trampled.greaterThan(.01),()=>{lay.assign(heading)})
+    transformed.xz.addAssign(lay.div(maxNode(1,length(lay))).mul(tip).mul(tip).mul(stood).mul(laid).mul(.55))
+   })
+   If(h.lessThanEqual(0).or(growth.lessThanEqual(0)),()=>{
+    transformed.assign(stem.xyz.sub(vec3(0,.3,0)))
+   })
+   return local(transformed)
+  })
+ })()
+ const row=texture(stalks()),plants=texture(map)
+ const scan=Fn(()=>{
+  const dx=tile.dFdx().toVar(),dy=tile.dFdy().toVar(),texel=vec4(0).toVar()
+  If(grain.greaterThan(.5),()=>{texel.assign(row.sample(tile).grad(dx,dy))})
+  .Else(()=>{texel.assign(plants.sample(tile).grad(dx,dy))})
+  return texel
+ })().toVar()
+ const colour=()=>{
+  const straw=ramp(.78,1.02,scan.r.div(scan.g.max(.001)))
+  return hashed?scan.rgb.mul(tint,mix(vec3(1),vec3(.83,.79,1.08),straw)):scan.rgb.mul(tint)
  }
+ const cut=()=>Fn(builder=>{
+  stipple(seed).greaterThanEqual(keep).discard()
+  if(!builder.material.colorWrite)return scan.a
+  const d2=positionView.dot(positionView)
+  stipple(seed.add(.61)).lessThan(ramp(.2,.64,d2).oneMinus()).discard()
+  const size=grain.greaterThan(.5).select(vec2(384,512),vec2(2048,4096))
+  const fx=tile.dFdx().mul(size),fy=tile.dFdy().mul(size)
+  const x=fx.dot(fx),y=fy.dot(fy),footprint=x.min(y).max(x.max(y).div(64))
+  const a=scan.a.mul(footprint.max(1).log2().mul(.12).add(1))
+  if(!hashed)return a.mul(ramp(12,43,d2.sqrt()).mul(.81).add(1))
+  const chance=screenCoordinate.dot(vec2(.06711056,.00583715)).fract().mul(52.9829189).fract()
+  const mip=ramp(.4,1.9,x.max(y).max(1).log2().mul(.5))
+  return mix(a,scan.a.mul(1.35).add(.33).sub(chance.mul(.95)),mip)
+ })()
+ base.kw={key:hashed?'meadow':'herbs',order:from?6:end>60?4:3,place,colour,cut,bump:({normal})=>normal.mul(faceDirection)}
  snowOn(base,true)
- return {base,depth}
+ return base
 }
 
-function tuftGeometry(stems,sprays,tile,lo,hi,sides,cards){
- const geo=new T.InstancedBufferGeometry()
+function tuftShape(sides,cards,fold=false){
+ const geo=new T.BufferGeometry()
+ const edges=fold?[-1,0,1]:[-1,1],stride=edges.length
  const pos=[],norm=[],color=[],uv=[],panel=[],petal=[],indices=[]
  for(let i=0;i<cards;i++){
-  const turn=sides===2?i*1.72:i*2.0944,k=i*4,c=cos(turn),s=sin(turn)
-  for(const y of [0,1])for(const d of [-1,1]){
+  const turn=sides===2?i*1.72:i*2.0944,k=i*stride*2,c=cos(turn),s=sin(turn)
+  for(const y of [0,1])for(const d of edges){
    const w=.5*d
    pos.push(w*c,y,w*s)
    norm.push(w*c,.91,w*s)
@@ -181,10 +259,16 @@ function tuftGeometry(stems,sprays,tile,lo,hi,sides,cards){
    color.push(y?1.12:.074,y?1.03:.092,y?1.09:.078)
    panel.push(c,s,sides===2?0:.06,sides===2?.17:.28);petal.push(i)
   }
-  indices.push(k,k+2,k+1,k+2,k+3,k+1)
+  for(let a=k;a<k+stride-1;a++)indices.push(a,a+stride,a+1,a+stride,a+stride+1,a+1)
  }
  for(const [k,a] of [['position',pos],['normal',norm],['color',color],['uv',uv],['panel',panel],['petal',petal]])geo.setAttribute(k,new T.Float32BufferAttribute(a,{uv:2,panel:4,petal:1}[k]||3))
  geo.setIndex(indices)
+ return geo
+}
+function tuftGeometry(stems,sprays,tile,lo,hi,shape){
+ const geo=new T.InstancedBufferGeometry()
+ geo.index=shape.index
+ Object.assign(geo.attributes,shape.attributes)
  geo.setAttribute('stem',new T.InstancedBufferAttribute(new Float32Array(stems),4))
  geo.setAttribute('spray',new T.InstancedBufferAttribute(new Float32Array(sprays),4))
  geo.instanceCount=stems.length/4
@@ -192,7 +276,7 @@ function tuftGeometry(stems,sprays,tile,lo,hi,sides,cards){
  return geo
 }
 
-export function understory(chart,quality,clock,copse=0){
+export function understory(chart,quality,clock,copse,patches){
  // Generate the same native cover before and after a tile is unloaded.
  // Excavation and foundations mask it separately in clearPlants().
  const native=chart.source||chart,country=native.country
@@ -201,14 +285,23 @@ export function understory(chart,quality,clock,copse=0){
  const count=low?17:high?28:24
  const map=plate('herbs')
  const sides=country&&!low?3:2
- const {base,depth}=fieldMaterial(map,clock,reach,sides,0,!low,copse)
+ const base=fieldMaterial(patches,map,clock,reach,sides,0,!low,copse)
  // Nothing but moss takes root in the face of a cliff.
  const wall=(x,z,y)=>abs(native.height(x+.6,z)-y)>.72||abs(native.height(x,z+.6)-y)>.72
  const band=high?171:low?96:135
- const shrubs=fieldMaterial(map,clock,band,sides,0,!low,copse)
+ const shrubs=fieldMaterial(patches,map,clock,band,sides,0,!low,copse)
  // Between the two: fewer and broader tufts of just the same plants, so that a
  // hillside is as green across the bay as it is underfoot.
- const wide=30,out=high?118:low?52:88,rare=low?20:high?31:27,far=fieldMaterial(map,clock,out,2,reach,!low)
+ const wide=30,out=high?118:low?52:88,rare=low?20:high?31:27,far=fieldMaterial(patches,map,clock,out,2,reach,!low)
+ const small=tuftShape(2,2),tuft=sides===2?small:tuftShape(sides,sides),bush=tuftShape(sides,6)
+ const reed=tuftShape(sides,sides,true),bank=tuftShape(sides,6,true)
+ patches.warm(small,far)
+ for(const material of [base,shrubs]){
+  patches.warm(tuft,material)
+  patches.warm(bush,material)
+  patches.warm(reed,material)
+  patches.warm(bank,material)
+ }
  function* meadow(tile){
   const stems=[],sprays=[],rnd=streetRandom(seedAt(tile.i,tile.j+91)),step=wide/rare
   if(!country||rows(tile.x,tile.z))return
@@ -222,8 +315,8 @@ export function understory(chart,quality,clock,copse=0){
    stems.push(x,y,z,plant.high*1.12);sprays.push(plant.wide*1.62*cos(a),plant.wide*1.62*sin(a),plant.kind+(plant.fire?64:0),plant.light);lo=min(lo,y);hi=max(hi,y+plant.high)
   }
   if(!stems.length)return
-  const geo=tuftGeometry(stems,sprays,tile,lo,hi,2,2);tile.heights=Float32Array.from({length:geo.instanceCount},(_,i)=>stems[4*i+3])
-  const m=new T.Mesh(geo,far.base);m.name='Meadow across the way';m.receiveShadow=!low;m.customDepthMaterial=far.depth;return m
+  const geo=tuftGeometry(stems,sprays,tile,lo,hi,small);tile.heights=Float32Array.from({length:geo.instanceCount},(_,i)=>stems[4*i+3])
+  const m=new T.Mesh(geo,far);m.name='Meadow across the way';m.receiveShadow=!low;return m
  }
  function* thickets(tile){
   const stems=[],sprays=[]
@@ -270,25 +363,29 @@ export function understory(chart,quality,clock,copse=0){
    lo=min(lo,y);hi=max(hi,y+h)
   }
   if(!stems.length)return
-  return patch(tile,stems,sprays,lo,hi,shrubs.base,shrubs.depth)
+  return patch(tile,stems,sprays,lo,hi,shrubs)
  }
- function patch(tile,stems,sprays,lo,hi,material,shadow){
+ function patch(tile,stems,sprays,lo,hi,material){
   // Only a tile with heath on it pays for the extra petals.
-  let heath=false
-  for(let i=2;i<sprays.length&&!heath;i+=4){const k=sprays[i];heath=k>20&&k<25||k===10}
-  const geo=tuftGeometry(stems,sprays,tile,lo,hi,sides,heath?6:sides)
+  let heath=false,wet=false
+  for(let i=2;i<sprays.length&&!(heath&&wet);i+=4){
+   const k=sprays[i]%32
+   heath||=k>20&&k<25||k===10
+   wet||=k>=12&&k<=13||k>=16&&k<=20
+  }
+  const shape=wet?heath?bank:reed:heath?bush:tuft
+  const geo=tuftGeometry(stems,sprays,tile,lo,hi,shape)
   tile.heights=Float32Array.from({length:geo.instanceCount},(_,i)=>stems[4*i+3])
   const m=new T.Mesh(geo,material)
   m.name='Bracken, meadow and marsh'
   m.receiveShadow=!low
-  m.customDepthMaterial=shadow
   return m
  }
  // Nothing loose stays on a rock face.
  const sheer=(x,y,z)=>abs(native.height(x+.45,z)-y)+abs(native.height(x,z+.45)-y)>.5
  const rows=(x,z)=>country&&country.mix(x,z)[5]>.5
  function* seed(tile){
-  const stems=[],sprays=[],stones=[],leaves=[],pads=[]
+  const stems=[],sprays=[],stones=[],leaves=[],pads=[],wash=[],shingle=[]
   const rnd=streetRandom(seedAt(tile.i,tile.j))
   let lo=Infinity,hi=-Infinity
   const step=span/count
@@ -301,23 +398,37 @@ export function understory(chart,quality,clock,copse=0){
    const i=o*STRIDE%(count*count)
    let x=tile.i*span+(i%count+rnd())*step
    let z=tile.j*span+(floor(i/count)+rnd())*step
-   if(rows(tile.x,tile.z)){
+   const farm=rows(tile.x,tile.z)?lotAt(x,z):null
+   if(farm){
     // Drilled in rows, as the shader ploughs them.
-    const l=lotAt(x,z)
-    if(l.crop<2){const v=l.across?x:z,r=(Math.round(v*8.2/6.28318-.25)+.25)*6.28318/8.2+(v-Math.round(v))*.12;if(l.across)x=r;else z=r}
+    if(farm.crop<2&&country.nearWater(x,z)>2.6){
+     x+=(tile.i*span+(i%count+.5)*step-x)*.68
+     z+=(tile.j*span+(floor(i/count)+.5)*step-z)*.68
+    }
    }
    if(native.fast(x,z)<-4||reserved(native,x,z,0,true))continue
    const y=native.height(x,z)
    if(country){
     if(y<-1.4)continue
     const a=rnd()*6.28318,pick=rnd(),scale=rnd(),roll=rnd(),m=country.mix(x,z),pool=country.still(x,z),dry=y-(pool??0)
-    const stony=m[0]*.08+m[8]*.16+m[9]*.05+m[2]*.03+m[7]*.05+(dry<.5&&dry>-.4?.34*(1-m[1]-m[3]-m[4]-m[9]*.8):0)
-    if(scale<stony&&(pool===null||dry>-.25)&&!sheer(x,y,z))stones.push(x,y,z,a,.028+.28*pick**3)
-    const grown=undergrowth(country,x,z,y,false,pick,rnd(),roll)
+    const grown=undergrowth(country,x,z,y,false,pick,rnd(),roll),shield=plant.shield
+    const strand=!shield&&pool===null&&dry<.62&&dry>-.38
+    const ridge=strand?field(x*.22,z*.22):0
+    const stony=m[0]*.08+m[8]*.16+m[9]*.05+m[2]*.03+m[7]*.05+
+     (strand?(.13+.82*ridge)*(1-.77*m[1]-.67*m[3]-.84*m[4]-.43*m[9]):
+      pool!==null&&dry<.5&&dry>-.25?.34*(1-m[1]-m[3]-m[4]-m[9]*.8):0)
+    if(pool!==null&&dry>-.64&&dry<0&&country.waterAt(x,z)?.half){
+     // Glacial rubble across the bed. A few stones reach through the
+     // surface, most are visible only through the moving water.
+     const s=.057+.219*pick**2+(scale>.93?.19:0)
+     shingle.push(x,y,z,a,s,pool)
+    }else if(!shield&&scale<stony&&(pool===null||dry>-.25)&&!sheer(x,y,z))stones.push(x,y,z,a,.028+(.28+.29*ridge)*pick**3)
+    if(dry<-.045&&dry>-.79&&scale<.42)wash.push(x,pool??0,z,a)
     if(plant.pad)pads.push(x,pool??0,z,a,plant.pad)
-    if(dry>.1&&pick>leafCut&&m[0]+m[2]+m[7]*.5>roll&&!sheer(x,y,z))leaves.push(x,y,z,a)
+    if(!shield&&dry>.1&&pick>leafCut&&m[0]+m[2]+m[7]*.5>roll&&!sheer(x,y,z))leaves.push(x,y,z,a)
     if(!grown||wall(x,z,y))continue
-    stems.push(x,y,z,plant.high);sprays.push(plant.wide*cos(a),plant.wide*sin(a),plant.kind+(plant.fire?64:0),plant.light)
+    const angle=plant.kind===26&&farm?(farm.across?Math.PI/2:0)+.14*sin(a):a
+    stems.push(x,y,z,plant.high);sprays.push(plant.wide*cos(angle),plant.wide*sin(angle),plant.kind+(plant.fire?64:0),plant.light)
     lo=min(lo,y);hi=max(hi,y+plant.high)
     continue
    }
@@ -365,11 +476,13 @@ export function understory(chart,quality,clock,copse=0){
    stems.push(x,y,z,h);sprays.push(w*cos(a),w*sin(a),k,light)
    lo=min(lo,y);hi=max(hi,y+h)
   }
+  tile.shingle=shingle
   tile.stones=stones
   tile.leaves=leaves
   tile.pads=pads
+  tile.wash=wash
   if(!stems.length)return
-  return patch(tile,stems,sprays,lo,hi,base,depth)
+  return patch(tile,stems,sprays,lo,hi,base)
  }
  return {span,reach,seed,thickets,band,meadow,wide,out}
 }
@@ -378,40 +491,95 @@ export function understory(chart,quality,clock,copse=0){
 // strata continue across the waterline into the banks and offshore skerries.
 // Water lilies: five or six round leaves with a notch, floating flat, and on
 // some of them a white flower.
-function lilies(){
- const g=new T.BufferGeometry(),position=[],color=[],index=[]
- const rnd=streetRandom(90210)
+function veins(){
+ const rnd=streetRandom(915)
+ return paint(128,128,c=>{
+  c.fillStyle='#fff';c.fillRect(0,0,128,128)
+  for(let i=0;i<13;i++){
+   const a=i*tau/13,x=cos(a),z=sin(a)
+   stroke(c,'#54644958',1.25,64,64,64+x*55,64+z*55)
+   for(let k=0;k<7;k++){
+    const r=6+k*6+rnd()*3,d=(k%2?1:-1)*r*.23
+    stroke(c,'#39492a38',.85,64+x*r,64+z*r,64+x*(r+10)-z*d,64+z*(r+10)+x*d)
+   }
+  }
+  c.fillStyle='#5c553737'
+  for(let i=0;i<170;i++)c.fillRect(rnd()*128,rnd()*128,1+rnd()*2,1.5)
+ })
+}
+function lilies(bloom){
+ const g=new T.BufferGeometry(),position=[],color=[],coords=[],index=[]
+ const rnd=streetRandom(bloom?90210:451)
  for(let k=0;k<6;k++){
-  const a=k*2.399+rnd(),r=k?.2+.13*k:.02,x=cos(a)*r,z=sin(a)*r,s=.13+.09*rnd(),turn=rnd()*6.28,at=position.length/3,red=rnd()<.24
-  const c=red?[.2,.085,.05]:[.075+.05*rnd(),.17+.05*rnd(),.045]
-  position.push(x,.012+.004*k,z);color.push(c[0]*1.35,c[1]*1.25,c[2]*1.1)
-  for(let j=0;j<=11;j++){
-   const b=turn+.2+j/11*5.88
-   position.push(x+cos(b)*s,.012+.004*k+(j%4===1?.012:.002),z+sin(b)*s)
-   color.push(c[0],c[1],c[2])
+  const a=k*2.399+rnd(),r=k?.2+.13*k:.02,x=cos(a)*r,z=sin(a)*r,s=.106+.08*rnd(),turn=rnd()*6.28,at=position.length/3,red=rnd()<.18
+  const c=red?[.124,.078,.049]:[.061+.04*rnd(),.131+.039*rnd(),.057]
+  position.push(x,.009+.001*k,z);coords.push(.5,.5);color.push(c[0]*.73,c[1]*.72,c[2]*.76)
+  for(let j=0;j<=17;j++){
+   const b=turn+.12+j/17*6.04,u=cos(b),v=sin(b),light=1+.17*cos(3*b)+.07*sin(8*b)
+   const width=s*(1-.07*cos(b-turn)+.027*sin(b*5))
+   position.push(x+u*width,.016+.001*k+.006*sin(3*b),z+v*width)
+   coords.push(.5+u*.47,.5+v*.47)
+   color.push(c[0]*light,c[1]*light,c[2]*light)
    if(j)index.push(at,at+j+1,at+j)
   }
  }
- for(let ring=0;ring<2;ring++)for(let k=0;k<8;k++){
+ if(bloom)for(let ring=0;ring<2;ring++)for(let k=0;k<8;k++){
   const a=(k+ring*.5)*.7854,at=position.length/3,l=.075-.02*ring,h=.05+.035*ring
   for(const [d,w,y] of [[.008,0,.03],[l*.6,.021,.03+h*.55],[l*.6,-.021,.03+h*.55],[l,0,.03+h]]){
-   position.push(.03+cos(a)*d-sin(a)*w,y,-.02+sin(a)*d+cos(a)*w);color.push(.86,.84-.03*ring,.78-.12*ring)
+   coords.push(.025,.025)
+   position.push(.03+cos(a)*d-sin(a)*w,y,-.02+sin(a)*d+cos(a)*w);color.push(.86,.84-.06*ring,d<.01?.08:.78-.12*ring)
   }
   index.push(at,at+1,at+2,at+1,at+3,at+2)
  }
  g.setAttribute('position',new T.Float32BufferAttribute(position,3))
  g.setAttribute('color',new T.Float32BufferAttribute(color,3))
+ g.setAttribute('uv',new T.Float32BufferAttribute(coords,2))
  g.setIndex(index);g.computeVertexNormals()
  return g
 }
-export function chips(root,chart,quality,stone,clock){
- const {group,begin,end}=pool(root,quality)
+
+// Only the big lake has swell. Read the same moving wave field as
+// the water under each pad, including the previous pose for motion.
+function padSurface(water,clock,quality){
+ const mat=new T.MeshLambertMaterial({map:veins(),vertexColors:true,side:T.DoubleSide})
+ const long=swell(water),short=windWaves(water),pair=frames(clock.time)
+ const {train,coast,detailWindow,calm}=inputs(water,'train coast detailWindow calm')
+ mat.kw={key:'water lilies',place:({matrix,position})=>Fn(()=>{
+  const at=matrix.mul(vec4(position,1)),p=at.xz.sub(cameraPosition.xz),r=p.length()
+  const uv=p.mul(detailWindow.z).add(detailWindow.xy)
+  const shore=coast.sample(uv).level(0).g.mul(255).sub(84).mul(detailWindow.w)
+  const scale=matrix.element(1).y.max(.001)
+  const river=ramp(.48,.81,calm)
+  return moving(clock.time,time=>{
+   const y=float(0).toVar()
+   If(matrix.element(3).y.lessThan(.01),()=>{
+    const w=long(train,p,r,shore,pair.x.sub(time).clamp(0,.1),at.z)
+    if(quality!=='low')short.displace(p,r,w,river)
+    y.assign(w.h.mul(river.oneMinus()).div(scale))
+   })
+   return position.add(vec3(0,y,0))
+  })
+ })()}
+ return mat
+}
+
+export function chips(stage,chart,quality,stone,clock,water){
+ const {group,begin,end}=stage.pool()
  const tuft=lowGrowth(group,clock,quality,chart)
  const ashore=wrack(group,chart)
+ const riffles=water?.riffles?.value
  const gravel=group('Shale and shingle',weathered(711,false,1),stone,870)
  const litterMat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
  const fallen=group('Fallen leaves',litter(),litterMat,1300)
- const floating=chart.country||chart.source?.country?group('Water lilies',lilies(),new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),1400):null
+ const surface=chart.country||chart.source?.country?padSurface(water,clock,quality):null
+ const floating=surface&&[false,true].map(bloom=>group('Water lilies',lilies(bloom),surface,bloom?360:1040))
+ // The same curled leaf rides the wave field of the lily pads.
+ const maple=litter()
+ const coords=maple.attributes.position
+ const uv=[]
+ for(let i=0;i<coords.count;i++)uv.push(.5+.69*coords.getX(i),.5+.69*coords.getZ(i))
+ maple.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ const afloat=surface&&group('Floating leaves',maple,surface,480)
  const temp=new T.Object3D()
  const near=quality==='high'?15:quality==='low'?9:12,lawn=clock.grassRange.value.z
  let px=Infinity,pz=Infinity,rev=-1
@@ -419,14 +587,35 @@ export function chips(root,chart,quality,stone,clock){
   if((px-x)**2+(pz-z)**2<1.44&&rev===floor.revision+revision+weathering.revision)return
   px=x;pz=z;rev=floor.revision+revision+weathering.revision
   begin()
+  let far=0
+  if(riffles)for(const q of riffles)q.w=0
   for(const t of floor.cache.values()){
-   if(!t.stones||abs(t.x-x)>22+t.span*.5||abs(t.z-z)>22+t.span*.5)continue
+   const limit=t.pads?.length?27:22
+   if(!t.stones||abs(t.x-x)>limit+t.span*.5||abs(t.z-z)>limit+t.span*.5)continue
+   for(let i=0;i<t.shingle.length;i+=6){
+    const X=t.shingle[i],Y=t.shingle[i+1],Z=t.shingle[i+2],a=t.shingle[i+3],s=t.shingle[i+4],level=t.shingle[i+5]
+    const d=(X-x)**2+(Z-z)**2
+    if(d>near*near||excluded({x:X,z:Z}))continue
+    const h=s*(.41+.38*abs(cos(2*a))),y=Y+.21*h-s*smoothstep(d,(near*.74)**2,near*near)
+    temp.position.set(X,y,Z)
+    temp.rotation.set(.16*sin(a),a,.32*cos(a))
+    temp.scale.set(s,h,s*.81)
+    temp.updateMatrix()
+    gravel(temp.matrix,.43+.2*sin(a*3))
+    // Only stones within a hand of the surface split the current.
+    if(!riffles||y+h<level-.076||d>112||riffles[far].w&&d>=riffles[far].z)continue
+    riffles[far].set(X,Z,d,s)
+    for(let j=0;j<riffles.length;j++){
+     if(!riffles[j].w){far=j;break}
+     if(riffles[j].z>riffles[far].z)far=j
+    }
+   }
    for(let i=0;i<t.stones.length;i+=5){
     const X=t.stones[i],y=t.stones[i+1],Z=t.stones[i+2],a=t.stones[i+3],s=t.stones[i+4]
     const d=(X-x)**2+(Z-z)**2
     // The bigger a stone, the further off it is seen.
     const last=near*(.42+.58*max(a*7.1%1,min(1,s*3.6)))
-    if(d>near*near&&a<6.12||excluded({x:X,z:Z})||chart.map?.has(square(X,Z))&&abs(chart.height(X,Z)-y)>.045)continue
+    if(d>near*near&&a<driftAngle||excluded({x:X,z:Z})||chart.map?.has(square(X,Z))&&abs(chart.height(X,Z)-y)>.045)continue
     ashore(t,i,X,y,Z,a,d,excluded)
     if(d>last*last)continue
     const f=1-smoothstep(d,(last*.74)**2,last*last)
@@ -436,12 +625,21 @@ export function chips(root,chart,quality,stone,clock){
     temp.updateMatrix()
     gravel(temp.matrix,.82+.51*sin(a*3))
    }
-   if(floating)for(let i=0;i<(t.pads?.length??0);i+=5){
+   if(floating&&weathering.bare<.5&&weathering.snow<.1)for(let i=0;i<(t.pads?.length??0);i+=5){
     const X=t.pads[i],Z=t.pads[i+2],a=t.pads[i+3],d=(X-x)**2+(Z-z)**2
     if(d>27*27||excluded({x:X,z:Z}))continue
     temp.position.set(X,t.pads[i+1]+.004,Z);temp.rotation.set(0,a,0)
     temp.scale.setScalar(t.pads[i+4]*(1-smoothstep(d,20*20,27*27)));temp.updateMatrix()
-    floating(temp.matrix,1,1,1)
+    const light=.86+.18*cos(a*3)
+    floating[a>5?1:0](temp.matrix,light)
+   }
+   if(afloat&&weathering.leaves>.07)for(let i=0;i<(t.wash?.length??0);i+=4){
+    const X=t.wash[i],Z=t.wash[i+2],a=t.wash[i+3],d=(X-x)**2+(Z-z)**2
+    if(d>144||excluded({x:X,z:Z}))continue
+    const s=(.058+.07*abs(cos(a)))*smoothstep(weathering.leaves,.07,.64)*(1-smoothstep(d,81,144))
+    temp.position.set(X,t.wash[i+1]+.007,Z);temp.rotation.set(0,a,0)
+    temp.scale.set(s,s,s*1.15);temp.updateMatrix()
+    afloat(temp.matrix,...mapleLitter(weathering,.5+.5*sin(a*6),.55+.22*cos(3*a)))
    }
    const near2=max(8,lawn)+t.span*.5
    if(abs(t.x-x)>near2||abs(t.z-z)>near2)continue
@@ -450,11 +648,11 @@ export function chips(root,chart,quality,stone,clock){
     const d=(X-x)**2+(Z-z)**2
     if(d>64||excluded({x:X,z:Z})||chart.map?.has(square(X,Z))&&abs(chart.height(X,Z)-y)>.036)continue
     const s=(.061+.086*abs(cos(angle)))*(1-smoothstep(d,(3+3.4*(angle*5.3%1))**2,(5+3*(angle*5.3%1))**2))
-    temp.position.set(X,y+.008,Z)
+    temp.position.set(X,y+.008+.014*weathering.leaves,Z)
     temp.rotation.set(sin(angle*3)*.092,angle,cos(angle*3)*.081)
-    temp.scale.set(s,s,s*1.32)
+    temp.scale.set(s,s,s*1.32).multiplyScalar(1+.09*weathering.leaves)
     temp.updateMatrix()
-    const light=.24+.17*sin(angle*2)
+    const light=.24+.17*sin(angle*2)+.21*weathering.leaves
     if(weathering.snow<.45)fallen(temp.matrix,...mapleLitter(weathering,.5+.5*sin(angle*5),light))
    }
    if(!t.mesh)continue

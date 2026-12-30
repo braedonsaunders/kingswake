@@ -4,9 +4,9 @@ import {mkdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {steady,pulse} from './harness.mjs'
 import {fakePad,thumbs} from './gamepad.mjs'
-const out=process.env.OUT||'output/pad',url=process.env.URL||'http://127.0.0.1:4181/',part=process.env.PART||'all'
+const out=process.env.OUT||'output/pad',url=process.env.URL||'http://127.0.0.1:4181/'
 mkdirSync(out,{recursive:true})
-const browser=await chromium.launch({channel:'chrome',headless:true,args:['--ignore-gpu-blocklist',...steady]})
+const browser=await chromium.launch({channel:'chrome',headless:true,args:steady})
 const page=await browser.newPage({viewport:{width:1440,height:860}}),errors=[]
 page.setDefaultTimeout(60000)
 page.on('pageerror',e=>{if(/WebSocket closed/.test(e.message))return;console.log(e.stack.slice(0,900));errors.push(e.message)})
@@ -37,6 +37,16 @@ try{
  const creator=async()=>{await wait(1200);if(await page.locator('.mr-foot .action').isVisible().catch(()=>false)){await snap('character');await reach('Start');await press('A');await wait(1500)}}
  await creator();if(await page.locator('#opening').count()){await press('X');await creator();if(await page.locator('#opening').count())await press('X');await until(s=>s.mode==='play')}
  await wait(1500);await snap('ashore')
+ // Buy the boat with the controller before walking away from Osric.
+ await until(s=>/Talk to Osric/.test(s.prompt))
+ await press('X')
+ for(const re of [/a button for it/,/do with a boat/,/will light it/,/Goodbye, Osric/]){
+  const reply=page.locator('.replies button').filter({hasText:re})
+  await reply.waitFor()
+  await reach(await reply.evaluate(b=>b.dataset.do||b.textContent.trim().slice(0,40)))
+  await press('A')
+ }
+ await until(s=>s.mode==='play'&&s.player.first.s===1)
  const first=(await state()).travel
  await push('L',0,-1,1500)
  const after=(await state()).travel;console.log('walked',Math.hypot(after.x-first.x,after.z-first.z).toFixed(1));assert.ok(Math.hypot(after.x-first.x,after.z-first.z)>3)
@@ -57,7 +67,11 @@ try{
  await press('RB');await wait(400);await press('View');await wait(300);await snap('survey-panel');await press('View');await press('B');await until(s=>s.mode==='play')
  await lean('Ship');await until(s=>s.mode==='nav',60000);await wait(2500);await snap('yard');console.log('yard at',await at())
  await push('R',1,0,700);await press('RB');await wait(500);await snap('yard-2')
- await reach('depart');await press('A');await until(s=>s.nav?.page==='helm',30000);await wait(1500);await snap('helm')
+ await reach('depart');await press('A');await until(s=>s.travel?.aboard)
+ await stick('L',0,-1)
+ try{await until(s=>/Cast off/.test(s.prompt),5000)}finally{await stick('L',0,0)}
+ await press('X');await until(s=>s.nav?.page==='helm'&&!s.player.ship.pilotage,40000)
+ await wait(1500);await snap('helm')
  const was=(await state()).nav.ship
  await press('Up');await press('Up');await push('L',.8,0,3000);const now=(await state()).nav.ship
  console.log('sail',was.sail,now.sail,'yaw',was.yaw.toFixed(2),now.yaw.toFixed(2),'speed',now.speed.toFixed(1));assert.ok(now.sail>was.sail)

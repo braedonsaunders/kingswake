@@ -1,3 +1,4 @@
+import {attribute,uniform,smoothstep} from 'three/tsl'
 import * as T from 'three'
 import {iceHeight} from '../shared/ice.js'
 
@@ -7,32 +8,26 @@ const capacity=384,life=10
 export function snowTracks(scene,rubber=false){
  const plane=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2)
  const ink=new T.MeshBasicMaterial({color:rubber?0x190f0a:0x405064,transparent:true,depthWrite:false})
- const clock={value:0}
- ink.onBeforeCompile=s=>{
-  s.uniforms.clock=clock
-  s.vertexShader='varying vec2 footprint; varying vec3 mark;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n footprint=2.*uv-1.;mark=instanceColor;')
-  s.fragmentShader='varying vec2 footprint; varying vec3 mark; uniform float clock;\n'+s.fragmentShader.replace('#include <color_fragment>',`
-   float fade=1.-smoothstep(3.,10.,clock-mark.x);
-   vec2 p=footprint;
-   float rim=abs(p.x);
-   if(mark.y>.5){
-    rim=length(p);
-    fade*=1.-.7*smoothstep(.25,.84,p.y)*(1.-smoothstep(.22,.6,abs(p.x)));
-   }
-   diffuseColor.a*=mark.z*fade*(1.-smoothstep(.55,1.,rim));`)
- }
- const mesh=new T.InstancedMesh(plane,ink,capacity),stamp=new T.Object3D(),mark=new T.Color()
+ const clock=uniform(0),marks=new T.InstancedBufferAttribute(new Float32Array(capacity*3),3).setUsage(T.DynamicDrawUsage)
+ plane.setAttribute('mark',marks)
+ ink.kw={key:'footprint',cut:({uv})=>{
+  const p=uv.mul(2).sub(1),mark=attribute('mark','vec3'),hoof=mark.y.greaterThan(.5)
+  const fade=smoothstep(3,10,clock.sub(mark.x)).oneMinus()
+  const arch=smoothstep(.25,.84,p.y).mul(.7,smoothstep(.22,.6,p.x.abs()).oneMinus()).oneMinus()
+  const rim=hoof.select(p.length(),p.x.abs())
+  return mark.z.mul(fade,hoof.select(arch,1),smoothstep(.55,1,rim).oneMinus())
+ }}
+ const mesh=new T.InstancedMesh(plane,ink,capacity),stamp=new T.Object3D()
  mesh.name=rubber?'Skid marks':'Tracks in snow'
  mesh.count=0;mesh.frustumCulled=false
  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
- mesh.setColorAt(0,mark);mesh.instanceColor.setUsage(T.DynamicDrawUsage)
  scene.add(mesh)
  let cursor=0,last=-Infinity
  function put(x,z,yaw,w,d,hoof,alpha,t,y=iceHeight+.005,pitch=0){
   stamp.position.set(x,y,z);stamp.rotation.set(pitch,-yaw,0,'YXZ')
   stamp.scale.set(w,1,d);stamp.updateMatrix()
   mesh.setMatrixAt(cursor,stamp.matrix);mesh.instanceMatrix.addUpdateRange(cursor*16,16)
-  mesh.setColorAt(cursor,mark.setRGB(t,hoof,alpha));mesh.instanceColor.addUpdateRange(cursor*3,3)
+  marks.setXYZ(cursor,t,hoof,alpha);marks.addUpdateRange(cursor*3,3)
   mesh.count=Math.min(capacity,mesh.count+1);cursor=(cursor+1)%capacity
   last=t
  }
@@ -74,7 +69,7 @@ export function snowTracks(scene,rubber=false){
   clock.value=t
   mesh.visible=t-last<life
   if(!mesh.visible)mesh.count=cursor=0
-  if(t===last)mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true
+  if(t===last)mesh.instanceMatrix.needsUpdate=marks.needsUpdate=true
  }
  return {pass,skid,finish}
 }

@@ -96,7 +96,7 @@ export function transport(g,{note,send}){
   const tone=material==='water'||material==='ice'?wet:material==='rock'?snowy:dirt
   for(let i=0;i<18*k;i++){
    const r=Math.random()*6.28
-   ;(dust??=rideDust(scenery)).puff(s.x+sin(s.yaw)*1.4,s.y+.45,s.z-cos(s.yaw)*1.4,cos(r)*3*k,sin(r)*3*k,tone,.5,.12+.2*k,2*k)
+   dust.puff(s.x+sin(s.yaw)*1.4,s.y+.45,s.z-cos(s.yaw)*1.4,cos(r)*3*k,sin(r)*3*k,tone,.5,.12+.2*k,2*k)
   }
  }
  let lastForce=0
@@ -139,7 +139,7 @@ export function transport(g,{note,send}){
   if(plane){
    s.hp=v.hp;s.fuel=s.fuel==null?v.fuel:min(v.fuel+.6,max(0,s.fuel-s.power*dt))
    if(abs(s.fuel-v.fuel)>3)s.fuel=v.fuel
-   const air=s.air;flyStep(g.shore,g.w.province,s,c,dt,g.seaWave?(x,z)=>.45*g.seaWave(x,z,g.clock):null)
+   const air=s.air;flyStep(g.shore,g.w.province,s,c,dt,g.seaWave?(x,z)=>g.seaWave(x,z,g.clock):null)
    harm=max(harm,s.harm)
    if(air&&!s.air||s.splash>.1)landed(s)
   }else driveStep(world,s,c,dt)
@@ -191,6 +191,7 @@ export function transport(g,{note,send}){
  function draw(scene,chart,dt,eye){
   const visible=new Set(),riding=g.walker?.ride
   scenery=scene;self.moving=false
+  dust??=rideDust(scene)
   ride=null
   let heard,range=38
   if(!riding||mine&&mine.id!==riding){mine=null}
@@ -211,6 +212,10 @@ export function transport(g,{note,send}){
    }
    if(own)same(m,mine.s,v);else followRide(m,v,chart,dt,g.clock,v.id<0?g.w.time-g.w.stamp:null)
    const a=m.at,see=m.see,player=v.id<0?driver(m,v):own?g.p:driverOf(v,g.players)||undefined
+   if(plane&&!see.air&&!see.onIce&&!own){
+    a.y=g.seaWave?.(a.x,a.z,g.clock)??a.y
+    if(abs(see.v)>.3)g.trails?.pass('plane'+v.id,a.x,a.z,a.yaw,see.v,4.6,2.56)
+   }
    showLoad(m,v)
    m.root.position.set(a.x,a.y+a.lift,a.z);m.root.rotation.set(a.pitch,-a.yaw,a.roll,'YXZ');m.yaw=a.yaw
    const moving=abs(see.v)>.05
@@ -224,7 +229,7 @@ export function transport(g,{note,send}){
    m.air=see.air
    if(see.onIce&&moving&&d<60)(tracks??=snowTracks(scene)).pass(m,see,g.clock)
    else if(!see.onIce||d>=60)m.track=null
-   m.update(player,g.clock,dt,see,own?0:d,g.day,own&&chase.inside)
+   m.update(player,g.clock,dt,see,own?0:d,g.day,own&&chase.inside,v.id<0?null:g.players)
    if(v.id<0)acknowledge(m,see,g,d,dt)
    m.company?.update(g.clock,dt,see,d,g.day)
    m.passengers?.(m.guests||g.players,g.clock,v.id,aboard&&!own&&chase.inside?g.p.id:null)
@@ -248,7 +253,7 @@ export function transport(g,{note,send}){
   }
   g.haulage?.update()
   mail.draw(scene,chart,dt,eye,ride?.see?.kind==='plane');if(mail.moving)self.moving=true
-  tracks?.finish(g.clock);marks?.finish(g.clock);dust?.update(dt,g.day)
+  tracks?.finish(g.clock);marks?.finish(g.clock);dust.update(dt,g.day)
   const source=ride||heard
   sound.update(dt,source?(ride&&mine?mine.s:{...source.see,u:source.see.v,power:source.see.throttle}):null,source,ride?1:.68*(1-range/38)**2)
   for(const [id,m] of drawn)if(!visible.has(id)){unload(m);m.dispose();drawn.delete(id)}
@@ -286,7 +291,7 @@ export function transport(g,{note,send}){
    for(;m[key]>=1;m[key]--){
     const k=.17*see.v,out=side*(spray?2.4:powder?1:.35)*Math.random()
     const tone=spray?wet:powder?snowy:rain?wet:road?dry:dirt
-    ;(dust??=rideDust(scenery)).puff(x,y+.05,z,n*k+c*out,-c*k+n*out,tone,(spray?.72:powder?.55:rain?.16:.28)+.18*slide,spray?.32:horse?.48:.68+.035*speed,spray?2.5:powder?1.15:.65,spray)
+    dust.puff(x,y+.05,z,n*k+c*out,-c*k+n*out,tone,(spray?.72:powder?.55:rain?.16:.28)+.18*slide,spray?.32:horse?.48:.68+.035*speed,spray?2.5:powder?1.15:.65,spray)
    }
   }
  }

@@ -11,7 +11,7 @@ const days=365,cookie='kw_me',tries=10,rest=6e5,most=200,hash=promisify(scrypt)
 // was written down: Red Canoe, red canoe and red-canoe are one.
 const plain=s=>String(s??'').normalize('NFC').trim().toLowerCase().replace(/[\s-]+/g,'-')
 const secret=s=>typeof s==='string'?s.normalize('NFKC'):''
-export function makeAccounts({file,word='',caller=()=>'',open=false,here=()=>[],now=Date.now}){
+export function makeAccounts({file,word='',caller=()=>'',open=false,here=()=>[],position=()=>null,now=Date.now}){
  word=plain(word)
  let book={secret:randomBytes(32).toString('base64url'),people:{}},read=0,busy=0
  const salt=randomBytes(32),wrong=new Map()
@@ -71,7 +71,15 @@ export function makeAccounts({file,word='',caller=()=>'',open=false,here=()=>[],
   return fresh?no(409,'The name '+p.name+' is taken. If it is yours, that is the wrong password.','name'):no(401,'Wrong password.','pass')
  }
  const answer=(res,code,o)=>{res.writeHead(code,{'Content-Type':'application/json'});res.end(JSON.stringify(o))}
- const about=who=>({name:who?.name||'',...(who?{here:here(who.key)}:{word:!!word})})
+ function about(who,locate=false){
+  if(!who)return {name:'',word:!!word}
+  const info={name:who.name,here:here(who.key)}
+  // Only the verified cookie selects the map square. Never send the
+  // saved travel object, which also describes companions and equipment.
+  const point=locate&&position(who.key)
+  if(Number.isFinite(point?.x)&&Number.isFinite(point.z))info.position={x:point.x,z:point.z}
+  return info
+ }
  return {
   knows,
   // True when it has been dealt with here.
@@ -80,7 +88,7 @@ export function makeAccounts({file,word='',caller=()=>'',open=false,here=()=>[],
    if(!/^\/me(\/(new|in|out))?$/.test(at))return false
    res.setHeader('Cache-Control','no-store')
    if(at==='/me'){
-    if(req.method!=='GET')answer(res,405,{});else try{const who=knows(req);if(who)give(req,res,who.key);answer(res,200,about(who))}catch(e){console.error('People not read',e.message);answer(res,500,{})}
+    if(req.method!=='GET')answer(res,405,{});else try{const who=knows(req);if(who)give(req,res,who.key);answer(res,200,about(who,true))}catch(e){console.error('People not read',e.message);answer(res,500,{})}
     return true
    }
    // Only a page of ours can say this: nobody else's may send it unasked.

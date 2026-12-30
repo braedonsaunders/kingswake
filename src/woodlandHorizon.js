@@ -1,210 +1,141 @@
-import {treeDye,treeTone} from './woodlandColour.js'
+import {middleTrees} from './woodlandBoughs.js'
+import {winterDye,distantDye,distantLeaf,treeDye,treeTone,greenForm,fill,sunlight} from './woodlandColour.js'
 import {groveTops} from './groveTops.js'
 import {exposure} from './seasonView.js'
-import * as T from 'three'
+import * as T from 'three/webgpu'
+import {Fn,uniform,uniformArray,varyingProperty,positionGeometry,positionWorld,cameraPosition,vec2,vec3,vec4,int,float,mix,smoothstep,step,texture} from 'three/tsl'
 import {field,groveCell,reserved,seedAt,spacing} from '../shared/grove.js'
-import {shelter,movingAir,stipple} from './woodlandWind.js'
+import {surveyCut,moving,stipple,sway} from './webgpu/land.js'
+import {standAt} from '../shared/forestStand.js'
+import {sunDir,haze,cloudShade,noise} from './webgpu/lightField.js'
 import {streetRandom} from '../shared/streets.js'
 import {crownLean} from './crowns.js'
 
-// Lighting a million distant leaves individually costs more than the
-// water. Light the two sides of each rounded crown at its vertices and
-// retain the self-shadow and transmitted colour in the portrait itself.
-const vertex=/* glsl */`
- #include <common>
- #include <lights_pars_begin>
- #include <fog_pars_vertex>
- #include <logdepthbuf_pars_vertex>
- attribute vec4 stand;
- uniform vec4 frost;
- attribute vec4 portrait;
- varying vec2 leafUV;
- #ifdef GROVE
- varying vec4 overhead;
- varying vec2 lightAxis;
- #endif
- varying vec3 pigment;
- varying float coverage;
- varying float seed;
- uniform vec3 limits,aloft;
- const float leans[16]=float[16](${crownLean.map(v=>v.toFixed(2)).join()});
- ${treeDye}
- #ifdef GROVE
- // The eight mixed stands in tools/forest/bake, from white pine to oak.
- const vec3 standDye[8]=vec3[8](
-  vec3(.99,.90,1.42),vec3(1.10,.96,1.30),vec3(1.10,.94,1.25),vec3(.87,.85,1.42),
-  vec3(1.01,.92,1.29),vec3(.97,.89,1.28),vec3(1.03,.92,1.36),vec3(1.07,.94,1.26));
- #endif
- // Two rows of eight single trees above two rows of four groves.
- vec2 single(float form,float sx,float y){form=greenForm(form);return vec2((mod(form,8.)+.5+sx)*.125,(2.-step(7.5,form)+y)/3.);}
- ${shelter}
- void main(){
-  vec3 delta=stand.xyz-cameraPosition;
-  seed=fract(dot(stand.xz,vec2(.5271,.3263)));
-  float range=length(delta.xz);
-  vec3 right=vec3(-delta.z,0.,delta.x)/max(.01,range);
-  float h=stand.w;
-  float sx=position.x;
-  float y=position.y;
-  float shift=portrait.z;
-  #ifdef GROVE
-   bool islet=portrait.x>=8.;
-   // Every tree and every grove hands over at a distance of its own, quickly.
-   // All of them fading together leaves a shore of loose dots against the sky.
-   float outer=1.-smoothstep(-70.,0.,range-limits.z*mix(.78,1.,seed)),mid=mix(limits.y,aloft.y,aloft.x);
-   float inner=smoothstep(-16.,0.,range-mid*(islet?mix(mix(.5,.8,aloft.x),mix(.68,.96,aloft.x),seed):mix(mix(.54,.8,aloft.x),mix(.84,.99,aloft.x),seed)));
-   float life=outer*inner;
-   leafUV=islet?single(portrait.x-8.,sx,y):
-    vec2((mod(portrait.x,4.)+.5+sx)*.25,(1.-step(3.5,portrait.x)+y)/6.);
-   float foot=islet?.034:.28;
-  #else
-   shift=sin(2.*portrait.z)*3.;
-   float inner=smoothstep(limits.x-8.,limits.x-3.,range+shift);
-   float outer=1.-smoothstep(-16.,0.,range-limits.y*mix(.7,1.,seed));
-   float life=inner*outer*(1.-aloft.x);
-   leafUV=single(portrait.x,sx,y);
-   float foot=.034;
-  #endif
+const stands=uniformArray([
+ [.99,.90,1.42],[1.10,.96,1.30],[1.10,.94,1.25],[.87,.85,1.42],
+ [1.01,.92,1.29],[.97,.89,1.28],[1.03,.92,1.36],[1.07,.94,1.26]
+].map(c=>new T.Vector3(...c)))
+// The eight group photographs are mixtures, not the first eight
+// individual trees. Use the dominant species of each for its season.
+const leaders=uniformArray([0,1,2,3,8,11,12,10])
+const leans=uniformArray(crownLean)
+// Fullest width and width at the leader, including a border for the
+// smaller mip levels. Forest skyline strips still use the whole quad.
+const outlines=uniformArray([
+ [.91,.65],[.81,.58],[1,.79],[.63,.27],[1,.84],[.81,.58],[1,.79],[.79,.33],
+ [.65,.32],[.63,.55],[1,.88],[.54,.22],[.7,.55],[.34,.19],[1,.92],[.48,.21]
+].map(c=>new T.Vector2(...c)))
 
-  vec3 world=delta+right*(sx*portrait.y);
-  // The pictures stand up straight. Lean each one the way its own model
-  // leans, so the crown stays put when one takes over from the other.
-  #ifdef GROVE
-   if(islet){
-    float form=portrait.x-8.;
-  #else
-   {
-    float form=portrait.x;
-  #endif
-    float lean=leans[int(form+.5)];
-    vec2 axis=vec2(cos(portrait.z),-sin(portrait.z));
-    world.xz+=(y-foot)*1.14*lean*axis*h/17.1;
+// Light both sides of each rounded crown at its vertices. The portrait
+// carries the self-shadow and transmitted colour.
+function material(map,distances,air,group,clock,patches){
+ const m=new T.MeshBasicMaterial({name:group?'Forest skyline':'Tree portraits',side:T.DoubleSide,fog:false})
+ const limits=uniform(distances),aloft=uniform(air),frost=uniform(exposure().value),tops=group&&groveTops()
+ const heading=uniform(clock.heading.value),survey=uniform(clock.survey.value),eye=uniform(clock.contact.value)
+ const leafUV=varyingProperty('vec2'),lightAxis=varyingProperty('vec2'),overhead=varyingProperty('vec4')
+ const pigment=varyingProperty('vec3'),coverage=varyingProperty('float'),seed=varyingProperty('float')
+ const place=args=>Fn(()=>{
+  const {stem:stand,spray:portrait,local}=patches.read(args)
+  const delta=stand.xyz.sub(cameraPosition),range=delta.xz.length()
+  seed.assign(stand.xz.dot(vec2(.5271,.3263)).fract())
+  const right=vec3(delta.z.negate(),0,delta.x).div(range.max(.01))
+  const h=stand.w,y=positionGeometry.y,id=portrait.x,angle=portrait.z
+  const width=group?null:outlines.element(int(id))
+  const sx=group?positionGeometry.x:positionGeometry.x.mul(mix(width.x,width.y,y))
+  const islet=group?id.greaterThanEqual(8):float(1).equal(1)
+  const form=group?id.sub(8).max(0):id,f=greenForm(form)
+  const single=vec2(f.mod(8).add(.5,sx).mul(.125),step(7.5,f).negate().add(2,y).div(3))
+  let life,foot,top=float(0)
+  const down=delta.y.negate().div(range.max(1)).clamp(0,1.5)
+  if(group){
+   const outer=smoothstep(-670,0,range.sub(limits.z.mul(mix(.86,1,seed)))).oneMinus(),mid=mix(limits.y,aloft.y,aloft.x)
+   const belt=mix(mix(islet.select(.5,.54),.67,aloft.x),mix(islet.select(.68,.84),.98,aloft.x),seed)
+   // Feather over a few stand widths, so the edge of the aerial
+   // photographs never describes a circle round the observer.
+   life=outer.mul(smoothstep(mix(-43,-120,aloft.x),mix(23,85,aloft.x),range.sub(mid.mul(belt))))
+   leafUV.assign(islet.select(single,vec2(id.mod(4).add(.5,sx).mul(.25),step(3.5,id).oneMinus().add(y).div(6))))
+   foot=islet.select(.034,.307)
+   top=islet.select(0,smoothstep(.1,.37,down).mul(aloft.x))
+   const radial=vec2(right.z,right.x.negate()),clump=seed.mul(4).floor()
+   overhead.assign(vec4(vec2(sx.add(.5),y).add(vec2(clump.mod(2),clump.mul(.5).floor())).mul(.5),top,id))
+   lightAxis.assign(vec2(sunDir.dot(right),sunDir.xz.dot(radial)))
+  }else{
+   const inner=smoothstep(limits.x.sub(19),limits.x,range.add(angle.mul(2).sin().mul(3)))
+   const outer=smoothstep(-47,0,range.sub(limits.y.mul(mix(.79,1,seed)))).oneMinus()
+   life=inner.mul(outer,aloft.x.oneMinus(),surveyCut(stand.xz,survey,eye).mul(smoothstep(.02,.21,y)).oneMinus())
+   leafUV.assign(single)
+   foot=float(.034)
+  }
+  const rise=h.mul(y.sub(foot)),lean=leans.element(int(form.add(.5)))
+  const axis=vec2(angle.cos(),angle.sin().negate())
+  const lie=down.mul(1.15).min(.92).mul(smoothstep(26,90,delta.y.negate()),aloft.x.oneMinus())
+  const offset=delta.xz.add(.0001).normalize().mul(rise,lie)
+  const lift=rise.mul(lie.pow2().mul(.72).oneMinus().sqrt())
+  const world=stand.xyz.add(right.mul(sx,portrait.y))
+  const normal=vec3(0,.78,0).add(right.mul(sx,portrait.y.sign(),1.37)).sub(delta.normalize().mul(.48)).normalize()
+  const sun=group?sunlight.mul(cloudShade(stand.xz)):sunlight
+  const light=fill(.79).add(sun.mul(normal.dot(sunDir).max(0).mul(.81).add(.12)))
+  const dye=treeDye(form,angle,portrait.w.abs()),base=group?islet.select(dye,stands.element(int(id.min(7)))):dye
+  const kind=group?islet.select(form,leaders.element(int(id.min(7)))):form
+  const face=mix(y,.76,top),species=kind.mod(4),hard=species.equal(1).or(species.equal(2)).and(kind.notEqual(13))
+  const season=distantDye(kind,hard,frost,portrait.w.abs())
+  // A negative shade marks a charred stand. The snags stay silver
+  // through autumn, with rust showing in the brush underneath.
+  const tone=group?portrait.w.lessThan(0).select(vec3(1.5,.82,.74),base):base
+  pigment.assign(light.mul(.3183,portrait.w.abs(),winterDye(tone.mul(season),hard,frost),mix(vec3(.38,.52,.67),vec3(1.35,1.36,1.14),face)))
+  // Out on the far shore a hardwood crown covers only a few pixels.
+  // Trade the holes between twigs for the pale colour of snow seen
+  // through them, or the whole hillside sparkles against the ice.
+  const bare=hard.select(frost.y,0)
+  const veil=group?bare.mul(smoothstep(680,1680,range)):float(0)
+  if(group)pigment.mulAssign(mix(vec3(1),vec3(1.28,1.16,1.24),veil))
+  coverage.assign(life.mul(bare.sub(veil).mul(.84).oneMinus()))
+  return moving(clock.time,time=>{
+   const tilt=axis.mul(rise,1.14,lean).div(17.1).add(heading.mul(sway(stand.xz,h.mul(y),time)))
+   const d=offset.add(islet.select(tilt,vec2(0)))
+   let p=world.add(vec3(d.x,lift,d.y))
+   if(group){
+    const width=portrait.y.abs(),r=y.sub(.5).mul(width)
+    const canopy=stand.xyz.add(right.mul(sx,width),vec3(right.z.mul(r),h.mul(.42),right.x.negate().mul(r)))
+    p=mix(p,canopy,top)
    }
-  #ifndef GROVE
-   life*=1.-surveyCut(stand.xz)*smoothstep(.02,.21,y);
-   world.xz+=heading*sway(stand.xz,h*y);
-  #else
-   if(islet)world.xz+=heading*sway(stand.xz,h*y);
-  #endif
-  coverage=life;
-  // From above, a picture lies back until it hides the ground behind it.
-  float down=clamp(-delta.y/max(1.,range),0.,1.5),lie=min(.92,down*1.15)*smoothstep(26.,90.,-delta.y)*(1.-aloft.x),rise=h*(y-foot);
-  world.y+=rise*sqrt(1.-lie*lie*.72);
-  world.xz+=normalize(delta.xz+vec2(1e-4))*rise*lie;
-  #ifdef GROVE
-   // Far groves are side portraits. At steep angles their projected
-   // height collapses to a stripe. Roll them back into a crown patch.
-   float top=islet?0.:smoothstep(.1,.37,down)*aloft.x;
-   vec2 radial=vec2(right.z,-right.x);
-   float width=abs(portrait.y);
-   vec3 canopy=delta+right*(sx*width);
-   canopy.xz+=radial*(y-.5)*width;
-   canopy.y+=h*.42;
-   world=mix(world,canopy,top);
-   vec3 sunlight=vec3(.0,1.,.0);
-   #if NUM_DIR_LIGHTS > 0
-    sunlight=directionalLights[0].direction*mat3(viewMatrix);
-   #endif
-   vec2 slant=vec2(dot(sunlight,right),dot(sunlight.xz,radial));
-   float clump=floor(seed*4.);
-   overhead=vec4((vec2(sx+.5,y)+vec2(mod(clump,2.),floor(clump*.5)))*.5,top,portrait.x);
-   lightAxis=slant;
-  #endif
-  vec4 mvPosition=vec4(mat3(viewMatrix)*world,1.);
-  gl_Position=projectionMatrix*mvPosition;
-  if(inner<=0.||outer<=0.||h<=0.)gl_Position=vec4(0.,0.,2.,1.);
-  #include <logdepthbuf_vertex>
-  #include <fog_vertex>
-  vec3 N=normalize(vec3(0.,.78,0.)+right*(sx*sign(portrait.y)*1.37)-normalize(delta)*.48);
-  N=mat3(viewMatrix)*N;
-  vec3 light=ambientLightColor;
-  #if NUM_HEMI_LIGHTS > 0
-   light+=mix(hemisphereLights[0].groundColor,hemisphereLights[0].skyColor,.79);
-  #endif
-  #if NUM_DIR_LIGHTS > 0
-   for(int i=0;i<NUM_DIR_LIGHTS;i++){
-    float a=dot(N,directionalLights[i].direction);
-    light+=directionalLights[i].color*(.12+max(0.,a)*.81);
-   }
-  #endif
-  float face=y;
-  #ifdef GROVE
-   face=mix(y,.76,top);
-   vec3 dye=islet?treeDye(portrait.x-8.,portrait.z):standDye[int(portrait.x)];
-  #else
-   vec3 dye=treeDye(portrait.x,portrait.z);
-  #endif
-  pigment=light*.3183*portrait.w*dye*mix(vec3(.38,.52,.67),vec3(1.35,1.36,1.14),face);
-  #ifdef KW_FROST
-   float species=mod(portrait.x,4.);
-   if(species==1.||species==2.){
-    pigment*=mix(vec3(1.),species==1.?vec3(4.3,1.15,.31):vec3(4.7,.47,.38),frost.x);
-    pigment*=vec3(1.+.24*frost.w,1.+.4*frost.w,1.);
-    coverage*=1.-.98*frost.y;
-   }else pigment*=vec3(1.+.5*frost.z,1.+.17*frost.z,1.+.72*frost.z);
-  #endif
- }`
-const fragment=/* glsl */`
- uniform sampler2D sheet;
- #ifdef GROVE
- uniform sampler2D treeTops;
- #endif
- uniform vec4 frost;
- varying vec2 leafUV;
- #ifdef GROVE
- varying vec4 overhead;
- varying vec2 lightAxis;
- #endif
- varying vec3 pigment;
- varying float coverage;
- varying float seed;
- ${stipple}
- #include <fog_pars_fragment>
- #include <logdepthbuf_pars_fragment>
- void main(){
-  #include <logdepthbuf_fragment>
-  vec4 texel=texture2D(sheet,leafUV,-.4);
-  vec2 dx=dFdx(leafUV*vec2(4096.,3072.)),dy=dFdy(leafUV*vec2(4096.,3072.));
-  float lod=.5*log2(max(1.,max(dot(dx,dx),dot(dy,dy))));
-  #ifdef GROVE
-   if(overhead.z>0.){
-    vec4 crown=texture2D(treeTops,overhead.xy);
-    vec3 hue=mix(vec3(.033,.1,.037),vec3(.082,.176,.031),step(.5,mod(overhead.w,4.))*step(mod(overhead.w,4.),2.5));
-    float tone=max(.12,1.34*crown.r/max(.2,crown.a)-.16+.58*dot(crown.gb-.5*crown.a,lightAxis));
-    texel=mix(texel,vec4(hue*tone,crown.a),overhead.z);
-   }
-  #endif
-  if(texel.a*(1.+.2*lod)<.42||coverage<1.&&stipple(gl_FragCoord.xy,seed)>=coverage)discard;
-  float turning=max(0.,texel.r-.69*texel.g);
-  texel.rg+=vec2(-.88,.63)*turning;
-  #ifdef KW_FROST
-   float leafLight=dot(texel.rgb,vec3(.38,.51,.11));
-   texel.rgb=mix(texel.rgb,leafLight*vec3(.84,1.48,.36),min(1.,frost.w*2.7));
-   texel.rgb=mix(texel.rgb,leafLight*vec3(.64,1.08,.88)+.24*smoothstep(.095,.32,leafLight),frost.z);
-  #endif
-  gl_FragColor=vec4(texel.rgb*pigment,1.);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
-  #include <fog_fragment>
- }`
-
-function material(map,limits,aloft,group,clock){
- const m=new T.ShaderMaterial({
-  name:group?'Forest skyline':'Tree portraits',
-  uniforms:{...T.UniformsUtils.clone({...T.UniformsLib.lights,...T.UniformsLib.fog}),
-   ...movingAir(clock),sheet:{value:map},limits:{value:limits},aloft:{value:aloft}},
-  lights:true,fog:true,side:T.DoubleSide,
-  defines:group?{GROVE:1}:{},vertexShader:vertex,fragmentShader:fragment
- })
- if(group)m.uniforms.treeTops={value:groveTops()}
- m.uniforms.frost=exposure(m)
+   return local(life.lessThanEqual(0).or(h.lessThanEqual(0)).select(stand.xyz,p))
+  })
+ })()
+ const output=()=>Fn(()=>{
+  const scan=texture(map,leafUV).bias(-.4)
+  const p=leafUV.mul(vec2(4096,3072)),dx=p.dFdx(),dy=p.dFdy()
+  const lod=dx.dot(dx).max(dy.dot(dy)).max(1).log2().mul(.5)
+  let texel=scan
+  if(group){
+   const crown=texture(tops,overhead.xy),kind=overhead.w.mod(4)
+   const hue=mix(vec3(.033,.1,.037),vec3(.082,.176,.031),step(.5,kind).mul(step(kind,2.5)))
+   const tone=crown.r.mul(1.34).div(crown.a.max(.2)).sub(.16).add(crown.gb.sub(crown.a.mul(.5)).dot(lightAxis).mul(.58)).max(.12)
+   // Seen across a slope the rectangular ends of a grove can jut
+   // out over the ground. Break them up in the photograph's frame.
+   const q=overhead.xy.mul(2).fract()
+   const edge=q.x.sub(.5).abs().mul(1.38).max(q.y.mul(-.76).add(.79))
+    .max(q.y.sub(.79).mul(2.4))
+   const bite=noise.sample(overhead.xy.add(seed)).level(1).g
+   const fray=smoothstep(.49,.71,edge.add(bite.sub(.5).mul(.41)))
+   const cut=overhead.w.lessThan(8).select(fray,0)
+   texel=mix(vec4(scan.rgb,scan.a.mul(cut.oneMinus())),vec4(hue.mul(tone),crown.a),overhead.z)
+  }
+  texel.a.mul(lod.mul(.2).add(1)).lessThan(.42).or(stipple(seed).greaterThanEqual(coverage)).discard()
+  const leaf=distantLeaf(texel.rgb,frost)
+  return haze(leaf.mul(pigment),positionWorld)
+ })()
+ m.kw={key:m.name,order:group?10:8,place,output}
  return m
 }
+const portrait=new T.BufferGeometry()
+portrait.setIndex([0,1,2,2,1,3])
+portrait.setAttribute('position',new T.Float32BufferAttribute([-.5,0,0,.5,0,0,-.5,1,0,.5,1,0],3))
 function batch(tile,mat,values,props,low,high,margin){
  if(!values.length)return
  const geo=new T.InstancedBufferGeometry()
- geo.setIndex([0,1,2,2,1,3])
- geo.setAttribute('position',new T.Float32BufferAttribute([-.5,0,0,.5,0,0,-.5,1,0,.5,1,0],3))
+ geo.index=portrait.index
+ geo.setAttribute('position',portrait.attributes.position)
  geo.setAttribute('stand',new T.InstancedBufferAttribute(new Float32Array(values),4))
  geo.setAttribute('portrait',new T.InstancedBufferAttribute(new Float32Array(props),4))
  geo.instanceCount=values.length/4
@@ -253,8 +184,8 @@ function contains(b,x,z){
 
 // The picture that suits a far stand: which of the eight groves it is, or
 // none at all over fields, marsh, ponds and bare rock.
-const stand={form:0,tall:0}
-function standing(c,x,z,roll,pick){
+const stand={form:0,tall:0,tone:1}
+function standing(c,x,z,y,roll,pick){
  const m=c.mix(x,z),w=c.forest(x,z)
  const wooded=m[0]*(.45+.75*w.shut)+m[2]*.75+m[7]*.5+m[10]*.16+m[8]*(.12+.35*w.shut)+m[3]*.12+m[4]*.18+m[6]*.05
  if(roll>wooded*1.25||c.still(x,z)!==null)return false
@@ -263,6 +194,22 @@ function standing(c,x,z,roll,pick){
  stand.form=m[2]+m[3]+m[4]>.5||w.cedar+w.larch>.42&&share<.5?5:share>.62?w.tall>15.5&&w.shut>.6?clump>.5?2:7:clump>.62?7:clump>.36?1:4:
   share>.36?clump>.6?7:clump>.32?0:1:w.spruce+w.fir>w.pine+w.jack?3:w.jack>w.pine*.8&&clump>.45?4:clump>.45?6:0
  stand.tall=(13+.95*w.tall)*(1-.34*Math.min(1,low))
+ stand.tone=1
+ // Use the same survey as the trees underfoot. Open ground should
+ // show between crowns in the barrens, burns and beaver meadows.
+ const {kind,strength:s}=standAt(c,x,z,y,{w})
+ if(kind==='burn'){
+  if(pick<s*.56)return false
+  stand.form=4
+  stand.tone=-(1-.45*s)
+  stand.tall*=1-.33*s
+ }else if(kind==='blowdown'||kind==='beaver_meadow'||kind==='boulder_field'){
+  if(pick<s*(kind==='beaver_meadow'?.68:.4))return false
+  stand.tall*=1-.25*s
+ }else if(kind==='hemlock_dark'){
+  stand.tone=1-.22*s
+  if(pick<s*.68)stand.form=3
+ }else if(kind==='birch_hill'&&pick<s*.65)stand.form=1
  return true
 }
 function mark(n,values,props,offshore=false){
@@ -273,12 +220,17 @@ function mark(n,values,props,offshore=false){
  props.push(n.form+(offshore?8:0),n.height*(.84+.05*Math.sin(n.angle*3))*(n.angle<3.14?-1:1),n.angle,n.tone)
 }
 
-export function horizon(chart,map,detail,quality,clock){
+export function horizon(chart,map,detail,quality,clock,patches){
  const low=quality==='low',high=quality==='high'
- const far=high?5600:low?4230:4930,mid=high?530:low?355:462
- const limits=new T.Vector3(detail,mid,far),aloft=new T.Vector3(0,mid,0)
- const masses=material(map,limits,aloft,true,clock),singles=material(map,limits,aloft,false,clock)
- const cell=low?45:38
+ const far=high?9600:low?4230:7700,mid=high?530:low?355:462
+ const end=high?320:low?104:228
+ const limits=new T.Vector3(end,mid,far),aloft=new T.Vector3(0,mid,0)
+ const masses=material(map,limits,aloft,true,clock,patches),singles=material(map,limits,aloft,false,clock,patches)
+ const boughs=middleTrees(clock,patches,detail,end,aloft,high?28:low?14:21)
+ patches.warm(portrait,singles)
+ patches.warm(portrait,masses)
+ patches.warm(boughs.geometry,boughs.material)
+ const cell=low?45:high?42:46
  const grid=28
  const islets=isletIndex(chart,cell*grid)
  function* skyline(tile){
@@ -317,11 +269,11 @@ export function horizon(chart,map,detail,quality,clock){
     if(boxes?.some(b=>contains(b,x,z)))continue
     const patch=field(x*.006,z*.006),shade=.68+field(x*.011+9,z*.013)*.46
     const country=chart.country
-    if(country&&!standing(country,x,z,random(),random()))continue
+    if(country&&!standing(country,x,z,y,random(),random()))continue
     const size=country?stand.tall*(.86+.4*random()):(24+random()*13)*(.77+.34*patch)
-    const width=cell*(1.45+random()*.71)*(y<1.51?.68:coarse>5.5?1.11:1)
+    const width=cell*(1.42+random()*.77)*(y<1.51?.68:coarse>5.5?1.11:1)
     values.push(x,y,z,size)
-    props.push(country?stand.form:random()<.53?0:patch>.72?2:patch>.58?1:3,random()<.5?width:-width,random()*2-1,shade)
+    props.push(country?stand.form:random()<.53?0:patch>.72?2:patch>.58?1:3,random()<.5?width:-width,random()*2-1,country?shade*stand.tone:shade)
     bottom=Math.min(bottom,y-size*.28);top=Math.max(top,y+size)
    }
    if(i%2===0)yield
@@ -343,7 +295,9 @@ export function horizon(chart,map,detail,quality,clock){
    if(i%2===0)yield
   }
   tile.nodes=nodes
-  return batch(tile,singles,values,props,bottom,top,11)
+  const mesh=batch(tile,singles,values,props,bottom,top,11)
+  if(mesh)mesh.boughs=boughs
+  return mesh
  }
  return {skyline,woodlot,aloft,mid,range:mid+14,far,midSpan:grid*spacing,farSpan:grid*cell}
 }

@@ -14,16 +14,16 @@ const [X,Z,yaw]=(env.AT||'4080,-10752,.7').split(',').map(Number),STEP=+env.STEP
 const at=i=>[X+Math.sin(yaw)*STEP*i,Z-Math.cos(yaw)*STEP*i]
 const path=Array.from({length:STEPS+1},(_,i)=>{const [x,z]=at(i);return [x,atlas.height(x,z)+1.67,z]})
 const mid=at(STEPS/2),trees=nearbyGrove(src,mid[0],mid[1],STEPS*STEP/2+150).filter(n=>n.type==='tree').map(n=>[n.x,n.y,n.z,n.s,n.form])
-const v=await voyage('woodrun',({p,w})=>{w.time=+env.CLOCK||700;p.god=true;p.first={s:9};p.travel={x:X,z:Z,y:atlas.height(X,Z),yaw,pitch:0,steps:0};p.district=''},{quality:env.QUALITY||'balanced',width:W,height:H,before}),{page}=v
+const v=await voyage('woodrun',({p,w})=>{w.time=+env.CLOCK||700;p.god=true;p.first={s:9};p.travel={x:X,z:Z,y:atlas.height(X,Z),yaw,pitch:0,steps:0};p.district=''},{quality:env.QUALITY||'balanced',width:W,height:H,before,source:true}),{page}=v
 try{
  await wait(+env.SETTLE||5000)
  const out=await page.evaluate(async({path,trees,yaw,W,H,keep,cost})=>{
-  const g=window.kw,cam=window.kwCam(),gl=window.KWR,canvas=gl.domElement,w=W/2,h=H/2
+  const g=window.kw,cam=window.kwCam(),renderer=window.KWR,canvas=renderer.domElement,w=W/2,h=H/2
   window.kwBench=true;await new Promise(r=>setTimeout(r,300))
   const mk=(a,b)=>{const c=document.createElement('canvas');c.width=a;c.height=b;return c}
   const small=mk(w,h),s2=small.getContext('2d',{willReadFrequently:true}),big=mk(W,H),b2=big.getContext('2d')
   const Q=g.walker;let clock=g.clock
-  const paint=(p,h0)=>{Q.x=p[0];Q.z=p[2];window.kwPose=[...p,yaw];window.kwHold=h0;g.clock=clock;gl.shadowMap.needsUpdate=true;window.kwPaint(0)}
+  const paint=(p,h0)=>{Q.x=p[0];Q.z=p[2];window.kwPose=[...p,yaw];window.kwHold=h0;g.clock=clock;renderer.shadowMap.needsUpdate=true;window.kwPaint(0)}
   const read=()=>{s2.drawImage(canvas,0,0,w,h);const d=s2.getImageData(0,0,w,h).data,o=new Float32Array(w*h);for(let i=0;i<o.length;i++)o[i]=d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11;return o}
   const shot=()=>{b2.drawImage(canvas,0,0,W,H);return big.toDataURL('image/jpeg',.9)}
   // Everything that streams in comes first: walk it once.
@@ -49,7 +49,7 @@ try{
    if(i%10===0)await new Promise(r=>setTimeout(r,2))
   }
   let ms=null
-  if(cost){const px=new Uint8Array(4),c=gl.getContext(),t=[];for(let k=0;k<200;k++){const p=path[k*2%path.length];const a=performance.now();paint(p,p);c.readPixels(0,0,1,1,c.RGBA,c.UNSIGNED_BYTE,px);t.push(performance.now()-a)}t.sort((a,b)=>a-b);ms={best:t[20],median:t[100],p90:t[180],calls:gl.info.render.calls,tris:gl.info.render.triangles}}
+  if(cost){const t=[];for(let k=0;k<200;k++){const p=path[k*2%path.length];const a=performance.now();paint(p,p);await renderer.backend.device.queue.onSubmittedWorkDone();t.push(performance.now()-a)}t.sort((a,b)=>a-b);ms={best:t[20],median:t[100],p90:t[180],calls:renderer.info.render.drawCalls,tris:renderer.info.render.triangles}}
   return {rows,noise,worst,ms}
  },{path,trees,yaw,W,H,keep:+(env.KEEP??4),cost:env.COST!=='0'})
  const r=out.rows,s=(k,q)=>{const l=r.map(o=>o[k]).sort((a,b)=>a-b);return l[Math.min(l.length-1,Math.floor(l.length*q))].toFixed(2)}

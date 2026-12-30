@@ -1,3 +1,4 @@
+import {onRod} from './rodGrip.js'
 import {offset} from '../shared/navy.js'
 import {iceHut} from './iceHut.js'
 import * as T from 'three'
@@ -120,8 +121,10 @@ function rig(parent,own){
    end.y+=.025
   }
   if(rod){
-   rod.position.set(q.x+.31*cos(q.yaw)+.94*sin(q.yaw),h+.12,q.z+.31*sin(q.yaw)-.94*cos(q.yaw))
-   rod.rotation.set(-1.12+(surge?.19:0)+.04*sin(t*4),-q.yaw,0,'YXZ')
+   if(!onRod(rod,f)){
+    rod.position.set(q.x+.31*cos(q.yaw)+.94*sin(q.yaw),h+.12,q.z+.31*sin(q.yaw)-.94*cos(q.yaw))
+    rod.rotation.set(-1.12+(surge?.19:0)+.04*sin(t*4),-q.yaw,0,'YXZ')
+   }
    tip.set(0,1.09,0).applyQuaternion(rod.quaternion).add(rod.position)
    string.stretch(tip,end,fight?.06:.28)
   }

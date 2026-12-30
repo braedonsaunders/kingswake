@@ -1,3 +1,7 @@
+import {wetBoards} from './webgpu/lakeWake.js'
+import {ride} from './webgpu/lakeMotion.js'
+import {uniform} from 'three/tsl'
+import {ghost} from './webgpu/placesShips.js'
 import * as T from 'three'
 import {Mason} from './portsMason.js'
 import {lathe} from './masonry.js'
@@ -12,25 +16,10 @@ const HULL=0xe2dccb,RED=0x5a2a22,TRIM=0x2c4a3c,ROOF=0x9a9280,DECK=0x9a7a56,BLACK
 
 // Paint that is only partly there. It lets go in flecks, chars as it burns, and
 // has a cold edge to it when nothing else is lighting it.
-const power={k:{value:0},fire:{value:0},rim:{value:1},lamps:{value:0},clock:{value:0}}
+const power={k:uniform(0),fire:uniform(0),rim:uniform(1),lamps:uniform(0),clock:uniform(0)}
 function paint(name,{window=false,...o}={}){
  const m=new T.MeshStandardMaterial({name:'Steamer · '+name,vertexColors:true,roughness:.82,...o})
- m.onBeforeCompile=s=>{
-  s.uniforms.gK=power.k;s.uniforms.gFire=power.fire;s.uniforms.gRim=power.rim;s.uniforms.gLamps=power.lamps;s.uniforms.gClock=power.clock
-  s.vertexShader='varying vec3 vOld;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvOld=position;')
-  s.fragmentShader='varying vec3 vOld;uniform float gK,gFire,gRim,gLamps,gClock;\n'+s.fragmentShader
-   .replace('#include <map_fragment>',`#include <map_fragment>
-    {float fleck=fract(sin(dot(floor(vOld*5.),vec3(12.9,78.2,37.7)))*437.58),h=fract(52.9829189*fract(dot(gl_FragCoord.xy+61.*fract(gClock*7.3),vec2(.06711056,.00583715))));
-    if(mix(h,fleck,.35)>gK*1.02)discard;}`)
-   .replace('#include <emissivemap_fragment>',window?`totalEmissiveRadiance=diffuseColor.rgb*(gLamps*(.86+.14*sin(gClock*3.1+vOld.z*2.3))+gFire*(3.2+1.9*sin(gClock*11.+vOld.z*3.1)*sin(gClock*7.3+vOld.z)))*vec3(1.,.5,.19);diffuseColor.rgb*=.1;`
-   :`diffuseColor.rgb*=1.-.8*gFire;
-    float lick=.55+.45*sin(gClock*8.7+vOld.z*1.3+sin(gClock*5.1+vOld.y*2.))*sin(gClock*6.1-vOld.z*.7);
-    totalEmissiveRadiance+=vec3(1.,.27,.045)*gFire*lick*(.16+.55*smoothstep(1.2,5.,vOld.y)*smoothstep(12.5,6.,vOld.y));
-    {float near=0.;for(int i=0;i<4;i++){float z=i==0?-7.:i==1?-2.6:i==2?5.6:10.4;vec3 q=vec3(abs(vOld.x)-3.3,vOld.y-3.9,vOld.z-z);near+=1./(.5+dot(q,q));}
-    float q=length(vOld-vec3(0.,9.4,-11.));near+=1.2/(.6+q*q*.6);
-    totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.52,.2)*near*gLamps*(1.-gFire)*.55;}
-    totalEmissiveRadiance+=vec3(.2,.34,.42)*gRim*pow(1.-abs(dot(normalize(normal),normalize(vViewPosition))),2.4)*.2;`)
- }
+ m.kw=ghost(power,window)
  return m
 }
 
@@ -105,7 +94,7 @@ function beamEngine(){
 }
 const LAMPS=[[0,9.4,-11],[-3.2,4.0,-7],[3.2,4.0,-7],[-3.2,4.0,-2.6],[3.2,4.0,-2.6],[-3.2,4.0,5.6],[3.2,4.0,5.6],[-3.2,4.0,10.4],[3.2,4.0,10.4],[0,6.3,13.2],[-1.62,6.6,-7.8,0xff4a30],[1.62,6.6,-7.8,0x48ff9a]]
 function build(palette){
- const own={oak:paint('boards',{map:palette.oak.map}),plain:paint('iron',{roughness:.6}),brass:paint('brass',{roughness:.4}),hemp:paint('line'),lit:paint('window',{window:true})}
+ const own={oak:wetBoards(paint('boards',{map:palette.oak.map})),plain:paint('iron',{roughness:.6}),brass:paint('brass',{roughness:.4}),hemp:paint('line'),lit:paint('window',{window:true})}
  const b=new Mason()
  hull(b)
  cabin(b,0,2.2,5.0,19.5,1.78,2.42,1.5)
@@ -164,7 +153,7 @@ export function makeSteamer(scene,chart,g,palette){
   folk=makeFolk(kit,[[3.05,-4.6,PI/2,'cook'],[-3.05,-3.9,-PI/2,'maid'],[3.05,6.4,PI/2,'docker'],[-3.05,7.4,-PI/2,'elder'],[0,-8.3,PI,'captain'],[-3.05,11.6,-PI/2,'goodwife']].map(([x,z,a,as],i)=>({id:'hand'+i,x,z,y:4.3,a,as,ghost:true,pose:i%3===1?'lean':'cheer',far:240})))
  }
  function drop(){
-  folk.dispose();ship.root.traverse(o=>{if(o.isGoods||o.userData.shared)return;o.geometry?.dispose();if(o.material?.name==='Far light')o.material.dispose()})
+  folk.dispose();ship.root.traverse(o=>{if(o.isGoods||o.userData.shared||o.geometry?.userData.shared)return;o.geometry?.dispose();if(o.material?.name==='Far light')o.material.dispose()})
   for(const m of Object.values(ship.own))m.dispose()
   ship.root.removeFromParent();ship=folk=null
  }
@@ -189,8 +178,9 @@ export function makeSteamer(scene,chart,g,palette){
   last=s
   const {root,wheel,rock,glows,blaze,reek,far}=ship,t=g.clock,on=k>.004
   root.visible=on;if(!on)return
-  const y=wave?wave(s.x,s.z,t):0
-  root.position.set(s.x,y*.6+.1,s.z);root.rotation.set(.012*sin(t*.7),-s.yaw,.02*sin(t*.53),'YXZ')
+  const motion=ride(wave,s.x,s.z,s.yaw,40,10,t)
+  root.position.set(s.x,motion.y+.1,s.z);root.rotation.set(motion.pitch,-s.yaw,motion.roll*.44,'YXZ')
+  if(s.speed)g.trails?.pass('ghost',s.x,s.z,s.yaw,s.speed,40,10,{wheels:1})
   turn+=dt*s.speed/2.9;wheel.rotation.x=-turn;rock.rotation.x=.24*sin(turn)
   const night=1-(g.day??1),fire=s.fire*k
   power.k.value=smoothstep(k,0,.92);power.fire.value=s.fire;power.clock.value=t%1000;power.rim.value=(.35+.65*night)*(1-s.fire);power.lamps.value=(.35+1.7*night)*(s.fog?1.6:1)

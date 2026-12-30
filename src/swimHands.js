@@ -1,4 +1,6 @@
-import * as T from 'three'
+import * as T from 'three/webgpu'
+import {vec2,vec3,vec4,uv,uniform,mix,length,smoothstep as ramp} from 'three/tsl'
+import {wet} from './webgpu/imageSleeves.js'
 import {whenReady} from './props.js'
 
 const {sin,cos,PI,min,max}=Math
@@ -33,29 +35,7 @@ function wetSurface(source,water){
  const mat=source.clone()
  mat.roughness*=.62
  mat.bumpScale*=.65
- mat.customProgramCacheKey=()=>'swim'+source.customProgramCacheKey()
- mat.onBeforeCompile=shader=>{
-  source.onBeforeCompile(shader)
-  shader.uniforms.swimWater=water
-  shader.fragmentShader='uniform vec4 swimWater;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
-    vec3 p=-vViewPosition*10.;
-    float t=swimWater.x;
-    float a=sin(p.x*5.3+p.z*3.6+t*3.8);
-    float b=sin(p.z*7.4-p.x*2.7-t*3.+a);
-    float h=p.y+1.89+.064*a+.047*b;
-    float water=mix(1.-smoothstep(-.045,.035,h),1.,swimWater.y);
-    float crest=(1.-smoothstep(.005,.029,abs(h)))*(1.-swimWater.y);
-    float lens=1.-smoothstep(.0,.26,abs(a+.69*b));
-    float fresnel=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
-    vec3 skyLight=vec3(.44,.84,1.)*swimWater.z;
-    outgoingLight+=skyLight*(.09*fresnel+.1*crest);
-    // Lake water, not glass: green, and thicker the further down they reach.
-    vec3 under=outgoingLight*vec3(.42,.66,.6)*swimWater.w;
-    under=mix(under,vec3(.1,.2,.175)*swimWater.z*swimWater.w,.62*smoothstep(0.,1.,-h)*(1.-swimWater.y));
-    under+=skyLight*vec3(.8,1.,.8)*(.012+.06*lens*max(normal.y,0.));
-    outgoingLight=mix(outgoingLight,under,water);
-    #include <opaque_fragment>`)
- }
+ mat.kw=wet(source.kw,water.value)
  return mat
 }
 
@@ -63,28 +43,10 @@ function wetSurface(source,water){
 // while trapped air trails off the cuff and rises away from a diver.
 function spray(scene){
  const pool=Array.from({length:64},()=>({life:0}))
- const mat=new T.ShaderMaterial({
-  transparent:true,depthWrite:false,
-  uniforms:{light:{value:1}},
-  vertexShader:`
-   varying vec2 disk;
-   void main(){
-    disk=uv*2.-1.;
-    gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
-   }`,
-  fragmentShader:`
-   varying vec2 disk;
-   uniform float light;
-   void main(){
-    float r=length(disk);
-    float rim=smoothstep(.44,.95,r);
-    float flash=1.-smoothstep(.09,.46,length(disk-vec2(-.33,.44)));
-    float a=(.16+rim*.48+flash*.8)*(1.-smoothstep(.84,1.,r));
-    vec3 col=mix(vec3(.23,.56,.72),vec3(1.),rim+flash);
-    gl_FragColor=vec4(col*light,a);
-    #include <colorspace_fragment>
-   }`
- })
+ const mat=new T.MeshBasicNodeMaterial({name:'Swim drops',transparent:true,depthWrite:false,fog:false})
+ const disk=uv().mul(2).sub(1),r=length(disk),rim=ramp(.44,.95,r),flash=ramp(.09,.46,length(disk.sub(vec2(-.33,.44)))).oneMinus()
+ const alpha=rim.mul(.48).add(.16,flash.mul(.8)).mul(ramp(.84,1,r).oneMinus()),light=uniform(1)
+ mat.outputNode=vec4(mix(vec3(.23,.56,.72),vec3(1),rim.add(flash)).mul(light),alpha)
  const mesh=new T.InstancedMesh(new T.PlaneGeometry(2,2),mat,pool.length)
  mesh.frustumCulled=false
  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
@@ -124,7 +86,7 @@ function spray(scene){
    matrix.set(r,stretch*p.dx,0,p.x,0,r+stretch*Math.abs(p.dy),0,p.y,0,0,1,p.z,0,0,0,1)
    mesh.setMatrixAt(count++,matrix)
   }
-  mat.uniforms.light.value=.23+day*.77
+  light.value=.23+day*.77
   mesh.count=count
   mesh.instanceMatrix.needsUpdate=true
  }

@@ -46,11 +46,21 @@ for(const mode of process.argv.length>2?process.argv.slice(2):['shore','helm']){
   if(!helm){
    assert(await page.locator('#waypoint').isVisible())
    await v.key('KeyM');await wait(500)
-   const r=await page.locator(map).boundingBox()
-   await page.mouse.click(r.x+r.width*.25,r.y+r.height*.65)
-   await wait(490);assert.notEqual((await waypoint()).x,b.x)
-   await page.mouse.click(r.x+r.width*.25,r.y+r.height*.65);await check(false)
-   await page.mouse.click(r.x+r.width*.55,r.y+r.height*.53);await check(true)
+   // A card can cover the old point after a long controller pan.
+   const point=async side=>page.locator(map).evaluate((el,side)=>{
+    const r=el.getBoundingClientRect()
+    for(const u of [.3,.2,.4])for(const v of [.68,.37,.78]){
+     const x=r.x+r.width*(side?1-u:u),y=r.y+r.height*v
+     if(document.elementFromPoint(x,y)===el)return [x,y]
+    }
+    throw Error('No exposed chart')
+   },side)
+   const left=await point(false)
+   await page.mouse.click(...left)
+   await page.waitForFunction(x=>window.kw.p.waypoint&&window.kw.p.waypoint.x!==x,b.x,{timeout:3500})
+   assert.notEqual((await waypoint()).x,b.x)
+   await page.mouse.click(...left);await check(false)
+   await page.mouse.click(...await point(true));await check(true)
    await v.key('Escape');await wait(300)
    await v.key('F4');await wait(1200);await snap('flight')
    assert.equal((await v.state()).mode,'fly')

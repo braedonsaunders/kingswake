@@ -1,3 +1,7 @@
+import {sharedLight} from './webgpu/light.js'
+import {followActor,livingBatches,submitted} from './webgpu/livingBatches.js'
+import {uniform} from 'three/tsl'
+import {join} from './webgpu/livingCrowd.js'
 // A great many people. What a person does is written down once for each figure,
 // joint by joint, and the graphics card reads it back for everybody at once, so
 // a hundred of them cost about what three used to. Whoever comes within a few
@@ -10,14 +14,21 @@ import {wicker} from './wicker.js'
 import * as T from 'three'
 import {kinds as cast,styleOf,together,headNo,faceOf,figured} from './kinds.js'
 import {tailored} from './tailorShop.js'
-import {crowdCloth,fetchCloth} from './cloth.js'
-import {askHeads,headsReady,crowdHeads} from './heads.js'
+import {crowdCloth,fetchCloth,fabric} from './cloth.js'
+import {headSheet,askHeads,headsReady,crowdHeads} from './heads.js'
 import {makePerson} from './people.js'
 import {acts,errand,violin} from './errands.js'
 import {present,dyed} from './figures.js'
-import {packed,complete} from './wardrobe.js'
-import {hatFor,rack,capAll,capNo,crownOf,setOf,wearHat} from './hats.js'
+import {companyAt} from '../shared/wayfarers.js'
+import {streetRandom} from '../shared/streets.js'
+import {packed,complete,outfit} from './wardrobe.js'
+import {lightData} from './webgpu/lightField.js'
+import {warmHat,hatFor,hatWeather,rack,capAll,capNo,crownOf,setOf,wearHat} from './hats.js'
 import {single,has} from './props.js'
+import {coatOf} from './beasts.js'
+import {catCoat} from './cat.js'
+import {dogCoat} from './dog.js'
+import {coated,warmPlane} from './dealers.js'
 import {makeCarried} from './carried.js'
 import {attend,partsOf,chooseGesture} from './greetings.js'
 import {pace} from './optics.js'
@@ -36,7 +47,7 @@ const walks=['walk','crate','cradle','shoulder','sling','pail','barrow','haul','
  chop:[1.55,20],hammer:[.92,20],hoe:[1.6,15],dig:[2.3,17],saw:[2.417,18],sow:[1.4,16],reap:[2.1,16],stir:[2.513,13],sit:[6,7],sweep:[2.167,14],heave:[2.2,14],clap:[1.366,18],cheer:[4.12,14],dance:[4.654,15],lute:[3.4,17],swim:[1.6,14],wave:[1.963,14],lean:[6,7],angle:[5.15,9],
  row:[2.7,12],paddle:[1.68,14],paddler:[1.68,14],peg:[5.2,11],steer:[4.189,8],dangle:[5.15,8],ahoy:[1.963,14],
  surrender:[3.6,14],crouch:[3.2,12],huddle:[3.2,12],shout:[2.6,16],
- fiddle:[3.2,20],wheel:[4.189,8],dine:[6,11],bear:[5.6,7],bring:[5.6,7],lug:[5.6,7],sup:[7.2,10]}
+ fiddle:[3.2,20],wheel:[4.189,8],dine:[6,11],bear:[5.6,7],bring:[5.6,7],lug:[5.6,7],sup:[7.2,10],skip:[.64,25],toss:[3,12]}
 export const clips={}
 let rows=0
 for(const n of walks){clips[n]={row:rows,frames:20,secs:turn,walk:true};rows+=20}
@@ -45,20 +56,22 @@ for(const name of ['leadLeft','leadRight']){clips[name]={...clips.run,row:rows};
 for(const [n,[secs,fps]] of Object.entries(stands)){const frames=Math.round(secs*fps);clips[n]={row:rows,frames,secs};rows+=frames}
 // Twenty-one bones, two palms, the chest, and where a hat would sit.
 const LANE=75,lanes=8,WIDE=LANE*lanes
-// Everybody's joints in one picture: four figures side by side, the rest below.
-const kinds=Object.keys(cast),HIGH=Math.ceil(kinds.length/lanes)*rows
-let store,texture,srcTex,allocated=null,baking=null
-const pending=[],patchBox=new T.Box2(),patchPos=new T.Vector2()
+// Pack only clips that have been baked. Keep a figure's clips in
+// one lane so a blend still reads both poses in the same column.
+const ends=new Uint32Array(lanes),HIGH=Math.ceil(Object.keys(cast).length/lanes)*rows
+let texture,allocated=null,baking=null
+const pending=[]
 const placed=new Map(),desk=[],order=Object.keys(cast)
 // How far each kind carries its head above where the tailor's own dummy has it.
 const lifts={value:order.map(()=>new T.Vector3())}
-const cutOf=(kind,style)=>{const c=tailored(together(kind,style));c.kept=true;return c}
+const cutOf=(kind,style)=>tailored(together(kind,style))
 function ledger(){
  if(texture)return texture
- store=new Uint16Array(WIDE*HIGH*4)
- texture=new T.DataTexture(store,WIDE,HIGH,T.RGBAFormat,T.HalfFloatType)
+ // The shader addresses the whole picture. On the CPU only the strips
+ // already baked need to exist, for shots and things held in the hands.
+ texture=new T.DataTexture(null,WIDE,Math.min(HIGH,1024),T.RGBAFormat,T.HalfFloatType)
+ texture.source.dataReady=false
  texture.minFilter=texture.magFilter=T.NearestFilter;texture.generateMipmaps=false;texture.needsUpdate=true
- srcTex=new T.DataTexture(store,WIDE,HIGH,T.RGBAFormat,T.HalfFloatType)
  return texture
 }
 const firm=new Set(['caulk','staff','kindle','cheer','shout','chop','hammer','dig','saw','reap','sweep','heave','angle','stir','hoe','crate','shoulder','pail','barrow','haul','row','paddle','paddler','steer','dangle','fiddle','wheel','read','cradle','bear','bring','lug','lift','sup'])
@@ -69,13 +82,14 @@ const mugs=new Set(['tankard','mug'])
 const full=new Set(['caulk','barrow','haul','row','paddle','paddler','steer','wheel','fiddle','lute','saw','dine'])
 const carry=(clip,prop)=>!prop?clip:prop==='lamppole'&&(clip==='walk'||standing.has(clip))?'staff':prop==='pick'&&clip==='dig'?'chop':mugs.has(prop)&&standing.has(clip)?'sup':snug.has(prop)?clip==='crate'?'cradle':standing.has(clip)?'bring':clip:broad.has(prop)?standing.has(clip)?'bear':clip:long.has(prop)&&standing.has(clip)?'lug':clip
 // These begin when they begin; the rest go round and round.
-const apart=new Set(['caulk','kindle','chat','hear','knock','lift'])
+const apart=new Set(['skip','toss','caulk','kindle','chat','hear','knock','lift'])
 const open=new Set(['wave','ahoy','clap','sling','surrender'])
 function fingers(man,name,prop){
  const box=name==='crate'||name==='bear'||name==='lift',basket=name==='cradle'||name==='bring'
- const grip=box?.51:basket?.18:name==='barrow'?1:null
- man.grasp(1,grip??(prop||firm.has(name)?1:open.has(name)?0:.25))
- man.grasp(-1,grip??(firm.has(name)?.8:.12))
+ const grip=box?.51:basket?.28:name==='barrow'?1:null
+ const left=grips[prop]?.on===L
+ man.grasp(1,grip??(prop&&!left||firm.has(name)?1:open.has(name)?.06:.24))
+ man.grasp(-1,grip??(left?1:firm.has(name)?.8:.19))
 }
 // Writes down one movement of one figure. Nobody notices a few milliseconds.
 function linkedArm(man,name){
@@ -95,7 +109,7 @@ function startJot(kind,name){
  const clothed=()=>{skeleton.boneInverses=skeleton.bones.map((b,i)=>cut.inverses[i]||skeleton.boneInverses[i])}
  return {name,place,man,habit,skeleton,n,blend,c,dt,walk,act,hands,at,brow,clothed,t:place.t||40,from:0,warm:0,k:0,total:c.frames+(c.walk?0:blend),take:[]}
 }
-function stepJot(j,deadline,renderer){
+function stepJot(j,deadline){
  const {name,place,man,habit,skeleton,n,blend,c,dt,walk,act,hands,at,brow,clothed,take}=j
  while(j.warm<20){
   man.update(j.t+=c.walk?c.secs/20:turn/20,walk,0,false,{},j.t);j.warm++
@@ -111,86 +125,54 @@ function stepJot(j,deadline,renderer){
   const m=new Float32Array((n+4)*16);m.set(skeleton.boneMatrices.subarray(0,n*16));hands.forEach((h,i)=>h.matrixWorld.toArray(m,(n+i)*16));crest.fromArray(m,at*16).multiply(brow).toArray(m,(n+3)*16);take.push(m)
   if(j.k<j.total&&j.k%4===0&&performance.now()>=deadline)return false
  }
+ const strip=new Uint16Array(c.frames*LANE*4)
  for(let k=0;k<c.frames;k++){
   const m=take[k],was=k<blend&&!c.walk?take[c.frames+k]:null,w=was?(k+.5)/blend:1
-  let o=((place.row+c.row+k)*WIDE+place.lane*LANE)*4
-  for(let b=0;b<n+4;b++)for(let r=0;r<3;r++)for(let q=0;q<4;q++){const i=b*16+q*4+r;store[o++]=half(was?was[i]+(m[i]-was[i])*w:m[i])}
+  let o=k*LANE*4
+  for(let b=0;b<n+4;b++)for(let r=0;r<3;r++)for(let q=0;q<4;q++){const i=b*16+q*4+r;strip[o++]=half(was?was[i]+(m[i]-was[i])*w:m[i])}
  }
  place.t=j.t;place.palm=n;place.knows.add(name)
- if(renderer&&allocated===renderer)pending.push([place.lane*LANE,place.row+c.row,c.frames])
- else texture.needsUpdate=true
+ const row=ends[place.lane]
+ ends[place.lane]+=c.frames
+ place.offsets.set(c.row,row)
+ place.strips.set(row,strip)
+ pending.push([place.lane*LANE,row,strip])
  return true
 }
 function flushBones(renderer){
  if(!texture||!renderer)return
- if(allocated!==renderer){renderer.initTexture(texture);allocated=renderer;pending.length=0;return}
+ if(pending.length){
+  const end=Math.max(...ends)
+  if(end>texture.image.height){
+   texture.dispose()
+   texture.image.height=Math.min(HIGH,Math.ceil(end/1024)*1024)
+   texture.needsUpdate=true
+   allocated=null
+  }
+ }
+ if(allocated!==renderer){
+  renderer.initTexture(texture);allocated=renderer;pending.length=0
+  for(const p of placed.values())for(const [row,strip] of p.strips)pending.push([p.lane*LANE,row,strip])
+ }
  while(pending.length){
-  const [x,y,h]=pending.pop()
-  patchBox.min.set(x,y);patchBox.max.set(x+LANE,y+h);patchPos.set(x,y)
-  renderer.copyTextureToTexture(srcTex,texture,patchBox,patchPos)
+  const [x,y,strip]=pending.pop()
+  const target={texture:renderer.backend.get(texture).texture,origin:[x,y,0]}
+  renderer.backend.device.queue.writeTexture(target,strip,{bytesPerRow:8*LANE},[LANE,strip.length/(LANE*4)])
  }
 }
 function placeOf(kind){
  let p=placed.get(kind)
- if(!p){const i=placed.size;p={lane:i%lanes,row:floor(i/lanes)*rows,knows:new Set(),asked:new Set()};placed.set(kind,p);ledger();askHeads();p.cut=cutOf(kind,0);const up=()=>{if(p.cut.lift)lifts.value[order.indexOf(kind)].set(...p.cut.lift)};p.cut.ready?up():p.cut.waiting.push(up);learn(kind,'idle');learn(kind,'walk')}
+ if(!p){const i=placed.size;p={lane:i%lanes,offsets:new Map(),knows:new Set(),strips:new Map(),asked:new Set()};placed.set(kind,p);ledger();askHeads();p.cut=cutOf(kind,0);const up=()=>{if(p.cut.lift)lifts.value[order.indexOf(kind)].set(...p.cut.lift)};p.cut.ready?up():p.cut.waiting.push(up);learn(kind,'idle');learn(kind,'walk')}
  return p
 }
 const learn=(kind,clip)=>{const p=placed.get(kind);if(p.asked.has(clip))return;p.asked.add(clip);if(clip==='walk'||clip==='idle')desk.unshift([kind,clip]);else desk.push([kind,clip])}
-const crowdClock={value:0}
-const pose=`
- uniform highp sampler2D crowdBones;
- uniform float crowdTime;
- attribute vec4 beat; attribute vec4 fade;
- mat4 crowdBone(float i,float row,float lane){
-  ivec2 p=ivec2(int(lane*${LANE}.+i*3.+.5),int(row+.5));
-  vec4 a=texelFetch(crowdBones,p,0),b=texelFetch(crowdBones,p+ivec2(1,0),0),c=texelFetch(crowdBones,p+ivec2(2,0),0);
-  return mat4(a.x,b.x,c.x,0.,a.y,b.y,c.y,0.,a.z,b.z,c.z,0.,a.w,b.w,c.w,1.);
- }
- mat4 crowdAt(float i,float row,float n,float t,float lane){float f=floor(t),k=t-f;return crowdBone(i,row+mod(f,n),lane)*(1.-k)+crowdBone(i,row+mod(f+1.,n),lane)*k;}
- mat4 crowdJoint(float i){
-  int pk=int(beat.x+.5);float lane=float(pk-(pk/8)*8),row=float(pk/8);
-  mat4 m=crowdAt(i,row,beat.y,beat.z+crowdTime*beat.w,lane);
-  if(fade.w>.002)m=m*(1.-fade.w)+crowdAt(i,fade.x,fade.y,fade.z,lane)*fade.w;
-  return m;
- }
-`
-const skinned=`${pose}
- attribute vec4 skinIndex,skinWeight;
- mat4 crowdPose(){
-  mat4 m=crowdJoint(skinIndex.x)*skinWeight.x;
-  if(skinWeight.y>0.)m+=crowdJoint(skinIndex.y)*skinWeight.y;
-  if(skinWeight.z>0.)m+=crowdJoint(skinIndex.z)*skinWeight.z;
-  if(skinWeight.w>0.)m+=crowdJoint(skinIndex.w)*skinWeight.w;
-  return m;
- }`
-const held=`${pose}
- uniform mat4 crowdGrip; attribute float palm;
- mat4 crowdPose(){return crowdJoint(palm)*crowdGrip;}`
-// By a handle: under the fist, and upright.
-const hung=`${pose}
- uniform mat4 crowdGrip; attribute float palm;
- mat4 crowdPose(){mat4 m=mat4(1.);m[3]=vec4((crowdJoint(palm)*vec4(-.023,-.077,0.,1.)).xyz,1.);return m*crowdGrip;}`
-const uniforms={crowdBones:{get value(){return ledger()}},crowdTime:crowdClock}
-// Makes any material stand where the crowd stands.
-function join(material,head,extra={},key='',cap=null){
- const before=material.onBeforeCompile,name=material.customProgramCacheKey
- const id='crowd'+key+(cap?' cap':'')+(name?name.call(material):'')
- material.onBeforeCompile=(s,r)=>{
-  before?.call(material,s,r)
-  Object.assign(s.uniforms,uniforms,extra,cap?.uniforms)
-  s.vertexShader=head+'\n'+(cap?cap.head+'\n':'')+s.vertexShader
-   .replace('void main() {','void main() {\nmat4 crowdM=crowdPose();')
-   .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nobjectNormal=mat3(crowdM)*objectNormal;')
-   .replace('#include <begin_vertex>','#include <begin_vertex>\n'+(cap?cap.main:'')+'\ntransformed=(crowdM*vec4(transformed,1.)).xyz;')
- }
- material.customProgramCacheKey=()=>id
- return material
-}
-const shade=(head,extra,key)=>join(new T.MeshDepthMaterial(),head,extra,'depth'+key)
+const crowdClock=uniform(0),previousClock=uniform(0)
+const book={get bones(){return ledger()},laneWidth:LANE,now:crowdClock,last:previousClock}
 // How a thing is held: by what (a hand or the chest), at which point of it, and
 // which way it then lies. A figure faces -z, and an arm that hangs down is -y.
 const R=0,L=1,CHEST=2,HEAD=3,palms=[[0,-.085,0],[0,-.085,0],[0,0,0],[0,0,0]]
 const grips={
+ netting:{on:CHEST,at:[0,.11,-.34]},pipe:{},pitcher:{of:'tankard',hold:[0,.08,0],at:[0,0,-.06],turn:[-1.4,-PI/2,0]},
  mallet:{on:L,hold:[0,.08,0],turn:[-1.2,0,0],also:'caulker'},caulker:{on:R,hold:[0,.1,0],turn:[-PI/2,0,0]},
  axe:{hold:[0,.4,-.06],turn:[-2.3,0,0],s:1.15},pick:{hold:[0,.45,0],turn:[-2.3,PI/2,0]},hammer:{hold:[0,.07,0],turn:[-1.75,PI/2,0],s:1.1},spade:{hold:[0,.74,0],turn:[-.95,0,0],s:1.12},broom:{hold:[0,1.27,0],turn:[-1.12,0,0]},
  saw:{hold:[0,.09,-.24],turn:[1.2,0,0]},pan:{hold:[0,.02,-.17],turn:[1.05,0,0]},pitchfork:{hold:[0,.83,0],turn:[-.54,0,0]},hoe:{hold:[0,1.06,0],turn:[-1.12,0,0]},scythe:{hold:[0,1.06,0],turn:[-1.1,0,0]},rod:{hold:[0,.22,0],turn:[-2.1,0,0]},
@@ -203,15 +185,28 @@ const grips={
 }
 for(const name of rack)grips['hat_'+name]={on:HEAD,fit:setOf(name)}
 // The few tools the library has no model of.
+const basketCloth=new T.MeshStandardMaterial({name:'Wicker',vertexColors:true,roughness:.82,side:T.DoubleSide})
+const iron=new T.MeshStandardMaterial({name:'Tool',vertexColors:true,roughness:.78})
 const made=new Map(),wood=[.19,.115,.062],ash=[.31,.215,.125],steel=[.2,.21,.225]
 function shape(name){
  if(made.has(name))return made.get(name)
- if(name==='handbasket'){const g=wicker();g.computeBoundingSphere();g.computeBoundingBox();g.userData.shared=true;made.set(name,{g,m:new T.MeshStandardMaterial({name:'Wicker',vertexColors:true,roughness:.82,side:T.DoubleSide})});return made.get(name)}
+ if(name==='handbasket'){const g=wicker();g.computeBoundingSphere();g.computeBoundingBox();g.userData.shared=true;made.set(name,{g,m:basketCloth});return made.get(name)}
  if(name==='log'||name==='plank'){const g=name==='log'?logShape():plankShape();g.computeBoundingSphere();g.computeBoundingBox();g.userData.shared=true;made.set(name,{g,m:timberSkin().material});return made.get(name)}
  const parts=[],put=(g,c,m)=>{const n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++){const k=.86+.28*((i*7919%97)/97);a.set([c[0]*k,c[1]*k,c[2]*k],i*3)}g.setAttribute('color',new T.BufferAttribute(a,3));g.deleteAttribute('uv');if(m)g.applyMatrix4(m);parts.push(g.index?g.toNonIndexed():g)}
  const rod=(a,b,r,R,c,n=7)=>{const p=new T.Vector3(...a),q=new T.Vector3(...b),d=q.clone().sub(p),g=new T.CylinderGeometry(R,r,d.length(),n);put(g,c,new T.Matrix4().compose(p.add(q).multiplyScalar(.5),new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.normalize()),new T.Vector3(1,1,1)))}
  const box=(x,y,z,w,h,d,c,turn=[0,0,0])=>put(new T.BoxGeometry(w,h,d),c,new T.Matrix4().compose(new T.Vector3(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(...turn)),new T.Vector3(1,1,1)))
- if(name==='pitchfork'){
+ if(name==='netting'){
+  const cord=[.18,.128,.072],knot=(i,j)=>[(i-3)*.044+(j%2)*.018,-j*.053-.026*sin(i*.52),.036*sin(j*.82)]
+  for(let i=0;i<7;i++)for(let j=0;j<6;j++){
+   if(i<6)rod(knot(i,j),knot(i+1,j),.0017,.0017,cord,4)
+   if(j<5)rod(knot(i,j),knot(i,j+1),.0017,.0017,cord,4)
+  }
+  for(const i of [0,3,6])box(...knot(i,0),.032,.014,.014,ash)
+ }else if(name==='pipe'){
+  rod([0,0,0],[0,-.115,0],.006,.003,wood)
+  rod([0,0,.016],[0,0,-.039],.014,.021,wood)
+  rod([0,0,-.039],[0,0,-.04],.015,.015,[.023,.009,.005])
+ }else if(name==='pitchfork'){
   rod([0,0,0],[0,1.56,0],.022,.017,ash)
   box(0,1.56,0,.32,.03,.024,steel)
   for(const x of [-.145,0,.145])rod([x,1.56,0],[x,1.92,-.046],.014,.002,steel)
@@ -235,7 +230,7 @@ function shape(name){
  const count=parts.reduce((n,g)=>n+g.attributes.position.count,0),g=new T.BufferGeometry()
  for(const [k,w] of [['position',3],['normal',3],['color',3]]){const a=new Float32Array(count*w);let o=0;for(const p of parts){a.set(p.attributes[k].array,o);o+=p.attributes[k].array.length}g.setAttribute(k,new T.BufferAttribute(a,w))}
  g.computeBoundingSphere();g.computeBoundingBox();g.userData.shared=true
- const m=new T.MeshStandardMaterial({name:'Tool',vertexColors:true,roughness:.78});made.set(name,{g,m});return made.get(name)
+ made.set(name,{g,m:iron});return made.get(name)
 }
 function piece(name){const s=shape(grips[name]?.of||name);if(s){const root=new T.Group(),m=new T.Mesh(s.g,s.m);m.castShadow=m.receiveShadow=true;root.add(m);return root}const of=grips[name]?.of||name;return has(of)?single(of):null}
 const lay=new T.Matrix4(),shift=new T.Matrix4()
@@ -263,13 +258,16 @@ export function sayAt(at,v,r=1.5){
  if(best){best.say=v;best.sayAt=performance.now()}
  return !!best
 }
-export function makeThrong(scene,{quality='balanced',room=160,close=quality==='low'?6.5:9,most=quality==='low'?3:quality==='high'?8:6,renderer=null}={}){
+export function makeThrong(scene,{quality='balanced',room=160,close=quality==='low'?5:10,most=quality==='low'?2:quality==='high'?8:6,renderer=null}={}){
+ const coats=()=>[coatOf('horse'),coatOf('bear'),coatOf('beaver'),coated(coatOf('horse'),'chestnut'),dogCoat({name:'',coat:0}),catCoat(0)]
+ const skin=livingBatches(scene,renderer,{fabric,crowdCloth,headSheet,coats,warmHat,basketCloth,iron,single,get bones(){return ledger()},now:crowdClock,wide:()=>sharedLight(renderer).shadows.wide.shadow.camera})
  const root=new T.Group();root.name='Throng';root.matrixAutoUpdate=false;scene.add(root)
+ let aircraft=skin&&warmPlane(root)
  // Group instanced meshes by shader so tree-order shadow passes keep one program bound.
  const bodyRoot=new T.Group(),crownRoot=new T.Group(),thingRoot=new T.Group(),doubleRoot=new T.Group()
  for(const g of [bodyRoot,crownRoot,thingRoot,doubleRoot]){g.matrixAutoUpdate=false;root.add(g);g.updateWorldMatrix(true,false)}
  bodyRoot.matrixWorldAutoUpdate=crownRoot.matrixWorldAutoUpdate=thingRoot.matrixWorldAutoUpdate=false
- const low=quality==='low',reach=low?120:quality==='high'?260:190,fine=low?13:26,shadow=low?0:quality==='high'?34:24
+ const low=quality==='low',reach=low?84:quality==='high'?260:190,fine=low?9:26,shadow=low?0:quality==='high'?34:24
  const people=new Set(),bodies=new Map(),things=new Map(),doubles=new Map(),spare=[]
  function batch(make,count,holder=root){
   const m=make(count);m.frustumCulled=true;m.boundingSphere=new T.Sphere();m.matrixAutoUpdate=false;m.count=0
@@ -302,8 +300,8 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   fetchCloth([cast[kind].sex==='m'?'m':'w',...styleOf(kind,{style})]);const src=cut.levels[level]
   m=batch(n=>{
    const g=new T.BufferGeometry();for(const [k,a] of Object.entries(src.attributes))if(k!=='blink'&&k!=='agape')g.setAttribute(k,a);g.setIndex(src.index)
-   const mesh=new T.InstancedMesh(g,join(crowdCloth(kind,pose),skinned,{},'body'),n);mesh.userData.dyed=true;mesh.name='Throng · '+kind+style+'/'+level
-   mesh.receiveShadow=true;mesh.castShadow=level===1&&shadow>0;mesh.customDepthMaterial=shade(skinned,{},'body');return mesh
+   const mesh=new T.InstancedMesh(g,join(crowdCloth(kind),book),n);followActor(mesh,0,{members:[]});mesh.userData.dyed=true;mesh.name='Throng · '+kind+style+'/'+level
+   mesh.receiveShadow=true;mesh.castShadow=level===1&&shadow>0;return mesh
   },level===1?32:Math.min(room,80),bodyRoot)
   // Read the same two frames and cross-fade as crowdJoint in the vertex shader.
   // Only the handful of figures along a shot need their joints back on the CPU.
@@ -313,8 +311,9 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    const bones={},blend=fade.getW(i)
    function sample(base,n,t,j){
     const a=floor(t),f=t-a
-    const at=k=>((base+((k%n)+n)%n)*WIDE+place.lane*LANE+j*3)*4
+    const store=place.strips.get(base),at=k=>(((k%n)+n)%n*LANE+j*3)*4
     const x=at(a),y=at(a+1),matrix=new T.Matrix4()
+    if(!store)return matrix
     for(let r=0;r<12;r++)matrix.elements[(r%4)*4+floor(r/4)]=wide(store[x+r])*(1-f)+wide(store[y+r])*f
     return matrix
    }
@@ -336,7 +335,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
  const crowns=[null,null]
  function crownsAt(l){
   if(crowns[l]||!headsReady())return crowns[l]
-  return crowns[l]=batch(n=>{const h=crowdHeads(l,pose,uniforms,capAll(),lifts),mesh=new T.InstancedMesh(h.geometry,h.material,n);mesh.userData.dyed=true;mesh.name='Throng · heads'+l;mesh.receiveShadow=true;mesh.castShadow=l===0&&shadow>0;mesh.customDepthMaterial=h.depth;return mesh},l?room*2:96,crownRoot)
+  return crowns[l]=batch(n=>{const h=crowdHeads(l,book,capAll(),lifts.value),mesh=new T.InstancedMesh(h.geometry,h.material,n);followActor(mesh,1,{members:[],head:h.head});mesh.userData.dyed=true;mesh.name='Throng · heads'+l;mesh.receiveShadow=true;mesh.castShadow=l===0&&shadow>0;return mesh},l?room*2:96,crownRoot)
  }
  const grab=new T.Matrix4(),plainWool=new T.Color(0xffffff),wool=new T.Color()
  function thing(name){
@@ -347,13 +346,13 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   const fill=()=>{
    const src=part.children[0];if(!src){setTimeout(fill,120);return}
    grab.copy(grasped(name))
-   const extra={crowdGrip:{value:grab.clone()}}
+   const grip=grab.clone()
    q.mesh=batch(n=>{
     const geo=new T.BufferGeometry();for(const [k,v] of Object.entries(src.geometry.attributes))geo.setAttribute(k,v);geo.setIndex(src.geometry.index)
-    const mat=src.material.clone();mat.defines={...src.material.defines};mat.onBeforeCompile=src.material.onBeforeCompile
+    const mat=src.material.clone();mat.defines={...src.material.defines};mat.kw=src.material.kw
     const bulky=!!(g.ground||broad.has(name)||long.has(name)||snug.has(name))
-    const mesh=new T.InstancedMesh(geo,g.ground?mat:join(mat,g.hung?hung:held,extra,g.hung?'hung':'thing'),n);mesh.userData.held=!g.ground;mesh.userData.hand=g.on||0;mesh.name='Throng · '+name;mesh.castShadow=shadow>0&&bulky;mesh.receiveShadow=true
-    if(!g.ground&&mesh.castShadow)mesh.customDepthMaterial=shade(g.hung?hung:held,extra,g.hung?'hung':'thing')
+    const mesh=new T.InstancedMesh(geo,g.ground?mat:join(mat,book,grip,g.hung),n);mesh.userData.held=!g.ground;mesh.userData.hand=g.on||0;mesh.name='Throng · '+name;mesh.castShadow=shadow>0&&bulky;mesh.receiveShadow=true
+    if(!g.ground)followActor(mesh,g.hung?3:2,{grip,members:[]})
     return mesh
    },g.fit?110:64,thingRoot)
    if(g.fit)q.mesh.setColorAt(0,plainWool)
@@ -365,14 +364,31 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
  const doing=q=>!q.prop||!grips[q.prop]||!firm.has(q.clip)||thing(q.prop)?q.clip:clips[q.clip].walk?'walk':'idle'
  // Somebody. put() says where they are and what they are at; the rest follows.
  function add({as='sailor',look=null,size=1,thing:prop=null,hat}={}){
-  const kind=present(as,women.has(as));look=complete(kind,look);const colour=packed(kind,look);if(hat===undefined)hat=hatFor(kind,look)
-  const q={kind,look,colour,size,prop,hat,capped:hat?capNo(cast[kind].sex,hat.name):0,face:headNo(faceOf(kind,look)),row:order.indexOf(kind),style:(look.style||0)%cast[kind].styles.length,tint:hat?new T.Color(hat.tint??0xffffff):null,x:0,y:0,z:0,bx:0,bz:0,ox:0,oz:0,a:0,shown:false,clip:'idle',run:0,prevRun:NaN,prevClip:'',ancClip:'',ancEpoch:-1,base:0,rate:0,last:null,left:0,since:0,offset:people.size*1.93%7,talk:0}
+  const kind=present(as,women.has(as));look=complete(kind,look);const colour=packed(kind,look)
+  const automatic=hat===undefined
+  let worn=hatWeather(lightData[11])
+  if(automatic)hat=hatFor(kind,look,worn)
+  // Use the same breadth on either side of the handover. The distant
+  // suits share one cut per trade, so vary the frame beneath it too.
+  const breadth=size*(1+(look.shape?.[1]||0)*.082)
+  const q={kind,look,colour,size,breadth,prop,hat,capped:hat?capNo(cast[kind].sex,hat.name):0,face:headNo(faceOf(kind,look)),row:order.indexOf(kind),style:(look.style||0)%cast[kind].styles.length,tint:hat?new T.Color(hat.tint??0xffffff):null,x:0,y:0,z:0,bx:0,bz:0,ox:0,oz:0,a:0,shown:false,clip:'idle',run:0,prevRun:NaN,prevClip:'',ancClip:'',ancEpoch:-1,base:0,rate:0,last:null,left:0,since:0,offset:people.size*1.93%7,talk:0}
+  if(automatic)q.dress=weather=>{
+   if(worn===weather)return
+   worn=weather
+   const hat=weather<0?null:hatFor(kind,look,weather)
+   if(q.hat?.name===hat?.name&&q.hat?.tint===hat?.tint)return
+   drop(q);q.cloth=null;q.hat=hat
+   q.capped=hat?capNo(cast[kind].sex,hat.name):0
+   q.tint=hat?new T.Color(hat.tint??0xffffff):null
+  }
   q.put=(x,y,z,a,clip,run=0,prop)=>{
    if(prop!==undefined)q.prop=prop
    clip=carry(clips[clip]?clip:'idle',q.prop);learn(kind,clip)
    if(clip!==q.clip){q.last=q.clip;q.lastRun=q.run;q.left=q.shown?1:0;q.clip=clip;q.since=0}
    q.x=q.bx=x;q.y=y;q.z=q.bz=z;q.a=a;q.run=run;q.shown=true
   }
+  q.prepared=()=>q.shown&&(doubles.has(q)||cutOf(kind,q.style).ready&&headsReady()&&placeOf(kind).knows.has('walk'))
+  q.ready=()=>q.shown&&submitted(doubles.get(q)?.man.group.children[0]||q)
   q.hide=()=>{q.shown=false}
   // Good day to you too. manner: how such people answer; smile: how gladly.
   q.greet=({secs=3,manner='plain',smile=.6,gesture,off}={})=>{
@@ -385,7 +401,11 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
  function drop(q){const d=doubles.get(q);if(!d)return;doubles.delete(q);d.man.group.visible=false;d.man.group.matrixWorldAutoUpdate=false;if(d.hand)d.hand.removeFromParent();d.hand=null;d.other?.removeFromParent();d.other=null;bare(d);spare.push(d);if(spare.length>9){const o=spare.shift();o.man.group.removeFromParent();o.man.group.children[0].skeleton.dispose()}}
  const bare=d=>{if(d.hat){d.hat.removeFromParent();d.hat.release?.();d.hat=null}}
  // Somebody only steps out of the crowd when their own clothes are ready.
- const sewn=q=>{const m=q.cloth??=dyed(q.kind,q.hat&&!q.flat?{...q.look,hat:q.hat}:q.look);return m.userData.cut.ready}
+ const sewn=q=>{
+  const m=q.cloth??=dyed(q.kind,q.hat&&!q.flat?{...q.look,hat:q.hat}:q.look)
+  if(update.hurry&&q.far<13)m.userData.cut.prioritise?.()
+  return m.userData.cut.ready
+ }
  // The real thing, for whoever is close enough to be looked in the face.
  function double(q,t,dt){
   let d=doubles.get(q)
@@ -396,8 +416,8 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   }
   const {man,habit}=d,{group}=man,clip=doing(q),c=clips[clip],walking=c.walk
   group.shotId=little(q)?false:q.shotId
-  group.visible=true;group.matrixWorldAutoUpdate=true;group.position.set(q.x,q.y,q.z);group.rotation.set(q.flat?PI/2:0,q.a,0,'YXZ');group.scale.setScalar(q.size)
-  if(walking)man.beat(q.run/(c.step||step)*2*PI)
+  group.visible=true;group.matrixWorldAutoUpdate=true;group.position.set(q.x,q.y,q.z);group.rotation.set(q.flat?PI/2:0,q.a,0,'YXZ');group.scale.set(q.breadth,q.size,q.breadth)
+  if(walking)man.beat((q.run/(c.step||step)+q.offset)*2*PI)
   man.update(t+q.offset,walking?c.gait||gait:0,0,false,{id:q.offset*10|0,wound:q.wound},t)
   if(walking&&q.wound?.part==='leg')d.bones.hips.position.y-=.074*max(0,Math.sin((t-q.wound.time)*6))
   const act=clip==='walk'||clip==='run'||clip==='idle'?'':clip==='hear'?'chat':clip
@@ -416,6 +436,15 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   if(q.lit&&q.prop==='lamppole'&&d.hand){if(q.taper.parent!==d.hand)d.hand.add(q.taper);q.taper.position.set(0,0,0);q.taper.visible=true}
   if(d.fresh||propChanged)group.traverse(m=>{if(m.isMesh)m.castShadow=shadow>0&&!m.userData.burning})
   // Somebody has said good day to them.
+  if(!q.regard&&!q.flat&&!q.wound&&(clip==='idle'||clip==='walk')){
+   const dx=spot.x-q.x,dz=spot.z-q.z
+   const angle=atan2(dz*sin(q.a)-dx*cos(q.a),-dx*sin(q.a)-dz*cos(q.a))
+   const notice=(1-min(1,max(0,q.far-2)*.34))*max(0,min(1,(1.55-Math.abs(angle))*2))
+   const glance=notice*(.66+.34*sin(t*1.8+q.offset*3))
+   d.glance=(d.fresh?0:d.glance||0)+(glance-(d.fresh?0:d.glance||0))*(1-Math.exp(-dt*6))
+   d.bones.head.rotation.y+=max(-.62,min(.62,angle))*d.glance
+   d.bones.head.rotation.x+=max(-.24,min(.24,(spot.y-q.y-1.65*q.size)/max(.6,q.far)))*d.glance
+  }
   if(q.regard&&!attend(d.parts??=partsOf(group),q.regard,dt,spot.x-q.x,spot.y-q.y-1.56*q.size,spot.z-q.z,q.a))q.regard=null
   if(q.sayAt>performance.now()-240)man.speak?.(q.say)
   if(q.flat&&d.bones.lids)d.bones.lids.scale.x=2
@@ -445,6 +474,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   if(cd){if(i<u.colMin)u.colMin=i;if(i>u.colMax)u.colMax=i}
  }
  function write(m,i,q,place,inView){
+  m.living.members[i]=q
   writeMat(m,i,here,q,inView)
   const u=m.userData,dyn=u.dyn
   if(dyn){
@@ -452,13 +482,13 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    let dd=i>=u.dynInit
    if(dd)u.dynInit=i+1
    let v
-   if(a[o]!==(v=fround((place.row+c.row)*8+place.lane))){a[o]=v;dd=true}
+   if(a[o]!==(v=fround(place.offsets.get(c.row)*8+place.lane))){a[o]=v;dd=true}
    if(a[o+1]!==(v=fround(c.frames))){a[o+1]=v;dd=true}
    if(a[o+2]!==(v=fround(q.base))){a[o+2]=v;dd=true}
    if(a[o+3]!==(v=fround(q.rate))){a[o+3]=v;dd=true}
    if(q.left>0&&q.last&&place.knows.has(q.last)){
     const k=clips[q.last],e=q.left*q.left*(3-2*q.left)
-    if(a[o+4]!==(v=fround(place.row+k.row))){a[o+4]=v;dd=true}
+    if(a[o+4]!==(v=fround(place.offsets.get(k.row)))){a[o+4]=v;dd=true}
     if(a[o+5]!==(v=fround(k.frames))){a[o+5]=v;dd=true}
     if(a[o+6]!==(v=fround(q.lastPhase*k.frames))){a[o+6]=v;dd=true}
     if(a[o+7]!==(v=fround(e))){a[o+7]=v;dd=true}
@@ -478,10 +508,29 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    if(dd){if(i<u.dynMin)u.dynMin=i;if(i>u.dynMax)u.dynMax=i}
   }
  }
+ // The circus road runs miles from the town squares. The two children
+ // who keep up with the last wagon are travelling with the company.
+ let followers,lastShow=-Infinity
+ function follow(time,eye){
+  if(!followers&&Math.abs(time-lastShow)<.6)return
+  const hour=((time-180)%2400+2400)%2400,o=hour<1050&&companyAt('circus',{time})
+  if(!o||hypot(eye.x-o.x,eye.z-o.z)>105){
+   if(followers)for(const q of followers)q.leave()
+   followers=null;lastShow=time
+   return
+  }
+  followers??=['lad','lass'].map((as,i)=>add({as,size:.71-i*.065,look:outfit(as,streetRandom(701+i))}))
+  for(const [i,q] of followers.entries()){
+   const wagon=o.part(-2.58-i*.2),s=sin(wagon.yaw),c=cos(wagon.yaw)
+   const side=-1.36+.24*sin(time*1.6+i),x=wagon.x+side*c,z=wagon.z+side*s
+   const stopped=!o.v,clip=stopped?sin(time*1.2+i)>.59?'clap':'gaze':o.v>1.6?'run':'walk'
+   q.put(x,wagon.y+.036,z,stopped?atan2(x-o.x,z-o.z):-wagon.yaw,clip,stopped?time:o.phase/q.size)
+  }
+ }
  function update(dt,camera,t,origin=null,casualties){
   // A little writing down every frame until everybody asked for is known.
   if((baking||desk.length)&&(update.hurry||!update.defer)){
-   const deadline=performance.now()+(update.hurry?40:.35)
+   const deadline=performance.now()+(update.hurry?8:.35)
    let turn=desk.length
    while(performance.now()<deadline){
     if(!baking){
@@ -490,7 +539,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
      if(placed.get(job[0]).cut.ready)baking=startJot(...job)
      else{desk.push(job);continue}
     }
-    if(stepJot(baking,deadline,renderer))baking=null
+    if(stepJot(baking,deadline))baking=null
     else break
    }
   }
@@ -498,19 +547,29 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   root.updateMatrixWorld();camera.updateMatrixWorld?.()
   frustum.setFromProjectionMatrix(clash.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(root.matrixWorld))
   spot.setFromMatrixPosition(camera.matrixWorld);root.worldToLocal(spot);const ex=spot.x,ey=spot.y,ez=spot.z
+  follow(t,spot)
   if(epoch===null||Math.abs(t-epoch)>3600){epoch=floor(t);prevCt=t-epoch}
+  previousClock.value=prevCt
   const ct=crowdClock.value=t-epoch,dCt=ct-prevCt;prevCt=ct
   const reset=m=>{const u=m.userData;m.count=0;u.near=false;u.inView=false;u.minX=u.minY=u.minZ=1e9;u.maxX=u.maxY=u.maxZ=-1e9}
   for(const m of bodies.values())reset(m)
   for(const m of crowns)if(m)reset(m)
   for(const q of things.values())if(q.mesh)reset(q.mesh)
+  const weather=hatWeather(lightData[11])
   near.length=0;carried.start();for(const q of shining)carried.add(q,t);shining.length=0
   for(const q of people){
    if(q.taper)q.taper.visible=false
    q.far=q.shown&&!aside.test?.(q.x,q.z,q)?hypot(q.x-ex,(q.y+1.2-ey)*1.2,q.z-ez):1e9
    if(q.far>reach){if(doubles.has(q))drop(q);continue}
+   // A passer-by needs both the shared walking rig and the right coat.
+   // Allow for the eye height when catching the edge of the 12 m circle.
+   if(update.hurry&&q.far<13){
+    placeOf(q.kind).cut.prioritise?.()
+    cutOf(q.kind,q.style).prioritise?.()
+   }
+   q.dress?.(q.clip==='dine'||q.clip==='sup'||q.clip==='sit'?-1:weather)
    const knows=placeOf(q.kind).knows,at=doing(q),name=knows.has(at)?at:clips[at].walk?'walk':'idle',c=q.seen=clips[name];q.since+=dt;q.left=max(0,q.left-dt*3.6)
-   q.phase=((c.walk?q.run/(c.step||step):(q.run+(apart.has(q.clip)?0:q.offset))/c.secs)%1+1)%1
+   q.phase=((c.walk?q.run/(c.step||step)+q.offset:(q.run+(apart.has(q.clip)?0:q.offset))/c.secs)%1+1)%1
    const want=q.phase*c.frames
    let diff=((q.base+ct*q.rate-want)%c.frames+c.frames)%c.frames
    if(diff>c.frames*.5)diff-=c.frames
@@ -529,7 +588,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
     q.ancClip=name;q.ancEpoch=epoch
    }
    q.prevRun=q.run;q.prevClip=name
-   if(q.last)q.lastPhase=((clips[q.last].walk?q.lastRun/(clips[q.last].step||step):(q.lastRun+(apart.has(q.last)?0:q.offset))/clips[q.last].secs)%1+1)%1
+   if(q.last)q.lastPhase=((clips[q.last].walk?q.lastRun/(clips[q.last].step||step)+q.offset:(q.lastRun+(apart.has(q.last)?0:q.offset))/clips[q.last].secs)%1+1)%1
    const wound=casualties?.[q.shotId]?.wound
    q.wound=wound&&t-wound.time<9?wound:null
    if(q.far<close+1.5||q.wound&&q.far<24)near.push(q)
@@ -551,10 +610,10 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    if(q.far>reach)continue
    if(chosen.has(q)){double(q,t,dt);shown++;q.drawn=true;continue}
    sphere.center.set(q.x,q.y+1,q.z);const inView=frustum.intersectsSphere(sphere)
-   if(!inView&&q.far>68)continue
+   if(!inView&&(low||q.far>68))continue
    const place=placeOf(q.kind);if(!place.knows.has('walk'))continue
    const m=body(q.kind,q.style,q.far<fine?1:2)||body(q.kind,q.style,2),h=crownsAt(q.far<fine?0:1);if(!m||m.count>=m.userData.room||!h||h.count>=h.userData.room)continue
-   here.makeRotationY(q.a);if(q.flat)here.multiply(lying);here.scale(grow.setScalar(q.size));here.setPosition(q.x,q.y,q.z)
+   here.makeRotationY(q.a);if(q.flat)here.multiply(lying);here.scale(grow.set(q.breadth,q.size,q.breadth));here.setPosition(q.x,q.y,q.z)
    m.shotIds[m.count]=little(q)?false:q.shotId
    write(m,m.count++,q,place,inView)
    if(inView||h.userData.canCast&&q.far<shadow)write(h,h.count++,q,place,inView)
@@ -603,6 +662,8 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    }
   }
   for(const m of bodies.values())flush(m);for(const m of crowns)if(m)flush(m);for(const q of things.values())if(q.mesh)flush(q.mesh)
+  if(aircraft&&aircraft())aircraft=null
+  skin?.step()
   update.shown=shown
  }
  // For the soft dark patch everybody stands in.
@@ -610,14 +671,17 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
  function dispose(){
   for(const q of [...people])q.leave()
   for(const o of spare){bare(o);o.man.group.removeFromParent();o.man.group.children[0].skeleton.dispose()}
-  for(const m of [...bodies.values(),...crowns.filter(Boolean),...[...things.values()].map(q=>q.mesh).filter(Boolean)]){m.material.dispose();m.customDepthMaterial?.dispose();for(const k of ['beat','fade','dyeing','palm','who'])m.geometry.deleteAttribute(k);m.dispose()}
+  for(const m of [...bodies.values(),...crowns.filter(Boolean),...[...things.values()].map(q=>q.mesh).filter(Boolean)]){m.material.dispose();for(const k of ['beat','fade','dyeing','palm','who'])m.geometry.deleteAttribute(k);m.dispose()}
+  skin?.dispose()
   crowds.delete(self);carried.dispose();root.removeFromParent()
  }
  // Where one of somebody's hands is, in their own frame, as it was written down.
  const wide=T.DataUtils.fromHalfFloat
  function palm(q,hand,v,hanging=false){
   const place=placed.get(q.kind);if(!place?.palm||!place.knows.has(q.clip))return null
-  const c=hanging?q.seen:clips[q.clip],f=hanging?q.phase*c.frames:(((q.run+(apart.has(q.clip)?0:q.offset))/c.secs)%1+1)%1*c.frames,a=floor(f),k=f-a,b=(a+1)%c.frames,row=place.row+c.row,at=n=>((row+n)*WIDE+place.lane*LANE+(place.palm+(hand>0?0:1))*3)*4,i=at(a),j=at(b),g=n=>{const p=wide(store[i+n]),w=wide(store[j+n]);return p+(w-p)*k}
+  const c=hanging?q.seen:clips[q.clip],f=hanging?q.phase*c.frames:(((q.run+(apart.has(q.clip)?0:q.offset))/c.secs)%1+1)%1*c.frames,a=floor(f),k=f-a,b=(a+1)%c.frames,store=place.strips.get(place.offsets.get(c.row))
+  if(!store)return null
+  const at=n=>(n*LANE+(place.palm+(hand>0?0:1))*3)*4,i=at(a),j=at(b),g=n=>{const p=wide(store[i+n]),w=wide(store[j+n]);return p+(w-p)*k}
   if(hanging)return v.set(g(3)-.023*g(0)-.077*g(1),g(7)-.023*g(4)-.077*g(5),g(11)-.023*g(8)-.077*g(9))
   const s=q.size;return v.set((g(1)*-.085+g(3))*s,(g(5)*-.085+g(7))*s,(g(9)*-.085+g(11))*s)
  }

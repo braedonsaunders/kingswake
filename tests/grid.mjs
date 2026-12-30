@@ -42,7 +42,7 @@ async function move(k,side,pad,i){
  await a.waitFor()
  if(pad){
   await a.focus();await f.waitForFunction(([side,k])=>document.querySelector('.pad-at')?.matches('[data-grid='+side+'] [data-key='+k+']'),[side,k],{timeout:2200})
-  await press('A');await press('A')
+  await press('A')
  }else if(i===0)await a.dragTo(f.locator(`[data-grid="${to}"] .iv-empty`).first())
  else if(i===1)await a.dblclick({delay:35})
  else await a.click({modifiers:['Shift']})
@@ -88,12 +88,13 @@ try{
   await close()
  }
  {
+  const {gold,goods}=(await v.state()).player
   await open('loot',body);await wait(400)
   await snap('body')
   await square('side','bow').click({modifiers:['Shift']})
   await v.until(s=>s.player.gear.bow===2&&s.player.condition.bow===68,3000)
-  await press('Down');await press('Y')
-  await v.until(s=>s.player.gold===15&&s.player.goods.poultice===3,3000)
+  await press('Down');await press('RT')
+  await v.until(s=>s.player.gold===gold+15&&s.player.goods.poultice===goods.poultice+1,3000)
  }
  assert.deepEqual(v.errors,[])
 } catch(e){await snap('fail');console.log(v.errors);throw e}finally{await v.close()}

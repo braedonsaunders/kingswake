@@ -1,188 +1,200 @@
+import {paint,stroke} from './wildPlants.js'
+import {streetRandom} from '../shared/streets.js'
 import {needles} from './needles.js'
 import {exposure} from './seasonView.js'
-import * as T from 'three'
-import {pruning} from './canopy.js'
+import * as T from 'three/webgpu'
+import {Fn,If,vec2,vec3,vec4,uniform,attribute,varyingProperty,uv,texture,mix,smoothstep,positionView,cameraPosition,cameraWorldMatrix,faceDirection} from 'three/tsl'
+import {prune} from './canopy.js'
 import {skin,scale} from './surfaces.js'
 import {leafy} from './foliage.js'
+import {fill,sunlight} from './woodlandColour.js'
+import {noise,sunDir,haze,bounce,horizon} from './webgpu/lightField.js'
+import {anchored,gust,moving,matrix,localDrift,surveyCut,sway,parted,whim,stipple} from './webgpu/land.js'
 
-// Cut a soft viewing corridor from the survey camera to the plan. The
-// marker can move through standing timber without touching the world state.
-// The same corridor applies on either side of the portrait transition.
-export const shelter=/* glsl */`
- uniform vec3 survey;
- uniform vec3 eye;
- uniform vec2 heading;
- uniform float breeze;
- float surveyCut(vec2 point){
-  if(survey.z<=0.)return 0.;
-  vec2 q=eye.xz-survey.xy;
-  vec2 p=point-survey.xy;
-  float t=clamp(dot(q,p)/max(.0001,dot(q,q)),0.,1.);
-  float d=length(p-q*t);
-  return 1.-smoothstep(survey.z*.77,survey.z+1.,d);
- }
- float sway(vec2 p,float height){
-  float roll=.38+.46*sin(dot(p,vec2(.172,-.133))-breeze*1.27);
-  roll+=.19*sin(dot(p,vec2(.28,.073))-breeze*2.03);
-  return roll*height*height*.00076;
- }
-`
-export function movingAir(clock){
- return {survey:clock.survey,eye:clock.contact,heading:clock.heading,breeze:clock.time,walk:clock.walk??{value:new T.Vector2(0,-1)}}
+// Sun gets through a wood in flecks. Cut gaps along the sun's ray so
+// the holes line up through every layer of leaves.
+function gapNoise(p){
+ const i=p.floor(),f=p.fract(),w=f.mul(f,f.mul(-2).add(3))
+ return mix(mix(whim(i),whim(i.add(vec2(1,0))),w.x),mix(whim(i.add(vec2(0,1))),whim(i.add(1)),w.x),w.y)
 }
 
-// A shuffled 2 x 2 threshold pattern. Every quartet keeps the desired
-// coverage without a long diagonal screen appearing against bright sky.
-// Every plant comes and goes at a distance of its own, spread over a wide belt.
-// Were they all to do it at the same one, a ring of half-grown grass would run
-// ahead of whoever is walking like a wave.
-export const whim=/* glsl */`
- float whim(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
- float gone(float own,float lo,float hi,float soft,float range){float a=mix(lo,hi-soft,own);return smoothstep(a,a+soft,range);}
-`
-export const stipple=/* glsl */`
- float stipple(vec2 pixel,float phase){
-  vec2 p=floor(pixel);
-  vec3 h=fract(floor(.5*p).xyx*vec3(.1031,.103,.0973));
-  h+=dot(h,h.yzx+33.33);
-  float quad=dot(mod(p,2.),vec2(.5,.25));
-  return fract(phase+quad+(h.x+h.y)*h.z);
- }
- // Use the same small gaps for overlapping leaves and twigs on one tree.
- bool atEye(float d2,float seed){
-  if(d2>=2.56)return false;
-  return d2<.55;
- }
-`
+// Moss follows the damp side of the wood. The bark shows through
+// between colonies, especially high on a stem and on the sunny face.
+export function moss({colour,at,normal},height){
+ const {uv}=anchored(at)
+ const q=uv(.29,at.y.mul(vec2(.61,-.44)))
+ const stain=noise.sample(q)
+ const wet=normal.z.negate().mul(.27).add(normal.y.mul(.21),stain.r,stain.g.mul(.48))
+ const cover=smoothstep(.86,1.13,wet).mul(height?smoothstep(.18,2.26,height).oneMinus():1)
+ const green=vec3(.94,1.14,.36).mul(colour.dot(vec3(.36,.51,.13)),stain.g.mul(.86).add(.59))
+ return mix(colour,green,cover.mul(.8))
+}
 
-// Whoever pushes through a thicket parts it. What stands in the way leans off to
-// the side it is on already, and comes back up behind.
-export const parting=/* glsl */`
- uniform vec2 walk;
- vec2 parted(vec2 point,float height){
-  vec2 off=point-eye.xz,cross_=vec2(-walk.y,walk.x);
-  float side=dot(off,cross_),close=1.-smoothstep(.25,1.45,length(off));
-  return cross_*(side<0.?-1.:1.)*smoothstep(0.,.12,abs(side))*max(0.,1.02-abs(side))*close*smoothstep(.05,1.5,height);
- }
-`
-
-// Displace the silhouette before both projection and shadow projection.
-// Wind bends the crown as one piece. Higher-frequency motion runs from
-// the woody midrib out to the free end of each spray.
-const motion=/* glsl */`
- vec3 root=instanceMatrix[3].xyz;
- seed=fract(dot(root.xz,vec2(.5271,.3263)));
- float range=distance(root.xz,eye.xz);
- // On its way out to where the plainer model stands, this one becomes it.
- float tight=smoothstep(tuckAt.x,tuckAt.y,range);
- transformed+=tuck.xyz*tight;
- #ifdef USE_COLOR
-  vColor.rgb*=mix(1.,tuck.w*dim,tight);
- #endif
- vec3 samplePoint=(instanceMatrix*vec4(transformed,1.)).xyz;
- float height=max(0.,samplePoint.y-root.y);
- vec2 dir=instanceMatrix[0].xz/max(.001,length(instanceMatrix[0].xz));
- thinning=smoothstep(goneAt.x,goneAt.y,range-6.*dir.x*dir.y*goneAt.z);
- thinning=max(thinning,smoothstep(castAt.x,castAt.y,range));
- float masked=surveyCut(root.xz);
- #ifdef SPRAYS
-  // Large spreading pines can lean over a plan from a full lot away.
-  masked=max(masked,surveyCut(samplePoint.xz));
- #endif
- float shelter=masked*smoothstep(.17,1.56,height);
- thinning=max(thinning,shelter);
- vec2 drift=heading*sway(root.xz,height);
- #ifdef SPRAYS
-  vec2 phase=samplePoint.xz;
-  float tip=fract(uv.y*4.);
-  float flicker=sin(dot(phase,vec2(.84,1.93))+samplePoint.y*1.81-breeze*3.61);
-  float gust=.4+.6*sin(dot(phase,vec2(.63,-.293))-breeze*1.57);
-  drift+=tip*tip*.092*(gust*heading+vec2(heading.y,-heading.x)*flicker*.53);
- #endif
- vec3 bend=vec3(drift.x,-dot(drift,drift)*.14,drift.y);
- if(limber>0.){vec2 part=parted(root.xz,height);bend.xz+=part;bend.y-=dot(part,part)*.34;}
- bend.xz+=prune(samplePoint.xz+drift-root.xz);
-`
 // Scanned bark for boles and limbs, whose uv runs once around and .25 a metre
 // up. Crowns are handed their sheet of boughs instead of a name.
 const barks={pine:{tone:[.2,.16,.125],own:.6,bump:1.3},birch:{tone:[.46,.42,.36],own:.7,bump:1.1}}
 // tuck: between how far and how far it folds into the plainer model, dim: how dark
 // its leaves are by then, cast: where its shade gives out, gone: where it does.
-export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1,cast=[1e4,2e4],gone=[reach-5.5,reach-1.25,1],limber=0}={}){
- const base=leaves?new T.MeshLambertMaterial({map,vertexColors:true,side:T.DoubleSide,alphaTest:.42}):
+export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1,distant=1,cast=[1e4,2e4],gone=[reach-5.5,reach-1.25,1],limber=0}={}){
+ const small=leaves&&distant<1
+ const Leaf=small?T.MeshBasicMaterial:T.MeshLambertMaterial
+ const base=leaves?new Leaf({map,vertexColors:true,side:T.DoubleSide,alphaTest:.42,fog:!small}):
   skin(new T.MeshStandardMaterial({vertexColors:true}),map,{unit:[scale(map)[0]*(map==='pine'?2:1),4],...barks[map]})
- const depth=new T.MeshDepthMaterial()
- const weather=leaves&&exposure(base)
- base.userData.windDepth=depth
  base.userData.prune=true
- base.addEventListener('dispose',()=>depth.dispose())
- for(const m of [base,depth]){
-  if(leaves)leafy(m).defines.SPRAYS=1
-  m.customProgramCacheKey=()=>leaves?'Nipissing sprays':'Nipissing wood'
-  m.onBeforeCompile=shader=>{
-   Object.assign(shader.uniforms,movingAir(clock),{goneAt:{value:new T.Vector3(...gone)},tuckAt:{value:new T.Vector2(...tuck)},castAt:{value:new T.Vector2(...(m===depth?cast:[1e4,2e4]))},dim:{value:leaves?dim:1},limber:{value:limber}})
-   const varying='varying float thinning;\nvarying float seed;\n'
-   shader.vertexShader=varying+pruning+shelter+parting+'attribute vec4 tuck;\nuniform vec3 goneAt;\nuniform vec2 tuckAt,castAt;\nuniform float dim,limber;\n'+shader.vertexShader
-    .replace('#include <project_vertex>',motion+T.ShaderChunk.project_vertex
-     .replace('mvPosition = instanceMatrix * mvPosition;', '$&\nmvPosition.xyz+=bend;'))
-    .replace('#include <worldpos_vertex>',T.ShaderChunk.worldpos_vertex
-     .replace('worldPosition = instanceMatrix * worldPosition;', '$&\nworldPosition.xyz+=bend;'))
-   // Sun gets through a wood in flecks. A gap has to line up through every
-   // layer of leaves, so it is cut along the sun's own ray. It is told by where
-   // that ray comes down at the foot of the tree: ground that keeps its place
-   // while the sun goes round, however far from the middle of the map it lies.
-   if(m===depth&&leaves)shader.vertexShader='varying vec2 ray;\n'+shader.vertexShader.replace('mvPosition.xyz+=bend;','mvPosition.xyz+=bend;\nvec3 toSun=vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z);\nray=mvPosition.xz-bend.xz-toSun.xz/max(toSun.y,.2)*(mvPosition.y-bend.y-root.y);')
-   shader.fragmentShader=varying+stipple+shader.fragmentShader.replace('#include <alphatest_fragment>',`
-    #include <alphatest_fragment>
-    if(thinning>0.&&stipple(gl_FragCoord.xy,seed)<thinning)discard;`)
-   if(m===depth&&leaves)shader.fragmentShader=`varying vec2 ray;
-    float gapHash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
-    float gapNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
-     return mix(mix(gapHash(i),gapHash(i+vec2(1.,0.)),f.x),mix(gapHash(i+vec2(0.,1.)),gapHash(i+1.),f.x),f.y);}
-    `+shader.fragmentShader.replace('#include <alphatest_fragment>',`#include <alphatest_fragment>
-     if(gapNoise(ray*.55)*.5+gapNoise(ray*1.7+7.)*.32+gapNoise(ray*4.1)*.18>.58)discard;`)
-   if(m===base&&!leaves){
-    shader.vertexShader='attribute float bough;\nvarying float vBough;\n'+shader.vertexShader
-     .replace('#include <begin_vertex>','#include <begin_vertex>\nvBough=bough;')
-    shader.fragmentShader='varying float vBough;\n'+shader.fragmentShader
-     .replace('#include <alphatest_fragment>','#include <alphatest_fragment>\nif(vBough>.5&&atEye(dot(vViewPosition,vViewPosition),seed))discard;')
-   }
-   // The bough atlas includes a crimson maple and a golden birch.
-   // Preserve the scan's light and shade but replace its pigment in May.
-   if(m===base&&leaves&&m.defines.KW_FROST){
-    shader.uniforms.frost=weather
-    shader.fragmentShader='uniform vec4 frost;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-     float treeLight=dot(diffuseColor.rgb,vec3(.39,.52,.09));
-     diffuseColor.rgb=mix(diffuseColor.rgb,treeLight*vec3(.82,1.45,.36),min(1.,2.7*frost.w));
-     diffuseColor.rgb=mix(diffuseColor.rgb,treeLight*vec3(.55,1.08,.8)+.54*smoothstep(.06,.26,treeLight),frost.z);`)
-   }
-   if(m===base&&leaves){
-    shader.uniforms.needleTile={value:needles()}
-    shader.fragmentShader='uniform sampler2D needleTile;\n'+shader.fragmentShader
-   }
-   if(m===base&&leaves)shader.fragmentShader=shader.fragmentShader
-    .replace('#include <map_fragment>',`#include <map_fragment>
-     // Scanned sprays include leaves that had begun to turn. Preserve
-     // luminance and let the instance, not the texture, set the season.
-     float turning=max(0.,diffuseColor.r-.69*diffuseColor.g);
-     diffuseColor.rg+=vec2(-.88,.63)*turning;
-     float d2=dot(vViewPosition,vViewPosition);
-     // Only what is right in the eye gives way. The tree stays where it is.
-     if(d2<100.&&vMapUv.x<.25&&vMapUv.y<.5){
-      vec2 pineUV=fract(vMapUv*4.);
-      vec4 fan=texture2D(needleTile,pineUV);
-      diffuseColor=mix(fan,diffuseColor,smoothstep(9.,100.,d2));
-     }
-     // Thin actual edges in texture space. No grey screen-door over the sky.
-     if(d2<2.56)diffuseColor.a*=smoothstep(.16,2.56,d2);
-     // Close by, a bough seen along its edge is a loose green dash in the sky.
-     if(d2<784.){
-      vec3 flat_=cross(dFdx(vViewPosition),dFdy(vViewPosition));
-      float edge=abs(dot(flat_,vViewPosition))/max(1e-9,length(flat_)*sqrt(d2)),slim=(1.-smoothstep(.06,.2,edge))*(1.-smoothstep(256.,784.,d2));
-      diffuseColor.a*=1.-slim;
-     }`)
-    .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal*=faceDirection;')
+ if(leaves)leafy(base).defines.SPRAYS=1
+ else base.alphaTest=.001
+ const eye=uniform(clock.contact.value),heading=uniform(clock.heading.value),survey=uniform(clock.survey.value)
+ const walk=uniform(clock.walk?.value??new T.Vector2(0,-1))
+ const goneAt=uniform(new T.Vector3(...gone)),castAt=uniform(new T.Vector2(...cast)),tuckAt=uniform(new T.Vector2(...tuck))
+ const shade=uniform(leaves?dim:1),tone=uniform(leaves?distant:1),frost=leaves&&uniform(exposure(base).value)
+ const thinning=varyingProperty('float'),seed=varyingProperty('float'),tint=varyingProperty('float'),ray=varyingProperty('vec2')
+ const place=({position,matrix:pose,branchRoom,instanceColour})=>Fn(builder=>{
+  const m=pose??matrix(),root=m.element(3).xyz,range=root.xz.distance(eye.xz)
+  seed.assign(root.xz.dot(vec2(.5271,.3263)).fract())
+  const fold=builder.geometry.hasAttribute('tuck')?attribute('tuck','vec4'):vec4(0,0,0,1)
+  const tight=smoothstep(tuckAt.x,tuckAt.y,range),p=position.add(fold.xyz.mul(tight)).toVar()
+  const at=m.mul(vec4(p,1)).xyz,h=at.y.sub(root.y).max(0),axis=m.element(0).xz,dir=axis.div(axis.length().max(.001))
+  tint.assign(leaves?mix(tone,fold.w.mul(shade),tight):h)
+  let mask=surveyCut(root.xz,survey,eye)
+  if(leaves)mask=mask.max(surveyCut(at.xz,survey,eye))
+  let fade=smoothstep(goneAt.x,goneAt.y,range.sub(dir.x.mul(dir.y,goneAt.z,6)))
+  if(!builder.material.colorWrite){
+   fade=fade.max(smoothstep(castAt.x,castAt.y,range))
+   const sun=cameraWorldMatrix.element(2).xyz
+   ray.assign(at.xz.sub(sun.xz.div(sun.y.max(.2)).mul(at.y.sub(root.y))))
   }
+  thinning.assign(fade.max(mask.mul(smoothstep(.17,1.56,h))))
+  const tip=uv().y.mul(4).fract().pow2()
+  // A sapling bends from its root. On an old tree only the low tips
+  // beside the walker yield, so the wood stays firmly in the ground.
+  const brush=leaves?parted(at.xz,h,eye,walk).mul(tip,.48,smoothstep(.5,1.6,at.y.sub(eye.y).abs()).oneMinus()):vec2(0)
+  const part=limber?parted(root.xz,h,eye,walk):brush
+  return moving(clock.time,time=>{
+   const wind=gust(root.xz,time)
+   let drift=heading.mul(sway(root.xz,h,time,wind))
+   if(leaves){
+    const flicker=at.dot(vec3(.84,1.81,1.93)).sub(time.mul(3.61)).sin()
+    drift=drift.add(heading.mul(wind).add(vec2(heading.y,heading.x.negate()).mul(flicker,.53)).mul(tip,.128))
+   }
+   const d=drift.add(part,prune(at.xz.add(drift).sub(root.xz),branchRoom))
+   let lift=drift.dot(drift).mul(-.14).sub(part.dot(part).mul(.34))
+   // Snow builds on the broad back of each spray and weighs down the tip.
+   if(leaves)lift=lift.add(tip.mul(-.14).add(.057).mul(frost.z,smoothstep(.1,1,h)))
+   const bent=p.add(localDrift(m,vec3(d.x,lift,d.y)))
+   return instanceColour?instanceColour.g.equal(0).select(vec3(0),bent):bent
+  })
+ })()
+ const d2=positionView.dot(positionView)
+ // Share the same atlas and pine samples for the dye and its cutout.
+ // Sampling either side of a branch forces both reads again for alpha.
+ const pine=d2.lessThan(100).and(uv().x.lessThan(.25)).and(uv().y.lessThan(.5))
+ // Only a white pine within ten metres needs its individual needles.
+ // Take derivatives outside the branch, while the entire quad is live.
+ const fan=Fn(()=>{
+  const p=uv().mul(4).fract(),dx=p.dFdx().toVar(),dy=p.dFdy().toVar(),sample=vec4(0).toVar()
+  If(pine,()=>{sample.assign(texture(needles(),p).grad(dx,dy))})
+  return sample
+ })().toVar()
+ const detail=pine.select(smoothstep(9,100,d2).oneMinus(),0)
+ const cut=({alpha,uv})=>Fn(builder=>{
+  If(thinning.greaterThan(0),()=>{stipple(seed).lessThan(thinning).discard()})
+  if(!builder.material.colorWrite){
+   if(leaves)gapNoise(ray.mul(.55)).mul(.5).add(gapNoise(ray.mul(1.7).add(7)).mul(.32),gapNoise(ray.mul(4.1)).mul(.18)).greaterThan(.58).discard()
+   return alpha
+  }
+  if(!leaves){
+   if(builder.geometry.hasAttribute('bough'))attribute('bough','float').greaterThan(.5).and(d2.lessThan(.55)).discard()
+   return alpha
+  }
+  // A hole in the sheet cannot pass the cut, even in the deepest
+  // snow. Skip the corner and edge tests for those fragments.
+  const thick=frost.z.mul(.13).add(1)
+  const opacity=(small?alpha:mix(alpha,fan.a,detail)).mul(thick).toVar()
+  const flat=small?null:positionView.dFdx().cross(positionView.dFdy()).toVar()
+  opacity.lessThan(.42).discard()
+  // In coarse mip levels the dense birches fill right to the corners
+  // of the sheet. Taper those corners before they read as rectangles.
+  const q=uv.mul(4).fract().sub(.5)
+  If(d2.greaterThan(144),()=>{
+   const corners=smoothstep(.11,.32,q.dot(q).add(whim(q.mul(23).floor()).sub(.5).mul(.12))).mul(smoothstep(144,900,d2))
+   opacity.mulAssign(corners.oneMinus())
+  })
+  if(!small)If(d2.lessThan(784),()=>{
+   const edge=flat.dot(positionView).abs().div(flat.length().mul(d2.sqrt()).max(1e-9))
+   const slim=smoothstep(.06,.2,edge).oneMinus().mul(smoothstep(256,784,d2).oneMinus())
+   opacity.mulAssign(smoothstep(.16,2.56,d2).mul(slim.oneMinus()))
+  })
+  return opacity
+ })()
+ const colour=({colour,at,normal})=>{
+  if(!leaves)return moss({colour,at,normal},tint)
+  const turning=colour.r.sub(colour.g.mul(.69)).max(0)
+  const dye=colour.add(vec3(-.88,.63,0).mul(turning))
+  return (small?dye:mix(dye,fan.rgb,detail)).mul(tint)
+ }
+ const season=({colour:c})=>{
+  const light=c.dot(vec3(.39,.52,.09))
+  return mix(mix(c,vec3(.82,1.45,.36).mul(light),frost.w.mul(2.7).min(1)),
+   vec3(.55,1.08,.8).mul(light).add(smoothstep(.06,.26,light).mul(.54)),frost.z)
+ }
+ // Only amplify direct light. A bough in shadow must stay dark even
+ // when the sun is straight behind it.
+ const finish=({reflectedLight,at})=>{
+  const through=at.sub(cameraPosition).normalize().dot(sunDir).clamp().pow4().pow2()
+  const vein=uv().y.mul(4).fract().mul(.65).add(.35)
+  const kind=uv().x.mul(4).floor(),broad=kind.equal(1).or(kind.equal(2))
+  reflectedLight.directDiffuse.mulAssign(vec3(1.12,.82,.19).mul(through,vein,broad.select(1,.36),frost.z.oneMinus()).add(1))
+ }
+ // Behind the solid trunks and hills, draw the nearest cutouts first.
+ const order=leaves?(distant<1?5:dim<1?4:2):0
+ base.kw={key:leaves?'sprays':'wood',order,place,colour,cut,finish:leaves?finish:undefined,tint:leaves?season:undefined,bump:leaves?({normal})=>normal.mul(faceDirection):undefined}
+ // Outside the shadow cascades a leaf fits in a couple of pixels.
+ // Keep the same wrap and skylight, without the local lamps and probes.
+ if(small)base.kw.output=({normal:n,at,colour,uv})=>{
+  const nl=n.dot(sunDir),back=at.sub(cameraPosition).normalize().dot(sunDir).clamp()
+  const k=uv.x.mul(4).floor(),broad=k.equal(1).or(k.equal(2))
+  const through=nl.mul(-.5).add(.62).clamp().mul(back.pow2().mul(.85).add(.22),broad.select(1,.34))
+  const sun=vec3(1.3,1.22,.42).mul(through).add(nl.mul(.8).add(.2).clamp())
+  const sky=fill(n.y.mul(.5).add(.5)).add(bounce.mul(n.y.oneMinus().pow2().mul(.21).add(.16)),
+   horizon.mul(.3,n.y.abs().oneMinus(),n.xz.dot(sunDir.xz).mul(.4).add(.6)))
+  return haze(colour.mul(sky.add(sunlight.mul(sun)),1/Math.PI),at)
  }
  return base
+}
+
+// One spray of twigs. Keep the fine forks in the alpha channel so
+// they merge into a veil at a distance instead of costing more wood.
+let brush
+function twigMap(){
+ if(brush)return brush
+ brush=paint(512,512,c=>{
+  const r=streetRandom(249)
+  c.lineCap='round'
+  function twig(x,y,a,l,w,n){
+   const u=x+l*Math.sin(a),v=y-l*Math.cos(a)
+   stroke(c,'#ffffff',w,x,y,u,v)
+   if(!n)return
+   const side=r()>.5?1:-1
+   twig(u,v,a*.87+side*.19,l*.74,w*.69,n-1)
+   for(const f of [-1,1]){
+    if(n<3&&f===side)continue
+    const t=.29+.66*r()
+    twig(x+(u-x)*t,y+(v-y)*t,a*.68+f*(.38+.56*r()),l*(.56+.21*r()),w*.64,n-1)
+   }
+  }
+  twig(256,512,0,139,8,5)
+ })
+ brush.anisotropy=4
+ return brush
+}
+export function twigMaterial(wood){
+ const m=new T.MeshBasicMaterial({name:'Winter twigs',side:T.DoubleSide,alphaTest:.24,fog:false})
+ const spring=uniform(exposure().value).w
+ const cut=({uv})=>wood.kw.cut({alpha:texture(twigMap(),uv).a,uv})
+ m.kw={key:'winter twigs',order:3,place:wood.kw.place,cut,output:({at})=>{
+  const light=fill(.69).add(sunlight.mul(.37))
+  const buds=smoothstep(.27,.94,uv().y).mul(spring)
+  return haze(mix(vec3(.105,.071,.053),vec3(.32,.44,.09),buds).mul(light,.3183),at)
+ }}
+ return m
 }

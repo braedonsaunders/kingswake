@@ -1,3 +1,5 @@
+import {followActor} from './webgpu/livingBatches.js'
+import {instanceIndex,float,positionPrevious,uniform,smoothstep,mix,vec3} from 'three/tsl'
 import * as T from 'three'
 import {band,norm} from './timbers.js'
 import {Mason} from './portsMason.js'
@@ -24,18 +26,25 @@ function shape(){
   // Tail, a shallow fan.
   for(let k=0;k<3;k++){const p=k/3*.13,q=(k+1)/3*.13;for(const up of [1,-1]){const v=[[f*p*.35,.03,.2],[f*q*.35,.03,.2],[f*q,.032-.02*q,.41-.35*q*q*3],[f*p,.032-.02*p,.41-.35*p*p*3]];b.face('plain',pearl,...((up>0)===(f>0)?[v[0],v[3],v[2],v[1]]:v),up>0?1:.8)}}
  }
- // Wings: span, height, leading edge, trailing edge and thickness.
- const wing=[[.05,.045,-.13,.12,.02],[.17,.07,-.15,.13,.018],[.32,.095,-.155,.125,.014],[.46,.105,-.13,.125,.011],[.58,.1,-.085,.13,.008],[.7,.085,-.03,.145,.006],[.8,.068,.03,.165,.004]]
- for(const f of [-1,1])for(const up of [1,-1])for(let k=0;k<3;k++)band(b,'plain',wing.length-1,(i,e)=>{
-  const [x,h,a,c,t]=wing[i],u=[0,.18,.62,1][k+e],edge=u===0||u===1?0:t
-  const colour=up>0?(u===1?pearl:i>5||i>4&&u<.5?coal:mantle):i>5?0x3a3e46:pearl
-  return [[f*x,h+up*edge*(1-u*.5)-.012*u,a+(c-a)*u],norm([-f*.12,up,u===0?-.8:.15]),0,0,colour,up>0?1:.84]
+ // The elbow trails the shoulder. Sweep the wrist forward, then
+ // narrow the hand to a point. The outer feathers overlap in flight.
+ const wing=[[.05,.038,-.121,.11,.029],[.135,.046,-.104,.147,.025],[.235,.064,-.093,.165,.023],[.33,.082,-.113,.141,.021],[.425,.092,-.162,.124,.018],[.49,.084,-.159,.122,.016],[.58,.061,-.106,.135,.013],[.66,.038,-.049,.156,.01],[.73,.022,.018,.169,.007],[.79,.012,.082,.187,.004],[.852,.002,.156,.195,.002],[.89,0,.204,.207,0]]
+ for(const f of [-1,1])for(const up of [1,-1])for(let k=0;k<4;k++)band(b,'plain',wing.length-1,(i,e)=>{
+  const [x,h,a,c,t]=wing[i],j=k+e,u=[0,.16,.48,.82,1][j]
+  const colour=i>=10?pearl:i>=8||i===7&&j>1?coal:up<0||j===4?pearl:j===3?0x84919e:mantle
+  const y=h+t*([0,.82,1,.48,0][j]*up+.31*sin(u*PI))-.017*u
+  const slope=i<4?-.15:i<8?.23:.09
+  return [[f*x,y,a+(c-a)*u],norm([f*slope*up,up,[-.8,-.23,.04,.23,.42][j]]),0,0,colour,up>0?1:.91]
  })
- // Five loose primaries at each wing tip.
- for(const f of [-1,1])for(let q=0;q<5;q++){
-  const u=q/4,z=.03+.13*u,x=.79-.01*q,l=.25-.045*q,a=.62+.2*u,w=.017
-  const p=[[x,.066,z-w],[x,.066,z+w],[x+l*cos(a)*.97,.05,z+l*sin(a)*.9+w*.6],[x+l*cos(a),.048,z+l*sin(a)*.9-w*.2]].map(([X,Y,Z])=>[f*X,Y,Z])
-  for(const up of [1,-1])b.face('plain',up>0?coal:0x34383f,...((up>0)===(f>0)?p:[p[3],p[2],p[1],p[0]]))
+ // A scalloped fringe to the secondaries and separate tapered tips.
+ for(const f of [-1,1])for(let i=1;i<9;i++)for(let j=0;j<2;j++){
+  const [x,h,,c]=wing[i],[x1,h1,,c1]=wing[i+1],dark=i>=6
+  const length=dark?.044+.011*(i-6):.029
+  for(const up of [1,-1])band(b,'plain',2,(k,e)=>{
+   const u=(j+.5+(e-.5)*[1.03,.97,.12][k])*.5,t=k*.5
+   const y=h+(h1-h)*u-.016-.009*t*t
+   return [[f*(x+(x1-x)*u+length*t*(dark?1:.28)),y,c+(c1-c)*u-.019+length*t],norm([f*.15*up,up,.18*up]),0,0,dark&&k<2?coal:pearl,j?.92:1]
+  })
  }
  bird=b.batches.plain.geometry()
  bird.userData.shared=true
@@ -43,24 +52,30 @@ function shape(){
 }
 export function flock(count,clock){
  const material=new T.MeshStandardMaterial({name:'Gull',vertexColors:true,roughness:.78})
- material.onBeforeCompile=shader=>{
-  shader.uniforms.wingTime=clock
-  shader.vertexShader='uniform float wingTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
-   vec3 transformed=position;
-   float gull=fract(sin(float(gl_InstanceID)*12.9898)*43758.5)*6.283;
-   float beat=smoothstep(-.25,.45,sin(wingTime*(.42+.05*sin(gull))+gull*2.3));
-   float phase=wingTime*(12.5+1.6*sin(gull*3.))+gull;
-   float reach=max(abs(position.x)-.05,0.),hand=max(abs(position.x)-.46,0.);
-   // The wrist lags the shoulder, and the hand folds in on the way up.
-   float arm=mix(.12,.58*sin(phase)+.12,beat),tip=mix(-.16+.03*sin(wingTime*2.+gull),.75*sin(phase-1.05)-.1,beat);
-   transformed.y+=reach*arm+hand*tip;
-   transformed.x-=sign(position.x)*(reach*arm*arm*.42+hand*beat*max(0.,cos(phase))*.3);
-   transformed.z+=hand*beat*max(0.,cos(phase))*.35;
-   if(abs(position.x)<.09&&position.z<.42)transformed.y-=.028*beat*sin(phase);
-  `)
- }
- material.customProgramCacheKey=()=>'gull'
+ const now=uniform(clock.value),last=uniform(clock.value)
+ material.kw={key:'gull',place:({position:p,normal})=>{
+  const gull=float(instanceIndex).mul(12.9898).sin().mul(43758.5).fract().mul(6.283)
+  const reach=p.x.abs().sub(.077).max(0),hand=reach.sub(.26).clamp(0,.2)
+  // Spread the bend either side of the wrist. Rotate both sections
+  // through the beat so the tips never stretch on the downstroke.
+  const outer=reach.sub(.46).max(0).add(hand.mul(hand,2.5)),inner=reach.sub(outer)
+  const flap=(time,n)=>{
+   const beat=smoothstep(-.25,.45,time.mul(gull.sin().mul(.05).add(.42)).add(gull.mul(2.3)).sin())
+   const phase=time.mul(gull.mul(3).sin().mul(1.6).add(12.5)).add(gull)
+   const arm=phase.sin().mul(.57,beat).add(.08),fold=phase.cos().max(0).mul(beat)
+   const tip=arm.add(mix(time.mul(2).add(gull).sin().mul(.04).sub(.13),phase.sub(1.1).sin().mul(.49).sub(.1),beat))
+   const span=outer.mul(fold.mul(.25).oneMinus())
+   if(n){
+    const a=mix(arm,tip,hand.mul(5)).mul(p.x.sign(),smoothstep(0,.08,reach))
+    n.assign(vec3(n.x.mul(a.cos()).sub(n.y.mul(a.sin())),n.y.mul(a.cos()).add(n.x.mul(a.sin())),n.z))
+   }
+   return p.add(vec3(p.x.sign().mul(inner.mul(arm.cos()).add(span.mul(tip.cos())).sub(reach)),inner.mul(arm.sin()).add(span.mul(tip.sin())).sub(phase.sin().mul(.022,beat)),outer.mul(fold,.46)))
+  }
+  positionPrevious.assign(flap(last))
+  return flap(now,normal)
+ }}
  const mesh=new T.InstancedMesh(shape(),material,count)
+ followActor(mesh,6,{clock:now})
  mesh.name='Ring-billed gulls'
  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
  const p=new T.Object3D()
@@ -71,7 +86,7 @@ export function flock(count,clock){
    p.position.set(x,y,z);p.rotation.set(climb,heading,bank,'YXZ');p.scale.setScalar(size);p.updateMatrix()
    mesh.setMatrixAt(i,p.matrix)
   },
-  done(){mesh.instanceMatrix.needsUpdate=true},
+  done(){last.value=now.value;now.value=clock.value;mesh.instanceMatrix.needsUpdate=true},
   dispose(){mesh.removeFromParent();material.dispose();mesh.dispose()}
  }
 }

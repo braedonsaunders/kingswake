@@ -58,7 +58,15 @@ function caller(req){
 }
 // Anybody may look at the front page. Only somebody we know gets on the lake,
 // and somebody new is asked for a word first, when there is one.
-const accounts=makeAccounts({file:resolve(dir,'accounts.json'),word:process.env.KINGSWAKE_PASSWORD,open,caller,here:key=>room?[...room.clients].filter(c=>c.key!==key).map(c=>c.p.name):[]})
+const accounts=makeAccounts({file:resolve(dir,'accounts.json'),word:process.env.KINGSWAKE_PASSWORD,open,caller,
+ here:key=>room?[...room.clients].filter(c=>c.key!==key).map(c=>c.p.name):[],
+ position(key){
+  const people=room?.world.people
+  if(!people||!Object.hasOwn(people,key))return
+  const p=people[key]
+  return p.travel||p.ship
+ }
+})
 httpServer.on('upgrade',(req,sock,head)=>{
  if(req.url!=='/lake'||ws.clients.size>=64||origin&&req.headers.origin!==origin)return sock.destroy()
  let who=null;try{who=accounts.knows(req)}catch(e){console.error('Nobody could be let on',e.message)}
@@ -179,18 +187,12 @@ ws.on('connection',c=>{
     const news=homecoming(world,player);farewell(world,player)
     c.key=key;c.room=room;c.p=player
     if(open)console.log(`${new Date().toISOString()} came person ${player.id}, ${room.clients.size+1} aboard, ${c.agent||'unknown'}`)
-    room.tale.look(world.snap());c.rev=room.tale.rev;c.view=room.tale.view(player.id,()=>c.eye)
+    room.tale.look(world.snap());c.rev=room.tale.rev;c.view=room.tale.view(player.id,()=>player.soar.eye)
     const all=room.tale.welcome(c.view)
     room.clients.add(c)
     send(c,{type:'welcome',doorTime:Date.now(),id:c.p.id,release,fresh,rev:c.rev,earth:room.world.earth,lore:lore(c.p),hearths:hearths(room.world),...all,news,said:room.world.said.slice(-30).map(({id,name,text})=>({id,name,text}))})
     room.broadcast({type:'notice',text:name+' came ashore'})
    }else if(!elsewhere(c,a)){
-    // A lookout can fly without moving or saving the body.
-    if(a.type==='soar'&&(a.op==='up'||a.op==='view')){
-     if(a.op==='up')c.eye=null
-     if(Number.isFinite(a.x)&&Number.isFinite(a.z)&&Math.abs(a.x)<=48000&&Math.abs(a.z)<=21000)c.eye={x:a.x,z:a.z}
-     if(a.op==='view')return
-    }
     c.room.world.action(c.p,a)
    }
   }catch(err){

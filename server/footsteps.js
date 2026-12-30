@@ -96,6 +96,14 @@ function stand(chart,land,q,X,Z,y,depth,on){
  walkable(chart,at,X,Z,land)
  return at
 }
+// A jump belongs to this crossing only. Tell the others how high above
+// the floor to draw the boots, without moving the floor or saving the arc.
+export function jumpHeight(world,q){
+ const arc=jumps.get(q)
+ if(!arc||arc.t>=.8||q.swim)return
+ const now=world.standing?performance.now()*.001:world.w.time
+ if(now-arc.start<.8)return Math.max(0,arc.y+rise(arc.speed,arc.t)-q.y)||undefined
+}
 export function walkTo(world,p,a,locked){
  const q=p.travel,{x,z,yaw,pitch}=a,chart=world.atlas
  if(![x,z,yaw,pitch].every(Number.isFinite))return

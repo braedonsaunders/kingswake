@@ -1,40 +1,21 @@
-import * as T from 'three'
+import * as T from 'three/webgpu'
+import {vec3,vec4,varying,uniform,smoothstep,step,max,positionWorld,normalViewGeometry,positionViewDirection} from 'three/tsl'
 
 // Project half-metre rulings onto the actual piece. The shader uses local
 // distances from the site so the fine lines stay still far from the origin.
 export function buildGhost(){
  const ink=new T.Color(),origin=new T.Vector3()
- const material=new T.ShaderMaterial({
-  transparent:true,depthWrite:true,polygonOffset:true,polygonOffsetFactor:-1,
-  uniforms:{ink:{value:ink},origin:{value:origin}},
-  vertexShader:`
-   uniform vec3 origin;
-   varying vec3 p,n,eye;
-   void main(){
-    vec4 local=vec4(position,1.);
-    #ifdef USE_INSTANCING
-     local=instanceMatrix*local;
-    #endif
-    p=(modelMatrix*local).xyz-origin;
-    n=normalize(normalMatrix*normal);
-    vec4 view=modelViewMatrix*local;
-    eye=-view.xyz;
-    gl_Position=projectionMatrix*view;
-   }`,
-  fragmentShader:`
-   uniform vec3 ink;
-   varying vec3 p,n,eye;
-   void main(){
-    vec3 a=p*2.,w=fwidth(a);
-    vec3 line=(1.-smoothstep(vec3(0.),w+.0001,abs(fract(a+.5)-.5)))*step(vec3(.0001),w);
-    float grid=max(line.x,max(line.y,line.z));
-    vec3 face=normalize(n);
-    float rim=pow(1.-abs(dot(face,normalize(eye))),2.);
-    float light=.44+.34*dot(face,vec3(-.32,.75,.57));
-    gl_FragColor=vec4(ink*(light+.6*rim+.28*grid)+.17*rim,.53+.25*rim+.17*grid);
-    #include <colorspace_fragment>
-   }`
- })
+ const material=new T.NodeMaterial()
+ material.name='Building plan'
+ material.transparent=material.polygonOffset=true
+ material.polygonOffsetFactor=-1;material.fog=false
+ const a=varying(positionWorld.sub(uniform(origin))).mul(2),w=a.fwidth()
+ const line=smoothstep(vec3(0),w.add(.0001),a.add(.5).fract().sub(.5).abs()).oneMinus().mul(step(vec3(.0001),w))
+ const grid=max(line.x,max(line.y,line.z)),face=normalViewGeometry.normalize()
+ const rim=face.dot(positionViewDirection).abs().oneMinus().pow2()
+ const light=face.dot(vec3(-.32,.75,.57)).mul(.34).add(.44)
+ const colour=uniform(ink).mul(light.add(rim.mul(.6),grid.mul(.28))).add(rim.mul(.17))
+ material.outputNode=vec4(colour,rim.mul(.25).add(.53,grid.mul(.17)))
  function apply(group){
   group.traverse(m=>{
    if(!m.isMesh)return

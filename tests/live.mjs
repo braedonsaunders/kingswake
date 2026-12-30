@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import {mkdirSync} from 'node:fs'
 import {chromium} from 'playwright'
 const url=process.env.URL,out=process.env.OUT||'output/live';mkdirSync(out,{recursive:true})
-const browser=await chromium.launch({channel:'chrome',headless:true,args:['--ignore-gpu-blocklist']}),page=await browser.newPage({viewport:{width:1440,height:860}}),errors=[],lost=[]
+const browser=await chromium.launch({channel:'chrome',headless:true}),page=await browser.newPage({viewport:{width:1440,height:860}}),errors=[],lost=[]
 let bytes=0
 page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,300))})
 page.on('response',async r=>{if(r.status()>=400)lost.push(r.status()+' '+r.url());bytes+=+(r.headers()['content-length']||0)})

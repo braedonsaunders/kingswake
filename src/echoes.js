@@ -1,5 +1,6 @@
 import './echoes.css'
-import * as T from 'three'
+import * as T from 'three/webgpu'
+import {dusk as darken,beacon} from './webgpu/imageEcho.js'
 import {Mason,tau} from './portsMason.js'
 import {boulder} from './backwoods.js'
 import {lathe} from './masonry.js'
@@ -20,9 +21,7 @@ export function makeEchoes(scene,chart,g,palette,quality,{send,wave,dusk,hush}){
  const marks=new Map(),shows=new Map(),voicePrefetched=new Set(),known=id=>!!g.p?.echoes?.includes(id)
  let stage=null,asked=false,look=0,near=null,playing=null,dream=0,clock=0
  // While somebody is listening, the rest of the world goes a long way off.
- const veil=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({name:'Echo dusk',uniforms:{d:{value:0},tint:{value:new T.Color()}},transparent:true,depthTest:false,depthWrite:false,
-  blending:T.CustomBlending,blendSrc:T.ZeroFactor,blendDst:T.SrcColorFactor,vertexShader:'varying vec2 q;void main(){q=position.xy;gl_Position=vec4(position.xy,0.,1.);}',
-  fragmentShader:'uniform float d;uniform vec3 tint;varying vec2 q;void main(){float r=dot(q,q);gl_FragColor=vec4(mix(vec3(1.),(tint*.4+vec3(.06,.1,.17))*(1.-.38*r),d),1.);}'}))
+ const veil=new T.Mesh(new T.PlaneGeometry(2,2),darken())
  veil.frustumCulled=false;veil.renderOrder=890;veil.visible=false;scene.add(veil)
  const el=document.createElement('div');el.id='echo';el.setAttribute('role','status');el.innerHTML='<div class="when"><small></small><b></b></div><p></p>';document.body.append(el)
  const [when,line]=el.children,[year,title]=when.children
@@ -30,23 +29,9 @@ export function makeEchoes(scene,chart,g,palette,quality,{send,wave,dusk,hush}){
  // --- the stone, and the lamp
  // The light in the crack: white where it comes from, and its own colour outside.
  const slit=new T.PlaneGeometry(1.1,1.9);slit.rotateY(PI/2)
- const leak=tint=>new T.ShaderMaterial({name:'Echo seam',uniforms:{power:{value:1},t:{value:0},tint:{value:tint}},transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,
-  vertexShader:'varying vec2 q;void main(){q=uv*2.-1.;vec4 v=modelMatrix*vec4(0.,position.y,0.,1.);vec2 d=normalize(cameraPosition.xz-v.xz);v.xz+=vec2(d.y,-d.x)*position.z+d*.24;gl_Position=projectionMatrix*viewMatrix*v;}',
-  fragmentShader:`uniform float power,t;uniform vec3 tint;varying vec2 q;void main(){
-   float bend=.05*sin(q.y*7.+1.)+.03*sin(q.y*17.),x=(q.x-bend)*(1.+.5*q.y),up=(1.-smoothstep(.45,.98,q.y))*smoothstep(-1.,-.5,q.y);
-   float run=.8+.2*sin(q.y*9.-t*2.3),hot=exp(-x*x*420.)*run,soft=exp(-x*x*26.)*.34+exp(-x*x*5.)*.1*max(0.,1.-dot(q,q));
-   gl_FragColor=vec4((mix(tint,vec3(1.),.75)*hot*2.6+tint*soft)*up*power,1.);
-   #include <tonemapping_fragment>
-   #include <colorspace_fragment>
-  }`})
  const shaft=new T.PlaneGeometry(1,1);shaft.translate(0,.5,0)
  function ray(tint){
-  const m=new T.ShaderMaterial({name:'Echo ray',uniforms:{power:{value:0},t:{value:0},tint:{value:tint}},transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,
-   vertexShader:'varying vec2 q;void main(){q=uv;vec3 o=modelMatrix[3].xyz;vec2 d=normalize(cameraPosition.xz-o.xz);vec3 p=o+vec3(d.y*position.x*3.2,position.y*34.,-d.x*position.x*3.2);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
-   fragmentShader:`uniform float power,t;uniform vec3 tint;varying vec2 q;void main(){float x=abs(q.x*2.-1.),a=(exp(-x*x*26.)*.7+exp(-x*x*5.)*.3-.004)*pow(1.-q.y,1.9)*smoothstep(0.,.05,q.y)*(.82+.18*sin(q.y*22.-t*1.7));gl_FragColor=vec4((tint*.75+.25)*max(0.,a)*power,1.);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-   }`})
+  const m=beacon(tint,true)
   const o=new T.Mesh(shaft,m);o.frustumCulled=false;o.renderOrder=880;return o
  }
  function mark(e){
@@ -61,7 +46,7 @@ export function makeEchoes(scene,chart,g,palette,quality,{send,wave,dusk,hush}){
    for(let i=0;i<9;i++){const a=i*tau/9+.3*sin(i*5+k),r=1.05+.32*sin(i*3.1+k);boulder(b,r*sin(a),.05,r*cos(a),.3+.14*sin(i*7),.22,.28,{seed:i+k%5,fine:1,moss:.5,a:i})}
   }
   root.add(b.finish(palette))
-  const hot=wet?new T.MeshBasicMaterial({color:tint}):leak(tint),seam=new T.Mesh(wet?new T.SphereGeometry(.085,12,9):slit,hot);seam.position.set(0,wet?1.3:.78,wet?.46:0);seam.renderOrder=wet?0:879;if(!wet)seam.frustumCulled=false;root.add(seam)
+  const hot=wet?new T.MeshBasicMaterial({color:tint}):beacon(tint),seam=new T.Mesh(wet?new T.SphereGeometry(.085,12,9):slit,hot);seam.position.set(0,wet?1.3:.78,wet?.46:0);seam.renderOrder=wet?0:879;if(!wet)seam.frustumCulled=false;root.add(seam)
   const glow=glowball(tint.getHex(),wet?2.4:2.1);glow.position.set(0,wet?1.3:.62,wet?.46:0);root.add(glow)
   const beam=ray(tint);beam.position.y=wet?1.3:.3;root.add(beam)
   root.traverse(m=>{if(m.isMesh&&m!==seam&&m!==glow&&m!==beam)m.castShadow=m.receiveShadow=true})

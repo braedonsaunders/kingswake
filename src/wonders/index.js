@@ -11,6 +11,7 @@ import {evaporator,skein,smeltRun,ciderPress,iceHarvest,berryPicnic,boxSocial,ic
 import {reels,churn,candles} from './shorework.js'
 import {barberStump,choirShell,pikeNotchPost,oxCollarPost,snowGaugeMast,shoalBeaconLens,railAnvilForge,shingleHorse,sleighRunners,whirlpoolKeg} from './weakStops.js'
 import {boiler,cedarPipe} from './steam.js'
+import {quittingWatchRock,gooseWatchGlass,portageStiltRack,leaningTableRock,ironRungOutcrop,copperWashBoiler} from './plainProps.js'
 import {handcar,pikeVane,reefBell,mudhen} from './ironwork.js'
 import {apple,woodland} from './woodland.js'
 import {goose} from './goose.js'
@@ -466,6 +467,7 @@ registerProp('lifting-bar',(kit,pr)=>{
 // Near props only: dated seasonal props never enter the year-round distant batch.
 registerProp('maple-evaporator',evaporator)
 registerProp('goose-skein',skein)
+registerProp('goose-watch-glass',gooseWatchGlass)
 registerProp('smelt-run',smeltRun)
 registerProp('cider-press',ciderPress)
 registerProp('ice-harvest',iceHarvest)
@@ -477,7 +479,7 @@ const models={
  'barber-stump':barberStump,'choir-shell':choirShell,'pike-notch-post':pikeNotchPost,
  'ox-collar-post':oxCollarPost,'snow-gauge-mast':snowGaugeMast,'shoal-beacon-lens':shoalBeaconLens,
  'rail-anvil-forge':railAnvilForge,'south-shingle-horse':shingleHorse,'sleigh-runners':sleighRunners,
- 'whirlpool-keg':whirlpoolKeg,
+ 'whirlpool-keg':whirlpoolKeg,'quitting-watch-rock':quittingWatchRock,'portage-stilt-rack':portageStiltRack,'leaning-table-rock':leaningTableRock,'iron-rung-outcrop':ironRungOutcrop,'copper-wash-boiler':copperWashBoiler,
  'tug-boiler':boiler,'cedar-pipe':cedarPipe,'mudhen-bell':mudhen,
  handcar,'reef-bell':reefBell,'pike-vane':pikeVane,'apple-tree':apple,
  'cord-map':survey,'echo-rock':cliff,'lending-raft':raft,sleeper,goose,
@@ -511,7 +513,8 @@ export function wonderLife(kit,life){
  const animal=woodland(kit),mail=postMarks(kit)
  if(!animal&&!glass&&!mail&&!bees&&!beam&&!kit.turn&&!kit.seasonal?.length&&!s.marks.some(m=>m.doing))return life
  return {
-  dispose(){animal?.dispose();glass?.dispose();mail?.dispose?.();bees?.dispose?.();beam?.dispose?.();kit.close?.();life.dispose?.()},
+  // The stage owns the glass. Its palette lasts across visits.
+  dispose(){animal?.dispose();mail?.dispose?.();bees?.dispose?.();beam?.dispose?.();kit.close?.();life.dispose?.()},
   update(env){
    if(s.drift&&g.seaWave)liftDeck(kit,env.dt)
    if(kit.seasonal)for(const o of kit.seasonal){

@@ -8,20 +8,23 @@
 // and the light times how high it hangs. One fetch gives back a brightness, a
 // direction and a distance.
 import * as T from 'three'
-import {lampMap,lampSize as N,setLamps,setMover,movers} from './light.js'
-import {fires} from './flames.js'
+import {lampMap,lampSize as N,setLamps,setMover,movers} from './webgpu/light.js'
+import {gatherWonders} from './webgpu/wonders.js'
+import {nearbyLamps} from './webgpu/lightLamps.js'
+import {fires,fireRevision} from './flames.js'
 import {glow} from './throng.js'
 import {burning} from './lamplit.js'
 const {min,max,hypot,floor,ceil,abs,sqrt,cos,sin,round}=Math
 const soft=1.3,levels=[{cell:.5,row:0,walls:true},{cell:2,row:N,walls:false}]
 export const strength=halo=>min(150,3.3*halo*halo)
 export function makeLampfield(g){
+ const nearby=nearbyLamps(g)
  const field=levels.map(()=>new Float32Array(N*N*4)),shut=new Uint8Array(N*N),shown=lampMap.image.data,out=new Uint16Array(N*N*8)
  // The map is drawn out of sight and changed over whole, together with the
  // place it was drawn for: a new map read as if it lay where the old one did
  // puts a whole town's light in the wrong streets for one frame.
  let lastX=0,lastZ=0,vx=0,vz=0,lastAt=0
- let dusk=0,off=false,took=0,runs=0,centre=null,job=null,known=[],next=0,ready=false,first=true
+ let dusk=0,off=false,took=0,runs=0,centre=null,job=null,known=[],revision=-1,next=0,ready=false,first=true
  const seen=new WeakMap(),v=new T.Vector3()
  // Every light standing still within reach of the eye, in world metres.
  function gather(ex,ez,reach){
@@ -42,6 +45,7 @@ export function makeLampfield(g){
     list.push({x:v.x,y:v.y,z:v.z,I:strength(w)})
    }
   }
+  gatherWonders(g,list,ex,ez,reach)
   return list
  }
  // Whatever is solid from the ground to over a lantern's head.
@@ -132,7 +136,7 @@ export function makeLampfield(g){
   // A lamp that is needs no light of its own: it would brighten as one came near.
   get dark(){return off||!ready?0:dusk},
   lit(x,y,z){for(const l of known)if(abs(l.x-x)<2.6&&abs(l.z-z)<2.6&&abs(l.y-y)<3)return true;return false},
-info:()=>({centre,n:known.length,busy:!!job,took,runs}),
+  info:()=>({centre,n:known.length,busy:!!job,took,runs,clustered:nearby?.clusters.lights.length||0,shadows:nearby?.shadows.active||0}),
   update(eye,day,indoors){
    if(off)return setLamps()
    const dark=dusk=min(1,max(0,1-day))**1.6,want=dark>.004||indoors
@@ -140,15 +144,22 @@ info:()=>({centre,n:known.length,busy:!!job,took,runs}),
    for(let i=0;i<movers;i++){const q=going[i];setMover(i,q?.x||0,q?.y||0,q?.z||0,q?q.I*max(dark,q.day||0):0,q?.beam)}
    const n=min(going.length,movers);going.length=0
    if(want)work(eye)
+   nearby?.update(eye,known,want&&ready)
    setLamps(ready?centre.x:1e6,ready?centre.z:1e6,ready?dark:0,n)
   }
  }
  // How fast the eye is going: a map for somebody in the air is drawn for where they will be.
  function work(eye){
    const dt=g.clock-lastAt,X=eye.x-lastX,Z=eye.z-lastZ;lastX=eye.x;lastZ=eye.z;lastAt=g.clock
+   // After a time jump the next refresh can still be scheduled for
+   // the port we left. Discard its unfinished map before gathering again.
+   if(dt<0){next=-Infinity;job=null;centre=null;ready=false}
    if(dt>0&&dt<.2&&hypot(X,Z)<dt*900){const k=min(1,dt*4);vx+=(X/dt-vx)*k;vz+=(Z/dt-vz)*k}else vx=vz=0
    const fast=hypot(vx,vz),lead=fast>12?min(.45,26/fast):0,ex=eye.x+vx*lead,ez=eye.z+vz*lead
-   if(!job&&(g.clock>next||first)){
+   // A room may finish loading after the eye arrives and the clock
+   // stops. Include the new lamps even while time stands still.
+   if(!job&&(g.clock>next||first||dt===0&&revision!==fireRevision)){
+    revision=fireRevision
     next=g.clock+(fast>12?.1:.6)
     const x=round(ex/8)*8,z=round(ez/8)*8,far=!centre||hypot(centre.x-ex,centre.z-ez)>22,to=far?{x,z}:centre
     const list=gather(to.x,to.z,N+24),same=known.length===list.length&&list.every((l,i)=>{const k=known[i];return abs(l.x-k.x)+abs(l.y-k.y)+abs(l.z-k.z)<.7&&l.I===k.I})
