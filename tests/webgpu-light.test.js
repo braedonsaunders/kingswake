@@ -185,3 +185,18 @@ test('A jump in daylight replaces both drawn projections even between scheduled 
  assert.equal(draws.length,0)
  shadow.dispose()
 })
+
+test('Lamp clusters keep the strongest lights in each volume and follow the eye',async()=>{
+ const {lampClusters}=await import('../src/webgpu/lightLamps.js')
+ const c=lampClusters(),p=new T.Vector3(0,2,0)
+ const lights=Array.from({length:230},(_,i)=>({x:1,y:2,z:3,I:i+1}))
+ assert.ok(c.update(p,lights))
+ assert.equal(c.lights.length,230)
+ assert.equal(c.update(p,lights),false)
+ const a=c.table.array,offset=4*(1024+4*((4*32+16)*32+16))
+ assert.equal(a[offset],12)
+ for(let i=0;i<12;i++)assert.equal(a[4*a[offset+4+i]+3],230-i)
+ c.update(p.set(512,2,0),lights)
+ assert.equal(c.lights.length,0)
+ assert.equal(a[offset],0)
+})

@@ -111,3 +111,68 @@ test('live fields, active prefixes and moves affect only their own rows',()=>{
  assert.equal(s.add(mesh).at,0)
  assert.equal(s.fields.array[8],0)
 })
+
+test('shared streams keep old ranges through growth and reuse released slots',async t=>{
+ const {streams}=await import('../src/webgpu/stageStreams.js')
+ const old=globalThis.GPUBufferUsage
+ if(!old){
+  globalThis.GPUBufferUsage={VERTEX:1,INDEX:2,COPY_DST:4,COPY_SRC:8}
+  t.after(()=>{delete globalThis.GPUBufferUsage})
+ }
+ const maps=new Map(),backend={get(a){
+  if(!maps.has(a))maps.set(a,{})
+  return maps.get(a)
+ }}
+ const writes=[]
+ const device={limits:{maxBufferSize:1<<20},createBuffer:({size})=>({size,data:new Uint8Array(size),destroy(){}}),
+  queue:{writeBuffer(b,o,a){
+   writes.push(a.byteLength)
+   b.data.set(new Uint8Array(a.buffer,a.byteOffset,a.byteLength),o)
+  }}}
+ const actual=g=>new Uint32Array(backend.get(g.index).buffer.data.buffer)
+ const encoder={copyBufferToBuffer(a,i,b,j,n){b.data.set(a.data.subarray(i,i+n),j)}}
+ const make=(d,geometry)=>({d,p:{geometry},s:{start:0,count:geometry.index.count}})
+ const first=make(0,new BoxGeometry()),next=make(1,new PlaneGeometry(1,1,96,96))
+ const batch=streams(device,backend,first),parts=new Map([[0,first]]),jobs=[],s=stageStore({...small,live:true})
+ const send=()=>{
+  batch.reserve({parts},jobs,s.spans)
+  batch.grow(encoder,[])
+  for(const {steps} of jobs)while(!steps.next().done){}
+  jobs.length=0
+ }
+ send()
+ const initial=actual(batch.geometry).slice(0,36)
+ assert.deepEqual(initial,new Uint32Array(first.p.geometry.index.array))
+ writes.length=0
+ send()
+ assert.equal(writes.length,0)
+ parts.set(1,next);send()
+ assert.deepEqual(actual(batch.geometry).slice(0,36),initial)
+ assert.equal(s.spans.array[13],36)
+ assert.equal(s.spans.array[14],24)
+ assert.ok(Math.max(...writes)<=65536)
+ parts.delete(0);send()
+ parts.set(2,make(2,new PlaneGeometry()));send()
+ assert.equal(s.spans.array[21],0)
+ assert.equal(s.spans.array[22],0)
+ batch.dispose()
+})
+
+test('raw uniform uploads compare bits and respect fresh GPU allocations',async()=>{
+ const {compactUniforms}=await import('../src/webgpu/stageBindings.js')
+ let target={},writes=0
+ const backend={get:()=>({buffer:target}),updateBinding:()=>writes++}
+ const restore=compactUniforms(backend)
+ const binding={isUniformBuffer:true,isNodeUniformBuffer:true,buffer:new Float32Array(4),updateRanges:[]}
+ backend.updateBinding(binding);backend.updateBinding(binding)
+ assert.equal(writes,1)
+ binding.buffer[0]=-0
+ backend.updateBinding(binding)
+ assert.equal(writes,2)
+ target={}
+ backend.updateBinding(binding)
+ assert.equal(writes,3)
+ restore()
+ backend.updateBinding(binding)
+ assert.equal(writes,4)
+})
