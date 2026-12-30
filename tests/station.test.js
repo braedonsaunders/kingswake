@@ -221,3 +221,42 @@ test('all street batches build on the survey with finite vertices',async()=>{
   g.dispose()
  }
 })
+test('lost property goes through three open doors and pays each bearer once',()=>{
+ const w=new World(),a=w.add('bearer','bearer'),b=w.add('friend','friend')
+ const act=(p,id,choice)=>{
+  w.w.time++
+  w.action(p,{type:'site',site:s.id,mark:id,node:'first',choice})
+ }
+ const mark=id=>markAt(s.site,s.marks.find(m=>m.id===id))
+ for(const [i,id] of ['hotel','cafe','shop'].entries()){
+  const lot=s.street.find(b=>b.trade===id)
+  const p=from(lot,0,lot.d/2-1,lot.y),end=mark(id)
+  const gold=a.gold
+  for(let t=lot.d/2-1;t>1.22-lot.walk/2;t-=.12){
+   const q=from(lot,0,t)
+   assert.ok(walkable(w.atlas,p,q.x,q.z,w.w.province),id)
+  }
+  assert.ok(Math.hypot(p.x-end.x,p.z-end.z)<1)
+  a.travel=p
+  act(a,id,1)
+  assert.equal(a.gold,gold)
+  for(const q of [a,b]){
+   const before=q.gold
+   q.travel=mark('parcels')
+   act(q,'parcels',2+i)
+   q.travel={...p}
+   act(q,id,1)
+   act(q,id,1)
+   assert.equal(q.gold,before+3)
+  }
+ }
+})
+test('the beacon seller charges for fog and leaves a pickled egg',()=>{
+ const w=new World(),p=w.add('buyer','buyer')
+ p.travel=markAt(s.site,s.marks.find(m=>m.id==='fog'))
+ p.gold=3
+ const food=p.goods.food||0
+ w.action(p,{type:'site',site:s.id,mark:'fog',node:'first',choice:1})
+ assert.equal(p.gold,2)
+ assert.equal(p.goods.food,food+1)
+})

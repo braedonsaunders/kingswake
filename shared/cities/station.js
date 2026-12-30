@@ -1,4 +1,4 @@
-import {stationStreet,seatStreet} from './stationStreet.js'
+import {stationStreet,seatStreet,streetCounters} from './stationStreet.js'
 import {from,block,room} from '../plan.js'
 import {cartPose,railCurve} from '../caves/rails.js'
 
@@ -48,7 +48,7 @@ export function glasshouse(footprint){
  office.plot.solids.push(...walls.solids,block(axis,-10,0,9,1.41,1.15),block(axis,10,0,9,1.41,1.15))
  office.plot.floors.push(walls.floor)
  office.room={}
- marks.push({...from(axis,-10,26),label:'Parcels',id:'parcels',when:open,talk:{name:'Parcel clerk',nodes:{
+ marks.push({...from(axis,-10,26),label:'Parcels and lost property',id:'parcels',when:open,talk:{name:'Parcel clerk',nodes:{
   first:{text:'Mail goes by rail. People go by streetcar. The mayor went in a crate once, but he had a stamp.',choices:[
    {say:'Where is the streetcar?',to:'hill'},{say:'Buy a packed lunch',cost:{gold:2},give:{food:2}}]},
   hill:{text:'Take the footbridge to the north platform. The green car climbs Kite Hill.'}
@@ -68,6 +68,7 @@ export function glasshouse(footprint){
  lane.q=ledge
  lane.plot.floors.push({x:0,z:0,a:origin.a,w:5,d:12,y:0})
  const street=stationStreet(origin,part,ledge,track,path)
+ streetCounters(street,marks,origin,open)
  const tram={id:'tram',run:48,pause:14,half:4.5,width:1.31,step:2.56}
  const train={id:'train',run:28,pause:19,half:19,width:1.68,step:4.8}
  const freight={id:'freight',run:33,pause:20,half:17,width:1.7}
@@ -104,7 +105,7 @@ export function seatStation(s,ground){
  rails.train.rail={id:'train',path:[pos(0,7.15),pos(152,7.15)]}
  rails.freight.rail={id:'freight',path:[pos(39,-7.15),pos(-108,-7.15)]}
  for(const m of s.marks){
-  if(!m.line){m.y=y;continue}
+  if(!m.line){if(m.id==='parcels')m.y=y;continue}
   const line=rails[m.line],p=railPosition(line,m.end*(line.run+line.pause))
   const q=from({...p,a:-p.yaw},line.step,0)
   Object.assign(m,{x:q.x-s.x,z:q.z-s.z,y:p.y})

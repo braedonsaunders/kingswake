@@ -1,8 +1,44 @@
-import {block,from} from '../plan.js'
+import {block,from,room} from '../plan.js'
 
 const {PI,atan2}=Math
 const axis={x:0,z:0,a:0}
 const floor=(b,x,z,w,d)=>({...from({...axis,a:b.a},x,z),a:b.a,w,d,y:0})
+
+// The claim slips belong to the traveller. Two friends can take the
+// same errand, and neither can collect twice or skip the parcels desk.
+const deliveries=[
+ ['hotel','The Pendulum Hotel','Night porter','The bell in the lobby calls me. The little one in my pocket calls the bell. I seem to have left it on the train.',
+  'pocket bell','That’s the one. Now I can find myself again.',{say:'A room till morning',bed:true,cost:{gold:4}}],
+ ['cafe','The Early Bird','Cook','We open before the sun. Usually. My alarm rooster went up Kite Hill in a hatbox.',
+  'hatbox that crows','Keep your fingers out. He owes me six mornings.',{say:'Two hot pies',cost:{gold:2},give:{food:2}}],
+ ['shop','Up Hill Outfitters','Outfitter','I sell boots for climbing. The left ones come back down by rail. The right ones walk.',
+  'sack of left boots','Seven lefts! That gives me three pairs and a spare if you walk in circles.',{say:'Buy a splitting wedge',cost:{gold:3},give:{wedge:1}}]
+]
+export function streetCounters(street,marks,origin,open){
+ const lost=marks.find(m=>m.id==='parcels').talk.nodes,parcels=lost.first.choices
+ for(const [id,label,name,text,load,reply,sale] of deliveries){
+  const b=street.find(b=>b.trade===id)
+  const flag='glasshouse/parcels/first/'+parcels.length
+  parcels.push({say:'Take the '+load+' to '+label,once:true,when:()=>!b.plot.gone,to:id})
+  lost[id]={text:'Sign here. Read the label to me before you go. Last week a man delivered his own trousers.'}
+  b.counter={id,label,talk:{name,nodes:{
+   first:{text,choices:[sale,{say:'Return the '+load,need:{flag},once:true,give:{gold:3},to:'home'}]},
+   home:{text:reply}
+  }}}
+ }
+ const square=street.find(b=>b.kind==='square')
+ square.counter={id:'fog',label:'Lake fog',talk:{name:'Fog merchant',nodes:{
+  first:{text:'Fresh fog! One jar will hide you from your creditors. Two will hide your creditors from you.',choices:[
+   {say:'Why a lighthouse here?',to:'beacon'},{say:'Buy a jar',cost:{gold:1},give:{food:1},to:'jar'}]},
+  beacon:{text:'The railway ordered a light for the end of the pier. Freight was paid as far as this square. There it stands.'},
+  jar:{text:'Now you’ve let the fog out. Still, there’s a pickled egg in the bottom.'}
+ }}}
+ for(const b of street)if(b.counter){
+  const p=b===square?from(b,-1.29,5.2):from(b,0,-b.walk/2+.54)
+  Object.assign(b.counter,{x:p.x-origin.x,z:p.z-origin.z,when:()=>open()&&!b.plot.gone})
+  marks.push(b.counter)
+ }
+}
 
 // Road 43 cuts across the station axis. Keep its grade and its line
 // through the middle of the street, including the bend by the motor works.
@@ -28,7 +64,17 @@ export function stationStreet(origin,part,ledge,track,path){
    const bay=street.length,step=3.04+(bay*7%5)*.155
    Object.assign(b,{n,roof,walk,bay,step,h:4.38+(n-1)*step})
    const a={...axis,a:b.a}
-   b.plot.solids.push(block(a,0,-walk/2,w-.16,d,b.h+2,-1))
+   const desk=bay===4?'hotel':bay===6?'shop':bay===14?'cafe':null
+   if(desk){
+    const o={...from(a,0,-walk/2),a:b.a}
+    const r=room({...o,w:w-.44,d:d-.3,top:3.88,doors:[{side:'f',at:0,w:2.4}]})
+    b.trade=desk
+    b.room=r.dark
+    b.plot.floors.push(r.floor)
+    b.plot.solids.push(...r.solids,block(o,0,0,desk==='hotel'?8:4,1.08,1.13))
+    if(desk==='hotel')for(const side of [-1,1])b.plot.solids.push(block(o,side*(w/2-3.52),d/2-1.4,6.9,5.6,4))
+    if(desk==='cafe')for(const side of [-1,1])b.plot.solids.push(block(o,side*3.12,3.72,1.37,1.38,1))
+   }else b.plot.solids.push(block(a,0,-walk/2,w-.16,d,b.h+2,-1))
    b.plot.floors.push(floor(b,0,d/2,w,walk))
    x+=w
   }
@@ -61,6 +107,7 @@ export function stationStreet(origin,part,ledge,track,path){
   ['bags',4.6,36,1.3,2.4,-.3],['bags',-5,39,1.3,2.4,.48]
  ]){
   const b=add(at(x,z),w,d,origin.a+a,kind)
+  if(kind==='cab')b.team=[{...from({...axis,a:b.a},0,1.08),a:b.a+PI}]
   b.stand=true
   b.plot.shape.length=0
   b.plot.solids.push(block({...axis,a:b.a},0,0,w,d,kind==='bags'?1.2:2.3))
@@ -174,12 +221,14 @@ export function seatStreet(s,ground){
   }
   if(b.work){
    b.y=b.plot.y=ground(b.x,b.z)+.13
+   if(b.counter)b.counter.y=b.y
    if(b.plot.shape.length)b.plot.shape[0].y=b.y-.18
    continue
   }
   if(b.stand){b.y=b.plot.y=s.y;continue}
   const p=from(b,0,b.d/2)
   const y=b.y=b.plot.y=b.kind==='court'?s.y:ground(p.x,p.z)+.16
+  if(b.trade){b.counter.y=y;b.room.y0=y-.1;b.room.y1=y+3.9}
   const shape=b.plot.shape[0]
   shape.y=y-.19
   if(b.kind==='ramp'){
