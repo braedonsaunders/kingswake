@@ -1,3 +1,4 @@
+import {edgeBlocks} from './portsCitiesEdge.js'
 import {from} from '../shared/plan.js'
 import {oak,iron,brass,lime,sides} from './portsMason.js'
 import {stationBlocks,streetSigns} from './portsCitiesStreet.js'
@@ -207,7 +208,7 @@ function parcel(f){
 }
 function* market(f,b){
  sign(f,3,2.5,5.14,18.26,10.83,1.49)
- for(const x of [-26,22]){
+ for(const x of [-26]){
   f.put('wagon',x,0,-12,.34,1.15)
   for(const side of sides)f.put('sack',x+side*.38,.86,-12,.25)
  }
@@ -282,6 +283,7 @@ export function* forkStreet(m,s,row,chart){
   if(!q.plot.gone)yield* canopy(here(q),q)
   return
  }
+ if(row.ground||row.stock)yield* edgeBlocks(m,s,row,chart)
  if(row.ground){
   if(!q.plot.gone){
    const f=here(q)
@@ -296,7 +298,7 @@ export function* forkStreet(m,s,row,chart){
    }
   }
   if(!b.plot.gone)yield* approach(here(b),b,chart,35,6)
-  for(const shop of s.street)if(!shop.plot.gone){
+  for(const shop of s.street)if(!shop.plot.gone&&!shop.q){
    const f=here(shop)
    yield* approach(f,shop,chart,shop.w,shop.approach)
    f.box('stone',0xc6b798,0,-.66,shop.d/2,shop.w,.69,.24)

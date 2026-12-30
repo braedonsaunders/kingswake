@@ -1,3 +1,4 @@
+import {shunter} from './portsCitiesEdge.js'
 import {forkSigns,forkStreet,atMarket} from './portsCitiesFork.js'
 import {chase,sundayBest} from './portsCitiesRush.js'
 import {towerHands,glassRoof,railwaySigns,rollingStock,platformShift} from './portsCitiesStation.js'
@@ -110,6 +111,10 @@ function district(s,scene,chart,palette,stage,quality){
   if(s.fork){
    if(!row.sky&&!row.ground&&!materials.letters){materials.letters=forkSigns();yield}
    yield* forkStreet(m,s,row,chart)
+   if(row.stock&&!s.outer.siding.plot.gone&&!rolling){
+    yield
+    rolling=shunter(root,s,materials)
+   }
   }else if(s.rails){
    materials.letters??=railwaySigns()
    yield
@@ -291,6 +296,7 @@ function district(s,scene,chart,palette,stage,quality){
     hands=towerHands(root,p.x-s.x,b.y+7,p.z-s.z,b.a)
    }
    hands?.update(time,show)
+   rolling?.update(time,show&&rows[1].made?.visible&&range(eye,s.outer.siding)<580)
   }
   if(clock){
    const show=range(clock,eye)<24&&clockRow.made?.visible

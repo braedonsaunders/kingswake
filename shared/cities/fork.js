@@ -1,3 +1,4 @@
+import {outskirts} from './forkYard.js'
 import {block,from,room} from '../plan.js'
 
 // At the fork in the two highways there is a broad shelf behind the
@@ -34,7 +35,7 @@ export function bellows(footprint){
  const axis={x:0,z:0,a:market.a}
  market.plot.floors.push({...axis,w:62,d:50,y:0})
  market.plot.clear.push({...from(axis,0,30.5),a:market.a,w:70,d:13})
- for(const x of [-26,22])market.plot.solids.push(block({...axis,...from(axis,x,-12),a:axis.a+.34},0,0,2.04,4.16,2))
+ market.plot.solids.push(block({...axis,...from(axis,-26,-12),a:axis.a+.34},0,0,2.04,4.16,2))
  market.corners=[[-23,18],[28,18],[-23,-21]]
  market.columns=[]
  for(let i=0;i<3;i++){
@@ -104,17 +105,20 @@ export function bellows(footprint){
    x+=w
   }
  }
- row(-71,1,[[3,11,13,3,2],[5,8,12,4,1],[9,9,14,3,0],[8,12,14,4,2],[14,13,16,3,1],[19,9,12,3,0],[13,10,16,4,1],[7,8,14,3,2],[21,12,15,3,0],[16,9,13,4,1],[2,10,12,3,2],[26,10,13,2,1],[18,12,15,3,2]])
- row(-69,-1,[[10,10,12,3,1],[6,11,13,4,2],[12,9,12,3,0],[17,9,13,4,1],[11,12,14,3,2]])
- row(51,-1,[[23,10,14,3,1],[1,9,13,3,0],[25,9,12,2,2]])
+ row(-71,1,[[3,11,13,2,2],[5,8,12,4,1],[9,9,14,5,0],[8,12,14,4,2],[14,13,16,5,1],[19,9,12,2,0],[13,10,16,5,1],[7,8,14,3,2],[21,12,15,5,0],[16,9,13,4,1],[2,10,12,4,2],[26,10,13,2,1],[18,12,15,4,2]])
+ row(-69,-1,[[10,10,12,2,1],[6,11,13,4,2],[12,9,12,2,0],[17,9,13,4,1],[11,12,14,4,2]])
+ row(51,-1,[[23,10,14,5,1],[1,9,13,3,0],[25,9,12,2,2]])
+ const outer=outskirts(add,market,works)
+ street.push(...outer.second)
  const site={id,name,...pin,y:0,yaw:0,r:89,far:'The red clock',city:true,pinOnly:true,marks,kind:'City',way:true,small:true,line:'A locomotive arrived in twenty-seven crates. The twenty-eighth keeps whistling.'}
- return {id,name,...origin,r:111,revision:6,site,plots,lots,marks,street,market,works,fork:true,walks:[],gardens:[],terrace:[],squares:[],quays:[]}
+ return {id,name,...origin,outer,r:135,revision:6,site,plots,lots,marks,street,market,works,fork:true,walks:[],gardens:[],terrace:[],squares:[],quays:[]}
 }
 
 export function seatFork(s,ground){
  for(const b of s.lots){
   const p=b.bay?from(b,0,b.d/2):from(b,0,b.d/2-1)
-  const y=b.y=b.plot.y=ground(p.x,p.z)+.14
+  const y=b.y=b.plot.y=b.q===s.market?s.market.y:ground(b.revision===7?b.x:p.x,b.revision===7?b.z:p.z)+.14
+  if(b.kind==='lane')continue
   b.plot.shape[0].y=y-.14
   if(b.trade){b.counter.y=y;b.room.y0=y-.1;b.room.y1=y+3.9}
  }

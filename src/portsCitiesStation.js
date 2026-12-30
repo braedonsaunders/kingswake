@@ -245,7 +245,7 @@ function platforms(f,s){
   for(let j=0;j<8;j++)g.put(j%3?'crate':'barrel',side*(13+j%3),0,Math.floor(j/3),.03*j)
  }
 }
-function bed(m,d,y=0,to=0,tram=false){
+export function bed(m,d,y=0,to=0,tram=false){
  const w=tram?8:4.31
  const beam=(c,x,h,b,k)=>m.beam('plain',c,[x,y+h,-d/2],[x,to+h,d/2],b,k)
  m.beam(tram?'pave':'stone',tram?0xb3a88e:0x61594f,[0,y-.29,-d/2],[0,to-.29,d/2],w,.53)
@@ -354,7 +354,7 @@ function coach(f,tram){
   f.box('plain',green,.22,1.78,-1.71,.19,.14,.053)
  }
 }
-function locomotive(f){
+export function locomotive(f){
  f.box('plain',black,0,.81,0,3,.34,11.59)
  f.box('plain',green,0,1.14,3.62,2.97,1.3,4.04)
  f.box('plain',black,0,3.91,3.62,3.36,.24,4.38)
