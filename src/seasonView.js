@@ -87,7 +87,8 @@ export const hardwood=n=>n.form%4===1||n.form%4===2
 export const naked=n=>weathering.bare>0&&hardwood(n)&&weathering.bare>=Math.abs(n.angle*.31831)%1
 export function foliage(crown,n,k,amber){
  const {leaves,bare,spring,snow}=weathering
- const r=1+.28*amber,g=1+.13*amber,b=1-.19*amber
+ // The portraits use the same variation in treeDye.
+ const r=1+.21*amber,g=1+.12*amber,b=1-.1*amber
  if(hardwood(n)){
   if(naked(n))return
   const red=n.form===6||n.form===2&&amber>-.45

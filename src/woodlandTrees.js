@@ -4,6 +4,7 @@ import {trunkMaterial} from './woodlandWind.js'
 import {bough} from './foliage.js'
 import {tau} from './wildPlants.js'
 import {crownLean} from './crowns.js'
+import {summer} from './woodlandColour.js'
 import {treeNames} from '../shared/grove.js'
 
 const {sin,cos,min,max,abs}=Math
@@ -97,7 +98,11 @@ function branchCard(g,from,to,across,out,width,bow,form,shade,steps,crown,clump,
    const n=q.multiplyScalar(crown.k/max(.25,deep)).addScaledVector(own,crown.c).addScaledVector(out,.22)
    n.y+=crown.u;n.normalize()
    const hollow=T.MathUtils.smoothstep(deep,.22,.98),roof=T.MathUtils.smoothstep(own.y,-.8,.75)
-   g.vertex(point,n,...bough(form,.5+edge*.5,t),shade*(.66+.44*t)*(crown.d+(1.2-crown.d)*hollow)*(.66+.46*roof),null,plain===undefined?null:plain?set(P,...plain,t,edge):P.copy(from))
+   // A little gold at the free ends, cool shade inside and underneath.
+   // Use the same crown and bough coordinates on all three models.
+   const sun=.43*t+.34*hollow+.23*roof-crown.mean,[red,green,blue]=crown.tint
+   const tint=[red*(1+.31*sun),green*(1+.12*sun),blue*(1-.14*sun)]
+   g.vertex(point,n,...bough(form,.5+edge*.5,t),shade*(.66+.44*t)*(crown.d+(1.2-crown.d)*hollow)*(.66+.46*roof),tint,plain===undefined?null:plain?set(P,...plain,t,edge):P.copy(from))
   }
   if(j)g.join(2)
  }
@@ -180,7 +185,10 @@ export function shape(form,level){
  // Where the live crown sits, for the light on it.
  const lowest=own?own.low:hardwood?4.2:pine?(large?6.2:5.3):fir?1.6:3,highest=(own?own.high:hardwood?15.6:15)+(vase?5:0)
  const middle=spine((lowest+highest)/2)
- const crown={x:middle.x,y:middle.y-(hardwood?.4:1.6),z:middle.z,h:(highest-lowest)/2+(hardwood?.7:1.9),
+ // Wide, flat sprays have more of their area at the tips. Centre the
+ // colour shift on their own mean so a tree keeps its colour as it folds.
+ const mean=hardwood?(close?.68:.70):(close?.7:.78)
+ const crown={mean,tint:summer[own?.sheet??form],x:middle.x,y:middle.y-(hardwood?.4:1.6),z:middle.z,h:(highest-lowest)/2+(hardwood?.7:1.9),
   r:own?.r?own.r:hardwood?(vase?5.4:birch?3.3:4.5)*(own?1:1):pine?3.9:fir?3:2.4,...hardwood?{k:.72,c:.62,u:.2,d:.3}:{k:.5,c:.55,u:.42,d:.42}}
  for(let j=0;j<count;j++){
   const f=j/count
