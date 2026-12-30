@@ -10,6 +10,17 @@ import {orders} from './warden.js'
 import {canHunt} from './anchorages.js'
 
 const pace=new WeakMap()
+// The captain keeps the colours on changing ships. Older pennants
+// earned before there was a book of flags keep their place on the cord.
+function hangFlags(p){
+ const s=p.own||p.ship
+ if(!s||!p.seaFlags)return
+ const flags=Object.values(p.seaFlags),old=s.pennants||[]
+ if(flags.every((c,i)=>old.at(i-flags.length)===c))return
+ let shared=Math.min(flags.length,old.length)
+ while(shared&&!flags.slice(0,shared).every((c,i)=>old.at(i-shared)===c))shared--
+ s.pennants=[...old.slice(0,old.length-shared),...flags].slice(-9)
+}
 const near=(q,people,d)=>people.some(p=>range(q,p.travel||p.ship)<d)
 function sail(f,r,i,q,memory){
  const guard=r.id==='warden',e=vessel(-++f.seq,q,i?guard?'brig':i===1?'swift':'gunscow':r.hull)
@@ -55,6 +66,7 @@ export function tickPatrols(world,players){
    }
   }
   for(const p of people){
+   hangFlags(p)
    const q=p.travel||p.ship,book=p.hunts??={}
    if(p.answerAt&&time>=p.answerAt){
     delete p.answerAt
@@ -169,7 +181,7 @@ export function huntPrize(world,e,s,divide=n=>prize(world,s,n),crew){
      salute.until=w.time+28
      world.msg('All nine captains beaten! Watch the sky over the lake.','bell')
     }
-    mine.pennants=[...(mine.pennants||[]).slice(-8),flags[r.id]]
+    hangFlags(o)
    }
    if(e.raidFit==='dread')mine.figurehead='eagle'
    const gold=Math.floor(r.bounty/team.length)+Number(i<r.bounty%team.length)

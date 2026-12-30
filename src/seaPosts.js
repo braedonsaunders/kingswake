@@ -773,9 +773,11 @@ function salute(scene,eye,list,time){
   return
  }
  if(!show){
-  const material=new T.MeshBasicMaterial({toneMapped:false,fog:false,depthWrite:false})
+  const material=new T.MeshBasicMaterial({toneMapped:false,fog:false,transparent:true,depthWrite:false})
   const sparks=new T.InstancedMesh(new T.OctahedronGeometry(1),material,2400)
   sparks.frustumCulled=false;sparks.count=0;sparks.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  sparks.setColorAt(0,new T.Color())
+  sparks.instanceColor.setUsage(T.DynamicDrawUsage)
   show={sparks,matrix:new T.Matrix4(),tint:new T.Color()}
   scene.add(sparks);salutes.set(scene,show)
  }
@@ -791,7 +793,7 @@ function salute(scene,eye,list,time){
   const drift=5*sin(seed),u=t-1.16
   if(u<.2)for(let j=0;j<18;j++){
    const a=t-.015*j
-   if(a>=0&&a<=1.16)spark(x+drift*a*size,5+size*a*(36-9*a),z,size*(.55-.028*j),j<3?0xfff2ab:0xff9234)
+   if(a>=0&&a<=1.16)spark(x+drift*a*size,5+size*a*(22-6*a),z,size*(.55-.028*j),j<3?0xfff2ab:0xff9234)
   }
   if(u<0)return
   x+=drift*1.16*size
@@ -802,7 +804,8 @@ function salute(scene,eye,list,time){
     const b=u-.058*j
     if(b<0||b>life)continue
     const reach=size*speed*b*(1-.15*b),r=size*(.54-.092*j)*(1-(b/life)**3)
-    spark(x+d*cos(a)*reach,5+30*size+v*reach-size*3.6*b*b,z+d*sin(a)*reach,r,k%4&&j<3?colour:0xffda78)
+    const y=5+17.45*size+v*reach-size*2.6*b*b
+    if(y>1)spark(x+d*cos(a)*reach,y,z+d*sin(a)*reach,r,k%4&&j<3?colour:0xffda78)
    }
   }
  }

@@ -52,7 +52,10 @@ const cover=new T.MeshStandardMaterial({color:0xffc332,side:T.DoubleSide})
 const attack=new T.MeshStandardMaterial({color:0xe62314,side:T.DoubleSide})
 function signal(mark,s,time){
  const fallen=s.lost?clamp((time-s.lost)/4,0,1):0
- const up=s.lost?fallen<1:s.hp>0&&!s.struck&&(s.second||s.brace>7)
+ // A single-masted boat loses her signal with the spar. The ensign
+ // still comes down on the stern staff as she settles.
+ const broken=s.mastAt!=null&&time>=s.mastAt&&hulls[s.hull].masts.length===1
+ const up=!broken&&(s.lost?fallen<1:s.hp>0&&!s.struck&&(s.second||s.brace>7))
  if(!up&&!mark.signal)return
  if(!mark.signal){
   const h=hulls[s.hull],mast=h.masts.at(-1)
