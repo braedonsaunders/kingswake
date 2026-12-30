@@ -6,6 +6,7 @@ import {waveTrain} from '../../src/highseasFields.js'
 import {weather} from '../../src/highseasSky.js'
 import {daylight} from '../../src/webgpu/light.js'
 import {windSea,ripples} from '../../src/webgpu/lakeSpectrum.js'
+import {trainAt} from '../../src/webgpu/lakeTrain.js'
 import {surface} from '../../src/webgpu/lakeSurface.js'
 
 const params=new URLSearchParams(location.search)
@@ -23,7 +24,9 @@ async function lake(){
  const pitch=number('pitch',-.15-.32*T.MathUtils.smoothstep(height,3,220))
  camera.position.set(x,height,z);camera.rotation.set(pitch,-yaw,0,'YXZ');camera.updateMatrixWorld()
  mirror.position.copy(camera.position);mirror.rotation.set(.48,-yaw,0,'YXZ');mirror.updateMatrixWorld()
- const atmosphere=weather(sky,quality,renderer),u=atmosphere.uniforms,train=waveTrain(chart,quality,u)
+ const atmosphere=weather(sky,quality,renderer),u=atmosphere.uniforms,survey=waveTrain(chart,quality,u)
+ const train=trainAt(sea,fft.shortHeight,quality)
+ u.train={value:train.train}
  const reflection=new T.RenderTarget(640,Math.round(640/camera.aspect),{type:T.HalfFloatType})
  const frame=new T.RenderTarget(innerWidth,innerHeight,{type:T.HalfFloatType})
  const lake=surface(u,sea,fft,reflection,quality,camera,yaw)
@@ -46,7 +49,8 @@ async function lake(){
   t+=dt
   atmosphere.update(dt,camera,hour+t*.12,helm,false)
   daylight(u,dt,t)
-  train.update(dt,camera,t,helm,sea.height/.57)
+  survey.update(dt,camera,t,helm,1)
+  train.update(t)
   if(frameNo%8===1){
    renderer.setRenderTarget(reflection);renderer.clear()
    measure('reflection',()=>renderer.render(sky,mirror))
@@ -64,7 +68,7 @@ async function lake(){
   if(frameNo===60){
    const gpuMs={}
    for(const [key,values] of Object.entries(times))gpuMs[key]=values.sort((a,b)=>a-b)[values.length>>1]
-   window.lab={ready:true,quality,sea,cascades:fft.count,gpuMs,faults:gpu.faults}
+   window.lab={ready:true,quality,sea,shortHeight:fft.shortHeight,cascades:fft.count,gpuMs,faults:gpu.faults}
   }
   requestAnimationFrame(draw)
  }
