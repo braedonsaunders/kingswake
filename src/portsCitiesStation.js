@@ -9,8 +9,29 @@ import {dockSigns,notice} from './portsCitiesDock.js'
 
 const {PI,cos,sin,hypot}=Math
 const green=0x184d48,black=0x1e2931,buff=0xeabb83,trim=0xf8e2b5,red=0x8b3428,verdigris=0x49786b
-const names=['GLASSHOUSE STATION','PARCELS','EAST YARD','KITE HILL','CORVENNE','NORTH  •  STREETCAR','SOUTH  •  RAILWAY','EXPRESS','FREIGHT','TICKETS','COPPER KETTLE  •  ALE','KITE HILL SOAP','RAILWAY ROOMS','CORVENNE  •  COAL',...streetSigns,'UPHILL  1¢   •   DOWNHILL  GRAVITY','FREE SEATS FOR STANDING PASSENGERS']
-export const railwaySigns=()=>dockSigns(names,.5)
+const names=['GLASSHOUSE STATION','PARCELS','EAST YARD','KITE HILL','CORVENNE','NORTH  •  STREETCAR','SOUTH  •  RAILWAY','EXPRESS','FREIGHT','TICKETS','COPPER KETTLE  •  ALE','KITE HILL SOAP','RAILWAY ROOMS','CORVENNE  •  COAL',...streetSigns,'UPHILL  1¢   •   DOWNHILL  GRAVITY','FREE SEATS FOR STANDING PASSENGERS','Pies','Hat','Music']
+// Three two-colour handbills share the station sheet. Allow for the
+// long, narrow strip they occupy on the painted sign canvas.
+export function railwaySigns(){
+ const sheet=dockSigns(names,.5),ctx=sheet.map.image.getContext('2d')
+ const bills=[['TWO PIES','FOR TWO','NO SHARING'],['LOST','A GOOD HAT','STILL MOVING'],['FIDDLE','TONIGHT','AT THE PINT']]
+ for(const [i,lines] of bills.entries()){
+  ctx.save()
+  ctx.translate(0,162*(51+i))
+  ctx.scale(9,1)
+  ctx.fillStyle='#f6dfae';ctx.fillRect(0,0,114,162)
+  ctx.strokeStyle='#35231e';ctx.lineWidth=2;ctx.strokeRect(5,5,104,152)
+  for(const [j,text] of lines.entries()){
+   ctx.font='bold '+[36,23,14][j]+'px Georgia'
+   ctx.fillStyle=j?'#332d22':'#963623'
+   ctx.fillText(text,57,[35,74,135][j],95)
+  }
+  ctx.fillRect(21,94,72,2)
+  ctx.fillRect(38,103,38,4)
+  ctx.restore()
+ }
+ return sheet
+}
 const sign=(f,i,x,y,z,w,h)=>notice(f,i,x,y,z,w,h,names)
 function globe(f,x,h,z){
  f.round('plain',green,x,0,z,.16,.48,.14,9)
