@@ -1,5 +1,6 @@
-import {siteById,markAt} from '../../shared/sites.js'
+import {siteById,markAt,toWorld} from '../../shared/sites.js'
 import {spin,wonderHeight} from '../../shared/wonders.js'
+import {handcarRiderLocal,sawRiderLocal} from '../../shared/pair.js'
 
 const {sin,cos,PI,min,max}=Math
 const ease=u=>u<=0?0:u>=1?1:u*u*(3-2*u)
@@ -45,7 +46,7 @@ export function waltzPose(s,d,track,time,role=track.role||0){
 
 // Both eyes follow the same horse, even when somebody joins halfway round.
 // Feet stay at the mounting block. Stepping off cannot carry you through a wall.
-export function moving(p,time){
+export function moving(p,time,w){
  const track=p.doing?.track
  if(!track||!p.travel)return
  const {site,mark,start,until,slot}=track,s=siteById.get(site)
@@ -53,10 +54,32 @@ export function moving(p,time){
  if(!d||p.doing.k==='witness'||p.doing.k==='duet'||p.doing.k==='signal')return
  const o=d.centre||d,q=p.travel,t=time-start
  if(d.do==='board')return {...track.berth,y:track.berth.y+(heave.get(s)||0),k:1}
+ if(d.do==='saw'){
+  const st=w?.province?.sites?.state?.[site+'.saw']
+  const role=track.role?1:0
+  const loc=sawRiderLocal(st,time,role)
+  const wp=toWorld(s,loc.x,loc.z)
+  const baseY=s.y+(wonderHeight(s,{x:0,z:0})||0)
+  const k=ease(t/.55)*ease((until-time)/.55)
+  const mix=(a,b)=>a+(b-a)*k
+  const yaw=role?-PI/2-(s.yaw||0):PI/2-(s.yaw||0)
+  return {x:mix(q.x,wp.x),z:mix(q.z,wp.z),y:mix(q.y,baseY+loc.y),yaw,k,saw:true,sawX:loc.sawX,cut:loc.cut,handleY:loc.handleY,role}
+ }
+  if(d.do==='handcar'){
+  const car=w?.province?.sites?.state?.[site+'.car']
+  const role=track.role?1:0
+  const loc=handcarRiderLocal(car,time,role)
+  const wp=toWorld(s,loc.x,loc.z)
+  const baseY=s.y+(wonderHeight(s,{x:0,z:0})||0)
+  const k=ease(t/.65)*ease((until-time)/.65)
+  const mix=(a,b)=>a+(b-a)*k
+  const yaw=role?-(s.yaw||0):-(s.yaw||0)-PI
+  return {x:mix(q.x,wp.x),z:mix(q.z,wp.z),y:mix(q.y,baseY+loc.y),yaw,k,handcar:true,beam:loc.beam,brake:loc.brake,role}
+ }
  if(d.do==='dance'&&(track.pair!=null||track.solo)){
-  const w=waltzPose(s,d,track,time,track.role||0)
-  const mix=(x,v)=>x+(v-x)*w.k
-  return {x:mix(q.x,w.x),z:mix(q.z,w.z),y:mix(q.y,w.y),yaw:w.yaw,k:w.k}
+  const wPos=waltzPose(s,d,track,time,track.role||0)
+  const mix=(x,v)=>x+(v-x)*wPos.k
+  return {x:mix(q.x,wPos.x),z:mix(q.z,wPos.z),y:mix(q.y,wPos.y),yaw:wPos.yaw,k:wPos.k}
  }
  const at=markAt(s,{...o,y:wonderHeight(s,o)})
  const k=ease(t/.85)*ease((until-time)/.85),a=(o.a||0)+s.yaw
@@ -79,9 +102,25 @@ export function moving(p,time){
  return {x:mix(q.x,at.x+r*sin(angle)),z:mix(q.z,at.z+r*cos(angle)),y:mix(q.y,at.y+y),yaw:turn,k}
 }
 export function movingEye(g,camera,q){
- const at=moving(g.p,g.w.time)
+ const at=moving(g.p,g.w.time,g.w)
  if(!at)return
  const {x,y,z,k}=at,sit=g.p.doing.k==='sit',waltz=g.p.doing.k==='dance'&&(g.p.doing.track?.pair!=null||!!g.p.doing.track?.solo)
+ if(at.saw){
+  // Step eye just forward of our own collar so shoulder cloth never clips the bottom corners.
+  const dip=max(0,(1.15-at.handleY)*.35)*k,fwd=.16*k
+  camera.position.set(x+sin(at.yaw)*fwd,y+1.58-dip,z-cos(at.yaw)*fwd)
+  camera.rotation.set(q.pitch,-q.yaw,0,'YXZ')
+  return
+ }
+ if(at.handcar){
+  // Subtle crouch bob with our own end of the walking beam, plus full free head look
+  // so riders can watch their partner pumping opposite them OR gaze out over Lake Nipissing.
+  const myDip=at.role?-at.beam:at.beam
+  const dip=max(0,myDip)*.14*k,fwd=.08*k
+  camera.position.set(x+sin(at.yaw)*fwd,y+1.58-dip,z-cos(at.yaw)*fwd)
+  camera.rotation.set(q.pitch,-q.yaw,0,'YXZ')
+  return
+ }
  let cx=x,cy=y+(waltz?1.56:1.6)-(sit?.46:0)*k,cz=z,wantYaw=at.yaw
  if(waltz){
   // Offset slightly to the closed side and just forward of our own collar so

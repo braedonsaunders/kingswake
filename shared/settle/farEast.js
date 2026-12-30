@@ -2381,7 +2381,7 @@ export default [
 
  {id:'wasi-log-chute-bend',size:'stop',kind:'Winter sleigh rollers',on:'road',
   name:'Sleigh-Brake Rollers',x:42820,z:12480,yaw:0.59,r:16,
-  text:'Heavy peeled tamarack rollers lie half-buried in sand beside the steep Bellsound grade where winter teamsters wrapped brake chains around their sleigh runners to keep the load off the horses’ heels.',
+  text:'Heavy peeled tamarack rollers lie half-buried in granite gravel beside the steep Bellsound grade where winter teamsters wrapped brake chains around their sleigh runners to keep the load off the horses’ heels.',
   props:[{type:'woodpile',x:-2,z:-1,a:.3},{type:'sledge',x:3,z:0,a:-.4},{type:'stump',x:-4,z:2,a:0}],
   paths:[[0,-3,0,12,1.2]],
   finds:[{id:'rollers',x:-3,z:2,y:.6,label:'Lift the iron chain beside the stump',

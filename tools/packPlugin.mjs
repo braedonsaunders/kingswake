@@ -71,9 +71,10 @@ export function buildLakeSplit(publicDir,cacheDir){
  const shorePath=join(publicDir,'lake','shore.bin')
  const landPath=join(publicDir,'lake','land.bin')
  if(!existsSync(shorePath)||!existsSync(landPath))return {}
+ const narrows=readFileSync(join(publicDir,'lake','narrows.bin'))
  const sStat=statSync(shorePath),lStat=statSync(landPath)
  // The packed cover includes strand(), even when neither survey changed.
- const sig=`v4:${hashOf(JSON.stringify(beaches))}:${sStat.size}:${sStat.mtimeMs}:${lStat.size}:${lStat.mtimeMs}`
+ const sig=`v5:${hashOf(narrows)}:${hashOf(JSON.stringify(beaches))}:${sStat.size}:${sStat.mtimeMs}:${lStat.size}:${lStat.mtimeMs}`
  const dir=join(cacheDir,'lake')
  const sigFile=join(dir,'sig.txt')
  const files={}
@@ -241,7 +242,8 @@ export function buildLakeSplit(publicDir,cacheDir){
     Buffer.from(tClear.buffer),
     Buffer.from(tBed.buffer),
     Buffer.from(tCov.buffer),
-    Buffer.from(tCan.buffer)
+    Buffer.from(tCan.buffer),
+    ...(tx===1&&ty===2?[gunzipSync(narrows)]:[])
    ])
    const name=`t_${tx}_${ty}.bin`
    files['/lake/'+name]=tBuf

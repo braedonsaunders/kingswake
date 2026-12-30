@@ -38,9 +38,9 @@ export function shoreKind(country,x,z){
 }
 
 const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
-// On the north side of the West Arm narrows a bald back of gneiss
-// runs down to the water east of the bridge. Two deep joints hold soil.
-export function northBluff(x,z){
+// Keep the former shoulder only for foundations and shafts dug
+// before the laser survey. New ground uses the measured rise.
+function northBluff(x,z){
  const east=x+30828
  if(Math.abs(east)>35||Math.abs(z-2554)>46)return 0
  const along=z-2554+east*.42
@@ -58,7 +58,7 @@ export function shelfSoil(x,z,h,edge,rock=outcrop(x,z)){
  // Brush comes right to the water between the domes. Even a low
  // island can hold soil on the inland side of a shoulder.
  const inland=smooth((edge-6.4*rock+1)/5)
- return Math.max(inland,1-rock)*smooth((h+.35)/.53)*(1-smooth((northBluff(x,z)-.5)*2))
+ return Math.max(inland,1-rock)*smooth((h+.35)/.53)
 }
 
 // Blend neighbouring survey cells so neither the lip nor a cliff ends at
