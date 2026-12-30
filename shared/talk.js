@@ -2,7 +2,7 @@ import {purse} from './stores.js'
 // People at the landmarks. A conversation is a handful of pages with choices.
 // Everything a choice changes is written on the choice, so the server can
 // check it and the page can show it without either knowing the story.
-export const loreKeys=['places','sights','keeps','heard','tales','maps','beasts','cards','deck','beat','odd','skies','echoes','marbles','noses','hauled','returned','ways']
+export const loreKeys=['places','sights','keeps','heard','tales','maps','beasts','cards','deck','beat','odd','skies','echoes','marbles','noses','hauled','returned','ways','oddDays']
 export const lore=p=>Object.fromEntries(loreKeys.map(k=>[k,p[k]]))
 const all=v=>v===undefined?[]:Array.isArray(v)?v:[v]
 export function allowed(o,p,w,site,night){

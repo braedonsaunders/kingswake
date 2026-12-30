@@ -2581,51 +2581,63 @@ export default [
   ]},
 
  // --- 13 OTHER ROAD STOPS ---
- {id:'stop-cider-press',size:'stop',kind:'Roadside cider press',on:'road',
-  name:'The Wayside Cider Press',x:-11495,z:-13965,yaw:.44,r:15,
-  text:'An iron-screw wooden apple press stands under a low hemlock beside the north-east road, smelling faintly of sweet pomace and wasps.',
-  buildings:[],
-  props:[
-   {type:'barrels',x:-2,z:0,a:.2},
-   {type:'table',x:2,z:0,a:-.1},
-   {type:'crates',x:0,z:-3,a:.4}
-  ],
-  paths:[[0,-2,0,18,1.1]],
-  finds:[
-   {id:'cider-jug',x:2,z:0,y:.8,label:'Check the corked stoneware cider jug',text:'Left on the press bed with a tag reading "TRY A CUP, LEAVE A COPPER" sits a cool stoneware jug of spiced apple cordial and a clean sack of autumn berries.',give:{cordial:1,berries:3}}
-  ]},
+ {id:'stop-cider-press',size:'stop',kind:'Bush cider press',on:'bush',
+   name:'The Wayside Cider Press',x:-19800,z:15300,yaw:0,r:22,
+   text:'An iron-screw wooden apple press stands beneath a hemlock in the far north-west timber, smelling faintly of pressed pomace and late wasps.',
+   sight:[[0,22,12]],
+   buildings:[],
+   props:[
+    {type:'barrels',x:-2.4,z:0,a:.2},
+    {type:'table',x:2.4,z:0,a:-.1},
+    {type:'crates',x:0,z:-3,a:.4},
+    {type:'lantern',x:-2.4,z:2.6,a:0}
+   ],
+   paths:[[0,-2,0,14,1.2]],
+   finds:[
+    {id:'cider-jug',x:2,z:0,y:.8,label:'Check the corked stoneware cider jug',text:'Left on the press bed with a tag reading "TRY A CUP, LEAVE A COPPER" sits a cool stoneware jug of spiced apple cordial and a clean sack of autumn berries.',give:{cordial:1,berries:3}}
+   ]},
 
- {id:'stop-mile-stone',size:'stop',kind:'Carved milepost',on:'road',
-  name:'The Paris Milepost',x:-15625,z:-10435,yaw:-2.86,r:15,
-  text:'A chiselled grey granite post stands straight at the bend of the Sturgeon road, carved neatly on its face: "STURGEON 7, PARIS 3,640" by a homesick mason.',
-  buildings:[],
-  props:[
-   {type:'stones',x:0,z:1,a:0},
-   {type:'sign',x:3,z:1,a:-.2},
-   {type:'bench',x:-3,z:0,a:.3},
-   {type:'crates',x:-2,z:-2,a:.2},
-   {type:'lantern',x:2,z:-1,a:0},
-   {type:'woodpile',x:4,z:-2,a:.3},
-   {type:'fence',x:-5,z:-3.5,to:[5,-3.5]}
-  ],
-  paths:[[0,-3,0,20,1.8]],
-  finds:[
-   {id:'milepost-pocket',x:0,z:1,y:.6,label:'Inspect the carved niche behind the stone',text:'Someone wedged a travel-worn tin cup behind the granite slab containing three coins and a folded cake of maple oatcakes for whoever still has 3,640 miles to walk.',give:{gold:3,oatcakes:2}}
-  ]},
+ {id:'stop-mile-stone',size:'stop',kind:'Carved milepost',on:'bush',
+   name:'The Paris Milepost',x:-13100,z:14000,yaw:0,r:22,
+   text:'A dressed grey granite post stands square in a southern bush opening, carved neatly on its face: STURGEON 7, PARIS 3,640. A rail fence and lantern keep the clearing tidy.',
+   sight:[[0,22,12]],
+   buildings:[],
+   props:[
+    {type:'stones',x:0,z:1,a:0},
+    {type:'sign',x:3,z:1,a:-.2,text:'PARIS 3,640'},
+    {type:'bench',x:-3,z:0,a:.3},
+    {type:'crates',x:-2,z:-2,a:.2},
+    {type:'lantern',x:2,z:-1,a:0},
+    {type:'woodpile',x:4,z:-2,a:.3},
+    {type:'fence',x:-5,z:-3.5,to:[5,-3.5]}
+   ],
+   paths:[[0,-3,0,14,1.5]],
+   doings:[
+    {id:'check-paris',do:'listen',x:0,z:2.2,label:'Trace the chiselled numbers on the post',
+     lines:[
+      'Deep V-cut lettering, still sharp at the edges. Somebody spent a full week on the zero.',
+      'The arrow for Paris points straight into a thicket of alder.'
+     ]}
+   ],
+   finds:[
+    {id:'milepost-pocket',x:0,z:1,y:.6,label:'Inspect the carved niche behind the stone',text:'Someone wedged a travel-worn tin cup behind the granite slab containing three coins and a folded cake of maple oatcakes for whoever still has 3,640 miles to walk.',give:{gold:3,oatcakes:2}}
+   ]},
 
- {id:'stop-weigh-beam',size:'stop',kind:'Timber steelyard',on:'road',
-  name:'The Cedar Weigh-Beam',x:-23720,z:-4595,yaw:-1.66,r:15,
-  text:'A notched hardwood balance beam hangs from a sturdy tripod beside the west road, with smooth river cobbles stacked by weight underneath for checking hay and fur bales.',
-  buildings:[],
-  props:[
-   {type:'sawhorse',x:0,z:0,a:.2},
-   {type:'stones',x:3,z:2,a:0},
-   {type:'sign',x:-3,z:2,a:.1}
-  ],
-  paths:[[0,-2,0,28,1.1]],
-  finds:[
-   {id:'weigh-counterweight',x:3,z:2,y:.6,label:'Check the notched iron scale-weight',text:'Beside the river cobbles rests a spare forged iron bar and a bundle of tanned leather straps left by a freight teamster.',give:{bar:1,leather:2}}
-  ]},
+ {id:'stop-weigh-beam',size:'stop',kind:'Timber steelyard',on:'bush',
+   name:'The Cedar Weigh-Beam',x:-20700,z:11400,yaw:0,r:22,
+   text:'A notched hardwood balance beam hangs from a sturdy frame in a quiet southern hollow, with smooth river cobbles stacked by weight underneath for checking fur bales.',
+   sight:[[0,22,12]],
+   buildings:[],
+   props:[
+    {type:'sawhorse',x:0,z:0,a:.2},
+    {type:'stones',x:3,z:2,a:0},
+    {type:'sign',x:-3,z:2,a:.1,text:'CHECK YOUR BALE'},
+    {type:'lantern',x:-2.6,z:-1.5,a:0}
+   ],
+   paths:[[0,-2,0,14,1.2]],
+   finds:[
+    {id:'weigh-counterweight',x:3,z:2,y:.6,label:'Check the notched iron scale-weight',text:'Beside the river cobbles rests a spare forged iron bar and a bundle of tanned leather straps left by a freight teamster.',give:{bar:1,leather:2}}
+   ]},
 
  {id:'stop-wash-boiler',size:'stop',kind:'Creekside wash-place',on:'road',
   name:'Copper-Boiler Crossing',x:-19595,z:-8250,yaw:2.85,r:15,
@@ -2641,19 +2653,29 @@ export default [
    {id:'boiler-linen',x:-4,z:-1,y:.9,label:'Check the folded linen bundle on the stone',text:'Tucked under a clean granite weight sit two rolls of bleached linen dressing and a bar of pine-tar salve.',give:{dressing:2,salve:1}}
   ]},
 
- {id:'stop-snow-gauge',size:'stop',kind:'Winter depth pole',on:'road',
-  name:'The Twelve-Foot Snow Gauge',x:-17120,z:-7660,yaw:-.55,r:15,
-  text:'A tall cedar post painted in foot-wide red and white bands rises out of the roadside ditch, with a brass tack hammered at the nine-foot mark reading "JAN 1894."',
-  buildings:[],
-  props:[
-   {type:'flag',x:0,z:1,a:0},
-   {type:'sign',x:2,z:2,a:-.3},
-   {type:'stones',x:-2,z:0,a:.2}
-  ],
-  paths:[[0,-2,0,24,1.1]],
-  finds:[
-   {id:'snow-gauge-tin',x:2,z:2,y:.9,label:'Open the weather-keeper’s record box',text:'Inside the tin tally box sit a pencil stub, a neat ledger of frost dates, two coins, and a warm bottle of willow-bark tea.',give:{gold:2,willowtea:2}}
-  ]},
+ {id:'stop-snow-gauge',size:'stop',kind:'Winter depth pole',on:'bush',
+   name:'The Twelve-Foot Snow Gauge',x:-16600,z:-11700,yaw:0,r:22,
+   text:'A tall cedar post painted in red and white foot bands rises out of a far south-west clearing, with a brass tack hammered at the nine-foot mark reading JAN 1894.',
+   sight:[[0,22,12]],
+   buildings:[],
+   props:[
+    {type:'flag',x:0,z:1,a:0},
+    {type:'sign',x:2.6,z:2,a:-.3,text:'JAN 1894 · 9 FT'},
+    {type:'stones',x:-2.4,z:0,a:.2},
+    {type:'bench',x:-2.8,z:2.4,a:.3}
+   ],
+   paths:[[0,-2,0,14,1.2]],
+   doings:[
+    {id:'read-snow-mark',do:'measure',x:0,z:2.4,feet:9,label:'Check the brass winter depth tack',
+     lines:[
+      'Nine feet of snow in 1894. Your hand barely reaches the six-foot band from bare ground.',
+      'Chalk mark {n} added near the bottom band. Nobody has beaten January 1894 yet.'
+     ],
+     winter:'The drift already buries the three-foot stripe.'}
+   ],
+   finds:[
+    {id:'snow-gauge-tin',x:2,z:2,y:.9,label:'Open the weather-keeper’s record box',text:'Inside the tin tally box sit a pencil stub, a neat ledger of frost dates, two coins, and a warm bottle of willow-bark tea.',give:{gold:2,willowtea:2}}
+   ]},
 
  {id:'stop-trough-frogs',size:'stop',kind:'Watering trough',on:'road',
   name:'Bullfrog Trough',x:-21410,z:-1665,yaw:-2.41,r:15,
@@ -2669,19 +2691,21 @@ export default [
    {id:'trough-pouch',x:4,z:-1,y:.6,label:'Check the bridle pouch hung on the hitch rail',text:'Someone unbuckled a spare leather saddlebag to water a horse and rode off without a packet of oatcakes, sweet juniper sprigs, and two coins.',give:{gold:2,oatcakes:1,juniper:2}}
   ]},
 
- {id:'stop-grindstone-bend',size:'stop',kind:'Sharpening post',on:'road',
-  name:'Grindstone Bend',x:-20175,z:-2455,yaw:-.19,r:15,
-  text:'A foot-treadled sandstone wheel sits bolted to an oak frame in the shade of a yellow birch, complete with a tin drip-can so passing choppers can touch up a dull bit.',
-  buildings:[],
-  props:[
-   {type:'grindstone',x:0,z:0,a:.2},
-   {type:'stump',x:-3,z:1,a:0},
-   {type:'woodpile',x:4,z:-2,a:.8}
-  ],
-  paths:[[0,-2,0,28,1.1]],
-  finds:[
-   {id:'grindstone-tools',x:-3,z:1,y:.7,label:'Check the waxed canvas tool roll',text:'Wedged in the fork behind the grindstone frame is a neat roll holding a hand file, a jar of tallow grease, and a spare iron wedge.',give:{tools:1,grease:2,wedge:1}}
-  ]},
+ {id:'stop-grindstone-bend',size:'stop',kind:'Sharpening clearing',on:'bush',
+   name:'Grindstone Bend',x:-17500,z:-14800,yaw:0,r:22,
+   text:'A foot-treadled sandstone wheel sits bolted to an oak frame in a quiet northern birch grove, with a tin drip-can hung over the rim for passing axe-men.',
+   sight:[[0,22,12]],
+   buildings:[],
+   props:[
+    {type:'grindstone',x:0,z:0,a:.2},
+    {type:'stump',x:-3,z:1,a:0},
+    {type:'woodpile',x:4,z:-2,a:.8},
+    {type:'lantern',x:2.6,z:2.2,a:0}
+   ],
+   paths:[[0,-2,0,14,1.2]],
+   finds:[
+    {id:'grindstone-tools',x:-3,z:1,y:.7,label:'Check the waxed canvas tool roll',text:'Wedged in the fork behind the grindstone frame is a neat roll holding a hand file, a jar of tallow grease, and a spare iron wedge.',give:{tools:1,grease:2,wedge:1}}
+   ]},
 
  {id:'stop-bee-bench',size:'stop',kind:'Roadside apiary',on:'road',
   name:'The Honesty Bee-Bench',x:-23340,z:4140,yaw:-2.38,r:15,
@@ -2697,19 +2721,21 @@ export default [
    {id:'bee-bench-jar',x:-4,z:1,y:.7,label:'Check the sample shelf beside the coin-box',text:'Two neat beeswax cakes and a jar of pale clover honey-sugar sit wrapped in brown paper with a note: "MIND THE STRIPED LANDLORDS."',give:{sugar:2,salve:1}}
   ]},
 
- {id:'stop-corduroy-patch',size:'stop',kind:'Roadworks stack',on:'road',
-  name:'The Half-Laid Corduroy',x:-22070,z:3870,yaw:-.19,r:15,
-  text:'Freshly peeled cedar poles lie stacked beside a boggy stretch of the south-west road where a parish road crew knocked off early for dinner and forgot their cant-hooks.',
-  buildings:[],
-  props:[
-   {type:'woodpile',x:-2,z:0,a:.1},
-   {type:'sawhorse',x:3,z:1,a:-.4},
-   {type:'barrels',x:-4,z:-3,a:0}
-  ],
-  paths:[[0,-2,0,22,1.1]],
-  finds:[
-   {id:'corduroy-kit',x:3,z:1,y:.7,label:'Check the road-crew’s dinner bucket',text:'Inside a bright tin pail resting on the sawhorse sit two thick slices of cold venison bannock, timber pegs, and seasoned spruce billets.',give:{bannock:2,wood:3,peg:4}}
-  ]},
+ {id:'stop-corduroy-patch',size:'stop',kind:'Roadworks clearing',on:'bush',
+   name:'The Half-Laid Corduroy',x:-20600,z:-13000,yaw:0,r:22,
+   text:'Freshly peeled cedar poles lie stacked beside a low hollow near the West Arm ridge where a parish gang knocked off for dinner and never fetched their sawhorse.',
+   sight:[[0,22,12]],
+   buildings:[],
+   props:[
+    {type:'woodpile',x:-2.2,z:0,a:.1},
+    {type:'sawhorse',x:3,z:1,a:-.4},
+    {type:'barrels',x:-4,z:-3,a:0},
+    {type:'flag',x:3.4,z:-2.4,a:0}
+   ],
+   paths:[[0,-2,0,14,1.2]],
+   finds:[
+    {id:'corduroy-kit',x:3,z:1,y:.7,label:'Check the road-crew’s dinner bucket',text:'Inside a bright tin pail resting on the sawhorse sit two thick slices of cold venison bannock, timber pegs, and seasoned spruce billets.',give:{bannock:2,wood:3,peg:4}}
+   ]},
 
  {id:'stop-stump-organ',size:'stop',kind:'Musical folly',on:'road',
   name:'The Six-Stump Organ',x:-18835,z:3175,yaw:.17,r:15,
@@ -2743,19 +2769,28 @@ export default [
    {id:'hay-rack-sack',x:-4,z:-1,y:.7,label:'Pull the burlap oat-sack from under the hay',text:'Dry and untouched by mice inside a stitched canvas bag sit clean rolled oats, travel grain, and a brass horse-bell worth two coins.',give:{gold:2,grain:3,oatcakes:1}}
   ]},
 
- {id:'stop-rail-anvil',size:'stop',kind:'Roadside tinker block',on:'road',
-  name:'The Rail-Iron Anvil',x:-14745,z:2195,yaw:-.04,r:15,
-  text:'A four-foot section of cast-off steel railway rail sits spiked atop a broad tamarack block beside the road, worn mirror-bright where travelling smiths cold-hammer horseshoes.',
-  buildings:[],
-  props:[
-   {type:'stump',x:0,z:0,a:0},
-   {type:'fire',x:-3,z:2,a:0},
-   {type:'crates',x:3,z:-1,a:.3}
-  ],
-  paths:[[0,-2,0,22,1.1]],
-  finds:[
-   {id:'rail-anvil-box',x:3,z:-1,y:.6,label:'Open the tinker’s horseshoe nail box',text:'Inside a charred pine box lie spare steel bars, iron spikes, and a crisp lump of hardwood charcoal.',give:{nsteel:1,spikes:2,charcoal:2}}
-  ]},
+ {id:'stop-rail-anvil',size:'stop',kind:'Bush tinker block',on:'bush',
+   name:'The Rail-Iron Anvil',x:-21400,z:-15200,yaw:0,r:22,
+   text:'A four-foot length of cast-off steel rail sits spiked atop a broad tamarack block in a northern clearing, beside a small coal hearth worn bright by travelling smiths.',
+   sight:[[0,22,12]],
+   buildings:[],
+   props:[
+    {type:'stump',x:0,z:0,a:0},
+    {type:'fire',x:-3,z:2,a:0},
+    {type:'crates',x:3,z:-1,a:.3},
+    {type:'lantern',x:2.6,z:2.4,a:0}
+   ],
+   paths:[[0,-2,0,14,1.2]],
+   doings:[
+    {id:'ring-rail',do:'ring',x:0,z:1.6,label:'Tap the steel rail with a loose bolt',
+     lines:[
+      'A high clear note rings off the rail and carries straight across the spruce tops.',
+      'Strike {n}. The steel hums under your knuckles for five full seconds.'
+     ]}
+   ],
+   finds:[
+    {id:'rail-anvil-box',x:3,z:-1,y:.6,label:'Open the tinker’s horseshoe nail box',text:'Inside a charred pine box lie spare steel bars, iron spikes, and a crisp lump of hardwood charcoal.',give:{nsteel:1,spikes:2,charcoal:2}}
+   ]},
 
  {id:'stop-milk-stand',size:'stop',kind:'Cream-can stand',on:'road',
   name:'Number-Nine Milk Stand',x:-13295,z:1405,yaw:1.20,r:15,

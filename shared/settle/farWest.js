@@ -2390,15 +2390,25 @@ const quittingTimeRock = {
 }
 
 const liarsStump = {
- id:'liars-stump',size:'stop',kind:'Roadside landmark',on:'road',
- name:'Liar’s Stump',x:-26304,z:-532,yaw:0.32,r:15,
- text:'A tall sun-bleached white-pine snag notched up its flank with the claimed lengths of West Arm pike, the highest axe-mark grinning nine feet above the moss.',
+ id:'liars-stump',size:'stop',kind:'Tall-tale stump',on:'bush',
+ name:'Liar’s Stump',x:-37500,z:11900,yaw:0,r:22,
+ text:'A bleached white-pine snag stands in an upland clearing with axe notches cut all the way up its flank for West Arm pike. A lantern hangs on a nail beside the bench.',
+ sight:[[0,22,12]],
  props:[
   {type:'stump',x:0,z:0,a:0},
-  {type:'sign',x:2,z:1,a:-.2,text:'Liar’s Stump: 9 ft'},
-  {type:'bench',x:-2,z:1,a:.2}
+  {type:'sign',x:2.6,z:1.2,a:-.2,text:'Liar’s Stump: 9 ft'},
+  {type:'bench',x:-2.6,z:1.2,a:.25},
+  {type:'lantern',x:2.2,z:-1.4,a:0}
  ],
- paths:[[0,-2,0,10,1.0]],
+ paths:[[0,-2,0,12,1.2]],
+ doings:[
+  {id:'check-notch',do:'measure',x:0,z:1.6,feet:9,label:'Measure the highest pike notch',
+   lines:[
+    'The top axe-cut sits at {feet} feet. Fresh wood shavings lie in the moss below it.',
+    'Nine feet was last summer. Somebody brought a ladder and carried it to {feet} feet.'
+   ],
+   winter:'Snow fills the lower notches; only the {feet}-foot mark stands clear.'}
+ ],
  finds:[
   {id:'liars-lure',x:1,z:-1,y:.5,label:'Lift the carved cedar lure hung on the top nail',text:'Dangling from a bent shingle nail is a hand-carved wooden pike plug beside a stout peg and a packet of salted fish.',give:{fish:1,peg:1}}
  ]
@@ -2435,16 +2445,18 @@ const runawayOxCollar = {
 }
 
 const haircutStump = {
- id:'haircut-stump',size:'stop',kind:'Roadside turnout',on:'road',
- name:'Haircut Stump',x:-29821,z:849,yaw:-1.27,r:15,
- text:'A flat-topped cedar block beside a roadside pine where bush teamsters nailed a cracked looking-glass and a tin rainwater cup to shave before riding into Thornweir.',
+ id:'haircut-stump',size:'stop',kind:'Bush shaving block',on:'bush',
+ name:'Haircut Stump',x:-40800,z:-4800,yaw:0,r:22,
+ text:'A broad cedar chopping block sits beside a rainwater barrel and a bench in a quiet timber opening. A cracked looking-glass and a tin cup hang from a birch peg.',
+ sight:[[0,22,12]],
  props:[
   {type:'stump',x:0,z:0,a:0},
-  {type:'bench',x:-2,z:1,a:.2},
-  {type:'barrels',x:2,z:-1,a:0},
-  {type:'sign',x:1,z:-2,a:-.1}
+  {type:'bench',x:-2.6,z:1.2,a:.25},
+  {type:'barrels',x:2.6,z:-1.2,a:0},
+  {type:'washing',x:-4.5,z:-2.2,a:.6},
+  {type:'sign',x:2.4,z:2.4,a:-.2,text:'SHAVE & WASH'}
  ],
- paths:[[0,-2,0,10,1.0]],
+ paths:[[0,-2,0,12,1.2]],
  finds:[
   {id:'barber-salve',x:0,z:1,y:.6,label:'Inspect the tin shelf under the cracked mirror',text:'Left beside a worn razor hone sit a clean linen shaving cloth and a jar of soothing spruce salve.',give:{salve:1,cloth:1}}
  ]
@@ -2496,60 +2508,76 @@ const squirrelCabin = {
 }
 
 const quoitsShelf = {
- id:'quoits-shelf',size:'stop',kind:'Roadside landmark',on:'road',
- name:'Quoits Shelf',x:-26567,z:3785,yaw:0,r:15,
- text:'A flat table of roadside granite where an iron pin stands leaded in a crack, ringed by four heavy draft-horseshoes cemented permanently into the stone after an unresolved teamsters’ wager.',
+ id:'quoits-shelf',size:'stop',kind:'Granite pitching court',on:'bush',
+ name:'Quoits Shelf',x:-31700,z:-14800,yaw:0,r:22,
+ text:'On a flat granite table high in the northern bush, an iron pin stands leaded into a seam with four heavy horseshoes ringed around it. A weathered bench faces the pin.',
+ sight:[[0,22,12]],
  props:[
   {type:'stones',x:0,z:0,a:.1},
-  {type:'bench',x:-3,z:0,a:.2},
-  {type:'sign',x:2,z:-1,a:-.1}
+  {type:'bench',x:-3.2,z:.5,a:.3},
+  {type:'lantern',x:2.8,z:-1.6,a:0},
+  {type:'sign',x:2.6,z:1.8,a:-.2,text:'PIN STANDS · NO STEPPING OVER'}
  ],
- paths:[[0,-2,0,10,1.0]],
+ paths:[[0,-2,0,12,1.2]],
+ doings:[
+  {id:'pitch-quoit',do:'vote',x:0,z:2.2,shared:true,label:'Toss a spare horseshoe at the pin',
+   lines:[
+    'The iron clangs off the pin and spins flat on the granite. Toss {all} logged on the tally stone.',
+    'A lean against the pin on toss {all}. Close enough to argue over till dark.'
+   ]}
+ ],
  finds:[
   {id:'quoit-iron',x:1,z:1,y:.2,label:'Lift the loose spare shoe-bar by the bench',text:'Under the moss beside the bench lies a straight bar of forge-ready horseshoe iron.',give:{bar:1}}
  ]
 }
 
 const unfinishedMillstone = {
- id:'unfinished-millstone',size:'stop',kind:'Quarry relic',on:'road',
- name:'Unfinished Millstone',x:-26319,z:3908,yaw:2.82,r:15,
- text:'A four-foot grey granite millstone dressed three-quarters round before a hidden frost-vein cracked it clean through the center eye, abandoned beside its timber pry-skids.',
+ id:'unfinished-millstone',size:'stop',kind:'Quarry clearing',on:'bush',
+ name:'Unfinished Millstone',x:-41400,z:7700,yaw:0,r:22,
+ text:'A four-foot grey granite runner-stone rests on timber skids in a high western clearing, dressed three-quarters round before a frost-vein opened straight through the eye.',
+ sight:[[0,22,12]],
  props:[
   {type:'stones',x:0,z:0,a:.2},
-  {type:'sawhorse',x:2,z:-1,a:-.2},
-  {type:'woodpile',x:-2,z:-1,a:.3}
+  {type:'sawhorse',x:2.6,z:-1.2,a:-.2},
+  {type:'woodpile',x:-2.8,z:-1.2,a:.3},
+  {type:'bench',x:-3,z:2.2,a:.3},
+  {type:'lantern',x:2.6,z:2.2,a:0}
  ],
- paths:[[0,-2,0,10,1.0]],
+ paths:[[0,-2,0,12,1.2]],
  finds:[
   {id:'dresser-tools',x:1,z:1,y:.4,label:'Gather the mason’s leftover stone and wedge',text:'Left beside the split runner-stone sit a sharp iron wedge and three chunks of fine dressed granite.',give:{wedge:1,stone:3}}
  ]
 }
 
 const wildAppleCores = {
- id:'wild-apple-cores',size:'stop',kind:'Roadside orchard',on:'road',
- name:'Teamsters’ Apple Grove',x:-25264,z:4220,yaw:-0.32,r:15,
- text:'A gnarled little thicket of wild seedling apple trees sprouted from twenty summers of teamsters pitching lunch cores into the sunny ditch.',
+ id:'wild-apple-cores',size:'stop',kind:'Bush orchard',on:'bush',
+ name:'Teamsters’ Apple Grove',x:-29000,z:-10400,yaw:0,r:22,
+ text:'A crooked little stand of seedling apple trees grows in a sunny dip far off the main roads, ringed by a weathered rail fence and a split-log bench.',
+ sight:[[0,22,12]],
  props:[
-  {type:'bench',x:0,z:0,a:.1},
-  {type:'fence',x:-2,z:-2,a:.2},
-  {type:'crates',x:2,z:1,a:-.2}
+  {type:'bench',x:0,z:1.2,a:.1},
+  {type:'fence',x:-2.8,z:-2.2,a:.2},
+  {type:'crates',x:2.8,z:1.2,a:-.2},
+  {type:'lantern',x:-2.6,z:2.2,a:0}
  ],
- paths:[[0,-2,0,10,1.0]],
+ paths:[[0,-2,0,12,1.2]],
  finds:[
-  {id:'roadside-apples',x:1,z:-1,y:.5,label:'Fill a pocket from the low branches',text:'Tart red-streaked wild apples and sweet roadside berries hang thick within easy reach.',give:{berries:3,food:1}}
+  {id:'roadside-apples',x:1,z:-1,y:.5,label:'Fill a pocket from the low branches',text:'Tart red-streaked wild apples and sweet berries hang thick within easy reach.',give:{berries:3,food:1}}
  ]
 }
 
 const corduroyCulvert = {
- id:'corduroy-culvert',size:'stop',kind:'Road relic',on:'road',
- name:'Corduroy Culvert',x:-24802,z:4347,yaw:-3.14,r:15,
- text:'An old cedar-log culvert laid side by side across a damp hollow where a heavy skidding chain still hangs tangled around a protruding sleeper timber.',
+ id:'corduroy-culvert',size:'stop',kind:'Bush log bridge',on:'bush',
+ name:'Corduroy Culvert',x:-37000,z:-13200,yaw:0,r:22,
+ text:'Peeled cedar logs lie side by side across a damp hollow in the north-west timber, with a heavy skidding chain still hooked over an end sleeper.',
+ sight:[[0,22,12]],
  props:[
-  {type:'woodpile',x:-1,z:0,a:.2},
-  {type:'stones',x:2,z:-1,a:.1},
-  {type:'sign',x:-2,z:2,a:-.2}
+  {type:'woodpile',x:-1.5,z:0,a:.2},
+  {type:'stones',x:2.6,z:-1.2,a:.1},
+  {type:'sign',x:-2.4,z:2.2,a:-.2,text:'WATCH THE THIRD LOG'},
+  {type:'flag',x:3.2,z:2,a:0}
  ],
- paths:[[0,-2,0,10,1.0]],
+ paths:[[0,-2,0,12,1.2]],
  finds:[
   {id:'snagged-chain',x:0,z:1,y:.3,label:'Unloop the greased chain link off the cedar beam',text:'Beside the culvert timber lie a stout bar of chain iron and a tin of axle grease dropped from a sled box.',give:{bar:1,grease:1}}
  ]
@@ -2571,30 +2599,35 @@ const threeWayMileRock = {
 }
 
 const cedarRailHorse = {
- id:'cedar-rail-horse',size:'stop',kind:'Roadside work-spot',on:'road',
- name:'Cedar Rail-Horse',x:-24458,z:-7806,yaw:1.63,r:15,
- text:'A sturdy split-cedar shaving horse standing in a sunny turnout along the north bush road, knee-deep in fragrant white curls and stacked fence rails.',
+ id:'cedar-rail-horse',size:'stop',kind:'Timber clearing',on:'bush',
+ name:'Cedar Rail-Horse',x:-32500,z:10500,yaw:0,r:22,
+ text:'A split-cedar shaving horse stands knee-deep in pale wood curls in a southern bush opening, beside two tidy stacks of fence rails and a kettle hook.',
+ sight:[[0,22,12]],
  props:[
   {type:'sawhorse',x:0,z:0,a:.1},
-  {type:'woodpile',x:-2,z:-1,a:.3},
-  {type:'fence',x:2,z:-1,a:-.2}
+  {type:'woodpile',x:-2.8,z:-1.2,a:.3},
+  {type:'fence',x:2.8,z:-1.2,a:-.2},
+  {type:'fire',x:-3.2,z:2.4,a:0}
  ],
- paths:[[0,-2,0,10,1.0]],
+ paths:[[0,-2,0,12,1.2]],
  finds:[
   {id:'rail-pegs',x:1,z:1,y:.5,label:'Untie the bundle of hand-shaved cedar pegs',text:'Bound neatly with bark strips sit three tapered cedar pegs and two clean lengths of split timber.',give:{peg:3,wood:2}}
  ]
 }
 
 const charcoalPitRing = {
- id:'birch-kiln-ring',size:'stop',kind:'Collier’s pit',on:'road',
- name:'Birch Kiln Ring',x:-24547,z:-8452,yaw:-1.5,r:15,
- text:'A wide blackened ring of raked turf where a bush collier burned white birch under sod last autumn, leaving a tidy stack of dry billets and black ringing coals.',
+ id:'birch-kiln-ring',size:'stop',kind:'Collier’s clearing',on:'bush',
+ name:'Birch Kiln Ring',x:-25700,z:11600,yaw:0,r:22,
+ text:'A blackened circle of raked turf and flat stones marks where a bush collier burned white birch under sod. Thin woodsmoke still threads up from a corner fire.',
+ sight:[[0,22,12]],
  props:[
   {type:'stones',x:0,z:0,a:0},
-  {type:'woodpile',x:-2,z:-2,a:.3},
-  {type:'barrels',x:2,z:1,a:.1}
+  {type:'fire',x:-.6,z:-1.8,a:0},
+  {type:'woodpile',x:-3,z:-2.2,a:.3},
+  {type:'barrels',x:2.6,z:1.2,a:.1},
+  {type:'bench',x:-3,z:2.2,a:.3}
  ],
- paths:[[0,-2,0,10,1.0]],
+ paths:[[0,-2,0,12,1.2]],
  finds:[
   {id:'birch-charcoal',x:2,z:0,y:.5,label:'Scoop from the covered blacksmith’s charcoal cask',text:'Dry, shiny black birch charcoal fills the lidded oak cask, ready for any smithy hearth.',give:{charcoal:4}}
  ]
