@@ -1,3 +1,5 @@
+import {uniform} from 'three/tsl'
+import {ghost} from './webgpu/placesShips.js'
 import * as T from 'three'
 import {Mason} from './portsMason.js'
 import {lathe} from './masonry.js'
@@ -12,25 +14,10 @@ const HULL=0xe2dccb,RED=0x5a2a22,TRIM=0x2c4a3c,ROOF=0x9a9280,DECK=0x9a7a56,BLACK
 
 // Paint that is only partly there. It lets go in flecks, chars as it burns, and
 // has a cold edge to it when nothing else is lighting it.
-const power={k:{value:0},fire:{value:0},rim:{value:1},lamps:{value:0},clock:{value:0}}
+const power={k:uniform(0),fire:uniform(0),rim:uniform(1),lamps:uniform(0),clock:uniform(0)}
 function paint(name,{window=false,...o}={}){
  const m=new T.MeshStandardMaterial({name:'Steamer · '+name,vertexColors:true,roughness:.82,...o})
- m.onBeforeCompile=s=>{
-  s.uniforms.gK=power.k;s.uniforms.gFire=power.fire;s.uniforms.gRim=power.rim;s.uniforms.gLamps=power.lamps;s.uniforms.gClock=power.clock
-  s.vertexShader='varying vec3 vOld;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvOld=position;')
-  s.fragmentShader='varying vec3 vOld;uniform float gK,gFire,gRim,gLamps,gClock;\n'+s.fragmentShader
-   .replace('#include <map_fragment>',`#include <map_fragment>
-    {float fleck=fract(sin(dot(floor(vOld*5.),vec3(12.9,78.2,37.7)))*437.58),h=fract(52.9829189*fract(dot(gl_FragCoord.xy+61.*fract(gClock*7.3),vec2(.06711056,.00583715))));
-    if(mix(h,fleck,.35)>gK*1.02)discard;}`)
-   .replace('#include <emissivemap_fragment>',window?`totalEmissiveRadiance=diffuseColor.rgb*(gLamps*(.86+.14*sin(gClock*3.1+vOld.z*2.3))+gFire*(3.2+1.9*sin(gClock*11.+vOld.z*3.1)*sin(gClock*7.3+vOld.z)))*vec3(1.,.5,.19);diffuseColor.rgb*=.1;`
-   :`diffuseColor.rgb*=1.-.8*gFire;
-    float lick=.55+.45*sin(gClock*8.7+vOld.z*1.3+sin(gClock*5.1+vOld.y*2.))*sin(gClock*6.1-vOld.z*.7);
-    totalEmissiveRadiance+=vec3(1.,.27,.045)*gFire*lick*(.16+.55*smoothstep(1.2,5.,vOld.y)*smoothstep(12.5,6.,vOld.y));
-    {float near=0.;for(int i=0;i<4;i++){float z=i==0?-7.:i==1?-2.6:i==2?5.6:10.4;vec3 q=vec3(abs(vOld.x)-3.3,vOld.y-3.9,vOld.z-z);near+=1./(.5+dot(q,q));}
-    float q=length(vOld-vec3(0.,9.4,-11.));near+=1.2/(.6+q*q*.6);
-    totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.52,.2)*near*gLamps*(1.-gFire)*.55;}
-    totalEmissiveRadiance+=vec3(.2,.34,.42)*gRim*pow(1.-abs(dot(normalize(normal),normalize(vViewPosition))),2.4)*.2;`)
- }
+ m.kw=ghost(power,window)
  return m
 }
 
