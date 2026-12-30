@@ -7,7 +7,7 @@ import {glaze} from './timbers.js'
 const oak=0x95603c,walnut=0x553720,maple=0xce9c6e,gilt=0xd4a558,cream=0xf3dab0
 // The raised hood only covers the flight on shallow hulls. The sole, lining,
 // coamings and door frame share the hull batch, including when seen from shore.
-export function shipCabin(root,b,s,palette){
+export function shipCabin(root,b,s,palette,lights=[]){
  const c=cabinOf(s.hull),{f,x,w,z,sill,floor,run,low,ceiling,end,wide}=c
  const W=f.width(f.quarter)-.11,H=f.floorY,top=sill+1.93,L=x-w,R=x+w
  const panel=(l,r,y,t,d,color=oak)=>{
@@ -78,8 +78,15 @@ export function shipCabin(root,b,s,palette){
   pane.box('oak',maple,0,0,.03,.031,.72,.045)
  }
  b.box('oak',maple,0,floor+.89,end-.088,2*wide,.055,.21)
+ // Lanterns on hooks under the beams, one each side, clear of anybody's head.
+ const hung=c.span>1.1?[[-.52,-.6],[.52,.55]]:[[-.5,0]]
+ for(const [e,t] of hung){
+  const X=e*width(c.centre+t*c.span),Z=c.centre+t*c.span,q=.72,y=ceiling-.07
+  b.put('shiplamp',X,y-.5*q,Z,e*2,q)
+  lights.push(['wick',X,y-.4*q,Z,.05*q,.1*q],['halo',X,y-.25*q,Z,1.7])
+ }
  let contents,last,rot=0
- return (ship,dt,far)=>{
+ const update=(ship,dt,far)=>{
   const want=angle*swing(ship.cabinOpen,ship.cabinMotion)
   if(want!==rot){rot=want;pivot.rotation.y=want;pivot.updateMatrix()}
   if(far>48){if(contents)contents.visible=contents.matrixWorldAutoUpdate=false;return}
@@ -100,4 +107,5 @@ export function shipCabin(root,b,s,palette){
   contents.traverse(o=>{o.updateMatrix();o.matrixAutoUpdate=false})
   root.add(contents)
  }
+ return {update,lamp:[0,ceiling-.55,c.centre]}
 }

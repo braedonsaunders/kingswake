@@ -113,7 +113,7 @@ export function steamworks(root,b,k,[,paint,trim],deck,lights){
  // --- smoke
  const count=96,smoke=reek({day},count);root.add(smoke.mesh);smoke.mesh.geometry.instanceCount=0
  const born=Array.from({length:count},()=>null),mouth=new T.Vector3();let next=0,due=0,turn=0,last=null
- return {update(s,t,dt,far){
+ return {lampY:y+tall*.72,update(s,t,dt,far){
   const way=s.speed||0;turn+=(way/R+(s.oars||0)*.9)*dt;wheel.rotation.x=-turn
   if(engine)engine(s,turn,far)
   const shown=!s.yard&&far<900&&s.hp>0;smoke.mesh.visible=shown;if(!shown)return

@@ -1219,7 +1219,7 @@ export function model(s,detail=true,lamps){
  own.push(cabin)
  const b=new Mason(),fine=new Mason(),lights=[]
  const {ports,back}=planking(b,s,k),deck=decks(b,s,k,ports),{sprit}=bow(b,s,k)
- const room=shipCabin(root,b,s,palette)
+ const room=shipCabin(root,b,s,palette,lights)
  const {made}=standing(b,fine,s,k)
  const works=k.h.steam?steamworks(root,b,k,liveries[s.fit.paint],deck,lights):null,stow=deck.hold&&openHold(root,b,k,deck.hold)
  const linesPool=tetherPool(root)
@@ -1238,6 +1238,8 @@ export function model(s,detail=true,lamps){
  // The lake already has slots for lights that move with a ship.
  let lamp
  const glow=detail&&lamps&&new T.Vector3()
+ // Below, the lanterns burn day and night: in the stern cabin, and by the engine.
+ const below=[[...room.lamp,11],...k.h.plant&&works?[[0,works.lampY,k.h.house.at*k.L-.4,13]]:[]]
  if(detail){lamp=glow?new T.Object3D():new T.PointLight(0xffac5f,0,12+k.L*.26);lamp.position.set(...gear.lampAt);lamp.position.y-=.2;lamp.updateMatrix();lamp.matrixAutoUpdate=false;root.add(lamp)}
  // Everything aboard moves with the hull, masts and all.
  const tallest=max(...k.masts.map(m=>m[1]))
@@ -1264,7 +1266,7 @@ export function model(s,detail=true,lamps){
   spot:id=>crew.spot(id),stand:id=>crew.stand(id),
   update(s,t,dt,wave,aim=null,helm=false,day=1,worldTime=t,list=null){
    const {yaw,x,z}=s,far=away(x,root.position.y+3,z)
-   room(s,dt,far)
+   room.update(s,dt,far)
    plate.name(s.name)
    const stage=clamp(floor((100-s.rig)/24),0,4)
    if(stage!==tears){
@@ -1293,7 +1295,7 @@ export function model(s,detail=true,lamps){
    root.rotation.set(pitch,-yaw,roll+shove,'YXZ')
    if(!whole&&s.hp>=k.hp){whole=true;for(const q of shots.value)q.w=0}
    if(lamp)lamp.intensity=s.unlit?0:(.94+.035*sin(t*12)+.027*cos(t*7))*(1-day*.96)*(22+k.L*1.5)
-   if(glow){lamp.getWorldPosition(glow);lamps.move(glow.x,glow.y,glow.z,lamp.intensity,1)}
+   if(glow){lamp.getWorldPosition(glow);lamps.move(glow.x,glow.y,glow.z,lamp.intensity,1);if(far<k.half+8&&!s.unlit)for(const [x,y,z,I] of below){root.localToWorld(glow.set(x,y,z));lamps.move(glow.x,glow.y,glow.z,I*(.95+.04*sin(t*11+z)),.8)}}
    sail(t,s,s.yard,helm,dt,worldTime);gear.update(s,t,dt,far);linesPool.commit();works?.update(s,t,dt,far);stow?.(s)
    let broadDirty=false
    for(const g of guns){
@@ -1306,7 +1308,7 @@ export function model(s,detail=true,lamps){
      gunMat.compose(gunPos.set(g.bx+sin(g.rotY)*off,g.by,g.bz+cos(g.rotY)*off),gunQuat.setFromAxisAngle(gunAxis,g.rotY),gunScale.set(g.sx,g.sy,g.sz))
      guns.broad.setMatrixAt(g.idx,gunMat);broadDirty=true
      g.kick=max(0,g.kick-dt*1.7)
-     g.moving=g.kick>0||abs(diff)>1e-4
+     g.moving=off>0||g.kick>0||abs(diff)>1e-4
      continue
     }
     const a=g.kick>0?g.aim:(aim??0)
