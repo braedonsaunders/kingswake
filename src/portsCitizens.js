@@ -437,8 +437,15 @@ export function actor(site,i,palette,successor=0){
    const reach=x*sin(bar.a)+z*cos(bar.a),across=x*cos(bar.a)-z*sin(bar.a)
    const lean=reach>.82&&reach<1.19&&Math.abs(across)<bar.w/2+.06
    const turn=atan2(sin(p.a-bar.a),cos(p.a-bar.a))
-   if(lean)group.rotation.y=bar.a+T.MathUtils.clamp(turn,-.23,.23)
-   habit.do('taproom',1,t+i*2.3,{reach:lean?reach:0,scale:group.scale.x,turn,first:p.errand?.first,since:p.since})
+   if(lean){
+    // Finish the last short step to the counter. Leave room for the
+    // resting hand even when standing at the very end of the bar.
+    const step=.89-reach,shift=max(0,.32-bar.w/2-across)
+    group.position.x+=step*sin(bar.a)+shift*cos(bar.a)
+    group.position.z+=step*cos(bar.a)-shift*sin(bar.a)
+    group.rotation.y=bar.a+T.MathUtils.clamp(turn,-.23,.23)
+   }
+   habit.do('taproom',1,t+i*2.3,{reach:lean?.89:0,scale:group.scale.x,turn,first:p.errand?.first,since:p.since})
    grasp(1,1);grasp(-1,.14);busy=0
    return true
   }
