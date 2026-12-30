@@ -16,6 +16,24 @@ import {seeded} from '../shared/rules.js'
 import {roofsOf} from '../shared/settle/kit.js'
 import {prefetchSiteText,prefetchPortText} from './dialogueStream.js'
 
+// A wonder without a bespoke distant model still has its survey. Use
+// the actual platforms and solid footprints while the builder works.
+function skyline(b,s){
+ for(const p of s.floors){
+  if(!Number.isFinite(p.y))continue
+  const m=b.at(p.x,p.y,p.z,p.a||0)
+  if(p.r)m.round('plain',0x968473,0,-.4,0,p.r,.4,p.r,10)
+  else if(p.w&&p.d)m.box('plain',0x968473,0,-.4,0,p.w,.4,p.d)
+ }
+ for(const p of s.solids){
+  const h=p.top-p.y,r=p.r||p.ring
+  if(!(h>1&&h<65))continue
+  const m=b.at(p.x,p.y,p.z,p.a||0)
+  if(r)m.round('plain',0x978879,0,0,0,r,h,r,10)
+  else if(p.w&&p.d)m.box('plain',0x927659,0,0,0,p.w,h,p.d)
+ }
+}
+
 // Raises the hand-built places as they come into range, a piece at a time.
 // A builder is a generator. It lays its stone into the Mason it is given and
 // returns what has to move, burn or be looked at from across the lake.
@@ -78,7 +96,7 @@ export function makeSites(scene,chart,g,quality,renderer){
  const state=()=>g.w?.province?.sites||{found:{},open:{},state:{}}
  const update=(dt,camera)=>landing(dt,camera,false).next().value
  function* landing(dt,camera,slice=true){
-  const {x,z}=camera.position,start=performance.now()
+  const {x,z}=camera.position,start=performance.now(),approach=g.soar?.approach
   clock.value=g.clock%3600
   beacons(dt,camera.position)
   palette.lit.emissive.setRGB(...[2.9,2.35,1.7].map(v=>v*(1-.95*(g.day??1))))
@@ -86,8 +104,11 @@ export function makeSites(scene,chart,g,quality,renderer){
   if(start-portScan>500){portScan=start;for(const p of chart.ports||[])if(Math.hypot(p.x-x,p.z-z)<420)prefetchPortText(p.id)}
   for(const s of sites){
    if(s.gone)continue
-   if(!s.drift&&(s.land||s.settle)&&Math.abs(s.x-x)>(s.settle?800:600)&&!live.has(s))continue
+   const dx=approach?Math.abs(s.x-approach.x):Infinity
+   if(!s.drift&&(s.land||s.settle)&&Math.min(Math.abs(s.x-x),dx)>(s.settle?800:600)&&!live.has(s))continue
    const here=s.drift?.(g.w?.time??0,g.w)||s,d=Math.hypot(here.x-x,here.z-z),far=range(s)
+   const target=dx<far+200&&!s.drift?Math.hypot(dx,s.z-approach.z):Infinity
+   const rangeHere=Math.min(d,target)
    if(d<420&&(s.settle?._h&&!s.settle._loaded||s.land?._h&&!s.land._loaded))prefetchSiteText(s)
    if(d<120&&!voicePrefetched.has(s.id)&&!(s.settle?._h&&!s.settle._loaded)&&!(s.land?._h&&!s.land._loaded)){
     voicePrefetched.add(s.id)
@@ -107,9 +128,9 @@ export function makeSites(scene,chart,g,quality,renderer){
     if(lines.length)g.sound?.prefetchNearby?.({lines})
    }
    let entry=live.get(s)
-   const name=s.build||s.id,builders=!entry&&d<far+200?buildersFor(name):null
-   if(d>far){
-    if(entry){entry.parts?.show(false);entry.inside?.show(false);entry.outside?.show(false);entry.root.visible=false;if(d>far*1.25)drop(s,entry)}
+   const name=s.build||s.id,builders=!entry&&rangeHere<far+200?buildersFor(name):null
+   if(rangeHere>far){
+    if(entry){entry.parts?.show(false);entry.inside?.show(false);entry.outside?.show(false);entry.root.visible=false;if(rangeHere>far*1.25)drop(s,entry)}
     continue
    }
    if(!entry){
@@ -118,9 +139,11 @@ export function makeSites(scene,chart,g,quality,renderer){
     root.name=s.name;root.position.set(s.x,s.y,s.z);root.rotation.y=s.yaw||0;root.updateMatrix();root.matrixAutoUpdate=false
     scene.add(root);root.updateMatrixWorld(true)
     entry={root,lights:[]};live.set(s,entry)
-    if(s.land?.big||s.settle){
+    if(s.land?.big||s.settle||!s.small&&!s.land&&!s.drift){
      const m=new Mason()
-     if(s.settle)builders.distantSettle(m,s);else distant(m,s)
+     if(s.settle)builders.distantSettle(m,s)
+     else if(s.land)distant(m,s)
+     else skyline(m,s)
      entry.far=m.finish(palette)
      entry.near=new T.Group();entry.near.visible=false;entry.near.updateMatrix();entry.near.matrixAutoUpdate=false
      root.add(entry.far,entry.near);entry.near.updateMatrixWorld(true);if(!s.drift)freeze(entry.far)
@@ -136,19 +159,19 @@ export function makeSites(scene,chart,g,quality,renderer){
    }
    entry.root.visible=true
    if(!entry.far)entry.inside?.show(true)
-   const nearR=s.settle?s.r+75:72
+   const nearR=s.settle?s.r+75:s.land?72:far
    if(entry.job)entry.outside?.show(true)
-   if(entry.far&&entry.job&&d>nearR)continue
+   if(entry.far&&entry.job&&rangeHere>nearR)continue
    while(entry.job&&(first&&d<500||performance.now()-start<1.6)){
     if(entry.job.next().done)entry.job=null
     if(slice)yield
    }
    if(entry.job)continue
    if(entry.far){
-    entry.far.visible=d>nearR
-    entry.near.visible=d<=nearR
+    entry.near.visible=rangeHere<=nearR&&entry.inside?.ready!==false
+    entry.far.visible=!entry.near.visible
     entry.inside?.show(entry.near.visible);entry.outside?.show(entry.far.visible)
-    if(d>nearR){entry.parts?.show(false);continue}
+    if(!entry.near.visible){entry.parts?.show(false);continue}
    }
    const eye=toLocal(s,x,z)
    entry.moves?.update?.({dt,t:g.clock,g,camera,d,eye,day:g.day??1,night:1-(g.day??1),state:state(),read:id=>state().state[s.id+'.'+id]??s.marks.find(m=>m.id===id)?.start??0,open:k=>!!state().open[s.id+'.'+k],found:k=>state().found[s.id+'.'+k]})
