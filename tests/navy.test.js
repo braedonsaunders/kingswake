@@ -680,3 +680,18 @@ test('backing out of Button Bay restores the route to West Reach as soon as the 
  assert.ok(pinCourse(chart,deep,pin).length>1)
  assert.deepEqual(pinCourse(chart,s,pin),[])
 })
+
+test('after a bow strike the raider backs clear and comes round for another broadside',()=>{
+ const t=fixture(),{act,w,s,f}=t
+ launch(t);act('anchor');s.z=-1500;f.seq=2;act('challenge')
+ const e=f.enemies[0]
+ Object.assign(e,{company:2,x:s.x+1,z:s.z+10,yaw:0,speed:0,anchor:false,ramAt:w.w.time})
+ let backed=false,clear=false,returned=false
+ for(let i=0;i<420&&s.active;i++){
+  advance(w,1)
+  if(e.oars<0&&e.speed<0)backed=true
+  if(range(e,s)>50)clear=true
+  if(clear&&e.tactic==='Turning guns'&&e.aimAt>w.w.time)returned=true
+ }
+ assert.ok(backed&&clear&&returned)
+})
