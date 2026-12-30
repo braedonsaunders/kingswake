@@ -13,12 +13,12 @@ export function lakeMirror(renderer,sky,quality){
  const project=new T.Matrix4(),look=new T.Vector3()
  u.mirrorMap={value:target.texture}
  u.mirrorProject={value:project}
- let age=8,yaw=0,storm=0,day=0
+ let age=Infinity,yaw=0,storm=0,day=0
  return camera=>{
-  if(u.submerged.value||camera.position.y>150){age=8;return}
+  if(u.submerged.value||camera.position.y>150){age=Infinity;return}
   camera.getWorldDirection(look)
   const angle=Math.atan2(-look.x,-look.z)
-  if(++age<8&&Math.cos(angle-yaw)>.93&&Math.abs(storm-u.storm.value)+Math.abs(day-u.day.value)<.08&&!u.flash.value)return
+  if(++age<(renderer.gpu?.detailStep>=3?16:8)&&Math.cos(angle-yaw)>.93&&Math.abs(storm-u.storm.value)+Math.abs(day-u.day.value)<.08&&!u.flash.value)return
   age=0;yaw=angle;storm=u.storm.value;day=u.day.value
   eye.position.copy(camera.position)
   eye.position.y*=-1

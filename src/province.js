@@ -600,7 +600,9 @@ export async function province(renderer,chart,g,api,ready){
   // and throng avoid stacking streaming, rigging or clip baking onto a shadow frame.
   const sailing=g.walker?.row||g.walker?.deck&&Math.abs(g.steam.poseOf(g.walker.deck.id).speed||0)>.15||!helm.ashore&&!helm.yard&&(!helm.vessel?.anchor||Math.abs(helm.speed)>.15)||!!g.transport?.moving
   const moved0=shadowFrom.distanceToSquared(camera.position)
-  const shadowDue=g.shadowDue=renderer.shadowMap.enabled&&(moved0>64||(sailing?shadowGap+1>=(dt>.024?2:1):shadowGap+1>=(dt>.024?4:1)&&(g.clock>=shadowAt||moved0>16)))
+  const gap=sailing?(dt>.024?2:1):renderer.gpu.detailStep>=1?6:dt>.024?4:1
+  const needsSun=(moved,frames)=>moved>64||frames>=gap&&(sailing||g.clock>=shadowAt||moved>16)
+  const shadowDue=g.shadowDue=renderer.shadowMap.enabled&&needsSun(moved0,shadowGap+1)
   if(!isDeep){
    if(landing)yield
    g.safe('coast',()=>coast(camera.position.x,camera.position.z,false,camera.position.y,g.p?.tool==='shovel'||g.p?.tool==='drill',g.soar?.approach))
@@ -673,7 +675,7 @@ export async function province(renderer,chart,g,api,ready){
   shadowGap++
   const moved=shadowFrom.distanceToSquared(camera.position)
   // Under load, skip a frame or three so shadow passes cannot lock in a slow-frame spiral.
-  const wantShadow=moved>64||(sailing?shadowGap>=(dt>.024?2:1):shadowGap>=(dt>.024?4:1)&&(g.clock>=shadowAt||moved>16))
+  const wantShadow=needsSun(moved,shadowGap)
   g.shadowRan=renderer.shadowMap.enabled&&wantShadow
   if(g.shadowRan){
    renderer.shadowMap.needsUpdate=true

@@ -122,3 +122,37 @@ test('automatic quality responds within about five seconds even at twelve fps',a
  while(n<72&&!step(1/12))n++
  assert.ok(n>=48&&n<=65,n)
 })
+
+test('automatic detail steps stay in order and a manual choice resets them',async()=>{
+ const {watchPace}=await import('../src/gpu.js')
+ const options={quality:'balanced',autoQuality:true},steps=[],step=watchPace(options,n=>steps.push(n))
+ for(let i=0;i<100;i++)step(1/40)
+ assert.deepEqual(steps,[])
+ for(let i=0;i<120;i++)options.quality=step(1/40)||options.quality
+ assert.deepEqual(steps,[1,2,3])
+ assert.equal(options.quality,'low')
+ for(let i=0;i<600;i++)step(1/60)
+ assert.deepEqual(steps,[1,2,3])
+ delete options.autoQuality
+ step(.025)
+ assert.deepEqual(steps,[1,2,3,0])
+})
+
+test('reducing the shadow distance preserves the near map and schedules a far refresh',async()=>{
+ const T=await import('three/webgpu'),{sunShadow}=await import('../src/webgpu/lightShadows.js')
+ const renderer=new T.WebGPURenderer({canvas:{width:32,height:32}}),scene=new T.Scene()
+ renderer.gpu={detailStep:0}
+ const shadow=sunShadow(renderer),eye=new T.PerspectiveCamera(),draws=[]
+ const p=new T.Vector3(0,2,0),sun=new T.Vector3(1,2,0).normalize()
+ renderer.render=()=>draws.push(renderer.getRenderTarget())
+ shadow.follow(p,sun);shadow.draw(scene,eye)
+ const original=shadow.wide.shadow.camera.right
+ draws.length=0
+ for(const step of [1,0]){
+  renderer.gpu.detailStep=step
+  shadow.follow(p,sun);shadow.draw(scene,eye,false)
+  assert.equal(shadow.wide.shadow.camera.right,step?96:original)
+  assert.deepEqual(draws.splice(0),[shadow.maps.far])
+ }
+ shadow.dispose()
+})
