@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import {bands,gains,modes,probes,rate,rebuild,weather} from '../src/webgpu/lakeModes.js'
 import {makeLine} from '../src/line.js'
 import {seeded} from '../shared/rules.js'
+import {Scene} from 'three/webgpu'
+import {makeSplashes} from '../src/splashes.js'
 import {waveTrain} from '../src/highseasFields.js'
 import {shelter} from '../src/webgpu/lakeShelter.js'
 import {origins,radius} from '../src/webgpu/lakeGrid.js'
@@ -224,4 +226,21 @@ test('a turning wind cannot sweep river wave phase around the survey origin',()=
    assert.ok(Math.abs(1-pace)<.00001,world+' band '+i+' at '+pace)
   }
  }
+})
+
+test('the first oar stroke uses the warmed layouts and rests on a paused lake',()=>{
+ const scene=new Scene(),drops=makeSplashes(scene)
+ const live=scene.children.filter(m=>m.geometry.drawRange.count!==0)
+ assert.equal(live.length,2)
+ for(const m of live){
+  const sample=scene.children.find(q=>q!==m&&q.material===m.material)
+  assert.equal(sample.geometry.drawRange.count,0)
+  assert.notEqual(sample.geometry,m.geometry)
+ }
+ drops.update(25630)
+ drops.at(0,0)
+ for(let i=0;i<120;i++)drops.update(25630)
+ assert.ok(live.every(m=>m.visible))
+ drops.update(25632)
+ assert.ok(live.every(m=>!m.visible))
 })
