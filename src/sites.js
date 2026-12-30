@@ -1,3 +1,5 @@
+import {sceneStage} from './webgpu/stage.js'
+import {solid,stageSet} from './webgpu/stageGoods.js'
 import {absent} from '../shared/citizens.js'
 import * as T from 'three'
 import {Mason,pigments} from './portsMason.js'
@@ -16,7 +18,15 @@ import {prefetchSiteText,prefetchPortText} from './dialogueStream.js'
 // Raises the hand-built places as they come into range, a piece at a time.
 // A builder is a generator. It lays its stone into the Mason it is given and
 // returns what has to move, burn or be looked at from across the lake.
-export function makeSites(scene,chart,g,quality){
+export function makeSites(scene,chart,g,quality,renderer){
+ const stage=renderer?.gpu?sceneStage(scene,renderer):null
+ const batch=root=>stageSet(stage,quality,root.children.filter(solid),root.children.filter(o=>o.userData.goods))
+ const pick=visit=>{
+  for(const entry of live.values()){
+   entry.outside?.pick(visit)
+   entry.inside?.pick(visit)
+  }
+ }
  const live=new Map(),voicePrefetched=new Set(),{palette,clock}=pigments()
  palette.lit=glazing({name:'Site · lit',color:0x6a675c})
  // Three real lights follow the player from flame to flame. One that is no
@@ -37,6 +47,7 @@ export function makeSites(scene,chart,g,quality){
   const walls=b.finish(palette)
   root.add(walls)
   freeze(walls)
+  if(stage&&s.settle){entry.inside=batch(walls);entry.inside.show(root.visible)}
   if(Object.keys(b.fx).length){
    yield
    for(const air of atmosphere(b.fx))root.add(air)
@@ -44,6 +55,7 @@ export function makeSites(scene,chart,g,quality){
   root.traverse(o=>{if(o.isMesh&&!o.isGoods&&!o.userData.moves){o.updateMatrix()}})
  }
  function drop(s,entry){
+  entry.inside?.remove();entry.outside?.remove()
   entry.moves?.dispose?.()
   entry.root.traverse(m=>{if(m.isGoods)return;if(m.release)return void m.release();if(m.isInstancedMesh)m.dispose?.();m.geometry?.dispose()})
   entry.root.removeFromParent();live.delete(s)
@@ -80,7 +92,7 @@ export function makeSites(scene,chart,g,quality){
    }
    let entry=live.get(s)
    if(d>far){
-    if(entry){entry.root.visible=false;if(d>far*1.25)drop(s,entry)}
+    if(entry){entry.inside?.show(false);entry.outside?.show(false);entry.root.visible=false;if(d>far*1.25)drop(s,entry)}
     continue
    }
    if(!entry){
@@ -95,17 +107,20 @@ export function makeSites(scene,chart,g,quality){
      entry.far=m.finish(palette)
      entry.near=new T.Group();entry.near.visible=false;entry.near.updateMatrix();entry.near.matrixAutoUpdate=false
      root.add(entry.far,entry.near);entry.near.updateMatrixWorld(true);freeze(entry.far)
+     if(stage&&s.settle)entry.outside=batch(entry.far)
     }
     entry.job=raise(s,entry)
    }
    entry.root.visible=true
    const nearR=s.settle?s.r+75:72
+   if(entry.job)entry.outside?.show(true)
    if(entry.far&&entry.job&&d>nearR)continue
    while(entry.job&&(first&&d<500||performance.now()-start<1.6))if(entry.job.next().done)entry.job=null
    if(entry.job)continue
    if(entry.far){
     entry.far.visible=d>nearR
     entry.near.visible=d<=nearR
+    entry.inside?.show(entry.near.visible);entry.outside?.show(entry.far.visible)
     if(d>nearR)continue
    }
    const eye=toLocal(s,x,z)
@@ -173,5 +188,5 @@ export function makeSites(scene,chart,g,quality){
   out.push(...near.sort((a,b)=>a.off-b.off).slice(0,3))
   return out
  }
- return {update,at,event,rooms,palette,live,root:s=>live.get(s)?.root}
+ return {update,at,event,rooms,palette,live,pick,root:s=>live.get(s)?.root}
 }

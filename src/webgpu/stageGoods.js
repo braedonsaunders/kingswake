@@ -1,5 +1,6 @@
 import * as T from 'three/webgpu'
 import {attribute,positionWorld,varying} from 'three/tsl'
+import {whenReady} from '../props.js'
 import {lampBurns} from '../lamplit.js'
 
 // The library index changes when its high detail pages arrive. Cut each
@@ -33,8 +34,9 @@ function material(source){
  return m
 }
 
-export function stageGoods(stage,mesh,quality){
+function stageGoods(stage,mesh,quality){
  const fine=quality==='high'?.72:quality==='low'?1.7:1
+ let visible=true
  const handles=[],rows=[],groups=new Map(),m=material(mesh.material)
  for(const [i,name] of mesh.names.entries()){
   if(!groups.has(name))groups.set(name,[])
@@ -63,6 +65,7 @@ export function stageGoods(stage,mesh,quality){
    }))
    const h=stage.crowd(parts[0],m,matrices,{levels,colours,shadow:mesh.castShadow})
    handles.push(h)
+   if(!visible)h.show(false)
    for(const [j,i] of ids.entries()){
     rows[i]={h,j}
     if(mesh.broken?.has(i))h.show(false,j,1)
@@ -74,7 +77,12 @@ export function stageGoods(stage,mesh,quality){
  mesh.geometry.addEventListener('dispose',changed)
  build()
  const handle={
-  show(i,on){const {h,j}=rows[i];h.show(on,j,1)},
+  item(i,on){const {h,j}=rows[i];h.show(visible&&on,j,1)},
+  show(on){
+   visible=on
+   for(const h of handles)h.show(on)
+   if(on&&mesh.broken)for(const i of mesh.broken.keys())handle.item(i,false)
+  },
   remove(){
    alive=false;mesh.geometry.removeEventListener('dispose',changed)
    unload();delete mesh.stageGoods
@@ -82,4 +90,48 @@ export function stageGoods(stage,mesh,quality){
  }
  mesh.stageGoods=handle
  return handle
+}
+
+export function solid(mesh){
+ return mesh.isMesh&&!mesh.isGoods&&!mesh.isInstancedMesh&&!mesh.isSkinnedMesh&&!mesh.material.transparent&&
+  !mesh.material.isNodeMaterial&&!Array.isArray(mesh.material)&&mesh.geometry.attributes.position?.count>0
+}
+
+// Keep the originals for deliberate ray tests, out of the frame walk.
+// Stock can arrive after the ward. Leave its parent in place so a bench
+// can still be found by someone looking for a seat.
+export function stageSet(stage,quality,still,shelves){
+ const entries=[]
+ let alive=true,visible=true
+ function take(mesh,handle){
+  entries.push({mesh,parent:mesh.parent,handle})
+  mesh.removeFromParent()
+  if(!visible)handle.show(false)
+ }
+ for(const mesh of still)take(mesh,stage.add(mesh,{shadow:mesh.castShadow,margin:mesh.material.kw?.place?1:0}))
+ if(shelves.length)whenReady(()=>{
+  if(!alive)return
+  for(const parent of shelves){
+   const mesh=parent.children.find(o=>o.isGoods&&o.lods?.length)
+   if(!mesh)continue
+   mesh.updateWorldMatrix(true,false,true)
+   take(mesh,stageGoods(stage,mesh,quality))
+  }
+ })
+ return {
+  show(on){
+   if(on===visible)return
+   visible=on
+   for(const {handle} of entries)handle.show(on)
+  },
+  pick(visit){if(visible)for(const {mesh} of entries)visit(mesh)},
+  remove(){
+   if(!alive)return
+   alive=false
+   for(const {mesh,parent,handle} of entries){
+    handle.remove()
+    parent.add(mesh)
+   }
+  }
+ }
 }
