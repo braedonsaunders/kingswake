@@ -1297,7 +1297,7 @@ export default [
  },
 
  {id:'net-float-chime',size:'stop',kind:'Glass-float arch',on:'shore',wild:true,
-  name:'The Net-Float Chime',x:6001.5,z:5423.5,yaw:3.93,r:26,
+  name:'The Net-Float Chime',x:6002,z:5424,yaw:3.93,r:26,
   sight:[[0,14,12],[0,-8,8]],
   text:'Two bleached white-pine roots arch high above the South Bay water, strung with eleven netted glass fishing floats in sea-green, amber and cobalt.',
   buildings:[],
