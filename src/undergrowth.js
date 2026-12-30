@@ -1,5 +1,5 @@
 import {measured} from '../shared/lidar.js'
-import {shoreKind,shelfSoil} from '../shared/shore.js'
+import {bareBank,shoreKind,shelfSoil} from '../shared/shore.js'
 import {course} from './webgpu/lakeCurrent.js'
 import {seaAt} from '../shared/seaState.js'
 import {field} from '../shared/grove.js'
@@ -43,8 +43,8 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
  for(;kind<10;kind++)if((sum+=m[kind])>=roll)break
  const patch=field(x*.49,z*.47),damp=field(x*.129-z*.084,z*.119+x*.058),tint=field(x*.089+23,z*.14-16)
  const edgeM=lake&&y<19&&y>=-1.35?c.lakeEdge?.(x,z)??36:36
- const margin=edgeM<22?shoreKind(c,x,z):null
- plant.shield=margin!==null&&margin<2
+ const margin=edgeM<26?shoreKind(c,x,z):null
+ plant.shield=edgeM<22&&margin!==null&&margin<2
  const wet=margin===3?1:m[1]+m[3]+m[4]+m[2]*.5
  if(depth>-.05){
   // In the water. Colonies follow the depth: pickerelweed at the edge, then
@@ -96,12 +96,14 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
  // Keep the smooth backs clear. Low juniper and blueberry follow the
  // edge of the exposed rock, with sweet gale at the water.
  const tile=c.crowns?.(x,z)
+ const granite=tile&&margin===0&&kind!==5&&kind!==10&&c.nearWater(x,z)>2
+ const back=granite?bareBank(tile,x,z,y,edgeM):0
  if(tile&&lake&&kind!==5&&kind!==10){
-  const stone=measured(tile,x,z,true)
+  const stone=granite?back:measured(tile,x,z,true)
   if(stone>.58)return false
   if(stone>.19){
    plant.shield=true
-   if(pick>(.58-stone)*(bush?.81:.29))return false
+   if(pick>(.58-stone)*(granite?(bush?1.48:.54):(bush?.81:.29)))return false
    if(y<.56)return say(gale,.38+.58*scale,.72+1.2*damp,.7+.22*patch)
    // Low mats in damp breaks and upright fern tips higher up.
    if(!bush&&roll<.34&&y>.62)return say(ferns,.34+.32*scale,.5+.47*damp,.96)
@@ -116,7 +118,7 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
  // trail along seams above the stain, in low mats sheltered from wind.
  if(plant.shield&&kind!==5&&kind!==10){
   const split=abs(Math.sin(.6744*z-.2628*x+field(x*.12,z*.12)))
-  const seam=1-ease(split,.075,.26),earth=shelfSoil(x,z,y,edgeM)
+  const seam=1-ease(split,.075,.26),earth=granite?1-back:shelfSoil(x,z,y,edgeM)
   const cover=max(seam*ease(y,.52,1.38),earth*ease(y,.07,.4))
   // A lower tier of young trees and sprawling juniper closes the
   // spaces below the old pines. Let the bare points interrupt it.
