@@ -3991,19 +3991,37 @@ const camps=[
 ]
 
 const stops=[
- {
-  id:'stop-baron-signpost',size:'stop',kind:'Paymaster’s milepost',on:'road',
-  name:'The Baron’s Milepost',x:20775,z:8575,yaw:2.55,r:15,
-  text:'A leaning cedar milepost left by Baron Bramwell’s fleeing paymaster in 1883, its hollow tin cap rattled loose by autumn wind.',
+ {id:'stop-baron-signpost',size:'stop',kind:'Paymaster’s milepost',on:'road',wild:true,name:'The Baron’s Milepost',x:20775,z:8575,yaw:2.55,r:15,
+  text:'A leaning cedar milepost left by Baron Bramwell’s fleeing paymaster in 1883, its hollow tin cap loose in the wind.',
+  sight:[[0,14,10]],
   props:[
-   {type:'sign',x:0,z:0,a:.1},
-   {type:'stones',x:-2,z:1,a:.4},
-   {type:'stump',x:3,z:-1,a:0}
+   {id:'post',type:'sign',x:0,z:0,a:0.1,text:'BRAMWELL ESTATE · 3 CHAINS'},
+   {id:'stones',type:'stones',x:-2,z:1,a:0.4},{id:'stump',type:'stump',x:3,z:-1,a:0}
   ],
   paths:[[0,-4,0,6,1.1]],
-  finds:[
-   {id:'baron-clue-1',x:0,z:1,label:'Lift the hollow milepost cap',text:'Tucked inside the tin cap sits a waxed paymaster’s note: "Two and a half miles straight west from this post to the twin-blazed hemlock ridge past the mica prospectors’ camp; look for my red survey rag on a pole beside the mossy boulder." Beside it rattle three silver coins and an ink vial.',give:{gold:3,ink:1}}
-  ]
+  doings:[
+   {id:'pace-chain',do:'measure',x:0,z:1.2,feet:3,shared:true,label:'Pace the baron’s three chains into the bush',flag:'paced-baron',
+    lines:['Three chains brings you to alder scrub and a wet birch stump. No estate gate in sight.','Measured by {all} travellers so far; the baron’s manor remains entirely birch trees.']},
+   {id:'vote-baron',do:'vote',x:3,z:-1,y:0.6,label:'Scratch a tally on the stump: real baron or tall tale?',needs:'paced-baron',
+    shut:'Pace the three chains first before casting your vote.',
+    lines:['You add a notch on the tall-tale side. It already outnumbers real baron by nineteen to two.','Nora peers over your shoulder and raises both eyebrows.']}
+  ],
+  finds:[{id:'baron-clue-1',x:0,z:1,label:'Lift the hollow milepost cap',text:'Tucked inside the tin cap sits a waxed paymaster’s note: "Two and a half miles straight west from this post to the twin-blazed hemlock ridge past the mica prospectors’ camp; look for my red survey rag on a pole beside the mossy boulder." Beside it rattle three silver coins and an ink vial.',give:{gold:3,ink:1}}],
+  people:[{
+   id:'macilroy',name:'Nora MacIlroy',sex:'f',age:51,craft:'roadside neighbour',
+   looks:'wool shawl pinned with a brass brooch, sharp questioning gaze',temper:'inquisitive',
+   day:[[6,'post','inspects cap'],[11,'stones','gathers herbs'],[16,'stump','watches road'],[19,'stones','sits at dusk']],
+   lines:{
+    hello:['Did you actually walk three chains into the alders looking for a stone gate? Why does everybody believe a tin sign nailed to a crooked post?','Have you ever met anyone who saw Baron Bramwell’s coat of arms with their own eyes?'],
+    again:['Back at the milepost already? Did you find the hemlock ridge west of here, or are you still counting chains?','Do you suppose a real baron leaves his paymaster’s silver inside a loose tin cap?'],
+    evening:['Isn’t the evening breeze loud through that hollow cap? Doesn’t it sound like somebody whistling?'],
+    rain:['Do you think the paymaster ran in rain like this, or did he wait for a dry carriage?'],
+    winter:['Why do travellers still dig this post out of snowbanks in January? What are they hoping to find?'],
+    known:['You put your notch on the tall-tale side, didn’t you? Who were the two who voted real baron, do you suppose?'],
+    trouble:['What is that for? Are you planning to arrest a cedar post from eighty-three?'],
+    about:['Why would a nobleman buy swamp gravel east of Callander? Have you checked the soil under your boots?']
+   }
+  }]
  },
  {
   id:'stop-blazed-hemlock',size:'stop',kind:'Blazed bush clue',on:'bush',
@@ -4546,19 +4564,22 @@ const stops=[
    {id:'dray-parcel',x:0,z:1,label:'Inspect the wrapped dray parcel',text:'Tucked inside a spare cheese hoop are two crisp oatcakes, a small bannock, and a clean yard of unbleached cheesecloth.',give:{oatcakes:2,bannock:1,cloth:1}}
   ]
  },
- {
-  id:'stop-mileage-stone',size:'stop',kind:'Chiseled granite milepost',on:'road',
-  name:'Callander Road Milepost',x:22500,z:10200,yaw:-0.66,r:15,
-  text:'A chiseled grey granite milepost reading BOOMHEAD 4 M / CALLANDER 9 M, paired with a cedar bench where winter mail-carriers unstrap their packs.',
+ {id:'stop-mileage-stone',size:'stop',kind:'Chiseled granite milepost',on:'road',wild:true,name:'Callander Road Milepost',x:22500,z:10200,yaw:-0.66,r:15,
+  text:'A chiseled grey milepost marks BOOMHEAD 4 M / CALLANDER 9 M beside a sunlit cedar bench and a patient road dog.',
+  sight:[[0,14,10]],
   props:[
-   {type:'stones',x:0,z:0,a:0},
-   {type:'bench',x:3,z:1,a:-.2},
-   {type:'sign',x:-2,z:1,a:.1}
+   {id:'stone',type:'stones',x:0,z:0,a:0},{id:'bench',type:'bench',x:3,z:1,a:-0.2},{id:'sign',type:'sign',x:-2,z:1,a:0.1,text:'BOOMHEAD 4 M · CALLANDER 9 M'}
   ],
+  beasts:[{kind:'dog',x:2.2,z:2.4,n:1}],
   paths:[[0,-4,0,6,1.1]],
-  finds:[
-   {id:'carrier-pouch',x:3,z:1,label:'Check beneath the cedar bench',text:'Left behind by a hurried mail courier sit a packet of willow tea, a stick of trail pemmican, and a half-bottle of lantern oil.',give:{willowtea:1,pemmican:1,oil:1}}
-  ]
+  doings:[
+   {id:'rest-bench',do:'sit',x:3,z:1,a:-0.2,y:0.48,label:'Sit on the mail-carrier’s bench',flag:'sat-mileage-stone',
+    lines:['The weathered cedar is warm from the sun. The grey road dog thumps its tail once against your boot.','Four miles one way, nine the other, and neither town is in a hurry.']},
+   {id:'wave-road',do:'wave',x:0.8,z:2.5,label:'Wave along the Callander road',needs:'sat-mileage-stone',
+    shut:'Catch your breath on the bench first.',
+    lines:['Dust drifts pale over the ditch grass. The road dog trots three paces ahead, looks back, and sits down again.','A redwing blackbird answers from the alder tops.']}
+  ],
+  finds:[{id:'carrier-pouch',x:3,z:1,label:'Check beneath the cedar bench',text:'Left behind by a hurried mail courier sit a packet of willow tea, a stick of trail pemmican, and a half-bottle of lantern oil.',give:{willowtea:1,pemmican:1,oil:1}}]
  },
  {
   id:'stop-cedar-salt-lick',size:'stop',kind:'Roadside ox salt-lick',on:'road',
@@ -4616,19 +4637,23 @@ const stops=[
    {id:'scaler-pegs',x:0,z:1,label:'Gather brass tally pegs',text:'Driven loosely into the sapwood ring are two brass tally pegs alongside a seasoned ironwood wedge and dry pine blocks.',give:{wood:2,peg:2,wedge:1}}
   ]
  },
- {
-  id:'stop-ferry-bell-post',size:'stop',kind:'Shore-turnoff signal bell',on:'road',
-  name:'Goose-Bay Bell Post',x:17120,z:5375,yaw:-1.1,r:15,
-  text:'A white-painted cedar post at the lake turnoff hung with an iron triangle and striker, rung by travellers wanting a skiff rowed over from the cove camps.',
+ {id:'stop-ferry-bell-post',size:'stop',kind:'Shore-turnoff signal bell',on:'road',wild:true,name:'Goose-Bay Bell Post',x:17120,z:5375,yaw:-1.1,r:15,
+  text:'A white cedar post hangs an iron triangle and striker at the Goose Bay turnoff for anyone wanting a skiff.',
+  sight:[[0,14,10]],
   props:[
-   {type:'sign',x:0,z:0,a:0},
-   {type:'lantern',x:2,z:1,a:0},
-   {type:'bench',x:-2,z:1,a:.2}
+   {id:'post',type:'sign',x:0,z:0,a:0,text:'RING FOR GOOSE BAY SKIFF'},
+   {id:'lantern',type:'lantern',x:2,z:1,a:0},{id:'bench',type:'bench',x:-2,z:1,a:0.2}
   ],
   paths:[[0,-4,0,6,1.1]],
-  finds:[
-   {id:'bell-post-tin',x:2,z:1,label:'Check the signal lantern tin',text:'Tucked beneath the signal lantern sit a spare oil flask, a pocket dram of warming spirit, and three coins left for the boatman.',give:{oil:1,spirit:1,gold:3}}
-  ]
+  doings:[
+   {id:'strike-bell',do:'ring',x:0,z:0.9,y:1.1,shared:true,label:'Strike the iron ferry triangle',flag:'rang-goose-bell',
+    lines:['A bright iron note carries down through the birch toward Goose Bay. Ring number {all} this season.','The triangle spins on its leather thong, singing softly above the bench.'],
+    night:'The clear iron ring travels twice as far over dark water.'},
+   {id:'hail-skiff',do:'call',x:-2,z:1.6,label:'Call down to the Goose Bay shore',needs:'rang-goose-bell',
+    shut:'Strike the iron triangle first so the cove camps know somebody is on the road.',
+    lines:['Your voice rolls down the bank. A faint splash answers from the reeds, either an oar or a beaver.','Two Canada geese lift off the inlet and honk right back at you.']}
+  ],
+  finds:[{id:'bell-post-tin',x:2,z:1,label:'Check the signal lantern tin',text:'Tucked beneath the signal lantern sit a spare oil flask, a pocket dram of warming spirit, and three coins left for the boatman.',give:{oil:1,spirit:1,gold:3}}]
  }
 ]
 
