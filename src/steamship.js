@@ -31,6 +31,20 @@ export function palette(){
 }
 const copies=new Map(),dyed=(k,c,f=1)=>{const key=k+c;let m=copies.get(key);if(!m){const o=palette()[k];m=o.clone();if(o.defines)m.defines={...o.defines};m.kw=o.kw;m.color=o.color.clone().multiply(new T.Color(c)).multiplyScalar(f);copies.set(key,m)}return m}
 
+// A distant steamer uses the same oak and glass as the town, with
+// different vertex shaders because the ship moves.
+export function fleetSamples(rounds){
+ const {white,lit,oak}=palette(),paints={white,lit,oak},b=new Mason()
+ for(const r of rounds)paints[r.id]=dyed('sash',r.sash)
+ for(const k of Object.keys(paints))b.box(k,WHITE,0,0,0,1,1,1)
+ const samples=b.finish(paints)
+ for(const m of samples.children){
+  m.frustumCulled=false;m.castShadow=false
+  m.geometry.setDrawRange(0,0)
+ }
+ return samples
+}
+
 // --- Joinery ------------------------------------------------------------------
 const flat=(b,m,c,x0,x1,z0,z1,y,f=1,s=1)=>{const q=[[x0,y,z1],[x1,y,z1],[x1,y,z0],[x0,y,z0]],u=[z1/1.8,x0/1.8,z1/1.8,x1/1.8,z0/1.8,x1/1.8,z0/1.8,x0/1.8];if(f>0)b.face(m,c,...q,s,u);else b.face(m,c,q[3],q[2],q[1],q[0],s,[...u.slice(6),...u.slice(4,6),...u.slice(2,4),...u.slice(0,2)])}
 const sheet=(b,m,c,x,y,z,w,h,s=1)=>b.face(m,c,[x-w/2,y,z],[x+w/2,y,z],[x+w/2,y+h,z],[x-w/2,y+h,z],s,[(x-w/2)/1.8,y/1.8,(x+w/2)/1.8,y/1.8,(x+w/2)/1.8,(y+h)/1.8,(x-w/2)/1.8,(y+h)/1.8])

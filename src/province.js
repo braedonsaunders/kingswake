@@ -119,7 +119,7 @@ export async function province(renderer,chart,g,api){
  traffic.ferries.call=(...a)=>g.ferry?.call(...a)
  g.trails=sea.trails
  const beacons=signals(scene,chart,g),batteries=harbourWatch(scene,chart,g,towns.throng)
- const line=g.steamers=makeSteamships(scene,chart,g,towns.throng,quality,sea.uniforms)
+ const line=g.steamers=makeSteamships(scene,chart,g,towns.throng,quality,sea.uniforms,renderer)
  const indoors=eye=>[...(towns.rooms?.(eye)||[]),...sites.rooms(eye),...farms.rooms(eye),...line.rooms(eye),...shelters(g,eye)]
  const dusk=sea.uniforms.dusk={value:0},echoes=g.echoes=makeEchoes(scene,chart,g,sites.palette,quality,{...api,wave:sea.wave,dusk,hush:forests.hush})
  const adapt=frameScale(quality,g.view)
