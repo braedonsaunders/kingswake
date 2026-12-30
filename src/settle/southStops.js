@@ -555,27 +555,6 @@ registerProp('south-hay-rack',(kit,pr)=>{
  m.round('lime',0xdec26a,.65,1.12,-.1,.88,1.22,.52,10)
 })
 
-// 35. Cedar Shingle-Horse: pegged shaving-horse + 2.6 m roofed cedar-shake drying rack & bright shavings heap.
-registerProp('south-shingle-horse',(kit,pr)=>{
- const m=at(kit,pr)
- // Tall peaked cedar-shake drying rack behind the shaving-horse so it reads cleanly from 16 m
- for(const fx of [-1.6,1.6]){
-  log(m,[fx,-.15,-1.1],[fx,2.35,-1.1],.1,{tint:grey[0],sides:6})
-  log(m,[fx,2.35,-1.75],[fx,2.65,-1.1],.08,{tint:grey[1],sides:6})
-  log(m,[fx,2.35,-.45],[fx,2.65,-1.1],.08,{tint:grey[1],sides:6})
- }
- m.box('oak',0x9a6440,0,2.45,-1.1,3.5,.16,1.45,.86)
- // Stacked bundles of fresh bright red-cedar roof shakes neatly racked inside
- for(const ry of [.45,1.15,1.8]){
-  m.box('oak',0xb27347,0,ry,-1.1,2.85,.44,.75,.92)
- }
- // Foreground pegged straddle shaving-horse + bright curled cedar shavings heap around its feet
- m.box('oak',0x7d5a3b,0,.85,.85,2.2,.18,.38,.88)
- for(const fx of [-.85,.85])for(const fz of [.55,1.15])log(m,[fx,-.1,fz],[fx*.72,.88,.85],.065,{tint:peeled[1],sides:6})
- log(m,[-.35,.2,.85],[-.15,1.58,.85],.07,{tint:peeled[0],sides:6})
- m.round('lime',0xdcb57d,0,.02,.85,1.35,.28,.95,10)
-})
-
 // 36. Blueberry Bald: broad 5.8 m warm pink Shield granite whaleback dome carpeted in wild blueberries & lichen.
 registerProp('south-berry-dome',(kit,pr)=>{
  const m=at(kit,pr)
