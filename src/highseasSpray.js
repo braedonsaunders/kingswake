@@ -1,4 +1,5 @@
 import * as T from 'three/webgpu'
+import {swellAt} from '../shared/ice.js'
 import {seeded} from '../shared/rules.js'
 import {cloud,bowMist,fallingRain,spindrift as crestMist,steam} from './webgpu/waterSpray.js'
 
@@ -56,7 +57,7 @@ function spindrift(scene,u,quality){
  return mist
 }
 
-export function spray(scene,u,quality,wave){
+export function spray(scene,u,quality,wave,chart){
  const offset=new T.Vector3(),eye=new T.Vector3(),limit=quality==='low'?3:7
  const slots=()=>({value:Array.from({length:limit},()=>new T.Vector4())})
  u.rainOffset={value:offset};u.sprayEye={value:eye}
@@ -70,10 +71,12 @@ export function spray(scene,u,quality,wave){
   if(mist)mist.visible=!u.submerged.value&&u.energy.value>1.21
   let count=0
   const here=camera.position,onDeck=helm.oars?'oars':!helm.ashore?'s'+helm.vessel?.id:null
-  if(!u.submerged.value)for(const [id,q] of tracks){
-   if(q.d>125||q.v<.7||q.slam==null)continue
+  if(!u.submerged.value)for(const q of tracks){
+   if(q.d>125)break
+   if(q.v<.7)continue
    const {dx,dz,slam}=q,L=q.length*.5,B=q.beam*.5
    const x=q.x+dx*L*.86,z=q.z+dz*L*.86
+   if(swellAt(chart,x,z)<.12)continue
    const a=wave(x+dz*B*.58,z-dx*B*.58),b=wave(x-dz*B*.58,z+dx*B*.58)
    const power=T.MathUtils.smoothstep(q.v,.66,8)*Math.min(1,B*.7)
    u.plumes.value[count].set(q.x-here.x,q.z-here.z,dx,dz)
@@ -81,7 +84,7 @@ export function spray(scene,u,quality,wave){
    u.breaks.value[count].set(a,b,slam,Math.max(0,-dx*u.wind.value.x-dz*u.wind.value.y))
    // A gust carries the sheet aft. A few drops arrive after the bow
    // has already fallen back into the trough.
-   if(id===onDeck&&q.d<L+3&&here.y<8&&slam>.48&&u.seaPower.value>.52&&eye.x<.04&&!reach){
+   if(q.id===onDeck&&q.d<L+3&&here.y<8&&slam>.48&&u.seaPower.value>.52&&eye.x<.04&&!reach){
     const head=u.breaks.value[count].w
     reach=slam*head*power
     delay=Math.min(.94,Math.hypot(x-here.x,z-here.z)/(q.v+9))

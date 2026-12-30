@@ -48,8 +48,9 @@ export function yard(){
 function scarred(material,hurt,holed,shots){
  const m=material.clone()
  m.defines={...material.defines}
- m.kw={...material.kw,...scars(hurt,holed,shots)}
- if(holed){delete m.kw.rough;wetBoards(m)}
+ const damage=scars(hurt,holed,shots)
+ m.kw={...material.kw,...damage}
+ if(holed)m.kw.colour=q=>material.kw.colour({...q,colour:damage.colour(q)})
  return m
 }
 

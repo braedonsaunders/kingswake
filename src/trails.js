@@ -33,7 +33,7 @@ export function makeTrails(renderer,quality,u,wave){
   const dx=sin(yaw),dz=-cos(yaw),v=abs(speed),sx=x-dx*length*.5,sz=z-dz*length*.5,life=11+beam*1.05
   let q=tracks.get(id)
   if(!q||now-q.seen>.6||hypot(sx-q.sx,sz-q.sz)>max(14,v*1.5)){
-   q={list:[],s:0,sx,sz,v};tracks.set(id,q)
+   q={id,list:[],s:0,sx,sz,v};tracks.set(id,q)
    if(past&&v>.4)for(let i=22;i>0;i--){
     const age=i*life/23;past(age,spot);const a=spot.x-sin(spot.yaw)*length*.5,b=spot.z+cos(spot.yaw)*length*.5,l=q.list.at(-1)
     if(l&&hypot(a-l.x,b-l.z)>40){q.list.length=0}
@@ -58,7 +58,7 @@ export function makeTrails(renderer,quality,u,wave){
   for(const [id,q] of tracks){if(t-q.seen>.7||t<q.seen-1){tracks.delete(id);continue}q.d=hypot(q.x-eye.x,q.z-eye.z);if(q.d<spans[1]*.56)list.push(q)}
   list.sort((a,b)=>a.d-b.d);list.length=min(list.length,most)
   for(const [i,span] of spans.entries()){const s=span/n*(i?8:4),c=centre[i].set(round(eye.x/s)*s,round(eye.z/s)*s);windows[i].set((eye.x-c.x)/span+.5,(eye.z-c.y)/span+.5,1/span)}
-  u.trailCount.value=list.length;if(!list.length){if(wiped)return;wiped=true}else wiped=false
+  u.trailCount.value=list.length;if(!list.length){if(wiped)return list;wiped=true}else wiped=false
   const ox=round(eye.x/64)*64,oz=round(eye.z/64)*64
   list.forEach((q,s)=>{
    const hit=q.d<125?bowStrike(wave,q.x,q.z,q.yaw,q.v,q.length,t):0
@@ -82,6 +82,7 @@ export function makeTrails(renderer,quality,u,wave){
    renderer.render(scene,camera)
   }
   renderer.setRenderTarget(was);renderer.setClearColor(kept,alpha);renderer.autoClear=auto
+  return list
  }
  return {pass,update,clear(){tracks.clear()},tracks,film}
 }
