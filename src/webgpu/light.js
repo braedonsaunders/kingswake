@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu'
-import {Fn,vec4,positionWorld,normalWorld,uv} from 'three/tsl'
+import {Fn,vec4,positionWorld,normalWorld,uv,specularColor,diffuseColor} from 'three/tsl'
 import {daylight,lightData,kw,grainMap,lampMap,haze} from './lightField.js'
 import {lakeModel} from './lightModel.js'
 import {surface,weather,place,bump} from './lightSurface.js'
@@ -24,6 +24,7 @@ function dress(Base){
   setupDiffuseColor(builder){
    this.surface=surface(this)
    super.setupDiffuseColor(builder)
+   if(this.kw?.tint)diffuseColor.rgb.assign(this.kw.tint({colour:diffuseColor.rgb,at:positionWorld,uv:uv()}))
   }
   setupNormal(builder){
    return bump(super.setupNormal(builder),this.kw)
@@ -31,6 +32,7 @@ function dress(Base){
   setupVariants(builder){
    if(!this.isMeshBasicMaterial)weather(this,this.surface,builder)
    super.setupVariants(builder)
+   if(this.kw?.specular)specularColor.assign(this.kw.specular({specular:specularColor,at:positionWorld,uv:uv()}))
   }
   setupLightingModel(builder){
    const model=super.setupLightingModel(builder)

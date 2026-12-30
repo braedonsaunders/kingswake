@@ -40,33 +40,6 @@ function standIns(renderer){
  }
 }
 
-// The old cloth loader still unpacks geometry. Let it finish that work
-// while discarding uploads to arrays only its shader reads.
-function legacyArrays(renderer){
- const ignore=()=>{},uploads=Object.create({texStorage3D:ignore,texSubImage3D:ignore,compressedTexSubImage3D:ignore})
- const init=renderer.initTexture.bind(renderer)
- renderer.initTexture=t=>{
-  if(t.isCompressedArrayTexture&&!t.source.dataReady){uploads.texStorage3D?.(null,t.mipmaps.length,t.format);return}
-  init(t)
- }
- renderer.getContext=()=>uploads
- renderer.properties={get:()=>({})}
- renderer.state={activeTexture:ignore,bindTexture:ignore,pixelStorei:ignore,unbindTexture:ignore}
-}
-
-// The crowd copies a rectangle from a CPU view of the same texture.
-// Its source has never been uploaded, so a GPU copy would read the
-// renderer's one-pixel placeholder. Write just the changed rows instead.
-function patches(renderer){
- const copy=renderer.copyTextureToTexture.bind(renderer)
- renderer.copyTextureToTexture=(src,dst,box,pos,...levels)=>{
-  if(!box||!src.isDataTexture||src.image.data!==dst.image.data||src.type!==T.HalfFloatType||src.format!==T.RGBAFormat)return copy(src,dst,box,pos,...levels)
-  const {width,data}=src.image,{x,y}=box.min
-  const target={texture:renderer.backend.get(dst).texture,origin:[pos.x,pos.y,0]}
-  renderer.gpu.device.queue.writeTexture(target,data,{offset:8*(y*width+x),bytesPerRow:8*width},[box.max.x-x,box.max.y-y])
- }
-}
-
 export async function gameRenderer(){
  const gpu=await boot({timed:!!import.meta.env?.VITE_DIAG}),{renderer}=gpu
  renderer.gpu=gpu
@@ -76,8 +49,6 @@ export async function gameRenderer(){
  renderer.outputColorSpace=T.LinearSRGBColorSpace
  renderer.capabilities=renderer.backend.capabilities
  renderer.getCurrentViewport=out=>renderer.getRenderTarget()?out.copy(renderer.getRenderTarget().viewport):renderer.getViewport(out).multiplyScalar(renderer.getPixelRatio())
- patches(renderer)
- legacyArrays(renderer)
  standIns(renderer)
  patience(renderer)
  await warmCopies(renderer)
