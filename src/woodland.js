@@ -15,6 +15,7 @@ import {square} from '../shared/lakeside.js'
 import {inside,size} from '../shared/rules.js'
 import {overBoards} from '../shared/works.js'
 import {understory,chips} from './woodlandFloor.js'
+import {cutTuft} from './undergrowth.js'
 import {nearTrees} from './woodlandNear.js'
 import {horizon} from './woodlandHorizon.js'
 import {tread,isBare} from './trodden.js'
@@ -237,19 +238,16 @@ export function* woodland(scene,chart,quality='balanced',renderer,water){
   }
   return false
  }
- function disturbed(x,y,z){
-  return chart.map?.has(square(x,z))&&Math.abs(chart.height(x,z)-y)>.036
- }
  // Each dig appends to a handful of 16 m columns. The global version
  // delta bounds how far back any one of their histories can have changed.
- function affected(x,z,since){
+ function affected(x,z,since,pad=0){
   const list=chart.map?.get(square(x,z))
   if(!list)return false
   if(since===undefined)return true
   const first=Math.max(0,list.length-(lastEarth-since))
   for(let i=list.length-1;i>=first;i--){
    const e=list[i]
-   if((x-e.x)**2+(z-e.z)**2<=e.r*e.r)return true
+   if((x-e.x)**2+(z-e.z)**2<=(e.r+pad)**2)return true
   }
   return false
  }
@@ -289,15 +287,16 @@ export function* woodland(scene,chart,quality='balanced',renderer,water){
    if(t.earth===lastEarth&&t.plot===lastPlot)continue
    const plot=t.plot!==lastPlot&&(t.cleared||overlaps(t,estate,32,8192))
    if(plot||t.earth!==lastEarth&&overlaps(t,chart.map,16,16384)){
-    const a=t.mesh.geometry.attributes.stem
+    const {stem:a,spray}=t.mesh.geometry.attributes
     t.cleared=false
     for(let i=0;i<a.count;i++){
      point.x=a.getX(i);point.z=a.getZ(i)
-     if(!plot&&!affected(point.x,point.z,t.earth)){
+     if(!plot&&!affected(point.x,point.z,t.earth,2)){
       if(a.getW(i)===0)t.cleared=true
       continue
      }
-     const hide=bare(point)||disturbed(point.x,a.getY(i),point.z)
+     const edits=chart.map?.get(square(point.x,point.z))
+     const hide=bare(point)||edits&&cutTuft(chart,edits,point.x,a.getY(i),point.z,spray.getZ(i),Math.hypot(spray.getX(i),spray.getY(i)))
      if(hide)t.cleared=true
      const h=hide?0:t.heights[i]
      if(a.getW(i)!==h){a.setW(i,h);a.needsUpdate=true}
