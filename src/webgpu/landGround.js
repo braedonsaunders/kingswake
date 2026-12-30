@@ -96,7 +96,8 @@ export function shoreMaterial(pit,roads,sky,tiles){
   const worn=trod(near.xz,origin.xz).toVar()
   const bare=max(max(tread,trail),smoothstep(.38,.62,worn.add(scuff.mul(.34).mul(step(.02,worn))))).mul(uncut).toVar()
   const mire=landA.x.mul(uncut).toVar()
-  const lea=landA.y.mul(uncut).toVar()
+  const clearing=landA.y.mul(255).sub(128).div(127).mul(uncut).toVar()
+  const lea=clearing.max(0).toVar(),shadeBelow=clearing.negate().clamp().toVar()
   const crop=landA.z.mul(uncut).toVar()
   const dome=landA.w.mul(uncut).toVar()
   const bankSoil=landB.x.mul(255).sub(128).div(127).mul(uncut).toVar()
@@ -259,7 +260,7 @@ export function shoreMaterial(pit,roads,sky,tiles){
   // Cushions of moss lie in the damp shade between them.
   const cushion=smoothstep(.5,.64,mid.a.mul(.5).add(needles.g.mul(.28)).add(broad.b.mul(.22))).toVar()
   soil(9,left.mul(cushion).mul(sub(1,mul(.6,leafy))).mul(1.1),vec3(.62,.86,.3))
-  soil(0,left.mul(sub(1,litter.mul(forest))).mul(sub(1,forest)).mul(.9),grassLight.mul(vec3(.74,.84,.5)))
+  soil(0,left.mul(sub(1,litter.mul(forest))).mul(sub(1,max(forest,shadeBelow))).mul(.9),grassLight.mul(vec3(.74,.84,.5)))
   soilEnd()
   If(steep.greaterThan(.02).and(range.lessThan(640)),()=>{
    fracture(grid,landN,steep,range,soilN,soilC,mineral,joints)
@@ -294,6 +295,11 @@ export function shoreMaterial(pit,roads,sky,tiles){
   const sward=mix(grassLight.mul(vec3(.12,.145,.036)),mix(vec3(.06,.088,.024),vec3(.115,.082,.028),leafy.mul(smoothstep(.4,.6,mid.b))),forest).toVar()
   sward.assign(mix(mix(sward,grassLight.mul(mix(vec3(.1,.16,.036),vec3(.2,.19,.05),smoothstep(.4,.62,mid.b))),lea),mix(vec3(.085,.12,.032),vec3(.2,.168,.042),smoothstep(.4,.6,mid.b)),mire))
   sward.assign(mix(sward,mix(vec3(.105,.115,.05),vec3(.135,.095,.045),smoothstep(.45,.62,mid.b)),dome))
+  // Grass fills sunny openings. A shaded gap shows the same needles
+  // and small cushions of moss as the floor seen between the trunks.
+  const understory=shadeBelow.mul(woods,sub(1,shelf)).toVar()
+  const duff=mix(vec3(.058,.035,.017),vec3(.036,.051,.016),smoothstep(.36,.6,mid.r.mul(.6).add(needles.a.mul(.4))))
+  sward.assign(mix(sward,duff,understory))
   soilC.assign(mix(soilC,sward.mul(add(.45,mul(1.1,mid.g))).mul(add(.7,mul(.6,needles.g))),grown.mul(mix(.72,.94,smoothstep(40,110,range)))))
   // Beyond the drawn trees the slope takes the colour of its canopy.
   const distant=mix(vec3(.075,.1,.03),vec3(.022,.05,.026),forest).mul(add(.54,mul(.92,mid.r))).toVar()
@@ -343,7 +349,7 @@ export function shoreMaterial(pit,roads,sky,tiles){
    distant.assign(mix(distant,vec3(.5,.41,.27),beach))
    // Ferns and moss close over the brown between the stems.
    const ferns=sub(1,min(1,mire.add(crop).add(lea).add(dome).add(beach))).mul(aloft).mul(smoothstep(.35,.75,p.y)).mul(smoothstep(.34,.62,mid.g.mul(.5).add(needles.r.mul(.3)).add(cover.b.mul(.2)))).toVar()
-   soilC.assign(mix(soilC,vec3(.052,.074,.02).mul(add(.5,mul(1,needles.g))),ferns.mul(.8).mul(sub(1,steep))))
+   soilC.assign(mix(soilC,vec3(.052,.074,.02).mul(add(.5,mul(1,needles.g))),ferns.mul(.8).mul(sub(1,steep),sub(1,understory))))
    soilC.assign(mix(soilC,distant,away.mul(sub(1,shelf))))
   })
   // Nothing that grows lies flat. Lumps and hollows of a few metres, lit
