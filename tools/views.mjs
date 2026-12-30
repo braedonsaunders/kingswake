@@ -84,12 +84,12 @@ async function expose(shot){
  const lightData=r.isWebGPURenderer?null:(await import('/src/light.js')).lightData
  const {place:{x,y,z},yaw,pitch,fov,time,yearStart}=shot
  window.seedView()
- // Terrain and woodland yield unfinished tiles on a wall-clock budget.
+ // Terrain, woodland and towns yield unfinished work on a wall-clock budget.
  // Let them finish synchronously and age new grass on the stepped clock.
  if(!g.clean){
   const safe=g.safe
   g.safe=Object.assign((name,fn,otherwise)=>{
-   if(name!=='coast'&&name!=='forests')return safe(name,fn,otherwise)
+   if(name!=='coast'&&name!=='forests'&&name!=='towns')return safe(name,fn,otherwise)
    const now=performance.now
    performance.now=()=>g.clock*1000
    try{return safe(name,fn,otherwise)}finally{performance.now=now}
@@ -148,6 +148,9 @@ async function record(folder,{quality='high',size='1440x860',only}){
    if(!Object.hasOwn(shots,k))throw Error('Unknown view '+k)
    return shots[k]
   })
+  // Rooms and towns only look for newcomers when the clock advances.
+  // Keep each view's recorded time even for an out-of-order selection.
+  list.sort((a,b)=>a.start-b.start)
   p.first={s:9}
   w.time=580
   ashore(-25000,-2500)
