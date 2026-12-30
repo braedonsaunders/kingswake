@@ -217,7 +217,7 @@ function clear(group){
   if(m.isGoods)return
   if(m.release)return void m.release()
   m.geometry?.dispose()
-  if(m.material?.isShaderMaterial&&!m.userData.burning)m.material.dispose()
+  if(m.material?.isNodeMaterial&&!m.userData.burning)m.material.dispose()
  })
  group.clear()
 }

@@ -87,7 +87,7 @@ function stopFrames(scene,chart,palette){
  return group
 }
 export function makeWayMarks(scene,chart,palette){
- const boardwood=palette.oak.clone();boardwood.onBeforeCompile=palette.oak.onBeforeCompile
+ const boardwood=palette.oak.clone();boardwood.kw=palette.oak.kw
  // Rain drains between the boards instead of pooling on the deck.
  boardwood.defines={...boardwood.defines,KW_DRAINED:1}
  snowOn(boardwood,false,'bridge');palette={...palette,boardwood}
