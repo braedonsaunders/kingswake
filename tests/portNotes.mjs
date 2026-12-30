@@ -27,11 +27,12 @@ try{
    if(String(label).includes('17 timber'))window.cargo=label
    return original.call(this,label,...args)
   }
-  const trip={at:kw.w.time-31,name:'The Good Heifer',to:'oak',load:{k:'wood',n:17},got:{k:'fish',n:4},go:[-200,-180,750,-180],back:[750,-180,-200,-180],yaw:1}
+  const {x,z}=kw.walker
+  const trip={at:kw.w.time-31,name:'The Good Heifer',to:'oak',load:{k:'wood',n:17},got:{k:'fish',n:4},go:[x-200,z+70,x+750,z+70],back:[x+750,z+70,x-200,z+70],yaw:1}
   window.fixture=setInterval(()=>{
    const h=kw.w.province.holds??=[]
    kw.w.province.builds??=[]
-   if(!h.length)h.push({id:172,name:'Mill',x:-600,z:-180})
+   if(!h.length)h.push({id:172,name:'Mill',x:x-600,z:z+70})
    ;(kw.hearths??={})[172]={lines:{1:trip}}
   },35)
  })

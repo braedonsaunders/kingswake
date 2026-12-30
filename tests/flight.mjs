@@ -5,12 +5,12 @@ import {route,aloft} from '../shared/flight.js'
 const only=process.argv.slice(2),TIME=+(process.env.CLOCK||760)
 const yawTo=(key,t,side=0,ahead=20)=>{const p=route(key),a=aloft(p,t),b=aloft(p,t+ahead);return Math.atan2(b.x-a.x,a.z-b.z)+side}
 async function fly(from,to,shots,name,{tales=[],keeps=[],sleep=true}={}){
- const v=await voyage(name,({at,p,w})=>{at(from,0,1.5,.62,0);w.time=TIME;p.gold=50;p.tales=tales;p.keeps=keeps;p.gear.lantern=true})
+ const v=await voyage(name,({at,p,w})=>{at(from,0,1.5,.62,0);p.first={s:9};w.time=TIME;p.gold=50;p.tales=tales;p.keeps=keeps;p.gear.lantern=true})
  const {page,snap,state,key,until}=v,left=route(from+'>'+to).time
  const say=async text=>{const b=page.locator('.replies button',{hasText:text}).first();await b.click();await wait(350)}
  try{
   await wait(4500);await snap('00-shore')
-  await v.stroll(from,[[0,6],[-1,14.9]],{near:.6});await v.use(from,'pilot')
+  await v.stroll(from,[[0,6],[0,15.4],[-2.3,15.4]],{near:.6});await v.use(from,'pilot')
   await wait(500);await snap('01-talk');await say(to==='westair'?'West':to==='roundair'?'West':'East')
   await until(s=>s.flight,8000)
   const seen=async t=>until(s=>s.flight&&s.flight.t>=t||!s.flight,Math.max(5000,(left+20)*1000))

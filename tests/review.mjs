@@ -174,9 +174,11 @@ async function open(url){
  page.on('pageerror',e=>console.log('PAGE',e.message.slice(0,1200)))
  page.on('console',m=>{
   const t=m.text()
+  if(/WebGPU:|GPUValidationError/.test(t))broken.add(t.slice(0,160))
   if(['error','warning'].includes(m.type()))console.log(t.slice(0,1600))
  })
  await page.route(/\/src\/main\.js/,r=>r.fulfill({contentType:'text/javascript',body:"import '/src/style.css'"}))
+ await page.routeWebSocket('**/*',()=>{})
  await page.goto(url)
  await page.evaluate(async({w,p,quality,hull,fit})=>{
   document.querySelector('#front').hidden=true
@@ -184,11 +186,20 @@ async function open(url){
   const {viewport}=await at('/src/viewport.js')
   const {warmStone}=await at('/src/wildStone.js')
   await warmStone()
-  const g=window.g={safe:(k,f)=>f(),w,p,players:[p],options:{fov:72,quality},mode:'play',clock:0,pace:0,steps:0,swings:{},swing:0,earth:[],sound:{emit(){},bark(){},warm(){},play(){},near(){}},scope:{k:0,lens:(dt,f)=>f,turn:()=>1,aloft(){},draw(){}}}
+  const {stageWorld}=await import('/tests/studio.mjs')
+  const g=window.g=stageWorld({w,p,players:[p],options:{fov:72,quality},mode:'play',clock:0})
   const dives=await at('/shared/dives.js'),sites=await at('/shared/sites.js')
   const [{province},{loadAtlas},{realmLand},{district},navy,{model},{marches},yards,{battleEffects}]=await Promise.all([
    at('/src/province.js'),at('/src/atlas.js'),at('/shared/lakeside.js'),at('/shared/streets.js'),at('/shared/navy.js'),at('/src/shipwright.js'),at('/shared/marches.js'),at('/src/boatwright.js'),at('/src/navyEffects.js')])
-  const view=g.view=await viewport(g),chart=realmLand(await loadAtlas(),[])
+  const view=g.view=await viewport(g)
+  const device=view.renderer.backend.device,create=device.createShaderModule
+  window.samplers=[]
+  device.createShaderModule=function(desc){
+   const textures=[...desc.code.matchAll(/var (\w+)\s*:\s*texture_/g)].map(m=>m[1])
+   if(textures.length>12)window.samplers.push([textures.length,desc.label,textures.join(' ')])
+   return create.call(this,desc)
+  }
+  const chart=realmLand(await loadAtlas(),[])
   const env=await province(view.renderer,chart,g,{send(){}})
   view.mount()
   g.hold=view.hold
@@ -300,6 +311,7 @@ async function open(url){
  return page
 }
 // Finished frames: wait for the card after each one, and keep the middle.
+const broken=new Set()
 const measure=page=>page.evaluate(async()=>{
  const times=[],cpu=[]
  for(let i=0;i<46;i++){
@@ -325,6 +337,8 @@ try{
    await page.evaluate(async q=>{
     g.clock=q.clock;g.w.time=q.clock
     pose(q)
+    const {settleView}=await import('/tests/studio.mjs')
+    await settleView(g,()=>paint(0))
     for(let i=0;i<+(q.frames||40);i++){
      await new Promise(r=>requestAnimationFrame(r))
      g.clock+=.03;g.w.time+=.03;paint(.03)
@@ -332,6 +346,7 @@ try{
    },shots[name])
    await page.screenshot({path:out+'/'+label+'.jpg',quality:92})
   }
+  if(process.env.UNITS)console.log(await pages[0].evaluate(()=>window.samplers.sort((a,b)=>b[0]-a[0]).slice(0,14).map(a=>a.join(' | ')).join('\n')))
  if(process.env.TIME){
    const rows=pages.map(()=>[])
    for(let k=0;k<3;k++)for(const [i,page]of pages.entries()){await page.bringToFront();rows[i].push(await measure(page))}
@@ -340,3 +355,4 @@ try{
  }
  for(const page of pages)await page.close()
 }finally{await browser.close()}
+if(broken.size){console.log('BROKEN SHADERS: '+[...broken].join(', '));process.exitCode=1}

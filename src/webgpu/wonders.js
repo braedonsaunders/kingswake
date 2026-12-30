@@ -18,7 +18,7 @@ export function warmWonders(stage,palette){
  b.box('plain',0xffffff,0,0,0,1,1,1)
  const geometry=b.finish(palette).children[0].geometry
  for(const key of ['plain','brass','bark','rock','oak'])stage.warm(geometry,palette[key])
- for(const key of ['plain','brass','oak',...Object.keys(palette).filter(k=>k.startsWith('wonder'))])
+ for(const key of ['plain','brass','oak','lit',...Object.keys(palette).filter(k=>k.startsWith('wonder'))])
   stage.warm(geometry,palette[key],{kind:'moves'})
  geometry.dispose()
 }
@@ -37,7 +37,8 @@ export function movingParts(stage,groups){
   show(visible){
    for(const row of rows){
     const {parent,mesh,handle,last}=row
-    const on=visible&&parent.visible
+    let on=visible
+    for(let p=parent;on&&p;p=p.parent)on=p.visible
     if(row.on!==on){handle.show(on);row.on=on}
     if(!on)continue
     parent.updateWorldMatrix(true,false)

@@ -20,7 +20,7 @@ import {makePerson} from './people.js'
 import {acts,errand,violin} from './errands.js'
 import {present,dyed} from './figures.js'
 import {packed,complete} from './wardrobe.js'
-import {hatFor,rack,capAll,capNo,crownOf,setOf,wearHat} from './hats.js'
+import {warmHat,hatFor,rack,capAll,capNo,crownOf,setOf,wearHat} from './hats.js'
 import {single,has} from './props.js'
 import {coatOf} from './beasts.js'
 import {warmPlane} from './dealers.js'
@@ -80,9 +80,10 @@ const apart=new Set(['caulk','kindle','chat','hear','knock','lift'])
 const open=new Set(['wave','ahoy','clap','sling','surrender'])
 function fingers(man,name,prop){
  const box=name==='crate'||name==='bear'||name==='lift',basket=name==='cradle'||name==='bring'
- const grip=box?.51:basket?.18:name==='barrow'?1:null
- man.grasp(1,grip??(prop||firm.has(name)?1:open.has(name)?0:.25))
- man.grasp(-1,grip??(firm.has(name)?.8:.12))
+ const grip=box?.51:basket?.28:name==='barrow'?1:null
+ const left=grips[prop]?.on===L
+ man.grasp(1,grip??(prop&&!left||firm.has(name)?1:open.has(name)?.06:.24))
+ man.grasp(-1,grip??(left?1:firm.has(name)?.8:.19))
 }
 // Writes down one movement of one figure. Nobody notices a few milliseconds.
 function linkedArm(man,name){
@@ -228,6 +229,7 @@ export function sayAt(at,v,r=1.5){
 export function makeThrong(scene,{quality='balanced',room=160,close=quality==='low'?6.5:9,most=quality==='low'?3:quality==='high'?8:6,renderer=null}={}){
  const skin=livingBatches(scene,renderer,{fabric,crowdCloth,headSheet,coatOf,single,get bones(){return ledger()},now:crowdClock,wide:()=>sharedLight(renderer).shadows.wide.shadow.camera})
  const root=new T.Group();root.name='Throng';root.matrixAutoUpdate=false;scene.add(root)
+ if(skin)warmHat(root)
  let aircraft=skin&&warmPlane(root)
  // Group instanced meshes by shader so tree-order shadow passes keep one program bound.
  const bodyRoot=new T.Group(),crownRoot=new T.Group(),thingRoot=new T.Group(),doubleRoot=new T.Group()
@@ -362,7 +364,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   const {man,habit}=d,{group}=man,clip=doing(q),c=clips[clip],walking=c.walk
   group.shotId=little(q)?false:q.shotId
   group.visible=true;group.matrixWorldAutoUpdate=true;group.position.set(q.x,q.y,q.z);group.rotation.set(q.flat?PI/2:0,q.a,0,'YXZ');group.scale.setScalar(q.size)
-  if(walking)man.beat(q.run/(c.step||step)*2*PI)
+  if(walking)man.beat((q.run/(c.step||step)+q.offset)*2*PI)
   man.update(t+q.offset,walking?c.gait||gait:0,0,false,{id:q.offset*10|0,wound:q.wound},t)
   if(walking&&q.wound?.part==='leg')d.bones.hips.position.y-=.074*max(0,Math.sin((t-q.wound.time)*6))
   const act=clip==='walk'||clip==='run'||clip==='idle'?'':clip==='hear'?'chat':clip
@@ -381,6 +383,15 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   if(q.lit&&q.prop==='lamppole'&&d.hand){if(q.taper.parent!==d.hand)d.hand.add(q.taper);q.taper.position.set(0,0,0);q.taper.visible=true}
   if(d.fresh||propChanged)group.traverse(m=>{if(m.isMesh)m.castShadow=shadow>0&&!m.userData.burning})
   // Somebody has said good day to them.
+  if(!q.regard&&!q.flat&&!q.wound&&(clip==='idle'||clip==='walk')){
+   const dx=spot.x-q.x,dz=spot.z-q.z
+   const angle=atan2(dz*sin(q.a)-dx*cos(q.a),-dx*sin(q.a)-dz*cos(q.a))
+   const notice=(1-min(1,max(0,q.far-2)*.34))*max(0,min(1,(1.55-Math.abs(angle))*2))
+   const glance=notice*(.66+.34*sin(t*1.8+q.offset*3))
+   d.glance=(d.fresh?0:d.glance||0)+(glance-(d.fresh?0:d.glance||0))*(1-Math.exp(-dt*6))
+   d.bones.head.rotation.y+=max(-.62,min(.62,angle))*d.glance
+   d.bones.head.rotation.x+=max(-.24,min(.24,(spot.y-q.y-1.65*q.size)/max(.6,q.far)))*d.glance
+  }
   if(q.regard&&!attend(d.parts??=partsOf(group),q.regard,dt,spot.x-q.x,spot.y-q.y-1.56*q.size,spot.z-q.z,q.a))q.regard=null
   if(q.sayAt>performance.now()-240)man.speak?.(q.say)
   if(q.flat&&d.bones.lids)d.bones.lids.scale.x=2
@@ -477,7 +488,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    q.far=q.shown&&!aside.test?.(q.x,q.z,q)?hypot(q.x-ex,(q.y+1.2-ey)*1.2,q.z-ez):1e9
    if(q.far>reach){if(doubles.has(q))drop(q);continue}
    const knows=placeOf(q.kind).knows,at=doing(q),name=knows.has(at)?at:clips[at].walk?'walk':'idle',c=q.seen=clips[name];q.since+=dt;q.left=max(0,q.left-dt*3.6)
-   q.phase=((c.walk?q.run/(c.step||step):(q.run+(apart.has(q.clip)?0:q.offset))/c.secs)%1+1)%1
+   q.phase=((c.walk?q.run/(c.step||step)+q.offset:(q.run+(apart.has(q.clip)?0:q.offset))/c.secs)%1+1)%1
    const want=q.phase*c.frames
    let diff=((q.base+ct*q.rate-want)%c.frames+c.frames)%c.frames
    if(diff>c.frames*.5)diff-=c.frames
@@ -496,7 +507,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
     q.ancClip=name;q.ancEpoch=epoch
    }
    q.prevRun=q.run;q.prevClip=name
-   if(q.last)q.lastPhase=((clips[q.last].walk?q.lastRun/(clips[q.last].step||step):(q.lastRun+(apart.has(q.last)?0:q.offset))/clips[q.last].secs)%1+1)%1
+   if(q.last)q.lastPhase=((clips[q.last].walk?q.lastRun/(clips[q.last].step||step)+q.offset:(q.lastRun+(apart.has(q.last)?0:q.offset))/clips[q.last].secs)%1+1)%1
    const wound=casualties?.[q.shotId]?.wound
    q.wound=wound&&t-wound.time<9?wound:null
    if(q.far<close+1.5||q.wound&&q.far<24)near.push(q)

@@ -1207,7 +1207,8 @@ function discharge(game,shot){
   {loose:intercept,boatAt:to=>boatTrace(game.world,p,origin,to)})
  for(const {wall,boat,e,hit} of balls){
   if(wall)ignite(game,p,wall,impact,defend)
-  if(boat&&p.deck?.id!==boat.s.id&&!(boat.s.type==='moored'&&p.aboard&&p.ship?.id===boat.s.id)){
+  // Harbour boats have a key but no deck id. A shooter ashore has no id to match either.
+  if(boat&&(p.deck?.id==null||p.deck.id!==boat.s.id)&&!(boat.s.type==='moored'&&p.aboard&&p.ship?.id===boat.s.id)){
    const previous=hitBoats.get(boat.s.key)
    hitBoats.set(boat.s.key,{boat,n:(previous?.n||0)+g.damage*.21*conditionFactor(p,gun)})
   }

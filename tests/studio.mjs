@@ -53,3 +53,18 @@ export function stageWorld(g){
   sound:{emit(){},bark(){},warm(){},play(){},near(){},say(){},...g.sound}
  }
 }
+
+// Keep the camera still while the town uploads its last ward and Three
+// compiles the pipelines it will need. Only count frames after that.
+export async function settleView(g,paint){
+ const r=g.view.renderer,until=performance.now()+30000
+ let quiet=0
+ while(quiet<16){
+  if(performance.now()>until)throw Error('The view did not settle')
+  await new Promise(requestAnimationFrame)
+  paint()
+  const stream=window.__kwStream?.()
+  quiet=r.late?.pending||g.towns?.pending?.()||stream?.queued||stream?.inFlight||window.__kwUploads?.().queued?0:quiet+1
+ }
+ await r.backend.device.queue.onSubmittedWorkDone()
+}
