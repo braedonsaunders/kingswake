@@ -42,7 +42,8 @@ async function lake(){
  const atmosphere=weather(sky,quality,renderer),u=atmosphere.uniforms,survey=waveTrain(chart,quality,u)
  const train=trainAt(sea,fft.shortHeight,quality,field,x,z)
  u.train={value:train.train}
- const reflection=new T.RenderTarget(640,Math.round(640/camera.aspect),{type:T.HalfFloatType})
+ const w=640,h=Math.round(w/camera.aspect)
+ const reflection=new T.RenderTarget(w,h,{type:T.HalfFloatType,depthTexture:hull||beach?new T.DepthTexture(w,h):null})
  // Above sixty metres no part of the surface needs a full-size target.
  const scale=height>=60?.5:1
  const frame=new T.RenderTarget(Math.ceil(innerWidth*scale),Math.ceil(innerHeight*scale),{type:T.HalfFloatType})
@@ -51,7 +52,7 @@ async function lake(){
  if(harbour)landing(sky,x,z,yaw)
  const boat=hull?ferryRide(sky,x,z,yaw,train,harbour):null
  const cast=(beach||hull)&&quality!=='low'?atmosphere.cast:null
- const lake=surface(u,sea,fft,reflection,quality,camera,yaw,{swash:beach?swash:null,boat,cast,field,clock,foam})
+ const lake=surface(u,sea,fft,reflection,quality,camera,yaw,{swash:beach?swash:null,boat,cast,field,clock,foam,mirrorCamera:mirror})
  water.add(lake.mesh);water.fog=sky.fog
  const film=new T.MeshBasicNodeMaterial({depthWrite:false,depthTest:false})
  film.colorNode=texture(frame.texture)
@@ -59,7 +60,7 @@ async function lake(){
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04
  const timer=new T.GPUTimer(renderer),times={},descriptor={}
  function measure(name,draw){
-  if(!gpu.has('timestamp-query'))return draw()
+  if(!gpu.has('timestamp-query')||frameNo>60)return draw()
   timer.begin()
   draw()
   timer.end().then(t=>{if(t?.delta&&frameNo>12)(times[name]??=[]).push(t.delta)})
@@ -76,7 +77,7 @@ async function lake(){
   train.update(t)
   boat?.update(t-start-1)
   renderer.shadowMap.needsUpdate=!!boat
-  if(height<150&&frameNo%8===1){
+  if(height<150&&frameNo%(boat?.speed?3:8)===1){
    const enabled=renderer.shadowMap.enabled
    renderer.shadowMap.enabled=false
    renderer.setRenderTarget(reflection);renderer.clear()
@@ -87,7 +88,8 @@ async function lake(){
   renderer.setRenderTarget(frame);renderer.clear()
   measure('sky',()=>renderer.render(sky,camera))
   measure('fft',()=>{
-   if(gpu.has('timestamp-query'))renderer.backend.initTimestampQuery(fft,descriptor)
+   if(gpu.has('timestamp-query')&&frameNo<=60)renderer.backend.initTimestampQuery(fft,descriptor)
+   else descriptor.timestampWrites=undefined
    fft.update(t,dt,descriptor.timestampWrites)
   })
   measure('lake',()=>renderer.render(water,camera))
