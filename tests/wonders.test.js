@@ -165,3 +165,13 @@ test('Night guests walk the same path home before dawn and before rain',()=>{
  assert.equal(at(a+1).moving,true)
  assert.equal(at(b-1).moving,true)
 })
+
+test('One biscuit lifts the bar for the whole party',t=>{
+ const {s,world,guest,use}=visit(t,'goose')
+ const p=guest(1,'biscuit')
+ p.goods={food:2}
+ assert.equal(use(p,'biscuit').sound,'goose')
+ assert.equal(world.w.province.sites.state[s.id+'.bar'],world.w.time)
+ assert.equal(use(p,'biscuit').line,'The road is open.')
+ assert.equal(p.goods.food,1)
+})

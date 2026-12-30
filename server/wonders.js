@@ -40,8 +40,11 @@ export function doWonder(world,p,s,m,{say,fail,tell}){
  const slot=secs?seat(world,s,m):undefined
  if(secs&&slot==null)return fail('There is no room just now.')
  if(d.needs&&!p.tales.includes(d.needs))return fail(d.shut||'Something is missing.')
+ const gate=d.do==='bribe'&&s.settle.props?.some(o=>o.custom==='goose')
+ if(gate&&w.time-w.province.sites.state[s.id+'.bar']<16)return fail('The road is open.')
  if(d.cost&&!pay(p,d.cost))return fail(d.short||'You have not brought enough.')
  const own=p.wonders??={},state=w.province.sites.state
+ if(gate)state[s.id+'.bar']=w.time
  const n=own[key]=(own[key]||0)+1,all=state[key]=(state[key]||0)+1
  const lines=(d.winter&&calendar(w).season==='Winter'&&d.winter)||(d.rain&&weatherAt(w.time,s.x,s.z).rain>.1&&d.rain)||(d.night&&isNight(w.time)&&d.night)||(n>1&&d.again)||d.lines
  let line=Array.isArray(lines)?lines[((d.shared?all:n)-1)%lines.length]:lines

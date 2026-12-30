@@ -7,7 +7,7 @@ props:[{type:'sign',custom:'doors',x:0,z:0}],
 doings:[
  {id:'guest',do:'listen',x:0,z:14,label:'Listen at the gate',
   lines:['A key turns.','Somebody tries the other keys.'],night:'A bolt slides home.'},
- {id:'lunch',do:'bribe',x:5,z:0,label:'Offer bannock',cost:{bannock:1},
+ {id:'lunch',do:'bribe',x:5,z:0,label:'Offer a biscuit',cost:{food:1},
   short:'She has seen the empty hand.',lines:['She steps aside.'],flag:'goose-fed'},
  {id:'rest',do:'sit',x:-4,z:0,a:0,label:'Sit on the rock',y:.48}
 ]
@@ -21,6 +21,7 @@ doings:[
 
 | custom | width × depth | front and prompts |
 | --- | --- | --- |
+| goose | 7 × 4 | Bar across X at z=0, goose faces +Z at (0,1). Override doing biscuit for her reply or price. Default cost is one food. Any bribe opens the road for 15 seconds |
 | doors | 26 × 26 | Twenty-three freestanding doors in rings. Approach from +Z. door-1 through door-23, one knocks first |
 | pickerel | 6 × 15 | Nose +Z, board at (2,5), climb from (0,6.6) and back. measure, enter, leave |
 | grand-stair | 8 × 10 | Five flights, up from (-1.5,3), fourth landing at +Z. Walk up freely. Supply clerk and booking |

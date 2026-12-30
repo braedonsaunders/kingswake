@@ -1,3 +1,4 @@
+import {goose} from './goose.js'
 import {steeple} from './steeple.js'
 import {hill} from './ice.js'
 import {ballroom} from './ballroom.js'
@@ -41,7 +42,7 @@ function field(b,s,pr,far){
  }
 }
 registerProp('doors',({b,site},pr)=>field(b,site,pr,false))
-const models={'drowned-roof':steeple,'ice-hill':hill,ballroom,carousel,'mary-bright':bright,'inland-light':light,'grand-stair':grand,pickerel}
+const models={'goose':goose,'drowned-roof':steeple,'ice-hill':hill,ballroom,carousel,'mary-bright':bright,'inland-light':light,'grand-stair':grand,pickerel}
 function model(b,s,pr,far,kit){
  const m=b.at(pr.x,pr.custom==='drowned-roof'?-s.y:wonderHeight(s,pr),pr.z,pr.a||0)
  models[pr.custom](m,far,kit)

@@ -58,6 +58,10 @@ function landmark(s,pr,built){
  const act=(id,verb,label,at,opts={})=>built.set(id,{id,do:verb,label,...point(at),...opts})
  const climb=(id,label,at,to)=>act(id,'climb',label,at,{to:point(to)})
  switch(pr.custom){
+ case 'goose':
+  for(const f of [-1,1])post(f*3,0,.16,1.5)
+  act('biscuit','bribe','Offer a biscuit',[0,1,0],{cost:{food:1},sound:'goose',short:'She inspects the empty hand.',lines:['She lifts the bar.','She counts the crumbs.']})
+  break
  case 'pickerel':
   wall(0,1,2.8,8.9,1.76)
   wall(0,1,2.8,2.4,4.7)
