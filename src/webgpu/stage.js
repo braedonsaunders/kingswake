@@ -2,7 +2,7 @@ import * as T from 'three/webgpu'
 import {Fn,Discard,attribute,cameraProjectionMatrix,cameraViewMatrix,float,fract,instanceIndex,positionGeometry,screenCoordinate,storage,texture,transformNormal,uint,unpackHalf2x16,varyingProperty,vec2,vec3,vec4} from 'three/tsl'
 import {liveBatches} from './stageLive.js'
 import {compactUniforms} from './stageBindings.js'
-import {stageStore} from './stageStore.js'
+import {stageStore,batchKey} from './stageStore.js'
 import {culling,reduceDepth} from './stageCull.js'
 
 // One node material per batch. The draw number travels with the vertex so
@@ -265,12 +265,47 @@ export function hideStage(scene,hidden){
 export const shadowRevision=scene=>worlds.get(scene)?.shadowRevision||0
 export const hasMovingShadows=scene=>!!worlds.get(scene)?.movingShadows
 
+// The loading screen visits both the sun and the real colour target.
+// Record a zero-instance triangle per layout with the same material and
+// vertex inputs. Drop the triangles as soon as play starts.
+function warmLayouts(stage,renderer){
+ let warmed=false
+ const handles=new Map()
+ stage.warm=(geometry,material,{kind='still',levels}={})=>{
+  const fade=levels?.length>1
+  for(const level of levels?.length?levels:[{}]){
+   const object=level.object||{geometry,material}
+   for(const part of Array.isArray(object)?object:[object]){
+    const key=batchKey(kind,part.material,part.geometry,part.leaves,fade)
+    if(handles.has(key))continue
+    const g=new T.BufferGeometry()
+    for(const [name,a] of Object.entries(part.geometry.attributes)){
+     g.setAttribute(name,new T.BufferAttribute(new Float32Array(3*a.itemSize),a.itemSize))
+    }
+    const h=stage.add({geometry:g,material:part.material,leaves:part.leaves},{kind,levels:fade?[{until:1},{}]:[]})
+    h.show(false)
+    handles.set(key,h)
+   }
+  }
+ }
+ return ()=>{
+  if(renderer.late?.all)warmed=true
+  else if(warmed){
+   for(const h of handles.values())h.remove()
+   handles.clear()
+   stage.warm=()=>{}
+   warmed=false
+  }
+ }
+}
+
 // Submit the static opaque pass before the remaining world, including
 // transparent water and smoke. The sun visits here with its own camera,
 // target and caster function. Both draws keep the real scene's lights.
 export function sceneStage(scene,renderer){
  if(worlds.has(scene))return worlds.get(scene)
  const stage=gpuStage(renderer.gpu,null,{live:true,instances:262144,visible:2097152,models:8192,draws:16384})
+ const finishWarmup=warmLayouts(stage,renderer)
  const opaque=stage.scene
  opaque.name='Stage'
  // Only the indirect arguments and visible list change in the recheck.
@@ -298,6 +333,7 @@ export function sceneStage(scene,renderer){
  scene.onBeforeRender=function(r,world,camera,target){
   before.apply(this,arguments)
   if(camera.stageShadow==='skip'||r!==renderer||!target?.depthTexture||r._compilationPromises)return
+  finishWarmup()
   if(stage.hidden||!stage.size){
    if(stage.pending&&!camera.sunEye)stage.flush()
    return
