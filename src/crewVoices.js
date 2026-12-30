@@ -74,7 +74,10 @@ export class CrewVoices{
   if(left&&!was.left&&!q.anchor)this.play('behind',{rank:3})
   if(n.seq>was.seq&&events.some(e=>e.n>was.seq&&e.id===q.id&&e.kind==='impact'&&e.material==='pier'&&e.hard>2))this.play('pier')
   if(n.sail!==was.sail&&!q.anchor){
-   if(hulls[q.hull]?.steam)this.play(q.sail?'steam':'stop')
+   // The bell covers changes of speed. "Ahead" is only for starting.
+   if(hulls[q.hull]?.steam){
+    if(!n.sail||!was.sail)this.play(n.sail?'steam':'stop')
+   }
    else if(n.sail===1&&!was.sail)this.play('make')
   }
   if(n.turn!==was.turn&&!this.busy)this.play(night?'murmur':'chat',{turn})
@@ -119,7 +122,7 @@ export class CrewVoices{
  async play(event,opts={},fallback){
   const s=this.sound,q=this.ship,chat=talk.has(event),rank=opts.rank??(chat?1:2)
   if(!q||!s.master||s.talking||chat&&this.busy||s.game?.opening?.quiet)return
-  const pairs=crewCalls[event],asked=performance.now(),turn=opts.turn??floor(this.time)
+  const pairs=crewCalls[event],asked=performance.now(),turn=opts.turn??floor(this.time),quiet=event==='murmur'
   const start=event==='spoon'?opts.take:lineOf(q.id,event,turn,pairs.length)
   let roles,key
   for(let j=0;j<(event==='spoon'?1:pairs.length);j++){
@@ -128,7 +131,7 @@ export class CrewVoices{
    if(chat&&slots.some(k=>this.spots[k].away))continue
    if(chat&&slots.some(k=>{
     const p=this.spots[k],ear=s.ear
-    return ear&&hypot(p.x-ear.x,p.z-ear.z)>15
+    return ear&&hypot(p.x-ear.x,p.z-ear.z)>(quiet?9:15)
    }))continue
    key=crewKey(event,i)
    if(this.heard.get(key)>asked-1200000)continue
@@ -146,7 +149,7 @@ export class CrewVoices{
   if(q.id!==this.ship?.id||s.talking||chat&&this.busy||performance.now()-asked>1800)return
   if(clips.some(c=>!c)){fallback?.();return}
   const item={chat,clips,asked,rank,delay:opts.delay,cry:true,keep:true,subtitle:true,wait:0,
-   v:chat?event==='murmur'?.69:.86:1.12+.28*this.storm,r:chat?23:115}
+   v:chat?quiet?.69:.86:1.12+.28*this.storm,r:chat?quiet?30:42:115}
   return this.offer(item,key)
  }
 }

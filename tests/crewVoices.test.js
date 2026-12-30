@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Sound} from '../src/audio.js'
+import {fade} from '../src/soundbank.js'
 import {crewCalls,crewCast,crewKey} from '../shared/crewCalls.js'
 import {crewShouts} from '../tools/audio/crew.mjs'
 import {cast} from '../tools/audio/script.mjs'
@@ -131,4 +132,34 @@ test('the old single lookout calls take the same floor and obey the same rest',a
  assert.equal(call(),false)
  v.heard.set('fog',performance.now()-1200001)
  assert.equal(call(),true)
+})
+
+test('a reduction on the engine bell is never an order to start',async()=>{
+ const {s,v,g,ship,log}=aboard()
+ Object.assign(ship,{hull:'tug',anchor:false})
+ for(const n of [1,2,3,2,1,0]){
+  ship.sail=n
+  v.watch(g)
+  await settled()
+  if(v.item)s.stop(v.item)
+ }
+ assert.deepEqual(log.map(q=>q.clips[0].file.split('-').at(-2)),['steam','stop'])
+})
+
+test('both halves of a conversation carry across the deck, night whispers stay close',async()=>{
+ const {s,v,ship,log}=aboard()
+ s.ear={x:ship.x,z:ship.z}
+ const deck=x=>v.deck(ship,[0,1,2,3].map(k=>({x:k===0?3.74:x,y:1,z:0})),{})
+ deck(13.62)
+ await v.play('dry')
+ const [item]=log
+ const gain=d=>fade(d,item.r).gain
+ assert.ok(gain(13.62)>.3*gain(3.74))
+ s.stop(item)
+ await v.play('murmur')
+ assert.equal(log.length,1)
+ deck(6)
+ await v.play('murmur')
+ assert.equal(log.length,2)
+ assert.ok(log[1].v<item.v&&log[1].r<item.r)
 })
