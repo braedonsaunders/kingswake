@@ -1,8 +1,5 @@
 import {armedTool} from '../shared/arms.js'
 import {racers,pace,tips,rematch} from '../shared/youngsters.js'
-import {companyAt} from '../shared/wayfarers.js'
-import {outfit} from './wardrobe.js'
-import {streetRandom} from '../shared/streets.js'
 import {nextEcho} from '../shared/echoes.js'
 import './youngsters.css'
 const {hypot,sin,cos,max,min,ceil,round,atan2,PI}=Math
@@ -76,28 +73,7 @@ export function makeYoungsters(g,{send,note,converse,resume}){
   if(race.run>=r.length-.05)return over('lost')
   if(race.t>50||mine.off>28)over('left')
  }
- // The circus road runs miles from the town squares. The two children
- // who keep up with the last wagon are travelling with the company.
- let followers,nextShow=0
- function follow(){
-  const time=g.w.time,hour=((time-180)%2400+2400)%2400,throng=g.towns?.throng
-  if(!followers&&nextShow>g.clock)return
-  const eye=g.walker,o=eye&&hour<1050&&throng&&companyAt('circus',g.w)
-  if(!o||hypot(eye.x-o.x,eye.z-o.z)>105){
-   if(followers)for(const q of followers)q.leave()
-   followers=null;nextShow=g.clock+.75
-   return
-  }
-  followers??=['lad','lass'].map((as,i)=>throng.add({as,size:.71-i*.065,look:outfit(as,streetRandom(701+i))}))
-  for(const [i,q] of followers.entries()){
-   const wagon=o.part(-2.58-i*.2),s=sin(wagon.yaw),c=cos(wagon.yaw)
-   const side=-1.36+.24*sin(time*1.6+i),x=wagon.x+side*c,z=wagon.z+side*s
-   const stopped=!o.v,clip=stopped?sin(time*1.2+i)>.59?'clap':'gaze':o.v>1.6?'run':'walk'
-   q.put(x,wagon.y+.036,z,stopped?atan2(x-o.x,z-o.z):-wagon.yaw,clip,stopped?time:o.phase/q.size)
-  }
- }
  function update(dt){
-  follow()
   // Whoever is being talked to looks at the person talking.
   if(talking){if(g.parley?.on&&talking.held)talking.held.left=1;else talking=null}
   const q=g.walker
