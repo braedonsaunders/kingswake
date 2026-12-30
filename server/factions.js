@@ -55,11 +55,24 @@ export function factionEvent(world,p,id,op){
  const w=world?.w,s=w?.factions?.[id]
  if(!s||s.gone||!p?.id||!Object.hasOwn(effects,op))return
  const [mood,hands,stores]=effects[op],r=relation(w,p,s)
+ // Count a skirmish once, even with several targets or a scattergun.
+ if(op==='strike'){
+  if(!r.ally&&r.struck>w.time)return
+  r.struck=Math.ceil(w.time+150)
+ }
  r.mood=min(100,max(-100,r.mood+mood))
  s.men=bound(s.men+hands);s.stores=bound(s.stores+stores)
  if(mood>=0)return
  delete r.ally
  r.grudge=min(6,(r.grudge||0)+(op==='payroll'||op==='win'?2:1))
+ // Move the next visit forward. The watch still waits for daylight and
+ // somebody at home, and a letter already on the board keeps its terms.
+ const key=allegiance(w,p)
+ for(const h of w.province.holds||[]){
+  if(!h.grade||h.warning||allegiance(w,{id:h.owner})!==key)continue
+  const d=w.province.hearths?.[h.id]
+  if(d&&!d.boat)d.raidAt=min(d.raidAt??Infinity,Math.ceil(w.time+180))
+ }
  // Their enemies hear of the fight too.
  for(const f of companies)if(f.rival===id&&!w.factions[f.id].gone){
   const other=relation(w,p,w.factions[f.id])
@@ -71,7 +84,10 @@ export function enlist(world,c,e){
  const f=factions[c.faction],s=world.w.factions[f.id]
  e.faction=f.id
  if(e.beast)return
- if(!e.index&&c.id===f.seat&&!s.beaten){e.chief=true;e.name=f.leader}
+ if(!e.index&&c.id===f.seat){
+  if(!s.beaten){e.chief=true;e.name=f.leader}
+  else e.name='Deputy'
+ }
  if(c.size&&e.index>0){
   if(e.index===2)e.special='bugler'
   if(e.index===min(4,c.members.length-c.reserve-1))e.special='medic'
@@ -95,7 +111,7 @@ export function taken(game,c,p){
   const e=v.encounters[o.id]
   // Leave unopened chests and bound prisoners in place.
   if(!e.cleared)e.looted=true
-  e.cleared=true;e.due=0;delete e.back
+  e.cleared=e.spawned=true;e.due=0;delete e.back
  }
  v.enemies=v.enemies.filter(e=>!district.some(o=>o.id===e.group))
  world.msg(f.name+' have fallen. The roads are open. Their colours belong to the lake.','victory')

@@ -63,10 +63,7 @@ export function initMarches(world){
   strike(e,q,n){
    if(e.contact||e.hp<=0||e.yield)return
    if(e.working){delete e.working;e.spent=true}
-   if(e.faction&&!q.ally&&q.id&&!e.provoked){
-    e.provoked=true
-    if(world.factionStanding(q,e.faction).ally)factionEvent(world,q,e.faction,'strike')
-   }
+   if(e.faction&&!q.ally&&q.id&&!e.group?.startsWith?.('raid:'))factionEvent(world,q,e.faction,'strike')
    e.hp-=n;e.flash=w.time+.18;if(!q.ally)wounded(e,q.id)
    // Some of them know when they have had enough.
    if(e.boss&&e.hp<=0){e.hp=1;e.yield=true}

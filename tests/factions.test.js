@@ -185,3 +185,17 @@ test('both portals and the two underground rooms of the Second Shaft connect on 
  for(let i=469;i>=90;i--)to(i/10)
  assert.ok(!p.cave&&p.y>4)
 })
+
+test('two allies striking the same guard each lose their own pact and bring a reprisal forward',()=>{
+ const {world,w,p,d,step,h}=town(),visitor=world.add('b','Two'),s=w.factions.pines
+ const e={faction:'pines',id:872,hp:100}
+ d.raidAt=w.time+DAY
+ for(const q of [visitor,p]){
+  s.ties['p'+q.id]={ally:true,mood:30,step:0}
+  world.marches.strike(e,q,1)
+  assert.ok(!world.factionStanding(q,'pines').ally)
+  assert.equal(d.raidAt,w.time+(q===visitor?DAY:180))
+ }
+ step(45,()=>h.warning)
+ assert.equal(h.warning.id,'pines')
+})

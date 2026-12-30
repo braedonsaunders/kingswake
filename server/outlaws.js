@@ -386,7 +386,7 @@ export function occupy(game,c,players,ops){
   }
   return
  }
- const awake=near.filter(o=>distance(o,c)<100&&!shelter(w,o)&&!game.world.factionStanding?.(o,c.faction).ally)
+ const awake=near.filter(o=>distance(o,c)<100&&!shelter(w,o)&&o.cave!=='secondShaft'&&!game.world?.factionStanding?.(o,c.faction)?.ally)
  if(awake.length)watch(game,c,s,crew,awake,ops)
  else for(const e of crew)e.target=e.wind=e.walk=0
 }

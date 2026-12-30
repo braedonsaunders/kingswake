@@ -978,7 +978,7 @@ export function fight(game,e,c,players){
   const {reach,occupied,ranged}=action
   if(!clear||!ranged&&d>reach-.42&&(!occupied||d>3.5)||ranged&&d>reach){
     const rate=e.lastStand?4.9:e.danger&&d>4?4.25:e.command==='keep'&&e.move==='shot'?4.6:stats.speed
-    const mates=!ranged&&clear&&d>2.5&&d<12&&!e.lastStand?w.enemies.filter(o=>o.hp>0&&o.target===p.id&&!o.fled&&!o.surrendered&&!o.beast&&!o.gun&&o.kind!=='archer').sort((a,b)=>(b.kind==='vanguard')-(a.kind==='vanguard')||a.id-b.id):[]
+    const mates=!ranged&&clear&&d>2.5&&d<12&&!e.lastStand?w.enemies.filter(o=>o.hp>0&&o.target===p.id&&!o.fled&&!o.surrendered&&!o.beast&&!o.gun&&o.kind!=='archer').sort((a,b)=>e.faction&&((b.kind==='vanguard')-(a.kind==='vanguard'))||a.id-b.id):[]
     const slot=mates.indexOf(e)
     if(slot>0){
       const side=slot%2?1:-1,a=bearing(e,p)+side*(.85+.25*(slot>>1))
@@ -1062,7 +1062,7 @@ export function tickCombat(game){
     }
     if(!e.wild||e.post)continue
     const c=byRoad.get(e.group)||(e.jobSpawn&&{id:e.group,x:e.jobSpawn.cx,z:e.jobSpawn.cz,radius:e.jobSpawn.r||36,facing:0})
-    if(c&&(fighters[e.kind]||e.beast)&&players.some(p=>distance(p,c)<70))fight(game,e,c,c.faction?players.filter(p=>!game.world.factionStanding?.(p,c.faction).ally):players)
+    if(c&&(fighters[e.kind]||e.beast)&&players.some(p=>distance(p,c)<70))fight(game,e,c,c.faction?players.filter(p=>!game.world?.factionStanding?.(p,c.faction)?.ally):players)
   }
   remember(game)
 }
