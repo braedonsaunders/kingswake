@@ -1,0 +1,83 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import * as T from 'three/webgpu'
+import * as gl from '../src/light.js'
+import * as gpu from '../src/webgpu/light.js'
+
+test('The clock, six rooms, lamps, movers and grain agree byte for byte',()=>{
+ const u={}
+ for(const [k,value] of Object.entries({day:.8,rain:.92,submerged:0,gold:.31,
+  lightDir:new T.Vector3(1,2,3).normalize(),radiance:new T.Color(.67,.47,.36),
+  zenith:new T.Color(.2,.3,.4),horizon:new T.Color(.8,.7,.6),air:new T.Color(.33,.25,.24)}))u[k]={value}
+ const indoor=Array.from({length:7},(_,i)=>({x:i,z:i+1,a:i*.5,w:4,d:3,y0:1,y1:7,gable:i,pane:i*.1}))
+ const options={indoor,sun:.7,sky:.6,tint:[.5,.8,.7]}
+ for(const l of [gl,gpu]){
+  l.setLamps(50,12,.77,4)
+  l.setDeck(-19,31,.82,.25)
+  for(let i=0;i<4;i++)l.setMover(i,1,2,3,i,i%2?{x:1,z:0,slope:-.1,length:12}:null)
+ }
+ assert.equal(gpu.kw.value,gpu.lightData)
+ assert.equal(gpu.kw.bufferCount,41)
+ assert.equal(gpu.deckMap.data,gpu.lampMap.image.data)
+ assert.equal(gpu.lampMap.image.height,gl.lampMap.image.height)
+ assert.deepEqual(gpu.grainMap.image.data,gl.lightUniforms().kwGrain.value.image.data)
+ for(const [dt,rain,under] of [[1,.9,0],[12,.9,0],[2,.1,0],[1,.1,1]]){
+  u.rain.value=rain;u.submerged.value=under
+  assert.deepEqual(gpu.daylight(u,dt,1030,options),gl.daylight(u,dt,1030,options))
+  assert.deepEqual(gpu.lightData,gl.lightData)
+  assert.equal(gpu.lightData[23],6)
+ }
+})
+
+test('Plain material conversion retains the hooks and flags',()=>{
+ const renderer=new T.WebGPURenderer({canvas:{width:32,height:32}})
+ gpu.dressMaterials(renderer)
+ const light=gpu.sharedLight(renderer)
+ const scene=new T.Scene()
+ for(const name of ['Standard','Physical','Phong','Lambert','Basic']){
+  const m=new T['Mesh'+name+'Material']()
+  m.kw={key:'test',place:({position})=>position}
+  m.defines={...m.defines,KW_NO_VIEW:1}
+  const node=renderer.library.fromMaterial(m)
+  assert.equal(node.kw,m.kw)
+  assert.equal(node.defines.KW_NO_VIEW,1)
+  assert.ok(node instanceof T['Mesh'+name+'NodeMaterial'])
+  scene.add(new T.Mesh(new T.BoxGeometry(),m))
+ }
+ light.prepare(scene)
+ for(const {material} of scene.children)assert.match(material.kwProgram,/KW_NO_VIEW/)
+ light.dispose()
+})
+
+test('A deferred far pass keeps its last projection until the new depth is drawn',()=>{
+ const renderer=new T.WebGPURenderer({canvas:{width:32,height:32}})
+ const draws=[],scene=new T.Scene(),eye=new T.PerspectiveCamera()
+ const shadow=gpu.sharedLight(renderer).shadows
+ renderer.render=()=>draws.push(renderer.getRenderTarget())
+ const {near,far}=shadow.maps
+ for(const map of [near,far]){
+  assert.equal(map.width,2048);assert.equal(map.height,2048)
+  assert.equal(map.depthTexture.compareFunction,T.LessEqualCompare)
+ }
+ const p=new T.Vector3(0,2,0),sun=new T.Vector3(.1,.8,.5).normalize()
+ shadow.follow(p,sun)
+ shadow.draw(scene,eye)
+ assert.deepEqual(draws.splice(0),[near,far])
+ const prev=shadow.wide.shadow.matrix.clone(),origin=shadow.key.target.position.clone()
+ const side=new T.Vector3().crossVectors(new T.Vector3(0,1,0),sun).normalize()
+ shadow.follow(p.addScaledVector(side,.001),sun)
+ assert.ok(origin.distanceTo(shadow.key.target.position)<1e-8)
+ shadow.draw(scene,eye,false)
+ assert.equal(draws.length,0)
+ p.x+=31
+ shadow.follow(p,sun);shadow.draw(scene,eye)
+ assert.deepEqual(draws.splice(0),[near])
+ const drawn=()=>new T.Matrix4().fromArray(gpu.lightData,32).multiply(shadow.matrix.value)
+ const check=m=>drawn().elements.forEach((v,i)=>assert.ok(Math.abs(v-m.elements[i])<1e-6))
+ check(prev)
+ shadow.draw(scene,eye)
+ assert.deepEqual(draws.splice(0),[far])
+ check(shadow.wide.shadow.matrix)
+ assert.equal(renderer.getRenderTarget(),null)
+ shadow.dispose()
+})
