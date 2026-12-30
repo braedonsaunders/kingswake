@@ -212,6 +212,9 @@ export function waysOut(hull){
  const list=[]
  for(let i=0;i<=round(h.L*.34/.2);i++)for(const f of i?[-1,1]:[1]){
   const z=i?f*i*.2:gang;if(box&&abs(z-hub)<box)continue
+  // Town piers lie to port. A clear starboard rail can have a stair
+  // opposite it that carries a sailor up and away from the return step.
+  if(!deck.some(q=>hypot(q.x+edge(z),q.z-z)<.62))continue
   let cost=z===gang?-30:abs(z-gang)*2
   for(let g=0;g<h.guns;g++)if(abs(gunAt(h,g)-z)<1.01)cost+=7
   // A clear step in from the rail, a pace to either side and another towards the middle.
