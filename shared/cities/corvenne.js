@@ -3,8 +3,8 @@ import {from,room,block} from '../plan.js'
 // A second landing outside the capital. The original harbour keeps its
 // moorings and port id. Local +z runs out over the shoal toward deep water.
 const {atan2,hypot,cos,sin,PI}=Math
-const origin={x:32940,z:-8611,a:atan2(-200,450)}
-const head=hypot(200,450),foot=-29,knee=37,deck=1.48
+const origin={x:32940,z:-8611,a:atan2(-280,311)}
+const head=hypot(280,311),foot=-29,knee=37,deck=1.48
 const local={x:0,z:0,a:origin.a}
 export function governmentDock(footprint){
  const {a}=origin,plots=[],quays=[],marks=[]
@@ -45,10 +45,14 @@ export function governmentDock(footprint){
  for(const q of quays)if(q!==end)for(const side of [-1,1]){
   q.plot.solids.push(block(local,side*4.89,0,.15,q.d,10))
  }
+ const car=quays[1]
+ car.plot.solids.push(block(local,0,42-car.v,2.62,4.4,4))
+ end.plot.solids.push(block(local,0,-3,2.62,4.4,4),block(local,-23.7,-.65,12.32,2.54,2.7))
+ for(const side of [-1,1])end.plot.solids.push(block(local,side*5.51,0,.26,.26,9))
  const steps=section(27,head+10,3.5,4)
  steps.plot.floors.length=0
  for(let i=0;i<10;i++)steps.plot.floors.push({...from(local,0,(i-4.5)*.4),a,w:3.5,d:.402,y:deck-.174*(i+1)})
- const pin=from(origin,0,220)
+ const pin=from(origin,0,182)
  const at=(x,z,y)=>from({x:origin.x-pin.x,z:origin.z-pin.z,a},x,z,y)
  const pierOpen=()=>!end.plot.gone,houseOpen=()=>!house.plot.gone
  const shore=at(2,42,deck),outer=at(2,head-3,deck)
@@ -71,8 +75,8 @@ export function governmentDock(footprint){
    {say:'Buy a loaf for the crossing',cost:{gold:2},give:{food:1}}]},
   short:{text:'One short. Take the tally back to the scales. The baggage car stops beside the rails.'}
  }}})
- const site={id:'government',name:'Government Dock',...pin,y:0,yaw:0,r:293,far:'A grain elevator above the shoal',city:true,pinOnly:true,marks,kind:'Dock',way:true,small:true,line:'The Tall House pays for a careful count. Start at the scales.'}
- return {id:site.id,name:site.name,...pin,r:310,origin,head,house,desk,ramp,end,steps,site,plots,quays,marks,lots:[house],squares:[],gardens:[],walks:[],terrace:[]}
+ const site={id:'government',name:'Government Dock',...pin,y:0,yaw:0,r:257,far:'A grain elevator above the shoal',city:true,pinOnly:true,marks,kind:'Dock',way:true,small:true,line:'The Tall House pays for a careful count. Start at the scales.'}
+ return {id:site.id,name:site.name,...pin,r:270,revision:2,origin,head,house,desk,ramp,end,steps,site,plots,quays,marks,lots:[house],squares:[],gardens:[],walks:[],terrace:[]}
 }
 
 export function seatDock(s,ground){
@@ -84,4 +88,20 @@ export function seatDock(s,ground){
  const slope=(deck-y)/ramp.d
  Object.assign(ramp.floor,{y,to:deck})
  Object.assign(ramp.plot.shape[0],{slope,y:y+slope*22-.17})
+}
+
+// The two fishing yawls make smaller turns at the same hours. The punt
+// and skiff keep the same circuit in another patch of the shoal. Leave
+// the distance table alone so stops and the day of each trip stay put.
+const fishing={
+ 1:[32661,-8384,32580,-8466,30,.55],
+ 4:[32703,-8352,32622,-8442,0,1],
+ 5:[32920,-8472,32970,-8232,80,1],
+ 6:[32503,-8568,32364,-8652,140,.55]
+}
+export function clearPier(loop,index){
+ if(!fishing[index])return
+ const [x,z,u,v,angle,k]=fishing[index],a=angle*PI/180,c=k*cos(a),n=k*sin(a)
+ loop.p=loop.p.map(([X,Z])=>[u+(X-x)*c-(Z-z)*n,v+(X-x)*n+(Z-z)*c])
+ loop.scale=k
 }

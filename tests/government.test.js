@@ -8,6 +8,7 @@ import {reserveAt} from '../shared/reserves.js'
 import {barriers,touching} from '../shared/fending.js'
 import {hulls} from '../shared/navy.js'
 import {loadAtlas} from '../server/atlas.js'
+import {walkable} from '../shared/lakeside.js'
 import {World} from '../server/world.js'
 import {settleCities} from '../server/cities.js'
 
@@ -23,6 +24,11 @@ test('the government pier leads from the elevator across the shoal to a clear be
   assert.ok(!siteBlocked(x,y,z))
   assert.ok(chart.height(x,z)<y+.01,'deck at '+i)
   last=y
+ }
+ const w=new World(),p=at(-2.1,-39,s.house.y)
+ for(let i=-39;i<s.head+7;i+=.28){
+  const {x,z}=at(-2.1,i)
+  assert.ok(walkable(w.atlas,p,x,z,w.w.province)&&!p.swim,'walk at '+i)
  }
  for(const q of s.quays)assert.ok(barriers({source:chart},q.wall,1).includes(q.wall))
  const h=hulls.schooner
