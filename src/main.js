@@ -62,7 +62,7 @@ import {icon} from './icons.js'
 import {Sound} from './audio.js'
 import {warmStone} from './wildStone.js'
 import {viewport} from './viewport.js'
-import {NoWebGPU,unavailable} from './webgpu/game.js'
+import {NoWebGPU,obstacle,unavailable} from './webgpu/game.js'
 import {gunPlay} from './gunPlay.js'
 import {makeWounds} from './wounds.js'
 import {makeFoundered} from './foundered.js'
@@ -1483,7 +1483,21 @@ let lastFold=0
 const fold=()=>{for(const e of document.querySelectorAll('.panel,.lb-list,.nv-overlay>div,.nv-yard aside section,.lr-split article'))e.classList.toggle('more',e.scrollHeight-e.clientHeight-e.scrollTop>10)}
 const still={fwd:0,right:0,run:0,jump:0,dive:0}
 let last=performance.now(),foes=0,mixTime=0,lastWorld=0
+// Rejoining the same account restores the server's current position, even
+// aboard a moving ship. Reload once to replace every device-owned resource.
+function graphicsLost(){
+ if(g.graphicsLost)return
+ g.graphicsLost=true
+ if(g.settled&&g.walker)pose()
+ if(ws){ws.onclose=null;ws.onmessage=null;ws.close()}
+ if(sessionStorage.kwGraphicsRetry)return unavailable('The graphics device was lost again. Automatic recovery stopped.')
+ sessionStorage.kwGraphicsRetry=1
+ sessionStorage.kwBack=1
+ unavailable('Restarting graphics and reconnecting to your game.',true)
+ setTimeout(()=>location.reload(),1600)
+}
 function frame(ms){
+ if(g.graphicsLost)return
  // The next one is asked for first, so that nothing which goes wrong in this one
  // can be the last thing that ever happens.
  requestAnimationFrame(frame)
@@ -1540,7 +1554,8 @@ window.render_game_to_text=()=>{
 async function start(){
  if(g.mode==='loading')return
  mode('loading');serverError='';sound.unlock()
- if(!navigator.gpu)return unavailable($('loading'))
+ const why=obstacle()
+ if(why)return unavailable(why)
  const socket=ws=new WebSocket(lakeAt)
  let newcomer=false
  socket.onopen=()=>send('join',{v:5})
@@ -1586,11 +1601,13 @@ async function start(){
    g.hearths=m.hearths||{}
    g.company.recall(m.said)
    await warmStone()
-   try{view=await viewport(g)}catch(e){
+   try{view=await viewport(g,graphicsLost)}catch(e){
+    if(g.graphicsLost)return
     if(!(e instanceof NoWebGPU))throw e
     socket.onclose=null;socket.close()
-    return unavailable($('loading'))
+    return unavailable(e.message)
    }
+   if(g.graphicsLost)return
    view.drawn=settings.quality
    told()
    for(const update of pending)await onmessage(update)

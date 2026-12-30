@@ -53,6 +53,16 @@ export async function voyage(name,setup,{width=1440,height=860,quality='balanced
  let line=''
  while(!/listening on \d+/.test(line))line+=String((await once(server.stdout,'data',{signal:AbortSignal.timeout(20000)}))[0])
  const browser=await chromium.launch({channel:'chrome',headless:!headed,args:nativeFrames?[]:['--ignore-gpu-blocklist',...steady]})
+ // A device that cannot start may never lift the loading screen.
+ // Close this browser and its private server even in that case.
+ async function close(){
+  try{await browser.close()}finally{
+   server.kill()
+   await Promise.race([once(server,'close'),wait(3000)])
+   rmSync(data,{recursive:true,force:true})
+  }
+ }
+ try{
  const errors=[]
  const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:dpr})
  page.setDefaultTimeout(60000)
@@ -139,7 +149,7 @@ export async function voyage(name,setup,{width=1440,height=860,quality='balanced
   },
   // The same in a landmark's own measure.
   async stroll(id,points,o){let q;for(const [x,z] of points){const p=toWorld(siteById.get(id),x,z);q=await v.walk(p.x,p.z,o)}return q},
-  async close(){await browser.close();server.kill();await Promise.race([once(server,'close'),wait(3000)]);rmSync(data,{recursive:true,force:true})}
+  close
  }
  try{
   // A save from a lake that has been played may open with what happened meanwhile.
@@ -149,6 +159,7 @@ export async function voyage(name,setup,{width=1440,height=860,quality='balanced
   }
   if(!await frame.evaluate(()=>!!document.pointerLockElement))await page.mouse.click(width/2,height/2)
   await wait(500)
- }catch(e){await v.snap('failed');await v.close();throw e}
+ }catch(e){await v.snap('failed');throw e}
  return v
+ }catch(e){await close();throw e}
 }

@@ -1,6 +1,6 @@
 import {If,Loop,abs as absNode,cos as cosNode,distance,dot,fract,length,max as maxNode,mix,mul,property,select,sin as sinNode,step,sub,vec2,vec3} from 'three/tsl'
-import {Fn,attribute,uniform,uniformArray,uv,varyingProperty,positionView,texture,screenCoordinate,faceDirection,smoothstep as ramp} from 'three/tsl'
-import {gust,moving,parted,stipple,whim,gone,live} from './webgpu/land.js'
+import {Fn,float,cameraPosition,vec4,attribute,uniform,uniformArray,uv,varyingProperty,positionView,texture,screenCoordinate,faceDirection,smoothstep as ramp} from 'three/tsl'
+import {frames,gust,moving,parted,stipple,whim,gone,live} from './webgpu/land.js'
 import {snowOn,meadow,weathering} from './seasonView.js'
 import * as T from 'three'
 import {field,reserved,seedAt} from '../shared/grove.js'
@@ -8,7 +8,10 @@ import {streetRandom} from '../shared/streets.js'
 import {square} from '../shared/lakeside.js'
 import {plate,leafy,grassDye} from './foliage.js'
 import {weathered} from './wildRocks.js'
+import {paint,stroke,tau} from './wildPlants.js'
 import {lowGrowth,litter,mapleLitter} from './woodlandLitter.js'
+import {swell,windWaves} from './webgpu/lakeWaves.js'
+import {inputs} from './webgpu/water.js'
 import {wrack,driftAngle} from './woodlandWrack.js'
 import {undergrowth,plant} from './undergrowth.js'
 import {lotAt} from '../shared/farmland.js'
@@ -404,40 +407,87 @@ export function understory(chart,quality,clock,copse,patches){
 // strata continue across the waterline into the banks and offshore skerries.
 // Water lilies: five or six round leaves with a notch, floating flat, and on
 // some of them a white flower.
-function lilies(){
- const g=new T.BufferGeometry(),position=[],color=[],index=[]
- const rnd=streetRandom(90210)
+function veins(){
+ const rnd=streetRandom(915)
+ return paint(128,128,c=>{
+  c.fillStyle='#fff';c.fillRect(0,0,128,128)
+  for(let i=0;i<13;i++){
+   const a=i*tau/13,x=cos(a),z=sin(a)
+   stroke(c,'#54644958',1.25,64,64,64+x*55,64+z*55)
+   for(let k=0;k<7;k++){
+    const r=6+k*6+rnd()*3,d=(k%2?1:-1)*r*.23
+    stroke(c,'#39492a38',.85,64+x*r,64+z*r,64+x*(r+10)-z*d,64+z*(r+10)+x*d)
+   }
+  }
+  c.fillStyle='#5c553737'
+  for(let i=0;i<170;i++)c.fillRect(rnd()*128,rnd()*128,1+rnd()*2,1.5)
+ })
+}
+function lilies(bloom){
+ const g=new T.BufferGeometry(),position=[],color=[],coords=[],index=[]
+ const rnd=streetRandom(bloom?90210:451)
  for(let k=0;k<6;k++){
-  const a=k*2.399+rnd(),r=k?.2+.13*k:.02,x=cos(a)*r,z=sin(a)*r,s=.13+.09*rnd(),turn=rnd()*6.28,at=position.length/3,red=rnd()<.24
-  const c=red?[.2,.085,.05]:[.075+.05*rnd(),.17+.05*rnd(),.045]
-  position.push(x,.012+.004*k,z);color.push(c[0]*1.35,c[1]*1.25,c[2]*1.1)
-  for(let j=0;j<=11;j++){
-   const b=turn+.2+j/11*5.88
-   position.push(x+cos(b)*s,.012+.004*k+(j%4===1?.012:.002),z+sin(b)*s)
-   color.push(c[0],c[1],c[2])
+  const a=k*2.399+rnd(),r=k?.2+.13*k:.02,x=cos(a)*r,z=sin(a)*r,s=.106+.08*rnd(),turn=rnd()*6.28,at=position.length/3,red=rnd()<.18
+  const c=red?[.124,.078,.049]:[.061+.04*rnd(),.131+.039*rnd(),.057]
+  position.push(x,.009+.001*k,z);coords.push(.5,.5);color.push(c[0]*.73,c[1]*.72,c[2]*.76)
+  for(let j=0;j<=17;j++){
+   const b=turn+.12+j/17*6.04,u=cos(b),v=sin(b),light=1+.17*cos(3*b)+.07*sin(8*b)
+   const width=s*(1-.07*cos(b-turn)+.027*sin(b*5))
+   position.push(x+u*width,.016+.001*k+.006*sin(3*b),z+v*width)
+   coords.push(.5+u*.47,.5+v*.47)
+   color.push(c[0]*light,c[1]*light,c[2]*light)
    if(j)index.push(at,at+j+1,at+j)
   }
  }
- for(let ring=0;ring<2;ring++)for(let k=0;k<8;k++){
+ if(bloom)for(let ring=0;ring<2;ring++)for(let k=0;k<8;k++){
   const a=(k+ring*.5)*.7854,at=position.length/3,l=.075-.02*ring,h=.05+.035*ring
   for(const [d,w,y] of [[.008,0,.03],[l*.6,.021,.03+h*.55],[l*.6,-.021,.03+h*.55],[l,0,.03+h]]){
-   position.push(.03+cos(a)*d-sin(a)*w,y,-.02+sin(a)*d+cos(a)*w);color.push(.86,.84-.03*ring,.78-.12*ring)
+   coords.push(.025,.025)
+   position.push(.03+cos(a)*d-sin(a)*w,y,-.02+sin(a)*d+cos(a)*w);color.push(.86,.84-.06*ring,d<.01?.08:.78-.12*ring)
   }
   index.push(at,at+1,at+2,at+1,at+3,at+2)
  }
  g.setAttribute('position',new T.Float32BufferAttribute(position,3))
  g.setAttribute('color',new T.Float32BufferAttribute(color,3))
+ g.setAttribute('uv',new T.Float32BufferAttribute(coords,2))
  g.setIndex(index);g.computeVertexNormals()
  return g
 }
-export function chips(stage,chart,quality,stone,clock){
+
+// Only the big lake has swell. Read the same moving wave field as
+// the water under each pad, including the previous pose for motion.
+function padSurface(water,clock,quality){
+ const mat=new T.MeshLambertMaterial({map:veins(),vertexColors:true,side:T.DoubleSide})
+ const long=swell(water),short=windWaves(water),pair=frames(clock.time)
+ const {train,coast,detailWindow,calm}=inputs(water,'train coast detailWindow calm')
+ mat.kw={key:'water lilies',place:({matrix,position})=>Fn(()=>{
+  const at=matrix.mul(vec4(position,1)),p=at.xz.sub(cameraPosition.xz),r=p.length()
+  const uv=p.mul(detailWindow.z).add(detailWindow.xy)
+  const shore=coast.sample(uv).level(0).g.mul(255).sub(84).mul(detailWindow.w)
+  const scale=matrix.element(1).y.max(.001)
+  const river=ramp(.48,.81,calm)
+  return moving(clock.time,time=>{
+   const y=float(0).toVar()
+   If(matrix.element(3).y.lessThan(.01),()=>{
+    const w=long(train,p,r,shore,pair.x.sub(time).clamp(0,.1),at.z)
+    if(quality!=='low')short.displace(p,r,w,river)
+    y.assign(w.h.mul(river.oneMinus()).div(scale))
+   })
+   return position.add(vec3(0,y,0))
+  })
+ })()}
+ return mat
+}
+
+export function chips(stage,chart,quality,stone,clock,water){
  const {group,begin,end}=stage.pool()
  const tuft=lowGrowth(group,clock,quality,chart)
  const ashore=wrack(group,chart)
  const gravel=group('Shale and shingle',weathered(711,false,1),stone,870)
  const litterMat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
  const fallen=group('Fallen leaves',litter(),litterMat,1300)
- const floating=chart.country||chart.source?.country?group('Water lilies',lilies(),new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),1400):null
+ const surface=chart.country||chart.source?.country?padSurface(water,clock,quality):null
+ const floating=surface&&[false,true].map(bloom=>group('Water lilies',lilies(bloom),surface,bloom?360:1040))
  const temp=new T.Object3D()
  const near=quality==='high'?15:quality==='low'?9:12,lawn=clock.grassRange.value.z
  let px=Infinity,pz=Infinity,rev=-1
@@ -446,7 +496,8 @@ export function chips(stage,chart,quality,stone,clock){
   px=x;pz=z;rev=floor.revision+revision+weathering.revision
   begin()
   for(const t of floor.cache.values()){
-   if(!t.stones||abs(t.x-x)>22+t.span*.5||abs(t.z-z)>22+t.span*.5)continue
+   const limit=t.pads?.length?27:22
+   if(!t.stones||abs(t.x-x)>limit+t.span*.5||abs(t.z-z)>limit+t.span*.5)continue
    for(let i=0;i<t.stones.length;i+=5){
     const X=t.stones[i],y=t.stones[i+1],Z=t.stones[i+2],a=t.stones[i+3],s=t.stones[i+4]
     const d=(X-x)**2+(Z-z)**2
@@ -462,12 +513,13 @@ export function chips(stage,chart,quality,stone,clock){
     temp.updateMatrix()
     gravel(temp.matrix,.82+.51*sin(a*3))
    }
-   if(floating)for(let i=0;i<(t.pads?.length??0);i+=5){
+   if(floating&&weathering.bare<.5&&weathering.snow<.1)for(let i=0;i<(t.pads?.length??0);i+=5){
     const X=t.pads[i],Z=t.pads[i+2],a=t.pads[i+3],d=(X-x)**2+(Z-z)**2
     if(d>27*27||excluded({x:X,z:Z}))continue
     temp.position.set(X,t.pads[i+1]+.004,Z);temp.rotation.set(0,a,0)
     temp.scale.setScalar(t.pads[i+4]*(1-smoothstep(d,20*20,27*27)));temp.updateMatrix()
-    floating(temp.matrix,1,1,1)
+    const light=.86+.18*cos(a*3)
+    floating[a>5?1:0](temp.matrix,light)
    }
    const near2=max(8,lawn)+t.span*.5
    if(abs(t.x-x)>near2||abs(t.z-z)>near2)continue

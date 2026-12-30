@@ -32,9 +32,9 @@ T.Skeleton.prototype.update=function(){
 }
 
 // The one canvas, and what is held in front of it.
-export async function viewport(game){
+export async function viewport(game,lost){
  const {options}=game
- const renderer=await gameRenderer()
+ const renderer=await gameRenderer(lost)
  graphics(renderer.gpu.chip)
  lend(renderer)
  // The picture resolves at up to two pixels per point. The world inside it
@@ -47,8 +47,9 @@ export async function viewport(game){
  // point, and the world is drawn with all of them or with the share they chose.
  const chosen=()=>({full:1,75:.75,50:.5})[options.resolution]||0
  const resize=()=>{
-  if(chosen()){renderer.setPixelRatio(devicePixelRatio);renderer.setSize(innerWidth,innerHeight);return}
-  renderer.setPixelRatio(Math.min(devicePixelRatio,Math.sqrt(pixels/Math.max(1,innerWidth*innerHeight)),options.quality==='low'?1:2*zoom()))
+  const limit=renderer.gpu.device.limits.maxTextureDimension2D/Math.max(1,innerWidth,innerHeight)
+  const auto=Math.min(Math.sqrt(pixels/Math.max(1,innerWidth*innerHeight)),options.quality==='low'?1:2*zoom())
+  renderer.setPixelRatio(Math.min(limit,devicePixelRatio,chosen()?Infinity:auto))
   renderer.setSize(innerWidth,innerHeight)
  }
  addEventListener('resize',resize)
