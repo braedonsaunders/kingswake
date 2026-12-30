@@ -11,7 +11,8 @@ import {stand as lift} from './siteBalloons.js'
 import {isNight} from './talk.js'
 import {siteById,sitesNear,toWorld} from './sites.js'
 import {settlePeople} from './settle/kit.js'
-import {siteFolkAt,hasRound} from './siteRounds.js'
+import {gone,back} from './flight.js'
+import {siteFolkAt,hasRound,ringAt} from './siteRounds.js'
 const {sin,cos,PI,floor}=Math,tau=2*PI
 const hash=(a,b=0)=>{const v=sin(a*127.1+b*311.7)*43758.5453;return v-floor(v)}
 const balloonPilots={
@@ -90,15 +91,17 @@ export function travellers(world,q,villages=true){
   const G=(x,z)=>{const w=toWorld(site,x,z);return world.atlas.height(w.x,w.z)-site.y}
   if(site.settle)continue
   for(const t of sitePeople(site.id,G,{time})){
+   if(t.ghost)continue
+   if(t.id==='pilot'&&balloonPilots[site.id]){
+    const age=time-world.flown?.get(site.id)
+    if(age>0&&age<gone+back)continue
+   }
    if(t.when&&!t.when(null,+isNight(time)))continue
    const rounds=!t.fixed&&hasRound(site,t.id)
-   const at=rounds?siteFolkAt(site,t,world.w,G):null
-   const a=t.ring&&t.ring[2]+time*.5
-   const x=at?at.x:t.ring?t.ring[0]+2.7*sin(a):t.x
-   const z=at?at.z:t.ring?t.ring[1]+2.7*cos(a):t.z
-   const y=at?at.y:(t.y||0),ang=at?at.a:(t.a||0)
+   const at=rounds?siteFolkAt(site,t,world.w,G):t.ring?ringAt(t,time,G):t
+   const {x,z,y=0,a:ang=0}=at
    const saved=t.saved??!/^(?:c\d+|f\d+|soak|step|sit|afloat|eater|guest|drinker|sleeper|dancer)/.test(t.id)
-   out.push({...toWorld(site,x,z),y:site.y+y,angle:ang+PI+(site.yaw||0),as:t.as,name:t.name,size:t.size,walk:t.walk||rounds,key:site.id+'.'+t.id,saved})
+   out.push({...toWorld(site,x,z),y:site.y+y,angle:ang+PI+(site.yaw||0),as:t.as,name:t.name,size:t.size,kid:t.kid,role:t.role,walk:t.walk||rounds,key:site.id+'.'+t.id,saved})
   }
  }
  return out

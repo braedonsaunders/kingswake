@@ -929,6 +929,11 @@ function baseAt(site,plan,time,G){
  return {x:p.x,z:p.z,y:resolveY(site,p.x,p.z,p.y,G,0),a:p.a,speed,moving:speed>.08,pose:undefined,sits:0,turns:false,spot:-1}
 }
 
+export function ringAt(person,time,G){
+ const [cx,cz,start]=person.ring,a=start+time*.5,x=cx+2.7*sin(a),z=cz+2.7*cos(a)
+ return {x,z,y:G(x,z),a:a+PI/2}
+}
+
 export function siteFolkAt(site,person,w,G){
  const plan=siteRound(site,person.id)
  if(!plan){
