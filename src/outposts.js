@@ -173,7 +173,7 @@ export function makeOutposts(scene,chart){
   shoals.visible=cursor.visible&&isPier(g.survey.kind);doomed.visible=cursor.visible
   if(!shoals.visible&&found.size)found.clear()
   if(cursor.visible){survey(g.survey,camera,q,g);g.survey.room?g.survey.remove=g.rooms.look():removeTarget(g,camera,entries)}
-  measure({clean:g.clean,mode:q?g.mode:'none',p:q?{...q,tool:g.p.tool}:g.p,stroke:g.stroke,width:g.width,swim:q?.swim,gradeAt:g.gradeAt,digAt:g.digAt,digBlocked:g.digBlocked})
+  measure({clean:g.clean,land:g.w.province,mode:q?g.mode:'none',p:q?{...q,tool:g.p.tool}:g.p,stroke:g.stroke,width:g.width,swim:q?.swim,gradeAt:g.gradeAt,digAt:g.digAt,digBlocked:g.digBlocked})
  }
  function update(g,camera,enclosed=false){
   const seen=new Set()

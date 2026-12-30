@@ -10,3 +10,16 @@ test('hunger is slow, never kills, and keeps a wound from closing all the way',(
  const {p,run}=ashore();run(60);assert.ok(p.food<99&&p.food>96,'after a minute '+p.food)
  p.food=.2;p.hp=30;run(400);assert.equal(p.food,0);assert.ok(p.hp>50&&p.hp<=60)
 })
+test('a hungry traveller hears about the nearest ration they may take',async()=>{
+ const {tickBody}=await import('../server/body.js')
+ for(const [owner,goods,word] of [[true,{},/town fire/],[false,{},/inn/],[true,{food:1},/pack/],[true,{spitfish:1},/roast fish/i]]){
+  const {world,p}=ashore(),said=[]
+  world.msg=text=>said.push(text)
+  const {x,z}=p.travel
+  world.w.province.holds=[{id:77,owner:owner?p.id:-1,x,z,stock:{food:2}}]
+  p.goods=goods;p.food=25;world.w.time=100
+  tickBody(world);tickBody(world)
+  const warnings=said.filter(t=>t.includes('You are hungry'))
+  assert.equal(warnings.length,1);assert.match(warnings[0],word)
+ }
+})

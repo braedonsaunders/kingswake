@@ -2641,6 +2641,309 @@ const clusters=[
     after:'Channel’s open again and the railway mortar’s moving! Here’s your silver, clean of lime dust.'
    }
   ]
+ },
+ {
+  id:'wanigan-village',size:'cluster',kind:'Floating logging wanigan',on:'water',floating:true,
+  name:'Booth’s Floating Wanigan',x:15200,z:-8400,y:.45,yaw:.35,r:40,view:1500,
+  text:'Three chained, patched white-pine cribs riding the Beaucage swell after the alligator tug threw a crankpin. Woodsmoke leans off the tall stovepipe, laundry snaps between the shanties, a cookhouse hog grunts by the vegetable tubs, and a waterlogged pine deadhead nudges the boom-gate slip.',
+  decks:[
+   {x:0,z:-1.0,w:17.6,d:14.8,y:0},
+   {x:0,z:8.6,w:10.6,d:4.8,y:0},
+   {x:-11.4,z:1.4,w:5.4,d:8.8,y:0}
+  ],
+  beacons:[
+   {x:.2,z:4.4,y:12.8,colour:0xffbe55,size:28,night:true,flame:true},
+   {x:-4.6,z:10.4,y:2.5,colour:0xffa64d,size:4.2,night:true,flame:true},
+   {x:4.6,z:10.4,y:2.5,colour:0xffa64d,size:4.2,night:true,flame:true}
+  ],
+  buildings:[
+   {id:'cookhouse',type:'cookhouse',x:-3.8,z:-4.2,a:0,y:0,w:6.4,d:5.2,name:'The Beaucage Cookhouse',paint:0x7d3f2d,seed:41,open:true},
+   {id:'bunkhouse',type:'cabin',x:4.0,z:-3.9,a:-.08,y:0,w:6.6,d:5.0,name:'River-Drivers’ Shanty',paint:0x8a7254,seed:42,open:true}
+  ],
+  beasts:[
+   {id:'wanigan-pig',kind:'pig',x:-6.6,z:2.4,r:1.1}
+  ],
+  props:[
+   {id:'wanigan-raft',type:'raft',custom:'wanigan-raft',x:0,z:0,a:0,fixed:true},
+   {id:'triangle-post',type:'lantern',x:-1.0,z:1.9,a:0,fixed:true},
+   {id:'pier-lantern-w',type:'lantern',x:-4.6,z:10.4,a:0,fixed:true},
+   {id:'pier-lantern-e',type:'lantern',x:4.6,z:10.4,a:0,fixed:true},
+   {id:'woodpile',type:'woodpile',x:-7.6,z:-3.4,a:1.57,fixed:true},
+   {id:'washing',type:'washing',x:.1,z:-5.6,a:0,fixed:true},
+   {id:'nets',type:'nets',x:7.6,z:-.2,a:1.57,fixed:true},
+   {id:'barrels',type:'barrels',x:-6.8,z:-.6,a:.3,fixed:true},
+   {id:'crates',type:'crates',x:7.2,z:2.8,a:-.25,fixed:true},
+   {id:'deck-bench',type:'bench',x:1.8,z:2.8,a:-.35,fixed:true},
+   {id:'chop-stump',type:'stump',x:-7.2,z:-5.8,a:0,fixed:true}
+  ],
+  paths:[
+   [-3.8,.1,4.0,.0,1.3],
+   [0,-.2,0,9.8,1.5],
+   [-3.8,1.6,-10.2,1.6,1.2],
+   [0,7.8,3.6,7.8,1.2]
+  ],
+  doings:[
+   {
+    id:'windlass',do:'turn',x:3.6,z:8.2,reach:3.0,label:'Heave the boom-gate windlass',fixed:true,
+    pair:{
+     kind:'work',stateKey:'windlass',wait:10,reach:9,leave:6.5,
+     resident:'callie',residentName:'Callie MacLeod',
+     verb:'Heave the windlass with',solo:'Heave with Callie MacLeod',secs:18,sound:'creak',
+     tale:'wanigan-deadhead-heaved',good:'peasoup',
+     bonusLine:'Odilon slides two hot tins of pea soup through the cookhouse window.',
+     waitMsg:'You lean on the oak windlass spokes. Waiting up to {wait} s for a second hand, or press again to {solo}.',
+     hostMsg:'You and {partner} lean into the oak spokes together. The iron ratchet clacks and the waterlogged pine deadhead rolls clean onto the timber skid!',
+     guestMsg:'You catch the opposite spoke beside {partner}. Together you heave the heavy pine deadhead clear of the boom-gate rollers!',
+     soloMsg:'{resident} spits on her palms and takes the far spoke with you. The waterlogged deadhead groans halfway up the skid; she says two visitors’ shoulders would roll it clean onto deck.'
+    }
+   },
+   {
+    id:'ring-triangle',do:'ring',x:-1.0,z:1.9,reach:2.6,label:'Strike the iron dinner triangle',fixed:true,sound:'metal',
+    lines:[
+     'The forged iron triangle rings clear across three miles of open water. Inside the cookhouse a kettle lid rattles.',
+     'Three sharp notes walk downwind across the log boom. Odilon shouts from the stove that pea soup waits for nobody.',
+     'A herring gull lifts off the boom-stick to see whether salt pork is flying.'
+    ]
+   },
+   {
+    id:'pump-forge',do:'pump',x:-10.6,z:1.8,reach:2.6,label:'Work the deck forge bellows',fixed:true,sound:'fire',
+    lines:[
+     'The leather bellows wheeze and the heaped charcoal bed roars orange-white under the timber smithy shed.',
+     'Bright sparks skate across the tar-patched planks and hiss into the lake.',
+     'Toby lays a bent toggle-link into the glowing heart of the coals and gives you a quiet nod.'
+    ]
+   }
+  ],
+  people:[
+   {
+    id:'odilon',name:'Odilon Bélanger',sex:'m',age:56,craft:'camp cook',voiceAfter:'2027-01-28',
+    looks:'flour-dusted apron tied over wool trousers, iron ladle tucked in his belt',temper:'proud',
+    day:[[5,'cookhouse','stirs pea soup'],[11,'triangle-post','watches the water'],[12,'cookhouse','cooks dinner'],[18,'deck-bench','drinks tea'],[22,'cookhouse']],
+    home:'cookhouse',
+    trade:{sells:{peasoup:18,bannock:14,sprucebeer:22,oil:38},buys:{fish:22,wood:24,berries:44}},
+    lines:{
+     hello:[
+      'Tie your painter tight to the oak bitt, my friend. A bowl of hot pea soup tastes twice as good with thirty feet of Nipissing under your boots.',
+      'Our tug threw a crankpin off Beaucage two weeks back, so we dropped anchor and kept the stove lit. Come inside out of the wind.',
+      'If you ring my iron triangle outside dinner hour, you wash six tin plates. That is shanty law.'
+     ],
+     again:[
+      'Back off the open water already? The kettle never went cold. Step in and warm your thumbs.',
+      'Good, you rowed straight this time. Last visitor nearly took off my dish-shelf with his bow.'
+     ],
+     evening:['At dusk the whole Beaucage basin turns to pewter, and my stove-pipe smoke smells half a league downwind.'],
+     rain:['Rain on the tin roof, dry cedar in the firebox, salt pork in the pot. Let the lake complain.'],
+     winter:['Before the hard freeze the tug hauls our cribs into Callander Bay. Until then, the soup stays thick.'],
+     known:['Aha, the steady oarsman! I kept a corner of the bannock pan warm for you.'],
+     trouble:[
+      'Put that iron away on my deck! One hole in a boom-log and we all swim with the soup kettle.',
+      'No roughhouse near my stove, or I chase you back to your skiff with a wet mop.'
+     ],
+     about:[
+      'J.R. Booth’s pine booms have crossed this basin since the eighties, chained stick to stick with a cookhouse wanigan riding tail.',
+      'Callie bosses the boom chains and Toby welds the iron dogs on the west float. I keep both of them, and that spotted hog, well fed.'
+     ]
+    }
+   },
+   {
+    id:'callie',name:'Callie MacLeod',sex:'f',age:38,role:'boom boss',voiceAfter:'2027-01-28',
+    looks:'rolled flannel sleeves, brass tally rule on a lanyard, corked boots left by the shanty door',temper:'dry',
+    day:[[6,[2.8,7.8],'checks the boom chains'],[12,'cookhouse','eats dinner'],[14,[2.4,6.6],'tends the windlass'],[19,'bunkhouse','keeps tally'],[22,'bunkhouse']],
+    home:'bunkhouse',
+    lines:{
+     hello:[
+      'Mind the wet pine edge by the slip. We have a four-ton deadhead wedged against the boom rollers and only half a crew to heave it.',
+      'Welcome aboard the Beaucage Wanigan. No granite island under us here, just cedar cribbing, chain iron, and ten metres of clear water.',
+      'If you have a friend in a second skiff, bring them to the windlass. Two pairs of shoulders roll that deadhead clean onto deck.'
+     ],
+     again:[
+      'Boom ring is holding tight today, though the west swell keeps chewing the toggle pins.',
+      'Glad to see another bow out in the empty east water. Passing skiffs are our only newspaper.'
+     ],
+     evening:['We hoist the high mast lantern before dark so any packet a mile off sees our pine boom in good time.'],
+     rain:['Wet pine turns slick as tallow. Keep your boots on the patched centre planks.'],
+     winter:['Come November we double-chain every stick and wait for the alligator tug to tow us clear before skim ice sets.'],
+     known:['You know the feel of a windlass spoke now. Anytime you pass the Beaucage drift, there is a tie-up cleat with your name on it.'],
+     trouble:[
+      'Steady now. A peavey hook reaches farther than you think.',
+      'Keep your quarrel off my timber crib or I cut your painter loose.'
+     ],
+     about:[
+      'Every spring thousands of white-pine logs come down into Nipissing and ride inside booms like ours toward the mills.',
+      'Toby Marsh forged half these boom chains by hand on that west pontoon. Never once dropped his hammer in the lake, either.'
+     ]
+    }
+   },
+   {
+    id:'toby',name:'Toby Marsh',sex:'m',age:44,craft:'river smith',voiceAfter:'2027-01-28',
+    looks:'soot-dark leather apron, scarred knuckles, wool cap pulled low over his ears',temper:'quiet',
+    day:[[6,[-10.2,1.6],'hammers boom chains'],[12,'cookhouse','eats dinner'],[13,[-10.2,1.6],'forges iron dogs'],[18,'pier-lantern-w','trims the wicks'],[21,'bunkhouse']],
+    home:'bunkhouse',
+    trade:{sells:{bar:84,tools:74,wedge:46,charcoal:18},buys:{ore:34,wood:20}},
+    lines:{
+     hello:[
+      'Careful of the hot scale on the west float. I keep a double bed of brick and wet clay under the hearth so the raft does not catch.',
+      'Toggle-chains, rafting dogs, pike-pole ferrules. Out here if an iron link snaps, you weld it before the swell opens the boom.',
+      'Give the bellows a couple of pulls if you like. Charcoal takes the damp fast on open water.'
+     ],
+     again:[
+      'Anvil rings clearer over deep water than it ever did in a town shop. Hear it echo off the clouds.',
+      'Need a wedge dressed or a spare iron bar? Step onto the west pontoon.'
+     ],
+     evening:['I bank the coals with lake water at dusk and trim both landing lanterns before supper.'],
+     rain:['Timber windbreak and tin overhead keep the lake spray off my fire, and the wind carries the smoke straight east.'],
+     winter:['Cold iron bites back in late autumn. I heat the anvil face with a spare billet before I strike.'],
+     known:['You work a steady bellows. Fair iron at fair weight whenever your skiff touches here.'],
+     trouble:[
+      'Set that down before I quench it in the lake.',
+      'Wrong place to start a fight. Everything on this float is oak or hot iron.'
+     ],
+     about:[
+      'Folks on shore laugh at a blacksmith shop bolted to a raft, right until their rudder pintle shears five miles from land.',
+      'Odilon claims my coal smoke seasons his pea soup. I tell him it is the other way round.'
+     ]
+    }
+   }
+  ],
+  finds:[
+   {
+    id:'boom-tally',x:-3.6,z:-3.8,y:.75,
+    label:'Read the Booth boom tally book',
+    text:'A grease-thumbed ledger of white-pine booms towed across the Beaucage basin in the 1890s: stick counts, chain links lost to autumn chop, and in the back margin, Odilon’s recipe for sixty-man pea soup. Tucked behind the cover sit two dry cedar tally pegs and six crowns.',
+    give:{peg:2,gold:6}
+   }
+  ]
+ },
+ {
+  id:'survey-barge',size:'cluster',kind:'Channel survey & diving barge',on:'water',floating:true,
+  name:'Manitou Shoal Tender',x:19600,z:-2600,y:.45,yaw:-.42,r:40,view:1500,
+  text:'Department of Marine Tender No. 4, rolling gently on her anchor chains between the Goose Islands and the Manitous. A tall red-and-white bell-buoy sweeps a Fresnel light at dark, a high oak derrick hangs a salt-green copper diving bell over the rail, and half-awash on dark granite off the bow lies an old riveted boiler.',
+  decks:[
+   {x:0,z:0,w:10.8,d:19.6,y:0},
+   {x:6.6,z:1.8,w:2.8,d:9.6,y:0}
+  ],
+  beacons:[
+   {x:8.6,z:10.4,y:7.4,colour:0xffcf6a,size:17,night:true,sweep:.42,reach:1600},
+   {x:4.2,z:8.8,y:2.6,colour:0xffaa55,size:4.2,night:true,flame:true},
+   {x:-4.2,z:8.8,y:2.6,colour:0xffaa55,size:4.2,night:true,flame:true}
+  ],
+  buildings:[
+   {id:'chart-cabin',type:'cabin',x:0,z:-5.2,a:0,y:0,w:5.8,d:4.8,name:'Hydrographic Chart Cabin',paint:0x3f5b69,seed:51,open:true},
+   {id:'gear-shed',type:'netshed',x:-2.8,z:1.8,a:1.57,y:0,w:3.8,d:3.2,name:'Diving & Buoy Locker',paint:0x8c3b2b,seed:52,open:false}
+  ],
+  props:[
+   {id:'survey-barge',type:'raft',custom:'survey-barge',x:0,z:0,a:0,fixed:true},
+   {id:'buoy-post',type:'lantern',x:4.2,z:8.8,a:0,fixed:true},
+   {id:'bow-lantern',type:'lantern',x:-4.2,z:8.8,a:0,fixed:true},
+   {id:'barrels',type:'barrels',x:-4.1,z:-1.8,a:.2,fixed:true},
+   {id:'crates',type:'crates',x:3.8,z:-2.0,a:-.3,fixed:true},
+   {id:'woodpile',type:'woodpile',x:3.8,z:-5.8,a:0,fixed:true},
+   {id:'nets',type:'nets',x:-4.2,z:-6.4,a:1.57,fixed:true},
+   {id:'deck-bench',type:'bench',x:3.2,z:2.4,a:-1.57,fixed:true}
+  ],
+  paths:[
+   [0,-.8,0,7.8,1.3],
+   [0,1.8,6.2,1.8,1.2],
+   [0,7.4,-3.4,7.4,1.1],
+   [0,7.4,3.8,7.4,1.1]
+  ],
+  doings:[
+   {
+    id:'diving-bell',do:'dive',x:1.0,z:7.2,reach:3.0,label:'Ride the copper diving bell down (3 min)',fixed:true,
+    pair:{
+     kind:'dive',stateKey:'dive',wait:10,reach:9,leave:6.5,
+     resident:'arthur',residentName:'Captain Arthur Bell',
+     verb:'Work the brass air pump for',solo:'Dive while Captain Arthur Bell pumps',secs:180,sound:'plunge',
+     tale:'manitou-bottom-seen',good:'oil',
+     waitMsg:'Stepping toward the copper diving bell. Waiting up to {wait} s for a pump hand, or press again to {solo}.'
+    }
+   },
+   {
+    id:'ring-buoy',do:'ring',x:4.2,z:8.4,reach:2.8,label:'Pull the channel bell-buoy check line',fixed:true,sound:'bell-ship',
+    lines:[
+     'The red-and-white channel buoy nods in the swell and sends one deep bronze toll walking toward the Manitou Islands.',
+     'Four iron clappers kiss the bronze rim; the note hangs low and steady over the steamer channel.',
+     'Maren enters the carry in her pocket book: clean tone, true bearing, cage free of weed.'
+    ]
+   },
+   {
+    id:'cast-lead',do:'cast',x:-3.6,z:8.4,reach:2.8,label:'Cast the brass sounding lead',fixed:true,sound:'plunge',
+    lines:[
+     'The hemp line sings through your palm and checks sharp on stone: eight fathoms, bare grey granite, not a grain of sand on the tallow.',
+     'Seven and a half fathoms over the reef crown; the brass weight clinks once on iron plate before resting on dark granite.',
+     'Eight fathoms and a quarter by the red flannel mark. Cold clear water all the way down to the sunken paddle-tug.'
+    ]
+   }
+  ],
+  people:[
+   {
+    id:'arthur',name:'Arthur Bell',sex:'m',age:63,role:'salvage diver',voiceAfter:'2027-01-28',
+    looks:'heavy knit wool jersey, white side-whiskers, brass pocket barometer on a leather strap',temper:'measured',
+    day:[[6,[1.2,6.4],'checks the diving rig'],[11,'chart-cabin','reads the charts'],[14,[-2.6,7.0],'watches the clear water'],[18,'deck-bench','rests his knees'],[21,'chart-cabin']],
+    home:'chart-cabin',
+    lines:{
+     hello:[
+      'Step up on the starboard float and look at that battered green copper bell. She carries one person thirteen metres down to the granite floor for three full minutes.',
+      'Arthur Bell, retired hard-hat diver. Down below our keel rests the broken paddle-tug Wahnapitae, her oak wheel upright in the stone and giant lake sturgeon circling her ribs.',
+      'Bring a friend to crank the twin-flywheel air pump while you ride the bell, or I will work the brass handles for you myself.'
+     ],
+     again:[
+      'Water is clear as window glass down on the shelf today. Good lamp visibility through all four bell windows.',
+      'Good to see you back aboard. The bell-buoy kept good time all night.'
+     ],
+     evening:['Once the buoy Fresnel catches at dusk, every packet pilot a mile and a half off sees our amber sweep between Goose Island and the Manitous.'],
+     rain:['Rain flattens the small ripple on top, and thirteen metres down in the bell you never feel a drop.'],
+     winter:['We lift the bell-buoy off her moorings before the heavy ice moves, or spring breakup drags her halfway to the French River.'],
+     known:['You have steady nerves inside a copper bell and good eyes on deep granite. Always welcome on this deck.'],
+     trouble:[
+      'Easy with that iron near my air hose. A pinhole in canvas costs a diver his lungs.',
+      'Keep the peace aboard a marine tender, or take your boat back into the channel.'
+     ],
+     about:[
+      'On 7 November 1893 the steamer John B. Fraser burned over by the Goose Islands to the west of us. Folks still light her memorial lamp on the rocks there.',
+      'Down beneath our bow sits the old timber-tug Wahnapitae on a folded granite ledge, her copper ingots spilled beside the wheel and two-metre sturgeon drifting through her cabin.'
+     ]
+    }
+   },
+   {
+    id:'maren',name:'Maren Lindqvist',sex:'f',age:34,craft:'marine clerk',voiceAfter:'2027-01-28',
+    looks:'navy oilskin coat, brass dividers tucked in her breast pocket, ink-stained cuffs',temper:'crisp',
+    day:[[6,'chart-cabin','keeps the sounding ledger'],[10,[5.8,2.0],'watches the channel buoy'],[14,'chart-cabin','draws reef bearings'],[18,'buoy-post','checks the lantern'],[22,'chart-cabin']],
+    home:'chart-cabin',
+    trade:{sells:{oil:38,cloth:44,tools:74,ink:86},buys:{fish:22,peg:26,bar:92}},
+    lines:{
+     hello:[
+      'Welcome aboard Marine Tender No. 4. Step into the chart cabin if you want the true fathom readings between Goose Island and the Manitous.',
+      'Every shore and reef out here is hard shield granite, not sand. One misread sounding tears a keel open in three seconds.',
+      'We keep spare lamp oil, canvas, and waterproof ink in the locker if your skiff is running short.'
+     ],
+     again:[
+      'Back for a fresh bearing? Barometer fell a tenth since morning, so expect a breeze off the west basin.',
+      'The brass lead-line is coiled at the bow if you care to verify our eight-fathom mark yourself.'
+     ],
+     evening:['I trim the buoy Fresnel lens before sundown. A steady amber sweep carries a full mile and a half across dark water.'],
+     rain:['Wet charts curl at the corners, so we keep the cabin stove humming low whenever clouds cross the islands.'],
+     winter:['In winter we fair-copy all summer soundings in town and paint the red-and-white buoy cages fresh for May.'],
+     known:['Your soundings match our copper plate to the quarter-fathom. Fair prices at the locker anytime.'],
+     trouble:[
+      'This is a Department of Marine station. Put that weapon away at once.',
+      'Do not make me log your skiff in the harbour master’s black book.'
+     ],
+     about:[
+      'Arthur Bell knows every submerged granite ledge on the eastern lake by the feel of the lead line alone.',
+      'The Goose Island light lies six kilometres west of us; on a clear night you can see her flame blink when someone stops to tend her.'
+     ]
+    }
+   }
+  ],
+  finds:[
+   {
+    id:'sounding-ledger',x:.2,z:-4.8,y:.75,
+    label:'Read the 1894 channel sounding ledger',
+    text:'Department of Marine sounding sheets for the Goose-to-Manitou steamer track: bare granite reefs marked in fathoms, compass bearings to the November Light kept on the Goose Islands to the west after the loss of the John B. Fraser on 7 November 1893, and neat ink drawings of the sunken timber-tug Wahnapitae resting thirteen metres beneath this barge. Inside the folio sit a bottle of waterproof ink, a flask of lamp oil, and six crowns.',
+    give:{ink:1,oil:1,gold:6}
+   }
+  ]
  }
 ]
 

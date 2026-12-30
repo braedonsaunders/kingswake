@@ -1,3 +1,4 @@
+import {chapter,destination,nearReeds,ends,letter} from '../shared/reeds.js'
 import {assaults} from '../shared/raids.js'
 import {allegiance,companies,factions,might,disposition,terms} from '../shared/factions.js'
 import {camps,byRoad} from '../shared/marches.js'
@@ -31,6 +32,14 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek}){
  const can=(h,o)=>Object.entries(o).every(([k,n])=>h.stock[k]>=n)
 
  // ---- The town --------------------------------------------------------------
+ function reeds(h,d){
+  const r=d.reeds,page=chapter(r)
+  if(!page)return ''
+  const q=destination(r),here=nearReeds(r,g.walker),read=page.at==='fire'
+  const act=here&&read?ends.map((o,i)=>b_('reeds/'+i,o.action,'wide')).join(''):b_('reeds/pin','Mark '+safe(q.name))
+  const note=here&&read?letter:r.text
+  return `<div class="hb-matter"><small>The boat in the reeds</small><h3>${page.title}</h3>${note?'<p>'+safe(note)+'</p>':''}<p>${here&&read?'Claire Roy, Ottawa':page.hint}</p><div>${act}</div></div>`
+ }
  function matter(h,d){
   const m=d.matter&&matterById.get(d.matter.id),A=m&&d.folk.find(q=>q.id===d.matter.a),B=m&&d.folk.find(q=>q.id===d.matter.b);if(!m||!A||!B)return ''
   const o={A:firstOf(A),B:firstOf(B),x:d.matter.x}
@@ -72,7 +81,7 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek}){
   const goals=goalsOf(t,h.grade),next=grades[h.grade+1],n=d.folk.length,feast=d.feast>g.w.time,gift=gifts.find(x=>!(d.gifts||[]).includes(x.id))
   const onHand=suppliesAt(g.w,g.p,h)
   goalActions=new Map()
-  return `${warning(h)}${matter(h,d)}<div class="hb-two"><section>${n?wishes(h,d):''}<h3>${next?'To become a '+next.name.toLowerCase():'There is nothing above this'}</h3>${goals.map((o,i)=>{
+  return `${warning(h)}${reeds(h,d)}${matter(h,d)}<div class="hb-two"><section>${n?wishes(h,d):''}<h3>${next?'To become a '+next.name.toLowerCase():'There is nothing above this'}</h3>${goals.map((o,i)=>{
    const act=!o.ok&&townGoalAction(o,h,d,t,onHand)
    const actBtn=act&&!(act.op==='book'&&act.tab==='town')?(goalActions.set(i,act),b_('go-goal/'+i,safe(act.label),'in')):''
    return `<div class="hb-goal ${o.ok?'ok':''}"><i>${o.ok?'✓':''}</i><span>${o.text}</span><div class="hb-goal-end">${o.of>1||!o.ok?`<b>${o.n} / ${o.of}</b>`:''}${actBtn}</div></div>`
@@ -191,6 +200,12 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek}){
   if(op==='find'){seek(h.id,+a);return false}
   if(op==='assign'){say('assign',{id:+a,to:+b});return false}
   if(op==='more'||op==='less'){say('staff',{to:+a,n:op==='more'?1:-1});return false}
+  if(op==='reeds'&&chapter(d.reeds)){
+   const q=destination(d.reeds)
+   if(a==='pin')send('waypoint',{op:'set',x:q.x,z:q.z,name:q.name})
+   else say('reeds',{step:d.reeds.step,end:+a})
+   return 'leave'
+  }
   if(op==='settle'){say('settle',{n:+a});g.sound?.play('stamp',.7);return false}
   if(op==='give'){say('give',{ask:+a});return false}
   if(op==='hone'||op==='feast'){say(op);return false}

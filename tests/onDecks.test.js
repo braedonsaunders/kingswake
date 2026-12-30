@@ -7,7 +7,7 @@ import {floorAt} from '../shared/foundation.js'
 import {settleOn,stand,mayStand,above} from '../shared/standing.js'
 import {nearbyGrove} from '../shared/grove.js'
 
-const X=-18390,Z=2271
+const X=-18321,Z=2187
 // Four by four bays of finished floor on trestles, with somebody beside them.
 function yard(n=4,rise=4){
  const world=new World(),{w}=world,p=world.add('ada','Ada');p.first={s:3};w.time=700

@@ -1,6 +1,8 @@
 import {shoreKind,shelfSoil} from '../shared/shore.js'
 import {coverage,measured} from '../shared/lidar.js'
 import {standAt} from '../shared/forestStand.js'
+import {crownIndex} from '../shared/crowns.js'
+import {spacing} from '../shared/grove.js'
 
 // What kind of ground each corner of a terrain tile is, for the shader:
 // marsh, meadow, field and bare rock, then sand or clay, leaf fall, depth of water and damp or exposed ledge.
@@ -8,7 +10,7 @@ export function dressPoint(a,b,i,X,Z,h,country,far=false,edge=country.lakeEdge?.
  const k=4*i,m=country.mix(X,Z)
  let marsh=Math.min(1,m[1]+m[3]+m[4]),mead=Math.min(1,m[6]+m[10]*.85+m[7]*.5),rock=m[8]
  const f=country.forest(X,Z),leaf=f.leaf,needle=f.pine+f.jack+f.spruce+f.fir+f.cedar+f.larch,near=country.nearWater(X,Z)
- let litter=Math.min(1,leaf/(leaf+needle+.06))
+ let litter=Math.min(1,leaf/(leaf+needle+.06)),shade=Math.min(1,f.shut*1.85)
  let damp=Math.min(1,m[2]*.8+(near<5?1-near/5:0))
  const st=standAt(country,X,Z,h,{w:f,near})
  if(st.strength>.2){
@@ -41,12 +43,24 @@ export function dressPoint(a,b,i,X,Z,h,country,far=false,edge=country.lakeEdge?.
  if(tile&&pool===null){
   const w=coverage(tile,X,Z)*country.wild(X,Z)
   const bare=Math.min(1,measured(tile,X,Z,true)*1.55)
-  const lip=Math.max(0,1-edge/1.45)*(1-marsh)
+  // The 80 m canopy survey averages small islands with open water.
+  // Use the same nearby leaders that shelter the young trees.
+  if(tile.trees.length){
+   const b=crownIndex(tile,spacing)
+   const k=Math.floor(X/spacing)-b.i+(Math.floor(Z/spacing)-b.j)*b.stride
+   shade+=(Math.min(1,b.near[k]*.44+(b.head[k]?.39:0))-shade)*w
+  }
+  // The trees hide the rock from the laser. Carry the ledge under
+  // the first roots, except on the low, flat mud of a reed bed.
+  const lip=Math.min(1,Math.max(0,(4.5-edge-shade*1.6)/2.8))*(1-marsh)*(1-m[5])
   rock+=(bare-rock)*w
   ledge+=(Math.max(bare,lip)-ledge)*w
   beach*=1-w
  }
- a[k]=255*marsh;a[k+1]=255*mead;a[k+2]=255*m[5];a[k+3]=255*rock
+ // Grass gives way to fallen needles in the shade. Store the two
+ // on opposite sides of neutral so the transition follows the trees.
+ shade*=1-Math.max(mead,m[5],marsh,beach)
+ a[k]=255*marsh;a[k+1]=128+Math.round(127*(mead-shade));a[k+2]=255*m[5];a[k+3]=255*rock
  b[k]=128+Math.round(127*beach);b[k+1]=255*litter
  // How deep it lies under a pond or a brook, in quarters of ten metres.
  b[k+2]=pool===null?0:far?255:255*Math.min(1,Math.max(0,pool-h)/2.5)

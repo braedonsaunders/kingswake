@@ -16,7 +16,7 @@ export function run(world,seconds,until){
  return false
 }
 export function industryTown(world,p,ridge=false){
- const {w,atlas:H}=world,V=w.province,[X,Z]=ridge?[-39545,-254]:[-18390,2271]
+ const {w,atlas:H}=world,V=w.province,[X,Z]=ridge?[-39545,-254]:[-18321,2187]
  w.time=300;w.yearStart=yearStartFor(w.time,7,5);p.first={s:9}
  p.ship.active=false;p.goods.wood=20
  const put=({kind,x,z,r=0})=>{

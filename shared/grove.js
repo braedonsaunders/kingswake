@@ -184,7 +184,7 @@ function measured(chart,i,j,tile,within){
  for(let k=0;b;b=index.next[b],k++){
   const pos=index.pixel[b],code=index.shape[b]
   const x=tile.x+pos%tile.width+.5,z=tile.z+floor(pos/tile.width)+.5
-  if(within&&!within(x,z)||reserved(chart,x,z)||yardAt(chart,x,z,3))continue
+  if(within&&!within(x,z)||chart.treeFree?.(x,z)||reserved(chart,x,z)||yardAt(chart,x,z,3))continue
   const y=chart.height(x,z)
   if(y<.1||lean(chart,x,z)>1.65)continue
   const c=chart.country,kind=c.kind(x,z)
@@ -217,7 +217,7 @@ export function groveCell(chart,i,j,within){
  // Use exact elevations even for the very smallest outcrop on the chart.
  if(within&&!within(x,z)||chart.fast(x,z)<-4)return null
  const y=chart.height(x,z)
- if(y<-.29||reserved(chart,x,z))return null
+ if(y<-.29||reserved(chart,x,z)||chart.treeFree?.(x,z))return null
  const key=i+16384+(j+16384)*32768
  const id=key.toString(36)
  const v=at(j+375,i),chance=at(i,j-94),angle=6.2831853*at(i+4,j-327)
@@ -285,6 +285,14 @@ export function groveCell(chart,i,j,within){
   const edgeM=pool===null&&y<20&&near>5&&(kind===0||kind===7||kind===8)?c.lakeEdge?.(x,z)??36:36
   const shore=edgeM<19?shoreKind(c,x,z):null
   const ledge=shore!==null&&shore<2
+  // Small cedars use the breaks in a wall below the measured canopy.
+  if(tile?.cells&&ledge&&y>3&&edgeM<16&&chance<.33&&!mineralAt(x,z,0)){
+   const pitch=lean(chart,x,z)
+   if(pitch>.74&&pitch<1.4){
+    const s=.13+.28*v
+    return {id,type:'tree',name:treeNames[11],x,y,z,s,angle,height:15*s,radius:stout[11]*s,form:11,stand:'',young:true}
+   }
+  }
   // Leave the supply of stone around a working forge open to miners.
   const bare=ledge&&!workings(x,z)
   const coverAtEdge=bare?shelfSoil(x,z,y,edgeM,outcrop(x,z,local)):0
@@ -307,7 +315,13 @@ export function groveCell(chart,i,j,within){
    if(brow)p=max(p,.7+.34*local)
   }
   if(chance<bank*min(.94,max(0,p))+m[1]*.006){
-   if(tile?.trees)return null
+   // First returns miss the young wood that supplies a town. Fill the
+   // gaps behind the shore with the local mix, including sugar maple.
+   if(tile?.trees){
+    if(!tile.cells||kind!==0||edgeM<9)return null
+    const port=chart.nearest?.(x,z)
+    if(!port||(x-port.landX)**2+(z-port.landZ)**2>480**2)return null
+   }
    if((nearSite||edgeM<9||brow)&&lean(chart,x,z)>(nearSite?1.9:1))return null
    const hill=w.tall>15.5&&shut>.6&&m[0]>.6
    const drowned=m[1]>.6&&chance>bank*p
@@ -326,7 +340,7 @@ export function groveCell(chart,i,j,within){
     (kind===8?.5:kind===3||kind===4?.38:kind===7?.36:kind===10?.42:kind===2?.7:1)*canopy
    const standScale=stand==='sugar_bush'?1+.14*str:stand==='hemlock_dark'?1+.15*str:stand==='cedar_swamp'?1-.12*str:stand==='burn'?(form===13?.82+.22*v:.58+.25*v):1
    const size=tall[form]*growth*(.77+.44*cover)*(.78+.22*bank)*(form===14?1.05:min(1.12,site))*standScale
-   const s=pineSize(form,size,v,pineWood)
+   const s=tile?.trees?min(.71,size*.71):pineSize(form,size,v,pineWood)
    // The photographs and the live tree share a bend along local X.
    // Turn it downhill. Paper birch and young pine bend the other way.
    let yaw=angle

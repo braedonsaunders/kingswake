@@ -10,6 +10,7 @@ import {WebSocketServer} from 'ws'
 import {hurry} from './townLife.js'
 import {World} from './world.js'
 import {makeAccounts} from './accounts.js'
+import {earthArchive} from '../shared/earthArchive.js'
 import {hearths} from './holds.js'
 import {homecoming,farewell} from './homecoming.js'
 import {byName,enlist} from './crew.js'
@@ -97,11 +98,18 @@ function send(c,m,state=false){
  if(state)m=room.tale.since(c.rev,c.view)
  c.send(typeof m==='string'?m:JSON.stringify(m));return true
 }
+function groundAhead(c){
+ const page=c.ground.move(c.p)
+ if(page)send(c,{type:'earthPage',...page})
+}
 // Ten times a second: what is new since each of them last heard.
 function tell(){
  const {tale,world,clients}=room
  tale.look(world.snap())
- for(const c of clients)if(send(c,null,true))c.rev=tale.rev
+ for(const c of clients){
+  groundAhead(c)
+  if(send(c,null,true))c.rev=tale.rev
+ }
 }
 function load(){
  const file=resolve(dir,'lake.json'),before=resolve(dir,'0'.repeat(24)+'.json')
@@ -111,6 +119,8 @@ function load(){
  const broadcast=m=>{
   const str=JSON.stringify(m)
   for(const c of clients)if(!m.only||m.only===c.p.id){
+   if(m.type==='earth'&&!c.ground.includes(m.e))continue
+   if(m.only&&m.travel)groundAhead(c)
    // Somebody has been put somewhere. What their page says about where they
    // are does not count until it has heard so.
    if(m.only&&m.type==='expedition'&&(m.fell||m.boarders?.op==='thrown')){
@@ -127,7 +137,7 @@ function load(){
  if(dev&&process.send)process.on('message',m=>{if(m?.enemy)world.w.fleet.enemies.push(m.enemy)})
  prepare(world);world.paths=paths(world);world.scout=scouting(world)
  world.safe=meter.guard(guard((name,e)=>console.error('Part of the lake failed',name,e?.stack||e)))
- room={world,clients,broadcast,file,joining:new Map(),tale:tidings(roadThreat)}
+ room={world,clients,broadcast,file,watch:earthArchive(world.earth),joining:new Map(),tale:tidings(roadThreat)}
  room.save=writer(room,()=>ending?Infinity:due-performance.now())
  return room
 }
@@ -189,8 +199,9 @@ ws.on('connection',c=>{
     if(open)console.log(`${new Date().toISOString()} came person ${player.id}, ${room.clients.size+1} aboard, ${c.agent||'unknown'}`)
     room.tale.look(world.snap());c.rev=room.tale.rev;c.view=room.tale.view(player.id,()=>player.soar.eye)
     const all=room.tale.welcome(c.view)
+    c.ground=room.watch()
     room.clients.add(c)
-    send(c,{type:'welcome',doorTime:Date.now(),id:c.p.id,release,fresh,rev:c.rev,earth:room.world.earth,lore:lore(c.p),hearths:hearths(room.world),...all,news,said:room.world.said.slice(-30).map(({id,name,text})=>({id,name,text}))})
+    send(c,{type:'welcome',doorTime:Date.now(),id:c.p.id,release,fresh,rev:c.rev,...c.ground.welcome(c.p),lore:lore(c.p),hearths:hearths(room.world),...all,news,said:room.world.said.slice(-30).map(({id,name,text})=>({id,name,text}))})
     room.broadcast({type:'notice',text:name+' came ashore'})
    }else if(!elsewhere(c,a)){
     c.room.world.action(c.p,a)
