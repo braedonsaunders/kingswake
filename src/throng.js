@@ -510,13 +510,13 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   group.visible=true;group.matrixWorldAutoUpdate=true;group.position.set(q.x,q.y,q.z);group.rotation.set(q.flat?PI/2:0,q.a,0,'YXZ');group.scale.set(q.breadth,q.size,q.breadth)
   if(walking)man.beat((q.run/(c.step||step)+q.offset)*2*PI)
   man.update(t+q.offset,walking?c.gait||gait:0,0,false,{id:q.offset*10|0,wound:q.wound},t)
-  q.fitKit?.(man)
   if(walking&&q.wound?.part==='leg')d.bones.hips.position.y-=.074*max(0,Math.sin((t-q.wound.time)*6))
   const act=clip==='walk'||clip==='run'||clip==='idle'?'':clip==='hear'?'chat':clip
   fingers(man,clip,clip===q.clip?q.prop:null)
   // At the same point of it as the same person in the crowd.
   if(clip==='leadLeft'||clip==='leadRight')linkedArm(man,clip)
   else if(act)habit.do(act,walking?1:min(1,q.since*3),q.run+(walking||apart.has(clip)?0:q.offset),{since:q.run,first:clip==='chat'})
+  q.fitKit?.(man)
   q.onPose?.(man)
   const propChanged=d.prop!==q.prop
   if(propChanged){
@@ -714,7 +714,9 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    if(q.last)q.lastPhase=((clips[q.last].walk?q.lastRun/(clips[q.last].step||step)+q.offset:(q.lastRun+(apart.has(q.last)?0:q.offset))/clips[q.last].secs)%1+1)%1
    const wound=casualties?.[q.shotId]?.wound
    q.wound=wound&&t-wound.time<9?wound:null
-   if(q.far<q.detail+1.5||q.wound&&q.far<24)near.push(q)
+   // The crowd pose cannot grip a musket. Budget armed defenders with
+   // the wounded, so the gun stays in hand across the width of the yard.
+   if(q.far<q.detail+1.5||(q.wound||q.weaponSlot)&&q.far<24)near.push(q)
    if(q.far<90&&!doubles.has(q)){const dx=q.x-q.px,dy=q.y-q.py,dz=q.z-q.pz;if(dx*dx+dy*dy+dz*dz>1e-7){const e=root.matrixWorld.elements,p=clash.copy(root.matrixWorld).setPosition(0,0,0),v=grow.set(q.x,q.y,q.z).applyMatrix4(p),d=stepped.set(dx,dy,dz).applyMatrix4(p);pace(v.x+e[12],v.y+e[13],v.z+e[14],d.x,d.y,d.z,1.95*q.size,.5)}}
    q.px=q.x;q.py=q.y;q.pz=q.z
    if(q.prop==='lantern'&&q.far<150)carried.add(q,t)
@@ -723,7 +725,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   // Pace crowd-to-actor promotions (at most one per non-shadow frame) so a group
   // stepping within close range cannot trigger several makePerson builds at once.
   chosen.clear();let promoted=0
-  for(const q of near)if((q.speaking||chosen.size<most)&&(q.wound||q.far<q.detail+(doubles.has(q)?1.5:0))&&sewn(q)){
+  for(const q of near)if((q.speaking||chosen.size<most)&&(q.wound||q.weaponSlot||q.far<q.detail+(doubles.has(q)?1.5:0))&&sewn(q)){
    if(!doubles.has(q)){if(!q.speaking&&!update.hurry&&(update.defer||promoted>=1))continue;promoted++}
    chosen.add(q)
   }

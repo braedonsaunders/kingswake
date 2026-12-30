@@ -6,14 +6,16 @@ import {weaponHand} from './armsHands.js'
 import {firearm} from './firearms.js'
 import {fitting} from './people.js'
 
-const point=new Vector3(0,0,-1)
+const point=new Vector3(0,0,-1),trigger=new Vector3(.12,1.435,-.18)
 function sling(man,o,side,back,drawn){
  const k=o.key,gun=isGun(k),bow=k==='bow'
- const m=gun?firearm(k,{far:true}).group:arms[k]?weaponHand(k):fitting(k==='axe'&&!o.issued?'hardwood':k)
+ const gunModel=gun&&firearm(k,{far:true})
+ const m=gun?gunModel.group:arms[k]?weaponHand(k):fitting(k==='axe'&&!o.issued?'hardwood':k)
  if(drawn){
   if(gun||bow){
    man.group.add(m)
-   m.position.set(bow?-.13:.142,1.405,bow?-.56:-.19)
+   if(bow)m.position.set(-.13,1.405,-.56)
+   else{m.position.copy(trigger);man.foreGrip=gunModel.points.fore}
   }else{
    m.position.y=-.074
    man.bones.hand1.add(m)
@@ -33,9 +35,9 @@ function sling(man,o,side,back,drawn){
 }
 function clear(man){
  for(const m of man.slings||[])m.removeFromParent()
- man.slings=man.carrying=man.drawn=null
+ man.slings=man.carrying=man.drawn=man.foreGrip=null
 }
-const palm=new Vector3(),along=new Vector3()
+const palm=new Vector3(),along=new Vector3(),knuckles=new Vector3(-.85,-.3,-.45)
 function fit(man,kit,ready,drawn=null){
  if(man.carrying!==kit||man.drawn!==drawn){
   clear(man)
@@ -56,13 +58,22 @@ function fit(man,kit,ready,drawn=null){
  }
  const active=kit?.[drawn]?.key
  if(active&&(isGun(active)||active==='bow')){
-  const bow=active==='bow'
-  man.hold(1,palm.set(bow?.08:.142,1.405,bow?-.085:-.19),along.set(0,1,0))
-  man.hold(-1,palm.set(bow?-.13:.142,1.405,bow?-.56:active==='pistol'?-.24:-.54),along.set(0,bow?1:0,bow?0:-1))
+  if(active==='bow'){
+   man.hold(1,palm.set(.08,1.405,-.085),along.set(0,1,0))
+   man.hold(-1,palm.set(-.13,1.405,-.56),along.set(0,1,0))
+  }else{
+   // Each stock has its own fore-end. A pistol needs both hands at the grip.
+   const short=active==='pistol'
+   man.hold(1,trigger,along.set(0,short?1:.45,short?-.42:-1))
+   palm.copy(trigger).add(man.foreGrip)
+   if(short)palm.x-=.04
+   man.hold(-1,palm,along.set(.5,0,-1),1,knuckles)
+  }
   man.grasp(1,1);man.grasp(-1,1)
   return
  }
  // Leave both arms free when carrying a load or working a station.
+ if(active)man.grasp(1,1)
  if(ready&&(kit?.hand||kit?.second)){
   man.bones['arm1'].rotation.z+=.12
   man.bones['arm-1'].rotation.z-=.12
@@ -83,12 +94,12 @@ function wear(who,q,changed=false){
  if(changed)dressArmour(who,who.fitted?.actor)
  if(who.setArmour){
   // Close figures return to a pool. No scabbard goes to the next wearer.
-  who.fitKit??=((man,drop)=>drop?clear(man):fit(man,who.fitted?.kit,who.clip==='idle'||who.clip==='chat',who.drawn))
+  who.fitKit??=((man,drop)=>drop?clear(man):fit(man,who.fitted?.kit,who.clip==='idle'||who.clip==='chat',who.weaponSlot))
  }else fit(who,who.fitted?.kit,!who.last?.walk&&who.last?.job==='idle')
 }
 export function wearTownKit(who,q){
  const k=q.fighting,kit=q.kit
- who.drawn=k&&kit?.hand?.key===k?'hand':k&&kit?.second?.key===k?'second':null
+ who.weaponSlot=k&&kit?.hand?.key===k?'hand':k&&kit?.second?.key===k?'second':null
  wear(who,q)
 }
 export const wearShipKit=(who,s,i,changed)=>wear(who,s.outfits?.[i],changed)
