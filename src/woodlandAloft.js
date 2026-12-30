@@ -227,8 +227,8 @@ export function scrubland(scene,chart,quality,from,{corners,sunAt,shade},stage){
   t.bushes=stand.length/4
   for(let i=0;i<lawn.length;i+=8){
    if(i%512===0)yield
-   const [x,y,z,a,b,pick,size,roll]=lawn.slice(i,i+8)
-   if(undergrowth(country,x,z,y,false,pick,size,roll))add(x,y,z,a,b,true)
+   const x=lawn[i],y=lawn[i+1],z=lawn[i+2]
+   if(undergrowth(country,x,z,y,false,lawn[i+5],lawn[i+6],lawn[i+7]))add(x,y,z,lawn[i+3],lawn[i+4],true)
   }
   if(!stand.length)return
   t.sphere=new T.Sphere(new T.Vector3(t.x,(lo+hi)/2,t.z),Math.hypot(span*.71+4,(hi-lo)/2))
@@ -307,7 +307,7 @@ export function forestAloft(scene,chart,quality,detail,mid,stage){
     cell.push(i+16384+(j+16384)*32768)
     bottom=Math.min(bottom,n.y);top=Math.max(top,n.y+n.height*1.1)
    }
-   if(i%2)yield
+   yield
   }
   if(!cell.length)return null
   tile.sphere=new T.Sphere(new T.Vector3(tile.x,(bottom+top)/2,tile.z),Math.hypot(span*.71+22,(top-bottom)/2))
@@ -335,15 +335,20 @@ export function forestAloft(scene,chart,quality,detail,mid,stage){
   for(const [key,t] of tiles)if(Math.hypot(t.x-x,t.z-z)>limit+span)drop(key,t)
  }
  // Felled trees and other people's houses leave the gaps they leave below.
- function tidy(cut,built,excluded){
+ function tidy(cut,built,excluded,until){
   const felled=Object.keys(cut).join('/')
   if(felled!==cuts||built!==plots){
    cuts=felled;plots=built;gone.clear()
    for(const id of Object.keys(cut)){gone.add(parseInt(id,36))}
    for(const t of tiles.values())t.stale=true
   }
+  let refreshed=false
   for(const t of tiles.values()){
    if(!t.stale||!t.trees)continue
+   // New tiles and nearby changes must be right on their first draw.
+   // A distant change can wait until the next slice.
+   if(refreshed&&t.checked&&t.d>mid&&performance.now()>=until)continue
+   refreshed=t.checked=true
    t.stale=false
    const a=t.stand
    for(let k=0;k<t.cell.length;k++){
@@ -365,12 +370,14 @@ export function forestAloft(scene,chart,quality,detail,mid,stage){
    if(idle>20){for(const [key,t] of tiles)drop(key,t);pending.length=0;sx=Infinity}
   }
   if(tiles.size){
-   const until=performance.now()+(now?400:up>17?2.6:1.2)
+   // Keep the first skyline ahead of the eye. After that allow the
+   // ground rings their share of the frame as the aircraft moves.
+   const until=performance.now()+(now?400:up>17&&ready<=mid?2.6:1.2)
    while(pending.length&&performance.now()<until){
     const t=pending[pending.length-1]
     if(t.work.next().done){t.work=null;pending.pop()}
    }
-   tidy(cut,built,excluded)
+   tidy(cut,built,excluded,until)
   }
   const whole=!tiles.size?0:pending.length?Math.max(0,Math.min(full,pending[pending.length-1].d-span*.72)):full
   ready=now?whole:whole<ready?whole:Math.min(whole,ready+dt*420)
