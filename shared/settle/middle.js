@@ -3907,7 +3907,6 @@ export default [
   ],
   beacons:[
    {x:0,z:-1.6,y:12.6,colour:0xffcb68,size:17,night:true,far:true,reach:1650},
-   {x:0,z:-.2,y:-.85,colour:0xffb04a,size:5.4,night:true,flame:true},
    {x:-2.0,z:11.6,y:.5,colour:0xffad52,size:4.2,night:true,flame:true},
    {x:2.0,z:11.6,y:.5,colour:0xffad52,size:4.2,night:true,flame:true}
   ],
