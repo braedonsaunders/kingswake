@@ -15,11 +15,13 @@ export const yearTalk=[
  {id:'goose',days:[112,119],towns:['tarn','white'],text:'Tobias Lindholm is out on Goose Island counting them again. Petrus says he has missed twelve already.'},
  {id:'lantern',days:[134,141],towns:['drift','kiln'],text:'Harrow Cove sets out the ice-lanterns once the black ice sings; walk slow and keep to the spruce boughs.'}
 ]
+// Nobody talks of a happening that is not on the lake yet. Add its id here with the place itself.
+export const yearBuilt=new Set(['boil','goose','smelt','cider'])
 export function yearLine(town,w){
  if(!town||!w)return -1
  const d=dayOfYear(w)
  return yearTalk.findIndex(e=>{
-  if(!e.towns.includes(town))return false
+  if(!yearBuilt.has(e.id)||!e.towns.includes(town))return false
   const a=((e.days[0]-3)%yearDays+yearDays)%yearDays,b=e.days[1]
   return a<=b?d>=a&&d<b+1:d>=a||d<b+1
  })

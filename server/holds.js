@@ -36,7 +36,7 @@ import {maple,layOfLand,buildsOf,DAY,reach,hours,span,partOf,grades,traits,wants
 import {thanks} from '../shared/firstLight.js'
 import {along,play,tagAction} from './kids.js'
 import {consider,tickCallers,landed,shoo,callOf} from './callers.js'
-import {raidAction,sweep} from './raids.js'
+import {later as raidLater,raidAction,sweep} from './raids.js'
 import {tickBoat,beach} from './getaway.js'
 import {barriers,touching} from '../shared/fending.js'
 import {moored} from './flotilla.js'
@@ -601,7 +601,10 @@ function open(world,h){
  c.rouse=(q,what)=>{c.minds.get(q)?.run.return?.();delete q.held;c.minds.set(q,{run:(function*(){yield* what;yield* q.kid?play(world,c,q):c.life(q)})(),e:now()})}
  c.row=clear=>{const way=clear?seaway(chart,h,null,barriers(chart,h,440,world.w.province.builds,moored(world,null)))||(c.way??=seaway(chart,h)):c.way??=seaway(chart,h);return way&&iced(chart,way.p)?null:way}
  c.start=q=>{q.x??=h.x+2;q.z??=h.z+2;c.minds.set(q,{run:q.kid?play(world,c,q):c.life(q),e:0})}
- c.arrive=(n,at)=>arrive(world,c,n,at);sweep(world,h);if(d.boat?.k==='raid'||d.boat?.out)beach(world,h,d)
+ c.arrive=(n,at)=>arrive(world,c,n,at);sweep(world,h)
+ // A raid cut short by a restart is over. The next one is as far off as after any other.
+ if(d.boat?.k==='raid')raidLater(d,world.w.time)
+ if(d.boat?.k==='raid'||d.boat?.out)beach(world,h,d)
  mind.set(h.id,c);landings(world,c,true);return c
 }
 

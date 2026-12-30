@@ -7,6 +7,7 @@ import {raft,sleeper} from './flotilla.js'
 import {lamps} from './lamps.js'
 import {evaporator,skein,smeltRun,ciderPress} from './year.js'
 import {reels,churn,candles} from './shorework.js'
+import {barberStump,choirShell,pikeNotchPost,oxCollarPost,snowGaugeMast,shoalBeaconLens,railAnvilForge,shingleHorse,sleighRunners,whirlpoolKeg} from './weakStops.js'
 import {boiler,cedarPipe} from './steam.js'
 import {handcar,pikeVane,reefBell,mudhen} from './ironwork.js'
 import {apple,woodland} from './woodland.js'
@@ -105,6 +106,10 @@ registerProp('smelt-run',smeltRun)
 registerProp('cider-press',ciderPress)
 const models={
  'net-drying-reels':reels,'butter-churn-stump':churn,'tallow-dipping-rack':candles,
+ 'barber-stump':barberStump,'choir-shell':choirShell,'pike-notch-post':pikeNotchPost,
+ 'ox-collar-post':oxCollarPost,'snow-gauge-mast':snowGaugeMast,'shoal-beacon-lens':shoalBeaconLens,
+ 'rail-anvil-forge':railAnvilForge,'south-shingle-horse':shingleHorse,'sleigh-runners':sleighRunners,
+ 'whirlpool-keg':whirlpoolKeg,
  'tug-boiler':boiler,'cedar-pipe':cedarPipe,'mudhen-bell':mudhen,
  handcar,'reef-bell':reefBell,'pike-vane':pikeVane,'apple-tree':apple,
  'cord-map':survey,'echo-rock':cliff,'lending-raft':raft,sleeper,goose,
@@ -167,6 +172,27 @@ export function wonderLife(kit,life){
     }
     g.sound?.emit('metal',{at,v:.25,rate:bronze?.68:.44})
    }
+   if(d.id==='whistle-reel'){
+    g.sound?.emit('bell-ship',{at,rate:1.35,v:.4,delay:.05,r:90,tune:true})
+    g.sound?.emit('bell-ship',{at,rate:1.52,v:.32,delay:.18,r:90,tune:true})
+    g.sound?.emit('dog-bark',{at,v:.58,delay:.45,r:90})
+   }
+   if(d.id==='sing-louder'||d.id==='call-sauna'){
+    const triad=d.id==='sing-louder'?[.75,.94,1.12]:[.84,1.05,1.26]
+    for(const [i,rate] of triad.entries()){
+     g.sound?.emit('note0',{at,rate,v:.22,delay:i*.08,tune:true})
+     g.sound?.emit('note0',{at,rate,v:.13,delay:.72+i*.08,tune:true})
+    }
+   }
+   if(d.id==='check-notch')g.sound?.emit('raven',{at,v:.45,delay:.38,r:120})
+   if(d.id==='read-snow-mark')g.sound?.emit('metal',{at,rate:1.24,v:.4,delay:.35,r:80,tune:true})
+   if(d.id==='trim-beacon')g.sound?.emit('gull',{at,v:.42,delay:.52,r:140})
+   if(d.id==='ring-rail'){
+    g.sound?.emit('parry',{at,rate:1.32,v:.5,delay:0,r:140,tune:true})
+    g.sound?.emit('metal',{at,rate:1.48,v:.36,delay:.08,r:140,tune:true})
+   }
+   if(d.id==='pace-runners')g.sound?.emit('bell-ship',{at,rate:1.65,v:.38,delay:.22,r:90,tune:true})
+   if(d.id==='pull-chain')g.sound?.emit('splash',{at,v:.52,delay:.38,r:90})
    if(!me&&hypot(at.x-q.x,at.z-q.z)>16)return
    tools?.strike(m)
    if(d.do==='play'&&d.note!=null){

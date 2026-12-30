@@ -4209,9 +4209,10 @@ const stops=[
    {
     id: "keg",
     type: "barrels",
-    x: -1.8,
-    z: -0.4,
-    a: 0.1
+    custom: "whirlpool-keg",
+    x: 0,
+    z: 0,
+    a: 0
    },
    {
     id: "stump",
@@ -4234,9 +4235,10 @@ const stops=[
    {
     id: "pull-chain",
     do: "turn",
-    x: -1.8,
-    z: 0.4,
+    x: 0,
+    z: 1.9,
     y: 0.7,
+    sound: "chain-fly",
     shared: true,
     label: "Haul the iron chain slack on the marker keg",
     flag: "hauled-keg",
@@ -4262,8 +4264,8 @@ const stops=[
   finds: [
    {
     id: "wager-clue-2",
-    x: -1.8,
-    z: 0.5,
+    x: -2.4,
+    z: -0.6,
     label: "Pull the waxed bung from the keg",
     text: "Inside the dry float sits a note wrapped in oiled canvas: \"Too easy! Hauled the real pot two and three-quarter miles west-southwest inland from Whirlpool Point up the birch crest to the double-notched wager stump, flying my red driver’s sash on a pole. First man up takes the silver!\" Two jugs of spruce beer and tallow remain.",
     give: {

@@ -4,7 +4,7 @@ import {gazette} from '../shared/gazette.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {planPlace,seatSite,personAt} from '../shared/settle/kit.js'
-import {siteById,markAt,reachMark} from '../shared/sites.js'
+import {sites,siteById,markAt,reachMark} from '../shared/sites.js'
 import {loadAtlas} from '../server/atlas.js'
 import {afloat} from './walks.js'
 import {siteAction} from '../server/places.js'
@@ -617,7 +617,7 @@ test('Shared Boil-Book and Goose Tally record fixed choices, reject free text an
 
 
 import {gooseFlight,smeltWave,smeltCatch,SEASONAL_BOOKS,pickWinner} from '../shared/wonders.js'
-import {yearTalk,yearLine,greet,greetings,lines as strangerLines} from '../shared/strangers.js'
+import {yearTalk,yearBuilt,yearLine,greet,greetings,lines as strangerLines} from '../shared/strangers.js'
 import {script as audioScript} from '../tools/audio/script.mjs'
 
 test('Deterministic gooseFlight matches target, stays in 9-35 birds, 35-70 m altitude, 40-70 s gaps, and breaks ties by first chalked',()=>{
@@ -666,6 +666,9 @@ test('Deterministic gooseFlight matches target, stays in 9-35 birds, 35-70 m alt
 
 test('All eight approved townsperson seasonal lines gate to three days before through end in the two nearest towns and appear in audio script',()=>{
  assert.equal(yearTalk.length,8)
+ // Whoever is talked about can be visited: some place on the lake keeps the same days.
+ const kept=sites.flatMap(x=>(x.marks||[]).map(m=>m.doing?.days).filter(Boolean)).map(String)
+ for(const e of yearTalk)if(yearBuilt.has(e.id))assert.ok(kept.includes(String(e.days)),e.id+' is announced but nowhere to be found')
  assert.equal(strangerLines.year.length,8)
  for(const e of yearTalk){
   assert.equal(e.towns.length,2)
@@ -685,8 +688,8 @@ test('All eight approved townsperson seasonal lines gate to three days before th
   assert.equal(yearLine(t1,worldOnDay(wrap(a-4),12,0)),-1,e.id+' day a-4')
   // 3 days before, start day, end day: active in both nearest towns, silent in distant town
   for(const d of [wrap(a-3),a,b]){
-   assert.equal(yearLine(t1,worldOnDay(d,12,0)),idx,e.id+' t1 day '+d)
-   assert.equal(yearLine(t2,worldOnDay(d,12,0)),idx,e.id+' t2 day '+d)
+   assert.equal(yearLine(t1,worldOnDay(d,12,0)),yearBuilt.has(e.id)?idx:-1,e.id+' t1 day '+d)
+   assert.equal(yearLine(t2,worldOnDay(d,12,0)),yearBuilt.has(e.id)?idx:-1,e.id+' t2 day '+d)
    assert.equal(yearLine(far,worldOnDay(d,12,0)),-1,e.id+' far day '+d)
   }
   // 1 day after end: silent

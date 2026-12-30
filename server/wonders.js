@@ -55,7 +55,8 @@ export function listenForEcho(world,p,s){
 }
 
 const timed=new Set(['pump','spin-vane','ring-reef','trim-wick','clang-firebox','pull-mudhen','pipe-low','pipe-mid','pipe-high','pipe-top',
-  'crank-reels','pump-churn','dip-wick','dip-smelt','turn-press'])
+  'crank-reels','pump-churn','dip-wick','dip-smelt','turn-press',
+  'take-trim','sing-louder','call-sauna','check-notch','whistle-reel','read-snow-mark','trim-beacon','ring-rail','split-shake','pace-runners','pull-chain'])
 const sounds={ring:'bell-ship',bribe:'coin',donate:'chest',ride:'creak',listen:'page',dance:'step-wood',row:'plunge',tow:'rope',feed:'food','sign-on':'page',light:'sizzle',play:'note'}
 export function knockFirst(world,p,s){
  const key='knock.'+s.id

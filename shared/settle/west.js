@@ -2811,14 +2811,12 @@ export default [
    sight:[[0,22,12]],
    buildings:[],
    props:[
-    {type:'flag',x:0,z:1,a:0},
-    {type:'sign',x:2.6,z:2,a:-.3,text:'JAN 1894 · 9 FT'},
-    {type:'stones',x:-2.4,z:0,a:.2},
+    {type:'flag',custom:'snow-gauge-mast',x:0,z:.6,a:0},
     {type:'bench',x:-2.8,z:2.4,a:.3}
    ],
    paths:[[0,-2,0,14,1.2]],
    doings:[
-    {id:'read-snow-mark',do:'measure',x:0,z:2.4,feet:9,label:'Check the brass winter depth tack',
+    {id:'read-snow-mark',do:'measure',x:0,z:2.4,sound:'creak',feet:9,label:'Check the brass winter depth tack',
      lines:[
       'Nine feet of snow in 1894. Your hand barely reaches the six-foot band from bare ground.',
       'Chalk mark {n} added near the bottom band. Nobody has beaten January 1894 yet.'
@@ -3008,14 +3006,12 @@ export default [
    sight:[[0,22,12]],
    buildings:[],
    props:[
-    {type:'stump',x:0,z:0,a:0},
-    {type:'fire',x:-3,z:2,a:0},
-    {type:'crates',x:3,z:-1,a:.3},
-    {type:'lantern',x:2.6,z:2.4,a:0}
+    {type:'stump',custom:'rail-anvil-forge',x:0,z:0,a:0},
+    {type:'crates',x:3,z:-1,a:.3}
    ],
    paths:[[0,-2,0,14,1.2]],
    doings:[
-    {id:'ring-rail',do:'ring',x:0,z:1.6,label:'Tap the steel rail with a loose bolt',
+    {id:'ring-rail',do:'ring',x:0,z:1.9,sound:'parry',label:'Tap the steel rail with a loose bolt',
      lines:[
       'A high clear note rings off the rail and carries straight across the spruce tops.',
       'Strike {n}. The steel hums under your knuckles for five full seconds.'
@@ -3146,12 +3142,12 @@ export default [
   sight:[[0,20,18],[0,-16,14]],
   buildings:[],
   props:[
-   {id:'shoal-beacon',type:'lantern',x:0,z:0,a:0},
+   {id:'shoal-beacon',type:'lantern',custom:'shoal-beacon-lens',x:0,z:0,a:0},
    {type:'stones',x:-2.1,z:1.1,a:.35}
   ],
   paths:[[-.6,-5.5,-.2,-1.4,.55]],
   doings:[
-   {id:'trim-beacon',do:'light',x:.6,z:1.4,sound:'sizzle',shared:true,flag:'shoal-trimmed',
+   {id:'trim-beacon',do:'light',x:0,z:1.9,sound:'lantern',shared:true,flag:'shoal-trimmed',
     label:'Trim the cracked-prism beacon wick',
     lines:[
      'The brass thumb-wheel catches and the flame steadies bright amber, throwing a clean rainbow bar across the wet granite.',
@@ -3359,12 +3355,12 @@ export default [
   sight:[[0,22,16]],
   buildings:[],
   props:[
-   {id:'shingle-horse',type:'sawhorse',x:.4,z:0,a:.15},
+   {id:'shingle-horse',type:'sawhorse',custom:'south-shingle-horse',x:.4,z:0,a:.15},
    {id:'cedar-rick',type:'woodpile',x:-2.8,z:-.8,a:.35}
   ],
   paths:[[4.2,9.5,1.2,1.6,.7]],
   doings:[
-   {id:'split-shake',do:'turn',x:.4,z:1.5,shared:true,flag:'shake-split',
+   {id:'split-shake',do:'turn',x:.4,z:1.9,sound:'split',shared:true,flag:'shake-split',
     label:'Rive a fresh cedar shake with the froe',
     lines:[
      'Straight red cedar parts with one sweet crisp crack; a curling ribbon of resinous scent drifts straight into the spruce.',
@@ -3375,7 +3371,7 @@ export default [
     winter:'Frozen heartwood pops sharp as a pistol shot and leaves glass-smooth grain.'}
   ],
   finds:[
-   {id:'shingle-horse-bundle',x:-2.4,z:.6,y:.7,label:'Check the tied cedar shake bundle',text:'Tucked dry inside the split shakes sit a well-balanced hand froe, clean cedar lumber, and six straight boat-pegs.',give:{tools:1,wood:3,peg:6}}
+   {id:'shingle-horse-bundle',x:-2.8,z:-.8,y:.7,label:'Check the tied cedar shake bundle',text:'Tucked dry inside the split shakes sit a well-balanced hand froe, clean cedar lumber, and six straight boat-pegs.',give:{tools:1,wood:3,peg:6}}
   ],
   people:[
    {id:'matti',name:'Matti Korhonen',sex:'m',age:59,craft:'shingle-maker',
