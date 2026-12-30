@@ -74,7 +74,7 @@ function getLoonMaterials(){
   eye:new T.MeshStandardMaterial({name:'Loon · eye',color:0xd81e18,emissive:0x420604,roughness:.08,metalness:.05}),
   wing:new T.MeshStandardMaterial({name:'Loon · wing',map:bodyTex,roughness:.38,metalness:.04}),
   spray:new T.MeshStandardMaterial({name:'Meeting · spray',color:0xeef6fa,roughness:.45,metalness:0,transparent:true,opacity:.65,depthWrite:false}),
-  drop:new T.MeshStandardMaterial({name:'Meeting · water drop',color:0xdff4ff,emissive:0x223844,emissiveIntensity:.25,roughness:.06,metalness:.05,envMapIntensity:2.2,transparent:true,opacity:.78,depthWrite:false})
+  drop:new T.MeshStandardMaterial({name:'Meeting · water drop',color:0xc8e4f2,emissive:0x14222a,emissiveIntensity:.08,roughness:.08,metalness:.04,envMapIntensity:1.6,transparent:true,opacity:.52,depthWrite:false})
  }
  return loonMats
 }
@@ -191,56 +191,51 @@ function getWetFurMaps(){
  const H=new Float32Array(S*S)
  const clumpMask=new Float32Array(S*S)
 
- // Subtle matte undercoat micro-grain base.
+ // Matte mottled dark undercoat base with fine organic breakup (zero long lines).
  for(let y=0;y<S;y++)for(let x=0;x<S;x++){
-  H[y*S+x]=.12+.10*hash2(x,y)
+  const coarse=hash2(x>>3,y>>3)
+  const med=hash2(x>>2,y>>2)
+  const fine=hash2(x,y)
+  H[y*S+x]=.18+.18*coarse+.14*med+.12*fine
  }
 
- // Paint ~1100 overlapping clumped wet-hair locks flowing along V (downward/back).
- const strands=1100
- for(let i=0;i<strands;i++){
+ // ~3400 tiny, short, broken matted wet-hair tufts pointing down and slightly back
+ // (10x finer & shorter than wood-like strands: invisible as lines at 5 m).
+ const tufts=3400
+ for(let i=0;i<tufts;i++){
   const sx=hash2(i,11)*S
   const sy=hash2(i,23)*S
-  const len=22+hash2(i,37)*44
-  const halfW=1.3+hash2(i,51)*2.4
-  const sway=(hash2(i,67)-.5)*3.4
-  const peak=.52+hash2(i,83)*.44
+  const len=2.5+hash2(i,37)*4.8
+  const halfW=.7+hash2(i,51)*1.3
+  const drift=(hash2(i,67)-.42)*2.2
+  const peak=.44+hash2(i,83)*.44
   const steps=Math.ceil(len)
   for(let k=0;k<=steps;k++){
    const u=k/steps
-   const taper=sin(u*PI)**.65
-   const w=max(.9,halfW*taper)
-   const cx=sx+sway*sin(u*PI*1.15)
+   const taper=sin(u*PI)**.75
+   const w=max(.6,halfW*taper)
+   const cx=sx+drift*u
    const cy=sy+k
    const iy=((floor(cy)%S)+S)%S
-   const x0=floor(cx-w-1),x1=Math.ceil(cx+w+1)
+   const x0=floor(cx-w),x1=Math.ceil(cx+w)
    for(let xi=x0;xi<=x1;xi++){
     const dx=(xi-cx)/w
     if(abs(dx)>=1)continue
-    // Rounded clumped lock profile with a crisp central rib & deep furrow edges.
-    const profile=(1-dx*dx)
-    const hVal=peak*taper*(.42+.58*profile*profile)
+    const prof=1-dx*dx
+    const hVal=peak*taper*(.45+.55*prof)
     const ix=((xi%S)+S)%S
     const idx=iy*S+ix
     if(hVal>H[idx])H[idx]=hVal
-    if(profile*taper>clumpMask[idx])clumpMask[idx]=profile*taper
+    if(prof*taper>clumpMask[idx])clumpMask[idx]=prof*taper
    }
   }
  }
 
- // Fine wet hair sub-striations along each clump crown.
- for(let y=0;y<S;y++)for(let x=0;x<S;x++){
-  const idx=y*S+x
-  const fine=sin((x*1.35+sin(y*.09)*2.4))*0.06*clumpMask[idx]
-  H[idx]=clamp(H[idx]+fine,0,1)
- }
-
- // Pack normal map into RGBA with nx in R, ny in G & A, nz in B so BOTH
- // KW_PACKED (.ra) and standard Three.js normal mapping (.rgb) read the strands.
+ // Pack normal map into RGBA (R=nx, G=ny, B=nz, A=ny) for both KW_PACKED and standard PBR.
  const normData=new Uint8Array(S*S*4)
  const roughData=new Uint8Array(S*S*4)
  const coatData=new Uint8Array(S*S*4)
- const strength=3.4
+ const strength=1.15
  for(let y=0;y<S;y++)for(let x=0;x<S;x++){
   const xm=(x-1+S)%S,xp=(x+1)%S
   const ym=(y-1+S)%S,yp=(y+1)%S
@@ -255,27 +250,25 @@ function getWetFurMaps(){
   const rz=clamp(Math.round((nz*.5+.5)*255),0,255)
   normData[o]=rx;normData[o+1]=ry;normData[o+2]=rz;normData[o+3]=ry
 
-  // Roughness map: raised clumped strand crowns catch wet highlights (~0.45-0.55
-  // after multiplying by material.roughness ~0.78), while recessed undercoat
-  // stays dark and completely matte (~0.74-0.86).
+  // Matted wet micro-clumps: soft damp highlight (~0.48-0.56) on clumps, matte undercoat (~0.72-0.84).
   const c=clumpMask[y*S+x]
-  const roughVal=clamp(.98-.40*(c*c),0.52,1.0)
+  const patch=.85+.15*hash2(x>>4,y>>4)
+  const roughVal=clamp((.96-.30*c)*patch,0.60,1.0)
   const rg=Math.round(roughVal*255)
   roughData[o]=rg;roughData[o+1]=rg;roughData[o+2]=rg;roughData[o+3]=255
 
-  // Dark water-soaked moose coat colour for attached ears & hanging fur bell.
-  const shade=.48+.52*H[y*S+x]
-  const tip=c*c*.18
-  coatData[o]=clamp(Math.round((56*shade+28*tip)),0,255)
-  coatData[o+1]=clamp(Math.round((43*shade+21*tip)),0,255)
-  coatData[o+2]=clamp(Math.round((33*shade+16*tip)),0,255)
+  // Nearly black-brown soaked wet fur for attached ears & hanging fur bell.
+  const shade=.42+.58*H[y*S+x]
+  coatData[o]=clamp(Math.round(20*shade),0,255)
+  coatData[o+1]=clamp(Math.round(16*shade),0,255)
+  coatData[o+2]=clamp(Math.round(13*shade),0,255)
   coatData[o+3]=255
  }
 
- const makeTex=(data,srgb)=>{
+ const makeTex=(data,srgb,rep)=>{
   const tex=new T.DataTexture(data,S,S,T.RGBAFormat)
   tex.wrapS=tex.wrapT=T.RepeatWrapping
-  tex.repeat.set(6,6)
+  tex.repeat.set(rep,rep)
   tex.magFilter=T.LinearFilter
   tex.minFilter=T.LinearMipmapLinearFilter
   tex.generateMipmaps=true
@@ -285,47 +278,53 @@ function getWetFurMaps(){
   return tex
  }
 
- const normalTex=makeTex(normData,false)
- const roughTex=makeTex(roughData,false)
- const coatTex=makeTex(coatData,true)
- coatTex.repeat.set(2,2)
+ const normalTex=makeTex(normData,false,16)
+ const roughTex=makeTex(roughData,false,16)
+ const coatTex=makeTex(coatData,true,4)
 
- const attachMat=new T.MeshStandardMaterial({
+ const attachMat=new T.MeshPhysicalMaterial({
   name:'WaterMeeting · wet fur attachment',
   map:coatTex,normalMap:normalTex,roughnessMap:roughTex,
-  normalScale:new T.Vector2(1.4,1.4),
-  roughness:.76,metalness:0,envMapIntensity:.7
+  normalScale:new T.Vector2(.30,.30),
+  roughness:.76,metalness:0,envMapIntensity:.42,
+  sheen:.36,sheenRoughness:.30,sheenColor:new T.Color(0x7c8e99)
  })
  const earInnerMat=new T.MeshStandardMaterial({
   name:'WaterMeeting · moose ear inner',
-  color:0x362a21,normalMap:normalTex,roughnessMap:roughTex,
-  normalScale:new T.Vector2(.9,.9),
-  roughness:.88,metalness:0,envMapIntensity:.5
+  color:0x2b2420,normalMap:normalTex,roughnessMap:roughTex,
+  normalScale:new T.Vector2(.28,.28),
+  roughness:.88,metalness:0,envMapIntensity:.45
  })
 
  wetFurMaps={normalTex,roughTex,coatTex,attachMat,earInnerMat}
  return wetFurMaps
 }
 
-// Wet-fur material for the swimming bull moose: darker water-soaked hide with
-// clumped-strand normal & roughness maps (effective roughness 0.45-0.60 along
-// wet hair clumps, matte undercoat between clumps). Zero custom shaders.
+// Wet-fur material for the swimming bull moose: nearly black-brown soaked hide,
+// ultra-fine broken matted micro-clumps (no wood-grain lines at 5 m), soft grazing
+// wet edge light along the back via standard MeshPhysicalMaterial sheen.
 let wetMooseMat=null
 function getWetMooseMaterial(){
  if(wetMooseMat)return wetMooseMat
  const p=beast('moose')
  const {normalTex,roughTex}=getWetFurMaps()
- const m=another(p)
- m.name='WaterMeeting · wet moose'
- m.onBeforeCompile=T.Material.prototype.onBeforeCompile
- m.customProgramCacheKey=()=>'wet-moose'
- m.normalMap=normalTex
- m.normalScale.set(1.2,-1.2)
- m.roughnessMap=roughTex
- m.roughness=.78
- m.metalness=0
- m.envMapIntensity=.72
- m.color.setRGB(.56,.50,.45)
+ const m=new T.MeshPhysicalMaterial({
+  name:'WaterMeeting · wet moose',
+  map:p.material.map,
+  normalMap:normalTex,
+  roughnessMap:roughTex,
+  normalScale:new T.Vector2(.30,-.30),
+  roughness:.76,
+  metalness:0,
+  envMapIntensity:.44,
+  color:new T.Color(.26,.225,.20),
+  sheen:.42,
+  sheenRoughness:.28,
+  sheenColor:new T.Color(0x8295a2),
+  clearcoat:.14,
+  clearcoatRoughness:.38
+ })
+ m.defines={...p.material.defines}
  wetMooseMat=m
  return m
 }
