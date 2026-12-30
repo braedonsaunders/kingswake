@@ -19,8 +19,8 @@ const stones=[0xb9ab95,0xa79a86,0xc4b7a1,0x9c9284,0xb0a28c]
 const quoins=[0xfff6e4,0xe6dac6,0xf6ead4,0xd9ccb6]
 const tiles={shake:[0x86593d,0x936547,0x7b5039,0x9c6f4d,0x73492f,0x8b6046],silver:[0x8f887a,0x9d9687,0x817a6d,0xa59d8c,0x8a7f6d,0x958d7f],
  slate:[0x5d6872,0x535e69,0x67727b,0x4b5661,0x606a70],copper:[0x5b9484,0x548b7c,0x64a08f,0x4e8375]}
-export const depth={stone:.19,log:.13,batten:.08,timber:.08,lime:.1}
-const thick=mat=>depth[mat]||.08
+export const depth={stone:.19,brick:.17,log:.13,batten:.08,timber:.08,lime:.1}
+const thick=mat=>depth[mat]||.08,laid=mat=>mat==='stone'||mat==='brick'
 
 // ---- Walls -----------------------------------------------------------------
 // How high a wall may go at x: up to the next floor, or to the slope of a roof.
@@ -69,7 +69,7 @@ function field(k,mat,cut,holes,{level=0,paint,inside=true,lap=0}){
   }
   return
  }
- if(mat==='stone'){for(const s of list){k.slice('stone',0xffffff,s,t,false);k.slice('stone',0xffffff,s,-t,true,{u:.7,v:.4})}return}
+ if(laid(mat)){for(const s of list){k.slice(mat,0xffffff,s,t,false);k.slice(mat,0xffffff,s,-t,true,{u:.7,v:.4})}return}
  if(mat==='batten'){
   for(const s of list)k.slice('wood',body,s,t,false,{grain:true,k:.97})
   if(inside)lining(k,list,-t)
@@ -182,7 +182,7 @@ function oriel(k,t,paint,mat){
  for(let i=0;i<3;i++){
   const [a,b]=[plan[i],plan[i+1]],dx=b[0]-a[0],dz=b[1]-a[1],n=hypot(dx,dz),q=k.at(a[0],0,a[1],-atan2(dz,dx))
   // Facing out: x runs along this side, z away from the room.
-  const skinOf=mat==='stone'?['stone',0xffffff]:mat==='lime'?['plaster',0xffffff]:['wood',mat==='log'?0x8f6037:body]
+  const skinOf=laid(mat)?[mat,0xffffff]:mat==='lime'?['plaster',0xffffff]:['wood',mat==='log'?0x8f6037:body]
   q.box(skinOf[0],skinOf[1],n/2,.17,-.03,n,1.02,.06,'lrdu')
   if(mat==='batten')for(let x=.12;x<n-.05;x+=.24)q.box('wood',body,x,.17,.01,.045,1.02,.022,'bd')
   for(const x of [0,n])q.box('wood',trim,x,1.36,-.03,.11,1.5,.11,'ud')
@@ -221,11 +221,11 @@ function oriel(k,t,paint,mat){
 }
 export function wall(k,part,{level=0,cut=0,paint,stack=0,breast=0,drop=.6,lap=0}){
  const {kind,mat}=part,t=thick(mat),[body,trim,shut]=paint,o={level,paint,lap}
- const lintel=mat==='stone'
+ const lintel=laid(mat)
  if(kind==='wall'||kind==='hearth'){
   field(k,mat,cut,[],o)
   if(kind==='hearth')hearth(k,{t,stack,breast,drop})
-  else if(mat!=='log'&&mat!=='stone'&&!cut&&!level)k.box('wood',mat==='batten'?trim:dark,0,.07+lap/2,-t-.012,3,.14+lap,.024,'flrd')
+  else if(mat!=='log'&&!laid(mat)&&!cut&&!level)k.box('wood',mat==='batten'?trim:dark,0,.07+lap/2,-t-.012,3,.14+lap,.024,'flrd')
   return
  }
  if(cut&&(kind==='window'||kind==='glazed'||kind==='bay')){
@@ -306,8 +306,8 @@ function doorLeaves(p,tone,paint,flip){
 export function railing(k,part,[a,b]=[2,2],paint){
  // Its line lies just inside the edge. Each end has a newel unless next door has.
  const {mat}=part,[body,trim]=paint,z=-.13,x0=a===2?-1.37:-1.5,x1=b===2?1.37:1.5,w=x1-x0,m=(x0+x1)/2
- if(mat==='stone'||mat==='lime'){
-  const [s,c]=mat==='stone'?['stone',0xffffff]:['plaster',0xffffff]
+ if(laid(mat)||mat==='lime'){
+  const [s,c]=laid(mat)?[mat,0xffffff]:['plaster',0xffffff]
   k.box(s,c,m,.44,z,w,.88,.26,'d');k.box('stone',0xe4d8c2,m,.945,z,w+.04,.13,.36)
   for(const [x,n] of [[x0,a],[x1,b]])if(n)k.box('stone',0xe4d8c2,x,.54,z,.38,1.1,.38,'d')
   return
@@ -367,6 +367,7 @@ export function post(k,[level,,style,h,sa,sc],paint,corner){
   return
  }
  if(style==='jamb'){k.box('wood',dark,0,top/2,0,.41,top,.41,'ud');return}
+ if(style==='brick'){k.box('brick',0xf6ded2,0,top/2,0,.42,top,.42,'ud');return}
  if(style==='stone'){
   const n=max(1,round(top/.305)),d=top/n
   for(let i=0;i<n;i++){const w=i%2?.47:.41;k.box('stone',quoins[i%4],0,d*(i+.5),0,w,d-.012,w)}

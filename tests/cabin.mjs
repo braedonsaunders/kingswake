@@ -16,6 +16,14 @@ const v=await voyage('cabin',({p,w,world})=>{
  }
 },{width:1440,height:860,init:fakePad})
 const {page}=v,key=k=>page.keyboard.press(k)
+// Look about until there is room for it, and put it down.
+const put=async turn=>{
+ const said=()=>page.evaluate(()=>document.getElementById('build-action')?.innerText)
+ for(let i=0;i<14&&!/Place/.test(await said());i++){turn?await turn(i):await page.evaluate(i=>window.dispatchEvent(new MouseEvent('mousemove',{movementX:i%2?-230*i:230*i,movementY:i===5?90:0})),i);await wait(220)}
+ console.log('says',await said());await v.snap('ghost')
+ await page.mouse.down();await page.mouse.up()
+ await v.until(q=>q.player.ship.furniture?.some(f=>f.kind==='table'),4000)
+}
 try{
  if(process.env.PIER){
   await v.until(s=>s.mode==='play',60000)
@@ -29,13 +37,11 @@ try{
   const s=(await v.state()).player.ship
   await v.face(s.yaw-.98,-.35)
   await wait(450);await v.snap('port')
-  await key('b');await wait(600);await v.snap('plans')
-  assert.equal((await v.state()).mode,'workshop')
-  await page.locator('[data-wk="place:stores"]').click({timeout:3000})
-  await wait(300);await v.snap('arrange')
-  await key('Enter')
-  await v.until(q=>q.player.ship.furniture?.some(f=>f.kind==='table'),4000)
-  await key('Escape');await wait(500);await v.snap('placed')
+  await v.face(s.yaw+Math.PI*.62,-.5)
+  await key('b');await wait(1200);await v.snap('furnish')
+  assert.equal((await v.state()).mode,'survey')
+  await put(i=>v.face(s.yaw+Math.PI*.62+i*.45,-.5));await v.snap('placed')
+  await key('Escape');await wait(300);assert.equal((await v.state()).mode,'play')
  }else{
   await v.until(s=>s.mode==='nav',60000)
   await wait(950);await v.snap('underway')
@@ -63,12 +69,16 @@ try{
    await key('e');await v.until(s=>s.player.ship.cabinOpen,3000)
    await walk('w','z',[c.z+2.17,c.end])
    await wait(500);await v.snap('under-sail')
-   await key('b');await v.until(s=>s.mode==='workshop',3000)
-   await page.locator('[data-wk="place:stores"]').click({timeout:3000})
-   await key('Enter')
-   await v.until(q=>q.player.ship.furniture?.some(f=>f.kind==='table'),4000)
-   await key('Escape');await v.until(s=>s.mode==='nav',3000)
-   await wait(550);await v.snap('return-to-cabin')
+   // The same bar as ashore, while she goes on sailing.
+   await page.evaluate(()=>window.dispatchEvent(new MouseEvent('mousemove',{movementY:170})))
+   const from=(await v.state()).player.ship.x
+   await key('b');await wait(1300);await v.snap('furnish-at-sea')
+   assert.equal((await v.state()).mode,'nav');assert(await page.isVisible('#build-bar'))
+   assert.equal(await page.locator('#build-pages button').count(),1)
+   await put();await v.snap('placed-at-sea')
+   assert.notEqual((await v.state()).player.ship.x,from,'she is still under way')
+   await key('Escape');await wait(200);assert(!await page.isVisible('#build-bar'));assert.equal((await v.state()).mode,'nav')
+   await v.snap('return-to-cabin')
   }else{
   await key('e');await v.until(s=>!s.nav?.deck,3000)
   const pad=thumbs(page,v.snap)

@@ -4,7 +4,7 @@ import {absent} from '../shared/citizens.js'
 import {ours} from '../shared/clans.js'
 import {remember,voices} from '../shared/yardTalk.js'
 import {dealerById,bayById,offer,vacant} from '../shared/dealers.js'
-import {repairCost,rebuildCost,restFloats} from '../shared/floatplane.js'
+import {repairCost,rebuildCost,restFloats,boiler} from '../shared/floatplane.js'
 import {worth,vehicle,fitsOnLand,travelSeat,machines} from '../shared/transport.js'
 import {aside,overlap,pressed} from '../shared/bodies.js'
 import {reachMark,siteById,siteBlocked,sites,retire,toWorld} from '../shared/sites.js'
@@ -54,7 +54,7 @@ export function dealerAction(world,p,a){
   if(p.planeLesson){delete land.vehicles[p.planeLesson.ride];delete p.planeLesson}
   const at=planeBerth(land,d)||{...toWorld(site,0,-38),yaw:d.bays[0].yaw}
   const v=vehicle(++w.serial,'plane',p.id,at)
-  Object.assign(v,{name:d.who.split(' ')[0]+'’s Trainer',look:{paint:'ochre'},lesson:p.id,fuel:240,hp:100})
+  Object.assign(v,{name:d.who.split(' ')[0]+'’s Trainer',look:{paint:'ochre'},lesson:p.id,fuel:boiler,hp:100})
   restFloats(world.atlas,v)
   land.vehicles[v.id]=v
   p.planeLesson={at:d.id,step:0,turned:0,ride:v.id,back:{x:q.x,y:q.y,z:q.z,yaw:q.yaw}}
@@ -100,7 +100,7 @@ export function dealerAction(world,p,a){
   if(!cost)return fail('She is in fine order already.')
   if(p.gold<cost)return fail('You need '+cost+' crowns.','money')
   if(!pay(p,{gold:cost}))return
-  v.hp=100;v.fuel=240
+  v.hp=100;v.fuel=boiler
   return done({op:'repaired',id:v.id,name:what,kind:'plane',cost})
  }
  if(a.op==='fetch'){

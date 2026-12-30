@@ -5,6 +5,9 @@ import {cargoNames} from '../shared/goods.js'
 import {buildingReturn,removePress} from '../shared/reclaimBuild.js'
 import {cap,pad} from './pad.js'
 
+// The sight rests on something that stands there already, and there is no room for more.
+export const lookingAt=s=>!!s.remove&&!s.remove.slot&&!s.pin&&!!s.error&&s.room?.from!=='move'&&(!!s.remove.piece||!s.room&&!s.house&&s.remove.kind!=='deck')
+
 const ray=new T.Raycaster(),hits=[],bounds=new WeakMap()
 // Cast against the built meshes only. A transparent preview or the next
 // empty socket can never stand in for what the player is looking at.
@@ -55,7 +58,7 @@ export function removeTarget(g,camera,entries){
  if(selected&&(!pick||!pick.slot&&pick.b===selected.b))pick=selected
  if(!pick)return
  const {b,slot}=pick,rev=b.joinRev||0
- const item={id:b.id,done:!!b.done,first:s.first,rev,slot}
+ const item={id:b.id,kind:b.kind,done:!!b.done,first:s.first,rev,slot}
  if(slot){
   const part=b.joinery?.[slot]
   if(!part)return
@@ -74,9 +77,9 @@ export function demolition(g,send,keys){
  let watch,old=null
  return ()=>{
   const s=g.survey
-  const show=g.mode==='survey'&&!s.palette&&!s.menu&&!g.clean
+  const show=(g.mode==='survey'||g.fit?.on)&&!s.palette&&!g.clean
   const target=show?s.remove:null
-  const down=!!(keys.has('KeyX')||keys.has('Delete')||pad.down(12))
+  const down=!!(keys.has('KeyX')||g.fit?.held('KeyX')||keys.has('Delete')||pad.held(3)>170)
   const f=press(target,down,performance.now()/1000)
   if(!target){
    if(watch)watch.hidden=true
@@ -90,14 +93,16 @@ export function demolition(g,send,keys){
   const next=[id,slot,rev,done,pad.on,s.first,target.name,target.error,JSON.stringify(target.refund)].join('/')
   if(next!==old){
    old=next
-   const key=pad.on?cap('Up'):'<kbd>X</kbd>'
+   const key=pad.on?cap('Y'):'<kbd>X</kbd>'
    const gains=Object.entries(target.refund||{}).map(([k,n])=>n+' '+(cargoNames[k]||k)).join(', ')
-   watch.innerHTML=(done?'Hold ':'')+key+' Remove '+target.name+'<small>'+(error||(gains?'Returns '+gains:'No materials returned'))+'</small>'
+   watch.innerHTML=(done||pad.on?'Hold ':'')+key+(target.piece?' Pack away ':' Remove ')+target.name+'<small>'+(error||(target.piece?'Goes back to your stores':gains?'Returns '+gains:'No materials returned'))+'</small>'
   }
-  watch.hidden=false
+  // Only while the button is down, or it would stand in the view all day.
+  watch.hidden=!(f>.01||down&&error)
   watch.style.setProperty('--amount',100*f+'%')
   if(f!==1||error)return
-  if(slot)send('joinery',{id,slot,kind:'strip',rev})
+  if(target.piece)g.rooms.store(target)
+  else if(slot)send('joinery',{id,slot,kind:'strip',rev})
   else send('expedition',{op:done?'salvage':'cancel',id,rev})
   if(pad.on)pad.rumble(.24,.14,90)
   s.pin=null;s.due=0

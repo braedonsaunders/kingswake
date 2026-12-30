@@ -479,7 +479,7 @@ function combatHUD(game,scene) {
     const near=w.enemies.concat(threats(w),Object.values(w.tracks||{}).filter(e=>!e.target&&e.hp>0&&e.hp<quarry[e.kind].hp)).filter(e=>distance(e,p)<(e.danger?45:18)&&e.hp>0&&!e.calm)
     wounded(scene,w,p,near)
     const bell=activeBell(game)
-    const inHand=!game.swim&&!game.walker?.ride&&!game.walker?.rung&&!game.walker?.row&&!game.workshop?.placing?.()&&!game.balloons?.riding&&!game.scope?.on
+    const inHand=!game.swim&&!game.walker?.ride&&!game.walker?.rung&&!game.walker?.row&&!game.balloons?.riding&&!game.scope?.on
     const shown=game.mode==='play'&&(bell||tally.length||p.stamina<100||near.length||inHand&&(isGun(p.tool)||isThrown(p.tool)||p.tool==='bow')||hit<.73||incoming)
     canvas.hidden=!shown
     // The sights are the mark then, and the dot would only lie on top of them.

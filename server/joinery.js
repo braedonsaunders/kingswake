@@ -4,6 +4,7 @@ import {materials,have,exchange,canBuild} from './goods.js'
 import {panels,quote,doorDistance,inTheWay,furnishingClear,bays,refit,floorSlot,levelOf,lift} from '../shared/joinery.js'
 import {furniture,extents,storeyOf} from '../shared/workshop.js'
 import {groundUnder} from '../shared/lakeside.js'
+import {refitError} from '../shared/standing.js'
 
 function stairBlocked(b){
   return b.furniture?.some(o=>furniture[o.kind].h>0&&!furnishingClear(b,o.x,o.z,...extents(o)))
@@ -28,6 +29,8 @@ export function joineryAction(world,p,a){
   const at=bays(builds),change=quote(at,b,a,groundUnder(world.atlas,w.province,b))
   if(change.error)return fail(change.error)
   const {old,part,joinery,cost,credit,delta}=change
+  const taken=a.kind!=='toggle'&&part&&refitError(builds,b,{[a.slot]:part})
+  if(taken)return fail(taken)
   if(a.kind!=='toggle'&&!canBuild(w,p,b))return fail('You cannot refit this building.')
   const next={...b,joinery}
   if(part?.kind==='stairs'&&a.slot==='loft'&&stairBlocked(next))return fail('Move the furniture clear of the stairs')

@@ -842,7 +842,7 @@ export function holdAction(world,p,a){
   const paint=planePaints.includes(a.paint)?a.paint:'cream'
   const raw=(typeof a.name==='string'?a.name:'').replace(/[^\p{L}\d '’.-]/gu,'').replace(/\s+/g,' ').trim().slice(0,26)
   const name=raw.length>=2?raw:(h.name.split(' ')[0]+' Flyer').slice(0,26)
-  const craft={...vehicle(++w.serial,'plane',p.id,{...spot,y:0}),name,cost:builtPlaneCost,look:{paint},fuel:240,hp:100}
+  const craft={...vehicle(++w.serial,'plane',p.id,{...spot,y:0}),name,cost:builtPlaneCost,look:{paint},hp:100}
   restFloats(world.atlas,craft)
   ;(v.vehicles??={})[craft.id]=craft
   b.planeStage=0;b.joinRev=(b.joinRev||0)+1

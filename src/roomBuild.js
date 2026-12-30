@@ -1,0 +1,91 @@
+// Furniture is put down where one is looking, on foot, like anything else that is
+// built. Ashore it stands on the floors within reach, and aboard on the cabin sole.
+import * as T from 'three'
+import {cabinBase,inRoom,shipLocal} from '../shared/cabins.js'
+import {localPlayer} from './cabinUse.js'
+import {seesPiece} from './fixtureSight.js'
+import {suppliesAt} from '../shared/goods.js'
+import {mayBuild} from '../shared/stores.js'
+import {tech,learned,missing,furniture,extents,limit,snap,placementError,within,storeysOf} from '../shared/workshop.js'
+
+const {abs,max,min,floor,hypot}=Math
+const ray=new T.Raycaster(),hit=new T.Vector3(),inverse=new T.Matrix4()
+export const ways={stores:'From stores',make:'Make',buy:'Buy'}
+export function roomBuilder(g,{send,pose}){
+ const aboard=()=>g.mode==='nav'||!!g.walker?.aboard
+ const me=()=>!aboard()?g.walker:g.mode==='nav'?g.deckPos?.()||g.p.deckhand:shipLocal(g.p.ship,g.walker)
+ const at=()=>g.mode==='survey'||g.fit?.on?g.survey?.room:null
+ // Aboard, everything in the cabin is where it is in the ship. This is where she is.
+ const frame=new T.Object3D()
+ function hull(){
+  if(!aboard())return null
+  const s=g.p.ship,root=g.mode==='nav'?g.hullRoot?.(s.id):null;if(root)return root
+  frame.position.set(s.x,0,s.z);frame.rotation.y=-s.yaw;frame.updateMatrixWorld();return frame
+ }
+ const floors=()=>{
+  const q=me();if(!q)return []
+  if(aboard())return inRoom(g.p.ship,q)&&cabinBase(g.p.ship).span?[cabinBase(g.p.ship)]:[]
+  return g.w.province.builds.flatMap(b=>abs(b.x-q.x)<9&&abs(b.z-q.z)<9?storeysOf(b):[]).filter(b=>within(b,q)).sort((a,b)=>hypot(a.x-q.x,a.z-q.z)-hypot(b.x-q.x,b.z-q.z))
+ }
+ const crew=()=>[me(),...(g.players||[]).filter(p=>p.id!==g.p.id&&(!aboard()||p.ship?.id===g.p.ship.id)).map(p=>aboard()?localPlayer(p):p.travel).filter(Boolean)]
+ // Where the next one of a kind can come from, and where it does unless one asks otherwise.
+ const sources=k=>[...(g.p.stores?.[k]>0?['stores']:[]),...(furniture[k].trophy?[]:['make','buy'])]
+ const source=o=>{const list=sources(o.kind);return o.from==='move'?'move':list.includes(o.from)?o.from:list[0]||'stores'}
+ const cost=o=>({make:furniture[o.kind].cost,buy:{gold:furniture[o.kind].price}})[source(o)]||{}
+ function fault(b,o){
+  const f=furniture[o.kind],from=source(o)
+  if(from!=='move'&&!learned(g.w.workshop,f.need))return 'Study '+tech[f.need].name+' in the workshop first'
+  if(from==='stores'&&!(g.p.stores?.[o.kind]>0))return f.trophy?'Won from a stronghold’s strongroom':'None left in stores'
+  if(aboard()?g.p.ship.id!==g.p.id:!mayBuild(g.w.province,g.p,b))return aboard()?'Only the captain can furnish the cabin':'This building is not shared with you'
+  const error=placementError(b,o,crew());if(error)return error
+  if(from==='make'&&missing(g.w,g.p,f.cost).length)return 'More materials needed'
+  if(from==='buy'&&suppliesAt(g.w,g.p).gold<f.price)return 'Not enough crowns'
+  return ''
+ }
+ // Follow the sight to the nearest floor it meets, and keep the whole piece on it.
+ function aim(camera){
+  const o=at();if(!o)return null
+  o.r??=0
+  const list=floors(),q=me();o.base=null
+  if(!list.length){o.error=aboard()?'Stand in the cabin':'Stand on a finished floor';return o}
+  ray.setFromCamera({x:0,y:0},camera)
+  const ship=hull();if(ship)ray.ray.applyMatrix4(inverse.copy(ship.matrixWorld).invert())
+  const {origin:e,direction:d}=ray.ray;let to=null,best=11
+  if(abs(d.y)>.001)for(const b of list){
+   const t=(b.y-e.y)/d.y;if(t<=.15||t>=best)continue
+   ray.ray.at(t,hit);const span=(b.span??(b.kind==='deck'?1.5:2.5))+.35
+   if(abs(hit.x-b.x)<=span&&abs(hit.z-b.z)<=span){best=t;to={b,x:hit.x,z:hit.z}}
+  }
+  const b=to?.b||list.find(b=>b.id===o.baseId)||list[0],[u,v]=extents(o)
+  const mx=max(0,floor((limit(b)-u)*20)/20),mz=max(0,floor((limit(b)-v)*20)/20)
+  // Past the wall, or straight ahead: as far along the floor as one is looking.
+  const flat=hypot(d.x,d.z)||1,far=min(3.4,abs(d.y)>.02&&d.y*(b.y-e.y)>0?(b.y-e.y)/d.y*flat:3.4)
+  const x=to?to.x:e.x+d.x/flat*far,z=to?to.z:e.z+d.z/flat*far
+  o.x=snap(max(b.x-mx,min(b.x+mx,x)));o.z=snap(max(b.z-mz,min(b.z+mz,z)))
+  o.baseId=b.id;o.base=b;o.y=b.y;o.error=fault(b,o)
+  return o
+ }
+ // The piece one is looking at, which can be taken up again or packed away.
+ function look(){
+  const q=me(),o=at();if(!q||!o||o.from==='move')return null
+  let found=null,near=9
+  for(const b of floors())for(const f of b.furniture||[]){
+   if(f.id<0||!seesPiece(q,f,b.y))continue
+   const d=hypot(f.x-q.x,f.z-q.z)-(furniture[f.kind].h?0:-1.2);if(d<near){near=d;found={b,f}}
+  }
+  return found&&{id:found.f.id,rev:found.f.rev,slot:'room',done:true,first:true,piece:found.f,base:found.b.id,name:furniture[found.f.kind].name,refund:{}}
+ }
+ function place(){
+  const o=at();if(!o?.base||o.error)return false
+  if(g.mode!=='nav')pose()
+  const from=source(o)
+  send('workshop',{op:from==='move'?'move':'place',base:o.base.id,kind:o.kind,x:o.x,z:o.z,r:o.r,source:from,...from==='move'?{id:o.id,rev:o.rev}:{}})
+  g.sound?.play('page',.5)
+  // Whatever was carried to a new place is out of one's hands again.
+  if(from==='move'){delete o.from;delete o.home;delete o.id;delete o.rev}
+  return true
+ }
+ const store=item=>send('workshop',{op:'store',base:item.base,id:item.id,rev:item.rev})
+ const lift=item=>({kind:item.piece.kind,from:'move',home:item.base,id:item.id,rev:item.rev,r:item.piece.r})
+ return {aim,look,place,store,lift,sources,source,cost,floors,at,aboard,hull}
+}

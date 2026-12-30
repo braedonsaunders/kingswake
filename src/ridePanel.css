@@ -10,6 +10,7 @@
 .ride-meter strong{font-weight:500;text-align:right}
 .ride-meter i{height:6px;background:#0008;box-shadow:0 0 0 1px #ffe8b04d}
 .ride-meter b{display:block;height:100%;background:linear-gradient(90deg,#b17642,#efcf83)}
+.ride-meter.low strong{color:#ffb09a}.ride-meter.low b{background:linear-gradient(90deg,#8c2f22,#ff8f6d)}
 .ride-meter:last-child b{background:linear-gradient(90deg,#438781,#8bd3c9)}
 .ride-help,.ride-advice{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 550px);bottom:4%;display:flex;gap:8px 15px;align-items:center;justify-content:center;flex-wrap:wrap;padding:7px 13px;background:#071319c7;border-top:1px solid #e8be6e69}
 .ride-help span{white-space:nowrap}.ride-help kbd:not(.pb),.ride-lesson kbd:not(.pb){font:500 14px var(--small);padding:1px 5px;border:1px solid #c2d1c685;border-radius:3px}

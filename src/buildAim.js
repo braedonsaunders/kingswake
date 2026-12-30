@@ -27,6 +27,21 @@ export function groundAim(chart,{origin:o,direction:d},reach){
  return {x:o.x+d.x*t,z:o.z+d.z*t}
 }
 
+// The floor under the sight, unless the ground comes first.
+export function deckAim(builds,{origin:o,direction:d},reach,chart){
+ if(d.y>=-.01)return null
+ let best=reach,at=null
+ for(const b of builds){
+  if(b.kind!=='deck')continue
+  const t=(b.y-o.y)/d.y;if(t<=.2||t>=best)continue
+  const x=o.x+t*d.x,z=o.z+t*d.z
+  if(abs(x-b.x)<=1.5&&abs(z-b.z)<=1.5){best=t;at={x,z}}
+ }
+ if(!at)return null
+ if(chart)for(let t=.5;t<best-.3;t+=.5)if(chart.height(o.x+d.x*t,o.z+d.z*t)>o.y+d.y*t+.05)return null
+ return at
+}
+
 const dx=[0,1,0,-1],dz=[1,0,-1,0]
 const side=(u,v)=>abs(u)>abs(v)?u>0?1:3:v>0?0:2
 // Looking along the edge of a deck extends the floor, even over a drop
@@ -58,7 +73,18 @@ export function extension(builds,{origin:o,direction:d},reach=10){
   if(!free(u,v))continue
   best={x:u,z:v,id:b.id};limit=t
  }
- return best
+ if(best)return best
+ // In the middle of a floor the next bay is the first gap the way one is looking.
+ const at=deckAim(builds,{origin:o,direction:d},limit)
+ if(!at)return null
+ const far=abs(d.x)>abs(d.z),i=far?Math.sign(d.x):0,k=far?0:Math.sign(d.z)
+ let b=builds.find(b=>b.kind==='deck'&&abs(at.x-b.x)<=1.5&&abs(at.z-b.z)<=1.5&&d.y*(b.y-o.y)>0)
+ for(let n=0;b&&n<6;n++){
+  const u=b.x+3*i,v=b.z+3*k,q=builds.find(q=>q.kind==='deck'&&q.x===u&&q.z===v)
+  if(!q)return {x:u,z:v,id:b.id}
+  b=q
+ }
+ return null
 }
 
 // Aim at an existing panel to refit it. On an open bay, aiming down picks the

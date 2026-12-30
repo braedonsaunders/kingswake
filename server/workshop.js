@@ -10,7 +10,7 @@ import {holdAt,DAY} from '../shared/holds.js'
 import {roadThreat} from '../shared/marches.js'
 import {resyncHold} from './holds.js'
 import {atStation,comfort,costOf,duration,furniture,learned,materials,placementError,prerequisites,
- reach,recipes,snap,baseOf,storeyOf,tech,usable,useError} from '../shared/workshop.js'
+ reach,within,recipes,snap,baseOf,storeyOf,tech,usable,useError} from '../shared/workshop.js'
 
 export function initWorkshop(world){
  world.w.workshop??={known:{},made:{}}
@@ -64,7 +64,7 @@ export function workshopAction(world,p,a){
  const [id,level]=ship?[]:baseOf(a.base),bay=!ship&&w.province.builds.find(j=>j.id===id),b=ship?cabinBase(s):bay&&storeyOf(bay,level)
  if(!b)return fail('Stand near a completed hall or deck')
  if(ship&&!s.furniture&&s.id===p.id)b.furniture=s.furniture=b.furniture.map(f=>({...f}))
- if(!reach(b,q))return fail('Stand near a completed hall or deck')
+ if(!(['place','move','store'].includes(a.op)?within:reach)(b,q))return fail('Stand near a completed hall or deck')
  const item=b.furniture?.find(f=>f.id===a.id)
  const k=a.kind
  if(a.op==='study'){

@@ -47,6 +47,10 @@ const quarters=[[-.75,-.75],[.75,-.75],[-.75,.75],[.75,.75]]
 export const grading=(b,site,t)=>quarters.filter(([u,v])=>[-1,0,1].some(i=>[-1,0,1].some(j=>t.height(b.x+u+i,b.z+v+j)>site.y-.3))).map(([u,v])=>({x:b.x+u,z:b.z+v,y:Math.round((site.y+.6)*100)/100,r:2.15,level:Math.round((site.y-.3)*100)/100}))
 export function footing(b,t,plan){
  const {w,d,cost}=plan
+ if(b.on){
+  const drop=homes[b.kind]&&b.kind!=='wall'?b.floor-b.ledge:0
+  return {y:b.floor,cost,...drop>1.65?{ladder:Math.ceil(drop*4)/4}:drop>.45?{steps:Math.min(6,Math.ceil(drop/.24))}:{},error:b.flaw||''}
+ }
  if(b.kind==='wall')return {y:t.height(b.x,b.z),cost}
  if(!b.trestle&&pieces[b.kind]){
   const {low,high,y:top}=survey(t,b)
@@ -123,7 +127,9 @@ export function tieFloor(b,builds,id){
  const aligned=b.grid&&b.kind==='deck'&&other.kind==='deck'&&dx%3===0&&dz%3===0&&Math.max(dx,dz)<=9
  if(!aligned&&!(Math.abs(dx-(u+w)/2)<.02&&dz<.02||Math.abs(dz-(v+d)/2)<.02&&dx<.02))return false
  b.tie=id
- b.datum=other.y
+ // Half a metre at a time above or below the neighbour, when somebody asks for a step.
+ const step=Number.isInteger(b.step)?Math.max(-16,Math.min(16,b.step)):0
+ b.datum=Math.round((other.y+step*.5)*1000)/1000
  return true
 }
 

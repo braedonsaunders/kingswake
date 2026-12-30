@@ -602,6 +602,8 @@ export class Director{
    if(town.decks.some(d=>/pier|knee|slip|trail/.test(d.type)&&abs(x-d.x)<d.w/2&&z<d.front&&z>d.back))return 'wood'
    if(town.reserved(p.x,p.z))return town.port.kind==='marsh'?'wood':/wood/.test(town.port.kind)?'gravel':'stone'
   }
+  // On a floor of one's own it is whatever the floor was laid in.
+  const under=p.y>.1&&this.sound?.game?.w?.province?.builds?.find(b=>b.kind==='deck'&&b.done&&abs(b.x-p.x)<=1.5&&abs(b.z-p.z)<=1.5&&abs(p.y-b.y)<.4);if(under)return under.block&&!under.joinery?.floor?'stone':'board'
   if(p.y<.6)return p.y<.28?'sand':'gravel'
   return walker&&p.y>2.4?'forest':'grass'
  }

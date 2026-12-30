@@ -6,7 +6,7 @@ import {outpostError} from '../shared/lakeside.js'
 // Only used on entering the survey or choosing a different footprint.
 // The first cursor move or click always belongs to the player.
 export function startingSite(s,q,town,chart,crew){
- const spec={kind:s.kind,r:s.r,trestle:s.trestle,rise:s.rise,block:s.house?.kind==='block'},[w,d]=size(spec)
+ const spec={kind:s.kind,r:s.r,trestle:s.trestle,rise:Math.max(0,s.rise),block:['block','brick'].includes(s.house?.kind)},[w,d]=size(spec)
  const start=Math.max(5,Math.ceil(Math.hypot(w,d)/2+2)),snap=n=>Math.round(n*2)/2
  const pier=isPier(spec.kind)
  let first

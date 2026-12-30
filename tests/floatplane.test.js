@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {district} from '../shared/streets.js'
 import {stock,offer,dealerById} from '../shared/dealers.js'
-import {tied} from '../shared/floatplane.js'
+import {tied,boiler,perLog,lowSteam} from '../shared/floatplane.js'
 import {bankLimit} from '../shared/flying.js'
 import {driver} from './driver.mjs'
 import {ahead,priceOf,stockAt} from '../shared/transport.js'
@@ -45,7 +45,7 @@ test('both water starts have a real takeoff run, and a soft approach keeps the f
   for(let i=0;i<150&&!tied(v);i++)me.go({go:-1,climb:-.6,brake:true})
   assert.equal(me.back,null)
   assert(tied(v));assert.equal(v.hp,100)
-  assert(v.fuel<95&&v.fuel>80)
+  assert(v.fuel<boiler&&v.fuel>boiler-20)
   action('stop');assert(p.travel.swim)
   const other=world.add('bee','Bee')
   other.travel={...p.travel}
@@ -65,7 +65,7 @@ test('stall and impact cost condition, repairs and fuel cost supplies',()=>{
  me.go({go:1,climb:1},90)
  assert(v.air)
  action('service')
- assert.equal(p.goods.wood,3)
+ assert.equal(p.goods.wood,3,'a full boiler takes nothing')
  let lostLift=false
  for(let i=0;i<30;i++){
   me.go({go:-1,climb:1})
@@ -80,9 +80,24 @@ test('stall and impact cost condition, repairs and fuel cost supplies',()=>{
  v.fuel=0
  me.go({go:1,climb:1},30)
  assert(v.v===0&&v.throttle===0)
- action('service');assert.equal(v.fuel,90)
- action('service');assert.equal(v.fuel,90)
+ action('service');assert.equal(v.fuel,perLog)
+ action('service');assert.equal(v.fuel,perLog)
  assert.equal(p.goods.wood,0)
+})
+test('with the boiler out she glides down, and can be fed and flown on without landing',()=>{
+ const {world,v,p,me,action}=hangar(),said=[];world.msg=m=>said.push(m)
+ p.goods.wood=9;me.go({go:1,climb:1},260)
+ assert(v.air&&v.y>40,'high enough '+v.y)
+ v.fuel=lowSteam+.05;me.s.fuel=v.fuel;me.go({go:0},4);assert.match(said.join(),/Boiler low/)
+ v.fuel=0;me.s.fuel=0
+ // However hard one pulls, she comes down, and does not fall.
+ me.go({go:1,climb:1},25);const y=v.y;me.go({go:1,climb:1},40)
+ assert(v.y<y-6&&v.air&&v.throttle<.05,JSON.stringify([y,v.y,v.throttle]));assert(v.v>12)
+ action('service');assert.equal(p.goods.wood,5);assert.equal(v.fuel,boiler)
+ me.s.fuel=v.fuel;const low=v.y;me.go({go:1,climb:1},120);assert(v.air&&v.y>low+5)
+ // What is in the locker is burnt before what is carried.
+ v.fuel=0;world.w.province.trunks={[v.id]:{goods:{wood:1}}};action('service')
+ assert.equal(world.w.province.trunks[v.id].goods.wood,0);assert.equal(p.goods.wood,2)
 })
 test('the floats lose way after backing up and the pilot can leave',()=>{
  const {p,v,me,action}=hangar()

@@ -14,10 +14,10 @@ export const paints={
   chalk:['Chalk',0xe6ddc8,0xb99a62]
 }
 export const materials={
-  timber:['Cedar',{}], log:['Log',{wood:1}], batten:['Batten',{wood:1}], lime:['Limewash',{stone:1}], stone:['Ashlar',{stone:2}],
+  timber:['Cedar',{}], log:['Log',{wood:1}], batten:['Batten',{wood:1}], lime:['Limewash',{stone:1}], brick:['Brick',{stone:2}], stone:['Ashlar',{stone:2}],
   shake:['Shake',{}], silver:['Old cedar',{}], slate:['Slate',{stone:2}], copper:['Copper',{ore:2}]
 }
-export const wallMats=['timber','log','batten','lime','stone'],roofMats=['shake','silver','slate','copper']
+export const wallMats=['timber','log','batten','lime','brick','stone'],roofMats=['shake','silver','slate','copper']
 export const panels={
   wall:['Wall','edge',{wood:2}],window:['Window','edge',{wood:2}],
   glazed:['Sash window','edge',{wood:2,stone:1}],bay:['Bay window','edge',{wood:4,stone:2}],lights:['Glass wall','edge',{wood:4,stone:3}],
@@ -185,7 +185,7 @@ export function roofGuess(builds,b,kind){
 //  roof sides, k ridges, g walls whose outside is on this bay's side, s stacks, b how
 //  high the chimney breast goes in the room, n the newels at either end of a railing or steps,
 //  w rafters over an open hall.
-const styles=['stone','batten','timber','lime','log']
+const styles=['stone','brick','batten','timber','lime','log']
 const CU=[1,1,-1,-1],CV=[1,-1,-1,1]
 export function fitOf(builds,b){
   const j=b.joinery;if(!j)return undefined

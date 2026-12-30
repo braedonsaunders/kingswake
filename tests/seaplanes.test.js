@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {dealers,offer,paints} from '../shared/dealers.js'
-import {repairCost,rebuildCost,recordLostPlane,tied} from '../shared/floatplane.js'
+import {repairCost,rebuildCost,recordLostPlane,tied,boiler} from '../shared/floatplane.js'
 import {lessonReward,lessonSteps} from '../shared/planeLesson.js'
 import {planeParts,planeRecipes,planeStages,planeGoldCost,builtPlaneCost} from '../shared/planeCraft.js'
 import {tech,recipes,learned,prerequisites} from '../shared/workshop.js'
@@ -67,7 +67,7 @@ test('seaplane bases repair, fetch even with stock moored, and rebuild lost plan
  const goldBeforeRepair=p.gold
  world.action(p,{type:'dealer',op:'repair',at:d.id,id:plane.id})
  assert.equal(plane.hp,100)
- assert.equal(plane.fuel,240)
+ assert.equal(plane.fuel,boiler)
  assert.equal(p.gold,goldBeforeRepair-expectedRepair)
 
  // Move plane far away and fetch it to another base whose stock bays are all full.

@@ -275,7 +275,7 @@ export class World{
    p.perks[a.key]=true;this.msg('Learned  ·  '+name,'success',p.id)
   }
  }
- work(b,helper,settler){
+ work(b,helper,settler,quiet){
   if(b.done)return false
   const {w}=this,cost=b.cost||plans[b.kind].cost
   const needs=Object.keys(cost).filter(k=>(b.paid[k]||0)<cost[k])
@@ -296,7 +296,7 @@ export class World{
    shelterCrew(this,b)
    const home=town
    if(home)built(this,home,b,owner,helper,settler)
-   this.msg(plans[b.kind].name+(home?' finished in '+home.name:' raised near '+this.atlas.nearest(b.x,b.z).name),'success')
+   if(!quiet)this.msg(plans[b.kind].name+(home?' finished in '+home.name:' raised near '+this.atlas.nearest(b.x,b.z).name),'success')
   }
   return true
  }

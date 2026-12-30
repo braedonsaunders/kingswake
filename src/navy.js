@@ -412,7 +412,8 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   }
   if(!deck.pos&&mine()&&code==='KeyE'&&!aim&&!g.scope.on&&!keys.has('ShiftLeft')&&!keys.has('ShiftRight'))return send('cabin',{op:'walk'})
   if(deck.pos&&!g.scope.on){
-   if(!deck.job&&['KeyB','KeyO'].includes(code)&&inRoom(s,deck.pos)){deck.flush(angle);return shipWorkshop(g,deck.pos)}
+   if(g.fit.on&&g.fit.key(code,keys.has('ShiftLeft')||keys.has('ShiftRight')))return
+   if(!deck.job&&['KeyB','KeyO'].includes(code)&&inRoom(s,deck.pos)){deck.flush(angle);return code==='KeyB'?g.fit.begin():shipWorkshop(g,deck.pos)}
    if(code==='Space'&&!deck.job){return deck.jump()}
    if(code==='KeyE'){if(!deck.use())note('Stand near a station and look at it. C lists all jobs.');return}
    if(code==='KeyW'||code==='KeyS')return
@@ -456,6 +457,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(g.angling.rail)return
   mouse=pointer(e)
   if(quiet()&&page!=='yard')return
+  if(g.fit.on){if(e.target.closest?.('#planner button'))return;e.preventDefault();grip();if(e.button===0)g.fit.click();return}
   if(aim&&e.button===0){e.preventDefault();trigger();return}
   if(e.target.closest('button,input,select,aside,.nv-bill'))return
   if(page==='helm'&&e.pointerType===undefined){
@@ -525,6 +527,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   drag=null
  }
  function wheel(e){
+  if(g.fit.on){e.preventDefault();if(clock>spun){spun=clock+.12;g.fit.wheel(e.deltaY)}return}
   if(aim){
    // On past the end of the wheel's own reach is the close view.
    if(e.deltaY<0&&aim.zoom<.64&&aim.near!==true)nearer(true);else if(e.deltaY>0&&aim.near)nearer(false);else aim.zoom=clamp(aim.zoom*Math.exp(e.deltaY*.001),.62,1.16)
@@ -549,7 +552,8 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    set('launch',launch(ship(),draft,departure,havens(),lock,g.p.gold,g.w.workshop))
   }
  }
- function blur(){keys.clear();burst=false;lower();drag=null;if(ship()?.active)act('helm',{helm:0,oars:0})}
+ let spun=0
+ function blur(){g.fit.end();keys.clear();burst=false;lower();drag=null;if(ship()?.active)act('helm',{helm:0,oars:0})}
  function open(){
   if(enabled)return
   enabled=true;suspended=false
@@ -631,6 +635,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    return {}
   }
   if(page!=='helm')return {}
+  if(g.fit.on)g.padFit()
   if(pad.hit(0))press('Space')
   if(pad.hit(1))glass?g.scope.set(false):deck.job?deck.use():press('KeyB')
   if(pad.hit(2)){
@@ -1196,6 +1201,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const tenders=convoy.update(local,!yard&&escort(g.w,g.p),g.clock,dt,g.w.time,g.day)
   punch*=Math.exp(-dt*7)
   eye(local,h,dt)
+  g.fit.frame(camera)
   if(bridge){
    const u=clamp((clock-bridge.t)*2,0,1),v=1-u*u*(3-2*u)
    cam.position.lerp(bridge.at,v);cam.quaternion.slerp(bridge.rot,v);cam.fov+=(bridge.fov-cam.fov)*v
@@ -1253,6 +1259,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  const tight=()=>{const s=ship(),e=s.board&&g.w.fleet.enemies.find(q=>q.id===s.board.enemy);if(!e)return false;const a=specs(s),b=specs(e);return range(e,offset(s,s.board.side*((a.B+b.B)*.5+1.6),0))<1.3}
  const overThere=()=>shipmates(g).filter(o=>o.travel?.deck?.hull).map(o=>o.name)
  g.deck=()=>page
+ g.deckPos=()=>deck.pos&&{...deck.pos,yaw:angle,pitch:-tilt}
  g.hullRoot=id=>marks.get(id)?.model.root
  // Leaves the helm for a page of somebody else's.
  g.aside=then=>{blur();suspended=true;events.abort();ui.hidden=true;act('pause',{value:true});then()}

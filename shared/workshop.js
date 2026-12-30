@@ -152,6 +152,8 @@ export function storeyOf(b,l){
 export const storeysOf=b=>[b,...b.joinery?[1,2,3].map(l=>storeyOf(b,l)).filter(Boolean):[]]
 export const isBase=b=>b?.done&&(b.kind==='deck'||b.kind==='cottage'||b.kind==='cabin')
 export const reach=(b,q)=>isBase(b)&&Math.abs(q.y-b.y)<2.1&&Math.hypot(q.x-b.x,q.z-b.z)<=5
+// Putting a piece down is done by looking, from anywhere in the same room or so.
+export const within=(b,q)=>isBase(b)&&Math.abs(q.y-b.y)<3.4&&Math.hypot(q.x-b.x,q.z-b.z)<=8.5
 export function usable(b,f,q){
  if(!reach(b,q)||Math.abs(q.y-b.y)>1.25||Math.hypot(f.x-q.x,f.z-q.z)>2.45)return false
  if(b.kind==='cottage')return Math.max(Math.abs(q.x-b.x),Math.abs(q.z-b.z))<=2.15

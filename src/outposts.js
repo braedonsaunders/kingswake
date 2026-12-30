@@ -1,7 +1,7 @@
 import {entrance} from './holdIndoors.js'
-import {removeTarget} from './buildRemove.js'
+import {removeTarget,lookingAt} from './buildRemove.js'
 import {startingSite} from './buildStart.js'
-import {groundAim,extension} from './buildAim.js'
+import {groundAim,extension,deckAim} from './buildAim.js'
 import {buildGhost} from './buildGhost.js'
 import {houseSurvey} from './joinery.js'
 import * as T from 'three'
@@ -10,7 +10,9 @@ import {gauge} from './earthworks.js'
 import {panelField} from './panelField.js'
 import {upstairs} from './upstairs.js'
 import {plans,inside,distance,size} from '../shared/rules.js'
-import {footing,tieFloor,gridBay} from '../shared/foundation.js'
+import {footing,tieFloor,gridBay,supportsStilts} from '../shared/foundation.js'
+import {mayStand,settleOn,restOn,bearing} from '../shared/standing.js'
+import {survey as lieOf} from '../shared/carpentry.js'
 import {outpostError} from '../shared/lakeside.js'
 import {nearbyGrove} from '../shared/grove.js'
 import {moorage,gapOf,swath,isPier} from '../shared/works.js'
@@ -55,31 +57,39 @@ export function makeOutposts(scene,chart){
    s.startAim=false
    const b=startingSite(s,q,town,chart,g.players)
    s.x=b.x;s.z=b.z;s.r=b.r;s.suggested=b
-   const edge=document.querySelector('#planner>.paper')?.getBoundingClientRect().right||0
-   s.mx=(innerWidth+edge)/2;s.my=innerHeight/2
-   s.offset=edge/innerHeight
+   s.mx=innerWidth/2;s.my=innerHeight/2
   }
   const level=Math.max(0,chart.height(s.x,s.z))
   if(!s.first){
    camera.position.set(s.x+Math.sin(s.bearing)*s.zoom*.55,level+s.zoom,s.z+Math.cos(s.bearing)*s.zoom*.55)
    camera.fov=48;camera.lookAt(s.x,level,s.z)
-   // Project the chosen patch halfway between the paper and the right edge.
-   camera.translateX((s.offset||0)*-s.zoom*Math.hypot(1,.55)*Math.tan(Math.PI*48/360))
    camera.updateProjectionMatrix()
   }
   camera.updateMatrixWorld()
+  if(s.room){
+   cursor.visible=doomed.visible=shoals.visible=false;s.clears='';s.snapped=false;s.site=null
+   const o=g.rooms.aim(camera)
+   s.ghost={kind:'deck',x:o.x??q.x,z:o.z??q.z,r:0};s.error=o.error||'';return
+  }
   if(s.house&&!s.house.base){
    cursor.visible=doomed.visible=shoals.visible=false;s.clears='';s.snapped=false
    return houseSurvey(g,camera,scene,field)
   }
   ray.setFromCamera(s.first?{x:0,y:0}:{x:s.mx*2/innerWidth-1,y:1-s.my*2/innerHeight},camera)
   let h=level
-  const b={kind:s.kind,r:s.r,trestle:s.trestle,rise:s.rise,block:s.house?.kind==='block'}
+  const what=s.house?.kind,rise=Math.max(0,s.rise),b={kind:s.kind,r:s.r,trestle:s.trestle,rise,step:s.rise,block:what==='block'||what==='brick',...what==='brick'&&{skin:'brick'}}
+  const lay=b.kind!=='deck'&&mayStand(b.kind)
   const grid=s.snap&&b.kind==='deck'
+  let top
   const next=s.pin||grid&&extension(town.builds,ray.ray,s.first?15:2*s.zoom)
   s.snapped=!!next&&!s.pin
   if(next){
    b.x=next.x;b.z=next.z;if(!grid)tieFloor(b,town.builds,next.id??next.tie)
+  }else if(lay&&(top=deckAim(town.builds,ray.ray,s.first?30:4*s.zoom,chart))){
+   Object.assign(b,top)
+   const at=s.snap&&settleOn(b,town.builds);if(at){Object.assign(b,at);s.snapped=true}
+   else{b.x=Math.round(b.x*10)/10;b.z=Math.round(b.z*10)/10}
+   s.suggested=null
   }else if(s.first){
    const at=groundAim(chart,ray.ray,Math.min(28,Math.max(grid?14:8,Math.hypot(...size(b))+4)))
    b.x=Math.round(at.x*2)/2;b.z=Math.round(at.z*2)/2
@@ -92,7 +102,9 @@ export function makeOutposts(scene,chart){
   if(grid){
    gridBay(b,town.builds,next?.id??next?.tie)
    s.snapped=!!b.tie
-  }else if(s.snap&&!next&&!s.suggested){
+   // Timber that has to reach down any way goes on posts by itself.
+   if(!b.block&&!b.trestle&&(rise||b.tie!=null&&b.datum-lieOf(chart,b).low>1.1))b.trestle=true
+  }else if(s.snap&&!next&&!top&&!s.suggested){
    let anchor,best=.8,snap
    const [w,d]=size(b)
    for(const other of town.builds){
@@ -103,8 +115,16 @@ export function makeOutposts(scene,chart){
      if(gap<best){best=gap;snap=candidate;anchor=other.id}
     }
    }
-   if(snap){s.snapped=true;Object.assign(b,snap);tieFloor(b,town.builds,anchor)}
+   // Beside a floor or a house its own floor comes level with that one, on posts if
+   // it has to, and from there up or down as one likes.
+   if(snap){s.snapped=true;Object.assign(b,snap)
+    if(supportsStilts(b.kind)){
+     const level={...b,trestle:true,rise:0}
+     if(tieFloor(level,town.builds,anchor)&&(s.trestle||Math.abs(footing(b,chart,plans[b.kind]).y-level.datum)>.08&&!outpostError(town,chart,level)))Object.assign(b,level)
+    }
+   }
   }
+  if(lay&&bearing(b,town.builds).length)restOn(b,town.builds,chart)
   // A jetty points at the lake by itself, until somebody turns it.
   if(isPier(b.kind)){
    if(s.auto===undefined||s.auto===s.r){let best=null;for(let r=0;r<4;r++){const m=moorage({...b,r},chart);if(!m.error&&(!best||m.jetty<best.L))best={r,L:m.jetty}}if(best)s.r=s.auto=b.r=best.r;else s.auto=s.r}
@@ -118,7 +138,7 @@ export function makeOutposts(scene,chart){
   if(!s.error&&b.kind==='camp'&&g.p.goods.wood<site.cost.wood)s.error='Fell a tree for two timber'
   if(!s.error&&(inside(b,q,.4)||g.players.some(p=>p.id!==g.p.id&&p.travel&&inside(b,p.travel,.4))))s.error='Somebody is standing there'
   s.clears=clears(b,town)
-  const tag=[b.kind,b.block,site.baseDepth,site.jetty,site.posts?.join(),site.steps,site.ladder].join('/')
+  const tag=[b.kind,b.block,b.skin,b.on,b.trestle,site.baseDepth,site.jetty,site.posts?.join(),site.steps,site.ladder].join('/')
   if(key!==tag){
    key=tag
    if(preview)disposeBuild(preview)
@@ -130,13 +150,15 @@ export function makeOutposts(scene,chart){
   cursor.rotation.y=b.r*Math.PI/2
   front.position.set(0,.3,plan.d*.5+.65)
   holo.set(cursor.position,s.error)
+  // Nothing is held in front of a building one is only looking at.
+  preview.visible=front.visible=!lookingAt(s)
  }
  function inspect(g,camera){
   const q=g.walker
   cursor.visible=!!q&&g.mode==='survey'
   shoals.visible=cursor.visible&&isPier(g.survey.kind);doomed.visible=cursor.visible
   if(!shoals.visible&&found.size)found.clear()
-  if(cursor.visible){survey(g.survey,camera,q,g);removeTarget(g,camera,entries)}
+  if(cursor.visible){survey(g.survey,camera,q,g);g.survey.room?g.survey.remove=g.rooms.look():removeTarget(g,camera,entries)}
   measure({clean:g.clean,mode:q?g.mode:'none',p:q?{...q,tool:g.p.tool}:g.p,stroke:g.stroke,width:g.width,swim:q?.swim})
  }
  function update(g,camera){

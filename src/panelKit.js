@@ -12,11 +12,12 @@ let stores
 export function stuff(){
  if(stores)return stores
  const make=(name,o={})=>new T.MeshStandardMaterial({vertexColors:true,roughness:.86,name:'House · '+name,...o})
- const wood=make('wood'),paint=make('paint',{roughness:.6}),stone=make('stone',{roughness:.94}),plaster=make('plaster',{roughness:.96})
+ const wood=make('wood'),paint=make('paint',{roughness:.6}),stone=make('stone',{roughness:.94}),brick=make('brick',{roughness:.97}),plaster=make('plaster',{roughness:.96})
  const roof=make('roof'),slate=make('slate'),metal=make('metal',{roughness:.45,metalness:.65})
  if(real){
   for(const m of [wood,roof])skin(m,'timber',{unit:[.5,.5/.75],tone:[.94,.9,.84],own:.16,bump:1})
   skin(stone,'cottage',{unit:1,tone:[.62,.56,.47],own:.5,bump:1.5})
+  skin(brick,'brick',{unit:1,tone:[.62,.36,.27],own:.45,bump:1.3})
   skin(plaster,'plaster',{unit:1,tone:[.9,.87,.8],own:.1,bump:1.1})
   skin(slate,'slate',{unit:1.5,tone:[.84,.8,.76],own:.6,bump:.9})
   // Paint hides the stains of the board under it, but not its grain.
@@ -25,7 +26,7 @@ export function stuff(){
  }
  // Small things are left out at a distance, so they are kept apart from the rest.
  const fine=m=>{const c=m.clone();c.onBeforeCompile=m.onBeforeCompile;c.name=m.name+' · small';c.userData={fine:true};return c}
- stores={wood,paint,stone,plaster,roof,slate,metal,glass:sashGlass(),woodFine:fine(wood),paintFine:fine(paint),metalFine:fine(metal)}
+ stores={wood,paint,stone,brick,plaster,roof,slate,metal,glass:sashGlass(),woodFine:fine(wood),paintFine:fine(paint),metalFine:fine(metal)}
  snowOn(roof);snowOn(slate)
  return stores
 }
@@ -85,7 +86,7 @@ export class Kit{
   const l=x-w/2,r=x+w/2,o=y-h/2,t=y+h/2,b=z-d/2,f=z+d/2
   const phase=dice(x*3.1+y,z*7.7,w+h*2),q=dice(z+w,y*5.3,x)
   const along=w>=h&&w>=d?0:h>=d?1:2
-  const uv=m==='stone'||m==='plaster'?p=>[p[0]+p[2]+phase,p[1]+q]:along===0?p=>[p[0]+phase,p[1]+p[2]*.9+q]:along===1?p=>[p[1]+phase,p[0]+p[2]*.9+q]:p=>[p[2]+phase,p[1]+p[0]*.9+q]
+  const uv=m==='stone'||m==='plaster'||m==='brick'?p=>[p[0]+p[2]+phase,p[1]+q]:along===0?p=>[p[0]+phase,p[1]+p[2]*.9+q]:along===1?p=>[p[1]+phase,p[0]+p[2]*.9+q]:p=>[p[2]+phase,p[1]+p[0]*.9+q]
   const put=(name,shade,...pts)=>{if(!leave.includes(name))this.face(m,color,pts,uv,k*shade)}
   put('f',1,[l,o,f],[r,o,f],[r,t,f],[l,t,f])
   put('b',1,[r,o,b],[l,o,b],[l,t,b],[r,t,b])

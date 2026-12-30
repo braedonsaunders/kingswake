@@ -10,15 +10,18 @@ import {workModel,glow,isYard} from './holdWorks.js'
 import {dressing} from './holdDress.js'
 
 const real=typeof document!=='undefined'
-const timber=new T.MeshStandardMaterial({roughness:.84,vertexColors:true,name:'Footing · timber'}),masonry=new T.MeshStandardMaterial({roughness:.84,vertexColors:true,name:'Footing · stone'})
-if(real){oakFinish(timber);skin(masonry,'rubble',{unit:1.6,tone:[.52,.48,.42],bump:1.3})}
+const timber=new T.MeshStandardMaterial({roughness:.84,vertexColors:true,name:'Footing · timber'}),masonry=new T.MeshStandardMaterial({roughness:.84,vertexColors:true,name:'Footing · stone'}),brickwork=new T.MeshStandardMaterial({roughness:.95,vertexColors:true,name:'Footing · brick'})
+const flagging=new T.MeshStandardMaterial({roughness:.9,vertexColors:true,name:'Footing · flags'})
+if(real){skin(flagging,'flags',{unit:3,tone:[.55,.51,.45],bump:1.2});skin(brickwork,'brick',{unit:1,tone:[.58,.33,.25],own:.45,bump:1.3});oakFinish(timber);skin(masonry,'rubble',{unit:1.6,tone:[.52,.48,.42],bump:1.3})}
 const up=new T.Vector3(0,1,0)
-const gray=0x9d9280,oak=0x704328,heart=0x482e20,bronze=0xa97c43
+const gray=0x9d9280,oak=0x704328,heart=0x482e20,bronze=0xa97c43,clay=0x9a5a42,flags=0x9d9281
+// Stone and brick are the floor as well as what is under it.
+const paved=b=>b.kind==='deck'&&!!b.block
 function substructure(b){
  const {w,d}=plans[b.kind],h=w/2-.25,k=d/2-.25
- const out=[],stones=[],rng=seeded(131)
- function bar(x,y,z,w,h,d,color,rot){
-  const g=new T.BoxGeometry(w,h,d),rock=color===gray,shift=rng(),{uv,normal:n}=g.attributes
+ const out=[],stones=[],bricks=[],slabs=[],rng=seeded(131)
+ function bar(x,y,z,w,h,d,color,rot,shift=rng()){
+  const g=new T.BoxGeometry(w,h,d),rock=color===gray||color===clay||color===flags,{uv,normal:n}=g.attributes
   // In metres, with the grain along the longest edge.
   for(let i=0;i<uv.count;i++){
    const side=Math.abs(n.getX(i))>.5,top=Math.abs(n.getY(i))>.5
@@ -28,11 +31,12 @@ function substructure(b){
   }
   if(rot)g.applyQuaternion(rot)
   g.translate(x,y,z)
-  const c=new T.Color(color).multiplyScalar(.84+.27*rng())
+  // The brick has its own colour already.
+  const c=new T.Color(color===clay?0xb5aaa2:color===flags?0xd8d2c8:color).multiplyScalar(shift===0?.92:.84+.27*rng())
   const a=[]
   for(let i=0;i<g.attributes.position.count;i++)a.push(...c.toArray())
   g.setAttribute('color',new T.Float32BufferAttribute(a,3))
-  ;(rock?stones:out).push(g)
+  ;(color===clay?bricks:color===flags?slabs:rock?stones:out).push(g)
  }
  function brace(a,b,width=.14,color=heart){
   const v=b.clone().sub(a),c=a.clone().lerp(b,.5),len=v.length()
@@ -74,7 +78,10 @@ function substructure(b){
    }
   }
   if(!pieces[b.kind])for(let i=0;i<d*4;i++)bar(0,-.24,-d/2+.125+i*.25,w,.18,.242,oak)
- }else if(b.block||!pieces[b.kind]&&b.kind!=='wall'){
+ }else if(b.skin==='brick'){
+  const height=Math.max(.4,b.baseDepth||3.1)
+  bar(0,-height/2-.065,0,w-.1,height,d-.1,clay);bar(0,-.15,0,w,.16,d,clay)
+ }else if(b.block||!b.on&&!pieces[b.kind]&&b.kind!=='wall'){
   const height=Math.max(.4,b.baseDepth||3.1)
   bar(0,-height/2-.065,0,w-.24,height,d-.24,gray)
   for(const side of [-1,1]){
@@ -93,6 +100,11 @@ function substructure(b){
    }
   }
  }
+ if(paved(b)){
+  // One slab to a bay, with the bond running on into the next one. Its top is
+  // where the boards of a timber floor would be.
+  bar(0,-.05,0,w,.1,d,b.skin==='brick'?clay:flags,null,0)
+ }
  if(b.steps){
   for(let i=0;i<b.steps;i++){
    const z=d/2+.16+i*.32
@@ -107,7 +119,7 @@ function substructure(b){
   for(let i=0;i<4;i++)bar(0,-.06,d/2+.095+i*.19,1.72,.12,.18,oak)
  }
  const root=new T.Group()
- for(const [parts,material]of[[out,timber],[stones,masonry]]){
+ for(const [parts,material]of[[out,timber],[stones,masonry],[bricks,brickwork],[slabs,flagging]]){
   if(!parts.length)continue
   const m=new T.Mesh(mergeGeometries(parts),material)
   m.userData.localGeometry=true
@@ -118,7 +130,7 @@ function substructure(b){
 }
 
 export function structure(b,ground){
- const root=new T.Group(),lie=ground&&((x,z)=>{const c=[1,0,-1,0][b.r],s=[0,1,0,-1][b.r];return ground(b.x+c*x+s*z,b.z-s*x+c*z)-b.y})
+ const root=new T.Group(),lie=b.on?()=>0:ground&&((x,z)=>{const c=[1,0,-1,0][b.r],s=[0,1,0,-1][b.r];return ground(b.x+c*x+s*z,b.z-s*x+c*z)-b.y})
  if(isYard(b.kind)){
   // Made for the ground it stands on. Goods and lights come when it is done.
   const {root:frame,goods,lights}=workModel(b,lie)
@@ -126,7 +138,7 @@ export function structure(b,ground){
   if(b.done){if(goods.length)root.add(stock(goods));const fires=glow(lights);if(fires)root.add(fires)}
   return root
  }
- root.add(pieces[b.kind]?makePiece(b.kind,!!(b.block||b.posts)):building(b.kind,!!b.furniture))
+ if(!paved(b))root.add(pieces[b.kind]?makePiece(b.kind,!!(b.block||b.posts||b.on)):building(b.kind,!!b.furniture))
  fitPanels(root,b)
  const base=substructure(b)
  if(base)root.add(base)

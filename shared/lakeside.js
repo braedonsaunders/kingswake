@@ -11,6 +11,7 @@ import {jettyBox,airOf,gapOf,hasDoor,isPier,climb} from './works.js'
 import {pieces,pieceError} from './carpentry.js'
 import {nearbyGrove,bulk} from './grove.js'
 import {locked} from './shops.js'
+import {mayStand} from './standing.js'
 import {district} from './streets.js'
 import {camps} from './marches.js'
 import {bridgeFloor} from './outlaws.js'
@@ -167,6 +168,7 @@ export function outpostError(w,chart,b){
    if(town.reserved(b.x+x,b.z+z))return 'Town commons'
   }
  }
+ if(b.flaw)return b.flaw
  if(b.trestle&&!supportsStilts(b.kind))return 'Select a smaller plan'
  const site=footing(b,chart,plans[b.kind])
  if(site.error)return site.error
@@ -180,7 +182,7 @@ export function outpostError(w,chart,b){
   if(w.builds.some(q=>{if(!q.jetty)return false;const e=jettyBox(q);return e.x0-6<o.x1&&e.x1+6>o.x0&&e.z0-6<o.z1&&e.z1+6>o.z0}))return 'Two landings side by side would be in each other’s way'
  }
  for(const q of w.builds)if(q.jetty){const o=jettyBox(q);if(b.x+sx/2>o.x0&&b.x-sx/2<o.x1&&b.z+sz/2>o.z0&&b.z-sz/2<o.z1)return q.kind==='wharf'?'The barge needs that water':'The ship needs that water'}
- if(!b.trestle&&!plans[b.kind].span){
+ if(!b.trestle&&!b.on&&!plans[b.kind].span){
   if(pieces[b.kind]){
    const reason=pieceError(chart,b)
    if(reason)return reason+' · Press T for trestles'
@@ -192,14 +194,15 @@ export function outpostError(w,chart,b){
  if(chart.camps?.some(c=>inside(b,c,c.radius||3.7)&&!w.encounters?.[c.id]?.looted))return 'Clear the bandit camp and recover its chest first'
  for(const q of w.builds){
   const [u,v]=size(q),dx=Math.abs(q.x-b.x)-(sx+u)/2,dz=Math.abs(q.z-b.z)-(sz+v)/2,gap=gapOf(b,q)
-  if(dx<-.01&&dz<-.01)return 'Site occupied'
+  if(b.on&&q.kind==='deck'||q.on&&b.kind==='deck')continue
+  if(dx<-.01&&dz<-.01)return q.kind==='deck'&&b.kind==='deck'?'There is a floor here already':q.kind==='deck'&&!mayStand(b.kind)?'The '+plans[b.kind].name.toLowerCase()+' needs open ground':'Site occupied'
   if(gap&&dx<gap-.01&&dz<gap-.01)return 'Too close to the '+plans[q.kind].name.toLowerCase()+'  ·  Leave room to walk between them'
   if(airOf(q.kind)||['lamp','wall'].includes(q.kind)){if(hasDoor(b.kind)&&inside(q,doorway(b,1.15),.2))return 'The '+plans[q.kind].name.toLowerCase()+' would block its door  ·  R turns it'}
   if(airOf(b.kind)||['lamp','wall'].includes(b.kind)){if(hasDoor(q.kind)&&inside(b,doorway(q,1.15),.2))return 'That would block the door of the '+plans[q.kind].name.toLowerCase()}
  }
  // The granite mesh extends past its walking collision. A large slab
  // must be broken first, small stones and brush clear with the plan.
- if(w.felled&&!isPier(b.kind))for(const n of nearbyGrove(chart.source||chart,b.x,b.z,Math.hypot(sx,sz)/2+4)){
+ if(w.felled&&!b.on&&!isPier(b.kind))for(const n of nearbyGrove(chart.source||chart,b.x,b.z,Math.hypot(sx,sz)/2+4)){
   if(n.type!=='rock'||n.height<.65||w.felled[n.id]||!inside(b,n,n.s+.12))continue
   // Match woodland.js after digging or filling over the original ground.
   const y=chart.height(n.x,n.z)

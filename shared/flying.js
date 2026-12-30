@@ -45,7 +45,8 @@ function fly(chart,land,s,c,h,wave){
  const steam=s.fuel>0&&s.hp>0
  // The lever stays where the crew like it. The trigger asks for more.
  const lever=!steam||s.wreck?0:go>.05?wing.cruise+(1-wing.cruise)*go:go<-.05?0:s.air?wing.cruise:0
- s.power+=clamp(lever-s.power,-1.3*h,.95*h)
+ // With the fire out what steam there is runs down, and the airscrew with it.
+ s.power+=clamp(lever-s.power,(steam?-1.3:-.28)*h,.95*h)
  const speed=max(0,s.u),V=max(speed,.1),press=wing.lift*V*V,thrust=s.power*(6.3-.062*V)
  const under=clamp((s.y-.2)/5,0,1),share=max(.45,cos(s.roll))
  // How far the nose has to be up to hold what is asked for.
@@ -55,13 +56,13 @@ function fly(chart,land,s,c,h,wave){
  if(s.air){
   const spare=(thrust-press*(.05+.055*.35))/G
   // Not steeper than there is steam or speed for.
-  const best=max(-.05,spare)+max(0,V-24)*.022
+  const best=(max(-.05,spare)+max(0,V-24)*.022)*clamp((wing.top-s.y)/50,0,1)
   aim=climb>0?min(climb*.42,max(.02,best)):climb*.38
-  if(!steam||s.power<.12)aim=min(aim,-.1)
+  if(!steam||s.power<.12)aim=min(aim,steam?-.1:-.135)
   s.slow=V<wing.off+.6?min(1,s.slow+h*1.8):max(0,s.slow-h*.9)
   aim-=.17*s.slow*(.25+.75*under)
   // Low over the water a hand off the stick is a landing, and a gentle one.
-  if(s.y<7&&climb<=0)aim=max(aim,-.035-.05*s.y*(climb<-.6?1.5:1))
+  if(s.y<7&&(climb<=0||!steam))aim=max(aim,-.035-.05*s.y*(climb<-.6?1.5:1))
  }else aim=0
  const nose=s.air?clamp(aim+hold,-.62,.52):clamp((V>9?.035+max(0,climb)*.17:.02*min(1,s.power*3))*(V>5?1:.4)-(climb<0&&V>9?.05:0),-.1,.22)
  const stiff=s.air?7.5:9

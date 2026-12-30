@@ -311,25 +311,19 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
  const groupOf=k=>roleOf(k)?.group||'home'
  const at=()=>{const s=g.survey,q=g.walker;return q&&(holdAt(g.w.province,s?.ghost?.x??q.x,s?.ghost?.z??q.z)||near())}
  function first(){const h=near();if(!h)return 'camp';const t=state(h),need=goalsOf(t,h.grade).find(o=>!o.ok&&o.kind&&!t.builds.some(b=>b.kind===o.kind&&!b.done));return need?need.kind:'cabin'}
- function tabs(group){
-  const tab=(k,n)=>`<button data-do="${k==='house'?k:'choose-'+(k==='wood'?'deck':order.find(o=>groupOf(o)===k))}" class="${group===k?'active':''}">${n}</button>`
-  return `<div class="tabs hold-tabs">${at()?'':tab('found','Found')}${['home','work','comfort','guard'].map(k=>tab(k,groups[k])).join('')}${tab('wood','Carpentry')}${tab('house','House')}</div>`
- }
  const planLabel=()=>{const h=at();return h?safe(h.name)+' · '+grades[h.grade].name:'A place of your own'}
- function planner(s){
-  const h=at(),wood=!!pieces[s.kind],group=wood?'wood':groupOf(s.kind),t=h&&state(h),goals=h?goalsOf(t,h.grade):[]
-  const cards=(wood?Object.keys(pieces):order.filter(k=>groupOf(k)===group&&(k!=='camp'||!h))).map(k=>{
-   const role=roleOf(k),lock=h&&(role?.grade||0)>h.grade?grades[role.grade].name:!h&&works[k]&&!works[k].capacity&&k!=='camp'?'Fire first':'',want=goals.some(o=>o.kind===k&&!o.ok),n=h?t.builds.filter(b=>b.kind===k).length:0
-   return `<button class="card ${k===s.kind?'active':''} ${lock?'locked':''}" data-do="choose-${k}"><img src="/art/plans/${k}.webp" alt="" draggable="false">${want?'<em>Wanted</em>':''}${n?`<i>${n}</i>`:''}<strong>${plans[k].name}</strong>${lock?`<span class="lock">${lock==='Fire first'?lock:'When it is a '+lock.toLowerCase()}</span>`:stock(plans[k].cost,suppliesAt(g.w,g.p,s.ghost),true)}</button>`}).join('')
-  return `<div class="paper hold-plan">${btn('×','resume','close')}<div class="label">${planLabel()}</div>${tabs(group)}<div id="planstock">${stock(suppliesAt(g.w,g.p,s.ghost))}</div><div class="hold-cards">${cards}</div><div class="hold-foot"><h3>${plans[s.kind].name}</h3><p id="plandesc">${plans[s.kind].desc}</p><div id="land"></div><div class="row">${btn('Rotate  R','rotate','small')+btn('Snap  '+(s.snap?'✓':'–'),'snap','small')+btn('Queue','queue','small')}</div>
- <div id="support-options"></div></div></div><div id="plan-msg"></div>`
+ // What can be planned here, by what it is for, with what is wanted and what has to wait.
+ function shelves(){
+  const h=at(),t=h&&state(h),goals=h?goalsOf(t,h.grade):[],card=k=>{
+   const role=roleOf(k),lock=pieces[k]?'':h&&(role?.grade||0)>h.grade?'When it is a '+grades[role.grade].name.toLowerCase():!h&&works[k]&&!works[k].capacity&&k!=='camp'?'Light a fire first':''
+   return {kind:k,lock,want:goals.some(o=>o.kind===k&&!o.ok),n:h?t.builds.filter(b=>b.kind===k).length:0}
+  }
+  return [...(h?[]:['found']),'home','work','comfort','guard','wood'].map(id=>({id,name:id==='wood'?'Carpentry':groups[id],items:(id==='wood'?Object.keys(pieces).filter(k=>k!=='deck'):order.filter(k=>groupOf(k)===id)).map(card)}))
  }
- // Changes whenever the cards would.
- const planKey=()=>{const h=at(),d=h&&data(h.id);return h?h.id+'/'+h.grade+'/'+(d?.folk.length||0)+'/'+g.w.province.builds.length+'/'+g.w.province.builds.reduce((n,b)=>n+(b.done?1:0),0)+Object.entries(plans).map(([k,o])=>Object.entries(o.cost).every(([k,n])=>suppliesAt(g.w,g.p,g.survey.ghost)[k]>=n)?1:0).join(''):''}
  // What this piece of ground has to offer, read where the plan is.
  const stars=n=>'●'.repeat(n)+'<i>'+'●'.repeat(5-n)+'</i>'
  function land(s,write){
-  const b=s.ghost;if(!b||!['camp','garden','woodyard','masonry','mine','fishery'].includes(s.kind))return write('land','')
+  const b=s.ghost;if(!b||s.house||s.room||!['camp','garden','woodyard','masonry','mine','fishery'].includes(s.kind))return write('build-soil','')
   const key=round(b.x/3)+'/'+round(b.z/3)+s.kind;if(key!==layAt&&!(land.at>performance.now()-180)){land.at=performance.now();layAt=key;lay=layOfLand(chart(),b.x,b.z)
    if(['mine','camp','woodyard'].includes(s.kind))lay.found=resourcesAt(chart(),b,s.kind==='camp'?b:at(),g.w.province,g.w.time).ready
   }
@@ -343,7 +337,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
    rows.push(['Timber',stars(min(5,ceil(L.trees/75))),L.trees+' trees']);rows.push(['Stone',stars(min(5,ceil(L.rocks/9))),L.rocks+' outcrops']);rows.push(['Soil',stars(max(1,min(5,round(L.soil.yield*3.4)))),L.soil.name])
   }else rows.push(['Iron',stars(min(5,ceil((L.found?.ore||0)/10))),(L.found?.ore||0)+' outcrops'])
   if(s.kind==='camp'||s.kind==='fishery')rows.push(['Water',L.shore>75?'<b class="warn">too far</b>':stars(L.shore<25?5:L.shore<45?4:3),L.shore>75?'':L.shore+' m to the shore'+(L.deep>1?', '+L.deep.toFixed(1)+' m deep':', shallow')])
-  write('land',`<div class="hold-land">${rows.map(([a,b,c])=>`<span>${a}</span><b>${b}</b><small>${c}</small>`).join('')}${s.kind==='camp'?`<p>Nearest harbour: ${L.town.name}, ${(hypot(L.town.x-b.x,L.town.z-b.z)/1000).toFixed(1)} km.</p>`:''}</div>`)
+  write('build-soil',`<div class="hold-land">${rows.map(([a,b,c])=>`<span>${a}</span><b>${b}</b><small>${c}</small>`).join('')}${s.kind==='camp'?`<p>Nearest harbour: ${L.town.name}, ${(hypot(L.town.x-b.x,L.town.z-b.z)/1000).toFixed(1)} km.</p>`:''}</div>`)
  }
- return {short:h=>goalsOf(state(h),h.grade).filter(o=>!o.ok),talk,stall:trade.stall,counter,book,draw,event,bunk,turnIn,morning,guide,seeking,drift,planner,planLabel,tabs,planKey,first,catalog:[...order,...Object.keys(pieces)],land,point,near,get sending(){return sending},stop(){sending=null},get page(){return page},isBook:()=>page==='book'&&g.mode==='dialog'}
+ return {short:h=>goalsOf(state(h),h.grade).filter(o=>!o.ok),talk,stall:trade.stall,counter,book,draw,event,bunk,turnIn,morning,guide,seeking,drift,shelves,planLabel,first,land,point,near,get sending(){return sending},stop(){sending=null},get page(){return page},isBook:()=>page==='book'&&g.mode==='dialog'}
 }

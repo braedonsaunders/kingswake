@@ -7,7 +7,7 @@ import {pad,strike,cap,actions,layout,buttonNames,holdFor} from './pad.js'
 import {driveMenu,leaveMenu,menuHas,point} from './padMenu.js'
 import {wheel} from './padWheel.js'
 import {signs,diagram} from './padArt.js'
-import {panelWheel} from './buildView.js'
+import {turnShelf,turnItem,turnPage,turnStuff,stuff} from './buildBook.js'
 import {strokes} from '../shared/rules.js'
 import {waters} from '../shared/cards.js'
 import {shipmates,helmOf} from '../shared/crewmates.js'
@@ -26,7 +26,7 @@ export function makePad(g,h){
  function place(){
   if(g.mode==='dialog')return g.cards.shown&&g.cards.table?'cards':'menu'
   if(g.mode==='workshop')return 'workshop'
-  if(g.mode==='survey')return (g.survey.first?g.survey.palette:panel)?'menu':'survey'
+  if(g.mode==='survey')return 'survey'
   if(g.angling.active)return 'fish'
   if(g.mode==='nav')return g.deck?.()==='helm'?'helm':'menu'
   if(g.mode==='fly')return 'fly'
@@ -39,7 +39,7 @@ export function makePad(g,h){
    if(!greeted){greeted=true;h.note('Controller ready')}
    written=performance.now();hints(place())
   }else{
-   wheel.shut();leaveMenu();running=panel=centring=false;point(0,0,false)
+   wheel.shut();leaveMenu();running=panel=false;point(0,0,false)
    if(!pad.live){greeted=false;h.note('Controller disconnected');if(g.mode==='play')h.press('Escape');else if(g.mode==='nav')strike('Escape')}
   }
  })
@@ -75,14 +75,6 @@ export function makePad(g,h){
   if(L.d<.2)running=false
   Object.assign(out,{fwd:-L.y,right:L.x,run:running,jump:pad.down('jump'),guard:!glass&&(isGun(tool)?pad.down('guard'):(armed||spade)&&pad.down('guard')),dive:swim&&(pad.down('dodge')||pad.down('attack'))})
   out.attack=!swim&&(tool==='bow'||isGun(tool)||isThrown(tool)?pad.hit('attack'):pad.down('attack'))
-  if(g.workshop?.placing()){
-   out.attack=out.guard=false
-   if(pad.hit('attack')){g.workshop.placeConfirm();pad.rumble(.16,.32,60);return}
-   if(pad.hit('interact')){g.workshop.placeRotate();pad.rumble(0,.14,28);return}
-   if(pad.hit('book')){g.workshop.placeToPlan();pad.rumble(0,.12,24);return}
-   if(pad.hit('dodge')||pad.hit('menu')){g.workshop.placeCancel();pad.rumble(0,.12,24);return}
-   return
-  }
   if(pad.hit('book')){g.scope.set(false);return h.press('KeyI')}
   if(g.walker?.ride){
    out.attack=out.guard=false
@@ -120,69 +112,55 @@ export function makePad(g,h){
   if(pad.tap('wheel'))h.press('KeyY')
  }
  // --- laying out a building
- let centring=false
+ // The bumpers take the next category, left and right the next thing in it, up and
+ // down what it is made of, or how high it stands where there is no choice of that.
  function lay(dt){
-  const s=g.survey,{L,R}=pad,part=s.house&&!s.house.base
-  if(pad.hit(11)){point(0,0,false);panel=s.menu=false;h.trigger('build-view');return}
-  if(pad.hit(8)){if(s.first)h.trigger('build-menu');else s.menu=panel=true;return}
+  const s=g.survey,{L,R}=pad,t=h.trigger
   if(pad.hit(1)||pad.hit(9)){point(0,0,false);return h.resume()}
-  if(centring){
-   if(L.d>.24||R.d>.24)return
-   centring=false
-  }
+  // Held, View changes where one looks from. A stick pressed in by a thumb in a
+  // hurry never does.
+  if(pad.held(8)>360){pad.take(8);point(0,0,false);t('build-view');pad.rumble(0,.2,40);return}
+  if(pad.tap(8,360)){turnPage(g,1,t);pad.rumble(0,.18,34);return}
+  if(!s.first&&pad.hit(11)){point(0,0,false);return t('build-view')}
+  const fine=pad.value(6)
   if(s.first){
-   if(pad.hit(3)){wheel.show(panelWheel);return}
-   const steady=1-pad.value(6)*.72,speed=(settings.padSpeed??100)/100*steady
+   const steady=1-fine*.72,speed=(settings.padSpeed??100)/100*steady
    if(R.d)h.turn(R.x*dt*2.65*speed,-R.y*dt*1.85*speed)
    out.right=L.x*steady;out.fwd=-L.y*steady;out.jump=pad.down(0)
-   if(pad.hit(10))h.press('KeyF')
-   if(part){
-    if(pad.hit(14))h.press('KeyQ')
-    if(pad.hit(15))h.press('KeyE')
-    if(pad.hit(13))h.trigger('build-copy')
-   }else if(s.pin){
-    const dir=[12,15,13,14].findIndex(k=>!(s.remove&&k===12)&&D(k))
-    if(again(dir<0?'':'pin'+dir,290,140))h.press(['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'][dir])
-   }else{
-    if(pad.hit(14))h.trigger('snap')
-    if(pad.hit(15))h.trigger('trestles')
-   }
+   if(pad.hit(10)&&L.d<.5)h.press('KeyF')
   }else{
    if(pad.down(10))s.bearing+=R.x*dt*1.65
    else{s.mx=clamp(s.mx+R.x*dt*680,12,innerWidth-12);s.my=clamp(s.my+R.y*dt*680,12,innerHeight-12)}
    point(s.mx,s.my)
-   const z=pad.value(6)-pad.value(7);if(abs(z)>.08)s.zoom=clamp(s.zoom+z*dt*42,12,94)
+   const z=fine-pad.value(7);if(abs(z)>.08)s.zoom=clamp(s.zoom+z*dt*42,12,94)
    out.right=L.x;out.fwd=-L.y
-   if(pad.hit(3))h.trigger(part?'join-cut':'trestles')
   }
-  const bump=(pad.hit(5)?1:0)-(pad.hit(4)?1:0)
-  if(!s.first&&bump){
-   const tabs=[...document.querySelectorAll('#planner .hold-tabs button')]
-   const i=tabs.findIndex(t=>t.classList.contains('active'))
-   if(tabs.length)h.trigger(tabs[(i+tabs.length+bump)%tabs.length].dataset.do)
-   pad.rumble(0,.15,30)
-   return
-  }
-  const turn=s.first?bump:(pad.hit(15)?1:0)-(pad.hit(14)?1:0)
-  if(turn){
-   if(s.house)h.trigger(turn>0?'join-next':'join-prev')
-   else{
-    const list=[...document.querySelectorAll('#planner [data-do^=choose-].card')].map(e=>e.dataset.do.slice(7))
-    const ks=list.length?list:g.town.catalog
-    h.choose(ks[(ks.indexOf(s.kind)+ks.length+turn)%ks.length])
-    document.querySelector('#planner .card.active')?.scrollIntoView({block:'nearest'})
-   }
-   pad.rumble(0,.15,30)
+  choosing(s,fine)
+ }
+ // What is in hand and what becomes of it. The same ashore and in a cabin at sea.
+ function choosing(s,fine){
+  const t=h.trigger,shelf=(pad.hit(5)?1:0)-(pad.hit(4)?1:0)
+  if(shelf){turnShelf(g,shelf,t);pad.rumble(0,.18,34)}
+  const side=(D(15)?1:0)-(D(14)?1:0),up=(D(12)?1:0)-(D(13)?1:0)
+  if(again(side||up?'b'+side+up:'',330,150)){
+   if(side)turnItem(g,side,t)
+   else if(s.first&&fine>.4||!stuff(g))t(up>0?'raise':'lower')
+   else turnStuff(g,-up,t)
+   pad.rumble(0,.12,26)
   }
   if(pad.hit(s.first?7:0)){
-   if(s.error)pad.rumble(.18,0,40)
-   h.plan()
+   if(s.error&&!(s.remove&&!s.remove.done))pad.rumble(.18,0,40)
+   if(s.sea)g.fit.click();else h.plan()
   }
-  if(pad.hit(2))h.trigger('rotate')
-  if(!part&&!s.pin){
-   if(!s.remove&&pad.hit(12))h.trigger('raise')
-   if(pad.hit(13))h.trigger('lower')
-  }
+  if(pad.hit(2))t('rotate')
+  // Held, the same button takes it down. That is counted where the ring is drawn.
+  if(pad.tap(3,260))t('build-copy')
+ }
+ g.padFit=()=>{
+  if(pad.hit(1)||pad.hit(9))return g.fit.end()
+  choosing(g.survey,pad.value(6))
+  // The rest of the hand is for the ship, and she is not being sailed just now.
+  for(const k of [0,2,3,6,7,8,10,11,12,13])pad.hit(k)
  }
  // --- cards
  function deal(){
@@ -192,27 +170,14 @@ export function makePad(g,h){
   if(pad.hit(8))g.cards.key('KeyX')
   if(pad.hit(9))document.querySelector('#cards [data-c=leave]')?.click()
  }
- function bench(dt){
-  if(!g.workshop.state()?.ghost){
-   if(pad.hit(2)&&g.workshop.padAlt?.()){pad.rumble(.05,.22,38);return}
-   return driveMenu($('workshop'),dt,{back:()=>strike('Escape')})
-  }
-  leaveMenu()
-  const x=across(),y=x?0:along(),fast=pad.L.d>.8
-  if(again(x||y?'w'+x+y:'',190,80))strike(x?x<0?'ArrowLeft':'ArrowRight':y<0?'ArrowUp':'ArrowDown',30,{shiftKey:fast})
-  if(pad.hit(2))strike('KeyR')
-  if(pad.hit(0)){strike('Enter');pad.rumble(.2,.4,70)}
-  if(pad.hit(1)||pad.hit(9))strike('Escape')
- }
+ const bench=dt=>driveMenu($('workshop'),dt,{back:()=>strike('Escape')})
  function menus(dt){
   if(g.mode==='loading')return
   const deck=g.mode==='nav'&&g.deck?.()
   if(deck==='board'&&(g.p.ship?.board?.how!=='marines'||g.p.ship.board.clear)){for(const [b,k] of [[0,'KeyE'],[2,'KeyQ'],[1,'Escape']])if(pad.hit(b))return strike(k);return}
   if(deck==='board')for(const [k,b]of [['Digit1',2],['Digit2',3],['Digit3',1],['KeyE',0],['Escape',9]])if(pad.hit(b))return strike(k)
-  if(g.mode==='survey'&&pad.hit(11)){panel=g.survey.menu=false;leaveMenu();h.trigger('build-view');return}
-  if(g.mode==='survey'&&g.survey.palette&&(pad.hit(8)||pad.hit(1)||pad.hit(9))){leaveMenu();h.trigger('build-menu');return}
-  if(panel&&pad.hit(8)){panel=false;if(g.survey)g.survey.menu=false;leaveMenu();return}
-  const root=g.mode==='menu'?$('front'):g.mode==='survey'?$('planner'):g.mode==='nav'?$('navy'):g.cards.shown?$('ct-end')||g.cards.root:$('dialog')
+  if(panel&&pad.hit(8)){panel=false;leaveMenu();return}
+  const root=g.mode==='menu'?$('front'):g.mode==='nav'?$('navy'):g.cards.shown?$('ct-end')||g.cards.root:$('dialog')
   if(!root)return
   if(root.querySelector('.sb')&&!menuHas().keys){
    leaveMenu()
@@ -261,25 +226,20 @@ export function makePad(g,h){
     }else if(pad.hit(2)){g.shops.sell(k);pad.rumble(.05,.22,40);return}
    }
   }
-  driveMenu(root,dt,{move:ivMove,skip:{look:deck==='yard'||g.mode==='menu'},back:g.mode==='survey'?()=>{panel=false;if(g.survey)g.survey.menu=false}:g.mode==='nav'?()=>strike('Escape'):g.cards.shown?()=>g.cards.key('Escape'):()=>h.press('Escape')})
+  driveMenu(root,dt,{move:ivMove,skip:{look:deck==='yard'||g.mode==='menu'},back:g.mode==='nav'?()=>strike('Escape'):g.cards.shown?()=>g.cards.key('Escape'):()=>h.press('Escape')})
  }
  // --- what is written at the foot of the screen
  const hint=(list)=>list.filter(Boolean).map(([k,t])=>`<span>${k.split(' ').map(cap).join('')} ${t}</span>`).join('')
  function hints(at){
   let a='',b=''
-  if(at==='foot'&&g.workshop?.placing())a=hint([['RT','Place'],['X','Turn'],['View','Floor plan'],['B','Cancel']])
-  else if(at==='foot'&&g.walker?.ride)a=''
+  if(at==='foot'&&g.walker?.ride)a=''
   else if(at==='foot'){
    const name=k=>buttonNames[pad.map[k]]
    const base=g.scope.on?controls(g,'pad/glass',[['LB RB','Zoom'],[name('interact'),'Pin it']]):footHints(g,name)
    const reloadCue=!g.scope.on&&isGun(g.p?.tool)&&!g.swim&&!g.walker?.ride&&!g.walker?.rung&&!g.walker?.row&&!g.balloons?.riding&&!g.gun?.load&&g.gun?.left(g.p.tool)===0&&spare(g.p)>0&&!g.offered&&!g.party.near?.()
    a=hint(reloadCue?[...base.filter(h=>h[0]!==name('interact')),[name('interact'),'Reload']]:base)
-  }else if(at==='survey'&&!g.survey.first){
-   const part=g.survey.house&&!g.survey.house.base
-   a=hint([['A','Place'],['R3','On foot'],['X','Turn'],['Y',part?'Cutaway':'Trestles'],(g.survey.trestle||g.survey.house?.kind==='block')&&['Up Down','Height'],['LB RB','Category'],['Left Right','Plan'],['LT RT','Zoom'],['View','Plans'],['B','Done']])
   }
   else if(at==='cards')b=hint([['Left Right','Card'],['X',waters[0]],['Y',waters[1]],['B',waters[2]],['View','Enough'],['Menu','Leave']])
-  else if(at==='workshop'&&g.workshop.state()?.ghost)b=hint([['LS','Move'],['Pad','Nudge'],['X','Turn'],['A','Place'],['B','Cancel']])
   else if(at==='workshop'&&!menuHas().keys){
    const w=g.workshop.padInfo?.(),spin=!!document.querySelector('#workshop:not([hidden]) canvas[data-spin]')
    b=hint([['A',w?.primary||'Choose'],w?.alt&&['X',w.alt],['LB RB','Tabs'],spin&&['RS','Turn'],['B','Close']])
@@ -326,12 +286,10 @@ export function makePad(g,h){
   if(!pad.on){
    // A belt key changes the prompts, but the trigger is still held.
    if(g.mode==='play'&&isGun(g.p?.tool)&&!g.scope.on&&!g.walker?.ride)out.guard=pad.down('guard')
-   if(g.mode==='survey')g.survey.menu=false
    return
   }
   if(pad.pressed)h.wake()
   const at=place()
-  if(g.mode==='survey')g.survey.menu=panel||wheel.open
   if(capture){
    const i=pad.any()
    if(i>=0){
@@ -342,23 +300,13 @@ export function makePad(g,h){
    return
   }
   if(wheel.open){
-   if(wheel.items===panelWheel){
-    if(at!=='survey'||!g.survey.first){wheel.shut();return}
-    const q=wheel.drive(3)
-    if(!wheel.open)centring=true
-    if(q){
-     if(!g.survey.house)h.trigger('house')
-     h.trigger('join-tool-'+q.kind)
-    }
-   }else{
-    const q=wheel.drive('wheel')
-    if(q)q.code==='fleet'?g.fleet.open():strike(q.code)
-   }
+   const q=wheel.drive('wheel')
+   if(q)q.code==='fleet'?g.fleet.open():strike(q.code)
    return
   }
   if(at!=='menu'&&at!=='workshop')leaveMenu()
-  if(at!=='survey'&&at!=='menu')panel=false
-  if(!g.walker?.ride&&['foot','swim','helm'].includes(at)&&!g.scope.on&&pad.held('wheel')>=holdFor){pad.take('wheel');wheel.show(at==='helm'?aboard():ashore());return}
+  if(at!=='menu')panel=false
+  if(!g.walker?.ride&&['foot','swim','helm'].includes(at)&&!g.scope.on&&!g.fit.on&&pad.held('wheel')>=holdFor){pad.take('wheel');wheel.show(at==='helm'?aboard():ashore());return}
   if(at==='foot'||at==='swim')walk(dt,at==='swim')
   else if(at==='fly')g.soar.hands(dt,out,h.turn,(settings.padSpeed??100)/100)
   else if(at==='survey')lay(dt)

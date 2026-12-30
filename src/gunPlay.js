@@ -90,7 +90,7 @@ export function gunPlay(g,{send,aim}){
   const o=kicks[k]
   s.gun.step(dt,o?.slow||12);s.view.step(dt,(o?.slow||12)+2)
   if(!k)return
-  if(g.mode!=='play'||g.sprinting||g.swim||g.walker?.ride||g.walker?.rung||g.walker?.row||g.workshop?.placing?.()||g.balloons?.riding||p.stagger>g.w.time||p.down){s.load=null;wanted=-9;return}
+  if(g.mode!=='play'||g.sprinting||g.swim||g.walker?.ride||g.walker?.rung||g.walker?.row||g.balloons?.riding||p.stagger>g.w.time||p.down){s.load=null;wanted=-9;return}
   follow(p,k,dt)
   if(wanted>0&&g.clock>=next&&g.clock-wanted<.34&&(left(k)||!s.load)){wanted=-9;if(g.mode==='play'&&!g.swim)trigger()}
  }

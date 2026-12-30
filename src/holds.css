@@ -150,30 +150,7 @@
 .night-word i b{position:absolute;left:0;top:-4px;width:9px;height:9px;margin-left:-4px;border-radius:50%;background:#fff1cd;box-shadow:0 0 12px #ffe2a0}
 .night-word span{font:400 15px var(--small);color:#d5d0c0}
 .asleep #hud,.asleep #subtitle{opacity:0!important}
-.kw-house.in-town{width:clamp(372px,31vw,450px)!important;top:3%!important;padding:16px 18px 14px!important;border:0!important;border-block:1px solid #cfac70aa!important;background:linear-gradient(140deg,#203032f7,#091417eb 62%)!important}
-#planner .kw-house.in-town .hold-tabs{gap:0 9px!important;margin:4px 0 10px!important}#planner .kw-house.in-town .hold-tabs button{font-size:15px;letter-spacing:.05em;padding:4px 0}
-.hold-tabs{flex:none;flex-wrap:nowrap!important;justify-content:space-between;gap:0 9px!important;margin:4px 0 10px!important}
-.hold-tabs button{font-size:15px;letter-spacing:.05em;padding:4px 0}
-#planner>.hold-plan{display:flex;flex-direction:column;width:clamp(372px,31vw,450px);top:3%;height:94%;max-height:94%;overflow:hidden;padding:16px 18px 14px}
-.hold-plan>:is(.label,#planstock,.hold-foot){flex:none}
-.hold-plan .stock{margin:0}
-.hold-cards{flex:1;min-height:120px;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:1fr 1fr;align-content:start;grid-auto-rows:max-content;gap:8px;margin:11px -10px 0 0;padding:0 10px 10px 0;scrollbar-width:thin;scrollbar-color:#c9a75c99 #0000}
-#planner .hold-cards .card{position:relative;display:grid;grid-template-columns:1fr;justify-items:start;gap:1px;margin:0;padding:0 0 7px;border-color:#bda87633;background:#08121599;overflow:hidden}
-.hold-cards .card img{display:block;width:100%;aspect-ratio:1.62;object-fit:cover;margin-bottom:5px;filter:saturate(.92) brightness(.94);transition:.2s filter}
-.hold-cards .card:is(:hover,:focus-visible,.pad-at,.active) img{filter:none}
-#planner .hold-cards .card.active{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);background:#3a3322b8}
-#planner .hold-cards .card strong{font:600 15.5px/1.2 var(--title);padding:0 9px}
-#planner .hold-cards .card .stock{justify-content:flex-start;gap:9px;padding:0 9px;font-size:15px}
-.hold-cards .card em{position:absolute;left:0;top:7px;padding:2px 9px;background:#d8b06a;color:#1a120a;font:500 13px var(--small);font-style:normal}
-.hold-cards .card i{position:absolute;right:6px;top:6px;min-width:22px;padding:1px 6px;background:#081417cc;color:#f2e6c8;font:500 14px var(--small);font-style:normal;text-align:center}
-.hold-cards .card.locked img{filter:grayscale(.9) brightness(.55)}
-.hold-cards .card.locked strong{color:#b8b3a2}
-.hold-cards .card .lock{padding:0 9px;font:400 14px var(--small);color:#c4bfa9}
-.hold-foot{margin:0 -18px -14px;padding:11px 18px 13px;border-top:1px solid #d8b06a4d;background:#0a171bcc}
-.hold-foot h3{margin:0;font:600 18px var(--title);color:var(--lit)}
-.hold-foot p{margin:3px 0 0;font:400 14.5px/1.42 var(--body,Lora,serif);color:#d8d3c3}
-.hold-foot .row{margin-top:7px}
-.hold-foot .row .small{font-size:15px;letter-spacing:.05em}
+
 .hold-land{display:grid;grid-template-columns:auto auto 1fr;gap:3px 12px;align-items:baseline;margin:10px 0 4px;padding:10px 12px;background:#0a171b9c;border-left:2px solid #d8b06a80;font:400 14px var(--small)}
 .hold-land b{font-weight:400;font-size:11px;letter-spacing:.12em;color:var(--gold)}
 .hold-land b i{color:#ffffff2e;font-style:normal}

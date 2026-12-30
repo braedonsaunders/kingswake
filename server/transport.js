@@ -1,6 +1,7 @@
 import {byId} from '../shared/wayfarers.js'
 import {ours} from '../shared/clans.js'
-import {moor,restFloats,tied,water} from '../shared/floatplane.js'
+import {moor,restFloats,tied,water,boiler,perLog,lowSteam,steamLeft} from '../shared/floatplane.js'
+import {trunkOf} from '../shared/trunks.js'
 import {advanceLesson,lessonReward} from '../shared/planeLesson.js'
 import {stockAt,clamp,vehicle,closeTo,travelSeat,spare,driverOf,ahead,fitsOnLand} from '../shared/transport.js'
 import {restockYards,clearWalkers} from './dealers.js'
@@ -50,11 +51,15 @@ function move(world,p,v,a){
  if(v.kind==='plane'){
   v.bank=v.roll;delete v.roll;v.vy=num('vy',-60,30);v.throttle=v.hp>0&&v.fuel>0?num('throttle',0,1):0;v.air=a.air===true&&v.y>-.2
   if(v.air&&!was)v.lastWater=water({...v,onIce:v.onIce});if(!v.air)delete v.lastWater
-  v.fuel=n2(Math.max(0,v.fuel-v.throttle*m.dt))
+  const had=v.fuel;v.fuel=n2(Math.max(0,v.fuel-v.throttle*m.dt))
+  if(p.planeLesson?.ride!==v.id){
+   if(had>=lowSteam&&v.fuel<lowSteam)world.msg('Boiler low. About '+steamLeft(v)+' of steam left.','valve',p.id)
+   else if(had>0&&!v.fuel)world.msg('The boiler is empty.'+(v.air?' Gliding down.':''),'valve',p.id)
+  }
   const harm=Number.isFinite(a.harm)?Math.round(clamp(a.harm,0,85)):0
   if(harm){v.hp=Math.max(0,v.hp-harm);world.msg('Impact. Floatplane condition '+v.hp+'%. Land and stop to repair.','hull-hit',p.id)}
   if(p.planeLesson?.ride===v.id){
-   if(v.fuel<120)v.fuel=240
+   if(v.fuel<boiler/2)v.fuel=boiler
    if(v.hp<30)v.hp=40
    if(advanceLesson(p.planeLesson,v,prevYaw))world.emit({type:'dealer',only:p.id,at:p.planeLesson.at,op:'lesson',step:p.planeLesson.step})
   }
@@ -128,15 +133,17 @@ export function transportAction(world,p,a){
   if(!v||a.op!=='stop'&&!ours(v.owner,p))return
   if(v.kind==='plane'&&a.op==='service'){
    if(v.lesson)return alert(world,p,'Trainer boiler and floats are kept full.')
-   if(!tied(v))return alert(world,p,'Land and stop first.')
-   if(v.hp<100){
+   if(v.hp<100&&tied(v)){
     if(!pay(p,{wood:2,ore:1}))return alert(world,p,'Repair needs 2 timber and 1 iron.')
     v.hp=100;return world.msg('Floatplane repaired.','hammer',p.id)
    }
-   if(v.fuel>=239)return alert(world,p,'The boiler is full.')
-   if(!pay(p,{wood:1}))return alert(world,p,'You need 1 timber for the boiler.')
-   v.fuel=Math.min(240,v.fuel+90)
-   return world.msg('Boiler fed. '+Math.ceil(v.fuel)+' seconds at full power.','valve',p.id)
+   // The fire can be fed from the seat, out of the locker first.
+   const want=Math.ceil((boiler-v.fuel)/perLog-.1),locker=trunkOf(land,v)?.goods;let n=0
+   if(want<1)return alert(world,p,'The boiler is full.')
+   while(n<want){if(locker?.wood>0)locker.wood--;else if(!pay(p,{wood:1}))break;n++}
+   if(!n)return alert(world,p,'You need timber for the boiler.')
+   v.fuel=n2(Math.min(boiler,v.fuel+n*perLog))
+   return world.msg('Boiler fed with '+n+' timber. '+steamLeft(v)+' of steam.','valve',p.id)
   }
   if(a.op==='stop'){
    if(v.kind==='plane'&&!tied(v))return alert(world,p,'Land on water or ice and stop first.')

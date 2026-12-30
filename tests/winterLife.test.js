@@ -80,7 +80,7 @@ test('a floatplane lands, parks, is serviced from ice, takes off again and skims
  const act=(op,data)=>world.action(p,{type:'transport',op,...data})
  act('stop');assert(!p.travel.swim&&!p.travel.ride&&p.travel.y===iceHeight)
  act('take',{id:v.id});assert.equal(p.travel.ride,v.id)
- p.goods.wood=1;act('service');assert(v.fuel>150)
+ p.goods.wood=1;v.fuel=100;act('service');assert.equal(v.fuel,250)
  act('stop');assert(!p.travel.swim&&!p.travel.ride&&p.travel.y===iceHeight)
  act('take',{id:v.id})
  me.again().go({go:1,climb:1},65)

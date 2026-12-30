@@ -1,20 +1,17 @@
-import {suppliesAt} from '../shared/goods.js'
+import {suppliesAt,cargoNames} from '../shared/goods.js'
 import './buildView.css'
 import {cap} from './pad.js'
-import {bases,icons,trades,tradeNames,finishes,storeyed} from './joinery.js'
-import {plans} from '../shared/rules.js'
-import {panels,materials,paints,costOf,turned} from '../shared/joinery.js'
-import {supportsStilts} from '../shared/foundation.js'
+import {hintFor,houseNews,storeyed} from './joinery.js'
+import {plans,goods} from '../shared/rules.js'
+import {panels,costOf,turned} from '../shared/joinery.js'
+import {handmade} from '../shared/standing.js'
+import {furniture,count,materials} from '../shared/workshop.js'
+import {lookingAt} from './buildRemove.js'
+import {pagesOf,spot,stuff,height,toShelf,turnItem,turnPage,turnStuff} from './buildBook.js'
 
-const panelName=k=>bases[k]||panels[k][0]
+const names=Object.fromEntries(Object.entries({...cargoNames,...materials,...goods}).map(([k,n])=>[k,n.toLowerCase()]))
 const key=(k,label)=>`<span><kbd>${k}</kbd> ${label}</span>`
-const tool=k=>`<svg aria-hidden="true" viewBox="0 0 33 24"><path d="${icons[k]}"/></svg>`
-// One place on the bar for each trade, showing the piece last taken from it.
-const trade=k=>trades.findIndex(t=>t.includes(k)),held=(h,i)=>h?.last?.[i]||trades[i][0]
-export const panelWheel=trades.map((t,i)=>({name:tradeNames[i],icon:tool(t[0]),choices:t.map(k=>({name:panelName(k),icon:tool(k),kind:k}))}))
-const buttons=trades.map((t,i)=>`<div data-part="${i}"><small>${i+1}</small><i>${tool(t[0])}</i>${t.length>1?'<em>'+'<b></b>'.repeat(t.length)+'</em>':''}</div>`).join('')
 const type=h=>h&&!h.base&&panels[h.kind][1]
-const finish=h=>h?.kind==='ladder'||h?.kind==='steps'?null:({edge:'wall',roof:'roof',trim:'paint'})[type(h)]
 
 export function pinPlan(g){
  const s=g.survey,a=s.house?.target?.action
@@ -36,22 +33,18 @@ export function nudge(g,dir){
  delete p.tie
  s.ghost=null
 }
-export function buildKey(g,k,trigger){
+export function buildKey(g,k,trigger,shift=false){
  const s=g.survey,h=s.house
- const at=/^Digit[1-9]$/.test(k)?Number(k.at(-1))-1:-1
- if(!s.palette&&h&&k==='KeyC')trigger('join-copy')
- else if(!s.palette&&k==='KeyF')pinPlan(g)
- else if(!s.palette&&s.pin?.x!=null&&k.startsWith('Arrow')){
-  nudge(g,['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].indexOf(k))
- }else if(at>=0){
-  // The same key again takes the next piece of the same trade.
-  const list=trades[at],was=h&&trade(h.kind)===at?h.kind:null
-  if(!h)trigger('house')
-  trigger('join-tool-'+(was?list[(list.indexOf(was)+1)%list.length]:held(h,at)))
- }else if(k==='KeyQ'&&finish(h)){
-  const part=finish(h),list=finishes[part]
-  trigger('join-'+part+'-'+list[(list.indexOf(h[part])+1)%list.length])
- }else if(k==='KeyE'&&h&&(storeyed(h)||type(h)==='roof'))trigger('join-up')
+ if(k==='KeyC')trigger('build-copy')
+ else if(k==='Tab')turnPage(g,shift?-1:1,trigger)
+ else if(k==='KeyF')pinPlan(g)
+ else if(s.pin?.x!=null&&k.startsWith('Arrow'))nudge(g,['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].indexOf(k))
+ else if(/^Digit[1-9]$/.test(k)){
+  // The same number again takes the next thing in that category.
+  const {row,shelf}=spot(g),q=row[Number(k.at(-1))-1]
+  if(q)q===shelf?turnItem(g,1,trigger):toShelf(g,q,trigger)
+ }else if(k==='KeyQ')turnStuff(g,shift?-1:1,trigger)
+ else if(k==='KeyE'&&h&&(storeyed(h)||type(h)==='roof'))trigger('join-up')
  else return false
  return true
 }
@@ -61,11 +54,19 @@ const sample=s=>s.house?.target?.old&&(s.pin||s.house.kind==='paint')?s.house.ta
 
 // Match the piece on the sight, including its finish and compass bearing.
 export function samplePiece(g,trigger){
- const s=g.survey,h=s.house,a=sample(s)
- if(!h||!a)return
+ const s=g.survey
+ // A chair is not copied. It is picked up, to be put down somewhere else.
+ if(s.room){if(s.remove?.piece){s.room=g.rooms.lift(s.remove);s.remove=null}return}
+ let h=s.house,a=sample(s)
+ if(!a){
+  // A whole building or a floor: another one like it.
+  const b=s.remove&&g.w.province.builds.find(b=>b.id===s.remove.id);if(!b)return
+  s.r=b.r;return trigger(b.kind==='deck'?'join-tool-'+(b.skin||(b.block?'block':b.posts?'piles':'deck')):'choose-'+b.kind)
+ }
  const b=g.w.province.builds.find(b=>b.id===a.id)
  const p=b?.joinery?.[a.slot]
  if(!p)return
+ if(!h){trigger('join-tool-'+p.kind);h=s.house}
  if(p.mat)h[a.slot==='roof'?'roof':'wall']=p.mat
  if(p.paint)h.paint=p.paint
  trigger('join-tool-'+p.kind)
@@ -73,77 +74,69 @@ export function samplePiece(g,trigger){
  if(p.r!=null){s.r=(b.r+p.r)&3;h.turned=true}
 }
 
+// One bar for both views. Only what is in it changes.
 export function buildOverlay(el,s,pad){
- el.dataset.control=pad?'pad':'mouse'
- const command=(k,label)=>pad?'<span>'+cap(k)+' '+label+'</span>':key(k,label)
- el.classList.toggle('aiming',s.first&&!s.palette)
- if(!s.first||s.palette){
-  const toggle=`<button data-do="build-view">${command(pad?'R3':'V',s.first?'Aerial view':'First person')}</button>`
-  const aim=s.first?`<button data-do="build-menu">${command(pad?'View':'Tab','Back to building')}</button>`:''
-  el.insertAdjacentHTML('beforeend','<div class="build-switch">'+aim+toggle+'</div>')
-  if(s.first)el.querySelector('#plan-msg').hidden=true
-  return
- }
- el.innerHTML=`<div class="build-sight"><i></i></div>
-  <div class="build-switch">${pad?command('View','Plans')+command('R3','Aerial view')+command('B','Done'):key('Tab','Plans')+key('V','Aerial view')+key('B','Done')}</div>
-  <div class="build-dock${pad?' with-pad':''}">
+ const mark=[s.first,!!s.palette,pad].join();if(el.dataset.view===mark&&el.querySelector('.build-dock'))return
+ el.dataset.view=mark;el.dataset.control=pad?'pad':'mouse'
+ el.classList.toggle('aiming',!!s.first&&!s.palette)
+ el.classList.toggle('browsing',!!s.palette)
+ el.innerHTML=`${s.first?'<div class="build-sight"><i></i></div>':''}
+  <aside id="build-land"></aside>
+  <div class="build-dock">
    <div id="build-action"></div>
-   <div id="build-piece"></div>
-   <div class="build-bar">${buttons}</div>
+   <div class="build-panel">
+    <div id="build-piece"></div>
+    <div id="build-items"></div>
+    <div class="build-foot"><div id="build-pages"></div><div id="build-bar"></div></div>
+   </div>
    <div id="build-keys"></div>
   </div>`
 }
-
+const thumb=(g,o)=>o.img||o.room&&g.workshop.thumb?.(o.kind)
+const picture=(g,o)=>{const at=thumb(g,o);return at?`<img src="${at}" alt="" draggable="false">`:o.sign||'<i></i>'}
+let shown=''
 export function buildHUD(g,write,stock,pad){
- const s=g.survey,h=s.house,t=h?.target,group=type(h),style=finish(h)
- const el=document.getElementById('planner')
- const name=h?panelName(h.kind):plans[s.kind].name
- const cost=group?t?.cost||costOf({kind:h.kind,mat:style&&style!=='paint'?h[style]:null}):s.site?.cost||plans[s.kind].cost
- const tone=style&&(style==='paint'?paints:materials)[h[style]][0]
- const turn=!group||turned(h.kind)
- const supports=!group&&supportsStilts(s.kind)
- const adjustable=s.trestle||h?.kind==='block'
- const status=s.error==='Already fitted'?'fitted':s.error?'blocked':'ready'
- if(el.dataset.status!==status)el.dataset.status=status
- const detail=[tone,!group&&s.kind==='harbour'&&s.site?.span&&'Berth up to '+s.site.span+' m',group&&storeyed(h)&&h.up&&'Storey above',group==='roof'&&h.raise&&(h.raise>0?'One storey higher':'One storey lower'),turn&&(group!=='roof'||h.turned)&&s.r*90+'°',
-  !group&&(s.site?.tied?'Level matched':s.snap&&s.kind==='deck'?'3 m grid':s.snapped?'Snapped':!s.snap?'Free placement':''),
-  !group&&adjustable&&!s.site?.tied&&'+'+(s.rise*.5).toFixed(1)+' m',!group&&s.site?.cut&&'Cuts '+s.site.cut.toFixed(1)+' m into the ground'].filter(Boolean).join(' · ')
- const fee=status!=='fitted'&&Object.keys(cost).length?stock(cost,suppliesAt(g.w,g.p,s.ghost),true):''
+ const s=g.survey,h=s.house,o=s.room,t=h?.target,group=type(h),el=document.getElementById('planner')
+ const {shelf,item,row,page}=spot(g),choice=stuff(g),high=height(g),supplies=suppliesAt(g.w,g.p,s.ghost)
+ const mat=group&&choice&&choice.name!=='Colour'?choice.at:null
+ const cost=o?g.rooms.cost(o):group?t?.cost||costOf({kind:h.kind,mat}):s.site?.cost||plans[s.kind].cost
+ const plan=!group&&!o&&s.remove&&!s.remove.done&&!s.remove.slot,held=!plan&&lookingAt(s),fitted=s.error==='Already fitted',state=plan?'ready':fitted||held?'fitted':s.error?'blocked':'ready';if(el.dataset.status!==state)el.dataset.status=state
+ const two=(a,b)=>pad?cap(a)+(b?cap(b):''):''
+ // --- what is in hand
+ const swatches=choice?`<span class="build-stuff">${two('Up','Down')}${!pad&&choice.list.length>1?'<kbd>Q</kbd>':''}${choice.list.map(q=>`<button data-do="${q.key}" title="${q.name}" class="${q.id===choice.at?'on':''}${q.tint===undefined?' word':''}">${q.tint===undefined?q.name:`<i style="background:#${q.tint.toString(16).padStart(6,'0')}"></i>`}</button>`).join('')}${choice.list[0].tint===undefined?'':'<em>'+choice.list.find(q=>q.id===choice.at)?.name+'</em>'}</span>`:''
+ const lots=Object.entries(cost).filter(([k])=>k!=='gold'),fee=o?(o.from==='move'?'':Object.keys(cost).length?bill(g,cost):'<span class="free">You have '+(g.p.stores?.[o.kind]||0)+'</span>'):fitted?'':lots.length||cost.gold?stock(cost,supplies,true):'<span class="free">Free</span>'
  const refund=t?.credit&&Object.keys(t.credit).length?' + '+stock(t.credit):''
- const badge=!h?`<img src="/art/plans/${s.kind}.webp" alt="">`:''
- const active=h?.kind||''
- if(el.dataset.selected!==active){
-  el.dataset.selected=active
-  for(const a of el.querySelectorAll('[data-part]')){
-   const i=+a.dataset.part,on=h&&trade(h.kind)===i,k=on?h.kind:held(h,i)
-   a.classList.toggle('chosen',!!on);a.querySelector('i').innerHTML=tool(k)
-   a.querySelectorAll('em b').forEach((d,n)=>d.classList.toggle('on',trades[i][n]===k))
-  }
- }
- const label=name
- write('build-piece',badge+'<strong>'+label+'</strong>'+(detail?'<span>'+detail+'</span>':'')+fee+refund)
- const action=group?(t?.old?'Replace '+panelName(t.old).toLowerCase():'Fit'):'Place'
- const extra=t?.label||(s.clears?'Clears '+s.clears:'')
- const picked=sample(s)
- const seen=picked&&panels[g.w.province.builds.find(b=>b.id===picked.id)?.joinery?.[picked.slot]?.kind]?.[0]
- const manualPin=s.pin&&!s.pin.auto
- const prompt=(seen?'<b>'+seen+'</b> &nbsp;·&nbsp; ':'')+(manualPin?'<b>Pinned</b> &nbsp;·&nbsp; ':'')+(s.error||(pad?cap('RT')+' '+action:key('Click',action))+(extra?' &nbsp;·&nbsp; '+extra:''))
- write('build-action',prompt)
- if(pad){
-  const guide=(k,text)=>'<span>'+k.split(' ').map(cap).join('')+' '+text+'</span>'
-  write('build-keys',[
-   guide('Y','Pieces'),guide('LB RB','Cycle'),guide('LT','Fine aim'),guide('L3',manualPin?'Unpin':'Pin'),
-   turn&&guide('X','Turn'),group==='edge'&&guide('X','Edge'),style&&guide('Left',style==='paint'?'Paint':'Material'),
-   h&&(storeyed(h)||group==='roof')&&guide('Right','Storey'),
-   seen&&guide('Down','Copy'),!group&&(s.pin?guide('Pad','Nudge'):guide('Left','Snap')),
-   supports&&!s.pin&&guide('Right','Trestles'),supports&&adjustable&&!s.pin&&guide('Up Down','Height')
-  ].filter(Boolean).join(''))
- }else write('build-keys',[
-  key('Wheel',h?'Piece':'Plan'),key('F',manualPin?'Unpin':'Pin'),!group&&s.pin&&key('Arrows','Nudge'),turn&&key('R','Rotate'),group==='edge'&&key('R','Edge'),style&&key('Q',style==='paint'?'Paint':'Material'),
-  h&&(storeyed(h)||group==='roof')&&key('E','Storey'),
-  seen&&key('C / MMB','Copy'),!group&&key('Z',s.snap?'Snap on':'Snap off'),supports&&key('T','Trestles'),
-  supports&&adjustable&&key('[ ]','Height')
+ const lift=high?`<span class="build-high">${pad?(choice?cap('LT')+'+':'')+cap('Up')+cap('Down'):'<kbd>[</kbd><kbd>]</kbd>'} ${high}</span>`:''
+ write('build-piece',`<strong>${item.name}</strong>${swatches}${lift}${fee+refund}`)
+ // --- the things in this category
+ const cards=!s.first||s.palette
+ write('build-items',shelf.items.length<2&&!s.palette?'':two('Left')+`<div class="strip">${shelf.items.map(q=>`<button data-do="${q.key}" title="${q.name}" class="${q===item?'on':''}${q.lock?' locked':''}${q.want?' want':''}">${picture(g,q)}<b>${q.name}</b>${q.n?`<small>${q.n}</small>`:''}${q.want?'<u>Wanted</u>':''}${s.palette&&q.lock?`<s>${q.lock}</s>`:''}</button>`).join('')}</div>`+two('Right'))
+ const list=pagesOf(g);write('build-pages',(list.length<2?'':two('View')+(pad?'':'<kbd>Tab</kbd>'))+pagesOf(g).map(([k,n])=>`<button data-do="page-${k}" class="${k===page?'on':''}">${n}</button>`).join(''))
+ write('build-bar',two('LB')+row.map((q,i)=>`<button data-do="shelf-${q.id}" title="${q.name}" class="${q===shelf?'on':''}">${pad||i>8?'':`<small>${i+1}</small>`}${q.sign}${q===shelf?`<b>${q.name}</b>`:''}</button>`).join('')+two('RB'))
+ if(shown!==item.key+s.palette+s.first){shown=item.key+s.palette+s.first;el.querySelector('.strip .on')?.scrollIntoView({block:'nearest',inline:'center'})}
+ // --- what pressing the button would do
+ const seen=s.remove&&!s.remove.error&&s.remove.name,manual=s.pin&&!s.pin.auto
+ const verb=plan?'Hold to build':o?o.from==='move'?'Put it here':'Place':group?(t?.old?'Replace '+panels[t.old][0].toLowerCase():'Fit'):!handmade({kind:s.kind})&&s.kind!=='camp'?'Place the plan':'Build'
+ const extra=plan?s.remove.name:t?.label||(s.clears?'Clears '+s.clears:'')||(s.ghost?.on?'On the floor':s.site?.tied?'Joined':s.site?.span?'Berth up to '+s.site.span+' m':'')
+ const go=pad?cap(s.first?'RT':'A'):'<kbd>Click</kbd>'
+ write('build-action',(manual?'<b>Pinned</b> &nbsp;·&nbsp; ':'')+(plan?go+' '+verb:held?s.remove.name:s.error?item.lock&&!s.room?item.lock:s.error:go+' '+verb)+(extra&&(plan||!s.error)?' &nbsp;·&nbsp; '+extra:''))
+ // --- what else can be done with it
+ const edge=group==='edge',turn=o||!group||turned(h.kind)||edge,k=pad?(b,q,label)=>'<span>'+b.split(' ').map(cap).join('')+' '+label+'</span>':(b,q,label)=>key(q,label)
+ write('build-keys',[
+  turn&&k('X','R',edge?'Edge':'Turn'),
+  seen&&k('Y','C',o?'Pick up':'Copy'),
+  seen&&(pad?'<span>Hold '+cap('Y')+(o?' Pack away':' Remove')+'</span>':key('Hold X',o?'Pack away':'Remove')),
+  s.pin&&!group&&!o&&!pad&&key('Arrows','Nudge'),!o&&k('L3','F',manual?'Unpin':'Pin'),
+  !group&&!o&&!pad&&key('Z',s.snap?'Snap on':'Snap off'),
+  !o&&(pad?'<span>Hold '+cap('View')+' '+(s.first?'From above':'On foot')+'</span>':key('V',s.first?'From above':'On foot')),
+  !pad&&s.first&&!s.sea&&key('Right click',s.palette?'Back to building':'Browse'),
+  !s.first&&!pad&&key('W A S D','Move')+key('Scroll','Zoom'),!s.first&&pad&&'<span>'+cap('LT')+cap('RT')+' Zoom</span>',
+  k('B','B','Done')
  ].filter(Boolean).join(''))
+ if(cards)write('build-land',o?room(g,o):h?(houseNews(g)||'<p>'+hintFor(h)+'</p>'):'<h3>'+plans[s.kind].name+'</h3><p>'+plans[s.kind].desc+'</p><div id="build-soil"></div>')
+ else write('build-land','')
 }
+const bill=(g,cost)=>`<span class="build-bill">${Object.entries(cost).map(([k,n])=>`<span class="${count(g.w,g.p,k)<n?'short':''}">${n} ${names[k]||k}</span>`).join('')}</span>`
+const room=(g,o)=>{const f=furniture[o.kind];return `<h3>${f.name}</h3><p>${f.desc}</p><p>${f.w} × ${f.d} m${f.comfort?' · +'+f.comfort+' comfort':''}</p>`}
 
 export {layOn} from './buildAim.js'

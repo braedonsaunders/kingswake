@@ -4,6 +4,7 @@ import {panelHearths} from '../shared/cookFire.js'
 import {Mason} from './portsMason.js'
 import {burning} from './flames.js'
 import {yard} from './shipwright.js'
+import {lookingAt} from './buildRemove.js'
 import {furnish} from './furnishings.js'
 import {buildGhost} from './buildGhost.js'
 
@@ -54,7 +55,7 @@ function same(a,b){
  for(let i=0;i<a.length;i++)if(a[i]!==b[i])return false
  return true
 }
-export function drawFurniture(g,aim){
+export function drawFurniture(g){
  const scenes=new WeakMap()
  return function draw(scene,camera){
   if(!g.w)return
@@ -72,6 +73,8 @@ export function drawFurniture(g,aim){
    const d=Math.hypot(x-eye.x,y-eye.y,z-eye.z)
    if(d<nearest){nearest=d;st.flame[0]=x;st.flame[1]=y;st.flame[2]=z;st.power=power;hasFlame=true}
   }
+  // What is being carried to another place has left the one it had.
+  const move=g.mode==='survey'&&g.survey.room?.from==='move'?g.survey.room:null,carried=move?.id,hand=move?.home
   for(const b of g.w.province.builds){
    const dx=b.x-eye.x,dz=b.z-eye.z
    if(dx*dx+dz*dz>3600)continue
@@ -84,13 +87,13 @@ export function drawFurniture(g,aim){
      else if(furniture[f.kind].group==='Lighting')consider(f.x,s.y+1.28,f.z,7)
     }
    }
-   if(!b.furniture?.length)continue
+   const list=carried?b.furniture?.filter(f=>f.id!==carried||b.id!==hand):b.furniture;if(!list?.length)continue
    const ci=Math.floor(b.x/CELL),cj=Math.floor(b.z/CELL),ck=ci+8192*cj
    let gr=groups.get(ck)
    if(!gr)groups.set(ck,gr={cx:(ci+.5)*CELL,cz:(cj+.5)*CELL,list:[],sig:[]})
    const lift=b.y+(b.joinery?.floor?.032:.004)
-   gr.list.push(b);gr.sig.push(b.id,lift,b.furniture.length)
-   for(const f of b.furniture)gr.sig.push(f.kind,f.x,f.z,f.r)
+   gr.list.push(b);gr.sig.push(b.id,lift,list.length)
+   for(const f of list)gr.sig.push(f.kind,f.x,f.z,f.r)
   }
   let built=0
   const start=performance.now()
@@ -104,7 +107,7 @@ export function drawFurniture(g,aim){
     const m=new Mason()
     for(const b of gr.list){
      const lift=b.y+(b.joinery?.floor?.032:.004)
-     for(const f of b.furniture)furnish(m.at(f.x-gr.cx,lift,f.z-gr.cz,f.r*Math.PI/2),f.kind)
+     for(const f of b.furniture)if(!(carried&&f.id===carried&&b.id===hand))furnish(m.at(f.x-gr.cx,lift,f.z-gr.cz,f.r*Math.PI/2),f.kind)
     }
     const root=m.finish(yard()),fires=roomFires(m.fx)
     if(fires.length)root.add(burning(fires))
@@ -121,7 +124,7 @@ export function drawFurniture(g,aim){
    const mapOff=g.lamps?.lit(st.flame[0],st.flame[1],st.flame[2])?1-.55*g.lamps.dark:1
    light.intensity=st.power*flicker*dark*fade*mapOff
   }else light.intensity=0
-  const p=aim?.(camera)
+  const p=(g.mode==='survey'||g.fit?.on)&&!g.survey.palette&&!lookingAt(g.survey)?g.survey.room:null
   if(p&&p.base){
    const b=p.base,lift=b.y+(b.joinery?.floor?.032:.004),spec=furniture[p.kind]
    if(placer.kind!==p.kind){
@@ -140,6 +143,9 @@ export function drawFurniture(g,aim){
    placer.edge.scale.set(spec.w+.04,1,spec.d+.04);placer.edge.position.set(0,.032,0)
    placer.front.position.set(0,.036,spec.d/2+.07)
    placer.piece.position.set(p.x,lift,p.z);placer.piece.rotation.y=p.r*Math.PI/2
+   const ship=g.rooms.hull();placer.root.matrixAutoUpdate=false;if(ship)placer.root.matrix.copy(ship.matrixWorld);else placer.root.matrix.identity();placer.root.matrixWorldNeedsUpdate=true
+   // Over something that stands there only the outline is shown, and not two things in one.
+   placer.mesh.visible=p.error!=='Another piece is in the way'
    const span=limit(b)*2
    placer.room.scale.set(span,1,span);placer.room.position.set(b.x,lift+.024,b.z);placer.room.rotation.y=b.r*Math.PI/2
    placer.root.visible=true

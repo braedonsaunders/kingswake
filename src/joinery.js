@@ -5,7 +5,6 @@ import {mayBuild} from '../shared/stores.js'
 import {panelAim,ownedEdge} from './buildAim.js'
 import {buildGhost} from './buildGhost.js'
 import * as T from 'three'
-import './joinery.css'
 import {nearestDoor,furnishingClear,panels,paints,materials,wallMats,roofMats,quote,costOf,frameCoords,lift,line as wallLine,slotFor,edges,floorSlot,levelOf,turned,isLong,storeys,storeyNames,floors,roofGuess,roofLevel,fitOf,bays,inTheWay,nextEmptyEdge} from '../shared/joinery.js'
 import {panelModel,fitPanels} from './carpentry.js'
 import {furniture,extents} from '../shared/workshop.js'
@@ -22,23 +21,22 @@ export function houseDoor(g,send){
 }
 
 
-export const bases={deck:'Pile deck',block:'Foundation',piles:'Trestle'}
+// A foundation is one thing, whatever it is made of.
+export const bases={deck:'Foundation',piles:'Foundation',block:'Foundation',brick:'Foundation'}
+export const footings={deck:['Timber',0xa87848],piles:['Trestle',0x7d5433],block:['Stone',0x9b968a],brick:['Brick',0x9a5a42]}
 const all=g=>g.w.province.builds
 const decks=g=>all(g).filter(b=>b.kind==='deck'&&Math.hypot(g.walker.x-b.x,g.walker.z-b.z)<=43)
 const $=id=>document.getElementById(id)
 const groupOf=h=>h.base?'base':panels[h.kind][1]
 // One key for each trade. The same key again takes the next piece of its kind.
 export const trades=[
-  ['deck','block','piles'],['wall','hearth'],['glazed','window','bay','lights'],['door','arch'],['rail','paint'],
+  ['deck','piles','block','brick'],['wall','hearth'],['glazed','window','bay','lights'],['door','arch'],['rail','paint'],
   ['stairs','steps','ladder'],['loft','pine','parquet','flag'],['slope','dormer','corner','valley','gable','hip','spire','shed'],['porch','porchend']
 ]
 export const tradeNames=['Foundations','Walls','Windows','Doors','Rails and trim','Stairs','Floors','Roofs','Verandahs']
-const choices=trades.flat()
 export const finishes={wall:wallMats,roof:roofMats,paint:Object.keys(paints)}
+export const tints={timber:0xb07a48,log:0x7d5433,batten:0xc29a69,lime:0xe9e3d2,brick:0x9a5a42,stone:0x9b968a,shake:0x9a7350,silver:0xa3a39a,slate:0x525c66,copper:0x5f9a86}
 const directions={
-  deck:'Lay a 3 m floor. The crew finishes it as timber arrives.',
-  piles:'Match the floor across a drop. Set height on the first bay.',
-  block:'Solid stone below a 3 m floor. Set the first height, then extend level. It cuts its own bed into a low bank.',
   ladder:'Fit a ladder on an outside edge. Press E at its foot to climb onto a raised deck.',
   steps:'Fit on an outside edge. It reaches the ground, or whatever floor lies below, by itself.',
   lights:'Glass from the sill to the ceiling. Under a roof it follows the slope.',
@@ -60,6 +58,7 @@ const directions={
 export const icons={
   ladder:'M10 2V22M22 2V22M10 5H22M10 10H22M10 15H22M10 20H22',
   block:'M2 8L17 2 31 8 16 14Z M2 8V17L16 23 31 17V8M16 14V23M2 12L16 18 31 12M9 11V15M23 11V15M6 14V19M26 14V19',
+  brick:'M2 8L17 2 31 8 16 14Z M2 8V17L16 23 31 17V8M16 14V23M2 12L16 18 31 12M9 11V15M23 11V15M6 14V19M26 14V19',
   deck:'M2 10L17 5 31 10 16 16Z M2 10V14L16 20 31 14V10M16 16V20M7 8L21 14M12 7L26 12M6 16V20H8V17M25 17V20H27V16',
   piles:'M2 6L17 1 31 6 16 12Z M2 6V8L16 14 31 8V6M5 10V21H7V11M25 11V21H27V10M7 12L15 20 25 12M7 20L15 14 25 20M15 14V22H17V14',
   wall:'M3 3H29V21H3ZM3 6H29M6 6V21M26 6V21M16 6V21M6 6L16 18 26 6M3 18H29',
@@ -104,12 +103,14 @@ function focus(g,b){
   s.house.focus=b.id
   s.house.height=b.y
 }
+const blocky=k=>k==='block'||k==='brick'
 export function houseCommand(g,k,render){
   const s=g.survey
   if(k==='house'){
     if(s.house)return true
     const q=g.walker
     const had=!!kept.kind
+    delete s.room
     s.house={kind:'deck',base:true,level:0,up:0,raise:0,wall:'timber',roof:'shake',paint:'sound',cut:true,last:{},...kept}
     s.kind='deck';s.trestle=s.house.kind==='piles';s.rise=0;s.ghost=s.site=null;s.error=''
     const nearby=decks(g).sort((a,b)=>Math.hypot(a.x-q.x,a.z-q.z)-Math.hypot(b.x-q.x,b.z-q.z))[0]
@@ -121,109 +122,57 @@ export function houseCommand(g,k,render){
   }
   const h=s.house
   if(!h)return false
-  if(k.startsWith('choose-')){
-    delete s.house;s.ghost=s.site=null;s.error=''
-    s.kind=k.slice(7)
-    if(s.kind!=='deck')s.trestle=false
-    render();return true
-  }
-  if(k==='join-next'||k==='join-prev'){
-    const i=(choices.indexOf(h.kind)+choices.length+(k==='join-next'?1:-1))%choices.length
-    k='join-tool-'+choices[i]
-  }
   if(k==='rotate'){
     // Turn on from however it lay by itself, and leave it at that.
     if(!h.base&&panels[h.kind][1]==='roof'&&!h.turned&&h.shown!=null)s.r=h.shown
     s.r=(s.r+1)%4;h.turned=true
   }
   else if(k==='snap')s.snap=!s.snap
-  else if(k==='trestles'||k==='raise'||k==='lower'){
+  else if(k==='trestles'){
     if(!h.base)return true
-    if(k==='trestles'||h.kind!=='block'){
-      s.trestle=k==='trestles'?!s.trestle:true
-      h.kind=s.trestle?'piles':'deck'
-      kept.kind=h.kind;kept.base=true
-    }
-    s.rise=k==='trestles'?0:Math.max(0,Math.min(h.kind==='block'?10:16,s.rise+(k==='raise'?1:-1)))
+    kept.kind=h.kind=h.kind==='piles'?'deck':'piles'
+    s.trestle=h.kind==='piles'
+  }else if(k==='raise'||k==='lower'){
+    const n=k==='raise'?1:-1
+    // A floor beside another goes up or down from it. A first one starts at the ground.
+    if(h.base)s.rise=s.site?.tied?Math.max(-16,Math.min(16,s.rise+n)):Math.max(0,Math.min(blocky(h.kind)?10:16,Math.max(0,s.rise)+n))
+    else if(groupOf(h)==='roof')h.raise=Math.max(-1,Math.min(1,h.raise+n))
+    else if(!storeyed(h))return true
+    else if(s.first)h.up=Math.max(0,Math.min(1,h.up+n))
+    else h.level=Math.max(0,Math.min(groupOf(h)==='loft'?storeys-2:storeys-1,h.level+n))
   }else if(k.startsWith('join-')){
     const [,what,value]=k.split('-')
     if(what==='tool'||what==='up')delete h.copiedHeight
     if(what==='tool'){
-      if(h.base&&!bases[value]){
+      if(h.base&&!bases[value]&&!s.first){
         const dist=b=>Math.hypot(b.x-s.x,b.z-s.z)
         const near=decks(g).sort((a,b)=>dist(a)-dist(b))[0]
         if(near&&dist(near)<s.zoom*.6)focus(g,near)
       }
       if(value!==h.kind){h.turned=false;h.raise=0}
-      h.kind=value;h.last[trades.findIndex(t=>t.includes(value))]=value
+      if(!(h.base&&bases[value]))s.rise=0
+      h.kind=value
       if(h.kind==='ladder'||h.kind==='steps')h.level=h.up=0
       h.base=!!bases[value]
       kept.kind=h.kind;kept.base=h.base
-      s.trestle=value==='piles';s.rise=0
-    }else if(what==='focus'){
-      const list=decks(g),i=list.findIndex(b=>b.id===h.focus)
-      if(list.length)focus(g,list[(i+1)%list.length])
+      s.trestle=value==='piles'
     }else if(what==='cut')h[what]=!h[what]
     else if(what==='level')h.level=Number(value)
     // On foot it is this storey or the one above, and for a roof up or down a storey.
-    else if(what==='up'){if(groupOf(h)==='roof')h.raise=h.raise===0?1:h.raise>0?-1:0;else h.up=1-h.up}
+    else if(what==='up'){if(groupOf(h)==='roof')h.raise=h.raise===0?1:h.raise>0?-1:0;else if(s.first)h.up=1-h.up;else h.level=(h.level+1)%(groupOf(h)==='loft'?storeys-1:storeys)}
     else if(['paint','wall','roof'].includes(what)){h[what]=value;kept[what]=value}
   }else return false
   h.target=null;s.ghost=s.site=null;s.error=''
   render()
   return true
 }
-
-export function housePanel(g,{btn,stock}){
-  const s=g.survey,h=s.house,group=groupOf(h),el=$('planner')
-  const scroll=el.querySelector('.jh-list')?.scrollTop||0
-  const button=(text,key,on)=>btn(text,key,on?'jh-on':'jh-choice')
-  const select=(id,label,values)=>'<div class="jh-options"><span>'+label+'</span>'+values.map(v=>{
-    const [name,color]=(id==='paint'?paints:materials)[v]
-    const dot=id==='paint'?'<i style="background:#'+color.toString(16).padStart(6,'0')+'"></i>':''
-    return button(dot+name,'join-'+id+'-'+v,h[id]===v)
-  }).join('')+'</div>'
-  const plain=h.kind==='ladder'||h.kind==='steps'
-  const swatches=plain?'':group==='edge'?select('wall','Wall',finishes.wall):
-    group==='roof'?select('roof','Roof',finishes.roof):
-    group==='trim'?select('paint','',finishes.paint):''
-  el.innerHTML=`<div class="paper kw-house in-town">${btn('×','resume','close')}
-   <div class="label">${g.town.planLabel()}</div>
-   ${g.town.tabs('house')}
-   <div id="jh-stock">${stock(suppliesAt(g.w,g.p,g.survey.ghost),{},false,'named')}</div>
-   <div class="jh-list">${trades.map((list,i)=>`<h4>${tradeNames[i]}</h4><div class="jh-parts">${list.map(key=>`<button data-do="join-tool-${key}" aria-pressed="${key===h.kind}"><svg viewBox="0 0 33 24" aria-hidden="true"><path d="${icons[key]}"/></svg>${bases[key]||panels[key][0]}</button>`).join('')}</div>`).join('')}</div>
-   ${s.first?'':'<div class="jh-options">'+button('Locate deck','join-focus')+'</div>'}
-   ${swatches}
-   ${storeyed(h)&&!s.first?'<div class="jh-options"><span>Storey</span>'+storeyNames.slice(0,group==='loft'?storeys-1:storeys).map((n,i)=>button(n,'join-level-'+i,h.level===i)).join('')+'</div>':''}
-   <div class="jh-options">${h.base?button('Snap '+(s.snap?'on':'off'),'snap',s.snap)+(s.trestle||h.kind==='block'?button('−','lower')+'<b>+'+(s.rise*.5).toFixed(1)+' m</b>'+button('+','raise'):''):
-     (s.first||['roof','trim'].includes(group)?'':button('Cutaway','join-cut',h.cut))}
-    ${h.base||turned(h.kind)?button((pad.on?'Turn · ':'R · ')+(group==='roof'&&!h.turned?'By itself':s.r*90+'°'),'rotate'):''}</div>
-   <div id="jh-quote"></div><div id="jh-room"></div>
-   <div class="jh-hint">${directions[h.kind]||directions[group]}</div>
-   <div class="jh-foot">${btn('Workshop · O','workshop','small')+btn('Queue','queue','small')}</div>
-   </div><div id="plan-msg" class="jh-msg"></div>`
-  el.querySelector('.jh-list').scrollTop=scroll
-  houseHUD(g,stock)
+// What the house under the pointer has become, or what it still lacks.
+export function houseNews(g){
+  const s=g.survey,h=s.house,t=h?.target
+  const at=t&&decks(g).find(b=>b.id===t.action.id)||s.ghost||s,o=h&&nearHouse(houses(g),at,4)
+  return o?'<strong>'+o.name+'</strong>'+roomNews(o):''
 }
-function update(id,value){
-  const el=$(id)
-  if(el&&el.kw!==value){el.innerHTML=value;el.kw=value}
-}
-export function houseHUD(g,stock){
-  const s=g.survey,h=s.house,t=h.target
-  const mat=h.kind==='ladder'||h.kind==='steps'?null:groupOf(h)==='edge'?h.wall:groupOf(h)==='roof'?h.roof:null
-  const cost=h.base?s.site?.cost||{wood:3}:t?.cost||costOf({kind:h.kind,mat})
-  const text=h.base?bases[h.kind]:panels[h.kind][0]
-  const showCredit=t?.credit&&Object.keys(t.credit).length
-  update('jh-stock',stock(suppliesAt(g.w,g.p,g.survey.ghost),{},false,'named'))
-  update('jh-quote','<strong>'+text+'</strong>'+(Object.keys(cost).length?stock(cost,suppliesAt(g.w,g.p,g.survey.ghost),true):!showCredit?'No cost':'')+(showCredit?' + '+stock(t.credit):''))
-  // What the house under the pointer has become, or what it still lacks.
-  const at=decks(g).find(b=>b.id===(t?.action.id??h.focus))||s,o=nearHouse(houses(g),at,4)
-  update('jh-room',o?'<strong>'+o.name+'</strong>'+roomNews(o):'')
-  const action=h.base?'Plan foundation'+(s.site?.tied?' · Level matched':'')+(s.site?.cut?' · Cuts '+s.site.cut.toFixed(1)+' m into the ground':''):!t?'Point at a finished deck':
-    (t.old?'Replace':'Fit')+' · '+t.label
-  if(!s.first)update('plan-msg','<span class="'+(s.error?'jh-error':'')+'">'+(s.error||action)+'</span><small class="by-hand">WASD pan &nbsp; · &nbsp; Q E orbit &nbsp; · &nbsp; Scroll zoom &nbsp; · &nbsp; B exit</small>')
-}
+export const hintFor=h=>directions[h.kind]||directions[groupOf(h)]||''
 export function houseClick(g,send,note){
   const s=g.survey,h=s.house
   if(s.error||!h.target)return note(s.error||'Point at a finished deck')
@@ -384,8 +333,6 @@ export function houseSurvey(g,camera,scene,field){
     const zoom=s.zoom*(1+.15*tall)
     camera.position.set(s.x+Math.sin(angle)*zoom*.58,level+zoom*.97,s.z+Math.cos(angle)*zoom*.58)
     camera.lookAt(s.x,level,s.z)
-    // Centre the work in the usable area to the right of the palette.
-    camera.translateX(-zoom*Math.min(.22,camera.aspect*.12))
     camera.updateMatrixWorld()
   }
   if(!s.first&&s.startAim){

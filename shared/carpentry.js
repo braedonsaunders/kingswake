@@ -76,7 +76,7 @@ export function pieceCollision(b, x, y, z, height=1.72) {
   // pieceFloor resolves the step up from the lake. At a raised trestle
   // the floor may be out of reach but still low enough to hit one's head.
   if (b.block && foot < -.53 && head > -b.baseDepth && u < 1.5 && v < 1.5) return true;
-  if (foot < -.53 && foot > -frame.pileLength) {
+  if (foot < -.53 && foot > -frame.pileLength && !b.on) {
     const { w, d } = pieces[b.kind];
     if (u < w / 2 && v < d / 2 && head > -.31) return true;
     if (Math.abs(u - (w / 2 - .25)) < .24 && Math.abs(v - (d / 2 - .25)) < .24) return true;

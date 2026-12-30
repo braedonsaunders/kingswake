@@ -3,7 +3,6 @@ import {voyage,wait} from './harness.mjs'
 import assert from 'node:assert/strict'
 
 import {nearbyGrove} from '../shared/grove.js'
-import {fakePad,thumbs} from './gamepad.mjs'
 let deck
 const v=await voyage('build-views',({world,w,p,ashore})=>{
  world.action(p,{type:'expedition',op:'land',port:'west'})
@@ -18,7 +17,7 @@ const v=await voyage('build-views',({world,w,p,ashore})=>{
  deck=w.province.builds[0]
  assert(deck.done)
  Object.assign(p.travel,{x:deck.x+.18,z:deck.z+.63,y:deck.y})
-},{options:{god:true},init:fakePad})
+},{options:{god:true}})
 const {page,key,state,snap,until}=v
 const click=async button=>{await page.mouse.down({button});await page.mouse.up({button})}
 const shot=async n=>{
@@ -37,111 +36,22 @@ const aim=async (yaw,pitch)=>{
  }
  await wait(180)
 }
-const pick=k=>page.locator('#planner [data-do="'+k+'"]').last().click({timeout:4000})
+// A page, a category and a thing in it, each with a click.
+const press=k=>page.locator('#planner [data-do="'+k+'"]').last().click({timeout:4000})
+const pick=async(k,on='plans')=>{
+ await press('page-'+on);await wait(120)
+ const n=await page.locator('#build-bar button').count()
+ for(let i=0;i<n;i++){
+  if(await page.locator('#build-items [data-do="'+k+'"]').count())return press(k)
+  await page.locator('#build-bar button').nth(i).click();await wait(140)
+ }
+ if(await page.locator('#build-items [data-do="'+k+'"]').count())return press(k)
+ throw Error('Nowhere on the bar: '+k)
+}
 try{
  await wait(1300)
- // Start on foot with an Xbox pad. Build half a bay without touching a key.
- const pad=thumbs(page,snap)
- const {press,push,down,lean}=pad
- await press('A')
- await press('Down')
- assert.equal((await shot('pad-open')).survey.first,true)
- await press('R3')
- await press('LB')
- const aerial=(await shot('pad-aerial')).survey
- assert.equal(aerial.first,false)
- assert.equal(aerial.kind,'deck')
- await press('LB')
- const group=()=>page.locator('#planner .hold-tabs .active').innerText()
- assert.match(await group(),/safety/i)
- const before=(await state()).survey.kind
- await press('Right')
- assert.notEqual((await state()).survey.kind,before)
- await press('Left')
- assert.equal((await state()).survey.kind,before)
- await press('LB');await press('LB');await press('LB')
- assert.match(await group(),/homes/i)
- await shot('pad-homes')
- for(let i=0;i<5;i++)await press('RB')
- await press('R3')
- await until(s=>s.survey?.first)
- await down('Y')
- await wait(300)
- await pad.stick('L',Math.sin(4*Math.PI/9),-Math.cos(4*Math.PI/9))
- await wait(220)
- await press('RB')
- assert.equal(await page.locator('#pad-wheel .picked').innerText(),'Window')
- await down('Y',0)
- await pad.stick('L',0,0)
- await wait(250)
- await press('Left')
- await press('Left')
- await press('Left')
- const start=await shot('pad-window')
- assert.equal(active(start).mat,'lime')
- assert.equal(active(start).slot,'e01')
- await press('L3')
- await down('LT');await push('R',.65,.04,220);await push('L',.48,0,160);await down('LT',0)
- const pinned=await shot('pad-pinned')
- assert.equal(pinned.survey.pin.id,deck.id)
- assert(pinned.travel.x>start.travel.x&&pinned.travel.yaw>start.travel.yaw)
- await press('Right')
- assert.match((await state()).survey.error,/upper floor/)
- await press('Right')
- await press('RT')
- const fitted=await until(s=>panels(s).e01?.kind==='window')
- assert.equal(fitted.player.goods.wood,start.player.goods.wood-2)
- assert.equal(fitted.player.goods.stone,start.player.goods.stone-1)
- await press('RB')
- await press('Down')
- assert.equal(active(await shot('pad-copy')).kind,'window')
- await down('Up')
- const removing=await shot('pad-strip')
- assert.equal(removing.survey.remove?.slot,'e01')
- assert(panels(removing).e01)
- await wait(540);await down('Up',0)
- await until(s=>!panels(s).e01)
- await press('View')
- await shot('pad-menu')
- assert.equal(await pad.at(),'join-tool-window')
- await press('RB');await press('RB')
- await shot('pad-page')
- await press('Right')
- assert.equal(await pad.at(),'choose-cottage')
- await press('A')
- await press('X')
- await press('L3')
- const site=(await state()).survey.pin
- await press('Left')
- const plan=await shot('pad-prefab')
- assert.equal(plan.survey.ghost.x,site.x-.5)
- assert.equal(plan.survey.kind,'cottage')
- assert.equal(plan.survey.r,1)
- assert.equal(plan.survey.error,'')
- await press('RT')
- const placed=await until(s=>s.outposts.some(b=>b.kind==='cottage'))
- const cottage=placed.outposts.find(b=>b.kind==='cottage')
- const survey=await shot('pad-blueprint')
- assert.equal(survey.survey.remove.done,false)
- assert.equal(survey.survey.remove?.id,cottage.id)
- await press('Up')
- await until(s=>!s.outposts.some(b=>b.id===cottage.id))
- await lean('Rails and trim')
- await press('R3')
- const top=await shot('pad-panel')
- assert(!top.survey.first)
- assert.equal(active(top).kind,'rail')
- await press('A')
- await until(s=>s.outposts.some(o=>Object.values(o.joinery||{}).some(p=>p.kind==='rail')))
- const rail=await shot('pad-rail')
- assert(rail.survey.remove?.slot)
- await press('Up',960)
- await until(s=>!s.outposts.some(o=>Object.values(o.joinery||{}).some(p=>p.kind==='rail')))
- await press('B')
- await until(s=>s.mode==='play')
-
- // Switch to keyboard and mouse. Replace, copy, rotate and remove a panel.
- await page.keyboard.press('Shift+b')
+ // The controller has buildPad.mjs. Here: replace, copy, rotate and remove a panel.
+ await key('KeyB')
  await until(s=>s.survey?.first)
  await aim(0,-.09)
  await key('Digit3');await key('Digit3');await key('KeyQ')
@@ -180,7 +90,7 @@ try{
  await until(s=>s.outposts.some(b=>b.tie===deck.id&&b.z>deck.z))
  await click('right')
  await until(s=>s.survey.palette)
- await pick('choose-wall');await pick('choose-watchtower')
+ await pick('choose-watchtower')
  await aim(Math.PI,-.02)
  const tower=await shot('tower')
  assert.equal(tower.survey.kind,'watchtower')
@@ -189,7 +99,7 @@ try{
  await until(s=>s.outposts.some(b=>b.kind==='watchtower'))
  await key('KeyV')
  assert.equal((await shot('aerial')).survey.error,'')
- await pick('house');await pick('join-tool-gable')
+ await pick('join-tool-gable','parts')
  await wait(350)
  const roof=await shot('roof')
  assert.equal(active(roof).kind,'gable')
@@ -200,19 +110,23 @@ try{
   el.dispatchEvent(new PointerEvent('pointermove',{clientX:497,clientY:87,bubbles:true}))
  },roof.survey)
  await until(s=>s.outposts.some(b=>b.joinery?.roof?.kind==='gable'))
- await pick('choose-wall');await pick('choose-beacon')
+ await pick('choose-beacon')
  for(const x of [1260,490,1180,1090,500]){
   await page.mouse.move(x,420);await wait(280)
   if(!(await state()).survey.error){await page.mouse.click(x,420);break}
  }
  await shot('aerial-prefab')
+ // Even the longest category stays inside the bar.
+ await pick('choose-mine');await wait(150)
+ assert.deepEqual(await page.evaluate(()=>{const p=document.querySelector('.build-panel'),r=p.getBoundingClientRect();return [...p.querySelectorAll('.strip,#build-piece strong,.build-foot')].filter(e=>{const q=e.getBoundingClientRect();return q.left<r.left-1||q.right>r.right+1}).map(e=>e.className||e.innerText)}),[])
+ await shot('long-shelf')
  await until(s=>s.outposts.some(b=>b.kind==='beacon'))
  // A freestanding chest needs no town, in either view.
- await pick('choose-smallChest');await pick('choose-largeChest')
+ await pick('choose-largeChest')
  await page.mouse.move(820,630)
  for(let i=0;i<5;i++)await page.mouse.wheel(0,120)
  await wait(380)
- for(const [x,y] of [[1030,680],[650,190],[945,330],[1110,305],[520,595],[800,710]]){
+ for(const [x,y] of [[1030,520],[650,190],[945,330],[1110,305],[520,540],[1200,500]]){
   await page.mouse.move(x,y);await wait(260)
   if(!(await state()).survey.error){await shot('large-chest');await page.mouse.click(x,y);break}
  }
@@ -220,7 +134,7 @@ try{
  await key('KeyV');await until(s=>s.survey.first)
  await click('right');await until(s=>s.survey.palette)
  await pick('choose-smallChest')
- for(const yaw of [1.55,-1.6,-.8,2.4]){
+ for(const yaw of [-1.6,-.8,2.4]){
   await aim(yaw,-.46)
   if(!(await state()).survey.error){await shot('small-chest');await click('left');break}
  }

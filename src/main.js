@@ -44,9 +44,12 @@ import {whileAway} from './homecoming.js'
 import {justiceKey} from './justice.js'
 import {tunes} from '../shared/keeps.js'
 import {shipWorkshop} from './cabinUse.js'
+import {cabinFit} from './cabinFit.js'
 import {roomMap,buildName,nearbyLodge} from '../shared/rooms.js'
 import {layOn,buildOverlay,buildHUD,buildKey,samplePiece,pinPlan} from './buildView.js'
-import {housePanel,houseHUD,houseClick,houseCommand,houseDoor} from './joinery.js'
+import {book as buildBook,toPage,toShelf,turnItem} from './buildBook.js'
+import {roomBuilder} from './roomBuild.js'
+import {houseClick,houseCommand,houseDoor} from './joinery.js'
 import {initKit,owns,supplies,title,holdTool} from '../shared/kit.js'
 import {supportsStilts} from '../shared/foundation.js'
 import {holdAt} from '../shared/holds.js'
@@ -163,7 +166,7 @@ function openBook(which,view){
 g.openBook=openBook
 g.goChecklist=function(act){
  if(!act)return
- if(act.op==='build'){if(g.mode==='dialog')resume();survey(true,act.kind);return}
+ if(act.op==='build'){if(g.mode==='dialog')resume();survey(true,'choose-'+act.kind);return}
  if(act.op==='book'){if(g.mode==='survey')resume();g.town.book(act.hold,act.tab||'town',act.focus||0);return}
  if(act.op==='map'){
   if(act.buildId)g.shorePin=act.buildId
@@ -293,6 +296,9 @@ g.mirror=later(()=>import('./mirror.js').then(m=>m.makeMirror(g,{send,modal,resu
   g.mirror.fetch().then(m=>{const w=mirrorWait;mirrorWait=null;if(!w||!g.p||g.mode==='menu'||g.mode==='loading')return w?.then?.();const arg=w.then?{...w.o,then:w.then}:w.o;if(!m.open(arg)){resume();w.then?.();note('Not just now')}},not);return true}}})
 g.sunk=makeFoundered(g)
 g.parley=makeParley(g)
+g.rooms=roomBuilder(g,{send,pose:()=>pose()})
+g.fit=cabinFit(g,{trigger:k=>trigger(k),write:(id,html)=>write(id,html),stock,pad})
+g.furnish=(kind,sea)=>sea?(returnToHelm(),g.fit.begin(kind)):survey(true,kind?'room-'+kind:'page-rooms')
 g.workshop=later(()=>import('./workshop.js').then(m=>m.createWorkshop(g,{send,note,pose,mode,resume,modal,dialog:()=>$('dialog'),page:p=>{menuPage=p}})),{waits:['open','openBed']})
 g.door=()=>houseDoor(g,send)
 g.diveFind=()=>g.swimmer?.submerged&&diveFind(g.w,{...g.p,travel:g.walker},ocean.chart)
@@ -367,6 +373,7 @@ function mode(k){
  if(g.mode==='survey'&&k!=='survey'){
   keys.clear();grab=false
   $('planner').classList.remove('aiming')
+  delete $('planner').dataset.view
  }
  // Nobody reads a map in the street with a sword out. Reading is not a threat.
  if(k!=='play'&&g.mode==='play'&&g.walker&&!g.walker.deck&&g.p?.district&&armedTool(g.p.tool)&&!g.fight&&!g.p.justice?.level){stow(false);send('expedition',{op:'stow'})}
@@ -716,31 +723,31 @@ function journal(which=tab){
 }
 const pack=()=>g.inventory.open(g.transport?.trunk())
 let lastPlan=null
-function survey(first=true,pickKind=null){
+function survey(first=true,pick=null){
  const q=g.walker
  first=first&&!q.row&&!q.swim&&!g.swim
- g.survey={first,palette:false,x:q.x,z:q.z,zoom:33,kind:pickKind||g.town.first(),r:0,trestle:false,rise:0,snap:true,bearing:-q.yaw,mx:innerWidth*.62,my:innerHeight*.5}
+ g.survey={first,palette:false,x:q.x,z:q.z,zoom:33,kind:g.town.first(),r:0,trestle:false,rise:0,snap:true,bearing:-q.yaw,mx:innerWidth*.5,my:innerHeight*.5}
+ g.workshop.fetch?.().catch(()=>{})
  // Harbours reserve the land around them. A freestanding deck can
  // still be laid where a founding fire is forbidden.
  const port=g.shore.nearest(q.x,q.z),nearPort=Math.hypot(port.landX-q.x,port.landZ-q.z)<(port.kind==='capital'?660:390)
- if(!pickKind&&g.survey.kind==='camp'&&nearPort)g.survey.kind='deck'
  const hasTown=(g.w.province.holds||[]).some(h=>manages(h,g.p))
  const nearDeck=g.w.province.builds.some(b=>b.kind==='deck'&&Math.hypot(b.x-q.x,b.z-q.z)<=43)
- const foundFirst=!hasTown&&!g.town.near()&&!nearDeck&&g.survey.kind==='camp'
+ const foundFirst=!hasTown&&!g.town.near()&&!nearDeck&&!nearPort&&g.survey.kind==='camp'
  mode('survey')
- if(pickKind){lastPlan=pickKind==='camp'?null:{kind:pickKind};renderPlans();if(first)lock()}
- else if(foundFirst&&!lastPlan){renderPlans();if(first)lock()}
- else if(lastPlan?.kind&&!(lastPlan.kind==='camp'&&(nearPort||g.town.near()))){g.survey.kind=lastPlan.kind;renderPlans();if(first)lock()}
- else if(first||lastPlan?.house){trigger('house');if(first)lock()}
- else renderPlans()
+ // In a cabin there is nothing to build but what goes in it.
+ trigger(q.aboard?'page-rooms':pick||lastPlan||(foundFirst?'choose-camp':'house'))
+ if(first)lock()
 }
 function buildView(first,palette=false){
  const s=g.survey,q=g.walker
  first=first&&!q.row&&!q.swim&&!g.swim
+ // A chair is put down from where one stands.
+ if(!first&&(s.room||q.aboard)&&!q.row&&!q.swim)return note('Furniture is placed on foot')
  if(!first){
   s.pin=null;s.selectedPiece=null
   const at=s.ghost||q
-  s.x=at.x;s.z=at.z;s.mx=innerWidth*.58;s.my=innerHeight*.5
+  s.x=at.x;s.z=at.z;s.mx=innerWidth*.5;s.my=innerHeight*.5
   if(s.house&&!s.house.base)s.house.height=g.w.province.builds.find(b=>b.id===s.house.target?.action.id)?.y??q.y
  }
  s.first=first;s.palette=first&&palette;s.remove=null;s.due=0;s.ghost=s.site=null;s.error=''
@@ -751,59 +758,42 @@ function buildView(first,palette=false){
  renderPlans()
 }
 function renderPlans(){
- const s=g.survey,el=$('planner')
- const piece=s.house?.kind||s.kind
+ const s=g.survey,piece=s.room?'room':s.house?.kind||s.kind
  if(!s.first&&s.selectedPiece!==piece){s.startAim=true;s.due=0}
  s.selectedPiece=piece
- if(aiming()&&el.classList.contains('aiming'))return
- if(!aiming()){
-  if(s.house)housePanel(g,{btn,stock})
-  else{
-   const scroll=el.querySelector('.hold-cards')?.scrollTop||0
-   el.innerHTML=g.town.planner(s);s.cards=g.town.planKey()
-   el.querySelector('.hold-cards').scrollTop=scroll
-  }
- }else delete el.dataset.selected
- buildOverlay(el,s,pad.on)
-}
-function cyclePlan(dir){
- const s=g.survey,list=g.town.catalog
- if(s.house)trigger(dir>0?'join-next':'join-prev')
- else choose(list[(list.indexOf(s.kind)+list.length+dir)%list.length])
-}
-function engineering(s){
-  const possible=supportsStilts(s.kind)
-  const price=s.site?.cost||plans[s.kind].cost
-  write('support-options',possible?`<div class="row">${btn(s.trestle?'✓ Trestles  T':'Add trestles  T','trestles','small')}${s.trestle?btn('−','lower','small')+'<span>+'+(s.rise*.5).toFixed(1)+' m</span>'+btn('+','raise','small'):''}</div>
-   ${s.trestle&&s.site?.posts?`<div class="hint">${s.site.tied?'Matched floor '+s.site.y.toFixed(2)+' m · ':''}Longest pile ${Math.max(...s.site.posts).toFixed(1)} m · ${s.site.ladder?'Ladder':s.site.steps?'Stairs':'Level entry'}</div><div class="row">Full cost ${stock(price,suppliesAt(g.w,g.p,g.survey.ghost),true)}</div>`:''}`:'')
+ buildOverlay($('planner'),s,pad.on)
+ buildHUD(g,write,stock,pad.on)
 }
 function choose(k){
- lastPlan=k==='camp'?null:{kind:k}
- g.survey.pin=null
- g.survey.kind=k
+ const s=g.survey;delete s.house;delete s.room
+ s.pin=null;s.rise=0
+ s.kind=k
  g.survey.ghost=g.survey.site=null;g.survey.error=''
  if(!supportsStilts(k))g.survey.trestle=false
  renderPlans()
 }
 function plan(){
  const s=g.survey
- if(s.palette||s.remove&&(keys.has('KeyX')||keys.has('Delete')||pad.down(12)))return
- if(s.first){
-  if(!s.ghost)return
-  if(!s.error){
-   pose()
-   if(!s.house||s.house.base)s.pin=null
-  }
- }
- if(s.house&&!s.house.base){
-  lastPlan={house:true}
-  houseClick(g,send,note)
-  return
- }
+ if(s.palette||s.remove&&(keys.has('KeyX')||keys.has('Delete')||pad.held(3)>200))return
+ if(s.room)return g.rooms.place()||note(s.error)
+ // Looking at a plan that is still to be put up, the same button puts it up.
+ if(!s.pin&&raising())return
+ if(s.first&&!s.ghost)return
+ if(s.first&&!s.error){pose();if(!s.house||s.house.base)s.pin=null}
+ if(s.house&&!s.house.base)return houseClick(g,send,note)
  if(!s.ghost)return
  if(s.error)return note(s.error)
- lastPlan=s.house?{house:true}:s.ghost.kind==='camp'?null:{kind:s.ghost.kind}
  ocean.move('plan',s.ghost)
+ // The next floor is level with this one, unless it is asked for otherwise.
+ s.rise=0
+}
+// Held down on a plan: a board at a time, until it stands.
+let boards=0
+function raising(){
+ const s=g.survey,b=g.mode==='survey'&&!s.palette&&s.remove&&!s.remove.done&&!s.remove.slot&&s.remove
+ if(!b)return false
+ if(performance.now()-boards>120){boards=performance.now();send('expedition',{op:'raise',id:b.id})}
+ return true
 }
 let oiled=-1e9
 function select(k){
@@ -928,11 +918,24 @@ function pose(){
  if(g.walker)ocean.pose()
 }
 function trigger(k){
- if(g.mode==='survey'){
+ if(g.mode==='survey'||g.fit.on){
   const s=g.survey
   if(k==='join-copy'||k==='build-copy')return samplePiece(g,trigger)
-  if(k==='house'||k.startsWith('join-tool-')||k==='join-next'||k==='join-prev'){s.pin=null;lastPlan={house:true}}
-  if(k.startsWith('choose-')){s.pin=null;const c=k.slice(7);lastPlan=c==='camp'?null:{kind:c}}
+  if(k.startsWith('page-'))return toPage(g,k.slice(5),trigger)
+  if(k.startsWith('shelf-')){const q=buildBook(g).find(q=>q.id===k.slice(6));return q&&toShelf(g,q,trigger)}
+  if(k.startsWith('room-from-')){if(s.room)s.room.from=k.slice(10);return}
+  if(k.startsWith('room-')){
+   lastPlan=k;delete s.house;s.pin=null;s.ghost=s.site=null;s.remove=null;s.error=''
+   s.room={kind:k.slice(5),r:s.room?.r??(Math.round(-(g.walker?.yaw||0)*2/Math.PI)&3)}
+   if(!s.first)return buildView(true);return renderPlans()
+  }
+  if(k==='rotate'&&s.room){s.room.r=(s.room.r+1)%4;sound.play('page',.35);return}
+  if(k==='choose-deck')k='join-tool-deck'
+  if(k==='house'||k.startsWith('join-tool-')){
+   if(g.walker.aboard)return
+   s.pin=null;lastPlan=k;if(k!=='house'&&!s.house)houseCommand(g,'house',()=>{})
+  }
+  if(k.startsWith('choose-')){lastPlan=k==='choose-camp'?null:k;return choose(k.slice(7))}
   if(k==='rotate'&&s.first&&s.house?.target?.action.slot.startsWith('e')){
    if(!s.pin)pinPlan(g)
    if(s.pin){delete s.pin.auto;s.pin.r=(s.pin.r+1)%4;s.house.target=null;s.ghost=null}
@@ -1007,7 +1010,14 @@ function trigger(k){
  else if(k==='rotate')g.survey.r=(g.survey.r+1)%4
  else if(k==='trestles'&&supportsStilts(g.survey.kind)){g.survey.trestle=!g.survey.trestle;g.survey.rise=0}
  else if(k==='snap'){g.survey.snap=!g.survey.snap;renderPlans()}
- else if(k==='raise'||k==='lower'){if(supportsStilts(g.survey.kind)){g.survey.trestle=true;g.survey.rise=clamp(g.survey.rise+(k==='raise'?1:-1),0,16)}}
+ else if(k==='raise'||k==='lower'){
+  // Up off the ground onto posts, and at the bottom back down onto it.
+  const s=g.survey,n=k==='raise'?1:-1;if(s.room||s.ghost?.on)return
+  if(!supportsStilts(s.kind))return note(plans[s.kind].name+' stands on the ground, or on a floor')
+  if(!s.trestle){if(n>0){s.trestle=true;s.rise=0}}
+  else if(s.rise+n<(s.snapped?-16:0)){s.trestle=false;s.rise=0}
+  else s.rise=clamp(s.rise+n,-16,16)
+ }
  else if(k.startsWith('locate-')||k.startsWith('salvage-')){
   const b=g.w.province.builds.find(b=>b.id===+k.split('-')[1]);if(!b)return
   if(k.startsWith('locate-')){g.hunt='';g.shorePin=g.shorePin===b.id?null:b.id;resume()}
@@ -1028,7 +1038,6 @@ function trigger(k){
   resume()
  }
  else if(k.startsWith('tab-'))journal(k.slice(4))
- else if(k.startsWith('choose-'))choose(k.slice(7))
  else if(k.startsWith('craft-'))send('craft',{kind:k.slice(6)})
  else if(k.startsWith('talent-'))send('talent',{key:k.slice(7)})
  else if(k.startsWith('priority-')||k.startsWith('cancel-'))ocean.move(k.split('-')[0],{id:+k.split('-')[1]})
@@ -1046,7 +1055,7 @@ $('sound').onclick=()=>{settings.mute=!settings.mute;sound.unlock();sound.volume
 document.addEventListener('click',e=>{
  const el=e.target.closest('[data-do]')
  if(el){
-  const pick=g.mode==='survey'&&g.survey.palette&&el.matches('.card,[data-do^="join-tool-"]')
+  const pick=g.mode==='survey'&&g.survey.palette&&el.matches('.strip button')
   sound.unlock();sound.play('page');trigger(el.dataset.do)
   if(pick&&g.mode==='survey')buildView(true)
  }
@@ -1087,11 +1096,7 @@ function pressed(e){
  if(g.mode==='fly'){if(!document.pointerLockElement){lock();grab=true}return}
  if(g.mode!=='play'||g.night.on)return
  if(!document.pointerLockElement&&document.pointerLockElement!==undefined&&!grab){lock();grab=true;if(!g.lookAttempt){g.lookAttempt=true;return}}
- if(g.workshop.placing()){
-  if(e.button===0)g.workshop.placeConfirm()
-  else if(e.button===2)g.workshop.placeCancel()
-  return
- }
+
  // With a rod in hand a click is for the rod, which has heard about it already.
  if(g.angling?.active)return
  if(e.button===0){mouseDown=true;attack()}
@@ -1137,7 +1142,7 @@ document.addEventListener('wheel',e=>{
  if(g.mode==='play'&&!g.night.on&&step&&!pad.on)cycle(step)
  if(aiming()&&e.deltaY){
   const s=g.survey
-  if(step)cyclePlan(step)
+  if(step)turnItem(g,step,trigger)
   return
  }
  if(g.mode==='survey'&&!g.survey.first&&e.target===view.canvas)g.survey.zoom=clamp(g.survey.zoom+Math.sign(e.deltaY)*4,12,94)
@@ -1154,20 +1159,10 @@ function press(k){
   const s=g.survey
   if(k==='KeyX'||k==='Delete')return removeAimed()
   if(k==='KeyV')return trigger('build-view')
-  if(s.first){
-   if(k==='Tab'||s.palette&&(k==='Escape'||k==='Enter'))return trigger('build-menu')
-   if(k==='KeyB'||k==='Escape')return resume()
-   if(buildKey(g,k,trigger)){
-    if(s.palette&&k.startsWith('Digit'))buildView(true)
-    return
-   }
-  }
- }
- if(g.mode==='play'&&g.workshop.placing()){
-  if(k==='Escape'){g.workshop.placeCancel();return}
-  if(k==='KeyR'){g.workshop.placeRotate();return}
-  if(k==='KeyE'||k==='Enter'){g.workshop.placeConfirm();return}
-  if(k==='Tab'||k==='KeyO'){g.workshop.placeToPlan();return}
+  if(s.palette&&k==='Enter')return trigger('build-menu')
+  if(k==='KeyB'||k==='Escape')return resume()
+  // From above, Q and E go round what is being built.
+  if(!(['KeyQ','KeyE'].includes(k)&&!s.first)&&buildKey(g,k,trigger,keys.has('ShiftLeft')||keys.has('ShiftRight')))return
  }
  if(k==='Escape'){if(g.mode==='dialog'&&menuPage==='lakebook'&&g.book.shut())return;if(g.mode==='play')pause();else if(g.mode!=='menu')back();return}
  if(g.mode==='dialog'){
@@ -1205,7 +1200,7 @@ function press(k){
  if(g.mode==='play'&&!g.p.down&&justiceKey(g,k,send))return
  if(detained()&&['KeyN','KeyB','KeyO','KeyE','KeyV','AltLeft'].includes(k)){if(k==='KeyN')note('Cannot send for a ship while in custody.');return}
  if(g.mode==='play'&&k==='KeyL')return g.quests.open()
- if(g.mode==='play'&&g.walker?.aboard&&['KeyB','KeyO'].includes(k)&&shipWorkshop(g))return
+ if(g.mode==='play'&&g.walker?.aboard&&k==='KeyO'&&shipWorkshop(g))return
  if((g.mode==='play'||g.mode==='survey')&&k==='KeyO')return trigger('workshop')
  if(g.balloons?.riding&&g.mode==='play'&&['KeyB','KeyO','KeyN','KeyV','AltLeft','KeyK','KeyG','KeyM'].includes(k))return note('Not from up here')
  if(g.walker?.deck&&g.mode==='play'&&['KeyB','KeyO','KeyN','KeyK','KeyG','AltLeft'].includes(k))return note(g.walker.deck.hull?'Not from somebody else’s deck':'Not from the deck of a steamer')
@@ -1292,7 +1287,7 @@ warmStone()
 if(location.protocol==='https:')navigator.serviceWorker?.register('/sw.js').catch(()=>{})
 let muted=0
 const removeAimed=demolition(g,send,keys)
-const pads=makePad(g,{settings,save,note,btn,modal,press,turn,cycle,plan,choose,trigger,resume,page:k=>menuPage=k,
+const pads=makePad(g,{settings,save,note,btn,modal,press,turn,cycle,plan,trigger,resume,page:k=>menuPage=k,
  // A browser may want a real click before it will play anything at all.
  wake(){sound.unlock();if(muted||!view)return;muted=setTimeout(()=>{if(sound.ctx&&sound.ctx.state!=='running')note('Click the mouse once to turn the sound on')},2500)}})
 const ledger=makeLedger(g,{page:()=>menuPage,tab:()=>tab,resume,pack,journal,realm:()=>ocean.realm(),map:()=>openBook()})
@@ -1355,17 +1350,9 @@ function hud(){
  if(g.mode==='survey'){
   const s=g.survey
   const el=$('planner')
-  if(el.dataset.control!==(pad.on?'pad':'mouse')){
-   el.classList.remove('aiming')
-   renderPlans()
-  }
-  if(aiming())return buildHUD(g,write,stock,pad.on)
-  if(s.house)return houseHUD(g,stock)
-  if(s.cards!==g.town.planKey())renderPlans()
-  engineering(s)
-  g.town.land(s,write)
-  write('planstock',stock(suppliesAt(g.w,g.p,g.survey.ghost),{},false,'named'))
-  write('plan-msg',(s.error?'<b class="warn">'+s.error+'</b>':(pad.on?cap('A'):'<kbd>Click</kbd>')+' '+(s.kind==='camp'&&!g.hearths?.length?'Light the fire':'Place '+plans[s.kind].name.toLowerCase())+(s.kind==='harbour'&&s.site?.span?' · Berth up to '+s.site.span+' m':'')+(s.clears?' &nbsp; · &nbsp; Clears '+s.clears:''))+(pad.on?'':' &nbsp; · &nbsp; WASD pan &nbsp; · &nbsp; Q E orbit &nbsp; · &nbsp; Scroll zoom &nbsp; · &nbsp; B exit'))
+  if(el.dataset.control!==(pad.on?'pad':'mouse')){if(pad.on&&s.palette)return buildView(true);return renderPlans()}
+  buildHUD(g,write,stock,pad.on)
+  if($('build-soil'))g.town.land(s,write)
  }
 }
 function releaseFight(){
@@ -1489,7 +1476,7 @@ function frame(ms){
  if(view){
   if(g.mirror.on)safe('looks',()=>g.mirror.draw(dt))
   else if(!g.cards.shown&&(g.mode!=='dialog'||g.parley.busy||ms-lastWorld>85)){safe('world',()=>paintWorld(dt));lastWorld=ms}
-  removeAimed();layOn(g,laying||pad.down(7),plan)
+  removeAimed();if((laying||pad.down(7))&&!g.survey?.pin&&raising())g.survey.run=null;else layOn(g,laying||pad.down(7),plan)
   if(veiled)unveil(ms)
   if(g.waking&&!curtain&&!g.wounds.busy()&&(g.mode==='play'||g.mode==='nav')){
    if(g.woke){releaseFight();send('awake',{waking:g.waking});g.waking=0}

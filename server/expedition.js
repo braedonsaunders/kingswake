@@ -22,13 +22,15 @@ import {townAt,walkable,outpostError,pierLanding} from '../shared/lakeside.js'
 import {footing,doorway,tieFloor,grading,at as placed} from '../shared/foundation.js'
 import {anyFurniture} from '../shared/workshop.js'
 import {refit} from '../shared/joinery.js'
+import {pieces} from '../shared/carpentry.js'
+import {restOn,standingOn,handmade} from '../shared/standing.js'
 import {nearestLadder,mount} from '../shared/ladders.js'
 import {holdTool} from '../shared/kit.js'
 import {nearbyGrove,aimGrove,bulk} from '../shared/grove.js'
 import {seamAt,yieldOf,richPocket,again,finds,findNames,lessons} from '../shared/materials.js'
 import {aimLog,treeStrikes,rockStrikes,settleTime} from '../shared/woods.js'
 import {digHoard} from './drift.js'
-import {inside,distance,plans,reach,spoilFor,structureCollision,underMallet} from '../shared/rules.js'
+import {inside,distance,plans,goods,reach,spoilFor,structureCollision,underMallet} from '../shared/rules.js'
 import {digCheck} from '../shared/digging.js'
 import {found,tended,finishing} from './holds.js'
 import {reserveAt} from '../shared/reserves.js'
@@ -168,6 +170,8 @@ export function expedition(world,p,a){
    return
   }
   if(anyFurniture(b))return notify('Pack up your furnishings before dismantling')
+  const load=b.kind==='deck'&&standingOn(land.builds,b)[0]
+  if(load)return notify('Take down the '+plans[load.kind].name.toLowerCase()+' standing on it first.')
   const seat=b.kind==='camp'&&land.holds?.find(h=>h.id===b.id)
   if(b.done&&Object.values(world.people).some(u=>u.travel&&inside(b,u.travel,.25)))return notify('Clear the building before dismantling')
   if(b.herd)return notify('Empty the pen before taking it down.')
@@ -199,16 +203,19 @@ export function expedition(world,p,a){
  }
  if(a.op==='plan'){
   if(typeof a.kind!=='string'||!Object.hasOwn(plans,a.kind)||![a.x,a.z,a.r].every(Number.isFinite)||distance(q,a)>43)return
-  const b={id:world.w.serial+1,kind:a.kind,x:Math.round(a.x*2)/2,z:Math.round(a.z*2)/2,r:Math.abs(Math.round(a.r))%4,owner:p.id,paid:{},count:0,done:false}
+  const {w,d}=plans[a.kind],fine=w<3.2&&d<3.2&&!Object.hasOwn(pieces,a.kind)?10:2,to=n=>Math.round(n*fine)/fine
+  const b={id:world.w.serial+1,kind:a.kind,x:to(a.x),z:to(a.z),r:Math.abs(Math.round(a.r))%4,owner:p.id,paid:{},count:0,done:false}
   if(chestSize(b))Object.assign(b,{goods:emptyGoods(),lay:[],locked:false,by:p.name})
   if(a.block===true&&b.kind==='deck'){
-   b.block=true;b.rise=Number.isFinite(a.rise)?Math.max(0,Math.min(10,Math.round(a.rise))):0
+   b.block=true;if(a.skin==='brick')b.skin='brick';b.rise=Number.isFinite(a.rise)?Math.max(0,Math.min(10,Math.round(a.rise))):0
   }else if(a.trestle===true){
    b.trestle=true;b.rise=Number.isFinite(a.rise)?Math.max(0,Math.min(16,Math.round(a.rise))):0
   }
   if(b.kind==='deck'&&a.grid===true)b.grid=true
+  if(Number.isInteger(a.step)&&Math.abs(a.step)<=16)b.step=a.step
   if(!tieFloor(b,land.builds,a.tie)&&b.grid&&(a.tie!=null||b.x%3||b.z%3))return notify('The foundation changed. Aim again.')
-  delete b.grid
+  delete b.grid;delete b.step
+  restOn(b,land.builds,chart)
   if(!canBuild(world.w,p,b))return notify('The owner has not shared this town with you. Ask for an invitation to their clan.')
   const error=outpostError(land,chart,b)
   if(error)return notify(error)
@@ -225,6 +232,8 @@ export function expedition(world,p,a){
    delete site.cut
   }
   Object.assign(b,site)
+  for(const k of ['floor','ledge','flaw','error'])delete b[k]
+  if(b.on){delete b.trestle;delete b.rise}
   b.total=Object.values(b.cost).reduce((a,b)=>a+b,0)
   for(const n of nearbyGrove(chart.source,b.x,b.z,13))if(inside(b,n,swath(b,n))){
    if(land.felled[n.id]&&land.felled[n.id]!==-1)(b.regrow??={})[n.id]=land.felled[n.id]
@@ -233,7 +242,24 @@ export function expedition(world,p,a){
   land.builds.push(b);world.w.serial++
   // A fire needs no crew. It is lit, and the place exists.
   if(b.kind==='camp'){b.paid={...b.cost};pay(p,b.cost);b.count=b.total;b.done=true;return found(world,p,b)}
+  // Whoever has the timber in hand lays a floor or sets down a chest there and then.
+  // Only what is short of something waits as a plan.
+  if(handmade(b)&&have(materials(world.w,p,b),b.cost)){
+   while(!b.done&&world.work(b,p,false,true));
+   if(b.done)return world.emit({type:'shoreHit',at:{x:b.x,y:b.y,z:b.z},sound:b.block?'metal':'wood',id:p.id})
+  }
   return world.msg(p.name+' planned a '+(b.block?'Foundation':plans[b.kind].name).toLowerCase()+''+(holdAt(land,b.x,b.z)?' in '+holdAt(land,b.x,b.z).name:' near '+chart.nearest(q.x,q.z).name),'build')
+ }
+ // Building mode puts a plan up with the button that drew it, a board at a time.
+ if(a.op==='raise'){
+  const b=land.builds.find(b=>b.id===a.id)
+  if(!b||b.done||distance(q,b)>18||(world.cool.get(p.id)||0)>world.w.time+.3)return
+  const at=world.raised??=new WeakMap();if(at.get(p)>world.w.time-.09)return
+  at.set(p,world.w.time)
+  if(!canBuild(world.w,p,b))return notify('The owner has not shared this town with you. Ask for an invitation to their clan.')
+  if(!world.work(b,p))return notify('More '+(goods[b.short]||'materials').toLowerCase()+' needed')
+  if(b.done||b.count%2)world.emit({type:'shoreHit',at:{x:b.x,y:b.y+.6,z:b.z},sound:'wood',id:p.id})
+  return
  }
  if(a.op==='haul'){
   // A hand on the edge is where the swimmer says it is, if that is a stroke or
