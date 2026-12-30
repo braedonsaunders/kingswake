@@ -1,6 +1,5 @@
 // Wild places across the north shore and eastern uplands of Lake Nipissing.
 // First hand-in: five places to set the tone (four odd, one only beautiful).
-// Doings will be attached once docs/wonders.md publishes the doing list.
 
 export default [
  {
@@ -8,26 +7,48 @@ export default [
   name:'The Grand Nipissing',x:31460,z:-9350,yaw:-1.57,r:34,
   text:'Five floors of carpeted staircase stand above the bluff, with a desk at the foot and no walls yet. The clerk is taking bookings.',
   buildings:[
-   {id:'lobby',type:'bandstand',x:0,z:-4.5,a:0,name:'The Grand Nipissing',paint:0x7c342e,seed:42,open:true},
-   {id:'stair',type:'lookout',custom:'grand-staircase',x:0,z:4.5,a:0,h:12.5,name:'The Grand Staircase',paint:0x6e2a28,seed:41}
+   {id:'lobby',type:'bandstand',x:0,z:-8,a:0,name:'The Grand Nipissing',paint:0x7c342e,seed:42,open:true}
   ],
   props:[
-   {id:'desk',type:'table',x:5.2,z:-3.2,a:-.35},
-   {id:'bench-w',type:'bench',x:-5.5,z:9.5,a:0},
-   {id:'bench-e',type:'bench',x:5.5,z:9.5,a:0},
-   {id:'sign',type:'sign',x:5.2,z:-10.5,a:3.14,text:'THE GRAND NIPISSING'},
-   {id:'lantern1',type:'lantern',x:-3.8,z:-8.2,a:0},
-   {id:'lantern2',type:'lantern',x:3.8,z:8.2,a:0},
-   {id:'flag',type:'flag',x:-6.5,z:4.5,a:0,colour:0x7c2529},
-   {type:'crates',x:6.8,z:1.2,a:.3}
+   {id:'stair',type:'sign',custom:'grand-stair',x:0,z:3.5,a:0},
+   {id:'desk',type:'table',x:5.2,z:-6.2,a:-.35},
+   {id:'bench-w',type:'bench',x:-6.5,z:9.5,a:0},
+   {id:'bench-e',type:'bench',x:6.5,z:9.5,a:0},
+   {id:'sign',type:'sign',x:5.2,z:-13.5,a:3.14,text:'THE GRAND NIPISSING'},
+   {id:'lantern1',type:'lantern',x:-4.2,z:-11.5,a:0},
+   {id:'lantern2',type:'lantern',x:-4.5,z:7.2,a:0},
+   {id:'flag',type:'flag',x:-7,z:3.5,a:0,colour:0x7c2529},
+   {type:'crates',x:7.2,z:-1.5,a:.3}
   ],
   paths:[
-   [0,-24,0,10,1.8],
-   [-6,8.5,6,8.5,1.4]
+   [0,-24,0,-8,1.8],
+   [0,-8,-5.2,-3,1.5],
+   [-5.2,-3,-5.2,7.5,1.5],
+   [-5.2,7.5,-1.5,7.5,1.5],
+   [-6.5,9.5,6.5,9.5,1.3]
+  ],
+  doings:[
+   {id:'book',do:'sign-on',x:4.8,z:-6.2,y:.85,label:'Sign the hotel register',
+    lines:[
+     'Sixteen entries since 1894. Finch inks you into Room 40{n}, fourth landing, lake view.',
+     'Finch blots the ledger. "Room 40{n}. Mind the birch sapling in the wardrobe."',
+     'Finch tips his pen. "Whole fifth floor is yours tonight. Do not lean on the south air."'
+    ],
+    night:'Finch slides a brass key across the blotter. "Lanterns are up on the third landing."',
+    rain:'Finch hands you a dry receipt and nods toward the shelter under the third landing.',
+    winter:'Finch blows on his fingers. "Frost keeps the moths off the Wilton runner."',
+    flag:'grand-guest'},
+   {id:'bell',do:'ring',x:5.6,z:-5.2,y:.85,label:'Ring the desk bell',
+    lines:[
+     'A clean brass note carries out over the bay. Nobody comes down the stairs.',
+     'Finch straightens his collar without looking up. "Right with you, sir."',
+     'Two gulls answer from the fifth landing.'
+    ],
+    night:'The bell rings clear in the cold air. Somewhere up on the fourth landing, a tread creaks.'}
   ],
   finds:[
-   {id:'register',x:5.2,z:-3.2,y:.85,label:'Read the hotel register',
-    text:'Sixteen entries since 1894. Room 402 is let to a Mr. Pendergast, who wrote under Remarks: "Scale looks right from up here. Going north of Trout Lake to begin." A brass baggage tag sits on the blotter.',
+   {id:'tag',x:7.2,z:-1.5,y:.85,label:'Examine the brass baggage tag',
+    text:'Stamped GRAND NIPISSING, ROOM 402, with a note tied to the loop in neat surveyor’s hand: "Scale looks right from up here. Going north of Trout Lake to begin." Two crowns sit folded inside the leather sleeve.',
     give:{gold:2}}
   ],
   people:[
@@ -67,7 +88,7 @@ export default [
   ],
   props:[
    {id:'bar',type:'fence',x:-4.5,z:4.5,to:[4.5,4.5]},
-   {id:'docket',type:'table',custom:'magistrate-perch',x:0,z:1.8,a:0},
+   {id:'docket',type:'table',x:0,z:1.8,a:0},
    {id:'sign',type:'sign',x:5.6,z:5,a:0,text:'TOLL ROAD · PAY THE BIRD'},
    {id:'seat',type:'bench',x:-5.2,z:1.8,a:.4},
    {id:'lantern',type:'lantern',x:-5,z:4.8,a:0},
@@ -79,6 +100,23 @@ export default [
   ],
   beasts:[
    {kind:'duck',x:.2,z:3.2,n:1,a:0,r:1.5}
+  ],
+  doings:[
+   {id:'toll',do:'bribe',x:.2,z:3.2,label:'Offer trail bread to the goose',
+    cost:{trailbread:1},
+    short:'She eyes your empty pocket and does not move an inch.',
+    lines:[
+     'She takes the biscuit cleanly from your fingers and steps two paces toward the ditch. Court is adjourned.',
+     'She inspects the crumb, nods once to the bailiff, and grants you right of way.'
+    ],
+    night:'She is asleep with one eye open. She still takes the bread.',
+    winter:'She eats it off the snow without breaking stride.',
+    flag:'magistrate-passed'},
+   {id:'seal',do:'listen',x:0,z:4.5,label:'Inspect the brass plate on the bar',
+    lines:[
+     'District of Nipissing, 1889. Stamped twice in red wax. The wax has beak marks.',
+     'A bailiff’s pencil note underneath: "Toll stands at one biscuit, plain. No raisins."'
+    ]}
   ],
   finds:[
    {id:'deed',x:0,z:1.8,y:.85,label:'Read the framed deed',
@@ -122,7 +160,7 @@ export default [
    {id:'tent',type:'tent',x:-10,z:-4,a:.3,name:'Survey Tent',seed:61,open:true}
   ],
   props:[
-   {id:'map-grid',type:'stones',custom:'full-size-map',x:3.5,z:2,a:0},
+   {id:'map-grid',type:'stones',x:3.5,z:2,a:0},
    {type:'stones',x:-.5,z:6.5,a:.7},
    {type:'stones',x:7.5,z:5.5,a:-.4},
    {type:'flag',x:5.8,z:-.5,a:0,colour:0x2b4e73},
@@ -139,6 +177,22 @@ export default [
   paths:[
    [14,14,-7.5,2.5,1.4],
    [-7.5,2.5,-10,-4,1.2]
+  ],
+  doings:[
+   {id:'pace',do:'measure',x:3.5,z:2,label:'Pace a square of the map',
+    feet:41,shared:true,
+    lines:[
+     'You pace the cord. The map now measures {feet} metres of shoreline and two inches of wet grass.',
+     'Pendergast calls from the tent: "Mind the shoal by your left heel. That makes {feet} metres."'
+    ],
+    rain:'Your boot prints a brand-new bay into the mud. Pendergast sighs and fetches another peg.',
+    winter:'Under the snow the whole grid reads flat. Pendergast disagrees loudly.'},
+   {id:'glass',do:'turn',x:-1.5,z:-5,y:1.1,label:'Sight through the brass transit',
+    lines:[
+     'Through the crosshairs, a birch stump lines up dead on with a flat pebble six feet away.',
+     'You watch a beetle cross what appears to be Sturgeon Falls.'
+    ],
+    night:'The crosshairs catch the North Star, which Pendergast has not yet pegged to the grass.'}
   ],
   finds:[
    {id:'fieldbook',x:-6.5,z:-1.5,y:.85,label:'Open the survey fieldbook',
@@ -181,7 +235,7 @@ export default [
    {id:'shop',type:'store',x:0,z:-2,a:0,name:'Hatch & Dispatch',paint:0x4b5c66,seed:71,open:true}
   ],
   props:[
-   {id:'sign',type:'sign',custom:'split-shop-sign',x:5.5,z:8,a:0,text:'ONE RING · TWO RINGS'},
+   {id:'sign',type:'sign',x:5.5,z:8,a:0,text:'ONE RING · TWO RINGS'},
    {id:'porch-bench',type:'bench',x:-4.8,z:4.8,a:.2},
    {id:'cart',type:'cart',x:7.8,z:1,a:-.3},
    {id:'line',type:'washing',x:-8.2,z:-3,a:.4},
@@ -193,6 +247,29 @@ export default [
   paths:[
    [0,-2,0,26,2.0],
    [-6,4.8,6,4.8,1.4]
+  ],
+  doings:[
+   {id:'ring-one',do:'ring',x:-1.8,z:4.4,y:1.1,label:'Ring once (Agnes, Midwife)',
+    lines:[
+     'One crisp chime. A curtain twitches upstairs and a kettle goes straight onto the hob.',
+     'Agnes calls from the back room: "Clean towels are on the chair. Sit down before you faint."'
+    ],
+    night:'A lamp flares behind the left pane before the echo dies.',
+    winter:'Agnes cracks the door in her shawl. "If it is twins, bring in two sticks of birch."',
+    flag:'rang-hatch'},
+   {id:'ring-two',do:'ring',x:1.8,z:4.4,y:1.1,label:'Ring twice (Walter, Undertaker)',
+    lines:[
+     'Two slow chimes. Walter steps onto the porch with his cedar rule and looks you up and down politely.',
+     'Two measured notes. From inside comes the steady hiss of a smoothing plane, then silence.'
+    ],
+    night:'Walter’s voice through the shutter: "Morning will do just as well, friend."',
+    again:'Walter peeks out. "Still breathing? Splendid. Tea is in the pot."',
+    flag:'rang-dispatch'},
+   {id:'ring-three',do:'ring',x:0,z:4.8,y:1.1,label:'Ring three times',
+    lines:[
+     'Three hasty chimes. Neither door opens. A hand slides a chalk slate through the slot: CALLANDER IS NORTH.',
+     'Three chimes. Both curtains stay drawn. Somebody inside turns the kettle down.'
+    ]}
   ],
   finds:[
    {id:'bell-note',x:-4.8,z:4.8,y:.55,label:'Read the brass plate beside the bench',
