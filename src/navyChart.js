@@ -811,7 +811,7 @@ export function mapTools(chart){
    const x=sx(at.x),y=sz(at.z)
    contact(at,at.ship?o.ship.name:o.name,'mate',o.id)
    dot(x,y,mini?4:10*grow,'#08201f');dot(x,y,mini?3:7.6*grow,teal)
-   if(!mini&&x>-20&&y>-20&&x<width+20&&y<height+20)text(o.name,x,y+30,'#bdf5e6','600 19px "Barlow Condensed"')
+   if(!mini&&x>-20&&y>-20&&x<width+20&&y<height+20)text(o.air?o.name+' · '+Math.round(at.y)+' m up':o.name,x,y+30,'#bdf5e6','600 19px "Barlow Condensed"')
   }
   if(mini){
    const n=width*.5,air=apparentWind(s,windAt(game.w.time))

@@ -17,11 +17,12 @@ export function makeParty(g,{send,note,held,place}){
  const syncHeight=()=>document.body.style.setProperty('--party',strip.offsetHeight+'px')
  if(typeof ResizeObserver!=='undefined')new ResizeObserver(syncHeight).observe(strip)
  addEventListener('resize',syncHeight)
- const away=o=>{const a=o.travel,q=g.walker;return a&&q?hypot(a.x-q.x,a.z-q.z):Infinity}
+ const away=o=>{const a=!o.soar&&o.travel,q=g.walker;return a&&q?hypot(a.x-q.x,a.z-q.z):Infinity}
  const write=(e,t)=>{if(e.kw!==t)e.textContent=e.kw=t}
  // In a word or two, what somebody is doing just now.
  function doing(o){
   const t=g.w.time,j=o.justice,s=o.ship,q=o.travel
+  if(o.air)return ['Flying · '+Math.round(o.air.y)+' m up','']
   if(o.down)return ['Down','bad']
   if(j?.until>t)return [j.boards?'In the stocks':'Arrested','bad']
   if(j?.level>0||j?.pursuit)return ['Wanted','warn']
@@ -84,7 +85,7 @@ export function makeParty(g,{send,note,held,place}){
   fallen.hidden=!d||g.clean
   document.body.classList.toggle('fallen',!!d)
   if(!d){giving=0;return}
-  const left=max(0,d.until-g.w.time),by=d.by&&g.players.find(p=>p.id===d.by),near=mates(g).filter(o=>!o.down&&o.hp>0).map(o=>[o,away(o)]).filter(([,k])=>k<1e4).sort((a,b)=>a[1]-b[1])[0]
+  const left=max(0,d.until-g.w.time),by=d.by&&g.players.find(p=>p.id===d.by),near=mates(g).filter(o=>!o.down&&!o.soar&&o.hp>0).map(o=>[o,away(o)]).filter(([,k])=>k<1e4).sort((a,b)=>a[1]-b[1])[0]
   const mate=!near&&g.walker?.deck?.hull&&mates(g).find(o=>!o.down&&o.hp>0&&!o.travel&&o.ship?.id===g.p.ship?.id)
   ring.style.setProperty('--k',by?d.k:left/hold);ring.classList.toggle('help',!!by);write(ring.firstChild,by?'':String(ceil(left)))
   write(title,by?by.name+' has you':'You are down')
