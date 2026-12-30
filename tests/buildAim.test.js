@@ -47,7 +47,8 @@ test('look up at the ceiling or down at the floor, including on a raised bay',()
 test('an exposed floor edge extends by one bay, never back over another deck',()=>{
  const shot=ray([0,1.6,0],[0,-1.6,1.38])
  assert.deepEqual(extension([deck],shot),{x:0,z:3,id:1})
- assert(!extension([deck,{...deck,id:2,z:3}],shot))
+ // With floor there already it is the next gap that way, beyond it, and never on it.
+ assert.deepEqual(extension([deck,{...deck,id:2,z:3}],shot),{x:0,z:6,id:2})
  assert(!extension([deck],ray([0,1.6,0],[0,0,1])))
  const plan={kind:'deck',r:0,trestle:true,x:0,z:3}
  assert(!tieFloor(plan,[{...deck,kind:'lamp'}],1))
