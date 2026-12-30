@@ -144,7 +144,7 @@ export function spindrift(u){
   const t=age.div(rate).toVar()
   const sounding=coast.sample(p.mul(detailWindow.z).add(detailWindow.xy)).rg.mul(255).sub(84).mul(detailWindow.w).toVar()
   const depth=max(sounding.x,sounding.y)
-  const {h,tip}=sample(train,p,dist,sounding.y,t,p.y.add(cameraPosition.z))
+  const {h,tip}=sample(train,p,dist,sounding.y,t)
   const radius=smoothstep(3,8,dist).mul(sub(1,smoothstep(24,31,dist))).toVar()
   const exposed=smoothstep(.136,.309,tip).mul(smoothstep(1.2,4,depth)).toVar()
   const blow=smoothstep(1.19,1.83,energy).mul(exposed,radius).toVar()

@@ -1,4 +1,4 @@
-import {cameraPosition,Loop,If,float,vec2,dot,max,min,mix,smoothstep} from 'three/tsl'
+import {Loop,If,float,vec2,dot,max,min,mix,smoothstep} from 'three/tsl'
 import {bands} from './lakeSpectrum.js'
 import {inputs} from './water.js'
 
@@ -6,7 +6,7 @@ import {inputs} from './water.js'
 // Sample age seconds back for a droplet that has already left the water.
 export function swell(u){
  const {seaMap,seaWindow,wind,swash,rates}=inputs(u,'seaMap seaWindow wind swash rates')
- return (train,p,r,shore,age,z)=>{
+ return (train,p,r,shore,age)=>{
   const gain=seaMap.sample(p.mul(seaWindow.zw).add(seaWindow.xy)).level(0).x.toVar()
   const near=smoothstep(24,38,r).oneMinus(),shoal=smoothstep(.02,2.85,shore).oneMinus().mul(near)
   const at=p.add(wind.mul(shoal.pow2(),2.4)).toVar()
@@ -25,9 +25,9 @@ export function swell(u){
   const run=near.mul(smoothstep(.48,1.94,shore).oneMinus()).toVar()
   const tilt=float(0).toVar(),spill=float(0).toVar()
   If(run.greaterThan(0),()=>{
-   const x=p.x.add(cameraPosition.x),along=x.mul(.13).add(z.mul(.21))
+   const along=swash.z.add(dot(p,vec2(.13,.21))),cross=swash.w.add(dot(p,vec2(.72,-.46)))
    const shallow=max(0,shore).mul(-2).exp()
-   const phase=swash.x.sub(swash.y.mul(age)).add(shore.mul(5.4),shallow.oneMinus().mul(1.1),along,along.mul(2.4).sin().mul(.47),x.mul(.72).sub(z.mul(.46)).sin().mul(.31))
+   const phase=swash.x.sub(swash.y.mul(age)).add(shore.mul(5.4),shallow.oneMinus().mul(1.1),along,along.mul(2.4).sin().mul(.47),cross.sin().mul(.31))
    const s=phase.sin().toVar(),c=phase.cos().toVar(),push=s.mul(.5).add(.5)
    const peak=s.add(s.pow2().mul(2).sub(1).mul(.22),s.mul(c,.3))
    const depth=smoothstep(.02,.46,shore),strength=min(.38,gain.mul(.51))

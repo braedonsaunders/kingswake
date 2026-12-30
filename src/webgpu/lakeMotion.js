@@ -14,7 +14,7 @@ export function lakeMotion(chart,quality,u,fft){
  const rates=waves.map(w=>w.omega)
  Object.assign(u,{
   train:{value:waves.map(w=>w.q)},rates:{value:rates},seaMap:{value:field.map},seaWindow:{value:field.window},
-  spectrum:{value:fft.texture},axes:{value:axes},seaPower:{value:0},swash:{value:new T.Vector2()}
+  spectrum:{value:fft.texture},axes:{value:axes},seaPower:{value:0},swash:{value:new T.Vector4()}
  })
  let last=-Infinity,cx=0,cz=0,clock,phase=0,sea,goal,angle=0
  function update(camera,t,world){
@@ -51,7 +51,9 @@ export function lakeMotion(chart,quality,u,fft){
   }
   const omega=tau/max(1.6,sea.period)
   phase=(jump?t*omega:phase+dt*omega)%tau
-  u.swash.value.set(phase,omega)
+  // Reduce both shore phases before sending them to the GPU. The
+  // 2.4 harmonic and its fundamental meet again every five turns.
+  u.swash.value.set(phase,omega,(x*.13+z*.21)%(tau*5),(x*.72-z*.46)%tau)
   for(let i=0;i<axes.length;i++){
    const {span,turn}=bands[i],a=axes[i],s=sin(turn+angle),c=cos(turn+angle)
    const px=jump?x*c+z*s:a.z*span+dx*a.x+dz*a.y
