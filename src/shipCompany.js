@@ -1,7 +1,7 @@
 import * as T from 'three/webgpu'
 import {pi,clamp,damp,wrap} from '../shared/navy.js'
 import {blocksSight} from '../shared/crewDeck.js'
-import {shipLife,orders,makeRoom,companyLife,cabinWatch} from '../shared/shipLife.js'
+import {shipLife,orders,makeRoom,companyLife,cabinWatch,changeWatch} from '../shared/shipLife.js'
 import {cabinOf,inCabin,shipLocal} from '../shared/cabins.js'
 import {single} from './props.js'
 import {errand} from './errands.js'
@@ -168,6 +168,7 @@ export function company(root,s,k,deck,detail,wheel){
    goose.rotation.set(.51*peck,pi+.51+.22*sin(t*1.47),.061*sin(t*3.5),'YXZ')
    goose.visible=goose.matrixWorldAutoUpdate=true
   }else if(goose)goose.visible=goose.matrixWorldAutoUpdate=false
+  changeWatch(s,t,watch,o)
   makeRoom(s.hull,watch,players)
   companyLife(s,t,watch,o)
   folk.forEach((p,i)=>{

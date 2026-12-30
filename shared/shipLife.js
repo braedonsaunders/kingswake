@@ -1,6 +1,7 @@
 import {hulls,clamp,bearing,loadTime} from './navy.js'
 import {form,hullPlan,gunMount,shrouds,lowerDeck} from './hullDeck.js'
 import {cabinOf,chartTable,stateStep,inCabin} from './cabins.js'
+import {crewDeck} from './crewDeck.js'
 import {weatherAt} from './skies.js'
 
 const {abs,sin,cos,hypot,atan2,floor,round,min,max,PI}=Math
@@ -202,7 +203,7 @@ function duty(s,t,i,q,track,o,back,turn){
 
 // Like a porter ashore, a sailor is located by distance along the walk.
 // If a call interrupts the ordinary round, retrace that same walk to the gun.
-export function shipLife(s,t,i,o=orders(s,t),previous){
+function onDeck(s,t,i,o,previous){
  const track=watches(s.hull)[i]
  if(!track)return null
  const {long,stay}=track
@@ -241,7 +242,11 @@ export function shipLife(s,t,i,o=orders(s,t),previous){
    aloft(q,reach,track)
   }
  }
- below(s,i,q,o)
+ return q
+}
+export function shipLife(s,t,i,o=orders(s,t),previous){
+ const q=onDeck(s,t,i,o,previous)
+ if(q)below(s,i,q,o)
  return q
 }
 
@@ -254,6 +259,17 @@ export function makeRoom(hull,watch,players){
   if(q.cabin||q.lower||q.height){
    if(players.some(p=>distance(q,p)<.55))q.hidden=true
    continue
+  }
+  // If somebody is standing on the landing, wait at the foot of
+  // the stair on both legs of the trip. Picking the nearest free tread
+  // each frame can send a hand from one side of the captain to the other.
+  if(i===2&&players.length&&q.track.path.at(-1).l===1){
+   const {path}=q.track,foot=path.findLast(n=>n.l===0)
+   const onStair=players.find(p=>path.some(n=>n.l>0&&distance(n,p)<.88))
+   if(foot&&onStair&&q.at>foot.at){
+    q.x=foot.x;q.y=foot.y;q.z=foot.z;q.job='wait';q.walk=0
+    q.look=atan2(q.x-onStair.x,q.z-onStair.z)
+   }
   }
   let blocker,gap=1.68
   for(const p of players){
@@ -315,7 +331,10 @@ function below(s,i,q,o){
  const hands=min(9,floor(hulls[s.hull].hands/2)+(s.fit.hold==='hammocks'?2:0),s.crew)
  let place
  if(i>=hands)return
- if(o.night&&i>=hands-floor(hands/2)){
+ // Bells change the watch on both clients even when a new arrival
+ // is still seeing a local sunrise.
+ const hour=q.time%2400
+ if((hour>1510||hour<240)&&i>=hands-floor(hands/2)){
   place=d.places.filter(a=>a.kind==='sleep')[hands-i-1]
   if(!place){q.hidden=true;q.below=true;return}
  }else if(i===hands-1&&(o.supper||o.steam))place=d.places.find(a=>a.kind==='cook'||a.kind==='stoke')
@@ -332,7 +351,9 @@ function below(s,i,q,o){
  // Round the end of the galley before turning down the passage.
  // A diagonal cuts through the screens on the barges.
  const across=abs(dx),length=across+abs(dz),climb=hypot(d.run,d.lip-d.y),out=length+.52+climb
- const clock=(q.time+abs(s.id)*2)%(44+2*out)-30
+ // Finish the last firing round before the stoker turns in.
+ const period=1270/floor(1270/(44+2*out))
+ const clock=o.steam?(hour-240)%period-20:hour-1255
  if(clock<=0||clock>out*2+5)return
  const back=clock>out+5,at=back?2*out+5-clock:min(clock,out)
  q.job=back?'walk':o.steam?'stoke':'meal'
@@ -348,6 +369,56 @@ function below(s,i,q,o){
   q.below=q.y<d.lip-1.7
  }
  if(back)q.yaw+=PI
+}
+
+// Ring the bell a few seconds apart for each hand. Anchor the walk at
+// the position on deck at that bell, so joining halfway down the flight
+// gives the same footing as following the hand all the way from the gun.
+const reliefs=new WeakMap()
+export function changeWatch(s,t,watch,o){
+ const hour=t%2400
+ const bell=hour<240?240:hour>1510?1510:o.supper?hour<1290?1220:1360:null
+ if(bell==null||abs(hour-bell)>45)return
+ const stair=lowerDeck(s.hull)
+ if(!stair)return
+ const hands=min(9,floor(hulls[s.hull].hands/2)+(s.fit.hold==='hammocks'?2:0),s.crew)
+ const down=bell===1510||bell===1220
+ for(const [i,q] of watch.entries()){
+  const stoker=o.steam&&i===hands-1
+  if(!q||q.cabin||!q.below&&!q.lower||stoker&&o.supper)continue
+  const age=abs(hour-bell)-(stoker?0:(i%4)*2.5)
+  if(age<0){watch[i]=onDeck(s,t,i,o);continue}
+  const when=t+(down?-age:age)
+  let routes=reliefs.get(q.track)
+  if(!routes)reliefs.set(q.track,routes=new Map())
+  let route=routes.get(s.id)
+  if(!route||abs(route.when-when)>.01||route.hands!==hands){
+   const start=stoker?stair.places.find(a=>a.kind==='stoke'):onDeck(s,when,i,o)
+   const {x,top,lip,dir,foot,y}=stair
+   const path=stoker?[{...start,at:0}]:crewDeck(s.hull).way(start,{x,z:top-dir*.36,y:lip})
+   if(!path)continue
+   const add=(x,y,z)=>path.push({x,y,z,at:path.at(-1).at+distance(path.at(-1),{x,y,z})})
+   if(stoker)add(0,y,start.z)
+   else{
+    add(x,lip,top)
+    add(x,y,foot)
+    add(x,y,foot+dir*.52)
+    add(0,y,foot+dir*.52)
+   }
+   if(!q.hidden){
+    add(0,y,q.z)
+    add(q.x,q.y,q.z)
+   }
+   while(path[1].at===0)path.shift()
+   route={when,hands,path,long:path.at(-1).at}
+   if(routes.size>=32)routes.clear()
+   routes.set(s.id,route)
+  }
+  const at=age*1.52
+  if(at>=route.long)continue
+  const pos=along(route,at,!down)
+  Object.assign(q,pos,{job:'walk',walk:.69,lower:true,hidden:false,below:!!stoker||pos.y<stair.lip-1.7})
+ }
 }
 
 // People on opposite sides of the same stand can share a cask. In a

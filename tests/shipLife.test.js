@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {vessel,hulls,loadTime} from '../shared/navy.js'
 import {hullPlan,lowerDeck} from '../shared/hullDeck.js'
-import {shipLife,watches,orders,makeRoom,companyLife,cabinWatch} from '../shared/shipLife.js'
+import {shipLife,watches,orders,makeRoom,companyLife,cabinWatch,changeWatch} from '../shared/shipLife.js'
 
 const ship=(hull,id=7)=>vessel(id,{x:-17000,z:1500},hull)
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
@@ -188,5 +188,40 @@ test('The six cabin watches follow the ship clock and make room for a refit',()=
    assert.ok(!at().watch[4].cabin)
    delete s.furniture
   }
+ }
+})
+
+test('The watch goes below by the companion and comes back by the same flight',()=>{
+ for(const hull of ['swift','brig','frigate','packet','liner']){
+  const s=ship(hull,3),d=lowerDeck(hull),n=Math.min(9,Math.floor(hulls[hull].hands/2))
+  for(const bell of [240,1510]){
+   let last,steps=0
+   for(let t=bell-36;t<=bell+36;t+=.125){
+    const o=orders(s,t),watch=Array.from({length:n},(_,i)=>shipLife(s,t,i,o))
+    changeWatch(s,t,watch,o)
+    const q=watch[n-(o.steam?2:1)]
+    if(o.steam)assert.ok(watch[n-1].below||Math.abs(t-bell)>18)
+    if(last)assert.ok(distance(last,q)<.29,hull+' '+t+' '+distance(last,q))
+    if(q.job==='walk'&&q.lower&&q.y>d.y+.01&&q.y<d.lip-.01&&Math.abs(q.x-d.x)<.01){
+     assert.ok(Math.abs(d.height(q.z)-q.y)<.01)
+     steps++
+    }
+    last=q
+   }
+   assert.ok(steps>6,hull)
+  }
+ }
+})
+
+test('A mate standing on the landing keeps the cask runner at the foot of the stair',()=>{
+ const s=ship('swift',1),path=watches('swift')[2].path,landing=path.find(p=>p.l===1)
+ let last
+ for(let t=640;t<673;t+=.04){
+  const watch=[0,1,2,3].map(i=>shipLife(s,t,i))
+  makeRoom(s.hull,watch,[landing])
+  const q=watch[2]
+  assert.ok(distance(q,landing)>1)
+  if(last)assert.ok(distance(last,q)<.12)
+  last=q
  }
 })
