@@ -311,7 +311,7 @@ export async function crossing(g,view,api){
   if(!town)return
   let best,speaker,range=5
   for(const [i,n] of town.npc.entries()){
-   if(absent(g.w,townKey(town.port.id,i)))continue
+   if(absent(g.w,townKey(town.port.id,i))||g.first.seeingOff(n))continue
    const d=distance(q,n)
    if(d>range||Math.abs(q.y-n.y)>3)continue
    if(d>1.75&&Math.abs(wrap(Math.atan2(n.x-q.x,q.z-n.z)-q.yaw))>1.36)continue

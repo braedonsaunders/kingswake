@@ -36,11 +36,16 @@ export function makeFirst(g,{converse,send,note,chart}){
  }
  // Somebody who has just been sold a boat has enough to think about. The lake
  // and the gossips wait until they have walked a few steps with it.
- let sold=null
+ let sold=null,back=false
  const step=()=>waiting(g.p)?0:g.p?.first?.s,west=()=>g.p.district==='west'
  const person=()=>{const i=g.townAt?.()?.npc.findIndex(n=>n.role==='market')??-1;return i<0?null:g.towns?.person('west',i)}
  const spot=()=>g.townAt?.()?.npc.find(n=>n.role==='market')
  return {
+  seeingOff(n){
+   if(n.role!=='market'||!west()||step()!==1||g.p.first.welcomed)return false
+   if(g.walker?.row||hypot(g.walker.x-n.x,g.walker.z-n.z)>14)back=true
+   return !back
+  },
   get locked(){return unsold(g.p)},
   get reason(){return osricLine},
   get step(){return step()},
@@ -130,7 +135,7 @@ export function makeFirst(g,{converse,send,note,chart}){
     const shoreLine=to&&to.x===shore.x&&to.z===shore.z?'Osric’s shore is across Keith’s Bay.':to?'I’ve marked a dry empty shore on your chart.':'Any dry empty shore will do.'
     g.places?.say('A sailor on deck','“We came with the boat, Captain. '+shoreLine+' Take the wheel up those steps. We’ll help you get there and light that fire.”',{kind:g.p.ship.name,now:true,aside:true,time:9})
    }
-   if(m.op==='lot'){const q=g.walker;sold=q&&{x:q.x,z:q.z,at:g.clock};g.sound?.play?.('coin',.7);if(g.p.first.s<2)mark(across());note('Received 10 timber, 4 rations and a boat called '+(g.p.ship?.name||'Daybreak'))}
+   if(m.op==='lot'){back=false;const q=g.walker;sold=q&&{x:q.x,z:q.z,at:g.clock};g.sound?.play?.('coin',.7);if(g.p.first.s<2)mark(across());note('Received 10 timber, 4 rations and a boat called '+(g.p.ship?.name||'Daybreak'))}
    if(m.op==='done'){
     if(g.lakePin?.name===shore.name)g.lakePin=null
     setTimeout(()=>g.places?.say('First light',done,{kind:m.name,big:true,time:10,note:m.gold+' crowns from Osric Grey'}),2600)

@@ -218,3 +218,11 @@ test('the fire preview checks the clearing and tells the builder who must move',
  assert.equal(check(q,[{id:2,travel:b}]),'Somebody is standing there')
  assert.equal(check(q,[{id:1,travel:b}]),'')
 })
+test('Osric sees the buyer off before offering the next errand',()=>{
+ const g={p:{district:'west',first:{s:1,welcomed:false}},walker:{x:0,z:0}},o={role:'market',x:0,z:0}
+ const f=makeFirst(g,{})
+ assert.ok(f.seeingOff(o))
+ assert.ok(!f.seeingOff({...o,role:'inn'}))
+ g.walker.x=17;f.seeingOff(o);g.walker.x=0
+ assert.ok(!f.seeingOff(o))
+})
