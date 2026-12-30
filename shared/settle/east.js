@@ -2826,9 +2826,9 @@ const clusters=[
    {x:6.6,z:1.8,w:2.8,d:9.6,y:0}
   ],
   beacons:[
-   {x:8.6,z:10.4,y:7.4,colour:0xffcf6a,size:17,night:true,sweep:.42,reach:1600},
-   {x:4.2,z:8.8,y:2.6,colour:0xffaa55,size:4.2,night:true,flame:true},
-   {x:-4.2,z:8.8,y:2.6,colour:0xffaa55,size:4.2,night:true,flame:true}
+   {x:8.6,z:10.4,y:6.73,colour:0xffcf6a,size:17,night:true,sweep:.42,reach:1600},
+   {x:4.2,z:8.8,y:2.6,colour:0xffaa55,size:1.5,night:true,flame:true},
+   {x:-4.2,z:8.8,y:2.6,colour:0xffaa55,size:1.5,night:true,flame:true}
   ],
   buildings:[
    {id:'chart-cabin',type:'cabin',x:0,z:-5.2,a:0,y:0,w:5.8,d:4.8,name:'Hydrographic Chart Cabin',paint:0x3f5b69,seed:51,open:true},

@@ -2,6 +2,7 @@
 // moored open-water settlements: Booth's Floating Wanigan & Manitou Shoal Tender.
 // Pure Three.js PBR built on stopArt.js materials.
 import * as T from 'three'
+import {trackLens} from '../beacons.js'
 import {registerProp} from './registry.js'
 import {
  addPart,mergeParts,beamGeo,onKitClose,
@@ -158,12 +159,22 @@ function addRailSection(wParts,x0,z0,x1,z1,posts=3){
  addPart(wParts,beamGeo([x0,.44,z0],[x1,.44,z1],.042,.042,6),0x6c5842)
 }
 
-function addLanternGlass(host,x,y,z,scale=1){
+function addLanternGlass(host,x,y,z,scale=1,lens=false){
  const glassMat=new T.MeshStandardMaterial({
   color:0xfff1c9,emissive:0xffad42,emissiveIntensity:1.1,
   roughness:.22,metalness:.05,transparent:true,opacity:.88
  })
- const bulb=new T.Mesh(new T.CylinderGeometry(.11*scale,.09*scale,.24*scale,10),glassMat)
+ const rings=[]
+ if(lens){
+  glassMat.depthWrite=false
+  glassMat.emissiveIntensity=0
+  glassMat.color.set(0xb6d4d3)
+  for(let i=0;i<9;i++){
+   const y=(i-4)*.062,r=.243-.005*abs(i-4)
+   rings.push(new T.Vector2(r,y-.031),new T.Vector2(r+.023,y),new T.Vector2(r,y+.031))
+  }
+ }
+ const bulb=new T.Mesh(lens?new T.LatheGeometry(rings,24):new T.CylinderGeometry(.11*scale,.09*scale,.24*scale,10),glassMat)
  bulb.position.set(x,y,z)
  host.add(bulb)
  return {mesh:bulb,mat:glassMat}
@@ -1358,10 +1369,13 @@ function buildSurveyBarge(kit){
  }
  addCastBellParts(bmParts,{cx:0,yRim:4.35,cz:0,radius:.60,height:.78,bronzeHex:0xa9843c,ironHex:0x2d2f33})
  addCyl(bmParts,.52,.52,.14,12,0,6.75,0,0x2e3136)
- addCyl(bmParts,.38,.44,.22,12,0,7.48,0,0x7d6232)
+ for(let i=0;i<6;i++)addCyl(bmParts,.016,.016,.59,6,cos(i*PI/3)*.33,6.89,sin(i*PI/3)*.33,0x493e2c)
+ for(const y of [6.89,7.44])addCyl(bmParts,.38,.38,.04,20,0,y,0,0xb58a46)
+ addCyl(bmParts,.13,.44,.22,16,0,7.48,0,0x615338)
  const bpGeo=mergeParts(bpParts),bmGeo=mergeParts(bmParts);disposables.push(bpGeo,bmGeo)
  buoyGroup.add(new T.Mesh(bpGeo,paintMat),new T.Mesh(bmGeo,metalMat))
- const buoyGlass=addLanternGlass(buoyGroup,0,7.18,0,2.05)
+ const buoyGlass=addLanternGlass(buoyGroup,0,7.18,0,1,true)
+ let untrack
  host.add(buoyGroup)
 
  // B. PATINATED COPPER-AND-BRASS DIVING BELL:
@@ -1641,7 +1655,7 @@ function buildSurveyBarge(kit){
 
  if(kit.lights){
   kit.lights.push(
-   {x:8.6,y:7.18,z:10.4,r:34,color:0xffcf6a,on:g=>1-(g.day??1)*.85},
+   {x:8.6,y:6.73,z:10.4,power:12,colour:0xffcf6a,on:g=>1-(g.day??1)},
    {x:1.0,y:2.8,z:9.6,r:18,color:0xffb866,on:g=>1-(g.day??1)*.8}
   )
  }
@@ -1661,10 +1675,10 @@ function buildSurveyBarge(kit){
   const bAt=state?.state?.[s.id+'.ring-buoy.at']??-999
   const bAge=wTime-bAt
   const toll=bAge>=0&&bAge<10?Math.exp(-bAge*.24):0
+  untrack??=trackLens(s,buoyGlass.mesh)
   buoyGroup.position.y=-.45-fp.y*.5+.12*sin(t*1.3)+.06*toll*sin(bAge*3.4)
   buoyGroup.rotation.z=(.085+.15*toll)*sin(t*1.2+.3)-fp.roll*.6
   buoyGroup.rotation.x=(.055+.08*toll)*cos(t*.95)-fp.pitch*.6
-  buoyGlass.mat.emissiveIntensity=.45+2.5*night
 
   // Playable 3-minute copper diving bell descent + antique lit brass inside + depth light falloff + shafts + silt + salvage!
   const dp=divePos(state?.state?.[s.id+'.dive'],wTime)
@@ -1776,6 +1790,7 @@ function buildSurveyBarge(kit){
   host.removeFromParent()
   bedrockHost.removeFromParent()
   for(const d of disposables)d.dispose()
+  untrack?.()
   buoyGlass.mesh.geometry.dispose();buoyGlass.mat.dispose()
   bellLamp.mesh.geometry.dispose();bellLamp.mat.dispose()
  })
@@ -2847,7 +2862,7 @@ export function distantOpenLake(b,s){
   b.round('plain',0xb23228,8.6,-.5,10.4,1.48,1.3,1.2,10)
   b.round('plain',0xebe4d2,8.6,.8,10.4,.90,2.8,.62,8)
   b.round('plain',0xb23228,8.6,3.6,10.4,.62,3.1,.42,8)
-  b.round('lit',0xffcf6a,8.6,6.8,10.4,.44,.75,.38,8)
+  b.round('plain',0x98bcb9,8.6,6.7,10.4,.34,.55,.32,8)
  }else if(id==='floating-pavilion'){
   // Unmistakable circular/octagonal barrel-moored Victorian pagoda pavilion + glowing lantern cupola + 13.8 m spire!
   b.round('oak',0x765334,0,-.46,0,8.7,.48,8.7,12)
