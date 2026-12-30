@@ -128,8 +128,14 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
   l.signKey=key;clear(l.sign);const root=l.sign=new T.Group()
   // On the side the boats come from.
   if(!l.look){let best=null;for(let r=4;r<90&&!best;r+=2)for(let i=0;i<24;i++){const a=i*PI/12;if(chart.height(h.x+r*sin(a),h.z+r*cos(a))<-.35){best=a;break}}l.look=best??0}
-  let a=l.look,x,z,R=4.6
-  for(let i=0;i<33;i++){a=l.look+[0,.3,-.3,.6,-.6,.9,-.9,1.4,-1.4,2,-2][i%11];R=[4.6,6.2,8][i/11|0];x=h.x+R*sin(a);z=h.z+R*cos(a);if(!g.w.province.builds.some(b=>b.id!==h.id&&inside(b,{x,z},1.35))&&chart.height(x,z)>.1)break}
+  // Keep the approach clear in new camps. Older towns keep their original sign.
+  const angles=h.sideSign?[1.18,-1.18,1.5,-1.5,1,-1,1.9,-1.9,2.3,-2.3]:[0,.3,-.3,.6,-.6,.9,-.9,1.4,-1.4,2,-2]
+  let a,x,z
+  place:for(const R of [4.6,6.2,8])for(const turn of angles){
+   a=l.look+turn;x=h.x+R*sin(a);z=h.z+R*cos(a)
+   if(!g.w.province.builds.some(b=>b.id!==h.id&&inside(b,{x,z},1.35))&&chart.height(x,z)>.1)break place
+  }
+  if(h.sideSign)a=l.look
   const m=new Mason(),y=chart.height(x,z),c=cos(a),s=sin(a)
   for(const f of [-1,1])trunk(m,[f*.98,chart.height(x+f*c*.98,z-f*s*.98)-y-.45,0],[f*.98,2.02,0],.07,seeded(f+3),{peeled:true})
   m.beam('oak',0x6f5a45,[-1.18,1.92,0],[1.18,1.92,0],.09,.1)
