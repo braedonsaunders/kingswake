@@ -78,7 +78,7 @@ export class Score{
  }
  async sting(name,v=1){
   const {sound}=this,{ctx}=sound
-  if(!ctx||!sound.options.music)return
+  if(!ctx||!sound.options.music||sound.options.mute||sound.options.volume===0)return
   try{
    const b=await sound.decode('music/'+name),s=ctx.createBufferSource(),g=ctx.createGain()
    s.buffer=b;g.gain.value=v*.62*sound.options.music/100;s.connect(g).connect(sound.music)
