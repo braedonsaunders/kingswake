@@ -163,7 +163,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
  function tracked(a,e,clock,dt,q,camera,snow){
   const {body,h,k}=a,G=body.group,move=attacks[e.move]
   const alert=e.listen>clock,aim=!!(alert||e.target||e.flee>clock||e.flush),lag=1-Math.exp(-dt*(e.running?32:16))
-  const at=g.w.province.tracks?.[G.shotId]===e?actorStep(a,e,g.w):e
+  const at=g.w.province.tracks?.[G.shotId]===e?actorStep(a,e,g.w,G.shotId):e
   const {x,z}=at,d=hypot(x-q.x,z-q.z),wet=floats(h.kind),aloft=e.phase==='fly'||e.phase==='land'
   const level=e.flush||e.passage||h.trunk||h.perch?e.y:wet?0:perchHeight(chart,h,x,z)
   const wave=wet&&!aloft?g.seaWave?.(x,z,clock)||0:0
@@ -208,7 +208,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   G.position.set(x,a.y,z)
   G.rotation.set(a.pitch,-a.yaw,jolt*(hit?.side||0),'YXZ')
   const bear=e.kind==='bear',rear=bear?(warning?1:e.move==='maul'?wind:0):0
-  body.update(clock+k*3,dt,e.speed,{
+  body.update(clock+k*3,dt,at.speed??e.speed,{
    rear,beat:e.flush||e.passage||h.perch?e.beat:0,dive:e.phase==='dive'?fraction(-level*2):0,rise:e.phase==='rise'?fraction(-level*2):0,swim:wet?1:0,graze:aim?0:e.rest,up:aim&&!warning?.72:0,wind,swing,move:e.move,side:e.beat%2?1:-1,
    run:e.running?fraction((clock-e.running+.1)/.28):0,flinch,fall,part:hit?.part,
    tired:e.open>clock?fraction((e.open-clock)*2):0,alert:warning||alert?1:0,forage:aim?0:e.forage||0
