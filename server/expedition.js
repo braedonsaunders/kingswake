@@ -6,7 +6,7 @@ import {guardDoors} from './doorways.js'
 import {reverse} from '../shared/swing.js'
 import {weatherAt} from '../shared/skies.js'
 import {extraWood} from '../shared/industry.js'
-import {posture} from '../shared/posture.js'
+import {posture,stature} from '../shared/posture.js'
 import {edgeOf} from '../shared/reach.js'
 import {buildingReturn} from '../shared/reclaimBuild.js'
 import {benefit} from '../shared/meals.js'
@@ -21,13 +21,13 @@ import {chestSize} from '../shared/goods.js'
 import {canBuild,materials,have,give,pay,gather,reward,emptyGoods,spillChest} from './goods.js'
 import {district} from '../shared/streets.js'
 import {findBeach} from '../shared/expedition.js'
-import {townAt,walkable,outpostError,pierLanding,square,strokeLow,stampGround} from '../shared/lakeside.js'
+import {townAt,inDig,walkable,outpostError,pierLanding,square,strokeLow,stampGround} from '../shared/lakeside.js'
 import {footing,doorway,tieFloor,grading,at as placed} from '../shared/foundation.js'
 import {anyFurniture} from '../shared/workshop.js'
 import {refit} from '../shared/joinery.js'
 import {pieces} from '../shared/carpentry.js'
 import {restOn,standingOn,handmade} from '../shared/standing.js'
-import {nearestLadder,mount} from '../shared/ladders.js'
+import {nearestLadder,mount,rungOf} from '../shared/ladders.js'
 import {holdTool} from '../shared/kit.js'
 import {nearbyGrove,aimGrove,bulk} from '../shared/grove.js'
 import {seamAt,yieldOf,richPocket,again,finds,findNames,lessons} from '../shared/materials.js'
@@ -70,6 +70,7 @@ function pierSpace(world,p,town,at){
 // There is one map, and it is the lake. Somebody who is neither at sea, in a
 // yard nor on their feet is put ashore where their ship lies.
 export function ashore(world,p,joining=false){
+ if(joining&&inDig(world.atlas,p.travel))returnMiner(world,p)
  if(joining&&p.travel&&!p.travel.swim&&p.first?.s===0&&p.district==='west'){
   const town=townAt(world.atlas,p.travel.x,p.travel.z)
   if(town&&Math.abs(p.travel.y-town.spawn.y)<.15&&distance(p.travel,town.spawn)<3)p.travel=pierSpace(world,p,town,p.travel)
@@ -329,13 +330,33 @@ export function expedition(world,p,a){
  return walkTo(world,p,a,locked)
 }
 
-const inDig=(chart,q)=>!q.cave&&chart.map.has(square(q.x,q.z))&&q.y<chart.source.height(q.x,q.z)-1
+// Keep the saved pose, including on a ladder, unless somebody filled
+// the passage, removed its footing or let the lake in while we were away.
+function returnMiner(world,p){
+ const {atlas,w}=world,q=p.travel,v=w.province,{x,y,z}=q
+ if(q.ride||q.deck||q.row||q.aboard||q.swim&&!q.pool)return
+ const pool=poolAt(atlas,v.mine,x,y+.25,z)
+ const at={...q}
+ if(!(pool?.level>y+.05)&&!atlas.solid(x,y+.08,z)&&!atlas.solid(x,y+stature(q)-.08,z)){
+  if(q.rung?rungOf(v,atlas,q):walkable(atlas,at,x,z,v)&&!at.swim&&Math.abs(at.y-y)<.1)return
+ }
+ const to=surfaceExit(atlas,q,v,true)
+ p.travel={x:to.x,y:to.y,z:to.z,yaw:q.yaw,pitch:0,steps:0,swim:false,depth:0}
+ p.district=townAt(atlas,to.x,to.z)?.port.id||''
+ p.guard=p.aim=false
+}
 // Under open water the shore can be kilometres away. Look for dry
 // ground around the shaft first, then use the nearest public landing.
-function surfaceExit(chart,q,land){
+function surfaceExit(chart,q,land,joining=false){
  const {x,z}=q,y=chart.source.height(x,z)
  if(y>0){
-  const dry=clearSpot(chart,{x,y,z},land,{from:1.6,far:10})
+  const dry=clearSpot(chart,{x,y,z},land,{from:joining?0:1.6,far:10})
+  if(dry&&dry.y>=chart.source.height(dry.x,dry.z)-.5)return dry
+ }
+ if(joining)for(let r=2;r<=80;r+=2)for(let i=0;i<32;i++){
+  const u=x+r*Math.sin(i*Math.PI/16),v=z+r*Math.cos(i*Math.PI/16),h=chart.source.height(u,v)
+  if(h<.2||chart.height(u,v)<h-.5)continue
+  const dry=clearSpot(chart,{x:u,y:h,z:v},land,{from:.2,far:2})
   if(dry&&dry.y>=chart.source.height(dry.x,dry.z)-.5)return dry
  }
  return district(chart,chart.nearest(x,z)).spawn
@@ -572,7 +593,7 @@ export function workOutposts(world){
   }
   if(b.kind!=='cottage'&&b.kind!=='cabin')continue
   const d=doorway(b,0)
-  let near=folk.some(f=>Math.hypot(f.x-d.x,f.z-d.z)<2.6)
+  let near=!Number.isFinite(b.mine)&&folk.some(f=>Math.hypot(f.x-d.x,f.z-d.z)<2.6)
   if(!near)for(const p of world.active.values()){
    const q=!p.soar&&p.travel
    if(q&&Math.abs(q.y-b.y)<2&&Math.hypot(q.x-d.x,q.z-d.z)<(b.entry?.open?3.6:3)){near=true;break}
@@ -602,9 +623,10 @@ export function shelterCrew(world,b){
   const next={...q}
   const clear=point=>{
    next.x=point.x;next.z=point.z
-   next.y=Math.max(-.59,t.height(next.x,next.z))
+   next.y=Number.isFinite(b.mine)?t.floor(next.x,q.y,next.z):Math.max(-.59,t.height(next.x,next.z))
+   if(Number.isFinite(b.mine)&&Math.abs(next.y-q.y)>1)return false
    if(v.builds.some(o=>o.done&&structureCollision(o,next,.25)))return false
-   if(nearbyGrove(t.source,next.x,next.z,4).some(n=>!v.felled[n.id]&&distance(next,n)<bulk(n)+.02))return false
+   if(nearbyGrove(t.source,next.x,next.z,4).some(n=>!v.felled[n.id]&&(!Number.isFinite(b.mine)||Math.abs(n.y-next.y)<1.3)&&distance(next,n)<bulk(n)+.02))return false
    return walkable(t,next,next.x,next.z,v)
   }
   let moved=clear(doorway(b,1.1))

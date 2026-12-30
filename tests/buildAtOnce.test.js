@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {nearbyGrove} from '../shared/grove.js'
 
-const X=-18390,Z=2271
+const X=-18321,Z=2187
 function shore(wood=400,stone=400){
  const world=new World(),{w}=world,p=world.add('ada','Ada');p.first={s:3};w.time=700;p.ship.active=false
  p.travel={x:X,z:Z+8,y:world.atlas.height(X,Z+8),yaw:0,pitch:0,steps:0};p.district=''

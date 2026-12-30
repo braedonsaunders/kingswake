@@ -1,4 +1,5 @@
 import {test} from 'node:test'
+import {overlap} from '../shared/cities/plan.js'
 import {cityPreview} from '../shared/cities/waterfront.js'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
@@ -306,7 +307,7 @@ function keeper(ship){
 }
 test('every opening bridge has a wet fairway, even with the road bed raised',()=>{
  const a=loadAtlas()
- assert.deepEqual(crossings.filter(b=>b.road<roadLines.length).map(b=>b.id),[
+ assert.deepEqual(crossings.map(b=>b.id),[
   'bridge35.61','bridge35.217','bridge36.20','bridge45.290','bridge52.48',
   'bridge62.38','bridge63.451','bridge63.500','bridge64.648','bridge64.679',
   ...cityPreview?['bridge72.0']:[]
@@ -326,6 +327,18 @@ test('every opening bridge has a wet fairway, even with the road bed raised',()=
    assert.ok(a.height(q.x,q.z)<-2.74,b.id)
   }
   assert.ok(plot(a,reach(b,40),reach(b,-40),hulls.frigate).length,b.id)
+ }
+})
+
+test('the raised leaves leave a 26 by 90 metre channel through both harbour approaches',()=>{
+ for(const id of ['bridge63.500',...cityPreview?['bridge72.0']:[]]){
+  const o=crossings.find(q=>q.id===id)
+  const {w,tick}=keeper(reach(o,100))
+  tick(0);tick(13)
+  assert.ok(opening(w,o).green,id)
+  for(const b of barriers({source:{}},o.channel,55,w.province.builds)){
+   assert.ok(!overlap({...o.channel,w:90,d:26},{...b,w:2*b.w,d:2*b.d,a:-b.a}),id)
+  }
  }
 })
 

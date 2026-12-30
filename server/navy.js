@@ -1010,6 +1010,26 @@ function harbourGuns(w,players){
   f.shots.push({id:s.id,n:++f.seq,bank:'deck',i:0,kind:'round',...from,yaw:bearing(from,to),v,age:0,life:range(from,to)/v+.06,arc:loft('round',d),dmg:9})
  }
 }
+// A bow driven into another hull cannot turn under sail. Back clear
+// on the sweeps, then hold one tack until there is room for a new pass.
+const opening=new WeakMap()
+function standOff(w,e,s,d,rel,h,shoal){
+ if(d>70&&!opening.has(e))return
+ const now=w.w.time,clear=(h.L+specs(s).L)*.5+4
+ let leg=opening.get(e)
+ if(leg&&(leg.id!==s.id||leg.until<=now||d>clear+42)){opening.delete(e);leg=null}
+ if(!leg&&d<clear&&(e.ramAt>now-3||Math.abs(e.speed)<4||d<clear*.75)){
+  leg={id:s.id,side:rel>0?1:-1,back:Math.abs(rel)<1.4,until:now+20}
+  opening.set(e,leg)
+ }
+ if(!leg)return
+ const aft=offset(e,0,h.L)
+ if(d>=clear+7||w.atlas.height(aft.x,aft.z)>=-draught(h))leg.back=false
+ const astern=leg.back
+ e.oars=astern?-1:1;e.sail=astern?0:2;e.tactic=astern?'Backing clear':'Opening the range'
+ if(astern||e.speed<-.45)return 0
+ if(!shoal)return wrap(rel-leg.side*2.35)
+}
 function skipper(w,e,targets){
  const held=e.lock&&targets.find(p=>p.board?.enemy===e.id);if(held)return haulIn(w,held,e)
  if(e.merchant){e.hp=0;return}
@@ -1033,6 +1053,7 @@ function skipper(w,e,targets){
  if(e.lock){e.lock=0;e.anchor=false}
  // Beaten is beaten. The sails come down, she loses her way, and she waits.
  if(boardable(e)){
+  opening.delete(e)
   if(!e.struck){e.struck=true;e.aimAt=0;msg(w,s,e.name+' is dead in the water  ·  Come alongside and board her','success')}
   Object.assign(e,{sail:0,oars:0,anchor:false,tactic:'Dead in the water'})
   e.speed*=1-.5*dt;return step(w,e,specs(e),0)
@@ -1049,8 +1070,8 @@ function skipper(w,e,targets){
   if(escort.raid)hit(w,s,e,92,'boarders')
   turn=escort.turn
  }
- const ahead=offset(e,0,-34-Math.abs(e.speed)*2.4)
- if(w.atlas.height(ahead.x,ahead.z)>-1.5)turn=sign*2
+ const ahead=offset(e,0,-34-Math.abs(e.speed)*2.4),shoalAhead=w.atlas.height(ahead.x,ahead.z)>-1.5
+ if(shoalAhead)turn=sign*2
  if(!escort)e.sail=!broad||charge||d>captain.distance+34?3:d<captain.distance-6?1:2
  e.oars=0
  if(!escort)e.tactic=charge?'Ramming  ·  B to brace':broad?captain.distance>110?'Keeping range':'Turning guns':'Closing'
@@ -1063,9 +1084,13 @@ function skipper(w,e,targets){
  }
  // The one with everything in her makes for home, and only shoots at what follows.
  if(e.fat){turn=run(w,e);e.sail=3;e.tactic='Running for it'}
- const shy=e.shy>now;if(shy){turn=wrap(bearing(e.from,e)-e.yaw);if(w.atlas.height(ahead.x,ahead.z)>-1.5)turn=sign*2;e.sail=3;e.tactic='Turning from the harbour guns'}
+ const shy=e.shy>now;if(shy){turn=wrap(bearing(e.from,e)-e.yaw);if(shoalAhead)turn=sign*2;e.sail=3;e.tactic='Turning from the harbour guns'}
  if(!shy&&!e.fat)e.chasing=s.id
  const h=specs(e)
+ if(!escort&&!shy&&!e.fat&&!s.board&&!flagship(e)){
+  const away=standOff(w,e,s,d,rel,h,shoalAhead)
+  if(away!=null)turn=away
+ }
  step(w,e,h,clamp(turn*2.5,-1,1)*(flagship(e)&&e.rig<=45?.19:1))
  // They will not fire into two hulls lashed together, with their own people on one.
  if(shy||s.board?.foot){e.aimAt=e.lowerAt=0;return}
@@ -1189,7 +1214,7 @@ function step(w,s,h,helm){
   }
   if(!s.route.length){
    const dock=dockTarget(chart,s,havens(w))
-   hold(s);msg(w,s,dock?.near?dock.port.name+' pier · '+Math.round(dock.distance)+' m · Ready to dock':'On station  ·  Anchor down','anchor')
+   hold(s);msg(w,s,dock?.near?dock.port.name+' pier · '+Math.round(dock.distance)+' m · Anchor down':'On station  ·  Anchor down','anchor')
   }else{
    const drift=flow.steam?0:Math.atan2(.5*Math.sin(flow.rel)*s.canvas,Math.max(s.speed,2))
    // Correct cross-track drift long before the end of an open-water
