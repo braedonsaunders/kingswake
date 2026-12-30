@@ -19,7 +19,13 @@ export const cloudUniforms={cloudMap:{value:null},cloudAt:{value:new Vector4(0,0
 // Water takes the actual fraction of sunlight. The trees and shore already
 // have the sun at the eye, so they take only the change from there.
 export const cloudField=`
- uniform vec4 cloudAt,cloudBand;
+ uniform vec4 cloudAt;
+ #ifdef USE_SHADOWMAP
+  uniform vec4 cloudBand;
+ #else
+  // Low draws no shadow maps. Keep just its original distant cloud sample.
+  const vec4 cloudBand=vec4(.54,0.,1.,0.);
+ #endif
  float cloudSun(sampler2D field,vec2 p,float range,float strength){
   vec2 uv=p*vec2(.000164,.000215)+cloudAt.xy;
   float clear=cloudBand.y,farther=smoothstep(50.,390.,range);
