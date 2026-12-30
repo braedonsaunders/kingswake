@@ -1,4 +1,4 @@
-// Read the directory, coordinates and relief written by tools/chartTables.mjs.
+// Read the directory, coordinates, soundings and relief written by tools/chartTables.mjs.
 // One immutable response replaces thousands of literals in the parser.
 export async function readTables(url){
  const response=await fetch(url)
@@ -12,6 +12,7 @@ export async function readTables(url){
   row[4]=run(row[4])
  }
  for(const legs of Object.values(data.steam))for(const leg of legs)leg[1]=run(leg[1])
- data.relief=new Uint8Array(buffer,offset+length)
+ data.survey=new Uint8Array(buffer,offset+length,data.soundings)
+ data.relief=new Uint8Array(buffer,offset+length+data.soundings)
  return data
 }

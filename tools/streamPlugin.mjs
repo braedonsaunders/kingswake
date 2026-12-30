@@ -180,6 +180,7 @@ export default await readTables(import.meta.ROLLUP_FILE_URL_${ref})`
    if(m)return fromTable('export default t.settleSlim.'+m[1])
    if(clean.endsWith('/shared/roadLines.js'))return fromTable('export const rows=t.roads,posts=t.posts')
    if(clean.endsWith('/shared/steamWays.js'))return fromTable('export const ways=t.steam')
+   if(clean.endsWith('/shared/seaSurvey.js'))return fromTable('export const survey=t.survey')
    if(clean.endsWith('/shared/mattawaData.js'))return fromTable('export const relief=t.relief,reaches=t.reaches')
    if(clean.endsWith('/shared/folkBook.js'))return fromTable('export default t.folk')
    if(clean.endsWith('/shared/landPlaces.js'))return fromTable(data.landCode.replace(/^const rows=.*$/m,'const rows=t.landRows'))

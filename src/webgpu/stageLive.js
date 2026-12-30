@@ -71,6 +71,7 @@ export function liveBatches(scene,store,buffers,args,batches,backend){
   const data=streams(device,backend,part)
   const mesh=new T.Mesh(data.geometry,dressed(material,buffers,leaves,fade))
   mesh.isStageBatch=true
+  mesh.visible=!!renderer.late?.all
   mesh.name=material.name
   // A bundle records the insertion order. Start with solid walls and ground.
   mesh.renderOrder=material.kw?.order??(mesh.material.alphaTest?10:0)
@@ -140,14 +141,33 @@ export function liveBatches(scene,store,buffers,args,batches,backend){
    if(first===jobs.length){first=0;jobs.length=0}
   }
   if(!shadow)budget=0
-  pending(jobs.length>0)
-  // Prints can swap the whole texture after its contents have arrived.
-  for(const b of batches.values())if(b.version!==b.material.version){
-   b.mesh.material.dispose()
-   b.mesh.material=dressed(b.material,buffers,b.leaves,b.fade)
+  // Some materials, such as a seam of ore or a young tree, first turn
+  // up well into a journey. Don't compile a whole grove in one tick.
+  let more=false,start=!shadow
+  for(const b of batches.values()){
+   if(!b.mesh.visible){
+    if(start||renderer.late?.all){
+     start=false
+     b.mesh.visible=true
+     revision++
+     group.needsUpdate=true
+    }else more=true
+   }
+   if(b.version===b.material.version)continue
+   const m=b.mesh.material
+   // Prints swaps its placeholder for a compressed sheet. Keep the
+   // program when only the referenced texture has changed.
+   if(m.map&&b.material.map&&m.map!==b.material.map){
+    m.map=b.material.map
+    m.needsUpdate=true
+   }else{
+    m.dispose()
+    b.mesh.material=dressed(b.material,buffers,b.leaves,b.fade)
+   }
    b.version=b.material.version
    group.needsUpdate=true
   }
+  pending(more||jobs.length>0)
  }
  function changed(g){
   for(const b of batches.values())b.changed(g)

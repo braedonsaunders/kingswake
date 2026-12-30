@@ -134,7 +134,7 @@ export function makeLampfield(g){
   // A lamp that is needs no light of its own: it would brighten as one came near.
   get dark(){return off||!ready?0:dusk},
   lit(x,y,z){for(const l of known)if(abs(l.x-x)<2.6&&abs(l.z-z)<2.6&&abs(l.y-y)<3)return true;return false},
-  info:()=>({centre,n:known.length,busy:!!job,took,runs,clustered:nearby?.clusters.lights.length||0}),
+  info:()=>({centre,n:known.length,busy:!!job,took,runs,clustered:nearby?.clusters.lights.length||0,shadows:nearby?.shadows.active||0}),
   update(eye,day,indoors){
    if(off)return setLamps()
    const dark=dusk=min(1,max(0,1-day))**1.6,want=dark>.004||indoors

@@ -297,7 +297,11 @@ export function sceneStage(scene,renderer){
  let restore=false
  scene.onBeforeRender=function(r,world,camera,target){
   before.apply(this,arguments)
-  if(stage.hidden||!stage.size||camera.stageShadow==='skip'||r!==renderer||!target?.depthTexture||r._compilationPromises)return
+  if(camera.stageShadow==='skip'||r!==renderer||!target?.depthTexture||r._compilationPromises)return
+  if(stage.hidden||!stage.size){
+   if(stage.pending&&!camera.sunEye)stage.flush()
+   return
+  }
   opaque.fog=scene.fog;opaque.environment=scene.environment
   opaque.environmentIntensity=scene.environmentIntensity
   opaque.children.length=1

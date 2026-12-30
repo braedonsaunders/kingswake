@@ -1,3 +1,4 @@
+import {survey} from '../shared/seaSurvey.js'
 import {rows,posts} from '../shared/roadLines.js'
 import {ways} from '../shared/steamWays.js'
 import {reaches,relief} from '../shared/mattawaData.js'
@@ -18,11 +19,12 @@ export function chartTables({settleSlim,landRows}){
  }
  const roads=rows.map(([a,b,width,path,y,...rest])=>y?[a,b,width,run(path),run(y),...rest]:[a,b,width,path])
  const steam=Object.fromEntries(Object.entries(ways).map(([key,legs])=>[key,legs.map(([way,path])=>[way,run(path)])]))
- const directory=Buffer.from(JSON.stringify({settleSlim,landRows,folk,roads,steam,posts,reaches}))
+ const sea=Buffer.from(survey,'base64')
+ const directory=Buffer.from(JSON.stringify({soundings:sea.length,settleSlim,landRows,folk,roads,steam,posts,reaches}))
  const header=Buffer.alloc(8)
  header.writeUInt32LE(numbers.length,0)
  header.writeUInt32LE(directory.length,4)
  const table=Buffer.alloc(4*numbers.length)
  numbers.forEach((v,i)=>table.writeInt32LE(v,4*i))
- return Buffer.concat([header,table,directory,Buffer.from(relief,'base64')])
+ return Buffer.concat([header,table,directory,sea,Buffer.from(relief,'base64')])
 }

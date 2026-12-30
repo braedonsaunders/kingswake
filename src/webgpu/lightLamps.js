@@ -1,4 +1,6 @@
 import * as T from 'three/webgpu'
+import {localFaces} from './lightBlockers.js'
+import {lampShadows} from './lightLampShadows.js'
 import {If,Loop,Break,vec3,float,int,storage,uniform,renderGroup,smoothstep,cameraPosition} from 'three/tsl'
 
 // World-space clusters stay put as the camera turns. Each cell holds the
@@ -62,7 +64,10 @@ export function lampScene(scene){
 }
 
 export function nearbyLamps(g){
- if(!g.scene||g.options?.quality==='low')return
+ if(!g.scene)return
+ current?.dispose();current=null
+ if(g.options?.quality==='low')return
+ const blockers=localFaces(g),shadows=lampShadows(g.options?.quality,blockers)
  const clusters=lampClusters(),{table,origin,lights}=clusters
  const grid=uniform(new T.Vector4()).setGroup(renderGroup)
  const data=storage(table,'vec4',table.count).toReadOnly()
@@ -70,6 +75,9 @@ export function nearbyLamps(g){
  function update(eye,list,enabled){
   if(enabled)clusters.update(eye,list)
   grid.value.set(origin.x,origin.y,origin.z,enabled?lights.length:0)
+ }
+ function draw(renderer,eye){
+  shadows.update(renderer,eye,clusters,hand?.intensity>0?hand:null,grid.value.w>0)
  }
  function shade(at,N,q,sky,dusk,fill,add){
   const mixIn=smoothstep(45,66,at.distance(cameraPosition)).oneMinus().toVar()
@@ -88,12 +96,13 @@ export function nearbyLamps(g){
      const d=l.xyz.sub(at).toVar(),r=d.dot(d).toVar()
      const fall=r.mul(params.x).oneMinus().max(0)
      const energy=l.w.mul(fall.pow2(),dusk,sky.mul(-1.7).add(2.7),amount).div(r.add(1.3))
-     add(energy,d.div(r.add(.09).sqrt()),fill,1)
+     const lit=shadows.visibility(N.mul(.045).sub(d),params.y).mul(.72).add(.28)
+     add(energy.mul(lit),d.div(r.add(.09).sqrt()),fill,1)
     })
    })
   })
   return amount.oneMinus()
  }
- current={scene:g.scene,hand,update,shade,clusters}
+ current={scene:g.scene,hand,update,shade,draw,clusters,shadows,dispose:shadows.dispose}
  return current
 }

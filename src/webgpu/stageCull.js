@@ -122,6 +122,7 @@ fn world(m:mat4x4f,scale:f32,s:vec4f)->vec4f{
   if(mixIn<1.){fade=u32(round(127.*mixIn));}
   for(var d=u32(model.start[l]);d<end;d++){
    let part=spans[d];
+   if(part.n==0u){continue;}
    let b=world(m,scale,part.sphere);
    if(!inView(b)){continue;}
    let rejected=view.history!=0u && hidden(b,view.before,previous);
