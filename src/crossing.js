@@ -406,6 +406,9 @@ export async function crossing(g,view,api){
   const yard=g.planeYard?.near();if(yard)add(.92,yard,{focus:true,text:g.planeYard.prompt(yard),go:()=>g.planeYard.open(yard)})
   const echo=g.echoes.at()
   if(echo)add(2.35,null,{focus:true,text:g.echoes.verb(echo),go:()=>g.echoes.use(echo)})
+  // Two newcomers start on the same plank. Trading with the person
+  // standing inside you would take the button away from Osric.
+  const who=talk(),first=who&&g.first.meets(who)
   if(!danger&&!q.swim&&!q.row&&g.barter){
    const pending=g.barter.pending()
    for(const o of g.players||[]){
@@ -414,12 +417,11 @@ export async function crossing(g,view,api){
     const d=distance(o.travel,q),inc=pending?.other===o.id,both=d<=6&&g.jobs?.invited().find(k=>k.by===o.id)
     if(both)add(1.4,o.travel,{focus:true,text:'Join '+o.name+' <em class="tale">'+both.title+'</em>',go:()=>g.jobs.join(both.id)})
     if(inc&&d<=12)add(2.6,o.travel,{text:'Accept trade with '+o.name,go:()=>g.barter.accept()})
-    else if(d<=5)add(1.15,o.travel,{focus:true,text:'Trade with '+o.name,go:()=>g.barter.open(o.id)})
+    else if(!first&&d<=5)add(1.15,o.travel,{focus:true,text:'Trade with '+o.name,go:()=>g.barter.open(o.id)})
    }
   }
-  const who=talk()
   if(who){
-   const first=g.first.meets(who),tale=!first&&told(who.role)
+   const tale=!first&&told(who.role)
    add(1.05,who,{who,focus:true,text:first?'Talk to '+who.name:who.name+'  ·  '+(tale?'<em class="tale">'+tale.story.title+'</em>':who.title),go:()=>{if(who.memory)g.note('“I remember that blow. Keep your hands to yourself this time.”');return first?g.first.talk():tale?g.quests.talk(tale,()=>realm(who.role)):realm(who.role)}})
   }
   // The way out stays open whatever is coming down the street.
