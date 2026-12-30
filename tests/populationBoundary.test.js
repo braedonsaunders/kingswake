@@ -15,6 +15,7 @@ folk.js
 holdFolk.js
 jobs.js
 justice.js
+kitMirror.js
 lakeHazards.js
 marines.js
 mineCrew.js

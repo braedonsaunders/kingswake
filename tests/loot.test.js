@@ -41,10 +41,13 @@ test('bags follow their deck through a restart, reject grabs through the floor a
  take(a,bag.id);assert.ok(bag.goods.gold)
  const until=moved.until
  game.alone=true;tickLoot(game);assert.ok(moved.until>until)
- game.alone=false;game.w.time=moved.until;tickLoot(game)
+ game.alone=false;game.w.time=game.w.province.bodies[0].at+890;tickLoot(game)
  assert.equal(game.w.province.loot.length,1,'unsearched bodies keep their inventory')
  assert.equal(game.w.province.bodies[0].deck.id,id)
  assert.notEqual(game.w.province.bodies[0].x,q.x)
+ // Nobody lies about for ever, whether they were searched or not.
+ game.w.time+=11;tickLoot(game)
+ assert.equal(game.w.province.bodies.length+game.w.province.loot.length,0)
 })
 test('a full pack still accepts money, preserving the weapon and condition until it fits',()=>{
  const {g,w,a,q,take}=lake()

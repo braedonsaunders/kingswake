@@ -156,7 +156,9 @@ export function tickLoot(world){
   // quarter of an hour, whoever is about, and what they carried goes with them.
   const lain=w.time-b.at
   if(lain>=LIE||lain>=240&&(!bag||bodies.length>96)&&!nearby(world,b)){
-   if(bag)bags.splice(bags.indexOf(bag),1)
+   // A crowded lake gives up the body early, never what it carried.
+   if(bag&&lain<LIE){delete bag.body;delete bag.beast;bag.until=b.at+LIE}
+   else if(bag)bags.splice(bags.indexOf(bag),1)
    bodies.splice(i,1)
   }else i++
  }

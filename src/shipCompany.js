@@ -15,7 +15,7 @@ import {present,dressed as clothe} from './figures.js'
 import {outfit} from './wardrobe.js'
 import {fits} from './hats.js'
 import {angleRod} from './rodGrip.js'
-import {airborne,overRail} from './peerPose.js'
+import {airborne,overRail,approachFriend} from './peerPose.js'
 import {makePerson} from './people.js'
 import {dressed,same,eldest} from './dress.js'
 
@@ -95,7 +95,7 @@ export function company(root,s,k,deck,detail,wheel){
     o.update(t,o.speed,0,false,{id:p.id,tool:'hands',gear:p.gear,skills:p.skills},t,null,path)
     if(o.climb)overRail(o,v.y,1-smoothstep(age,.92,1.35))
     else if(q.lift)airborne(o,q.lift)
-    if(p.fishing)angleRod(o,p.fishing,t)
+    if(p.fishing)angleRod(o,p.fishing,t,list.lake?.time)
     return
    }
    o.onDeck=false
@@ -113,10 +113,10 @@ export function company(root,s,k,deck,detail,wheel){
   const added=!hide&&s.crew>0&&folk.length<count
   if(added)muster()
   if(!helmsman)return
-  const who=list?.steer;party(s,list,t,roll,first,partyHide,dt)
+  const who=list?.steer||list?.angler;party(s,list,t,roll,first,partyHide,dt)
   if(who&&!partyHide&&!same(helmsman,who,eldest(list.all,who))){helmsman=person(who,list.all,helmsman);helmsman.group.position.set(wheel[0],floorY+.02,wheel[2]+.49);if(!crewCast)setCast(helmsman.group,false)}
   helmsman.who=who?.id
-  const hHide=who?partyHide:hide
+  const hHide=list?.away||(who?partyHide:hide)
   helmsman.group.visible=helmsman.group.matrixWorldAutoUpdate=s.wheel!==-1&&!hHide&&!s.steady&&!(first&&(!who||who.id===list.me));first&&=!helmsman.group.visible
   if(hide){
    division?.hide()
@@ -129,9 +129,18 @@ export function company(root,s,k,deck,detail,wheel){
   if(rate>0&&!added&&crewStep<rate)return
   const stepDt=rate?crewStep:dt;crewStep=0
   if(!hHide&&!first){
-   helmsman.group.rotation.z=0
-   helmsman.update(t,0,0,false,{tool:'hands'},t)
-   for(const e of sides){
+   const rail=list?.angler?.fishing.rail,g=helmsman.group
+   let walking=false
+   if(rail||helmsman.atRail){
+    const to=rail||palm.set(wheel[0],floorY+.02,wheel[2]+.49)
+    walking=approachFriend(g.position,to,0,min(.28,stepDt*4.8))
+    helmsman.atRail=!!rail||walking
+    g.rotation.y=walking?Math.atan2(g.position.x-to.x,g.position.z-to.z):-(rail?.yaw||0)
+   }
+   g.rotation.z=0
+   helmsman.update(t,walking?1:0,0,false,{tool:'hands'},t)
+   if(rail)angleRod(helmsman,who.fishing,t,list.lake?.time)
+   else if(!walking)for(const e of sides){
     // Hands stay on the rim as it turns, and shift their grip when it goes far.
     const a=clamp(-s.rudder*1.07,-.72,.72)+(e>0?.58:pi-.58),size=helmsman.size||1
     const x=cos(a)*.365,y=wheel[1]-floorY-.02+sin(a)*.365
