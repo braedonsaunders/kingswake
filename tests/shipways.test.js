@@ -101,6 +101,28 @@ test('A lower companion can be walked down, turned on and climbed back up',()=>{
  }
 })
 
+test('A shoulder against either jamb guides a forward stride onto the lower stair',()=>{
+ for(const hull of Object.keys(hulls)){
+  const a=lowerDeck(hull)
+  if(!a)continue
+  for(const e of [-1,1])for(const dt of [1/20,1/60,1/144]){
+   const x=a.x+e*.44,z=a.top-a.dir*.55
+   const q={x,y:a.lip,z},step=3.45*dt
+   const walk=dir=>{
+    for(let i=0;i*step<a.run+1.16;i++)paceCabin(hull,q,0,step*dir,false,{hull})
+   }
+   walk(a.dir)
+   assert.equal(q.y,a.y,hull+' down')
+   if(Math.abs(x)<a.lane)q.x=x
+   walk(-a.dir)
+   assert.equal(q.level,0,hull+' up')
+   const past={x,y:a.lip,z}
+   paceCabin(hull,past,-.88*e,0,false,{hull})
+   assert.ok(Math.abs(past.y-a.lip)<.1,hull+' across')
+  }
+ }
+})
+
 test('A captain can add a weapons bench and keep an old locker when its wall moves',()=>{
  const ship={hull:'frigate',furniture:[]},b=cabinBase(ship)
  const bench={...firstSpace(b,'bench',[]),id:1,rev:4},locker={kind:'chest',id:9,rev:6,x:3.1,z:b.z+1,r:0,goods:{ore:3}}
