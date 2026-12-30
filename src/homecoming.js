@@ -16,5 +16,6 @@ export function whileAway(n){
  if(more.length)out.push(`<p>In the store: ${list(more)}.</p>`)
  // Only ever because somebody was here, or something of ours was built.
  if(less.length)out.push(`<p>Used: ${list(less)}.</p>`)
+ for(const o of n.stores||[])out.push(`<p><i>${esc(o.name)}.</i> ${o.food} ${o.food===1?'ration':'rations'} for ${o.people===1?'one person':o.people+' people'}.</p>`)
  return out.join('')
 }

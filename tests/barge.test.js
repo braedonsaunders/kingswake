@@ -11,7 +11,7 @@ import {around,boatById} from '../shared/traffic.js'
 import {boatPrices} from '../shared/afloat.js'
 import {barrow,load} from '../shared/routes.js'
 import {trades,costs,pays} from '../shared/market.js'
-const X=-18390,Z=2271,{round,hypot,abs,PI}=Math
+const X=-18321,Z=2187,{round,hypot,abs,PI}=Math
 function setting(saved){
  const heard=[],world=new World(saved,m=>heard.push(m)),p=world.add('k','Tester')
  p.ship.active=false;p.travel={x:X,z:Z+8,y:world.atlas.height(X,Z+8),yaw:0,pitch:0,steps:0}

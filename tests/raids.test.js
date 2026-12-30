@@ -11,7 +11,7 @@ import {outpostError} from '../shared/lakeside.js'
 import {DAY,span} from '../shared/holds.js'
 import {stageFor} from '../shared/works.js'
 import {pages,handsOf,strength,needed,beaten} from '../shared/raids.js'
-const X=-18390,Z=2271,{sin,cos,PI,round,hypot}=Math
+const X=-18350,Z=2231,{sin,cos,PI,round,hypot}=Math
 function town(o={}){
  const heard=[],world=new World(undefined,m=>heard.push(m)),p=world.add('k','Tester'),v=world.w.province
  p.ship.active=false;p.travel={x:X,z:Z+8,y:world.atlas.height(X,Z+8),yaw:0,pitch:0,steps:0}
@@ -161,4 +161,15 @@ test('hit on the way in, fewer of them land, and they do not stop to talk',()=>{
 test('if the lake is put away with the sacks still in the boat, they are back in the store',()=>{
  const t=robbed(),before=stores(t),n=loot(t.d.boat.got),world=new World(JSON.parse(JSON.stringify(t.world.save())),()=>{});world.add('k','Tester');world.w.time+=.1;tickHolds(world)
  const d=world.w.province.hearths[t.h.id];assert.ok(d.raidAt>world.w.time+DAY,'they would come straight back');assert.ok(!d.boat);assert.ok(['wood','stone','food','ore','gold'].reduce((s,k)=>s+d.stock[k],0)>=before+n-.01)
+})
+
+test('the captain can be heard across the welcoming line at Button Bay',async()=>{
+ const {makeRaids}=await import('../src/raids.js')
+ const walker={x:0,z:0,yaw:1.3734},e={id:9,x:3.82,z:3.53}
+ const r=makeRaids({walker,hearths:{3:{call:{k:'raid',st:'talk',boss:9}}},w:{province:{holds:[{id:3,x:5,z:-6}],enemies:[e]}}})
+ assert.equal(r.at()?.e,e)
+ walker.yaw=0
+ assert.equal(r.at(),null)
+ walker.yaw=1.3734;e.x=8
+ assert.equal(r.at(),null)
 })

@@ -6,7 +6,7 @@ import {have,pay} from './goods.js'
 import {markAt,toLocal} from '../shared/sites.js'
 import {available} from '../shared/wonders.js'
 import {roadThreat} from '../shared/marches.js'
-import {pairConfig,pairTarget,pairBarOpen,MAX_PAIR_WAIT,TRESTLE_LEN,HANDCAR_GRADE,SAW_STROKE} from '../shared/pair.js'
+import {pairConfig,pairTarget,pairBarOpen,MAX_PAIR_WAIT,TRESTLE_LEN,HANDCAR_GRADE,SAW_STROKE,DIVE_MAX_DEPTH,DIVE_SECS} from '../shared/pair.js'
 
 const {hypot,min,max,floor,round}=Math
 
@@ -212,6 +212,63 @@ function startSignal(world,host,guest,site,mark,cfg,tell){
  recordVisit(world,host,site,mark,tell)
  world.emit({type:'site',only:host.id,id:host.id,site:site.id,mark:mark.id,sound:'bell-ship',paired:false})
  world.msg(cfg.residentName+' takes the brass spyglass while you work the shutter. One faint glint answers through the pines, though he says a second hand on the fog bell brings the river steamers back on the horn.','',host.id)
+ return true
+}
+
+function startHeliotrope(world,host,guest,site,mark,cfg,tell){
+ const w=world.w,now=w.time,until=now+cfg.secs,state=w.province.sites.state
+ delete host.pair;delete host.sign
+ host._pairHp=host.hp
+ const hq=host.travel
+ state[site.id+'.signal']={at:now,until,paired:!!guest,solo:guest?'':cfg.resident}
+ if(guest){
+  delete guest.pair;delete guest.sign
+  guest._pairHp=guest.hp
+  const gq=guest.travel
+  host.doing={k:'signal',x:hq.x,y:hq.y+.45,z:hq.z,yaw:hq.yaw,track:{site:site.id,mark:mark.id,start:now,until,pair:guest.id,role:0}}
+  guest.doing={k:'signal',x:gq.x,y:gq.y+.45,z:gq.z,yaw:gq.yaw,track:{site:site.id,mark:mark.id,start:now,until,pair:host.id,role:1}}
+  recordVisit(world,host,site,mark,tell)
+  recordVisit(world,guest,site,mark,tell)
+  const hb=grantOnce(world,host,site.id+'-heliotrope-won','oil',tell)
+  const gb=grantOnce(world,guest,site.id+'-heliotrope-won','oil',tell)
+  world.emit({type:'site',id:guest.id,site:site.id,mark:mark.id,sound:'bell-ship',paired:true,partner:host.id})
+  world.msg('You snap the brass heliotrope shutter while '+guest.name+' aligns the granite sight-vane. Two bright silver flashes answer over the Daoust pines'+(hb?'; '+cfg.residentName+' hands you a tin of beacon oil.':'.'),'',host.id)
+  world.msg('You line up the granite sight-vane on '+host.name+'’s third flash. Two bright silver blinks answer from the far ridge'+(gb?'; '+cfg.residentName+' hands you a tin of beacon oil.':'.'),'',guest.id)
+  return true
+ }
+ host.doing={k:'signal',x:hq.x,y:hq.y+.45,z:hq.z,yaw:hq.yaw,track:{site:site.id,mark:mark.id,start:now,until,solo:cfg.resident,role:0}}
+ recordVisit(world,host,site,mark,tell)
+ world.emit({type:'site',only:host.id,id:host.id,site:site.id,mark:mark.id,sound:'bell-ship',paired:false})
+ world.msg(cfg.residentName+' sights the granite alidade while you work the brass shutter. A clean silver glint cuts south over the pines, though he says a second hand on the rock vane draws a double answer from the far ridge.','',host.id)
+ return true
+}
+
+function startWork(world,host,guest,site,mark,cfg,tell){
+ const w=world.w,now=w.time,until=now+cfg.secs,state=w.province.sites.state
+ delete host.pair;delete host.sign
+ host._pairHp=host.hp
+ const hq=host.travel,skey=cfg.stateKey||'work'
+ state[site.id+'.'+skey]={at:now,until,paired:!!guest,solo:guest?'':cfg.resident}
+ const fmt=(s,other)=>String(s||'').replaceAll('{partner}',other||'').replaceAll('{resident}',cfg.residentName)
+ if(guest){
+  delete guest.pair;delete guest.sign
+  guest._pairHp=guest.hp
+  const gq=guest.travel
+  host.doing={k:'work',x:hq.x,y:hq.y+.45,z:hq.z,yaw:hq.yaw,track:{site:site.id,mark:mark.id,stateKey:skey,start:now,until,pair:guest.id,role:0}}
+  guest.doing={k:'work',x:gq.x,y:gq.y+.45,z:gq.z,yaw:gq.yaw,track:{site:site.id,mark:mark.id,stateKey:skey,start:now,until,pair:host.id,role:1}}
+  recordVisit(world,host,site,mark,tell)
+  recordVisit(world,guest,site,mark,tell)
+  const hb=cfg.tale&&cfg.good?grantOnce(world,host,cfg.tale,cfg.good,tell):false
+  const gb=cfg.tale&&cfg.good?grantOnce(world,guest,cfg.tale,cfg.good,tell):false
+  world.emit({type:'site',id:guest.id,site:site.id,mark:mark.id,sound:cfg.sound,paired:true,partner:host.id})
+  world.msg(fmt(cfg.hostMsg,guest.name)+(hb&&cfg.bonusLine?' '+cfg.bonusLine:''),cfg.sound,host.id)
+  world.msg(fmt(cfg.guestMsg,host.name)+(gb&&cfg.bonusLine?' '+cfg.bonusLine:''),cfg.sound,guest.id)
+  return true
+ }
+ host.doing={k:'work',x:hq.x,y:hq.y+.45,z:hq.z,yaw:hq.yaw,track:{site:site.id,mark:mark.id,stateKey:skey,start:now,until,solo:cfg.resident,role:0}}
+ recordVisit(world,host,site,mark,tell)
+ world.emit({type:'site',only:host.id,id:host.id,site:site.id,mark:mark.id,sound:cfg.sound,paired:false})
+ world.msg(fmt(cfg.soloMsg),cfg.sound,host.id)
  return true
 }
 
@@ -534,11 +591,168 @@ function tickSaw(world,tell){
  }
 }
 
+
+const diveMeta=new WeakMap()
+
+function diveRiders(world,siteId){
+ const out=[]
+ for(const o of world.active.values()){
+  if(o.doing?.k==='dive'&&o.doing.track?.site===siteId)out.push(o)
+ }
+ return out
+}
+
+function startDive(world,host,guest,site,mark,cfg,tell){
+ if(diveRiders(world,site.id).length){
+  clearOffer(host);clearOffer(guest)
+  world.msg('The diving bell is already down on the bottom.','',host.id)
+  if(guest)world.msg('The diving bell is already down on the bottom.','',guest.id)
+  return false
+ }
+ const w=world.w,now=w.time,secs=cfg.secs||DIVE_SECS,until=now+secs,state=w.province.sites.state
+ delete host.pair;delete host.sign
+ host._pairHp=host.hp
+ const hq=host.travel
+ state[site.id+'.dive']={
+  at:roundN(now,100),start:roundN(now,100),until:roundN(until,100),
+  depth:0,air:.86,pump:0,haul:0,found:0,paired:!!guest,solo:guest?'':cfg.resident
+ }
+ diveMeta.set(world,{site:site.id,mark:mark.id,lastTick:now,foundSent:false,lowWarnAt:-99})
+ if(guest){
+  delete guest.pair;delete guest.sign
+  guest._pairHp=guest.hp
+  const gq=guest.travel
+  host.doing={k:'dive',x:hq.x,y:hq.y+.45,z:hq.z,yaw:hq.yaw,track:{site:site.id,mark:mark.id,stateKey:'dive',start:now,until,pair:guest.id,role:0}}
+  guest.doing={k:'dive',x:gq.x,y:gq.y+.45,z:gq.z,yaw:gq.yaw,track:{site:site.id,mark:mark.id,stateKey:'dive',start:now,until,pair:host.id,role:1}}
+  recordVisit(world,host,site,mark,tell)
+  recordVisit(world,guest,site,mark,tell)
+  world.emit({type:'site',id:guest.id,site:site.id,mark:mark.id,sound:'plunge',paired:true,partner:host.id})
+  world.msg('You duck under the heavy copper rim as '+guest.name+' takes the brass air pump. Three minutes of air: look out the glass portholes as the bell drops toward the granite bottom!','plunge',host.id)
+  world.msg(host.name+' drops into the copper diving bell. Crank W or Space to keep air pressure high on the bottom; press S to haul the bell back up.','creak',guest.id)
+  return true
+ }
+ host.doing={k:'dive',x:hq.x,y:hq.y+.45,z:hq.z,yaw:hq.yaw,track:{site:site.id,mark:mark.id,stateKey:'dive',start:now,until,solo:cfg.resident,role:0}}
+ recordVisit(world,host,site,mark,tell)
+ world.emit({type:'site',only:host.id,id:host.id,site:site.id,mark:mark.id,sound:'plunge',paired:false})
+ world.msg(cfg.residentName+' takes the brass air pump on deck while you ride the copper bell down. Three minutes below: look through the thick glass portholes into the granite depths.','plunge',host.id)
+ return true
+}
+
+export function diveInput(world,p,op,tell){
+ const d=p?.doing,tr=d?.track
+ if(d?.k!=='dive'||!tr)return false
+ const state=world.w?.province?.sites?.state,st=state?.[tr.site+'.dive']
+ if(!st||st.until<=world.w.time)return false
+ const now=world.w.time,role=tr.role?1:0
+ if(op==='pump'){
+  if(role===1){
+   st.air=roundN(min(1,(st.air||.5)+.16),100)
+   st.pump=(st.pump||0)+1
+   st.at=roundN(now,100)
+   world.emit({type:'site',site:tr.site,mark:tr.mark,op:'divepump',id:p.id})
+  }else{
+   // Diver tugs the copper signal lanyard -> chimes on deck to alert pump hand!
+   world.emit({type:'site',site:tr.site,mark:tr.mark,op:'divebell',id:p.id})
+   if(tr.pair!=null){
+    const other=world.active.get(tr.pair)
+    if(other)world.msg(p.name+' tugs the copper signal line from below: keep the air pump turning!','bell-ship',other.id)
+   }
+  }
+  return true
+ }
+ if(op==='salvage'){
+  if(role!==0||st.found||(st.depth||0)<DIVE_MAX_DEPTH-1.5)return false
+  st.found=1
+  st.foundAt=roundN(now,100)
+  st.at=roundN(now,100)
+  world.emit({type:'site',site:tr.site,mark:tr.mark,op:'divesalvage',id:p.id})
+  const riders=diveRiders(world,tr.site)
+  for(const o of riders){
+   const first=grantOnce(world,o,'wahnapitae-log-tube','oil',tell)
+   const payGold=first?12:4
+   o.gold=(o.gold||0)+payGold
+   if(o.id===p.id){
+    world.msg(first
+     ?'You work the iron grapple through the bottom well and draw up the Wahnapitae’s sealed brass log-tube, stamped November 1884 (+12 crowns and a tin of beacon oil).'
+     :'You snag a stamped Lake Superior copper ingot from the Wahnapitae’s spilled cargo ledge (+4 crowns).','coin',o.id)
+   }else{
+    world.msg(first
+     ?p.name+' jerks the signal line twice from thirteen metres down: the Wahnapitae’s sealed brass log-tube is in the basket (+12 crowns and a tin of beacon oil).'
+     :p.name+' hooks a copper ingot off the wreck ledge below (+4 crowns).','coin',o.id)
+   }
+  }
+  return true
+ }
+ if(op==='haul'){
+  if(!st.haul){
+   st.haul=1
+   const eta=max(5,min(14,Math.ceil((st.depth||0)/.95)))
+   st.until=roundN(min(st.until,now+eta),100)
+   st.at=roundN(now,100)
+   for(const o of diveRiders(world,tr.site)){
+    if(o.doing?.track)o.doing.track.until=st.until
+    world.msg('Winch pawl engaged: hauling the copper diving bell back to the deck.','creak',o.id)
+   }
+  }
+  return true
+ }
+ return false
+}
+
+function tickDive(world,tell){
+ const meta=diveMeta.get(world)
+ if(!meta)return
+ const state=world.w?.province?.sites?.state,st=state?.[meta.site+'.dive']
+ const riders=diveRiders(world,meta.site)
+ if(!st||!riders.length){
+  if(st&&st.until>world.w.time)st.until=roundN(world.w.time,100)
+  diveMeta.delete(world)
+  return
+ }
+ const now=world.w.time,dt=min(.5,max(0,now-meta.lastTick))
+ if(dt<=0)return
+ meta.lastTick=now
+ const rem=max(0,st.until-now),age=max(0,now-(st.start||now))
+ if(st.paired){
+  st.air=roundN(max(.12,(st.air??.85)-dt*.015),1000)
+ }else{
+  // Captain Arthur Bell keeps steady air pressure when working the pump solo.
+  st.air=roundN(.78+.06*Math.sin(age*.7),1000)
+  st.pump=floor(age*1.1)
+ }
+ const upTime=16,downTime=18
+ const target=st.haul?0:(rem<upTime?DIVE_MAX_DEPTH*(rem/upTime):age<downTime?DIVE_MAX_DEPTH*(age/downTime):DIVE_MAX_DEPTH*min(1,max(.42,(st.air||.5)/.55)))
+ const cur=st.depth||0
+ const step=dt*(target>=cur?.72:.95)
+ st.depth=roundN(Math.abs(target-cur)<=step?target:cur+Math.sign(target-cur)*step,100)
+ st.at=roundN(now,100)
+ // Warn pump hand if paired air gets low.
+ if(st.paired&&st.air<.32&&now-meta.lowWarnAt>14){
+  meta.lowWarnAt=now
+  const pumpHand=riders.find(o=>o.doing?.track?.role===1)
+  if(pumpHand)world.msg('Air gauge dropping! Crank W or Space to keep the bell on the bottom.','creak',pumpHand.id)
+ }
+ // First time reaching the 14 m granite canyon floor: award discovery + message!
+ if(!meta.foundSent&&st.depth>=DIVE_MAX_DEPTH-1.1){
+  meta.foundSent=true
+  for(const o of riders){
+   const bonus=grantOnce(world,o,'manitou-bottom-seen','oil',tell)
+   const note=o.doing?.track?.role===0
+    ?'The bell settles beside the sunken paddle-tug Wahnapitae on the granite bottom. Giant lake sturgeon glide past the warm brass porthole'+(bonus?'; Maren logs your deep sounding and sets aside a tin of beacon oil.':'.')
+    :'Depth mark reached: thirteen metres down on the granite canyon floor'+(bonus?'. Maren logs your dive and sets aside a tin of beacon oil for you.':'.')
+   world.msg(note,'bell-ship',o.id)
+  }
+ }
+}
+
 function startPaired(world,host,guest,site,mark,cfg,tell){
  if(cfg.kind==='race')return startRace(world,host,guest,site,mark,cfg)
  if(cfg.kind==='witness')return startWitness(world,host,guest,site,mark,cfg,tell)
  if(cfg.kind==='duet')return startDuet(world,host,guest,site,mark,cfg,tell)
  if(cfg.kind==='signal')return startSignal(world,host,guest,site,mark,cfg,tell)
+ if(cfg.kind==='heliotrope')return startHeliotrope(world,host,guest,site,mark,cfg,tell)
+ if(cfg.kind==='work')return startWork(world,host,guest,site,mark,cfg,tell)
+ if(cfg.kind==='dive')return startDive(world,host,guest,site,mark,cfg,tell)
  if(cfg.kind==='handcar')return startHandcar(world,host,guest,site,mark,cfg,tell)
  if(cfg.kind==='saw')return startSaw(world,host,guest,site,mark,cfg,tell)
  return startDance(world,host,guest,site,mark,cfg,tell)
@@ -598,8 +812,10 @@ export function pairAction(world,p,site,mark,{fail,tell}){
   :cfg.kind==='race'?'Waiting up to '+wait+' s for a rival skiff, or press again to '+soloText+'.'
   :cfg.kind==='duet'?'Holding the bass hive. Waiting up to '+wait+' s for a second hand, or press again to '+soloText+'.'
   :cfg.kind==='signal'?'Hand on the brass shutter. Waiting up to '+wait+' s for a lookout, or press again to '+soloText+'.'
+  :cfg.kind==='heliotrope'?'Hand on the brass heliotrope mirror. Waiting up to '+wait+' s for a sight-vane partner, or press again to '+soloText+'.'
   :cfg.kind==='handcar'?'Hand on the pump crossbar. Waiting up to '+wait+' s for a second hand, or press again to '+soloText+'.'
   :cfg.kind==='saw'?'Hand on the crosscut saw. Waiting up to '+wait+' s for a second sawyer, or press again to '+soloText+'.'
+  :cfg.waitMsg?cfg.waitMsg.replaceAll('{wait}',String(wait)).replaceAll('{solo}',soloText)
   :'Waiting up to '+wait+' s for a partner, or press again to '+soloText+'.'
  world.msg(waitMsg,'',p.id)
  return true
@@ -614,8 +830,8 @@ export function leavePair(world,p,reason=''){
  if(track?.pair!=null){
   const otherId=track.pair
   delete p.doing;delete p._pairHp
-  if(k==='duet'||k==='signal'){
-   const st=world.w?.province?.sites?.state?.[track.site+'.'+k]
+  if(k==='duet'||k==='signal'||k==='work'||k==='dive'){
+   const st=world.w?.province?.sites?.state?.[track.site+'.'+(track.stateKey||k)]
    if(st&&st.until>world.w.time)st.until=world.w.time
   }
   const other=world.active.get(otherId)
@@ -633,6 +849,14 @@ export function leavePair(world,p,reason=''){
     if(reason==='disconnect')world.msg(p.name+' left the watch.','',other.id)
     else if(reason==='attack')world.msg('The signal watch breaks off.','',other.id)
     else if(reason==='walk'||reason==='step')world.msg(p.name+' stepped off watch.','',other.id)
+   }else if(k==='dive'){
+     if(reason==='disconnect')world.msg(p.name+' left the diving station; reeling the bell up.','',other.id)
+     else if(reason==='attack')world.msg('The dive breaks off; hauling the bell up.','',other.id)
+     else if(reason==='walk'||reason==='step')world.msg(p.name+' called the dive early; hauling the bell back to deck.','',other.id)
+    }else if(k==='work'){
+    if(reason==='disconnect')world.msg(p.name+' let go of the rig.','',other.id)
+    else if(reason==='attack')world.msg('The heave breaks off.','',other.id)
+    else if(reason==='walk'||reason==='step')world.msg(p.name+' stepped back from the rig.','',other.id)
    }else if(k==='handcar'){
     if(reason==='disconnect')world.msg(p.name+' left the handcar.','',other.id)
     else if(reason==='attack')world.msg('The trestle run breaks off.','',other.id)
@@ -650,8 +874,8 @@ export function leavePair(world,p,reason=''){
   return
  }
  if(track?.solo){
-  if(k==='duet'||k==='signal'){
-   const st=world.w?.province?.sites?.state?.[track.site+'.'+k]
+  if(k==='duet'||k==='signal'||k==='work'||k==='dive'){
+   const st=world.w?.province?.sites?.state?.[track.site+'.'+(track.stateKey||k)]
    if(st&&st.until>world.w.time)st.until=world.w.time
   }
   delete p.doing;delete p._pairHp
@@ -694,7 +918,8 @@ export function tickPair(world,tell,onCourse){
    const hit=pairTarget({s:track.site,m:track.mark})
    const injured=p._pairHp!=null&&p.hp<p._pairHp
    const threatened=!!q&&roadThreat(w,q)
-   const walked=!q||hypot(d.x-q.x,d.z-q.z)>3.4||p.flight||p.soar||q.swim||q.row||q.ride||q.cart||q.deck||q.aboard
+   const walkLim=d.k==='dive'?6.5:3.4
+    const walked=!q||hypot(d.x-q.x,d.z-q.z)>walkLim||p.flight||p.soar||q.swim||q.row||q.ride||q.cart||q.deck||q.aboard
    const down=p.down||p.hp<=0
    const expired=now>=track.until||!hit||!available(hit.mark.doing,hit.site,w)
    const partnerGone=track.pair!=null&&world.active.get(track.pair)?.doing?.track?.pair!==p.id
@@ -719,4 +944,5 @@ export function tickPair(world,tell,onCourse){
  }
  tickHandcar(world,tell)
  tickSaw(world,tell)
+ tickDive(world,tell)
 }

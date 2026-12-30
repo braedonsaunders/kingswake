@@ -310,7 +310,7 @@ function foundation(m,w,d,mode='stone',seed=1,door=0){
 }
 
 // Multi-pane framed window with sill, lintel, mullions, optional shutters and night glow.
-const BOX_BLOOMS=[0xd65358,0xe6b944,0x8b6eb8,0xf2e6d0,0xc9553e]
+const BOX_BLOOMS=[0xb4585c,0xd6ae46,0x7d6b9c,0xe8dfd0,0xb55742]
 function windowAt(at,x,y,z,w,h,{trim=0x523b29,shutter=null,lit=true,open=false,lancet=false,flowerBox=false,seed=0}={}){
  const pane=open?'clearPane':(lit?'lit':'pane')
  const col=pane==='lit'?0xf0c988:0x6d848d
@@ -326,9 +326,14 @@ function windowAt(at,x,y,z,w,h,{trim=0x523b29,shutter=null,lit=true,open=false,l
  if(open)at.at(0,0,0,PI).panel(pane,col,-x,y,-z+.045,w,h)
  if(flowerBox){
   at.box('oak',trim,x,y-.26,z+.14,w+.12,.17,.2,.86)
-  at.box('green',0x466830,x,y-.11,z+.14,w+.06,.12,.16,.92)
+  at.box('green',0x466830,x,y-.11,z+.14,w+.06,.11,.15,.92)
   const bc=BOX_BLOOMS[abs(seed)%BOX_BLOOMS.length],bc2=BOX_BLOOMS[(abs(seed)+2)%BOX_BLOOMS.length]
-  for(let i=-1;i<=1;i++)at.box('oak',i===0?bc2:bc,x+i*w*.28,y-.03,z+.16,.13,.11,.12,.98)
+  for(let i=-2;i<=2;i++){
+   const fx=x+i*w*.18,col=(i&1)?bc2:bc
+   at.box('green',0x527538,fx,y-.06,z+.15,.09,.07,.09,.9)
+   at.box('oak',col,fx-.02,y-.015,z+.17,.045,.040,.045,.96)
+   at.box('oak',col,fx+.025,y-.025,z+.15,.042,.038,.042,.94)
+  }
  }
  // Crisp mullions sitting in front of the recessed pane
  at.box('oak',trim,x,y,z-.025,.04,h,.045,.86)

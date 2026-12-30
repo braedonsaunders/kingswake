@@ -3007,6 +3007,7 @@ const heronGraniteShelf = {
  name:'Heron Granite Shelf',x:-24559,z:2528,yaw:5.5,r:16,
  text:'A low sun-warmed shelf of bare granite meets the eastern shallows of West Bay. One weathered bench and a pulled-up skiff face open water where great blue herons fish.',
  sight:[[0,22,18],[0,-14,12]],
+ bare:[[0,0,2.8],[1.2,1.6,2.2]],
  buildings:[],
  props:[
   {id:'heron-bench',type:'bench',custom:'heron-shelf-bench',x:0,z:0,a:0},

@@ -1,3 +1,4 @@
+import {trackDistance} from './mineWorks.js'
 import {digTarget,fillTarget,distance,inside} from './rules.js'
 import {siteAt} from './sites.js'
 import {caves} from './caves/index.js'
@@ -24,8 +25,6 @@ export function digCheck({atlas,v,q,tool,stroke=2,width,level,skill,fill=false,e
 export function checkStroke({atlas,v,q,tool,hit,level,fill,earthCount,people,me}){
  const low=strokeLow(hit),column=hit.hi!==undefined
  const stop=(reason,prompt)=>({ok:false,reason,hit,depth:0,prompt,notice:prompt})
- // Keep the approach clear while the Second Shaft is being surveyed.
- if(hit.x>=-29025-hit.r&&hit.x<=-28970+hit.r&&hit.z>=2444-hit.r&&hit.z<=2494+hit.r)return stop('cave','Protected cave · Dig farther away')
  for(const c of caves){
   const [a,,b,d,,e]=c.bounds,x=hit.x-c.x,z=hit.z-c.z
   if(x>=a-hit.r&&x<=d+hit.r&&z>=b-hit.r&&z<=e+hit.r)return stop('cave','Protected cave · Dig farther away')
@@ -46,7 +45,11 @@ export function checkStroke({atlas,v,q,tool,hit,level,fill,earthCount,people,me}
    prompt:'Cannot dig here · Town ground is protected · Dig outside town',
    notice:'Town ground is protected. Dig outside the town boundary instead.'}
  }
- if(v?.builds?.some(b=>inside(b,hit,hit.r)&&strokeHigh(hit)>b.y-3)){
+ if(v?.mineRails?.some(t=>low<t.y+2&&strokeHigh(hit)>t.y-.35&&trackDistance(t,hit.x,hit.z)<hit.r+.65)
+  ||v?.mineProps?.some(t=>low<t.y+t.h&&strokeHigh(hit)>t.y-.35&&distance(hit,t)<hit.r+.2)
+  ||fill&&v?.shafts?.some(t=>low<t.y1+1.9&&strokeHigh(hit)>t.y0&&distance(hit,t)<hit.r+.48))
+  return stop('foundation','Leave room for the mine fittings')
+ if(v?.builds?.some(b=>inside(b,hit,hit.r)&&strokeHigh(hit)>b.y-3&&(!Number.isFinite(b.mine)||low<b.y+4))){
   return {ok:false,reason:'foundation',hit,depth:0,
    prompt:'Cannot dig here · Protected building foundation · Step clear or tunnel 3 m below',
    notice:'Protected foundation. Step clear of the building, or tunnel more than 3 m below its floor.'}

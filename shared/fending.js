@@ -1,3 +1,4 @@
+import {cities} from './cities/blocks.js'
 import {bridgeBarriers} from './roads.js'
 import {bridgeTime} from './bridgePlan.js'
 // What a hull can touch along a shore: town piers, piers and boards people have
@@ -56,6 +57,13 @@ function builtOver(chart,works){
 export function barriers(chart,q,reach,works,ships,skip){
  const out=[],near=b=>{const r=reach+hypot(b.w,b.d);if(abs(b.x-q.x)<r&&abs(b.z-q.z)<r)out.push(b)}
  if(chart.source)bridgeBarriers(q.x,q.z,reach,bridgeTime(works),near,!!skip)
+ if(chart.source)for(const c of cities)if(abs(c.x-q.x)<c.r+reach&&abs(c.z-q.z)<c.r+reach){
+  for(const quay of c.quays)if(!quay.plot.gone){
+   near(quay.wall)
+   if(quay.boat)near(quay.boat)
+   if(quay.landing)near(quay.landing.wall)
+  }
+ }
  const port=chart.source&&chart.nearest?.(q.x,q.z)
  if(port&&abs(port.landX-q.x)<200+reach&&abs(port.landZ-q.z)<200+reach)waterfront(chart,port).forEach(near)
  if(works){

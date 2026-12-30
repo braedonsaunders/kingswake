@@ -294,7 +294,7 @@ export function lowbushBlueberryGeo(){
  if(berryBushGeoCache)return berryBushGeoCache
  const R=rng(409),parts=[]
  const twigColors=[0x584434,0x4c3a2c,0x644d39]
- const leafColors=[0x3b582c,0x466332,0x2f4924,0x6c4c2b,0x7a3d2b] // August lowbush green + bronze-red tips
+ const leafColors=[0x5d943c,0x72ab48,0x4f8434,0xa4652f,0xc24f34] // bright sunlit August lowbush green + vivid crimson-bronze tips
 
  // Build 5 crooked woody stems rising 15-24 cm from a tight crevice root.
  for(let s=0;s<5;s++){
@@ -325,7 +325,7 @@ export function lowbushBlueberryGeo(){
     const lu=0.25+l*0.18
     const lp=new T.Vector3().lerpVectors(p0,p1,lu)
     const la=ba+((l%2?1:-1)*1.05)+(R()-0.5)*0.5
-    const lw=0.011+R()*0.006,ll=0.024+R()*0.012
+    const lw=0.015+R()*0.007,ll=0.030+R()*0.014
     const lf=new T.BufferGeometry()
     // Pointed oval 2-triangle diamond leaf blade with subtle midrib cup.
     const verts=new Float32Array([
@@ -344,7 +344,7 @@ export function lowbushBlueberryGeo(){
   // Crown leaves at main stem tip.
   for(let l=0;l<4;l++){
    const la=ang+l*1.55+(R()-0.5)*0.4
-   const lw=0.011+R()*0.005,ll=0.022+R()*0.010
+   const lw=0.015+R()*0.006,ll=0.028+R()*0.012
    const lf=new T.BufferGeometry()
    const verts=new Float32Array([
     0,0,0,   -lw,0.003,ll*0.48,  0,0.001,ll,

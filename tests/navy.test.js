@@ -670,3 +670,28 @@ test('the anchor cue catches a narrow shoal and a pin at speed but rests at anch
  assert.equal(brakeCue(reef,{...s,speed:3},h,pin),'')
  assert.equal(brakeCue(reef,{...s,anchor:true},h,pin),'')
 })
+
+test('backing out of Button Bay restores the route to West Reach as soon as the keel clears',()=>{
+ const chart=loadAtlas(),pin=chart.ports.find(h=>h.id==='west')
+ const s={active:true,id:2,hull:'swift',x:-19778.455,z:-711.185,route:[]}
+ assert.deepEqual(pinCourse(chart,s,pin),[])
+ const deep={...s,x:-19790.969,z:-703.906}
+ assert.ok(range(s,deep)<15)
+ assert.ok(pinCourse(chart,deep,pin).length>1)
+ assert.deepEqual(pinCourse(chart,s,pin),[])
+})
+
+test('after a bow strike the raider backs clear and comes round for another broadside',()=>{
+ const t=fixture(),{act,w,s,f}=t
+ launch(t);act('anchor');s.z=-1500;f.seq=2;act('challenge')
+ const e=f.enemies[0]
+ Object.assign(e,{company:2,x:s.x+1,z:s.z+10,yaw:0,speed:0,anchor:false,ramAt:w.w.time})
+ let backed=false,clear=false,returned=false
+ for(let i=0;i<420&&s.active;i++){
+  advance(w,1)
+  if(e.oars<0&&e.speed<0)backed=true
+  if(range(e,s)>50)clear=true
+  if(clear&&e.tactic==='Turning guns'&&e.aimAt>w.w.time)returned=true
+ }
+ assert.ok(backed&&clear&&returned)
+})

@@ -23,6 +23,7 @@ export function makeOutposts(scene,chart){
  const cursor=new T.Group(),holo=buildGhost()
  const front=new T.Mesh(new T.ConeGeometry(.32,.91,3),new T.MeshBasicMaterial({color:0xffe9ac,depthTest:false,transparent:true}))
  front.rotation.x=Math.PI/2;front.renderOrder=90
+ cursor.userData.mineKeep=true
  cursor.add(front);scene.add(cursor)
  let preview,key='',mown='',mark=''
  // What has to come down first: a ring round every tree and rock in the way.
@@ -51,7 +52,10 @@ export function makeOutposts(scene,chart){
   shoals.count=n;shoals.instanceMatrix.needsUpdate=true
  }
  function survey(s,camera,q,g){
-  const town=g.w.province
+  const below=!q.cave&&chart.source.height(q.x,q.z)>q.y+1&&chart.map.size
+  const land=g.w.province
+  const town=below?{...land,builds:land.builds.filter(o=>Math.abs(o.y-q.y)<2)}:land
+  if(below)s.first=true
   const opening=!s.first&&s.startAim&&(!s.house||s.house.base)
   if(opening){
    s.startAim=false
@@ -78,6 +82,7 @@ export function makeOutposts(scene,chart){
   ray.setFromCamera(s.first?{x:0,y:0}:{x:s.mx*2/innerWidth-1,y:1-s.my*2/innerHeight},camera)
   let h=level
   const what=s.house?.kind,rise=Math.max(0,s.rise),b={kind:s.kind,r:s.r,trestle:s.trestle,rise,step:s.rise,block:what==='block'||what==='brick',...what==='brick'&&{skin:'brick'}}
+  if(below)b.mine=q.y
   const lay=b.kind!=='deck'&&mayStand(b.kind)
   const grid=s.snap&&b.kind==='deck'
   let top
@@ -90,6 +95,13 @@ export function makeOutposts(scene,chart){
    const at=s.snap&&settleOn(b,town.builds);if(at){Object.assign(b,at);s.snapped=true}
    else{b.x=Math.round(b.x*10)/10;b.z=Math.round(b.z*10)/10}
    s.suggested=null
+  }else if(below){
+   const {origin,direction}=ray.ray
+   const hit=chart.ray(origin,direction,8.5)||ray.ray.at(3,point)
+   const [sx,sz]=size(b)
+   const pull=hit.y>q.y+.6?Math.abs(direction.x)*sx/2+Math.abs(direction.z)*sz/2+.18:0
+   b.x=Math.round((hit.x-pull*direction.x)*2)/2
+   b.z=Math.round((hit.z-pull*direction.z)*2)/2
   }else if(s.first){
    const at=groundAim(chart,ray.ray,Math.min(28,Math.max(grid?14:8,Math.hypot(...size(b))+4)))
    b.x=Math.round(at.x*2)/2;b.z=Math.round(at.z*2)/2
@@ -136,13 +148,15 @@ export function makeOutposts(scene,chart){
   s.error=distance(b,q)>43?'Move within 43 metres':outpostError(town,chart,b)
   if(s.first&&!s.pin&&ray.ray.direction.y>.2)s.error='Aim towards the ground'
   if(!s.error&&b.kind==='camp'&&g.p.goods.wood<site.cost.wood)s.error='Fell a tree for two timber'
-  if(!s.error&&(inside(b,q,.4)||g.players.some(p=>p.id!==g.p.id&&p.travel&&inside(b,p.travel,.4))))s.error='Somebody is standing there'
-  s.clears=clears(b,town)
-  const tag=[b.kind,b.block,b.skin,b.on,b.trestle,site.baseDepth,site.jetty,site.posts?.join(),site.steps,site.ladder].join('/')
+  if(!s.error&&(inside(b,q,.4)||g.players.some(p=>p.id!==g.p.id&&p.travel&&(!below||Math.abs(p.travel.y-q.y)<2.6)&&inside(b,p.travel,.4))))s.error='Somebody is standing there'
+  if(below&&distance(b,q)>9)s.error='Stand closer on dry rock'
+  s.clears=below?'':clears(b,town)
+  const tag=[b.kind,!!below,b.block,b.skin,b.on,b.trestle,site.baseDepth,site.jetty,site.posts?.join(),site.steps,site.ladder].join('/')
   if(key!==tag){
    key=tag
    if(preview)disposeBuild(preview)
    preview=structure({...b,...site,baseDepth:Math.min(6,site.baseDepth||0)||undefined})
+   if(below&&b.kind==='lamp')preview.scale.y=.75
    holo.apply(preview)
    cursor.add(preview)
   }
@@ -159,12 +173,14 @@ export function makeOutposts(scene,chart){
   shoals.visible=cursor.visible&&isPier(g.survey.kind);doomed.visible=cursor.visible
   if(!shoals.visible&&found.size)found.clear()
   if(cursor.visible){survey(g.survey,camera,q,g);g.survey.room?g.survey.remove=g.rooms.look():removeTarget(g,camera,entries)}
-  measure({clean:g.clean,mode:q?g.mode:'none',p:q?{...q,tool:g.p.tool}:g.p,stroke:g.stroke,width:g.width,swim:q?.swim,gradeAt:g.gradeAt,digAt:g.digAt,digBlocked:g.digBlocked})
+  measure({clean:g.clean,land:g.w.province,mode:q?g.mode:'none',p:q?{...q,tool:g.p.tool}:g.p,stroke:g.stroke,width:g.width,swim:q?.swim,gradeAt:g.gradeAt,digAt:g.digAt,digBlocked:g.digBlocked})
  }
- function update(g,camera){
+ function update(g,camera,enclosed=false){
   const seen=new Set()
   for(const b of g.w.province.builds){
-   if(Math.hypot(b.x-camera.position.x,b.z-camera.position.z)>1450)continue
+   const mine=Number.isFinite(b.mine)
+   if(enclosed&&!mine)continue
+   if(mine?Math.hypot(b.x-camera.position.x,b.z-camera.position.z,b.y-camera.position.y)>48:Math.hypot(b.x-camera.position.x,b.z-camera.position.z)>1450)continue
    seen.add(b.id)
    let obj=entries.get(b.id)
    const custom=b.kind==='cottage'&&!!b.furniture
@@ -173,7 +189,10 @@ export function makeOutposts(scene,chart){
    const cut=b.fit&&fits.get(b.id)[1]
    if(!obj||obj.userData.done!==b.done||obj.userData.level!==(b.level||0)||obj.userData.stage!==!!b.stage||obj.userData.joinRev!==(b.joinRev||0)||obj.userData.fit!==cut||obj.userData.custom!==custom){
     if(obj){obj.userData.doors?.removeFromParent();field.remove(b.id,g.clock*1000);disposeBuild(obj)}
-    obj=structure(b,(x,z)=>chart.height(x,z))
+    obj=structure(b,(x,z)=>mine?chart.floor(x,b.y,z):chart.height(x,z))
+    // Keep the lantern below a gallery ceiling, level with the rock light.
+    if(mine&&b.kind==='lamp')obj.scale.y=.75
+    obj.userData.mineKeep=mine
     if(b.goods&&b.done)obj.userData.lid=obj.getObjectByName('Chest lid')
     obj.userData.custom=custom
     obj.userData.joinRev=b.joinRev||0;obj.userData.fit=cut
@@ -183,10 +202,10 @@ export function makeOutposts(scene,chart){
     if(b.done&&(b.kind==='cabin'||b.kind==='cottage')){
      const doors=new T.Group();doors.name='Entrance';doors.position.set(b.x,b.y,b.z);doors.rotation.y=b.r*Math.PI/2
      doors.updateMatrix();doors.matrixAutoUpdate=false;doors.matrixWorldAutoUpdate=false;doors.updateMatrixWorld(true)
-     scene.add(doors);obj.userData.doors=doors;obj.userData.entrance=entrance(doors,b.kind)
+     doors.userData.mineKeep=mine;scene.add(doors);obj.userData.doors=doors;obj.userData.entrance=entrance(doors,b.kind)
     }
     // Batch all finished structures (including closed chests, cabins, cottages) into panelField cells.
-    if(b.done){
+    if(b.done&&!mine){
      if(obj.userData.lid){obj.updateMatrixWorld(true);const lid=obj.userData.lid;obj.traverse(m=>{m.matrixAutoUpdate=false;if(m!==lid&&(!lid||!m.children.includes(lid)))m.matrixWorldAutoUpdate=false})}
      field.add(b.id,obj,g.clock*1000)
     }else scene.add(obj)
@@ -201,10 +220,11 @@ export function makeOutposts(scene,chart){
     lid.userData.time=g.clock
     const gap=target-lid.rotation.x
     if(gap){lid.rotation.x=Math.abs(gap)<.002?target:target-gap*Math.exp(-12*dt);lid.updateMatrix();lid.updateMatrixWorld(true)}
-    field.live(b.id,open||lid.rotation.x!==0)
+    if(!obj.userData.mineKeep)field.live(b.id,open||lid.rotation.x!==0)
    }
   }
-  for(const [id,obj]of entries)if(!seen.has(id)){obj.userData.doors?.removeFromParent();field.remove(id,g.clock*1000);disposeBuild(obj);entries.delete(id);fits.delete(id)}
+  for(const [id,obj]of entries)if(!seen.has(id)&&(!enclosed||obj.userData.mineKeep)){obj.userData.doors?.removeFromParent();field.remove(id,g.clock*1000);disposeBuild(obj);entries.delete(id);fits.delete(id)}
+  if(enclosed)return
   field.update(camera,g.clock*1000);above(g,camera.position)
  }
  return {update,inspect}

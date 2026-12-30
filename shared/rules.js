@@ -59,10 +59,10 @@ const shut=new Set(['cabin','cottage','tavern','smithy','watchtower','beacon']),
 export function underMallet(builds,q,want=b=>!b.done){
  const clear=b=>{
   const [w,d]=size(b),x=Math.max(b.x-w/2,Math.min(b.x+w/2,q.x)),z=Math.max(b.z-d/2,Math.min(b.z+d/2,q.z)),n=Math.max(1,Math.ceil(Math.hypot(x-q.x,z-q.z)/.25))
-  for(const o of builds)if(o!==b&&o.done&&closed(o.kind)&&Math.abs(o.x-q.x)<14&&Math.abs(o.z-q.z)<14)for(let i=0;i<=n;i++)if(inside(o,{x:q.x+(x-q.x)*i/n,z:q.z+(z-q.z)*i/n},-.3))return false
+  for(const o of builds)if(o!==b&&o.done&&(!Number.isFinite(o.mine)||Math.abs(o.y-q.y)<2.8)&&closed(o.kind)&&Math.abs(o.x-q.x)<14&&Math.abs(o.z-q.z)<14)for(let i=0;i<=n;i++)if(inside(o,{x:q.x+(x-q.x)*i/n,z:q.z+(z-q.z)*i/n},-.3))return false
   return true
  }
- return builds.filter(b=>want(b)&&inside(b,q,malletReach)).sort((a,b)=>distance(a,q)-distance(b,q)).find(clear)
+ return builds.filter(b=>want(b)&&(!Number.isFinite(b.mine)||Math.abs(b.y-q.y)<2.8)&&inside(b,q,malletReach)).sort((a,b)=>distance(a,q)-distance(b,q)).find(clear)
 }
 export function structureCollision(b,p,pad=0){
  if((b.furniture?.length||b.upper)&&furnitureCollision(b,p.x,p.y,p.z,pad))return true
@@ -86,7 +86,11 @@ export const strokes=[
  {name:'Blast',r:2.15,blast:true,hint:'1 powder · Stand back 6 m in 5 s'},
  {name:'Plank dam',r:1,water:'seal',hint:'Seal the leak · 3 timber'},
  {name:'Hand pump',r:.4,water:'pump',hint:'2 timber and 1 iron · Hold to pump'},
- {name:'Steam pump',r:.4,water:'steam',hint:'Upgrade the hand pump · 4 iron and 1 tool'}
+ {name:'Steam pump',r:.4,water:'steam',hint:'Upgrade the hand pump · 4 iron and 1 tool'},
+ {name:'Shaft ladder',r:.3,fit:'ladder',hint:'Face a wall · 1 timber per 5 m'},
+ {name:'Timber prop',r:.2,fit:'prop',hint:'Brace the roof · 2 timber'},
+ {name:'Shaft lift',r:.5,fit:'hoist',hint:'Face a ladder · 5 timber, 3 iron and a tool'},
+ {name:'Track and cart',r:.5,fit:'track',hint:'Face along a level gallery · Up to 32 m'}
 ]
 // Diameter is an integer number of centimetres on the wire. Keep the
 // four quick presets and let a builder fine-tune the active tool.

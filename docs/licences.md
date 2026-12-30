@@ -21,7 +21,7 @@ Contains information licensed under the [Open Government Licence – Ontario](ht
 
 Ontario Hydro Network waterbodies and Ontario bathymetry lines supply shores and contours. Natural Resources Canada’s CanElevation MRDEM supplies heights. The [geography notices](geography.md#credits) include the Copernicus WorldDEM credits and terms. Statistics Canada’s [National Road Network, Ontario 18.0](https://geo.statcan.gc.ca/nrn_rrn/on/nrn_rrn_on_GPKG.zip) supplies the highway lines and crossing spans. [Roads](roads.md) describes the edits to fit the playable landscape. These data are adapted for a game and are unsuitable for navigation.
 
-The West Arm narrows use the 2020 West Nipissing ground and surface grids from Natural Resources Canada’s CanElevation High Resolution Digital Elevation Model (HRDEM). Contains information licensed under the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada).
+The banks and islands use the 2020 Lake Nipissing and West Nipissing, 2021 Espanola and 2019 Parry Sound ground and surface grids from Natural Resources Canada’s CanElevation High Resolution Digital Elevation Model (HRDEM). Contains information licensed under the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada).
 
 ## Models and pictures
 

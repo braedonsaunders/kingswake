@@ -1,3 +1,4 @@
+import {makeCities} from './portsCities.js'
 import {keepForPicking} from './webgpu/staticBuffers.js'
 import {solid,stageSet,warmGoods} from './webgpu/stageGoods.js'
 import {sceneStage} from './webgpu/stage.js'
@@ -363,6 +364,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
  scene.add(lamp)
  const budget=quality==='low'?1.6:2.1,day={value:1}
  const bodies=[],feetBuf=[],throng=makeThrong(scene,{quality,renderer})
+ const cityView=makeCities(scene,chart,palette,throng,stage,quality)
  // Everybody within arm's reach or so, for whoever is walking there.
  const near=(x,z,r=3)=>{
   bodies.length=0
@@ -412,7 +414,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
  // Wait for a colour submission in view and a sewn body behind the player.
  const centre=new T.Vector3(),clip=new T.Matrix4(),frustum=new T.Frustum()
  function arrived(q,camera,wait){
-  let complete=true
+  let complete=!cityView.pending()
   frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem)
   function ready(actor,x,y,z){
    if(hypot(x-q.x,z-q.z)>12||Math.abs(y-q.y)>12)return true
@@ -448,8 +450,9 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
   // Coloured glass is only ever as bright as the day behind it.
   const sky=day.value*(1-.45*(g.weather?.storm||0)),bright=.035+1.5*sky**1.4;palette.stained.color.setRGB(bright,bright*.985,bright*.95);palette.shaft.color.setScalar(max(0,sky-.12)*1.15*(1-.6*(g.weather?.rain||0)))
   candles(day.value,t)
+  cityView.update(camera.position,g,approach)
   const start=performance.now()
-  let lightRange=14,lightTarget
+  let lightTarget=cityView.lantern(camera.position),lightRange=lightTarget?0:14
   const jobs=[]
   let closest=null,least=760
   for(const port of chart.ports){
@@ -654,6 +657,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
  // The inns: rooms the sky does not reach into.
  const rooms=eye=>{
   const out=[]
+  cityView.rooms(eye,out)
   for(const [port,s] of sites){
    if(!s.root.visible||hypot(port.landX-eye.x,port.landZ-eye.z)>300)continue
    for(const l of s.d.lots)if(l.inside){const p=s.d.world(l.x,l.z);if(hypot(p.x-eye.x,p.z-eye.z)<90)out.push({x:p.x,z:p.z,a:-s.d.yaw-(l.a||0),w:l.w/2-.2,d:l.d/2-.2,y0:l.y-.3,y1:l.y+l.inside.ceiling,gable:l.great?l.great.rise:0,pane:l.great?.pane||0})}
@@ -663,6 +667,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
  // The drawn plans of whatever stands about here.
  const plans=()=>[...sites.values()].filter(s=>s.root.visible).map(s=>s.d)
  const pending=()=>{
+  if(cityView.pending())return true
   if(stage?.pending&&!stage.hidden)return true
   for(const s of sites.values())if(s.root.visible&&s.wards.some(w=>w.group.visible&&!w.done))return true
   return false

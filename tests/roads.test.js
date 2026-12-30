@@ -1,4 +1,5 @@
 import {test} from 'node:test'
+import {cityPreview} from '../shared/cities/waterfront.js'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {spans,isRoad,roadLines,roadAt,roadFloor,roadBlocked,track,toRoad,wagonDistance,posts,bridges} from '../shared/roads.js'
@@ -9,7 +10,7 @@ import {siteById,toWorld,sites,roadStops} from '../shared/sites.js'
 import {driver} from './driver.mjs'
 import {loadAtlas} from '../server/atlas.js'
 import {ends} from '../shared/haulage.js'
-import {byRoad,progress} from '../shared/wayfarers.js'
+import {byRoad,progress,companyAt} from '../shared/wayfarers.js'
 import {reserveAt} from '../shared/reserves.js'
 import {placeWorld} from '../shared/jobs.js'
 import {radius,follow,station} from '../tools/lib/roadPlan.mjs'
@@ -146,7 +147,7 @@ test('the old road numbers still lead to the same towns and every load has a rou
  assert.equal(names.join(' '),'west-cairn west-veil veil-thorn thorn-elm elm-drift drift-kiln west-lamp lamp-salt salt-rook rook-crown crown-bell bell-pine pine-tarn tarn-brigade -ferrymen -music -fleche -lavase -duchesnay')
  const gates=roadLines.filter(([id,to])=>to==='gate'&&names.some(pair=>pair.split('-').includes(id))).map(([,,,line])=>({x:line.at(-2),z:line.at(-1)}))
  assert.equal(gates.length,14)
- assert.ok(ends.length>=36)
+ assert.ok(ends.length>=37)
  for(const a of [...gates,...ends])for(const b of gates){
   const d=wagonDistance(a,b)
   assert.ok(Number.isFinite(d)&&d+.01>=Math.hypot(a.x-b.x,a.z-b.z))
@@ -164,7 +165,7 @@ test('the old road numbers still lead to the same towns and every load has a rou
 
 test('no stop, village house or dealer is in the road and no new sign is on the reserve',()=>{
  // 178 once stood along the one road; 28 of them moved out into the country and
- // three new places opened beside it, then the weather stone and the fallen pine.
+ // three new places opened beside it, then the weather stone and the fallen pine. The eel weir went down to the lake.
  assert.ok(roadStops.length>=156)
  for(const s of [...sites.filter(s=>s.way),...dealers])assert.ok(!track(s.x,s.z,5),s.id)
  for(const s of sites)for(const b of s.settle?.buildings||[]){
@@ -303,12 +304,22 @@ function keeper(ship){
  const tick=t=>{w.time=t;tickBridges(world)}
  return {w,world,p,tick}
 }
-test('every lift has a wet fairway, even with the road bed raised',()=>{
+test('every opening bridge has a wet fairway, even with the road bed raised',()=>{
  const a=loadAtlas()
- assert.deepEqual(crossings.filter(b=>b.travel).map(b=>b.id),['bridge35.61','bridge35.217','bridge36.20','bridge63.451','bridge63.500'])
+ assert.deepEqual(crossings.map(b=>b.id),[
+  'bridge35.61','bridge35.217','bridge36.20','bridge45.290','bridge52.48',
+  'bridge62.38','bridge63.451','bridge63.500','bridge64.648','bridge64.679',
+  ...cityPreview?['bridge72.0']:[]
+ ])
  for(const b of crossings){
+  assert.equal(b.kind,'bascule')
+  if([45,52,64].includes(b.road)&&b.long<60){
+   // The shallow rivers take a cutter. Opening the road does not make
+   // them deep enough for a frigate.
+   assert.ok(plot(a,reach(b,24),reach(b,-24),hulls.swift).length,b.id)
+   continue
+  }
   assert.ok(b.clearance>airDraft(hulls.launch))
-  if(b.travel)assert.ok(b.clearance+b.travel>=32)
   for(let i=-13;i<=13;i++){
    const q=bridgePoint(b,b.mid+i)
    assert.ok(!roadBlocked(q.x,q.z,b.level),b.id)
@@ -318,14 +329,25 @@ test('every lift has a wet fairway, even with the road bed raised',()=>{
  }
 })
 
-test('all seventeen hulls and the enemy flagship keep full speed through each fairway',()=>{
+test('a rowing skiff can call the low bridge and row through its open leaves',async()=>{
+ const {floats}=await import('../shared/skiffs.js')
+ const b=crossings.find(b=>b.road===45),{w,tick}=keeper(),a=new World().atlas
+ const s=reach(b,0)
+ w.province.skiffs={one:{...reach(b,20),v:1}}
+ assert.ok(!floats(a,w.province,s))
+ tick(0);tick(13)
+ assert.ok(opening(w,b).green)
+ assert.ok(floats(a,w.province,s))
+})
+
+test('all seventeen hulls and both enemy flagships keep full speed through each fairway',()=>{
  assert.equal(Object.keys(hulls).length,17)
- for(const b of crossings)for(const hull of [...Object.keys(hulls),'twodeck']){
+ for(const b of crossings)for(const hull of [...Object.keys(hulls),'twodeck','dreadnought']){
   const h=hulls[hull],s=reach(b,0,hull,h.speed)
   const {tick,w,world}=keeper(s)
   const opens=airDraft(h)>b.clearance
   const near=()=>barriers({source:{}},s,h.L+5,w.province.builds)
-  if(hull==='twodeck'){world.active.set(1,{id:1,travel:bridgePoint(b,0)});w.fleet.enemies.push(s)}
+  if(h.enemy){world.active.set(1,{id:1,travel:bridgePoint(b,0)});w.fleet.enemies.push(s)}
   assert.equal(touching(near(),s,h)>0,opens)
   for(let i=0;i<=225;i++){
    const d=(18-i/10)*h.speed
@@ -363,37 +385,78 @@ test('two captains, one turning away and one stopped beneath the deck',()=>{
  assert.ok(!opening(w,lift).blocked)
 })
 
-test('an idle walker and horse ride the lift and the hinged bridge waits for an exit',()=>{
- for(const b of [lift,crossings.find(b=>b.kind==='bascule')]){
-  const {w,tick,p}=keeper(reach(b,110))
-  const q=p.travel=bridgePoint(b,b.mid)
-  const v=w.province.vehicles[1]={...q,kind:'horse'}
-  tick(0);tick(.9);tick(5)
-  if(!b.travel){
-   assert.equal(opening(w,b).lift,0)
-   p.travel=null
-   delete w.province.vehicles[1]
-   tick(6);tick(20)
-   assert.equal(roadFloor(q.x,q.z,9,.62,w),-Infinity)
-   continue
+test('the bell rings and both peers ease an idle walker and horse clear before either leaf rises',()=>{
+ for(const b of crossings){
+  const {w,tick,p,world}=keeper(reach(b,174,'frigate',11))
+  const q=p.travel=bridgePoint(b,b.mid-.25),v=w.province.vehicles[1]={...bridgePoint(b,b.mid+.25),kind:'horse'}
+  const other={...q},horse={...v}
+  let lifted=false
+  for(let i=0;i<165;i++){
+   const x=q.x,z=q.z
+   Object.assign(p.ship,reach(b,174-1.1*i,'frigate',11))
+   tick(i/10)
+   const copy={time:w.time,lifts:structuredClone(bridgeStates(w))}
+   rideBridge(other,copy);rideBridge(horse,copy)
+   assert.ok(Math.hypot(q.x-other.x,q.z-other.z,v.x-horse.x,v.z-horse.z)<.01,b.id)
+   assert.ok(Math.hypot(q.x-x,q.z-z)<.72,b.id)
+   const state=opening(w,b)
+   if(i===0)assert.equal(world.bells,1)
+   if(state.lift){
+    lifted=true
+    assert.equal(state.exit,1)
+    assert.equal(state.gate,1)
+    assert.ok(roadAt(q.x,q.z).at<b.at+b.left-.6,b.id)
+    assert.ok(roadAt(v.x,v.z).at>b.at+b.right+1,b.id)
+    assert.equal(roadFloor(b.channel.x,b.channel.z,9,.62,w),-Infinity)
+   }
+   for(const at of [q,v])assert.ok(Math.abs(at.y-roadFloor(at.x,at.z,9,.62,w))<.05,b.id)
   }
-  assert.ok(v.y>b.channel.y)
-  assert.equal(v.y,q.y)
-  const copy={time:w.time,lifts:structuredClone(bridgeStates(w))},other={...q,y:b.channel.y}
-  assert.ok(rideBridge(other,copy))
-  assert.equal(other.y,q.y)
-  tick(13)
-  assert.equal(q.y,roadFloor(q.x,q.z,Infinity,.62,w))
-  assert.ok(crossesGate(q,bridgePoint(b,b.right+1,0,b.travel),w))
-  p.ship.speed=-8
-  tick(18);tick(26);tick(31)
-  assert.equal(q.y,b.channel.y)
-  assert.equal(v.y,q.y)
+  assert.ok(lifted&&opening(w,b).green,b.id)
+ }
+})
+
+test('the keeper clears the full horse team and its rider even at a bend',()=>{
+ for(const b of crossings)if(byRoad.has(b.road))for(const dir of [1,-1]){
+  const j={...byRoad.get(b.road)[0],period:0,kind:'carriage'}
+  const along=b.at+b.mid-dir*2-21,phase=dir>0?along:2*j.length-along
+  const a={j,phase,delay:0,lane:1,v:{...onRoad(j,phase),kind:j.kind,v:5}}
+  const {w,tick,p,world}=keeper(reach(b,212,'frigate',11))
+  world.traffic=new Map([[j.id,a]])
+  const horse=w.province.vehicles[1]=vehicle(1,'horse',p.id,{...bridgePoint(b,b.mid+dir*3,1),yaw:0})
+  p.travel=travelSeat(horse)
+  for(let i=0;i<190;i++){
+   Object.assign(p.ship,reach(b,212-1.1*i,'frigate',11))
+   tick(i/10)
+   assert.deepEqual(p.travel,travelSeat(horse))
+   if(!opening(w,b).lift)continue
+   assert.ok((b.at+b.mid-a.v.at)*dir>b.radius+4.55,b.id)
+   assert.ok((roadAt(horse.x,horse.z).at-b.at-b.mid)*dir>b.radius+1,b.id)
+   assert.equal(onRoad(j,a.phase).x,a.v.x)
+   advance(a,[],[],w,.1)
+  }
+  assert.ok(opening(w,b).green,b.id)
+ }
+})
+
+test('a house on rollers, the racing mule and the moose all wait clear of a raised leaf',()=>{
+ for(const [id,number,time] of [['house','63.451'],['race','52.48',4520],['race','45.290',18913],['moose','64.679',24287]]){
+  const b=crossings.find(o=>o.id==='bridge'+number)
+  const {w,tick}=keeper(reach(b,95))
+  const start=time??(b.at+b.mid-21-2170)/.089
+  for(let i=0;i<=180;i++){
+   tick(start+i/10)
+   if(!opening(w,b).lift)continue
+   const q=companyAt(id,w)
+   for(const at of [q,q.mule,q.part?.(20.55)].filter(Boolean)){
+    assert.ok(Math.abs(roadAt(at.x,at.z).at-b.at-b.mid)>b.radius+1,number+' '+id)
+   }
+  }
+  assert.ok(opening(w,b).green,b.id)
  }
 })
 
 test('wagons wait on either bank until the lane opens again',()=>{
- for(const b of [lift,crossings.find(b=>b.kind==='bascule')])for(const dir of [1,-1]){
+ for(const b of crossings)if(byRoad.has(b.road))for(const dir of [1,-1]){
   const {w,tick,p}=keeper(reach(b,110))
   tick(0);tick(14)
   const d=b.mid-dir*(b.radius+5),q=bridgePoint(b,d)
@@ -413,6 +476,18 @@ test('wagons wait on either bank until the lane opens again',()=>{
  }
 })
 
+
+test('a delayed walking report cannot put somebody beyond the gate',async()=>{
+ const {walkTo}=await import('../server/footsteps.js')
+ const events=[],world=new World(null,e=>events.push(e)),p=world.add('foot','Walker')
+ Object.assign(p.ship,reach(lift,99),{active:true,anchor:false})
+ p.travel=bridgePoint(lift,lift.left-6)
+ tickBridges(world)
+ const here={...p.travel}
+ walkTo(world,p,{...bridgePoint(lift,lift.left-4),yaw:0,pitch:0})
+ assert.deepEqual(p.travel,here)
+ assert.equal(events.at(-1).correction,'bridge')
+})
 
 test('the keeper sends the same command to new arrivals and leaves it out of the save',()=>{
  const world=new World(),p=world.add('pilot','Pilot')
