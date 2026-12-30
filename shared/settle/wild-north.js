@@ -6,30 +6,30 @@ export default [
   id:'grand-nipissing',size:'cluster',kind:'Unfinished hotel',on:'shore',
   name:'The Grand Nipissing',x:31460,z:-9350,yaw:-1.57,r:34,
   text:'Five floors of carpeted staircase stand above the bluff, with a desk at the foot and no walls yet. The clerk is taking bookings.',
-  sight:[[0,-24,10],[0,26,12]],
+  sight:[[-18,-62,18],[0,-62,18],[0,32,16]],
   buildings:[
-   {id:'lobby',type:'bandstand',x:0,z:-8,a:0,name:'The Grand Nipissing',paint:0x7c342e,seed:42,open:true}
+   {id:'lobby',type:'bandstand',x:9.5,z:-6.5,a:-.35,name:'The Grand Nipissing',paint:0x7c342e,seed:42,open:true}
   ],
   props:[
    {id:'stair',type:'sign',custom:'grand-stair',x:0,z:3.5,a:0},
-   {id:'desk',type:'table',x:5.2,z:-6.2,a:-.35},
+   {id:'desk',type:'table',x:6.2,z:-3.5,a:-.35},
    {id:'bench-w',type:'bench',x:-6.5,z:9.5,a:0},
    {id:'bench-e',type:'bench',x:6.5,z:9.5,a:0},
-   {id:'sign',type:'sign',x:5.2,z:-13.5,a:3.14,text:'THE GRAND NIPISSING'},
-   {id:'lantern1',type:'lantern',x:-4.2,z:-11.5,a:0},
+   {id:'sign',type:'sign',x:-8.5,z:-13.5,a:2.8,text:'THE GRAND NIPISSING'},
+   {id:'lantern1',type:'lantern',x:-4.8,z:-9.5,a:0},
    {id:'lantern2',type:'lantern',x:-4.5,z:7.2,a:0},
-   {id:'flag',type:'flag',x:-7,z:3.5,a:0,colour:0x7c2529},
-   {type:'crates',x:7.2,z:-1.5,a:.3}
+   {id:'flag',type:'flag',x:-7.5,z:3.5,a:0,colour:0x7c2529},
+   {type:'crates',x:9.2,z:-1.2,a:.3}
   ],
   paths:[
-   [0,-24,0,-8,1.8],
-   [0,-8,-5.2,-3,1.5],
-   [-5.2,-3,-5.2,7.5,1.5],
-   [-5.2,7.5,-1.5,7.5,1.5],
+   [-12,-24,-6.5,-10,1.8],
+   [-6.5,-10,-3.5,-1.5,1.6],
+   [-3.5,-1.5,-1.5,7.5,1.5],
+   [-3.5,-1.5,6.2,-3.5,1.4],
    [-6.5,9.5,6.5,9.5,1.3]
   ],
   doings:[
-   {id:'book',do:'sign-on',x:4.8,z:-6.2,y:.85,label:'Sign the hotel register',
+   {id:'book',do:'sign-on',x:5.8,z:-3.5,y:.85,label:'Sign the hotel register',
     lines:[
      'Sixteen entries since 1894. Bramble writes you down for Room 40{n}, fourth landing, lake side.',
      'Bramble blots the page with care. "Room 40{n}. The towels are on the third post."',
@@ -39,7 +39,7 @@ export default [
     rain:'Bramble hands you a dry receipt and nods toward the shelter beneath the third landing.',
     winter:'Bramble blows on his fingers before dipping the nib. "Fourth floor is swept."',
     flag:'grand-guest'},
-   {id:'bell',do:'ring',x:5.6,z:-5.2,y:.85,label:'Ring the desk bell',
+   {id:'bell',do:'ring',x:6.6,z:-2.6,y:.85,label:'Ring the desk bell',
     lines:[
      'A clear brass note carries out over the bay. Nobody comes down the stairs.',
      'Bramble straightens his collar and adjusts the inkwell.',
@@ -55,7 +55,7 @@ export default [
     night:'Every lantern on the south shore shows like a pinhead from this height.'}
   ],
   finds:[
-   {id:'tag',x:7.2,z:-1.5,y:.85,label:'Examine the brass baggage tag',
+   {id:'tag',x:9.2,z:-1.2,y:.85,label:'Examine the brass baggage tag',
     text:'Stamped GRAND NIPISSING, ROOM 402, with a pencil note tied to the loop: "Scale looks right from up here. Going north of Trout Lake to begin." Two crowns sit folded inside the leather sleeve.',
     give:{gold:2}}
   ],
@@ -162,7 +162,7 @@ export default [
   id:'full-size-map',size:'camp',kind:'Survey camp',on:'bush',
   name:'The Full-Size Map',x:33600,z:-14440,yaw:1.59,r:42,
   text:'White and red cord runs in neat four-metre squares across forty metres of flat grass, pegged round a shoreline of lake pebbles and painted corner poles. Mind where you put your boot. That is Corvenne.',
-  sight:[[0,28,16]],
+  sight:[[0,68,18],[0,-28,14]],
   buildings:[
    {id:'tent',type:'tent',x:-14,z:-14,a:.25,name:'Survey Tent',seed:61,open:true}
   ],
@@ -368,7 +368,7 @@ export default [
   id:'windmill-carousel',size:'cluster',kind:'Wind carousel',on:'bush',wild:true,
   name:'The Windmill Carousel',x:42880,z:-15280,yaw:0,r:32,
   text:'A wooden carousel turns slowly among the highland pines, twelve painted mounts rising and dipping beneath faded bunting, with one striped zebra facing south.',
-  sight:[[0,22,12],[-10,18,10]],
+  sight:[[0,22,12],[-27,61,7]],
   buildings:[],
   props:[
    {id:'merry',type:'sign',custom:'carousel',x:0,z:0,a:0},
@@ -624,8 +624,7 @@ export default [
    {
     id:'ida',name:'Ida Kinsella',sex:'f',age:49,craft:'stage manager',
     looks:'rolled prompt book in her apron, wool scarf, bright watchful eyes',temper:'inquisitive',
-    day:[[6,'props-tbl','mends curtains'],[11,'stage','checks boards'],[16,'row1','reads script'],[19,'fire','brews tea'],[22,'home']],
-    home:'stage',
+    day:[[6,'props-tbl','mends curtains'],[11,'row1','checks cue sheet'],[16,'props-tbl','sorts playbills'],[19,'fire','brews tea']],
     lines:{
      hello:[
       'Are you here to read for Horatio, or did you just follow the lanterns through the trees?',
@@ -650,9 +649,9 @@ export default [
  },
  {
   id:'fireweed-burn',size:'stop',kind:'Highland shore',on:'shore',wild:true,
-  name:'Fireweed Ridge',x:28720,z:-14640,yaw:3.93,r:24,
+  name:'Fireweed Ridge',x:28765,z:-15515,yaw:3.93,r:24,
   text:'High granite drops cleanly to a bright highland lake. One cedar bench sits in the wildflowers, facing southwest over the water.',
-  sight:[[0,24,14]],
+  sight:[[0,24,14],[0,-66,16]],
   buildings:[],
   props:[
    {id:'bench',type:'bench',x:0,z:5.5,a:0}
@@ -665,6 +664,7 @@ export default [
  },
  {
   id:'beaver-pond',size:'stop',kind:'Woodland pond',on:'shore',wild:true,
+  wildlife:{kind:'beaver',x:0,z:20,lodge:[4,21],reach:15},
   name:'Beaver Pond',x:1500,z:-15980,yaw:3.14,r:22,
   text:'A quiet woodland pond lies tucked beneath tall spruce and birch, with a low bench set on the grassy bank.',
   sight:[[0,24,14]],
@@ -682,13 +682,13 @@ export default [
   id:'noon-ghost',size:'stop',kind:'Roadside haunting',on:'road',wild:true,
   name:'The Noon Ghost',x:9131,z:-14310,yaw:2.83,r:28,
   text:'A pale linen banner hangs above a whitewashed stone on the north road verge, with a brass lantern kept lit at noon and a whitewashed cottage tucked behind the washing line.',
-  sight:[[0,20,12],[-10,16,10]],
+  sight:[[-36,56,18],[0,48,16],[-14,22,16]],
   buildings:[
    {id:'shelter',type:'hut',x:8.5,z:-5.2,a:-.45,name:'Linen Cottage',paint:0xdcd5c7,seed:121,open:true}
   ],
   props:[
-   {id:'cairn',type:'stones',x:-1.5,z:2.0,a:0},
-   {id:'banner',type:'flag',x:-4.2,z:2.8,a:0,colour:0xeee8da},
+   {id:'cairn',type:'stones',x:-1.2,z:2.4,a:0},
+   {id:'banner',type:'flag',x:-2.8,z:4.2,a:0,colour:0xeee8da},
    {id:'sign',type:'sign',x:-5.2,z:5.8,a:.35,text:'HAUNTING HOURS · NOON TO TWO'},
    {id:'lamp',type:'lantern',x:-2.2,z:5.2,a:0},
    {id:'bench',type:'bench',x:3.8,z:3.2,a:-.55},
@@ -701,7 +701,7 @@ export default [
    [0,2.2,6.5,-2.8,1.2]
   ],
   doings:[
-   {id:'noon-meet',do:'listen',x:-1.5,z:2.0,hours:[11,14],label:'Wait beside the white stone at noon',
+   {id:'noon-meet',do:'listen',x:-1.2,z:2.4,hours:[11,14],label:'Wait beside the white stone at noon',
     flag:'met-noon-ghost',
     lines:[
      'A crisp starch rustle crosses the grass in broad daylight. Eulalie adjusts her bonnet in the sun and asks if you brought pins.',
@@ -716,7 +716,7 @@ export default [
      'You trim the wick high. Eulalie watches from the porch and murmurs about wasted paraffin.'
     ],
     night:'She blows it straight back out from the doorway. "We do not carry on after dark here."'},
-   {id:'hem-ribbon',do:'donate',x:-4.2,z:2.8,y:1.1,label:'Pin fresh linen to the white banner',
+   {id:'hem-ribbon',do:'donate',x:-2.8,z:4.2,y:1.1,label:'Pin fresh linen to the white banner',
     needs:'lit-noon-lamp',cost:{cloth:1},
     shut:'Light the noon lamp first so Eulalie knows you take daylight hours seriously.',
     short:'Bring a length of cloth if you mean to mend a proper hem.',
@@ -763,16 +763,17 @@ export default [
   id:'listening-poles',size:'camp',kind:'Wire ridge',on:'bush',wild:true,
   name:'The Listening Poles',x:22640,z:-12080,yaw:0,r:34,
   text:'Across a narrow plank over the rocks, five tall cedar poles stand along the wild ridge strung with taut copper wire that hums in a west wind like a distant cello.',
-  sight:[[-14,16,12],[0,18,12]],
+  sight:[[-42,42,18],[0,48,16],[-14,18,14]],
   buildings:[],
   props:[
    {id:'plank',type:'footbridge',x:-11,z:12,to:[-5,8]},
    {id:'rocks-n',type:'stones',x:-9.2,z:8.2,a:.3},
    {id:'rocks-s',type:'stones',x:-6.8,z:12.4,a:-.4},
-   {id:'line-w',type:'fence',x:-6.5,z:2.5,to:[0,2.5]},
-   {id:'line-e',type:'fence',x:0,z:2.5,to:[6.5,2.5]},
-   {id:'flag-w',type:'flag',x:-6.5,z:2.5,a:0,colour:0x36647a},
-   {id:'flag-e',type:'flag',x:6.5,z:2.5,a:0,colour:0xb56a32},
+   {id:'flag-w',type:'flag',x:-7.5,z:2.5,a:0,colour:0x36647a},
+   {id:'line-w',type:'lantern',x:-3.75,z:2.5,a:1.57},
+   {id:'flag-c',type:'flag',x:0,z:2.5,a:0,colour:0x7a6a4e},
+   {id:'line-e',type:'lantern',x:3.75,z:2.5,a:-1.57},
+   {id:'flag-e',type:'flag',x:7.5,z:2.5,a:0,colour:0xb56a32},
    {id:'fire',type:'fire',x:6.8,z:-3.8,a:0},
    {id:'bench',type:'bench',x:2.2,z:-3.5,a:0},
    {id:'crates',type:'crates',x:8.8,z:-5.2,a:.1}
@@ -780,12 +781,12 @@ export default [
   paths:[
    [-17,16,-11,12,1.2],
    [-5,8,0,4.2,1.3],
-   [0,4.2,-6.5,2.8,1.2],
-   [0,4.2,6.5,2.8,1.2],
+   [0,4.2,-7.5,2.8,1.2],
+   [0,4.2,7.5,2.8,1.2],
    [0,4.2,2.2,-3.5,1.2]
   ],
   doings:[
-   {id:'pole-west',do:'listen',x:-6.5,z:2.5,y:1.2,label:'Press your ear to the west pole',
+   {id:'pole-west',do:'listen',x:-7.5,z:2.5,y:1.2,label:'Press your ear to the west pole',
     shared:true,flag:'heard-wire',
     lines:[
      'The cedar vibrates warm against your cheekbone. Far down the wire comes the clink of oarlocks and somebody arguing about pickerel.',
@@ -794,7 +795,7 @@ export default [
     ],
     rain:'Raindrops tick along the copper like tiny telegraph keys.',
     winter:'Frost pulls the wire tight and raises the whole ridge by a full musical tone.'},
-   {id:'pole-east',do:'listen',x:6.5,z:2.5,y:1.2,label:'Press your ear to the east pole',
+   {id:'pole-east',do:'listen',x:7.5,z:2.5,y:1.2,label:'Press your ear to the east pole',
     lines:[
      'Down the east span comes a clear brass hotel bell and the rattle of a tea kettle.',
      'The wire hums softly with a brisk north breeze and a distant goose honking on the highway.'
@@ -844,19 +845,21 @@ export default [
   id:'standing-argument',size:'cluster',kind:'Split homestead',on:'bush',
   name:'The Standing Argument',x:42520,z:14480,yaw:0,r:34,
   text:'Two identical clapboard cabins face each other across a chalked cedar stump and a neat stone boundary line, one painted slate blue and the other ochre.',
-  sight:[[0,24,14]],
+  sight:[[-20,66,18],[0,66,16],[-10,28,16]],
   buildings:[
    {id:'west-cabin',type:'cabin',x:-10,z:-2,a:1.57,name:'Phineas’s Side',paint:0x3c5c75,seed:141,open:true},
    {id:'east-cabin',type:'cabin',x:10,z:-2,a:-1.57,name:'Ambrose’s Side',paint:0x9c6b2d,seed:142,open:true}
   ],
   props:[
    {id:'stump',type:'stump',x:0,z:0,a:0},
+   {id:'jar-w',type:'table',x:-3.4,z:2.2,a:1.57},
+   {id:'jar-e',type:'table',x:3.4,z:2.2,a:-1.57},
    {id:'line-n',type:'fence',x:0,z:-8,to:[0,-1.8]},
    {id:'line-s',type:'fence',x:0,z:1.8,to:[0,8]},
    {id:'flag-w',type:'flag',x:-5.5,z:6.5,a:0,colour:0x3c5c75},
    {id:'flag-e',type:'flag',x:5.5,z:6.5,a:0,colour:0x9c6b2d},
-   {id:'lantern-w',type:'lantern',x:-4.8,z:2.5,a:0},
-   {id:'lantern-e',type:'lantern',x:4.8,z:2.5,a:0},
+   {id:'lantern-w',type:'lantern',x:-5.6,z:-0.5,a:0},
+   {id:'lantern-e',type:'lantern',x:5.6,z:-0.5,a:0},
    {id:'bench-w',type:'bench',x:-5.2,z:-6.5,a:1.57},
    {id:'bench-e',type:'bench',x:5.2,z:-6.5,a:-1.57},
    {id:'fire',type:'fire',x:0,z:10.5,a:0},
@@ -951,11 +954,11 @@ export default [
   id:'lost-milestone',size:'stop',kind:'Wayward stone',on:'road',wild:true,
   name:'The Lost Milestone',x:38175,z:5796,yaw:.28,r:28,
   text:'A crisp granite milestone stands at the mossy edge of the east road pointing straight into a spruce swamp: NORTH BAY 12 MILES.',
-  sight:[[6,18,12],[0,18,10]],
+  sight:[[24,62,18],[0,62,18],[10,24,16]],
   buildings:[],
   props:[
    {id:'stone',type:'stones',x:0,z:2.5,a:0},
-   {id:'sign',type:'sign',x:0,z:4.8,a:2.4,text:'NORTH BAY · 12 MILES'},
+   {id:'sign',type:'sign',x:0.6,z:4.6,a:0.35,text:'NORTH BAY · 12 MILES ->'},
    {id:'wheel',type:'grindstone',x:-5.2,z:1.2,a:.3},
    {id:'lantern',type:'lantern',x:2.8,z:4.5,a:0},
    {id:'fire',type:'fire',x:-6.8,z:-2.2,a:0},
@@ -974,7 +977,7 @@ export default [
      'The carved arrow points dead southeast into three hundred acres of wet cedar. North Bay lies twelve miles the other way.',
      'The chiselled letters are deep and spotless. Not a flake of lichen sits on the twelve.'
     ]},
-   {id:'nudge-stone',do:'turn',x:0,z:4.8,y:.8,label:'Try to turn the milestone toward the road',
+   {id:'nudge-stone',do:'turn',x:0.6,z:4.6,y:.8,label:'Try to turn the milestone toward the road',
     needs:'checked-milestone',shut:'Check your compass first before you accuse dressed granite.',
     lines:[
      'You put your shoulder against the post. It does not budge a hair; Verrall set the footing four feet deep in river gravel.',
@@ -1122,7 +1125,7 @@ export default [
   id:'lone-apple-tree',size:'stop',kind:'Shore point',on:'shore',wild:true,
   name:'Fern Point',x:26980,z:11320,yaw:.79,r:24,
   text:'A mossy fern headland rises above the eastern bay, with one bench turned southeast toward the morning mist.',
-  sight:[[0,26,16]],
+  sight:[[0,26,16],[0,-66,16]],
   buildings:[],
   props:[
    {id:'bench',type:'bench',x:0,z:5.5,a:0}

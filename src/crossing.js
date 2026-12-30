@@ -68,12 +68,14 @@ import {makeCrowd} from './crowd.js'
 import {makeHulls} from './hulls.js'
 const floating=new Vector3()
 const minutes=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0')
+export function survey(p){
+ const port=p?.ship?.port&&knownPorts.find(o=>o.id===p.ship.port)
+ return loadAtlas(p?.travel?.x??port?.landX,p?.travel?.z??port?.landZ)
+}
 export async function crossing(g,view,api){
  const {mode,send,note,resume,dialog,write,stock}=api
  const targetPoint=new Vector3()
- const port0=g.p?.ship?.port&&knownPorts.find(p=>p.id===g.p.ship.port)
- const startX=g.p?.travel?.x??port0?.landX??-22152,startZ=g.p?.travel?.z??port0?.landZ??-445
- const start=performance.now(),atlasP=loadAtlas(startX,startZ)
+ const start=performance.now(),atlasP=survey(g.p)
  dressFigures(view.renderer);loadProps(view.renderer);loadSurfaces(view.renderer);loadPlants(view.renderer)
  const chart=realmLand(await atlasP,g.earth)
  performance.measure('ship.atlas',{start})
@@ -823,8 +825,6 @@ export async function crossing(g,view,api){
   if(preloadedIdle)return;preloadedIdle=true
   if(g.p?.ship&&!g.p.ship.active&&g.walker)prepareNavy().then(n=>n.preload(view.renderer,env.camera),()=>{})
  }
- return {chart,render,prepare:()=>{
-  view.renderer.late.prepare(env.scene,env.camera)
- },preloadIdle,open,haul,battle:env.battle,walk,pose,interact,hud,position,realm,move,
+ return {chart,render,preloadIdle,open,haul,battle:env.battle,walk,pose,interact,hud,position,realm,move,
   unpause:guide=>navy?.unpause(guide),disconnect:()=>{openSeq++;realmReq++;g.tender.cancel();navy?.close()},state:()=>navy?.state(),refresh:()=>book?.refreshRealm(g)}
 }

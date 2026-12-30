@@ -2,8 +2,8 @@ import {DataTexture,RedFormat,LinearFilter,Vector3} from 'three/webgpu'
 import {If,float,uniform,texture,smoothstep} from 'three/tsl'
 
 // Keep the winter's trail in sparse three-metre squares. Only the window
-// underfoot is a texture. Its 4 cm pixels resolve the gap under a heel.
-const side=72,tiles=10,size=side*tiles,scale=24,span=side/scale
+// underfoot is a texture. Its 2.5 cm pixels resolve the gap under a heel.
+const side=120,tiles=10,size=side*tiles,scale=40,span=side/scale
 const bytes=new Uint8Array(size*size)
 const map=new DataTexture(bytes,size,size,RedFormat)
 map.name='Packed snow'
@@ -11,12 +11,46 @@ map.magFilter=map.minFilter=LinearFilter
 map.needsUpdate=true
 const centre=uniform(new Vector3())
 
+// The bank vertices are half a metre apart. A coarser field than the
+// boot prints holds hollows by trunks and a mound in the lee of each rock.
+const n=128,metres=32,bank=new Uint8Array(n*n)
+const banks=new DataTexture(bank,n,n,RedFormat)
+banks.name='Wind drift'
+banks.magFilter=banks.minFilter=LinearFilter
+banks.needsUpdate=true
+export function windDrift(local,base){
+ const p=local.sub(centre.xy.sub(base)),range=p.x.abs().max(p.y.abs())
+ const h=texture(banks,p.div(metres).add(.5)).level(0).r.sub(80/255)
+ return h.mul(.26,smoothstep(11,16,range).oneMinus())
+}
+
+function deposit(node){
+ const tree=node.type==='tree',r=Math.max(.24,Math.min(2,node.radius))
+ const dx=node.x-centre.value.x,dz=node.z-centre.value.y
+ if(Math.abs(dx)>17||Math.abs(dz)>17)return
+ const step=metres/n,R=tree?1.65:1.2+1.9*r
+ for(let i=Math.max(0,Math.floor((dz-R)/step+n/2));i<n&&i<(dz+R)/step+n/2;i++){
+  for(let j=Math.max(0,Math.floor((dx-R)/step+n/2));j<n&&j<(dx+R)/step+n/2;j++){
+   const x=(j+.5-n/2)*step-dx,z=(i+.5-n/2)*step-dz
+   const down=.84*x+.543*z,across=.84*z-.543*x
+   const lee=(down-r*.85)/(r+.76),side=across/(r+.43)
+   const pile=Math.max(0,1-lee*lee-side*side)
+   const well=tree?Math.max(0,1-(x*x+z*z)/(r+.52)**2):0
+   const h=(tree?49:118)*pile*pile-80*well
+   bank[i*n+j]=Math.min(255,Math.max(0,Math.round(bank[i*n+j]+h)))
+  }
+ }
+}
+
 // Coordinates have already been interpolated relative to a nearby origin.
 export function packedSnow(local,base){
  const p=local.sub(centre.xy.sub(base)),amount=float(0).toVar()
  If(centre.z.greaterThan(0),()=>{
   const weight=smoothstep(10,14,p.x.abs().max(p.y.abs())).oneMinus()
-  amount.assign(texture(map,p.div(tiles*span).add(.5)).level(0).r.mul(weight))
+  const heel=texture(map,p.div(tiles*span).add(.5)).level(0).r
+  // A narrow, pale ridge of displaced powder outside the compressed sole.
+  const ridge=smoothstep(0,.19,heel).mul(smoothstep(.19,.44,heel).oneMinus())
+  amount.assign(smoothstep(.26,.94,heel).sub(ridge.mul(.21)).mul(weight))
  })
  return amount
 }
@@ -24,13 +58,18 @@ export function packedSnow(local,base){
 // Wind piles the most snow on the flat and leaves the waterline bare.
 // The packed and excavated banks have to agree on their common edge.
 export function depth(at,up,snow){
- const drift=at.x.mul(.46).add(at.z.mul(.31)).sin().mul(.023).add(.085)
+ const p=at.xz.sub(centre.xy)
+ const drift=at.x.mul(.46).add(at.z.mul(.31)).sin().mul(.023).add(.085).toVar()
+ const range=p.abs().x.max(p.abs().y)
+ If(snow.greaterThan(.05).and(range.lessThan(16)),()=>{
+  drift.addAssign(windDrift(at.xz,0))
+ })
  return smoothstep(.04,.93,snow).mul(smoothstep(.01,.54,at.y),smoothstep(.53,.91,up),drift)
 }
 
 export function trail(){
  const archive=new Map(),feet=new Map()
- let left,top,dirty=false,falling=false
+ let left,top,dirty=false,falling=false,stamp
  const key=(i,j)=>i+65536*j
  function clear(){
   centre.value.z=0
@@ -41,7 +80,7 @@ export function trail(){
  function windowAt(x,z){
   const i=Math.floor(x/span)-tiles/2,j=Math.floor(z/span)-tiles/2
   if(i===left&&j===top)return
-  left=i;top=j
+  left=i;top=j;stamp=undefined
   centre.value.set((i+tiles/2)*span,(j+tiles/2)*span,0)
   bytes.fill(0)
   for(let y=0;y<tiles;y++)for(let x=0;x<tiles;x++){
@@ -71,6 +110,21 @@ export function trail(){
   if(u<0||v<0||u>=size||v>=size)return
   bytes[u+v*size]=value*17
   centre.value.z=1;dirty=true
+ }
+ function boot(x,z,s,c,side){
+  // Separate the heel, narrow instep and the broader, round toe.
+  x*=scale;z*=scale
+  for(let j=Math.floor(z)-9;j<=z+9;j++)for(let i=Math.floor(x)-9;i<=x+9;i++){
+   const a=(i+.5-x)/scale,b=(j+.5-z)/scale
+   const u=(a*c+b*s)*side,v=a*s-b*c
+   const toe=Math.hypot(u+.006,Math.max(0,Math.abs(v-.063)-.035))-.073
+   const heel=Math.hypot(Math.max(0,Math.abs(u)-.032),Math.max(0,Math.abs(v+.113)-.018))-.029
+   const arch=Math.hypot(u-.016,Math.max(0,Math.abs(v+.054)-.027))-.031
+   const d=Math.min(toe,arch,heel)
+   if(d>.03)continue
+   const tread=Math.abs(v-.052)<.011?10:15
+   ink(i,j,Math.round(Math.min(tread,Math.max(3,7-330*d))))
+  }
  }
  function press(x,z,s,c,width,length,tire){
   x*=scale;z*=scale
@@ -113,15 +167,13 @@ export function trail(){
     const side=(prev.step++%2?1:-1)*(walk?.104:.16)
     const s=dx/d,c=-dz/d,lead=(kind==='buggy'?2.3:kind==='carriage'?3.2:0)-prev.pace
     const a=x+c*side+s*lead,b=z+s*side-c*lead
-    if(walk){
-     press(a+s*.055,b-c*.055,s,c,.073,.102,false)
-     press(a-s*.095,b+c*.095,s,c,.062,.06,false)
-    }else press(a,b,s,c,.088,.112,false)
+    if(walk)boot(a,b,s,c,Math.sign(side))
+    else press(a,b,s,c,.088,.112,false)
    }
   }
   prev.x=x;prev.z=z;prev.yaw=yaw
  }
- function update(g,x,z,snow){
+ function update(g,x,z,snow,stands,excluded,revision){
   if(snow<.05){if(left!==undefined)clear();return}
   // The sky uses rain for all precipitation. Erase on the leading
   // edge of a fall, leaving new marks behind even while it snows.
@@ -129,6 +181,19 @@ export function trail(){
   if(!falling&&rain>.16)clear()
   falling=rain>(falling?.04:.16)
   windowAt(x,z)
+  const key=stands.revision+revision
+  if(stamp!==key){
+   stamp=key
+   bank.fill(80)
+   for(const t of stands.cache.values()){
+    if(!t.nodes||Math.abs(x-t.x)>t.span*.5+21||Math.abs(z-t.z)>t.span*.5+21)continue
+    for(const node of t.nodes){
+     if(node.buried||Math.abs(node.x-x)>21||Math.abs(node.z-z)>21)continue
+     if(!g.w.province?.felled?.[node.id]&&!excluded(node))deposit(node)
+    }
+   }
+   banks.needsUpdate=true
+  }
   follow(g.p.id,g.soar?.on||g.balloons?.riding?null:g.walker,'walk')
   for(const p of g.players||[])if(p.id!==g.p.id)follow(p.id,p.flight?null:p.travel,'walk')
   const fleet=g.w.province?.vehicles

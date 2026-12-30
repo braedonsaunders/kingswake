@@ -44,7 +44,7 @@ function lanterns(u){
 // Laid up for the winter: nobody aboard, no lamp, and the ice holds her still.
 const frozen=s=>s.laid&&!s.speed
 export function makeTraffic(scene,chart,g,throng,quality,u){
- const low=quality==='low',high=quality==='high',reach=low?1500:high?3000:2300,fine=low?90:high?190:140,folk=low?12:high?46:30,close=low?3:high?9:6
+ const low=quality==='low',high=quality==='high',reach=low?1500:high?3000:2300,fine=low?48:high?190:140,folk=low?12:high?46:30,close=low?2:high?9:6
  const root=new T.Group();root.name='Traffic';scene.add(root)
  const cloths=new Map(),far=new Map(),stuff=farMaterial(),lamps=lanterns(u),live=new Map();root.add(lamps.mesh)
  const tinted=i=>{let m=cloths.get(i);if(!m){const c=model('yawl',0).root.children.find(o=>o.userData.canvas).material;m=c.clone();m.defines={...c.defines};m.kw=c.kw;m.color.multiply(dyes[i]);cloths.set(i,m)}return m}
@@ -72,6 +72,7 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
   if(at.length){fire=burning(at);r.add(fire)}
   const wick=proto.lamp?burning([['wick',proto.lamp[0],proto.lamp[1],proto.lamp[2],.03,.06],['halo',proto.lamp[0],proto.lamp[1]+.05,proto.lamp[2],1.7]]):null;if(wick)r.add(wick)
   const c=craft[l.o.k],tall=heights[l.o.k];carry(r,max(c.B*.72,tall*.3)+.3,tall,c.L*.62+.4,-.7)
+  if(low)r.cullRadius=max(tall,c.L)*1.5
   root.add(r);l.rig={root:r,goods,fire,wick,proto,square:r.getObjectByName('square'),main:r.getObjectByName('main'),fore:r.getObjectByName('fore'),stowed:r.getObjectByName('stowed')}
  }
  function man(l){

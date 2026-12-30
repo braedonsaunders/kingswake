@@ -28,7 +28,8 @@ import {makeWayMarks} from './wayMarks.js'
 import {makeArchery} from './archery.js'
 import {makeFarms} from './farms.js'
 import {makeWildlife,dressBeasts} from './wildlife.js'
-import {bringRides} from './rides.js'
+import {bringRides,warmHarness} from './rides.js'
+import {warmStandard} from './camps.js'
 import {makeSkiffs} from './skiffs.js'
 import {makeAlongside} from './alongside.js'
 import {pose as piloted,canvasOf,berthed,loose} from '../shared/pilotage.js'
@@ -100,6 +101,7 @@ export async function province(renderer,chart,g,api){
  const sites=g.sites=makeSites(scene,chart,g,quality,renderer),marks=makeWayMarks(scene,chart,sites.palette,sceneStage(scene,renderer))
  const shows=g.shows=processions(g,scene,sites.palette,renderer)
  dressBeasts(renderer);bringRides(renderer)
+ warmHarness(scene);warmStandard(scene)
  const splashes=makeSplashes(scene,sea.wave,quality),flies=makeDragonflies(scene,chart,g,quality)
  g.ripple=(x,z,size,o)=>splashes.at(x,z,size,o)
  const skiffs=g.skiffs=makeSkiffs(scene,chart,g,{wave:sea.wave,send:api.send})
@@ -115,7 +117,7 @@ export async function province(renderer,chart,g,api){
  const thieves=g.thief=makeThieves(scene,chart,g,sites.palette,api)
  const isle=g.isle=makeManitou(scene,chart,g,sites.palette)
  const lamp=new T.PointLight(0xffbb65,0,16);scene.add(lamp);let shade=1
- // Keep Three's light count fixed before late.prepare so lazy workshopArt does not recompile the scene.
+ // Keep Three's light count fixed from the first draw so lazy workshopArt does not recompile the scene.
  const roomLamp=new T.PointLight(0xffd6a2,0,5,2);roomLamp.name='Room lamp';scene.add(roomLamp);scene.userData.roomLamp=roomLamp
  const forests=woodland(scene,chart,quality,renderer,sea.uniforms),towns=makePorts(scene,chart,quality,renderer);g.towns=towns
  const holds=g.holds=makeHolds(scene,chart,g,towns.throng,quality),farms=g.farms=makeFarms(scene,chart,g,sites.palette,quality,towns.throng);g.seaWave=sea.wave;g.shore=chart
@@ -166,6 +168,7 @@ export async function province(renderer,chart,g,api){
     active.add(id)
     if(!models.has(id)){
      const m=model(s,false)
+     if(quality==='low')m.root.cullRadius=56
      scene.add(m.root);models.set(id,m)
     }
     if(!drawn){const q=glide(models.get(id),s,dt);models.get(id).update(q,g.clock,dt,sea.wave,null,false,g.day,g.w.time,shipCompany(g,s));if(helm.ashore&&(Math.abs(q.speed||0)>.3||Math.hypot(q.x-helm.x,q.z-helm.z)<90)){const h=specs(s);sea.trails.pass('s'+s.id,q.x,q.z,q.yaw,q.speed,h.L,h.B)}}
@@ -216,6 +219,10 @@ export async function province(renderer,chart,g,api){
   for(const [key,m] of models)if(!active.has(key)){m.dispose();models.delete(key)}
   for(const [key,m] of crew)if(!visible.has(key)){scene.remove(m.group);crew.delete(key)}
  }
+ // On foot, let the two sets of surrounding scenery take turns on
+ // Low. Keep elapsed time and update both on a turn or a change of place.
+ const lastPlace=new T.Vector3(Infinity,0,0),lastLook=new T.Quaternion()
+ let placeTime=0,wildTime=0,nextPlace=true
  const hearWonders=wonderSounds(g)
  function render(dt,helm){
   seasonView(g.w)
@@ -239,15 +246,29 @@ export async function province(renderer,chart,g,api){
   g.safe('wonder sounds',hearWonders)
   if(!isDeep){
    if(!helm.ashore)g.transport.draw(scene,chart,dt,camera.position)
-   g.safe('outposts',()=>outposts.inspect(g,camera))
-   g.safe('lookouts',()=>beacons(dt,camera))
-   g.safe('battery',()=>batteries(camera))
-   g.safe('outposts',()=>outposts.update(g,camera))
+   const both=quality!=='low'||!helm.ashore||helm.firstLanding||g.fight||renderer.late?.all||
+    lastPlace.distanceToSquared(camera.position)>1||Math.abs(lastLook.dot(camera.quaternion))<.999
+   placeTime+=dt;wildTime+=dt
+   if(both||nextPlace){
+    const elapsed=placeTime;placeTime=0
+    g.safe('outposts',()=>outposts.inspect(g,camera))
+    g.safe('lookouts',()=>beacons(elapsed,camera))
+    g.safe('battery',()=>batteries(camera))
+    g.safe('outposts',()=>outposts.update(g,camera))
+    g.safe('sites',()=>sites.update(elapsed,camera));g.safe('way marks',()=>marks.update(camera.position,g.w));g.safe('farms',()=>farms.update(elapsed,camera));g.safe('drift',()=>drift.update(elapsed,camera));g.safe('islands',()=>isle.update(elapsed,camera));g.safe('quay rooms',()=>rooms.update(elapsed,camera,g.night?.dark||0));g.safe('great halls',()=>civic.update(elapsed,camera,g.night?.dark||0));g.safe('toll bell',()=>bell.update(elapsed,camera,g.night?.dark||0))
+   }
+   if(both||!nextPlace){
+    const elapsed=wildTime;wildTime=0
+    if(!g.stilled)g.safe('wildlife',()=>wildlife.update(elapsed,camera))
+    g.safe('herbs',()=>herbs.update(camera))
+    g.safe('dragonflies',()=>flies.update(elapsed,camera,sea.uniforms.day.value>.55&&sea.uniforms.rain.value<.05&&!sea.uniforms.submerged.value))
+   }
+   g.safe('quest folk',()=>asking.update(dt,camera,g.night?.dark||0));g.safe('job marks',()=>jobMarks.update(dt,camera));g.safe('handiwork',()=>handiwork.update(dt));g.safe('balloons',()=>balloons.update(dt,camera));g.safe('fan',()=>fans.update(dt,camera));g.safe('thieves',()=>thieves.update(dt,camera));g.safe('buoys',()=>buoys.update(dt,camera,sea.wave));g.safe('archery',()=>archery.update(dt,camera));g.safe('steamer',()=>steamer.update(dt,camera,sea.wave))
+   if(quality==='low'){
+    nextPlace=!nextPlace
+    lastPlace.copy(camera.position);lastLook.copy(camera.quaternion)
+   }
    g.safe('travellers',()=>shows.update(dt,camera))
-   g.safe('sites',()=>sites.update(dt,camera));g.safe('way marks',()=>marks.update(camera.position,g.w));g.safe('farms',()=>farms.update(dt,camera));g.safe('drift',()=>drift.update(dt,camera));g.safe('islands',()=>isle.update(dt,camera));g.safe('quay rooms',()=>rooms.update(dt,camera,g.night?.dark||0));g.safe('great halls',()=>civic.update(dt,camera,g.night?.dark||0));g.safe('toll bell',()=>bell.update(dt,camera,g.night?.dark||0));g.safe('quest folk',()=>asking.update(dt,camera,g.night?.dark||0));g.safe('job marks',()=>jobMarks.update(dt,camera));g.safe('handiwork',()=>handiwork.update(dt));g.safe('balloons',()=>balloons.update(dt,camera));g.safe('fan',()=>fans.update(dt,camera));g.safe('thieves',()=>thieves.update(dt,camera));g.safe('buoys',()=>buoys.update(dt,camera,sea.wave));g.safe('archery',()=>archery.update(dt,camera));g.safe('steamer',()=>steamer.update(dt,camera,sea.wave))
-   if(!g.stilled)g.safe('wildlife',()=>wildlife.update(dt,camera))
-   g.safe('herbs',()=>herbs.update(camera))
-   g.safe('dragonflies',()=>flies.update(dt,camera,sea.uniforms.day.value>.55&&sea.uniforms.rain.value<.05&&!sea.uniforms.submerged.value))
   }
   // One lamp for the lantern in the hand, or for the light that got out of the jar.
   const star=g.p?.keeps?.includes('star'),held=helm.ashore&&g.p?.tool==='lantern'&&!g.swim,full=star||g.p.lamp>g.w.time
@@ -266,7 +287,7 @@ export async function province(renderer,chart,g,api){
   g.safe('skiffs',()=>skiffs.update(dt,camera))
   camera.updateMatrixWorld(true)
   g.safe('tags',()=>g.tags?.update(dt,camera));g.safe('company',()=>g.company?.draw(camera));g.soar?.draw(camera)
-  watchFrom(camera)
+  watchFrom(camera,quality)
   g.safe('dives',()=>dives(g,camera))
   g.safe('watch',()=>watch(dt,camera,helm))
   const fog=g.fog=fogAt(g.w?.time||0,camera.position.x,camera.position.z)

@@ -57,14 +57,15 @@ for(const s of sites){
   const a0=L(road.x-tx*30+nx*1.5,road.z-tz*30+nz*1.5),a1=L(road.x+tx*30+nx*1.5,road.z+tz*30+nz*1.5)
   const v0=L(road.x-tx*28+nx*4.5,road.z-tz*28+nz*4.5),v1=L(road.x+tx*28+nx*4.5,road.z+tz*28+nz*4.5)
   const p0=L(px,pz),r0=L(road.x,road.z)
+  const stop=s.settle?.size==='stop',cover=stop?{sight:true}:{lawn:true}
   s.clear.push(
-   {x0:a0.x,z0:a0.z,x1:aim.x,z1:aim.z,r:6.2,lawn:true,path:true},
-   {x0:a1.x,z0:a1.z,x1:aim.x,z1:aim.z,r:6.2,lawn:true,path:true},
-   {x0:v0.x,z0:v0.z,x1:v1.x,z1:v1.z,r:5.6,lawn:true,path:true},
-   {x0:r0.x,z0:r0.z,x1:aim.x,z1:aim.z,r:6.5,lawn:true,path:true},
-   {x:p0.x,z:p0.z,r:4.2,lawn:true}
+   {x0:a0.x,z0:a0.z,x1:aim.x,z1:aim.z,r:stop?3.4:6.2,...cover,path:true},
+   {x0:a1.x,z0:a1.z,x1:aim.x,z1:aim.z,r:stop?3.4:6.2,...cover,path:true},
+   {x0:v0.x,z0:v0.z,x1:v1.x,z1:v1.z,r:stop?3.0:5.6,...cover,path:true},
+   {x0:r0.x,z0:r0.z,x1:aim.x,z1:aim.z,r:stop?3.2:6.5,...cover,path:true},
+   {x:p0.x,z:p0.z,r:stop?2.2:4.2,...cover}
   )
-  if(s.settle&&!(s.dirt&&s.dirt.length))s.dirt=[[aim.x,aim.z,r0.x,r0.z,2.4]]
+  if(s.settle&&!(s.dirt&&s.dirt.length))s.dirt=[[aim.x,aim.z,r0.x,r0.z,stop?.8:2.4]]
  }else if(s.land){
   const a0=L(road.x-tx*16+nx*1.2,road.z-tz*16+nz*1.2),a1=L(road.x+tx*16+nx*1.2,road.z+tz*16+nz*1.2)
   s.clear.push(

@@ -113,7 +113,7 @@ import {inside} from './zoom.js'
 import {watchVersion} from './asset.js'
 import {ensureSiteText,hydratePlayerJobs} from './dialogueStream.js'
 import {sliceUploads} from './surfaces.js'
-import {setCurtain} from './streamQueue.js'
+import {setCurtain,finishStreamFrame} from './streamQueue.js'
 setCurtain(true)
 import {later} from './later.js'
 const meter=frameMeter()
@@ -277,13 +277,15 @@ function warrantArm(k){
  const label=k==='steel'?'Steel blade':title({gear:{}},k)
  return `<span class="row"><img width="52" height="52" alt="" src="/art/gear/${k}.webp"><span>${label}${k==='maul'?' · Step aside, then strike while the head is down.':''}</span></span>`
 }
-function showNotices(name,{trade,steamer,jobs}){
+function showNotices(name,{trade,steamer,jobs,bills=[]}){
  menuPage='letter'
+ const pinned=bills.length?'<div class="shore-town">Pinned by the gate<small>Noted in your Lake Book</small></div>'+bills.map(b=>'<div class="card road-entry"><div class="label">'+escaped(b.kind)+'</div><strong>'+escaped(b.head)+'</strong><span class="desc">'+escaped(b.body)+'</span><span class="hint">'+escaped(b.by)+'</span></div>').join(''):''
  const notices=jobs.map((q,i)=>{
   const km=(distance(g.walker,q)/1000).toFixed(1)
   return '<div class="card road-entry"><div class="label">'+q.kind+' · '+km+' km · '+q.reward+' crowns</div><strong>'+q.name+'</strong><span class="desc">'+q.who+'</span>'+warrantArm(q.weapon)+btn('Mark on chart','notice/'+i,'small')+'</div>'
  }).join('')
- modal(name+' notices','<div class="letter"><p>'+trade+'</p><p>'+steamer+'</p></div><div class="grid">'+notices+'</div>'+btn('Continue','resume','action'),'Bounties and departures',true)
+ const head=pinned&&notices?'<div class="shore-town">Warrants &amp; bounties</div>':''
+ modal(name+' notices','<div class="letter"><p>'+trade+'</p><p>'+steamer+'</p></div><div class="grid">'+pinned+head+notices+'</div>'+btn('Continue','resume','action'),'Notices, bounties and departures',true)
 }
 g.strangers=makeStrangers(g,{send,note});g.audience=makeAudience(g)
 g.seats=makeSeats(g,{send,note})
@@ -349,13 +351,14 @@ function cleanView(enabled){
  document.body.classList.toggle('clean-view',enabled)
 }
 // The loading screen lifts when everything behind it can be drawn.
-let veiled=0,calm=0,asked=false,landed=null,curtain=false
+let veiled=0,calm=0,landed=null,curtain=false
 function unveil(ms){
  const late=view.renderer?.late
  if(late){
-  if(!asked&&ms-veiled>60){asked=true;ocean.prepare()}
+  // The hidden draws use the real scaled target, colour attachments and
+  // shadows. A second scene compile can outlive the frame it sampled.
   calm=late.sweep()||g.opening.warming?0:calm+1
-  if((calm<4||!asked)&&ms-veiled<12000)return
+  if(calm<4&&ms-veiled<12000)return
   window.kwLate=Math.round(ms-veiled);late.all=false
  }
  veiled=0
@@ -383,7 +386,7 @@ function mode(k){
  if(k!=='dialog')g.parley.leave()
  if(g.clean)cleanView(false)
  if(k==='loading'){veiled=0;setCurtain(true)}
- else if(g.mode==='loading'&&view?.renderer){curtain=true;document.body.classList.add('veiled');veiled=performance.now();calm=0;asked=false;view.renderer.late.all=true}
+ else if(g.mode==='loading'&&view?.renderer){curtain=true;document.body.classList.add('veiled');veiled=performance.now();calm=0;view.renderer.late.all=true}
  g.mode=k
  show('hud',k==='play');show('planner',k==='survey');show('dialog',k==='dialog');show('front',!view&&k!=='loading');film.show(!view&&k!=='loading');show('loading',k==='loading'||!!veiled)
  // What could be done where they were standing cannot be done from here.
@@ -601,7 +604,7 @@ function options(){
  menuPage='settings'
  const bar=([k,label,min,max])=>`<label class="bar"><span>${label}</span><output id="val${k}">${settings[k]}</output><input type="range" min="${min}" max="${max}" id="${k}" value="${settings[k]}"></label>`,tick=(k,label)=>`<label class="tick"><span>${label}</span><input type="checkbox" id="${k}" ${settings[k]?'checked':''}></label>`
  modal('Settings',`<div class="two settings-grid"><div><h3>Picture</h3><label class="pick"><span>Graphics</span><select id="quality"><option value="high">High</option><option value="balanced">Balanced</option><option value="low">Performance</option></select></label>
- <div class="hint" id="quality-hint"></div><label class="pick"><span>Resolution</span><select id="resolution"><option value="auto">Automatic</option><option value="full">Full, no upscaling</option><option value="75">75%</option><option value="50">50%</option></select></label>
+ <div class="hint" id="quality-hint"></div><label class="pick"><span>Resolution</span><select id="resolution"><option value="auto">Automatic</option><option value="full">Native</option><option value="quality">Quality</option><option value="balanced">Balanced</option><option value="performance">Performance</option><option value="75" hidden>75%</option></select></label>
  <div class="hint" id="resolution-hint"></div><label class="pick"><span>Text and buttons</span><select id="uiSize"><option value="80">Smaller</option><option value="100">Normal</option><option value="120">Larger</option><option value="145">Largest</option></select></label>${bar(['fov','Field of view',55,95])+bar(['crowd','People in the towns',0,100])+tick('hudFull','Always show gear, stores and keys')+tick('blood','Blood')+btn(fullLabel(),'fullscreen')}
  <h3>Coming alongside</h3><label class="tick"><span>Refill supplies from hold and stores on docking</span><input type="checkbox" id="autoRefill" ${(g.p?g.p.autoRefill!==false:settings.autoRefill!==false)?'checked':''}></label><label class="tick"><span>Spend crowns to buy missing supplies and shot on docking</span><input type="checkbox" id="refillBuy" ${(g.p?!!(g.p.refillBuy??g.p.ship?.refill):!!settings.refillBuy)?'checked':''}></label>
  <h3>For looking round</h3>${tick('flying','Flying and god mode')}
@@ -613,7 +616,7 @@ function options(){
  <h3>Buttons &amp; keys</h3><label class="pick"><span>Control hints</span><select id="controlHints"><option value="brief">Brief</option><option value="always">Always</option><option value="off">Off</option></select></label>${btn('Controller buttons','bind')+btn('Controls & guide','guide')}${view&&g.mode!=='nav'&&g.walker&&!g.walker.deck?btn('Stuck? Move me to open ground','free'):''}</div></div>${btn('Done','back','action')}`,'Kingswake',true)
  $('controlHints').value=settings.controlHints
  $('preview').value=view&&g.p?.preview||0;$('preview').disabled=!view
- $('quality').value=settings.quality;$('captions').value=settings.captions||'muted';$('uiSize').value=settings.uiSize||100;$('resolution').value=settings.resolution||'auto'
+ $('quality').value=settings.quality;$('captions').value=settings.captions||'muted';$('uiSize').value=settings.uiSize||100;$('resolution').value=settings.resolution==='50'?'performance':settings.resolution||'auto'
  const chip=graphics(),hint=()=>{$('quality-hint').innerHTML=(view&&settings.quality!==view.drawn?btn('Restart with this setting','redraw','small'):'')+`Drawn by ${chip.name||'an unknown chip'}. ${chip.rank?'Performance prioritizes frame rate.':switchOver(chip)}`}
  // What is really being drawn, in points, so that nobody has to guess.
  const drawn=()=>{
@@ -1472,7 +1475,7 @@ function paintWorld(dt){
  if(g.navPaused&&!veiled)return
  const late=view.renderer?.late
  if(late)late.on=true
- try{paintIt(dt)}finally{if(late)late.on=false}
+ try{paintIt(dt);late?.submitted()}finally{if(late)late.on=false}
 }
 function paintIt(dt){
  if(g.clean&&(g.angling.active||g.mode==='nav'&&ocean?.state()?.page!=='helm'))cleanView(false)
@@ -1501,7 +1504,7 @@ function frame(ms){
  // The next one is asked for first, so that nothing which goes wrong in this one
  // can be the last thing that ever happens.
  requestAnimationFrame(frame)
- const start=meter.active?performance.now():0,safe=g.safe
+ const start=performance.now(),safe=g.safe
  const dt=clamp((ms-last)/1000,.001,.1);last=ms
  const n=Math.ceil(dt*60)
  if(g.w&&g.settled)g.w.time=g.line.now(ms/1000)
@@ -1539,12 +1542,16 @@ function frame(ms){
  for(const m of g.mouths||[])if(m.at&&!g.folk)sayAt(m.at,m.v)
  if(ms-mixTime>180){safe('mix',()=>sound.mix(view?g:null,ocean));mixTime=ms}
  if(meter.active&&view)meter.sample(g,view,ms,start)
+ finishStreamFrame(performance.now()-start)
 }
 requestAnimationFrame(frame)
 window.advanceTime=ms=>{
  const n=Math.max(1,Math.ceil(ms/(1000/60)))
  for(let i=0;i<n;i++)tick(ms/n/1000)
  if(view){paintWorld(.016);hud()}
+ // A frozen view drives the world by hand, with no animation callback
+ // to release the next detail downloads or wake the upload queue.
+ finishStreamFrame(0)
 }
 window.render_game_to_text=()=>{
  if(!view)return JSON.stringify({mode:g.mode,page:menuPage,error:serverError})
@@ -1557,6 +1564,7 @@ async function start(){
  const why=obstacle()
  if(why)return unavailable(why)
  const socket=ws=new WebSocket(lakeAt)
+ import('./crossing.js').catch(()=>{})
  let newcomer=false
  socket.onopen=()=>send('join',{v:5})
  const progress=text=>$('loadtext').textContent=text
@@ -1600,7 +1608,10 @@ async function start(){
    g.w=m.w;retire(g.w.province?.wayGone||[]);g.players=m.players;g.p={...m.players.find(p=>p.id===m.id),...m.lore};initKit(g.p);hydratePlayerJobs(g.p.jobs);localStorage.kwName=g.p.name
    g.hearths=m.hearths||{}
    g.company.recall(m.said)
-   await warmStone()
+   // Start the survey at the saved position while the device opens.
+   // Both imports and the atlas are shared with charted(), which handles errors.
+   import('./crossing.js').then(m=>m.survey(g.p)).catch(()=>{})
+   const stone=warmStone()
    try{view=await viewport(g,graphicsLost)}catch(e){
     if(g.graphicsLost)return
     if(!(e instanceof NoWebGPU))throw e
@@ -1608,6 +1619,7 @@ async function start(){
     return unavailable(e.message)
    }
    if(g.graphicsLost)return
+   await stone
    view.drawn=settings.quality
    told()
    for(const update of pending)await onmessage(update)

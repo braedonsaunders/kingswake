@@ -1,9 +1,10 @@
+import {warmLayout} from './webgpu/warmLayout.js'
 import {positionPrevious,uniform,smoothstep,step,vec2,vec3} from 'three/tsl'
 import {onWing,outing,outingTime} from '../shared/fishingBirds.js'
 import {beastScale} from '../shared/hunt.js'
 import {markers} from './animalPose.js'
 import * as T from 'three'
-import {beast,another} from './beasts.js'
+import {beast,another,coatOf} from './beasts.js'
 import {single,has} from './props.js'
 import {Mason} from './portsMason.js'
 
@@ -18,7 +19,7 @@ const forms={
  heron:{stand:'heron',fly:'heronfly',neck:[.8,1.1],pivot:[.8,-.1],back:[.03,-.05,.98],hip:.55,waist:.5,wing:[.1,.52,.32],middle:.72,rate:12.6},
  eagle:{stand:'eagleperch',fly:'eaglefly',neck:[.64,.76],pivot:[.68,-.12],back:[9,8,0],hip:0,waist:.3,wing:[.13,.58,.17],middle:.42,rate:15}
 }
-function standing(w){
+function standing(w,sample){
  const neck=uniform(new T.Vector2(...w.neck)),back=uniform(new T.Vector3(...w.back))
  const pivot=uniform(new T.Vector3(0,...w.pivot)),hip=uniform(w.hip)
  function bend(p,pose,normal){
@@ -32,10 +33,10 @@ function standing(w){
   const leg=smoothstep(hip,hip.sub(.12),q.y).mul(hip.greaterThan(0).select(1,0))
   return q.add(vec3(0,pose.w.mul(q.x.sign()).max(0).mul(.16,smoothstep(hip,0,q.y)),hip.sub(q.y).mul(pose.z,q.x.sign())).mul(leg))
  }
- return parts(w.stand,'neck',bend)
+ return parts(w.stand,'neck',bend,sample)
 }
 
-function flying(w){
+function flying(w,sample){
  const wing=uniform(new T.Vector3(...w.wing))
  function bend(p,pose,normal){
   const side=p.x.sign(),span=p.x.abs(),move=span.greaterThan(wing.x).and(p.z.lessThan(wing.z))
@@ -48,11 +49,12 @@ function flying(w){
   }
   return move.select(vec3(side.mul(q.x),q.y,p.z.add(pose.z.mul(hand.mul(.95).sub(arm.mul(.34))))),p)
  }
- return parts(w.fly,'wing',bend)
+ return parts(w.fly,'wing',bend,sample)
 }
 
-function parts(kind,key,bend){
- const p=beast(kind),m=another(p),u=new T.Vector4(),last=u.clone(),now=uniform(u)
+function parts(kind,key,bend,sample){
+ const p=sample?{material:coatOf(kind),levels:[sample]}:beast(kind)
+ const m=another(p),u=new T.Vector4(),last=u.clone(),now=uniform(u)
  const previous=uniform(last.clone()).onFrameUpdate(()=>{
   previous.value.copy(last)
   last.copy(u)
@@ -66,6 +68,19 @@ function parts(kind,key,bend){
  const o=new T.Mesh(p.levels[0],m)
  o.isGoods=true;o.receiveShadow=true
  return {p,m,u,o,near(d){o.geometry=p.levels[d<16?0:d<60?1:2]}}
+}
+// The eagle and heron share both poses. Match the packed attributes
+// from beasts.js without fetching a bird or placing one in the world.
+export function warmBirds(root){
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute([0,0,0],3))
+ g.setAttribute('normal',new T.Int8BufferAttribute([0,127,0,0],4,true))
+ g.setAttribute('uv',new T.Uint16BufferAttribute([0,0],2,true))
+ g.setIndex([0])
+ const up=standing(forms.heron,g).o,air=flying(forms.heron,g).o
+ up.castShadow=true
+ warmLayout(root,up)
+ warmLayout(root,air)
 }
 export function makeBird(kind,{scale=1}={}){
  const w=forms[kind],group=new T.Group(),up=standing(w),air=flying(w)

@@ -98,6 +98,7 @@ export function makeSteamships(scene,chart,g,throng,quality,u,renderer){
   o.userData.adrift=true
   if(k!=='rooms'){const name=new T.Mesh(kit.letters,lead(l));name.matrixAutoUpdate=false;o.add(o.nameplate=name)}
   if(k!=='rooms')o.add(o.colours=colours(c))
+  if(low)o.cullRadius=46
   root.add(o);return o
  }
  function drop(l,k){
@@ -132,7 +133,7 @@ export function makeSteamships(scene,chart,g,throng,quality,u,renderer){
   const nearD=order[0]?.d??Infinity,anyHurt=order.some(l=>l.d<2600&&state(l.s)?.hurt>0&&state(l.s)?.mend>time)
   const doSmoke=ns_>0&&(nearD<500||anyHurt||abs(time-smokeAt)>=.1||smoke.mesh.geometry.instanceCount===0)
   order.forEach((l,i)=>{
-   const {at}=l,near=l.d<(l.near?215:190)&&i<2,far=!near&&l.d<reach
+   const {at}=l,near=l.d<(low?(l.near?104:85):(l.near?215:190))&&i<2,far=!near&&l.d<reach
    l.turn+=dt*(at.speed||0)/3.35
    if(l.near)l.near.helm.rotation.z+=(-(state(l.s)?.drive?.rudder||0)*2.1-l.near.helm.rotation.z)*(1-exp(-dt*9))
    if(near&&!l.near)l.near=build(l,'near');if(far&&!l.far)l.far=build(l,'far')
@@ -142,9 +143,9 @@ export function makeSteamships(scene,chart,g,throng,quality,u,renderer){
    if(l.far){
     l.far.visible=l.far.matrixWorldAutoUpdate=far
     if(far){
-     l.far.nameplate.visible=l.far.nameplate.matrixWorldAutoUpdate=l.d<480
-     l.far.colours.visible=l.far.colours.matrixWorldAutoUpdate=l.d<900
-     l.far.engine.visible=l.far.engine.matrixWorldAutoUpdate=l.d<750
+     l.far.nameplate.visible=l.far.nameplate.matrixWorldAutoUpdate=l.d<(low?180:480)
+     l.far.colours.visible=l.far.colours.matrixWorldAutoUpdate=l.d<(low?460:900)
+     l.far.engine.visible=l.far.engine.matrixWorldAutoUpdate=l.d<(low?260:750)
     }
    }
    if(l.rooms&&inside)l.rooms.visible=l.rooms.matrixWorldAutoUpdate=true

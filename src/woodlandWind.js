@@ -83,10 +83,11 @@ export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1
   })
  })()
  const d2=positionView.dot(positionView)
- function spray(uv,c,alpha=false){
-  const fan=texture(needles(),uv.mul(4).fract())
-  return d2.lessThan(100).and(uv.x.lessThan(.25)).and(uv.y.lessThan(.5)).select(mix(alpha?fan.a:fan.rgb,c,smoothstep(9,100,d2)),c)
- }
+ // Share the same atlas and pine samples for the dye and its cutout.
+ // Sampling either side of a branch forces both reads again for alpha.
+ const pine=d2.lessThan(100).and(uv().x.lessThan(.25)).and(uv().y.lessThan(.5))
+ const fan=Fn(()=>pine.select(texture(needles(),uv().mul(4).fract()),vec4(0)))().toVar()
+ const detail=pine.select(smoothstep(9,100,d2).oneMinus(),0)
  const cut=({alpha,uv})=>Fn(builder=>{
   stipple(seed).lessThan(thinning).discard()
   if(!builder.material.colorWrite){
@@ -106,14 +107,14 @@ export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1
   const corners=smoothstep(.11,.32,q.dot(q).add(whim(q.mul(23).floor()).sub(.5).mul(.12))).mul(smoothstep(144,900,d2))
   const thick=frost.z.mul(.13).add(1)
   if(small)return alpha.mul(corners.oneMinus(),thick)
-  const close=spray(uv,alpha,true).mul(smoothstep(.16,2.56,d2),slim.oneMinus())
+  const close=mix(alpha,fan.a,detail).mul(smoothstep(.16,2.56,d2),slim.oneMinus())
   return d2.lessThan(784).select(close,alpha).mul(corners.oneMinus(),thick)
  })()
- const colour=({colour,uv,at,normal})=>{
+ const colour=({colour,at,normal})=>{
   if(!leaves)return moss({colour,at,normal},tint)
   const turning=colour.r.sub(colour.g.mul(.69)).max(0)
   const dye=colour.add(vec3(-.88,.63,0).mul(turning))
-  return (small?dye:spray(uv,dye)).mul(tint)
+  return (small?dye:mix(dye,fan.rgb,detail)).mul(tint)
  }
  const season=({colour:c})=>{
   const light=c.dot(vec3(.39,.52,.09))

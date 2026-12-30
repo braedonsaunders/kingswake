@@ -335,3 +335,25 @@ test('The lunar disc and the key agree through an opposition at twilight',()=>{
   prev.copy(light)
  }
 })
+
+test('Automatic High starts at 1440p on a 4K screen and backs off from the actual draw size',async()=>{
+ const {frameScale}=await import('../src/viewport.js')
+ let fixed=0
+ const canvas={width:3840,height:2160},view={canvas,strong:true,chosen:()=>fixed,finer:()=>false}
+ Object.assign(globalThis,{innerWidth:3840,innerHeight:2160,document:{hidden:false}})
+ try{
+  const step=frameScale('high',view),play=()=>step(1/30,'play')
+  assert.equal(play(),2/3)
+  for(let i=0;i<105;i++)play()
+  assert.ok(play()<2/3)
+  for(fixed of [1,2/3,1/1.7,.5])assert.equal(play(),fixed)
+  fixed=0
+  canvas.width=globalThis.innerWidth=1920
+  canvas.height=globalThis.innerHeight=1080
+  assert.equal(play(),1)
+ }finally{
+  delete globalThis.innerWidth
+  delete globalThis.innerHeight
+  delete globalThis.document
+ }
+})

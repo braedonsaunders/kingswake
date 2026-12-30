@@ -236,6 +236,8 @@ export function actor(site,i,palette,successor=0){
  const profile=profileOf(d,npc,path?.kind||(stall?.host?'smith':stall?.guest||fishing?'settler':'merchant'),i,stall),{kind}=profile
  profile.as=present(profile.as,women.has(profile.as))
  const {group,update,grasp,speak}=makePerson(kind,profile.as,false,kind==='guard'?'halberd':undefined)
+ const low=site.quality==='low'
+ if(low)group.cullRadius=fishing?9:4
  site.root.add(group)
  const rag=stall?.host?barCloth(group):null,token=rag&&keeps[d.port.id]?fist(...keeps[d.port.id]):null,lift=rag&&keeps[d.port.id]?.[1]?.at||[-.33,1.36];let lifted=0
  const {hat,freeHand,dispose}=outfit(site,group,i,profile,npc,palette,stall,successor)
@@ -304,7 +306,7 @@ export function actor(site,i,palette,successor=0){
    if(regard&&group.visible&&!blow){const q=group.position;if(!attend(parts??=partsOf(group),regard,max(0,min(.1,t-before)),eye.x-q.x,(eye.y??q.y)-q.y,eye.z-q.z,group.rotation.y))regard=null}
   },
   move(t,eye,talking,g){
-  const now=g?.w?.time??t,farSkip=path?72:36
+  const now=g?.w?.time??t,farSkip=low?14:path?72:36
   if(last>=0&&now>=lastNow&&now<nextAt&&group.visible&&!blow&&!regard&&!talking&&!g?.w?.province?.justice?.flights?.[key]&&hypot(eye.x-group.position.x,eye.z-group.position.z)>farSkip){
    group.matrixWorldAutoUpdate=false
    return false
@@ -355,7 +357,7 @@ export function actor(site,i,palette,successor=0){
   const inside=room&&Math.abs(group.position.x-room.x)<room.w/2&&Math.abs(group.position.z-room.z)<room.d/2
   hat.update(inside||!escape&&(guest||stall&&!fishing||p?.indoors||p?.act==='sit'||p?.act==='sup'),g.weather?.rain)
   const dist=hypot(eye.x-group.position.x,eye.z-group.position.z)
-  group.visible=dist<130
+  group.visible=dist<(low?85:130)
   if(!group.visible){group.matrixWorldAutoUpdate=false;fear=0;last=-1;nextAt=0;return false}
   group.matrixWorldAutoUpdate=true
   const dt=t-last

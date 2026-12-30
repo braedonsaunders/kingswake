@@ -147,7 +147,7 @@ export function forestFeatures(stage,chart,quality,stone){
  const barkMat=(name,surf,tone,bump=1.2)=>{
   const m=skin(new T.MeshStandardMaterial({name,vertexColors:true}),surf,{unit:[scale(surf)[0]*2,4],tone,own:.65,bump})
   if(surf==='pine')m.kw={key:'nurse log',colour:args=>moss(args)}
-  snowOn(m)
+  snowOn(m,false,'log')
   return m
  }
  const detail=quality==='high'?9:quality==='low'?4:6

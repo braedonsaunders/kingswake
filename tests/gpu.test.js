@@ -24,6 +24,10 @@ test('a returning player keeps picture settings, controls and volume',async()=>{
   const settings=loadOptions(JSON.stringify(old),{rank:0})
   for(const [key,value] of Object.entries({...old,quality}))assert.deepEqual(settings[key],value)
  }
+ for(const resolution of ['auto','full','quality','balanced','performance','75','50']){
+  assert.equal(loadOptions(JSON.stringify({quality:'high',resolution}),{rank:0}).resolution,resolution)
+ }
+ assert.equal(loadOptions('{"resolution":"broken"}',{rank:2}).resolution,'auto')
  assert.equal(loadOptions('{',{rank:0}).quality,'low')
  assert.equal(loadOptions('{"quality":"broken"}',{rank:2}).quality,'balanced')
 })
