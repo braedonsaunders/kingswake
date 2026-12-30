@@ -29,3 +29,12 @@ test('a first town is walked through one step at a time, each ticked when it is 
  for(h.grade=1;h.grade<5;h.grade++){const t=census(v,h,d.folk,d.stock,world.atlas),s=townSteps(h,d,t);assert.ok(s.list.length>=4);for(let i=0;i<s.list.length;i++)assert.ok(s.list[i].done||s.list[i].how().hint,s.list[i].id)}
  h.grade=5;assert.equal(townSteps(h,d,census(v,h,d.folk,d.stock,world.atlas)),null)
 })
+test('the barge book counts food by the same mouths as the town',async()=>{
+ const {rationsLeft}=await import('../src/townSteps.js')
+ const h={stock:{food:1},grade:3},d={folk:[{},{}],kids:[{},{}],table:{bread:500}}
+ const hungry=rationsLeft(h,d,600,false)
+ assert.equal(hungry.line,'1 ration · under a day')
+ assert.ok(rationsLeft(h,d,600,true).daily<hungry.daily)
+ assert.equal(rationsLeft(h,d,5000,true).daily,hungry.daily)
+ assert.equal(rationsLeft(h,{folk:[]},600,false).line,'1 ration')
+})

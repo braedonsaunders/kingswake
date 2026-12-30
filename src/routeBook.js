@@ -1,3 +1,4 @@
+import {rationsLeft} from './townSteps.js'
 import {batch,localError,resourcesAt,specialists,locked} from '../shared/industry.js'
 // The trading pages of the town book: where each barge goes and what it
 // carries, what the market stall asks and pays, what a yard makes, and the
@@ -6,7 +7,7 @@ import './routeBook.css'
 import {wares,wareKeys,pays,costs,about,role,news} from '../shared/market.js'
 import {roomFor,storesOf,manages} from '../shared/stores.js'
 import {keepOf} from '../shared/townLife.js'
-import {reach,layOfLand} from '../shared/holds.js'
+import {reach,layOfLand,holdAt,isKind} from '../shared/holds.js'
 import {load,parcel,packed,berths,townId,isTown,townOf,sendable,fetchable,purseLeft,spare,routeError,loadOf,reckon,bounds,priceOf,asksFor,givesFor,forSale,wantedNow,makes,makeError,madeAt} from '../shared/routes.js'
 import {bySleigh} from '../shared/layUp.js'
 import {runs,whereBarge,farthest,pace,stay} from '../shared/barges.js'
@@ -70,13 +71,17 @@ export function makeRouteBook({g,send,chart}){
   // Where to. The crowns are for this very load, so the harbours can be compared.
   const ports=chart().ports.filter(p=>far(p)<farthest).sort((a,z)=>far(a)-far(z)).map(p=>({to:p.id,p,name:p.name}))
   const towns=holds().filter(o=>o!==h&&far(o)<farthest).map(o=>{const to=townId(o);return {to,p:o,name:o.name,town:o,free:shared(h,o),why:routeError(w.province,h,{to,send:'best',bring:'gold'},t=>shared(h,t))}}).filter(o=>!o.why||o.free).sort((a,z)=>far(a.p)-far(z.p))
+  const kitchens=new Set()
+  for(const b of w.province.builds)if(b.done&&isKind(b,'kitchen'))kitchens.add(holdAt(w.province,b.x,b.z)?.id)
   const today=news(w.time)
   const row=o=>{
    const bring=plan.bring==='folk'&&o.town||wares[plan.bring]&&!fetchable(o.to).includes(plan.bring)?'gold':plan.bring,r=o.why?null:trip(w,h,d,{...plan,to:o.to,bring})
    const item=wares[plan.send]?plan.send:r?.k,short=item===today.short.k&&o.to===today.short.id
    const s=o.town||!item?about_(o):`${short?'Shortage':role(o.to,item)==='wants'?'In demand':'Buying'} · ${word(item)}<br>${crowns(pays(w,o.to,item,100))} for 100`
+   const home=o.town&&manages(o.town,g.p)&&g.hearths?.[o.town.id]
+   const food=home?rationsLeft(o.town,home,w.time,kitchens.has(o.town.id)).line:''
    const time=2*far(o.p)*1.2/pace+stay+34
-   return `<button class="rt-port ${plan.to===o.to?'on':''}" data-hb="route/to/${o.to}" aria-pressed="${plan.to===o.to}" ${o.why?'disabled':''}><b>${safe(o.name)}</b><small>${o.why?safe(o.why):s}</small><small class="rt-way">${(far(o.p)/1000).toFixed(1)} km<br>${mins(time)}</small><i>${!r?'':r.free?r.n?'Moves '+r.n:'':r.gold>0?'+'+r.gold+icon('gold'):r.n||r.back?'−'+max(0,-r.gold)+icon('gold'):''}</i></button>`
+   return `<button class="rt-port ${plan.to===o.to?'on':''}" data-hb="route/to/${o.to}" aria-pressed="${plan.to===o.to}" ${o.why?'disabled':''}><b>${safe(o.name)}</b><small>${o.why?safe(o.why):s}${food?'<br>'+food:''}</small><small class="rt-way">${(far(o.p)/1000).toFixed(1)} km<br>${mins(time)}</small><i>${!r?'':r.free?r.n?'Moves '+r.n:'':r.gold>0?'+'+r.gold+icon('gold'):r.n||r.back?'−'+max(0,-r.gold)+icon('gold'):''}</i></button>`
   }
   const chip=(op,k,label,on,note='',off='')=>`<button class="hb-b chip ${on?'on':''}" data-hb="route/${op}/${k}" aria-pressed="${on}" ${off?`disabled title="${off}"`:''}>${wares[k]?icon(k):''}${label}${note!==''?`<em>${note}</em>`:''}</button>`
   const to=plan.to&&(ports.find(o=>o.to===plan.to)||towns.find(o=>o.to===plan.to)),free=to?.free,other=to?.town&&w.province.hearths[to.town.id]

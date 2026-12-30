@@ -32,9 +32,9 @@ test('into a house is through its door, to the far corner and out again',()=>{
  }
  assert.ok(n>5,'only '+n+' houses can be entered')
 })
-test('something new on the way is gone round, and whoever stood there steps aside',()=>{
+for(const [place,x,z] of [['shore',-18350,2231],['raised forge',-18357,2327]])test('something new on the way is gone round, and whoever stood there steps aside · '+place,()=>{
  // The same town every time: who is about decides how many have to step out of the way.
- const t=crowded(3),{world,d}=t;world.w.time=floor(world.w.time/DAY)*DAY+2340;watch(t,30)
+ const t=crowded(3,42,x,z),{world,d}=t;world.w.time=floor(world.w.time/DAY)*DAY+2340;watch(t,30)
  let q,o={};for(let i=0;i<900&&!q;i++){watch(t,.2);q=d.folk.find(q=>q.p&&lengthOf(q.p)>14&&whereIs(q,world.w.time,o).walking&&(world.w.time-q.at)*q.v<3)}
  assert.ok(q);const p=q.p,k=p.length>4?2:0,b={id:++world.w.serial,kind:'wall',x:Math.round((p[k]+p[k+2])/2),z:Math.round((p[k+1]+p[k+3])/2),r:0,done:true,count:6,total:6,paid:{},cost:{stone:3}};b.y=world.atlas.height(b.x,b.z)
  // How long that takes depends on who stood there. That it is over soon does not.
