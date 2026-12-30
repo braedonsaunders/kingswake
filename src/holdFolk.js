@@ -291,7 +291,7 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
    seen.add(q.id);const f=person(l,q)
    const key=workerKey(h.id,q.id),panic=reactionAt(g.w,key)
    const below=q.j&&v.mineRails?.some(t=>t.crew?.h===h.id&&t.crew.q===q.id&&time<=t.crew.start+t.crew.duration+.6)
-   if(absent(g.w,key)||q.st==='boat'||below){f.who.hide();f.seen=false;continue}
+   if(absent(g.w,key)||q.st==='boat'||q.st==='fallen'||below){f.who.hide();f.seen=false;continue}
    if(q.dazed&&q.a==='dazed'){laid(f,q,eye);continue}
    if(q.a==='sleep'&&q.in){const b=l.builds.find(b=>b.id===q.in);if(b&&(b.id===q.h?indoors.bed(scene,f,q,b,d.folk,time,eye):b.kind==='tavern'&&indoors.drink(f,q,b,d.folk,time,eye)))continue}
    if(f.who.flat){f.who.flat=false;f.who.size=f.tall;f.seen=false}
@@ -382,11 +382,10 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
   const c=cos(o.yaw),s=sin(o.yaw)
   // Whoever is in her for certain, and how they are: seat, alive, sack.
   if(b.men){for(const w of o.crew){
-   const m=w.seat!==undefined&&b.men.find(m=>m[0]===w.seat);if(!m||!b.out&&time>b.in){w.who.hide();continue}
-   if(b.sunk){const i=w.seat;m[1]?w.who.put(x+1.6*sin(i*2.4+1)+.4*i,y-1.18+.05*sin(t*2+i),z+1.8*cos(i*2.4+1),i*2.1,i?'ahoy':'wave',t):w.who.hide();continue}
+   const m=w.seat!==undefined&&b.men.find(m=>m[0]===w.seat);if(!m||b.sunk){w.who.hide();continue}
    const k=w.raid?1.16:1;w.who.put(x+(c*w.x+s*w.z)*k,y+(m[1]?HIGH:HIGH-.2),z+(-s*w.x+c*w.z)*k,o.yaw+w.a+(m[1]?0:.7*(w.seat%2?1:-1)),!m[1]?'dazed':b.out&&!w.seat&&w.raid?'sit':w.clip,t)
   }o.x=x;o.z=z;return}
-  let j=0;for(const w of o.crew){if(w.raid){const i=j++;if(b.sunk){w.who.put(x+1.5*sin(i*2.4+1)+.4*i,y-1.18+.05*sin(t*2+i),z+1.7*cos(i*2.4+1),i*2.1,i?'ahoy':'wave',t);continue}if(time>b.in&&(!b.home||i>=b.n)){w.who.hide();continue}w.who.put(x+(c*w.x+s*w.z)*1.16,y+HIGH-(w.up&&!(b.home&&!i)?.16:0),z+(-s*w.x+c*w.z)*1.16,o.yaw+w.a,b.home&&!i?'sit':w.clip,t);continue}
+  let j=0;for(const w of o.crew){if(w.raid){const i=j++;if(b.sunk){w.who.hide();continue}if(time>b.in&&(!b.home||i>=b.n)){w.who.hide();continue}w.who.put(x+(c*w.x+s*w.z)*1.16,y+HIGH-(w.up&&!(b.home&&!i)?.16:0),z+(-s*w.x+c*w.z)*1.16,o.yaw+w.a,b.home&&!i?'sit':w.clip,t);continue}
    if(w.thief?time>b.in&&!(b.stay<390||d.call?.who.find(e=>e.id===w.thief)?.st==='boat'):w.guest&&time>b.in){w.who.hide();continue}w.who.put(x+c*w.x+s*w.z,y+.06,z-s*w.x+c*w.z,o.yaw+w.a,w.clip,t)}
   o.x=x;o.z=z
  }

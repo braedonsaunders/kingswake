@@ -226,3 +226,50 @@ test('a warning late in the day names the next morning as the departure',()=>{
  assert.ok(!t.run(3,()=>t.call()))
  assert.ok(t.run(6,()=>t.call()?.st==='sail'))
 })
+
+import {boatTargets} from '../server/getaway.js'
+test('a wet crew keep their wounds, lose the sacks and face both barrels and the blade',()=>{
+ const t=robbed(),{p,world,v,d}=t
+ t.run(18)
+ const a=crewAfloat(world,t),at=poseOf(d.boat,world.w.time),n=a.men.length
+ a.men[0].hp=17
+ assert.ok(struckRaid(world,p,at))
+ const wet=v.enemies.filter(e=>e.swim&&e.hold===t.h.id)
+ assert.equal(wet.length,n);assert.equal(wet[0].hp,17)
+ assert.ok(!d.boat.got&&!d.boat.men.length&&!v.damageAtSea?.['raid'+t.h.id])
+ assert.ok(v.loot.some(o=>o.hold===t.h.id&&o.wet))
+ const e=wet.at(-1),q=p.travel
+ p.tool='scatter';p.gear.scatter=true;p.loaded={scatter:2}
+ Object.assign(q,{x:e.x,y:0,z:e.z+1.45,yaw:0,pitch:-.77})
+ world.action(p,{type:'combat',move:'attack'});t.run(.2)
+ assert.ok(e.hp<90,'shotgun missed the swimmer')
+ const other=wet[0]
+ t.run(1);p.tool='sword'
+ Object.assign(q,{x:other.x,y:0,z:other.z+1.3,yaw:0,pitch:-.72})
+ world.action(p,{type:'combat',move:'attack'});t.run(.4)
+ assert.ok(other.hp<=0,'sword missed the swimmer')
+ if(n>2){
+  const last=wet[1];last.hp=15
+  assert.ok(t.run(160,()=>last.surrendered&&last.y>=0))
+  assert.equal(last.act,'surrender')
+  world.marches.strike(last,p,19);assert.ok(last.hp<=0)
+  assert.ok(p.justice.renown<0)
+ }
+})
+test('a company can be hit at the oars, at parley, while leaving and after surrender',()=>{
+ const t=town(),{world,p}=t
+ assert.ok(t.run(60,()=>t.d.boat?.k==='raid'));t.run(13)
+ const seat=boatTargets(world,p.travel).find(e=>e.passenger.m.i===1)
+ const hp=seat.hp;world.marches.strike(seat,p,8)
+ assert.equal(seat.hp,hp-8)
+ assert.ok(t.run(160,()=>t.call()?.st==='war'))
+ assert.equal(t.men().find(e=>e.index===1).hp,hp-8)
+ const u=town(),boss=u.talk(),hit=(e,n)=>u.world.marches.strike(e,u.p,n)
+ assert.ok(boss.calm);hit(boss,900);assert.equal(boss.hp,1)
+ assert.ok(u.run(5,()=>u.call()?.st==='go'))
+ for(const e of u.men()){
+  assert.ok(e.leaving);hit(e,900);assert.ok(e.hp<=0)
+ }
+ assert.ok(u.p.justice.renown<0);assert.ok(u.d.log.some(l=>l[1].includes('given up')))
+ assert.ok(u.run(5,()=>u.ev('won').length));assert.equal(u.ev('won').length,1)
+})

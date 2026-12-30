@@ -88,6 +88,21 @@ test('The builder aims into the narrow frame in ship coordinates underway and mo
  }
 })
 
+test('Aiming at the cabin wall leaves the loom on the last grid line inside it',()=>{
+ for(const hull of ['trader','frigate','liner']){
+  const ship={hull,id:1,x:3,z:4,yaw:.43,active:true,furniture:[]},b=cabinBase(ship)
+  const q={x:0,y:b.y,z:b.z+.5,yaw:0},spot=firstSpace(b,'loom',[q])
+  const p={id:1,ship,deckhand:q,stores:{loom:1}}
+  const g={mode:'nav',p,w:{workshop:{known:{fibre:true}}},fit:{on:true},survey:{room:{kind:'loom',r:spot.r}}}
+  const camera=new PerspectiveCamera(),at=offset(ship,q.x,q.z),aim=offset(ship,spot.x,b.z-b.span)
+  camera.position.set(at.x,b.y+1.64,at.z);camera.lookAt(aim.x,b.y,aim.z);camera.updateMatrixWorld()
+  const o=roomBuilder(g,{}).aim(camera)
+  assert.equal(o.error,'',hull)
+  assert.ok(placementError(b,{...o,z:o.z-.05}),hull)
+  assert.equal(placementError(b,{...spot,z:Math.round(spot.z*20)/20}),'',hull)
+ }
+})
+
 test('In Plover’s cuddy aiming at the bunk wins over the nearby hold',()=>{
  const s={hull:'mackinaw'},c=cabinOf(s.hull),q={x:.59,z:4.903,y:c.floor}
  for(const [at,use] of [[c.bed,'bunk'],[c.box,'hold']]){

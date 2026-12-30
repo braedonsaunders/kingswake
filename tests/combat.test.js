@@ -747,3 +747,18 @@ test('a rifle finds the plane where it was seen, and the pilot in it',async()=>{
  shoot(2.55,1.58,.1)
  assert.equal(b.hp,0);assert.ok(b.down)
 })
+
+test('an exhausted fighter at the vault can step back for breath until a friend joins',()=>{
+ for(const pair of [false,true]){
+  const {game,p,e,tick,place}=opponent()
+  e.squad='vault'
+  p.skills.fighting=8
+  if(pair)place(field.x+5,field.z,game.add('friend','Friend'))
+  tick(1)
+  assert.ok(e.wind)
+  p.stamina=12
+  tick(ticksOf(e.wind-game.w.time))
+  const gap=game.marches.combat.stances.get(p.id).pause-game.w.time
+  assert.ok(pair?gap<.4:gap>1.8,String(gap))
+ }
+})

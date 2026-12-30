@@ -1,3 +1,4 @@
+import {rockPlanes,toJoint} from '../shared/rockPlanes.js'
 import {measured} from '../shared/lidar.js'
 import {bareBank,shoreKind,shelfSoil} from '../shared/shore.js'
 import {course} from './webgpu/lakeCurrent.js'
@@ -12,6 +13,7 @@ import {standAt} from '../shared/forestStand.js'
 // wild rice in the river mouths, leatherleaf and cottongrass on the bogs,
 // blueberry and juniper on bare gneiss, wheat and buckwheat on the clay.
 const {min,max,abs}=Math
+const [,strike,cross]=rockPlanes()
 export const herbNames=['grass','bent','bluejoint','fescue','bracken','brown bracken','goldenrod','aster','winterberry','honeysuckle','huckleberry','chokeberry',
  'reed grass','reeds','spruce','pine','cattail','bulrush','wild rice','sedge','pickerelweed','leatherleaf','blueberry','juniper','sweet gale','timothy','wheat','buckwheat','joe-pye weed','dogwood','cottongrass','ferns']
 const [grass,bent,bluejoint,fescue,bracken,brown,goldenrod,aster,winterberry,honeysuckle,huckle,choke,reedgrass,reeds,spruce,pine,cattail,bulrush,rice,sedge,pickerel,leather,blueberry,juniper,gale,timothy,wheat,buckwheat,joepye,dogwood,cotton,ferns]=herbNames.keys()
@@ -148,20 +150,23 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
  }
  if(tile&&lake&&kind!==5&&kind!==10&&!(margin===3&&kind===6)){
   const stone=granite?back:measured(tile,x,z,true)
-  if(stone>.58)return false
   if(granite&&bush&&edgeM<9&&y<5){
    // Low thickets lean out over the lake. Leave the high backs of
    // rock open and put young pines in deeper pockets among the shrubs.
-   const soil=1-ease(stone,.17,.56)
-   if(pick<soil*(.56+.42*damp)*ease(y,.07,.34)){
+   // On bare slabs a low mat can still follow a deep joint. Use
+   // the same planes as the ledges so it roots in the visible crack.
+   const gap=min(abs(toJoint(strike,x,y,z)),abs(toJoint(cross,x,y,z)))
+   const soil=max(1-ease(stone,.31,.81),.69*(1-ease(gap,.18,.86))*ease(y,.25,.65))
+   if(pick<soil*(.76+.54*damp)*ease(y,.07,.34)){
     plant.shield=true
-    if(y>.47&&roll<.24*soil){
+    if(stone<.55&&y>.47&&roll<.24*soil){
      const h=1.38+scale*3.23
      return say(pine,h,h*(.96+.35*damp),.87+.28*patch)
     }
     return say(tint<.48?juniper:blueberry,.57+1.18*scale,1.95+2.2*damp,.76+.25*patch)
    }
   }
+  if(stone>.58)return false
   if(stone>.19){
    plant.shield=true
    if(pick>(.58-stone)*(granite?(bush?1.48:.54):(bush?.81:.29)))return false

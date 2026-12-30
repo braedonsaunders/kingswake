@@ -203,9 +203,7 @@ export function coasts(scene,chart,quality,sky,renderer){
   return mesh
  }
  let eyeX,eyeZ,altitude=0
- function visit(x,z,size,only=false){
-  const ax=Math.max(0,x-eyeX,eyeX-x-size),az=Math.max(0,z-eyeZ,eyeZ-z-size)
-  if(!only&&ax*ax+az*az>far*far)return true
+ function visit(x,z,size){
   const dx=Math.max(0,x-cx,cx-x-size),dz=Math.max(0,z-cz,cz-z-size)
   const dist=dx*dx+dz*dz
   const key=x+':'+z+':'+size
@@ -250,8 +248,15 @@ export function coasts(scene,chart,quality,sky,renderer){
    }
   }
   tile.last=revision
-  if(only)return true
-  let show=true
+  tile.distance=dist
+  return tile
+ }
+ // The four calls above a split already checked the jobs and edits.
+ // Keep their tiles in hand instead of looking them up a second time.
+ function select(tile,x,z,size){
+  const ax=Math.max(0,x-eyeX,eyeX-x-size),az=Math.max(0,z-eyeZ,eyeZ-z-size)
+  if(ax*ax+az*az>far*far)return
+  const dist=tile.distance
   // Only split 32 m leaves down to 16 m when terrain edits exist in that square,
   // or when somebody stands there with a spade: then it is ready before they dig.
   const hasEdit=size===32&&chart.map&&(chart.map.has(square(x,z))||chart.map.has(square(x+16,z))||chart.map.has(square(x,z+16))||chart.map.has(square(x+16,z+16)))||size===32&&spade&&dist<64
@@ -260,23 +265,20 @@ export function coasts(scene,chart,quality,sky,renderer){
    const u=cx<x+s?0:s,v=cz<z+s?0:s
    // A deeper subtree cannot draw until its three neighbours exist.
    // Complete that level before spending any more of the frame on it.
-   let ready=visit(x+u,z+v,s,true)
-   ready=visit(x+s-u,z+v,s,true)&&ready
-   ready=visit(x+u,z+s-v,s,true)&&ready
-   ready=visit(x+s-u,z+s-v,s,true)&&ready
-   if(ready){
-    visit(x+u,z+v,s)
-    visit(x+s-u,z+v,s)
-    visit(x+u,z+s-v,s)
-    visit(x+s-u,z+s-v,s)
-    show=false
+   const a=visit(x+u,z+v,s),b=visit(x+s-u,z+v,s)
+   const c=visit(x+u,z+s-v,s),d=visit(x+s-u,z+s-v,s)
+   if(a&&b&&c&&d){
+    select(a,x+u,z+v,s)
+    select(b,x+s-u,z+v,s)
+    select(c,x+u,z+s-v,s)
+    select(d,x+s-u,z+s-v,s)
+    return
    }
   }
-  if(show&&tile.mesh){
+  if(tile.mesh){
    tile.mesh.castShadow=tile.canCast&&dist<25600
    if(!tile.bank||!draw.includes(tile.mesh))draw.push(tile.mesh)
   }
-  return true
  }
  // Parents and their siblings can still be in flight after a landing.
  // Never depend on the surface quadtree for the walls around the eye.
@@ -289,10 +291,8 @@ export function coasts(scene,chart,quality,sky,renderer){
    if(!chart.map.has(square(u,v)))continue
    const d=Math.hypot(Math.max(0,u-x,x-u-16),Math.max(0,v-z,z-v-16))
    if(d>radius)continue
-   if(visit(u,v,16,true)){
-    const m=store.get(u+':'+v+':16').mesh
-    if(m&&!draw.includes(m))draw.push(m)
-   }
+   const m=visit(u,v,16)?.mesh
+   if(m&&!draw.includes(m))draw.push(m)
   }
  }
  function refresh(x,z,initial=false,up=0,digging=false,approach=null,mine=false){
@@ -377,28 +377,28 @@ export function coasts(scene,chart,quality,sky,renderer){
    }
   }
   visible.sort((a,b)=>a.d-b.d)
-  for(const p of visible)p.ready=visit(p.u,p.v,span,true)
+  for(const p of visible)p.ready=visit(p.u,p.v,span)
   // Don't wait for the worker to finish each parent before sending
   // the next child. All eight requests can serve the same landing.
   if(approach){
-   for(let s=span/2;s>=32;s/=2)visit(Math.floor(cx/s)*s,Math.floor(cz/s)*s,s,true)
+   for(let s=span/2;s>=32;s/=2)visit(Math.floor(cx/s)*s,Math.floor(cz/s)*s,s)
    for(let s=span/2;s>=32;s/=2){
     const u=Math.floor(cx/(2*s))*2*s,v=Math.floor(cz/(2*s))*2*s
-    visit(u,v,s,true);visit(u+s,v,s,true)
-    visit(u,v+s,s,true);visit(u+s,v+s,s,true)
+    visit(u,v,s);visit(u+s,v,s)
+    visit(u,v+s,s);visit(u+s,v+s,s)
    }
   }
   for(const {u,v,ready} of visible){
    if(ready){
     relief.delete(u+':'+v)
-    visit(u,v,span)
+    select(ready,u,v,span)
    }else if(!preview&&!renderer.late?.all){
     const mesh=outline(u,v)
     if(mesh)draw.push(mesh)
    }
   }
   if(!initial&&up>60){
-   for(const {u,v} of ring)visit(u,v,span,true)
+   for(const {u,v} of ring)visit(u,v,span)
   }
   for(const mesh of draw)mesh.visible=true
   show(draw)
