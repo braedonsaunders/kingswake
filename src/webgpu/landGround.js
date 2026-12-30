@@ -284,6 +284,13 @@ export function shoreMaterial(pit,roads,sky,tiles){
    rimMud.assign(max(rimMud,wet.mul(smoothstep(.15,.52,ditch).oneMinus())))
    soil(3,rimMud,vec3(.47,.5,.52))
   })
+  // Waves sort the loose chips into the low notches between shoulders.
+  // Keep the sheltered pockets under trees dark with moss and needles.
+  const cove=smoothstep(.035,.25,shelf).mul(smoothstep(.33,.73,shelf).oneMinus(),sub(1,shadeBelow),sub(1,mire),sub(1,crop),sub(1,bankSoil.abs()),smoothstep(.15,.78,p.y.add(scuff.mul(.55))).oneMinus()).toVar()
+  If(cove.greaterThan(.015),()=>{
+   soil(6,left.mul(cove),vec3(.64,.6,.58))
+   left.mulAssign(cove.oneMinus())
+  })
   If(beach.greaterThan(0),()=>{
    const shingle=smoothstep(.4,.56,mid.b.mul(.6).add(mul(.4,needles.r))).mul(sub(1,mul(.94,beach))).toVar()
    soil(6,left.mul(beach).mul(shingle),vec3(.86,.82,.74))

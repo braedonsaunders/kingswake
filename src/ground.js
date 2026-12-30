@@ -1,4 +1,4 @@
-import {shoreKind,shelfSoil} from '../shared/shore.js'
+import {bareBank,shoreKind,shelfSoil} from '../shared/shore.js'
 import {coverage,measured} from '../shared/lidar.js'
 import {standAt} from '../shared/forestStand.js'
 import {crownIndex} from '../shared/crowns.js'
@@ -43,7 +43,8 @@ export function dressPoint(a,b,i,X,Z,h,country,far=false,edge=country.lakeEdge?.
  const tile=country.crowns?.(X,Z)
  if(tile&&pool===null){
   const w=coverage(tile,X,Z)*country.wild(X,Z)
-  const bare=Math.min(1,measured(tile,X,Z,true)*1.55)
+  const granite=edge<26&&shoreKind(country,X,Z)===0&&near>2
+  const bare=granite?bareBank(tile,X,Z,h,edge):Math.min(1,measured(tile,X,Z,true)*1.55)
   // The 80 m canopy survey averages small islands with open water.
   // Use the same nearby leaders that shelter the young trees.
   if(tile.trees.length){
@@ -53,7 +54,7 @@ export function dressPoint(a,b,i,X,Z,h,country,far=false,edge=country.lakeEdge?.
   }
   // The trees hide the rock from the laser. Carry the ledge under
   // the first roots, except on the low, flat mud of a reed bed.
-  const lip=Math.min(1,Math.max(0,(4.5-edge-shade*1.6)/2.8))*(1-marsh)*(1-m[5])
+  const lip=granite?0:Math.min(1,Math.max(0,(4.5-edge-shade*1.6)/2.8))*(1-marsh)*(1-m[5])
   rock+=(bare-rock)*w
   ledge+=(Math.max(bare,lip)-ledge)*w
   beach*=1-w
