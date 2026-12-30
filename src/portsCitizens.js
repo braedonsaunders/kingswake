@@ -1,4 +1,4 @@
-import {crowdVoice} from './bustle.js'
+import {crowdVoice,passing,makeRoom} from './bustle.js'
 import {armedTool} from '../shared/arms.js'
 import * as T from 'three'
 import {reaction} from '../shared/justice.js'
@@ -262,7 +262,8 @@ export function actor(site,i,palette,successor=0){
  const palm=group.getObjectByName('hand-1')
  if(token){token.visible=false;palm.add(token)}
  const wiping={a:hand,e:elbow,h:palm},resting={a:carry,e:forearm,h:wrist}
- const loaded=wrist.children.some(child=>!child.isBone)
+ const load=wrist.children.filter(child=>!child.isBone),loaded=load.length>0
+ let drink
  const temperament=Math.abs((d.seed+i*17)%5)
  if(guest||fishing){
   group.position.set(stall.x,stall.y,stall.z)
@@ -283,6 +284,8 @@ export function actor(site,i,palette,successor=0){
  group.scale.setScalar(profile.size)
  const data={id:i+1,paces:!stall}
  const terrain={height:d.level}
+ const step={}
+ let familiar=false,greetAt=0,glance=0,tilt=0
  let heard=0,toward=0,held=null,seenAt=0,regard=null,parts=null,waved=''
  let fear=0,bearing=0,startled=-10,busy=0,doing='',side=1,blow=null,sore=-99
  const lady=women.has(profile.as),key=townKey(d.port.id,i),flight={},home=group.position.clone()
@@ -307,6 +310,27 @@ export function actor(site,i,palette,successor=0){
   animate(t,eye,talking,g){
    const before=seenAt
    if(!this.move(t,eye,talking,g))return
+   const pos=group.position,dt=max(0,min(.1,t-before))
+   const near=g?.walker&&!stall&&!blow&&!fear&&!held&&!talking&&!g.parley?.busy&&hypot(pos.x-eye.x,pos.z-eye.z)<12
+   if(near&&(!room||Math.abs(pos.x-room.x)>room.w/2||Math.abs(pos.z-room.z)>room.d/2)){
+    const watch=passing(site,g,eye),dx=eye.x-pos.x,dz=eye.z-pos.z,r=hypot(dx,dz)
+    const front=a=>atan2(sin(a-group.rotation.y),cos(a-group.rotation.y))
+    const a=front(atan2(-dx,-dz)),face=r<4.4&&Math.abs(a)<1.36&&Math.abs(g.walker.y-pos.y)<1.4
+    const friend=familiar||npc&&g.p?.realm?.friends?.includes(d.port.id)
+    if(face&&!regard&&!watch.running&&r>1.4&&t>watch.hello&&t>greetAt&&(friend||sin(i*12.3+t*.71)>.83)){
+     watch.hello=t+2.8;greetAt=t+22
+     regard={secs:1.82,k:0,smile:.42,side:-1,gesture:friend&&kind!=='guard'?'brim':'nod'}
+    }
+    const sky=!face&&watch.sky&&sin(t*1.28+i*4.31)>.13?watch.sky:null
+    const turn=sky?front(atan2(pos.x-sky.x,pos.z-sky.z)):a
+    const look=!regard&&(face||sky&&Math.abs(turn)<1.58)
+    glance=T.MathUtils.damp(glance,look?T.MathUtils.clamp(turn,-.58,.58):0,6,dt)
+    tilt=T.MathUtils.damp(tilt,look&&sky?min(.65,atan2(sky.y-pos.y,hypot(sky.x-pos.x,sky.z-pos.z))):0,5,dt)
+    head.rotation.y+=glance;head.rotation.x+=tilt
+   }
+   if(talking&&npc?.role===talking||held&&held.by===g?.p?.id)familiar=true
+   const up=regard?.gesture==='brim'?(regard.t||0)-.18:0
+   hat.tip(T.MathUtils.smoothstep(up,.4,.59)*(1-T.MathUtils.smoothstep(up,.78,.96)))
    if(regard&&group.visible&&!blow){const q=group.position;if(!attend(parts??=partsOf(group),regard,max(0,min(.1,t-before)),eye.x-q.x,(eye.y??q.y)-q.y,eye.z-q.z,group.rotation.y))regard=null}
   },
   move(t,eye,talking,g){
@@ -360,7 +384,20 @@ export function actor(site,i,palette,successor=0){
   // A visitor at the bar may be on an ordinary street route.
   const inside=room&&Math.abs(group.position.x-room.x)<room.w/2&&Math.abs(group.position.z-room.z)<room.d/2
   hat.update(inside||!escape&&(guest||stall&&!fishing||p?.indoors||p?.act==='sit'||p?.act==='sup'),g?.weather?.rain)
+  const supper=p?.indoors&&!blow&&!escape
+  if(supper&&!drink&&has('tankard')){
+   drink=fist('tankard',{left:true})
+   wrist.add(drink)
+  }
+  if(drink){
+   drink.visible=!!supper
+   for(const o of load)o.visible=!supper
+  }
   const dist=hypot(eye.x-group.position.x,eye.z-group.position.z)
+  if(path&&dist<4&&!escape&&!inside&&!held&&!blow&&!guard&&g?.walker&&Math.abs(group.position.y-g.walker.y)<1.4){
+   const n=makeRoom(d,passing(site,g,eye),step,group.position,i)
+   if(n){group.position.y=d.level(group.position.x,group.position.z);walk=max(walk,.48*n)}
+  }
   group.visible=dist<(low?85:130)
   if(!group.visible){group.matrixWorldAutoUpdate=false;fear=0;last=-1;nextAt=0;return false}
   group.matrixWorldAutoUpdate=true
@@ -391,6 +428,25 @@ export function actor(site,i,palette,successor=0){
   if(hurt===2)return true
   if(escape&&!hurt){
    if(!walk&&escape.clip!=='gaze')habit.do(escape.clip,1,t+i,{since:escape.run})
+   return true
+  }
+  if(supper&&!fear){
+   // From the bar face to the near edge is just over forty centimetres.
+   // Keep the middle free for the customer speaking to the keeper.
+   const bar=room.room.bar,x=p.x-room.x-bar.x,z=p.z-room.z-bar.z
+   const reach=x*sin(bar.a)+z*cos(bar.a),across=x*cos(bar.a)-z*sin(bar.a)
+   const lean=reach>.82&&reach<1.19&&Math.abs(across)<bar.w/2+.06
+   const turn=atan2(sin(p.a-bar.a),cos(p.a-bar.a))
+   if(lean){
+    // Finish the last short step to the counter. Leave room for the
+    // resting hand even when standing at the very end of the bar.
+    const step=.89-reach,shift=max(0,.32-bar.w/2-across)
+    group.position.x+=step*sin(bar.a)+shift*cos(bar.a)
+    group.position.z+=step*cos(bar.a)-shift*sin(bar.a)
+    group.rotation.y=bar.a+T.MathUtils.clamp(turn,-.23,.23)
+   }
+   habit.do('taproom',1,t+i*2.3,{reach:lean?.89:0,scale:group.scale.x,turn,first:p.errand?.first,since:p.since})
+   grasp(1,1);grasp(-1,.14);busy=0
    return true
   }
   if(p){

@@ -271,7 +271,9 @@ function applyGeometry(position,normals,trait,uv,index){
  geometry.dispose()
  geometry.setAttribute('position',new T.BufferAttribute(position,3))
  geometry.setAttribute('normal',new T.BufferAttribute(normals,4,true))
- geometry.setAttribute('goodsTrait',new T.BufferAttribute(trait,4))
+ // A plain integer attribute is widened to four words on upload.
+ // An interleaved view preserves all four bytes in one word.
+ geometry.setAttribute('goodsTrait',new T.InterleavedBufferAttribute(new T.InterleavedBuffer(trait,4),4,0))
  geometry.setAttribute('uv',new T.BufferAttribute(uv,2,true))
  geometry.setIndex(new T.BufferAttribute(index,1))
  geometry.userData.shared=true

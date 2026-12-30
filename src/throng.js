@@ -19,7 +19,9 @@ import {headSheet,askHeads,headsReady,crowdHeads} from './heads.js'
 import {makePerson} from './people.js'
 import {acts,errand,violin} from './errands.js'
 import {present,dyed} from './figures.js'
-import {packed,complete} from './wardrobe.js'
+import {companyAt} from '../shared/wayfarers.js'
+import {streetRandom} from '../shared/streets.js'
+import {packed,complete,outfit} from './wardrobe.js'
 import {lightData} from './webgpu/lightField.js'
 import {warmHat,hatFor,hatWeather,rack,capAll,capNo,crownOf,setOf,wearHat} from './hats.js'
 import {single,has} from './props.js'
@@ -45,7 +47,7 @@ const walks=['walk','crate','cradle','shoulder','sling','pail','barrow','haul','
  chop:[1.55,20],hammer:[.92,20],hoe:[1.6,15],dig:[2.3,17],saw:[2.417,18],sow:[1.4,16],reap:[2.1,16],stir:[2.513,13],sit:[6,7],sweep:[2.167,14],heave:[2.2,14],clap:[1.366,18],cheer:[4.12,14],dance:[4.654,15],lute:[3.4,17],swim:[1.6,14],wave:[1.963,14],lean:[6,7],angle:[5.15,9],
  row:[2.7,12],paddle:[1.68,14],paddler:[1.68,14],peg:[5.2,11],steer:[4.189,8],dangle:[5.15,8],ahoy:[1.963,14],
  surrender:[3.6,14],crouch:[3.2,12],huddle:[3.2,12],shout:[2.6,16],
- fiddle:[3.2,20],wheel:[4.189,8],dine:[6,11],bear:[5.6,7],bring:[5.6,7],lug:[5.6,7],sup:[7.2,10]}
+ fiddle:[3.2,20],wheel:[4.189,8],dine:[6,11],bear:[5.6,7],bring:[5.6,7],lug:[5.6,7],sup:[7.2,10],skip:[.64,25],toss:[3,12]}
 export const clips={}
 let rows=0
 for(const n of walks){clips[n]={row:rows,frames:20,secs:turn,walk:true};rows+=20}
@@ -54,8 +56,9 @@ for(const name of ['leadLeft','leadRight']){clips[name]={...clips.run,row:rows};
 for(const [n,[secs,fps]] of Object.entries(stands)){const frames=Math.round(secs*fps);clips[n]={row:rows,frames,secs};rows+=frames}
 // Twenty-one bones, two palms, the chest, and where a hat would sit.
 const LANE=75,lanes=8,WIDE=LANE*lanes
-// Everybody's joints in one picture: four figures side by side, the rest below.
-const kinds=Object.keys(cast),HIGH=Math.ceil(kinds.length/lanes)*rows
+// Pack only clips that have been baked. Keep a figure's clips in
+// one lane so a blend still reads both poses in the same column.
+const ends=new Uint32Array(lanes),HIGH=Math.ceil(Object.keys(cast).length/lanes)*rows
 let texture,allocated=null,baking=null
 const pending=[]
 const placed=new Map(),desk=[],order=Object.keys(cast)
@@ -66,7 +69,7 @@ function ledger(){
  if(texture)return texture
  // The shader addresses the whole picture. On the CPU only the strips
  // already baked need to exist, for shots and things held in the hands.
- texture=new T.DataTexture(null,WIDE,HIGH,T.RGBAFormat,T.HalfFloatType)
+ texture=new T.DataTexture(null,WIDE,Math.min(HIGH,1024),T.RGBAFormat,T.HalfFloatType)
  texture.source.dataReady=false
  texture.minFilter=texture.magFilter=T.NearestFilter;texture.generateMipmaps=false;texture.needsUpdate=true
  return texture
@@ -79,7 +82,7 @@ const mugs=new Set(['tankard','mug'])
 const full=new Set(['caulk','barrow','haul','row','paddle','paddler','steer','wheel','fiddle','lute','saw','dine'])
 const carry=(clip,prop)=>!prop?clip:prop==='lamppole'&&(clip==='walk'||standing.has(clip))?'staff':prop==='pick'&&clip==='dig'?'chop':mugs.has(prop)&&standing.has(clip)?'sup':snug.has(prop)?clip==='crate'?'cradle':standing.has(clip)?'bring':clip:broad.has(prop)?standing.has(clip)?'bear':clip:long.has(prop)&&standing.has(clip)?'lug':clip
 // These begin when they begin; the rest go round and round.
-const apart=new Set(['caulk','kindle','chat','hear','knock','lift'])
+const apart=new Set(['skip','toss','caulk','kindle','chat','hear','knock','lift'])
 const open=new Set(['wave','ahoy','clap','sling','surrender'])
 function fingers(man,name,prop){
  const box=name==='crate'||name==='bear'||name==='lift',basket=name==='cradle'||name==='bring'
@@ -129,12 +132,24 @@ function stepJot(j,deadline){
   for(let b=0;b<n+4;b++)for(let r=0;r<3;r++)for(let q=0;q<4;q++){const i=b*16+q*4+r;strip[o++]=half(was?was[i]+(m[i]-was[i])*w:m[i])}
  }
  place.t=j.t;place.palm=n;place.knows.add(name)
- place.strips.set(place.row+c.row,strip)
- pending.push([place.lane*LANE,place.row+c.row,strip])
+ const row=ends[place.lane]
+ ends[place.lane]+=c.frames
+ place.offsets.set(c.row,row)
+ place.strips.set(row,strip)
+ pending.push([place.lane*LANE,row,strip])
  return true
 }
 function flushBones(renderer){
  if(!texture||!renderer)return
+ if(pending.length){
+  const end=Math.max(...ends)
+  if(end>texture.image.height){
+   texture.dispose()
+   texture.image.height=Math.min(HIGH,Math.ceil(end/1024)*1024)
+   texture.needsUpdate=true
+   allocated=null
+  }
+ }
  if(allocated!==renderer){
   renderer.initTexture(texture);allocated=renderer;pending.length=0
   for(const p of placed.values())for(const [row,strip] of p.strips)pending.push([p.lane*LANE,row,strip])
@@ -147,7 +162,7 @@ function flushBones(renderer){
 }
 function placeOf(kind){
  let p=placed.get(kind)
- if(!p){const i=placed.size;p={lane:i%lanes,row:floor(i/lanes)*rows,knows:new Set(),strips:new Map(),asked:new Set()};placed.set(kind,p);ledger();askHeads();p.cut=cutOf(kind,0);const up=()=>{if(p.cut.lift)lifts.value[order.indexOf(kind)].set(...p.cut.lift)};p.cut.ready?up():p.cut.waiting.push(up);learn(kind,'idle');learn(kind,'walk')}
+ if(!p){const i=placed.size;p={lane:i%lanes,offsets:new Map(),knows:new Set(),strips:new Map(),asked:new Set()};placed.set(kind,p);ledger();askHeads();p.cut=cutOf(kind,0);const up=()=>{if(p.cut.lift)lifts.value[order.indexOf(kind)].set(...p.cut.lift)};p.cut.ready?up():p.cut.waiting.push(up);learn(kind,'idle');learn(kind,'walk')}
  return p
 }
 const learn=(kind,clip)=>{const p=placed.get(kind);if(p.asked.has(clip))return;p.asked.add(clip);if(clip==='walk'||clip==='idle')desk.unshift([kind,clip]);else desk.push([kind,clip])}
@@ -461,13 +476,13 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    let dd=i>=u.dynInit
    if(dd)u.dynInit=i+1
    let v
-   if(a[o]!==(v=fround((place.row+c.row)*8+place.lane))){a[o]=v;dd=true}
+   if(a[o]!==(v=fround(place.offsets.get(c.row)*8+place.lane))){a[o]=v;dd=true}
    if(a[o+1]!==(v=fround(c.frames))){a[o+1]=v;dd=true}
    if(a[o+2]!==(v=fround(q.base))){a[o+2]=v;dd=true}
    if(a[o+3]!==(v=fround(q.rate))){a[o+3]=v;dd=true}
    if(q.left>0&&q.last&&place.knows.has(q.last)){
     const k=clips[q.last],e=q.left*q.left*(3-2*q.left)
-    if(a[o+4]!==(v=fround(place.row+k.row))){a[o+4]=v;dd=true}
+    if(a[o+4]!==(v=fround(place.offsets.get(k.row)))){a[o+4]=v;dd=true}
     if(a[o+5]!==(v=fround(k.frames))){a[o+5]=v;dd=true}
     if(a[o+6]!==(v=fround(q.lastPhase*k.frames))){a[o+6]=v;dd=true}
     if(a[o+7]!==(v=fround(e))){a[o+7]=v;dd=true}
@@ -485,6 +500,25 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
     if(a[o+8]!==(v=fround(place.palm+(u.hand||0)))){a[o+8]=v;dd=true}
    }
    if(dd){if(i<u.dynMin)u.dynMin=i;if(i>u.dynMax)u.dynMax=i}
+  }
+ }
+ // The circus road runs miles from the town squares. The two children
+ // who keep up with the last wagon are travelling with the company.
+ let followers,lastShow=-Infinity
+ function follow(time,eye){
+  if(!followers&&Math.abs(time-lastShow)<.6)return
+  const hour=((time-180)%2400+2400)%2400,o=hour<1050&&companyAt('circus',{time})
+  if(!o||hypot(eye.x-o.x,eye.z-o.z)>105){
+   if(followers)for(const q of followers)q.leave()
+   followers=null;lastShow=time
+   return
+  }
+  followers??=['lad','lass'].map((as,i)=>add({as,size:.71-i*.065,look:outfit(as,streetRandom(701+i))}))
+  for(const [i,q] of followers.entries()){
+   const wagon=o.part(-2.58-i*.2),s=sin(wagon.yaw),c=cos(wagon.yaw)
+   const side=-1.36+.24*sin(time*1.6+i),x=wagon.x+side*c,z=wagon.z+side*s
+   const stopped=!o.v,clip=stopped?sin(time*1.2+i)>.59?'clap':'gaze':o.v>1.6?'run':'walk'
+   q.put(x,wagon.y+.036,z,stopped?atan2(x-o.x,z-o.z):-wagon.yaw,clip,stopped?time:o.phase/q.size)
   }
  }
  function update(dt,camera,t,origin=null,casualties){
@@ -507,6 +541,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   root.updateMatrixWorld();camera.updateMatrixWorld?.()
   frustum.setFromProjectionMatrix(clash.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(root.matrixWorld))
   spot.setFromMatrixPosition(camera.matrixWorld);root.worldToLocal(spot);const ex=spot.x,ey=spot.y,ez=spot.z
+  follow(t,spot)
   if(epoch===null||Math.abs(t-epoch)>3600){epoch=floor(t);prevCt=t-epoch}
   previousClock.value=prevCt
   const ct=crowdClock.value=t-epoch,dCt=ct-prevCt;prevCt=ct
@@ -632,7 +667,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
  const wide=T.DataUtils.fromHalfFloat
  function palm(q,hand,v,hanging=false){
   const place=placed.get(q.kind);if(!place?.palm||!place.knows.has(q.clip))return null
-  const c=hanging?q.seen:clips[q.clip],f=hanging?q.phase*c.frames:(((q.run+(apart.has(q.clip)?0:q.offset))/c.secs)%1+1)%1*c.frames,a=floor(f),k=f-a,b=(a+1)%c.frames,store=place.strips.get(place.row+c.row)
+  const c=hanging?q.seen:clips[q.clip],f=hanging?q.phase*c.frames:(((q.run+(apart.has(q.clip)?0:q.offset))/c.secs)%1+1)%1*c.frames,a=floor(f),k=f-a,b=(a+1)%c.frames,store=place.strips.get(place.offsets.get(c.row))
   if(!store)return null
   const at=n=>(n*LANE+(place.palm+(hand>0?0:1))*3)*4,i=at(a),j=at(b),g=n=>{const p=wide(store[i+n]),w=wide(store[j+n]);return p+(w-p)*k}
   if(hanging)return v.set(g(3)-.023*g(0)-.077*g(1),g(7)-.023*g(4)-.077*g(5),g(11)-.023*g(8)-.077*g(9))

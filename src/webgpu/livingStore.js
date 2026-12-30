@@ -103,14 +103,14 @@ export function livingStore(renderer){
   const base=int(attribute('motion','vec4').w.add(.5)).mul(int(stride/4))
   return i=>poses.element(base.add(int(i)))
  }
- function grow(i,bytes){
+ function grow(i,bytes,replace=false){
   const old=tables[i]
-  if(old&&old.size>=bytes)return
+  if(!replace&&old&&old.size>=bytes)return
   const unit=i===0||i===1||i>4?524288:16384
   const size=Math.max(unit,Math.ceil(bytes/unit)*unit)
   const usage=i===5?U.VERTEX:i===6?U.INDEX:U.COPY_DST|(i<2?U.COPY_SRC:0)
   const b=tables[i]=device.createBuffer({label:labels[i],size,usage:usage|U.STORAGE})
-  if(old){
+  if(old&&!replace){
    if(i<2){
     const encoder=device.createCommandEncoder()
     encoder.copyBufferToBuffer(old,0,b,0,old.size)
@@ -149,6 +149,28 @@ export function livingStore(renderer){
    first=e.first+e.n;next=e.start+e.size
   }
  }
+ // A capital can fill the wardrobe for a single visit. Once the
+ // crowd has gone, pack the remaining cuts together on the GPU.
+ // No draw references these offsets across frames.
+ function trim(){
+  if(!tables[0])return
+  let n=0,size=0
+  for(const e of cache.values()){n+=e.n;size+=e.size}
+  const old=tables[0],cuts=tables[1]
+  if(old.size<8*1048576||n*40>old.size*.6)return
+  grow(0,n*50,true)
+  grow(1,size*2.5,true)
+  const encoder=device.createCommandEncoder()
+  first=next=0;gaps.length=0
+  for(const e of cache.values()){
+   encoder.copyBufferToBuffer(old,e.first*40,tables[0],first*40,e.n*40)
+   encoder.copyBufferToBuffer(cuts,e.start*2,tables[1],next*2,e.size*2)
+   e.first=first;e.start=next
+   first+=e.n;next+=e.size
+  }
+  queue.submit([encoder.finish()])
+  old.destroy();cuts.destroy()
+ }
  function reserve(n,size){
   const i=gaps.findIndex(g=>g.n>=n&&g.size>=size)
   if(i>=0){
@@ -173,7 +195,7 @@ export function livingStore(renderer){
  function begin(ledger){
   if(!pipeline)return false
   tick++
-  if(tick%120===0)reclaim(60)
+  if(tick%60===0){reclaim(30);trim()}
   if(atlas!==ledger){atlas=ledger;bindings=null}
   return true
  }
@@ -196,7 +218,20 @@ export function livingStore(renderer){
   cache.set(key,entry)
   return entry
  }
+ let peakPoints=0,peakIndices=0
+ function trimOutput(i,bytes){
+  const old=tables[i]
+  if(!old||old.size<8*1048576||bytes>old.size*.6)return
+  grow(i,bytes*1.25,true)
+  old.destroy()
+ }
  function skin(n,joints,groups,points,indices){
+  peakPoints=Math.max(peakPoints,points)
+  peakIndices=Math.max(peakIndices,indices)
+  if(tick%60===0){
+   trimOutput(5,peakPoints*44);trimOutput(6,peakIndices*4)
+   peakPoints=peakIndices=0
+  }
   // Reserve once for the whole frame, even when a ward arrives together.
   if(pending.length){
    grow(0,first*40);grow(1,next*2)
