@@ -883,7 +883,7 @@ export function shipCabin(root,b,s,palette,lights=[]){
   for(const f of list)furnish(m.at(f.x,floor,f.z,f.r*Math.PI/2),f.kind)
   // Fly the last captures over the inside of the companion bulkhead.
   if(prizes?.length){
-   const colours=prizes.slice(-8),left=-W+.19,right=L-.18
+   const colours=prizes.slice(-9),left=-W+.19,right=L-.18
    const gap=Math.min(.47,(right-left)/colours.length),v=z+.114
    const row=colours.length*gap,u=(right+left-row)/2
    const cord=i=>[u+i*gap,ceiling-.132-.094*Math.sin(i*Math.PI/colours.length),v]
