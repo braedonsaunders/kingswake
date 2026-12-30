@@ -68,7 +68,8 @@ export function spray(scene,u,quality,wave,chart){
  if(mist)mist.onBeforeRender=bow.onBeforeRender
  let fall=0,east=0,south=0,delay=0,reach=0
  return function update(dt,camera,helm,tracks){
-  if(mist)mist.visible=!u.submerged.value&&(u.energy.value>1.21||u.seaPower.value>.76)
+  const wind=u.airflow.value
+  if(mist)mist.visible=!u.submerged.value&&(wind.w>.25||u.seaPower.value>.76)
   let count=0
   const here=camera.position,onDeck=helm.oars?'oars':!helm.ashore?'s'+helm.vessel?.id:null
   if(!u.submerged.value)for(const q of tracks){
@@ -81,7 +82,7 @@ export function spray(scene,u,quality,wave,chart){
    const power=T.MathUtils.smoothstep(q.v,.66,8)*Math.min(1,B*.7)
    u.plumes.value[count].set(q.x-here.x,q.z-here.z,dx,dz)
    u.jets.value[count].set(L,B,power,q.v)
-   u.breaks.value[count].set(a,b,slam,Math.max(0,-dx*u.wind.value.x-dz*u.wind.value.y))
+   u.breaks.value[count].set(a,b,slam,Math.max(0,-dx*wind.x-dz*wind.y))
    // A gust carries the sheet aft. A few drops arrive after the bow
    // has already fallen back into the trough.
    if(q.id===onDeck&&q.d<L+3&&here.y<8&&slam>.48&&u.seaPower.value>.52&&eye.x<.04&&!reach){
@@ -97,9 +98,9 @@ export function spray(scene,u,quality,wave,chart){
   if(reach&&(delay-=dt)<=0){eye.set(reach,0,(eye.z+13.37)%63);reach=0}
   rain.visible=!u.submerged.value&&u.rain.value>.002
   if(rain.visible){
-   const speed=dt*14.8,wind=u.wind.value
-   east+=wind.x*speed*u.energy.value*.34
-   south+=wind.y*speed*u.energy.value*.34
+   const speed=dt*14.8
+   east+=wind.x*speed*wind.z*.34
+   south+=wind.y*speed*wind.z*.34
    fall-=speed
    const {x,y,z}=camera.position
    offset.set(((east-x)/34)%1,((fall-y)/24)%1,((south-z)/34)%1)
