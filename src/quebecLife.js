@@ -2,6 +2,7 @@
 // person every two minutes, staying silent during sad or frightened story scenes.
 import {qcBarkVoice} from '../shared/quebec.js'
 import {siteShaken} from '../shared/settle/kit.js'
+import {roadThreat} from '../shared/marches.js'
 
 const {hypot}=Math
 const RANGE=15,COOLDOWN=120
@@ -10,8 +11,8 @@ const spokenAt=new Map()
 
 const SOUND_EVENT={
  'rifle-fire':'shot','musket-fire':'shot','pistol-fire':'shot','scatter-fire':'shot',
- 'repeater-fire':'shot','cannon':'shot','cannon-near':'shot','shatter':'shot',
- 'snap':'tool','gun-dry':'tool','sword-drop':'tool',
+ 'repeater-fire':'shot','cannon':'shot','cannon-near':'shot',
+ 'snap':'tool',
  'run-aground':'dock','hull-smash':'dock'
 }
 
@@ -24,6 +25,8 @@ function isSerious(g){
  if(!g||!g.sound)return true
  if(g.mode==='dialog'||g.opening?.quiet||g.parley?.on||g.p?.down)return true
  if(g.sound.main?.on?.length)return true
+ // Somebody means it: no jokes until they are gone.
+ if(g.w&&g.walker&&roadThreat(g.w,g.walker))return true
  return false
 }
 

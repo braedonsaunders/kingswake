@@ -45,17 +45,11 @@ function qcOrder(o){
  return ['qc-maude','qc-kasandra','qc-julie','qc-myriam']
 }
 
-// Delivery note for Québécois speakers: "[<mood>, thick Québécois accent] "
+// Delivery note for Québécois speakers. It is paid by the letter, so a mood only where it changes the joke.
 export function qcDirect(o){
  if(!o||(o.age??30)<13||!isFrenchName(o.name))return ''
- const raw=(o.temper||'').toLowerCase().trim()
- const mood=isPriest(o)?(raw==='dry'?'dry, warm':'warm, gentle')
-  :raw==='cantankerous'||raw==='cranky'||raw==='grumpy'||raw==='crusty'?'grumpy, sarcastic'
-  :raw==='booming'||raw==='fiery'?'lively, booming'
-  :raw==='sharp-tongued'?'sharp, brisk'
-  :raw==='no nonsense'?'brisk'
-  :raw||'warm'
- return `[${mood}, thick Québécois accent] `
+ const t=(o.temper||'').toLowerCase(),mood=isPriest(o)?'gentle, ':/cantankerous|cranky|grumpy|crusty/.test(t)?'grumpy, ':/booming|fiery/.test(t)?'booming, ':''
+ return `[${mood}thick Québécois accent] `
 }
 
 export function voiceFor(o,taken=new Set(),near=''){

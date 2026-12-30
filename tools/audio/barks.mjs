@@ -436,40 +436,40 @@ const daily={
 // Québécois reactive shouts (4 voices x 12 shouts) for nearby events within 15 m.
 const qcBarks={
  'qc-felix':{
-  bump:['[shouting, thick Québécois accent] Hey! TABARNAC! Open your eyes, mon vieux!','[startled, thick Québécois accent] Oups, câlisse! You walk like a moose in rut!'],
+  bump:['[shouting, thick Québécois accent] Hey! TABARNAC! Open your eyes, mon vieux!','[startled, thick Québécois accent] Oups, câlisse! You walk like a moose in rut!','[laughing, thick Québécois accent] Ben voyons! You want to dance, or what?','[annoyed, thick Québécois accent] Coudonc, ostie! There’s a whole lake, and you pick me!','[startled, thick Québécois accent] Ayoye! My foot, crisse, my good foot!'],
   shot:['[startled, thick Québécois accent] TABARNAC! Who shoots beside my porch?!','[shouting, thick Québécois accent] Ostie de crisse! Put that iron down!'],
   dock:['[shouting, thick Québécois accent] Mon bateau! Câlisse, easy on the planks!','[alarmed, thick Québécois accent] Hey, tabarnac! That wharf is cedar, not granite!'],
-  horse:['[shouting, thick Québécois accent] Wo, la bête! Ostie de cheval, tiens-la!','[alarmed, thick Québécois accent] Attention, tabarnac! She’s got the bit in her teeth!'],
+  horse:['[shouting, thick Québécois accent] Wo, la bête! Ostie de cheval, tiens-le!','[alarmed, thick Québécois accent] Attention, tabarnac! She’s got the bit in her teeth!'],
   rain:['[grumbling, thick Québécois accent] Ostie de pluie! Right when I open the hay!','[exasperated, thick Québécois accent] Câlisse, it falls like buckets on a flat rock!'],
   stuck:['[laughing, thick Québécois accent] Ah, tabarnac! Your machine loves Nipissing mud, eh?'],
   tool:['[sympathetic, thick Québécois accent] Ouch, crisse! English steel, eh? Broke clean in two!']
  },
  'qc-don':{
-  bump:['[annoyed, thick Québécois accent] Hey, crisse! The road is thirty feet wide, tabarnac!','[sarcastic, thick Québécois accent] Pardon, ostie! You want to borrow my boots too?'],
-  shot:['[alarmed, thick Québécois accent] Câlisse! You deafen the whole bay, mon fou!','[shouting, thick Québécois accent] Viarge! We are not ducks, tabarnac!'],
+  bump:['[annoyed, thick Québécois accent] Hey, crisse! The road is thirty feet wide, tabarnac!','[sarcastic, thick Québécois accent] Pardon, ostie! You want to borrow my boots too?','[grumbling, thick Québécois accent] Envoye, push! I’m only an old man, câlisse!','[dry, thick Québécois accent] You steer like the steamboat, là. Crisse!','[annoyed, thick Québécois accent] Ayoye, tabarnac! My bad knee!'],
+  shot:['[alarmed, thick Québécois accent] Câlisse! You deafen the whole bay, maudit fou!','[shouting, thick Québécois accent] Viarge! We are not ducks, tabarnac!'],
   dock:['[sarcastic, thick Québécois accent] Bravo, ostie! You parked inside my boathouse!','[shouting, thick Québécois accent] Attention au quai, crisse! Use an oar, pas le nez!'],
   horse:['[shouting, thick Québécois accent] Crisse de jument! Somebody shut the garden gate!','[alarmed, thick Québécois accent] Câlisse! Hold the lines before she jumps the fence!'],
-  rain:['[sarcastic, thick Québécois accent] Tabarnac de beau temps! Just painted the skiff too!','[grumbling, thick Québécois accent] Crisse! Cold rain in July, bienvenue au nord!'],
+  rain:['[sarcastic, thick Québécois accent] Tabarnac de beau temps! Just painted the skiff too!','[grumbling, thick Québécois accent] Cold rain again, crisse! Bienvenue au nord!'],
   stuck:['[sarcastic, thick Québécois accent] Câlisse de boîte en fer! Should have bought a horse!'],
   tool:['[dry, thick Québécois accent] Tabarnac! That handle lasted nearly a whole Tuesday!']
  },
  'qc-maude':{
-  bump:['[sharp, thick Québécois accent] Attention, ostie! My apron is not a snowbank!','[brisk, thick Québécois accent] Voyons donc, viarge! Look where you put your feet!'],
+  bump:['[sharp, thick Québécois accent] Attention, ostie! My apron is not a snowbank!','[brisk, thick Québécois accent] Voyons donc, viarge! Look where you put your feet!','[sharp, thick Québécois accent] Hé! The eggs! Mind the eggs, ciboire!','[amused, thick Québécois accent] Doucement, mon grand! I am married!','[annoyed, thick Québécois accent] Coudonc! Were you born in a barn, ostie?'],
   shot:['[shouting, thick Québécois accent] Ciboire! You nearly made me drop the soup!','[alarmed, thick Québécois accent] Ostie de fou! Take that cannon to the bush!'],
-  dock:['[shouting, thick Québécois accent] Mon quai! Viarge, you drive like my cousin!','[angry, thick Québécois accent] Ciboire de marin! Watch the pilings, tabarnac!'],
+  dock:['[shouting, thick Québécois accent] Mon quai! Viarge, you drive like my cousin!','[angry, thick Québécois accent] Maudit marin! Watch the pilings, tabarnac!'],
   horse:['[shouting, thick Québécois accent] Viarge! Not through my laundry line, ostie!','[alarmed, thick Québécois accent] Wo! Wo! Ciboire, grab her bridle, vite!'],
   rain:['[shouting, thick Québécois accent] Viarge! My washing is still on the line, vite!','[annoyed, thick Québécois accent] Ciboire de ciel! Close the shutters, it comes sideways!'],
   stuck:['[amused, thick Québécois accent] Ostie, she’s buried to the axles! Bring two oxen!'],
   tool:['[sharp, thick Québécois accent] Viarge! Don’t throw the head in my vegetable patch!']
  },
  'qc-kasandra':{
-  bump:['[angry, thick Québécois accent] Hey! Ciboire! You try to knock me in the ditch?','[sharp, thick Québécois accent] Câlisse de bon sens! Walk around, mon grand!'],
+  bump:['[angry, thick Québécois accent] Hey! Ciboire! You try to knock me in the ditch?','[sharp, thick Québécois accent] Câlisse de bon sens! Walk around, mon grand!','[angry, thick Québécois accent] Ayoye! Do that again, tabarnac, and you swim!','[sarcastic, thick Québécois accent] Oh, pardon! I was standing in your way since Monday!','[sharp, thick Québécois accent] Heille! Big lake, big road, small brain, ostie!'],
   shot:['[startled, thick Québécois accent] TABARNAC! My ears are ringing clear to Montreal!','[furious, thick Québécois accent] Crisse de malade! Shoot at the lake, not here!'],
   dock:['[shouting, thick Québécois accent] Hey, ostie! My paint was dry since Tuesday!','[exasperated, thick Québécois accent] Câlisse! You kiss a dock, you don’t marry her!'],
   horse:['[shouting, thick Québécois accent] Hey, tabarnac! Get out of the road, she’s loose!','[startled, thick Québécois accent] Ostie de bête! She runs faster than the mail train!'],
   rain:['[grumbling, thick Québécois accent] Ostie de câlisse de pluie! Always on laundry day!','[sharp, thick Québécois accent] Tabarnac, my hair! Inside, tout le monde!'],
   stuck:['[teasing, thick Québécois accent] Ciboire! Put planks under her before she grows roots!'],
-  tool:['[amused, thick Québécois accent] Ostie de ferraille! Go see the blacksmith, mon vieux!']
+  tool:['[amused, thick Québécois accent] Ostie de ferraille! Go see the blacksmith, mon chum!']
  }
 }
 Object.assign(barks,qcBarks)

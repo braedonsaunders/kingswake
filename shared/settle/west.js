@@ -102,7 +102,7 @@ export default [
     home:'inn',
     trade:{sells:{tourtiere:6,peasoup:4,sprucebeer:3,stew:4},buys:{meat:4,fish:3,berries:2}},
     lines:{
-     hello:['Sit down before your knees lock up, mon ami! Tourtière just left the oven and her crust cracks like November ice!','Half the men from Lamp ride up just to eat without coal smoke! Take a bowl of my pea soup, best on the lake, câlisse!','Hang your hat on the antler by the door. The dog only chews the ones left on the floor, voyons.'],
+     hello:['Sit down before your knees lock up, mon ami! Tourtière just left the oven and her crust cracks like November ice!','Half the men from Lamp ride up just to eat without coal smoke! Take a bowl of my pea soup. Best on the lake, and I fight anybody!','Hang your hat on the antler by the door. The dog only chews the ones left on the floor, voyons.'],
      again:['You smelled my nutmeg from the road, eh? Tell Odette at Kestrel Ferry her pea soup is just yellow water, tabarnac!','Back for a second mug? Careful, mon vieux, the spruce beer kicks like a mule this batch.'],
      evening:['Best hour in the parish. Cows are milked, forge is cool, and nobody can prove who owes who a dime.'],
      rain:['Rain is good for my taproom, mon ami. Nobody rides past a hot stove when their collar is soaked through.'],
@@ -118,7 +118,7 @@ export default [
     trade:{sells:{tools:7,wedge:4,bar:5,peg:2},buys:{ore:4,wood:2}},
     lines:{
      hello:['Keep your fingers off dark iron, tabarnac! She looks cold five minutes before she is. What broke on you?','Crooked axle, loose tire, or dull axe? Lay her on my anvil and stop apologising for how you used her, voyons!','My girl Flavie just quieted a gelding that kicked three men in the ditch. No idea where she got that temper, eh.'],
-     again:['Back already, mon vieux? Either you hit another granite ledge or my weld held and you brought a friend, câlisse!','Stand clear of the sparks. Good linen catches fire quicker than pride.'],
+     again:['Back already? Either you hit another granite ledge, or my weld held and you brought a friend, eh?','Stand clear of the sparks. Good linen catches fire quicker than pride.'],
      evening:['Bellows are banked, close the light. Unless a wagon sits on three wheels, she waits for daylight.'],
      rain:['Steam off a hot iron tire smells sweet in the rain. Only good thing about a wet Tuesday, ostie.'],
      winter:['Sharp caulks for every mare on the road when it makes cold. Ice turns a fine horse into a wheelbarrow.'],
@@ -445,7 +445,7 @@ export default [
     day:[[6,[-1,48],'scales pine logs'],[11,[-9,13],'records board-feet'],[15,'salt-sacks','checks wharf stacks'],[19,'cookhouse','plays euchre'],[22,'home']],
     home:'bunkhouse',
     lines:{
-     hello:['Hollow heart docks twenty percent, crooked butt ten! Loggers curse my brass rule, câlisse, none beat my math.','Look at the grain in that white pine, mon vieux. Three hundred years growing, four minutes through McNab’s saw.','Never buy lumber by the pile. Buy by the board-foot and check the knots underneath, c’est pas compliqué.'],
+     hello:['Hollow heart docks twenty percent, crooked butt ten! Loggers curse my brass rule, câlisse, none beat my math.','Look at the grain in that white pine. Three hundred years growing, four minutes through McNab’s saw. C’est ben de valeur.','Never buy lumber by the pile. Buy by the board-foot and check the knots underneath, c’est pas compliqué.'],
      again:['Still measuring your miles, mon ami? Me, mine come in twelve-foot pine lengths and every inch counts, ostie.','Clean raft just floated down from the north bend. Hardly a crooked stick in the whole lot.'],
      evening:['Euchre table opens at seven sharp. Arthur used to play till he lost his shirt twice in one Friday.'],
      rain:['Pencil smears in rain, tabarnac, so I mark every log with blue lumber crayon. Never washes off.'],
@@ -682,7 +682,7 @@ export default [
     day:[[6,[-2,38],'rubs tallow on his hull'],[10,[-2.2,24],'boasts on the wharf'],[14,'boathouse','pesters Ewan'],[19,[2.2,9.5],'takes wagers'],[22,'home']],
     home:'inn',
     lines:{
-     hello:['Ten minutes flat from this jetty to Phil Ouellette’s ferry dock! My silver says you can’t touch my skiff, mon vieux!','Aunt Hélène says I waste my youth waxing planks, câlisse! She’s just sore I beat the mail steamer to Cairn!','Wait till two-foot chop kicks up. That’s when a narrow cedar bow leaves those broad tubs wallowing, pas vrai?'],
+     hello:['Ten minutes flat from this jetty to Phil Ouellette’s ferry dock! My silver says you see only my back, eh!','Aunt Hélène says I waste my youth waxing planks. Ben voyons! She’s just sore I beat the mail steamer to Cairn!','Wait till two-foot chop kicks up. That’s when a narrow cedar bow leaves those broad tubs wallowing, pas vrai?'],
      again:['Ready to eat my wake, tabarnac, or still wetting a finger to check which way the breeze blows?','Ewan hid my spare oarlocks because I tried to plane my keel half an inch thinner, le vieux jaloux.'],
      evening:['Sun on West Bay turns the water to copper. Best hour for a fast sprint before she goes glassy.'],
      rain:['Rain knocks the chop flat! Fastest water you will ever row on Nipissing, viens voir!'],
@@ -844,7 +844,7 @@ export default [
     home:'cabin',
     trade:{sells:{grain:2,wood:2,peg:2},buys:{wood:1,oil:4}},
     lines:{
-     hello:['Hear that stone hum? One hair tight scorches the oats; one hair wide and the horses laugh at your meal, tabarnac!','Odette hides my wrenches when I work past eight, câlisse! As if a shingle saw cares what hour the sun sets!','Clear cedar roofs outlast two mortgages, mon vieux. Bring straight grain or carry your knotty sticks to McNab.'],
+     hello:['Hear that stone hum? One hair tight, she scorches the oats; one hair wide, tabarnac, the horses laugh at your meal!','Odette hides my wrenches when I work past eight, câlisse! As if a shingle saw cares what hour the sun sets!','Clear cedar roofs outlast two mortgages, mon vieux. Bring straight grain or carry your knotty sticks to McNab.'],
      again:['Still chasing the wind? My hopper’s open if you brought honest oats to grind, ça presse pas.','Watch the leather drive-belt by the north gear, ostie. She bit Bertie’s sleeve clean off last Monday.'],
      evening:['Stove damper stuck again, so I ate two cold bannocks standing up. Don’t tell Bridget Muldoon or she brings a skillet.'],
      rain:['Rain slows the wagons and lets me catch up on cedar bundles. Best kind of Tuesday, c’est bon ça.'],
@@ -872,8 +872,8 @@ export default [
     day:[[6,'sawyard','stacks shingle bolts'],[10,'barn','loads cedar bundles'],[14,[-8,2],'hauls grain sacks'],[19,[5,2.5],'plays cribbage'],[22,'home']],
     home:'cabin',
     lines:{
-     hello:['Smell that red cedar, mon vieux! Beats smelling fish brine down at Pike’s Narrows any day of the week, tabarnac!','Me, I toss a hundred-pound grain sack on a wagon without dropping my whistle. Try it while your knees are young!','Clovis says a shingle saw builds strong backs and short fingers. Lucky me, I still count all ten, câlisse!'],
-     again:['Back on the north road already? That mud by the beaver creek was knee-deep this morning, ostie de boue!','Stuff a cedar shaving in your pack if your matches are damp. She burns like coal oil.'],
+     hello:['Smell that red cedar! Tabarnac, that beats the fish brine down at Pike’s Narrows any day of the week, eh?','Me, I toss a hundred-pound grain sack on a wagon without dropping my whistle. Try it while your knees are young!','Clovis says a shingle saw builds strong backs and short fingers. Lucky me, I still count all ten, câlisse!'],
+     again:['Back on the north road already? Ostie de boue! Me, I left a boot in it by the beaver creek and she can stay there!','Stuff a cedar shaving in your pack if your matches are damp. She burns like coal oil.'],
      evening:['Cribbage with Bertie till nine. He cheats by sliding his peg soon as the kettle whistles, le vieux renard.'],
      rain:['Under the barn eave splitting dry bolts while the rain bangs the tin. Snug as a fox in his hole.'],
      winter:['Soon as it makes cold and the swamp freezes hard enough for a horse, we haul the good cedar out.'],
@@ -932,8 +932,8 @@ export default [
     day:[[6,'jetty','checks scow lines'],[10,'boathouse','tars deck seams'],[14,[0,36],'watches channel swells'],[19,[2,11.5],'tallies fares'],[22,'home']],
     home:'hut',
     lines:{
-     hello:['Ten cents a boot, twenty-five a horse, and fifty if your horse tries swimming halfway across Goose Channel, câlisse!','Rémus tears round this point every fortnight yelling for my railway watch. Good lungs, thin planks, ostie de fou!','East wind bounces whitecaps right off Gander Island and soaks anybody sitting on my bow bench.'],
-     again:['Calm water for an hour, mon vieux. Tell Baptiste at Portage Landing: tourtière without cubed potato is just dry meat!','Watch the iron ring on the pilings; high water hides her in May and eats your keel.'],
+     hello:['Ten cents a boot, twenty-five a horse, and câlisse, fifty if your horse tries to swim it himself like the last one!','Rémus tears round this point every fortnight yelling for my railway watch. Good lungs, thin planks, ostie de fou!','East wind bounces whitecaps right off Gander Island and soaks anybody sitting on my bow bench.'],
+     again:['You go east after? Good. Tell Baptiste at Portage Landing: tourtière without cubed potato is just dry meat!','Watch the iron ring on the pilings; high water hides her in May and eats your keel.'],
      evening:['Last horn blows at dusk. After dark, only ducks and crazy English tourists try Goose Channel without a lantern.'],
      rain:['Slick deck boards make horses nervous, ciboire. Me, I throw dry sand across the ramp before loading.'],
      winter:['We haul the scow up on logs in November, and everybody walks over my water for free till April, tabarnac.'],
@@ -1788,8 +1788,8 @@ export default [
     home:'bigtent',
     trade:{sells:{wood:2,maple:6,wedge:4},buys:{peasoup:4,bannock:3,salve:5}},
     lines:{
-     hello:['Forty-inch clear white pine, straight as a steeple! Callum pays double and Jean-Luc still docks the bark, câlisse!','Grab a tin plate if you’re hungry, just mind shanty law: shut your mouth at the kettle while the boys eat!','Watch the widow-makers up in the crowns when the north wind starts howling, ostie!'],
-     again:['Good legs on you coming this deep off the north road, mon vieux! Most folks never leave the wagon ruts.','Need split pine or dry hard maple? Take what your pack holds, ça me fait plaisir.'],
+     hello:['Forty-inch clear white pine, straight as a steeple! Callum pays double, and Jean-Luc, câlisse, he still docks me for the bark!','Grab a tin plate if you’re hungry, just mind shanty law: shut your mouth at the kettle while the boys eat!','Watch the widow-makers up in the crowns when the north wind starts howling, ostie!'],
+     again:['Good legs on you coming this deep off the north road, mon homme! Most folks never leave the wagon ruts.','Need split pine or dry hard maple? Take what your pack holds, ça me fait plaisir.'],
      evening:['Wet wool socks ten deep over the fire-pole and four languages snoring under one canvas roof, ciboire.'],
      rain:['Rain keeps the bush safe from fire, sure, but she softens the skid trail till the horses swear in French.'],
      winter:['Wait till December when it makes cold and we ice the haul-road; two horses pull twelve tons straight to the Sturgeon!'],
@@ -2271,7 +2271,7 @@ export default [
     home:'leanto',
     lines:{
      hello:['Me, I walked from the shanty soon as she thawed, tabarnac! Ninety-three gallons and a polite black bear in the book!','Every March, Gérard’s pan boils honest syrup, and round the fire we stretch the tally. C’est la tradition, eh!','Take a cedar stick and pull snow-taffy before Réjean eats the whole drift, ostie de gourmand!'],
-     again:['Check the boil-book on the post, mon vieux! Nobody beats a shanty foreman for a tall March yield, câlisse!','Left Mikko and Pat minding the pine skids till she settles. A man needs one week of maple steam, voyons!'],
+     again:['You again? From the shanty to here, me, I am faster, eh! Check the boil-book: nobody lies taller than a foreman.','Left Mikko and Pat minding the pine skids till she settles. A man needs one week of maple steam, voyons!'],
      evening:['Firebox glowing red under the arch and maple steam rising past the hemlocks. Best week of March, mon ami.'],
      rain:['Wet snow only makes the taffy pull harder, câlisse! Come stand closer to the brick arch, she’s warm.'],
      winter:['Freeze at midnight, drip by noon. Two more days like this and Gérard runs out of barrels, tabarnac!'],
@@ -2285,7 +2285,7 @@ export default [
     home:'leanto',
     lines:{
      hello:['Clovis’s creek wheel is still frozen solid, ostie, so I walked two miles for hot taffy and fresh March lies!','Write your claim in the Charron Boil-Book on the post! Alphonse swore a black bear signed his receipt, viarge!','Stay upwind of the brick arch unless you want maple steam gluing your eyelashes shut, mon vieux.'],
-     again:['Still pulling taffy off the snow? Lucille hides the dark syrup behind the woodpile if she spots me, câlisse!','Tell Bertie I’m back at the shingle mill soon as the ice lets go, with both pockets stuck shut.'],
+     again:['We met at the mill, no? Don’t tell Lucille I am here. Câlisse, she hides the dark syrup when she sees me!','Tell Bertie I’m back at the shingle mill soon as the ice lets go, with both pockets stuck shut.'],
      evening:['Lanterns on the snow, dry beech in the arch, and three shanties arguing over one tin ladle. C’est beau, ça.'],
      rain:['Sleet hisses right off the stovepipe, crisse. Best excuse on the lake to stay parked beside the pan.'],
      winter:['March thaw is my favourite holiday on Nipissing, mon ami. Not one ostie de moustique for fifty miles.'],

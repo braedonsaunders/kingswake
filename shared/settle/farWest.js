@@ -78,7 +78,7 @@ const boomNarrows={
    trade:{sells:{food:3,grain:4,cloth:2,oil:2,peg:6,sugar:2,bannock:3,sprucebeer:2},buys:{furs:5,whitefish:4,maple:4,wood:6}},
    lines:{
     hello:['Wipe your boots before touching my pine floor, ostie! I swept three pounds of bark out of here at seven sharp.','Buying? Put coin on the counter. Looking for credit? The creek is right behind you, c’est pas compliqué!','Ouellet and Sons. My sons ran off to Sudbury, so now it’s Ouellet and a very sharp pencil, viarge.'],
-    again:['Back already, mon vieux? Tell me you brought dry matches or better news than yesterday, câlisse.','Don’t lean on the molasses cask. Her bung is in a foul mood today.'],
+    again:['Back already? Câlisse, tell me you brought dry matches this time, or at least better news.','Don’t lean on the molasses cask. Her bung is in a foul mood today.'],
     evening:['I close the shutters and the light at nine. Anyone wanting tobacco after that can knock on the cookhouse.'],
     rain:['Rain swells every barrel lid and drags in six soaked men who buy one tin of snuff between them, tabarnac!'],
     winter:['When it makes cold and the channel locks, sledges bring salt pork from Veilwater and steal my patience.'],
@@ -91,7 +91,7 @@ const boomNarrows={
    home:'bunk1',
    lines:{
     hello:['That cedar skiff? Built by Aldéric at Chanter Reach! She turns inside her own shadow, tabarnac, watch her go!','You look like a fellow who thinks a big sail beats a narrow cedar hull in a granite channel, eh? Pas chance!','Keep your wake low past my pier, mon vieux. Fresh varnish hates lake slop.'],
-    again:['Still eyeing my oarlocks? Angus hid my spare pair because he can’t take a joke about his whistle, câlisse!','Name a stake and a boat. Me, I give you thirty yards to the first bend and still beat you.'],
+    again:['Still eyeing my oarlocks? Angus hid my spare pair. He can’t take a joke about his whistle, him!','Name a stake and a boat. Me, I give you thirty yards to the first bend and still beat you.'],
     evening:['Water goes flat as tin after sunset. That’s when a cedar skiff flies, mon ami.'],
     rain:['Me, I bail faster than the sky pours, ostie! Mostly.'],
     winter:['Once the bay freezes, we chase a frozen wooden bung with curved alder sticks on skates! Needs a net, crisse, we’re close!'],
@@ -609,8 +609,8 @@ const chanterReach={
    day:[[6,'jetty','checks lines'],[9,'jetty','loads freight'],[12,'jetty','watches water'],[15,'scow','checks manifests'],[18,'jetty','moors barge'],[21,'cab2']],
    home:'cab2',
    lines:{
-    hello:['Tie off on the south cleat, mon vieux! North piling shifts two inches when a swell rolls down from the Cut, câlisse.','Freight runs south to Monetville and east across Nipissing. Been hauling her since before my knees started singing.','Watch that dark rock thirty yards off the point. She hides when water is high and bites your hull when she drops.'],
-    again:['Wind is shifting east, tabarnac! Good for sailing west, pure misery for rowing home against the Cut, c’est sûr.','Check the freight board inside La Marie-Jeanne; Solange lists every parcel down to the ounce.'],
+    hello:['Tie off on the south cleat! The north piling, câlisse, she walks two inches when a swell comes down from the Cut.','Freight runs south to Monetville and east across Nipissing. Been hauling her since before my knees started singing.','Watch that dark rock thirty yards off the point. She hides when water is high and bites your hull when she drops.'],
+    again:['Tabarnac, I smell an east wind! Good for sailing west, pure misery for rowing home against the Cut, c’est sûr.','Check the freight board inside La Marie-Jeanne; Solange lists every parcel down to the ounce.'],
     evening:['Me, I walk the wharf once after supper and test every knot. Loose boat in the dark means a cold swim at dawn.'],
     rain:['Rain knocks the chop flat in the Cut. Best weather to pole a loaded scow if you’ve got oilskins, pas vrai?'],
     winter:['When it makes cold, we drag freight on the ice with dogs and swear we’re moving to Kingston. Nobody ever leaves.'],
@@ -623,7 +623,7 @@ const chanterReach={
    home:'store',
    trade:{sells:{food:3,grain:3,sugar:3,cloth:2,oil:3,ink:2,oatcakes:3,grunt:2},buys:{fish:5,furs:5,berries:4,maple:3,whitefish:4}},
    lines:{
-    hello:['Letters in the brass slot, parcels on the scale, and wet fish stay outside on the bench, c’est clair, mon ami!','Saturday night there’s a reel inside La Marie-Jeanne, if Léopold finds fresh horsehair for his bow, câlisse!','Pelletier Post and Trade. If your letter went to Noëlville by mistake, check back Thursday.'],
+    hello:['Letters in the brass slot, parcels on the scale, and wet fish stay outside on the bench, c’est clair, mon ami!','Saturday night there’s a reel inside La Marie-Jeanne, if Léopold ever finds fresh horsehair for his bow!','Pelletier Post and Trade. If your letter went to Noëlville by mistake, check back Thursday.'],
     again:['Keep wet elbows off my blotter, ostie! Took me two weeks to scrub purple ink out of the last manifest!','Bring clean cloth or good lamp oil and me, I pay fair without haggling one cent.'],
     evening:['I trim all three wicks in the scow hall before dark. Gives the cove a warm face from the water.'],
     rain:['Damp post office turns every gummed envelope into a fight, viarge!'],
@@ -637,8 +637,8 @@ const chanterReach={
    home:'cab1',
    trade:{sells:{fish:5,whitefish:4,chowder:2,mapletrout:2},buys:{wood:4,cloth:3,oil:2}},
    lines:{
-    hello:['Whitefish run deep off the channel shelf! Grab a smoked fillet before my sister sells the whole lot, mon vieux.','Somebody slit forty yards of my best linen gill-net below the Cut, tabarnac! Clean knife cut like a butcher!','Watch your boots on my spread twine! Jeanne already gave me ten minutes of French over one torn mesh, câlisse!'],
-    again:['Seen a low grey punt sneaking round the south reeds, ostie? Those skimmers stole two fur bales as well!','Garrison at Thornweir never paddles south of the weir. Too busy polishing brass buttons, crisse.'],
+    hello:['Whitefish run deep off the channel shelf! Grab a smoked fillet before my sister sells the whole lot on me.','Somebody slit forty yards of my best linen gill-net below the Cut, tabarnac! Clean knife cut like a butcher!','Watch your boots on my spread twine! Jeanne already gave me ten minutes of French over one torn mesh, câlisse!'],
+    again:['Seen a low grey punt sneaking round the south reeds? Ostie de voleurs, they stole two fur bales as well!','Garrison at Thornweir never paddles south of the weir. Too busy polishing brass buttons, crisse.'],
     evening:['I hang my nets high at dusk so the mink and the thieves have to work for their supper.'],
     rain:['Fish bite fine in rain, mon ami. Only the men get sour sitting in the stern.'],
     winter:['Through two feet of solid ice when it makes cold, we still pull pickerel. Frozen knuckles, sweet supper.'],
@@ -833,8 +833,8 @@ const kestrelFerry={
    day:[[6,'cable','greases wire'],[9,'jetty','cranks ferry'],[12,'jetty','watches channel'],[15,'ferrybench','eats'],[18,'cable','locks drum'],[21,'house']],
    home:'house',
    lines:{
-    hello:['Five cents a boot, fifteen a horse, and double if your horse kicks my gunwale, tabarnac! Welcome to Kestrel.','Stand back from the guide-sheave, mon vieux. Wire rope takes a thumb faster than a snapping turtle, c’est vrai.','Quiet channel today. Half the time the west wind saws right down my wire like a drunk fiddler.'],
-    again:['Waiting on a ride? My cable’s down to three sound strands, câlisse! No heavy carts till she’s mended, pas question.','Everything that floats past the narrows at night bumps my scow with a wake. Me, I hear plenty.'],
+    hello:['Five cents a boot, fifteen a horse, and tabarnac, double if your horse kicks my gunwale! Welcome to Kestrel.','Stand back from the guide-sheave, là. Wire rope takes a thumb faster than a snapping turtle, c’est vrai.','Quiet channel today. Half the time the west wind saws right down my wire like a drunk fiddler.'],
+    again:['Waiting on a ride? My cable, câlisse, she’s down to three sound strands! No heavy carts, pas question.','Everything that floats past the narrows at night bumps my scow with a wake. Me, I hear plenty.'],
     evening:['I pin the drum at sundown and close the light. Shout from the far shore after nine, bring a blanket.'],
     rain:['Wet hemp slips, wet wire bites, ostie. I wear double cowhide gloves till the sun comes back.'],
     winter:['Ten inches of ice, I haul the scow up and nobody pays me a cent for walking across. Pas un merci, crisse.'],
@@ -1356,8 +1356,8 @@ const amateewakeaDepot={
    home:'depot',
    trade:{sells:{food:4,grain:4,cloth:3,oil:3,powder:4,shot:8,wood:5},buys:{furs:6,maple:4,ore:5,wood:5}},
    lines:{
-    hello:['Every barrel heading west gets weighed on my beam, and every pine log going east gets chalked in triplicate, c’est la loi!','End of steamer water on Nipissing, mon vieux. Past our weir it’s drowned timber and portage mud, câlisse.','Don’t tell Simone at Boom Narrows my flour barrels are light! Mice swim faster than she thinks, voyons!'],
-    again:['Hunting for Gilles? Docked his pay for a snapped chain and he vanished with forty feet of company rope, tabarnac!','Prices run higher out here because every sack rides thirty miles of rock channel to reach my wharf.'],
+    hello:['Every barrel heading west gets weighed on my beam, and every pine log going east gets chalked in triplicate, c’est la loi!','End of steamer water, here. Past our weir, câlisse, it’s drowned timber, portage mud and God’s own mosquitoes.','Don’t tell Simone at Boom Narrows my flour barrels are light! Mice swim faster than she thinks, voyons!'],
+    again:['Hunting for Gilles? I docked him for a snapped chain, and tabarnac, he vanished with forty feet of company rope!','Prices run higher out here because every sack rides thirty miles of rock channel to reach my wharf.'],
     evening:['I bar the depot loft at dusk. Porcupines chew straight through pine boards to lick salt-pork brine, ostie!'],
     rain:['Damp weather turns my freight manifests into limp cabbage leaves, ciboire.'],
     winter:['When it makes cold, this whole yard packs fifty sledges waiting to haul bacon up into the bush camps.'],

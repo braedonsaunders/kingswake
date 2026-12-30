@@ -54,7 +54,7 @@ export default [
    {id:'mireille',name:'Mireille Beauchamp',sex:'f',age:24,trade:'telegraphist',looks:'dark bob pinned with a brass pencil, ink on her left thumb',temper:'brisk',
     day:[[7,'station','keys'],[13,'cookhouse','eats'],[14,'station','keys'],[21,'clerkhouse']],home:'clerkhouse',
     lines:{
-     hello:['Shh, lower your voice, câlisse! Salt is tapping three lines behind and he’s already cross as a wet hornet!','Sending a wire? Ten words flat, mon vieux, and me, I don’t spell anybody’s middle name twice, pas question!','Heading east toward Rookhaven? Stop at my window before you go, s’il vous plaît!'],
+     hello:['Shh, lower your voice, câlisse! Salt is tapping three lines behind and he’s already cross as a wet hornet!','Sending a wire? Ten words flat, and me, I don’t spell anybody’s middle name twice, pas question!','Heading east toward Rookhaven? Stop at my window before you go, s’il vous plaît!'],
      again:['Wire’s been dead quiet ten minutes, ostie. Usually means a moose leaned on a pole near Sturgeon River!','Hugh’s cabbages are doing better than the eastbound freight this week, c’est pas dur.'],
      evening:['Last press sheet just tapped through. Rain in Ottawa, two cows standing on the track at Mattawa.'],
      rain:['Wet glass insulators make my key buzz like a wasp in a jar, viarge. Leaves my thumb numb!'],

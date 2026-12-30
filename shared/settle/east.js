@@ -561,7 +561,7 @@ const villages=[
       'Hauling south, mon vieux? I’ve got clean grain sacks priced to move right now.'
      ],
      again:[
-      'Prices didn’t drop since Tuesday, mon ami, and neither did the mud on the north road, tabarnac!',
+      'Prices didn’t drop since Tuesday, mon ami. And the mud on the north road, tabarnac, she didn’t either!',
       'Heard the navvies east of here are hungry for oats. Good news for my third ledger book, eh!'
      ],
      evening:['Done tallying for today, close the light. Even a hay broker deserves a hot bowl of pea soup.'],

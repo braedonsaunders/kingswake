@@ -8,7 +8,7 @@ const mod=(v,n)=>(v%n+n)%n
 // Party, speaker, voice, conveyance, business, greeting, call from the road.
 const roster=`mail|Ada Muir|f|44|businesslike|carriage|Mail coach|Letters up top, people inside. I’ll give you a shout before we start.|The post won’t wait for either of us.
 pair|Bruno Costa|m|26|amused|horse|Brothers|My brother’s been on that horse since dawn. He’s forgotten how to get off.|Room for two, please!
-hay|Louis Côté|m|58|dry|buggy|Hay cart|Good second cut, at least! Lost the first one to three weeks of August rain, ostie de câlisse de météo!|Hey, mon vieux! Move over, the mare eats my whole profit while we stand here, crisse!
+hay|Louis Côté|m|58|dry|buggy|Hay cart|Good second cut, at least! The first one, ostie de câlisse de météo, she drowned in three weeks of rain!|Envoye, move over! The mare, crisse, she eats my whole profit while we stand here!
 doctor|Dr Esther Lowe|f|39|urgent|horse|Doctor|A baby on the way at the sawmill. Please, which turn for the cottages?|Let me through, it’s a confinement!
 proud|Nora Bain|f|32|delighted|car|Steam enthusiast|Listen to her idle. I fitted that valve myself with a pair of kitchen tongs.|Would you mind stepping clear of my paint?
 nerves|Gus Kean|m|51|alarmed|car|New motorist|My daughter showed me how to start it. I wish she’d stayed for the rest.|I’m standing on the brake!

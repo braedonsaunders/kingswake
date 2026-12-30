@@ -60,11 +60,11 @@ test('All ten Quebecois voices are cast and every French adult gets one with acc
  assert.ok(frenchAdults>=180,'Expected ~195 French adults, got '+frenchAdults)
 })
 
-test('Four Quebecois bark voices have 12 shouts each covering all 7 live events',()=>{
+test('Four Quebecois bark voices have fifteen shouts each covering all 7 live events',()=>{
  const list=shouts()
  for(const who of QC_BARK_VOICES){
   const mine=list.filter(r=>r.who===who)
-  assert.equal(mine.length,12,who+' shout count')
+  assert.equal(mine.length,15,who+' shout count')
   const evs=new Set(mine.map(r=>r.event))
   for(const ev of QC_EVENTS)assert.ok(evs.has(ev),`${who} missing ${ev}`)
   for(const r of mine){

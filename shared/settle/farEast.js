@@ -74,7 +74,7 @@ export default [
     day:[[6,'chute','checks ice rails'],[10,[-9,15],'measures chute timber'],[14,[1,36],'tallies ice barges'],[18,[-1,-8],'smokes pipe'],[21,'home']],
     home:'cabin1',
     lines:{
-     hello:['Mind your boots near the ice chute, ostie! Kick gravel in my clean sawdust and I hand you a broom, pas de farce!','Three hundred tons of Trout Lake winter under that roof, and the English railway clerk still swears I’m short, crisse!','Speak up on my right side; I lost half my left ear to a circular saw in eighty-eight.'],
+     hello:['Mind your boots near the ice chute, ostie! Kick gravel in my clean sawdust and I hand you a broom, pas de farce!','Three hundred tons of Trout Lake winter under that roof, and the English railway clerk, crisse, he still swears I’m short!','Speak up on my right side; I lost half my left ear to a circular saw in eighty-eight.'],
      again:['You again! Blocks didn’t get lighter since dawn. And tell Philemon: putting potato in tourtière is a sin, tabarnac!','Buying ice, bring a tarp. Selling gossip, Marianne is right across the lane.'],
      evening:['Sun goes down, melt slows down. Close the light and give me a cold beer, best hour of the day.'],
      rain:['Warm rain is an ostie de voleur. Eats three inches off a loaded sleigh before she even hits the gravel road.'],
@@ -906,8 +906,8 @@ export default [
     day:[[6,'winch','checks cable'],[11,'winch','works winch'],[16,'jetty','pulls scow'],[21,'home']],
     home:'cabin',
     lines:{
-     hello:['Ring once for a crossing, twice if you’ve got a cow that hates water, câlisse! Ten cents a man, twenty a horse.','Winch drum has three frayed strands left before she snaps and sends us drifting clear to Sturgeon Falls, tabarnac!','Free passage if you help me crank the drum. Me, I don’t say no to two strong arms.'],
-     again:['Watch the bight when I pull, mon vieux. And forget Honoré’s slop: Simone’s pea soup here is the queen of Nipissing!','Seen a jumpy city clerk on the west island? Buys three tins of biscuit Fridays and won’t meet my eye, bizarre.'],
+     hello:['Ring once for a crossing, twice if you’ve got a cow that hates water, câlisse! Ten cents a man, twenty a horse.','Three frayed strands left on the winch. When she snaps, tabarnac, we drift to Sturgeon Falls, you and me!','Free passage if you help me crank the drum. Me, I don’t say no to two strong arms.'],
+     again:['Watch the bight when I pull, là. And forget Honoré’s slop: Simone’s pea soup here is the queen of Nipissing!','Seen a jumpy city clerk on the west island? Buys three tins of biscuit Fridays and won’t meet my eye, bizarre.'],
      evening:['Last crossing goes at sundown, c’est fini. After that, the shoals belong to the big pike.'],
      rain:['South wind pushes chop straight up the bay, ostie. Keeps your ankles cold on the scow deck.'],
      winter:['When it makes cold and South Bay freezes solid, we roll the scow up and charge two cents to point out the thin ice.'],
@@ -1001,7 +1001,7 @@ export default [
     home:'house',
     lines:{
      hello:['Stand straight when you walk up my lane, tabarnouche! My husband cleared forty pine acres with one axe and a bad back.','Three generations under these roofs, câline de bine, and only my granddaughter Adèle has half my sense!','My grandson Rémy thinks a stiff collar and a land broker’s handshake beats honest hay. Maudit foolish boy!'],
-     again:['Still watching the road! More carriages pass in one July week now than in ten years when I was thirty, saperlipopette!','Sit on the bench if your knees ache, mon enfant, just don’t spill my bowl of yellow peas.'],
+     again:['Still watching the road! More carriages pass in one summer week now than in ten years when I was thirty, saperlipopette!','Sit on the bench if your knees ache, mon enfant, just don’t spill my bowl of yellow peas.'],
      evening:['Sun drops behind the bay and the whip-poor-wills start up. Best clock in the country, c’est vrai.'],
      rain:['Rain on cedar shingles puts everyone to sleep except Rémy, who paces like a trapped mink, maudit!'],
      winter:['We hauled six tons of baled hay straight over Nipissing ice in eighty-nine. Nobody drowned and the horses loved her flat!'],
