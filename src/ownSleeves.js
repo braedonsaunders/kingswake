@@ -2,7 +2,8 @@
 // linen gathered into a wristband, a jersey with a ribbed welt, or a coat with
 // its cuff turned back over two buttons. Decimetres, +Y from the wrist to the
 // elbow, the outside of the arm towards +X.
-import * as T from 'three'
+import * as T from 'three/webgpu'
+import {weave} from './webgpu/imageSleeves.js'
 import {kindOf,slotOf,lookOf} from '../shared/looks.js'
 import {armour,wornOf} from '../shared/armour.js'
 const {sin,cos,PI,min,max,exp,hypot,abs,floor}=Math,TAU=PI*2
@@ -56,56 +57,54 @@ const cuts={
  }
 }
 // --- the cloth itself
-const cloths={shirt:0,knit:1,coat:2},sorts=new Map(),forms=new Map(),bone=()=>sorts.get('bone')||(sorts.set('bone',new T.MeshStandardMaterial({color:0x9c8767,roughness:.42})),sorts.get('bone')),horn=()=>sorts.get('horn')||(sorts.set('horn',new T.MeshStandardMaterial({color:0x2a1c12,roughness:.36})),sorts.get('horn'))
+const sorts=new Map(),forms=new Map(),bone=()=>sorts.get('bone')||(sorts.set('bone',new T.MeshStandardMaterial({color:0x9c8767,roughness:.42})),sorts.get('bone')),horn=()=>sorts.get('horn')||(sorts.set('horn',new T.MeshStandardMaterial({color:0x2a1c12,roughness:.36})),sorts.get('horn'))
 function cloth(kind){
  if(sorts.has(kind))return sorts.get(kind)
  const m=new T.MeshStandardMaterial({name:'Own '+kind,roughness:kind==='shirt'?.86:.95,side:T.DoubleSide}),band={value:new T.Vector4(1,1,1,0)}
  m.userData.band=band
- m.onBeforeCompile=s=>{
-  s.uniforms.band=band
-  s.vertexShader='attribute float shade;varying float vShade;varying vec3 vCloth;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvShade=shade;vCloth=position;')
-  s.fragmentShader=`uniform vec4 band;varying float vShade;varying vec3 vCloth;
-   float dotAt(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
-   float woolly(vec3 p){vec3 i=floor(p),f=p-i;f*=f*(3.-2.*f);vec2 o=vec2(0.,1.);
-    return mix(mix(mix(dotAt(i),dotAt(i+o.yxx),f.x),mix(dotAt(i+o.xyx),dotAt(i+o.yyx),f.x),f.y),mix(mix(dotAt(i+o.xxy),dotAt(i+o.yxy),f.x),mix(dotAt(i+o.xyy),dotAt(i+o.yyy),f.x),f.y),f.z);}
-`+s.fragmentShader
-   .replace('#include <map_fragment>',`
-    float round_=atan(vCloth.z,vCloth.x),wide=length(vCloth.xz),nap=0.;
-    vec2 on=vec2(round_*.7,vCloth.y);
-    ${kind==='shirt'?`
-    {vec2 t=on*150.+vec2(woolly(vCloth*vec3(3.,26.,3.)),woolly(vCloth*vec3(26.,3.,26.)))*2.2,w=fwidth(on*150.);float see=1.-smoothstep(.7,1.6,max(w.x,w.y));
-     float a=.5+.5*sin(t.x*3.14159),b=.5+.5*sin(t.y*3.14159);nap=mix(.5,max(a*step(.5,fract((floor(t.x)+floor(t.y))*.5)+.01),b*.9),see);
-     float slub=woolly(vCloth*vec3(5.,60.,5.))*.5+woolly(vCloth*vec3(44.,4.,44.))*.5;
-     diffuseColor.rgb*=(.93+.1*nap)*(.88+.24*slub);}`:kind==='knit'?`
-    {vec2 t=vec2(round_*33.1,vCloth.y*20.);if(vCloth.y<.88)t.x=round_*34./6.28318*2.;vec2 w=fwidth(vec2(on.x*47.3,t.y));float see=1.-smoothstep(.35,.95,max(w.x,w.y));
-     float c=fract(t.x)-.5,v=abs(fract(t.y+abs(c)*1.15)-.5)*2.,leg=smoothstep(.5,.36,abs(abs(c)-.24)*2.);
-     nap=mix(.55,(1.-v*v)*leg,see);diffuseColor.rgb*=(.74+.34*nap)*(.9+.2*woolly(vCloth*31.));
-     float row=smoothstep(.44,.5,abs(fract(vCloth.y*1.55)-.5)*2.);if(vCloth.y>.95)diffuseColor.rgb=mix(diffuseColor.rgb,band.rgb*(.74+.34*nap),band.w*row);}`:`
-    {float f=woolly(vCloth*61.)*.5+woolly(vCloth*vec3(131.,117.,131.))*.5,g=woolly(vCloth*4.7)*.6+woolly(vCloth*15.)*.4;nap=f;
-     float w=fwidth(on.y*110.),see=1.-smoothstep(.5,1.5,w);nap=mix(nap,nap*.6+.4*(.5+.5*sin((on.x+on.y)*345.)),see*.6);
-     diffuseColor.rgb*=(.84+.26*nap)*(.84+.32*g);}`}
-    diffuseColor.rgb*=vShade;`)
-   .replace('#include <lights_physical_fragment>',`
-    {vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition);float h0=dFdx(nap),h1=dFdy(nap);vec3 R1=cross(q1,normal),R2=cross(normal,q0);float det=dot(q0,R1);
-     vec3 bent=abs(det)*normal-sign(det)*(h0*R1+h1*R2)*${kind==='knit'?'.0026':kind==='shirt'?'.0004':'.0006'};if(dot(bent,bent)>0.)normal=normalize(bent);}
-    #include <lights_physical_fragment>
-    // Loose fibres standing up along the edge of the arm, with the light behind them.
-    material.diffuseColor+=diffuseColor.rgb*${kind==='shirt'?'.10':'.42'}*pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);`)
- }
- m.customProgramCacheKey=()=>'own '+kind
+ m.kw=weave(kind,band.value)
  sorts.set(kind,m);return m
 }
-function build(kind){
- if(forms.has(kind))return forms.get(kind).clone()
+// When rowing, the distance from shoulder to elbow changes with the reach.
+// Carry the folds on the upper arm itself so they turn with the shoulder.
+export function upperSleeve(kind){
+ const key=kind+'-upper'
+ if(!forms.has(key)){
+  const crease=creases(24,43,.036,0)
+  const rows=span(-1,6.6,66).map(y=>[y,(.43+.19*step(y,.3,4.7))*step(y,-1,-.4)*(1-.84*step(y,5.15,6.6))])
+  const part=tube(rows,(a,y,r)=>{
+   const h=crease(a,y,r)*step(y,-.4,.2)+.013*sin(a*3+y*2)
+   return [max(.01,r+h),hollow(h)]
+  },48)
+  const arm=new T.Mesh(part,cloth(kind))
+  arm.castShadow=arm.receiveShadow=true
+  forms.set(key,arm)
+ }
+ return forms.get(key).clone()
+}
+function build(kind,short){
+ const key=short?kind+'-forearm':kind
+ if(forms.has(key))return forms.get(key).clone()
  const g=new T.Group();g.name='sleeve-'+kind
- for(const part of cuts[kind]()){const m=new T.Mesh(part,cloth(kind));m.castShadow=m.receiveShadow=true;g.add(m)}
+ for(const part of cuts[kind]()){
+  // In the skiff the elbow is in sight. Gather the end into the bend
+  // where the cloth of the upper arm comes down over it.
+  // Around a glove keep the full wristband and narrow only above it.
+  const p=part.attributes.position
+  for(let i=0;i<p.count;i++){
+   const y=p.getY(i),r=short?1-.2*step(y,1.35,5)-.68*step(y,5.6,6.6):1-.15*step(y,1.27,2.4)
+   p.setXYZ(i,p.getX(i)*r,y,p.getZ(i)*r)
+  }
+  part.computeVertexNormals()
+  const m=new T.Mesh(part,cloth(kind));m.castShadow=m.receiveShadow=true;g.add(m)
+ }
  const button=(y,r,size,mat)=>{
   const b=new T.Group(),a=PI*.42,disc=new T.Mesh(new T.LatheGeometry([[1,-.2],[1,.36],[.9,.5],[.72,.44],[.5,.32],[0,.3]].map(([x,h])=>new T.Vector2(x*size,h*size)),22),mat)
   disc.rotation.z=-PI/2;b.add(disc);b.position.set(cos(a)*r,y,sin(a)*r);b.rotation.y=-a;disc.castShadow=true;g.add(b)
  }
  if(kind==='shirt')button(.225,.553,.05,bone())
  if(kind==='coat'){button(.34,.643,.07,horn());button(.84,.667,.07,horn())}
- forms.set(kind,g);return g.clone()
+ forms.set(key,g);return g.clone()
 }
 // What comes down to the wrist of somebody dressed like this, and its dye.
 // Nothing here for quilting and mail, which have a sleeve of their own.
@@ -124,8 +123,8 @@ export function cutSleeve(arm,quilt,p){
  const want=sleeveOf(p),kind=want?.kind||null
  if(arm.userData.cut!==kind){
   arm.userData.cut=kind;arm.userData.cloth?.removeFromParent();arm.userData.cloth=null
-  if(kind)arm.add(arm.userData.cloth=build(kind))
-  quilt.visible=!kind
+  if(kind)arm.add(arm.userData.cloth=build(kind,!quilt))
+  if(quilt)quilt.visible=!kind
  }
  if(kind){const m=cloth(kind);m.color.setHex(want.dye??0xb9ab8c);if(kind==='knit')m.userData.band.value.set(plain.r,plain.g,plain.b,want.band?1:0)}
  return kind

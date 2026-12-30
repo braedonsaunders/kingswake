@@ -45,7 +45,7 @@ for(const mode of process.argv.length>2?process.argv.slice(2):['shore','deck']){
   if(deck)await v.key('KeyE',490);else await press('X',490)
   await page.waitForSelector('.loot-all',{timeout:3000})
   await wait(450);await snap(mode+'-open')
-  if(deck)await page.click('.loot-all');else await press('Y')
+  if(deck)await page.click('.loot-all');else await press('RT')
   await wait(550)
   const after=await read()
   assert.equal(after.bag,undefined)

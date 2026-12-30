@@ -15,7 +15,7 @@ import {trace} from './resourceChart.js'
 import {dealers} from '../shared/dealers.js'
 import {townAt} from '../shared/lakeside.js'
 import {lettering} from './chartPaper.js'
-import {groundPlan} from './chartGround.js'
+import {traceGround} from './chartGround.js'
 import {machines} from '../shared/transport.js'
 import {pad} from './pad.js'
 import {chartAim} from './waypoint.js'
@@ -108,18 +108,24 @@ export function mapTools(chart){
   if(sig!==bayKey){bayKey=sig;bayMap=roomMap(builds,{ground:(x,z)=>chart.height(x,z),wet:(x,z)=>chart.height(x,z)<-.45})}
   return bayMap
  }
- function survey(){
-  if(ground)return
-  const start=performance.now()
-  ground=groundPlan(chart)
+ function* traceChart(){
+  ground=yield* traceGround(chart)
   roads=ground.roads
   const {ponds,brooks}=ground
   // One label for each named water: the largest piece, or the middle of the
   // longest run of a creek. Nothing smaller than its own name is worth it.
   const best=new Map()
-  for(const q of ponds)if(q.name){const k=q.name+Math.round(q.x0/9000);if(!(best.get(k)?.size>q.size))best.set(k,{name:q.name,size:q.size,...middle(q.w)})}
+  for(const q of ponds)if(q.name){const k=q.name+Math.round(q.x0/9000);if(!(best.get(k)?.size>q.size)){best.set(k,{name:q.name,size:q.size,...middle(q.w)});yield}}
   for(const q of brooks)if(q.name){const k=q.name,l=Math.hypot(q.x1-q.x0,q.z1-q.z0),n=q.points.length>>2;if(!(best.get(k)?.size>l*.3))best.set(k,{name:q.name,size:l*.3,x:q.points[2*n],z:q.points[2*n+1],creek:true})}
   names=[...best.values()].filter(q=>!places.some(p=>p.name===q.name&&Math.hypot(p.x-q.x,p.z-q.z)<Math.max(4000,q.size*1.5))).sort((a,b)=>b.size-a.size)
+ }
+ let job=traceChart()
+ function survey(ms=Infinity){
+  if(!job)return
+  const start=performance.now()
+  do{
+   if(job.next().done){job=null;break}
+  }while(performance.now()-start<ms)
   performance.measure('ship.chart',{start})
  }
  // A point well inside the water, to hang its name on.
@@ -139,7 +145,14 @@ export function mapTools(chart){
  }
  // Drawn up while nobody is waiting for it.
  const idle=window.requestIdleCallback
- if(idle){const go=()=>{if(!ground)survey();else if(paper&&!paper.failed||tiles.warm(4))return;idle(go)};idle(go)}
+ if(idle){
+  const go=deadline=>{
+   if(job)survey(deadline.didTimeout?1:Math.min(2,deadline.timeRemaining()))
+   else if(paper&&!paper.failed||tiles.warm(4))return
+   idle(go,job?{timeout:120}:undefined)
+  }
+  idle(go,{timeout:120})
+ }
  const map={x:(minX+maxX)/2,z:(minZ+maxZ)/2,zoom:1}
  const dial={x:0,z:0,zoom:1}
  const point=(view,x,y)=>({x:view.x+(x-view.width/2)/view.scale,z:view.z+(y-view.height/2)/view.scale})

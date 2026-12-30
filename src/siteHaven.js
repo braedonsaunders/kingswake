@@ -115,7 +115,7 @@ export function* haven(kit){
   const tips=[];for(let i=0;i<15;i++){const a=i*2.4,r=1.4+2.6*hash(i,2),y=9.6-.75*r+1.5*hash(i,3),p=[.05+.2*sin(a),4.2+i*.16,.2*cos(a)],q=[r*sin(a),y,r*cos(a)];limb(p,q,.2,.06);for(let k=0;k<3;k++){const c=a+(k-1)*.7,t=[q[0]+1.3*sin(c),q[1]+.7+.5*hash(i,k),q[2]+1.3*cos(c)];limb(q,t,.06,.018);tips.push(t)}tips.push(q)}
   for(const [i,t] of tips.entries())for(let k=0;k<15;k++){const u=norm([hash(i,k)-.5,hash(k,i+3)-.3,hash(i+k,5)-.5]),c=add(t,u,.95*hash(k,i+7)**.6),s=.62+.3*hash(k,i),o=norm([c[0],(c[1]-7)*1.2+1.2,c[2]]);m.spray(cherry,add(c,u,-s*.5),add(c,u,s*.5),norm([u[2],.25*(hash(i,k+2)-.5),-u[0]]).map(v=>v*s*1.1),o,{color:[0xffffff,0xfff3cf,0xffffff,0xffe9a8][(i+k)%4],shade:1.35})}
   for(let i=0;i<9;i++){const t=tips[(i*4)%tips.length];m.cord([t,[t[0],t[1]-.7,t[2]]],.004,0xd8d0b8,4);lathe(m,'fire',0xffdf9f,t[0],t[1]-.95,t[2],[[.03,0],[.1,.06],[.12,.14],[.06,.24]],8);m.effect('halo',t[0],t[1]-.85,t[2],1.5)}
-  },fountain.x,3,fountain.z),bloom=palette.green.clone();bloom.onBeforeCompile=palette.green.onBeforeCompile;bloom.defines={...palette.green.defines};bloom.emissiveMap=bloom.map;bloom.emissive=new T.Color(.42,.36,.24)
+  },fountain.x,3,fountain.z),bloom=palette.green.clone();bloom.kw=palette.green.kw;bloom.defines={...palette.green.defines};bloom.emissiveMap=bloom.map;bloom.emissive=new T.Color(.42,.36,.24)
   tree.traverse(o=>{if(o.material===palette.green)o.material=bloom});owned.push(bloom)
   lights.push({x:0,y:8.4,z:fountain.z+2.6,power:34,colour:0xffdfa6})
  }
@@ -162,7 +162,7 @@ export function* haven(kit){
    for(let k=0;k<4;k++)for(let i=0;i<24;i++){const a=i*tau/24,e=(i+1)*tau/24,P=(r,t)=>[r*cos(t),r*sin(t),0];c.face('lit',tints[k][(i+k)%2],P(R[k],a),P(R[k+1],a),P(R[k+1],e),P(R[k],e))}
    for(const r of R.slice(1))c.tube('marble',white,Array.from({length:49},(_,i)=>[r*cos(i*tau/48),r*sin(i*tau/48),.06]),r>3?.24:.07,7)
    for(let i=0;i<12;i++){const a=i*tau/12;c.beam('marble',white,[.9*cos(a),.9*sin(a),.06],[3.5*cos(a),3.5*sin(a),.06],.1,.14)}
-  },hall.x,y+8.6,hall.z-D+.48),shine=palette.lit.clone();shine.onBeforeCompile=palette.lit.onBeforeCompile;shine.emissive.setRGB(1.5,1.4,1.25);rose.traverse(o=>{if(o.material===palette.lit)o.material=shine});owned.push(shine)
+  },hall.x,y+8.6,hall.z-D+.48),shine=palette.lit.clone();shine.kw=palette.lit.kw;shine.emissive.setRGB(1.5,1.4,1.25);rose.traverse(o=>{if(o.material===palette.lit)o.material=shine});owned.push(shine)
   for(const z of [4,-1.4])m.put('chandelier',0,y+6.4,z,0,1.5);for(const f of [-1,1])for(const z of [5.2,3.6,-1,-2.6])m.put('bench',f*3.4,y,z,f*PI/2+PI,1.05)
   lights.push({x:-3.6,y:y+4.4,z:hall.z+5,power:36,colour:0xffd9a0},{x:3.6,y:y+4.4,z:hall.z-2,power:36,colour:0xffd9a0},{x:0,y:y+4,z:hall.z-7,power:22,colour:0xffd9a0})
   // The one thing that shows above the cliff.

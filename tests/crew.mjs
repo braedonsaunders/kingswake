@@ -1,4 +1,5 @@
-import {sale,castOff} from './castOff.mjs'
+import {skipOpening} from './skipOpening.mjs'
+import {sale,castOff,face} from './castOff.mjs'
 // Two people on one lake: names over heads, marks on the chart, and the way
 // back to each other on foot and at sea. URL=… node tests/crew.mjs
 import {fakePad,thumbs} from './gamepad.mjs'
@@ -7,7 +8,7 @@ import assert from 'node:assert/strict'
 import {mkdirSync} from 'node:fs'
 import {steady,pulse} from './harness.mjs'
 const url=process.env.URL||'http://127.0.0.1:4181/',out=process.env.OUT||'output/crew';mkdirSync(out,{recursive:true})
-const wait=ms=>new Promise(r=>setTimeout(r,ms)),errors=[],browser=await chromium.launch({channel:'chrome',headless:true,args:['--ignore-gpu-blocklist',...steady]})
+const wait=ms=>new Promise(r=>setTimeout(r,ms)),errors=[],browser=await chromium.launch({channel:'chrome',headless:true,args:steady})
 const open=async()=>{
  const c=await browser.newContext({viewport:{width:1280,height:760}}),p=await c.newPage();p.setDefaultTimeout(90000)
  await p.addInitScript(pulse);await p.addInitScript(fakePad);await p.addInitScript(()=>{localStorage.kwOptions??=JSON.stringify({quality:'balanced',mute:true})})
@@ -18,7 +19,20 @@ const until=async(p,f,t=90000)=>{const end=Date.now()+t;let s;while(Date.now()<e
 const join=async(p,name)=>{await p.keyboard.press('Escape');await wait(500);await snap(p,'pause-'+name);await p.click('.crewmates [data-do^="mate-"]')}
 const start=async name=>{
  const p=await open();await p.goto(url);await p.fill('#name',name);await p.fill('#pass','red canoe');await p.click('#start-btn')
- await until(p,s=>s.mode==='play');await sale(p);console.log('ashore',name);return p
+ await until(p,s=>s.mode==='play');await skipOpening(p)
+ // People arriving together start on different sides of the pier.
+ // The second can be beyond earshot, or looking past the auctioneer.
+ if(!await p.evaluate(()=>!!document.pointerLockElement))await p.mouse.click(500,360)
+ const {travel:q}=await st(p),o=await p.evaluate(()=>{
+  const {x,z}=kw.townAt().npc.find(n=>n.role==='market')
+  return {x,z}
+ })
+ await face(p,Math.atan2(o.x-q.x,q.z-o.z))
+ if(Math.hypot(o.x-q.x,o.z-q.z)>2.5){
+  await p.keyboard.down('KeyW')
+  try{await until(p,s=>/Talk to Osric/.test(s.prompt),3500)}finally{await p.keyboard.up('KeyW')}
+ }
+ await sale(p);console.log('ashore',name);return p
 }
 try{
  const a=await start('Rowan'),b=await start('Iris');await wait(1500)

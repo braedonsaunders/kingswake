@@ -1,3 +1,4 @@
+import {rainbow} from './webgpu/placesEffects.js'
 import * as T from 'three'
 import {tau,brass,iron,gilt} from './portsMason.js'
 import {boulder,log,shingles,dock,rowboat,campfire,bench,falls,pool,mist,flow,peeled,grey,fireflies,hollow} from './backwoods.js'
@@ -149,12 +150,7 @@ export function* gold(kit){
  lights.push({x:0,y:9.9,z:-1.1,power:15,colour:0xffd070})
  const f=fireflies(kit,0,8.6,0,13,3.4,13,90,{colours:[0xff5a4a,0xff9a3c,0xffe04a,0x6fe06a,0x5aa8ff,0x7a6aff,0xc86aff],size:1.1})
  // The bow turns to face whoever is looking, about the one foot that matters.
- const R=1150,geo=new T.RingGeometry(R-46,R+46,120,1,0,PI),mat=new T.ShaderMaterial({name:'Rainbow',transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{power:{value:0}},
-  vertexShader:'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:`uniform float power;varying vec2 p;void main(){float t=(length(p)-${(R-46).toFixed(1)})/92.;vec3 c=clamp(abs(fract((1.-t)*.78+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.);c=mix(vec3(dot(c,vec3(.3))),c,.8);float e=smoothstep(0.,.22,t)*smoothstep(1.,.8,t),a=atan(p.y,p.x)/3.1416;float k=e*power*(.45+.55*smoothstep(.35,1.,max(a,1.-a)))*smoothstep(-.002,.012,p.y/${R}.);if(k<.003)discard;gl_FragColor=vec4(c*k*.34,1.);
-   #include <tonemapping_fragment>
-   #include <colorspace_fragment>
-   }`})
+ const R=1150,geo=new T.RingGeometry(R-46,R+46,120,1,0,PI),mat=rainbow(R)
  const arc=new T.Mesh(geo,mat);arc.name='Rainbow';arc.frustumCulled=false;arc.renderOrder=4;root.add(arc)
  return {update(o){
    flow(o.t);const e=o.eye,d=hypot(e.x,e.z),a=Math.atan2(e.x,e.z)

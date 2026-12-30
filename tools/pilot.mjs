@@ -56,7 +56,7 @@ async function serve(){
  // WITH=ann shares the game that ann has open. Her lake, her server.
  const host=process.env.WITH&&JSON.parse(readFileSync(card(process.env.WITH),'utf8')),game=host?{kill(){}}:spawn(process.execPath,['server/index.js',...process.env.GAME?[]:['--dev']],{cwd:home,env:{...process.env,PORT:'0',KINGSWAKE_DATA:data},stdio:['ignore','pipe','inherit']})
  const port=host?host.game:String((await once(game.stdout,'data',{signal:AbortSignal.timeout(20000)}))[0]).match(/listening on (\d+)/)[1]
- const browser=await chromium.launch({channel:'chrome',headless:true,args:['--ignore-gpu-blocklist','--disable-gpu-vsync','--disable-frame-rate-limit']})
+ const browser=await chromium.launch({channel:'chrome',headless:true,args:['--disable-gpu-vsync','--disable-frame-rate-limit']})
  const page=await browser.newPage({viewport:{width:1280,height:720}}),errors=[];page.setDefaultTimeout(8000)
  const {pulse}=await import('../tests/harness.mjs')
  page.on('pageerror',e=>/WebSocket closed/.test(e.message)||errors.push(e.message.slice(0,300)));page.on('console',m=>{if(m.type()==='error'&&!/WebSocket|24678|403|404|vite/.test(m.text()))errors.push(m.text().slice(0,300))});page.on('response',r=>{if(r.status()===404)errors.push('404 '+r.url().replace(/^[^/]*\/\/[^/]*/,''))})

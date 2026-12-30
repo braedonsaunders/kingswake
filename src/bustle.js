@@ -1,3 +1,4 @@
+import {weathering} from './seasonView.js'
 import {streetCalls} from '../shared/justice.js'
 import {streetPose} from '../shared/streetPose.js'
 import {flightAt,stopped} from '../shared/rounds.js'
@@ -14,6 +15,96 @@ import {burning} from './flames.js'
 import {stewpot,kindled} from './stewpot.js'
 const {PI,sin,cos,hypot,floor,min,max,abs,atan2,round}=Math
 const known=new WeakMap()
+// One child turns the rope while the others catch their breath. In winter
+// they throw in staggered pairs across the same patch of clear paving.
+const toys=new Map()
+function toy(name){
+ if(!toys.has(name)){
+  const rope=new T.CatmullRomCurve3(Array.from({length:17},(_,i)=>new T.Vector3(-.39*cos(i*PI/16),-1.06*sin(i*PI/16),0)))
+  const shape=name==='rope'?new T.TubeGeometry(rope,24,.012,5):name==='hoop'?new T.TorusGeometry(.43,.022,6,32):new T.IcosahedronGeometry(.078,1)
+  const paint=new T.MeshStandardMaterial({name:'Play',color:name==='rope'?0xc59f6c:name==='hoop'?0xa54628:0xe4eef8,roughness:.85})
+  shape.userData.shared=true
+  toys.set(name,new T.Mesh(shape,paint))
+ }
+ return toys.get(name).clone()
+}
+function play(root,h,p,far){
+ if(far>22)return
+ const {q}=h,size=q.size,winter=weathering.snow>.24
+ let name
+ if(p.hoop&&!winter)name='hoop'
+ if(p.play!=null){
+  if(winter){
+   name='snow';p.clip='toss';p.run=(p.run+q.i*3/q.n)%3
+  }else if((p.play+q.i)%q.n===0){
+   name='rope';p.clip='skip';p.run+=q.i*.13
+   const k=cos(p.run*2*PI/.64)
+   p.rise=size*.16*max(0,(k+.6)/1.6)
+  }
+ }
+ if(!name)return
+ if(name!==h.game){
+  h.toy?.removeFromParent()
+  h.toy=toy(name);h.game=name;root.add(h.toy)
+ }
+ const o=h.toy,{x,z,a}=p,c=cos(a),s=sin(a)
+ o.visible=true;o.scale.setScalar(size)
+ o.rotation.set(0,a,0,'YXZ')
+ const set=(u,v,w)=>o.position.set(x+size*(u*c+w*s),h.y+v*size,z+size*(w*c-u*s))
+ if(name==='hoop'){
+  set(-.32,.45,-.66);o.rotation.y+=PI/2
+  o.rotation.z=-p.run/.43
+ }else if(name==='rope'){
+  const phase=p.run*2*PI/.64
+  set(0,.94-.05*cos(phase),-.09+.054*sin(phase));o.rotation.x=phase
+ }else{
+  const u=(p.run-.79)/.74
+  o.visible=u>=0&&u<=1
+  set(-.26*(1-u),1.36*(1-u)+.2*u+4.6*u*(1-u),-.52-2*q.r*u/size)
+ }
+}
+// One reading per town. A rapid camera cut is not a runner, nor is
+// somebody on the other side of the wall or up on a roof.
+export function passing(site,g,eye){
+ const watch=site.watch??={at:-1,skyAt:-1,hello:-1}
+ const t=g.clock,dt=t-watch.at
+ if(!dt)return watch
+ const u=eye.x-watch.x,v=eye.z-watch.z,step=hypot(u,v)
+ watch.running=dt>0&&dt<.15&&step>dt*3.7&&step<dt*10&&g.walker&&!g.walker.ride&&!g.parley?.busy
+ if(watch.running){watch.u=u/step;watch.v=v/step}
+ watch.at=t;watch.x=eye.x;watch.z=eye.z
+ if(t>watch.skyAt){
+  watch.skyAt=t+.38;watch.sky=null
+  let best=240
+  const see=p=>{
+   if(!p||p.y<14)return
+   const q=site.d.local(p.x,p.z),r=hypot(eye.x-q.x,eye.z-q.z)
+   if(r<best){best=r;watch.sky={x:q.x,z:q.z,y:p.y}}
+  }
+  for(const o of site.root?.parent?.children||[])if(o.visible&&o.name==='Balloon')see(o.position)
+  for(const v of Object.values(g.w?.province?.vehicles||{}))if(v.kind==='plane'&&v.air)see(v)
+ }
+ return watch
+}
+// A half step sideways, then back into the stream. Keep the feet on the
+// same paving and use the position afresh each frame so the offset can't grow.
+export function makeRoom(d,watch,h,p,i){
+ const t=watch.at
+ if(watch.running&&!(h.until>t)){
+  const dx=p.x-watch.x,dz=p.z-watch.z,along=dx*watch.u+dz*watch.v,side=dx*watch.v-dz*watch.u
+  if(along>.4&&along<3.7&&abs(side)<.77){
+   const step=(side<0||!side&&i%2?-.61:.61)
+   h.u=step*watch.v;h.v=-step*watch.u;h.until=t+1.18
+  }
+ }
+ const left=h.until-t
+ if(!(left>0&&left<=1.18))return 0
+ const f=T.MathUtils.smoothstep(1.18-left,0,.29)*T.MathUtils.smoothstep(left,0,.47)
+ const x=p.x+f*h.u,z=p.z+f*h.v,w=d.world(x,z)
+ if(d.blocked(w.x,w.z)||!d.paved(x,z)||abs(d.level(x,z)-d.level(p.x,p.z))>.23)return 0
+ p.x=x;p.z=z
+ return f
+}
 // The crowd of one town, for as long as somebody is there to see it.
 export function makeBustle(site,throng,share=1){
  const doors=refuge(site),{d}=site,here=[],bodies=[];const pots=[],c=cos(d.yaw),s=sin(d.yaw);let plan=known.get(d),job=plan?null:survey(d),goods=null,ready=false
@@ -35,6 +126,7 @@ export function makeBustle(site,throng,share=1){
   const hour=hourOf(time),dark=hour>1390||hour<-60
   for(const p of pots){p.fire.visible=hour>940&&hour<1790;if(p.fire.visible&&hour>1130){const w=d.world(p.x,p.z);throng.shine?.({x:w.x,y:p.y,z:w.z,a:0,size:.01,offset:p.x,since:9,k:1.5})}}
   for(const [n,h] of here.entries()){
+   if(h.toy)h.toy.visible=false
    const {q,key}=h,duty=q.kind==='lamps'||q.kind==='wright',stamp=g?.w?.province?.successors?.[key]
    if(g?.w&&absent(g.w,key)){h.who.hide();h.held=null;h.seen=false;continue}
    if(stamp&&stamp!==h.stamp){
@@ -63,8 +155,11 @@ export function makeBustle(site,throng,share=1){
    // Out this late you bring your own light.
    if(p&&dark&&q.kind==='walk'&&p.clip==='walk'&&(q.job!=='pair'||q.side<0))p.thing='lantern'
    if(!p){h.who.hide();h.seen=false;continue}
-   let {x,z,a}=p
    const run=g?.w&&reactionAt(g.w,key)
+   if(!run&&g?.walker&&p.walking&&p.clip==='walk'&&abs(p.x-eye.x)<4&&abs(p.z-eye.z)<4&&abs(d.level(p.x,p.z)-g.walker.y)<1.4){
+    makeRoom(d,passing(site,g,eye),h,p,n)
+   }
+   let {x,z,a}=p
    if(run){
     const w=d.world(x,z),local=d.local(w.x+run.x,w.z+run.z)
     h.held=null;x=local.x;z=local.z;a=run.a+d.yaw
@@ -75,7 +170,12 @@ export function makeBustle(site,throng,share=1){
     const w=d.world(x,z)
     crowdVoice(g,d.port.id,null,time,w.x,d.level(x,z),w.z,h.voice>=3)
    }
+   if(q.kind==='tag'&&!run&&!p.covered){
+    h.y=d.level(x,z)
+    play(site.root,h,p,far)
+   }
    const y=d.level(x,z)+(p.rise||0)
+   if(h.toy?.visible&&h.game==='rope')h.toy.position.y+=p.rise
    h.a=a;h.x=x;h.z=z;h.y=y;h.seen=true
    const w=d.world(x,z);h.who.put(w.x,y,w.z,h.a-d.yaw,p.clip,p.walking?p.run/h.q.size:p.run,p.thing??null)
    if(p.clip==='caulk'){
@@ -89,7 +189,7 @@ export function makeBustle(site,throng,share=1){
   }
  }
  return {update,here,pots,share,feet:(eye,out=[])=>{let n=0;for(let i=0;i<here.length&&n<96;i++){const h=here[i];if(h.seen&&hypot(h.x-eye.x,h.z-eye.z)<46){out.push(h);n++}}return out},near(x,z,r){const list=bodies.filter(b=>hypot(b.x-x,b.z-z)<r);if(plan){const q=d.local(x,z);for(const b of plan.bodies)if(hypot(b.x-q.x,b.z-q.z)<r+b.r)list.push({...d.world(b.x,b.z),y:d.level(b.x,b.z),r:b.r,still:true})}return list},get ready(){return ready},count:()=>here.filter(h=>h.seen).length,
-  dispose(){doors.dispose();for(const h of here)h.who.leave();here.length=0;for(const p of pots){for(const o of [p.pot,p.fire]){o.removeFromParent();o.traverse(m=>{if(m.isMesh&&!m.geometry.userData.shared)m.geometry.dispose()})}}pots.length=0;if(goods){goods.release?.();goods.removeFromParent()}goods=null;ready=false}}
+  dispose(){doors.dispose();for(const h of here){h.who.leave();h.toy?.removeFromParent()}here.length=0;for(const p of pots){for(const o of [p.pot,p.fire]){o.removeFromParent();o.traverse(m=>{if(m.isMesh&&!m.geometry.userData.shared)m.geometry.dispose()})}}pots.length=0;if(goods){goods.release?.();goods.removeFromParent()}goods=null;ready=false}}
 }
 export {whereabouts}
 export function survey(d){return streetPlan(d,{outfit,size,high})}

@@ -1,5 +1,6 @@
 import {chartPaper} from './chartPaper.js'
-import {decodeAtlas,decodeTiledAtlas} from '../shared/atlas.js'
+import {assemble} from './landing.js'
+import {decodeAtlas,tiledSurvey} from '../shared/atlas.js'
 import {decodeCountry} from '../shared/country.js'
 import {asset,checkStale} from './asset.js'
 import {enqueue,PRI,withUrgent} from './streamQueue.js'
@@ -57,13 +58,12 @@ export function loadAtlas(startX=-22152,startZ=-445){
    }))
   ]))
 
-  const chart=decodeTiledAtlas(baseBuf)
+  const chart=await assemble(tiledSurvey(baseBuf,tileBufs))
   // Pass the survey on after decoding. The worker needs no second
   // download, and the client need not keep the encoded tiles.
   const paper=chartPaper({base:baseBuf})
   chart.paper=paper
-  for(const tb of tileBufs){chart.applyTile(tb,false);paper?.tile(tb)}
-  chart._reseat()
+  for(const tb of tileBufs)paper?.tile(tb)
 
   const tilePromises=new Map()
   for(const [tx,ty] of initial)tilePromises.set(`${tx}_${ty}`,Promise.resolve())

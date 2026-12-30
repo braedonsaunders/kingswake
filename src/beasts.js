@@ -1,4 +1,9 @@
+import {keepModel,modelIndex} from './modelCache.js'
+import {exposure} from './seasonView.js'
+import {followActor,markings} from './webgpu/livingBatches.js'
+import {Fn,If,mix as blendCoat,vec3,uniform,smoothstep,positionGeometry,varying} from 'three/tsl'
 import * as T from 'three'
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import book from './wildCast.js'
 import {transcoder,adopt,queueUpload} from './surfaces.js'
 import {asset,checkStale} from './asset.js'
@@ -12,8 +17,8 @@ import {gaits} from './gaits.js'
 // Animals and great statues, written by tools/wild/build.py. Everyone of a kind
 // shares one skin and one pair of pictures, fetched when the first is needed.
 const {sin,cos,PI,max,min,hypot,abs}=Math,tau=2*PI
-const kinds=new Map()
-let gpu
+const kinds=modelIndex()
+let gpu,detail=true
 function blank(srgb){
  const t=new T.CompressedTexture([{data:new Uint8Array([128,128,128,srgb?200:128]),width:1,height:1}],1,1,T.RGBAFormat,T.UnsignedByteType)
  t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=4
@@ -43,30 +48,83 @@ function unpack(raw,{low,high,lods},levels){
   g.setIndex(new T.BufferAttribute(Uint16Array.from(index.subarray(start,start+n),v=>v-first),1))
  })
 }
-export const dressBeasts=renderer=>{gpu=renderer}
+export const dressBeasts=(renderer,quality)=>{gpu=renderer;detail=quality!=='low'}
 export const known=kind=>Object.hasOwn(book,kind)
-export function beast(kind){
- let p=kinds.get(kind)
- if(p)return p
+// Keep the muzzle, hooves and eyes dark through the moult. The pale
+// undercoat comes in before the lake closes and sheds after ice-out.
+const winter={
+ hare:[.89,.9,.87,1],wolf:[.57,.59,.56,.25],fox:[.91,.66,.48,.16],
+ buck:[.54,.46,.37,.25],doe:[.54,.46,.37,.25],moose:[.39,.32,.26,.14]
+}
+// The pale hide gathers dirt low on the flanks. A bare nose is
+// charcoal round the nostrils, with pink left along the bottom lip.
+function dairy(p,c,l){
+ const x=p.x.abs(),y=p.y,z=p.z
+ const nap=p.x.mul(432).add(y.mul(419),z.mul(163),z.mul(102).sin().mul(3)).sin()
+ const mud=smoothstep(.1,.97,y.add(nap.mul(.021),z.mul(13).sin().mul(.056)))
+ const white=smoothstep(.04,.42,l)
+ const hide=c.mul(blendCoat(vec3(.63,.52,.43),vec3(.93,.94,.92),mud),nap.mul(.045).add(1))
+ const dark=vec3(.018,.012,.009).mul(mud.add(.3),white.oneMinus())
+ const muzzle=smoothstep(1.12,1.22,z.negate().add(nap.mul(.004))).mul(smoothstep(.94,1.14,y))
+ const skin=c.mul(vec3(.17,.31,.34)).add(vec3(.021,.018,.016).mul(smoothstep(.016,.16,l)))
+ const bag=smoothstep(.33,.52,z).mul(smoothstep(.81,.92,z).oneMinus(),smoothstep(.55,.74,y).oneMinus(),smoothstep(.114,.186,x).oneMinus())
+ const body=blendCoat(hide.add(dark),hide.mul(vec3(.91,1.04,1.12)),bag)
+ return blendCoat(body,skin,muzzle)
+}
+function fur(kind){
+ const dye=uniform(new T.Vector4(...(winter[kind]||[0,0,0,kind==='cow'?-1:0])))
+ const frost=uniform(exposure().value)
+ return {key:'fur',markings:markings(dye),rough:({rough})=>rough.max(.75),colour:({colour:c})=>{
+  const p=varying(positionGeometry),l=c.dot(vec3(.299,.587,.114))
+  const white=dye.w.greaterThan(.9)
+  const coat=white.select(l.mul(2.7).add(.47).min(1),l.mul(3.1).add(.066))
+  const tips=white.select(smoothstep(.405,.437,p.y).oneMinus(),1)
+  const amount=frost.z.mul(dye.w,tips,smoothstep(.006,.036,l))
+  // A uniform branch keeps the cow in the common warm coat batch.
+  return Fn(()=>{
+   const out=c.toVar()
+   If(dye.w.lessThan(0),()=>{out.assign(dairy(p,c,l))}).Else(()=>{out.assign(blendCoat(c,dye.rgb.mul(coat),amount))})
+   return out
+  })()
+ }}
+}
+// Prepare the coats for the loading screen without fetching animal models.
+const coats=new Map()
+export function coatOf(kind){
+ if(coats.has(kind))return coats.get(kind)
  const colour=blank(true),normal=blank(false),material=new T.MeshStandardMaterial({name:'Beast · '+kind,map:colour,normalMap:normal,metalness:0,roughness:1})
  material.normalScale.set(1,-1)
  material.defines={...material.defines,KW_PACKED:1,...(manners[kind]?{KW_COAT:1}:{})}
  if(kind==='horse')material.color.setRGB(.37,.5,.55)
  if(manners[kind]&&!['beaver','otter','turtle'].includes(kind)){
-  material.onBeforeCompile=shader=>{
-   // The very dark undercoat picks up blue sky even on the shadow side.
-   // Keep the nap warm and the reflected light diffuse.
-   if(kind==='bear')shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
-    outgoingLight=mix(outgoingLight,dot(outgoingLight,vec3(.299,.587,.114))*vec3(1.22,.86,.62),.84);
-    #include <opaque_fragment>`)
-   shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=max(.75,roughnessFactor);')
-  }
-  material.customProgramCacheKey=()=>kind==='bear'?'bear-coat':'fur'
+  material.kw=fur(kind)
+  // Keep the very dark undercoat warm even on the shadow side.
+  if(kind==='bear')material.kw={...material.kw,key:'bear',output:({colour})=>blendCoat(colour,colour.dot(vec3(.299,.587,.114)).mul(vec3(1.22,.86,.62)),.84)}
  }
+ coats.set(kind,material)
+ return material
+}
+export function beast(kind){
+ let p=kinds.get(kind)
+ if(p)return p
+ const material=coatOf(kind)
  p={material,ready:false,waiting:[],levels:book[kind].lods.map(()=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(9),3));g.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),2);return g})}
  kinds.set(kind,p)
- if(gpu)load(kind,p,colour,normal).catch(e=>console.warn('No '+kind,e.message))
+ if(gpu)load(kind,p,material.map,material.normalMap).catch(e=>console.warn('No '+kind,e.message))
  return p
+}
+// The dairy cow has a heavier belly than the ox. Let it fall
+// behind the ribs and ease the udder back between the hocks.
+function milker(g){
+ const p=g.attributes.position
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
+  const belly=soft((z+.19)/.38)*soft((.87-z)/.36)*soft((y-.46)/.21)*soft((1.24-y)/.52)
+  const bag=soft((z-.35)/.17)*soft((.9-z)/.15)*soft((.75-y)/.19)*soft((.19-abs(x))/.08)
+  const horn=soft((y-1.49)/.14)*soft((-z-.74)/.12)
+  const chin=soft((-z-1.06)/.14)*soft((1.24-y)/.14)
+  p.setXYZ(i,x*(1+.06*belly+.1*bag-.07*chin),y-.052*belly-.03*bag+.026*chin-.043*horn,z+.042*bag-.033*chin+.037*horn)
+ }
 }
 async function load(kind,p,colour,normal){
  const [raw,c,n]=await enqueue({
@@ -80,13 +138,16 @@ async function load(kind,p,colour,normal){
  })
  queueUpload(()=>{adopt(colour,c);adopt(normal,n)})
  unpack(raw,book[kind],p.levels)
+ if(kind==='cow')for(const g of p.levels)milker(g)
+ if(detail&&(kind==='hare'||kind==='fox'))p.levels[0]=guardHairs(kind,p.levels[0])
+ keepModel(p)
  const {low,high}=book[kind],size=new T.Vector3(...high).sub(new T.Vector3(...low)).length()
  for(const g of p.levels)g.boundingSphere=new T.Sphere(new T.Vector3((low[0]+high[0])/2,(low[1]+high[1])/2,(low[2]+high[2])/2),size*.62)
  p.ready=true
  for(const f of p.waiting.splice(0))f()
 }
 // A copy that still knows how its normal map is packed; three forgets.
-export const another=p=>{const m=p.material.clone();m.defines={...p.material.defines};return m}
+export const another=p=>{const m=p.material.clone();m.defines={...p.material.defines};m.kw=p.material.kw;return m}
 // One of the great statues, standing on its own origin, h metres tall.
 export function statue(kind,h,{near=130,far=420,tint}={}) {
  const p=beast(kind),m=new T.LOD(),tall=book[kind].high[1]-book[kind].low[1]
@@ -99,7 +160,7 @@ export function statue(kind,h,{near=130,far=420,tint}={}) {
 
 // How each of them carries itself. run and walk in metres a second.
 export const manners={
- cow:{walk:.92,run:4,swing:.39,roll:.042,heavy:.9},ox:{walk:.84,run:4,swing:.37,roll:.051,heavy:1},
+ cow:{walk:.92,run:4,swing:.34,roll:.033,heavy:.9},ox:{walk:.84,run:4,swing:.37,roll:.051,heavy:1},
  pig:{walk:.68,run:3.6,swing:.46,roll:.069,heavy:.67},goat:{walk:.94,run:5,swing:.49,roll:.025,heavy:.34},
  horse:{walk:1.4,run:8,swing:.43,roll:.028,heavy:.87,tail:[[.26,.3],[-.06,.08],[-.12,-.14]],gaits:1},
  bear:{walk:1.0,run:7,swing:.42,roll:.05,heavy:1},wolf:{walk:1.5,run:8,swing:.5,roll:.02,heavy:.4},fox:{walk:1.1,run:7,swing:.52,roll:.015,heavy:.2},
@@ -110,7 +171,50 @@ export const manners={
 const bow={horse:1.55,goat:1.55,cow:1.37,ox:1.37,pig:1.03,moose:1.05,buck:1.4,doe:1.4,sheep:1.4}
 const mix=(a,b,t)=>a+(b-a)*t,soft=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 let plume,white,preyGeo,preyMat
-export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey}={}) {
+// A few locks along a short-haired animal's outline. Each shares
+// the skin, joints and UVs of the triangle it grows from. Leave the
+// ears, muzzle and feet clean and draw only the close coat this way.
+function guardHairs(kind,g){
+ const n=g.attributes.normal,p=g.attributes.position,index=g.index.array
+ const size=kind==='hare'?.009:.017,ids=[],roots=[],tips=[]
+ for(let i=0;i<index.length&&ids.length<680;i+=6){
+  const a=index[i],b=index[i+1],c=index[i+2],y=p.getY(c),z=p.getZ(c)
+  if(y<size*6||z< -size*12||kind==='hare'&&y>.31)continue
+  const dx=p.getX(a)-p.getX(b),dy=p.getY(a)-p.getY(b),dz=p.getZ(a)-p.getZ(b)
+  if(dx*dx+dy*dy+dz*dz>size*size)continue
+  const length=size*(.55+.4*sin(c*42.36))
+  ids.push(c);roots.push(i)
+  tips.push(p.getX(c)+length*n.getX(c),y+length*(n.getY(c)-.52),z+length*(n.getZ(c)+.45))
+ }
+ const geo=new T.BufferGeometry(),corners=new Uint16Array(index.length+ids.length*3)
+ corners.set(index)
+ for(const [key,attr] of Object.entries(g.attributes)){
+  const w=attr.itemSize,src=attr.array,arr=new src.constructor(src.length+w*ids.length)
+  arr.set(src)
+  if(key==='position')arr.set(tips,src.length)
+  else for(let j=0;j<ids.length;j++)for(let k=0;k<w;k++)arr[src.length+j*w+k]=src[ids[j]*w+k]
+  geo.setAttribute(key,new T.BufferAttribute(arr,w,attr.normalized))
+ }
+ for(let j=0;j<ids.length;j++){
+  const i=roots[j],k=index.length+j*3
+  corners[k]=index[i];corners[k+1]=index[i+1];corners[k+2]=p.count+j
+ }
+ geo.setIndex(new T.BufferAttribute(corners,1))
+ return geo
+}
+const pupils={horse:[.11,2.025,-.963,.023],hare:[.062,.284,-.151,.011]}
+const glass=new T.MeshStandardMaterial({color:0x21150e,roughness:.09})
+const sockets=new Map()
+function gaze(kind){
+ if(!sockets.has(kind)){
+  const [x,y,z,r]=pupils[kind],[,hx,hy,hz]=book[kind].joints.head
+  const ball=new T.SphereGeometry(r,10,7).scale(.76,.86,1)
+  const pair=[1,-1].map(side=>ball.clone().translate(x*side-hx,y-hy,z-hz))
+  sockets.set(kind,mergeGeometries(pair))
+ }
+ return new T.Mesh(sockets.get(kind),glass)
+}
+export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,close=detail}={}) {
  if(kind==='eagle'||kind==='heron'){
   const bird=makeBird(kind,{scale})
   return {...bird,update(t,dt,speed,want,d){bird.draw(dt,d)}}
@@ -120,9 +224,10 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey}={}) {
   bird.group.scale.setScalar(scale)
   return {...bird,update(){bird.update(0,2)}}
  }
- if(!known(kind))return little(kind,scale,index)
- const p=beast(kind),{joints}=book[kind],way=manners[kind]||manners.fox
+ if(!known(kind))return little(kind,scale,index,close)
+ const p=beast(kind),{joints}=book[kind],way=pace||manners[kind]||manners.fox
  const group=new T.Group(),mesh=new T.SkinnedMesh(p.levels[1],p.material),bones={}
+ followActor(mesh,5)
  group.name=kind;mesh.castShadow=mesh.receiveShadow=true;mesh.isGoods=true;mesh.matrixAutoUpdate=false
  for(const [name,[up,x,y,z]] of Object.entries(joints)){
   const b=bones[name]=new T.Bone(),u=up&&joints[up]
@@ -132,6 +237,8 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey}={}) {
  mesh.bind(new T.Skeleton(Object.values(bones)))
  mesh.boundingSphere=new T.Sphere(new T.Vector3(0,.5*(joints.hips[2]),0),4)
  group.add(mesh);group.scale.setScalar(scale);const {low,high}=book[kind];carry(group,high[0]+.28,high[1]+.25,max(high[2],-low[2])+(way.gaits?.55:.2))
+ const eyes=close&&pupils[kind]&&gaze(kind)
+ if(eyes)bones.head.add(eyes)
  const articulation=Object.values(bones)
  const base=bones.hips.position.clone(),legs=[['b',1,0],['f',1,.25],['b',-1,.5],['f',-1,.75]].map(([f,s,at])=>({f,s,at,u:bones[f+'u'+s],l:bones[f+'l'+s],e:bones[f+'f'+s]}))
  // A tail hangs clear of the legs, and streams out behind at a run.
@@ -181,6 +288,7 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey}={}) {
   update(t,dt,speed=0,want={},d=0){
    mesh.geometry=p.levels[d<14?0:d<55?1:2]
    mesh.visible=p.ready
+   if(eyes)eyes.visible=d<11
    // Distant or deeply sleeping animals do not need 60 Hz bone updates.
    const quiet=!want.move&&!want.flinch&&!want.fall&&!want.air&&!want.swim
    if(posed&&p.ready&&quiet&&(d>38||mood.sleep>.98&&mood.sit>.98&&gait<.02&&speed<.02&&(want.sleep||0)>.9)){
@@ -191,13 +299,13 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey}={}) {
    if(p.ready)posed=true
    const e24=1-Math.exp(-dt*2.4),e3=1-Math.exp(-dt*3),e6=1-Math.exp(-dt*6)
    if(want.swim)mood.swim=1
-   mood.graze+=((want.graze||0)-mood.graze)*e24
+   mood.graze+=((want.graze||0)-mood.graze)*(deer&&want.alert?1-Math.exp(-dt*11):e24)
    mood.rear+=((want.rear||0)-mood.rear)*(want.move?1-Math.exp(-dt*9):e24)
    mood.sit+=((want.sit||0)-mood.sit)*e24
    mood.sleep+=((want.sleep||0)-mood.sleep)*e24
    mood.swim+=((want.swim||0)-mood.swim)*e24
    mood.look+=((want.look||0)-mood.look)*e3
-   mood.alert+=((want.alert||0)-mood.alert)*e24
+   mood.alert+=((want.alert||0)-mood.alert)*(deer?e6:e24)
    mood.tired+=((want.tired||0)-mood.tired)*(want.tired||mood.tired>.001?1-Math.exp(-dt*11):e24)
    gait+=(speed-gait)*e6
    // A hare has no walk. It sits, or it hops.
@@ -227,10 +335,20 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey}={}) {
    bones.neck.rotation.set(-.03*breath-.05*s2w*go-run*.18-mood.graze*(bow[kind]??.62),mood.look*.45+.06*sin(t*.4+seed*5)*still,0)
    bones.head.rotation.set(.04*sin(2*w+.8)*go+.02*breath-mood.graze*.28+mood.graze*.05*sin(t*5+seed)+(want.up||0)*.4,mood.look*.5+.05*sin(t*.63+seed*3)*still,0)
    }
-   if(flag){flag.visible=run>.18;flag.scale.setScalar(run)}
+   if(kind==='cow'){
+    const nod=go*sin(w)
+    bones.neck.rotation.x-=.12+.034*nod
+    bones.head.rotation.x-=.055-.041*nod
+   }
+   const alarm=deer?max(run,want.run||0):run
+   if(flag){
+    flag.visible=alarm>.18;flag.scale.setScalar(alarm)
+    bones.neck.rotation.x+=.24*mood.alert
+    bones.head.rotation.x-=.21*mood.alert
+   }
    for(let i=0;i<tails.length;i++){
     const b=tails[i]
-    b.rotation.set(.07*sin(t*.9+i)-(lift[i]?.[0]||0)-run*(lift[i]?.[1]||.08),(.16+.1*i)*sin(t*(1.4+run*2)+seed*4-i*.8)*(1-mood.sleep*.8),0)
+    b.rotation.set(.07*sin(t*.9+i)-(lift[i]?.[0]||0)-alarm*(lift[i]?.[1]||.08),(.16+.1*i)*sin(t*(1.4+run*2)+seed*4-i*.8)*(1-mood.sleep*.8),0)
    }
    if(kind==='bear'&&want.forage>.05&&mood.rear<.1&&!want.move){
     const fg=soft(want.forage),dig=sin(t*4.2+seed)

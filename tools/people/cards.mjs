@@ -2,7 +2,7 @@
 // hangs with nobody in it, and every hat. URL=<a server running --dev> node tools/people/cards.mjs [faces] [wear] [dyes] [hats]
 import {chromium} from 'playwright'
 import {writeFileSync} from 'node:fs'
-const url=process.env.URL||'http://127.0.0.1:4181',want=process.argv.slice(2),browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--enable-gpu']})
+const url=process.env.URL||'http://127.0.0.1:4181',want=process.argv.slice(2),browser=await chromium.launch({channel:'chrome'})
 // Clothes come in two: how they look with every dye black, and what each dye adds.
 // The mirror puts them together in the colours one has chosen. See wearCards.js.
 const sheets={faces:[10,6,144],wear:[8,4,176],dyes:[8,5,176],hats:[5,2,144]}
@@ -11,8 +11,8 @@ async function sheet(what){
  page.on('pageerror',e=>console.log(e.message.slice(0,600)));page.on('console',m=>['error','warning'].includes(m.type())&&!/WebSocket|403/.test(m.text())&&console.log(m.text().slice(0,900)))
  await page.route('**/blank',r=>r.fulfill({contentType:'text/html',body:'<body style="margin:0;background:transparent"></body>'}));await page.goto(url+'/blank')
  const data=await page.evaluate(async({what,nx,ny,S})=>{
-  const L=await import('/src/light.js'),T=await import('/node_modules/.vite/deps/three.js'),shop=await import('/src/tailorShop.js'),C=await import('/src/cloth.js'),K=await import('/src/kinds.js'),P=await import('/src/props.js'),{hats}=await import('/shared/looks.js')
-  const r=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setPixelRatio(2);r.setSize(innerWidth,innerHeight);document.body.append(r.domElement);r.toneMapping=T.ACESFilmicToneMapping;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;r.autoClear=false;r.setClearColor(0,0);C.bringCloth(r)
+  const L=await import('/src/light.js'),{T,preview}=await import('/tools/preview.js'),shop=await import('/src/tailorShop.js'),C=await import('/src/cloth.js'),K=await import('/src/kinds.js'),P=await import('/src/props.js'),{hats}=await import('/shared/looks.js')
+  const r=await preview(true);r.setPixelRatio(2);r.setSize(innerWidth,innerHeight);document.body.append(r.domElement);r.toneMapping=T.ACESFilmicToneMapping;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;r.autoClear=false;r.setClearColor(0,0);C.bringCloth(r)
   const s=new T.Scene();s.add(new T.HemisphereLight(0xdfe6ee,0x8f6f4e,2.2));const k=new T.DirectionalLight(0xffeed6,3.7);k.castShadow=true;k.shadow.bias=-.0005;s.add(k,k.target);const cast=L.sunShadow(r,k,{span:1.4,reach:5,depth:14}),rim=new T.DirectionalLight(0xa9c8f2,2.4);rim.position.set(-2.6,3.4,4.6);s.add(rim)
   const wait=async f=>{for(let n=0;n<400&&!f();n++)await new Promise(y=>setTimeout(y,25))},sun=new T.Vector3(2.3,3.3,-4.2).normalize(),c=new T.PerspectiveCamera(16,1,.05,20)
   const shoot=(i,o,at,far)=>{const x=i%nx*S,y=innerHeight-(Math.floor(i/nx)+1)*S;s.add(o);c.position.set(at.x,at.y+far*.03,at.z-far);c.lookAt(at);r.setScissorTest(true);r.setViewport(x,y,S,S);r.setScissor(x,y,S,S);cast.follow(at,sun);L.lightData[50]=.012/2.8;L.lightData[4*4+3]=-1;r.shadowMap.needsUpdate=true;r.clear();r.render(s,c);s.remove(o)}

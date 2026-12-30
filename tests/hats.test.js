@@ -10,10 +10,11 @@ test('nobody has a hat pressed down over more hair than would go into it',()=>{
  for(const [kind,list] of Object.entries(people))for(const l of list)if(big.has(l.face))assert.equal(hatFor(kind,l),null,kind+' '+l.face)
  for(const face of big){const kind=Object.keys(kinds).find(k=>facesFor(k).includes(face));if(kind)assert.equal(hatOf('Lord Alder',kind,{face}),null,face)}
 })
-test('most kinds of people wear a hat now and then, soldiers always, and nobody a hat there is not',()=>{
+test('most people outdoors wear a hat, soldiers always, and nobody a hat there is not',()=>{
  for(const kind of ['docker','lord','clerk','captain','rover','smith','goodwife','maid']){
   const n=people[kind].filter(l=>hatFor(kind,l)).length
-  assert.ok(n>15&&n<180,`${kind}: ${n} of 200`)
+  const can=people[kind].filter(l=>!big.has(l.face)).length
+  assert.ok(n>can*.85&&n<can,`${kind}: ${n} of ${can} fitting heads`)
  }
  for(const kind of ['guard','raider','archer'])assert.ok(people[kind].every(l=>big.has(l.face)||hatFor(kind,l).name===kinds[kind].hat),kind)
  for(const [kind,list] of Object.entries(people))for(const l of list){const h=hatFor(kind,l);if(h)assert.ok(rack.includes(h.name)&&capNo(kinds[kind].sex,h.name)>0,kind+' '+h.name)}

@@ -14,3 +14,14 @@ test('a rescue clears the old wounds and any pending blow before the next health
  assert.equal(p.tool,'hands')
  assert.equal(c.cuts.length+c.shots.length,0)
 })
+test('a rescue beside the ship names the landing, even far from her home port',()=>{
+ const heard=[],world=new World(undefined,m=>heard.push(m)),p=world.add('lost','Sailor')
+ Object.assign(p.ship,{active:true,port:'west',x:-19778.46,z:-711.19,yaw:1.044})
+ world.w.province.holds=[{id:1,x:-19704,z:-750.5,name:'Button Bay'}]
+ for(const name of ['Button Bay','the landing']){
+  Object.assign(p,{travel:{x:-17772,z:-7613,y:2},hp:0})
+  carry(world,p)
+  assert.equal(heard.at(-1).fell,name)
+  world.w.province.holds=[]
+ }
+})

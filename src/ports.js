@@ -1,3 +1,6 @@
+import {keepForPicking} from './webgpu/staticBuffers.js'
+import {solid,stageSet,warmGoods} from './webgpu/stageGoods.js'
+import {sceneStage} from './webgpu/stage.js'
 import {vendorsOf,townKey,absent} from '../shared/citizens.js'
 import * as T from 'three'
 import {windAt} from '../shared/navy.js'
@@ -144,7 +147,8 @@ function mergeGeo(entries){
  g.boundingSphere=g.boundingBox.getBoundingSphere(new T.Sphere())
  return g
 }
-function unmerge(site){
+function unmerge(site,keep){
+ site.staged?.remove(keep);site.staged=null
  if(site.mergeHidden){for(const m of site.mergeHidden)m.visible=true;site.mergeHidden=null}
  if(site.merged){
   site.merged.traverse(m=>{
@@ -156,15 +160,20 @@ function unmerge(site){
  }
  site.mergeKey=''
 }
-function mergeStatic(site){
- const active=site.wards.filter(w=>!w.inner&&w.done&&w.group.visible)
+function mergeStatic(site,stage){
+ const active=site.wards.filter(w=>(stage||!w.inner)&&w.done&&w.group.visible)
  const pots=site.bustle?.pots?.length||0
- const key=active.map(w=>w.group.id).join(',')+'|'+(site.charter?.id||0)+'|'+(site.well?.root?.id||0)+'|'+pots
+ const key=active.map(w=>w.group.id).join(',')+'|'+(site.charter?.id||0)+'|'+(site.well?.root?.id||0)+'|'+pots+'|'+(site.sign?.board.id||0)
  if(site.mergeKey===key)return
- unmerge(site);site.mergeKey=key
+ // Only the incoming ward needs new uploads. Keep the handles of any
+ // walls and stock that are still here while rebuilding the other groups.
+ const keep=stage&&active.length?new Map():null
+ unmerge(site,keep);site.mergeKey=key
  if(!active.length)return
- const buckets=new Map(),goodsWards=[],airWards=[]
+ const buckets=new Map(),goodsWards=[],airWards=[],still=[],shelves=[]
  const addMesh=(m,mat)=>{
+  if(stage&&m.userData.goods){shelves.push(m);return}
+  if(stage&&solid(m)){still.push(m);return}
   if(!m.isMesh||m.isGoods||m.isInstancedMesh||m.isSkinnedMesh)return
   const g=m.geometry
   if(!g?.index||!g.attributes.position||!g.attributes.normal||!g.attributes.uv||!g.attributes.color)return
@@ -174,6 +183,13 @@ function mergeStatic(site){
  }
  for(const w of active){
   const made=w.fx.made;if(!made)continue
+  // The masonry lives as long as the ward. A shop opening, or the
+  // next ward arriving, must not pull its vertices back off the GPU.
+  if(stage&&!w.stones){
+   const walls=made.children.filter(m=>solid(m)&&m.geometry.attributes.position.isInterleavedBufferAttribute)
+   for(const m of walls)m.geometry.afterStream=keepForPicking
+   w.stones=stageSet(stage,site.quality,walls,[])
+  }
   for(const m of made.children){
    if(m.isGoods&&w.fx.goods?.length)goodsWards.push({mesh:m,goods:w.fx.goods})
    else addMesh(m,null)
@@ -183,6 +199,10 @@ function mergeStatic(site){
  if(site.charter)for(const m of site.charter.children)addMesh(m,site.charter.matrix)
  if(site.well?.staticMeshes)for(const m of site.well.staticMeshes)addMesh(m,site.well.root.matrix)
  if(site.bustle?.pots)for(const p of site.bustle.pots)for(const m of p.pot.children)addMesh(m,p.pot.matrix)
+ if(stage){
+  if(site.sign)still.push(site.sign.board)
+  site.staged=stageSet(stage,site.quality,still,shelves,keep)
+ }
  const merged=new T.Group(),hidden=[]
  merged.name='Merged town';merged.matrixAutoUpdate=false;merged.matrixWorldAutoUpdate=false
  site.root.add(merged);merged.updateWorldMatrix(true,false)
@@ -216,13 +236,14 @@ function clear(group){
  group.traverse(m=>{
   if(m.isGoods)return
   if(m.release)return void m.release()
+  if(m.geometry?.userData.shared)return
   m.geometry?.dispose()
-  if(m.material?.isShaderMaterial&&!m.userData.burning)m.material.dispose()
+  if(m.material?.isNodeMaterial&&!m.userData.burning)m.material.dispose()
  })
  group.clear()
 }
 function ward(site,parts,stage,range){
- const group=new T.Group();group.matrixAutoUpdate=false;group.matrixWorldAutoUpdate=false
+ const group=new T.Group();group.matrixAutoUpdate=false
  const center=new T.Box2()
  for(const p of parts){
   const r=Math.abs(cos(p.a||0)),s=Math.abs(sin(p.a||0))
@@ -231,7 +252,9 @@ function ward(site,parts,stage,range){
   center.expandByPoint({x:p.x+w,y:p.z+h})
  }
  const point=new T.Vector2()
- site.root.add(group);group.updateWorldMatrix(true,false)
+ // The stage may take the walls before the first scene walk. Give the
+ // ward its town transform before freezing it, even on a fast landing.
+ site.root.add(group);group.updateWorldMatrix(true,false,true);group.matrixWorldAutoUpdate=false
  const w={group,parts,stage,range,center,point,fx:{}};site.wards.push(w);return w
 }
 function disposeWharf(site){
@@ -251,6 +274,35 @@ function disposeWharf(site){
  site.sign=site.shadow=site.charter=site.mill=site.fleet=site.flock=site.hoist=null
 }
 
+// Everything in the first silhouette uses one material. A single upload
+// brings in the quay, the streets, the walls and their roofs together.
+function outline(site,palette,stage){
+ const {d,l,root}=site,b=new Mason()
+ for(const p of d.decks){
+  const m=b.at(p.x,p.y,p.z,p.a||0),h=p.end-p.y
+  m.box('plain',p.type==='pier'?0x846749:0x988773,0,Math.min(0,h)-.65,0,p.w,.65+Math.abs(h)*.5,p.d)
+ }
+ for(const p of d.lots){
+  const house=p.type==='house'
+  if(!house&&!['monument','tower','gate','wall'].includes(p.type))continue
+  const m=b.at(p.x,p.y,p.z,p.a||0),h=p.h??(house?1+p.floors*3:p.w*.79)
+  const y=Math.min(-1,(p.base??p.y)-p.y)
+  m.box('plain',house?l.wash:l.rock,0,y,0,p.w,h-y,p.d)
+  if(p.type==='wall')continue
+  const x=p.w/2,z=p.d/2,r=h+Math.min(7,p.w*l.pitch)
+  for(const f of [-1,1]){
+   const n=m.at(0,0,0,f>0?0:Math.PI)
+   n.face('plain',l.roof,[-x,h,z],[x,h,z],[x,r,0],[-x,r,0])
+   n.face('plain',l.wash,[x,h,z],[x,h,-z],[x,r,0])
+  }
+ }
+ const block=b.finish(palette)
+ root.add(block);block.updateWorldMatrix(true,true)
+ const mesh=block.children[0],h=stage.add(mesh,{shadow:false})
+ mesh.removeFromParent();block.removeFromParent()
+ return {show:on=>h.show(on),get ready(){return h.ready},remove(){h.remove();mesh.geometry.dispose()}}
+}
+
 function settlement(scene,chart,port,quality){
  const d=district(chart.source||chart,port)
  const root=new T.Group()
@@ -263,7 +315,14 @@ function settlement(scene,chart,port,quality){
  if(inn)site.lamps.push({type:'hearth',x:inn.x+inn.room.hearth.x,z:inn.z+inn.room.hearth.z,y:inn.y+.032})
  const inner=d.lots.filter(p=>p.great)
  const parts=[...d.decks,...d.watches,...d.lots.filter(p=>!p.great),...(d.front?.list||[]),...(d.finger?[d.finger]:[])]
- ward(site,parts,0,4800)
+ // Beyond the roofs, a traveller can still steer by the same towers
+ // and spires. Keep their original silhouettes on both sides of town.
+ const beacon=p=>p.type==='tower'||p.type==='monument'||p.type==='gate'
+ if(quality==='low')ward(site,parts,0,4800)
+ else{
+  ward(site,parts.filter(p=>!beacon(p)),0,4800)
+  ward(site,parts.filter(beacon),0,quality==='high'?9300:7300)
+ }
  const capital=port.kind==='capital',low=quality==='low'
  const street=parts.filter(p=>p.use!=='outskirts')
  const outskirts=parts.filter(p=>p.use==='outskirts')
@@ -288,6 +347,15 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
  // town as well: west.market.
  const spoken=(g,port)=>{const who=g?.mode==='dialog'?String(g.talking||''):'';return who.startsWith(port.id+'.')?who.slice(port.id.length+1):who||null}
  const sites=new Map(),{palette,clock}=pigments()
+ const reach=quality==='high'?9500:quality==='low'?4600:7500
+ const stage=renderer?.gpu?sceneStage(scene,renderer):null
+ // Even an inland start should prepare the harbour shaders.
+ if(stage){
+  const b=new Mason()
+  for(const [key,m] of Object.entries(palette))if(!m.transparent)b.box(key,0xffffff,0,0,0,1,1,1)
+  for(const m of b.finish(palette).children)if(solid(m))stage.warm(m.geometry,m.material)
+  warmGoods(stage)
+ }
  // Keep a constant light count. The street's lanterns are on the lamp map, the
  // same from any distance. This one is the inn's fire by day, when that is out.
  const lamp=new T.PointLight(0xffab5c,0,12)
@@ -307,11 +375,71 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
   return bodies
  }
  const site=id=>{for(const [port,s] of sites)if(port.id===id)return s}
+ // Start the actual ward jobs. On a quick click landing() takes over at
+ // the next building. No clocks, trades, or simulated visitors run here.
+ function* prepare(x,z){
+  const port=chart.ports.find(p=>hypot(p.landX-x,p.landZ-z)<400)
+  if(!port)return
+  const s=settlement(scene,chart,port,quality),{d,people}=s,eye=d.local(x,z)
+  sites.set(port,s)
+  yield
+  if(hypot(port.landX-x,port.landZ-z)<165){
+   for(let i=0;i<d.npc.length;i++){
+    const who=actor(s,i,palette)
+    people.push(who)
+    if(hypot(d.npc[i].x-x,d.npc[i].z-z)<24)who.outfitted()
+    yield
+   }
+  }
+  for(const w of s.wards){
+   w.group.visible=w.center.distanceToPoint(w.point.set(eye.x,eye.z))<w.range
+   if(!w.group.visible)continue
+   w.job=bake(w.group,d,w.parts,w.stage,palette,w.fx)
+   do{w.done=w.job.next().done;yield}while(!w.done)
+  }
+  // A cache lookup may have added the face and clothes to the queue
+  // after the first call. Give the people on the pier priority again.
+  for(const [i,who] of people.entries())if(hypot(d.npc[i].x-x,d.npc[i].z-z)<24)who.outfitted()
+  mergeStatic(s,stage)
+  yield
+  s.fleet=moor(s,palette,s.l)
+  // Let Three measure the boats at their berths. An identity matrix
+  // for every hull would leave the whole fleet culled at the origin.
+  s.fleet.update(0,eye)
+  yield
+ }
+ // During the first draw, a nearby actor can still be an empty triangle.
+ // Wait for a colour submission in view and a sewn body behind the player.
+ const centre=new T.Vector3(),clip=new T.Matrix4(),frustum=new T.Frustum()
+ function arrived(q,camera,wait){
+  let complete=true
+  frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem)
+  function ready(actor,x,y,z){
+   if(hypot(x-q.x,z-q.z)>12||Math.abs(y-q.y)>12)return true
+   if(wait&&actor.outfitted&&!actor.outfitted())complete=false
+   if(actor.ready())return true
+   return actor.prepared()&&!frustum.containsPoint(centre.set(x,y+1,z))
+  }
+  for(const [port,site] of sites){
+   if(!site.root.visible||hypot(q.x-port.landX,q.z-port.landZ)>470)continue
+   for(let i=site.people.length;i<site.d.npc.length;i++){
+    const n=site.d.npc[i]
+    if(hypot(n.x-q.x,n.z-q.z)<=12)complete=false
+   }
+   for(const actor of site.people)if(actor.group.visible){
+    const p=actor.group.position,{x,z}=site.d.world(p.x,p.z)
+    if(!ready(actor,x,p.y,z))complete=false
+   }
+  }
+  for(const actor of throng.feet())if(!ready(actor,actor.x,actor.y,actor.z))complete=false
+  return complete
+ }
  const person=(id,index)=>{const s=site(id),q=s?.people[index];if(!q)return null;const {position:p}=q.group;return {...s.d.world(p.x,p.z),y:p.y,visible:q.group.visible,actor:q}}
  let now=0
  const struck=m=>{const s=site(m.port),q=s?.people[m.index];if(!q?.group.visible)return null;const done=q.strike(s.d.local(m.from.x,m.from.z),m.tool,now,m.wound);return done&&{done,women:q.women,...person(m.port,m.index)}}
- const update=(dt,camera,g,helm)=>{
-  const {x,z}=camera.position,t=g.clock,defer=!!update.defer
+ const update=(dt,camera,g,helm)=>landing(dt,camera,g,helm,false).next().value
+ function* landing(dt,camera,g,helm,slice=true){
+  const {x,z}=camera.position,t=g.clock,defer=!!update.defer,approach=g.soar?.approach
   clock.value=t%3600;now=t
   day.value=g.day??1
   // Candlelight pales against a bright day, and has the windows to itself at night.
@@ -327,12 +455,18 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
   for(const port of chart.ports){
    const distance=hypot(port.landX-x,port.landZ-z)
    let site=sites.get(port)
-   if(distance>4600){
+   const target=approach?hypot(port.landX-approach.x,port.landZ-approach.z):Infinity
+   const range=Math.min(distance,target)
+   if(range>reach){
+    if(site?.staged)unmerge(site)
+    if(site?.outlined){site.outline.show(false);site.outlined=false}
+    if(site?.root.visible)for(const w of site.wards)w.stones?.show(false)
     if(site){site.root.visible=false;site.root.matrixWorldAutoUpdate=false}
-    if(site&&distance>4900){
+    if(site&&range>reach+300){
      unmerge(site)
-     for(const w of site.wards)clear(w.group)
+     for(const w of site.wards){w.stones?.remove();clear(w.group)}
      disposeWharf(site)
+     site.outline?.remove()
      scene.remove(site.root)
      sites.delete(port)
     }
@@ -345,13 +479,15 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
    const {d,wards,people}=site
    site.root.visible=true;site.root.matrixWorldAutoUpdate=true
    if(distance<least){least=distance;closest=d}
-   const eye=d.local(x,z)
+   const eye=d.local(x,z),arrival=target<reach?d.local(approach.x,approach.z):null
    // On first entry the loading screen is still up. Finish the visible
    // streets on this pier before handing control to the player. Later
    // approaches retain the normal per-frame streaming budget.
    const first=helm?.firstLanding&&distance<480||helm?.yard&&!site.fleet&&distance<190
    for(const w of wards){
-    const delta=w.center.distanceToPoint(w.point.set(eye.x,eye.z))
+    const here=w.center.distanceToPoint(w.point.set(eye.x,eye.z))
+    const there=arrival?w.center.distanceToPoint(w.point.set(arrival.x,arrival.z)):Infinity
+    const delta=Math.min(here,there)
     const active=delta<w.range
     w.group.visible=active
     if(active&&w.done&&w.fx.homes){
@@ -368,27 +504,30 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
     }
     if(!active&&delta>w.range*1.35&&w.job){
      unmerge(site)
+     w.stones?.remove();w.stones=null
      clear(w.group);w.ajar=null;w.job=null;w.done=false;w.fx={}
     }
     if(active&&!w.done){
      w.job??=bake(w.group,d,w.parts,w.stage,palette,w.fx)
      if(first){
-      while(!w.done)w.done=w.job.next().done
-     }else jobs.push({w,priority:delta+w.stage*80})
+      do{w.done=w.job.next().done;if(slice)yield}while(!w.done)
+     }else if(there<w.range||!g.soar?.on||camera.position.y<200){
+      jobs.push({w,priority:(there<w.range?0:reach)+delta+w.stage*80})
+     }
     }
    }
-   if(distance<650&&wards[0].done){
+   if(range<650&&wards[0].done){
     if(!site.fleet&&(first||performance.now()-start<budget))site.fleet=moor(site,palette,site.l)
     if(site.fleet){
      site.wind=windAt(g.w?.time??t).yaw
-     site.fleet.update(g.w?.time??t,eye,g.w,camera)
+     site.fleet.update(g.w?.time??t,eye,g.w,camera,g.seaWave)
      site.hoist??=hoist(site,palette)
      site.hoist.update(t)
      if(distance<440)site.flock??=gulls(site,clock,day)
      site.flock?.update(t,eye,camera)
      const won=!!g.w?.realm?.seals?.[port.id]
      if(!site.charter||site.sealed!==won){
-      if(site.charter){clear(site.charter);site.charter.removeFromParent()}
+      if(site.charter){unmerge(site);clear(site.charter);site.charter.removeFromParent()}
       site.sealed=won
       site.charter=charter(site,won,palette)
      }
@@ -399,11 +538,14 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
      if(distance<190)site.sign??=lettering(site)
     }
    }else if(site.fleet&&distance>720)disposeWharf(site)
+   if(target<165&&distance>=435&&wards[0].done&&people.length<d.npc.length&&performance.now()-start<budget){
+    people.push(actor(site,people.length,palette))
+   }
    if(distance<165||port.kind==='capital'&&distance<435){
     const count=d.npc.length+d.paths.length+site.vendors.length
-    if(wards[0].done&&(first||!defer&&performance.now()-start<budget)){
+    if(wards[0].done&&(first||(!defer||target<165)&&performance.now()-start<budget)){
      const target=first?count:Math.min(count,people.length+1)
-     while(people.length<target)people.push(actor(site,people.length,palette))
+     while(people.length<target){people.push(actor(site,people.length,palette));if(slice)yield}
     }
     if(g.w){
      const now=g.w.time,role=spoken(g,port),index=role?d.npc.findIndex(n=>n.role===role):-1
@@ -437,6 +579,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
       lightTarget={...d.world(q.x,q.z),y:l.y+2.28,shop:true}
      }
     }
+    if(slice)yield
     if(people.length===count){
      if(d.spring)site.well??=waterWell(site,palette)
      site.bustle??=makeBustle(site,throng)
@@ -462,21 +605,46 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
     for(const person of people){person.group.visible=false;person.group.matrixWorldAutoUpdate=false}
     if(site.shadow){site.shadow.dispose();site.shadow=null}
    }
-   mergeStatic(site)
+   mergeStatic(site,stage)
+   if(stage){
+    // Detail comes in many streams. Keep a whole street behind the
+    // silhouette until its last wall has an index count on the GPU.
+    const base=wards[0]
+    const ready=base.group.visible&&base.done&&base.stones?.ready
+    if(!ready&&!site.outline&&!first&&!renderer.late?.all)site.outline=outline(site,palette,stage)
+    const use=!!site.outline&&!ready
+    if(site.outline&&site.outlined!==use)site.outline.show(use)
+    site.outlined=use
+    site.root.userData.quayReady=!!ready||use&&site.outline.ready
+    for(const w of wards){
+     const shown=ready&&w.group.visible&&w.done&&w.stones?.ready
+     w.stones?.show(!!shown)
+     if(w.done)w.group.visible=!!shown
+    }
+    site.staged?.show(!!ready)
+    if(site.merged)site.merged.visible=!!ready
+   }
   }
   wearTown(closest);lightStreet(least<360?closest:null,g.w?.time??t)
-  throng.update.hurry=!!helm?.firstLanding;throng.update.defer=defer
+  if(slice)yield
+  throng.update.hurry=!!helm?.firstLanding||!!renderer?.late?.people;throng.update.defer=defer&&!throng.update.hurry
   throng.update(dt,camera,g.w?.time??t,null,g.w?.province?.casualties)
   if(lightTarget){
    lamp.position.set(lightTarget.x,lightTarget.y,lightTarget.z)
    lamp.intensity=(1-T.MathUtils.smoothstep(lightRange,7,14))*(lightTarget.shop?12:5*(1-(g.lamps?.dark||0)))*(1+.09*sin(11*t)+.03*cos(22*t))
   }else lamp.intensity=0
-  if(!defer){
+  // Redrawing the sun can defer the crowd every frame on approach.
+  // Give the street itself a small turn even then.
+  if(jobs.length){
+   const until=performance.now()+(defer&&!approach ? .65 : budget)
    jobs.sort((a,b)=>a.priority-b.priority)
    for(const {w} of jobs){
     while(!w.done){
-     if(performance.now()-start>budget)return
+     if(performance.now()>until)return
      w.done=w.job.next().done
+     // mergeStatic has already run. Avoid compiling and uploading these
+     // meshes for a single ordinary draw before it takes them next tick.
+     if(stage&&w.done)w.group.visible=false
     }
    }
   }
@@ -494,5 +662,16 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
  }
  // The drawn plans of whatever stands about here.
  const plans=()=>[...sites.values()].filter(s=>s.root.visible).map(s=>s.d)
- return Object.assign(update,{near,rooms,plans,person,vendor:id=>{const s=site(id),i=s?.vendors.findIndex(v=>v.host)??-1;return i<0?-1:s.d.npc.length+s.d.paths.length+i},crowd,struck,throng,count:()=>{let n=0;for(const s of sites.values())n+=s.bustle?.count()||0;return n}})
+ const pending=()=>{
+  if(stage?.pending&&!stage.hidden)return true
+  for(const s of sites.values())if(s.root.visible&&s.wards.some(w=>w.group.visible&&!w.done))return true
+  return false
+ }
+ const pick=visit=>{
+  for(const site of sites.values()){
+   site.staged?.pick(visit)
+   for(const w of site.wards)w.stones?.pick(visit)
+  }
+ }
+ return Object.assign(update,{prepare,landing,arrived,near,rooms,plans,pending,pick,changed:stage?.changed,person,vendor:id=>{const s=site(id),i=s?.vendors.findIndex(v=>v.host)??-1;return i<0?-1:s.d.npc.length+s.d.paths.length+i},crowd,struck,throng,count:()=>{let n=0;for(const s of sites.values())n+=s.bustle?.count()||0;return n}})
 }

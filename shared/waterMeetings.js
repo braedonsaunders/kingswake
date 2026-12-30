@@ -1,5 +1,4 @@
-import {weatherAt} from './skies.js'
-import {windAt} from './navy.js'
+import {seaAt} from './seaState.js'
 
 const {sin,cos,atan2,hypot,exp,max,min,PI}=Math
 
@@ -125,17 +124,8 @@ export const MEETING_KINDS={
 const clamp=(v,a=0,b=1)=>max(a,min(b,v))
 const ease=x=>{const k=clamp(x);return k*k*(3-2*k)}
 
-// Open-water wave height in metres at (x, z). Kept behind one small function
-// so the WebGPU branch can swap in its real shared wave field directly.
-export function meetingSea(w,x,z){
- const t=w?.time||0
- const {storm,rain}=weatherAt(t,x,z)
- const wind=windAt(t)
- const cloud=min(1,.18+.42*rain+.55*storm)
- const energy=.79+.34*cloud+.11*sin(t*.043+x*.0026)+.86*storm+.049*(wind.speed-10)
- // Matches highseasSky/highseasFields scale: ~0.55 m calm, ~0.85 m breezy, >1.2 m in a storm.
- return max(0,.72*energy)
-}
+// Significant wave height in metres, from the same forecast as the lake itself.
+export const meetingSea=(w,x,z)=>seaAt(x,z,w?.time||0).height
 
 export function meetingPrompt(m,isShip=false){
  const def=MEETING_KINDS[m?.kind]

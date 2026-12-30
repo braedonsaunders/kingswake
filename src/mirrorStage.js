@@ -1,4 +1,4 @@
-import * as T from 'three'
+import * as T from 'three/webgpu'
 import {studioLight,hang} from './easel.js'
 import {sunShadow,lightData} from './light.js'
 import {skin} from './surfaces.js'
@@ -26,7 +26,7 @@ export function makeStage(){
  let film,cast,look={y:.95,h:2.15,x:0},w=0,h=0
  function size(r){
   const b=r.getDrawingBufferSize(new T.Vector2()),k=min(1,sqrt(2600000/(b.x*b.y))),W=Math.round(b.x*k),H=Math.round(b.y*k);if(film&&W===w&&H===h)return
-  w=W;h=H;film?.dispose();film=new T.WebGLRenderTarget(W,H,{type:T.HalfFloatType,samples:4})
+  w=W;h=H;film?.dispose();film=new T.RenderTarget(W,H,{type:T.HalfFloatType,samples:4})
  }
  return {stand,scene,camera,
   // y: what is in the middle of the picture, h: how many metres of it there are; side and low: how much a page covers.

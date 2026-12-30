@@ -1,4 +1,5 @@
-import * as T from 'three'
+import {cloud,bubbles as airBubbles} from './webgpu/waterSpray.js'
+import * as T from 'three/webgpu'
 import {portFinds,diveBed} from '../shared/dives.js'
 import {seeded} from '../shared/rules.js'
 import {has,single} from './props.js'
@@ -113,7 +114,7 @@ function pearl(){
  const g=new T.SphereGeometry(.13,40,28),n=g.attributes.normal,rgb=new Float32Array(n.count*3),c=new T.Color(),a=new T.Color(0xfff3e4),d=new T.Color(0xd9b6c9),e=new T.Color(0xb7d6d8)
  for(let i=0;i<n.count;i++){const y=n.getY(i),x=n.getX(i);c.copy(a).lerp(d,.5-.5*y).lerp(e,.22+.22*sin(x*7+y*5)).toArray(rgb,i*3)}
  g.setAttribute('color',new T.BufferAttribute(rgb,3))
- const m=new T.Mesh(g.translate(0,.44,.04),new T.MeshPhysicalMaterial({name:'Pearl',vertexColors:true,roughness:.14,iridescence:.8,iridescenceIOR:1.6,emissive:0xffe9da,emissiveIntensity:.22,clearcoat:.6,clearcoatRoughness:.1}))
+ const m=new T.Mesh(g.translate(0,.44,.04),new T.MeshPhysicalMaterial({name:'Pearl',vertexColors:true,roughness:.14,iridescence:.8,iridescenceIOR:1.6,clearcoat:.6,clearcoatRoughness:.1}))
  return m
 }
 // A guild seal the size of a dinner plate, struck in bronze.
@@ -123,28 +124,12 @@ function seal(b){
  for(let i=0;i<8;i++){const a=i*PI/4,l=i%2?.07:.115,w=.02,p=[cos(a),sin(a)],y=.49;for(const f of sides)b.face('brass',f>0?gilt:brass,...(f>0?[[0,y+.016,.3],[p[0]*l,y+.002,.3+p[1]*l],[(p[0]-p[1])*w*.9,y,.3+(p[1]+p[0])*w*.9]]:[[0,y+.016,.3],[(p[0]+p[1])*w*.9,y,.3+(p[1]-p[0])*w*.9],[p[0]*l,y+.002,.3+p[1]*l]]))}
  b.tube('brass',worn,Array.from({length:15},(_,i)=>{const a=i/14*tau;return [.045*cos(a),.5+.0*a,.055+.045*sin(a)]}),.008,6)
 }
-const cast=draw=>{const b=new Mason();draw(b);return b.finish(yard())}
+const cast=(draw,palette=yard())=>{const b=new Mason();draw(b);return b.finish(palette)}
 
 function bubbles(){
- const geo=new T.BufferGeometry()
- geo.setAttribute('position',new T.BufferAttribute(new Float32Array(16*3),3).setUsage(T.DynamicDrawUsage))
- const plume=new T.Points(geo,new T.ShaderMaterial({
-  transparent:true,depthWrite:false,
-  vertexShader:`
-   void main(){
-    vec4 eye=modelViewMatrix*vec4(position,1.);
-    gl_PointSize=clamp((23.+12.*sin(float(gl_VertexID)*4.3))/max(.2,-eye.z),1.,36.);
-    gl_Position=projectionMatrix*eye;
-   }`,
-  fragmentShader:`
-   void main(){
-    vec2 p=gl_PointCoord*2.-1.;
-    float r=length(p);
-    float rim=smoothstep(.48,.91,r)*(1.-smoothstep(.91,1.,r));
-    float shine=1.-smoothstep(.04,.27,distance(p,vec2(-.38,-.48)));
-    gl_FragColor=vec4(.78,.96,1.,rim*.43+shine*.85);
-   }`
- }))
+ const geo=cloud(16)
+ for(const name of ['centre','before'])geo.setAttribute(name,new T.InstancedBufferAttribute(new Float32Array(16*3),3).setUsage(T.DynamicDrawUsage))
+ const plume=new T.Mesh(geo,airBubbles())
  plume.frustumCulled=false
  return plume
 }
@@ -158,16 +143,24 @@ function create(scene,site){
  root.rotation.y=site.yaw
  scene.add(root)
  const {kind}=site
- let loot,hinge
+ let loot,hinge,fittings
+ // The raised metal takes the polish. Leave the wreck's fittings dull.
+ if(kind!=='shell'){
+  const brass=yard().brass.clone()
+  brass.roughness=.25
+  brass.metalness=.72
+  brass.color.setRGB(1.42,1.18,1.04)
+  fittings={...yard(),brass}
+ }
  if(kind==='coffer'){
   const crate=new T.Group()
-  hinge=cast(lid);hinge.position.set(0,.04+chest.H,-chest.D)
+  hinge=cast(lid,fittings);hinge.position.set(0,.04+chest.H,-chest.D)
   loot=cast(hoard)
-  crate.add(cast(strongbox),hinge,loot)
+  crate.add(cast(strongbox,fittings),hinge,loot)
   crate.position.set(0,-.02,.02);crate.rotation.set(.05,0,-.07)
   bed.add(cast(wreck),crate)
  }else if(kind==='shell'){loot=pearl();bed.add(shell(),loot)}
- else{loot=cast(seal);bed.add(cast(chapel),loot)}
+ else{loot=cast(seal,fittings);bed.add(cast(chapel),loot)}
  const cork=single('buoy'),plume=bubbles()
  root.add(bed,cork,plume)
  return {root,bed,loot,hinge,cork,plume}
@@ -210,10 +203,12 @@ export function diveSites(scene,terrain){
    }
    plume.visible=!claimed&&bed.visible&&camera.position.y<.65
    if(claimed)continue
-   cork.position.set(.48+.072*sin(time*1.6),.028*sin(time*4.2),.14)
+   const dx=.48+.072*sin(time*1.6),c=cos(site.yaw),s=sin(site.yaw)
+   cork.position.set(dx,g.seaWave?.(site.x+c*dx+s*.14,site.z-s*dx+c*.14,g.clock)??0,.14)
    cork.rotation.set(.14*cos(2*time),time*.42,.17*sin(2.7*time))
    if(!plume.visible)continue
-   const p=plume.geometry.attributes.position
+   const {centre:p,before}=plume.geometry.attributes
+   before.array.set(p.array);before.needsUpdate=true
    for(let i=0;i<p.count;i++){
     const age=(time*.76/(-y)+i*.38197)
     const f=age-Math.floor(age)

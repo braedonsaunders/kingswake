@@ -4,18 +4,23 @@ import {district} from '../shared/streets.js'
 import {roadLines} from '../shared/roads.js'
 
 // The compass and the sheet share exactly the same survey and pen strokes.
-export function groundPlan(chart){
+export function* traceGround(chart){
  const land_=(chart.source||chart).country
- const paths=chart.coast.map(ring=>{
+ const paths=[],ponds=[],brooks=[]
+ for(const ring of chart.coast){
   const path=new Path2D()
   let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity
-  for(const [x,z] of ring){
+  for(let i=0;i<ring.length;i++){
+   if(i&&!(i%2048))yield
+   const [x,z]=ring[i]
    x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)
    path.lineTo(x,z)
   }
   path.closePath()
-  return {path,x0,x1,z0,z1}
- })
+  paths.push({path,x0,x1,z0,z1})
+  if(!(paths.length%16))yield
+ }
+ yield
  const roads=roadLines.flatMap(r=>{
   if(!r.wide)return [[r.number,r[2],r[3]]]
   const [a,b]=r.wide,p=r[3]
@@ -26,16 +31,20 @@ export function groundPlan(chart){
   return {number,wide,path,x0,x1,z0,z1}
  })
  roads.sort((a,b)=>(a.number?1:0)-(b.number?1:0))
- const ponds=(land_?.waters||[]).filter(w=>!w.gone).map(w=>{
+ yield
+ for(const w of land_?.waters||[]){
+  if(w.gone)continue
   const path=new Path2D()
   for(const p of w.rings){path.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)path.lineTo(p[i],p[i+1]);path.closePath()}
-  return {path,x0:w.box[0],z0:w.box[1],x1:w.box[2],z1:w.box[3],size:Math.sqrt(w.area),name:w.name,kind:w.kind,w}
- })
- const brooks=(land_?.streams||[]).map(q=>{
+  ponds.push({path,x0:w.box[0],z0:w.box[1],x1:w.box[2],z1:w.box[3],size:Math.sqrt(w.area),name:w.name,kind:w.kind,w})
+  if(!(ponds.length%16))yield
+ }
+ for(const q of land_?.streams||[]){
   const path=new Path2D(),p=q.points
   path.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)path.lineTo(p[i],p[i+1])
-  return {path,x0:q.box[0],z0:q.box[1],x1:q.box[2],z1:q.box[3],half:q.half,name:q.name,points:p}
- })
+  brooks.push({path,x0:q.box[0],z0:q.box[1],x1:q.box[2],z1:q.box[3],half:q.half,name:q.name,points:p})
+  if(!(brooks.length%32))yield
+ }
  // Ponds, rivers and brooks behind the shore.
  function inland(c,scale,a,b,ratio,mini){
   const seen=q=>q.x0<b.x&&q.x1>a.x&&q.z0<b.z&&q.z1>a.z

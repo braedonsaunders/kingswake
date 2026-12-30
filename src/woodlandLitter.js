@@ -1,5 +1,7 @@
+import {Fn,attribute,varying,vec3,int,mat4,positionPrevious,smoothstep as ramp} from 'three/tsl'
+import {matrix} from './webgpu/land.js'
 import {snowOn,weathering} from './seasonView.js'
-import * as T from 'three'
+import * as T from 'three/webgpu'
 import {streetRandom} from '../shared/streets.js'
 import {reserved} from '../shared/grove.js'
 import {leafy,sward} from './foliage.js'
@@ -121,24 +123,43 @@ function duff(){
   }
  })
  map.anisotropy=4
- const m=new T.MeshLambertMaterial({transparent:true,map,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1})
+ const m=new T.MeshLambertMaterial({transparent:true,map,alphaTest:.035,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1})
  return m
 }
 
-export function bedding(group,chart){
+export function bedding(root,chart,quality){
  // Laid over the ground at sixteen places, or a flat patch would cut into every hump.
  const inner=.56,spots=Array.from({length:16},(_,k)=>{const a=(k%8)*tau/8;return [cos(a)*(k<8?inner:1),sin(a)*(k<8?inner:1)]}),pos=[0,0,0],uv=[.5,.5],index=[]
  for(const [u,v] of spots){pos.push(u,0,v);uv.push(.5+u/2,.5-v/2)}
  for(let k=0;k<8;k++){const a=1+k,b=1+(k+1)%8;index.push(0,b,a,a,b,a+8,b,b+8,a+8)}
- const g=new T.BufferGeometry(),room=250,lie=[0,1,2,3].map(i=>{const a=new T.InstancedBufferAttribute(new Float32Array(room*4),4);a.setUsage(T.DynamicDrawUsage);g.setAttribute('lie'+i,a);return a})
+ const g=new T.BufferGeometry(),room=250,lie=new T.InstancedInterleavedBuffer(new Float32Array(room*16),16)
+ lie.setUsage(T.DynamicDrawUsage)
+ for(let i=0;i<4;i++)g.setAttribute('lie'+i,new T.InterleavedBufferAttribute(lie,4,i*4))
  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(pos.map((_,i)=>i%3===1?1:0),3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('slot',new T.Float32BufferAttribute(pos.filter((_,i)=>i%3===0).map((_,i)=>i),1));g.setIndex(index)
- const mat=duff();mat.onBeforeCompile=s=>{
-  s.vertexShader='attribute vec4 lie0,lie1,lie2,lie3;attribute float slot;varying float vFade;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-   {int k=int(slot+.5)-1,q=k&3;vFade=length(instanceMatrix[1].xyz);transformed.y=k<0?0.:(k<4?lie0[q]:k<8?lie1[q]:k<12?lie2[q]:lie3[q])/max(.001,vFade);}`)
-  s.fragmentShader='varying float vFade;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.a*=vFade;')
- }
- const layer=group('Pine duff',g,mat,room),m=new T.Matrix4()
- return function anchor(n,distance){
+ const mat=duff(),fade=matrix().element(1).xyz.length()
+ // Keep the last few texels clear even in the smallest mip levels.
+ mat.kw={key:'pine duff',cut:({alpha,uv})=>{
+  const q=uv.sub(.5)
+  return alpha.mul(varying(fade),ramp(.037,.19,q.dot(q)).oneMinus())
+ },place:({position})=>Fn(builder=>{
+  const heights=mat4(...[0,1,2,3].map(i=>attribute('lie'+i,'vec4')))
+  const slot=attribute('slot','float'),k=int(slot.sub(1).max(0))
+  const y=heights.element(k.div(int(4))).element(k.mod(int(4))).div(fade.max(.001))
+  const point=vec3(position.x,slot.lessThan(.5).select(0,y),position.z)
+  if(builder.needsPreviousData())positionPrevious.assign(point)
+  return point
+ })()}
+ // This translucent layer must draw after the ground, outside the opaque stage.
+ const mesh=new T.InstancedMesh(g,mat,room),m=new T.Matrix4(),color=new T.Color()
+ mesh.name='Pine duff'
+ mesh.renderOrder=-12
+ mesh.frustumCulled=false
+ mesh.receiveShadow=quality!=='low'
+ mesh.instanceMatrix=new T.StorageInstancedBufferAttribute(mesh.instanceMatrix.array,16).setUsage(T.DynamicDrawUsage)
+ mesh.setColorAt(0,color)
+ mesh.instanceColor.setUsage(T.DynamicDrawUsage)
+ root.add(mesh)
+ function anchor(n,distance){
   const stone=n.type==='rock',r=stone?n.s*1.72:.71+3.51*n.radius
   if(distance>20*20||n.y<.07)return
   const {x,y,z}=n,C=cos(n.angle),S=sin(n.angle)
@@ -148,9 +169,15 @@ export function bedding(group,chart){
   }
   const {dx,dz}=n.gradient,c=r*C,s=r*S,fade=1-T.MathUtils.smoothstep(distance,14**2,20**2);if(fade<.02)return
   m.set(c,0,-s,x,c*dx+s*dz,fade,c*dz-s*dx,y+.024,s,0,c,z,0,0,0,1)
-  const i=stone?layer(m,.34,.48,.59):layer(m);if(i===undefined)return
-  for(let k=0;k<4;k++){const a=lie[k];for(let j=0;j<4;j++)a.array[4*i+j]=n.gradient.lie[4*k+j];a.needsUpdate=true}
+  if(mesh.count===room)return
+  mesh.setMatrixAt(mesh.count,m)
+  mesh.setColorAt(mesh.count,stone?color.setRGB(.34,.48,.59):color.setRGB(1,1,1))
+  lie.array.set(n.gradient.lie,16*mesh.count++)
  }
+ return {anchor,begin(){mesh.count=0},end(){
+  mesh.visible=mesh.count>0
+  if(mesh.visible)for(const a of [mesh.instanceMatrix,mesh.instanceColor,lie])a.needsUpdate=true
+ }}
 }
 
 // A fruiting body has a fluted skirt, pale gills and a sunken amber cap.
@@ -178,12 +205,51 @@ function chanterelle(){
  g.computeVertexNormals()
  return g
 }
+// Three broad leaves below the bloom, three cupped petals above it.
+// Like the mushrooms these grow in small colonies in the duff.
+function trillium(){
+ const g=new T.BufferGeometry(),pos=[],color=[],index=[]
+ function blade(a,y,l,w,h,rgb){
+  const leaf=h<.01
+  for(let n=0;n<=6;n++){
+   const u=n/6,spread=sin(u*Math.PI)**(leaf?.84:.56)
+   const i=pos.length/3
+   for(const side of [-1,0,1]){
+    const v=side*w*spread*(leaf?1.23-.59*u:.76+.42*u)
+    const t=u*h+spread*((leaf?.015:-.007)+abs(side)*.009)
+    pos.push(u*l*cos(a)-v*sin(a),y+t,u*l*sin(a)+v*cos(a))
+    const k=(.61+.46*u+.2*spread)*(side?(side<0?.91:.82):1.03)
+    color.push(rgb[0]*k,rgb[1]*k,rgb[2]*k)
+   }
+   if(n)for(const k of [i,i+1])index.push(k-3,k-2,k,k,k-2,k+1)
+  }
+ }
+ for(let j=0;j<3;j++){
+  const a=j*tau/3,i=pos.length/3
+  for(const k of [a,a+tau/3]){
+   for(const y of [-.045,.325]){
+    pos.push(.005*cos(k),y,.005*sin(k));color.push(.046,.098,.021)
+   }
+  }
+  index.push(i,i+1,i+2,i+2,i+1,i+3)
+  blade(a,.228,.154,.056,-.036+.039*sin(a),[.062,.154,.032])
+  blade(a+.84,.32,.054,.024,.021+.009*sin(a),[1,.97,.87])
+  blade(a,.324,.015,.006,.018,[1,.54,.04])
+ }
+ g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+ g.setAttribute('color',new T.Float32BufferAttribute(color,3))
+ g.setIndex(index);g.computeVertexNormals()
+ return g
+}
+
 export function lowGrowth(group,clock,quality,chart){
  if(quality==='low')return ()=>{}
- const mat=windy(leafy(new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true})),clock,'BLADE')
+ const mat=windy(leafy(new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true})),clock)
  snowOn(mat,true)
  const kinds=[1,2,3].map(i=>group('Fescue • blades '+i,sward(i,quality==='high'?58:42,{width:.0135,reach:.62,wild:1.25}),mat,900))
- const gold=group('Forest chanterelles',chanterelle(),new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),110,true)
+ const fruit=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
+ const gold=group('Forest chanterelles',chanterelle(),fruit,110,true)
+ const flower=group('White trilliums',trillium(),fruit,170,true)
  const p=new T.Object3D(),land=(chart.source||chart).country
  return function tuft(x,y,z,h,d,k,angle,excluded){
   if(h===0)return
@@ -197,7 +263,9 @@ export function lowGrowth(group,clock,quality,chart){
    if(k===1||k===2)grass(p.matrix,s*1.85,s*1.28,s*.95)
    else grass(p.matrix,s*1.2,s*1.3,s*1.2)
   }
-  if(d>64||y<1||cos(angle*37)<.984||sin(angle)<.5||land&&land.kind(x,z)!==0)return
+  if(weathering.snow>.15||d>64||y<1)return
+  const bloom=smoothstep(weathering.spring,.13,.47)
+  if(cos(angle*37)<.984-.089*bloom||sin(angle)<.5||land&&land.kind(x,z)!==0)return
   for(let j=0;j<4;j++){
    const a=angle+j*2.399
    const size=(.54+.43*abs(sin(7*a)))*(1-T.MathUtils.smoothstep(d,36,64))
@@ -207,14 +275,15 @@ export function lowGrowth(group,clock,quality,chart){
    if(abs(y-level)>.14)continue
    p.position.set(u,level,v)
    p.rotation.set(.24*sin(2*a),a,.26*cos(a))
-   p.scale.setScalar(size)
+   p.scale.setScalar(size*(bloom?1.17*bloom:1))
    p.updateMatrix()
-   gold(p.matrix,.81+.18*sin(2*a))
+   if(bloom)flower(p.matrix,1+.14*sin(2*a))
+   else gold(p.matrix,.81+.18*sin(2*a))
   }
  }
 }
 
 export function mapleLitter({leaves,bare},hue,light=1){
- const red=leaves*(1-bare),dry=bare*.31
- return [light*(.19+dry+.77*red),light*(.34+.2*hue-.09*red),light*(.09+.04*hue-.06*red)]
+ const red=leaves*(1-bare*.55),dry=bare*.31
+ return [light*(.19+dry+.6*red),light*(.34+.2*hue+(.34*hue-.245)*red),light*(.09+.04*hue-.04*red)]
 }

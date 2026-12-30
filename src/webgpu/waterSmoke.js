@@ -1,0 +1,167 @@
+import * as T from 'three/webgpu'
+import {cameraWorldMatrix,cameraViewMatrix,cameraProjectionMatrix,positionLocal,positionPrevious,positionGeometry,mat2,vec2,mat3,attribute,select,texture,uniform,varying,varyingProperty,Fn,vec4,step,vec3,If,mix,smoothstep,dot,floor,mod,sqrt,max,sub,mul,add,clamp,abs,atan,sin,div,Discard,uv,fract,exp,pow} from 'three/tsl'
+import {noise as grainMap,row} from '../light.js'
+import {painted,read} from './water.js'
+
+// The two columns are the turned x and y axes.
+function turn(a){
+ return mat2(vec2(a.cos(),a.sin()),vec2(a.sin().negate(),a.cos()))
+}
+
+// The simulation streams the current positions. Remember those actually
+// drawn so several simulation steps still produce one motion vector.
+export function rememberPuffs(mesh,site){
+ const old=new T.InstancedBufferAttribute(new Float32Array(site.array.length),4).setUsage(T.DynamicDrawUsage)
+ mesh.geometry.setAttribute('before',old)
+ mesh.onAfterRender=()=>{
+  const count=mesh.geometry.instanceCount*4
+  if(!count)return
+  old.array.set(site.array.subarray(0,count))
+  old.clearUpdateRanges();old.addUpdateRange(0,count);old.needsUpdate=true
+ }
+}
+
+const card=(site,offset)=>site.xyz.add(mat3(cameraWorldMatrix).mul(offset))
+function history(site,offset){
+ const before=attribute('before','vec4')
+ const here=card(site,offset.mul(site.w))
+ const last=card(before,offset.mul(before.w))
+ positionLocal.assign(here)
+ positionPrevious.assign(select(before.w.greaterThan(0),last,here))
+}
+
+export function powder(map,close){
+ const m=painted('Powder and spray',{transparent:true,depthWrite:false,
+  blending:T.CustomBlending,blendEquation:T.AddEquation,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor})
+ const sheet=texture(map),near=uniform(close?1:0)
+ const site=attribute('site','vec4'),look=attribute('look','vec4'),dye=attribute('dye','vec4'),tall=attribute('tall','float')
+ const st=varying(positionGeometry.xy),vLook=varyingProperty('vec4'),vDye=varying(dye)
+ const sunward=varyingProperty('vec3'),above=varyingProperty('float'),thru=varyingProperty('float')
+ m.vertexNode=Fn(()=>{
+  const seed=look.y,u=look.z,kind=look.x
+  const mv=cameraViewMatrix.mul(vec4(site.xyz,1)).toVar()
+  const away=mv.z.negate().toVar()
+  const angle=seed.mul(6.283).add(select(seed.greaterThan(.5),1,-1).mul(u,.9)).mul(step(kind,.5))
+  const q=turn(angle).mul(positionGeometry.xy),vertical=mat3(cameraViewMatrix).mul(vec3(0,1,0))
+  const side=vec3(1,0,0).toVar(),up=vec3(0,1,0).toVar()
+  If(kind.greaterThan(.5).and(kind.lessThan(1.5)),()=>{
+   up.assign(vertical)
+   side.assign(up.cross(mv.xyz.negate().normalize()).normalize())
+  })
+  const offset=side.mul(q.x).add(up.mul(q.y,tall)),rise=offset.mul(site.w)
+  history(site,offset)
+  mv.xyz.addAssign(rise)
+  above.assign(site.y.add(rise.dot(vertical)))
+  const sun=mat3(cameraViewMatrix).mul(row(0).xyz)
+  sunward.assign(vec3(turn(angle.negate()).mul(sun.xy),sun.z))
+  thru.assign(mv.xyz.normalize().dot(sun).max(0).pow(5))
+  // Thin about the eye, so a gunner can still find the mark.
+  const far=mix(.2,1,smoothstep(3,15,away.sub(site.w.mul(.4)))).mul(smoothstep(.6,2.6,away),smoothstep(420,620,away).oneMinus())
+  vLook.assign(vec4(look.xyz,look.w.mul(mix(far,smoothstep(.25,1.1,away),near))))
+  return cameraProjectionMatrix.mul(mv)
+ })()
+ const paint=Fn(()=>{
+  const kind=vLook.x.toVar(),seed=vLook.y.toVar(),u=vLook.z.toVar(),alpha=vLook.w.toVar()
+  const c=vec4(0).toVar()
+  const r2=dot(st,st).toVar()
+  If(kind.lessThan(1.5),()=>{
+   const cell=floor(seed.mul(3.999)).toVar()
+   const at=st.mul(.485).add(.5).add(vec2(mod(cell,2),floor(cell.mul(.5)))).mul(.5).toVar()
+   const s=sheet.sample(at).rgb.toVar()
+   const grain=grainMap.sample(st.mul(.21).add(seed.mul(7)).add(vec2(0,u.mul(.13)))).g.toVar()
+   const d=s.b.toVar()
+   const n=vec3(s.rg.mul(2).sub(1),0).toVar()
+   n.y.assign(n.y.negate())
+   n.z.assign(sqrt(max(.04,sub(1,dot(n.xy,n.xy)))))
+   If(kind.lessThan(.5),()=>{
+    // Smoke is eaten away from its thin places as it ages.
+    const gone=mix(.02,.72,u.mul(u,.4).add(u.mul(.6))).toVar()
+    const a=smoothstep(gone,gone.add(.42).add(mul(.25,u)),d.mul(add(.72,mul(.56,grain)))).toVar()
+    const lam=clamp(dot(n,sunward).mul(.62).add(.38),0,1).toVar()
+    const rim=thru.mul(sub(1,a.mul(.75))).toVar()
+    const light=mul(.34,row(2).rgb).mul(add(.75,mul(.35,n.y))).add(mul(.3,row(3).rgb)).add(row(1).rgb.mul(add(.035,mul(.235,lam).mul(lam)).add(mul(.3,rim)))).toVar()
+    const glow=vDye.a.mul(max(0,sub(1,u.mul(3.2)))).toVar()
+    c.rgb.assign(vDye.rgb.mul(light).add(vec3(8.5,2.5,.42).mul(glow,glow).mul(add(.08,mul(1.3,d).mul(d))).mul(smoothstep(.12,.75,grain.add(mul(.3,glow))))))
+    c.a.assign(a.mul(alpha))
+    c.rgb.mulAssign(c.a)
+   }).Else(()=>{
+    // Water thrown up: a solid stem that breaks into beads from the top.
+    const q=vec2(st.x,st.y.mul(.5).add(.5)).toVar()
+    const shape=sub(1,smoothstep(add(.22,mul(.5,q.y).mul(add(.4,u))),add(.42,mul(.62,q.y).mul(add(.5,u))),abs(st.x))).mul(smoothstep(1,sub(.72,mul(.3,u)),q.y)).mul(smoothstep(0,.05,q.y)).toVar()
+    const bead=grainMap.sample(vec2(st.x.mul(.34).add(seed.mul(3)),q.y.mul(.36).sub(u.mul(.22)).add(seed))).g.mul(.62).add(grainMap.sample(vec2(st.x.mul(.9).sub(seed),q.y.mul(.8).sub(u.mul(.5)))).r.mul(.5)).toVar()
+    const gone=add(.18,mul(.62,u)).add(mul(.25,q.y).mul(u)).toVar()
+    const a=shape.mul(smoothstep(gone,gone.add(.2),bead.mul(.7).add(d.mul(.35)))).toVar()
+    const lam=clamp(dot(n,sunward).mul(.5).add(.5),0,1).toVar()
+    c.rgb.assign(vec3(.95,.98,.98).mul(mul(.46,row(2).rgb).add(mul(.5,row(3).rgb)).add(row(1).rgb.mul(add(.1,mul(.4,lam).mul(lam)).add(mul(.45,thru))))))
+    c.a.assign(a.mul(alpha))
+    c.rgb.mulAssign(c.a)
+   })
+   c.mulAssign(smoothstep(-.12,add(.5,mul(.3,step(kind,.5))),above))
+  }).ElseIf(kind.lessThan(2.5),()=>{
+   // The flash at the muzzle: a white heart with ragged tongues.
+   const a=atan(st.y,st.x).toVar(),r=sqrt(r2).toVar()
+   const ray=add(.42,mul(.5,grainMap.sample(vec2(a.mul(.35).add(seed.mul(5)),seed)).g).mul(add(.6,mul(.4,sin(a.mul(7).add(seed.mul(40))))))).toVar()
+   const f=smoothstep(ray,ray.mul(.15),r).mul(u.oneMinus()).mul(u.oneMinus()).toVar()
+   c.assign(vec4(mix(vec3(3,.75,.09),vec3(9,6.2,3.1),smoothstep(.45,0,r)).mul(f,1.9),0).mul(alpha))
+  }).Else(()=>{
+   c.assign(vec4(vDye.rgb.mul(max(0,div(.06,r2.add(.06)).sub(.057))).mul(alpha),0))
+  })
+  If(max(c.r,c.a).lessThan(.002),()=>{
+   Discard()
+  })
+  return c
+ })
+ m.outputNode=paint()
+ return m
+}
+
+export function chimney(u){
+ const m=painted('Steamer smoke',{transparent:true,depthWrite:false})
+ const day=read(u.day),density=uniform(0),nearFade=uniform(14)
+ m.uniforms={day,density,nearFade}
+ const site=attribute('site','vec4'),habit=attribute('habit','vec3')
+ const q=varyingProperty('vec2'),k=varying(habit),far=varyingProperty('float')
+ m.vertexNode=Fn(()=>{
+  const a=habit.y.mul(6.283).add(habit.x.mul(1.3))
+  q.assign(turn(a).mul(uv().mul(2).sub(1)))
+  const eye=cameraViewMatrix.mul(vec4(site.xyz,1)).toVar()
+  far.assign(eye.xyz.length())
+  history(site,positionGeometry.mul(2))
+  eye.xy.addAssign(positionGeometry.xy.mul(site.w,2))
+  return cameraProjectionMatrix.mul(eye)
+ })()
+ const h=Fn(([p_])=>{
+  const p=fract(p_.mul(vec2(.1031,.1130))).toVar()
+  p.addAssign(dot(p,p.yx.add(33.33)))
+  return fract(p.x.add(p.y).mul(p.x))
+ })
+ const n=Fn(([p])=>{
+  const i=floor(p).toVar(),f=fract(p).toVar()
+  f.assign(f.mul(f).mul(sub(3,mul(2,f))))
+  return mix(mix(h(i),h(i.add(vec2(1,0))),f.x),mix(h(i.add(vec2(0,1))),h(i.add(1)),f.x),f.y)
+ })
+ const paint=Fn(()=>{
+  const r=dot(q,q).toVar()
+  If(r.greaterThan(1),()=>{
+   Discard()
+  })
+  const p=q.mul(2.1).add(k.y.mul(37)).toVar()
+  const b=n(p).mul(.55).add(n(p.mul(2.3).add(k.x)).mul(.3)).add(n(p.mul(5.1)).mul(.15)).toVar()
+  const a=sub(1,smoothstep(0,1,r.add(mul(.72,b.sub(.5))))).mul(sub(1,smoothstep(.56,1,r))).mul(k.z).mul(smoothstep(2,nearFade,far)).toVar()
+  const shade=max(.06,mix(.18,.57,k.x).add(mul(.24,b.sub(.5))).add(mul(.07,q.y))).toVar()
+  // A dozen overlapping puffs can make a solid streak. Reduce the optical
+  // depth per puff after sunset, especially when seen against the water.
+  const night=sub(1,smoothstep(.02,.52,day)).toVar()
+  const fire=sub(1,smoothstep(.002,.04,k.x)).mul(r.oneMinus()).toVar()
+  const dusk=vec3(.042,.052,.065).mul(add(.61,mul(.7,shade))).add(vec3(.34,.115,.029).mul(fire)).toVar()
+  const c=mix(shade.mul(vec3(.67,.65,.62)).mul(max(day,.36)),dusk,night).toVar()
+  a.mulAssign(mix(1,add(.14,mul(.1,fire)),night))
+  a.mulAssign(exp(pow(density.mul(far,.55),2).negate()))
+  If(a.lessThan(.004),()=>{
+   Discard()
+  })
+  return vec4(c,a)
+ })
+ m.outputNode=paint()
+ return m
+}

@@ -1,4 +1,6 @@
-import * as T from 'three'
+import * as T from 'three/webgpu'
+import {movingParts} from '../webgpu/wonders.js'
+import {sceneStage} from '../webgpu/stage.js'
 import {siteById} from '../../shared/sites.js'
 import {companies,companyAt,canHelpCompany} from '../../shared/wayfarers.js'
 import {muleShape} from './mule.js'
@@ -15,15 +17,19 @@ function place(group,p){
  group.position.set(p.x,p.y+.036,p.z)
  group.rotation.set(p.pitch||0,-p.yaw,0,'YXZ')
 }
-function company(scene,palette,build){
+function company(scene,palette,build,stage){
  const root=new T.Group(),release=[]
  scene.add(root)
  function part(parent,draw,x=0,y=0,z=0){
   const m=new Mason()
   draw(m)
   const g=m.finish(palette)
+  g.userData.carried=true
   parent.add(g);g.position.set(x,y,z)
-  for(const mesh of g.children)release.push(()=>mesh.geometry.dispose())
+  for(const mesh of g.children){
+   if(mesh.material===palette.wonderglass)mesh.castShadow=false
+   release.push(()=>mesh.geometry.dispose())
+  }
   return g
  }
  function beast(parent,kind,i,x,y,z,size=1){
@@ -41,7 +47,16 @@ function company(scene,palette,build){
   return p
  }
  const move=build({root,part,beast,person})
- return {move,close(){root.removeFromParent();for(const free of release)free()}}
+ // Skin and faces are already tracked by the living batches. Only
+ // lift the Mason parts off their hinges, including the second axle.
+ const parts=[]
+ root.traverse(o=>{if(o.userData.carried)parts.push(o)})
+ const rig=movingParts(stage,parts)
+ return {
+  lamp:root.userData.lamp,
+  move(...args){move(...args);rig.show(true)},
+  close(){rig.remove();root.removeFromParent();for(const free of release)free()}
+ }
 }
 function wheel(m,r,n=12){
  const rim=[]
@@ -346,7 +361,8 @@ function landing({root,part,person}){
   b.round('plain',green,0,.43,0,.085,3.3)
   b.round('plain',lime,0,1.8,0,.089,.58)
   b.round('plain',red,0,3.73,0,.28,.16,.22)
-  b.round('lit',0xffe3a6,0,3.89,0,.2,.52)
+  b.round('wonderglass',0xffe3a6,0,3.89,0,.2,.52)
+  root.userData.lamp={x:root.position.x+b.x,y:root.position.y+4.15,z:root.position.z+b.z,I:24}
   b.round('plain',red,0,4.41,0,.31,.22,.058)
   for(let i=0;i<3;i++)m.round('plain',0xc4a068,end+.16,.15+.041*i,1.21,.15,.039)
   m.tube('plain',brass,Array.from({length:17},(_,i)=>[end+.16+.117*sin(i*PI/8),.29+.117*cos(i*PI/8),1.37]),.023,6)
@@ -373,10 +389,12 @@ function landing({root,part,person}){
  }
 }
 const builders={circus,house,moose,band,postman,race,landing}
-export function processions(g,scene,palette){
+export function processions(g,scene,palette,renderer){
+ const stage=sceneStage(scene,renderer)
  const home=siteById.get('mr-amory'),all=home?.landing?[...companies,'landing']:companies
  const live=new Map(),next=new Map()
  return {
+  get landingLamp(){return live.get('landing')?.lamp},
   update(dt,camera){
    const q=camera.position,t=g.w.time
    for(const id of all){
@@ -388,7 +406,7 @@ export function processions(g,scene,palette){
     else next.delete(id)
     let c=live.get(id)
     if(d>390){if(c){c.close();live.delete(id)}continue}
-    if(!c){c=company(scene,palette,builders[id]);live.set(id,c)}
+    if(!c){c=company(scene,palette,builders[id],stage);live.set(id,c)}
     c.o=o
     c.move(o,t,dt,d)
    }

@@ -25,7 +25,7 @@ export function stuff(){
   Object.assign(paint,{map:coat,normalMap:pair('timber',[.5,.5/.75])[1],roughness:1,defines:{...paint.defines,KW_PACKED:1}});paint.normalScale.setScalar(.55)
  }
  // Small things are left out at a distance, so they are kept apart from the rest.
- const fine=m=>{const c=m.clone();c.onBeforeCompile=m.onBeforeCompile;c.name=m.name+' · small';c.userData={fine:true};return c}
+ const fine=m=>{const c=m.clone();c.kw=m.kw;c.name=m.name+' · small';c.userData={fine:true};return c}
  stores={wood,paint,stone,brick,plaster,roof,slate,metal,glass:sashGlass(),woodFine:fine(wood),paintFine:fine(paint),metalFine:fine(metal)}
  snowOn(roof);snowOn(slate)
  return stores

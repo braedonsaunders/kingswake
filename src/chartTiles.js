@@ -127,7 +127,10 @@ function make(chart){
    if(k)over.push([t,k])
   }
   want.sort((p,q)=>p.d-q.d)
-  if(tiles.size>most)for(const [n,t]of [...tiles].sort((p,q)=>p[1].used-q[1].used).slice(0,tiles.size-most))if(t.ready&&t.L<top&&t.used<round)tiles.delete(n)
+  if(tiles.size>most)for(const [n,t]of [...tiles].sort((p,q)=>p[1].used-q[1].used)){
+   if(tiles.size<=most)break
+   if(t.ready&&t.L<top&&t.used<round)tiles.delete(n)
+  }
   const list=[...[...under].sort((p,q)=>q.L-p.L).map(t=>[t,1]),...over]
   return (c,layer,sx,sz)=>{
    c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high'
@@ -139,7 +142,7 @@ function make(chart){
    c.globalAlpha=1
   }
  }
- return {plan,work,get busy(){return moving||!!job||want.length>0},
+ return {plan,work,side,get busy(){return moving||!!job||want.length>0},
   // The whole lake, ready before anybody asks to see it.
   warm(ms=5){if(!want.length&&!job)want=base();work(ms);return !want.length&&!job},tiles}
 }

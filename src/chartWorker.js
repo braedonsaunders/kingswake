@@ -1,11 +1,11 @@
 import {decodeAtlas,decodeTiledAtlas} from '../shared/atlas.js'
 import {decodeCountry} from '../shared/country.js'
-import {groundPlan} from './chartGround.js'
+import {traceGround} from './chartGround.js'
 import {chartTiles} from './chartTiles.js'
 
 // Keep the coarse sheet under every view. A new view supersedes the
 // pending work, but keeps every finished square along the way.
-let chart,tiles,ground,wanted,pending=false,overview=true
+let chart,tiles,ground,wanted,last,pending=false,overview=true
 const whole={width:3200,height:1760,x:0,z:0,scale:.014,ratio:1}
 async function read(path){
  const response=await fetch(path)
@@ -37,12 +37,20 @@ function paint(){
  const image=page.transferToImageBitmap()
  postMessage({view,image,overview},[image])
  if(overview){overview=false;if(wanted)schedule()}
- else wanted=null
+ else{last=view;wanted=null}
 }
 self.onmessage=async({data})=>{
  if(data.view){wanted=data.view;schedule();return}
  if(data.tile){
-  chart.applyTile(data.tile,false)
+  // The production survey arrives in pieces. A square drawn before
+  // its soundings arrived must not stay indistinct on the close chart.
+  const [tx,ty]=chart.applyTile(data.tile,false)
+  const touches=(x,z,r)=>chart.tilesFor(x,z,r+80).some(([i,j])=>i===tx&&j===ty)
+  for(const [key,t]of tiles.tiles){
+   const side=tiles.side(t.L)
+   if(touches((t.i+.5)*side,(t.j+.5)*side,side/2))tiles.tiles.delete(key)
+  }
+  if(last&&!wanted&&touches(last.x,last.z,Math.max(last.width,last.height)/(2*last.scale))){wanted=last;schedule()}
   return
  }
  try{
@@ -52,7 +60,10 @@ self.onmessage=async({data})=>{
    chart=decodeAtlas(shore,decodeCountry(land))
   }
   tiles=chartTiles(chart)
-  ground=groundPlan(chart)
+  const job=traceGround(chart)
+  let step
+  do{step=job.next()}while(!step.done)
+  ground=step.value
   schedule()
  }catch{postMessage({failed:true})}
 }

@@ -35,7 +35,7 @@ export function pickerel(m,far,kit){
  }
  if(far)tail(m.at(0,3.24,-4.61))
  else{
-  const vane=kit.part(tail,...m.point(0,3.24,-4.61),m.a)
+  const vane=kit.moving(tail,...m.point(0,3.24,-4.61),m.a)
   kit.turn=({g})=>{
    const t=g.w.time,wind=windAt(t)
    vane.rotation.y=m.a+.56*sin(wind.yaw-m.a)+.097*sin(t*1.4)

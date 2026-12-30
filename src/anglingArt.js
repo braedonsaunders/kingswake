@@ -1,7 +1,8 @@
 // The fish of the lake, painted scale by scale from the measurements in
 // anglingFish.js. One canvas is both the plate in the angler's book and the
 // skin of the fish on the line; a strip under it holds the paired fins.
-import * as T from 'three'
+import * as T from 'three/webgpu'
+import {vec3,uniform,positionPrevious,smoothstep} from 'three/tsl'
 import {seeded} from '../shared/rules.js'
 import {bodies} from './anglingFish.js'
 const {sin,cos,PI,abs,min,max,floor,ceil,sqrt,hypot,exp,round}=Math
@@ -295,15 +296,15 @@ export const warmFish=id=>{
 // One metre long from the lip to the end of the tail.
 export function swimmingFish(id){
  warmFish(id)
- const {geometry,map}=models.get(id),beat={value:0}
+ const {geometry,map}=models.get(id),beat={get value(){return phase.value},set value(v){last.value=phase.value;phase.value=v}}
  const mat=new T.MeshStandardMaterial({map,alphaTest:.3,side:T.DoubleSide,roughness:.36,emissiveMap:map,emissive:0x2c2a24})
- mat.onBeforeCompile=shader=>{
-  shader.uniforms.beat=beat
-  shader.vertexShader='uniform float beat;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-    float sweep=.03+.115*smoothstep(-.21,.51,position.x);
-    transformed.z+=sin(beat-6.7*position.x)*sweep;
-    transformed.x-=.065*cos(2.*beat)*sweep;`)
- }
+ const phase=uniform(0),last=uniform(0)
+ mat.kw={key:'swimming fish',place({position:p}){
+  const sweep=smoothstep(-.21,.51,p.x).mul(.115).add(.03)
+  const swim=t=>p.add(vec3(t.mul(2).cos().mul(-.065),0,t.sub(p.x.mul(6.7)).sin()).mul(sweep))
+  positionPrevious.assign(swim(last))
+  return swim(phase)
+ }}
  const mesh=new T.Mesh(geometry,mat);mesh.userData.beat=beat
  return mesh
 }

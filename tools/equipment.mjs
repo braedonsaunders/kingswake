@@ -8,13 +8,13 @@ import {armourKeys} from '../shared/armour.js'
 import {guns} from '../shared/arms.js'
 const dir=process.env.OUT||'public/art/gear'
 mkdirSync(dir,{recursive:true})
-const browser=await chromium.launch({channel:'chrome',headless:true,args:['--ignore-gpu-blocklist']})
+const browser=await chromium.launch({channel:'chrome',headless:true})
 try{
  const page=await browser.newPage()
  await page.route('**/blank*',r=>r.fulfill({contentType:'text/html',body:'<body></body>'}))
  await page.goto((process.env.URL||'http://127.0.0.1:4181/')+'blank')
  const items=await page.evaluate(async ([keys,size,guns])=>{
-  const {viewport}=await import('/src/viewport.js'),{renderer}=viewport({options:{quality:'medium'},p:{},clean:true})
+  const {viewport}=await import('/src/viewport.js'),{renderer}=await viewport({options:{quality:'balanced'},p:{},clean:true})
   const {loadProps}=await import('/src/props.js'),{loadSurfaces}=await import('/src/surfaces.js'),{loadPlants}=await import('/src/foliage.js')
   const {dressFigures}=await import('/src/figures.js');dressFigures(renderer)
   await Promise.all([loadProps(renderer),loadSurfaces(renderer),loadPlants(renderer)])

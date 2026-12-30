@@ -1,0 +1,166 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {vessel,hulls,loadTime} from '../shared/navy.js'
+import {hullPlan,lowerDeck} from '../shared/hullDeck.js'
+import {shipLife,watches,orders,makeRoom,companyLife} from '../shared/shipLife.js'
+
+const ship=(hull,id=7)=>vessel(id,{x:-17000,z:1500},hull)
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
+test('Each hand walks a clear path and changes stations on every hull',()=>{
+ for(const hull in hulls){
+  const s=ship(hull),plan=hullPlan(hull),tracks=watches(hull)
+  assert.ok(tracks.length>=Math.min(9,Math.floor(hulls[hull].hands/2)),hull)
+  for(const [i,route] of tracks.entries()){
+   const start=shipLife(s,610,i)
+   let far=0
+   for(let t=610;t<730;t+=.25){
+    const p=shipLife(s,t,i)
+    far=Math.max(far,distance(p,start))
+    if(p.lower){
+     const d=lowerDeck(hull)
+     assert.ok(d&&Math.abs(p.x)<d.w&&p.z>=d.start&&p.z<=d.end)
+     continue
+    }
+    const floor=plan.free(p.x,p.z,p.y)
+    assert.ok(floor&&Math.abs(p.y-floor[0])<.17,hull+' '+i+' '+JSON.stringify(p))
+   }
+   assert.ok(far>.4,hull+' '+i)
+   for(const prev of tracks.slice(0,i))for(const a of prev.path)for(const b of route.path)
+    assert.ok(distance(a,b)>.88,hull+' '+i)
+  }
+ }
+})
+test('A late arrival sees the same watch on the same stair',()=>{
+ const s=ship('swift'),copy=structuredClone(s),plan=hullPlan(s.hull)
+ let stair=false
+ for(let t=640;t<700;t+=.125){
+  const p=shipLife(s,t,2)
+  assert.deepEqual(p,shipLife(copy,t,2))
+  if(plan.free(p.x,p.z,p.y)?.[1]===.5)stair=true
+ }
+ assert.ok(stair)
+})
+
+test('The gun crew serves the fired bank in the ship clock, then repairs damage',()=>{
+ for(const id of [3,-34]){
+  const s=ship('swift',id)
+  s.ready.right=704
+  for(const [progress,job] of [[.2,'sponge'],[.48,'load'],[.82,'run'],[1,'aim']]){
+   const t=704-(1-progress)*loadTime(s,'right')*(id<0?1.5:1)
+   const q=shipLife(s,t,0)
+   assert.equal(q.job,job)
+   assert.equal(q.track.bank,'right')
+   assert.ok(Math.abs(q.progress-progress)<.001)
+  }
+  s.hitAt=705
+  assert.equal(shipLife(s,705.2,1).job,'duck')
+  s.repair=10
+  assert.equal(orders(s,716).repair,true)
+ }
+})
+test('The captain has room to pass the hands without pushing one through the other',()=>{
+ const s=ship('swift')
+ for(let t=620;t<680;t+=.25){
+  const watch=[0,1,2,3].map(i=>shipLife(s,t,i))
+  const p={...watch[0]}
+  makeRoom(s.hull,watch,[p])
+  for(const [i,q] of watch.entries())if(!q.hidden){
+   assert.ok(distance(p,q)>.57)
+   assert.ok(watch.slice(i+1).every(a=>a.hidden||distance(a,q)>.56))
+  }
+ }
+})
+
+test('A hand climbs the rig and comes down even when called to the guns',()=>{
+ const s=ship('frigate',1)
+ Object.assign(s,{sail:2,canvas:2/3,anchor:false})
+ let last,highest=0
+ for(let t=640;t<780;t+=.05){
+  const q=shipLife(s,t,1,orders(s,t),last)
+  if(q.height){
+   assert.equal(q.job,'climb')
+   highest=Math.max(highest,q.y)
+   if(q.y>12)s.order='gun'
+  }
+  if(last)assert.ok(distance(last,q)<.22)
+  last=q
+ }
+ assert.ok(highest>12)
+ assert.equal(last.job,'aim')
+})
+test('Cards require a partner and a clear space between the players',()=>{
+ const s=ship('frigate',1),t=686,o=orders(s,t)
+ const watch=watches(s.hull).map((_,i)=>shipLife(s,t,i,o))
+ companyLife(s,t,watch,o)
+ const a=watch.find(p=>p.job==='cards'),b=watch.find(p=>p.job==='deal')
+ assert.ok(a&&b)
+ assert.equal(a.cask,distance(a,b)/2)
+ const plan=hullPlan(s.hull)
+ assert.ok(plan.free((a.x+b.x)/2,(a.z+b.z)/2,a.y))
+ assert.equal(new Set(watch.filter(p=>!p.walk).map(p=>p.job)).size,watch.filter(p=>!p.walk).length)
+})
+test('The night watch uses only real hammocks and the cook carries supper up the stair',()=>{
+ for(const hull in hulls){
+  const s=ship(hull,1),d=lowerDeck(hull),n=Math.min(9,Math.floor(hulls[hull].hands/2))
+  if(!d)continue
+  const watch=Array.from({length:n},(_,i)=>shipLife(s,1900,i))
+  assert.equal(watch.filter(q=>q.below).length,Math.floor(n/2))
+  assert.equal(watch[0].job,'lamp')
+  for(const p of watch.filter(q=>q.below&&!q.hidden)){
+   assert.equal(p.job,'nap')
+   assert.ok(d.places.some(a=>a.kind==='sleep'&&distance(a,p)<.01))
+  }
+  const station=d.places.find(p=>p.kind==='cook'||p.kind==='stoke')
+  if(!station)continue
+  let last,cook=false,serve=false
+  for(let t=1221;t<1360;t+=.125){
+   const p=shipLife(s,t,n-1)
+   assert.ok(d.clear(p.x,p.z),hull)
+   if(p.job===station.kind&&p.below)cook=true
+   if(!p.below&&p.lower)serve=true
+   if(last)assert.ok(distance(last,p)<.2)
+   last=p
+  }
+  assert.ok(cook&&serve,hull)
+ }
+})
+test('Swimmers, fire and a leak interrupt the ordinary watch',()=>{
+ const s=ship('swift',1),t=650
+ const o=orders(s,t,{all:[{travel:{swim:true,x:s.x+3,z:s.z}}]})
+ assert.equal(shipLife(s,t,0,o).job,'rescue')
+ s.flood=1
+ assert.equal(shipLife(s,t,2).job,'pump')
+ s.fire=1
+ assert.equal(shipLife(s,t,0).job,'douse')
+ assert.equal(shipLife(s,t,1).job,'pump')
+})
+test('The last handhold on every sailing hull is within reach before the watch changes',()=>{
+ for(const hull in hulls){
+  if(hulls[hull].steam)continue
+  const s=ship(hull,1),track=watches(hull)[1]
+  Object.assign(s,{sail:2,canvas:2/3,anchor:false})
+  let peak=0
+  for(let t=512;t<750;t+=.125){
+   const q=shipLife(s,t,1)
+   if(q.height)peak=Math.max(peak,q.y)
+  }
+  assert.ok(Math.abs(track.stay[1][1]-peak-1.61)<.06,hull)
+ }
+})
+test('Goshawk crews face the slung tables and Northern Star uses her passenger berths',()=>{
+ for(const hull of ['frigate','liner']){
+  const s=ship(hull,1),d=lowerDeck(hull),seats=d.places.filter(a=>a.kind==='sit')
+  const supper=Array.from({length:9},(_,i)=>shipLife(s,1270,i))
+  const night=Array.from({length:9},(_,i)=>shipLife(s,1900,i))
+  for(const a of seats){
+   const q=supper.find(p=>p.job==='eat'&&p.x===a.x&&p.z===a.z)
+   assert.ok(q,a.place)
+   assert.equal(q.yaw,-a.yaw)
+  }
+  for(const a of d.places.filter(p=>p.kind==='sleep')){
+   const q=night.find(p=>p.job==='nap'&&distance(a,p)<.01)
+   assert.ok(q,a.place)
+   assert.equal(q.hammock,a.place.startsWith('hammock'))
+  }
+ }
+})

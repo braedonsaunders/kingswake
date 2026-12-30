@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {reserved} from '../shared/grove.js'
+import {field,reserved} from '../shared/grove.js'
 import {streetRandom} from '../shared/streets.js'
 import {strips,tube} from './woodlandTrees.js'
 import {paint,stroke,tau} from './wildPlants.js'
@@ -57,15 +57,20 @@ function spar(seed){
 // Reuse a small fraction of the shingle trials and lay the long axis
 // along the local contour. Check the ends against plots as well as the
 // centre. These thin, forked limbs are distinct from a player's sawlogs.
+export const driftAngle=5.28
 export function wrack(group,chart){
  const native=chart.source||chart
  const mat=silver(),p=new T.Object3D()
  const limbs=[31,72].map(s=>group('Driftwood',spar(s),mat,64,true))
  function place(x,y,z,a){
+  // The spring high-water mark undulates along the beach. A few
+  // lighter branches ride up the bank past the heavier drift.
+  const line=.13+.31*field(x*.17,z*.17)
+  if(abs(y-line)>.12&&a<6.19)return
   const dx=native.height(x+.6,z)-native.height(x-.6,z)
   const dz=native.height(x,z+.6)-native.height(x,z-.6)
-  const yaw=atan2(dx,dz)+sin(176*a)*.31+(a>6.215?Math.PI:0)
-  const s=.43+.87*sin(a*79)**2
+  const yaw=atan2(dx,dz)+sin(176*a)*.31+(sin(41*a)>0?Math.PI:0)
+  const s=.33+1.03*sin(a*79)**4
   const u=cos(yaw)*s,v=-sin(yaw)*s
   const start={x:x-u,z:z-v},end={x:x+u,z:z+v}
   if(reserved(native,start.x,start.z)||reserved(native,end.x,end.z))return
@@ -74,7 +79,7 @@ export function wrack(group,chart){
   return {start,end,yaw,s,tilt:atan2(h-l,s*2)}
  }
  return function ashore(t,i,x,y,z,a,d,excluded){
-  if(a<6.12||y<-.034||y>.68||d>22**2)return
+  if(a<driftAngle||y<-.034||y>.68||d>22**2)return
   const pieces=t.limbs??=[]
   const limb=pieces[i/5]??=(place(x,y,z,a)||false)
   if(!limb||excluded(limb.start)||excluded(limb.end))return
@@ -87,6 +92,6 @@ export function wrack(group,chart){
   p.scale.setScalar(s)
   p.updateMatrix()
   const c=.45+.53*cos(a*108)**2
-  limbs[a<6.21?0:1](p.matrix,c,c*1.01,c*1.12)
+  limbs[sin(22*a)<0?0:1](p.matrix,c,c*1.01,c*1.12)
  }
 }

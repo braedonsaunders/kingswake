@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {streetRandom} from '../shared/streets.js'
-import {trunkMaterial} from './woodlandWind.js'
+import {trunkMaterial,twigMaterial} from './woodlandWind.js'
 import {bough} from './foliage.js'
 import {tau} from './wildPlants.js'
 import {crownLean} from './crowns.js'
@@ -78,6 +78,7 @@ export function tube(mesh,points,radii,sides,tint,flute=false,rooted=true,bark=n
 // Every spray used to be lit as a curled sheet of its own, and a crown of them
 // looked like cut paper. Now it takes its light as a piece of the whole: round
 // the crown, round its own bough, and darker the deeper in it hangs.
+const tipWidth=[.92,.79,.89,.84,.92,.84,.84,.78,.7,1,.89,1,.94,.67,.94,.88]
 const rolled=(side,roll)=>side.clone().multiplyScalar(cos(roll)).addScaledVector(up,sin(roll))
 // plain: the same spray in the plainer model, [to, across, width, bow, steps], or
 // nothing where that one does without it and it draws in to its twig.
@@ -88,9 +89,11 @@ function branchCard(g,from,to,across,out,width,bow,form,shade,steps,crown,clump,
   const lo=Math.floor(t*steps+1e-6)/steps,hi=min(1,lo+1/steps),f=hi>lo?(t-lo)/(hi-lo):0,at=u=>4*bow*u*(1-u)-(sag?width*sag*u*u:0)
   point.lerpVectors(from,to,t).addScaledVector(across,.5*edge*width);point.y+=at(lo)*(1-f)+at(hi)*f;return point
  }
+ // Cut away the clear corners of each spray sheet. A straight taper
+ // lands every rung on the same edge as the next plainer model.
  for(let j=0;j<=steps;j++){
-  const t=j/steps
-  for(const edge of [-1,1]){
+  const t=j/steps,side=1+(tipWidth[form]-1)*t
+  for(const edge of [-side,side]){
    const point=set(V(),to,across,width,bow,steps,t,edge)
    q.set((point.x-crown.x)/crown.r,(point.y-crown.y)/crown.h,(point.z-crown.z)/crown.r)
    const deep=min(1.15,q.length())
@@ -132,10 +135,23 @@ const kinds={
 // as the others, and planted a sixth of the size.
 Object.assign(kinds,{
  16:{like:3,sheet:3,radius:.2,count:46,low:.55,high:13.4,r:4.1,spread:f=>.5+4.3*(1-f)**.85,rise:(f,r)=>.5+1.1*f+.6*(r()-.5),bow:-.3,size:1.0,fine:.55},
- 17:{like:3,sheet:0,radius:.2,count:40,low:1.1,high:12.8,r:4.5,spread:f=>1.1+4*(1-f)**.8,rise:(f,r)=>1.6+1.5*f+.8*(r()-.5),bow:-.2,size:1.12,fine:.6}
+ 17:{like:3,sheet:0,radius:.2,count:40,low:1.1,high:12.8,r:4.5,spread:f=>1.1+4*(1-f)**.8,rise:(f,r)=>.45+1.8*f+1.62*(r()-.5),bow:-.13,size:.87,fine:.6}
 })
 // close is 2 right in front of you, 1 across a clearing and 0 across a bay.
-export function shape(form,level){
+// A fan starts at the end of the solid wood. Its heel follows that
+// limb as it folds back into the trunk across a clearing.
+function fan(g,start,tip,across,width,flip,heel,shrink=false){
+ for(const v of [0,1]){
+  for(const e of [-1,1]){
+   const p=(v?tip:start).clone().addScaledVector(across,e*width*(v?.5:.16))
+   const to=shrink?start:!v&&heel?p.clone().sub(start).add(heel):null
+   g.vertex(p,up,.5+e*flip*(v?.5:.16),v,1,null,to)
+  }
+ }
+ g.join(2)
+}
+
+export function shape(form,level,twigs){
  const r=streetRandom(13743+form*3341),own=kinds[form]
  // An elm is all fork and fountain. It has nothing to spare.
  const close=level===2,away=level===0&&!own?.vase
@@ -174,6 +190,23 @@ export function shape(form,level){
    [.47,.44,.24,.079].map(k=>k*baseRadius),5,.87,false,true,own?.bark,gone)
  }
  const roots=wood.mark()
+ // A snag has lost its leader. Leave splinters on the break and
+ // a few bleached, forked branches even after the finer twigs recede.
+ if(dead){
+  const silver=hide([1.69,1.58,1.37])
+  for(let i=0;i<5;i++){
+   const a=i*2.4,r=.054+.012*sin(i*4)
+   const at=(d,h)=>spine(top).add(V(d*cos(a),h,d*sin(a)))
+   tube(wood,[at(.03,-.24),at(.06,0),at(.12,.15+.28*(1+sin(a)))],[r,r*.74,.004],4,1,false,true,silver)
+  }
+  for(let i=0;i<6;i++){
+   const a=i*2.4+.18,y=3.4+i*1.36+.31*cos(a),length=1.56+.48*sin(i*5)
+   const at=(f,h,b=0)=>spine(y).add(V(length*f*cos(a+b),h,length*f*sin(a+b)))
+   const elbow=at(.53,-.14)
+   tube(wood,[spine(y),elbow,at(1,.3*sin(a),.18)],[.092,.054,.014],4,.8,false,true,own.bark)
+   tube(wood,[elbow,at(.68,.12,-.1),at(.78,.34,-.23)],[.042,.026,.008],3,.75,false,true,silver)
+  }
+ }
  // The low bare stubs make the height of the first live branch legible.
  const stubs=own?own.stubs||0:hardwood?0:pine?13:4
  if(close)for(let j=0;j<stubs;j++){
@@ -181,6 +214,7 @@ export function shape(form,level){
   const mid=spine(y).add(V(cos(a)*.56*long,foot()*.54-.21,sin(a)*.56*long))
   tube(wood,[spine(y),mid,mid.clone().add(V(cos(a)*.24*long,foot()*.43-.27,sin(a)*.24*long))],[.108,.056,.019].map(k=>k*(own?.6:1)),4,.77,false,true,own?.bark,gone)
  }
+ const bend=vase?[0,.3,.6,.92]:[0,.49,.87]
  const count=own?.count??(hardwood?22:pine?49:68)
  // Where the live crown sits, for the light on it.
  const lowest=own?own.low:hardwood?4.2:pine?(large?6.2:5.3):fir?1.6:3,highest=(own?own.high:hardwood?15.6:15)+(vase?5:0)
@@ -212,13 +246,20 @@ export function shape(form,level){
   // The heart of this bough's own tuft of leaves.
   const clump=at(hardwood?.72:.6);clump.y-=hardwood?.35:.5
   const thick=(vase?.21:hardwood?.149:.096)*(1-.68*f)*(own?.fine??1)
+  const limb=close&&bend.map(t=>t?at(t):from)
   if(close){
-   const bend=vase?[0,.3,.6,.92]:[0,.49,.87],tip=at(.8)
-   tube(wood,bend.map(t=>t?at(t):from),vase?[thick,thick*.75,thick*.42,.02]:[thick,thick*.65,.015],hardwood?5:3,.78,false,true,own?.bark,
+   const tip=at(.8)
+   tube(wood,limb,vase?[thick,thick*.75,thick*.42,.02]:[thick,thick*.65,.015],hardwood?5:3,.78,false,true,own?.bark,
     // Further out a limb is a straight spike, and on a conifer nothing at all.
     hardwood?(p,n,i)=>from.clone().lerp(tip,min(1,bend[i]/.8)).addScaledVector(n,thick*(1-min(1,bend[i]/.8))):gone)
   }else if(hardwood&&!away)wood.spike(from,at(.8),out,thick,folds)
   if(hardwood){
+   if(twigs){
+    const root=at(bend.at(-1)),point=at(.8)
+    const tip=root.clone().addScaledVector(out,.69+.34*sin(a)).addScaledVector(up,1.24+.32*cos(a*5))
+    const heel=close?point:awayNext?from:null
+    fan(twigs,close?root:away?from:point,tip,rolled(side,.48*sin(a*4)),2.1+.49*sin(a*7),j%2?1:-1,heel)
+   }
    // Leaves hang where the light is. Each spray lies in the skin of the crown
    // like a shingle, a little lifted, so that from any side you look at whole
    // leaves and not along the edges of flat fans.
@@ -231,7 +272,16 @@ export function shape(form,level){
     const way=out.clone().multiplyScalar(.3+.5*u).addScaledVector(side,dir*(.25+r()*.85)).addScaledVector(up,lift)
     way.addScaledVector(face,-way.dot(face)*.62).normalize()
     const end=start.clone().addScaledVector(way,size)
-    if(close&&k<2)tube(wood,[start,end],[.049,.008],3,.75,false,true,own?.bark,gone)
+    if(close&&k<2){
+     // Attach to the straight segment actually drawn between rings.
+     const i=bend.findIndex(t=>t>=u)
+     const anchor=i<0?limb.at(-1):limb[i-1].clone().lerp(limb[i],(u-bend[i-1])/(bend[i]-bend[i-1]))
+     tube(wood,[anchor,end],[.049,.008],3,.75,false,true,own?.bark,gone)
+     if(twigs){
+      const tip=end.clone().addScaledVector(way,.65).addScaledVector(up,birch?.44:.78)
+      fan(twigs,end,tip,out,1.48,dir,null,true)
+     }
+    }
     // Every plainer tree keeps some of the sprays of the one before, and grows them.
     const has=l=>l===2||(l===0&&!vase?k%4===(j%2?0:2):k%2===0)
     if(!has(level))continue
@@ -260,7 +310,7 @@ export function shape(form,level){
  const body=wood.finish()
  // Keep the trunk and roots solid when the eye passes through a branch.
  // A young sapling bends out of the way, stem and all.
- const bough=new Uint8Array(body.attributes.position.count)
+ const bough=new Float32Array(body.attributes.position.count)
  if(form>=16)bough.fill(1)
  else for(let i=roots;i<body.index.count;i++)bough[body.index.array[i]]=1
  body.setAttribute('bough',new T.BufferAttribute(bough,1))
@@ -281,36 +331,46 @@ export function shape(form,level){
  return [body,leaves.finish()]
 }
 
-// Three models of every tree, and how far out each has turned into the next one.
-export function treeModels(map,clock,group,reach,further,{close=18,clearing=44}={}){
- const kit=o=>[trunkMaterial(map,clock,reach,true,o),trunkMaterial('pine',clock,reach,false,o),trunkMaterial('birch',clock,reach,false,o)]
- // No shadow falls in the woods past the clearing, so on the way there the leaves
- // take on their own, and let go of the one on the ground.
- const finest=kit({tuck:[close*.4,close-1.4]}),finer=kit({tuck:[clearing*.5,clearing-5],dim:.8,cast:[clearing*.62,clearing-5]})
- const plainest=further&&kit({}),[,pine,birch]=finest,sections=[]
- const levels=[2,1].map(level=>Array.from({length:16},(_,form)=>{
-  const near=level===2,[needles,rough,pale]=near?finest:finer,[wood,sprays]=shape(form,level),label=treeNames[form]
-  if(near){
-   const material=form%4===1?birch:pine
-   sections.push({wood,material,
-    base:group(label+' • stump',wood.userData.base,material,96,true),
-    top:group(label+' • felled',wood.userData.top,material,12,true)
-   })
-  }
-  // The plainer tree casts the shade of both, so that it never changes underfoot.
-  return [group(label+' • wood',wood,form%4===1?pale:rough,near?140:520,!near),
-   group(label+' • foliage',sprays,needles,near?140:520,!near)]
- }))
- // Everything past the first clearing, in a pool of its own that is filled less often.
- const beyond=further&&Array.from({length:16},(_,form)=>{
-  const [wood,sprays]=shape(form,0),label=treeNames[form],[needles,rough,pale]=plainest
-  return [further(label+' • far wood',wood,form%4===1?pale:rough,520),further(label+' • far foliage',sprays,needles,520)]
- })
- return {levels,pine,birch,sections,beyond}
+// One tree in the stage, one distance decision for all its parts. The
+// plainer tree casts the shade of both so it stays put during the handover.
+function level(form,lod,[needles,rough,pale],until,shadowUntil,twigs){
+ const [wood,sprays]=shape(form,lod,twigs),material=form%4===1&&pale?pale:rough
+ return {until,shadowUntil,object:[{geometry:wood,material},{geometry:sprays,material:needles,leaves:true}]}
 }
-// Young spruces and pines, no taller than twice a person. A wood is full of them.
+
+export function treeModels(map,clock,group,reach,standing=group,{close=18,clearing=44}={}){
+ const kit=o=>[trunkMaterial(map,clock,reach,true,o),trunkMaterial('pine',clock,reach,false,o),trunkMaterial('birch',clock,reach,false,o)]
+ const finest=kit({tuck:[close*.4,close-1.4]})
+ const finer=kit({tuck:[clearing*.5,clearing-5],dim:.8,cast:[clearing*.62,clearing-5]})
+ const far=kit({distant:.8}),[,pine,birch]=finest,sections=[]
+ const winter=[],tips=[finest,finer,far].map(kit=>twigMaterial(kit[1]))
+ const trees=Array.from({length:16},(_,form)=>{
+  const forks=form!==13&&(form%4===1||form%4===2)?[strips(true),strips(true),strips()]:[]
+  const levels=[level(form,2,finest,close,.01,forks[0]),level(form,1,finer,clearing,Infinity,forks[1]),level(form,0,far,Infinity,Infinity,forks[2])]
+  const [{geometry:wood,material},spray]=levels[0].object,label=treeNames[form]
+  // Keep the same bole and the same pruning cuts. Leafless trees
+  // never submit the hundreds of summer sprays to either camera.
+  if(forks.length){
+   const bare=levels.map(({object,...lod},i)=>({...lod,object:[object[0],{geometry:forks[i].finish(),material:tips[i],leaves:true}]}))
+   winter[form]=standing(label+' • bare',wood,material,1180,true,bare)
+  }
+  sections.push({wood,material,
+   base:group(label+' • stump',wood.userData.base,material,96,true),
+   top:group(label+' • felled',wood.userData.top,material,12,true),
+   crown:group(label+' • fallen crown',spray.geometry,spray.material,12,true)
+  })
+  return standing(label,wood,material,1180,true,levels)
+ })
+ return {trees,winter,pine,birch,sections}
+}
+
+// A young tree is scaled from a full model about ten times its height.
 export function saplings(map,clock,group,{out,close}){
  const kit=o=>[trunkMaterial(map,clock,0,true,o),trunkMaterial('pine',clock,0,false,o)],gone=[out-4,out,0]
- const sets=[kit({tuck:[close*.4,close-1.4],gone,limber:1}),kit({gone,limber:1})]
- return [2,1].map((level,i)=>[16,17].map(form=>{const [wood,sprays]=shape(form,level);return [group('Young '+form+' • wood',wood,sets[i][1],160,level===1),group('Young '+form+' • foliage',sprays,sets[i][0],160,level===1)]}))
+ const fine=kit({tuck:[close*.4,close-1.4],gone,limber:1}),plain=kit({gone,limber:1})
+ return [16,17].map(form=>{
+  const levels=[level(form,2,fine,close*10,.01),level(form,1,plain,Infinity,Infinity)]
+  const [{geometry,material}]=levels[0].object
+  return group('Young '+form,geometry,material,320,true,levels)
+ })
 }

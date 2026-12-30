@@ -16,6 +16,20 @@ function pier(){
  const send=(x,z,data={})=>walkTo(w,p,{x,z,yaw:0,pitch:0,...data},false)
  return {D,w,p,v:w.w.province,events,send}
 }
+test('the person watching gets a height above the floor in the snapshot',()=>{
+ const {p,w,send}=pier(),{x,z}=p.travel
+ send(x,z,{air:.36})
+ const seen=()=>w.snap().players.find(o=>o.id===p.id).jump
+ assert.ok(seen()>1.2)
+ assert.equal(p.travel.lift,undefined)
+ assert.equal(p.jump,undefined)
+ w.w.time+=1
+ assert.equal(seen(),undefined)
+ send(x,z,{air:.15})
+ assert.ok(seen()>.7)
+ send(x,z)
+ assert.equal(seen(),undefined)
+})
 test('every second counts once however long the clock or the line stands still',t=>{
  const {w,p}=pier()
  let now=10

@@ -1,13 +1,14 @@
+import {ride} from './webgpu/lakeMotion.js'
 import {helm} from './errands.js'
 import {single} from './props.js'
 import {house} from '../shared/steamDeck.js'
 import {founder} from '../shared/marine.js'
 import {reek} from './reek.js'
 import * as T from 'three'
-import {ships,steamAt,lagOf,stopped,hull,line,wheelGone} from '../shared/steamers.js'
+import {rounds,ships,steamAt,lagOf,stopped,hull,line,wheelGone} from '../shared/steamers.js'
 import {windAt,apparentWind} from '../shared/navy.js'
 import {Y0,Y1,Y2,stacks,saloon,office,main,plank,aboard,toWorld,toShip} from '../shared/steamDeck.js'
-import {steamship,assemble,nameplate,BEAM,ensign,truck} from './steamship.js'
+import {fleetSamples,steamship,assemble,nameplate,BEAM,ensign,truck} from './steamship.js'
 import {wheel} from '../shared/steamDeck.js'
 import {carry} from './optics.js'
 import {makeSteamFolk} from './steamFolk.js'
@@ -63,12 +64,12 @@ function colours(colour){
  }
  return o
 }
-export function makeSteamships(scene,chart,g,throng,quality,u){
+export function makeSteamships(scene,chart,g,throng,quality,u,renderer){
  const low=quality==='low',root=new T.Group();root.name='Steamers';root.matrixAutoUpdate=false;scene.add(root)
  const smoke=reek(u,puffs*steamers+wounds);smoke.mesh.matrixAutoUpdate=false;smoke.mesh.matrixWorldAutoUpdate=false;root.add(smoke.mesh)
  const list=ships.map(s=>({s,at:{},turn:0,d:1e9,far:null,near:null,rooms:null,shown:false,hist:null,sail:null})),past={},v=new T.Vector3()
  const folk=makeSteamFolk(g,throng,quality),times=timeBoard(root,chart,g)
- let kit=null,clock=null,told=false,smokeAt=-1e9
+ let kit=null,clock=null,told=false,smokeAt=-1e9,samples
  const names=new Map(),lead=l=>{let m=names.get(l.s.id);if(!m)names.set(l.s.id,m=nameplate(l.s.name,l.s.round.sash));return m}
  // The lake clock already interpolates between messages. Integrating
  // capped frame deltas again leaves a slower client astern.
@@ -97,9 +98,19 @@ export function makeSteamships(scene,chart,g,throng,quality,u){
   o.userData.adrift=true
   if(k!=='rooms'){const name=new T.Mesh(kit.letters,lead(l));name.matrixAutoUpdate=false;o.add(o.nameplate=name)}
   if(k!=='rooms')o.add(o.colours=colours(c))
+  if(low)o.cullRadius=46
   root.add(o);return o
  }
- function drop(l,k){const o=l[k];if(!o)return;o.traverse(q=>{if(q.isBatchedMesh)q.dispose?.();if(q.name==='Fire'||q.name==='Cloth')q.geometry.dispose()});o.removeFromParent();l[k]=null}
+ function drop(l,k){
+  const o=l[k];if(!o)return
+  o.traverse(q=>{
+   // BatchedMesh.dispose also frees the shared library on every other ship.
+   if(q.isGoods)q.release()
+   else if(q.isBatchedMesh)q.dispose()
+   if(q.name==='Fire'||q.name==='Cloth')q.geometry.dispose()
+  })
+  o.removeFromParent();l[k]=null
+ }
  // A chart needs their positions even when nobody can see the models.
  function positions(time){
   for(const l of list){
@@ -112,6 +123,14 @@ export function makeSteamships(scene,chart,g,throng,quality,u){
  function draw(dt,camera){
   const time=told?clock:now(dt),{x:ex,y:ey,z:ez}=camera.position,reach=low?1700:ey>120?5200:3200
   kit??=steamship()
+  // Draw zero indices with the real world targets behind the curtain.
+  if(renderer?.late?.all){
+   if(!samples){samples=fleetSamples(rounds);root.add(samples)}
+  }else if(samples){
+   samples.removeFromParent()
+   for(const m of samples.children)m.geometry.dispose()
+   samples=null
+  }
   smoke.m.uniforms.density.value=scene.fog?.density||0
   positions(time)
   for(const l of list){
@@ -122,7 +141,7 @@ export function makeSteamships(scene,chart,g,throng,quality,u){
   const nearD=order[0]?.d??Infinity,anyHurt=order.some(l=>l.d<2600&&state(l.s)?.hurt>0&&state(l.s)?.mend>time)
   const doSmoke=ns_>0&&(nearD<500||anyHurt||abs(time-smokeAt)>=.1||smoke.mesh.geometry.instanceCount===0)
   order.forEach((l,i)=>{
-   const {at}=l,near=l.d<(l.near?215:190)&&i<2,far=!near&&l.d<reach
+   const {at}=l,near=l.d<(low?(l.near?104:85):(l.near?215:190))&&i<2,far=!near&&l.d<reach
    l.turn+=dt*(at.speed||0)/3.35
    if(l.near)l.near.helm.rotation.z+=(-(state(l.s)?.drive?.rudder||0)*2.1-l.near.helm.rotation.z)*(1-exp(-dt*9))
    if(near&&!l.near)l.near=build(l,'near');if(far&&!l.far)l.far=build(l,'far')
@@ -132,13 +151,22 @@ export function makeSteamships(scene,chart,g,throng,quality,u){
    if(l.far){
     l.far.visible=l.far.matrixWorldAutoUpdate=far
     if(far){
-     l.far.nameplate.visible=l.far.nameplate.matrixWorldAutoUpdate=l.d<480
-     l.far.colours.visible=l.far.colours.matrixWorldAutoUpdate=l.d<900
-     l.far.engine.visible=l.far.engine.matrixWorldAutoUpdate=l.d<750
+     l.far.nameplate.visible=l.far.nameplate.matrixWorldAutoUpdate=l.d<(low?180:480)
+     l.far.colours.visible=l.far.colours.matrixWorldAutoUpdate=l.d<(low?460:900)
+     l.far.engine.visible=l.far.engine.matrixWorldAutoUpdate=l.d<(low?260:750)
     }
    }
    if(l.rooms&&inside)l.rooms.visible=l.rooms.matrixWorldAutoUpdate=true
-   for(const o of [l.near,l.far,l.rooms])if(o?.visible){const a=founder(l.damage,time,10);o.position.set(at.x,-a.drop,at.z);o.rotation.set(0,-at.yaw,a.roll,'YXZ')}
+   const water=ride(g.seaWave,at.x,at.z,at.yaw,47,14.4,g.clock)
+   const motion=l.motion??=water
+   motion.y=T.MathUtils.damp(motion.y,water.y,5,dt)
+   motion.pitch=T.MathUtils.damp(motion.pitch,water.pitch,4,dt)
+   motion.roll=T.MathUtils.damp(motion.roll,water.roll,3,dt)
+   for(const o of [l.near,l.far,l.rooms])if(o?.visible){
+    const a=founder(l.damage,time,10)
+    o.position.set(at.x,motion.y-a.drop,at.z);o.rotation.set(motion.pitch,-at.yaw,a.roll+motion.roll*.38,'YXZ')
+    o.updateMatrix()
+   }
    // Past a kilometre a flag is four dots, and four dots do not flap.
    const cloth=(near?l.near:far?l.far:null)?.colours;const step=l.d<220?0:l.d<500?.06:.14;if(cloth&&cloth.visible&&(l.d<900||!cloth.set)&&(!cloth.set||abs(time-(cloth.last||0))>=step)){cloth.fly(time,at);cloth.set=true;cloth.last=time}
    const e=(near?l.near:far?l.far:null)?.engine
@@ -181,7 +209,7 @@ export function makeSteamships(scene,chart,g,throng,quality,u){
      smoke.habit.array[h]=.02+.42*k;smoke.habit.array[h+1]=r;smoke.habit.array[h+2]=k0*Math.pow(1-k,1.15)*min(1,age*2.6)
     }
    }
-   if(b?.white>time&&(near||far)){l.cloth??=root.add(tablecloth()).children.at(-1);const p=toWorld(at,-2.7,-10);l.cloth.visible=l.cloth.matrixWorldAutoUpdate=true;l.cloth.position.set(p.x,Y2,p.z);l.cloth.rotation.y=PI/2-windAt(time).yaw;if(near)l.cloth.wave(time)}
+   if(b?.white>time&&(near||far)){l.cloth??=root.add(tablecloth()).children.at(-1);l.cloth.visible=l.cloth.matrixWorldAutoUpdate=true;l.cloth.position.set(-2.7,Y2,-10).applyMatrix4((near?l.near:l.far).matrix);l.cloth.rotation.y=PI/2-windAt(time).yaw;if(near)l.cloth.wave(time)}
    else if(l.cloth)l.cloth.visible=l.cloth.matrixWorldAutoUpdate=false
    if(abs(at.speed||0)>.3&&l.d<1050){const f=at.way<0?PI:0;l.now=time;g.trails?.pass('p'+l.s.id,at.x,at.z,at.yaw+f,at.speed,47,14.4,{wheels:1,past:l.past??=(age,out)=>{const o=once(chart,l,floor((l.now-age)/gap),state(l.s),past);out.x=o.x;out.z=o.z;out.yaw=o.yaw+(o.v<0?PI:0);out.speed=o.v}})}
   })

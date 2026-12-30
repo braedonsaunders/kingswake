@@ -1,7 +1,9 @@
-import * as T from 'three'
+import {vec2,vec3} from 'three/tsl'
+import {matrix,moving} from './webgpu/land.js'
+import * as T from 'three/webgpu'
 import {seeded} from '../shared/rules.js'
 import {portFinds} from '../shared/dives.js'
-import {perchSchool,fishClearance} from './atmosphereFish.js'
+import {perchSchool,fishClearance,shyOfEye} from './atmosphereFish.js'
 import {suspendedSilt} from './atmosphereDepth.js'
 import {rockMaterial} from './wildRocks.js'
 
@@ -13,7 +15,7 @@ const tau=2*PI
 function ribbons(clock){
  const rand=seeded(233),verts=[],colors=[],indices=[]
  const color=new T.Color(),tones=[[.05,.13,.035],[.085,.12,.03],[.12,.105,.035]]
- for(let i=0;i<11;i++){
+ for(let i=0;i<9;i++){
   // Tape grass: long pleated blades that lie over at the tip.
   const a=i*2.4,length=.42+.58*rand(),spread=.16+rand()*.6,tone=tones[i%3],w0=.017+.014*rand(),twist=rand()*2-1
   for(let j=0;j<=8;j++){
@@ -33,14 +35,16 @@ function ribbons(clock){
  geo.setIndex(indices)
  geo.computeVertexNormals()
  const mat=new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true})
- mat.onBeforeCompile=shader=>{
-  shader.uniforms.current=clock
-  shader.vertexShader='uniform float current;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
-   #include <begin_vertex>
-   float phase=dot(instanceMatrix[3].xz,vec2(1.3,.57))+position.y*3.;
-   transformed.xz+=position.y*position.y*vec2(.23*sin(current*1.3+phase),.15*cos(current*.91+phase));`)
- }
- return new T.InstancedMesh(geo,mat,49*14)
+ const origin=matrix().element(3).xz
+ mat.kw={key:'tape grass',place:({position:p})=>moving(clock,time=>{
+  const phase=origin.dot(vec2(1.3,.57)).add(p.y.mul(3))
+  // The whole patch bows in the long surge. The tips trail a
+  // little behind the stems and flutter independently in its wake.
+  const surge=origin.dot(vec2(.26,.13)).add(time.mul(1.58)).sub(p.y.mul(.83)).sin()
+  const bend=surge.mul(.24).add(time.mul(2.3).add(phase).sin().mul(.088))
+  return p.add(vec3(bend,bend.pow2().mul(-.41),surge.mul(.13).add(time.mul(.91).add(phase).cos().mul(.11))).mul(p.y.pow2()))
+ })}
+ return new T.InstancedMesh(geo,mat,49*12)
 }
 
 // A stone rolled by the ice: round on the whole, with a few flats worn on it.
@@ -85,8 +89,8 @@ function lakeBottom(scene,terrain,clock){
   for(let a=x-3;a<=x+3;a++)for(let b=z-3;b<=z+3;b++){
    const rand=seeded(Math.imul(a,73856093)^Math.imul(b,19349663))
    const px=4*a+4*rand(),pz=4*b+4*rand()
-   const plants=rand()<.62?14:0
-   const height=.43+.66*rand(),radius=.22+.48*rand()
+   const plants=rand()<.78?12:0
+   const height=.58+.77*rand(),radius=.22+.48*rand()
    for(let i=-plants;i<20;i++){
     const angle=tau*rand(),r=rand()*(i<0?1.35:2.2)
     const u=px+sin(angle)*r,v=pz+cos(angle)*r
@@ -120,7 +124,7 @@ function lakeBottom(scene,terrain,clock){
  }
 }
 
-// Each school cruises an ellipse in a fixed 8 m patch. Jitter individual
+// Each school cruises an ellipse in a fixed 6 m patch. Jitter individual
 // tracks, and fan out and dive as a swimmer approaches. One animated draw.
 export function openShoals(scene,chart,uniforms,quality){
  // Swimming trajectories run continuously across the wave shader's 256s wrap.
@@ -128,24 +132,24 @@ export function openShoals(scene,chart,uniforms,quality){
  const silt=suspendedSilt({time,day:uniforms.day},quality)
  scene.add(silt)
  const count=quality==='low'?4:7
- const fish=perchSchool(scene,time,25*count)
+ const fish=perchSchool(scene,time,25*count),near=perchSchool(scene,time,25*count,true)
  const pose=new T.Object3D()
  const bed=lakeBottom(scene,chart,time)
  return (eye,t)=>{
   time.value=t
   const wet=!!uniforms.submerged.value
   bed(eye,wet)
-  silt.visible=fish.visible=wet
+  silt.visible=fish.visible=near.visible=wet
   if(!wet)return
-  const col=floor(eye.x/8),row=floor(eye.z/8)
-  fish.count=0
+  const col=floor(eye.x/6),row=floor(eye.z/6)
+  fish.count=near.count=0
   for(let a=col-2;a<=col+2;a++)for(let b=row-2;b<=row+2;b++){
    const rand=seeded(Math.imul(a,93111133)^Math.imul(b,85439243))
-   const x=8*a+2+4*rand(),z=8*b+2+4*rand()
+   const x=6*a+1+4*rand(),z=6*b+1+4*rand()
    const range=Math.hypot(x-eye.x,z-eye.z)
    if(range>15)continue
    const axis=tau*rand(),ux=sin(axis),uz=cos(axis)
-   const phase=tau*rand(),depth=.9+4.6*rand()
+   const phase=tau*rand(),depth=1.1+3.5*rand()
    const scatter=1-T.MathUtils.smoothstep(range,1.6,4.1)
    for(let i=0;i<count;i++){
     const t=phase+time.value*.34+.089*i+.13*rand()
@@ -154,15 +158,16 @@ export function openShoals(scene,chart,uniforms,quality){
     const px=x+u*ux-v*uz,pz=z+u*uz+v*ux
     const bottom=chart.height(px,pz)
     const y=fishClearance(portFinds,px,pz,Math.max(bottom+.32+.36*rand(),-depth+.14*sin(4*t)-.57*rand()-scatter*.72))
-    const size=.84+.59*rand()
-    if(y>-.4||!chart.water(px,pz))continue
-    pose.position.set(px,y,pz)
+    const size=.95+.72*rand()
+    const p=pose.position.set(px,y,pz),d=shyOfEye(p,eye,size)
+    if(p.y>-.4||!chart.water(p.x,p.z)||d<2&&p.y<chart.height(p.x,p.z)+.1)continue
     pose.rotation.set(0,-Math.atan2(uz,ux)-Math.atan2(w*cos(t),-r*sin(t)),.07*cos(t),'YXZ')
     pose.scale.setScalar(size*(1-T.MathUtils.smoothstep(range,10,15)))
     pose.updateMatrix()
-    fish.setMatrixAt(fish.count++,pose.matrix)
+    const school=d<4?near:fish
+    school.setMatrixAt(school.count++,pose.matrix)
    }
   }
-  fish.instanceMatrix.needsUpdate=true
+  fish.instanceMatrix.needsUpdate=near.instanceMatrix.needsUpdate=true
  }
 }

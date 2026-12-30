@@ -20,7 +20,7 @@ try{
  let log=''
  while(!/listening on \d+/.test(log))log+=String((await once(server.stdout,'data',{signal:AbortSignal.timeout(20000)}))[0])
  const url='http://127.0.0.1:'+log.match(/listening on (\d+)/)[1]+'/'
- browser=await chromium.launch({channel:'chrome',args:['--ignore-gpu-blocklist',...steady]})
+ browser=await chromium.launch({channel:'chrome',args:steady})
  for(const test of (process.env.ONLY||'Key,Click,Pad,Reduced,Watch').split(',')){
   const page=await browser.newPage({viewport:{width:1280,height:720},reducedMotion:test==='Reduced'?'reduce':'no-preference'})
   page.setDefaultTimeout(60000)

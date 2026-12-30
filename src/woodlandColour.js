@@ -1,3 +1,5 @@
+import {Vector3,Color} from 'three/webgpu'
+import {uniformArray,uniform,int,vec3,mix,smoothstep} from 'three/tsl'
 import {field} from '../shared/grove.js'
 
 // Multipliers for the photographed sprays, in treeNames order. The blue in
@@ -12,13 +14,50 @@ export const summer=[
 // stem and travels with its angle, even on the small islands in the skyline.
 export function treeTone(n){
  const shade=field(n.x*.011+9,n.z*.013)
- return n.stand==='burn'&&n.form===13?.22+.1*shade:.78+.36*shade
+ return n.stand==='burn'&&n.form===13?.22+.1*shade:.69+.48*shade
 }
-export const treeDye=/* glsl */`
- const vec3 summer[16]=vec3[16](${summer.map(c=>'vec3('+c.join(',')+')').join(',')});
- vec3 treeDye(float form,float angle){
-  return summer[int(form)]*(1.+vec3(.21,.12,-.1)*sin(angle*4.));
- }
- // Two slots in the photographs were taken in autumn.
- float greenForm(float form){return form==5.||form==6.?form-4.:form;}
-`
+const dyes=uniformArray(summer.map(rgb=>new Vector3(...rgb)))
+// A stem keeps a share of the colour of its neighbours. The stand's
+// light level is already in the portrait, including on small islands.
+export function treeDye(form,angle,tone){
+ const amber=angle.mul(4).sin().mul(.74).add(tone.sub(.93).mul(2.35))
+ return dyes.element(int(form.clamp(0,15))).mul(vec3(.29,.11,-.21).mul(amber).add(1))
+}
+export const greenForm=form=>form.equal(5).or(form.equal(6)).select(form.sub(4),form)
+
+// The last true boughs and the portraits of them share the same seasons.
+export function winterDye(dye,hard,frost){
+ return mix(dye,vec3(1.48,.83,.72),hard.select(frost.y,0))
+}
+// Multipliers on the summer sheets. The stronger the red in the
+// sugar bush, the less green survives in its autumn orange.
+export const autumn={
+ 1:[4.4,1.33,.34],2:[5.32,.59,.28],5:[4.24,1.21,.25],6:[5.57,.22,.33],
+ 9:[4.18,1.52,.38],10:[3.63,.54,.41],14:[3.67,.93,.37],15:[4.63,1.48,.36]
+}
+const fall=uniformArray(summer.map((_,i)=>new Vector3(...(autumn[i]||[1,1,1]))))
+export function distantDye(form,hard,frost,tone){
+ const maple=form.equal(2).select(tone.sub(.93).mul(1.92),0)
+ const hue=fall.element(int(form)).add(vec3(0,maple,0))
+ const late=form.equal(15).select(smoothstep(.74,1,frost.x),frost.x)
+ const dye=mix(vec3(1),hue,late)
+ return dye.mul(hard.select(vec3(.33,.45,.08).mul(frost.w).add(1),vec3(.5,.17,.72).mul(frost.z).add(1)))
+}
+export function distantLeaf(rgb,frost){
+ const c=rgb.add(vec3(-.88,.63,0).mul(rgb.r.sub(rgb.g.mul(.69)).max(0)))
+ const light=c.dot(vec3(.38,.51,.11))
+ return mix(mix(c,vec3(.84,1.48,.36).mul(light),frost.w.mul(2.7).min(1)),
+  vec3(.64,1.08,.88).mul(light).add(smoothstep(.095,.32,light).mul(.24)),frost.z)
+}
+
+// The portraits are lit directly. Use the same lamps as nearby foliage.
+function lamp(type,part){
+ const value=new Color()
+ return uniform(value).onRenderUpdate(({scene})=>{
+  const light=scene.children.find(o=>o[type])
+  return light?value.copy(light[part]).multiplyScalar(light.intensity):value.setScalar(0)
+ })
+}
+export const sunlight=lamp('isDirectionalLight','color')
+const soil=lamp('isHemisphereLight','groundColor'),sky=lamp('isHemisphereLight','color')
+export const fill=t=>mix(soil,sky,t)

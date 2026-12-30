@@ -33,7 +33,6 @@ import './opening.css'
 import {makeOpening} from './opening.js'
 import {heading,goods,plans,crafts,talents,tools,distance,strokes,brushAt} from '../shared/rules.js'
 import {makePenBook} from './penBook.js'
-import {makeInventory} from './inventory.js'
 import {waterHUD} from './swimming.js'
 import {diveFind} from '../shared/dives.js'
 import {quests as rumours} from '../shared/quests.js'
@@ -63,6 +62,7 @@ import {icon} from './icons.js'
 import {Sound} from './audio.js'
 import {warmStone} from './wildStone.js'
 import {viewport} from './viewport.js'
+import {prepareRenderer,NoWebGPU,obstacle,unavailable} from './webgpu/game.js'
 import {gunPlay} from './gunPlay.js'
 import {makeWounds} from './wounds.js'
 import {makeFoundered} from './foundered.js'
@@ -70,7 +70,7 @@ import {captainWeapon} from '../shared/heavy.js'
 import {sizes,leader,takings} from '../shared/outlaws.js'
 import {camps as marches,byRoad} from '../shared/marches.js'
 import {frameMeter} from './performance.js'
-import {graphics,suits} from './gpu.js'
+import {graphics,loadOptions,saveOptions} from './gpu.js'
 import {crewTags} from './crewTags.js'
 import {makeParty} from './party.js'
 import {makeCompany} from './company.js'
@@ -112,8 +112,9 @@ import {makeAccount} from './account.js'
 import {inside} from './zoom.js'
 import {watchVersion} from './asset.js'
 import {ensureSiteText,hydratePlayerJobs} from './dialogueStream.js'
+import {atTitle,nextTask,endTitle} from './landing.js'
 import {sliceUploads} from './surfaces.js'
-import {setCurtain} from './streamQueue.js'
+import {setCurtain,finishStreamFrame} from './streamQueue.js'
 setCurtain(true)
 import {later} from './later.js'
 const meter=frameMeter()
@@ -123,7 +124,7 @@ const write=(id,html)=>{if(pad.on)html=id==='prompt'||id==='swimkeys'?prompted(h
 const show=(id,v)=>$(id).hidden=!v
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n))
 const earlyFront=globalThis.__kwFront||null
-const settings=earlyFront?.settings||{controlHints:'brief',quality:suits(graphics()),volume:75,music:48,voice:100,subtitles:true,mute:false,fov:72,crowd:100,sensitivity:100,invert:false,blood:true,vibration:true,padSpeed:100,flying:false,buttons:{},...JSON.parse(localStorage.kwOptions||'{}')}
+const settings=earlyFront?.settings||loadOptions()
 const sound=new Sound(settings)
 const g={safe:sentry(),line:makeLine(),stroke:2,options:settings,sound,mode:'menu',clock:0,swings:{},swing:0,pace:0,steps:0}
 const keys=new Set()
@@ -138,7 +139,7 @@ for(const k of ['kwLake','kwLakes','kwToken','kwShared'])localStorage.removeItem
 const born=fetch('/health',{cache:'no-store'}).then(r=>r.headers.get('x-kingswake'),()=>null)
 watchVersion(()=>{menuPage='stale';modal('New version of Kingswake',`<p>There is a new version of Kingswake. Reload the page to get it. Your progress is saved.</p>${btn('Reload page','back-now','action')}`)})
 let ws,view,serverError='',mouseDown=false,nextHit=0,guard=false,tab='Crafting',lastHUD=0,menuPage='',modalKey='',grab=false,ignoreLoss=0
-const save=()=>localStorage.kwOptions=JSON.stringify(settings)
+const save=()=>saveOptions(settings)
 // Flying is for looking round and for building. It is not part of the voyage, so
 // nobody meets it who has not asked for it.
 const wings=()=>document.body.classList.toggle('flying',!!settings.flying)
@@ -266,7 +267,8 @@ g.footsteps=footsteps(g)
 g.pens=makePenBook(g,{send,modal,resume,began(){menuPage='pen'}})
 g.quick=makeQuickArms(g,{send,select,note,pose})
 g.cook=cook(g,send,{modal,dialog:()=>$('dialog'),resume,page:p=>{menuPage=p}})
-g.inventory=makeInventory(g,{modal,send,select,resume,note,stock,began(){menuPage='pack'}})
+g.inventory=later(()=>import('./inventory.js').then(m=>m.makeInventory(g,{modal,send,select,resume,note,stock,began(){menuPage='pack'}})),
+ {values:['isOpen'],waits:['open','loot','inspect']})
 g.first=makeFirst(g,{converse,send,note,chart:()=>ocean.chart})
 g.keeper=makeKeeper(g,{converse,send,note,resume,names:innNames})
 g.shops=makeShops(g,{send,note,modal,page:()=>menuPage='shop',active:()=>menuPage==='shop'&&g.mode==='dialog'})
@@ -351,18 +353,27 @@ function cleanView(enabled){
  document.body.classList.toggle('clean-view',enabled)
 }
 // The loading screen lifts when everything behind it can be drawn.
-let veiled=0,calm=0,asked=false,landed=null,curtain=false
+let veiled=0,calm=0,landed=null,curtain=false
 function unveil(ms){
  const late=view.renderer?.late
  if(late){
-  if(!asked&&ms-veiled>60){asked=true;ocean.prepare()}
+  // The hidden draws use the real scaled target, colour attachments and
+  // shadows. A second scene compile can outlive the frame it sampled.
+  if(late.people){
+   // A quick return to the shipyard can retire the walker before
+   // onFoot finishes its hidden passes. Finish those in the new view.
+   if(g.walker||g.mode!=='nav')return
+   if(late.nextGroup){late.nextGroup();return}
+   late.people=false
+  }
   calm=late.sweep()||g.opening.warming?0:calm+1
-  if((calm<4||!asked)&&ms-veiled<12000)return
+  if(calm<4&&ms-veiled<12000)return
   window.kwLate=Math.round(ms-veiled);late.all=false
  }
  veiled=0
  const el=$('loading');if(g.mode==='loading')return
  el.classList.add('lifting')
+ late?.background?.()
  setTimeout(()=>{
   el.classList.remove('lifting');if(g.mode==='loading'||veiled)return
   el.hidden=true;curtain=false;document.body.classList.remove('veiled')
@@ -385,7 +396,7 @@ function mode(k){
  if(k!=='dialog')g.parley.leave()
  if(g.clean)cleanView(false)
  if(k==='loading'){veiled=0;setCurtain(true)}
- else if(g.mode==='loading'&&view?.renderer){curtain=true;document.body.classList.add('veiled');veiled=performance.now();calm=0;asked=false;view.renderer.late.all=true}
+ else if(g.mode==='loading'&&view?.renderer){curtain=true;document.body.classList.add('veiled');veiled=performance.now();calm=0;view.renderer.late.all=true}
  g.mode=k
  show('hud',k==='play');show('planner',k==='survey');show('dialog',k==='dialog');show('front',!view&&k!=='loading');film.show(!view&&k!=='loading');show('loading',k==='loading'||!!veiled)
  // What could be done where they were standing cannot be done from here.
@@ -489,7 +500,7 @@ async function embark(destination='yard'){
    ocean=await charted()
   }
   if(destination==='restore'&&g.p.travel){
-   ocean.position(g.p)
+   await ocean.position(g.p)
   }else if(destination==='land'){
    ocean.move('land',{port:g.p.ship.port})
   }else await ocean.open()
@@ -603,19 +614,19 @@ function options(){
  menuPage='settings'
  const bar=([k,label,min,max])=>`<label class="bar"><span>${label}</span><output id="val${k}">${settings[k]}</output><input type="range" min="${min}" max="${max}" id="${k}" value="${settings[k]}"></label>`,tick=(k,label)=>`<label class="tick"><span>${label}</span><input type="checkbox" id="${k}" ${settings[k]?'checked':''}></label>`
  modal('Settings',`<div class="two settings-grid"><div><h3>Picture</h3><label class="pick"><span>Graphics</span><select id="quality"><option value="high">High</option><option value="balanced">Balanced</option><option value="low">Performance</option></select></label>
- <div class="hint" id="quality-hint"></div><label class="pick"><span>Resolution</span><select id="resolution"><option value="auto">Automatic</option><option value="full">Full, no upscaling</option><option value="75">75%</option><option value="50">50%</option></select></label>
+ <div class="hint" id="quality-hint"></div><label class="pick"><span>Resolution</span><select id="resolution"><option value="auto">Automatic</option><option value="full">Native</option><option value="quality">Quality</option><option value="balanced">Balanced</option><option value="performance">Performance</option><option value="75" hidden>75%</option></select></label>
  <div class="hint" id="resolution-hint"></div><label class="pick"><span>Text and buttons</span><select id="uiSize"><option value="80">Smaller</option><option value="100">Normal</option><option value="120">Larger</option><option value="145">Largest</option></select></label>${bar(['fov','Field of view',55,95])+bar(['crowd','People in the towns',0,100])+tick('hudFull','Always show gear, stores and keys')+tick('blood','Blood')+btn(fullLabel(),'fullscreen')}
  <h3>Coming alongside</h3><label class="tick"><span>Refill supplies from hold and stores on docking</span><input type="checkbox" id="autoRefill" ${(g.p?g.p.autoRefill!==false:settings.autoRefill!==false)?'checked':''}></label><label class="tick"><span>Spend crowns to buy missing supplies and shot on docking</span><input type="checkbox" id="refillBuy" ${(g.p?!!(g.p.refillBuy??g.p.ship?.refill):!!settings.refillBuy)?'checked':''}></label>
  <h3>For looking round</h3>${tick('flying','Flying and god mode')}
  <div id="preview-month" ${settings.flying?'':'hidden'}><label class="pick"><span>Preview month</span><select id="preview"><option value="0">Lake time</option>${months.map((name,i)=>`<option value="${i+1}">${name}</option>`).join('')}</select></label>
  <div class="hint">${view?'Only you see this month, in the air and on the ground. You can walk on its ice. The date of the lake stays the same for everybody.':'You can choose a month once you are on the lake.'}</div></div>
  </div>
- <div><h3>Mouse &amp; controller</h3>${[['sensitivity','Mouse speed',20,220],['padSpeed','Stick speed',20,220]].map(bar).join('')+tick('invert','Invert look')+tick('vibration','Controller vibration')}
+ <div><h3>Mouse &amp; controller</h3>${[['sensitivity','Mouse speed',20,220],['padSpeed','Stick speed',20,220]].map(bar).join('')+tick('invert','Invert look')+tick('steadyDeck','Reduce boat motion')+tick('vibration','Controller vibration')}
  <h3>Sound</h3>${[['volume','Everything',0,100],['music','Music',0,100],['voice','Voices',0,100]].map(bar).join('')+tick('subtitles','Subtitles')}<label class="pick"><span>Describe sounds</span><select id="captions"><option value="muted">When muted</option><option value="on">Always</option><option value="off">Never</option></select></label>
  <h3>Buttons &amp; keys</h3><label class="pick"><span>Control hints</span><select id="controlHints"><option value="brief">Brief</option><option value="always">Always</option><option value="off">Off</option></select></label>${btn('Controller buttons','bind')+btn('Controls & guide','guide')}${view&&g.mode!=='nav'&&g.walker&&!g.walker.deck?btn('Stuck? Move me to open ground','free'):''}</div></div>${btn('Done','back','action')}`,'Kingswake',true)
  $('controlHints').value=settings.controlHints
  $('preview').value=view&&g.p?.preview||0;$('preview').disabled=!view
- $('quality').value=settings.quality;$('captions').value=settings.captions||'muted';$('uiSize').value=settings.uiSize||100;$('resolution').value=settings.resolution||'auto'
+ $('quality').value=settings.quality;$('captions').value=settings.captions||'muted';$('uiSize').value=settings.uiSize||100;$('resolution').value=settings.resolution==='50'?'performance':settings.resolution||'auto'
  const chip=graphics(),hint=()=>{$('quality-hint').innerHTML=(view&&settings.quality!==view.drawn?btn('Restart with this setting','redraw','small'):'')+`Drawn by ${chip.name||'an unknown chip'}. ${chip.rank?'Performance prioritizes frame rate.':switchOver(chip)}`}
  // What is really being drawn, in points, so that nobody has to guess.
  const drawn=()=>{
@@ -639,7 +650,7 @@ function options(){
   if(el.id==='quality')hint()
   if(el.id==='resolution'){view?.refit();if(view)view.pace=0;drawn()}
   if(el.id==='uiSize'){save();if(inside)parent.kwFit()}
-  save();sound.volume();if(el.id==='flying'){wings();$('preview-month').hidden=!settings.flying}
+  saveOptions(settings,el.id==='quality');sound.volume();if(el.id==='flying'){wings();$('preview-month').hidden=!settings.flying}
   if(el.id==='vibration')pad.rumble(.5,.6,200)
  })
 }
@@ -1055,11 +1066,14 @@ function trigger(k){
  else if(k.startsWith('priority-')||k.startsWith('cancel-'))ocean.move(k.split('-')[0],{id:+k.split('-')[1]})
 }
 $('sound').onclick=()=>{settings.mute=!settings.mute;sound.unlock();sound.volume();save();$('sound').innerHTML=icon(settings.mute?'mute':'sound');document.body.classList.toggle('muted',settings.mute)}
-// A browser lets a page make no noise until somebody has touched it. Any touch
-// will do, and those who come here often are trusted from the start.
+// Typing a name is not a request for sound. Keep the browser gesture
+// for the actual account, Continue and sound buttons.
 {
  const heard=()=>{if(sound.ctx?.state!=='running')return false;document.body.classList.remove('silent');for(const k of ['pointerdown','keydown'])removeEventListener(k,wake,true);return true}
- const wake=()=>{sound.unlock();setTimeout(heard,120)}
+ const wake=e=>{
+  if(atTitle()&&!e?.target?.closest?.('#start-btn,[data-do="continue"],#sound'))return
+  sound.unlock();setTimeout(heard,120)
+ }
  document.body.classList.add('silent')
  for(const k of ['pointerdown','keydown'])addEventListener(k,wake,true)
  if(navigator.userActivation?.hasBeenActive!==false)wake()
@@ -1309,6 +1323,14 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>{if(g.quick.up(e))press('KeyR');keys.delete(e.code);if(e.code==='KeyE')g.cook.up();if(e.code==='KeyT')g.scope.key(false)})
 window.addEventListener('blur',()=>{g.scope.set(false);keys.clear();guard=mouseDown=false})
 warmStone()
+// Prepare a detached scene at the saved map square. Only Start opens
+// the lake connection and supplies the current people and earth edits.
+sliceUploads(true)
+Promise.all([prepareRenderer(),import('./crossing.js'),account.known()]).then(async([renderer,m,me])=>{
+ if(!atTitle())return
+ await nextTask()
+ if(atTitle())await m.prepareLanding(renderer,g,me.position)
+}).catch(e=>console.warn('Title preparation',e))
 if(location.protocol==='https:')navigator.serviceWorker?.register('/sw.js').catch(()=>{})
 let muted=0
 const removeAimed=demolition(g,send,keys)
@@ -1317,13 +1339,15 @@ const pads=makePad(g,{settings,save,note,btn,modal,press,turn,cycle,plan,trigger
  wake(){sound.unlock();if(muted||!view)return;muted=setTimeout(()=>{if(sound.ctx&&sound.ctx.state!=='running')note('Click the mouse once to turn the sound on')},2500)}})
 const ledger=makeLedger(g,{page:()=>menuPage,tab:()=>tab,resume,pack,journal,realm:()=>ocean.realm(),map:()=>openBook()})
 const soar=g.soar=later(()=>import('./soar.js').then(m=>m.makeSoar(g,{send,note,modal,btn,mode,lock,pause,resume,fullscreen,page:k=>menuPage=k,book:()=>openBook(),ocean:()=>ocean,sound:k=>sound.play(k,.6),
- release(){keys.clear();mouseDown=guard=false;g.aim=false}})),{values:['on','body'],waits:['start','go','trigger'],rest:{ending:()=>'',choices:()=>''}})
+ release(){keys.clear();mouseDown=guard=false;g.aim=false}})),{values:['on','body','approach'],waits:['start','go','trigger'],rest:{ending:()=>'',choices:()=>''}})
 let deferredQueued=false
 function preloadDeferred(){
  if(deferredQueued)return;deferredQueued=true
  if(g.p?.god||g.p?.preview)soar.fetch().catch(()=>{})
  if(g.w?.province?.builds?.some(b=>b.furniture?.length))g.workshop.fetch().catch(()=>{})
- const steps=[()=>ocean?.preloadIdle?.(),g.workshop.fetch,g.cards.fetch,g.book.fetch,g.angling.fetch,g.mirror.fetch,soar.fetch]
+ // The workshop and card table contribute prompts while walking.
+ // Book, fishing, mirror and flight already wait for their first open.
+ const steps=[()=>ocean?.preloadIdle?.(),g.workshop.fetch,g.cards.fetch]
  const next=i=>{
   if(i>=steps.length)return
   const run=()=>{Promise.resolve().then(steps[i]).catch(()=>{}).finally(()=>setTimeout(()=>next(i+1),600))}
@@ -1475,7 +1499,7 @@ function paintWorld(dt){
  if(!veiled&&(g.navPaused||g.mode==='dialog'&&menuPage==='lakebook'))return
  const late=view.renderer?.late
  if(late)late.on=true
- try{paintIt(dt)}finally{if(late)late.on=false}
+ try{paintIt(dt);late?.submitted()}finally{if(late)late.on=false}
 }
 function paintIt(dt){
  if(g.clean&&(g.angling.active||g.mode==='nav'&&ocean?.state()?.page!=='helm'))cleanView(false)
@@ -1486,11 +1510,26 @@ let lastFold=0
 const fold=()=>{for(const e of document.querySelectorAll('.panel,.lb-list,.nv-overlay>div,.nv-yard aside section,.lr-split article'))e.classList.toggle('more',e.scrollHeight-e.clientHeight-e.scrollTop>10)}
 const still={fwd:0,right:0,run:0,jump:0,dive:0}
 let last=performance.now(),foes=0,mixTime=0,lastWorld=0
+// Rejoining the same account restores the server's current position, even
+// aboard a moving ship. Reload once to replace every device-owned resource.
+function graphicsLost(){
+ if(g.graphicsLost)return
+ g.graphicsLost=true
+ if(g.settled&&g.walker)pose()
+ if(ws){ws.onclose=null;ws.onmessage=null;ws.close()}
+ if(sessionStorage.kwGraphicsRetry)return unavailable('The graphics device was lost again. Automatic recovery stopped.')
+ sessionStorage.kwGraphicsRetry=1
+ sessionStorage.kwBack=1
+ unavailable('Restarting graphics and reconnecting to your game.',true)
+ setTimeout(()=>location.reload(),1600)
+}
 function frame(ms){
+ if(g.graphicsLost)return
  // The next one is asked for first, so that nothing which goes wrong in this one
  // can be the last thing that ever happens.
  requestAnimationFrame(frame)
- const start=meter.active?performance.now():0,safe=g.safe
+ if(!view&&document.hidden)return
+ const start=performance.now(),safe=g.safe
  const dt=clamp((ms-last)/1000,.001,.1);last=ms
  const n=Math.ceil(dt*60)
  if(g.w&&g.settled)g.w.time=g.line.now(ms/1000)
@@ -1500,9 +1539,12 @@ function frame(ms){
  for(let i=0;i<n;i++)safe('step',()=>tick(dt/n))
  safe('night',()=>g.night.update(dt))
  if(view){
+  if(g.mode==='loading')return
   if(g.mirror.on)safe('looks',()=>g.mirror.draw(dt))
   else if(!g.cards.shown&&(g.mode!=='dialog'||g.parley.busy||ms-lastWorld>85)){safe('world',()=>paintWorld(dt));lastWorld=ms}
   removeAimed();if((laying||pad.down(7))&&!g.survey?.pin&&raising())g.survey.run=null;else layOn(g,laying||pad.down(7),plan)
+  // A turn can hide the speaker between two slower HUD updates.
+  if(g.speaker&&!g.speaker.ready()){g.speaker=null;write('prompt','')}
   if(veiled)unveil(ms)
   if(g.waking&&!curtain&&!g.wounds.busy()&&(g.mode==='play'||g.mode==='nav')){
    if(g.woke){releaseFight();send('awake',{waking:g.waking});g.waking=0}
@@ -1528,12 +1570,16 @@ function frame(ms){
  for(const m of g.mouths||[])if(m.at&&!g.folk)sayAt(m.at,m.v)
  if(ms-mixTime>180){safe('mix',()=>sound.mix(view?g:null,ocean));mixTime=ms}
  if(meter.active&&view)meter.sample(g,view,ms,start)
+ finishStreamFrame(performance.now()-start)
 }
 requestAnimationFrame(frame)
 window.advanceTime=ms=>{
  const n=Math.max(1,Math.ceil(ms/(1000/60)))
  for(let i=0;i<n;i++)tick(ms/n/1000)
  if(view){paintWorld(.016);hud()}
+ // A frozen view drives the world by hand, with no animation callback
+ // to release the next detail downloads or wake the upload queue.
+ finishStreamFrame(0)
 }
 window.render_game_to_text=()=>{
  if(!view)return JSON.stringify({mode:g.mode,page:menuPage,error:serverError})
@@ -1542,8 +1588,12 @@ window.render_game_to_text=()=>{
 }
 async function start(){
  if(g.mode==='loading')return
+ endTitle()
  mode('loading');serverError='';sound.unlock()
+ const why=obstacle()
+ if(why)return unavailable(why)
  const socket=ws=new WebSocket(lakeAt)
+ import('./crossing.js').catch(()=>{})
  let newcomer=false
  socket.onopen=()=>send('join',{v:5})
  const progress=text=>$('loadtext').textContent=text
@@ -1587,8 +1637,19 @@ async function start(){
    g.w=m.w;retire(g.w.province?.wayGone||[]);g.players=m.players;g.p={...m.players.find(p=>p.id===m.id),...m.lore};initKit(g.p);hydratePlayerJobs(g.p.jobs);localStorage.kwName=g.p.name
    g.hearths=m.hearths||{}
    g.company.recall(m.said)
-   await warmStone()
-   view=viewport(g);view.drawn=settings.quality
+   // Start the survey at the saved position while the device opens.
+   // Both imports and the atlas are shared with charted(), which handles errors.
+   import('./crossing.js').then(m=>m.survey(g.p)).catch(()=>{})
+   const stone=warmStone()
+   try{view=await viewport(g,graphicsLost)}catch(e){
+    if(g.graphicsLost)return
+    if(!(e instanceof NoWebGPU))throw e
+    socket.onclose=null;socket.close()
+    return unavailable(e.message)
+   }
+   if(g.graphicsLost)return
+   await stone
+   view.drawn=settings.quality
    told()
    for(const update of pending)await onmessage(update)
    // The lake says where they are.

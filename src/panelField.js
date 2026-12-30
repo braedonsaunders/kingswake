@@ -184,7 +184,9 @@ export function panelField(scene){
   const geometry=new T.BufferGeometry()
   geometry.setAttribute('position',new T.BufferAttribute(P,3))
   if(!bare){geometry.setAttribute('normal',new T.BufferAttribute(N,4,true));geometry.setAttribute('uv',new T.BufferAttribute(U,2));geometry.setAttribute('color',new T.BufferAttribute(C,4,true));if(W)geometry.setAttribute('wind',new T.BufferAttribute(W,1));if(H)geometry.setAttribute('warmth',new T.BufferAttribute(H,1));if(S)geometry.setAttribute('snowCoord',new T.BufferAttribute(S,2))}
-  geometry.setIndex(new T.BufferAttribute(I,1).setUsage(T.DynamicDrawUsage));geometry.computeBoundingSphere()
+  // DynamicDrawUsage makes Three upload every index on every draw.
+  // Only strike changes them and it marks the exact spans it touched.
+  geometry.setIndex(new T.BufferAttribute(I,1));geometry.computeBoundingSphere()
   return {geometry,index:I.slice(),spans,bands,total}
  }
  function show(c){

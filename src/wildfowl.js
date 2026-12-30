@@ -1,8 +1,10 @@
+import {warmLayout} from './webgpu/warmLayout.js'
+import {positionPrevious,uniform,smoothstep,step,vec2,vec3} from 'three/tsl'
 import {onWing,outing,outingTime} from '../shared/fishingBirds.js'
 import {beastScale} from '../shared/hunt.js'
 import {markers} from './animalPose.js'
 import * as T from 'three'
-import {beast,another} from './beasts.js'
+import {beast,another,coatOf} from './beasts.js'
 import {single,has} from './props.js'
 import {Mason} from './portsMason.js'
 
@@ -17,37 +19,69 @@ const forms={
  heron:{stand:'heron',fly:'heronfly',neck:[.8,1.1],pivot:[.8,-.1],back:[.03,-.05,.98],hip:.55,waist:.5,wing:[.1,.52,.32],middle:.72,rate:12.6},
  eagle:{stand:'eagleperch',fly:'eaglefly',neck:[.64,.76],pivot:[.68,-.12],back:[9,8,0],hip:0,waist:.3,wing:[.13,.58,.17],middle:.42,rate:15}
 }
-const f=v=>v.toFixed(3)
-function dressed(kind,key,head,body){
- const p=beast(kind),m=another(p),u={value:new T.Vector4()}
- m.name='Bird · '+key
- m.onBeforeCompile=s=>{
-  s.uniforms.pose=u
-  s.vertexShader='uniform vec4 pose;\n'+head+s.vertexShader.replace('#include <beginnormal_vertex>',body).replace('#include <begin_vertex>','vec3 transformed=bent;')
+function standing(w,sample){
+ const neck=uniform(new T.Vector2(...w.neck)),back=uniform(new T.Vector3(...w.back))
+ const pivot=uniform(new T.Vector3(0,...w.pivot)),hip=uniform(w.hip)
+ function bend(p,pose,normal){
+  const reach=smoothstep(neck.x,neck.y,p.y).mul(smoothstep(back.x,back.y,p.z).max(step(back.z,p.y)))
+  const crown=smoothstep(neck.x.add(neck.y).mul(.5),neck.y.add(.02),p.y).mul(reach)
+  const yaw=pose.y.mul(crown),pitch=pose.x.mul(reach)
+  const swivel=v=>vec3(v.x.mul(yaw.cos()).sub(v.z.mul(yaw.sin())),v.y,v.x.mul(yaw.sin()).add(v.z.mul(yaw.cos())))
+  const tip=v=>vec3(v.x,v.y.mul(pitch.cos()).add(v.z.mul(pitch.sin())),v.z.mul(pitch.cos()).sub(v.y.mul(pitch.sin())))
+  if(normal)normal.assign(tip(swivel(normal)))
+  const q=pivot.add(tip(swivel(p.sub(pivot))))
+  const leg=smoothstep(hip,hip.sub(.12),q.y).mul(hip.greaterThan(0).select(1,0))
+  return q.add(vec3(0,pose.w.mul(q.x.sign()).max(0).mul(.16,smoothstep(hip,0,q.y)),hip.sub(q.y).mul(pose.z,q.x.sign())).mul(leg))
  }
- m.customProgramCacheKey=()=>'bird '+key
- return {p,m,u:u.value}
+ return parts(w.stand,'neck',bend,sample)
 }
-const parts=(kind,key,head,body)=>{const d=dressed(kind,key,head,body),o=new T.Mesh(d.p.levels[0],d.m);o.isGoods=true;o.receiveShadow=true;return {...d,o,near(d_){o.geometry=d.p.levels[d_<16?0:d_<60?1:2]}}}
-// pose: how far the head is down, where it looks, and the swing of the legs.
-const standing=w=>parts(w.stand,w.stand,`vec3 tip(vec3 p,float a){float c=cos(a),s=sin(a);return vec3(p.x,p.y*c+p.z*s,p.z*c-p.y*s);}vec3 swivel(vec3 p,float a){float c=cos(a),s=sin(a);return vec3(p.x*c-p.z*s,p.y,p.x*s+p.z*c);}\n`,`
-  vec3 bent=position,objectNormal=normal;
-  float neck=smoothstep(${f(w.neck[0])},${f(w.neck[1])},bent.y)*max(smoothstep(${f(w.back[0])},${f(w.back[1])},bent.z),step(${f(w.back[2])},bent.y)),crown=smoothstep(${f(mix(w.neck[0],w.neck[1],.5))},${f(w.neck[1]+.02)},bent.y)*neck;
-  vec3 at=vec3(0.,${f(w.pivot[0])},${f(w.pivot[1])});
-  bent=at+swivel(bent-at,pose.y*crown);objectNormal=swivel(objectNormal,pose.y*crown);
-  bent=at+tip(bent-at,pose.x*neck);objectNormal=tip(objectNormal,pose.x*neck);
-  ${w.hip?`float leg=smoothstep(${f(w.hip)},${f(w.hip-.12)},bent.y);bent.z+=leg*(${f(w.hip)}-bent.y)*pose.z*sign(bent.x);bent.y+=leg*max(0.,pose.w*sign(bent.x))*.16*smoothstep(${f(w.hip)},.0,bent.y);`:''}`)
-// pose: shoulder, wrist, and how far the wings are drawn in.
-const flying=w=>parts(w.fly,w.fly,'',`
-  vec3 bent=position,objectNormal=normal;
-  float side=sign(position.x),span=abs(position.x),lift=0.;
-  if(span>${f(w.wing[0])}&&position.z<${f(w.wing[2])}){
-   float arm=min(span,${f(w.wing[1])})-${f(w.wing[0])},hand=max(span-${f(w.wing[1])},0.),b=pose.x+pose.y;
-   lift=hand>0.?b:pose.x;
-   vec2 q=vec2(${f(w.wing[0])},position.y)+arm*vec2(cos(pose.x),sin(pose.x))*(1.-.3*pose.z)+hand*vec2(cos(b),sin(b))*(1.-.55*pose.z);
-   bent=vec3(side*q.x,q.y,position.z+pose.z*(hand*.95-arm*.34));
-   float c=cos(lift*side),s=sin(lift*side);objectNormal.xy=vec2(c*normal.x-s*normal.y,s*normal.x+c*normal.y);
-  }`)
+
+function flying(w,sample){
+ const wing=uniform(new T.Vector3(...w.wing))
+ function bend(p,pose,normal){
+  const side=p.x.sign(),span=p.x.abs(),move=span.greaterThan(wing.x).and(p.z.lessThan(wing.z))
+  const arm=span.min(wing.y).sub(wing.x),hand=span.sub(wing.y).max(0),wrist=pose.x.add(pose.y)
+  const axis=a=>vec2(a.cos(),a.sin())
+  const q=vec2(wing.x,p.y).add(axis(pose.x).mul(arm,pose.z.mul(.3).oneMinus()),axis(wrist).mul(hand,pose.z.mul(.55).oneMinus()))
+  if(normal){
+   const a=hand.greaterThan(0).select(wrist,pose.x).mul(side),c=a.cos(),s=a.sin()
+   normal.assign(move.select(vec3(c.mul(normal.x).sub(s.mul(normal.y)),s.mul(normal.x).add(c.mul(normal.y)),normal.z),normal))
+  }
+  return move.select(vec3(side.mul(q.x),q.y,p.z.add(pose.z.mul(hand.mul(.95).sub(arm.mul(.34))))),p)
+ }
+ return parts(w.fly,'wing',bend,sample)
+}
+
+function parts(kind,key,bend,sample){
+ const p=sample?{material:coatOf(kind),levels:[sample]}:beast(kind)
+ const m=another(p),u=new T.Vector4(),last=u.clone(),now=uniform(u)
+ const previous=uniform(last.clone()).onFrameUpdate(()=>{
+  previous.value.copy(last)
+  last.copy(u)
+  return previous.value
+ })
+ m.name='Bird · '+kind
+ m.kw={...m.kw,key:'bird '+key,place:({position,normal})=>{
+  positionPrevious.assign(bend(position,previous))
+  return bend(position,now,normal)
+ }}
+ const o=new T.Mesh(p.levels[0],m)
+ o.isGoods=true;o.receiveShadow=true
+ return {p,m,u,o,near(d){o.geometry=p.levels[d<16?0:d<60?1:2]}}
+}
+// The eagle and heron share both poses. Match the packed attributes
+// from beasts.js without fetching a bird or placing one in the world.
+export function warmBirds(root){
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute([0,0,0],3))
+ g.setAttribute('normal',new T.Int8BufferAttribute([0,127,0,0],4,true))
+ g.setAttribute('uv',new T.Uint16BufferAttribute([0,0],2,true))
+ g.setIndex([0])
+ const up=standing(forms.heron,g).o,air=flying(forms.heron,g).o
+ up.castShadow=true
+ warmLayout(root,up)
+ warmLayout(root,air)
+}
 export function makeBird(kind,{scale=1}={}){
  const w=forms[kind],group=new T.Group(),up=standing(w),air=flying(w)
  group.name=kind;up.o.castShadow=true;air.o.visible=false;group.add(up.o,air.o);group.scale.setScalar(scale)
