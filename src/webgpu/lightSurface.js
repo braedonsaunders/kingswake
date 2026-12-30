@@ -68,7 +68,7 @@ export function bump(node,kw){
 export function weather(m,state,builder){
  const at=positionWorld,flat=builder.isFlatShading()?normalViewGeometry:negateOnBackSide(normalViewGeometry)
  const wall=flat.transformNormalByInverseViewMatrix(cameraViewMatrix)
- state.room=roomLight(state.physical?at.add(wall.mul(.4)):at).toVar()
+ Object.assign(state,roomLight(state.physical?at.add(wall.mul(.4)):at,at))
  if(!state.physical)return
  const normal=normalView.transformNormalByInverseViewMatrix(cameraViewMatrix)
  const metal=m.kw?.metal?m.metalnessNode=m.kw.metal({metal:materialMetalness,at,normal,uv:uv()}).toVar():materialMetalness

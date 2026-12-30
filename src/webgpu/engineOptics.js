@@ -322,7 +322,7 @@ function grade(t,bloom,meter,levels,u,low,portrait,depth,viewZ){
  c.mulAssign(mix(vec3(.93,.99,1.09),tint,u.day))
  c.assign(max(vec3(0),mix(vec3(lum),c,mix(1.09,.57,shade))))
  c.mulAssign(vec3(.08,.21,.39).mul(shade).add(1))
- let lift=vec3(u.day.mul(.55))
+ let lift=vec3(u.day.mul(.55,u.outside))
  if(!low)lift=lift.sub(vec3(.43,.35,.22).mul(u.clearDay,smoothstep(.012,.063,lum)))
  c.mulAssign(lift.mul(exp(lum.mul(-9))).add(1))
  const v=st.sub(.5)

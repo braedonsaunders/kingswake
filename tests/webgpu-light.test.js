@@ -381,6 +381,7 @@ test('Taproom windows follow the plan and the stern windows travel with the ship
  assert.equal(inn.windows,-2)
  assert.equal(inn.opening,1.1)
  assert.equal(hall.opening,1.5)
+ assert.equal(hall.windows,1)
  const c=cabinOf(ship.hull),v=root.localToWorld(new T.Vector3(0,c.floor,(c.z+c.end)/2))
  assert.equal(aft.x,v.x)
  assert.equal(aft.z,v.z)
@@ -392,4 +393,20 @@ test('Taproom windows follow the plan and the stern windows travel with the ship
  assert.equal(rooms()[0].opening,-c.span)
  g.walker.x+=100
  assert.equal(rooms().length,2)
+})
+
+test('Sheltered air starts and ends at the rotated room walls',async()=>{
+ const {roomAt}=await import('../src/webgpu/lightRooms.js')
+ const data=new Float32Array(41*4)
+ data[23]=2
+ data.set([11,8,1,0,3,2,4,7],52)
+ data.set([11,8,0,1,3,2,7,10],64)
+ const at=(x,y,z)=>roomAt({x,y,z},data)
+ assert.equal(at(13.5,5,8),13)
+ assert.equal(at(13.5,8,8),0)
+ assert.equal(at(11,8,10.5),16)
+ assert.equal(at(11,5,10.5),0)
+ assert.equal(at(11,11,8),0)
+ data[23]=0
+ assert.equal(at(11,5,8),0)
 })
