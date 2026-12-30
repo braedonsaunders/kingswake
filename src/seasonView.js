@@ -1,7 +1,7 @@
 import {shelter,noise} from './webgpu/lightField.js'
 import {anchored,localDrift} from './webgpu/land.js'
 import {packedSnow} from './webgpu/landSnow.js'
-import {Fn,If,float,positionWorld,transformNormal,uv,positionPrevious,attribute,uniform,vec3,mix,smoothstep,normalWorldGeometry} from 'three/tsl'
+import {Fn,If,float,positionWorld,transformNormal,vec4,uv,positionPrevious,attribute,uniform,vec3,mix,smoothstep,normalWorldGeometry} from 'three/tsl'
 import {Vector4} from 'three'
 import {dayOfYear,seasonAt,yearStartFor,dateLine} from '../shared/season.js'
 // A lake has one sky, shared by the terrain, timber and both tree distances.
@@ -93,8 +93,7 @@ export function snowOn(m,grass=false,kind=''){
   }
   return mix(c,vec3(.96,.965,.97).mul(flakes),dust.mul(.965))
  }}
- // On town roofs the second UV runs up from the eave. Leave the
- // outer edge touching its board and lift both slopes to the ridge.
+ // Lift both slopes to the ridge. The outer edge meets the snow lip.
  if(!base.place&&roof){
   m.kw.place=({position,normal})=>Fn(builder=>{
    const bank=smoothstep(0,1,uv().y).mul(smoothstep(.14,.55,normal.y),.09).add(.039)
@@ -106,9 +105,11 @@ export function snowOn(m,grass=false,kind=''){
  }
  if(cap&&!base.place)m.kw.place=({position,normal,matrix})=>Fn(builder=>{
   if(!matrix)return position
-  const up=transformNormal(normal,matrix).y
-  // Keep gravel and small branches in proportion to the load they bear.
-  const h=matrix.element(0).xyz.length().mul(.26).min(kind==='stone'?.11:.075)
+  // The cut face and the bark have different normals along the same
+  // edge. Lift both by height so the log stays closed at its ends.
+  const radius=matrix.element(0).xyz.length()
+  const up=kind==='log'?matrix.mul(vec4(position,0)).y.div(radius.max(.001)):transformNormal(normal,matrix).y
+  const h=radius.mul(.26).min(kind==='stone'?.11:.075)
   const lift=h.mul(smoothstep(.04,.89,frost.z),smoothstep(-.09,.75,up))
   const p=position.add(localDrift(matrix,vec3(0,lift,0)))
   if(builder.needsPreviousData())positionPrevious.assign(p)
