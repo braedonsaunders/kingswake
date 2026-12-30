@@ -16,6 +16,7 @@ import {rootCellar,mapleArchKettle,bushCiderPress,eelWeirCreel,blueberryBarrenLe
 import {wagerBiscuitTin,echoMegaphoneSeat,heronShelfBench,tinCanMilepost,tincanPointBench} from './plainPropsC.js'
 import {scarecrowBallotTin,surveyChainStakes,pikeCurioTable,warmGraniteShelf,cedarPointBench} from './plainPropsD.js'
 import {ferryFarePost,afterYouPost,hermitsSlateWell,porchTeaBench,watchmanSpyglassTripod,oxCiderBarrel} from './plainPropsE.js'
+import {heliotropeTower,heliotropeVane,waystationSign} from './swPropsA.js'
 import {handcar,pikeVane,reefBell,mudhen} from './ironwork.js'
 import {apple,woodland} from './woodland.js'
 import {goose} from './goose.js'
@@ -492,6 +493,7 @@ const models={
  'wager-biscuit-tin':wagerBiscuitTin,'echo-megaphone-seat':echoMegaphoneSeat,'heron-shelf-bench':heronShelfBench,'tin-can-milepost':tinCanMilepost,'tincan-point-bench':tincanPointBench,
  'scarecrow-ballot-tin':scarecrowBallotTin,'survey-chain-stakes':surveyChainStakes,'pike-curio-table':pikeCurioTable,'warm-granite-shelf':warmGraniteShelf,'cedar-point-bench':cedarPointBench,
  'ferry-fare-post':ferryFarePost,'after-you-post':afterYouPost,'hermits-slate-well':hermitsSlateWell,'porch-tea-bench':porchTeaBench,'watchman-spyglass-tripod':watchmanSpyglassTripod,'ox-cider-barrel':oxCiderBarrel,
+ 'heliotrope-tower':heliotropeTower,'heliotrope-vane':heliotropeVane,'waystation-sign':waystationSign,
  'tug-boiler':boiler,'cedar-pipe':cedarPipe,'mudhen-bell':mudhen,
  handcar,'reef-bell':reefBell,'pike-vane':pikeVane,'apple-tree':apple,
  'cord-map':survey,'echo-rock':cliff,'lending-raft':raft,sleeper,goose,

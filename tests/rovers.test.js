@@ -1,3 +1,5 @@
+import {postDecks} from '../shared/seaDecks.js'
+import {floatingPoint} from '../shared/floatingDeck.js'
 import {skiffAction,skiffs} from '../server/skiffs.js'
 import {byRoad} from '../shared/marches.js'
 import {campPoint} from '../shared/combat.js'
@@ -99,6 +101,12 @@ test('A captain in harbour or ashore is never fair game, even with a veteran cre
  run(120)
  assert.ok(!exposed(g,e.hunt,s)&&!e.free)
 })
+function visit(g,p,key){g.action(p,{type:'expedition',op:'visit',key})}
+function walk(g,p,u,v){
+ const deck=postDecks.get(p.travel.floatPost)
+ g.w.time+=2
+ g.action(p,{type:'expedition',op:'move',x:deck.x+u,z:deck.z+v,yaw:0,pitch:0})
+}
 test('The keeper feeds an anchored crew once and cannot be paid from open water',()=>{
  const {g,p,s}=meet('needle'),tap=seaPosts.find(q=>q.id==='tap')
  p.gold=12;p.hp=45
@@ -108,10 +116,23 @@ test('The keeper feeds an anchored crew once and cannot be paid from open water'
  Object.assign(s,{x:tap.x+16,z:tap.z,anchor:false})
  dine()
  assert.equal(p.gold,12)
- s.anchor=true;dine();dine()
+ s.anchor=true;dine()
+ assert.equal(p.travel.floatPost,'tap')
+ visit(g,p,'tap')
+ assert.equal(p.gold,12)
+ walk(g,p,0,-6)
+ assert.ok(p.travel.x>tap.x+8)
+ walk(g,p,0,0);walk(g,p,0,-6)
+ visit(g,p,'tap');visit(g,p,'tap')
  assert.equal(p.gold,9)
  assert.equal(p.hp,80)
- assert.ok(s.roundAt>g.w.time&&Object.keys(p.hunts).length>1)
+ assert.ok(s.roundAt>g.w.time)
+ walk(g,p,0,7.5);visit(g,p,'tip')
+ assert.ok(p.hunts.press)
+ visit(g,p,'leave')
+ assert.ok(p.travel)
+ walk(g,p,0,0);walk(g,p,8,0);visit(g,p,'leave')
+ assert.ok(!p.travel&&s.active&&s.anchor)
 })
 
 test('A long stroke cannot skip the chain. Boats inside can leave, and the cut chain lets both ways through',()=>{
@@ -234,7 +255,9 @@ test('A battery stays closed until its ship falls. A disbanded guard cannot lock
  const {p,g,s,f}=meet('bellows','frigate')
  const post=seaPosts.find(o=>o.id==='keep')
  Object.assign(s,{x:post.x+32,z:post.z})
- const take=()=>g.action(p,{type:'navy',op:'post',id:'keep'})
+ g.action(p,{type:'navy',op:'post',id:'keep'})
+ walk(g,p,14,0);walk(g,p,14,-4)
+ const take=()=>visit(g,p,'keep')
  take()
  assert.ok(!f.posts?.keep&&p.hunts.bellows)
  g.w.factions={chain:{gone:true}}
@@ -255,4 +278,72 @@ test('A damaged captain repairs at home, keeps a grudge and brings a second boat
  s.x=r.x+1900;run(15)
  assert.equal(f.enemies.filter(o=>o.hunt===r.id).length,2)
  assert.equal(f.hunts.needle.grudge,p.id)
+})
+
+test('Both sides of every landing can be walked and the lake carries an idle visitor',()=>{
+ for(const [id,deck] of postDecks)for(const bank of [-1,1]){
+  const {g,p,s,run}=meet('needle')
+  Object.assign(s,{x:deck.x+bank*24,z:deck.z})
+  g.w.fleet.enemies=[]
+  g.action(p,{type:'navy',op:'post',id})
+  assert.equal(p.travel?.floatPost,id)
+  const u=bank*(deck.edge-.6)
+  walk(g,p,u,0);run(5)
+  assert.equal(p.travel.x,deck.x+u)
+  assert.ok(Math.abs(p.travel.y-floatingPoint(deck,u,0,g.w.time).y)<.0001)
+  walk(g,p,bank*(deck.berth-.4),0);visit(g,p,'leave')
+  assert.equal(p.travel,null)
+ }
+})
+test('The key ring is aft and the prisoners cannot be freed from the plank',()=>{
+ const {g,p,s,f}=meet('needle'),deck=postDecks.get('gaol')
+ g.w.factions={chain:{gone:true}}
+ Object.assign(s,{x:deck.x+22,z:deck.z})
+ g.action(p,{type:'navy',op:'post',id:'gaol'})
+ walk(g,p,4.5,0);visit(g,p,'gaol')
+ assert.ok(!f.posts?.gaol)
+ walk(g,p,4.5,12.5);walk(g,p,0,12.5);visit(g,p,'keys')
+ assert.ok(p.travel.keys)
+ walk(g,p,4.5,12.5);walk(g,p,4.5,0);visit(g,p,'gaol')
+ assert.ok(f.posts.gaol>g.w.time)
+})
+
+test('Trade from the aisle on either side of the Rag Fair, with one purchase per call',()=>{
+ for(const bank of [-1,1])for(const grape of [true,false]){
+  const {g,p,s,f}=meet('needle'),deck=postDecks.get('float')
+  Object.assign(s,{x:deck.x+bank*24,z:deck.z})
+  f.enemies=[]
+  const key=grape?'grape':'float',kind=grape?'grape':'chain',price=grape?'ore':'cloth'
+  p.goods[price]=2;s.mag[kind]=0
+  g.action(p,{type:'navy',op:'post',id:'float'})
+  visit(g,p,key)
+  assert.equal(s.mag[kind],0)
+  walk(g,p,0,0);walk(g,p,0,grape?4:-4)
+  visit(g,p,grape?'float':'grape')
+  assert.equal(s.mag[kind],0)
+  visit(g,p,key);visit(g,p,key)
+  assert.equal(s.mag[kind],4)
+  assert.equal(p.goods[price],1)
+ }
+})
+test('A landing belongs to one ship on each side. Crewmates return together and a third ship waits',()=>{
+ const {g,p,s,f}=meet('needle'),deck=postDecks.get('tap')
+ f.enemies=[]
+ const mate=g.add('mate','Mate'),other=g.add('other','Other')
+ Object.assign(mate,{own:mate.ship,ship:s,mate:p.id,travel:null})
+ Object.assign(s,{x:deck.x+22,z:deck.z})
+ other.travel=null;other.first={s:9}
+ Object.assign(other.ship,{x:deck.x+32,z:deck.z,active:true,anchor:true})
+ const board=o=>g.action(o,{type:'navy',op:'post',id:'tap'})
+ board(p)
+ assert.equal(mate.travel.floatPost,'tap')
+ board(other)
+ assert.equal(other.travel,null)
+ other.ship.x=deck.x-24;board(other)
+ assert.equal(other.travel.bank,-1)
+ walk(g,mate,0,0)
+ visit(g,p,'leave')
+ assert.equal(mate.travel,null)
+ assert.equal(p.travel,null)
+ assert.equal(other.travel.floatPost,'tap')
 })

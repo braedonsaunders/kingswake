@@ -87,7 +87,10 @@ export const strokes=[
  {name:'Plank dam',r:1,water:'seal',hint:'Seal the leak · 3 timber'},
  {name:'Hand pump',r:.4,water:'pump',hint:'2 timber and 1 iron · Hold to pump'},
  {name:'Steam pump',r:.4,water:'steam',hint:'Upgrade the hand pump · 4 iron and 1 tool'},
- {name:'Shaft ladder',r:.3,fit:'ladder',hint:'Face a wall · 1 timber per 5 m'}
+ {name:'Shaft ladder',r:.3,fit:'ladder',hint:'Face a wall · 1 timber per 5 m'},
+ {name:'Timber prop',r:.2,fit:'prop',hint:'Brace the roof · 2 timber'},
+ {name:'Shaft lift',r:.5,fit:'hoist',hint:'Face a ladder · 5 timber, 3 iron and a tool'},
+ {name:'Track and cart',r:.5,fit:'track',hint:'Face along a level gallery · Up to 32 m'}
 ]
 // Diameter is an integer number of centimetres on the wire. Keep the
 // four quick presets and let a builder fine-tune the active tool.

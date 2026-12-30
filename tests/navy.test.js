@@ -670,3 +670,13 @@ test('the anchor cue catches a narrow shoal and a pin at speed but rests at anch
  assert.equal(brakeCue(reef,{...s,speed:3},h,pin),'')
  assert.equal(brakeCue(reef,{...s,anchor:true},h,pin),'')
 })
+
+test('backing out of Button Bay restores the route to West Reach as soon as the keel clears',()=>{
+ const chart=loadAtlas(),pin=chart.ports.find(h=>h.id==='west')
+ const s={active:true,id:2,hull:'swift',x:-19778.455,z:-711.185,route:[]}
+ assert.deepEqual(pinCourse(chart,s,pin),[])
+ const deep={...s,x:-19790.969,z:-703.906}
+ assert.ok(range(s,deep)<15)
+ assert.ok(pinCourse(chart,deep,pin).length>1)
+ assert.deepEqual(pinCourse(chart,s,pin),[])
+})

@@ -83,9 +83,10 @@ function panel(g,status,voice,now,sea){
    progress=(j.until-now)/j.duration
    tone='held'
   }else if(hunter){
-   label='In pursuit  ·  '+hunter.name.replaceAll('&','&amp;').replaceAll('<','&lt;')
+   const seen=g.hunterInView?.id===hunter.id&&g.clock-g.hunterInView.at<.2
+   label=seen?'In pursuit':'In pursuit  ·  '+hunter.name.replaceAll('&','&amp;').replaceAll('<','&lt;')
    hint=Math.round(range(p.ship,hunter))+' m'+(wanted?'  ·  Unpaid fine  ·  '+crowns(j.fine):'')
-   tone='chased';progress=1
+   tone='chased';progress=0
   }else if(wanted){
    const stow=armed(p)
    const pay=p.gold>=j.fine?(pad.on?cap(buttonNames[pad.map.map]):'<kbd>P</kbd>')+' '+(stow?'Put it away and pay ':'Pay ')+crowns(j.fine):'You are '+(j.fine-p.gold)+' short of the fine'

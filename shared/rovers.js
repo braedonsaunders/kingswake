@@ -42,7 +42,7 @@ export function nearPost(s,d){
  }
 }
 export const service={
- tap:'Stew and news · 3 crowns',float:'Trade 1 cloth for 4 chain shot',gaol:'Free the prisoners',
+ tap:'Ale and stew · 3 crowns',float:'Trade 1 cloth for 4 chain shot',gaol:'Free the prisoners',
  bones:'Lift the strongbox',keep:'Open the magazine',boom:'Cut the blockade chain'
 }
 export const guards={gaol:'tongs',boom:'gate',keep:'bellows'}

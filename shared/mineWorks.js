@@ -29,9 +29,83 @@ export function fitShaft(chart,v,q,owner,pay){
  const other=list.find(l=>Math.hypot(l.x-ladder.x,l.z-ladder.z)<.35&&l.y1>=ladder.y0-.3&&l.y0<=ladder.y1+.3)
  if(other&&other.y0<=ladder.y0+.05&&other.y1>=ladder.y1-.05)return 'The ladder already reaches here'
  const next=other?{...other,y0:Math.min(other.y0,ladder.y0),...ladder.y1>other.y1?{y1:ladder.y1,top:ladder.top}:{}}:ladder
- const wood=Math.ceil((next.y1-next.y0-(other?other.y1-other.y0:0))/5)
- if(!pay({wood}))return 'The ladder needs '+wood+' timber'
+ const old=other?Math.ceil((other.y1-other.y0)/5):0
+ const wood=Math.ceil((next.y1-next.y0)/5)-old
+ if(wood&&!pay({wood}))return 'The ladder needs '+wood+' timber'
  if(other)Object.assign(other,next)
  else list.push({...next,owner,id:'shaft:'+list.length})
  return 'Ladder fitted · '+Math.round(next.y1-next.y0)+' m'
+}
+
+// Track follows a straight level floor. Stop before a corner, a step,
+// or a low roof, even when the person laying it cannot see the far end.
+export function fitMine(chart,v,q,mode,owner,pay,occupied=()=>false){
+ if(mode==='ladder')return fitShaft(chart,v,q,owner,pay)
+ const [dx,dz]=directions[Math.round(q.yaw*2/Math.PI)&3]
+ if(mode==='hoist'){
+  const l=v.shafts?.find(l=>Math.abs(l.y0-q.y)<.6&&Math.hypot(l.x-q.x,l.z-q.z)<1.6&&Math.sin(l.yaw)*dx-Math.cos(l.yaw)*dz>.9)
+  if(!l)return 'Face the foot of a shaft ladder'
+  if(l.hoist)return 'There is a lift here already'
+  if(!pay({wood:5,ore:3,tools:1}))return 'The lift needs 5 timber, 3 iron and a tool'
+  l.hoist=true;l.at=l.y0
+  return 'Lift ready · Ride with your cargo'
+ }
+ if(mode==='prop'){
+  const x=q.x+dx*1.4,z=q.z+dz*1.4,y=chart.floor(x,q.y,z)
+  const top=chart.ray({x,y:y+.1,z},{x:0,y:1,z:0},7)
+  if(Math.abs(y-q.y)>.6||!top||top.y<y+1.9||chart.ray({x:q.x,y:q.y+1,z:q.z},{x:dx,y:0,z:dz},1.55))return 'Face a clear spot under the roof'
+  if(occupied(x,y,z)||v.mineRails?.some(t=>Math.abs(t.y-y)<2&&trackDistance(t,x,z)<1)
+   ||v.shafts?.some(t=>y>=t.y0-.5&&y<t.y1+.5&&Math.hypot(x-t.x,z-t.z)<.9))return 'Leave the passage clear'
+  if(v.mineProps?.some(p=>Math.hypot(p.x-x,p.y-y,p.z-z)<1))return 'There is a prop here already'
+  if(!pay({wood:2}))return 'A prop needs 2 timber'
+  const props=v.mineProps??=[]
+  props.push({x,y,z,h:top.y-y,owner})
+  return 'Roof propped'
+ }
+ if(mode!=='track')return
+ const {x,y,z}=q
+ let length=0
+ for(let i=0;i<=32;i++){
+  const a=x+dx*i,b=z+dz*i
+  if(chart.source.height(a,b)<y+2||Math.abs(chart.floor(a,y,b)-y)>.13)break
+  if(v.mineRails?.some(t=>Math.abs(t.y-y)<2&&trackDistance(t,a,b)<1.1))break
+  if(v.shafts?.some(t=>y>=t.y0-.5&&y<t.y1+.5&&Math.hypot(a-t.x,b-t.z)<1.3))break
+  if(v.mineProps?.some(p=>Math.hypot(p.x-a,p.y-y,p.z-b)<1))break
+  if(v.builds.some(o=>Math.abs(o.y-y)<2&&o.kind!=='deck'&&Math.hypot(o.x-a,o.z-b)<2))break
+  if([-.55,0,.55].some(w=>[.25,1,2].some(h=>chart.solid(a+w*dz,y+h,b-w*dx))))break
+  if(i&&chart.ray({x:a-dx,y:y+1,z:b-dz},{x:dx,y:0,z:dz},1))break
+  length=i
+ }
+ if(length<3)return 'Face at least 3 m of level tunnel'
+ const wood=2+Math.ceil(length/4),ore=1+Math.ceil(length/8)
+ if(!pay({wood,ore}))return 'Track and cart need '+wood+' timber and '+ore+' iron'
+ const tracks=v.mineRails??=[]
+ v.railId=(v.railId||0)+1
+ tracks.push({x,y,z,dx,dz,length,owner,id:'track:'+v.railId,at:0})
+ return 'Cart ready · '+length+' m of track'
+}
+
+export function trackDistance(t,x,z){
+ const d=Math.max(0,Math.min(t.length,(x-t.x)*t.dx+(z-t.z)*t.dz))
+ return Math.hypot(x-t.x-t.dx*d,z-t.z-t.dz*d)
+}
+
+export function looseRoof(chart,v,q){
+ if(q.cave||q.swim||q.rung||q.y+2>chart.source.height(q.x,q.z))return
+ const roof=chart.ray({x:q.x,y:q.y+1.7,z:q.z},{x:0,y:1,z:0},5)
+ if(!roof||v.mineProps?.some(p=>Math.abs(p.y+p.h-roof.y)<1.5&&Math.hypot(p.x-q.x,p.z-q.z)<4.5))return
+ for(const [x,z] of directions)if(chart.ray({x:q.x,y:q.y+1.6,z:q.z},{x,y:0,z},3.2))return
+ return roof
+}
+
+// Only the builder can pack a fitting. Never remove a floor from under
+// somebody who went offline while riding.
+export function packMine(v,q,mode,owner,people,refund){
+ const track=mode==='track',list=track?v.mineRails:v.mineProps
+ const part=list?.find(t=>t.owner===owner&&Math.hypot(t.x-q.x,t.y-q.y,t.z-q.z)<2.25)
+ if(!part)return track?'Stand at the start of your track':'Stand beside your prop'
+ if(track&&people.some(p=>p.travel?.rung?.id===part.id))return 'Wait for the rider to step off'
+ if(!refund(track?{wood:2+Math.ceil(part.length/4),ore:1+Math.ceil(part.length/8)}:{wood:2}))return 'Make room in your pack first'
+ list.splice(list.indexOf(part),1)
+ return track?'Track packed':'Prop packed'
 }
