@@ -5,7 +5,7 @@ import {square,strokeLow,strokeHigh} from './lakeside.js'
 import {checkStroke,BEDROCK} from './digging.js'
 
 const stories={
- dry:['A hollow knock','A dry chamber. Listen to that echo.'],
+ dry:['A hollow knock','A boarded opening. Four strokes and a slash. Somebody counted the days.'],
  pool:['Water dripping behind the wall','A flooded hollow. A hand pump will drain it.'],
  crystal:['A thin, ringing note','A room lined with quartz. Move your lamp.'],
  book:['A draught through the cracks','An old pay book. “Charged for one lost shovel. Found it in the accounts.”'],

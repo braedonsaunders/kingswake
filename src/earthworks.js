@@ -292,13 +292,13 @@ export function mineWorks(scene,chart){
  return (mine,eye,time,light)=>{
   group.visible=false
   seep.value.w=wetLine.value.w=0
+  mat.kw.lamp.value.set(light.position.x,light.position.y,light.position.z,light.intensity)
   rooms(eye)
   if(!mine||eye.y>14)return
   const near=o=>Math.hypot(o.x-eye.x,o.y-eye.y,o.z-eye.z)<16
   for(const mesh of shapes)mesh.count=0
   mat.kw.clock.value=time
   mat.kw.spring.value.w=0
-  mat.kw.lamp.value.set(light.position.x,light.position.y,light.position.z,light.intensity)
   const walls=[]
   const seen=new Set()
   for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
@@ -309,14 +309,16 @@ export function mineWorks(scene,chart){
     seen.add(e)
     for(const pool of mine.pools){
      const y=pool.level
-     if((e.discovery==='pool'||e.discovery==='river')&&Math.abs(y-eye.y)<8&&inPool(pool,chart.cutId(e)))mat.kw.spring.value.set(e.x,y,e.z,e.discovery==='river'?2:1)
-     if(y<=pool.floor+.005||y<=strokeLow(e)||y>=strokeHigh(e)||Math.abs(y-eye.y)>14||!inPool(pool,chart.cutId(e)))continue
-     if(e.discovery==='river'){
+     if(y<=pool.floor+.005||Math.abs(y-eye.y)>14||!inPool(pool,chart.cutId(e)))continue
+     // The anchor is above the water. Its deeper lobes carry the surface.
+     if(e.discovery==='pool'||e.discovery==='river')mat.kw.spring.value.set(e.x,y,e.z,e.discovery==='river'?2:1)
+     if(e.discovery==='river'&&y>e.lo-.25&&light.intensity>0){
       for(let j=0;j<112;j++){
-       const t=(time*.87+hash(j))%1,dz=-1.47+t*.58,dx=2.15*hash(j,4)-1.71
-       put(spray,e.x+dx,y+.012+.08*Math.sin(t*3.14),e.z+dz,.031,.022,.058*(1-t))
+       const t=(time*1.13+hash(j))%1,dz=-1.68+t*.74,dx=2.31*hash(j,4)-1.71
+       put(spray,e.x+dx,y+.006+.043*Math.sin(t*3.14),e.z+dz,.037*(1-t),.015,.094*(1-t))
       }
      }
+     if(y<=strokeLow(e)||y>=strokeHigh(e))continue
      const r=e.box|| (e.hi===undefined?Math.sqrt(Math.max(0,e.r**2-(y-e.y)**2)):e.r)
      const d=Math.hypot(e.x-eye.x,e.z-eye.z,y-eye.y)
      walls.push({x:e.x,z:e.z,y,hi:strokeHigh(e),r,d})
