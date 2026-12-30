@@ -52,7 +52,7 @@ import {sites} from '../shared/sites.js'
 import {buildersFor} from './wonders.js'
 import {district} from '../shared/streets.js'
 import {ports as knownPorts} from '../shared/harbors.js'
-import {distance,inside,plans,strokes,brushAt,reach,underMallet} from '../shared/rules.js'
+import {distance,inside,plans,strokes,brushAt,miningGrade,reach,underMallet} from '../shared/rules.js'
 import {digCheck} from '../shared/digging.js'
 import {buildName} from '../shared/rooms.js'
 import {realmLand,townAt,walkable,roomToRise} from '../shared/lakeside.js'
@@ -807,15 +807,16 @@ export async function crossing(g,view,api){
    if(far||beyond&&(beyond.type==='tree')===(p.tool==='axe'))prompt='<span class="aside">'+(far?'Fallen trunk':called(beyond))+' &nbsp; · &nbsp; Step closer</span>'
   }
   g.digBlocked=false;g.digAt=null
-  if(!boating&&(p.tool==='shovel'||p.tool==='drill')){
-   const head=p.tool==='shovel'?strokes[g.stroke].name+' &nbsp; '+(brushAt(g.stroke,g.width).r*2).toFixed(2)+' m':'Crank borer'
+  if(!boating&&(p.tool==='shovel'||p.tool==='drill'||p.tool==='pick'&&!node)){
+   const brush=brushAt(g.stroke,g.width),skill=p.skills.mining
+   const head=p.tool==='shovel'?brush.name+' · '+(brush.hint||(brush.r*2).toFixed(2)+' m'):(p.tool==='pick'?'Iron pick':'Crank borer')+' · Grade '+miningGrade(skill)
    const grade=p.tool==='shovel'&&strokes[g.stroke].level,level=grade?g.gradeAt():undefined
-   const ask=fill=>digCheck({atlas:chart,v,q,tool:p.tool,stroke:g.stroke,width:g.width,level,fill,earthCount:g.earth?.length||0,people:g.players||[],me:p.id})
+   const ask=fill=>digCheck({atlas:chart,v,q,skill,tool:p.tool,stroke:g.stroke,width:g.width,level,fill,earthCount:g.earth?.length||0,people:g.players||[],me:p.id})
    let d=ask(false)
    // Below the grade it is a fill that is wanted, and over a hole there may be
    // no ground within reach at all.
    if(grade&&(d.reason==='grade'||!d.hit)){const up=ask(true);if(up.ok||!d.hit)d=up}
-   if(grade)g.digAt=d.hit
+   g.digAt=d.hit
    g.digBlocked=!d.ok&&!!d.hit&&d.reason!=='grade'
    prompt=d.prompt?head+' &nbsp; · &nbsp; '+(d.ok?d.prompt:'<span class="warn">'+d.prompt+'</span>'):head
   }
@@ -823,6 +824,10 @@ export async function crossing(g,view,api){
    const at=g.gradeAt(),set=pad.on?cap(stickName(buttonNames[pad.map.scope])):'<kbd>X</kbd>'
    prompt+='<br>'+(at===undefined?'Height follows your feet &nbsp; '+set+' Set height'
     :'Height set at '+at.toFixed(1)+' m &nbsp; '+(pad.on?cap(buttonNames[pad.map.map])+' '+cap(buttonNames[pad.map.quests]):'<kbd>[</kbd> <kbd>]</kbd>')+' Change &nbsp; '+set+' Follow feet')
+  }
+  for(const fuse of v.fuses||[]){
+   const h=fuse.hit,r=Math.hypot(q.x-h.x,q.y+1-h.y,q.z-h.z)
+   if(r<12)prompt='Blast in '+Math.max(0,Math.ceil(fuse.at-w.time))+' s · '+(r<6?'Stand back 6 m':'Clear')
   }
   const b=boating?null:underMallet(v.builds,q)
   if(b)prompt=(b.block?'Foundation':plans[b.kind].name)+' · '+b.count+'/'+b.total+(b.short?' · Needs '+b.short:' · Use mallet')
