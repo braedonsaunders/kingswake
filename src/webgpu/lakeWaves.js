@@ -1,4 +1,4 @@
-import {Loop,If,float,vec2,vec3,abs,dot,max,min,mix,smoothstep} from 'three/tsl'
+import {Loop,If,float,vec2,dot,max,min,mix,smoothstep} from 'three/tsl'
 import {bands} from './lakeSpectrum.js'
 import {inputs} from './water.js'
 
@@ -28,7 +28,7 @@ export function swell(u){
 }
 
 export function windWaves(u){
- const {spectrum,axes,wind,seaPower}=inputs(u,'spectrum axes wind seaPower')
+ const {spectrum,axes,wind,seaPower,driftUV}=inputs(u,'spectrum axes wind seaPower driftUV')
  const count=u.axes.value.length,n=u.spectrum.value.image.width
  const layers=bands.slice(0,count).map(({span},i)=>{
   const a=axes.element(i),axis=a.xy,cross=vec2(a.y.negate(),a.x)
@@ -58,22 +58,22 @@ export function windWaves(u){
    foam.addAssign(q.z.mul(far,[1,.62,.2][i]))
    variance.addAssign(q.w.sub(dot(q.xy,q.xy).mul(far,far)).max(0))
   }
-  const rows=vec2(dot(p,wind),dot(p,vec2(wind.y.negate(),wind.x)))
-  const beyond=smoothstep(25,135,r)
+  const rows=vec2(dot(p,wind),dot(p,vec2(wind.y.negate(),wind.x))).add(driftUV.yx)
+  const beyond=smoothstep(25,135,r).mul(smoothstep(.035,.26,seaPower))
   If(r.greaterThan(25),()=>{
    const a=layers[0],b=layers[1%count]
-   const coarse=spectrum.sample(a.local(p.mul(.136))).depth(1).level(footprint.mul(.82).max(1).log2())
-   const broad=spectrum.sample(b.local(p.mul(.029))).depth(1).level(footprint.mul(.91).max(1).log2())
+   const coarse=spectrum.sample(rows.mul(1/256)).depth(1).level(footprint.mul(.82).max(1).log2())
+   const broad=spectrum.sample(rows.mul(1/256).yx).depth(1).level(footprint.mul(.91).max(1).log2())
    slope.subAssign(a.world(coarse.xy).mul(beyond,.82).add(b.world(broad.xy).mul(beyond,.51)))
    // Stretch worn breakers along the wind. A gust opens several rows at
    // once, leaving wide patches of clear water between them from the air.
-   const streak=spectrum.sample(rows.mul(vec2(.00092,.0056))).depth(1).level(footprint.mul(.6).max(1).log2()).z
+   const streak=spectrum.sample(rows.mul(vec2(1/256,7/256))).depth(1).level(footprint.mul(.6).max(1).log2()).z
    foam.addAssign(beyond.mul(coarse.z.add(broad.z).mul(.24).add(streak.mul(1.46))))
   })
   const power=min(1.14,gain.mul(3)).mul(ice.oneMinus(),river.oneMinus())
   slope.mulAssign(chop.mul(power))
   const rough=variance.mul(17).add(footprint.mul(.15).min(.45).mul(seaPower)).sqrt().mul(power).saturate()
-  return {slope,rough,foam:foam.mul(power)}
+  return {slope,rough,rows,chop:chop.mul(power),foam:foam.mul(power)}
  }
  return {displace,textureAt}
 }

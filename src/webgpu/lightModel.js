@@ -14,7 +14,6 @@ function lamplight({irradiance,radiance},sky,N,R,figure,local){
  const dusk=max(row(6).z,sky.oneMinus().mul(.62,step(.5,row(5).w)))
  If(dusk.greaterThan(.003),()=>{
   const at=positionWorld,q=lampAt(at.xz).toVar()
-  If(row(deck+1).x.greaterThan(.004),()=>{q.addAssign(deckAt(at))})
   const glow=float(0).toVar(),shine=float(0).toVar()
   const fill=sky.oneMinus().mul(.3).add(figure?.26:.1)
   const keen=mix(160,5,roughness.sqrt()).mul(figure?.45:1),bright=mix(5,.28,roughness.sqrt())
@@ -22,10 +21,11 @@ function lamplight({irradiance,radiance},sky,N,R,figure,local){
    glow.addAssign(E.mul(mix(f,1,N.dot(L).mul(.86).add(.14).clamp())))
    if(R)shine.addAssign(E.mul(bright,spec,R.dot(L).clamp().pow(keen)))
   }
-  const distant=local?local.shade(at,N,q,sky,dusk,fill,add):1
+  if(local)q.mulAssign(local.shade(at,N,q,sky,dusk,fill,add))
+  If(row(deck+1).x.greaterThan(.004),()=>{q.addAssign(deckAt(at))})
   If(q.r.greaterThan(.0001),()=>{
    const d=vec3(q.g,q.a.sub(at.y.mul(q.r)),q.b).div(q.r)
-   const h=d.xz.dot(d.xz).add(1.3),E=q.r.mul(h).div(h.add(d.y.pow2())).mul(dusk,mix(2.7,1,sky),distant)
+   const h=d.xz.dot(d.xz).add(1.3),E=q.r.mul(h).div(h.add(d.y.pow2())).mul(dusk,mix(2.7,1,sky))
    add(E,d.div(d.dot(d).add(.09).sqrt()),fill,1)
   })
   Loop(movers,({i})=>{
@@ -120,6 +120,8 @@ export function lakeModel(base,surface,sunlight){
    const cutoff=node.cutoffDistanceNode,d=node.getLightVector(builder).length().pow(node.decayExponentNode)
    const radius=cutoff.pow2().mul(light.size).min(4.5)
    sample.lightColor=sample.lightColor.mul(d.max(.01).div(d.add(radius).max(.01)))
+   const local=lampScene(builder.scene)
+   if(local?.hand===lamp)sample.lightColor=sample.lightColor.mul(local.shadows.carried(positionWorld,normalWorld))
    if(lamp.isPointLight)fill=fill.add(sample.lightColor.mul(light.fill))
   }
   if(lamp.isDirectionalLight&&lamp.castShadow&&builder.object.receiveShadow){
