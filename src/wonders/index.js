@@ -35,6 +35,7 @@ import {fallenPineSaw} from './pineSaw.js'
 import {wasiMillGorge,wasiWeighWagon} from './wasiGorge.js'
 import {laVaseDivideStone,laVaseStreetWear} from './divideCairn.js'
 import {yellekWaterTower,yellekTurntable,yellekSidingTrack} from './yellekRail.js'
+import {vernerCheeseGallows,vernerFailedPlans,vernerYardQueue} from './vernerCheese.js'
 import {registerProp} from '../settle/registry.js'
 import {doors,oddThings,wonderHeight,inDays} from '../../shared/wonders.js'
 import {gatePosition} from '../../shared/swing.js'
@@ -495,6 +496,9 @@ registerProp('la-vase-street-wear',laVaseStreetWear)
 registerProp('yellek-water-tower',yellekWaterTower)
 registerProp('yellek-turntable',yellekTurntable)
 registerProp('yellek-siding-track',yellekSidingTrack)
+registerProp('verner-cheese-gallows',vernerCheeseGallows)
+registerProp('verner-failed-plans',vernerFailedPlans)
+registerProp('verner-yard-queue',vernerYardQueue)
 const models={
  'net-drying-reels':reels,'butter-churn-stump':churn,'tallow-dipping-rack':candles,
  'barber-stump':barberStump,'choir-shell':choirShell,'pike-notch-post':pikeNotchPost,

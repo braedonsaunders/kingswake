@@ -3,7 +3,11 @@
 #
 #   zsh tools/release.sh <commit>          test, push to main, go live here
 #   zsh tools/release.sh <commit> check    test only
+#   zsh tools/release.sh <commit> quick    build it, try it once on a copy of the save, and go live here
 #   zsh tools/release.sh <commit> live     put the build already tested live here
+#
+# The Mac is where new things are tried, so quick is enough there. Only a commit
+# that passed the whole check goes to the cluster.
 #
 # The save is copied before the Mac's server is stopped, and the server is only
 # stopped once nobody is playing. The cluster waits for the same thing itself.
@@ -61,8 +65,29 @@ check(){
  touch $dir/tested; print "tested $sha"
 }
 
+# Built, opened in a browser, and started once on a copy of the real save.
+quick(){
+ mkdir -p $log $dir; [[ -e $dir/tested ]] && return
+ [[ -d $tree ]] || git -C $home worktree add -q --detach $tree $sha || stop worktree
+ git -C $tree checkout -q --detach $sha || stop checkout
+ [[ -z $(git -C $tree status --porcelain --untracked-files=no) ]] || stop 'the release tree has changes in it'
+ ln -sfn $home/node_modules $tree/node_modules; cd $tree
+ print "building $(git -C $tree log -1 --format='%h %s')"
+ npx vite build --outDir $dir/dist --emptyOutDir > $log/build.log 2>&1 || { tail -5 $log/build.log; stop build }
+ local old=$live/$(header x-kingswake)/dist b p save=$(mktemp -d $work/smoke.XXXXXX) pid ok=1 n
+ if [[ -d $old ]]; then for b in $old/**/*.br(.N); do p=${${b#$old/}%.br}; cmp -s $old/$p $dir/dist/$p && { cp $b $dir/dist/$p.br; touch $dir/dist/$p.br }; done; fi
+ DIST=$dir/dist node tools/press.mjs | tail -1
+ cp -p $home/data/*.json $save/
+ PORT=4512 KINGSWAKE_DATA=$save KINGSWAKE_BUILD=$dir/dist node server/index.js > $log/smoke.log 2>&1 & pid=$!
+ for n in {1..40}; do curl -sf -m 2 http://127.0.0.1:4512/health > /dev/null && break; sleep .5; done
+ node deploy/smoke.mjs http://127.0.0.1:4512 && node tests/webgpu-entry.mjs http://127.0.0.1:4512 && kill -0 $pid && ok=0
+ kill $pid 2>/dev/null; wait $pid 2>/dev/null; rm -rf $save
+ [[ $ok == 0 ]] || { tail -5 $log/smoke.log; stop smoke }
+ touch $dir/quick; print "tried $sha"
+}
+
 golive(){
- [[ -e $dir/tested ]] || stop 'that commit has not been tested'
+ [[ -e $dir/tested || -e $dir/quick ]] || stop 'that commit has not been tested'
  [[ -n ${BB_THREAD_ID:-} ]] || stop 'run this from a bb thread'
  local stamp=$(date +%m%d-%H%M) next backup pid f n
  next=$live/$stamp backup=$live/saves/$stamp
@@ -88,6 +113,7 @@ golive(){
  print "live here: $stamp, save copied to $backup"
 }
 
+[[ $mode == quick ]] && { quick; golive; exit 0 }
 [[ $mode == live ]] || check
 [[ $mode == check ]] && exit 0
 [[ $mode == live ]] || { git -C $home push -q origin $sha:main && print "pushed $sha" || stop push }

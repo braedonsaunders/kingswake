@@ -1,3 +1,4 @@
+import {warmLayout} from './webgpu/warmLayout.js'
 import {vec2,vec3,mat3,attribute,varyingProperty,step,smoothstep,cameraWorldMatrix,atan,mix} from 'three/tsl'
 import {moving} from './webgpu/land.js'
 import * as T from 'three/webgpu'
@@ -48,7 +49,12 @@ export function makeSplashes(scene,wave=()=>0,quality='balanced'){
   splash.assign(vec3(p.xy,live))
   return centre.add(mat3(cameraWorldMatrix).mul(vec3(p.xy.mul(vec2(.8,1.25),from.w,live),0)))
  },s=>s.xy.dot(s.xy).pow2().oneMinus().max(0).mul(.8,s.z)))
- for(const m of [ring,drop]){m.frustumCulled=false;m.renderOrder=5;m.visible=false;m.name=m.material.name;scene.add(m)}
+ for(const m of [ring,drop]){
+  m.frustumCulled=false;m.renderOrder=5;m.visible=false;m.name=m.material.name;scene.add(m)
+  // Compile both layouts on landing, before the first stroke of an oar.
+  warmLayout(scene,new T.Mesh(m.geometry.clone(),m.material))
+ }
+ let epoch
  const drift=new Uint8Array(rings)
  const put=(P,a,b)=>{P.a.setXYZW(P.i,...a);P.b.setXYZW(P.i,...b);P.i=(P.i+1)%P.n;P.a.needsUpdate=P.b.needsUpdate=true}
  return {
@@ -63,8 +69,10 @@ export function makeSplashes(scene,wave=()=>0,quality='balanced'){
    for(let i=0;i<n;i++){const a=random()*2*PI,v=(.4+random())*sqrt(size);put(D,[x+.1*size*sin(a),y+.03,z+.1*size*cos(a),(.012+.02*random())*(.6+.5*size)],[v*sin(a),1.4+2.4*random()*sqrt(size),v*cos(a),t])}
    if(n)D.until=t+1.6
   },
-  update(dt){
-   const t=clock.value+=dt
+  update(world){
+   // Keep the launch times small without integrating a second clock.
+   epoch??=world
+   const t=clock.value=world-epoch
    ring.visible=t<R.until;drop.visible=t<D.until
    if(!ring.visible)return
    // An oar puddle or a duck's rings heave and tilt with the passing

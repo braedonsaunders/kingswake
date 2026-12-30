@@ -482,7 +482,7 @@ export async function province(renderer,chart,g,api,ready){
   g.safe('battle',()=>battle.update(dt,camera))
   if(landing)yield
   owl.value=T.MathUtils.damp(owl.value,guarded(g.p,'night')?1:0,1.6,dt)
-  g.safe('splashes',()=>splashes.update(dt))
+  g.safe('splashes',()=>splashes.update(g.w.time))
   g.safe('wonder sounds',hearWonders)
   if(!isDeep){
    if(!helm.ashore)g.transport.draw(scene,chart,dt,camera.position)

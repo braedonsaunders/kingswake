@@ -41,7 +41,8 @@ function pondMaterial(u,quality){
   const eye=relative.negate().div(max(range,.001)).toVar()
   // A pond among trees hardly feels the wind. A big one does.
   const open=smoothstep(90,900,wide).toVar(),rough=add(.1,mul(.42,open)).mul(add(.45,mul(.55,energy))).mul(sub(1,brook.mul(.6))).toVar()
-  const cross_=vec2(wind.y.negate(),wind.x).toVar(),q=vec2(dot(p,cross_),dot(p,wind)).add(driftUV).toVar()
+  // The wind turns the slope, never the sampling grid about the eye.
+  const cross_=vec2(wind.y.negate(),wind.x).toVar(),q=uv.sub(driftUV).toVar()
   const a=ripples.sample(q.div(16).sub(vec2(.00390625,.07421875).mul(time))).rg.sub(.502).toVar(),b=ripples.sample(q.div(8).add(vec2(.02734375,-.08984375).mul(time))).ba.sub(.502).toVar()
   const s=a.mul(.34).add(b.mul(.2)).mul(rough).toVar()
   const patches=turbulence.sample(uv.div(64)).toVar()

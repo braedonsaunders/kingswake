@@ -457,6 +457,10 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
   }finally{eye.projectionMatrix.copy(projection);velocity.setProjectionMatrix(null)}
  }
  graph.pass('world',{reads:[{name:'output',before:true},{name:'depth',before:true}],writes:low?['output','depth']:['output','velocity','depth'],budget:7,draw({read,write,frame}){
+  if(frame.history){
+   read('output',{before:true}).value=frame.history.texture
+   read('depth',{before:true}).value=frame.history.depthTexture
+  }
   if(weather.echo){
    weather.echo.value=read('output',{before:true}).value
    weather.echoDepth.value=read('depth',{before:true}).value
@@ -510,7 +514,13 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
   renderer.getDrawingBufferSize(size)
   const x=Math.max(1,Math.round(size.x*scale)),y=Math.max(1,Math.round(size.y*scale))
   worldBias.value=low?0:Math.max(-1,Math.log2(scale))
-  const resize=x!==w||y!==h||oldWidth!==size.x||oldHeight!==size.y
+  const screen=oldWidth!==size.x||oldHeight!==size.y
+  const resize=x!==w||y!==h||screen
+  // Resolve and exposure live at display size. A change of internal
+  // scale leaves them intact. Keep the corresponding depth and colour
+  // too, so the lake never gets a frame with all the trees missing.
+  const history=resize&&!screen&&!low?graph.takeHistory('output'):null
+  u.oldJitter.value.set(u.jitter.value.x/(w||x),u.jitter.value.y/(h||y))
   graph.resize(size.x,size.y)
   if(resize){
    w=x;h=y
@@ -528,7 +538,7 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
   const jump=gone.distanceTo(went.multiplyScalar(dt/Math.max(.001,wentIn)))
   // A passing crest invalidates reprojection. Let the eye keep
   // adapting instead of opening and closing on each crossing.
-  u.cut.value=resize||jump>5+.6*went.length()?1:0
+  u.cut.value=resize&&!history||jump>5+.6*went.length()?1:0
   u.fresh.value=under!==u.under.value?1:u.cut.value
   if(u.fresh.value)went.set(0,0,0);else went.copy(gone)
   wentIn=dt
@@ -546,6 +556,12 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
   clipNow.multiplyMatrices(camera.projectionMatrix,view)
   if(weather.echo){
    weather.echoFrom.value.multiplyMatrices(clipWas,scratch.makeTranslation(gone.x,gone.y,gone.z))
+   // Unlike the resolved picture, this is the jittered world pass.
+   const m=weather.echoFrom.value.elements,j=u.oldJitter.value
+   for(let i=0;i<16;i+=4){
+    m[i]+=2*j.x*m[i+3]
+    m[i+1]-=2*j.y*m[i+3]
+   }
    weather.echoReady.value=u.fresh.value?0:1
   }
   u.outside.value=weather.sheltered?.value?0:1
@@ -558,11 +574,11 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
   previous.copy(camera.position)
   u.day.value=weather.day?.value??1;u.dusk.value=weather.dusk?.value??0
   u.owl.value=weather.owl?.value??0;u.dt.value=Math.min(.1,dt);u.frame.value=turn
-  u.oldJitter.value.set(u.jitter.value.x/w,u.jitter.value.y/h)
   turn=(turn+1)%Math.min(48,Math.ceil(8/(scale*scale)))
   u.jitter.value.set(low?0:.5-halton(turn+1,2),low?0:halton(turn+1,3)-.5)
   air?.(camera)
-  try{graph.run({scene,hold})}finally{
+  try{graph.run({scene,hold,history})}finally{
+   history?.dispose()
    clipWas.copy(clipNow)
    if(weather.echo)weather.echoClip.value.set(camera.near,camera.far)
    if(under){camera.far=far;camera.updateProjectionMatrix()}
