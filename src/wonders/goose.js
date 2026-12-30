@@ -49,15 +49,12 @@ export function goose(m,far,kit){
  },f*.095,.2,0))
  hen.add(...legs)
  const ease=t=>{const u=min(1,max(0,t));return u*u*(3-2*u)}
- let last=false
  kit.turn=({g,state})=>{
   const t=g.w.time,paid=t-(state.state[kit.site.id+'.bar']??-100)
   const u=ease((paid-.6)/2),v=ease((paid-13)/2),step=sin((u+v)*PI*6)
   gate.rotation.z=1.42*ease((paid-.3)/1.6)*ease((15-paid)/2)
   const clock=t%21,sit=ease(clock-7)*ease(15-clock)*ease(paid-15)
   const hiss=clock>2&&clock<3&&paid>=15
-  if(hiss&&!last&&g.walker)g.sound?.near('hiss',kit.site,g.walker)
-  last=hiss
   const [x,,z]=m.point(-2*(u-v),0,1)
   hen.position.set(x,kit.ground(x,z)-.14*sit+.022*Math.abs(step),z)
   hen.rotation.y=m.a+PI/2*(ease(paid-12)*ease(16-paid)-ease(paid*2)*ease(3.4-paid))

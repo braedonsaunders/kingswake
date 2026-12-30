@@ -268,3 +268,100 @@ export function planWonders(s){
 }
 
 for(const s of settleSites)planWonders(s)
+
+// Each line is the whole entry. Leave an unvisited line entirely blank.
+export const oddThings=new Map(`the-pickerel|tin|The sign gives the length of the other fish.
+after-you|wheels|Both drivers have taken the horses out.
+the-doors|knock|One of the doors had been expecting me.
+miss-pells-school|school|The pupil took his hat off to the teacher.
+the-warm-rock|water|The stone kept the afternoon.
+the-steeple|steeple|The front pews are under water.
+pike-museum|wood|The boot has its own place in the catalogue.
+the-tuned-hives|hives|Eleven hives. All in tune.
+the-gate|gate|There is a charge for going round.
+the-hermits|knock|All twelve live alone.
+cedar-point-ledge|wind|The cedars lean out over the drop.
+the-dogs-ferry|water|The dog knows both landings.
+the-scarecrow-conference|cloth|There was a motion to adjourn.
+the-waiting-room|clock|There is a place to sit while one waits.
+the-lost-mile|wood|The mile has been put aside for its owner.
+the-porch|wood|The porch has a very good view.
+the-lone-apple-tree|leaves|One apple tree in all that wood.
+the-beaver-pond|water|The dam held.
+the-fireweed-burn|leaves|The wind ran down the cattails.
+still-bay-shelf|water|A ripple went the length of the bay.
+grand-nipissing|desk|The fourth floor has a very fine view.
+the-magistrate|goose|The goose has the papers.
+full-size-map|cord|I stood on the lake without getting wet.
+hatch-and-dispatch|desk|One bell serves both ends of a life.
+eastwater|water|The light lay quite still on Eastwater.
+windmill-carousel|organ|The mill has gone over to zebras.
+july-ice|drip|I found a piece of January.
+weather-office|clock|Yesterday’s weather carried by a majority.
+bears-seat|wood|They keep an end seat for him.
+fireweed-burn|leaves|The hill has come up rose.
+beaver-pond|water|A line of bubbles crossed the pond.
+noon-ghost|clock|I hope I looked surprised.
+listening-poles|wires|My name had got there ahead of me.
+standing-argument|gate|Both sides have built porches.
+lost-milestone|wood|The stone has lost its road.
+sun-shelf|water|The last of the sun was on the shelf.
+spruce-mirror|leaves|The spruce went down as far as it went up.
+quiet-choir|cord|I stood at the back and listened.
+lone-apple-tree|leaves|The tree has a little clearing to itself.
+birch-cathedral|wind|White trunks all the way up the hill.
+inland-light|fog|No ship has ever struck the tower.
+mary-bright|steam|The watch was kept in the woods.
+pine-ballroom|piano|They were one partner short.
+slow-echo|echo|Yesterday’s voice was quite clear.
+black-pool|falls|The pool was black under the white water.
+portage-constable|pipe|The constable had the traffic well in hand.
+six-oclock-cow|cow|The cow goes by water.
+lantern-lilies|water|Each leaf had its own light.
+bathtub-regatta|pipe|It takes longer to read the rules.
+heron-island|water|A heron lifted its feet out of the shallows.
+birch-tarn|wind|There were birches on both sides of the water.
+half-bridge|wood|I went to the end of the bridge.
+foghorn-point|fog|The point made itself known.
+ice-out-post|tin|The post remembers the height of the ice.
+cinder-tarn|water|Dark stone under clear water.
+lone-apple|leaves|An apple tree, well away from any house.
+beaver-dusk|water|The first wake of the evening went upstream.
+lending-raft|pages|The library has moved since the book went out.
+mr-amory|sleep|Mr. Amory was not available.
+tide-table|water|The table was laid for the lake.
+singing-bar|wires|The wind brought a note out of the sand.
+reed-mirror|leaves|Only the tips of the reeds moved.
+nightglass|wind|The tower keeps its light out.
+ferrymen|water|The two keepers stood on either side.
+camp|wood|A little smoke above Round Bay.
+music|piano|The sound carried across the bay.
+haven|water|Nothing stirred at Black Rock.
+gullrock|fog|The light came round again.
+duchesnay|falls|Three falls, one below another.
+wasi|falls|The river fell straight into the lake.
+sisters|cord|The rocks held a note between them.
+lavase|gate|The fort is still on duty.
+sturgeon|water|Something very long went under the water.
+gold|water|It is a very little island.
+fraser|fog|A lamp on the Goose Islands.
+wisps|wind|I saw the lights move.
+mine|tin|The needle would not settle.
+brigade|echo|There were voices out on the bay.
+westair|steam|I saw a balloon over West Reach.
+roundair|steam|A blue balloon above the bay.
+eastair|steam|The green balloon rose at Callander.
+fleche|cord|The target looks smaller from the line.
+grand|water|I passed the islands before dark.
+voices|echo|The rock spoke.
+crater|drip|The shaft is still shut.
+lots|wood|There are twenty-nine cottages.
+road.circus|circus|The man walked from one end of the air to the other.
+road.house|house|The house was making good time. The washing was out.
+road.band|band|The bass horn travels with a case to stand on.
+road.moose|moose|The road was in use.
+road.race|race|Daisy has the inside of the turn.
+road.postman|post|The letter has outlasted two bags.`.split('\n').map(row=>{
+ const [id,voice,line]=row.split('|')
+ return [id,{voice,line}]
+}))

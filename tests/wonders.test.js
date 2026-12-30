@@ -350,3 +350,26 @@ test('A driver waits at the moose and goes on when she steps away',()=>{
  run(70)
  assert.ok(car.v.at>here.at)
 })
+
+import {oddThings} from '../shared/wonders.js'
+import {roll} from '../src/wonders/voices.js'
+import {cover} from '../src/wonders/sound.js'
+
+test('Even two rolls together leave the town bell the loudest sound',()=>{
+ const voices=new Set([...oddThings.values()].map(o=>o.voice).concat('solo','camp'))
+ for(const key of voices){
+  const pcm=roll(key)
+  let peak=0,power=0
+  for(const x of pcm){peak=Math.max(peak,Math.abs(x));power+=x*x}
+  assert.ok(peak>.01&&2*peak<.21,key)
+  assert.ok(2*Math.sqrt(power/pcm.length)<.022,key)
+ }
+})
+test('A wood muffles a bell across it, but not above it or across open water',()=>{
+ const chart={fast:()=>3,country:{forest:()=>({shut:.9,tall:14})}}
+ const a={x:0,z:0,y:4},b={x:200,z:0,y:4}
+ assert.equal(cover(chart,a,b,200),1)
+ assert.equal(cover(chart,{...a,y:30},{...b,y:30},200),0)
+ chart.fast=()=>-3
+ assert.equal(cover(chart,a,b,200),0)
+})

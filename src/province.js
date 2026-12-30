@@ -19,6 +19,7 @@ import {signals} from './anchorages.js'
 import {road} from './road.js'
 import {makeOutposts} from './outposts.js'
 import {shelters} from './houseRooms.js'
+import {wonderSounds} from './wonders/sound.js'
 import {processions} from './wonders/travellers.js'
 import {makeSites} from './sites.js'
 import {makeWayMarks} from './wayMarks.js'
@@ -94,6 +95,7 @@ export async function province(renderer,chart,g,api){
  const dives=diveSites(scene,chart)
  g.ports=chart.ports
  const sites=g.sites=makeSites(scene,chart,g,quality),marks=makeWayMarks(scene,chart,sites.palette)
+ const hearWonders=wonderSounds(g)
  const shows=g.shows=processions(g,scene,sites.palette)
  dressBeasts(renderer);bringRides(renderer)
  const splashes=makeSplashes(scene,sea.wave,quality),flies=makeDragonflies(scene,chart,g,quality)
@@ -218,6 +220,7 @@ export async function province(renderer,chart,g,api){
   g.safe('battle',()=>battle.update(dt,camera))
   owl.value=T.MathUtils.damp(owl.value,guarded(g.p,'night')?1:0,1.6,dt)
   g.safe('splashes',()=>splashes.update(dt))
+  g.safe('wonder sounds',hearWonders)
   if(!isDeep){
    if(!helm.ashore)g.transport.draw(scene,chart,dt,camera.position)
    g.safe('outposts',()=>outposts.inspect(g,camera))
