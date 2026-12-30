@@ -92,7 +92,7 @@ export function makeRaids(g){
   if(m.ev==='soon'){
    const a=assaults[m.stage]
    g.sound?.play(['gull','bell-alarm','wood','horn','bell-alarm','horn','victory'][m.stage],.8)
-   return g.places.say(a.sign,f.name+' · '+a.hint,{kind:h.name,note:'Town book · Factions',time:8,now:true})
+   return g.places.say(a.sign,f.name+' · '+(m.first?'Tomorrow. Talk for peace or make the captain yield.':a.hint),{kind:h.name,note:'Town book · Factions',time:8,now:true})
   }
   if(m.ev==='wall')return g.places.say(m.ram?'Ram at the wall':m.ladder?'Ladder going up':'The fuse is lit','Hit the carrier at the wall.',{kind:h.name,urgent:true,time:4,now:true})
   if(m.ev==='blast'||m.ev==='burn'){g.sound?.play(m.ram?'wood':'horn',.8);return g.note?.(m.ev==='burn'?'Their supplies have burned.':'They are through the wall!')}

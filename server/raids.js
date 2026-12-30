@@ -27,6 +27,7 @@ const goods={wood:'timber',stone:'stone',food:'rations',ore:'iron',gold:'crowns'
 // Everybody who could still get here, and where they are now.
 const where=p=>p.travel||p.ship
 const reachable=(world,h,r=earshotOf)=>[...world.active.values()].filter(p=>manages(h,p)&&!p.flight&&p.hp>0&&!p.travel?.deck&&!p.resting&&distance(where(p),h)<r)
+const home=(world,h)=>reachable(world,h,within).filter(p=>p.travel&&!p.travel.swim&&!p.down&&!world.still.has(p.id))
 const manned=c=>c.near().filter(b=>b.done&&b.kind==='watchtower'&&c.d.folk.some(q=>q.j===b.id))
 const event=(world,c,ev,o={})=>world.emit({type:'hold',op:'raid',id:c.h.id,name:c.h.name,ev,faction:c.call?.faction,...o})
 export const later=(d,now,k=1)=>{d.raidAt=round(now+DAY*(1.7+random())*k)}
@@ -48,7 +49,7 @@ function choose(world,c){
    (id===local&&(rich||!manned(c).length)?6:0)+(id==='grubb'?1:0)
   if(score<=best)continue
   best=score
-  const stage=id==='grubb'&&d.raid?.won>=beaten?0:min(6,max(r?.step||0,floor(grudge/2)))
+  const stage=!d.raid||id==='grubb'&&d.raid?.won>=beaten?0:min(6,max(r?.step||0,floor(grudge/2)))
   plan={id,stage,grudge,price:priceOf(d.folk.length,(r?.paid||0)+stage)}
  }
  return plan
@@ -56,6 +57,12 @@ function choose(world,c){
 const clearSign=h=>{delete h.warning}
 function warn(world,c,plan){
  const {h,d}=c,now=world.w.time
+ // The first letter is an appointment for tomorrow, even on a reprisal.
+ // A party left waiting for a defender does not shorten this notice.
+ if(!d.raid){
+  plan.first=true
+  d.raidAt=Math.ceil(now+DAY)
+ }
  if(plan.stage===5){
   // The tents go on dry ground, on the walkable side of the town.
   for(let i=0;i<24;i++){
@@ -67,7 +74,7 @@ function warn(world,c,plan){
   }
  }
  h.warning={...plan,at:d.raidAt}
- d.soon=1;event(world,c,'soon',{faction:plan.id,stage:plan.stage})
+ d.soon=1;event(world,c,'soon',{faction:plan.id,stage:plan.stage,first:plan.first})
 }
 export function parley(world,p,c,a){
  const {h,d,call}=c,{w}=world,plan=h.warning
@@ -112,7 +119,7 @@ export function expect(world,c){
  if(c.call||h.grade<1||d.folk.length<worth)return false
  d.raidAt??=round(now+DAY*(.2+random()*.16))
  const s=span(now);if(s<from||s>until||d.feast>now||d.boat)return false
- const near=reachable(world,h);if(!near.length)return false
+ const near=d.raid?reachable(world,h):home(world,h);if(!near.length)return false
  const far=min(...near.map(p=>distance(where(p),h)))
  // He left a card. Once somebody is back to read it, he does not take long.
  if(d.card===1){if(far>within*2)return false;d.card=2;d.raidAt=round(now+60+random()*80)}
@@ -126,7 +133,7 @@ export function expect(world,c){
  }
  const id=h.warning.id,state=w.factions[id],r=council(w,h,id)
  if(state.gone||state.beaten||state.men<2||r?.ally||r?.truce>now){clearSign(h);delete d.soon;later(d,now);return false}
- if(now<d.raidAt)return false
+ if(now<d.raidAt||!home(world,h).length)return false
  return raid(world,c,far)
 }
 // Nobody at home and nobody to hear the horn: then he does not call at all. He
@@ -143,15 +150,18 @@ export function raid(world,c,far=0){
  const ties=s.ties[key]??={mood:0,step:0}
  delete d.card;delete d.soon;clearSign(h)
  const r=d.raid??={n:0,won:0},souls=d.folk.length,retire=faction==='grubb'&&r.won>=beaten
- const size=retire?1:min(7,s.men,max(stage?min(7,stage+3):2,handsOf(souls,faction==='grubb'?r.n:stage,reachable(world,h).length)))
+ // A new landing gets a captain and one hand. A second defender may
+ // draw a third. The envoy yields after three clean starter sword cuts.
+ const first=plan.first&&souls<=6,defenders=home(world,h).length
+ const size=retire?1:min(first?defenders>1?3:2:7,s.men,max(stage?min(7,stage+3):2,handsOf(souls,faction==='grubb'?r.n:stage,defenders)))
  const crew=stage?assaults[stage].crew.slice(0,size):crewOf(size)
  if(!retire){s.stores=max(0,s.stores-3);ties.grudge=0}
  // Whoever is a long way off is given the time to come home.
  const wait=far>within?max(0,far/8.5-L/rowing):0,warned=manned(c).length||c.near().some(b=>b.done&&b.kind==='arch')
  d.boat={k:'raid',faction,stage,p:way.p,at:r1(now+wait),v:rowing,in:r1(now+wait+L/rowing),stay:900,n:size};world.emit({type:'hold',op:'boat',id:h.id,boat:d.boat})
- const call=c.call={k:'raid',st:'sail',size,retire,faction,stage,crew,ties,shore:way.shore,men:[],at:now,price:plan.price,settle:settledOf(souls),got:{},down:0,home:0,early:!!warned||far>within,
+ const call=c.call={k:'raid',st:'sail',size,first,retire,faction,stage,crew,ties,shore:way.shore,men:[],at:now,price:plan.price,settle:settledOf(souls),got:{},down:0,home:0,early:!!warned||far>within,
   ring:warned||far>within?now+2:max(now+2,d.boat.in-34),militia:[],view:()=>view(c),step:step}
- manBoat(world,c,crew.map((k,i)=>({i,hp:fighters[k].hp})),why=>turnedBack(world,c,why));world.emit({type:'hold',op:'boat',id:h.id,boat:d.boat});tell(world,c);return true
+ manBoat(world,c,crew.map((k,i)=>({i,hp:first&&!i?82:fighters[k].hp})),why=>turnedBack(world,c,why));world.emit({type:'hold',op:'boat',id:h.id,boat:d.boat});tell(world,c);return true
 }
 // Stopped on the water, before a word was said.
 function turnedBack(world,c,why){
