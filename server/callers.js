@@ -21,7 +21,7 @@ const about=(world,h,r=95)=>[...world.active.values()].filter(p=>p.travel&&!p.tr
 const guards=c=>c.d.folk.filter(q=>q.j&&c.near().some(b=>b.id===q.j&&b.done&&b.kind==='watchtower'))
 export const tell=(world,c)=>world.emit({type:'hold',op:'call',id:c.h.id,call:c.call?out(c.call):null})
 const out=o=>o.view?o.view():seen(o)
-const seen=({k,n,tame,bell,who})=>({k,n,tame,bell,who:who.map(({x,z,p,at,v,a,f,id,k,s,n,s_,up,load})=>({x:r1(x),z:r1(z),p,at,v,a,f,id,k,s,n,st:s_,up,load}))})
+const seen=({k,n,tame,bell,said,who})=>({k,n,tame,bell,said,who:who.map(({x,z,p,at,v,a,f,id,k,s,n,s_,up,load})=>({x:r1(x),z:r1(z),p,at,v,a,f,id,k,s,n,st:s_,up,load}))})
 export const callOf=c=>c?.call?out(c.call):null
 
 // ---- Whether it is that sort of night --------------------------------------
@@ -59,20 +59,25 @@ export function consider(world,c,t){
  const s=span(now);if(now<d.callAt||s<dusk||s>dawn||d.feast>now||d.boat)return
  if(!about(world,h).length)return
  // A plate has been put out, and somebody is expected.
- if(d.bear?.pact==='fish'&&(d.bear.fed||0)<now-DAY*.6&&c.d.stock.food>3){if(bear(world,c,true)){d.bear.fed=round(now);if(random()<.5)later(c,now,.5)}return}
+ if(d.bear?.pact==='fish'&&(d.bear.fed||0)<now-DAY*.6&&c.d.stock.food>3){if(!share(d))return later(c,now);if(bear(world,c,true)){d.bear.fed=round(now);if(random()<.5)later(c,now,.5)}return}
  const first=!d.bear?.n,due=d.due;delete d.due
  const wantBear=due?due==='bear':first||d.bear?.pact!=='fish'&&(d.robbed||0)>(d.bear.n||0)*.7||random()<.4
+ if(wantBear&&(!share(d)||d.stock.food<5))return later(c,now)
  if(!(wantBear?bear(world,c)||rob(world,c):rob(world,c)||bear(world,c)))d.callAt=now+200
 }
+// A small camp cannot spare a village's share. Leave a meal for each
+// person, and never take more than a third of what was there on arrival.
+const share=d=>max(0,min(floor(d.stock.food/3),d.stock.food-d.folk.length-(d.kids?.length||0)))
 // Nobody was there. It happened all the same.
 export function overnight(world,c){
  const {w}=world,{h,d}=c,now=w.time,card=!h.warning&&!c.call&&h.grade&&cardLeft(world,c);if(card)return card
  if(!present(world,h)||c.call||h.warning||h.grade<1||d.folk.length<3||now<(d.callAt??Infinity)||about(world,h).length)return ''
  later(c,now);const g=guards(c)[0],name=bearOf(h)
  if(g)return any([g.n.split(' ')[0]+' rang the bell at two in the morning, and whoever it was went away again.','A boat came in without a lamp. '+g.n.split(' ')[0]+' said good evening to it from the tower, and it went out again.'])
- if(d.bear?.pact==='fish'){pay(store(w,c.h),{food:min(2,c.d.stock.food)});return name+' came for the plate. The plate has been washed. It was not washed by us.'}
- const n=min(c.d.stock.food,d.bear?.pact==='high'?3:4+floor(random()*4));if(n<1)return '';pay(store(w,c.h),{food:n})
- return 'Something has been at the food. '+n+' rations are gone, and there is a footprint by the store the size of a plate. A guard tower would hear it coming.'
+ if(!share(d))return ''
+ if(d.bear?.pact==='fish'){pay(store(w,c.h),{food:min(2,share(d))});return name+' came for the plate. The plate has been washed. It was not washed by us.'}
+ const n=min(share(d),d.bear?.pact==='high'?3:4+floor(random()*4));pay(store(w,c.h),{food:n})
+ return 'Something has been at the food. '+n+(n===1?' ration is':' rations are')+' gone, and there is a footprint by the store the size of a plate. A guard tower would hear it coming.'
 }
 
 // ---- The bear --------------------------------------------------------------
@@ -84,13 +89,14 @@ const stay=(c,e,a,f,secs)=>{const at=whereIs(e,c.now());delete e.p;Object.assign
 function larder(c){const n=c.near().filter(b=>b.done);for(const k of ['store','kitchen','fishery','garden']){const b=n.find(b=>b.kind===k);if(b)return b}return c.h}
 function bear(world,c,tame=false){
  const {w}=world,{h,d}=c,now=w.time;c.now=()=>w.time
- if(!tame&&c.d.stock.food<5)return false
+ const limit=min(share(d),tame?2:d.bear?.pact==='high'?4:most)
+ if(!limit||!tame&&d.stock.food<5)return false
  const goal=tame?{x:h.x,z:h.z}:c.depot('food').b?{...c.depot('food'),r:.2}:larder(c),who=about(world,h),e={id:'bear',k:'bear',s:h.id,x:0,z:0,at:r1(now),e:0,nerve:nerve+min(2,(d.bear?.n||0)*.5)}
  for(let i=0;i<46;i++){
   const a=random()*2*PI,r=(tame?46:58)+random()*22,x=h.x+r*sin(a),z=h.z+r*cos(a)
   if(world.atlas.height(x,z)<.6||!c.feet.open(x,z)||who.some(p=>hypot(p.travel.x-x,p.travel.z-z)<34))continue
   e.x=x;e.z=z;if(!walkTo(c,e,goal,tame?1.15:1.7,'walk',tame?8.5:2.1))continue
-  e.s_='come';e.home=[x,z];c.call={k:'bear',n:d.bear?.n||0,tame,who:[e],took:0,at:now,bell:!!guards(c).length,step:stepBear};tell(world,c)
+  e.s_='come';e.home=[x,z];c.call={k:'bear',limit,n:d.bear?.n||0,tame,who:[e],took:0,at:now,bell:!!guards(c).length,step:stepBear};tell(world,c)
   // From the tower it can be seen coming.
   if(!tame&&c.call.bell){world.emit({type:'hold',op:'caller',id:h.id,name:h.name,ev:'bear',n:c.call.n});c.call.said=true}
   return true
@@ -112,7 +118,7 @@ function stepBear(world,c,now){
  }
  call.leave=leave
  if(e.s_==='come'){
-  if(!call.tame&&!call.said&&near?.r<30||!call.said&&now>=e.e){call.said=true;world.emit({type:'hold',op:'caller',id:h.id,name:h.name,ev:call.tame?'tame':'bear',n:call.n});if(!call.tame)world.emit({type:'hold',op:'shout',id:h.id,q:any(d.folk).id,k:'bear'})}
+  if(!call.said&&(call.tame?now>=e.e:near?.r<30||now>=e.e-12)){call.said=true;tell(world,c);world.emit({type:'hold',op:'caller',id:h.id,name:h.name,ev:call.tame?'tame':'bear',n:call.n});if(!call.tame)world.emit({type:'hold',op:'shout',id:h.id,q:any(d.folk).id,k:'bear'})}
   if(now>=e.e){e.s_='eat';e.since=now;stay(c,e,'eat',call.tame?facing(at,h):facing(at,larder(c)),1e4);e.e=now+3;tell(world,c)}
   return
  }
@@ -121,15 +127,23 @@ function stepBear(world,c,now){
   // Nobody has said anything more. It takes that as an invitation.
   const q=near?.p
   if(q&&near.r<arm&&!(q.safe>now)&&!q.god){q.hp=max(1,q.hp-18);world.emit({type:'combat',shore:true,kind:'hurt',n:18,id:q.id,enemy:-990,at:{x:q.travel.x,y:q.travel.y+1.2,z:q.travel.z},from:{x:at.x,y:q.travel.y,z:at.z},move:'crush'})}
+  // A bear stopped on the path must still walk the rest of it.
+  if(e.resume){
+   const {p,x,z,at,left}=e.resume
+   Object.assign(e,{p,x,z,at:r1(now-at),e:now+left,s_:'come',a:'walk',up:0})
+   delete e.resume;delete e.f;tell(world,c);return
+  }
   e.s_='eat';e.up=0;stay(c,e,'eat',facing(at,larder(c)),1e4);e.e=now+3;tell(world,c);return
  }
  // Eating. Every pan that is being banged makes it enjoy the meal a little less.
  if(!call.tame&&!c.pans&&now-e.since>5){c.pans=true;rally(world,c,at)}
  if(now>=e.e){
   e.e=now+3
-  if(call.tame){if(now-e.since>26)leave(false);else if(call.took<2&&c.d.stock.food>0){pay(store(w,c.h),{food:1});call.took++}return}
-  const n=min(c.d.stock.food,1);pay(store(w,c.h),{food:n});call.took+=n;if(n)world.emit({type:'hold',op:'brought',id:h.id,q:0,goods:{food:-1},x:r1(at.x),z:r1(at.z)})
-  if(call.took>=(d.bear?.pact==='high'?4:most)||!n)return leave(false)
+  const spare=d.stock.food>d.folk.length+(d.kids?.length||0)
+  if(call.tame){if(now-e.since>26)leave(false);else if(call.took<call.limit&&spare){pay(store(w,c.h),{food:1});call.took++}return}
+  if(!spare)return leave(false)
+  pay(store(w,c.h),{food:1});call.took++;world.emit({type:'hold',op:'brought',id:h.id,q:0,goods:{food:-1},x:r1(at.x),z:r1(at.z)})
+  if(call.took>=call.limit)return leave(false)
  }
  if(call.pans)e.nerve-=.01*call.pans*(d.bear?.pact==='pans'?2:1)
  if(e.nerve<=0)leave(true)
@@ -151,11 +165,12 @@ export function shoo(world,p,c,hit){
   const e=call.who[0],at=whereIs(e,now),r=hypot(q.x-at.x,q.z-at.z);if(e.s_==='go'||r>earshot+2||now<(p.shoutAt||0))return
   p.shoutAt=now+.8
   if(call.tame){world.emit({type:'hold',op:'huff',id:c.h.id});return}
-  // It stands up first, to see whether you mean it. The second time counts double.
-  const up=e.s_==='up';e.nerve-=hit&&r<3.6?3:up?2.1:1
+  // Even an old visitor takes the hint if the second noise comes in time.
+  const up=e.s_==='up';e.nerve-=hit&&r<3.6?3:1
   world.emit({type:'hold',op:'huff',id:c.h.id,up:!up})
-  if(e.nerve<=0){call.leave?call.leave(true):0;return}
-  if(!up){e.s_='up';e.up=1;stay(c,e,'up',facing(at,q),upright);tell(world,c)}else if(e.nerve>0){e.e=min(e.e,now+.9)}
+  if(up||e.nerve<=0){call.leave?.(true);return}
+  if(e.s_==='come')e.resume={p:e.p,x:e.x,z:e.z,at:now-e.at,left:e.e-now}
+  e.s_='up';e.up=1;stay(c,e,'up',facing(at,q),upright);tell(world,c)
   return
  }
  // A swing at a thief is as good as a hand on the collar.
