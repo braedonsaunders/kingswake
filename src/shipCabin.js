@@ -409,6 +409,7 @@ function keepsakes(m,c){
   for(let i=0;i<8;i++)rack.box('plain',i%2?cream:0xe9d5aa,(i-3.5)*.218,.03+.201*(i%2),0,.17,.063+.018*(i%4),.24)
   m.put('gull',box.x,floor+.618,box.z,2.84,.794)
  }
+ if(trophy==='catch')display(['fishbasket',0.49],['perch',0.91],['tankard',0.82])
  // Keepsakes from her last passage.
 }
 

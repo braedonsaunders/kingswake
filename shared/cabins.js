@@ -5,6 +5,7 @@ import {form,hullPlan,companion,lowerDeck} from './hullDeck.js'
 const {min,max,hypot,abs,sin,cos}=Math
 const cabins=new Map()
 const galleries={
+ mackinaw:{trophy:'catch',paint:0x466453,cloth:0x9f5c40,lining:0xf3d6ac,strake:0xc1aa76,panes:2},
  packet:{trophy:'mail',paint:0x384562,cloth:0xb08534,lining:0xfeedd1,strake:0xfff0c6,panes:6,steel:true,table:[1.23,2.33,1.41,1.8],lights:[.69,.762,.79,.861,.89,.959]},
  schooner:{trophy:'regatta',paint:0x1d383b,cloth:0x297c74,lining:0xe2eee0,strake:0xc9a868,panes:4,table:[.793,2.07,.807,1.72],lights:[.704,.829,.869,.94]},
  liner:{steel:true,trophy:'supper',paint:0x245848,cloth:0x8c3939,lining:0xffedd5,strake:0xfff2d3,panes:8,table:[1.55,3.35,1.51,2.63],lights:[.658,.73,.749,.826,.841,.93]},
