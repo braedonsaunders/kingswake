@@ -1,3 +1,4 @@
+import {treeDye,treeTone} from './woodlandColour.js'
 import {groveTops} from './groveTops.js'
 import {exposure} from './seasonView.js'
 import * as T from 'three'
@@ -27,8 +28,15 @@ const vertex=/* glsl */`
  varying float seed;
  uniform vec3 limits,aloft;
  const float leans[16]=float[16](${crownLean.map(v=>v.toFixed(2)).join()});
+ ${treeDye}
+ #ifdef GROVE
+ // The eight mixed stands in tools/forest/bake, from white pine to oak.
+ const vec3 standDye[8]=vec3[8](
+  vec3(.99,.90,1.42),vec3(1.10,.96,1.30),vec3(1.10,.94,1.25),vec3(.87,.85,1.42),
+  vec3(1.01,.92,1.29),vec3(.97,.89,1.28),vec3(1.03,.92,1.36),vec3(1.07,.94,1.26));
+ #endif
  // Two rows of eight single trees above two rows of four groves.
- vec2 single(float form,float sx,float y){return vec2((mod(form,8.)+.5+sx)*.125,(2.-step(7.5,form)+y)/3.);}
+ vec2 single(float form,float sx,float y){form=greenForm(form);return vec2((mod(form,8.)+.5+sx)*.125,(2.-step(7.5,form)+y)/3.);}
  ${shelter}
  void main(){
   vec3 delta=stand.xyz-cameraPosition;
@@ -122,8 +130,11 @@ const vertex=/* glsl */`
   float face=y;
   #ifdef GROVE
    face=mix(y,.76,top);
+   vec3 dye=islet?treeDye(portrait.x-8.,portrait.z):standDye[int(portrait.x)];
+  #else
+   vec3 dye=treeDye(portrait.x,portrait.z);
   #endif
-  pigment=light*.3183*portrait.w*mix(vec3(.46,.55,.61),vec3(1.31,1.34,1.17),face);
+  pigment=light*.3183*portrait.w*dye*mix(vec3(.38,.52,.67),vec3(1.35,1.36,1.14),face);
   #ifdef KW_FROST
    float species=mod(portrait.x,4.);
    if(species==1.||species==2.){
@@ -256,13 +267,10 @@ function standing(c,x,z,roll,pick){
 }
 function mark(n,values,props,offshore=false){
  n.slot=values.length/4
- n.tone=n.stand==='burn'&&n.form===13?.22+.1*field(n.x*.17,n.z*.13):.78+.36*field(n.x*.17,n.z*.13)
+ n.tone=treeTone(n)
  n.shift=Math.sin(n.angle*2)*3
  values.push(n.x,n.y,n.z,n.height*1.14)
- // Slots 5 and 6 were photographed in autumn. Start from the green
- // birch and maple. Their individual fall colours are applied above.
- const green=n.form===5||n.form===6?n.form-4:n.form
- props.push(green+(offshore?8:0),n.height*(.84+.05*Math.sin(n.angle*3))*(n.angle<3.14?-1:1),n.angle,n.tone)
+ props.push(n.form+(offshore?8:0),n.height*(.84+.05*Math.sin(n.angle*3))*(n.angle<3.14?-1:1),n.angle,n.tone)
 }
 
 export function horizon(chart,map,detail,quality,clock){
@@ -307,7 +315,7 @@ export function horizon(chart,map,detail,quality,clock){
     const y=chart.height(x,z)
     if(y<.59||reserved(chart,x,z,cell*.46))continue
     if(boxes?.some(b=>contains(b,x,z)))continue
-    const patch=field(x*.006,z*.006),shade=.62+field(x*.017,z*.019)*.57
+    const patch=field(x*.006,z*.006),shade=.68+field(x*.011+9,z*.013)*.46
     const country=chart.country
     if(country&&!standing(country,x,z,random(),random()))continue
     const size=country?stand.tall*(.86+.4*random()):(24+random()*13)*(.77+.34*patch)

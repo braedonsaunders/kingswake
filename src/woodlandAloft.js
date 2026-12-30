@@ -1,6 +1,7 @@
 import {exposure,meadow} from './seasonView.js'
 import * as T from 'three'
-import {field,groveCell,groveOrigin,spacing} from '../shared/grove.js'
+import {treeDye,treeTone} from './woodlandColour.js'
+import {groveCell,groveOrigin,spacing} from '../shared/grove.js'
 import {crownAngles,crownWidth,crownWidth as widthOf,crownMid,crownLean} from './crowns.js'
 import {plate} from './foliage.js'
 import {stipple} from './woodlandWind.js'
@@ -28,6 +29,7 @@ const common=/* glsl */`
  #define WIDTH(f) (widths[int(f)]*dye.w*2.5)
  #else
  #define WIDTH(f) widths[int(f)]
+ ${treeDye}
  #endif
  varying vec4 crownUV;
  varying float between;
@@ -41,6 +43,9 @@ const common=/* glsl */`
   return vec4(i,smoothstep(.22,.78,f-i),tall(W,looks[int(i)]),tall(W,looks[int(i)+1]));
  }
  void pictures(vec2 q,float form,float side,vec4 pick,float H){
+  #ifndef SCRUB
+  form=greenForm(form);
+  #endif
   float u=(form+.5+q.x*.494)*.0625;
   vec2 v=(vec2(pick.x,pick.x+1.)+side*4.+.5+clamp(q.y*H/pick.zw,-1.,1.)*.494)*.125;
   crownUV=vec4(u,v,0.);between=pick.y;
@@ -105,7 +110,7 @@ const vertex=common+/* glsl */`
    tint=mix(tint,dot(tint,vec3(.39,.5,.11))*vec3(1.52,1.03,.52),min(1.,frost.x*.7+frost.y*.65));
   #endif
   #else
-  tint=vec3(kind.z*1.4)*mix(vec3(1.07,.98,.9),vec3(.92,1.03,1.02),kind.w);
+  tint=kind.z*1.4*treeDye(form,turn);
   #ifdef KW_FROST
    float tree=mod(form,4.);
    if(tree==1.||tree==2.){
@@ -392,7 +397,7 @@ export function forestAloft(scene,chart,quality,detail,mid){
     const n=groveCell(chart,i,j)
     if(n?.type!=='tree')continue
     stand.push(n.x,n.y,n.z,n.s)
-    const tone=.74+.36*field(n.x*.17,n.z*.13)+.22*(field(n.x*.011+9,n.z*.013)-.5)
+    const tone=treeTone(n)
     kind.push(n.form,n.angle/6.2831853*255,Math.min(255,tone/1.4*255),(Math.sin(i*12.9898+j*78.233)*43758.5453%1+1)%1*255)
     cell.push(i+16384+(j+16384)*32768)
     bottom=Math.min(bottom,n.y);top=Math.max(top,n.y+n.height*1.1)
