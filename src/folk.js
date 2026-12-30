@@ -1,4 +1,4 @@
-import {reactFigure} from './population.js'
+import {reactFigure} from './reactFigure.js'
 import {normalViewGeometry,positionView,positionLocal,varying,vec3,mix,smoothstep,reference,diffuseColor} from 'three/tsl'
 import {absent,child,reactionAt} from '../shared/citizens.js'
 import {isNight} from '../shared/talk.js'
