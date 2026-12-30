@@ -1,6 +1,6 @@
-import {rockPlanes} from './rockPlanes.js'
+import {narrows,rockPlanes} from './rockPlanes.js'
 import {shoreKind} from './shore.js'
-import {reserved,seedAt} from './grove.js'
+import {reserved,seedAt,nearbyGrove} from './grove.js'
 import {standAt} from './forestStand.js'
 // What lies about in a stand of bush that somebody could walk into: the heaps
 // of boulders the ice left, and the roots of a tree that the wind has laid over.
@@ -68,6 +68,8 @@ function shelves(a,i,j,out){
  if(l<.26)return
  const nx=dx/l*side,nz=dz/l*side,u=x-nx*side*d,v=z-nz*side*d
  if(shoreKind(c,u+nx*3,v+nz*3)>1||reserved(a,u,v,9))return
+ const close=narrows(x,z)
+ if(close)brokenBank(a,i,j,u,v,nx,nz,out)
  const at=t=>a.height(u+nx*t,v+nz*t)
  if(at(9)<3.7&&at(15)<5)return
  const ang=Math.atan2(nx,nz),dip=(bed.z*nx-bed.x*nz)/bed.y
@@ -76,7 +78,7 @@ function shelves(a,i,j,out){
   const t=sections[k],y=at(t)
   if(y<3||y-last<1.6||y>34)continue
   const drop=y-at(t-1.6),rise=at(t+1.5)-y
-  if(drop<1.1||rise<.55)continue
+  if(drop<(close?.78:1.1)||rise<.55)continue
   // Follow the section to the nearest bedding plane. A very steep
   // face can cross several layers between two survey samples.
   const error=toJoint(bed,u+nx*t,y,v+nz*t)
@@ -85,8 +87,8 @@ function shelves(a,i,j,out){
   if(r<.4||r>15)continue
   const X=u+nx*r,Z=v+nz*r,h=y+(error-(r-t)*(nx*bed.x+nz*bed.z))/bed.y
   if(h<3.5||h-last<2||abs(at(r)-h)>.85)continue
-  const w=4+5*rng(i,j,k+172),phase=rng(i,j,k+188)
-  const reach=Math.min(1.5,.59+drop*.1)*(.62+.38*phase)
+  const w=(4+5*rng(i,j,k+172))*(1-.35*close),phase=rng(i,j,k+188)
+  const reach=Math.min(1.5,.59+drop*.1+.37*close)*(.62+.38*phase)
   if(a.treeFree?.(X,Z)||reserved(a,X,Z,w))continue
   // Follow the measured section at either end. Sink a missing end in
   // the hill instead of projecting the middle of a cliff over a gully.
@@ -111,7 +113,7 @@ const sections=[.62,1.04,1.53,2.28,3.33,4.7,6.4,8.6,11.35,14.5]
 // A shelf can reach two plots beyond the section which found it. Both
 // walkers and boats use the same groups, including the neighbouring ends.
 const ledges=new WeakMap(),stride=SPAN*4
-export function eachShelf(chart,x,z,r,visit){
+export function eachShelf(chart,x,z,r,visit,block){
  const a=chart.source||chart,c=a.country
  if(!c?.lakeEdge||!a.surveyAt)return
  let cache=ledges.get(a)
@@ -131,14 +133,47 @@ export function eachShelf(chart,x,z,r,visit){
    }
    cache.groups.set(key,list)
   }
-  for(const o of list)if((o.x-x)**2+(o.z-z)**2<=(r+o.sx+o.sz)**2)visit(o)
+  for(const o of list)if((o.x-x)**2+(o.z-z)**2<=(r+o.sx+o.sz)**2){
+   if(o.split)block?.(o)
+   else visit(o)
+  }
  }
 }
 export function fall(chart,i,j){
  const a=chart.source||chart,c=a.country
  if(!c?.lakeEdge)return
  const x=(i+.5)*SPAN,z=(j+.5)*SPAN
- return foot(a,i,j,x,z,c.lakeEdge(x,z))
+ if(!narrows(x,z))return foot(a,i,j,x,z,c.lakeEdge(x,z))
+}
+// Place the largest piece where an upright joint meets the water.
+// Leave space between falls. Chips lie close to their parent block.
+function brokenBank(a,i,j,u,v,nx,nz,out){
+ const c=a.country,roll=k=>rng(i,j,300+k)
+ if(roll(0)>.8*narrows(u,v)||shoreKind(c,u,v)!==0||a.height(u+6*nx,v+6*nz)<.5)return
+ let along=Infinity,joint
+ for(const p of splits){
+  const d=p.x*nz-p.z*nx
+  if(abs(d)<.24)continue
+  const t=toJoint(p,u,0,v)/d
+  if(abs(t)<abs(along)){along=t;joint=p}
+ }
+ if(abs(along)>5)return
+ const x=u+nz*along,z=v-nx*along
+ if(c.lakeEdge(x,z)>2.5||reserved(a,x,z,4)||a.treeFree?.(x,z))return
+ const stones=nearbyGrove(a,x,z,8).filter(t=>t.type==='rock')
+ const span=.86+1.3*roll(1)**1.4,dir=roll(2)>.5?1:-1
+ const n=5+floor(10*roll(3))
+ for(let k=0;k<n;k++){
+  const t=k*7+6
+  const w=span*(k===0?1:k<3?.44+.41*roll(t):k===3?.4:.045+.26*roll(t)**2)
+  const offset=k===0?0:k<3?(k===1?dir:-dir)*(span*.77+w):span*(roll(t+1)-.5)*5
+  const depth=k===0?-.36*span:span*(roll(t+2)*1.9-1.35)
+  const X=x+nz*offset+nx*depth,Z=z-nx*offset+nz*depth
+  const y=a.height(X,Z),sy=w*(.49+.44*roll(t+3)),sz=w*(.59+.35*roll(t+4))
+  if(y<-.36-sy*.72||y>1.4||c.lakeEdge(X,Z)>3.2||stones.some(t=>hypot(X-t.x,Z-t.z)<t.radius+w))continue
+  const ang=k?roll(t+5)*6.283:Math.atan2(joint.z,joint.x)
+  out.push({x:X,y:y-sy*.18,z:Z,sx:w,sy,sz,ang,variant:floor(roll(t+6)*3),split:true})
+ }
 }
 // A fall of jointed stone just above the water, under a high face. Project
 // one point per plot onto the shore, then lay the two halves along it.
@@ -204,6 +239,10 @@ export function bushNear(chart,x,z,r,builds){
   if(hypot(X-x,Z-z)>r+o.sz)return
   if(out===none)out=[]
   out.push({type:'rock',id:'ledge',x:X,y:o.y+u*o.dip,z:Z,radius:o.sz,height:o.sy})
+ },o=>{
+  if(o.sy<.55||hypot(o.x-x,o.z-z)>r+o.sx||builds?.some(b=>abs(b.x-o.x)<18&&abs(b.z-o.z)<18))return
+  if(out===none)out=[]
+  out.push({type:'rock',id:'block',x:o.x,y:o.y,z:o.z,radius:(o.sx+o.sz)*.42,height:o.sy*.85})
  })
  return out
 }

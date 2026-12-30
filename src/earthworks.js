@@ -2,7 +2,7 @@ import * as T from 'three/webgpu'
 import {brushAt,heading} from '../shared/rules.js'
 import {Mason,brass,pigments,tau} from './portsMason.js'
 import {lathe,hash} from './timbers.js'
-import {mineSurface,seep,wetLine,castIron} from './webgpu/mineRock.js'
+import {mineSurface,undergroundStream,seep,wetLine,castIron} from './webgpu/mineRock.js'
 import {trackDistance,freightAt} from '../shared/mineWorks.js'
 import {mineCrew} from './mineCrew.js'
 import {chambers} from './mineChambers.js'
@@ -265,6 +265,40 @@ function pumpModel(steam){
 
 // The lake surface stays above the roof. Only cuts intersecting a
 // connected pool get a patch of water, clipped by the rock itself.
+// Measure the shelf against the density field once. The same mesh
+// follows a falling waterline as a pump uncovers more of the bed.
+function streamBed(chart,e,pool){
+ const river=e.discovery==='river',wide=river?7:6,long=river?12:6
+ const g=new T.PlaneGeometry(wide,long,wide*6,long*6).rotateX(-Math.PI/2)
+ const p=g.attributes.position,bed=new Float32Array(p.count)
+ const cuts=chart.map.get(square(e.x,e.z)).filter(o=>inPool(pool,chart.cutId(o)))
+ for(let j=0;j<p.count;j++){
+  const x=e.x+p.getX(j),z=e.z+p.getZ(j)
+  let low=e.lo
+  for(const c of cuts){
+   const dx=x-c.x,dz=z-c.z
+   if(dx*dx+dz*dz<c.r*c.r)low=Math.min(low,c.dx===undefined?c.lo:c.y+c.dx*dx+c.dz*dz)
+  }
+  bed[j]=Math.max(low,chart.floor(x,e.lo-.13,z))
+ }
+ // Average the light lost through the deeper drop, keeping the
+ // actual waterline sharp. A submerged cliff has no square steps.
+ const deep=new Float32Array(bed.length),stride=wide*6+1
+ for(let j=0;j<bed.length;j++){
+  let sum=0,total=0
+  for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){
+   const h=bed[j+a+b*stride]
+   if(h===undefined)continue
+   const w=(3-Math.abs(a))*(3-Math.abs(b))
+   sum+=Math.min(h,e.lo)*w;total+=w
+  }
+  deep[j]=sum/total
+ }
+ g.setAttribute('shelf',new T.BufferAttribute(deep,1))
+ g.setAttribute('bed',new T.BufferAttribute(bed,1))
+ return g
+}
+
 export function mineWorks(scene,chart){
  const group=new T.Group(),mat=mineSurface(),rooms=chambers(scene,chart,mat.kw.lamp)
  group.userData.mineKeep=true
@@ -272,7 +306,24 @@ export function mineWorks(scene,chart){
  const pools=new T.InstancedMesh(new T.CircleGeometry(1,28).rotateX(-Math.PI/2),mat,512)
  const shafts=new T.InstancedMesh(new T.PlaneGeometry(2,2).rotateX(-Math.PI/2),mat,64)
  const parts=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial({color:0xb8b9bc,roughness:.72}),256)
- const machines=new Map()
+ const machines=new Map(),streams=new Map(),water={}
+ function spring(e,pool){
+  const kind=e.discovery
+  let mesh=streams.get(e)
+  if(!mesh){
+   const matWater=water[kind]??=undergroundStream(mat.kw,kind==='river')
+   mesh=new T.Mesh(streamBed(chart,e,pool),matWater)
+   mesh.userData.version=chart.version
+   streams.set(e,mesh);group.add(mesh)
+  }
+  if(mesh.userData.version!==chart.version){
+   mesh.geometry.dispose()
+   mesh.geometry=streamBed(chart,e,pool)
+   mesh.userData.version=chart.version
+  }
+  mesh.position.set(e.x,pool.level,e.z)
+  mesh.visible=group.visible=true
+ }
  const vapour=new T.InstancedMesh(new T.SphereGeometry(1,9,6),new T.MeshBasicMaterial({color:0xced0c9,opacity:.036,transparent:true,depthWrite:false}),196)
  const spray=new T.InstancedMesh(new T.SphereGeometry(1,7,5),new T.MeshBasicMaterial({color:0xdde8e4,opacity:.16,transparent:true,depthWrite:false}),480)
  const drip=new T.InstancedMesh(new T.SphereGeometry(1,6,4),new T.MeshStandardMaterial({color:0xa4c7cb,roughness:.12}),420)
@@ -298,7 +349,7 @@ export function mineWorks(scene,chart){
   const near=o=>Math.hypot(o.x-eye.x,o.y-eye.y,o.z-eye.z)<16
   for(const mesh of shapes)mesh.count=0
   mat.kw.clock.value=time
-  mat.kw.spring.value.w=0
+  for(const o of streams.values())o.visible=false
   const walls=[]
   const seen=new Set()
   for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
@@ -311,7 +362,7 @@ export function mineWorks(scene,chart){
      const y=pool.level
      if(y<=pool.floor+.005||Math.abs(y-eye.y)>14||!inPool(pool,chart.cutId(e)))continue
      // The anchor is above the water. Its deeper lobes carry the surface.
-     if(e.discovery==='pool'||e.discovery==='river')mat.kw.spring.value.set(e.x,y,e.z,e.discovery==='river'?2:1)
+     if(pool.sump&&(e.discovery==='pool'||e.discovery==='river'))spring(e,pool)
      if(e.discovery==='river'&&y>e.lo-.25&&light.intensity>0){
       for(let j=0;j<112;j++){
        const t=(time*1.13+hash(j))%1,dz=-1.68+t*.74,dx=2.31*hash(j,4)-1.71
@@ -322,9 +373,12 @@ export function mineWorks(scene,chart){
      const r=e.box|| (e.hi===undefined?Math.sqrt(Math.max(0,e.r**2-(y-e.y)**2)):e.r)
      const d=Math.hypot(e.x-eye.x,e.z-eye.z,y-eye.y)
      walls.push({x:e.x,z:e.z,y,hi:strokeHigh(e),r,d})
-     put(e.box?shafts:pools,e.x,y,e.z,r+.025,1,r+.025)
+     if(!pool.sump)put(e.box?shafts:pools,e.x,y,e.z,r+.025,1,r+.025)
     }
    }
+  }
+  for(const [e,o] of streams)if(!o.visible){
+   o.geometry.dispose();o.removeFromParent();streams.delete(e)
   }
   walls.sort((a,b)=>a.d-b.d)
   if(walls.length){

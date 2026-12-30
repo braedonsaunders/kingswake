@@ -305,7 +305,7 @@ export async function province(renderer,chart,g,api,ready){
  const lamps=g.lamps=makeLampfield(g)
  let anglingLoad
  const models=new Map(),crew=new Map()
- const flotsam=wreckField(scene,sea.wave,id=>g.p.ship?.id===id?g.p.ship:g.players.find(p=>p.ship?.id===id)?.ship)
+ const flotsam=wreckField(scene,sea.wave,id=>g.p.ship?.id===id?g.p.ship:g.players.find(p=>p.ship?.id===id)?.ship,sea.trails.wreck)
  g.drawnHull=id=>{
   const s=g.players.find(o=>o.ship?.id===id)?.ship
   return g.hullOf?.(id)||s&&models.get(id+fitKey(s)+(s.mascot||''))?.root
