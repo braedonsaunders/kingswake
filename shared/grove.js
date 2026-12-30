@@ -37,6 +37,8 @@ export function bulk(n){
  if(n.type==='rock')return n.radius+.11
  if(n.bulk)return n.bulk
  const s=n.s,k=skirts[n.form],trunk=max(n.radius,bole[n.form]*s)+.3
+ // On a short old white pine the leaning upper trunk is at eye level.
+ if(n.form===4)return n.bulk=max(.39,trunk)
  return n.bulk=k?max(trunk,k[1]*k[2]*s*min(1,max(0,(1.5-k[0]*s)/.8))+.1):trunk
 }
 // How deep in the boughs of a tree somebody is, from 0 to 1.
