@@ -3,7 +3,7 @@ import * as T from 'three'
 import {treeDye,treeTone} from './woodlandColour.js'
 import {groveCell,groveOrigin,spacing} from '../shared/grove.js'
 import {crownAngles,crownWidth,crownWidth as widthOf,crownMid,crownLean} from './crowns.js'
-import {plate} from './foliage.js'
+import {plate,grassDye} from './foliage.js'
 import {stipple} from './woodlandWind.js'
 import {cloudGLSL,cloudUniforms} from './cloudShade.js'
 import {seedAt,reserved} from '../shared/grove.js'
@@ -101,7 +101,7 @@ const vertex=common+/* glsl */`
    float w=W*s*1.1,h=9.8*s,up=h*cos(a)+w*1.5*sin(a);
    world=stand.xyz+vec3(0.,5.6*s-.04,0.)-cameraPosition+across*q.x*w+upward*(tuft.y*up-w*.75*sin(a));
    ground=world.xz;high.x=mix(.42,.95,tuft.y);tint=dye.rgb*kind.z*1.6;
-   if(meadowGrass>.5)tint*=mix(vec3(.52,1.09,.78),vec3(1.14,.93,.71),dryGrass);
+   if(meadowGrass>.5)tint*=${grassDye};
    tuft.z=fract(kind.y*7.+seed);
   }
   #ifdef KW_FROST
@@ -260,8 +260,8 @@ const shadeFragment=/* glsl */`
  }`
 
 // The colour of each low plant at a distance, in the order of herbNames.
-const dyes=[[.132,.205,.048],[.36,.29,.135],[.42,.36,.15],[.123,.224,.036],[.095,.179,.064],[.247,.151,.059],[.255,.254,.012],[.2,.24,.115],[.12,.14,.05],[.087,.154,.037],[.217,.091,.022],[.09,.035,.025],[.135,.181,.051],[.162,.183,.057],[.036,.08,.024],[.06,.105,.038],
- [.137,.18,.07],[.07,.1,.04],[.189,.215,.08],[.21,.2,.054],[.115,.19,.07],[.094,.08,.039],[.13,.11,.045],[.07,.125,.095],[.055,.1,.04],[.26,.31,.12],[.487,.403,.149],[.232,.24,.09],[.17,.17,.08],[.19,.12,.065],[.207,.245,.095],[.092,.18,.054]]
+const dyes=[[.132,.205,.048],[.36,.29,.135],[.42,.36,.15],[.123,.224,.036],[.103,.163,.063],[.247,.151,.059],[.255,.254,.012],[.2,.24,.115],[.12,.14,.05],[.087,.154,.037],[.217,.091,.022],[.09,.035,.025],[.135,.181,.051],[.162,.183,.057],[.032,.072,.035],[.06,.097,.049],
+ [.137,.18,.07],[.07,.1,.04],[.189,.215,.08],[.21,.2,.054],[.115,.19,.07],[.094,.08,.039],[.13,.11,.045],[.07,.125,.095],[.055,.1,.04],[.26,.31,.12],[.487,.403,.149],[.232,.24,.09],[.17,.17,.08],[.19,.12,.065],[.207,.245,.095],[.081,.159,.072]]
 // Grasses, reeds and rushes, wheat and cottongrass.
 const bladed=new Set([0,1,2,3,12,13,16,17,18,19,25,26,30])
 const leafyForms=[1,2,6,9,10,14],spiry=[3,7,11,7]

@@ -110,6 +110,15 @@ function duff(){
     stroke(c,'#e6bd64',.67,x,y,x+l*.63*cos(b),y+l*.63*sin(b))
    }
   }
+  // A few forked twigs among the needles, on the same patch of duff.
+  for(let j=0;j<22;j++){
+   const a=tau*r(),d=58+r()*143,x=256+d*cos(a),y=256+d*sin(a),b=tau*r(),l=18+r()*27
+   const u=x+l*cos(b),v=y+l*sin(b)
+   c.globalAlpha=.83
+   stroke(c,'#35261b',3,x,y,u,v)
+   stroke(c,'#987653',1.2,x,y-1,u,v-1)
+   stroke(c,'#60422c',1.6,(x+u)/2,(y+v)/2,u-.3*l*sin(b),v+.3*l*cos(b))
+  }
  })
  map.anisotropy=4
  const m=new T.MeshLambertMaterial({transparent:true,map,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1})

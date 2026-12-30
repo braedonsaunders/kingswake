@@ -3,7 +3,7 @@ import * as T from 'three'
 import {field,reserved,seedAt} from '../shared/grove.js'
 import {streetRandom} from '../shared/streets.js'
 import {square} from '../shared/lakeside.js'
-import {plate,leafy} from './foliage.js'
+import {plate,leafy,grassDye} from './foliage.js'
 import {weathered} from './wildRocks.js'
 import {lowGrowth,litter,mapleLitter} from './woodlandLitter.js'
 import {pool} from './woodlandNear.js'
@@ -80,7 +80,12 @@ const growth=/* glsl */`
  // A young tree has one stem, and the pictures of it cross there.
  else if(k==14.||k==15.){card=vec3(axis.x,0.,axis.y)*(uv.x-.5)*1.12;card.y=position.y;shift=vec2(0.);}
  vec2 dx=(card.x*side+card.z*across)*mix(.16,1.,growth);
- if(!cushion)dx*=mix(.77,1.14,position.y);
+ // The fronds fan out from one tight foot. Keep that foot under the
+ // soil on a slope, even when the wind blows the tips apart.
+ if(!cushion){
+  dx*=mix(.73,1.14,position.y);
+  shift*=mix(.35,1.,position.y);
+ }
  // A card seen along its edge is a line. Fold it away before it becomes one.
  vec2 along=normalize(axis.x*side+axis.y*across);
  float facing=abs(along.x*away.y-along.y*away.x)/max(.05,length(away));
@@ -100,7 +105,7 @@ const growth=/* glsl */`
  // Looked down on, a plant leans back to show its face.
  float dive=smoothstep(.42,.9,(eye.y-stem.y)/max(1.,length(stem.xyz-eye)))*smoothstep(6.,14.,range);
  transformed.xz+=away/max(.1,length(away))*tip*h*dive*.95;
- transformed.y+=tip*h*(1.-.45*dive)-.058-.267*push;
+ transformed.y+=tip*h*(1.-.45*dive)-.058-.267*push-.045*h*(1.-card.y);
  if(laid>0.)transformed.xz+=lay/max(1.,length(lay))*tip*tip*stood*laid*.55;
  if(h<=0.||growth<=0.)transformed=stem.xyz-vec3(0.,.3,0.);
 `
@@ -123,9 +128,14 @@ function fieldMaterial(map,clock,reach,sides,from=0,hashed=true,copse=0){
      vColor.rgb*=spray.w;
      // No two of a kind are the same green, and some always go first.
      float own=fract(sin(dot(floor(stem.xz*7.),vec2(12.9898,78.233)))*43758.5453),drift_=.5+.5*sin(stem.x*.21+2.*sin(stem.z*.17));
-     vColor.rgb*=mix(vec3(.72,.86,.92),vec3(1.16,1.04,.72),clamp(own*.65+drift_*.35,0.,1.))*(.78+.36*drift_);
+     vColor.rgb*=mix(vec3(.77,.81,1.11),vec3(1.22,1.01,.83),own*.58+drift_*.42)*(.79+.34*drift_);
      float variety=mod(spray.z,32.);
-     if(variety<4.||variety==25.)vColor.rgb*=mix(vec3(.46,1.15,.77),vec3(1.13,.93,.78),dryGrass);
+     if(variety<4.||variety==25.)vColor.rgb*=${grassDye};
+     // Olive bracken, blue-green woodland ferns and young conifers.
+     else if(variety==4.)vColor.rgb*=vec3(1.12,.98,.91);
+     else if(variety==31.)vColor.rgb*=vec3(.92,.94,1.13);
+     else if(variety==14.)vColor.rgb*=vec3(.85,.88,1.27);
+     else if(variety==15.)vColor.rgb*=vec3(1.,.96,1.19);
      if(variety==26.)vColor.rgb*=vec3(1.1,.95,.72);
       if(spray.z>=63.5)vColor.rgb*=vec3(1.48,.52,1.18);`)
     .replace('#include <begin_vertex>',growth)
@@ -168,7 +178,7 @@ function tuftGeometry(stems,sprays,tile,lo,hi,sides,cards){
    pos.push(w*c-.15*y*s,y,w*s+.15*y*c)
    norm.push(w*c,.91,w*s)
    uv.push(.5+w,y)
-   color.push(y?1.12:.2,y?1.08:.21,y?.94:.17)
+   color.push(y?1.12:.074,y?1.03:.092,y?1.09:.078)
    panel.push(c,s,-s*out,c*out);petal.push(i)
   }
   indices.push(k,k+2,k+1,k+2,k+3,k+1)

@@ -74,6 +74,9 @@ export function leafy(m){
  return m
 }
 
+// From the blades underfoot to the distant meadow, the stems turn together.
+export const grassDye='mix(vec3(.61,1.01,.98),vec3(1.16,.93,.81),dryGrass)'
+
 // A tuft of real blades one unit wide and tall, for the grass underfoot. They
 // spring from their own roots, lean out, and bend over at the tip. Colour
 // falls off to the damp dark between them.
@@ -87,13 +90,13 @@ export function sward(seed,count=22,{width=.03,reach=.42,wild=1}={}){
   const h=(.5+.5*rnd())*(1-.42*r/reach),lean=(.1+.42*rnd())*wild*h,w=width*(.55+.6*rnd())
   const turn=b+Math.PI/2+(rnd()-.5)*1.3,u=Math.cos(turn),v=Math.sin(turn)
   const dry=rnd()<.13,shade=.72+.5*rnd(),at=position.length/3
-  const root=dry?[.05,.036,.014]:[.017,.024,.007],tip=dry?[.42,.31,.12]:[.17+.09*rnd(),.29,.058]
+  const root=dry?[.032,.022,.011]:[.01,.016,.007],tip=dry?[.48,.29,.135]:[.16+.085*rnd(),.27,.076]
   for(const t of [0,.42,.78,1]){
-   const out=lean*t*t,y=h*(t-.3*lean*t*t*t),wide=w*(t<.5?.8+.4*t:1.9*(1-t)+.02)
+   const out=lean*t*t,y=h*(t-.3*lean*t*t*t),wide=w*(t<.5?1.05-.23*t:1.82*(1-t)+.02)
    for(const side of t===1?[0]:[-1,1]){
     position.push(x+c*out+u*side*wide,y,z+s*out+v*side*wide)
     normal.push(c*.42+u*side*.35,.86,s*.42+v*side*.35)
-    const f=t**.8
+    const f=t**1.17
     for(let j=0;j<3;j++)color.push((root[j]+(tip[j]-root[j])*f)*shade)
    }
   }
