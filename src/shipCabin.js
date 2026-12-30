@@ -401,6 +401,14 @@ function keepsakes(m,c){
   m.put('shiplamp',box.x,floor+1.39,end-.159,.43,.681)
   rug(m,'kilim',0,floor,c.centre+.217,Math.min(wide*.88,1.37),Math.max(.985,end-c.z-1.14))
  }
+ if(trophy==='mail'){
+  // A sorting rack for the mails and a gull who has decided to stay.
+  const rack=m.at(0,floor+.626,end-.086,Math.PI)
+  for(const h of [0,.201,.402])rack.box('oak',maple,0,h,0,1.788,.03,.241)
+  for(let i=-4;i<=4;i++)rack.box('oak',walnut,i*.218,0,0,.024,.433,.235)
+  for(let i=0;i<8;i++)rack.box('plain',i%2?cream:0xe9d5aa,(i-3.5)*.218,.03+.201*(i%2),0,.17,.063+.018*(i%4),.24)
+  m.put('gull',box.x,floor+.618,box.z,2.84,.794)
+ }
  // Keepsakes from her last passage.
 }
 
