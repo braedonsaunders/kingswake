@@ -1,3 +1,5 @@
+import {quickFood} from '../shared/consume.js'
+import {cargoNames} from '../shared/goods.js'
 import {townHere,manages,stockOf} from '../shared/stores.js'
 import {roadThreat} from '../shared/marches.js'
 import {hunger,chilled} from '../shared/armour.js'
@@ -20,8 +22,10 @@ export function tickBody(world){
   if(!q||p.hp<=0||p.down||p.flight||p.resting||p.soar)continue
   p.food=max(0,round((p.food-(q.swim||q.row&&!q.seat?.022:.015)*hunger(p))*1e3)/1e3)
   if(p.food<25&&!m.told){
-   const h=townHere(world.w,p)
-   const meal=p.goods?.food>=1?'Eat a ration from your pack':manages(h,p)&&stockOf(world.w,h)?.food>=1?'Open your inventory by the town fire and take a ration from the store':'An inn, a fish or a piece of trail bread'
+   const h=townHere(world.w,p),k=quickFood(p)
+   let meal='An inn, a fish or a piece of trail bread'
+   if(k)meal='In your pack  ·  '+cargoNames[k]
+   else if(manages(h,p)&&stockOf(world.w,h)?.food>=1)meal='Open your inventory by the town fire and take a ration from the store'
    m.told=true;world.msg('You are hungry, and wounds close slowly for it  ·  '+meal,'food',p.id)
   }
   if(p.food>40)m.told=false
