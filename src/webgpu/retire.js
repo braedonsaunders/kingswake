@@ -2,26 +2,23 @@
 // through a complete frame with the new bindings. A nested shadow pass can
 // finish while the enclosing pass still has an unsubmitted render bundle.
 export function retireQueue(queue){
- let recording=new Set(),previous=new Set()
+ let recording=new Map(),previous=new Map()
  function submitted(){
   if(!previous.size&&!recording.size)return
   const batch=previous
   previous=recording
-  recording=new Set()
+  recording=new Map()
   if(!batch.size)return
   const release=()=>{
-   for(const t of batch){
-    // A cached draw in a different camera can still name a one-pixel
-    // placeholder on its next visit. Drop our reference at the fence and
-    // let WebGPU release those few bytes with the last bind group.
-    if(t.width===1&&t.height===1)continue
-    t.destroy()
-   }
+   // Another camera can still have a recorded draw sampling the old
+   // asset. Release our reference and let WebGPU keep that allocation
+   // until the last binding goes away. Free transient targets here.
+   for(const [t,target] of batch)if(target)t.destroy()
    batch.clear()
   }
   queue.onSubmittedWorkDone().then(release,release)
  }
- return {keep:t=>recording.add(t),submitted}
+ return {keep:(t,target=true)=>recording.set(t,target),submitted}
 }
 
 export function retireTextures(renderer){
@@ -30,7 +27,10 @@ export function retireTextures(renderer){
  utils.destroyTexture=function(texture,shared=false){
   const data=backend.get(texture)
   // Three owns the shared defaults. External textures belong to the caller.
-  if(data.texture&&!shared&&!texture.isExternalTexture&&!data.externalTexture)retire.keep(data.texture)
+  if(data.texture&&!shared&&!texture.isExternalTexture&&!data.externalTexture){
+   const target=!!(texture.isRenderTargetTexture||texture.isDepthTexture||texture.isStorageTexture)
+   retire.keep(data.texture,target)
+  }
   if(data.msaaTexture){retire.keep(data.msaaTexture);delete data.msaaTexture}
   if(data.msaaTextures){
    for(const t of data.msaaTextures)retire.keep(t)

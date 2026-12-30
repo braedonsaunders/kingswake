@@ -15,7 +15,7 @@ function lamplight({irradiance,radiance},sky,N,R,figure,local){
  If(dusk.greaterThan(.003),()=>{
   const at=positionWorld,q=lampAt(at.xz).toVar()
   const glow=float(0).toVar(),shine=float(0).toVar()
-  const fill=sky.oneMinus().mul(.3).add(figure?.26:.1)
+  const fill=sky.oneMinus().mul(.38).add(figure?.26:.1)
   const keen=mix(160,5,roughness.sqrt()).mul(figure?.45:1),bright=mix(5,.28,roughness.sqrt())
   function add(E,L,f,spec){
    glow.addAssign(E.mul(mix(f,1,N.dot(L).mul(.86).add(.14).clamp())))
@@ -63,6 +63,9 @@ function indirect(ctx,{room,pool,physical,flags},lit,fill,local){
  irradiance.addAssign(bounce.mul(down.pow2().mul(light.bounce).add(.16),lit.mul(.68).add(.32)))
  irradiance.addAssign(horizon.mul(light.horizon,N.y.abs().oneMinus().max(0),N.xz.dot(sunDir.xz).mul(.4).add(.6)))
  irradiance.mulAssign(mix(vec3(...light.window).mul(pane).add(light.indoor),vec3(1),sky))
+ const incoming=horizon.mul(.62).add(vec3(.8,.76,.68).mul(day))
+ irradiance.addAssign(incoming.mul(room.z,N.y.mul(.32).add(.78)))
+ irradiance.addAssign(vec3(2.8,1.44,.57).mul(room.w,day.mul(-.63).add(1),N.y.mul(.22).add(.78)))
  if(local)irradiance.addAssign(local.probes.sample(positionWorld,N))
  if(flags.KW_FIGURE){
   const facing=normalView.dot(positionViewDirection).clamp()
@@ -142,7 +145,7 @@ export function lakeModel(base,surface,sunlight){
   }
   indirect(builder.context,surface,lit,fill,lampScene(builder.scene))
   finish.call(this,builder)
-  surface.finish?.({reflectedLight:builder.context.reflectedLight,normal:normalWorld,at:positionWorld,room:surface.room})
+  surface.finish?.({reflectedLight:builder.context.reflectedLight,normal:normalWorld,at:positionWorld,room:surface.room.xy})
  }
  return base
 }
