@@ -92,7 +92,7 @@ export async function highSeas(scene,chart,quality='balanced',renderer){
   u.time.value=t%256
   const {x,y,z}=camera.position
   hold(g,helm,camera)
-  const overboard=helm.ashore&&!g.walker?.deck
+  const overboard=helm.ashore&&!g.walker?.deck&&!g.walker?.aboard&&!g.walker?.gang
   const wet=overboard&&(g.swimmer?.active?g.swimmer.submerged:y<0&&chart.water(x,z))
   u.submerged.value=wet?1:0
   u.swimming.value=overboard&&(wet||g.swim)?1:0

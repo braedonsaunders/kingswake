@@ -1,3 +1,4 @@
+import {footfall} from './footsteps.js'
 import {railway} from '../shared/cities/blocks.js'
 import {railPosition,seatPassenger} from '../shared/cities/station.js'
 import {postDecks,atPost} from '../shared/seaDecks.js'
@@ -876,12 +877,8 @@ export async function crossing(g,view,api){
   g.steps+=step*.21
   g.pace=Math.min(1,step/(dt*5))
   if(q.steps>nextStep&&q.lift===0&&!q.swim){
-   const town=townAt(chart,x,z)
-   const pool=chart.still(q.x,q.z)
-   const wade=q.wade||0;if(wade>.1)g.ripple?.(q.x+vx*.05,q.z+vz*.05,.3+.5*Math.min(1,wade),{y:q.y+wade,wet:wade<.7?.8:.3})
-   if(!q.cave&&chart.source.height(q.x,q.z)>q.y+2.4)g.sound.step('stone',.87)
-   else g.sound.play(q.y<-.09&&chart.water(q.x,q.z)||pool!==null&&q.y<pool-.04?'splash':q.gang||q.aboard||town?.reserved(x,z)?'wood':q.y<.6?'gravel':'step',.87)
-   g.isle?.step()
+   footfall(g,q,chart,x,z,vx,vz)
+   if(!q.aboard&&!q.gang)g.isle?.step()
    nextStep=q.steps+1.85
   }
   if(g.clock-last>(g.lunge&&g.clock-g.lunge.time<.28?.024:.074))pose()
