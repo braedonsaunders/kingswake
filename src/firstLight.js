@@ -1,4 +1,5 @@
 import {inRoom,inEngine,shipLocal} from '../shared/cabins.js'
+import {ships,steamAt} from '../shared/steamers.js'
 import {atWheel} from '../shared/gangway.js'
 import {pad} from './pad.js'
 import {unsold,osricLine,waiting,shore,lotTalk,hail,done,whyNot,dryClearing,nearClearing,recommendedShore,emptyShore} from '../shared/firstLight.js'
@@ -36,11 +37,35 @@ export function makeFirst(g,{converse,send,note,chart}){
  }
  // Somebody who has just been sold a boat has enough to think about. The lake
  // and the gossips wait until they have walked a few steps with it.
- let sold=null
+ let sold=null,back=false
+ // The harbour pilot asks her to move only when the captain casts off.
+ let looked=-9,alongside=''
+ function atHelm(){
+  const s=g.p.ship
+  if(step()===1&&s.port==='west'&&!s.active){
+   if(g.clock-looked>1){
+    looked=g.clock;alongside=''
+    for(const ship of ships){
+     const state=g.w.province.steam?.[ship.id],at=steamAt(chart(),ship,g.w.time,state)
+     if(at.port===s.port&&hypot(s.x-at.x,s.z-at.z)<45&&!state?.alarm){
+      alongside='The '+ship.name+' will make way when you cast off.'
+      break
+     }
+    }
+   }
+   if(alongside)return alongside
+  }
+  return 'Cast off when you’re ready.'
+ }
  const step=()=>waiting(g.p)?0:g.p?.first?.s,west=()=>g.p.district==='west'
  const person=()=>{const i=g.townAt?.()?.npc.findIndex(n=>n.role==='market')??-1;return i<0?null:g.towns?.person('west',i)}
  const spot=()=>g.townAt?.()?.npc.find(n=>n.role==='market')
  return {
+  seeingOff(n){
+   if(n.role!=='market'||!west()||step()!==1||g.p.first.welcomed)return false
+   if(g.walker?.row||hypot(g.walker.x-n.x,g.walker.z-n.z)>14)back=true
+   return !back
+  },
   get locked(){return unsold(g.p)},
   get reason(){return osricLine},
   get step(){return step()},
@@ -67,7 +92,7 @@ export function makeFirst(g,{converse,send,note,chart}){
     if(inRoom(g.p.ship,pos)||inEngine(g.p.ship,pos))return null
     const to=s===1?destination():null
     const act=s===1?firstLightAction({step:1,aboard:true,helm,destination:to}):null
-    if(helm)return {title:g.p.ship.name,text:atWheel(dock,q)?'Cast off when you’re ready.':'Go up the steps to the wheel to cast off, or '+(dock.distant?'press '+(pad.on?'X':'E')+' to row back to the pier.':'walk down the plank to go ashore.'),target:helm,action:act}
+    if(helm)return {title:g.p.ship.name,text:atWheel(dock,q)?atHelm():'Go up the steps to the wheel to cast off, or '+(dock.distant?'press '+(pad.on?'X':'E')+' to row back to the pier.':'walk down the plank to go ashore.'),target:helm,action:act}
    }
    if(!q||s===undefined||s>1)return null
    if(s===0){
@@ -99,6 +124,8 @@ export function makeFirst(g,{converse,send,note,chart}){
    }
    const t=g.townAt?.()
    if(t)return {title:'First light',text:t.port.name+' has a fire already. Find a dry shore with nobody on it',action:mapAct}
+   if(g.mode==='survey')return null
+   if(to&&hypot(q.x-to.x,q.z-to.z)<14)return {title:'First light',text:'Press B to place the fire in the clearing.',action:firstLightAction({step:1,onDryGround:true})}
    if(g.clock-felt>.8){
     felt=g.clock
     const c=chart(),v=g.w.province
@@ -118,7 +145,7 @@ export function makeFirst(g,{converse,send,note,chart}){
    const to=across(s,true);mark(to)
    if(!to||g.lakePin?.name!==shore.name)return null
    const d=hypot(to.x-s.x,to.z-s.z)
-   return {...to,tip:!s.sail&&(s.speed||0)<1?(pad.on?'D-pad up sets the sails. The left stick steers':'W sets the sails. A and D steer'):d<520?'Bring her in close and step ashore':d<1500?'Dry empty shore '+span(d)+' ahead — land and press B':'Empty shore '+span(d)+' ahead across Keith’s Bay'}
+   return {...to,tip:s.anchor&&d<240?'Look towards land to go ashore':!s.sail&&(s.speed||0)<1?(pad.on?'D-pad up sets the sails. The left stick steers':'W sets the sails. A and D steer'):d<520?'Bring her in close and step ashore':d<1500?'Dry empty shore '+span(d)+' away. Land and press B':'Empty shore '+span(d)+' away across Keith’s Bay'}
   },
   event(m){
    if(m.op==='aboard'){
@@ -128,7 +155,7 @@ export function makeFirst(g,{converse,send,note,chart}){
     const shoreLine=to&&to.x===shore.x&&to.z===shore.z?'Osric’s shore is across Keith’s Bay.':to?'I’ve marked a dry empty shore on your chart.':'Any dry empty shore will do.'
     g.places?.say('A sailor on deck','“We came with the boat, Captain. '+shoreLine+' Take the wheel up those steps. We’ll help you get there and light that fire.”',{kind:g.p.ship.name,now:true,aside:true,time:9})
    }
-   if(m.op==='lot'){const q=g.walker;sold=q&&{x:q.x,z:q.z,at:g.clock};g.sound?.play?.('coin',.7);if(g.p.first.s<2)mark(across());note('Received 10 timber, 4 rations and a boat called '+(g.p.ship?.name||'Daybreak'))}
+   if(m.op==='lot'){back=false;const q=g.walker;sold=q&&{x:q.x,z:q.z,at:g.clock};g.sound?.play?.('coin',.7);if(g.p.first.s<2)mark(across());note('Received 10 timber, 4 rations and a boat called '+(g.p.ship?.name||'Daybreak'))}
    if(m.op==='done'){
     if(g.lakePin?.name===shore.name)g.lakePin=null
     setTimeout(()=>g.places?.say('First light',done,{kind:m.name,big:true,time:10,note:m.gold+' crowns from Osric Grey'}),2600)

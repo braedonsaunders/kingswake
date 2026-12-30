@@ -32,6 +32,12 @@ export function looking(s,camera,chart,yaw){
   return abs(eye.x)*1.7+abs(eye.y)*.14+d*.005
  }
 }
+const directions=['north','northeast','east','southeast','south','southwest','west','northwest']
+export function bendHint(s,course){
+ if(course.length<2)return ''
+ const q=course[0],i=Math.round(Math.atan2(q.x-s.x,s.z-q.z)*4/PI)
+ return 'Bend in '+Math.max(10,Math.round(range(s,q)/10)*10)+' m, '+directions[(i+8)%8]
+}
 export const labelled=(text,d)=>d>40?text+' · '+Math.round(d)+' m':text
 export const ashoreLabel=(where,putting=false)=>(putting?'Going ashore':'Go ashore')+(where?' at '+where:'')
 export function landingName(g,chart,q,port){
@@ -41,6 +47,16 @@ export function landingName(g,chart,q,port){
  const near=chart?.nearest?.(q.x,q.z)
  if(near?.name&&range(q,near)<600)return near.name
  return placeAt(q.x,q.z)?.name||''
+}
+// Aim for the land inside the pin, not the pin itself. The fire can be
+// quite a way up the bank. Use the same spokes and reach as the F prompt.
+export function rowCloser(chart,s,pin){
+ const yaw=pin&&range(s,pin)<240?Math.atan2(pin.x-s.x,s.z-pin.z):s.yaw
+ const mid=Math.round(yaw*20/PI)
+ for(let m=0;m<=120;m+=10)for(const n of [0,-1,1]){
+  const a=(mid+n)*PI/20,d=helmRange.beach+m
+  if(!chart.water(s.x+d*sin(a),s.z-d*cos(a)))return m
+ }
 }
 export function shoreAhead(s,chart,yaw,look){
  // The server samples along 40 spokes. Give the nearest dry sample in
