@@ -1,3 +1,4 @@
+import {snowOn} from './seasonView.js'
 import * as T from 'three'
 import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js'
 import {seeded} from '../shared/rules.js'
@@ -176,5 +177,6 @@ export function weathered(seed,large=false,detail=6){
 export function rockMaterial(damage=0) {
   const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.83})
   material.kw=granite(damage)
+  snowOn(material,false,'stone')
   return material
 }
