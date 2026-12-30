@@ -45,8 +45,10 @@ import {needs,dress,blunt,turnOf,lifeAction,townEvent,log,fareOf,tellState} from
 import {edgeOf,keepOf,roomFor,storesOf} from '../shared/townLife.js'
 const {min,max,hypot,sin,cos,floor,round,atan2,PI,random,abs}=Math
 const r1=n=>round(n*10)/10,any=l=>l[floor(random()*l.length)]
+// The path grid belongs to the fire. Taking it down must release the grid
+// even if the lake stays open for months.
 const minds=new WeakMap()
-const mindOf=world=>{let m=minds.get(world);if(!m)minds.set(world,m=new Map());return m}
+const mindOf=world=>{let m=minds.get(world);if(!m)minds.set(world,m=new WeakMap());return m}
 const detail=(v,h)=>(v.hearths??={})[h.id]??={stock:newStore(),lines:{},board:{},folk:[],next:0,boat:null,ate:0,wear:{}}
 
 // ---- Founding --------------------------------------------------------------
@@ -63,7 +65,7 @@ export function found(world,p,b){
 }
 const slim=({stock,kept,finished,provisions,waiting,ate,wear,next,burnt,later,stood,had,askedFor,matterAt,wedAt,dawn,...d})=>({...d,lines:linesOut(d),worn:levels(wear)})
 const levels=wear=>{const o={};for(const k in wear){const n=wornBy(wear[k]);if(n)o[k]=n}return o}
-const whole=(world,h)=>({...slim(detail(world.w.province,h)),call:callOf(mindOf(world).get(h.id))})
+const whole=(world,h)=>({...slim(detail(world.w.province,h)),call:callOf(mindOf(world).get(h))})
 export function tellHolds(world,only){
  const v=world.w.province;for(const h of v.holds||[])world.emit({type:'hold',op:'all',id:h.id,...whole(world,h),...(only?{only}:{})})
 }
@@ -71,7 +73,7 @@ export function tellHolds(world,only){
 export const hearths=world=>Object.fromEntries((world.w.province.holds||[]).map(h=>[h.id,whole(world,h)]))
 export const holdOf=(world,b)=>world.w.province.holds?.find(h=>distance(h,b)<reach)
 // Whether people who live here will put it up, rather than nobody in particular.
-export const tended=(world,b)=>{const h=holdOf(world,b);return !!h&&!mindOf(world).get(h.id)?.refused.has('b'+b.id)}
+export const tended=(world,b)=>{const h=holdOf(world,b);return !!h&&!mindOf(world).get(h)?.refused.has('b'+b.id)}
 
 function arrive(world,c,n,at){
  const {h,d}=c,{w}=world,names=[]
@@ -91,7 +93,7 @@ function arrive(world,c,n,at){
 
 // ---- One town, as it is while the server runs ------------------------------
 function open(world,h){
- const mind=mindOf(world);let c=mind.get(h.id);if(c)return c
+ const mind=mindOf(world);let c=mind.get(h);if(c)return c
  const {w,atlas:chart}=world,v=w.province,d=detail(v,h),source=chart.source
  c={h,d,searches:0,claimed:new Set(),houses:new Map(),coming:new Map(),minds:new Map(),dirty:new Set(),told:levels(d.wear),feet:footpaths(chart,v,{x:h.x,z:h.z,wear:d.wear}),builds:'',trees:null,shoreAt:new Map()}
  const now=()=>w.time
@@ -607,7 +609,7 @@ function open(world,h){
  if(d.sacks){returnSacks(w,h,d.sacks);delete d.sacks}
  if(d.boat?.k==='raid')raidLater(d,world.w.time)
  if(d.boat?.k==='raid'||d.boat?.out)beach(world,h,d)
- mind.set(h.id,c);landings(world,c,true);return c
+ mind.set(h,c);landings(world,c,true);return c
 }
 
 // ---- Boats -----------------------------------------------------------------
@@ -709,12 +711,12 @@ function grant(world,c,q){
  const {w}=world;q.g=1;q.m=min(100,q.m+22);log(world,c,q.n+' is staying for good. “'+wants[q.w].thanks+'”','wish');give(store(w,c.h),{gold:5});c.dirty.add(q)
  world.emit({type:'hold',op:'wish',id:c.h.id,q:q.id,name:q.n,text:wants[q.w].thanks,town:c.h.name})
 }
-const known=(world,h)=>mindOf(world).get(h.id)
+const known=(world,h)=>mindOf(world).get(h)
 export const cardWon=(world,p)=>townEvent(world,p,'cards',undefined,known)
 export function granted(world,p,event){
  // A pike on the table, for whoever has been dreaming of one.
  townEvent(world,p,'fish',event,known)
- for(const h of world.w.province?.holds||[]){const c=mindOf(world).get(h.id);if(!c)continue;for(const q of c.d.folk)if(!q.g&&wants[q.w].fish===event)return grant(world,c,q)}
+ for(const h of world.w.province?.holds||[]){const c=mindOf(world).get(h);if(!c)continue;for(const q of c.d.folk)if(!q.g&&wants[q.w].fish===event)return grant(world,c,q)}
 }
 
 // Somebody with a mallet lends a hand.

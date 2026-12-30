@@ -23,6 +23,21 @@ function setting(saved){
  const run=(s,until)=>{for(let i=0;i<s*10;i++){world.w.time=round((world.w.time+.1)*10)/10;tickHolds(world);if(until?.())return true}return false}
  return {world,heard,p,plan,place,finish,run,v:world.w.province,of:op=>heard.filter(m=>m.type==='hold'&&m.op===op)}
 }
+test('a dismantled camp leaves no town business for a replacement fire',()=>{
+ const {world,v,p,plan,run}=setting()
+ p.goods.wood=2
+ const b=plan('camp',X,Z)
+ run(.1)
+ world.action(p,{type:'expedition',op:'salvage',id:b.id})
+ assert.equal(v.holds.length,0)
+ // Reuse the number so a stale path grid and its town record cannot hide.
+ world.w.serial=b.id-1
+ p.goods.wood=2
+ const next=plan('camp',X,Z)
+ assert.equal(next.id,b.id)
+ world.action(p,{type:'hold',op:'rename',hold:next.id,name:'New Landing'})
+ assert.match(v.hearths[next.id].log[0][1],/New Landing/)
+})
 const s=setting();s.p.goods.wood=2
 let h,d
 test('a fire on a free shore becomes a named place, and two people see the smoke',()=>{
