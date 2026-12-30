@@ -443,7 +443,8 @@ export class Tailor{
      for(let j=0;j<beardSrc.length;j++){
       const src=beardSrc[j],se=headAt+src,e=beardAt+l*beardSrc.length+j
       const x=pos[se*3],y=pos[se*3+1],z=pos[se*3+2],nx=nor[se*4]/127,ny=nor[se*4+1]/127,nz=nor[se*4+2]/127
-      const bf=beardField(beard,x,y,z,mx,my,mz,ey),out=bf.out*f+(bf.m>.02?.0007*f:0),drop=bf.drop*f
+      const bf=beardField(beard,x,y,z,mx,my,mz,ey),out=bf.out*f+(bf.m>.02?.0007*f:0)
+      const drop=bf.drop*f*(1+.12*Math.sin(x*831+z*221)*f)
       pos[e*3]=x+nx*out;pos[e*3+1]=y+ny*out-drop;pos[e*3+2]=z+nz*out
       nor[e*4]=nor[se*4];nor[e*4+1]=nor[se*4+1];nor[e*4+2]=nor[se*4+2]
       uv[e*2]=bf.m;uv[e*2+1]=f

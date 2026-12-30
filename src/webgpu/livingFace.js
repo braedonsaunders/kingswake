@@ -71,14 +71,18 @@ const dyed=(c,hue,hair)=>hue.rgb.mul(lum(c).div(lum(hair.rgb).max(.004)).pow(.62
 function beardColour(u){
  const hair=u.hairMane.a.greaterThan(.5).select(u.hairMane.rgb,u.mane.a.greaterThan(.5).select(u.mane.rgb,vec3(.042,.026,.016)))
  const dye=u.vats.element(4)
- return dye.a.greaterThan(.5).select(dye.rgb,hair.mul(2.1).add(vec3(.005,.0035,.0025)).min(.55))
+ return dye.a.greaterThan(.5).select(dye.rgb,hair)
 }
 function beard({rgb,nap,mane},u,p,uv){
  const ang=atan(p.x,u.beardAt.z.add(.08).sub(p.z)),lip=step(.002,.014,p.y.sub(u.beardAt.y)).mul(step(.038,.016,p.x.abs()))
- const q=mix(vec2(ang.mul(44),p.y.mul(68)),vec2(p.x.mul(95).add(p.x.sign().mul(p.y,25)),p.y.mul(120)),lip)
- const a=grit(q.add(vec2(grit(q.mul(.25)).mul(2.2),0))),b=grit(q.mul(2.4).add(vec2(3.7,1.9)))
- const strand=step(.15,.85,a.mul(.62).add(b.mul(.38)))
- step(.04,.58,uv.x).mul(strand.mul(.84).add(.44)).sub(uv.y.sub(.16).mul(.54)).lessThan(.18).discard()
+ // Comb the three shells down the chin. The outer hairs end at
+ // different heights, even where the source mesh has a straight edge.
+ const locks=vec2(ang.mul(34),p.y.mul(51))
+ const bend=grit(locks).mul(3.4).add(uv.y.mul(1.7))
+ const q=mix(vec2(ang.mul(161).add(bend),p.y.mul(79)),vec2(p.x.mul(970).add(p.x.sign().mul(p.y,280)),p.y.mul(210)),lip)
+ const strand=step(.21,.81,grit(q).mul(.57).add(grit(q.mul(vec2(1.91,1.22))).mul(.43)))
+ const end=step(.02,.82,uv.x).mul(.64).add(strand.mul(.68))
+ end.lessThan(uv.y.mul(.61).add(.22)).discard()
  rgb.assign(beardColour(u).mul(mix(.56,1.22,strand),mix(.78,1.06,uv.y)).min(.78))
  nap.assign(.32);mane.assign(1)
 }
@@ -127,8 +131,10 @@ export function face(s,u,{part,p,uv,vat,hair,dx,dy},fine){
   if(fine)If(u.hairCut.w.greaterThan(.5),()=>{
    const mask=beardMask(p,u.beardAt.xyz,u.hairCut.x,u.hairCut.w)
    If(mask.greaterThan(.01),()=>{
-    const stubble=u.hairCut.w.lessThan(1.5),g=mottle(p.mul(460)).mul(.6).add(mottle(p.mul(920)).mul(.4))
-    const amount=stubble.select(mask.mul(step(.3,.72,g),.68),mask.mul(mask,.48))
+    const stubble=u.hairCut.w.lessThan(1.5)
+    const across=atan(p.x,u.beardAt.z.add(.08).sub(p.z))
+    const grain=grit(vec2(across.mul(155).add(p.y.mul(264)),p.y.mul(490)))
+    const amount=stubble.select(mask.mul(grain.mul(.27).add(.22)),mask.mul(mask,.48))
     rgb.assign(mix(rgb,beardColour(u).mul(stubble.select(.9,.75)),amount))
     skin.mulAssign(amount.mul(stubble.select(.55,1)).oneMinus())
    })
