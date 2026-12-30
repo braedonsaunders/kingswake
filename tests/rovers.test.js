@@ -89,7 +89,7 @@ test('Smoke breaks the cutter’s hooks and sends her home',()=>{
  run(94)
  const beside=()=>Object.assign(s,offset(e,0,-19),{yaw:e.yaw})
  beside();run(1)
- assert.ok(e.hookAt>g.w.time)
+ assert.equal(e.hookAt,g.w.time+4)
  s.shroud=10;run(3)
  assert.ok(!e.hookAt)
  run(110)
@@ -104,7 +104,7 @@ test('The cutter cannot rob a swimmer and an armed crew can get its purse back',
  run(38)
  assert.equal(p.gold,100)
  p.travel=null
- for(let i=0;i<40&&!e.haul;i++){beside();run(1)}
+ for(let i=0;i<43&&!e.haul;i++){beside();run(1)}
  assert.equal(p.gold,92)
  defeat(g,e,s,true)
  assert.ok(p.gold>=100+roverById.get('needle').bounty)

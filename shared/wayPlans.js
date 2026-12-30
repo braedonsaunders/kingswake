@@ -29,7 +29,7 @@ export function motor(s,o){
  return {dirt:[[-6,4.6,6,4.6,3.7]],gate:[0,8,3.2],r:17.5,view:560,tall:7,...levelled(s,21,22,{z:.6}),floors:[R.floor],rooms:[{...R.dark,y1:6}],
   solids:[...R.solids,...[-6.72,-2.08,2.08,6.72].map(x=>wall(x,1.65,.2,1.2,3)),wall(0,-8.3,6.4,.9,1.1),post(-1.35,-4.6,.1,3.2),post(1.35,-4.6,.1,3.2),wall(0,-4.6,1.1,1.3,1),wall(-7.2,-7.6,1,2,1.4),wall(7.2,-7.4,1,2.2,2),wall(8.7,3,.9,3.4,1),wall(-8.9,1.6,.9,1.6,1.6)],
   beacon:[{x:0,z:1.6,y:3.3,colour:0xffa850,size:5,night:true}],
-  folk:[{id:'keeper',x:1.5,z:3.3,y:0,a:0,as:o.as,dye:o.dye,far:120,holds:[[-1,'hammer',.02,-.12,-.02,0,.3,0,1.1]]}],mark:{x:1.5,z:3.3,reach:3.1}}
+  folk:[{id:'keeper',x:1.5,z:3.3,y:0,a:0,as:o.as,dye:o.dye,far:120}],mark:{x:1.5,z:3.3,reach:3.1}}
 }
 // --- a boathouse with a slip, fuel drums, windsock, and a jetty beside the moored planes
 export const hangarPlan={x:0,z:-1,w:13,d:14,y:0,top:4.6,h:4.4,ridge:7.2,slip:{x:-1.6,w:6.4,z0:-3,z1:-20,to:-1.8},jetty:{x:4.3,w:1.9,z0:-7,z1:-20.4,y:-.4},moor:{x:4.3,z:-25}}

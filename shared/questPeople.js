@@ -5,7 +5,7 @@ export const people={
  'veil/nest':{name:'The cook',as:'goodwife',dye:0x8a4a32,by:'hearth',holds:[[-1,'spoon',0,-.08,-.02,0,-1.2]]},
  'cairn/bad':{name:'The man in the long coat',as:'lord',dye:0x2c3036,by:'bar',holds:[[1,'scrolls',0,-.1,-.04,0,0,0,.4]]},
  'saint/dig':{name:'The bread woman',as:'maid',dye:0x7a5a3a,by:'hearth',holds:[[1,'loaf',0,-.12,-.05]]},
- 'beacon/last':{name:'The glassblower',as:'crone',dye:0x44606a,by:'hearth',holds:[[1,'bowl',0,-.11,-.06,0,-.2]]}
+ 'beacon/last':{name:'The glassblower',as:'crone',dye:0x44606a,by:'hearth',tool:'bowl'}
 }
 export const keyOf=(story,page)=>{for(const k in story.pages)if(story.pages[k]===page)return k}
 // The nearest bit of floor to a wish that has room for a pair of elbows.

@@ -525,10 +525,10 @@ export async function province(renderer,chart,g,api,ready){
   }
   // One lamp for the lantern in the hand, or for the light that got out of the jar.
   const diving=g.swimmer?.submerged&&g.p?.tool==='lantern'
-  // Clip the lantern to the belt to leave both hands free for a tool.
-  const tool=!g.swim&&g.p?.belt?.includes('lantern')&&['pick','drill','shovel'].includes(g.p.tool)
-  const mining=helm.mine||helm.ashore&&(tool||g.p?.tool==='lantern')&&overCut(chart,g.walker)
-  const working=mining&&tool
+  // Keep the belt light on when the miner puts the shovel away.
+  const belt=!g.swim&&g.p?.belt?.includes('lantern')&&['pick','drill','shovel','hands'].includes(g.p.tool)
+  const mining=helm.mine||helm.ashore&&(belt||g.p?.tool==='lantern')&&overCut(chart,g.walker)
+  const working=mining&&belt
   const star=g.p?.keeps?.includes('star'),held=helm.ashore&&(working||g.p?.tool==='lantern')&&(!g.swim||diving),full=star||g.p.lamp>g.w.time
   const key=g.parley?.k>.01&&g.keyLight
   const other=key?{at:key,colour:0xffe2c2,power:key.k*(2+1.3*(1-(g.day??1))),reach:5}:balloons.shine()||!held&&drift.shine()

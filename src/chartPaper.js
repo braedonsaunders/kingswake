@@ -33,7 +33,17 @@ export function chartPaper(survey){
   }
  }
  worker.postMessage(survey)
+ function prepare({width,height,x,z,scale},ratio){
+  if(failed)return
+  const [mx,my]=margin(width,height,ratio)
+  if(!asked||asked.width!==width||asked.height!==height||asked.ratio!==ratio||asked.scale!==scale||
+   Math.abs(asked.x-x)*scale>mx*.9||Math.abs(asked.z-z)*scale>my*.9){
+   asked={width,height,x,z,scale,ratio}
+   worker.postMessage({view:{...asked,width:width+mx*2,height:height+my*2}})
+  }
+ }
  return {
+  prepare,
   tile(tile){if(!failed)worker.postMessage({tile},[tile])},
   get failed(){return failed},
   get ready(){return !!whole},
@@ -44,13 +54,14 @@ export function chartPaper(survey){
     c.style.transform='translate3d('+u+'px,'+v+'px,0) scale('+k+')'
    }
    if(!whole)return
-   if(canvas.sheet!==whole||whole.canvas.parentNode!==canvas.parentNode){
+   const opening=canvas.sheet!==whole||whole.canvas.parentNode!==canvas.parentNode
+   if(opening){
     canvas.before(whole.canvas)
     canvas.sheet=whole;canvas.lastScale=0
    }
    // Never present a large new bitmap on the frame that repaints the
    // labels. Keep the same canvas attached throughout the drag.
-   if(waiting&&!moving&&!inking){
+   if(waiting&&!moving&&(opening||!inking)){
     near=mount(near?.canvas||document.createElement('canvas'),waiting)
     waiting=null
    }
@@ -58,14 +69,7 @@ export function chartPaper(survey){
    canvas.detail=near
    // During a gesture even a completed bitmap waits. The overview
    // underneath covers the water beyond the edge of the last sheet.
-   if(!moving){
-    const [mx,my]=margin(width,height,ratio)
-    if(!asked||asked.width!==width||asked.height!==height||asked.ratio!==ratio||asked.scale!==scale||
-     Math.abs(asked.x-x)*scale>mx*.9||Math.abs(asked.z-z)*scale>my*.9){
-     asked={width,height,x,z,scale,ratio}
-     worker.postMessage({view:{...asked,width:width+mx*2,height:height+my*2}})
-    }
-   }
+   if(!moving)prepare(view,ratio)
    if(canvas.lastX!==x||canvas.lastZ!==z||canvas.lastScale!==scale||canvas.lastWidth!==width||canvas.lastHeight!==height||canvas.placed!==near){
     canvas.lastX=x;canvas.lastZ=z;canvas.lastScale=scale;canvas.lastWidth=width;canvas.lastHeight=height;canvas.placed=near
     place(whole)
@@ -78,7 +82,7 @@ export function chartPaper(survey){
 // The printed names and their hit boxes travel together. Keep spare paper
 // outside the glass, so a drag only changes one compositor transform.
 export function lettering(canvas){
- const page=document.createElement('canvas')
+ let page=document.createElement('canvas'),spare,next
  page.className='chart-layer'
  const ships=document.createElement('canvas')
  ships.className='chart-layer'
@@ -115,17 +119,18 @@ export function lettering(canvas){
   moving(now){return now-moved<120},
   start(view,ratio){
    const [mx,my]=margin(view.width,view.height,ratio),width=view.width+mx*2,height=view.height+my*2
-   at={...view,width,height,ratio,lastX:view.x,lastZ:view.z,lastScale:view.scale};moved=-Infinity
+   next={...view,width,height,ratio,lastX:view.x,lastZ:view.z,lastScale:view.scale}
+   // A new drag can interrupt the lettering. Keep the last complete
+   // sheet under the hand until the new names and hit boxes are ready.
+   const target=at?(spare??=document.createElement('canvas')):page
+   target.className='chart-layer'
    const w=Math.round(width*ratio),h=Math.round(height*ratio)
-   if(w!==page.width||h!==page.height){
-    for(const target of [page,ships]){
-     target.width=w;target.height=h
-    }
-   }
-   for(const target of [page,ships]){
-    target.style.width=width+'px';target.style.height=height+'px'
-   }
-   const c=page.getContext('2d')
+   if(w!==target.width||h!==target.height){target.width=w;target.height=h}
+   target.style.width=width+'px';target.style.height=height+'px'
+   // On first opening there is no previous ink to cover this one.
+   // The very first badge must already line up with the coast.
+   if(!at)target.style.transform='translate3d('+(-mx)+'px,'+(-my)+'px,0) scale(1)'
+   const c=target.getContext('2d')
    c.setTransform(ratio,0,0,ratio,0,0)
    c.clearRect(0,0,width,height)
    return {c,mx,my}
@@ -133,6 +138,15 @@ export function lettering(canvas){
   sail,
   remove(){page.remove();ships.remove()},
   finish(view,list,movers,traffic,ship){
+   if(at){
+    page.replaceWith(spare)
+    const old=page;page=spare;spare=old
+   }
+   at=next;moved=-Infinity
+   if(page.width!==ships.width||page.height!==ships.height){
+    ships.width=page.width;ships.height=page.height
+   }
+   ships.style.width=page.style.width;ships.style.height=page.style.height
    boxes=list;contacts=movers;draw=traffic
    locate(boxes)
    sail(view,ship)

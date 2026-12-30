@@ -49,3 +49,14 @@ test('sunk, it is all over the water',()=>{
  const {w,s,run,fat,news}=out(1,250);run(1);s.hp=5000;const e=fat();e.last=s.id;e.hp=.1;e.fire=9;run(.5)
  assert.equal(news()[0].op,'sank');assert.equal(w.w.fleet.wrecks.length,6)
 })
+
+test('one sighting for the whole flight and no more alarms once clear',()=>{
+ const {w,s,pies,run}=out(1,250),alerts=[]
+ w.msg=text=>alerts.push(text)
+ run(2)
+ assert.ok(pies().length>=2&&pies().every(o=>o.roused))
+ Object.assign(s,offset(flightAt(atlas,w.w.time),1600,0))
+ run(60)
+ assert.ok(pies().every(o=>!o.roused))
+ assert.equal(alerts.filter(t=>t==='The Magpies have seen you').length,1)
+})

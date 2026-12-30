@@ -465,6 +465,31 @@ test('quarterdeck mounts have independent reload and cannot be invoked as a forg
  }
 })
 
+test('The chain raiders take one wreck and spare the other boat for eight minutes',()=>{
+ for(const [company,name] of [[1,'Red Reeve'],[4,'The Turncoat'],[5,'The Long Account']]){
+  const t=fixture(),{w,s,f}=t,other=join(w,2).ship
+  launch(t)
+  for(const q of [s,other])Object.assign(q,{active:true,anchor:true,victories:4,x:2100,z:q.id*55,grace:1e6})
+  const e=enemy(f,2200)
+  Object.assign(e,{lock:0,company,name})
+  const strike=(kind,dmg)=>{
+   f.shots.push({id:e.id,x:s.x+4,z:s.z+1,y:1.1,yaw:-Math.PI/2,v:28,life:2,age:.1,arc:0,kind,dmg})
+   advance(w,1)
+  }
+  strike('chain',8)
+  assert.equal(s.rig,company===5?67:82)
+  strike('round',999)
+  advance(w,1)
+  assert.ok(s.lost)
+  if(company===5){assert.ok(!other.outsailed);continue}
+  assert.equal(e.tactic,'Picking over the wreck')
+  for(const q of [s,other])assert.equal(q.outsailed[name],w.w.time+480)
+  advance(w,130)
+  assert.equal(e.tactic,'Breaking off')
+  assert.ok(!e.chasing&&!e.aimAt)
+ }
+})
+
 test('a hot shot marks the struck side, a chain takes the mast, and repairs undo each',()=>{
  const t=fixture(),{w,s,f,act}=t
  launch(t);act('anchor')
@@ -807,4 +832,17 @@ test('after a bow strike the raider backs clear and comes round for another broa
   if(clear&&e.tactic==='Turning guns'&&e.aimAt>w.w.time)returned=true
  }
  assert.ok(backed&&clear&&returned)
+})
+
+test('passage leaves the anchor down until the neighbouring ship clears',()=>{
+ const t=fixture(),{w,s,act}=t,other=join(w,2).ship
+ launch(t)
+ Object.assign(s,{anchor:true,sail:0})
+ Object.assign(other,{active:true,x:s.x+100,z:s.z})
+ act('passage')
+ assert.ok(s.anchor&&!s.passage)
+ assert.match(w.log.at(-1),/160 m/)
+ other.x+=100
+ act('passage')
+ assert.ok(s.passage&&!s.anchor)
 })

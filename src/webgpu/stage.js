@@ -198,7 +198,10 @@ export function gpuStage(gpu,light,limits={}){
   const target=renderer.getRenderTarget()
   depth=depth?.value||depth||target?.depthTexture
   const width=depth?.width||target?.width||renderer.domElement.width,height=depth?.height||target?.height||renderer.domElement.height
-  const h=direct?history(camera,1,1):history(camera,width,height)
+  // The small sun box rejects most parts by itself. Draw the survivors
+  // once, at full shadow detail, without a pyramid or a second bundle.
+  if(camera.stageShadow==='all')depth=null
+  const h=direct||!depth?history(camera,1,1):history(camera,width,height)
   active={camera,depth,h,shadow:pass==='shadow'}
   const p=camera.projectionMatrix.elements
   clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).toArray(params)

@@ -4,7 +4,7 @@ import {World} from '../server/world.js'
 import {tickHolds} from '../server/holds.js'
 import {outpostError} from '../shared/lakeside.js'
 import {census} from '../shared/holds.js'
-import {townSteps,stepsHTML} from '../src/townSteps.js'
+import {townSteps,stepsHTML,foodOutlook} from '../src/townSteps.js'
 
 const X=-18350,Z=2231,{sin,cos,PI,round}=Math
 test('a first town is walked through one step at a time, each ticked when it is done',()=>{
@@ -37,4 +37,15 @@ test('the barge book counts food by the same mouths as the town',async()=>{
  assert.ok(rationsLeft(h,d,600,true).daily<hungry.daily)
  assert.equal(rationsLeft(h,d,5000,true).daily,hungry.daily)
  assert.equal(rationsLeft(h,{folk:[]},600,false).line,'1 ration')
+})
+test('a crop ripening, an open food job and a load actually on the way are distinct',()=>{
+ const w={time:100},q={a:'fish',at:100,v:1,p:[0,0,8,0]}
+ const b={kind:'garden',crop:{at:30,of:160}},slots=[{job:'grower',b,has:[q],most:2}]
+ assert.equal(foodOutlook(slots,[q],w),'Harvest ready in 2 min. 1 open food job in Work.')
+ b.makes='grain'
+ assert.equal(foodOutlook(slots,[q],w),'No rations on the way.')
+ q.rations=2
+ assert.equal(foodOutlook(slots,[q],w),'Delivery in about 10 s.')
+ q.held={};delete b.makes;b.crop.pause=50
+ assert.equal(foodOutlook(slots,[q],w),'No rations on the way. 1 open food job in Work.')
 })

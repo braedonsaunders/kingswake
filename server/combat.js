@@ -1,4 +1,4 @@
-import {enlist,taken,reoccupy} from './factions.js'
+import {enlist,taken,passage,reoccupy} from './factions.js'
 import {factionAt} from '../shared/factions.js'
 import {roadTargets,hitRoad,fright} from './wayfarers.js'
 import {airTargets,hitPlane} from './airmail.js'
@@ -618,10 +618,10 @@ export function campRoutine(game,e,c,count,round=0){
 function roadsAtNight(game,players){
   const {w}=game
   for(const c of nightWatch){
-    const near=players.find(p=>!p.deck&&distance(c,p)<112)
+    const id=factionAt(c.x,c.z),near=players.find(p=>!p.deck&&distance(c,p)<112&&!passage(game.world,p,id))
     const e=w.enemies.find(o=>o.group===c.id)
     const state=w.encounters[c.id]??={}
-    if(game.world?.w.factions?.[factionAt(c.x,c.z)]?.gone||!near||!afterDark(w.time)&&(!e||players.every(p=>distance(p,e)>65))){
+    if(game.world?.w.factions?.[id]?.gone||!near||!afterDark(w.time)&&(!e||players.every(p=>distance(p,e)>65))){
       if(e)w.enemies.splice(w.enemies.indexOf(e),1)
       continue
     }
@@ -629,11 +629,11 @@ function roadsAtNight(game,players){
       const q=place(game,c,0)
       if(!q)continue
       const man={...q,wild:true,id:++w.serial,group:c.id,index:0,name:c.name,walk:0,wind:0,beat:0,next:w.time+1,angle:0}
-      armCaptain(man,c.role);w.enemies.push(man)
+      man.faction=id;armCaptain(man,c.role);w.enemies.push(man)
     }
     if(e&&e.hp>0){
       e.sore=w.time+2
-      fight(game,e,c,players)
+      fight(game,e,c,players.filter(p=>!passage(game.world,p,id)))
       if(!e.target&&!(e.stun>w.time)){
         const f=Math.sin(w.time*.2)
         approach(game,e,{x:c.x+c.dx*f,z:c.z+c.dz*f},2)
@@ -1071,7 +1071,7 @@ export function tickCombat(game){
     }
     if(!e.wild||e.post)continue
     const c=byRoad.get(e.group)||(e.jobSpawn&&{id:e.group,x:e.jobSpawn.cx,z:e.jobSpawn.cz,radius:e.jobSpawn.r||36,facing:0})
-    if(c&&(fighters[e.kind]||e.beast)&&players.some(p=>distance(p,c)<70))fight(game,e,c,c.faction?players.filter(p=>!game.world?.factionStanding?.(p,c.faction)?.ally):players)
+    if(c&&(fighters[e.kind]||e.beast)&&players.some(p=>distance(p,c)<70))fight(game,e,c,c.faction?players.filter(p=>!passage(game.world,p,e.faction||c.faction)):players)
   }
   remember(game)
 }
