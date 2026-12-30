@@ -13,7 +13,7 @@ const galleries={
  brig:{trophy:'sabre',paint:0x813129,cloth:0x234855,lining:0xe7dcb8,strake:0xe7cea0,panes:5,double:true,table:[.94,1.89,1,1.4],lights:[.684,.78,.812,.923]},
  crown:{arch:true,trophy:'goose',paint:0x594064,cloth:0x376754,lining:0xe4e8c9,strake:0xd9ab5c,panes:9,table:[1.46,2.29,1.91,1.65],lights:[.646,.729,.76,.837,.869,.956]},
  swift:{paint:0x375e61,cloth:0x476c74,panes:3},
- frigate:{trophy:'pike',paint:0x243d58,cloth:0x9f4136,lining:0xe9f0d5,strake:0xe6c481,panes:7,double:true,table:[1.57,2.81,1.58,2.16],lights:[.67,.78,.85,.946]}
+ frigate:{trophy:'pike',paint:0x243d58,cloth:0x9f4136,lining:0xe9f0d5,strake:0xe6c481,panes:7,double:true,table:[0,3.19,1.61,2.54],lights:[.67,.78,.85,.946]}
 }
 // The stern narrows towards the counter. Small ships need a raised companion
 // over the stair. Large ones have room for an ordinary door in the bulkhead.
@@ -105,6 +105,7 @@ function occupied(c,ship,x,z){
  if(abs(x-c.bed.x)<.53&&abs(z-c.bed.z)<1.1||abs(x-c.box.x)<.56&&abs(z-c.box.z)<.4)return true
  if(c.glass&&z>c.end-(ship?.hull==='swift'?.64:.53))return true
  if(!ship)return false
+ if(ship.hull==='frigate'&&abs(x-c.box.x+.788)<.51&&abs(z-c.end+.912)<.46)return true
  const base=cabinBase(ship),t=chartTable(c,base.furniture)
  return t&&abs(x-t.x)<t.w/2+.16+(abs(z-t.z+.23)<.49?t.chairs:0)&&abs(z-t.z)<t.d/2+.16||furnitureCollision(base,x,c.floor,z,.19)
 }

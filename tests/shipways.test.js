@@ -111,7 +111,7 @@ test('A chart table gives way to the owner’s own workshop',()=>{
  const ship={hull:'frigate'},b=cabinBase(ship),c=cabinOf(ship.hull)
  const t=chartTable(c,b.furniture)
  assert.ok(t)
- const f={kind:'bench',id:17,rev:3,x:t.x,z:t.z,r:0}
+ const f={kind:'bench',id:17,rev:3,x:1.24,z:t.z,r:0}
  assert.equal(placementError(b,f),'')
  ship.furniture=[...b.furniture,f]
  assert.equal(chartTable(c,cabinBase(ship).furniture),undefined)

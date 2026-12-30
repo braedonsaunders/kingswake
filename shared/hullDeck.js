@@ -294,6 +294,12 @@ export function lowerDeck(hull){
   if(aft-fore>8.2)screens.push(aft-2.35)
  }
  const mess=w>2.4&&screens.length?{x:w-1.65,z:screens[0]-.53}:null
+ const slings=[]
+ if(hull==='frigate')for(const e of [-1,1]){
+  const x=e*1.54,z=fore+6.89
+  slings.push({x,z})
+  add('watch'+e,x-e*.602,z,e*Math.PI/2,'sit',.46)
+ }
  const rooms=[]
  if(hull==='liner')for(const e of [-1,1]){
   const x=e*(w-.98),z=fore+6.23
@@ -303,6 +309,7 @@ export function lowerDeck(hull){
  }
  const clear=(u,v)=>{
   if(abs(u)>.61&&screens.some(z=>abs(z-v)<.22)||mess&&abs(u-mess.x)<.57&&abs(v-mess.z)<.6)return false
+  if(slings.some(p=>abs(u-p.x)<.89&&abs(v-p.z)<1.34))return false
   for(const {x,z,e} of rooms){
    const across=(v-z)*e
    if(abs(x-u)<1.17&&across> -2.43&&across<.51){
@@ -312,7 +319,7 @@ export function lowerDeck(hull){
   }
   return true
  }
- const plan={y,w,start,end,x,z,run,dir,top,foot,lip,fore,aft,lane,height,places,screens,mess,rooms,clear}
+ const plan={y,w,start,end,x,z,run,dir,top,foot,lip,fore,aft,lane,height,places,screens,mess,rooms,slings,clear}
  holds.set(hull,plan)
  return plan
 }
