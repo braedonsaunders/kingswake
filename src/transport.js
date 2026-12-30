@@ -224,7 +224,7 @@ export function transport(g,{note,send}){
    m.air=see.air
    if(see.onIce&&moving&&d<60)(tracks??=snowTracks(scene)).pass(m,see,g.clock)
    else if(!see.onIce||d>=60)m.track=null
-   m.update(player,g.clock,dt,see,own?0:d,g.day,own&&chase.inside)
+   m.update(player,g.clock,dt,see,own?0:d,g.day,own&&chase.inside,v.id<0?null:g.players)
    if(v.id<0)acknowledge(m,see,g,d,dt)
    m.company?.update(g.clock,dt,see,d,g.day)
    m.passengers?.(m.guests||g.players,g.clock,v.id,aboard&&!own&&chase.inside?g.p.id:null)
