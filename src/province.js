@@ -98,7 +98,9 @@ export async function province(renderer,chart,g,api){
  const carried=dressGuns(renderer,Object.keys(g.p?.gear||{}).filter(k=>g.p.gear[k]))
  g.scene=scene
  await nextTask()
- const sea=await highSeas(scene,chart,quality,renderer),coast=coasts(scene,chart,quality,sea.uniforms,renderer)
+ const sea=await highSeas(scene,chart,quality,renderer)
+ await nextTask()
+ const coast=coasts(scene,chart,quality,sea.uniforms,renderer)
  await nextTask()
  const inland=stillWater(scene,chart,sea.uniforms,quality),rapids=whitewater(scene,chart,quality,sea.uniforms)
  const outposts=makeOutposts(scene,chart),battle=road(scene,chart,g),watch=makeJustice(scene,g)
@@ -133,7 +135,8 @@ export async function province(renderer,chart,g,api){
  // Keep Three's light count fixed from the first draw so lazy workshopArt does not recompile the scene.
  const roomLamp=new T.PointLight(0xffd6a2,0,5,2);roomLamp.name='Room lamp';scene.add(roomLamp);scene.userData.roomLamp=roomLamp
  await nextTask()
- const forests=woodland(scene,chart,quality,renderer,sea.uniforms),towns=makePorts(scene,chart,quality,renderer);g.towns=towns
+ const forests=await assemble(woodland(scene,chart,quality,renderer,sea.uniforms))
+ const towns=makePorts(scene,chart,quality,renderer);g.towns=towns
  await nextTask()
  const holds=g.holds=makeHolds(scene,chart,g,towns.throng,quality),farms=g.farms=makeFarms(scene,chart,g,sites.palette,quality,towns.throng);g.seaWave=sea.wave;g.shore=chart
  const traffic=g.traffic=makeTraffic(scene,chart,g,towns.throng,quality,sea.uniforms)
@@ -292,6 +295,7 @@ export async function province(renderer,chart,g,api){
    if(both||!nextPlace){
     const elapsed=wildTime;wildTime=0
     if(landing)yield
+    if(landing&&!g.stilled)yield* wildlife.survey(camera.position)
     if(!g.stilled)g.safe('wildlife',()=>wildlife.update(elapsed,camera))
     g.safe('herbs',()=>herbs.update(camera))
     g.safe('dragonflies',()=>flies.update(elapsed,camera,sea.uniforms.day.value>.55&&sea.uniforms.rain.value<.05&&!sea.uniforms.submerged.value))
