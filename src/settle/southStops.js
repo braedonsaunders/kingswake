@@ -150,26 +150,6 @@ registerProp('south-yoke-gate',(kit,pr)=>{
  }
 })
 
-// 8. Tallow-Dipping Rack: 2.9 m A-frame holding a 2.2 m spoked candle wheel hung with pale dips.
-registerProp('south-candle-wheel',(kit,pr)=>{
- const m=at(kit,pr),y=pr._y??kit.ground(pr.x,pr.z)
- for(const fx of [-1.45,1.45]){
-  log(m,[fx,-.15,-.85],[fx,2.65,0],.09,{tint:peeled[1],sides:6})
-  log(m,[fx,-.15,.85],[fx,2.65,0],.09,{tint:peeled[2],sides:6})
- }
- log(m,[-1.65,2.55,0],[1.65,2.55,0],.085,{tint:peeled[0],sides:7})
- m.round('oak',0x6e4e33,0,2.05,0,.22,.16,.22,8)
- for(let i=0;i<12;i++){
-  const ang=i*tau/12,rx=sin(ang)*1.05,rz=cos(ang)*1.05
-  if(i%2===0)m.beam('oak',0x7d5a3b,[0,2.12,0],[rx,2.12,rz],.06,.06)
-  m.box('oak',0x7d5a3b,rx,2.08,rz,.26,.09,.12,.86)
-  m.round('lime',0xf2ebd6,rx,1.42,rz,.05,.66,.032,7)
- }
- campfire(kit.b,pr.x,y,pr.z+.75,.82,{lit:true,smoke:.25})
- m.put('cauldron',0,.42,.75,0,.92)
- kit.lights.push({x:pr.x,y:y+.8,z:pr.z+.75,colour:0xff9c4a,power:11,on:()=>true})
-})
-
 // 9. Potash-Kettle Pit: massive 2.8 m cracked cast-iron potash kettle tilted on fieldstone piers.
 registerProp('south-potash-kettle',(kit,pr)=>{
  const m=at(kit,pr)
@@ -250,18 +230,6 @@ registerProp('south-apple-trees',(kit,pr)=>{
  for(const [px,pz] of [[-3.6,2.2],[-3.6,-.3],[-3.6,-2.8],[0,-2.8],[3.6,-2.8],[3.6,-.3],[3.6,2.2]]){
   log(m,[px,-.15,pz],[px,1.45,pz],.07,{tint:grey[0],sides:6})
  }
-})
-
-// 13. Butter-Churn Stump: tall cedar stave churn on a stump wired up to a 5 m bent white birch sapling.
-registerProp('south-churn-birch',(kit,pr)=>{
- const m=at(kit,pr)
- m.round('bark',0x5a4534,0,-.1,0,.78,.95,.68,10)
- m.round('oak',0x9a754b,0,.85,0,.38,1.15,.28,12)
- for(const ry of [1.05,1.48,1.88])m.round('plain',iron,0,ry,0,.4-.08*(ry-1),.05,.4-.08*(ry-1),12)
- m.tube('oak',0xd8be92,[[0,1.95,0],[0,2.85,0]],.045,7)
- m.tube('bark',0xece6da,[[2.1,-.15,-.5],[1.95,1.9,-.4],[1.35,3.5,-.2],[.1,4.15,0],[-.6,3.85,.1]],t=>.11*(1-.55*t),8)
- crown(m,.25,3.85,0,1.15,1.05,[0x4d7835,0x5e8c42,0x3d6329],5)
- m.cord([[0,2.82,0],[.1,4.12,0]],.018,0x7d6c52,5)
 })
 
 // 14. Maple-Spile Grove: twin rock maples wearing birchbark sap buckets beside a stone-arch boiling kettle.

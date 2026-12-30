@@ -2367,7 +2367,7 @@ export default [
   sight:[[0,22,10]],
   text:'A tall cedar dasher churn lashed to a hollow stump, wired to a springy birch sapling so every breeze does half the work.',
   props:[
-   {id:'churn',type:'barrels',custom:'south-churn-birch',x:0,z:0,a:0},{id:'seat',type:'bench',x:-2,z:1,a:.4},
+   {id:'churn',type:'barrels',custom:'butter-churn-stump',x:0,z:0,a:0},{id:'seat',type:'bench',x:-2,z:1,a:.4},
    {id:'notice',type:'sign',x:2,z:2,a:-.2,text:'WAIT FOR A WEST WIND'}
   ],
   paths:[[0,0,0,9,1.0],[0,0,-2,1,.9]],
@@ -2391,7 +2391,7 @@ export default [
   sight:[[0,22,10]],
   text:'A spoked wooden wheel hung with pale tallow candles turns gently above a rendering pot beside the south road.',
   props:[
-   {id:'pot',type:'kettle',custom:'south-candle-wheel',x:0,z:0,a:0},
+   {id:'pot',type:'kettle',custom:'tallow-dipping-rack',x:0,z:0,a:0},
    {id:'worktable',type:'table',x:3,z:-1,a:.2},{id:'wood',type:'woodpile',x:-3,z:-1,a:.5}
   ],
   paths:[[0,0,0,9,1.0],[0,1,3,-1,.9]],
@@ -2797,13 +2797,26 @@ export default [
   ]
  },
  {id:'net-drying-reels',size:'stop',kind:'Island net reels',on:'island',name:'Net-Drying Reels',x:-6600,z:-5760,yaw:3.14,r:15,
+  sight:[[0,22,12]],
   text:'A pair of tall wooden net-drying wheels creaking gently in the Cache Bay breeze, festooned with hand-whittled cedar floats and lead sinkers.',
   props:[
-   {type:'nets',x:0,z:0,a:0},{type:'fishrack',x:3,z:-1,a:.3},{type:'barrels',x:-3,z:1,a:-.2},{type:'canoe',x:1,z:4,a:.5}
+   {id:'reels',type:'nets',custom:'net-drying-reels',x:0,z:0,a:0},{id:'casks',type:'barrels',x:-3,z:1,a:-.2},{id:'boat',type:'canoe',x:3.2,z:4.5,a:.5}
   ],
-  paths:[[0,0,0,8,1.0]],
+  paths:[[0,0,0,8,1.0],[0,1,-3,1,.8]],
   finds:[
    {id:'reelbasket',x:-3,z:1,y:.7,label:'Search the net-mender’s willow basket',text:'Neatly coiled beside two bone netting shuttles are heavy linen cord, three dry whitefish packed in coarse salt, and two silver coins.',give:{cloth:1,whitefish:3,gold:2}}
+  ],
+  doings:[
+   {id:'spin-reels',do:'turn',x:0,z:1.4,y:.9,sound:'creak',label:'Turn the net-drying reel',
+    lines:['The tall spoked drums groan into motion, lifting damp linen mesh and rattling a line of dry cedar floats in the island wind.'],
+    again:['The oiled cedar axle turns easier on the second round, shaking silver lake spray off the lower lead sinkers. Turns lent: {all}.'],
+    rain:['Wet twine hangs heavy on the spokes; the reels heave half a circle and settle with a long wooden sigh.'],
+    flag:'reels-turned'},
+   {id:'mend-mesh',do:'measure',x:-3,z:1,y:.7,
+    needs:'reels-turned',shut:'Give the twin reels a turn first to bring the torn seam down.',
+    label:'Check the cedar floats and mesh',
+    lines:['Every cedar float carries the same small burnt notch, and the mended pocket holds clean against a pull.'],
+    again:['Dry linen smells of pine pitch and Cache Bay weed; the net is ready for the evening set.']}
   ]
  },
  {id:'barge-capstan-rock',size:'stop',kind:'Log-boom capstan',on:'river',name:'Barge Capstan Rock',x:-3900,z:-9960,yaw:1.05,r:15,
