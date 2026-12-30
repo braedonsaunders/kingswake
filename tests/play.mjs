@@ -30,6 +30,7 @@ try{
  await page.goto('http://127.0.0.1:'+port+'/');await wait(700)
  await step('landfall',async()=>{
   await page.fill('#pass','red canoe');await page.fill('#name','Rowan');await page.click('#start-btn')
+  await page.waitForFunction(()=>window.render_game_to_text&&document.querySelector('#loading')?.hidden,null,{timeout:60000})
   const s=await until(s=>s.mode==='play');assert.ok(s.travel,'on foot');home=s.travel;assert.equal(s.district,'west');assert.equal(s.player.tool,'hands');await sale(page)
  })
  await step('walked',async()=>{
