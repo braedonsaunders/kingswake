@@ -8,12 +8,12 @@ import {high} from './props.js'
 const {PI}=Math
 const red=0x913a30,paint=0x803129,blue=0x234c54,roof=0x34404a,wood=0x5a3d2d,cream=0xffebc0
 const notices=['CORVENNE','GOVERNMENT DOCK','THE TALL HOUSE','BAGGAGE CAR','WEIGH OFFICE','OATS    4','RYE    4','BARLEY    3']
-export function dockSigns(){
+export function dockSigns(words=notices){
  const c=document.createElement('canvas')
- c.width=1024;c.height=notices.length*162
+ c.width=1024;c.height=words.length*162
  const g=c.getContext('2d')
  g.textAlign='center';g.textBaseline='middle'
- for(const [i,t] of notices.entries()){
+ for(const [i,t] of words.entries()){
   const y=i*162
   g.fillStyle=i===0?'#913a30':i>4?'#f5dfad':'#163c43'
   g.fillRect(0,y,1024,162)
@@ -26,8 +26,8 @@ export function dockSigns(){
  map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
  return new T.MeshStandardMaterial({map,name:'Freight signs',roughness:.9})
 }
-function notice(f,i,x,y,z,w,h){
- const a=1-(i+.99)/notices.length,b=1-(i+.01)/notices.length
+export function notice(f,i,x,y,z,w,h,words=notices){
+ const a=1-(i+.99)/words.length,b=1-(i+.01)/words.length
  f.box('plain',wood,x,y-.04,z-.06,w+.11,h+.08,.1)
  f.face('letters',0xffffff,[x-w/2,y,z],[x+w/2,y,z],[x+w/2,y+h,z],[x-w/2,y+h,z],1,[0,a,1,a,1,b,0,b])
 }

@@ -1,3 +1,4 @@
+import {glassRoof,railwaySigns,rollingStock,platformShift} from './portsCitiesStation.js'
 import {dockSigns,harbourWorks,dockShift} from './portsCitiesDock.js'
 import {makeBeast} from './beasts.js'
 import {dressHorse} from './rides.js'
@@ -58,16 +59,17 @@ function district(s,scene,chart,palette,stage,quality){
   if(!s.house.plot.gone)rows.push({at:s.house,range:84,inside:true})
   if(!s.end.plot.gone)rows.push({at:s.end,range:150,freight:true})
  }
+ if(s.rails&&!s.ledge.plot.gone)rows.push({at:s.office,range:87,inside:true})
  const civic=rooms.filter(b=>b.civic)
  if(civic.length)rows.push({at:s,range:520,trim:true})
  const teams=new Map()
  const clock=shops.find(b=>b.use==='clock')
- let hands
+ let hands,rolling
  if(tower)rows.push({at:tower,range:190,bell:true},{at:tower,range:190,clapper:true})
  // Window glass reads all the way across the channel. Millwork and
  // counters arrive a few doors at a time, before the next street corner.
  const front=s.lots.filter(b=>!b.plot.gone&&!b.civic)
- if(!s.house)rows.push({at:s,range:1280,front:true,lots:front})
+ if(!s.house&&!s.rails)rows.push({at:s,range:1280,front:true,lots:front})
  const bands=new Map()
  let clockRow
  for(const b of front){
@@ -83,7 +85,11 @@ function district(s,scene,chart,palette,stage,quality){
  }
  function* raise(row){
   const split=row.sky||row.ground||row.front,m=split?blocks():new Mason()
-  if(s.house){
+  if(s.rails){
+   materials.letters??=railwaySigns()
+   yield
+   yield* glassRoof(m,s,row)
+  }else if(s.house){
    materials.letters??=dockSigns()
    yield
    yield* harbourWorks(m,s,row)
@@ -149,7 +155,7 @@ function district(s,scene,chart,palette,stage,quality){
   row.made?.removeFromParent()
   row.handles=row.made=row.job=null
  }
- return {root,people,square,market,shops,rooms,civic,rows,update(eye,target,jobs,rung,time){
+ return {root,people,square,market,shops,rooms,civic,rows,update(eye,target,jobs,rung,time,g){
   let connected=true
   for(const row of rows){
    const d=range(row.at,eye),ahead=target?range(row.at,target):Infinity
@@ -190,6 +196,11 @@ function district(s,scene,chart,palette,stage,quality){
     horse.tack(d)
    }
   }
+  if(s.rails&&!s.ledge.plot.gone){
+   const show=connected&&rows[1].made?.visible&&range(eye,s)<810
+   if(show&&!rolling)rolling=rollingStock(root,s,materials)
+   rolling?.update(time,g.w?.province?.rail,show,g.sound,eye)
+  }
   if(clock){
    const show=range(clock,eye)<24&&clockRow.made?.visible
    if(show&&!hands)hands=clockwork(root,clock)
@@ -203,6 +214,7 @@ function district(s,scene,chart,palette,stage,quality){
   for(const q of market.values())q.leave()
   root.removeFromParent()
   for(const horse of teams.values())horse.dispose()
+  rolling?.dispose()
   hands?.dispose()
   materials.leadlight?.map.dispose()
   materials.leadlight?.dispose()
@@ -229,6 +241,7 @@ function assembly(s,site,throng,chart,eye,time,steam){
   used.add(i)
   person.put(p.x,p.y,p.z,a,clip,time+i*.63,held)
  }
+ if(s.rails)platformShift(s,night,time,place)
  if(s.house&&(range(eye,s.house)<88||range(eye,s.end)<104))dockShift(s,night,time,place,steam)
  for(const b of site.civic)if(range(eye,b)<48){
   const k=b.landmark
@@ -287,9 +300,9 @@ export function makeCities(scene,chart,palette,throng,stage,quality){
     continue
    }
    if(!site){site=district(s,scene,chart,palette,stage,quality);live.set(s,site)}
-   const visible=site.update(eye,target,jobs,!!owner,g.w?.time??g.clock)
+   const visible=site.update(eye,target,jobs,!!owner,g.w?.time??g.clock,g)
    if(visible&&d<s.r+95||site.square.size)assembly(s,site,throng,chart,eye,g.w?.time??g.clock,g.w?.province?.steam)
-   if(s.house)continue
+   if(s.house||s.rails)continue
    if(visible&&d<s.r+95||site.people.size)passing(s,site,throng,chart,eye,g.w?.time??g.clock)
    if(site.rows[1].made?.visible||site.market.size)marketCompany(s,site,throng,chart,eye,g.w?.time??g.clock)
   }
