@@ -103,7 +103,7 @@ test('empty samples yield to visible objects and retire without compiling dispos
  assert.equal(renderer._renderObjectDirect,direct)
 })
 
-test('the world prepares empty colour layouts before the first turn toward town',()=>{
+test('the world prepares empty colour layouts and stage shadows before the first turn toward town',()=>{
  const eye={},sun={sunEye:eye},calls=[],lightsNode={getLights:()=>[],setLights(){}}
  const renderer={late:{pending:0},shadowMap:{enabled:false},
   _createObjectPipeline(object,material,scene,camera){
@@ -119,9 +119,10 @@ test('the world prepares empty colour layouts before the first turn toward town'
  const material=new EventTarget()
  const steps=landingDraws(renderer,()=>{
   for(const camera of [sun,eye])renderer._renderObjectDirect(object,material,{},camera)
+  renderer._renderObjectDirect({...object,isStageBatch:true},material,{},sun)
  },eye)
  while(!steps.next().done){}
- assert.deepEqual(calls,[eye])
+ assert.deepEqual(calls,[eye,sun])
  assert.ok(renderer.late.background)
 })
 

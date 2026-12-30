@@ -12,7 +12,7 @@ export const gullrock={
  x:20383,z:2420,y:0,yaw:PI,r:34,
  shape:[{x:0,z:0,r:15,fall:12,y:1.9,mode:'raise'},{x:0,z:17,w:9,d:10,y:-3,fall:4,mode:'cut'}],
  clear:[{x:0,z:0,r:30}],
- beacon:[{y:28.4,colour:0xffd9a0,sweep:.33,size:15,reach:3000},{y:5.6,x:0,z:4.9,colour:0xffa54a,size:5,flame:true}],
+ beacon:[{y:tower.gallery+2.7,colour:0xffd9a0,sweep:.33,size:15,reach:3000},{y:5.6,x:0,z:4.9,colour:0xffa54a,size:5,flame:true}],
  rooms:[{x:0,z:0,w:7,d:7,y0:3,y1:7.2}],
  floors:[{x:0,z:0,w:17,d:15,y:3.2},{x:0,z:0,r:4.1,y:tower.floor},{x:0,z:9,w:3,d:4.4,y:3.2,to:1.1},{x:0,z:17,w:3,d:13,y:1.1},{x:0,z:0,r:4.5,hole:2.5,y:tower.gallery}],
  solids:[{ring:4.32,t:.44,y:0,top:8,gaps:[[0,.16]]},{ring:3.6,t:1.7,y:8,top:24.2},{x:0,z:0,r:2.45,y:24,top:32},{ring:4.42,t:.12,y:24.6,top:25.7},

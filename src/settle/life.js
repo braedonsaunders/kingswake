@@ -95,7 +95,7 @@ export function* makeSettleLife(kit,boats=[]){
  }
 
  // Batch settlement chimney smoke plumes into one draw call, toggled by occupancy.
- const plumeMesh=chimneys.length?burning(chimneys.map(ch=>['smoke',ch.x,ch.y,ch.z,ch.r||.38,0])):null
+ const plumeMesh=chimneys.length?burning(chimneys.map(ch=>['smoke',ch.x,ch.y,ch.z,ch.r||.38,ch.stoked?.06:0])):null
  if(plumeMesh){plumeMesh.visible=false;root.add(plumeMesh)}
  yield
 
@@ -361,7 +361,7 @@ export function* makeSettleLife(kit,boats=[]){
    // Chimney smoke active when someone is home/working (or cold season in an inhabited place).
    if(plumeMesh){
     const cold=g.w?seasonAt(g.w).cold>.4:false
-    const anyLit=chimneys.some(ch=>(ch.always&&hour>=6&&hour<=20)||occupied.has(ch.buildingId)||(cold&&(place.people||[]).some(p=>p.home===ch.buildingId)))
+    const anyLit=chimneys.some(ch=>ch.stoked||(ch.always&&hour>=6&&hour<=20)||occupied.has(ch.buildingId)||(cold&&(place.people||[]).some(p=>p.home===ch.buildingId)))
     plumeMesh.visible=d<220&&anyLit
    }
 

@@ -19,8 +19,12 @@ export function burning(list){
  const add=(kind,x,y,z,w,h,u,seed)=>{site.push(x,y,z,w);habit.push(kinds[kind],seed,u,h)}
  for(const [kind,x,y,z,w,h=0] of list){
   const seed=Math.abs(Math.sin(x*12.9+y*3.7+z*78.2)*437.5)%1
-  const n=kind==='spark'?9:kind==='smoke'&&w<=12?9:1
-  for(let i=0;i<n;i++)add(kind,x,y,z,w,h,i/n,n>1?(seed+i*.137)%1:seed)
+  const n=kind==='spark'?9:kind==='smoke'?(w>1?9:24):1
+  for(let i=0;i<n;i++){
+   // Overlap the narrow foot of each plume more closely than the wide top.
+   const u=i/n
+   add(kind,x,y,z,w,h,kind==='smoke'?u*(.32+.68*u):u,kind==='spark'?(seed+i*.137)%1:seed)
+  }
   const r=kind==='smoke'?9+5*w:kind==='halo'?w*.5:Math.max(w,h)
   box.expandByPoint(p.set(x-r,y-(kind==='halo'?r:.1),z-r)).expandByPoint(p.set(x+r,y+(kind==='smoke'?9+4*w:r*1.4),z+r))
  }
