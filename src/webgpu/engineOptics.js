@@ -1,7 +1,7 @@
 import * as T from 'three/webgpu'
 import {Fn,Loop,If,instanceIndex,positionGeometry,varyingProperty,float,vec2,vec3,vec4,mat3,uniform,screenUV as st,screenCoordinate,screenSize,
  output,velocity,mrt,mix,min,max,clamp,abs,dot,cross,length,normalize,fract,floor,sign,sin,cos,acos,
- pow,smoothstep,exp,log,sqrt,ivec2,textureSize} from 'three/tsl'
+ pow,smoothstep,exp,log,sqrt,ivec2,textureSize,textureLoad} from 'three/tsl'
 import {airUniforms,shafts,calm,atmosphere} from './imageAir.js'
 import {trackMotion,retrace} from './imageMotion.js'
 import {dither as grain,worldBias} from './lightField.js'
@@ -398,7 +398,10 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
  }
  const picture=low?'output':'picture'
  if(!low){
-  pass('linear depth',['depth'],'linear',.1,r=>vec4(viewZ(sample(r('depth')).r)))
+  // At half size the centre lands between four texels. Rounding can
+  // advance by one row then three, leaving stripes in contact shade.
+  // Take the first texel of each pair, even at an odd-sized edge.
+  pass('linear depth',['depth'],'linear',.1,r=>vec4(viewZ(textureLoad(r('depth'),ivec2(screenCoordinate.xy).mul(2)).r)))
   pass('contact',['linear'],'shade',.6,r=>contact(r('linear'),u,quality==='high'))
   pass('soften',['linear','shade'],'soft',.15,r=>soften(r('linear'),r('shade')))
   if(air){

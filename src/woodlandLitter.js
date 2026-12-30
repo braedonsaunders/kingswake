@@ -224,7 +224,7 @@ export function lowGrowth(group,clock,quality,chart){
    if(k===1||k===2)grass(p.matrix,s*1.85,s*1.28,s*.95)
    else grass(p.matrix,s*1.2,s*1.3,s*1.2)
   }
-  if(d>64||y<1||cos(angle*37)<.984||sin(angle)<.5||land&&land.kind(x,z)!==0)return
+  if(weathering.snow>.15||d>64||y<1||cos(angle*37)<.984||sin(angle)<.5||land&&land.kind(x,z)!==0)return
   for(let j=0;j<4;j++){
    const a=angle+j*2.399
    const size=(.54+.43*abs(sin(7*a)))*(1-T.MathUtils.smoothstep(d,36,64))
