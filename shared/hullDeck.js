@@ -325,6 +325,27 @@ const fittingBays={
  liner:[[.46,3.03,2.68,3.84],[.46,3.03,14.12,15.92]],
  packet:[[-2.02,-.45,4.6,10.4],[.45,2.02,2.7,10.4]]
 }
+// Removable pens. Signed distance of the inboard rail from the centre,
+// first and last frames from the forward wall, and the occasional fitting.
+// The passage runs between the rails even with a full freight charter.
+const holdPens={
+ swift:[[.49,1.21,3.91]],
+ heron:[[.54,.34,2.14]],
+ schooner:[[.69,2.23,4.77]],
+ scow:[[.64,2.23,5.23],[-.64,4.59,5.46],[.64,5.34,7.07,'coop']],
+ trader:[[1.06,2.24,4.27],[-1.18,2.29,4.21,'bench']],
+ barge:[[.96,2.69,5.32],[-.98,4.6,6.92,'bench'],[.97,5.43,6.93,'coop'],[1.11,7.61,9.31]],
+ longbarge:[[1.04,2.69,3.92],[-1.1,10.95,12.23],[1.12,10.96,12.22,'bench'],
+  [-2.53,4.68,10.43],[2.53,4.45,10.43],[1.19,13.04,14.71,'coop']],
+ gunscow:[[-.94,2.28,3.91]],
+ brig:[[1.03,2.17,2.84],[-1.02,2.28,3.05]],
+ crown:[[1.15,2.68,3.61],[2.32,3.75,5.44]],
+ frigate:[[1.04,3.04,5.34],[-1.12,4.57,5.38],[-2.43,5.59,8.05],[2.44,5.59,8.05]],
+ tug:[[.86,2.34,5.16],[.89,5.29,7.48,'bench'],[-.92,4.61,5.72]],
+ liner:[[1.13,2.71,3.79],[1.22,7.06,9.39],[-1.2,8.77,9.45],[1.14,14.16,15.83]],
+ packet:[[1.04,2.84,5.77],[-1.05,4.59,6.86,'bench'],[1.1,5.91,7.71,'coop'],
+  [-1.13,7.02,10.31],[1.16,8.26,10.29]]
+}
 const holds=new Map()
 export function lowerDeck(hull){
  const a=lower[hull]
@@ -363,7 +384,10 @@ export function lowerDeck(hull){
  }
  // Spare spars lie on chocks either side of the way to the galley.
  const spars=hull==='longbarge'?{x:1.794,z:(screens[0]+screens[1])/2,half:3.22}:null
- const clear=(u,v)=>{
+ const clear=(u,v,ignore)=>{
+  for(const p of pens){
+   if(abs(u-p.x)<p.depth/2+.16&&abs(v-p.z)<p.length/2+.16&&!ignore?.(p))return false
+  }
   if(spars&&abs(abs(u)-spars.x)<.697&&abs(v-spars.z)<spars.half+.21)return false
   if(abs(u)>.61&&screens.some(z=>abs(z-v)<.22)||mess&&abs(u-mess.x)<.57&&abs(v-mess.z)<.6)return false
   if(hull==='crown'&&abs(u+1.317)<.516&&abs(v-fore-4.393)<1.11)return false
@@ -379,9 +403,13 @@ export function lowerDeck(hull){
   return true
  }
  const bays=fittingBays[hull].map(([left,right,first,last])=>[left,right,fore+first,fore+last])
+ const pens=holdPens[hull].map(([rail,first,last,kind='cargo'])=>{
+  const depth=w-.14-abs(rail)
+  return {x:rail+Math.sign(rail)*depth/2,z:fore+(first+last)/2,depth,length:last-first,kind}
+ })
  // Leave room for the beam under the lining when somebody jumps.
  const roof=hulls[hull].H-.065,beam=roof-.082
- const plan={bays,y,w,start,end,x,z,run,dir,top,foot,lip,fore,aft,lane,height,roof,beam,places,screens,mess,rooms,slings,spars,clear}
+ const plan={bays,pens,y,w,start,end,x,z,run,dir,top,foot,lip,fore,aft,lane,height,roof,beam,places,screens,mess,rooms,slings,spars,clear}
  holds.set(hull,plan)
  return plan
 }

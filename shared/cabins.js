@@ -145,7 +145,7 @@ function descend(a,q,X,Z,ship){
    Object.assign(q,{x:u,y:height(v),z:v,level:2.5})
    break
   }
-  if(!clearBelow(a,ship,u,v))continue
+  if(!clearBelow(a,ship,u,v,q))continue
   if((v-foot)*dir>=0&&abs(q.y-y)<.4&&v>=fore-.22&&v<=aft+.22&&
    (abs(u)<lane||abs(u-x)<.36&&abs(v-foot)<.75)){
    Object.assign(q,{x:u,y,z:v,level:3})
@@ -218,8 +218,21 @@ export function paceCabin(hull,q,dx,dz,open=false,ship){
  }
 }
 
-function clearBelow(a,s,x,z){
- return a.clear(x,z)&&(!s?.lowerFurniture?.length||!furnitureCollision({y:a.y,furniture:s.lowerFurniture},x,a.y,z,.19))
+// Lashings and dividing boards lift out together to make room for the
+// owner's workshop. Leave enough space to approach a new station too.
+export function penFits(p,pieces){
+ return !pieces?.some(f=>{
+  const [u,v]=extents(f)
+  return abs(f.x-p.x)<u+p.depth/2+.31&&abs(f.z-p.z)<v+p.length/2+.31
+ })
+}
+function clearBelow(a,s,x,z,from){
+ const pieces=s?.lowerFurniture
+ if(!a.clear(x,z,p=>{
+  // A mate might pack up the bench while we are still beside it.
+  return from&&abs(from.x-p.x)<p.depth/2+.16&&abs(from.z-p.z)<p.length/2+.16||!penFits(p,pieces)
+ }))return false
+ return !pieces?.length||!furnitureCollision({y:a.y,furniture:pieces},x,a.y,z,.19)
 }
 export function below(s,q){
  const a=q&&s&&lowerDeck(s.hull)
@@ -333,7 +346,7 @@ export function safeAboard(s,q){
   const x=max(-a.lane,min(a.lane,q.x))
   if(!clearBelow(a,s,x,q.z)){
    const choices=[]
-   const radius=s.lowerFurniture?.length?max(1.5,a.lane):.75
+   const radius=max(1.5,a.lane)
    for(let dz=-radius;dz<=radius;dz+=.05)for(let dx=-radius;dx<=radius;dx+=.05){
     if(abs(x+dx)<a.lane&&q.z+dz>=a.fore&&q.z+dz<=a.aft&&clearBelow(a,s,x+dx,q.z+dz))choices.push({x:x+dx,z:q.z+dz,d:hypot(dx,dz)})
    }

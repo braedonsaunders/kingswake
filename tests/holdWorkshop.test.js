@@ -4,7 +4,8 @@ import {World} from '../server/world.js'
 import {deckhand} from '../server/stations.js'
 import {hulls,vessel,offset} from '../shared/navy.js'
 import {lowerDeck} from '../shared/hullDeck.js'
-import {lowerBase,cabinOf,cabinBase,cabinUse,inRoom,paceCabin,safeAboard} from '../shared/cabins.js'
+import {holdCargo} from '../src/shipCabin.js'
+import {penFits,lowerBase,cabinOf,cabinBase,cabinUse,inRoom,paceCabin,safeAboard} from '../shared/cabins.js'
 import {firstSpace,placementError,extents} from '../shared/workshop.js'
 import {roomBuilder} from '../src/roomBuild.js'
 import {PerspectiveCamera} from 'three'
@@ -93,4 +94,51 @@ test('In Plover’s cuddy aiming at the bunk wins over the nearby hold',()=>{
   q.yaw=Math.atan2(at.x-q.x,q.z-at.z)
   assert.equal(cabinUse(s,q),use)
  }
+})
+
+test('Unloading the hold or taking a charter replaces the displayed cargo',()=>{
+ const ship={goods:{oil:199,fish:31,furs:94,wood:0,tools:1}}
+ assert.deepEqual(holdCargo(ship),['oil','fish','furs','tools','oil'])
+ ship.goods.oil=100
+ delete ship.goods.furs
+ assert.deepEqual(holdCargo(ship),['oil','fish','tools'])
+ ship.goods={}
+ assert.deepEqual(holdCargo(ship),[])
+ ship.bill={cargo:3}
+ assert.deepEqual(holdCargo(ship),['freight','freight','freight'])
+ assert.deepEqual(holdCargo({}),[])
+})
+
+test('Stowed goods leave the way between the screens and every crew place clear',()=>{
+ for(const hull of Object.keys(hulls)){
+  const a=lowerDeck(hull)
+  if(!a)continue
+  for(const p of a.pens){
+   assert.ok(p.depth>0&&p.length>0&&Math.abs(p.x)-p.depth/2>=Math.min(.61,a.lane),hull)
+   assert.ok(a.screens.every(v=>Math.abs(v-p.z)>p.length/2+.22),hull)
+   for(const q of a.places)assert.ok(Math.abs(q.x-p.x)>p.depth/2+.25||Math.abs(q.z-p.z)>p.length/2+.41,hull+' '+q.place)
+  }
+  const q={x:0,y:a.y,z:a.fore+.21}
+  paceCabin(hull,q,0,a.aft-a.fore-.42,false,{hull})
+  assert.ok(Math.abs(q.z-a.aft+.21)<.01,hull)
+ }
+})
+
+test('The cargo boards lift out when the captain claims a pen for a bench',()=>{
+ const hull='packet',s={hull},a=lowerDeck(hull),p=a.pens[0]
+ const q={x:0,y:a.y,z:p.z}
+ paceCabin(hull,q,p.x,0,false,s)
+ assert.ok(q.x<p.x-p.depth/2)
+ const f={kind:'gunsmith',id:4,x:p.x,z:p.z,r:1}
+ assert.equal(placementError(lowerBase(s),f),'')
+ s.lowerFurniture=[f]
+ assert.equal(penFits(p,s.lowerFurniture),false)
+ assert.equal(penFits(a.pens.at(-1),s.lowerFurniture),true)
+ // The captain packs up the bench while a mate is standing at one end.
+ Object.assign(q,{x:1.2,z:p.z+p.length/2-.08})
+ assert.equal(safeAboard(s,q),q)
+ s.lowerFurniture=[]
+ assert.notEqual(safeAboard(s,q),q)
+ paceCabin(hull,q,-1.2,0,false,s)
+ assert.ok(Math.abs(q.x)<.01)
 })

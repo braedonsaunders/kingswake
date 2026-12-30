@@ -74,3 +74,20 @@ test('a measured pine fits its fifteen metre model up to the last needles',()=>{
   assert.ok(Math.abs(tip-15)<.05,treeNames[form]+' reaches '+tip)
  }
 })
+
+test('a low spray has depth across its midrib and folds flat across the clearing',()=>{
+ for(const form of [0,1,2,9]){
+  const [,leaves]=shape(form,2),{position:p,tuck:t,uv}=leaves.attributes
+  let ridges=0
+  for(let i=1;i<p.count-1;i++){
+   if(Math.abs(uv.getX(i)*4%1-.5)>.001||uv.getY(i-1)!==uv.getY(i+1))continue
+   const depth=a=>a.getY(i)-(a.getY(i-1)+a.getY(i+1))*.5
+   if(depth(p)<.025)continue
+   // The pine changes vertical scale at the stump cut. A spray
+   // crossing that cut can keep a small crease.
+   assert.ok(Math.abs(depth(p)+depth(t))<.02,treeNames[form])
+   ridges++
+  }
+  assert.ok(ridges>15,treeNames[form])
+ }
+})

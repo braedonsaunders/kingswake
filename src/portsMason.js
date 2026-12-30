@@ -112,12 +112,17 @@ export function pigments(){
  const linen=palette.washing=palette.canvas.clone()
  linen.name='Port · washing'
  linen.kw={...palette.canvas.kw,...wind('port washing',clock,washing)}
- palette.boardwood=palette.oak.clone()
+ palette.boardwood=skin(new T.MeshStandardMaterial({vertexColors:true}),'planks',
+  {unit:[2.75,1.52],tone:[.58,.53,.43],own:.08,bump:.24})
  palette.boardwood.name='Port · dock boards'
  // Foot traffic polishes the sawn planks. Keep their grain without
  // turning every fibre away from the sun at a low angle.
- palette.boardwood.normalScale.setScalar(.32)
- palette.boardwood.kw=palette.oak.kw
+ palette.boardwood.kw={key:'landing boards',colour:({at,colour,normal})=>{
+  const wear=noise.sample(anchored(at).uv(.114))
+  const pass=smoothstep(.32,2.58,varying(positionGeometry.x).add(wear.r.sub(.5)).abs()).oneMinus()
+  const bleach=wear.g.mul(.25).add(.105,pass.mul(.14)).mul(normal.y.max(0))
+  return mix(colour,vec3(.6,.61,.59),bleach)
+ }}
  palette.pave.kw={key:'quay',colour:cobbles,rough:({rough,normal})=>{
   const path=smoothstep(.4,2.3,varying(positionGeometry.x).abs()).oneMinus()
   return rough.mul(path.mul(normal.y.max(0),.26).oneMinus())
@@ -258,9 +263,13 @@ export class Mason{
  panel(m,c,x,y,z,w,h,shade=1){
   this.face(m,c,[x-w/2,y,z],[x+w/2,y,z],[x+w/2,y+h,z],[x-w/2,y+h,z],shade)
  }
- box(m,color,x,y,z,w,h,d,shade=.82,topUV,frontUV){
+ box(m,color,x,y,z,w,h,d,shade=.82,topUV,frontUV,rise=0){
   const l=x-w/2,r=x+w/2,f=z+d/2,k=z-d/2,t=y+h
   const a=[l,y,f],b=[r,y,f],c=[r,t,f],e=[l,t,f],i=[l,y,k],j=[r,y,k],n=[r,t,k],o=[l,t,k]
+  if(rise){
+   for(const p of [a,b,c,e])p[1]-=rise*.5
+   for(const p of [i,j,n,o])p[1]+=rise*.5
+  }
   this.face(m,color,a,b,c,e,shade,frontUV);this.face(m,color,j,i,o,n,shade,frontUV)
   this.face(m,color,b,j,n,c,shade);this.face(m,color,i,a,e,o,shade)
   this.face(m,color,e,c,n,o,1,topUV);this.face(m,color,i,j,b,a)

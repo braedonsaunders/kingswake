@@ -11,6 +11,7 @@
 //   rack, evening lantern pools, and a lively parish crowd via g.towns.throng.
 // Pure Three.js standard PBR materials (WebGPU native, zero em dashes).
 import * as T from 'three'
+import {yardApron,yardMaterial,wheelRut,yardPool} from './yard.js'
 import { registerBuilding, registerProp } from './registry.js'
 import {
   addPart, mergeParts, beamGeo, onKitClose,
@@ -455,7 +456,7 @@ function sharedCreameryGroundMaterial() {
       ctx.moveTo(px(off), py(23.5))
       ctx.quadraticCurveTo(px(-1.3 + off), py(15.6), px(0.6 + off), py(10.6))
       ctx.quadraticCurveTo(px(5.2 + off), py(7.8), px(11.4 + off), py(5.4))
-      ctx.stroke()
+      wheelRut(ctx,off)
       // Deep dark wheel groove core
       ctx.strokeStyle = 'rgba(46,36,26,0.66)'
       ctx.lineWidth = rxS(0.26)
@@ -463,7 +464,7 @@ function sharedCreameryGroundMaterial() {
       ctx.moveTo(px(off), py(23.5))
       ctx.quadraticCurveTo(px(-1.3 + off), py(15.6), px(0.6 + off), py(10.6))
       ctx.quadraticCurveTo(px(5.2 + off), py(7.8), px(11.4 + off), py(5.4))
-      ctx.stroke()
+      wheelRut(ctx,off)
     }
 
     // E. Narrow twin cheese-cart wheel tracks swinging from cellar stairs -> Curd Press -> weigh-stand!
@@ -474,14 +475,14 @@ function sharedCreameryGroundMaterial() {
       ctx.moveTo(px(off), py(3.1))
       ctx.quadraticCurveTo(px(-2.4 + off), py(6.8), px(-2.8 + off), py(11.5))
       ctx.quadraticCurveTo(px(-3.1 + off), py(14.8), px(-3.6 + off), py(17.2))
-      ctx.stroke()
+      wheelRut(ctx,off)
       // Second cart arc swinging right around the Curd Press to the milk-cart
       ctx.strokeStyle = 'rgba(58,46,34,0.46)'
       ctx.lineWidth = rxS(0.16)
       ctx.beginPath()
       ctx.moveTo(px(off), py(3.4))
       ctx.quadraticCurveTo(px(3.2 + off), py(6.2), px(6.8 + off), py(6.0))
-      ctx.stroke()
+      wheelRut(ctx,off)
     }
 
     // F. Dark wet mud rings underneath the two glossy yard rainwater puddles!
@@ -530,10 +531,9 @@ function sharedCreameryGroundMaterial() {
     }
   })
 
-  _yardGroundMat = new T.MeshStandardMaterial({
+  _yardGroundMat = yardMaterial({
     name: 'St-Charles layered gravel yard ground',
     map,
-    transparent: true,
     roughness: 0.94,
     metalness: 0.0,
     polygonOffset: true,
@@ -1216,16 +1216,7 @@ export function buildCreameryYardAndCrowd(kit) {
   const metalParts = []
 
   // A. Layered 1024x1024 feathered gravel/flagstone yard apron (1 draw!)
-  const apronGeo = new T.PlaneGeometry(48, 40, 22, 20)
-  apronGeo.rotateX(-PI / 2)
-  const pa = apronGeo.attributes.position
-  for (let i = 0; i < pa.count; i++) {
-    const lx = pa.getX(i)
-    const lz = pa.getZ(i) + 4.0 // covers lz in [-16, +24]
-    pa.setZ(i, lz)
-    pa.setY(i, ground(lx, lz) - baseY + 0.036)
-  }
-  apronGeo.computeVertexNormals()
+  const apronGeo=yardApron(ground,48,40,0,4,-baseY)
   const apron = new T.Mesh(apronGeo, sharedCreameryGroundMaterial())
   apron.receiveShadow = true
   apron.castShadow = false
@@ -1236,12 +1227,7 @@ export function buildCreameryYardAndCrowd(kit) {
   // Two glossy wagon-rut rainwater puddles merged into 1 single reflective draw!
   const pudGeos = []
   for (const [pux, puz, sx, sz, rot] of [[2.2, 12.8, 1.55, 2.05, 0.24], [-2.9, 11.2, 1.25, 1.65, -0.22]]) {
-    const pg = new T.CircleGeometry(0.5, 16)
-    pg.scale(sx, sz, 1)
-    pg.rotateX(-PI / 2)
-    pg.rotateY(rot)
-    pg.translate(pux, ground(pux, puz) - baseY + 0.048, puz)
-    pudGeos.push(pg)
+    pudGeos.push(yardPool(ground,pux,puz,sx,sz,rot,-baseY))
   }
   const pudGeo = mergeParts(pudGeos)
   const pudMat = new T.MeshStandardMaterial({
@@ -1250,10 +1236,11 @@ export function buildCreameryYardAndCrowd(kit) {
     roughness: 0.07,
     metalness: 0.22,
     transparent: true,
-    opacity: 0.78
+    vertexColors:true,depthWrite:false,opacity:.68
   })
   disposables.push(pudGeo, pudMat)
   const pudMesh = new T.Mesh(pudGeo, pudMat)
+  pudMesh.renderOrder=1
   pudMesh.receiveShadow = true
   freezeStatic(pudMesh)
   host.add(pudMesh)

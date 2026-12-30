@@ -62,6 +62,25 @@ test('one steers, the other shoots, and the wheel is asked for and handed over',
  // An empty deck does not have to be asked.
  a.travel={x:s.x,y:1,z:s.z,yaw:0,pitch:0,steps:0};b.ship.wheel=0;nav(b,'wheel');assert.equal(helmsman(world,s),b.id)
 })
+test('a flyer keeps a place aboard but cannot be given the helm until returning',()=>{
+ const {world,a,b,land,join,out,nav}=crew();land(a,'west');out(a,'west');land(b,'elm');join(b,a)
+ const s=a.ship
+ nav(b,'wheel')
+ assert.equal(s.asked,b.id)
+ world.action(b,{type:'soar',op:'up',x:s.x,y:20,z:s.z,yaw:0,pitch:0,speed:0})
+ assert.ok(b.soar&&aboard(b))
+ nav(a,'wheel')
+ assert.equal(helmsman(world,s),a.id)
+ nav(a,'pause',{value:true})
+ assert.equal(helmsman(world,s),a.id)
+ nav(a,'pause',{value:false})
+ world.action(b,{type:'soar',op:'down'})
+ nav(a,'wheel')
+ assert.equal(helmsman(world,s),b.id)
+ world.action(b,{type:'soar',op:'up',x:s.x,y:20,z:s.z,yaw:0,pitch:0,speed:0})
+ nav(a,'wheel')
+ assert.equal(helmsman(world,s),a.id)
+})
 test('stopping to read leaves the wheel to whoever is still on deck',()=>{
  const {world,a,b,land,join,out,nav,ticks}=crew();land(a,'west');out(a,'west');land(b,'elm');join(b,a)
  nav(a,'pause',{value:true});assert.equal(helmsman(world,a.ship),b.id);ticks(5);assert.ok(!a.ship.anchor)

@@ -50,7 +50,7 @@ import {tickMagpies,minded,keepStation,run,spill,wing} from './magpies.js'
 import {shotAt,struckSteamer} from './steamers.js'
 import {struckRaid} from './raids.js'
 import {open as openChest} from './boarders.js'
-import {hands,aboard,helmsman,give,wheel,signOff,leaveDeck,allAboard,mayTake,takeOut} from './mates.js'
+import {hands,aboard,canTakeHelm,helmsman,give,wheel,signOff,leaveDeck,allAboard,mayTake,takeOut} from './mates.js'
 
 const dt=.1
 export const portOf=(world,id)=>world.atlas.ports.find(p=>p.id===id)||harbour(world.w.province,id)
@@ -542,7 +542,7 @@ export function navyAction(world,p,a){
  if(a.op==='pause'){
   c.paused=!!(s.active&&a.value===true)
   // Whoever stops to read leaves the wheel to whoever is still on deck.
-  const relief=c.paused&&helmsman(world,s)===p.id&&hands(world,s).find(q=>q!==p&&aboard(q)&&!world.helms.get(q.id)?.paused)
+  const relief=c.paused&&helmsman(world,s)===p.id&&hands(world,s).find(q=>q!==p&&canTakeHelm(q)&&!world.helms.get(q.id)?.paused)
   if(relief)give(world,s,relief)
   else if(c.paused){c.helm=0;s.oars=0;c.burst=false}
   return
