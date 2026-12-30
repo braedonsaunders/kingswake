@@ -44,10 +44,16 @@ function rig(u){
 // the boat under the eye, leaves the same trail in the two wake maps.
 export function sternWake(u,trails){
  const reflect=rig(u)
- const hull=new T.Vector4(),size=new T.Vector2(5.5,1.575)
- Object.assign(u,{ship:{value:hull},size:{value:size},drive:{value:0},hollow:{value:0}})
+ const hull=new T.Vector4(),size=new T.Vector2(5.5,1.575),into=new T.Matrix4(),offset=new T.Vector3()
+ Object.assign(u,{ship:{value:hull},size:{value:size},drive:{value:0},hollow:{value:0},intoBoat:{value:into}})
  return function update(t,camera,h,vessel){
-  u.hollow.value=h.oars&&!h.oars.floats?1:0;if(h.oars)h={...h,...h.oars,ashore:false,yard:false}
+  const skiff=h.oars?.skiff
+  u.hollow.value=skiff&&!h.oars.floats?1:0
+  if(h.oars)h={...h,...h.oars,ashore:false,yard:false}
+  if(skiff){
+   into.makeRotationFromQuaternion(skiff.quaternion).setPosition(offset.subVectors(skiff.position,camera.position)).invert()
+   h.x=skiff.position.x;h.z=skiff.position.z
+  }
   if(h.ashore){
    const spec=hulls[vessel?.hull]
    const {x,z}=camera.position
