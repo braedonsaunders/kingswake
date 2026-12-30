@@ -1,4 +1,4 @@
-import {caveOffer} from './caves/play.js'
+import {caveOffer,caveCartStep,caveLiftTrack} from './caves/play.js'
 import {walkingFactor} from '../shared/medicine.js'
 import {ours} from '../shared/clans.js'
 import {fallStep,headroom} from '../shared/deckJump.js'
@@ -256,9 +256,17 @@ export async function crossing(g,view,api){
  // Everything E could mean from here, and what it would do. The words on the
  // screen and the key itself both ask this, so they cannot disagree. Whoever is
  // looked at comes before whatever is merely close, and people before things.
+ const syncCart=q=>{
+  const sc=g.p?.travel?.cart||null
+  if(Boolean(q.cart)!==Boolean(sc)||q.cart?.seat!==sc?.seat||q.cart?.id!==sc?.id){
+   q.cart=sc?{...sc}:null
+   if(!sc&&g.p?.travel){q.x=g.p.travel.x;q.y=g.p.travel.y;q.z=g.p.travel.z;q.cave=g.p.travel.cave}
+  }
+ }
  function offer(danger){
   const q=g.walker,p=g.p
   if(!q||g.odd.busy)return null
+  syncCart(q)
   const ride=g.transport.offer(q)
   if(ride)return ride
   const serving=g.cook.finish()
@@ -297,6 +305,7 @@ export async function crossing(g,view,api){
   if(grubb)return {text:g.raids.label(grubb),go:()=>g.raids.talk(grubb)}
   const rogue=g.thief.near()
   if(rogue)return {text:g.thief.prompt(rogue),go:()=>g.thief.use(rogue)}
+  if(q.cart)return {text:q.cart.seat===0?'Step out of cart &nbsp;·&nbsp; <kbd>W</kbd> Push &nbsp;·&nbsp; <kbd>S</kbd>/<kbd>Space</kbd> Brake':'Step out of cart',go:()=>send('cave',{op:'cart',cave:q.cart.cave,id:q.cart.id})}
   if(q.rung)return {still:true,text:pad.on?'Left stick up or down to climb':'<kbd>W</kbd> Climb up &nbsp; <kbd>S</kbd> Climb down',go:()=>{}}
   const ladder=nearestLadder(g.w.province,chart,q)
   if(ladder)return {text:ladder.down?'Climb down the ladder':'Climb the ladder',go:()=>{transfer('climb')}}
@@ -529,6 +538,7 @@ export async function crossing(g,view,api){
  }
  function walk(input,dt){
   const q=g.walker
+  syncCart(q)
   g.lean=input
   if(q.fall){fallStep(q,dt);q.y=Math.max(-.59,q.y);return}
   if(q.ride){vx=vz=jump=0;return}
@@ -555,6 +565,7 @@ export async function crossing(g,view,api){
    vx=vz=0;g.pace=0;return
   }
   if(q.row){leaveWater(g,q);vx=vz=jump=0;g.skiffs.step(input,dt);return}
+  if(q.cart){leaveWater(g,q);vx=vz=jump=0;caveCartStep(g,q,input,dt,send);if(g.clock-last>.074)pose();return}
   if(q.rung)return scale(q,input,dt)
   const {slow}=burden(g.p)
   // Nobody loses the use of their legs. A jump from a crouch stands them up
@@ -602,6 +613,7 @@ export async function crossing(g,view,api){
    swimDepth(g,q,input,dt,nearbyGround(chart,q,q.x,q.z,v))
    q.lift=jump=0;g.swim=true
   }else leaveWater(g,q)
+  caveLiftTrack(g,q,dt)
   g.footsteps.mark(q)
   q.bed=chart.version
   const step=Math.hypot(x-q.x,z-q.z)

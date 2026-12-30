@@ -1,3 +1,4 @@
+import {caveEvent} from './caves/play.js'
 import {shopClock} from '../shared/shops.js'
 import {syncDoors} from '../shared/swing.js'
 import {chainWindow,costs} from '../shared/combat.js'
@@ -1622,6 +1623,7 @@ async function start(){
   if(m.type==='shop')g.shops.event(m)
   if(m.type==='dealer')g.dealers.event(m)
   if(m.type==='way')g.places.event(m)
+  if(m.type==='cave')caveEvent(g,m,note)
   if(['site','odd','fell','cooled'].includes(m.type))g.odd.event(m)
   if(['rumour','glimpse','spoils','outlaw','gunFind'].includes(m.type))g.places.event(m)
   if(m.type==='card'||m.type==='cards'||m.type==='cardsAsk')g.cards.event(m)

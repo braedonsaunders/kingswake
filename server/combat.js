@@ -30,6 +30,7 @@ import {arc,bowVelocity,bowRange,campObstacle,campPoint,chainWindow,costs,fighte
 import {campTask,coverSpots} from '../shared/campLife.js'
 import {waypoint} from '../shared/bell.js'
 import {outlawTick,ignite,cutRope,alarm,checkMorale,freePrisoner,spikeGun,tripChute} from './outlaws.js'
+import {tickCaveEnemy} from './caves.js'
 import {camps,marches,byRoad} from '../shared/marches.js'
 import {distance,inside,structureCollision} from '../shared/rules.js'
 import {unwalled} from '../shared/steamDeck.js'
@@ -321,7 +322,7 @@ function activeMove(game,p,state,a){
   const now=game.w.time
   const dodge=a.move==='dodge'
   if(!dodge&&(!melee(p.tool)||!p.guard||a.move==='bash'&&p.skills.fighting<2))return
-  if(dodge&&(p.y<-.28||state.dodgeReady>now||state.bashUntil>now))return
+  if(dodge&&(p.y<-.28&&!p.cave||state.dodgeReady>now||state.bashUntil>now))return
   if(!dodge&&(state.bashReady>now||game.cool.get(p.id)>now))return
   const real=game.world?.active?.get(p.id),grabbed=dodge&&!!real?.justice?.grab
   const cost=costs[a.move]*(dodge?dodgeShare(p):1)
@@ -1040,6 +1041,7 @@ export function tickCombat(game){
   for(const e of w.enemies){
     if(e.hp<=0||e.contact)continue
     if(e.deck){game.onDeck(e);continue}
+    if(e.cave){tickCaveEnemy(game,e,players,{duel,visible});continue}
     if(hypot(e.pushX||0,e.pushZ||0)>.012){
       move(game,e,e.pushX*.58,e.pushZ*.58,false)
       e.pushX*=.42;e.pushZ*=.42

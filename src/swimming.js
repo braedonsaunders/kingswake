@@ -1,3 +1,4 @@
+import {hollow} from '../shared/caves/ground.js'
 // Stroke, fatigue and buoyancy. Depth is the
 // distance below a surface swimmer's resting pose, in metres.
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n))
@@ -33,6 +34,8 @@ export function swimDepth(g,q,input,dt,floor){
  if(!s?.active)return
  // Pond water is brown and shallow. Nobody dives in it.
  const level=q.pool||0,max=level&&!q.cave?0:Math.max(0,Math.min(10,level-.59-floor))
+ const roof=q.cave?hollow(q.x,q.y,q.z,1.24)?.hi:Infinity
+ const minDepth=roof<level+.46?clamp(level-.59-(roof-1.02),0,max):0
  s.floor=max
  const reserve=1+s.depth/2.65
  if(s.submerged&&s.air<reserve)s.recover=true
@@ -41,9 +44,9 @@ export function swimDepth(g,q,input,dt,floor){
  s.rising=!!(input.jump||s.recover)
  const speed=s.rising?-3.55:s.diving?2.48:s.depth<.61?-.91:-.09
  s.vertical=approach(s.vertical,speed,6.5,dt)
- s.depth=q.depth=clamp(s.depth+s.vertical*dt,0,max)
+ s.depth=q.depth=clamp(s.depth+s.vertical*dt,minDepth,max)
  q.y=level-.59-s.depth;s.pond=!!level&&!q.cave
- if(s.depth===0||s.depth===max)s.vertical=0
+ if(s.depth===minDepth||s.depth===max)s.vertical=0
  sink(g,s,q,dt,level,max)
  const was=s.submerged
  const wave=Math.sin(2*Math.PI*s.phase)

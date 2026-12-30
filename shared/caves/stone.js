@@ -79,14 +79,14 @@ export function survey(c){
    if(bestD<p.r+2.2)cut(p.r-bestD,bestY,p.h,.58*p.rough,p.shape)
   }
   for(const sh of shafts){
-   const edge=sh.r-hypot(x-sh.x,z-sh.z)
+   const edge=sh.square?sh.r-max(abs(x-sh.x),abs(z-sh.z)):sh.r-hypot(x-sh.x,z-sh.z)
    if(edge< -2.2)continue
    out??=new Int16Array(H).fill(-2048)
-   const capY=sh.y1??y1
+   const capY=sh.y1??y1,nScale=sh.square?.12:.45
    const first=max(0,floor((sh.y0-y0-1)*2)),end=min(H,floor((capY-y0+1.5)*2)+1)
    for(let k=first;k<end;k++){
     const Y=y0+.5*k
-    const side=edge+.45*(strata+.24*sin(Y*.85+x*.5)+.14*cos(Y*2.2-z))
+    const side=edge+nScale*(strata+.24*sin(Y*.85+x*.5)+.14*cos(Y*2.2-z))
     // Cap sky shafts at sh.y1 (terrain rim) so they never poke above hillsides when bounds.y1 is higher.
     const f=min(side,Y-sh.y0,capY-Y)
     out[k]=max(out[k],pack(f))
@@ -133,9 +133,9 @@ export function survey(c){
    const gap=hypot(x-p.x,z-p.z)-p.r
    if(gap>3.5)continue
    const mid=(p.y+p.top)*.5,spanH=max(1,p.top-p.y)
-   const first=max(0,floor((p.y-y0-1)*2)),end=min(H,floor((p.top-y0+1)*2)+1)
+   const first=max(0,floor((p.y-y0-1)*2)),end=min(H,floor((p.top-y0+1.5)*2)+1)
    for(let k=first;k<end;k++){
-    const Y=y0+k*.5
+    const Y=y0+.5*k
     // Slight hourglass flare at floor and ceiling like a real cave column.
     const flare=.16*p.r*((Y-mid)/(spanH*.5))**2
     const side=gap-flare+.34*strata+.22*sin(Y*.76+z*.9)+.14*cos(Y*1.9-x*.8)
@@ -146,9 +146,9 @@ export function survey(c){
    const edge=l.r?hypot(x-l.x,z-l.z)-l.r:max(abs(x-l.x)-l.w*.5,abs(z-l.z)-l.d*.5)
    if(edge>2.2)continue
    const thick=l.thick||1.6,bot=l.y-thick
-   const first=max(0,floor((bot-y0-1)*2)),end=min(H,floor((l.y-y0+1)*2)+1)
+   const first=max(0,floor((bot-y0-1)*2)),end=min(H,floor((l.y-y0+1.5)*2)+1)
    for(let k=first;k<end;k++){
-    const Y=y0+k*.5
+    const Y=y0+.5*k
     const top=l.y+.04*grit+.06*strata
     const under=bot-.22*strata-.14*sin(x*1.1+z*.9)
     // Negative inside the solid rock ledge or islet.

@@ -146,6 +146,15 @@ export function expedition(world,p,a){
   if(['attack','haul','climb'].includes(a.op))return
   if(a.op==='free')leaveSkiff(p)
  }
+ if(q.cart){
+  if(a.op==='move'){
+   if(Number.isFinite(a.yaw))q.yaw=a.yaw
+   if(Number.isFinite(a.pitch))q.pitch=a.pitch
+   holdTool(p,a.tool);p.guard=a.guard===true&&melee(p.tool);p.aim=a.aim===true&&(p.tool==='bow'||isGun(p.tool)||isThrown(p.tool))
+   return
+  }
+  if(['haul','climb'].includes(a.op))return
+ }
  if(['priority','cancel','salvage'].includes(a.op)){
   const index=land.builds.findIndex(b=>b.id===a.id)
   if(index<0)return

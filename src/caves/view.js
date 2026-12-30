@@ -4,6 +4,7 @@ import {mouthBasis} from '../../shared/caves/stone.js'
 import {stoneMaps,geology} from '../wildStone.js'
 import {reveal} from './cut.js'
 import {caveLampLit} from './play.js'
+import {buildMineTimbers,buildRails,buildLifts,buildPumps,buildDoors,buildMineGlow} from './mineView.js'
 
 const {sin,cos,abs,max,min,sqrt,hypot,atan2,PI}=Math
 const hash=(a,b,c)=>{const x=sin(a*127.1+b*311.7+c*74.7)*43758.5453;return x-Math.floor(x)}
@@ -340,7 +341,7 @@ function buildLadders(c){
 
 // Small flock of dark silhouette bats fluttering out of the cave mouth at dusk & night.
 function buildBats(c){
- if(!c.approach?.bats)return null
+ if(!c.approach?.bats&&!(c.beasts||[]).some(b=>b.kind==='bats'))return null
  const m=(c.mouths||[]).find(o=>o.kind!=='sink')
  if(!m)return null
  const [dx,dz]=mouthBasis(m),rx=-dz,rz=dx
@@ -427,15 +428,16 @@ function buildCrystals(c){
    geos.push(g)
   }
  }
+ const tint=new T.Color(list[0]?.color??0x1d4d85)
  const mat=new T.MeshStandardMaterial({
-  color:0x1d4d85,emissive:0x103262,emissiveIntensity:.52,roughness:.14,metalness:.32,flatShading:true
+  color:tint,emissive:tint.clone().multiplyScalar(.45),emissiveIntensity:.65,roughness:.14,metalness:.32,flatShading:true
  })
  return new T.Mesh(mergeGeos(geos),mat)
 }
 
 // Wrought-iron & brass storm lanterns on stone cairns with live synced lit/unlit toggle.
 function buildLanterns(c){
- const list=(c.lamps||[]).filter(l=>!l.kind||l.kind==='lantern'||l.kind==='camp')
+ const list=(c.lamps||[]).filter(l=>!l.kind||l.kind==='lantern')
  if(!list.length)return null
  const group=new T.Group(),handles=[]
  const iron=new T.MeshStandardMaterial({color:0x1e1b18,roughness:.58,metalness:.72})
@@ -547,7 +549,22 @@ function buildThings(c){
  const rockMat=new T.MeshStandardMaterial({color:0x2b629e,emissive:0x0e2a50,emissiveIntensity:.35,roughness:.22,metalness:.3})
  for(const th of list){
   const [x,y,z]=th.at,g=new T.Group();g.position.set(x,y,z)
-  if(th.kind==='satchel'){
+  if(th.kind==='chest'){
+   const oak=new T.Mesh(new T.BoxGeometry(.96,.54,.58),woodMat);oak.position.y=.27;g.add(oak)
+   const lid=new T.Mesh(new T.CylinderGeometry(.29,.29,.96,10,1,false,0,PI),woodMat);lid.rotation.z=PI/2;lid.position.y=.54;g.add(lid)
+   for(const sx of [-.38,0,.38]){const band=new T.Mesh(new T.BoxGeometry(.07,.58,.62),steelMat);band.position.set(sx,.29,0);g.add(band)}
+   const lock=new T.Mesh(new T.BoxGeometry(.14,.16,.06),brassMat);lock.position.set(0,.44,.31);g.add(lock)
+  }else if(th.kind==='crate'){
+   const box=new T.Mesh(new T.BoxGeometry(.72,.52,.52),woodMat);box.position.y=.26;g.add(box)
+   const kegMat=new T.MeshStandardMaterial({color:0x6e2a1e,roughness:.78})
+   const keg=new T.Mesh(new T.CylinderGeometry(.16,.16,.38,10),kegMat);keg.position.set(.12,.71,0);g.add(keg)
+   const horn=new T.Mesh(new T.ConeGeometry(.07,.28,8),brassMat);horn.position.set(-.18,.62,.1);horn.rotation.z=.7;g.add(horn)
+  }else if(th.kind==='ledger'){
+   const desk=new T.Mesh(new T.BoxGeometry(.78,.68,.54),woodMat);desk.position.y=.34;g.add(desk)
+   const paper=new T.MeshStandardMaterial({color:0xd8ccb0,roughness:.92})
+   const book=new T.Mesh(new T.BoxGeometry(.38,.05,.28),paper);book.position.set(0,.71,0);book.rotation.y=.18;g.add(book)
+   const ink=new T.Mesh(new T.CylinderGeometry(.035,.04,.07,8),steelMat);ink.position.set(.24,.72,-.12);g.add(ink)
+  }else if(th.kind==='satchel'){
    const leather=new T.MeshStandardMaterial({color:0x3f2918,roughness:.78})
    const paper=new T.MeshStandardMaterial({color:0xd8ccb0,roughness:.92})
    g.position.y-=.07
@@ -585,7 +602,7 @@ function buildThings(c){
 function buildPools(c,lamps,lampCols){
  const list=c.pools||[]
  if(!list.length)return null
- const group=new T.Group(),mats=[]
+ const group=new T.Group(),mats=[],entries=[]
  for(const p of list){
   const geo=new T.PlaneGeometry(p.rx*2,p.rz*2,1,1);geo.rotateX(-PI/2)
   const mat=new T.ShaderMaterial({
@@ -640,9 +657,9 @@ function buildPools(c,lamps,lampCols){
    `
   })
   const m=new T.Mesh(geo,mat);m.position.set(p.x,p.y,p.z)
-  group.add(m);mats.push(mat)
+  group.add(m);mats.push(mat);entries.push({p,m})
  }
- return {group,mats}
+ return {group,mats,sync(st){for(const {p,m} of entries){if(!p.drain)continue;const drained=!!(st?.pumps?.[p.drain]||st?.[p.drain]);if(drained&&p.drainedY==null){m.visible=false}else{m.visible=true;m.position.y=drained?p.drainedY:p.y}}}}
 }
 
 // Subtle cool draught of mist drifting low out of the cave mouth.
@@ -857,17 +874,17 @@ function gneiss(c,lamps,lampCols,exterior=false){
 }
 
 export function underground(scene,chart,g){
- let current,worker,root,mats=[],poolMats=[],mist=null,skylights=null,falls=null,bats=null,lanterns=null,lampRig=null
+ let current,worker,root,mats=[],poolMats=[],poolsObj=null,mist=null,skylights=null,falls=null,bats=null,lanterns=null,lampRig=null,railsObj=null,liftsObj=null,pumpsObj=null,doorsObj=null,mineGlow=null,prevTime=0
  function change(c){
   worker?.terminate()
   if(root){
    root.removeFromParent()
    root.traverse(o=>{
     o.geometry?.dispose()
-    if(Array.isArray(o.material))o.material.forEach(m=>{m.map?.dispose();m.dispose()})
-    else if(o.material){o.material.map?.dispose();o.material.dispose()}
+    if(Array.isArray(o.material))o.material.forEach(m=>{m.map?.dispose();m.bumpMap?.dispose();m.dispose()})
+    else if(o.material){o.material.map?.dispose();o.material.bumpMap?.dispose();o.material.dispose()}
    })
-   root=null;mats=[];poolMats=[];mist=null;skylights=null;falls=null;bats=null;lanterns=null;lampRig=null
+   root=null;mats=[];poolMats=[];poolsObj=null;mist=null;skylights=null;falls=null;bats=null;lanterns=null;lampRig=null;railsObj=null;liftsObj=null;pumpsObj=null;doorsObj=null;mineGlow=null
   }
   current=c;reveal(null)
   if(!c)return
@@ -899,7 +916,13 @@ export function underground(scene,chart,g){
    const signs=buildSigns(c,chart);if(signs)root.add(signs)
    const things=buildThings(c);if(things)root.add(things)
    const ladders=buildLadders(c);if(ladders)root.add(ladders)
-   const pools=buildPools(c,lampRig.lamps,lampRig.lampCols);if(pools){root.add(pools.group);poolMats=pools.mats}
+   const timbers=buildMineTimbers(c);if(timbers)root.add(timbers)
+   railsObj=buildRails(c);if(railsObj)root.add(railsObj.group)
+   liftsObj=buildLifts(c);if(liftsObj)root.add(liftsObj.group)
+   pumpsObj=buildPumps(c);if(pumpsObj)root.add(pumpsObj.group)
+   doorsObj=buildDoors(c,rock);if(doorsObj)root.add(doorsObj.group)
+   mineGlow=buildMineGlow(c);if(mineGlow)root.add(mineGlow.group)
+   poolsObj=buildPools(c,lampRig.lamps,lampRig.lampCols);if(poolsObj){root.add(poolsObj.group);poolMats=poolsObj.mats}
    skylights=buildSkylights(c);if(skylights)root.add(skylights.group)
    falls=buildFalls(c);if(falls)root.add(falls.group)
    mist=buildMist(c);if(mist)root.add(mist.group)
@@ -923,7 +946,14 @@ export function underground(scene,chart,g){
   const day=g.day??1,time=g.clock??0,now=g.w?.time??0
   const st=g.w?.province?.caves?.[c.id]
   lampRig?.sync(st,now)
+  const dt=Math.min(.1,Math.max(0,time-prevTime));prevTime=time
   lanterns?.sync(st,now)
+  poolsObj?.sync(st)
+  railsObj?.sync(st)
+  liftsObj?.sync(st)
+  pumpsObj?.update(st,dt)
+  doorsObj?.update(st,now,time)
+  mineGlow?.update(st,now,time)
   skylights?.update(time,day,sky?.sunDir?.value)
   falls?.update(time,day)
   bats?.update(time,day)

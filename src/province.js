@@ -173,7 +173,7 @@ export async function province(renderer,chart,g,api){
    const first=eldest(g.players,p);if(crew.has(p.id)&&!same(crew.get(p.id),p,first)){scene.remove(crew.get(p.id).group);crew.delete(p.id)}
    if(!crew.has(p.id)){
     const other=dressed(p,first)
-    other.group.position.set(q.x,q.y,q.z)
+    other.group.position.set(q.x,q.y,q.z);other.group.userData.caveKeep=true
     scene.add(other.group);crew.set(p.id,other)
    }
    const other=crew.get(p.id)
@@ -293,7 +293,7 @@ export async function province(renderer,chart,g,api){
   if(isDeep){
    deepNow=true
    for(const o of scene.children){
-    const keep=o.isLight||o.userData?.caveKeep||o.shotId||(o.name==='Open sky'&&under.hasSky)||o===sea.uniforms.keyLight?.target
+    const keep=o.isLight||o.userData?.caveKeep||o.shotId||o.name==='Blade wake'||o.name==='Glint'||(o.name==='Open sky'&&under.hasSky)||o===sea.uniforms.keyLight?.target
     if(!keep&&o.visible){culled.set(o,true);o.visible=false}
    }
   }else if(deepNow){

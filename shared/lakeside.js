@@ -1,4 +1,4 @@
-import {air,hollow,caveStep} from './caves/ground.js'
+import {air,hollow,caveStep,caveLiftAt} from './caves/ground.js'
 import {caveNear,caveCutAt} from './caves/index.js'
 import {easternLimit} from './mattawa.js'
 import {inReach,shelfHeight} from './chaudiere.js'
@@ -217,7 +217,7 @@ export function ropeWalk(chart,w,x,z,y){
 }
 export function nearbyGround(chart,p,x,z,w){
  const s=hollow(x,p.y,z,p.swim?1.24:.65)
- if(s)return s.lo
+ if(s){const l=caveLiftAt(s.c,x,p.y,z,w);return l!==null?Math.max(s.lo,l):s.lo}
  const town=townAt(chart,x,z)
  let y=town?.reserved(x,z)?town.ground(x,z):chart.floor(x,p.y,z)
  y=Math.max(y,ropeWalk(chart,w,x,z,p.y))

@@ -1,9 +1,10 @@
 import tally from './tally.js'
+import westbay from './westbay.js'
 import {mouthBasis} from './stone.js'
 const {abs,hypot,min,max}=Math
-export const caves=[tally]
+export const caves=[tally,westbay]
 export const caveById=new Map(caves.map(c=>[c.id,c]))
-const squares=new Map(),key=(x,z)=>Math.floor(x/128)+1024*Math.floor(z/128)
+const squares=new Map(),key=(x,z)=>Math.floor(x/128)+65536*Math.floor(z/128)
 for(const c of caves){
  const [a,,b,d,,e]=c.bounds
  // Pad spatial index by 32 m so exterior approach paths and mouths hit cleanly.

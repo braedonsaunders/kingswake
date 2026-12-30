@@ -1,11 +1,15 @@
 import {distance,structureCollision} from './rules.js'
 import {campObstacle,campReach} from './combat.js'
+import {caveRay} from './caves/ground.js'
 const {abs,hypot}=Math
 export function obstacle(game,a,b,nodesAt=game.nodes){
   const v={x:b.x-a.x,y:b.y-a.y,z:b.z-a.z}
   const len=hypot(v.x,v.y,v.z)
   if(len<.01)return null
-  const ground=game.t.ray(a,v,len)
+  const tHit=game.t.ray(a,v,len)
+  const cHit=caveRay(a,b,game.w)
+  let ground=tHit
+  if(cHit&&(!tHit||hypot(cHit.x-a.x,cHit.y-a.y,cHit.z-a.z)<hypot(tHit.x-a.x,tHit.y-a.y,tHit.z-a.z)))ground=cHit
   const limit=ground?hypot(ground.x-a.x,ground.y-a.y,ground.z-a.z)/len:1
   const across=(o,r)=>abs(o.x-a.x)<=abs(v.x)+r&&abs(o.z-a.z)<=abs(v.z)+r
   const nodes=nodesAt.filter(n=>across(n,1.2)&&!game.w.felled?.[n.id])
