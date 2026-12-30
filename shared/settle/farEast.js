@@ -45,7 +45,17 @@ export default [
    {type:'lantern',x:2,z:31,a:0},
    {type:'lantern',x:6,z:13,a:0},
    {type:'lantern',x:-9,z:2,a:0},
-   {type:'lantern',x:8,z:-5,a:0}
+   {type:'lantern',x:8,z:-5,a:0},
+   {id:'ice-board',type:'sign',x:-2.4,z:32.2,a:.2,fixed:true,text:'PORTAGE ICE TALLY\nWINTER CUT'},
+   {id:'ice-harvest',type:'sledge',custom:'ice-harvest',x:-4.2,z:44.5,a:0,days:[10,19],fixed:true},
+   {id:'ice-brazier',type:'fire',x:-2.6,z:34.2,a:0,days:[10,19],fixed:true},
+   {id:'ice-bench',type:'bench',x:3.2,z:32.4,a:-.3,days:[10,19],fixed:true}
+  ],
+  doings:[
+   {id:'ice-board',do:'ledger',book:'ice',x:-2.4,z:32.2,fixed:true,label:'Read the Portage Ice Tally Board'},
+   {id:'haul-ice',do:'ice',x:-.6,z:44.5,days:[10,19],fixed:true,label:'Heave the ice tongs'},
+   {id:'warm-tea',do:'rest',x:-2.1,z:34.6,days:[10,19],fixed:true,label:'Warm your mitts by the sawyers’ brazier',
+    lines:['Pine smoke and boiled spruce tea cut straight through the January chill off Trout Lake.','Baptiste pours you half a tin mug of scalding tea while fresh sawdust drifts off the chute.']}
   ],
   paths:[
    [0,-15,0,34,2.8],
@@ -228,6 +238,32 @@ export default [
      known:['Good to see you back! The grey mare didn’t even flatten her ears this time.'],
      trouble:['Hey, don’t spook the horses! Leave them out of this!','Stop! You’ll stampede the whole stable!'],
      about:['Aldéric’s teaching me how to turn a horseshoe nail straight. Takes more wrist than you’d think.','Henri swears he once outran a wolf pack on snowshoes, though Lucette says it was two farm dogs.']
+    }},
+   {id:'oskar',name:'Oskar Salo',sex:'m',age:51,trade:'visiting ice-sawyer',days:[10,19],voiceAfter:'2027-01-28',
+    looks:'sheepskin winter mittens, ice-spud slung over his coat, frost riming his brows',temper:'patient',
+    day:[[6,'jetty','watches canal'],[11,'ice-brazier','warms hands'],[14,'jetty','guides blocks'],[19,'ice-bench','drinks tea'],[22,'bunkhouse']],home:'bunkhouse',
+    lines:{
+     hello:['Trout Lake freezes twenty inches clear by mid-January. Let the cloudy shore-slush float past and heave only when deep blue heart-ice slides under the tongs.','Walked over from Deep Copper Camp for the January cut. No trolling copper wire while the lake wears a roof.'],
+     again:['Watch the canal from the west rail of the jetty. A thick blue three-hundred-pounder glows right through the dark water.'],
+     evening:['Frost tightens after four o’clock and the crosscut saw rings like a chapel bell across the bay.'],
+     rain:['Sleet turns the jetty planks glassy; plant both heels before you pull the hoist line.'],
+     winter:['Clear blue heart-ice keeps fish fresh all the way to Toronto in August.'],
+     known:['Clean heave on those tongs! Baptiste chalked your weight right onto the Portage board.'],
+     trouble:['Keep your distance from the open saw-cut unless you want a cold bath.'],
+     about:['Every January Niilo and I lend Baptiste a week on the saw-canal in trade for sawdust and salt pork.']
+    }},
+   {id:'niilo',name:'Niilo Koski',sex:'m',age:33,trade:'visiting ice-hauler',days:[10,19],voiceAfter:'2027-01-28',
+    looks:'wool toque pulled low, wet sawdust across his leather apron, iron pike-pole in hand',temper:'quiet',
+    day:[[6,'chute','packs sawdust'],[10,'jetty','poles ice cakes'],[15,'ice-brazier','heats tea'],[20,'ice-bench','rests'],[22,'bunkhouse']],home:'bunkhouse',
+    lines:{
+     hello:['Count the spacing between cakes riding down from the saw-pit. Pull too soon and the jaws splash empty water.','Good work for January shoulders. Better than sitting idle at Deep Copper Camp watching the stove.'],
+     again:['Biggest blue block I saw today must have weighed three hundred and forty pounds if it weighed an ounce.'],
+     evening:['Lantern light on blue winter ice looks like stained glass before the wind picks up.'],
+     rain:['Wet snow clogs the saw teeth, so we keep grease on the steel.'],
+     winter:['Best winter sound on the lake is a clean cake sliding straight up the pine skids.'],
+     known:['Steady timing at the hoist. Grab a hot mug by the brazier before your fingers stiffen.'],
+     trouble:['Mind the iron pike-hooks by the sled.'],
+     about:['Oskar spots a hairline crack in a block from twenty feet away before the tongs even touch it.']
     }}
   ],
   jobs:[
@@ -1564,7 +1600,7 @@ export default [
      trouble:['Whoa now, put that away! We’re only carrying measuring chains!','Easy, friend!'],
      about:['Alistair’s fair as daylight, though he’d court-martial his own mother over a quarter-inch error.','Young Cyril’s from Ottawa and thought northern Ontario had streetcars every mile.']
     }},
-   {id:'cyril',name:'Cyril Hawkes',sex:'m',age:22,trade:'rodman',looks:'peeling sunburned nose, rolled trousers, notebook clipped to a board',temper:'earnest',
+   {id:'cyril',name:'Cyril Hawkes',sex:'m',age:22,trade:'rodman',days:[93,84],looks:'peeling sunburned nose, rolled trousers, notebook clipped to a board',temper:'earnest',
     day:[[7,'tent','cleans rod'],[11,'fire','eats biscuit'],[15,'tent','checks tables'],[21,'home']],
     home:'tent',
     lines:{
@@ -2000,7 +2036,7 @@ export default [
   beasts:[],
   finds:[{id:'copperreel',x:5,z:1,y:.6,label:'Check the cedar tackle box',text:'A hand-hammered brass trolling spoon and two roasted trout wrapped in dry waxed cloth.',give:{spitfish:2,gold:2}}],
   people:[
-   {id:'oskar',name:'Oskar Salo',sex:'m',age:51,craft:'copper-line angler',looks:'copper-wire spool at his belt, calm grey eyes, battered wool hat',temper:'patient',
+   {id:'oskar',name:'Oskar Salo',sex:'m',age:51,craft:'copper-line angler',days:[20,9],looks:'copper-wire spool at his belt, calm grey eyes, battered wool hat',temper:'patient',
     day:[[5,'leanto','checks copper line'],[10,'fire','glazes trout'],[16,'leanto','rows deep channel'],[21,'home']],
     home:'leanto',
     trade:{sells:{mapletrout:4,spitfish:2,fish:2},buys:{sugar:3,berries:2,oil:3}},
@@ -2014,7 +2050,7 @@ export default [
      trouble:['Put that gun down! We’re fishermen, not bandits!','Step back off our shore!'],
      about:['Niilo rows six hours straight without splashing an oar or complaining once.','Baptiste over at Portage Landing buys half our catch for his ice-cutters’ Friday supper.']
     }},
-   {id:'niilo',name:'Niilo Koski',sex:'m',age:33,trade:'skiff mate',looks:'broad oarsman’s hands, faded plaid shirt, quiet half-smile',temper:'quiet',
+   {id:'niilo',name:'Niilo Koski',sex:'m',age:33,trade:'skiff mate',days:[20,9],looks:'broad oarsman’s hands, faded plaid shirt, quiet half-smile',temper:'quiet',
     day:[[5,'leanto','bails skiff'],[11,'fire','tends smoke'],[15,'leanto','polishes spoons'],[21,'home']],
     home:'leanto',
     lines:{

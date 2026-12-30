@@ -39,6 +39,7 @@ export function neighbours(add,lend){
  for(const p of places){
   const taken=new Set()
   for(const o of p.people||[]){
+   if(o.voiceAfter)continue // held back from recording until after the marked date
    const who=lend(o.name,voiceFor(o,taken,p.id)),L=o.lines||{}
    for(const [key,text] of [['hello',L.hello?.[0]],['pass',L.hello?.[1]],['again',L.again?.[0]]])if(text)add('settle.'+p.id+'.'+o.id+'.'+key,text,who,who)
   }

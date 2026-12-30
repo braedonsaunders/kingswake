@@ -100,7 +100,70 @@ export function smeltCatch(time){
  return {count,tier:'thin',density:w.density}
 }
 
+// Deterministic Portage Landing winter ice-harvest canal (days 10-19).
+// Cut ice blocks glide from the outer saw-pit (+8.5 m) past the iron grapple
+// tongs (0 m) toward the shore skid (-8.5 m). Client and server compute the
+// exact same blocks from world time so players can spot prime blue heart-ice
+// cakes and time their heave cleanly.
+export const ICE_SLOT_DT=3.8,ICE_SPEED=1.55
+export function iceSlot(k){
+ const n=Math.trunc(k||0)
+ const h=Math.imul(n^0x45d9f3b,2654435761)>>>0
+ const u=(h&1023)/1023,v=((h>>>10)&1023)/1023
+ const kind=u<.30?"prime":u<.72?"clear":u<.90?"slush":"gap"
+ const baseLb=kind==="prime"?310+((h>>>10)%46):kind==="clear"?185+((h>>>10)%46):kind==="slush"?55+((h>>>10)%31):0
+ const w=kind==="prime"?1.08:kind==="clear"?.86:.64
+ const d=kind==="prime"?.94:kind==="clear"?.78:.62
+ const th=kind==="prime"?.46:kind==="clear"?.34:.20
+ return {k:n,kind,baseLb,w,d,th,phase:v*6.28318,xOff:(v-.5)*.28}
+}
+export function iceChannel(time){
+ const t=Number(time)||0,center=Math.round(t/ICE_SLOT_DT),blocks=[]
+ for(let k=center-3;k<=center+3;k++){
+  const slot=iceSlot(k)
+  if(slot.kind==="gap")continue
+  const z=(k*ICE_SLOT_DT-t)*ICE_SPEED
+  if(z>=-9.2&&z<=9.2)blocks.push({...slot,z})
+ }
+ return blocks
+}
+export function iceCatch(time){
+ const t=Number(time)||0,k=Math.round(t/ICE_SLOT_DT),slot=iceSlot(k)
+ const dist=Math.abs((k*ICE_SLOT_DT-t)*ICE_SPEED)
+ if(slot.kind==="gap"||dist>1.25)return {lb:0,grade:"miss",kind:slot.kind,dist}
+ if(dist<=.62)return {lb:slot.baseLb,grade:slot.kind,kind:slot.kind,dist}
+ const lb=Math.max(40,Math.round(slot.baseLb*(.74-(dist-.62)*.26)))
+ return {lb,grade:"edge",kind:slot.kind,dist}
+}
+
+// Deterministic Granite Lookout lowbush blueberry flushes (days 85-92).
+// Four sunlit summit ledges ripen on staggered 26-35 s cycles; players walk
+// the granite knob and pick where the blue clusters hang heaviest into a
+// four-pick tin lard pail before weighing in at the rangers’ brass steelyard.
+export const BERRY_LEDGES=["North Ledge","East Crack","South Moss-Shelf","West Cairn"]
+const BERRY_PERIODS=[26,31,35,29],BERRY_PHASES=[.05,.38,.72,.21]
+export function berryFlush(time,patch=0){
+ const i=((Math.trunc(patch)||0)%4+4)%4,t=Number(time)||0
+ const raw=.5-.5*Math.cos(2*PI*(t/BERRY_PERIODS[i]+BERRY_PHASES[i]))
+ const ripeness=raw*raw*(3-2*raw)
+ const tier=ripeness>=.68?"heavy":ripeness>=.36?"fair":"thin"
+ return {patch:i,name:BERRY_LEDGES[i],ripeness,tier}
+}
+export function berryPick(time,patch=0){
+ const f=berryFlush(time,patch)
+ const qt=f.tier==="heavy"
+  ?Math.round((1.5+(f.ripeness-.68)/.32*.5)*10)/10
+  :f.tier==="fair"
+   ?Math.round((.9+(f.ripeness-.36)/.32*.5)*10)/10
+   :Math.round((.4+f.ripeness/.36*.3)*10)/10
+ return {...f,qt}
+}
+
 export const SEASONAL_BOOKS={
+ ice:{
+  site:"portage-landing",key:"portage-landing.ice",days:[10,19],title:"Portage Ice Tally Board",
+  fallback:{name:"Oskar Salo",bestLb:324,totalLb:2480}
+ },
  boil:{
   site:'sugar-camp',key:'sugar-camp.boil',days:[26,33],title:'The Charron Boil-Book',
   boasts:[
@@ -117,6 +180,10 @@ export const SEASONAL_BOOKS={
   site:'pike-rapids-mill',key:'pike-rapids-mill.smelt',days:[46,53],title:'Pike Rapids Smelt Board',
   fallback:{name:'Baptiste Larose',count:19}
  },
+ berry:{
+  site:"stop-granite-lookout",key:"stop-granite-lookout.berry",days:[85,92],title:"Summit Berry Tally",
+  fallback:{name:"Cyril Hawkes",bestQt:6.8,totalQt:19.4}
+ },
  cider:{
   site:'mclennan-clearing',key:'mclennan-clearing.cider',days:[98,105],title:'McLennan Cider Keg Tally',
   fallback:{name:'Caleb Braddock',jugs:6}
@@ -130,6 +197,16 @@ export const SEASONAL_BOOKS={
 }
 export function pickWinner(kind,entries,yr){
  if(!entries?.length)return null
+ if(kind==="ice"){
+  let best=entries[0],totalLb=0
+  for(const e of entries){totalLb+=e.totalLb||e.bestLb||0;if((e.bestLb||0)>(best.bestLb||0))best=e}
+  return {name:best.name,bestLb:best.bestLb||0,totalLb,year:yr}
+ }
+ if(kind==="berry"){
+  let best=entries[0],totalQt=0
+  for(const e of entries){totalQt=Math.round((totalQt+(e.totalQt||e.bestQt||0))*10)/10;if((e.bestQt||0)>(best.bestQt||0))best=e}
+  return {name:best.name,bestQt:best.bestQt||0,totalQt,year:yr}
+ }
  if(kind==='boil'){
   let best=entries[0]
   for(const e of entries)if(e.score>best.score)best=e

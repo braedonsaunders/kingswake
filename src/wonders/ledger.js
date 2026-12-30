@@ -17,7 +17,35 @@ export function openLedger(g,site,mark,api,chosen){
   const cur=ledgerBook(kind,g.w)
   const list=cur.entries.length?cur.entries:cur.prevEntries
   let rows=''
-  if(kind==='boil'){
+  if(kind==='ice'){
+    const sorted=[...list].sort((a,b)=>(b.bestLb||0)-(a.bestLb||0))
+    const totalLb=sorted.reduce((sum,e)=>sum+(e.totalLb||e.bestLb||0),0)
+    if(sorted.length){
+     rows=sorted.map((e,i)=>row(`${i+1}. ${esc(e.name)}`,`${e.bestLb} lb cake (${e.totalLb||e.bestLb} lb cut)`)).join('')
+    }else{
+     rows=row(esc(spec.fallback.name),`${spec.fallback.bestLb} lb cake (${spec.fallback.totalLb} lb cut)`)
+    }
+    const lead=open
+     ?`January Ice-Harvest. Walk out on the Portage Landing jetty, watch the sawn canal for thick glacier-blue heart-ice cakes, and heave the iron tongs on E. Packed into the icehouse so far: ${(totalLb/2000).toFixed(2)} tons.`
+     :'The Trout Lake ice canal is long melted and the sawdust loft is sealed for summer. Last January’s heaviest cakes stay chalked on the tally board.'
+    const winLine=!open&&cur.lastWinner?`<p><i>Last winter’s harvest: ${(cur.lastWinner.totalLb/2000).toFixed(2)} tons cut, topped by <b>${esc(cur.lastWinner.name)}</b> (${cur.lastWinner.bestLb} lb cake).</i></p>`:''
+    api.dialog('ledger')
+    api.modal(spec.title,`<div class="letter"><p>${lead}</p><div class="slate" style="padding:8px 14px">${rows}</div>${winLine}</div><div class="replies"><button class="secondary leave" data-close="1">Step back</button></div>`,site.name,true)
+   }else if(kind==='berry'){
+    const sorted=[...list].sort((a,b)=>(b.bestQt||0)-(a.bestQt||0))
+    const totalQt=Math.round(sorted.reduce((sum,e)=>sum+(e.totalQt||e.bestQt||0),0)*10)/10
+    if(sorted.length){
+     rows=sorted.map((e,i)=>row(`${i+1}. ${esc(e.name)}`,`${Number(e.bestQt).toFixed(1)} qt pail (${Number(e.totalQt||e.bestQt).toFixed(1)} qt total)`)).join('')
+    }else{
+     rows=row(esc(spec.fallback.name),`${spec.fallback.bestQt.toFixed(1)} qt pail (${spec.fallback.totalQt.toFixed(1)} qt total)`)
+    }
+    const lead=open
+     ?`August Blueberry Picnic. Scout the four granite ledges around the knob, pick where the dusty-blue clusters hang heaviest (up to 4 picks per pail), then weigh in on the rangers’ brass steelyard. Summit kettle total: ${totalQt.toFixed(1)} qt.`
+     :'The picnic blanket is folded and the lowbush twigs are stripped bare by migrating birds. Last August’s heaviest lard pails stay chalked on the summit board.'
+    const winLine=!open&&cur.lastWinner?`<p><i>Last August’s picnic: ${Number(cur.lastWinner.totalQt).toFixed(1)} qt tipped into the kettle, led by <b>${esc(cur.lastWinner.name)}</b> (${Number(cur.lastWinner.bestQt).toFixed(1)} qt pail).</i></p>`:''
+    api.dialog('ledger')
+    api.modal(spec.title,`<div class="letter"><p>${lead}</p><div class="slate" style="padding:8px 14px">${rows}</div>${winLine}</div><div class="replies"><button class="secondary leave" data-close="1">Step back</button></div>`,site.name,true)
+   }else if(kind==='boil'){
    const sorted=[...list].sort((a,b)=>b.score-a.score)
    if(sorted.length){
     rows=sorted.map((e,i)=>row(`${i+1}. ${esc(e.name)}`,esc(spec.boasts[e.pick]?.text||''))).join('')

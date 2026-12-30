@@ -6,7 +6,7 @@ import {calendar,dayOfYear} from '../shared/season.js'
 import {markAt,reachMark,siteById,siteAt} from '../shared/sites.js'
 import {from} from '../shared/plan.js'
 import {reserveAt} from '../shared/reserves.js'
-import {wonders,spin,wonderHeight,oddThings,inDays,yearOf,SEASONAL_BOOKS,pickWinner,smeltCatch} from '../shared/wonders.js'
+import {wonders,spin,wonderHeight,oddThings,inDays,yearOf,SEASONAL_BOOKS,pickWinner,smeltCatch,iceCatch,berryPick} from '../shared/wonders.js'
 
 const floats=wonders.filter(s=>s.drift)
 export function waterStop(q,w){
@@ -55,7 +55,7 @@ export function listenForEcho(world,p,s){
 }
 
 const timed=new Set(['pump','spin-vane','ring-reef','trim-wick','clang-firebox','pull-mudhen','pipe-low','pipe-mid','pipe-high','pipe-top',
-  'crank-reels','pump-churn','dip-wick','dip-smelt','turn-press',
+  'crank-reels','pump-churn','dip-wick','dip-smelt','turn-press','haul-ice','weigh-pail',
   'take-trim','sing-louder','call-sauna','check-notch','whistle-reel','read-snow-mark','trim-beacon','ring-rail','split-shake','pace-runners','pull-chain'])
 const sounds={ring:'bell-ship',bribe:'coin',donate:'chest',ride:'creak',listen:'page',dance:'step-wood',row:'plunge',tow:'rope',feed:'food','sign-on':'page',light:'sizzle',play:'note'}
 export function knockFirst(world,p,s){
@@ -120,7 +120,7 @@ export function doWonder(world,p,s,m,{say,fail,tell,a={}}){
    state[spec.key]=rec
    return say({sound:'page',book:'boil',pick:a.pick,line:who+' entered “'+b.text+'” in the boil-book.'})
   }
-  if(d.book==='smelt'||d.book==='cider')return fail('Earn your mark at the river or the press.')
+  if(d.book==='smelt'||d.book==='cider'||d.book==='ice'||d.book==='berry')return fail('Earn your mark by doing the work, not by chalking the board.')
   if(d.book==='goose'){
    if(!Number.isInteger(a.count)||a.count<spec.min||a.count>spec.max)return fail('Pick a count between '+spec.min+' and '+spec.max+'.')
    list.push({id:p.id,name:who,count:a.count,day,at:w.time})
@@ -196,6 +196,111 @@ export function doWonder(world,p,s,m,{say,fail,tell,a={}}){
      ?'Amber juice beads along the grooved oak trough. Half a turn more.'
      :'A bright gold ribbon pours into the tub, and two harvest wasps dive for the spout.'
   return say({sound:filled?'plunge':'creak',turns:rig.turns,step:rig.step,filled,jugs:totalJugs,line})
+ }
+ if(d.do==='ice'){
+  const spec=SEASONAL_BOOKS.ice
+  if(!inDays(spec.days,w))return fail('The ice canal is closed until next January.')
+  const ck='ice.'+s.id+'.'+p.id
+  if(world.cool.get(ck)>w.time)return fail('Let the tongs swing clear before the next heave.')
+  world.cool.set(ck,w.time+2.4)
+  const hit=iceCatch(w.time)
+  const yr=yearOf(w),day=Math.floor(dayOfYear(w)),who=String(p.name||'Traveller').slice(0,32)
+  state[s.id+'.icePull']={at:w.time,grade:hit.grade,kind:hit.kind,lb:hit.lb,who}
+  state[s.id+'.'+d.id+'.at']=w.time
+  if(hit.lb<=0){
+   return say({sound:'plunge',lb:0,grade:'miss',line:'The iron tongs splash into dark open water between blocks. Wait until a clear blue cake glides squarely beneath the hook.'})
+  }
+  let rec=state[spec.key]
+  if(!rec||rec.year!==yr){
+   const prev=rec?.entries?.length?pickWinner('ice',rec.entries,rec.year):rec?.lastWinner||null
+   rec={year:yr,entries:[],lastWinner:prev}
+  }
+  const existing=rec.entries.find(e=>e.id===p.id)
+  const isBest=!existing||hit.lb>(existing.bestLb||0)
+  if(existing){
+   existing.name=who
+   existing.totalLb=(existing.totalLb||0)+hit.lb
+   existing.cakes=(existing.cakes||0)+1
+   if(isBest){existing.bestLb=hit.lb;existing.day=day;existing.at=w.time}
+  }else{
+   rec.entries=[...rec.entries,{id:p.id,name:who,bestLb:hit.lb,totalLb:hit.lb,cakes:1,day,at:w.time}].slice(-24)
+  }
+  state[spec.key]=rec
+  const line=hit.grade==='prime'
+   ?'The tongs bite clean into deep blue heart-ice: '+hit.lb+' lb swung onto the skid!'+(isBest?' Heaviest cake on the Portage board.':'')
+   :hit.grade==='clear'
+    ?'Clear pond-ice rings up the timber skid: '+hit.lb+' lb hauled.'+(isBest?' Chalked on the Portage board.':'')
+    :hit.grade==='edge'
+     ?'The jaws catch only the corner of the block and shear off a '+hit.lb+' lb chunk. Time the heave closer to dead centre.'
+     :'Cloudy shore-slush crumbles in the jaws for '+hit.lb+' lb. Let the thin white pans drift past and wait for thick blue heart-ice.'
+  return say({sound:hit.grade==='prime'?'tools':hit.grade==='slush'?'plunge':'wood',lb:hit.lb,grade:hit.grade,best:isBest,line})
+ }
+ if(d.do==='berry'){
+  const spec=SEASONAL_BOOKS.berry
+  if(!inDays(spec.days,w))return fail('The summit blueberry bushes are picked bare until next August.')
+  const ck='berry.'+s.id+'.'+p.id
+  if(world.cool.get(ck)>w.time)return fail('Give your fingers a moment before stripping the next bush.')
+  const yr=yearOf(w),patch=Number.isInteger(d.patch)?d.patch:0
+  let pails=state[s.id+'.pails']
+  if(!pails||pails.year!==yr)pails={year:yr,by:{}}
+  const cur=pails.by[p.id]||{picks:0,qt:0,lastPatch:-1,lastAt:-99}
+  if(cur.picks>=4){
+   return fail('Your tin lard pail is brim-full ('+cur.qt.toFixed(1)+' qt from 4 ledges). Hang it on the brass steelyard by the picnic blanket to weigh in!')
+  }
+  if(cur.lastPatch===patch&&w.time-cur.lastAt<10){
+   return fail('You just stripped this bush. Walk across the granite knob to a ledge heavy with dusty-blue berries.')
+  }
+  world.cool.set(ck,w.time+1.5)
+  const hit=berryPick(w.time,patch)
+  cur.picks+=1
+  cur.qt=Math.round((cur.qt+hit.qt)*10)/10
+  cur.lastPatch=patch
+  cur.lastAt=w.time
+  pails.by[p.id]=cur
+  state[s.id+'.pails']=pails
+  state[s.id+'.lastPick']={patch,at:w.time}
+  const rem=4-cur.picks
+  const tail=rem>0?' Pail: '+cur.qt.toFixed(1)+' qt ('+cur.picks+'/4 picks).':' Pail brim-full at '+cur.qt.toFixed(1)+' qt! Take it to the brass steelyard to weigh in.'
+  const line=hit.tier==='heavy'
+   ?hit.name+' is bent low with dusty-blue sun-warmed clusters: +'+hit.qt.toFixed(1)+' qt!'+tail
+   :hit.tier==='fair'
+    ?hit.name+' yields a steady handful of ripe lowbush berries: +'+hit.qt.toFixed(1)+' qt.'+tail
+    :hit.name+' is mostly pale green buds right now: only +'+hit.qt.toFixed(1)+' qt. Scout another ledge for heavier blue clusters.'+tail
+  return say({sound:'page',patch,qt:hit.qt,tier:hit.tier,picks:cur.picks,pailQt:cur.qt,line})
+ }
+ if(d.do==='weigh'){
+  const spec=SEASONAL_BOOKS.berry
+  if(!inDays(spec.days,w))return fail('The brass steelyard is packed down to the ranger cabin until August.')
+  const yr=yearOf(w),day=Math.floor(dayOfYear(w)),who=String(p.name||'Traveller').slice(0,32)
+  const pails=state[s.id+'.pails']
+  const cur=pails&&pails.year===yr?pails.by[p.id]:null
+  if(!cur||!cur.picks||cur.qt<=0){
+   return fail('Your tin lard pail is empty. Walk the four granite ledges and pick where the blue clusters hang heaviest.')
+  }
+  const qt=Math.round(cur.qt*10)/10,picks=cur.picks
+  delete pails.by[p.id]
+  state[s.id+'.pails']=pails
+  let rec=state[spec.key]
+  if(!rec||rec.year!==yr){
+   const prev=rec?.entries?.length?pickWinner('berry',rec.entries,rec.year):rec?.lastWinner||null
+   rec={year:yr,entries:[],lastWinner:prev}
+  }
+  const existing=rec.entries.find(e=>e.id===p.id)
+  const isBest=!existing||qt>(existing.bestQt||0)
+  if(existing){
+   existing.name=who
+   existing.totalQt=Math.round(((existing.totalQt||0)+qt)*10)/10
+   existing.pails=(existing.pails||0)+1
+   if(isBest){existing.bestQt=qt;existing.day=day;existing.at=w.time}
+  }else{
+   rec.entries=[...rec.entries,{id:p.id,name:who,bestQt:qt,totalQt:qt,pails:1,day,at:w.time}].slice(-24)
+  }
+  state[spec.key]=rec
+  const totalQt=Math.round(rec.entries.reduce((sum,e)=>sum+(e.totalQt||0),0)*10)/10
+  state[s.id+'.kettle']={at:w.time,totalQt,lastQt:qt,who}
+  state[s.id+'.'+d.id+'.at']=w.time
+  const line='The brass steelyard dips to '+qt.toFixed(1)+' qt ('+picks+(picks===1?' pick':' picks')+'), and you tip the berries into the steaming picnic kettle! ('+totalQt.toFixed(1)+' qt for the summit.)'+(isBest?' Heaviest pail on the board.':'')
+  return say({sound:'bell-ship',qt,picks,totalQt,best:isBest,line})
  }
  if(m===s.bar){
   const book=w.province.sites,k=s.id+'.'+d.id
