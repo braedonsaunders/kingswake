@@ -198,7 +198,11 @@ export function company(root,s,k,deck,detail,wheel){
    line='Shall I fetch some water first?'
    grumbled=true
   }
-  if(line&&line!==remark&&list?.viewer?.ship?.id===s.id&&!list.viewer.travel)list.note?.(line)
+  if(list?.viewer?.ship?.id===s.id&&!list.viewer.travel){
+   const voices=list.sound?.crewVoices
+   voices?.deck(s,watch,o)
+   if(line&&line!==remark&&!voices?.remark(line))list.note?.(line)
+  }
   remark=line
   division?.update(list?.throng,s,t,o,players,guns,far,stepDt)
   folk.forEach((p,i)=>{

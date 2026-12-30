@@ -317,7 +317,6 @@ export class Director{
  // ---- On deck ------------------------------------------------------------
  helm(g,ship,put,now,{storm,rain,night,town}){
   const s=this.sound,q=g.p.ship,v=abs(ship.speed||0),speed=clamp(v/17),rush=clamp((v-15)/13),yard=ship.yard
-  if(!this.crewPrefetched){this.crewPrefetched=true;s.prefetchNearby?.({speakers:['bosun','topman','gunner']})}
   const L=(ship.length||16)*.5,yaw=ship.yaw||0,part=(x,z,y=1.5)=>({x:ship.x+x*cos(yaw)-z*sin(yaw),z:ship.z+x*sin(yaw)+z*cos(yaw),y})
   put('lap',.12*(1-speed)*(1-storm*.7)*this.loose);put('timbers',(.08+.14*speed+.2*storm)*(yard?.5:1))
   put('rigging',yard?.07:.08+.12*speed+.1*storm)

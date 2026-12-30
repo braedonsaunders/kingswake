@@ -4,6 +4,7 @@ import {feel} from './pad.js'
 import {seasonAt} from '../shared/season.js'
 import {bank,captions,fade,openAir,fierce,lineKey,Lru,patience,plain,sets,speakerOf,Stage,story,title,Turns} from './soundbank.js'
 import {Score} from './audioScore.js'
+import {CrewVoices} from './crewVoices.js'
 import {Director} from './audioDirector.js'
 import {asset,checkStale} from './asset.js'
 import {beginUrgent,endUrgent,isCurtain} from './streamQueue.js'
@@ -38,6 +39,7 @@ export class Sound{
   this.voiceManifestUrl=builtVoiceManifest;this.voiceManifest=null;this.voiceHashes={}
   this.voiceBuckets=new Map();this.barkShards=new Map()
   this.preQueue=[];this.preQueued=new Set();this.preInFlight=0;this.preMax=2
+  this.crewVoices=new CrewVoices(this)
   this.score=new Score(this);this.director=new Director(this)
  }
  get talking(){return this.main.on.length>0}
@@ -378,6 +380,7 @@ export class Sound{
  mix(game,ocean){
   if(!this.master||this.ctx.state!=='running')return
   this.game=game;this.ocean=ocean
+  this.crewVoices.watch(game)
   const ctx=this.ctx,now=ctx.currentTime,{plan,spots,mood,level=1,cave=0,room=0,outdoors=!!game,submerged,band}=this.director.look(game,ocean)
   this.outdoors=outdoors;this.spelled.beds(plan,spots)
   this.hall('cave',cave);this.hall('room',room);this.hall('valley',outdoors?.3:0)
@@ -455,6 +458,7 @@ export class Sound{
   const {by,at,id=0,rank=1,wait=rank>1?1.6:0,delay=0,chance=1,subtitle,r,v=1,rest,take,turn,_replayed}=opts,shared=turn!==undefined
   if(this.game?.opening?.quiet&&rank<3)return false
   if(!this.master)return false
+  if(this.crewVoices.redirect(kind,event,opts))return true
   const asked=opts._asked??performance.now()
   if(!this.voiceList){
    this.index('voice').then(got=>{if(got&&rank>=2&&!_replayed&&performance.now()-asked<1500)this.bark(kind,event,{...opts,_asked:asked,_replayed:true})})
@@ -484,6 +488,15 @@ export class Sound{
   return true
  }
  offer(stage,item){
+  // A conversation on deck owns both street seats until its answer.
+  // A story can always take the floor, even between the two recordings.
+  if(stage===this.street&&item.crew){
+   if(this.talking||stage.on.some(q=>q.rank>=item.rank))return false
+   for(const q of stage.on)this.stop(q)
+  }else for(const q of this.street.on)if(q.crew){
+   if(stage===this.street&&item.rank<=q.rank)return false
+   this.stop(q)
+  }
   item.stage=stage
   const out=stage.ask(item,performance.now()/1000)
   if(!out)return item.wait>0
@@ -504,7 +517,11 @@ export class Sound{
  hushGroup(name){for(const q of this.main?.on||[])if(q.group===name)this.stop(q)}
  turn(){
   const now=performance.now()/1000
-  for(const stage of [this.main,this.street]){const item=stage.next(now);if(item)this.perform(item)}
+  for(const stage of [this.main,this.street]){
+   if(stage===this.street&&stage.on.some(q=>q.crew))continue
+   const item=stage.next(now)
+   if(item)this.perform(item)
+  }
   if(!this.talking&&this.preQueue.length)this.drainPrefetch()
  }
  async perform(item){
@@ -516,6 +533,7 @@ export class Sound{
     if(clips[i+1])load(clips[i+1]).catch(()=>{})
     const b=await job.catch(()=>null)
     if(!b||item.over)continue
+    if(item.crew)item.at=c.at
     item.now=c.line;item.recording=c.recording;await this.utter(c,b,item)
     if(c.line)this.heard.set(c.recording||c.file,performance.now())
    }
