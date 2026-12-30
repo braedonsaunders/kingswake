@@ -23,3 +23,7 @@ export const rovers=[
  return {id,name,role,faction,home,bounty,rank,story,stops,wing,hull:rigs[role].hull,...stops[0]}
 })
 export const roverById=new Map(rovers.map(r=>[r.id,r]))
+
+export const tap=seaPosts.find(p=>p.id==='tap')
+Object.assign(tap,{L:43,B:12,yaw:0,type:'wreck',key:'tap',speed:0})
+export const alongsidePost=s=>Math.abs(s.x-tap.x)<40&&Math.abs(s.z-tap.z)<46&&Math.hypot(s.x-tap.x,Math.max(0,Math.abs(s.z-tap.z)-15))<37?tap:null

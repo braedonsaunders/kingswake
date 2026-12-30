@@ -1,3 +1,4 @@
+import {seaView} from './seaPosts.js'
 import {caveOffer,caveCartStep,caveLiftTrack} from './caves/play.js'
 import {openLedger} from './wonders/ledger.js'
 import {walkingFactor} from '../shared/medicine.js'
@@ -824,6 +825,7 @@ export async function crossing(g,view,api){
   for(const [id,m] of bundles)if(!seen.has(id)){m.removeFromParent();bundles.delete(id)}
  }
  function render(dt){
+  seaView(env.scene,g.p.air||g.walker||g.p.ship)
   drawLoot()
   if(g.w.province.piles.length||bundles.size)drawPiles()
   if(g.walker){

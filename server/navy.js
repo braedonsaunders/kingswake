@@ -1,3 +1,5 @@
+import {tap} from '../shared/rovers.js'
+import {callAt} from './seaPosts.js'
 import {strikeBattery,train} from './harbourBattery.js'
 import {silent} from '../shared/harbourBattery.js'
 import {holdAt,manages} from '../shared/stores.js'
@@ -482,7 +484,7 @@ export function canLand(world,p){
 }
 // The first time out belongs to the lake. After that a captain is somebody.
 const peace=s=>(s.total||0)<4000?9000-(s.total||0):5000
-const steering=new Set(['helm','canvas','trim','anchor','passage','pilot','pole','seize','dock','tow','challenge'])
+const steering=new Set(['helm','canvas','trim','anchor','passage','pilot','pole','seize','dock','tow','challenge','post'])
 export function navyAction(world,p,a){
  const s=p.ship,now=world.w.time,c=world.helms.get(p.id)
  if(p.travel||!s||world.active.get(p.id)!==p||!c)return
@@ -527,6 +529,7 @@ export function navyAction(world,p,a){
   if(['anchor','canvas','passage','pilot'].includes(a.op))return msg(world,s,'Aground. Back away or order the crew to pole off.')
  }
  switch(a.op){
+  case 'post':return callAt(world,p,a.id)
   case 'pace':return pace(world,p,a)
   case 'station':return takeStation(world,p,a.job,a.post)
   case 'helm':
@@ -1154,7 +1157,7 @@ function step(w,s,h,helm){
  }
  const warp=s.passage?warpMax:1
  let limit=warp
- if(s.passage&&([...w.active.values()].some(o=>o.ship!==s&&o.ship?.active&&range(s,o.ship)<160)||
+ if(s.passage&&(range(s,tap)<210||[...w.active.values()].some(o=>o.ship!==s&&o.ship?.active&&range(s,o.ship)<160)||
     w.w.province&&w.atlas.source&&trafficNear(w,s).some(q=>range(s,q)<150))){
   s.passage=false;s.warp=limit=1
   msg(w,s,'Fast passage ended. Ship nearby.')
@@ -1338,6 +1341,7 @@ export function contact(w,s,v,civil=false,from=s,was=v){
  }
  if(!anchor)react(s,c.a,h,other)
  if(!other)react(v,c.b,g,anchor)
+ if(v===tap)return
  if(s.raidFit&&v.id>0&&!exposed(w,s.hunt,v)||v.raidFit&&s.id>0&&!exposed(w,v.hunt,s))return
  if(!c.a.damage||w.alone||s.board||s.lock||v.board||v.lock)return
  let last=contacts.get(s)
@@ -1439,6 +1443,7 @@ export function tickNavy(world){
   const s=fleet[i]
   if(s.hp<=0||s.pilotage)continue
   for(let j=i+1;j<fleet.length;j++)contact(world,s,fleet[j],false,before.get(s),before.get(fleet[j]))
+  if(!s.anchor&&!s.board&&!s.lock&&range(s,tap)<145)contact(world,s,tap,true,before.get(s))
   if(s.id>0&&!s.board&&!s.tow&&(!s.anchor||Math.abs(s.speed)>.1)&&world.w.province&&world.atlas.source){
    const from=before.get(s)||s,reach=range(from,s)+60
    const list=trafficNear(world,s).filter(b=>b.type!=='moored'&&range(s,b)<reach&&world.w.province.damageAtSea?.[b.key]?.sunk==null)

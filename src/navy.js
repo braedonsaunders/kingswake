@@ -1,3 +1,4 @@
+import {alongsidePost} from '../shared/rovers.js'
 import {followHull} from './followHull.js'
 import {privateIce} from './iceHulls.js'
 import {barriers,fend} from '../shared/fending.js'
@@ -238,6 +239,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     const cleared=now.op==='board'&&helmOffer?.op==='boardWait'&&helmOffer.id===now.id
     if(!cleared&&(!helmOffer||now.op!==helmOffer.op||now.id!==helmOffer.id))return note('The target changed. Try again.')
     if(now.go)return now.go()
+    if(now.op==='post')return act('post',{id:now.id})
     if(now.op==='land')putIn()
     else if(now.op==='chased')note('They would follow you up the beach. Outrun them, sink them, or make for a harbour: its guns will see them off')
     else if(now.op==='piloted')act('canvas',{sail:2})
@@ -1011,6 +1013,11 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  function interaction(s,port){
   if(s.pilotage)return {op:'piloted',text:(s.pilotage.kind==='off'?'Casting off · turning to '+heading(pilotEnd(s.pilotage).yaw):'Coming in to '+port.name)+(mine()&&free(s.pilotage,piloted(s.pilotage,g.w.time+g.line.lag()))?'  ·  Take the wheel':'')}
   if(aim||deck.pos||s.board)return
+  const post=mine()&&alongsidePost(s)
+  if(post&&!s.aground&&!enemies().some(e=>range(e,s)<270&&(!e.quiet||boardable(e)))){
+   if(!s.anchor)return {op:'anchor',id:post.id,text:'Anchor at '+post.name}
+   if(!(s.roundAt>g.w.time))return {op:'post',id:post.id,text:'Stew and news · 3 crowns'}
+  }
   return helmPrompt({g,s,chart,camera,yaw:viewYaw,port,dock:dockTarget(chart,s,havens()),foe:nearest(s,enemies().filter(e=>!e.quiet)),captain:mine(),putting,leaving:clock-opened<4&&s.speed>1,
    wreck:nearest(s,g.w.fleet.wrecks),beaten:nearest(s,enemies().filter(boardable))})
  }

@@ -88,3 +88,17 @@ test('A captain in harbour or ashore is never fair game, even with a veteran cre
  run(120)
  assert.ok(!exposed(g,e.hunt,s)&&!e.free)
 })
+test('The keeper feeds an anchored crew once and cannot be paid from open water',()=>{
+ const {g,p,s}=meet('needle'),tap=seaPosts.find(q=>q.id==='tap')
+ p.gold=12;p.hp=45
+ const dine=()=>g.action(p,{type:'navy',op:'post',id:'tap'})
+ dine()
+ assert.equal(p.gold,12)
+ Object.assign(s,{x:tap.x+16,z:tap.z,anchor:false})
+ dine()
+ assert.equal(p.gold,12)
+ s.anchor=true;dine();dine()
+ assert.equal(p.gold,9)
+ assert.equal(p.hp,80)
+ assert.ok(s.roundAt>g.w.time&&Object.keys(p.hunts).length>1)
+})
