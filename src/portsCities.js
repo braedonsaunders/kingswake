@@ -321,7 +321,7 @@ function district(s,scene,chart,palette,stage,quality){
    }
    if(cat)cat.group.visible=false
    if(!market.plot.gone&&h>1780&&range(eye,market)<31){
-    if(!cat){cat=makeCat(28);root.add(cat.group)}
+    if(!cat){cat=makeCat(3);root.add(cat.group)}
     const p=from(market,-9.3,-3.27)
     cat.group.visible=true
     cat.group.position.set(p.x-s.x,chart.height(p.x,p.z)+.07,p.z-s.z)
