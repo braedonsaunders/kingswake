@@ -1,5 +1,6 @@
+import {earthGuide} from './earthGuide.js'
 import * as T from 'three/webgpu'
-import {brushAt,heading} from '../shared/rules.js'
+import {heading} from '../shared/rules.js'
 import {Mason,brass,pigments,tau} from './portsMason.js'
 import {lathe,hash} from './timbers.js'
 import {mineSurface,undergroundStream,seep,wetLine,castIron} from './webgpu/mineRock.js'
@@ -124,8 +125,9 @@ export function mineView(chart){
 }
 
 // Fit the cutting guide to the local tangent, even on a wall or the
-// ceiling of an excavated room. Grade shows the final target plane.
+// ceiling of an excavated room. The spade has a full surface of its own.
 export function gauge(scene,t){
+ const preview=earthGuide(scene,t)
  const group=new T.Group()
  group.userData.mineKeep=true
  const ring=new T.Mesh(new T.RingGeometry(.984,1,72),new T.MeshBasicMaterial({color:0xf6d897,transparent:true,opacity:.82,depthWrite:false,side:T.DoubleSide}))
@@ -137,43 +139,23 @@ export function gauge(scene,t){
  const geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.BufferAttribute(ticks,3))
  const arms=new T.LineSegments(geo,new T.LineBasicMaterial({color:0xffeac2,transparent:true,opacity:.75,depthWrite:false}))
- const square=new T.Line(new T.BufferGeometry().setFromPoints([[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].map(([x,y])=>new T.Vector3(x,y,0))),arms.material)
- group.add(ring,arms,square)
- // From the ground to the height it is to have.
- const drop=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3(0,1,0)]),new T.LineBasicMaterial({color:0x76ebe7,transparent:true,opacity:.7,depthTest:false}))
- drop.userData.mineKeep=true
- drop.visible=false;scene.add(drop)
+ group.add(ring,arms)
  const normal=new T.Vector3(),unit=new T.Vector3(0,0,1)
  scene.add(group)
  return game=>{
   const {p}=game
-  group.visible=drop.visible=false
-  if(game.clean||p.rung||game.mode!=='play'||p.tool!=='shovel'&&p.tool!=='drill'&&p.tool!=='pick'||game.swim)return
-  if(game.digBlocked&&game.digAt&&game.land?.mineRails?.some(t=>Math.abs(game.digAt.y-t.y)<2&&trackDistance(t,game.digAt.x,game.digAt.z)<game.digAt.r+.65))return
-  const brush=brushAt(game.stroke,game.width)
-  if(p.tool==='shovel'&&(brush.water||brush.fit))return
-  const grade=p.tool==='shovel'&&brush.level,shape=p.tool==='shovel'&&(brush.steps||brush.ramp||brush.shaft)
-  if(p.tool==='pick'&&!game.digAt)return
-  const hit=grade||shape?game.digAt:t.ray({x:p.x,y:p.y+1.4,z:p.z},heading(p.yaw,p.pitch),5.7)
+  const covered=game.digBlocked&&game.digAt&&game.land?.mineRails?.some(t=>Math.abs(game.digAt.y-t.y)<2&&trackDistance(t,game.digAt.x,game.digAt.z)<game.digAt.r+.65)
+  preview(game,covered)
+  group.visible=false
+  if(covered||game.clean||p.rung||game.mode!=='play'||p.tool!=='drill'&&p.tool!=='pick'||game.swim||!game.digAt)return
+  const hit=t.ray({x:p.x,y:p.y+1.4,z:p.z},heading(p.yaw,p.pitch),5.7)
   if(!hit)return
   const {x,y,z}=hit,d=.18
   normal.set(t.density(x+d,y,z)-t.density(x-d,y,z),t.density(x,y+d,z)-t.density(x,y-d,z),t.density(x,y,z+d)-t.density(x,y,z-d)).normalize()
-  group.position.set(x,y,z)
-  square.visible=!!hit.box
-  ring.visible=arms.visible=!hit.box
-  if(grade||shape){
-   const at=grade?game.gradeAt?.()??p.y:hit.box?p.y:hit.y
-   normal.set(-(hit.dx||0),1,-(hit.dz||0)).normalize();group.position.y=at
-   if(Math.abs(at-y)>.06){drop.position.set(x,y,z);drop.scale.y=at-y;drop.visible=true}
-  }
-  group.position.addScaledVector(normal,.095)
+  group.position.set(x,y,z).addScaledVector(normal,.095)
   group.quaternion.setFromUnitVectors(unit,normal)
-  group.scale.setScalar(hit.box||game.digAt?.r||brush.r)
-  ring.material.color.setHex(game.digBlocked?0xff6e56:grade||shape?0x76ebe7:0xffda8d)
-  if(hit.box)arms.material.color.copy(ring.material.color)
-  else arms.material.color.setHex(0xffeac2)
-  // A height below the ground is seen through it.
-  ring.material.depthTest=arms.material.depthTest=!(grade||shape)
+  group.scale.setScalar(game.digAt.r)
+  ring.material.color.setHex(game.digBlocked?0xff6e56:0xffda8d)
   group.visible=true
  }
 }

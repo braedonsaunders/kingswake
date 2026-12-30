@@ -123,6 +123,12 @@ export function makePeople(g,{send,note}={}){
   if(typeof p.id==='string'&&p.who?.key)send('justice',{op:'greet',key:p.id})
   const secs=max(2.8,1.4+line.text.length/13)
   p.turn?.(q,{secs,off:hypot(p.at.x-q.x,p.at.z-q.z),manner:mannerOf(c),smile:c.steel||c.wanted?0:.6,gesture:p.busy?'nod':undefined})
+  if(p.population&&g.converse&&options(p).length){
+   const {cast,person}=p.population
+   const mark={id:person.id,talk:{name:c.name,voice:c.voice,nodes:{first:{text:line.text,choices:[]}}}}
+   g.converse({id:cast.id,name:cast.site?.name||cast.name||''},mark,'first')
+   return true
+  }
   if(p.deck!=null&&g.converse&&(g.mode==='nav'||options(p).length))return atSea(p,c,line.text)
   say(p,line.text,c,news?2:3,secs)
   return true
@@ -242,7 +248,20 @@ export function makePeople(g,{send,note}={}){
   const p=near(q)
   if(p&&p.place===t.port.id&&!p.busy&&!business(p)&&introduction(p).voice.startsWith('folk-')&&use(p,q,null,off.news))off=null
  }
- const api={near,each,action,options,say,offer,alarm,home,welcome,served,update,register,audience,soaked:()=>{wet=g.clock}}
- peopleSources(g,register,api)
+ // Keep page choice indices intact. A job can have rewards and saved
+ // decisions tied to its original index, including on a second page.
+ function extend(key,list){
+  const p=population(key)
+  if(!p)return
+  for(const a of options(p))list.push({i:'extra/'+list.length,say:a.label,runAction(){
+   const current=population(key)
+   if(!current||!actions.has(a)||!a.when(current))return
+   if(!a.stay)g.resume()
+   a.open(current)
+  }})
+  return g.towns?.throng?.actor?.(p.who)
+ }
+ const api={near,each,action,options,extend,say,offer,alarm,home,welcome,served,update,register,audience,soaked:()=>{wet=g.clock}}
+ const population=peopleSources(g,register,api)
  return api
 }
