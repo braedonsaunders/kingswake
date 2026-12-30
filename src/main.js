@@ -691,6 +691,7 @@ function back(){
   const leave=talkNow?.mark?.leave;resume();leave?.();return
  }
  if(menuPage==='barter'){g.barter.cancel();return}
+ if(menuPage==='kitOut'&&g.equipment.back())return
  if(menuPage==='pack'&&g.inventory.padBack())return
  if(menuPage==='bind'){pads.cancel();options()}
  else if(menuPage==='guide'&&guideFrom==='settings')options()
@@ -1613,6 +1614,7 @@ function frame(ms){
    else g.woke=true
   }
   if(g.survey?.due&&g.mode==='survey'&&!--g.survey.due)safe('plan',plan)
+  if(g.mode==='dialog'&&menuPage==='kitOut')safe('fitting',()=>g.equipment.render(g.clock))
   if(g.mode==='dialog'&&menuPage==='pack')safe('pack',()=>g.inventory.render(g.clock))
   if(ms-lastHUD>(g.shadowRan?96:48)){safe('hud',hud);lastHUD=ms}
  }
