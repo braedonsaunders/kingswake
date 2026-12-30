@@ -73,7 +73,10 @@ test('A second observer sees the same debris and a moving ship retrieves only th
  a.at(42.96)
  const cargo=a.scene.children[0].children.filter(c=>c.userData.drift?.cargo)
  assert.equal(cargo.length,2)
- for(const c of cargo)assert.ok(Math.abs(q.x+c.position.x-ship.x)<.1)
+ for(const c of cargo){
+  assert.ok(Math.abs(q.x+c.position.x-ship.x)<.1)
+  assert.ok(c.position.y>q.hook.y+1,'both slings clear the rail')
+ }
  a.at(43.1);b.at(43.1)
  assert.equal(positions(a).length,count-2)
  assert.deepEqual(positions(a),positions(b))

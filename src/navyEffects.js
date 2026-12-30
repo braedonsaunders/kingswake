@@ -38,7 +38,7 @@ function brokenYard(b){
  // The yard still carries the head of a sail. Air caught in two folds
  // lifts the canvas clear of the chop before its ragged foot sinks.
  const point=(i,j)=>{
-  const u=i/18,v=j/8,h=sin(v*2.9)*(.35+.31*cos(u*13+v*2))+.12
+  const u=i/18,v=j/8,h=sin(v*2.9)*(.55+.46*cos(u*13+v*2))+.12
   return [-3.83+7.4*u+.68*v,h-.28*v**4,.06+v*(3.9+.46*sin(6*i))*(i===4||i===16?.68:1)]
  }
  for(let i=0;i<18;i++)for(let j=0;j<8;j++){
@@ -95,7 +95,7 @@ function wreckage(root,seed,loose){
    g.add(piece)
   }
   if(!g.children.length)g.add(b.finish(palette))
-  g.userData.drift={phase:i*.1,x:r*cos(a),z:r*sin(a),crate:i===3,turn:a+1.3,start:[18,22,13,10,12,24,26,15,22.8,27][i],cargo:i===3||i===4}
+  g.userData.drift={phase:i*.1,x:r*cos(a),z:r*sin(a),turn:a+1.3,start:[18,22,13,10,12,24,26,15,22.8,27][i],cargo:i===3||i===4}
   root.add(g)
  }
 }
@@ -115,15 +115,15 @@ function boil(air,q,age,rim){
   if(f>0&&f<1){
    const r=size*(3+f*7+d*3),x=q.x+cos(a)*r,z=q.z+sin(a)*r
    const y=level+4*f*(1-f)*(.45+size*.66)
-   air.add(SMOKE,x,y+.13,z,1.35*size,d,f,.68*(1-f),mud,0,.48)
-   air.add(WATER,x,y+.18,z,(1.13+f)*size,d,f,.76*(1-f),froth,0,.33)
+   air.add(SMOKE,x,y+.13,z,1.66*size,d,f,.95*(1-f),mud,0,.48)
+   air.add(WATER,x,y+.18,z,(1.13+f)*size,d,f,.46*(1-f),froth,0,.33)
   }
   if(i>pressure*33)continue
   const life=(age*(.72+d*.8)+d*53)%1
   const r=late?h.B*(.14+hash(i+1,seed)*.77)+life*1.72:h.B*.51+life
   const along=h.L*(late?.15:.36)*sin(i*6.4)
   const x=q.x+cos(a)*r-v*along,z=q.z+sin(a)*r+u*along
-  air.add(WATER,x,level+.17,z,(.45+life*.86)*size,d,life,.88*sin(life*Math.PI),froth,0,late?.23:.52)
+  air.add(WATER,x,level+.17,z,(.54+life*.84)*size,d,life,.88*sin(life*Math.PI),froth,0,late?.23:.52)
   if(late&&life<.52)air.add(WATER,x,level+.26+sin(life*6)*.23,z,.124+d*.18,d,life,.88,froth,0,.93)
  }
 }
@@ -185,13 +185,21 @@ export function wreckField(scene,wave,shipAt){
     if(hook){x+=(target.x-p.x-x)*pull;z+=(target.z-p.z-z)*pull}
     const pop=hook||up>6?0:sin(up*4.3)*exp(-up*1.27)
     const sink=d.cargo?0:smoothstep(age,65+d.start*.2,76)
-    const y=afloat(d,wave,p.x+x,p.z+z,t)+.092+.079*sin(now*1.5+d.x)+pop*.92-1.1*r-2*sink+pull**3*(hook?.y||0)
-    if(hook&&d.crate){
-     const rope=w.userData.rope??=tether(w,.034)
-     rope(from.set(x,y+.24,z),to.set(target.x-p.x,hook.y+.59,target.z-p.z))
+    let y=afloat(d,wave,p.x+x,p.z+z,t)+.092+.079*sin(now*1.5+d.x)+pop*.92-1.1*r-2*sink
+    if(hook){
+     // Heave both slings clear of the floating sail and over the rail.
+     y+=smoothstep(pull,.09,.91)*(hook.y+1.52)
+     if(!d.rope){
+      const b=new Mason()
+      b.tube('brass',0xdea452,ringed([0,.39,0],[0,0,1],.092,.026,1),.026,6)
+      for(const e of sides)b.cord([[0,.32,0],[e*.28,.25,0],[e*.32,-.14,0],[0,-.32,0]],.034,cream,5)
+      c.add(b.finish(yard()))
+      d.rope=tether(w,.049)
+     }
     }
     c.position.set(x,y,z)
     c.rotation.set(.095*sin(now*1.2+d.x)+pop*.36,d.turn+sin(now*.18+d.x)*.21,.096*sin(now*1.6+d.z))
+    if(hook)d.rope(from.set(0,.46,0).applyEuler(c.rotation).add(c.position),to.set(target.x-p.x,hook.y+2.38,target.z-p.z))
    }
   }
   if(fleet){
