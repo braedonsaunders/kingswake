@@ -4,7 +4,7 @@ import {If,Loop,Break,float,vec3,mix,smoothstep,max,step,
  normalView,normalWorld,positionWorld,positionViewDirection,cameraWorldMatrix,diffuseColor,roughness,
  clearcoatNormalView,clearcoatRoughness,retroreflectivity} from 'three/tsl'
 import {lampScene} from './lightLamps.js'
-import {row,deck,moving,beams,movers,lampAt,deckAt,dome,day,horizon,bounce,sunDir,radiance as sunlightColour} from './lightField.js'
+import {row,deck,moving,beams,movers,lampAt,deckAt,dome,day,horizon,cloudLight,bounce,sunDir,radiance as sunlightColour} from './lightField.js'
 
 // The constants that set the balance of daylight, shelter and lamplight.
 const light={fill:.13,size:.0044,bounce:.84,horizon:.3,indoor:.2,window:[1.12,1,.82],
@@ -144,6 +144,10 @@ export function lakeModel(base,surface,sunlight){
    if(lamp.castShadow&&builder.object.receiveShadow)lit=sunlight(positionWorld,surface.shadowNormal)
    else lit=surface.room.x
    sample.lightColor=sample.lightColor.mul(max(lit,surface.patch.x))
+   // The shore already applies cloud cover to its wet and dry layers.
+   // Close figures take the light at the eye. Their cloth and skin
+   // already fill all sixteen texture slots on a default device.
+   if(!surface.flags.KW_BANK&&!surface.flags.KW_FIGURE)sample.lightColor=sample.lightColor.mul(cloudLight(positionWorld.xz))
   }
   if(surface.lambert&&surface.flags.KW_LEAF)leaf(sample,surface)
   else direct.call(this,sample,builder)

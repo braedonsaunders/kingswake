@@ -249,7 +249,7 @@ function expose(t,meter,u){
   sum.addAssign(log(luma(sample(t,q).rgb).add(.004)).mul(w));n.addAssign(w)
  })
  const light=exp(sum.div(n)),auto=clamp(pow(float(.215).div(light),.52),.74,2.3)
- const stop=auto.sub(u.clearDay.mul(.12,max(0,auto.sub(1.16))))
+ const stop=auto.sub(u.clearDay.mul(.32,max(0,auto.sub(1.08))))
  // The eye opens slowly in shade. A passing lamp closes it faster.
  const night=mix(clamp(auto.mul(1.07),1.05,2.04),stop,u.day)
  const want=mix(night,mix(1.2,.86,u.day),u.dusk).mul(u.owl.mul(1.9).mul(u.day.oneMinus()).add(1))
@@ -334,7 +334,7 @@ function grade(t,bloom,meter,levels,u,low,portrait,depth,viewZ){
  c.assign(max(vec3(0),mix(vec3(lum),c,mix(1.09,.57,shade))))
  c.mulAssign(vec3(.08,.21,.39).mul(shade).add(1))
  let lift=vec3(u.day.mul(.55,u.outside))
- if(!low)lift=lift.sub(vec3(.43,.35,.22).mul(u.clearDay,smoothstep(.012,.063,lum)))
+ if(!low)lift=lift.sub(vec3(.52,.44,.31).mul(u.clearDay,smoothstep(.005,.047,lum)))
  c.mulAssign(lift.mul(exp(lum.mul(-9))).add(1))
  const v=st.sub(.5)
  c.mulAssign(dot(v,v).mul(-.42).add(1.05))

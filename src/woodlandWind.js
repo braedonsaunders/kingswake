@@ -8,7 +8,7 @@ import {prune} from './canopy.js'
 import {skin,scale} from './surfaces.js'
 import {leafy} from './foliage.js'
 import {fill,sunlight} from './woodlandColour.js'
-import {noise,sunDir,haze,bounce,horizon} from './webgpu/lightField.js'
+import {noise,sunDir,haze,bounce,horizon,cloudLight} from './webgpu/lightField.js'
 import {anchored,gust,moving,matrix,localDrift,surveyCut,sway,parted,whim,stipple} from './webgpu/land.js'
 
 // Sun gets through a wood in flecks. Cut gaps along the sun's ray so
@@ -183,7 +183,7 @@ export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1
   const sun=vec3(1.3,1.22,.42).mul(through).add(nl.mul(.8).add(.2).clamp())
   const sky=fill(n.y.mul(.5).add(.5)).add(bounce.mul(n.y.oneMinus().pow2().mul(.21).add(.16)),
    horizon.mul(.3,n.y.abs().oneMinus(),n.xz.dot(sunDir.xz).mul(.4).add(.6)))
-  return haze(colour.mul(sky.add(sunlight.mul(sun)),1/Math.PI),at)
+  return haze(colour.mul(sky.add(sunlight.mul(sun,cloudLight(at.xz))),1/Math.PI),at)
  }
  return base
 }
