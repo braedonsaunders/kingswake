@@ -83,6 +83,9 @@ export function frameGraph({renderer,timed,has}){
  // In r188 resolveTimestampsAsync is an empty compatibility stub. Three
  // collects GPUTimer queries at the next animation tick, including compute.
  const timer=timed&&has('timestamp-query')?new GPUTimer(renderer):null
+ // Per-pass measurements can overlap. Time the whole frame separately.
+ const total=timer?new GPUTimer(renderer):null,completed=[]
+ renderer.drainFrameTimes=()=>completed.splice(0)
  let {width=1,height=1}=renderer.domElement||{},plan,order,active
  function release(){
   if(plan)for(const s of plan.slots)for(const rt of s.pair)rt.dispose()
@@ -127,6 +130,17 @@ export function frameGraph({renderer,timed,has}){
   passes.push({...p,name,kind})
  }
  function run(frame){
+  if(!total)return draw(frame)
+  total.begin()
+  try{draw(frame)}finally{
+   total.end().then(t=>{
+    if(!t)return
+    if(completed.length>=240)completed.shift()
+    completed.push(t.delta)
+   })
+  }
+ }
+ function draw(frame){
   prepare(frame)
   for(const s of plan.slots)if(s.history){
    s.pair.reverse()

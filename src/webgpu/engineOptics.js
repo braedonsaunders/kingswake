@@ -25,8 +25,10 @@ function contact(t,u,high){
  const p=eye(st,z),e=vec2(px.x,0),f=vec2(0,px.y)
  const r=at(st.add(e)).sub(p),l=p.sub(at(st.sub(e))),top=at(st.sub(f)).sub(p),b=p.sub(at(st.add(f)))
  const n=normalize(cross(abs(r.z).lessThan(abs(l.z)).select(r,l),abs(top.z).lessThan(abs(b.z)).select(top,b)))
- const v=normalize(p.negate()),origin=p.add(n.mul(.004).mul(abs(z)))
- const radius=hand.select(.11,mix(.55,2.4,smoothstep(2,40,z)))
+ // Tighten the search at our feet without outlining passing figures.
+ const ground=hand.select(0,u.clearDay.mul(smoothstep(.32,.84,u.viewTo.mul(n).y),smoothstep(5,17,z).oneMinus()))
+ const v=normalize(p.negate()),origin=p.add(n.mul(mix(.004,.0026,ground),abs(z)))
+ const radius=mix(hand.select(.11,mix(.55,2.4,smoothstep(2,40,z))),.38,ground)
  const reach=vec2(radius).div(inverse.mul(abs(z).mul(2)))
  const extent=reach.mul(min(1,max(reach.x,reach.y).reciprocal().mul(.24)))
  const turn=dither(screenCoordinate,u.frame),push=fract(turn.mul(7.77).add(.37))
@@ -52,7 +54,8 @@ function contact(t,u,high){
    open.addAssign(len.mul(.25).mul(arc(g0).add(arc(g1))))
   })
  })
- return vec4(mix(pow(clamp(open.div(slices),0,1),1.35),1,smoothstep(60,110,z)))
+ const cover=pow(clamp(open.div(slices),0,1),1.35)
+ return vec4(mix(cover.sub(ground.mul(.92,cover,cover,cover.oneMinus())),1,smoothstep(60,110,z)))
 }
 
 function soften(lin,source){
@@ -65,7 +68,11 @@ function soften(lin,source){
  return vec4(sum.div(n))
 }
 
-function combine(image,lin,shade,z){
+function eye(q,z,u){
+ const inv=z.lessThan(0).select(u.handInverse,u.inverse)
+ return vec3(q.mul(2).sub(1).mul(inv,vec2(1,-1)),-1).mul(abs(z))
+}
+function combine(image,lin,shade,z,raw,u){
  const seen=sample(image),c=seen.rgb.toVar(),px=pixel(lin)
  If(z.lessThan(110),()=>{
   const grid=st.div(px).sub(.5),f=fract(grid),base=floor(grid).add(.5).mul(px)
@@ -77,6 +84,12 @@ function combine(image,lin,shade,z){
   }
   const ao=sum.div(n),l=luma(c),tint=c.div(max(l,.0001)),many=max(vec3(ao),tint.mul(ao.oneMinus()).mul(.34).add(1).mul(ao))
   c.mulAssign(mix(many,vec3(1),smoothstep(.5,2.6,l).mul(.55)))
+ })
+ // Blue air builds up sooner than the thick haze on the horizon.
+ If(u.under.lessThan(.5).and(u.clearDay.greaterThan(0)).and(raw.lessThan(1)).and(z.greaterThan(35)),()=>{
+  const ray=u.viewTo.mul(eye(st,z,u)),d=length(ray),face=max(0,dot(ray,u.lightDir).div(d))
+  const path=clamp(min(u.visibility,.00032).mul(d).sub(.018).mul(1.45),0,1)
+  c.assign(mix(c,u.air.mul(vec3(.79,.97,1.09)),u.clearDay.mul(path,path.mul(-.5).add(1),face.mul(.4).add(.5))))
  })
  return vec4(max(c,0),seen.a)
 }
@@ -164,7 +177,8 @@ function expose(t,meter,u){
   const q=vec2(i.mod(8),i.div(8)).add(.5).div(vec2(8,6)),w=float(1.4).sub(length(q.sub(vec2(.5,.55))))
   sum.addAssign(log(luma(sample(t,q).rgb).add(.004)).mul(w));n.addAssign(w)
  })
- const light=exp(sum.div(n)),stop=clamp(pow(float(.215).div(light),.52),.74,2.3)
+ const light=exp(sum.div(n)),auto=clamp(pow(float(.215).div(light),.52),.74,2.3)
+ const stop=auto.sub(u.clearDay.mul(.12,max(0,auto.sub(1.16))))
  const night=mix(clamp(stop,.92,1.2),stop,u.day)
  const want=mix(night,mix(1.2,.86,u.day),u.dusk).mul(u.owl.mul(1.9).mul(u.day.oneMinus()).add(1))
  const was=sample(meter,vec2(.5)).r
@@ -194,7 +208,9 @@ function grade(t,bloom,meter,levels,u,low){
  const lum=luma(c).toVar(),tint=mix(vec3(.93,.99,1.10),vec3(1.03,1,.965),smoothstep(.012,.42,lum))
  c.mulAssign(mix(vec3(.93,.99,1.09),tint,u.day))
  c.assign(max(vec3(0),mix(vec3(lum),c,1.09)))
- c.mulAssign(u.day.mul(.55).mul(exp(lum.mul(-9))).add(1))
+ let lift=vec3(u.day.mul(.55))
+ if(!low)lift=lift.sub(vec3(.43,.35,.22).mul(u.clearDay,smoothstep(.012,.063,lum)))
+ c.mulAssign(lift.mul(exp(lum.mul(-9))).add(1))
  const v=st.sub(.5)
  c.mulAssign(dot(v,v).mul(-.42).add(1.05))
  const top=peak(c),white=curve(vec3(top)).r,kept=c.div(max(top,.0001)).mul(white)
@@ -208,7 +224,8 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
  const {renderer}=gpu,graph=frameGraph(gpu),low=quality==='low',levels=low?3:6
  // The grade writes sRGB itself, with grain measured in display values.
  renderer.outputColorSpace=T.LinearSRGBColorSpace
- const u={frame:uniform(0),day:uniform(1),dusk:uniform(0),under:uniform(0),owl:uniform(0),dt:uniform(.016),fresh:uniform(1)}
+ const u={viewTo:uniform(new T.Matrix3()),lightDir:uniform(new T.Vector3()),air:uniform(new T.Color()),
+  clearDay:uniform(0),visibility:uniform(0),frame:uniform(0),day:uniform(1),dusk:uniform(0),under:uniform(0),owl:uniform(0),dt:uniform(.016),fresh:uniform(1)}
  for(const k of ['clip','inverse','handClip','handInverse','jitter'])u[k]=uniform(new T.Vector2())
  const buffers=mrt({output,velocity}).setClearColor('velocity',0,0)
  const projection=new T.Matrix4(),size=new T.Vector2(),previous=new T.Vector3(1e9,0,0)
@@ -260,7 +277,7 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
   pass('linear depth',['depth'],'linear',.1,r=>vec4(viewZ(sample(r('depth')).r)))
   pass('contact',['linear'],'shade',.6,r=>contact(r('linear'),u,quality==='high'))
   pass('soften',['linear','shade'],'soft',.15,r=>soften(r('linear'),r('shade')))
-  pass('combine',['output','linear','soft','depth'],'mixed',.3,r=>combine(r('output'),r('linear'),r('soft'),viewZ(sample(r('depth')).r)))
+  pass('combine',['output','linear','soft','depth'],'mixed',.3,r=>combine(r('output'),r('linear'),r('soft'),viewZ(sample(r('depth')).r),sample(r('depth')).r,u))
   graph.target('picture',{history:true})
   pass('resolve',['mixed','depth','velocity',{name:'picture',before:true}],'picture',.8,r=>resolve(r('mixed'),r('depth'),r('velocity'),r('picture',{before:true}),u))
  }
@@ -300,6 +317,11 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
   }
   const under=weather.submerged?.value??0
   u.fresh.value=resize||under!==u.under.value||previous.distanceTo(camera.position)>5?1:0
+  camera.updateMatrixWorld(true)
+  u.viewTo.value.setFromMatrix4(camera.matrixWorld)
+  u.clearDay.value=weather.clearDay?.value??0;u.visibility.value=weather.visibility?.value??0
+  if(weather.lightDir)u.lightDir.value.copy(weather.lightDir.value)
+  if(weather.air)u.air.value.copy(weather.air.value)
   previous.copy(camera.position)
   u.under.value=under;u.day.value=weather.day?.value??1;u.dusk.value=weather.dusk?.value??0
   u.owl.value=weather.owl?.value??0;u.dt.value=Math.min(.1,dt);u.frame.value=turn
