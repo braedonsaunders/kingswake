@@ -745,7 +745,12 @@ const make={
    for(let j=0;j<6;j++){for(const part of gap?[[0,.415],[.585,1]]:[[0,1]]){const pts=[];const k=round(n*(part[1]-part[0]));for(let i=0;i<=k;i++){const t=part[0]+(part[1]-part[0])*i/k,[x,z]=at(t),w=((i+j)%2?1:-1)*.026,nx=-(b[1]-a[1])/L,nz=(b[0]-a[0])/L;pts.push([x+nx*w,g(x,z)+.07+j*.07+(rnd()-.5)*.015,z+nz*w])}m.tube('oak',pick([old,shake[0],dark],rnd),pts,.017,4)}}
   }
   edge([-X,Z],[X,Z],true);edge([-X,-Z],[X,-Z]);edge([-X,-Z],[-X,Z]);edge([X,-Z],[X,Z])
-  for(const f of sides){post(m,g,f*.66,Z,g(f*.66,Z)+1.05,.055)}
+  // Hang the lantern inside the gate, over the beds.
+  const y=g(-.66,Z)+2.14
+  post(m,g,.66,Z,g(.66,Z)+1.05,.055);post(m,g,-.66,Z,y,.065)
+  m.beam('oak',old,[-.66,y-.08,Z+.1],[-.66,y-.08,Z-.94],.08,.08)
+  m.beam('oak',old,[-.66,y-.52,Z],[-.66,y-.1,Z-.46],.05,.05)
+  m.lamp(-.66,y-.12,Z-.79,.88,{glow:6})
   // Beds of turned earth, higher in the middle.
   for(let r=0;r<5;r++){const z=-2.2+r*1.1,n=22;let last;for(let i=0;i<=n;i++){const x=-3.35+i*6.7/n,row=[];for(const [o,h] of [[-.4,-.05],[-.26,.1],[0,.16],[.26,.1],[.4,-.05]]){const u=x+(rnd()-.5)*.05,v=z+o+(rnd()-.5)*.05;const e=min(1,min(i,n-i)*1.4);row.push(m.vertex('rock',0x5a4330,[u,g(u,v)+h*e+(rnd()-.5)*.035-.02,v],[0,.94,o],u*.8,v*.8,.62+rnd()*.3))}
    if(last)for(let k=0;k<4;k++)m.link('rock',last[k],last[k+1],row[k+1],last[k],row[k+1],row[k]);last=row}}
