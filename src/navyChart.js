@@ -17,6 +17,7 @@ import {trace} from './resourceChart.js'
 import {dealers} from '../shared/dealers.js'
 import {townAt} from '../shared/lakeside.js'
 import {lettering} from './chartPaper.js'
+import {pauseUploads} from './surfaces.js'
 import {traceGround} from './chartGround.js'
 import {machines} from '../shared/transport.js'
 import {pad} from './pad.js'
@@ -590,6 +591,7 @@ export function mapTools(chart){
    const stamp=[width,height,ratio,canvas.frame?.left,canvas.frame?.brief,layered?null:time,s.rev,chosen?.x,chosen?.z,chosen?.id,canvas.told,canvas.buttons,pad.on,pin?.x,pin?.z,pin?.name,game.shorePin,game.hunt,game.reveal,companyFlags(game.w),document.fonts.status,layered].join('/')
    const same=canvas.stamp===stamp&&canvas.entries===canvas.marks&&canvas.preview===preview
    const moved=canvas.viewKey!==key,pointed=canvas.hover!==hover
+   if(moved&&canvas.viewKey)pauseUploads()
    canvas.viewKey=key;canvas.hover=hover
    read=moved||pointed||!same
    const sailing=canvas.time!==time||s.x!==canvas.boatX||s.z!==canvas.boatZ||s.yaw!==canvas.heading

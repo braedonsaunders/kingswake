@@ -81,3 +81,34 @@ test('only the newest chart sheet reaches the glass and the names get a frame of
   delete globalThis.document
  }
 })
+
+test('moving the chart holds queued uploads until the last movement settles',async t=>{
+ const {pauseUploads,queueUpload,sliceUploads}=await import('../src/surfaces.js')
+ const frames=[],done=[],raf=globalThis.requestAnimationFrame
+ let now=0
+ t.mock.method(performance,'now',()=>now)
+ t.mock.timers.enable({apis:['setTimeout']})
+ globalThis.requestAnimationFrame=f=>frames.push(f)
+ t.after(()=>{
+  sliceUploads(false)
+  if(raf)globalThis.requestAnimationFrame=raf;else delete globalThis.requestAnimationFrame
+ })
+ sliceUploads()
+ queueUpload(()=>done.push('first'))
+ pauseUploads()
+ frames.shift()()
+ assert.deepEqual(done,[])
+ now=90
+ t.mock.timers.tick(90)
+ pauseUploads()
+ queueUpload(()=>done.push('second'))
+ now=120
+ t.mock.timers.tick(30)
+ frames.shift()()
+ assert.deepEqual(done,[])
+ now=210
+ t.mock.timers.tick(90)
+ frames.shift()()
+ assert.deepEqual(done,['first','second'])
+ assert.equal(frames.length,0)
+})
