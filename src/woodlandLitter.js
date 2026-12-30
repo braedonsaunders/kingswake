@@ -1,4 +1,4 @@
-import {attribute,varying,vec3,int,mat4} from 'three/tsl'
+import {attribute,varying,vec3,int,mat4,smoothstep as ramp} from 'three/tsl'
 import {matrix} from './webgpu/land.js'
 import {snowOn,weathering} from './seasonView.js'
 import * as T from 'three/webgpu'
@@ -137,7 +137,11 @@ export function bedding(root,chart,quality){
  for(let i=0;i<4;i++)g.setAttribute('lie'+i,new T.InterleavedBufferAttribute(lie,4,i*4))
  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(pos.map((_,i)=>i%3===1?1:0),3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('slot',new T.Float32BufferAttribute(pos.filter((_,i)=>i%3===0).map((_,i)=>i),1));g.setIndex(index)
  const mat=duff(),fade=matrix().element(1).xyz.length()
- mat.kw={key:'pine duff',cut:({alpha})=>alpha.mul(varying(fade)),place:({position})=>{
+ // Keep the last few texels clear even in the smallest mip levels.
+ mat.kw={key:'pine duff',cut:({alpha,uv})=>{
+  const q=uv.sub(.5)
+  return alpha.mul(varying(fade),ramp(.037,.19,q.dot(q)).oneMinus())
+ },place:({position})=>{
   const heights=mat4(...[0,1,2,3].map(i=>attribute('lie'+i,'vec4')))
   const slot=attribute('slot','float'),k=int(slot.sub(1).max(0))
   const y=heights.element(k.div(int(4))).element(k.mod(int(4))).div(fade.max(.001))
