@@ -5,6 +5,7 @@ import {lathe,hash,mix,norm} from './timbers.js'
 import {spot,plate,curve} from './masonry.js'
 import {plant,creeper} from './portsGreens.js'
 import {makeFolk} from './folk.js'
+import {sitePeople} from '../shared/sitePeople.js'
 import {single,has} from './props.js'
 import {glowball} from './beacons.js'
 import {spine,trail,fort} from '../shared/sitesIsles.js'
@@ -126,7 +127,7 @@ export function* sturgeon(kit){
   for(let k=0;k<5;k++){const s=at(-2+k*1.62),x=s[0]-.4,z=s[2]+1.1;for(let j=0;j<4;j++){const p=[x+.16*(j-1.5),s[1]-.4,z];b.cord([p,[p[0],p[1]-.7-.12*j,p[2]]],.005,0xd8cba6,3);b.tube('lime',B(j),[[p[0],p[1]-.7-.12*j,p[2]],[p[0],p[1]-1.05-.16*j,p[2]]],.024,5)}}
  }
  const shine=fireflies(kit,0,1.55,-1,50,.25,24,150,{colours:[0x4fe0ff,0x6fffd8],size:.7})
- const folk=makeFolk(kit,[{id:'rollo',x:9.2,z:6.0,y:G(9.2,6)+.42,a:-2.4,as:'docker',dye:0x4d5b3a,pose:'sit'}])
+ const folk=makeFolk(kit,sitePeople('sturgeon',kit.ground))
  return {update(o){flow(o.t);shine.night(o.night);folk.update({t:o.t,g:o.g,camera:o.camera,night:o.night})},dispose(){folk.dispose()}}
 }
 

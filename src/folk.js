@@ -1,4 +1,5 @@
 import {absent} from '../shared/citizens.js'
+import {hasRound,siteFolkAt} from '../shared/siteRounds.js'
 import * as T from 'three'
 import {makePerson} from './people.js'
 import {dressed,dyed,present} from './figures.js'
@@ -9,8 +10,9 @@ import {put,errand,acts} from './errands.js'
 import {given} from './throng.js'
 import {attend,partsOf,chooseGesture,gestures} from './greetings.js'
 import {likeness} from './visages.js'
-const {sin,cos,PI,atan2,hypot,min,max}=Math,spot=new T.Vector3(),turned=new T.Quaternion()
+const {sin,cos,PI,atan2,hypot,min,max,exp,sqrt}=Math,spot=new T.Vector3(),turned=new T.Quaternion()
 const women=new Set(['captain','goodwife','crone','deckhand','maid','abbess'])
+const walkParam=v=>v>.04?min(1.35,(-4.65+sqrt(21.6225+104.72*v))/10.2):0
 
 const young=new Set(['lad','cub','lass'])
 
@@ -29,16 +31,19 @@ function shade(from,u){
  m.userData.own=true;m.customProgramCacheKey=()=>'shade'+(u?' of a vision':'');return m
 }
 
-// People who live at the landmarks. Each keeps to one spot and one habit.
+// People who live at the landmarks and along the roads. Those with rounds walk
+// their daily path by lake time; fixed actors keep to their spot and habit.
 // a faces along the plan's own angles. pose: stand, sit, lute, fiddle, drum,
 // sing, dance, clap, lean, tend, sleep.
 export function makeFolk(kit,list){
  const all=list.map((o,i)=>{
   const as=present(o.as,women.has(o.as)),{group,update,grasp,speak}=makePerson(o.kind||'settler',as,false,o.carries)
+  const scale=o.size||(women.has(o.as)?.95:1)
+  const rounds=!o.fixed&&!o.ghost&&o.boat===undefined&&hasRound(kit.site,o.id)
   kit.root.add(group)
   group.visible=false;group.matrixWorldAutoUpdate=false;group.children[0].castShadow=false
   group.position.set(o.x,o.y||0,o.z);group.rotation.y=(o.a||0)+PI;group.name=o.name||o.as
-  group.scale.setScalar(o.size||(women.has(o.as)?.95:1))
+  group.scale.setScalar(scale)
   const body=group.children[0],bone=n=>group.getObjectByName(n)
   // Only the outside of a ghost shows: his far side is put behind his near one.
   let veil=null,hat=null
@@ -59,24 +64,30 @@ export function makeFolk(kit,list){
   if(o.wears){const m=o.wears;b.chest.add(m)}
   if(o.tool)given(group,o.tool)
   if(o.slate){b.slate=slate(o.slate);b.slate.rotation.x=.2;b.chest.add(b.slate)}
-  const q={o,veil,hat,key:kit.site.id+'.'+o.id,still:!!o.pose,speak,group,update,grasp,body,b,last:0,ghost:o.ghost,hit:-9,voice:(women.has(o.as)?3:0)+i%3,at(){const p=kit.toWorld(group.position.x,group.position.z);group.getWorldPosition(spot);p.y=spot.y;return p},
+  const q={o,veil,hat,key:kit.site.id+'.'+o.id,rounds,scale,yaw:(o.a||0)+PI,called:0,still:!rounds&&!!o.pose,speak,group,update,grasp,body,b,last:-1,ghost:o.ghost,hit:-9,voice:(women.has(o.as)?3:0)+i%3,at(){const p=kit.toWorld(group.position.x,group.position.z);group.getWorldPosition(spot);p.y=spot.y;return p},
    strike(t,wound){q.hit=t;q.wound=wound},
    // Whoever has an instrument, or an oar, or a sleep to finish, only nods.
-   free:!o.pose||o.pose==='stand'?2:['sit','lean','clap','sing','dance'].includes(o.pose)&&!o.holds?.length?1:0,
+   free:rounds?(o.holds?.length?1:2):!o.pose||o.pose==='stand'?2:['sit','lean','clap','sing','dance'].includes(o.pose)&&!o.holds?.length?1:0,
    hail(secs,at,{gesture,smile=.6,manner,off}={}){if(o.ghost)return;if(!gestures[gesture]||gestures[gesture][1]>q.free)gesture=chooseGesture(manner,q.free,undefined,undefined,off);q.regard={secs,smile,k:q.regard?.k||0,side:i%2?1:-1,gesture}}}
   group.shotId=q.key
   q.leave=enrol(q)
   return q
  })
  let maxFar=0,anyShown=false
- for(const o of list)maxFar=max(maxFar,(o.far||95)+hypot(o.x||0,o.z||0))
+ for(const o of list)maxFar=max(maxFar,(o.far||95)+max(hypot(o.x||0,o.z||0),kit.site?.r||0))
  return {all,
   update({t,g,camera,night}){
    const eye=g.parley?.busy?g.parley.eyes:camera.position
    if(!anyShown&&kit.site?.x!=null&&hypot(kit.site.x-eye.x,kit.site.z-eye.z)>maxFar+25)return
    anyShown=false
+   const time=g.w?.time??t,w=g.w&&g.w.time!=null?g.w:{time}
    for(const [i,q] of all.entries()){
     const {o,group,b}=q,on=!o.when||o.when(g,night)
+    if(on&&q.rounds){
+     const at=siteFolkAt(kit.site,o,w,kit.ground)
+     o.x=at.x;o.z=at.z;o.y=at.y;o.a=at.a;o.speed=at.speed;o.pose=at.pose;o.sits=at.sits;o.turns=at.turns
+     group.position.set(o.x,o.y||0,o.z)
+    }
     const wx=eye.x,wz=eye.z
     const p=kit.toWorld(o.x,o.z),d=hypot(p.x-wx,p.z-wz)
     group.visible=on&&d<max(90,o.far||95)&&(!g.w||!absent(g.w,q.key))
@@ -85,16 +96,27 @@ export function makeFolk(kit,list){
     q.body.castShadow=d<30&&!o.ghost;if(q.veil)q.veil.geometry=q.body.geometry
     if(d>30&&q.last>=0&&t-q.last<.05){group.matrixWorldAutoUpdate=false;continue}
     group.matrixWorldAutoUpdate=true
+    const fresh=q.last<0,dt=fresh?0:min(.15,max(0,t-q.last))
     q.last=t
-    const time=g.w?.time??t,wound=g.w?.province?.casualties?.[q.key]?.wound
+    if(q.rounds&&g.talking===q.key&&g.mode==='dialog'&&!(q.called>time)){
+     g.report?.('justice',{op:'greet',key:q.key});q.called=time+3.5
+    }
+    const wound=g.w?.province?.casualties?.[q.key]?.wound
     const k=time+i*2.7
-    q.update(k,o.speed||0,0,false,o.actor||{id:i+31},t)
+    const want=(o.a||0)+PI
+    if(q.rounds){
+     if(fresh||!dt)q.yaw=want
+     else{const dy=atan2(sin(want-q.yaw),cos(want-q.yaw));q.yaw+=dy*(1-exp(-dt*(o.speed>.05?9:7)))}
+     group.rotation.y=q.yaw
+    }else group.rotation.y=want
+    const pace=q.rounds?walkParam((o.speed||0)/q.scale):(o.speed||0)
+    q.update(k,pace,0,false,o.actor||{id:i+31},t)
     if(wound){
      q.hit=t-(time-wound.time);q.wound=wound
      if(o.speed&&wound.part==='leg'&&time-wound.time<9)b.hips.position.y-=.08*max(0,sin((time-wound.time)*6))
     }
     const talk=o.pose==='chat'||g.w?.province?.justice?.stops?.[q.key]?.until>time
-    group.rotation.y=(o.a||0)+PI
+    if(!q.rounds)group.rotation.y=want
     q.talk=talk
     if(!o.pose){
      if(!(o.speed>.05)){
@@ -138,7 +160,7 @@ const strum=(b,q,t,speed=7.4)=>{
  b.head.rotation.x=.1+.07*sin(t*speed/4);b.head.rotation.z=.08*sin(t*1.1);b.chest.rotation.y=.12*sin(t*.9);b.chest.rotation.z=.04*sin(t*speed/4)
 }
 export const poses={
- sit(b,t){seat(b);b.armL.rotation.x=.42;b.armR.rotation.x=.4;b.elbL.rotation.x=.85;b.elbR.rotation.x=.9;b.head.rotation.y=.3*sin(t*.31);b.chest.rotation.x=-.06},
+ sit(b,t,q,o){seat(b,o?.sits||.5);b.armL.rotation.x=.42;b.armR.rotation.x=.4;b.elbL.rotation.x=.85;b.elbR.rotation.x=.9;b.head.rotation.y=.3*sin(t*.31);b.chest.rotation.x=-.06},
  lute(b,t,q,o){if(o.sits)seat(b);strum(b,q,t)},
  fiddle(b,t,q){
   const s=sin(t*8.2)*(.6+.4*sin(t*1.9))

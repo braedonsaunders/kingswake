@@ -4,6 +4,7 @@ import {tau,brass} from './portsMason.js'
 import {log,dock,sign,peeled,grey} from './backwoods.js'
 import {hash} from './timbers.js'
 import {makeFolk} from './folk.js'
+import {sitePeople} from '../shared/sitePeople.js'
 import {makeBalloon,mouth} from './balloon.js'
 import {has} from './props.js'
 import {barge as B,raft as R,stand,colours} from '../shared/siteBalloons.js'
@@ -109,7 +110,7 @@ export function* balloon(kit){
   }
   P.needsUpdate=true;lineGeo.computeVertexNormals()
  }
- const away=()=>g.balloons?.away(site.id),folk=makeFolk(kit,[{...who,id:'pilot',x:stand.x,z:stand.z,y:stand.y,a:PI,turns:true,when:()=>!away()}])
+ const away=()=>g.balloons?.away(site.id),folk=makeFolk(kit,sitePeople(site.id,kit.ground).map(o=>({...o,when:()=>!away()})))
  const at=new T.Matrix4(),sway=new T.Matrix4()
  let pulled=false,sockInit=false,sockCast=true
  return {

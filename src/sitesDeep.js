@@ -93,7 +93,7 @@ export function* mine(kit){
  const orbit=Array.from({length:22},(_,i)=>{const o=part(m=>boulder(m,0,0,0,.14+.3*hash(i,1),.2+.1*hash(i,2),.2,{seed:i,fine:1,moss:0,tint:0x3a3432,unit:1}));o.userData.moves=true;return {o,r:1.9+1.7*hash(i,3),y:5.2+2.6*hash(i,4),v:(.18+.3*hash(i,5)),p:i*1.7}})
  lathe(b,'rock',0x5a524b,H.x,2.8,H.z,[[2.3,0],[1.9,.5],[1.3,1.0],[1.1,1.3],[.001,1.35]],14);for(let i=0;i<20;i++){const a=i*tau/20,r=3.1+.6*hash(i,1);b.tube('rock',0x4a4340,[[H.x+r*sin(a),2.8,H.z+r*cos(a)],[H.x+r*.92*sin(a),3.2+.7*hash(i,2),H.z+r*.92*cos(a)],[H.x+r*.72*sin(a),3.6+1.3*hash(i,3),H.z+r*.72*cos(a)]],t=>.17*(1-t)+.01,6)}
  const glow={x:H.x,y:6.6,z:H.z+2.4,power:60,colour:0xff7a30};lights.push(glow)
- const folk=makeFolk(kit,[{id:'nettie',x:-4.7,z:25.4,y:3,a:.2,as:'crone',dye:0x6b4a2f}])
+ const folk=makeFolk(kit,sitePeople('mine',kit.ground))
  let away=null
  return {update(o){
    flow(o.t);folk.update({t:o.t,g:o.g,camera:o.camera,night:o.night});const won=o.open('heart')

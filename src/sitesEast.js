@@ -87,7 +87,7 @@ export function* gullrock(kit){
  sign(kit,'GULL ROCK\nDO NOT FEED THEM',{x:2.5,y:4.6,z:7.2,w:1.7,h:.6,size:.36});log(b,[2.5,3,7.1],[2.5,4.3,7.1],.05)
  for(const x of [-1.6,1.6])b.lamp(x*0+x,2.7,23,.8,{glow:2.6}),log(b,[x,0,23.2],[x,2.75,23.2],.06,{tint:grey[1]});lights.push({x:0,y:2.4,z:22,power:9})
  for(let i=0;i<14;i++){const a=i*2.4;b.put('gull',...(i<5?spot(a,2.5,G+6.0-.35).map((v,k)=>k===1?G+4.5:v):[6.5*sin(a),3.2,5.6*cos(a)]),a,1)}
- const folk=makeFolk(kit,[{id:'keeper',x:.6,z:-1.3,y:K.floor,a:0,as:'elder',dye:0x2f4a5b}])
+ const folk=makeFolk(kit,sitePeople('gullrock',kit.ground))
  return {
   update(o){flow(o.t);folk.update({t:o.t,g:o.g,camera:o.camera,night:o.night});turn.rotation.y=o.t*.33+PI/2;boat.bob(o.t);lamp.material.color.setRGB(1.2+6*o.night,.9+4*o.night,.6+2*o.night)},
   dispose(){folk.dispose();for(const m of [glass,lamp])m.material.dispose()}
@@ -158,7 +158,7 @@ export function* duchesnay(kit){
   m.put('case',1.6,0,.5,.6)
  }
  bench(b,-12,G(-12,9),9,PI*.72,2.2)
- const folk=makeFolk(kit,[{id:'painter',x:10.9,z:10.0,y:G(10.9,10),a:PI+.25,as:'maid',dye:0x4d6b3a}])
+ const folk=makeFolk(kit,sitePeople('duchesnay',kit.ground))
  return {update(o){flow(o.t);spray.day(o.day);folk.update({t:o.t,g:o.g,camera:o.camera,night:o.night})},dispose(){folk.dispose()}}
 }
 // The front of the one on the easel, which is the only one she lets you see.

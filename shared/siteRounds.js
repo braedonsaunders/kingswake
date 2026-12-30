@@ -128,8 +128,8 @@ export function siteObstacles(site){
   // Circular pavilion canvas wall is closed except i in [6..9] (roughly -Z/-X arc).
   out.push({x:P.x,z:P.z,ring:P.r-.05,t:.32,y:0,top:4,gaps:[[PI*1.12,.68]]})
  }else if(site.id==='wasi'){
-  for(const o of wasiBasins)out.push({x:o.x,z:o.z,r:o.r+.3,y:9,top:14})
-  out.push({x:-18.4,z:-15.6,r:.8,y:9,top:14})
+  for(const o of wasiBasins)out.push({x:o.x,z:o.z,r:o.r+.7,y:9,top:14})
+  out.push({x:-11,z:-22,r:.9,y:9,top:14},{x:-12.9,z:-26,w:3.4,d:.6,y:9,top:14},{x:-10.4,z:-16.4,r:.4,y:9,top:14})
   out.push({x:0,z:-22,w:7.5,d:44,y:8,top:14})
  }else if(site.id==='brigade'){
   out.push({x:0,z:3,r:1.5,y:0,top:4},{x:-1.5,z:3.7,r:.6,y:0,top:4},{x:-1.8,z:.4,r:.6,y:0,top:4},{x:2.6,z:1,r:.6,y:0,top:4},{x:-3.1,z:1.6,r:.6,y:0,top:4},{x:-2.6,z:6,r:.6,y:0,top:4},{x:-1.6,z:6.6,r:.6,y:0,top:4},{x:1.2,z:6.6,r:.6,y:0,top:4})
@@ -618,10 +618,10 @@ function landmarkSpec(s,id){
   if(id==='keeper')return {
    spots:[
     {id:'sign',x:-12.6,z:-18.2,y:11.1,a:0,pose:'watch',turns:true},
-    {id:'fire',x:-16.6,z:-14.4,y:11.1,a:face(-16.6,-14.4,-18.4,-15.6),pose:'warm'},
-    {id:'towel',x:-12.0,z:-14.6,y:11.1,a:PI,pose:'tend'},
-    {id:'bench',x:-13.2,z:-11.6,y:11.1,a:-PI/2,pose:'sit',sits:.48},
-    {id:'edge',x:-10.6,z:-16.4,y:11.1,a:PI/2,pose:'gaze'}
+    {id:'fire',x:-9.6,z:-22.0,y:11.1,a:face(-9.6,-22,-11,-22),pose:'warm'},
+    {id:'towel',x:-12.5,z:-24.7,y:11.1,a:PI,pose:'tend'},
+    {id:'bench',x:-12.2,z:-11.6,y:11.1,a:.5,pose:'sit',sits:.48},
+    {id:'pools',x:-14.5,z:-14.8,y:11.1,a:face(-14.5,-14.8,-21,-13),pose:'gaze'}
    ],
    night:[1,3],seed:501
   }
