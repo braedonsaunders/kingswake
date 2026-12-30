@@ -3,7 +3,7 @@
 export default [
  {id:'inland-light',size:'cluster',kind:'Inland lighthouse',on:'bush',
   name:'The Inland Light',x:7350,z:8000,yaw:3.14,r:42,
-  sight:[[0,26,12]],
+  sight:[[0,26,12],[-3,68,7]],
   text:'A white tower stands above the pines, three kilometres from the water. The lamp is turning.',
   buildings:[
    {id:'keeper-house',type:'cabin',x:-9.5,z:2,a:.35,name:'Keeper’s Quarters',paint:0xe8e2d5,seed:12,open:true},
@@ -82,7 +82,7 @@ export default [
 
  {id:'mary-bright',size:'cluster',kind:'Grounded steamer',on:'bush',
   name:'The Mary Bright',x:-7000,z:9500,yaw:.6,r:44,
-  sight:[[0,26,16]],
+  sight:[[0,26,16],[2,68,8]],
   text:'A wooden steamer sits upright among the red pines, four hundred metres from the river. Smoke rises from her funnel.',
   buildings:[
    {id:'coal-shed',type:'hut',x:15,z:4.5,a:-.4,name:'Bunker Shed',paint:0x4a433c,seed:22}
@@ -490,7 +490,7 @@ export default [
    {id:'wood',type:'woodpile',x:8.5,z:-6.2,a:1.3},
    {id:'sign',type:'sign',x:-3.8,z:7.5,a:.1,text:'DAIRY LANDING\nCLEAR WATER AT SIX'}
   ],
-  beasts:[{kind:'cow',x:2.6,z:2.5,n:1}],
+  wildlife:{kind:'cow'},
   paths:[[0,-14,0,8,1.5],[0,1,-7.5,-2.5,1.3],[0,1,4.5,-1.5,1.2]],
   finds:[
    {id:'churn-note',x:-7.8,z:-8.5,y:.85,label:'Read the milking slate',
@@ -676,6 +676,7 @@ export default [
  },
 
  {id:'heron-island',size:'stop',kind:'Granite point',on:'island',wild:true,
+  wildlife:{kind:'heron',x:2,z:13.5,reach:9},
   name:'Heron Point',x:-6640,z:-7800,yaw:4.71,r:28,
   sight:[[0,16,14],[0,-10,5]],
   text:'Pale granite sloping into clear water. A cedar bench faces the open lake.',
@@ -855,7 +856,7 @@ export default [
     }}
   ],
   doings:[
-   {id:'crank-horn',do:'call',x:-2.8,z:6.8,sound:'bell-ship',label:'Crank the brass foghorn',
+   {id:'crank-horn',do:'call',x:-2.8,z:6.8,sound:'foghorn',label:'Crank the brass foghorn',
     lines:['A low woollen groan rolls out over the open water. Three gulls lift off the rocks and settle back down.'],
     rain:['The horn carries heavy through the mist. Far out in the grey, a steamer answers with two short toots.'],
     again:['Two crisp blasts roll across the shoals. Elsie glances at the horizon and breathes easier.'],
@@ -974,7 +975,7 @@ export default [
   props:[
    {id:'seat',type:'bench',x:0,z:2.2,a:0},
    {id:'old-wall',type:'stones',x:-4.5,z:1.0,a:.2},
-   {id:'windfall-stump',type:'stump',x:3.8,z:1.5,a:0}
+   {id:'old-apple',type:'stump',custom:'apple-tree',x:-3,z:1,a:0}
   ],
   paths:[[0,-14,0,2.2,1.0]],
   people:[],
@@ -987,7 +988,7 @@ export default [
     winter:['Deer tracks cross the clearing straight toward the mossy stones.'],
     again:['Quiet enough to hear a single leaf turn in the grass.'],
     flag:'apple-sat'},
-   {id:'pick-windfall',do:'feed',x:3.8,z:1.5,
+   {id:'pick-windfall',do:'feed',x:-2,z:1.5,
     needs:'apple-sat',shut:'Rest on the bench a moment first.',
     label:'Take a small green windfall',
     lines:['Green-skinned and sharp enough to make your jaw jump. Whoever planted this clearing left no fence behind.'],
@@ -996,6 +997,7 @@ export default [
  },
 
  {id:'beaver-dusk',size:'stop',kind:'Beaver backwater',on:'shore',wild:true,
+  wildlife:{kind:'beaver',x:0,z:16,lodge:[4,18],reach:12},
   name:'Beaver Backwater',x:-15520,z:14000,yaw:0,r:28,
   sight:[[0,16,14],[0,-12,5]],
   text:'Still dark water in a deep west bend of the river. Gnawed alder stumps sit beside a cedar bench.',
@@ -1050,8 +1052,9 @@ export default [
  },
 
  {id:'mr-amory',size:'stop',kind:'Drifting skiff',on:'water',
-  name:'Mr. Amory, Asleep',x:-2000,z:-4000,yaw:0,r:20,
-  waypoints:[[0,0],[120,-40],[190,90],[50,150]],period:1800,
+  name:'Mr. Amory, Asleep',x:1280,z:-2780,yaw:0,r:36,
+  landing:{x:28,z:-3,to:[-6,-3],w:2.6},
+  waypoints:[[0,0],[-300,18],[-560,40],[-290,135]],period:2400,
   text:'A green skiff drifts with both oars shipped and a straw hat tipped neatly over its passenger’s nose.',
   props:[
    {id:'skiff',type:'sign',custom:'sleeper',x:0,z:0,a:0}
@@ -1194,11 +1197,11 @@ export default [
     }}
   ],
   doings:[
-   {id:'stake-low',do:'play',x:-3.2,z:7.0,note:2,order:1,label:'Tap the west cedar stake (low)',
+   {id:'stake-low',do:'play',x:-3.2,z:7.0,note:0,order:1,label:'Tap the west cedar stake (low)',
     lines:['A warm low tone rises off the damp sand and hangs over the shallow water.']},
-   {id:'stake-mid',do:'play',x:0,z:7.4,note:5,order:2,label:'Tap the middle cedar stake',
+   {id:'stake-mid',do:'play',x:0,z:7.4,note:7,order:2,label:'Tap the middle cedar stake',
     lines:['A clear fifth rings out along the spit, lifting right into the west breeze.']},
-   {id:'stake-high',do:'play',x:3.2,z:7.0,note:7,order:3,label:'Tap the east cedar stake (high)',
+   {id:'stake-high',do:'play',x:3.2,z:7.0,note:12,order:3,label:'Tap the east cedar stake (high)',
     lines:['The bright upper note carries over the bay.'],
     finish:'All three notes meet the low hum of the wet sandbar and swell together into one clear chord across the water.',
     flag:'bar-tuned'},

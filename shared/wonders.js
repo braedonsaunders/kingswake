@@ -202,6 +202,12 @@ function waterPlan(s){
  const {len}=samplePolyline(loop,0),period=s.settle.period||2400
  s.settle.wild=true
  s.clear=[];s.dirt=[];s.beacon=null
+ // The shore end stays put, even with the skiff half a mile away.
+ if(s.settle.landing){
+  const pr=s.landing={type:'jetty',...s.settle.landing},[x,z]=pr.to
+  s.floors.push({x:(x+pr.x)/2,z:(z+pr.z)/2,a:Math.atan2(pr.x-x,pr.z-z),w:pr.w,d:Math.hypot(pr.x-x,pr.z-z),y:.45,_prop:pr})
+  s.clear.push({x0:x,z0:z,x1:pr.x,z1:pr.z,r:2})
+ }
  s.drift=(time,w)=>{
   const state=w?.province?.sites?.state?.[s.id+'.drift']
   if(state?.boat&&time<state.until){
@@ -226,6 +232,17 @@ function waterPlan(s){
    return {x:s.c*x-s.n*z,z:s.n*x+s.c*z,y:(d.level??.36)-s.y}
   }
  }
+}
+
+// She makes the same crossing in reverse in the evening. A ring during
+// the day brings her across early, then she goes back for the clover.
+export function dairy(t,age){
+ const limit=x=>Math.min(1,Math.max(0,x))
+ const day=(t+620)%2400
+ let f=limit((day-572)/75)-limit((day-1753)/75)
+ if(age>=0&&age<220&&day-age>=647&&day-age<1753)f=Math.min(f,Math.max(1-age/75,(age-145)/75))
+ const z=2.5+54*f,x=2.6-.9*Math.max(0,z-15)
+ return {x,z,f}
 }
 
 export function planWonders(s){
@@ -342,7 +359,7 @@ beaver-dusk|water|A wake went upstream in the dusk.
 lending-raft|pages|The library went downwind.
 mr-amory|sleep|Mr. Amory was not available.
 tide-table|water|Four tides a day. I saw one of them.
-singing-bar|wires|The sand held a single note.
+singing-bar|sand|The sand held a single note.
 reed-mirror|leaves|Only the tips of the reeds moved.
 nightglass|wind|The tower keeps its light out.
 ferrymen|water|Two men taller than the trees.

@@ -5,7 +5,7 @@ export default [
  {id:'the-pickerel',size:'stop',kind:'Roadside monument',on:'road',
   name:'The Pickerel',x:-22460,z:-9060,yaw:-.13,r:46,
   text:'A tin fish twelve metres long sits on timber cradles on the granite ridge above the highway. Steps lead into the mouth.',
-  sight:[[0,54,16]],
+  sight:[[25,54,8]],
   buildings:[
    {id:'hut',type:'cabin',x:-11,z:-8,a:.55,name:'Pickerel Works',paint:0x3b584c,seed:41,open:true}
   ],
@@ -343,6 +343,7 @@ export default [
 
  {id:'miss-pells-school',size:'camp',kind:'Bush schoolhouse',on:'bush',
   name:'Miss Pell’s School',x:-40500,z:5500,yaw:1.4,r:42,
+  sight:[[8,68,7]],
   text:'A one-room schoolhouse in a clearing off the bush trail. A bell hangs over the door. One horse is tied to the rail.',
   buildings:[
    {id:'school',type:'school',x:0,z:-6,a:0,name:'Miss Pell’s School',paint:0x9b4638,seed:71,open:true},
@@ -1501,6 +1502,7 @@ export default [
  },
 
  {id:'the-beaver-pond',size:'stop',kind:'Quiet pond',on:'shore',
+  wildlife:{kind:'beaver',x:-2,z:16,lodge:[-6,14],reach:14},
   name:'The Beaver Pond',x:-26660,z:13220,yaw:-1.57,r:28,wild:true,
   text:'Still dark water pooled behind a mossy bank in deep timber. Across the pond, a wooded granite slope catches the evening sun.',
   sight:[[0,26,14]],

@@ -1,3 +1,4 @@
+import {isCurtain} from './streamQueue.js'
 import {cards} from './woodlandCards.js'
 import {exposure,meadow} from './seasonView.js'
 import * as T from 'three/webgpu'
@@ -385,11 +386,13 @@ export function forestAloft(scene,chart,quality,detail,mid,stage){
   q.air=now?want:T.MathUtils.damp(q.air,want,4,dt)
   if(Math.abs(q.air-want)<.004)q.air=want
   q.reach=ready
-  root.visible=q.air>0
+  // At ground level the empty projected shadow batch still needs both
+  // sides of its material before the first flight.
+  root.visible=q.air>0||isCurtain()
   aloft.value.set(q.air,ready,detail)
   for(const t of tiles.values())if(t.batch){
    t.batch.sync(root.visible)
-   t.shadow=root.visible&&Math.hypot(t.x-x,t.z-z)<900+span*.71&&shade.value.g<.97
+   t.shadow=q.air>0&&Math.hypot(t.x-x,t.z-z)<900+span*.71&&shade.value.g<.97
   }
   return q
  }

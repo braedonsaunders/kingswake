@@ -30,10 +30,12 @@ export function wakeMaterial(){
   const x=abs(k.x).toVar(),d=k.y.toVar(),age=k.z.toVar(),drive=k.w.toVar(),v=max(q.x,.3).toVar(),hb=q.y.toVar(),L=q.z.toVar(),wheels=q.w.toVar(),life=w.toVar()
   const end=sub(1,smoothstep(.5,1,age.div(life))).toVar(),reach=L.mul(4.5).add(10).toVar()
   // Her own shape, bow to stern.
+  const ship=smoothstep(4.55,9,L).toVar(),along=d.div(L).toVar()
   const side=hb.mul(select(d.lessThan(L),pow(smoothstep(-.04,.52,d.div(L)),.7).mul(sub(1,mul(.26,smoothstep(.62,1,d.div(L))))),.74)).toVar()
   // The two arms open at the angle all wakes do, whatever makes them.
   const open=side.mul(.92).add(mul(.354,max(0,d.sub(mul(.06,L))))).toVar(),wave=clamp(mul(.427,v).mul(v),.45,26).toVar(),thick=add(.16,mul(.067,wave)).add(mul(.038,open)).toVar()
-  const off=x.sub(open).div(thick).toVar(),arm=select(off.greaterThan(0),bell(off),bell(off.mul(.42))).toVar(),fade=sub(1,smoothstep(.25,1,d.div(reach))).mul(smoothstep(-.02,.1,d.div(L))).toVar()
+  const eddy=noise(at.add(grain).mul(.22)).sub(.5).toVar()
+  const off=x.sub(open).div(thick).add(eddy.mul(.93)).toVar(),arm=select(off.greaterThan(0),bell(off),bell(off.mul(.42))).toVar(),fade=sub(1,smoothstep(.25,1,d.div(reach))).mul(smoothstep(-.02,.1,d.div(L))).toVar()
   const turn=div(6.2832,wave).toVar()
   const ripple=noise(at.add(grain).mul(.48)).mul(2.8).toVar()
   const feather=sin(turn.mul(x.mul(.578).sub(d.mul(.816))).add(ripple)).toVar(),follow=sin(turn.mul(.667).mul(d.sub(mul(.3,x).mul(x).div(max(d,4)))).sub(.6).add(ripple)).toVar()
@@ -44,16 +46,22 @@ export function wakeMaterial(){
   const p=at.add(grain).toVar()
   const lump=noise(p.mul(.55)).mul(.55).add(noise(p.mul(1.7).add(3.1)).mul(.45)).toVar(),fine=noise(p.mul(4.3)).toVar()
   const foamy=smoothstep(.1,.38,drive).toVar(),since=age
-  const wide=hb.mul(.62).add(mul(.32,sqrt(since)).mul(add(.5,mul(.3,hb)))).add(mul(.05,since)).toVar(),behind=smoothstep(L.mul(.9),L.mul(1.03),d).toVar()
-  const churn=behind.mul(sub(1,smoothstep(wide.mul(.62),wide.mul(1.12),x.add(mul(.5,lump.sub(.5)).mul(wide))))).toVar()
-  churn.mulAssign(add(.6,mul(.6,bell(x.sub(wide.mul(.72)).div(wide.mul(.34))))).mul(exp(since.negate().div(add(2.6,mul(1.8,hb))))).mul(add(.2,mul(1.5,lump).mul(lump)).add(mul(.45,fine).mul(lump))))
-  const curl=arm.mul(smoothstep(-.55,.95,feather)).mul(exp(max(0,d.sub(mul(.1,L))).negate().div(L.mul(.95)))).mul(smoothstep(-.02,.05,d.div(L))).mul(add(.2,mul(1.1,fine).mul(lump)).add(mul(.35,fine))).toVar()
-  const skirt=sub(1,smoothstep(0,add(.2,mul(.13,hb)),abs(x.sub(side)))).mul(smoothstep(0,.08,d.div(L))).mul(sub(1,smoothstep(L.mul(.96),L.mul(1.05),d))).mul(add(.4,mul(.6,fine))).toVar()
-  const fore=smoothstep(.01,.1,d.div(L)).mul(smoothstep(.17,.45,d.div(L)).oneMinus())
-  const bow=bell(x.sub(side).sub(.18).div(hb.mul(.17).add(.32))).mul(fore,drive.mul(1.7).add(slam.mul(1.35)))
-  const V=bell(off.mul(1.35)).mul(fade,foamy,lump.mul(.6).add(.37))
+  // Foam behind the transom rolls into eddies and wears out in
+  // about two hull lengths. The diverging waves carry on past it.
+  const wide=hb.mul(.56).add(sqrt(since).mul(.34)).toVar()
+  const cross=abs(k.x.add(eddy.mul(wide,.81))).div(wide).toVar()
+  const churn=smoothstep(.87,1.05,along).mul(smoothstep(1.1,3,along).oneMinus(),ship,
+   smoothstep(.26,1.25,cross).oneMinus(),lump.pow2().mul(1.56).add(fine.mul(.38),.09))
+  const fore=smoothstep(.01,.1,along).mul(smoothstep(.17,.45,along).oneMinus())
+  const bow=bell(x.sub(side).sub(.18).div(hb.mul(.17).add(.32))).mul(fore,drive.mul(1.7).add(slam.mul(1.35)),ship)
+  const V=bell(off.mul(1.35)).mul(fade,foamy,lump.mul(.6).add(.37),ship.mul(.85).add(.15)).toVar()
   h.addAssign(bow.mul(.27).add(V.mul(.17)))
-  const froth=foamy.mul(churn.mul(1.3).add(curl.mul(.72))).add(V,bow,skirt.mul(foamy.mul(.67).add(.23))).toVar()
+  const curl=arm.mul(fore,ship,fine,lump)
+  // A skiff leaves a thin pair of seams, widening past the stern.
+  const path=side.add(max(0,d.sub(L)).mul(.14,ship.oneMinus()))
+  const skirt=bell(x.sub(path).div(ship.mul(.21).add(.14))).mul(smoothstep(0,.08,along),
+   smoothstep(.84,ship.mul(-1.35).add(2.4),along).oneMinus(),fine.mul(.7).add(.33))
+  const froth=foamy.mul(churn.add(curl)).add(bow,skirt.mul(foamy.mul(.45).add(ship.mul(.14)))).toVar()
   If(wheels.greaterThan(.5),()=>{
    const after=max(0,d.sub(L.mul(.5))).toVar(),t=after.div(v).toVar(),road=bell(x.sub(hb.mul(.86)).sub(mul(.12,t)).div(add(1,mul(.16,t)))).mul(smoothstep(0,3,after)).toVar()
    froth.addAssign(drive.mul(2.2,road).mul(exp(t.negate().div(10))).mul(add(.12,mul(1.5,lump).mul(lump)).add(mul(.5,fine).mul(lump))))
@@ -67,7 +75,9 @@ export function wakeMaterial(){
   // strip folds over itself and screen derivatives can grow unbounded.
   const slope=vec2(dFdx(h.mul(end)),dFdy(h.mul(end))).div(texel).toVar()
   slope.mulAssign(mul(.29,add(.42,mul(.82,lump))).div(add(1,length(slope).mul(2))))
-  return vec4(min(froth.mul(end),1.4),slope,shade)
+  // Away from the hull, negative alpha carries the height of
+  // the Kelvin arms. Only the bow and the stirred centre turn white.
+  return vec4(min(froth.mul(end),1.4),slope,shade.sub(V.mul(end,.23)))
  })
  m.outputNode=paint()
  return m

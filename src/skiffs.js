@@ -46,13 +46,13 @@ export function makeSkiffs(scene,chart,g,{wave,send}){
   m.root.oars(m.l,m.r,m.beat,m.load&&(mine||crewOf(id).some(p=>!p.travel.seat))?1:0,dt,1-(g.day??1))
   m.root.updateMatrixWorld(true);return m
  }
- // Rings where the blades go in, drops where they come out, and the sound of it.
+ // Each blade leaves a little eddy turning away from the boat.
  function dabble(m,dt,v){
   const was=m.bite,bite=cos(m.beat)>0;m.bite=bite
   if(was===undefined||was===bite||max(abs(m.l),abs(m.r))<.2)return
   m.root.blades.forEach((b,i)=>{
    if(abs(i?m.r:m.l)<.2)return
-   b.getWorldPosition(spot);g.ripple?.(spot.x,spot.z,bite?.59:.39,{wet:bite?.5:.8})
+   b.getWorldPosition(spot);g.ripple?.(spot.x,spot.z,bite?.47:.33,{wet:bite?.5:.8,spin:i?1:-1})
   })
   if(bite)g.sound?.emit?.('row',{v:v*(.75+.35*Math.random()),rate:.94+.14*Math.random(),at:{x:m.at.x,y:.3,z:m.at.z}})
   else if(Math.random()<.4)g.sound?.emit?.('creak',{v:v*.3,rate:1.25+.3*Math.random(),at:{x:m.at.x,y:.6,z:m.at.z}})
