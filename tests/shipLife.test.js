@@ -379,3 +379,41 @@ test('The topman stays clear of the lost foremast and can still climb a standing
   assert.ok(!orders(s,600).dismasted)
  }
 })
+
+test('The two hands on the Tern come round the mast before the joke',()=>{
+ const s=ship('swift',1),mast=hulls.swift.L*hulls.swift.masts[0][0]
+ for(let t=365;t<372;t+=.25){
+  const o=orders(s,t),watch=[0,1,2,3].map(i=>shipLife(s,t,i,o))
+  const [a,b]=watch
+  assert.ok(companyLife(s,t,watch,o))
+  assert.ok(a.x*b.x>0&&distance(a,b)>1.2)
+  for(let j=0;j<=10;j++){
+   const u=j/10
+   assert.ok(Math.hypot(a.x+(b.x-a.x)*u,a.z+(b.z-a.z)*u-mast)>.48)
+  }
+ }
+})
+test('Leave room for a blanket on the Tern and a bandage on the Loon',()=>{
+ const s=ship('swift',1),h=hulls.swift
+ s.fire=4
+ for(let i=0;i<4;i++){
+  const q=shipLife(s,1108,i)
+  assert.ok(Math.hypot(q.x-h.B*.2,q.z-h.L*.06)>1.4)
+  assert.ok(Math.hypot(q.x+h.B*.18,q.z+h.L*.2)>1.23)
+ }
+ const p=ship('schooner',1)
+ p.hitAt=1102;p.crew-=2;p.repair=7
+ const a=shipLife(p,1170,1),b=shipLife(p,1170,3)
+ assert.equal(b.job,'wound')
+ assert.ok(distance(a,b)>2)
+})
+test('Firewood travels down to the boiler, never up through the coaming',()=>{
+ const s=ship('tug',1),legs=new Set()
+ for(let t=750;t<860;t+=.2){
+  const q=shipLife(s,t,3)
+  if(q.down==null)continue
+  legs.add(q.down)
+  assert.equal(q.job,q.down?'stoke':'walk')
+ }
+ assert.equal(legs.size,2)
+})

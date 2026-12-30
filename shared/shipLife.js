@@ -2,6 +2,7 @@ import {hulls,clamp,bearing,loadTime,muzzle} from './navy.js'
 import {form,hullPlan,gunMount,shrouds,lowerDeck} from './hullDeck.js'
 import {cabinOf,chartTable,stateStep,inCabin} from './cabins.js'
 import {crewDeck} from './crewDeck.js'
+import {crewCalls} from './crewCalls.js'
 import {weatherAt} from './skies.js'
 
 const {abs,sin,cos,hypot,atan2,floor,round,min,max,PI}=Math
@@ -212,6 +213,23 @@ function duty(s,t,i,q,track,o,back,turn){
 // Leave the bilge to one hand even if the guns are still firing.
 const fireParty=['douse','pump','alarm','smother','douse','relay','brace','relay','smother']
 const gale=['lash','brace','brace','lash','alarm','lash','reef','brace','reef']
+// Each hand stays on the walk reserved for them. Leave enough room
+// to reach out with a bucket without putting a hand into the flames.
+function fireStation(s,track){
+ const n=min(3,Math.ceil(s.fire/3)),{B,L}=hulls[s.hull]
+ const places=track.fire??=[]
+ if(places[n]!=null)return places[n]
+ let best=-Infinity,at=0
+ for(const p of track.path){
+  if(p.l!==0)continue
+  const safe=min(hypot(p.x+.18*B,p.z+.2*L)-.45*(.7+B*.09),
+   n>1?hypot(p.x-.2*B,p.z-.06*L)-.575*(.7+B*.09):Infinity,
+   n>2?hypot(p.x+.12*B,p.z-.24*L)-.4*(.7+B*.09):Infinity)
+  const value=min(.94,safe)-p.at*.055
+  if(value>best){best=value;at=p.at}
+ }
+ return places[n]=at
+}
 function urgent(s,i,q,o){
  if(o.hit<.95){
   q.shock=clamp(1-o.hit/.95,0,1)
@@ -248,7 +266,11 @@ function onDeck(s,t,i,o,previous){
  const back=turn%2===1,walk=min(age*speed,long)
  let at=back?long-walk:walk,moving=walk<long,returning=back
  if(s.fire||i===o.bail||o.complain&&i===2||i===o.injured){
-  at=0;moving=false
+  at=s.fire?fireStation(s,track):0;moving=false
+ }else if(o.injured>=0&&o.repair&&i===1&&distance(track.path[0],watches(s.hull)[o.injured].path[0])<1.55){
+  // Give the injured hand the foot of the stair. The carpenter has
+  // the length of the same plank to work on.
+  at=long;moving=false
  }else if(o.fight&&track.gunner){
   // The powder runner occasionally goes for another cartridge.
   const trip=(clock%41)-32
@@ -257,6 +279,12 @@ function onDeck(s,t,i,o,previous){
  }else if(o.trim&&i<2){
   at=long;moving=false
  }
+ // On a narrow cutter the mast is squarely between the two guns.
+ // Come round it before the story begins and retrace the same steps.
+ const hour=t%2400,chat=(hour+59)%420-4
+ const visit=s.hull==='swift'&&i<2&&!o.underway&&!o.fight&&!o.repair&&!o.hurt&&!o.dry&&
+  !s.fire&&!s.flood&&!s.pilotage&&o.storm<=.55&&hour>=361&&hour<=1216&&chat<11
+ if(visit){at=0;moving=false}
  if(previous&&t-previous.time<.5){
   const step=max(0,t-previous.time)*2.35,delta=at-previous.at
   if(abs(delta)>step+.001){
@@ -265,6 +293,14 @@ function onDeck(s,t,i,o,previous){
   }
  }
  const q=along(track,at,returning)
+ if(visit&&i===1){
+  const path=track.visit??=crewDeck(s.hull).way(track.path[0],{x:.45,y:track.path[0].y,z:.45})
+  if(path?.length>1){
+   const reach=path.at(-1).at*clamp(min(chat+3.6,10.6-chat)/3,0,1)
+   Object.assign(q,along({path},reach,chat>7))
+   moving=reach>0&&reach<path.at(-1).at
+  }
+ }
  q.at=at;q.time=t;q.wet=o.wet;q.track=track
  q.walk=moving?.64:0;q.returning=returning
  q.job=urgent(s,i,q,o)
@@ -451,7 +487,8 @@ function below(s,i,q,o){
  if(clock<=0||clock>out*2+5)return
  const back=clock>out+5,at=back?2*out+5-clock:min(clock,out)
  q.down=back
- q.job=back?'walk':o.steam?'stoke':'meal'
+ // The stoker collects wood at the top and carries it down to the fire.
+ q.job=o.steam?back?'stoke':'walk':back?'walk':'meal'
  q.walk=at<out?.62:0
  if(at<across){
   q.x+=dx*at/across;q.yaw=atan2(-dx,0)
@@ -546,12 +583,7 @@ function clearPassage(hull,q,watch){
 
 // The same two hands keep score, even on a ship that spent the night
 // out of sight. The joke advances with the lake day, never a local timer.
-const spoon=[
- ['Lost my spoon again.','Try your boot.'],
- ['Found it in my boot.','Which boot?'],
- ['Both boots had spoons.','One of those is mine.'],
- ['Here’s your spoon.','That’s my boot.']
-]
+const spoon=crewCalls.spoon.map(([,a,b])=>[a,b].map(line=>line.slice(line.indexOf(']')+2)))
 function messmates(t,watch){
  const hour=t%2400,age=(hour-365)%420
  if(hour<365||hour>1215||age>=7)return
