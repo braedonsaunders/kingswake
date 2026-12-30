@@ -13,6 +13,9 @@ import {give} from './goods.js'
 import {vehicleSite} from './dealers.js'
 import {issueGear} from './workshop.js'
 import {kitAction} from './kit.js'
+import {soarAction} from './soar.js'
+import {seasonAction} from './season.js'
+import {paidOff,pauseWarrant} from './reputation.js'
 
 // Keep the undo list with the session. Never take an object back from a new
 // owner or remove a seat while somebody is still in it.
@@ -76,6 +79,36 @@ function grant(world,p,o,n,grade,wear){
   if(weight+added+(isGun(k)?10*(weights.powder+weights.shot):0)>most)return full
  }
  switch(o.op){
+  case 'go':{
+   if(p.flight||p.travel?.rail||p.travel?.ride||p.travel?.row||p.travel?.aboard||p.ship?.board||p.mate)return 'Step off first.'
+   if(p.ship?.bill)return 'Deliver or release your cargo first.'
+   const flying=p.soar
+   if(!flying)soarAction(world,p,{op:'up'})
+   if(!p.soar)return
+   soarAction(world,p,{op:'land',x:o.x,z:o.z,yaw:0})
+   if(!p.soar)return o.name
+   if(!flying)soarAction(world,p,{op:'down'})
+   return
+  }
+  case 'month':seasonAction(world,p,{op:'preview',month:Number(k)});return k==='0'?null:o.name+' preview'
+  case 'sky':delete p.testSky;return 'Live sky'
+  case 'time':(p.testSky??={}).time=k;return o.name+' preview'
+  case 'weather':(p.testSky??={}).front=o.front;return o.name+' preview'
+  case 'points':p.skills[k]+=n;return o.name+' +'+n
+  case 'talent':
+   p.skills[o.skill]=Math.max(p.skills[o.skill],o.rank)
+   p.perks[k]=true
+   return o.name+' learned'
+  case 'pardon':{
+   const j=p.justice
+   if(j?.until>world.w.time)return 'Finish serving your sentence first.'
+   if(j){
+    for(const t of Object.values(j.towns||{}))t.fine=0
+    p.justice={...paidOff(j),level:0,fine:0}
+    pauseWarrant(p)
+   }
+   return 'Wanted level cleared'
+  }
   case 'vehicle':return put(world,p,o)
   case 'goods':
   case 'rounds':
@@ -119,5 +152,6 @@ export function testingAction(world,p,a){
  if(id==='undo'||id==='clear')return world.msg(remove(world,p,id==='clear'),'',p.id)
  const o=testingItems.get(id)
  if(!o||!amounts.includes(n)||!o.stack&&n!==1||!Number.isInteger(grade)||grade<1||grade>(o.graded?BEST:1)||typeof wear!=='boolean'||wear&&!o.pieces)return
- world.msg(grant(world,p,o,n,grade,wear),'',p.id)
+ const text=grant(world,p,o,n,grade,wear)
+ if(text)world.msg(text,'',p.id)
 }

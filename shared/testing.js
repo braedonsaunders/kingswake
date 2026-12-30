@@ -1,3 +1,10 @@
+import {talents} from './rules.js'
+import {months} from './season.js'
+import {ports} from './harbors.js'
+import {sites} from './sites.js'
+import {places,kinds} from './gazetteer.js'
+import {camps} from './marches.js'
+import {seaPosts} from './rovers.js'
 import {machines} from './transport.js'
 import {equipmentKeys,gearName} from './equipment.js'
 import {armour,makes,isArmour} from './armour.js'
@@ -35,3 +42,27 @@ add('Health and repairs','heal','health','Heal','hp')
 add('Health and repairs','feed','food','Feed','food')
 add('Health and repairs','repair','repair','Repair ship or floatplane','hammer')
 add('Health and repairs','fuel','fuel','Fill floatplane boiler','wood')
+
+for(const [k,[name,hint,skill,rank]] of Object.entries(talents)){
+ add('Skills','points',skill,skill[0].toUpperCase()+skill.slice(1)+' points','whole',{stack:true})
+ add('Skills','talent',k,name,'whole',{skill,rank,hint})
+}
+add('Skills','pardon','wanted','Clear wanted level','gold')
+add('Sky','sky','reset','End time and weather preview','compass')
+for(const [key,name] of Object.entries({dawn:'Sunrise',morning:'Morning',noon:'Noon',dusk:'Sunset',night:'Midnight'}))
+ add('Sky','time',key,name,'lantern',{hint:'Only you see this sky'})
+for(const [key,front] of Object.entries({clear:0,cloudy:.55,rain:.82,storm:1.15}))
+ add('Sky','weather',key,key[0].toUpperCase()+key.slice(1),'compass',{front,hint:'Weather preview'})
+for(const [i,name] of ['End month preview',...months].entries())add('Months','month',String(i),name,'compass',{hint:'Season preview'})
+
+// Positions come from the chart, never from the request. Ports have a
+// separate landing on dry ground, while the pin itself is in the channel.
+function destination(prefix,q,hint){
+ if(!q.name||![q.x,q.z].every(Number.isFinite))return
+ add('Travel','go',prefix+'.'+q.id,q.name,'compass',{hint,x:q.landX??q.x,z:q.landZ??q.z})
+}
+for(const q of ports)destination('port',q,'Port')
+for(const q of sites)if(!q.uncharted&&!q.gone&&!q.drift)destination('site',q,q.kind||'Landmark')
+for(const q of places)destination('water',q,kinds[q.kind])
+for(const q of camps)destination('camp',q,'Bandit camp')
+for(const q of seaPosts)destination('post',q,'Sea post')

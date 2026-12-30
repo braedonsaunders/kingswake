@@ -115,3 +115,27 @@ test('a full pack refuses the whole gun and ammunition together',()=>{
  run('gear.musket')
  assert.deepEqual(p,before)
 })
+
+test('Testing uses the chart landing, personal sky and season without changing the date for others',()=>{
+ const {p,world,run}=setup(),other=world.add('two','Visitor'),time=world.w.time
+ for(const o of testingItems.values()){
+  if(o.op==='points'){run(o.id,{n:10});assert.equal(p.skills[o.key],10)}
+  if(o.op==='talent'){run(o.id);assert.equal(p.perks[o.key],true)}
+  if(o.op==='time'){run(o.id);assert.equal(p.testSky.time,o.key)}
+  if(o.op==='weather'){run(o.id);assert.equal(p.testSky.front,o.front)}
+  if(o.op==='month'){run(o.id);assert.equal(p.preview||0,+o.key)}
+  if(o.op==='go')assert.ok([o.x,o.z].every(Number.isFinite))
+ }
+ assert.equal(world.w.time,time)
+ assert.ok(!other.testSky&&!other.preview)
+ run('sky.reset');run('month.0')
+ assert.ok(!p.testSky&&!p.preview)
+ p.justice={level:2,fine:12,towns:{west:{fine:12}}}
+ run('pardon.wanted')
+ assert.equal(p.justice.level,0);assert.equal(p.justice.towns.west.fine,0)
+ for(const id of ['go.port.thorn','go.site.deux','go.water.westarm']){
+  const dest=testingItems.get(id)
+  run(id,{x:1,z:1})
+  assert.ok(!p.soar&&Math.hypot(p.travel.x-dest.x,p.travel.z-dest.z)<18,id)
+ }
+})
