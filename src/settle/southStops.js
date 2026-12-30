@@ -1,11 +1,11 @@
 // Bespoke roadside, shore, island and bush centerpieces for the 40 upgraded south & lake stops.
 // All static geometry merges into the site's shared Mason (b) for zero extra draw calls.
 import {tau,brass,iron,sides} from '../portsMason.js'
-import {boulder,log,peeled,grey,canoe as barkCanoe,paddle,campfire,bench as logBench} from '../backwoods.js'
+import {boulder,log,peeled,grey,shingles,canoe as barkCanoe,paddle,campfire,bench as logBench} from '../backwoods.js'
 import {wheel} from '../farmYard.js'
 import {registerProp} from './registry.js'
 
-const {sin,cos,PI}=Math
+const {sin,cos,exp,max,min,PI}=Math
 const at=(kit,pr)=>kit.b.at(pr.x,pr._y??kit.ground(pr.x,pr.z),pr.z,pr.a||0)
 
 // Layered rounded tree crown (avoids flat saucer silhouettes while keeping low vertex cost)
@@ -589,4 +589,285 @@ registerProp('south-saw-pit',(kit,pr)=>{
  m.box('plain',0xcad4d9,0,.95,0,.38,1.95,.04,1)
  m.beam('oak',0x7a5434,[-.52,2.92,0],[.52,2.92,0],.08,.08)
  m.box('oak',0x7a5434,0,2.78,0,.14,.28,.12,.85)
+})
+
+// Helpers for animated quiet-stretch centerpieces (chained cleanly onto kit.turn)
+const doingAge=(kit,id)=>(kit.g?.w?.time??0)-(kit.g?.w?.province?.sites?.state?.[kit.site.id+'.'+id+'.at']??-100)
+const onTurn=(kit,fn)=>{const prev=kit.turn;kit.turn=env=>{prev?.(env);fn(env)}}
+
+// Helper: true smooth sphere built with multi-ring Mason.tube profile along Y
+function sphere(b,mat,col,cx,cy,cz,r,segs=10){
+ const pts=[]
+ for(let i=0;i<=8;i++){const u=i/8;pts.push([cx,cy-r+2*r*u,cz])}
+ b.tube(mat,col,pts,t=>max(.012,r*sin(t*PI)),segs)
+}
+
+// 38. Camp-Cook’s Fog Gong: 5.0 m peeled-cedar tripod with hanging solid 1.65 m cast-iron frying pan & swinging mallet.
+registerProp('south-fog-gong',(kit,pr)=>{
+ const m=at(kit,pr),panCol=0x232221,rimCol=0x3a3634,red=0xa23626
+ // Three granite shore boulders anchoring stout peeled-cedar tripod legs up to a 4.85 m apex
+ for(let i=0;i<3;i++){
+  const ang=i*tau/3+.52,rx=sin(ang)*2.15,rz=cos(ang)*2.15
+  boulder(m,rx,-.04,rz,.95,.58,.88,{seed:301+i,fine:1,moss:.08,tint:0x8a8278})
+  log(m,[rx,-.35,rz],[0,4.85,0],.14,{tint:peeled[i%3],top:.1,sides:8})
+ }
+ // Iron apex collar, low tie-pole & hanging red storm lantern on east bracket
+ m.round('plain',iron,0,4.68,0,.32,.28,.22,10)
+ log(m,[-1.55,1.2,.85],[1.55,1.2,.85],.07,{tint:grey[1],sides:6})
+ log(m,[0,3.95,0],[1.65,4.05,.2],.08,{tint:grey[0],sides:6})
+ m.cord([[1.48,4.02,.18],[1.48,3.25,.18]],.016,iron,4)
+ m.round('plain',red,1.48,3.2,.18,.2,.14,.06,8)
+ m.lamp(1.48,2.98,.18,.68,{glow:3.8})
+ const lp=m.point(1.48,2.98,.18)
+ kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffb05c,power:13,on:g=>(g.day??1)<.75})
+ // Solid cast-iron giant frying pan (built with 16-sided solid face + raised flared skillet rim + forged iron handle)
+ function drawPan(b){
+  b.cord([[0,0,0],[0,-1.42,0]],.034,iron,6)
+  b.round('plain',iron,0,-1.55,0,.14,.22,.12,8)
+  const cy=-2.42,R=.86,N=16
+  // Solid cast-iron pan bottom (front & back faces) and flared skillet sidewall
+  for(let i=0;i<N;i++){
+   const a0=i*tau/N,a1=(i+1)*tau/N
+   const x0=sin(a0)*R,y0=cy+cos(a0)*R,x1=sin(a1)*R,y1=cy+cos(a1)*R
+   const rx0=sin(a0)*(R+.09),ry0=cy+cos(a0)*(R+.09),rx1=sin(a1)*(R+.09),ry1=cy+cos(a1)*(R+.09)
+   b.face('plain',panCol,[0,cy,.06],[x0,y0,.06],[x1,y1,.06],[0,cy,.06],.85)
+   b.face('plain',0x1b1a19,[0,cy,-.06],[x1,y1,-.06],[x0,y0,-.06],[0,cy,-.06],.8)
+   b.face('plain',rimCol,[x0,y0,-.06],[x1,y1,-.06],[rx1,ry1,.18],[rx0,ry0,.18],.9)
+   b.face('plain',0x2c2a29,[rx0,ry0,.18],[rx1,ry1,.18],[x1,y1,.06],[x0,y0,.06],.85)
+  }
+  // Bright hammered brass striker bullseye & long forged skillet handle jutting down-left
+  b.box('brass',brass,0,cy-.11,.08,.22,.22,.05,1)
+  b.beam('plain',iron,[0,cy,0],[-.92,cy-1.18,.04],.13,.06)
+  b.beam('plain',rimCol,[-.86,cy-1.1,.04],[-1.05,cy-1.35,.04],.18,.06)
+ }
+ // Swinging cedar-burl striker mallet suspended beside the pan
+ function drawMallet(b){
+  b.cord([[0,0,0],[0,-1.85,0]],.022,0x857458,5)
+  b.beam('oak',peeled[0],[0,-1.85,-.36],[0,-1.85,.36],.17,.17)
+  b.beam('oak',0x6e4e34,[0,-1.85,.2],[0,-1.85,.42],.21,.21)
+ }
+ const part=kit.moving||kit.part
+ if(!part){drawPan(m.at(0,4.6,0));drawMallet(m.at(.98,4.15,.55));return}
+ const pan=part(drawPan,...m.point(0,4.6,0),m.a)
+ const mallet=part(drawMallet,...m.point(.98,4.15,.55),m.a)
+ onTurn(kit,({g})=>{
+  const t=g.w.time,e=max(0,doingAge(kit,'bang-gong')),kick=e<9?exp(-e*.38):0
+  pan.rotation.x=.05*sin(t*1.1)+kick*.46*sin(e*5.4)
+  pan.rotation.z=.04*cos(t*.8)+kick*.18*sin(e*3.8)
+  mallet.rotation.z=.08*sin(t*1.4)-kick*.65*sin(min(PI,e*8))
+ })
+})
+
+// 39. Decoy Committee: 4.1 m cedar arch over cranked driftwood lectern & 7 sculpted nodding wooden ducks (Chairman in brass top hat).
+registerProp('south-decoy-board',(kit,pr)=>{
+ const m=at(kit,pr),red=0xa83226,teal=0x2c6e68,green=0x245e3a,buff=0xd9d2c3,wood=0x6b4f38
+ // Deeply grounded stone-cribbed circular timber dais so downhill shore slope never leaves a gap underneath
+ m.round('stone',0x7d766d,0,-1.15,0,2.28,1.2,2.16,12)
+ m.round('oak',wood,0,.02,0,2.2,.2,2.2,12)
+ for(let i=0;i<8;i++){
+  const ang=i*tau/8+.2
+  boulder(m,sin(ang)*2.15,-.32,cos(ang)*1.95,.9,.55,.82,{seed:311+i,fine:1,moss:.05,tint:0x8e867c})
+ }
+ // Tall weathered cedar gallows arch framing the lectern & hanging red lantern
+ for(const fx of [-2.05,2.05])log(m,[fx,-.65,-.55],[fx,3.95,-.55],.13,{tint:grey[0],sides:7})
+ log(m,[-2.35,3.88,-.55],[2.35,3.88,-.55],.12,{tint:grey[1],sides:7})
+ for(const fx of [-1.45,1.45])log(m,[fx*1.4,3.1,-.55],[fx*.9,3.88,-.55],.075,{tint:grey[2],sides:6})
+ m.cord([[0,3.85,-.55],[0,3.12,-.55]],.018,iron,4)
+ m.round('plain',red,0,3.08,-.55,.24,.16,.06,8)
+ m.lamp(0,2.85,-.55,.72,{glow:4.0})
+ const lp=m.point(0,2.85,-.55)
+ kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xff8f52,power:12,on:g=>(g.day??1)<.75})
+ // Central driftwood lectern & crank axle box
+ log(m,[0,.15,0],[0,1.28,0],.16,{tint:grey[0],sides:8})
+ m.box('oak',0x7d5d42,0,1.24,.05,.96,.14,.7,.85)
+ m.box('plain',iron,0,.78,.28,.22,.22,.26,.8)
+ // Sculpted painted wooden decoy duck (plump tapered body, upturned tail, curved neck, spherical head, flat orange bill)
+ function duckMesh(b,bodyCol,headCol,wingCol,scale=1,hat=false){
+  const s=scale
+  b.tube('plain',iron,[[0,0,0],[0,.46*s,0]],.026,6)
+  // Plump horizontal duck body curving from upturned tail (-Z) to rounded breast (+Z)
+  b.tube('plain',bodyCol,[[0,.62*s,-.38*s],[0,.52*s,-.2*s],[0,.48*s,0],[0,.52*s,.22*s],[0,.58*s,.34*s]],t=>max(.03*s,.21*s*sin(t*PI)),10)
+  // Painted folded wing panels hugging both flanks
+  for(const f of sides)b.beam('plain',wingCol,[f*.15*s,.52*s,-.16*s],[f*.16*s,.5*s,.14*s],.07*s,.12*s)
+  // Curved neck & round painted duck head
+  b.tube('plain',headCol,[[0,.55*s,.2*s],[0,.74*s,.25*s],[0,.84*s,.26*s]],t=>(.1-.03*t)*s,8)
+  sphere(b,'plain',headCol,0,.86*s,.26*s,.12*s,9)
+  // Flat bright orange-yellow carved duck bill
+  b.beam('plain',0xe29e2a,[0,.84*s,.34*s],[0,.81*s,.52*s],.09*s,.045*s)
+  if(hat){
+   // Crooked shiny brass top hat (flat circular brim + tall stovepipe crown!)
+   b.round('brass',brass,0,.97*s,.26*s,.22*s,.035*s,.22*s,12)
+   b.round('brass',0xc89830,0,1.0*s,.26*s,.13*s,.26*s,.15*s,12)
+   b.round('plain',0x2a2420,0,1.0*s,.26*s,.135*s,.045*s,.138*s,12)
+  }
+ }
+ function crankWheel(b){
+  b.round('plain',iron,0,0,0,.24,.06,.24,10)
+  b.beam('oak',peeled[0],[0,0,0],[0,.22,.22],.05,.05)
+ }
+ const seatRing=[
+  [-1.52,.42,0x7d6245,green,0x4a3b2c],[-1.12,1.18,teal,0x1d403c,0x1f4f4a],[-.44,1.62,0x6e543e,green,0x3f2f22],
+  [.44,1.62,buff,0x232629,0x55585c],[1.12,1.18,teal,green,0x1f4f4a],[1.52,.42,0x7d6245,0x245e3a,0x4a3b2c]
+ ]
+ const part=kit.moving||kit.part
+ if(!part){
+  duckMesh(m.at(0,1.34,0),red,0x7e2018,0x6a1c15,1.5,true)
+  for(const [dx,dz,bc,hc,wc] of seatRing)duckMesh(m.at(dx,.22,dz),bc,hc,wc,1.12,false)
+  crankWheel(m.at(0,.84,.48))
+  return
+ }
+ const chairman=part(b=>duckMesh(b,red,0x7e2018,0x6a1c15,1.5,true),...m.point(0,1.34,0),m.a)
+ const crank=part(crankWheel,...m.point(0,.84,.48),m.a)
+ const ducks=seatRing.map(([dx,dz,bc,hc,wc])=>part(b=>duckMesh(b,bc,hc,wc,1.12,false),...m.point(dx,.22,dz),m.a+Math.atan2(-dx,-dz)))
+ onTurn(kit,({g})=>{
+  const t=g.w.time,e=max(0,doingAge(kit,'crank-ducks')),kick=e<8?exp(-e*.34):0
+  crank.rotation.z=t*.3+kick*24
+  chairman.rotation.y=m.a+.22*sin(t*.7)+(e<6?min(1,e/2.4)*tau:0)
+  chairman.rotation.x=.06*sin(t*1.2)+kick*.35*sin(e*4.8)
+  for(let i=0;i<ducks.length;i++){
+   ducks[i].rotation.x=.06*sin(t*1.5+i*.7)+kick*.46*sin(e*6.2-i*.65)
+  }
+ })
+})
+
+// 40. Net-Float Chime: 5.4 m bleached driftwood root arch hung with 11 spherical sea-green, amber & cobalt glass floats.
+registerProp('south-float-chime',(kit,pr)=>{
+ const m=at(kit,pr),drift=0xc8bfb0,drift2=0xb3aa9b
+ for(const fx of [-2.45,2.45])boulder(m,fx,.04,0,1.15,.65,1.05,{seed:331+(fx>0?1:0),fine:1,moss:.06,tint:0x8c867e})
+ // Two sweeping bleached white-pine root trunks curving cleanly into a 5.4 m arch
+ m.tube('bark',drift,[[-2.45,-.25,0],[-2.35,1.9,.08],[-1.75,3.85,.04],[-.65,5.05,0],[.35,5.35,0]],t=>.24*(1-.52*t),10)
+ m.tube('bark',drift2,[[2.45,-.25,0],[2.35,1.9,-.08],[1.75,3.85,-.04],[.65,5.05,0],[-.35,5.35,0]],t=>.24*(1-.52*t),10)
+ // Cross-stay pole & central brass storm lantern beneath the arch peak
+ log(m,[-2.1,3.7,0],[2.1,3.7,0],.075,{tint:drift,sides:7})
+ m.cord([[0,5.2,0],[0,4.35,0]],.018,iron,4)
+ m.round('brass',brass,0,4.32,0,.2,.14,.06,8)
+ m.lamp(0,4.08,0,.85,{glow:4.8})
+ const lp=m.point(0,4.08,0)
+ kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffe2a6,power:16,on:g=>((g.day??1)<.75?1:.35)+max(0,1-max(0,doingAge(kit,'chime-floats'))/8)*.8})
+ // Eleven graded spherical hand-blown glass floats in sea-green, amber & cobalt wrapped in hemp rings
+ const palette=[0x49b597,0xe3a142,0x3772b8,0x67c4a6,0xd98a36,0x49b597,0x3b7ec9,0xe3a142,0x58bd9f,0x3772b8,0xd98a36]
+ const part=kit.moving||kit.part
+ const floats=[]
+ for(let i=0;i<11;i++){
+  const u=(i-5)/5,fx=u*1.92,archY=3.68,drop=.55+.85*(1-Math.abs(u))+.12*(i%2),rad=.18+.055*(1-Math.abs(u)),col=palette[i]
+  const drawFloat=b=>{
+   b.cord([[0,0,0],[0,-drop,0]],.014,0x94846b,4)
+   sphere(b,'plain',col,0,-drop-rad,0,rad,10)
+   // Criss-cross hemp net bands hugging the glass sphere
+   b.tube('plain',0x8c7b60,[[-rad*1.04,-drop-rad,0],[rad*1.04,-drop-rad,0]],.018,6)
+   b.tube('plain',0x8c7b60,[[0,-drop-rad,-rad*1.04],[0,-drop-rad,rad*1.04]],.018,6)
+  }
+  if(!part){drawFloat(m.at(fx,archY,0));continue}
+  floats.push(part(drawFloat,...m.point(fx,archY,0),m.a))
+ }
+ if(part){
+  onTurn(kit,({g})=>{
+   const t=g.w.time,e=max(0,doingAge(kit,'chime-floats')),kick=e<9?exp(-e*.32):0
+   for(let i=0;i<floats.length;i++){
+    const wave=sin(e*7.2-i*.58)
+    floats[i].rotation.z=.08*sin(t*1.4+i*.55)+kick*.44*wave
+    floats[i].rotation.x=.05*cos(t*1.1+i*.4)+kick*.22*cos(e*5.4-i*.45)
+   }
+  })
+ }
+})
+
+// 41. Up-Ended Skiff Sundial: 5.6 m red-and-white wooden skiff planted vertically nose-up in 12 whitewashed dial stones.
+registerProp('south-upright-skiff',(kit,pr)=>{
+ const m=at(kit,pr),red=0x9e3226,cream=0xe9e1cf,cedar=0x7c5a3c,interior=0x4a3829,white=0xdcd8ce
+ // Twelve whitewashed granite sundial stones forming a 2.5 m clock-face ring around the upright skiff
+ for(let i=0;i<12;i++){
+  const ang=i*tau/12,r=2.35
+  boulder(m,sin(ang)*r,.02,cos(ang)*r,.56,.34,.52,{seed:351+i,fine:1,moss:.01,tint:white})
+  if(i%3===0)m.box('plain',iron,sin(ang)*r,.28,cos(ang)*r,.1,.26,.1,.8)
+ }
+ boulder(m,0,.15,0,1.65,.62,1.45,{seed:365,fine:1,moss:.03,tint:0x8e867c})
+ // Vertical skiff hull with real boat cross-section: flat open cockpit facing +Z, curved red clinker back & pointed stem
+ const levels=[[0,.86,.55],[1.3,.92,.58],[2.6,.8,.5],[3.9,.54,.36],[4.85,.24,.18],[5.42,.04,.04]]
+ for(let i=0;i<levels.length-1;i++){
+  const [y0,w0,d0]=levels[i],[y1,w1,d1]=levels[i+1]
+  // Back red curved hull planking (two angled bilge strakes + keel)
+  for(const f of sides){
+   m.face('plain',red,[0,y0,-d0],[f*w0*.65,y0,-d0*.68],[f*w1*.65,y1,-d1*.68],[0,y1,-d1],.88)
+   m.face('plain',red,[f*w0*.65,y0,-d0*.68],[f*w0,y0,.18],[f*w1,y1,.18],[f*w1*.65,y1,-d1*.68],.86)
+   // Bright cream sheer-strake & cedar gunwale edging along the open cockpit
+   m.beam('plain',cream,[f*w0,y0,.12],[f*w1,y1,.12],.14,.1)
+   m.beam('oak',cedar,[f*w0,y0,.22],[f*w1,y1,.22],.09,.09)
+  }
+  // Dark interior floorboard cavity facing +Z so you look straight into the open skiff!
+  m.face('oak',interior,[-w0*.82,y0,-.08],[w0*.82,y0,-.08],[w1*.82,y1,-.08],[-w1*.82,y1,-.08],.78)
+ }
+ // Horizontal cedar bench thwarts & wooden ribs clearly visible inside the open upright boat
+ for(const [ty,tw] of [[1.15,1.55],[2.35,1.42],[3.55,1.02],[4.45,.52]]){
+  m.box('oak',0xa67e52,0,ty,.08,tw,.14,.32,.9)
+ }
+ // Keel spine & gleaming brass stem cap at the very top
+ m.beam('oak',cedar,[0,.2,-.58],[0,5.42,-.04],.08,.12)
+ m.round('brass',brass,0,5.42,.02,.15,.28,.02,10)
+ // Hanging brass stem bell bracket & crossed ash semaphore oars (moving!)
+ m.beam('plain',iron,[0,4.55,.15],[0,4.55,.72],.055,.055)
+ function drawOar(side){
+  return b=>{
+   b.beam('oak',0xd8be92,[0,0,0],[side*2.35,0,0],.075,.075)
+   b.box('plain',red,side*1.92,0,0,.92,.26,.04,.9)
+   b.box('plain',cream,side*1.58,0,0,.18,.26,.05,.9)
+  }
+ }
+ function drawBell(b){
+  b.cord([[0,0,0],[0,-.32,0]],.016,iron,4)
+  b.round('brass',brass,0,-.56,0,.22,.28,.12,10)
+ }
+ const part=kit.moving||kit.part
+ if(!part){
+  drawOar(-1)(m.at(-.48,3.15,.22));drawOar(1)(m.at(.48,3.15,.22));drawBell(m.at(0,4.52,.68))
+  return
+ }
+ const leftOar=part(drawOar(-1),...m.point(-.48,3.15,.22),m.a)
+ const rightOar=part(drawOar(1),...m.point(.48,3.15,.22),m.a)
+ const bell=part(drawBell,...m.point(0,4.52,.68),m.a)
+ onTurn(kit,({g})=>{
+  const t=g.w.time,e=max(0,doingAge(kit,'ring-sundial')),kick=e<8?exp(-e*.38):0
+  const salute=.12*sin(t*.9)+kick*.58*sin(e*4.2)
+  leftOar.rotation.z=.22+salute
+  rightOar.rotation.z=-.22-salute
+  bell.rotation.x=.08*sin(t*1.6)+kick*.65*sin(e*9.5)
+ })
+})
+
+// 42. Township Weather Stone: 4.8 m grand red timber A-frame gallows & shingled hood holding a swinging granite boulder.
+registerProp('south-weather-stone',(kit,pr)=>{
+ const m=at(kit,pr),red=0x9c3224,trim=0xe5dcc8,roof=[0x5f4e3f,0x6d5b49,0x524438]
+ // Heavy timber sill timbers & mortised red-painted A-frame posts
+ for(const fx of [-1.85,1.85]){
+  m.box('oak',0x4c3a2b,fx,-.14,0,.38,.34,2.15,.85)
+  log(m,[fx,.08,-.82],[fx,3.68,0],.14,{tint:red,sides:8})
+  log(m,[fx,.08,.82],[fx,3.68,0],.14,{tint:red,sides:8})
+  log(m,[fx,1.45,-.55],[fx,1.45,.55],.09,{tint:trim,sides:6})
+ }
+ // Stout red ridge beam & overhanging cedar-shingled little peaked hood
+ log(m,[-2.25,3.68,0],[2.25,3.68,0],.16,{tint:red,sides:8})
+ log(m,[-2.25,4.42,0],[2.25,4.42,0],.11,{tint:trim,sides:7})
+ shingles(m,[-2.3,3.55,1.25],[2.3,3.55,1.25],[-2.3,4.45,0],[2.3,4.45,0],{seed:371,colours:roof})
+ shingles(m,[2.3,3.55,-1.25],[-2.3,3.55,-1.25],[2.3,4.45,0],[-2.3,4.45,0],{seed:373,colours:roof})
+ // Warm highway ridge lantern hung beside the boulder chain
+ m.cord([[1.25,3.62,0],[1.25,2.95,0]],.016,iron,4)
+ m.lamp(1.25,2.78,0,.72,{glow:4.2})
+ const lp=m.point(1.25,2.78,0)
+ kit.lights.push({x:lp[0],y:lp[1],z:lp[2],colour:0xffbe6a,power:15,on:g=>(g.day??1)<.75})
+ // Hanging granite boulder on a heavy forged ship’s anchor chain (moving pendulum!)
+ function drawStone(b){
+  for(let i=0;i<8;i++)b.box('plain',iron,0,-.18-i*.22,0,i%2?.12:.06,.24,i%2?.06:.12,.85)
+  b.round('plain',iron,0,-1.96,0,.18,.14,.18,8)
+  boulder(b,0,-2.48,0,1.12,.96,1.02,{seed:379,fine:2,moss:.08,tint:0x86817a})
+  // Forged iron belly-band hugging the hanging weather rock
+  b.tube('plain',iron,[[-.58,-2.45,0],[.58,-2.45,0]],.06,8)
+ }
+ const part=kit.moving||kit.part
+ if(!part){drawStone(m.at(0,3.6,0));return}
+ const rock=part(drawStone,...m.point(0,3.6,0),m.a)
+ onTurn(kit,({g})=>{
+  const t=g.w.time,e=max(0,doingAge(kit,'shove-stone')),kick=e<10?exp(-e*.3):0
+  rock.rotation.x=.07*sin(t*1.05)+kick*.56*sin(e*3.7)
+  rock.rotation.z=.05*cos(t*.82)+kick*.22*cos(e*2.9)
+ })
 })
