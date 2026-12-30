@@ -242,7 +242,7 @@ export function makePad(g,h){
     }else if(pad.hit(2)){g.shops.sell(k);pad.rumble(.05,.22,40);return}
    }
   }
-  driveMenu(root,dt,{skip:{look:deck==='yard'},back:g.mode==='survey'?()=>{panel=false;if(g.survey)g.survey.menu=false}:g.mode==='nav'?()=>strike('Escape'):g.cards.shown?()=>g.cards.key('Escape'):()=>h.press('Escape')})
+  driveMenu(root,dt,{skip:{look:deck==='yard'||g.mode==='menu'},back:g.mode==='survey'?()=>{panel=false;if(g.survey)g.survey.menu=false}:g.mode==='nav'?()=>strike('Escape'):g.cards.shown?()=>g.cards.key('Escape'):()=>h.press('Escape')})
  }
  // --- what is written at the foot of the screen
  const hint=(list)=>list.filter(Boolean).map(([k,t])=>`<span>${k.split(' ').map(cap).join('')} ${t}</span>`).join('')
@@ -273,7 +273,7 @@ export function makePad(g,h){
    const m=g.inventory.moves(document.activeElement),done=document.activeElement?.closest?.('.iv-do')
    b=hint([...m.filter(q=>q[0]!=='LT'&&q[0]!=='RT').map(q=>[q[0],q[1]]),done&&['A','Choose'],...m.filter(q=>q[0]==='RT'||q[0]==='LT').map(q=>[q[0],q[1]]),done?null:ivTabs()?['LB RB','Container']:document.querySelector('#dialog [data-grid=side]')&&['LB RB','Other side'],['B',done?'Back':'Close']])
   }
-  else if((at==='menu'||at==='workshop')&&g.mode!=='loading'){const m=menuHas(),spin=!!document.querySelector('#workshop:not([hidden]) canvas[data-spin]');b=m.keys?'':hint([['A','Choose'],g.mode!=='menu'&&!document.body.classList.contains('ledger-on')&&['B','Back'],m.tabs&&!document.body.classList.contains('ledger-on')&&['LB RB','Pages'],spin&&['RS','Turn'],m.cursor&&['RS','Point'],m.cursor&&['LT RT','Zoom']])}
+  else if((at==='menu'||at==='workshop')&&g.mode!=='loading'){const m=menuHas(),spin=!!document.querySelector('#workshop:not([hidden]) canvas[data-spin]'),mir=!!document.querySelector('#dialog.mirror:not([hidden])'),cols=!!document.querySelector('#dialog:not([hidden]) .settings-grid'),adj=!!document.activeElement?.matches?.('select,input[type=range]');b=m.keys?'':hint([['A','Choose'],adj&&['Left Right','Adjust'],g.mode!=='menu'&&!document.body.classList.contains('ledger-on')&&['B','Back'],m.tabs&&!document.body.classList.contains('ledger-on')&&['LB RB','Pages'],cols&&['LB RB','Column'],(spin||mir)&&['RS','Turn'],mir&&['LT RT','Zoom'],m.cursor&&['RS','Point'],m.cursor&&['LT RT','Zoom']])}
   if(a!==shown){shown=a;line.innerHTML=a}
   if(b!==told){told=b;help.innerHTML=b;help.hidden=!b}
  }

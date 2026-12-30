@@ -39,7 +39,7 @@ function toward(list,from,dx,dy){
 }
 // The main button, unless getting to it would scroll the page out from under you.
 const showing=(root,o)=>{const p=o.el.closest('.panel');return !p||o.r.bottom<=p.getBoundingClientRect().bottom+2}
-const first=(root,list)=>list.find(o=>o.el.matches('[data-grid=pack] [data-cell]:not(.iv-empty)'))||list.find(o=>o.el.matches('[data-grid=pack] [data-cell],.q-row[aria-pressed=true],.lr-sel,.shop-list [data-counter]'))||(root.id==='planner'&&list.find(o=>o.el.matches('.card.active,.jh-parts [aria-pressed=true]')))||list.find(o=>o.el.matches('[autofocus],.action,.lb-card .row button')&&showing(root,o))||list.find(o=>!o.el.matches('.close,[aria-label="Close"]'))||list[0]
+const first=(root,list)=>(root.id==='pad-keys'&&list.find(o=>o.el.dataset.c==='q'))||list.find(o=>o.el.matches('[data-grid=pack] [data-cell]:not(.iv-empty)'))||list.find(o=>o.el.matches('[data-grid=pack] [data-cell],.q-row[aria-pressed=true],.lr-sel,.shop-list [data-counter]'))||(root.id==='planner'&&list.find(o=>o.el.matches('.card.active,.jh-parts [aria-pressed=true]')))||list.find(o=>o.el.matches('[autofocus],.action,.lb-card .row button')&&showing(root,o))||list.find(o=>!o.el.matches('.close,[aria-label="Close"]'))||list[0]
 const tabs=root=>{
  const strip=document.getElementById('ledger');if(strip&&!strip.hidden)return [...strip.querySelectorAll('[data-leaf]')].filter(seen)
  for(const n of root.querySelectorAll('[role=tablist],.tabs,nav:not(#menu)')){const l=[...n.querySelectorAll('button')].filter(seen);if(l.length>1)return l}
@@ -150,6 +150,12 @@ export function driveMenu(root,dt,{back,skip={}}={}){
  const l=chart?.drawer||strip?null:tabs(root),turn=l?(pad.hit(5)?1:0)-(pad.hit(4)?1:0):0
  pages=!!l||!!strip;looking=!!canvas&&!skip.look&&!chart
  if(turn){const t=l[(current(l)+turn+l.length)%l.length];focus(t);t.click();if(root.id==='planner')last=null;pad.rumble(0,.2,40)}
+ const cols=!l&&!strip&&root.querySelector('.settings-grid')
+ if(cols&&(pad.hit(4)||pad.hit(5))){
+  const kids=[...cols.children],i=kids.findIndex(k=>k.contains(at?.el)),other=kids[i===0?1:0]
+  const fy=at?at.r.y+at.r.height/2:0,pick=list.filter(o=>other?.contains(o.el)).sort((a,b)=>abs(a.r.y+a.r.height/2-fy)-abs(b.r.y+b.r.height/2-fy))[0]
+  if(pick){focus(pick);pad.rumble(0,.15,30);return}
+ }
  if(free&&grip&&!pad.down(0)){send(grip,'pointerup',cursor.x,cursor.y);send(grip,'mouseup',cursor.x,cursor.y);send(grip,'click',cursor.x,cursor.y);grip=null}
  if(pad.hit(0)){
   if(free){grip=document.elementFromPoint(cursor.x,cursor.y);send(grip,'pointerdown',cursor.x,cursor.y,{buttons:1});send(grip,'mousedown',cursor.x,cursor.y,{buttons:1})}

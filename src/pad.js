@@ -83,6 +83,7 @@ export const pad={
   if(pad.pressed||busy||pad.L.d>.3||pad.R.d>.3)swap(true)
   const c=context();if(c!==lastContext){lastContext=c;document.body.dataset.pad=c;for(let i=0;i<17;i++){stale[i]=b[i];if(!b[i])spent[i]=true;tapped[i]=-1e9}if(pad.on)relabel()}
  },
+ wake(){sample();if(device)swap(true)},
  refresh:()=>relabel()
 }
 function swap(on){
@@ -128,7 +129,7 @@ function label(el){
 }
 function relabel(){for(const el of document.querySelectorAll('kbd'))label(el);tidy(document.body)}
 // "Quests · L" on a button is only news to somebody with an L.
-const trailing=/(\s{2,}|\s*·\s+)([A-Z0-9]|Enter|Esc)$/
+const trailing=/(\s{2,}|\s*·\s+)([A-Z0-9]|F\d+|Enter|Esc)$/
 function tidy(root){
  if(!pad.on)return
  const list=[];if(root.matches?.('button,.label,small'))list.push(root);for(const e of root.querySelectorAll?.('button,.label')||[])list.push(e)

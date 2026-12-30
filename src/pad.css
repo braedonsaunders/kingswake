@@ -51,6 +51,7 @@ body.pad #dialog{padding-bottom:46px;box-sizing:border-box}body.pad #dialog>.pan
 body.pad #workshop{padding-bottom:42px;box-sizing:border-box}body.pad #workshop>*{max-height:calc(100vh - 66px)}
 body.pad #navy .nv-yard{bottom:44px}body.pad #navy .nv-overlay{padding-bottom:44px;box-sizing:border-box}
 body.pad #padhelp{bottom:7px}
+body.pad #dialog:not([hidden])~#notices,body.pad:has(#navy .nv-overlay) #notices{bottom:46px}
 body.pad .by-hand{display:none!important}
 body.pad:has(#dialog:not([hidden])) #subtitle,body.pad:has(#workshop:not([hidden])) #subtitle{visibility:hidden}
 body.pad[data-pad=cards] #padhelp{left:auto;right:22px;bottom:18px;transform:none;flex-direction:column;gap:7px;padding:12px 16px;border-radius:8px}

@@ -7,10 +7,11 @@ import {makeStage} from './mirrorStage.js'
 import {dyeSleeve} from './props.js'
 import {paintCards} from './wearCards.js'
 import {asset} from './asset.js'
+import {pad,cap} from './pad.js'
 import './mirror.css'
 // Seeing oneself: a room with a painted lake in it, where one may be taller,
 // broader, older, somebody else altogether, and try on everything in the chest.
-const {min,max,exp,random,floor,round}=Math,hex=v=>'#'+v.toString(16).padStart(6,'0'),some=l=>l[floor(random()*l.length)],leather=[0x1c1714,0x33241a,0x4c3321,0x6b4a2e,0x8a6843,0x4a201b]
+const {min,max,exp,random,floor,round,abs}=Math,hex=v=>'#'+v.toString(16).padStart(6,'0'),some=l=>l[floor(random()*l.length)],leather=[0x1c1714,0x33241a,0x4c3321,0x6b4a2e,0x8a6843,0x4a201b]
 const tabs=[['body','Body'],['face','Face'],['hair','Hair & hat'],['clothes','Clothes']]
 const figure=[['tall','Height'],['weight','Weight','Thin','Heavy'],['muscle','Muscle','Slight','Strong'],['age','Age','Young','Old'],['shoulders','Shoulders','Narrow','Broad'],['belly','Belly','Flat','Round'],['hips','Hips','Narrow','Wide'],['bust','Bust','Flat','Full'],['neck','Neck','Slim','Thick']]
 const features=[['jaw','Jaw','Narrow','Wide'],['chin','Chin','Small','Strong'],['cheeks','Cheeks','Hollow','Full'],['bones','Cheekbones','Soft','High'],['brow','Brow','Light','Heavy'],['nose','Nose size','Small','Large'],['noseWidth','Nose width','Narrow','Wide'],['noseLength','Nose length','Short','Long'],['hump','Nose bridge','Dipped','Arched'],['lips','Lips','Thin','Full'],['mouth','Mouth width','Narrow','Wide'],['ears','Ears','Small','Large']]
@@ -27,12 +28,16 @@ export function makeMirror(g,{send,modal,resume,page,renderer}){
  let look=null,me=null,stage,worn=null,saved='',first=null,tab='body',slot='top',turn=0,spin=0,zoom=1,drag=null,away={},veil=null,since=0
  const $=q=>document.querySelector('#dialog.mirror '+q)
  const mine=()=>({id:g.p.id,look,gear:g.p.gear||{},skills:g.p.skills||{},tool:'hands'})
+ const hintText=()=>pad.on?(first?`You can change this later: ${cap('Menu')}, then How you look.`:''):`Drag to turn. Scroll to zoom.${first?' You can change this later: Esc, then How you look.':''}`
+ const syncHint=()=>{const el=$('.mr .hint');if(!el)return;const h=hintText();el.innerHTML=h;el.hidden=!h}
+ pad.onchange(syncHint)
  // The first time is on the pier, before anybody has said a word; then says what comes next.
  function open(o={}){
   if(g.p.down||g.p.flight||!renderer())return false
   g.stowTool?.();look=tidyLook(lookOf(g.p,eldest(g.players,g.p)))||lookOf({},true);first=o.then||null;saved=JSON.stringify(look);away={};tab='body';slot='top';turn=0;spin=.6;zoom=1;stage??=makeStage();since=g.clock
-  page('mirror');modal(first?'New character':'How you look',`<div class="mr"><div class="tabs mr-tabs"></div><div class="mr-page"></div><div class="mr-foot"><button class="secondary" data-mr="deal/">Surprise me</button><button class="action" data-mr="done/">${first?'Start':'Done'}</button></div><p class="hint">Drag to turn. Scroll to zoom.${first?' You can change this later: Esc, then How you look.':''}</p></div>`,first?'Who you are on the lake':'Kingswake')
+  page('mirror');modal(first?'New character':'How you look',`<div class="mr"><div class="tabs mr-tabs"></div><div class="mr-page"></div><div class="mr-foot"><button class="secondary" data-mr="deal/">Surprise me</button><button class="action" data-mr="done/">${first?'Start':'Done'}</button></div><p class="hint"></p></div>`,first?'Who you are on the lake':'Kingswake')
   const d=document.getElementById('dialog');d.classList.add('mirror');veil=document.createElement('i');veil.className='mr-veil';d.append(veil)
+  syncHint()
   const root=$('.mr');root.onclick=e=>{const b=e.target.closest('[data-mr]');if(b)pick(...b.dataset.mr.split('/'))}
   root.oninput=e=>{const k=e.target.dataset?.slide;if(k)slide(k,e.target)}
   root.ondblclick=e=>{const l=e.target.closest('.mr-slide');if(l){const i=l.querySelector('input');i.value=0;slide(i.dataset.slide,i)}}
@@ -122,6 +127,10 @@ export function makeMirror(g,{send,modal,resume,page,renderer}){
   if(!look)return
   const d=document.getElementById('dialog');if(d.hidden||!d.classList.contains('mirror'))return close()
   if(document.activeElement?.type!=='range')turn+=((held('ArrowRight')||held('KeyD')?1:0)-(held('ArrowLeft')||held('KeyA')?1:0))*dt*2.6
+  if(pad.on){
+   if(abs(pad.R.x)>.08)turn+=pad.R.x*dt*2.6
+   const z=pad.value(6)-pad.value(7);if(abs(z)>.08)zoom=min(1.5,max(.35,zoom*exp(z*dt*1.3)))
+  }
  }
  function draw(dt){
   if(!look)return

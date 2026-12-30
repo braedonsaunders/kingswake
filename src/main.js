@@ -141,7 +141,7 @@ const grounded=()=>{if(settings.flying||g.p?.god)return false;note('Flying is of
 const send=(type,extra={})=>{if(g.waking&&type!=='still'&&type!=='awake')return;if(ws?.readyState===1)ws.send(JSON.stringify({type,...extra,...extra.op==='move'&&['expedition','skiff','transport'].includes(type)?{placed:g.placed}:{}}))}
 const shelf=Object.keys(goods)
 const stock=(cost,s={},check=false,named='')=>`<div class="stock ${named}">${Object.entries(cost).filter(([k])=>shelf.includes(k)).sort(([a],[b])=>shelf.indexOf(a)-shelf.indexOf(b)).map(([k,n])=>`<span title="${goods[k]}" class="${check&&s[k]<n?'short':''}">${icon(k)}${n}</span>`).join('')}</div>`
-const btn=(name,action,cls='secondary')=>`<button class="${cls}" data-do="${action}">${typeof name==='string'?name.replace(/\s+·\s+[A-Z]$/,'<span class="hk">$&</span>'):name}</button>`
+const btn=(name,action,cls='secondary')=>`<button class="${cls}" data-do="${action}">${typeof name==='string'?name.replace(/\s+·\s+(?:[A-Z]|F\d+)$/,'<span class="hk">$&</span>'):name}</button>`
 g.quests=createQuests(g,{send,note,pose,modal,resume,converse,stow:()=>stow(false),dialog:key=>menuPage=key,chart:()=>ocean?.chart})
 g.jobs=createJobs(g,{send,note,pose,modal,resume,converse,stow:()=>stow(false),dialog:key=>menuPage=key,chart:()=>ocean?.chart})
 g.places=makeAnnouncer(g)
@@ -573,7 +573,7 @@ function guide(which){
  if(menuPage!=='guide'&&menuPage!=='bind')guideFrom=menuPage
  menuPage='guide'
  if(lessons[which])lesson=which
- const {keys:list,text}=lessons[lesson],pages=pad.on?thumbs.filter(([k])=>text.some(([n])=>n===k)||lesson==='Water'&&['Water','Sailing','Fishing'].includes(k)):text
+ const {keys:list,text}=lessons[lesson],pages=pad.on?thumbs.filter(([k])=>(text.some(([n])=>n===k)&&!(lesson==='Building'&&k==='On foot'))||lesson==='Building'&&k==='Build on foot'||lesson==='Water'&&['Water','Sailing','Fishing'].includes(k)):text
  modal('Controls & guide',`<div class="tabs">${Object.keys(lessons).map(k=>btn(k,'guide-'+k,k===lesson?'active':'')).join('')}${btn('Controller','bind','')}</div>
  ${pad.on?'':'<div class="keylist">'+list.map(([k,t])=>'<div>'+k.split(' ').map(q=>['–','click'].includes(q)?q:'<kbd>'+q+'</kbd>').join(' ')+'<span>'+t+'</span></div>').join('')+'</div>'}
  ${pages.map(([k,t])=>`<h3>${k}</h3><p class="desc">${t}</p>`).join('')}
@@ -1304,6 +1304,8 @@ function preloadDeferred(){
  setTimeout(()=>next(0),1200)
 }
 watchPrompts()
+if(frontState?.padWoke)pad.wake()
+pad.onchange(()=>{if(g.mode==='dialog'&&menuPage==='guide')guide()})
 if(frontState?.pending==='start'){sound.unlock();start()}
 else if(frontState?.pending==='settings'){home();options()}
 else if(!earlyFront)home()

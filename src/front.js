@@ -6,7 +6,7 @@ import {graphics,suits} from './gpu.js'
 import {inside} from './zoom.js'
 
 const $=id=>document.getElementById(id)
-const btn=(name,action,cls='secondary')=>`<button class="${cls}" data-do="${action}">${typeof name==='string'?name.replace(/\s+·\s+[A-Z]$/,'<span class="hk">$&</span>'):name}</button>`
+const btn=(name,action,cls='secondary')=>`<button class="${cls}" data-do="${action}">${typeof name==='string'?name.replace(/\s+·\s+(?:[A-Z]|F\d+)$/,'<span class="hk">$&</span>'):name}</button>`
 const soundIcon=muted=>`<svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><path d="${muted?'M4 13H10L17 7V25L10 19H4ZM22 13L29 20M29 13L22 20':'M4 13H10L17 7V25L10 19H4ZM22 12Q26 16 22 20M25 8Q32 16 25 24'}"/></svg>`
 const settings={controlHints:'brief',quality:suits(graphics()),volume:75,music:48,voice:100,subtitles:true,mute:false,fov:72,crowd:100,sensitivity:100,invert:false,blood:true,vibration:true,padSpeed:100,flying:false,buttons:{},...JSON.parse(localStorage.kwOptions||'{}')}
 const save=()=>localStorage.kwOptions=JSON.stringify(settings)
@@ -33,7 +33,7 @@ function slowChip(){
  $('front').append(el)
 }
 
-let hooks=null,pending=null,booting=null,earlyCtx=null,idleTimer=0
+let hooks=null,pending=null,booting=null,earlyCtx=null,idleTimer=0,padPoll=0,padWoke=false
 function wakeAudio(){
  if(hooks)return hooks.wake()
  if(!earlyCtx&&globalThis.AudioContext){
@@ -59,6 +59,16 @@ function showLoading(){
 function bootMain(){
  clearTimeout(idleTimer)
  return booting??=import('./main.js')
+}
+// A controller connected or pressed on the title screen shouldn't wait for idle preload.
+const onPadWake=()=>{if(!hooks)bootMain()}
+const checkPad=()=>{
+ if(hooks){clearInterval(padPoll);padPoll=0;return}
+ for(const c of navigator.getGamepads?.()||[])if(c&&c.connected!==false&&c.buttons.length>=6){
+  if(c.buttons.some(x=>x.pressed||x.value>.45)||c.axes.slice(0,4).some(x=>Math.abs(x)>.5))padWoke=true
+  bootMain()
+  if(padWoke){clearInterval(padPoll);padPoll=0;return}
+ }
 }
 
 const onFrontClick=e=>{
@@ -86,19 +96,22 @@ $('sound').addEventListener('click',onSoundClick)
 whole.addEventListener('fullscreenchange',syncFullscreen)
 whole.addEventListener('webkitfullscreenchange',syncFullscreen)
 window.addEventListener('keydown',onKey,true)
+window.addEventListener('gamepadconnected',onPadWake)
 
 globalThis.__kwFront={
  film,account,settings,
  claim(next){
   hooks=next
+  clearInterval(padPoll);padPoll=0
   $('front').removeEventListener('click',onFrontClick)
   $('front').removeEventListener('focusin',onTyping)
   $('sound').removeEventListener('click',onSoundClick)
   whole.removeEventListener('fullscreenchange',syncFullscreen)
   whole.removeEventListener('webkitfullscreenchange',syncFullscreen)
   window.removeEventListener('keydown',onKey,true)
-  const out={pending,earlyCtx}
-  pending=null;earlyCtx=null
+  window.removeEventListener('gamepadconnected',onPadWake)
+  const out={pending,earlyCtx,padWoke}
+  pending=null;earlyCtx=null;padWoke=false
   return out
  }
 }
@@ -110,8 +123,10 @@ film.show(true)
 
 if(sessionStorage.kwBack)bootMain()
 else{
+ checkPad()
+ if(!padWoke)padPoll=setInterval(checkPad,40)
  // Keep the first title paint uncontested, then preload the game in idle time.
- const schedule=()=>{idleTimer=setTimeout(()=>{if(globalThis.requestIdleCallback)requestIdleCallback(()=>bootMain(),{timeout:2500});else bootMain()},1500)}
+ const schedule=()=>{if(!booting)idleTimer=setTimeout(()=>{if(globalThis.requestIdleCallback)requestIdleCallback(()=>bootMain(),{timeout:2500});else bootMain()},1500)}
  if(document.readyState==='complete')schedule()
  else window.addEventListener('load',schedule,{once:true})
 }
