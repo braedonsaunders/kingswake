@@ -1,16 +1,15 @@
 import {siteById,markAt} from '../../shared/sites.js'
-import {wonderHeight} from '../../shared/wonders.js'
+import {spin,wonderHeight} from '../../shared/wonders.js'
 
-const {sin,cos,PI,min,max,round}=Math
+const {sin,cos,PI,min,max}=Math
 const ease=u=>u<=0?0:u>=1?1:u*u*(3-2*u)
-export const spin=t=>t*.52
 
 // Both eyes follow the same horse, even when somebody joins halfway round.
 // Feet stay at the mounting block. Stepping off cannot carry you through a wall.
 export function moving(p,time){
  const track=p.doing?.track
  if(!track||!p.travel)return
- const {site,mark,start,until}=track,s=siteById.get(site)
+ const {site,mark,start,until,slot}=track,s=siteById.get(site)
  const d=s?.marks.find(m=>m.id===mark)?.doing
  if(!d)return
  const o=d.centre||d,q=p.travel,t=time-start
@@ -23,11 +22,11 @@ export function moving(p,time){
   y=5.84*(1-u)-.14
   turn=PI-a
  }else if(d.do==='ride'){
-  angle+=spin(time)-round(spin(start)/PI*4)*PI/4
+  angle+=spin(time)+slot*PI/4
   y=1.16
   turn=PI/2-angle
  }else{
-  angle+=t*1.42
+  angle+=time*1.42+slot*PI/4
   y=.058*sin(t*5)
   turn=-angle
  }

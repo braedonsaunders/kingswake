@@ -14,7 +14,7 @@ function visit(t,custom,doings=[]){
  seatSite(s,()=>11)
  siteById.set(s.id,s)
  t.after(()=>siteById.delete(s.id))
- const events=[],world={w:{time:520,province:{sites:{state:{},found:{},open:{}}}},cool:new Map(),emit:e=>events.push(e),msg:line=>events.push({line})}
+ const events=[],world={active:new Map(),w:{time:520,province:{sites:{state:{},found:{},open:{}}}},cool:new Map(),emit:e=>events.push(e),msg:line=>events.push({line})}
  const stand=id=>markAt(s,s.marks.find(m=>m.id==='do.'+id),world.w.time,world.w)
  const guest=(id,mark)=>({id,hp:100,tales:[],heard:[],travel:stand(mark)})
  const use=(p,id)=>{
@@ -126,4 +126,24 @@ test('A crossing needs a skiff and the far bank before credit',t=>{
  assert.equal(p.course,undefined)
  assert.equal(events.at(-1).line,'She walks up the bank.')
  assert.deepEqual(p.tales,['home'])
+})
+
+test('Two riders take different horses even on the same beat',t=>{
+ const {guest,use,world}=visit(t,'carousel')
+ const a=guest(1,'ride'),b=guest(2,'ride')
+ world.active.set(a.id,a);world.active.set(b.id,b)
+ use(a,'ride')
+ world.w.time--
+ use(b,'ride')
+ assert.notEqual(a.doing.track.slot,b.doing.track.slot)
+ const at=moving(a,world.w.time+3),next=moving(b,world.w.time+3)
+ assert.ok(Math.hypot(at.x-next.x,at.z-next.z)>2)
+})
+
+test('A wild place preserves the meadow outside the paths and sight lines',()=>{
+ const paths=[[2,3,4,7,1]]
+ const s=planPlace({id:'flowers',wild:true,sight:[[0,35,8]],size:'stop',paths,props:[{type:'sign',custom:'doors',x:0,z:0}]})
+ planWonders(s)
+ assert.deepEqual(s.dirt,paths)
+ assert.deepEqual(s.clear,[{x0:0,z0:35,x1:0,z1:0,r:4,sight:true}])
 })

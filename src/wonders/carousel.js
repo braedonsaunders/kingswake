@@ -1,5 +1,5 @@
 import {tau,sides,brass,iron} from '../portsMason.js'
-import {spin} from './motion.js'
+import {spin} from '../../shared/wonders.js'
 
 const {sin,cos,PI}=Math,cream=0xffe6b4,red=0xae3527,teal=0x236260
 

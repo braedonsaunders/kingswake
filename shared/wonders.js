@@ -20,6 +20,7 @@ import {from} from './plan.js'
 import {weatherAt} from './skies.js'
 
 const {sin,cos,PI}=Math
+export const spin=t=>t*.52
 const replies=[
  ['“Come in.”','“Mind the cat.”','“Did you let the cat out?”'],
  ['There is a knock at the back.','There is a knock at the front.'],
@@ -125,7 +126,9 @@ function landmark(s,pr,built){
 }
 
 export function planWonders(s){
- const {props=[],doings=[]}=s.settle,built=new Map()
+ const {props=[],doings=[]}=s.settle
+ if(!s.settle.wild&&!s.settle.sight&&!doings.length&&!props.some(o=>o.custom))return
+ const built=new Map()
  for(const pr of props){
   if(pr.custom)landmark(s,pr,built)
   if(pr.custom==='doors')for(const [i,o] of doors.entries()){
@@ -135,6 +138,13 @@ export function planWonders(s){
    built.set(o.id,{...p,id:o.id,do:'knock',label:i?'Knock':'Knock back',first:!i,answer:i%3===2?0:1+i%3,lines:replies[i%8]})
   }
  }
+ // A wild stop leaves only its footpath. A view takes out tall things
+ // without turning the flowers under them into a village lawn.
+ if(s.settle.wild){
+  s.clear=[]
+  s.dirt=(s.settle.paths||[]).map(p=>[...p])
+ }
+ for(const [x,z,width] of s.settle.sight||[])s.clear.push({x0:x,z0:z,x1:0,z1:0,r:width/2,sight:true})
  for(const d of doings)built.set(d.id,{...built.get(d.id),...d})
  for(const d of built.values()){
   const mark={id:'do.'+d.id,doing:d,x:d.x,z:d.z,label:d.label,reach:d.reach||2.4,
