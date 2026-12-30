@@ -3,7 +3,7 @@ import {Fn,Discard,attribute,cameraProjectionMatrix,cameraViewMatrix,float,fract
 import {liveBatches} from './stageLive.js'
 import {compactUniforms} from './stageBindings.js'
 import {stageStore,batchKey} from './stageStore.js'
-import {culling,reduceDepth} from './stageCull.js'
+import {stagePipelines} from './stagePipelines.js'
 
 // One node material per batch. The draw number travels with the vertex so
 // firstInstance can stay zero on every browser, even with many indirect offsets.
@@ -107,14 +107,10 @@ export function gpuStage(gpu,light,limits={}){
   backend.get(args).buffer,backend.get(buffers.list).buffer,buffer(store.instances*4,usage.STORAGE),stats]
  const bind=(pipeline,entries)=>device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries})
  const storageBindings=bindings.map((buffer,binding)=>({binding,resource:{buffer}}))
- const compile=(module,entryPoint='main')=>device.createComputePipeline({layout:'auto',compute:{module,entryPoint}})
- const module=device.createShaderModule({code:culling})
- const reset=compile(module,'reset'),cull=compile(module)
- const order=compile(module,'nearFirst')
+ const [reset,cull,order,...reductions]=stagePipelines(device)
  const bins=bind(order,[0,1,4,5,6].map(i=>storageBindings[i]))
  const init=bind(reset,[0,4,5].map(i=>storageBindings[i]))
  const direct=limits.live&&gpu.quality==='low'
- const reductions=[true,false].map(first=>compile(device.createShaderModule({code:reduceDepth(first)})))
  const histories=new Map(),scenes=[new T.Scene(),new T.Scene()],batches=new Map()
  const live=limits.live&&liveBatches(scenes[0],store,buffers,args,batches,backend)
  const clip=new T.Matrix4(),frustum=new T.Frustum(),params=new Float32Array(80),words=new Uint32Array(params.buffer)
