@@ -110,11 +110,11 @@ export function makeBeacons(scene,g){
     pos.sub(eye)
     const aim=Math.abs(pos.x*dx+pos.z*dz)/Math.max(.01,dist)
     const flash=T.MathUtils.smoothstep(aim,.988,.9999)**2
-    val=power*(.5+4.8*flash)
+    val=power*(.5+7.6*flash)
     if(lens)lens.material.emissiveIntensity=power*(1.5+11*flash)
     if(power&&dist<reach&&dist<closest){
      closest=dist
-     sweepLight(pos.x,pos.y,pos.z,power*(1-T.MathUtils.smoothstep(dist,reach*.75,reach)),dx,dz,reach,q.o.y,q.o.colour)
+     sweepLight(pos.x,pos.y,pos.z,power*(1-T.MathUtils.smoothstep(dist,reach*.75,reach)),dx,dz,reach,q.o.y,q.o.colour,flash)
     }
    }
    if(val>.0005)any=true
