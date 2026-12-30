@@ -35,7 +35,7 @@ export function evaporator(kit,pr){
  b.round('plain',0x974108,.78,.322,.88,.192,.012)
  b.effect('smoke',-.96,3.48,0,.34,.03)
  for(const x of [-.43,.27,.77])b.effect('smoke',x,.91,.17*sin(8*x),.26,.02)
- b.effect('ember',1.23,.24,0,.14,.2)
+ b.effect('spark',1.23,.24,0,.14,.42)
 }
 
 function goose(b){
