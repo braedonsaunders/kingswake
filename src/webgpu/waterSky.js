@@ -1,0 +1,316 @@
+import {BackSide} from 'three/webgpu'
+import {cameraPosition,cameraViewMatrix,cameraProjectionMatrix,positionGeometry,screenCoordinate,screenSize,Fn,max,distance,dot,exp,smoothstep,add,mul,mix,vec3,sub,float,vec2,varyingProperty,varying,mat3,min,If,sqrt,vec4,sin,Loop,pow,abs,div,floor,fract,select,Continue,normalize,cos,cross,clamp,length,degrees,acos,atan} from 'three/tsl'
+import {inputs,painted} from './water.js'
+import {projectCloud as cloudPoint} from '../cloudShade.js'
+
+// The reflection and the sky see the same cloud deck, sun and advancing front.
+export function skyLight(u){
+ const {sunDir,moonDir,horizon,zenith,gold,day,storm,dusk,flash,strike,front,frontAxis,cloudiness}=inputs(u,'sunDir moonDir horizon zenith gold day storm dusk flash strike front frontAxis cloudiness')
+ const vault=Fn(([d])=>{
+  const up=max(0,d.y).toVar(),solar=distance(d,sunDir).toVar(),lunar=distance(d,moonDir).toVar()
+  const face=dot(d,sunDir).toVar()
+  const glow=exp(solar.negate().mul(3.9)).mul(smoothstep(-.23,.14,sunDir.y)).toVar()
+  const warm=gold.mul(add(.26,mul(.74,max(0,face)))).toVar()
+  const rim=mix(horizon,vec3(1.7,.61,.16),warm.mul(.72)).toVar()
+  const sky=mix(zenith,rim,exp(up.negate().mul(sub(7.65,warm.mul(1.72))))).toVar()
+  const flame=mix(vec3(1,.87,.67),vec3(1,.35,.09),gold).toVar()
+  sky.addAssign(glow.mul(flame).mul(add(.22,gold.mul(.81)).add(mul(.84,exp(solar.negate().mul(6))))).mul(sub(1,mul(.91,storm))))
+  sky.addAssign(vec3(.08,.155,.31).mul(day.oneMinus()).mul(exp(lunar.negate().mul(4))))
+  return sky
+ })
+ const weatherAt=Fn(([uv])=>{
+  return smoothstep(.04,.87,front.add(dot(uv,frontAxis)))
+ })
+ const densityFloor=Fn(([weather])=>{
+  return sub(.613,mul(.149,cloudiness)).sub(mul(.154,weather))
+ })
+ const cloudLight=Fn(([heat])=>{
+  const edge=mix(vec3(.09,.155,.265),vec3(1.32,1.29,1.22),day).toVar()
+  edge.assign(mix(edge,vec3(1.87,.82,.29),heat))
+  return mix(edge,vec3(1.36,.29,.162),dusk.mul(.76))
+ })
+ const cloudShade=Fn(()=>{
+  const shade=mix(vec3(.008,.018,.046),vec3(.17,.224,.32),day).toVar()
+  return mix(shade,vec3(.19,.061,.116),dusk.mul(.79))
+ })
+ // A broad cool reflection beneath the same patch of luminous cloud.
+ const stormLight=Fn(([d])=>{
+  const ray=vec3(strike.x,.156,strike.y).toVar()
+  const miss=d.sub(ray).toVar()
+  const r=dot(miss,miss).toVar()
+  return vec3(.47,.675,1).mul(flash).mul(exp(float(-3.7).mul(r)).add(mul(1.43,exp(float(-43).mul(r)))))
+ })
+ return {vault,weatherAt,densityFloor,cloudLight,cloudShade,stormLight}
+}
+
+export function skyMaterial(u,quality){
+ const steps=quality==='low'?4:quality==='high'?8:6,auroraSteps=quality==='low'?7:quality==='high'?22:15
+ const {vault,weatherAt,densityFloor,cloudLight,cloudShade,stormLight}=skyLight(u)
+ const {sunDir,moonDir,lightDir,day,gold,storm,flash,strike,cloudiness,turbulence,aurora,drift,meteors,bankDrift,shear,haze,air,clouds,radiance,rain,bow,submerged}=inputs(u,'sunDir moonDir lightDir day gold storm flash strike cloudiness turbulence aurora drift meteors bankDrift shear haze air clouds radiance rain bow submerged')
+ const pixel=vec2(screenCoordinate.x,screenSize.y.sub(screenCoordinate.y))
+ const sunOffset=varyingProperty('vec3'),ray=varying(positionGeometry)
+ const skyVertex=Fn(()=>{
+  const eye=mat3(cameraViewMatrix).mul(positionGeometry).toVar()
+  // Undo the depression of the horizon before projecting the centre.
+  const dip=min(.3,max(0,cameraPosition.y.sub(30)).div(34000)).toVar()
+  const sun=sunDir.toVar()
+  If(sun.y.lessThan(.6),()=>{
+   const y=sun.y.mul(add(.6,dip)).div(.6).toVar()
+   const A=sub(1,sun.y.mul(sun.y)).add(y.mul(y)).toVar()
+   const k=dip.mul(y).add(sqrt(max(0,dip.mul(dip,y).mul(y).add(A.mul(sub(1,dip.mul(dip))))))).div(A).toVar()
+   sun.assign(vec3(k.mul(sun.x),k.mul(y).sub(dip),k.mul(sun.z)))
+  })
+  const centre=mat3(cameraViewMatrix).mul(sun).toVar()
+  sunOffset.assign(vec3(eye.xy.mul(centre.z).sub(centre.xy.mul(eye.z)),eye.z.mul(centre.z)))
+  const clip=cameraProjectionMatrix.mul(vec4(eye,1)).toVar()
+  return clip.xyww
+ })
+ // The lights. Folded curtains stood on end, looked at from underneath: each
+ // step up the ray is the same folds a little higher and a little redder.
+ const boreal=Fn(([d,jitter])=>{
+  const sum=vec3(0).toVar()
+  const mean=float(0).toVar(),slow=drift.mul(.0021).toVar(),beat=add(.72,mul(.28,sin(drift.mul(.21).add(d.x.mul(3))))).toVar()
+  Loop(auroraSteps,({i})=>{
+   const f=float(i).add(jitter).div(float(auroraSteps)).toVar(),h=add(.82,mul(.62,f)).div(d.y.mul(1.7).add(.23)).toVar()
+   const p=vec2(d.x,d.z.mul(1.25)).mul(h).toVar()
+   const bend=turbulence.sample(p.mul(.045).add(vec2(slow,slow.negate().mul(.6)))).level(0).toVar()
+   const q=p.mul(.083).add(mul(.17,bend.rb.sub(.5))).add(vec2(slow.negate().mul(.8),slow.mul(.5))).toVar()
+   const n=turbulence.sample(q).level(0).r.toVar()
+   const fold=pow(max(0,sub(1,abs(mul(2,n).sub(1)).mul(1.25))),7).toVar()
+   const reeds=turbulence.sample(q.mul(7.3).add(vec2(drift.mul(.0062),0))).level(0).g.toVar()
+   const now=fold.mul(add(.3,mul(1.5,reeds).mul(reeds))).mul(smoothstep(.45,.7,bend.g.add(.12))).toVar()
+   mean.assign(mix(mean,now,.62))
+   const c=mix(vec3(.07,.95,.42),vec3(.05,.55,.62),smoothstep(.12,.45,f)).toVar()
+   c.assign(mix(c,vec3(.52,.13,.86),smoothstep(.4,.95,f)))
+   c.addAssign(vec3(.8,.12,.3).mul(sub(1,smoothstep(0,.09,f))))
+   sum.addAssign(c.mul(mean).mul(exp(f.negate().mul(2.1))).mul(smoothstep(-.02,.05,f)))
+  })
+  const north=add(.3,mul(.7,smoothstep(.55,-.5,d.z))).toVar()
+  return sum.mul(div(7.4,float(auroraSteps))).mul(beat,north).mul(aurora).mul(smoothstep(.01,.2,d.y))
+ })
+ const borealis=Fn(([d])=>{
+  const st=d.xz.div(add(1,d.y)).toVar()
+  const dust=turbulence.sample(st.mul(.92)).toVar()
+  const belt=abs(dot(d,vec3(.36,.21,-.91)).add(mul(.12,dust.r.sub(.5)))).toVar()
+  const stars=sub(1,smoothstep(0,.26,belt)).toVar()
+  const sky=vec3(.012,.021,.037).mul(stars,stars).mul(dust.g).toVar()
+  const grid=st.mul(164).toVar(),cell=floor(grid).toVar()
+  const h=turbulence.sample(cell.add(.5).div(256)).bias(-6).a.toVar()
+  const offset=add(.16,mul(.68,fract(vec2(97.17,52.66).mul(h)))).toVar()
+  const uv=fract(grid).sub(offset).toVar()
+  const bright=smoothstep(sub(.9,mul(.09,stars)),1,h).toVar()
+  const core=exp(dot(uv,uv).negate().mul(mix(156,51,bright))).toVar()
+  sky.addAssign(mix(vec3(.94,.72,.49),vec3(.53,.76,1),dust.g).mul(bright,bright).mul(core))
+  const axis=vec2(d.x.div(add(.82,d.y)),fract(drift.div(2400)).add(mul(.21,d.y))).toVar()
+  const fold=turbulence.sample(axis.mul(vec2(.58,1))).toVar()
+  const y=d.y.sub(.16).sub(mul(.28,fold.r)).sub(mul(.051,fold.g)).toVar()
+  const reeds=turbulence.sample(axis.mul(vec2(3.2,1)).add(vec2(mul(.06,y).add(mul(.04,fold.b)),mul(.10,y)))).g.toVar()
+  const curtain=smoothstep(-.025,.048,y).mul(sub(1,smoothstep(.057,.38,y))).toVar()
+  const colour=mix(vec3(.008,.196,.114),vec3(.071,.022,.21),smoothstep(.05,.22,y)).toVar()
+  sky.addAssign(colour.mul(smoothstep(.17,.8,d.z.negate())).mul(fold.b,curtain).mul(curtain).mul(add(.24,mul(1.43,reeds).mul(reeds))))
+  return sky.mul(smoothstep(.02,.33,d.y))
+ })
+ // Every few seconds, for less than one of them. The clock picks the place, so
+ // two people on one dock point at the same star.
+ const falling=Fn(([d])=>{
+  const sum=vec3(0).toVar()
+  Loop(2,({i})=>{
+   const slot=drift.div(select(i.equal(0),5.3,8.9)).add(float(i).mul(.37)).toVar(),k=floor(slot).toVar(),t=fract(slot).mul(select(i.equal(0),5.3,8.9)).toVar()
+   const h=fract(sin(vec3(k.mul(12.9),k.mul(78.2).add(float(i).mul(3.1)),k.mul(37.7))).mul(vec3(437.58,231.31,519.77))).toVar()
+   const life=add(.55,mul(.7,h.z)).toVar()
+   If(t.greaterThan(life.add(.35)).or(h.x.add(h.y.mul(.3)).greaterThan(add(.82,mul(.2,meteors)))),()=>{
+    Continue()
+   })
+   const a=h.x.mul(37.7).toVar(),up=add(.35,mul(.6,h.y)).toVar()
+   const from=normalize(vec3(sin(a),up,cos(a).negate())).toVar(),way=normalize(cross(from,normalize(vec3(.3,.9,-.6)).add(mul(.7,h.sub(.5))))).toVar()
+   way.assign(select(way.y.greaterThan(0),way.negate(),way))
+   const reach=add(.32,mul(.4,h.z)).toVar(),head=min(1,t.div(life)).mul(reach).toVar(),tail=max(0,t.sub(.28)).div(life).mul(reach).toVar()
+   const q=d.sub(from).toVar()
+   const s=clamp(dot(q,way),tail,head).toVar(),off=length(q.sub(way.mul(s))).toVar()
+   const u=s.sub(tail).div(max(.001,head.sub(tail))).toVar(),glow=exp(off.negate().mul(off).mul(select(i.equal(0),1.6e5,6e4))).toVar()
+   sum.addAssign(glow.mul(u,u).mul(sub(1,smoothstep(life,life.add(.35),t))).mul(mix(vec3(.7,.95,1),vec3(1,.9,.7),h.y)).mul(select(i.equal(0),2.2,4.8)))
+  })
+  return sum.mul(meteors)
+ })
+ const rainbow=Fn(([d])=>{
+  const at=degrees(acos(clamp(dot(d,sunDir.negate()),-1,1))).toVar()
+  const one=exp(pow(at.sub(vec3(42.3,41.35,40.45)).div(vec3(.62,.6,.66)),vec3(2)).negate()).toVar()
+  const two=exp(pow(at.sub(vec3(50.4,51.6,52.9)).div(vec3(1.1)),vec3(2)).negate()).toVar()
+  const inner=smoothstep(42.6,39,at).mul(sub(1,smoothstep(39,20,at).mul(.75))).toVar()
+  return one.mul(vec3(1,.82,.95)).add(two.mul(.2)).add(inner.mul(.085)).mul(smoothstep(-.02,.06,d.y))
+ })
+ // Stack two broken banks at different distances below the high deck.
+ // Cylindrical coordinates give the distant columns an actual side view.
+ // Every horizontal frequency closes around the seam behind the camera.
+ const cloudBank=Fn(([base,d,up,glare,weather,farBank,veil])=>{
+  const turn=atan(d.z,d.x).div(6.2831853).toVar()
+  const uv=vec2(turn.mul(mix(5,11,farBank)),up.mul(mix(.99,2.07,farBank))).add(bankDrift).toVar()
+  uv.addAssign(farBank.mul(vec2(.498,.265)))
+  // Fixed LOD avoids the azimuth derivative spike at +/- pi.
+  const broad=turbulence.sample(vec2(turn.mul(2).add(bankDrift.x),add(.534,mul(.256,up)).add(mul(.26,farBank)))).level(0).toVar()
+  const cells=turbulence.sample(uv).level(0).toVar()
+  const fold=turbulence.sample(uv.mul(3).add(mul(.024,cells.bg)).add(shear)).level(.63).toVar()
+  const rag=turbulence.sample(uv.mul(9).add(mul(.017,fold.gb))).level(1.67).toVar()
+  const height=mix(.162,.073,farBank).toVar()
+  const floorY=height.mul(sub(.51,mul(.34,weather)).add(mul(.12,cells.g.sub(.5))).add(mul(.23,broad.g.sub(.5)))).toVar()
+  const y=up.sub(floorY).div(height).toVar()
+  const profile=add(.07,mul(.64,weather)).add(mul(2.42,broad.r.sub(.5))).add(mul(.47,cloudiness)).toVar()
+  const puff=cells.r.sub(.5).mul(1.63).add(fold.r.sub(.5).mul(.68)).add(fold.g.sub(.5).mul(.13)).add(rag.r.sub(.5).mul(.28)).toVar()
+  const density=profile.add(puff).sub(mul(.81,max(0,y))).sub(mul(2.68,max(0,y.negate()))).toVar()
+  const alpha=smoothstep(-.063,.187,density).mul(smoothstep(-.114,.093,y.add(mul(.19,puff)))).toVar()
+  // Backlit silver shoulders and blue undersides receding into haze.
+  const sunFace=dot(lightDir.xz,vec2(d.z.negate(),d.x)).toVar()
+  const block=turbulence.sample(uv.add(vec2(mul(.014,sunFace),.018))).level(0).r.toVar()
+  const light=clamp(add(.34,mul(.72,y)).add(mul(2.4,cells.r.sub(block))).add(mul(.57,fold.g.sub(.5))).sub(mul(.57,density)),0,1).toVar()
+  const rim=sub(1,smoothstep(-.035,.31,density)).toVar()
+  const tint=mix(cloudShade(),cloudLight(gold.mul(add(.52,mul(.48,glare)))),light.mul(light)).toVar()
+  tint.addAssign(rim.mul(add(.21,mul(.53,glare))).mul(cloudLight(gold)))
+  tint.mulAssign(sub(1,weather.mul(.61)))
+  tint.addAssign(flash.mul(vec3(.39,.54,.86)).mul(add(.42,fold.b)))
+  tint.assign(mix(tint,air,mix(.26,.51,farBank).add(mul(.15,haze))))
+  const weight=alpha.mul(mix(.94,.7,farBank)).mul(smoothstep(.008,.037,up)).toVar()
+  veil.mulAssign(weight.oneMinus())
+  return mix(base,tint,weight)
+ })
+ // A stationary channel is illuminated twice by the same discharge.
+ // Evaluate just inside that narrow sector and only during a flash.
+ const lightning=Fn(([d,cloud])=>{
+  const spill=stormLight(d).mul(add(.53,cloud.mul(.69))).toVar()
+  If(dot(d.xz,strike.xy).greaterThanEqual(.89).and(d.y.lessThanEqual(.32)),()=>{
+   const t=clamp(sub(1,d.y.mul(3.55)),0,1).toVar()
+   const x=dot(d.xz,vec2(strike.y.negate(),strike.x)).toVar()
+   const st=vec2(mul(.32,t),strike.z).toVar()
+   const path=turbulence.sample(st).level(0).toVar()
+   const detail=turbulence.sample(st.mul(2.47)).level(0).toVar()
+   x.addAssign(path.b.sub(.5).mul(.062).add(path.g.sub(.5).mul(.026)).add(detail.g.sub(.5).mul(.014)))
+   x.addAssign(strike.z.sub(.5).mul(.114).mul(t.sub(.57)))
+   const upper=max(0,t.sub(.189)).toVar(),lower=max(0,t.sub(.523)).toVar()
+   const fork1=x.sub(upper.mul(add(.11,mul(.097,detail.r)))).toVar()
+   const fork2=x.add(lower.mul(add(.16,mul(.12,path.r)))).toVar()
+   const blur=float(.0013).toVar()
+   const r=abs(vec3(x,fork1,fork2)).toVar()
+   const glow=exp(r.negate().mul(113)).mul(.46).add(mul(2.39,exp(r.negate().mul(r).div(blur.mul(blur))))).toVar()
+   const leader=glow.x.add(glow.y.mul(.35).mul(sub(1,smoothstep(0,.45,upper)))).add(glow.z.mul(.29).mul(sub(1,smoothstep(0,.33,lower)))).toVar()
+   const veil=smoothstep(0,.39,t).mul(sub(1,smoothstep(.84,1,t))).toVar()
+   spill.addAssign(vec3(.92,1.42,2.34).mul(leader,veil).mul(flash).mul(add(1.26,mul(.92,path.b))))
+  })
+  return spill
+ })
+ const skyColour=Fn(([d])=>{
+  const up=max(0,d.y).toVar()
+  const solar=distance(d,sunDir).toVar(),lunar=distance(d,moonDir).toVar()
+  const glare=pow(max(0,dot(d,lightDir)),9).toVar()
+  const heat=gold.mul(add(.44,mul(.56,glare))).toVar()
+  const base=vault(d).toVar()
+  If(day.lessThan(.99).and(d.y.greaterThan(0)),()=>{
+   base.addAssign(borealis(d).mul(day.oneMinus()).mul(day.oneMinus()))
+   If(meteors.greaterThan(.01),()=>{
+    base.addAssign(falling(d))
+   })
+  })
+  If(aurora.greaterThanEqual(.01).and(d.y.greaterThanEqual(.01)),()=>{
+   base.addAssign(boreal(d,fract(mul(52.9829189,fract(dot(pixel.add(mul(97,fract(drift.mul(13.71)))),vec2(.06711056,.00583715)))))).mul(day.oneMinus()))
+  })
+  const uv=cloudPoint(d).toVar(),p=uv.add(clouds).toVar()
+  const weather=max(storm.mul(.77),weatherAt(uv)).toVar()
+  const shapes=turbulence.sample(p.mul(2).add(shear)).toVar()
+  const flakes=turbulence.sample(p.mul(9).add(mul(.034,shapes.gb)).sub(shear)).toVar()
+  const edge=cloudLight(heat).toVar(),shade=cloudShade().toVar()
+  // High, wind-combed ice streaks. The lower bank has a flat, dark lifting
+  // condensation level and rounded, rising columns above it.
+  const veil=uv.mul(vec2(.63,1.47)).add(shear).toVar()
+  const cirrus=turbulence.sample(veil.add(mul(.047,turbulence.sample(veil.mul(.45)).gb))).toVar()
+  const ice=smoothstep(.50,.82,cirrus.r.add(mul(.085,cirrus.g))).toVar()
+  base.addAssign(ice.mul(edge,.146).mul(smoothstep(.01,.39,up)))
+  const transmission=float(1).toVar()
+  If(up.lessThan(.52),()=>{
+   const distant=weatherAt(d.xz.mul(1.07)).toVar()
+   if(steps>4)  base.assign(cloudBank(base,d,up,glare,distant,1,transmission))
+   base.assign(cloudBank(base,d,up,glare,distant,0,transmission))
+  })
+  const parallax=uv.mul(.162).add(vec2(.003,.005)).toVar()
+  const toward=lightDir.xz.mul(.023).toVar()
+  const cut=densityFloor(weather).sub(mul(.27,shapes.r.sub(.5))).sub(mul(.117,flakes.r.sub(.5))).sub(mul(.052,flakes.g.sub(.5))).toVar()
+  const colour=vec3(0).toVar()
+  const through=float(1).toVar()
+  Loop(steps,({i})=>{
+   const h=float(i).add(.5).div(float(steps)).toVar()
+   const q=p.add(parallax.mul(h.sub(.39))).toVar()
+   const field=turbulence.sample(q).toVar()
+   const form=field.r.add(mul(.182,field.g.sub(.5))).add(mul(.086,shapes.g.sub(.5))).toVar()
+   const mass=form.sub(cut).sub(mul(.485,h.sub(.29)).mul(h.sub(.29))).toVar()
+   const opacity=smoothstep(-.018,.139,mass).mul(3.94).div(float(steps)).toVar()
+   const above=turbulence.sample(q.add(toward).add(parallax.mul(.075))).r.toVar()
+   const light=clamp(add(.39,mul(3.59,field.r.sub(above))).add(mul(.91,h)).sub(mul(2.85,mass)).add(mul(.23,flakes.g.sub(.5))),0,1).toVar()
+   const fringe=sub(1,smoothstep(-.02,.124,mass)).toVar()
+   const tint=mix(shade,edge,light.mul(light)).mul(add(.74,mul(.47,shapes.b))).toVar()
+   tint.addAssign(edge.mul(fringe).mul(add(.054,mul(.52,glare))).mul(add(.64,mul(.67,flakes.g))))
+   tint.addAssign(radiance.mul(glare,glare).mul(add(.053,mul(.28,fringe))))
+   tint.mulAssign(sub(1,weather.mul(add(.38,mul(.32,h.oneMinus())))))
+   tint.addAssign(vec3(.39,.54,.86).mul(flash).mul(add(.5,field.r)))
+   colour.addAssign(tint.mul(opacity,through))
+   through.mulAssign(opacity.oneMinus())
+  })
+  const low=smoothstep(.074,.314,up).toVar()
+  const result=mix(base,colour.add(base.mul(through)),low).toVar()
+  const clear=mix(1,through,low).mul(transmission).toVar()
+  const sunup=smoothstep(-.069,.061,sunDir.y).toVar()
+  // An angular disc projects to an ellipse near the edge of a wide
+  // lens. Use distance on the image plane for the disc and inner glow.
+  If(sunOffset.z.greaterThan(.001).and(solar.lessThan(.55)),()=>{
+   const radius=length(sunOffset.xy).div(sunOffset.z).toVar()
+   solar.assign(mix(radius,solar,smoothstep(.13,.55,solar)))
+  })
+  const pin=sub(1,smoothstep(.019,.022,solar)).toVar()
+  result.addAssign(radiance.mul(add(.064,mul(.94,clear))).mul(sunup).mul(mul(.85,exp(solar.negate().mul(18))).add(mul(1.99,exp(solar.negate().mul(47))))))
+  result.addAssign(vec3(16,10,5).mul(pin,sunup).mul(add(.025,mul(.975,clear))).mul(rain.oneMinus()))
+  If(lunar.lessThan(.22),()=>{
+   const east=normalize(cross(moonDir,vec3(0,1,0))).toVar()
+   const st=vec2(dot(d,east),dot(d,cross(east,moonDir))).mul(35).toVar()
+   const rock=turbulence.sample(st.mul(.23)).toVar()
+   const maria=smoothstep(.41,.64,rock.r.add(mul(.16,rock.g))).toVar()
+   const phase=clamp(add(.69,mul(.58,st.x)).add(mul(.28,st.y)),0,1).toVar()
+   const moon=vec3(1.03,1.48,2.05).mul(phase).mul(add(.73,mul(.43,rock.g)).sub(mul(.54,maria))).toVar()
+   result.addAssign(moon.mul(sub(1,smoothstep(.027,.029,lunar))).add(vec3(.21,.43,.86).mul(exp(lunar.negate().mul(23)))).mul(clear))
+  })
+  // Rain shafts hang below the base and drift across the far shore.
+  // Sample along the azimuth, retaining parallax as a squall overtakes us.
+  const az=d.xz.div(max(length(d.xz),.001)).toVar()
+  const fall=az.mul(1.39).add(clouds).add(vec2(.24,-.16).mul(up)).toVar()
+  const sheet=turbulence.sample(fall).toVar()
+  const shaft=smoothstep(.37,.67,sheet.r.add(mul(.134,sheet.g.sub(.5)))).toVar()
+  const curtain=weatherAt(az.mul(1.02)).mul(shaft).mul(sub(1,smoothstep(.043,.34,up))).toVar()
+  result.assign(mix(result,air.mul(.54),curtain.mul(.84)))
+  const mist=exp(up.negate().mul(sub(39,mul(21,haze)))).mul(sub(.85,mul(.63,glare))).toVar()
+  result.assign(mix(result,air,clamp(mist.add(haze.mul(.43)),0,1)))
+  // Cool the sky through the veil of precipitation between us and the
+  // leading edge. Keep it brightest along the slit above the horizon.
+  // The dark shelf on the leading edge sits below the brighter columns.
+  // Break the underside into wind-torn rags above the shafts of rain.
+  const shelf=up.sub(.049).add(mul(.096,sheet.r.sub(.5))).add(mul(.04,flakes.g.sub(.5))).toVar()
+  const roof=smoothstep(0,.188,shelf).mul(storm).toVar()
+  result.mulAssign(sub(1,roof.mul(add(.25,mul(.41,sheet.b)))))
+  result.assign(mix(result,air.mul(add(.25,mul(.33,sheet.b))),rain.mul(smoothstep(.013,.28,up)).mul(.48)))
+  If(bow.greaterThan(.004),()=>{
+   result.addAssign(rainbow(d).mul(radiance.mul(.2).add(air.mul(.16))).mul(bow).mul(add(.5,mul(.7,sheet.r))))
+  })
+  If(flash.greaterThan(.0004),()=>{
+   result.addAssign(lightning(d,sheet.g).mul(smoothstep(0,.035,up)))
+  })
+  return result
+ })
+
+ const m=painted('Nipissing • lake effect sky',{side:BackSide,depthWrite:false})
+ m.uniforms=u
+ m.vertexNode=skyVertex()
+ m.outputNode=Fn(()=>{
+  const d=normalize(ray).toVar()
+  // From above, lower the foot of the sky to the distant shoreline.
+  const dip=cameraPosition.y.sub(30).max(0).div(34000).min(.3)
+  If(d.y.lessThan(.6),()=>{d.assign(normalize(vec3(d.x,d.y.add(dip).mul(.6).div(dip.add(.6)),d.z)))})
+  const colour=vec3(air).toVar()
+  If(submerged.lessThanEqual(.5).and(d.y.greaterThanEqual(-.007)),()=>{colour.assign(skyColour(d))})
+  return vec4(colour,1)
+ })()
+ return m
+}
