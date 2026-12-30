@@ -103,7 +103,9 @@ function open(world,h){
  c.pace=q=>q.kid?1:(traits[q.t].pace||1)*(.86+q.m/360)
  c.craft=q=>(traits[q.t].craft||1)*(.82+q.m/300)*edgeOf(d.edge??100)[2]*([1.35,1.15][h.grade]||1)*(1+.25*(q.j&&c.near().find(b=>b.id===q.j)?.level||0))
  c.count=k=>c.near().filter(b=>b.done&&(b.kind===k||b.as===k)).length
- const door=(b,gap)=>b.kind==='room'?stepOf(b)||b:doorway(b,gap)
+ // Approach a high door from the foot of its stairs. Coming at the
+ // middle tread sideways can leave the walker underneath the floor.
+ const door=(b,gap)=>b.kind==='room'?stepOf(b)||b:doorway(b,max(gap,(b.steps||0)*.32))
  // Just inside the door, for whoever lives or works there.
  const hall=b=>b.kind==='room'?stepOf(b)?.in:homes[b.kind]?.door?placed(b,0,homes[b.kind].d/2-homes[b.kind].wall-.55):null
  // Something new stands where they were going, or where they are.
