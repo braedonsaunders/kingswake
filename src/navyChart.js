@@ -94,11 +94,14 @@ export function approach(chart,site,s){
 // opens up, or the helmsman takes us round the other side of an island.
 const courses=new WeakMap()
 export function pinCourse(chart,s,pin){
- if(!pin||!s.active||s.pilotage)return []
+ // Only the pilot advances the ship's saved course. When steering by
+ // hand a new pin can lead elsewhere without erasing that course.
+ if(!pin||!s.active||s.pilotage||s.pilot)return s.route
  let c=courses.get(chart)
  const need=draught(hulls[s.hull]||hulls.swift)
  if(!c||c.id!==s.id||c.hull!==s.hull||range(c.pin,pin)>(pin.track?20:0))c=null
- if(c&&range(c.from,s)>12){
+ if(c&&range(c.from,s)<(c.path[1]&&range(s,c.path[0])<48?2:12))return c.path
+ if(c){
   const [next]=c.path
   if(next){
    if(range(c.from,s)>200&&range(s,next)>45||!channel(chart,s,next,need))c=null
@@ -568,9 +571,9 @@ export function mapTools(chart){
   else if(!lay)c.drawImage(cache.image,0,0,width,height)
   else coast()
   const route=preview?.length?preview:s.route
-  const course=route.length?route:pinCourse(chart,s,game.p?.waypoint||game.lakePin)
+  const course=preview?.length?route:pinCourse(chart,s,game.p?.waypoint||game.lakePin)
   if(course.length){
-   c.setLineDash(route.length?[5,4]:[2,4]);let prev=s
+   c.setLineDash(course===route?[5,4]:[2,4]);let prev=s
    if(!mini)c.lineDashOffset=-game.clock*6
    for(const q of course){
     line(sx(prev.x),sz(prev.z),sx(q.x),sz(q.z),gold,2)

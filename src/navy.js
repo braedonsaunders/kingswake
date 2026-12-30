@@ -1046,7 +1046,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   }
   const load=focus.bank?clamp(1-(s.ready[focus.bank]-g.w.time)/loadTime(s,focus.bank,h),0,1):0
   focus.plan=guns.draw(camera,s,aim&&{bank:focus.bank,target:focus.target,pick:focus.pick,load},enemies(),g.w.time,clock);focus.load=load
-  focus.course=s.route.length?s.route:pinCourse(chart,s,g.p.waypoint||g.lakePin)
+  focus.course=pinCourse(chart,s,g.p.waypoint||g.lakePin)
   sight(get('bearings'),camera,s,g,cross,focus,viewYaw,labels)
   if(putting){if(beach(chart,s))putIn();else if(clock>putting||!s.anchor&&clock>putting-4)putting=0}
   if(nextHud>clock)return
@@ -1074,7 +1074,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    (pad.on?(b==='Wheel'?'Hold ':'')+cap(b):'<kbd>'+key+'</kbd>')+' '+label).join(' &nbsp; · &nbsp; ')
   set('crew',crewLine(s))
   ui.dataset.hints=g.options.controlHints
-  hudUI(set,s,depthAt(chart,s),g.w.time,flow,port,text,alert,focus.bank,tip,!!(close||aim||['left','right','deck'].some(k=>s.ready[k]>g.w.time)),g.p.waypoint||g.first?.sea(s)||g.lakePin||g.jobs?.pin?.(),g.p.hp,!!deck.pos,deck.job,freight,focus.berth)
+  hudUI(set,s,depthAt(chart,s),g.w.time,flow,port,text,alert,focus.bank,tip,!!(close||aim||['left','right','deck'].some(k=>s.ready[k]>g.w.time)),g.p.waypoint||g.first?.sea(s)||g.lakePin||!s.route.length&&g.jobs?.pin?.(),g.p.hp,!!deck.pos,deck.job,freight,focus.berth)
   if(deck.pos){
    const post=deck.label()
    if(post)set('use','<button data-nav="work">'+post+'</button>')

@@ -654,6 +654,10 @@ test('the first bearing clears the headland and advances without setting the pil
  assert.deepEqual(pinCourse(chart,s,path[1]).at(-1),path[1])
  assert.deepEqual(pinCourse(chart,s,null),[])
  assert.deepEqual(s.route,[])
+ s.route=[{x:-16900,z:1250}]
+ assert.deepEqual(pinCourse(chart,s,shore),path)
+ assert.equal(pinCourse(chart,{...s,pilot:true},shore),s.route)
+ assert.equal(pinCourse(chart,s,null),s.route)
 })
 
 test('the anchor cue catches a narrow shoal and a pin at speed but rests at anchor',()=>{

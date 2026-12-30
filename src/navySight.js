@@ -230,7 +230,7 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
  for(const q of f.mines||[])if(range(s,q)<70)marker(q,1.8,gold,'Powder  ·  '+distanceLabel(range(s,q)))
  for(const q of f.wrecks)if(range(s,q)<440)marker(q,2.8,gold,'Salvage  ·  '+distanceLabel(range(s,q)))
  for(const q of game.w.province?.drift||[])if(range(s,q)<420)marker(q,3.4,gold,adrift[q.k].name+'  ·  '+distanceLabel(range(s,q)))
- const goal=s.route[0],freight=focus.freight,to=focus.berth||freight
+ const goal=focus.course===s.route&&s.route[0],freight=focus.freight,to=focus.berth||freight
  if(freight&&!s.pilotage){
   marker(to,focus.berth?3:9,cyan,freight.name+(focus.berth?' pier':' freight')+'  ·  '+distanceLabel(range(s,to)))
   diamond(mid+clamp(wrap(bearing(s,to)-view)/1.42,-1,1)*scale,top,cyan)
