@@ -32,7 +32,9 @@ export function townPlaces(h,d,w,chart){
   for(let i=n;i;i--){
    const p={x:x+(u-x)*i/n,z:z+(toZ-z)*i/n}
    p.y=level(p.x,p.z)
-   if(p.y<-.12||abs(y-p.y)>.5||hypot(p.x-h.x,p.z-h.z)<1.1)return false
+   // A fisher already standing in the shallows may step up the bank.
+   if(p.y<Math.min(-.12,y-.01)||abs(y-p.y)>.5)return false
+   if(hypot(p.x-h.x,p.z-h.z)<Math.min(1.1,hypot(x-h.x,z-h.z)))return false
    for(const b of near)if(structureCollision(b,p,.2)&&!structureCollision(b,{x,y,z},.2))return false
   }
   return true

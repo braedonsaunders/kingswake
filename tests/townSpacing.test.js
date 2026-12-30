@@ -17,3 +17,10 @@ test('hands share the street for four days without shifting a chair or a convers
   for(const a of all)for(const b of all)if(a!==b)assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>=.8)
  }
 })
+
+test('the second fisher can come up the bank from ankle deep water',()=>{
+ const d={folk:[1,2].map(id=>({id,a:'tend',x:2,z:1.45,at:0}))}
+ const w={time:300,province:{builds:[{kind:'fishery',done:true,x:0,z:0,r:0,y:.18}]}}
+ const [a,b]=townPlaces({id:1,x:20,z:10},d,w,{height:(x,z)=>-.2-(x-2)*.07-(z-1.45)*.18}).values()
+ assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>=.8)
+})
