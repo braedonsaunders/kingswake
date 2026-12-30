@@ -351,7 +351,9 @@ export function woodland(scene,chart,quality='balanced',renderer,water){
    }
    stamp=felling;lastPlot=plot;lastEarth=version;revision++
   }
-  above.update(dt,camera,cut,plots,excluded,!!g.balloons?.riding)
+  // A snapshot often supplies a new array for the same buildings.
+  // Only a real change should send the survey round every crown again.
+  above.update(dt,camera,cut,lastPlot,excluded,!!g.balloons?.riding)
   above.light(sky.keyLight,null,sky.fillLight)
   forest.aloft.set(above.air,Math.max(forest.mid,above.reach),0)
   // From a hill or a balloon the bushes below stay, for as long as they can be made out.
@@ -391,6 +393,7 @@ export function woodland(scene,chart,quality='balanced',renderer,water){
   clearRidge()
   for(const stream of rings)stream.sync(moved)
   tracks.update(g,x,z,weathering.snow,stands,excluded,revision)
+  if(!close.visible)return
   near.update(camera,g,stands,excluded,revision,brush,ground)
   features(camera,bare,revision)
   scatter(x,z,ground,bare,revision)
