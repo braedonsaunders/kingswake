@@ -80,7 +80,7 @@ export async function highSeas(scene,chart,quality='balanced',renderer){
  u.swimming={value:0}
  // Among reeds and up the rivers nothing breaks on the shore.
  u.calm={value:0}
- u.chutes=chuteUniforms.chutes
+ Object.assign(u,chuteUniforms)
  const land=(chart.source||chart).country
  const still_=land?quiet(land,chart):()=>0
  u.foamMap={value:plate('foam')}

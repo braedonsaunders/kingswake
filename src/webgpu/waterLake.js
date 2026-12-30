@@ -1,6 +1,7 @@
 import * as T from 'three/webgpu'
 import {cameraPosition,positionGeometry,positionLocal,positionPrevious,cameraProjectionMatrix,cameraViewMatrix,screenCoordinate,screenSize,PI2,Fn,vec4,float,If,texture,vec2,mix,smoothstep,varyingProperty,vec3,lightPosition,getDistanceAttenuation,abs,sub,max,dot,add,mul,sqrt,Loop,Break,length,cos,clamp,sin,div,min,select,exp,exp2,sign,step,floor,fract,atan,int,ivec2,pow,Discard,normalize,refract,saturate,reflect,uniformArray,uniform,mat3} from 'three/tsl'
 import {cloudSun,cloudBand,dither} from '../light.js'
+import {obstacles,advect} from './lakeCurrent.js'
 import {frothTile} from './lakeFroth.js'
 import {windWaves,swell} from './lakeWaves.js'
 import {inputs,painted} from './water.js'
@@ -35,6 +36,7 @@ export function lakeMaterial(u,quality,cast){
  const {iceBelow,iceStill}=iceField(u)
  const {vault}=skyLight(u,5)
  const {whitewater,suds}=frothAt(u)
+ const foot=obstacles(u),race=varyingProperty('vec4'),{downstream}=inputs(u,'downstream')
  const echoTrace=reflections(u,quality==='high'?10:detailed?6:0)
  const pixel=vec2(screenCoordinate.x,screenSize.y.sub(screenCoordinate.y))
  const relative=varyingProperty('vec3'),slopeHeight=varyingProperty('vec3'),rise=varyingProperty('float'),frozen=varyingProperty('float')
@@ -156,9 +158,11 @@ export function lakeMaterial(u,quality,cast){
    w.slope.assign(mix(w.slope,slope,inRiver))
    w.tip.assign(mix(w.tip,tip,inRiver))
   })
+  const obstruction=foot(p).toVar()
+  if(current)race.assign(obstruction)
   const wake=trailsAt(p.add(slope.mul(1.25))).toVar()
   const bow=bowAt(localHull(p)).toVar()
-  const raised=mul(.27,min(1,size.y.mul(.64))).mul(bow.x).add(wake.r.min(1).mul(.071).add(wake.a.negate().clamp(0,.32))).add(cannonWash(p).g).toVar()
+  const raised=mul(.27,min(1,size.y.mul(.64))).mul(bow.x).add(wake.r.min(1).mul(.071).add(wake.a.negate().clamp(0,.32))).add(cannonWash(p).g,obstruction.z.mul(.124)).toVar()
   const crest=tip.toVar()
   const swell=vec3(slope,h).toVar()
   const relative=vec3(p.x.add(shift.x),h.add(raised).sub(cameraPosition.y),p.y.add(shift.y)).toVar()
@@ -416,6 +420,20 @@ export function lakeMaterial(u,quality,cast){
   If(rain.greaterThan(.001).and(r.lessThan(31)),()=>{
    slope.addAssign(rainRipple(uv).mul(rain,.245).mul(exposed).mul(sub(1,smoothstep(6,31,r))))
   })
+  // The lower Sturgeon and the French share the lake level. Let
+  // the current die away gradually where each opens into the lake.
+  const ribbon=float(0).toVar(),fall=float(0).toVar()
+  const currentLod=p.fwidth().length().mul(52).max(1).log2().toVar()
+  If(chutes.element(0).w.greaterThan(0),()=>{fall.assign(whitewater(p))})
+  If(range.lessThan(160).and(downstream.dot(downstream).greaterThan(.0001).or(race.w.greaterThan(0))),()=>{
+   const fade=smoothstep(76,160,range).oneMinus().mul(frozen.oneMinus())
+   const speed=downstream.mul(fall.mul(1.63).add(.87)).add(race.xy.mul(3))
+   const run=advect(turbulence,uv,speed,time,.25,currentLod).toVar()
+   const boil=race.w.mul(run.b.mul(1.12).add(.55))
+   slope.addAssign(run.rg.sub(.5).mul(fade,downstream.length().mul(.13).add(fall.mul(.41),boil.mul(.61))))
+   slope.addAssign(race.xy.mul(fade))
+   ribbon.assign(boil.add(smoothstep(.31,.83,run.g).mul(fall,.74)).mul(fade))
+  })
   const fine=turbulence.sample(uv.div(2).add(slope.mul(.126)).add(time.mul(vec2(.01953125,-.015625)))).toVar()
   const blow=churn.add(bow.x).add(blast.x).toVar()
   const landing=portDirection(p.add(pierBasis.xy)).toVar()
@@ -533,7 +551,7 @@ export function lakeMaterial(u,quality,cast){
    const breaker=smoothstep(.23,.64,rise.add(slopeHeight.z.mul(.23),lee.mul(-.56)))
    const beach=smoothstep(1.4,2.1,shore).oneMinus().mul(smoothstep(20,38,r).oneMinus(),inRiver.oneMinus(),frozen.oneMinus())
    const foam=float(0).toVar(),sheet=float(0).toVar()
-   If(shore.lessThan(2.1).or(contact.greaterThan(0)).or(blast.x.greaterThan(0)).or(chutes.element(0).w.greaterThan(0)),()=>{
+   If(shore.lessThan(2.1).or(ribbon.greaterThan(0)).or(contact.greaterThan(0)).or(blast.x.greaterThan(0)).or(chutes.element(0).w.greaterThan(0)),()=>{
     const lap=sin(mul(7,shore).add(time.mul(PI2,102 / 256)).add(cells.r.mul(1.3))).toVar()
     const tide=shore.add(clamp(slopeHeight.z,-.17,.17)).sub(mul(.036,lap)).add(mul(.19,cells.r.sub(.5))).add(mul(.14,fine.g.sub(.5))).toVar()
     // The far soundings are coarse. Where they put land under open water beside
@@ -553,11 +571,10 @@ export function lakeMaterial(u,quality,cast){
     froth.mulAssign(sub(1,smoothstep(26,54,r).mul(clamp(sub(.85,mul(.5,energy)),.2,.85))))
     froth.addAssign(contact.mul(add(.13,mul(.08,flicker)).add(mul(.44,drive)).add(mul(.13,quayMask.r))))
     // Rapids stand still while the water runs through them.
-    const torn=whitewater(relative.xz).toVar()
-    If(torn.greaterThan(.01),()=>{
-     froth.addAssign(torn.mul(.95).mul(smoothstep(.36,.68,cells.r.mul(.5).add(eddy.g.mul(.5)).add(mul(.1,sin(time.mul(PI2,166 / 256).add(cells.b.mul(9))))))))
+    If(fall.greaterThan(.01),()=>{
+     froth.addAssign(fall.mul(.95).mul(smoothstep(.36,.68,cells.r.mul(.5).add(eddy.g.mul(.5)).add(mul(.1,sin(time.mul(PI2,166 / 256).add(cells.b.mul(9))))))))
     })
-    froth.addAssign(blast.x)
+    froth.addAssign(blast.x.add(ribbon))
     sheet.assign(froth.mul(frozen.oneMinus()).saturate())
     foam.assign(suds(uv.add(slope.mul(.5)),time.mul(vec2(.00390625,-.0078125)),froth.mul(add(.52,mul(.3,eddy.b)).add(mul(.26,cells.r)))).mul(add(.44,mul(.56,smoothstep(.15,.85,froth)))).mul(sub(1,mul(.86,frozen))))
    })

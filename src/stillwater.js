@@ -1,8 +1,9 @@
 import * as T from 'three/webgpu'
-import {cameraPosition,positionGeometry,cameraProjectionMatrix,cameraViewMatrix,modelWorldMatrix,screenCoordinate,screenSize,uniform,varying,attribute,varyingProperty,vec2,Fn,vec4,mat3,If,length,step,max,smoothstep,add,mul,sub,dot,fract,abs,mix,normalize,vec3,reflect,saturate,pow,sin,clamp,select,exp} from 'three/tsl'
+import {cameraPosition,positionGeometry,cameraProjectionMatrix,cameraViewMatrix,modelWorldMatrix,screenCoordinate,screenSize,uniform,varying,attribute,varyingProperty,vec2,Fn,vec4,mat3,If,length,step,max,smoothstep,add,mul,sub,dot,fract,abs,mix,normalize,vec3,reflect,saturate,pow,sin,clamp,exp} from 'three/tsl'
 import {cloudSun,cloudBand,cloudAt} from './light.js'
 import {projectCloud as cloudPoint} from './cloudShade.js'
 import {inputs,painted} from './webgpu/water.js'
+import {advect,course,obstacles} from './webgpu/lakeCurrent.js'
 import {frothAt,reflections} from './webgpu/waterFoam.js'
 import {skyLight} from './webgpu/waterSky.js'
 
@@ -14,14 +15,16 @@ function pondMaterial(u,quality){
  const detailed=quality!=='low'
  const {time,energy,wind,pattern,driftUV,ripples,turbulence,clouds,gold,storm,day,lightDir,radiance,visibility,air}=inputs(u,'time energy wind pattern driftUV ripples turbulence clouds gold storm day lightDir radiance visibility air')
  const brookReach=uniform(quality==='low'?480:quality==='high'?1050:760)
- const {whitewater,suds}=frothAt(u)
+ const {whitewater,suds}=frothAt(u),foot=obstacles(u)
  const {vault,weatherAt,densityFloor,cloudShade,cloudLight}=skyLight(u)
  const echoTrace=reflections(u,quality==='high'?18:detailed?12:0)
  const run=varying(attribute('flow','vec4')),relative=varyingProperty('vec3')
  const pixel=vec2(screenCoordinate.x,screenSize.y.sub(screenCoordinate.y))
  const m=painted('Ponds and brooks',{transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true})
  m.vertexNode=Fn(()=>{
-  relative.assign(modelWorldMatrix.mul(vec4(positionGeometry,1)).xyz.sub(cameraPosition))
+  // Vertices are already relative to the tile. Subtract its origin
+  // once so derivatives on the Mattawa keep the small ripples.
+  relative.assign(positionGeometry.add(modelWorldMatrix.element(3).xyz.sub(cameraPosition)))
   const clip=cameraProjectionMatrix.mul(vec4(mat3(cameraViewMatrix).mul(relative),1)).toVar()
   // Bring the river in front of the coarser distant bank, never over a hill.
   const w=clip.w,near=w.sub(w.sub(50).max(0).mul(.022).min(46))
@@ -40,13 +43,16 @@ function pondMaterial(u,quality){
   const patches=turbulence.sample(uv.div(64)).toVar()
   s.mulAssign(add(.35,mul(1.3,smoothstep(.35,.7,patches.r))))
   const slope=s.x.mul(cross_).add(s.y.mul(wind)).toVar()
-  const torn=whitewater(p).toVar(),steep=max(run.z,torn.mul(.1)).toVar(),quick=length(run.xy).toVar()
-  If(quick.greaterThan(.01),()=>{
-   // Carry the ripples downstream, fading between two copies of them.
-   const way=run.xy.mul(add(1.1,mul(5,steep))).toVar()
-   const t0=fract(time.mul(.5)).toVar(),t1=fract(time.mul(.5).add(.5)).toVar(),k=abs(sub(1,mul(2,t0))).toVar()
-   const c=ripples.sample(uv.sub(way.mul(t0)).mul(.31)).rg.sub(.502).toVar(),d=ripples.sample(uv.sub(way.mul(t1)).mul(.31).add(.37)).rg.sub(.502).toVar()
-   slope.addAssign(mix(c,d,k).mul(add(.13,mul(1.1,steep))).mul(sub(1,smoothstep(40,140,range))))
+  const race=foot(p).toVar(),torn=whitewater(p).toVar()
+  const steep=max(run.z,torn.mul(.082)).toVar(),quick=length(run.xy).toVar()
+  const speed=run.xy.mul(steep.mul(19).add(.64).min(3.7)).add(race.xy.mul(3)).toVar()
+  const breakage=smoothstep(.009,.087,steep).toVar()
+  const fine=vec4(0).toVar()
+  const lod=p.fwidth().length().mul(96).max(1).log2().toVar()
+  If(quick.greaterThan(.01).and(range.lessThan(150)).or(breakage.greaterThan(0)).or(race.w.greaterThan(0)),()=>{
+   const fade=smoothstep(32,150,range).oneMinus()
+   fine.assign(advect(turbulence,uv,speed,time,.5,lod))
+   slope.addAssign(fine.rg.sub(.5).mul(breakage.mul(.61).add(.23,race.w.mul(.78))).add(race.xy).mul(fade))
   })
   const n=normalize(vec3(slope.x,1,slope.y)).toVar(),way=reflect(eye.negate(),n).toVar()
   way.y.assign(abs(way.y).add(.004))
@@ -80,18 +86,20 @@ function pondMaterial(u,quality){
   const gloss=saturate(dot(n,normalize(eye.add(lightDir)))).toVar(),blur=smoothstep(12,160,range).toVar()
   sun.mulAssign(cloudBand.z)
   colour.addAssign(radiance.mul(pow(gloss,mix(1970,253,blur)).mul(mix(4,.5,blur)).add(pow(gloss,108).mul(.1))).mul(sun))
-  If(steep.greaterThan(.004),()=>{
-   // Two copies of the same foam slide downstream, each fading out before it
-   // has gone far enough to smear. Dark water shows between the tongues.
-   const way=select(quick.greaterThan(.01),run.xy.div(quick),wind).toVar()
-   const t0=fract(time.mul(.5)).toVar(),t1=fract(time.mul(.5).add(.5)).toVar(),k=abs(sub(1,mul(2,t0))).toVar()
-   const lace=turbulence.sample(uv.div(9)).toVar(),fine=turbulence.sample(uv.div(2.7).sub(way.mul(fract(time.mul(.125))).mul(4))).toVar()
-   const froth=smoothstep(.012,.1,steep).mul(smoothstep(.27,.6,lace.r.mul(.55).add(fine.g.mul(.45)))).mul(sub(1,mul(.45,smoothstep(120,500,range)))).toVar()
-   const foam=mix(suds(uv.mul(1.5).sub(way.mul(t0,2.6)),vec2(0),froth.mul(.92)),suds(uv.mul(1.5).sub(way.mul(t1,2.6)).add(.41),vec2(0),froth.mul(.92)),k).toVar()
-   foam.mulAssign(add(.35,mul(.65,fine.r)))
-   colour.assign(mix(colour,vec3(.36,.42,.41).mul(add(.135,mul(.865,day))).add(radiance.mul(sun,.12)),saturate(foam)))
-   alpha.assign(max(alpha,saturate(foam).mul(.9)))
+  If(breakage.greaterThan(.001).or(race.w.greaterThan(0)),()=>{
+   // The hump is stationary. Flecks leave its lip and travel with
+   // the two faster streams curling round either side of a pier.
+   const phase=fract(time.mul(.5)),other=fract(phase.add(.5))
+   const amount=fine.b.mul(.82).add(patches.r.mul(.58)).mul(breakage).add(race.w.mul(1.16))
+   const lace=t=>suds(uv.sub(speed.mul(t,2)).mul(2),vec2(0),amount)
+   const foam=mix(lace(phase),lace(other),abs(phase.mul(2).sub(1))).mul(add(.44,mul(.71,fine.r)),smoothstep(150,550,range).mul(.5).oneMinus()).saturate().toVar()
+   const white=vec3(.45,.51,.5).mul(day.mul(.87).add(.13),n.y.mul(.73).add(.27)).add(radiance.mul(sun,.12))
+   colour.assign(mix(colour,white,foam))
+   alpha.assign(max(alpha,foam))
   })
+  // The last few centimetres merge into the surface already drawn
+  // below this reach. Keep the white water where the current enters.
+  alpha.mulAssign(mix(.19,1,smoothstep(.01,.35,relative.y.add(cameraPosition.y).abs())))
   // A brook is lost among its own alders long before the hills are.
   alpha.mulAssign(sub(1,brook.mul(smoothstep(brookReach.mul(.45),brookReach,range))))
   const fog=range.mul(visibility).toVar()
@@ -155,8 +163,11 @@ export function stillWater(scene,chart,uniforms,quality='balanced'){
      let dx=0,dz=0,steep=0
      if(L){
       const a=(i+n-2)%n,b=(i+2)%n,l=Math.hypot(p[2*b]-p[2*a],p[2*b+1]-p[2*a+1])||1,fall=(L[a]-L[b])/l
-      steep=Math.min(1,Math.abs(fall));dx=(p[2*b]-p[2*a])/l*Math.sign(fall||1);dz=(p[2*b+1]-p[2*a+1])/l*Math.sign(fall||1)
+      steep=Math.min(1,Math.abs(fall));dx=(p[2*b]-p[2*a])/l*Math.sign(fall);dz=(p[2*b+1]-p[2*a+1])/l*Math.sign(fall)
      }
+     // Both banks of a flat reach must run the same way. In
+     // particular the Mattawa has no level change in the survey.
+     if(!steep&&(L||w.kind==='River'))[dx,dz]=course(p[2*i],p[2*i+1])
      points.push(p[2*i]-t.x,L?L[i]:w.level,p[2*i+1]-t.z);flow.push(dx,dz,steep,wide)
     }
    })
@@ -172,8 +183,8 @@ export function stillWater(scene,chart,uniforms,quality='balanced'){
    const p=s.points
    for(let i=a;i<=b;i++){
     const u=Math.max(a,i-1),v=Math.min(b,i+1),l=Math.hypot(p[2*v]-p[2*u],p[2*v+1]-p[2*u+1])||1,dx=(p[2*v]-p[2*u])/l,dz=(p[2*v+1]-p[2*u+1])/l
-    const steep=Math.min(1,Math.max(0,s.levels[u]-s.levels[v])/l),k=points.length/3,w=s.half*1.04+.12
-    for(const e of [-1,1]){points.push(p[2*i]-t.x-dz*e*w,s.levels[i],p[2*i+1]-t.z+dx*e*w);flow.push(dx,dz,steep,2+s.half*2)}
+    const steep=Math.min(1,Math.abs(s.levels[u]-s.levels[v])/l),sign=s.levels[0]<s.levels.at(-1)?-1:1,k=points.length/3,w=s.half*1.04+.12
+    for(const e of [-1,1]){points.push(p[2*i]-t.x-dz*e*w,s.levels[i],p[2*i+1]-t.z+dx*e*w);flow.push(dx*sign,dz*sign,steep,2+s.half*2)}
     if(i>a)index.push(k-2,k,k-1,k-1,k,k+1)
    }
    if(++n%12===0)yield
