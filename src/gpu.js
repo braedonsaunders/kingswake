@@ -2,7 +2,7 @@
 // Many laptops have two: a small one that saves the battery, and the one that
 // was paid for. Windows hands a browser the small one unless it is told not to.
 const weak=/swiftshader|basic render|llvmpipe|\b(u?hd|iris)\b.*graphics|intel(\(r\))? graphics|radeon(\(tm\)|™)?( vega \d+| r\d)? (mobile )?graphics|radeon (6[168]0|7[468]0|8[468]0)m|vega (3|6|7|8|10|11)\b|mali|adreno|powervr/i
-const middling=/(gtx|mx) ?\d+|rtx (2050|3050|4050)|radeon.*(rx )?(5[3-6]00|6[345]00)|\barc\b/i
+const middling=/(gtx|mx) ?\d+|rtx ?(2050|30[45]0|4050)|radeon.*(rx )?(5[3-6]00|6[345]00)|\barc\b/i
 export function rank(name=''){return weak.test(name)&&!/\barc\b|rtx|gtx/i.test(name)?0:middling.test(name)?1:2}
 export const plain=(name='')=>name.replace(/\((R|TM)\)|NVIDIA (?=GeForce)/gi,'').replace(/\s+/g,' ').trim()
 let known
@@ -27,7 +27,7 @@ export function loadOptions(raw=localStorage.kwOptions,chip=graphics()){
  return settings
 }
 export function saveOptions(settings,chosen=false){
- if(chosen)pending=false
+ if(chosen){pending=false;delete settings.autoQuality}
  localStorage.kwOptions=JSON.stringify(pending?{...settings,quality:undefined}:settings)
 }
 let testing
@@ -39,13 +39,41 @@ async function chooseQuality(device,settings){
  if(!pending)return
  const chip=graphics(),quality=await measureQuality(device,chip)
  if(!pending)return
+ pending=false
  settings.quality=quality
- saveOptions(settings,true)
+ settings.autoQuality=true
+ saveOptions(settings)
 }
 
-// A full-screen pass with dependent arithmetic, followed by the GPU fence.
-// Measure batches after a warm-up so shader compilation doesn't set quality.
-// No timestamp queries are needed on the player's device.
+// Give resolution time to settle before trading detail for speed. Ignore
+// the first few seconds of a visit, background tabs and isolated long frames.
+// Only step down automatically. A deliberate choice in Settings always wins.
+export function watchPace(settings){
+ let settle=5,time=0,count=0,late=0,bad=0
+ return dt=>{
+  if(!settings.autoQuality||settings.quality==='low'||dt<.002||dt>.15)return
+  if(settle>0){settle-=dt;return}
+  time+=dt;count++
+  if(dt>.021)late++
+  if(time<3)return
+  bad=time/count>.019&&late>count*.15?bad+1:0
+  time=count=late=0
+  if(bad<3)return
+  settle=5;bad=0
+  return settings.quality==='high'?'balanced':'low'
+ }
+}
+
+export function preset(chip,ms){
+ if(ms>=6||!chip.rank)return 'low'
+ // Chromium may disclose just the vendor or the GPU family. A family can
+ // include both desktop cards and small laptop parts. Start in the middle.
+ const family=/^(nvidia|amd|intel)( (ampere|ada|turing|rdna\d*|gen\d+))?$/i.test(chip.name)
+ return ms<1.6&&chip.rank===2&&!family?'high':'balanced'
+}
+
+// Time full-screen batches after a warm-up so shader compilation doesn't
+// set quality. No timestamp queries are needed on the player's device.
 async function measureQuality(device,chip){
  let target
  try{
@@ -80,8 +108,7 @@ async function measureQuality(device,chip){
   }
   await draw(1)
   const ms=Math.min(await draw(4),await draw(4))
-  if(ms>=6||!chip.rank)return 'low'
-  return ms<1.6&&chip.rank===2?'high':'balanced'
+  return preset(chip,ms)
  }catch{return suits(chip)}
  finally{target?.destroy()}
 }

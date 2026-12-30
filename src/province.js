@@ -435,7 +435,8 @@ export async function province(renderer,chart,g,api,ready){
   g.safe('wonder sounds',hearWonders)
   if(!isDeep){
    if(!helm.ashore)g.transport.draw(scene,chart,dt,camera.position)
-   const both=quality!=='low'||!helm.ashore||helm.firstLanding||g.fight||renderer.late?.all||
+   const alternate=(g.view.budget||quality)==='low'
+   const both=!alternate||!helm.ashore||helm.firstLanding||g.fight||renderer.late?.all||
     lastPlace.distanceToSquared(camera.position)>1||Math.abs(lastLook.dot(camera.quaternion))<.999
    placeTime+=dt;wildTime+=dt
    if(both||nextPlace){
@@ -464,7 +465,7 @@ export async function province(renderer,chart,g,api,ready){
    }
    if(landing)yield
    g.safe('quest folk',()=>asking.update(dt,camera,g.night?.dark||0));g.safe('job marks',()=>jobMarks.update(dt,camera));g.safe('handiwork',()=>handiwork.update(dt));g.safe('balloons',()=>balloons.update(dt,camera));g.safe('fan',()=>fans.update(dt,camera));g.safe('thieves',()=>thieves.update(dt,camera));g.safe('buoys',()=>buoys.update(dt,camera,sea.wave));g.safe('archery',()=>archery.update(dt,camera));g.safe('steamer',()=>steamer.update(dt,camera,sea.wave))
-   if(quality==='low'){
+   if(alternate){
     nextPlace=!nextPlace
     lastPlace.copy(camera.position);lastLook.copy(camera.quaternion)
    }

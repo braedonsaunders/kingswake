@@ -73,3 +73,41 @@ test('allocation totals include whole texture blocks through the last mip and ar
  check('astc-6x5-unorm',12,10,1,1,64)
  check('rgba16float',1920,1080,1,1,1920*1080*8)
 })
+
+test('a small laptop card and a hidden model start conservatively',async()=>{
+ const {preset}=await import('../src/gpu.js')
+ for(const name of ['NVIDIA GeForce RTX 3050 Ti Laptop GPU','RTX 3040','NVIDIA','NVIDIA Ampere']){
+  const chip={name,rank:rank(name)}
+  assert.equal(preset(chip,.9),'balanced')
+  assert.equal(preset(chip,7),'low')
+ }
+ assert.equal(preset({name:'RTX 4080',rank:2},1),'high')
+})
+
+test('a sustained shortfall lowers automatic quality and leaves a manual choice alone',async()=>{
+ const {watchPace,saveOptions}=await import('../src/gpu.js')
+ const options={quality:'high',autoQuality:true},step=watchPace(options),changes=[]
+ function run(seconds,hz){
+  for(let i=0;i<seconds*hz;i++){
+   const next=step(1/hz)
+   if(next)changes.push(options.quality=next)
+  }
+ }
+ run(6,60);run(5,30);run(10,60)
+ assert.deepEqual(changes,[])
+ run(11,40);run(20,60)
+ assert.deepEqual(changes,['balanced'])
+ run(12,30);run(60,60)
+ assert.deepEqual(changes,['balanced','low'])
+ const storage=Object.getOwnPropertyDescriptor(globalThis,'localStorage')
+ try{
+  Object.defineProperty(globalThis,'localStorage',{value:{},configurable:true})
+  options.quality='high';saveOptions(options,true)
+  assert.equal(JSON.parse(localStorage.kwOptions).autoQuality,undefined)
+  run(40,24)
+  assert.equal(options.quality,'high')
+ }finally{
+  if(storage)Object.defineProperty(globalThis,'localStorage',storage)
+  else delete globalThis.localStorage
+ }
+})
