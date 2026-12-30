@@ -1,0 +1,24 @@
+import {MeshBasicNodeMaterial} from 'three/webgpu'
+import {uniform,uniformTexture,uniformArray} from 'three/tsl'
+
+// The simulation shares the same cells between sky, waves, spray and ice.
+// Bind each cell once, including textures which are swapped between frames.
+const bindings=new WeakMap()
+export function read(cell){
+ if(bindings.has(cell))return bindings.get(cell)
+ const v=cell.value
+ const node=v?.isTexture?uniformTexture(v).onRenderUpdate(()=>cell.value):
+  Array.isArray(v)?uniformArray(v):uniform(v).onRenderUpdate(()=>cell.value)
+ bindings.set(cell,node)
+ return node
+}
+export function inputs(cells,names){
+ const out={}
+ for(const name of names.split(' '))out[name]=read(cells[name])
+ return out
+}
+
+// outputNode keeps the engine's second attachment for motion.
+export function painted(name,options={}){
+ return new MeshBasicNodeMaterial({name,fog:false,toneMapped:false,...options})
+}

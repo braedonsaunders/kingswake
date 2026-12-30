@@ -1,8 +1,10 @@
-import {Vector2,Vector4} from 'three'
+import {Vector2} from 'three/webgpu'
+import {cloudMap,cloudAt,cloudBand} from './webgpu/lightField.js'
 
 // Stereographic projection. Its east-west and vertical scales agree
 // even on the horizon, where a flat cloud deck would go edge-on.
 const diameter=.445
+export const projectCloud=d=>d.xz.mul(d.y.max(0).add(1).reciprocal().mul(diameter))
 export const cloudProjection=`
  vec2 cloudPoint(vec3 d){
   return d.xz*(${diameter}/(1.+max(0.,d.y)));
@@ -15,7 +17,7 @@ const ray=new Vector2()
 
 // The shadows of the same clouds that hang overhead, sliding over water,
 // ground and trees alike. Points are measured from the eye, in metres.
-export const cloudUniforms={cloudMap:{value:null},cloudAt:{value:new Vector4(0,0,0,1)},cloudBand:{value:new Vector4(.54,0,1,0)}}
+export const cloudUniforms={cloudMap,cloudAt,cloudBand}
 // Water takes the actual fraction of sunlight. The trees and shore already
 // have the sun at the eye, so they take only the change from there.
 export const cloudField=`
