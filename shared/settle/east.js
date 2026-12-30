@@ -3183,7 +3183,7 @@ const clusters=[
    ],
    people:[
     {
-     id:'barnaby',name:'Barnaby Rook',sex:'m',age:56,craft:'fog-bell keeper',voiceAfter:'2027-01-28',
+     id:'barnaby',name:'Barnaby Rook',sex:'m',age:56,craft:'fog-bell keeper',
      looks:'dripping yellow oilskin coat, knitted wool watch cap, brass lanyard wrapped round one gloved fist',temper:'watchful',
      day:[[0,[.8,1.8],'tends the bronze fog-bell'],[12,[-.8,1.6],'chalks the blind-lot board']],
      lines:{
@@ -3211,7 +3211,7 @@ const clusters=[
      }
     },
     {
-     id:'mireille',name:'Mireille Vasseur',sex:'f',age:42,craft:'blind-lot broker',voiceAfter:'2027-01-28',
+     id:'mireille',name:'Mireille Vasseur',sex:'f',age:42,craft:'blind-lot broker',
      looks:'heavy charcoal wool shawl, fingerless mittens, chalk stub behind one ear, hooded tin bullseye lantern at her belt',temper:'sharp',
      day:[[0,[2.2,-.4],'calls blind lots from the east catwalk'],[12,[2.0,.6],'weighs unbranded kegs by hand']],
      deals:[
@@ -3256,7 +3256,7 @@ const clusters=[
      }
     },
     {
-     id:'verner',name:'Quiet Watcher (Inspector Verner)',sex:'m',age:47,craft:'uninvited customs watcher',voiceAfter:'2027-01-28',
+     id:'verner',name:'Man in the Navy Coat',sex:'m',age:47,craft:'quiet buyer',
      looks:'long dark-navy greatcoat with collar turned high, unlit black gig moored behind him, leather pocket ledger tucked beneath his cuff',temper:'guarded',
      day:[[0,[-3.6,-.2],'counts hulls beside the unlit black gig'],[12,[-3.5,.4],'jots boat lengths in a hidden notebook']],
      deals:[
