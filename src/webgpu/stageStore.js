@@ -292,7 +292,7 @@ export function stageStore({live=false,vertices=262144,indices=786432,instances=
   }
   return {at,show,field,
    // Live commands acquire their index count after the last upload.
-   get ready(){return alive&&(!live||m.entries.every(e=>spans.array[e.d*8+4]===e.s.count))},
+   get ready(){return alive&&(!live||m.entries.every(e=>spans.array[e.d*8+4]===e.s.count&&batches.get(e.key)?.mesh?.visible!==false))},
    invalidateShadow(){if(alive&&shadow&&!dynamic)shadowRevision++},
    trim:(data,offset)=>field('branchRoom',data,offset),
    colour:(data,offset,leaves)=>field(leaves?'leaves':'colours',data,offset),

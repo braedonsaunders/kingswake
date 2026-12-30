@@ -185,6 +185,10 @@ test('a street can replace its silhouette only after every material has arrived'
  s.spans.array[4]=mesh.geometry.index.count
  assert.equal(h.ready,false)
  s.spans.array[12]=wall.geometry.index.count
+ const batch=[...s.batches.values()][0]
+ batch.mesh={visible:false}
+ assert.equal(h.ready,false)
+ batch.mesh.visible=true
  assert.equal(h.ready,true)
  h.remove()
  assert.equal(h.ready,false)

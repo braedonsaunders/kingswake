@@ -113,10 +113,10 @@ export function stageSet(stage,quality,still,shelves,keep){
  const entries=[]
  let alive=true,visible=true
  function take(mesh,handle){
-  keep?.delete(mesh)
+  const reused=keep?.delete(mesh)
   entries.push({mesh,parent:mesh.parent,handle})
   mesh.removeFromParent()
-  if(!visible)handle.show(false)
+  if(!visible||reused)handle.show(visible)
  }
  for(const mesh of still)take(mesh,keep?.get(mesh)||stage.add(mesh,{shadow:mesh.castShadow,margin:mesh.material.kw?.place?1:0}))
  if(shelves.length)whenReady(()=>{

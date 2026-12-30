@@ -274,6 +274,35 @@ function disposeWharf(site){
  site.sign=site.shadow=site.charter=site.mill=site.fleet=site.flock=site.hoist=null
 }
 
+// Everything in the first silhouette uses one material. A single upload
+// brings in the quay, the streets, the walls and their roofs together.
+function outline(site,palette,stage){
+ const {d,l,root}=site,b=new Mason()
+ for(const p of d.decks){
+  const m=b.at(p.x,p.y,p.z,p.a||0),h=p.end-p.y
+  m.box('plain',p.type==='pier'?0x846749:0x988773,0,Math.min(0,h)-.65,0,p.w,.65+Math.abs(h)*.5,p.d)
+ }
+ for(const p of d.lots){
+  const house=p.type==='house'
+  if(!house&&!['monument','tower','gate','wall'].includes(p.type))continue
+  const m=b.at(p.x,p.y,p.z,p.a||0),h=p.h??(house?1+p.floors*3:p.w*.79)
+  const y=Math.min(-1,(p.base??p.y)-p.y)
+  m.box('plain',house?l.wash:l.rock,0,y,0,p.w,h-y,p.d)
+  if(p.type==='wall')continue
+  const x=p.w/2,z=p.d/2,r=h+Math.min(7,p.w*l.pitch)
+  for(const f of [-1,1]){
+   const n=m.at(0,0,0,f>0?0:Math.PI)
+   n.face('plain',l.roof,[-x,h,z],[x,h,z],[x,r,0],[-x,r,0])
+   n.face('plain',l.wash,[x,h,z],[x,h,-z],[x,r,0])
+  }
+ }
+ const block=b.finish(palette)
+ root.add(block);block.updateWorldMatrix(true,true)
+ const mesh=block.children[0],h=stage.add(mesh,{shadow:false})
+ mesh.removeFromParent();block.removeFromParent()
+ return {show:on=>h.show(on),get ready(){return h.ready},remove(){h.remove();mesh.geometry.dispose()}}
+}
+
 function settlement(scene,chart,port,quality){
  const d=district(chart.source||chart,port)
  const root=new T.Group()
@@ -430,12 +459,14 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
    const range=Math.min(distance,target)
    if(range>reach){
     if(site?.staged)unmerge(site)
+    if(site?.outlined){site.outline.show(false);site.outlined=false}
     if(site?.root.visible)for(const w of site.wards)w.stones?.show(false)
     if(site){site.root.visible=false;site.root.matrixWorldAutoUpdate=false}
     if(site&&range>reach+300){
      unmerge(site)
      for(const w of site.wards){w.stones?.remove();clear(w.group)}
      disposeWharf(site)
+     site.outline?.remove()
      scene.remove(site.root)
      sites.delete(port)
     }
@@ -458,7 +489,6 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
     const there=arrival?w.center.distanceToPoint(w.point.set(arrival.x,arrival.z)):Infinity
     const delta=Math.min(here,there)
     const active=delta<w.range
-    w.stones?.show(active)
     w.group.visible=active
     if(active&&w.done&&w.fx.homes){
      const answer=g.doorstep?.answer?.()
@@ -576,6 +606,24 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
     if(site.shadow){site.shadow.dispose();site.shadow=null}
    }
    mergeStatic(site,stage)
+   if(stage){
+    // Detail comes in many streams. Keep a whole street behind the
+    // silhouette until its last wall has an index count on the GPU.
+    const base=wards[0]
+    const ready=base.group.visible&&base.done&&base.stones?.ready
+    if(!ready&&!site.outline&&!first&&!renderer.late?.all)site.outline=outline(site,palette,stage)
+    const use=!!site.outline&&!ready
+    if(site.outline&&site.outlined!==use)site.outline.show(use)
+    site.outlined=use
+    site.root.userData.quayReady=!!ready||use&&site.outline.ready
+    for(const w of wards){
+     const shown=ready&&w.group.visible&&w.done&&w.stones?.ready
+     w.stones?.show(!!shown)
+     if(w.done)w.group.visible=!!shown
+    }
+    site.staged?.show(!!ready)
+    if(site.merged)site.merged.visible=!!ready
+   }
   }
   wearTown(closest);lightStreet(least<360?closest:null,g.w?.time??t)
   if(slice)yield
@@ -588,7 +636,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
   // Redrawing the sun can defer the crowd every frame on approach.
   // Give the street itself a small turn even then.
   if(jobs.length){
-   const until=performance.now()+(defer&&!approach?.65:budget)
+   const until=performance.now()+(defer&&!approach ? .65 : budget)
    jobs.sort((a,b)=>a.priority-b.priority)
    for(const {w} of jobs){
     while(!w.done){
