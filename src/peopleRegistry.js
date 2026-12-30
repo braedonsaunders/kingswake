@@ -57,7 +57,7 @@ export function makePeople(g,{send,note}={}){
  }
  function near(q=g.walker,ship){
   if(!q||q.swim||q.lift||g.p.flight||g.p.soar)return
-  eye=q;deck=ship;town=ship==null?g.townAt?.():null;range=town||ship!=null?2.6:3.45
+  eye=q;deck=ship;town=ship==null?g.townAt?.():null;range=town||ship!=null?2.6:3.68
   dx=sin(q.yaw);dz=-cos(q.yaw);best=null;score=Infinity
   each(q,range,consider,ship)
   return best

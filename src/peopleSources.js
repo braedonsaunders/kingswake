@@ -91,12 +91,17 @@ export function peopleSources(g,register,registry){
   // A moving station can take a different passenger at the next stop.
   if(!p||p.id!==key){
    p={id:key,population:e,at:e,turn(to,opts){
-    if(!opts.passing)g.population.hold(key,to)
+    if(!opts.passing){
+     // A street shift advances even while the answer plays. Remember
+     // the turns so the speaker can rejoin the route on foot.
+     if(this.who.talk?.place&&!e.person.mobile)this.who.pause?.(to)
+     g.population.hold(key,to)
+    }
     this.who.greet(opts)
    }}
    actors.set(e,p)
   }
-  p.who=w;p.friend=e.person.friend;p.index=e.person.id
+  p.who=w;p.at=w.pauseAt?w:e;p.friend=e.person.friend;p.index=e.person.id
   return describe(p,e.person,e.clip)
  }
  function describe(p,o,clip){
@@ -113,11 +118,12 @@ export function peopleSources(g,register,registry){
  register({name:'Population',near(q,r,visit){
   town(q,r,visit);inn(q,r,visit);tale(q,r,visit);hold(q,r,visit)
   if(g.population)for(const e of g.population.live.values()){
-   if(abs(e.x-q.x)>r||abs(e.z-q.z)>r||e.hand?.talk?.ship!=null)continue
+   const at=e.hand?.pauseAt?e.hand:e
+   if(abs(at.x-q.x)>r||abs(at.z-q.z)>r||e.hand?.talk?.ship!=null)continue
    const key=e.hand?.populationKey??e.key
    if(typeof key!=='string'||key.startsWith('town.')||key.startsWith('worker.')||key.startsWith('street.'))continue
    const p=population(key)
-   if(p&&p.at===e)visit(p)
+   if(p&&p.at===at)visit(p)
   }
   // Boats sent out by a hold still carry a few unregistered hands.
   const crowd=g.towns?.throng

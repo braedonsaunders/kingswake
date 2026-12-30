@@ -308,7 +308,7 @@ test('the market counter stops feet but a seller can answer across it',()=>{
  if(!cities.length)return
  const square=cities[0].squares.find(q=>q.ward===4)
  const {api}=fixture(),stall=square.stalls[0],y=square.plot.y
- const at=from(square,stall.x-1.72,stall.z,y),q=from(square,stall.x+1.5,stall.z,y)
+ const at=from(square,stall.x-1.72,stall.z,y),q=from(square,stall.x+1.86,stall.z,y)
  const p={at,kind:'maid',role:'vendor',place:'deux'}
  api.register({near(q,r,visit){visit(p)}})
  q.yaw=-Math.PI/2
@@ -316,7 +316,7 @@ test('the market counter stops feet but a seller can answer across it',()=>{
  assert.equal(api.near(q),p)
  p.role='shop'
  assert.ok(!api.near(q))
- q.x-=.82
+ q.x-=1.18
  assert.equal(api.near(q),p)
 })
 
@@ -447,4 +447,18 @@ test('a street station keeps the original porter and his load',()=>{
  assert.equal(seen[0].role,'porter')
  assert.ok(seen[0].busy)
  assert.equal(seen[0].at,entry)
+})
+
+test('a city walker answers where the player stopped them while the shift moves on',()=>{
+ const {api,g}=fixture(),key='deux.carrier'
+ const hand={populationKey:key,shown:true,x:0,y:0,z:-1.3,talk:{place:'deux',activity:'unload',seed:0},
+  pause(eye){this.pauseAt={eye}},greet(){}}
+ const entry={key,person:{as:'docker'},cast:{id:'deux'},hand,x:0,y:0,z:-1.3,clip:'crate'}
+ g.population={live:new Map([[key,entry]]),hold(){}}
+ api.offer(here).go()
+ assert.equal(hand.pauseAt.eye,here)
+ entry.z=4
+ assert.equal(api.near(here).id,key)
+ hand.pauseAt=null
+ assert.ok(!api.near(here))
 })
