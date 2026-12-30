@@ -4,7 +4,6 @@ import assert from 'node:assert/strict'
 import {voyage,wait} from './harness.mjs'
 import {gangway} from '../shared/gangway.js'
 import {fakePad,thumbs} from './gamepad.mjs'
-import {offset} from '../shared/navy.js'
 process.env.VITE_DIAG='1'
 const {WALK,SLOW,PAD}=process.env
 let dock,D,osric
@@ -94,7 +93,9 @@ try{
   await pad.stick('L',0,-1)
   try{await until(s=>/Cast off/.test(s.prompt),5000)}finally{await pad.stick('L',0,0)}
  }else{
-  await walk(offset(dock,0,1.5),.32);await walk(offset(dock,0,4.65),.36);await aim(dock.helm)
+  if(WALK)await aim(dock.helm)
+  await page.keyboard.down('KeyW')
+  try{await until(s=>/Cast off/.test(s.prompt),5000)}finally{await page.keyboard.up('KeyW')}
  }
  const helm=await report('wheel');assert.match(helm.prompt,/Cast off/);await snap('wheel')
  await page.evaluate(()=>{

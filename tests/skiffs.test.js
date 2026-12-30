@@ -149,7 +149,7 @@ test('an island shields only its lee, and the skiff settles into shelter over se
 })
 
 test('a friend can bail too, each only with their own bucket stroke',()=>{
- const {world,people:[p,q,other]}=crew(3)
+ const {world,people:[p,q,other],out}=crew(3)
  const s={x:30400,z:-2800,yaw:4.18,of:p.id,at:375,v:0,l:0,r:0}
  const id='own.'+p.id
  world.w.province.skiffs={[id]:s}
@@ -165,6 +165,7 @@ test('a friend can bail too, each only with their own bucket stroke',()=>{
  bail(p);const once=s.bilge;assert.ok(once<full)
  bail(p);assert.equal(s.bilge,once)
  bail(q);assert.ok(s.bilge<once)
+ assert.deepEqual(out.filter(m=>m.type==='skiff'&&m.op==='bail').map(m=>[m.by,m.seat]),[[p.id,0],[q.id,1]])
  assert.equal(p.hp,100);assert.equal(q.hp,100)
  p.travel=q.travel=null
  s.v=2;s.l=s.r=.6
@@ -214,4 +215,13 @@ test('forty crews share the survey over two seconds even if they all set out tog
   tickSkiffs(world)
   assert.equal(Object.values(skiffs).filter(s=>s.sea>0).length,2*(i+1))
  }
+})
+
+test('the seaward end of a pier takes a head sea while the inside slip stays quiet',()=>{
+ const pier=[{x:0,z:0,dx:100,dz:0,inv:.0001}],land={fast:()=>-8}
+ assert.ok(underBank(land,pier,15,0,-1,0)<.1)
+ assert.ok(underBank(land,pier,56,0,-1,0)>.8)
+ assert.ok(underBank(land,pier,56,0,1,0)<.1)
+ assert.ok(underBank(land,pier,56,7,0,-1)>.8)
+ assert.ok(underBank(land,pier,56,-7,0,-1)<.1)
 })

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {gunzipSync,brotliCompressSync,constants} from 'node:zlib'
-import {decodeAtlas,decodeTiledAtlas} from '../shared/atlas.js'
+import {assemble} from '../src/landing.js'
+import {decodeAtlas,decodeTiledAtlas,tiledSurvey} from '../shared/atlas.js'
 import {decodeCountry} from '../shared/country.js'
 import {ports} from '../shared/harbors.js'
 import {headOf} from '../shared/ferries.js'
@@ -84,6 +85,21 @@ test('tiled lake atlas matches monolithic server atlas bit-for-bit at every port
   assert.equal(tiled.height(x,z),mono.height(x,z),`seam height mismatch (${x},${z})`)
   assert.equal(tiled.country.cover(x,z),mono.country.cover(x,z),`seam cover mismatch (${x},${z})`)
  }
+})
+
+test('sliced arrival applies both sides of the starting seam before returning the chart',async()=>{
+ const files=buildLakeSplit(pub,cache)
+ const bytes=name=>{
+  const b=files['/lake/'+name+'.bin']
+  return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)
+ }
+ const chart=await assemble(tiledSurvey(bytes('base'),[bytes('t_2_1'),bytes('t_2_2')]))
+ assert.ok(chart.hasAt(-22152,-445))
+ assert.equal(chart.tileLoaded.reduce((a,b)=>a+b),2)
+ const reference=decodeTiledAtlas(bytes('base'))
+ for(const z of [1,2])reference.applyTile(bytes('t_2_'+z),false)
+ reference._reseat()
+ for(let z=-1000;z<=1000;z+=20)assert.equal(chart.height(-22152,z),reference.height(-22152,z))
 })
 
 test('props.lo.bin and props.hi.bin reconstruct every prop LOD without duplicate vertices',()=>{

@@ -83,10 +83,11 @@ function seat(world,s,m){
 
 export function doWonder(world,p,s,m,{say,fail,tell,a={}}){
  const d=m.doing,{w}=world,q=p.travel,key=s.id+'.'+m.id
- if(p.flight||p.soar||p.doing||q.cart||q.deck||q.aboard||q.ride)return
+ if(p.flight||p.soar||p.doing||q.cart||q.deck||q.aboard)return
  const course=d.to&&['tow','row','race'].includes(d.do)
  const secs={ride:13.6,slide:4.65,dance:9.3}[d.do]
- if((secs||d.do==='sit'||d.to&&!course)&&(q.swim||q.row))return fail('Set foot on shore first.')
+ if((secs||d.do==='sit'||d.do==='climb'||d.to&&!course)&&(q.swim||q.row))return fail('Set foot on shore first.')
+ if((secs||d.do==='sit'||d.do==='climb'||d.do==='board'||d.to)&&q.ride)return fail('Dismount first.')
  const float=s.drift&&(d.do==='board'||course)
  if(float){
   if(!q.row||q.seat)return fail('Take the oars first.')

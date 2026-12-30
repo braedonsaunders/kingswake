@@ -338,10 +338,37 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
   return bodies
  }
  const site=id=>{for(const [port,s] of sites)if(port.id===id)return s}
+ // During the first draw, a nearby actor can still be an empty triangle.
+ // Wait for a colour submission in view and a sewn body behind the player.
+ const centre=new T.Vector3(),clip=new T.Matrix4(),frustum=new T.Frustum()
+ function arrived(q,camera,wait){
+  let complete=true
+  frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem)
+  function ready(actor,x,y,z){
+   if(hypot(x-q.x,z-q.z)>12||Math.abs(y-q.y)>12)return true
+   if(wait&&actor.outfitted&&!actor.outfitted())complete=false
+   if(actor.ready())return true
+   return actor.prepared()&&!frustum.containsPoint(centre.set(x,y+1,z))
+  }
+  for(const [port,site] of sites){
+   if(!site.root.visible||hypot(q.x-port.landX,q.z-port.landZ)>470)continue
+   for(let i=site.people.length;i<site.d.npc.length;i++){
+    const n=site.d.npc[i]
+    if(hypot(n.x-q.x,n.z-q.z)<=12)complete=false
+   }
+   for(const actor of site.people)if(actor.group.visible){
+    const p=actor.group.position,{x,z}=site.d.world(p.x,p.z)
+    if(!ready(actor,x,p.y,z))complete=false
+   }
+  }
+  for(const actor of throng.feet())if(!ready(actor,actor.x,actor.y,actor.z))complete=false
+  return complete
+ }
  const person=(id,index)=>{const s=site(id),q=s?.people[index];if(!q)return null;const {position:p}=q.group;return {...s.d.world(p.x,p.z),y:p.y,visible:q.group.visible,actor:q}}
  let now=0
  const struck=m=>{const s=site(m.port),q=s?.people[m.index];if(!q?.group.visible)return null;const done=q.strike(s.d.local(m.from.x,m.from.z),m.tool,now,m.wound);return done&&{done,women:q.women,...person(m.port,m.index)}}
- const update=(dt,camera,g,helm)=>{
+ const update=(dt,camera,g,helm)=>landing(dt,camera,g,helm,false).next().value
+ function* landing(dt,camera,g,helm,slice=true){
   const {x,z}=camera.position,t=g.clock,defer=!!update.defer
   clock.value=t%3600;now=t
   day.value=g.day??1
@@ -408,7 +435,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
     if(active&&!w.done){
      w.job??=bake(w.group,d,w.parts,w.stage,palette,w.fx)
      if(first){
-      while(!w.done)w.done=w.job.next().done
+      do{w.done=w.job.next().done;if(slice)yield}while(!w.done)
      }else jobs.push({w,priority:delta+w.stage*80})
     }
    }
@@ -438,7 +465,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
     const count=d.npc.length+d.paths.length+site.vendors.length
     if(wards[0].done&&(first||!defer&&performance.now()-start<budget)){
      const target=first?count:Math.min(count,people.length+1)
-     while(people.length<target)people.push(actor(site,people.length,palette))
+     while(people.length<target){people.push(actor(site,people.length,palette));if(slice)yield}
     }
     if(g.w){
      const now=g.w.time,role=spoken(g,port),index=role?d.npc.findIndex(n=>n.role===role):-1
@@ -472,6 +499,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
       lightTarget={...d.world(q.x,q.z),y:l.y+2.28,shop:true}
      }
     }
+    if(slice)yield
     if(people.length===count){
      if(d.spring)site.well??=waterWell(site,palette)
      site.bustle??=makeBustle(site,throng)
@@ -500,7 +528,8 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
    mergeStatic(site,stage)
   }
   wearTown(closest);lightStreet(least<360?closest:null,g.w?.time??t)
-  throng.update.hurry=!!helm?.firstLanding;throng.update.defer=defer
+  if(slice)yield
+  throng.update.hurry=!!helm?.firstLanding||!!renderer?.late?.people;throng.update.defer=defer&&!throng.update.hurry
   throng.update(dt,camera,g.w?.time??t,null,g.w?.province?.casualties)
   if(lightTarget){
    lamp.position.set(lightTarget.x,lightTarget.y,lightTarget.z)
@@ -543,5 +572,5 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
    for(const w of site.wards)w.stones?.pick(visit)
   }
  }
- return Object.assign(update,{near,rooms,plans,pending,pick,changed:stage?.changed,person,vendor:id=>{const s=site(id),i=s?.vendors.findIndex(v=>v.host)??-1;return i<0?-1:s.d.npc.length+s.d.paths.length+i},crowd,struck,throng,count:()=>{let n=0;for(const s of sites.values())n+=s.bustle?.count()||0;return n}})
+ return Object.assign(update,{landing,arrived,near,rooms,plans,pending,pick,changed:stage?.changed,person,vendor:id=>{const s=site(id),i=s?.vendors.findIndex(v=>v.host)??-1;return i<0?-1:s.d.npc.length+s.d.paths.length+i},crowd,struck,throng,count:()=>{let n=0;for(const s of sites.values())n+=s.bustle?.count()||0;return n}})
 }

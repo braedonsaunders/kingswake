@@ -221,9 +221,10 @@ export function coasts(scene,chart,quality,sky,renderer){
   cx=x;cz=z;revision++;pending=false
   const until=performance.now()
   // Somebody is waiting to see what their spade did.
-  strokes=until+(initial?240:8)
+  const allowance=renderer?.late?.people?12:240
+  strokes=until+(initial?allowance:8)
   stream=initial?null:send
-  budget=until+(initial?240:until<rush?6:urgent?3.5:2)
+  budget=until+(initial?allowance:until<rush?6:urgent?3.5:2)
   urgent=false
   for(const mesh of draw)mesh.visible=false
   draw.length=0

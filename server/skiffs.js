@@ -32,7 +32,7 @@ export function skiffAction(world,p,a){
   if(!s||!s.bilge||distance(q,s)>3.2||now<(buckets.get(p)??0))return
   buckets.set(p,now+1.25)
   s.bilge=Math.max(0,s.bilge-scoop)
-  return world.emit({type:'skiff',op:'bail',id:q.row,by:p.id,x:s.x,z:s.z})
+  return world.emit({type:'skiff',op:'bail',id:q.row,by:p.id,seat:q.seat||0,x:s.x,z:s.z})
  }
  if(a.op==='take'){
   if(q.row){

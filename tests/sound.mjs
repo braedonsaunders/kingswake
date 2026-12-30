@@ -29,12 +29,13 @@ visitor('Mab',room.x,inn.y,room.z,town.yaw)
 const camp=marches[0],hunter=visitor('Alba',camp.x,atlas.height(camp.x,camp.z+9),camp.z+9)
 Object.assign(hunter,{tool:'sword'});Object.assign(hunter.gear,{steel:true,coat:true});hunter.skills.fighting=6
 writeFileSync(data+'/lake.json',JSON.stringify(world.save()))
-const server=spawn(process.execPath,['server/index.js','--dev'],{env:{...process.env,PORT:process.env.PORT||'4191',KINGSWAKE_DATA:data},stdio:['ignore','pipe','inherit']})
+const server=spawn(process.execPath,['server/index.js','--dev'],{env:{...process.env,PORT:process.env.PORT||'0',KINGSWAKE_DATA:data},stdio:['ignore','pipe','inherit']})
 const closed=once(server,'close'),errors=[]
 let browser
 try{
- const line=String((await once(server.stdout,'data',{signal:AbortSignal.timeout(20000)}))[0])
- const url='http://127.0.0.1:'+(line.match(/(\d{4,5})/)?.[1]||4191)+'/'
+ let line=''
+ while(!/listening on \d+/.test(line))line+=String((await once(server.stdout,'data',{signal:AbortSignal.timeout(20000)}))[0])
+ const url='http://127.0.0.1:'+line.match(/listening on (\d+)/)[1]+'/'
  browser=await chromium.launch({channel:'chrome',headless:true,args:['--autoplay-policy=no-user-gesture-required']})
  async function visit(name,scene){
   const page=await browser.newPage({viewport:{width:1100,height:680}})
@@ -70,6 +71,7 @@ try{
   await page.goto(url)
   const state=()=>page.evaluate(()=>JSON.parse(window.render_game_to_text()))
   const until=async(fn,t=60000)=>{
+   await page.waitForFunction(()=>window.render_game_to_text&&document.querySelector('#loading')?.hidden,null,{timeout:t})
    const end=Date.now()+t
    while(Date.now()<end){const s=await state();if(fn(s))return s;await page.waitForTimeout(150)}
    const s=await state()
@@ -129,7 +131,7 @@ try{
    await page.click('[data-nav="depart"]');await castOff(page);await until(o=>o.nav?.page==='helm')
    for(const k of ['w','w','w'])await key(k),await page.waitForTimeout(600)
    await tape('sail',14)
-   await key('j');await tape('hail',12)
+   await key('i');await tape('hail',12)
    for(const k of ['q','e','x','b'])await key(k),await page.waitForTimeout(300)
    ;await tape('battle',18)
    await page.screenshot({path:out+'/sea.jpg',quality:80})

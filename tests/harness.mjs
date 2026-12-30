@@ -53,21 +53,53 @@ export async function voyage(name,setup,{width=1440,height=860,quality='balanced
  let line=''
  while(!/listening on \d+/.test(line))line+=String((await once(server.stdout,'data',{signal:AbortSignal.timeout(20000)}))[0])
  const browser=await chromium.launch({channel:'chrome',headless:!headed,args:nativeFrames?[]:steady})
+ const errors=[],faults=new Set()
  // A device that cannot start may never lift the loading screen.
  // Close this browser and its private server even in that case.
  async function close(){
-  try{await browser.close()}finally{
-   server.kill()
-   await Promise.race([once(server,'close'),wait(3000)])
-   rmSync(data,{recursive:true,force:true})
+  try{
+   // Validation of the last submission can finish after the last assertion.
+   for(const page of browser.contexts().flatMap(c=>c.pages()))for(const frame of page.frames()){
+    if(frame.isDetached())continue
+    await frame.evaluate(()=>window.finishGPU?.()).catch(e=>{if(!page.isClosed()&&!frame.isDetached())throw e})
+   }
+  }finally{
+   try{await browser.close()}finally{
+    server.kill()
+    await Promise.race([once(server,'close'),wait(3000)])
+    rmSync(data,{recursive:true,force:true})
+   }
   }
+  if(faults.size)throw Error('Uncaptured WebGPU errors\n'+[...faults].join('\n'))
  }
  try{
- const errors=[]
  const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:dpr})
  page.setDefaultTimeout(60000)
  page.on('pageerror',e=>{if(/WebSocket closed/.test(e.message))return;console.log(e.stack.slice(0,900));errors.push(e.message)})
- page.on('console',m=>{if(m.type()==='error'&&!/vite|24678/.test(m.text())){console.log(m.text().slice(0,900));errors.push(m.text().slice(0,200))}})
+ page.context().on('console',m=>{
+  const text=m.text()
+  if(/WebGPU:|GPUValidationError|GPUOutOfMemoryError|GPUInternalError|Uncaptured WebGPU|Async (?:render|compute) pipeline creation failed/.test(text)){
+   process.exitCode=1
+   const reason=text.slice(0,900)
+   if(!faults.has(reason)){faults.add(reason);errors.push(reason);console.error(reason)}
+  }else if(m.type()==='error'&&!/vite|24678/.test(text)){
+   console.log(text.slice(0,900));errors.push(text.slice(0,200))
+  }
+ })
+ await page.context().addInitScript(()=>{
+  if(!globalThis.GPUAdapter)return
+  const request=GPUAdapter.prototype.requestDevice,queues=[]
+  GPUAdapter.prototype.requestDevice=async function(...args){
+   const device=await request.apply(this,args)
+   queues.push(device.queue)
+   device.addEventListener('uncapturederror',e=>console.error('WebGPU:',e.error.message))
+   return device
+  }
+  window.finishGPU=async()=>{
+   await Promise.race([Promise.all(queues.map(q=>q.onSubmittedWorkDone())),new Promise((_,fail)=>setTimeout(()=>fail(Error('GPU queue stalled')),5000))])
+   await new Promise(done=>setTimeout(done,0))
+  }
+ })
  page.on('response',r=>{if(r.status()===404)console.log('404',r.url())})
  await before?.(page)
  if(!nativeFrames)await page.addInitScript(pulse)
@@ -113,8 +145,8 @@ export async function voyage(name,setup,{width=1440,height=860,quality='balanced
   async snap(n){await page.screenshot({path:out+'/'+n+'.jpg',quality:92})},
   async key(k,ms=60){await page.keyboard.down(k);await wait(ms);await page.keyboard.up(k)},
   // The game reads mouse travel: turn by exactly the angle still to go.
-  async look(yaw,pitch=-.05){
-   for(let i=0;i<3;i++){
+  async look(yaw,pitch=-.05,steps=3){
+   for(let i=0;i<steps;i++){
     await page.evaluate(([a,b])=>{
      const s=JSON.parse(window.render_game_to_text()),q=s.travel||s.player,k=.000021*(s.sensitivity||100)
      const turn=Math.atan2(Math.sin(a-q.yaw),Math.cos(a-q.yaw))
@@ -128,6 +160,7 @@ export async function voyage(name,setup,{width=1440,height=860,quality='balanced
   async walk(x,z,{near=.7,t=30000,run=false}={}){
    const end=Date.now()+t
    let q=(await state()).travel
+   if(Math.hypot(x-q.x,z-q.z)<near)return q
    await v.face(Math.atan2(x-q.x,q.z-z))
    if(run)await page.keyboard.down('ShiftLeft')
    await page.keyboard.down('KeyW')
@@ -135,7 +168,14 @@ export async function voyage(name,setup,{width=1440,height=860,quality='balanced
     while(Date.now()<end){
      q=(await state()).travel
      if(Math.hypot(x-q.x,z-q.z)<near)return q
-     await v.look(Math.atan2(x-q.x,q.z-z))
+     // Recheck distance every step. Turn in place if we passed a
+     // narrow target during a long frame, or we can circle it forever.
+     const yaw=Math.atan2(x-q.x,q.z-z)
+     if(Math.cos(yaw-q.yaw)<.7){
+      await page.keyboard.up('KeyW')
+      await v.face(yaw)
+      await page.keyboard.down('KeyW')
+     }else await v.look(yaw,-.05,1)
     }
     throw Error('Never reached '+[x,z].map(Math.round)+' stopped at '+JSON.stringify(q))
    }finally{await page.keyboard.up('KeyW');if(run)await page.keyboard.up('ShiftLeft');await wait(120)}
