@@ -25,14 +25,14 @@ export function recallBlock(w,p,s,now=w?.time||0,opts={}){
  if(s?.bill)return 'Finish your voyage before sending for '+name+'.'
  return ''
 }
-export const floatable=(chart,q,h)=>{
- if(!(chart.height(q.x,q.z)<=-draught(h)))return false
+function afloat(chart,q,h,depth){
  for(const l of [-.46,-.24,0,.24,.46])for(const b of [-1,1]){
   const p=offset(q,b*h.B*(Math.abs(l)>.4?.18:.46),l*h.L)
-  if(!(chart.height(p.x,p.z)<-.6))return false
+  if(!(chart.height(p.x,p.z)<-depth))return false
  }
  return true
 }
+export const floatable=(chart,q,h)=>chart.height(q.x,q.z)<=-draught(h)&&afloat(chart,q,h,.6)
 export function fitsPier(chart,port,s){
  const h=specs(s)
  return (!port.own||h.L<=(port.own.span||40))&&floatable(chart,mooring(port,s,chart),h)
@@ -69,10 +69,23 @@ export function pilotLeg(r,time){
  if(r.off&&time<r.off.at+lasts(r.off))return r.off
  if(r.into&&time>=r.into.at)return r.into
 }
+// The last few metres to a beach are often too shallow to plot a
+// course home. Back straight out, only while the water gets deeper.
+function backOff(chart,s,h,time){
+ if(!s.active||!s.anchor||s.aground||floatable(chart,s,h))return
+ let bottom=chart.height(s.x,s.z)
+ if(bottom>=0||!afloat(chart,s,h,0))return
+ for(let d=.5;d<=h.L;d+=.5){
+  const q={...offset(s,0,d),yaw:s.yaw},y=chart.height(q.x,q.z)
+  if(y>bottom||!afloat(chart,q,h,0))return
+  if(floatable(chart,q,h))return {kind:'off',x:s.x,z:s.z,yaw:s.yaw,at:time,runs:[[-1,2+d/1.5,0,0,[d,0]]]}
+  bottom=y
+ }
+}
 // The pilots work in real seconds. Only open water is compressed.
 export function passage(chart,s,to,time,around={}){
  const h=specs(s),from=!s.active&&!s.waiting&&portAt(chart,around.land,s.port),port=to.port&&portAt(chart,around.land,to.port)
- const off=from&&range(s,mooring(from,s,chart))<.25?castOff(chart,from,s,time,around):null
+ const off=from&&range(s,mooring(from,s,chart))<.25?castOff(chart,from,s,time,around):backOff(chart,s,h,time)
  const start=off?end(off):s,after=off?lasts(off):0,clear=soundings(chart,s,around)
  const safe=p=>{
   for(let t=0;t<lasts(p);t+=.12)if(!clear(pose(p,p.at+t)))return false
