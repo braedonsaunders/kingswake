@@ -61,7 +61,8 @@ export function shield(country,fast){
   if(!w)return h
   // The elevation grid straddles open water. Read a cell back into the
   // hill to find high banks. Never lift a flat island into a cliff.
-  const rise=Math.max(fast(x+22,z),fast(x-22,z),fast(x,z+22),fast(x,z-22))
+  const reach=Math.max(4,22-edge)
+  const rise=Math.max(fast(x+reach,z),fast(x-reach,z),fast(x,z+reach),fast(x,z-reach))
   const tall=smooth((rise-4.5)/5)
   const u=.9*x+.44*z,v=.9*z-.44*x
   const swell=field(u*.027,v*.077)
@@ -71,7 +72,11 @@ export function shield(country,fast){
   const seam=Math.abs(Math.sin(v*.72+.06*u+field(x*.12,z*.12)))
   const crack=(1-smooth(seam/.31))*smooth(edge)*(.15+.38*tall)
   const wall=smooth((edge-.3-2.3*swell)/2.6)*Math.min(15,rise*.86)
-  const shelf=lip+(wall-.8*lip)*tall-crack
+  // On low shores keep the old landing grade at the water. A pier must
+  // still meet the bank, and a shelf there should be no higher than a step.
+  const low=h+Math.min(0,Math.max(-.16,lip-h))*smooth((edge-2)/6)
+  const back=low+(lip-low)*smooth((rise-3.5)/2.5)
+  const shelf=back+(wall-.8*back)*tall-crack*smooth((edge-2)/3)
   return h+(Math.max(.04*edge,shelf)-h)*w*(1-smooth((edge-6)/30))
  }
 }
