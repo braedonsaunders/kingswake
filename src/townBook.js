@@ -82,17 +82,31 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek,ch
   })
   return `<h3>Ship piers</h3><p>${lines.join('<br>')}</p><p>${d.dues?`${d.dues.n===1?'One boat has':d.dues.n+' boats have'} tied up and paid ${d.dues.gold} crowns between them.`:who?safe(firstOf(who))+' keeps the book. The first page is still empty.':'With a harbourmaster, passing traders will tie up here and pay for it.'}</p>`
  }
+ function freeTown(h,d,t,onHand){
+  const projects=[
+   ['harbour','Give a ship a berth here. Large hulls need deep water.'],
+   ['wharf','Send a barge to trade with another harbour.'],
+   ['slipway','Mend a ship at anchor with timber from the store.']
+  ]
+  for(const [kind,text] of projects){
+   if(t.count(kind))continue
+   const act=townGoalAction({kind},h,d,t,onHand)
+   goalActions.set(0,act)
+   return '<p>'+text+'</p>'+b_('go-goal/0',safe(act.label))
+  }
+  return '<p>Read what happened here while you were away.</p>'+b_('tab/tale','Open the chronicle')
+ }
  function town(h,d,t){
   const goals=goalsOf(t,h.grade),next=grades[h.grade+1],n=d.folk.length,feast=d.feast>g.w.time,gift=gifts.find(x=>!(d.gifts||[]).includes(x.id))
   const onHand=suppliesAt(g.w,g.p,h)
   goalActions=new Map()
   const boat=d.boat
   const chase=boat?.out&&boat.got&&!boat.sunk?`<div class="hb-matter"><h3>Leaving by boat</h3><p>Still aboard · ${safe(listed(boat.got))}. Stop the boat to get it back.</p></div>`:''
-  return `${chase}${warning(h)}${reeds(h,d)}${matter(h,d)}<div class="hb-two"><section><h3>${next?'To become a '+next.name.toLowerCase():'There is nothing above this'}</h3>${goals.map((o,i)=>{
+  return `${chase}${warning(h)}${reeds(h,d)}${matter(h,d)}<div class="hb-two"><section><h3>${next?'To become a '+next.name.toLowerCase():'A free town'}</h3>${goals.map((o,i)=>{
    const act=!o.ok&&townGoalAction(o,h,d,t,onHand)
    const actBtn=act&&!(act.op==='book'&&act.tab==='town')?(goalActions.set(i,act),b_('go-goal/'+i,safe(act.label),'in')):''
    return `<div class="hb-goal ${o.ok?'ok':''}"><i>${o.ok?'✓':''}</i><span>${o.text}</span><div class="hb-goal-end">${o.of>1||!o.ok?`<b>${o.n} / ${o.of}</b>`:''}${actBtn}</div></div>`
-  }).join('')||'<p>The nineteenth harbour of the lake. You can stop now. You will not, of course.</p>'}</section>
+  }).join('')||freeTown(h,d,t,onHand)}</section>
   <section><h3>How it is</h3>${how(h,d,t)}<p>${arrivals(h,d,t)}</p>${pier(h,d,t)}${n>2?`<h3>For everybody</h3><div class="hb-row">${feast?'<p class="hb-note\">There is a feast tonight.</p>':b_('feast','Call a feast '+cost({food:party.food,gold:party.gold}),'',can(h,party)&&d.feastDay!==d.day?'':'disabled')}${d.invite?`<p class="hb-note">Word is out for somebody: ${traits[d.invite].name.toLowerCase()}.</p>`:b_('wanted','Send word for somebody '+cost({gold:invite}),wanted?'on':'')}</div>${wanted&&!d.invite?`<div class="hb-chips">${Object.entries(traits).map(([k,o])=>b_('invite/'+k,o.name,'chip',can(h,{gold:invite})?'':'disabled')).join('')}</div><p class="hb-note">Whoever is on the next boat will be like that.</p>`:''}`:''}${d.favours?`<p class="hb-note">${d.favours} ${d.favours===1?'thing':'things'} done for people here.${gift?' They are up to something.':''}</p>`:''}</section></div>`
  }
 
