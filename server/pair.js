@@ -6,7 +6,7 @@ import {have,pay} from './goods.js'
 import {markAt,toLocal} from '../shared/sites.js'
 import {available} from '../shared/wonders.js'
 import {roadThreat} from '../shared/marches.js'
-import {pairConfig,pairTarget,pairBarOpen,MAX_PAIR_WAIT} from '../shared/pair.js'
+import {pairConfig,pairTarget,pairBarOpen,MAX_PAIR_WAIT,TRESTLE_LEN,HANDCAR_GRADE,SAW_STROKE} from '../shared/pair.js'
 
 const {hypot,min,max,floor,round}=Math
 
@@ -215,11 +215,332 @@ function startSignal(world,host,guest,site,mark,cfg,tell){
  return true
 }
 
+const handcarMeta=new WeakMap()
+const roundN=(v,n)=>Math.round(v*n)/n
+
+function handcarRiders(world,siteId){
+ const out=[]
+ for(const o of world.active.values()){
+  if(o.doing?.k==='handcar'&&o.doing.track?.site===siteId)out.push(o)
+ }
+ return out
+}
+
+function startHandcar(world,host,guest,site,mark,cfg,tell){
+ if(handcarRiders(world,site.id).length){
+  clearOffer(host);clearOffer(guest)
+  world.msg('The handcar is out on the trestle just now.','',host.id)
+  if(guest)world.msg('The handcar is out on the trestle just now.','',guest.id)
+  return false
+ }
+ const w=world.w,now=w.time,until=now+cfg.secs,state=w.province.sites.state
+ delete host.pair;delete host.sign
+ host._pairHp=host.hp
+ const hq=host.travel
+ state[site.id+'.car']={u:0,v:0,p:0,b:0,at:roundN(now,100),solo:guest?'':cfg.resident,pair:guest?1:0,sync:0,peak:0}
+ handcarMeta.set(world,{
+  site:site.id,mark:mark.id,lastRole:-1,lastAt:-99,roleAt:[-99,-99],
+  brakes:[false,false],gordAt:-1,targetP:0,returned:false,lastTick:now
+ })
+ if(guest){
+  delete guest.pair;delete guest.sign
+  guest._pairHp=guest.hp
+  const gq=guest.travel
+  host.doing={k:'handcar',x:hq.x,y:hq.y+.45,z:hq.z,yaw:hq.yaw,track:{site:site.id,mark:mark.id,start:now,until,pair:guest.id,role:0}}
+  guest.doing={k:'handcar',x:gq.x,y:gq.y+.45,z:gq.z,yaw:gq.yaw,track:{site:site.id,mark:mark.id,start:now,until,pair:host.id,role:1}}
+  recordVisit(world,host,site,mark,tell)
+  recordVisit(world,guest,site,mark,tell)
+  world.emit({type:'site',id:guest.id,site:site.id,mark:mark.id,sound:'metal',partner:host.id})
+  world.msg('You and '+guest.name+' take opposite handles on the handcar. Alternate strokes in time with W or Space; hold S for the iron brake.','metal',host.id)
+  world.msg('You take the bow handle opposite '+host.name+'. Alternate strokes in time with W or Space; hold S for the iron brake.','metal',guest.id)
+  return true
+ }
+ host.doing={k:'handcar',x:hq.x,y:hq.y+.45,z:hq.z,yaw:hq.yaw,track:{site:site.id,mark:mark.id,start:now,until,solo:cfg.resident,role:0}}
+ recordVisit(world,host,site,mark,tell)
+ world.emit({type:'site',only:host.id,id:host.id,site:site.id,mark:mark.id,sound:'metal'})
+ world.msg(cfg.residentName+' steps onto the opposite handle. Pump with W or Space and he will answer your stroke; hold S to brake.','metal',host.id)
+ return true
+}
+
+export function handcarInput(world,p,op,on){
+ const d=p?.doing,tr=d?.track
+ if(d?.k!=='handcar'||!tr)return false
+ const state=world.w?.province?.sites?.state,car=state?.[tr.site+'.car']
+ const meta=handcarMeta.get(world)
+ if(!car||!meta||meta.site!==tr.site)return false
+ const now=world.w.time,role=tr.role?1:0
+ if(op==='brake'){
+  const was=car.b
+  meta.brakes[role]=!!on
+  car.b=(meta.brakes[0]||meta.brakes[1])?1:0
+  car.at=roundN(now,100)
+  if(car.b&&!was&&Math.abs(car.v)>1.2){
+   world.emit({type:'site',site:tr.site,mark:tr.mark,op:'brake',id:p.id})
+  }
+  return true
+ }
+ if(op==='pump'){
+  if(now-meta.roleAt[role]<.22)return true
+  const dt=now-meta.lastAt
+  let boost=0
+  if(car.pair){
+   if(meta.lastRole!==role){
+    if(meta.lastRole<0||(dt>=.2&&dt<=1.3)){
+     car.sync=min(6,(car.sync||0)+1)
+     boost=2.45+.26*car.sync
+    }else{
+     car.sync=1
+     boost=1.9
+    }
+   }else{
+    car.sync=max(0,(car.sync||0)-1)
+    boost=.72
+   }
+  }else{
+   if(meta.lastRole!==0){
+    car.sync=min(3,(car.sync||0)+1)
+    boost=1.75+.14*car.sync
+   }else{
+    boost=.65
+   }
+   meta.gordAt=now+.46
+  }
+  meta.lastRole=role
+  meta.lastAt=now
+  meta.roleAt[role]=now
+  if(!car.b){
+   const cap=car.pair?10.6:6.8
+   car.v=roundN(min(cap,(car.v<0?car.v*.35:car.v)+boost),100)
+   meta.targetP+=Math.PI
+  }
+  car.at=roundN(now,100)
+  world.emit({type:'site',site:tr.site,mark:tr.mark,op:'pump',role,sync:car.sync,id:p.id})
+  return true
+ }
+ return false
+}
+
+function tickHandcar(world,tell){
+ const meta=handcarMeta.get(world)
+ if(!meta)return
+ const state=world.w?.province?.sites?.state,car=state?.[meta.site+'.car']
+ if(!car)return
+ const now=world.w.time,dt=min(.25,max(0,now-meta.lastTick))
+ meta.lastTick=now
+ if(dt<=0)return
+ const riders=handcarRiders(world,meta.site)
+ if(!riders.length){
+  car.pair=0;car.solo='';car.b=0;car.sync=0
+  if(car.u<=0&&Math.abs(car.v)<.05){car.u=0;car.v=0;return}
+  let v=max(-4.5,car.v+HANDCAR_GRADE*dt-car.v*.25*dt)
+  let u=max(0,car.u+v*dt/TRESTLE_LEN)
+  if(u<=0){u=0;v=0}
+  car.u=roundN(u,10000);car.v=roundN(v,100);car.p=roundN((car.p||0)+v*dt*.35,100);car.at=roundN(now,100)
+  return
+ }
+ // Solo resident counter-stroke in time with the player.
+ if(car.solo&&meta.gordAt>0&&now>=meta.gordAt){
+  meta.gordAt=-1
+  meta.lastRole=1
+  meta.lastAt=now
+  if(!car.b){
+   car.v=roundN(min(6.8,(car.v<0?car.v*.35:car.v)+1.55),100)
+   meta.targetP+=Math.PI
+   world.emit({type:'site',site:meta.site,mark:meta.mark,op:'pump',role:1,sync:car.sync})
+  }
+ }
+ let v=car.v||0
+ let a=HANDCAR_GRADE-v*.16
+ if(car.b){
+  const dec=8.5*dt
+  if(Math.abs(v)<=dec){v=0;a=0}
+  else v-=Math.sign(v)*dec
+ }
+ v=max(-8.2,min(11,v+a*dt))
+ let u=car.u+v*dt/TRESTLE_LEN
+ if(u>=1){
+  u=1
+  if(v>0)v=-min(1.5,v*.28)
+ }else if(u<=0){
+  u=0
+  if(v<0)v=0
+ }
+ // Smoothly advance walking-beam phase toward stroke target (or roll gently when coasting).
+ const dp=meta.targetP-(car.p||0)
+ let p=car.p||0
+ if(Math.abs(dp)>.02)p+=dp*min(1,dt*10)
+ else if(!car.b&&Math.abs(v)>.2)p+=v*dt*.35
+ if(car.sync>0&&now-meta.lastAt>1.6)car.sync=max(0,car.sync-1)
+ if(u>=.94&&!car.peak){
+  car.peak=1
+  if(car.pair&&riders.length===2){
+   for(const r of riders){
+    const bonus=grantOnce(world,r,'trestle-handcar-won','tools',tell)
+    world.msg('Bent twelve! Fifteen metres over Lake Nipissing with the whole north shore behind you. Ease off to coast back down, or hold S to hang over the water'+(bonus?'; Gord tucks a bundle of rail tools into your pack.':'.'),'bell-ship',r.id)
+   }
+  }else{
+   const r=riders[0]
+   world.msg('You and Gord reach bent twelve high above Lake Nipissing! Ease off to coast back down, or hold S for the brake.','bell-ship',r.id)
+  }
+ }
+ if(car.peak&&!meta.returned&&u<=.03&&v<=.1){
+  meta.returned=true
+  for(const r of riders){
+   world.msg('Smooth coast back to the boarding deck. Pump again for another run or press E to step off.','metal',r.id)
+  }
+ }
+ car.u=roundN(u,10000)
+ car.v=roundN(v,100)
+ car.p=roundN(p,100)
+ car.at=roundN(now,100)
+}
+
+const sawMeta=new WeakMap()
+
+function sawWorkers(world,siteId){
+ const out=[]
+ for(const o of world.active.values()){
+  if(o.doing?.k==='saw'&&o.doing.track?.site===siteId)out.push(o)
+ }
+ return out
+}
+
+function startSaw(world,host,guest,site,mark,cfg,tell){
+ if(sawWorkers(world,site.id).length){
+  clearOffer(host);clearOffer(guest)
+  world.msg('Two hands are already on the saw.','',host.id)
+  if(guest)world.msg('Two hands are already on the saw.','',guest.id)
+  return false
+ }
+ const w=world.w,now=w.time,until=now+cfg.secs,state=w.province.sites.state
+ delete host.pair;delete host.sign
+ host._pairHp=host.hp
+ const hq=host.travel
+ state[site.id+'.saw']={c:0,x:0,px:0,at:roundN(now,100),solo:guest?'':cfg.resident,pair:guest?1:0,sync:0,split:0,splitAt:0}
+ sawMeta.set(world,{
+  site:site.id,mark:mark.id,lastRole:-1,lastAt:-99,roleAt:[-99,-99],henriAt:-1,resetAt:-1
+ })
+ if(guest){
+  delete guest.pair;delete guest.sign
+  guest._pairHp=guest.hp
+  const gq=guest.travel
+  host.doing={k:'saw',x:hq.x,y:hq.y+.45,z:hq.z,yaw:hq.yaw,track:{site:site.id,mark:mark.id,start:now,until,pair:guest.id,role:0}}
+  guest.doing={k:'saw',x:gq.x,y:gq.y+.45,z:gq.z,yaw:gq.yaw,track:{site:site.id,mark:mark.id,start:now,until,pair:host.id,role:1}}
+  recordVisit(world,host,site,mark,tell)
+  recordVisit(world,guest,site,mark,tell)
+  world.emit({type:'site',id:guest.id,site:site.id,mark:mark.id,sound:'wood',partner:host.id})
+  world.msg('You and '+guest.name+' take opposite handles of the crosscut saw. Pull alternating strokes with W or Space.','wood',host.id)
+  world.msg('You take the far handle opposite '+host.name+'. Pull alternating strokes with W or Space; never push the blade.','wood',guest.id)
+  return true
+ }
+ host.doing={k:'saw',x:hq.x,y:hq.y+.45,z:hq.z,yaw:hq.yaw,track:{site:site.id,mark:mark.id,start:now,until,solo:cfg.resident,role:0}}
+ recordVisit(world,host,site,mark,tell)
+ world.emit({type:'site',only:host.id,id:host.id,site:site.id,mark:mark.id,sound:'wood'})
+ world.msg(cfg.residentName+' steps to the far handle. Pull with W or Space and he will draw the blade back.','wood',host.id)
+ return true
+}
+
+function finishSaw(world,st,meta,tell){
+ const now=world.w.time
+ st.c=1;st.split=1;st.splitAt=roundN(now,100);st.at=roundN(now,100)
+ meta.resetAt=now+14
+ const workers=sawWorkers(world,meta.site)
+ world.emit({type:'site',site:meta.site,mark:meta.mark,op:'split'})
+ if(st.pair&&workers.length===2){
+  for(const r of workers){
+   const bonus=grantOnce(world,r,'fallen-pine-saw-won','wedge',tell)
+   world.msg('Crack! The white pine splits clean and rolls off the track, uncovering the brass survey stake beneath'+(bonus?'; Henri passes you a steel timber wedge.':'.'),'treefall',r.id)
+   delete r.doing;delete r._pairHp
+  }
+ }else{
+  for(const r of workers){
+   world.msg('The white pine splits clean through and rolls aside, uncovering the brass survey stake beneath. Henri says two fresh visitors clear it in half the strokes.','treefall',r.id)
+   delete r.doing;delete r._pairHp
+  }
+ }
+ st.pair=0;st.solo=''
+}
+
+export function sawInput(world,p,tell){
+ const d=p?.doing,tr=d?.track
+ if(d?.k!=='saw'||!tr)return false
+ const state=world.w?.province?.sites?.state,st=state?.[tr.site+'.saw']
+ const meta=sawMeta.get(world)
+ if(!st||st.split||!meta||meta.site!==tr.site)return false
+ const now=world.w.time,role=tr.role?1:0
+ if(now-meta.roleAt[role]<.24)return true
+ const dt=now-meta.lastAt
+ let bite=0
+ if(st.pair){
+  if(meta.lastRole!==role){
+   if(meta.lastRole<0||(dt>=.24&&dt<=1.4)){
+    st.sync=min(6,(st.sync||0)+1)
+    bite=.092+.012*st.sync
+   }else{
+    st.sync=1
+    bite=.078
+   }
+  }else{
+   st.sync=max(0,(st.sync||0)-1)
+   bite=.018
+  }
+ }else{
+  if(meta.lastRole!==0){
+   st.sync=min(3,(st.sync||0)+1)
+   bite=.062+.008*st.sync
+  }else{
+   bite=.016
+  }
+  meta.henriAt=now+.5
+ }
+ meta.lastRole=role;meta.lastAt=now;meta.roleAt[role]=now
+ st.px=st.x
+ st.x=role?SAW_STROKE:-SAW_STROKE
+ st.c=roundN(min(1,(st.c||0)+bite),1000)
+ st.at=roundN(now,100)
+ world.emit({type:'site',site:tr.site,mark:tr.mark,op:'sawpull',role,sync:st.sync,id:p.id})
+ if(st.c>=1)finishSaw(world,st,meta,tell)
+ return true
+}
+
+function tickSaw(world,tell){
+ const meta=sawMeta.get(world)
+ if(!meta)return
+ const state=world.w?.province?.sites?.state,st=state?.[meta.site+'.saw']
+ if(!st)return
+ const now=world.w.time
+ const workers=sawWorkers(world,meta.site)
+ if(st.split){
+  if(!workers.length&&meta.resetAt>0&&now>=meta.resetAt){
+   st.c=0;st.x=0;st.px=0;st.sync=0;st.split=0;st.splitAt=0;st.pair=0;st.solo='';st.at=roundN(now,100)
+   meta.resetAt=-1
+  }
+  return
+ }
+ if(!workers.length){
+  if(st.pair||st.solo){st.pair=0;st.solo='';st.sync=0}
+  return
+ }
+ if(st.solo&&meta.henriAt>0&&now>=meta.henriAt){
+  meta.henriAt=-1
+  meta.lastRole=1
+  meta.lastAt=now
+  st.px=st.x
+  st.x=SAW_STROKE
+  st.c=roundN(min(1,(st.c||0)+.056),1000)
+  st.at=roundN(now,100)
+  world.emit({type:'site',site:meta.site,mark:meta.mark,op:'sawpull',role:1,sync:st.sync})
+  if(st.c>=1)finishSaw(world,st,meta,tell)
+ }
+}
+
 function startPaired(world,host,guest,site,mark,cfg,tell){
  if(cfg.kind==='race')return startRace(world,host,guest,site,mark,cfg)
  if(cfg.kind==='witness')return startWitness(world,host,guest,site,mark,cfg,tell)
  if(cfg.kind==='duet')return startDuet(world,host,guest,site,mark,cfg,tell)
  if(cfg.kind==='signal')return startSignal(world,host,guest,site,mark,cfg,tell)
+ if(cfg.kind==='handcar')return startHandcar(world,host,guest,site,mark,cfg,tell)
+ if(cfg.kind==='saw')return startSaw(world,host,guest,site,mark,cfg,tell)
  return startDance(world,host,guest,site,mark,cfg,tell)
 }
 
@@ -277,6 +598,8 @@ export function pairAction(world,p,site,mark,{fail,tell}){
   :cfg.kind==='race'?'Waiting up to '+wait+' s for a rival skiff, or press again to '+soloText+'.'
   :cfg.kind==='duet'?'Holding the bass hive. Waiting up to '+wait+' s for a second hand, or press again to '+soloText+'.'
   :cfg.kind==='signal'?'Hand on the brass shutter. Waiting up to '+wait+' s for a lookout, or press again to '+soloText+'.'
+  :cfg.kind==='handcar'?'Hand on the pump crossbar. Waiting up to '+wait+' s for a second hand, or press again to '+soloText+'.'
+  :cfg.kind==='saw'?'Hand on the crosscut saw. Waiting up to '+wait+' s for a second sawyer, or press again to '+soloText+'.'
   :'Waiting up to '+wait+' s for a partner, or press again to '+soloText+'.'
  world.msg(waitMsg,'',p.id)
  return true
@@ -310,6 +633,14 @@ export function leavePair(world,p,reason=''){
     if(reason==='disconnect')world.msg(p.name+' left the watch.','',other.id)
     else if(reason==='attack')world.msg('The signal watch breaks off.','',other.id)
     else if(reason==='walk'||reason==='step')world.msg(p.name+' stepped off watch.','',other.id)
+   }else if(k==='handcar'){
+    if(reason==='disconnect')world.msg(p.name+' left the handcar.','',other.id)
+    else if(reason==='attack')world.msg('The trestle run breaks off.','',other.id)
+    else if(reason==='walk'||reason==='step')world.msg(p.name+' stepped off the handcar.','',other.id)
+   }else if(k==='saw'){
+    if(reason==='disconnect')world.msg(p.name+' left the saw.','',other.id)
+    else if(reason==='attack')world.msg('The sawing breaks off.','',other.id)
+    else if(reason==='walk'||reason==='step')world.msg(p.name+' let go of the saw.','',other.id)
    }else{
     if(reason==='disconnect')world.msg(p.name+' left the floor.','',other.id)
     else if(reason==='attack')world.msg('The dance breaks off.','',other.id)
@@ -386,4 +717,6 @@ export function tickPair(world,tell,onCourse){
    else if(onCourse)onCourse(world,p,tell)
   }
  }
+ tickHandcar(world,tell)
+ tickSaw(world,tell)
 }

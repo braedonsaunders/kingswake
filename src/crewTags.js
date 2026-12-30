@@ -1,4 +1,5 @@
 import {Vector3} from 'three'
+import {moving} from './wonders/motion.js'
 import {whereabouts,mates,apart,aboard} from '../shared/crewmates.js'
 import './crewTags.css'
 // A name over everybody who is sailing with you, wherever on the lake they are.
@@ -40,7 +41,7 @@ export function crewTags(g){
   if(show){
    camera.getWorldDirection(look)
    for(const o of mates(g)){
-    const air=paths?.get(o.id),at=air||whereabouts(o);if(!at)continue
+    const air=paths?.get(o.id),at=air||(o.doing?.track&&moving(o,g.w.time,g.w))||whereabouts(o);if(!at)continue
     // On the same deck the name hangs over their head, close to.
     let deck=null;if(at.ship&&o.ship.id===g.p.ship?.id&&aboard(g.p)){deck=g.deckSpot?.(o.id);if(!deck)continue}
     keep.add(o.id)
