@@ -1,7 +1,8 @@
 import {light,ceiling} from './portsCitiesGlass.js'
 import {brass,iron,oak,lime,sides} from './portsMason.js'
+import {poster} from './portsCitiesVote.js'
 import {clockFace} from './portsTrades.js'
-import {rug} from './prints.js'
+import {rug,picture} from './prints.js'
 
 const {PI,sin,cos}=Math
 const stone=0xcab394,blue=0x29455b,red=0x8d3032,gold=0xe2b963
@@ -29,7 +30,27 @@ export function publicFront(m,b){
  const church=k==='church',hall=k==='hall',show=k==='theatre',market=k==='market'
  const c=church?stone:hall?lime:show?red:market?0x3a6559:0xc49c77
  const mat=church||hall?'stone':'brick'
- m.box(mat,c,0,civic.top,0,w,h-civic.top,d)
+ if(b.suite){
+  const {x,y,z,w:width,d:depth,h:H}=b.suite,L=x-width/2,R=x+width/2
+  // Leave the market side open between the sill and the lintel.
+  m.box(mat,c,0,civic.top,0,w,y-civic.top,d)
+  m.box(mat,c,0,y+H,0,w,h-y-H,d)
+  m.box(mat,c,(L-W)/2,y,0,W+L,H,d)
+  m.box(mat,c,(W+R)/2,y,0,W-R,H,d)
+  m.box(mat,c,x,y,z-D,width,H,d-depth)
+  m.box(mat,c,x,y,D-.14,width,.83,.28)
+  m.box(mat,c,x,y+3.1,D-.14,width,H-3.1,.28)
+  for(const side of sides){
+   m.box(mat,c,x+side*1.6,y+.83,D-.14,1.14,2.27,.28)
+   m.box(mat,c,x+side*4.51,y+.83,D-.14,.58,2.27,.28)
+  }
+  for(const u of [-3.2,0,3.2]){
+   const f=m.at(x+u,y,D)
+   f.box('stone',lime,0,.81,0,2.36,.13,.84)
+   for(const v of [-1.02,0,1.02])f.box('oak',oak,v,.94,0,.074,2.21,.19)
+   for(const v of [2.6,3.07])f.box('oak',oak,0,v,0,2.18,.091,.19)
+  }
+ }else m.box(mat,c,0,civic.top,0,w,h-civic.top,d)
  m.box(mat,c,0,-5,-D,w,civic.top+5,.38)
  for(const s of sides){
   m.box(mat,c,W*s,-5,0,.38,civic.top+5,d)
@@ -52,6 +73,7 @@ export function publicFront(m,b){
   const levels=church?1:Math.floor(h/3.23)
   for(let l=0;l<levels;l++){
    const y=1.06+3.22*l,H=church?6.3:2.01
+   if(b.suite&&l===2&&Math.abs(x-b.suite.x)<b.suite.w/2)continue
    front.panel('plain',iron,x,y-.11,.012,1.93,H+.19)
    front.panel((i+l)%3?'lit':'pane',gold,x,y,.04,1.68,H)
    for(const u of [-.87,0,.87])front.box('plain',stone,x+u,y,.09,.079,H,.09)
@@ -121,7 +143,17 @@ function council(m,W,D,H,[u,v]){
    m.put('bookshelf',x,0,-D+1,0,1.74)
    for(let j=0;j<4;j++)for(let u=-2;u<=2;u++)m.put('books',x+.35*u,.22+j*.68,-D+1.22,0,.82)
    column(m.at(x,0,-D+2.32),H)
-   for(const z of [1,4.7])m.put('chair',x,0,z,s*-.4,1.25)
+   for(const z of [.2,3.9]){
+    m.put('chair',x,0,z+.91,PI+s*.19,.84)
+    m.put('ledger',x,.914,z,.12*i,1.14,null,0,PI/2)
+    m.put(i%2?'candlestick':'goblet',x-s*.68,.88,z-.06)
+    m.box('oak',oak,x,0,z,.34,.78,.76)
+   }
+  }
+  for(const z of [.2,3.9]){
+   m.box('oak',oak,s*12.65,.76,z,15.1,.1,.89)
+   m.box('canvas',0x245042,s*12.65,.86,z,14.96,.02,.74)
+   m.box('brass',brass,s*12.65,.8,z+.444,15.1,.027,.012)
   }
   for(const z of [-4.6,0,4.6]){
    const f=m.at(s*(W-.29),0,z,-s*PI/2)
@@ -148,9 +180,9 @@ function stage(m,W,D,H){
   column(arch.at(6.64*side,0,0),4.38)
   for(let i=0;i<3;i++){
    const box=m.at(side*(W-1.78),4.15,i*4-2,-side*PI/2)
-   box.box('oak',oak,0,0,0,3.83,.44,3.91)
-   box.box('canvas',red,0,.41,1.92,3.84,1.08,.22)
-   box.box('brass',gold,0,1.46,1.94,3.94,.11,.25)
+   ballot.box('oak',oak,0,0,0,3.83,.44,3.91)
+   ballot.box('canvas',red,0,.41,1.92,3.84,1.08,.22)
+   ballot.box('brass',gold,0,1.46,1.94,3.94,.11,.25)
    for(const u of sides)box.round('brass',brass,u*1.81,1.44,1.92,.13,4.13,.12,10)
    box.put('chair',0,.46,.31,PI,1.26)
   }
@@ -211,7 +243,73 @@ function stalls(m,W){
   }
  }
 }
-export function publicInside(m,b){
+function lift(f,h){
+ f.box('oak',oak,0,3.18,-.73,2.4,h-3.18,1.46)
+ f.box('oak',oak,0,3.13,-.73,2.56,.14,1.62)
+ for(const side of sides)f.box('brass',brass,side*1.11,3.27,.025,.042,h-3.27,.043)
+ f.box('oak',oak,0,0,-.73,2.4,3.18,1.46)
+ f.box('plain',iron,0,0,.023,1.86,2.74,.06)
+ for(const side of sides){
+  for(let j=0;j<6;j++)f.box('brass',brass,side*(.064+j*.16),0,.089,.038,2.74,.045)
+  for(let j=0;j<3;j++){
+   f.beam('brass',brass,[side*.06,j*.9,.124],[side*.91,(j+1)*.9,.124],.039)
+   f.beam('brass',brass,[side*.91,j*.9,.124],[side*.06,(j+1)*.9,.124],.039)
+  }
+  f.box('brass',brass,side*1.02,0,.072,.12,3,.14)
+ }
+ f.box('brass',brass,0,2.75,.07,2.37,.11,.15)
+ f.box('lit',gold,0,2.91,.07,.48,.166,.08)
+ f.box('brass',brass,1.14,1.25,.081,.1,.22,.09)
+}
+
+function suite(m,r){
+ const {x,y,z,w,d,h}=r,f=m.at(x,y,z),W=w/2,D=d/2
+ lift(m.at(x,0,z+r.lift),y)
+ lift(f.at(0,0,r.lift),h)
+ f.box('oak',oak,0,-.12,0,w,.13,d)
+ f.box('plain',lime,0,h-.05,0,w,.05,d)
+ for(const side of sides){
+  const g=f.at(side*(W-.03),0,0,-side*PI/2)
+  g.box('canvas',0x355664,0,0,0,d,h,.07)
+  for(let j=-12;j<=12;j++)g.panel('plain',0x476978,j*.4,.96,.039,.12,2.48)
+  g.box('oak',oak,0,0,.048,d,.94,.1)
+  for(const v of [.91,h-.18])g.box('brass',gold,0,v,.11,d,.055,.12)
+  picture(g,side===1?'chart':'hanging',1,2.21,.08,2.28,1.76)
+ }
+ f.box('canvas',0x375967,0,0,-D+.04,w,h,.08)
+ for(const j of [-3.2,0,3.2]){
+  f.box('brass',gold,j,3.22,D-.37,3.14,.074,.1)
+  for(const side of sides)for(let i=0;i<5;i++){
+   const x=j+side*(1+i*.119)
+   f.box('canvas',i%2?0x953a38:red,x,.12,D-.41+.051*(i%2),.15,3.1,.133)
+   f.box('brass',gold,x,1.35,D-.46,.15,.085,.16)
+  }
+ }
+ rug(f,'kilim',0,.023,1.08,3.4,6.38)
+ f.put('bed',-2.87,.01,-2.66,0,1.29)
+ for(const i of sides)for(const j of sides){
+  const x=-2.87+i*.99,z=-2.66+j*1.29
+  f.round('oak',oak,x,.01,z,.069,2.57,.056,10)
+  f.round('brass',brass,x,2.57,z,.105,.15,.051,10)
+  f.box('canvas',red,x,1.07,z,.21,1.51,.21)
+ }
+ f.box('canvas',red,-2.87,2.43,-2.66,2.26,.19,2.87)
+ f.box('brass',gold,-2.87,2.45,-2.66,2.29,.04,2.9)
+ f.put('chest',-2.87,.01,-.67)
+ f.put('cabinet',3.34,.01,-D+.68)
+ f.put('clock',1.96,.01,-D+.63)
+ f.put('roundtable',2.98,.01,1.95)
+ f.put('candlestick',3.23,1.02,1.72)
+ f.put('ledger',2.82,1.05,1.96,.38,1.25,null,0,PI/2)
+ f.put('chair',2.45,.01,2.94,2.71,.84)
+ f.put('chair',3.29,.01,.92,-.39,.84)
+ f.put('commode',-4.29,.01,2.08,PI/2)
+ f.put('flowers',-4.29,1.23,2.08)
+ f.put('chandelier',0,h-1.26,1.36,0,1.41)
+ f.effect('halo',0,h-1.01,1.36,4.1)
+}
+
+export function publicInside(m,b,vote){
  const {w,d,landmark:k,civic}=b,{top:H,width,z,benches}=civic,W=w/2,D=d/2
  const church=k==='church',hall=k==='hall',show=k==='theatre',market=k==='market'
  const wall=church?'stone':show?'canvas':market?'brick':'lime'
@@ -233,7 +331,7 @@ export function publicInside(m,b){
  const desk=m.at(0,0,z)
  desk.box('oak',show?red:oak,0,0,0,width,1,.85)
  desk.box(hall?'marble':'oak',hall?lime:stone,0,1,0,width+.12,.1,.97)
- desk.put('ledger',0,1.14,0,0,1.14,null,0,PI/2)
+ if(!market)desk.put('ledger',0,1.14,0,0,1.14,null,0,PI/2)
  if(church){
   desk.box('canvas',red,0,.29,.44,1.71,.83,.04)
   desk.box('brass',gold,0,.41,.47,.11,.56,.04)
@@ -248,8 +346,20 @@ export function publicInside(m,b){
   }
   desk.put('compass',-.39,1.11,-.16,0,1.42)
  }else if(market){
-  desk.put('apples',-.85,1.11,.07)
-  desk.put('scale',.8,1.1,-.1)
+  for(const s of sides){
+   const f=m.at(s*2.48,0,z)
+   f.box('oak',oak,0,0,0,.17,3.21,.16)
+   poster(f.at(0,1.94,.105),vote)
+   f.lamp(0,3.44,.18,1.18)
+  }
+  const ballot=desk.at(.65,0,0)
+  ballot.box('oak',blue,0,1.11,.08,.71,.51,.58)
+  ballot.box('brass',gold,0,1.62,.08,.76,.053,.62)
+  ballot.box('plain',iron,0,1.674,.08,.4,.01,.059)
+  ballot.box('brass',gold,0,1.27,.389,.089,.16,.06)
+  for(let i=0;i<4;i++)desk.box('plain',lime,-.56,1.112+.015*i,.27,.25,.014,.28)
+  desk.put('apples',-1.05,1.11,.07)
+  desk.put('scale',1.43,1.1,-.1)
   m.put('wagon',-4.41,0,1.6,.1,.83)
   for(let j=-2;j<=2;j++){
    m.put('barrel',9+j*1.03,0,2.64,.15*j)
@@ -273,6 +383,7 @@ export function publicInside(m,b){
  else if(show)stage(m,W,D,H)
  else if(market)stalls(m,W)
  else{
+  suite(m,b.suite)
   rug(m,'rug',0,.02,3.5,5.6,6.6)
   m.put('bell',1.5,1.1,z)
   for(let i=-5;i<=5;i++){
