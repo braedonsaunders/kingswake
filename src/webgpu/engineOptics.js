@@ -123,10 +123,10 @@ function before(t,q){
  const w0=f.mul(f.mul(f.mul(-.5).add(1)).sub(.5)),w1=f.mul(f).mul(f.mul(1.5).sub(2.5)).add(1)
  const w2=f.mul(f.mul(f.mul(-1.5).add(2)).add(.5)),w3=f.mul(f).mul(f.mul(.5).sub(.5))
  const w=w1.add(w2),mid=c.add(w2.div(w)).div(screenSize),a=c.sub(1).div(screenSize),b=c.add(2).div(screenSize)
- const tap=(uv,k)=>vec4(sample(t,uv).rgb,1).mul(k)
- const s=tap(vec2(mid.x,a.y),w.x.mul(w0.y)).add(tap(vec2(a.x,mid.y),w0.x.mul(w.y))).add(tap(mid,w.x.mul(w.y)))
+ const centre=sample(t,mid).toVar(),tap=(uv,k)=>vec4(sample(t,uv).rgb,1).mul(k)
+ const s=tap(vec2(mid.x,a.y),w.x.mul(w0.y)).add(tap(vec2(a.x,mid.y),w0.x.mul(w.y))).add(vec4(centre.rgb,1).mul(w.x,w.y))
   .add(tap(vec2(b.x,mid.y),w3.x.mul(w.y))).add(tap(vec2(mid.x,b.y),w.x.mul(w3.y)))
- return max(s.rgb.div(s.a),0)
+ return {colour:max(s.rgb.div(s.a),0),detail:max(0,centre.a.negate())}
 }
 
 function resolve(image,depth,motion,history,u,walked,lastDepth,viewZ,meter){
@@ -159,9 +159,11 @@ function resolve(image,depth,motion,history,u,walked,lastDepth,viewZ,meter){
  const {uv,strider,trodden,uncovered}=retrace(u,near,pick,lake,motion,walked,lastDepth,viewZ,HAND,texel)
  const speed=length(uv.sub(st).mul(screenSize)),travel=smoothstep(.25,7,speed)
  const lost=u.fresh.greaterThan(.5).or(max(abs(uv.x.sub(.5)),abs(uv.y.sub(.5))).greaterThan(.5))
- const past=pack(before(history,uv).mul(gain)).toVar()
+ const {colour,detail}=before(history,uv),past=pack(colour.mul(gain)).toVar()
  const water=near.lessThan(HAND).select(0,smoothstep(2,7,lake))
- const mask=max(water,cover)
+ // The swell carries its own velocity. Give it time to settle and
+ // use the change in brightness below to release a breaking crest.
+ const mask=max(water.mul(.52),cover)
  const changed=smoothstep(.035,.16,abs(past.x.sub(mean.x)).sub(dev.x.mul(1.9)))
  const reactive=max(changed,mask.mul(mix(.36,1,travel)))
  // A fine spar may miss the pixel on half the jitter phases. Keep its
@@ -176,10 +178,17 @@ function resolve(image,depth,motion,history,u,walked,lastDepth,viewZ,meter){
  const weight=mix(.16,.32,travel).mul(mix(.09,1,best.pow3()))
  const blend=max(weight,trodden.select(strider.select(.16,.27),0))
  const k=max(blend,max(reactive.mul(.8),smoothstep(1.2,4,over).mul(.36)))
- const fresh=mix(now,wash,water.mul(.22))
+ const fresh=mix(now,wash,water.mul(.4))
  const reset=lost.or(uncovered.and(speed.greaterThan(.5).or(trodden)))
- const result=reset.select(mix(fresh,wash,.42),mix(old,fresh,k))
- const soft=melted.div(wide),alpha=float(0).toVar()
+ // A thread can vanish from all nine taps for a jitter phase. Mark
+ // contrast in spare negative alpha for at most two missed frames.
+ // Motion or a change of lens gives the pixel back immediately.
+ const steady=reset.or(trodden).or(near.lessThan(HAND)).or(u.lens.w.greaterThan(0)).select(0,
+  smoothstep(.04,.6,speed).oneMinus().mul(max(water,cover).oneMinus()))
+ const keep=detail.mul(steady).toVar()
+ const hold=keep.mul(.72,smoothstep(.01,.065,hi.x.sub(lo.x)).oneMinus())
+ const result=reset.select(mix(fresh,wash,.42),mix(mix(old,fresh,k),past,hold))
+ const soft=melted.div(wide),alpha=max(thin.mul(steady),keep.sub(.5)).negate().toVar()
  If(u.lens.w.greaterThan(0),()=>{alpha.assign(reset.select(soft,mix(clamp(sample(history,uv).a,crisp,loose),soft,k)))})
  return vec4(unpack(result).div(gain),alpha)
 }
