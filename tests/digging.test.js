@@ -156,6 +156,24 @@ test('one stroke fills a deep hole to the height, from the rim and from the bott
  const q=world.add('b','Rowan');q.travel={...p.travel,x:x0,z:z0};for(const x of [0])dig({x:x0,y:H-1,z:z0,r:1.45})
  q.travel.y=t.height(x0,z0);p.travel={x:x0,z:z0+4,y:t.height(x0,z0+4),yaw:0,pitch:-.36,steps:0};const m=world.earth.length;go(true,H);assert.equal(world.earth.length,m)
 })
+test('either button fills a hole of any depth to the set height, wherever they look, and never says to aim',()=>{
+ for(const deep of [3,25,70])for(const pitch of [-1.3,-.6,-.3,-.05,.3])for(const feet of [0,-1.2])for(const fill of [true,false]){
+  const land={height:(x,z)=>z<1?2-deep:2+feet,water:()=>false},t=realmLand(land)
+  const q={x:0,y:2+feet,z:2.2,yaw:0,pitch},d=digCheck({atlas:t,v:{builds:[]},q,tool:'shovel',stroke:3,width:200,level:2,fill})
+  if(pitch===-1.3&&d.reason==='grade')continue // looking at their own feet
+  assert.ok(d.ok,[deep,pitch,feet,fill,d.notice].join())
+  for(const h of d.hits)t.apply(h)
+  const {x,z}=d.hit
+  assert.ok(Math.abs(t.height(x,z)-2)<.03,[deep,pitch,feet,fill,t.height(x,z)].join())
+  assert.ok(Math.hypot(x-q.x,z-q.z)<=12)
+ }
+})
+test('one stroke fills the hole and shaves the hump under the same blade',()=>{
+ const t=realmLand({height:(x,z)=>z>0?2:x<0?2.6:-4,water:()=>false})
+ const d=digCheck({atlas:t,v:{builds:[]},q:{x:0,y:2,z:2.6,yaw:0,pitch:-.36},tool:'shovel',stroke:3,width:300,level:2})
+ assert.equal(d.hits.length,2);for(const h of d.hits)t.apply(h)
+ for(const x of [-.6,.6])assert.ok(Math.abs(t.height(d.hit.x+x,d.hit.z)-2)<.03,x+' '+t.height(d.hit.x+x,d.hit.z))
+})
 test('a high bank comes down to the height in one stroke, and a cliff is opened high enough to walk into',()=>{
  const flat=(h)=>({height:(x,z)=>z<0?h:2,water:()=>false}),ask=(h)=>{const t=realmLand(flat(h));const d=digCheck({atlas:t,v:{builds:[]},q:{x:0,y:2,z:2,yaw:0,pitch:-.05},tool:'shovel',stroke:3});assert.ok(d.ok,d.prompt);t.apply(d.hit);return t}
  assert.ok(Math.abs(ask(5).height(0,-.4)-2)<.02)

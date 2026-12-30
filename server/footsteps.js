@@ -2,7 +2,7 @@ import {BEDROCK} from '../shared/digging.js'
 import {hollow} from '../shared/caves/ground.js'
 import {shopAt,openShop} from '../shared/shops.js'
 import {walkingFactor} from '../shared/medicine.js'
-import {landOnDeck,transfer} from './decks.js'
+import {landOnDeck} from './decks.js'
 import {launchSpeed,rise} from '../shared/leap.js'
 import {footPace,posture} from '../shared/posture.js'
 import {takeShip} from './flotilla.js'
@@ -152,7 +152,9 @@ export function walkTo(world,p,a,locked){
   if(to?.fall){
    credit.spend(d)
    p.travel={...to,yaw,pitch,steps:q.steps+d}
-   return transfer(world,p)
+   p.travel.fall.heard=world.w.time
+   p.walkAt=world.w.time;p.district='';p.atYard=false
+   return
   }
   if(to&&Math.hypot(to.x-X,to.z-Z)<=.08){next=to;continue}
   if(next.cave||hollow(X,next.y,Z))return correct(world,p,'rock')

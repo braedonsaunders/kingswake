@@ -110,17 +110,21 @@ export function spoilFor(stroke,width){
 // deep a hole is makes no difference. lo and hi are the ends of that column.
 const rim=[[0,0]];for(let i=0;i<8;i++)for(const k of [.5,.9])rim.push([k*Math.sin(i*Math.PI/4),k*Math.cos(i*Math.PI/4)])
 const cm=v=>Math.round(v*100)/100
-function levelTarget(t,p,r,level,fill){
- const eye={x:p.x,y:p.y+1.4,z:p.z},v=heading(p.yaw,p.pitch),reach=fill?6.5:5.7
+// Where a level stroke lands. There is always a place: the ground they look at,
+// or the height itself where it lies over a hole, however deep, or simply a few
+// steps ahead. Nobody is ever told to aim better.
+const far=12
+function levelSpot(t,p,level){
+ const eye={x:p.x,y:p.y+1.4,z:p.z},v=heading(p.yaw,p.pitch),flat=Math.hypot(v.x,v.z)
+ const at=t.ray(eye,v,far),seen=at?Math.hypot(at.x-eye.x,at.y-eye.y,at.z-eye.z):Infinity
+ const d=v.y<0&&eye.y>level?(eye.y-level)/-v.y:Infinity
+ if(at&&seen<=d+.02)return at
+ const out=Math.min(d,far),k=out*flat>3.5||d<far?out:3.5/Math.max(flat,.01)
+ return {x:eye.x+v.x*k,y:level,z:eye.z+v.z*k}
+}
+export function levelTarget(t,p,r,level,fill){
  const top=(x,z,y)=>t.floor?t.floor(x,y,z):t.height(x,z)
- let at=t.ray(eye,v,reach)
- // Over a hole they aim at the height it is to have, not at a bottom far below.
- if(fill&&v.y<0&&eye.y>level){
-  const d=(eye.y-level)/-v.y,x=eye.x+v.x*d,z=eye.z+v.z*d
-  if(d<=reach&&(!at||d<Math.hypot(at.x-eye.x,at.y-eye.y,at.z-eye.z))&&top(x,z,level)<level-.04)at={x,y:level,z}
- }
- if(!at)return null
- const {x,z}=at
+ const at=levelSpot(t,p,level),{x,z}=at
  if(fill){
   let y=Infinity
   for(const [a,b] of rim)y=Math.min(y,top(x+a*r,z+b*r,level))
@@ -128,7 +132,7 @@ function levelTarget(t,p,r,level,fill){
   return {x,y,z,r,fill:true,level,lo:cm(y-.6),hi:level}
  }
  let y=-Infinity,open=-Infinity
- for(const [a,b] of rim){y=Math.max(y,top(x+a*r,z+b*r,at.y+r));open=Math.max(open,t.height(x+a*r,z+b*r))}
+ for(const [a,b] of rim){y=Math.max(y,top(x+a*r,z+b*r,Math.max(at.y,level)+r));open=Math.max(open,t.height(x+a*r,z+b*r))}
  if(y<=level+.04)return {x,y:Math.min(at.y,level),z,r,level}
  // A bank comes down whole. Into a high hillside it is a passage one can stand up in.
  const hi=open-level<=4?open+.3:Math.max(at.y+r,level+2.3)
