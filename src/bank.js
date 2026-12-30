@@ -21,6 +21,28 @@ const PARTS=8
 // Shift only by whole repeats of the rock texture at this mesh scale.
 export const bankOrigin=(x,z)=>({x:768*Math.round(x/768),z:768*Math.round(z/768)})
 
+// A saved hole can straddle two roots. A bank is not enough on its
+// own: until all four siblings at each split arrive, the parent still
+// draws its old surface. Request the complete paths in the same turn.
+export function landingBanks(map,x,z,span,visit){
+ const X=Math.floor(x/16)*16,Z=Math.floor(z/16)*16
+ const wanted=new Set(),seen=new Set()
+ for(let u=X-16;u<=X+16;u+=16)for(let v=Z-16;v<=Z+16;v+=16){
+  const key=square(u,v)
+  if(!map.has(key)||Math.hypot(Math.max(0,u-x,x-u-16),Math.max(0,v-z,z-v-16))>14)continue
+  wanted.add(key)
+  for(let s=16;s<span;s*=2){
+   const a=Math.floor(u/(2*s))*2*s,b=Math.floor(v/(2*s))*2*s
+   const parent=a+':'+b+':'+s
+   if(seen.has(parent))break
+   seen.add(parent)
+   visit(a,b,s);visit(a+s,b,s);visit(a,b+s,s);visit(a+s,b+s,s)
+   if(s*2===span)visit(a,b,span)
+  }
+ }
+ return wanted
+}
+
 // The dug ground of one tile. It remembers what it worked out, so that a stroke
 // costs what the stroke touched and not everything that was ever dug here.
 //

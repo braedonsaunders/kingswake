@@ -148,8 +148,6 @@
 .iv-pop .iv-amount{justify-content:space-between}
 .iv-pop .iv-amount output{min-width:56px}
 
-/* With two sides open the bumpers change sides, so the pages above do not claim them. */
-body.pad:has(#dialog:not([hidden]) [data-grid=side]) #ledger .turn{visibility:hidden}
 .iv-rack .iv-suit{font:600 16px/1.05 var(--small);color:var(--lit);background:#23393a;border:1px solid #9c7843;padding:4px;overflow-wrap:anywhere}
 .iv-rack .iv-suit:hover,.iv-rack .iv-suit:focus-visible{background:#475450;border-color:var(--lit)}
 .iv-rack .iv-suit small{display:block;margin-top:5px;color:var(--gold)}

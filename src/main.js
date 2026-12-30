@@ -96,6 +96,7 @@ import {makeDogs} from './dogs.js'
 import {innNames} from './portsCivic.js'
 import {dweller} from './crowd.js'
 import {makeAnnouncer} from './placesUI.js'
+import './places.css'
 import {makeEquipment} from './kitOut.js'
 import {makeHoldBook} from './holdBook.js'
 import {makeNight} from './nightfall.js'
@@ -1692,7 +1693,7 @@ async function start(){
  async function onmessage(m){
   if(m.type==='clock'){g.line.echo(m.sent);return}
   if(m.type==='error'){serverError=m.text;note(m.text);return}
-  if(m.type==='welcome'){syncDoors(m.doorTime);heard=heed(null,m)}
+  if(m.type==='welcome'){syncDoors(m.doorTime);heard=heed(null,m);g.places.remember(m.lore?.places)}
   if(m.type==='state'){
    const now=heed(heard,m)
    // It should not be possible to have missed something. Ask for all of it.

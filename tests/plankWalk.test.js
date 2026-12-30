@@ -2,8 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {walkTo} from '../server/footsteps.js'
-import {hulls,vessel} from '../shared/navy.js'
-import {gangway} from '../shared/gangway.js'
+import {hulls,offset,vessel} from '../shared/navy.js'
+import {dockStep,gangway} from '../shared/gangway.js'
 import {harbour,mooring,ownId,pierside} from '../shared/harbours.js'
 import {footPace} from '../shared/posture.js'
 import {footsteps} from '../src/footsteps.js'
@@ -65,4 +65,45 @@ test('Walk every hull’s plank both ways with W and a part-held stick at every 
   }
  }
  assert.deepEqual(miss,[])
+})
+
+// Someone who follows the rail to the white posts can be farther out
+// than the foot of the stair. They should never have to back up to leave.
+test('Turn straight onto the plank from either edge of the opening and back again',()=>{
+ const w=new World(),v=w.w.province
+ v.holds=[{x:0,z:0,id:1,name:'Bay'}]
+ const homes=[1,-1].map((way,i)=>{
+  const b={id:640+i,kind:'harbour',x:0,z:0,y:1.15,r:0,jetty:28,way,done:true}
+  v.builds.push(b)
+  return harbour(v,ownId(b))
+ })
+ for(const hull of Object.getOwnPropertyNames(hulls)){
+  const towns=w.atlas.ports.filter(o=>pierside(w.atlas,o,{hull,fit:{}}))
+  for(const port of [...towns,...homes]){
+   const s=vessel(1,port,hull),{x,z,yaw}=mooring(port,s,w.atlas)
+   Object.assign(s,{x,z,yaw,active:false,port:port.id})
+   const d=gangway(w.atlas,v,s),{plan,inside,along,side}=d
+   for(const v of [-.26,0,.26]){
+    const at=hull+' at '+port.id+' offset '+v
+    const run=along+v,edge=plan.width(run/plan.half)-.621
+    const point=u=>offset(s,side*u,run)
+    const floor=plan.free(side*edge,run,inside.y)
+    assert.equal(floor?.[1],0,at)
+    const q={...point(edge),y:floor[0],aboard:true}
+    for(let u=edge+.04;u<d.outer;u+=.04){
+     const b=point(u)
+     assert.ok(dockStep(d,q,b.x,b.z,false),at)
+     assert.ok(q.gang,at)
+    }
+    const end=point(d.outer+.02)
+    assert.ok(!dockStep(d,q,end.x,end.z,false)&&!q.gang&&!q.aboard,at)
+    Object.assign(q,end,{y:d.foot.y})
+    for(let u=d.outer-.02;u>side*inside.x-.1;u-=.04){
+     const b=point(u)
+     assert.ok(dockStep(d,q,b.x,b.z,false),at)
+    }
+    assert.ok(q.aboard&&!q.gang,at)
+   }
+  }
+ }
 })

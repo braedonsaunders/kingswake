@@ -1,6 +1,7 @@
 import * as T from 'three/webgpu'
 import {cameraWorldMatrix,cameraViewMatrix,cameraProjectionMatrix,positionLocal,positionPrevious,positionGeometry,mat2,vec2,mat3,attribute,select,texture,uniform,varying,varyingProperty,Fn,vec4,step,vec3,If,mix,smoothstep,dot,floor,mod,sqrt,max,sub,mul,add,clamp,abs,atan,sin,div,Discard,uv,fract,exp,pow} from 'three/tsl'
 import {noise as grainMap,row} from '../light.js'
+import {lightData} from './lightField.js'
 import {painted,read} from './water.js'
 
 // The two columns are the turned x and y axes.
@@ -120,12 +121,15 @@ export function chimney(u){
  const day=read(u.day),density=uniform(0),nearFade=uniform(14)
  m.uniforms={day,density,nearFade}
  const site=attribute('site','vec4'),habit=attribute('habit','vec3')
- const q=varyingProperty('vec2'),k=varying(habit),far=varyingProperty('float')
+ // A funnel only needs the direction. Leave the shared fragment buffer alone.
+ const sun=uniform(new T.Vector3()).onRenderUpdate((frame,node)=>node.value.fromArray(lightData))
+ const q=varyingProperty('vec2'),k=varying(habit),far=varyingProperty('float'),side=varyingProperty('float')
  m.vertexNode=Fn(()=>{
   const a=habit.y.mul(6.283).add(habit.x.mul(1.3))
   q.assign(turn(a).mul(uv().mul(2).sub(1)))
   const eye=cameraViewMatrix.mul(vec4(site.xyz,1)).toVar()
   far.assign(eye.xyz.length())
+  side.assign(dot(positionGeometry.xy,mat3(cameraViewMatrix).mul(sun).xy))
   history(site,positionGeometry.mul(2))
   eye.xy.addAssign(positionGeometry.xy.mul(site.w,2))
   return cameraProjectionMatrix.mul(eye)
@@ -148,7 +152,9 @@ export function chimney(u){
   const p=q.mul(2.1).add(k.y.mul(37)).toVar()
   const b=n(p).mul(.55).add(n(p.mul(2.3).add(k.x)).mul(.3)).add(n(p.mul(5.1)).mul(.15)).toVar()
   const a=sub(1,smoothstep(0,1,r.add(mul(.72,b.sub(.5))))).mul(sub(1,smoothstep(.56,1,r))).mul(k.z).mul(smoothstep(2,nearFade,far)).toVar()
-  const shade=max(.06,mix(.18,.57,k.x).add(mul(.24,b.sub(.5))).add(mul(.07,q.y))).toVar()
+  // Keep the sunlit and shaded sides consistent across revolving puffs.
+  const shade=max(.045,mix(.13,.43,k.x).add(mul(.2,b.sub(.5))).mul(side.mul(1.05).add(1))).toVar()
+  a.mulAssign(a.oneMinus().mul(.32).add(1))
   // A dozen overlapping puffs can make a solid streak. Reduce the optical
   // depth per puff after sunset, especially when seen against the water.
   const night=sub(1,smoothstep(.02,.52,day)).toVar()

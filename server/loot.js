@@ -139,6 +139,13 @@ export function tickLoot(world){
  const unsearched=new Map(bags.map(b=>[b.id,b]))
  for(let i=0;i<bodies.length;){
   const b=bodies[i]
+  // A replacement must never arrive on top of their predecessor, even
+  // when a night's rest or a clock jump crosses the whole absence at once.
+  if(!world.alone&&typeof b.actor==='string'&&b.kind==='settler'&&w.time-b.at>=2*DAY){
+   const bag=unsearched.get(b.id)
+   if(bag)bags.splice(bags.indexOf(bag),1)
+   bodies.splice(i,1);continue
+  }
   if(b.carryAt<=w.time){bodies.splice(i,1);continue}
   carryBody(world,b)
   if(world.alone)b.at+=.1
