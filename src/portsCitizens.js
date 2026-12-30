@@ -15,6 +15,7 @@ import {rounds,flightAt,stopped} from '../shared/rounds.js'
 import {fist,keeps} from './handy.js'
 import {atPost} from '../shared/attend.js'
 import {errand,put} from './errands.js'
+import {given} from './throng.js'
 import {acting} from './stageDirections.js'
 import {attend,partsOf,chooseGesture,gestures} from './greetings.js'
 import {visage,likeness} from './visages.js'
@@ -134,11 +135,12 @@ function outfit(site,group,i,look,npc,palette,stall,successor){
   look.kind==='guard'?site.l.dye:npc&&i<1?null:[null,site.l.dye,site.l.trim,0xd59241,0x5a788c,0xa4422a,0x77873e][(i*3+Math.abs(site.d.seed))%7]
  // Whoever has a name keeps the clothes they are known by.
  const hat=outdoors(group,look.as,npc?visage(look.name,look.as):stall?.rival||stall?.host||stall?.keeper?likeness(look.name,look.as,look.dye):look.kind==='guard'?dye:clothes(look.as,seeded((Math.abs(site.d.seed)*31+i*977+13+successor)>>>0)),npc||stall?.keeper||stall?.host||stall?.rival?look.name:'')
+ let mug
  if(stall?.rival)holdCards(group)
- else if(stall?.guest){const m=fist(['tankard','mug'].find(has),{left:true});if(m)group.getObjectByName('hand1').add(m)}
+ else if(stall?.guest){mug=fist(['tankard','mug'].find(has),{left:true});if(mug)group.getObjectByName('hand1').add(mug)}
  if(work)tradeTool(group,work,dye??site.l.dye,palette)
  if(npc?.role==='market')carry(group,1,'ledger',-.036,-.165,-.012,{pitch:.1})
- return {hat,freeHand:look.kind!=='guard',dispose(){
+ return {hat,mug,freeHand:look.kind!=='guard',dispose(){
   hat.release()
   body.skeleton.dispose()
   group.traverse(m=>{if(m.isMesh&&m!==body&&!m.geometry.userData.shared)m.geometry.dispose()})
@@ -235,12 +237,12 @@ export function actor(site,i,palette,successor=0){
  const fishing=stall?.angler
  const profile=profileOf(d,npc,path?.kind||(stall?.host?'smith':stall?.guest||fishing?'settler':'merchant'),i,stall),{kind}=profile
  profile.as=present(profile.as,women.has(profile.as))
- const {group,update,grasp,speak}=makePerson(kind,profile.as,false,kind==='guard'?'halberd':undefined)
+ const {group,update,grasp,speak,bones}=makePerson(kind,profile.as,false,kind==='guard'?'halberd':undefined)
  const low=site.quality==='low'
  if(low)group.cullRadius=fishing?9:4
  site.root.add(group)
  const rag=stall?.host?barCloth(group):null,token=rag&&keeps[d.port.id]?fist(...keeps[d.port.id]):null,lift=rag&&keeps[d.port.id]?.[1]?.at||[-.33,1.36];let lifted=0
- const {hat,freeHand,dispose}=outfit(site,group,i,profile,npc,palette,stall,successor)
+ const {hat,mug,freeHand,dispose}=outfit(site,group,i,profile,npc,palette,stall,successor)
  const sewing=profile.name==='Lady Vey'
  if(sewing)shirt(group,palette)
  const body=group.children[0]
@@ -251,6 +253,8 @@ export function actor(site,i,palette,successor=0){
  group.shotId=townKey(d.port.id,i)
  group.name=profile.name||kind
  const guest=!!stall?.guest,room=d.lots.find(l=>l.room)
+ // One supper guest sets the mug aside for the evening music.
+ const fiddle=stall?.supper===-1&&given(group,'fiddle'),bow=fiddle&&given(group,'fiddlebow')
  const fish=fishing?angling(group,palette,stall):null
  const grip=fishing?group.getObjectByName('hand-1'):null
  const hips=group.getObjectByName('hips')
@@ -510,7 +514,10 @@ export function actor(site,i,palette,successor=0){
   }
   if(guest){
    if(stall.rival)return ponder(t,dist)
-   const sip=(.5+.5*sin(t*.98+i*3))**6*(1-fear)
+   // The far end of the bench gets quiet after supper. A hail or
+   // a fright brings the sleeper back to the table.
+   const doze=stall.supper===1&&!talking&&!regard&&!busy&&!held?T.MathUtils.smoothstep(lastNow%2400,1520,1600)*(1-fear):0
+   const sip=(.5+.5*sin(t*.98+i*3))**6*(1-fear)*(1-doze)
    hips.position.y=.609
    chest.rotation.x=-.162+.116*sip
    chest.rotation.y=.086*sin(.6*t+i)
@@ -519,12 +526,27 @@ export function actor(site,i,palette,successor=0){
     calf.rotation.x=-1.422
     foot.rotation.x=.041
    }
+   if(fiddle){
+    const playing=lastNow%2400>1430&&!fear&&!regard&&!held
+    bow.visible=fiddle.visible=playing
+    if(mug)mug.visible=!playing
+    if(playing){habit.do('fiddle',1,t,{});return}
+   }
    // The mug stands on the table with a hand round it, and goes up to the mouth and back.
    put(resting,1,[.21-.12*sip,.87+.43*sip,-.42+.2*sip],{on:null,way:[-.72-.1*sip,-.12+.1*sip,-.68],thumb:[0,1-.45*sip,.12+.75*sip],elbow:[.75,-.65,.1]})
    head.rotation.x=.041+.23*sip
    head.rotation.y+=.29*sin(t*.56+i)
    hand.rotation.x=.251+.17*sin(.63*t+i)
    elbow.rotation.x=1.03
+   if(doze){
+    const nod=.025*sin(t*1.7+i)
+    chest.rotation.x-=doze*(.39+nod)
+    head.rotation.x-=doze*(.63+nod)
+    head.rotation.y*=1-doze
+    head.rotation.z+=.18*doze
+    if(bones.lids)bones.lids.scale.x=max(bones.lids.scale.x,1+doze)
+    put(wiping,-1,[-.08,.87,-.45],{on:null,way:[.9,-.09,-.32],palm:[0,-1,0]})
+   }
    return
   }
   if(loaded){
