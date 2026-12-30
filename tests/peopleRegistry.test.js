@@ -1,9 +1,13 @@
+import {siteBlocked} from '../shared/sites.js'
+import {cities} from '../shared/cities/blocks.js'
+import {from} from '../shared/plan.js'
+import {cabinOf} from '../shared/cabins.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {makePeople} from '../src/peopleRegistry.js'
 import {workerKey} from '../shared/citizens.js'
-import {gearReply,peopleScript,tryOnReply} from '../shared/peopleTalk.js'
+import {gearReply,peopleScript,tryOnReply,introduction} from '../shared/peopleTalk.js'
 import {vessel} from '../shared/navy.js'
 import {crewCast} from '../shared/crewCalls.js'
 import {script} from '../tools/audio/script.mjs'
@@ -177,4 +181,72 @@ test('friendly population members use their live key for actions, including on s
  assert.equal(words.length,1)
  g.population.live.clear()
  assert.ok(!api.offer(here))
+})
+
+test('a city shop wall stops X, the doorway and the low counter let it through',()=>{
+ if(!cities.length)return
+ const b=cities[0].lots.find(b=>b.mark),{api}=fixture()
+ let actor
+ api.register({near(q,r,visit){visit(actor)}})
+ function across(x,z,u,v){
+  const q=from(b,x,z,b.plot.y),a=from(b,u,v,b.plot.y)
+  q.yaw=Math.atan2(a.x-q.x,q.z-a.z)
+  actor={id:1,kind:'docker',at:a}
+  return api.near(q)
+ }
+ assert.ok(!across(b.w/2+1,0,b.w/2-1,0))
+ assert.ok(across(0,b.d/2+1,0,b.d/2-1))
+ assert.ok(across(0,.12,0,-2.12))
+})
+
+test('a cabin conversation has to pass through the open door',()=>{
+ const {g,api}=fixture(),s=g.p.ship=vessel(1,{id:'west',x:0,z:0,yaw:0},'frigate')
+ const c=cabinOf(s.hull),a={x:c.x,y:c.floor,z:c.z+.9}
+ const q={x:c.x,y:c.sill,z:c.z-1,yaw:Math.PI}
+ api.crew={id:s.id,folk:[{group:{visible:true,position:a},index:0}]}
+ s.cabinOpen=false
+ assert.ok(!api.near(q,s.id))
+ s.cabinOpen=true
+ assert.ok(api.near(q,s.id))
+ a.x=q.x=c.x+c.w+.45
+ assert.ok(!api.near(q,s.id))
+})
+
+test('a clear aim wins over a closer hand at the edge of the view',()=>{
+ const {api}=fixture(),ahead={id:1,at:{x:0,y:0,z:-2.34}},aside={id:2,at:{x:.62,y:0,z:-1.06}}
+ api.register({near(q,r,visit){visit(aside);visit(ahead)}})
+ assert.equal(api.near(here),ahead)
+ assert.equal(api.near({...here,yaw:.5}),aside)
+})
+
+test('the market counter stops feet but a seller can answer across it',()=>{
+ if(!cities.length)return
+ const square=cities[0].squares.find(q=>q.ward===4)
+ const {api}=fixture(),stall=square.stalls[0],y=square.plot.y
+ const at=from(square,stall.x-1.72,stall.z,y),q=from(square,stall.x+1.5,stall.z,y)
+ const p={at,kind:'maid',role:'vendor',place:'deux'}
+ api.register({near(q,r,visit){visit(p)}})
+ q.yaw=-Math.PI/2
+ assert.ok(siteBlocked(square.x+stall.x,y,square.z+stall.z))
+ assert.equal(api.near(q),p)
+ p.role='shop'
+ assert.ok(!api.near(q))
+ q.x-=.82
+ assert.equal(api.near(q),p)
+})
+
+test('a converted resident is offered once under the population key',()=>{
+ const {api,g}=fixture(),key='shore.apprentice'
+ const hand={populationKey:key,shown:true,x:0,y:0,z:-2,resident:true,street:true,talk:{place:'deux',activity:'shop'}}
+ const entry={hand,key,person:{id:'apprentice',kid:true,as:'sailor',person:{name:'The apprentice'}},cast:{id:'shore'},clip:'hear',x:0,y:0,z:-2}
+ g.population={live:new Map([[key,entry]])}
+ g.towns={throng:{closePeople:[hand]},near:()=>[{who:{who:hand},x:0,y:0,z:-2}]}
+ const seen=[]
+ api.each(here,2.6,p=>seen.push(p))
+ assert.equal(seen.length,1)
+ assert.equal(seen[0].id,key)
+ assert.equal(seen[0].name,'The apprentice')
+ assert.equal(introduction(seen[0]).work,'child')
+ g.population.live.delete(key)
+ assert.ok(!api.near(here))
 })

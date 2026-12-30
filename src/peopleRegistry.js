@@ -12,7 +12,7 @@ import {streetCalls} from '../shared/justice.js'
 import {yearLine,greet} from '../shared/strangers.js'
 import {introduction,reply} from '../shared/peopleTalk.js'
 import {mannerOf} from './greetings.js'
-import {behind,walled} from './sightline.js'
+import {behind,walled,screened} from './sightline.js'
 import {peopleSources} from './peopleSources.js'
 import {listeners} from './peopleListeners.js'
 
@@ -36,20 +36,27 @@ export function makePeople(g,{send,note}={}){
   }
  }
  const audience=listeners(g,each)
+ function blocked(t,q,p,d){
+  if(p.deck!=null)return false
+  if(!t)return screened(q,p.at,g.w?.province?.sites)
+  return t.local&&walled(t,q,p.at)||d>1.2&&p.who?.q&&p.hold==null&&!p.who.guest&&!p.scene&&behind(t,q,p.at,3,.8)
+ }
  function consider(p){
   const a=p.at
   if(!a||p.deck!==deck||abs(a.y-eye.y)>1.3)return
   const u=a.x-eye.x,v=a.z-eye.z,d=hypot(u,v)
   if(!(d<=range))return
-  const dot=d<.28?1:(dx*u+dz*v)/d
-  if(dot<(d<1.6?.55:.77))return
-  const value=(1-dot)*6+d-(p.quest||p.realm||p.inn||p.hold!=null?2.2:p.scene&&food(p)?1.6:0)
-  if(value>=score||d>.85&&town?.local&&walled(town,eye,a)||d>1.2&&p.who?.q&&p.hold==null&&!p.who.guest&&!p.scene&&behind(town,eye,a,3,.8))return
+  const dot=d<.04?1:(dx*u+dz*v)/d
+  // Two people on opposite sides of a market stall are over three
+  // metres apart even with both pressed against the counter.
+  if(d>2.6&&(p.role!=='vendor'||dot<.96)||dot<(d<1.6?.55:.77))return
+  const value=(1-dot)*12+d-(p.quest||p.realm||p.inn||p.hold!=null?2.2:p.scene&&food(p)?1.6:0)
+  if(value>=score||blocked(town,eye,p,d))return
   best=p;score=value;aim=dot;dist=d
  }
  function near(q=g.walker,ship){
   if(!q||q.swim||q.lift||g.p.flight||g.p.soar)return
-  eye=q;deck=ship;town=ship==null?g.townAt?.():null;range=2.6
+  eye=q;deck=ship;town=ship==null?g.townAt?.():null;range=town||ship!=null?2.6:3.45
   dx=sin(q.yaw);dz=-cos(q.yaw);best=null;score=Infinity
   each(q,range,consider,ship)
   return best
