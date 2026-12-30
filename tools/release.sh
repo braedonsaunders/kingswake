@@ -17,7 +17,7 @@ sha=$(git -C $home rev-parse --verify "${1:?which commit}^{commit}") || exit 1
 mode=${2:-all} dir=$work/$sha
 
 check(){
- mkdir -p $log $dir; rm -f $log/*
+ mkdir -p $log $dir; rm -f $log/*(N)
  [[ -d $tree ]] || git -C $home worktree add -q --detach $tree $sha || stop worktree
  git -C $tree checkout -q --detach $sha || stop checkout
  [[ -z $(git -C $tree status --porcelain --untracked-files=no) ]] || stop 'the release tree has changes in it'

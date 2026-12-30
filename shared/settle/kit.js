@@ -211,13 +211,42 @@ function nearestPathNode(g,x,z){
  return best>=0?{i:best,d:bd}:null
 }
 
+// What stops a walker at the landmarks built once, about their own middle, as
+// [x, z, width, depth, top, bottom] or [x, z, {r}, 0, top, bottom], and what
+// there is to stand on. A ramp goes from y at its back to `to` at its front.
+const post=i=>[sin(PI/6+i*PI/3)*2.15,cos(PI/6+i*PI/3)*2.15]
+const LANDMARKS={
+ 'harrow-stump-bandstand':{
+  solids:[[0,0,{r:2.45},0,1.1],...[0,1,2,3,4].map(i=>{const p=post(i),q=post(i+1);return [(p[0]+q[0])/2,(p[1]+q[1])/2,.12,2.2,2.35,1.32,atan2(q[0]-p[0],q[1]-p[1])]})],
+  floors:[{x:0,z:0,r:2.35,y:1.32},{x:0,z:2.72,w:1.55,d:1.5,y:1.28,to:.04}]},
+ 'crawling-pike':{solids:[[0,0,3.4,9.2,1.4]]},
+ 'marie-jeanne':{solids:[[0,0,3.8,11.8,2.25]]},
+ 'mudhen-drydock':{solids:[[0,-.9,3.5,7,2.3],[0,3.5,2.5,2.4,2.3]]},
+ 'cedar-slip-hull':{solids:[[0,0,2.6,11.4,1.9]]},
+ 'boomhead-gantry':{solids:[[-2.6,0,.5,.5,5],[2.6,0,.5,.5,5],[0,1.4,2.1,4,.95]]},
+ 'cinder-boiler':{solids:[[0,0,4.4,1.8,1.9]]},
+ 'milk-trough':{solids:[[0,0,3.85,1.55,.75]]},
+ 'net-wheel':{solids:[[0,0,3.6,2.9,3]]},
+ 'sawdust-mountain':{solids:[[0,0,{r:4.3},0,2.4],[-3.2,2,{r:2.2},0,1.3],[2.9,1.9,{r:2},0,1.2],[-2.4,-2.6,{r:2},0,1.1],[2.6,-2.2,{r:1.7},0,1]]}
+}
+// The same landmarks as things to walk round.
+const landmarkBoxes=site=>(site.settle?.props||[]).flatMap(pr=>(LANDMARKS[pr.custom]?.solids||[]).filter(q=>!q[5]).map(([x,z,w,d])=>{
+ const a=pr.a||0,c=cos(a),n=sin(a)
+ return {landmark:true,x:pr.x+c*x+n*z,z:pr.z-n*x+c*z,c,n,w:w.r||w/2,d:w.r||d/2,front:0,sill:null}
+}))
+// Beside a landmark, on the side that faces `ang` from its middle.
+function beside(pr,ang){
+ const [x,z,w,d]=LANDMARKS[pr.custom].solids[0],u=sin(ang),v=cos(ang),r=w.r?w.r+.95:min((w/2+.95)/max(abs(u),1e-6),(d/2+.95)/max(abs(v),1e-6))
+ return {x:x+u*r,z:z+v*r}
+}
+
 // Where the houses stand, and the ways round them: their corners, a step out
 // from the wall, and the ends of the paths, each joined to all it can see.
 function houseBoxes(site){
  return site._boxes??=(site.settle?.buildings||[]).map(b=>({b,sp:buildingSpec(b)})).filter(o=>!o.sp.shore&&!o.sp.tower).map(({b,sp})=>{
   const c=cos(b.a||0),n=sin(b.a||0),porch=sp.porch||0
   return {id:b.id,x:b.x+n*porch/2,z:b.z+c*porch/2,c,n,w:sp.w/2,d:(sp.d+porch)/2,front:sp.d/2+porch/2+1.05,sill:sp.open&&!sp.openFront&&!sp.pavilion?sp.d/2-porch/2-.8:null}
- })
+ }).concat(landmarkBoxes(site))
 }
 const within=(o,x,z,pad)=>abs(o.c*(x-o.x)-o.n*(z-o.z))<o.w+pad&&abs(o.n*(x-o.x)+o.c*(z-o.z))<o.d+pad
 function crosses(o,ax,az,bx,bz,pad){
@@ -271,7 +300,7 @@ export function routePoints(site,a,b){
  let way=cache.get(key)
  if(!way){
   if(cache.size>2400)cache.clear()
-  const door=q=>{const o=houseBoxes(site).find(o=>within(o,q.x,q.z,-.05));return o&&{o,x:o.x+o.n*o.front,z:o.z+o.c*o.front,sill:o.sill!=null&&(q.x-o.x)*o.n+(q.z-o.z)*o.c<o.sill+.3?[[o.x+o.n*o.sill,o.z+o.c*o.sill]]:[]}}
+  const door=q=>{const o=houseBoxes(site).find(o=>!o.landmark&&within(o,q.x,q.z,-.05));return o&&{o,x:o.x+o.n*o.front,z:o.z+o.c*o.front,sill:o.sill!=null&&(q.x-o.x)*o.n+(q.z-o.z)*o.c<o.sill+.3?[[o.x+o.n*o.sill,o.z+o.c*o.sill]]:[]}}
   const out=door(a),into=door(b)
   if(out&&into&&out.o===into.o)way=[[a.x,a.z],...(a.via?[...a.via].reverse():[]),...(b.via||[]),[b.x,b.z]]
   else{
@@ -789,6 +818,10 @@ function stationSpot(site,person,target,hour,wet){
    const mx=pr.x+(pr.to[0]-pr.x)*u,mz=pr.z+(pr.to[1]-pr.z)*u
    return {x:mx,z:mz,y:pr._y??.45,a:atan2(pr.to[0]-pr.x,pr.to[1]-pr.z),indoors:false,elevated:true,hidden:false,jetty:pr}
   }
+  if(LANDMARKS[pr.custom]){
+   const ang=count>1?slot/count*PI*2:0,q=beside(pr,ang),p=from({x:pr.x,z:pr.z,a},q.x,q.z)
+   return {x:p.x,z:p.z,y:site._ground?.(p.x,p.z)??0,a:a+ang+PI,indoors:false,hidden:false}
+  }
   const built=seatsAt[pr.type]?.[slot]
   if(built&&(pr.type==='bench'||['sit','sup'].includes(poseOf(actAt(person,hour))))){
    const p=from({x:pr.x,z:pr.z,a},built[0],built[1]);return {x:p.x,z:p.z,y:site._ground?.(p.x,p.z)??0,a:a+built[2],seated:true,built:true,table:pr.type==='table',indoors:false,hidden:false}
@@ -1216,6 +1249,15 @@ export function planPlace(rawPlace,{register=false}={}) {
  for(const pr of props){
   clear.push({x:pr.x,z:pr.z,r:2.2,lawn:true})
   if(pr.type==='fire')sounds.push({key:'fire',x:pr.x,z:pr.z,y:1,r:16,v:.36})
+  const built=LANDMARKS[pr.custom]
+  if(built){
+   const o={x:pr.x,z:pr.z,a:pr.a||0}
+   for(const [x,z,w,d,top,low=0,turn=0] of built.solids){
+    const p=from(o,x,z);solids.push({x:p.x,z:p.z,...(w.r?{r:w.r}:{w,d,a:o.a+turn}),y:low,top,_y0:low,_h:top-low,_on:pr})
+   }
+   for(const f of built.floors||[])floors.push({...f,...from(o,f.x,f.z),...(f.r?{}:{a:o.a}),_y0:f.y,...(f.to===undefined?{}:{_to0:f.to}),_on:pr})
+   continue
+  }
   if((pr.type==='jetty'||pr.type==='footbridge')&&Array.isArray(pr.to)){
    const [x1,z1]=pr.to,dx=x1-pr.x,dz=z1-pr.z,L=hypot(dx,dz)||1,a=atan2(dx,dz),w=pr.w||(pr.type==='jetty'?2.2:1.6)
    const mx=(pr.x+x1)/2,mz=(pr.z+z1)/2
@@ -1343,6 +1385,8 @@ export function seatSite(s,baseHeight){
    const by=f._b._y||0
    f.y=by+(f._y0||0)
    if(f._to0!==undefined)f.to=by+f._to0
+  }else if(f._on){
+   const h=s._ground(f._on.x,f._on.z);f.y=h+f._y0;if(f._to0!==undefined)f.to=h+f._to0
   }else if(f._prop){
    const pr=f._prop,[x1,z1]=pr.to
    const h0=s._ground(pr.x,pr.z),h1=s._ground(x1,z1)
@@ -1356,6 +1400,7 @@ export function seatSite(s,baseHeight){
  }
  for(const sl of s.solids){
   if(sl._b){const by=sl._b._y||0;sl.y=by+(sl._y0||0);sl.top=sl.y+(sl._h||3)}
+  else if(sl._on){sl.y=s._ground(sl._on.x,sl._on.z)+sl._y0;sl.top=sl.y+sl._h}
   else if(sl._prop){const py=s._ground(sl.x,sl.z),h=sl._h??((sl.top-sl.y)||1.2);sl._h=h;sl.y=py;sl.top=py+h}
  }
  for(const rm of s.rooms)if(rm._b){const by=rm._b._y||0;rm.y0=by+rm._y0;rm.y1=by+rm._y1}
