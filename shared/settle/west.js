@@ -3059,7 +3059,7 @@ export default [
    {type:'sledge',x:-4,z:2,a:-.2},
    {type:'woodpile',x:4,z:-1,a:.5}
   ],
-  paths:[[0,-2,0,24,1.1]],
+  paths:[[0,1,0,24,1.1],[0,1,-2.2,1.6,1.0]],
   finds:[
    {id:'ice-saw-gear',x:-4,z:2,y:.6,label:'Check the canvas tool-sack on the ice sledge',text:'Wrapped in dry oiled duck cloth sit a sharpened iron bar, timber wedges, and a tin of tallow grease to keep saws from rusting.',give:{bar:1,wedge:1,grease:2}}
   ]},

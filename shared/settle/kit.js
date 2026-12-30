@@ -9,6 +9,7 @@ import {weatherAt} from '../skies.js'
 import {isNight} from '../talk.js'
 import {streetTime,stopped} from '../rounds.js'
 import {placesIn,cramped,seatsAt} from './interiors.js'
+import {applySiteReach} from '../stopReach.js'
 
 const {sin,cos,hypot,atan2,min,max,abs,floor,PI}=Math
 
@@ -1317,7 +1318,7 @@ export function planPlace(rawPlace,{register=false}={}) {
  for(const f of finds){
   marks.push({
    id:'find.'+f.id,find:f,x:f.x,z:f.z,y:f.y||0,_y0:f.y||0,_find:f,
-   reach:2.3,label:f.label,once:'player',read:[f.label,f.text],give:f.give,empty:'Already looked through.',...(place._h&&!place._loaded&&!f.text?{_slim:true}:{})
+   reach:f.reach||2.3,label:f.label,once:'player',read:[f.label,f.text],give:f.give,empty:'Already looked through.',...(place._h&&!place._loaded&&!f.text?{_slim:true}:{})
   })
  }
  // Expand beasts into individual entries for rendering.
@@ -1373,6 +1374,7 @@ export function planPlace(rawPlace,{register=false}={}) {
    when(_book,_night,w){return !personAt(site,p,w?.time??600,undefined,w).hidden}
   })
  }
+ applySiteReach(site,buildingSpec)
  if(register)seatedSites.push(site)
  return site
 }

@@ -4083,7 +4083,7 @@ const stops=[
    {type:'crates',x:2,z:1,a:-.3},
    {type:'flag',x:-2,z:-1,a:0}
   ],
-  paths:[[0,-4,0,6,1.3]],
+  paths:[[0,0,0,6,1.3]],
   finds:[
    {id:'baron-clue-2',x:2,z:1,label:'Open the rusted ledger tin',text:'Inside lies a pencil scrap from the Baron’s clerk: "Too many timber cruisers on this ridge. Carried the heavy iron box two and three-quarter miles north-northwest down to the grey ballast cairn on the south shore, just east of the piled buoys, where I stuck a pole rag in the stones." An iron wedge and four coins lie beneath.',give:{gold:4,wedge:1}}
   ]
@@ -4501,7 +4501,7 @@ const stops=[
    {type:'woodpile',x:-3,z:-1,a:.2},
    {type:'barrels',x:3,z:2,a:-.3}
   ],
-  paths:[[0,-4,0,6,1.1]],
+  paths:[[0,0,0,6,1.1]],
   finds:[
    {id:'capstan-grease',x:2,z:2,label:'Check the capstan grease bucket',text:'Beside four dry seasoned oak capstan bars sits a lidded bucket of axle grease used on the iron spindle.',give:{wood:4,grease:1}}
   ]
@@ -4853,7 +4853,7 @@ const stops=[
    {type:'nets',x:3,z:2,a:-.3},
    {type:'woodpile',x:-3,z:1,a:.2}
   ],
-  paths:[[0,-4,0,6,1.1]],
+  paths:[[0,0,0,6,1.1]],
   finds:[
    {id:'tan-bark',x:-2,z:1,label:'Gather peeled hemlock bark',text:'Neatly bundled beside the cold cauldron are two dry stacks of hemlock bark and two rolls of sturdy cotton mending twine.',give:{hemlock:2,cloth:2}}
   ]
@@ -4881,7 +4881,7 @@ const stops=[
    {type:'stones',x:3,z:1,a:-.2},
    {type:'cart',x:-3,z:2,a:.3}
   ],
-  paths:[[0,-4,0,6,1.1]],
+  paths:[[0,0,0,6,1.1]],
   finds:[
    {id:'ditcher-tools',x:-2,z:2,label:'Check the abandoned handcart',text:'Under the burlap cover on the handcart sit three dressed tiles of kiln-fired stone and a serviceable iron ditching tool.',give:{stone:3,tools:1}}
   ]
@@ -5179,7 +5179,7 @@ const stops=[
    {type:'stones',x:-2,z:2,a:0},
    {type:'flag',x:3,z:-1,a:0}
   ],
-  paths:[[0,-4,0,6,1.1]],
+  paths:[[0,0,0,6,1.1]],
   finds:[
    {id:'ranger-box',x:-2,z:2,label:'Open the rangers’ tin box',text:'Kept dry under the cairn sit two bags of signal charcoal, a clean herbal poultice, and a strip of trail pemmican.',give:{charcoal:2,poultice:1,pemmican:1}}
   ]

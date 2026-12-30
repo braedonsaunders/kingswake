@@ -2297,7 +2297,7 @@ export default [
   name:'Hemlock Tie Skid',x:42580,z:13440,yaw:2.71,r:16,
   text:'Forty hand-hewn hemlock railway ties lie stacked neatly on cedar skids beside the Duchesnay climb. A tally chalked on the end tie counts twelve cents apiece and curses the contractor’s scale.',
   props:[{type:'woodpile',x:-2,z:-1,a:.1},{type:'sawhorse',x:3,z:0,a:-.3},{type:'sledge',x:-4,z:2,a:.4}],
-  paths:[[0,-3,0,14,1.3]],
+  paths:[[0,0,0,14,1.3]],
   finds:[{id:'skid',x:3,z:1,y:.6,label:'Inspect the tie-hewer’s tool crate',
    text:'Under a twist of hemlock shavings sit an iron splitting wedge, two oak trunnels, and a half-eaten bannock still wrapped in wax paper.',
    give:{wedge:1,peg:2,bannock:1}}]
@@ -2634,7 +2634,7 @@ export default [
   name:'The Split Honey Maple',x:35800,z:-5165,yaw:3.21,r:16,
   text:'A lightning-split sugar maple hums lazily with wild forest bees beside an optimistic farmer’s overturned straw skep and a dropped smoker bellows.',
   props:[{type:'beehives',x:0,z:0,a:.2},{type:'stump',x:-3,z:-1,a:0},{type:'crates',x:3,z:1,a:-.3}],
-  paths:[[0,-4,0,12,1.1]],
+  paths:[[0,0,0,12,1.1]],
   finds:[{id:'honeyjar',x:3,z:2,y:.6,label:'Lift the waxed lid on the bee-hunter’s crate',
    text:'Two sealed jars of dark bush maple syrup and comb honey, plus a soothing pot of calendula salve for anyone who argued with the hive.',
    give:{maple:2,salve:1}}]
@@ -2654,7 +2654,7 @@ export default [
   name:'March Ice-Saw Tripod',x:40940,z:-7120,yaw:0.76,r:16,
   text:'A heavy peeled-spruce tripod and a five-foot toothed pond-ice saw stand hauled high into dry timber where winter harvesters left them ahead of the April thaw.',
   props:[{type:'sawhorse',x:0,z:0,a:.2},{type:'sledge',x:-3,z:2,a:.5},{type:'woodpile',x:3,z:-2,a:-.2},{type:'barrels',x:3,z:2,a:0},{type:'lantern',x:-2,z:-1,a:0}],
-  paths:[[-3,0,3,0,2.8],[0,-3,0,11,2.0]],
+  paths:[[-3,0,3,0,2.8],[0,0,0,11,2.0]],
   finds:[{id:'icerig',x:3,z:3,y:.7,label:'Check the greased canvas saw-roll',
    text:'Inside the tarred canvas roll sit an iron ice-bar billet, a spare tin of mutton-tallow grease, and a woollen mitten holding three gold crowns.',
    give:{bar:1,grease:1,gold:3}}]
@@ -2664,7 +2664,7 @@ export default [
   name:'Four-Blaze Cruiser Pine',x:41540,z:-15,yaw:4.63,r:16,
   text:'A towering old-growth white pine bears four neat axe-blazes facing the cardinal points. A soldered tin tally-tube hangs wired to a shoulder-high bough out of reach of snowdrifts.',
   props:[{type:'stump',x:0,z:0,a:0},{type:'sign',x:2,z:1,a:-.2},{type:'woodpile',x:-3,z:-2,a:.4}],
-  paths:[[0,-4,0,12,1.1]],
+  paths:[[0,0,0,12,1.1]],
   finds:[{id:'cruiser',x:2,z:2,y:.9,label:'Unscrew the cruiser’s tin tally-tube',
    text:'Inside is a rolled 1891 Booth timber estimate ("640,000 board feet clean pine, haul downhill to Callander"), a sharpening stone, and two broadhead arrows wrapped in oilcloth.',
    give:{broadhead:2,gold:3}}]
@@ -2845,7 +2845,7 @@ export default [
   name:'The Chewed Salt Box',x:33400,z:8440,yaw:3.00,r:16,
   text:'An old homestead cattle salt-trough sits gnawed down to delicate cedar lace by ten generations of determined porcupines. White quills glint like needles in the woodchips.',
   props:[{type:'trough',x:0,z:0,a:.1},{type:'fence',x:-4,z:-3,to:[4,-3]},{type:'stump',x:3,z:2,a:0}],
-  paths:[[0,-2,0,12,1.1]],
+  paths:[[1,1,0,12,1.1]],
   finds:[{id:'saltlick',x:3,z:3,y:.6,label:'Look inside the salt-keeper’s dry tin',
    text:'A small pouch of coarse rock salt, a sharp throwing knife left stuck in the cedar post, and two silver shillings.',
    give:{throwknife:1,gold:2}}]
@@ -2896,7 +2896,7 @@ export default [
   name:'Four Whitewashed Steps',x:34700,z:-5925,yaw:-1.57,r:16,
   text:'Four neat whitewashed cedar steps lead down onto the warm North Bay sand beside a painted coat-post holding a forgotten straw boater with a faded blue ribbon.',
   props:[{type:'bench',x:-2,z:0,a:.2},{type:'sign',x:2,z:1,a:-.1},{type:'washing',x:-4,z:-2,a:.3}],
-  paths:[[0,-3,0,14,1.2]],
+  paths:[[0,0,0,14,1.2]],
   finds:[{id:'boater',x:2,z:2,y:.9,label:'Check the ribbon pocket in the straw boater',
    text:'A neatly folded linen bath towel, a bottle of rosewater tonic, and three silver shillings left inside the hatband.',
    give:{cloth:1,tonic:1,gold:3}}]
