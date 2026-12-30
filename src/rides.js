@@ -1,3 +1,4 @@
+import {warmLayout} from './webgpu/warmLayout.js'
 import * as T from 'three'
 import {transcoder} from './surfaces.js'
 import {asset} from './asset.js'
@@ -127,6 +128,27 @@ function fitted(o,animal,saddle){
  m.bind(skeleton,animal.mesh.bindMatrix);m.castShadow=m.receiveShadow=m.isGoods=true
  m.boundingSphere=animal.mesh.boundingSphere;m.matrixAutoUpdate=false
  return m
+}
+// Match the padded, quantised bridle and the floating point positions of
+// its fitted harness. Only the latter follows the horse's skeleton.
+export function warmHarness(scene){
+ const coat=new T.MeshStandardMaterial()
+ for(const fitted of [false,true]){
+  const g=new T.BufferGeometry()
+  const packed=(Type,normal)=>new T.InterleavedBufferAttribute(new T.InterleavedBuffer(new Type(4),4),3,0,normal)
+  g.setAttribute('position',fitted?new T.Float32BufferAttribute([0,0,0],3):packed(Uint16Array,false))
+  g.setAttribute('normal',packed(Int16Array,true))
+  g.setAttribute('uv',new T.Uint16BufferAttribute([0,0],2,true))
+  g.setIndex([0])
+  const mesh=fitted?new T.SkinnedMesh(g,coat):new T.Mesh(g,coat)
+  if(fitted){
+   g.setAttribute('skinIndex',new T.Uint16BufferAttribute([0,0,0,0],4))
+   g.setAttribute('skinWeight',new T.Float32BufferAttribute([1,0,0,0],4))
+   mesh.bind(new T.Skeleton([new T.Bone()]))
+  }
+  mesh.castShadow=mesh.receiveShadow=true
+  warmLayout(scene,mesh)
+ }
 }
 export function dressHorse(animal,ridden){
  const pieces=['bridle',ridden?'saddle':'harness'].map(kind=>{

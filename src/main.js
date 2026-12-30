@@ -349,13 +349,14 @@ function cleanView(enabled){
  document.body.classList.toggle('clean-view',enabled)
 }
 // The loading screen lifts when everything behind it can be drawn.
-let veiled=0,calm=0,asked=false,landed=null,curtain=false
+let veiled=0,calm=0,landed=null,curtain=false
 function unveil(ms){
  const late=view.renderer?.late
  if(late){
-  if(!asked&&ms-veiled>60){asked=true;ocean.prepare()}
+  // The hidden draws use the real scaled target, colour attachments and
+  // shadows. A second scene compile can outlive the frame it sampled.
   calm=late.sweep()||g.opening.warming?0:calm+1
-  if((calm<4||!asked)&&ms-veiled<12000)return
+  if(calm<4&&ms-veiled<12000)return
   window.kwLate=Math.round(ms-veiled);late.all=false
  }
  veiled=0
@@ -383,7 +384,7 @@ function mode(k){
  if(k!=='dialog')g.parley.leave()
  if(g.clean)cleanView(false)
  if(k==='loading'){veiled=0;setCurtain(true)}
- else if(g.mode==='loading'&&view?.renderer){curtain=true;document.body.classList.add('veiled');veiled=performance.now();calm=0;asked=false;view.renderer.late.all=true}
+ else if(g.mode==='loading'&&view?.renderer){curtain=true;document.body.classList.add('veiled');veiled=performance.now();calm=0;view.renderer.late.all=true}
  g.mode=k
  show('hud',k==='play');show('planner',k==='survey');show('dialog',k==='dialog');show('front',!view&&k!=='loading');film.show(!view&&k!=='loading');show('loading',k==='loading'||!!veiled)
  // What could be done where they were standing cannot be done from here.
@@ -1557,6 +1558,7 @@ async function start(){
  const why=obstacle()
  if(why)return unavailable(why)
  const socket=ws=new WebSocket(lakeAt)
+ import('./crossing.js').catch(()=>{})
  let newcomer=false
  socket.onopen=()=>send('join',{v:5})
  const progress=text=>$('loadtext').textContent=text
@@ -1600,7 +1602,10 @@ async function start(){
    g.w=m.w;retire(g.w.province?.wayGone||[]);g.players=m.players;g.p={...m.players.find(p=>p.id===m.id),...m.lore};initKit(g.p);hydratePlayerJobs(g.p.jobs);localStorage.kwName=g.p.name
    g.hearths=m.hearths||{}
    g.company.recall(m.said)
-   await warmStone()
+   // Start the survey at the saved position while the device opens.
+   // Both imports and the atlas are shared with charted(), which handles errors.
+   import('./crossing.js').then(m=>m.survey(g.p)).catch(()=>{})
+   const stone=warmStone()
    try{view=await viewport(g,graphicsLost)}catch(e){
     if(g.graphicsLost)return
     if(!(e instanceof NoWebGPU))throw e
@@ -1608,6 +1613,7 @@ async function start(){
     return unavailable(e.message)
    }
    if(g.graphicsLost)return
+   await stone
    view.drawn=settings.quality
    told()
    for(const update of pending)await onmessage(update)

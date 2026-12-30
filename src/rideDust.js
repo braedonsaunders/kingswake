@@ -1,3 +1,4 @@
+import {warmLayout} from './webgpu/warmLayout.js'
 import * as T from 'three/webgpu'
 import {Fn,vec2,vec4,attribute,positionGeometry,positionPrevious,uniform,uv,mix,smoothstep,varying,cameraPosition,cameraWorldMatrix} from 'three/tsl'
 
@@ -38,6 +39,7 @@ export function rideDust(scene){
   return vec4(k.rgb.mul(b.mul(.4).add(.78),mix(.035,1,day)),a)
  })()
  const mesh=new T.Mesh(g,m);mesh.frustumCulled=false;mesh.renderOrder=6;mesh.name='Ride dust';scene.add(mesh)
+ warmLayout(scene,new T.Mesh(g.clone(),m))
  const puffs=[]
  return {
   // tone: linear colour. a: how thick, 0 to 1. r: how big it gets.
