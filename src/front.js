@@ -2,14 +2,14 @@
 // controls immediately, then streams main.js in idle time or on first action.
 import {titleFilm} from './titleFilm.js'
 import {makeAccount} from './account.js'
-import {graphics,suits} from './gpu.js'
+import {graphics,loadOptions,saveOptions} from './gpu.js'
 import {inside} from './zoom.js'
 
 const $=id=>document.getElementById(id)
 const btn=(name,action,cls='secondary')=>`<button class="${cls}" data-do="${action}">${typeof name==='string'?name.replace(/\s+·\s+(?:[A-Z]|F\d+)$/,'<span class="hk">$&</span>'):name}</button>`
 const soundIcon=muted=>`<svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><path d="${muted?'M4 13H10L17 7V25L10 19H4ZM22 13L29 20M29 13L22 20':'M4 13H10L17 7V25L10 19H4ZM22 12Q26 16 22 20M25 8Q32 16 25 24'}"/></svg>`
-const settings={controlHints:'brief',quality:suits(graphics()),volume:75,music:48,voice:100,subtitles:true,mute:false,fov:72,crowd:100,sensitivity:100,invert:false,blood:true,vibration:true,padSpeed:100,flying:false,buttons:{},...JSON.parse(localStorage.kwOptions||'{}')}
-const save=()=>localStorage.kwOptions=JSON.stringify(settings)
+const settings=loadOptions()
+const save=()=>saveOptions(settings)
 const whole=inside?parent.document:document
 const fullLabel=()=>whole.fullscreenElement||whole.webkitFullscreenElement?'Exit fullscreen':'Fullscreen'
 const syncFullscreen=()=>{for(const b of document.querySelectorAll('[data-do="fullscreen"]')){b.textContent=fullLabel();b.title='Alt + Enter'}}
