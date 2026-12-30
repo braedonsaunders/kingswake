@@ -1242,10 +1242,13 @@ export function makePerson(kind, as, aboard, carries) {
     if(on&&!plates[at])plates[at]=list.flatMap(([name,bone,turn=0])=>sides.map(s=>{const m=fitting(name);m.rotation.y=-s*turn;bones[bone+s].add(m);return m;}));
     if(plates[at])for(const m of plates[at])m.visible=on;
   }
-  function harnessed(actor,armed){
+  function fittings(actor){
     bolt('feet',wornOf(actor,'feet')==='greaves',[['greave','calf'],['sabaton','foot']]);
     bolt('hands',wornOf(actor,'hands')==='plates',[['vambrace','elbow'],['knuckles','hand',PI/2]]);
     for(const k in cuffs)bolt('cuff '+k,wornOf(actor,'hands')===cuffs[k][4],[[k,'elbow']]);
+  }
+  function harnessed(actor,armed){
+    fittings(actor);
     const name=wornOf(actor,'shield');
     if(buckler.name!==name){left.remove(buckler);buckler=fitting(name);buckler.position.y=-.07;left.add(buckler);if(slung)chest.remove(slung);slung=null;}
     buckler.visible=armed&&shieldOut(actor)||!!actor.shown&&!['bow','spear','maul','drill','shovel'].includes(actor.tool)&&!isGun(actor.tool);
@@ -1954,5 +1957,5 @@ export function makePerson(kind, as, aboard, carries) {
   };
   const armament=()=>o.player?held:o.archer?knife:weapon;
   group.shotBones=bones;
-  return {group,update,grasp,mirror:turnOver,hold,lengthen,figure,struck,edge,bones,beat:v=>{cycle=v;measured=true},get weapon(){return armament()},speak:bones.lids?speak:null};
+  return {group,update,grasp,fittings,mirror:turnOver,hold,lengthen,figure,struck,edge,bones,beat:v=>{cycle=v;measured=true},get weapon(){return armament()},speak:bones.lids?speak:null};
 }
