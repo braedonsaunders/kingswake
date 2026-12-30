@@ -1,9 +1,37 @@
+import * as T from 'three'
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+import {weathered,rockMaterial} from './wildRocks.js'
 import {factions} from '../shared/factions.js'
 import {bridgeRise} from '../shared/outlaws.js'
 import {oak} from './portsMason.js'
 const {sin,cos}=Math
+// A few glacial blocks, cut and weathered like the granite on the shore.
+// Fit their faces inside the same footprint used by movement and arrows.
+let granite
+function* outcrop(root,c,ground){
+ const stones=[]
+ for(const [kind,u,v,w,d,h] of c.objects||[]){
+  if(kind!=='rock')continue
+  const across=Math.ceil(w/3.4),along=Math.ceil(d/3.4),dx=w/across,dz=d/along
+  for(let j=0;j<along;j++)for(let i=0;i<across;i++){
+   const x=u+dx*(i+.5)-w/2,z=v+dz*(j+.5)-d/2
+   const g=weathered(13+stones.length%7,false,4)
+   g.computeBoundingBox()
+   const span=g.boundingBox.getSize(new T.Vector3())
+   g.center().scale(dx*1.19/span.x,h*1.23/span.y,dz*1.19/span.z)
+   g.translate(x,ground(x,z)+h*.365,z)
+   stones.push(g)
+   yield
+  }
+ }
+ if(!stones.length)return
+ const mesh=new T.Mesh(mergeGeometries(stones),granite??=rockMaterial())
+ mesh.castShadow=mesh.receiveShadow=true
+ root.add(mesh)
+}
 // A pollarded tree marks the alarm. The rope and the runner meet here.
-export function* furnish(b,c,ground,line,cloth=0xc79a8b,ridgeTent,base=0){
+export function* furnish(b,c,ground,line,cloth=0xc79a8b,ridgeTent,base,root){
+ yield* outcrop(root,c,ground)
  const wood=(a,d,r)=>b.tube('bark',0x72543b,[a,d],r,8)
  if(c.bell){
   const [x,z]=c.bell,h=ground(x,z)
@@ -172,18 +200,6 @@ export function* furnish(b,c,ground,line,cloth=0xc79a8b,ridgeTent,base=0){
    }
    for(let i=-5;i<=7;i++)a.box('oak',0x473422,0,.01,i*.75,1.81,.1,.2)
    for(let j=0;j<8;j++)a.put('boulder'+(1+j%4),.25*sin(j),3.1,3.47-j,2*j,1.13,0x665e58)
-  }
-  if(kind==='rock'){
-   const n=Math.ceil(d/1.3),m=Math.ceil(w/1.45)
-   for(let j=0;j<n;j++){
-    for(let i=0;i<m;i++){
-     const k=i*7+j*3,x=w*((i+.5)/m-.5),z=d*((j+.5)/n-.5)
-     const h=height*(.87+.12*sin(k))
-     a.put('boulder'+(1+k%4),x,-.49,z,k,1.39,0x665e56)
-     if(height>2)a.put('boulder'+(1+(k+2)%4),x*.78,h*.48-.48,z*.83,k,1.23,0x736860)
-    }
-    yield
-   }
   }
   if(kind==='mill'){
    for(const f of [-1,1]){

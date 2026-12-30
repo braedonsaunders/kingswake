@@ -42,6 +42,13 @@ export function caveClear(x,z,pad=0,low=false){
  if(!list)return false
  for(const c of list){
   const lx=x-c.x,lz=z-c.z
+  // The Second Shaft is just below the turf. Tree roots would pierce
+  // the haulage way and both stopes, even well back from the portals.
+  if(c===secondShaft){
+   const [dx,dz]=c.mouths[0].dir,s=lx*dx+lz*dz,u=lz*dx-lx*dz
+   if(s>12-pad&&s<44+pad&&abs(u)<5+pad)return true
+   for(const r of c.rooms)if((lx-r.x)**2+(lz-r.z)**2<(r.rx+3.5+pad)**2)return true
+  }
   for(const m of c.mouths||[]){
    if(m.kind==='sink'){if(hypot(lx-m.x,lz-m.z)<m.w+(low?.9:pad+2.8))return true;continue}
    const [dx,dz]=mouthBasis(m),px=lx-m.x,pz=lz-m.z

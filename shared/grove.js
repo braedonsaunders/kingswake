@@ -10,7 +10,7 @@ import {track,posts} from './roads.js'
 // of stems, so an axe finds the same trunk at every graphics setting.
 import {district} from './streets.js'
 import {coves} from './anchorages.js'
-import {clearings} from './clearings.js'
+import {clearings,dens} from './clearings.js'
 import {siteCleared,sitesNear,roadStops} from './sites.js'
 import {hoards} from './treasure.js'
 import {yardAt,planted} from './farms.js'
@@ -58,7 +58,14 @@ function workings(x,z){
  return false
 }
 const reservations=new WeakMap()
+const [sx,sz,yaw]=dens.mouth,ac=Math.cos(yaw),as=Math.sin(yaw)
 export function reserved(chart,x,z,pad=0,low=false){
+ // The hands at Red Sluice scythe three metres beyond the jetty on
+ // either side and keep the walk from the gate to the water clear.
+ if(low&&Math.abs(x-sx)<41&&Math.abs(z-sz)<41){
+  const u=ac*(x-sx)-as*(z-sz),v=as*(x-sx)+ac*(z-sz)
+  if(u>9&&u<39.3&&Math.abs(v)<4.65)return true
+ }
  if(caveClear(x,z,pad,low)||track(x,z,low?.1:Math.min(4,pad+1))||siteCleared(x,z,pad,low))return true
  let index=reservations.get(chart)
  if(!index){
