@@ -15,7 +15,7 @@ import {boardAt} from '../shared/notices.js'
 import {wildNotices} from '../shared/wildNotices.js'
 import {castLane} from '../shared/angling.js'
 import {quests,locate,place} from '../shared/quests.js'
-import {siteById,toWorld} from '../shared/sites.js'
+import {sites,siteById,toWorld,markAt,reachMark} from '../shared/sites.js'
 import banks from '../shared/pastures.js'
 import {habitat} from '../shared/wildlife.js'
 import {regions} from '../shared/settle/index.js'
@@ -48,6 +48,12 @@ export function checkGround(atlas=loadAtlas()){
   return false
  }
  for(const [id,t] of Object.entries(hoards))check('hoard',id,dry(t,.3)&&approach(t))
+ for(const s of sites)if(s.land){
+  for(const m of s.marks){
+   const at=markAt(s,m)
+   check('wayside',s.id+'.'+m.id,approach(at,m.reach||2,q=>reachMark(q,s,m)))
+  }
+ }
  for(const t of finds)check('find',t.id,t.kind==='plane'?wet(t):dry(t)&&approach(t))
  for(const t of portFinds)check('dive',t.id,diveBed(chart,t)!==null&&wet(t)&&t.bed>=-10)
  for(const t of seaPosts)check('wreck',t.id,[-1,0,1].every(side=>wet(offset(t,side*(t.B/2+2),0))))
@@ -66,6 +72,12 @@ export function checkGround(atlas=loadAtlas()){
   const t=district(atlas,p),q=t.spawn
   check('spawn',p.id,Math.abs(t.ground(q.x,q.z)-q.y)<.1&&walkable(chart,q,q.x,q.z))
   check('dock',p.id,wet(p)&&approach(q))
+  // Each pier has a sloping approach and a level end over water.
+  for(const deck of t.piers)if(deck.back>8){
+   const end=t.world(deck.x,deck.front-.8)
+   check('pier',p.id+'.'+deck.x,wet(t.world(deck.x,deck.front+1),0)&&approach({...end,y:deck.y},.7))
+  }
+  for(const boat of t.boats)check('boat',p.id+'.'+boat.x,wet(t.world(boat.x,boat.z)))
   check('fishing',p.id,castLane(chart,{...q,yaw:t.yaw+Math.PI},0))
   for(const l of t.lots)if(l.type==='gate'){
    const {x,z}=boardAt(l)
