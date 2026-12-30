@@ -1,0 +1,79 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {BoxGeometry,Matrix4,Mesh,MeshBasicMaterial,PlaneGeometry} from 'three/webgpu'
+import {pool,stageStore} from '../src/webgpu/stageStore.js'
+
+test('adjacent holes coalesce in either order and the high water mark falls',()=>{
+ const a=pool(16,'slots')
+ for(let i=0;i<4;i++)assert.equal(a.take(4),4*i)
+ assert.throws(()=>a.take(1),RangeError)
+ a.give(8,4);a.give(0,4);a.give(4,4)
+ assert.equal(a.take(10),0)
+ a.give(12,4)
+ assert.equal(a.end,10)
+ a.give(0,10)
+ assert.equal(a.end,0)
+})
+
+const small={vertices:48,indices:72,instances:8,draws:8,visible:16,models:3}
+const mesh=new Mesh(new BoxGeometry(),new MeshBasicMaterial())
+test('sharing, hiding, removal and stale handles leave the other copies intact',()=>{
+ const s=stageStore(small),a=s.add(mesh),b=s.add(mesh)
+ assert.equal(s.commands,1)
+ assert.equal(s.count,2)
+ assert.equal(s.spans.array[4],36)
+ assert.equal(s.batches.size,1)
+ assert.throws(()=>a.move(new Matrix4()))
+ b.show(false)
+ assert.equal(s.objects.array[3],0)
+ b.show(true)
+ a.remove();a.remove()
+ const c=s.add(mesh,{kind:'moves',shadow:false})
+ assert.equal(c.at,a.at)
+ a.show(true)
+ assert.equal(s.objects.array[1],5)
+ c.move(new Matrix4().makeTranslation(8,9,10))
+ assert.equal(s.poses.array[12],8)
+ assert.equal(s.poses.array[28],0)
+ assert.equal(s.commands,2)
+ b.remove();c.remove()
+ assert.equal(s.end+s.commands+s.batches.size,0)
+})
+
+test('crowds reuse index, vertex, draw, visibility and transform space after failure',()=>{
+ const s=stageStore({...small,vertices:24,indices:36})
+ for(let i=0;i<10;i++){
+  assert.throws(()=>s.add(mesh,{levels:[{until:25},{object:new Mesh(new PlaneGeometry())}]}),RangeError)
+  const h=s.crowd(mesh.geometry,mesh.material,new Float32Array(8*16),{kind:'moves'})
+  const values=new Float32Array(8*16).fill(1)
+  h.move(values)
+  assert.deepEqual(s.poses.array,values)
+  assert.throws(()=>h.move(new Matrix4()))
+  assert.equal(s.spans.array[7],0)
+  assert.equal(s.end,8)
+  h.remove()
+ }
+})
+
+test('each cluster has its own bounds, compact list and draw, sharing the level decision',()=>{
+ const s=stageStore(small)
+ s.add(mesh,{kind:'skinned',cluster:4,levels:[{until:20},{object:new Mesh(new PlaneGeometry(),mesh.material)}]})
+ assert.equal(s.commands,4)
+ assert.deepEqual([...s.lod.array.slice(8,10)],[0,3])
+ assert.deepEqual([...s.lod.array.slice(12,14)],[3,4])
+ assert.deepEqual([...s.batches.values()][0].offsets,new Set([0,20,40,60]))
+ for(let i=0;i<4;i++){
+  assert.equal(s.spans.array[i*8+7],i)
+  assert.equal(s.spans.array[i*8+4],i===3?6:12)
+ }
+})
+
+test('only changed runs are sent after the first upload',()=>{
+ const s=stageStore(small)
+ const h=Array.from({length:7},()=>s.add(mesh,{kind:'moves'}))
+ const runs=[],flush=()=>s.poses.flush((a,start,n)=>runs.push([start,n]))
+ flush()
+ for(const i of [1,2,5])h[i].move(new Matrix4())
+ flush();flush()
+ assert.deepEqual(runs,[[0,112],[16,32],[80,16]])
+})
