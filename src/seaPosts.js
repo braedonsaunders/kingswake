@@ -5,6 +5,8 @@ import {floatingPose} from '../shared/floatingDeck.js'
 import {postDecks} from '../shared/seaDecks.js'
 import {errand} from './errands.js'
 import {given} from './throng.js'
+import {outfit} from './wardrobe.js'
+import {seeded} from '../shared/rules.js'
 import {burning} from './flames.js'
 import {rug,picture} from './prints.js'
 import {makePerson} from './people.js'
@@ -70,10 +72,18 @@ function planking(b,i,a,c,width,rise,broken){
   if(edge>Math.max(width(a),width(c))+.16)continue
   const hole=broken&&(i>=2&&i<=3&&mid>.96||i>=-6&&i<=-4&&mid<-.64||edge>3.3&&abs(i)>5&&n>.15)
   if(hole){
-   if(i!==2&&i!==-4)continue
-   const t=i===2?a:c,A=[left(t),rise(t),21*t],B=[right(t),rise(t),21*t]
-   const P=[mid+.14*n,rise(t)+.14+.17*n,21*t+(i===2?1:-1)*(.6+.5*cos(seed))]
-   b.face('worn',oak,A,B,P);b.face('worn',oak,B,A,P)
+   if(i!==2&&i!==-4||cos(seed*3)<-.75)continue
+   // Splits run with the grain. Some boards snapped almost flush
+   // with the rib, others still hang down into the hold.
+   const dir=i===2?1:-1,t=dir>0?a:c,y=rise(t)-.039
+   const length=.19+1.11*(.5+.5*sin(seed*4.87)),slope=.46*cos(seed*3.11)-.12
+   const cuts=[l,l+.084+.051*n,r-.068+.037*cos(seed),r]
+   for(let k=0;k<3;k++){
+    const u=(cuts[k]+cuts[k+1])*.5,d=length*(.81+.37*cos(seed+k*8.03))
+    const h=y+d*(slope+.074*sin(seed*7+k))
+    b.beam(n<0?'wetwood':'worn',boards[abs(j)%6],[u,y,21*t],[u,h,21*t+dir*d],cuts[k+1]-cuts[k]-.004,.1)
+    if(k===1&&n>0)b.beam('oak',honey,[u,h,21*t+dir*d],[u,h+.06*n,21*t+dir*(d+.22*n)],.031,.034)
+   }
    continue
   }
   const seam=(i+j*5)%4===0,offset=seam?.018:0
@@ -174,10 +184,67 @@ function casement(w,x,y,z,width,height){
  w.box('oak',honey,x,y+height*.48,z,width,.044,.082)
  for(const f of sides)w.box('oak',oak,x+f*width/6,y,z,.042,height,.09)
 }
+// The cork line hangs slack between its two pegs.
+function net(b){
+ const knot=(i,j)=>[i*.18,3.26-j*.127-(.25+j*.037)*(1-i*i/100),.064*sin(i*.82+j*.4)]
+ for(let i=-10;i<=10;i++){
+  if(!(i%2)){
+   const [x,y,z]=knot(i,0)
+   b.round('oak',honey,x,y-.053,z,.048,.11,.051,6)
+   if(i<10)b.tube('plain',tar,[knot(i,0),knot(i+2,0)],.02,4)
+  }
+  for(let j=0;j<5;j++)if(!((i+j)%2))for(const f of sides){
+   if(abs(i+f)<=10)b.tube('plain',0x947453,[knot(i,j),knot(i+f,j+1)],.009,4)
+  }
+ }
+}
+function cards(b){
+ b.box('oak',tar,0,.653,0,1.85,.1,1.02)
+ b.box('canvas',0x145042,0,.753,0,1.74,.018,.93)
+ for(const f of sides){
+  b.box('worn',oak,0,.393,.85*f,1.92,.082,.39)
+  for(const k of sides){
+   b.box('oak',tar,.72*k,0,.85*f,.13,.4,.29)
+   b.box('oak',oak,.77*k,0,.39*f,.125,.66,.13)
+   const hand=b.at(k*.41+.032*f,.772,.29*f,.21*f*k-.13*f)
+   for(let i=-1;i<2;i++){
+    const card=hand.at(.067*i,.004*(i+1),.016*i*i*f,.28*i*f)
+    card.box('plain',0xf7e6c2,0,0,0,.099,.003,.146)
+    for(const j of sides)card.at(.017*j,.003,.034*j,PI/4).box('plain',k*f===i?red:tar,0,0,0,.024,.002,.024)
+   }
+   for(let j=0;j<3;j++)hand.round('brass',0xcd9347,.055*j-.08,.001,-.15*f,.027,.012*(2+j+k),.027,10)
+  }
+  b.put('tankard',.73*f,.773,-.14*f,f)
+ }
+ b.put('candlestick',.12,.773,.03,0,.84)
+ b.box('plain',0xd4bb9c,-.13,.773,0,.1,.064,.155)
+ b.box('plain',0x8f2015,-.13,.837,0,.093,.004,.148)
+}
 function taproom(b){
  const r=b.at(0,1.8,0)
  weathered(r,0,.084,0,7.55,18.9)
  rug(r,'kilim',0,.09,-.85,2.54,9.7)
+ cards(r.at(2.38,.084,-3.4))
+ weathered(r,-2.79,.22,-3.48,1.38,2.52)
+ for(const f of sides){
+  net(r.at(f*3.33,0,-3.89,PI/2))
+  r.put('barrel',f*3.08,.086,4.62,.12*f,.89)
+  r.put('bottle',f*3.08,.862,4.62)
+ }
+ // A tally cut on the old mast for every unpaid round.
+ const mast=r.at(1.47,0,-2.14,-.62)
+ mast.round('oak',oak,0,.08,0,.228,3.36,.228,16)
+ for(const y of [.14,.34,2.06,3.1])mast.round('plain',iron,0,y,0,.24,.078,.24,16)
+ for(let i=0;i<6;i++){
+  const y=.84+.152*i
+  for(let j=-2;j<2;j++)mast.at(0,y,0,.2*j).beam('plain',0xbf8e56,[0,0,.228],[.013,.104,.228],.011)
+  mast.beam('plain',honey,[-.091,.024,.219],[.065,.081,.233],.014)
+ }
+ // Spilled ale follows the seams in the floor.
+ for(let i=0;i<15;i++){
+  const x=2.19+.23*sin(i*2),z=1.86+.28*cos(i*7),d=.04+.32/(1+i*.28),y=.087+i*.00023
+  r.face('worn',0x604b42,[x-.043,y,z-d],[x-.07,y,z+d],[x+.047,y,z+d*.67],[x+.035,y,z-d*.6])
+ }
  r.box('oak',0x884727,0,3.51,0,7.68,.2,19)
  for(const z of [-8,-5.6,-2.6,0,2.6,5.4,8]){
   r.box('oak',tar,0,3.22,z,7.68,.3,.23)
@@ -195,8 +262,11 @@ function taproom(b){
   t.put('roundtable',0,0,0,0,.78)
   for(const k of sides){
    t.put('stool',0,0,k*.87)
-   t.put('bowl',0,.79,k*.32)
-   t.put('tankard',k*.26,.79,k*.27,k)
+   if(f>0&&k<0)t.put('bottle',.29,.85,-.15,.32,.86,null,0,PI/2)
+   else{
+    t.put('bowl',0,.79,k*.32)
+    t.put('tankard',k*.26,.79,k*.27,k)
+   }
   }
   t.put('loaf',.18,.79,0,1,.7)
   t.put('candlestick',-.28,.79,0,.6,.82)
@@ -318,12 +388,24 @@ function market(b){
     w.beam('canvas',c,[x,4.46,-2],[x,3.39,2.46],.49,.14)
     w.box('canvas',c,x,2.98,2.46,.49,.46,.12)
    }
-   for(let j=0;j<4;j++)w.put(['crate','fishbasket','sack','barrel','bolts'][(i+2+j)%5],j-1.42,1.13,1.31,j*.35,.75)
+   if(i*f<0)net(w.at(0,.18,2.24))
+   // Give the seller a step above the cargo. Keep the tall goods
+   // at the ends where they don't hide the hands taking payment.
+   w.box('worn',oak,0,0,2.08,2.68,.19,.55)
+   const end=i*f>0?1:-1
+   w.put(i<0?'barrel':'sack',-1.57*end,1.13,1.24,.35,.87)
+   w.put(i<0?'bolts':'fishbasket',1.35*end,1.13,1.28,-.27,1.04)
+   w.put(abs(i)===1?'scale':'handbasket',.87*end,1.13,.88,.07,.88)
+   w.put('ledger',-1.31*end,1.159,.64,.15,1,null,0,PI/2)
+   if(i>0)for(let j=0;j<4;j++)w.put('trout',1.52*end,1.175,.37+j*.17,.13*cos(j),.92,null,PI/2)
+   else for(let j=0;j<3;j++)w.put('bottle',1.51*end+.14*sin(j*4),1.13,.48+.17*j,j,.88)
    for(let j=-2;j<=2;j++){
-    w.put(j%2?'bottle':'mug',j*.44,1.13,.58,j*.7,.82)
-    const u=j*.49
-    for(let k=0;k<3;k++)w.round('plain',iron,u+k*.087,1.13,.31,.046,.076,.04,7)
-    if(i<0)w.beam('brass',iron,[u,1.17,.31],[u+.17,1.17,.31],.027)
+    const u=j*.42-.24*end,v=.42+.1*sin(j*11+f)
+    if(i<0){
+     for(const k of sides)w.round('plain',iron,u+k*.087,1.13,v,.048,.076,.04,7)
+     w.beam('brass',iron,[u-.087,1.17,v],[u+.087,1.17,v],.027)
+    }else for(let k=0;k<3;k++)w.round('plain',iron,u+k*.082,1.13,v,.046,.076,.04,7)
+    w.round('brass',0xbf8756,u+.055*cos(j),1.13,1.14+.07*sin(j),.033,.06+.016*j,.033,9)
    }
   }
  }
@@ -568,6 +650,7 @@ function wheeling(view,time){
  }
  view.birds.done()
 }
+const spot=new T.Vector3()
 function watch(view,eye,time){
  const {post,root,open,deck}=view,p=floatingPose(deck,time)
  if(view.print&&!view.print.visible)view.print.visible=view.print.material.map.image.width>1
@@ -588,32 +671,51 @@ function watch(view,eye,time){
  if(!view.folk){
   const folk=view.folk=[]
   function add(as,x,y,z,face,job,prop,inside=false){
+   // Share the town's crowd and animation atlas. Only the sleeping
+   // docker needs a pose of his own, folded over the table.
+   if(view.throng&&job!=='sleep'&&(post.id==='tap'||post.id==='float')){
+    const rnd=seeded(713+folk.length*17)
+    rnd()
+    const who=view.throng.add({as,look:outfit(as,rnd),thing:prop||null,hat:inside?null:undefined})
+    folk.push({who,x,y,z,face,job,inside,phase:folk.length*1.42})
+    return
+   }
    const o=makePerson('settler',as,true)
    o.group.position.set(x,y,z)
    o.group.rotation.y=face
    o.actor={id:folk.length+1,tool:'hands'}
    o.act=errand(o.group);o.job=job;o.inside=inside
    if(prop)given(o.group,prop)
+   if(prop==='fiddle')given(o.group,'fiddlebow')
    folk.push(o);root.add(o.group)
   }
   if(post.id==='tap'){
    add('cook',0,1.91,-7.94,PI,'wave',null,true)
    add('sailor',-1.24,1.91,-7.94,PI,'sup','tankard',true)
+   add('merchant',1.79,1.91,-8.03,2.89,'tally',null,true)
+   add('deckhand',1.21,1.9,-6.07,-.14,'chat',null,true)
+   add('sailor',2.32,1.9,-5.81,.62,'sup','tankard',true)
    add('raider',-.76,1.93,8.94,0,'lean',null,true)
    add('merchant',1.34,1.93,7.4,1.25,'sup','tankard',true)
-   add('deckhand',-2.38,1.9,-3.4,-PI/2,'lute','lute',true)
-   add('maid',2.4,1.9,-3.4,PI/2,'clap',null,true)
-   add('sailor',-2.77,1.9,-2.02,-.45,'sup','tankard',true)
-   add('docker',1.72,1.9,-4.24,1.8,'dance',null,true)
-   for(const f of sides)for(const k of sides)add((f>0?['merchant','sailor']:['docker','goodwife'])[k>0?1:0],f*2.39,1.86,2.85+k*.87,k>0?0:PI,'dine',null,true)
+   add('deckhand',-2.83,2.02,-4.11,-1.92,'lute','lute',true)
+   add('sailor',-2.81,2.02,-2.83,-1.5,'fiddle','fiddle',true)
+   add('maid',-1.58,1.9,-4.48,1.94,'clap',null,true)
+   add('docker',-1.63,1.9,-2.25,1.03,'dance',null,true)
+   for(const f of sides)for(const k of sides){
+    add((f>0?['merchant','sailor']:['captain','docker'])[k>0?1:0],2.38+.41*k,1.884,-3.4+f*.85,f>0?0:PI,'dine',null,true)
+    add((f>0?['docker','sailor']:['merchant','goodwife'])[k>0?1:0],f*2.39,1.86,2.85+k*.87,k>0?0:PI,f>0&&k<0?'sleep':'dine',null,true)
+   }
   }
   for(const f of sides){
    if(post.id==='tap')add('docker',f*4.64,1.82,-2.24,-f*PI/2,'sup','tankard')
    if(post.id==='float'){
-    add(f>0?'sailor':'docker',f*1.63,1.86,-8.68,-f*PI/2,'lean')
-    add(f>0?'docker':'merchant',f*1.69,1.81,-4.34,f*PI/2,'wave')
-    add(f>0?'merchant':'goodwife',f*1.67,1.81,4.34,f*PI/2,'sup','tankard')
-    add(f>0?'goodwife':'sailor',f*1.61,1.86,8.68,-f*PI/2,'lean')
+    for(const i of [-2,-1,1,2]){
+     const z=i*4.34,y=deck.floor(0,z),j=i*f+(i*f<0?2:1)
+     add(['sailor','docker','merchant','goodwife'][j],f*1.59,y,z+(abs(i)===1?-.69*i:.89*sin(i*8+f)),-f*1.52,['lean','browse','hear','chat'][j])
+     add(['merchant','maid','sailor','cook'][j],f*4.08,1.99,z+.27*cos(i*4+f),f*1.51,['wave','tally','lift','chat'][j])
+    }
+    add('deckhand',f*1.64,1.82,5.62,-1.86*f,'bring','sack')
+    add('docker',f*1.51,1.82,-5.57,-1.3*f,'sup','tankard')
    }
    if(post.id==='gaol')for(const i of [-3,-1,1,3])add(i>0?'sailor':'docker',f*3.03,1.81,i*2.54+.27,-f*PI/2,i>0?'lean':'wave')
    if(post.id==='bones')add('raider',-.88,deck.floor(-.88,f*2.68),f*2.68,PI/2,'lean')
@@ -627,11 +729,24 @@ function watch(view,eye,time){
  if(view.at>time-(d<625?.04:.12)&&time>view.at&&near===view.near)return
  view.at=time;view.near=near
  for(const o of view.folk){
-  o.group.visible=near&&(!o.inside||d<45**2)
+  const visible=near&&(!o.inside||d<45**2)
+  if(o.who){
+   if(!visible)o.who.hide()
+   else{
+    spot.set(o.x,o.y,o.z).applyQuaternion(root.quaternion).add(root.position)
+    o.who.put(spot.x,spot.y,spot.z,o.face-p.yaw,o.job,time+o.phase)
+   }
+   continue
+  }
+  o.group.visible=visible
   if(o.group.visible){
    const t=time+o.actor.id*1.42
    o.update(t,0,0,false,o.actor,time)
-   o.act.do(o.job,1,t,o.actor)
+   if(o.job==='sleep'){
+    o.act.do('dine',1,0,o.actor)
+    o.bones.chest.rotation.x=-1.02+.028*sin(t*1.47)
+    o.bones.head.rotation.set(-.37,.8,.14)
+   }else o.act.do(o.job,1,t,o.actor)
   }
  }
 }
@@ -644,7 +759,7 @@ function finish(b,sign){
 }
 const build={tap:tavern,keep:fort,gaol:jail,float:market,bones:wreck,boom:gate}
 const shown=new WeakMap()
-export function seaView(scene,eye,fleet,time){
+export function seaView(scene,eye,fleet,time,throng){
  const old=shown.get(scene),post=eye&&nearPost(eye,2300)
  if(!post&&!old)return
  const open=!!post&&fleet?.posts?.[post.id]>time
@@ -652,6 +767,7 @@ export function seaView(scene,eye,fleet,time){
   if(old.post===post&&old.open===open)return watch(old,eye,time)
   if(old.sign){old.sign.map.dispose();old.sign.dispose()}
   old.birds?.dispose()
+  for(const o of old.folk||[])o.who?.leave()
   if(old.works)dispose(old.works)
   dispose(old.root);shown.delete(scene)
  }
@@ -672,7 +788,7 @@ export function seaView(scene,eye,fleet,time){
  // the rug has a pattern instead of rendering the single loading texel.
  const print=sign&&hull.children.find(o=>o.material===yard().print)
  if(print)print.visible=false
- const view={post,deck,open,root,sign,works,print}
+ const view={post,deck,open,root,sign,works,print,throng}
  scene.add(root);shown.set(scene,view)
  watch(view,eye,time)
 }

@@ -6,6 +6,16 @@ import {boat,oar} from './portsGreatWork.js'
 import {crown,plant} from './portsGreens.js'
 
 const {sin,cos,PI}=Math
+export function sausages(m,x,y,z,n=4){
+ m.cord([[x,y,z],[x,y-.18*n,z]],.009)
+ for(let i=1;i<=n;i++){
+  const h=y-.18*i,c=i%2?0xa3432e:0x8b3727
+  m.round('plain',c,x,h+.006,z,.012,.032,.043,7,false)
+  m.round('plain',c,x,h+.038,z,.043,.104,.043,7,false)
+  m.round('plain',c,x,h+.142,z,.043,.032,.012,7,false)
+ }
+}
+
 export function moored(m,x){
  const skiff=boat(m,x,-.3,4.46,6.7,2.08,.91,[0x413e35,0x234547,0x426462,0xe0be88,0x893922],{a:PI/2})
  oar(skiff,[-.66,.4,-2.1],[.38,.65,1.47])

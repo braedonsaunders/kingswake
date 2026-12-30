@@ -166,7 +166,7 @@ export function estimate(s,d){
 export function specs(s){
  const h=hulls[s.hull],f=s.fit,heavy=f.frame==='iron',square=f.rig==='square',late=f.rig==='lateen'
  const mass=h.mass*(heavy?1.26:1)+(f.battery==='basilisk'?1.1:.32)*h.guns+(f.deck==='pot'?1.3:.25)
- return {...h,mass,hp:Math.round(h.hp*(heavy?1.35:1)),speed:h.speed*(h.steam?1:f.cloth==='silk'?1.11:f.cloth==='hemp'?.96:1)*(h.mass/mass)**.3,
+ return {...h,mass,hp:s.id<0&&s.raidFit&&s.rating||Math.round(h.hp*(heavy?1.35:1)),speed:h.speed*(h.steam?1:f.cloth==='silk'?1.11:f.cloth==='hemp'?.96:1)*(h.mass/mass)**.3,
   turn:h.turn*(h.steam?1:square?.87:late?1.14:1)*(h.mass/mass)**.42,hands:h.hands+(f.hold==='hammocks'?4:0),
   cargo:h.cargo+(f.hold==='racks'?3:0),kits:f.hold==='shop'?3:f.hold==='locker'?1:2,
   stern:fittings.stern[f.stern||'fog'],shot:fittings.battery[f.battery],gun:fittings.deck[f.deck]}
@@ -187,7 +187,9 @@ export const grapple=70
 export const flagship=s=>s.hunt==='warden'&&!s.post
 // A dismasted flagship can still work her broadside. Hull damage or
 // grape can silence the battery even with her sails intact.
-export const boardable=s=>s.hp>0&&(flagship(s)?s.hp<=s.rating*.18||s.crew<=16:s.hp<=specs(s).hp*.38||s.crew<=specs(s).hands*.4||s.rig<=22)
+export const boardable=s=>s.hp>0&&(flagship(s)?s.hp<=s.rating*.18||s.crew<=16:
+ s.id<0&&s.raidFit?s.hp<=s.rating*.16||s.crew<=specs(s).hands*.24||s.raidFit!=='dread'&&s.rig<=22:
+ s.hp<=specs(s).hp*.38||s.crew<=specs(s).hands*.4||s.rig<=22)
 export function boardCheck(s,e,now=0){
  if(!e||e.hp!=null&&!(e.hp>0)||e.fit&&!boardable(e))return {ok:false,why:'none',text:'Come within '+grapple+' m of a ship that is dead in the water'}
  const d=range(s,e)

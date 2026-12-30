@@ -29,8 +29,10 @@ function pages(kind,text){
    {say:'Vote for his hat',to:'hat',flag:'deux-votes',need:{flag:'deux-minutes',not:'deux-votes'}})
   nodes.hat={text:'Deux voix pour le chapeau ! Two votes for his hat. Fifteen for the duck. Take the count back to city hall.'}
   nodes.vote={text:'Seize voix ! Sixteen votes for the duck, one for his hat. Take the count to city hall.'}
- }else if(kind==='hotel')first.choices.push({say:'Stay until morning',bed:true,cost:{gold:5}})
- else{
+ }else if(kind==='hotel'){
+  first.choices.push({say:'Stay until morning',bed:true,cost:{gold:5}},{say:'May I see the suite?',to:'lift'})
+  nodes.lift={text:'À droite en entrant. Turn right as you come in. The brass lift goes straight up to the suite.'}
+ }else{
   first.choices.push({say:'Raise the curtain',to:'firstAct'})
   nodes.firstAct={text:'The mayor waddles to the lectern. “I have ordered a bridge across this pond.” “It’s a puddle!” “My little girl painted it. Be polite.”',choices:[
    {say:'Applaud the bridge',to:'bridge'},{say:'Call for the duck',to:'duck'}]}
@@ -39,6 +41,30 @@ function pages(kind,text){
  }
  return nodes
 }
+// The lift opens in the same place on both floors. Its two landings
+// are seated with the hotel, including when the ground survey changes.
+function marketSuite(b,pin,marks){
+ const {plot,a}=b,x=10.32,y=6.4,w=9.6,d=10.2,z=(b.d-d)/2,h=3.63
+ const o={...from({x:0,z:0,a},x,z),y,a,w,d}
+ const walls=room({...o,top:h,t:.26})
+ const at=(u,v)=>from({x:b.x-pin.x,z:b.z-pin.z,a},x+u,z+v)
+ const when=()=>!plot.gone
+ const lift=-d/2+1.46
+ const lower={...at(0,lift+1.17),yaw:Math.PI-a},upper={...lower}
+ const up={...at(0,lift),id:'suite',label:'Ride up to the market suite',when,reach:1.78,go:upper}
+ const down={...at(0,lift),id:'lobby',label:'Take the lift to the lobby',when,reach:1.78,go:lower}
+ const bed={...at(-2.87,-2.66),id:'canopy',label:'Grand Hôtel',when,reach:2.16,talk:{name:'Suite du Marché',nodes:{
+  first:{text:'On dort bien ici. You’ll sleep well here. The hotel supplies earplugs for the onion auction.',choices:[
+   {say:'Sleep until morning',bed:true,cost:{gold:5}},{say:'Read the guest book',to:'book'}]},
+  book:{text:'“Lovely view. I can see my hat from here.” The signature is a muddy webbed foot.'}
+ }}}
+ plot.floors.push(walls.floor)
+ plot.solids.push(...walls.solids,block(o,-2.87,-2.66,2.08,2.69,2.49),
+  block(o,2.98,1.95,1.36,1.36,1),block(o,0,lift-.73,2.4,1.46,y+h,0))
+ marks.push(up,down,bed)
+ b.suite={x,y,z,w,d,h,lift,up,down,lower,upper,bed}
+}
+
 export function publicRoom(b,pin,marks){
  const k=b.landmark,plan=plans[k]
  if(!plan)return
@@ -59,6 +85,8 @@ export function publicRoom(b,pin,marks){
  }
  if(k==='church')plot.solids.push(block(o,-8.55,13.72,3.7,1.2,top))
  if(k==='theatre')plot.solids.push(block(o,0,-d/2+2.03,w,4.08,1.21))
+ if(k==='hotel')marketSuite(b,pin,marks)
+ if(k==='hall')for(const side of [-1,1])for(const v of [.2,3.9])plot.solids.push(block(o,side*12.65,v,15.1,.89,.86))
  b.civic={top,width,z,benches}
  b.room={...walls.dark,y0:0,y1:top}
  b.desk={...from({x:b.x-pin.x,z:b.z-pin.z,a},0,z),id:k,label:name,reach:2.4,when:()=>!plot.gone,talk:{name,nodes:pages(k,text)}}
