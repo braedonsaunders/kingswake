@@ -158,16 +158,25 @@ export async function prepareScenery(renderer,chart,g,quality,{x,y,z,yaw}){
    // Ask for the ground underfoot now. The rest of the shoreline
    // can wait until the shared shaders are in flight.
    ready.coast(x,z)
-   yield
-   // A partial ward is continued by the ordinary landing.
-   yield* ready.towns.prepare(x,z)
   }
   const parts=fixtures()
   while(atTitle()&&!parts.next().done)await nextTask()
   if(!atTitle())return ready
   await nextTask()
   if(!atTitle())return ready
-  ready.forests=await assemble(woodland(scene,chart,quality,renderer,sea.uniforms))
+  // The tailor can work while the material graphs are being made.
+  // The stage already knows the layouts of every harbour material.
+  // Don't put the entire waterfront and its uploads ahead of the sun.
+  const streets=ready.towns.prepare(x,z)
+  function* alongside(work){
+   for(;;){
+    const step=work.next()
+    if(step.done)return step.value
+    yield step.value
+    if(atTitle()&&!streets.next().done)yield
+   }
+  }
+  ready.forests=await assemble(alongside(woodland(scene,chart,quality,renderer,sea.uniforms)))
   // Stream the stage buffers a slice at a time too. The culling pass
   // would otherwise inherit all the unfinished uploads on the click.
   async function upload(){
@@ -177,8 +186,8 @@ export async function prepareScenery(renderer,chart,g,quality,{x,y,z,yaw}){
     ready.stage.flush()
    }while(ready.stage.pending)
   }
-  await upload()
   if(!atTitle())return ready
+  ready.stage.flush()
   await nextTask()
   if(!atTitle())return ready
   const samples=fleetSamples(rounds)
@@ -195,11 +204,13 @@ export async function prepareScenery(renderer,chart,g,quality,{x,y,z,yaw}){
   }
   try{
    await nextTask()
-   if(atTitle())await assemble(landingDraws(renderer,draw,null,true))
+   if(atTitle())await assemble(alongside(landingDraws(renderer,draw,null,true)))
   }finally{
    samples.removeFromParent()
    for(const mesh of samples.children)mesh.geometry.dispose()
   }
+  while(atTitle()&&!streets.next().done)await nextTask()
+  if(atTitle())await upload()
   while(atTitle()&&ready.coast.stats().pending){
    await nextTask()
    if(atTitle())ready.coast(x,z)
