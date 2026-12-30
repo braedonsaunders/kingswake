@@ -10,6 +10,8 @@ import {glazing} from './glazing.js'
 import {single,instanced,has} from './props.js'
 import {hang,turns,lay} from './cordage.js'
 import {burning,blaze} from './flames.js'
+import {angleRod} from './rodGrip.js'
+import {airborne,overRail} from './peerPose.js'
 import {makePerson} from './people.js'
 import {dressed,same,eldest} from './dress.js'
 import {away,present,wear} from './figures.js'
@@ -1023,7 +1025,7 @@ function company(root,s,k,deck,detail,wheel){
  function muster(){
   if(!helmsman){
    helmsman=makePerson(foe?'settler':'player',foe?'raider':undefined,true)
-   helmsman.group.position.set(wheel[0],floorY+.02,wheel[2]+.62);if(!crewCast)setCast(helmsman.group,false);root.add(helmsman.group)
+   helmsman.group.position.set(wheel[0],floorY+.02,wheel[2]+.49);if(!crewCast)setCast(helmsman.group,false);root.add(helmsman.group)
    return
   }
   const i=folk.length,a=spots[i%spots.length],as=(foe?their:own)[i],woman=as==='deckhand'
@@ -1042,25 +1044,50 @@ function company(root,s,k,deck,detail,wheel){
   if(was){was.group.removeFromParent();was.group.children[0]?.skeleton?.dispose()}
   const o=dressed(p,first);root.add(o.group);return o
  }
- function party(list,t,roll,first,far,dt){
+ // Only show a climb when we saw the same sailor alongside a moment
+ // ago. A new arrival on the lake starts already on deck.
+ let alongside
+ function party(s,list,t,roll,first,far,dt){
   const keep=new Set()
   if(list&&!far)list.others.forEach((p,i)=>{
    keep.add(p.id);const o=person(p,list.all,friends.get(p.id));friends.set(p.id,o)
    const q=p.deckhand
    if(q){
     const g=o.group,v=g.position,far=!o.onDeck||Math.hypot(q.x-v.x,q.z-v.z)>2.5
+    if(!o.onDeck&&p.id!==list.me){
+     const from=alongside?.find(a=>a.id===p.id)?.travel
+     if(from?.swim||from?.row){
+      const x=(from.x-s.x)*cos(s.yaw)+(from.z-s.z)*sin(s.yaw)
+      const z=(from.z-s.z)*cos(s.yaw)-(from.x-s.x)*sin(s.yaw)
+      if(abs(x)<B/2+4&&abs(z)<half+3)o.climb={at:t,side:x<0?-1:1,y:from.y}
+     }
+    }
     const gap=far?0:Math.hypot(q.x-v.x,q.z-v.z),f=far?1:Math.min(1,dt*6/(gap||.001)),ease=far?1:1-Math.exp(-dt*16)
     v.set(v.x+(q.x-v.x)*f,v.y+(q.y+(q.lift||0)-v.y)*ease,v.z+(q.z-v.z)*f)
     g.rotation.set(0,g.rotation.y+wrap(-q.yaw-g.rotation.y)*ease,-roll*.35)
     o.speed=damp(o.speed||0,Math.min(1,gap*2.8),12,dt);o.onDeck=true
     g.visible=g.matrixWorldAutoUpdate=!(first&&p.id===list.me)
-    o.update(t,o.speed,0,false,{id:p.id,tool:'hands',gear:p.gear,skills:p.skills},t)
+    const climb=o.climb,age=climb?t-climb.at:2
+    if(climb&&age<1.35){
+     const inboard=smoothstep(age,.77,1.35),rim=width(clamp(q.z/half,-1,1))+.26
+     v.x=lerp(climb.side*rim,q.x,inboard)
+     v.y=lerp(climb.y,q.y+.99,smoothstep(age,0,1))-smoothstep(age,1,1.35)*.99
+     g.rotation.y=climb.side*pi/2+wrap(-q.yaw-climb.side*pi/2)*inboard
+     o.speed=0
+    }else o.climb=null
+    const path=o.path??={}
+    path.x=v.x;path.z=v.z;path.yaw=-g.rotation.y
+    o.update(t,o.speed,0,false,{id:p.id,tool:'hands',gear:p.gear,skills:p.skills},t,null,path)
+    if(o.climb)overRail(o,v.y,1-smoothstep(age,.92,1.35))
+    else if(q.lift)airborne(o,q.lift)
+    if(p.fishing)angleRod(o,p.fishing,t)
     return
    }
    o.onDeck=false
    const [x,z]=berth(i,half,width);o.group.position.set(x,floorY+.02,wheel[2]+z);o.group.rotation.set(0,0,-roll*.35);o.group.visible=o.group.matrixWorldAutoUpdate=!(first&&p.id===list.me)
    o.update(t,0,0,false,{id:p.id,tool:'hands',gear:p.gear,skills:p.skills},t);const h=smoothstep(sin(t*.31+p.id),.3,.7);if(h)o.hold(1,palm.set(.05,1.66,-.2),along.set(-.5,.3,-.6),h)
   })
+  alongside=list?.all
   for(const [id,o] of friends)if(!keep.has(id)){o.group.removeFromParent();o.group.children[0]?.skeleton?.dispose();friends.delete(id)}
  }
  const spot=id=>id===helmsman?.who?helmsman.group:friends.get(id)?.group||null
@@ -1071,8 +1098,8 @@ function company(root,s,k,deck,detail,wheel){
   const added=!hide&&s.crew>0&&folk.length<count
   if(added)muster()
   if(!helmsman)return
-  const who=list?.steer;party(list,t,roll,first,partyHide,dt)
-  if(who&&!partyHide&&!same(helmsman,who,eldest(list.all,who))){helmsman=person(who,list.all,helmsman);helmsman.group.position.set(wheel[0],floorY+.02,wheel[2]+.62);if(!crewCast)setCast(helmsman.group,false)}
+  const who=list?.steer;party(s,list,t,roll,first,partyHide,dt)
+  if(who&&!partyHide&&!same(helmsman,who,eldest(list.all,who))){helmsman=person(who,list.all,helmsman);helmsman.group.position.set(wheel[0],floorY+.02,wheel[2]+.49);if(!crewCast)setCast(helmsman.group,false)}
   helmsman.who=who?.id
   const hHide=who?partyHide:hide
   helmsman.group.visible=helmsman.group.matrixWorldAutoUpdate=s.wheel!==-1&&!hHide&&!s.steady&&!(first&&(!who||who.id===list.me));first&&=!helmsman.group.visible
@@ -1086,12 +1113,14 @@ function company(root,s,k,deck,detail,wheel){
   if(rate>0&&!added&&crewStep<rate)return
   const stepDt=rate?crewStep:dt;crewStep=0
   if(!hHide&&!first){
-   helmsman.group.rotation.z=-roll*.35
+   helmsman.group.rotation.z=0
    helmsman.update(t,0,0,false,{tool:'hands'},t)
    for(const e of sides){
     // Hands stay on the rim as it turns, and shift their grip when it goes far.
-    const a=clamp(-s.rudder*.8,-.7,.7)+(e>0?.12:pi-.12),x=cos(a)*.42,q=wheel[1]-floorY-.02+sin(a)*.42
-    hold(helmsman,e,x,q,-.56,-sin(a)*.6,cos(a)*.35,-.75)
+    const a=clamp(-s.rudder*1.07,-.72,.72)+(e>0?.58:pi-.58),size=helmsman.size||1
+    const x=cos(a)*.365,y=wheel[1]-floorY-.02+sin(a)*.365
+    hold(helmsman,e,x/size,y/size,-.48/size,-sin(a),cos(a),0)
+    helmsman.grasp(e,1)
    }
   }
   if(hide)return

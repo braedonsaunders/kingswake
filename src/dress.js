@@ -25,7 +25,10 @@ export function clad(l,p){
 const seen=(p,first)=>clad(lookOf(p,first),p)
 // A player as others see them: a body and what it has on.
 export function dressed(p,first){
- const l=seen(p,first),o=makePerson('player',bodyOf(l));paint(o,l);return o
+ const l=seen(p,first),o=makePerson('player',bodyOf(l))
+ const body=o.group.children[0]
+ if(body.living)body.living.friend=true
+ paint(o,l);return o
 }
 export const bodyOf=l=>l.sex==='w'?'captain':'rover'
 export function paint(o,l){
@@ -40,7 +43,9 @@ export const eldest=(players,p)=>!players?.some(o=>o.id<p.id)
 // Who is on the deck of a ship: one of them at the wheel, and the rest beside it.
 export function ship(g,s){
  if(!(s.id>0)||!s.active)return null
- const all=(g.players||[]).filter(p=>p.ship?.id===s.id&&aboard(p)&&!p.soar);if(!all.length)return null
+ // Even an empty deck needs to know who is swimming alongside when
+ // the first member of the crew comes over the rail.
+ const all=(g.players||[]).filter(p=>p.ship?.id===s.id&&aboard(p)&&!p.soar)
  const at=helmOf(g.players,s),steer=all.find(p=>p.id===at&&!p.fishing?.rail)||null
  const others=all.filter(p=>p!==steer).map(p=>p.fishing?.rail?{...p,deckhand:p.fishing.rail}:p)
  return {steer,others,me:g.p.id,all:g.players}

@@ -616,7 +616,7 @@ test('Shared Boil-Book and Goose Tally record fixed choices, reject free text an
 })
 
 
-import {gooseFlight,SEASONAL_BOOKS,pickWinner} from '../shared/wonders.js'
+import {gooseFlight,smeltWave,smeltCatch,SEASONAL_BOOKS,pickWinner} from '../shared/wonders.js'
 import {yearTalk,yearBuilt,yearLine,greet,greetings,lines as strangerLines} from '../shared/strangers.js'
 import {script as audioScript} from '../tools/audio/script.mjs'
 
@@ -712,4 +712,118 @@ test('All eight approved townsperson seasonal lines gate to three days before th
  assert.equal(new Set(gLines.map(g=>g.id)).size,8)
  const sLines=audioScript().filter(l=>l.id.includes('.year-'))
  assert.equal(sLines.length,16)
+})
+
+
+test('Night Smelt Dip (pike-rapids-mill, days 46-53) runs deterministic river waves, records best dip, moves neighbours, and prints Gazette notices',()=>{
+ const pm=siteById.get('pike-rapids-mill'),hc=siteById.get('herb-root-camp')
+ assert.ok(pm&&hc)
+
+ // Find a peak run time and a thin trough time within the 13.5 s river cycle.
+ let peakT=0,thinT=0
+ for(let t=0;t<14;t+=.1){
+  const w=smeltWave(t)
+  if(w.density>=.95&&!peakT)peakT=t
+  if(w.density<.05&&!thinT)thinT=t
+ }
+ const hi=smeltCatch(peakT),lo=smeltCatch(thinT)
+ assert.equal(hi.tier,'run')
+ assert.ok(hi.count>=19&&hi.count<=31,'peak run catch should be 19-31, got '+hi.count)
+ assert.equal(lo.tier,'thin')
+ assert.ok(lo.count>=1&&lo.count<=5,'trough catch should be 1-5, got '+lo.count)
+
+ // Neighbours Marta Lind & Yves Gagnon walk over from herb-root-camp during days 46-53.
+ const april=worldOnDay(48,20,0),july=worldOnDay(72,12,0),clear={rain:0}
+ assert.equal(personAt(pm,pm.settle.people.find(p=>p.id==='marta'),april.time,clear,april).hidden,false)
+ assert.equal(personAt(pm,pm.settle.people.find(p=>p.id==='yves'),april.time,clear,april).hidden,false)
+ assert.equal(personAt(hc,hc.settle.people.find(p=>p.id==='marta'),april.time,clear,april).hidden,true)
+ assert.equal(personAt(hc,hc.settle.people.find(p=>p.id==='yves'),april.time,clear,april).hidden,true)
+ // Out of season (July): back home at herb-root-camp, absent from pike-rapids-mill.
+ assert.equal(personAt(pm,pm.settle.people.find(p=>p.id==='marta'),july.time,clear,july).hidden,true)
+ assert.equal(personAt(hc,hc.settle.people.find(p=>p.id==='marta'),july.time,clear,july).hidden,false)
+
+ // Live dipping records best single haul and rejects manual ledger writes or off-season dips.
+ const events=[],makeWorld=w=>({active:new Map(),w,cool:new Map(),emit:e=>events.push(e),msg:(line,sound,only)=>events.push({line,sound,only})})
+ const stand=(s,id,w)=>markAt(s,s.marks.find(m=>m.id==='do.'+id),w.time,w)
+ const guest=(id,name,s,mark,w)=>({id,name,hp:100,tales:[],heard:[],travel:stand(s,mark,w)})
+ const w=worldOnDay(48,20,0),world=makeWorld(w)
+ // Align w.time to a thin trough first, then a peak run.
+ w.time=Math.floor(w.time/13.5)*13.5+13.0
+ const p1=guest('p1','Rowan',pm,'dip-smelt',w),p2=guest('p2','Clara',pm,'dip-smelt',w)
+ siteAction(world,p1,{site:pm.id,mark:'do.dip-smelt'})
+ const firstDip=ledgerBook('smelt',w).entries.find(e=>e.id==='p1')
+ assert.ok(firstDip&&firstDip.count<=5)
+ // Cooldown blocks immediate re-dip.
+ siteAction(world,p1,{site:pm.id,mark:'do.dip-smelt'})
+ assert.equal(ledgerBook('smelt',w).entries.find(e=>e.id==='p1').dips,1)
+ // Move to peak run (>2.8 s later): p1 improves their best haul; p2 dips thin.
+ const nextCyc=Math.floor(w.time/13.5)*13.5+13.5;w.time=nextCyc+smeltWave(nextCyc).peak
+ siteAction(world,p1,{site:pm.id,mark:'do.dip-smelt'})
+ const bestDip=ledgerBook('smelt',w).entries.find(e=>e.id==='p1')
+ assert.ok(bestDip.count>=19,'best haul updated on peak dip')
+ assert.equal(bestDip.dips,2)
+ // Manual write to read-only smelt board is rejected.
+ const pBoard=guest('p3','Cheat',pm,'smelt-board',w)
+ siteAction(world,pBoard,{site:pm.id,mark:'do.smelt-board',count:99})
+ assert.equal(ledgerBook('smelt',w).entries.length,1)
+ // Off-season dip is rejected.
+ const wOff={...worldOnDay(72,12,0),province:w.province},offWorld=makeWorld(wOff)
+ siteAction(offWorld,guest('p2','Clara',pm,'dip-smelt',wOff),{site:pm.id,mark:'do.dip-smelt'})
+ assert.equal(ledgerBook('smelt',wOff).entries.length,1)
+ // Gazette: 2 days before (day 44), active (day 48), winner after (day 54).
+ const gp={name:'Rowan',tales:[],stats:{}}
+ assert.ok(gazette('cairn',gp,worldOnDay(44,12,0)).adverts.some(a=>a.includes('Pike Rapids Mill in two days')))
+ assert.ok(gazette('cairn',gp,w).adverts.some(a=>a.includes('Silver smelt are running')))
+ const wAfter={...worldOnDay(54,12,0),province:w.province}
+ assert.ok(gazette('cairn',gp,wAfter).adverts.some(a=>a.includes('Rowan')&&a.includes(bestDip.count+' smelt')))
+})
+
+test('Three-Roof Cider Pressing (mclennan-clearing, days 98-105) turns shared screw-press, fills jugs every 4 heaves, moves neighbours, and prints Gazette notices',()=>{
+ const mc=siteById.get('mclennan-clearing'),ga=siteById.get('grafted-apple-tree'),sm=siteById.get('split-cedar-maze')
+ assert.ok(mc&&ga&&sm)
+
+ // Neighbours Caleb Braddock (379 m) & Oswald Kettlewell walk over during days 98-105.
+ const sept=worldOnDay(100,14,0),july=worldOnDay(72,12,0),clear={rain:0}
+ assert.equal(personAt(mc,mc.settle.people.find(p=>p.id==='caleb'),sept.time,clear,sept).hidden,false)
+ assert.equal(personAt(mc,mc.settle.people.find(p=>p.id==='oswald'),sept.time,clear,sept).hidden,false)
+ assert.equal(personAt(ga,ga.settle.people.find(p=>p.id==='caleb'),sept.time,clear,sept).hidden,true)
+ assert.equal(personAt(sm,sm.settle.people.find(p=>p.id==='oswald'),sept.time,clear,sept).hidden,true)
+ // Out of season (July): back home at grafted-apple-tree & split-cedar-maze.
+ assert.equal(personAt(mc,mc.settle.people.find(p=>p.id==='caleb'),july.time,clear,july).hidden,true)
+ assert.equal(personAt(ga,ga.settle.people.find(p=>p.id==='caleb'),july.time,clear,july).hidden,false)
+ assert.equal(personAt(sm,sm.settle.people.find(p=>p.id==='oswald'),july.time,clear,july).hidden,false)
+
+ // Turning the oak press bar 4 times fills 1 jug and updates shared clearing tally.
+ const events=[],makeWorld=w=>({active:new Map(),w,cool:new Map(),emit:e=>events.push(e),msg:(line,sound,only)=>events.push({line,sound,only})})
+ const stand=(s,id,w)=>markAt(s,s.marks.find(m=>m.id==='do.'+id),w.time,w)
+ const guest=(id,name,s,mark,w)=>({id,name,hp:100,tales:[],heard:[],travel:stand(s,mark,w)})
+ const w=worldOnDay(100,14,0),world=makeWorld(w)
+ const p1=guest('p1','Rowan',mc,'turn-press',w),p2=guest('p2','Clara',mc,'turn-press',w)
+ for(let i=0;i<3;i++){
+  w.time+=2
+  siteAction(world,p1,{site:mc.id,mark:'do.turn-press'})
+ }
+ assert.equal(w.province.sites.state['mclennan-clearing.press'].turns,3)
+ assert.equal(ledgerBook('cider',w).entries.length,0,'jug fills on the 4th heave')
+ w.time+=2
+ siteAction(world,p1,{site:mc.id,mark:'do.turn-press'})
+ assert.equal(w.province.sites.state['mclennan-clearing.press'].turns,0)
+ assert.equal(ledgerBook('cider',w).entries.length,1)
+ assert.equal(ledgerBook('cider',w).winner.name,'Rowan')
+ assert.equal(ledgerBook('cider',w).winner.jugs,1)
+ assert.equal(ledgerBook('cider',w).winner.totalJugs,1)
+ // Second player finishes a second jug together with p1 (4 more heaves, p2 takes the 4th).
+ for(let i=0;i<3;i++){w.time+=2;siteAction(world,p1,{site:mc.id,mark:'do.turn-press'})}
+ w.time+=2;siteAction(world,p2,{site:mc.id,mark:'do.turn-press'})
+ assert.equal(ledgerBook('cider',w).winner.totalJugs,2)
+ // Off-season press is rejected.
+ const wOff={...worldOnDay(72,12,0),province:w.province},offWorld=makeWorld(wOff)
+ siteAction(offWorld,guest('p3','Late',mc,'turn-press',wOff),{site:mc.id,mark:'do.turn-press'})
+ assert.equal(ledgerBook('cider',wOff).entries.length,2)
+ // Gazette: 2 days before (day 96), active (day 100), result after (day 106).
+ const gp={name:'Rowan',tales:[],stats:{}}
+ assert.ok(gazette('cairn',gp,worldOnDay(96,12,0)).adverts.some(a=>a.includes('oak cider press in two days')))
+ assert.ok(gazette('cairn',gp,w).adverts.some(a=>a.includes('big cider press is turning')))
+ const wAfter={...worldOnDay(106,12,0),province:w.province}
+ assert.ok(gazette('cairn',gp,wAfter).adverts.some(a=>a.includes('2 jugs')&&a.includes('Rowan')))
 })
