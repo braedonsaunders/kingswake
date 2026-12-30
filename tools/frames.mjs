@@ -2,6 +2,7 @@
 // Usage:
 //   node tools/frames.mjs
 //   CPU=1 QUALITY=high SECS=60 TRIPS=deep-forest,horse-road,fly-low OUT_JSON=output/pace.json node tools/frames.mjs
+// JSON slowestCallbacks ranks the ten longest callbacks independently of pacing.
 // JSON slowFrames pairs each interval over 25 ms with the work at its start.
 //   TRIPS=village,own-town SECS=20 CPU=4 QUALITY=balanced OUT_JSON=output/base.json SNAP_DIR=output/snaps node tools/frames.mjs
 process.env.VITE_DIAG='1'
@@ -292,8 +293,8 @@ const instrInit=()=>{
     rec.partCounts[k]=(rec.partCounts[k]||0)+1
    }
    let topParts=null
-   if(frameMs>25||cpuMs>10||counters?.fCompiles||counters?.fTexUp){
-    topParts=Object.entries(rec.partFrame).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,v])=>[k,+v.toFixed(2)])
+   if(frameMs>25||cpuMs>5||counters?.fCompiles||counters?.fTexUp){
+    topParts=Object.entries(rec.partFrame).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k,v])=>[k,+v.toFixed(2)])
    }
    rec.frames.push({
     t:+(t0-rec.startTime).toFixed(1),
@@ -802,7 +803,7 @@ async function runTrip(id){
   const frames=data.frames.slice(1)
   if(!frames.length)throw Error('No frames for '+id)
   const fMs=frames.map(f=>f.frameMs)
-  const cMs=frames.map(f=>f.cpuMs)
+  const cMs=data.frames.map(f=>f.cpuMs)
   const calls=frames.map(f=>f.calls)
   const tris=frames.map(f=>f.tris)
   let allocB=0,gcB=0,gcN=0
@@ -819,6 +820,9 @@ async function runTrip(id){
   // The gap ends at this callback. Its CPU work belongs to the next gap.
   const intervals=frames.map((f,i)=>({...data.frames[i],frameMs:f.frameMs}))
   const slowFrames=intervals.filter(f=>f.frameMs>25)
+  const callbacks=data.frames.map((f,i)=>({...f,frameMs:data.frames[i+1]?.frameMs??null}))
+  const slowestCallbacks=callbacks.sort((a,b)=>b.cpuMs-a.cpuMs).slice(0,10)
+  const cpuOver25=callbacks.filter(f=>f.cpuMs>25)
   const spikes=intervals.sort((a,b)=>b.frameMs-a.frameMs).slice(0,5)
   const over33=frames.filter(f=>f.frameMs>33.33).length
   const over50=frames.filter(f=>f.frameMs>50).length
@@ -859,7 +863,7 @@ async function runTrip(id){
    scaleStart:frames[0]?.scale||1,scaleEnd:frames.at(-1)?.scale||1,
    parts:parts.slice(0,12),
    topScene:data.topScene,
-   spikes,slowFrames,
+   spikes,slowFrames,slowestCallbacks,cpuOver25,
    errors:realErrors
   }
  }finally{
@@ -880,7 +884,7 @@ for(const id of WANT){
  const gStr=r.gpuSupported&&r.gpuMs.p50?`gpu ${r.gpuMs.p50}/${r.gpuMs.p95}/${r.gpuMs.worst}ms`:'gpu n/a'
  console.log(`\n[${r.id}] ${r.label}  (${r.n} frames in ${r.secs}s, scale ${r.scaleStart}->${r.scaleEnd})`)
  console.log(`  frameMs p50/p95/p99/worst: ${r.frameMs.p50} / ${r.frameMs.p95} / ${r.frameMs.p99} / ${r.frameMs.worst} ms  (>25ms: ${r.over25}, >33ms: ${r.over33}, >50ms: ${r.over50})`)
- console.log(`  cpuMs   p50/p95/p99/worst: ${r.cpuMs.p50} / ${r.cpuMs.p95} / ${r.cpuMs.p99} / ${r.cpuMs.worst} ms  |  ${gStr}`)
+ console.log(`  cpuMs   p50/p95/p99/worst: ${r.cpuMs.p50} / ${r.cpuMs.p95} / ${r.cpuMs.p99} / ${r.cpuMs.worst} ms  (>25ms: ${r.cpuOver25.length})  |  ${gStr}`)
  console.log(`  draws   p50/p95/max: ${r.calls.p50}/${r.calls.p95}/${r.calls.worst} (shadow ${r.sCallsMean}, scene ${r.wCallsMean}, post ${r.pCallsMean})  tris p50/max: ${Math.round(r.tris.p50/1000)}k/${Math.round(r.tris.worst/1000)}k`)
  console.log(`  mem     tex ${r.texMB} MB (${r.textures} tex), buf ${r.bufMB} MB (${r.geometries} geo), heap ${r.heapEndMB} MB, alloc ${r.allocMBs} MB/s, gc ${r.gcMBs} MB/s (${r.gcCount}x)`)
  console.log(`  shaders compiles ${r.shaderCompiles}, links ${r.programLinks}, compileMs ${r.compileMs} ms, programs ${r.programs}, lateMissed ${r.lateMissed}`)
