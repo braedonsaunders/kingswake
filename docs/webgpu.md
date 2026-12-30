@@ -106,7 +106,7 @@ Faces, relief in stone and bark, wear and dirt, and local reflections wait for s
 - Needs the work above to be on `main`, and `tests/play.mjs` to pass.
 - Record 24 reference views from today's game: towns, forest, lake, cave, ship, interiors, faces, night, fog, winter, under water. Record moving frame times in eight trips with `tools/frames.mjs`.
 - Boot three's WebGPU renderer, the frame graph and pass timers. Write the light contract and three example materials.
-- Build the forest twice through the GPU scene, with and without clusters. The faster one is the design.
+- Build the forest twice through the GPU scene, with and without clusters. The faster one is the design. Done: whole trees with levels of detail won (3.3 against 3.7 ms at 1440, 7.0 against 7.2 ms at 4K).
 - **Done when** the forest runs through GPU culling and the contracts are written down.
 
 ### 1. The same picture. Six helpers
@@ -149,11 +149,11 @@ Long sessions with several players, memory over two hours, Chrome, Safari and Fi
 A file has one owner. Anyone who needs a change elsewhere asks its owner.
 
 ```owners
-light: light lampfield flames props panelKit panelWork frontier roomBuild buildGhost beacons materials surfaces masonry furnishings glazing caves/*
+light: light lampfield flames props panelKit panelWork frontier roomBuild buildGhost beacons lamplit materials surfaces masonry furnishings glazing caves/*
 image: optics easel viewport gpu late swimHands ownSleeves mirror* hands hold carried shotView firearms anglingArt echo* chaudiere
 water: highseas* atmosphere* ice iceRafts iceHulls stillwater submerged splashes quayLake dives trails vapour reek whitewater cloudShade
-land: woodland* wildPlants wildRocks wildStone wildfowl herbs earth coast backwoods seasonView snowTracks rideDust undergrowth foliage roads overhead trodden dragonflies
-living: people* throng folk cloth cat cats penBirds dealers tailor* wardrobe youngsters visages livestock beasts dog gulls heads
+land: woodland* canopy wildPlants wildRocks wildStone wildfowl herbs earth coast backwoods seasonView snowTracks rideDust undergrowth foliage roads overhead trodden dragonflies
+living: people* throng folk cloth cat cats penBirds dealers tailor* wardrobe youngsters visages livestock beasts dog gulls heads hats
 places: ports* shipwright steamer steamship* traffic floatplane balloon* camps site* settle/* navy* wayMarks races quayTrades curios
 ```
 

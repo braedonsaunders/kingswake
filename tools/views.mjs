@@ -120,9 +120,12 @@ async function expose(shot){
   const stream=window.__kwStream?.()
   quiet=pending||stream?.queued||stream?.inFlight||window.__kwUploads?.().queued?0:quiet+1
   // The light buffer's fifth row ends in kwFrame, a 64-frame noise cycle.
-  if(i>=59&&quiet>=20&&(lightData?lightData[19]===0:(i+1)%64===0)){
+  // WebGPU jitters over 12 or 24 frames. Finish whole cycles and wait
+  // for the last submitted image before asking Chrome to capture it.
+  if(i>=59&&quiet>=20&&(lightData?lightData[19]===0:(i+1)%24===0)){
+   if(r.isWebGPURenderer)await r.backend.device.queue.onSubmittedWorkDone()
    const {calls,drawCalls,triangles}=r.info.render
-   return {calls:drawCalls??calls,triangles,frames:i+1}
+   return {calls:drawCalls??calls,triangles,frames:i+1,renderer:r.isWebGPURenderer?'webgpu':'webgl'}
   }
   await new Promise(done=>setTimeout(done,1))
  }
@@ -148,7 +151,20 @@ async function record(folder,{quality='high',size='1440x860',only}){
   p.first={s:9}
   w.time=580
   ashore(-25000,-2500)
- },{width,height,quality,init,options:{resolution:'full'}})
+ },{width,height,quality,init,async before(page){
+  // Switching renderers can invalidate Vite's prebundled three modules on
+  // the first navigation. Retry just those stale dependency requests.
+  await page.route('**/node_modules/.vite/deps/**',async route=>{
+   let response=await route.fetch()
+   if(response.status()===504&&response.statusText()==='Outdated Optimize Dep'){
+    const url=new URL(route.request().url())
+    url.searchParams.delete('v')
+    response=await route.fetch({url:url.href})
+   }
+   await route.fulfill({response})
+  })
+  page.on('console',m=>{if(m.text().startsWith('WebGPU stand-in'))console.log(m.text())})
+ },options:{resolution:'full'}})
  try{
   await v.page.addStyleTag({content:'body *{visibility:hidden!important}canvas.view{visibility:visible!important}'})
   await v.page.evaluate(()=>window.KWR.domElement.classList.add('view'))
