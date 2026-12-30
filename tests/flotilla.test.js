@@ -95,7 +95,7 @@ test('long passage fits within two minutes and stays in deep water',()=>{
 test('a town can build several real piers. Recall fills a free berth with a gangway and respects size',()=>{
  const {w,p,v,s}=start(),a=w.atlas
  v.holds=[{x:-16217,z:-2207,id:1,name:'Nest',grade:2,owner:p.id}]
- for(const [x,z,r] of [[-16268,-2144,0],[-16208,-2240,2],[-16175,-2240,2]]){
+ for(const [x,z,r] of [[-16268,-2142,0],[-16208,-2240,2],[-16175,-2242,2]]){
   const b={id:v.builds.length+2,x,z,r,kind:'harbour'}
   assert.ok(!outpostError(v,a,b))
   v.builds.push({...b,...moorage(b,a),done:true})

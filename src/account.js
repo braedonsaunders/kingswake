@@ -23,7 +23,7 @@ export function makeAccount({btn,changed,go,wake}){
   const old=side==='in'
   return `<form id="who" novalidate>
   ${field('name',old?'Name':'Choose a name',`name="username" maxlength="20" autocomplete="username" value="${old?esc(localStorage.kwName||''):''}"`)}
-  ${field('pass',old?'Password':'Choose a password',`name="password" type="password" maxlength="200" autocomplete="${old?'current':'new'}-password"`,'<button type="button" id="peek" aria-label="Show the password" aria-pressed="false">Show</button>')}
+  ${field('pass',old?'Password':'Password (at least 6 characters)',`name="password" type="password" maxlength="200" autocomplete="${old?'current':'new'}-password"`,'<button type="button" id="peek" aria-label="Show the password" aria-pressed="false">Show</button>')}
   ${field('word','Invite code','maxlength="80" autocomplete="off"')}
   <button class="action" id="start-btn">${old?'Sign in':'Create account'}</button>
   <p id="who-says" role="alert"></p></form>

@@ -502,11 +502,18 @@ export async function province(renderer,chart,g,api,ready){
   }
   // One lamp for the lantern in the hand, or for the light that got out of the jar.
   const diving=g.swimmer?.submerged&&g.p?.tool==='lantern'
-  const star=g.p?.keeps?.includes('star'),held=helm.ashore&&g.p?.tool==='lantern'&&(!g.swim||diving),full=star||g.p.lamp>g.w.time
+  // Clip the lantern to the belt to leave both hands free for a tool.
+  const working=helm.mine&&!g.swim&&g.p?.belt?.includes('lantern')&&['pick','drill','shovel'].includes(g.p.tool)
+  const star=g.p?.keeps?.includes('star'),held=helm.ashore&&(working||g.p?.tool==='lantern')&&(!g.swim||diving),full=star||g.p.lamp>g.w.time
   const key=g.parley?.k>.01&&g.keyLight
   const other=key?{at:key,colour:0xffe2c2,power:key.k*(2+1.3*(1-(g.day??1))),reach:5}:balloons.shine()||!held&&drift.shine()
   if(other){lamp.position.copy(other.at);lamp.color.setHex(other.colour);lamp.intensity=other.power;lamp.distance=other.reach}
-  else if(diving){
+  else if(helm.mine&&held&&!diving){
+   lamp.position.set(.12,-.12,0).applyQuaternion(camera.quaternion).add(camera.position)
+   lamp.color.setHex(0xffd59f)
+   lamp.intensity=(star?64:full?42:27)*(g.p.gear?.glass?1.35:1)
+   lamp.distance=18
+  }else if(diving){
    // The glass is close to the diver. Let the stonework and fish
    // catch its light and cast shadows just as they do on land.
    lamp.position.set(.4,-.17,-.34).applyQuaternion(camera.quaternion).add(camera.position)
@@ -522,6 +529,7 @@ export async function province(renderer,chart,g,api,ready){
    const d=held?g.crowd?.face?.()??9:9;shade+=(Math.min(1,Math.max(.4,(d/2.7)**.8))-shade)*(1-Math.exp(-.1))
    lamp.intensity=held?(star?230:full?150:95)*(g.p.gear?.glass?1.35:1)*f*isle.flame*shade:0;lamp.distance=(star?52:full?42:32)*(g.p.gear?.glass?1.5:1)
   }
+  if(helm.mine)coast.light(lamp,g.w.province.builds)
   if(landing)yield
   g.safe('skiffs',()=>skiffs.update(dt,camera))
   camera.updateMatrixWorld(true)
@@ -694,6 +702,13 @@ export async function province(renderer,chart,g,api,ready){
   g.safe('lamps',()=>{g.roofed=inside.some(q=>within(q,-.05));const under=covered()||(g.fog?.inside||0)>.25;burnLamps(g.day,under);lamps.update(camera.position,g.day,under)})
   const standAlbedo=((Math.round(mood.ar*255)&255)<<16)|((Math.round(mood.ag*255)&255)<<8)|(Math.round(mood.ab*255)&255)
   g.safe('daylight',()=>daylight(sea.uniforms,dt,g.clock,{albedo:standAlbedo,indoor:inside,sun:mood.sun,sky:mood.sky,tint:mood.tint}))
+  // The final image adds shafts of sunlight to the air, even in a
+  // room with no sky. The next sky update restores the outdoor values.
+  if(mine){
+   sea.uniforms.radiance.value.multiplyScalar(0)
+   sea.uniforms.sheltered.value=true
+   sea.uniforms.clearDay.value=sea.uniforms.wall.value.w=0
+  }
   compose.lens=g.parley?.lens
   const draw=()=>compose(scene,g.renderScale,dt,g.angling?.rail||helm.ashore&&!helm.arrival&&!helm.tender&&g.mode==='play'&&!g.night?.aloft&&!g.parley?.busy&&!g.wounds?.busy()&&!g.party?.helping&&g.scope.k<.3&&!balloons.riding&&!g.odd?.busy&&!g.steam?.beyond()&&!g.walker?.rung&&!g.thief?.pinned()&&!(g.vault?.t<.5)&&dusk.value<.4?g.hold?.(dt,camera,sea.uniforms):null)
   if(landing){

@@ -79,19 +79,23 @@ export const strokes=[
  {name:'Detail',r:.46,fill:.50,depth:.19},
  {name:'Spade',r:.79,fill:.82,depth:.32},
  {name:'Bank',r:1.45,fill:1.16,depth:.44},
- {name:'Grade',r:1.25,fill:1.25,depth:.4,level:true}
+ {name:'Grade',r:1.25,fill:1.25,depth:.4,level:true},
+ {name:'Shaft',r:1,shaft:true,hint:'2 × 2 m · Down one section'},
+ {name:'Steps',r:1.16,steps:true,hint:'Look up or down · Walk between cuts'},
+ {name:'Ramp',r:1.16,ramp:true,hint:'Look up or down · Walk between cuts'},
+ {name:'Blast',r:2.15,blast:true,hint:'1 powder · Stand back 6 m in 5 s'}
 ]
 // Diameter is an integer number of centimetres on the wire. Keep the
 // four quick presets and let a builder fine-tune the active tool.
 export function brushAt(stroke,width){
  const preset=strokes[stroke]||strokes[2]
- if(!Number.isInteger(width)||width<70||width>320||width%5)return preset
+ if(preset.hint||!Number.isInteger(width)||width<70||width>320||width%5)return preset
  const r=width/200
  return {...preset,r,fill:r,depth:Math.min(.48,r*.385)}
 }
 export function spoilFor(stroke,width){
  const brush=brushAt(stroke,width)
- if(brush===strokes[stroke])return [1,4,8,6][stroke]
+ if(brush===strokes[stroke])return [1,4,8,6][stroke]??8
  return Math.min(8,Math.max(1,Math.round(brush.r**2*4.5)))
 }
 // The Grade works on the whole column under the blade: whatever is missing below
@@ -124,20 +128,37 @@ function levelTarget(t,p,r,level,fill){
  return {x,y:Math.min(y,hi),z,r,level,lo:level,hi:cm(hi)}
 }
 // level: a height that was set for the grade. Without one it is where they stand.
-export function digTarget(t,p,tool,stroke=2,width,level=p.y){
- const brush=brushAt(stroke,width)
- const r=tool==='drill'?2.15:brush.r,eye={x:p.x,y:p.y+1.4,z:p.z}
+export const miningGrade=skill=>skill>=80?3:skill>=20?2:1
+export function digTarget(t,p,tool,stroke=2,width,level=p.y,skill=0){
+ const brush=tool==='shovel'?brushAt(stroke,width):strokes[2],grade=miningGrade(skill)
+ const r=tool==='drill'?[0,1.83,2,2.15][grade]:tool==='pick'?[0,.72,.91,1.12][grade]:brush.r,eye={x:p.x,y:p.y+1.4,z:p.z}
  const v=heading(p.yaw,p.pitch)
- if(brush.level&&tool!=='drill')return levelTarget(t,p,r,level)
+ if(brush.shaft){
+  const {x,y,z}=p
+  return {x,y,z,r:Math.SQRT2,box:1,lo:cm(y-2),hi:cm(y+.44)}
+ }
+ if(brush.steps||brush.ramp){
+  // Leave a short tread under the boots. The grade continues under
+  // the next cut, even if the player took a shorter stride this time.
+  const dx=Math.sin(p.yaw),dz=-Math.cos(p.yaw),s=p.pitch>.06?1:-1
+  const x=p.x+dx*1.42,z=p.z+dz*1.42,y=cm(p.y+s*.36)
+  const a={x,y,z,r,lo:y,hi:cm(Math.max(y,p.y)+2.45)}
+  if(brush.ramp){
+   a.dx=dx*s*.25;a.dz=dz*s*.25
+   a.lo=y-r*.25
+  }
+  return a
+ }
+ if(brush.level)return levelTarget(t,p,r,level)
  const hit=t.ray(eye,v,5.7)
  if(!hit)return null
- const d=tool==='drill'||stroke===2&&r>=1?.46:r<.45?.04:-r*.2
+ const d=tool==='pick'?.18:tool==='drill'||brush.blast||stroke===2&&r>=1?.46:r<.45?.04:-r*.2
  return {x:hit.x+v.x*d,y:hit.y+v.y*d,z:hit.z+v.z*d,r}
 }
 // Place the mound just beneath the surface. One pass adds a walkable step.
 // A wall, lake bed or tunnel ceiling uses its own local normal.
 export function fillTarget(t,p,stroke=2,width,level=p.y){
- const brush=brushAt(stroke,width)
+ const brush=strokes[stroke]?.hint?strokes[1]:brushAt(stroke,width)
  const eye={x:p.x,y:p.y+1.4,z:p.z}
  const v=heading(p.yaw,p.pitch)
  if(brush.level)return levelTarget(t,p,brush.fill,level,true)

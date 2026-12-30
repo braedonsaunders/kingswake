@@ -1,3 +1,4 @@
+import {BEDROCK} from '../shared/digging.js'
 import {hollow} from '../shared/caves/ground.js'
 import {shopAt,openShop} from '../shared/shops.js'
 import {walkingFactor} from '../shared/medicine.js'
@@ -90,7 +91,7 @@ function footing(chart,land,q,y){
 // Our feet could not follow theirs. They are there all the same. Only what is
 // under them has to be worked out.
 function stand(chart,land,q,X,Z,y,depth,on){
- const at={...q,x:X,z:Z,y:Number.isFinite(y)?Math.max(-12,Math.min(200,y)):q.y,depth,lift:0}
+ const at={...q,x:X,z:Z,y:Number.isFinite(y)?Math.max(BEDROCK,Math.min(200,y)):q.y,depth,lift:0}
  delete at.gang;delete at.aboard
  if(on)return Object.assign(at,{gang:on==='gang',aboard:on==='aboard',swim:false,depth:0})
  walkable(chart,at,X,Z,land)
