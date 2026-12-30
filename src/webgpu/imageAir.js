@@ -1,7 +1,8 @@
 import * as T from 'three/webgpu'
 import {If,Loop,Break,float,vec2,vec3,vec4,mat4,uniform,texture,screenUV as st,screenCoordinate,screenSize,
  mix,min,max,abs,dot,length,normalize,fract,floor,smoothstep,refract,textureSize} from 'three/tsl'
-import {row,noise,shelter,dither,rim} from './lightField.js'
+import {casement,roomAt,roomExit} from './lightRooms.js'
+import {row,noise,lightData,dither,rim} from './lightField.js'
 import {sway,swayed} from '../../shared/fog.js'
 
 const jitter=(point=screenCoordinate,size=screenSize)=>dither(vec2(point.x,size.y.sub(point.y)))
@@ -12,11 +13,12 @@ const flip=q=>vec2(q.x,q.y.oneMinus())
 
 export function airUniforms(u,weather){
  const direction=new T.Vector3()
- Object.assign(u,{at:uniform(new T.Vector3()),waterEye:uniform(new T.Vector3()),disk:uniform(new T.Vector3()),
+ Object.assign(u,{room:uniform(0,'int'),at:uniform(new T.Vector3()),waterEye:uniform(new T.Vector3()),disk:uniform(new T.Vector3()),
   radiance:uniform(new T.Color()),wallTint:uniform(new T.Color()),wallWet:uniform(0),wall:uniform(new T.Vector4()),
   drift:uniform(0),wander:uniform(0),gold:uniform(0),field:texture(weather.turbulence.value)})
  return camera=>{
   const {x,y,z}=camera.position,m=camera.projectionMatrix.elements
+  u.room.value=roomAt(camera.position,lightData)
   u.at.value.copy(camera.position);u.waterEye.value.set(x%128,y,z%128)
   u.drift.value=weather.drift.value;u.wander.value=weather.wander?.value??0;u.gold.value=weather.gold.value
   u.radiance.value.copy(weather.radiance.value)
@@ -71,7 +73,8 @@ function throughWall(c,p,raw,u,steps,point,size){
  const d=u.viewTo.mul(normalize(p)),safe=x=>abs(x).lessThan(.00001).select(.00001,x)
  const room=wander.mul(swayed).add(34),a=wall.x.sub(room).div(safe(d.x)),b=wall.y.add(room).div(safe(d.x))
  const bottom=at.y.add(3).negate().div(safe(d.y)),top=wall.z.mul(1.5).sub(at.y).div(safe(d.y))
- const lo=max(max(0,min(a,b)),min(bottom,top)),hi=min(min(min(length(p),16000),max(a,b)),max(bottom,top))
+ const lo=max(max(0,min(a,b)),min(bottom,top)).toVar(),hi=min(min(min(length(p),16000),max(a,b)),max(bottom,top))
+ If(u.room.greaterThan(0),()=>{lo.assign(max(lo,roomExit(at,d,row(u.room),row(u.room.add(1)))))})
  If(hi.greaterThan(lo),()=>{
   const up=normalize(lightDir.mul(vec3(1.1,.5,1.1)).add(vec3(0,.5,0)))
   const t=lo.toVar(),veil=float(1).toVar(),glow=vec3(0).toVar(),lod=lo.mul(.0011).log2().clamp(0,3)
@@ -130,7 +133,19 @@ export function shafts(depthMap,u,shadows,high,viewZ){
   out.a.assign(sum.mul(distance.div(n),max(0,dot(dir,s)).pow(2).mul(.51).add(.23)))
  }).Else(()=>{
   const light=vec3(0).toVar()
-  if(shadows){
+  if(shadows)If(u.room.greaterThan(0),()=>{
+   // Short, sunlit shafts carry the dust. Shadowed air stays clear.
+   const a=row(u.room),b=row(u.room.add(1)),e=row(u.room.add(2))
+   If(e.z.abs().equal(1).or(e.z.abs().equal(2)).and(u.day.greaterThan(.1)),()=>{
+    const n=high?10:6,reach=min(len,roomExit(u.at,dir,a,b)),sum=float(0).toVar()
+    Loop(n,({i})=>{
+     const t=float(i).add(turn).mul(reach).div(n),point=u.at.add(dir.mul(t))
+     const dust=casement(point,a,b,e,u.lightDir,row(7).w)
+     sum.addAssign(dust.x.mul(.64).add(dust.y.mul(.36)))
+    })
+    light.assign(u.radiance.mul(sum,reach,.012/n,u.day))
+   })
+  }).Else(()=>{
    const n=high?16:10,reach=min(len,85),face=max(0,dot(dir,u.lightDir)),sum=float(0).toVar()
    const phase=face.pow(7).mul(.5).add(.055,face.pow(2).mul(.3))
    const a=shadows.matrix.mul(vec4(u.at,1)),b=shadows.matrix.mul(vec4(dir,0)),wide=mat4(row(8),row(9),row(10),row(11))
@@ -145,13 +160,12 @@ export function shafts(depthMap,u,shadows,high,viewZ){
     })
     const at=u.at.add(dir.mul(t)),grain=tap(noise,fract(at.xz.div(37).add(row(3).w.mul(.004)))).r
     const dust=at.y.sub(2).max(0).mul(-.05).exp().mul(grain.mul(.6).add(.7)).toVar()
-    If(row(5).w.greaterThan(0),()=>{dust.mulAssign(mix(5,1,shelter(at).x))})
     sum.addAssign(lit.mul(dust,dt,t.mul(-.012).exp()))
    })
    const gain=u.gold.mul(3.2).add(1,smoothstep(.1,.5,u.lightDir.y).oneMinus().mul(1.6))
    light.assign(u.radiance.mul(sum,.0014,gain,phase,4))
-  }
-  If(u.disk.z.greaterThan(.001),()=>{
+  })
+  If(u.disk.z.greaterThan(.001).and(u.outside.greaterThan(.5)),()=>{
    const way=u.disk.xy.sub(st),far=length(way.mul(u.inverse)),streak=float(0).toVar()
    Loop(12,({i})=>{
     const f=float(i).add(turn).div(12)
