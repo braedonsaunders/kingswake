@@ -12,12 +12,13 @@ export async function boot({canvas,width=innerWidth,height=innerHeight,ratio=1,t
  if(!adapter)throw new NoWebGPU('This browser found no graphics chip that it can use for WebGPU.')
  // The guaranteed limits only. Whoever needs more has to do with less.
  const device=await adapter.requestDevice({requiredFeatures:extras.filter(f=>adapter.features.has(f))})
- const renderer=new WebGPURenderer({canvas,device,antialias:false,trackTimestamp:timed&&device.features.has('timestamp-query')})
+ const renderer=new WebGPURenderer({canvas,device,antialias:false})
+ renderer._getFallback=null
  renderer.autoClear=false
  renderer.setPixelRatio(ratio);renderer.setSize(width,height,!canvas)
  const faults=[]
  device.addEventListener('uncapturederror',e=>{faults.push(e.error.message);console.error('WebGPU:',e.error.message)})
  await renderer.init()
  if(!renderer.backend.isWebGPUBackend)throw new NoWebGPU('The drawing did not start with WebGPU.')
- return {renderer,device,faults,has:f=>device.features.has(f),chip:adapter.info?.description||adapter.info?.vendor||''}
+ return {renderer,device,faults,timed,has:f=>device.features.has(f),chip:adapter.info?.description||adapter.info?.vendor||''}
 }
