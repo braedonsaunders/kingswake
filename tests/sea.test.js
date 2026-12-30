@@ -2,6 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {seaAt} from '../shared/seaState.js'
 import {weatherAt} from '../shared/skies.js'
+import {seaField} from '../src/webgpu/waterSea.js'
 
 // Environment Canada, National Marine Weather Guide, Ontario §3.2.
 // Bearings here name the direction the wind comes FROM.
@@ -95,4 +96,32 @@ test('fetch interpolates across north, the clock and survey boundaries',()=>{
  assert.ok(Math.abs(h(east,-.0001)-h(east,.0001))<.001)
  assert.ok(Math.abs(seaAt(30399.99,-2800,375).height-seaAt(30400,-2800,375.01).height)<.001)
  assert.equal(h([-80000,0],W),0)
+})
+
+test('hull probes read the rendered sea even when the texture moves across a cell',()=>{
+ const {map,window,update,sample}=seaField()
+ const x=30421.25,z=-2855.5,time=375.9
+ update(x,z,time)
+ const before=sample(x,z),raw=seaAt(x,z,time)
+ assert.ok(Math.abs(before.height-raw.height)<.001)
+ assert.ok(Math.abs(before.period-raw.period)<.004)
+ assert.ok(Math.abs(before.direction-raw.direction)<.001)
+ // The survey point west of the camera must land on a texel centre.
+ const {width,height}=map.image
+ assert.ok(Math.abs(((30400-x)*window.z+window.x)*width-width/2)<1e-10)
+ assert.ok(Math.abs(((-2800-z)*window.w+window.y)*height-height/2)<1e-10)
+ update(x-601,z+890,time)
+ assert.deepEqual(sample(x,z),before)
+ const breeze={speed:6,yaw:-.01}
+ update(x,z,time,breeze)
+ const still=map.version
+ update(x+30,z,time+3,breeze)
+ assert.equal(map.version,still)
+ assert.ok(Math.abs(sample(x,z).direction-breeze.yaw)<.0001)
+ breeze.speed=0
+ update(x,z,time,breeze)
+ assert.equal(sample(x,z).height,0)
+ update(x,z,time)
+ assert.deepEqual(sample(x,z),before)
+ map.dispose()
 })
