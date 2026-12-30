@@ -65,7 +65,8 @@ test('All ten Quebecois voices are cast and every French adult gets one with acc
 test('Four Quebecois bark voices have fifteen shouts each covering all 7 live events',()=>{
  const list=shouts()
  for(const who of QC_BARK_VOICES){
-  const mine=list.filter(r=>r.who===who)
+  // The same four voices also answer as ship's crew; only the shouts ashore are counted here.
+  const mine=list.filter(r=>r.who===who&&QC_EVENTS.includes(r.event))
   assert.equal(mine.length,15,who+' shout count')
   const evs=new Set(mine.map(r=>r.event))
   for(const ev of QC_EVENTS)assert.ok(evs.has(ev),`${who} missing ${ev}`)
