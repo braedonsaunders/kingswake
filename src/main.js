@@ -309,7 +309,7 @@ g.parley=makeParley(g)
 g.rooms=roomBuilder(g,{send,pose:()=>pose()})
 g.fit=cabinFit(g,{trigger:k=>trigger(k),write:(id,html)=>write(id,html),stock,pad})
 g.furnish=(kind,sea)=>sea?(returnToHelm(),g.fit.begin(kind)):survey(true,kind?'room-'+kind:'page-rooms')
-g.workshop=later(()=>import('./workshop.js').then(m=>m.createWorkshop(g,{send,note,pose,mode,resume,modal,dialog:()=>$('dialog'),page:p=>{menuPage=p}})),{waits:['open','openBed']})
+g.workshop=later(()=>import('./workshop.js').then(m=>m.createWorkshop(g,{send,note,pose,mode,resume,modal,planDeck:()=>survey(true,'choose-deck'),dialog:()=>$('dialog'),page:p=>{menuPage=p}})),{waits:['open','openBed']})
 g.door=()=>houseDoor(g,send)
 g.diveFind=()=>g.swimmer?.submerged&&diveFind(g.w,{...g.p,travel:g.walker},ocean.chart)
 const detained=()=>g.walker&&g.p.justice?.until>g.w.time
