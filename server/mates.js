@@ -69,7 +69,9 @@ function enlist(world,p,lead){
  if(p.race)stopRace(world,p,'left')
  if(p.mate)signOff(world,p)
  for(const q of hands(world,own))if(q!==p)signOff(world,q)
+ const out=own.active
  if(!unsold(p))pullUp(world,own,nearest(world,lead.travel||s))
+ if(out&&!own.active)no(own.name+' is moored at '+(portOf(world,own.port)?.name||'the nearest pier'))
  Object.assign(p,{own,ship:s,mate:lead.id})
  tell(world,s,p.name+' sails with '+lead.name+' aboard '+s.name,'success')
  return true

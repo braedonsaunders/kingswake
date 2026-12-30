@@ -46,3 +46,9 @@ test('strangers, ships too far off or under way too fast stay out of reach',()=>
  put(1,{swim:true,depth:0});a.ship.speed=5;assert.equal(up(),undefined);assert.notEqual(b.ship,a.ship)
  a.ship.speed=0;b.down={};assert.equal(up(),undefined)
 })
+test('a ship of their own left out on the lake is moored, and they are told where',()=>{
+ const {a,b,said,sail,up,put}=two();sail();b.first={s:9};const own=b.ship
+ Object.assign(own,{active:true,anchor:true,x:a.ship.x+60,z:a.ship.z,hp:own.hp||100});put(1,{swim:true,depth:0})
+ assert.equal(up()?.where,'sea');assert.ok(!own.active&&b.own===own)
+ assert.ok(said.some(m=>m.only===b.id&&m.text?.startsWith(own.name+' is moored at ')),JSON.stringify(said.map(m=>m.text)))
+})
