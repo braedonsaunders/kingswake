@@ -1,3 +1,4 @@
+import {uniform,vec3,mix,smoothstep as ramp,varying,positionGeometry} from 'three/tsl'
 import * as T from 'three'
 import book from './wildCast.js'
 import {beast,another,makeBeast,manners} from './beasts.js'
@@ -55,27 +56,30 @@ function kennel(flop){
 }
 // A coat: the main colour, the white of it and where that is, and a third for the points.
 function coat(c){
- const m=another(beast('wolf')),u={cA:{value:new T.Color(c.coat)},cB:{value:new T.Color(c.white??0xf0e9dc)},cC:{value:new T.Color(c.points??c.coat)},cK:{value:new T.Vector4(c.chest??.6,c.socks??.6,c.patch??0,c.seed??1)},cF:{value:new T.Vector3(c.face??.5,c.tip??1,c.saddle??0)}}
+ const m=another(beast('wolf')),base=uniform(new T.Color(c.coat)),white=uniform(new T.Color(c.white??0xf0e9dc)),points=uniform(new T.Color(c.points??c.coat))
+ const k=uniform(new T.Vector4(c.chest??.6,c.socks??.6,c.patch??0,c.seed??1)),f=uniform(new T.Vector3(c.face??.5,c.tip??1,c.saddle??0))
  m.name='Dog · '+c.name;m.map=beast('wolf').material.map;m.normalMap=beast('wolf').material.normalMap
- m.onBeforeCompile=s=>{
-  Object.assign(s.uniforms,u)
-  s.vertexShader='varying vec3 vDog;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvDog=position;')
-  s.fragmentShader='varying vec3 vDog;uniform vec3 cA,cB,cC,cF;uniform vec4 cK;\nfloat dogN(vec3 p){return sin(p.x*17.+cK.w*3.1+sin(p.z*9.+cK.w))*sin(p.z*13.+cK.w*1.7+sin(p.y*11.))*.5+sin(p.y*15.+p.z*7.+cK.w*5.)*.25;}\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-   {vec3 q=vDog;float lum=dot(diffuseColor.rgb,vec3(.3,.55,.15)),fur=pow(clamp(lum/.16,.02,4.),.5),wob=dogN(q)*.045,headed=smoothstep(.40,.48,-q.z)*smoothstep(.62,.7,q.y);
-    float low=1.-smoothstep(.40,.52,q.y+wob),chest=smoothstep(.10,.24,-q.z+wob)*(1.-smoothstep(.60,.72,q.y+wob*2.-.35*max(0.,-q.z-.3)))*(1.-smoothstep(.055,.115,abs(q.x)+wob));
-    float sock=1.-smoothstep(.10+.16*cK.y,.13+.18*cK.y,q.y+wob),blaze=headed*max((1.-smoothstep(.010,.024,abs(q.x)+wob*.3))*smoothstep(.70,.76,q.y),smoothstep(.552,.59,-q.z)*(1.-smoothstep(.80,.83,q.y)));
-    float tip=smoothstep(.55,.62,q.z)*(1.-smoothstep(.36,.46,q.y))*step(.42,q.z);
-    float white=max(max(chest*cK.x,sock*step(.05,cK.y)),max(blaze*cF.x,tip*cF.y));white=max(white,smoothstep(1.-cK.z,1.06-cK.z,.5+dogN(q*1.35+cK.w)*.9)*step(.01,cK.z));white=clamp(white,0.,1.);
-    float ear=smoothstep(.066,.08,abs(q.x))*headed*smoothstep(.79,.82,q.y),saddle=max(cF.z*smoothstep(.52,.60,q.y+wob)*(1.-headed*.75),ear*.85);white*=1.-ear;
-    vec3 tone=mix(mix(cA,cC*mix(1.,.72,ear),clamp(saddle,0.,1.)),cB,white);
-    // Hair, lying back along the body.
-    float hair=sin(q.z*46.+sin(q.x*170.+q.y*150.)*1.6+sin((q.x-q.y)*310.)*1.1);
-    // Keep the lie of the fur, and the wet black of the nose and eyes.
-    float dark=smoothstep(.028,.012,lum)*headed*smoothstep(.46,.52,-q.z);
-    diffuseColor.rgb=mix(tone*mix(.46,1.24,smoothstep(.35,1.5,fur))*(1.+.07*hair*(1.-headed)),vec3(.012,.010,.010),dark);
-   }`)
+ const noise=p=>{
+  const a=p.x.mul(17).add(k.w.mul(3.1),p.z.mul(9).add(k.w).sin()).sin()
+  const b=p.z.mul(13).add(k.w.mul(1.7),p.y.mul(11).sin()).sin()
+  return a.mul(b,.5).add(p.y.mul(15).add(p.z.mul(7),k.w.mul(5)).sin().mul(.25))
  }
- m.customProgramCacheKey=()=>'dog'
+ m.kw={key:'dog',colour:({colour})=>{
+  const p=varying(positionGeometry),x=p.x.abs(),y=p.y,z=p.z.negate(),lum=colour.dot(vec3(.3,.55,.15))
+  const fur=lum.div(.16).clamp(.02,4).sqrt(),wob=noise(p).mul(.045),head=ramp(.4,.48,z).mul(ramp(.62,.7,y))
+  const chest=ramp(.1,.24,z.add(wob)).mul(ramp(.6,.72,y.add(wob.mul(2)).sub(z.sub(.3).max(0).mul(.35))).oneMinus(),ramp(.055,.115,x.add(wob)).oneMinus())
+  const sock=ramp(k.y.mul(.16).add(.1),k.y.mul(.18).add(.13),y.add(wob)).oneMinus()
+  const blaze=head.mul(ramp(.01,.024,x.add(wob.mul(.3))).oneMinus().mul(ramp(.7,.76,y)).max(ramp(.552,.59,z).mul(ramp(.8,.83,y).oneMinus())))
+  const tip=ramp(.55,.62,p.z).mul(ramp(.36,.46,y).oneMinus())
+  const patch=ramp(k.z.oneMinus(),k.z.oneMinus().add(.06),noise(p.mul(1.35).add(k.w)).mul(.9).add(.5))
+  const mark=chest.mul(k.x).max(k.y.greaterThanEqual(.05).select(sock,0)).max(blaze.mul(f.x)).max(tip.mul(f.y)).max(k.z.greaterThanEqual(.01).select(patch,0)).saturate()
+  const ear=ramp(.066,.08,x).mul(head,ramp(.79,.82,y)),saddle=f.z.mul(ramp(.52,.6,y.add(wob)),head.mul(.75).oneMinus()).max(ear.mul(.85))
+  const tone=mix(mix(base,points.mul(mix(1,.72,ear)),saddle.saturate()),white,mark.mul(ear.oneMinus()))
+  // Keep the lie of the fur, and the wet black of the nose and eyes.
+  const hair=p.z.mul(46).add(p.x.mul(170).add(y.mul(150)).sin().mul(1.6),p.x.sub(y).mul(310).sin().mul(1.1)).sin()
+  const dark=ramp(.028,.012,lum).mul(head,ramp(.46,.52,z))
+  return mix(tone.mul(mix(.46,1.24,ramp(.35,1.5,fur)),hair.mul(.07,head.oneMinus()).add(1)),vec3(.012,.01,.01),dark)
+ }}
  return m
 }
 const leather=new T.MeshStandardMaterial({name:'Dog · collar',roughness:.7}),brass=new T.MeshStandardMaterial({name:'Dog · tag',color:0xc79a45,roughness:.35,metalness:.8}),dyes=new Map()

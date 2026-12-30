@@ -1,3 +1,4 @@
+import {mix as blendCoat,vec3} from 'three/tsl'
 import * as T from 'three'
 import book from './wildCast.js'
 import {transcoder,adopt,queueUpload} from './surfaces.js'
@@ -53,15 +54,9 @@ export function beast(kind){
  material.defines={...material.defines,KW_PACKED:1,...(manners[kind]?{KW_COAT:1}:{})}
  if(kind==='horse')material.color.setRGB(.37,.5,.55)
  if(manners[kind]&&!['beaver','otter','turtle'].includes(kind)){
-  material.onBeforeCompile=shader=>{
-   // The very dark undercoat picks up blue sky even on the shadow side.
-   // Keep the nap warm and the reflected light diffuse.
-   if(kind==='bear')shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
-    outgoingLight=mix(outgoingLight,dot(outgoingLight,vec3(.299,.587,.114))*vec3(1.22,.86,.62),.84);
-    #include <opaque_fragment>`)
-   shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=max(.75,roughnessFactor);')
-  }
-  material.customProgramCacheKey=()=>kind==='bear'?'bear-coat':'fur'
+  material.kw={key:'fur',rough:({rough})=>rough.max(.75)}
+  // Keep the very dark undercoat warm even on the shadow side.
+  if(kind==='bear')material.kw={...material.kw,key:'bear',output:({colour})=>blendCoat(colour,colour.dot(vec3(.299,.587,.114)).mul(vec3(1.22,.86,.62)),.84)}
  }
  p={material,ready:false,waiting:[],levels:book[kind].lods.map(()=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(9),3));g.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),2);return g})}
  kinds.set(kind,p)
@@ -86,7 +81,7 @@ async function load(kind,p,colour,normal){
  for(const f of p.waiting.splice(0))f()
 }
 // A copy that still knows how its normal map is packed; three forgets.
-export const another=p=>{const m=p.material.clone();m.defines={...p.material.defines};return m}
+export const another=p=>{const m=p.material.clone();m.defines={...p.material.defines};m.kw=p.material.kw;return m}
 // One of the great statues, standing on its own origin, h metres tall.
 export function statue(kind,h,{near=130,far=420,tint}={}) {
  const p=beast(kind),m=new T.LOD(),tall=book[kind].high[1]-book[kind].low[1]

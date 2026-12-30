@@ -1,4 +1,4 @@
-import {vec3,mix,texture,smoothstep} from 'three/tsl'
+import {vec3,mix} from 'three/tsl'
 import * as T from 'three'
 import {transcoder,adopt,queueUpload} from './surfaces.js'
 import {loadKtx2Progressive} from './ktxStream.js'
@@ -23,14 +23,6 @@ export function plate(name){
  return t
 }
 let ready
-export const foamGLSL=''
-export function suds(map,p,drift,froth){
- const a=texture(map,p.div(4).add(drift)),b=texture(map,p.yx.div(8).sub(drift.yx.mul(.5)))
- const thick=smoothstep(.35,1,froth)
- const web=mix(a.r.mul(.8).max(b.g),a.b.max(b.b.mul(.9)).max(a.r.mul(.7)),thick)
- const edge=froth.clamp().mul(-1.12).add(1.02)
- return smoothstep(edge,edge.add(.42),web.add(.08)).mul(smoothstep(0,.1,froth))
-}
 const folders={flame:'effects',foam:'effects'}
 const NEAR_PLANTS=new Set(['sprays'])
 export function loadPlants(renderer){

@@ -1,3 +1,4 @@
+import {uniform,vec3,mix,smoothstep as ramp,varying,positionGeometry} from 'three/tsl'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import book from './wildCast.js'
@@ -45,41 +46,34 @@ let levels
 function fur(id){
  const source=beast('wolf'),m=another(source),[base,mark]=coats[id]
  m.map=source.material.map;m.normalMap=source.material.normalMap
- m.onBeforeCompile=s=>{
-  Object.assign(s.uniforms,{baseFur:{value:new T.Color(base)},points:{value:new T.Color(mark)},coatNo:{value:id}})
-  s.vertexShader='varying vec3 vCat;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvCat=position;')
-  s.fragmentShader='varying vec3 vCat;uniform vec3 baseFur,points;uniform float coatNo;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-  {
-   vec3 p=vCat;
-   float lum=dot(diffuseColor.rgb,vec3(.3,.55,.15));
-   float hair=sin(430.*p.x+260.*p.y+3.*sin(88.*p.z))+sin(855.*p.y+580.*p.x+sin(p.z*170.));
-   float x=abs(p.x),y=p.y,z=p.z,face=smoothstep(.35,.47,-z)*smoothstep(.59,.68,y);
-   float fleck=.5*sin(48.*z+sin(y*28.))+.35*sin(79.*y+sin(p.x*47.))+.16*hair;
-   float flank=sin(z*73.+sin(y*19.+z*11.)*1.9+fleck*1.3),brow=cos(x*157.+(y-.8)*17.+fleck);
-   float stripes=mix(mix(cos(y*85.+fleck),flank,smoothstep(.28,.53,y)),mix(sin(148.*y+x*53.+fleck),brow,smoothstep(.79,.84,y)),face);
-   float mask=smoothstep(.15,.95,stripes)*.74;
-   if(coatNo==2.)mask=smoothstep(.52,.8,sin(z*33.+x*34.)*cos(y*23.+p.x*28.)+fleck*.6+p.x);
-   if(coatNo==3.)mask=smoothstep(.48,.6,y+.05*fleck+.12*sin(23.*z+p.x*15.))*(1.-.22*mask);
-   float bib=max(1.-smoothstep(.025,.067,y+.009*fleck),smoothstep(.22,.32,-z)*(1.-smoothstep(.70,.764,y+.008*fleck))*(1.-smoothstep(.055,.115,x)));
-   vec3 tone=mix(baseFur,points,mask);
-   if(coatNo!=1.&&coatNo!=2.)tone=mix(tone,vec3(.83,.74,.61),bib);
-   diffuseColor.rgb=tone*(.71+.38*smoothstep(.018,.36,lum)+.056*hair);
-  }`)
- }
- m.customProgramCacheKey=()=>'cat'
+ const baseFur=uniform(new T.Color(base)),points=uniform(new T.Color(mark)),coat=uniform(id)
+ m.kw={key:'cat',colour:({colour})=>{
+  const p=varying(positionGeometry),x=p.x.abs(),y=p.y,z=p.z,lum=colour.dot(vec3(.3,.55,.15))
+  const hair=p.x.mul(430).add(y.mul(260),z.mul(88).sin().mul(3)).sin().add(y.mul(855).add(p.x.mul(580),z.mul(170).sin()).sin())
+  const face=ramp(.35,.47,z.negate()).mul(ramp(.59,.68,y))
+  const fleck=z.mul(48).add(y.mul(28).sin()).sin().mul(.5).add(y.mul(79).add(p.x.mul(47).sin()).sin().mul(.35),hair.mul(.16))
+  const flank=z.mul(73).add(y.mul(19).add(z.mul(11)).sin().mul(1.9),fleck.mul(1.3)).sin()
+  const brow=x.mul(157).add(y.sub(.8).mul(17),fleck).cos()
+  const stripes=mix(mix(y.mul(85).add(fleck).cos(),flank,ramp(.28,.53,y)),mix(y.mul(148).add(x.mul(53),fleck).sin(),brow,ramp(.79,.84,y)),face)
+  const tabby=ramp(.15,.95,stripes).mul(.74)
+  const patch=ramp(.52,.8,z.mul(33).add(x.mul(34)).sin().mul(y.mul(23).add(p.x.mul(28)).cos()).add(fleck.mul(.6),p.x))
+  const back=ramp(.48,.6,y.add(fleck.mul(.05),z.mul(23).add(p.x.mul(15)).sin().mul(.12))).mul(tabby.mul(.22).oneMinus())
+  const mask=coat.equal(2).select(patch,coat.equal(3).select(back,tabby))
+  const bib=ramp(.025,.067,y.add(fleck.mul(.009))).oneMinus().max(ramp(.22,.32,z.negate()).mul(ramp(.7,.764,y.add(fleck.mul(.008))).oneMinus(),ramp(.055,.115,x).oneMinus()))
+  const tone=mix(mix(baseFur,points,mask),vec3(.83,.74,.61),coat.equal(1).or(coat.equal(2)).select(0,bib))
+  return tone.mul(ramp(.018,.36,lum).mul(.38).add(.71,hair.mul(.056)))
+ }}
  return m
 }
 // Section through the chin, whisker pads, cheekbones and crown. The ears
 // have a folded outer rim and a recessed, downy inside.
 const nap=new T.MeshStandardMaterial({vertexColors:true,roughness:.87,side:T.DoubleSide})
-nap.onBeforeCompile=s=>{
- s.vertexShader='varying vec3 hairAt;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nhairAt=position;')
- s.fragmentShader='varying vec3 hairAt;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-  vec3 q=hairAt;
-  float h=sin(614.*q.y+430.*abs(q.x)+300.*q.z+2.*sin(q.x*302.+q.y*527.));
-  float f=sin(773.*q.y+623.*abs(q.x)+211.*q.z+sin(q.z*808.));
-  diffuseColor.rgb*=.90+.088*h+.094*f;`)
-}
+nap.kw={key:'cat nap',colour:({colour})=>{
+ const p=varying(positionGeometry),x=p.x.abs(),y=p.y,z=p.z
+ const h=y.mul(614).add(x.mul(430),z.mul(300),p.x.mul(302).add(y.mul(527)).sin().mul(2)).sin()
+ const f=y.mul(773).add(x.mul(623),z.mul(211),z.mul(808).sin()).sin()
+ return colour.mul(h.mul(.088).add(.9,f.mul(.094)))
+}}
 const glass=new T.MeshStandardMaterial({vertexColors:true,roughness:.24})
 function features(id){
  const [base,mark,iris]=coats[id],light=id===1?0x494345:id===2?0xb5804d:0xf3e5ce
