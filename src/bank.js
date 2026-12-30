@@ -99,9 +99,13 @@ function bankSlice(chart,mat,x,z,origin,level,ground,deep){
    // the rock, never into the headroom, and leave walkable floors flat.
    if(depth>5&&ny*inv<.45){
     const X=x+px*scale,Y=level+py*scale,Z=z+pz*scale
-    const split=Math.sin(X*3.4+Z*2.7+Y*1.9)+Math.sin(Y*5.8-X*2.1+Z*3.4)
-    const chips=Math.cos(X*11+Y*9-Z*7)
-    const cleft=(.065+.024*split+.016*chips)*Math.min(1,(depth-5)*.4)*inv
+    const split=Math.sin(X*2.8+Z*2.2+Y*1.6)+Math.sin(Y*4.1-X*1.8+Z*3.2)
+    // Adjacent blows sometimes knock off a whole flake. Offset its
+    // shoulder along the wall so successive steps do not line up.
+    const chips=Math.sin(X*12+Y*9-Z*7+split*2)
+    const flake=Math.max(0,split+.52*chips)
+    const cleft=Math.min(.084,.027+.024*chips+.04*flake)*Math.min(1,(depth-5)*.4)*inv
+    py+=.065*chips*Math.max(0,1-Math.abs(ny*inv)*2)
     px-=nx*cleft;py-=ny*cleft;pz-=nz*cleft
    }
    // Local horizon occlusion and skylight loss under unbroken rock.

@@ -49,16 +49,23 @@ export function mineRock(mat,lights){
    const n=grain(relief,p).ra.sub(.5).add(grain(relief,fine).ar.sub(.5).mul(.52)).mul(weight)
    rough.addAssign(axis==='zy'?vec3(0,n.y,n.x):axis==='xz'?vec3(n.x,0,n.y):vec3(n,0))
   }
-  const fold=q.y.add(q.x.mul(.32),q.z.mul(.17),q.x.mul(.6).sin(),stone.r.mul(.61)).mul(21).sin()
-  const colours=[vec3(.48,.34,.27),vec3(.84,.54,.41),vec3(.82,1.06,1.46),vec3(.96,1.4,2.43),vec3(.66,1.05,2.04).mul(fold.mul(.24).add(1))]
+  // A broad fold doubles back on itself. Fine seams follow the same
+  // curve, sometimes almost lost in the grain, sometimes a hand wide.
+  const bed=q.y.add(q.x.mul(.31),q.z.mul(.17),q.x.mul(.6).sin())
+  const hinge=q.x.mul(2.1).add(q.z.mul(2.8),bed.mul(3.6).sin().mul(1.7))
+  const fold=bed.add(hinge.sin().mul(.28),stone.r.mul(.18)).toVar()
+  const broad=fold.mul(5.2).sin(),fine=fold.mul(21).sin()
+  const layer=broad.add(fine.mul(.42),fold.mul(47).sin().mul(.21),fold.mul(135).sin().mul(.075)).toVar()
+  const colours=[vec3(.48,.34,.27),vec3(.84,.54,.41),vec3(.82,1.06,1.46),vec3(.96,1.4,2.43),vec3(.66,1.05,2.04).mul(layer.mul(.16).add(1))]
   let tint=colours[0]
   for(const [i,h] of horizons.entries())tint=mix(tint,colours[i+1],smoothstep(h-.22,h+.22,depth))
   // Folded pink feldspar gives way to grey gneiss, then a dark
   // intrusive band. White quartz threads the hotter lower rock.
   const vein=q.y.mul(3).add(q.x.mul(1.7),q.z.mul(.96),q.x.mul(2.3).sin(),stone.r.mul(1.8)).sin()
   const quartz=smoothstep(.968,.999,vein).mul(smoothstep(.13,.38,stone.r))
-  const rose=vec3(.96,.87,1.38),grey=vec3(.66,1.29,2.62)
-  tint=mix(tint,mix(rose,grey,fold.mul(.46).add(.5)),smoothstep(64,85,depth))
+  const rose=vec3(.73,1.29,2.48),grey=vec3(.58,1.39,3.03)
+  const band=mix(rose,grey,smoothstep(-.34,.54,layer)).mul(fine.mul(.075).add(1))
+  tint=mix(tint,band,smoothstep(64,85,depth))
   tint=mix(tint,vec3(.22,.36,.67),smoothstep(119,141,depth))
   tint=mix(tint,vec3(.6,1.15,1.85),smoothstep(169,191,depth))
   const hot=smoothstep(215,264,depth)
@@ -68,6 +75,10 @@ export function mineRock(mat,lights){
   const streak=ore.x.mul(vec3(.78,.32,.08)).add(ore.y.mul(vec3(.26,.58,.38)),ore.z.mul(vec3(1.22,.04,.11)),ore.w.mul(vec3(.76,.65,.28)))
   const fleck=smoothstep(.45,.6,stone.r).mul(hot)
   stone.mulAssign(tint)
+  // Short, angled tool marks catch light along one lip.
+  const mark=grid.x.add(grid.z,grid.y.mul(.5)).mul(31).add(hinge.sin().mul(3)).sin()
+  const nick=smoothstep(.81,.99,mark).mul(smoothstep(.72,.97,hinge.mul(4).add(q.y.mul(6)).sin()),cut)
+  stone.mulAssign(nick.mul(.31).oneMinus())
   stone.addAssign(vec3(.57,.22,.06).mul(fleck))
   stone.addAssign(streak.mul(.48,smoothstep(.11,.31,stone.r)))
   slope.assign(mix(slope,up.add(rough.mul(1.85)).normalize(),cut).normalize())
