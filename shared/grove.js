@@ -245,9 +245,12 @@ export function groveCell(chart,i,j,within){
   if(yardAt(chart,x,z,3))return null
   // A first return only sees the tallest leader. Let young trees
   // colonise the spaces between crowns, leaving open rock clear.
-  if(tile?.trees&&pool===null&&y>.32&&chance<.33&&(kind===0||kind===8||kind===7)){
+  if(tile?.trees&&pool===null&&y>.32&&chance<.62&&(kind===0||kind===8||kind===7)){
    const b=crownIndex(tile,spacing),k=i-b.i+(j-b.j)*b.stride
-   if(!b.head[k]&&b.near[k]&&chance<min(.33,.09*b.near[k])&&lean(chart,x,z)<.85&&!mineralAt(x,z,0)){
+   // Young growth fills the sunlit openings at the foot of the
+   // bank. A closed stand leaves less light beneath its leaders.
+   const light=y<12&&c.lakeEdge(x,z)<24?.62:.16
+   if(!b.head[k]&&b.near[k]&&chance<light*min(1,.48*b.near[k])&&lean(chart,x,z)<.85&&!mineralAt(x,z,0)){
     const form=at(i+18,j-27)<.77?0:11
     const height=1.4+6.1*v,s=height/15
     return {id,type:'tree',name:treeNames[form],x,y,z,s,angle,height,radius:stout[form]*s,form,stand:'',young:true}
