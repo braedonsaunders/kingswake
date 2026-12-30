@@ -856,7 +856,7 @@ export default [
     }}
   ],
   doings:[
-   {id:'crank-horn',do:'call',x:-2.8,z:6.8,sound:'bell-ship',label:'Crank the brass foghorn',
+   {id:'crank-horn',do:'call',x:-2.8,z:6.8,sound:'foghorn',label:'Crank the brass foghorn',
     lines:['A low woollen groan rolls out over the open water. Three gulls lift off the rocks and settle back down.'],
     rain:['The horn carries heavy through the mist. Far out in the grey, a steamer answers with two short toots.'],
     again:['Two crisp blasts roll across the shoals. Elsie glances at the horizon and breathes easier.'],
@@ -1197,11 +1197,11 @@ export default [
     }}
   ],
   doings:[
-   {id:'stake-low',do:'play',x:-3.2,z:7.0,note:2,order:1,label:'Tap the west cedar stake (low)',
+   {id:'stake-low',do:'play',x:-3.2,z:7.0,note:0,order:1,label:'Tap the west cedar stake (low)',
     lines:['A warm low tone rises off the damp sand and hangs over the shallow water.']},
-   {id:'stake-mid',do:'play',x:0,z:7.4,note:5,order:2,label:'Tap the middle cedar stake',
+   {id:'stake-mid',do:'play',x:0,z:7.4,note:7,order:2,label:'Tap the middle cedar stake',
     lines:['A clear fifth rings out along the spit, lifting right into the west breeze.']},
-   {id:'stake-high',do:'play',x:3.2,z:7.0,note:7,order:3,label:'Tap the east cedar stake (high)',
+   {id:'stake-high',do:'play',x:3.2,z:7.0,note:12,order:3,label:'Tap the east cedar stake (high)',
     lines:['The bright upper note carries over the bay.'],
     finish:'All three notes meet the low hum of the wet sandbar and swell together into one clear chord across the water.',
     flag:'bar-tuned'},

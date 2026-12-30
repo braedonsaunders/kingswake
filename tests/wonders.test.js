@@ -354,7 +354,7 @@ test('A driver waits at the moose and goes on when she steps away',()=>{
 })
 
 import {oddThings} from '../shared/wonders.js'
-import {roll} from '../src/wonders/voices.js'
+import {roll,stakeRate} from '../src/wonders/voices.js'
 import {cover} from '../src/wonders/sound.js'
 
 test('Even two rolls together leave the town bell the loudest sound',()=>{
@@ -444,5 +444,22 @@ test('The farthest tow has clear water all the way to the steps on shore',()=>{
   const p=s.drift(t),d=Math.hypot(p.x-s.x,p.z-s.z)
   assert.ok(d<900)
   for(let k=0;k<d;k+=5)assert.ok(a.height(p.x+(s.x-p.x)*k/d,p.z+(s.z-p.z)*k/d)<-1.2)
+ }
+})
+
+test('The tuning card and the horn agree with what a rower hears',()=>{
+ const notes=siteById.get('singing-bar').marks.filter(m=>m.doing?.order).map(m=>Math.round(222*stakeRate(m.doing.note)))
+ assert.deepEqual(notes,[147,220,294])
+ assert.equal(siteById.get('foghorn-point').marks.find(m=>m.doing?.id==='crank-horn').doing.sound,'foghorn')
+})
+
+test('Two visitors see the same dive or flight',()=>{
+ for(const id of ['heron-island','the-beaver-pond','beaver-dusk','beaver-pond']){
+  const {w,p}=encounter('circus',1200)
+  const s=siteById.get(id),q=markAt(s,s.settle.wildlife)
+  meetOddities(p,w,q,s)
+  w.time+=3
+  meetOddities({...p,oddDays:[]},w,q,s)
+  assert.equal(w.province.sites.state[id+'.stir'],1200)
  }
 })

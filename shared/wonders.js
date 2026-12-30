@@ -348,7 +348,7 @@ beaver-dusk|water|A wake went upstream in the dusk.
 lending-raft|pages|The library went downwind.
 mr-amory|sleep|Mr. Amory was not available.
 tide-table|water|Four tides a day. I saw one of them.
-singing-bar|wires|The sand held a single note.
+singing-bar|sand|The sand held a single note.
 reed-mirror|leaves|Only the tips of the reeds moved.
 nightglass|wind|The tower keeps its light out.
 ferrymen|water|Two men taller than the trees.

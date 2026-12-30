@@ -1,3 +1,4 @@
+import {stakeRate} from './voices.js'
 import {liftDeck} from './motion.js'
 import {instruments} from './instruments.js'
 import {survey,cliff} from './survey.js'
@@ -136,7 +137,7 @@ export function wonderLife(kit,life){
    tools?.strike(m)
    if(d.do==='play'&&d.note!=null){
     const notes=e.chord?s.marks.filter(o=>o.doing?.order).map(o=>o.doing.note):[d.note]
-    for(const n of notes)g.sound?.emit('note0',{at,tune:true,rate:2**(n/12),v:.24/notes.length})
+    for(const n of notes)g.sound?.emit('note0',{at,tune:true,rate:s.id==='singing-bar'?stakeRate(n):2**(n/12),v:.24/notes.length})
    }
    // The mounting step is at our feet. Look up between the ears
    // once aboard, then leave the rider free to look round again.

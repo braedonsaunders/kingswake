@@ -3,6 +3,9 @@
 const {sin,exp,PI,min,max,abs,round,sqrt}=Math
 const tau=2*PI
 export const rate=16000
+// The shipped stone recording rings at 222 Hz. The tuning card starts on D3.
+const lowD=146.832
+export const stakeRate=n=>lowD/222*2**(n/12)
 export function roll(voice){
  const seconds=voice==='steeple'?tau/1.86*4:voice==='goose'?21:voice==='band'||voice==='solo'?8:12
  const pcm=new Float32Array(round(seconds*rate))
@@ -124,6 +127,13 @@ export function roll(voice){
   break
  case 'echo':
   for(let i=0;i<6;i++)call(.2+i*.83,326,.59,.79**i,-38,.59)
+  break
+ case 'sand':
+  for(const [i,n] of [0,7,12].entries()){
+   const hz=lowD*2**(n/12)
+   sound(i*.8,9,.32,t=>sin(tau*hz*t+.4*sin(t*2)),2.6)
+  }
+  rush(.1,11,.7,.06,2)
   break
  case 'hives':case 'wires':case 'cord':
   for(let i=0;i<11;i++){
