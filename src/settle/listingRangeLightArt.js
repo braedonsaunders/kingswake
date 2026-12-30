@@ -262,12 +262,11 @@ function buildListingRangeLight(kit){
  const {b,root,site,lights,palette}=kit
  const stoneKey=palette?.granite?'granite':'stone'
 
- // Shared granite masonry material from graniteMasonry (stage5-air -> palette.granite) when available,
- // cleanly falling back to weathered Nipissing lake granite until stage5-air merges.
- const graniteMat=palette?.granite||new T.MeshStandardMaterial({color:0xb9aca1,roughness:.84,metalness:.03})
+ // Shared granite masonry from src/webgpu/stonework.js (a7373b82):
+ // graniteMasonry() for whole coursed pier walls; graniteMasonry({coursed:false}) for individual stones.
  const mats={
-  granite:graniteMat,
-  graniteDark:new T.MeshStandardMaterial({color:0x7c756c,roughness:.88}),
+  granite:graniteMasonry(),
+  graniteDark:graniteMasonry({coursed:false}),
   tarTimber:new T.MeshStandardMaterial({color:0x3f342b,roughness:.88}),
   deckOak:new T.MeshStandardMaterial({color:0x7a5c40,roughness:.84}),
   deckPlankDark:new T.MeshStandardMaterial({color:0x5d4631,roughness:.86}),
