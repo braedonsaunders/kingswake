@@ -84,7 +84,8 @@ export function weather(m,state,builder){
    const height=bed.add(wetness.mul(.1)).sub(diffuseColor.rgb.dot(vec3(.3,.6,.1)).sub(.2).mul(.42))
    pool.assign(smoothstep(.56,.68,height).mul(smoothstep(.965,.99,wall.y),soak))
    if(KW_BANK){
-    const sunk=builder.geometry.hasAttribute('groundB')?attribute('groundB','vec4').z.mul(2.5):float(0)
+    const bank=m.kw?.groundB??(builder.geometry.hasAttribute('groundB')?attribute('groundB','vec4'):null)
+    const sunk=bank?bank.z.mul(2.5):float(0)
     pool.mulAssign(smoothstep(0,.18,at.y).mul(smoothstep(0,.04,sunk).oneMinus()))
    }
   }
