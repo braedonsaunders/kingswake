@@ -241,7 +241,11 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,dialog,page})
   ghost=null
   if(op==='tab')tab=key
   if(op==='group'){group=key;kind=items()[0]?.id}
-  const jumpAside=pad.on&&op==='design'&&key===kind
+  const sameItem=pad.on&&(op==='design'&&key===kind||op==='recipe'&&key===recipe||op==='pick'&&Number(key)===current||op==='trade'&&key===trade)
+  if(sameItem){
+   const btn=root.querySelector('aside .wk-primary:enabled')||(op==='pick'?root.querySelector('aside [data-wk="inroom:move"]:enabled,aside [data-wk="move"]:enabled'):null)
+   if(btn&&btn.dataset.wk!==value)return action(btn.dataset.wk)
+  }
   if(op==='design'){if(tab==='Furnish'&&group==='Stores')kind=key;else choose(key)}
   if(op==='trade'){tab='Research';trade=key}
   if(op==='pick'){current=Number(key);tab='Arrange'}
@@ -272,7 +276,6 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,dialog,page})
   if(op==='move'&&item){ghost={...item};source='move'}
   g.sound?.play('page',.45)
   render()
-  if(jumpAside){const btn=root.querySelector('aside .wk-primary:enabled,aside button:enabled');if(btn){btn.focus({preventScroll:true});for(const q of document.querySelectorAll('.pad-at'))if(q!==btn)q.classList.remove('pad-at');btn.classList.add('pad-at')}}
   if(['tab','group','trade','source','pattern','station'].includes(op)){
    for(const s of ['.wk-grid','.wk-scroll','aside'])if($(s))$(s).scrollTop=0
   }
@@ -281,6 +284,21 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,dialog,page})
  root.addEventListener('click',e=>{
   const key=e.target.closest('button')?.dataset.wk
   if(key)action(key)
+ })
+ root.addEventListener('dblclick',e=>{
+  const key=e.target.closest('.wk-card,.wk-line,.wk-piece')?.dataset?.wk
+  if(!key)return
+  const btn=root.querySelector('aside .wk-primary:enabled')||(key.startsWith('pick:')?root.querySelector('aside [data-wk="inroom:move"]:enabled,aside [data-wk="move"]:enabled'):null)
+  if(btn)action(btn.dataset.wk)
+ })
+ root.addEventListener('focusin',e=>{
+  if(!pad.on||ghost||pending)return
+  const key=e.target.closest('button')?.dataset?.wk;if(!key)return
+  const [op,id]=key.split(':')
+  if(op==='design'&&id!==kind){kind=id;render()}
+  else if(op==='recipe'&&id!==recipe){recipe=id;render()}
+  else if(op==='pick'&&Number(id)!==current){current=Number(id);render()}
+  else if(op==='trade'&&id!==trade){trade=id;render()}
  })
  function close(){
   root.hidden=true;root.replaceChildren()
@@ -292,6 +310,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,dialog,page})
   if(base?.kind!=='cabin')pose()
   placing=null
   baseId=null
+  pad.clear()
   mode('workshop')
   art??=studio()
   baseId=(base||buildings()[0])?.id
@@ -471,6 +490,21 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,dialog,page})
   if(p.id!=null)current=p.id
   render()
  }
- return {open,openBed,bedKey,interact,update,placing:()=>placing,placeConfirm,placeRotate,placeCancel,placeToPlan,draw:drawFurniture(g,aimRoom),state:()=>!root.hidden?{
+ const cleanLabel=s=>s?s.replace(/\s+/g,' ').replace(/\s*›$/,'').trim():''
+ function padInfo(){
+  if(root.hidden||ghost)return null
+  const el=document.activeElement?.closest?.('button'),wk=el?.dataset?.wk||""
+  const onRow=/^(design|recipe|pick|trade):/.test(wk)
+  const prim=onRow?(root.querySelector('aside .wk-primary:enabled')||(wk.startsWith('pick:')?root.querySelector('aside [data-wk="inroom:move"]:enabled,aside [data-wk="move"]:enabled'):null)):el
+  const alt=root.querySelector('aside [data-wk="store"]:enabled,aside [data-wk="place:buy"]:enabled,aside [data-wk="place:stores"]:enabled')
+  return {primary:cleanLabel(prim?.textContent)||'Choose',alt:cleanLabel(alt?.textContent)||""}
+ }
+ function padAlt(){
+  if(root.hidden||ghost)return false
+  const alt=root.querySelector('aside [data-wk="store"]:enabled,aside [data-wk="place:buy"]:enabled,aside [data-wk="place:stores"]:enabled')
+  if(!alt)return false
+  action(alt.dataset.wk);return true
+ }
+ return {open,openBed,bedKey,interact,update,padInfo,padAlt,placing:()=>placing,placeConfirm,placeRotate,placeCancel,placeToPlan,draw:drawFurniture(g,aimRoom),state:()=>!root.hidden?{
   tab,base:baseId,kind,trade,current,recipe,ghost,source:ghost?source:undefined,comfort:comfort(selected()),...ws(),parts:Object.fromEntries(Object.keys(materials).map(k=>[k,count(g.w,g.p,k)]))}:placing?{placing:{kind:placing.kind,source:placing.source,base:placing.baseId,x:placing.x,z:placing.z,r:placing.r,error:placing.error}}:undefined}
 }

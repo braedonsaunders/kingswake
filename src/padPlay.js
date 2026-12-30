@@ -184,7 +184,6 @@ export function makePad(g,h){
    if(pad.hit(13))h.trigger('lower')
   }
  }
- const ivTabs=()=>!document.querySelector('#ledger:not([hidden])')&&document.querySelectorAll('#dialog .iv-tabs[role=tablist] button').length>1
  // --- cards
  function deal(){
   const x=across();if(again(x?'c'+x:'',260,150)){g.cards.key(x<0?'ArrowLeft':'ArrowRight');pad.rumble(0,.15,28)}
@@ -194,7 +193,10 @@ export function makePad(g,h){
   if(pad.hit(9))document.querySelector('#cards [data-c=leave]')?.click()
  }
  function bench(dt){
-  if(!g.workshop.state()?.ghost)return driveMenu($('workshop'),dt,{back:()=>strike('Escape')})
+  if(!g.workshop.state()?.ghost){
+   if(pad.hit(2)&&g.workshop.padAlt?.()){pad.rumble(.05,.22,38);return}
+   return driveMenu($('workshop'),dt,{back:()=>strike('Escape')})
+  }
   leaveMenu()
   const x=across(),y=x?0:along(),fast=pad.L.d>.8
   if(again(x||y?'w'+x+y:'',190,80))strike(x?x<0?'ArrowLeft':'ArrowRight':y<0?'ArrowUp':'ArrowDown',30,{shiftKey:fast})
@@ -220,15 +222,21 @@ export function makePad(g,h){
    if(pad.hit(1)||pad.hit(9)){h.press('Escape');return}
    return
   }
+  let ivMove=null
   if(root.querySelector('.iv')&&!menuHas().keys){
-   const at=document.activeElement
+   const inv=g.inventory,pop=root.querySelector('.iv-pop'),at=document.activeElement
    if(!document.querySelector('#ledger:not([hidden])')&&pad.hit('book')){leaveMenu();h.press('Escape');return}
-   const inv=g.inventory
    if(pad.hit(1)){if(inv.padBack())pad.rumble(0,.12,24);else{leaveMenu();h.press('Escape')}return}
-   for(const [b,name] of [[2,'X'],[3,'Y'],[7,'RT'],[11,'R3']])if(pad.hit(b)&&inv.padDo(name,at)){pad.rumble(.05,.22,38);return}
-   if(pad.held(6)>450){pad.take(6);if(inv.padDo('LT',at)){pad.rumble(.1,.3,55);return}}
-   // The bumpers go through what stands open near by. With only one of them they change sides.
-   if(!ivTabs()&&root.querySelector('[data-grid=side]')&&(pad.hit(4)||pad.hit(5))&&inv.padSide()){pad.rumble(0,.15,30);return}
+   if(pop){
+    if(pad.hit(9)){if(inv.padBack())pad.rumble(0,.12,24);return}
+    driveMenu(pop,dt,{back:()=>{if(inv.padBack())pad.rumble(0,.12,24)}})
+    return
+   }
+   if(pad.hit(9)){if(inv.padDo('Menu',at))pad.rumble(.05,.2,34);return}
+   for(const [b,name] of [[2,'X'],[3,'Y'],[6,'LT'],[7,'RT'],[11,'R3']])if(pad.hit(b)&&inv.padDo(name,at)){pad.rumble(.05,.22,38);return}
+   // With two panels open, LB/RB always jump between the two panels.
+   if(root.querySelector('[data-grid=side]')&&(pad.hit(4)||pad.hit(5))&&inv.padSide()){pad.rumble(0,.15,30);return}
+   ivMove=(dx,dy)=>inv.padMove(dx,dy)
   }
   if(root.querySelector('#q-book')&&!menuHas().keys){
    if(pad.hit(2)){const b=root.querySelector('#q-book .q-track');if(b&&!b.disabled){b.click();pad.rumble(.05,.2,35);return}}
@@ -253,7 +261,7 @@ export function makePad(g,h){
     }else if(pad.hit(2)){g.shops.sell(k);pad.rumble(.05,.22,40);return}
    }
   }
-  driveMenu(root,dt,{skip:{look:deck==='yard'||g.mode==='menu'},back:g.mode==='survey'?()=>{panel=false;if(g.survey)g.survey.menu=false}:g.mode==='nav'?()=>strike('Escape'):g.cards.shown?()=>g.cards.key('Escape'):()=>h.press('Escape')})
+  driveMenu(root,dt,{move:ivMove,skip:{look:deck==='yard'||g.mode==='menu'},back:g.mode==='survey'?()=>{panel=false;if(g.survey)g.survey.menu=false}:g.mode==='nav'?()=>strike('Escape'):g.cards.shown?()=>g.cards.key('Escape'):()=>h.press('Escape')})
  }
  // --- what is written at the foot of the screen
  const hint=(list)=>list.filter(Boolean).map(([k,t])=>`<span>${k.split(' ').map(cap).join('')} ${t}</span>`).join('')
@@ -272,6 +280,10 @@ export function makePad(g,h){
   }
   else if(at==='cards')b=hint([['Left Right','Card'],['X',waters[0]],['Y',waters[1]],['B',waters[2]],['View','Enough'],['Menu','Leave']])
   else if(at==='workshop'&&g.workshop.state()?.ghost)b=hint([['LS','Move'],['Pad','Nudge'],['X','Turn'],['A','Place'],['B','Cancel']])
+  else if(at==='workshop'&&!menuHas().keys){
+   const w=g.workshop.padInfo?.(),spin=!!document.querySelector('#workshop:not([hidden]) canvas[data-spin]')
+   b=hint([['A',w?.primary||'Choose'],w?.alt&&['X',w.alt],['LB RB','Tabs'],spin&&['RS','Turn'],['B','Close']])
+  }
   else if(at==='menu'&&g.mode==='nav'&&g.deck?.()==='board')b=''
   else if(at==='menu'&&document.querySelector('#dialog:not([hidden]) .sb'))b=hint([['Left Right','Dial'],['Up Down','Turn'],['A','Try handle'],['B','Close']])
   else if(at==='menu'&&document.querySelector('#lb-map,#nv-map'))b=''
@@ -280,9 +292,16 @@ export function makePad(g,h){
    const k=document.activeElement?.closest?.('.shop-row')?.dataset?.shelf,info=k&&g.shops?.rowInfo(k),tabs=document.querySelectorAll('#dialog .shop-tabs button').length>1
    b=hint([tabs&&['LB RB','Sections'],info?.maxLots>1&&['Left Right','How many'],['A',info?.cloth?(info.mine?'Wear':'Buy'):info?.sellOnly||(!info?.canBuy&&info?.canSell)?'Sell':'Buy'],info?.cloth&&['X','Try on'],info?.cloth&&['RS','Turn'],info?.canSell&&(info.haveLots>1?['X','Sell / Hold sell all']:['X','Sell']),['B','Back']])
   }
+  else if(at==='menu'&&document.querySelector('#dialog:not([hidden]) .iv-pop')&&!menuHas().keys){
+   const hasAmt=!!document.querySelector('#dialog .iv-pop .iv-amount')
+   b=hint([hasAmt&&['Left Right','Amount'],['A','Choose'],['B','Back']])
+  }
   else if(at==='menu'&&document.querySelector('#dialog:not([hidden]) .iv-grid')&&!menuHas().keys){
-   const m=g.inventory.moves(document.activeElement),done=document.activeElement?.closest?.('.iv-do')
-   b=hint([...m.filter(q=>q[0]!=='LT'&&q[0]!=='RT').map(q=>[q[0],q[1]]),done&&['A','Choose'],...m.filter(q=>q[0]==='RT'||q[0]==='LT').map(q=>[q[0],q[1]]),done?null:ivTabs()?['LB RB','Container']:document.querySelector('#dialog [data-grid=side]')&&['LB RB','Other side'],['B',done?'Back':'Close']])
+   const active=document.activeElement,onCell=!!active?.matches?.('[data-cell]'),m=g.inventory.moves(active)
+   const side=!!document.querySelector('#dialog [data-grid=side]')
+   const actA=!onCell&&m.find(q=>q[0]==='A')
+   const bulk=m.filter(q=>q[0]==='LT'||q[0]==='RT')
+   b=hint([actA&&[actA[0],actA[1]],...bulk.map(q=>[q[0],q[1]]),side?['LB RB','Switch side']:document.querySelector('#ledger:not([hidden])')&&['LB RB','Pages'],['B','Close']])
   }
   else if((at==='menu'||at==='workshop')&&g.mode!=='loading'){const m=menuHas(),spin=!!document.querySelector('#workshop:not([hidden]) canvas[data-spin]'),mir=!!document.querySelector('#dialog.mirror:not([hidden])'),cols=!!document.querySelector('#dialog:not([hidden]) .settings-grid'),adj=!!document.activeElement?.matches?.('select,input[type=range]');b=m.keys?'':hint([['A','Choose'],adj&&['Left Right','Adjust'],g.mode!=='menu'&&!document.body.classList.contains('ledger-on')&&['B','Back'],m.tabs&&!document.body.classList.contains('ledger-on')&&['LB RB','Pages'],cols&&['LB RB','Column'],(spin||mir)&&['RS','Turn'],mir&&['LT RT','Zoom'],m.cursor&&['RS','Point'],m.cursor&&['LT RT','Zoom']])}
   if(a!==shown){shown=a;line.innerHTML=a}

@@ -633,7 +633,7 @@ function back(){
   const leave=talkNow?.mark?.leave;resume();leave?.();return
  }
  if(menuPage==='barter'){g.barter.cancel();return}
- if(menuPage==='pack'&&g.inventory.guideBack())return
+ if(menuPage==='pack'&&g.inventory.padBack())return
  if(menuPage==='bind'){pads.cancel();options()}
  else if(menuPage==='guide'&&guideFrom==='settings')options()
  else if(!view)home()
@@ -1175,14 +1175,15 @@ function press(k){
   if(menuPage==='cook'&&g.cook.cookKey(k))return
   if(g.parley.key(k))return
   if(g.steam.key(k))return
+  if(menuPage==='pack'){
+   if(k==='KeyI'||k==='Tab')return resume()
+   if(g.inventory.key(k))return
+   if(ledger.key(k))return
+   return
+  }
   if(ledger.key(k))return
   if(k==='KeyL'&&menuPage==='quests')return resume()
   if(k==='KeyL'&&['journal','realm'].includes(menuPage))return g.quests.open()
-  if(menuPage==='pack'){
-   if(k==='KeyI'||k==='Tab')resume()
-   else g.inventory.key(k)
-   return
-  }
   if(k==='KeyJ'&&menuPage==='lakebook')return resume()
   if((k==='KeyM'||k==='KeyG')&&menuPage==='realm'){resume();return}
   if(k==='KeyG'&&menuPage==='hold'){resume();return}
@@ -1283,7 +1284,7 @@ window.addEventListener('keydown',e=>{
  if(e.target.matches('input,select')&&e.code!=='Escape')return
  if(!g.walker?.ride&&g.quick.down(e)){e.preventDefault();return}
  if(!e.repeat){keys.add(e.code);if(e.code==='Space')g.tapped=g.clock;press(e.code)}
- if(g.mode==='play'||g.mode==='fly'||g.mode==='survey'||ledger.on&&e.code==='Tab')e.preventDefault()
+ if(g.mode==='play'||g.mode==='fly'||g.mode==='survey'||ledger.on&&e.code==='Tab'||g.mode==='dialog'&&menuPage==='pack'&&(/^Arrow/.test(e.code)||e.code==='Enter'))e.preventDefault()
 })
 window.addEventListener('keyup',e=>{if(g.quick.up(e))press('KeyR');keys.delete(e.code);if(e.code==='KeyE')g.cook.up();if(e.code==='KeyT')g.scope.key(false)})
 window.addEventListener('blur',()=>{g.scope.set(false);keys.clear();guard=mouseDown=false})

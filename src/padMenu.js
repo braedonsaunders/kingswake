@@ -68,7 +68,7 @@ export function letters(input){
 }
 export function leaveMenu(){if(page){page=null;last=null;free=false;dot.hidden=true;grip=null;for(const q of document.querySelectorAll('.pad-at'))q.classList.remove('pad-at')}}
 // One turn of it. root is the page on top, back is what B does there.
-export function driveMenu(root,dt,{back,skip={}}={}){
+export function driveMenu(root,dt,{back,skip={},move}={}) {
  if(!dot.parentNode)document.body.append(dot)
  if(keysUp)root=keysUp.box
  const time=performance.now()
@@ -121,6 +121,7 @@ export function driveMenu(root,dt,{back,skip={}}={}){
    const b=el.closest('.shop-row').querySelector(dx>0?'.shop-more':'.shop-less')
    if(b&&!b.disabled){b.click();pad.rumble(0,.12,30)}
   }
+  else if(move?.(dx,dy)){pad.rumble(0,.1,24)}
   else if(at){const to=toward(list,at,dx,dy);if(to){focus(to);pad.rumble(0,.1,24)}}
  }
  // Something to look at closely gets a pointer. Everything else gets scrolled.
