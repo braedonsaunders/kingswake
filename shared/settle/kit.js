@@ -165,6 +165,7 @@ export function poseOf(act=''){
  if(/well|water|bucket|pump|wash|draw/.test(s))return 'draw'
  if(/fish|angle|cast|rod/.test(s))return 'angle'
  if(/peg|laundry|washing|hang/.test(s))return 'peg'
+ if(/accordion|concertina|squeezebox/.test(s))return 'accordion'
  if(/fiddle|violin/.test(s))return 'fiddle'
  if(/lute|guitar|banjo/.test(s))return 'lute'
  if(/sing|hymn|choir/.test(s))return 'sing'
@@ -195,9 +196,10 @@ export function toolOf(act='',pose){
  if(p==='angle')return 'rod'
  if(p==='read')return 'books'
  if(p==='sup')return 'tankard'
+ if(p==='accordion')return 'accordion'
  if(p==='fiddle')return 'fiddle'
  if(p==='lute')return 'lute'
- if(p==='peg')return 'handbasket'
+ // Both hands put up the washing. The basket stays at the line.
  return null
 }
 
@@ -249,7 +251,8 @@ const LANDMARKS={
  'cinder-boiler':{solids:[[0,0,4.4,1.8,1.9]]},
  'milk-trough':{solids:[[0,0,3.85,1.55,.75]]},
  'net-wheel':{solids:[[0,0,3.6,2.9,3]]},
- 'sawdust-mountain':{solids:[[0,0,{r:4.3},0,2.4],[-3.2,2,{r:2.2},0,1.3],[2.9,1.9,{r:2},0,1.2],[-2.4,-2.6,{r:2},0,1.1],[2.6,-2.2,{r:1.7},0,1]]}
+ 'sawdust-mountain':{solids:[[0,0,{r:4.3},0,2.4],[-3.2,2,{r:2.2},0,1.3],[2.9,1.9,{r:2},0,1.2],[-2.4,-2.6,{r:2},0,1.1],[2.6,-2.2,{r:1.7},0,1]]},
+ 'creamery-cellar-stairs':{solids:[[-1.52,0,.52,4.6,1.35],[1.52,0,.52,4.6,1.35]],floors:[{x:0,z:0,w:2.48,d:4.45,y:-.82,to:-.24}]}
 }
 // The same landmarks as things to walk round.
 const landmarkBoxes=site=>(site.settle?.props||[]).flatMap(pr=>(LANDMARKS[pr.custom]?.solids||[]).filter(q=>!q[5]).map(([x,z,w,d])=>{
@@ -416,8 +419,9 @@ function bldgOverlap(a,b,pad=0){
 
 // Pull overly sparse village/cluster plans inward so houses read as a street (~12-14 m spacing)
 // while keeping shore buildings, jetties, road approaches and axis landmarks intact.
-function onDeck(site,x,z,pad=.55){
+function onDeck(site,x,z,pad=.55,y=null){
  return (site.floors||[]).some(f=>{
+  if(y!=null&&abs((f.y||0)-y)>.6)return false
   const dx=x-f.x,dz=z-f.z,ca=cos(f.a||0),sa=sin(f.a||0)
   const lx=ca*dx-sa*dz,lz=sa*dx+ca*dz
   return f.r?hypot(lx,lz)<f.r-pad:abs(lx)<(f.w||0)/2-pad&&abs(lz)<(f.d||0)/2-pad
@@ -824,11 +828,12 @@ function stationSpot(site,person,target,hour,wet){
  const place=site.settle,buildings=place.buildings||[],props=place.props||[]
  if(Array.isArray(target)){
   const [x,z]=outside(site,...target),{slot,count}=stationSlot(place,person,target[0]+','+target[1],hour)
+  const ySpec=target.length>=3&&Number.isFinite(target[2])?target[2]:null
   if(count>1){
    const ang=slot/count*PI*2,px=x+sin(ang)*.95,pz=z+cos(ang)*.95
-   return {x:px,z:pz,y:site._ground?.(px,pz)??0,a:ang+PI,indoors:false,hidden:false}
+   return {x:px,z:pz,y:ySpec??site._ground?.(px,pz)??0,elevated:ySpec!=null,a:ang+PI,indoors:false,hidden:false}
   }
-  return {x,z,y:site._ground?.(x,z)??0,a:0,indoors:false,hidden:false}
+  return {x,z,y:ySpec??site._ground?.(x,z)??0,elevated:ySpec!=null,a:0,indoors:false,hidden:false}
  }
  const id=target==='home'?person.home:target
  const b=buildings.find(o=>o.id===id)
@@ -895,7 +900,7 @@ function intention(site,person,hour,wet){
  // Guarantee ~1/3 of residents are outdoors on the main street / in talking pairs by day.
  let streetPick=null
  const folk=site.settle?.people||[]
- if(!wet&&hour>=7&&hour<19&&folk.length>=3&&rawSpot.indoors&&!(person.trade&&typeof person.trade==='object')){
+ if(!wet&&hour>=7&&hour<19&&folk.length>=3&&rawSpot.indoors&&!(person.trade&&typeof person.trade==='object')&&!person.stayIn){
   const sSpots=streetSpots(site)
   if(sSpots.length){
    const blockIdx=floor(hour/2)+seedOf(site.id||'s')
@@ -908,7 +913,7 @@ function intention(site,person,hour,wet){
     if(fday){let fi=fday.length-1;for(let j=0;j<fday.length;j++)if(fday[j][0]<=hour)fi=j;ft=fday[fi][1]}
     const fs=stationSpot(site,fp,ft,hour,false)
     if(!fs.indoors&&!fs.hidden)alreadyOut++
-    else if(!(fp.trade&&typeof fp.trade==='object'))eligible.push(fp)
+    else if(!(fp.trade&&typeof fp.trade==='object')&&!fp.stayIn)eligible.push(fp)
    }
    const minPair=folk.length>=6?2:0
    const need=max(minPair,wantOut-alreadyOut)
@@ -931,7 +936,7 @@ function intention(site,person,hour,wet){
  const baseAct=streetPick?streetPick.act:(shelter?'shelters from the storm':act)
  let pose=streetPick?streetPick.pose:(shelter?'sit':poseOf(baseAct))
  // On a seat one sits, and nobody sits where there is none.
- if(!streetPick&&spot.seated)pose=spot.table&&/eat|meal|supper|dinner|breakfast|drink|ale\b|tea\b|coffee|soup/.test(baseAct.toLowerCase())?'dine':'sit'
+ if(!streetPick&&spot.seated&&!['fiddle','accordion','lute'].includes(pose))pose=spot.table&&/eat|meal|supper|dinner|breakfast|drink|ale\b|tea\b|coffee|soup/.test(baseAct.toLowerCase())?'dine':'sit'
  else if(!streetPick&&spot.indoors&&pose==='sit')pose=undefined
  const tool=streetPick?toolOf(baseAct,pose):(shelter?null:toolOf(baseAct,pose))
  return {spot,act:baseAct,pose,tool,shelter}
@@ -1051,6 +1056,13 @@ function errandsNear(site,person,leg,rnd){
   for(const k of [-2.6,-1.4,1.4,2.6])if(u+k>.6&&u+k<L-.5)out.push({...spot,x:spot.x+ux*k,z:spot.z+uz*k,a:spot.a+(k<0?PI*.5:-PI*.5),pose:pose==='angle'?'angle':'gaze',tool:pose==='angle'?tool:null,act:pose==='angle'?undefined:'looks at the water'})
   return out
  }
+ if(spot.elevated&&!spot.building&&site.settle?.floating){
+  for(const [dx,dz] of [[0,-.9],[0,.9],[-.7,0],[.7,0]]){
+   const nx=spot.x+dx,nz=spot.z+dz
+   if(onDeck(site,nx,nz,.32,spot.y))out.push({...spot,x:nx,z:nz,near:true,a:atan2(dx,dz),pose:'gaze',tool:null,act:'checks the bearings'})
+  }
+  return out
+ }
  for(const pr of place.props||[]){
   const c=chores[pr.type];if(!c||pr.custom)continue
   const d=hypot(pr.x-spot.x,pr.z-spot.z);if(d>11||d<1)continue
@@ -1073,7 +1085,7 @@ function roundOf(site,person,leg){
  const rnd=()=>(seed=(seed*48271)%2147483647)/2147483647
  for(let i=0;i<4;i++)rnd()
  // Working hands stay at it longer than idle ones, and whoever sits, longest.
- const settled=spot.seated||['sit','dine','fiddle','lute','sing','angle','read','mend'].includes(pose),stay=()=>settled?34+44*rnd():pose?18+20*rnd():9+11*rnd()
+ const settled=spot.seated||['sit','dine','fiddle','accordion','lute','sing','angle','read','mend'].includes(pose),stay=()=>settled?34+44*rnd():pose?18+20*rnd():9+11*rnd()
  const list=errandsNear(site,person,leg,rnd),stops=[]
  while(list.length&&stops.length<5){
   const i=floor(rnd()*list.length*(list.some(q=>q.work)?.75:1)),[q]=list.splice(min(i,list.length-1),1)
@@ -1105,7 +1117,8 @@ function legAt(site,person,leg,time){
  const ground=(x,z)=>site._ground?.(x,z)??spot.y
  if(time<leg.arrive){
   const step=samplePolyline(leg.way,(time-leg.t)*leg.speed)
-  return {x:step.x,z:step.z,y:ground(step.x,step.z),a:step.a,indoors:false,hidden:false,moving:true,building:spot.building,act:'walking',pose:undefined,tool:night?'lantern':null}
+  const wy=spot.elevated&&!spot.building?spot.y:ground(step.x,step.z)
+  return {x:step.x,z:step.z,y:wy,elevated:!!spot.elevated&&!spot.building,a:step.a,indoors:false,hidden:false,moving:true,building:spot.building,act:'walking',pose:undefined,tool:night?'lantern':null}
  }
  const turn=(leg.round??=roundOf(site,person,leg)||NONE)
  if(turn.length>1){
@@ -1113,7 +1126,7 @@ function legAt(site,person,leg,time){
   const {q,way,t,arrive}=turn[lo]
   if(time<arrive){
    const step=samplePolyline(way,(time-t)*pacing),y=roomFloor(site,step.x,step.z)
-   return {x:step.x,z:step.z,y:y??ground(step.x,step.z),elevated:y!=null||!!spot.jetty,a:step.a,indoors:!!spot.indoors,hidden:false,moving:true,building:spot.building,act:'walking',pose:undefined,tool:night?'lantern':null,...(spot.jetty?{y:spot.y}:{})}
+   return {x:step.x,z:step.z,y:spot.elevated&&!spot.building?spot.y:(y??ground(step.x,step.z)),elevated:y!=null||!!spot.jetty||(!!spot.elevated&&!spot.building),a:step.a,indoors:!!spot.indoors,hidden:false,moving:true,building:spot.building,act:'walking',pose:undefined,tool:night?'lantern':null,...(spot.jetty?{y:spot.y}:{})}
   }
   if(q!==spot)return {...q,moving:false,act:q.act??act,pose:q.pose,tool:q.tool??null}
  }
@@ -1206,7 +1219,7 @@ export function personAt(site,person,time=600,weather,w){
 export function seatsOutdoors(site){
  if(site._stools)return site._stools
  const out=[],dry={rain:0,storm:0},sat=['sit','dine']
- const add=(q,pose)=>{if(!sat.includes(pose)||q.indoors||q.hidden||q.built||q.elevated&&q.building||out.some(o=>hypot(o.x-q.x,o.z-q.z)<.45))return;out.push({x:q.x,z:q.z,y:q.jetty?q.y:null,a:q.a||0,fire:(site.settle.props||[]).some(p=>p.type==='fire'&&hypot(p.x-q.x,p.z-q.z)<2.6)})}
+ const add=(q,pose)=>{if(!sat.includes(pose)||q.indoors||q.hidden||q.built||q.elevated&&q.building||out.some(o=>hypot(o.x-q.x,o.z-q.z)<.45))return;out.push({x:q.x,z:q.z,y:q.jetty||q.elevated?q.y:null,a:q.a||0,fire:(site.settle.props||[]).some(p=>p.type==='fire'&&hypot(p.x-q.x,p.z-q.z)<2.6)})}
  for(const p of site.settle?.people||[])for(const leg of dayOf(site,p,0,dry)){
   add(leg.to.spot,leg.to.pose)
   for(const o of (leg.round??=roundOf(site,p,leg)||NONE))if(o.q!==leg.to.spot)add(o.q,o.q.pose)
@@ -1438,7 +1451,7 @@ export function planPlace(rawPlace,{register=false}={}) {
    id:'find.'+f.id,find:f,x:f.x,z:f.z,y:f.y||0,_y0:f.y||0,_find:f,
    reach:f.reach||2.3,label:f.label,once:f.once===false?false:'player',
    read:typeof f.read==='function'?f.read:[f.label,f.text],
-   ...(f.give?{give:f.give}:{}),...(f.keep?{keep:f.keep}:{}),...(f.when?{when:f.when}:{}),
+   ...(f.give?{give:f.give}:{}),...(f.keep?{keep:f.keep}:{}),...(f.when?{when:f.when}:{}),...(f.flag?{flag:f.flag}:{}),...(f.heard?{heard:f.heard}:{}),...(f.needs?{needs:f.needs}:{}),...(f.shut?{shut:f.shut}:{}),...(f.take?{take:f.take}:{}),
    empty:f.empty||'Already looked through.',...(place._h&&!place._loaded&&!f.text&&typeof f.read!=='function'?{_slim:true}:{})
   })
  }
@@ -1476,7 +1489,7 @@ export function planPlace(rawPlace,{register=false}={}) {
  const view=max({village:660,cluster:520,camp:380,stop:340}[place.size]||480,place.view||0)
  const site={
   id:place.id,settle:place,seed,build:'settle',way:true,small:true,
-  ...(place.uncharted?{uncharted:true,secret:true}:{}),...(place.fogOnly?{fogOnly:true}:{}),
+  ...(place.uncharted?{uncharted:true,secret:true}:{}),...(place.fogOnly?{fogOnly:true}:{}),...(place.crawler?{crawler:place.crawler}:{}),
   name:place.name,kind:place.kind,far:place.kind,line:place.text,
   x:place.x,z:place.z,y:place.y??0,yaw:place.yaw||0,c:cos(place.yaw||0),n:sin(place.yaw||0),r:place.r||45,tall,view,
   shape,clear,dirt,floors,solids,rooms,marks,sounds,folk:[],beasts:settleBeasts,...(place.band?{band:place.band}:{}),

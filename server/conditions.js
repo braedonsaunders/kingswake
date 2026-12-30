@@ -29,6 +29,9 @@ export function tickConditions(game,p,sec,clock){
   const n=p.ills[k],hurt=ill.hurt(n)*sec
   const hp=p.hp
   if(hp>ill.floor)p.hp=two(max(ill.floor,hp-hurt))
+  // An old wound is not a new attack on a pair. Keep any hit already
+  // taken this tick visible to the partner check.
+  if(p._pairHp!=null&&hp>=p._pairHp&&p.hp<hp)p._pairHp=p.hp
   if(p.hp<hp)game.emit?.({type:'exchange',only:p.id,kind:k,n:two(hp-p.hp),fatal:p.hp<=0})
   const left=two(n-ill.fades*sec);if(left>0)p.ills[k]=left;else{delete p.ills[k];game.msg(ill.over,'page',p.id)}
  }
@@ -37,5 +40,12 @@ export function tickConditions(game,p,sec,clock){
  const was=chilled(p),aim=!q||p.flight||p.soar||p.resting||warmAt(w,p)?0:coldFor(w.time,q,p,w,p.fishing?.ice)*((p.fed>w.time||guarded(p,'cold'))?.5:1)*(q?.swim&&guarded(p,'wet')?0:1),now=p.chill||0
  const next=two(aim>now?min(aim,now+(q.swim?1.4:.7)*sec):max(aim,now-(warmAt(w,p)?6:2.2)*sec))
  if(next!==now)p.chill=next
- if(!was&&p.chill>=COLD&&(clock.cold??-1e9)<w.time-90){clock.cold=w.time;game.msg('You are cold. Wounds close at half speed and your breath comes back more slowly  ·  Find a fire or a roof, eat something hot, or dress warmer','cold',p.id)}
+ // Crossing the edge of the woods can put you just above and below
+ // the threshold many times. Wait for a real warm spell before repeating.
+ if(next<COLD-12)clock.coldWarned=false
+ if(!was&&next>=COLD&&!clock.coldWarned&&(clock.cold??-1e9)<w.time-90){
+  const first=clock.cold==null
+  clock.cold=w.time;clock.coldWarned=true
+  game.msg(first?'You are cold. Wounds close at half speed and your breath comes back more slowly  ·  Find a fire or a roof, eat something hot, or dress warmer':'Cold again  ·  Find a fire or a roof','cold',p.id)
+ }
 }

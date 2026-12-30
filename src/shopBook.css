@@ -19,6 +19,16 @@
 @media(max-width:680px){.shop-row{flex-wrap:wrap}.shop-row>div{min-width:55%}.shop-row>img{width:45px;height:45px}.shop-row small{font-size:14px}}
 canvas.drowsy{filter:blur(2.5px)}
 .shop-tabs{display:flex;gap:10px;margin-bottom:10px}.shop-tabs button{flex:1;opacity:.76;border-bottom:2px solid transparent}.shop-tabs button.active{opacity:1;border-bottom-color:#ffd78b;color:#fff4d6;background:#2f291ecc}.shop-tabs+.shop-list{max-height:47vh}.shop-tabs+.shop-fitting .shop-list{max-height:49vh}
+.shop-tabs button:not(.active) .shop-total{display:none}
+@media(min-width:870px){
+ .shop-list .shop-goods{display:grid;grid-template-columns:54px 1fr 65px 96px 110px 110px;gap:8px;padding-block:6px}
+ .shop-goods>img,.shop-goods>svg{width:54px;height:54px}
+ .shop-goods aside{text-align:right}
+ .shop-goods .shop-qty{grid-column:4;justify-content:center;gap:2px}
+ .shop-goods [data-counter]{grid-column:5}
+ .shop-goods [data-counter]:last-child{grid-column:6}
+ #dialog .shop-goods [data-counter]{padding-inline:3px;gap:3px}
+}
 .shop-fitting{display:grid;grid-template-columns:28% 1fr;gap:18px}
 .shop-fitting .shop-list{max-height:57vh}
 .shop-row>canvas{width:58px;height:58px}

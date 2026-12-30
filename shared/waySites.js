@@ -84,7 +84,7 @@ const book=[
    tea:{text:'It is tea, nearly. There is a biscuit in it, on purpose. She watches until you have finished, and then she takes the cup in and you hear her wash it twice.',end:true}
   }}}]},
  {id:'find.car',kind:'limekiln',name:'Mossop’s Lime',label:'Lime kiln',far:'White smoke by the road, and a white man under it',line:'Stone goes in at the top. It comes out at the bottom, and it is angry.',
-  folk:()=>[{id:'mossop',name:'Eli Mossop',x:-3.4,z:.4,y:0,a:.5,as:'smith',dye:0xd8d4c6,pose:'tend',turns:true,holds:[[-1,'spade',0,-.55,-.05,0,0,0,1]]}],
+  folk:()=>[{id:'mossop',name:'Eli Mossop',x:-3.4,z:.4,y:0,a:.5,as:'smith',dye:0xd8d4c6,pose:'tend',turns:true}],
   marks:()=>[{id:'mossop',x:-3.4,z:.6,y:0,reach:3.1,label:'Talk to Eli Mossop',talk:{name:'Eli Mossop, who burns lime',nodes:{
    first:{text:'“Do not stand there. Nor there. If it rains, do not stand <i>anywhere</i>. You will have come about the car.”',choices:[{say:'Whose is it?',to:'whose'},{say:'What is all this for?',to:'lime'},{say:'I could use some stone.',to:'stone'}]},
    whose:{text:'“He came down that hill with both of his arms up. Straight across the road and through my fence. He got out. He shook my hand. He <b>walked</b> to Red Kilns, and he has been a cabbage farmer ever since, and I hear that he is happy.”<br><br>“It frightens my mule. If you can make it go, <b>go</b>.”'},

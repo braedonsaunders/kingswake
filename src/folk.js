@@ -7,7 +7,7 @@ import {outdoors,dyed,present} from './figures.js'
 import {single,has} from './props.js'
 import {enrol} from './crowd.js'
 import {slate} from './handy.js'
-import {put,errand,acts} from './errands.js'
+import {put,errand,acts,bellowsWidth} from './errands.js'
 import {given} from './throng.js'
 import {attend,partsOf,chooseGesture,gestures} from './greetings.js'
 import {likeness} from './visages.js'
@@ -35,14 +35,20 @@ function task(act,pose){
  return 'tend'
 }
 const needed={net:'netting',pour:'pitcher',smoke:'pipe',bear:'crate',read:'books'}
+// The motor keeper also goes to the counter. Leave the hammer at the bench.
+const stationTool={hammer:'hammer',dig:'spade',hoe:'hoe',sweep:'broom',saw:'saw',caulk:'mallet',read:'books'}
 function atWork(q,near){
  const o=q.o
  if(q.task!==o.act||q.pose!==o.pose){
   q.task=o.act;q.pose=o.pose;q.job=o.tool&&o.pose?o.pose:task(o.act,o.pose)
  }
- const tool=near&&o.act&&!o.tool&&needed[q.job]
+ const station=q.job==='tend'?o.bench:stationTool[q.job]
+ const tool=near&&!o.tool&&(q.rounds?station:o.act&&needed[q.job])
+ if(q.rounds)q.free=tool||o.tool?0:o.holds?.length?1:2
  if(tool!==q.extra){
   if(q.heldTool)q.heldTool.visible=false
+  if(q.iron)q.iron.visible=tool==='mallet'
+  else if(tool==='mallet')q.iron=given(q.group,'caulker')
   q.extra=tool
   if(tool){
    const items=q.items??=new Map()
@@ -109,7 +115,9 @@ export function makeFolk(kit,list){
   }
   if(o.wears){const m=o.wears;b.chest.add(m)}
   if(o.tool)given(group,o.tool)
-  if(o.slate){b.slate=slate(o.slate);b.slate.rotation.x=.2;b.chest.add(b.slate)}
+  if(o.tool==='fiddle')given(group,'fiddlebow')
+  if(o.paddle)group.add(o.paddle)
+  if(o.slate){b.slate=slate(o.slate);b.slate.rotation.set(-.52,PI,0);b.chest.add(b.slate)}
   const inside=String(kit.site.id).startsWith('great-')||kit.site.id==='quest'&&['floor','bar','hearth'].includes(o.by)
   const q={o,inside,veil,hat,person:{id:1+seed%211,paces:!!(rounds||o.walk)},key:kit.site.id+'.'+o.id,rounds,scale,yaw:(o.a||0)+PI,called:0,still:!rounds&&!!o.pose,speak,group,update,grasp,body,b,last:-1,ghost:o.ghost,hit:-9,voice:(women.has(o.as)?3:0)+i%3,at(){const p=kit.toWorld(group.position.x,group.position.z);group.getWorldPosition(spot);p.y=spot.y;return p},
    strike(t,wound){q.hit=t;q.wound=wound},
@@ -175,8 +183,10 @@ export function makeFolk(kit,list){
     if(pose==='waltz')o.time=time
     if(poses[pose]&&pose!=='tend')poses[pose](b,k,q,o)
     else if(acts[pose])(q.work??=errand(group)).do(pose,1,k,{since:k,loaded:!!o.tool,first:!!o.first})
-    if(o.tool||q.extra)q.grasp(1,pose==='bear'?.48:.85)
+    if(o.bench&&q.extra===o.bench)q.grasp(-1,.88)
+    else if((o.tool||q.extra)&&pose!=='lute'&&pose!=='fiddle'&&pose!=='accordion')q.grasp(1,pose==='bear'?.48:.85)
     if(pose==='net'||pose==='bear')q.grasp(-1,.44)
+    if(q.extra==='mallet')q.grasp(-1,.88)
     mind(q,t,eye,g.parley);flinch(q,t)
    }
   },
@@ -202,22 +212,28 @@ export const seat=(b,h=.5)=>{
  b.hips.position.y=h+.1
  for(const [thigh,calf,foot] of b.legs){thigh.rotation.x=1.42;calf.rotation.x=-1.42;foot.rotation.x=.03}
 }
-const strum=(b,q,t,speed=7.4)=>{
- // The left hand holds the neck, the right works across the strings.
- b.armL.rotation.set(.62,.1,.42);b.elbL.rotation.set(1.42,.25,0);b.handL.rotation.set(-.2,.5,0)
- const s=sin(t*speed)
- b.armR.rotation.set(.5,.0,-.18);b.elbR.rotation.set(1.34+.09*s,-.92,0);b.handR.rotation.set(-.1+.22*s,0,0)
- q.grasp(-1,.35);q.grasp(1,.72)
- b.head.rotation.x=.1+.07*sin(t*speed/4);b.head.rotation.z=.08*sin(t*1.1);b.chest.rotation.y=.12*sin(t*.9);b.chest.rotation.z=.04*sin(t*speed/4)
-}
+const paddleAxis=new T.Vector3(),paddleAt=new T.Vector3(),paddleTop=new T.Vector3(),paddleUp=new T.Vector3(0,1,0)
 export const poses={
  sit(b,t,q,o){seat(b,o?.sits||.5);b.armL.rotation.x=.42;b.armR.rotation.x=.4;b.elbL.rotation.x=.85;b.elbR.rotation.x=.9;b.head.rotation.y=.3*sin(t*.31);b.chest.rotation.x=-.06},
- lute(b,t,q,o){if(o.sits)seat(b);strum(b,q,t)},
- fiddle(b,t,q){
-  const s=sin(t*8.2)*(.6+.4*sin(t*1.9))
-  b.armL.rotation.set(1.18,.2,.38);b.elbL.rotation.set(1.05,.35,0);q.grasp(1,.7)
-  b.armR.rotation.set(1.05+.05*s,.1,-.5);b.elbR.rotation.set(1.3+.42*s,-.2,0);q.grasp(-1,.8)
-  b.head.rotation.set(.12,.34,.2);b.chest.rotation.z=.07*sin(t*2);b.chest.rotation.y=-.1+.1*sin(t*1.3)
+ lute(b,t,q,o){
+  if(o.sits)seat(b,o.sits)
+  const work=q.work??=errand(q.group)
+  work.do('lute',1,t)
+  q.grasp(-1,.8);q.grasp(1,.42)
+ },
+ fiddle(b,t,q,o){
+  if(o.sits)seat(b,o.sits)
+  const work=q.work??=errand(q.group)
+  work.do('fiddle',1,t)
+  q.grasp(-1,.76);q.grasp(1,.88)
+ },
+ accordion(b,t,q,o){
+  if(o.sits)seat(b,o.sits)
+  const work=q.work??=errand(q.group)
+  work.do('accordion',1,t)
+  const bellows=q.tools?.get('accordion')?.children[0]
+  if(bellows)bellows.scale.x=bellowsWidth(t)
+  q.grasp(-1,.42);q.grasp(1,.34)
  },
  drum(b,t,q,o){
   if(o.sits)seat(b)
@@ -344,6 +360,12 @@ export const poses={
  // Pulling a two-handled crosscut saw across the Fallen Pine: both hands
  // locked onto the upright beechwood handle via IK, flexing smoothly as the kerf deepens.
  saw(b,t,q,o){
+  if(o.tool==='saw'||q.rounds){
+   const work=q.work??=errand(q.group)
+   work.do('saw',1,t)
+   q.grasp(-1,.08)
+   return
+  }
   const role=o?.role?1:0,sawX=o?.sawX??0,cut=o?.cut??0,scale=o?.scale||q?.scale||1,inv=1/scale
   const handleY=1.18-cut*.82
   const sawyerX=(role?1.32:-1.32)+sawX*.5,handleX=(role?1.02:-1.02)+sawX
@@ -369,11 +391,24 @@ export const poses={
  tend(b,t){const s=.5-.5*cos(t*1.7);b.chest.rotation.x=-.42-.12*s;b.armR.rotation.x=.9+.3*s;b.elbR.rotation.x=.5;b.head.rotation.x=-.2},
  // Kneeling to it, one stroke to a line of the song.
  paddle(b,t,q,o){
-  const f=o.side||1,s=sin(t*2.7),r=max(0,s)
-  b.hips.position.y=.42;for(const [thigh,calf,foot] of b.legs){thigh.rotation.x=1.25;calf.rotation.x=-2.1;foot.rotation.x=.4}
-  b.chest.rotation.set(-.2-.16*s,f*.2*s,-f*.08);b.armL.rotation.set(1.15+.35*s,0,f>0?.1:-.35);b.armR.rotation.set(1.15+.35*s,0,f>0?.35:-.1)
-  const hi=f>0?b.armR:b.armL,lo=f>0?b.armL:b.armR;hi.rotation.x+=.55;lo.rotation.x-=.35;b.elbL.rotation.x=.45+.2*r;b.elbR.rotation.x=.45+.2*r
-  q.grasp(-1,.85);q.grasp(1,.85);b.head.rotation.x=.12+.06*sin(t*2.7)
+  const f=o.side||1,s=sin(t*2.7),lift=max(0,-cos(t*2.7))
+  b.hips.position.y=.42
+  for(const [thigh,calf,foot] of b.legs){thigh.rotation.x=1.25;calf.rotation.x=-2.1;foot.rotation.x=.4}
+  b.chest.rotation.set(-.22+.1*s,-f*.21*s,-f*.08)
+  // The brigade blade points along -Y, half a metre below its T grip.
+  // Use that same shaft for both wrists, on either side of the canoe.
+  const shaft=paddleAxis.set(-f*.52,.83,-.48*s).normalize()
+  const low=paddleAt.set(f*.445,.61+.2*lift,-.29+.28*s)
+  if(o.paddle){
+   o.paddle.position.copy(low)
+   o.paddle.quaternion.setFromUnitVectors(paddleUp,shaft)
+  }
+  for(const side of [1,-1]){
+   const limb=side>0?b.armL:b.armR,e=side>0?b.elbL:b.elbR,h=side>0?b.handL:b.handR
+   const top=side!==f,at=top?paddleTop.copy(low).addScaledVector(shaft,.495):low
+   put({a:limb,e,h},side,at.toArray(),{on:null,way:top?[0,-.7,-.7]:[-f*.7,0,-.7],thumb:top?[f,0,0]:shaft.toArray()})
+  }
+  q.grasp(-1,.85);q.grasp(1,.85);b.head.rotation.x=.12+.06*s
  },
  // A slate held up in front by its two sides, and lifted a little to be read.
  slate(b,t,q){b.lift=(b.lift||0)+((q.talk?1:0)-(b.lift||0))*.08;const y=-.03+.31*b.lift+.05*(.5+.5*sin(t*.9))**6;b.slate.position.set(0,y,-.3);for(const [a,e,h,s] of [[b.armL,b.elbL,b.handL,1],[b.armR,b.elbR,b.handR,-1]])put({a,e,h},s,[s*.168,y-.03,-.3],{way:[-s*.35,.25,-1],palm:[-s,0,0]});b.head.rotation.x+=.05*sin(t*.7)},

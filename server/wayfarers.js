@@ -11,7 +11,7 @@ import {leaveLoot} from './loot.js'
 import {armed} from '../shared/justice.js'
 import {give,exchange} from './goods.js'
 import {seasonAt} from '../shared/season.js'
-import {companyAt,travellers,wares,waiting,elapsed,byRoad,roadsHere,progress,station,travelling,livery} from '../shared/wayfarers.js'
+import {companyAt,travellers,wares,waiting,elapsed,byRoad,walkingLane,roadsHere,progress,station,travelling,livery} from '../shared/wayfarers.js'
 import {machines,wrap,travelSeat,vehicle} from '../shared/transport.js'
 import {overlap} from '../shared/bodies.js'
 import {siteBlocked} from '../shared/sites.js'
@@ -20,9 +20,9 @@ const near=(p,q,r)=>abs(p.x-q.x)<r&&abs(p.z-q.z)<r&&(p.x-q.x)**2+(p.z-q.z)**2<r*
 const body=v=>v.kind==='walk'?{...v,kind:'horse'}:v
 const blocked=(v,others,skip)=>others.some(o=>o!==skip&&o!==v&&near(v,o,10)&&abs(v.y-o.y)<3&&overlap(body(v),body(o),.08))
 export function start(j,t,delay=0){
- const phase=progress(j,t,delay),v=station(j,phase)
+ const phase=progress(j,t,delay),lane=walkingLane(j,t-delay),v=station(j,phase,lane)
  Object.assign(v,{id:j.id,kind:j.kind,look:livery(j),v:waiting(j,t-delay)?0:j.speed,stop:waiting(j,t-delay),turn:0})
- return {j,v,phase,delay,lane:1,pass:0}
+ return {j,v,phase,delay,lane,pass:0}
 }
 export const traffic=world=>Array.from(world.traffic?.values()||[],a=>a.v)
 export function saveTraffic(world){
@@ -95,7 +95,6 @@ export function advance(a,others,feet,w,dt){
  }
  if(!v.bridge&&!ahead.bridge&&(j.road<47||j.road>=52)&&clear&&slower&&v.end>45)a.pass=w.time+5
  if(!clear||v.bridge||ahead.bridge)a.pass=0
- const lane=a.pass>w.time?-1:shy?v.kind==='walk'?1.75:1.28:1
  for(const o of feet){
   if(!near(v,o,28)||abs(o.y-v.y)>3)continue
   const x=o.x-v.x,z=o.z-v.z,f=x*s-z*c
@@ -106,12 +105,14 @@ export function advance(a,others,feet,w,dt){
  }
  speed=min(speed,sqrt(max(0,room)*6))
  const pace=max(0,v.v+min(2*dt,max(-5*dt,speed-v.v)))
- const d=min(pace*dt,max(0,room),j.period?max(0,elapsed(j,local+dt)-elapsed(j,local))*j.speed:Infinity),side=a.lane+min(1.35*dt,max(-1.35*dt,lane-a.lane))
+ const d=min(pace*dt,max(0,room),j.period?max(0,elapsed(j,local+dt)-elapsed(j,local))*j.speed:Infinity)
+ const lane=a.pass>w.time?-1:shy?v.kind==='walk'?1.75:1.28:walkingLane(j,local+d/j.speed)
+ const side=a.lane+min(1.35*dt,max(-1.35*dt,lane-a.lane))
  station(j,a.phase+d,side,next)
  next.kind=v.kind
  if(blocked(next,others,v)||siteBlocked(next.x,next.y,next.z,w.province.sites)){
   // On foot there is always the ditch.
-  if(v.kind==='walk'&&!a.v.stop){a.lane=side;station(j,a.phase,side,next);Object.assign(v,next)}
+  if(v.kind==='walk'&&!a.v.stop){station(j,a.phase,side,next);if(!blocked(next,others,v)){a.lane=side;Object.assign(v,next)}}
   v.v=0;v.turn=0;a.delay+=dt;return
  }
  v.turn=wrap(next.yaw-v.yaw)/dt;v.steer=max(-.44,min(.44,v.turn*.5))

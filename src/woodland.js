@@ -1,3 +1,4 @@
+import {windAt} from '../shared/navy.js'
 import {plumes} from './woodlandPorts.js'
 import {swath} from './wildPlants.js'
 import {trail} from './webgpu/landSnow.js'
@@ -15,6 +16,7 @@ import {square} from '../shared/lakeside.js'
 import {inside,size} from '../shared/rules.js'
 import {overBoards} from '../shared/works.js'
 import {understory,chips} from './woodlandFloor.js'
+import {cutTuft} from './undergrowth.js'
 import {nearTrees} from './woodlandNear.js'
 import {horizon} from './woodlandHorizon.js'
 import {tread,isBare} from './trodden.js'
@@ -125,6 +127,7 @@ export function* woodland(scene,chart,quality='balanced',renderer,water){
  const clock={time:{value:0},flight:uniform(0),contact:{value:new T.Vector3()},grassRange:{value:new T.Vector3(0,0,quality==='low'?0:quality==='high'?15:12.5)}}
  clock.swath=swath()
  clock.paws={value:Array.from({length:4},()=>new T.Vector3())}
+ clock.bend={value:new T.Vector2(1,0)}
  clock.heading={value:new T.Vector2(1,0)}
  // Which way whoever is walking is going, for what has to make room.
  clock.walk={value:new T.Vector2(0,-1)}
@@ -237,19 +240,16 @@ export function* woodland(scene,chart,quality='balanced',renderer,water){
   }
   return false
  }
- function disturbed(x,y,z){
-  return chart.map?.has(square(x,z))&&Math.abs(chart.height(x,z)-y)>.036
- }
  // Each dig appends to a handful of 16 m columns. The global version
  // delta bounds how far back any one of their histories can have changed.
- function affected(x,z,since){
+ function affected(x,z,since,pad=0){
   const list=chart.map?.get(square(x,z))
   if(!list)return false
   if(since===undefined)return true
   const first=Math.max(0,list.length-(lastEarth-since))
   for(let i=list.length-1;i>=first;i--){
    const e=list[i]
-   if((x-e.x)**2+(z-e.z)**2<=e.r*e.r)return true
+   if((x-e.x)**2+(z-e.z)**2<=(e.r+pad)**2)return true
   }
   return false
  }
@@ -289,15 +289,16 @@ export function* woodland(scene,chart,quality='balanced',renderer,water){
    if(t.earth===lastEarth&&t.plot===lastPlot)continue
    const plot=t.plot!==lastPlot&&(t.cleared||overlaps(t,estate,32,8192))
    if(plot||t.earth!==lastEarth&&overlaps(t,chart.map,16,16384)){
-    const a=t.mesh.geometry.attributes.stem
+    const {stem:a,spray}=t.mesh.geometry.attributes
     t.cleared=false
     for(let i=0;i<a.count;i++){
      point.x=a.getX(i);point.z=a.getZ(i)
-     if(!plot&&!affected(point.x,point.z,t.earth)){
+     if(!plot&&!affected(point.x,point.z,t.earth,2)){
       if(a.getW(i)===0)t.cleared=true
       continue
      }
-     const hide=bare(point)||disturbed(point.x,a.getY(i),point.z)
+     const edits=chart.map?.get(square(point.x,point.z))
+     const hide=bare(point)||edits&&cutTuft(chart,edits,point.x,a.getY(i),point.z,spray.getZ(i),Math.hypot(spray.getX(i),spray.getY(i)))
      if(hide)t.cleared=true
      const h=hide?0:t.heights[i]
      if(a.getW(i)!==h){a.setW(i,h);a.needsUpdate=true}
@@ -360,6 +361,11 @@ export function* woodland(scene,chart,quality='balanced',renderer,water){
   while(count<4)clock.paws.value[count++].z=0
   const direction=helm?.wind??1.87
   clock.heading.value.set(Math.sin(direction),-Math.cos(direction))
+  // The sail wind stays fairly steady as a front passes. On shore
+  // the squall puts a sustained load on the crowns between gusts.
+  const speed=windAt(g.w.time).speed
+  const force=Math.max(sky.storm.value,T.MathUtils.smoothstep(speed,12,20))
+  clock.bend.value.copy(clock.heading.value).multiplyScalar(Math.min(1,speed/8)+force*5.6)
   const site=g.mode==='survey'&&g.survey?.ghost
   if(site){
    const clearance=Math.hypot(...size(site))*.61+3.14

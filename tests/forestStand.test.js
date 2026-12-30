@@ -3,10 +3,10 @@ import assert from 'node:assert/strict'
 import {loadAtlas} from '../server/atlas.js'
 import {standAt,STANDS,STAND_LIGHT} from '../shared/forestStand.js'
 import {groveCell,spacing,nearbyGrove} from '../shared/grove.js'
-import {rockPlanes} from '../shared/rockPlanes.js'
-import {bushNear,eachShelf,heelDepth} from '../shared/forestThings.js'
-import {walkable,realmLand} from '../shared/lakeside.js'
-import {undergrowth,plant} from '../src/undergrowth.js'
+import {rockPlanes,toJoint} from '../shared/rockPlanes.js'
+import {breaks,bushNear,eachShelf,heelDepth} from '../shared/forestThings.js'
+import {walkable,realmLand,square} from '../shared/lakeside.js'
+import {cutTuft,undergrowth,plant} from '../src/undergrowth.js'
 
 const ROUTES=[
  ['Tess (B)',-20351,-840,-20344,-2994],
@@ -104,6 +104,23 @@ test('what is drawn in a stand of bush stops a walker, and never beside a buildi
  }
  assert.ok(met>=4&&roots>0,met+' met, '+roots+' roots')
 })
+test('long blades clear a new shaft across a tile corner but stay above a tunnel',()=>{
+ const x=-20992,z=384,chart=realmLand({height:(u,v)=>5+.12*(v-z)})
+ const grass=(u,v,kind=0,width=.4)=>cutTuft(chart,chart.map.get(square(u,v)),u,chart.source.height(u,v),v,kind,width)
+ const shaft={x:x-.15,z:z-.15,y:5,r:Math.SQRT2,box:1,lo:2,hi:5.5}
+ chart.apply({...shaft,y:1,lo:0,hi:2})
+ assert.equal(grass(x,z),false)
+ chart.apply(shaft)
+ assert.equal(grass(x,z),true)
+ assert.equal(grass(x+1.4,z+1.4),true)
+ assert.equal(grass(x+1.4,z+1.4,4),false)
+ assert.equal(grass(x+1.8,z+1.8),false)
+ assert.equal(grass(x+1.8,z+1.8,23,3),true)
+ chart.replay([{x,z,y:5,r:1}])
+ assert.equal(grass(x+1.8,z),true)
+ assert.equal(grass(x+2.2,z),false)
+})
+
 test('the high ledges join the measured face and stop a walker at either end',()=>{
  const chart=loadAtlas(),[p]=rockPlanes()
  for(const [x,z] of [[11025,5103],[-43720,19440],[11036,5086],[-49289,17249],[9551,4838],[-13994,12036],[-39844,-1699],[-30845,2580]]){
@@ -113,6 +130,8 @@ test('the high ledges join the measured face and stop a walker at either end',()
    assert.ok(o.y-o.sy-Math.abs(o.sx*o.dip)>=3-1e-6)
    assert.ok(o.sz>0&&o.sz<=1.5)
    const dx=Math.cos(o.ang),dz=-Math.sin(o.ang)
+   const split=breaks[o.variant]*o.sx
+   assert.ok(rockPlanes().slice(1).some(plane=>Math.abs(toJoint(plane,o.x+dx*split,o.y+o.dip*split,o.z+dz*split))<1e-6))
    for(const u of [-.8*o.sx,0,.8*o.sx]){
     const X=o.x+dx*u,Z=o.z+dz*u,y=o.y+u*o.dip
     const bed=(X*p.x+y*p.y+Z*p.z+p.offset)/p.spacing

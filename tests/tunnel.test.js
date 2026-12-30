@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {DoubleSide,MeshBasicMaterial,PerspectiveCamera,Raycaster,Vector3} from 'three/webgpu'
 import {bankGround,bankTile,bankOrigin} from '../src/bank.js'
-import {mineEye,mineView} from '../src/earthworks.js'
+import {mineEye,overCut,mineView} from '../src/earthworks.js'
 import {Director} from '../src/audioDirector.js'
 import {loadAtlas} from '../server/atlas.js'
 import {realmLand,stride} from '../shared/lakeside.js'
@@ -144,4 +144,16 @@ test('the lake can be heard through the roof and a climbing miner catches their 
  assert.ok(sounds.some(s=>s.startsWith('winded-')))
  walker.rung={e:'track'}
  assert.ok(director.look(g,{chart}).plan['ride-board'])
+})
+
+test('a belt lamp reaches across the rim even if the shaft bottom is out of reach',()=>{
+ const land=realmLand({...loadAtlas(),height:()=>5,water:()=>false,still:null})
+ const q={x:2,z:17,y:5,yaw:0,pitch:-1}
+ assert.equal(overCut(land,q),false)
+ land.apply({x:2,z:14,y:-5,r:1.2,lo:-10,hi:0})
+ assert.equal(overCut(land,q),false)
+ land.apply({x:2,z:14,y:3,r:1.2,lo:-1,hi:6})
+ assert.equal(overCut(land,q),true)
+ assert.equal(overCut(land,{...q,yaw:Math.PI}),false)
+ assert.equal(overCut(land,{...q,pitch:.1}),false)
 })

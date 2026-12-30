@@ -32,7 +32,7 @@ export function foul(world,s,plan){
 export function inTurn(world,s,port,lay){
  const not=p=>!!foul(world,s,p);let plan=lay(0,not);if(!plan)return {}
  let o=foul(world,s,plan);if(!o)return {plan}
- const first=o
+ const first=o,trial=plan
  if(o.ship){
   const at=steamAt(world.atlas,o.ship,world.w.time,world.w.province?.steam?.[o.ship.id],{})
   if(at.port===port.id)makeWay(world,o.ship.id)
@@ -41,5 +41,11 @@ export function inTurn(world,s,port,lay){
   else if(!s.turnIn)heave(world,o.ship.id,max(4,lasts(plan)-8),'way')
  }
  for(let n=0;n<=40;n+=n<16?2:4){plan=lay(n,not);if(plan&&!foul(world,s,plan))return {plan,first,late:n}}
+ // Estimate once, from the same harbour timetable. Only an actual
+ // clear run on a later check can bring the ship in.
+ if(trial.kind==='in'&&!s.turnIn)for(let wait=50;wait<=240;wait+=10){
+  const clearAt=trial.at+wait
+  if(!foul(world,s,{...trial,at:clearAt}))return {first,clearAt}
+ }
  return {first}
 }

@@ -61,7 +61,7 @@ body.pad #dialog>.panel.wide:has(>.settings-grid){max-height:calc(100dvh - 58px)
 #dialog>.panel .settings-grid .hint{font-size:15px;line-height:1.22;letter-spacing:.01em;overflow-wrap:anywhere}
 #dialog>.panel .settings-grid .secondary{padding-block:8px;margin-block:4px}
 #dialog>.panel .settings-grid+.action{margin:0;padding-block:10px}
-@media(min-width:761px) and (max-height:740px){
+@media(min-width:761px) and (max-height:850px){
  #dialog>.panel.wide:has(>.settings-grid)>.label{display:none}
  #dialog>.panel.wide:has(>.settings-grid)>h2{margin:0 0 4px;font-size:26px}
  #dialog>.panel .settings-grid h3{margin:6px 0 2px;font-size:19px}

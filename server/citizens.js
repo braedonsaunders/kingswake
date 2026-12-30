@@ -1,3 +1,5 @@
+import {townPlaces} from '../shared/townRoom.js'
+import {quayRoom} from '../shared/quayRoom.js'
 import {reaction} from './reactions.js'
 import {passengers,struckAboard} from './passengers.js'
 import {unwalled} from '../shared/steamDeck.js'
@@ -47,12 +49,13 @@ export function survey(d,finish=false){
 export function streetPeople(d,w,players=[],crowd=false){
  const {profiles,day,shops,plan}=survey(d,true),now=w.time,out=[]
  attend(d,now,'',w.province.justice)
+ const room=quayRoom(d,w,shops)
  for(const [i,n] of d.npc.entries())out.push({...profiles[i],x:n.x,y:n.y,z:n.z,angle:-n.yaw})
  for(const {index,k,kind} of day.who){
-  if(kind==='guard')continue
   const key=profiles[index].key
-  const p=errandPose(d,w,key,day,k,index,profiles[index].as)
-  if(p)out.push({...profiles[index],...d.world(p.x,p.z),y:d.level(p.x,p.z),angle:p.a-d.yaw})
+  const p=errandPose(d,w,key,day,k,index,profiles[index].as,kind==='guard')
+  if(!p||!room.place(p,!!p.walk)||kind==='guard')continue
+  out.push({...profiles[index],...d.world(p.x,p.z),y:d.level(p.x,p.z),angle:p.a-d.yaw})
  }
  const inn=d.lots.find(p=>p.room)
  for(const [i,s] of shops.entries()){
@@ -63,10 +66,9 @@ export function streetPeople(d,w,players=[],crowd=false){
   out.push({...profiles[d.npc.length+d.paths.length+i],...d.world(s.x-shift*sin(s.a),s.z-shift*cos(s.a)),y:s.y-(s.guest?.36:0),angle:s.a-d.yaw,counter})
  }
  for(const [i,q] of plan.list.entries()){
-  if(!crowd&&child(q)||q.kind==='champ')continue
   const key=streetKey(d.port.id,i)
   const at=streetPose(d,w,key,q,i)
-  if(!at)continue
+  if(!at||absent(w,key)||!room.place(at,at.walking,at.clip==='sit')||!crowd&&child(q)||q.kind==='champ')continue
   const p=d.world(at.x,at.z),run=reactionAt(w,key)
   if(run){p.x+=run.x;p.z+=run.z}
   out.push({...p,key,y:d.level(at.x,at.z)+(at.rise||0),as:q.as,kid:child(q),drink:at.clip==='sup',angle:run?.a??at.a-d.yaw,walk:true})
@@ -117,10 +119,12 @@ export function neighbours(world,q){
  }
  for(const h of v.holds||[]){
   if(hypot(h.x-q.x,h.z-q.z)>350)continue
-  for(const f of v.hearths?.[h.id]?.folk||[]){
+  const d=v.hearths?.[h.id];if(!d)continue
+  const places=townPlaces(h,d,w,world.atlas)
+  for(const f of d.folk){
    const key=workerKey(h.id,f.id)
    if(child(f)||absent(w,key)||f.a==='aboard'||f.a==='sleep'&&!f.in)continue
-   const at=whereIs(f,w.time),run=reactionAt(w,key)
+   const at=places.get(f)||whereIs(f,w.time),run=reactionAt(w,key)
    const x=at.x+(run?.x||0),z=at.z+(run?.z||0)
    out.push({key,x,z,y:world.atlas.height(x,z),angle:run?.a??at.a,name:f.n,as:f.k,friend:true,saved:true,walk:true})
   }

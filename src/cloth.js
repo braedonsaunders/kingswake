@@ -85,7 +85,7 @@ export function fetchCloth(list){
   if(asked.has(n))continue;asked.add(n);const skin=n==='m'||n==='w',layer=skin?(n==='m'?0:1):layerOf(n);if(layer==null)continue
   const u=skin?'/folk/skin-'+n:'/folk/wear/'+n,k=transcoder(gpu)
   const defer=!skin&&isCurtain()
-  const opts={priorityLow:PRI.FIRST,priorityFull:skin?PRI.NEAR:PRI.TOWN,afterCurtainLow:defer,afterCurtainFull:true}
+  const opts={priorityLow:defer?PRI.TOWN:PRI.FIRST,priorityFull:skin?PRI.NEAR:PRI.TOWN,afterCurtainLow:defer,afterCurtainFull:true}
   Promise.all([loadKtx2Progressive(k,u+'.c.ktx2',opts),skin?null:loadKtx2Progressive(k,u+'.n.ktx2',opts)]).then(([rc,rq])=>{
    const bothFull=rc.full&&(!rq||rq.full)
    if(bothFull){
@@ -201,7 +201,7 @@ export function faceMaps(id){
 function loadFace(id,f,n){
  f.loading=true
  const u='/folk/heads/'+id,k=transcoder(gpu),defer=isCurtain()&&n>4
- const opts={skipLow:!!f.street,priorityLow:PRI.FIRST,priorityFull:n<=4?PRI.NEAR:PRI.TOWN,afterCurtainLow:defer,afterCurtainFull:true}
+ const opts={skipLow:!!f.street,priorityLow:defer?PRI.TOWN:PRI.FIRST,priorityFull:n<=4?PRI.NEAR:PRI.TOWN,afterCurtainLow:defer,afterCurtainFull:true}
  Promise.all([loadKtx2Progressive(k,u+'.c.ktx2',opts),loadKtx2Progressive(k,u+'.n.ktx2',opts)]).then(([rc,rn])=>{
   const full=rc.full&&rn.full
   queueUpload(()=>{portrait(f,rc.tex,rn.tex,full);f.loading=!full},'face-lo:'+id,{urgent:true})

@@ -99,9 +99,7 @@ export function* music(kit){
  const shining=paperShine(),glow=new T.Mesh(shine,shining);glow.frustumCulled=false;glow.renderOrder=6;root.add(glow);glow.updateWorldMatrix(true,false);glow.matrixAutoUpdate=false;glow.matrixWorldAutoUpdate=false
  yield
  // --- the band, the bank, and whoever is still upright
- const lute=has('lute')?[[1,'lute',.05,-.12,-.06,PI*.5,.2,1.2,1]]:[]
- const fid=()=>[[1,fiddle(palette),.02,-.14,.02,PI,-.5,.3,1],[-1,bowstick(palette),0,-.06,-.02,0,0,0,1]]
- const folk=makeFolk(kit,sitePeople('music',kit.ground,{lute,fid}))
+ const folk=makeFolk(kit,sitePeople('music',kit.ground))
  const p=new T.Object3D(),drift=(i,t)=>{
   // Each goes out from the dock and round with the eddy of the bay.
   const s=2.4*i**.58,a=i*2.39996+t*.0042*(1+.4*hash(i,3)),r=11+s*3.1

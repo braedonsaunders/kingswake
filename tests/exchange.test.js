@@ -10,7 +10,7 @@ test('the record uses the facing at impact and the actual weapon',()=>{
 })
 test('condition ticks record actual loss for the wounded player alone',()=>{
  const p={id:3,hp:50,ills:{bleeding:2}},events=[]
- tickConditions({w:{},emit:m=>events.push(m)},p,.5,0)
+ tickConditions({w:{},emit:m=>events.push(m)},p,.5,{})
  assert.equal(events[0].only,p.id)
  assert.equal(events[0].kind,'bleeding')
  assert.equal(50-events[0].n,p.hp)

@@ -18,7 +18,8 @@ import {tailored} from './tailorShop.js'
 import {crowdCloth,fetchCloth,fabric} from './cloth.js'
 import {headSheet,askHeads,headsReady,crowdHeads} from './heads.js'
 import {makePerson} from './people.js'
-import {acts,errand,violin} from './errands.js'
+import {acts,errand} from './errands.js'
+import {grips,grasped,L,HEAD} from './propGrips.js'
 import {present,dyed} from './figures.js'
 import {companyAt} from '../shared/wayfarers.js'
 import {streetRandom} from '../shared/streets.js'
@@ -44,10 +45,10 @@ const gait=.74,turn=2*PI/(4.65+5.1*gait)
 // And flat out, which is mostly done by children.
 const flat=1.5,pelt=1.84
 // name: seconds, frames a second. Walks are exactly one turn of the legs long.
-const walks=['walk','crate','cradle','shoulder','sling','pail','barrow','haul','staff'],stands={caulk:[4,20],kindle:[4.6,12],idle:[5.6,9],browse:[4.76,11],draw:[4.05,13],warm:[5.4,11],read:[5,8],tally:[3.7,13],lift:[5.26,11],mend:[4.83,12],tend:[4.19,11],knock:[8.5,9],gaze:[6,8],chat:[6.8,12],hear:[6.8,9],
+const walks=['walk','ledger','crate','cradle','shoulder','sling','pail','barrow','haul','staff'],stands={caulk:[4,20],kindle:[4.6,12],idle:[5.6,9],browse:[4.76,11],draw:[4.05,13],warm:[5.4,11],read:[5,8],tally:[3.7,13],count:[3.7,13],lift:[5.26,11],mend:[4.83,12],tend:[4.19,11],knock:[8.5,9],gaze:[6,8],chat:[6.8,12],hear:[6.8,9],
  chop:[1.55,20],hammer:[.92,20],hoe:[1.6,15],dig:[2.3,17],saw:[2.417,18],sow:[1.4,16],reap:[2.1,16],stir:[2.513,13],sit:[6,7],sweep:[2.167,14],heave:[2.2,14],clap:[1.366,18],cheer:[4.12,14],dance:[4.654,15],lute:[3.4,17],swim:[1.6,14],wave:[1.963,14],lean:[6,7],angle:[5.15,9],
  row:[2.7,12],paddle:[1.68,14],paddler:[1.68,14],peg:[5.2,11],steer:[4.189,8],dangle:[5.15,8],ahoy:[1.963,14],
- surrender:[3.6,14],crouch:[3.2,12],huddle:[3.2,12],shout:[2.6,16],
+ surrender:[3.6,14],crouch:[3.2,12],huddle:[3.2,12],shout:[2.6,16],brandish:[2.6,16],
  fiddle:[3.2,20],wheel:[4.189,8],dine:[6,11],bear:[5.6,7],bring:[5.6,7],lug:[5.6,7],sup:[7.2,10],skip:[.64,25],toss:[3,12]}
 export const clips={}
 let rows=0
@@ -75,17 +76,33 @@ function ledger(){
  texture.minFilter=texture.magFilter=T.NearestFilter;texture.generateMipmaps=false;texture.needsUpdate=true
  return texture
 }
-const firm=new Set(['caulk','staff','kindle','cheer','shout','chop','hammer','dig','saw','reap','sweep','heave','angle','stir','hoe','crate','shoulder','pail','barrow','haul','row','paddle','paddler','steer','dangle','fiddle','wheel','read','cradle','bear','bring','lug','lift','sup'])
+const firm=new Set(['ledger','count','brandish','caulk','staff','kindle','cheer','shout','chop','hammer','dig','saw','reap','sweep','heave','angle','stir','hoe','crate','shoulder','pail','barrow','haul','row','paddle','paddler','steer','dangle','fiddle','wheel','read','cradle','bear','bring','lug','lift','sup'])
 // Whatever is held in both arms says how it is held, walking or standing.
 const broad=new Set(['crate','hay','bolts']),snug=new Set(['basket','fishbasket','grain','stone1']),long=new Set(['log','plank']),standing=new Set(['idle','gaze','chat','hear','browse'])
 const mugs=new Set(['tankard','mug'])
 // Both hands on something, and standing still does not free one.
 const full=new Set(['caulk','barrow','haul','row','paddle','paddler','steer','wheel','fiddle','lute','saw','dine'])
-const carry=(clip,prop)=>!prop?clip:prop==='lamppole'&&(clip==='walk'||standing.has(clip))?'staff':prop==='pick'&&clip==='dig'?'chop':mugs.has(prop)&&standing.has(clip)?'sup':snug.has(prop)?clip==='crate'?'cradle':standing.has(clip)?'bring':clip:broad.has(prop)?standing.has(clip)?'bear':clip:long.has(prop)&&standing.has(clip)?'lug':clip
+function carry(clip,prop){
+ if(!prop)return clip
+ const still=standing.has(clip)
+ if(prop==='books')return clip==='walk'?'ledger':clip==='tally'?'count':still?'read':clip
+ if(prop==='pitchfork')return 'brandish'
+ if(prop==='lamppole'&&(clip==='walk'||still))return 'staff'
+ if(prop==='pick'&&clip==='dig')return 'chop'
+ if(snug.has(prop))return clip==='crate'?'cradle':still?'bring':clip
+ if(still){
+  if(mugs.has(prop))return 'sup'
+  if(broad.has(prop))return 'bear'
+  if(long.has(prop))return 'lug'
+ }
+ return clip
+}
 // These begin when they begin; the rest go round and round.
 const apart=new Set(['skip','toss','caulk','kindle','chat','hear','knock','lift'])
 const open=new Set(['wave','ahoy','clap','sling','surrender'])
 function fingers(man,name,prop){
+ if(name==='lute'){man.grasp(1,.42);man.grasp(-1,.8);return}
+ if(name==='saw'){man.grasp(1,1);man.grasp(-1,.08);return}
  const box=name==='crate'||name==='bear'||name==='lift',basket=name==='cradle'||name==='bring'
  const grip=box?.51:basket?.28:name==='barrow'?1:null
  const left=grips[prop]?.on===L
@@ -169,21 +186,6 @@ function placeOf(kind){
 const learn=(kind,clip)=>{const p=placed.get(kind);if(p.asked.has(clip))return;p.asked.add(clip);if(clip==='walk'||clip==='idle')desk.unshift([kind,clip]);else desk.push([kind,clip])}
 const crowdClock=uniform(0),previousClock=uniform(0)
 const book={get bones(){return ledger()},laneWidth:LANE,now:crowdClock,last:previousClock}
-// How a thing is held: by what (a hand or the chest), at which point of it, and
-// which way it then lies. A figure faces -z, and an arm that hangs down is -y.
-const R=0,L=1,CHEST=2,HEAD=3,palms=[[0,-.085,0],[0,-.085,0],[0,0,0],[0,0,0]]
-const grips={
- netting:{on:CHEST,at:[0,.11,-.34]},pipe:{},pitcher:{of:'tankard',hold:[0,.08,0],at:[0,0,-.06],turn:[-1.4,-PI/2,0]},
- mallet:{on:L,hold:[0,.08,0],turn:[-1.2,0,0],also:'caulker'},caulker:{on:R,hold:[0,.1,0],turn:[-PI/2,0,0]},
- axe:{hold:[0,.4,-.06],turn:[-2.3,0,0],s:1.15},pick:{hold:[0,.45,0],turn:[-2.3,PI/2,0]},hammer:{hold:[0,.07,0],turn:[-1.75,PI/2,0],s:1.1},spade:{hold:[0,.74,0],turn:[-.95,0,0],s:1.12},broom:{hold:[0,1.27,0],turn:[-1.12,0,0]},
- saw:{hold:[0,.09,-.24],turn:[1.2,0,0]},pan:{hold:[0,.02,-.17],turn:[1.05,0,0]},pitchfork:{hold:[0,.83,0],turn:[-.54,0,0]},hoe:{hold:[0,1.06,0],turn:[-1.12,0,0]},scythe:{hold:[0,1.06,0],turn:[-1.1,0,0]},rod:{hold:[0,.22,0],turn:[-2.1,0,0]},
- bucket:{hold:[0,.53,0],s:.82,hung:1},lantern:{hold:[0,.5,0],s:.9,hung:1},handbasket:{hold:[0,.41,0],turn:[0,PI/2,0],hung:1},seed:{of:'handbasket',on:L,hold:[0,.41,0],hung:1},torch:{hold:[0,.12,0],turn:[-1.7,0,0]},lamppole:{on:L,hold:[0,1.06,0],hung:1,also:'polelamp'},polelamp:{on:L,of:'lantern',at:[0,1.27,0],s:.36,hung:1},tankard:{hold:[0,.08,0],at:[0,0,-.06],turn:[-1.4,-PI/2,0]},books:{of:'ledger',hold:[.036,.08,.012],turn:[.1,0,0]},trout:{hold:[-.24,0,0],turn:[0,0,-PI/2],s:1.2},
- crate:{on:CHEST,hold:[0,.23,0],at:[0,.02,-.4],turn:[0,PI/2,0],s:.6},basket:{on:CHEST,hold:[0,.06,0],at:[0,-.02,-.38],s:1.35},fishbasket:{on:CHEST,hold:[0,.1,0],at:[0,-.02,-.4],s:.72},hay:{on:CHEST,hold:[0,.28,0],at:[0,.06,-.42],s:.72},grain:{on:CHEST,hold:[0,.33,0],at:[0,.06,-.33],s:.72},bolts:{on:CHEST,hold:[0,.14,0],at:[0,.02,-.36]},stone1:{on:CHEST,hold:[0,.07,0],at:[0,0,-.36],turn:[0,PI/2,0],s:1.35},
- sack:{of:'swag',on:CHEST,at:[.165,.27,.03],turn:[.06,-.06,-.1],s:.86},log:{on:CHEST,hold:[0,0,.1],at:[.21,.44,0]},plank:{on:CHEST,hold:[0,0,.1],at:[.2,.41,0]},fiddle:{on:CHEST,frame:violin,also:'fiddlebow'},fiddlebow:{on:R},lute:{on:CHEST,hold:[0,.24,0],at:[.09,-.02,-.2],turn:[0,0,1.05],s:.95},
- // Level the two shafts of the scanned barrow. The tyre rests at y=0,
- // the grips are centred at (+/- .315, .893, -.29) in the walk cycle.
- wheelbarrow:{ground:1,at:[.069,.135,-.88],turn:[2.88315,-.60976,3.00795]},barrel:{ground:1,at:[0,0,-.75]}
-}
 for(const name of rack)grips['hat_'+name]={on:HEAD,fit:setOf(name)}
 // The few tools the library has no model of.
 const basketCloth=new T.MeshStandardMaterial({name:'Wicker',vertexColors:true,roughness:.82,side:T.DoubleSide})
@@ -196,7 +198,15 @@ function shape(name){
  const parts=[],put=(g,c,m)=>{const n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++){const k=.86+.28*((i*7919%97)/97);a.set([c[0]*k,c[1]*k,c[2]*k],i*3)}g.setAttribute('color',new T.BufferAttribute(a,3));g.deleteAttribute('uv');if(m)g.applyMatrix4(m);parts.push(g.index?g.toNonIndexed():g)}
  const rod=(a,b,r,R,c,n=7)=>{const p=new T.Vector3(...a),q=new T.Vector3(...b),d=q.clone().sub(p),g=new T.CylinderGeometry(R,r,d.length(),n);put(g,c,new T.Matrix4().compose(p.add(q).multiplyScalar(.5),new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.normalize()),new T.Vector3(1,1,1)))}
  const box=(x,y,z,w,h,d,c,turn=[0,0,0])=>put(new T.BoxGeometry(w,h,d),c,new T.Matrix4().compose(new T.Vector3(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(...turn)),new T.Vector3(1,1,1)))
- if(name==='netting'){
+ if(name==='accordion'){
+  // Painted bellows, a brass grille and two banks of ivory buttons.
+  for(let i=-8;i<=8;i++)box(i*.017,0,0,.018,.211+.018*(i&1),.135+.018*(i&1),i&1?[.24,.036,.019]:[.061,.014,.012])
+  for(const s of [-1,1]){
+   box(.195*s,0,0,.096,.267,.185,[.115,.032,.017])
+   for(const y of [-.118,.118])box(.195*s,y,-.094,.096,.008,.008,[.48,.29,.083])
+   for(let i=0;i<7;i++)for(const x of [.179,.208])rod([x*s,(i-3)*.029,-.092],[x*s,(i-3)*.029,-.104],.009,.008,[.95,.862,.67])
+  }
+ }else if(name==='netting'){
   const cord=[.18,.128,.072],knot=(i,j)=>[(i-3)*.044+(j%2)*.018,-j*.053-.026*sin(i*.52),.036*sin(j*.82)]
   for(let i=0;i<7;i++)for(let j=0;j<6;j++){
    if(i<6)rod(knot(i,j),knot(i+1,j),.0017,.0017,cord,4)
@@ -213,7 +223,7 @@ function shape(name){
   for(const x of [-.145,0,.145])rod([x,1.56,0],[x,1.92,-.046],.014,.002,steel)
  }
  else if(name==='hoe'){rod([0,0,0],[0,1.45,0],.017,.015,ash);box(0,.01,-.07,.17,.012,.15,steel,[.35,0,0])}
- else if(name==='scythe'){const at=t=>[.12*sin(t*PI)*(1-t),1.5*t,.1*sin(t*4)];for(let i=0;i<8;i++)rod(at(i/8),at((i+1)/8),.017,.017,ash);rod([.04,.945,.062],[.04,.985,-.12],.013,.013,ash);const o=new T.Shape();o.moveTo(.03,.035);o.quadraticCurveTo(-.38,.03,-.74,-.2);o.quadraticCurveTo(-.4,-.075,.03,-.055);o.closePath();const g=new T.ExtrudeGeometry(o,{depth:.007,bevelEnabled:false,curveSegments:9});g.rotateX(PI/2);g.translate(0,.02,0);put(g,steel)}
+ else if(name==='scythe'){const at=t=>[.12*sin(t*PI)*(1-t),1.5*t,.1*sin(t*4)];for(let i=0;i<8;i++)rod(at(i/8),at((i+1)/8),.017,.017,ash);rod([.04,.945,.062],[.04,.985,-.12],.013,.013,ash);const o=new T.Shape();o.moveTo(.03,.035);o.quadraticCurveTo(-.38,.03,-.74,-.2);o.quadraticCurveTo(-.4,-.075,.03,-.055);o.closePath();const g=new T.ExtrudeGeometry(o,{depth:.007,bevelEnabled:false,curveSegments:9});g.rotateX(.965);g.translate(0,.02,0);put(g,steel)}
  else if(name==='rod'){for(let i=0;i<6;i++){const y=i*.52;rod([0,y,-.012*i*i],[0,y+.52,-.012*(i+1)**2],.014-.002*i,.012-.002*i,i?ash:wood,6)}}
  else if(name==='mallet'){rod([0,0,0],[0,.29,0],.019,.014,ash);rod([-.098,.26,0],[.098,.26,0],.056,.056,wood,12);for(const f of [-1,1])rod([f*.066,.26,0],[f*.082,.26,0],.058,.058,steel,12)}
  else if(name==='caulker'){rod([0,0,0],[0,.22,0],.022,.014,steel);box(0,.223,0,.057,.035,.008,steel)}
@@ -234,18 +244,17 @@ function shape(name){
  made.set(name,{g,m:iron});return made.get(name)
 }
 function piece(name){const s=shape(grips[name]?.of||name);if(s){const root=new T.Group(),m=new T.Mesh(s.g,s.m);m.castShadow=m.receiveShadow=true;root.add(m);return root}const of=grips[name]?.of||name;return has(of)?single(of):null}
-const lay=new T.Matrix4(),shift=new T.Matrix4()
-function grasped(name){
- const g=grips[name];if(g.fit)return lay.copy(g.fit)
- if(g.frame)return lay.makeBasis(g.frame.x,g.frame.y,g.frame.z).setPosition(g.frame.o)
- const [x,y,z]=g.ground||g.hung?[0,0,0]:palms[g.on||0],[u,v,w]=g.at||[0,0,0]
- return lay.compose(spot.set(x+u,y+v,z+w),quat.setFromEuler(euler.set(...(g.turn||[0,0,0]),'XYZ')),grow.setScalar(g.s||1)).multiply(shift.makeTranslation(...(g.hold||[0,0,0]).map(v=>-v)))
-}
 // A sack over the shoulder of somebody who is not one of the crowd.
 export function shouldered(name='sack'){const o=piece(name);if(!o)return null;const root=new T.Group();root.add(o);root.matrixAutoUpdate=false;root.matrix.copy(grasped(name));return root}
 // The same tools, put into the hand of somebody who lives by the road.
-export function given(group,name){const m=grips[name]&&shouldered(name);if(m)group.getObjectByName(['hand1','hand-1','chest','head'][grips[name].on||0]).add(m);return m}
-const stepped=new T.Vector3(),clash=new T.Matrix4(),here=new T.Matrix4(),sphere=new T.Sphere(new T.Vector3(),1.35),frustum=new T.Frustum(),euler=new T.Euler(),quat=new T.Quaternion(),spot=new T.Vector3(),grow=new T.Vector3()
+export function given(group,name){
+ const g=grips[name],m=g&&shouldered(name)
+ if(!m)return null
+ const item=g.hung?plumb(m,[-.023,-.077,0],group):m
+ group.getObjectByName(['hand1','hand-1','chest','head'][g.on||0]).add(item)
+ return item
+}
+const stepped=new T.Vector3(),clash=new T.Matrix4(),here=new T.Matrix4(),sphere=new T.Sphere(new T.Vector3(),1.35),frustum=new T.Frustum(),spot=new T.Vector3(),grow=new T.Vector3()
 // Set by whoever is having a conversation: who would be standing in the picture.
 export const aside={test:null}
 // Where a lantern in somebody's hand reports itself.
@@ -433,6 +442,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   // At the same point of it as the same person in the crowd.
   if(clip==='leadLeft'||clip==='leadRight')linkedArm(man,clip)
   else if(act)habit.do(act,walking?1:min(1,q.since*3),q.run+(walking||apart.has(clip)?0:q.offset),{since:q.run,first:clip==='chat'})
+  q.onPose?.(man)
   const propChanged=d.prop!==q.prop
   if(propChanged){
    d.hand?.removeFromParent();d.hand=null;const g=grips[q.prop],m=g&&piece(q.prop);d.prop=m||!g?q.prop:null;d.other?.removeFromParent();d.other=g?.also&&m?piece(g.also):null
@@ -535,22 +545,34 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    q.put(x,wagon.y+.036,z,stopped?atan2(x-o.x,z-o.z):-wagon.yaw,clip,stopped?time:o.phase/q.size)
   }
  }
- function update(dt,camera,t,origin=null,casualties){
-  // A little writing down every frame until everybody asked for is known.
-  if((baking||desk.length)&&(update.hurry||!update.defer)){
-   const deadline=performance.now()+(update.hurry?8:.35)
-   let turn=desk.length
-   while(performance.now()<deadline){
-    if(!baking){
-     if(!desk.length||turn--<=0)break
-     const job=desk.shift()
-     if(placed.get(job[0]).cut.ready)baking=startJot(...job)
-     else{desk.push(job);continue}
-    }
-    if(stepJot(baking,deadline))baking=null
-    else break
+ function writePoses(ms){
+  const deadline=performance.now()+ms
+  let turn=desk.length
+  while(performance.now()<deadline){
+   if(!baking){
+    if(!desk.length||turn--<=0)break
+    const job=desk.shift()
+    if(placed.get(job[0]).cut.ready)baking=startJot(...job)
+    else{desk.push(job);continue}
    }
+   if(stepJot(baking,deadline))baking=null
+   else break
   }
+ }
+ // Start the shared walk strips without putting anyone in the street.
+ // If the tailor is still cutting, the next real frame can take over.
+ function* prepareWalk(roles){
+  for(const as of roles){
+   placeOf(present(as,women.has(as)))
+   yield
+  }
+  while(baking||desk.some(([kind])=>placed.get(kind).cut.ready)){
+   writePoses(1)
+   yield
+  }
+ }
+ function update(dt,camera,t,origin=null,casualties){
+  if((baking||desk.length)&&(update.hurry||!update.defer))writePoses(update.hurry?8:.35)
   flushBones(renderer)
   root.updateMatrixWorld();camera.updateMatrixWorld?.()
   frustum.setFromProjectionMatrix(clash.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(root.matrixWorld))
@@ -717,6 +739,6 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
  function prepareFlight(q){
   learn(q.kind,'run');learn(q.kind,'crouch');learn(q.kind,'surrender');learn(q.kind,'huddle')
  }
- const self={root,add,update,pose:skin?.step,prepareFlight,people,feet,dispose,actor,palm,shine:o=>shining.push(o),busy:()=>desk.length+(baking?1:0)}
+ const self={root,add,update,pose:skin?.step,prepareFlight,prepareWalk,people,feet,dispose,actor,palm,shine:o=>shining.push(o),busy:()=>desk.length+(baking?1:0)}
  crowds.add(self);return self
 }

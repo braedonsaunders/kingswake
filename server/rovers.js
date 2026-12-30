@@ -300,7 +300,7 @@ function cutter(world,e,s,step,d){
  }
  if(d>38||e.hooksFor!==s.id)e.hookAt=0
  if(d<32&&!e.hookAt){
-  e.hookAt=now+(e.second?1.8:3);e.hooksFor=s.id
+  e.hookAt=now+(e.second?1.8:4);e.hooksFor=s.id
   world.msg('Hooks out! Make smoke or pull away.','bell',s.id)
  }
  if(e.hookAt&&now>=e.hookAt){
@@ -316,9 +316,9 @@ function cutter(world,e,s,step,d){
 function pitch(world,e,s,d){
  const {fleet:f,time}=world.w,raft=e.raidFit==='fire',fuse=raft&&d<28,v=fuse?e.second?1.6:1:raft?39:84
  const at=fuse?e:offset(s,0,-s.speed*d/v),distance=fuse?3:range(e,at)
- e.ready.deck=time+(raft?e.second?8:18:e.second?6:10)
+ e.ready.deck=time+(raft?e.second?8:9:e.second?6:12)
  f.shots.push({id:e.id,n:++f.seq,raid:e.hunt,bank:'deck',kind:'pot',i:0,x:e.x,y:3,z:e.z,yaw:bearing(e,at),
-  age:0,v,life:distance/v+.06,arc:fuse?3:loft('pot',distance),dmg:fuse?65:raft?30:42,radius:fuse?33:raft?15:21})
+  age:0,v,life:distance/v+.06,arc:fuse?3:loft('pot',distance),dmg:fuse?105:raft?92:42,radius:fuse?33:raft?18:21})
  world.msg(fuse?'Fuse lit! Get 35 m clear.':raft?'Burning pitch! Turn away.':'Mortar away! Change course.','bell',s.id)
 }
 function closeAction(world,e,s,step,d){
@@ -346,7 +346,7 @@ function closeAction(world,e,s,step,d){
  if(e.raidFit==='mortar'){
   if(d>=120&&d<=560&&e.ready.deck<=now)pitch(world,e,s,d)
   // Turn back to load after each stand at long range.
-  const off=d<(e.second?183:206)
+  const off=d<(e.second?139:162)
   return steer(world,e,step,off?bearing(s,e):bearing(e,s),d>460||off?3:1,d<120?'Too close to fire':'Keeping mortar range')
  }
  if(e.raidFit==='fire'){
@@ -372,8 +372,8 @@ function closeAction(world,e,s,step,d){
     age:0,v:74,life:d/74+.06,arc:loft('pot',d),dmg:65,radius:16})
    s.ready.left=Math.max(now+5,s.ready.left);s.ready.right=Math.max(now+5,s.ready.right)
   }
-  s.crew=Math.max(1,s.crew-(s.order==='steel'?1:4))
-  e.hookAt=0;e.again=now+16
+  s.crew=Math.max(1,s.crew-(s.order==='steel'?1:3))
+  e.hookAt=0;e.again=now+13
   world.msg(s.order==='steel'?'Marines drove the boarders back!':'Hooks in the rigging! Fire at the rail!','bell',s.id)
  }
  steer(world,e,step,bearing(e,offset(s,0,-s.speed*min(6,d/18))),d<35?1:3,e.hookAt?'Boarding':e.crew<16?'Too few to board':'Closing to board')

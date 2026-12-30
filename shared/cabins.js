@@ -1,12 +1,12 @@
 import {angle,swing,gap} from './swing.js'
-import {extents,furnitureCollision,furniture,atStation,placementError} from './workshop.js'
+import {extents,furnitureCollision,furniture,atStation,placementError,usable} from './workshop.js'
 import {hulls,offset} from './navy.js'
 import {form,hullPlan,companion,lowerDeck} from './hullDeck.js'
 const {min,max,hypot,abs,sin,cos}=Math
 const cabins=new Map()
 const galleries={
- dreadnought:{paint:0x241d25,cloth:0x901e19,lining:0xe7dac5,strake:0xaf7429,panes:13,double:true,lights:[.647,.72,.74,.823,.847,.945]},
- twodeck:{paint:0x233b50,cloth:0x75352c,lining:0xeee1c4,strake:0xdab87f,panes:11,double:true,lights:[.658,.745,.775,.86,.89,.962]},
+ dreadnought:{trophy:'blockade',table:[0,5.9,3.21,4.6],paint:0x241d25,cloth:0x901e19,lining:0xe7dac5,strake:0xaf7429,panes:13,double:true,lights:[.647,.72,.74,.823,.847,.945]},
+ twodeck:{trophy:'banquet',table:[0,5.24,2.52,5.16],paint:0x233b50,cloth:0x75352c,lining:0xeee1c4,strake:0xdab87f,panes:11,double:true,lights:[.658,.745,.775,.86,.89,.962]},
  alligator:{trophy:'winch',paint:0x343f45,cloth:0x874734,lining:0xe8ce9f,strake:0xd18d4d,panes:3,steel:true,lights:[.753,.901]},
  tug:{trophy:'logging',paint:0x89392b,cloth:0x434f4d,lining:0xf2dcb3,strake:0xd9a742,panes:3,steel:true,lights:[.683,.803]},
  launch:{trophy:'tea',paint:0x1a5057,cloth:0x9e6b32,lining:0xf8e7ba,strake:0xdac49a,panes:2,steel:true},
@@ -34,7 +34,7 @@ export function cabinOf(hull){
  const bed={x:-wide+.46,z:end-1.05},box={x:wide-.51,z:end-.37}
  const span=Math.floor(20*min(wide-.28,(end-z-1.21)*.5,2.5))/20
  const centre=z+.27+span
- const workshop=!['crown','liner','packet'].includes(hull)
+ const workshop=!['crown','liner','packet','dreadnought','twodeck'].includes(hull)
  const fitted=workshop&&span>=1.4?[{kind:'pot',x:-span+.61,z:centre-span+.54,r:0,id:-1,rev:0}]:[]
  if(workshop&&span>=1.94)fitted.push({kind:hull==='frigate'?'cabinet':'bench',x:-span+.49,z:centre-span+1.97,r:3,id:-2,rev:0})
  const sliding=f.beam<2.65
@@ -59,8 +59,47 @@ export function shipLocal(s,q){
  const dx=q.x-s.x,dz=q.z-s.z,a=cos(s.yaw),b=sin(s.yaw)
  return {x:a*dx+b*dz,z:a*dz-b*dx,y:q.y,yaw:q.yaw-s.yaw}
 }
+// Pivots are in deck metres. When a workbench displaces the captain’s
+// table, the little model travels to a shelf at the stern.
+export function keepsake(s){
+ const c=cabinOf(s.hull),{box,end,floor}=c,list=s.furniture||c.fitted
+ const at=(text,x,y,z,r=.18,h=.32)=>({text,x,y:floor+y,z,r,h})
+ const chest=(text,r)=>at(text,box.x,.622,box.z,r)
+ const table=(text,x,y,z,r)=>{
+  const t=chartTable(c,list)
+  return t?at(text,t.x+x,y,t.z+z,r):{...at(text,0,.94,end-.246,r),shelf:true}
+ }
+ switch(s.hull){
+  case 'swift':return at('Scratch the cat',box.x,.73,end-.29,.227,.25)
+  case 'mackinaw':return at('Lift the net',-c.f.width((end-.745)/c.f.half)+.605,1.012,end-.745,.19,.235)
+  case 'heron':return at('Open the letter',box.x-.273,.626,box.z-.055,.124,.197)
+  case 'schooner':return at('Hoist the pennant',.318,.907,end-.162,.195,.37)
+  case 'scow':return at('Water the flowers',.32,.85,end-.239,.214,.41)
+  case 'trader':return table('Weigh a coin',-.326,.932,.048,.231)
+  case 'barge':return chest('Feed the turtle',.216)
+  case 'longbarge':return table('Turn the sweep',-.48,.969,.326,.251)
+  case 'gunscow':return at('Run out the gun',-.11,.633,end-.216,.323)
+  case 'brig':return chest('Call the owl',.194)
+  case 'crown':return {...at('Open the gilt egg',1.009,1.017+stateStep(c,list,end),end-.246,.175,.392),shelf:true}
+  case 'frigate':return at('Tip the hat',-.39,1.002,end-.254,.219,.24)
+  case 'launch':return chest('Pour the tea',.157)
+  case 'tug':return chest('Split a log',.208)
+  case 'liner':return list.length?{...at('Wind the dancers',0,.94,end-.246),shelf:true}:at('Wind the dancers',.435,1.49,end-.72,.207,.294)
+  case 'alligator':return at('Crank the winch',.077,.606,end-.434,.203,.344)
+  case 'packet':return table('Stamp the parcel',0,.969,-.144,.183)
+  case 'twodeck':return table('Lift the cover',0,.864,-.947,.246)
+  case 'dreadnought':return table('Advance the ship',.9,.921,1.126,.251,.419)
+ }
+}
+export function nearKeepsake(s,q){
+ const c=cabinOf(s.hull)
+ if(!q||!inCabin(c,q)||q.z<c.z+.3||abs(q.y-c.floor)>.4)return
+ const a=keepsake(s),x=a.x-q.x,z=a.z-q.z,d=hypot(x,z)
+ if(d<2.35&&x*sin(q.yaw)-z*cos(q.yaw)>.68*d)return a
+}
 export function cabinUse(s,q){
  if(!q)return
+ if(below(s,q))return cabinPiece(s,q)?'piece':undefined
  const c=cabinOf(s.hull),inside=inCabin(c,q)&&q.z>c.z
  if(q.y>=c.sill+.16)return
  const near=(p,r)=>hypot(p.x-q.x,p.z-q.z)<r&&
@@ -68,15 +107,20 @@ export function cabinUse(s,q){
  if(inside&&q.z>c.z+.31){
   const piece=cabinPiece(s,q)
   if(piece)return 'piece'
-  if(near(c.box,1.54))return 'hold'
-  if(near(c.bed,1.53))return 'bunk'
+  const hold=near(c.box,1.54),bunk=near(c.bed,1.53)
+  if(hold&&bunk){
+   const aim=p=>((p.x-q.x)*sin(q.yaw)-(p.z-q.z)*cos(q.yaw))/(hypot(p.x-q.x,p.z-q.z)||1)
+   return aim(c.bed)>aim(c.box)?'bunk':'hold'
+  }
+  if(hold)return 'hold'
+  if(bunk)return 'bunk'
  }
  if(near(c,1.83))return s.cabinOpen?'close':'open'
 }
 // From outside the opening is a coaming. The open end takes you below as
 // soon as you step between its cheeks. Reconstruct the level from height
 // as the moored walk stores world coordinates, without a deck number.
-function descend(a,q,X,Z){
+function descend(a,q,X,Z,ship){
  const {top,foot,x,dir,lip,y,height,fore,aft,lane}=a
  const shaft=(u,v)=>abs(u-x)<.36&&(v-top)*dir>=-.34&&(v-foot)*dir<=0
  const stairs=shaft(q.x,q.z)&&abs(q.y-height(q.z))<.35
@@ -92,7 +136,7 @@ function descend(a,q,X,Z){
    Object.assign(q,{x:u,y:height(v),z:v,level:2.5})
    break
   }
-  if(!a.clear(u,v))continue
+  if(!clearBelow(a,ship,u,v))continue
   if((v-foot)*dir>=0&&abs(q.y-y)<.4&&v>=fore-.22&&v<=aft+.22&&
    (abs(u)<lane||abs(u-x)<.36&&abs(v-foot)<.75)){
    Object.assign(q,{x:u,y,z:v,level:3})
@@ -140,7 +184,7 @@ export function paceCabin(hull,q,dx,dz,open=false,ship){
  const steps=Math.max(1,Math.ceil(hypot(dx,dz)/.15))
  for(let i=0;i<steps;i++){
   const X=q.x+dx/steps,Z=q.z+dz/steps
-  if(a&&descend(a,q,X,Z))continue
+  if(a&&descend(a,q,X,Z,ship))continue
   const below=inCabin(c,q),door=q.y<c.sill+.16&&abs(X-c.x)<c.w-.13
   if(!below&&(!door||!clear(X)||Z<c.z-.32||q.z>c.z)){
    // No walking through the companion hood from above.
@@ -165,15 +209,52 @@ export function paceCabin(hull,q,dx,dz,open=false,ship){
  }
 }
 
-export function cabinBase(s){
+function clearBelow(a,s,x,z){
+ return a.clear(x,z)&&(!s?.lowerFurniture?.length||!furnitureCollision({y:a.y,furniture:s.lowerFurniture},x,a.y,z,.19))
+}
+export function below(s,q){
+ const a=q&&s&&lowerDeck(s.hull)
+ return !!a&&abs(q.y-a.y)<.1&&q.z>=a.fore-.22&&q.z<=a.aft+.22&&abs(q.x)<a.w
+}
+// The hands sit beside a table and stand in front of a stove. Aim at
+// the object, but reserve the crew place that goes with it.
+export function belowActivities(s,q){
+ if(!s.active||!below(s,q))return []
+ const a=lowerDeck(s.hull),offers=[]
+ for(const p of a.places){
+  if(p.kind==='stand')continue
+  const bed=p.kind==='sleep',cook=p.place==='galley'
+  const table=p.place==='mess'?(a.mess||{x:p.x,z:p.z+.581}):p.place.startsWith('watch')?a.slings.find(o=>o.x*p.x>0):null
+  const x=cook?-a.w+.31:table?.x??p.x
+  const z=table?.z??(p.place.startsWith('saloon')?a.fore+10.94:p.z)
+  const dx=x-q.x,dz=z-q.z,d=hypot(dx,dz)
+  if(d>2.16||dx*sin(q.yaw)-dz*cos(q.yaw)<d*.29)continue
+  if(a.screens.some(v=>(z-v)*(q.z-v)<0&&abs(q.x+dx*(v-q.z)/dz)>.72))continue
+  if(!bed&&!cook&&!s.crew)continue
+  offers.push({x,z,y:cook?a.y+.1:bed?p.y-.18:a.y+.36,d,place:p.place,
+   op:bed?'sleep':cook?'stew':'deal',text:bed?'Sleep until morning':cook?'Cook stew · 3 rations':'Play cards',r:bed?.36:.44,h:cook?.94:.65,depth:bed?.95:.49})
+ }
+ return offers.sort((a,b)=>a.d-b.d)
+}
+export function lowerBase(s){
+ const a=lowerDeck(s.hull)
+ if(!a)return
+ return {kind:'cabin',done:true,id:'cabin:'+(s.uid??s.id)+':lower',owner:s.id,ship:s.name,r:0,
+  x:0,y:a.y,z:(a.fore+a.aft)/2,span:a.w,runBelow:(a.aft-a.fore)/2,bays:a.bays,screens:a.screens,
+  height:hulls[s.hull].H-.18-a.y,furniture:s.lowerFurniture||[]}
+}
+export function cabinBase(s,q){
+ if(below(s,q))return lowerBase(s)
  const c=cabinOf(s.hull)
  return {kind:'cabin',done:true,id:'cabin:'+(s.uid??s.id),owner:s.id,ship:s.name,r:0,
   x:0,y:c.floor,z:c.centre,door:c.x,run:c.run,end:c.end,bed:c.bed.x,span:c.span>=1.05?c.span:0,
   height:c.ceiling-c.floor,furniture:s.furniture||c.fitted}
 }
 export function cabinPiece(s,q){
+ const b=cabinBase(s,q)
  let best,score=Infinity
- for(const f of cabinBase(s).furniture){
+ for(const f of b.furniture){
+  if(b.runBelow&&!usable(b,f,q))continue
   const dx=f.x-q.x,dz=f.z-q.z,d=hypot(dx,dz)
   if(d>2.35||!atStation(f.kind).length&&furniture[f.kind].group!=='Storage')continue
   const look=(dx*sin(q.yaw)-dz*cos(q.yaw))/(d||1)
@@ -189,7 +270,7 @@ export function inEngine(s,q){
 export function inRoom(s,q){
  if(!s||!q)return false
  const c=cabinOf(s.hull)
- return inCabin(c,q)&&q.z>c.z+.18&&q.z<=c.end
+ return below(s,q)||inCabin(c,q)&&q.z>c.z+.18&&q.z<=c.end
 }
 
 // A swimmer can climb a line on either side, including aft of amidships.
@@ -241,10 +322,11 @@ export function safeAboard(s,q){
  const d=hullPlan(s.hull),c=cabinOf(s.hull),a=lowerDeck(s.hull)
  if(a&&abs(q.y-a.y)<.1&&q.z>a.fore-.22&&q.z<a.aft+.22){
   const x=max(-a.lane,min(a.lane,q.x))
-  if(!a.clear(x,q.z)){
+  if(!clearBelow(a,s,x,q.z)){
    const choices=[]
-   for(let dz=-.75;dz<=.75;dz+=.05)for(let dx=-.75;dx<=.75;dx+=.05){
-    if(abs(x+dx)<a.lane&&q.z+dz>=a.fore&&q.z+dz<=a.aft&&a.clear(x+dx,q.z+dz))choices.push({x:x+dx,z:q.z+dz,d:hypot(dx,dz)})
+   const radius=s.lowerFurniture?.length?max(1.5,a.lane):.75
+   for(let dz=-radius;dz<=radius;dz+=.05)for(let dx=-radius;dx<=radius;dx+=.05){
+    if(abs(x+dx)<a.lane&&q.z+dz>=a.fore&&q.z+dz<=a.aft&&clearBelow(a,s,x+dx,q.z+dz))choices.push({x:x+dx,z:q.z+dz,d:hypot(dx,dz)})
    }
    const at=choices.sort((a,b)=>a.d-b.d)[0]
    return {...q,x:at?.x??0,z:at?.z??q.z}

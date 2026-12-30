@@ -172,7 +172,8 @@ function morning(world,c){
 }
 function evening(world,c){
  const {w}=world,{h,d}=c,now=w.time,t=c.census(),n=d.folk.length
- if(d.matter&&now-d.matter.at>DAY*1.6){
+ const expired=d.matter&&now-d.matter.at>DAY*1.6
+ if(expired){
   // The skiff can be found again if everybody was away that week.
   if(d.matter.id==='wreck')d.had=d.had?.filter(id=>id!=='wreck')
   log(world,c,matterById.get(d.matter.id).title+': it has settled itself. Nobody is quite happy with how.','matter');d.matter=null}
@@ -189,9 +190,9 @@ function evening(world,c){
   const keen=d.folk.filter(q=>!q.wed&&q.m>=66&&now-(q.c||0)>DAY*.55),pairs=keen.flatMap((a,i)=>keen.slice(i+1).filter(b=>last(a)!==last(b)).map(b=>[(a.h===b.h?2:0)+(a.j&&a.j===b.j?2:0)+random()*3,a,b])).sort((a,b)=>b[0]-a[0])[0]
   if(pairs){const [,a,b]=pairs;d.court={a:a.id,b:b.id,at:now};const text=first(a)+' and '+first(b)+' '+occasion(w,d,'court',a,b);log(world,c,text,'court');world.emit({type:'hold',op:'court',id:h.id,text})}
  }
- if(!d.matter&&!d.later&&n>2&&d.bear?.n>1&&!d.bear.pact){const two=[...d.folk].sort(()=>random()-.5);d.matter={id:'bear',a:two[0].id,b:two[1].id,x:bearOf(h),at:round(now)};d.matterAt=now;world.emit({type:'hold',op:'matter',id:h.id,name:h.name,matter:d.matter,title:matterById.get('bear').title})}
- if(!d.matter&&!d.later&&n>3&&now-(d.matterAt??-DAY)>DAY*.9){
-  const s={food:d.stock.food},had=d.had||[],wreck=n>=10&&!had.includes('wreck')&&!claimed(world,h)&&c.row()
+ if(!expired&&!d.matter&&!d.later&&n>2&&d.bear?.n>1&&!d.bear.pact){const two=[...d.folk].sort(()=>random()-.5);d.matter={id:'bear',a:two[0].id,b:two[1].id,x:bearOf(h),at:round(now)};d.matterAt=now;world.emit({type:'hold',op:'matter',id:h.id,name:h.name,matter:d.matter,title:matterById.get('bear').title})}
+ if(!expired&&!d.matter&&!d.later&&n>3&&now-(d.matterAt??-DAY)>DAY*.9){
+  const s={food:d.stock.food},had=d.had||[],wreck=n>=10&&!had.includes('wreck')&&!claimed(world,h,true)&&c.row()
   const fit=matters.filter(m=>!m.only&&m.id!=='wreck'&&!(m.once?had:had.slice(-10)).includes(m.id)&&(!m.needs||t.count(m.needs))&&(!m.when||m.when(s)))
   const m=wreck?matterById.get('wreck'):fit.length&&random()<.8&&any(fit)
   if(m){

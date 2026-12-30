@@ -3,13 +3,18 @@
 // the backend. Supply one even for objects first seen during a frame.
 export function patience(renderer){
  const backend=renderer.backend
- const late=renderer.late={on:false,all:false,pending:0,sweep:()=>late.pending}
+ const late=renderer.late={on:false,all:false,pending:0,settle:0,sweep:()=>late.pending}
+ // Three can build a graph in the middle of drawing or between frames.
+ // The delay shows up on this or the following animation timestamp.
+ const created=renderer.debug.onNodeBuilderCreated
+ renderer.debug.onNodeBuilderCreated=(...args)=>{late.settle=2;created?.(...args)}
  for(const [name,count] of [['createRenderPipeline',1],['createComputePipeline',2]]){
   const create=backend[name]
   backend[name]=function(...args){
    const list=args[count]??=[],start=list.length
    create.apply(this,args)
    for(let i=start;i<list.length;i++){
+    late.settle=2
     late.pending++
     list[i].finally(()=>late.pending--)
    }

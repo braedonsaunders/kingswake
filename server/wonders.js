@@ -60,7 +60,7 @@ export function listenForEcho(world,p,s){
 const timed=new Set(['pump','spin-vane','ring-reef','trim-wick','clang-firebox','pull-mudhen','pipe-low','pipe-mid','pipe-high','pipe-top',
   'crank-reels','pump-churn','dip-wick','dip-smelt','turn-press','haul-ice','weigh-pail',
   'take-trim','sing-louder','call-sauna','check-notch','whistle-reel','read-snow-mark','trim-beacon','ring-rail','split-shake','pace-runners','pull-chain',
-  'ring-triangle','pump-forge','ring-buoy','cast-lead','mend-organ','rehearse','nudge-gaspard'])
+  'ring-triangle','pump-forge','ring-buoy','cast-lead','mend-organ','rehearse','nudge-gaspard','winch-snag'])
 const sounds={ring:'bell-ship',bribe:'coin',donate:'chest',ride:'creak',listen:'page',dance:'step-wood',row:'plunge',tow:'rope',feed:'food','sign-on':'page',light:'sizzle',play:'note'}
 export function knockFirst(world,p,s){
  const key='knock.'+s.id
@@ -541,6 +541,7 @@ export function doWonder(world,p,s,m,{say,fail,tell,a={}}){
  }
  if(inOrder&&!course&&d.flag&&!p.tales.includes(d.flag)){p.tales.push(d.flag);tell(world,p)}
  if(inOrder&&d.heard&&!p.heard.includes(d.heard)){p.heard.push(d.heard);tell(world,p)}
+ if(d.do==='drink')p.stamina=100
  if(d.do==='wave')signAction(world,p,{k:d.do})
  if(secs){
   const k=d.do==='dance'?'dance':'sit'

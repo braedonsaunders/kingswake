@@ -5,7 +5,7 @@ import {give as credit,pay as debit} from './goods.js'
 import {ships,shipOf,steamAt,stopped,lagOf,hastened,fare,stay,callsAt,wheelGone,givesIn,mended} from '../shared/steamers.js'
 import {headOf} from '../shared/ferries.js'
 import {lay,alongside,plank,office,aboard as spots,standing,unwalled,pacing,toWorld,toShip,free,Y0,Y1,Y2} from '../shared/steamDeck.js'
-import {numbers,inBox,purser,purses,crew,places,supper,today,DAY,whistles,roster} from '../shared/steamLife.js'
+import {numbers,inBox,purser,purses,crew,places,supper,sandwich,today,DAY,whistles,roster} from '../shared/steamLife.js'
 import {whereabouts,boards,spot} from '../shared/steamFear.js'
 import {fighters} from '../shared/combat.js'
 import {specs} from '../shared/navy.js'
@@ -313,6 +313,17 @@ export function steamAction(world,p,a){
  if(a.op==='climb'){
   // From one end of a stair to the other is a walk; this is for whoever got stuck.
   Object.assign(d,{x:GATE.x-1.2,z:GATE.z,y:Y0});place(world,p);return send(world,p)
+ }
+ if(a.op==='lunch'){
+  const task=sandwich(p,d.id),b=page(w,d.id)
+  if(!task||a.role!==task.role||b.alarm||b.lost?.includes(task.role)||armedTool(p.tool))return
+  const c=crew[task.role]
+  if(hypot(c.x-d.x,c.z-d.z)>2.9||abs(d.y-Y1)>1||!unwalled(d,{...c,y:Y1}))return
+  const lunch=p.line.lunch??={}
+  lunch[d.id]=(lunch[d.id]||0)+1
+  const next=sandwich(p,d.id)
+  if(!next){p.food=min(100,p.food+24);p.fed=max(p.fed||0,w.time+wellFed)}
+  return world.emit({type:'steam',id:d.id,op:'lunch',only:p.id,text:task.text,note:next?.hint||'Well fed'})
  }
  if(a.op==='supper'){
   if(page(w,d.id).lost?.includes('steward'))return

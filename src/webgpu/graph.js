@@ -94,6 +94,15 @@ export function frameGraph({renderer,timed,has}){
   if(plan)for(const s of plan.slots)for(const rt of s.pair)rt.dispose()
   plan=null
  }
+ // The old world is still a valid reflection when only the number
+ // of pixels changes. Hand its last draw to the caller for one frame.
+ function takeHistory(name){
+  const slot=plan?.names.get(name)?.slot
+  if(!slot?.history)return null
+  const last=slot.pair.shift()
+  release()
+  return last
+ }
  function prepare(frame){
   const enabled=passes.filter(p=>!p.when||p.when(frame))
   if(plan&&enabled.length===active.length&&enabled.every((p,i)=>p===active[i]))return
@@ -106,9 +115,8 @@ export function frameGraph({renderer,timed,has}){
    if(!s.history)continue
    const a=s.pair[0],b=allocate(s)
    s.pair.push(b)
-   // Motion is only read this frame. Both sets of colour and depth
-   // attachments can write the same motion texture. Initialise both
-   // targets before a draw can cache a view of that shared texture.
+   // Both depth targets can write the same transient attachments.
+   // Initialise both before a draw can cache a view of a shared texture.
    if(s.colours.some(c=>!c.history)){
     for(const [i,c] of s.colours.entries())if(!c.history)b.textures[i]=a.textures[i]
     renderer.initRenderTarget?.(a)
@@ -186,7 +194,7 @@ export function frameGraph({renderer,timed,has}){
  return {
   target(name,options={}){targets.set(name,options);release()},
   pass:(name,p)=>add(name,p,'draw'),compute:(name,p)=>add(name,p,'compute'),
-  run,describe,dispose:release,
+  run,describe,takeHistory,dispose:release,
   times:()=>Object.fromEntries(order?.map(p=>[p.name,{...stats.get(p.name)}])||[]),
   resize(w,h){if(width!==w||height!==h){width=w;height=h;release()}}
  }

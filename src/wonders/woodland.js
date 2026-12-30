@@ -131,3 +131,25 @@ export function woodland(kit){
   }
  }
 }
+
+// Cut the sleeves from the same fluttering linen so they move with the body.
+export function shirts(kit,pr){
+ const m=kit.b.at(pr.x,kit.ground(pr.x,pr.z),pr.z,pr.a)
+ const sag=x=>1.9+.06*x*x
+ for(const x of [-2.1,2.1])m.round('plain',bark,x,-.32,0,.062,2.58,.044,7)
+ m.cord(Array.from({length:13},(_,i)=>{const x=.35*(i-6);return [x,sag(x),0]}),.012,0x84684d,4)
+ for(const x of [-1.34,0,1.34]){
+  const y=sag(x),c=x===0?0xfff6de:0xece6d8
+  const cloth=(a,b,d,e)=>{
+   m.face('washing',c,a,b,d,e,.95,[0,1,1,1,1,0,0,0])
+   m.face('washing',c,b,a,e,d,.84,[1,1,0,1,0,0,1,0])
+  }
+  const hem=y-(x?.86:1)
+  cloth([x-.28,hem,0],[x+.28,hem,0],[x+.24,y,0],[x-.24,y,0])
+  for(const f of [-1,1]){
+   cloth([x+f*.24,y-.27,0],[x+f*.49,y-.58,0],[x+f*.62,y-.46,0],[x+f*.24,y,0])
+   const peg=x+f*.19
+   m.box('plain',0xcb9762,peg,sag(peg)-.035,0,.032,.15,.052)
+  }
+ }
+}

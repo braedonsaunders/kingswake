@@ -2,7 +2,9 @@
 // a time, for somebody who has never done it: what to build, what to press, and who
 // is still waiting for work. Later on it is what the place needs to grow.
 import {dietOf} from '../shared/townLife.js'
-import {DAY,goalsOf,grades,nextSettlers,slotsOf,isKind} from '../shared/holds.js'
+import {frozenFields} from '../shared/season.js'
+import {madeAt} from '../shared/routes.js'
+import {DAY,lengthOf,goalsOf,grades,nextSettlers,slotsOf,isKind} from '../shared/holds.js'
 import {roleOf,groups} from '../shared/works.js'
 import {plans} from '../shared/rules.js'
 import {buildingNeeds,townGoalAction} from '../shared/checklists.js'
@@ -30,14 +32,14 @@ const {ceil,floor,max}=Math
 export function arrivals(h,d,t,now){
  const o=nextSettlers(h,d,t,now)
  const when=at=>{const sec=max(5,ceil((at-now)/5)*5);return sec<60?sec+' s':floor(sec/60)+' min'+(sec%60?' '+sec%60+' s':'')}
- if(o.aboard)return o.aboard+' coming ashore in '+when(o.in)+'.'
+ if(o.aboard)return o.aboard+(o.aboard===1?' settler':' settlers')+' coming ashore in '+when(o.in)+'.'
  if(o.need==='grade')return grades[h.grade+1]?'Full. Finish the list for '+grades[h.grade+1].name+' to make room.':'Every place in town is taken.'
  if(o.need==='beds')return 'No spare beds. A cabin sleeps two.'
  if(o.need==='food')return 'Waiting for food. Put '+o.short+' more '+(o.short===1?'ration':'rations')+' in the store.'
  if(o.need==='mood')return 'Waiting for better news. Grant a wish or call a feast.'
  if(o.need==='busy')return 'The next boat waits until the shore is clear.'
  const who=o.seats===1?'One settler':o.seats+' settlers'
- if(!d.folk.length&&o.in==null)return 'They have seen the smoke. The first boat sets out in '+when(o.at)+'.'
+ if(!d.folk.length&&o.in==null)return 'The first boat leaves in '+when(o.at)+' with '+who.toLowerCase()+'.'
  return who+(o.in==null?' due to set out in '+when(o.at):' due in about '+when(o.in))+'. '+(o.seats===1&&t.beds-d.folk.length===1&&grades[h.grade].most>d.folk.length+1?'Another bed could bring a second.':'Keep a ration for each person here.')
 }
 
@@ -76,4 +78,20 @@ export function rationsLeft(h,d,now,kitchen){
  const daily=dietOf(n,h.grade,kitchen&&d.table?.bread>now-DAY),days=daily?food/daily:Infinity
  const time=!n?'':days<1?'under a day':days<2?'1 day':Math.floor(days)+' days'
  return {daily,days,line:food+(food===1?' ration':' rations')+(time?' · '+time:'')}
+}
+
+// Only time a delivery once somebody is walking to the store. A basket
+// of fish can also be going to the drying rack.
+export function foodOutlook(slots,folk,w){
+ let open=0,next=Infinity,ripe=Infinity
+ for(const q of folk)if(q.rations&&q.p&&q.v>0&&!q.held)next=Math.min(next,q.at+lengthOf(q.p)/q.v+1.1-w.time)
+ for(const {job,b,has,most} of slots){
+  if(job!=='fisher'&&job!=='grower'||!['','food'].includes(madeAt(b)))continue
+  if(job==='grower'&&frozenFields(w))continue
+  open+=max(0,most-has.length)
+  if(has.length&&b.crop?.at&&!b.crop.pause)ripe=Math.min(ripe,b.crop.at+b.crop.of-w.time)
+ }
+ const wait=t=>t<60?max(5,ceil(t/5)*5)+' s':ceil(t/60)+' min'
+ const news=next<Infinity?'Delivery in about '+wait(next)+'.':ripe<=0?'Ready to harvest.':ripe<Infinity?'Harvest ready in '+wait(ripe)+'.':'No rations on the way.'
+ return news+(open?' '+open+' open food '+(open===1?'job':'jobs')+' in Work.':'')
 }

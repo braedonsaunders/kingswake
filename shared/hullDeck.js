@@ -212,6 +212,9 @@ export function waysOut(hull){
  const list=[]
  for(let i=0;i<=round(h.L*.34/.2);i++)for(const f of i?[-1,1]:[1]){
   const z=i?f*i*.2:gang;if(box&&abs(z-hub)<box)continue
+  // Town piers lie to port. A clear starboard rail can have a stair
+  // opposite it that carries a sailor up and away from the return step.
+  if(!deck.some(q=>hypot(q.x+edge(z),q.z-z)<.62))continue
   let cost=z===gang?-30:abs(z-gang)*2
   for(let g=0;g<h.guns;g++)if(abs(gunAt(h,g)-z)<1.01)cost+=7
   // A clear step in from the rail, a pace to either side and another towards the middle.
@@ -293,6 +296,25 @@ const lower={
  liner:[-.21,3.18,-10.4,9.86,0,8.04,2.13],
  packet:[-.49,2.17,-8.6,8,0,-5.28,1.9]
 }
+// Clear floor between knees and screens, measured aft from the forward
+// bulkhead. A berth, the stove and the cook’s way to the ladder stay put.
+// Loose cargo can move to another frame when the captain fits a bench.
+const fittingBays={
+ swift:[[-.78,-.24,2.27,3.29]],
+ heron:[[.34,.95,.28,1.56]],
+ schooner:[[.45,1.29,2.11,4.26]],
+ scow:[[.45,1.25,2.12,6.07],[-1.24,-.44,4.51,5.82]],
+ trader:[[-2.09,-.45,2.26,4.37],[.45,2.09,2.16,4.37]],
+ barge:[[-1.79,-.45,4.51,6.97],[.45,1.79,2.61,6.97]],
+ longbarge:[[.45,3.36,13,14.78],[-1.25,-.45,4.71,10.94],[.45,1.25,4.5,10.94]],
+ gunscow:[[-1.57,-.45,2.26,4.01]],
+ brig:[[.45,1.36,.46,2.53],[-1.36,-.45,.46,2.13]],
+ crown:[[.45,2.94,2.7,3.61],[.45,2.94,5.98,7.32]],
+ frigate:[[-2.99,-.45,4.57,5.51],[.45,2.99,2.77,5.51]],
+ tug:[[.48,1.53,2.59,7.63],[-1.53,-.45,4.55,5.96]],
+ liner:[[.46,3.03,2.68,3.84],[.46,3.03,14.12,15.92]],
+ packet:[[-2.02,-.45,4.6,10.4],[.45,2.02,2.7,10.4]]
+}
 const holds=new Map()
 export function lowerDeck(hull){
  const a=lower[hull]
@@ -329,7 +351,10 @@ export function lowerDeck(hull){
   add('cabin'+e,x+.295*e,z-e*.91,e===1?Math.PI:0,'sleep',.61)
   add('saloon'+e,x,fore+10.11,Math.PI,'sit',.49)
  }
+ // Spare spars lie on chocks either side of the way to the galley.
+ const spars=hull==='longbarge'?{x:1.794,z:(screens[0]+screens[1])/2,half:3.22}:null
  const clear=(u,v)=>{
+  if(spars&&abs(abs(u)-spars.x)<.697&&abs(v-spars.z)<spars.half+.21)return false
   if(abs(u)>.61&&screens.some(z=>abs(z-v)<.22)||mess&&abs(u-mess.x)<.57&&abs(v-mess.z)<.6)return false
   if(hull==='crown'&&abs(u+1.317)<.516&&abs(v-fore-4.393)<1.11)return false
   if(hull==='crown'&&abs(u-1.596)<.712&&abs(v-fore-4.81)<1.103)return false
@@ -343,7 +368,8 @@ export function lowerDeck(hull){
   }
   return true
  }
- const plan={y,w,start,end,x,z,run,dir,top,foot,lip,fore,aft,lane,height,places,screens,mess,rooms,slings,clear}
+ const bays=fittingBays[hull].map(([left,right,first,last])=>[left,right,fore+first,fore+last])
+ const plan={bays,y,w,start,end,x,z,run,dir,top,foot,lip,fore,aft,lane,height,places,screens,mess,rooms,slings,spars,clear}
  holds.set(hull,plan)
  return plan
 }

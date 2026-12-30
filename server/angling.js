@@ -28,7 +28,7 @@ function origin(world,p,side){
  if(p.travel&&!p.travel.aboard)return canStand(p.travel)?p.travel:null
  if(!p.ship)return null
  let deck
- if(!p.travel&&p.ship.wheel&&helmOf([...world.active.values()],p.ship)!==p.id){
+ if(!p.travel&&(p.mate||p.ship.wheel)&&helmOf([...world.active.values()],p.ship)!==p.id){
   deck=world.helms.get(p.id)?.deck
   if(!deck||deck.ship!==p.ship.id||deck.hull!==p.ship.hull)return null
  }
@@ -39,7 +39,19 @@ function inPlace(world,p,line){
  if(!q||(q.rail?q.side:undefined)!==line.side)return null
  if(q.rail&&line.local){
   if(Math.hypot(q.rail.x-line.local.x,q.rail.z-line.local.z)>.8)return null
-  if(p.ship.wheel===-1)Object.assign(line,{x:q.x,y:q.y,z:q.z})
+  if(q.side===0){
+   // Preserve the distance astern through a turn. The usual open-water
+   // and steamer checks below still apply at the new float position.
+   const f=p.fishing,lane=line.lane,turn=q.out-line.out
+   if(lane&&Number.isFinite(f?.x)){
+    const c=Math.cos(turn),s=Math.sin(turn),x=f.x-line.x,z=f.z-line.z
+    f.x=q.x+c*x-s*z;f.z=q.z+s*x+c*z
+    const {dx,dz}=lane
+    lane.dx=c*dx-s*dz;lane.dz=s*dx+c*dz
+   }
+   line.out=q.out
+  }
+  if(q.side===0||p.ship.wheel===-1)Object.assign(line,{x:q.x,y:q.y,z:q.z})
  }
  if(Math.hypot(q.x-line.x,q.z-line.z,q.y-line.y)>=.8)return null
  if(q.rail&&(p.ship.rev!==line.rev||newBoarder(world.active.values(),p,line.crew)))return null
@@ -107,7 +119,7 @@ function wind(world,p,a){
  if(!q||!Number.isInteger(lure)||!lures[lure]||lures[lure].xp>p.angling.xp&&!(lure===2&&p.angling.spoon))return
  const now=world.w.time
  const line={x:q.x,y:q.y,z:q.z,at:now,lure}
- if(q.rail)Object.assign(line,{local:q.rail,side:q.side,rev:p.ship.rev,crew:crewAtRail(world.active.values(),p)})
+ if(q.rail)Object.assign(line,{local:q.rail,side:q.side,out:q.out,rev:p.ship.rev,crew:crewAtRail(world.active.values(),p)})
  world.lines.set(p.id,line)
  p.fishing={phase:'wind',at:now,lure}
  if(q.rail)p.fishing.rail=q.rail

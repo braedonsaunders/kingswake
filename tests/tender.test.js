@@ -15,3 +15,19 @@ test('a skiff leaves clear of the anchored hull and runs up to the beach in unde
  assert.ok(Math.hypot(b.x-r.at(r.run).x,b.z-r.at(r.run).z)<5)
  assert.equal(rowCourse({water:(x,z)=>z>-6514},s,b,specs(s)),null)
 })
+
+test('a long wait for a berth offers the skiff and only a successful landing gives up the berth',async()=>{
+ const {helmPrompt}=await import('../src/helmUse.js')
+ const world=new World(),p=world.add('a','Aster'),chart=world.atlas
+ p.travel=null;p.atYard=false;p.first={s:5}
+ const s=Object.assign(p.ship,{x:4400,z:-6500,yaw:0,active:true,anchor:true,speed:0,turnIn:{clearAt:world.w.time+90}})
+ const offer=foe=>helmPrompt({g:world,s,chart,captain:true,foe})
+ assert.equal(offer(s),undefined)
+ assert.equal(offer()?.op,'land')
+ s.speed=3
+ world.action(p,{type:'expedition',op:'land'})
+ assert.ok(s.turnIn&&!p.travel)
+ s.speed=0
+ world.action(p,{type:'expedition',op:'land'})
+ assert.ok(p.travel&&s.anchor&&!s.turnIn)
+})

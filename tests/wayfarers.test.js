@@ -146,3 +146,16 @@ test('count crossings while driving both ways along every main road, including s
  }
  assert.ok(seconds/met>=40&&seconds/met<=60,seconds/met+' seconds')
 })
+
+test('the band steps out to pass the shepherd and the other walkers leave room too',()=>{
+ const feet=journeys.filter(j=>j.kind==='walk')
+ for(let t=18000;t<27600;t+=2){
+  const here=[]
+  for(const j of feet){
+   const p=placement(j,t)
+   if(!travelling(j,t,p))continue
+   for(const q of here)if(Math.abs(p.x-q.x)<.6)assert.ok(gap(p,q)>=.6,j.id+' and '+q.id+' at '+t)
+   here.push({x:p.x,z:p.z,id:j.id})
+  }
+ }
+})

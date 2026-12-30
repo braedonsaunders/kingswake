@@ -34,7 +34,7 @@ const copy=s=>`<p>${s}</p>`
 const message=(s,warning=false)=>`<div class="wk-help ${warning?'wk-error':''}">${s}</div>`
 const clock=n=>Math.floor(n/60)+'m '+(n%60?Math.ceil(n%60)+'s':'')
 const list=(items,fn)=>items.map(fn).join('')
-const hint='Finish a deck or hearth hall from the survey, then stand within 5 m.'
+const hint='Stand within 5 m of a finished deck or hearth hall.'
 const blanks={known:{},stores:{},made:{}}
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const recipesFor=b=>(b?.furniture||[]).filter(f=>atStation(f.kind).length)
@@ -42,7 +42,7 @@ const partSource=key=>furniture[sources[key]]?.name
 const tradeList=id=>designs.filter(f=>f.need===id)
 const recipesOf=id=>Object.entries(recipes).filter(([,r])=>r[2]===id)
 
-export function createWorkshop(g,{send,note,pose,mode,resume,modal,dialog,page}){
+export function createWorkshop(g,{send,note,pose,mode,resume,modal,planDeck,dialog,page}){
  const root=document.createElement('section')
  root.id='workshop';root.hidden=true
  root.setAttribute('role','dialog');root.setAttribute('aria-label','Workshop')
@@ -52,7 +52,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,dialog,page})
  const aboard=()=>typeof baseId==='string'&&baseId.startsWith('cabin:')
  const q=()=>aboard()?localPlayer(g.p):g.walker
  const ws=()=>g.w.workshop||blanks
- const buildings=()=>aboard()?(inRoom(g.p.ship,q())?[cabinBase(g.p.ship)]:[]):g.w.province.builds.flatMap(storeysOf).filter(b=>reach(b,q())).sort((a,b)=>distance(a,q())-distance(b,q()))
+ const buildings=()=>aboard()?(inRoom(g.p.ship,q())?[cabinBase(g.p.ship,q())]:[]):g.w.province.builds.flatMap(storeysOf).filter(b=>reach(b,q())).sort((a,b)=>distance(a,q())-distance(b,q()))
  const selected=()=>buildings().find(b=>b.id===baseId)
  const fixture=b=>b?.furniture?.find(f=>f.id===current)
  const available=k=>learned(ws(),k)
@@ -74,8 +74,10 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,dialog,page})
   const stations=recipesFor(b)
   const f=stations.find(o=>o.id===current)||stations[0]
   if(!f){
-   return `<div class="wk-room">${preview}</div>`+details('Crafting table',copy('Start with a crafting table. Carve wooden pins and spend them on your first three trades.')+
-    button('design:table','View crafting table','wk-primary')+message(b?'Choose another furnished floor above or build here.':hint))
+   const deck=!b&&!aboard()&&!g.walker.aboard
+   const steps=deck?message(hint)+button('deck','Plan a deck','wk-primary')+button('design:table','Preview crafting table','wk-secondary'):
+    button('design:table','Place a crafting table','wk-primary')
+   return `<div class="wk-room">${preview}</div>`+details('Crafting table',copy('Make or buy a table, then use it to carve wooden pins for research.')+steps)
   }
   current=f.id
   const opts=atStation(f.kind)
@@ -130,7 +132,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,dialog,page})
   const summary=Object.entries(names).filter(([id])=>!materials[id]&&(!gunGoods[id]||count(g.w,g.p,id))).map(([id,name])=>
    `<span title="${name}">${sign(id)} ${count(g.w,g.p,id)}</span>`).join('')
   const stock=Object.entries(materials).map(([id,name])=>button('source:'+id,name+' <b>'+count(g.w,g.p,id)+'</b>')).join('')
-  const select=aboard()?'Ship cabin':b?`<select aria-label="Floor">${list(bases,j=>`<option value="${j.id}" ${j===b?'selected':''}>${stationName(g,j)} #${j.id} · ${distance(j,q()).toFixed(1)} m</option>`)}</select> <span>◆ &nbsp; Comfort ${comfort(b)} / 12</span>`:'No floor nearby'
+  const select=aboard()?b?.runBelow?'Below deck':'Ship cabin':b?`<select aria-label="Floor">${list(bases,j=>`<option value="${j.id}" ${j===b?'selected':''}>${stationName(g,j)} #${j.id} · ${distance(j,q()).toFixed(1)} m</option>`)}</select> <span>◆ &nbsp; Comfort ${comfort(b)} / 12</span>`:'No floor nearby'
   root.innerHTML=`<div class="wk-shell">
    <header><div><img src="/seal.svg" alt=""><h2>Workshop</h2></div><div class="wk-stock">${summary}</div>${button('close','×','wk-close')}</header>
    <div class="wk-bar"><nav role="tablist">${list(tabs,k=>`<button data-wk="tab:${k}" role="tab" aria-selected="${tab===k}" class="${tab===k?'wk-on active':''}">${k}</button>`)}</nav><div>${select}</div></div>
@@ -143,7 +145,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,dialog,page})
   if($('.wk-product'))art.display($('.wk-product'),fixture(b)?.kind||'table')
   scrolls.forEach((s,i)=>{if($(s))$(s).scrollTop=prev[i]})
   let target=focus&&!(pad.on&&focus.startsWith('tab:'))?[...root.querySelectorAll('[data-wk]')].find(el=>el.dataset.wk===focus&&!el.disabled):null
-  if(!target&&pad.on)target=root.querySelector('.wk-card.wk-on,.wk-line.wk-on,.wk-tree .wk-on,.wk-piece.wk-on')||root.querySelector('.wk-bar .active')
+  if(!target&&pad.on)target=root.querySelector('.wk-card.wk-on,.wk-line.wk-on,.wk-tree .wk-on,.wk-piece.wk-on')||root.querySelector('aside .wk-primary:enabled')||root.querySelector('.wk-bar .active')
   if(target){target.focus({preventScroll:true});if(pad.on){for(const q of document.querySelectorAll('.pad-at'))if(q!==target)q.classList.remove('pad-at');target.classList.add('pad-at')}}
   signature=stamp()
  }
@@ -164,6 +166,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,dialog,page})
  function action(value){
   const [op,key]=value.split(':'),b=selected(),item=fixture(b)
   if(op==='close')return close()
+  if(op==='deck'){close();return planDeck()}
   if(op==='design')return furnish(key)
   if(op==='tab')tab=key
   if(pad.on&&(op==='recipe'&&key===recipe||op==='trade'&&key===trade)){

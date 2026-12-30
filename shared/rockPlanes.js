@@ -6,6 +6,10 @@ const planes=[
  {x:-.34,y:.23,z:1,spacing:13,offset:5}
 ]
 export const rockPlanes=()=>planes
+export function toJoint(p,x,y,z){
+ const d=p.x*x+p.y*y+p.z*z+p.offset
+ return Math.round(d/p.spacing)*p.spacing-d
+}
 
 // Full metre returns cover both faces of the Highway 64 narrows.
 // Keep the bridge embankments and the head of the bay out of the blend.

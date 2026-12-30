@@ -7,7 +7,7 @@ import {stoppedByChain} from '../shared/sluice.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
-import {tickNavy,defeat,initNavy,goingDown} from '../server/navy.js'
+import {tickNavy,defeat,initNavy,goingDown,contact} from '../server/navy.js'
 import {steamAt,shipOf} from '../shared/steamers.js'
 import {tickPatrols,pirateShot} from '../server/patrols.js'
 import {exposed,spared,giveUp,landed,provoke} from '../server/rovers.js'
@@ -89,7 +89,7 @@ test('Smoke breaks the cutter’s hooks and sends her home',()=>{
  run(94)
  const beside=()=>Object.assign(s,offset(e,0,-19),{yaw:e.yaw})
  beside();run(1)
- assert.ok(e.hookAt>g.w.time)
+ assert.equal(e.hookAt,g.w.time+4)
  s.shroud=10;run(3)
  assert.ok(!e.hookAt)
  run(110)
@@ -104,7 +104,7 @@ test('The cutter cannot rob a swimmer and an armed crew can get its purse back',
  run(38)
  assert.equal(p.gold,100)
  p.travel=null
- for(let i=0;i<40&&!e.haul;i++){beside();run(1)}
+ for(let i=0;i<43&&!e.haul;i++){beside();run(1)}
  assert.equal(p.gold,92)
  defeat(g,e,s,true)
  assert.ok(p.gold>=100+roverById.get('needle').bounty)
@@ -215,6 +215,15 @@ test('The steam ram commits, the fire raft leaves a fuse, and thin ranks break a
    assert.equal(e.hookAt,0)
   }
  }
+})
+test('Even a full charge from the Ox leaves a sound Tern afloat',()=>{
+ const {g,s,e,run}=meet('ox','swift',false,12)
+ run(95)
+ assert.ok(exposed(g,'ox',s))
+ Object.assign(s,{yaw:Math.PI/2,anchor:false,speed:0})
+ Object.assign(e,{x:s.x,z:s.z+specs(e).L*.45,yaw:0,speed:24,rush:g.w.time+3})
+ contact(g,s,e)
+ assert.equal(s.hp,s.rating-Math.round(s.rating*.85))
 })
 test('The three-decker keeps her lower batteries for the second attack',()=>{
  assert.equal(meet('assize','frigate').fleet.length,0)

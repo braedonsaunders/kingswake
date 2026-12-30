@@ -36,3 +36,12 @@ test('nobody can run from a fight this way, or carry freight',()=>{
  world.action(b,{type:'rejoin',id:a.id});assert.ok(!b.dead)
  world.action(b,{type:'rejoin',id:999});world.action(b,{type:'rejoin',id:b.id});world.action(b,{type:'rejoin'})
 })
+test('a visitor on foot can get back for the auction after their friend goes offline',()=>{
+ const {world,a,b,land,join}=pair()
+ land(a,'bell');land(b,'west');b.first={s:0,page:'button'}
+ join(b,a);world.remove(a)
+ assert.equal(b.district,'bell')
+ world.action(b,{type:'mate',op:'osric'})
+ assert.equal(b.district,'west')
+ assert.deepEqual(b.first,{s:0,page:'button'})
+})

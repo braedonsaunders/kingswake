@@ -1,10 +1,10 @@
-import {Vector3} from 'three/webgpu'
 import {form,lowerDeck} from '../shared/hullDeck.js'
 import {hulls} from '../shared/navy.js'
-import {angle,swing} from '../shared/swing.js'
+import {extents} from '../shared/workshop.js'
+import {angle,swing,doorTime} from '../shared/swing.js'
 import {Mason} from './portsMason.js'
 import library from './library.js'
-import {cabinBase,cabinOf,chartTable,stateStep} from '../shared/cabins.js'
+import {cabinBase,cabinOf,keepsake,chartTable,stateStep} from '../shared/cabins.js'
 import {furnish} from './furnishings.js'
 import {bump,PRI} from './streamQueue.js'
 import {picture,rug,on} from './prints.js'
@@ -184,14 +184,17 @@ function tabby(c,palette){
  cat.position.set(c.box.x,c.floor+.73,c.end-.29)
  tip.position.set(.151,.167,-.053)
  cat.add(tip)
- return {cat,nap(t){
-  cat.scale.y=1+.03*Math.sin(t*2.2)
-  tip.rotation.z=.28*Math.sin(18*t)*Math.max(0,Math.sin(t*.77))**24
+ return {cat,nap(t,u){
+  cat.scale.y=1+.03*Math.sin(t*2.2)+.21*u
+  cat.scale.x=1+.14*u
+  tip.rotation.z=-.43*u+.28*Math.sin(18*t)*Math.max(0,Math.sin(t*.77))**24
   cat.updateMatrix();tip.updateMatrix()
  }}
 }
 
-function pilot(m,c){
+// A captain’s own floor covering replaces the fitted one until packed.
+const ownRug=list=>list.some(f=>f.kind==='runner'||f.kind==='carpet')
+function pilot(m,c,list){
  const {floor,end,wide,glass:{paint,cloth}}=c,seat=m.at(0,floor,end-.26)
  seat.box('plain',paint,0,0,0,2*wide,.57,.52)
  seat.box('oak',maple,0,.57,0,2*wide,.048,.55)
@@ -238,7 +241,7 @@ function pilot(m,c){
  }
  for(let i=-2;i<=2;i++)coat.beam('plain',i%2?0xc48a2e:ochre,[i*.058,-.038,.021],[i*.071,-.68+i*i*.012,.064],.082,.095)
  for(let i=0;i<4;i++)coat.box('brass',gilt,0,-.215-i*.098,.127,.016,.02,.021)
- rug(m,'kilim',.13,floor,end-1.13,.69,.91)
+ if(!ownRug(list))rug(m,'kilim',.13,floor,end-1.13,.69,.91)
 }
 
 function armchair(m,x,y,z,cloth,angle){
@@ -308,7 +311,6 @@ function chartRoom(m,c,list){
   trophy.box('brass',gilt,0,-.182,.048,1.59,.371,.02)
   trophy.box('plain',paint,0,-.166,.062,1.56,.34,.014)
   trophy.put('pike',0,0,.115,0,1.68)
-  trophy.put('hat_tricorne',.39,.112,.129,.12,1.07)
   armchair(m,c.box.x-.788,floor,end-.912,cloth,Math.PI+.59)
   const hanging=m.at(0,ceiling,end-3.19)
   hanging.put('chandelier',0,-.78,0,.66,.89)
@@ -321,7 +323,7 @@ function chartRoom(m,c,list){
   }
  }
  const carpet=Math.min(wide*1.08,3.1)
- rug(m,'faded',0,floor,end-3.19,carpet,4.17)
+ if(!ownRug(list))rug(m,'faded',0,floor,end-3.19,carpet,4.17)
  for(const e of [-1,1]){
   const h=ceiling-floor
   for(let j=0;j<6;j++){
@@ -430,7 +432,7 @@ function stateRoom(m,c,list){
   m.put('candelabra',x,floor+1.378,z-.161,.1,1.11)
   m.box('oak',maple,x,floor+1.335,z-.133,.218,.043,.257)
  }
- rug(m,'kilim',0,floor,c.z+1.71,1.68,2.67)
+ if(!ownRug(list))rug(m,'kilim',0,floor,c.z+1.71,1.68,2.67)
 }
 
 function saloon(m,c,list){
@@ -468,7 +470,6 @@ function saloon(m,c,list){
    piano.box('plain',cream,x,.725,.228,.034,.028,.254)
    if(![2,6].includes(j%7))piano.box('plain',0x251e1c,x+.018,.743,.18,.022,.035,.158)
   }
-  piano.put('flowers',0,1.196,-.042,0,.9)
   piano.put('stool',0,0,.783,0,1)
   for(const e of [-1,1]){
    const sofa=m.at(e*2.609,floor,c.z+2.88,-e*Math.PI/2)
@@ -491,7 +492,7 @@ function saloon(m,c,list){
   m.put('chandelier',0,ceiling-.501,v,.27,.589)
   for(const e of [-1,1])m.box('brass',gilt,e*.69,ceiling-.061,v,.044,.042,1.657)
  }
- rug(m,'faded',0,floor,c.z+2.39,1.31,3.966)
+ if(!ownRug(list))rug(m,'faded',0,floor,c.z+2.39,1.31,3.966)
 }
 
 function postOffice(m,c,list){
@@ -514,11 +515,10 @@ function postOffice(m,c,list){
   counter.box('oak',oak,0,1.491,0,t.w,.076,.123)
   counter.put('ledger',.571,.974,.156,.34,.814)
   counter.put('bell',-.499,.973,.165,0,.39)
-  counter.put('scrolls',0,.972,.144,-.061,.66)
  }
  m.put('case',bed.x,floor+1.181,bed.z-.54,0,.81)
  m.box('oak',walnut,bed.x,floor+1.12,bed.z-.54,.923,.061,.413)
- rug(m,'kilim',-.522,floor,c.centre+.471,1.17,3.61)
+ if(!ownRug(list))rug(m,'kilim',-.522,floor,c.centre+.471,1.17,3.61)
 }
 
 function wardroom(m,c,list){
@@ -540,7 +540,7 @@ function wardroom(m,c,list){
  for(const v of [.31,.65,1.72])arms.box('oak',maple,0,v,.065,1.066,.061,.145)
  for(let j=-2;j<=2;j++)arms.put('sabre',j*.176,.715,.118,0,.947)
  arms.box('brass',gilt,0,1.389,.174,1.03,.034,.048)
- rug(m,'faded',0,floor,c.z+1.31,.719,1.844)
+ if(!ownRug(list))rug(m,'faded',0,floor,c.z+1.31,.719,1.844)
  // Crossed hangers and the first lieutenant's very small lookout.
  const rack=m.at(0,floor+.911,end-.108,Math.PI)
  rack.box('plain',paint,0,-.167,0,.84,.34,.059)
@@ -548,7 +548,6 @@ function wardroom(m,c,list){
   rack.put('sabre',e*.313,-.128,.071,0,.74,null,0,e*1.16)
   rack.box('brass',gilt,e*.379,-.137,.042,.018,.29,.015)
  }
- m.put('owl',c.box.x,floor+.617,c.box.z,Math.PI+.32,.91)
 }
 
 function racer(m,c,list){
@@ -597,32 +596,276 @@ function racer(m,c,list){
  keepsakes(m,c)
 }
 
+// The blockading captain plots the next attack in miniature. His counterpart
+// on the two-decker expects his officers to dress for dinner.
+function flagship(m,c,list){
+ const {floor,ceiling,end,wide,glass:{paint,cloth,trophy}}=c
+ const iron=trophy==='blockade',rib=iron?0x354048:walnut
+ const h=ceiling-floor
+ for(const back of [2.24,5.14,8.04]){
+  const z=end-back,r=c.f.width(z/c.f.half)-.24,a=m.at(0,ceiling,z)
+  a.box('plain',rib,0,-.19,0,r*2,.133,.21)
+  a.box('brass',gilt,0,-.208,0,r*2,.021,.226)
+  for(const e of [-1,1]){
+   const bend=Array.from({length:13},(_,i)=>{
+    const t=i*Math.PI/24
+    return [e*(r-1.18+1.18*Math.cos(t)),-1.32+1.18*Math.sin(t),0]
+   })
+   a.tube('plain',rib,bend,.109,9)
+   a.box('plain',rib,e*r,-h,0,.141,h,.188)
+   for(const y of [-.33,-1.39,-h+.67])a.box('brass',gilt,e*r,y,0,.196,.088,.24)
+  }
+ }
+ // The hangings gather at the mullions, leaving the centre of the bay clear.
+ const drape=m.at(0,floor,end-.19)
+ for(const e of [-1,1])for(let i=0;i<12;i++){
+  const p=i/11,x=e*(wide-.06-p*.93),q=e*(wide-.077-p*.37),z=.026*Math.cos(i*Math.PI)
+  drape.tube('canvas',i%2?cloth:paint,[[x,1,z],[q,1.65,z-.06],[x,h-.16,z]],t=>.061-.027*Math.sin(t*Math.PI),6)
+  if(!i)drape.box('brass',gilt,e*(wide-.256),1.61,-.06,.476,.079,.218)
+ }
+ const table=chartTable(c,list)
+ if(!table)return
+ const {w,d,x,z}=table,t=m.at(x,floor,z)
+ if(!iron&&!ownRug(list))rug(t,'rug',0,0,0,4.6,7.35)
+ for(const e of [-1,1]){
+  for(const f of [-1,1]){
+   const u=e*(w*.5-.44),v=f*(d*.5-.29)
+   t.round('plain',rib,u,0,v,.123,.8,.092,10)
+   for(const y of [.04,.59])t.round('brass',gilt,u,y,v,.144,.071,.144,10)
+  }
+  t.box('oak',walnut,e*(w*.5-.43),.61,0,.164,.18,d-.22)
+ }
+ if(iron){
+  t.box('plain',rib,0,.758,0,w,.158,d)
+  const u=w*.5-.12,v=d*.5-.16
+  t.face('print',0xffffff,[-u,.92,v],[u,.92,v],[u,.92,-v],[-u,.92,-v],1,[...on('chart',0,1),...on('chart',1,1),...on('chart',1,0),...on('chart',0,0)])
+  for(const e of [-1,1]){
+   t.box('brass',gilt,e*(u+.023),.92,0,.048,.094,d)
+   t.box('brass',gilt,0,.92,e*(v+.023),w,.094,.048)
+   for(let i=0;i<4;i++){
+    if(e===1&&i===3)continue
+    const ship=t.at(e*(.27+.21*i),.921,(i-1.5)*.924-e*.26,e*1.16+.3*i)
+    ship.round('plain',rib,0,0,0,.084,.029,.092,10)
+    ship.box('oak',walnut,0,.029,0,.116,.069,.299)
+    ship.round('brass',gilt,0,.09,0,.009,.33,.009,6)
+    ship.box('canvas',e>0?0xb63b24:0x245390,.072,.296,0,.147,.102,.015)
+    ship.box('canvas',cream,0,.121,-.059,.198,.141,.025)
+   }
+   const lamp=t.at(0,2.16,e*1.38)
+   lamp.round('brass',gilt,0,.25,0,.028,h-2.42,.028,8)
+   lamp.round('fire',0xffda8a,0,.014,0,.136,.227,.118,12)
+   lamp.round('plain',rib,0,.21,0,.384,.216,.103,18)
+   lamp.round('brass',gilt,0,.203,0,.391,.033,.391,18)
+   for(let i=0;i<8;i++)lamp.at(0,0,0,i*Math.PI/4).beam('brass',gilt,[0,0,0],[0,.212,.196],.018)
+  }
+  t.put('compass',-.843,.922,-1.66,.29,1.19)
+  t.put('scrolls',.679,.922,1.794,.25,1.18)
+ }else{
+  t.box('oak',oak,0,.746,0,w-.61,.081,d)
+  t.box('canvas',cream,0,.828,0,w-.66,.021,d-.07)
+  t.box('canvas',cloth,0,.85,0,.486,.009,d-.03)
+  for(const e of [-1,1])for(let i=0;i<4;i++){
+   const v=(i-1.5)*1.24
+   armchair(t,e*.983,0,v,cloth,-e*Math.PI/2)
+   t.put('dish',e*.63,.85,v,0,1.23)
+   t.put('spoon',e*.63,.853,v+.23,0,1)
+   t.put('chalice',e*.451,.85,v-.245,0,1)
+   t.put(i%2?'apple':'loaf',e*.619,.89,v,.3,.74)
+  }
+  for(const [i,name] of ['pitcher','pie','flowers','apples','bottle'].entries())t.put(name,0,.861,(i-2)*.947,i,.89)
+  const light=t.at(0,2.046,0)
+  light.round('brass',gilt,0,0,0,.126,h-2.07,.026,10)
+  for(let i=0;i<10;i++){
+   const a=light.at(0,0,0,i*Math.PI/5)
+   a.tube('brass',gilt,[[0,.53,0],[0,.165,.464],[0,.121,.682],[0,.254,.741]],.036,7)
+   a.round('brass',gilt,0,.233,.74,.041,.076,.108,9)
+   a.round('plain',cream,0,.305,.74,.043,.19,.039,8)
+   a.round('fire',0xffc052,0,.496,.74,.032,.095,.001,6)
+  }
+ }
+}
+
+// A box berth over two drawers. The ticking turns down over the rail
+// and the squares of the quilt follow it round the edge.
+function berth(m,c){
+ const {floor,bed,glass:{paint,cloth,trophy}}=c
+ const b=m.at(bed.x,floor,bed.z)
+ b.box('oak',paint,0,.039,0,.839,.344,1.91)
+ for(const e of [-1,1]){
+  b.box('oak',maple,.421,.08,e*.465,.032,.231,.9)
+  b.box('brass',gilt,.444,.166,e*.465,.032,.037,.146)
+  b.box('oak',walnut,0,.067,e*.951,.873,e<0?.747:.391,.05)
+  b.box('oak',maple,0,e<0?.799:.444,e*.951,.901,.047,.079)
+ }
+ b.box('canvas',cream,0,.354,0,.832,.114,1.821)
+ b.tube('canvas',0xffeed2,[[-.374,.518,-.689],[-.29,.54,-.689],[0,.522,-.689],[.305,.551,-.689],[.372,.528,-.689]],t=>.054+.08*Math.sin(t*Math.PI),14)
+ const check=trophy==='logging'||trophy==='tea',trim=trophy==='logging'?0xa42e23:trophy==='winch'?0x7391a3:cream
+ const part=(i,j)=>{
+  const t=Math.min(3,Math.max(0,i-8))*Math.PI/6,u=Math.min(8,i)/8
+  const x=.79*u-.396+.068*Math.sin(t),z=j*.108-.408
+  const y=.491+.011*Math.sin(j*1.593+u*4)+.017*Math.sin(u*Math.PI)-.063*(1-Math.cos(t))-(i===12?.121:0)
+  return [[x,y,z],[Math.sin(t),Math.cos(t),0],u,z]
+ }
+ for(let j=0;j<12;j++)for(let i=0;i<12;i++){
+  const dye=check?(i%2===j%2?i%2?paint:trim:cloth):j===1||j===9||j===10?trim:j===0?paint:cloth
+  band(b,'canvas',1,(k,e)=>[...part(i+k,j+e),dye])
+ }
+ b.tube('canvas',paint,[[-.381,.541,.807],[.02,.577,.807],[.39,.552,.807]],.084,10)
+}
+
+// The shelf follows the curve of the port side. Stays go up to the
+// deck beams so even a shelf under a side light has proper support.
+function bedside(m,c,left,right){
+ const {floor,end,ceiling,glass:{paint,cloth,trophy},f}=c
+ const width=z=>f.width(z/f.half)-.18,z=end-.745
+ const a=Math.atan(width(z-.5)-width(z+.5))
+ const wall=m.at(-width(z)+.242,floor+1.168,z,Math.PI/2+a)
+ // Each trade stows things differently. Hold the loads against a roll.
+ const top=ceiling-floor-1.168
+ for(const [i,[name,size]] of [left,right].entries()){
+  const e=i?1:-1,x=e*.258
+  const lift=trophy==='lumber'&&i?.148:0
+  wall.put(name,x,lift+.054-library.props[name].low[1]*size,0,i?.23:-.27,size)
+ }
+ if(trophy==='market'){
+  for(const e of [-1,1]){
+   const basket=wall.at(e*.258,0,0)
+   basket.round('oak',oak,0,.011,0,.155,.042,.196,14)
+   for(let i=0;i<3;i++)basket.tube('oak',i%2?walnut:maple,Array.from({length:17},(_,j)=>[.211*Math.sin(j*Math.PI/8),.061+i*.037,.19*Math.cos(j*Math.PI/8)]),.018,6)
+   for(let j=0;j<8;j++){
+    const a=j*Math.PI/4
+    basket.beam('oak',oak,[.17*Math.sin(a),.02,.154*Math.cos(a)],[.219*Math.sin(a),.154,.195*Math.cos(a)],.023)
+   }
+   for(const side of [-1,1])basket.cord([[side*.205,.046,0],[side*.178,.163,0],[0,top,0]],.016,cream,6)
+  }
+  return
+ }
+ if(trophy==='merchant'){
+  wall.box('oak',walnut,0,0,0,1.154,.053,.363)
+  wall.box('oak',oak,0,.05,-.145,1.124,.41,.039)
+  wall.box('oak',maple,0,.45,0,1.183,.044,.396)
+  for(const e of [-1,0,1])wall.box('oak',walnut,e*.544,.05,0,.054,.412,.346)
+  for(const e of [-1,1]){
+   wall.box('oak',paint,e*.256,-.154,0,.506,.147,.35)
+   wall.box('brass',gilt,e*.256,-.093,.18,.101,.041,.018)
+   wall.box('oak',walnut,e*.49,.47,-.121,.08,top-.47,.067)
+  }
+  return
+ }
+ if(trophy==='freight'){
+  for(let j=-2;j<=2;j++)wall.box('oak',oak,0,.008,j*.069,1.043,.045,.061)
+  for(const e of [-1,1]){
+   wall.box('oak',maple,e*.489,.05,0,.062,.23,.368)
+   for(const h of [.076,.195])wall.box('oak',maple,0,h,e*.168,1.019,.061,.034)
+   for(const j of [-1,1])wall.cord([[e*.404,.073,j*.202],[e*.404,-.021,j*.197],[e*.404,-.021,-j*.196],[e*.404,top,-j*.196]],.015,walnut,5)
+  }
+  return
+ }
+ if(trophy==='lumber'){
+  for(const e of [-1,1]){
+   const rack=wall.at(e*.26,e>0?.148:0,0)
+   for(const j of [-1,0,1])rack.tube('oak',j?maple:oak,[[-.254,0,j*.106],[.254,0,j*.106]],.054,10)
+   for(const j of [-1,1]){
+    rack.box('oak',walnut,j*.167,-.08,0,.055,.046,.345)
+    rack.cord([[j*.167,top-rack.y+wall.y,-.141],[j*.167,-.089,-.18],[j*.167,-.089,.18],[j*.167,top-rack.y+wall.y,.141]],.014,cream,6)
+   }
+  }
+  return
+ }
+ if(trophy==='ordnance'){
+  for(const e of [-1,1]){
+   const brass=wall.at(e*.26,0,0)
+   brass.round('plain',0x34373b,0,-.091,0,.161,.122,.192,14)
+   brass.round('brass',gilt,0,.031,0,.201,.022,.2,14)
+   for(let j=0;j<8;j++)brass.at(0,0,0,Math.PI*j/4).box('brass',gilt,0,-.057,.177,.027,.036,.019)
+   brass.round('plain',0x29282a,0,.052,-.163,.023,top-.052,.023,9)
+   brass.round('brass',gilt,0,top-.076,-.163,.059,.077,.059,9)
+  }
+  return
+ }
+ if(trophy==='logging'){
+  wall.box('oak',maple,0,-.05,0,1.114,.103,.346)
+  wall.tube('oak',walnut,[[-.553,0,.158],[.558,0,.158]],.055,9)
+  for(const e of [-1,1]){
+   wall.beam('oak',oak,[e*.452,-.31,-.185],[e*.452,-.049,.137],.078)
+   wall.box('oak',oak,e*.452,-.341,-.178,.083,top+.341,.088)
+   wall.box('plain',0x343a3b,e*.452,-.071,0,.048,.026,.429)
+  }
+  return
+ }
+ if(trophy==='winch'){
+  wall.box('plain',paint,0,0,0,1.033,.053,.318)
+  for(const e of [-1,1]){
+   wall.tube('plain',0x363535,[[e*.482,top,-.126],[e*.482,.084,-.126],[e*.482,.024,.139],[e*.482,top,.139]],.021,8)
+   for(let j=0;j<4;j++)wall.round('brass',gilt,e*.482,.16+j*.179,.139,.033,.041,.033,8)
+  }
+  wall.tube('brass',gilt,[[-.482,.088,.14],[.482,.088,.14]],.018,9)
+  return
+ }
+ if(trophy==='catch'){
+  wall.box('oak',paint,0,0,0,1.072,.053,.321)
+  for(const e of [-1,1]){
+   for(const v of [-.116,.127])wall.round('brass',gilt,e*.489,.05,v,.012,ceiling-floor-1.21,.012,6)
+   wall.box('oak',maple,e*.499,.053,0,.046,.128,.318)
+  }
+  wall.box('brass',gilt,0,.138,.127,1.036,.022,.022)
+  // Cork floats and a net still dripping over the foot of the bunk.
+  const net=(i,j)=>[(i-5)*.088,-.079-.064*j-.131*Math.sin(i*Math.PI/10),-.054+.038*Math.cos(i*.65+j*.45)]
+  for(const i of [0,10])wall.cord([net(i,0),[(i-5)*.088,.018,-.054]],.011,cream,5)
+  for(let i=0;i<=10;i++){
+   wall.cord(Array.from({length:5},(_,j)=>net(i,j)),.006,cream,4)
+   if(!(i%2))wall.round('oak',i%4?maple:0xb24829,...net(i,0),.028,.084,.028,8)
+  }
+  for(let j=0;j<=4;j++)wall.cord(Array.from({length:11},(_,i)=>net(i,j)),.006,cream,4)
+ }else if(trophy==='dispatch'){
+  // The dispatch bag hangs by its shoulder strap. The flap folds
+  // out to make a writing board for receipts.
+  wall.box('oak',walnut,0,0,0,1.021,.054,.364)
+  wall.box('canvas',0x753d25,0,.053,-.146,.986,.491,.036)
+  for(const e of [-1,1]){
+   wall.beam('oak',walnut,[e*.466,.496,-.144],[e*.191,top,-.136],.048)
+   wall.cord([[e*.482,.387,-.128],[e*.482,.047,.171]],.011,cream,5)
+   wall.round('brass',gilt,e*.482,.046,.171,.023,.021,.023,9)
+  }
+  for(let i=-2;i<=2;i++){
+   const x=i*.18
+   wall.box('canvas',paint,x,.219,-.109,.171,.31,.032)
+   wall.box('plain',cream,x,.243,-.076,.151,.214-(i%2)*.031,.046)
+   wall.box('canvas',i%2?0x854123:0x9b562d,x,.213,-.043,.178,.143,.031)
+   wall.box('brass',gilt,x,.286,-.019,.056,.026,.012)
+  }
+ }else if(trophy==='tea'){
+  // Two round tea trays share a single stem and hang level in a swell.
+  wall.round('brass',gilt,0,-.027,0,.023,top+.027,.023,10)
+  wall.round('brass',gilt,0,top-.055,0,.073,.055,.084,10)
+  wall.tube('brass',gilt,[[-.265,.011,0],[.265,.011,0]],.025,8)
+  for(const e of [-1,1]){
+   const x=e*.256
+   wall.round('oak',paint,x,.009,0,.177,.045,.213,16)
+   for(const h of [.048,.099])wall.tube('brass',gilt,Array.from({length:17},(_,j)=>[x+.207*Math.sin(j*Math.PI/8),h,.207*Math.cos(j*Math.PI/8)]),.009,6)
+   for(const v of [-1,1]){
+    wall.round('brass',gilt,x,.05,v*.207,.012,.063,.012,7)
+    wall.tube('brass',gilt,[[x,.103,v*.207],[0,top-.074,0]],.008,6)
+   }
+   wall.tube('brass',gilt,[[x,0,0],[x,-.087,0],[x,-.087,.052],[x,-.051,.057]],.009,6)
+   wall.put('mug',x,-.18,-.044,-Math.PI/2,1.02)
+  }
+ }
+}
+
 function keepsakes(m,c,list){
- const {floor,box,bed,glass:{trophy,paint,cloth},end,wide}=c
+ const {floor,box,glass:{trophy,paint,cloth},end,wide}=c
  if(trophy==='regatta'){
   // Four wins at the narrows, and a pennant for the one time she came second.
   const cups=m.at(0,floor+.65,end-.093,Math.PI)
   cups.box('oak',maple,0,0,0,1.27,.055,.196)
   for(const e of [-.46,-.154,.154,.46])cups.put('chalice',e,.055,0,0,1.11)
-  cups.face('canvas',cloth,[-.12,.37,.06],[.22,.47,.06],[-.12,.565,.06])
-  cups.box('brass',gilt,-.127,.04,.053,.02,.54,.022)
  }
- const display=([name,size],[left,a],[right,b])=>{
+ const display=([name,size],left,right)=>{
   const tray=m.at(box.x,floor+.62,box.z,Math.PI)
-  tray.put(name,0,0,0,.51,size)
-  const over=m.at(bed.x,floor+1.19,end-.211,Math.PI)
-  over.box('oak',paint,0,0,0,.833,.062,.33)
-  for(const e of [-1,1]){
-   over.beam('oak',maple,[e*.331,-.27,-.14],[e*.331,0,.109],.038)
-   over.box('brass',gilt,e*.382,.057,.127,.021,.093,.021)
-  }
-  over.box('brass',gilt,0,.146,.127,.789,.021,.021)
-  over.put(left,-.19,left==='perch'?.123:.063,0,-.25,a)
-  over.put(right,.19,.063,0,.46,b)
-  m.box('oak',paint,box.x,floor+1.344,end-.125,.27,.046,.28)
-  m.box('brass',gilt,box.x,floor+1.32,end-.028,.117,.447,.043)
-  m.put('shiplamp',box.x,floor+1.39,end-.159,.43,.681)
-  if(!c.glass.table)rug(m,'kilim',0,floor,c.centre+.217,Math.min(wide*.88,1.37),Math.max(.985,end-c.z-1.14))
+  if(name)tray.put(name,0,0,0,.51,size)
+  bedside(m,c,left,right)
+  if(!c.glass.table&&!ownRug(list))rug(m,'kilim',0,floor,c.centre+.217,Math.min(wide*.88,1.37),Math.max(.985,end-c.z-1.14))
  }
  if(trophy==='mail'){
   // A sorting rack for the mails and a gull who has decided to stay.
@@ -632,15 +875,17 @@ function keepsakes(m,c,list){
   for(let i=0;i<8;i++)rack.box('plain',i%2?cream:0xe9d5aa,(i-3.5)*.218,.03+.201*(i%2),0,.17,.063+.018*(i%4),.24)
   m.put('gull',box.x,floor+.618,box.z,2.84,.794)
  }
- if(trophy==='catch')display(['fishbasket',.49],['perch',.91],['tankard',.82])
+ if(trophy==='catch')display(['fishbasket',.49],['coil',.31],['tankard',.82])
  if(trophy==='dispatch')display(['scrolls',.68],['ledger',.55],['hat_peaked',.83])
  if(trophy==='market'){
   display(['pumpkin',1.22],['apples',.53],['onions',.76])
   // A kitchen garden in the light of the after windows.
-  const pots=m.at(.32,floor+.54,end-.23)
-  for(let i=-1;i<=1;i++){
-   pots.put('planter',i*.33,0,0,.71,.88)
-   pots.put(i?'herbs':'flowers',i*.33,i?.311:.168,0,i,.766)
+  const pots=m.at(.32,floor+.852,end-.239)
+  pots.box('oak',maple,0,-.055,0,1.117,.055,.376)
+  for(const e of [-1,1])pots.beam('oak',walnut,[e*.462,-.29,.145],[e*.462,-.04,-.121],.058)
+  for(const i of [-1,1]){
+   pots.put('planter',i*.39,0,0,.71,.88)
+   pots.put('herbs',i*.39,.19,0,i,.766)
   }
  }
  if(trophy==='merchant'){
@@ -655,7 +900,6 @@ function keepsakes(m,c,list){
     shop.box('oak',oak,j*.443,h,.401,.43,.326,.034)
     shop.box('brass',gilt,j*.443,h+.17,.424,.122,.028,.047)
    }
-   shop.put('scale',.326,.931,-.048,.21,1.14)
    shop.put('gold',.214,.932,.218,.45,.74)
    shop.put('jug',-.47,.931,-.16,.41,1.14)
    shop.put('tomes',-.31,.931,.16,.17,.91)
@@ -663,9 +907,10 @@ function keepsakes(m,c,list){
   }
  }
  if(trophy==='freight'){
-  display(['turtle',1.12],['cabbage',1],['cabbage',.8])
+  display([],['cabbage',1],['cabbage',.8])
   // The ship's turtle has made a start on the consignment.
-  const crate=m.at(box.x-.907,floor+.54,end-.239,Math.PI)
+  const crate=m.at(box.x-.907,floor+.584,end-.239,Math.PI)
+  crate.box('oak',maple,0,-.044,0,.721,.082,.41)
   for(const e of [-1,1]){
    for(const h of [.03,.143])crate.box('oak',maple,0,h,e*.189,.701,.089,.022)
    crate.box('oak',oak,e*.336,0,0,.033,.25,.376)
@@ -700,17 +945,26 @@ function keepsakes(m,c,list){
    raft.face('canvas',paint,[0,.906,0],[0,.79,0],[-.227,.879,0])
    raft.face('canvas',paint,[-.227,.879,0],[0,.79,0],[0,.906,0])
   }
-  rug(m,'faded',-.514,floor,c.centre+.213,1.4,4.51)
+  if(!ownRug(list))rug(m,'faded',-.514,floor,c.centre+.213,1.4,4.51)
  }
  if(trophy==='ordnance'){
   display(['helmet',.91],['mug',.86],['hat_kettle',.86])
   const sight=m.at(0,floor+.532,end-.216,Math.PI)
+  for(const e of [-1,1]){
+   const shot=sight.at(e*.831,0,0)
+   shot.box('oak',walnut,0,0,0,.539,.069,.361)
+   for(let i=0;i<3;i++)for(let j=i;j<3;j++){
+    const x=(j-1-i*.5)*.143,y=.079+i*.129
+    shot.round('plain',0x312f2b,x,y,0,.051,.034,.071,9)
+    shot.round('plain',0x494842,x,y+.034,0,.071,.065,.055,9)
+    shot.round('plain',0x494842,x,y+.099,0,.055,.034,.018,9)
+   }
+  }
   sight.box('oak',walnut,0,0,0,.991,.099,.413)
-  sight.put('navalgun',.11,.101,0,Math.PI/2,.359)
   for(let j=-2;j<=2;j++)sight.round('brass',gilt,j*.117,.078,.207,.024,.043,.024,9)
  }
  if(trophy==='tea'){
-  display(['pitcher',1.13],['plates',.74],['pie',.84])
+  display([],['plates',.74],['pie',.84])
   const tray=m.at(box.x,floor+.621,box.z,Math.PI)
   tray.put('mug',.234,0,.084,-.15,1.11)
   tray.put('mug',-.257,0,-.056,1.44,1.11)
@@ -718,7 +972,7 @@ function keepsakes(m,c,list){
   tray.put('lemon',.337,0,-.095,.31,.88)
  }
  if(trophy==='logging'){
-  display(['woodpile',.49],['hat_souwester',.71],['bottle',.86])
+  display([],['hat_souwester',.71],['bottle',.86])
   const rack=m.at(-.14,floor+.546,end-.11,Math.PI)
   rack.box('oak',walnut,0,0,0,1.03,.416,.06)
   for(const e of [-1,1]){
@@ -754,6 +1008,165 @@ function sideLight(b,c,side,a,d,A,D,light){
 
 // The raised hood only covers the flight on shallow hulls. The sole, lining,
 // coamings and door frame share the hull batch, including when seen from shore.
+// Only the part that actually moves leaves the joinery batch. Shipmates
+// and visitors sample the same motion from the door clock.
+function curios(m,c,s,palette,contents){
+ const {x,y,z,shelf}=keepsake(s),base=m.at(x,y,z),parts=[]
+ if(shelf){
+  base.box('oak',maple,0,-.067,.018,.807,.065,.399)
+  for(const e of [-1,1])base.beam('brass',gilt,[e*.32,-.249,.161],[e*.32,-.061,-.142],.034)
+ }
+ const turn=(piece,move)=>{
+  const group=piece.finish(palette)
+  contents.push(group)
+  parts.push((u,k)=>{
+   group.position.set(x,y,z)
+   move(group,u,k)
+   group.updateMatrix()
+  })
+ }
+ const {sin,cos,PI}=Math
+ const small=new Mason()
+ const hull=s.hull
+ if(hull==='mackinaw'){
+  small.put('perch',.044,-.057,0,1.41,1.06)
+  for(let i=-3;i<=3;i++){
+   const a=i*.047
+   small.cord([[0,.025,a],[.092,-.122,a],[0,-.14,a],[-.068,-.082,a],[0,.025,a]],.005,cream,4)
+  }
+  for(const h of [-.086,-.032])small.cord([[.069,h,-.163],[.069,h,.163]],.006,cream,4)
+  turn(small,(o,u,k)=>{o.position.y+=u*.227;o.position.x+=u*.173;o.rotation.z=u*sin(18*k)*.18})
+ }else if(hull==='heron'){
+  base.box('plain',cream,0,.004,0,.217,.014,.144)
+  for(let i=0;i<5;i++)base.box('plain',walnut,.008,.019,i*.018-.04,.16-i*.013,.002,.004)
+  small.box('plain',0xf5e1ba,0,0,-.073,.218,.009,.146)
+  small.round('plain',0xab3429,0,.009,-.132,.026,.008,.026,10)
+  turn(small,(o,u)=>{o.position.y+=.024;o.position.z+=.071;o.rotation.x=2.81*u})
+ }else if(hull==='schooner'){
+  base.round('brass',gilt,0,-.208,0,.012,.853,.012,9)
+  base.round('brass',gilt,0,.644,0,.029,.038,.029,9)
+  for(const e of [1,-1])small.face('canvas',c.glass.cloth,[0,.168-e*.088,0],[-.313,.173,0],[0,.168+e*.088,0])
+  small.box('brass',gilt,0,.071,0,.036,.196,.036)
+  turn(small,(o,u,k)=>{o.position.y+=u*.334;o.rotation.y=.18*sin(35*k)*u})
+ }else if(hull==='scow'){
+  small.put('flowers',0,0,0,0,.766)
+  turn(small,(o,u)=>{o.scale.y=.77+.292*u;o.rotation.x=.25*(1-u)})
+  const can=new Mason()
+  can.round('plain',0x4e847a,0,0,0,.083,.128,.083,12)
+  can.tube('brass',gilt,[[.055,.046,0],[.185,.153,0]],.019,8)
+  can.cord([[-.07,.021,0],[-.142,.02,0],[-.141,.14,0],[-.069,.121,0]],.012,gilt,6)
+  turn(can,(o,u)=>{o.position.x-=.213+.056*u;o.position.y+=.476*u;o.position.z-=.098*(1-u);o.rotation.z=-1.32*u})
+  const water=new Mason()
+  water.tube('plain',0x85cfd3,[[0,0,0],[.017,-.052,0],[.033,-.193,0]],.008,6)
+  turn(water,(o,u)=>{o.visible=u>.94;o.position.x-=.073;o.position.y+=.34})
+ }else if(hull==='trader'){
+  base.round('brass',gilt,0,0,0,.086,.037,.086,12)
+  base.round('brass',gilt,0,.016,0,.015,.306,.015,8)
+  small.box('brass',gilt,0,0,0,.404,.021,.026)
+  for(const e of [-1,1]){
+   for(const f of [-1,1])small.cord([[.167*e,0,0],[.167*e,-.167,.079*f]],.005,walnut,4)
+   small.round('brass',gilt,e*.167,-.189,0,.057,.029,.09,12)
+  }
+  turn(small,(o,u,k)=>{o.position.y+=.311;o.rotation.z=.22-u*.523+.106*sin(k*32)*u})
+  const coin=new Mason()
+  coin.round('brass',0xffca27,0,0,0,.043,.014,.043,14)
+  turn(coin,(o,u)=>{o.position.x+=.17-.054*u;o.position.z-=.216*(1-u);o.position.y+=.089*u+.284*sin(u*PI)})
+ }else if(hull==='barge'){
+  small.put('turtle',0,0,0,-PI/2,.86)
+  turn(small,(o,u,k)=>{o.position.x-=.179*u;o.rotation.y=.14*sin(32*k)*u;o.rotation.z=.252*u+.075*sin(k*26)*u})
+ }else if(hull==='longbarge'){
+  if(shelf)for(let i=-2;i<=2;i++)base.tube('oak',maple,[[-.28,.039,i*.063],[.26,.039,i*.063]],.032,8)
+  base.box('oak',walnut,0,0,0,.063,.147,.056)
+  small.tube('oak',oak,[[-.541,-.096,0],[.177,.019,0]],.016,9)
+  small.box('oak',maple,-.488,-.112,0,.153,.032,.078)
+  turn(small,(o,u,k)=>{o.position.y+=.114;o.rotation.y=.27+.74*u*sin(k*11);o.rotation.z=.052*cos(k*11)*u})
+ }else if(hull==='gunscow'){
+  small.put('navalgun',0,0,0,Math.PI*1.5,.359)
+  turn(small,(o,u)=>{o.position.x+=u*.228})
+ }else if(hull==='brig'){
+  small.put('owl',0,0,0,Math.PI+.32,.91)
+  turn(small,(o,u,k)=>{o.rotation.y=1.03*u;o.position.y+=.069*sin(PI*u);o.rotation.z=.17*sin(PI*u)*sin(13*k)})
+ }else if(hull==='crown'){
+  base.round('brass',gilt,0,0,0,.116,.056,.076,18)
+  base.round('brass',gilt,0,.054,0,.076,.119,.144,18)
+  base.round('plain',0x713958,0,.162,0,.151,.03,.152,18)
+  base.put('goose',0,.179,0,Math.PI+.51,.19)
+  small.round('brass',gilt,0,0,-.143,.147,.118,.104,18)
+  small.round('brass',gilt,0,.117,-.143,.104,.051,.035,18)
+  small.round('plain',0x593c7a,0,.167,-.143,.028,.044,.028,12)
+  turn(small,(o,u)=>{o.position.y+=.191;o.position.z+=.143;o.rotation.x=u*1.27})
+ }else if(hull==='frigate'){
+  small.put('hat_tricorne',0,0,0,Math.PI+.12,1.07)
+  turn(small,(o,u)=>{o.position.y+=.144*u;o.rotation.z=-u*.51})
+ }else if(hull==='launch'){
+  small.round('plain',0x29696c,0,0,0,.085,.133,.088,15)
+  small.round('brass',gilt,0,.133,0,.102,.037,.043,14)
+  small.round('plain',walnut,0,.17,0,.017,.021,.017,9)
+  small.tube('plain',0x29696c,[[.065,.041,0],[.12,.071,0],[.153,.151,0]],t=>.031-.017*t,9)
+  small.cord([[-.05,.042,0],[-.133,.038,0],[-.135,.137,0],[-.06,.13,0]],.014,walnut,6)
+  turn(small,(o,u)=>{o.position.x+=u*.044;o.position.y+=.333*u;o.position.z+=.056*u;o.rotation.z=-u*1.08})
+  const tea=new Mason()
+  tea.tube('plain',0x80380e,[[0,0,0],[.013,-.038,0],[.013,-.179,0]],.008,6)
+  turn(tea,(o,u)=>{o.visible=u>.96;o.position.x+=.241;o.position.y+=.269;o.position.z+=.056})
+ }else if(hull==='tug'){
+  base.round('oak',walnut,0,0,0,.154,.116,.144,14)
+  for(const e of [-1,1]){
+   const log=new Mason()
+   log.box('oak',maple,0,0,0,.078,.18,.119)
+   log.box('oak',oak,.035*e,0,0,.016,.18,.118)
+   turn(log,(o,u)=>{const split=Math.max(0,u*2-1);o.position.x+=e*(.042+.048*split);o.position.y+=.118;o.rotation.z=-e*.89*split})
+  }
+  small.tube('oak',oak,[[0,0,-.332],[0,0,.055]],.017,9)
+  small.box('plain',0x57504c,0,-.076,0,.041,.137,.105)
+  turn(small,(o,u)=>{o.position.y+=.43-.107*u+.209*sin(PI*u);o.rotation.x=.24*(1-u)})
+ }else if(hull==='liner'){
+  base.round('oak',walnut,0,0,0,.191,.059,.186,19)
+  small.round('brass',gilt,0,0,0,.178,.024,.178,18)
+  for(const e of [-1,1]){
+   const p=small.at(e*.067,.023,0)
+   p.round('plain',e===1?0x345173:0xc55142,0,0,0,e===1?.031:.072,.13,.026,10)
+   p.round('plain',0xefbb90,0,.13,0,.026,.054,.026,9)
+   p.round('plain',walnut,0,.167,0,.03,.019,.03,9)
+   p.tube('plain',cream,[[0,.119,0],[-e*.069,.092,.031]],.011,7)
+  }
+  turn(small,(o,u,k)=>{o.position.y+=.06;o.rotation.y=PI*6*k})
+ }else if(hull==='alligator'){
+  base.box('brass',gilt,0,0,0,.03,.324,.034)
+  base.box('brass',gilt,0,.304,-.073,.031,.024,.176)
+  small.box('oak',walnut,0,-.012,0,.127,.024,.021)
+  small.box('brass',gilt,.059,-.012,-.026,.024,.026,.074)
+  turn(small,(o,u)=>{o.position.y+=.104;o.rotation.z=u*PI*4})
+  const hook=new Mason()
+  hook.cord([[0,0,0],[0,-.065,0],[.036,-.08,0],[.058,-.041,0]],.012,gilt,8)
+  turn(hook,(o,u)=>{o.position.y+=.125+.145*u;o.position.z-=.137})
+  const line=new Mason()
+  line.cord([[0,0,0],[0,-.18,0]],.006,cream,5)
+  turn(line,(o,u)=>{o.position.y+=.305;o.position.z-=.137;o.scale.y=1-u*.806})
+ }else if(hull==='packet'){
+  base.box('canvas',0xc59b61,0,0,0,.321,.126,.214)
+  base.box('canvas',cream,0,.127,0,.242,.008,.16)
+  base.box('oak',walnut,.113,0,0,.012,.14,.22)
+  small.box('oak',walnut,0,0,0,.118,.038,.093)
+  small.round('oak',oak,0,.038,0,.023,.102,.047,9)
+  turn(small,(o,u)=>{o.position.y+=.138*u+.25*sin(PI*u);o.position.x-=.232*(1-u)})
+ }else if(hull==='twodeck'){
+  if(shelf)base.put('pie',0,0,0,.42,.8)
+  small.round('plain',0xc1c8be,0,0,0,.222,.034,.221,18)
+  small.round('plain',0xb7bfb6,0,.031,0,.22,.119,.134,18)
+  small.round('plain',0xc9d3d8,0,.147,0,.133,.048,.041,18)
+  small.round('brass',gilt,0,.19,0,.034,.047,.034,9)
+  turn(small,(o,u)=>{o.position.y+=.354*u;o.position.x-=.152*u;o.rotation.z=.23*u})
+ }else if(hull==='dreadnought'){
+  small.round('plain',walnut,0,0,0,.084,.029,.092,10)
+  small.box('oak',walnut,0,.029,0,.116,.069,.299)
+  small.round('brass',gilt,0,.09,0,.009,.33,.009,6)
+  small.box('canvas',0xb63b24,.072,.296,0,.147,.102,.015)
+  small.box('canvas',cream,0,.121,-.059,.198,.141,.025)
+  turn(small,(o,u)=>{o.rotation.y=2.06-.73*u;o.position.x-=u*(shelf?.21:.49);o.position.z+=u*(shelf?.04:.33)})
+ }
+ return parts
+}
+
 export function shipCabin(root,b,s,palette,lights=[]){
  const c=cabinOf(s.hull),{f,x,w,z,sill,floor,run,low,ceiling,end}=c
  const W=f.width(f.quarter)-.11,H=f.floorY,top=c.top,L=x-w,R=x+w
@@ -845,17 +1258,23 @@ export function shipCabin(root,b,s,palette,lights=[]){
   b.put('shiplamp',X,y-.5*q,Z,e*2,q)
   lights.push(['wick',X,y-.4*q,Z,.05*q,.1*q],['halo',X,y-.25*q,Z,1.7])
  }
- let contents,last,pet,cup
+ let contents,last,pet,cup,parts,active=false
  const update=(ship,dt,far,t)=>{
   move(swing(ship.cabinOpen,ship.cabinMotion))
   if(far>f.half+12){if(contents)contents.visible=contents.matrixWorldAutoUpdate=false;return}
   if(contents)contents.visible=contents.matrixWorldAutoUpdate=true
   const list=cabinBase(ship).furniture,prizes=ship.pennants
   const key=list.map(f=>f.id+'/'+f.rev).join(',')+'|'+(prizes?.join(',')||'')
+  const age=ship.keepsakeAt?(doorTime()-ship.keepsakeAt)/3600:2
+  const k=Math.max(0,Math.min(1,age)),a=Math.min(1,k*3.6,(1-k)*3.6),u=a*a*(3-2*a)
   if(pet&&far<10){
-   pet.nap(t)
+   pet.nap(t,u)
    cup.rotation.z=-root.rotation.z+.068*Math.sin(t*2.04)
    cup.updateMatrix()
+  }
+  if(parts&&(active||k<1)){
+   for(const move of parts)move(u,k)
+   active=k<1
   }
   if(last===key)return
   last=key
@@ -868,16 +1287,18 @@ export function shipCabin(root,b,s,palette,lights=[]){
    })
   }
   const m=new Mason()
-  if(s.hull==='swift')pilot(m,c)
+  if(s.hull==='swift')pilot(m,c,list)
   else if(s.hull==='packet')postOffice(m,c,list)
   else if(s.hull==='brig')wardroom(m,c,list)
   else if(s.hull==='schooner')racer(m,c,list)
   else if(s.hull==='liner')saloon(m,c,list)
   else if(s.hull==='crown')stateRoom(m,c,list)
   else{
-   furnish(m.at(c.bed.x,floor,c.bed.z),'cot')
+   berth(m,c)
    furnish(m.at(c.box.x,floor,c.box.z),'chest')
-   windowSeat(m,c);keepsakes(m,c,list)
+   windowSeat(m,c)
+   if(s.hull==='dreadnought'||s.hull==='twodeck')flagship(m,c,list)
+   else keepsakes(m,c,list)
   }
   if(s.hull==='frigate')chartRoom(m,c,list)
   for(const f of list)furnish(m.at(f.x,floor,f.z,f.r*Math.PI/2),f.kind)
@@ -895,7 +1316,12 @@ export function shipCabin(root,b,s,palette,lights=[]){
     m.beam('brass',gilt,a,b,.017)
    })
   }
+  const toys=[]
+  parts=curios(m,c,ship,palette,toys)
   contents=m.finish(palette)
+  for(const toy of toys)contents.add(toy)
+  for(const move of parts)move(u,k)
+  active=k<1
   if(s.hull==='swift'){
    pet=tabby(c,palette)
    const mug=new Mason()
@@ -910,6 +1336,77 @@ export function shipCabin(root,b,s,palette,lights=[]){
 }
 
 // The gunners can trice these up against the deckhead when the guns are out.
+function sparBay(m,a,roof){
+ const {x,z,half}=a.spars
+ for(const e of [-1,1]){
+  const r=m.at(e*x,a.y,z)
+  for(const v of [-half+.37,0,half-.37]){
+   r.box('oak',walnut,0,0,v,1.02,.15,.158)
+   for(const side of [-1,1]){
+    r.box('oak',oak,side*.462,.14,v,.094,1.19,.147)
+    r.box('plain',0x433934,side*.462,1.21,v,.106,.081,.161)
+   }
+   r.cord([[-.48,.21,v+.1],[-.44,1.14,v+.1],[-.26,1.183,v+.1],[.26,1.183,v+.1],[.44,1.14,v+.1],[.48,.21,v+.1]],.031,cream,6)
+  }
+  for(let i=0;i<4;i++)for(let j=-1;j<=1;j++){
+   const h=.279+i*.258,u=j*.262,d=half-.044*(i+j+1)
+   r.tube('oak',i%2?0xa26f47:0x805132,[[u,h,-d],[u,h,d]],.129,12)
+   for(const side of [-1,1]){
+    const end=r.at(u,h,side*d,side>0?0:Math.PI)
+    const rim=k=>[.129*Math.cos(k*Math.PI/6),.129*Math.sin(k*Math.PI/6),0]
+    for(let k=0;k<12;k++)end.face('oak',maple,[0,0,0],rim(k),rim(k+1))
+    end.tube('oak',oak,Array.from({length:13},(_,k)=>rim(k).map(x=>x*.74)),.006,4)
+   }
+  }
+  for(const v of [-half+.37,half-.37]){
+   r.box('oak',walnut,0,1.328,v,1,.07,.154)
+   r.put('shiplamp',0,1.4,v,.24,.96)
+   r.box('fire',0xffc067,0,1.543,v,.114,.156,.106)
+   r.box('brass',gilt,0,1.83,v,.026,roof-a.y-1.83,.026)
+  }
+ }
+}
+
+// Shallow wall fittings leave the turn at the end of the passage free.
+function tradeLocker(m,hull){
+ if(hull==='heron'){
+  m.box('oak',walnut,0,.67,0,1.02,.981,.048)
+  for(let j=-1;j<=1;j++)for(let i=0;i<4;i++){
+   const x=j*.31,y=.724+i*.225
+   m.box('oak',maple,x,y,.072,.311,.023,.14)
+   m.box('oak',oak,x-.139,y,.074,.027,.226,.14)
+   if((i+j)%3)m.box('plain',cream,x+.016,y+.026,.082,.238,.055+.021*(j+1),.133)
+   m.box('brass',gilt,x,y+.026,.153,.102,.034,.013)
+  }
+  m.box('oak',maple,0,1.63,.066,1.084,.068,.199)
+ }else{
+  m.box('oak',walnut,0,.49,0,2.56,1.3,.069)
+  m.box('plain',0x1e4348,0,.59,.04,2.39,1.112,.04)
+  picture(m,'chart',-.472,1.144,.066,1.199,.976)
+  for(const [j,tone] of [0x8b3b32,0xc59144,0x507881,cream].entries()){
+   const x=.333+j*.218
+   m.box('canvas',tone,x,.744,.087,.202,.61+j*.086,.035)
+   m.box('canvas',cream,x,.842,.109,.185,.036,.012)
+   m.box('brass',gilt,x,1.301+j*.086,.111,.052,.047,.016)
+  }
+  for(const x of [-1.39,1.39]){
+   m.box('oak',maple,x,1.03,.059,.261,.065,.22)
+   m.put('shiplamp',x,1.096,.092,0,.859)
+  }
+ }
+}
+
+// Leave a hand face up beside the pack so the game is easy to find.
+function playingCards(m){
+ m.box('plain',cream,.098,0,0,.072,.032,.107)
+ m.box('plain',0x313e61,.098,.032,0,.064,.003,.098)
+ for(let i=0;i<3;i++){
+  const q=m.at(-.116+.048*i,.004*i,0,.26-i*.31)
+  q.box('plain',cream,0,0,0,.069,.006,.108)
+  q.box('plain',i%2?0x253843:0xb13728,-.017,.006,-.034,.011,.002,.012)
+  q.at(-.008,0,0,.78).box('plain',i%2?0x253843:0xb13728,0,.006,0,.018,.002,.018)
+ }
+}
 function messTables(m,a,roof){
  for(const {x,z} of a.slings){
   const t=m.at(x,a.y,z),h=roof-a.y
@@ -926,7 +1423,7 @@ function messTables(m,a,roof){
    t.put('mug',e*.217,.806,-e*.66,.72,1.13)
    t.put('bowl',e*.179,.806,e*.4,e*.17,.77)
   }
-  t.put('cheese',0,.806,.066,.71,.64)
+  playingCards(t.at(0,.805,.048,.28))
   t.put('loaf',.01,.806,.81,-.33,.8)
   t.put('pitcher',-.13,.806,-.38,0,1.12)
   t.put('shiplamp',0,h-.58,.023,0,1.13)
@@ -935,7 +1432,7 @@ function messTables(m,a,roof){
 }
 
 function passengerDeck(m,a,roof){
- const {y,fore,aft}=a
+ const {y,fore}=a
  // A pair of little cabins either side of the saloon. The passage down
  // the middle is kept clear right through to the stokehold.
  for(const {e,x,z} of a.rooms){
@@ -954,12 +1451,12 @@ function passengerDeck(m,a,roof){
   const lounge=m.at(x,y,fore+10.94)
   lounge.put('roundtable',0,0,0,0,.84)
   lounge.put('flowers',0,.846,0,.2,.94)
+  playingCards(lounge.at(0,.847,-.274))
   lounge.put('mug',.21,.851,.23,-.4,.86)
   for(const j of [-1,1])armchair(lounge,0,0,j*.829,0x405f54,j>0?Math.PI:0)
   lounge.put('chandelier',0,roof-y-.61,0,.7,.7)
   rug(lounge,'kilim',0,0,0,1.6,2.54)
  }
- rug(m,'rug',0,y,(fore+aft)/2,1.54,aft-fore-1.65)
 }
 
 // A straight stair down from the open end of the grating. A dark backing
@@ -1039,6 +1536,10 @@ export function companionway(root,b,s,palette,deck){
    }else if(p.kind==='sit'){
     o.box('oak',oak,0,-.45,0,.49,.44,1.68)
     o.box('canvas',0x486966,0,-.02,0,.5,.07,1.7)
+    if(!a.mess){
+     o.box('oak',maple,0,.05,.581,.449,.048,.409)
+     playingCards(o.at(0,.099,.581,.19))
+    }
    }
   }
   for(const v of a.screens){
@@ -1069,7 +1570,7 @@ export function companionway(root,b,s,palette,deck){
     const mess=m.at(a.mess.x,y,a.mess.z)
     mess.box('oak',maple,0,.722,0,.75,.058,.81)
     for(const e of [-1,1])mess.box('oak',walnut,0,0,e*.31,.59,.73,.075)
-    mess.put('bowl',0,.78,0,0,.92)
+    playingCards(mess.at(0,.782,0,.27))
     mess.put('mug',.19,.78,.23,-1,.94)
     mess.put('loaf',-.13,.78,-.23,-.44,.76)
    }
@@ -1086,8 +1587,8 @@ export function companionway(root,b,s,palette,deck){
     stove.box('brass',gilt,e,.46,.259,.28,.021,.038)
    }
    stove.round('plain',0x2b2928,-width*.32,.7,-.06,.095,h-.7,.095,12)
-   if(!firing)stove.put('stockpot',.115,.725,.026,0,.57)
-   else{
+   stove.put('stockpot',.115,.725,.026,0,.57)
+   if(firing){
     stove.tube('brass',gilt,[[.56,.7,0],[.56,h-.25,0],[.13,h-.25,0],[.13,h,0]],.044,8)
     stove.put('bucket',-.98,0,0,0,.85)
    }
@@ -1143,19 +1644,16 @@ export function companionway(root,b,s,palette,deck){
    furnish(work,'table')
    for(let j=0;j<5;j++)work.tube('canvas',0xc6ad87,[[.86,.114,.46-j*.175],[.86,h-.131,.46-j*.175]],.079,9)
   }
+  if(a.spars)sparBay(m,a,roof)
+  if(s.hull==='trader'||s.hull==='heron')tradeLocker(m.at(0,y,fore+.092),s.hull)
   if(a.slings.length)messTables(m,a,roof)
   if(a.rooms.length)passengerDeck(m,a,roof)
-  const glow=y+h-.5
-  for(let v=fore+.86;v<aft;v+=3.2){
-   m.box('brass',gilt,w-.22,glow+.388,v,.026,.12,.027)
-   m.put('shiplamp',w-.22,glow,v,.3,.82)
-   m.box('fire',0xffaa53,w-.22,glow+.12,v,.096,.153,.096)
-  }
   return m.finish(palette)
  }
  function load(ship){
   const goods=Object.entries(ship.goods||{}).filter(([,n])=>n>0)
-  const now=goods.map(([k,n])=>k+Math.ceil(n/100)).join(',')+(ship.bill?.cargo||0)
+  const pieces=ship.lowerFurniture||[]
+  const now=goods.map(([k,n])=>k+Math.ceil(n/100)).join(',')+(ship.bill?.cargo||0)+'|'+pieces.map(f=>f.id+'/'+f.rev).join(',')
   if(now===key)return
   key=now
   if(freight){
@@ -1166,6 +1664,18 @@ export function companionway(root,b,s,palette,deck){
    })
   }
   const m=new Mason(),cargo=[]
+  if(a.rooms.length&&!ownRug(pieces))rug(m,'rug',0,y,(fore+aft)/2,1.54,aft-fore-1.65)
+  const glow=hulls[s.hull].H-.565
+  for(let v=fore+.86;v<aft;v+=3.2){
+   if(pieces.some(f=>{
+    const [dx,dz]=extents(f)
+    return Math.abs(f.x-w+.22)<dx+.14&&Math.abs(f.z-v)<dz+.14
+   }))continue
+   m.box('brass',gilt,w-.22,glow+.388,v,.026,.12,.027)
+   m.put('shiplamp',w-.22,glow,v,.3,.82)
+   m.box('fire',0xffaa53,w-.22,glow+.12,v,.096,.153,.096)
+  }
+  for(const f of pieces)furnish(m.at(f.x,y,f.z,f.r*Math.PI/2),f.kind)
   if(ship.bill?.cargo)goods.push(['freight',ship.bill.cargo*100])
   // Containers in one bay travel together. The bearing surfaces below
   // are measured to the lip of each model so cases sit on other cases.
@@ -1189,6 +1699,11 @@ export function companionway(root,b,s,palette,deck){
    const lamp=fore+.86+3.2*Math.round((v-fore-.86)/3.2)
    const limit=roof-(Math.abs(v-lamp)<.48?.504:0)
    const bay=w<1.2?.449:.61,u=w-(w<1.2?.299:.404)
+   // Move loose stores along to the next frame, keeping their counts.
+   if(pieces.some(f=>{
+    const [dx,dz]=extents(f)
+    return Math.abs(f.x-side*u)<dx+bay*.5+.04&&Math.abs(f.z-v)<dz+.42
+   }))continue
    let at=y
    while(i<cargo.length){
     const {name,scale,low,high}=cargo[i]
@@ -1204,15 +1719,12 @@ export function companionway(root,b,s,palette,deck){
     m.beam('oak',maple,[side*(u-bay*.5),at,v+e*.376],[side*(w-.044),at,v+e*.376],.041)
    }
   }
-  if(i){freight=m.finish(palette);room.add(freight)}
+  freight=m.finish(palette);room.add(freight)
  }
- const eye=new Vector3()
  let inside=false
  return {
   get visible(){return inside},
-  observe(camera){
-   if(!camera.isPerspectiveCamera)return
-   root.worldToLocal(eye.setFromMatrixPosition(camera.matrixWorld))
+  observe(eye){
    const hatch=Math.abs(eye.x-x)<1.28&&Math.abs(eye.z-mid)<run*.5+1.52
    inside=Math.abs(eye.x)<w+.24&&eye.z>=a.start&&eye.z<=a.end&&eye.y>y&&eye.y<(hatch?lip+1.91:lip)
   },

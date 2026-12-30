@@ -19,15 +19,15 @@ const balloonPilots={
  roundair:{name:'Lucien',as:'lord',dye:0x2a4468,family:'Three brothers'},
  eastair:{name:'Ozias',as:'lord',dye:0x2c5642,family:'Three brothers'}
 }
-export function sitePeople(id,G,{has=()=>false,lute=[],fid=()=>[],music=()=>[],crew=[],time,law}={}){
+export function sitePeople(id,G,{crew=[],time,law}={}){
  switch(id){
   case 'camp':{
  return [
   {id:'host',x:-3.2,z:-30.4,y:.32,a:0,as:'goodwife',dye:0x7a3f2c,size:.97},
-  {id:'shipwright',x:B.x-2.6,z:B.z+1.4,y:B.y,a:-PI/2,as:'elder',pose:'tend',turns:true,holds:[[-1,'plane',.02,-.12,-.05,PI/2,0,0,1]]},
-  {id:'cook',x:fry.x-.1,z:fry.z-1.35,y:0,a:0,as:'cook',pose:'tend',turns:true,holds:[[-1,'spoon',0,-.1,-.05,0,.4,0,1.6]]},
+  {id:'shipwright',x:B.x-2.6,z:B.z+1.4,y:B.y,a:-PI/2,as:'elder',pose:'tend',turns:true,bench:'plane'},
+  {id:'cook',x:fry.x-.1,z:fry.z-1.35,y:0,a:0,as:'cook',pose:'tend',turns:true,bench:'ladle'},
   {id:'guide',x:-6.4,z:38.4,y:dockTop-.0,a:0,as:'archer',pose:'sit',sits:.5,dye:0x3f5f4a},
-  {id:'fiddler',x:fry.x-1.6,z:fry.z+3.4,y:0,a:PI-.3,as:'sailor',pose:'fiddle',dye:0x5a3a5e,when:(g,n)=>n>.3},
+  {id:'fiddler',x:fry.x-1.6,z:fry.z+3.4,y:0,a:PI-.3,as:'sailor',pose:'fiddle',tool:'fiddle',dye:0x5a3a5e,when:(g,n)=>n>.3},
   {id:'dancer',x:fry.x+1.2,z:fry.z+3.2,y:0,a:-.6,as:'maid',pose:'dance',when:(g,n)=>n>.3},
   {id:'eater1',x:fry.x-5.85,z:fry.z+.2,y:0,a:PI/2,as:'merchant',pose:'sit',sits:.5},{id:'eater2',x:fry.x-4.15,z:fry.z-1.2,y:0,a:-PI/2,as:'deckhand',pose:'sit'},{id:'eater3',x:fry.x+5.25,z:fry.z+1.3,y:0,a:-PI/2,as:'docker',pose:'sit',dye:0x2f5d6b},
   {id:'guest',x:5.2,z:-29.95,y:.18,a:-.2,as:'clerk',pose:'sit'},{id:'drinker',x:2.2,z:-36.2,y:.32,a:PI,as:'rover',pose:'sit'}
@@ -35,10 +35,10 @@ export function sitePeople(id,G,{has=()=>false,lute=[],fid=()=>[],music=()=>[],c
   }
   case 'haven':{
  return [
-  {id:'steward',x:0,z:-56.6,y:hall.y+.2,a:0,as:'abbess',dye:0x31485c,pose:'tend',turns:true},{id:'archive',x:22.6,z:-23.4,y:9,a:.0,as:'clerk',dye:0x5a3a5e},{id:'gardener',x:-10.3,z:22,y:3,a:PI/2,as:'crone',dye:0x4d6b3a,holds:[[-1,'broom',0,-.5,-.05,0,0,0,1]]},
+  {id:'steward',x:0,z:-56.6,y:hall.y+.2,a:0,as:'abbess',dye:0x31485c,pose:'tend',turns:true},{id:'archive',x:22.6,z:-23.4,y:9,a:.0,as:'clerk',dye:0x5a3a5e},{id:'gardener',x:-10.3,z:22,y:3,a:PI/2,as:'crone',dye:0x4d6b3a},
   {id:'warden',x:-3.5,z:58.2,y:3,a:0,as:'guard'},{id:'w2',x:-6.5,z:58.2,y:3,a:0,as:'guard'},{id:'w3',x:3.4,z:-38.9,y:15.3,a:0,as:'guard'},{id:'w4',x:-3.4,z:-38.9,y:15.3,a:0,as:'guard'},
   {id:'c1',x:14.4,z:33.2,y:2.95,a:PI-.6,as:'goodwife',dye:0x2f5d6b,pose:'sit'},{id:'c2',x:13.6,z:33.8,y:2.95,a:PI-.6,as:'elder',pose:'sit'},{id:'c3',x:-27.4,z:12.6,y:3,a:1.4,as:'lord',dye:0x31485c},{id:'c4',x:-25.9,z:12.9,y:3,a:-1.6,as:'maid',dye:0xa57a2f},
-  {id:'c5',x:33,z:23.6,y:3,a:-1.2,as:'cook'},{id:'c6',x:-32.6,z:23.4,y:3,a:1.4,as:'merchant',dye:0x7a3f2c},{id:'c7',x:4,z:9.4,y:3,a:PI+.3,as:'clerk',dye:0x2f5d6b},{id:'c8',x:21,z:-14.4,y:9,a:0,as:'maid',pose:'lean'},{id:'c9',x:-6.4,z:30.6,y:3,a:2.6,as:'rover',dye:0x4d6b3a,pose:'lute',holds:has('lute')?[[1,'lute',.05,-.12,-.06,PI*.5,.2,1.2,1]]:[],when:(g,n)=>n>.3}
+  {id:'c5',x:33,z:23.6,y:3,a:-1.2,as:'cook'},{id:'c6',x:-32.6,z:23.4,y:3,a:1.4,as:'merchant',dye:0x7a3f2c},{id:'c7',x:4,z:9.4,y:3,a:PI+.3,as:'clerk',dye:0x2f5d6b},{id:'c8',x:21,z:-14.4,y:9,a:0,as:'maid',pose:'lean'},{id:'c9',x:-6.4,z:30.6,y:3,a:2.6,as:'rover',dye:0x4d6b3a,pose:'lute',tool:'lute',when:(g,n)=>n>.3}
  ]
   }
   case 'fleche':{
@@ -56,12 +56,12 @@ export function sitePeople(id,G,{has=()=>false,lute=[],fid=()=>[],music=()=>[],c
  for(const [i,s] of seats.entries())for(const e of [-1,0,1]){if(hash(i*3+e,2)<.45)continue;const x=s.x+cos(s.a)*e*1.05,z=s.z-sin(s.a)*e*1.05;crowd.push({id:'sit'+crowd.length,x,z,y:G(x,z)-.06,a:face(x,z),as:kinds[(i*5+e+3)%14],dye:dyes[(i+e+2)%7]||undefined,pose:hash(i,e+4)<.42?'clap':'sit',sits:.5,when:N,far:70});if(hash(i,e+4)<.42)Object.assign(crowd.at(-1),{y:G(x,z)-.02,x:x-sin(s.a)*.55*-1,z:z+cos(s.a)*.55*1})}
  for(let i=0;i<7;i++){const a=i*tau/7,x=3.6*sin(a),z=-11.6+2.5*cos(a);crowd.push({id:'step'+i,x,z,y:G(x,z),a:a+PI/2,as:kinds[(i*3+1)%14],dye:dyes[(i*2)%7]||undefined,pose:'dance',when:N,far:80,ring:[0,-11.6,a]})}
  return [
-  {id:'leader',x:-1.9,z:S.z-3.4,y:S.y,a:PI,as:'rover',dye:0x9b3d2c,pose:'lute',holds:lute,when:N,far:160,fixed:true},{id:'leader',x:-1.9,z:S.z-3.4,y:S.y,a:PI,as:'rover',dye:0x9b3d2c,when:D},
-  {id:'fid',x:1.6,z:S.z-2.6,y:S.y,a:PI-.2,as:'maid',dye:0x2f5d6b,pose:'fiddle',holds:fid(),when:N,far:160},
-  {id:'fid2',x:-4.2,z:S.z-.6,y:S.y,a:PI+.35,as:'elder',pose:'fiddle',holds:fid(),when:N,far:160},
+  {id:'leader',x:-1.9,z:S.z-3.4,y:S.y,a:PI,as:'rover',dye:0x9b3d2c,pose:'lute',tool:'lute',when:N,far:160,fixed:true},{id:'leader',x:-1.9,z:S.z-3.4,y:S.y,a:PI,as:'rover',dye:0x9b3d2c,when:D},
+  {id:'fid',x:1.6,z:S.z-2.6,y:S.y,a:PI-.2,as:'maid',dye:0x2f5d6b,pose:'fiddle',tool:'fiddle',when:N,far:160},
+  {id:'fid2',x:-4.2,z:S.z-.6,y:S.y,a:PI+.35,as:'elder',pose:'fiddle',tool:'fiddle',when:N,far:160},
   {id:'sing',x:0,z:S.z-4.3,y:S.y,a:PI,as:'goodwife',dye:0xa57a2f,pose:'sing',when:N,far:160},
   {id:'drums',x:3.2,z:S.z+2.45,y:S.y,a:PI,as:'smith',pose:'drum',sits:.5,when:N,far:160},
-  {id:'low',x:-3.1,z:S.z+1.65,y:S.y,a:PI+.25,as:'merchant',pose:'lute',sits:.5,holds:lute,when:N,far:160},
+  {id:'low',x:-3.1,z:S.z+1.65,y:S.y,a:PI+.25,as:'merchant',pose:'lute',sits:.5,tool:'lute',when:N,far:160},
   {id:'brewer',x:-17.2,z:-13.6,y:G(-17.2,-13.6),a:.5,as:'cook',dye:0x4d6b3a},{id:'baker',x:17.2,z:-13.6,y:G(17.2,-13.6),a:-.5,as:'crone'},
   {id:'dancer',x:3.8,z:-9.6,y:G(3.8,-9.6),a:PI*.9,as:'docker',dye:0xa57a2f,when:N},{id:'sleeper',x:seats[1].x,z:seats[1].z,y:G(seats[1].x,seats[1].z)-.06,a:PI,as:'docker',dye:0xa57a2f,pose:'sit',when:D},
   ...crowd,
@@ -73,7 +73,7 @@ export function sitePeople(id,G,{has=()=>false,lute=[],fid=()=>[],music=()=>[],c
   ...[[0,2.4,3.4],[0,4.6,3.2],[0,.6,3.3],[1,2.2,2.5],[1,5,2.4],[2,1.2,2]].map(([i,a,r],k)=>{const o=basins[i];return {id:'soak'+k,x:o.x+(r-.1)*sin(a),z:o.z+(r-.1)*cos(a),y:o.y-1.02,a:a+PI,as:['docker','goodwife','merchant','elder','sailor','cook'][k],pose:'sit'}})]
   }
   case 'brigade': return [{id:'guide',x:3.8,z:4.6,y:1.9,a:-1.2,as:'captain',dye:0x7b2f25},
-  {id:'f1',x:-1.8,z:.4,y:1.9,a:.5,as:'rover',dye:0x3f5a6b,pose:'fiddle',holds:music()},{id:'f2',x:2.6,z:1.0,y:1.9,a:-.8,as:'docker',dye:0x8f2f25,pose:'clap'},{id:'f3',x:-3.1,z:1.6,y:1.86,a:1.3,as:'sailor',pose:'sit'},{id:'f4',x:-2.6,z:6,y:1.86,a:2.4,as:'elder',dye:0x6b6236,pose:'sit'},{id:'f5',x:-1.6,z:6.6,y:1.86,a:2.7,as:'deckhand',dye:0xa8452f,pose:'sit'},{id:'f6',x:-1.5,z:3.7,y:1.9,a:1.6,as:'cook',pose:'tend'},{id:'f7',x:1.2,z:6.6,y:1.9,a:PI+.2,as:'merchant',dye:0x2f5661,pose:'sing'},{id:'f8',x:-5.2,z:15.4,y:G(-5.2,15.4),a:.2,as:'sailor',dye:0x9a7a3f,pose:'tend'},...crew]
+  {id:'f1',x:-1.8,z:.4,y:1.9,a:.5,as:'rover',dye:0x3f5a6b,pose:'fiddle',tool:'fiddle'},{id:'f2',x:2.6,z:1.0,y:1.9,a:-.8,as:'docker',dye:0x8f2f25,pose:'clap'},{id:'f3',x:-3.1,z:1.6,y:1.86,a:1.3,as:'sailor',pose:'sit'},{id:'f4',x:-2.6,z:6,y:1.86,a:2.4,as:'elder',dye:0x6b6236,pose:'sit'},{id:'f5',x:-1.6,z:6.6,y:1.86,a:2.7,as:'deckhand',dye:0xa8452f,pose:'sit'},{id:'f6',x:-1.5,z:3.7,y:1.9,a:1.6,as:'cook',pose:'tend'},{id:'f7',x:1.2,z:6.6,y:1.9,a:PI+.2,as:'merchant',dye:0x2f5661,pose:'sing'},{id:'f8',x:-5.2,z:15.4,y:G(-5.2,15.4),a:.2,as:'sailor',dye:0x9a7a3f,pose:'tend'},...crew]
   case 'mine':return [{id:'nettie',x:-4.7,z:25.4,y:3,a:.2,as:'crone',dye:0x6b4a2f}]
   case 'gullrock':return [{id:'keeper',x:.6,z:-1.3,y:K.floor,a:0,as:'elder',dye:0x2f4a5b}]
   case 'duchesnay':return [{id:'painter',x:10.9,z:10,y:G(10.9,10),a:PI+.25,as:'maid',dye:0x4d6b3a}]

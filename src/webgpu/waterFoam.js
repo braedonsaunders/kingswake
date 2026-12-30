@@ -1,5 +1,5 @@
-import {DepthTexture,FloatType,DataTexture} from 'three/webgpu'
-import {uniformTexture,Fn,float,Loop,If,Break,max,sub,smoothstep,length,mix,mul,clamp,vec4} from 'three/tsl'
+import {Vector2,DepthTexture,FloatType,DataTexture} from 'three/webgpu'
+import {uniform,uniformTexture,Fn,float,Loop,If,Break,max,sub,smoothstep,length,mix,mul,clamp,vec4} from 'three/tsl'
 import {echoTrace} from '../light.js'
 import {inputs} from './water.js'
 
@@ -33,8 +33,9 @@ export function frothAt(u){
 export function reflections(u,steps){
  if(!steps)return ()=>vec4(0)
  if(!u.echoDepth.isNode){
+  u.echoShift=uniform(new Vector2())
   u.echoDepth=uniformTexture(new DepthTexture(1,1,FloatType))
   u.echo=uniformTexture(new DataTexture(new Uint8Array(4),1,1))
  }
- return echoTrace({...inputs(u,'echoFrom echoClip echoReady'),echo:u.echo,echoDepth:u.echoDepth},steps)
+ return echoTrace({...inputs(u,'echoFrom echoClip echoReady echoShift'),echo:u.echo,echoDepth:u.echoDepth},steps)
 }

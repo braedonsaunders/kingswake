@@ -147,6 +147,8 @@ export function expedition(world,p,a){
    }
    point=findBeach(chart,s)
    if(!point)return notify('No sheltered landing here. Move within 60 m of shore.')
+   // The ship stays at anchor while its captain is ashore.
+   delete s.turnIn
   }else{
    const port=fleet.portOf(world,s.port)
    if(!port||a.port&&a.port!==s.port)return notify('First sail to that port')

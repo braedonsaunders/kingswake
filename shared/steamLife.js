@@ -147,6 +147,14 @@ export const crew={
  captain:{x:0,z:-8.58,l:2,a:0,as:'captain'},steward:{x:-2.78,z:-2.5,l:1,a:-Math.PI/2,as:'innkeep'},
  aunt:{x:2.62,z:-3.1,l:1,a:Math.PI/2,as:'noble',clip:'sit'},gambler:{x:-2.5,z:-7.75,l:1,a:-Math.PI/2+.3,as:'merchant',clip:'dine'},fiddler:{x:1.75,z:15.6,l:1,a:2.7,as:'fiddler',clip:'fiddle'}
 }
+// They have both packed for two. A ticket holder can finish the errand
+// on another crossing of the same ship, even if supper has come and gone.
+export const sandwiches=[
+ {role:'aunt',label:'Take a sandwich to the fiddler',hint:'A lady has a parcel in the saloon, up the forward stairs.',text:'She has cut it into fiddler’s fingers. Take it aft, past the dining tables.'},
+ {role:'fiddler',label:'Give him the sandwich',hint:'The fiddler is aft, beyond the dining tables.',text:'Without missing a beat he hands you a parcel from under his hat. For the lady in the saloon.'},
+ {role:'aunt',label:'Give her the fiddler’s parcel',hint:'Take the parcel back to the lady in the saloon.',text:'Another sandwich. She has cut his into fingers. He has cut hers into little hearts. She gives you one.'}
+]
+export const sandwich=(p,id)=>p.line?.paid===id?sandwiches[p.line.lunch?.[id]||0]:null
 export const floorY=[Y0,Y1,Y2]
 // Who has a ticket today, and in which of the places. A good half are here for
 // the day; the others change at every town. s: where she lies or is bound for.

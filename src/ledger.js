@@ -34,7 +34,7 @@ export function makeLedger(g,h){
  bar.addEventListener('click',e=>{if(e.target.closest('[data-exit]'))return h.resume();const b=e.target.closest('[data-leaf]');if(b)go(b.dataset.leaf)})
  const turn=way=>{if(!now||list.length<2)return false;go(list[(list.indexOf(now)+way+list.length)%list.length]);return true}
  const letters={KeyM:'map',KeyJ:'map',KeyL:'quests',KeyI:'gear',KeyC:'crafting',KeyG:'realm'}
- return {update,turn,get on(){return !!now},open(id=last){go(where().includes(id)?id:'map')},
+ return {update,turn,get lastPage(){return all[last][0]},get on(){return !!now},open(id=last){go(where().includes(id)?id:'map')},
   key(k){
    if(!now)return false
    if(k==='KeyQ')return turn(-1)

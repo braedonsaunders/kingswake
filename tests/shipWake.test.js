@@ -103,7 +103,7 @@ test('The plunge leaves foam on both wake maps even after the last ship is gone'
  let wash,clears=0
  const trails=makeTrails({
   getRenderTarget(){},getClearAlpha(){},getClearColor(){},setClearColor(){},setRenderTarget(){},
-  clear(){clears++},render(scene){wash=scene.children.find(o=>o.material.name==='Wreck wash')}
+  clear(){clears++},render(scene){if(this.autoClear)clears++;wash=scene.children.find(o=>o.material.name==='Wreck wash')}
  },'high',u,()=>0)
  const q={...eye,yaw:.4,id:-22}
  for(const age of [2,22,34,40]){
@@ -119,5 +119,35 @@ test('The plunge leaves foam on both wake maps even after the last ship is gone'
  }
  assert.equal(clears,3)
  assert.equal(wash.visible,false)
+ trails.film.dispose()
+})
+
+test('Short wakes stop at their own stern without a strip between ships',()=>{
+ let film
+ const trails=makeTrails({
+  getRenderTarget(){},getClearAlpha(){},getClearColor(){},setClearColor(){},setRenderTarget(){},
+  render(scene){film=scene.children[0].geometry}
+ },'high',{},()=>0)
+ const eye={x:0,z:0}
+ const pair=z=>{
+  trails.pass(1,0,z,0,6,16,4)
+  trails.pass(2,80,0,0,0,16,4)
+ }
+ pair(0)
+ trails.update(0,eye)
+ const check=rows=>{
+  const {attributes,index,drawRange}=film
+  assert.equal(drawRange.count,(rows-2)*6)
+  assert.equal(index.updateRanges[0].count,drawRange.count)
+  for(const a of Object.values(attributes))assert.equal(a.updateRanges[0].count,rows*2*a.itemSize)
+  for(let i=0;i<drawRange.count;i+=3){
+   const x=j=>attributes.track.getX(index.getX(i+j))
+   assert.ok(Math.max(x(0),x(1),x(2))-Math.min(x(0),x(1),x(2))<60)
+  }
+ }
+ check(16)
+ pair(-6)
+ trails.update(.2,eye)
+ check(17)
  trails.film.dispose()
 })

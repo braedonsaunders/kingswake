@@ -29,7 +29,8 @@ import {steerTraffic} from './rightOfWay.js'
 import {swept} from '../shared/ram.js'
 import {abandon,seaShot,tickWrecks,trafficNear,damageBoat} from './marine.js'
 import {unsold,osricLine} from '../shared/firstLight.js'
-import {release,takeStation,stations,pace} from './stations.js'
+import {release,takeStation,stations,pace,deckhand} from './stations.js'
+import {shipLocal} from '../shared/cabins.js'
 import {holdLimit,shipLoad,fits,burden} from '../shared/goods.js'
 import {hitBy,wounded} from './together.js'
 import {give as credit,pay as debit,reward as award,exchange,captain,prize as splitPrize} from './goods.js'
@@ -62,6 +63,12 @@ const point=p=>Number.isFinite(p?.x)&&Number.isFinite(p.z)&&Math.abs(p.x)<100000
 // A ship whose people have all gone up to look at the lake is left alone.
 // A ship whose captain has gone over the enemy's rail is still in the fight.
 const combatants=w=>[...new Set([...w.active.values()].filter(p=>(!p.travel||p.travel.deck?.hull||(p.travel.swim||p.travel.fall)&&p.ship?.board&&range(p.travel,p.ship)<90)&&!p.soar).map(p=>p.ship))].filter(s=>s?.active&&s.hp>0)
+// Look before taking the order as well as before each long stride.
+function passageBlock(w,s){
+ if(nearPost(s,210))return 'Get 210 m clear of the floating stop.'
+ for(const o of w.active.values())if(o.ship!==s&&o.ship?.active&&range(s,o.ship)<160)return 'Leave 160 m between ships.'
+ if(w.w.province&&w.atlas.source&&trafficNear(w,s).some(q=>range(s,q)<150))return 'Leave 150 m to passing boats.'
+}
 const danger=(w,s,r=300)=>w.w.fleet.enemies.some(e=>e.hp>0&&!e.quiet&&!e.struck&&(e.pie===undefined||e.roused)&&range(e,s)<r)
 const closePort=(w,s)=>haven(w,s)
 function fx(world,s,kind,data={}){
@@ -122,15 +129,17 @@ export function leaveNavy(world,p){
 
 // Where she lies in port, and where she is once the lines are off.
 const lie=(world,port,s)=>{const {x,z,yaw}=mooring(port,s,world.atlas);return {x,z,yaw}}
-// Whoever was aboard is on her deck when the lines are fast, by the wheel, and
-// goes ashore on their own feet.
-function onDeck(world,s,receipt){
+// The helmsman steps away from the wheel. Everyone else stays where they
+// stood, even down in the hold, as the deck changes to lake coordinates.
+function onDeck(world,s,receipt,crew){
  const g=world.atlas.source&&gangway(world.atlas,world.w.province,s);if(!g)return
- for(const p of hands(world,s)){
+ for(const [p,spot] of crew){
   if(p.travel||p.flight||p.soar||p.hp<=0)continue
   const {at}=crewDeck(s.hull).posts.find(o=>o.job==='wheel'),q={...offset(s,at.x,at.z),y:at.y,aboard:true}
   const to=g.foot||g.distant
-  p.travel={...(atWheel(g,q)?q:{...g.deck,aboard:true}),yaw:to?bearing(g.helm,to):s.yaw,pitch:-.05,steps:0}
+  const place=spot?{...offset(s,spot.x,spot.z),y:spot.y,yaw:s.yaw+spot.yaw}:
+   {...(atWheel(g,q)?q:g.deck),yaw:to?bearing(g.helm,to):s.yaw}
+  p.travel={...place,aboard:true,pitch:-.05,steps:0}
   p.atYard=false;p.district='';p.guard=p.aim=false;p.walkAt=world.w.time;p.walkCredit=1.5
   world.emit({type:'expedition',only:p.id,travel:p.travel,district:'',atYard:false,docked:s.port,receipt})
  }
@@ -160,8 +169,10 @@ function piloted(world,s,time=world.w.time){
  const port=portOf(world,plan.port)
  // Somebody took the pier up while she was on her way in.
  if(!port){hold(s);return}
+ const crew=hands(world,s).map(p=>[p,deckhand(world,p)])
  const receipt=berth(world,s,port)
- if(!onDeck(world,s,receipt)&&receipt)msg(world,s,receipt,'coin')
+ s.wheel=s.asked=0
+ if(!onDeck(world,s,receipt,crew)&&receipt)msg(world,s,receipt,'coin')
 }
 // All of it at once, for whoever is leaving and for the tests.
 export function settle(world,s){if(s?.pilotage)piloted(world,s,1e12)}
@@ -319,10 +330,10 @@ function yard(world,p,a){
 // In to the pier. If another boat is in the way she lies still where she is and
 // goes in by herself when the water is clear: nobody has to ask twice.
 function bringIn(world,s,port,again=false){
- const now=world.w.time,{plan,first,late}=inTurn(world,s,port,(wait,foul)=>comeIn(world.atlas,port,s,now,{wait,foul,land:world.w.province,ships:moored(world,s,true)}))
+ const now=world.w.time,{plan,first,late,clearAt}=inTurn(world,s,port,(wait,foul)=>comeIn(world.atlas,port,s,now,{wait,foul,land:world.w.province,ships:moored(world,s,true)}))
  if(!plan){
   if(!first){delete s.turnIn;return msg(world,s,'No clear way in from here. Sail to open water in front of the pier and try again.')}
-  hold(s);s.turnIn={port:port.id,next:now+2,until:again?s.turnIn.until:now+240}
+  hold(s);s.turnIn={port:port.id,next:now+2,clearAt:again?s.turnIn.clearAt:clearAt,until:again?s.turnIn.until:now+240}
   if(!again)msg(world,s,(first.ship?'The '+first.ship.name:'The packet boat')+' is in the way. Your ship waits here and docks by itself when the way is clear.','bell-ship')
   return
  }
@@ -536,9 +547,18 @@ export function navyAction(world,p,a){
  }
  // The one who owns her decides what is done to her in port.
  if(!s.active){
-  if(!p.mate)return yard(world,p,a)
-  const lead=a.op==='depart'&&mayTake(world,p);if(!lead)return
-  yard(world,p,{op:'depart',port:s.port,rev:a.rev});if(s.active)takeOut(world,p,lead)
+  if(a.op!=='depart')return p.mate?undefined:yard(world,p,a)
+  const lead=p.mate&&mayTake(world,p)
+  if(p.mate&&!lead)return
+  // Remember the moored deck before the pilot starts to move the ship.
+  const crew=hands(world,s).filter(o=>o.travel?.aboard).map(o=>[o,shipLocal(s,o.travel)])
+  yard(world,p,lead?{op:'depart',port:s.port,rev:a.rev}:a)
+  if(!s.active)return
+  if(lead)takeOut(world,p,lead)
+  for(const [o,spot] of crew){
+   const q=deckhand(world,o)
+   if(q)Object.assign(q,spot)
+  }
   return
  }
  if(c.paused)return
@@ -594,6 +614,10 @@ export function navyAction(world,p,a){
   case 'passage':
    if(s.hawser)return msg(world,s,'Release your tow before fast passage.')
    if(!s.passage&&(danger(world,s,245)&&!s.shroud||s.fire>0))return msg(world,s,'Break contact and quench fires first')
+   if(!s.passage){
+    const why=passageBlock(world,s)
+    if(why)return msg(world,s,why)
+   }
    s.passage=!s.passage
    if(s.passage){s.anchor=false;s.sail=3}
    msg(world,s,s.passage?'Fast passage  ·  Watch the shoals':'Normal time','canvas')
@@ -641,8 +665,9 @@ export function navyAction(world,p,a){
     }
    }
    if(!s.kits)return msg(world,s,'No repair kits left  ·  Dock for a fresh set, or salvage a beaten ship')
-   s.kits--;s.repair=7;s.fire=0
-   msg(world,s,'Carpenters at work  ·  Fire out','build')
+   s.kits--;s.repair=7
+   msg(world,s,'Carpenters at work'+(s.fire>0?'  ·  Fire out':'')+'  ·  '+s.kits+(s.kits===1?' kit left':' kits left'),'build')
+   s.fire=0
    break
   case 'brace':
    if(!s.brace)s.brace=9
@@ -738,7 +763,7 @@ function fire(world,s,bank,target,gunner,lower=false,challenge){
  }
  s.shroud=0;const own=world.helms.get(s.id);if(own)own.calm=0
  if(!lower)s.ready[bank]=now+loadTime(s,bank,h)*(npc?1.5:(gunner&&s.stations?.[bank]===gunner ? .75 : 1))
- const force=!npc?1:s.hunt==='assize'?.2:s.raidFit==='pack'?.42:s.hunt==='warden'&&s.post?.36:flagship(s)?.32:.53
+ const force=!npc?1:s.hunt==='assize'?.2:s.hunt==='tongs'?.26:s.raidFit==='pack'?.42:s.hunt==='warden'&&s.post?.36:flagship(s)?.32:.53
  for(const {i,y,from,to} of aim.guns){
   const d=range(from,to),jitter=Math.sin(f.seq*8.42+i*2.71)
   const yaw=bearing(from,to)+jitter*(npc?.04:deck?.002:kind==='grape'?.03:.007)
@@ -879,6 +904,9 @@ function rigDamage(s,now){
  }
  if(s.hp>=s.rating&&s.rig>=100)delete s.scorched
 }
+// Only Red Reeve and the Turncoat fly this rig. Patrols and guards
+// can share their company number but have different orders.
+const chainRaider=e=>e?.id<0&&!e.hunt&&!e.haven&&e.pie===undefined&&(e.company===1||e.company===4)
 function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
  if(v.id<0&&boarded(w,v))return
  if(v.hunt==='assize'&&attacker?.id>0&&!smallFry(attacker)&&!challenged(attacker))return
@@ -924,7 +952,7 @@ function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
  if(attacker){v.last=attacker.id;if(v.id<0)wounded(v,attacker.id)}
  if(v.raidFit&&attacker?.id>0)creditCrew(w,v,attacker)
  const rig=v.fit.cloth==='silk'?1.5:v.fit.cloth==='hemp'?.5:1
- if(kind==='chain')v.rig=Math.max(0,v.rig-(line?5:33)*rig*brace)
+ if(kind==='chain')v.rig=Math.max(0,v.rig-(line?5:chainRaider(attacker)?18:33)*rig*brace)
  if(!closed&&(kind==='bolt'&&!covered&&!plated||kind==='grape'))v.crew=Math.max(1,v.crew-(kind==='grape'?Math.ceil((line?1:3)*brace):1))
  if(kind==='hot'||kind==='pot'){
   v.scorched=true
@@ -1126,6 +1154,10 @@ function skipper(w,e,targets){
   if(targets.some(s=>s.outsailed?.[key]>time)&&!boardable(e)){
    const gone=nearest(e,targets.filter(s=>s.outsailed?.[key]>time))
    targets=targets.filter(s=>!(s.outsailed?.[key]>time))
+   if(e.pickOver>time&&!targets.some(s=>range(e,s)<720)){
+    e.tactic='Picking over the wreck';e.sail=e.oars=0
+    return step(w,e,specs(e),0)
+   }
    // A patrol turns clear, then resumes its route. A lone raider
    // keeps sailing away until she is over the horizon.
    const clear=gone.outsailed[key]>time+450&&range(e,gone)<460
@@ -1360,10 +1392,10 @@ function step(w,s,h,helm){
  }
  const warp=s.passage?warpMax:1
  let limit=warp
- if(s.passage&&(nearPost(s,210)||[...w.active.values()].some(o=>o.ship!==s&&o.ship?.active&&range(s,o.ship)<160)||
-    w.w.province&&w.atlas.source&&trafficNear(w,s).some(q=>range(s,q)<150))){
+ const blocked=s.passage&&passageBlock(w,s)
+ if(blocked){
   s.passage=false;s.warp=limit=1
-  msg(w,s,'Fast passage ended. Ship nearby.')
+  msg(w,s,'Fast passage ended. '+blocked)
  }
  if(s.passage){
   // Compress distance only. Steering, weapons and the rest of the world stay
@@ -1593,7 +1625,10 @@ export function contact(w,s,v,civil=false,from=s,was=v){
  last.set(key,now+2.5)
  const struck=(q,a,r)=>{
   if(charmed(w,q))return
-  hit(w,q,a,a?.raidFit==='ram'&&a.rush>now?r.damage*2:r.damage,'ram',c.x,c.z)
+  // A committed run can stove in a side, but a sound ship always
+  // gets a chance to break away before the next pass.
+  const charge=a?.raidFit==='ram'&&a.rush>now
+  hit(w,q,a,charge?Math.min((q.rating||specs(q).hp)*.85,r.damage*4.5):r.damage,'ram',c.x,c.z)
   q.ramAt=now
  }
  struck(s,civil?null:v,c.a)
@@ -1617,6 +1652,19 @@ function founder(world,now){
   going=true
   if(!s.lost){
    s.mastAt??=now+2
+   // Take one prize and let her consort pass. The survivor can
+   // still choose to turn back and fight over the wreck.
+   const e=s.last<0&&now-s.hitAt<2&&world.w.fleet.enemies.find(o=>o.id===s.last)
+   if(chainRaider(e)){
+    e.quiet=true;e.aimAt=e.chasing=0;e.pickOver=now+12
+    for(const p of world.active.values()){
+     const q=p.ship
+     if(!q?.active||range(q,s)>400)continue
+     const book=q.outsailed??={}
+     book[e.name]=now+480
+     if(q!==s&&!p.travel)world.msg(e.name+' stops for the wreck. Keep sailing.','bell',p.id)
+    }
+   }
    foundering(world,s);abandon(world,s)
    s.lost=now;s.hp=0;hold(s);s.board=null;s.speed=s.sway=0;s.burst=false
    fx(world,s,'sink');msg(world,s,'She is going down','toll')

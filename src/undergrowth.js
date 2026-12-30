@@ -1,5 +1,5 @@
 import {measured} from '../shared/lidar.js'
-import {shoreKind,shelfSoil} from '../shared/shore.js'
+import {bareBank,shoreKind,shelfSoil} from '../shared/shore.js'
 import {course} from './webgpu/lakeCurrent.js'
 import {seaAt} from '../shared/seaState.js'
 import {field} from '../shared/grove.js'
@@ -17,6 +17,31 @@ const [grass,bent,bluejoint,fescue,bracken,brown,goldenrod,aster,winterberry,hon
 export const plant={kind:0,high:0,wide:0,light:1,pad:0,fire:0,shield:false}
 const say=(kind,high,wide,light,fire=0)=>{plant.kind=kind;plant.high=high;plant.wide=wide;plant.light=light;plant.fire=fire;return true}
 const ease=(v,a,b)=>{const t=min(1,max(0,(v-a)/(b-a)));return t*t*(3-2*t)}
+
+// The near blades root up to .62 m from the centre, then bow another
+// half metre. Test the ground under the tuft on the side facing the cut.
+// A gallery with an intact roof leaves the grass above it alone.
+export function cutTuft(chart,edits,x,y,z,kind,width){
+ if(abs(chart.height(x,z)-y)>.036)return true
+ const blades=kind<4||kind===6||kind===7||kind===12||kind===13
+ // Each stroke is indexed up to two metres outside its bounds.
+ const reach=min(2,max(blades?1.1:0,.58*width))
+ for(let i=edits.length-1;i>=0;i--){
+  const e=edits[i]
+  let dx=e.x-x,dz=e.z-z
+  if(dx*dx+dz*dz>(e.r+reach)**2)continue
+  if(e.box){
+   const side=e.box-.04
+   dx-=min(side,max(-side,dx))
+   dz-=min(side,max(-side,dz))
+  }
+  const d=Math.hypot(dx,dz)
+  if(!d)continue
+  const t=min(1,reach/d),u=x+dx*t,v=z+dz*t
+  if(abs(chart.height(u,v)-chart.source.height(u,v))>.036)return true
+ }
+ return false
+}
 
 // Where a season of wind can leave lilies undisturbed. Test the
 // prevailing wind and a northerly at the same strength, independent of
@@ -43,8 +68,8 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
  for(;kind<10;kind++)if((sum+=m[kind])>=roll)break
  const patch=field(x*.49,z*.47),damp=field(x*.129-z*.084,z*.119+x*.058),tint=field(x*.089+23,z*.14-16)
  const edgeM=lake&&y<19&&y>=-1.35?c.lakeEdge?.(x,z)??36:36
- const margin=edgeM<22?shoreKind(c,x,z):null
- plant.shield=margin!==null&&margin<2
+ const margin=edgeM<26?shoreKind(c,x,z):null
+ plant.shield=edgeM<22&&margin!==null&&margin<2
  const wet=margin===3?1:m[1]+m[3]+m[4]+m[2]*.5
  if(depth>-.05){
   // In the water. Colonies follow the depth: pickerelweed at the edge, then
@@ -96,14 +121,18 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
  // Keep the smooth backs clear. Low juniper and blueberry follow the
  // edge of the exposed rock, with sweet gale at the water.
  const tile=c.crowns?.(x,z)
+ const granite=tile&&margin===0&&kind!==5&&kind!==10&&c.nearWater(x,z)>2
+ const back=granite?bareBank(tile,x,z,y,edgeM):0
  if(tile&&lake&&kind!==5&&kind!==10){
-  const stone=measured(tile,x,z,true)
+  const stone=granite?back:measured(tile,x,z,true)
   if(stone>.58)return false
   if(stone>.19){
    plant.shield=true
-   if(pick>(.58-stone)*(bush?.81:.29))return false
+   if(pick>(.58-stone)*(granite?(bush?1.48:.54):(bush?.81:.29)))return false
    if(y<.56)return say(gale,.38+.58*scale,.72+1.2*damp,.7+.22*patch)
-   return say(tint<.46?juniper:blueberry,.19+.37*scale,.8+1.54*damp,.57+.27*patch)
+   // Low mats in damp breaks and upright fern tips higher up.
+   if(!bush&&roll<.34&&y>.62)return say(ferns,.34+.32*scale,.5+.47*damp,.96)
+   return say(tint<.46?juniper:blueberry,.31+.37*scale,.65+.98*damp,.84+.19*patch)
   }
  }
  if(margin===3&&y<.57){
@@ -114,12 +143,15 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
  // trail along seams above the stain, in low mats sheltered from wind.
  if(plant.shield&&kind!==5&&kind!==10){
   const split=abs(Math.sin(.6744*z-.2628*x+field(x*.12,z*.12)))
-  const seam=1-ease(split,.075,.26),earth=shelfSoil(x,z,y,edgeM)
+  const seam=1-ease(split,.075,.26),earth=granite?1-back:shelfSoil(x,z,y,edgeM)
   const cover=max(seam*ease(y,.52,1.38),earth*ease(y,.07,.4))
   // A lower tier of young trees and sprawling juniper closes the
   // spaces below the old pines. Let the bare points interrupt it.
   if(bush){
    if(pick>cover*(.54+.38*damp))return false
+   // The lowest cracks carry trailing juniper. A spruce needs
+   // shelter above the reach of the spring wash.
+   if(y<1.65&&edgeM<8)return say(juniper,.29+.52*scale,1.43+1.8*damp,.81+.26*patch)
    if(earth>.35&&pick<.36&&y>.23){
     const h=1.2+3.6*scale
     return say(tint<.37?spruce:pine,h,h*(.81+.56*damp),.58+.27*patch)

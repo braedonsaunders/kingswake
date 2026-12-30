@@ -1,3 +1,7 @@
+import {oddities} from '../shared/lakeOddities.js'
+import {DAY} from '../shared/skies.js'
+import {hazards} from '../shared/lakeHazards.js'
+import {inSeason,roomFor,brushTimber,tendNet,help} from './lakeHazards.js'
 import {sites} from '../shared/sites.js'
 import {helmOf} from '../shared/skiffs.js'
 import {bearingIce} from '../shared/ice.js'
@@ -192,12 +196,16 @@ function pickPlacement(world,st,boat,kind){
  const boatShore=kind==='sofa'?findNearestShore(world,boat.x,boat.z,440):null
  if(kind==='sofa'&&!boatShore)return null
  for(let attempt=0;attempt<10;attempt++){
-  const dist=70+st.rng()*50
-  const spread=(st.rng()-.5)*.52
+  const dist=hazards[kind]?300+st.rng()*55:70+st.rng()*50
+  const spread=(st.rng()-.5)*(hazards[kind]?.1:.52)
   const cs=cos(spread),sn=sin(spread)
   const fx=hx*cs-hz*sn,fz=hx*sn+hz*cs
   const x0=boat.x+fx*dist,z0=boat.z+fz*dist
   if(!openWaterSpot(world,x0,z0))continue
+  if(hazards[kind]){
+   if(nearStatic(st.grid,x0,z0,CLEAR_RADIUS)||!roomFor(world,x0,z0,openWaterSpot))continue
+   return {x0,z0,yaw:boat.yaw}
+  }
   if(nearStatic(st.grid,x0,z0,CLEAR_RADIUS*.75))continue
   const seaH=st.sea(world.w,x0,z0)
   if(seaH>MAX_WAVE&&!def.stormSafe)continue
@@ -581,6 +589,30 @@ function stepMooseSpace(world,st,t){
  }
 }
 
+// Put a sight just off the approaching bow, once per crossing per lake day.
+const sights=Object.values(oddities)
+function passingSight(world,st,boat,t){
+ if(boat.v<=0)return
+ const dx=sin(boat.yaw),dz=-cos(boat.yaw),x=boat.x+dx*265,z=boat.z+dz*265
+ for(const q of sights){
+  if(st.sights?.[q.id]>t)continue
+  const across=max(0,abs(q.x-x)-(q.span||0))
+  if(across**2+(q.z-z)**2>290**2)continue
+  const offset=boat.isShip?17:6
+  const x0=x-dz*offset,z0=z+dx*offset
+  if(nearStatic(st.grid,x0,z0)||!openWaterSpot(world,x0,z0)||!roomFor(world,x0,z0,openWaterSpot))continue
+  if(world.w.fleet.enemies.some(e=>e.hp>0&&(e.x-x0)**2+(e.z-z0)**2<CLEAR_RADIUS**2))continue
+  for(const m of st.live.values()){
+   const a=meetingAt(m,t)
+   if((a.x-x0)**2+(a.z-z0)**2<650**2)return
+  }
+  spawnWaterMeeting(world,boat,q.id,{x0,z0,yaw:boat.yaw,seed:0})
+  st.sights??={}
+  st.sights[q.id]=t+DAY
+  return
+ }
+}
+
 export function tickWaterMeetings(world){
  const st=ensure(world),t=world.w.time
  // Fast check every tick ONLY when an active stateful meeting is live.
@@ -589,6 +621,10 @@ export function tickWaterMeetings(world){
   stepSofaRafts(world,st,t)
   stepHatOwners(world,st,t)
   stepMooseSpace(world,st,t)
+  for(const m of st.live.values()){
+   if(m.kind==='boom')brushTimber(world,m,t)
+   if(m.kind==='net')tendNet(world,st,m,t,notifyNear)
+  }
  }
  const sec=floor(t)
  if(sec===st.lastSweep)return
@@ -640,7 +676,7 @@ export function tickWaterMeetings(world){
 
  const enemies=world.w.fleet?.enemies||[]
  const livePos=[]
- for(const m of st.live.values())livePos.push(meetingAt(m,t))
+ for(const m of st.live.values())if(!oddities[m.kind])livePos.push(meetingAt(m,t))
  const c2=CLEAR_RADIUS*CLEAR_RADIUS
  const nextBoatGroup=new Map()
  const seenGroups=new Set()
@@ -700,7 +736,10 @@ export function tickWaterMeetings(world){
   if(hasNearMeeting)continue
 
   rec.quiet+=dt
-  if(rec.quiet<QUIET_SECONDS||t<rec.coolUntil)continue
+  if(rec.quiet<QUIET_SECONDS||t<rec.coolUntil){
+   if(rec.quiet>=20&&max(QUIET_SECONDS-rec.quiet,rec.coolUntil-t)>35)passingSight(world,st,groupVessels[0],t)
+   continue
+  }
 
   // Pick eligible kind (wave height <= 1.2 m unless stormSafe, never twice in a row).
   const lead=groupVessels[0]
@@ -711,6 +750,8 @@ export function tickWaterMeetings(world){
    const def=MEETING_KINDS[k]
    if(seaH>MAX_WAVE&&!def.stormSafe)return false
    if(def.nightOnly&&!night)return false
+   if(k==='net'&&st.netAfter>t)return false
+   if(hazards[k]&&!inSeason(k,lead,t))return false
    return true
   })
   if(!kinds.length)continue
@@ -743,6 +784,7 @@ export function tickWaterMeetings(world){
 
   const m=spawnWaterMeeting(world,lead,chosenKind,placed)
   if(m){
+   if(m.kind==='net')st.netAfter=t+DAY
    livePos.push(meetingAt(m,t))
    rec.quiet=0
    rec.coolUntil=t+COOL_MIN+st.rng()*(COOL_MAX-COOL_MIN)
@@ -770,8 +812,17 @@ export function meetingAction(world,p,a){
  if(!pos)return
  const t=world.w.time
  if(!canMeetAction(m,pos,t,pos.isShip,p.id))return
+ if(hazards[m.kind])return help(world,p,pos,m,st,notifyNear)
 
  const cur=meetingAt(m,t)
+ const sight=oddities[m.kind]
+ if(sight){
+  st.live.set(m.id,{...m,state:'acted',actAt:t,ttl:t-m.t0+40})
+  st.dirty=true
+  notifyNear(world,cur.x,cur.z,{type:'meeting',id:m.id,kind:m.kind,op:'acted',by:p.id,
+   text:sight.reply,sound:sight.sound,x:cur.x,z:cur.z},140)
+  return
+ }
  if(m.kind==='moose'){
   // Side toward the player so the moose turns its wet ear & glances their way.
   const rightX=cos(cur.yaw),rightZ=sin(cur.yaw)

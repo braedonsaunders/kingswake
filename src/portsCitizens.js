@@ -4,7 +4,7 @@ import * as T from 'three'
 import {reaction} from '../shared/justice.js'
 import {Mason,sides,tau,brass,gilt,honey,oak,lime} from './portsMason.js'
 import {has,size,single} from './props.js'
-import {band,lathe,norm} from './timbers.js'
+import {lathe} from './timbers.js'
 import {plumb} from './plumb.js'
 import {outfitted} from './cloth.js'
 import {submitted} from './webgpu/livingBatches.js'
@@ -26,13 +26,6 @@ const {hypot,sin,cos,min,max,atan2,PI}=Math
 
 import {profileOf,women,folk,townKey} from '../shared/citizens.js'
 export {folk}
-// Something from the library in a hand: held at its handle, hanging or upright.
-function carry(group,side,name,x,y,z,{a=0,pitch=0,roll=0,s=1}={}){
- const m=single(name)
- m.position.set(x,y,z);m.rotation.set(pitch,a,roll,'YXZ');m.scale.setScalar(s)
- group.getObjectByName('hand'+side).add(m)
- return m
-}
 const trades={
  west:'ladle',oak:'hammer',veil:'basket',thorn:'drum',cairn:'sheets',
  elm:'linen',lamp:'light',saint:'hammer',salt:'basket',kiln:'brick',rook:'falcon',
@@ -45,6 +38,7 @@ const burdens={
  linen:['bolts'],sheets:['scrolls'],falcon:['crow'],decoy:['goose'],sack:['sack'],fish:['handbasket','fishbasket'],bucket:['bucket']
 }
 function tradeTool(group,tool,dye,palette){
+ if(tool==='fiddle')return given(group,'carriedFiddle')
  const name=burdens[tool]?.find(has)
  if(name){
   const [w,h,d]=size(name),hang=['light','basket','fish','bucket','sack','line'].includes(tool)
@@ -56,11 +50,12 @@ function tradeTool(group,tool,dye,palette){
    hung.add(m)
    if(tool==='fish')for(let k=0;k<4;k++){const f=single('herring');f.scale.setScalar(.72);f.position.set(.035*(k%2-.5)*2,-h*s+.105+.016*k,.012*k-.02);f.rotation.set(0,PI/2+.5*(k-1.5),1.2*(k%2),'YXZ');hung.add(f)}
    group.getObjectByName('hand1').add(plumb(hung,[-.023,-.077,0],group))
-  }else if(tool==='hammer')carry(group,1,name,0,-.085,.09,{pitch:-PI/2})
-  else if(tool==='ladle')carry(group,1,name,0,-.09,-.14,{a:PI})
+  }else if(tool==='hammer')given(group,'hammer')
+  else if(tool==='ladle')given(group,'skillet')
   else{
    const s=min(1,.42/Math.max(w,h,d))
-   carry(group,1,name,-.05,-.12,-.1,{s})
+   const part=single(name);part.scale.setScalar(s);part.position.set(.066,-.09,-.13)
+   group.getObjectByName('hand1').add(part)
   }
   return
  }
@@ -73,24 +68,6 @@ function tradeTool(group,tool,dye,palette){
   lathe(m,'plain',0xefe4c8,0,-.118,-.142,[[.178,0],[.17,.006],[.0001,.008]],26)
   m.cord(Array.from({length:25},(_,i)=>{const a=i/24*tau;return [.187*Math.cos(a),i%2?-.34:-.112,-.142+.187*Math.sin(a)]}),.0045,0xf0e2c0,4)
   m.tube('oak',honey,[[.02,-.09,.103],[0,-.085,-.12],[-.03,-.08,-.36]],t=>.007+.006*(t>.93),8)
- }else if(tool==='fiddle'){
-  // Waisted body with ribs between two plates, neck, scroll, bridge and strings.
-  const half=[[0,-.36],[.055,-.352],[.098,-.32],[.108,-.275],[.09,-.236],[.064,-.205],[.066,-.17],[.084,-.14],[.082,-.1],[.056,-.066],[.018,-.056],[0,-.056]]
-  const rim=[...half,...half.slice(1,-1).reverse().map(([x,z])=>[-x,z])],n=rim.length,amber=0xa04c1c
-  for(const [y,up]of[[-.068,1],[-.112,-1]]){
-   const c=m.vertex('oak',amber,[0,y+up*.012,-.2],[0,up,0],.5,.5)
-   const r=rim.map(([x,z])=>m.vertex('oak',amber,[x,y,z],[x*3,up,(z+.2)*2].map(v=>v/Math.hypot(x*3,1,(z+.2)*2)),z/1.5+.5,x/1.3,.86))
-   for(let i=0;i<n;i++){const j=(i+1)%n;up>0?m.link('oak',c,r[j],r[i]):m.link('oak',c,r[i],r[j])}
-  }
-  band(m,'oak',n,(i,e)=>{const [x,z]=rim[i%n],[u,v]=rim[(i+1)%n],[p,q]=rim[(i+n-1)%n];return [[x,e?-.068:-.112,z],norm([p===u?1:-(q-v),0,p-u]),i*.03,e*.04,0x7c3512]})
-  m.tube('oak',0x5a2f17,[[0,-.075,-.06],[0,-.07,.1],[0,-.068,.24]],t=>.017-.004*t,8)
-  m.tube('oak',0x5a2f17,Array.from({length:12},(_,i)=>{const t=i/11,a=-1.4+t*7,r=.026*(1-t*.75);return [0,-.09+r*Math.cos(a),.262+r*Math.sin(a)]}),.009,6)
-  m.box('plain',0x14100e,0,-.055,.06,.028,.008,.25)
-  m.box('oak',honey,0,-.056,-.21,.062,.034,.005)
-  m.box('plain',0x14100e,0,-.05,-.315,.026,.008,.075)
-  for(let j=0;j<4;j++)m.tube('plain',0xe8dcc0,[[(j-1.5)*.007,-.04,-.29],[(j-1.5)*.011,-.021,-.21],[(j-1.5)*.006,-.045,.19]],.0009,3)
-  for(const f of [-1,1])for(let j=0;j<2;j++)m.tube('plain',0x1a120e,[[0,-.07,.205+j*.026],[f*.034,-.07,.207+j*.026]],.0045,5)
-  for(const f of [-1,1])m.tube('plain',0x120a06,[[f*.038,-.0585,-.245],[f*.03,-.0575,-.21],[f*.036,-.0585,-.175]],.0028,4)
  }else return
  group.getObjectByName('hand1').add(m.finish(palette))
 }
@@ -141,7 +118,7 @@ function outfit(site,group,i,look,npc,palette,stall,successor){
  if(stall?.rival)holdCards(group)
  else if(stall?.guest){mug=fist(['tankard','mug'].find(has),{left:true});if(mug)group.getObjectByName('hand1').add(mug)}
  if(work)tradeTool(group,work,dye??site.l.dye,palette)
- if(npc?.role==='market')carry(group,1,'ledger',-.036,-.165,-.012,{pitch:.1})
+ if(npc?.role==='market')given(group,'books')
  return {hat,mug,freeHand:look.kind!=='guard',dispose(){
   hat.release()
   body.skeleton.dispose()
@@ -288,7 +265,7 @@ export function actor(site,i,palette,successor=0){
  const terrain={height:d.level}
  const step={}
  let familiar=false,greetAt=0,glance=0,tilt=0
- let heard=0,toward=0,held=null,seenAt=0,regard=null,parts=null,waved=''
+ let heard=0,toward=0,answer=null,held=null,seenAt=0,regard=null,parts=null,waved=''
  let fear=0,bearing=0,startled=-10,busy=0,doing='',side=1,blow=null,sore=-99
  const lady=women.has(profile.as),key=townKey(d.port.id,i),flight={},home=group.position.clone()
  // Before the tailor finishes the geometry is a single empty triangle.
@@ -296,7 +273,7 @@ export function actor(site,i,palette,successor=0){
  return {group,key,successor,speak,guest,prepared,outfitted:()=>outfitted(body.material),ready:()=>prepared()&&submitted(body),dispose(){rag?.material.dispose();token?.traverse(o=>{for(const q of o.userData.own||[])q.dispose()});dispose()},index:i,women:lady,role:npc?'npc':stall?.host?'host':stall?.rival?'rival':'',hail:(secs,at,o={})=>{
    // Whoever is minding a line, a pot or a spear does it with the hand that is left.
    const free=fishing||guest||stall?1:loaded||kind==='guard'?1:2;waved=o.gesture||chooseGesture(kind==='guard'?'guard':fishing?'angler':o.manner,kind==='guard'?0:free,waved,undefined,o.off)
-   regard={secs,smile:o.smile??.6,k:regard?.k||0,side:free<2?-1:1,gesture:waved};held={secs,left:secs,busy:o.hears?secs:gestures[waved][0]+.2,far:o.far||4.6}},as:profile.as,voice:(lady?3:0)+i%3,
+   regard={secs,smile:o.smile??.6,k:regard?.k||0,side:free<2?-1:1,gesture:waved};held=answer={end:(at??seenAt)+secs,x:group.position.x,z:group.position.z,secs,left:secs,busy:o.hears?secs:gestures[waved][0]+.2,far:o.far||4.6}},as:profile.as,voice:(lady?3:0)+i%3,
   nudge(t){if(!blow&&!fear)blow={at:t,down:false,light:true,held:.6,x:group.position.x,z:group.position.z,side:i%2?1:-1}},
   kind,get act(){return doing},get held(){return held},get fear(){return fear},
   get down(){return blow?.down&&data.fall!=null},
@@ -341,6 +318,7 @@ export function actor(site,i,palette,successor=0){
   move(t,eye,talking,g){
   const now=g?.w?.time??t,farSkip=low?14:path?72:36
   if(last>=0&&now>=lastNow&&now<nextAt&&group.visible&&!blow&&!regard&&!talking&&!g?.w?.province?.justice?.flights?.[key]&&hypot(eye.x-group.position.x,eye.z-group.position.z)>farSkip){
+   if(path)site.room?.reserve(group.position.x,group.position.z)
    group.matrixWorldAutoUpdate=false
    return false
   }
@@ -355,16 +333,22 @@ export function actor(site,i,palette,successor=0){
    group.visible=false;group.matrixWorldAutoUpdate=false;last=-1;nextAt=0;return false
   }
   const beat=max(0,min(.1,t-seenAt));seenAt=t
-  held=stopped(g?.w?.province?.justice,key,now)
+  if(answer&&(t>=answer.end||blow))answer=null
+  held=stopped(g?.w?.province?.justice,key,now)||answer
   const f=g?.w?.province?.justice?.flights?.[key],escape=flightAt(f,now,flight)
   if(escape){
-   held=null;busy=0;regard=null
+   answer=held=null;busy=0;regard=null
    group.position.set(escape.x,d.level(escape.x,escape.z),escape.z)
    group.rotation.y=escape.a
    walk=escape.clip==='run'?1.5:escape.clip==='walk'?.74:0
   }else if(stall)group.position.copy(home)
   const p=path&&!escape?errandPose(d,g.w,key,day,k,i,profile.as,guard):null
   if(path&&!p&&!escape){group.visible=false;group.matrixWorldAutoUpdate=false;last=-1;nextAt=0;return false}
+  if(p&&answer){
+   p.x=answer.x;p.z=answer.z;p.walk=0;site.room?.reserve(p.x,p.z)
+  }else if(p&&site.room&&!site.room.place(p,!!p.walk)){
+   group.visible=false;group.matrixWorldAutoUpdate=false;last=-1;nextAt=0;return false
+  }
   if(p){
    group.position.set(p.x,d.level(p.x,p.z),p.z)
    walk=p.walk
@@ -615,8 +599,7 @@ export function actor(site,i,palette,successor=0){
    carry.rotation.x+=.27
    wrist.rotation.x-=.21
    if(npc?.role==='market'){
-    forearm.rotation.x+=.97
-    wrist.rotation.x-=.41
+    habit.do('ledger',1,t)
    }else if(npc?.role==='local'&&['rook','tarn','crown','drift','elm'].includes(d.port.id)){
     forearm.rotation.x+=.89
     wrist.rotation.x-=1.13

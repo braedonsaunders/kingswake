@@ -45,7 +45,12 @@ export function makeSteamFolk(g,throng,quality){
     }
     const at=station(l.s.id,e,st,time),y=at.l===0?max(Y0,sheer(at.z)):floorY[at.l];let clip=relief(st,e.key,time)?'wheel':e.clip,a=at.a,x=at.x,z=at.z,prop
     if(e.role==='captain'&&(st?.drive?.pilot||abs(s.speed)<.2))clip='gaze'
-    if((e.role==='fiddler'||e.role==='player')&&(hour<430||hour>1560)){e.who.hide();e.gone=true;continue}
+    // The fiddler takes his break on the veranda. A passenger may
+    // still be bringing his lunch when the music stops.
+    if(hour<430||hour>1560){
+     if(e.role==='player'){e.who.hide();e.gone=true;continue}
+     if(e.role==='fiddler')clip='gaze'
+    }
     e.gone=false
     if(fear&&!fear.end&&time>fear.at+.4){
      if(e.role==='captain')clip='surrender'

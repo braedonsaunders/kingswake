@@ -72,6 +72,8 @@ const dip=(b,t,f)=>{
  low.a.rotation.set(1.12-.95*pull+.12*lift,-f*.05,f*(.16+.12*lift));low.e.rotation.set(.18+.3*pull+.2*lift,0,0);low.h.rotation.set(-.1,0,0)
  top.a.rotation.set(1.72-.42*pull+.1*lift,f*.62,-f*.1);top.e.rotation.set(.62+.12*pull,f*.35,0);top.h.rotation.set(-.2,0,0)
 }
+const ledger=(b,y=0)=>put(b.L,1,[.11,.07+y,-.295],{way:[0,.45,-.9],thumb:[0,1,.5]})
+export const bellowsWidth=t=>.95+.18*sin(t*2.2)
 export const acts={
  // Turning things over on a stall. Picks one up, holds it to the light.
  browse(b,t){
@@ -96,9 +98,11 @@ export const acts={
  // The ledger stays in the left hand while the right follows the line.
  read(b,t){
   const n=sin(t*.5),turn=ease(sin(t*.7),.93,1),s=.012*sin(t*.9);b.head.rotation.x=-.24-.08*ease(sin(t*.21),.1,.6);b.head.rotation.y=.095*n-.12*turn;b.head.rotation.z=.062*turn;b.chest.rotation.x+=.02;b.hips.rotation.z=.03*n
-  put(b.L,1,[.1,.13+s,-.33],{way:[-.62,.62,-.46],thumb:[.42,.7,.3]})
-  put(b.R,-1,[-.075+.12*turn,.1+s+.07*turn,-.33-.03*turn],{way:[.7,.5,-.5],palm:[.1,.5,-.8]})
+  ledger(b,s)
+  put(b.R,-1,[-.075+.12*turn,.111+s+.07*turn,-.318-.06*turn],{way:[.7,.5,-.5],palm:[.1,.5,-.8]})
  },
+ ledger(b,t){ledger(b,.012*sin(t*3))},
+ count(b,t){acts.tally(b,t);ledger(b)},
  // A tally: point, count, start again.
  tally(b,t){
   const n=floor(t*1.35),f=t*1.35-n,at=((n*7)%5-2)*.13,jab=sin(PI*min(1,f*1.6))
@@ -188,23 +192,32 @@ export const acts={
  hammer(b,t){
   const c=t/.92%1,up=ease(c,.05,.5)*(1-ease(c,.54,.68)),rest=ease(sin(t*.41),.86,.95),k=up*(1-rest)
   b.chest.rotation.x-=.2-.06*k;b.chest.rotation.y+=-.14*k;b.head.rotation.x-=.2;bend(b,.006)
-  arms(b,.72+1.0*k,.95+.55*k,.12,.86,.86,.25);b.L.h.rotation.x=-.35+.75*k
+  // The face is the flat end of the head, opposite the narrow peen.
+  wield(b.L,1,[.14,.975+.29*k,-.57+.15*k],[0,.08+.95*k,-1+.81*k],[-1,0,0],-1.75)
+  put(b.R,-1,[-.15,.92,-.65],{on:null,way:[.25,-.2,-1],palm:[0,-1,0]})
  },
  // In, lean on it, up and over the shoulder.
  dig(b,t){
   const c=t/2.3%1,down=ease(c,0,.16)*(1-ease(c,.36,.52)),toss=ease(c,.5,.64)*(1-ease(c,.72,.95))
   bend(b,.012+.04*down);b.chest.rotation.x-=.34+.28*down-.24*toss;b.chest.rotation.y+=.1*down-.62*toss;b.head.rotation.x-=.12-.1*toss;b.head.rotation.y=.4*toss
-  arms(b,.62-.12*down+.5*toss,.55-.1*down+.3*toss,.2,.9-.25*down+.35*toss,.42+.2*toss,.5);b.L.h.rotation.x=-.2-.3*down+.5*toss;second(b,-.95,.24,[.7,-.5,-.4])
+  const out=.25+.22*down+.32*toss
+  wield(b.L,1,[.18-.31*toss,.854-.222*down+.17*toss,-.375-.155*down],[-.22+.44*toss,1-.38*toss,out],[-1,0,0],-.95)
+  second(b,-.95,.43,[.7,-.5,-.4])
  },
  // Out, down, and draw it home.
  hoe(b,t){
   const c=t/1.6%1,out=ease(c,.05,.3)*(1-ease(c,.42,.82)),drop=ease(c,.3,.42)*(1-ease(c,.85,1)),r=ease(sin(t*.31),.9,.97),k=1-r
-  b.chest.rotation.x-=(.26+.14*out+.08*drop)*k;b.head.rotation.x-=.14*k;b.chest.rotation.y+=.1;arms(b,.72+.34*out-.1*drop,.75-.5*out,.3,.52+.34*out-.1*drop,.5-.3*out,.42);second(b,-1.12,.31)
+  b.chest.rotation.x-=(.26+.14*out+.08*drop)*k;b.head.rotation.x-=.14*k;b.chest.rotation.y+=.1
+  wield(b.L,1,[.135,1.13-.089*drop,-.38-.135*out],[-.2,1,.21+.24*out],[-1,0,0],-1.12)
+  second(b,-1.12,.3)
  },
  saw(b,t){
   const s=sin(t*5.2),r=ease(sin(t*.33),.88,.96),k=1-r
   bend(b,.02);b.chest.rotation.x-=.5+.05*s*k-.36*r;b.chest.rotation.y+=.1*s*k;b.head.rotation.x-=.05
-  arms(b,.7+.34*s*k,.86-.42*s*k,.05,.72,.5,.18);b.L.h.rotation.x=-.4-.1*s
+  // Run the saw across the trestle. The free hand steadies the
+  // board on the other side of the cut.
+  put(b.L,1,[.14,.873+.026*r,-.49-.155*s*k],{on:null,way:[0,-.12,-1],thumb:[0,1,-.12],elbow:[.54,-.5,.65]})
+  put(b.R,-1,[-.16,.843,-.68],{on:null,way:[.24,-.13,-1],palm:[0,-1,0]})
  },
  // Seed out of the crook of one arm, a cast with every other step.
  sow(b,t){
@@ -213,14 +226,19 @@ export const acts={
  },
  reap(b,t){
   const c=t/2.1%1,k=ease(c,.08,.5)-ease(c,.56,.96),s=k*2-1
- bend(b,.02);b.chest.rotation.x-=.4;b.chest.rotation.y+=.55*s;b.head.rotation.y=-.3*s;b.head.rotation.x-=.1;b.hips.rotation.y=.18*s
-  arms(b,.62,.42,.1,.66,.5,.32);second(b,-1.1,.34,[.8,-.3,-.4],-.085)
+  bend(b,.02);b.chest.rotation.x-=.36;b.chest.rotation.y+=.48*s;b.head.rotation.y=-.3*s;b.head.rotation.x-=.1;b.hips.rotation.y=.18*s
+  // Roll the haft over a level arc in front of the boots. The second
+  // hand is above the little cross-grip, on the curved part of the snath.
+  const a=.82*s-.41,x=sin(a),z=cos(a)
+  wield(b.L,1,[.06-.36*x,.795+.04*(1-k),-.19-.33*z],[.57*x,.82,.57*z],[-z,0,x],-1.1)
+  second(b,-1.1,.36,[.8,-.3,-.4],.04)
  },
  stir(b,t){
   const a=t*2.5,taste=ease(sin(t*.29),.93,.97);b.chest.rotation.x-=.26-.2*taste;b.head.rotation.x-=.2-.24*taste;b.chest.rotation.y+=.05*sin(a)
-  arms(b,.82+.12*sin(a)+.5*taste,.72+.16*cos(a)+1.1*taste,.18+.14*cos(a),.5,.9,.3)
-  b.L.h.rotation.z=.2*sin(a);b.L.h.rotation.x=.22*cos(a)
-  put(b.R,-1,[-.072+.058*cos(a),.15+.09*taste,-.41+.055*sin(a)],{way:[.45,-.72,-.4],thumb:[0,1,-.23]})
+  // The pan has its handle at -Z. Keep the rim level while the other
+  // hand stirs, and taste from the spoon, without lifting the pan.
+  put(b.L,1,[.194,1.04,-.28],{on:null,way:[-.52,0,-.86],thumb:[0,1,0]})
+  put(b.R,-1,[.036+.047*cos(a),1.146+.36*taste,-.516+.045*sin(a)+.29*taste],{on:null,way:[.7,-.64+.64*taste,-.3],thumb:[.56,.72,-.2]})
  },
  // Down on something knee high, elbows on the knees now and then.
  sit(b,t){
@@ -231,14 +249,17 @@ export const acts={
  },
  sweep(b,t){
   const s=sin(t*2.9),r=ease(sin(t*.27),.9,.97),k=1-r;b.chest.rotation.x-=.2*k;b.chest.rotation.y+=.3*s*k;b.head.rotation.x-=.18*k
-  arms(b,.9+.05*s,1.15,.36,.5+.12*s*k,.42,.42);b.hips.rotation.y=.08*s*k;second(b,-1.12,.2)
+  const a=s*k*.48
+  wield(b.L,1,[.105,1.09,-.34],[.52*sin(a),.854,.52*cos(a)],[-cos(a),0,sin(a)],-1.12)
+  second(b,-1.12,-.31)
  },
- // A lamplighter: the pole goes up under the lantern, waits for the wick to take, and comes down again.
  caulk(b,t){
   const p=t%4,c=p%.8,k=p<3.2?ease(c,0,.35)*(1-ease(c,.35,.78)):0
   b.chest.rotation.x=-.13;b.head.rotation.x=-.14
   put(b.L,1,[.055,1.17,-.49],{on:null,way:[-.45,-1,0],thumb:[0,0,-1]})
-  put(b.R,-1,[-.22+.17*k,1.53-.36*k,-.21-.01*k],{on:null,way:[.25,-1,0],thumb:[0,1-k,-.25-k]})
+  // The mallet's end cap meets the butt of the iron at the bottom
+  // of each stroke. Its handle stays clear of the hand on the iron.
+  wield(b.R,-1,[-.194+.082*k,1.46-.226*k,-.16-.132*k],[.93,-.36,-.25*(1-k)],[0,0,-1],-1.2)
  },
  kindle(b,t){
   const k=ease(t,.12,1.05)*(1-ease(t,3.5,4.4)),j=.012*sin(t*5.1)*k;b.chest.rotation.x+=.1*k;b.head.rotation.x+=.42*k;b.head.rotation.y=.1*k
@@ -269,6 +290,12 @@ export const acts={
   b.chest.rotation.x-=.78+.03*s;b.head.rotation.x-=.4;b.head.rotation.y=.12*sin(t*.98);cower(b,q)
  },
  // One in ten has an opinion about it.
+ brandish(b,t){
+  const lift=.5+.5*sin(2*PI*t/2.6)
+  b.head.rotation.x=.14*lift;b.chest.rotation.x-=.065
+  wield(b.L,1,[.31,1.01+.18*lift,-.36],[.07,1,-.19-.24*lift],[-1,0,0],-.54)
+  b.R.a.rotation.set(.6+.24*lift,0,-.35);b.R.e.rotation.x=.86
+ },
  shout(b,t){
   const s=sin(t*2*PI/.65),u=ease(sin(t*2*PI/2.6),-.5,.4);bend(b,.03);b.hips.position.z-=.05*u;b.chest.rotation.x-=.12*u;b.chest.rotation.y+=.1*sin(t*2*PI/1.3);b.head.rotation.x+=.06+.05*s*u
   b.L.a.rotation.set(1.5+.5*u+.16*s*u,-.15,.12);b.L.e.rotation.set(1.15-.45*u-.35*s*u,0,0);b.L.h.rotation.set(-.15,0,0);b.R.a.rotation.set(.15,0,-.3);b.R.e.rotation.set(.9,0,0)
@@ -294,10 +321,16 @@ export const acts={
   armR.rotation.set(.36+.34*s,-.26,-.42-.19*c);elbR.rotation.set(.93+.32*c,-.36,0)
   armL.rotation.set(.36-.34*s,.26,.42-.19*c);elbL.rotation.set(.93-.32*c,.36,0)
  },
+ accordion(b,t){
+  const x=.2*bellowsWidth(t)
+  b.chest.rotation.z+=.04*sin(2.2*t)
+  b.head.rotation.x-=.15
+  both(b,(l,s)=>put(l,s,[s*x,.085+.026*cos(6*t+s),-.401],{way:[-s,.15,-.29],palm:[-s*.4,0,1]}))
+ },
  lute(b,t){
   const s=sin(t*2*PI/.567),n=sin(t*2*PI/3.4),m=sin(t*2*PI/1.7);b.chest.rotation.z+=.05*n;b.head.rotation.x-=.12;b.head.rotation.z=.08*n;b.hips.rotation.y=.12*sin(t*2*PI/3.4+1)
-  put(b.R,-1,[-.27+.035*m,.165-.02*m,-.215],{way:[.12,.62,-.72],palm:[.35,.75,.5],elbow:[-.5,-.9,0]})
-  put(b.L,1,[.11,.03+.05*s,-.355],{way:[-.86,-.3-.12*s,-.22],palm:[0,.12,1],elbow:[.9,-.35,.25]})
+  put(b.R,-1,[-.205+.033*m,.177-.019*m,-.257],{way:[.12,.62,-.72],palm:[.35,.75,.5],elbow:[-.5,-.9,0]})
+  put(b.L,1,[.119,.014+.047*s,-.322],{way:[-.86,-.3-.12*s,-.22],palm:[0,.12,1],elbow:[.9,-.35,.25]})
  },
  // The other sort: under the chin, and a stroke of the bow to every beat.
  fiddle(b,t){
@@ -402,7 +435,10 @@ export const acts={
  shoulder(b,t){b.chest.rotation.z-=.05;steady(b)},
  pail(b,t){b.chest.rotation.z-=.07;b.L.a.rotation.set(.02,0,.16);b.L.e.rotation.set(.1,0,0);b.L.h.rotation.set(0,0,0)},
  barrow(b,t){b.chest.rotation.x-=.2;b.head.rotation.x+=.12;both(b,(l,s)=>put(l,s,[s*.337,.895,-.29],{on:null,way:[0,-.95,.31],thumb:[0,-.31,-.95],elbow:[s*.5,-.3,.8]}))},
- haul(b,t){b.chest.rotation.x-=.34;b.head.rotation.x+=.16;b.L.a.rotation.set(-.55,0,.12);b.L.e.rotation.set(.3,0,0);b.R.a.rotation.set(-.55,0,-.12);b.R.e.rotation.set(.3,0,0)}
+ haul(b,t){
+  b.chest.rotation.x-=.46;b.head.rotation.x+=.12
+  both(b,(l,s)=>put(l,s,[s*.19,.856,-.509],{on:null,way:[-.12*s,-.21,-1],palm:[0,-1,0]}))
+ }
 }
 export function errand(group){
  const bone=n=>group.getObjectByName(n),limb=f=>({a:bone('arm'+f),e:bone('elbow'+f),h:bone('hand'+f)})

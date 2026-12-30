@@ -67,3 +67,49 @@ test('motion is shared by the two world targets while colour and depth alternate
  assert.match(graph.describe(),/6400 bytes/)
  graph.dispose()
 })
+
+test('a scale change can carry the last complete world through the next draw',()=>{
+ const graph=frameGraph({renderer:{}})
+ let last,released=false
+ graph.target('colour',{history:true})
+ graph.target('depth',{depth:true,history:true})
+ graph.pass('world',{writes:['colour','depth'],draw({write}){last=write('colour')}})
+ graph.pass('present',{reads:['colour'],draw(){}})
+ graph.resize(10,20)
+ graph.run()
+ last.addEventListener('dispose',()=>{released=true})
+ const previous=graph.takeHistory('colour')
+ assert.equal(previous,last)
+ graph.resize(8,16)
+ graph.run()
+ assert.equal(released,false)
+ assert.notEqual(previous.depthTexture,last.depthTexture)
+ assert.equal(previous.width,10)
+ assert.equal(last.width,8)
+ previous.dispose()
+ assert.equal(released,true)
+ graph.dispose()
+})
+
+test('a depth history needs just one raw colour and motion pair',()=>{
+ const graph=frameGraph({renderer:{}})
+ let previous
+ graph.target('colour',{})
+ graph.target('motion',{})
+ graph.target('depth',{depth:true,history:true})
+ graph.pass('world',{reads:[{name:'depth',before:true}],writes:['colour','motion','depth'],draw({write,read}){
+  const target=write('colour')
+  if(previous){
+   assert.equal(read('depth',{before:true}).value,previous.depthTexture)
+   assert.notEqual(target.depthTexture,previous.depthTexture)
+   assert.equal(target.texture,previous.texture)
+   assert.equal(target.textures[1],previous.textures[1])
+  }
+  previous=target
+ }})
+ graph.pass('present',{reads:['colour','motion'],draw(){}})
+ graph.resize(10,20)
+ graph.run();graph.run();graph.run()
+ assert.match(graph.describe(),/4800 bytes/)
+ graph.dispose()
+})
