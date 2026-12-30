@@ -70,9 +70,17 @@ function survey(){
  for(const q of [...veins,...outcrops,...stands,...towns]){
   const half=(q.length||0)/2,r=(q.near??(q.length?q.width||0:62))+48,X=half*Math.abs(q.dx||0)+r,Z=half*Math.abs(q.dz||0)+r
   for(let i=floor((q.x-X)/TILE);i<=floor((q.x+X)/TILE);i++)for(let j=floor((q.z-Z)/TILE);j<=floor((q.z+Z)/TILE);j++){
-   const k=i+j*4096;let l=marks.get(k);if(!l)marks.set(k,l=[]);l.push({x:q.x,z:q.z,dx:q.dx||0,dz:q.dz||0,half,r})
+   const k=i+j*4096;let l=marks.get(k);if(!l)marks.set(k,l=[]);l.push({x:q.x,z:q.z,dx:q.dx||0,dz:q.dz||0,half,r,trees:stands.includes(q)?q.k:null})
   }
  }
+}
+// Inside a charted stand the surveyor identified the actual timber,
+// even where a whole canopy pixel groups it with other species.
+export function timberAt(x,z){
+ if(!marks)survey()
+ const l=marks.get(floor(x/TILE)+floor(z/TILE)*4096)
+ if(l)for(const q of l)if(q.trees&&(x-q.x)**2+(z-q.z)**2<62*62)return q.trees
+ return null
 }
 function surveyed(x,z){
  if(!marks)survey()

@@ -12,7 +12,7 @@ import {siteCleared,sitesNear,roadStops} from './sites.js'
 import {hoards} from './treasure.js'
 import {yardAt,planted} from './farms.js'
 import {roadGap} from './farmland.js'
-import {standAt} from './forestStand.js'
+import {standAt,timberAt} from './forestStand.js'
 
 export const spacing=4.5
 const heightScale=[1.53,.97,1.1,1.2]
@@ -93,6 +93,13 @@ export function reserved(chart,x,z,pad=0,low=false){
 function choose(c,x,z,kind,near,hill,roll,stand,str,edge){
  const w=c.forest(x,z),soil=c.soil(x,z),wet=kind===2||near<9
  const nearLake=c.nearLake?.(x,z),rim=nearLake&&x<8000,thin=rim&&(kind===8||kind===0&&soil==='rock'&&edge<6)
+ if(!stand){
+  const trees=timberAt(x,z)
+  if(trees){
+   if(roll<.18)return trees==='maple'?2:trees==='gum'?(roll<.09?3:7):0
+   roll=(roll-.18)/.82
+  }
+ }
  const snag=thin?.035:stand==='burn'?.68*str:stand==='beaver_meadow'?.62*str:stand==='blowdown'?.22*str:0
  if(roll<snag)return 13
  roll=(roll-snag)/(1-snag)
@@ -126,7 +133,7 @@ function choose(c,x,z,kind,near,hill,roll,stand,str,edge){
  if(stand==='sugar_bush'&&r<.85*str)return 2
  if(stand==='birch_hill'&&r<.78*str)return r<.56?1:5
  if(kind===5||kind===6)return r<.52?14:9
- const maple=hill?.32:.16,clump=field(x*.011,z*.011)
+ const maple=hill?.32+.28*w.leaf:.16,clump=field(x*.011,z*.011)
  if(r<maple)return 2
  if(r<maple+(wet?.31:.14))return 6
  if(r>.91&&!wet)return 10
