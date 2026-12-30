@@ -19,6 +19,11 @@ export function swell(u){
    slope.subAssign(q.xy.mul(a,phase.cos(),s.mul(harmonic,4).add(1)))
    tip.addAssign(a.mul(k,s))
   })
+  // Same bound wave and variance correction as the hull samples.
+  const bend=smoothstep(.52,1.52,gain).mul(.39)
+  const crest=h.div(max(.0001,gain)).toVar(),scale=bend.pow2().div(16).oneMinus()
+  slope.mulAssign(crest.mul(bend,2).add(1).mul(scale))
+  h.assign(h.add(bend.mul(h.mul(crest).sub(gain.div(16)))).mul(scale))
   // Refraction turns the final crests along the depth contours. Their
   // spacing shortens in the last metre. The front leans up the beach,
   // then drains more slowly through the foam left by the previous wave.
