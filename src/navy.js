@@ -255,7 +255,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    case 'use':{
     const s=local||ship(),now=interaction(s,nearest(s,havens()))
     if(now?.op==='dock')return act('dock',{port:now.id})
-    if(!now&&rowingHint)return note(rowingHint)
+    if(!now&&rowingHint)return
     if(!now){
      const dock=dockTarget(chart,s,havens())
      return note(dock?dock.near?'Take the helm to dock.':'Move within '+maxDock+' m of '+dock.port.name+' or its chart marker.':'Nothing within reach.')
