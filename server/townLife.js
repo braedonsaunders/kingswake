@@ -1,3 +1,4 @@
+import {claimed,startReeds,advanceReeds,eveningReeds} from './reeds.js'
 import {occasion} from './weddings.js'
 import {enlist} from './shoreGun.js'
 import {store,give,pay,deliver} from './goods.js'
@@ -38,7 +39,7 @@ export function built(world,h,b,owner,helper,settler){
  // Only the last few completions go in the morning summary.
  const lines=d.finished??=[];lines.push(text);if(lines.length>4)lines.shift()
 }
-const slimState=d=>({fare:d.fare||null,hungry:d.hungry||0,cold:d.cold||0,edge:round(d.edge??100),table:d.table||{},keep:d.keep||{},board:d.board||{},asks:d.asks||[],matter:d.matter||null,favours:d.favours||0,gifts:d.gifts||[],feast:d.feast||0,flags:d.flags||0,court:d.court||null,day:d.day||1,invite:d.invite||'',feastDay:d.feastDay||0,stood:Object.fromEntries(Object.entries(d.stood||{}).map(([k,n])=>[k,round(n)]))})
+const slimState=d=>({reeds:d.reeds||null,fare:d.fare||null,hungry:d.hungry||0,cold:d.cold||0,edge:round(d.edge??100),table:d.table||{},keep:d.keep||{},board:d.board||{},asks:d.asks||[],matter:d.matter||null,favours:d.favours||0,gifts:d.gifts||[],feast:d.feast||0,flags:d.flags||0,court:d.court||null,day:d.day||1,invite:d.invite||'',feastDay:d.feastDay||0,stood:Object.fromEntries(Object.entries(d.stood||{}).map(([k,n])=>[k,round(n)]))})
 export function tellState(world,c){const s=slimState(c.d),k=JSON.stringify(s);if(k===c.stateKey)return;c.stateKey=k;world.emit({type:'hold',op:'state',id:c.h.id,state:s})}
 export const lift=(c,q,n,why,time,days=1)=>{(q.ups=(q.ups||[]).filter(u=>u.till>time&&u.why!==why)).push({n,why,till:round(time+DAY*days)});c.dirty.add(q)}
 
@@ -171,7 +172,15 @@ function morning(world,c){
 }
 function evening(world,c){
  const {w}=world,{h,d}=c,now=w.time,t=c.census(),n=d.folk.length
- if(d.matter&&now-d.matter.at>DAY*1.6){log(world,c,matterById.get(d.matter.id).title+': it has settled itself. Nobody is quite happy with how.','matter');d.matter=null}
+ if(d.matter&&now-d.matter.at>DAY*1.6){
+  // The skiff can be found again if everybody was away that week.
+  if(d.matter.id==='wreck')d.had=d.had?.filter(id=>id!=='wreck')
+  log(world,c,matterById.get(d.matter.id).title+': it has settled itself. Nobody is quite happy with how.','matter');d.matter=null}
+ const crossing=eveningReeds(d)
+ if(crossing){
+  log(world,c,crossing,'reeds')
+  world.emit({type:'hold',op:'reeds',id:h.id,title:'The little boat',text:crossing})
+ }
  // A wedding comes before any argument.
  if(d.court){
   const A=d.folk.find(q=>q.id===d.court.a),B=d.folk.find(q=>q.id===d.court.b);if(!A||!B||A.wed||B.wed)d.court=null
@@ -181,8 +190,10 @@ function evening(world,c){
   if(pairs){const [,a,b]=pairs;d.court={a:a.id,b:b.id,at:now};const text=first(a)+' and '+first(b)+' '+occasion(w,d,'court',a,b);log(world,c,text,'court');world.emit({type:'hold',op:'court',id:h.id,text})}
  }
  if(!d.matter&&!d.later&&n>2&&d.bear?.n>1&&!d.bear.pact){const two=[...d.folk].sort(()=>random()-.5);d.matter={id:'bear',a:two[0].id,b:two[1].id,x:bearOf(h),at:round(now)};d.matterAt=now;world.emit({type:'hold',op:'matter',id:h.id,name:h.name,matter:d.matter,title:matterById.get('bear').title})}
- if(!d.matter&&!d.later&&n>3&&now-(d.matterAt??-DAY)>DAY*.9&&random()<.8){
-  const s={food:d.stock.food},had=d.had||[],fit=matters.filter(m=>!m.only&&!(m.once?had:had.slice(-10)).includes(m.id)&&(!m.needs||t.count(m.needs))&&(!m.when||m.when(s))),m=fit.length&&any(fit)
+ if(!d.matter&&!d.later&&n>3&&now-(d.matterAt??-DAY)>DAY*.9){
+  const s={food:d.stock.food},had=d.had||[],wreck=n>=10&&!had.includes('wreck')&&!claimed(world,h)&&c.row()
+  const fit=matters.filter(m=>!m.only&&m.id!=='wreck'&&!(m.once?had:had.slice(-10)).includes(m.id)&&(!m.needs||t.count(m.needs))&&(!m.when||m.when(s)))
+  const m=wreck?matterById.get('wreck'):fit.length&&random()<.8&&any(fit)
   if(m){
    const two=[...d.folk].sort(()=>random()-.5),port=any(world.atlas.ports.filter(p=>distance(p,h)<24000))
    if(m.id==='offer'){const i=two.findIndex(q=>!q.wed);if(i>0)two.unshift(...two.splice(i,1))}
@@ -224,14 +235,23 @@ export function lifeAction(world,p,a,c){
   if(q&&enlist(world,p,c,q,b)){q.j=b.id;q.own=0;c.dirty.add(q);world.emit({type:'hold',op:'given',id:h.id,q:q.id,only:p.id,job})}
   return true
  }
+ if(a.op==='reeds'){
+  const page=advanceReeds(world,c,p,a)
+  if(!page)return true
+  if(d.reeds.end!=null)for(const q of d.folk)lift(c,q,8,page.title,w.time,2)
+  log(world,c,page.text,'reeds');tellState(world,c)
+  world.emit({type:'hold',op:'reeds',id:h.id,by:p.id,...page})
+  return true
+ }
  if(a.op==='settle'){
   const m=d.matter&&matterById.get(d.matter.id),n=a.n|0,o=m?.answers[n];if(!o)return true
   const A=d.folk.find(q=>q.id===d.matter.a),B=d.folk.find(q=>q.id===d.matter.b);if(!A||!B){d.matter=null;tellState(world,c);return true}
   for(const [k,v] of Object.entries(o.stock||{}))if(v<0&&d.stock[k]< -v)return fail('There is not enough in the store for that')
   const got=o.either?any(o.either):o,words={A:first(A),B:first(B),x:d.matter.x},text=fill(got.say||o.say,words)
   apply(world,c,got,A,B);if(got!==o)apply(world,c,o,A,B)
-  if(o.later||o.leaves)d.later={m:m.id,n,a:A.id,b:B.id,x:d.matter.x,i:o.later?floor(random()*o.later.length):0}
-  d.matter=null;log(world,c,m.title+'. “'+fill(o.text,words)+'.” '+text,'matter');world.emit({type:'hold',op:'settled',id:h.id,title:m.title,text,by:p.name});tellState(world,c);return true
+  const afloat=m.id==='wreck'&&n!==2&&startReeds(world,c,n)
+  if(!afloat&&(o.later||o.leaves))d.later={m:m.id,n,a:A.id,b:B.id,x:d.matter.x,i:o.later?floor(random()*o.later.length):0}
+  d.matter=null;log(world,c,m.title+'. “'+fill(o.text,words)+'.” '+text,'matter');world.emit({type:'hold',op:'settled',id:h.id,title:m.title,text,by:p.name,...(afloat?{afloat:true}:{})});tellState(world,c);return true
  }
  // New shutters, a dry step and something in a pot by the door.
  if(a.op==='improve'){

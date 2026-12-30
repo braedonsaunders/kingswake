@@ -220,3 +220,44 @@ test('each town remembers its own wedding captions through New Year and a reload
  w.time=168*DAY
  assert.equal(occasion(w,d,'wed',a,b),first)
 })
+
+test('the ferry book belongs to the town, but somebody has to go and read it',async()=>{
+ const {destination}=await import('../shared/reeds.js')
+ const {eveningReeds}=await import('../server/reeds.js')
+ const copy=()=>town(JSON.parse(JSON.stringify(s.world.save())))
+ for(const n of [2,0,1]){
+  const t=copy(),d=t.v.hearths[h.id],[A,B]=d.folk
+  d.matter={id:'wreck',a:A.id,b:B.id,at:t.w.time};d.later=null;d.stock.wood=4
+  t.act({op:'settle',n})
+  if(n===2){assert.ok(!d.reeds);continue}
+  const r=d.reeds,read=(step,end)=>t.act({op:'reeds',step,end})
+  assert.equal(d.later,null)
+  assert.equal(r.step,0)
+  assert.ok(t.world.atlas.height(r.boat.x,r.boat.z)<0)
+  const guest=t.world.add('other','Visitor')
+  guest.travel={...r.boat}
+  t.world.action(guest,{type:'hold',hold:h.id,op:'reeds',step:0})
+  assert.equal(r.step,0)
+  for(let i=0;i<5;i++){
+   const {x,z}=destination(r)
+   Object.assign(t.p.travel,{x,z})
+   if(i===1){t.p.travel.swim=true;read(i);assert.equal(r.step,i);t.p.travel.swim=false}
+   read(i);read(i);read(i+1)
+   assert.equal(r.step,i+1)
+  }
+  assert.match(r.text,/Claire Roy/)
+  const fresh=town(JSON.parse(JSON.stringify(t.world.save()))),back=fresh.v.hearths[h.id]
+  assert.equal(back.reeds.step,5)
+  for(const end of [-1,'1',undefined])fresh.act({op:'reeds',step:5,end})
+  assert.equal(back.reeds.end,undefined)
+  fresh.act({op:'reeds',step:5,end:n})
+  fresh.act({op:'reeds',step:5,end:1-n})
+  assert.equal(back.reeds.end,n)
+  assert.equal(fresh.of('reeds').length,1)
+  assert.equal(destination(back.reeds),undefined)
+  assert.ok(back.folk.every(q=>q.ups.some(k=>k.why==='The fare')))
+  const visits=Array.from({length:3},()=>eveningReeds(back))
+  assert.equal(new Set(visits).size,3)
+  assert.equal(eveningReeds(back),undefined)
+ }
+})
