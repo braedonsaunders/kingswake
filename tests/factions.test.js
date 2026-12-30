@@ -405,3 +405,17 @@ test('scouts choose from the defences they saw and cannot change their minds on 
  assert.ok(step(200,()=>call()?.st==='talk'))
  assert.ok(v.enemies.some(e=>e.special==='torch'))
 })
+
+test('a year on the lake without taking sides still produces splits, truces and new fights',()=>{
+ const world=new World(),{w}=world
+ world.add('a','One')
+ const events=new Set()
+ for(let day=1;day<=144;day++){
+  w.time=DAY*day+10;muster(world)
+  events.add(w.quarrel?.kind)
+  assert.ok(w.rumours.length<=8)
+  for(const s of Object.values(w.factions))assert.ok(!s.gone&&s.men>=0&&s.stores>=0)
+  if(day===108)events.delete('fight')
+ }
+ for(const k of ['split','trade','fight','peace'])assert.ok(events.has(k),k)
+})

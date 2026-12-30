@@ -80,7 +80,7 @@ export function muster(world){
    if(!s.inroad&&day+1>=s.fell+3)fallen.push(f)
    continue
   }
-  s.stores=bound(s.stores+s.held-Math.ceil(s.men/10))
+  s.stores=bound(s.stores+Math.ceil(s.held*.8)-Math.ceil(s.men/9))
   if(!s.beaten&&s.stores>=9&&s.men<4+s.held*5){s.men+=2;s.stores-=4}
   if(!s.beaten&&s.held)active.push(f)
   for(const r of Object.values(s.ties))if(!r.ally&&r.mood)r.mood-=Math.sign(r.mood)
@@ -92,32 +92,36 @@ export function muster(world){
  }
  if(active.length<2)return
  const state=f=>w.factions[f.id],short=f=>state(f).stores<12
+ const restless=f=>short(f)||state(f).losses>=3
  const order=active.slice(day%active.length).concat(active.slice(0,day%active.length))
- const a=order.find(f=>short(f)&&!(state(f).split>day))||order[0],s=state(a)
+ const a=order.find(f=>restless(f)&&!(state(f).split>day))||order[0],s=state(a)
  const debt=b=>between(w,a.id,b.id)
  const others=order.filter(b=>b!==a).sort((b,c)=>debt(c).grudge-debt(b).grudge)
- const enemy=others.find(b=>debt(b).truce<=w.time&&debt(b).grudge)
+ const enemy=others.find(b=>debt(b).truce<=w.time&&(debt(b).grudge||b.id===a.rival))
  const buyer=others.find(b=>state(b).stores>=10)
  if(enemy&&canMarch(s)&&takePost(world,a,enemy))return
- // An unpaid watch changes sides, taking its captain's best kettle.
- if(s.stores<5&&s.men>=6&&buyer&&!(s.split>day)){
+ // An unpaid or defeated watch changes sides, taking its captain's best kettle.
+ if((s.stores<5||s.losses>=3)&&s.men>=6&&buyer&&!(s.split>day)){
   const count=min(5,s.men-3,100-state(buyer).men)
   if(count>0){
-   s.men-=count;state(buyer).men+=count;s.split=day+5
+   const reason=s.stores<5?'unpaid hands':'hands tired of losing'
+   s.men-=count;state(buyer).men+=count;s.split=day+5;s.losses=0
    companyEvent(w,a.id,buyer.id,'fight')
-   return report(world,'split',a,buyer,post(w,a,day),count+' unpaid hands left '+a.leader+' for '+buyer.name+'. They took the cook. And the stove.')
+   return report(world,'split',a,buyer,post(w,a,day),count+' '+reason+' left '+a.leader+' for '+buyer.name+'. They took the cook. And the stove.')
   }
  }
  if(enemy&&(s.men<10||debt(enemy).grudge>=5)){
   companyEvent(w,a.id,enemy.id,'peace')
-  return report(world,'peace',a,enemy,null,a.leader+' offered '+enemy.leader+' two days of peace. Both sides signed the back of the same apology.')
+  const term=['Both signed the back of the same apology.','Nobody is to sing the third verse.','The stove goes back on Sunday.'][day%3]
+  return report(world,'peace',a,enemy,null,a.leader+' offered '+enemy.leader+' two days of peace. '+term)
  }
  if(buyer&&(!enemy||short(a)||day%3===0)){
   const t=state(buyer),load=min(9,t.stores-3,100-s.stores)
   if(load>0){
    t.stores-=load;s.stores+=load
    companyEvent(w,a.id,buyer.id,'trade')
-   return report(world,'trade',a,buyer,null,a.leader+' sold '+buyer.leader+' a stolen anchor at the Rag Fair for '+load+' stores. It still bore the buyer’s initials.')
+   const wares=['a stolen anchor','a brass bed','a stolen church bell','a very familiar safe'][day%4]
+   return report(world,'trade',a,buyer,null,a.leader+' sold '+buyer.leader+' '+wares+' at the Rag Fair for '+load+' stores. It still bore the buyer’s initials.')
   }
  }
  if(!enemy)return
@@ -125,6 +129,7 @@ export function muster(world){
  if(!place)return
  const win=s.men+s.stores/3+debt(enemy).grudge>t.men+t.stores/3
  const winner=win?s:t,loser=win?t:s,loot=min(8,loser.stores,100-winner.stores)
+ winner.losses=0;loser.losses=(loser.losses||0)+1
  winner.men=max(0,winner.men-1);loser.men=max(0,loser.men-4)
  winner.stores+=loot;loser.stores-=loot
  companyEvent(w,a.id,enemy.id,'fight')
