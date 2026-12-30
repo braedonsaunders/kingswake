@@ -1,3 +1,4 @@
+import {bridgePlan} from './bridgePlan.js'
 // The roads of the lake: where they run, how high they lie and what carries
 // them over the water. The ground itself is cut and filled to them, so that
 // trees, tyres, feet and the picture all agree. Laid out by tools/roads.mjs.
@@ -49,7 +50,7 @@ for(const [n,r] of roadLines.entries()){
   const R=width*.5+SHOULDER+span.reach
   for(let c=small(min(u,u+dx)-R);c<=small(max(u,u+dx)+R);c++)for(let d=small(min(v,v+dz)-R);d<=small(max(v,v+dz)+R);d++)put(fine,key(c,d),span)
  }
- for(const [s,e,level] of spans||[]){const p=[];for(let i=s;i<=e;i++)p.push([line[2*i],y[i],line[2*i+1]]);bridges.push({id:'bridge'+n+'.'+s,road:n,w:widthAt(s)+.5,p,level,x:(p[0][0]+p.at(-1)[0])/2,z:(p[0][2]+p.at(-1)[2])/2,long:S[e]-S[s]})}
+ for(const [s,e,level] of spans||[]){const p=[];for(let i=s;i<=e;i++)p.push([line[2*i],y[i],line[2*i+1]]);const o={id:'bridge'+n+'.'+s,road:n,w:widthAt(s)+.5,p,level,x:(p[0][0]+p.at(-1)[0])/2,z:(p[0][2]+p.at(-1)[2])/2,long:S[e]-S[s]};bridges.push(Object.assign(o,bridgePlan(o)))}
 }
 export function track(x,z,pad=0){
  const list=index.get(key(cell(x),cell(z)))
