@@ -271,11 +271,19 @@ export async function province(renderer,chart,g,api){
    g.safe('travellers',()=>shows.update(dt,camera))
   }
   // One lamp for the lantern in the hand, or for the light that got out of the jar.
-  const star=g.p?.keeps?.includes('star'),held=helm.ashore&&g.p?.tool==='lantern'&&!g.swim,full=star||g.p.lamp>g.w.time
+  const diving=g.swimmer?.submerged&&g.p?.tool==='lantern'
+  const star=g.p?.keeps?.includes('star'),held=helm.ashore&&g.p?.tool==='lantern'&&(!g.swim||diving),full=star||g.p.lamp>g.w.time
   const key=g.parley?.k>.01&&g.keyLight
   const other=key?{at:key,colour:0xffe2c2,power:key.k*(2+1.3*(1-(g.day??1))),reach:5}:balloons.shine()||!held&&drift.shine()
   if(other){lamp.position.copy(other.at);lamp.color.setHex(other.colour);lamp.intensity=other.power;lamp.distance=other.reach}
-  else{
+  else if(diving){
+   // The glass is close to the diver. Let the stonework and fish
+   // catch its light and cast shadows just as they do on land.
+   lamp.position.set(.4,-.17,-.34).applyQuaternion(camera.quaternion).add(camera.position)
+   lamp.color.setHex(0xffcf8d)
+   lamp.distance=10.5
+   lamp.intensity=(full?215:170)*(1-.8*(g.day??1))
+  }else{
    // Held out to the right and a little low, so that things have a dark side,
    // and never so far out that it ends up behind the wall one is standing at.
    lamp.position.set(.3,-.28,-.06).applyQuaternion(camera.quaternion).add(camera.position);lamp.color.setHex(0xffb35a)

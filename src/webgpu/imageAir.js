@@ -120,14 +120,14 @@ export function shafts(depthMap,u,shadows,high,viewZ){
  const ray=normalize(p),dir=u.viewTo.mul(ray),len=length(p),turn=jitter(),out=vec4(0).toVar()
  If(u.under.greaterThan(.5),()=>{
   const s=sun(u),origin=overhead(u.waterEye,s).add(vec2(.137,-.081).mul(u.drift)),axis=overhead(dir,s)
-  const n=high?20:12,distance=min(len,9),sum=float(0).toVar()
+  const n=high?13:9,distance=min(len,11),sum=float(0).toVar()
   Loop(n,({i})=>{
    const t=float(i).add(turn).mul(distance).div(n),q=origin.add(axis.mul(t))
    const field=u.field.sample(q.div(16)).level(.3)
-   const focus=smoothstep(.59,.88,field.b.add(field.g.sub(.5).mul(.64))),y=u.waterEye.y.add(dir.y.mul(t))
-   sum.addAssign(focus.mul(min(0,y).mul(.26).sub(t.mul(.27)).exp()))
+   const focus=smoothstep(.52,.88,field.b.add(field.g.sub(.5).mul(.64))),y=u.waterEye.y.add(dir.y.mul(t))
+   sum.addAssign(focus.mul(min(0,y).mul(.18).sub(t.mul(.23)).exp()))
   })
-  out.a.assign(sum.mul(distance.div(n),max(0,dot(dir,s)).pow(2).mul(.53).add(.17)))
+  out.a.assign(sum.mul(distance.div(n),max(0,dot(dir,s)).pow(2).mul(.51).add(.23)))
  }).Else(()=>{
   const light=vec3(0).toVar()
   if(shadows){
@@ -187,34 +187,38 @@ function lightInAir(lin,air,z,st){
 }
 
 export function atmosphere(c,p,z,raw,lin,air,u,quality,st,point,size){
- const beam=air?lightInAir(lin,air,z,st):vec4(0)
  If(u.under.greaterThan(.5),()=>{
-  const path=u.viewTo.mul(p),ray=normalize(path),d=length(path),point=u.waterEye.add(path),s=sun(u)
-  const sunbeam=mix(vec3(.91,1,.56),vec3(1,.74,.33),u.gold).mul(u.day,min(1,u.radiance.r.mul(.72)))
-  const uv=overhead(point,s).div(4)
-  const a=tap(u.field,uv.add(vec2(.014,-.009).mul(u.drift)))
-  const b=tap(u.field,uv.yx.mul(.75).add(a.rb.mul(.038),vec2(-.007,.013).mul(u.drift)))
-  const veins=abs(vec2(a.b.add(b.r.mul(.17)),b.b.add(a.r.mul(.19))).sub(.59))
-  const caustic=min(veins.x,veins.y).mul(-36).exp()
-  const bed=smoothstep(.08,.49,point.y.negate()).mul(smoothstep(2,7,d).oneMinus())
-  const glow=max(0,point.y.negate()).mul(-.27).exp()
-  c.mulAssign(sunbeam.mul(vec3(1.8,1,.59),bed,glow,a.r.mul(.51).add(caustic.mul(2.7))).add(1))
+  const path=u.viewTo.mul(p),ray=normalize(path),d=length(path),hit=u.waterEye.add(path),s=sun(u)
+  const down=max(0,hit.y.negate()),deep=max(0,u.waterEye.y.negate())
+  const day=u.day,clear=day.mul(min(1,u.radiance.r.mul(.76)))
+  const sunbeam=mix(vec3(1,.9,.51),vec3(1,.58,.24),u.gold).mul(clear)
+  // Two moving sheets focus the light into narrow, broken folds.
+  // Modulate the light on the bed, never the suspended sediment.
+  If(d.lessThan(10).and(down.lessThan(6)).and(clear.greaterThan(.012)),()=>{
+   const uv=overhead(hit,s).div(4)
+   const a=tap(u.field,uv.add(vec2(.014,-.009).mul(u.drift)))
+   const b=tap(u.field,uv.yx.mul(.75).add(a.rb.mul(.067),vec2(-.007,.013).mul(u.drift)))
+   const veins=abs(vec2(a.b.add(b.r.mul(.22)),b.b.add(a.r.mul(.29))).sub(vec2(.61,.645)))
+   const caustic=smoothstep(.004,.052,min(veins.x,veins.y)).oneMinus().pow2()
+   const bed=smoothstep(.08,.46,down).mul(smoothstep(6,10,d).oneMinus(),smoothstep(2,6,down).oneMinus())
+   c.mulAssign(sunbeam.mul(bed,a.r.mul(.62).add(caustic.mul(3.4))).add(1))
+  })
   If(z.greaterThan(0),()=>{
-   const deep=max(0,u.waterEye.y.negate()),face=max(0,dot(ray,s)),up=smoothstep(-.55,.73,ray.y)
-   // Suspended peat takes the blue out of the light first. The
-   // sunlit surface stays visible farther away than the bottom.
-   const down=max(0,point.y.negate()),mean=down.add(deep).mul(.5)
-   const water=mix(vec3(.007,.016,.009),vec3(.09,.151,.095),up).add(sunbeam.mul(.087,face.pow(5)))
-   const scatter=water.mul(deep.mul(-.24).exp(),u.day.mul(.87).add(.13))
-   const murk=smoothstep(.4,6,mean).mul(.57).add(.78)
-   const path=max(0,d.sub(.35)).mul(murk,smoothstep(.05,1.2,down).mul(.47).add(.53))
-   const trans=vec3(-.42,-.32,-.57).mul(path).exp()
-   c.mulAssign(vec3(-.12,-.077,-.18).mul(min(deep,down)).exp())
-   const shafts=beam.a.mul(.31)
-   c.assign(mix(scatter,c,trans).add(sunbeam.mul(shafts,smoothstep(.13,1.8,d))))
+   const up=smoothstep(-.62,.88,ray.y),face=max(0,dot(ray,s))
+   // Looking up shortens the path through the tea-coloured water.
+   // The bottom goes softly into suspended gold and olive with distance.
+   const milk=mix(vec3(.046,.056,.022),vec3(.33,.376,.169),up).mul(day)
+   const scatter=milk.add(sunbeam.mul(.19,face.pow(5))).mul(deep.mul(-.19).exp()).add(vec3(.002,.004,.003))
+   const murk=smoothstep(.4,8,down.add(deep).mul(.5)).mul(.62).add(.71)
+   const optical=max(0,d.sub(.44)).mul(murk,smoothstep(.1,1.3,down).mul(.54).add(.46))
+   const trans=vec3(-.257,-.242,-.42).mul(optical).exp()
+   c.mulAssign(vec3(1.17,1.06,.93).mul(vec3(-.076,-.061,-.122).mul(min(deep,down)).exp()))
+   c.assign(mix(scatter,c,trans))
+   // The shafts are already filtered in the quarter-size pass.
+   if(air)c.addAssign(sunbeam.mul(tap(air,st).a,.28,smoothstep(.16,2,d)))
   })
  }).Else(()=>{
-  c.addAssign(beam.rgb)
+  if(air)c.addAssign(lightInAir(lin,air,z,st).rgb)
   if(quality!=='low')If(u.clearDay.greaterThan(0).and(raw.lessThan(1)).and(z.greaterThan(35)),()=>{
    const ray=u.viewTo.mul(p),d=length(ray),face=max(0,dot(ray,u.lightDir).div(d))
    const path=min(u.visibility,.00032).mul(d).sub(.018).mul(1.45).saturate()
