@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {factions} from '../shared/factions.js'
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js'
+import {canvasFor} from './shipwright.js'
 import {facesFor} from './kinds.js'
 
 // One stencil on the standard, the warrant and the flags at home.
@@ -34,16 +35,107 @@ export function livery(e,kind){
  const n=e.index??e.id,medic=e.special==='medic',pool=facesFor(kind)
  const [face,name,cut]=chiefs[f.id]
  const hat=e.chief?name:e.kind==='vanguard'?'kettle':n%3===0?'felt':caps[f.id]
- const top=[0x675343,0x414342,0x8d785b,f.colour][n%4]
+ const top=[0x675343,0x414342,0x8d785b,0x686753][n%4]
  return {wear:(e.chief?cut:cuts[n%4]).split(' '),top:medic?0xc6b798:top,
-  second:e.chief&&f.id==='cinder'?0x512f20:f.colour,bottom:[0x463b30,0x2e3430,0x5c4b3e][n%3],
+  second:[0x504138,0x62553e,0x514940,0x494842][n%4],bottom:[0x463b30,0x2e3430,0x5c4b3e][n%3],
   face:e.chief?face:pool[e.id%pool.length],hair:e.chief?f.hair:[0x241b17,0x623d23,0x493e32][n%3],
-  hat:{name:hat,tint:e.chief||n%2?f.colour:0x49382a,lean:(n%5-2)*.055}}
+  hat:{name:hat,tint:[0x322923,0x605343,0x383835][n%3],lean:(n%5-2)*.055}}
 }
 
 // Stitch the kerchief and the cartridge belt into one piece per company.
 // The two hems slope different ways and the buckle sits off centre.
-const wraps=new Map(),wool=new T.MeshStandardMaterial({vertexColors:true,roughness:.94})
+const pieces=new Map()
+const worn=new T.MeshStandardMaterial({vertexColors:true,roughness:.89})
+const forged=new T.MeshStandardMaterial({vertexColors:true,roughness:.59,metalness:.46})
+let wool
+function sailcloth(){
+ if(!wool){
+  const bolt=canvasFor({fit:{paint:'fog'}},false,256)
+  wool=new T.MeshStandardMaterial({vertexColors:true,map:bolt.map,normalMap:bolt.normalMap,roughness:.96})
+  bolt.dispose()
+ }
+ return wool
+}
+// Separate the iron, canvas and hide, but keep each to a single draw.
+function stitch(bone,key,material,cut){
+ let geo=pieces.get(key)
+ if(!geo){
+  const bits=[]
+  cut((g,dye)=>{
+   const p=g.attributes.position,colours=[],c=new T.Color(dye)
+   for(let i=0;i<p.count;i++){
+    const shade=.84+.16*Math.sin(31*p.getX(i)+16*p.getY(i)+29*p.getZ(i))
+    colours.push(c.r*shade,c.g*shade,c.b*shade)
+   }
+   g.setAttribute('color',new T.Float32BufferAttribute(colours,3));bits.push(g)
+  })
+  geo=mergeGeometries(bits);geo.userData.shared=true;pieces.set(key,geo)
+ }
+ const o=new T.Mesh(geo,material)
+ o.receiveShadow=true;bone.add(o)
+ return o
+}
+function maul(hand){
+ // Retain the grip, the leather winding and the hand animation.
+ hand.remove(hand.children[1])
+ stitch(hand,'peen',forged,add=>{
+  const die=(y,r,s,h,c)=>add(new T.CylinderGeometry(r,s,h,8).rotateY(Math.PI/8).translate(0,y,-.71),c)
+  die(0,.078,.071,.116,0x53504b)
+  die(.087,.047,.076,.06,0x393633)
+  die(.128,.068,.047,.022,0x65615d)
+  die(.151,.068,.068,.026,0x8a8780)
+  die(.169,.056,.068,.01,0xc1bdb0)
+  die(-.131,.071,.014,.15,0x696760)
+  for(const z of [-.62,-.59,.13])add(new T.CylinderGeometry(.026,.026,.018,10).rotateX(Math.PI/2).translate(0,0,z),0x857658)
+  for(const x of [-.074,.074])add(new T.SphereGeometry(.013,8,5).translate(x,0,-.71),0xba9464)
+ })
+}
+function boardingAxe(hand){
+ hand.remove(hand.children[1])
+ stitch(hand,'wedge',forged,add=>{
+  const bit=new T.Shape()
+  bit.moveTo(-.46,0);bit.lineTo(-.568,0);bit.lineTo(-.613,.166)
+  bit.quadraticCurveTo(-.5,.214,-.387,.137);bit.quadraticCurveTo(-.48,.137,-.46,0)
+  const blade=new T.ExtrudeGeometry(bit,{depth:.018,bevelSize:.006,bevelThickness:.006,bevelSegments:1,curveSegments:5})
+  add(mergeVertices(blade.translate(0,0,-.009).rotateY(-Math.PI/2)),0x7b7972)
+  add(new T.CylinderGeometry(.046,.046,.12,9).rotateX(Math.PI/2).translate(0,0,-.52),0x47433c)
+  add(new T.ConeGeometry(.035,.138,8).rotateX(2.93).translate(0,-.084,-.535),0x605c53)
+  for(const z of [-.43,.13])add(new T.CylinderGeometry(.027,.027,.019,9).rotateX(Math.PI/2).translate(0,0,z),0x997547)
+ })
+}
+function regalia(hat,chest,id){
+ const dark=0x282321,fur=0x573d26
+ if(id==='pines')stitch(chest,'pelt',worn,add=>{
+  for(const side of [-1,1]){
+   add(new T.SphereGeometry(.18,12,8).scale(1,.84,1.22).translate(side*.21,.379,.015),fur)
+   for(let j=0;j<24;j++){
+    const t=j*2.4,x=side*(.21+.145*Math.cos(t)),z=.177*Math.sin(t)
+    add(new T.ConeGeometry(.056,.13+.1*Math.sin(j)**2,6).rotateZ(3.2+side*.35).translate(x,.298+.067*Math.sin(j*3),z),[0x392517,fur,0x745a3c][j%3])
+   }
+  }
+ })
+ if(id==='chain')stitch(chest,'links',forged,add=>{
+  for(let i=-6;i<=6;i++){
+   const t=i*.24
+   add(new T.TorusGeometry(.039,.011,6,12).scale(.75,1,1).rotateY(i%2?.8:-.58).rotateZ(1.57+t).translate(.264*Math.sin(t),.395-.232*Math.cos(t),-.046-.226*Math.cos(t)),0xb0a58a)
+  }
+ })
+ if(!hat)return
+ if(id==='grubb')stitch(hat,'stove',worn,add=>{
+  for(const [y,h,r,c] of [[0,.013,.176,dark],[.151,.3,.116,dark],[.295,.016,.122,0x433839],[.048,.052,.12,0x883c2a]])
+   add(new T.CylinderGeometry(r,r*.95,h,18).scale(.93,1,1.08).translate(0,y,0),c)
+ })
+ if(id==='cinder')stitch(hat,'kiln',forged,add=>{
+  // The brow projects above the slit. The apron of the mask opens down.
+  for(const [y,h,r,c] of [[.055,.104,.126,0x504337],[-.1,.135,.139,0x41362c],[.003,.016,.149,0xb58952],[-.038,.012,.142,0x976034]])
+   add(new T.CylinderGeometry(r*.87,r,h,14,1,true,2,2.28).translate(0,y,-.02),c)
+  for(let i=-2;i<=2;i++)add(new T.CylinderGeometry(.005,.008,.065,6).translate(.033*i,-.095,-.154+.004*i*i),0x201e1d)
+  for(const s of [-1,1])add(new T.CylinderGeometry(.066,.066,.071,10).rotateZ(Math.PI/2).translate(.129*s,-.054,-.044),0x936336)
+ })
+ if(id==='gull')stitch(hat,'plumes',worn,add=>{
+  for(let i=0;i<3;i++)add(new T.SphereGeometry(1,8,8).scale(.037,.232-.038*i,.018).rotateZ(-.48-.35*i).translate(.19+.042*i,.186-.05*i,0),i===1?0x905681:0xe6d7bc)
+ })
+}
 export function wrap(a,e,hat){
  if(hat){
   const dispose=a.dispose
@@ -51,35 +143,35 @@ export function wrap(a,e,hat){
  }
  const f=factions[e.faction]
  if(!f)return
- let geo=wraps.get(f.id)
- if(!geo){
-  const pieces=[]
-  function add(g,dye){
-   const p=g.attributes.position,colours=[],c=new T.Color(dye)
-   for(let i=0;i<p.count;i++){
-    const shade=.8+.2*Math.sin(11*p.getX(i)+6*p.getY(i)+19*p.getZ(i))
-    colours.push(c.r*shade,c.g*shade,c.b*shade)
-   }
-   g.setAttribute('color',new T.Float32BufferAttribute(colours,3));pieces.push(g)
-  }
+ const chest=a.group.getObjectByName('chest'),hammer=a.group.getObjectByName('maul')
+ if(hammer)maul(hammer)
+ const axe=a.group.getObjectByName('boardingaxe')
+ if(axe)boardingAxe(axe)
+ if(e.chief)regalia(hat,chest,f.id)
+ const garment=stitch(chest,f.id+(e.danger?'-plate':''),sailcloth(),add=>{
   function fold(y,r,h,tilt,colour){
-   const g=new T.CylinderGeometry(r*.89,r,h,18,1).scale(1,1,.84).rotateZ(tilt).translate(0,y,-.015)
+   const g=new T.CylinderGeometry(r*.89,r,h,18,3).scale(1,1,.84).rotateZ(tilt).translate(0,y,-.015)
    add(g,colour)
   }
-  fold(.398,.175,.094,-.13,f.colour)
+  fold(.398,.168,.082,-.13,f.colour)
   fold(.433,.146,.051,.09,f.colour)
   fold(.365,.176,.013,-.13,f.trim)
-  fold(.062,.209,.071,.08,0x38231b)
-  fold(.099,.207,.024,.08,f.colour)
-  add(new T.BoxGeometry(.072,.052,.019).translate(.044,.067,-.184),0xb68443)
+  fold(.062,.211,.071,.08,0x493025)
+  fold(.114,.214,.059,.08,f.colour)
+  add(new T.BoxGeometry(.072,.052,.019).translate(.044,.067,-.184),0xdba651)
   add(new T.BoxGeometry(.089,.092,.048).rotateY(-.7).translate(-.135,.039,-.145),0x583720)
-  geo=mergeGeometries(pieces);wraps.set(f.id,geo)
- }
- const garment=new T.Mesh(geo,wool)
+  // A diagonal strip of sailcloth covers the join of the jerkin.
+  if(!e.danger){
+   const strip=new T.BoxGeometry(.058,.414,.012,1,12,1).rotateZ(-.82).translate(.01,.239,-.164)
+   const p=strip.attributes.position
+   for(let i=0;i<p.count;i++)p.setZ(i,p.getZ(i)+2.2*p.getX(i)**2)
+   strip.computeVertexNormals();add(strip,0x936d43)
+  }
+  add(new T.BoxGeometry(.083,.152,.016).rotateZ(-.35).translate(-.069,.335,-.178),f.colour)
+  add(new T.CylinderGeometry(.029,.029,.016,10).rotateX(Math.PI/2).translate(-.058,.378,-.192),f.trim)
+ })
  garment.scale.x=e.danger==='hammer'||e.danger==='axe'?1.19:1
- garment.scale.z=e.danger?1.22:1
- garment.receiveShadow=true
- a.group.getObjectByName('chest').add(garment)
+ garment.scale.z=e.danger?1.28:1
 }
 
 // The pack and horn go on the same bone as the captain’s cuirass.
