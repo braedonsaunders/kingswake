@@ -94,7 +94,7 @@ export async function highSeas(scene,chart,quality='balanced',renderer){
   const wet=overboard&&(g.swimmer?.active?g.swimmer.submerged:y<0&&chart.water(x,z))
   u.submerged.value=wet?1:0
   u.swimming.value=overboard&&(wet||g.swim)?1:0
-  mist.visible=!wet
+  mist.visible=!wet&&y<32
   if(wet)camera.layers.enable(1)
   else camera.layers.disable(1)
   const energy=sky.update(dt,camera,g.w?.time??t,helm,g.roofed||g.walker?.cave)
