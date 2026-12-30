@@ -410,7 +410,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
  const struck=m=>{const s=site(m.port),q=s?.people[m.index];if(!q?.group.visible)return null;const done=q.strike(s.d.local(m.from.x,m.from.z),m.tool,now,m.wound);return done&&{done,women:q.women,...person(m.port,m.index)}}
  const update=(dt,camera,g,helm)=>landing(dt,camera,g,helm,false).next().value
  function* landing(dt,camera,g,helm,slice=true){
-  const {x,z}=camera.position,t=g.clock,defer=!!update.defer
+  const {x,z}=camera.position,t=g.clock,defer=!!update.defer,approach=g.soar?.approach
   clock.value=t%3600;now=t
   day.value=g.day??1
   // Candlelight pales against a bright day, and has the windows to itself at night.
@@ -426,11 +426,13 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
   for(const port of chart.ports){
    const distance=hypot(port.landX-x,port.landZ-z)
    let site=sites.get(port)
-   if(distance>reach){
+   const target=approach?hypot(port.landX-approach.x,port.landZ-approach.z):Infinity
+   const range=Math.min(distance,target)
+   if(range>reach){
     if(site?.staged)unmerge(site)
     if(site?.root.visible)for(const w of site.wards)w.stones?.show(false)
     if(site){site.root.visible=false;site.root.matrixWorldAutoUpdate=false}
-    if(site&&distance>reach+300){
+    if(site&&range>reach+300){
      unmerge(site)
      for(const w of site.wards){w.stones?.remove();clear(w.group)}
      disposeWharf(site)
@@ -446,13 +448,15 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
    const {d,wards,people}=site
    site.root.visible=true;site.root.matrixWorldAutoUpdate=true
    if(distance<least){least=distance;closest=d}
-   const eye=d.local(x,z)
+   const eye=d.local(x,z),arrival=target<reach?d.local(approach.x,approach.z):null
    // On first entry the loading screen is still up. Finish the visible
    // streets on this pier before handing control to the player. Later
    // approaches retain the normal per-frame streaming budget.
    const first=helm?.firstLanding&&distance<480||helm?.yard&&!site.fleet&&distance<190
    for(const w of wards){
-    const delta=w.center.distanceToPoint(w.point.set(eye.x,eye.z))
+    const here=w.center.distanceToPoint(w.point.set(eye.x,eye.z))
+    const there=arrival?w.center.distanceToPoint(w.point.set(arrival.x,arrival.z)):Infinity
+    const delta=Math.min(here,there)
     const active=delta<w.range
     w.stones?.show(active)
     w.group.visible=active
@@ -477,10 +481,12 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
      w.job??=bake(w.group,d,w.parts,w.stage,palette,w.fx)
      if(first){
       do{w.done=w.job.next().done;if(slice)yield}while(!w.done)
-     }else jobs.push({w,priority:delta+w.stage*80})
+     }else if(there<w.range||!g.soar?.on||camera.position.y<200){
+      jobs.push({w,priority:(there<w.range?0:reach)+delta+w.stage*80})
+     }
     }
    }
-   if(distance<650&&wards[0].done){
+   if(range<650&&wards[0].done){
     if(!site.fleet&&(first||performance.now()-start<budget))site.fleet=moor(site,palette,site.l)
     if(site.fleet){
      site.wind=windAt(g.w?.time??t).yaw
@@ -502,9 +508,12 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
      if(distance<190)site.sign??=lettering(site)
     }
    }else if(site.fleet&&distance>720)disposeWharf(site)
+   if(target<165&&distance>=435&&wards[0].done&&people.length<d.npc.length&&performance.now()-start<budget){
+    people.push(actor(site,people.length,palette))
+   }
    if(distance<165||port.kind==='capital'&&distance<435){
     const count=d.npc.length+d.paths.length+site.vendors.length
-    if(wards[0].done&&(first||!defer&&performance.now()-start<budget)){
+    if(wards[0].done&&(first||(!defer||target<165)&&performance.now()-start<budget)){
      const target=first?count:Math.min(count,people.length+1)
      while(people.length<target){people.push(actor(site,people.length,palette));if(slice)yield}
     }
@@ -576,11 +585,14 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
    lamp.position.set(lightTarget.x,lightTarget.y,lightTarget.z)
    lamp.intensity=(1-T.MathUtils.smoothstep(lightRange,7,14))*(lightTarget.shop?12:5*(1-(g.lamps?.dark||0)))*(1+.09*sin(11*t)+.03*cos(22*t))
   }else lamp.intensity=0
-  if(!defer){
+  // Redrawing the sun can defer the crowd every frame on approach.
+  // Give the street itself a small turn even then.
+  if(jobs.length){
+   const until=performance.now()+(defer&&!approach?.65:budget)
    jobs.sort((a,b)=>a.priority-b.priority)
    for(const {w} of jobs){
     while(!w.done){
-     if(performance.now()-start>budget)return
+     if(performance.now()>until)return
      w.done=w.job.next().done
      // mergeStatic has already run. Avoid compiling and uploading these
      // meshes for a single ordinary draw before it takes them next tick.
