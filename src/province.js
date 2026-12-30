@@ -270,6 +270,11 @@ export async function province(renderer,chart,g,api){
   const high=T.MathUtils.smoothstep(camera.position.y,150,600)
   if(high)scene.fog.density=visibility.value=Math.max(visibility.value,high*1.95/Math.max(4000,Math.min(horizon(camera.position.x,camera.position.z),23040-Math.abs(camera.position.z))))
   g.weather={rain:rain.value,storm:storm.value,flash:flash.value}
+  // Predict whether this frame will refresh the near shadow map so traffic, towns
+  // and throng avoid stacking streaming, rigging or clip baking onto a shadow frame.
+  const sailing=g.walker?.row||g.walker?.deck&&Math.abs(g.steam.poseOf(g.walker.deck.id).speed||0)>.15||!helm.ashore&&!helm.yard&&(!helm.vessel?.anchor||Math.abs(helm.speed)>.15)||!!g.transport?.moving
+  const moved0=shadowFrom.distanceToSquared(camera.position)
+  const shadowDue=g.shadowDue=renderer.shadowMap.enabled&&(moved0>64||(sailing?shadowGap+1>=(dt>.024?2:1):shadowGap+1>=(dt>.024?4:1)&&(g.clock>=shadowAt||moved0>16)))
   if(!isDeep){
    g.safe('coast',()=>coast(camera.position.x,camera.position.z,false,camera.position.y))
    g.safe('inland',()=>inland(camera))
@@ -277,11 +282,6 @@ export async function province(renderer,chart,g,api){
    g.safe('forests',()=>forests(dt,camera,g,helm,sea.uniforms))
    // Before the towns: the crowd they share is drawn at the end of theirs.
    dimPlans(g.day??1);g.safe('holds',()=>holds.update(dt,camera,g.clock))
-   // Predict whether this frame will refresh the near shadow map so traffic, towns
-   // and throng avoid stacking streaming, rigging or clip baking onto a shadow frame.
-   const sailing=g.walker?.row||g.walker?.deck&&Math.abs(g.steam.poseOf(g.walker.deck.id).speed||0)>.15||!helm.ashore&&!helm.yard&&(!helm.vessel?.anchor||Math.abs(helm.speed)>.15)||!!g.transport?.moving
-   const moved0=shadowFrom.distanceToSquared(camera.position)
-   const shadowDue=g.shadowDue=renderer.shadowMap.enabled&&(moved0>64||(sailing?shadowGap+1>=(dt>.024?2:1):shadowGap+1>=(dt>.024?4:1)&&(g.clock>=shadowAt||moved0>16)))
    g.safe('traffic',()=>traffic.update(dt,camera,g.clock,g.w.time,helm))
    g.safe('steamers',()=>line.update(dt,camera,helm))
    towns.defer=shadowDue
