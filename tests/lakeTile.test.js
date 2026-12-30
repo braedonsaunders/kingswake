@@ -4,6 +4,8 @@ import {readFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {gunzipSync,brotliCompressSync,constants} from 'node:zlib'
 import {loadAtlas} from '../server/atlas.js'
+import {coverage,measured,readRelief,sheetSide} from '../shared/lidar.js'
+import {sheets} from '../shared/laserIndex.js'
 import {surveyCountry} from '../shared/country.js'
 import {dressPoint} from '../src/ground.js'
 import {surveySheets} from '../src/surveySheets.js'
@@ -210,6 +212,36 @@ test('West Arm sheets stream only on approach and both sides of a join match the
   }
  }
  assert.ok(seams>20)
+})
+
+test('the survey preserves high cliffs and every shared bank sample fits the adjacent sheet',()=>{
+ const east=loadAtlas().country.crowns(11031.5,5100.5)
+ // Over seventeen metres of relief in a single eight metre square.
+ assert.ok(measured(east,11031.5,5100.5)-measured(east,11024.5,5100.5)>16)
+ const tiles=new Map()
+ let total=0,points=0
+ for(const [i,j] of sheets){
+  const file=readFileSync(join(pub,'lake','relief',i+'_'+j+'.bin'))
+  total+=file.length
+  const b=gunzipSync(file),tile=readRelief(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength))
+  assert.equal(tile.x,i*sheetSide)
+  assert.equal(tile.z,j*sheetSide)
+  tiles.set(i+','+j,tile)
+ }
+ assert.ok(total<40000000)
+ for(const a of tiles.values())for(const [dx,dz] of [[1,0],[0,1]]){
+  const b=tiles.get((a.x/sheetSide+dx)+','+(a.z/sheetSide+dz))
+  if(!b)continue
+  for(let k=.5;k<sheetSide;k++){
+   const x=b.x+k*dz,z=b.z+k*dx,w=coverage(a,x,z)
+   assert.equal(w,coverage(b,x,z))
+   if(!w)continue
+   assert.equal(measured(a,x,z),measured(b,x,z))
+   assert.equal(measured(a,x,z,true),measured(b,x,z,true))
+   points++
+  }
+ }
+ assert.ok(points>200000)
 })
 
 test('props.lo.bin and props.hi.bin reconstruct every prop LOD without duplicate vertices',()=>{

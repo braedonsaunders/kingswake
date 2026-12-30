@@ -208,19 +208,29 @@ def pack(i, j, win, shore, wet, islands, path, datum, joins):
     # Reprojection and slope estimates can differ near the edges of
     # cropped windows. Use one copy of the three shared rows or columns,
     # including their fine heights, on both sides of every join.
-    detail = np.zeros((*grid.shape, 64), 'i1')
+    detail = np.zeros((*grid.shape, 64), '<i2')
     for resolution, step in [(1, 2), (2, 1)]:
         r, c = np.nonzero(grid >> 14 == resolution)
         r, c = r-1-sy, c-1-sx
         values = np.rint(blocks(height)[r, c, ::step, ::step]*10).clip(0, 1022)
         delta = values-base[r,c,None,None]
-        detail[r+1+sy,c+1+sx,:values.shape[1]**2] = delta.clip(-128,127).reshape(len(r),(8//step)**2)
+        detail[r+1+sy,c+1+sx,:(8//step)**2] = delta.reshape(len(r),(8//step)**2)
+        # A cliff can rise more than a signed byte of decimetres
+        # within one square. Give just those blocks whole metre grids
+        # with absolute 16-bit heights.
+        high = ((delta < -128) | (delta > 127)).any((1,2))
+        if high.any():
+            a, b = r[high], c[high]
+            grid[a+1+sy,b+1+sx] |= 3<<14
+            full = np.rint(blocks(height)[a,b]*10).clip(0,1022)
+            detail[a+1+sy,b+1+sx] = full.reshape(len(a),64)
     for key, edge in [((i-1,j,0), np.s_[:,:3]), ((i,j-1,1), np.s_[:3,:])]:
         if key in joins:
             grid[edge], detail[edge] = joins.pop(key)
     joins[i,j,0] = grid[:,-3:].copy(), detail[:,-3:].copy()
     joins[i,j,1] = grid[-3:].copy(), detail[-3:].copy()
-    parts = [grid.tobytes(), detail[grid>>14==1,:16].tobytes(), detail[grid>>14==2].tobytes()]
+    parts = [grid.tobytes(), detail[grid>>14==1,:16].astype('i1').tobytes(),
+             detail[grid>>14==2].astype('i1').tobytes(), detail[grid>>14==3].tobytes()]
     # Detect leaders across the join, but emit each once. A 2304 m
     # sheet ends on a grove boundary as well as a survey boundary.
     mask = spread(spread(use)).repeat(8, 0).repeat(8, 1)

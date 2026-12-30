@@ -59,21 +59,24 @@ function readSheet(buffer,x,z,width,height,end){
  if(width!==sheetSide||height!==sheetSide||x%width||z%height)throw Error('Invalid survey extent')
  const cells=new Uint16Array(buffer,20,stride*stride)
  const index=new Uint32Array(cells.length)
- let split=0,full=0
+ let split=0,full=0,steep=0
  for(let i=0;i<cells.length;i++){
   const mode=cells[i]>>14
   if(mode===1){index[i]=split;split+=16}
   if(mode===2){index[i]=full;full+=64}
+  if(mode===3){index[i]=steep;steep+=64}
  }
  const at=20+cells.byteLength
- if(at+split+full!==end)throw Error('Invalid survey block count')
+ if(at+split+full+2*steep!==end)throw Error('Invalid survey block count')
  const half=new Int8Array(buffer,at,split),fine=new Int8Array(buffer,at+split,full)
- return {x,z,width,height,cells,index,half,fine,trees:new Uint8Array(buffer,end)}
+ const cliff=new Uint16Array(buffer,at+split+full,steep)
+ return {x,z,width,height,cells,index,half,fine,cliff,trees:new Uint8Array(buffer,end)}
 }
 
 function corner(tile,x,z){
  const i=(z>>3)*stride+(x>>3),cell=tile.cells[i],mode=cell>>14
  const h=(cell&1023)-1
+ if(mode===3)return tile.cliff[tile.index[i]+(z&7)*8+(x&7)]
  if(mode===2)return h+tile.fine[tile.index[i]+(z&7)*8+(x&7)]
  if(mode===1){
   const j=tile.index[i]+((z&7)>>1)*4+((x&7)>>1)
