@@ -7,7 +7,7 @@ export function steeple(m,far){
   m.beam('plain',copper,[f*4.32,.48,0],[0,5.16,0],.21,11.5)
   m.box('plain',white,f*3.84,-2,0,.19,3.12,10.9)
   const b=m.at(0,0,f*5.43,f<0?PI:0)
-  b.face('plain',white,[-2.15,2.69,0],[2.15,2.69,0],[0,5.19,0])
+  for(const side of sides)b.face('plain',white,[-side*2.15,2.69,0],[side*2.15,2.69,0],[0,5.19,0])
   for(const side of sides){
    b.face('plain',white,[1.57*side,-.86,0],[3.86*side,-.86,0],[3.86*side,1,0],[1.57*side,3.42,0])
    b.face('plain',white,[1.57*side,3.42,0],[3.86*side,1,0],[3.86*side,-.86,0],[1.57*side,-.86,0])
@@ -19,9 +19,10 @@ export function steeple(m,far){
    b.beam('plain',trim,point(i),point(i+1),.16,.22)
    const a=point(i),e=point(i+1)
    b.face('plain',white,e,a,[a[0],3,.09],[e[0],3,.09])
+   b.face('plain',white,a,e,[e[0],3,.09],[a[0],3,.09])
   }
   if(!far){
-   for(let i=0;i<18;i++)m.beam('plain',0x69867b,[f*4.32,.56,i*.64-5.45],[0,5.26,i*.64-5.45],.069)
+   for(let i=0;i<18;i++)m.beam('plain',0x69867b,[f*4.32,.64,i*.64-5.45],[0,5.32,i*.64-5.45],.069)
    for(let i=0;i<12;i++){
     const rose=j=>[.49*sin(j*PI/6),3.65+.49*cos(j*PI/6),.12]
     b.beam('plain',trim,rose(i),rose(i+1),.076)

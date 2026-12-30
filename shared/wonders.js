@@ -20,6 +20,7 @@ import {from} from './plan.js'
 import {weatherAt} from './skies.js'
 
 const {sin,cos,PI}=Math
+export const spin=t=>t*.52
 const replies=[
  ['“Come in.”','“Mind the cat.”','“Did you let the cat out?”'],
  ['There is a knock at the back.','There is a knock at the front.'],
@@ -125,7 +126,9 @@ function landmark(s,pr,built){
 }
 
 export function planWonders(s){
- const {props=[],doings=[]}=s.settle,built=new Map()
+ const {props=[],doings=[]}=s.settle
+ if(!doings.length&&!props.some(o=>o.custom))return
+ const built=new Map()
  for(const pr of props){
   if(pr.custom)landmark(s,pr,built)
   if(pr.custom==='doors')for(const [i,o] of doors.entries()){
