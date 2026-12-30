@@ -9,7 +9,7 @@ import {square} from '../shared/lakeside.js'
 import {plate,leafy,grassDye} from './foliage.js'
 import {weathered} from './wildRocks.js'
 import {lowGrowth,litter,mapleLitter} from './woodlandLitter.js'
-import {wrack} from './woodlandWrack.js'
+import {wrack,driftAngle} from './woodlandWrack.js'
 import {undergrowth,plant} from './undergrowth.js'
 import {lotAt} from '../shared/farmland.js'
 import {standAt} from '../shared/forestStand.js'
@@ -333,8 +333,12 @@ export function understory(chart,quality,clock,copse,patches){
    if(country){
     if(y<-1.4)continue
     const a=rnd()*6.28318,pick=rnd(),scale=rnd(),roll=rnd(),m=country.mix(x,z),pool=country.still(x,z),dry=y-(pool??0)
-    const stony=m[0]*.08+m[8]*.16+m[9]*.05+m[2]*.03+m[7]*.05+(dry<.5&&dry>-.4?.34*(1-m[1]-m[3]-m[4]-m[9]*.8):0)
-    if(scale<stony&&(pool===null||dry>-.25)&&!sheer(x,y,z))stones.push(x,y,z,a,.028+.28*pick**3)
+    const strand=pool===null&&dry<.62&&dry>-.38
+    const ridge=strand?field(x*.22,z*.22):0
+    const stony=m[0]*.08+m[8]*.16+m[9]*.05+m[2]*.03+m[7]*.05+
+     (strand?(.13+.82*ridge)*(1-.77*m[1]-.67*m[3]-.84*m[4]-.43*m[9]):
+      pool!==null&&dry<.5&&dry>-.25?.34*(1-m[1]-m[3]-m[4]-m[9]*.8):0)
+    if(scale<stony&&(pool===null||dry>-.25)&&!sheer(x,y,z))stones.push(x,y,z,a,.028+(.28+.29*ridge)*pick**3)
     const grown=undergrowth(country,x,z,y,false,pick,rnd(),roll)
     if(plant.pad)pads.push(x,pool??0,z,a,plant.pad)
     if(dry>.1&&pick>leafCut&&m[0]+m[2]+m[7]*.5>roll&&!sheer(x,y,z))leaves.push(x,y,z,a)
@@ -448,7 +452,7 @@ export function chips(stage,chart,quality,stone,clock){
     const d=(X-x)**2+(Z-z)**2
     // The bigger a stone, the further off it is seen.
     const last=near*(.42+.58*max(a*7.1%1,min(1,s*3.6)))
-    if(d>near*near&&a<6.12||excluded({x:X,z:Z})||chart.map?.has(square(X,Z))&&abs(chart.height(X,Z)-y)>.045)continue
+    if(d>near*near&&a<driftAngle||excluded({x:X,z:Z})||chart.map?.has(square(X,Z))&&abs(chart.height(X,Z)-y)>.045)continue
     ashore(t,i,X,y,Z,a,d,excluded)
     if(d>last*last)continue
     const f=1-smoothstep(d,(last*.74)**2,last*last)
