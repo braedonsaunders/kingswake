@@ -24,7 +24,15 @@ export function crownIndex(tile,spacing){
   next[n]=head[k]
   head[k]=n
  }
- index={head,next,pixel,shape,i,j,stride}
+ const near=new Uint8Array(head.length)
+ for(let k=0;k<head.length;k++)if(head[k]){
+  const col=k%stride
+  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){
+   const q=k+a+stride*b
+   if(col+a>=0&&col+a<stride&&q>=0&&q<head.length)near[q]++
+  }
+ }
+ index={head,near,next,pixel,shape,i,j,stride}
  indices.set(trees,index)
  return index
 }
