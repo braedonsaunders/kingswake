@@ -527,7 +527,7 @@ export function mapTools(chart){
   if(!width||!height)return
   if(job&&(mini||!paper||paper.failed)){
    survey()
-   if(job)return
+   if(job&&!mini)return
   }
   const scale=mini?width/(s.passage?3800:940):scaleAt(width,height,view.zoom)
   if(mini){view.x=s.x;view.z=s.z}
@@ -623,6 +623,12 @@ export function mapTools(chart){
    }
   }
   function coastMini(){
+   // The compass, course and traffic can be read before the shore is traced.
+   // Keep the paper dark until then so it can't be mistaken for open water.
+   if(!ground){
+    c.fillStyle='#122126';c.fillRect(0,0,width,height)
+    return
+   }
    // Pan across a 2.5x offscreen tile instead of re-stroking every coast and road at 12 Hz.
    const ok=miniCache&&miniCache.width===width&&miniCache.height===height&&miniCache.scale===scale&&miniCache.ratio===ratio&&Math.abs(view.x-miniCache.x)*scale<width*.7&&Math.abs(view.z-miniCache.z)*scale<height*.7
    if(!ok){
