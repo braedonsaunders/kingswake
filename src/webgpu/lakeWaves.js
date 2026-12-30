@@ -6,7 +6,7 @@ import {inputs} from './water.js'
 // Sample age seconds back for a droplet that has already left the water.
 export function swell(u){
  const {lee,leeWindow}=inputs(u,'lee leeWindow')
- const {seaMap,seaWindow,wind,swash,rates}=inputs(u,'seaMap seaWindow wind swash rates')
+ const {seaMap,seaWindow,wind,swash,sets,rates}=inputs(u,'seaMap seaWindow wind swash sets rates')
  return (train,p,r,shore,age)=>{
   const gain=seaMap.sample(p.mul(seaWindow.zw).add(seaWindow.xy)).level(0).x.toVar()
   const near=smoothstep(24,38,r).oneMinus(),shoal=smoothstep(.02,2.85,shore).oneMinus().mul(near)
@@ -29,19 +29,28 @@ export function swell(u){
   // spacing shortens in the last metre. The front leans up the beach,
   // then drains more slowly through the foam left by the previous wave.
   const run=near.mul(smoothstep(.48,1.94,shore).oneMinus()).toVar()
-  const tilt=float(0).toVar(),spill=float(0).toVar()
+  const tilt=float(0).toVar(),spill=float(0).toVar(),spent=float(0).toVar()
   If(run.greaterThan(0),()=>{
    const along=swash.z.add(dot(p,vec2(.13,.21))),cross=swash.w.add(dot(p,vec2(.72,-.46)))
    const shallow=max(0,shore).mul(-2).exp()
    const phase=swash.x.sub(swash.y.mul(age)).add(shore.mul(5.4),shallow.oneMinus().mul(1.1),along,along.mul(2.4).sin().mul(.47),cross.sin().mul(.31))
    const s=phase.sin().toVar(),c=phase.cos().toVar(),push=s.mul(.5).add(.5)
    const peak=s.add(s.pow2().mul(2).sub(1).mul(.22),s.mul(c,.3))
-   const depth=smoothstep(.02,.46,shore),strength=min(.38,gain.mul(.51))
+   // Four or five waves to a set. Its envelope travels more slowly
+   // than the individual crests, just as in the hull samples.
+   const group=sets.sub(swash.y.mul(age,.217)).add(shore.mul(.88),along.mul(.4))
+   const size=group.sin().mul(.27).add(.93,group.mul(2).add(.83).sin().mul(.115))
+   const depth=smoothstep(.02,.46,shore),strength=min(.46,gain.mul(.54)).mul(size)
+   // The curling lip outruns its trailing foam. When the thin wash
+   // returns, the weaker line below it moves back out down the beach.
+   const recede=phase.sub(shore.mul(9.2)).add(.49)
+   const trace=smoothstep(.55,.99,recede.sin()).mul(smoothstep(.62,1.58,shore).oneMinus())
+   spent.assign(trace.mul(size,run,smoothstep(.14,.59,gain)))
    const surge=push.pow2().mul(1.1).sub(.1)
    h.assign(mix(h,mix(surge,peak,depth).mul(strength),run))
    const lean=c.add(s.mul(c,.88),c.pow2().sub(s.pow2()).mul(.3))
    tilt.assign(mix(push.mul(c,1.1),lean,depth).mul(strength,run,shallow.mul(2.2).add(5.4)))
-   spill.assign(smoothstep(.18,1.12,peak).mul(run,smoothstep(.08,.36,gain)))
+   spill.assign(smoothstep(.17,1.06,peak.mul(size)).mul(run,smoothstep(.12,.45,gain)))
    slope.mulAssign(run.mul(.83).oneMinus())
   })
   // Sample the same byte as waveTrain.wave, feathering before
@@ -49,7 +58,7 @@ export function swell(u){
   const open=mix(lee.sample(p.mul(leeWindow.z).add(leeWindow.xy)).level(0).r,1,smoothstep(67,92,r)).toVar()
   h.mulAssign(open);slope.mulAssign(open);tip.mulAssign(open)
   gain.mulAssign(open);tilt.mulAssign(open);spill.mulAssign(open)
-  return {h,slope,tip,gain,run,tilt,spill,open}
+  return {h,slope,tip,gain,run,tilt,spill,open,spent}
  }
 }
 

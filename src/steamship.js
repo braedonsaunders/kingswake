@@ -425,14 +425,29 @@ export function gangplank(){
 // The same ship at three distances: a shape on the lake, a ship, and a place.
 let kit=null
 export function steamship(){
+ if(!kit){const steps=buildSteamer();while(!steps.next().done){}}
+ return kit
+}
+export function* buildSteamer(){
  if(kit)return kit
  // At >=190m clapboard seams fade out and minor finishes match their base shaders.
  const farAlias={clap:'white',canvas:'white',deck:'oak',lead:'plain',hemp:'plain',gilt:'brass'}
  const farBatches=new Proxy({},{get:(t,k)=>t[farAlias[k]||k],set:(t,k,v)=>{t[farAlias[k]||k]=v;return true}})
  const near=new Mason(),far=new Mason(farBatches),rooms=new Mason()
- for(const [b,n] of [[near,true],[far,false]]){hull(b,n);guard(b,n);for(const f of sides)box(b,f,n);decks(b,n);houses(b,n);tops(b,n);wheelhouse(b,n);masts(b,n)}
+ for(const [b,n] of [[near,true],[far,false]]){
+  hull(b,n);guard(b,n)
+  yield
+  for(const f of sides)box(b,f,n)
+  decks(b,n);houses(b,n)
+  yield
+  tops(b,n);wheelhouse(b,n);masts(b,n)
+  yield
+ }
  for(const [x,y,z,s] of lamps)near.lamp(x,y,z,s,{glow:2.6})
- lading(near);festoon(near);officeRoom(rooms);inside(rooms)
+ lading(near);festoon(near)
+ yield
+ officeRoom(rooms);inside(rooms)
+ yield
  const geometry=b=>Object.fromEntries(Object.entries(b.batches).map(([k,v])=>[k,v.geometry()])),pack=b=>({parts:geometry(b),goods:b.goods,fires:Object.entries(b.fx).flatMap(([k,l])=>l.map(q=>[k,...q]))})
  const box_=strongbox(),way=gangplank()
  return kit={near:pack(near),far:pack(far),rooms:pack(rooms),wheel:pack(paddle()),wheelFar:pack(paddle(false)),beam:pack(walkingBeam()),rod:pack(rods()),piston:pack(rods(2.7)),plank:pack(way.b),rails:pack(way.r),blinds:pack(blinds()),box:pack(box_.b),lid:pack(box_.d),loot:pack(box_.loot),letters:lettering()}

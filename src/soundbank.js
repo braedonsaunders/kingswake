@@ -170,7 +170,7 @@ export const troupe={
  magpie:['bandit-3','bandit-4'],
  young:['young-1','young-2','young-3'],folk:['folk-1','folk-2','folk-3','folk-4','folk-5','folk-6'],watch:['watch-fort','watch-north','watch-quay','watch-pine','watch-gate','watch-abbey']
 }
-const titles={magpie:'Thief',young:'',bandit:'Raider',captain:'Captain',folk:'',watch:'Watch',bosun:'Bosun',topman:'Lookout',gunner:'Gunner',narrator:''}
+const titles={magpie:'Thief',young:'',bandit:'Raider',captain:'Captain',folk:'',qc:'',watch:'Watch',bosun:'Bosun',topman:'Lookout',gunner:'Gunner',narrator:''}
 export const title=who=>titles[who]??titles[who.replace(/-.*/,'')]??who
 export const speakerOf=(kind,id=0)=>troupe[kind]?.[Math.abs(Math.floor(id)||0)%troupe[kind].length]||kind
 // Seconds before the same thing is said again by anybody of that kind.

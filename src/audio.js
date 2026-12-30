@@ -7,6 +7,7 @@ import {Score} from './audioScore.js'
 import {Director} from './audioDirector.js'
 import {asset,checkStale} from './asset.js'
 import {beginUrgent,endUrgent,isCurtain} from './streamQueue.js'
+import {qcCheckSound} from './quebecLife.js'
 
 const root='/sound/',clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),pick=(a,b)=>a+Math.random()*(b-a)
 // Filled at build time by tools/voicePlugin.mjs with the tiny immutable manifest URL.
@@ -301,6 +302,7 @@ export class Sound{
  // ---- Effects ------------------------------------------------------------
  async emit(k,{v=1,pan=0,delay=0,at,rate=1,r,tune}={}){
   const s=bank[k];if(s)this.spelled.once(k,{v,at})
+  if(this.game)qcCheckSound(this.game,k,at)
   if(!s||!this.master||this.ctx.state!=='running')return
   const asked=performance.now()
   try{

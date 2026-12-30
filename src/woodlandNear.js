@@ -180,22 +180,32 @@ function quarry(group,chart,stone){
  }
 }
 
-export function nearTrees(root,chart,map,clock,quality,reach,stage){
+export function* nearTrees(root,chart,map,clock,quality,reach,stage){
  const {group,begin,end}=stage.pool(),wide=stage.pool(),floor=bedding(root,chart,quality)
  const leaves=leafFall(stage.pool(),clock,quality)
  const high=quality==='high',low=quality==='low'
  // The fine model close by, the plainer one across the clearing. Each turns into the
  // next before it is swapped for it, so none of these edges can be seen.
  const close=low?15:high?32:25,clearing=low?34:high?60:50,copse=low?11:high?20:16
+ yield
  const models=treeModels(map,clock,group,reach,wide.group,{close,clearing}),young=saplings(map,clock,group,{out:copse,close:high?11:8})
+ yield
  const rings=ringMap(),showLog=timber(group,models,chart,rings)
  const notches=new T.Group(),cuts=axeCuts(notches,models.sections,rings.map,!low)
  root.add(notches)
  const stone=rockMaterial()
  const flakes=quarry(group,chart,stone)
  // Six stones, each as fine as it is near.
- const stones=d=>[0,1,2,3,4,5].map(i=>weathered(112+i,i%3===2,d)),slabs=stones(quality==='low'?8:14)
- const rock=slabs.map(g=>group('Lichen granite',g,stone,80,true)),middling=stones(quality==='low'?3:5).map(g=>group('Lichen granite, further off',g,stone,300,true))
+ function* stones(detail){
+  const shapes=[]
+  for(let i=0;i<6;i++){
+   shapes.push(weathered(112+i,i%3===2,detail))
+   yield
+  }
+  return shapes
+ }
+ const slabs=yield* stones(low?8:14)
+ const rock=slabs.map(g=>group('Lichen granite',g,stone,80,true)),middling=(yield* stones(low?3:5)).map(g=>group('Lichen granite, further off',g,stone,300,true))
  const cracked=[.23,.55,.92].map(damage=>{
   const broken=rockMaterial(damage)
   return slabs.map(g=>group('Fractured granite',g,broken,24,true))
@@ -204,9 +214,10 @@ export function nearTrees(root,chart,map,clock,quality,reach,stage){
  const ores={}
  for(const k in seams){
   const m=new T.MeshStandardMaterial({name:'Seam · '+k,vertexColors:true,...studStuff[k]})
+  yield
   ores[k]=[0,1,2,3,4,5].map(i=>group(m.name,studs(k,112+i,i%3===2),m,24,true))
  }
- const distant=stones(1).map(g=>group('Erratics',g,stone,400))
+ const distant=(yield* stones(1)).map(g=>group('Erratics',g,stone,400))
  const temp=new T.Object3D()
  let cx=Infinity,cz=Infinity,last='',moving=false,first=true
  // A standing tree only moves when the ground underneath it changes.

@@ -103,7 +103,7 @@ function ring(root,span,radius,create,patches){
  return {scan,fill,grow,cache,pending,sync,dispose,get revision(){return revision}}
 }
 
-export function woodland(scene,chart,quality='balanced',renderer,water){
+export function* woodland(scene,chart,quality='balanced',renderer,water){
  const gpu=sceneStage(scene,renderer),stage=grove(gpu,quality),patches=cards(gpu,18432)
  const root=new T.Group()
  root.name='Nipissing • mixed forest'
@@ -111,7 +111,7 @@ export function woodland(scene,chart,quality='balanced',renderer,water){
  // A cold district survey can traverse thousands of shoreline samples.
  // Do the bounded set of 18 during scene loading, never on a sailing frame.
  const source=chart.source||chart
- for(const p of source.ports)district(source,p)
+ for(const p of source.ports){district(source,p);yield}
  const map=plate('portraits')
  const reach=quality==='low'?66:quality==='high'?165:128
  const tracks=trail()
@@ -122,15 +122,21 @@ export function woodland(scene,chart,quality='balanced',renderer,water){
  clock.walk={value:new T.Vector2(0,-1)}
  clock.survey={value:new T.Vector3()};clock.hush={value:new T.Vector4()}
  const forest=horizon(source,map,reach,quality,clock,patches)
+ yield
  const low=new T.Group(),pictures=new T.Group(),close=new T.Group()
  root.add(low,pictures,close)
  const above=forestAloft(root,chart,quality,reach,forest.mid,gpu)
- const near=nearTrees(close,chart,plate('sprays'),clock,quality,reach,stage)
+ yield
+ const near=yield* nearTrees(close,chart,plate('sprays'),clock,quality,reach,stage)
+ yield
  const plants=understory(chart,quality,clock,near.copse,patches)
+ yield
  const scrub=scrubland(root,chart,quality,plants.band,above.parts,gpu)
  const ground=ring(low,plants.span,plants.reach,plants.seed,patches)
  const brush=ring(low,60,plants.band,plants.thickets,patches),sward=ring(low,plants.wide,plants.out,plants.meadow,patches)
+ yield
  const scatter=chips(stage,chart,quality,near.stone,clock,water)
+ yield
  const features=forestFeatures(stage,chart,quality,near.stone)
  const ridge=ring(root,forest.farSpan,forest.far,forest.skyline,patches)
  const stands=ring(pictures,forest.midSpan,forest.range,forest.woodlot,patches)
