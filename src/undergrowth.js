@@ -1,3 +1,4 @@
+import {seaAt} from '../shared/seaState.js'
 import {field} from '../shared/grove.js'
 import {lotAt,lotEdge,roadGap,mown} from '../shared/farmland.js'
 import {siteLawn} from '../shared/sites.js'
@@ -14,6 +15,20 @@ export const plant={kind:0,high:0,wide:0,light:1,pad:0,fire:0}
 const say=(kind,high,wide,light,fire=0)=>{plant.kind=kind;plant.high=high;plant.wide=wide;plant.light=light;plant.fire=fire;return true}
 const ease=(v,a,b)=>{const t=min(1,max(0,(v-a)/(b-a)));return t*t*(3-2*t)}
 
+// Where a season of wind can leave lilies undisturbed. Test the
+// prevailing wind and a northerly at the same strength, independent of
+// today's weather. A single sounding serves a whole stretch of reeds.
+const bays=new Map()
+function shelter(x,z){
+ const i=Math.floor(x/24),j=Math.floor(z/24),id=i+j*8192
+ if(bays.has(id))return bays.get(id)
+ const height=yaw=>seaAt(i*24+12,j*24+12,0,{speed:9,yaw}).height
+ const lee=1-ease(.7*height(1.06)+.3*height(Math.PI),.046,.16)||0
+ if(bays.size>=4096)bays.clear()
+ bays.set(id,lee)
+ return lee
+}
+
 // One draw of the lot. bush asks for what is seen from far off instead of
 // what grows between your feet. pick, scale and roll are fresh random numbers.
 export function undergrowth(c,x,z,y,bush,pick,scale,roll){
@@ -28,8 +43,27 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
   // In the water. Colonies follow the depth: pickerelweed at the edge, then
   // cattail, bulrush and rice, and pads over the last of the bottom.
   if(depth>1.35)return false
-  const colony=field(x*.034+9,z*.034),still=lake?wet:1,near=lake?ease(wet,.02,.5):c.waterAt(x,z)?.kind==='River'?.3+.3*wet:.48
-  if(!bush&&still>.4&&depth>.3&&patch*.5+colony*.5>.46&&pick<.5&&near>.4)plant.pad=.5+scale
+  const colony=field(x*.034+9,z*.034)
+  if(lake){
+   // Reeds take the shallower side of a colony. Leave channels
+   // through them and a fringe of floating leaves on the outside.
+   const lee=shelter(x,z),bank=lee*lee*(1-.94*m[9]-.55*m[8])
+   const bed=ease(.48*damp+.34*patch+.18*colony,.33,.64)*bank
+   if(!bush&&depth>.32&&depth<1.16&&pick<.18*bed*bed){
+    plant.pad=.55+.61*scale
+    return false
+   }
+   // Wild rice needs the margins, but leave quieter openings
+   // between its tall stands, especially at the deep edge.
+   if(wet>.06&&pick>.08+.82*ease(.68*damp+.32*patch,.33,.72))return false
+   if(depth<.49&&pick<bed*(bush?.31:.52)*(1-ease(wet,.07,.32))){
+    const h=(.42+.76*scale+.27*damp)*(.56+.44*bank)+depth
+    if(depth<.13&&tint<.45)return say(sedge,h*.49,.76+.42*scale,.87+.33*patch)
+    return say(damp>.63?cattail:tint>.46?bulrush:reeds,h,.61+.57*scale,.79+.26*patch)
+   }
+  }
+  const near=lake?ease(wet,.02,.5):c.waterAt(x,z)?.kind==='River'?.3+.3*wet:.48
+  if(!bush&&!lake&&depth>.3&&patch*.5+colony*.5>.46&&pick<.5&&near>.4)plant.pad=.5+scale
   const grows=near*.62+damp*.3+patch*.2-(lake&&wet<.05?.12:0)
   if(grows<.5||pick>.25+near*.75||!bush&&scale>.45+near)return false
   const light=.74+.36*patch
