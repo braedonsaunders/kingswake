@@ -291,6 +291,9 @@ test('the school horse costs two crowns after an empty saddle comes back',async(
  t.p.gold=9;t.act({op:'hire-pony'});assert.ok(r.pony)
  assert.equal(t.p.travel.ride,r.pony);assert.equal(t.p.gold,0)
  const v=t.v.vehicles[r.pony]
+ const {driver}=await import('./driver.mjs'),rider=driver(t.world,t.p)
+ rider.go({go:1,fast:true},22)
+ assert.ok(rider.s.u>0&&rider.s.u<2.6)
  r.step=4
  t.act({op:'reeds',step:4,freight:true});assert.ok(!r.bill)
  t.p.travel={...freight(r,t.world.atlas),y:1}

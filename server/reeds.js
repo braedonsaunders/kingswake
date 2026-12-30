@@ -104,14 +104,14 @@ export function schoolHorse(world,c,p,op){
   const v=vehicle(w.serial+1,'horse',p.id,{...gate,...D.world(x,3)})
   if(!fitsOnLand(atlas,land,v,v,true)||[...world.active.values()].some(o=>o!==p&&o.travel&&Math.hypot(o.travel.x-v.x,o.travel.z-v.z)<1.8))continue
   if(!pay(p,{gold:hire+bond}))return
-  v.name='Sorrel';v.cost=hire+bond
+  v.name='Sorrel';v.cost=hire+bond;v.schoolHorse=true
   r.pony=++w.serial
   land.vehicles??={}
   land.vehicles[v.id]=v
   holdTool(p,'hands');p.guard=p.aim=false;p.travel=travelSeat(v)
   world.emit({type:'expedition',only:p.id,travel:p.travel,district:p.district,atYard:false})
   world.emit({type:'hold',id:c.h.id,op:'saddled',only:p.id})
-  tell('Sorrel knows the school. Leave her with the beekeeper for '+bond+' crowns.','coin')
+  tell('Sorrel walks in town. The school is '+(Math.hypot(gate.x-r.school.x,gate.z-r.school.z)/1000).toFixed(1)+' km away. Return her at the hives for '+bond+' crowns.','coin')
   return true
  }
  tell('There is no room by the gate. Wait for the road to clear.')
