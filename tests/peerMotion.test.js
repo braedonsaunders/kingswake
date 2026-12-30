@@ -5,7 +5,7 @@ import {followHull} from '../src/followHull.js'
 import {Group,Vector3} from 'three'
 import {makePerson} from '../src/people.js'
 import {posture} from '../src/posture.js'
-import {pivot} from '../src/peerPose.js'
+import {pivot,approachFriend} from '../src/peerPose.js'
 import {angleRod,onRod} from '../src/rodGrip.js'
 import {tread} from '../src/tread.js'
 import {heed,tidings} from '../shared/tidings.js'
@@ -63,6 +63,19 @@ test('a friend turns the short way and rises between the same two reports',()=>{
  assert.ok(Math.abs(s.yaw-Math.PI)<1e-6)
  assert.ok(Math.abs(s.x-.5)<1e-6&&Math.abs(s.lift-.5)<1e-6)
  assert.equal(s.y,2)
+})
+
+test('a stalled frame splits a step or take-off and catches up to the newest feet',()=>{
+ const at=new Vector3(),q={x:.9,y:0,z:0}
+ for(let frame=0;frame<25;frame++){
+  if(frame===2){q.x=.5;q.y=5}
+  const last=at.clone()
+  approachFriend(at,q,.1)
+  assert.ok(last.distanceTo(at)<.3)
+ }
+ assert.deepEqual(at.toArray(),[.5,5.1,0])
+ approachFriend(at,{x:600,y:1,z:10})
+ assert.equal(at.x,600)
 })
 
 test('a rod stays in the hand when the ship heels and the fish pulls',()=>{

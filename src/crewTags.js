@@ -66,7 +66,7 @@ export function crewTags(g){
  const box=document.createElement('div'),tags=new Map(),v=new Vector3(),look=new Vector3();box.id='crew-tags';document.querySelector('#hud').before(box)
  let bandAt=-1,band=[56,664]
  // place: where somebody is in the world now being drawn, or nothing.
- function update(dt,camera,paths){
+ function update(dt,camera,paths,crew){
   const show=['play','nav','fly'].includes(g.mode)&&!g.clean&&!(g.scope?.k>.05),keep=new Set(),edge={left:[],right:[]},seenTags=[]
   box.hidden=!show
   if(show){
@@ -80,7 +80,8 @@ export function crewTags(g){
     keep.add(o.id)
     let t=tags.get(o.id)
     if(!t){const el=document.createElement('div');el.innerHTML='<b></b><small></small>';box.append(el);tags.set(o.id,t={el,name:el.firstChild,far:el.lastChild,x:at.x,y:at.y,z:at.z,said:'',h:0})}
-    const to=deck||at,jump=air||deck||hypot(at.x-t.x,at.z-t.z)>60,k=jump?1:1-exp(-dt*14);t.x+=(to.x-t.x)*k;t.y+=(to.y-t.y)*k;t.z+=(to.z-t.z)*k
+    const feet=!o.feet&&(air||at.foot)&&crew?.get(o.id)?.group.position
+    const to=deck||feet||at,jump=air||deck||feet||hypot(at.x-t.x,at.z-t.z)>60,k=jump?1:1-exp(-dt*14);t.x+=(to.x-t.x)*k;t.y+=(to.y-t.y)*k;t.z+=(to.z-t.z)*k
     const d=hypot(t.x-camera.position.x,t.z-camera.position.z,air||g.p.soar?t.y-camera.position.y:0)
     v.set(t.x,t.y+(o.feet?o.low?.85:2.03+min(.4,d*.01):air?2.16:deck?2.02:at.ship?min(20,9+d*.01):(o.travel?.swim||['sleep'].includes(o.doing?.k)?.95:o.doing?.k==='sit'?1.62:2.12)+min(1.2,d*.006)),t.z).project(camera)
     // Out of the picture, the name waits at the edge they are beyond.

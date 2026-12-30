@@ -94,7 +94,7 @@ import {angleRod} from './rodGrip.js'
 import {given} from './throng.js'
 import {errand} from './errands.js'
 import {posture,placed} from './posture.js'
-import {airborne,pivot} from './peerPose.js'
+import {airborne,pivot,approachFriend} from './peerPose.js'
 import {dressGuns} from './firearms.js'
 import {makeOwnBody} from './ownBody.js'
 import {dressed,same,eldest,ship as shipCompany} from './dress.js'
@@ -417,8 +417,10 @@ export async function province(renderer,chart,g,api,ready){
    other.pace=(other.pace||0)+(Math.min(1,(path?.v||0)*.19)-(other.pace||0))*(1-Math.exp(-9*dt))
    const stride=other.pace<.02?0:other.pace
    if(!way)other.tread=null
-   other.group.position.copy(way||q)
-   if(way)other.group.position.y+=way.lift
+   // Keep fast passes on the flight clock and moving decks on their hull.
+   const at=other.group.position
+   if(air?air.speed<=6:way&&!p.travel.swim)approachFriend(at,way||q,way?.lift)
+   else{at.copy(way||q);if(way)at.y+=way.lift}
    if(!air&&p.travel.swim&&!p.travel.cave&&!p.travel.pool){
     other.group.position.y+=sea.wave(q.x,q.z,g.clock)*Math.max(0,1-(p.travel.depth||0)*.39)
     if(stride>.1&&!(p.travel.depth>.2)&&g.clock>(other.stroke||0)){
@@ -581,7 +583,7 @@ export async function province(renderer,chart,g,api,ready){
   camera.updateMatrixWorld(true)
   for(const id of paths.keys())if(!g.players.some(o=>o.id===id))paths.delete(id)
   for(const o of g.players)if(o.id!==g.p.id)flightPath(paths,o,g.w,dt)
-  g.safe('tags',()=>g.tags?.update(dt,camera,paths));g.safe('company',()=>g.company?.draw(camera));g.soar?.draw(camera)
+  g.safe('company',()=>g.company?.draw(camera));g.soar?.draw(camera)
   camera.userData.hairWind=g.roofed?null:sea.uniforms.wind.value
   watchFrom(camera,quality)
   g.safe('dives',()=>dives(g,camera))
@@ -708,6 +710,7 @@ export async function province(renderer,chart,g,api,ready){
    if(landing)yield
   }
   if(!isDeep||mine)g.safe('moorings',()=>moorings(dt,helm,mine))
+  g.safe('tags',()=>g.tags?.update(dt,camera,paths,crew))
   // When deep underground, hide outside scene roots so a cave is cheaper than the surface.
   if(isDeep!==deepNow)hideStage(scene,isDeep)
   if(isDeep){
