@@ -281,36 +281,38 @@ export function shape(form,level){
  return [body,leaves.finish()]
 }
 
-// Three models of every tree, and how far out each has turned into the next one.
-export function treeModels(map,clock,group,reach,further,{close=18,clearing=44}={}){
- const kit=o=>[trunkMaterial(map,clock,reach,true,o),trunkMaterial('pine',clock,reach,false,o),trunkMaterial('birch',clock,reach,false,o)]
- // No shadow falls in the woods past the clearing, so on the way there the leaves
- // take on their own, and let go of the one on the ground.
- const finest=kit({tuck:[close*.4,close-1.4]}),finer=kit({tuck:[clearing*.5,clearing-5],dim:.8,cast:[clearing*.62,clearing-5]})
- const plainest=further&&kit({}),[,pine,birch]=finest,sections=[]
- const levels=[2,1].map(level=>Array.from({length:16},(_,form)=>{
-  const near=level===2,[needles,rough,pale]=near?finest:finer,[wood,sprays]=shape(form,level),label=treeNames[form]
-  if(near){
-   const material=form%4===1?birch:pine
-   sections.push({wood,material,
-    base:group(label+' • stump',wood.userData.base,material,96,true),
-    top:group(label+' • felled',wood.userData.top,material,12,true)
-   })
-  }
-  // The plainer tree casts the shade of both, so that it never changes underfoot.
-  return [group(label+' • wood',wood,form%4===1?pale:rough,near?140:520,!near),
-   group(label+' • foliage',sprays,needles,near?140:520,!near)]
- }))
- // Everything past the first clearing, in a pool of its own that is filled less often.
- const beyond=further&&Array.from({length:16},(_,form)=>{
-  const [wood,sprays]=shape(form,0),label=treeNames[form],[needles,rough,pale]=plainest
-  return [further(label+' • far wood',wood,form%4===1?pale:rough,520),further(label+' • far foliage',sprays,needles,520)]
- })
- return {levels,pine,birch,sections,beyond}
+// One tree in the stage, one distance decision for all its parts. The
+// plainer tree casts the shade of both so it stays put during the handover.
+function level(form,lod,[needles,rough,pale],until,shadowUntil){
+ const [wood,sprays]=shape(form,lod),material=form%4===1&&pale?pale:rough
+ return {until,shadowUntil,object:[{geometry:wood,material},{geometry:sprays,material:needles,leaves:true}]}
 }
-// Young spruces and pines, no taller than twice a person. A wood is full of them.
+
+export function treeModels(map,clock,group,reach,standing=group,{close=18,clearing=44}={}){
+ const kit=o=>[trunkMaterial(map,clock,reach,true,o),trunkMaterial('pine',clock,reach,false,o),trunkMaterial('birch',clock,reach,false,o)]
+ const finest=kit({tuck:[close*.4,close-1.4]})
+ const finer=kit({tuck:[clearing*.5,clearing-5],dim:.8,cast:[clearing*.62,clearing-5]})
+ const far=kit({distant:.8}),[,pine,birch]=finest,sections=[]
+ const trees=Array.from({length:16},(_,form)=>{
+  const levels=[level(form,2,finest,close,.01),level(form,1,finer,clearing,Infinity),level(form,0,far,Infinity,Infinity)]
+  const [{geometry:wood,material},spray]=levels[0].object,label=treeNames[form]
+  sections.push({wood,material,
+   base:group(label+' • stump',wood.userData.base,material,96,true),
+   top:group(label+' • felled',wood.userData.top,material,12,true),
+   crown:group(label+' • fallen crown',spray.geometry,spray.material,12,true)
+  })
+  return standing(label,wood,material,1180,true,levels)
+ })
+ return {trees,pine,birch,sections}
+}
+
+// A young tree is scaled from a full model about ten times its height.
 export function saplings(map,clock,group,{out,close}){
  const kit=o=>[trunkMaterial(map,clock,0,true,o),trunkMaterial('pine',clock,0,false,o)],gone=[out-4,out,0]
- const sets=[kit({tuck:[close*.4,close-1.4],gone,limber:1}),kit({gone,limber:1})]
- return [2,1].map((level,i)=>[16,17].map(form=>{const [wood,sprays]=shape(form,level);return [group('Young '+form+' • wood',wood,sets[i][1],160,level===1),group('Young '+form+' • foliage',sprays,sets[i][0],160,level===1)]}))
+ const fine=kit({tuck:[close*.4,close-1.4],gone,limber:1}),plain=kit({gone,limber:1})
+ return [16,17].map(form=>{
+  const levels=[level(form,2,fine,close*10,.01),level(form,1,plain,Infinity,Infinity)]
+  const [{geometry,material}]=levels[0].object
+  return group('Young '+form,geometry,material,320,true,levels)
+ })
 }

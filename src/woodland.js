@@ -1,3 +1,6 @@
+import {sceneStage} from './webgpu/stage.js'
+import {cards} from './woodlandCards.js'
+import {grove} from './woodlandStage.js'
 import * as T from 'three'
 import {canopyLimits} from './canopy.js'
 import {plate} from './foliage.js'
@@ -15,7 +18,7 @@ import {forestFeatures} from './forestFeatures.js'
 
 // Each ring owns a small rolling cache. Resume from inside the current
 // tile, including when an inlet is much more expensive than open water.
-function ring(root,span,radius,create){
+function ring(root,span,radius,create,patches){
  const cache=new Map()
  let sx=Infinity,sz=Infinity,revision=0
  const pending=[]
@@ -26,7 +29,7 @@ function ring(root,span,radius,create){
    sx=Infinity;pending.length=0
    for(const [key,t] of cache){
     if((x-t.x)**2+(z-t.z)**2<(radius+span*1.7)**2)continue
-    if(t.mesh){root.remove(t.mesh);t.mesh.geometry.dispose()}
+    if(t.mesh){t.batch.remove();t.mesh.geometry.dispose()}
     cache.delete(key)
     revision++
    }
@@ -60,7 +63,7 @@ function ring(root,span,radius,create){
    if(d2<limit*limit)continue
    if(t.mesh)t.mesh.visible=false
    if(d2<(limit+span*.85)**2)continue
-   if(t.mesh){root.remove(t.mesh);t.mesh.geometry.dispose()}
+   if(t.mesh){t.batch.remove();t.mesh.geometry.dispose()}
    cache.delete(key)
    revision++
   }
@@ -73,7 +76,7 @@ function ring(root,span,radius,create){
    t.work=null
    t.mesh=step.value
    if(t.mesh){
-    root.add(t.mesh)
+    t.batch=patches.add(t.mesh)
     // Tufts that were not ready in time come up one by one all over the tile.
     if(t.mesh.geometry.isInstancedBufferGeometry&&t.heights){t.all=t.mesh.geometry.instanceCount;t.since=performance.now();young.add(t)}
    }
@@ -88,10 +91,15 @@ function ring(root,span,radius,create){
    if(k===1||cache.get(t.i+65536*t.j)!==t)young.delete(t)
   }
  }
- return {scan,fill,grow,cache,pending,get revision(){return revision}}
+ function sync(){
+  for(const t of cache.values())t.batch?.sync(root.visible)
+ }
+ function dispose(){for(const t of cache.values())t.batch?.remove()}
+ return {scan,fill,grow,cache,pending,sync,dispose,get revision(){return revision}}
 }
 
-export function woodland(scene,chart,quality='balanced'){
+export function woodland(scene,chart,quality='balanced',renderer){
+ const gpu=sceneStage(scene,renderer),stage=grove(gpu,quality),patches=cards(gpu,18432)
  const root=new T.Group()
  root.name='Nipissing • mixed forest'
  scene.add(root)
@@ -107,19 +115,19 @@ export function woodland(scene,chart,quality='balanced'){
  // Which way whoever is walking is going, for what has to make room.
  clock.walk={value:new T.Vector2(0,-1)}
  clock.survey={value:new T.Vector3()};clock.hush={value:new T.Vector4()}
- const forest=horizon(source,map,reach,quality,clock)
+ const forest=horizon(source,map,reach,quality,clock,patches)
  const low=new T.Group(),pictures=new T.Group(),close=new T.Group()
  root.add(low,pictures,close)
  const above=forestAloft(root,chart,quality,reach,forest.mid)
- const near=nearTrees(close,chart,plate('sprays'),clock,quality,reach)
- const plants=understory(chart,quality,clock,near.copse)
+ const near=nearTrees(close,chart,plate('sprays'),clock,quality,reach,stage)
+ const plants=understory(chart,quality,clock,near.copse,patches)
  const scrub=scrubland(root,chart,quality,plants.band,above.parts)
- const ground=ring(low,plants.span,plants.reach,plants.seed)
- const brush=ring(low,60,plants.band,plants.thickets),sward=ring(low,plants.wide,plants.out,plants.meadow)
- const scatter=chips(close,chart,quality,near.stone,clock)
+ const ground=ring(low,plants.span,plants.reach,plants.seed,patches)
+ const brush=ring(low,60,plants.band,plants.thickets,patches),sward=ring(low,plants.wide,plants.out,plants.meadow,patches)
+ const scatter=chips(stage,chart,quality,near.stone,clock)
  const features=forestFeatures(close,chart,quality,near.stone)
- const ridge=ring(root,forest.farSpan,forest.far,forest.skyline)
- const stands=ring(pictures,forest.midSpan,forest.range,forest.woodlot)
+ const ridge=ring(root,forest.farSpan,forest.far,forest.skyline,patches)
+ const stands=ring(pictures,forest.midSpan,forest.range,forest.woodlot,patches)
  const rings=[stands,ridge,brush,ground,sward]
  let stamp='',revision=0,lastEarth=-1,lastPlot='',plots=[]
  let lastX=Infinity,lastZ=Infinity
@@ -335,6 +343,7 @@ export function woodland(scene,chart,quality='balanced'){
   // From a hill or a balloon the bushes below stay, for as long as they can be made out.
   low.visible=camera.position.y-Math.max(0,chart.fast(x,z))<plants.band
   pictures.visible=close.visible=above.air<1
+  stage.show(close.visible)
   const start=performance.now()
   const delta=(x-lastX)**2+(z-lastZ)**2
   if(delta>1e-5&&delta<4){const w=clock.walk.value,l=Math.sqrt(delta),k=Math.min(1,l*2.2);w.set(w.x+((x-lastX)/l-w.x)*k,w.y+((z-lastZ)/l-w.y)*k);const n=w.length();n>.01?w.divideScalar(n):w.set((x-lastX)/l,(z-lastZ)/l)}
@@ -359,6 +368,7 @@ export function woodland(scene,chart,quality='balanced'){
   clearPlants(sward,x,z)
   clearTrees()
   clearRidge()
+  for(const stream of rings)stream.sync()
   near.update(camera,g,stands,excluded,revision,brush,ground)
   features.update(camera,bare,revision)
   scatter(x,z,ground,bare,revision)
@@ -368,6 +378,10 @@ export function woodland(scene,chart,quality='balanced'){
   pending:rings.reduce((s,r)=>s+r.pending.length,0),
   tiles:rings.reduce((s,r)=>s+r.cache.size,0)
  })
- update.hush=clock.hush.value;update.dispose=()=>features.dispose()
+ update.hush=clock.hush.value
+ update.dispose=()=>{
+  for(const stream of rings)stream.dispose()
+  patches.dispose();stage.dispose();features.dispose()
+ }
  return update
 }

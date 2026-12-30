@@ -1,5 +1,6 @@
 import * as T from 'three/webgpu'
 import {Fn,Discard,attribute,cameraProjectionMatrix,cameraViewMatrix,float,fract,instanceIndex,positionGeometry,screenCoordinate,storage,texture,transformNormal,uint,unpackHalf2x16,varyingProperty,vec2,vec3,vec4} from 'three/tsl'
+import {liveBatches} from './stageLive.js'
 import {stageStore} from './stageStore.js'
 import {culling,reduceDepth} from './stageCull.js'
 
@@ -75,13 +76,14 @@ export function gpuStage(gpu,light,limits={}){
  }
  const vertex={}
  for(const [key,t] of Object.entries(store.attributes))vertex[key]=attach(new T.BufferAttribute(t.array,t.stride,key==='axis'||key==='tint'),t)
- const index=attach(new T.BufferAttribute(store.elements.array,1),store.elements)
+ const index=limits.live?null:attach(new T.BufferAttribute(store.elements.array,1),store.elements)
  const args=attach(new T.IndirectStorageBufferAttribute(store.draws,5))
  const buffers={
   pose:attach(new T.StorageBufferAttribute(store.poses.array,16),store.poses),
   spans:attach(new T.StorageBufferAttribute(store.spans.array,4),store.spans),
   list:attach(new T.StorageBufferAttribute(store.visible,1,Uint32Array))
  }
+ if(store.fields)buffers.fields=attach(new T.StorageBufferAttribute(store.fields.array,4),store.fields)
  function table(t){
   const b=buffer(t.array.byteLength,usage.STORAGE|usage.COPY_DST)
   uploads.push([t,b])
@@ -100,11 +102,15 @@ export function gpuStage(gpu,light,limits={}){
  const init=bind(reset,[0,4,5].map(i=>storageBindings[i]))
  const reductions=[true,false].map(first=>compile(device.createShaderModule({code:reduceDepth(first)})))
  const histories=new Map(),scenes=[new T.Scene(),new T.Scene()],batches=new Map()
+ const live=limits.live&&liveBatches(scenes[0],store,buffers,args,batches,backend)
  const clip=new T.Matrix4(),frustum=new T.Frustum(),params=new Float32Array(80),words=new Uint32Array(params.buffer)
  let revision=-1,active
  const latest={},empty={seen:0,triangles:0,draws:0,recovered:0}
  function sync(){
-  if(revision!==store.revision){
+  if(live&&revision!==store.revision){
+   live.update()
+   revision=store.revision
+  }else if(revision!==store.revision){
    for(const [key,b] of batches)if(!store.batches.has(key)){
     for(const mesh of b.meshes){mesh.removeFromParent();mesh.material.dispose()}
     // The attributes are shared by every other geometry.
@@ -128,6 +134,7 @@ export function gpuStage(gpu,light,limits={}){
    }
    revision=store.revision
   }
+  live?.refresh()
   for(const [t,b] of uploads)t.flush((a,start,n)=>queue.writeBuffer(b,start*a.BYTES_PER_ELEMENT,a,start,n))
  }
  function history(camera,width,height){
@@ -184,6 +191,7 @@ export function gpuStage(gpu,light,limits={}){
   frustum.setFromProjectionMatrix(clip,T.WebGPUCoordinateSystem)
   frustum.planes.forEach((plane,i)=>{plane.normal.toArray(params,48+4*i);params[51+4*i]=plane.constant})
   words.set([store.end,store.commands,depth&&h.before?1:0,active.shadow?1:0],72)
+  words[77]=camera.stageShadow==='static'?1:camera.stageShadow==='dynamic'?2:0
   measure('cull',()=>{
    const encoder=device.createCommandEncoder()
    dispatch(encoder,h,false)
@@ -204,9 +212,10 @@ export function gpuStage(gpu,light,limits={}){
  }
  function draw({camera,pass='colour'}){
   if(active?.camera!==camera||active.shadow!==(pass==='shadow'))select({camera,pass,depth:active?.camera===camera?active.depth:null})
-  const {depth,h}=active,p=h.pyramids[h.next],scene=scenes[pass==='colour'?0:1]
+  const {depth,h}=active,p=h.pyramids[h.next],scene=scenes[live||pass==='colour'?0:1]
   active=null
   measure(pass,()=>renderer.render(scene,camera))
+  if(live)renderer.autoClear=false
   const src=depth?.isTexture?backend.get(depth).texture:depth
   if(src){
    if(src.sampleCount!==1)throw Error('The depth pyramid needs a single sample')
@@ -223,19 +232,62 @@ export function gpuStage(gpu,light,limits={}){
    if(h.before)measure('reveal',()=>renderer.render(scene,camera))
    h.before=params.slice(0,24);h.next=1-h.next
   }else h.before=null
-  read(pass)
+  if(!live||limits.stats)read(pass)
  }
  function dispose(){
   for(const h of histories.values())h.dispose()
   histories.clear()
-  for(const {geometry,meshes} of batches.values()){
+  if(live)live.dispose()
+  else for(const {geometry,meshes} of batches.values()){
    for(const m of meshes)m.material.dispose()
    geometry.dispose()
   }
   for(const a of attributes){a.dispose();backend.get(a).buffer?.destroy()}
   for(const b of owned)b.destroy()
  }
- return {add:store.add,crowd:store.crowd,cull:select,draw,dispose,flush:sync,
+ let edits=0
+ return {scene:scenes[0],changed:g=>{edits++;live?.changed(g)},
+  get shadowRevision(){return store.shadowRevision+edits},get movingShadows(){return store.movingShadows},
+  get size(){return store.count},add:store.add,crowd:store.crowd,cull:select,draw,dispose,flush:sync,
   counts:(pass='colour')=>({...latest[pass]||empty,instances:store.count,bytes,
    encoded:[...batches.values()].reduce((n,b)=>n+b.geometry.indirectOffset.length,0),batches:batches.size})}
+}
+
+const worlds=new WeakMap()
+export const shadowRevision=scene=>worlds.get(scene)?.shadowRevision||0
+export const hasMovingShadows=scene=>!!worlds.get(scene)?.movingShadows
+
+// Submit the static opaque pass before the remaining world, including
+// transparent water and smoke. The sun visits here with its own camera,
+// target and caster function. Both draws keep the real scene's lights.
+export function sceneStage(scene,renderer){
+ if(worlds.has(scene))return worlds.get(scene)
+ const stage=gpuStage(renderer.gpu,null,{live:true,instances:262144,visible:2097152,models:8192,draws:16384})
+ const opaque=stage.scene
+ opaque.name='Stage'
+ const before=scene.onBeforeRender,after=scene.onAfterRender,dispose=stage.dispose
+ let restore=false
+ scene.onBeforeRender=function(r,world,camera,target){
+  before.apply(this,arguments)
+  if(!stage.size||camera.stageShadow==='skip'||r!==renderer||!target?.depthTexture||r._compilationPromises)return
+  opaque.fog=scene.fog;opaque.environment=scene.environment
+  opaque.environmentIntensity=scene.environmentIntensity
+  opaque.children.length=1
+  for(const child of scene.children)if(child.isLight)opaque.children.push(child)
+  const clear=r.autoClear
+  try{
+   stage.draw({camera,pass:camera.sunEye?'shadow':'colour'})
+   restore=clear
+  }catch(e){r.autoClear=clear;throw e}
+ }
+ scene.onAfterRender=function(){
+  if(restore){renderer.autoClear=true;restore=false}
+  after.apply(this,arguments)
+ }
+ stage.dispose=()=>{
+  scene.onBeforeRender=before;scene.onAfterRender=after
+  worlds.delete(scene);dispose()
+ }
+ worlds.set(scene,stage)
+ return stage
 }

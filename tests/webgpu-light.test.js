@@ -104,3 +104,58 @@ test('Rewinding the clock in a different port does not strand its lamp map',()=>
  g.clock=38
  move(3200)
 })
+
+test('Each cascade restores its own still depth and redraws only moving casters',()=>{
+ const renderer=new T.WebGPURenderer({canvas:{width:32,height:32}})
+ const scene=new T.Scene(),eye=new T.PerspectiveCamera(),shadow=gpu.sharedLight(renderer).shadows
+ const sun=new T.Vector3(1,2,3).normalize(),p=new T.Vector3()
+ const {near,far}=shadow.maps,draws=[],copies=[]
+ function mesh(name){
+  const m=new T.Mesh(new T.BoxGeometry(),new T.MeshStandardMaterial())
+  m.name=name;m.castShadow=true;scene.add(m)
+  return m
+ }
+ const wall=mesh('wall'),boat=mesh('boat'),leaf=mesh('leaf')
+ leaf.material.kw={place:({position})=>position}
+ renderer.copyTextureToTexture=(from,to)=>copies.push([from,to])
+ renderer.render=(world,camera)=>{
+  assert.equal(world,scene)
+  assert.equal(camera.sunEye,eye)
+  const visit=renderer.getRenderObjectFunction()
+  world.updateMatrixWorld()
+  for(const m of world.children)visit(m,world,camera,m.geometry,m.material)
+ }
+ renderer.renderObject=(m,world,camera)=>{
+  draws.push([renderer.getRenderTarget()===near?'near':'far',m.name,camera.stageShadow,renderer.autoClear])
+ }
+ shadow.follow(p,sun);shadow.draw(scene,eye)
+ const initial=draws.splice(0)
+ assert.deepEqual(initial,['near','far'].flatMap(k=>[[k,'wall','static',true],[k,'boat','static',true],[k,'leaf','skip',false]]))
+ const [[src,a],[dst,b]]=copies.splice(0)
+ assert.equal(src,near.depthTexture);assert.equal(dst,far.depthTexture);assert.notEqual(a,b)
+ shadow.follow(p.set(1,0,0),sun)
+ shadow.refresh()
+ shadow.draw(scene,eye);shadow.draw(scene,eye)
+ assert.deepEqual(draws.splice(0),[['near','leaf','skip',false],['far','leaf','skip',false]])
+ assert.deepEqual(copies.splice(0),[[a,src],[b,dst]])
+ boat.position.x++
+ shadow.draw(scene,eye)
+ assert.ok(draws.some(d=>d[1]==='wall'&&d[3]))
+ draws.length=0
+ boat.position.x++
+ shadow.draw(scene,eye)
+ assert.deepEqual(draws.splice(0),[['near','boat','skip',false],['near','leaf','skip',false]])
+ scene.remove(wall,leaf,boat)
+ shadow.draw(scene,eye)
+ assert.equal(draws.length,0)
+ renderer.late={pending:1}
+ scene.add(wall)
+ shadow.draw(scene,eye)
+ renderer.late.pending=0
+ shadow.draw(scene,eye)
+ shadow.draw(scene,eye)
+ assert.deepEqual(draws,[['near','wall','static',true],['near','wall','static',true]])
+ assert.equal(renderer.autoClear,true)
+ assert.equal(renderer.getRenderTarget(),null)
+ shadow.dispose()
+})

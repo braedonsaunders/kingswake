@@ -1,0 +1,88 @@
+import * as T from 'three/webgpu'
+import {attribute,int,storage,vec3} from 'three/tsl'
+import {pool} from './webgpu/stageStore.js'
+
+// A patch carries just one transform and one culling sphere for 32 plants.
+// Keep the original shuffle so a new meadow fills in all over at once.
+const size=32
+function patch(source){
+ const g=new T.BufferGeometry(),n=source.attributes.position.count
+ for(const [name,a] of Object.entries(source.attributes)){
+  if(a.isInstancedBufferAttribute)continue
+  const values=new Float32Array(size*a.array.length)
+  for(let j=0;j<size;j++)values.set(a.array,j*a.array.length)
+  g.setAttribute(name,new T.BufferAttribute(values,a.itemSize))
+ }
+ const lane=new Float32Array(size*n),index=source.index.array,indices=[]
+ for(let j=0;j<size;j++){
+  lane.fill(j,j*n,(j+1)*n)
+  for(const i of index)indices.push(i+j*n)
+ }
+ g.setAttribute('lane',new T.BufferAttribute(lane,1))
+ g.setIndex(indices)
+ // The stage transforms this unit sphere to the patch's world bounds.
+ const r=1/Math.sqrt(3)
+ g.boundingBox=new T.Box3(new T.Vector3(-r,-r,-r),new T.Vector3(r,r,r))
+ return g
+}
+
+export function cards(stage,capacity){
+ const slots=pool(capacity,'forest patches'),templates=new Map()
+ const buffer=new T.StorageBufferAttribute(capacity*size*2,4)
+ const plants=storage(buffer,'vec4').toReadOnly()
+ function read({stem:batch,matrix}){
+  const lane=attribute('lane','float'),i=int(batch.x.add(lane).mul(2))
+  const stem=plants.element(i).toVar(),spray=plants.element(i.add(1)).toVar()
+  // Positions are planted in world space. Return a point relative to the
+  // patch so the stage can use the same transform in both passes.
+  const local=p=>lane.lessThan(batch.y).select(p.sub(matrix.element(3).xyz).div(matrix.element(0).x),vec3(0))
+  return {stem,spray,local}
+ }
+ function add(mesh){
+  const {geometry:g,material}=mesh,{attributes:a,boundingSphere:s}=g
+  const root=a.stem||a.stand,detail=a.spray||a.portrait
+  const key=material.id+'/'+a.position.count
+  if(!templates.has(key))templates.set(key,patch(g))
+  const shape=templates.get(key),n=Math.ceil(root.count/size),first=slots.take(n)
+  const matrices=new Float32Array(n*16),stem=new Float32Array(n*4)
+  const pose=new T.Matrix4().makeScale(s.radius,s.radius,s.radius).setPosition(s.center)
+  for(let j=0;j<n;j++){
+   pose.toArray(matrices,j*16)
+   stem[4*j]=(first+j)*size
+   stem[4*j+1]=size
+  }
+  let handle,shadow,version=-1,active=-1
+  function sync(visible){
+   if(version!==root.version){
+    const start=first*size*8,v=buffer.array
+    for(let i=0,j=start;i<root.array.length;i+=4,j+=8){
+     v[j]=root.array[i];v[j+1]=root.array[i+1];v[j+2]=root.array[i+2];v[j+3]=root.array[i+3]
+     v[j+4]=detail.array[i];v[j+5]=detail.array[i+1];v[j+6]=detail.array[i+2];v[j+7]=detail.array[i+3]
+    }
+    buffer.addUpdateRange(start,root.count*8)
+    buffer.needsUpdate=true
+    version=root.version
+   }
+   if(shadow!==mesh.castShadow){
+    shadow=mesh.castShadow
+    const old=handle
+    handle=stage.crowd(shape,material,matrices,{kind:'moves',shadow,stem})
+    old?.remove()
+    active=-1
+   }
+   const count=visible&&mesh.visible?g.instanceCount:0
+   if(active===count)return
+   // Only the last patch in a growing tile can be partly visible.
+   const end=Math.ceil(count/size)
+   if(end){
+    const from=Math.max(0,Math.min(end-1,Math.ceil(active/size)-1))
+    for(let i=from;i<end;i++)stem[i*4+1]=Math.min(size,count-i*size)
+    handle.field('stem',stem.subarray(from*4,end*4),from)
+   }
+   handle.count(end)
+   active=count
+  }
+  return {sync,remove(){handle?.remove();slots.give(first,n)}}
+ }
+ return {read,add,dispose(){buffer.dispose()}}
+}

@@ -1,5 +1,5 @@
 import {If,Loop,abs as absNode,add,cos as cosNode,distance,dot,fract,length,max as maxNode,mix,mul,property,select,sin as sinNode,step,sub,vec2,vec3} from 'three/tsl'
-import {Fn,attribute,uniform,uniformArray,uv,varying,varyingProperty,positionView,texture,screenCoordinate,faceDirection,smoothstep as ramp} from 'three/tsl'
+import {Fn,attribute,uniform,uniformArray,uv,varyingProperty,positionView,texture,screenCoordinate,faceDirection,smoothstep as ramp} from 'three/tsl'
 import {moving,parted,stipple,whim,gone,live} from './webgpu/land.js'
 import {snowOn,meadow,weathering} from './seasonView.js'
 import * as T from 'three'
@@ -9,7 +9,6 @@ import {square} from '../shared/lakeside.js'
 import {plate,leafy,grassDye} from './foliage.js'
 import {weathered} from './wildRocks.js'
 import {lowGrowth,litter,mapleLitter} from './woodlandLitter.js'
-import {pool} from './woodlandNear.js'
 import {wrack} from './woodlandWrack.js'
 import {undergrowth,plant} from './undergrowth.js'
 import {lotAt} from '../shared/farmland.js'
@@ -21,14 +20,28 @@ const {smoothstep}=T.MathUtils
 // in all over instead of from one edge.
 const STRIDE=241
 
-function fieldMaterial(map,clock,end,count,from=0,hashed=true,saplings=0){
+function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0){
  const base=leafy(new T.MeshLambertMaterial({alphaTest:.36,side:T.DoubleSide,vertexColors:true}))
  const eye=uniform(clock.contact.value),heading=uniform(clock.heading.value),walk=uniform(clock.walk.value)
  const paws=uniformArray(clock.paws.value),hush=uniform(clock.hush.value)
  const reach=uniform(new T.Vector3(end,clock.grassRange.value.z,from)),sides=uniform(count),copse=uniform(saplings)
- const stem=attribute('stem','vec4'),spray=attribute('spray','vec4'),panel=attribute('panel','vec4'),petal=attribute('petal','float')
- const keep=varyingProperty('float'),seed=varyingProperty('float'),coords=uv(),k=spray.z.mod(32)
- const place=({position})=>moving(clock.time,breeze=>{
+ const panel=attribute('panel','vec4'),petal=attribute('petal','float')
+ const keep=varyingProperty('float'),seed=varyingProperty('float'),coords=uv()
+ const tile=varyingProperty('vec2'),tint=varyingProperty('vec3')
+ const place=args=>Fn(()=>{
+  const {position}=args,{stem,spray,local}=patches.read(args),k=spray.z.mod(32)
+  // Stubble is the foot of the straw and nothing above it.
+  const v=k.equal(26).and(stem.w.lessThan(.3)).select(coords.y.mul(.32),coords.y)
+  tile.assign(vec2(coords.x,v).clamp(.006,.994).add(vec2(spray.z.mod(4),k.mul(.25).floor())).mul(vec2(.25,.125)))
+  const own=stem.xz.mul(7).floor().dot(vec2(12.9898,78.233)).sin().mul(43758.5453).fract()
+  const drift=stem.x.mul(.21).add(stem.z.mul(.17).sin().mul(2)).sin().mul(.5).add(.5)
+  const tone=mix(vec3(.77,.81,1.11),vec3(1.22,1.01,.83),own.mul(.58).add(drift.mul(.42)))
+  let dye=k.lessThan(4).or(k.equal(25)).select(grassDye(live(meadow)),vec3(1))
+  for(const [kind,r,g,b] of [[4,1.12,.98,.91],[31,.92,.94,1.13],[14,.85,.88,1.27],[15,1,.96,1.19],[26,1.1,.95,.72]]){
+   dye=k.equal(kind).select(vec3(r,g,b),dye)
+  }
+  tint.assign(tone.mul(dye,spray.w,drift.mul(.34).add(.79),spray.z.greaterThanEqual(63.5).select(vec3(1.48,.52,1.18),vec3(1))))
+  return moving(clock.time,breeze=>{
    const transformed=stem.xyz.toVar()
    const side=spray.xy.toVar()
    // Crops seen from afar stand aside for the finer rows around your feet.
@@ -131,20 +144,10 @@ function fieldMaterial(map,clock,end,count,from=0,hashed=true,saplings=0){
    If(h.lessThanEqual(0).or(growth.lessThanEqual(0)),()=>{
     transformed.assign(stem.xyz.sub(vec3(0,.3,0)))
    })
-   return transformed
- })
- // Stubble is the foot of the straw and nothing above it.
- const v=k.equal(26).and(stem.w.lessThan(.3)).select(coords.y.mul(.32),coords.y)
- const tile=varying(vec2(coords.x,v).clamp(.006,.994).add(vec2(spray.z.mod(4),k.mul(.25).floor())).mul(vec2(.25,.125)))
+   return local(transformed)
+  })
+ })()
  const scan=texture(map,tile)
- const own=stem.xz.mul(7).floor().dot(vec2(12.9898,78.233)).sin().mul(43758.5453).fract()
- const drift=stem.x.mul(.21).add(stem.z.mul(.17).sin().mul(2)).sin().mul(.5).add(.5)
- const tone=mix(vec3(.77,.81,1.11),vec3(1.22,1.01,.83),own.mul(.58).add(drift.mul(.42)))
- let dye=k.lessThan(4).or(k.equal(25)).select(grassDye(live(meadow)),vec3(1))
- for(const [kind,r,g,b] of [[4,1.12,.98,.91],[31,.92,.94,1.13],[14,.85,.88,1.27],[15,1,.96,1.19],[26,1.1,.95,.72]]){
-  dye=k.equal(kind).select(vec3(r,g,b),dye)
- }
- const tint=varying(tone.mul(dye,spray.w,drift.mul(.34).add(.79),spray.z.greaterThanEqual(63.5).select(vec3(1.48,.52,1.18),vec3(1))))
  const colour=()=>{
   const straw=ramp(.78,1.02,scan.r.div(scan.g.max(.001)))
   return hashed?scan.rgb.mul(tint,mix(vec3(1),vec3(.83,.79,1.08),straw)):scan.rgb.mul(tint)
@@ -162,7 +165,7 @@ function fieldMaterial(map,clock,end,count,from=0,hashed=true,saplings=0){
   const mip=ramp(.4,1.9,x.max(y).max(1).log2().mul(.5))
   return mix(a,scan.a.mul(1.35).add(.33).sub(chance.mul(.95)),mip)
  })()
- base.kw={key:hashed?'meadow':'herbs',place,colour,cut,bump:({normal})=>normal.mul(faceDirection)}
+ base.kw={key:hashed?'meadow':'herbs',order:from?6:end>60?4:3,place,colour,cut,bump:({normal})=>normal.mul(faceDirection)}
  snowOn(base,true)
  return base
 }
@@ -191,7 +194,7 @@ function tuftGeometry(stems,sprays,tile,lo,hi,sides,cards){
  return geo
 }
 
-export function understory(chart,quality,clock,copse=0){
+export function understory(chart,quality,clock,copse,patches){
  // Generate the same native cover before and after a tile is unloaded.
  // Excavation and foundations mask it separately in clearPlants().
  const native=chart.source||chart,country=native.country
@@ -200,14 +203,14 @@ export function understory(chart,quality,clock,copse=0){
  const count=low?17:high?28:24
  const map=plate('herbs')
  const sides=country&&!low?3:2
- const base=fieldMaterial(map,clock,reach,sides,0,!low,copse)
+ const base=fieldMaterial(patches,map,clock,reach,sides,0,!low,copse)
  // Nothing but moss takes root in the face of a cliff.
  const wall=(x,z,y)=>abs(native.height(x+.6,z)-y)>.72||abs(native.height(x,z+.6)-y)>.72
  const band=high?171:low?96:135
- const shrubs=fieldMaterial(map,clock,band,sides,0,!low,copse)
+ const shrubs=fieldMaterial(patches,map,clock,band,sides,0,!low,copse)
  // Between the two: fewer and broader tufts of just the same plants, so that a
  // hillside is as green across the bay as it is underfoot.
- const wide=30,out=high?118:low?52:88,rare=low?20:high?31:27,far=fieldMaterial(map,clock,out,2,reach,!low)
+ const wide=30,out=high?118:low?52:88,rare=low?20:high?31:27,far=fieldMaterial(patches,map,clock,out,2,reach,!low)
  function* meadow(tile){
   const stems=[],sprays=[],rnd=streetRandom(seedAt(tile.i,tile.j+91)),step=wide/rare
   if(!country||rows(tile.x,tile.z))return
@@ -402,8 +405,8 @@ function lilies(){
  g.setIndex(index);g.computeVertexNormals()
  return g
 }
-export function chips(root,chart,quality,stone,clock){
- const {group,begin,end}=pool(root,quality)
+export function chips(stage,chart,quality,stone,clock){
+ const {group,begin,end}=stage.pool()
  const tuft=lowGrowth(group,clock,quality,chart)
  const ashore=wrack(group,chart)
  const gravel=group('Shale and shingle',weathered(711,false,1),stone,870)

@@ -19,7 +19,7 @@ function gapNoise(p){
 const barks={pine:{tone:[.2,.16,.125],own:.6,bump:1.3},birch:{tone:[.46,.42,.36],own:.7,bump:1.1}}
 // tuck: between how far and how far it folds into the plainer model, dim: how dark
 // its leaves are by then, cast: where its shade gives out, gone: where it does.
-export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1,cast=[1e4,2e4],gone=[reach-5.5,reach-1.25,1],limber=0}={}){
+export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1,distant=1,cast=[1e4,2e4],gone=[reach-5.5,reach-1.25,1],limber=0}={}){
  const base=leaves?new T.MeshLambertMaterial({map,vertexColors:true,side:T.DoubleSide,alphaTest:.42}):
   skin(new T.MeshStandardMaterial({vertexColors:true}),map,{unit:[scale(map)[0]*(map==='pine'?2:1),4],...barks[map]})
  base.userData.prune=true
@@ -28,14 +28,14 @@ export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1
  const eye=uniform(clock.contact.value),heading=uniform(clock.heading.value),survey=uniform(clock.survey.value)
  const walk=uniform(clock.walk?.value??new T.Vector2(0,-1)),flex=uniform(limber)
  const goneAt=uniform(new T.Vector3(...gone)),castAt=uniform(new T.Vector2(...cast)),tuckAt=uniform(new T.Vector2(...tuck))
- const shade=uniform(leaves?dim:1),frost=leaves&&uniform(exposure(base).value)
+ const shade=uniform(leaves?dim:1),tone=uniform(leaves?distant:1),frost=leaves&&uniform(exposure(base).value)
  const thinning=varyingProperty('float'),seed=varyingProperty('float'),tint=varyingProperty('float'),ray=varyingProperty('vec2')
- const place=({position})=>Fn(builder=>{
-  const m=matrix(),root=m.element(3).xyz,range=root.xz.distance(eye.xz)
+ const place=({position,matrix:pose,branchRoom,instanceColour})=>Fn(builder=>{
+  const m=pose??matrix(),root=m.element(3).xyz,range=root.xz.distance(eye.xz)
   seed.assign(root.xz.dot(vec2(.5271,.3263)).fract())
   const fold=builder.geometry.hasAttribute('tuck')?attribute('tuck','vec4'):vec4(0,0,0,1)
   const tight=smoothstep(tuckAt.x,tuckAt.y,range),p=position.add(fold.xyz.mul(tight)).toVar()
-  tint.assign(mix(1,fold.w.mul(shade),tight))
+  tint.assign(mix(tone,fold.w.mul(shade),tight))
   const at=m.mul(vec4(p,1)).xyz,h=at.y.sub(root.y).max(0),axis=m.element(0).xz,dir=axis.div(axis.length().max(.001))
   let mask=surveyCut(root.xz,survey,eye)
   if(leaves)mask=mask.max(surveyCut(at.xz,survey,eye))
@@ -54,8 +54,9 @@ export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1
     const gust=at.xz.dot(vec2(.63,-.293)).sub(time.mul(1.57)).sin().mul(.6).add(.4)
     drift=drift.add(heading.mul(gust).add(vec2(heading.y,heading.x.negate()).mul(flicker,.53)).mul(uv().y.mul(4).fract().pow2(),.092))
    }
-   const d=drift.add(part,prune(at.xz.add(drift).sub(root.xz)))
-   return p.add(localDrift(m,vec3(d.x,drift.dot(drift).mul(-.14).sub(part.dot(part).mul(.34)),d.y)))
+   const d=drift.add(part,prune(at.xz.add(drift).sub(root.xz),branchRoom))
+   const bent=p.add(localDrift(m,vec3(d.x,drift.dot(drift).mul(-.14).sub(part.dot(part).mul(.34)),d.y)))
+   return instanceColour?instanceColour.g.equal(0).select(vec3(0),bent):bent
   })
  })()
  const d2=positionView.dot(positionView)
@@ -88,6 +89,8 @@ export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1
   return mix(mix(c,vec3(.82,1.45,.36).mul(light),frost.w.mul(2.7).min(1)),
    vec3(.55,1.08,.8).mul(light).add(smoothstep(.06,.26,light).mul(.54)),frost.z)
  }
- base.kw={key:leaves?'sprays':'wood',place,colour,cut,tint:leaves?season:undefined,bump:leaves?({normal})=>normal.mul(faceDirection):undefined}
+ // Behind the solid trunks and hills, draw the nearest cutouts first.
+ const order=leaves?(distant<1?5:dim<1?4:2):0
+ base.kw={key:leaves?'sprays':'wood',order,place,colour,cut,tint:leaves?season:undefined,bump:leaves?({normal})=>normal.mul(faceDirection):undefined}
  return base
 }

@@ -2,7 +2,7 @@ import {treeDye,treeTone,greenForm,fill,sunlight} from './woodlandColour.js'
 import {groveTops} from './groveTops.js'
 import {exposure} from './seasonView.js'
 import * as T from 'three/webgpu'
-import {Fn,uniform,uniformArray,attribute,varyingProperty,positionGeometry,positionWorld,cameraPosition,vec2,vec3,vec4,int,float,mix,smoothstep,step,texture} from 'three/tsl'
+import {Fn,uniform,uniformArray,varyingProperty,positionGeometry,positionWorld,cameraPosition,vec2,vec3,vec4,int,float,mix,smoothstep,step,texture} from 'three/tsl'
 import {field,groveCell,reserved,seedAt,spacing} from '../shared/grove.js'
 import {surveyCut,moving,stipple,sway} from './webgpu/land.js'
 import {sunDir,haze} from './webgpu/lightField.js'
@@ -17,14 +17,14 @@ const leans=uniformArray(crownLean)
 
 // Light both sides of each rounded crown at its vertices. The portrait
 // carries the self-shadow and transmitted colour.
-function material(map,distances,air,group,clock){
- const m=new T.MeshBasicNodeMaterial({name:group?'Forest skyline':'Tree portraits',side:T.DoubleSide,fog:false})
+function material(map,distances,air,group,clock,patches){
+ const m=new T.MeshBasicMaterial({name:group?'Forest skyline':'Tree portraits',side:T.DoubleSide,fog:false})
  const limits=uniform(distances),aloft=uniform(air),frost=uniform(exposure().value),tops=group&&groveTops()
  const heading=uniform(clock.heading.value),survey=uniform(clock.survey.value),eye=uniform(clock.contact.value)
- const stand=attribute('stand','vec4'),portrait=attribute('portrait','vec4')
  const leafUV=varyingProperty('vec2'),lightAxis=varyingProperty('vec2'),overhead=varyingProperty('vec4')
  const pigment=varyingProperty('vec3'),coverage=varyingProperty('float'),seed=varyingProperty('float')
- m.positionNode=Fn(()=>{
+ const place=args=>Fn(()=>{
+  const {stem:stand,spray:portrait,local}=patches.read(args)
   const delta=stand.xyz.sub(cameraPosition),range=delta.xz.length()
   seed.assign(stand.xz.dot(vec2(.5271,.3263)).fract())
   const right=vec3(delta.z.negate(),0,delta.x).div(range.max(.01))
@@ -74,10 +74,10 @@ function material(map,distances,air,group,clock){
     const canopy=stand.xyz.add(right.mul(sx,width),vec3(right.z.mul(r),h.mul(.42),right.x.negate().mul(r)))
     p=mix(p,canopy,top)
    }
-   return life.lessThanEqual(0).or(h.lessThanEqual(0)).select(stand.xyz,p)
+   return local(life.lessThanEqual(0).or(h.lessThanEqual(0)).select(stand.xyz,p))
   })
  })()
- m.outputNode=Fn(()=>{
+ const output=()=>Fn(()=>{
   const scan=texture(map,leafUV).bias(-.4)
   const p=leafUV.mul(vec2(4096,3072)),dx=p.dFdx(),dy=p.dFdy()
   const lod=dx.dot(dx).max(dy.dot(dy)).max(1).log2().mul(.5)
@@ -93,8 +93,9 @@ function material(map,distances,air,group,clock){
   const light=c.dot(vec3(.38,.51,.11))
   const leaf=mix(mix(c,vec3(.84,1.48,.36).mul(light),frost.w.mul(2.7).min(1)),
    vec3(.64,1.08,.88).mul(light).add(smoothstep(.095,.32,light).mul(.24)),frost.z)
-  return vec4(haze(leaf.mul(pigment),positionWorld),1)
+  return haze(leaf.mul(pigment),positionWorld)
  })()
+ m.kw={key:m.name,order:group?10:8,place,output}
  return m
 }
 function batch(tile,mat,values,props,low,high,margin){
@@ -170,11 +171,11 @@ function mark(n,values,props,offshore=false){
  props.push(n.form+(offshore?8:0),n.height*(.84+.05*Math.sin(n.angle*3))*(n.angle<3.14?-1:1),n.angle,n.tone)
 }
 
-export function horizon(chart,map,detail,quality,clock){
+export function horizon(chart,map,detail,quality,clock,patches){
  const low=quality==='low',high=quality==='high'
  const far=high?5600:low?4230:4930,mid=high?530:low?355:462
  const limits=new T.Vector3(detail,mid,far),aloft=new T.Vector3(0,mid,0)
- const masses=material(map,limits,aloft,true,clock),singles=material(map,limits,aloft,false,clock)
+ const masses=material(map,limits,aloft,true,clock,patches),singles=material(map,limits,aloft,false,clock,patches)
  const cell=low?45:38
  const grid=28
  const islets=isletIndex(chart,cell*grid)

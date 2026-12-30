@@ -4,6 +4,7 @@ import * as T from 'three'
 import {bankGround} from './bank.js'
 import {dressPoint} from './ground.js'
 import {square} from '../shared/lakeside.js'
+import {landTiles} from './webgpu/landTiles.js'
 import {shoreMaterial} from './webgpu/landGround.js'
 
 function topology(n){
@@ -107,11 +108,17 @@ export function coasts(scene,chart,quality,sky){
  const firepit=new T.Vector4(1e5,1e5,1,0)
  const roads=roadMap(),net=topology(n)
  roads.uniforms.rutWet={value:0}
- const mat=shoreMaterial(firepit,roads,sky)
+ const mat=shoreMaterial(firepit,roads,sky),show=landTiles(scene,n,net,firepit,roads,sky)
  const root=new T.Group()
  root.name='Canadian Shield';root.matrixAutoUpdate=false;root.matrixWorldAutoUpdate=false
  scene.add(root);root.updateMatrixWorld(true)
- const attach=m=>{m.visible=false;root.add(m);m.updateMatrixWorld(true);m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false}
+ // Dug banks have their own topology. The deep floor follows the
+ // diver's camera layer. Only these need individual draws.
+ const attach=(m,bank=false)=>{
+  m.visible=false
+  if(!bank&&m.layers.isEnabled(0))return
+  root.add(m);m.updateMatrixWorld(true);m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false
+ }
  const place=m=>{m.updateMatrix();m.matrixWorldAutoUpdate=true;m.updateMatrixWorld(true);m.matrixWorldAutoUpdate=false}
  const store=new Map(),draw=[]
  let far=12288
@@ -134,7 +141,7 @@ export function coasts(scene,chart,quality,sky){
    }else{
     const bank=tile?.bank||bankGround(chart,mat,x,z),mesh=bank.update(edits)
     if(tile&&!tile.bank&&tile.mesh){root.remove(tile.mesh);tile.mesh.geometry.dispose()}
-    if(tile?.bank)place(mesh);else attach(mesh)
+    if(tile?.bank)place(mesh);else attach(mesh,true)
     tile={bank,mesh,canCast:true,revision:stamp,last:revision};store.set(key,tile)
    }
   }
@@ -206,6 +213,7 @@ export function coasts(scene,chart,quality,sky){
   for(let i=Math.floor((x-far)/span);i<=Math.floor((x+far)/span);i++)
    for(let j=Math.floor((z-far)/span);j<=Math.floor((z+far)/span);j++)if(i!==a||j!==b)visit(i*span,j*span,span)
   for(const mesh of draw)mesh.visible=true
+  show(draw)
   if(!pending||store.size>400){
    const cut=revision-(pending?24:7)
    for(const [key,tile] of store){
@@ -215,6 +223,6 @@ export function coasts(scene,chart,quality,sky){
    }
   }
  }
- refresh.stats=()=>({pending,chunks:store.size,visible:root.children.filter(m=>m.visible).length})
+ refresh.stats=()=>({pending,chunks:store.size,visible:draw.length})
  return refresh
 }
