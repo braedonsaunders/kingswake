@@ -147,9 +147,9 @@ test('the high ledges join the measured face and stop a walker at either end',()
  }
 })
 
-test('broken stone runs into the water on both sides of the West Arm narrows',()=>{
+test('broken stone runs into the water at the narrows and on other low granite banks',()=>{
  const chart=loadAtlas()
- for(const [x,z] of [[-30845,2580],[-30834,2676],[-30835,2645]]){
+ for(const [x,z] of [[-30845,2580],[-30834,2676],[-30835,2645],[13250,-5494],[-39874,-1694],[-14734,11773]]){
   let chips=0,blocks=0,wet=0
   eachShelf(chart,x,z,26,()=>{},o=>{
    if(o.sx<.17)chips++
@@ -160,4 +160,5 @@ test('broken stone runs into the water on both sides of the West Arm narrows',()
   })
   assert.ok(chips&&blocks&&wet,[x,z,chips,blocks,wet].join(','))
  }
+ eachShelf(chart,1374,1077,26,()=>{},()=>assert.fail('split granite on the sand beach'))
 })

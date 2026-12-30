@@ -579,9 +579,12 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
  function update(dt,camera,t,origin=null,casualties){
   if((baking||desk.length)&&(update.hurry||!update.defer))writePoses(update.hurry?8:.35)
   flushBones(renderer)
-  root.updateMatrixWorld();camera.updateMatrixWorld?.()
-  frustum.setFromProjectionMatrix(clash.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(root.matrixWorld))
+  // worldToLocal updates the root and its parents. Leave the joints
+  // until the new poses are in place, unless the whole crowd moved.
+  if(root.matrixWorldNeedsUpdate)root.updateMatrixWorld()
+  camera.updateMatrixWorld?.()
   spot.setFromMatrixPosition(camera.matrixWorld);root.worldToLocal(spot);const ex=spot.x,ey=spot.y,ez=spot.z
+  frustum.setFromProjectionMatrix(clash.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(root.matrixWorld))
   follow(t,spot)
   if(epoch===null||Math.abs(t-epoch)>3600){epoch=floor(t);prevCt=t-epoch}
   previousClock.value=prevCt

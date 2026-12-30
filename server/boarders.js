@@ -1,6 +1,7 @@
 import {armedTool} from '../shared/arms.js'
 import {prize as splitPrize} from './goods.js'
 import {hullPlan,deckId} from '../shared/hullDeck.js'
+import {inRoom,pacePrize,prizeChest,prizeOpen} from '../shared/cabins.js'
 import {hulls,specs,flagship,beamOf,offset,range} from '../shared/navy.js'
 import {armCaptain} from '../shared/heavy.js'
 import {fighters} from '../shared/combat.js'
@@ -133,12 +134,13 @@ export function boardersAction(world,p,a){
  const d=over(p),s=p.ship,e=preyOf(world,s),{w}=world;if(!d||!e||p.hp<=0||deckId(e)!==d.id)return
  const plan=hullPlan(e.hull),near=(q,r)=>hypot(q.x-d.x,q.z-d.z)<r&&abs(q.y-d.y)<.8
  if(a.op==='back'){
-  if(!near(plan.way(ours(s,e)),3.4))return
+  if(!near(plan.way(ours(s,e)),3.4)&&!(prizeOpen(s,e)&&inRoom(e,d)))return
   return home(world,p,'back')
  }
  if(a.op==='chest'){
   if(!s.board.clear)return tell(world,p,'Not while they are still at it')
-  if(e.chest||!near(plan.chest,2.4))return
+  const box=prizeChest(e,d)
+  if(e.chest||!box||hypot(box.x-d.x,box.z-d.z)>2.4)return
   return open(world,s,e,p)
  }
  if(a.op==='colours'){
@@ -161,7 +163,17 @@ export function boardersMove(world,p,a){
   return
  }
  const e=preyOf(world,p.ship),d=over(p);if(!e||deckId(e)!==d.id)return home(world,p,'lost')
- if(!deckStep(world,p,a,e,hullPlan(d.hull).pacing))send(world,p)
+ // deckStep normally lets a walker catch up round a corner. On a prize
+ // the same x and z can lead to three floors. Keep the swept position
+ // when somebody pushes at a closed hatch or misses the stair.
+ const move={...a,deck:{...a.deck}}
+ let blocked=false
+ deckStep(world,p,move,e,(q,dx,dz)=>{
+  pacePrize(p.ship,e,q,dx,dz)
+  blocked=hypot(move.deck.x-q.x,move.deck.z-q.z)>.05
+  if(blocked)Object.assign(move.deck,q)
+ })
+ if(blocked)send(world,p)
 }
 // A captain watches from the quarterdeck until it starts to look expensive.
 export function boarderTick(world,o){
@@ -210,6 +222,7 @@ export function tickBoarders(world){
   if(!!b.foot!==foot)b.foot=foot
   if(foot&&!b.clear)covering(world,s,e,b)
   if(foot&&!b.clear&&!crewOf(world,e).length){b.clear=true;e.men=0;say(world,s,'clear',{name:e.name})}
+  e.cabinOpen=!!b.clear
  }
  // Nobody stands on a deck that has gone.
  const lost=o=>o.deck?.hull&&!held.has(o.group);if(land.enemies.some(lost))land.enemies=land.enemies.filter(o=>!lost(o))

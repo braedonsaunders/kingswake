@@ -120,7 +120,8 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
   for(const e of folk.everyone(o)){
    if(e.lx===undefined||hypot(e.lx-d.x,e.lz-d.z)>(e.role?2.9:2.6)||abs(e.ly-d.y)>1||!unwalled(d,{x:e.lx,z:e.lz,y:e.ly}))continue
    if(armed&&!e.role&&places[e.i]){add(.6,e.lx,e.lz,{focus:true,text:'“Your purse, please”',go:()=>send('steam',{op:'purse',i:e.i})});continue}
-   const v=e.role&&e.role!=='player'&&e.role!=='hand'?1:.2
+   // The musicians stand together. Pointing at either one should reach them.
+   const v=e.role&&e.role!=='hand'?1:.2
    add(v,e.lx,e.lz,{focus:true,text:label(d.id,e)+(sandwich(g.p,d.id)?.role===e.role&&e.role?' · Parcel':''),go:()=>talk(l,e)})
   }
   return best

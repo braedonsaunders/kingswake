@@ -76,6 +76,10 @@ test('only changed runs are sent after the first upload',()=>{
  for(const i of [1,2,5])h[i].move(new Matrix4())
  flush();flush()
  assert.deepEqual(runs,[[0,112],[16,32],[80,16]])
+ runs.length=0
+ for(const i of [5,2,4,3,2,0])h[i].move(new Matrix4().makeTranslation(i,0,0))
+ flush()
+ assert.deepEqual(runs,[[0,16],[32,64]])
 })
 
 test('an exhausted list does not corrupt an existing draw or leak a slot',()=>{
@@ -156,6 +160,35 @@ test('shared streams keep old ranges through growth and reuse released slots',as
  assert.equal(s.spans.array[21],0)
  assert.equal(s.spans.array[22],0)
  batch.dispose()
+})
+
+test('shared bindings visit one camera version once and restart on a new allocation',async()=>{
+ const {compactUniforms}=await import('../src/webgpu/stageBindings.js')
+ const camera={shared:true,updateType:'render',version:0},object={shared:true,updateType:'object',version:0}
+ const group={bindings:[{groupNode:camera},{groupNode:camera}]}
+ let calls=0,state={}
+ const manager={get:()=>state,_update(){calls++}}
+ const restore=compactUniforms({renderer:{_bindings:manager}})
+ const twice=()=>{manager._update(group);manager._update(group)}
+ twice()
+ assert.equal(calls,1)
+ camera.version++
+ twice()
+ assert.equal(calls,2)
+ state={}
+ twice()
+ assert.equal(calls,3)
+ group.bindings[0].groupNode=object
+ twice()
+ assert.equal(calls,5)
+ state={}
+ group.bindings.reverse()
+ twice()
+ assert.equal(calls,7)
+ restore()
+ group.bindings.pop()
+ twice()
+ assert.equal(calls,9)
 })
 
 test('raw uniform uploads compare bits and respect fresh GPU allocations',async()=>{

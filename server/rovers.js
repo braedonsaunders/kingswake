@@ -117,7 +117,7 @@ export function callOut(world,s,id,target){
 const quarrels=new WeakMap(),lookouts=new WeakMap()
 export function smallFry(s){
  const h=hulls[s.hull]
- return (s.victories||0)<2&&(h.guns<=3||h.kind==='cargo')
+ return s.hull==='swift'||(s.victories||0)<2&&(h.guns<=3||h.kind==='cargo')
 }
 function company(w,e){
  const f=w.w.fleet
@@ -128,8 +128,15 @@ function grievance(e,key){
  return 'fight.'+(e.hunt||'boat')+'.'+key.quarrel
 }
 export function provoke(w,e,s){
+ if(e.hunt==='assize'&&!smallFry(s)&&!challenged(s))return
  if(s.outsailed)delete s.outsailed[e.hunt||e.name]
- if(!smallFry(s)&&e.company!==5)return
+ // Returning fire does not invite the rest of the squadron. Firing
+ // first at a different ship, taking a chest or calling a duel does.
+ const leg=s.pursuit
+ if(leg?.id===e.id&&leg.last+45>=w.w.time){
+  leg.fighting=w.w.time
+  return
+ }
  const key=company(w,e)
  let ids=quarrels.get(key)
  if(!ids)quarrels.set(key,ids=new Set())
@@ -151,16 +158,28 @@ export function provoke(w,e,s){
   book.push(tag)
  }
 }
-export function spared(w,e,s){
- if(s.outsailed?.[e.hunt||e.name]>w.w.time)return true
- if(!smallFry(s))return false
+function invited(w,e,s){
  const key=company(w,e)
- if(quarrels.get(key)?.has(s.id)||e.company===5&&!key.quarrel)return false
+ if(quarrels.get(key)?.has(s.id))return true
  if((e.haven||key.quarrel)&&w.active.get(s.id)?.tales?.includes(grievance(e,key))){
   provoke(w,e,s)
-  return false
+  return true
  }
- return true
+ return false
+}
+// One ship may follow through brief losses of sight. The clock lives
+// on the player's boat so changing attacker or rejoining cannot reset it.
+export function resting(w,e,s){
+ const leg=s.pursuit,now=w.w.time
+ if(!(leg?.next>now)||leg.id===e.id&&leg.last+45>=now)return false
+ // The invitation is safe to hear even on a quiet crossing. The
+ // Assize still needs an aimed shot before she can join the fight.
+ if(e.hunt==='assize'&&veteran(s))return false
+ return !invited(w,e,s)
+}
+export function spared(w,e,s){
+ if(s.outsailed?.[e.hunt||e.name]>w.w.time)return true
+ return e.smuggler||smallFry(s)?!invited(w,e,s):resting(w,e,s)
 }
 // Take a look and sheer away. A sentry fires into empty water ahead
 // of the bow. The warning ball can never hit another crew.
@@ -180,7 +199,8 @@ export function lookOver(w,e,s,step){
    const q=offset(s,0,-specs(s).L*.5-19),r=range(e,q)
    fleet.shots.push({id:e.id,n:++fleet.seq,bank:'deck',kind:'round',warning:true,i:0,x:e.x,y:3,z:e.z,yaw:bearing(e,q),v:94,age:0,life:r/94+.06,arc:loft('round',r),dmg:0})
   }
-  w.msg(e.name+(e.haven?' · Leave the chest and sail on!':' · Nothing aboard worth the powder.'),'toll',s.id)
+  const hail=e.haven?'Leave the chest and sail on!':e.smuggler?'Fire to chase the smuggler, or let her go.':'Nothing aboard worth the powder.'
+  w.msg(e.name+' · '+hail,'toll',s.id)
  }
  if(watch.until>time){
   steer(w,e,step,watch.yaw,2,'Turning away')
@@ -246,8 +266,7 @@ function steer(world,e,step,yaw,sail,tactic){
  const turn=world.atlas.height(ahead.x,ahead.z)>-3?1:clamp(rel*2.5-e.turn*.7,-1,1)
  step(world,e,specs(e),turn)
 }
-// Changing targets in a convoy or losing sight for a puff of smoke
-// cannot start another four minutes. Only a new best range counts.
+// Neither smoke nor changing targets in a convoy resets the clock.
 const pursuits=new WeakMap()
 export function landed(e,s,time){
  const leg=pursuits.get(e)
@@ -269,12 +288,30 @@ export function giveUp(world,e,s,d,step){
  const now=world.w.time
  let leg=pursuits.get(e)
  if(!leg||now-leg.last>45){
-  leg={hit:now,closed:now,best:d}
+  leg={start:now,hit:now,closed:now,best:d}
   pursuits.set(e,leg)
  }
  leg.last=now;leg.target=s.id
  if(d<leg.best-20){leg.best=d;leg.closed=now}
- if(now-min(leg.hit,leg.closed)<(e.hunt||e.company===5?300:240))return false
+ const willing=invited(world,e,s)
+ if(!willing){
+  // At most three two-minute pursuits in a rolling hour. Leave at
+  // least twelve minutes after even a long exchange of fire.
+  if(s.pursuit?.id!==e.id||s.pursuit.next<=now)s.pursuit={id:e.id,start:now}
+  const q=s.pursuit
+  q.last=now
+  q.next=Math.max(q.start+1200,now+720)
+  leg.start=min(leg.start,q.start)
+ }
+ if(willing||s.pursuit?.fighting>now-30){
+  const outrun=now-Math.max(leg.hit,leg.closed,e.hitAt||0)>=120
+  if(!outrun&&now-min(leg.hit,leg.closed)<(e.hunt||e.company===5?300:240))return false
+ }else if(now-leg.start<120)return false
+ return breakOff(world,e,s,step)
+}
+// The second minute can end while the fleeing ship is hidden in smoke.
+export function breakOff(world,e,s,step){
+ const now=world.w.time
  // Record the captain on the boats, so leaving sight and mustering
  // fresh escorts cannot undo a successful escape.
  const key=e.hunt||e.name
@@ -282,9 +319,10 @@ export function giveUp(world,e,s,d,step){
   const q=p.ship
   if(!q?.active||q.hp<=0||q!==s&&(p.travel||range(q,s)>400))continue
   const book=q.outsailed??={}
-  book[key]=book.next=now+480
+  book[key]=book.next=now+720
+  if(q.pursuit?.id===e.id)q.pursuit.id=0
   if(e.hunt)watches.get(q)?.delete(e.hunt)
-  world.msg(e.name+' · Let them go! Bring her round.','toll',p.id)
+  world.msg(e.name+' · Bring her round. Even our wake’s out of breath!','toll',p.id)
  }
  turnAway(world,e,s,step)
  return true

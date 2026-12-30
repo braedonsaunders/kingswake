@@ -90,6 +90,9 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
    if(plant.shield)return false
    const {lee,flow}=shelter(x,z),bank=lee*lee*(1-.94*m[9]-.55*m[8])
    if(roll<.96*ease(flow,.07,.78))return false
+   // Open runs between stands of bulrush. Along the same contour
+   // the cover varies with the bed, even over a level mud flat.
+   if(margin===3&&pick>.22+.78*ease(.58*patch+.42*damp,.21,.68))return false
    const bed=ease(.48*damp+.34*patch+.18*colony,.33,.64)*bank
    if(!bush&&flow<.13&&depth>.32&&depth<1.16&&pick<.28*bed*bed*ease(patch,.18,.65)){
     plant.pad=.5+.74*scale
@@ -115,7 +118,12 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
    return say(sedge,.7+.35*scale,1+.4*scale,light)
   }
   if(depth<.8&&colony<.55)return say(bulrush,depth+1.05+.6*scale,1.2+.5*scale,light)
-  if(depth<1.15&&near>.4&&colony>.5)return say(rice,depth+1.1+.5*scale,1.5+.5*scale,light*1.08)
+  if(depth<1.15&&near>.4&&colony>.5){
+   // Older stalks stand above the younger green fringe of the bed.
+   const ripe=ease(.61*patch+.39*roll,.31,.72)
+   if(ripe<.2)return pick<.56&&say(bulrush,depth+.57+.57*scale,.73+.51*scale,light)
+   return say(rice,depth+.47+.55*scale+.61*ripe,.83+.38*scale+.55*ripe,light*(.74+.34*ripe))
+  }
   return false
  }
  // The cut ends in uneven bites where a rake or wheel turns.
@@ -129,6 +137,15 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
  const tile=c.crowns?.(x,z)
  const granite=tile&&margin===0&&kind!==5&&kind!==10&&c.nearWater(x,z)>2
  const back=granite?bareBank(tile,x,z,y,edgeM):0
+ // A cell of rocky soil can end halfway up a grassy bank. Carry the
+ // sedge and sweet gale across that boundary wherever soil remains.
+ if(granite&&back<.52&&y>.1&&m[6]>.04){
+  const fringe=ease(m[6],.04,.28)*ease(y,.1,.42)*(1-ease(back,.15,.52))
+  if(pick<fringe*(bush?.72:.91)){
+   if(bush)return say(y<.84?gale:blueberry,.34+.59*scale,.83+patch,.74+.24*patch)
+   return say(y<.62?sedge:tint<.44?bent:bluejoint,.22+.43*scale,.67+.53*patch,.82+.23*patch)
+  }
+ }
  if(tile&&lake&&kind!==5&&kind!==10&&!(margin===3&&kind===6)){
   const stone=granite?back:measured(tile,x,z,true)
   if(stone>.58)return false
@@ -155,8 +172,9 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
   }
  }
  if(margin===3&&y<.57){
-  if(y<.25&&bush)return say(reeds,1.1+.9*scale,1+scale,.83+.24*patch)
-  return pick<.79&&say(sedge,.4+.44*scale,.74+.5*scale,.78+.27*patch)
+  const bed=ease(.54*damp+.46*patch,.22,.7)
+  if(y<.25&&bush&&pick<bed)return say(reeds,.66+1.18*scale,.8+scale,.73+.35*patch)
+  return pick<.31+.6*bed&&say(tint<.29?reedgrass:sedge,.23+.27*bed+.38*scale,.54+.6*scale,.7+.34*patch)
  }
  // The bare shelf is scoured clean every spring. The first plants
  // trail along seams above the stain, in low mats sheltered from wind.

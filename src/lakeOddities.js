@@ -36,8 +36,14 @@ function breakfast(b,palette){
   lathe(pot,'plain',colour,0,0,0,[[0,-.19],[.29,-.19],[.36,-.11],[.37,.21],[.34,.36],[.25,.46],[.195,.47],[.19,.51]],20)
   for(const y of [.13,.19])pot.round('plain',cream,0,y,0,.375,.035,.375,20,false)
   pot.round('plain',iron,0,.485,0,.204,.027)
-  pot.tube('plain',colour,[[.29,.11,0],[.46,.19,0],[.54,.43,0],[.69,.53,0]],u=>.128-.065*u,12)
-  pot.tube('plain',iron,[[.68,.525,0],[.71,.545,0]],.071,12)
+  // The neck bends twice before it flares into a rolled lip.
+  const neck=[]
+  for(let i=0;i<=16;i++){
+   const t=i/16,u=1-t
+   neck.push([.28*u*u*u+1.69*u*u*t+1.35*u*t*t+.7*t*t*t,.12+.42*t,0])
+  }
+  pot.tube('plain',colour,neck,u=>.13-.072*sin(u*1.8),18)
+  pot.tube('plain',iron,[[.678,.527,0],[.697,.538,0],[.712,.546,0]],u=>.063+.009*sin(PI*u),18)
   pot.tube('plain',tar,[[0,.33,-.32],[0,.7,-.33],[0,.84,-.21],[0,.84,.21],[0,.7,.33],[0,.33,.32]],.026)
   pot.tube('oak',oak,[[0,.84,-.17],[0,.84,.17]],.048)
  }
@@ -75,7 +81,7 @@ function breakfast(b,palette){
   if(toque.visible){
    afloat(toque,.22,3.31,wave)
    toque.position.y-=.93*(1-ease((age-.94)/.64))
-   toque.rotation.z=-.28+.22*sin(t*3)
+   toque.rotation.z=.055*sin(t*2)
   }
   // Follow the rendered post through the waves and local traffic avoidance.
   const raft=g.traffic?.live.get(at.raft)?.rig?.root

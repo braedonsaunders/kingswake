@@ -49,3 +49,10 @@ test('a shared task, a stool and passing feet give the same result in either ord
  at(people[0],1234)
  assert.deepEqual(people.slice().reverse().map(p=>at(p,600)).reverse(),all)
 })
+
+test('the two fallers at Windfall have room for both axes',()=>{
+ const s=sites.find(s=>s.id==='booth-cutters-camp')
+ const [a,b]=['kalevi','emery'].map(id=>personAt(s,s.settle.people.find(p=>p.id===id),896.1))
+ assert.equal(a.pose,'chop');assert.equal(b.pose,'chop')
+ assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>=1.85)
+})

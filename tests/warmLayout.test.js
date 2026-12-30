@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {CanvasTexture,Scene} from 'three'
+import {CanvasTexture,Scene,PerspectiveCamera,Mesh,MeshStandardMaterial} from 'three'
+import {makeTraffic} from '../src/traffic.js'
 import {warmHarness} from '../src/rides.js'
 import {warmStandard} from '../src/camps.js'
 import {warmBirds} from '../src/wildfowl.js'
@@ -39,4 +40,27 @@ test('travel layouts draw no indices and stay until the first ordinary colour pa
  assert.equal(live.length,1)
  assert.ok(live[0].geometry.drawRange.count>0)
  assert.equal(live[0].geometry.instanceCount,1)
+})
+
+test('only a saved helm prepares the ship surfaces and the watch before play',()=>{
+ const camera=new PerspectiveCamera(),oak=new Mesh(undefined,new MeshStandardMaterial())
+ camera.position.set(-5000,4,-5000)
+ camera.updateMatrixWorld()
+ oak.name='Ship · oak'
+ oak.material.kw={key:'scorched'}
+ const chart={ports:[],height:()=>-12,water:()=>false}
+ const g={view:{renderer:{late:{all:true}}},p:{ship:{active:true,id:3}},hullOf:id=>id===3?oak:null,day:1,w:{province:{}},seaWave:()=>0}
+ const traffic=makeTraffic(new Scene(),chart,g,{},'high',{time:{value:1}})
+ const step=ashore=>traffic.update(.016,camera,1,1,{ashore})
+ const samples=()=>traffic.root.children.filter(m=>m.geometry?.drawRange.count===0)
+ step(true)
+ assert.equal(samples().length,0)
+ step(false)
+ const list=samples()
+ assert.ok(list.some(m=>m.material===oak.material))
+ for(const name of ['Prints','Port · fire','Fire and smoke','Pipe smoke']){
+  assert.ok(list.some(m=>m.material.name===name),name)
+ }
+ step(false)
+ assert.equal(samples().length,list.length)
 })

@@ -40,6 +40,17 @@ export function crossing(d,a){
  d.lift=Number.isFinite(t)&&t>0&&t<.77?min(headroom(d.hull,d),rise(6.85,t)):0
  if(hypot(vx,vz)<=8.2&&Number.isFinite(vx)&&Number.isFinite(vz)&&clearsRail(d,vx,vz,d.lift))return {vx,vz,vy:6.85-18*t}
 }
+// Off a ship is like any other jump: let go of the stick and the stride stops.
+// Only never back in through her side. A ship under way carries them along.
+export function steerFall(f,x,z,dt){
+ const [cx,cz]=f.carry||[0,0]
+ if(!f.out){const n=hypot(f.vx-cx,f.vz-cz);f.out=n>.01?[(f.vx-cx)/n,(f.vz-cz)/n]:[0,0]}
+ const k=1-Math.exp(-22*dt),[u,w]=f.out
+ let vx=f.vx-cx,vz=f.vz-cz
+ vx+=(x-vx)*k;vz+=(z-vz)*k
+ const back=min(0,vx*u+vz*w)
+ f.vx=cx+vx-back*u;f.vz=cz+vz-back*w
+}
 export function fallStep(q,dt){
  const f=q.fall
  q.x+=f.vx*dt;q.z+=f.vz*dt;q.y+=(f.vy-9*dt)*dt;f.vy-=18*dt

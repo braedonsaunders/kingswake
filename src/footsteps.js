@@ -24,7 +24,12 @@ export function footsteps(g){
  function packet(q){
   // An idle player's repeated pose must be byte-identical for the server's idle check.
   const msg={on:q.aboard?'aboard':q.gang?'gang':'',...(q.airTime?{air:q.airTime}:{})}
-  if(q.fall?.air){msg.offRail=[q.fall.vx,q.fall.vz];msg.air=q.fall.air}
+  const f=q.fall
+  if(f&&(!f.air||f.sent)){
+   path=[]
+   return {...msg,fell:[f.vx,f.vy,f.vz],...f.landed?{landed:true,swim:!!q.swim}:{}}
+  }
+  if(f){f.sent=true;msg.offRail=[f.vx,f.vz];msg.air=f.air}
   if(last===q&&path.length>1&&!q.row&&!q.deck){
    path.pop()
    const [x,z]=path[0],dx=q.x-x,dz=q.z-z
@@ -34,14 +39,17 @@ export function footsteps(g){
   path=[]
   return msg
  }
+ // The feet are where the lake says. The eyes follow in a moment.
+ function blend(q,t){
+  const x=q.x-t.x,z=q.z-t.z,y=q.y-t.y
+  offset=Math.hypot(x,z,y)<=1.5?{x,z,y,start:g.clock}:null
+ }
  function correct(m){
   path=[]
   const q=g.walker,t=m.travel
   if(!m.correction){offset=null;return false}
   if(!q||!t||q.row!==t.row||q.deck?.id!==t.deck?.id)return true
-  const x=q.x-t.x,z=q.z-t.z,y=t.y-q.y
-  if(Math.hypot(x,z,y)<=1.5)offset={x,z,y:-y,start:g.clock}
-  else offset=null
+  blend(q,t)
   // Keep the live camera direction, jump arc and controls. Only the server
   // chooses a replacement floor and horizontal position.
   const {yaw,pitch,lift}=q
@@ -58,7 +66,7 @@ export function footsteps(g){
   camera.position.x+=offset.x*s;camera.position.y+=offset.y*s;camera.position.z+=offset.z*s
   if(t>=1)offset=null
  }
- return {advance,mark,packet,correct,ease}
+ return {advance,mark,packet,correct,blend,ease}
 }
 
 // A dry sole can be well below the waterline. Decide on the planks

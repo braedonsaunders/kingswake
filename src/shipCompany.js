@@ -449,7 +449,7 @@ function dressForDeck(p,wet,foe,cabin=false){
  p.cap=clothe(p.group,kind,l)
 }
 
-const smoke=new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.24,depthWrite:false})
+export const pipeSmoke=new T.MeshBasicMaterial({name:'Pipe smoke',vertexColors:true,transparent:true,opacity:.24,depthWrite:false})
 const tools=new Map(),up=new T.Vector3(0,1,0),end=new T.Vector3()
 function tool(name){
  if(!tools.has(name)){
@@ -604,7 +604,7 @@ function tool(name){
     b.tube('plain',j%2?0xe9d9ae:0xb4ad96,[[.04*x,.1,.04*z],[.065*x,.03,.065*z],[r*x,.01,r*z]],.02,5)
    }
   }
-  const model=b.finish({...pigments().palette,mist:smoke})
+  const model=b.finish({...pigments().palette,mist:pipeSmoke})
   for(const m of model.children){m.geometry.userData.shared=true;m.castShadow=false}
   tools.set(name,model)
  }

@@ -1673,7 +1673,7 @@ export function model(s,detail=true,lamps){
  // The number of Three lights is part of every shader's program key.
  // The lake already has slots for lights that move with a ship.
  let lamp
- const glow=detail&&lamps&&new T.Vector3()
+ const glow=lamps&&new T.Vector3()
  // Below, the lanterns burn day and night: in the stern cabin, and by the engine.
  const below=[[...room.lamp,11],...k.h.plant&&works?[[0,works.lampY,k.h.house.at*k.L-.4,13]]:[]]
  if(detail){lamp=glow?new T.Object3D():new T.PointLight(0xffac5f,0,12+k.L*.26);lamp.position.y=-.35;lamp.updateMatrix();lamp.matrixAutoUpdate=false;gear.swing.add(lamp)}
@@ -1767,8 +1767,8 @@ export function model(s,detail=true,lamps){
    const inclination=(s.steady?.036:.134)*low+.21*settle+.56*dive+.31*plunge
    root.rotation.set(pitch+.48*dive+.14*plunge,-yaw,roll+shove-side*inclination,'YXZ')
    if(lamp)lamp.intensity=s.unlit?0:(.94+.035*sin(t*12)+.027*cos(t*7))*(1-day*.96)*(22+k.L*1.5)
-   if(glow){
-    lamp.getWorldPosition(glow);lamps.move(glow.x,glow.y,glow.z,lamp.intensity,1)
+   if(glow&&(lamp||s.lock&&s.cabinOpen)){
+    if(lamp){lamp.getWorldPosition(glow);lamps.move(glow.x,glow.y,glow.z,lamp.intensity,1)}
     if(far<k.half+8&&!s.unlit)for(const [x,y,z,I] of lower?.visible?lower.lamps:below){
      root.localToWorld(glow.set(x,y,z))
      lamps.move(glow.x,glow.y,glow.z,I*(.95+.04*sin(t*11+z)),.8)

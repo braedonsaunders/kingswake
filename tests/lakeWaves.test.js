@@ -9,6 +9,26 @@ import {waveTrain} from '../src/highseasFields.js'
 import {shelter} from '../src/webgpu/lakeShelter.js'
 import {origins,radius} from '../src/webgpu/lakeGrid.js'
 import {course} from '../src/webgpu/lakeCurrent.js'
+import {exposure,seaField} from '../src/webgpu/waterSea.js'
+
+test('short chop at Callander washes the landing without the breakers of exposed points',()=>{
+ const field=seaField()
+ function shore(x,z,time,offset=0){
+  field.update(x+offset,z,time)
+  const sea=field.sample(x,z)
+  return {height:sea.height,train:exposure(field,x,z,sea.direction)}
+ }
+ const bay=shore(36961,3781,610)
+ assert.ok(bay.train<.1)
+ for(const [x,z] of [[32270.6,-8982.4],[34861.8,-5407.6]]){
+  const point=shore(x,z,375)
+  assert.ok(point.height<bay.height&&point.train>.9)
+ }
+ // A step across a sea grid boundary cannot move the wash.
+ const rock=shore(12999,-5487,900,-28)
+ assert.ok(rock.train>.3&&rock.train<.9)
+ assert.equal(shore(12999,-5487,900,28).train,rock.train)
+})
 
 const tau=Math.PI*2
 function observer(){

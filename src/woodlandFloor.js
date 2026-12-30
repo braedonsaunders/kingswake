@@ -16,6 +16,7 @@ import {wrack,driftAngle} from './woodlandWrack.js'
 import {undergrowth,plant} from './undergrowth.js'
 import {lotAt} from '../shared/farmland.js'
 import {standAt} from '../shared/forestStand.js'
+import {graniteMasonry} from './webgpu/stonework.js'
 
 const {sin,cos,min,max,abs,floor}=Math
 const {smoothstep}=T.MathUtils
@@ -608,6 +609,7 @@ export function chips(stage,chart,quality,stone,clock,water){
  const ashore=wrack(group,chart)
  const riffles=water?.riffles?.value
  const gravel=group('Shale and shingle',weathered(711,false,1),stone,870)
+ const beach=group('Lake pebbles',weathered(712,false,1),graniteMasonry({coursed:false,vertexColors:true}),870)
  const litterMat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
  const fallen=group('Fallen leaves',litter(),litterMat,1300)
  const surface=chart.country||chart.source?.country?padSurface(water,clock,quality):null
@@ -662,7 +664,11 @@ export function chips(stage,chart,quality,stone,clock,water){
     temp.rotation.set(.16*sin(a),a,.32*cos(a))
     temp.scale.set(s,s*(.34+.35*abs(cos(2*a))),s*.81)
     temp.updateMatrix()
-    gravel(temp.matrix,.82+.51*sin(a*3))
+    if(y<.7){
+     // A scatter of dark gneiss, grey granite and pink feldspar.
+     const light=.18+.29*abs(cos(a*7)),pink=sin(a*3)
+     beach(temp.matrix,light*(1+.21*pink),light*.91,light*(.88-.14*pink))
+    }else gravel(temp.matrix,.82+.51*sin(a*3))
    }
    if(floating&&weathering.bare<.5&&weathering.snow<.1)for(let i=0;i<(t.pads?.length??0);i+=5){
     const X=t.pads[i],Z=t.pads[i+2],a=t.pads[i+3],d=(X-x)**2+(Z-z)**2

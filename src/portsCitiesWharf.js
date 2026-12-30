@@ -138,7 +138,7 @@ export function berth(m,l){
  }
  for(const t of steps){
   const h=kind==='stairs'?t.y+2:.28
-  m.box(kind==='stairs'?'stone':'oak',kind==='stairs'?0xb2a79c:oak,0,t.y-h,t.z,t.w,h,t.d)
+  m.box(kind==='stairs'?'granite':'oak',kind==='stairs'?0xbeb1a4:oak,0,t.y-h,t.z,t.w,h,t.d)
  }
  for(const s of sides){
   if(kind==='slip'){
