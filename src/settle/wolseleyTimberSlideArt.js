@@ -10,6 +10,7 @@ import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {SLIDE_ID,wolseleySlideState} from '../../shared/settle/wolseleyTimberSlide.js'
 import {registerBuilding,registerProp} from './registry.js'
 import {burning,blaze} from '../flames.js'
+import {whitePineLogMaterials,addPineLog} from './pineLogs.js'
 import {seeded} from '../../shared/rules.js'
 import {outfit} from '../wardrobe.js'
 
@@ -167,7 +168,7 @@ function addGableTriangles(parts,w,d,h,x,yBase,z,hex,ry=0){
 // ── Shared WebGPU-native PBR Materials ──────────────────────────────────────
 // Cool weathered Shield granite (strictly cool greys & slate, NEVER orange!),
 // tamarack/cedar timber, wet glistening chute plank, whitewash, shingle, iron, pine log!
-let _stoneMat=null,_timberMat=null,_wetPlankMat=null,_whitewashMat=null,_shingleMat=null,_ironMat=null,_pineLogMat=null
+let _stoneMat=null,_timberMat=null,_wetPlankMat=null,_whitewashMat=null,_shingleMat=null,_ironMat=null
 
 function sharedShieldStoneMat(){
  if(_stoneMat)return _stoneMat
@@ -337,27 +338,6 @@ function sharedIronMat(){
  })
  _ironMat=new T.MeshStandardMaterial({map:tex,vertexColors:true,roughness:.56,metalness:.55})
  return _ironMat
-}
-
-function sharedPineLogMat(){
- if(_pineLogMat)return _pineLogMat
- const rng=makeRng(91477)
- // Waterlogged Nipissing white-pine & cedar boom logs: dark wet brown-grey bark & silvery driftwood grain
- const tex=makeCanvasTex(256,256,(ctx,W,H)=>{
-  ctx.fillStyle='#7c7063'
-  ctx.fillRect(0,0,W,H)
-  for(let i=0;i<460;i++){
-   const y=rng()*H,h=2+rng()*6
-   ctx.fillStyle=rng()<.48?'rgba(58,50,44,0.38)':'rgba(168,158,144,0.26)'
-   ctx.fillRect(0,y,W,h)
-  }
-  for(let i=0;i<180;i++){
-   ctx.fillStyle='rgba(42,36,32,0.34)'
-   ctx.fillRect(rng()*W,rng()*H,18+rng()*52,1.5+rng()*2)
-  }
- },[2.0,1.0])
- _pineLogMat=new T.MeshStandardMaterial({map:tex,vertexColors:true,roughness:.80,metalness:.04})
- return _pineLogMat
 }
 
 function makeSoftPuffTex(r=244,g=246,b=248){
@@ -811,8 +791,9 @@ function drawWolseleyTimberSlide(kit){
  // 1. Layered 1024x1024 yard apron (bark mulch, granite gravel, skid ruts, puddle)
  buildSlideYardApron(kit,host,disposables)
 
- const stoneParts=[],timberParts=[],wetParts=[],ironParts=[],pineParts=[],whiteParts=[]
- const wStoneParts=[],wTimberParts=[],wIronParts=[],wPineParts=[]
+ const stoneParts=[],timberParts=[],wetParts=[],ironParts=[],pineBarkParts=[],pineEndParts=[],whiteParts=[]
+ const wStoneParts=[],wTimberParts=[],wIronParts=[],wPineBarkParts=[],wPineEndParts=[]
+ const pineMats=whitePineLogMaterials()
  const tStone=2.5
 
  // 2. 46 m Wet Timber-Crib Log Slide ("Glissoire à Billes") from lx=+32 down to lx=-14.5!
@@ -888,12 +869,18 @@ function drawWolseleyTimberSlide(kit){
  addBox(whiteParts,.08,.65,1.05,chuteX0-.6,topY+4.55,1.25,0xb63c2e)
  // Raised cedar water-flume feeding creek water into the top of the chute from south ridge
  addPart(timberParts,beamGeo([chuteX0+.4,topY+.95,1.1],[chuteX0+4.5,topY+1.65,10.5],.28,.28,6),0x7c644b)
- // Stacked peeled white-pine sawlogs waiting on the upper rollway deck (north & south decks!)
+ // Stacked white-pine sawlogs waiting on the upper rollway deck (shared pineLogs.js bark & ringed ends!)
  for(let r=0;r<3;r++){
   for(let k=0;k<4-r;k++){
    const lx=chuteX0+1.2+k*.58+r*.28,ly=topY+.34+r*.46
-   addCyl(pineParts,.24,.25,4.4,lx,ly,-3.1,k%2?0xd2aa76:0xc29864,8,PI/2)
-   addCyl(pineParts,.24,.25,4.2,lx,ly,3.1,k%2?0xc89e6a:0xb88e5a,8,PI/2)
+   addPineLog(pineBarkParts,pineEndParts,{
+    len:4.4,r0:.25,r1:.24,x:lx,y:ly,z:-3.1,rx:PI/2,seg:10,
+    barkTint:k%2?0xded8ce:0xd0c9be,endTint:0xf4ecdc,seed:810+r*13+k
+   })
+   addPineLog(pineBarkParts,pineEndParts,{
+    len:4.2,r0:.25,r1:.24,x:lx,y:ly,z:3.1,rx:PI/2,seg:10,
+    barkTint:k%2?0xd8d2c8:0xcac3b8,endTint:0xf0e8d8,seed:850+r*13+k
+   })
   }
  }
  // Animated sluice headgate plank sliding vertically inside gantry!
@@ -982,23 +969,29 @@ function drawWolseleyTimberSlide(kit){
   const segs=3
   for(let k=0;k<segs;k++){
    const u0=k/segs+.02,u1=(k+1)/segs-.02
-   const p0=[ax+(bx-ax)*u0,.08,az+(bz-az)*u0]
-   const p1=[ax+(bx-ax)*u1,.08,az+(bz-az)*u1]
-   addPart(wPineParts,beamGeo(p0,p1,.22,.22,7),0x857c70)
+   const x0=ax+(bx-ax)*u0,z0=az+(bz-az)*u0
+   const x1=ax+(bx-ax)*u1,z1=az+(bz-az)*u1
+   const bLen=hypot(x1-x0,z1-z0),bYaw=atan2(x1-x0,z1-z0)
+   addPineLog(wPineBarkParts,wPineEndParts,{
+    len:bLen,r0:.22,r1:.22,x:(x0+x1)/2,y:.08,z:(z0+z1)/2,rx:PI/2,ry:bYaw,seg:8,
+    barkTint:0xc4beb4,endTint:0xdcd2be,seed:910+i*11+k
+   })
    // Heavy iron chain link bridging gap
    addPart(wIronParts,beamGeo([ax+(bx-ax)*(u1-.02),.12,az+(bz-az)*(u1-.02)],[ax+(bx-ax)*(u1+.04),.12,az+(bz-az)*(u1+.04)],.055,.055,5),0x36383a)
   }
  }
- // 24 gently bobbing peeled white-pine sawlogs corralled inside the boom pond (1 InstancedMesh!)
+ // 24 gently bobbing white-pine sawlogs corralled inside the boom pond (2 InstancedMeshes: bark + ringed ends!)
  const N_BOOM_LOGS=24
- const boomLogGeo=paintGeo(new T.CylinderGeometry(.23,.25,4.6,8),0x9c9489)
- boomLogGeo.rotateZ(PI/2)
- const boomLogInst=new T.InstancedMesh(boomLogGeo,sharedPineLogMat(),N_BOOM_LOGS)
- boomLogInst.castShadow=false
- boomLogInst.receiveShadow=true
- boomLogInst.frustumCulled=false
- waterHost.add(boomLogInst)
- disposables.push(boomLogGeo)
+ const _bBark=[],_bEnd=[]
+ addPineLog(_bBark,_bEnd,{len:4.6,r0:.25,r1:.23,rz:PI/2,seg:10,barkTint:0xc8c2b8,endTint:0xe6dcc8,seed:920})
+ const boomBarkGeo=mergeParts(_bBark)
+ const boomEndGeo=mergeParts(_bEnd)
+ const boomBarkInst=new T.InstancedMesh(boomBarkGeo,pineMats.bark,N_BOOM_LOGS)
+ const boomEndInst=new T.InstancedMesh(boomEndGeo,pineMats.end,N_BOOM_LOGS)
+ boomBarkInst.castShadow=false;boomBarkInst.receiveShadow=true;boomBarkInst.frustumCulled=false
+ boomEndInst.castShadow=false;boomEndInst.receiveShadow=true;boomEndInst.frustumCulled=false
+ waterHost.add(boomBarkInst,boomEndInst)
+ disposables.push(boomBarkGeo,boomEndGeo)
  const boomRng=makeRng(91499)
  const boomLogSpecs=[]
  for(let i=0;i<N_BOOM_LOGS;i++){
@@ -1057,8 +1050,7 @@ function drawWolseleyTimberSlide(kit){
  {
   const bx=-7.6,bz=15.6,by=ground(bx,bz)
   for(const dz of [-1.45,1.45]){
-   addBox(stoneParts,.48,.58,.48,bx,by+.28,bz+dz,0xd8dad6,0,0,0,tStone)
-   addBox(timberParts,.16,2.55,.16,bx,by+1.64,bz+dz,0x64513e)
+   addBox(timberParts,.17,3.05,.17,bx,by+1.42,bz+dz,0x5e4c3a)
   }
   addBox(timberParts,.26,.20,3.35,bx,by+2.88,bz,0x5a4836)
   const boardTex=makeCanvasTex(512,192,(ctx,W,H)=>{
@@ -1091,25 +1083,33 @@ function drawWolseleyTimberSlide(kit){
  addMerged(host,timberParts,sharedTimberMat())
  addMerged(host,wetParts,sharedWetPlankMat())
  addMerged(host,ironParts,sharedIronMat())
- addMerged(host,pineParts,sharedPineLogMat())
+ addMerged(host,pineBarkParts,pineMats.bark)
+ addMerged(host,pineEndParts,pineMats.end)
  addMerged(host,whiteParts,sharedWhitewashMat())
 
  addMerged(waterHost,wStoneParts,sharedShieldStoneMat())
  addMerged(waterHost,wTimberParts,sharedTimberMat())
  addMerged(waterHost,wIronParts,sharedIronMat())
- addMerged(waterHost,wPineParts,sharedPineLogMat())
+ addMerged(waterHost,wPineBarkParts,pineMats.bark)
+ addMerged(waterHost,wPineEndParts,pineMats.end)
 
- // 7. Three Live Animated White-Pine Sawlogs Shooting Down the 46 m Chute!
- const slideLogGeo=paintGeo(new T.CylinderGeometry(.25,.27,4.8,10),0xd6ae78)
- slideLogGeo.rotateZ(PI/2)
+ // 7. Three Live Animated White-Pine Sawlogs Shooting Down the 46 m Chute (shared pineLogs.js!)
+ const _sBark=[],_sEnd=[]
+ addPineLog(_sBark,_sEnd,{len:4.8,r0:.27,r1:.25,rz:PI/2,seg:10,barkTint:0xd6d0c6,endTint:0xf2e8d4,seed:940})
+ const slideBarkGeo=mergeParts(_sBark)
+ const slideEndGeo=mergeParts(_sEnd)
  const slideLogs=[]
  for(let i=0;i<3;i++){
-  const m=new T.Mesh(slideLogGeo,sharedPineLogMat())
-  m.castShadow=true;m.receiveShadow=true
-  host.add(m)
-  slideLogs.push(m)
+  const grp=new T.Group()
+  const bm=new T.Mesh(slideBarkGeo,pineMats.bark)
+  const em=new T.Mesh(slideEndGeo,pineMats.end)
+  bm.castShadow=bm.receiveShadow=true
+  em.castShadow=em.receiveShadow=true
+  grp.add(bm,em)
+  host.add(grp)
+  slideLogs.push(grp)
  }
- disposables.push(slideLogGeo)
+ disposables.push(slideBarkGeo,slideEndGeo)
 
  // 8. Animated White-Water Splash Spray + Expanding Ripple Rings at Chute Foot (lx = -18.5)!
  const splashTex=makeSoftPuffTex(244,250,254)
@@ -1272,9 +1272,11 @@ function drawWolseleyTimberSlide(kit){
    dummy.rotation.set(roll,b.yaw,0)
    dummy.scale.set(b.len,1,1)
    dummy.updateMatrix()
-   boomLogInst.setMatrixAt(i,dummy.matrix)
+   boomBarkInst.setMatrixAt(i,dummy.matrix)
+   boomEndInst.setMatrixAt(i,dummy.matrix)
   }
-  boomLogInst.instanceMatrix.needsUpdate=true
+  boomBarkInst.instanceMatrix.needsUpdate=true
+  boomEndInst.instanceMatrix.needsUpdate=true
 
   // Animate chute-foot white-water splash spray & expanding foam ring!
   const camPos=env?.g?.cam?.position
