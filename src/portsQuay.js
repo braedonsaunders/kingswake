@@ -10,9 +10,55 @@ import {planter} from './portsGreens.js'
 const {abs,ceil,floor,sin,cos,PI,max,min}=Math
 const post=0x5f4532,X=[1,0,0]
 
+// Cut the stain into the taper, at a different height on each post.
+export function wetPile(b,x,z,foot,top,r,head=r,colour=oak,lake=-b.y){
+ if(top<=foot)return
+ const seed=sin((b.x+x)*3.17+(b.z+z)*1.33)
+ // Give the three rings matching vertices even where the pile narrows.
+ const n=max(9,min(24,7+Math.round(max(r,head)*24)))
+ const low=min(top,lake+.13+.065*seed),high=min(top,lake+.37+.12*seed)
+ const width=y=>r+(head-r)*(y-foot)/(top-foot)
+ if(foot<low)b.round('oak',0x594b36,x,foot,z,r,low-foot,width(low),n,top===low,.52)
+ if(high>max(foot,low)){
+  const start=max(foot,low)
+  b.round('oak',seed>.12?0x786238:0x746044,x,start,z,width(start),high-start,width(high),n,top===high,.53)
+ }
+ const start=max(foot,high)
+ if(top>start)b.round('oak',colour,x,start,z,width(start),top-start,head,n,true,.71)
+}
+
+// Broken stone lodges between fenders. Stay inside their half metre
+// projection and bed the back of each block in the face of the wall.
+export function scour(b,width,seed,piers=[]){
+ const rand=streetRandom(seed),end=width*.5
+ for(let x=-end+.09;x<end-.24;){
+  const w=min(.48+rand()*1.47,end-x-.05),u=x+w*.5
+  x+=w+.035+rand()**3*1.21
+  if(piers.some(p=>abs(p.x-u)<(w+p.w)/2+.44))continue
+  const depth=.17+.34*rand(),height=.07+.51*rand()**2,tilt=(rand()-.5)*.16
+  const shade=[0xb9aca1,0xaaa395,0xc2afa4,0xa2998a][floor(rand()*4)]
+  const l=u-w*.5,r=u+w*.5
+  const rim=[[l,-.16],[l+.06,depth*.67],[l+w*.26,depth],[r-.04,depth*(.65+.3*rand())],[r,-.16]]
+  const cap=rim.map(([a,z])=>[a+(u-a)*.12,height+tilt*(a-u)-z*.22,z-.042])
+  for(let i=0;i<4;i++){
+   const [a,z]=rim[i],[c,v]=rim[i+1]
+   b.face('dressed',shade,[a,-.64,z],[c,-.64,v],cap[i+1],cap[i],.65)
+  }
+  b.face('dressed',shade,cap[0],cap[1],cap[2],cap[3])
+  b.face('dressed',shade,cap[0],cap[3],cap[4])
+  // Ribbon weed caught under one corner, its tips in the wash.
+  if(height<.18||rand()<.52)continue
+  const at=cap[2]
+  for(let i=0;i<4;i++){
+   const a=at[0]+rand()*.12,y=at[1]-.025,z=at[2]+.012
+   b.face('dressed',i%2?0x737332:0x727b44,[a+.06,-.08,z+.07],[a+.12,-.08,z+.07],[a+.05,y,z],[a,y,z],.53)
+  }
+ }
+}
+
 // Local stone and the boards that wear down between the bollards.
 const paving={west:0xd2c7ad,thorn:0xc39e88,cairn:0xedbc91,elm:0xbcbca7,lamp:0xaabeba,
- saint:0xffebc8,salt:0xf5d4b2,kiln:0xc88c6a,rook:0x9493a1,white:0xf3eee1,
+ saint:0xd7c7b2,salt:0xd1ba9f,kiln:0xc88c6a,rook:0x9493a1,white:0xccc7bc,
  crown:0xe0d6be,bell:0xb4c5ba,ash:0xa5988e}
 function pier(b,p,stage,l){
  const {w,d,end,y}=p
@@ -23,7 +69,7 @@ function pier(b,p,stage,l){
    for(const t of moorings(p)){
     const x=f*(w/2-.23),u=z-t,v=slope*(z-u),h=v+.79
     // Worn round at the head, strapped with iron.
-    b.round('oak',oak,x,p.bottom-y,u,.215,h+y-p.bottom-.05,.198,13,false)
+    wetPile(b,x,u,p.bottom-y,h-.05,.215,.198)
     b.round('oak',honey,x,h-.05,u,.198,.034,.176,13,false,1)
     b.round('oak',honey,x,h-.016,u,.176,.016,.13,13,true,1)
     b.round('plain',iron,x,h-.2,u,.212,.062,.212,14)
@@ -114,9 +160,9 @@ export function deck(b,p,stage,town){
   const depth=bridge?-.61:base,rear=bridge?h-.61:base
   for(const f of sides){
    const u=x*f
-   b.face('granite',granite,[u,f>0?depth:rear,z*f],[u,f>0?rear:depth,-z*f],[u,f>0?h:0,-z*f],[u,f>0?0:h,z*f],.35)
-   if(f>0)b.panel('granite',granite,0,depth,z,w,-depth,.34)
-   else b.at(0,0,0,PI).panel('granite',granite,0,rear,z,w,h-rear,.34)
+   b.face('granite',0xb9aca1,[u,f>0?depth:rear,z*f],[u,f>0?rear:depth,-z*f],[u,f>0?h:0,-z*f],[u,f>0?0:h,z*f],.62)
+   if(f>0)b.panel('granite',0xb9aca1,0,depth,z,w,-depth,.62)
+   else b.at(0,0,0,PI).panel('granite',0xb9aca1,0,rear,z,w,h-rear,.62)
   }
   const top=stairs?-.12:timber?-.034:0
   b.face(timber?'oak':'pave',timber?soot:paving[town.port.id]??0xd2c1a9,[-x,top,z],[x,top,z],[x,h+top,-z],[-x,h+top,-z])
@@ -157,7 +203,7 @@ export function deck(b,p,stage,town){
     const cut=(h,r)=>{const l=t+min(0,h),u=t+max(0,h);return [a,l,a+r,l,a+r,u,a,u]}
     b.box('pave',paving[town.port.id]??0xd3c1ac,0,v-.28,u,w,.28,step-.002,.8+.09*rand(),cut(s,r),cut(-.28/4.3,r))
     const length=w/4.7*(.89+.22*rand())
-    b.box('stone',rand()<.23?0xdacbb0:lime,0,v-.082,u+step/2,w,.094,.086,.82,cut(.086/4.7,length),cut(-.094/4.7,length))
+    b.box('stone',rand()<.23?0xbcae9f:0xcec1ad,0,v-.082,u+step/2,w,.094,.086,.82,cut(.086/4.7,length),cut(-.094/4.7,length))
    }
   }
   for(const f of sides){
@@ -174,20 +220,20 @@ export function deck(b,p,stage,town){
    }
   }
   if(type==='quay'||timber&&p.front===8){
-   // Lake-stained foot course, battered buttresses and timber fenders.
+   // The wet line follows the masonry itself between the broken stones.
    // Keep the actual gangway clear on every pier, including side berths.
    const wet=.42-y
-   b.box('granite',0x908b7e,0,base,z+.09,w+.43,wet-base,.57,.4)
+   scour(b.at(0,-y,z),w,town.seed,town.piers)
    for(let j=-x+1;j<x;j+=2.8){
     b.box('stone',lime,j,-.44,z+.08,2.72,.38,.33)
     if(town.piers.some(t=>Math.abs(t.x-j)<t.w/2+.37))continue
     if(!timber){
      for(const f of sides){
       const q=j+f*.31
-      b.beam('stone',granite,[q,-.36,z-.14],[q,wet-.61,z+.46],.56,.48)
+      b.beam('granite',0xaba092,[q,-.36,z-.14],[q,wet-.61,z+.46],.56,.48)
      }
     }
-    b.round('oak',soot,j,base,z+.39,.21,.37-base,.21,8)
+    wetPile(b,j,z+.39,base,.37,.21,.21,0x71513a)
     b.round('plain',iron,j,.21,z+.39,.24,.14,.24,8)
    }
   }

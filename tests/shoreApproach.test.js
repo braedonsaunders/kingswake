@@ -9,6 +9,45 @@ import {yardApron,yardPool} from '../src/settle/yard.js'
 import {roadMap} from '../src/roads.js'
 import {Mason} from '../src/portsMason.js'
 import {deck} from '../src/portsQuay.js'
+import {walkway} from '../src/portsFronts.js'
+import {district} from '../shared/streets.js'
+
+test('the broken granite at the quay foot stays between the fenders and clear of the gangway',()=>{
+ const b=new Mason().at(0,2,0)
+ deck(b,{type:'quay',x:0,y:2,end:2,w:40,d:13,bottom:-4},1,{port:{id:'west'},seed:37,piers:[{x:0,w:7.6}]})
+ const g=b.batches.dressed.geometry(),p=g.attributes.position
+ const heights=new Set()
+ let high=-1,low=1
+ for(let i=0;i<p.count;i++){
+  assert.ok(Math.abs(p.getX(i))>3.8)
+  assert.ok(p.getZ(i)<7.1)
+  const y=p.getY(i)
+  if(y>0)heights.add(Math.round(y*10))
+  low=Math.min(low,y)
+  high=Math.max(high,y)
+ }
+ assert.ok(low<-.4&&high>.32&&heights.size>=4)
+ g.dispose()
+})
+
+test('the granite footing meets the sloped brick wall above the wash at Red Kilns',()=>{
+ const chart=loadAtlas(),d=district(chart,chart.ports.find(p=>p.id==='kiln'))
+ const p=d.decks.find(p=>p.kind==='brick')
+ const b=new Mason().at(0,p.y,0)
+ walkway(b,p,0,d,{port:d.port})
+ const wall=b.batches.brick,base=b.batches.granite
+ assert.ok(wall.minY>.5&&base.minY<0)
+ assert.equal(wall.minY,base.maxY)
+ const g=base.geometry(),a=g.attributes.position
+ const h=wall.geometry(),c=h.attributes.position
+ for(let i=0;i<a.count;i++)if(Math.abs(a.getY(i)-base.maxY)<.001){
+  let found=false
+  for(let j=0;j<c.count;j++)if(a.getX(i)===c.getX(j)&&a.getY(i)===c.getY(j)&&a.getZ(i)===c.getZ(j))found=true
+  assert.ok(found)
+ }
+ g.dispose()
+ h.dispose()
+})
 
 test('the wash reaches granite beside landings without covering named beaches or marsh',()=>{
  const chart=loadAtlas(),a=new Uint8Array(4),b=new Uint8Array(4)
