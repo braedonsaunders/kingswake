@@ -1,3 +1,6 @@
+import {postDecks,atPost} from '../shared/seaDecks.js'
+import {floatingStep} from '../shared/floatingDeck.js'
+import {seaView} from './seaPosts.js'
 import {warmRipples} from './webgpu/lakeSpectrum.js'
 import {caveOffer,caveCartStep,caveLiftTrack} from './caves/play.js'
 import {openLedger} from './wonders/ledger.js'
@@ -29,6 +32,7 @@ import {quickFood} from '../shared/consume.js'
 import {cabinOffer} from './cabinUse.js'
 import {inEngine,inRoom,ladderSide,shipLocal} from '../shared/cabins.js'
 import {gangway,atWheel,canBoard} from '../shared/gangway.js'
+import {canTrade} from '../shared/barter.js'
 import {friendly,wayUp} from '../shared/crewmates.js'
 import {pairConfig,pairOfferFor,pairSpotLabel,pairBarOpen} from '../shared/pair.js'
 import {siteById} from '../shared/sites.js'
@@ -114,7 +118,7 @@ export function survey(p){
  // A late builder used to bring its shaders several frames after landing.
  // Start those imports while the survey has priority over the same queue.
  if(x!=null&&z!=null)for(const s of sites){
-  if(!s.gone&&!s.drift&&Math.hypot(s.x-x,s.z-z)<(s.view||700))buildersFor(s.build||s.id)
+  if(!s.gone&&!s.city&&!s.drift&&Math.hypot(s.x-x,s.z-z)<(s.view||700))buildersFor(s.build||s.id)
  }
  return atlas
 }
@@ -193,7 +197,8 @@ export async function crossing(g,view,api){
   for(const o of g.players||[]){
    if(!friendly(o,g.p))continue
    const s=o.ship,way=wayUp(chart,g.w.province,s,q);if(!way)continue
-   return {climb:way==='climb',text:(way==='climb'?'Climb aboard ':way==='plank'?'Go aboard ':'Row out to ')+o.name+'’s '+s.name,go:()=>takeHold(()=>send('mate',{op:'aboard',id:o.id}))}
+   const plank=way==='plank'&&gangway(chart,g.w.province,s).deck
+   return {plank,climb:way==='climb',text:(way==='climb'?'Climb aboard ':way==='plank'?'Go aboard ':'Row out to ')+o.name+'’s '+s.name,go:()=>takeHold(()=>send('mate',{op:'aboard',id:o.id}))}
   }
   return null
  }
@@ -355,6 +360,10 @@ export async function crossing(g,view,api){
  function atHand(danger){
   const q=g.walker,p=g.p
   if(!q||g.odd.busy)return null
+  if(q.floatPost){
+   const offer=atPost(q,p.ship,g.w.fleet,g.w.time)
+   return offer&&{text:offer.text,go:()=>{pose();move('visit',{key:offer.key})}}
+  }
   if(p.doing?.track){
    if(p.doing.k==='handcar')return {text:'Step off <span class="hint">W / Space pump · S brake</span>',go:()=>send('doing')}
    if(p.doing.k==='saw')return {text:'Step away <span class="hint">W / Space pull</span>',go:()=>send('doing')}
@@ -486,10 +495,13 @@ export async function crossing(g,view,api){
   if(!danger&&!q.swim&&!q.row&&g.barter){
    const pending=g.barter.pending()
    for(const o of g.players||[]){
-    if(o.id===g.p.id||!o.travel||o.down||!(o.hp>0))continue
+    if(o.id===g.p.id||!o.travel||!canTrade(o))continue
     if((o.travel.deck?.id||null)!==(q.deck?.id||null))continue
     const d=distance(o.travel,q),inc=pending?.other===o.id,both=d<=6&&g.jobs?.invited().find(k=>k.by===o.id)
     if(both)add(1.4,o.travel,{focus:true,text:'Join '+o.name+' <em class="tale">'+both.title+'</em>',go:()=>g.jobs.join(both.id)})
+    // A friend on the other side of a door should not take the handle
+    // away from you. The same goes for a bed or chest under the sight.
+    if(fixture)continue
     if(inc&&d<=12)add(2.6,o.travel,{text:'Accept trade with '+o.name,go:()=>g.barter.accept()})
     else if(!first&&d<=5&&!(o.pair?.u>g.w.time))add(1.15,o.travel,{focus:true,text:'Trade with '+o.name,go:()=>g.barter.open(o.id)})
    }
@@ -510,7 +522,11 @@ export async function crossing(g,view,api){
   const hooks=dry?null:g.boarders.climb(q);if(hooks)return hooks
   const lying=dry&&g.p.ship?.active&&g.p.ship.anchor&&g.p.ship.hp>0&&q.y<.9&&distance(q,g.p.ship)<75?g.p.ship:null
   if(lying)add(2.4,null,{soft:true,text:'Row out to '+lying.name,go:()=>api.board()})
-  const theirs=dry&&friendShip(q);if(theirs)add(2.4,null,{soft:true,...theirs})
+  // Looking up the plank, the captain on deck is often directly in the
+  // way. Offer the ship before a trade with the captain.
+  const theirs=dry&&friendShip(q)
+  if(theirs?.plank)add(3,theirs.plank,{ahead:true,...theirs})
+  else if(theirs)add(2.4,null,{soft:true,...theirs})
   const rungs=dry?null:hulls.ladder(q)
   if(rungs)add(2.6,null,boardingOffer('Climb aboard '+rungs.name))
   if(dry){
@@ -741,6 +757,20 @@ export async function crossing(g,view,api){
   if(q.lift&&q.aboard)q.lift=Math.min(q.lift,headroom(g.p.ship.hull,shipLocal(g.p.ship,q)))
   g.leaping=jump
   const x=q.x,z=q.z,v=g.w.province
+  if(q.floatPost){
+   const deck=postDecks.get(q.floatPost),now=g.w.time
+   if(!floatingStep(deck,q,x+vx*dt,z+vz*dt,now)){
+    floatingStep(deck,q,x+vx*dt,z,now)
+    g.footsteps.mark(q)
+    floatingStep(deck,q,q.x,z+vz*dt,now)
+   }
+   g.footsteps.mark(q)
+   const step=Math.hypot(q.x-x,q.z-z)
+   leaveWater(g,q);q.steps+=step;g.steps+=step*.21;g.pace=Math.min(1,step/(dt*5))
+   if(q.steps>nextStep&&!q.lift){g.sound.play('wood',.7);nextStep=q.steps+1.85}
+   if(g.clock-last>.074)pose()
+   return
+  }
   if(q.deck){
    const [u,w]=env.battle.step(vx,vz),step=g.steam.pace(q,u*dt,w*dt),a=q.yaw-q.deck.yaw
    q.velocity=[u*Math.cos(a)+w*Math.sin(a),w*Math.cos(a)-u*Math.sin(a)]
@@ -791,7 +821,7 @@ export async function crossing(g,view,api){
   q.underground=chart.height(q.x,q.z)>q.y+2.1
   const goal=realmObjective(w,p,town)
   const point=chart.nearest(q.x,q.z)
-  const name=deck?g.steam.where(q):town?town.port.name:'The wilds  ·  '+point.name
+  const name=q.floatPost?postDecks.get(q.floatPost).name:deck?g.steam.where(q):town?town.port.name:'The wilds  ·  '+point.name
   const hunt=byRoad.get(g.hunt)
   if(hunt&&v.encounters?.[hunt.id]?.looted)g.hunt=''
   const danger=roadThreat(w,q)
@@ -851,7 +881,7 @@ export async function crossing(g,view,api){
    const head=p.tool==='shovel'?brush.name+' · '+(brush.hint||(brush.r*2).toFixed(2)+' m'):(p.tool==='pick'?'Iron pick':'Crank borer')+' · Grade '+miningGrade(skill)
    const grade=p.tool==='shovel'&&strokes[g.stroke].level,level=grade?g.gradeAt():undefined
    const ask=fill=>digCheck({atlas:chart,v,q,skill,tool:p.tool,stroke:g.stroke,width:g.width,level,fill,earthCount:g.earth?.length||0,people:g.players||[],me:p.id})
-   let d=ask(false)
+   let d=p.tool==='shovel'&&(brush.water||brush.fit)?{ok:true}:ask(false)
    // Below the grade it is a fill that is wanted, and over a hole there may be
    // no ground within reach at all.
    if(grade&&(d.reason==='grade'||!d.hit)){const up=ask(true);if(up.ok||!d.hit)d=up}
@@ -863,6 +893,12 @@ export async function crossing(g,view,api){
    const at=g.gradeAt(),set=pad.on?cap(stickName(buttonNames[pad.map.scope])):'<kbd>X</kbd>'
    prompt+='<br>'+(at===undefined?'Height follows your feet &nbsp; '+set+' Set height'
     :'Height set at '+at.toFixed(1)+' m &nbsp; '+(pad.on?cap(buttonNames[pad.map.map])+' '+cap(buttonNames[pad.map.quests]):'<kbd>[</kbd> <kbd>]</kbd>')+' Change &nbsp; '+set+' Follow feet')
+  }
+  if(v.mine)for(const leak of v.mine.leaks){
+   if(leak.closed||leak.sealed||Math.hypot(q.x-leak.x,q.y+1-leak.y,q.z-leak.z)>12)continue
+   prompt+='<br>'+(leak.wait>0?'Seeping · '+Math.ceil(leak.wait)+' s to flood':'Flooding')+' · Fit a plank dam or get out'
+   if(g.clock>(g.mineDrip||0)){g.mineDrip=g.clock+.82;g.sound.play('plop',.66)}
+   break
   }
   for(const fuse of v.fuses||[]){
    const h=fuse.hit,r=Math.hypot(q.x-h.x,q.y+1-h.y,q.z-h.z)
@@ -944,6 +980,7 @@ export async function crossing(g,view,api){
    g.safe('navy',()=>navy.update(dt,env.camera))
    return
   }
+  seaView(env.scene,g.p.air||g.walker||g.p.ship,g.w.fleet,g.w.time)
   drawLoot()
   if(g.w.province.piles.length||bundles.size)drawPiles()
   if(g.walker){

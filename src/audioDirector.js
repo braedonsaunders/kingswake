@@ -111,6 +111,12 @@ export class Director{
    const room=clamp(span/30)
    plan.hollow=.13+.17*room
    plan.drip=.18+.12*clamp(depth/120)
+   for(const l of province.mine?.leaks||[]){
+    if(l.sealed||l.closed||hypot(l.x-p.x,l.y-p.y,l.z-p.z)>19)continue
+    plan['cave-falls']=l.wait>0?.24:.66
+    spots['cave-falls']={x:l.x,y:l.y,z:l.z,r:19}
+    break
+   }
    if(cover<1){plan.pines=.12*(1-cover);plan.birds=.06*day*(1-cover)}
    if(this.due('rock-tick',now,9,27))s.emit('stone',{v:.23,rate:between(1.18,1.55),at:{x:p.x+between(-3,3),y:p.y+1.4,z:p.z+between(-3,3)}})
    for(const fuse of province.fuses||[])if(hypot(fuse.hit.x-p.x,fuse.hit.y-p.y,fuse.hit.z-p.z)<15){

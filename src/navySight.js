@@ -155,21 +155,26 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
    label(far,x-side*(20+far.length*3.4),y+16,cream,14)
    return
   }
-  const inset=Math.min(w*.38,Math.max(extra?112:0,text.length*3.9+8))
+  const inset=Math.min(w*.38,Math.max(extra?158:0,text.length*3.9+8))
   p.x=clamp(p.x,inset,w-inset)
   // A close rival can have its masthead above the camera. Keep its
   // name and health below the compass, on the bearing of the hull.
   const lift=extra?40:0
   p.y=Math.max(p.y,(Math.abs(p.x-mid)<scale+inset?96:110)+lift)
-  let up=p.y-lift
-  if(extra){
-   const half=inset
-   for(const r of plates)if(Math.abs(r.x-p.x)<r.w+half&&Math.abs(r.y-up)<54)up=r.sign||r.y-54<74?r.y+54:r.y-54
-   plates.push({x:p.x,y:up,w:half});if(up<p.y-lift-8)line(p.x,up+38,p.x,p.y-8,col,1)
-  }else{
-   for(const r of plates)if(Math.abs(r.x-p.x)<r.w+inset&&Math.abs(r.y-up+6)<34)up=p.y=r.y+44
-   plates.push({x:p.x,y:up,w:inset})
+  // A full plate extends from the name above the bar to the second
+  // line below it. A move for one neighbour can cross another plate.
+  const start=p.y-lift,step=extra?78:35
+  let up
+  for(let i=0;i<=plates.length*2+2;i++){
+   const y=start+Math.ceil(i/2)*(i%2?-step:step)
+   if(y<96||y>h-(extra?60:25))continue
+   if(plates.some(r=>Math.abs(r.x-p.x)<r.w+inset&&y-r.y<34+(r.below||0)&&r.y-y<step))continue
+   up=y;break
   }
+  if(up===undefined)return diamond(p.x,p.y,col)
+  plates.push({x:p.x,y:up,w:inset,below:extra?44:0})
+  if(up<start-8)line(p.x,up+lift+6,p.x,p.y-8,col,1)
+  else if(up>start+8)line(p.x,p.y+8,p.x,up-24,col,1)
   diamond(p.x,p.y,col)
   label(text,p.x,up-12,col,17)
   if(extra)extra(p.x,up)

@@ -88,3 +88,5 @@ import {dens} from './clearings.js'
 export const hideouts=outlawPlaces.map(row=>campSite(row,dens[row[0]],ports))
 export const camps=[...marches,...hideouts]
 for(const c of hideouts)byRoad.set(c.id,c)
+import {factionAt} from './factions.js'
+for(const c of camps)c.faction=factionAt(c.x,c.z)

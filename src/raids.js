@@ -1,8 +1,9 @@
+import {factions} from '../shared/factions.js'
 // Grubb & Company, as they look from the shore: who is coming and how far off
 // they are, what he says when he is spoken to, and what is hung up afterwards.
 import {whereIs} from '../shared/holds.js'
 import {boatAt,gone,listed} from '../shared/getaway.js'
-import {captain,company,pages,said,aloud,counted,cards,earshotOf,inWords} from '../shared/raids.js'
+import {assaults,captain,pages,said,aloud,counted,cards,earshotOf,inWords} from '../shared/raids.js'
 const {sin,cos,atan2,hypot,round,max,min,abs}=Math
 const winds=['north','north-east','east','south-east','south','south-west','west','north-west']
 const far=d=>d<950?round(d/50)*50+' m':(d/1000).toFixed(1)+' km'
@@ -24,28 +25,35 @@ export function makeRaids(g){
  const facts=({h,c})=>({men:c.size,souls:g.hearths[h.id].folk.length,price:c.price,settle:c.settle,gold:Math.floor(h.stock.gold),town:h.name,n:c.n,won:c.won,retire:c.retire})
  function talk(u=at(),node){
   if(!u)return
-  const o=facts(u),nodes=Object.fromEntries(Object.entries(pages(o)).map(([k,p])=>[k,{...p,choices:p.choices.filter(c=>!c.off)}]))
-  nodes.said={text:said[odds?.k]||'',leave:odds?.k==='settle'?'Goodbye, Captain':'Good day, Captain'}
+  const f=factions[u.c.faction],grubb=f.id==='grubb',o=facts(u),nodes=Object.fromEntries(Object.entries(pages(o)).map(([k,p])=>[k,{...p,choices:p.choices.filter(c=>!c.off)}]))
+  if(!o.retire){
+   const peace={say:'Let us have a day of peace.',op:'peace'}
+   if(grubb)nodes.first.choices.push(peace)
+   else nodes.first={text:'“'+f.quip+'”',tail:assaults[u.c.stage].hint,choices:[peace,...o.gold>=o.price?[{say:'Pay '+o.price+' crowns',op:'pay'}]:[],{say:'Count how many of us there are.',op:'count'},{say:'You will have to take it.',op:'fight'}],leave:'Wait'}
+  }
+  nodes.said={text:grubb?said[odds?.k]||'':'They take the crowns and leave.',leave:odds?.k==='settle'?'Goodbye, Captain':'Good day, Captain'}
   if(odds?.ok!==undefined)nodes.counted=odds.ok?{...counted(odds,true),leave:'Good day, Captain'}:{...counted(odds,false),choices:[{say:'What would it cost to skip today?',to:'price'},{say:'Then you will have to take it.',op:'fight'}],leave:'Keep him waiting'}
+  if(!grubb&&nodes.counted)nodes.counted=odds.ok?{text:'They count the watch and turn back.'}:nodes.first
   ask(u.h,'hear');odds&&(odds.u=u)
-  g.converse({id:'raid',name:u.h.name},{id:'grubb',face:g.actorOf?.(u.e.id),talk:{name:captain+', '+company,title:company,nodes},pick:c=>{
+  g.converse({id:'raid',name:u.h.name},{id:grubb?'grubb':'envoy',face:g.actorOf?.(u.e.id),talk:{name:u.e.name,title:f.name,nodes},pick:c=>{
    if(c.to){ask(u.h,'hear');return false}
    if(!c.op)return false
-   ask(u.h,c.op);if(['fight','no','take'].includes(c.op)){g.resume?.();if(c.op==='fight')g.sound?.words?.(aloud.fight,{by:captain,secs:4})}
+   ask(u.h,c.op);if(['fight','no','take','peace'].includes(c.op)){g.resume?.();if(grubb&&c.op==='fight')g.sound?.words?.(aloud.fight,{by:captain,secs:4})}
    return true
   }},node||'first')
  }
- const label=u=>u.c.retire?captain+'  ·  By himself today':captain+'  ·  Hear what he wants'
+ const label=u=>u.c.retire?captain+'  ·  By himself today':u.e.name+'  ·  Hear their terms'
 
  // ---- Where to run -----------------------------------------------------------
  const spot={}
  function pin(h){
   const c=call(h),q=me();if(!c||!q||c.st==='over')return null
+  const company=factions[c.faction].name
   if(c.st==='sail'){if(!c.seen)return null;const b=g.holds?.live.get(h.id)?.boat;return {x:b?.x??h.x,z:b?.z??h.z,y:b?3:undefined,name:c.retire?'A borrowed boat':company,text:'They are rowing in. '+(c.retire?'There is only one of them.':'Meet them on the shore'+(g.p.ship?.active?', or stop them on the way':''))}}
-  const e=bossOf(c);if(c.st==='line'||c.st==='talk')return e&&{x:e.x,z:e.z,y:(e.y||0)+2,name:captain,text:c.st==='line'?'They are lining up':c.retire?'He would like a word':'He would like a word. '+(c.until-g.w.time>0?'He will wait '+max(1,Math.ceil((c.until-g.w.time)/10)*10)+' s':'He has waited long enough')}
+  const e=bossOf(c);if(c.st==='line'||c.st==='talk')return e&&{x:e.x,z:e.z,y:(e.y||0)+2,name:e.name,text:c.st==='line'?'They are lining up':c.retire?'He would like a word':'He would like a word. '+(c.until-g.w.time>0?'He will wait '+max(1,Math.ceil((c.until-g.w.time)/10)*10)+' s':'He has waited long enough')}
   const list=men(c).filter(e=>!e.calm);if(!list.length)return c.st==='go'?{name:company,text:'They are going home'}:null
   const best=list.map(e=>({e,v:hypot(e.x-q.x,e.z-q.z)-(e.load?24:0)-(e.boss?4:0)})).sort((a,b)=>a.v-b.v)[0].e
-  return {x:best.x,z:best.z,y:(best.y||0)+2,name:company+' · '+list.length+' left',text:best.load?'That one has a sack. Hit him and he drops it':'Keep them off the store. If Grubb goes down, they all go home'}
+  return {x:best.x,z:best.z,y:(best.y||0)+2,name:company+' · '+list.length+' left',text:best.load?'That one has a sack. Hit him and he drops it':'Keep them off the store. If their leader goes down, they all go home'}
  }
  // The boat, for as long as there is something in it that is not theirs.
  function chase(){
@@ -68,13 +76,34 @@ export function makeRaids(g){
  // ---- What is said about it --------------------------------------------------
  const word=(t,o)=>t.replace(/\{(\w)\}/g,(m,k)=>o[k]??''),upper=t=>t[0].toUpperCase()+t.slice(1)
  function event(m){
+  if(m.ev==='fallen'){
+   const f=factions[m.faction]
+   g.sound?.play('bell-alarm',.8)
+   g.places.say(f.name+' have fallen',f.leader+' has lost the last flag. Their roads are open for good.',{kind:'Day '+m.day+' on the lake',big:true,time:12,now:true,note:'Taken by '+(g.w.roll?.[m.by]||'a traveller')})
+   return
+  }
   const h=holds().find(h=>h.id===m.id),q=me();if(!h||!q)return
   if(m.ev==='said'||m.ev==='counted'){const u=at()||odds?.u||{h,c:call(h),e:bossOf(call(h)||{})};odds={...m,k:m.k};if(u.c)talk(u,m.ev==='said'?'said':'counted');return}
   const d=hypot(h.x-q.x,h.z-q.z);if(d>earshotOf)return
   const k=m.down===1?'One of them is having a lie-down in the ferns. ':m.down?inWords(m.down)+' of them are having a lie-down in the ferns. ':''
   const o={t:h.name,m:inWords(m.men||0),n:m.took&&upper(m.took),l:m.took?' '+upper(m.took)+' went along with them, in the confusion.':'',k:m.ev==='some'?m.down===1?'is one of them':'are '+inWords(m.down).toLowerCase()+' of them':k,f:upper(far(d))+' '+winds[round(atan2(q.x-h.x,h.z-q.z)/(Math.PI/4)+8)%8]}
   const say=(key,x={})=>g.places.say(word(cards[key][0],o),word(cards[key][1],o),{kind:h.name,time:7,now:true,...x})
-  if(m.ev==='soon')return say('soon',{kind:'On the water'})
+  const f=factions[m.faction]
+  if(m.ev==='soon'){
+   const a=assaults[m.stage]
+   g.sound?.play(['gull','bell-alarm','wood','horn','bell-alarm','horn','victory'][m.stage],.8)
+   return g.places.say(a.sign,f.name+' · '+a.hint,{kind:h.name,note:'Town book · Factions',time:8,now:true})
+  }
+  if(m.ev==='wall')return g.places.say(m.ram?'Ram at the wall':m.ladder?'Ladder going up':'The fuse is lit','Hit the carrier at the wall.',{kind:h.name,urgent:true,time:4,now:true})
+  if(m.ev==='blast'||m.ev==='burn'){g.sound?.play(m.ram?'wood':'horn',.8);return g.note?.(m.ev==='burn'?'Their supplies have burned.':'They are through the wall!')}
+  if(m.ev==='peace')return g.note?.('A day of peace with '+f.name)
+  if(f&&f.id!=='grubb'){
+   const words={sight:'Their boat is heading for the landing.',late:'They are almost ashore.',far:'Their boat is coming.',land:'Hear their terms on the shore.',war:'They are after the store.',yield:'Their leader has yielded.',won:'They left their flag.',sunk:'Their boat went under.',spilt:'The sacks are in the water.',paid:'They took the crowns and turned back.',bluff:'They believe you. They are leaving.',away:'Stop the boat. They have '+m.took+'.',lost:'They took '+m.took+'.',some:'They took '+m.took+'.'}
+   if(words[m.ev]){
+    g.sound?.play(m.gold?'victory':'horn',.74)
+    return g.places.say(f.name,words[m.ev],{kind:h.name,now:true,time:7,big:!!m.gold,note:m.gold?'+'+m.gold+' crowns':''})
+   }
+  }
   if(['sight','late','far'].includes(m.ev)){
    if(m.retire){if(m.ev!=='far')say('retire',{kind:'On the water'});return}
    g.sound?.play(m.ev==='sight'?'bell-alarm':'horn',.9);if(m.ev==='far')setTimeout(()=>g.sound?.play('horn',.6),1900)

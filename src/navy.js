@@ -1,3 +1,5 @@
+import {stoppedByChain} from '../shared/sluice.js'
+import {alongsidePost} from '../shared/rovers.js'
 import {followHull} from './followHull.js'
 import {privateIce} from './iceHulls.js'
 import {barriers,fend} from '../shared/fending.js'
@@ -238,6 +240,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     const cleared=now.op==='board'&&helmOffer?.op==='boardWait'&&helmOffer.id===now.id
     if(!cleared&&(!helmOffer||now.op!==helmOffer.op||now.id!==helmOffer.id))return note('The target changed. Try again.')
     if(now.go)return now.go()
+    if(now.op==='post')return act('post',{id:now.id})
     if(now.op==='land')putIn()
     else if(now.op==='chased')note('They would follow you up the beach. Outrun them, sink them, or make for a harbour: its guns will see them off')
     else if(now.op==='piloted')act('canvas',{sail:2})
@@ -617,6 +620,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   for(const [id,m] of marks)if(!keep?.(id,m.model))m.model.dispose()
   marks.clear()
   convoy.reset()
+  if(hawser){hawser.material.dispose();dispose(hawser);hawser=null}
   if(slipway){dispose(slipway);slipway=null}
  }
  // The same helm from a controller. Pages with buttons on them are driven
@@ -754,13 +758,13 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const start=performance.now(),m=model(s,true,g.lamps)
   m.root.visible=false;m.root.matrixWorldAutoUpdate=false
   scene.add(m.root)
-  marks.set(s.id,{model:m,key:fitKey(s)+(s.mascot||'')+'*',x:s.x,z:s.z,yaw:s.yaw})
+  marks.set(s.id,{model:m,key:fitKey(s)+'*',x:s.x,z:s.z,yaw:s.yaw})
   performance.measure('ship.model',{start})
   if(!window.requestIdleCallback)map.survey()
  }
  function position(q,dt,main=false){
   if(dt>.0999)dt=whole
-  let mark=marks.get(q.id),key=fitKey(q)+(q.mascot||'')+(main?'*':'')
+  let mark=marks.get(q.id),key=fitKey(q)+(main?'*':'')
   if(mark?.key!==key){
    mark?.model.dispose()
    const m=g.boarders?.give(q.id)||model(q,main,g.lamps)
@@ -791,6 +795,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    for(let i=0;i<parts;i++){
     const yaw=sim.yaw
     to=drive(sim,h,flow,turning.helm,dt/parts)
+    if(stoppedByChain(g.w.province,sim,to,h)){to.x=sim.x;to.z=sim.z;sim.speed=sim.sway=0;break}
     ice=throughIce(chart,h,{x:sim.x,z:sim.z,yaw},{x:to.x,z:to.z,yaw:sim.yaw})
     if(ice){Object.assign(to,{x:ice.x,z:ice.z});grinding(ice,sim.speed);sim.yaw=ice.yaw;sim.speed=slowed(sim.speed,ice.top,dt/parts);sim.sway*=.8;if(ice.stop){sim.turn*=.7;break}}
     if(i<parts-1)Object.assign(sim,{x:to.x,z:to.z})
@@ -1019,10 +1024,30 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   camera.updateProjectionMatrix();camera.updateMatrixWorld()
  }
  let bridge
+ let hawser
+ function towLine(s){
+  const o=s.hawser&&g.w.province.berths?.find(q=>q.uid===s.hawser)
+  if(!o||range(o,s)>95){if(hawser)hawser.visible=false;return}
+  if(!hawser){
+   hawser=new T.Mesh(new T.CylinderGeometry(.082,.082,1,6).rotateX(pi/2),new T.MeshStandardMaterial({color:0xb88c51}))
+   scene.add(hawser)
+  }
+  const h=hulls[s.hull],k=hulls[o.hull],a=offset(s,0,h.L*.48),b=offset(o,0,-k.L*.48)
+  hawser.visible=true
+  hawser.position.set((a.x+b.x)*.5,(h.H+k.H)*.5,(a.z+b.z)*.5)
+  hawser.lookAt(b.x,k.H,b.z)
+  hawser.scale.z=Math.hypot(a.x-b.x,a.z-b.z,h.H-k.H)
+ }
  let helmOffer
  function interaction(s,port){
   if(s.pilotage)return {op:'piloted',text:(s.pilotage.kind==='off'?'Casting off · turning to '+heading(pilotEnd(s.pilotage).yaw):'Coming in to '+port.name)+(mine()&&free(s.pilotage,piloted(s.pilotage,g.w.time+g.line.lag()))?'  ·  Take the wheel':'')}
   if(aim||deck.pos||s.board)return
+  if(s.hawser&&s.anchor&&mine())return {op:'releasePrize',id:s.hawser,text:'Release prize at anchor'}
+  const post=mine()&&alongsidePost(s)
+  if(post&&!s.aground&&!enemies().some(e=>range(e,s)<270&&(!e.quiet||boardable(e)))){
+   if(!s.anchor)return {op:'anchor',id:post.id,text:'Anchor at '+post.name}
+   return {op:'post',id:post.id,text:'Make fast at '+post.name}
+  }
   return helmPrompt({g,s,chart,camera,yaw:viewYaw,port,dock:dockTarget(chart,s,havens()),foe:nearest(s,enemies().filter(e=>!e.quiet)),captain:mine(),putting,leaving:clock-opened<4&&s.speed>1,
    wreck:nearest(s,g.w.fleet.wrecks),beaten:nearest(s,enemies().filter(boardable))})
  }
@@ -1188,6 +1213,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    slipway=slip(h);slipway.name=q.hull;scene.add(slipway)
   }else if(!yard&&slipway){dispose(slipway);slipway=null}
   local=position(q,dt,true)
+  if(s.hawser||hawser)towLine(local)
   const ships=[local]
   const winter=privateIce(g)
   if(!yard&&!winter){
