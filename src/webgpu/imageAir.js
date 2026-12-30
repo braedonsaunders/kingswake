@@ -207,11 +207,15 @@ export function atmosphere(c,p,z,raw,lin,air,u,quality,st,point,size){
    const up=smoothstep(-.62,.88,ray.y),face=max(0,dot(ray,s))
    // Looking up shortens the path through the tea-coloured water.
    // The bottom goes softly into suspended gold and olive with distance.
-   const milk=mix(vec3(.046,.056,.022),vec3(.33,.376,.169),up).mul(day)
+   const milk=mix(vec3(.026,.054,.041),vec3(.31,.376,.18),up).mul(day)
    const scatter=milk.add(sunbeam.mul(.19,face.pow(5))).mul(deep.mul(-.19).exp()).add(vec3(.002,.004,.003))
    const murk=smoothstep(.4,8,down.add(deep).mul(.5)).mul(.62).add(.71)
    const optical=max(0,d.sub(.44)).mul(murk,smoothstep(.1,1.3,down).mul(.54).add(.46))
-   const trans=vec3(-.257,-.242,-.42).mul(optical).exp()
+   // Keep the colour of nearby stone in the shade. Across the next
+   // few metres suspended silt and the loss of blue take over.
+   const near=day.mul(smoothstep(3,9,d).oneMinus())
+   const loss=mix(vec3(-.257,-.242,-.42),vec3(-.17,-.157,-.201),near)
+   const trans=loss.mul(optical).exp()
    c.mulAssign(vec3(1.17,1.06,.93).mul(vec3(-.076,-.061,-.122).mul(min(deep,down)).exp()))
    c.assign(mix(scatter,c,trans))
    // The shafts are already filtered in the quarter-size pass.
