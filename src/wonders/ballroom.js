@@ -72,10 +72,12 @@ export function ballroom(m,far,kit){
   const t=env.g.w.time,h=WALTZ_SPAN/2,lift=.055*waltzRise(t)
   group.visible=!!on(env.g)
   for(const [i,{o,group}] of folk.all.entries()){
-   const a=t*.34+PI/3+(i>>1)*tau/3,v=a+t*.88+PI*(i%2)
+   // Leave the approach from the south and the middle for the fourth couple.
+   // Each pair makes a small turn along its own edge of the floor.
+   const edge=(1+(i>>1))*PI/2,a=t*.76+edge,v=t*1.22+edge+PI*(i%2)
    o.a=v+PI;o.role=i%2;o.time=t
-   o.x=m.x+sin(a)*3.75+sin(v)*h
-   o.z=m.z+cos(a)*3.75+cos(v)*h
+   o.x=m.x+sin(edge)*4.35+sin(a)*.67+sin(v)*h
+   o.z=m.z+cos(edge)*4.35+cos(a)*.67+cos(v)*h
    o.y=m.y+.38+lift
    group.position.set(o.x,o.y,o.z)
   }
