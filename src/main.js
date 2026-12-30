@@ -1438,7 +1438,7 @@ function tick(dt){
    }
   }
   // Keep a held dive from swinging the moment the swimmer steps ashore.
-  const use=mouseDown&&!isGun(g.p.tool)&&!isThrown(g.p.tool)||input.dive&&(g.swim||!armedTool(g.p.tool))||c.attack
+  const use=mouseDown&&!isGun(g.p.tool)&&!isThrown(g.p.tool)||input.dive&&(g.swim||!armedTool(g.p.tool)&&!grading())||c.attack
   if(g.cut)g.cut.held=use&&!g.p.guard&&g.p.stamina>=costs.light
   // One pad sample may feed several movement steps in a slow frame.
   if(isGun(g.p.tool))c.attack=false

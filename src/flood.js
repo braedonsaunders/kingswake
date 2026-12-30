@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {strokeLow,strokeHigh} from '../shared/lakeside.js'
 
 // Only mask the newly exposed dry cells. Everywhere else the normal
 // depth-tested water surface can meet the undisturbed beach.
@@ -26,7 +27,7 @@ export function floodMask(chart,u){
     const edits=chart.map.get(a/16+b*1024)
     if(!edits)continue
     for(const e of edits){
-     if(e.fill||e.y-e.r>.3||e.y+e.r<-.3||seen.has(e))continue
+     if(e.fill||strokeLow(e)>.3||strokeHigh(e)<-.3||seen.has(e))continue
      seen.add(e)
      const extent=Math.ceil(e.r*3)+2
      const cx=Math.floor((e.x-x)*3)+n/2,cz=Math.floor((e.z-z)*3)+n/2

@@ -325,7 +325,7 @@ function workShore(world,p,a,notify){
   const width=k==='shovel'?a.width:undefined
   // A height they set, as long as it is one a spade could ever come to from here.
   const level=k==='shovel'&&Number.isFinite(a.level)&&Math.abs(a.level-q.y)<40?Math.round(a.level*100)/100:undefined
-  const check=digCheck({atlas,v,q,tool:k,stroke,width,level,fill,earthCount:world.earth.length,people:[...world.active.values()]})
+  const check=digCheck({atlas,v,q,tool:k,stroke,width,level,fill,earthCount:world.earth.length,people:[...world.active.values()],me:p.id})
   if(!check.ok)return void(check.notice&&notify(check.notice))
   const {hit}=check
   // What was dug out can be put back, or a bank raised, for nothing.

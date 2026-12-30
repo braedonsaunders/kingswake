@@ -1,6 +1,6 @@
 import * as T from 'three'
-import {square} from '../shared/lakeside.js'
-import {dressGround} from './ground.js'
+import {square,strokeLow,strokeHigh,HALO} from '../shared/lakeside.js'
+import {dressPoint} from './ground.js'
 
 // A dug bank, in tiles of 16 m. Only sections touched by a tool need 3D
 // samples. No volume proportional to lake area. The lattice of one tile is 48
@@ -10,114 +10,155 @@ const edges=[]
 for(let a=0;a<8;a++)for(const axis of [1,2,4])if(!(a&axis))edges.push([a,a|axis])
 const crossings=Array.from({length:256},(_,mask)=>edges.filter(([a,b])=>((mask>>a)^(mask>>b))&1))
 
+// How far from its rim a stroke can change a corner of the surface: the ground
+// itself, then the light under an overhang a little further out.
+const SHADE=1.15,REACH=HALO+SHADE+.7
+// What is kept of each corner: place, normal, depth and shade.
+const PARTS=8
+
+// The dug ground of one tile. It remembers what it worked out, so that a stroke
+// costs what the stroke touched and not everything that was ever dug here.
+//
 // Surface nets. A cell that straddles the boundary contributes one vertex
 // at the centroid of its edge crossings. A sign-changing edge owns a quad
 // between the four cells touching it. Neighbouring tiles duplicate only
 // their border vertices, evaluating positions and normals in world space.
-function surfaceNets({low,high,base,sample,density,border},layers){
- const positions=[],normals=[],surface=[],indices=[],corner=new Float64Array(8)
- const ids=new Uint32Array((n+1)**2*layers),sx=layers,sz=sx*(n+1)
- const apart=(a,b)=>(positions[a*3]-positions[b*3])**2+(positions[a*3+1]-positions[b*3+1])**2+(positions[a*3+2]-positions[b*3+2])**2
- function quad(p,u,v,outward){
-  const a=ids[p],c=ids[p-u-v],b=ids[p-(outward?u:v)],d=ids[p-(outward?v:u)]
-  // Split over the shorter diagonal on curved and saddle-shaped faces.
-  if(apart(a,c)<apart(b,d))indices.push(a,b,c,a,c,d)
-  else indices.push(a,b,d,b,c,d)
+export function bankGround(chart,mat,x,z){
+ const count=SIZE*SIZE,cells=(n+1)**2,sampleHeight=chart.source.height,country=(chart.source||chart).country
+ const ground=new Float32Array(count),low=new Int16Array(count),high=new Int16Array(count),base=new Float32Array(count)
+ let lowest=Infinity,highest=-Infinity
+ for(let j=-1,k=0;j<=n;j++)for(let i=-1;i<=n;i++,k++){
+  const h=ground[k]=sampleHeight(x+i*unit,z+j*unit)
+  lowest=Math.min(lowest,h);highest=Math.max(highest,h)
  }
- for(let z=0;z<=n;z++)for(let x=0;x<=n;x++){
-  const i=z*SIZE+x
+ const mesh=new T.Mesh(new T.BufferGeometry(),mat)
+ mesh.scale.setScalar(scale);mesh.castShadow=mesh.receiveShadow=true
+ // Per cell: its corners, the layer and the pattern of each, and what grows there.
+ const kept=Array(cells).fill(null),dirty=new Uint8Array(cells),corner=new Float64Array(8)
+ let done=0,links=-1,level=0,layers=0,field,ids
+ const at=(k,v)=>{
+  const p=k*layers+v+UNDER;let d=field[p]
+  if(d!==d)d=field[p]=chart.density(x+(k%SIZE-1)*unit,level+v*unit,z+(Math.floor(k/SIZE)-1)*unit,ground[k])/scale
+  return d
+ }
+ const density=(u,y,v)=>chart.density(x+u*scale,level+y*scale,z+v*scale)/scale
+ // Surface nets share a half-cell border with the adjacent excavated
+ // section. Where they meet a coarse height grid, carry the outer row
+ // all the way to the skirt instead. Tool footprints include a 2 m halo.
+ function cell(cx,cz){
+  const i=cz*SIZE+cx,v=[],ks=[],masks=[]
   const end=Math.max(high[i],high[i+1],high[i+SIZE],high[i+SIZE+1])
   for(let k=Math.min(low[i],low[i+1],low[i+SIZE],low[i+SIZE+1]);k<end;k++){
    let mask=0
-   for(let c=0;c<8;c++)if((corner[c]=sample(i+(c&1)+(c&4?SIZE:0),k+(c>>1&1)))<=0)mask|=1<<c
+   for(let c=0;c<8;c++)if((corner[c]=at(i+(c&1)+(c&4?SIZE:0),k+(c>>1&1)))<=0)mask|=1<<c
    if(mask===0||mask===255)continue
    const cut=crossings[mask]
-   let u=0,v=0,w=0
+   let u=0,w=0,h=0
    for(const [a,b] of cut){
     const f=corner[a]/(corner[a]-corner[b])
     u+=a&1?1:b&1?f:0
-    v+=a&2?1:b&2?f:0
+    h+=a&2?1:b&2?f:0
     w+=a&4?1:b&4?f:0
    }
-   u/=cut.length;v/=cut.length;w/=cut.length
-   const px=(x-1+u)*CELL,py=(k+v)*CELL,pz=(z-1+w)*CELL,p=z*sz+x*sx+k+UNDER
-   ids[p]=positions.length/3
-   positions.push(px,py,pz)
-   if(x===0||x===n||z===0||z===n)border(positions,x-1,z-1)
+   u/=cut.length;h/=cut.length;w/=cut.length
+   let px=(cx-1+u)*CELL,py=(k+h)*CELL,pz=(cz-1+w)*CELL
+   const a=!(links&1)&&cx===0?0:!(links&2)&&cx===n?16:null,b=!(links&4)&&cz===0?0:!(links&8)&&cz===n?16:null
+   if(a!==null||b!==null){
+    if(a!==null)px=a/scale
+    if(b!==null)pz=b/scale
+    py=(sampleHeight(x+px*scale,z+pz*scale)-level-.036)/scale
+   }
    // Symmetric gradients keep the lighting continuous across both
    // tile seams and the joins between overlapping excavations.
-   const h=CELL*.72
-   const nx=density(px+h,py,pz)-density(px-h,py,pz)
-   const ny=density(px,py+h,pz)-density(px,py-h,pz)
-   const nz=density(px,py,pz+h)-density(px,py,pz-h)
+   const e=CELL*.72
+   const nx=density(px+e,py,pz)-density(px-e,py,pz)
+   const ny=density(px,py+e,pz)-density(px,py-e,pz)
+   const nz=density(px,py,pz+e)-density(px,py,pz-e)
    const inv=1/Math.sqrt(nx*nx+ny*ny+nz*nz||1)
-   normals.push(nx*inv,ny*inv,nz*inv)
    // Distance below the old surface separates fresh cut stone from lichens
    // and turf, even when the tunnel still has a roof.
    const depth=(1-w)*((1-u)*(base[i]-py)+u*(base[i+1]-py))+w*((1-u)*(base[i+SIZE]-py)+u*(base[i+SIZE+1]-py))
    // Local horizon occlusion and skylight loss under unbroken rock.
-   const reach=1.15,shut=(a,b)=>Math.max(0,-density(px+a,py+.3,pz+b))
-   const occlusion=shut(-reach,0)+shut(reach,0)+shut(0,-reach)+shut(0,reach)
-   surface.push(depth,Math.max(.32,1-Math.min(.32,occlusion*.15)-Math.min(.38,Math.max(0,depth)*.12)-Math.max(0,-ny*inv)*.24))
-   if(!x||!z)continue
-   const out=(mask&1)!==0
-   if(out!==!!(mask&2))quad(p,1,sz,out)
-   if(out!==!!(mask&4))quad(p,sz,sx,out)
-   if(out!==!!(mask&16))quad(p,sx,1,out)
+   const shut=(a,b)=>Math.max(0,-density(px+a,py+.3,pz+b))
+   const occlusion=shut(-SHADE,0)+shut(SHADE,0)+shut(0,-SHADE)+shut(0,SHADE)
+   ks.push(k);masks.push(mask)
+   v.push(px,py,pz,nx*inv,ny*inv,nz*inv,depth,Math.max(.32,1-Math.min(.32,occlusion*.15)-Math.min(.38,Math.max(0,depth)*.12)-Math.max(0,-ny*inv)*.24))
   }
+  const m=ks.length,a=new Uint8Array(4*m),b=new Uint8Array(4*m)
+  if(country)for(let i=0;i<m;i++)dressPoint(a,b,i,x+v[i*PARTS]*scale,z+v[i*PARTS+2]*scale,level+v[i*PARTS+1]*scale,country)
+  return {v:new Float32Array(v),ks,masks,a,b}
  }
- const geo=new T.BufferGeometry()
- geo.setAttribute('position',new T.Float32BufferAttribute(positions,3))
- geo.setAttribute('normal',new T.Float32BufferAttribute(normals,3))
- geo.setAttribute('surface',new T.Float32BufferAttribute(surface,2))
- geo.setIndex(indices)
- geo.computeBoundingSphere()
- return geo
-}
-
-export function bankTile(chart,mat,x,z,edits){
- const count=SIZE*SIZE,at=(i,j)=>(j+1)*SIZE+i+1
- const base=new Float32Array(count),low=new Int16Array(count),high=new Int16Array(count)
- let min=Infinity,max=-Infinity
- const sampleHeight=chart.source.height
- for(let j=-1;j<=n;j++)for(let i=-1;i<=n;i++){
-  const value=base[at(i,j)]=sampleHeight(x+i*unit,z+j*unit)
-  min=Math.min(min,value);max=Math.max(max,value)
- }
- for(const e of edits){min=Math.min(min,e.y-e.r);max=Math.max(max,e.y+e.r)}
- const level=Math.floor(min),layers=Math.ceil((max-level)/unit)+6+UNDER
- for(let j=-1;j<=n;j++)for(let i=-1;i<=n;i++){
-  const k=at(i,j),h=base[k]=(base[k]-level)/scale
-  low[k]=Math.floor(h/CELL)-1;high[k]=low[k]+3
-  for(const e of edits)if((x+i*unit-e.x)**2+(z+j*unit-e.z)**2<(e.r+unit*1.5)**2){
-   low[k]=Math.min(low[k],Math.floor((e.y-e.r-level)/unit)-1)
-   high[k]=Math.max(high[k],Math.ceil((e.y+e.r-level)/unit)+1)
+ function assemble(){
+  let total=0
+  for(const c of kept)total+=c.ks.length
+  const position=new Float32Array(total*3),normal=new Float32Array(total*3),surface=new Float32Array(total*2),A=new Uint8Array(total*4),B=new Uint8Array(total*4),indices=[]
+  const sx=layers,sz=sx*(n+1)
+  const apart=(a,b)=>(position[a*3]-position[b*3])**2+(position[a*3+1]-position[b*3+1])**2+(position[a*3+2]-position[b*3+2])**2
+  function quad(p,u,v,outward){
+   const a=ids[p],c=ids[p-u-v],b=ids[p-(outward?u:v)],d=ids[p-(outward?v:u)]
+   // Split over the shorter diagonal on curved and saddle-shaped faces.
+   if(apart(a,c)<apart(b,d))indices.push(a,b,c,a,c,d)
+   else indices.push(a,b,d,b,c,d)
   }
+  let q=0
+  for(let cz=0,i=0;cz<=n;cz++)for(let cx=0;cx<=n;cx++,i++){
+   const c=kept[i],{v,ks,masks}=c
+   A.set(c.a,q*4);B.set(c.b,q*4)
+   for(let j=0;j<ks.length;j++,q++){
+    const o=j*PARTS,p=cz*sz+cx*sx+ks[j]+UNDER,mask=masks[j]
+    ids[p]=q
+    position[q*3]=v[o];position[q*3+1]=v[o+1];position[q*3+2]=v[o+2]
+    normal[q*3]=v[o+3];normal[q*3+1]=v[o+4];normal[q*3+2]=v[o+5]
+    surface[q*2]=v[o+6];surface[q*2+1]=v[o+7]
+    if(!cx||!cz)continue
+    const out=(mask&1)!==0
+    if(out!==!!(mask&2))quad(p,1,sz,out)
+    if(out!==!!(mask&4))quad(p,sz,sx,out)
+    if(out!==!!(mask&16))quad(p,sx,1,out)
+   }
+  }
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.BufferAttribute(position,3))
+  geo.setAttribute('normal',new T.BufferAttribute(normal,3))
+  geo.setAttribute('surface',new T.BufferAttribute(surface,2))
+  geo.setAttribute('groundA',new T.BufferAttribute(A,4,true))
+  geo.setAttribute('groundB',new T.BufferAttribute(B,4,true))
+  geo.setIndex(indices)
+  geo.computeBoundingSphere()
+  return geo
  }
- // Surface nets share a half-cell border with the adjacent excavated
- // section. Where they meet a coarse height grid, carry the outer row
- // all the way to the skirt instead. Tool footprints include a 2 m halo.
- const connects=(dx,dz)=>chart.map.has(square(x+dx,z+dz))
- const west=connects(-16,0),east=connects(16,0),north=connects(0,-16),south=connects(0,16)
- const geo=surfaceNets({base,low,high,
-  border(buffer,i,j){
-   const k=buffer.length-3
-   const u=!west&&i===-1?0:!east&&i===n-1?16:null
-   const v=!north&&j===-1?0:!south&&j===n-1?16:null
-   if(u===null&&v===null)return
-   if(u!==null)buffer[k]=u/scale
-   if(v!==null)buffer[k+2]=v/scale
-   buffer[k+1]=(sampleHeight(x+buffer[k]*scale,z+buffer[k+2]*scale)-level-.036)/scale
-  },
-  sample(k,v){
-   const a=x+(k%SIZE-1)*unit,b=z+(Math.floor(k/SIZE)-1)*unit
-   return chart.density(a,level+v*unit,b,base[k]*scale+level)/scale
-  },
-  density:(u,y,v)=>chart.density(x+u*scale,level+y*scale,z+v*scale)/scale
- },layers)
- dressGround(geo,x,z,scale,chart,level)
- const mesh=new T.Mesh(geo,mat)
- mesh.scale.setScalar(scale);mesh.position.set(x,level,z)
- mesh.castShadow=mesh.receiveShadow=true
- return mesh
+ // The part of the lattice within r metres of a stroke's middle.
+ function near(e,r,edge,visit){
+  const i0=Math.max(-1,Math.floor((e.x-x-r)/unit)),i1=Math.min(edge,Math.ceil((e.x-x+r)/unit))
+  for(let j=Math.max(-1,Math.floor((e.z-z-r)/unit)),last=Math.min(edge,Math.ceil((e.z-z+r)/unit));j<=last;j++)
+   for(let i=i0;i<=i1;i++)if((x+i*unit-e.x)**2+(z+j*unit-e.z)**2<r*r)visit(i,j)
+ }
+ function update(edits){
+  const has=(dx,dz)=>chart.map.has(square(x+dx,z+dz)),now=(has(-16,0)?1:0)|(has(16,0)?2:0)|(has(0,-16)?4:0)|(has(0,16)?8:0)
+  let min=lowest,max=highest,fresh=edits.slice(done)
+  for(const e of edits){min=Math.min(min,strokeLow(e));max=Math.max(max,strokeHigh(e))}
+  const whole=!done||edits.length<done||now!==links||min<level||(max-level)/unit+6>layers-UNDER
+  if(whole){
+   links=now;level=Math.floor(min)-(done?3:0);layers=Math.ceil((max-level)/unit)+6+UNDER+(done?9:0);fresh=edits
+   field=new Float32Array(count*layers).fill(NaN);ids=new Uint32Array(cells*layers);dirty.fill(1)
+   for(let k=0;k<count;k++){
+    const h=base[k]=(ground[k]-level)/scale
+    low[k]=Math.floor(h/CELL)-1;high[k]=low[k]+3
+   }
+  }
+  for(const e of fresh){
+   const bottom=Math.floor((strokeLow(e)-level)/unit)-1,top=Math.ceil((strokeHigh(e)-level)/unit)+1
+   near(e,e.r+unit*1.5,n,(i,j)=>{const k=(j+1)*SIZE+i+1;low[k]=Math.min(low[k],bottom);high[k]=Math.max(high[k],top)})
+   if(whole)continue
+   near(e,e.r+HALO+unit,n,(i,j)=>{const k=((j+1)*SIZE+i+1)*layers;field.fill(NaN,k,k+layers)})
+   near(e,e.r+REACH,n-1,(i,j)=>{dirty[(j+1)*(n+1)+i+1]=1})
+  }
+  for(let i=0;i<cells;i++)if(dirty[i]){dirty[i]=0;kept[i]=cell(i%(n+1),Math.floor(i/(n+1)))}
+  done=edits.length
+  mesh.geometry.dispose();mesh.geometry=assemble()
+  mesh.position.set(x,level,z)
+  return mesh
+ }
+ return {mesh,update}
 }
+export const bankTile=(chart,mat,x,z,edits)=>bankGround(chart,mat,x,z).update(edits)

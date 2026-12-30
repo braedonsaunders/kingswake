@@ -27,8 +27,14 @@ import {bodyBlocked,bodyFloor} from './bodies.js'
 export const square=(x,z)=>Math.floor(x/16)+Math.floor(z/16)*16384
 const neighbours=[[-1,0],[0,-1],[1,0],[0,1]]
 const editsAt=(map,x,z)=>map.get(square(x,z))
+// The bottom and the top of a stroke. Most are balls. The Grade leaves a column.
+export const strokeLow=e=>e.lo??e.y-e.r
+export const strokeHigh=e=>e.hi??e.y+e.r
+// Beyond this from its rim a stroke no longer counts.
+export const HALO=1.35
+const patch=(x,z)=>Math.floor(x/2)+Math.floor(z/2)*131072
 export function realmLand(chart,history=[]){
- const map=new Map(),flooded=new Map()
+ const map=new Map(),flooded=new Map(),local=new Map()
  let version=0
  function apply(e){
   const r=e.r+2
@@ -38,7 +44,14 @@ export function realmLand(chart,history=[]){
     if(!map.has(key))map.set(key,[])
     map.get(key).push(e)
    }
-  if(e.y-e.r<=0&&e.y+e.r>=0)flooded.clear()
+  // Once more in squares of 2 m, for whoever asks about a single point: ground
+  // that was worked for an hour has hundreds of strokes and a dozen in one place.
+  const s=e.r+HALO
+  for(let i=Math.floor((e.x-s)/2);i<=Math.floor((e.x+s)/2);i++)for(let j=Math.floor((e.z-s)/2);j<=Math.floor((e.z+s)/2);j++){
+   const key=i+j*131072,list=local.get(key)
+   if(list)list.push(e);else local.set(key,[e])
+  }
+  if(strokeLow(e)<=0&&strokeHigh(e)>=0)flooded.clear()
   version++
  }
  for(const e of history)apply(e)
@@ -48,7 +61,7 @@ export function realmLand(chart,history=[]){
   const below=Number.isFinite(y)&&hollow(x,y,z)
   if(below)return below.lo
   const base=chart.height(x,z)
-  const edits=editsAt(map,x,z)
+  const edits=local.get(patch(x,z))
   if(!edits)return base
   let runs=[[-Infinity,base]]
   for(const e of edits){
@@ -56,7 +69,8 @@ export function realmLand(chart,history=[]){
    if(d<=0)continue
    const len=Math.sqrt(d)
    let lo=e.y-len,hi=e.y+len
-   if(Number.isFinite(e.level)){
+   if(e.hi!==undefined){lo=e.lo;hi=e.hi}
+   else if(Number.isFinite(e.level)){
     if(e.fill)hi=Math.min(hi,e.level)
     else lo=Math.max(lo,e.level)
     if(lo>=hi)continue
@@ -86,11 +100,11 @@ export function realmLand(chart,history=[]){
  }
  function density(x,y,z,base=chart.height(x,z)){
   let phi=Math.max(y-base,air(x,y,z))
-  const edits=editsAt(map,x,z)
+  const edits=local.get(patch(x,z))
   if(edits)for(const e of edits){
-   let d=e.r-Math.sqrt((x-e.x)**2+(y-e.y)**2+(z-e.z)**2)
-   if(d< -1.35)continue
-   if(Number.isFinite(e.level))d=Math.min(d,(y-e.level)*(e.fill?-1:1))
+   let d=e.hi===undefined?e.r-Math.sqrt((x-e.x)**2+(y-e.y)**2+(z-e.z)**2):Math.min(e.r-Math.sqrt((x-e.x)**2+(z-e.z)**2),y-e.lo,e.hi-y)
+   if(d< -HALO)continue
+   if(e.hi===undefined&&Number.isFinite(e.level))d=Math.min(d,(y-e.level)*(e.fill?-1:1))
    phi=e.fill?Math.min(phi,-d):Math.max(phi,d)
   }
   return phi

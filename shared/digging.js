@@ -1,6 +1,6 @@
 import {digTarget,fillTarget,distance,inside} from './rules.js'
 import {reserveAt} from './reserves.js'
-import {townAt,square} from './lakeside.js'
+import {townAt,square,strokeLow,strokeHigh} from './lakeside.js'
 
 export const BEDROCK=-7.5
 export const PATCH_LIMIT=470
@@ -8,9 +8,10 @@ export const ARCHIVE_LIMIT=32768
 
 // Check whether a spade or crank borer stroke can cut or fill here.
 // Gives a pre-stroke depth forecast with its reason, or what to do instead when blocked.
-export function digCheck({atlas,v,q,tool,stroke=2,width,level,fill=false,earthCount=0,people=[]}){
+export function digCheck({atlas,v,q,tool,stroke=2,width,level,fill=false,earthCount=0,people=[],me}){
  const hit=fill?fillTarget(atlas,q,stroke,width,level):digTarget(atlas,q,tool,stroke,width,level)
  if(!hit)return {ok:false,reason:'aim',hit:null,depth:0,prompt:'',notice:'Aim at earth within reach'}
+ const low=strokeLow(hit),column=hit.hi!==undefined
  const own=reserveAt(hit.x,hit.z)
  if(own)return {ok:false,reason:'reserve',hit,depth:0,
   prompt:'Cannot dig here · '+own+' is reserve land · Dig outside the reserve',
@@ -26,18 +27,24 @@ export function digCheck({atlas,v,q,tool,stroke=2,width,level,fill=false,earthCo
    prompt:'Cannot dig here · Town ground is protected · Dig outside town',
    notice:'Town ground is protected. Dig outside the town boundary instead.'}
  }
- if(v?.builds?.some(b=>inside(b,hit,hit.r)&&hit.y+hit.r>b.y-3)){
+ if(v?.builds?.some(b=>inside(b,hit,hit.r)&&strokeHigh(hit)>b.y-3)){
   return {ok:false,reason:'foundation',hit,depth:0,
    prompt:'Cannot dig here · Protected building foundation · Step clear or tunnel 3 m below',
    notice:'Protected foundation. Step clear of the building, or tunnel more than 3 m below its floor.'}
  }
+ // Whoever stands in the hole they are filling goes up with the ground, a step at a time.
+ if(fill&&column&&distance(q,hit)<hit.r+.05&&hit.hi>q.y+.02&&low<q.y+1.8){
+  const to=Math.min(hit.hi,Math.round((q.y+.45)*100)/100)
+  if(atlas.solid?.(q.x,to+1.7,q.z))return {ok:false,reason:'roof',hit,depth:0,prompt:'No room above you · Step back to fill here',notice:'There is no room above you. Step back to fill here.'}
+  hit.hi=to
+ }
  // Earth that comes no higher than their boots buries nobody.
- const top=Math.min(hit.y+hit.r,hit.level??Infinity)
- if(fill&&people.some(u=>u.travel&&distance(u.travel,hit)<hit.r+.33&&top>u.travel.y+.02&&hit.y-hit.r<u.travel.y+1.8)){
+ const top=column?hit.hi:Math.min(hit.y+hit.r,hit.level??Infinity)
+ if(fill&&(column||!Number.isFinite(hit.level))&&people.some(u=>u.travel&&!(column&&me!==undefined&&u.id===me)&&distance(u.travel,hit)<hit.r+.33&&top>u.travel.y+.02&&low<u.travel.y+1.8)){
   return {ok:false,reason:'crew',hit,depth:0,prompt:'Someone is standing here · Step back or aim further away',notice:'Someone is standing here. Step back or aim further away.'}
  }
  if(people.some(u=>
-  u.ship&&distance(u.ship,hit)<11&&hit.y-hit.r<2)){
+  u.ship&&distance(u.ship,hit)<11&&low<2)){
   return {ok:false,reason:'hull',hit,depth:0,
    prompt:'Cannot dig here · Ship hull or crew within 11 m · Move ship or step clear',
    notice:'Keep the crew and hull clear. Move the ship or dig more than 11 m from the hull.'}
@@ -59,7 +66,7 @@ export function digCheck({atlas,v,q,tool,stroke=2,width,level,fill=false,earthCo
    prompt:fill?'At grade · Step higher or press R to switch off Grade':'At grade (0 m down here) · Press R to switch off Grade or step lower',
    notice:fill?'Already at grade. Step higher or press R to switch off Grade to build higher.':'Already at grade. Press R to switch off Grade or step lower to dig deeper.'}
  }
- if(hit.y-hit.r<BEDROCK){
+ if(column?!fill&&low<BEDROCK:hit.y-hit.r<BEDROCK){
   const narrower=!fill&&tool==='shovel'&&hit.r>.5&&hit.y-.46>=BEDROCK
   return {ok:false,reason:'bedrock',hit,depth:0,
    prompt:narrower?'Bedrock limit (−7.5 m) for this blade · Press R for Detail or [ to narrow':'Bedrock reached (−7.5 m below lake) · Dig sideways, move to higher ground, or fill',

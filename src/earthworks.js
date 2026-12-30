@@ -26,7 +26,7 @@ export function gauge(scene,t){
   if(game.clean||game.mode!=='play'||p.tool!=='shovel'&&p.tool!=='drill'||game.swim)return
   const brush=brushAt(game.stroke,game.width)
   const drill=p.tool==='drill'
-  const hit=t.ray({x:p.x,y:p.y+1.4,z:p.z},heading(p.yaw,p.pitch),5.7)
+  const hit=brush.level&&!drill?game.digAt:t.ray({x:p.x,y:p.y+1.4,z:p.z},heading(p.yaw,p.pitch),5.7)
   if(!hit)return
   const {x,y,z}=hit,d=.18
   normal.set(t.density(x+d,y,z)-t.density(x-d,y,z),t.density(x,y+d,z)-t.density(x,y-d,z),t.density(x,y,z+d)-t.density(x,y,z-d)).normalize()
