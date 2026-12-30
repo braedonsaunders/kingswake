@@ -113,7 +113,7 @@ export function survey(p){
  // A late builder used to bring its shaders several frames after landing.
  // Start those imports while the survey has priority over the same queue.
  if(x!=null&&z!=null)for(const s of sites){
-  if(!s.gone&&!s.drift&&Math.hypot(s.x-x,s.z-z)<(s.view||700))buildersFor(s.build||s.id)
+  if(!s.gone&&!s.city&&!s.drift&&Math.hypot(s.x-x,s.z-z)<(s.view||700))buildersFor(s.build||s.id)
  }
  return atlas
 }

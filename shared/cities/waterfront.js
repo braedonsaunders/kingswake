@@ -20,5 +20,8 @@ export function waterfront(){
    pieces.push({x:(x+u)/2-3*dx,z:(z+v)/2-3*dz,a,w:w+.45,d:6,dx,dz,y:1.5})
   }
  }
+ // The eastern landing turns along the deep side of the channel.
+ pieces.push({x:150,z:-59,w:4,d:25,a:0,dx:0,dz:1,y:1.32,timber:true},
+  {x:166,z:-49,w:35,d:4,a:0,dx:0,dz:1,y:1.32,timber:true})
  return pieces
 }
