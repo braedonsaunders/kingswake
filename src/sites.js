@@ -96,7 +96,7 @@ export function makeSites(scene,chart,g,quality,renderer){
  const state=()=>g.w?.province?.sites||{found:{},open:{},state:{}}
  const update=(dt,camera)=>landing(dt,camera,false).next().value
  function* landing(dt,camera,slice=true){
-  const {x,z}=camera.position,start=performance.now(),approach=g.soar?.approach
+  const {x,z,y}=camera.position,start=performance.now(),approach=g.soar?.approach,flying=g.soar?.on
   clock.value=g.clock%3600
   beacons(dt,camera.position)
   palette.lit.emissive.setRGB(...[2.9,2.35,1.7].map(v=>v*(1-.95*(g.day??1))))
@@ -106,7 +106,9 @@ export function makeSites(scene,chart,g,quality,renderer){
    if(s.gone)continue
    const dx=approach?Math.abs(s.x-approach.x):Infinity
    if(!s.drift&&(s.land||s.settle)&&Math.min(Math.abs(s.x-x),dx)>(s.settle?800:600)&&!live.has(s))continue
-   const here=s.drift?.(g.w?.time??0,g.w)||s,d=Math.hypot(here.x-x,here.z-z),far=range(s)
+   const here=s.drift?.(g.w?.time??0,g.w)||s,far=range(s)
+   // Flying over a roof must not request the voices in its rooms.
+   const d=Math.hypot(here.x-x,here.z-z,flying?y-s.y:0)
    const target=dx<far+200&&!s.drift?Math.hypot(dx,s.z-approach.z):Infinity
    const rangeHere=Math.min(d,target)
    if(d<420&&(s.settle?._h&&!s.settle._loaded||s.land?._h&&!s.land._loaded))prefetchSiteText(s)
@@ -168,7 +170,7 @@ export function makeSites(scene,chart,g,quality,renderer){
    }
    if(entry.job)continue
    if(entry.far){
-    entry.near.visible=rangeHere<=nearR&&entry.inside?.ready!==false
+    entry.near.visible=d<=nearR&&entry.inside?.ready!==false
     entry.far.visible=!entry.near.visible
     entry.inside?.show(entry.near.visible);entry.outside?.show(entry.far.visible)
     if(!entry.near.visible){entry.parts?.show(false);continue}
