@@ -1,6 +1,7 @@
 import * as T from 'three/webgpu'
 import {movingParts} from '../webgpu/wonders.js'
 import {sceneStage} from '../webgpu/stage.js'
+import {siteById} from '../../shared/sites.js'
 import {companies,companyAt,canHelpCompany} from '../../shared/wayfarers.js'
 import {muleShape} from './mule.js'
 import {makeBeast} from '../beasts.js'
@@ -336,17 +337,65 @@ function race({root,part,beast,person}){
   muleShape(mule)
  }
 }
-const builders={circus,house,moose,band,postman,race}
+// The landing has its own range. It must be there when a rower sets
+// out, however far the sleeper has got in the night.
+function landing({root,part,person}){
+ const site=siteById.get('mr-amory'),{x,z,w,_y,to:[end]}=site.landing
+ root.position.set(site.x,site.y+_y,site.z+z)
+ const n=Math.ceil((x-end)/.27),step=(x-end)/n
+ part(root,m=>{
+  for(let i=0;i<n;i++)m.box('plain',[0xac7750,0x955f3e,0xae805f][i%3],end+step*(i+.5),-.16,0,step-.009,.16,w)
+  for(const f of sides){
+   m.box('plain',oak,(x+end)/2,-.34,f,x-end,.2,.19)
+   for(let j=0;j<=10;j++){
+    const a=end+.15+(x-end-.3)*j/10
+    m.round('plain',oak,a,-2,1.21*f,.115,2.36)
+    m.round('plain',lime,a,.36,1.21*f,.12,.07)
+   }
+  }
+  const b=m.at(end+.16,0,-1.21)
+  b.round('plain',green,0,.43,0,.085,3.3)
+  b.round('plain',lime,0,1.8,0,.089,.58)
+  b.round('plain',red,0,3.73,0,.28,.16,.22)
+  b.round('lit',0xffe3a6,0,3.89,0,.2,.52)
+  b.round('plain',red,0,4.41,0,.31,.22,.058)
+  for(let i=0;i<3;i++)m.round('plain',0xc4a068,end+.16,.15+.041*i,1.21,.15,.039)
+  m.tube('plain',brass,Array.from({length:17},(_,i)=>[end+.16+.117*sin(i*PI/8),.29+.117*cos(i*PI/8),1.37]),.023,6)
+ })
+ const wife=person(root,'goodwife',green,x,0,0)
+ const pot=part(wife.group,m=>{
+  m.round('plain',green,0,0,0,.105,.19,.122)
+  m.round('plain',lime,0,.1,0,.116,.021,.118)
+  m.round('plain',green,0,.19,0,.13,.04,.05)
+  m.round('plain',brass,0,.23,0,.026,.03)
+  m.tube('plain',green,[[-.08,.05,0],[-.16,.105,0],[-.21,.2,0],[-.25,.205,0]],.031,7)
+  m.tube('plain',iron,[[.09,.16,0],[.19,.2,0],[.2,.08,0],[.09,.04,0]],.015,6)
+ },.07,1,-.37)
+ return ({hold},t)=>{
+  const age=hold?.moored?t-hold.pause:-1
+  wife.group.visible=age>=0&&age<180
+  if(!wife.group.visible)return
+  const left=180-age,walk=max(0,23-min(age,left)*1.6)
+  wife.group.position.x=end+1.3+walk
+  wife.group.rotation.y=left<15?-PI/2:walk?PI/2:2.67
+  wife.update(t,walk?.94:0,0,false,{tool:'hands'})
+  pot.rotation.z=walk?0:.32*(1+sin(t*1.6))
+  for(const f of sides)wife.hold(f,palm.set(.19*f,1.1,-.36),along.set(1,0,0))
+ }
+}
+const builders={circus,house,moose,band,postman,race,landing}
 export function processions(g,scene,palette,renderer){
  const stage=sceneStage(scene,renderer)
+ const home=siteById.get('mr-amory'),all=home?.landing?[...companies,'landing']:companies
  const live=new Map(),next=new Map()
  return {
   update(dt,camera){
    const q=camera.position,t=g.w.time
-   for(const id of companies){
+   for(const id of all){
     const last=next.get(id)
     if(last&&abs(last.t-t)<.5&&abs(q.x-last.x)+abs(q.z-last.z)<60)continue
-    const o=companyAt(id,g.w),d=hypot(o.x-q.x,o.z-q.z)
+    const o=id==='landing'?{x:home.x,z:home.z,hold:g.w.province.sites.state[home.id+'.drift']}:companyAt(id,g.w)
+    const d=hypot(o.x-q.x,o.z-q.z)
     if(d>480)next.set(id,{x:q.x,z:q.z,t})
     else next.delete(id)
     let c=live.get(id)
@@ -358,7 +407,7 @@ export function processions(g,scene,palette,renderer){
   },
   offer(q,send){
    for(const {o} of live.values()){
-    if(!canHelpCompany(q,o))continue
+    if(!o.ask||!canHelpCompany(q,o))continue
     const x=o.x-q.x,z=o.z-q.z
     if(hypot(x,z)>1.6&&x*sin(q.yaw)-z*cos(q.yaw)<.37*hypot(x,z))continue
     return {text:o.ask,go:()=>send('company',{id:o.id})}

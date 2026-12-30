@@ -1,4 +1,4 @@
-import {planWonders} from '../shared/wonders.js'
+import {planWonders,dairy} from '../shared/wonders.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {planPlace,seatSite,personAt} from '../shared/settle/kit.js'
@@ -354,7 +354,7 @@ test('A driver waits at the moose and goes on when she steps away',()=>{
 })
 
 import {oddThings} from '../shared/wonders.js'
-import {roll} from '../src/wonders/voices.js'
+import {roll,stakeRate} from '../src/wonders/voices.js'
 import {cover} from '../src/wonders/sound.js'
 
 test('Even two rolls together leave the town bell the loudest sound',()=>{
@@ -433,5 +433,42 @@ test('Every place adrift keeps to deep water, and a rower alongside reaches all 
     assert.ok(near.some(q=>reachMark(q,s,m,undefined,t,book)),s.id+'.'+m.id+' is out of reach from a boat')
    }
   }
+ }
+})
+
+test('The farthest tow has clear water all the way to the steps on shore',()=>{
+ const a=loadAtlas(),s=siteById.get('mr-amory'),j=s.landing
+ assert.ok(a.height(s.x+j.x,s.z+j.z)>0)
+ assert.ok(Math.abs(j._y+s.y-.45)<.1)
+ for(let t=0;t<s.settle.period;t+=30){
+  const p=s.drift(t),d=Math.hypot(p.x-s.x,p.z-s.z)
+  assert.ok(d<900)
+  for(let k=0;k<d;k+=5)assert.ok(a.height(p.x+(s.x-p.x)*k/d,p.z+(s.z-p.z)*k/d)<-1.2)
+ }
+})
+
+test('The tuning card and the horn agree with what a rower hears',()=>{
+ const notes=siteById.get('singing-bar').marks.filter(m=>m.doing?.order).map(m=>Math.round(222*stakeRate(m.doing.note)))
+ assert.deepEqual(notes,[147,220,294])
+ assert.equal(siteById.get('foghorn-point').marks.find(m=>m.doing?.id==='crank-horn').doing.sound,'foghorn')
+})
+
+test('Two visitors see the same dive or flight',()=>{
+ for(const id of ['heron-island','the-beaver-pond','beaver-dusk','beaver-pond']){
+  const {w,p}=encounter('circus',1200)
+  const s=siteById.get(id),q=markAt(s,s.settle.wildlife)
+  meetOddities(p,w,q,s)
+  w.time+=3
+  meetOddities({...p,oddDays:[]},w,q,s)
+  assert.equal(w.province.sites.state[id+'.stir'],1200)
+ }
+})
+
+test('Daisy is in deep water at both sixes, facing home at the second',()=>{
+ const a=loadAtlas(),s=siteById.get('six-oclock-cow')
+ for(const [t,sign] of [[2380,1],[1180,-1]]){
+  const at=dairy(t,300),p=markAt(s,at)
+  assert.ok(a.height(p.x,p.z)<-1)
+  assert.equal(Math.sign(dairy(t+1,301).z-at.z),sign)
  }
 })

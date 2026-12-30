@@ -1,8 +1,10 @@
+import {stakeRate} from './voices.js'
 import {liftDeck} from './motion.js'
 import {instruments} from './instruments.js'
 import {survey,cliff} from './survey.js'
 import {raft,sleeper} from './flotilla.js'
 import {lamps} from './lamps.js'
+import {apple,woodland} from './woodland.js'
 import {goose} from './goose.js'
 import {steeple} from './steeple.js'
 import {hill} from './ice.js'
@@ -91,7 +93,7 @@ registerProp('lifting-bar',(kit,pr)=>{
   arm.rotation.z=1.4*gatePosition(state,k)*Math.max(0,Math.min(1,left||0))
  }
 })
-const models={'cord-map':survey,'echo-rock':cliff,'lending-raft':raft,sleeper,goose,'drowned-roof':steeple,'ice-hill':hill,ballroom,carousel,'mary-bright':bright,'inland-light':light,'grand-stair':grand,pickerel}
+const models={'apple-tree':apple,'cord-map':survey,'echo-rock':cliff,'lending-raft':raft,sleeper,goose,'drowned-roof':steeple,'ice-hill':hill,ballroom,carousel,'mary-bright':bright,'inland-light':light,'grand-stair':grand,pickerel}
 function model(b,s,pr,far,kit){
  const m=b.at(pr.x,s.drift||pr.custom==='drowned-roof'?-s.y:wonderHeight(s,pr),pr.z,pr.a||0)
  models[pr.custom](m,far,kit)
@@ -115,12 +117,13 @@ export function wonderLife(kit,life){
   }
  }
  const spar=channelMark(kit),glass=lamps(kit),cove=lilies(kit),tools=instruments(kit)
- if(!glass&&!kit.turn&&!s.marks.some(m=>m.doing))return life
+ const animal=woodland(kit)
+ if(!animal&&!glass&&!kit.turn&&!s.marks.some(m=>m.doing))return life
  return {
-  dispose(){kit.close?.();life.dispose?.()},
+  dispose(){animal?.dispose();glass?.dispose?.();kit.close?.();life.dispose?.()},
   update(env){
    if(s.drift&&g.seaWave)liftDeck(kit,env.dt)
-   life.update(env);kit.turn?.(env);glass?.update(env);spar?.(env);cove?.(env);tools?.update()
+   life.update(env);animal?.update(env);kit.turn?.(env);glass?.update(env);spar?.(env);cove?.(env);tools?.update()
    for(let i=echo.length-1;i>=0;i--)if(echo[i].t<=g.clock){
     const {at}=echo.splice(i,1)[0]
     if(g.walker)g.sound?.near('wood',at,g.walker)
@@ -134,7 +137,7 @@ export function wonderLife(kit,life){
    tools?.strike(m)
    if(d.do==='play'&&d.note!=null){
     const notes=e.chord?s.marks.filter(o=>o.doing?.order).map(o=>o.doing.note):[d.note]
-    for(const n of notes)g.sound?.emit('note0',{at,tune:true,rate:2**(n/12),v:.24/notes.length})
+    for(const n of notes)g.sound?.emit('note0',{at,tune:true,rate:s.id==='singing-bar'?stakeRate(n):2**(n/12),v:.24/notes.length})
    }
    // The mounting step is at our feet. Look up between the ears
    // once aboard, then leave the rider free to look round again.
@@ -196,7 +199,7 @@ function lilies(kit){
 // courses a spar, high enough to see from the seat of a skiff.
 function channelMark(kit){
  const s=kit.site,d=s.marks.find(m=>m.doing?.to&&['tow','race','row'].includes(m.doing.do))?.doing
- if(!d||s.settle.props?.some(p=>p.custom==='drowned-roof'))return
+ if(!d||s.landing||s.settle.props?.some(p=>p.custom==='drowned-roof'))return
  const red=0xb73525,white=0xffefcb
  const spar=(kit.moving||kit.part)(b=>{
   b.round('plain',red,0,-.41,0,.46,.88,.34,10)
