@@ -1,0 +1,59 @@
+import {reserved,seedAt} from './grove.js'
+import {standAt} from './forestStand.js'
+// What lies about in a stand of bush that somebody could walk into: the heaps
+// of boulders the ice left, and the roots of a tree that the wind has laid over.
+// The picture and the lake both work it out from the ground, so what is drawn is
+// what stops you.
+const {floor,abs,sin,cos,hypot}=Math
+export const SPAN=12
+export const rng=(i,j,salt)=>seedAt(i*13+salt,j*17-salt)/4294967296
+// One plot of it: where its middle is, what sort of bush, and how much of it.
+export function plot(chart,ci,cj){
+ const source=chart.source||chart,country=source.country;if(!country)return null
+ const r0=rng(ci,cj,11),r1=rng(ci,cj,23),r2=rng(ci,cj,37),r3=rng(ci,cj,53)
+ const x=(ci+.18+.64*r0)*SPAN,z=(cj+.18+.64*r1)*SPAN
+ if(source.fast(x,z)<-1||reserved(source,x,z,2))return null
+ const y=source.height(x,z);if(y<.15)return null
+ const pool=country.still(x,z);if(pool!==null&&pool-y>.12)return null
+ const st=standAt(country,x,z,y);if(st.strength<.34)return null
+ return {x,y,z,r0,r1,r2,r3,k:st.kind,s:st.strength,
+  slope:hypot(source.height(x+2,z)-source.height(x-2,z),source.height(x,z+2)-source.height(x,z-2))/4}
+}
+// Clusters of moss-capped glacial boulders half-sunk in the soil.
+export function talus(chart,ci,cj,q){
+ const out=[];if(q.k!=='boulder_field'||!(q.r2<.74*q.s)||!(q.slope<.65))return out
+ const source=chart.source||chart
+ for(let m=0,n=2+(q.r3>.45?1:0);m<n;m++){
+  const a=q.r3*6.283+m*2.15,d=m?1.2+1.8*rng(ci+m,cj,41):0,x=q.x+cos(a)*d,z=q.z+sin(a)*d
+  const bs=(.55+1.15*rng(ci,cj+m,67))*(.85+.3*q.s),sy=bs*(.46+.36*rng(ci+m,cj+m,83))
+  out.push({x,y:source.height(x,z)-bs*.16,z,ang:a,sx:bs,sy,sz:bs*(.76+.28*q.r0)})
+ }
+ return out
+}
+// Windthrown trunks lie mostly north-west to south-east, roots in the air.
+export const thrown=q=>q.k==='blowdown'&&q.r2<.68*q.s&&q.slope<.55
+export const lies=q=>.72+(q.r3-.5)*1.25
+const known=new WeakMap(),none=[]
+function solids(chart,ci,cj){
+ const source=chart.source||chart;let map=known.get(source);if(!map)known.set(source,map=new Map())
+ const key=ci+65536*cj;let l=map.get(key);if(l)return l
+ const q=plot(chart,ci,cj);l=none
+ if(q&&thrown(q)){const s=.85+.75*q.r0;l=[{type:'rock',id:'roots',x:q.x,y:q.y,z:q.z,radius:.5*s,height:1.1*s}]}
+ else if(q){
+  // Whatever is no higher than a stair is stepped over.
+  l=talus(chart,ci,cj,q).map(o=>({type:'rock',id:'talus',x:o.x,y:o.y,z:o.z,radius:(o.sx+o.sz)*.39,height:o.sy*.85})).filter(o=>o.height>.6)
+  if(!l.length)l=none
+ }
+ if(map.size>4096)map.clear()
+ map.set(key,l);return l
+}
+// Everything within reach of a place, but never beside something that was
+// built: the ground there has been cleared.
+export function bushNear(chart,x,z,r,builds){
+ let out=none
+ for(let i=floor((x-r-4)/SPAN);i<=floor((x+r+4)/SPAN);i++)for(let j=floor((z-r-4)/SPAN);j<=floor((z+r+4)/SPAN);j++)for(const o of solids(chart,i,j)){
+  if(hypot(o.x-x,o.z-z)>r+o.radius||builds?.some(b=>abs(b.x-o.x)<18&&abs(b.z-o.z)<18))continue
+  if(out===none)out=[];out.push(o)
+ }
+ return out
+}

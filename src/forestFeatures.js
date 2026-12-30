@@ -1,6 +1,6 @@
 import * as T from 'three'
-import {field,reserved,seedAt,nearbyGrove} from '../shared/grove.js'
-import {standAt} from '../shared/forestStand.js'
+import {field,nearbyGrove} from '../shared/grove.js'
+import {SPAN,rng,plot,talus,thrown,lies} from '../shared/forestThings.js'
 import {weathered} from './wildRocks.js'
 import {snowOn} from './seasonView.js'
 import {skin,scale} from './surfaces.js'
@@ -64,24 +64,6 @@ function makeRootballGeo(){
  return g
 }
 
-// Irregular glacial granite boulder with velvet moss capping its upper surfaces.
-function makeMossBoulderGeo(detail){
- const g=weathered(519,false,detail)
- g.computeVertexNormals()
- const n=g.attributes.normal,p=g.attributes.position,c=new Float32Array(p.count*3)
- for(let i=0;i<p.count;i++){
-  const ny=n.getY(i),x=p.getX(i),z=p.getZ(i)
-  const patch=.5+.5*sin(x*3.7+z*4.3)
-  const moss=max(0,min(1,(ny-.24)*2.4))*(.55+.45*patch)
-  const stone=.52+.16*patch
-  c[3*i]=stone*(1-moss)+.27*moss
-  c[3*i+1]=stone*(1-moss)+.46*moss
-  c[3*i+2]=stone*(1-moss)+.19*moss
- }
- g.setAttribute('color',new T.BufferAttribute(c,3))
- return g
-}
-
 // Beaver-chewed hourglass stump with pale freshly gnawed wood at the waist.
 function makeStumpGeo(){
  const g=new T.CylinderGeometry(.22,1,1,9,4,false)
@@ -136,8 +118,6 @@ function makePool(parent,name,geo,mat,cap,quality){
  }
 }
 
-const rng=(i,j,salt)=>seedAt(i*13+salt,j*17-salt)/4294967296
-
 // Keep boardwalks and windthrow clear of standing trunks so no stem pierces a log.
 function clearOfSegment(nodes,x0,z0,x1,z1,pad){
  const dx=x1-x0,dz=z1-z0,l2=dx*dx+dz*dz||1
@@ -150,7 +130,7 @@ function clearOfSegment(nodes,x0,z0,x1,z1,pad){
  return true
 }
 
-export function forestFeatures(root,chart,quality){
+export function forestFeatures(root,chart,quality,stone){
  const source=chart.source||chart,country=source.country
  if(!country)return {update(){},dispose(){}}
  const group=new T.Group()
@@ -165,12 +145,13 @@ export function forestFeatures(root,chart,quality){
  const fallen=makePool(group,'Windthrown trunks',makeLogGeo(true),barkMat('Windthrow bark','pine',[.3,.24,.18],1.35),quality==='low'?120:260,quality)
  const charred=makePool(group,'Charred burn logs',makeLogGeo(false),barkMat('Charred timber','bark',[.11,.1,.095],1.4),quality==='low'?80:160,quality)
  const roots=makePool(group,'Rootball mounds',makeRootballGeo(),barkMat('Rootball earth','mud',[.24,.18,.13],1.3),quality==='low'?80:160,quality)
- const boulders=makePool(group,'Mossy talus boulders',makeMossBoulderGeo(quality==='low'?1:2),barkMat('Mossy talus','moss',[.36,.4,.3],1.1),quality==='low'?140:300,quality)
+ // The same stone as every other boulder, which grows moss wherever rain can lie.
+ const boulders=makePool(group,'Mossy talus boulders',weathered(519,false,quality==='low'?3:6),stone,quality==='low'?140:300,quality)
+ boulders.mesh.castShadow=quality!=='low'
  const stumps=makePool(group,'Beaver meadow stumps',makeStumpGeo(),barkMat('Gnawed stump','timber',[.55,.45,.32],1.0),quality==='low'?60:120,quality)
  const pools=[poles,fallen,charred,roots,boulders,stumps]
 
  const reach=quality==='low'?44:quality==='high'?72:58
- const SPAN=12
  const cache=new Map()
  const obj=new T.Object3D(),axis=new T.Vector3(),quat=new T.Quaternion(),q2=new T.Quaternion()
  let lx=Infinity,lz=Infinity,lastRev=-1
@@ -188,18 +169,8 @@ export function forestFeatures(root,chart,quality){
  }
 
  function buildCell(ci,cj){
-  const list=[]
-  const r0=rng(ci,cj,11),r1=rng(ci,cj,23),r2=rng(ci,cj,37),r3=rng(ci,cj,53)
-  const x=(ci+.18+.64*r0)*SPAN,z=(cj+.18+.64*r1)*SPAN
-  if(source.fast(x,z)<-1||reserved(source,x,z,2))return list
-  const y=chart.height(x,z)
-  if(y<.15)return list
-  const pool=country.still(x,z)
-  if(pool!==null&&pool-y>.12)return list
-  const st=standAt(country,x,z,y)
-  if(st.strength<.34)return list
-  const k=st.kind,s=st.strength
-  const slope=hypot(chart.height(x+2,z)-chart.height(x-2,z),chart.height(x,z+2)-chart.height(x,z-2))/4
+  const list=[],q=plot(chart,ci,cj);if(!q)return list
+  const {x,y,z,r0,r1,r2,r3,k,s,slope}=q
 
   if(k==='cedar_swamp'){
    // Raised weathered mossy cedar boardwalk logs laid across damp swamp flats.
@@ -244,8 +215,8 @@ export function forestFeatures(root,chart,quality){
    }
   }else if(k==='blowdown'){
    // Windthrown trunks aligned mostly NW-SE with upturned rootball mounds.
-   if(r2<.68*s&&slope<.55){
-    const ang=.72+(r3-.5)*1.25,len=5.4+r0*5.2
+   if(thrown(q)){
+    const ang=lies(q),len=5.4+r0*5.2
     const x1=x+cos(ang)*len,z1=z+sin(ang)*len
     const y1=chart.height(x1,z1)
     const prop=r1<.32?.28+.24*r1:0,r=.17+.14*r0
@@ -267,16 +238,7 @@ export function forestFeatures(root,chart,quality){
    }
   }else if(k==='boulder_field'){
    // Clusters of moss-capped glacial boulders half-sunk in the soil.
-   if(r2<.74*s&&slope<.65){
-    const count=2+(r3>.45?1:0)
-    for(let m=0;m<count;m++){
-     const a=r3*6.283+m*2.15,dist=m?1.2+1.8*rng(ci+m,cj,41):0
-     const bx=x+cos(a)*dist,bz=z+sin(a)*dist
-     const by=chart.height(bx,bz)
-     const bs=(.55+1.15*rng(ci,cj+m,67))*(.85+.3*s)
-     list.push({t:'rock',x:bx,y:by-bs*.16,z:bz,ang:a,sx:bs,sy:bs*(.46+.36*rng(ci+m,cj+m,83)),sz:bs*(.76+.28*r0),c:.85+.25*r1})
-    }
-   }
+   for(const o of talus(chart,ci,cj,q))list.push({t:'rock',...o,c:.85+.25*r1})
   }else if(k==='beaver_meadow'){
    // Gnawed beaver stumps and bleached birch poles around meadow margins.
    if(r2<.44*s&&slope<.4){
@@ -335,7 +297,7 @@ export function forestFeatures(root,chart,quality){
      obj.rotation.set(.08*sin(it.ang),it.ang,.1*cos(it.ang))
      obj.scale.set(it.sx,it.sy,it.sz)
      obj.updateMatrix()
-     boulders.put(obj.matrix,it.c,it.c,it.c)
+     boulders.put(obj.matrix,it.c*.84,it.c*1.18,it.c*.74)
     }else if(it.t==='stump'){
      obj.position.set(it.x,it.y,it.z)
      obj.rotation.set(0,it.ang,0)

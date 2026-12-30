@@ -117,7 +117,7 @@ export function woodland(scene,chart,quality='balanced'){
  const ground=ring(low,plants.span,plants.reach,plants.seed)
  const brush=ring(low,60,plants.band,plants.thickets),sward=ring(low,plants.wide,plants.out,plants.meadow)
  const scatter=chips(close,chart,quality,near.stone,clock)
- const features=forestFeatures(close,chart,quality)
+ const features=forestFeatures(close,chart,quality,near.stone)
  const ridge=ring(root,forest.farSpan,forest.far,forest.skyline)
  const stands=ring(pictures,forest.midSpan,forest.range,forest.woodlot)
  const rings=[stands,ridge,brush,ground,sward]

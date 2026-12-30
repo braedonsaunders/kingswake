@@ -1,5 +1,6 @@
 import {bearingIce,iceHeight,iceMargin} from './ice.js'
 import {nearbyGrove,bulk} from './grove.js'
+import {bushNear} from './forestThings.js'
 import {planeSpec,planeState} from './floatplane.js'
 import {stock,offer,vacant} from './dealers.js'
 import {crowded} from './bodies.js'
@@ -58,7 +59,7 @@ export function fitsOnLand(chart,land,v,to,spawn=false){
  to.y=centre.y
  if(crowded(land,v,to))return false
  const {front,back,width}=spec
- for(const o of nearbyGrove(chart.source,to.x,to.z,front+3)){
+ for(const o of [...nearbyGrove(chart.source,to.x,to.z,front+3),...chart.source?.country?bushNear(chart,to.x,to.z,front+3,land.builds):[]]){
   if(land.felled[o.id]||Math.abs(o.y-to.y)>1.3)continue
   const next=clearance(to,o,spec),radius=o.type==='rock'?bulk(o):Math.max(.14,bulk(o)-.21)
   if(next>=radius)continue

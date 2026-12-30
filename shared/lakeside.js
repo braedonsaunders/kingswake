@@ -10,6 +10,7 @@ import {supportsStilts,footing,floorAt,approachFloor,doorway} from './foundation
 import {jettyBox,airOf,gapOf,hasDoor,isPier,climb} from './works.js'
 import {pieces,pieceError} from './carpentry.js'
 import {nearbyGrove,bulk} from './grove.js'
+import {bushNear} from './forestThings.js'
 import {locked} from './shops.js'
 import {mayStand} from './standing.js'
 import {district} from './streets.js'
@@ -358,6 +359,10 @@ export function walkable(chart,p,x,z,w,checkGrove=true){
   for(const b of w.builds)if(b.done&&Math.abs(q.x-b.x)<12&&Math.abs(q.z-b.z)<12&&distance(q,b)<12&&structureCollision(b,q,.19)&&!structureCollision(b,p,.19))return false
   if(checkGrove)for(const o of nearbyGrove(chart.source,x,z,3)){
    if(w.felled[o.id]||Math.abs(o.y-y)>1.3||o.type==='rock'&&q.y>o.y+o.height)continue
+   if(distance(q,o)<bulk(o)&&distance(q,o)<distance(p,o))return false
+  }
+  if(checkGrove&&chart.source?.country)for(const o of bushNear(chart,x,z,1,w.builds)){
+   if(Math.abs(o.y-y)>1.6||q.y>o.y+o.height-.1)continue
    if(distance(q,o)<bulk(o)&&distance(q,o)<distance(p,o))return false
   }
  }

@@ -2,7 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loadAtlas} from '../server/atlas.js'
 import {standAt,STANDS,STAND_LIGHT} from '../shared/forestStand.js'
-import {groveCell,spacing} from '../shared/grove.js'
+import {groveCell,spacing,nearbyGrove} from '../shared/grove.js'
+import {bushNear} from '../shared/forestThings.js'
+import {walkable,realmLand} from '../shared/lakeside.js'
 import {undergrowth,plant} from '../src/undergrowth.js'
 
 const ROUTES=[
@@ -88,4 +90,16 @@ test('trees, boulders and undergrowth visibly reflect the stand character',()=>{
  assert.ok(hemlock.herbs<meadow.herbs,'hemlock dark should be barer underfoot than beaver meadow')
  assert.ok(sugar.herbs<meadow.herbs,'sugar bush should be cleaner underfoot than beaver meadow')
  assert.ok(boulders.rocks>=12,'boulder field should have dense boulders, got '+boulders.rocks)
+})
+test('what is drawn in a stand of bush stops a walker, and never beside a building',()=>{
+ const chart=realmLand(loadAtlas()),land={builds:[],felled:{},logs:{},tracks:{}};let met=0,roots=0
+ for(const [X,Z] of [[-22706,-5727],[-23906,-7094]])for(const o of bushNear(chart,X,Z,70,[])){
+  // Anything standing against it would stop the walk by itself.
+  if(nearbyGrove(chart.source,o.x,o.z,6).some(n=>Math.hypot(n.x-o.x,n.z-o.z)<n.radius+2.2)||bushNear(chart,o.x,o.z,3,[]).length>1)continue
+  const walk=builds=>{const p={x:o.x-3,z:o.z,y:chart.height(o.x-3,o.z)};for(let i=0;i<120&&p.x<o.x+3;i++)if(!walkable(chart,p,p.x+.05,p.z,{...land,builds}))break;return p.x-o.x}
+  const at=walk([]);if(at<-2.9)continue
+  assert.ok(at<-o.radius&&at>-o.radius-.3,o.id+' stopped at '+at);met++;roots+=o.id==='roots'
+  assert.equal(bushNear(chart,o.x,o.z,1,[{x:o.x+8,z:o.z}]).length,0)
+ }
+ assert.ok(met>=4&&roots>0,met+' met, '+roots+' roots')
 })

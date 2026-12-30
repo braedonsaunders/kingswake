@@ -1,5 +1,6 @@
 import {walkable,nearbyGround} from './lakeside.js'
 import {nearbyGrove,bulk,field} from './grove.js'
+import {bushNear} from './forestThings.js'
 import {farmBlocked} from './farms.js'
 import {track,roadAt,roadBlocked} from './roads.js'
 import {bearingIce,iceHeight} from './ice.js'
@@ -32,7 +33,7 @@ export function country(chart,land,sky={}){
    return (world.road(x,z)?1.02:snow?.52:.8)*wet
   },
   // Trees and rocks that still stand, and whatever else is parked about: {x,z,y,R}.
-  near:(x,z,r)=>{const list=nearbyGrove(source,x,z,r).filter(o=>!world.land.felled?.[o.id]);for(const o of world.parked||[])if(abs(o.x-x)<r+2&&abs(o.z-z)<r+2)list.push(o);return list},
+  near:(x,z,r)=>{const list=nearbyGrove(source,x,z,r).filter(o=>!world.land.felled?.[o.id]);if(source.country)list.push(...bushNear(source,x,z,r,world.land.builds));for(const o of world.parked||[])if(abs(o.x-x)<r+2&&abs(o.z-z)<r+2)list.push(o);return list},
   material:(x,z,y)=>roadBlocked(x,z,y)||farmBlocked(source,x,z,y,world.land)?'fence':chart.height(x,z)<-.55?'water':'wall',
   // Room for one corner of a vehicle. Deep water is as good as a wall.
   free(x,z,q){
