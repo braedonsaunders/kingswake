@@ -160,7 +160,7 @@ export default [
     day:[[6,[8.5,-11.5],'harnesses horses'],[8,[4.6,10.0],'checks wagon wheels'],[13,[6.2,-4.2],'eats dinner outside'],[15,[5.6,10.0],'greases wagon hubs'],[19,[4.6,13.5],'stacks cedar firewood'],[21,'home']],
     home:'barn2',
     lines:{
-     hello:['Three ruts to Lamp are deep enough to swallow a goat. I named them after the three road commissioners.','If you are heading south by wagon, hug the birch side past the milepost. The ditch eats axles for breakfast.','Pressed hay weighs nothing until you load a ton of it and ask two mares to climb out of a hollow.'],
+     hello:['Three ruts to Lamp are deep enough to swallow a goat. I named them after the three road commissioners, les tabarnacs.','If you are heading south by wagon, hug the birch side past the milepost. The ditch eats axles for breakfast.','Pressed hay weighs nothing until you load a ton of it and ask two mares to climb out of a hollow.'],
      again:['My wheels are still round, which puts me ahead of last Thursday.','Any new mudholes down toward Lamp? Tell me the worst first.'],
      evening:['Horses fed, traces hung, boots off. Nothing left to haul till sunrise.'],
      rain:['Rain turns the north road into cold porridge. I stay put and let the steamboats earn their coal.'],
@@ -231,7 +231,7 @@ export default [
     day:[[7,'bench2','watches the road'],[11,'bench1','sits in the sun'],[15,[3.5,6.8],'whittles cedar'],[18,'bench2','tells river yarns'],[22,'home']],
     home:'inn',
     lines:{
-     hello:['April twenty-fourth, 1889! I stood on the Sturgeon crib with both feet wet and watched the ice go out at noon!','If Zéphirin says the twenty-seventh, remind him he was snowed in his barn drinking cider that whole week.','Forty springs riding white pine down the Sturgeon. Lost two fingers to a peavey, kept eight for soup.'],
+     hello:['April twenty-fourth, 1889! I stood on the Sturgeon crib with both feet wet and watched the ice go out at noon!','If Zéphirin says the twenty-seventh, remind him he was snowed in his barn, drunk on cider, that whole week. Câlisse!','Forty springs riding white pine down the Sturgeon. Lost two fingers to a peavey, kept eight for soup.'],
      again:['Still walking dry land? Safer than a pine log, though half as lively.','If you cross toward West Reach, tell Zéphirin my calendar is still nailed up and still says the twenty-fourth!'],
      evening:['Honoré pours a short measure when he thinks I am nodding off. I count every bubble.'],
      rain:['Rain like this lifts a river two feet by supper. Used to make the bosses smile and the drivers swear.'],
@@ -740,7 +740,7 @@ export default [
     home:'smokehouse',
     trade:{sells:{whitefish:3,spitfish:3},buys:{wood:2,fish:2}},
     lines:{
-     hello:['Green alder for sweet smoke, dry birch for coals, never pine unless you like whitefish tasting of tar.','A scarred black bear lifted my smokehouse latch twice, skipped the pike, and ate fourteen smoked whitefish!','If my nephew Rémus spent half the effort splitting alder that he wastes waxing skiffs, I’d retire by August.'],
+     hello:['Green alder for sweet smoke, dry birch for coals, never pine unless you like whitefish tasting of tar.','A scarred black bear lifted my smokehouse latch twice, skipped the pike, and ate fourteen smoked whitefish, le p’tit crisse!','If my nephew Rémus spent half the effort splitting alder that he wastes waxing skiffs, I’d retire by August.'],
      again:['Shut the smokehouse door quick! Smoke belongs on the fillets, not in the sky.','Smell that? Sweet enough to bring a bear down from the ridge, which is my exact problem.'],
      evening:['Coals banked low for the overnight cure. Now I lock the door with an oak bar.'],
      rain:['Damp wood makes thick white smoke. Good for flavour if you keep the draft open.'],
@@ -755,7 +755,7 @@ export default [
     home:'cabin2',
     lines:{
      hello:['Quarter-sawn white oak, fire-bent just right. If a caviar keg leaks one drop to Montreal, I’ll eat the hoops.','Ewan thinks bending boat ribs is art. A skiff just keeps water out; my kegs keep two hundred bucks of roe in!','Tap a good stave with your knuckle. It rings like a dry bell.'],
-     again:['Mind the iron hoop-driver on the bench. Dropped it on my boot in ninety-two and still hop in damp weather.','Need a dry barrel? Wait your turn behind Léopold.'],
+     again:['Mind the iron hoop-driver on the bench. Dropped it on my boot in ninety-two. The tabarnac I said is still going round the bay.','Need a dry barrel? Wait your turn behind Léopold.'],
      evening:['Hands smell of toasted white oak. Finest perfume in the province.'],
      rain:['Wet weather swells barrel staves tight as a drum. Only good thing rain ever did.'],
      winter:['I season oak billets behind my stove all winter so they bend sweet in May.'],
@@ -1290,7 +1290,7 @@ export default [
     home:'house',
     lines:{
      hello:['Hear that awful wheeze on F-sharp? Mice chewed two holes straight through our reed-organ bellows.','Bring me soft tanned leather and three lumps of spruce gum to patch the folds, and this nave will sing again.','My brother Cyrille believes faith moves mountains. I believe good hide glue and fresh leather move air.'],
-     again:['Do not touch the bass stops while the bellows are half-dead; it groans like a bull moose in a bog.','Gideon Hart over at the Mashkinonje bark yard tans the cleanest leather south of the bay.'],
+     again:['Do not touch the bass stops while the bellows are half-dead; it groans like a bull moose in a bog. Pas beau, ça.','Gideon Hart over at the Mashkinonje bark yard tans the cleanest leather south of the bay.'],
      evening:['Nothing steadies the nerves like playing Bach to forty empty benches while the lamps flicker.'],
      rain:['Damp weather swells the wooden keys until B-flat refuses to come back up until Thursday.'],
      winter:['I play in fingerless wool mitts from December to March. Faster than you would think.'],
@@ -1560,7 +1560,7 @@ export default [
     home:'leanto',
     trade:{sells:{furs:5,hide:5,pelt:7,snare:4},buys:{powder:4,shot:3,bannock:3}},
     lines:{
-     hello:['Step around the iron springs on the left unless you fancy hopping back to Elmwatch on one ankle.','Fergus and I split forty miles of creek line and still argue nightly over whose turn it is to scrub the pot.','Mink tracks run thick down red creek south of here, and a cow moose has browsed the alder bend all week.'],
+     hello:['Step around the iron springs on the left unless you fancy hopping back to Elmwatch on one ankle.','Fergus and I split forty miles of creek line and still argue nightly over whose turn it is to scrub the maudit pot.','Mink tracks run thick down red creek south of here, and a cow moose has browsed the alder bend all week.'],
      again:['Quiet boots on you. Half the town folk sound like a runaway coal cart in dry leaves.','Need prime furs or clean snares? Cash or dry powder, either suits me.'],
      evening:['Hound curls against my feet and the coals glow red till frost. Better roof than any hotel.'],
      rain:['Spruce bark sheds a three-day pour if you lay the lap facing north. Learn that once, sleep dry forever.'],
@@ -1691,7 +1691,7 @@ export default [
     day:[[6,'canoe','paddles soundings'],[10,'tripod','holds stadia rod in marsh'],[15,'fire','fries pickerel'],[19,'tent','patches rubber boots'],[22,'home']],
     home:'tent',
     lines:{
-     hello:['My job is standing waist-deep in marsh holding a striped pole while Percival yells from dry ground.','Fresh pickerel sizzling in the pan if you want a bite before heading along the Lavigne shore.','Mind the soft peat thirty yards east of our canoe; looks like grass right until it swallows your boot whole.'],
+     hello:['My job is standing waist-deep in marsh holding a striped pole while Percival yells from dry ground. Maudit Percival.','Fresh pickerel sizzling in the pan if you want a bite before heading along the Lavigne shore.','Mind the soft peat thirty yards east of our canoe; looks like grass right until it swallows your boot whole.'],
      again:['Still dry above the ankles? You beat my weekly record already.','Saw a great blue heron stand beside my striped pole for ten minutes yesterday thinking it was his taller cousin.'],
      evening:['Pickerel bones in the fire, boots steaming by the coals. Beats clerking in Ottawa.'],
      rain:['When you spend all morning wet to the ribs, rain is just free rinsing.'],
@@ -2016,7 +2016,7 @@ export default [
     day:[[6,'wagon','carves replacement singletree'],[11,[-1.8,4.5],'eats travel stew'],[14,[3,0],'checks mare shoes'],[19,[-1.8,4],'reads land-grant map'],[22,'home']],
     home:'tent',
     lines:{
-     hello:['Three hundred miles from Quebec without cracking a teacup, and one granite root snaps my singletree in two!','Yes, that’s my wife’s parlour pump-organ under canvas. She’ll cross Ontario in mud, never without music.','Three rough men lugging a mahogany instrument box bolted past our fire yesterday toward the south-east ravine.'],
+     hello:['Three hundred miles from Quebec without cracking a teacup, and one crisse de root snaps my singletree in two!','Yes, that’s my wife’s parlour pump-organ under canvas. She’ll cross Ontario in mud, never without music.','Three rough men lugging a mahogany instrument box bolted past our fire yesterday toward the south-east ravine.'],
      again:['Paddy Flynn at the bark yard lent me an iron bolt. Two hours shaping ash and we roll west at dawn.','Keep an eye on the culvert east of here; loose plank spooked my near mare.'],
      evening:['Not a bad roadside parlour once Berthe gets the soup kettle singing and the stars open up.'],
      rain:['Tarp over the pump-organ first, tarp over the apple saplings second, tarp over Ovila third. Family order of priority.'],
@@ -2615,7 +2615,7 @@ export default [
     day:[[6,'choir-cart','measures snapped axle'],[12,[.4,12.8],'whittles cedar shim'],[15,'choir-cart','tests bent spokes'],[20,[.4,12.8],'packs drawknife']],
     lines:{
      hello:[
-      'Brother Cyrille loaded four hundred pounds of Latin hymnals on a two-hundred-pound axle and blamed the gravel.',
+      'Brother Cyrille loaded four hundred pounds of Latin hymnals on a two-hundred-pound axle and blamed the gravel. In front of a monk I can only say tabarnouche.',
       'Good ash breaks clean if you listen to it; this one was singing flat two miles before it snapped.',
       'Leave the cart where she tilts until I cut a proper seasoned hickory spindle. Green wood twists by Tuesday.'
      ],

@@ -101,7 +101,7 @@ export default [
     trade:{sells:{food:2,cloth:4,oil:3,tools:6,peg:1,sugar:3},buys:{furs:6,maple:5,wood:2,grain:3}},
     lines:{
      hello:['Cash on the counter, credit in the ledger, and no tobacco on tick till Friday’s pay car.','Looking for oil, pins or dry cloth? Everything on the high shelf stayed dry through the spring blow.','Don’t mind the pencil behind my ear. The left one’s for buying, the right one’s for selling.'],
-     again:['Freight rates went up six cents a barrel last Monday. Nobody warned me except my own arithmetic.','Got maple or furs from the bush? I beat Brinecourt prices by a copper on clean stock.'],
+     again:['Freight rates went up six cents a barrel last Monday. Six cents! Ben voyons donc!','Got maple or furs from the bush? I beat Brinecourt prices by a copper on clean stock.'],
      evening:['Shutters go up at nine. After that you’re buying by lantern and paying for the wick.'],
      rain:['Sells more oilcloth than sun ever did. I keep a fresh bolt right by the door.'],
      winter:['Everybody wants wool socks in January after swearing in October they’d knit their own.'],
@@ -167,7 +167,7 @@ export default [
    {id:'louise',name:'Louise Gagnon',sex:'f',age:38,trade:'timber scaler',looks:'braided chestnut hair under a felt hat, brass scale-rule tucked under her arm',temper:'sharp',
     day:[[7,'depot','writes ledger'],[12,'siding-crates','reads ledger'],[15,'depot','writes ledger'],[21,'scalerhouse']],home:'scalerhouse',
     lines:{
-     hello:['Step off that crib, I’m measuring butt-ends and your boot’s hiding two inches of sap-rot.','Good white pine tells the truth on the end-grain. Hemlock lies till you saw it.','Heading south toward Pike Rapids Mill? Tell their tallyman I haven’t signed Tuesday’s sheet yet.'],
+     hello:['Step off that crib, I’m measuring butt-ends and your boot’s hiding two inches of sap-rot.','Good white pine tells the truth on the end-grain. Hemlock lies till you saw it, la maudite.','Heading south toward Pike Rapids Mill? Tell their tallyman I haven’t signed Tuesday’s sheet yet.'],
      again:['Counted forty-two clear logs and six hollow ones tucked neatly in the bottom row. Same trick every month.','Alcide thinks I’m too hard on the jobbers. Alcide doesn’t pay for rotten boards.'],
      evening:['Ink’s dry on the scale book. One square meal and I’m asleep before the wind drops.'],
      rain:['Wet chalk smears off the butt-ends. I switch to red lumber crayon and swear under my breath.'],
@@ -544,7 +544,7 @@ export default [
     day:[[5,'cookhouse','boils'],[11,'cookhouse','serves'],[16,'well','draws water'],[17,'cookhouse','serves'],[21,'cookhouse']],home:'cookhouse',
     trade:{sells:{chowder:4,mapletrout:4,spitfish:2,bannock:2},buys:{fish:2,berries:2,sugar:3,grain:3}},
     lines:{
-     hello:['Sit down, sit down! If my chowder won’t hold a tin spoon upright I throw it back to the ducks.','Maple-glazed trout just off the iron! Even Mikko smiles when he smells it.','Shut the screen tight behind you. The striped cat learned how to lift the hook with her chin.'],
+     hello:['Sit down, sit down! If my chowder won’t hold a tin spoon upright, tabarnouche, I throw it back to the ducks.','Maple-glazed trout just off the iron! Even Mikko smiles when he smells it.','Shut the screen tight behind you. The striped cat learned how to lift the hook with her chin.'],
      again:['Bring me fresh blueberries or maple sugar and I’ll cook you a supper worth rowing ten miles for.','Harold floated another little paddle-wheel right through my dishpan this morning.'],
      evening:['Kettle scraped clean, bread set under a wool blanket. Time to play crib with Martha.'],
      rain:['Rainy days everybody wants double chowder and nobody wants to bail the boats.'],
@@ -1282,7 +1282,7 @@ export default [
     day:[[6,'trap','sets'],[12,'fire','cooks'],[15,'hides','scrapes'],[21,'lean']],home:'lean',
     trade:{sells:{furs:5,pelt:6,snare:3},buys:{food:2,shot:2,powder:2}},
     lines:{
-     hello:['If you saw a low brown devil with a yellow stripe grinning at my salt pork, shoot first and tell me second!','That wolverine stole four martens right out of my sets and left one chewed bootlace on my pillow.','Need prime furs or oiled snares? Saves me hauling packs to Driftwood.'],
+     hello:['If you saw a low brown devil with a yellow stripe grinning at my salt pork, that’s him, le tabarnac! Shoot first and tell me second!','That wolverine stole four martens right out of my sets and left one chewed bootlace on my pillow.','Need prime furs or oiled snares? Saves me hauling packs to Driftwood.'],
      again:['Ewan says we should respect a clever beast. Ewan didn’t lose his last slab of bacon to it.','Stay north of the Dokis marker blaze down south; we keep our lines well clear of reserve bush.'],
      evening:['Kettle’s boiling tea strong enough to tan a moose hide. Sit by the coals.'],
      rain:['Wet hemlocks drip an hour after the sky clears. Still beats blackflies.'],
@@ -1586,7 +1586,7 @@ export default [
    {id:'andre',name:'André Leduc',sex:'m',age:35,trade:'crosscut sawyer',looks:'missing one sleeve button, red sash over flannel, teeth filing gauge in his pocket',temper:'competitive',
     day:[[6,'sawhorse','saws'],[12,'fire','eats'],[13,'woodpile','bucks'],[21,'lean']],home:'lean',
     lines:{
-     hello:['Don’t ride the saw! Pull clean, let the rakers clear the dust, and never push on the return stroke.','Thirty-eight inches across the butt on my pine yesterday! Gus measured it with a crooked stick!','Smell that fresh white-pine resin? Beats town perfume ten to one.'],
+     hello:['Don’t ride the saw, câlisse! Pull clean, let the rakers clear the dust, and never push on the return stroke.','Thirty-eight inches across the butt on my pine yesterday! Gus measured it with a crooked stick!','Smell that fresh white-pine resin? Beats town perfume ten to one.'],
      again:['Pekka thinks a skid-horse does all the hard work. Let him pull a seven-foot blade through frozen hemlock once.','Tell Louise Gagnon at Cinder Switch our logs are clean to the heart, zero shake.'],
      evening:['Rubbing coal-oil down the blade to wash off pine gum. Keeps her singing tomorrow.'],
      rain:['Rain washes the pitch right off the saw teeth. Fastest cutting we get all autumn.'],
@@ -1741,7 +1741,7 @@ export default [
    {id:'olivier',name:'Olivier Caron',sex:'m',age:26,trade:'bush rodman',looks:'red-and-white sighting rod propped by the fire, grease-smeared neck for flies, wry smile',temper:'cheerful',
     day:[[6,'woodpile','cuts stakes'],[12,'fire','cooks'],[14,'crates','logs'],[21,'tent']],home:'tent',
     lines:{
-     hello:['Bonjour! Mind Mr. Finch, no tea since Tuesday and he’s blaming the whole Canadian Shield on me!','Hold a survey rod straight in waist-deep muck while breathing midges. Builds character, eh?','Did you pass that upright piano stranded out in the alders west of here? Nearly dropped my rod laughing!'],
+     hello:['Bonjour! Mind Mr. Finch, no tea since Tuesday and he’s blaming the whole Canadian Shield on me! Pauvre p’tit pit.','Hold a survey rod straight in waist-deep muck while breathing midges. Builds character, eh?','Did you pass that upright piano stranded out in the alders west of here? Nearly dropped my rod laughing!'],
      again:['I offered Nigel hot pine-needle tea this morning. He looked at me as if I’d offered him boiled boots.','Two more miles east and we hit the high granite ridge where the breeze blows the flies clean away.'],
      evening:['Rubbing pork grease behind my ears and listening to Nigel curse Toronto in three tenses.'],
      rain:['At least rain stops the blackflies biting for an hour! Nigel still scowls at it.'],

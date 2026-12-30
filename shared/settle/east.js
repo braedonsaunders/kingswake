@@ -732,8 +732,8 @@ const villages=[
     home:'house3',
     lines:{
      hello:[
-      'If Gordy told you I bent his plough on purpose, ask him why he bought iron soft as cheese!',
-      'Northern Ontario grows two crops without planting: mosquitoes and granite rocks.',
+      'If Gordy told you I bent his plough on purpose, ask him why he bought iron soft as cheese, le niaiseux!',
+      'Northern Ontario grows two crops without planting: maudits mosquitoes and maudites rocks.',
       'Lovely flat country up here, eh? Just don’t drop your watch in the ditch.'
      ],
      again:[
@@ -2672,7 +2672,7 @@ const camps=[
     trade:{sells:{furs:50,pelt:32,snare:16},buys:{powder:28,bannock:10,spirit:34}},
     lines:{
      hello:[
-      'Careful where you step, friend. We set a blind deadfall for the devil that’s been robbing our cache.',
+      'Careful where you step, friend. We set a blind deadfall for the p’tit crisse that’s been robbing our cache.',
       'Thirty winters on Nipissing creeks and never once did a carcajou untie my rawhide lashings until this week.',
       'You smell cedar smoke and burnt lard? That means Remy let the kettle boil dry again.'
      ],
@@ -2701,7 +2701,7 @@ const camps=[
     home:'shelter',
     lines:{
      hello:[
-      'Cross yourself before you laugh, stranger. No ordinary wolverine stacks four empty tins in a neat triangle.',
+      'Cross yourself before you laugh, ostie. No ordinary wolverine stacks four empty tins in a neat triangle.',
       'Alcide swears it’s just an old boar carcajou, but I heard it chuckling behind the birchfall last night.',
       'Have you got any salt? Even the pork barrel smells nervous out here.'
      ],
@@ -3056,7 +3056,7 @@ const camps=[
     home:'bigtent',
     lines:{
      hello:[
-      'Ha! A visitor who doesn’t owe me tobacco! Come warm your hands before the Finns scare you into silence.',
+      'Tabarnac! A visitor who doesn’t owe me tobacco! Come warm your hands before the Finns scare you into silence.',
       'A good notchman puts a hundred-foot pine right between two saplings without bruising a twig.',
       'You smell that spruce pitch? Better than any cologne sold on Sparks Street.'
      ],
@@ -3337,7 +3337,7 @@ const camps=[
     home:'shelter',
     lines:{
      hello:[
-      'Don’t mind Gordon’s grin. Tuesday a sturgeon big as a canoe dragged me halfway to Goose Island!',
+      'Don’t mind Gordon’s grin. Tuesday a sturgeon big as a canoe dragged me halfway to Goose Island, câlisse!',
       'Pointer-boat handles Nipissing chop better than any fancy skiff, long as you keep the bow into the swell.',
       'Need a crossing? Can’t leave the nets today, though I’ll show you where the hidden sandbars lie.'
      ],

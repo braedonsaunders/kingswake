@@ -131,7 +131,7 @@ const boomNarrows={
    day:[[6,'gantry','scales logs'],[10,'gantry','measures'],[12,'dockbarrels','tallies casks'],[15,'jetty','scales pine'],[18,'storeyard','checks ledger'],[21,'bunk2']],
    home:'bunk2',
    lines:{
-    hello:['Stand off that butt-end. I am measuring sixteen-foot white pine, not your boots.','Three knots in four feet and they still want full board measure. The nerve of bush cutters.','Every stick gets stamped on both ends. If it floats without my mark, it is somebody else’s headache.'],
+    hello:['Stand off that butt-end. I am measuring sixteen-foot white pine, not your boots.','Three knots in four feet and they still want full board measure. Ben voyons donc! The nerve of bush cutters.','Every stick gets stamped on both ends. If it floats without my mark, it is somebody else’s headache.'],
     again:['Do not jog my elbow while I write. A crooked four looks like a nine to the head clerk.','Half the logs from Stump-Road came down with bark still on them. Sloppy winter.'],
     evening:['My eyes see timber rings when I blink. Sixteen inches, heart-rot, cull.'],
     rain:['Wet chalk smears. I have to carve my tallies into cedar splints like a beaver.'],
@@ -222,7 +222,7 @@ const boomNarrows={
    day:[[6,'wash','airs coat'],[9,'gantry','checks cables'],[12,'mess','eats stew'],[14,'tote','greases axle'],[17,'wash','mends wool'],[21,'bunk1']],
    home:'bunk1',
    lines:{
-    hello:['My mare does not bite unless you smell of peppermint or company clerks.','Mud up to the hubs on the north trail. You are better off in a boat till the granite dries.','Load heavy low, load light high, and tie the flour where the branches cannot tear the sack.'],
+    hello:['My mare does not bite unless you smell of peppermint or company clerks. Then, tabarnac, count your fingers.','Mud up to the hubs on the north trail, câlisse. You are better off in a boat till the granite dries.','Load heavy low, load light high, and tie the flour where the branches cannot tear the sack.'],
     again:['Still got both boots? The bush behind Veilwater eats one boot a week.','Give the mare a scratch behind the left ear. Never the right; a horsefly bit her there in ninety-four.'],
     evening:['Rub down the horse before I wash my own face. She pulls harder than I do.'],
     rain:['Leather harness stretches in the wet and shrinks like a miser when it dries.'],
@@ -430,7 +430,7 @@ const graniteBench={
    day:[[6,'shingles','oils saw'],[9,'cedar','splits bolts'],[12,'shingles','bundles shakes'],[15,'sledge','stacks cedar'],[18,'cedar','sweeps chips'],[21,'cab1']],
    home:'cab1',
    lines:{
-    hello:['Smell that cedar? Keeps moths out of blankets and keeps a roof dry for thirty years.','Keep your fingers clear of the carriage. I left half an inch of my pinky in a bolt back in eighty-nine.','Two hundred and fifty shingles to a bundle, tapered true. No spoons leaving my mill.'],
+    hello:['Smell that cedar? Keeps moths out of blankets and keeps a roof dry for thirty years.','Keep your fingers clear of the carriage. I left half an inch of my pinky in a bolt back in eighty-nine. The whole parish heard that tabarnac.','Two hundred and fifty shingles to a bundle, tapered true. No spoons leaving my mill.'],
     again:['Miss MacLeod sent a boy over to ask if I could saw quieter. I told him cedar does not whisper.','Need dry shavings for tinder? Scoop a sack off the south heap before Gordon complains.'],
     evening:['I shut the belt off at six sharp. My ears need an hour to stop humming.'],
     rain:['Rain lays the sawdust down. Only good thing about a drizzle.'],
@@ -746,7 +746,7 @@ const chanterReach={
    trade:{sells:{bannock:4,tourtiere:2,berries:4,pemmican:2},buys:{grain:4,meat:4,sugar:3}},
    lines:{
     hello:['Every spadeful of soil here came up from the marsh in baskets. Keep your boots clear of my peas!','Ovide brings home fish; I turn them into chowder and keep the crows off my turnips.','Take a warm loaf for the boat. Cold lake air makes a hungry belly twice as loud.'],
-    again:['Those black crows sat on my scarecrow’s hat and ate two rows of sweet peas while I fetched water.','Fresh blueberries are ripening on the burnt ridges west of here.'],
+    again:['Those maudit crows sat on my scarecrow’s hat and ate two rows of sweet peas while I fetched water.','Fresh blueberries are ripening on the burnt ridges west of here.'],
     evening:['Garden smells sweetest after sundown when the granite gives back its warmth.'],
     rain:['Rain saves me hauling twenty buckets from the well. I never complain at a gentle shower.'],
     winter:['Root cellar holds cabbages, turnips, and jarred berries till May if the frost stays outside the door.'],
@@ -860,7 +860,7 @@ const kestrelFerry={
    day:[[7,'ferrybench','waits'],[10,'ferrybench','checks wind'],[12,'ferrybench','eats soup'],[15,'jetty','argues'],[18,'ferrybench','naps'],[21,'shed']],
    home:'shed',
    lines:{
-    hello:['Two days waiting on a cable! My steer eats borrowed hay while Hector just stares at frayed wire.','Never try to drive a red bull-calf across a narrow channel. They smell wet planks and turn to granite.','If you are heading to Thornweir, tell the butcher Wilfrid Bernier is still alive and still dry.'],
+    hello:['Two days waiting on a cable, câlisse! My steer eats borrowed hay while Hector just stares at frayed wire.','Never try to drive a red bull-calf across a narrow channel. They smell wet planks and turn to granite.','If you are heading to Thornweir, tell the butcher Wilfrid Bernier is still alive and still dry.'],
     again:['Odette’s soup is the only thing keeping me from swimming the beast over by his horns.','Look at that water. Flat as a plate, and still Hector says the strand is too thin.'],
     evening:['Sleeping on a waiting-shed bench teaches a man which ribs are sharpest.'],
     rain:['Rain runs straight down my collar and pools in my left boot. Grand trip.'],
@@ -939,7 +939,7 @@ const stRochsFolly={
    day:[[6,'follycart','feeds mare'],[9,'follycart','forks hay'],[12,'follycart','mends harness'],[15,'porch','argues'],[18,'follycart','checks tack'],[21,'presbytery']],
    home:'presbytery',
    lines:{
-    hello:['Sixty feet of roof for six souls! My hay needed dry planks and the Lord had forty feet to spare.','Clément thinks three hundred loggers will march out of the spruce tomorrow. I prefer oats in the manger.','Good road outside, though the teamsters slow down just to count how many windows we have for one stove.'],
+    hello:['Sixty feet of roof for six souls, voyons donc! My hay needed dry planks and the Lord had forty feet to spare.','Clément thinks three hundred loggers will march out of the spruce tomorrow. I prefer oats in the manger.','Good road outside, though the teamsters slow down just to count how many windows we have for one stove.'],
     again:['Bring four straight timbers to me and I will build a hay-crib out back so my clover leaves the pews.','Clément still owes me twelve dollars for the ridge tin from eighty-five. He pays me in sermons.'],
     evening:['I fork down two armfuls for the mare and listen to Clément hammering shingles in the dark.'],
     rain:['My hay stays bone-dry behind row ten. Best barn on the West Reach road, just do not call it that inside earshot.'],
@@ -1199,7 +1199,7 @@ const bouchardHomestead={
    home:'house',
    lines:{
     hello:['Been east to North Bay? Tell me true, do railway engines really pull thirty cars up the grade?','Prying granite from oat-furrows suits Grandfather, but I want to see iron rails before I turn thirty.','Watch the little red cabin someone built for a squirrel down the road west. Best carpentry in the township.'],
-    again:['Grand-mère found my railway timetable under my pillow and used it to line a cake tin.','Claire says I will miss the quiet if I leave. I told her I can listen to granite anytime.'],
+    again:['Grand-mère found my railway timetable under my pillow and used it to line a cake tin. Ben là!','Claire says I will miss the quiet if I leave. I told her I can listen to granite anytime.'],
     evening:['I sit by the road gate at dusk watching the stage dust settle and wondering where every rider is bound.'],
     rain:['Mud turns the barnyard into glue. One more reason to work on steel tracks instead of clay.'],
     winter:['Come winter I am taking a job hauling ties for the branch survey if Pa lets me go.'],
@@ -1396,7 +1396,7 @@ const amateewakeaDepot={
    home:'bunkhouse',
    trade:{sells:{bar:2,wedge:2,tools:2},buys:{ore:5,wood:4}},
    lines:{
-    hello:['Boom chains, sled runners, horse shoes. Anything iron that snaps at the far end of the world lands at my feet.','Stand clear of the hot links. Cold wind makes iron brittle if you rush the weld.','Bring iron or bring patience; I am short on both this week.'],
+    hello:['Boom chains, sled runners, horse shoes. Any maudit piece of iron that snaps at the far end of the world lands at my feet.','Stand clear of the hot links. Cold wind makes iron brittle if you rush the weld.','Bring iron or bring patience; I am short on both this week.'],
     again:['Gilles broke a perfectly good toggle-link before he ran off. Cost me half a morning re-welding it.','My brazier is small, so do not ask me to forge a ship’s anchor.'],
     evening:['Coal glow feels good once the night chill drops off the drowned river.'],
     rain:['Steam rises off the anvil block whenever rain blows under my lean-to.'],
@@ -2094,7 +2094,7 @@ const hollowRockFugitive = {
    day:[[6,'fire','boils bark tea'],[10,'boat','checks trail'],[13,'fire','roasts hare'],[15,'stash','mends boots'],[19,'fire','banks coals'],[22,'leanto']],
    home:'leanto',
    lines:{
-    hello:['Hold it! Hands where I can see them! Tell the company bailiff his crooked ledger can burn in hell!','They promised twelve dollars a month and billed me fourteen for mouldy beans. So I walked out in my own boots.','Keep your voice down; sound carries clear across that dark pond behind my ridge.'],
+    hello:['Hold it! Hands where I can see them! Tell the company bailiff his crooked ledger can burn in hell, tabarnac!','They promised twelve dollars a month and billed me fourteen for mouldy beans. So I walked out in my own boots.','Keep your voice down; sound carries clear across that dark pond behind my ridge.'],
     again:['Anybody follow you through the swamp? I burn dry tamarack so no smoke plume gives me away.','I am no bandit. Just a man waiting till spring thaw lets me slip west toward the French River.'],
     evening:['I bank my embers flat under flat rock before full dark so no lantern or glow shows through the pines.'],
     rain:['An overturned rowboat with pine boughs piled along the gunwale keeps a man drier than half the bunkhouses I slept in.'],
@@ -2145,7 +2145,7 @@ const portageGuideCamp = {
    day:[[6,'canoe2','patches bark'],[10,'packs','cinches tumplines'],[12,'guidebench','eats pemmican'],[15,'canoe2','seals seams'],[18,'fire','tells stories'],[21,'leanto']],
    home:'leanto',
    lines:{
-    hello:['Bowman reads the white water and picks the slot between boulders; sternman takes all the credit at the tavern!','Beat a steam launch to Chanter Reach in a headwind last month by cutting inside the reefs.','Keep your pack balanced low in the belly of the canoe, never perched on the thwarts.'],
+    hello:['Bowman reads the white water and picks the slot between boulders; sternman takes all the credit at the tavern, le maudit!','Beat a steam launch to Chanter Reach in a headwind last month by cutting inside the reefs.','Keep your pack balanced low in the belly of the canoe, never perched on the thwarts.'],
     again:['Paddle out to the small islet in Shanty Bay, watch the sunken boulder off its southwest point.','Fresh boiled spruce tea in the billy-can if you want to rinse lake fog out of your throat.'],
     evening:['I carve spare ash paddles by the coals whenever the lake lays flat after dusk.'],
     rain:['Wet ash handle gives blisters twice as fast unless you rub a touch of mutton tallow into the grain.'],
@@ -2209,7 +2209,7 @@ const hemlockPeelers = {
    day:[[6,'horse','curries mare'],[10,'peelcrates','bundles bark'],[12,'peelcrates','loads packs'],[15,'horse','waters team'],[18,'fire','plays jawharp'],[21,'leanto']],
    home:'leanto',
    lines:{
-    hello:['Any fool can peel bark; stacking four-foot ricks so wind dries them without rot takes real eye.','We peel clean and leave good brush piles for snowshoe hares. Come winter the trappers thank us.','Sit by the fire if your boots are damp; there is plenty of dry tamarack split beside the tent.'],
+    hello:['Any niaiseux can peel bark; stacking four-foot ricks so wind dries them without rot takes real eye.','We peel clean and leave good brush piles for snowshoe hares. Come winter the trappers thank us.','Sit by the fire if your boots are damp; there is plenty of dry tamarack split beside the tent.'],
     again:['Tannin water dyes white shirts rusty brown on contact, so wear your oldest rags in a bark camp.','Skip puddles under fresh bark stacks unless you want your tongue puckered shut till Tuesday.'],
     evening:['Nice quiet bush once the wind drops through the hemlock boughs at sunset.'],
     rain:['I lay wide overlapping slabs across the top of every rick like roof shingles before the first drops hit.'],
@@ -2407,7 +2407,7 @@ const quittingTimeRock = {
    lines:{
     hello:[
      'Quarter past four. Do not bother pulling out your own timepiece, the granite has had it right since 1887.',
-     'Three crews tried to paint it to five o’clock and every one of them broke an axle before the creek.',
+     'Three crews tried to paint it to five o’clock, les niaiseux, and every one of them broke an axle before the creek.',
      'Sit down if your boots are hot. Nobody works past the lime mark on my stretch.'
     ],
     again:[
@@ -2886,7 +2886,7 @@ const stiltsPortage = {
      'Mind the third alder clump behind the shore. Looks solid as a church floor until it eats your left boot.'
     ],
     again:[
-     'Mud rose another two inches since you passed. I put a fresh rawhide lace on the tall pair for you.',
+     'Mud rose another two inches since you passed, maudit. I put a fresh rawhide lace on the tall pair for you.',
      'Still dry above the ankles? Then you listened better than the boys from Lavigne.'
     ],
     evening:['Frogs start up the minute the mud cools. Loudest choir on the whole bay.'],

@@ -101,7 +101,7 @@ export default [
     day:[[6,'jetty','watches Trout mist'],[10,'bench1','whittles ash paddles'],[14,'canoe1','caulks birch seams'],[18,[-5,-8],'boils camp tea'],[21,'home']],
     home:'cabin2',
     lines:{
-     hello:['Forty-two minutes from here to La Vase with sixty pounds of mail. Beat that and dinner’s on me.','Young fellows think a wagon road means they’re tough. Try carrying a freight canoe through alder mud in May.','Sit down if you want a true story. Stand up if you’re in a hurry like the railway people.'],
+     hello:['Forty-two minutes from here to La Vase with sixty pounds of mail. Beat that, tabarnac, and dinner’s on me.','Young fellows think a wagon road means they’re tough. Try carrying a freight canoe through alder mud in May.','Sit down if you want a true story. Stand up if you’re in a hurry like the railway people.'],
      again:['Still got both legs under you? Good, you’ll need them if you take my wager.','Lucette hid my best moccasins again. Claims my knees rattle like dry peas.'],
      evening:['Trout Lake goes black as stove polish after dusk. That’s when the loons start showing off.'],
      rain:['A little rain just keeps the cedar bark slick on the carry. Good for speed.'],
@@ -168,7 +168,7 @@ export default [
     day:[[6,'cart1','loads sawdust sacks'],[10,'trough1','waters team geldings'],[14,'cart1','checks harness traces'],[18,'bench1','counts freight chits'],[21,'home']],
     home:'bunkhouse',
     lines:{
-     hello:['Whoa, didn’t hear you come up! Everything’s weighed and tallied, honest.','Just oiling the wagon hubs. The Corvenne hill’s murder on a dry axle.','You’re not from the railway freight office, are you? Just checking.'],
+     hello:['Whoa, didn’t hear you come up! Everything’s weighed and tallied, honest.','Just oiling the wagon hubs. The Corvenne hill’s a tabarnac on a dry axle.','You’re not from the railway freight office, are you? Just checking.'],
      again:['Still hauling, still sweating. Uncle Baptiste thinks summer heat’s my personal fault.','Nice pocket watch weather, isn’t it? I mean, nice wagon weather.'],
      evening:['Glad to unhitch. My arms feel six inches longer than they were at dawn.'],
      rain:['Mud on the portage hill slows a team down by half an hour. Makes the blocks shrink, that’s all!'],
@@ -415,7 +415,7 @@ export default [
     day:[[8,'piano','tunes upright strings'],[12,'piano','rehearses waltzes'],[16,'piano','plays afternoon airs'],[19,'tea','takes claret cup'],[21,'home']],
     home:'cottage2',
     lines:{
-     hello:['Middle C sticks whenever the wind blows off the lake! How can a man conduct a waltz with a damp hammer?','Sundays at three we play marches, polkas and one French air to make the boatmen smile.','Watch the pier planks! Half the drama of Sunshade Cove walks past my bandstand before noon.'],
+     hello:['Middle C sticks whenever the wind blows off the lake! How can a man conduct a waltz with a damp hammer, câlisse?','Sundays at three we play marches, polkas and one French air to make the boatmen smile.','Watch the pier planks! Half the drama of Sunshade Cove walks past my bandstand before noon.'],
      again:['A good crowd tonight, if the frogs don’t drown out the cornet.','Tell Reginald I am practising softer. Not much softer, mind you.'],
      evening:['Sound carries three miles over still water at dusk. Even the loons clap.'],
      rain:['Cover the piano lid! Lake mist is bad enough without a cloudburst on the felts.'],
@@ -442,7 +442,7 @@ export default [
     day:[[6,'canoe1','varnishes cedar gunwales'],[11,'jetty','checks launch moorings'],[15,'canoe1','mends canvas thwarts'],[18,'barrels1','coils hemp painters'],[21,'home']],
     home:'cottage4',
     lines:{
-     hello:['Easy stepping into a skiff, friend. Put your weight in the centre, not on the rail like a city tourist.','West wind kicks up a short chop off this beach by two o’clock. Cross early if you’re heading for the islands.','Need a tow, a patch of pitch or a weather guess? The guess is free.'],
+     hello:['Easy stepping into a skiff, friend. Put your weight in the centre, not on the rail like un maudit touriste.','West wind kicks up a short chop off this beach by two o’clock. Cross early if you’re heading for the islands.','Need a tow, a patch of pitch or a weather guess? The guess is free.'],
      again:['Water’s clear to the sand today. You can count the minnows under the pier.','Still waiting for a buyer for my old cedar punt. Leaks only when you forget to bail.'],
      evening:['Tied the painters double. Night squall off the big lake loves a sloppy knot.'],
      rain:['Fish don’t mind getting wet and neither do I, so long as the tea kettle’s waiting indoors.'],
@@ -826,7 +826,7 @@ export default [
     day:[[6,'sawhorse1','sets teeth'],[11,'grindstone1','files saw'],[15,'sawhorse1','cuts bolts'],[20,'home']],
     home:'bunkhouse',
     lines:{
-     hello:['Stand behind the guard rail unless you enjoy wearing cedar splinters for a beard.','Sixteen inches long, four inches wide, thin at the butt. Every shingle an honest promise.','A dull blade burns the wood and ruins the buyer’s roof. I file mine twice a day.'],
+     hello:['Stand behind the maudit guard rail unless you enjoy wearing cedar splinters for a beard.','Sixteen inches long, four inches wide, thin at the butt. Every shingle an honest promise.','A dull blade burns the wood and ruins the buyer’s roof. I file mine twice a day.'],
      again:['Same cedar, new pile of shavings. We’ll be buried to the eaves by September.','Hear a high whine out of the shed? That means Archie fed a knot sideways again.'],
      evening:['File’s hung up and the sawdust is swept off the belt. Good enough for Tuesday.'],
      rain:['Rain packs the shavings yard down tight so it won’t catch a chimney spark.'],
@@ -933,7 +933,7 @@ export default [
     day:[[6,'sawhorse1','caulks punt'],[11,'jetty','ties lines'],[16,'sawhorse1','greases gears'],[21,'home']],
     home:'cabin',
     lines:{
-     hello:['Back and forth, four hundred yards of wet iron cable, twelve times a day. Grand life if you’re a turnip.','Next steamer that stops at Pinefast needing a deckhand, I’m carrying my sea-bag straight up the gangplank.','Watch your step on the slip planks, the algae’s slicker than butter.'],
+     hello:['Back and forth, four hundred yards of wet iron cable, twelve times a day. Grand life, câlisse, if you’re a turnip.','Next steamer that stops at Pinefast needing a deckhand, I’m carrying my sea-bag straight up the gangplank.','Watch your step on the slip planks, the algae’s slicker than butter.'],
      again:['Still cranking! My left arm’s twice the size of my right from this drum.','Did you see the size of the steam tug working off Callander last week? Now that’s a real boat.'],
      evening:['One more bucket to bail and I can finally dry my socks.'],
      rain:['Rain runs straight down your collar when you’re pulling a bow line.'],
@@ -1040,7 +1040,7 @@ export default [
     day:[[8,'cart1','polishes boots'],[11,'trough1','checks pocketbook'],[16,'barrels1','waits by lane'],[21,'home']],
     home:'house',
     lines:{
-     hello:['Watch the mud near my cuffs! Do you know what a clean collar costs in Corvenne?','Plowing stumps is no future. Real money is knowing where the North Line rails go before the public does!','Don’t mind Grandmother. She still thinks a steam locomotive is a passing fad.'],
+     hello:['Watch the mud near my cuffs! Do you know what a clean collar costs in Corvenne, tabarnouche?','Plowing stumps is no future. Real money is knowing where the North Line rails go before the public does!','Don’t mind Grandmother. She still thinks a steam locomotive is a passing fad.'],
      again:['Waiting on word from the escarpment ridge. Some men dig ditches; smart men buy the corner lots.','You haven’t been up talking to those provincial surveyors, have you?'],
      evening:['Nothing to do out here after dark except listen to cows chew. I belong in town.'],
      rain:['Mud ruins decent leather. This whole road needs crushed stone.'],
@@ -1108,7 +1108,7 @@ export default [
     day:[[6,'crates1','uncoils chain'],[11,'crates1','checks stakes'],[16,'transit','logs bearings'],[21,'home']],
     home:'bigtent',
     lines:{
-     hello:['Steel tape through alder brush, mosquitoes in your nose, granite under your knees, two dollars a day. Pure bliss.','Never trust a stake somebody else hammered in after dark.','Watch the edge south of camp unless you want a very fast shortcut back to Corvenne.'],
+     hello:['Steel tape through alder brush, mosquitoes in your nose, granite under your knees, two dollars a day. Pure bliss, tabarnac.','Never trust a stake somebody else hammered in after dark.','Watch the edge south of camp unless you want a very fast shortcut back to Corvenne.'],
      again:['Still chasing Alistair’s missing two hundred yards. Stakes don’t grow legs by themselves.','Seen young Fergal out at the west fly-camp? Tell him his spare boots are still drying by Gus’s stove.'],
      evening:['At least up on this rock the evening breeze blows the blackflies down into the valley.'],
      rain:['Steel chain rusts in one wet afternoon if you don’t wipe it down with pork grease.'],
@@ -1235,7 +1235,7 @@ export default [
     day:[[8,'bench2','sorts sheet music'],[11,'bench2','rests calves'],[16,'bench1','hums voluntary'],[20,'home']],
     home:'cabin',
     lines:{
-     hello:['The organ’s left bellows leaks! To hold high G I pedal like I’m racing a bicycle up Corvenne hill!','Sing loud in this nave and three people sound like an entire Montreal choir!','Mind the hymnbooks stacked by the door, they’re sorted by key.'],
+     hello:['The organ’s left bellows leaks, maudite affaire! To hold high G I pedal like I’m racing a bicycle up Corvenne hill!','Sing loud in this nave and three people sound like an entire Montreal choir!','Mind the hymnbooks stacked by the door, they’re sorted by key.'],
      again:['My calves could kick through a barn door after four verses of Onward Christian Soldiers.','Tell me honestly, did you hear the F-sharp wheeze from the road?'],
      evening:['Closing the keyboard lid before a mouse decides to nest in the bass reeds again.'],
      rain:['Damp swells the wooden stops so they stick halfway out. Dramatic, if accidental.'],
@@ -1593,7 +1593,7 @@ export default [
     day:[[6,'easel1','paints dawn light'],[11,'easel1','washes skies'],[16,'fire','boils tea'],[21,'home']],
     home:'tent',
     lines:{
-     hello:['Tell Vernon: is Callander Bay Prussian blue or raw umber in shadow? Use your eyes, not a textbook!','A drowned volcano five hundred million years old, and all Bellsound wants to do is stack lumber beside it!','Step back two paces so you don’t cast a shadow across my wet sky wash!'],
+     hello:['Tell Vernon: is Callander Bay Prussian blue or raw umber in shadow? Use your eyes, câlisse, not a textbook!','A drowned volcano five hundred million years old, and all Bellsound wants to do is stack lumber beside it!','Step back two paces so you don’t cast a shadow across my wet sky wash!'],
      again:['The light changes every seven minutes on this lake. Drives a man half mad and keeps him painting till dusk.','If you visit Sunshade Cove, please don’t mention charcoal sketches to a man with a walrus moustache.'],
      evening:['Gold on the volcanic rock and violet on the bay! Vernon can keep his muddy brown oils!'],
      rain:['Watercolourists secretly love drizzle. Softens every hard line on the horizon.'],
@@ -2073,7 +2073,7 @@ export default [
     day:[[6,'leanto','nails lids'],[11,'fire','boils tea'],[16,'leanto','stacks crates'],[21,'home']],
     home:'leanto',
     lines:{
-     hello:['Haul sixty pounds of ripe berries through half a mile of alder roots without making jam. Try it sometime.','Found a shiny milk can wedged in a bush north-west of here Tuesday. Figured a cow had learned to camp.','Need directions back to the Bellsound road? Follow the bent ferns south-east.'],
+     hello:['Haul sixty pounds of ripe berries through half a mile of alder roots without making jam, tabarnouche. Try it sometime.','Found a shiny milk can wedged in a bush north-west of here Tuesday. Figured a cow had learned to camp.','Need directions back to the Bellsound road? Follow the bent ferns south-east.'],
      again:['Ten crates nailed shut and stencilled for the Corvenne train.','Yvonne checks every crate lid like a customs inspector.'],
      evening:['My calves feel like fence posts after three trips out to the road.'],
      rain:['Slippery pine needles plus a heavy crate equals instant blueberry pudding.'],
