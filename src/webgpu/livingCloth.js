@@ -184,7 +184,7 @@ function bump({uv},s,u){
  const sx=world(positionView.dFdx()),sy=world(positionView.dFdy()),r1=sy.cross(normal),r2=normal.cross(sx),det=sx.dot(r1).mul(faceDirection)
  const g=r1.mul(s.rise.dFdx()).add(r2.mul(s.rise.dFdy())).mul(det.sign()),lim=det.abs().mul(.95)
  const n=s.rise.notEqual(0).and(det.notEqual(0)).select(normal.mul(det.abs()).sub(g.mul(lim.div(g.length().max(1e-20)).min(1))).normalize(),normal)
- const part=attribute('part','vec4'),bump=texture(u.faceBump,uv),faceTilt=(u.layer?bump.depth(u.layer):bump).ra.mul(2).sub(1).mul(.9,s.bare.oneMinus())
+ const part=attribute('part','vec4'),bump=texture(u.faceBump,uv),faceTilt=(u.layer?bump.depth(u.layer):bump).ra.mul(2).sub(1).mul(.9,s.bare.oneMinus(),u.detail??1)
  const tilt=part.x.greaterThan(254.5).select(part.w.lessThan(3.5).select(faceTilt,vec2(0)),s.tilt).clamp(-.95,.95)
  const a=sy.cross(n),b=n.cross(sx),dx=uv.dFdx(),dy=uv.dFdy(),t=a.mul(dx.x).add(b.mul(dy.x)),v=a.mul(dx.y).add(b.mul(dy.y))
  const k=max(t.dot(t),v.dot(v)).max(1e-30).inverseSqrt().mul(faceDirection)
@@ -219,7 +219,7 @@ function finish({reflectedLight:l,at,normal},s){
 }
 
 export const wardrobe=['sun','mane','hairMane','hairCut','beardAt','singe','glove']
-export function complexion(own,headData=null,row=null,maps=null){
+export function complexion(own,headData=null,row=null,maps=null,sheet=null){
  const fine=!!own.vats,u={}
  for(const [key,item] of Object.entries(own)){
   const v=item.value
@@ -234,6 +234,11 @@ export function complexion(own,headData=null,row=null,maps=null){
   const hair=row(30)
   u.vats={element:i=>i===4?hair:row(int(i).add(int(26)))}
   for(let i=0;i<wardrobe.length;i++)u[wardrobe[i]]=row(33+i)
+  // The portrait and the crowd have the same UVs. Start with the
+  // actual tile seen across the street, then bring out the detail.
+  u.sheet=sheet
+  u.tile=vec2(row(15).y.mod(8),row(15).y.div(8).floor())
+  u.detail=step(10,7,positionView.length())
   u.eye=row(14);u.age=row(15).x;u.gaze=row(10)
   const detail=row(40)
   u.skinUV=detail.xy;u.layer=int(detail.z.add(.5))
