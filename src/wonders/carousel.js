@@ -65,9 +65,9 @@ export function carousel(m,far,kit){
   }
   return
  }
- const rotor=kit.part(sails,...m.point(0,8.35,1.32),m.a)
+ const rotor=kit.moving(sails,...m.point(0,8.35,1.32),m.a)
  rotor.rotation.order='YXZ'
- const horses=kit.part(b=>{for(let j=0;j<8;j++)horse(b.at(0,0,0,j*PI/4).at(0,0,3),j)},m.x,m.y,m.z)
+ const horses=kit.moving(b=>{for(let j=0;j<8;j++)horse(b.at(0,0,0,j*PI/4).at(0,0,3),j)},m.x,m.y,m.z)
  kit.turn=({g})=>{
   const a=spin(g.w.time)
   rotor.rotation.z=-a*.65

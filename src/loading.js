@@ -14,16 +14,15 @@ const usual=22e6
 // a minute. Only warm the lean startup binaries — never full-res KTX2s or full
 // shore/land/props blobs, which are Range-streamed and tiled on demand.
 const leanCore=[
- '/basis/basis_transcoder.js',
- '/basis/basis_transcoder.wasm',
  '/lake/base.bin',
  '/props/props.lo.bin',
+ '/basis/basis_transcoder.js',
+ '/basis/basis_transcoder.wasm',
  '/folk/body.bin'
 ]
-let under=false
-function ahead(){
+export function ahead(){
  const list=leanCore.filter(u=>asset(u).startsWith('/v/')||u.startsWith('/basis/')||u==='/folk/body.bin')
- const one=()=>{const u=!under&&list.shift();if(u)fetch(asset(u),{priority:'low'}).then(r=>r.ok&&r.arrayBuffer()).catch(()=>{}).then(one)}
+ const one=()=>{const u=list.shift();if(u)fetch(asset(u),{priority:'low'}).then(r=>r.ok&&r.arrayBuffer()).catch(()=>{}).then(one)}
  for(let i=0;i<3;i++)one()
 }
 export function watchLoading(el){
@@ -43,9 +42,8 @@ export function watchLoading(el){
   timer=requestAnimationFrame(tick)
  }
  new MutationObserver(()=>{
-  if(!el.hidden&&!timer){on=under=true;since=performance.now()-5200;timer=requestAnimationFrame(tick)}
+  if(!el.hidden&&!timer){on=true;since=performance.now()-5200;timer=requestAnimationFrame(tick)}
   else if(el.hidden&&on&&got>8e6)try{localStorage.kwWeight=Math.round(got)}catch{}
  }).observe(el,{attributes:true,attributeFilter:['hidden']})
- if(el.hidden)setTimeout(ahead,1200)
  return {say:t=>p.textContent=t}
 }

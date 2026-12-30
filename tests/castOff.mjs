@@ -16,6 +16,18 @@ export async function sale(page,yard=false){
  }
  if(yard)await page.keyboard.press('KeyN')
 }
+// Turn in small steps. A single large movement is discarded as a pointer
+// lock jump, especially just after closing a conversation.
+export async function face(page,yaw,pitch=0){
+ for(let i=0;i<24;i++){
+  const s=await state(page),q=s.travel,a=Math.atan2(Math.sin(yaw-q.yaw),Math.cos(yaw-q.yaw))
+  if(Math.abs(a)<.015&&Math.abs(q.pitch-pitch)<.015)return
+  const move=d=>Math.max(-100,Math.min(100,Math.round(d/(.000021*(s.sensitivity||100)))))
+  await page.evaluate(([movementX,movementY])=>document.dispatchEvent(new PointerEvent('pointermove',{movementX,movementY})),[move(a),move(q.pitch-pitch)])
+  await page.waitForTimeout(65)
+ }
+ throw Error('Could not face '+yaw+' at pitch '+pitch)
+}
 export async function castOff(page,v,watch=false){
  await page.waitForFunction(()=>window.render_game_to_text&&JSON.parse(window.render_game_to_text()).travel?.aboard,null,{timeout:8000})
  if(!await page.evaluate(()=>!!document.pointerLockElement))await page.mouse.click(500,360)

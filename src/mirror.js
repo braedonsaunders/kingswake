@@ -3,6 +3,8 @@ import {chest,outfit} from './wardrobe.js'
 import {kinds,styleOf,drawn} from './kinds.js'
 import {dressed,paint,same,eldest,bodyOf} from './dress.js'
 import {hatFor} from './hats.js'
+import {dyed} from './figures.js'
+import {outfitted} from './cloth.js'
 import {makeStage} from './mirrorStage.js'
 import {dyeSleeve} from './props.js'
 import {paintCards} from './wearCards.js'
@@ -25,7 +27,7 @@ export const portrait=id=>cell('faces',faces.findIndex(f=>f.id===id),sheets.face
 // The dye of whatever comes to the wrist: the coat, or else the shirt.
 const cuff=l=>{const over=l.wear?.find(n=>kindOf(n)==='coat'),whole=l.wear?.find(n=>slotOf(n)==='whole');return over?l.second:whole&&whole!=='robe'&&kindOf(whole)==='gown'&&whole!=='gown'?l.bottom:l.top}
 export function makeMirror(g,{send,modal,resume,page,renderer}){
- let look=null,me=null,stage,worn=null,saved='',first=null,tab='body',slot='top',turn=0,spin=0,zoom=1,drag=null,away={},veil=null,since=0
+ let look=null,me=null,stage,worn=null,saved='',first=null,tab='body',slot='top',turn=0,spin=0,zoom=1,drag=null,away={},veil=null,since=0,order=null
  const $=q=>document.querySelector('#dialog.mirror '+q)
  const mine=()=>({id:g.p.id,look,gear:g.p.gear||{},skills:g.p.skills||{},tool:'hands'})
  const hintText=()=>pad.on?(first?`You can change this later: ${cap('Menu')}, then How you look.`:''):`Drag to turn. Scroll to zoom.${first?' You can change this later: Esc, then How you look.':''}`
@@ -35,6 +37,7 @@ export function makeMirror(g,{send,modal,resume,page,renderer}){
  function open(o={}){
   if(g.p.down||g.p.flight||!renderer())return false
   g.stowTool?.();look=tidyLook(lookOf(g.p,eldest(g.players,g.p)))||lookOf({},true);first=o.then||null;saved=JSON.stringify(look);away={};tab='body';slot='top';turn=0;spin=.6;zoom=1;stage??=makeStage();since=g.clock
+  order=null
   page('mirror');modal(first?'New character':'How you look',`<div class="mr"><div class="tabs mr-tabs"></div><div class="mr-page"></div><div class="mr-foot"><button class="secondary" data-mr="deal/">Surprise me</button><button class="action" data-mr="done/">${first?'Start':'Done'}</button></div><p class="hint"></p></div>`,first?'Who you are on the lake':'Kingswake')
   const d=document.getElementById('dialog');d.classList.add('mirror');veil=document.createElement('i');veil.className='mr-veil';d.append(veil)
   syncHint()
@@ -120,7 +123,7 @@ export function makeMirror(g,{send,modal,resume,page,renderer}){
  function close(){
   if(!look)return
   if(first||JSON.stringify(look)!==saved){g.p.look=look;send('look',look)}
-  const f=first;first=null;look=null;me?.hat?.release?.();me?.glasses?.release?.();me?.group.removeFromParent();me=null;stage.dispose();document.querySelectorAll('.mr-veil').forEach(e=>e.remove());f?.()
+  const f=first;first=null;look=null;me?.hat?.release?.();me?.glasses?.release?.();me?.group.removeFromParent();me=null;stage.dispose();order=null;document.querySelectorAll('.mr-veil').forEach(e=>e.remove());f?.()
  }
  function update(dt,held){
   const coat=cuff(look||(g.p?lookOf(g.p,eldest(g.players,g.p)):{}))??null;if(coat!==worn)dyeSleeve(worn=coat)
@@ -136,18 +139,29 @@ export function makeMirror(g,{send,modal,resume,page,renderer}){
   if(!look)return
   // One order at a time at the tailor's. Whoever keeps pulling a slider gets the
   // newest measure as soon as the last one is off the table.
-  if(!me){me=dressed(mine(),false);stage.stand.add(me.group);me.group.traverse(o=>{if(o.isMesh)o.frustumCulled=false})}
-  else if(!same(me,mine(),false)&&me.group.children[0].material.userData.cut.ready){
-   if(me.sex!==look.sex){me.hat?.release?.();me.glasses?.release?.();me.group.removeFromParent();me=dressed(mine(),false);stage.stand.add(me.group);me.group.traverse(o=>{if(o.isMesh)o.frustumCulled=false})}
-   else paint(me,look)
+  if(!me||!same(me,mine(),false)){
+   if(!order||order.userData.cut.ready)order=dyed(bodyOf(look),look)
+   // Keep the previous outfit together until the new cut has its own
+   // skin and dyes. A half changed face is particularly visible here.
+   if(!me||outfitted(order)&&order.userData.cut.ready){
+    if(me&&me.sex!==look.sex){
+     me.hat?.release?.();me.glasses?.release?.();me.group.removeFromParent();me=null
+    }
+    if(!me){
+     me=dressed(mine(),false);me.sex=look.sex
+     stage.stand.add(me.group);me.group.traverse(o=>{if(o.isMesh)o.frustumCulled=false})
+    }else paint(me,look)
+    order=null
+   }
   }
-  me.sex=look.sex;const cut=me.group.children[0].material.userData.cut
+  const body=me.group.children[0],ready=outfitted(body.material,true)
   spin+=(turn-spin)*(1-exp(-dt*7));me.group.rotation.y=spin+.2
   const v=views[tab==='clothes'?slot:tab],wide=innerWidth>innerHeight*1.05,s=me.size||1,high=wide?1:1.15
   stage.aim({y:v.y*s,h:v.h*zoom*high},g.clock-since<.1?0:dt,wide?{side:min(.42,440/innerWidth+.04)}:{low:.5})
   me.update(g.clock,0,0,false,mine(),g.w.time)
-  if(veil&&(cut.ready&&me.group.children[0].visible!==false&&g.clock-since>.25||g.clock-since>3)){veil.classList.add('off');veil=null}
-  stage.draw(renderer())
+  const r=renderer()
+  stage.draw(r)
+  if(veil&&(ready&&body.userData.cut&&body.visible&&!r.late?.pending&&g.clock-since>.25||g.clock-since>3)){veil.classList.add('off');veil=null}
  }
  const inside=e=>look&&!e.target.closest?.('.panel')
  addEventListener('pointerdown',e=>{if(inside(e))drag=e.clientX})

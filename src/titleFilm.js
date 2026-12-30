@@ -27,12 +27,17 @@ export function titleFilm(box){
  }
  // Once somebody is out on the lake nobody pays for a film they cannot see.
  function end(){if(!film)return;const f=film;film=null;if(f.cancelVideoFrameCallback)f.cancelVideoFrameCallback(next);else cancelAnimationFrame(next);f.pause();f.removeAttribute('src');f.load();f.remove();sheet.remove();sheet=null}
- return {show(on){
+ let showing=false
+ document.addEventListener('visibilitychange',()=>{if(showing)show(true)})
+ function show(on){
+  showing=on
+  on=on&&!document.hidden
   clearTimeout(rest)
   if(!on){film?.pause();rest=setTimeout(end,4000);return}
   if(film)film.play().catch(()=>{})
   else if(!spare())rest=setTimeout(begin,document.readyState==='complete'?60:900)
- }}
+ }
+ return {show}
 }
 const small=typeof document==='undefined'?null:document.createElement('canvas')
 function blank(from){

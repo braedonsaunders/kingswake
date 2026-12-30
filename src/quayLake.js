@@ -1,3 +1,4 @@
+import {texture,mix,smoothstep} from 'three/tsl'
 import * as T from 'three'
 import {transcoder} from './surfaces.js'
 import {asset} from './asset.js'
@@ -42,7 +43,8 @@ export function makeLake(room,g,{card}){
   heights=h
   const m=keep(new T.MeshStandardMaterial({name:'The lake, on a table',map,roughness:.9,metalness:0,color:0xf2ece0}))
   // The water is a poured varnish, and shines. The land is paint, and does not.
-  m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(.93,.16,smoothstep(.0,.05,sampledDiffuseColor.b-sampledDiffuseColor.r));')}
+  const paint=texture(map)
+  m.kw={key:'table lake',rough:()=>mix(.93,.16,smoothstep(0,.05,paint.b.sub(paint.r)))}
   const it=skin(h);job=()=>{const r=it.next();if(!r.done)return;job=null;mesh=new T.Mesh(keep(r.value),m);mesh.receiveShadow=true;top.add(mesh);pins()}
  },e=>console.warn('No model',e.message))
  // --- pins --------------------------------------------------------------------

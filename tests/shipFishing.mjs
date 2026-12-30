@@ -52,6 +52,10 @@ try{
  await snap('boarded')
  await v.page.keyboard.press('Shift+KeyK')
  await until(s=>s.player.ship.wheel===mate.id&&s.nav.deck,3500)
+ // There is no room to step sideways between the rails by the wheel.
+ // Go down the steps, past the two guns, before heading to starboard.
+ await v.page.keyboard.down('KeyW')
+ try{await until(s=>s.nav?.deck?.z<1,4000)}finally{await v.page.keyboard.up('KeyW')}
  await key('KeyD',760);await until(s=>s.player.deckhand?.x>.68,3500)
  await key('KeyK');await ready();await key('Space',710);await check('quarterdeck')
  mate.send('navy',{op:'anchor'})

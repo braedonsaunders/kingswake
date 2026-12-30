@@ -106,13 +106,17 @@ export function carry(world,p){
  if(q.cave){const c=caveById.get(q.cave);if(c){const at=caveMouthSpot(c,atlas);resetCombat(world.marches,p);Object.assign(q,at,{pitch:0,swim:false,pool:0,depth:0,steps:0,cave:"",cart:null});delete q.wade;p.hp=75;p.food=70;holdTool(p,"hands");p.safe=world.w.time+8;const cause=p.fellBy||"fight";p.fellBy=null;world.emit({type:"expedition",only:p.id,travel:q,district:p.district,atYard:false,fell:c.name,cause});return}}
  const bed=ownBed(world,q);if(bed)return comeRound(world,p,bed)
  const port=portOf(world,p.ship.port)||atlas.nearest(q.x,q.z)
- const point=p.ship.active&&findBeach(atlas,p.ship)||(port.own?planks(port):district(atlas.source,port).spawn)
+ const beach=p.ship.active&&findBeach(atlas,p.ship)
+ const point=beach||(port.own?planks(port):district(atlas.source,port).spawn)
  resetCombat(world.marches,p)
  Object.assign(q,point,{pitch:0,swim:false,depth:0,steps:0})
  p.hp=75;p.food=70;holdTool(p,'hands');p.safe=world.w.time+8
- p.district=townAt(atlas,point.x,point.z)?.port.id||''
+ const town=townAt(atlas,point.x,point.z)
+ p.district=town?.port.id||''
+ // An anchored ship may be a day's sail from her last port.
+ const fell=beach?holdAt(world.w.province,point.x,point.z)?.name||town?.port.name||'the landing':port.name
  const cause=p.fellBy||'fight';p.fellBy=null
- world.emit({type:'expedition',only:p.id,travel:q,district:p.district,atYard:false,fell:port.name,cause})
+ world.emit({type:'expedition',only:p.id,travel:q,district:p.district,atYard:false,fell,cause})
 }
 // In a town of one's own there are people to do the carrying: in by the door of
 // whichever house is furthest from the trouble.
@@ -181,7 +185,7 @@ export function tickMarches(world){
  tickLoot(world)
  const area=world.marches,{w}=area
  for(const p of world.active.values()){
-  if(p.travel&&!p.flight){
+  if(p.travel&&!p.flight&&!p.soar){
    const q=avatar(p),last=(area.steps??=new Map()).get(p.id)
    if(last&&distance(q,last)>.05)q.moving=w.time
    area.steps.set(p.id,{x:q.x,z:q.z});area.active.set(p.id,q)

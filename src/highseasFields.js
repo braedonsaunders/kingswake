@@ -1,8 +1,10 @@
 // Metres east and south of the survey origin. All shader coordinates smaller
 // than a metre are relative to the eye. Phases cross grid and UTM boundaries
 // in double precision on the CPU, including when the wind changes heading.
+import {shelter} from './webgpu/lakeShelter.js'
+import {lakeMotion} from './webgpu/lakeMotion.js'
 import {swellAt} from '../shared/ice.js'
-import * as T from 'three'
+import * as T from 'three/webgpu'
 import {square} from '../shared/lakeside.js'
 import {seeded} from '../shared/rules.js'
 
@@ -194,7 +196,7 @@ function soundings(chart,near){
 // Rebuild in strips as we sail, never following a pan of the camera.
 function banks(chart,quality){
  const n=quality==='low'?128:384,bytes=new Uint8ClampedArray(8*n)
- const map=new T.DataTexture(new Uint8Array(bytes.buffer),n,2)
+ const map=new T.DataTexture(new Uint8Array(bytes.buffer),n,2),bound=new T.Vector2()
  map.wrapS=T.RepeatWrapping
  map.magFilter=map.minFilter=T.LinearFilter
  map.name='Reflected shoreline bearings'
@@ -226,6 +228,16 @@ function banks(chart,quality){
    }
    bytes[4*i+2]=255*Math.sqrt(sill/5000)
   }
+  // A reflected ray that clears even the highest possible bank can
+  // skip the four profile reads. Include both the blur and tree fringe.
+  let slope=0,nearest=5000
+  for(let k=0;k<bytes.length;k+=4){
+   if(!bytes[k])continue
+   const distance=5000*(bytes[k+1]/255)**2
+   slope=Math.max(slope,1.76*(bytes[k]/255)**2+1.5/distance)
+   nearest=Math.min(nearest,distance)
+  }
+  bound.set(slope,1/nearest)
   map.needsUpdate=true
   cursor=end%n
  }
@@ -241,7 +253,7 @@ function banks(chart,quality){
   }
   return open/49
  }
- return {map,follow,exposure}
+ return {map,bound,follow,exposure}
 }
 
 // Wavelength, height above mean, spreading relative to wind, phase.
@@ -252,9 +264,8 @@ const spectrum=[
  [9.13,.063,.72,1.46],[7.72,.055,-.84,5.45],[5.95,.047,.115,2.91],
  [4.25,.034,-.39,4.83],[3.01,.022,.51,1.92]
 ]
-export const waveCount=spectrum.length
 
-export function waveTrain(chart,quality,u){
+export function waveTrain(chart,quality,u,fft){
  const coast=soundings(chart,true),bed=soundings(chart,false),trees=banks(chart,quality)
  const waves=spectrum.map(([length,height,offset,phase])=>{
   const k=tau/length
@@ -263,43 +274,42 @@ export function waveTrain(chart,quality,u){
  const wind=new T.Vector2(1,0),origin=new T.Vector2(),travel=new T.Vector2()
  Object.assign(u,{
   coast:{value:coast.map},detailWindow:{value:coast.window},
-  bed:{value:bed.map},surveyWindow:{value:bed.window},banks:{value:trees.map},
+  bed:{value:bed.map},surveyWindow:{value:bed.window},banks:{value:trees.map},bankBound:{value:trees.bound},
   train:{value:waves.map(w=>w.q)},wind:{value:wind},energy:{value:1},
   ripples:{value:capillaries()},gustDrift:{value:new T.Vector2()},pattern:{value:origin},driftUV:{value:travel}
  })
- let cx=0,cz=0,heading=0,time,localWindX=0,localWindZ=0,exposure=1
- function update(dt,camera,t,helm,energy){
+ const lake=fft&&lakeMotion(chart,quality,u,fft),lee=fft&&shelter(chart,u)
+ if(lake)u.river={value:waves.map(w=>w.q)}
+ let cx=0,cz=0,time,exposure=1,stamp
+ function update(dt,camera,t,helm,energy,world=t,first=false){
   const {x,z}=camera.position
-  const dx=x-cx,dz=z-cz
-  const jump=time===undefined||dx*dx+dz*dz>40000||Math.abs(t-time)>2
-  const direction=helm.wind??1.87
-  const turn=direction-heading
-  heading=jump?direction:heading+Math.atan2(sin(turn),cos(turn))*(1-Math.exp(-.28*dt))
-  if(jump){
-   localWindX=x*cos(heading)+z*sin(heading)
-   localWindZ=x*sin(heading)-z*cos(heading)
-  }else{
-   localWindX-=dx*wind.y-dz*wind.x
-   localWindZ+=dx*wind.x+dz*wind.y
-  }
+  const jump=time===undefined||(x-cx)**2+(z-cz)**2>40000||Math.abs(t-time)>2
+  const air=lake?.update(camera,t,world,first)
+  const heading=air?.yaw??helm.wind??1.87
   wind.set(sin(heading),-cos(heading))
   coast.follow(x,z);bed.follow(x,z);trees.follow(x,z,jump)
   const fetch=trees.exposure(wind)
   exposure=jump?fetch:lerp(exposure,fetch,1-Math.exp(-.31*dt))
   energy*=.63+.37*exposure
-  const gust=u.gustDrift.value
-  if(jump)gust.copy(wind).multiplyScalar(t/128)
-  else gust.addScaledVector(wind,(t-time)*energy/128)
+  const gust=u.gustDrift.value,speed=air?.speed??4
+  const elapsed=world-stamp
+  if(stamp==null||Math.abs(elapsed)>2){
+   gust.copy(wind).multiplyScalar(world*speed/512)
+   travel.copy(wind).multiplyScalar(world*speed*.031)
+  }else{
+   gust.addScaledVector(wind,elapsed*speed/512)
+   travel.addScaledVector(wind,elapsed*speed*.031)
+  }
+  stamp=world
   gust.set(gust.x%1,gust.y%1)
-  // Periods in the shader divide 256 m so these wrap exactly.
-  travel.set(localWindX%256,localWindZ%256)
+  travel.set(travel.x%256,travel.y%256)
   origin.set(x%1024,z%1024)
   u.energy.value=energy
   for(const w of waves){
    const q=w.q,a=heading+w.offset,kx=w.k*sin(a),kz=-w.k*cos(a)
-   const phase=jump?kx*x+kz*z+w.phase-w.omega*t:q.z+q.x*dx+q.y*dz-w.omega*(t-time)
-   q.set(kx,kz,phase%tau,w.height*energy)
+   q.set(kx,kz,(kx*x+kz*z+w.phase-w.omega*world)%tau,w.height*energy)
   }
+  lee?.update(x,z,wind)
   time=t;cx=x;cz=z
  }
  function wave(x,z,t=time){
@@ -307,25 +317,31 @@ export function waveTrain(chart,quality,u){
   const dx=x-cx,dz=z-cz,r=Math.hypot(dx,dz)
   // Match the grid's distance filter. At long range, waves shorter
   // than the triangles are represented by normals only.
-  if(r*waves[0].k>=111)return 0
+  if(r>1600)return 0
+  const blend=smoothstep(r,24,38),river=lake?smoothstep(u.calm.value,.48,.81):1
+  const shore=r<38?lerp(coast.depth(x,z,1),bed.depth(x,z,1),blend):10
   let y=0
-  for(const {q,omega,k} of waves){
-   if(r*k>=111)break
-   const a=dx*q.x+dz*q.y+q.z-omega*(t-time)
-   const v=sin(a)
-   y+=q.w*(1-smoothstep(r*k,36,111))*(v+.09*(2*v*v-1))
+  if(river){
+   for(const {q,omega,k} of waves){
+    if(r*k>=111)break
+    const a=dx*q.x+dz*q.y+q.z-omega*(t-time)
+    const v=sin(a)
+    y+=q.w*(1-smoothstep(r*k,36,111))*(v+.09*(2*v*v-1))
+   }
+   const depth=r>=38?bed.depth(x,z):lerp(coast.depth(x,z),bed.depth(x,z),blend)
+   y*=.1+.9*smoothstep(depth,-.03,4.2)
+   if(r<38){
+    const amp=.054*u.energy.value*(1-smoothstep(Math.abs(shore),.14,1.43))*(1-blend)
+    y-=amp*sin(7*shore+(t%256)*tau*(102/256))
+   }
   }
-  const blend=smoothstep(r,24,38)
-  const depth=r>=38?bed.depth(x,z):lerp(coast.depth(x,z),bed.depth(x,z),blend)
-  y*=.1+.9*smoothstep(depth,-.03,4.2)
-  if(r<38){
-   const shore=lerp(coast.depth(x,z,1),bed.depth(x,z,1),blend)
-   const amp=.054*u.energy.value*(1-smoothstep(Math.abs(shore),.14,1.43))*(1-blend)
-   y-=amp*sin(7*shore+(t%256)*tau*(102/256))
-  }
-  const swell=swellAt(chart,x,z)
-  return swell===1?y:y*swell-.13*(1-swell)
+  if(river<1)y=lerp(lake.sample(x,z,t,shore),y,river)
+  if(lee)y*=lee.sample(x,z)
+  const swell=Math.max(0,(swellAt(chart,x,z)-.06)/.94)
+  return y*swell-.13*(1-swell)
  }
+ // The ear and the hull use the same fetch and the same lee.
+ if(lake)wave.height=(x,z)=>time===undefined?0:lake.height(x,z)*lee.sample(x,z)
  return {update,wave}
 }
 

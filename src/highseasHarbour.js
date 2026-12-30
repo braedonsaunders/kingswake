@@ -1,4 +1,4 @@
-import * as T from 'three'
+import * as T from 'three/webgpu'
 import {district,moorings} from '../shared/streets.js'
 
 // Bake the contact line and a little height field in *port* coordinates.
@@ -129,75 +129,13 @@ export function harbour(scene,chart,u,quality){
   const distance=port?Math.hypot(port.landX-x,port.landZ-z):Infinity
   u.harbourFade.value=0
   if(!(distance<470))return
-  if(current!==port){
-   // The port streamer owns the survey and the meshes. Also stay dormant
-   // in the chart preview and in water-only scenes.
-   if(!scene.children.some(o=>o.name===port.name&&o.isGroup))return
-   bake(port)
-  }
+  // A town group can still be empty, even on a return visit. Without
+  // a deck above it the contact map paints black piers on open water.
+  if(!scene.children.some(o=>o.visible&&o.name===port.name&&o.userData.quayReady))return
+  if(current!==port)bake(port)
   u.harbourFade.value=1-T.MathUtils.smoothstep(distance,300,470)
   roofs.follow(x,z,distance)
   transform.x=x-port.landX
   transform.y=z-port.landZ
  }
 }
-
-export const harbourGLSL=`
- uniform sampler2D quay,roofs;
- uniform vec4 pierBasis,lanterns[5];
- uniform float harbourFade;
-
- vec2 portDirection(vec2 p){
-  return vec2(dot(p,pierBasis.zw),dot(p,vec2(-pierBasis.w,pierBasis.z)));
- }
- vec4 quayAt(vec2 p){
-  return texture2D(quay,p/${span.toFixed(1)}+.5);
- }
- vec3 buildings(vec3 mirror,float az,float r,float rise,float grain){
-  vec4 roof=texture2D(roofs,vec2(az,.5));
-  float h=85.*roof.r,dist=roof.g*(255./.29);
-  float height=rise*max(.0,dist-r);
-  float side=smoothstep(.0,4.2,h-height)*(1.-smoothstep(dist-7.,dist+4.,r));
-  float fog=dist*visibility;
-  vec3 wall=mix(vec3(.106,.054,.021),vec3(.211,.176,.114),roof.b);
-  float slate=smoothstep(.71,.89,height/max(1.,h));
-  vec3 colour=mix(wall,vec3(.028,.047,.089),slate)*(.5+.65*grain)*(.067+.933*day);
-  float lamp=smoothstep(.48,.68,grain)*(1.-slate)*smoothstep(.0,3.,height);
-  colour+=vec3(.65,.221,.035)*lamp*(1.-.93*day);
-  return mix(mirror,colour,roof.a*side*exp(-fog*fog)*harbourFade*.86);
- }
- // Stationary lamp seen in a moving facet, with a much broader vertical
- // lobe. Even the bright reflections break up into individual wavelets.
- float lampLight(vec3 d,vec2 xy,float h){
-  vec3 delta=vec3(xy.x,h,xy.y);
-  vec3 ray=delta/max(length(delta),.001);
-  vec3 miss=d-ray;
-  float radius=dot(miss.xz,miss.xz)*390.+miss.y*miss.y*53.;
-  return exp(-radius)/(1.+.00039*dot(delta,delta));
- }
- vec3 waterfront(vec3 mirror,vec2 local,vec3 d,float grain){
-  vec2 dir=portDirection(d.xz);
-  vec2 ray=dir/(.19+abs(d.y));
-  float block=0.,glow=0.;
-  for(int i=0;i<6;i++){
-   float h=.65*exp2(float(i));
-   vec4 edifice=quayAt(local+ray*h);
-   float y=abs(d.y)*h/(.19+abs(d.y));
-   float hit=smoothstep(.0,.91,edifice.b*(255./9.)-y);
-   block=max(block,hit);
-   glow=max(glow,hit*edifice.a);
-  }
-  float shine=0.;
-  vec3 r=vec3(dir.x,d.y,dir.y);
-  for(int i=0;i<5;i++){
-   vec4 lamp=lanterns[i];
-   shine+=lamp.w*lampLight(r,lamp.xy-local,lamp.z);
-  }
-  vec3 wood=vec3(.097,.062,.041)*(.24+.76*day)*(.66+.64*grain);
-  vec3 colour=mix(mirror,wood,.91*block);
-  float light=.23+.77*(1.-day);
-  float window=smoothstep(.49,.79,grain)*glow*.21;
-  colour+=vec3(1.,.416,.089)*(window+shine*1.65)*light;
-  return mix(mirror,colour,harbourFade);
- }
-`

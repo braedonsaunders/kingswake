@@ -1,3 +1,10 @@
+import {survey} from '../shared/seaSurvey.js'
+import {chartTables} from '../tools/chartTables.mjs'
+import {readTables} from '../src/chartTables.js'
+import {ways} from '../shared/steamWays.js'
+import {rows,posts} from '../shared/roadLines.js'
+import {relief,reaches} from '../shared/mattawaData.js'
+import folk from '../shared/folkBook.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -94,4 +101,22 @@ test('streamPlugin strips >900 KB of prose into per-place hashed shards and roun
  // Ensure hydrateRealmPort mutates cleanly without error
  hydrateRealmPort('west',rShard)
  assert.equal(towns.west.petition,rShard.town.petition)
+})
+
+test('the built chart preserves fractional paths, road heights, steamer tracks, soundings and relief',async()=>{
+ const {settleSlim,landRows}=await buildStreamData()
+ const url=URL.createObjectURL(new Blob([chartTables({settleSlim,landRows})]))
+ try{
+  const data=await readTables(url)
+  const plain=x=>JSON.parse(JSON.stringify(x,(_,v)=>v instanceof Int32Array?Array.from(v):v))
+  assert.deepEqual(plain(data.roads),rows)
+  assert.deepEqual(plain(data.steam),ways)
+  assert.deepEqual(data.posts,posts)
+  assert.deepEqual(data.reaches,reaches)
+  assert.equal(Buffer.from(data.survey).toString('base64'),survey)
+  assert.equal(Buffer.from(data.relief).toString('base64'),relief)
+  assert.deepEqual(data.folk,plain(folk))
+  assert.deepEqual(data.settleSlim,plain(settleSlim))
+  assert.deepEqual(data.landRows,plain(landRows))
+ }finally{URL.revokeObjectURL(url)}
 })

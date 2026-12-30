@@ -54,12 +54,16 @@ export function ballroom(m,far,kit){
  if(far)return
  const {site:s}=kit,d=s.marks.find(o=>o.doing?.do==='dance')?.doing
  const on=g=>!!d&&available(d,s,g.w)
- const group=kit.part(b=>{
+ const group=kit.moving(b=>{
   for(let i=0;i<12;i++)b.at(0,0,0,i*tau/12).round('plain',0xffd680,0,4.79,1.6,.058,.16,.01)
  },m.x,m.y,m.z,m.a)
- const candle=group.children[0],wax=candle.material=candle.material.clone()
- wax.emissive.setRGB(5,2.4,.4)
- kit.lights.push({x:m.x,y:m.y+3.6,z:m.z,power:90,on})
+ group.children[0].material=kit.palette.wonderwax
+ // Each quarter of the chandelier catches the boards below it and
+ // lights the faces of the dancers out beyond the centre.
+ for(const x of sides)for(const z of sides){
+  const [u,y,v]=m.point(x*1.08,3.28,z*1.08)
+  kit.lights.push({wonder:true,x:u,y,z:v,power:65,on})
+ }
  const folk=makeFolk(kit,['sailor','maid','clerk','goodwife','sailor','maid'].map((as,i)=>({
   id:'waltz-'+i,as,fixed:true,x:m.x,y:m.y+.38,z:m.z,pose:'waltz',role:i%2,when:on
  })))
@@ -77,5 +81,5 @@ export function ballroom(m,far,kit){
   }
   folk.update(env)
  }
- kit.close=()=>{wax.dispose();folk.dispose()}
+ kit.close=()=>folk.dispose()
 }

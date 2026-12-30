@@ -1,0 +1,17 @@
+import {surveyCountry} from '../shared/country.js'
+import {shoreGrid} from './shoreGrid.js'
+
+let land,n,edge
+self.onmessage=({data})=>{
+ if(data.survey){
+  land=surveyCountry(data.survey)
+  n=data.n;edge=data.edge
+  self.postMessage({ready:true})
+ }else if(data.tile){
+  land.stampTile(...data.tile)
+ }else{
+  land.coarse=data.size/n>2
+  const mesh=shoreGrid(land,n,edge,data)()
+  self.postMessage({id:data.id,mesh},[mesh.packed.buffer])
+ }
+}

@@ -1,7 +1,8 @@
 // The guns themselves. Written by tools/guns/build.py from openly licensed models,
 // see public/guns/CREDITS.md. Each is in metres, points down -z, and has its
 // origin where the right hand holds it. Pieces that move hang on their own pins.
-import * as T from 'three'
+import * as T from 'three/webgpu'
+import {materialReference} from 'three/tsl'
 import cast from './gunCast.js'
 import {transcoder,adopt,queueUpload} from './surfaces.js'
 import {asset,checkStale} from './asset.js'
@@ -22,13 +23,13 @@ function blank(srgb){
 function finish(k){
  const map=blank(true),normalMap=blank(false),metalnessMap=blank(false),m=new T.MeshStandardMaterial({name:'Gun · '+k,map,normalMap,metalnessMap,metalness:1,roughness:1})
  m.normalScale.set(1,-1);m.defines={...m.defines,KW_PACKED:1}
- m.onBeforeCompile=shader=>{
-  shader.fragmentShader=shader.fragmentShader
-   .replace('#include <metalnessmap_fragment>','vec4 kwGun=texture2D(metalnessMap,vMetalnessMapUv);float metalnessFactor=metalness*kwGun.r;')
-   // Corners do not mirror the open sky.
-   .replace('#include <lights_fragment_end>','radiance*=kwGun.a*kwGun.a;irradiance*=.55+.45*kwGun.a;\n#include <lights_fragment_end>')
- }
- m.customProgramCacheKey=()=>'gun'
+ const gun=materialReference('metalnessMap','texture')
+ m.kw={key:'gun',metal:()=>materialReference('metalness','float').mul(gun.r),
+  // Corners do not mirror the open sky.
+  finish({reflectedLight}){
+   reflectedLight.indirectSpecular.mulAssign(gun.a.mul(gun.a))
+   reflectedLight.indirectDiffuse.mulAssign(gun.a.mul(.45).add(.55))
+  }}
  return m
 }
 function rack(k,eager=true,priority=PRI.URGENT,afterCurtain=false){
@@ -58,9 +59,13 @@ function bring(k,{priority=PRI.URGENT,afterCurtain=false}={}){
    const ktx=transcoder(gpu),[raw,...sheets]=await Promise.all([
     fetch(asset('/guns/'+k+'.bin')).then(q=>{checkStale(q);if(!q.ok)throw Error(q.status);return q.arrayBuffer()}),
     ...['c','n','m'].map(s=>ktx.loadAsync('/guns/'+k+'.'+s+'.ktx2'))])
-   queueUpload(()=>{
-    ;['map','normalMap','metalnessMap'].forEach((s,i)=>adopt(r.material[s],sheets[i]))
-   })
+   // Keep the rack ready without reserving GPU space for every gun
+   // in it. Upload owned pieces now and let Three upload the rest on
+   // their first draw. Both paths drop the decoded blocks afterwards.
+   for(const [i,name] of ['map','normalMap','metalnessMap'].entries()){
+    const t=r.material[name]
+    queueUpload(()=>{adopt(t,sheets[i]);if(ownedGuns.has(k))gpu.initTexture(t)},'gun:'+k+':'+name,{heavy:true})
+   }
    const total=new Uint32Array(raw,4,1)[0],whole=new Uint16Array(raw,8,count*8),signed=new Int16Array(raw,8,count*8),index=new Uint16Array(raw,8+count*16,total)
    const position=new Float32Array(count*3),normal=new Int16Array(count*3),uv=new Uint16Array(count*2)
    for(let i=0;i<count;i++){

@@ -1,0 +1,250 @@
+import * as T from 'three/webgpu'
+import {Fn,If,Loop,ivec2,vec2,vec3,vec4,float,mat4,mix,smoothstep,texture,textureLoad,uniform,renderGroup,
+ screenCoordinate,screenSize,uv,materialReference,positionWorld} from 'three/tsl'
+import {row,lightData,dither,rim} from './lightField.js'
+import {place} from './lightSurface.js'
+import {shadowCache} from './lightShadowCache.js'
+
+// Each cascade keeps its own projection binding. With a shared camera
+// uniform a recorded near draw could replay the far camera's projection.
+function projection(){
+ return {casters:new WeakMap(),opaque:new Map(),clip:uniform(new T.Matrix4()).setGroup(renderGroup)}
+}
+
+function target(size){
+ // Even the wider orthographic view spans less than a centimetre
+ // per depth step, comfortably inside the receiver bias.
+ const depthTexture=new T.DepthTexture(size,size,T.UnsignedShortType)
+ depthTexture.compareFunction=T.LessEqualCompare
+ depthTexture.magFilter=depthTexture.minFilter=T.LinearFilter
+ return new T.RenderTarget(size,size,{depthTexture,format:T.RedFormat,minFilter:T.NearestFilter,magFilter:T.NearestFilter})
+}
+
+// Keep the projections in the same coordinates as the lake's other passes.
+// Only the final lookup counts down from the top of the image.
+const flip=p=>vec2(p.x,p.y.oneMinus())
+const circle=a=>vec2(a.cos(),a.sin())
+function spiral(depth,p,z,radius,turn,taps){
+ const sum=float(0).toVar()
+ Loop(taps,({i})=>{
+  const f=float(i).add(.5).div(taps),a=turn.add(float(i).mul(2.39996))
+  const uv=p.add(circle(a).mul(radius,f.sqrt()))
+  sum.addAssign(texture(depth,flip(uv)).compare(z))
+ })
+ return sum.mul(1/taps)
+}
+
+function filter({near,far,matrix,settings},at,normal){
+ const size=near.width,taps=size===2048?8:4
+ const p=matrix.mul(vec4(at.add(normal.mul(settings.y)),1)).xyz
+ const edge=rim(p.xy.sub(.5)),lit=float(1).toVar()
+ const turn=dither(vec2(screenCoordinate.x,screenSize.y.sub(screenCoordinate.y))).mul(6.2831853)
+ If(edge.lessThan(.497).and(p.z.lessThan(1)),()=>{
+  const z=p.z.add(settings.x)
+  // A bilinear depth comparison already covers four texels. At the
+  // smallest resolution that gives a soft edge without a blocker search.
+  if(size===1024){
+   lit.assign(texture(near.depthTexture,flip(p.xy)).compare(z))
+   return
+  }
+  const sum=float(0).toVar(),n=float(0).toVar()
+  Loop(4,({i})=>{
+   const a=turn.add(float(i).mul(1.5708))
+   const uv=p.xy.add(circle(a).mul(row(12).z,float(i).mul(.2).add(.35)))
+   // The same depth attachment serves both raw and comparison reads.
+   const depth=textureLoad(near.depthTexture,ivec2(flip(uv).mul(size).clamp(0,size-1)))
+   If(depth.lessThan(z),()=>{sum.addAssign(depth);n.addAssign(1)})
+  })
+  If(n.greaterThan(0),()=>{
+   const gap=z.sub(sum.div(n)).max(0).mul(row(12).x)
+   lit.assign(spiral(near.depthTexture,p.xy,z,gap.mul(row(12).y).clamp(.75/size,row(12).z),turn,taps))
+  })
+ })
+ If(edge.greaterThan(.44),()=>{
+  const q=mat4(row(8),row(9),row(10),row(11)).mul(vec4(p,1))
+  const e=rim(q.xy.sub(.5)),wide=float(1).toVar()
+  If(e.lessThan(.495).and(q.z.lessThan(1)),()=>{
+   const z=q.z.sub(.0011)
+   wide.assign(size===1024?texture(far.depthTexture,flip(q.xy)).compare(z):spiral(far.depthTexture,q.xy,z,1.6/size,turn,taps))
+  })
+  lit.assign(mix(lit,mix(wide,1,smoothstep(.42,.495,e)),smoothstep(.44,.495,edge)))
+ })
+ return mix(1,lit,settings.z)
+}
+
+const sideOf=m=>m.shadowSide??[T.BackSide,T.FrontSide,T.DoubleSide][m.side]
+
+class Caster extends T.NodeMaterial{
+ constructor(source,clip){
+  super()
+  this.side=sideOf(source)
+  this.fog=this.colorWrite=false
+  this.sunClip=clip
+  this.kw=source.kw
+  this.alphaTest=source.alphaTest
+  this.map=source.map
+  this.alphaMap=source.alphaMap
+  this.positionNode=source.positionNode??null
+  this.displacementMap=source.displacementMap
+  this.displacementScale=source.displacementScale
+  this.displacementBias=source.displacementBias
+  this.fragmentNode=Fn(()=>{
+   if(this.alphaTest>0){
+    let a=this.map&&!source.defines?.KW_PACKED?materialReference('map','texture').a:float(1)
+    if(this.kw?.cut)a=this.kw.cut({alpha:a,uv:uv()})
+    if(this.alphaMap)a=a.mul(materialReference('alphaMap','texture').g)
+    a.lessThan(materialReference('alphaTest','float')).discard()
+   }
+   return vec4(1)
+  })()
+ }
+ setupModelViewProjection(){
+  return this.sunClip.mul(vec4(positionWorld,1))
+ }
+ setupPosition(builder){
+  place(this.kw)
+  return super.setupPosition(builder)
+ }
+}
+
+// Plain opaque walls and people need only their position and cull side.
+// Keep custom vertex work, cutouts and the two sun projections separate.
+function caster(view,source){
+ const {casters,opaque,clip}=view,solid=source.kw?.silhouette
+ if(!source.alphaTest&&!source.positionNode&&!source.displacementMap&&(!source.kw?.place||solid)){
+  const side=sideOf(source),key=(solid?.layout??'plain')+'/'+side
+  let m=opaque.get(key)
+  if(!m){
+   // Keep no reference to the first wall or its textures.
+   m=new Caster({shadowSide:side,alphaTest:0,kw:solid},clip)
+   opaque.set(key,m)
+  }
+  return m
+ }
+ let m=casters.get(source)
+ if(!m||m.sourceVersion!==source.version){
+  if(m)m.dispose()
+  m=new Caster(source,clip);m.sourceVersion=source.version
+  casters.set(source,m)
+ }
+ m.map=source.map;m.alphaMap=source.alphaMap;m.alphaTest=source.alphaTest
+ return m
+}
+
+function camera(light,half,depth,size){
+ const c=light.shadow.camera
+ c.coordinateSystem=T.WebGPUCoordinateSystem
+ Object.assign(c,{left:-half,right:half,top:half,bottom:-half,near:1,far:depth})
+ c.updateProjectionMatrix()
+ light.shadow.mapSize.set(size,size)
+}
+
+export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=128,depth=222}={}){
+ const size=({low:1024,balanced:1536})[renderer.gpu?.quality]||2048
+ const near=target(size),far=target(size),wide=new T.DirectionalLight(),extra=new Set()
+ const local=projection(),remote=projection()
+ const movers=new WeakSet(),close=shadowCache(near,movers),distant=shadowCache(far,movers)
+ const matrix=uniform(new T.Matrix4()).setGroup(renderGroup)
+ const settings=uniform(new T.Vector3()).setGroup(renderGroup)
+ const inverse=new T.Matrix4(),relative=new T.Matrix4(),drawnWide=new T.Matrix4()
+ const xAxis=new T.Vector3(),yAxis=new T.Vector3(),up=new T.Vector3(0,1,0),centre=new T.Vector3(),stone=new T.Vector3()
+ const at=new T.Vector3(),dir=new T.Vector3(),origin=new T.Vector3(),ray=new T.Vector3()
+ let due=true,first=true,deferred=false,ready=false
+ camera(key,span,depth,size)
+ camera(wide,reach,640,size)
+ function snap(light,focus,sun,half,back){
+  const cell=half*2/size
+  stone.set(Math.round(focus.x/96)*96,0,Math.round(focus.z/96)*96)
+  centre.copy(focus)
+  for(const axis of [xAxis,yAxis]){
+   const d=axis.dot(centre)-axis.dot(stone)
+   centre.addScaledVector(axis,Math.round(d/cell)*cell-d)
+  }
+  light.target.position.copy(centre)
+  light.position.copy(centre).addScaledVector(sun,back)
+  light.updateMatrixWorld();light.target.updateMatrixWorld()
+  light.shadow.updateMatrices(light)
+  const c=light.shadow.camera,view=light===wide?remote:local
+  view.clip.value.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse)
+ }
+ // The depth row of an orthographic projection points away from the sun.
+ // Check what was actually drawn, even if the last pass was deferred.
+ function alignment(matrix,sun,range){
+  const e=matrix.elements
+  return -(e[2]*sun.x+e[6]*sun.y+e[10]*sun.z)*(range-1)
+ }
+ function follow(focus,sun,half=span){
+  // Sleep and leaving a cave can change the light between two frames.
+  // In that case neither map can wait for the ordinary cadence.
+  if(!first&&(alignment(matrix.value,sun,depth)<.99996||alignment(drawnWide,sun,640)<.99984))first=true
+  xAxis.crossVectors(up,sun).normalize()
+  yAxis.crossVectors(sun,xAxis)
+  // A step need not slide the whole map. Leave the eye in the central
+  // eighth and move the sun by about a texel at half the map radius.
+  if(first||origin.distanceToSquared(focus)>(half/8)**2||ray.dot(sun)<.9999995||half!==key.shadow.camera.right){
+   if(half!==key.shadow.camera.right)camera(key,half,depth,size)
+   origin.copy(focus);ray.copy(sun)
+   snap(key,focus,sun,half,depth/2)
+  }
+  if(first||at.distanceToSquared(focus)>900||dir.dot(sun)<.99996){
+   at.copy(focus);dir.copy(sun)
+   snap(wide,focus,sun,reach,320)
+   due=true
+  }
+  ready=true
+ }
+ function pass(scene,eye,light,target){
+  const shadow=light.shadow
+  shadow.camera.layers.mask=eye.layers.mask
+  shadow.camera.sunEye=eye
+  renderer.setRenderTarget(target)
+  const cache=light===wide?distant:close,view=light===wide?remote:local
+  cache.draw(renderer,scene,light,(stage,clear,accept)=>{
+   shadow.camera.stageShadow=stage
+   renderer.autoClear=clear
+   renderer.setRenderObjectFunction((object,scene,cam,geometry,source,group,lights,clip)=>{
+    if(!object.isStageBatch){
+     if(!object.castShadow&&!(light===wide&&extra.has(object)))return
+     if(!accept(object,geometry,source))return
+    }
+    renderer.renderObject(object,scene,cam,geometry,caster(view,source),group,lights,clip)
+   })
+   renderer.render(scene,shadow.camera)
+  })
+ }
+ // A frame graph can skip the near pass when the eye and casters stand
+ // still. If both keep moving, give a deferred far pass the next frame.
+ function draw(scene,eye,nearDue=true){
+  if(!ready)return
+  if(distant.dirty(scene,renderer))due=true
+  const redraw=first||nearDue&&!deferred,redrawWide=first||due&&!redraw
+  if(!redraw&&!redrawWide)return
+  const saved=T.RendererUtils.resetRendererAndSceneState(renderer,scene)
+  try{
+   if(redraw){
+    pass(scene,eye,key,near)
+    matrix.value.copy(key.shadow.matrix)
+    const half=key.shadow.camera.right
+    lightData.set([depth,.026/(2*half),.62/(2*half),half],48)
+    settings.value.set(key.shadow.bias,key.shadow.normalBias,key.shadow.intensity)
+   }
+   if(redrawWide){
+    pass(scene,eye,wide,far)
+    drawnWide.copy(wide.shadow.matrix)
+    due=false
+   }
+   relative.multiplyMatrices(drawnWide,inverse.copy(matrix.value).invert())
+   lightData.set(relative.elements,32)
+   deferred=due
+   first=false
+  }finally{T.RendererUtils.restoreRendererAndSceneState(renderer,scene,saved)}
+ }
+ return {key,wide,maps:{near,far},matrix,settings,extra,follow,draw,
+  far(mesh){extra.add(mesh);return mesh},
+  refresh(){due=true},
+  sample:(at,normal)=>filter({near,far,matrix,settings},at,normal),
+  dispose(){
+   for(const view of [local,remote])for(const m of view.opaque.values())m.dispose()
+   close.dispose();distant.dispose();near.dispose();far.dispose();extra.clear()
+  }}
+}

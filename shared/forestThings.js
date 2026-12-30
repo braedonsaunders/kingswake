@@ -1,3 +1,4 @@
+import {shoreKind} from './shore.js'
 import {reserved,seedAt} from './grove.js'
 import {standAt} from './forestStand.js'
 // What lies about in a stand of bush that somebody could walk into: the heaps
@@ -30,6 +31,34 @@ export function talus(chart,ci,cj,q){
  }
  return out
 }
+// A fall of jointed stone just above the water, under a high face. Project
+// one point per plot onto the shore, then lay the two halves along it.
+export function fall(chart,i,j){
+ const a=chart.source||chart,c=a.country
+ if(!c?.lakeEdge||rng(i,j,151)>.66)return
+ const x=(i+.5)*SPAN,z=(j+.5)*SPAN,d=c.lakeEdge(x,z)
+ if(d>5||d<.2)return
+ const dx=c.lakeEdge(x+.2,z)-c.lakeEdge(x-.2,z),dz=c.lakeEdge(x,z+.2)-c.lakeEdge(x,z-.2)
+ const l=Math.hypot(dx,dz)
+ if(l<.33)return
+ const side=a.water(x,z)?-1:1,nx=dx/l*side,nz=dz/l*side
+ const u=x+nx*(.6-side*d),v=z+nz*(.6-side*d)
+ if(shoreKind(c,u,v)!==0||a.height(u+nx*6,v+nz*6)<5||reserved(a,u,v,4))return
+ // Leave long stretches of clean water. Where the wall has shed a
+ // block it may have tipped on end, or lie almost under the surface.
+ const roll=rng(i,j,153),s=1.52+1.7*roll,ang=Math.atan2(nx,nz),out=[]
+ const shelf=rng(i,j,157)<.42
+ for(const sign of [1,-1]){
+  if(sign<0&&rng(i,j,159)<.46)break
+  const w=sign>0?s:s*.53,offset=sign*w*.91
+  const X=u+nz*offset,Z=v-nx*offset,y=a.height(X,Z)
+  if(y<0||y>1.25||c.lakeEdge(X,Z)>2||reserved(a,X,Z,w+1))continue
+  const flat=sign>0&&shelf,sy=w*(flat?.46:.79+.43*rng(i+sign,j,155))
+  const tilt=flat?-.08:.54*(rng(i+sign,j,163)-.5)
+  out.push({x:X,z:Z,y:y-sy*.21,ang:ang+tilt,sx:w,sy,sz:w*.8,tilt,split:true})
+ }
+ return out
+}
 // Windthrown trunks lie mostly north-west to south-east, roots in the air.
 export const thrown=q=>q.k==='blowdown'&&q.r2<.68*q.s&&q.slope<.55
 export const lies=q=>.72+(q.r3-.5)*1.25
@@ -43,6 +72,11 @@ function solids(chart,ci,cj){
   // Whatever is no higher than a stair is stepped over.
   l=talus(chart,ci,cj,q).map(o=>({type:'rock',id:'talus',x:o.x,y:o.y,z:o.z,radius:(o.sx+o.sz)*.39,height:o.sy*.85})).filter(o=>o.height>.6)
   if(!l.length)l=none
+ }
+ const blocks=fall(chart,ci,cj)
+ if(blocks?.length){
+  if(l===none)l=[]
+  for(const o of blocks)if(o.sy>.6)l.push({type:'rock',id:'talus',x:o.x,y:o.y,z:o.z,radius:o.sz,height:o.sy*.85})
  }
  if(map.size>4096)map.clear()
  map.set(key,l);return l

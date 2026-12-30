@@ -293,7 +293,7 @@ export function* makeSettleLife(kit,boats=[]){
 
     const ty=at.elevated?(at.y??ground(tx,tz)):ground(tx,tz)
     q.o.x=tx;q.o.z=tz;q.o.y=ty
-    q.o.a=ta;q.o.pose=pose;q.o.speed=speed;q.o.first=!!first;q.o.indoors=at.indoors
+    q.o.a=ta;q.o.pose=pose;q.o.act=moving||panic||chat||held?null:at.act||null;q.o.speed=speed;q.o.first=!!first;q.o.indoors=at.indoors
     q.o.turns=!moving&&!panic&&!chat
     const pd=eye?hypot(q.o.x-eye.x,q.o.z-eye.z):99
     if(eye&&pd<1.15&&!q.bumped&&moved){q.bumped=true;qcShoutFrom(g,s,kit,q,'bump')}

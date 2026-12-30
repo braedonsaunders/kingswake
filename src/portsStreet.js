@@ -100,6 +100,20 @@ export function roof(b,y,w,d,rise,col,hip=0){
  for(const f of sides){
   const a=[f*x,y,f*z],c=[0,t,-f*(z-hip)],e=[0,t,f*(z-hip)]
   b.face('slate',col,a,[f*x,y,-f*z],c,e,.79)
+  // A narrow rim and a few teeth below it. Their drop shares the slate
+  // batch's chimney coordinates so it can thaw with the roof.
+  const edge=(u,h=0)=>[f*(x+.151),y+h,f*u]
+  b.face('slate',col,[f*x,y,-f*z],[f*x,y,f*z],edge(z),edge(-z),1,[0,0,1,0,1,.003,0,.003])
+  b.eave=y
+  b.face('slate',col,edge(-z),edge(-z,.039),edge(z,.039),edge(z))
+  const drip=streetRandom(Math.floor(937*w+167*d+f*41))
+  let u=(drip()-.5)*z
+  for(let i=0;i<6;i++){
+   const r=.014+.022*drip(),drop=.08+.28*drip()**2
+   b.face('slate',col,edge(u+r),edge(u,-drop),edge(u-r))
+   u+=.084+.17*drip()
+  }
+  delete b.eave
   // Underboards close the real eave, including the projecting barge boards.
   b.face('oak',soot,e,c,[f*x,y,-f*z],a)
   b.face('oak',soot,[-f*x,y,f*z],[0,t,f*(z-hip)],[f*x,y,f*z])

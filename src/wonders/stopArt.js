@@ -601,6 +601,15 @@ export function sharedMirrorMaterial(){
 // ── 8. Shared Lake Nipissing Granite Boulders InstancedMesh Helper ──
 let rockMatCache
 const rockGeoCache=new Map()
+export function getGraniteGeo(seed=411,detail=3){
+ let geo=rockGeoCache.get(seed*10+detail)
+ if(!geo){
+  geo=weathered(seed,false,detail)
+  geo.userData.shared=true
+  rockGeoCache.set(seed*10+detail,geo)
+ }
+ return geo
+}
 export function makeGraniteInstanced(instances,{seed=411,detail=3,castShadow=false,name='Stop granite'}={}){
  if(!rockMatCache){
   rockMatCache=rockMaterial()
@@ -960,4 +969,306 @@ export function sharedSyrupMaterial(){
  })
  syrupMatCache.userData.shared=true
  return syrupMatCache
+}
+
+
+// ── 14. Shared Gilt-Edged Psalm Parchment Material (stop-choir-beaver) ──
+let psalmMatCache
+export function sharedPsalmSheetMaterial(){
+ if(psalmMatCache)return psalmMatCache
+ const R=rng(941)
+ const map=makeCanvas(512,512,(ctx,w,h)=>{
+  // Aged cream rag-parchment with slight water-damp staining at bottom right.
+  const bg=ctx.createLinearGradient(0,0,w,h)
+  bg.addColorStop(0,'#eee3c8')
+  bg.addColorStop(0.65,'#e5d6b4')
+  bg.addColorStop(1,'#cbb88e')
+  ctx.fillStyle=bg
+  ctx.fillRect(0,0,w,h)
+  // Soft paper fiber grain & damp tide blotches.
+  for(let i=0;i<180;i++){
+   const x=R()*w,y=R()*h,r=10+R()*38
+   const g=ctx.createRadialGradient(x,y,1,x,y,r)
+   g.addColorStop(0,R()<0.5?'rgba(155,132,92,0.12)':'rgba(255,248,230,0.12)')
+   g.addColorStop(1,'rgba(200,180,140,0)')
+   ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,PI*2);ctx.fill()
+  }
+  // Damp creek water stain sweeping into lower-right corner.
+  const stain=ctx.createRadialGradient(w*0.86,h*0.86,10,w*0.82,h*0.82,210)
+  stain.addColorStop(0,'rgba(116,92,62,0.42)')
+  stain.addColorStop(0.75,'rgba(132,106,72,0.18)')
+  stain.addColorStop(1,'rgba(132,106,72,0)')
+  ctx.fillStyle=stain;ctx.fillRect(0,0,w,h)
+  // Gold-leaf gilt outer border + fine inner crimson rule.
+  ctx.strokeStyle='#c99b38';ctx.lineWidth=18
+  ctx.strokeRect(14,14,w-28,h-28)
+  ctx.strokeStyle='#8e2d24';ctx.lineWidth=3
+  ctx.strokeRect(32,32,w-64,h-64)
+  // Latin rubric header.
+  ctx.fillStyle='#8c261d'
+  ctx.font='bold 24px Georgia, serif'
+  ctx.textAlign='center'
+  ctx.fillText('PSALMUS CXLVIII · LAUDATE',w*0.5,72)
+  // Five 4-line red Gregorian chant staves with crisp black square neumes!
+  for(let st=0;st<5;st++){
+   const y0=102+st*76
+   ctx.strokeStyle='#9b3328';ctx.lineWidth=2
+   for(let ln=0;ln<4;ln++){
+    ctx.beginPath();ctx.moveTo(54,y0+ln*10);ctx.lineTo(w-54,y0+ln*10);ctx.stroke()
+   }
+   // Illuminated initial drop-cap on stave 0.
+   if(st===0){
+    ctx.fillStyle='#962a20';ctx.fillRect(54,y0-4,34,38)
+    ctx.strokeStyle='#d4a63f';ctx.lineWidth=2.5;ctx.strokeRect(54,y0-4,34,38)
+    ctx.fillStyle='#f4e6c4';ctx.font='bold 28px Georgia, serif'
+    ctx.fillText('L',71,y0+25)
+   }
+   // Black square Gregorian neumes along each staff.
+   ctx.fillStyle='#1f1916'
+   let nx=st===0?104:66
+   while(nx<w-68){
+    const lineIdx=Math.floor(R()*4)
+    const ny=y0+lineIdx*10-4
+    ctx.fillRect(nx,ny,10,8)
+    if(R()<0.38){
+     ctx.fillRect(nx+11,ny+(R()<0.5?-5:5),10,8)
+     ctx.fillRect(nx+9,ny-2,2,14)
+     nx+=28+R()*16
+    }else{
+     if(R()<0.45)ctx.fillRect(nx+8,ny,2,16)
+     nx+=18+R()*14
+    }
+   }
+   // Latin chant lyric line below each staff.
+   ctx.fillStyle='#3b2e24';ctx.font='italic 15px Georgia, serif';ctx.textAlign='left'
+   const words=['Lau-da-te  Do-mi-num  de  cae-lis  in  ex-cel-sis','Can-ta-te  il-li  can-ti-cum  no-vum  be-ne','In  vo-ce  ma-gna  su-per  a-quas  mul-tas','Be-ne-di-ci-te  fon-tes  et  flu-mi-na  la-cus','Glo-ri-a  Pa-tri  et  Fi-li-o  in  sae-cu-la']
+   ctx.fillText(words[st],60,y0+52)
+  }
+ },{srgb:true,wrap:T.ClampToEdgeWrapping})
+ psalmMatCache=new T.MeshStandardMaterial({
+  name:'Shared gilt psalm sheet',
+  map,
+  roughness:0.86,
+  metalness:0.06,
+  side:T.DoubleSide,
+  vertexColors:true
+ })
+ psalmMatCache.userData.shared=true
+ return psalmMatCache
+}
+
+// ── 15. Shared Lime-Painted 4:15 Pocket-Watch Dial Material (quitting-time-rock) ──
+let watchDialMatCache
+export function sharedWatchDialMaterial(){
+ if(watchDialMatCache)return watchDialMatCache
+ const R=rng(953)
+ const map=makeCanvas(512,512,(ctx,w,h)=>{
+  ctx.clearRect(0,0,w,h)
+  const cx=w*0.5,cy=h*0.56,rad=w*0.37
+  // Hand-brushed lime-whitewash pocket-watch winding stem & bow ring at 12 o'clock.
+  ctx.strokeStyle='rgba(238,236,225,0.88)'
+  ctx.lineWidth=14
+  ctx.beginPath();ctx.arc(cx,cy-rad-42,30,0,PI*2);ctx.stroke()
+  ctx.fillStyle='rgba(232,229,216,0.92)'
+  ctx.fillRect(cx-15,cy-rad-20,30,26)
+  // Rough dry-brushed lime whitewash dial disc with authentic uneven brush edge & drips!
+  for(let k=0;k<22;k++){
+   const ang=R()*PI*2,dr=(R()-0.5)*7
+   ctx.fillStyle='rgba(241,239,229,0.22)'
+   ctx.beginPath();ctx.arc(cx+cos(ang)*dr,cy+sin(ang)*dr,rad-3+R()*7,0,PI*2);ctx.fill()
+  }
+  ctx.fillStyle='rgba(240,238,228,0.88)'
+  ctx.beginPath();ctx.arc(cx,cy,rad-4,0,PI*2);ctx.fill()
+  // Paint drips running slightly down the granite below the bottom rim.
+  for(let d=0;d<7;d++){
+   const dx=cx+(d-3)*34+(R()-0.5)*14
+   const dy=cy+sqrt(max(0,rad*rad-(dx-cx)*(dx-cx)))-4
+   const dl=16+R()*34
+   const dg=ctx.createLinearGradient(dx,dy,dx,dy+dl)
+   dg.addColorStop(0,'rgba(236,234,224,0.72)')
+   dg.addColorStop(1,'rgba(236,234,224,0)')
+   ctx.fillStyle=dg
+   ctx.fillRect(dx-3.5,dy,7,dl)
+  }
+  // Subtle raw stone porosity showing through the brushed lime coat.
+  for(let i=0;i<260;i++){
+   const a=R()*PI*2,rr=sqrt(R())*(rad-6)
+   const px=cx+cos(a)*rr,py=cy+sin(a)*rr
+   ctx.fillStyle=R()<0.55?'rgba(148,142,132,0.12)':'rgba(255,253,246,0.14)'
+   ctx.beginPath();ctx.arc(px,py,2+R()*7,0,PI*2);ctx.fill()
+  }
+  // Charcoal-painted outer double case ring & minute track.
+  ctx.strokeStyle='#262422';ctx.lineWidth=7
+  ctx.beginPath();ctx.arc(cx,cy,rad-6,0,PI*2);ctx.stroke()
+  ctx.lineWidth=2.5
+  ctx.beginPath();ctx.arc(cx,cy,rad-18,0,PI*2);ctx.stroke()
+  for(let m=0;m<60;m++){
+   const a=-PI/2+m*PI*2/60
+   const r1=rad-18,r2=m%5===0?rad-30:rad-24
+   ctx.lineWidth=m%5===0?4:1.8
+   ctx.beginPath();ctx.moveTo(cx+cos(a)*r1,cy+sin(a)*r1);ctx.lineTo(cx+cos(a)*r2,cy+sin(a)*r2);ctx.stroke()
+  }
+  // Hand-painted Roman numerals around the dial.
+  const nums=['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI']
+  ctx.fillStyle='#1f1d1b';ctx.font='bold 28px Georgia, serif'
+  ctx.textAlign='center';ctx.textBaseline='middle'
+  for(let n=0;n<12;n++){
+   const a=-PI/2+n*PI*2/12
+   ctx.fillText(nums[n],cx+cos(a)*(rad-50),cy+sin(a)*(rad-50))
+  }
+  // Faint chalky smudge marks near 4:16 and 4:17 where road hands tried to stretch the shift!
+  ctx.strokeStyle='rgba(92,88,82,0.28)';ctx.lineWidth=8;ctx.lineCap='round'
+  for(const sm of [16,17]){
+   const sa=-PI/2+sm*PI*2/60
+   ctx.beginPath();ctx.moveTo(cx+cos(sa)*24,cy+sin(sa)*24);ctx.lineTo(cx+cos(sa)*(rad-34),cy+sin(sa)*(rad-34));ctx.stroke()
+  }
+  // Bold painted spade hour hand (4:15 -> 4.25 hours) & long minute hand (15 min -> 3 o'clock)!
+  ctx.strokeStyle='#181614';ctx.fillStyle='#181614';ctx.lineCap='round'
+  const ha=-PI/2+(4.25/12)*PI*2
+  ctx.lineWidth=12
+  ctx.beginPath();ctx.moveTo(cx-cos(ha)*18,cy-sin(ha)*18);ctx.lineTo(cx+cos(ha)*(rad*0.54),cy+sin(ha)*(rad*0.54));ctx.stroke()
+  const ma=-PI/2+(15/60)*PI*2
+  ctx.lineWidth=8.5
+  ctx.beginPath();ctx.moveTo(cx-cos(ma)*22,cy-sin(ma)*22);ctx.lineTo(cx+cos(ma)*(rad*0.78),cy+sin(ma)*(rad*0.78));ctx.stroke()
+  // Center pin & small painted '1887' foreman mark below center.
+  ctx.beginPath();ctx.arc(cx,cy,11,0,PI*2);ctx.fill()
+  ctx.fillStyle='#4a443e';ctx.font='bold 18px Georgia, serif'
+  ctx.fillText('1887',cx,cy+52)
+ },{srgb:true,wrap:T.ClampToEdgeWrapping})
+ watchDialMatCache=new T.MeshStandardMaterial({
+  name:'Shared lime-painted 4:15 watch dial',
+  map,
+  transparent:true,
+  alphaTest:0.04,
+  roughness:0.94,
+  metalness:0.02,
+  polygonOffset:true,
+  polygonOffsetFactor:-2,
+  polygonOffsetUnits:-2
+ })
+ watchDialMatCache.userData.shared=true
+ return watchDialMatCache
+}
+
+// ── 16. Shared Lowbush Blueberry Foliage & Dusty Berry Cluster Materials ──
+let bushMatCache,berryClusterMatCache
+export function sharedBlueberryBushMaterial(){
+ if(bushMatCache)return bushMatCache
+ bushMatCache=new T.MeshStandardMaterial({
+  name:'Shared lowbush blueberry foliage',
+  vertexColors:true,
+  roughness:0.74,
+  metalness:0.02,
+  side:T.DoubleSide
+ })
+ bushMatCache.userData.shared=true
+ return bushMatCache
+}
+export function sharedBlueberryClusterMaterial(){
+ if(berryClusterMatCache)return berryClusterMatCache
+ berryClusterMatCache=new T.MeshStandardMaterial({
+  name:'Shared wild blueberry clusters',
+  vertexColors:true,
+  roughness:0.46,
+  metalness:0.04
+ })
+ berryClusterMatCache.userData.shared=true
+ return berryClusterMatCache
+}
+
+// ── 17. Sculpted Silver Smelt Geometry Helper (smelt bucket & willow dip-net) ──
+// Sleek curved fusiform smelt with dark slate-blue back, gleaming silver flanks,
+// pale belly, dorsal fin & forked caudal tail (replaces flat diamond facets!).
+export function addSculptedSmeltPart(parts,{x=0,y=0,z=0,yaw=0,pitch=0,roll=0,scale=1,bend=0.014}={}){
+ const len=0.22*scale,segs=7,radSegs=8
+ const g=new T.CylinderGeometry(0.004*scale,0.002*scale,len,radSegs,segs,false)
+ g.rotateX(PI/2) // length runs along Z from -len/2 (nose) to +len/2 (tail)
+ const pos=g.attributes.position
+ const cols=new Float32Array(pos.count*3)
+ const backCol=new T.Color(0x3a5d73),flankCol=new T.Color(0xd8e8f3),bellyCol=new T.Color(0xf4f8fc)
+ const tmp=new T.Color()
+ for(let i=0;i<pos.count;i++){
+  const pz=pos.getZ(i),u=(pz+len/2)/len // 0=nose, 1=tail
+  // Fusiform smelt cross-section profile (fuller behind gill, slender tail peduncle).
+  const w=sin(powClamp(u,0.68)*PI)*0.0155*scale+0.0022*scale
+  const h=sin(powClamp(u,0.72)*PI)*0.0215*scale+0.0025*scale
+  const px=pos.getX(i),py=pos.getY(i)
+  const r0=hypot(px,py)||1
+  const nx=px/r0,ny=py/r0
+  const curveX=bend*scale*sin(u*PI*1.35)
+  pos.setXYZ(i,nx*w+curveX,ny*h,pz)
+  if(ny>0.38)tmp.copy(flankCol).lerp(backCol,min(1,(ny-0.38)/0.55))
+  else if(ny<-0.30)tmp.copy(flankCol).lerp(bellyCol,min(1,(-ny-0.30)/0.65))
+  else tmp.copy(flankCol)
+  cols[i*3]=tmp.r;cols[i*3+1]=tmp.g;cols[i*3+2]=tmp.b
+ }
+ g.setAttribute('color',new T.BufferAttribute(cols,3))
+ g.computeVertexNormals()
+ // Forked silver tail fin blade.
+ const tailPts=new Float32Array([
+  0,0,len*0.46,  0,0.021*scale,len*0.64,  0,0.001*scale,len*0.56,
+  0,0,len*0.46,  0,0.001*scale,len*0.56,  0,-0.020*scale,len*0.64,
+  0,0,len*0.46,  0,0.001*scale,len*0.56,  0,0.021*scale,len*0.64,
+  0,0,len*0.46,  0,-0.020*scale,len*0.64, 0,0.001*scale,len*0.56
+ ])
+ const tail=new T.BufferGeometry()
+ tail.setAttribute('position',new T.BufferAttribute(tailPts,3))
+ tail.computeVertexNormals()
+ const m=new T.Matrix4().compose(
+  new T.Vector3(x,y,z),
+  new T.Quaternion().setFromEuler(new T.Euler(pitch,yaw,roll,'YXZ')),
+  new T.Vector3(1,1,1)
+ )
+ g.applyMatrix4(m)
+ tail.applyMatrix4(m)
+ addPart(parts,g,0xffffff)
+ addPart(parts,tail,0x9fb8c9)
+}
+function powClamp(u,p){return Math.pow(max(0,min(1,u)),p)}
+
+
+// ── 18. Shared Painted Cedar Stilt-Rack Signboard Material (stilts-portage) ──
+let stiltSignMatCache
+export function sharedStiltSignMaterial(){
+ if(stiltSignMatCache)return stiltSignMatCache
+ const R=rng(971)
+ const map=makeCanvas(512,256,(ctx,w,h)=>{
+  const bg=ctx.createLinearGradient(0,0,0,h)
+  bg.addColorStop(0,'#4f3d2d')
+  bg.addColorStop(0.5,'#453425')
+  bg.addColorStop(1,'#3a2b1f')
+  ctx.fillStyle=bg
+  ctx.fillRect(0,0,w,h)
+  for(let y=0;y<h;y++){
+   const v=Math.round(58+sin(y*0.14)*8+R()*14)
+   ctx.fillStyle='rgba('+(v+14)+','+(v+2)+','+(v-10)+',0.28)'
+   ctx.fillRect(0,y,w,1)
+  }
+  ctx.fillStyle='rgba(24,16,10,0.58)'
+  ctx.fillRect(0,h*0.5-2,w,4)
+  ctx.fillStyle='rgba(232,223,200,0.92)'
+  ctx.font='bold 40px Georgia, serif'
+  ctx.textAlign='center'; ctx.textBaseline='middle'
+  ctx.fillText('BLUE PAIR: SHORT MEN',w*0.5,h*0.30)
+  ctx.fillStyle='rgba(206,196,172,0.85)'
+  ctx.font='bold 27px Georgia, serif'
+  ctx.fillText('LONG CEDAR: DEEP BOG',w*0.5,h*0.72)
+  for(let i=0;i<90;i++){
+   const x=R()*w,y=R()*h,r=2+R()*7
+   ctx.fillStyle=R()<0.6?'rgba(62,48,34,0.28)':'rgba(44,34,24,0.22)'
+   ctx.beginPath();ctx.arc(x,y,r,0,PI*2);ctx.fill()
+  }
+  for(const [nx,ny] of [[24,24],[w-24,24],[24,h-24],[w-24,h-24]]){
+   ctx.fillStyle='#2a2420'
+   ctx.beginPath();ctx.arc(nx,ny,7,0,PI*2);ctx.fill()
+  }
+ },{srgb:true,wrap:T.ClampToEdgeWrapping})
+ stiltSignMatCache=new T.MeshStandardMaterial({
+  name:'Shared portage stilt signboard',
+  map,
+  roughness:0.86,
+  metalness:0.04
+ })
+ stiltSignMatCache.userData.shared=true
+ return stiltSignMatCache
 }

@@ -1,3 +1,6 @@
+import {shoreKind,shelfSoil} from '../shared/shore.js'
+import {course} from './webgpu/lakeCurrent.js'
+import {seaAt} from '../shared/seaState.js'
 import {field} from '../shared/grove.js'
 import {lotAt,lotEdge,roadGap,mown} from '../shared/farmland.js'
 import {siteLawn} from '../shared/sites.js'
@@ -10,9 +13,24 @@ const {min,max,abs}=Math
 export const herbNames=['grass','bent','bluejoint','fescue','bracken','brown bracken','goldenrod','aster','winterberry','honeysuckle','huckleberry','chokeberry',
  'reed grass','reeds','spruce','pine','cattail','bulrush','wild rice','sedge','pickerelweed','leatherleaf','blueberry','juniper','sweet gale','timothy','wheat','buckwheat','joe-pye weed','dogwood','cottongrass','ferns']
 const [grass,bent,bluejoint,fescue,bracken,brown,goldenrod,aster,winterberry,honeysuckle,huckle,choke,reedgrass,reeds,spruce,pine,cattail,bulrush,rice,sedge,pickerel,leather,blueberry,juniper,gale,timothy,wheat,buckwheat,joepye,dogwood,cotton,ferns]=herbNames.keys()
-export const plant={kind:0,high:0,wide:0,light:1,pad:0,fire:0}
+export const plant={kind:0,high:0,wide:0,light:1,pad:0,fire:0,shield:false}
 const say=(kind,high,wide,light,fire=0)=>{plant.kind=kind;plant.high=high;plant.wide=wide;plant.light=light;plant.fire=fire;return true}
 const ease=(v,a,b)=>{const t=min(1,max(0,(v-a)/(b-a)));return t*t*(3-2*t)}
+
+// Where a season of wind can leave lilies undisturbed. Test the
+// prevailing wind and a northerly at the same strength, independent of
+// today's weather. A single sounding serves a whole stretch of reeds.
+const bays=new Map()
+function shelter(x,z){
+ const i=Math.floor(x/24),j=Math.floor(z/24),id=i+j*8192
+ if(bays.has(id))return bays.get(id)
+ const height=yaw=>seaAt(i*24+12,j*24+12,0,{speed:9,yaw}).height
+ const lee=1-ease(.7*height(1.06)+.3*height(Math.PI),.046,.16)||0
+ if(bays.size>=4096)bays.clear()
+ const bay={lee,flow:Math.hypot(...course(i*24+12,j*24+12))}
+ bays.set(id,bay)
+ return bay
+}
 
 // One draw of the lot. bush asks for what is seen from far off instead of
 // what grows between your feet. pick, scale and roll are fresh random numbers.
@@ -23,13 +41,44 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
  let kind=0,sum=0
  for(;kind<10;kind++)if((sum+=m[kind])>=roll)break
  const patch=field(x*.49,z*.47),damp=field(x*.129-z*.084,z*.119+x*.058),tint=field(x*.089+23,z*.14-16)
- const wet=m[1]+m[3]+m[4]+m[2]*.5
+ const edgeM=lake&&y<19&&y>=-1.35?c.lakeEdge?.(x,z)??36:36
+ const margin=edgeM<22?shoreKind(c,x,z):null
+ plant.shield=margin!==null&&margin<2
+ const wet=margin===3?1:m[1]+m[3]+m[4]+m[2]*.5
  if(depth>-.05){
   // In the water. Colonies follow the depth: pickerelweed at the edge, then
   // cattail, bulrush and rice, and pads over the last of the bottom.
   if(depth>1.35)return false
-  const colony=field(x*.034+9,z*.034),still=lake?wet:1,near=lake?ease(wet,.02,.5):c.waterAt(x,z)?.kind==='River'?.3+.3*wet:.48
-  if(!bush&&still>.4&&depth>.3&&patch*.5+colony*.5>.46&&pick<.5&&near>.4)plant.pad=.5+scale
+  const colony=field(x*.034+9,z*.034)
+  const water=lake?null:c.waterAt(x,z),river=water?.kind==='River'
+  // The survey cuts a shallow trough down each brook. Leave its
+  // centre open and let reeds take root on the slower inside margin.
+  if(water?.half){
+   const run=ease(c.brookNear(x,z).steep,0,.06),middle=ease((depth-.08)/(.1+.34*min(1,water.half)),0,.46)
+   if(roll>(.34-.27*run)*(1-middle))return false
+  }else if(river&&roll>.6*(1-ease(depth,.08,.54)))return false
+  if(lake){
+   // Reeds take the shallower side of a colony. Leave channels
+   // through them and a fringe of floating leaves on the outside.
+   if(plant.shield)return false
+   const {lee,flow}=shelter(x,z),bank=lee*lee*(1-.94*m[9]-.55*m[8])
+   if(roll<.96*ease(flow,.07,.78))return false
+   const bed=ease(.48*damp+.34*patch+.18*colony,.33,.64)*bank
+   if(!bush&&flow<.13&&depth>.32&&depth<1.16&&pick<.18*bed*bed){
+    plant.pad=.55+.61*scale
+    return false
+   }
+   // Wild rice needs the margins, but leave quieter openings
+   // between its tall stands, especially at the deep edge.
+   if(wet>.06&&pick>.08+.82*ease(.68*damp+.32*patch,.33,.72))return false
+   if(depth<.49&&pick<bed*(bush?.31:.52)*(1-ease(wet,.07,.32))){
+    const h=(.42+.76*scale+.27*damp)*(.56+.44*bank)+depth
+    if(depth<.13&&tint<.45)return say(sedge,h*.49,.76+.42*scale,.87+.33*patch)
+    return say(damp>.63?cattail:tint>.46?bulrush:reeds,h,.61+.57*scale,.79+.26*patch)
+   }
+  }
+  const near=lake?ease(wet,.02,.5):river?.3+.3*wet:.48
+  if(!bush&&!lake&&!water?.half&&!river&&depth>.3&&patch*.5+colony*.5>.46&&pick<.5&&near>.4)plant.pad=.5+scale
   const grows=near*.62+damp*.3+patch*.2-(lake&&wet<.05?.12:0)
   if(grows<.5||pick>.25+near*.75||!bush&&scale>.45+near)return false
   const light=.74+.36*patch
@@ -43,7 +92,49 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
   return false
  }
  if(siteLawn(x,z))return !bush&&pick<.46&&say(pick<.35?grass:fescue,.07+.1*scale,.45+.24*scale,.92+.2*patch)
- const nearWater=depth>-1.2||m[0]>.5&&damp<.35?c.nearWater(x,z):99
+ if(margin===3&&y<.57){
+  if(y<.25&&bush)return say(reeds,1.1+.9*scale,1+scale,.83+.24*patch)
+  return pick<.79&&say(sedge,.4+.44*scale,.74+.5*scale,.78+.27*patch)
+ }
+ // The bare shelf is scoured clean every spring. The first plants
+ // trail along seams above the stain, in low mats sheltered from wind.
+ if(plant.shield&&kind!==5&&kind!==10){
+  const split=abs(Math.sin(.6744*z-.2628*x+field(x*.12,z*.12)))
+  const seam=1-ease(split,.075,.26),earth=shelfSoil(x,z,y,edgeM)
+  const cover=max(seam*ease(y,.52,1.38),earth*ease(y,.07,.4))
+  // A lower tier of young trees and sprawling juniper closes the
+  // spaces below the old pines. Let the bare points interrupt it.
+  if(bush){
+   if(pick>cover*(.54+.38*damp))return false
+   if(earth>.35&&pick<.36&&y>.23){
+    const h=1.2+3.6*scale
+    return say(tint<.37?spruce:pine,h,h*(.81+.56*damp),.58+.27*patch)
+   }
+   if(tint<.62)return say(juniper,.55+.86*scale,2.4+1.86*scale,.55+.29*tint)
+   return say(blueberry,.43+.66*scale,1.48+1.05*scale,.62+.31*patch)
+  }
+  if(pick>cover*.14*ease(.58*damp+.42*patch,.31,.64))return false
+  if(tint>.61)return say(blueberry,.28+.42*scale,.85+.55*scale,.75+.34*patch)
+  return say(tint<.33?fescue:bent,.14+.25*scale,.51+.34*scale,.83+.21*patch)
+ }
+ const nearWater=kind===5||depth>-1.2||m[0]>.5&&damp<.35?c.nearWater(x,z):99
+ // The sickle turns well short of a soft bank. Thin stalks among
+ // low, spreading grass mark the irregular edge of the crop.
+ let verge=1
+ if(nearWater<3){
+  const brook=c.brookNear(x,z)
+  if(kind===5&&brook){
+   const edge=.93+1.11*patch+.51*damp+.52*roll
+   const rise=ease(brook.d,edge-.96,edge)
+   verge=.36+.64*ease(brook.d,edge-.1,edge+.74)
+   if(brook.d<edge){
+    if(bush||pick>.84+.12*rise)return false
+    const high=.093+(.105+.25*rise+.15*patch)*scale
+    return say(pick<.31?fescue:pick<.62?grass:bent,high,.71+.49*scale,.72+.36*patch+.17*rise)
+   }
+  }
+  if(brook?.d<1.15&&roll<(bush?.84:.52))return false
+ }
  // Along a brook, whatever the country is.
  if(nearWater<4.5&&pick<.5&&kind!==5){
   if(bush)return pick<.2?say(dogwood,1.3+scale,1.5+scale,.85+.3*patch):pick<.34?say(honeysuckle,1.5+1.2*scale,1.8+scale,.72+.3*patch):say(ferns,.8+.4*scale,1.2+.5*scale,.8+.3*patch)
@@ -58,15 +149,17 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
   if(edge<2.6)return bush?pick<.42&&(pick<.2?say(choke,1.2+scale,1.4+scale,.8):say(goldenrod,1+.3*scale,1.1+.3*scale,.95)):pick<.72&&(pick<.12?say(goldenrod,.8+.4*scale,.7,1):pick<.22?say(aster,.6+.3*scale,.6,.95):say(pick<.45?bluejoint:grass,.5+.5*scale,1,.95))
   if(edge<4||k===4)return false
   if(mown(lot))return !bush&&pick<.8&&say(pick<.5?grass:timothy,.09+.08*scale,.5+.3*scale,1.06+.25*patch)
-  if(k===1)return pick<.96&&say(wheat,(.84+.16*scale)*(.92+.16*patch),bush?1.9:.92+.2*scale,(.92+.24*patch)*.95)
+  if(k===1)return pick<.96&&say(wheat,verge*(.84+.16*scale)*(.92+.16*patch),(bush?1.9:.92+.2*scale)*(.35+.65*verge),(.92+.24*patch)*.95)
   if(k===2)return pick<.8&&say(buckwheat,.5+.2*scale,bush?1.7:.78+.2*scale,.82+.24*patch)
   if(k===3)return bush?pick<.6&&say(bluejoint,.6+.2*scale,1.8,.8+.25*tint):pick<.86&&say(pick<.32?timothy:pick<.4?bluejoint:grass,(pick<.4?.66:.42)+.24*scale,1+.3*scale,.88+.3*patch)
   // Cut short, and gone over by the gleaners.
   return !bush&&pick<.8&&say(wheat,.13+.08*scale,.34+.2*scale,1.02+.25*patch)
  }
+ let w
  // Distinct bush stand undergrowth so you read where you are at a glance.
  if(kind===0||kind===2||kind===6||kind===7||kind===8){
-  const w=c.forest(x,z),st=standAt(c,x,z,y,{kind,w,near:nearWater})
+  w=c.forest(x,z)
+  const st=standAt(c,x,z,y,{kind,w,near:nearWater})
   if(st.strength>.38){
    const k=st.kind,s=st.strength,l=.64+.36*patch
    if(k==='burn'){
@@ -82,17 +175,33 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
     if(pick<.68)return say(bracken,.48+.36*scale,.72+.38*scale,.76+.25*patch)
     return say(bent,.26+.28*scale,.75+.35*scale,.72+.25*patch)
    }
-   if(k==='sugar_bush'){
-    // Clean open maple floor: leaf-carpeted with only sparse woodland ferns.
-    if(bush)return pick<.08&&say(ferns,.68+.3*scale,1.05+.4*scale,.82+.25*patch)
-    if(pick>.24*(1-.55*s)+.09)return false
-    return pick<.72?say(ferns,.34+.28*scale,.62+.34*scale,.82+.28*patch):say(brown,.32+.24*scale,.56+.32*scale,.78+.22*patch)
-   }
-   if(k==='hemlock_dark'){
-    // Hushed deep evergreen gloom: bare dark needle duff and rare shade ferns.
-    if(bush)return pick<.09&&(pick<.04?say(spruce,.9+1.4*scale,.85+1.2*scale,.52):say(ferns,.62+.32*scale,.95+.4*scale,.56+.24*patch))
-    if(pick>.18*(1-.5*s)+.06)return false
-    return say(ferns,.3+.26*scale,.58+.32*scale,.55+.26*patch)
+   if(k==='sugar_bush'||k==='hemlock_dark'){
+    // A gap in the roof gives a whole bank of fronds a start. Between
+    // those banks leave room to see last year's leaves and the roots.
+    const dark=k==='hemlock_dark',sun=ease(.62*patch+.38*tint-.24*w.shut,.2,.59)
+    // Young trees come up together in a clearing. Fill the edges
+    // with berry canes, leaving the floor between openings quiet.
+    const gap=ease(.67*tint+.33*damp-.12*w.shut,.32,.61)
+    const young=gap*(dark?.13:.32)
+    if(bush&&pick<young){
+     const v=pick/young,h=.62+2.45*scale*scale
+     if(v<.48)return say(dark||v<.23?spruce:pine,h,h*.92,.61+.25*gap)
+     return say(damp>.51?winterberry:honeysuckle,.74+scale,1.04+.83*scale,.71+.22*gap)
+    }
+    const colony=ease(.54*patch+.46*damp,.34,.7)
+    const cover=(.025+.17*colony+.28*sun*colony+.15*gap*gap)*(1.18-.32*s)*(dark?.55:1)
+    const chance=bush?cover*.32:cover
+    if(pick>=chance)return false
+    // Pick within the surviving fraction, so a sparse stand still has
+    // several species. Fronds spread further on damp ground.
+    const v=pick/chance,h=(bush?1.47:1)*(.16+.39*scale*scale+.14*colony)
+    const wide=(bush?1.28:1)*(.36+.52*scale+.24*damp)
+    const light=(dark?.56:.7)+.24*sun+.16*scale
+    if(!bush&&gap>.73&&v<.054)return say(tint>.51?pine:spruce,.39+.76*scale,.46+.69*scale,light)
+    if(v<.12+.14*sun)return say(fescue,h*.71,wide,light)
+    if(v<.39)return say(damp<.52?brown:bracken,h*1.12,wide*1.08,light*.94)
+    if(v>.9&&sun>.5)return say(tint>.58?aster:honeysuckle,h*1.25,wide*.82,light)
+    return say(damp>.64&&v>.76?sedge:ferns,h,wide,light)
    }
    if(k==='cedar_swamp'){
     // Lush cool swamp ferns, sedge tussocks and dogwood under cedar boughs.
@@ -148,8 +257,10 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
      if(pick>.38)return false
      return pick<.22?say(ferns,.78+.38*scale,1.15+.45*scale,.72+.28*patch):say(bracken,.7+.32*scale,1.02+.4*scale,.72+.26*patch)
     }
-    if(pick>.54)return false
-    return pick<.56?say(ferns,.46+.36*scale,.76+.4*scale,.68+.3*patch):pick<.8?say(bracken,.44+.3*scale,.68+.36*scale,.68+.26*patch):say(blueberry,.28+.2*scale,.54+.3*scale,.76)
+    const cover=.16+.61*ease(.62*patch+.38*damp,.25,.73)
+    if(pick>=cover)return false
+    const v=pick/cover
+    return v<.56?say(ferns,.26+.55*scale,.58+.56*scale,.68+.3*patch):v<.83?say(bracken,.28+.46*scale,.61+.42*scale,.68+.26*patch):say(blueberry,.21+.24*scale,.5+.36*scale,.76)
    }
   }
  }
@@ -198,11 +309,13 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
  }
  // The woods. Grass gives way to ferns and seedlings under a closed roof;
  // pines have blueberries at their feet, and maples keep a bare brown floor.
- const w=c.forest(x,z),leaf=w.leaf/(w.leaf+w.pine+w.jack+w.spruce+w.fir+w.cedar+w.larch+.05),shut=w.shut,open=1-ease(shut,.45,.95),pines=w.pine+w.jack
- const density=.68*patch+.32*damp
+ w??=c.forest(x,z)
+ const leaf=w.leaf/(w.leaf+w.pine+w.jack+w.spruce+w.fir+w.cedar+w.larch+.05),shut=w.shut,open=1-ease(shut,.45,.95),pines=w.pine+w.jack
+ const shade=(w.spruce+w.fir+w.cedar)*shut
+ const density=.68*patch+.32*damp+.1*(open-.5)-.26*shade
  if(bush){
   const growth=field(x*.063-11,z*.071)
-  if(pick>.1+ease(growth,.3,.9)*(.34+.3*open))return false
+  if(pick>.07+ease(growth,.3,.9)*(.34+.34*open-.18*shade))return false
   const light=.5+.38*growth
   if(pick<.03+.09*(1-leaf))return w.spruce+w.fir+w.cedar>pines*(.4+tint)?say(spruce,1.1+2*scale,(1.1+2*scale)*.92,light):say(pine,.8+.9*scale,(.8+.9*scale)*.95,light)
   if(damp>.62)return pick<.3?say(ferns,.8+.4*scale,1.2+.6*scale,light*1.15):say(bracken,.7+.35*scale,1.1+.5*scale,light*1.1)

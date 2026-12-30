@@ -23,8 +23,11 @@ export function swimSpeed(g,q,input,dt){
  const phase=s.phase
  s.phase=(phase+dt*(.45+s.pace*(s.sprint?.85:.47)))%1
  if(s.pace>.28&&!s.submerged){
-  if(phase<.27&&s.phase>=.27)g.sound?.play('splash',s.sprint?.4:.26,-.26)
-  if(s.sprint&&phase<.77&&s.phase>=.77)g.sound?.play('splash',.33,.26)
+  const side=phase<.27&&s.phase>=.27?-1:s.sprint&&phase<.77&&s.phase>=.77?1:0
+  if(side){
+   g.sound?.play('splash',side>0?.33:s.sprint?.4:.26,side*.26)
+   if(!q.pool&&!q.cave)g.ripple?.(q.x+side*.43*Math.cos(q.yaw),q.z+side*.43*Math.sin(q.yaw),.57,{wet:.28})
+  }
  }
  const kick=Math.cos(Math.PI*2*(s.phase-.13)*(s.sprint?2:1))
  return (s.sprint?3.94:2.48)*(1+.18*kick)*(input.fwd<0?.72:1)*(g.p.perks?.sailor?1.45:1)
@@ -51,9 +54,12 @@ export function swimDepth(g,q,input,dt,floor){
  const was=s.submerged
  const wave=Math.sin(2*Math.PI*s.phase)
  const bob=(.042+.032*s.pace)*wave*Math.max(0,1-s.depth*4)
- s.eye=level+.42+bob-s.depth+s.fall
+ // Navigation and the ladder use depth below the mean waterline.
+ // Carry the eye and its air boundary together up the passing crest.
+ const surface=level||q.cave?level:g.seaWave?.(q.x,q.z,g.clock)||0
+ s.eye=level+.42+bob-s.depth+s.fall+(surface-level)*clamp(1-s.depth*.39,0,1)
  s.roll=Math.sin(s.phase*Math.PI*2)*s.pace*(s.sprint?.035:.014)
- s.submerged=s.eye<level
+ s.submerged=s.eye<surface
  if(was!==s.submerged)g.sound?.play(was?'splash':'plop',.67)
  s.air=clamp(s.air+dt*(s.submerged?(s.sprint?-1.47:-1):5),0,20)
  if(s.air<5&&s.submerged&&g.clock>(s.warn||0)){

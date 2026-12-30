@@ -1,3 +1,6 @@
+import {vec3,uv,attribute,instanceIndex,float,mix,smoothstep} from 'three/tsl'
+import {moving} from './webgpu/land.js'
+import {weathering} from './seasonView.js'
 import * as T from 'three'
 
 // Dragonflies over the shallows on a warm day: they hang in the air, think, and
@@ -27,30 +30,44 @@ export function makeDragonflies(scene,chart,g,quality){
  still.setUsage(T.DynamicDrawUsage)
  const skin=new T.MeshStandardMaterial({name:'Dragonfly',vertexColors:true,roughness:.32,metalness:.25})
  const glass=new T.MeshStandardMaterial({name:'Dragonfly wing',color:0xe8f4ff,roughness:.16,transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true})
- glass.onBeforeCompile=s=>{
-  s.uniforms.buzz=clock
-  s.vertexShader='uniform float buzz;attribute float still;varying vec2 vVein;varying float vStill;\n'+s.vertexShader.replace('#include <begin_vertex>',`
-   vec3 transformed=position;vVein=uv;vStill=still;
-   float beat=sin(buzz*(position.z<-.004?173.:161.)+float(gl_InstanceID)*2.+(position.z<-.004?0.:2.6))*.62*(1.-still)+.05;
-   transformed.y+=abs(position.x)*beat;transformed.x*=1.-.18*beat*beat;`)
-  s.fragmentShader='varying vec2 vVein;varying float vStill;\n'+s.fragmentShader.replace('#include <map_fragment>',`
-   float edge=smoothstep(.16,.02,min(vVein.y,1.-vVein.y)),mesh=max(smoothstep(.84,.97,cos(vVein.x*88.)),smoothstep(.8,.97,cos(vVein.y*25.)));
-   float dot_=smoothstep(.045,.02,abs(vVein.x-.87))*smoothstep(.45,.2,vVein.y);
-   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.09,.07,.05),max(max(edge*.8,mesh*.5*vStill),dot_));
-   diffuseColor.a=mix(.13,.24,vStill)+.5*max(edge*vStill,dot_)+.12*mesh*vStill;`)
+ const vein=uv(),rest=attribute('still','float')
+ const edge=smoothstep(.16,.02,vein.y.min(vein.y.oneMinus()))
+ const mesh=smoothstep(.84,.97,vein.x.mul(88).cos()).max(smoothstep(.8,.97,vein.y.mul(25).cos()))
+ const fleck=smoothstep(.045,.02,vein.x.sub(.87).abs()).mul(smoothstep(.45,.2,vein.y))
+ glass.kw={key:'dragonfly wing',
+  place:({position:p})=>moving(clock,t=>{
+   const rear=p.z.lessThan(-.004)
+   const beat=t.mul(rear.select(173,161)).add(float(instanceIndex).mul(2),rear.select(0,2.6)).sin().mul(.62,rest.oneMinus()).add(.05)
+   return vec3(p.x.mul(beat.pow2().mul(.18).oneMinus()),p.y.add(p.x.abs().mul(beat)),p.z)
+  }),
+  colour:({colour})=>mix(colour,vec3(.09,.07,.05),edge.mul(.8).max(mesh.mul(.5,rest)).max(fleck)),
+  cut:()=>mix(.13,.24,rest).add(edge.mul(rest).max(fleck).mul(.5),mesh.mul(.12,rest))
  }
- glass.customProgramCacheKey=()=>'dragonfly wing'
  const sail=sails.clone();sail.setAttribute('still',still)
  const body=new T.InstancedMesh(bodies,skin,N),wing=new T.InstancedMesh(sail,glass,N),root=new T.Group(),c=new T.Color(),o=new T.Object3D()
- root.name='Dragonflies';root.add(body,wing);root.visible=false;scene.add(root)
+ root.name='Dragonflies';root.add(body,wing);scene.add(root)
+ // Prepare both pipelines on the first frame, even on a dry hill.
+ // Empty draws cost no pixels and leave the real meshes ready for flight.
+ body.count=wing.count=0
  for(const m of [body,wing]){m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage)}
  wing.renderOrder=6
  const all=Array.from({length:N},(_,i)=>{body.setColorAt(i,c.set(dyes[i%dyes.length]));return {x:0,y:-99,z:0,tx:0,ty:0,tz:0,wait:random()*3,yaw:random()*6,out:true,rest:0,size:1.25+.35*random()}})
  // Over the shallows or the reeds, never far up the bank.
  const timber=(x,z)=>{const d=g.townAt?.(),p=d?.local(x,z);return !!p&&d.piers.some(b=>abs(p.x-b.x)<b.w/2+1.2&&p.z>b.back-1&&p.z<b.front+1)}
  function spot(q,reach){for(let t=0;t<9;t++){const a=random()*2*PI,r=2+reach*random(),x=q.x+r*sin(a),z=q.z+r*cos(a),y=chart.height(x,z);if(y>-2.2&&y<.95&&!timber(x,z))return [x,max(0,y)+.35+1.1*random()*random()+(y>.1?.35:0),z]}return null}
- let next=0,here=0,stillInit=false
+ let next=0,here=0,stillInit=false,warm=2
  return {root,all,update(dt,camera,out){
+  if(warm){
+   if(--warm)return
+   body.count=wing.count=N
+   root.visible=false
+  }
+  if(weathering.cold>.42){
+   if(root.visible)for(const e of all)e.out=true
+   root.visible=false
+   here=0
+   return
+  }
   clock.value=(clock.value+dt)%1000
   const q=camera.position
   if(g.clock>next){next=g.clock+1;here=out&&q.y<14?1:0}

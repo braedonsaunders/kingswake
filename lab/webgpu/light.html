@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Kingswake · Shared light</title>
+<link rel="icon" href="data:,">
+<style>
+ body{max-width:1280px;margin:24px auto;background:#141b20;color:#ded8c2;font:15px system-ui}
+ h1{font:30px Georgia;margin:0}
+ p{color:#acbdc3}
+ section{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin-bottom:18px}
+ canvas{display:block;width:100%}
+ h2{font-size:15px;grid-column:1/-1;margin:.2em 0}
+ span{float:right;font-weight:400;font-variant-numeric:tabular-nums}
+</style>
+<h1>Light on the shore</h1>
+<p>Explicit shadow passes on the left, the game’s automatic passes on the right. Absolute RGB error in linear light, before display conversion. Tiles are 32 × 32 pixels.</p>
+<p id="status">Drawing…</p>
+<main></main>
+<script type="module" src="./light.js"></script>

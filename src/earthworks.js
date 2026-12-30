@@ -1,10 +1,114 @@
-import * as T from 'three'
+import * as T from 'three/webgpu'
 import {brushAt,heading} from '../shared/rules.js'
+import {square} from '../shared/lakeside.js'
+import {eyes} from '../shared/posture.js'
+
+// Foot collision tests the centre of the body. The whole near rectangle
+// must fit, even when looking straight up or leaning off a ladder.
+export function mineEye(chart,camera,q){
+ const p=camera.position
+ if(!q||q.cave||!chart.map?.has(square(p.x,p.z)))return false
+ const ground=chart.source.height(p.x,p.z)
+ const head=q.y+eyes(q)
+ if(head>ground+1&&p.y>ground+1&&p.y>chart.height(p.x,p.z)+.55)return false
+ const sample=(x,y,z)=>chart.density(x,y,z)
+ const delta=Math.hypot(p.x-q.x,p.y-head,p.z-q.z)
+ if(!q.swim&&delta>.12&&delta<12&&sample(q.x,head,q.z)>0){
+  for(let d=.1;d<delta;d+=.1){
+   const t=d/delta
+   if(sample(q.x+(p.x-q.x)*t,head+(p.y-head)*t,q.z+(p.z-q.z)*t)<=0){
+    p.set(q.x,head,q.z);break
+   }
+  }
+ }
+ let room=sample(p.x,p.y,p.z)
+ // A fall, a vault or the end of a ladder can leave the smoothed eye on
+ // the far side of a thin ceiling. Start again on the player's side.
+ if(room<.08&&!q.swim){
+  for(const h of [head,q.y+(head-q.y)*.68,q.y+.28]){
+   const d=sample(q.x,h,q.z)
+   if(d>room){p.set(q.x,h,q.z);room=d}
+   if(room>.26)break
+  }
+ }
+ const radius=Math.hypot(1,Math.tan(camera.fov*Math.PI/360)*Math.hypot(camera.aspect,1))
+ camera.near=Math.min(camera.near,.07,.12/radius)
+ // Surface nets round the corners of a stroke. Leave space for that
+ // rounding as well as the near rectangle and the bob of a step.
+ const margin=.25
+ for(let i=0;i<5&&room<margin-.001;i++){
+  const {x,y,z}=p,h=.07
+  const a=sample(x+h,y,z)-sample(x-h,y,z)
+  const b=sample(x,y+h,z)-sample(x,y-h,z)
+  const c=sample(x,y,z+h)-sample(x,y,z-h)
+  const k=Math.min(.3,margin-room)/(Math.hypot(a,b,c)||1)
+  const d=sample(x+k*a,y+k*b,z+k*c)
+  if(d<=room)break
+  p.set(x+k*a,y+k*b,z+k*c);room=d
+ }
+ return p.y<ground-.2
+}
+
+// A view can only leave a tunnel through a cut that meets the original
+// surface. Bound each possible opening, including cuts on a slope, then
+// test the cone from the eye to that opening against intervening rock.
+export function mineView(chart){
+ const openings=new WeakMap(),look=new T.Frustum(),projection=new T.Matrix4(),point=new T.Vector3()
+ let key,version,doors=[]
+ const exit=e=>{
+  if(openings.has(e))return openings.get(e)
+  let low=chart.source.height(e.x,e.z),high=low
+  for(let i=0;i<8;i++){
+   const a=i*Math.PI/4,h=chart.source.height(e.x+e.r*Math.cos(a),e.z+e.r*Math.sin(a))
+   low=Math.min(low,h);high=Math.max(high,h)
+  }
+  const lo=Math.max(low-.4,e.lo??e.y-e.r),hi=Math.min(high+.4,e.hi??e.y+e.r)
+  const hole=lo>hi?null:new T.Sphere(new T.Vector3(e.x,(lo+hi)/2,e.z),Math.hypot(e.r,(hi-lo)/2)+.25)
+  openings.set(e,hole)
+  return hole
+ }
+ return camera=>{
+  const p=camera.position,k=square(p.x,p.z)
+  if(key!==k||version!==chart.version){
+   key=k;version=chart.version;doors=[]
+   const seen=new Set()
+   for(let j=-4;j<=4;j++)for(let i=-4;i<=4;i++){
+    const cuts=chart.map.get(square(p.x+i*16,p.z+j*16))
+    if(cuts)for(const e of cuts){
+     if(e.fill||seen.has(e))continue
+     seen.add(e)
+     // A longer passage can run out of this neighbourhood. Treat
+     // its last cut as a possible way out until we walk closer.
+     const far=Math.max(Math.abs(e.x-p.x),Math.abs(e.z-p.z))>=61
+     const door=far?new T.Sphere(new T.Vector3(e.x,e.hi===undefined?e.y:(e.lo+e.hi)/2,e.z),e.hi===undefined?e.r:Math.hypot(e.r,(e.hi-e.lo)/2)):exit(e)
+     if(door)doors.push(door)
+    }
+   }
+  }
+  camera.updateMatrixWorld()
+  look.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem)
+  for(const door of doors){
+   if(!look.intersectsSphere(door))continue
+   const distance=p.distanceTo(door.center)
+   if(distance<=door.radius)return false
+   let shut=false
+   for(let d=.45;d<distance;d+=.45){
+    const t=d/distance,r=t*door.radius+.1
+    if(r>1.3)break
+    const {x,y,z}=point.lerpVectors(p,door.center,t)
+    if(chart.density(x,y,z)<-r){shut=true;break}
+   }
+   if(!shut)return false
+  }
+  return true
+ }
+}
 
 // Fit the cutting guide to the local tangent, even on a wall or the
 // ceiling of an excavated room. Grade shows the final target plane.
 export function gauge(scene,t){
  const group=new T.Group()
+ group.userData.mineKeep=true
  const ring=new T.Mesh(new T.RingGeometry(.984,1,72),new T.MeshBasicMaterial({color:0xf6d897,transparent:true,opacity:.82,depthWrite:false,side:T.DoubleSide}))
  const ticks=new Float32Array(24*6)
  for(let i=0;i<24;i++){
@@ -17,6 +121,7 @@ export function gauge(scene,t){
  group.add(ring,arms)
  // From the ground to the height it is to have.
  const drop=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3(0,1,0)]),new T.LineBasicMaterial({color:0x76ebe7,transparent:true,opacity:.7,depthTest:false}))
+ drop.userData.mineKeep=true
  drop.visible=false;scene.add(drop)
  const normal=new T.Vector3(),unit=new T.Vector3(0,0,1)
  scene.add(group)

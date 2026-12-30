@@ -1,3 +1,4 @@
+import {speed} from './webgpu/placesEffects.js'
 import * as T from 'three'
 import {pad} from './pad.js'
 import {clamp,liveries,offset,range,specs,windAt,tau} from '../shared/navy.js'
@@ -65,9 +66,7 @@ export function battleEffects(scene,g,marks){
  for(const m of [chipsMesh,cloth,cable]){m.frustumCulled=false;m.count=0;m.instanceMatrix.setUsage(T.DynamicDrawUsage);group.add(m)}
  const light={position:new T.Vector3(),intensity:0}
  // Wind made visible: long pale threads that only show when she is really moving.
- const threads=44,gust=new T.InstancedMesh(new T.PlaneGeometry(1,1,6,1).translate(0,0,0),new T.ShaderMaterial({name:'Speed',transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,uniforms:{k:{value:0},day:{value:1}},
-  vertexShader:'varying vec2 q;varying float f;void main(){q=uv;vec4 p=viewMatrix*modelMatrix*instanceMatrix*vec4(position,1.);f=smoothstep(3.,9.,-p.z)*(1.-smoothstep(52.,80.,-p.z));gl_Position=projectionMatrix*p;}',
-  fragmentShader:'uniform float k,day;varying vec2 q;varying float f;void main(){float a=sin(q.x*3.1416);a*=a*(1.-abs(q.y*2.-1.));gl_FragColor=vec4(vec3(.8,.93,1.)*a*k*f*(.2+.8*day),1.);}'}),threads)
+ const threads=44,gust=new T.InstancedMesh(new T.PlaneGeometry(1,1,6,1).translate(0,0,0),speed(),threads)
  gust.frustumCulled=false;gust.count=0;gust.renderOrder=930;gust.instanceMatrix.setUsage(T.DynamicDrawUsage);group.add(gust)
  const lanes=Array.from({length:threads},(_,i)=>({x:rnd()*46,y:.6+random()**1.5*17,z:random()*90,l:3+random()*7,v:.7+random()*.6}))
  let rushed=0

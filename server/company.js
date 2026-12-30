@@ -21,10 +21,10 @@ export function pointAction(world,p,a){
  world.emit({type:'point',id:p.id})
 }
 export function signAction(world,p,a){
- const s=Object.hasOwn(signs,a.k)&&signs[a.k],q=p.travel
+ const s=Object.hasOwn(signs,a.k)&&signs[a.k],q=p.soar?p.soar.air:p.travel
  if(!s||!q||q.swim||q.row||p.hp<=0||p.down||p.doing||p.flight||p.resting||p.lifting||p.justice?.boards)return
  if(often(world,p,'sign',4,5))return
- p.sign={k:a.k,n:(p.sign?.n||0)+1,x:q.x,z:q.z,until:world.w.time+s.secs}
+ p.sign={k:a.k,n:(p.sign?.n||0)+1,...(p.soar?{}:{x:q.x,z:q.z}),until:world.w.time+s.secs}
  world.emit({type:'sign',id:p.id,k:a.k})
 }
 export function tickCompany(world){
@@ -32,6 +32,6 @@ export function tickCompany(world){
  for(const p of world.active.values()){
   if(p.ping&&now>p.ping.until)delete p.ping
   const s=p.sign;if(!s)continue
-  const q=p.travel;if(!q||now>s.until||p.down||p.hp<=0||p.doing||!q.deck&&hypot(q.x-s.x,q.z-s.z)>.5)delete p.sign
+  const q=p.soar?.air||p.travel;if(!q||now>s.until||p.down||p.hp<=0||p.doing||!p.soar&&(s.x===undefined||!q.deck&&hypot(q.x-s.x,q.z-s.z)>.5))delete p.sign
  }
 }

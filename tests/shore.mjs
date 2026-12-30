@@ -64,6 +64,7 @@ try{
   },name)
   await known(p,url,name);await p.goto(url)
   await p.click('[data-do="continue"]')
+  await p.waitForFunction(()=>window.render_game_to_text&&document.querySelector('#loading')?.hidden,null,{timeout:60000})
   await until(o=>o.mode==='play'&&o.travel,30000,p)
   if(!await p.evaluate(()=>!!document.pointerLockElement))await p.mouse.click(714,422)
   await p.waitForTimeout(270)

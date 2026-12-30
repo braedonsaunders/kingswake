@@ -1,3 +1,4 @@
+import {handles,climbing} from './peerPose.js'
 import {Vector3} from 'three'
 import {poses} from './folk.js'
 import {single,has} from './props.js'
@@ -8,8 +9,6 @@ import {handcarPos,sawPos} from '../shared/pair.js'
 // after it has moved, and measured from the ground they stand on.
 const {sin,cos,PI,min,max,exp}=Math
 const step=(t,a,b)=>{const u=min(1,max(0,(t-a)/(b-a)));return u*u*(3-2*u)}
-const handles=o=>o.b??={hips:o.bones.hips,chest:o.bones.chest,head:o.bones.head,armR:o.bones['arm-1'],elbR:o.bones['elbow-1'],handR:o.bones['hand-1'],armL:o.bones.arm1,elbL:o.bones.elbow1,handL:o.bones.hand1,
- legs:[-1,1].map(f=>['thigh','calf','foot'].map(n=>o.bones[n+f]))}
 // Sat on the ground with their back to nothing, one hand to their ribs.
 function down(o,b,t,k,help){
  const s=sin(t*1.5),fall=step(k,0,.55),lie=1-fall,lift=help*.16
@@ -37,25 +36,39 @@ function asleep(o,b,t){
  for(const [i,[a,c,f]] of b.legs.entries()){a.rotation.set(.1+.16*i,0,(i?1:-1)*.05);c.rotation.x=-.2-.2*i;f.rotation.x=-.5}
  b.armR.rotation.set(.25,0,-.12);b.elbR.rotation.set(1.35,-.9,0);b.armL.rotation.set(.1,0,.14);b.elbL.rotation.set(.3,0,0);o.grasp(-1,.3);o.grasp(1,.3)
 }
-const at=new Vector3(),way=new Vector3(),knuckles=new Vector3()
+const across=new Vector3(),at=new Vector3(),way=new Vector3(),knuckles=new Vector3()
 // In a skiff, with an oar in each fist, or as a guest in the stern.
-function afloat(o,b,t,{oars:m}){
- poses.sit(b,t);if(!m){b.armL.rotation.x=.5;b.armR.rotation.x=.46;return}
- const s=sin(m.beat)*max(Math.abs(m.l),Math.abs(m.r))*(m.l+m.r<0?-1:1)
- b.chest.rotation.set(-.1-.24*s,0,0);b.head.rotation.set(.06+.2*s,.12*sin(t*.4),0);o.group.updateMatrixWorld(true)
- m.root.grips.forEach((g,i)=>{const e=i?1:-1;g.getWorldPosition(at);o.group.worldToLocal(at);o.grasp(e,1);
-  g.parent.getWorldPosition(way);o.group.worldToLocal(way);way.subVectors(at,way).normalize();o.hold(e,at,way,1,knuckles.set(-e*.12,-.42,-.9))})
+function afloat(o,b,t,{oars:m,bucket}){
+ poses.sit(b,t)
+ // The floorboards are only a foot below the thwart. Brace both
+ // heels forward so the boots meet the boards instead of passing through.
+ for(const [thigh,calf,foot] of b.legs){
+  thigh.rotation.x=1.60
+  calf.rotation.x=-.95
+  foot.rotation.x=-.62
+ }
+ const reach=bucket?.reach||0
+ if(!m){b.armL.rotation.x=.5;b.armR.rotation.x=.46}
+ if(!m&&!reach)return
+ const s=m?sin(m.beat)*max(Math.abs(m.l),Math.abs(m.r))*(m.l+m.r<0?-1:1):0
+ b.chest.rotation.set(-.1-.24*s-.18*reach,0,-.19*reach*(bucket?.side||0))
+ b.head.rotation.set(.06+.2*s,.12*sin(t*.4),0);o.group.updateMatrixWorld(true)
+ m?.root.grips.forEach((g,i)=>{const e=i?1:-1;g.getWorldPosition(at);o.group.worldToLocal(at);o.grasp(e,1)
+  g.parent.getWorldPosition(way);o.group.worldToLocal(way);way.subVectors(at,way).normalize()
+  // The shaft sits inside the fingers, a radius below the palm.
+  knuckles.set(-e*.12,-.42,-.9)
+  at.addScaledVector(across.crossVectors(knuckles,way).normalize(),e*.024)
+  o.hold(e,at,way,1,knuckles)})
+ if(reach){
+  const e=bucket.side
+  bucket.handle.getWorldPosition(at);o.group.worldToLocal(at)
+  o.hold(e,at,way.set(0,0,-1),reach,knuckles.set(-e*.21,-.93,-.17))
+  o.grasp(e,1)
+ }
 }
 // Where the figure should be put, before it is posed: a seat is not where the
 // feet were, and the boards hold a person by the neck.
 export const placed=(p,q)=>{const d=p.doing;return d&&!p.down&&['sit','sleep'].includes(d.k)?{...q,x:d.x,z:d.z,yaw:d.yaw}:q}
-// Hand over hand up a ladder, going by how high they are.
-function climbing(o,b,y){
- const s=sin(y*5.2),[[tr,cr,fr],[tl,cl,fl]]=b.legs
- b.chest.rotation.set(.06,0,.05*s);b.head.rotation.set(.3,0,0);b.hips.rotation.set(0,0,-.05*s)
- tr.rotation.x=.75+.5*s;cr.rotation.x=-1.05-.55*s;fr.rotation.x=.2;tl.rotation.x=.75-.5*s;cl.rotation.x=-1.05+.55*s;fl.rotation.x=.2
- b.armR.rotation.set(2.15-.42*s,0,-.06);b.elbR.rotation.set(.62+.4*s,0,0);b.armL.rotation.set(2.15+.42*s,0,.06);b.elbL.rotation.set(.62-.4*s,0,0);o.grasp(-1,.9);o.grasp(1,.9)
-}
 export function posture(o,p,t,q,thief,w){
  const b=handles(o),d=p.doing
  o.tale??={k:'',at:t}

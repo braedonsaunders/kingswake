@@ -1,3 +1,4 @@
+import {glint} from './webgpu/placesEffects.js'
 import * as T from 'three'
 import {Mason,tau,brass,iron} from './portsMason.js'
 import {boulder,log,rubble,rowboat,dock,cabin,bench,tent,campfire,sign,shingles,peeled,grey} from './backwoods.js'
@@ -111,7 +112,7 @@ const make={
    for(const f of [-1,1])m.tube('plain',0x6f7478,[[0,-L-.13,0],[0,-L-.22,0],[f*.012,-L-.24,0],[f*.026,-L-.232,0],[f*.029,-L-.212,0]],.0018,4)
    const o=m.finish(kit.palette);o.position.set(...p);o.scale.setScalar(1.5);o.traverse(q=>q.castShadow=false);root.add(o);hung.push(o)
   }
-  const spark=new T.Mesh(new T.PlaneGeometry(.5,.5),new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{k:{value:0}},vertexShader:'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*(modelViewMatrix*vec4(0,0,0,1)+vec4(position.xy,0,0));}',fragmentShader:'uniform float k;varying vec2 u;void main(){float d=length(u),r=max(0.,1.-d),s=pow(r,6.)+.5*r*r*(exp(-60.*u.x*u.x)+exp(-60.*u.y*u.y));gl_FragColor=vec4(vec3(1.,.93,.75)*s*k*2.6,s*k);}'}));spark.raycast=()=>{};root.add(spark)
+  const spark=new T.Mesh(new T.PlaneGeometry(.5,.5),glint());spark.raycast=()=>{};root.add(spark)
   let shake=0
   return {event(m){if(m.lure!==undefined)shake=1},update({t,dt,d,read,state,day}){
    shake=max(0,shake-dt*.6);const left=state.state[site.id+'.lure']??lureTree.max,grown=floor(max(0,(kit.g.w.time-(state.state[site.id+'.lure.t']??kit.g.w.time)))/lureTree.every),n=10+min(lureTree.max,left+grown)

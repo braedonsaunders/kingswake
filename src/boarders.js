@@ -224,5 +224,11 @@ export function anyDeck(g){
  const deckId=id=>/^[ep]:/.test(id)
  const pose=line.poseOf;line.poseOf=id=>deckId(id)?ship.poseOf(id):pose(id)
  // Where a spot on any deck is on the lake.
- line.stand=(deck,x,y,z,out=new T.Vector3())=>{if(deck.hull)return ship.stand(deck.id,x,y,z,out);const p=toWorld(pose(deck.id),x,z);return out.set(p.x,y,p.z)}
+ line.stand=(deck,x,y,z,out=new T.Vector3())=>{
+  if(deck.hull)return ship.stand(deck.id,x,y,z,out)
+  const hull=g.steamers.list.find(l=>l.s.id===deck.id)?.near
+  if(hull?.visible)return out.set(x,y,z).applyMatrix4(hull.matrix)
+  const p=toWorld(pose(deck.id),x,z)
+  return out.set(p.x,y,p.z)
+ }
 }

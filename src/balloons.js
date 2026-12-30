@@ -1,3 +1,4 @@
+import {warmLayout} from './webgpu/warmLayout.js'
 import * as T from 'three'
 import './balloon.css'
 import {makeBalloon,burning,burnerY} from './balloon.js'
@@ -23,7 +24,7 @@ const clubAt=(i,time)=>{const c=clubs[i],l=loops[i],u=((time/c.long+c.phase)%1+1
 
 export function makeBalloons(scene,chart,g,palette){
  const up=new Map(),flown=new Map()
- let clock=0,ride=null
+ let clock=0,ride=null,lined=false
  const caption=document.createElement('div');caption.id='remark';caption.setAttribute('role','status');document.body.append(caption)
  const dark=document.createElement('div');dark.id='doze';document.body.append(dark)
  const doze=(s,then)=>{dark.style.transition='none';dark.style.opacity=1;void dark.offsetWidth;dark.style.transition=`opacity ${s}s ease-in .25s`;dark.style.opacity=0;then?.()}
@@ -34,6 +35,13 @@ export function makeBalloons(scene,chart,g,palette){
  const kitOf=root=>({root,site:{id:'aloft',get yaw(){return root.rotation.y}},palette,toWorld:(x,z)=>{const a=root.rotation.y;return {x:root.position.x+cos(a)*x+sin(a)*z,z:root.position.z-sin(a)*x+cos(a)*z}}})
  function launch(key,id){
   const b=makeBalloon(id,palette);scene.add(b.root)
+  // Only a close pass sees inside the envelope. Use the first balloon's
+  // cloth and maps, but keep the sample when that balloon departs.
+  if(!lined){
+   const lining=b.top.children.find(m=>m.material.side===T.BackSide)
+   warmLayout(scene,new T.Mesh(new T.PlaneGeometry(),lining.material.clone()))
+   lined=true
+  }
   const who=pilots[id]||{as:'merchant',dye:0x5a4a6b}
   const e={b,id,crew:new Map(),folk:makeFolk(kitOf(b.root),[{...who,id:'pilot',x:-.52,z:-.58,y:.02,a:.25,far:160,holds:[],pose:pilots[id]?undefined:'lean',turns:true}])}
   up.set(key,e);return e

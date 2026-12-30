@@ -1,18 +1,16 @@
 // The animals in a row of paces. OUT=<png> KIND=bear node tests/beasts.mjs
 import {chromium} from 'playwright'
 const url=process.env.URL||'http://127.0.0.1:4181',{KIND='bear'}=process.env
-const browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--enable-gpu']})
+const browser=await chromium.launch({channel:'chrome'})
 try{
  const page=await browser.newPage({viewport:{width:1900,height:360*KIND.split(',').length}})
  page.on('pageerror',e=>console.log(e.message));page.on('console',m=>['error','warning'].includes(m.type())&&!/WebSocket|403/.test(m.text())&&console.log(m.text().slice(0,900)))
  await page.route('**/blank',r=>r.fulfill({contentType:'text/html',body:'<body style="margin:0;background:#444"></body>'}))
  await page.goto(url+'/blank')
  await page.evaluate(async KIND=>{
-  await import('/src/light.js')
-  const T=await import('/node_modules/.vite/deps/three.js').catch(()=>import('three'))
+  const {T,r,photo}=await (await import('/tests/studio.mjs')).studio()
   const {dressBeasts,beast,makeBeast,manners}=await import('/src/beasts.js')
-  const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(innerWidth,innerHeight);document.body.append(r.domElement)
-  r.toneMapping=T.ACESFilmicToneMapping;dressBeasts(r)
+  dressBeasts(r)
   const s=new T.Scene();s.background=new T.Color(0x8a867c)
   s.add(new T.HemisphereLight(0xcfe0ff,0x6a5a44,2.6));const k=new T.DirectionalLight(0xfff0d8,4);k.position.set(5,6,-3);s.add(k)
   const list=KIND.split(',')
@@ -28,7 +26,7 @@ try{
   }
   const wide=paces.length*gap/2,h=wide*innerHeight/innerWidth,c=new T.OrthographicCamera(-wide,wide,h,-h,.1,60);c.position.set(0,1-h+1.05+2,-14);c.lookAt(0,1-h+1.05,0)
   c.scale.x=1;s.scale.x=1
-  r.render(s,c);r.render(s,c)
+  photo(s,c)
  },KIND)
  await page.waitForTimeout(300)
  await page.screenshot({path:process.env.OUT||'beasts.png'})

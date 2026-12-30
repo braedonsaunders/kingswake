@@ -1,11 +1,13 @@
+import {warmWonders,movingParts} from './webgpu/wonders.js'
+import {sceneStage} from './webgpu/stage.js'
+import {solid,stageSet} from './webgpu/stageGoods.js'
 import {absent} from '../shared/citizens.js'
 import * as T from 'three'
 import {Mason,pigments} from './portsMason.js'
 import {glazing} from './glazing.js'
 import {atmosphere} from './portsAir.js'
 import {distant} from './land.js'
-import {distantSettle} from './settle/index.js'
-import {builders} from './wonders.js'
+import {buildersFor} from './wonders.js'
 import {makeBeacons} from './beacons.js'
 import {sites,toLocal,toWorld,markAt,reachMark} from '../shared/sites.js'
 import {canOfferInMode,lookTurn,pickSiteMark} from '../shared/stopReach.js'
@@ -14,12 +16,40 @@ import {seeded} from '../shared/rules.js'
 import {roofsOf} from '../shared/settle/kit.js'
 import {prefetchSiteText,prefetchPortText} from './dialogueStream.js'
 
+// A wonder without a bespoke distant model still has its survey. Use
+// the actual platforms and solid footprints while the builder works.
+function skyline(b,s){
+ for(const p of s.floors){
+  if(!Number.isFinite(p.y))continue
+  const m=b.at(p.x,p.y,p.z,p.a||0)
+  if(p.r)m.round('plain',0x968473,0,-.4,0,p.r,.4,p.r,10)
+  else if(p.w&&p.d)m.box('plain',0x968473,0,-.4,0,p.w,.4,p.d)
+ }
+ for(const p of s.solids){
+  const h=p.top-p.y,r=p.r||p.ring
+  if(!(h>1&&h<65))continue
+  const m=b.at(p.x,p.y,p.z,p.a||0)
+  if(r)m.round('plain',0x978879,0,0,0,r,h,r,10)
+  else if(p.w&&p.d)m.box('plain',0x927659,0,0,0,p.w,h,p.d)
+ }
+}
+
 // Raises the hand-built places as they come into range, a piece at a time.
 // A builder is a generator. It lays its stone into the Mason it is given and
 // returns what has to move, burn or be looked at from across the lake.
-export function makeSites(scene,chart,g,quality){
+export function makeSites(scene,chart,g,quality,renderer){
+ const stage=renderer?.gpu?sceneStage(scene,renderer):null
+ const batch=root=>stageSet(stage,quality,root.children.filter(solid),root.children.filter(o=>o.userData.goods))
+ const pick=visit=>{
+  for(const entry of live.values()){
+   entry.parts?.pick(visit)
+   entry.outside?.pick(visit)
+   entry.inside?.pick(visit)
+  }
+ }
  const live=new Map(),voicePrefetched=new Set(),doneMarks=new Set(),{palette,clock}=pigments()
  palette.lit=glazing({name:'Site · lit',color:0x6a675c})
+ warmWonders(stage,palette)
  // Three real lights follow the player from flame to flame. One that is no
  // longer among the brightest goes out before it is carried to the next.
  const lamps=[0,1,2].map(()=>{const l=new T.PointLight(0xffb066,0,20,1.5);l.name='Site lamp';scene.add(l);return {l,at:null,k:0}})
@@ -27,17 +57,24 @@ export function makeSites(scene,chart,g,quality){
  const beacons=makeBeacons(scene,g)
  const range=s=>(s.view||700)*(quality==='low'?.6:1)
  const freeze=g=>{g.updateWorldMatrix(true,true);g.traverse(m=>{m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false})}
- function* raise(s,entry){
+ function* raise(s,entry,build){
   const b=new Mason({},{}),root=entry.near||entry.root
   const ground=(x,z)=>chart.height(s.x+s.c*x+s.n*z,s.z-s.n*x+s.c*z)-s.y
   const kit={b,root,site:s,ground,chart,scene,palette,quality,g,rng:seeded(s.index*917+13),lights:entry.lights,toWorld:(x,z)=>toWorld(s,x,z),
    // Anything with its own movement gets its own Mason and its own group.
    part(draw,x=0,y=0,z=0,a=0){const m=new Mason();draw(m);const o=m.finish(palette);o.position.set(x,y,z);o.rotation.y=a;root.add(o);return o}}
-  entry.moves=yield* builders[s.build||s.id](kit)
+  const hinges=[]
+  kit.moving=(...args)=>{const o=kit.part(...args);hinges.push(o);return o}
+  entry.moves=yield* build(kit)
   yield
   const walls=b.finish(palette)
   root.add(walls)
   if(!s.drift)freeze(walls)
+  if(stage){
+   entry.inside=s.drift?movingParts(stage,[walls]):batch(walls)
+   entry.inside.show(root.visible)
+   if(hinges.length){entry.parts=movingParts(stage,hinges);entry.parts.show(false)}
+  }
   if(Object.keys(b.fx).length){
    yield
    for(const air of atmosphere(b.fx))root.add(air)
@@ -45,13 +82,21 @@ export function makeSites(scene,chart,g,quality){
   root.traverse(o=>{if(o.isMesh&&!o.isGoods&&!o.userData.moves){o.updateMatrix()}})
  }
  function drop(s,entry){
+  entry.parts?.remove();entry.inside?.remove();entry.outside?.remove()
   entry.moves?.dispose?.()
-  entry.root.traverse(m=>{if(m.isGoods)return;if(m.release)return void m.release();if(m.isInstancedMesh)m.dispose?.();m.geometry?.dispose()})
+  entry.root.traverse(m=>{
+   if(m.isGoods)return
+   if(m.release)return void m.release()
+   if(m.isInstancedMesh)m.dispose()
+   // A cut of the stock library borrows the buffers of every other cut.
+   if(m.geometry&&!m.geometry.userData.shared)m.geometry.dispose()
+  })
   entry.root.removeFromParent();live.delete(s)
  }
  const state=()=>g.w?.province?.sites||{found:{},open:{},state:{}}
- function update(dt,camera){
-  const {x,z}=camera.position,start=performance.now()
+ const update=(dt,camera)=>landing(dt,camera,false).next().value
+ function* landing(dt,camera,slice=true){
+  const {x,z,y}=camera.position,start=performance.now(),approach=g.soar?.approach,flying=g.soar?.on
   clock.value=g.clock%3600
   beacons(dt,camera.position)
   palette.lit.emissive.setRGB(...[2.9,2.35,1.7].map(v=>v*(1-.95*(g.day??1))))
@@ -59,8 +104,13 @@ export function makeSites(scene,chart,g,quality){
   if(start-portScan>500){portScan=start;for(const p of chart.ports||[])if(Math.hypot(p.x-x,p.z-z)<420)prefetchPortText(p.id)}
   for(const s of sites){
    if(s.gone)continue
-   if(!s.drift&&(s.land||s.settle)&&Math.abs(s.x-x)>(s.settle?800:600)&&!live.has(s))continue
-   const here=s.drift?.(g.w?.time??0,g.w)||s,d=Math.hypot(here.x-x,here.z-z),far=range(s)
+   const dx=approach?Math.abs(s.x-approach.x):Infinity
+   if(!s.drift&&(s.land||s.settle)&&Math.min(Math.abs(s.x-x),dx)>(s.settle?800:600)&&!live.has(s))continue
+   const here=s.drift?.(g.w?.time??0,g.w)||s,far=range(s)
+   // Flying over a roof must not request the voices in its rooms.
+   const d=Math.hypot(here.x-x,here.z-z,flying?y-s.y:0)
+   const target=dx<far+200&&!s.drift?Math.hypot(dx,s.z-approach.z):Infinity
+   const rangeHere=Math.min(d,target)
    if(d<420&&(s.settle?._h&&!s.settle._loaded||s.land?._h&&!s.land._loaded))prefetchSiteText(s)
    if(d<120&&!voicePrefetched.has(s.id)&&!(s.settle?._h&&!s.settle._loaded)&&!(s.land?._h&&!s.land._loaded)){
     voicePrefetched.add(s.id)
@@ -80,24 +130,29 @@ export function makeSites(scene,chart,g,quality){
     if(lines.length)g.sound?.prefetchNearby?.({lines})
    }
    let entry=live.get(s)
-   if(d>far){
-    if(entry){entry.root.visible=false;if(d>far*1.25)drop(s,entry)}
+   const name=s.build||s.id,builders=!entry&&rangeHere<far+200?buildersFor(name):null
+   if(rangeHere>far){
+    if(entry){entry.parts?.show(false);entry.inside?.show(false);entry.outside?.show(false);entry.root.visible=false;if(rangeHere>far*1.25)drop(s,entry)}
     continue
    }
    if(!entry){
-    if(!first&&performance.now()-start>=1.6)continue
+    if(!builders||!first&&performance.now()-start>=1.6)continue
     const root=new T.Group()
     root.name=s.name;root.position.set(s.x,s.y,s.z);root.rotation.y=s.yaw||0;root.updateMatrix();root.matrixAutoUpdate=false
     scene.add(root);root.updateMatrixWorld(true)
     entry={root,lights:[]};live.set(s,entry)
-    if(s.land?.big||s.settle){
+    if(s.land?.big||s.settle||!s.small&&!s.land&&!s.drift){
      const m=new Mason()
-     if(s.settle)distantSettle(m,s);else distant(m,s)
+     if(s.settle)builders.distantSettle(m,s)
+     else if(s.land)distant(m,s)
+     else skyline(m,s)
      entry.far=m.finish(palette)
      entry.near=new T.Group();entry.near.visible=false;entry.near.updateMatrix();entry.near.matrixAutoUpdate=false
      root.add(entry.far,entry.near);entry.near.updateMatrixWorld(true);if(!s.drift)freeze(entry.far)
+     if(stage)entry.outside=s.drift?movingParts(stage,[entry.far]):batch(entry.far)
     }
-    entry.job=raise(s,entry)
+    entry.job=raise(s,entry,builders[name])
+    if(slice)yield
    }
    if(s.drift){
     entry.root.position.set(here.x,s.y,here.z)
@@ -105,18 +160,26 @@ export function makeSites(scene,chart,g,quality){
     entry.root.updateMatrix()
    }
    entry.root.visible=true
-   const nearR=s.settle?s.r+75:72
-   if(entry.far&&entry.job&&d>nearR)continue
-   while(entry.job&&(first&&d<500||performance.now()-start<1.6))if(entry.job.next().done)entry.job=null
+   if(!entry.far)entry.inside?.show(true)
+   const nearR=s.settle?s.r+75:s.land?72:far
+   if(entry.job)entry.outside?.show(true)
+   if(entry.far&&entry.job&&rangeHere>nearR)continue
+   while(entry.job&&(first&&d<500||performance.now()-start<1.6)){
+    if(entry.job.next().done)entry.job=null
+    if(slice)yield
+   }
    if(entry.job)continue
    if(entry.far){
-    entry.far.visible=d>nearR
-    entry.near.visible=d<=nearR
-    if(d>nearR)continue
+    entry.near.visible=d<=nearR&&entry.inside?.ready!==false
+    entry.far.visible=!entry.near.visible
+    entry.inside?.show(entry.near.visible);entry.outside?.show(entry.far.visible)
+    if(!entry.near.visible){entry.parts?.show(false);continue}
    }
    const eye=toLocal(s,x,z)
    entry.moves?.update?.({dt,t:g.clock,g,camera,d,eye,day:g.day??1,night:1-(g.day??1),state:state(),read:id=>state().state[s.id+'.'+id]??s.marks.find(m=>m.id===id)?.start??0,open:k=>!!state().open[s.id+'.'+k],found:k=>state().found[s.id+'.'+k]})
+   entry.parts?.show(true)
    for(const l of entry.lights){
+    if(l.wonder)continue
     const gap=Math.hypot(l.x-eye.x,l.z-eye.z,l.y+s.y-camera.position.y)
     const amp=l.on?+l.on(g):1
     if(gap>24||amp<=0)continue
@@ -180,5 +243,5 @@ export function makeSites(scene,chart,g,quality){
   out.push(...near.sort((a,b)=>a.off-b.off).slice(0,3))
   return out
  }
- return {update,at,event,rooms,palette,live,root:s=>live.get(s)?.root}
+ return {update,landing,at,event,rooms,palette,live,pick,root:s=>live.get(s)?.root}
 }

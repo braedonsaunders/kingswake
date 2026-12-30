@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
-import {BufferGeometry} from 'three'
+import {BufferGeometry,Vector3} from 'three'
 import {World} from '../server/world.js'
 import {district} from '../shared/streets.js'
 import {hulls,offset} from '../shared/navy.js'
 import {yardBerth} from '../src/boatwright.js'
 import {canopyLimits,canopyBuffer,trimTree} from '../src/canopy.js'
 import {portFinds} from '../shared/dives.js'
-import {fishClearance} from '../src/atmosphereFish.js'
+import {fishClearance,shyOfEye} from '../src/atmosphereFish.js'
 
 test('foliage retracts only on sides facing a structure and resets on batch reuse',()=>{
  const tree={x:-21000,z:383}
@@ -36,6 +36,17 @@ test('fish pass above the tallest point of each dive site and return to cruising
   assert.ok(y>=s.bed+(s.kind==='chapel'?3.1:s.kind==='coffer'?1.3:.6))
   assert.equal(fishClearance([s],s.x+5,s.z,h),h)
   assert.equal(fishClearance([s],s.x,s.z,-.38),-.38)
+ }
+})
+
+test('even the outer tip of a passing perch clears the diver by eighty centimetres',()=>{
+ const eye=new Vector3(-7939.435,-2.94,-12352.124)
+ for(const size of [.95,1.67])for(const d of [0,.001,.3,.79,.9,1.1,1.5,2,4]){
+  const fish=eye.clone().add(new Vector3(.6*d,0,.8*d))
+  const range=shyOfEye(fish,eye,size)
+  assert.ok(Math.abs(range-fish.distanceTo(eye))<1e-9)
+  assert.ok(range-.18*size>=.8-1e-9)
+  if(d>=2)assert.ok(Math.abs(d-range)<1e-9)
  }
 })
 

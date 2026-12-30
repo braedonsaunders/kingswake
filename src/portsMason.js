@@ -1,3 +1,7 @@
+import {wind,flag,washing,garden,moss,fountain} from './webgpu/places.js'
+import {positionGeometry,varying,vec2,vec3,mix,smoothstep} from 'three/tsl'
+import {noise} from './webgpu/lightField.js'
+import {anchored} from './webgpu/land.js'
 import {snowOn} from './seasonView.js'
 import {seated} from './seats.js'
 import * as T from 'three'
@@ -33,6 +37,23 @@ const scans={
  rock:['cliff',{unit:4,tone:[.52,.5,.47],own:.3,bump:1.5}],
  moss:['cliff',{unit:4,tone:[.52,.5,.47],own:.3,bump:1.5}],
 }
+// Feet polish the way up from the quay. The rougher stones along
+// the sides keep a little moss and catch straw from passing carts.
+function cobbles({colour,at,normal}){
+ const {uv}=anchored(at),street=varying(positionGeometry.x)
+ const wear=noise.sample(uv(.073)),grit=noise.sample(uv(.51))
+ const pass=smoothstep(.41,2.48,street.add(wear.r.sub(.5).mul(2.6),grit.g.mul(.21)).abs()).oneMinus()
+ const up=smoothstep(.37,.89,normal.y)
+ const path=pass.mul(up)
+ const gap=smoothstep(.105,.36,colour.g).oneMinus()
+ const moss=smoothstep(.48,.71,wear.b.add(grit.g.sub(.5).mul(.41))).mul(gap,path.mul(.86).oneMinus())
+ const face=colour.mul(wear.r.mul(.41).add(.78,grit.r.sub(.5).mul(.29),path.mul(.12)))
+ const green=mix(face,face.mul(vec3(.59,.8,.32)).add(vec3(.008,.014,.004)),moss.mul(.8))
+ // A straw is thinner than a pixel beyond the first few metres.
+ const straw=noise.sample(uv(vec2(.132,2.05)).add(uv(vec2(-.61,.034)).yx))
+ const chaff=smoothstep(.72,.88,straw.g).mul(smoothstep(.55,.68,wear.g),up,path.mul(.77).oneMinus())
+ return mix(green,vec3(.56,.357,.122),chaff.mul(.67))
+}
 let shared
 export function pigments(){
  if(shared)return {palette:{...shared.palette},clock:shared.clock}
@@ -51,41 +72,14 @@ export function pigments(){
   if(scans[key])skin(m,...scans[key])
   if(key==='flag'){
    m.side=T.DoubleSide
-   m.customProgramCacheKey=()=>'port flag'
-   m.onBeforeCompile=shader=>{
-    shader.uniforms.portTime=clock
-    shader.vertexShader='uniform float portTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
-     vec3 transformed = position;
-     float w = uv.x;
-     float f = 4.1*portTime+position.z+position.y*.78-w*6.;
-     transformed.z += w*(.22*sin(f)+.085*sin(2.13*f+.2*position.y));
-     transformed.y += .082*w*sin(f*1.31);
-    `)
-   }
+   m.kw=wind('port flag',clock,flag)
   }else if(key==='spring'){
    // One material for the pool and for what falls into it. A pool is dark and
    // shows the sky; a jet is clear glass with white threads running down it.
    Object.assign(m,{transparent:true,depthWrite:false,roughness:.07,envMapIntensity:1.2})
    m.color.setRGB(1,1,1)
-   m.customProgramCacheKey=()=>key
-   m.onBeforeCompile=shader=>{
-    shader.uniforms.portTime=clock
-    shader.vertexShader='varying vec3 vSpring;varying float vLie;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSpring=position;vLie=abs(normal.y);')
-    shader.fragmentShader='uniform float portTime;varying vec3 vSpring;varying float vLie;\n'+shader.fragmentShader
-     .replace('#include <color_fragment>',`#include <color_fragment>
-      float pond=smoothstep(.6,.85,vLie),foam=0.;
-      {float turn=atan(vSpring.x,vSpring.z)*37.;
-       float thread=sin(turn+2.*sin(vSpring.y*5.+portTime*7.))*.5+.5,bead=sin(vSpring.y*31.+portTime*27.+3.*sin(turn))*.5+.5;
-       foam=mix(.16+.5*thread*bead+.34*bead*bead*bead,smoothstep(.55,1.,dot(diffuseColor.rgb,vec3(.333))),pond);
-       diffuseColor.rgb=mix(mix(vec3(.42,.52,.53),vec3(.93,.97,.96),foam),diffuseColor.rgb*(.42+.9*foam),pond);
-       diffuseColor.a=mix(.2+.62*foam,.9,pond);}`)
-     .replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
-      {vec2 q=vSpring.xz*7.;float t=portTime*2.1;
-       vec2 g=vec2(cos(q.x*1.7+t*1.3+sin(q.y*1.1-t))+.6*cos(q.x*3.1-q.y*2.3+t*2.),cos(q.y*1.9-t*1.1+sin(q.x*1.3+t*.8))+.6*cos(q.y*3.3+q.x*1.7-t*1.7));
-       normal=normalize(normal+mat3(viewMatrix)*vec3(g.x,0.,g.y)*mix(.05,.075,pond));}`)
-     // Seen edge on, water in the air is all sky.
-     .replace('#include <opaque_fragment>','diffuseColor.a=max(diffuseColor.a,.85*pow(1.-abs(dot(normal,normalize(vViewPosition))),3.));\n#include <opaque_fragment>')
-   }
+   m.vertexColors=false
+   m.kw=fountain(clock)
   }
   palette[key]=m
  }
@@ -104,47 +98,29 @@ export function pigments(){
  palette.bark=skin(new T.MeshStandardMaterial({vertexColors:true,name:'Port · bark'}),...scans.bark)
  for(const k of ['rock','moss'])palette[k]=skin(new T.MeshStandardMaterial({vertexColors:true,name:'Port · '+k}),...scans[k])
  // Moss lies on the flat of a rock and in its hollows, and thins out down the sides.
- palette.moss.customProgramCacheKey=()=>'port moss'
- palette.moss.onBeforeCompile=s=>{
-  s.vertexShader='varying vec3 vRock;varying float vFlat;\n'+s.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nvFlat=normal.y;vRock=position;')
-  s.fragmentShader='varying vec3 vRock;varying float vFlat;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-   {float l=dot(diffuseColor.rgb,vec3(.3,.6,.1)),w=.5+.25*sin(vRock.x*1.3+sin(vRock.z*1.9)*1.4)+.25*sin(vRock.z*2.3+vRock.y*1.7+sin(vRock.x*3.1));
-   float green=smoothstep(.5,.95,vFlat+.55*(w-.62)-1.1*(l-.12));
-   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.082,.098,.026)*(.55+2.6*l),green*.9);}`)
- }
+ palette.moss.vertexColors=false
+ palette.moss.kw={key:'port moss',colour:moss}
  palette.hemp=hemp({name:'Port · hemp'})
  // Fir boughs, for a tree in a pot.
  palette.bough=leafy(new T.MeshLambertMaterial({name:'Port · bough',map:plate('sprays'),vertexColors:true,side:T.DoubleSide,alphaTest:.42}))
  // Leaves and flowers cut from pictures. They stir more towards their tips.
  const green=palette.green=leafy(new T.MeshLambertMaterial({name:'Port · green',map:plate('garden'),vertexColors:true,side:T.DoubleSide,alphaTest:.42}))
- green.customProgramCacheKey=()=>'port green'
- green.onBeforeCompile=shader=>{
-  shader.uniforms.portTime=clock
-  shader.vertexShader='uniform float portTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
-   vec3 transformed=position;
-   float tip=fract(uv.y*4.);
-   float puff=.55+.45*sin(dot(position.xz,vec2(.31,-.17))-portTime*.9);
-   float stir=sin(dot(position,vec3(2.1,1.7,2.6))-portTime*2.9);
-   transformed+=vec3(.05,.012*stir,-.024)*tip*tip*puff*(.6+.6*stir);
-  `)
-  shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n#ifdef DOUBLE_SIDED\nnormal*=faceDirection;\n#endif')
- }
+ green.kw=garden(clock)
  // Linen on a line: held at the pegs, and freer the further it hangs from them.
- const linen=palette.washing=palette.canvas.clone(),woven=palette.canvas.onBeforeCompile
+ const linen=palette.washing=palette.canvas.clone()
  linen.name='Port · washing'
- linen.customProgramCacheKey=()=>'port washing'
- linen.onBeforeCompile=(shader,...rest)=>{
-  woven?.call(linen,shader,...rest);shader.uniforms.portTime=clock
-  shader.vertexShader='uniform float portTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-   {float hang=clamp(uv.y*.9,0.,1.1);hang*=hang;
-    float gust=.55+.45*sin(dot(position.xz,vec2(.23,-.31))-portTime*.7);
-    float beat=sin(dot(position,vec3(1.9,1.1,2.3))-portTime*2.6)+.4*sin(dot(position,vec3(4.7,3.,-5.1))-portTime*5.3);
-    transformed+=vec3(.075,.018,-.045)*hang*gust*(.45+.7*beat);}`)
- }
+ linen.kw={...palette.canvas.kw,...wind('port washing',clock,washing)}
  palette.boardwood=palette.oak.clone()
  palette.boardwood.name='Port · dock boards'
- palette.boardwood.onBeforeCompile=palette.oak.onBeforeCompile
- for(const key of ['slate','pave','boardwood'])snowOn(palette[key],false,key)
+ // Foot traffic polishes the sawn planks. Keep their grain without
+ // turning every fibre away from the sun at a low angle.
+ palette.boardwood.normalScale.setScalar(.32)
+ palette.boardwood.kw=palette.oak.kw
+ palette.pave.kw={key:'quay',colour:cobbles,rough:({rough,normal})=>{
+  const path=smoothstep(.4,2.3,varying(positionGeometry.x).abs()).oneMinus()
+  return rough.mul(path.mul(normal.y.max(0),.26).oneMinus())
+ }}
+ for(const key of ['slate','pave','boardwood','oak'])snowOn(palette[key],false,key)
  shared={palette,clock}
  return {palette:{...palette},clock}
 }
@@ -167,12 +143,15 @@ class Batch{
  }
  geometry(){
   const g=new T.BufferGeometry()
-  const a=new T.InterleavedBuffer(this.vertices.subarray(0,this.count*11),11)
+  // A finished ward can live for hours. Drop the unused half of a
+  // recently doubled batch, but avoid copying nearly full buffers.
+  const used=(a,n)=>n<a.length*.9?a.slice(0,n):a.subarray(0,n)
+  const a=new T.InterleavedBuffer(used(this.vertices,this.count*11),11)
   for(const [attr,offset,size]of [['position',0,3],['normal',3,3],['uv',6,2],['color',8,3]])
    g.setAttribute(attr,new T.InterleavedBufferAttribute(a,size,offset))
   if(this.heat)g.setAttribute('snowCoord',new T.Float32BufferAttribute(this.heat,2))
-  const indices=this.indices.subarray(0,this.used)
-  g.setIndex(new T.BufferAttribute(this.count<65535?new Uint16Array(indices):indices,1))
+  const indices=this.count<65535?new Uint16Array(this.indices.subarray(0,this.used)):used(this.indices,this.used)
+  g.setIndex(new T.BufferAttribute(indices,1))
   g.boundingBox=new T.Box3(new T.Vector3(this.minX,this.minY,this.minZ),new T.Vector3(this.maxX,this.maxY,this.maxZ))
   g.boundingSphere=g.boundingBox.getBoundingSphere(new T.Sphere())
   return g
@@ -253,13 +232,14 @@ export class Mason{
    if(x>g.maxX)g.maxX=x
    if(y>g.maxY)g.maxY=y
    if(z>g.maxZ)g.maxZ=z
-   data[j++]=x;data[j++]=y;data[j++]=z
+   data[j++]=x;data[j++]=this.eave==null?y:this.y+this.eave;data[j++]=z
    data[j++]=X;data[j++]=Y;data[j++]=Z
    data[j++]=uv?uv[i*2]:i===0||i===3?0:!d&&i===2?w/2:w
    data[j++]=uv?uv[i*2+1]:i<2?0:h
    if(m==='slate'||m==='boardwood'){
     const points=g.heat??=[]
     if(m==='boardwood')points.push(p[0],p[2])
+    else if(this.eave!=null)points.push(-128,p[1]-this.eave)
     else if(this.flue)points.push(p[0]-this.flue[0],p[2]-this.flue[1])
     else points.push(12,12)
    }
@@ -276,10 +256,10 @@ export class Mason{
  panel(m,c,x,y,z,w,h,shade=1){
   this.face(m,c,[x-w/2,y,z],[x+w/2,y,z],[x+w/2,y+h,z],[x-w/2,y+h,z],shade)
  }
- box(m,color,x,y,z,w,h,d,shade=.82,topUV){
+ box(m,color,x,y,z,w,h,d,shade=.82,topUV,frontUV){
   const l=x-w/2,r=x+w/2,f=z+d/2,k=z-d/2,t=y+h
   const a=[l,y,f],b=[r,y,f],c=[r,t,f],e=[l,t,f],i=[l,y,k],j=[r,y,k],n=[r,t,k],o=[l,t,k]
-  this.face(m,color,a,b,c,e,shade);this.face(m,color,j,i,o,n,shade)
+  this.face(m,color,a,b,c,e,shade,frontUV);this.face(m,color,j,i,o,n,shade,frontUV)
   this.face(m,color,b,j,n,c,shade);this.face(m,color,i,a,e,o,shade)
   this.face(m,color,e,c,n,o,1,topUV);this.face(m,color,i,j,b,a)
  }

@@ -12,6 +12,7 @@ import {work,times,news,replies,holdVoice} from '../shared/holdTalk.js'
 import {roomNews} from '../shared/rooms.js'
 import {nearbyGrove} from '../shared/grove.js'
 import {icon} from './icons.js'
+import {pad,buttonNames} from './pad.js'
 import {makeTownBook,safe,firstOf} from './townBook.js'
 import {makeRouteBook} from './routeBook.js'
 import {townSteps,stepsHTML} from './townSteps.js'
@@ -188,10 +189,11 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   const wait=setInterval(()=>{if(done||!form.isConnected){clearInterval(wait);end()}},300)
  }
  const pendingFound=new Map()
+ const bookKey=()=>pad.on?'Hold '+buttonNames[pad.map.wheel]+' · Town book':'G · Town book'
  const list=n=>n.length<2?n.join(''):n.slice(0,-1).join(', ')+' and '+n.at(-1)
  function event(m){
   const h=hold(m.id)||m.hold,close=g.walker&&h&&distance(g.walker,h)<reach+40,say=(...a)=>g.places.say(...a)
-  const announce=(name,by)=>say(name,'A fire on the shore, and a name for it. Somebody out there has seen the smoke.',{big:true,kind:by?by+' founded a camp':'You have founded a camp',time:8,note:'G · Town book',now:true})
+  const announce=(name,by)=>say(name,'A fire on the shore, and a name for it. Somebody out there has seen the smoke.',{big:true,kind:by?by+' founded a camp':'You have founded a camp',time:8,note:bookKey(),now:true})
   if(m.op==='found'){
    if(g.mode==='survey')resume();if(close)g.echoes?.face?.(m.hold.x,m.hold.z)
    if(m.hold.owner===g.p.id&&close)setTimeout(()=>g.mode==='play'?christen(m.hold,n=>announce(n)):announce(hold(m.hold.id)?.name||m.hold.name),60)
@@ -214,10 +216,10 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
    }
    return
   }
-  if(m.op==='dawn'){dawned=m;if(!g.resting&&close)say('Day '+m.day+' in '+m.name,m.news[0]||(m.cold?'It was a cold night. The woodpile is empty.':m.hungry?'There is nothing for breakfast.':''),{kind:'Morning',note:[m.asks?m.asks+(m.asks===1?' thing':' things')+' asked for today':'','G · Town book'].filter(Boolean).join('  ·  '),time:6.5});return}
+  if(m.op==='dawn'){dawned=m;if(!g.resting&&close)say('Day '+m.day+' in '+m.name,m.news[0]||(m.cold?'It was a cold night. The woodpile is empty.':m.hungry?'There is nothing for breakfast.':''),{kind:'Morning',note:[m.asks?m.asks+(m.asks===1?' thing':' things')+' asked for today':'',bookKey()].filter(Boolean).join('  ·  '),time:6.5});return}
   if(!close&&!['grade','left','wed','matter'].includes(m.op))return
   if(m.op==='tag'&&m.by===g.p.id&&m.ev!=='go'){const q=d_(h).kids?.find(q=>q.id===m.q);if(q)note(m.ev==='caught'?'Caught '+firstOf(q)+(m.gift?'  ·  They give you '+m.gift:''):firstOf(q)+' got away')}
-  if(m.op==='matter'){say(m.title,'Two of them have fallen out over it. They would like to know what you think.',{kind:'Something to settle in '+m.name,note:'G · Town book',time:7});g.sound?.play('page',.7)}
+  if(m.op==='matter'){say(m.title,'Two of them have fallen out over it. They would like to know what you think.',{kind:'Something to settle in '+m.name,note:bookKey(),time:7});g.sound?.play('page',.7)}
   if(m.op==='settled'){say(m.title,m.text,{kind:'Settled',time:7});g.sound?.play('page',.6)}
   if(m.op==='asked'){say(m.name.split(' ')[0]+' is pleased','“'+m.text+'”',{kind:'Asked for, and done',note:'+'+m.gold+' crowns',time:6});g.sound?.play('success',.7)}
   if(m.op==='halfway')note(favours[m.ask.k]&&m.ask.k==='tale'?'That is a story for the fire at '+h.name:'They will want to hear about that at home');
