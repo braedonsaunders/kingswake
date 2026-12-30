@@ -720,13 +720,94 @@ function bedside(m,c,left,right){
  const width=z=>f.width(z/f.half)-.18,z=end-.745
  const a=Math.atan(width(z-.5)-width(z+.5))
  const wall=m.at(-width(z)+.242,floor+1.168,z,Math.PI/2+a)
+ // Each trade stows things differently. Hold the loads against a roll.
+ const top=ceiling-floor-1.168
+ for(const [i,[name,size]] of [left,right].entries()){
+  const e=i?1:-1,x=e*.258
+  const lift=trophy==='lumber'&&i?.148:0
+  wall.put(name,x,lift+.054-library.props[name].low[1]*size,0,i?.23:-.27,size)
+ }
+ if(trophy==='market'){
+  for(const e of [-1,1]){
+   const basket=wall.at(e*.258,0,0)
+   basket.round('oak',oak,0,.011,0,.155,.042,.196,14)
+   for(let i=0;i<3;i++)basket.tube('oak',i%2?walnut:maple,Array.from({length:17},(_,j)=>[.211*Math.sin(j*Math.PI/8),.061+i*.037,.19*Math.cos(j*Math.PI/8)]),.018,6)
+   for(let j=0;j<8;j++){
+    const a=j*Math.PI/4
+    basket.beam('oak',oak,[.17*Math.sin(a),.02,.154*Math.cos(a)],[.219*Math.sin(a),.154,.195*Math.cos(a)],.023)
+   }
+   for(const side of [-1,1])basket.cord([[side*.205,.046,0],[side*.178,.163,0],[0,top,0]],.016,cream,6)
+  }
+  return
+ }
+ if(trophy==='merchant'){
+  wall.box('oak',walnut,0,0,0,1.154,.053,.363)
+  wall.box('oak',oak,0,.05,-.145,1.124,.41,.039)
+  wall.box('oak',maple,0,.45,0,1.183,.044,.396)
+  for(const e of [-1,0,1])wall.box('oak',walnut,e*.544,.05,0,.054,.412,.346)
+  for(const e of [-1,1]){
+   wall.box('oak',paint,e*.256,-.154,0,.506,.147,.35)
+   wall.box('brass',gilt,e*.256,-.093,.18,.101,.041,.018)
+   wall.box('oak',walnut,e*.49,.47,-.121,.08,top-.47,.067)
+  }
+  return
+ }
+ if(trophy==='freight'){
+  for(let j=-2;j<=2;j++)wall.box('oak',oak,0,.008,j*.069,1.043,.045,.061)
+  for(const e of [-1,1]){
+   wall.box('oak',maple,e*.489,.05,0,.062,.23,.368)
+   for(const h of [.076,.195])wall.box('oak',maple,0,h,e*.168,1.019,.061,.034)
+   for(const j of [-1,1])wall.cord([[e*.404,.073,j*.202],[e*.404,-.021,j*.197],[e*.404,-.021,-j*.196],[e*.404,top,-j*.196]],.015,walnut,5)
+  }
+  return
+ }
+ if(trophy==='lumber'){
+  for(const e of [-1,1]){
+   const rack=wall.at(e*.26,e>0?.148:0,0)
+   for(const j of [-1,0,1])rack.tube('oak',j?maple:oak,[[-.254,0,j*.106],[.254,0,j*.106]],.054,10)
+   for(const j of [-1,1]){
+    rack.box('oak',walnut,j*.167,-.08,0,.055,.046,.345)
+    rack.cord([[j*.167,top-rack.y+wall.y,-.141],[j*.167,-.089,-.18],[j*.167,-.089,.18],[j*.167,top-rack.y+wall.y,.141]],.014,cream,6)
+   }
+  }
+  return
+ }
+ if(trophy==='ordnance'){
+  for(const e of [-1,1]){
+   const brass=wall.at(e*.26,0,0)
+   brass.round('plain',0x34373b,0,-.091,0,.161,.122,.192,14)
+   brass.round('brass',gilt,0,.031,0,.201,.022,.2,14)
+   for(let j=0;j<8;j++)brass.at(0,0,0,Math.PI*j/4).box('brass',gilt,0,-.057,.177,.027,.036,.019)
+   brass.round('plain',0x29282a,0,.052,-.163,.023,top-.052,.023,9)
+   brass.round('brass',gilt,0,top-.076,-.163,.059,.077,.059,9)
+  }
+  return
+ }
+ if(trophy==='logging'){
+  wall.box('oak',maple,0,-.05,0,1.114,.103,.346)
+  wall.tube('oak',walnut,[[-.553,0,.158],[.558,0,.158]],.055,9)
+  for(const e of [-1,1]){
+   wall.beam('oak',oak,[e*.452,-.31,-.185],[e*.452,-.049,.137],.078)
+   wall.box('oak',oak,e*.452,-.341,-.178,.083,top+.341,.088)
+   wall.box('plain',0x343a3b,e*.452,-.071,0,.048,.026,.429)
+  }
+  return
+ }
+ if(trophy==='winch'){
+  wall.box('plain',paint,0,0,0,1.033,.053,.318)
+  for(const e of [-1,1]){
+   wall.tube('plain',0x363535,[[e*.482,top,-.126],[e*.482,.084,-.126],[e*.482,.024,.139],[e*.482,top,.139]],.021,8)
+   for(let j=0;j<4;j++)wall.round('brass',gilt,e*.482,.16+j*.179,.139,.033,.041,.033,8)
+  }
+  wall.tube('brass',gilt,[[-.482,.088,.14],[.482,.088,.14]],.018,9)
+  return
+ }
  wall.box('oak',paint,0,0,0,1.072,.053,.321)
  for(const e of [-1,1]){
   for(const v of [-.116,.127])wall.round('brass',gilt,e*.489,.05,v,.012,ceiling-floor-1.21,.012,6)
   wall.box('oak',maple,e*.499,.053,0,.046,.128,.318)
  }
  wall.box('brass',gilt,0,.138,.127,1.036,.022,.022)
- for(const [i,[name,size]] of [left,right].entries())wall.put(name,i?.261:-.261,.054-library.props[name].low[1]*size,0,i?.23:-.27,size)
  if(trophy==='catch'){
   // Cork floats and a net still dripping over the foot of the bunk.
   const net=(i,j)=>[(i-5)*.088,-.079-.064*j-.131*Math.sin(i*Math.PI/10),-.054+.038*Math.cos(i*.65+j*.45)]
@@ -750,14 +831,7 @@ function bedside(m,c,left,right){
    wall.tube('brass',gilt,[[x,0,0],[x,-.087,0],[x,-.087,.052],[x,-.051,.057]],.009,6)
    wall.put('mug',x,-.18,-.044,-Math.PI/2,1.02)
   }
- }else{
-  const valance=Array.from({length:21},(_,i)=>[(i-10)*.049,-.116*Math.sin(i*Math.PI/20),.038])
-  wall.cord(valance,.012,gilt,5)
-  for(let i=1;i<20;i+=3){
-   const [x,y,z]=valance[i]
-   wall.box('canvas',i%2?cloth:paint,x,y-.127,z,.115,.127,.022)
-   wall.box('canvas',cream,x,y-.067,z,.117,.028,.024)
-  }
+
  }
 }
 
