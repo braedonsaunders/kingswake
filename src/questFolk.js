@@ -66,8 +66,6 @@ export function makeQuestFolk(scene,chart,g){
   of(e){return e?.page&&now[e.id+'/'+keyOf(e.story,e.page)]||null},
   // A page with somebody to it is read by going up to them.
   near(e,r=2.6){const f=this.of(e),q=g.walker;return !f||!!q&&!absent(g.w,'quest.'+f.key)&&hypot(f.at.x-q.x,f.at.z-q.z)<r&&abs(f.at.y-q.y)<2},
-  // Looking straight at them: they come before the card players and the boat.
-  faced(e){const f=this.of(e),q=g.walker;if(!f||!q||!this.near(e))return false;const dx=f.at.x-q.x,dz=f.at.z-q.z,d=hypot(dx,dz);return d<.8||(dx*Math.sin(q.yaw)-dz*Math.cos(q.yaw))/d>.7},
   get all(){return Object.values(now).filter(Boolean)}
  }
 }

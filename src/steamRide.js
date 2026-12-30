@@ -118,11 +118,10 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
   }
   if(!o)return best
   for(const e of folk.everyone(o)){
-   if(e.lx===undefined||hypot(e.lx-d.x,e.lz-d.z)>(e.role?2.9:2.3)||abs(e.ly-d.y)>1||!unwalled(d,{x:e.lx,z:e.lz,y:e.ly}))continue
-   if(armed&&!e.role){add(.6,e.lx,e.lz,{focus:true,text:'“Your purse, please”',go:()=>send('steam',{op:'purse',i:e.i})});continue}
+   if(e.lx===undefined||hypot(e.lx-d.x,e.lz-d.z)>(e.role?2.9:2.6)||abs(e.ly-d.y)>1||!unwalled(d,{x:e.lx,z:e.lz,y:e.ly}))continue
+   if(armed&&!e.role&&places[e.i]){add(.6,e.lx,e.lz,{focus:true,text:'“Your purse, please”',go:()=>send('steam',{op:'purse',i:e.i})});continue}
    // The musicians stand together. Pointing at either one should reach them.
    const v=e.role&&e.role!=='hand'?1:.2
-   if(!e.role&&e.i>=places.length)continue
    add(v,e.lx,e.lz,{focus:true,text:label(d.id,e)+(sandwich(g.p,d.id)?.role===e.role&&e.role?' · Parcel':''),go:()=>talk(l,e)})
   }
   return best
@@ -192,6 +191,7 @@ export function makeSteamRide(g,{send,note,converse,modal,resume,dialog}){
    if(g.clock-chat<1.1)return;chat=g.clock
    const k=e.role?.length?(e.role==='player'?aboard.player.chat:s.port?aboard.hand.plank:aboard.hand.rail):small[(e.i*7+today(g.w.time)*3+floor(g.clock/40))%small.length]
    const text=k.replace(/[“”]/g,''),secs=max(2.6,1.2+text.length/14)
+   e.who.greet({secs,gesture:'nod'})
    Promise.resolve(g.sound?.say?.(k,{voice:talker(e),at:{x:e.who.x,y:e.who.y+1.5,z:e.who.z},rank:2,wait:1,by:name})).then(ok=>{if(!ok&&!g.sound?.words?.(text,{by:name,secs}))note(name+': '+text)});return
   }
   o.talk=e.role;page(l,e,name,actor,'first')

@@ -1,3 +1,4 @@
+import {settlements,bySettlement} from './chartSettlements.js'
 import {cities} from '../shared/cities/blocks.js'
 import {places,kinds} from '../shared/gazetteer.js'
 import {trades,wares,wareKeys,sells,harbourNotes} from '../shared/market.js'
@@ -55,18 +56,27 @@ export function crew(g){
 // supplies or a destination gets the nearest answers first.
 export function matches(g,ports,from,query){
  const term=fold(query),words=term.split(' '),rows=[]
- function add(o,key,detail,tags){
+ function add(o,key,detail,tags,rank=0){
   // The four quick choices are categories. Campbell’s Point
   // happens to start with “camp”, but there is no raid there.
   const haystack=fold(['camp','market','falls','crew'].includes(term)?tags:o.name+' '+tags)
-  if(words.every(w=>haystack.includes(w)))rows.push({key,name:o.name,x:o.x,z:o.z,detail,d:Math.hypot(o.x-from.x,o.z-from.z)})
+  if(words.every(w=>haystack.includes(w)))rows.push({key,rank,name:o.name,x:o.x,z:o.z,detail,d:Math.hypot(o.x-from.x,o.z-from.z)})
  }
  const shop=sailmaker()
  if(shop)add(shop,shop.key,shop.kindName,'market sailcloth '+shop.kindName)
  for(const p of ports){
-  if(!trades[p.id])continue
+  const item=bySettlement.get('h.'+p.id)
+  if(!trades[p.id]){
+   if(item)add(p,item.key,item.kind,item.kind,item.rank)
+   continue
+  }
   const sold=goods(p.id),what=sold.filter(k=>words.some(w=>fold(wares[k].name+(k==='cloth'?' sailcloth':'')).includes(w)))
-  add(p,'h.'+p.id,'Sells '+names(what.length?what.slice(0,3):trades[p.id][0]),'town market '+names(sold)+(sold.includes('cloth')?' sailcloth':''))
+  const kind=item?.kind||'Town'
+  add(p,'h.'+p.id,kind+' · Sells '+names(what.length?what.slice(0,3):trades[p.id][0]),kind+' market '+names(sold)+(sold.includes('cloth')?' sailcloth':''),item?.rank)
+ }
+ for(const {q,port,key,rank,kind} of settlements){
+  if(port||['market','camp','falls','crew'].includes(term))continue
+  add(q,key,kind,kind,rank)
  }
  for(const q of places){
   const river=q.id==='chaudiererapids'
@@ -80,5 +90,8 @@ export function matches(g,ports,from,query){
   add(c,'a.'+c.id,detail,'camp '+campStrength(c)+' '+(company?.name||''))
  }
  for(const o of crew(g))add(o,o.key,o.kindName,'friend crew player')
- return rows.sort((a,b)=>a.d-b.d)
+ // A cargo search still wants the nearest seller, including a shop
+ // door. A settlement search wants the largest place of that name.
+ const supply=term==='market'||term==='sailcloth'||wareKeys.some(k=>term===fold(wares[k].name))
+ return rows.sort((a,b)=>(supply?0:b.rank-a.rank)||a.d-b.d)
 }

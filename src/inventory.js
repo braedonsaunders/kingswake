@@ -305,7 +305,7 @@ export function makeInventory(g,{modal,send,select,resume,note,began}){
  // The money the town keeps, which builds and buys for everybody who runs it.
  function till(c){
   const act=(way,n,text)=>`<button class="iv-act" data-iv="crowns/${way}${n}" ${n>0?'':'disabled'}>${text}</button>`,mine=g.p.gold,ten=(n,verb)=>act(verb==='Put in'?'':'-',min(10,n),verb+' '+(n>0?min(10,n):10))
-  return `<div class="iv-till"><span class="iv-gold">${icon('gold')}<b>${c.crowns}</b>${c.crowns===1?'crown':'crowns'} in the store</span>${ten(mine,'Put in')}${act('',mine,'Put in all')}${c.mayTake===false?'':ten(c.crowns,'Take')+act('-',c.crowns,'Take all')}</div>`
+  return `<div class="iv-till">${c.mayTake&&g.equipment.armoury(c.hold)?'<button class="iv-act" data-iv="armoury">Armoury</button>':''}<span class="iv-gold">${icon('gold')}<b>${c.crowns}</b>${c.crowns===1?'crown':'crowns'} in the store</span>${ten(mine,'Put in')}${act('',mine,'Put in all')}${c.mayTake===false?'':ten(c.crowns,'Take')+act('-',c.crowns,'Take all')}</div>`
  }
  function storage(c){
   const f=fill(c),list=places()
@@ -642,6 +642,7 @@ ${grid('pack',5)}</section><section class="iv-side iv-right">${c?storage(c):you(
  }
  function press(cmd){
   const [op,a]=cmd.split('/'),ref=activeRef(),s=ref?.at&&side(ref.at)?.lay[ref.i]
+  if(op==='armoury'){const q=g.equipment.armoury(other()?.hold);if(q)g.equipment.open(q);return}
   if(op==='more-open'){if(ref)openMore(ref.at,ref.i);return}
   if(op==='more-close'){padBack();return}
   if(op==='guide'){

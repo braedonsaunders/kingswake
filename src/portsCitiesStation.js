@@ -549,8 +549,8 @@ export function platformShift(s,night,time,place,state,dining){
     place(2032,at(2.56,2.63),b.a-PI/2,'sailor','chat','sack')
    }
   }
-  if(b.kiosk)place(150+i,from(b.kiosk,0,-.18,b.y),b.kiosk.a+PI,'merchant','chat','tankard')
-  if(b.kind==='flowers'||b.kind==='news')place(150+i,from(b,0,-.42,b.y),b.a+PI,b.kind==='news'?'clerk':'maid','browse',b.kind==='news'?'books':'basket')
+  if(b.kiosk)place(150+i,from(b.kiosk,0,-.18,b.y),b.kiosk.a+PI,'merchant','chat','tankard','vendor')
+  if(b.kind==='flowers'||b.kind==='news')place(150+i,from(b,0,-.42,b.y),b.a+PI,b.kind==='news'?'clerk':'maid','browse',b.kind==='news'?'books':'basket',b.kind)
   if(b.kind==='cab')place(150+i,from(b,1.44,1,b.y),b.a+PI/2,'sailor','chat',null)
  }
  rush(s,night,time,place)

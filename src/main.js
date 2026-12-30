@@ -87,14 +87,14 @@ import {makeFirst} from './firstLight.js'
 import {makeKeeper} from './keeper.js'
 import {makeShops} from './shopBook.js'
 import {makeDoors} from './doorstep.js'
-import {makeStrangers} from './strangers.js'
-import {makeAudience} from './audience.js'
+import {makePeople} from './peopleRegistry.js'
 import {makeSeats} from './seats.js'
 import {makeCats} from './cats.js'
 import {makeDogs} from './dogs.js'
 import {innNames} from './portsCivic.js'
 import {dweller} from './crowd.js'
 import {makeAnnouncer} from './placesUI.js'
+import {makeEquipment} from './kitOut.js'
 import {makeHoldBook} from './holdBook.js'
 import {makeNight} from './nightfall.js'
 import {makeHail} from './hail.js'
@@ -266,6 +266,7 @@ async function converse(site,mark,node,opts={}){
 }
 g.converse=converse
 g.opening=makeOpening(g)
+g.equipment=makeEquipment(g,{modal,send,note,began(){if(g.mode==='nav')g.navPaused=true;menuPage='kitOut'}})
 g.footsteps=footsteps(g)
 g.pens=makePenBook(g,{send,modal,resume,began(){menuPage='pen'}})
 g.quick=makeQuickArms(g,{send,select,note,pose})
@@ -292,7 +293,8 @@ function showNotices(name,{trade,steamer,jobs,bills=[],mail=[]}){
  const head=(post||pinned)&&notices?'<div class="shore-town">Warrants &amp; bounties</div>':''
  modal(name+' notices','<div class="letter"><p>'+trade+'</p><p>'+steamer+'</p></div><div class="grid">'+post+pinned+head+notices+'</div>'+btn('Continue','resume','action'),'Notices, bounties and departures',true)
 }
-g.strangers=makeStrangers(g,{send,note});g.audience=makeAudience(g)
+g.people=makePeople(g,{send,note})
+g.equipment.register()
 g.seats=makeSeats(g,{send,note})
 g.dogs=makeDogs(g,{send,note});g.cats=makeCats(g)
 g.magpies=makeMagpies(g,{note})
@@ -1541,7 +1543,7 @@ function paintIt(dt){
  if(ocean&&(g.walker||g.mode==='nav'))ocean.render(dt)
 }
 // A page that goes on below its frame says so by fading at the foot.
-let lastFold=0
+let lastFold=0,lastAside=0,asideTime=0
 // The charts keep extra paper outside the window for panning. Only
 // their lists scroll. Measuring the paper masks the whole chart.
 const fold=()=>{for(const e of document.querySelectorAll('.panel:not(.lakebook),.lb-list,.nv-overlay>div:not(.nv-map),.nv-yard aside section,.lr-split article'))e.classList.toggle('more',e.scrollHeight-e.clientHeight-e.scrollTop>10)}
@@ -1591,16 +1593,23 @@ function frame(ms){
   if(g.mode==='dialog'&&menuPage==='pack')safe('pack',()=>g.inventory.render(g.clock))
   if(ms-lastHUD>(g.shadowRan?96:48)){safe('hud',hud);lastHUD=ms}
  }
- if(view&&!curtain&&!g.opening.active){safe('places',()=>g.places.update());safe('oddments',()=>g.odd.update(dt));safe('ferry',()=>g.ferry.update());safe('steam',()=>g.steam.update(dt));safe('youngsters',()=>g.youngsters.update(dt));safe('strangers',()=>{g.strangers.update();g.audience.update()});safe('magpies',()=>g.magpies.update())}
- if(view&&(!curtain||g.opening.active))safe('dogs',()=>{g.dogs.update(dt);g.cats.update(dt)})
+ // While the chart is moving, sample the covered notices and nearby
+ // scenery together. Keep every tick, input, sound and server update.
+ const moving=start<g.chartHand&&(g.mode==='nav'&&g.charted?.()||g.mode==='dialog'&&menuPage==='lakebook')
+ const refresh=!moving||ms-lastAside>=80
+ asideTime+=dt
+ if(refresh)lastAside=ms
+ if(refresh&&view&&!curtain&&!g.opening.active){safe('places',()=>g.places.update());safe('oddments',()=>g.odd.update(asideTime));safe('ferry',()=>g.ferry.update());safe('steam',()=>g.steam.update(asideTime));safe('youngsters',()=>g.youngsters.update(asideTime));safe('people',()=>g.people.update());safe('magpies',()=>g.magpies.update())}
+ if(refresh&&view&&(!curtain||g.opening.active))safe('dogs',()=>{g.dogs.update(asideTime);g.cats.update(asideTime)})
+ if(refresh)asideTime=0
  // Nobody is robbed or sunk while they read. With friends aboard the lake only
  // waits once everybody has a page open.
  const loading=g.mode==='loading'||curtain||g.opening.active,reading=loading||!!view&&(g.mode==='dialog'&&!g.parley.busy&&!g.talking&&menuPage!=='cards'&&menuPage!=='lost'||g.mode==='nav'&&!!g.desk)
  if(view&&(reading!==g.reading||loading!==g.waiting)&&ws?.readyState===1){g.reading=reading;g.waiting=loading;send('still',{value:reading,loading})}
  if(view&&ms-foes>200){foes=ms;const q=g.walker;g.fight=g.mode==='play'&&rivals().some(e=>e.hp>0&&distance(e,q)<(e.target===g.p.id?22:11)&&Math.abs(e.y-q.y)<8)}
  safe('wounds',()=>g.wounds.update(dt));safe('party',()=>g.party.update(dt));safe('mirror',()=>g.mirror.update(dt,k=>keys.has(k)));safe('sunk',()=>g.sunk.update(dt))
- if(ms-lastFold>240&&(g.mode==='dialog'||g.mode==='nav')){lastFold=ms;fold()}
- safe('ledger',()=>ledger.update());safe('hush',()=>g.hush.update());safe('purse',()=>view&&g.purse.look())
+ if(!moving&&ms-lastFold>240&&(g.mode==='dialog'||g.mode==='nav')){lastFold=ms;fold()}
+ safe('ledger',()=>ledger.update());safe('hush',()=>g.hush.update());if(refresh)safe('purse',()=>view&&g.purse.look())
  safe('mouths',()=>{g.mouths=sound.mouths();g.parley.tick(g.mouths)})
  // Whoever calls out in the street opens their mouth to do it.
  for(const m of g.mouths||[])if(m.at&&g.folk){let near,d=1.4;for(const b of g.folk){const r=Math.hypot(b.x-m.at.x,b.z-m.at.z);if(r<d){d=r;near=b}}if(near?.who.speak)near.who.speak(m.v);else sayAt(m.at,m.v)}
@@ -1757,6 +1766,7 @@ async function start(){
   if(m.type==='butts')g.butts?.event(m)
   if(m.type==='sky')g.skies?.event(m)
   if(m.type==='echo')g.echoes?.event(m)
+  if(m.type==='kitOut')g.equipment.event(m)
   if(m.type==='hold'){g.holds?.event(m);g.town.event(m)}
   if(m.type==='rest')g.night.event(m)
   if(m.type==='skiff')g.skiffs?.event(m)
@@ -1838,7 +1848,8 @@ async function welcomeBack(m){
  if(soar.on)soar.leave()
  const q={...m.players.find(p=>p.id===m.id),...m.lore}
  for(const k in g.p)if(!(k in q))delete g.p[k]
- Object.assign(g.p,q);initKit(g.p);g.w=m.w;g.players=m.players;g.hearths=m.hearths||{}
+ Object.assign(g.p,q);initKit(g.p);g.w={...m.w,stamp:m.w.time};g.players=m.players;g.hearths=m.hearths||{}
+ g.line.hear(m.w.time)
  // The line was gone, their legs were not. They go on from where they stand.
  const was=g.walker,away=(performance.now()-(g.lostAt||0))/1000,t=q.travel,plain=o=>o&&!['deck','row','ride','rung','aboard','gang','fall'].some(k=>o[k])
  g.placed=0;menuPage='';mode('loading')

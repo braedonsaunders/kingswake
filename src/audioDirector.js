@@ -250,6 +250,8 @@ export class Director{
   }
   const heard=!submerged?hearPlaces(p,g,{put,night,storm,open,land}):null
   if(heard&&!inInn)band=heard
+  // Close to a band the ear follows the band, and the rain falls back behind it.
+  if(heard?.near>.4)for(const k of ['rain','rain-water','squall','canopy'])if(plan[k])plan[k]*=1-.75*min(1,(heard.near-.4)*2.5)
   // Things that are only there some nights bring their own noise with them.
   if(!submerged){for(const [k,v,at] of g.haunts||[])put(k,v,at);g.steam?.noises(put);const tune=g.steam?.band();if(tune)band=tune}
   const fogged=g.fog?.inside||0

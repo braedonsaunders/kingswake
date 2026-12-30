@@ -1,4 +1,5 @@
 import {armour,isArmour,gradeOf} from './armour.js'
+import {rounds} from './arms.js'
 import {weaponGrade} from './weapons.js'
 import {title,owns} from './kit.js'
 import {starter,stowable,hasGear} from './equipment.js'
@@ -13,6 +14,8 @@ export function stow(p,b,k){
  const entry=[grade]
  if(used!=null)entry.push(used)
  if(!p.gear[k])entry[2]=true
+ if(rounds(p,k))entry[3]=rounds(p,k)
+ if(p.loaded)delete p.loaded[k]
  ;(b.rack??={})[k]=entry
  delete p.gear[k]
  if(p.issued)delete p.issued[k]
@@ -32,6 +35,7 @@ export function draw(p,b,k){
  if(have[2])(p.issued??={})[k]=1
  else p.gear[k]=have[0]
  if(have[1]!=null)(p.condition??={})[k]=have[1]
+ if(have[3])(p.loaded??={})[k]=have[3]
  delete b.rack[k];if(!Object.keys(b.rack).length)delete b.rack
  return ''
 }

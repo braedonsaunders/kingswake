@@ -1,8 +1,8 @@
 import {from} from '../plan.js'
 
-const {PI,sin,cos,hypot,floor,min,max,ceil}=Math
+const {PI,sin,cos,hypot,min,max,ceil}=Math
 const company=['goodwife','sailor','merchant','clerk','maid','docker','captain','deckhand']
-const jobs=['supper','porter','theatre','patrol','visiting','delivery','sweethearts','baker']
+const jobs=['supper','porter','theatre','police','visiting','delivery','sweethearts','baker']
 const loads=[null,'sack',null,null,'handbasket','books',null,'basket']
 const plans=new WeakMap()
 
@@ -20,10 +20,10 @@ function lanes(s){
  const route=(o,x,z,u,v,...args)=>line(from(o,x,z),from(o,u,v),...args)
  if(s.streets){
   for(const r of s.streets){
-   if(r.index>=23&&r.index<=25||r.index===28||r.index===54)continue
+   if(r.index===28||r.index===54)continue
    // Leave the full width of the lift stairs free for the player.
    if(r.index===21||r.index===35){
-    line(r,from(s,-234,r.index===21?-29:73),1.64,'patrol',r.walk?.y)
+    line(r,from(s,-234,r.index===21?-29:73),1.64,'police',r.walk?.y)
     line(from(s,-224,r.index===21?-29:72),{x:r.u,z:r.v},1.64,'porter',r.walk?.y)
     continue
    }
@@ -31,7 +31,7 @@ function lanes(s){
   }
   const {x,north,south,deck}=s.city.bridge
   // Stay on the fixed approaches, even when both leaves are up.
-  route(s,x,north+1,x,north+24,.86,'patrol',deck)
+  route(s,x,north+1,x,north+24,.86,'police',deck)
   route(s,x,south-1,x,south-24,.86,'sweethearts',deck)
   for(const q of s.squares){
    const park=q.ward===3
@@ -69,11 +69,11 @@ export function evening(s,eye,time,place){
  const late=h<580,quiet=h>=200&&late
  for(const r of plans.get(s)||lanes(s)){
   if(r.plot?.gone||(eye.x-r.cx)**2+(eye.z-r.cz)**2>r.reach)continue
-  const n=ceil(r.d/(quiet?36:late?15:6.3))
+  const n=ceil(r.d/(quiet?s.house?17:32:late?15:6.3))
   for(let i=0;i<n;i++){
    const k=r.index*47+i,group=30000+k*3
-   const job=quiet?['patrol','baker','porter'][k%3]:i%3?jobs[k%8]:r.job
-   const patrol=job==='patrol',speed=1.02+k%5*.084
+   const job=quiet?['police','baker','porter'][k%3]:i%3?jobs[k%8]:r.job
+   const patrol=job==='police',speed=1.02+k%5*.084
    const len=r.d-3,rest=patrol?2:4+k%7,half=len/speed+rest
    const t=(time+(.5+i)*2*half/n+r.index*7.31)%(2*half),back=t>=half
    const run=(t%half)*speed,wait=run>=len,p=back?len-min(len,run):min(len,run)
@@ -91,6 +91,15 @@ export function evening(s,eye,time,place){
    }
   }
  }
+ if(s.fork&&!s.market.plot.gone&&h>=2060){
+  for(const [i,t] of s.market.stalls.entries()){
+   const group=60300+i*4
+   for(let j=0;j<3;j++){
+    const x=t.x+(j-1)*1.15,z=t.z+1.63+(j===1?.76:0)
+    place(group+j,from(s.market,x,z,s.market.y),.26*(j-1),company[(i+j)%8],j===1?'hear':'browse',j===1?null:'handbasket','shop',group)
+   }
+  }
+ }
  if(!s.streets)return
  const [market,q]=s.squares
  const at=(o,id,x,z,a,as,clip,prop,job,group,run)=>{if(!o.plot.gone)place(id,from(o,x,z),a,as,clip,prop,job,group,run)}
@@ -103,13 +112,18 @@ export function evening(s,eye,time,place){
  }
  if(q.plot.gone)return
  if(!quiet){
+  for(const [i,x] of [-9.5,-5.8,5.8,9.5].entries()){
+   const group=60120+i*2
+   at(q,group,x,-13,PI,company[i],'dine',null,'cafe',group)
+   at(q,group+1,x,-11,0,company[i+4],'sit',null,'cafe',group)
+  }
   // A show empties into the square in little knots. Some stay for the fiddle.
   at(q,60100,-5,-6,-PI/2,'sailor','fiddle','fiddle','fiddler',60100)
   for(let i=0;i<10;i++){
    const t=i*.628
    at(q,60101+i,-5+cos(t)*2.84,-6+sin(t)*2.84,PI/2-t,company[i%8],'dance',null,'dance',60100)
   }
-  at(q,60115,-26,19.3,-2.46,'docker',time%11<7?'chat':'sup','tankard','argument',60115)
+  at(q,60115,-26,19.3,-2.46,'docker',time%11<7?'chat':'sup','tankard','drunk',60115)
  }
  if(late)return
  for(let i=0;i<7;i++){

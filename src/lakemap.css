@@ -104,6 +104,7 @@ body:has(#navy .nv-map) #notices{left:92px}
 @media(max-height:760px){.lb-rail .icon{width:24px;height:24px}.lb-rail b{font-size:15px}.lb-card strong{font-size:20px}}
 @media(max-width:1000px){.lakebook.open .chart-keys{display:none}.lb-drawer{width:min(404px,100vw - 76px)}}
 @media(prefers-reduced-motion:reduce){.lb-drawer,.lb-card,.lb-rail em{transition:none!important}}
-.lb-map>canvas.chart-layer{inset:0 auto auto 0;pointer-events:none;transform-origin:0 0;will-change:transform}
+.chart-sheet{position:absolute;inset:0;pointer-events:none;transform-origin:0 0;will-change:transform}
+.chart-sheet>canvas{position:absolute;left:0;top:0;display:block;transform-origin:0 0}
 .chart-reading{position:absolute;z-index:1;left:-64px;top:-20px;width:128px;text-align:center;font:18px/28px "Barlow Condensed";white-space:pre;background:#031315db;pointer-events:none}
 .chart-reading.camp{left:-110px;width:220px;background:#031315f5}

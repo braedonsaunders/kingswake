@@ -1,0 +1,36 @@
+import * as T from 'three/webgpu'
+import {If,vec3,dot,length,smoothstep,uniform} from 'three/tsl'
+
+// Only the closest lighthouse in range can light the scene. Its position
+// is relative to the eye so the narrow end stays on the lens across the lake.
+const lamp=uniform(new T.Vector4(0,0,0,0)),axis=uniform(new T.Vector4()),tint=uniform(new T.Color())
+export function sweepLight(x,y,z,power,dx,dz,reach,height,colour){
+ lamp.value.set(x,y,z,power)
+ axis.value.set(dx,dz,reach,height)
+ tint.value.set(colour)
+}
+export function clearSweep(){lamp.value.w=0}
+
+export function inBeam(c,p,z,u){
+ If(lamp.w.greaterThan(.001).and(z.greaterThan(0)),()=>{
+  const hit=u.viewTo.mul(p).toVar(),distance=length(hit).max(.001).toVar(),ray=hit.div(distance)
+  const dir=vec3(axis.x,0,axis.y),reach=axis.z
+  // Closest approach of the eye ray to the two opposed shafts. Cut
+  // the illuminated air off at the first surface, including the water.
+  const face=dot(ray,dir).toVar(),v=ray.sub(dir.mul(face)).toVar()
+  const crossing=dot(v,v).toVar(),t=dot(lamp.xyz,v).div(crossing.max(.0001)).toVar()
+  const at=ray.mul(t).sub(lamp.xyz),along=dot(at,dir).toVar(),r=along.abs().div(reach)
+  const width=along.abs().mul(.038).add(.22).toVar(),off=at.sub(dir.mul(along)).div(width).toVar()
+  const ends=smoothstep(width.negate(),width,t).mul(smoothstep(width.negate(),width,distance.sub(t)))
+  const clear=d=>d.mul(u.visibility).pow2().negate().exp()
+  const beam=dot(off,off).mul(-1.8).sub(r.mul(6)).exp().mul(ends,clear(t),smoothstep(.001,.055,crossing),smoothstep(.6,1,r).oneMinus(),
+   u.mist.mul(.039).add(.00014),face.pow2().pow2().mul(.85).add(1))
+  // The lower fringe grazes the deck and widens to a dim pool on the shore.
+  const b=hit.sub(lamp.xyz).toVar(),run=dot(b,dir).abs().toVar()
+  const across=b.x.mul(axis.y).sub(b.z.mul(axis.x)).div(run.mul(.13).add(.47))
+  const below=b.y.add(run.mul(.08)).div(run.mul(.21).add(axis.w.mul(.55),.8))
+  const pool=across.pow2().add(below.pow2(),run.mul(.024)).negate().exp()
+   .mul(smoothstep(.35,2,run),smoothstep(.24,.72,run.div(reach)).oneMinus(),clear(distance))
+  c.addAssign(tint.mul(lamp.w,beam.add(c.mul(1.6).add(.038).mul(pool))))
+ })
+}

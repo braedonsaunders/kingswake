@@ -206,3 +206,22 @@ test('Rideable carousel, Ring Toss, High-Striker (solo & vs friend) with kept si
     assert.ok(/bone dry|not a drop/i.test(rainy), 'predicts bone dry during rain')
   }
 })
+
+test('everybody at the fair faces the way they walk, and their legs go forward', () => {
+  const a = {}, b = {}
+  for (const now of [520, 1510]) for (const q of fairWatch()) for (let t = 3; t < 60; t += 7.3) {
+    if (!fairLife(q, now, a, t) || !['walk', 'run'].includes(a.clip)) continue
+    const from = { ...a }
+    fairLife(q, now, b, t + .05)
+    const dx = b.x - from.x, dz = b.z - from.z, far = Math.hypot(dx, dz)
+    if (far < .02) continue
+    const facing = (dx * Math.sin(from.a) + dz * Math.cos(from.a)) / far
+    if (facing < .7) {
+      // Only on the very step that turns a corner.
+      fairLife(q, now, a, t - .3); const c = { ...a }; fairLife(q, now, b, t - .25)
+      const ex = b.x - c.x, ez = b.z - c.z
+      assert.ok((ex * Math.sin(c.a) + ez * Math.cos(c.a)) / Math.hypot(ex, ez) > .7, `${q.job} ${q.id} walks backwards`)
+    }
+    assert.ok(b.run >= from.run, `${q.job} ${q.id} strides backwards`)
+  }
+})

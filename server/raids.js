@@ -1,3 +1,6 @@
+import {fighterKit} from '../shared/kitOut.js'
+import {useRound,returnKit} from './kitOut.js'
+import {townPlaces} from '../shared/townRoom.js'
 import {factions,companies,factionAt,allegiance,between} from '../shared/factions.js'
 import {manages} from '../shared/stores.js'
 import {factionEvent,support} from './factions.js'
@@ -241,11 +244,11 @@ function turnedBack(world,c,why){
  call.down=why==='down'?call.size:0;call.why=why==='sunk'?'sunk':'full';call.st='go';finish(world,c)
 }
 const ashore=m=>m.e.hp>0&&!m.aboard
-const view=({h,d,call})=>({k:'raid',st:call.st,faction:call.faction,stage:call.stage,fire:call.fire,aid:call.aid,size:call.size,retire:call.retire,men:call.men.filter(ashore).map(m=>m.e.id),boss:call.men[0]&&ashore(call.men[0])?call.men[0].e.id:0,
+const view=({h,d,call})=>({k:'raid',st:call.st,faction:call.faction,stage:call.stage,militia:call.militia.map(q=>q.id),fire:call.fire,aid:call.aid,size:call.size,retire:call.retire,men:call.men.filter(ashore).map(m=>m.e.id),boss:call.men[0]&&ashore(call.men[0])?call.men[0].e.id:0,
  escort:call.men[0]?.e.escort,rally:call.rally,price:call.price,settle:call.settle,n:d.raid.n,won:d.raid.won,until:round(call.until||0),seen:!!call.rung,early:call.early,who:[]})
 
 // ---- What the town does about it -------------------------------------------
-const brave=q=>(q.t==='strong'?3:q.t==='quick'||q.t==='cheery'?2:q.t==='gloomy'||q.t==='old'?-2:0)+(q.id*7%10)/10
+const brave=q=>(q.kit?.hand?8:q.militia?5:0)+(q.t==='strong'?3:q.t==='quick'||q.t==='cheery'?2:q.t==='gloomy'||q.t==='old'?-2:0)+(q.id*7%10)/10
 function alarm(world,c){
  const {h,d,call}=c,free=d.folk.filter(q=>q.a!=='aboard'&&!(q.militia&&c.near().some(b=>b.id===q.j&&b.kind==='shoreGun'))),up=new Set(manned(c).map(b=>b.id)),n=min(6,Math.ceil(free.length*.45))
  // Whoever has the tower goes up it. The ones with the stomach for it fetch a
@@ -280,35 +283,60 @@ function* stand(world,c,q,i,n){
  yield* brawl(world,c,q,call)
 }
 const targets=call=>call.men.filter(m=>ashore(m)&&!m.e.yield&&!m.off)
+// Use the same space around a defender that everybody sees in the yard.
+function defenders(world,c){
+ const {call}=c,now=world.w.time
+ if(call.placed!==now){
+  call.placed=now;call.places=townPlaces(c.h,c.d,world.w,world.atlas)
+  call.people=[]
+  for(const [q,at] of call.places)if(!q.dazed){at.hp=1;call.people.push(at)}
+ }
+ return call.places
+}
 function* brawl(world,c,q,call){
+ const ally={id:0,ally:true,skills:{fighting:0}}
  while(!over(c,call)){
-  const now=world.w.time,g=whereIs(q,now)
-  if(call.fire?.until>now&&distance(g,call.fire)<9){
-   yield* c.act(q,'gaze',1.4,call.fire);continue
+  const now=world.w.time,g=defenders(world,c).get(q)||whereIs(q,now),kit=fighterKit(q,c.d.stock)
+  const range=kit.range||1.9,ranged=kit.kind==='bow'||kit.kind==='firearm'
+  const from={x:g.x,z:g.z,y:c.feet.at(g.x,g.z).y}
+  let t,score=Infinity
+  if(call.st==='war')for(const m of targets(call)){
+   const d=distance(g,m.e)
+   if(d>range&&distance(m.e,c.h)>46)continue
+   const can=d<range&&visible(world.marches,from,m.e)
+   const rank=d-(can?300:0)-(m.load?4:0)
+   if(rank<score){score=rank;t={m,can}}
   }
-  const t=call.st==='war'&&targets(call).map(m=>({m,d:hypot(m.e.x-g.x,m.e.z-g.z)+(m.e.load?-4:0)})).filter(o=>distance(o.m.e,c.h)<46&&!(call.men.length>2&&o.m.e.target)).sort((a,b)=>a.d-b.d)[0]
-  if(!t){yield* c.act(q,'pans',1.6,call.men.find(ashore)?.e||call.shore);continue}
-  const e=t.m.e;if(hypot(e.x-g.x,e.z-g.z)<1.9){
-   c.set(q,{a:'whack',f:round(facing(g,e)*100)/100});yield now+.55
-   if(!over(c,call)&&ashore(t.m)&&distance(whereIs(q,world.w.time),e)<2.7)whack(world,c,t.m,q)
-   yield world.w.time+.75+random()*.5;continue
+  if(!t){yield* c.act(q,'pans',.6,call.men.find(ashore)?.e||call.shore);continue}
+  const {m}=t,e=m.e
+  if(t.can){
+   c.set(q,{a:ranged?'gaze':'whack',f:round(facing(g,e)*100)/100});yield now+(ranged?.72:.55)
+   if(call.st==='war'&&!over(c,call)&&ashore(m)&&!e.yield&&distance(from,e)<range+.65&&visible(world.marches,from,e)&&useRound(world,c,q,kit)){
+    if(ranged){
+     from.y+=1.45
+     cover(world.marches,ally,from,{x:e.x,y:e.y+1.12,z:e.z},kit.damage)
+     if(kit.kind==='firearm')world.emit({type:'combat',shore:true,kind:'report',id:0,gun:kit.weapon,at:from,yaw:-facing(g,e),pitch:0})
+    }else{
+     const n=kit.damage||5,at={x:e.x,y:e.y+1.6,z:e.z}
+     e.wound=reaction(e,g,at,n,kit.weapon?'cut':'pan',world.w.time)
+     world.marches.strike(e,ally,n)
+     world.emit({type:'combat',shore:true,kind:kit.weapon?'cut':'smash',pan:!kit.weapon,id:0,enemy:e.id,n,fatal:e.hp<=0,at,wound:e.wound,from})
+     if(m.load&&random()<.45)drop(world,c,m)
+    }
+    yield world.w.time+(kit.reload||.75+random()*.5)
+   }
+   continue
   }
-  const way=c.feet.way(g,e,1.3);if(!way){yield* c.act(q,'pans',1.5,e);continue}
-  c.set(q,{a:'charge',p:way,v:3.5,x:way.at(-2),z:way.at(-1)});yield now+min(.8,max(.25,lengthOf(way)/3.5))
+  const way=c.feet.way(g,e,1.2)||c.feet.way(g,e,2.3)
+  if(!way){yield* c.act(q,'gaze',.55,e);continue}
+  c.set(q,{a:'charge',p:way,v:3.5,x:way.at(-2),z:way.at(-1)});yield now+min(.5,max(.2,lengthOf(way)/3.5))
   const at=whereIs(q,world.w.time);q.x=r1(at.x);q.z=r1(at.z)
  }
  delete q.dazed;yield* c.act(q,call.good===false?'gaze':any(['clap','wave','cheers']),6,call.shore)
 }
-// A frying pan, on a hat.
-function whack(world,c,m,q){
- const e=m.e,{call}=c,area=world.marches;if(e.hp<=0||e.yield)return
- const at={x:e.x,y:e.y+1.6,z:e.z};e.wound=reaction(e,q,at,5,'pan',world.w.time)
- area.strike(e,{ally:true,skills:{fighting:0}},5);world.emit({type:'combat',shore:true,kind:'smash',pan:true,id:0,enemy:e.id,n:5,fatal:e.hp<=0,at,wound:e.wound,from:{x:q.x,y:e.y+1.4,z:q.z}})
- if(m.load&&random()<.45)drop(world,c,m)
-}
 // Down they sit, in the grass, and think about it.
 function floored(world,c,q){
- const call=c.call;q.dazed=world.w.time+10;lift(c,q,-4,'A knock on the head',world.w.time)
+ const call=c.call;returnKit(world,c,q);q.dazed=world.w.time+10;lift(c,q,-4,'A knock on the head',world.w.time)
  c.rouse(q,(function*(){const at=whereIs(q,world.w.time);q.x=r1(at.x);q.z=r1(at.z);yield* c.act(q,'dazed',9,at.a);delete q.dazed;yield* brawl(world,c,q,call)})())
 }
 
@@ -346,11 +374,17 @@ export function landed(world,c){
   if(i===3&&call.stage===6){e.special='bugler';e.name='Bugler'}
   e.full??=e.hp
   const shield=i&&i===call.escort&&call.men[0]?.e.boss,ux=sin(a),uz=cos(a)
-  const side=shield?.55:((i-1)%3-1)*1.7,back=shield?-1.1:2.6+floor((i-1)/3)*1.8
-  const spot=i?c.feet.stand(mid.x+ux*back+uz*side,mid.z+uz*back-ux*side,3)||mid:mid
+  const side=((i-1)%3-1)*1.7,back=2.6+floor((i-1)/3)*1.8
+  const spot=i&&!shield?c.feet.stand(mid.x+ux*back+uz*side,mid.z+uz*back-ux*side,3)||mid:mid
   if(shield){
    e.name='Envoy’s guard'
-   call.men[0].e.escort=e.id
+   const captain=call.men[0].e
+   captain.escort=e.id
+   if(!joining)for(let j=0;j<8;j++){
+    const x=captain.x+1.24*sin(a+j*Math.PI/4),z=captain.z+1.24*cos(a+j*Math.PI/4)
+    if(!c.feet.free(x,z)||v.enemies.some(o=>hypot(o.x-x,o.z-z)<.95))continue
+    Object.assign(e,{x,z,y:c.feet.at(x,z).y});break
+   }
   }
   v.enemies.push(e);call.men.push({e,hp:e.hp,spot:{x:spot.x,z:spot.z},kind})
  })
@@ -367,11 +401,40 @@ function ring(world,c){
  if(d.folk.length)world.emit({type:'hold',op:'shout',id:h.id,q:any(d.folk).id,k:'raid'})
  alarm(world,c)
 }
+// Two men in the same file often want the same corner. The second
+// takes the nearest free place to the side, leaving the first room.
+function stepAside(c,m,to){
+ const {e}=m,others=c.call.men.filter(o=>o!==m&&ashore(o)&&distance(o.e,e)<4)
+ if(!others.length)return null
+ const a=facing(e,to),sign=e.index%2?1:-1
+ let best=null,score=Infinity
+ for(const r of [1.15,1.8,2.5])for(const turn of [.95,-.95,1.5,-1.5,2.2,-2.2,2.85,-2.85]){
+  const b=a+turn*sign,x=e.x-sin(b)*r,z=e.z-cos(b)*r,p={x,z}
+  const cost=distance(p,to)+r*.45
+  if(cost>=score||!c.feet.free(x,z)||!c.feet.clear(e.x,e.z,x,z))continue
+  if(others.some(o=>distance(o.e,p)<.92||o.aside&&distance(o.aside,p)<.9))continue
+  if(c.call.people.some(q=>distance(q,p)<.86))continue
+  // Check the first stride too. A free spot behind somebody is no use.
+  const q={x:e.x-.25*sin(b),z:e.z-.25*cos(b)}
+  if(others.some(o=>distance(o.e,q)<min(.79,distance(o.e,e))))continue
+  best=p;score=cost
+ }
+ return best
+}
 // Walks a man along a path of his own. True when he is there, null when there is none.
 function walk(world,c,m,to,v,near=.7){
  const e=m.e,now=world.w.time
- if(distance(e,to)<near)return true
- if(m.to!==to){m.to=to;m.way=null;m.tries=0;m.think=0}
+ if(distance(e,to)<near){m.way=m.aside=null;e.walk=0;return true}
+ if(m.aside){
+  if(now<m.until&&distance(e,m.aside)>.22){
+   m.lastStep=now;e.walk=0;approach(world.marches,e,m.aside,v)
+   if(e.walk)return false
+  }
+  m.aside=null;m.way=null
+ }
+ // After stopping for a fight, start from where the fight ended.
+ if(m.way&&now-m.lastStep>.25)m.way=null
+ if(m.to!==to||m.revision!==c.feet.revision||m.way&&hypot(m.x-to.x,m.z-to.z)>1){m.to=to;m.revision=c.feet.revision;m.x=to.x;m.z=to.z;m.way=null;m.tries=0;m.think=0}
  if(!m.way){
   if(now<(m.think||0))return false
   // Not everything can be walked right up to. After that, near enough will do.
@@ -379,9 +442,20 @@ function walk(world,c,m,to,v,near=.7){
   Object.assign(m,{way,leg:2,far:1e9,was:now})
  }
  const q={x:m.way[m.leg],z:m.way[m.leg+1]},d=distance(e,q)
- if(d<.5){m.leg+=2;m.far=1e9;m.was=now;if(m.leg>=m.way.length)m.way=null;return distance(e,to)<max(near+.6,m.tries?1.9+m.tries:0)}
+ if(d<.22){m.leg+=2;m.far=1e9;m.was=now;if(m.leg>=m.way.length)m.way=null;return distance(e,to)<max(near+.6,m.tries?1.9+m.tries:0)}
+ m.lastStep=now;e.walk=0
  approach(world.marches,e,q,v)
- if(d<m.far-.25){m.far=d;m.was=now}else if(now-m.was>1.8){m.way=null;m.think=now+.3;if(++m.tries>5)return null}
+ if(d<m.far-.19){m.far=d;m.was=now}
+ else if(now-m.was>.5){
+  // Let whoever owns the gap finish a stride before trying it again.
+  m.way=null;m.think=now+.3+.08*(e.index%3)
+  if(c.call.st==='line'&&distance(e,to)<5.5&&e.id!==c.call.men[0].e.escort){
+   m.spot={x:e.x,z:e.z};e.walk=0
+   return true
+  }
+  m.aside=stepAside(c,m,q);m.until=now+1.1
+  if(++m.tries>4)return null
+ }
  return false
 }
 function carry(world,c,m){
@@ -467,6 +541,11 @@ function war(world,c,why='fight'){
  call.st='war';call.began=now;call.lifted={};call.had={};const s=c.d.stock;for(const k in goods)call.had[k]=k==='gold'?s[k]*.8:s[k]
  const kinds=Object.keys(goods).filter(k=>call.had[k]*share>=1).sort((a,b)=>min(armful,call.had[b]*share)*(b==='gold'?2:1)-min(armful,call.had[a]*share)*(a==='gold'?2:1))
  let i=0;for(const m of call.men){const e=m.e;e.calm=false;e.next=now+.9+random();e.alert=0;if(m!==call.men[0]&&!['vanguard','archer','musketeer'].includes(m.kind)&&!['bugler','medic'].includes(e.special)&&kinds.length){m.want=kinds[i++%kinds.length];const t=c.depot(m.want==='gold'?'ore':m.want);m.goal={x:t.x+(i%3-1)*.6,z:t.z+.35*(i%2)}}}
+ // Drop the muster route at the current step, not at its destination.
+ for(const q of call.militia)if(!q.dazed){
+  const at=whereIs(q,now);delete q.p;delete q.in;q.x=r1(at.x);q.z=r1(at.z)
+  c.rouse(q,brawl(world,c,q,call))
+ }
  wallRun(c);diversion(c)
  event(world,c,'war',{why,broken:call.broken});tell(world,c)
 }
@@ -485,6 +564,13 @@ function aboard(world,c,m){
  m.load=null
 }
 function step(world,c,now){
+ const area=world.marches,call=c.call
+ if(!call.men.length||call.st==='over'||call.st==='away')return muster(world,c,now)
+ defenders(world,c)
+ area.yard={feet:c.feet,people:call.people}
+ try{return muster(world,c,now)}finally{area.yard=null}
+}
+function muster(world,c,now){
  const {w}=world,{h,d,call}=c,area=world.marches
  // News from the last camp can reach a boat already on its way.
  if(w.factions[call.faction].gone&&call.st!=='over')return standDown(world,c)
@@ -496,7 +582,22 @@ function step(world,c,now){
  // Somebody would not wait to be spoken to.
  if(call.st==='line'||call.st==='talk'){
   if(attacked(call))return war(world,c,'struck')
-  let there=0;for(const m of call.men){const e=m.e;e.walk=0;e.guard=e.id===boss.e.escort;if(walk(world,c,m,m.spot,m===boss?1.75:1.9)!==false){there++;e.angle=facing(e,m===boss&&near.length?near.reduce((a,b)=>distance(a,e)<distance(b,e)?a:b):h)}}
+  let there=0
+  for(const m of call.men){
+   const e=m.e;e.walk=0;e.guard=e.id===boss.e.escort
+   // Let the pair go first. A guard aims for his captain's shoulder,
+   // even when somebody else took the spot marked on the ground.
+   if(e.guard){
+    if(distance(e,boss.e)>1.85){
+     walk(world,c,m,boss.e,2.6,1.25)
+     if(distance(e,boss.e)>2.35)continue
+    }
+   }else{
+    if(m!==boss&&boss.e.escort&&now-call.since<1.25)continue
+    if(walk(world,c,m,m.spot,m===boss?1.75:1.9)===false)continue
+   }
+   there++;e.angle=facing(e,m===boss&&near.length?near.reduce((a,b)=>distance(a,e)<distance(b,e)?a:b):h)
+  }
   if(call.st==='line'&&(there===call.men.length||now-call.since>30)){call.st='talk';call.until=now+patience*(call.retire?2.2:1);event(world,c,call.retire?'retire':'land',{men:call.size});tell(world,c)}
   if(call.st==='talk'&&now>call.until){if(call.retire)leave(world,c,'later');else war(world,c,'impatient')}
   return
@@ -539,28 +640,34 @@ function step(world,c,now){
   }
   for(const m of call.men){
    if(!ashore(m)||m.e.yield||m.e.stun>now)continue
-   const e=m.e;if(m.load&&e.hp<m.hp-14){drop(world,c,m);m.done=false}
+   const e=m.e;e.walk=0;if(m.load&&e.hp<m.hp-14){drop(world,c,m);m.done=false}
    m.hp=e.hp
    if(m.cross){climb(world,m,now);continue}
    if(m.wall&&crossWall(world,c,m,now))continue
    // Let the shield take the first rush. A defender can draw the guard
    // away or stun him and get a clear cut before the envoy joins in.
-   if(m===boss&&guard&&now-call.began<5&&!e.wind){
+   if(m===boss&&guard&&now-call.began<5&&!e.wind&&!near.some(p=>distance(e,p)<2.5)&&!call.people.some(p=>distance(e,p)<2.2)){
     e.target=0;e.walk=0;e.guard=false
     if(near.length)e.angle=facing(e,near[0])
     continue
    }
+   // Finish a committed blow even if a player has just stepped in.
+   if(m.victim){if(e.wind&&scuffle(world,c,m,now))continue;m.victim=null}
    if(m.via){
     if(!(e.sore>now)&&walk(world,c,m,m.via,3.1)===false)continue
     delete m.via;m.way=null
    }
    if((e.special==='medic'||e.special==='bugler')&&support(area,e,near[0],call.men.filter(ashore).map(o=>o.e),outlawOps))continue
-   const foe=near.filter(p=>distance(p,e)<(m.load?2.5:e.sore>now?17:e.gun?21:m===boss||!m.want?14:7.5)&&(m.on===p.id||m===boss||e.sore>now||(busy.get(p.id)||0)<2)&&(e.target===p.id||visible(area,e,p))).sort((a,b)=>distance(a,e)-distance(b,e))[0]
+   const foe=near.filter(p=>distance(p,e)<(m.load?2.5:e.sore>now?17:e.gun?21:m===boss||!m.want?14:7.5)&&(m.on===p.id||m===boss||e.sore>now||distance(p,e)<2.5||(busy.get(p.id)||0)<2)&&(e.target===p.id||visible(area,e,p))).sort((a,b)=>distance(a,e)-distance(b,e))[0]
+   if(!e.wind&&(!foe||distance(e,foe)>2.5)&&scuffle(world,c,m,now))continue
+   if(foe&&!e.wind&&distance(foe,e)>2.4&&!e.gun&&e.kind!=='archer'&&!c.feet.clear(e.x,e.z,foe.x,foe.z)){
+    e.walk=0
+    if(walk(world,c,m,foe,3.3,1.4)===false)continue
+   }
    if(foe&&(foe.id===e.target||distance(foe,e)<(e.gun?18:9.2))){if(m.on!==foe.id){m.on=foe.id;busy.set(foe.id,(busy.get(foe.id)||0)+1)}m.way=null;m.victim=null;fight(area,e,{x:e.x,z:e.z,still:true},[foe]);continue}
    m.on=0;if(e.target){e.target=0;e.wind=0}
    e.walk=0;e.guard=false
    if(foe){if(walk(world,c,m,foe,3)===null)m.way=null;continue}
-   if(scuffle(world,c,m,now))continue
    if(m.load){if(walk(world,c,m,call.shore,2.75,2.6)!==false)aboard(world,c,m),m.done=true,tell(world,c);continue}
    if(m.want&&!m.done){
     if(m.fill){if(now<m.fill){e.angle=facing(e,m.goal);continue}m.fill=0;if(!carry(world,c,m)){m.done=true;m.want='';}else tell(world,c);continue}
@@ -606,12 +713,14 @@ function scuffle(world,c,m,now){
  const e=m.e,{call}=c;let q=m.victim
  if(e.wind){
   if(now<e.wind)return true
-  e.wind=0;e.swung=now;m.rest=now+2.6+random()*1.4;const at=q&&whereIs(q,now);if(q&&!q.dazed&&hypot(at.x-e.x,at.z-e.z)<2.6){floored(world,c,q);world.emit({type:'combat',shore:true,kind:'block',id:0,enemy:e.id,at:{x:at.x,y:e.y+1.3,z:at.z}})}
+  e.wind=0;e.swung=now;m.rest=now+2.6+random()*1.4;const at=call.places.get(q);if(at&&!q.dazed&&hypot(at.x-e.x,at.z-e.z)<2.6){
+   if(random()>=fighterKit(q,c.d.stock).guard)floored(world,c,q)
+   world.emit({type:'combat',shore:true,kind:'block',id:0,enemy:e.id,at:{x:at.x,y:e.y+1.3,z:at.z}})}
   m.victim=null;return true
  }
  if(now<(m.rest||0))return false
- q=call.militia.find(q=>{if(q.dazed||q.in)return false;const at=whereIs(q,now);return hypot(at.x-e.x,at.z-e.z)<2.2});if(!q)return false
- m.victim=q;e.move='cut';e.duration=.85;e.wind=now+.85;e.angle=facing(e,whereIs(q,now));return true
+ q=call.militia.find(q=>{if(q.dazed||q.in)return false;const at=call.places.get(q);return at&&hypot(at.x-e.x,at.z-e.z)<2.2&&visible(world.marches,e,{...at,y:c.feet.at(at.x,at.z).y})});if(!q)return false
+ m.victim=q;e.walk=0;e.move='cut';e.duration=.85;e.wind=now+.85;e.angle=facing(e,call.places.get(q));return true
 }
 
 // ---- How it came out -------------------------------------------------------

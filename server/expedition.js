@@ -220,7 +220,8 @@ export function expedition(world,p,a){
   if(seat){
    if(land.builds.some(o=>o.herd&&holdAt(land,o.x,o.z)===seat))return notify('Empty the pens first.')
    if(seat.owner!==p.id)return notify('Only the owner can remove the fire.')
-   if(land.hearths[b.id].waiting?.length||Object.values(land.hearths[b.id].stock).some(n=>n>0))return notify('Empty the town store first.')
+   const d=land.hearths[b.id]
+   if(d.waiting?.length||Object.keys(d.rack||{}).length||d.spares?.length||Object.values(d.stock).some(n=>n>0))return notify('Empty the town store first.')
    if(land.hearths?.[b.id]?.folk.length)return notify('People live here. Their fire stays lit.')
   }
   if(b.kind==='harbour'&&b.done){const id=harbour(land,'own.'+b.id)?.id,lies=id&&Object.values(world.people).find(u=>[u.ship,u.own,...u.ships||[]].some(s=>s&&(s.destination===id||!s.active&&!s.waiting&&s.port===id)));if(lies)return notify((lies.id===p.id?'Your ship lies':lies.name+'’s ship lies')+' at this pier. Sail her out first.')}
