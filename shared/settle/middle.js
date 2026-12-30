@@ -2367,20 +2367,20 @@ export default [
   sight:[[0,22,10]],
   text:'A tall cedar dasher churn lashed to a hollow stump, wired to a springy birch sapling so every breeze does half the work.',
   props:[
-   {id:'churn',type:'barrels',custom:'butter-churn-stump',x:0,z:0,a:0},{id:'seat',type:'bench',x:-2,z:1,a:.4},
-   {id:'notice',type:'sign',x:2,z:2,a:-.2,text:'WAIT FOR A WEST WIND'}
+   {id:'churn',type:'barrels',custom:'butter-churn-stump',x:0,z:0,a:0},{id:'seat',type:'bench',x:-3.6,z:1.8,a:.5},
+   {id:'notice',type:'sign',x:2.6,z:2.2,a:-.2,text:'WAIT FOR A WEST WIND'}
   ],
-  paths:[[0,0,0,9,1.0],[0,0,-2,1,.9]],
+  paths:[[0,1.6,0,9,1.0],[0,1.6,-3.6,1.8,.8]],
   finds:[
    {id:'churncrock',x:0,z:0,y:.8,label:'Lift the clean cloth beside the churn',text:'The cream is long gone, but the farmer’s cooling box holds two honeyed oatcakes, a twist of maple sugar, and a small glass of berry cordial.',give:{oatcakes:2,maple:1,cordial:1}}
   ],
   doings:[
-   {id:'pump-churn',do:'turn',x:0,z:1.2,y:.9,sound:'creak',label:'Pull the birch spring-pole',
+   {id:'pump-churn',do:'turn',x:.59,z:.76,y:.9,sound:'creak',label:'Pull the birch spring-pole',
     lines:['The supple birch bends and snaps back with a clean wooden thump, sending the cedar dasher dancing three strokes on its own.'],
     again:['The dry rawhide lashings sing smoother now; the dasher rebounds five brisk strokes before resting. Churn strokes lent: {all}.'],
     rain:['Wet bark squeaks loud as the pole springs up, throwing a mist of drops across the stump.'],
     flag:'churn-pulled'},
-   {id:'rest-churn',do:'sit',x:-2,z:1,y:.48,a:.4,sound:'gust',
+   {id:'rest-churn',do:'sit',x:-3.6,z:1.8,y:.48,a:.5,sound:'gust',
     needs:'churn-pulled',shut:'Test the birch spring-pole first to see how the rigging works.',
     label:'Sit and wait for a west puff',
     lines:['A gust lifts off the south clearing, bends the birch crown two inches, and gives the churn one polite stroke without you lifting a finger.'],
@@ -2800,19 +2800,19 @@ export default [
   sight:[[0,22,12]],
   text:'A pair of tall wooden net-drying wheels creaking gently in the Cache Bay breeze, festooned with hand-whittled cedar floats and lead sinkers.',
   props:[
-   {id:'reels',type:'nets',custom:'net-drying-reels',x:0,z:0,a:0},{id:'casks',type:'barrels',x:-3,z:1,a:-.2},{id:'boat',type:'canoe',x:3.2,z:4.5,a:.5}
+   {id:'reels',type:'nets',custom:'net-drying-reels',x:0,z:0,a:0},{id:'casks',type:'barrels',x:3.6,z:-1.4,a:-.2},{id:'boat',type:'canoe',x:3.6,z:4.8,a:.5}
   ],
-  paths:[[0,0,0,8,1.0],[0,1,-3,1,.8]],
+  paths:[[0,2.2,0,8,1.0],[0,2.2,-2.4,1.4,.8],[0,2.2,3.6,-1.4,.8]],
   finds:[
-   {id:'reelbasket',x:-3,z:1,y:.7,label:'Search the net-mender’s willow basket',text:'Neatly coiled beside two bone netting shuttles are heavy linen cord, three dry whitefish packed in coarse salt, and two silver coins.',give:{cloth:1,whitefish:3,gold:2}}
+   {id:'reelbasket',x:3.6,z:-1.4,y:.7,label:'Search the net-mender’s willow basket',text:'Neatly coiled beside two bone netting shuttles are heavy linen cord, three dry whitefish packed in coarse salt, and two silver coins.',give:{cloth:1,whitefish:3,gold:2}}
   ],
   doings:[
-   {id:'spin-reels',do:'turn',x:0,z:1.4,y:.9,sound:'creak',label:'Turn the net-drying reel',
+   {id:'crank-reels',do:'turn',x:-2.4,z:1.4,y:.9,sound:'creak',label:'Turn the net-drying reel',
     lines:['The tall spoked drums groan into motion, lifting damp linen mesh and rattling a line of dry cedar floats in the island wind.'],
     again:['The oiled cedar axle turns easier on the second round, shaking silver lake spray off the lower lead sinkers. Turns lent: {all}.'],
     rain:['Wet twine hangs heavy on the spokes; the reels heave half a circle and settle with a long wooden sigh.'],
     flag:'reels-turned'},
-   {id:'mend-mesh',do:'measure',x:-3,z:1,y:.7,
+   {id:'mend-mesh',do:'measure',x:3.6,z:-1.4,y:.7,
     needs:'reels-turned',shut:'Give the twin reels a turn first to bring the torn seam down.',
     label:'Check the cedar floats and mesh',
     lines:['Every cedar float carries the same small burnt notch, and the mended pocket holds clean against a pull.'],
