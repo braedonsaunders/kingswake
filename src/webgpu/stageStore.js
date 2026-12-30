@@ -65,22 +65,25 @@ function parts(object){
 // Each model has up to four levels. An 'until' is the distance in metres
 // at unit scale, 65 degrees vertical and 900 pixels high. The GPU compares
 // projected radii, so a taller tree holds its finer model for longer.
-export function stageStore({vertices=262144,indices=786432,instances=131072,draws=4096,models=1024,visible=4194304}={}){
+export function stageStore({live=false,vertices=262144,indices=786432,instances=131072,draws=4096,models=1024,visible=4194304}={}){
  if(instances>2**24)throw RangeError('A compacted instance has 24 bits')
  const vertex=pool(vertices,'vertices'),index=pool(indices,'indices'),slot=pool(instances,'instances')
  const command=pool(draws,'draws'),model=pool(models,'models'),list=pool(visible,'visible entries')
  const cache=new Map(),batches=new Map()
  // 28 bytes per vertex. Half UVs are unpacked into f32, even without shader-f16.
- const attributes={
+ const attributes=live?{}:{
   position:table(new Float32Array(vertices*3),3),
   axis:table(new Int8Array(vertices*4),4),
   tint:table(new Uint8Array(vertices*4),4),
   texel:table(new Uint32Array(vertices),1),
   batch:table(new Uint32Array(vertices),1)
  }
- const elements=table(new Uint32Array(indices),1),poses=table(new Float32Array(instances*16),16)
- const objects=table(new Uint32Array(instances*2),2),lod=table(new Float32Array(models*16),16)
+ const elements=table(new Uint32Array(live?0:indices),1),poses=table(new Float32Array(instances*16),16)
+ const objects=table(new Uint32Array(instances*2),2),lod=table(new Float32Array(models*20),20)
  const spans=table(new Uint32Array(draws*8),8),bounds=new Float32Array(spans.array.buffer)
+ // Two RGB choices and three spare vec4s. Keep the lanes together so
+ // the vertex shader needs only one more storage binding.
+ const fields=live?table(new Float32Array(instances*20),20):null
  let count=0,revision=0
  function pack(g,local,start,n,d,claim){
   const {position:p,normal,color,uv}=g.attributes,ids=new Map(),points=[]
@@ -121,7 +124,7 @@ export function stageStore({vertices=262144,indices=786432,instances=131072,draw
   const {levels=[]}=options
   const chain=levels.length?levels.map(l=>({...l,parts:parts(l.object||object)})):[{parts:parts(object)}]
   if(chain.length>4)throw RangeError('At most four levels')
-  const key=[kind,...chain.map(l=>[l.until,...l.parts.map(p=>[p.geometry.id,p.material.id,...(p.local?.elements||[])].join('/'))].join(':'))].join('|')
+  const key=[kind,options.goods,options.margin,...chain.map(l=>[l.until,l.shadowUntil,...l.parts.map(p=>[p.geometry.id,p.material.id,p.leaves,...(p.local?.elements||[])].join('/'))].join(':'))].join('|')
   if(cache.has(key))return cache.get(key)
   const owned=[]
   function claim(pool,n){
@@ -147,18 +150,32 @@ export function stageStore({vertices=262144,indices=786432,instances=131072,draw
    const size=groups.length,first=claim(command,size),entries=[]
    let d=first
    for(const {p,material,s} of groups){
-    box.union(pack(p.geometry,p.local,s.start,s.count,d,claim))
-    entries.push({material,d:d++})
+    let key=kind+'/'+material.id
+    if(live){
+     const g=p.geometry
+     if(!g.boundingBox)g.computeBoundingBox()
+     const b=g.boundingBox.clone()
+     if(p.local)b.applyMatrix4(p.local)
+     b.expandByScalar(options.margin||0)
+     box.union(b)
+     const sphere=b.getBoundingSphere(new Sphere())
+     sphere.center.toArray(bounds,d*8)
+     bounds[d*8+3]=sphere.radius
+     spans.array[d*8+4]=s.count
+     key+='/'+(p.leaves?1:0)+'/'+Object.entries(g.attributes).map(([k,a])=>k+a.itemSize).join(',')
+    }else box.union(pack(p.geometry,p.local,s.start,s.count,d,claim))
+    entries.push({key,material,p,s,d:d++})
    }
-   const sphere=box.getBoundingSphere(new Sphere()),o=id*16
+   const sphere=box.getBoundingSphere(new Sphere()),o=id*20
    sphere.center.toArray(lod.array,o)
    lod.array[o+3]=sphere.radius
-   lod.array.fill(0,o+4,o+16)
+   lod.array.fill(0,o+4,o+20)
    let last=0
    for(let j=0;j<chain.length;j++){
     const until=chain[j].until??Infinity
     if(!(until>last))throw RangeError('Level distances must increase')
     lod.array[o+4+j]=sphere.radius*450/Math.tan(65*Math.PI/360)/until
+    lod.array[o+16+j]=sphere.radius*450/Math.tan(65*Math.PI/360)/(chain[j].shadowUntil??until)
     lod.array[o+8+j]=first+(ends[j-1]||0)
     lod.array[o+12+j]=first+ends[j]
     last=until
@@ -192,6 +209,9 @@ export function stageStore({vertices=262144,indices=786432,instances=131072,draw
   const {kind='still',shadow=true}=options,k=kinds.indexOf(kind)
   if(k<0)throw Error('Unknown stage kind '+kind)
   const n=ArrayBuffer.isView(matrices)?matrices.length/16:matrices.length
+  if(fields)for(const [key,size] of [['colours',3],['leaves',3],['branchRoom',4],['stem',4],['spray',4]]){
+   if(options[key]&&options[key].length!==size*n)throw RangeError('Wrong number of '+key)
+  }
   const at=slot.take(n)
   let m
   try{
@@ -200,45 +220,83 @@ export function stageStore({vertices=262144,indices=786432,instances=131072,draw
   }catch(e){slot.give(at,n);if(m&&!m.count)m.release();throw e}
   if(!m.count){
    cache.set(m.key,m)
-   for(const {material,d} of m.entries){
-    const key=kind+'/'+material.id
-    if(!batches.has(key))batches.set(key,{material,kind,offsets:new Set()})
-    batches.get(key).offsets.add(d*20)
+   for(const entry of m.entries){
+    const {material,key,d}=entry
+    if(!batches.has(key))batches.set(key,{material,kind,offsets:new Set(),parts:new Map()})
+    const batch=batches.get(key)
+    batch.offsets.add(d*20)
+    batch.parts.set(d,entry)
    }
    revision++
   }
   m.count+=n;count+=n
   const flags=1+(shadow?2:0)+(k<<2)
-  let alive=true
-  function show(on){
+  let alive=true,prefix=n
+  function range(offset,length){
+   if(!Number.isInteger(offset)||!Number.isInteger(length)||offset<0||length<0||offset+length>n)throw RangeError('Outside stage handle')
+  }
+  function show(on,offset=0,length=n-offset){
    if(!alive)return
-   for(let i=at;i<at+n;i++){
+   range(offset,length)
+   prefix=length===n?(on?n:0):null
+   for(let i=at+offset;i<at+offset+length;i++){
     objects.array[i*2]=m.id
     objects.array[i*2+1]=on?flags:0
    }
-   objects.dirty(at,n)
+   if(length)objects.dirty(at+offset,length)
   }
-  function write(values){
-   if(ArrayBuffer.isView(values))poses.array.set(values,at*16)
-   else for(let i=0;i<n;i++)values[i].toArray(poses.array,(at+i)*16)
-   poses.dirty(at,n)
+  function write(values,offset=0){
+   const packed=ArrayBuffer.isView(values),length=packed?values.length/16:values.length
+   range(offset,length)
+   if(packed)poses.array.set(values,(at+offset)*16)
+   else for(let i=0;i<length;i++)values[i].toArray(poses.array,(at+offset+i)*16)
+   poses.dirty(at+offset,length)
+  }
+  function field(name,values,offset=0){
+   if(!alive)return
+   const lane=['colours','leaves','branchRoom','stem','spray'].indexOf(name)
+   if(!fields||lane<0)throw Error('Unknown stage field '+name)
+   const size=lane<2?3:4,length=values.length/size
+   range(offset,length)
+   for(let i=0;i<length;i++){
+    const start=(at+offset+i)*20+lane*4
+    for(let j=0;j<size;j++)fields.array[start+j]=values[i*size+j]
+   }
+   fields.dirty(at+offset,length)
   }
   write(matrices);show(true)
-  return {at,show,
-   move(matrix){
+  if(fields){
+   fields.array.fill(0,at*20,(at+n)*20)
+   for(let i=at;i<at+n;i++)fields.array.fill(1,i*20,i*20+8)
+   fields.dirty(at,n)
+   for(const name of ['colours','leaves','branchRoom','stem','spray'])if(options[name])field(name,options[name])
+  }
+  return {at,show,field,
+   trim:(data,offset)=>field('branchRoom',data,offset),
+   colour:(data,offset,leaves)=>field(leaves?'leaves':'colours',data,offset),
+   count(value){
+    range(0,value)
+    if(prefix===value)return
+    if(prefix===null){show(false);show(true,0,value)}
+    else if(value>prefix)show(true,prefix,value-prefix)
+    else show(false,value,prefix-value)
+    prefix=value
+   },
+   move(matrix,offset=0){
     if(kind!=='moves')throw Error('Only moves can be moved')
     if(!alive)return
     const values=matrix.isMatrix4?[matrix]:matrix
-    if((ArrayBuffer.isView(values)?values.length/16:values.length)!==n)throw RangeError('Wrong number of transforms')
-    write(values)
+    if(!live&&(ArrayBuffer.isView(values)?values.length/16:values.length)!==n)throw RangeError('Wrong number of transforms')
+    write(values,offset)
    },
    remove(){
     if(!alive)return
     show(false);alive=false
     slot.give(at,n);count-=n;m.count-=n
     if(m.count)return
-    for(const {material,d} of m.entries){
-     const key=kind+'/'+material.id,b=batches.get(key)
+    for(const {key,d} of m.entries){
+     const b=batches.get(key)
+     b.parts.delete(d)
      b.offsets.delete(d*20)
      if(!b.offsets.size)batches.delete(key)
     }
@@ -247,7 +305,7 @@ export function stageStore({vertices=262144,indices=786432,instances=131072,draw
    }
   }
  }
- return {attributes,elements,poses,objects,lod,spans,batches,draws,visible,instances,
+ return {attributes,elements,fields,poses,objects,lod,spans,batches,draws,visible,instances,
   get count(){return count},get revision(){return revision},get end(){return slot.end},get commands(){return command.end},
   add(object,options={}){
    object.updateWorldMatrix?.(true,false)

@@ -31,7 +31,7 @@ struct Camera {
  count:u32, commands:u32, history:u32, shadow:u32,
  late:u32,
 }
-struct Model { sphere:vec4f, pixels:vec4f, start:vec4f, end:vec4f }
+struct Model { sphere:vec4f, pixels:vec4f, start:vec4f, end:vec4f, sun:vec4f }
 struct Span { sphere:vec4f, n:u32, first:u32, base:u32, list:u32 }
 struct Draw { n:u32, count:atomic<u32>, first:u32, base:u32, instance:u32 }
 struct Stats { seen:atomic<u32>, draws:atomic<u32>, triangles:atomic<u32>, recovered:atomic<u32> }
@@ -115,7 +115,7 @@ fn world(m:mat4x4f,scale:f32,s:vec4f)->vec4f{
   let end=u32(model.end[l]);
   if(end==0u){break;}
   // Two adjacent levels use opposite sides of the same screen door.
-  let threshold=model.pixels[l];
+  let threshold=select(model.pixels[l],model.sun[l],view.shadow!=0u);
   let mixIn=smoothstep(.94*threshold,1.06*threshold+.00001,pixels);
   if(mixIn==0.){continue;}
   if(mixIn<1.){fade=u32(round(127.*mixIn));}
