@@ -336,7 +336,7 @@ export function waveTrain(chart,quality,u,fft){
    }
   }
   if(river<1)y=lerp(lake.sample(x,z,t,shore),y,river)
-  if(lee)y*=lee.sample(x,z,r)
+  if(lee)y*=lee.sample(x,z)
   const swell=Math.max(0,(swellAt(chart,x,z)-.06)/.94)
   return y*swell-.13*(1-swell)
  }
