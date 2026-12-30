@@ -1,0 +1,113 @@
+import {If,attribute,positionGeometry,normalWorldGeometry,negateOnBackSide,faceDirection,cameraPosition,uniform,uniformArray,varying,texture,textureLoad,ivec2,vec2,vec3,vec4,float,int,max,mix,smoothstep as step} from 'three/tsl'
+import {sunDir} from './lightField.js'
+import {mottle,detail} from './livingWeave.js'
+import {face,facePlace} from './livingFace.js'
+
+export function dye(v,other){
+ const c=vec3(v.div(65536),v.div(256),v).mod(256).floor().div(255)
+ return v.lessThan(0).select(other,vec4(c.mul(c.mul(c.mul(.305306).add(.682171)).add(.012523)),1))
+}
+function tint(u,part,fine){
+ const slot=part.y
+ if(fine)return part.x.greaterThan(254.5).and(part.w.equal(3)).select(u.sun,u.vats.element(int(slot.min(6).add(.5))))
+ const d=attribute('dyeing','vec4'),who=attribute('who','vec3')
+ return slot.lessThan(.5).select(vec4(u.skins.element(int(who.x.add(.5))),1),
+  slot.lessThan(1.5).select(dye(d.x,vec4(.45,.39,.26,1)),
+  slot.lessThan(2.5).select(dye(d.y,vec4(.095,.053,.027,1)),
+  slot.lessThan(3.5).select(dye(d.z,vec4(.1,.07,.042,1)),
+  slot.lessThan(5.5).select(vec4(1,1,1,0),vec4(.64,.58,.44,1))))))
+}
+function body(s,u,{part,p,uv,dx,dy,vat},fine){
+ const {rgb,skin,gloss,steel,nap,tilt}=s
+ const of=u.cloths.element(int(part.x.add(.5))),layer=int(of.x.add(.5)),slot=part.y
+ const ready=t=>of.x.greaterThanEqual(0).and(textureLoad(t,ivec2(layer,0)).r.greaterThan(.5))
+ const hi=ready(u.clothHiHas),pic=hi.or(ready(u.clothHas))
+ const sample=t=>texture(t,uv).depth(layer).grad(dx,dy)
+ const tex=vec4(vec3(.22),slot.lessThan(.5).select(0,1)).toVar()
+ If(pic,()=>{tex.assign(hi.select(sample(u.clothHi),sample(u.cloth)))})
+ If(slot.lessThan(.5),()=>{
+  rgb.assign(vat.rgb.mul(pic.select(tex.rgb,vec3(.4))));skin.assign(1)
+  if(fine)If(u.glove.w.greaterThan(.5).and(part.w.greaterThan(.5)),()=>{
+   const g=mottle(p.mul(70)).mul(.6).add(mottle(p.mul(310)).mul(.4))
+   rgb.assign(u.glove.rgb.mul(g.mul(.7).add(.62)));skin.assign(0)
+   const metal=u.glove.w.greaterThan(1.5)
+   steel.assign(metal.select(1,0));gloss.assign(metal.select(1.6,.7))
+  })
+ }).Else(()=>{
+  const w=of.y,base=tex.rgb.mul(vat.rgb),l=tex.rgb.dot(vec3(.33))
+  rgb.assign(mix(base,base.div(.22),tex.a.mul(1.03).min(1)))
+  nap.assign(w.equal(2).select(1,w.equal(5).select(.9,w.equal(6).or(w.equal(7)).select(0,w.equal(9).select(2.6,.4)))))
+  gloss.assign(w.equal(6).select(1,w.equal(7).select(1.5,0)))
+  steel.assign(w.equal(7).select(1,0))
+  If(w.equal(6).and(slot.greaterThan(4.5)),()=>{rgb.assign(mix(rgb,vec3(.11,.068,.04),step(.22,.46,l)))})
+  If(slot.greaterThan(4.5).and(slot.lessThan(5.5)).and(vat.a.greaterThan(.5)),()=>{rgb.assign(vat.rgb.mul(l.div(.07).clamp(.25,2.2)))})
+  if(fine){
+   If(pic,()=>{tilt.assign(hi.select(sample(u.weftHi),sample(u.weft)).ra.mul(2).sub(1).mul(vec2(1,-1)))})
+   detail(s,p,uv,of,part.w.div(255))
+  }
+  const worn=mottle(p.mul(9)).mul(.6).add(mottle(p.mul(31)).mul(.4))
+  rgb.mulAssign(worn.mul(.24).add(.88))
+ })
+ rgb.mulAssign(mix(.34,1,part.z.div(255)))
+}
+
+function pores({rgb,gloss},u,p,head){
+ const near=step(.0008,.0026,p.fwidth().length()).oneMinus(),blush=mottle(p.mul(95)).mul(.6).add(mottle(p.mul(260)).mul(.4)).sub(.5)
+ If(near.greaterThan(.01),()=>{gloss.assign(mottle(p.mul(vec3(720,900,720))).sub(.5).add(mottle(p.mul(1500)).sub(.5).mul(.6)).mul(near))})
+ rgb.mulAssign(blush.mul(vec3(.05,.1,.1)).add(1,gloss.mul(vec3(.08,.1,.1))))
+ If(u.singe.w.greaterThan(.5).and(head).and(p.z.lessThanEqual(-.06)),()=>{
+  const b=p.xy.sub(u.singe.xy).div(vec2(.03,.0115))
+  rgb.assign(mix(rgb,vec3(.42,.24,.17),step(.7,1.1,b.length()).oneMinus().mul(.95)))
+ })
+}
+function bump({at,uv},s,u){
+ const normal=negateOnBackSide(normalWorldGeometry)
+ const sx=at.dFdx(),sy=at.dFdy(),r1=sy.cross(normal),r2=normal.cross(sx),det=sx.dot(r1).mul(faceDirection)
+ const g=r1.mul(s.rise.dFdx()).add(r2.mul(s.rise.dFdy())).mul(det.sign()),lim=det.abs().mul(.95)
+ const n=s.rise.notEqual(0).select(normal.mul(det.abs()).sub(g.mul(lim.div(g.length().max(1e-20)).min(1))).normalize(),normal)
+ const part=attribute('part','vec4'),faceTilt=texture(u.faceBump,uv).ra.mul(2).sub(1).mul(.9,s.bare.oneMinus())
+ const tilt=part.x.greaterThan(254.5).select(part.w.lessThan(3.5).select(faceTilt,vec2(0)),s.tilt).clamp(-.95,.95)
+ const a=sy.cross(n),b=n.cross(sx),dx=uv.dFdx(),dy=uv.dFdy(),t=a.mul(dx.x).add(b.mul(dy.x)),v=a.mul(dx.y).add(b.mul(dy.y))
+ const k=max(t.dot(t),v.dot(v)).max(1e-30).inverseSqrt().mul(faceDirection)
+ return tilt.dot(tilt).greaterThan(1e-6).select(t.mul(tilt.x).add(v.mul(tilt.y)).mul(k).add(n.mul(tilt.dot(tilt).oneMinus().max(.04).sqrt())).normalize(),n)
+}
+
+// Skin scatters red at grazing incidence. Wool holds light in its nap.
+function finish({reflectedLight:l,at,normal},s){
+ const nl=normal.dot(sunDir),edge=normal.dot(cameraPosition.sub(at).normalize()).saturate().oneMinus()
+ const rim=edge.mul(edge,edge,s.nap),a=nl.sub(.12).div(.2)
+ l.directDiffuse.mulAssign(mix(vec3(1),vec3(1.26,.94,.86),s.skin.mul(a.mul(a).negate().exp())).mul(s.deep,rim.mul(.55).add(1)))
+ l.indirectDiffuse.mulAssign(mix(vec3(1),vec3(1.06,.98,.95),s.skin.mul(step(-.2,.3,nl).oneMinus())).mul(s.deep,rim.mul(.9).add(1)))
+ l.directSpecular.mulAssign(s.deep.lessThan(1).select(0,s.mane.mul(.45).oneMinus()))
+ l.indirectSpecular.mulAssign(s.deep.lessThan(1).select(0,s.mane.mul(.8).oneMinus()))
+}
+
+export function complexion(own,headData=null){
+ const fine=!!own.vats,u={}
+ for(const [key,item] of Object.entries(own)){
+  const v=item.value
+  u[key]=v.isTexture?v:Array.isArray(v)?uniformArray(v):uniform(v).onObjectUpdate(()=>item.value)
+ }
+ // Each colour pass owns the intermediate values consumed by its lighting hooks.
+ let s
+ return {key:fine?'figure':headData?'faces':'crowd',place:fine?facePlace(u):null,
+  colour:({uv})=>{
+   const zero=()=>float(0).toVar()
+   s={rgb:vec3(0).toVar(),skin:zero(),gloss:zero(),steel:zero(),nap:zero(),bare:zero(),mane:zero(),wet:zero(),deep:float(1).toVar(),rise:zero(),tilt:vec2(0).toVar()}
+   const part=attribute('part','vec4')
+   const data=headData||{part,p:varying(positionGeometry),uv,vat:varying(tint(u,part,fine)),hair:u.mane}
+   const sample={...data,dx:data.uv.dFdx().toVar(),dy:data.uv.dFdy().toVar()}
+   if(headData)face(s,u,sample,false)
+   else if(fine){
+    const head=part.x.greaterThan(254.5)
+    If(head,()=>face(s,u,sample,true)).Else(()=>body(s,u,sample,true))
+    If(s.skin.greaterThan(.5),()=>pores(s,u,data.p,head))
+   }else body(s,u,sample,false)
+   return s.rgb
+  },
+  metal:()=>s.steel.mul(.55),
+  rough:()=>s.wet.greaterThan(.5).select(.07,s.skin.greaterThan(.5).select(s.gloss.mul(-.2).add(.5),mix(.9,.52,s.gloss))),
+  bump:fine?args=>bump(args,s,u):null,
+  finish:args=>finish(args,s)
+ }
+}

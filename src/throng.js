@@ -1,3 +1,5 @@
+import {uniform} from 'three/tsl'
+import {join} from './webgpu/livingCrowd.js'
 // A great many people. What a person does is written down once for each figure,
 // joint by joint, and the graphics card reads it back for everybody at once, so
 // a hundred of them cost about what three used to. Whoever comes within a few
@@ -47,8 +49,8 @@ for(const [n,[secs,fps]] of Object.entries(stands)){const frames=Math.round(secs
 const LANE=75,lanes=8,WIDE=LANE*lanes
 // Everybody's joints in one picture: four figures side by side, the rest below.
 const kinds=Object.keys(cast),HIGH=Math.ceil(kinds.length/lanes)*rows
-let store,texture,srcTex,allocated=null,baking=null
-const pending=[],patchBox=new T.Box2(),patchPos=new T.Vector2()
+let store,texture,allocated=null,baking=null
+const pending=[]
 const placed=new Map(),desk=[],order=Object.keys(cast)
 // How far each kind carries its head above where the tailor's own dummy has it.
 const lifts={value:order.map(()=>new T.Vector3())}
@@ -58,7 +60,6 @@ function ledger(){
  store=new Uint16Array(WIDE*HIGH*4)
  texture=new T.DataTexture(store,WIDE,HIGH,T.RGBAFormat,T.HalfFloatType)
  texture.minFilter=texture.magFilter=T.NearestFilter;texture.generateMipmaps=false;texture.needsUpdate=true
- srcTex=new T.DataTexture(store,WIDE,HIGH,T.RGBAFormat,T.HalfFloatType)
  return texture
 }
 const firm=new Set(['caulk','staff','kindle','cheer','shout','chop','hammer','dig','saw','reap','sweep','heave','angle','stir','hoe','crate','shoulder','pail','barrow','haul','row','paddle','paddler','steer','dangle','fiddle','wheel','read','cradle','bear','bring','lug','lift','sup'])
@@ -126,8 +127,8 @@ function flushBones(renderer){
  if(allocated!==renderer){renderer.initTexture(texture);allocated=renderer;pending.length=0;return}
  while(pending.length){
   const [x,y,h]=pending.pop()
-  patchBox.min.set(x,y);patchBox.max.set(x+LANE,y+h);patchPos.set(x,y)
-  renderer.copyTextureToTexture(srcTex,texture,patchBox,patchPos)
+  const target={texture:renderer.backend.get(texture).texture,origin:[x,y,0]}
+  renderer.backend.device.queue.writeTexture(target,store,{offset:8*(y*WIDE+x),bytesPerRow:8*WIDE},[LANE,h])
  }
 }
 function placeOf(kind){
@@ -136,57 +137,8 @@ function placeOf(kind){
  return p
 }
 const learn=(kind,clip)=>{const p=placed.get(kind);if(p.asked.has(clip))return;p.asked.add(clip);if(clip==='walk'||clip==='idle')desk.unshift([kind,clip]);else desk.push([kind,clip])}
-const crowdClock={value:0}
-const pose=`
- uniform highp sampler2D crowdBones;
- uniform float crowdTime;
- attribute vec4 beat; attribute vec4 fade;
- mat4 crowdBone(float i,float row,float lane){
-  ivec2 p=ivec2(int(lane*${LANE}.+i*3.+.5),int(row+.5));
-  vec4 a=texelFetch(crowdBones,p,0),b=texelFetch(crowdBones,p+ivec2(1,0),0),c=texelFetch(crowdBones,p+ivec2(2,0),0);
-  return mat4(a.x,b.x,c.x,0.,a.y,b.y,c.y,0.,a.z,b.z,c.z,0.,a.w,b.w,c.w,1.);
- }
- mat4 crowdAt(float i,float row,float n,float t,float lane){float f=floor(t),k=t-f;return crowdBone(i,row+mod(f,n),lane)*(1.-k)+crowdBone(i,row+mod(f+1.,n),lane)*k;}
- mat4 crowdJoint(float i){
-  int pk=int(beat.x+.5);float lane=float(pk-(pk/8)*8),row=float(pk/8);
-  mat4 m=crowdAt(i,row,beat.y,beat.z+crowdTime*beat.w,lane);
-  if(fade.w>.002)m=m*(1.-fade.w)+crowdAt(i,fade.x,fade.y,fade.z,lane)*fade.w;
-  return m;
- }
-`
-const skinned=`${pose}
- attribute vec4 skinIndex,skinWeight;
- mat4 crowdPose(){
-  mat4 m=crowdJoint(skinIndex.x)*skinWeight.x;
-  if(skinWeight.y>0.)m+=crowdJoint(skinIndex.y)*skinWeight.y;
-  if(skinWeight.z>0.)m+=crowdJoint(skinIndex.z)*skinWeight.z;
-  if(skinWeight.w>0.)m+=crowdJoint(skinIndex.w)*skinWeight.w;
-  return m;
- }`
-const held=`${pose}
- uniform mat4 crowdGrip; attribute float palm;
- mat4 crowdPose(){return crowdJoint(palm)*crowdGrip;}`
-// By a handle: under the fist, and upright.
-const hung=`${pose}
- uniform mat4 crowdGrip; attribute float palm;
- mat4 crowdPose(){mat4 m=mat4(1.);m[3]=vec4((crowdJoint(palm)*vec4(-.023,-.077,0.,1.)).xyz,1.);return m*crowdGrip;}`
-const uniforms={crowdBones:{get value(){return ledger()}},crowdTime:crowdClock}
-// Makes any material stand where the crowd stands.
-function join(material,head,extra={},key='',cap=null){
- const before=material.onBeforeCompile,name=material.customProgramCacheKey
- const id='crowd'+key+(cap?' cap':'')+(name?name.call(material):'')
- material.onBeforeCompile=(s,r)=>{
-  before?.call(material,s,r)
-  Object.assign(s.uniforms,uniforms,extra,cap?.uniforms)
-  s.vertexShader=head+'\n'+(cap?cap.head+'\n':'')+s.vertexShader
-   .replace('void main() {','void main() {\nmat4 crowdM=crowdPose();')
-   .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nobjectNormal=mat3(crowdM)*objectNormal;')
-   .replace('#include <begin_vertex>','#include <begin_vertex>\n'+(cap?cap.main:'')+'\ntransformed=(crowdM*vec4(transformed,1.)).xyz;')
- }
- material.customProgramCacheKey=()=>id
- return material
-}
-const shade=(head,extra,key)=>join(new T.MeshDepthMaterial(),head,extra,'depth'+key)
+const crowdClock=uniform(0),previousClock=uniform(0)
+const book={get bones(){return ledger()},laneWidth:LANE,now:crowdClock,last:previousClock}
 // How a thing is held: by what (a hand or the chest), at which point of it, and
 // which way it then lies. A figure faces -z, and an arm that hangs down is -y.
 const R=0,L=1,CHEST=2,HEAD=3,palms=[[0,-.085,0],[0,-.085,0],[0,0,0],[0,0,0]]
@@ -302,8 +254,8 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   fetchCloth([cast[kind].sex==='m'?'m':'w',...styleOf(kind,{style})]);const src=cut.levels[level]
   m=batch(n=>{
    const g=new T.BufferGeometry();for(const [k,a] of Object.entries(src.attributes))if(k!=='blink'&&k!=='agape')g.setAttribute(k,a);g.setIndex(src.index)
-   const mesh=new T.InstancedMesh(g,join(crowdCloth(kind,pose),skinned,{},'body'),n);mesh.userData.dyed=true;mesh.name='Throng · '+kind+style+'/'+level
-   mesh.receiveShadow=true;mesh.castShadow=level===1&&shadow>0;mesh.customDepthMaterial=shade(skinned,{},'body');return mesh
+   const mesh=new T.InstancedMesh(g,join(crowdCloth(kind),book),n);mesh.userData.dyed=true;mesh.name='Throng · '+kind+style+'/'+level
+   mesh.receiveShadow=true;mesh.castShadow=level===1&&shadow>0;return mesh
   },level===1?32:Math.min(room,80),bodyRoot)
   // Read the same two frames and cross-fade as crowdJoint in the vertex shader.
   // Only the handful of figures along a shot need their joints back on the CPU.
@@ -336,7 +288,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
  const crowns=[null,null]
  function crownsAt(l){
   if(crowns[l]||!headsReady())return crowns[l]
-  return crowns[l]=batch(n=>{const h=crowdHeads(l,pose,uniforms,capAll(),lifts),mesh=new T.InstancedMesh(h.geometry,h.material,n);mesh.userData.dyed=true;mesh.name='Throng · heads'+l;mesh.receiveShadow=true;mesh.castShadow=l===0&&shadow>0;mesh.customDepthMaterial=h.depth;return mesh},l?room*2:96,crownRoot)
+  return crowns[l]=batch(n=>{const h=crowdHeads(l,book,capAll(),lifts.value),mesh=new T.InstancedMesh(h.geometry,h.material,n);mesh.userData.dyed=true;mesh.name='Throng · heads'+l;mesh.receiveShadow=true;mesh.castShadow=l===0&&shadow>0;return mesh},l?room*2:96,crownRoot)
  }
  const grab=new T.Matrix4(),plainWool=new T.Color(0xffffff),wool=new T.Color()
  function thing(name){
@@ -347,13 +299,12 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   const fill=()=>{
    const src=part.children[0];if(!src){setTimeout(fill,120);return}
    grab.copy(grasped(name))
-   const extra={crowdGrip:{value:grab.clone()}}
+   const grip=grab.clone()
    q.mesh=batch(n=>{
     const geo=new T.BufferGeometry();for(const [k,v] of Object.entries(src.geometry.attributes))geo.setAttribute(k,v);geo.setIndex(src.geometry.index)
-    const mat=src.material.clone();mat.defines={...src.material.defines};mat.onBeforeCompile=src.material.onBeforeCompile
+    const mat=src.material.clone();mat.defines={...src.material.defines};mat.kw=src.material.kw
     const bulky=!!(g.ground||broad.has(name)||long.has(name)||snug.has(name))
-    const mesh=new T.InstancedMesh(geo,g.ground?mat:join(mat,g.hung?hung:held,extra,g.hung?'hung':'thing'),n);mesh.userData.held=!g.ground;mesh.userData.hand=g.on||0;mesh.name='Throng · '+name;mesh.castShadow=shadow>0&&bulky;mesh.receiveShadow=true
-    if(!g.ground&&mesh.castShadow)mesh.customDepthMaterial=shade(g.hung?hung:held,extra,g.hung?'hung':'thing')
+    const mesh=new T.InstancedMesh(geo,g.ground?mat:join(mat,book,grip,g.hung),n);mesh.userData.held=!g.ground;mesh.userData.hand=g.on||0;mesh.name='Throng · '+name;mesh.castShadow=shadow>0&&bulky;mesh.receiveShadow=true
     return mesh
    },g.fit?110:64,thingRoot)
    if(g.fit)q.mesh.setColorAt(0,plainWool)
@@ -499,6 +450,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   frustum.setFromProjectionMatrix(clash.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(root.matrixWorld))
   spot.setFromMatrixPosition(camera.matrixWorld);root.worldToLocal(spot);const ex=spot.x,ey=spot.y,ez=spot.z
   if(epoch===null||Math.abs(t-epoch)>3600){epoch=floor(t);prevCt=t-epoch}
+  previousClock.value=prevCt
   const ct=crowdClock.value=t-epoch,dCt=ct-prevCt;prevCt=ct
   const reset=m=>{const u=m.userData;m.count=0;u.near=false;u.inView=false;u.minX=u.minY=u.minZ=1e9;u.maxX=u.maxY=u.maxZ=-1e9}
   for(const m of bodies.values())reset(m)
@@ -610,7 +562,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
  function dispose(){
   for(const q of [...people])q.leave()
   for(const o of spare){bare(o);o.man.group.removeFromParent();o.man.group.children[0].skeleton.dispose()}
-  for(const m of [...bodies.values(),...crowns.filter(Boolean),...[...things.values()].map(q=>q.mesh).filter(Boolean)]){m.material.dispose();m.customDepthMaterial?.dispose();for(const k of ['beat','fade','dyeing','palm','who'])m.geometry.deleteAttribute(k);m.dispose()}
+  for(const m of [...bodies.values(),...crowns.filter(Boolean),...[...things.values()].map(q=>q.mesh).filter(Boolean)]){m.material.dispose();for(const k of ['beat','fade','dyeing','palm','who'])m.geometry.deleteAttribute(k);m.dispose()}
   crowds.delete(self);carried.dispose();root.removeFromParent()
  }
  // Where one of somebody's hands is, in their own frame, as it was written down.
