@@ -1,11 +1,12 @@
 import {needles} from './needles.js'
 import {exposure} from './seasonView.js'
 import * as T from 'three/webgpu'
-import {Fn,vec2,vec3,vec4,uniform,attribute,varyingProperty,uv,texture,mix,smoothstep,positionView,cameraWorldMatrix,faceDirection} from 'three/tsl'
+import {Fn,vec2,vec3,vec4,uniform,attribute,varyingProperty,uv,texture,mix,smoothstep,positionView,cameraPosition,cameraWorldMatrix,faceDirection} from 'three/tsl'
 import {prune} from './canopy.js'
 import {skin,scale} from './surfaces.js'
 import {leafy} from './foliage.js'
-import {moving,matrix,localDrift,surveyCut,sway,parted,whim,stipple} from './webgpu/land.js'
+import {sunDir} from './webgpu/lightField.js'
+import {gust,moving,matrix,localDrift,surveyCut,sway,parted,whim,stipple} from './webgpu/land.js'
 
 // Sun gets through a wood in flecks. Cut gaps along the sun's ray so
 // the holes line up through every layer of leaves.
@@ -26,7 +27,7 @@ export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1
  if(leaves)leafy(base).defines.SPRAYS=1
  else base.alphaTest=.001
  const eye=uniform(clock.contact.value),heading=uniform(clock.heading.value),survey=uniform(clock.survey.value)
- const walk=uniform(clock.walk?.value??new T.Vector2(0,-1)),flex=uniform(limber)
+ const walk=uniform(clock.walk?.value??new T.Vector2(0,-1))
  const goneAt=uniform(new T.Vector3(...gone)),castAt=uniform(new T.Vector2(...cast)),tuckAt=uniform(new T.Vector2(...tuck))
  const shade=uniform(leaves?dim:1),tone=uniform(leaves?distant:1),frost=leaves&&uniform(exposure(base).value)
  const thinning=varyingProperty('float'),seed=varyingProperty('float'),tint=varyingProperty('float'),ray=varyingProperty('vec2')
@@ -46,13 +47,17 @@ export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1
    ray.assign(at.xz.sub(sun.xz.div(sun.y.max(.2)).mul(at.y.sub(root.y))))
   }
   thinning.assign(fade.max(mask.mul(smoothstep(.17,1.56,h))))
-  const part=flex.greaterThan(0).select(parted(root.xz,h,eye,walk),vec2(0))
+  const tip=uv().y.mul(4).fract().pow2()
+  // A sapling bends from its root. On an old tree only the low tips
+  // beside the walker yield, so the wood stays firmly in the ground.
+  const brush=leaves?parted(at.xz,h,eye,walk).mul(tip,.48,smoothstep(.5,1.6,at.y.sub(eye.y).abs()).oneMinus()):vec2(0)
+  const part=limber?parted(root.xz,h,eye,walk):brush
   return moving(clock.time,time=>{
-   let drift=heading.mul(sway(root.xz,h,time))
+   const wind=gust(root.xz,time)
+   let drift=heading.mul(sway(root.xz,h,time,wind))
    if(leaves){
     const flicker=at.dot(vec3(.84,1.81,1.93)).sub(time.mul(3.61)).sin()
-    const gust=at.xz.dot(vec2(.63,-.293)).sub(time.mul(1.57)).sin().mul(.6).add(.4)
-    drift=drift.add(heading.mul(gust).add(vec2(heading.y,heading.x.negate()).mul(flicker,.53)).mul(uv().y.mul(4).fract().pow2(),.092))
+    drift=drift.add(heading.mul(wind).add(vec2(heading.y,heading.x.negate()).mul(flicker,.53)).mul(tip,.128))
    }
    const d=drift.add(part,prune(at.xz.add(drift).sub(root.xz),branchRoom))
    const bent=p.add(localDrift(m,vec3(d.x,drift.dot(drift).mul(-.14).sub(part.dot(part).mul(.34)),d.y)))
@@ -89,8 +94,16 @@ export function trunkMaterial(map,clock,reach,leaves=false,{tuck=[1e4,2e4],dim=1
   return mix(mix(c,vec3(.82,1.45,.36).mul(light),frost.w.mul(2.7).min(1)),
    vec3(.55,1.08,.8).mul(light).add(smoothstep(.06,.26,light).mul(.54)),frost.z)
  }
+ // Only amplify direct light. A bough in shadow must stay dark even
+ // when the sun is straight behind it.
+ const finish=({reflectedLight,at})=>{
+  const through=at.sub(cameraPosition).normalize().dot(sunDir).clamp().pow4().pow2()
+  const vein=uv().y.mul(4).fract().mul(.65).add(.35)
+  const kind=uv().x.mul(4).floor(),broad=kind.equal(1).or(kind.equal(2))
+  reflectedLight.directDiffuse.mulAssign(vec3(1.12,.82,.19).mul(through,vein,broad.select(1,.36),frost.z.oneMinus()).add(1))
+ }
  // Behind the solid trunks and hills, draw the nearest cutouts first.
  const order=leaves?(distant<1?5:dim<1?4:2):0
- base.kw={key:leaves?'sprays':'wood',order,place,colour,cut,tint:leaves?season:undefined,bump:leaves?({normal})=>normal.mul(faceDirection):undefined}
+ base.kw={key:leaves?'sprays':'wood',order,place,colour,cut,finish:leaves?finish:undefined,tint:leaves?season:undefined,bump:leaves?({normal})=>normal.mul(faceDirection):undefined}
  return base
 }
