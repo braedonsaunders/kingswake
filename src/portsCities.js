@@ -1,3 +1,4 @@
+import {chase} from './portsCitiesRush.js'
 import {glassRoof,railwaySigns,rollingStock,platformShift} from './portsCitiesStation.js'
 import {dockSigns,harbourWorks,dockShift} from './portsCitiesDock.js'
 import {makeBeast} from './beasts.js'
@@ -11,6 +12,7 @@ import * as T from 'three'
 import {cities} from '../shared/cities/blocks.js'
 import {from} from '../shared/plan.js'
 import {seeded} from '../shared/rules.js'
+import {isNight} from '../shared/talk.js'
 import {hourOf} from '../shared/attend.js'
 import {outfit} from './wardrobe.js'
 import {atmosphere} from './portsAir.js'
@@ -21,6 +23,7 @@ import {bell,tongue,gilt,clockwork} from './portsCitiesMetal.js'
 import {streets,marketGoods} from './portsCitiesGround.js'
 
 const {hypot,min,PI}=Math
+const skyline=10500
 const range=(p,q)=>hypot(p.x-q.x,p.z-q.z)
 // Keep a single upload gate for a connected skyline. The GPU can still
 // discard streets behind the camera. Lamps and stock share one draw list
@@ -51,7 +54,7 @@ function district(s,scene,chart,palette,stage,quality){
  root.name=s.name;root.position.set(s.x,0,s.z);scene.add(root)
  const shops=s.lots.filter(b=>b.mark&&!b.plot.gone)
  const tower=s.lots.find(b=>b.tower&&!b.plot.gone)
- const rows=[{at:s,range:10500,sky:true},{at:s,range:s.r+1100,ground:true}]
+ const rows=[{at:s,range:skyline,sky:true},{at:s,range:s.r+1100,ground:true}]
  for(const q of s.squares)if(q.stalls.length&&!q.plot.gone)rows.push({at:q,range:96,stock:true})
  const rooms=s.lots.filter(b=>b.room&&!b.plot.gone)
  for(const at of rooms)if(at.civic)rows.push({at,range:78,inside:true})
@@ -64,6 +67,7 @@ function district(s,scene,chart,palette,stage,quality){
  }
  const civic=rooms.filter(b=>b.civic)
  if(civic.length)rows.push({at:s,range:520,trim:true})
+ const pursuit=s.rails&&chase(s,root)
  const teams=new Map()
  const carriages=s.rails?s.street.filter(b=>b.team):s.squares
  const clock=shops.find(b=>b.use==='clock')
@@ -188,7 +192,21 @@ function district(s,scene,chart,palette,stage,quality){
   row.parts=row.made=row.job=null
   row.ready=false
  }
- return {root,people,square,market,shops,rooms,civic,rows,detail:quality==='low'?2:3,update(eye,target,jobs,rung,time,g){
+ // A quick Continue can interrupt any slice. Keep the iterator on
+ // the row so the landing can finish the same buildings and uploads.
+ function* prepare(){
+  const row=rows[0]
+  if(row.made&&!row.job)return
+  row.job??=raise(row)
+  let until=performance.now()+1
+  while(!row.job.next().done){
+   if(performance.now()<until)continue
+   yield
+   until=performance.now()+1
+  }
+  row.job=null
+ }
+ return {root,pursuit,people,square,market,shops,rooms,civic,rows,prepare,detail:quality==='low'?2:3,update(eye,target,jobs,rung,time,g){
   let connected=true
   for(const row of rows){
    const d=range(row.at,eye),ahead=target?range(row.at,target):Infinity
@@ -199,6 +217,16 @@ function district(s,scene,chart,palette,stage,quality){
    }
    row.wanted=d<row.range&&(!row.clapper||rung)
    if(row.job||!row.made){
+    // A chart jump gives us just a few seconds. Fit out the destination
+    // shop before the opposite bank, even across a cell boundary.
+    row.priority=row.wanted?1:0
+    if(row.sky)row.priority=3
+    else if(!s.rails&&row.near&&min(d,ahead)<50){
+     for(const b of row.lots)if(b.mark){
+      const distance=min(range(b,eye),target?range(b,target):Infinity)
+      if(distance<16)row.priority=Math.max(row.priority,2.5-distance/32)
+     }
+    }
     row.job??=raise(row)
     jobs.push(row)
     if(row.sky)connected=false
@@ -252,6 +280,7 @@ function district(s,scene,chart,palette,stage,quality){
   for(const q of market.values())q.leave()
   root.removeFromParent()
   for(const horse of teams.values())horse.dispose()
+  pursuit?.dispose()
   rolling?.dispose()
   hands?.dispose()
   materials.leadlight?.map.dispose()
@@ -268,7 +297,7 @@ function district(s,scene,chart,palette,stage,quality){
 // Council and market keep different hours from the quay. The actor
 // handles go back to the same pool as the people in the harbour towns.
 function assembly(s,site,throng,chart,eye,time,steam,rail){
- const hour=hourOf(time),night=hour>1480||hour<0,used=new Set()
+ const hour=hourOf(time),night=s.rails?isNight(time):hour>1480||hour<0,used=new Set()
  let arrivals=0
  const place=(i,p,a,as,clip,held)=>{
   if(range(eye,p)>66)return
@@ -277,13 +306,16 @@ function assembly(s,site,throng,chart,eye,time,steam,rail){
    // Two platform loads can arrive together. Spread their first costumes
    // over the walk in, keeping the same handles for everybody already here.
    if(s.rails&&++arrivals>3)return
-   person=throng.add({as,detail:site.detail,look:outfit(as,seeded(427+i))})
+   person=throng.add({as,size:as==='lad'?.79:1,detail:s.rails&&i>=700?2:site.detail,look:outfit(as,seeded(427+i))})
    site.square.set(i,person)
   }
   used.add(i)
   person.put(p.x,p.y,p.z,a,clip,time+i*.63,held)
  }
- if(s.rails)platformShift(s,night,time,place,rail)
+ if(s.rails){
+  platformShift(s,night,time,place,rail)
+  if(!s.ledge.plot.gone)site.pursuit.update(eye,time,night,place)
+ }
  if(s.house&&(range(eye,s.house)<88||range(eye,s.end)<104))dockShift(s,night,time,place,steam)
  for(const b of site.civic)if(range(eye,b)<48){
   const k=b.landmark
@@ -332,6 +364,16 @@ function assembly(s,site,throng,chart,eye,time,steam,rail){
 export function makeCities(scene,chart,palette,throng,stage,quality){
  const live=new Map(),jobs=[]
  let heard
+ function visit(s){
+  let site=live.get(s)
+  if(!site){site=district(s,scene,chart,palette,stage,quality);live.set(s,site)}
+  return site
+ }
+ // Deux is visible across the lake from the starting pier. Its skyline
+ // belongs to the first picture even when the shops are kilometres away.
+ function* prepare(eye){
+  for(const s of cities)if(range(eye,s)<skyline)yield* visit(s).prepare()
+ }
  function update(eye,g,target){
   if(!cities.length)return
   jobs.length=0
@@ -343,12 +385,12 @@ export function makeCities(scene,chart,palette,throng,stage,quality){
   if(g.w?.province?.sites)heard=!!owner
   for(const s of cities){
    const d=range(eye,s)
-   let site=live.get(s)
    if(d>11800&&(!target||range(s,target)>11800)){
+    const site=live.get(s)
     if(site){site.dispose();live.delete(s)}
     continue
    }
-   if(!site){site=district(s,scene,chart,palette,stage,quality);live.set(s,site)}
+   const site=visit(s)
    const visible=site.update(eye,target,jobs,!!owner,g.w?.time??g.clock,g)
    if(visible&&d<s.r+95||site.square.size)assembly(s,site,throng,chart,eye,g.w?.time??g.clock,g.w?.province?.steam,g.w?.province?.rail)
    if(s.house||s.rails)continue
@@ -356,7 +398,7 @@ export function makeCities(scene,chart,palette,throng,stage,quality){
    if(site.rows[1].made?.visible||site.market.size)marketCompany(s,site,throng,chart,eye,g.w?.time??g.clock,quality)
   }
   if(!jobs.length)return
-  jobs.sort((a,b)=>Number(b.wanted)-Number(a.wanted))
+  jobs.sort((a,b)=>b.priority-a.priority)
   const stop=performance.now()+.65
   for(const row of jobs){
    while(!row.job.next().done)if(performance.now()>=stop)return
@@ -385,5 +427,5 @@ export function makeCities(scene,chart,palette,throng,stage,quality){
    if(range(p,eye)<b.d/2+.35)return {...p,y:b.y+2.39,shop:true}
   }
  }
- return {update,rooms,pending,lantern}
+ return {prepare,update,rooms,pending,lantern}
 }

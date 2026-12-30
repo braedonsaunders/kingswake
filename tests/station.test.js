@@ -285,3 +285,45 @@ test('the express brings a crowd without sending people through a luggage trolle
  assert.ok(at(1)>at(1,true))
  for(let i=0;i<400;i+=2)at(i)
 })
+test('from the middle of the street a crowd meets the newsboys and the last customer waits for dark',async()=>{
+ const {platformShift}=await import('../src/portsCitiesStation.js')
+ const p=from(s,-89,59.25),target=from(s,-147,51)
+ const a=Math.atan2(target.x-p.x,target.z-p.z)
+ function seen(t,night){
+  const group=[]
+  platformShift(s,night,t,(id,q,angle,as,clip,prop)=>{
+   if(Math.hypot(q.x-p.x,q.z-p.z)>66||id<700||id>=2000)return
+   const local=from({x:0,z:0,a:-a},q.x-p.x,q.z-p.z)
+   if(Math.abs(local.x)<local.z*.96)group.push({as,clip,prop})
+  })
+  return group
+ }
+ for(const t of [700,737,753,818,900]){
+  const day=seen(t,false)
+  assert.ok(day.length>=30)
+  assert.ok(day.some(p=>p.as==='lad'&&p.prop==='books'))
+ }
+ assert.ok(seen(1830,true).some(p=>p.clip==='fiddle'))
+ const {hearPlaces}=await import('../src/audioPlaces.js')
+ const band=s.site.band,door={x:s.x+band.x,z:s.z+band.z}
+ const hear=night=>hearPlaces(door,{w:{}},{put(){},night,storm:0,open:1})
+ assert.deepEqual(hear(1).tracks,band.night)
+ assert.equal(hear(0),null)
+ const chairs=[]
+ platformShift(s,false,753,(id,p,a,as,clip)=>{if(id>=1996&&id<=2004)chairs.push(clip)})
+ assert.deepEqual(chairs.sort(),['dine','dine','sit','sit'])
+ assert.ok(!s.argument.when({},false)&&s.argument.when({},true))
+})
+test('each return desk sells its own second special after a question',()=>{
+ const w=new World(),p=w.add('buyer','buyer')
+ p.gold=21
+ for(const id of ['cafe','shop','hotel']){
+  const m=s.marks.find(k=>k.id===id)
+  const c=m.talk.nodes.more.choices[0],item=Object.keys(c.give)[0],n=p.goods[item],gold=p.gold
+  p.travel=markAt(s.site,m)
+  w.w.time++
+  w.action(p,{type:'site',site:s.id,mark:id,node:'more',choice:0})
+  assert.equal(p.gold,gold-c.cost.gold)
+  assert.equal(p.goods[item],n+1)
+ }
+})

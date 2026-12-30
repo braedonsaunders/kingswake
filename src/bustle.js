@@ -118,9 +118,20 @@ export function makeBustle(site,throng,share=1){
    return h.who.greet({secs,...o})
   };h.nudge=()=>{}});ready=true
  }
+ function measure(ms){
+  const until=performance.now()+ms
+  do{
+   const r=job.next()
+   if(r.done){plan=r.value||{list:[],goods:[],bodies:[]};known.set(d,plan);job=null}
+  }while(job&&performance.now()<until)
+ }
+ function* prepare(){
+  while(job){measure(1);yield}
+  yield* throng.prepareWalk(new Set(plan.list.map(q=>q.as)))
+ }
  function update(dt,time,eye,busy,g){
   if(!ready){
-   if(job){const start=performance.now();do{const r=job.next();if(r.done){plan=r.value||{list:[],goods:[],bodies:[]};known.set(d,plan);job=null}}while(job&&performance.now()-start<(busy?30:2))}
+   if(job)measure(busy?30:2)
    if(!plan)return
    lots()
   }
@@ -205,7 +216,7 @@ export function makeBustle(site,throng,share=1){
    if(far<6)bodies.push({x:w.x,z:w.z,y,r:.3,who:h})
   }
  }
- return {update,here,pots,share,feet:(eye,out=[])=>{let n=0;for(let i=0;i<here.length&&n<96;i++){const h=here[i];if(h.seen&&hypot(h.x-eye.x,h.z-eye.z)<46){out.push(h);n++}}return out},near(x,z,r){const list=bodies.filter(b=>hypot(b.x-x,b.z-z)<r);if(plan){const q=d.local(x,z);for(const b of plan.bodies)if(hypot(b.x-q.x,b.z-q.z)<r+b.r)list.push({...d.world(b.x,b.z),y:d.level(b.x,b.z),r:b.r,still:true})}return list},get ready(){return ready},count:()=>here.filter(h=>h.seen).length,
+ return {prepare,update,here,pots,share,feet:(eye,out=[])=>{let n=0;for(let i=0;i<here.length&&n<96;i++){const h=here[i];if(h.seen&&hypot(h.x-eye.x,h.z-eye.z)<46){out.push(h);n++}}return out},near(x,z,r){const list=bodies.filter(b=>hypot(b.x-x,b.z-z)<r);if(plan){const q=d.local(x,z);for(const b of plan.bodies)if(hypot(b.x-q.x,b.z-q.z)<r+b.r)list.push({...d.world(b.x,b.z),y:d.level(b.x,b.z),r:b.r,still:true})}return list},get ready(){return ready},count:()=>here.filter(h=>h.seen).length,
   dispose(){doors.dispose();for(const h of here){h.who.leave();h.toy?.removeFromParent()}here.length=0;for(const p of pots){for(const o of [p.pot,p.fire]){o.removeFromParent();o.traverse(m=>{if(m.isMesh&&!m.geometry.userData.shared)m.geometry.dispose()})}}pots.length=0;if(goods){goods.release?.();goods.removeFromParent()}goods=null;ready=false}}
 }
 export {whereabouts}

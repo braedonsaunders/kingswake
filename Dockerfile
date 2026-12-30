@@ -17,6 +17,8 @@ COPY index.html vite.config.mjs ./
 COPY tools/press.mjs tools/assetPlugin.mjs tools/packPlugin.mjs tools/streamPlugin.mjs tools/chartTables.mjs tools/voicePlugin.mjs tools/graphicsPlugin.mjs tools/
 COPY shared shared
 COPY src src
+# Vite resolves the diagnostic route before dropping it from a release.
+COPY tests/bench.js tests/
 # The game names every picture and sound by its contents, so it is built with the
 # art in sight. The art itself stays in its own layer.
 RUN --mount=type=bind,from=art,source=/dist,target=/src/public ART_APART=1 npx vite build && DIST=/src/dist KNOWN=/src/public/.hashes.json node tools/press.mjs
