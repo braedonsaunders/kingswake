@@ -1,5 +1,5 @@
 import {restoreCabins} from '../shared/cabins.js'
-import {bridgeClock} from '../shared/bridgePlan.js'
+import {bridgeClock,bridgeStates} from '../shared/bridgePlan.js'
 import {caveSafeSpot} from '../shared/caves/ground.js'
 import {helpCompany} from './wonders.js'
 import {tickTraffic,traffic,saveTraffic,wayAction} from './wayfarers.js'
@@ -163,7 +163,7 @@ export class World{
   syncStorage(this)
   const v=this.w.province
   const holds=v.holds?.map(h=>({...h,stock:v.hearths[h.id].stock,rack:v.hearths[h.id].rack,lay:v.hearths[h.id].lay}))
-  const w={...this.w,roadBook:undefined,roadTime:undefined,roadSide:undefined,traffic:traffic(this),meetings:waterMeetings(this),roll:roll(this),province:{...v,holds,hearths:undefined,berths:berths(this)}}
+  const w={...this.w,roadBook:undefined,roadTime:undefined,roadSide:undefined,lifts:{...bridgeStates(this.w)},traffic:traffic(this),meetings:waterMeetings(this),roll:roll(this),province:{...v,holds,hearths:undefined,berths:berths(this)}}
   const players=[...this.active.values()].map(({wonders,oddDays,farms,places,sights,keeps,heard,tales,maps,beasts,cards,deck,beat,odd,ways,skies,echoes,echoed,omen,hailed,ships,nextHull,own,left,quay,goodsQuay,ateInFight,fightAt,_pairHp,...p})=>({...p,goodsQuay,jump:jumpHeight(this,p.travel),deckhand:deckhand(this,this.active.get(p.id)),chest:this.openChests.get(p.id)}))
   return {w,players}
  }
