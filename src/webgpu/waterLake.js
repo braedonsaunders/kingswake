@@ -365,7 +365,7 @@ export function lakeMaterial(u,quality,cast){
   const hit=vec4(0).toVar()
   const project=v=>v.xy.div(v.w.max(.001)).mul(vec2(.5,-.5)).add(.5)
   const along=echoFrom.mul(vec4(way,0)).toVar()
-  If(echoReady.greaterThan(.5).and(along.w.greaterThan(.1)),()=>{
+  If(echoReady.greaterThan(0).and(along.w.greaterThan(.1)),()=>{
    const origin=echoFrom.mul(vec4(from,1)).toVar()
    const uv=project(origin.add(along.mul(reach))).toVar(),travel=float(0).toVar()
    const near=echoClip.x,far=echoClip.y
@@ -385,7 +385,7 @@ export function lakeMaterial(u,quality,cast){
    const ratio=depth.div(expected).toVar()
    const above=cameraPosition.y.add(from.y.add(way.y.mul(travel)).mul(ratio))
    const agrees=smoothstep(.08,.39,abs(ratio.sub(1))).oneMinus()
-   hit.assign(vec4(echo.sample(uv.sub(echoShift)).level(0).rgb.min(4),visible.mul(agrees,smoothstep(.07,.53,above))))
+   hit.assign(vec4(echo.sample(uv.sub(echoShift)).level(0).rgb.min(4),visible.mul(echoReady,agrees,smoothstep(.07,.53,above))))
   })
   return hit
  })
@@ -428,7 +428,10 @@ export function lakeMaterial(u,quality,cast){
   // A patch seen from high up reflects a broad swath of sky. Average
   // the clouds before putting the much nearer tree silhouettes back.
   const grazing=exp(eye.y.abs().mul(-5))
-  const sky=mix(zenith,horizon,grazing.mul(.54).add(.46)).mul(grazing.pow2().mul(5.1).add(1)).toVar()
+  // The silver band seen from a high survey belongs beyond the
+  // islands. From a ship the same angle can be a hundred metres off.
+  const silver=smoothstep(34,66,cameraPosition.y)
+  const sky=mix(zenith,horizon,grazing.mul(.54).add(.46)).mul(grazing.pow2().mul(5.1,silver).add(1)).toVar()
   const colour=mix(sky,vec3(sky.g),.1).toVar(),shade=float(0).toVar()
   If(aerial.lessThan(1),()=>{
    const uv=vec2(d.x.add(d.z),d.x.sub(d.z)).mul(.5).div(abs(d.x).add(d.y,abs(d.z)).max(.001)).add(.5)
@@ -442,6 +445,10 @@ export function lakeMaterial(u,quality,cast){
    clouds.addAssign(vec3(.27,.71,1.24).mul(calm))
    colour.assign(mix(clouds,colour,aerial))
   })
+  // At a grazing angle the far slopes hide one another. Average
+  // in the bluer upper sky instead of reflecting only the white rim.
+  const slopes=grazing.mul(aerial,silver.oneMinus(),storm.oneMinus())
+  colour.assign(mix(colour,zenith,slopes.mul(.69)))
   if(detailed)If(aerial.greaterThan(.01).and(range.lessThan(550)).and(d.y.greaterThan(.06)),()=>{
    const facet=fleck.sub(.5).mul(6)
    shade.assign(canopy(relative,d,facet).mul(aerial,smoothstep(.06,.13,d.y),smoothstep(260,550,range).oneMinus()))
@@ -577,7 +584,12 @@ export function lakeMaterial(u,quality,cast){
   const fetch=smoothstep(0,3.8,depth).toVar()
   const rough=add(.69,mul(.69,gust.b)).mul(add(.57,mul(.43,fetch))).mul(add(.47,mul(.53,energy))).toVar()
   rough.mulAssign(sub(1,mul(.62,frozen)))
-  const chop=short.textureAt(rest,p,slopeHeight.z,power,gust.r,frozen,inRiver)
+  // Let the wind riffles bend over the same patches as the bed.
+  // Fixed levels keep their phase independent of distance and filter
+  // out the sharp bends which could turn a ripple back on itself.
+  const broad=turbulence.sample(uv.div(256).add(.37)).level(2).toVar()
+  const narrow=turbulence.sample(uv.div(64).add(.11)).level(2).toVar()
+  const chop=short.textureAt(rest,p,slopeHeight.z,power,gust.r,frozen,inRiver,broad.rg,narrow.rg)
   const slope=slopeHeight.xy.add(chop.slope).toVar()
   // Wind can ruffle a short reach even where there is no room for
   // swell. Let a little of the last band break the reflected branches.
@@ -712,7 +724,7 @@ export function lakeMaterial(u,quality,cast){
    If(aloft.greaterThan(0),()=>{
     // Looking down, tea-coloured water over sand, stones and beds of weed,
     // each lost at its own depth.
-    const a=turbulence.sample(uv.div(256).add(.37)).toVar(),b=turbulence.sample(uv.div(64).add(.11)).toVar(),c=turbulence.sample(uv.div(16)).toVar()
+    const a=broad,b=narrow,c=turbulence.sample(uv.div(16)).toVar()
     // The old soundings missed the rivers. Trust the shape of the bed there.
     const under=max(max(0,seen),min(shore.mul(.42),2.8).mul(sub(1,smoothstep(1,1.7,depth)))).add(mul(.9,b.r.sub(.5)).mul(smoothstep(.2,1.5,depth))).toVar()
     under.assign(max(0,under))
@@ -854,7 +866,10 @@ export function lakeMaterial(u,quality,cast){
    // A small sea can already have steep crests. Compare the height
    // of the lip with the local waves, so only the highest groups break.
    const peak=slopeHeight.z.div(heightAt.max(.22)).add(rise.mul(.52))
-   const tips=smoothstep(.32,.54,peak).mul(first,smoothstep(.33,.57,gust.r),line.mul(.85).add(1.05))
+   // A short sea breaks in separate teeth along the ridge. A cap
+   // drawn from height alone covers the whole top like a white lid.
+   const teeth=line.sub(.5).mul(.35).add(cells.g.sub(.5).mul(.24),fine.g.sub(.5).mul(.28))
+   const tips=smoothstep(.3,.66,peak.add(teeth)).mul(first,smoothstep(.33,.57,gust.r),smoothstep(.26,.74,line.add(teeth)).mul(.83).add(.15))
    If(gale.greaterThan(.01).and(range.lessThan(95)),()=>{
     // Wind stretches the spent wash along the face. Average along
     // its bearing so only the narrow crosswind gaps survive.

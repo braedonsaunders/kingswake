@@ -110,6 +110,9 @@ test('a new fire stays quiet, a reprisal waits for an answer and a visitor canno
  assert.ok(!h.warning&&!call())
  h.grade=1;step(6)
  assert.equal(h.warning.id,'chain')
+ assert.equal(h.warning.cause,'payroll')
+ world.factionEvent(p,'chain','strike')
+ assert.equal(h.warning.cause,'payroll')
  const q=world.add('q','Visitor'),reply={type:'hold',hold:h.id,op:'parley',company:'chain',say:'talk'}
  world.action(q,reply)
  assert.ok(h.warning)
@@ -128,7 +131,7 @@ test('each wave has a warning and a boat that can be intercepted',()=>{
   assert.equal(h.warning.stage,i)
   const {side,tactic,landing}=h.warning,previous=d.raid?.last
   if(i===5)assert.ok(h.warning.camp)
-  if(i===0||i===5)w.time=d.raidAt
+  w.time=d.raidAt
   assert.ok(step(60,()=>call()?.k==='raid'),i)
   assert.equal(call().stage,i)
   if(i){
@@ -532,4 +535,15 @@ test('two listeners hear the same hand boast, spot them and attack in a single v
   voices.add(log[0].who)
  }
  assert.equal(voices.size,15)
+})
+
+test('an ambushed pay cart brings its owners to the town ahead of an old siege',()=>{
+ const {world,p,h,w,d,step}=town()
+ d.raid={n:2,won:1}
+ w.factions.cinder.ties['p'+p.id]={mood:-45,step:6,grudge:0}
+ message(world,p,h,'grubb','tip','gull')
+ assert.ok(step(8,()=>h.warning))
+ assert.equal(h.warning.id,'gull')
+ assert.equal(h.warning.cause,'payroll')
+ assert.equal(h.warning.stage,1)
 })

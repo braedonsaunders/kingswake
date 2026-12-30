@@ -433,7 +433,7 @@ export function makeHands() {
   const shieldGrip=new THREE.Group(),shields={buckler:buckler()};
   let shieldName;
   scene.add(grip,arm,support,left,pluck,shieldGrip);
-  let combo=0,lastSwing=0,lastCut=-10,block=0,focus=0,calm=0,rest=1,run=0,fall=0,lastYaw,lastPitch,serverCut;
+  let combo=0,lastSwing=0,lastCut=-10,block=0,focus=0,calm=0,reading=0,rest=1,run=0,fall=0,lastYaw,lastPitch,serverCut;
   let yawLag=0,pitchLag=0,stop=0,contactTime=-10;
   // A wrist only bends so far. Where the elbow would ask for more, given the
   // way the glove's cuff points, the forearm follows the hand instead.
@@ -691,13 +691,15 @@ export function makeHands() {
       const py=cleave?1.88-4.13*travel:-.08-2.28*travel+1.48*settle*through;
       const guardX=min(1.86,aspect*1.22);
       const held=1-active;
+      // Dip the point to read the notice. A cut or guard takes precedence.
+      reading=swing||p.guard?0:damp(reading,game.holds?.reading?.()?1:0,12,dt)
       const pose=(idle,raised,cut)=>mix(mix(idle,raised,guard),cut,active);
       grip.position.set(
         pose(x*.93+.09*sway,guardX,px)+held*(.043*breath-yawLag*1.4-.56*moving),
-        pose(-1.52+.063*step,-1.22+.145*impact,py)-6.2*lower+held*(.036*breath-pitchLag*1.6-fall-.5*moving),
+        pose(-1.52+.063*step-4.5*reading,-1.22+.145*impact,py)-6.2*lower+held*(.036*breath-pitchLag*1.6-fall-.5*moving),
         pose(-5.87,-5.16,-5.29-1.83*power-.62*through)+impact*.36);
       grip.rotation.set(
-        pose(-.52-.26*moving,-.23,cleave?.24-2.22*travel:-.26-1.01*power-.76*through)
+        pose(-.52-.26*moving-.75*reading,-.23,cleave?.24-2.22*travel:-.26-1.01*power-.76*through)
           -.72*lower+pitchLag*.42+.11*impact,
         pose(.068,-.18,sign*(-.86+1.72*travel)-.03)-.076*impact,
         pose(-.056+.038*sway+.45*moving,1.25,cleave?-.24+.59*travel:sign*(-1.03+2.14*travel))
