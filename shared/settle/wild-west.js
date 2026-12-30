@@ -5,25 +5,26 @@ export default [
  {id:'the-pickerel',size:'stop',kind:'Roadside monument',on:'road',
   name:'The Pickerel',x:-36278,z:12093,yaw:1.57,r:42,
   text:'A tin fish twelve metres long sits on timber cradles above the highway. Steps lead into the mouth.',
+  sight:[[0,32,12]],
   buildings:[
    {id:'hut',type:'hut',x:-11,z:-8,a:.55,name:'Pickerel Works',paint:0x3b584c,seed:41,open:true}
   ],
   props:[
-   {id:'pickerel-hull',type:'sign',custom:'pickerel',x:0,z:-1,a:.22},
-   {id:'road-sign',type:'sign',x:3.6,z:11.5,a:-.15,text:'THE PICKEREL · STEP INSIDE'},
-   {id:'lookout-bench',type:'bench',x:6.5,z:7.5,a:-.55},
+   {id:'pickerel-hull',type:'sign',custom:'pickerel',x:1,z:-1,a:-1.25},
+   {id:'road-sign',type:'sign',x:4.2,z:12,a:-.15,text:'THE PICKEREL · STEP INSIDE'},
+   {id:'lookout-bench',type:'bench',x:5.5,z:7.5,a:-.45},
    {id:'paint-drums',type:'barrels',x:-8.2,z:-3.2,a:.3},
    {type:'crates',x:-12.8,z:-2.8,a:-.2},
    {type:'woodpile',x:-14.5,z:-10.5,a:.9},
-   {type:'lantern',x:-5.5,z:5.8,a:0},
-   {type:'lantern',x:5.5,z:4.5,a:0},
-   {type:'stones',x:9.2,z:-5.5,a:.4}
+   {type:'lantern',x:-7.5,z:3.5,a:0},
+   {type:'lantern',x:6.5,z:3.5,a:0},
+   {type:'stones',x:10.5,z:-5.5,a:.4}
   ],
   paths:[
-   [0,-12,1.4,5.4,1.8],
-   [1.4,5.4,0,32,1.8],
-   [-11,-5,1.4,5.4,1.4],
-   [1.4,5.4,6.5,7.5,1.2]
+   [0,32,0,7,1.8],
+   [0,7,-5.3,1.1,1.6],
+   [-11,-5,-5.3,1.1,1.4],
+   [0,7,5.5,7.5,1.2]
   ],
   doings:[
    {id:'measure',label:'Check the length board',feet:4,
@@ -51,7 +52,7 @@ export default [
   people:[
    {id:'arthur',name:'Arthur Dubeau',sex:'m',age:63,craft:'tinsmith',
     looks:'tin-snips in his belt, solder burns on both thumbs, wool cap',temper:'proud',
-    day:[[6,'hut','stokes stove'],[8,'pickerel-hull','hammers tin'],[12,'lookout-bench','eats lunch'],[14,'pickerel-hull','polishes fin'],[18,[3.1,3.9],'checks paint'],[21,'home']],
+    day:[[6,'hut','stokes stove'],[8,'pickerel-hull','hammers tin'],[12,'lookout-bench','eats lunch'],[14,'pickerel-hull','polishes fin'],[18,[-3.1,3.4],'checks paint'],[21,'home']],
     home:'hut',
     lines:{
      hello:[
@@ -229,6 +230,7 @@ export default [
  {id:'the-doors',size:'stop',kind:'Meadow of doors',on:'bush',
   name:'The Doors',x:-27500,z:-12900,yaw:.2,r:44,
   text:'Twenty-three doors in their frames stand in the open grass. None of them have walls.',
+  sight:[[0,32,10]],
   buildings:[
    {id:'leanto',type:'leanto',x:0,z:-19,a:0,name:'Hinge Bench',paint:0x6d5a47,seed:61,open:true}
   ],
@@ -239,7 +241,7 @@ export default [
    {type:'woodpile',x:-5.5,z:-20.5,a:1.2},
    {id:'yellow-lamp',type:'lantern',x:6.4,z:2.7,a:0},
    {type:'lantern',x:-2.8,z:-16.2,a:0},
-   {type:'sign',x:3.2,z:16.5,a:-.25,text:'PLEASE KNOCK'}
+   {type:'sign',x:4.2,z:16.5,a:-.25,text:'PLEASE KNOCK'}
   ],
   paths:[
    [0,-18,0,26,1.6],
@@ -462,8 +464,9 @@ export default [
  },
 
  {id:'the-warm-rock',size:'stop',kind:'Granite islet',on:'island',
-  name:'The Warm Rock',x:-16920,z:-5480,yaw:-1.57,r:30,
+  name:'The Warm Rock',x:-16920,z:-5480,yaw:-1.57,r:30,wild:true,
   text:'Flat granite that holds the afternoon sun long after the wind drops. One bench, facing west.',
+  sight:[[0,26,14]],
   buildings:[],
   props:[
    {id:'landing',type:'jetty',x:0,z:-15,to:[0,-32],w:1.8},
