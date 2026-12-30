@@ -270,3 +270,19 @@ test('The plotting room leaves the prize chest accessible and gives way to owner
  paceCabin(s.hull,deck,c.box.x-.4-deck.x,0,true,s)
  assert.ok(hypot(deck.x-c.box.x,deck.z-c.box.z)<.7)
 })
+
+test('Both front wheels of a run-out gun stay on the deck and the bore clears the hull',()=>{
+ for(const hull of Object.getOwnPropertyNames(hulls)){
+  const h=hulls[hull],f=form(hull)
+  for(const bank of [-1,1])for(let i=0;i<h.guns;i++)for(const key of ['drake','saker','basilisk']){
+   const {x,z,sx,sz,rope}=gunMount(hull,bank,i,key)
+   const at=hull+' '+key+' '+bank+' '+i
+   // The forward axle is 29 cm ahead of the pivot on the full-size
+   // model. Check the outside of both tyres on the curve of the bow.
+   for(const e of [-1,1])assert.ok(abs(x)+.459*sz<=f.width((z+e*.33*sx)/f.half)-.1,at)
+   const {low,high}=library.props.navalgun
+   assert.ok(abs(x)-low[2]*sz>f.width(z/f.half)+.1,at)
+   assert.ok(abs(x)-high[2]*sz>abs(rope[3][0]),at)
+  }
+ }
+})

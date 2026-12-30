@@ -68,10 +68,18 @@ export function gunMount(hull,side,i,battery){
  const [u,y,z]=muzzle(h,side<0?'left':'right',i)
  const [sx,sz]=battery==='drake'?[1.34,.82]:battery==='basilisk'?[.96,1.26]:[1,1]
  const scale=h.lower?1:h.plant==='liner'?.64:h.B<4.5||hull==='packet'?.63:h.B<7||hull==='longbarge'?.79:.95
- const x=u-side*(h.lower?.94:1.226*scale),inner=x-side*(.721*sz*scale+.025)
- const wall=side*(form(hull).width(z*2/h.L)-.17)
+ // A firing point is out in the air. Fit the trucks to the actual
+ // planks, even at the narrower end of the port on a bluff bow.
+ const f=form(hull),width=v=>f.width(v/f.half),edge=.358*sx*scale
+ const wall=side*(width(z)-.17),rim=min(width(z-edge),width(z+edge))-.11
+ // Keep the breeching clear of the passage. Shorten the carriage first,
+ // then set a bow gun back if even a short truck would overhang.
+ const base=u-side*(h.lower?.94:1.226*scale)
+ const length=min(sz*scale,max(.46,(rim-abs(base)+.721*sz*scale)/1.181))
+ const inner=side*(min(abs(base)-.721*sz*scale,rim-1.181*length)-.025)
+ const x=inner+side*(.721*length+.025)
  const rope=[[-.51,wall,-.12],[-.35,x,-.22],[-.2,inner+side*.12,-.1],[0,inner,-.02],[.2,inner+side*.12,-.1],[.35,x,-.22],[.51,wall,-.12]].map(([v,a,b])=>[a,y+b,z+v])
- return {x,y,z,sx:sx*scale,sz:sz*scale,rope,wall}
+ return {x,y,z,sx:sx*scale,sz:length,rope,wall}
 }
 // Set the channels forward of the break, clear of the plank and door.
 export function shrouds(hull,[m,height]){

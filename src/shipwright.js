@@ -496,7 +496,8 @@ function standing(b,fine,s,k,made){
     b.put('deadeye',...p,0,.92,null,Math.asin(d[2]),-side*Math.asin(abs(d[0])))
     fine.tube('plain',iron,[add(p,[-side*.02,-.02,0]),add(p,[-side*.13,-.75,0])],.014,5)
     const head=stays[i+(side>0?n:0)][1]
-    b.cord([e,head],gauge,tarred,6)
+    // A short lanyard carries the shroud all the way to its chainplate.
+    b.cord([p,e,head],gauge,tarred,6)
     lines.push([e,head])
    }
    const rungs=floor((height*.7-a[1])/.38)
@@ -849,6 +850,13 @@ function rigging(root,b,s,k,made,badge,plain,detail,sprit,tie,own){
   const wide=min(height*.75,B*2.2)
   flag([0,height-.02,z-r*1.4],plain,wide*(coloursOfWar?.52:.38),height*(coloursOfWar?.087:.066),parent)
   if(k.h.steam)return
+  // In port take the loose sheets and braces to the pins between
+  // the shrouds. A clew led straight aft can foul the top step.
+  const stays=shrouds(s.hull,[z/L,height]),first=stays[0][0][2],last=stays[stays.length/2-1][0][2]
+  const belay=(side,f)=>{
+   const u=lerp(first,last,f),t=u/half
+   return new T.Vector3(side*(width(t)-.14),sheer(t)+.98,u)
+  }
   const tiers=rig==='square'?[[.67,.4,1],[.923,.243,.77]]:rig==='lateen'?[[.94,.68,1.12]]:[[.9,.619,1]]
   tiers.forEach(([level,size,w],tier)=>{
    const W=wide*w,Y=height*level,S=height*size,late=rig==='lateen',group=new T.Group()
@@ -895,7 +903,9 @@ function rigging(root,b,s,k,made,badge,plain,detail,sprit,tie,own){
     }
    }
    const ends=[l,e].map(p=>new T.Vector3(...p)),pin=anchor.map(p=>new T.Vector3(...p))
-   parts.push((t,o,g,a,side,dt)=>{
+   const fast=pin.map((p,i)=>belay(Math.sign(p.x),i>3?.84:i%2?.19:.52))
+   parts.push((t,o,g,a,side,dt,moored)=>{
+    const lead=moored?fast:pin
     if(!index&&fore.broken){
      for(let i=0;i<ropes.length;i++)ropes[i](pin[i],pin[i])
      if(!fore.visible)return
@@ -914,11 +924,11 @@ function rigging(root,b,s,k,made,badge,plain,detail,sprit,tie,own){
     group.updateMatrix()
     const loose=o<.13
     const clew=(p,on)=>v.copy(loose?on:p).setZ((loose?on:p).z+(late?0:-thick*.7)).applyMatrix4(group.matrix)
-    if(late){ropes[0](clew(sail.left(),ends[1]),pin[0]);return}
+    if(late){ropes[0](clew(sail.left(),ends[1]),lead[0]);return}
     for(let i=0;i<2;i++){
      corner.copy(clew(i?sail.right():sail.left(),ends[i]))
-     ropes[i*2](corner,pin[i*2]);ropes[i*2+1](corner,pin[i*2+1])
-     ropes[4+i](q.copy(ends[i]).applyMatrix4(group.matrix),pin[4+i])
+     ropes[i*2](corner,lead[i*2]);ropes[i*2+1](corner,lead[i*2+1])
+     ropes[4+i](q.copy(ends[i]).applyMatrix4(group.matrix),lead[4+i])
     }
    })
   })
@@ -926,8 +936,8 @@ function rigging(root,b,s,k,made,badge,plain,detail,sprit,tie,own){
    const [head,front]=forestay
    const jib=sailcloth(root,plain,'jib',head[2]-front[2],head[1]-front[1],detail)
    jib.mesh.position.set(...head);jib.mesh.matrixAutoUpdate=false;jib.mesh.updateMatrix()
-   const sheets=sides.map(e=>[tie(.012),new T.Vector3(e*(width(-.35)-.1),sheer(-.35)+wall(-.35),-half*.35)])
-   parts.push((t,o,g,a,side)=>{
+   const sheets=sides.map(e=>[tie(.012),new T.Vector3(e*(width(-.35)-.1),sheer(-.35)+wall(-.35),-half*.35),belay(e,.08)])
+   parts.push((t,o,g,a,side,dt,moored)=>{
     if(fore.broken){
      jib.mesh.visible=false
      for(const [rope,p] of sheets)rope(p,p)
@@ -935,7 +945,7 @@ function rigging(root,b,s,k,made,badge,plain,detail,sprit,tie,own){
     }
     jib.draw(t,o,g,side)
     const p=v.copy(jib.right()).add(jib.mesh.position)
-    sheets.forEach(([rope,at])=>{rope(p,jib.mesh.visible?at:p)})
+    sheets.forEach(([rope,at,pin])=>{rope(p,jib.mesh.visible?moored?pin:at:p)})
    })
   }
  })
@@ -959,7 +969,7 @@ function rigging(root,b,s,k,made,badge,plain,detail,sprit,tie,own){
   for(const {flag,cloth} of flags){flag.rotation.y=heading;cloth.draw(t,.09+.91*sqrt(tension),clamp(air.speed/11,0,1),1)}
   open=k.h.steam?.02:docked?damp(open,s.examine?.095:1,5.75,dt):.073+(helm?.6:.927)*s.canvas
   const trimmed=docked?-.92:visualTrim(s,f)
-  for(const run of parts)run(t,open,clamp(f.top/12,0,1),trimmed,side,dt)
+  for(const run of parts)run(t,open,clamp(f.top/12,0,1),trimmed,side,dt,!s.active&&s.port)
  },{fore,lower:k=>{colours.position.y=tip[1]-.08-k*(staff-1.45);colours.position.z=tip[2]-k*(staff-1.45)*1.03/staff;colours.visible=colours.matrixWorldAutoUpdate=k<.985}})
 }
 
