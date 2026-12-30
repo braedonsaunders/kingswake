@@ -79,14 +79,15 @@ export function chartPaper(survey){
  }
 }
 
-// The printed names and their hit boxes travel together. Keep spare paper
-// outside the glass, so a drag only changes one compositor transform.
+// The printed names and their hit boxes travel together. Keep both sheets
+// mounted. Replacing a canvas makes the browser check the whole HUD again
+// when the ship labels ask for font metrics.
 export function lettering(canvas){
- let page=document.createElement('canvas'),spare,next
- page.className='chart-layer'
+ let page=document.createElement('canvas'),spare=document.createElement('canvas'),next
  const ships=document.createElement('canvas')
- ships.className='chart-layer'
- canvas.after(ships,page)
+ page.className=spare.className=ships.className='chart-layer'
+ spare.style.visibility='hidden'
+ canvas.after(ships,page,spare)
  let at,boxes=[],contacts=[],draw,moved=-Infinity
  function locate(list){
   for(const r of list){r.u=r.x;r.v=r.y;r.span=r.w}
@@ -122,8 +123,7 @@ export function lettering(canvas){
    next={...view,width,height,ratio,lastX:view.x,lastZ:view.z,lastScale:view.scale}
    // A new drag can interrupt the lettering. Keep the last complete
    // sheet under the hand until the new names and hit boxes are ready.
-   const target=at?(spare??=document.createElement('canvas')):page
-   target.className='chart-layer'
+   const target=at?spare:page
    const w=Math.round(width*ratio),h=Math.round(height*ratio)
    if(w!==target.width||h!==target.height){target.width=w;target.height=h}
    target.style.width=width+'px';target.style.height=height+'px'
@@ -136,10 +136,9 @@ export function lettering(canvas){
    return {c,mx,my}
   },
   sail,
-  remove(){page.remove();ships.remove()},
+  remove(){page.remove();spare.remove();ships.remove()},
   finish(view,list,movers,traffic,ship){
    if(at){
-    page.replaceWith(spare)
     const old=page;page=spare;spare=old
    }
    at=next;moved=-Infinity
@@ -150,6 +149,8 @@ export function lettering(canvas){
    boxes=list;contacts=movers;draw=traffic
    locate(boxes)
    sail(view,ship)
+   spare.style.visibility='hidden'
+   page.style.visibility=''
   }
  }
 }

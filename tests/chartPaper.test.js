@@ -13,7 +13,7 @@ test('the chart backs each CSS pixel with at most one on Low, or one and a half 
 test('the names and the ships follow the paper under the pointer, including the last wheel step',()=>{
  const context={setTransform(){},clearRect(){}},layers=[]
  const canvas={after(...all){layers.push(...all)}}
- globalThis.document={createElement:()=>({style:{},getContext:()=>context,replaceWith(other){layers[layers.indexOf(this)]=other}})}
+ globalThis.document={createElement:()=>({style:{},getContext:()=>context,remove(){layers.splice(layers.indexOf(this),1)}})}
  try{
   const view={width:1400,height:800,x:200,z:-120,scale:.5}
   const sheet=lettering(canvas)
@@ -60,9 +60,17 @@ test('the names and the ships follow the paper under the pointer, including the 
   assert.equal(name.x,715)
   sheet.start(shifted,1)
   sheet.finish(shifted,[],contacts,()=>{},710)
-  assert.notEqual(layers[1],prior)
-  assert.equal(layers[1].style.transform,layers[0].style.transform)
+  assert.equal(layers[1],prior)
+  assert.equal(prior.style.visibility,'hidden')
+  assert.equal(layers[2].style.visibility,'')
+  assert.equal(layers[2].style.transform,layers[0].style.transform)
   assert.equal(prints,2)
+  sheet.start(far,1)
+  sheet.finish(far,[],contacts,()=>{},710)
+  assert.equal(prior.style.visibility,'')
+  assert.equal(layers[2].style.visibility,'hidden')
+  sheet.remove()
+  assert.equal(layers.length,0)
  }finally{delete globalThis.document}
 })
 

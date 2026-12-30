@@ -39,7 +39,8 @@ export function makeMirror(g,{send,modal,resume,page,renderer}){
   g.stowTool?.();look=tidyLook(lookOf(g.p,eldest(g.players,g.p)))||lookOf({},true);first=o.then||null;saved=JSON.stringify(look);away={};tab='body';slot='top';turn=0;spin=.6;zoom=1;stage??=makeStage();since=g.clock
   order=null
   page('mirror');modal(first?'New character':'How you look',`<div class="mr"><div class="tabs mr-tabs"></div><div class="mr-page"></div><div class="mr-foot"><button class="secondary" data-mr="deal/">Surprise me</button><button class="action" data-mr="done/">${first?'Start':'Done'}</button></div><p class="hint"></p></div>`,first?'Who you are on the lake':'Kingswake')
-  const d=document.getElementById('dialog');d.classList.add('mirror');veil=document.createElement('i');veil.className='mr-veil';d.append(veil)
+  const d=document.getElementById('dialog');d.classList.add('mirror');veil=document.createElement('div')
+  veil.className='mr-veil';veil.setAttribute('role','status');veil.textContent='Loading character…';d.append(veil)
   syncHint()
   const root=$('.mr');root.onclick=e=>{const b=e.target.closest('[data-mr]');if(b)pick(...b.dataset.mr.split('/'))}
   root.oninput=e=>{const k=e.target.dataset?.slide;if(k)slide(k,e.target)}
@@ -161,7 +162,7 @@ export function makeMirror(g,{send,modal,resume,page,renderer}){
   me.update(g.clock,0,0,false,mine(),g.w.time)
   const r=renderer()
   stage.draw(r)
-  if(veil&&(ready&&body.userData.cut&&body.visible&&!r.late?.pending&&g.clock-since>.25||g.clock-since>3)){veil.classList.add('off');veil=null}
+  if(veil&&(ready&&body.userData.cut&&body.visible&&!r.late?.pending&&g.clock-since>.25||g.clock-since>3)){veil.setAttribute('aria-hidden','true');veil.classList.add('off');veil=null}
  }
  const inside=e=>look&&!e.target.closest?.('.panel')
  addEventListener('pointerdown',e=>{if(inside(e))drag=e.clientX})
