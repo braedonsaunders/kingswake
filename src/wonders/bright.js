@@ -46,6 +46,7 @@ export function bright(m,far){
  m.round('plain',iron,0,10.42,-1.72,.69,.2,.69)
  m.round('plain',white,0,2.8,5.64,.104,6.65,.054)
  if(far)return
+ m.effect('smoke',0,10.61,-1.72,.62,.08)
  for(const f of sides){
   const b=m.at(f*2.72,0,0,f*Math.PI/2)
   for(const x of [-1.45,1.45])b.box('oak',0x8b6742,x,-.6,0,.11,3.46,.13)

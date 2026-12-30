@@ -1,7 +1,7 @@
 import {sides,brass} from '../portsMason.js'
 
 const {sin,cos,PI}=Math,white=0xe7dcc5,copper=0x46675f,trim=0x854831
-export function steeple(m,far){
+export function steeple(m,far,kit){
  // Leave both windows open. The water can be seen right through the nave.
  for(const f of sides){
   m.beam('plain',copper,[f*4.32,.48,0],[0,5.16,0],.21,11.5)
@@ -39,9 +39,13 @@ export function steeple(m,far){
  b.round('plain',trim,0,8.5,0,.07,1.98)
  b.box('plain',trim,0,9.71,0,1.2,.15,.15)
  if(!far){
-  b.round('brass',brass,0,2.1,0,.68,.18,.55)
-  b.round('brass',brass,0,2.27,0,.55,1.03,.24)
-  b.round('plain',trim,0,1.86,0,.12,1.84)
+  const bell=kit.part(q=>{
+   q.round('brass',brass,0,-1.56,0,.68,.18,.55)
+   q.round('brass',brass,0,-1.39,0,.55,1.03,.24)
+   q.round('plain',trim,0,-1.8,0,.12,1.84)
+  },...b.point(0,3.66,0),b.a)
+  bell.rotation.order='YXZ'
+  kit.turn=({g})=>{bell.rotation.z=.18*sin(g.w.time*1.86)+.043*sin(g.w.time*3.42)}
   for(const f of sides)b.box('plain',trim,0,1.56,f*1.16,2.4,.16,.12)
  }
 }

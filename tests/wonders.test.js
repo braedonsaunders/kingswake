@@ -1,15 +1,15 @@
 import {planWonders} from '../shared/wonders.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {planPlace,seatSite} from '../shared/settle/kit.js'
+import {planPlace,seatSite,personAt} from '../shared/settle/kit.js'
 import {siteById,markAt} from '../shared/sites.js'
 import {siteAction} from '../server/places.js'
 import {moving} from '../src/wonders/motion.js'
-import {tickDoing} from '../server/doing.js'
-import {knockFirst,crossLine} from '../server/wonders.js'
+import {doingAction,tickDoing} from '../server/doing.js'
+import {listenForEcho,knockFirst,crossLine} from '../server/wonders.js'
 
-function visit(t,custom,doings=[]){
- const s=planPlace({id:'test-wonder',x:400,z:60,yaw:.3,size:'stop',props:[{type:'sign',custom,x:0,z:0}],doings})
+function visit(t,custom,doings=[],opts={}){
+ const s=planPlace({id:'test-wonder',x:400,z:60,yaw:.3,size:'stop',props:[{type:'sign',custom,x:0,z:0}],doings,...opts})
  planWonders(s)
  seatSite(s,()=>11)
  siteById.set(s.id,s)
@@ -146,4 +146,82 @@ test('A wild place preserves the meadow outside the paths and sight lines',()=>{
  planWonders(s)
  assert.deepEqual(s.dirt,paths)
  assert.deepEqual(s.clear,[{x0:0,z0:35,x1:0,z1:0,r:4,sight:true}])
+})
+
+test('Night guests walk the same path home before dawn and before rain',()=>{
+ const p={id:'visitor',nightOnly:true,day:[[20,[0,0],'looks about']]}
+ const s=planPlace({id:'arrival',x:400,z:60,size:'stop',people:[p],paths:[[0,0,0,20,2]]})
+ planWonders(s)
+ const at=t=>personAt(s,p,t)
+ assert.equal(at(800).hidden,true)
+ assert.ok(at(1386).moving&&at(1386).z>10)
+ assert.equal(at(1500).moving,false)
+ assert.equal(at(2274).z,at(1386).z)
+ assert.equal(at(2280).hidden,true)
+ p.nightOnly='clear'
+ assert.equal(at(1400).hidden,true)
+ assert.equal(at(1650).hidden,false)
+ const [a,b]=s._dry.spans.find(([a,b])=>a<1650&&b>1650)
+ assert.equal(at(a+1).moving,true)
+ assert.equal(at(b-1).moving,true)
+})
+
+test('One biscuit lifts the bar for the whole party',t=>{
+ const {s,world,guest,use}=visit(t,'goose')
+ const p=guest(1,'biscuit')
+ p.goods={food:2}
+ assert.equal(use(p,'biscuit').sound,'goose')
+ assert.equal(world.w.province.sites.state[s.id+'.bar'],world.w.time)
+ assert.equal(use(p,'biscuit').line,'The road is open.')
+ assert.equal(p.goods.food,1)
+})
+
+const loop={on:'water',period:2400,waypoints:[[0,0],[220,0],[220,40]]}
+test('A skiff ties alongside a moving library and casts off again',t=>{
+ const {s,guest,use,world,stand}=visit(t,'lending-raft',[],loop)
+ const p=guest(1,'board'),q=guest(2,'board'),book=world.w
+ assert.ok(Math.hypot(p.travel.x-s.x,p.travel.z-s.z)>90)
+ p.travel.row='skiff';q.travel.row='boat'
+ use(p,'board')
+ assert.equal(use(q,'board').line,'Somebody is aboard.')
+ const at=stand('board')
+ book.time+=8
+ assert.deepEqual(stand('board'),at)
+ assert.ok(Math.abs(moving(p,book.time).x-at.x)<.001)
+ doingAction(world,p,{})
+ book.time+=4
+ assert.notEqual(stand('board').x,at.x)
+ assert.deepEqual(s.drift(book.time,book),s.drift(book.time,structuredClone(book)))
+})
+test('A tow follows the stern, then lies at the landing',t=>{
+ const {s,guest,use,world}=visit(t,'sleeper',[],loop)
+ const p=guest(1,'tow'),w=world.w
+ w.province.skiffs={dory:{x:486,z:120,yaw:0}}
+ p.travel.row='dory'
+ use(p,'tow')
+ assert.equal(s.drift(w.time,w).z,126)
+ Object.assign(p.travel,{x:s.x,z:s.z})
+ crossLine(world,p,()=>{})
+ assert.equal(s.drift(w.time+55,w).x,s.x)
+ assert.notEqual(s.drift(w.time+190,w).x,s.x)
+})
+
+test('A bystander hears the words after one full day without having to shout',t=>{
+ const {s,world,events,guest}=visit(t,null,[{id:'east',do:'shout',words:'Hold the ferry!',x:1,z:1}])
+ const first=guest(1,'east'),next=guest(2,'east')
+ siteAction(world,first,{site:s.id,mark:'do.east',words:'uninvited words'})
+ assert.deepEqual(world.w.province.sites.state[s.id+'.echo'],[{id:'do.east',at:520}])
+ events.length=0
+ world.w.time+=2399
+ listenForEcho(world,next,s)
+ assert.equal(events.length,0)
+ world.w.time++
+ listenForEcho(world,next,s)
+ assert.equal(events[0].line,'Hold the ferry!')
+ assert.equal(events[0].only,next.id)
+ world.w.time+=10
+ listenForEcho(world,next,s)
+ assert.equal(events.length,1)
+ listenForEcho(world,first,s)
+ assert.equal(events.length,2)
 })

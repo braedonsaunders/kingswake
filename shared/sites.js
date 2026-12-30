@@ -101,7 +101,7 @@ const none=[]
 export const sitesNear=(x,z)=>grid.get(key(floor(x/cell),floor(z/cell)))||none
 export function siteAt(x,z,pad=0,big){
  let best
- for(const s of sitesNear(x,z)){if(s.echo||big&&s.small)continue;const d=hypot(s.x-x,s.z-z);if(d<s.r+pad&&(!best||s.r<best.r))best=s}
+ for(const s of sitesNear(x,z)){if(s.drift||s.echo||big&&s.small)continue;const d=hypot(s.x-x,s.z-z);if(d<s.r+pad&&(!best||s.r<best.r))best=s}
  return best
 }
 
