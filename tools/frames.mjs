@@ -61,11 +61,11 @@ const instrInit=()=>{
   pushErr('UnhandledRejection: '+fmtArg(e.reason))
  })
  const rec=window.__perfRec={
-  on:false,lastStart:0,lastRenderFrame:-1,frames:[],partFrame:{},stack:[],
+  on:false,lastStart:0,frames:[],partFrame:{},stack:[],
   partTotals:{},partMax:{},partCounts:{},
   renderShadowMs:0,renderSceneMs:0,renderPostMs:0,
   shadowCalls:0,sceneCalls:0,postCalls:0,
-  startPrograms:0,startMissed:0,
+  startPrograms:0,
   startTime:0,endTime:0
  }
  // WebGPU frame graph adapter. Drain completed timestamp pairs without waiting.
@@ -77,7 +77,7 @@ const instrInit=()=>{
   if(!rec.on)return cb(ts)
   const r=window.KWR
   const counters=rec.web
-  const rf0=r?.info?.render?.frame??r?.info?.render?.calls??-1
+  const rf0=r?.info?.render?.calls??-1
   if(counters){
    counters.fCompiles=counters.fCompileMs=counters.fTexUp=counters.fTexBytes=counters.fBufUp=counters.fBufBytes=0
    counters.labels=[];counters.builds=[]
@@ -88,10 +88,9 @@ const instrInit=()=>{
   const t0=performance.now()
   try{cb(ts)}finally{
    const t1=performance.now()
-   const rf1=r?.info?.render?.frame??r?.info?.render?.calls??-1
+   const rf1=r?.info?.render?.calls??-1
    const rendered=rf1!==rf0||rec.renderSceneMs||rec.renderPostMs
    if(!rendered)return
-   rec.lastRenderFrame=rf1
    const frameMs=rec.lastStart?t0-rec.lastStart:0
    rec.lastStart=t0
    const cpuMs=t1-t0
@@ -230,9 +229,8 @@ async function startRec(page){
   const rec=window.__perfRec,r=window.KWR
   rec.readGPU()
   rec.gpuMs=[]
-  rec.frames=[];rec.partTotals={};rec.partMax={};rec.partCounts={};rec.lastStart=0;rec.lastRenderFrame=-1
+  rec.frames=[];rec.partTotals={};rec.partMax={};rec.partCounts={};rec.lastStart=0
   rec.startPrograms=r?._pipelines?.caches.size||0
-  rec.startMissed=r?.late?.missed||0
   if(rec.web)Object.assign(rec.web,{fCompiles:0,fCompileMs:0,labels:[],builds:[]})
   rec.startTime=performance.now()
   rec.on=true
@@ -290,7 +288,6 @@ async function stopRec(page){
    compileMs:+(rec.frames.reduce((n,f)=>n+f.shMs,0)).toFixed(2),
    programsStart:rec.startPrograms,
    programsEnd:r?._pipelines?.caches.size||0,
-   lateMissed:(r?.late?.missed||0)-rec.startMissed,
    topScene,
    consoleErrors:(window.__kwErrors||[]).slice(),
    safeSeen:window.kw?.safe?.seen?[...window.kw.safe.seen.entries()]:[]
@@ -643,7 +640,7 @@ async function runTrip(id){
    gcMBs:+(gcB/1048576/elapsed).toFixed(2),
    gcCount:gcN,heapEndMB,
    shaderCompiles:data.compiles,compileMs:data.compileMs,
-   programs:`${data.programsStart}->${data.programsEnd}`,lateMissed:data.lateMissed,
+   programs:`${data.programsStart}->${data.programsEnd}`,
    scaleStart:frames[0]?.scale||1,scaleEnd:frames.at(-1)?.scale||1,
    parts:parts.slice(0,12),
    topScene:data.topScene,
@@ -671,7 +668,7 @@ for(const id of WANT){
  console.log(`  cpuMs   p50/p95/p99/worst: ${r.cpuMs.p50} / ${r.cpuMs.p95} / ${r.cpuMs.p99} / ${r.cpuMs.worst} ms  (>25ms: ${r.cpuOver25.length})  |  ${gStr}`)
  console.log(`  draws   p50/p95/max: ${r.calls.p50}/${r.calls.p95}/${r.calls.worst} (shadow ${r.sCallsMean}, scene ${r.wCallsMean}, post ${r.pCallsMean})  tris p50/max: ${Math.round(r.tris.p50/1000)}k/${Math.round(r.tris.worst/1000)}k`)
  console.log(`  mem     ${r.textures} textures, ${r.geometries} geometries, heap ${r.heapEndMB} MB, alloc ${r.allocMBs} MB/s, gc ${r.gcMBs} MB/s (${r.gcCount}x)`)
- console.log(`  shaders compiles ${r.shaderCompiles}, compileMs ${r.compileMs} ms, pipelines ${r.programs}, lateMissed ${r.lateMissed}`)
+ console.log(`  pipeline requests ${r.shaderCompiles}, submitted in ${r.compileMs} ms, cached ${r.programs}`)
  console.log(`  JS top  ${r.parts.slice(0,8).map(p=>`${p.part}=${p.mean}(max ${p.max})`).join('  ')}`)
  if(r.topScene?.length)console.log(`  scene   ${r.topScene.slice(0,6).map(s=>`${s.name}:${s.draws}d/${s.kTris}kT(sh:${s.shadow},am:${s.autoMat})`).join('  ')}`)
  if(r.spikes.length){
