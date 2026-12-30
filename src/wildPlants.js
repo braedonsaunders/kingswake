@@ -25,8 +25,8 @@ export function windy(material,clock){
  const eye=uniform(clock.contact.value),range=uniform(clock.grassRange.value).z
  const dye=grassDye(live(meadow))
  material.kw={key:'blades',colour:({colour})=>colour.mul(dye),bump:({normal})=>normal.mul(faceDirection),
-  place:({position})=>Fn(()=>{
-   const m=matrix(),root=m.element(3).xyz,at=m.mul(vec4(position,1)).xyz
+  place:({position,matrix:pose})=>Fn(()=>{
+   const m=pose??matrix(),root=m.element(3).xyz,at=m.mul(vec4(position,1)).xyz
    const tip=position.y.max(0),height=m.element(1).xyz.length(),off=root.sub(eye)
    const crush=smoothstep(.015,.75,off.dot(off)).oneMinus().mul(tip,height.min(1))
    const fade=gone(whim(root.xz),range.mul(.38),range.mul(.94),range.mul(.18),off.xz.length())

@@ -41,6 +41,6 @@ export function crowdHeads(l,book,caps,lifts){
  const material=new T.MeshStandardMaterial({name:'Head · crowd',metalness:0})
  material.defines={...material.defines,KW_FIGURE:1}
  material.kw=crowdFace(book,t,per,LONG,sheet,manes,caps,lifts)
- return {geometry,material}
+ return {geometry,material,head:{far,level:l,sheet,manes,caps,lifts,keys:[]}}
 }
 export {facesFor}

@@ -1,3 +1,4 @@
+import {followActor} from './webgpu/livingBatches.js'
 import {mix as blendCoat,vec3} from 'three/tsl'
 import * as T from 'three'
 import book from './wildCast.js'
@@ -118,6 +119,7 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey}={}) {
  if(!known(kind))return little(kind,scale,index)
  const p=beast(kind),{joints}=book[kind],way=manners[kind]||manners.fox
  const group=new T.Group(),mesh=new T.SkinnedMesh(p.levels[1],p.material),bones={}
+ followActor(mesh,5)
  group.name=kind;mesh.castShadow=mesh.receiveShadow=true;mesh.isGoods=true;mesh.matrixAutoUpdate=false
  for(const [name,[up,x,y,z]] of Object.entries(joints)){
   const b=bones[name]=new T.Bone(),u=up&&joints[up]

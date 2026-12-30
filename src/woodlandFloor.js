@@ -9,7 +9,6 @@ import {square} from '../shared/lakeside.js'
 import {plate,leafy,grassDye} from './foliage.js'
 import {weathered} from './wildRocks.js'
 import {lowGrowth,litter,mapleLitter} from './woodlandLitter.js'
-import {pool} from './woodlandNear.js'
 import {wrack} from './woodlandWrack.js'
 import {undergrowth,plant} from './undergrowth.js'
 import {lotAt} from '../shared/farmland.js'
@@ -402,8 +401,8 @@ function lilies(){
  g.setIndex(index);g.computeVertexNormals()
  return g
 }
-export function chips(root,chart,quality,stone,clock){
- const {group,begin,end}=pool(root,quality)
+export function chips(stage,chart,quality,stone,clock){
+ const {group,begin,end}=stage.pool()
  const tuft=lowGrowth(group,clock,quality,chart)
  const ashore=wrack(group,chart)
  const gravel=group('Shale and shingle',weathered(711,false,1),stone,870)
