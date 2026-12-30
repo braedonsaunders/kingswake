@@ -1363,7 +1363,7 @@ function preloadDeferred(){
  if(g.w?.province?.builds?.some(b=>b.furniture?.length))g.workshop.fetch().catch(()=>{})
  // The workshop and card table contribute prompts while walking.
  // Start the pack before the first item is needed, outside the landing frame.
- const steps=[g.inventory.fetch,()=>ocean?.preloadIdle?.(),g.workshop.fetch,g.cards.fetch]
+ const steps=[g.inventory.fetch,()=>ocean?.preloadIdle?.(),g.workshop.fetch,g.cards.fetch,g.mirror.fetch]
  const next=i=>{
   if(i>=steps.length)return
   const run=()=>{Promise.resolve().then(steps[i]).catch(()=>{}).finally(()=>setTimeout(()=>next(i+1),600))}
@@ -1512,7 +1512,8 @@ function tick(dt){
  }
 }
 function paintWorld(dt){
- if(!veiled&&(g.navPaused||g.mode==='dialog'&&(menuPage==='lakebook'||menuPage==='pack')))return
+ // The workshop has its own preview. Keep the blurred scene behind it still.
+ if(!veiled&&(g.navPaused||g.mode==='workshop'||g.mode==='dialog'&&(menuPage==='lakebook'||menuPage==='pack')))return
  const late=view.renderer?.late
  if(late)late.on=true
  try{paintIt(dt);late?.submitted()}finally{if(late)late.on=false}

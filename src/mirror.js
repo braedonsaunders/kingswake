@@ -162,7 +162,7 @@ export function makeMirror(g,{send,modal,resume,page,renderer}){
   me.update(g.clock,0,0,false,mine(),g.w.time)
   const r=renderer()
   stage.draw(r)
-  if(veil&&(ready&&body.userData.cut&&body.visible&&!r.late?.pending&&g.clock-since>.25||g.clock-since>3)){veil.textContent='';veil.classList.add('off');veil=null}
+  if(veil&&(ready&&body.userData.cut&&body.visible&&!r.late?.pending&&g.clock-since>.25||g.clock-since>3)){veil.setAttribute('aria-hidden','true');veil.classList.add('off');veil=null}
  }
  const inside=e=>look&&!e.target.closest?.('.panel')
  addEventListener('pointerdown',e=>{if(inside(e))drag=e.clientX})
