@@ -415,7 +415,7 @@ export function workOutposts(world){
     const d=placed({...b,r:(b.r+r)&3},0,1.5)
     const fNear=folk.some(f=>Math.hypot(f.x-d.x,f.z-d.z)<2.2)
     if(!part.open&&fNear){part.open=true;part.byFolk=true;part.motion=reverse(false,part.motion);b.joinRev=(b.joinRev||0)+1}
-    else if(part.open&&part.byFolk&&!fNear&&![...world.active.values()].some(p=>p.travel&&Math.abs(p.travel.y-b.y)<2&&Math.hypot(p.travel.x-d.x,p.travel.z-d.z)<2.5)){
+    else if(part.open&&part.byFolk&&!fNear&&![...world.active.values()].some(p=>!p.soar&&p.travel&&Math.abs(p.travel.y-b.y)<2&&Math.hypot(p.travel.x-d.x,p.travel.z-d.z)<2.5)){
      part.open=false;delete part.byFolk;part.motion=reverse(true,part.motion);b.joinRev=(b.joinRev||0)+1
     }
    }
@@ -425,7 +425,7 @@ export function workOutposts(world){
   const d=doorway(b,0)
   let near=folk.some(f=>Math.hypot(f.x-d.x,f.z-d.z)<2.6)
   if(!near)for(const p of world.active.values()){
-   const q=p.travel
+   const q=!p.soar&&p.travel
    if(q&&Math.abs(q.y-b.y)<2&&Math.hypot(q.x-d.x,q.z-d.z)<(b.entry?.open?3.6:3)){near=true;break}
   }
   const open=near||b.kind==='cabin'&&!night&&weatherAt(world.w.time,b.x,b.z).rain<.3
