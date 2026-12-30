@@ -168,7 +168,11 @@ export function expect(world,c){
   const plan=choose(world,c)
   if(!plan){d.raidAt=now+120;return false}
   if(far>within*1.6)return false
-  d.raidAt=max(now+35,d.raidAt)
+  // A raid coming due overnight or during a trade still needs time
+  // for somebody to walk to the board and send an answer.
+  d.raidAt=max(now+150,d.raidAt)
+  // Do not promise a boat at supper if it cannot sail until morning.
+  if(span(d.raidAt)>until)d.raidAt=now+DAY-s+from
   warn(world,c,plan)
  }
  // Honour a pending first letter from a lake saved before the longer notice.

@@ -128,7 +128,7 @@ test('each wave has a warning and a boat that can be intercepted',()=>{
   assert.equal(h.warning.stage,i)
   const {side,tactic,landing}=h.warning,previous=d.raid?.last
   if(i===5)assert.ok(h.warning.camp)
-  if(i===0||i===5)w.time=d.raidAt
+  w.time=d.raidAt
   assert.ok(step(60,()=>call()?.k==='raid'),i)
   assert.equal(call().stage,i)
   if(i){
