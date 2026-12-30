@@ -109,13 +109,15 @@ export function doWonder(world,p,s,m,{say,fail,tell}){
   state[s.id+'.echo']=[...history.slice(-31),{at:w.time,id:m.id}]
   say({call:d.words})
  }
+ let inOrder=true
  if(d.order){
   const k=s.id+'.tune'
   own[k]=(own[k]||0)+1===d.order?d.order:+(d.order===1)
-  if(own[k]===d.order&&d.finish){line=d.finish;own[k]=0}
+  inOrder=own[k]===d.order
+  if(inOrder&&d.finish){line=d.finish;own[k]=0}
  }
- if(!course&&d.flag&&!p.tales.includes(d.flag)){p.tales.push(d.flag);tell(world,p)}
- if(d.heard&&!p.heard.includes(d.heard)){p.heard.push(d.heard);tell(world,p)}
+ if(inOrder&&!course&&d.flag&&!p.tales.includes(d.flag)){p.tales.push(d.flag);tell(world,p)}
+ if(inOrder&&d.heard&&!p.heard.includes(d.heard)){p.heard.push(d.heard);tell(world,p)}
  if(d.do==='wave')signAction(world,p,{k:d.do})
  if(secs){
   const k=d.do==='dance'?'dance':'sit'
@@ -134,7 +136,7 @@ export function doWonder(world,p,s,m,{say,fail,tell}){
   world.emit({type:'expedition',only:p.id,travel:q,district:p.district,atYard:false})
  }
  const feet=(d.feet??12)+(d.shared?all:n)-1
- say({sound:d.do==='play'&&d.note!=null?'':d.sound||sounds[d.do]||'wood',answer:d.answer,n:d.note??0,line:line?.replaceAll('{n}',n).replaceAll('{all}',all).replaceAll('{feet}',feet)})
+ say({sound:d.do==='play'&&d.note!=null?'':d.sound||sounds[d.do]||'wood',answer:d.answer,chord:!!(d.order&&d.finish&&inOrder),n:d.note??0,line:line?.replaceAll('{n}',n).replaceAll('{all}',all).replaceAll('{feet}',feet)})
 }
 
 // A crossing is finished in the same skiff. Nobody gets a free trip overland.

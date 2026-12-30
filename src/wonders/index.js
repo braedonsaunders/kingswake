@@ -84,7 +84,10 @@ export function wonderLife(kit,life){
    if(!d||!q)return
    const at=markAt(s,m,g.w.time,g.w),me=e.id===g.p.id
    if(!me&&hypot(at.x-q.x,at.z-q.z)>16)return
-   if(d.do==='play'&&d.note!=null)g.sound?.emit('note0',{at,tune:true,rate:2**(d.note/12)})
+   if(d.do==='play'&&d.note!=null){
+    const notes=e.chord?s.marks.filter(o=>o.doing?.order).map(o=>o.doing.note):[d.note]
+    for(const n of notes)g.sound?.emit('note0',{at,tune:true,rate:2**(n/12),v:1/notes.length})
+   }
    // The mounting step is at our feet. Look up between the ears
    // once aboard, then leave the rider free to look round again.
    if(me&&d.do==='ride')q.pitch=0
