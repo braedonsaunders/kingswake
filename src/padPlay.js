@@ -35,7 +35,14 @@ export function makePad(g,h){
  pad.where(place)
  pad.onchange(on=>{
   if(on){
-   if(!greeted){greeted=true;h.note('Controller ready')}
+   if(!greeted){
+    greeted=true;h.note('Controller ready')
+    // The first button normally just connects the pad. Opening the
+    // chooser is safe even then, and never takes a stroke.
+    if(place()==='foot'&&g.p.tool==='shovel'&&pad.holding('food')){
+     pad.take('food');g.earthTools.open()
+    }
+   }
    written=performance.now();hints(place())
   }else{
    wheel.shut();leaveMenu();running=panel=false;point(0,0,false)
@@ -97,10 +104,10 @@ export function makePad(g,h){
   }
   const grade=spade&&!glass&&g.grading()
   if(grade&&pad.hit('scope')){g.setGrade();pad.rumble(.1,.25,50);return}
-  // With a height set, left and right are lower and higher, for as long as they are held.
-  if(grade&&!p.justice?.level&&g.gradeAt()!==undefined){
+  // Hold left or right to resize, or to nudge the pinned height.
+  if(spade&&!g.earthTools.kit&&!glass&&!p.justice?.level){
    const up=(pad.down('quests')?1:0)-(pad.down('map')?1:0)
-   if(again(up?'grade'+up:'',330,95)){g.nudgeGrade(up);pad.rumble(0,.12,26)}
+   if(again(up?'blade'+up:'',330,95)){h.press(up>0?'BracketRight':'BracketLeft');pad.rumble(0,.12,26)}
    pad.take('map');pad.take('quests')
   }
   if(pad.hit('scope')){
@@ -293,7 +300,7 @@ export function makePad(g,h){
   }
   // Asleep, every button means the same thing.
   if(g.night.on){if(pad.live&&pad.pressed){pad.clear();g.night.up()}return}
-  if(g.quick.tick())return
+  if(g.earthTools.tick()||g.quick.tick())return
   if(!pad.on){
    // A belt key changes the prompts, but the trigger is still held.
    if(g.mode==='play'&&isGun(g.p?.tool)&&!g.scope.on&&!g.walker?.ride)out.guard=pad.down('guard')

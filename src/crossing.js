@@ -1,4 +1,5 @@
 import {settlementBearings,skyline} from './chartSettlements.js'
+import {kitSlot} from './earthTools.js'
 import {bringRides} from './rides.js'
 import {footfall} from './footsteps.js'
 import {railway} from '../shared/cities/blocks.js'
@@ -64,14 +65,14 @@ import {sites} from '../shared/sites.js'
 import {buildersFor} from './wonders.js'
 import {district} from '../shared/streets.js'
 import {ports as knownPorts} from '../shared/harbors.js'
-import {distance,inside,plans,strokes,brushAt,miningGrade,reach,underMallet} from '../shared/rules.js'
+import {distance,inside,plans,brushAt,miningGrade,reach,underMallet} from '../shared/rules.js'
 import {worked} from '../shared/earthArchive.js'
 import {digCheck} from '../shared/digging.js'
 import {buildName} from '../shared/rooms.js'
 import {realmLand,townAt,walkable,roomToRise} from '../shared/lakeside.js'
 import {realmObjective,isPort} from '../shared/realm.js'
 import {ensureSiteText,ensurePortText} from './dialogueStream.js'
-import {mineNext,measureMine,lakeDepth,cartWork} from './mineGuide.js'
+import {measureMine,cartWork} from './mineGuide.js'
 import {looseRoof,airLimit} from '../shared/mineWorks.js'
 import {nearestLadder,rungOf,climb,dismount,pace as climbing,ridePace,progress as rungAt} from '../shared/ladders.js'
 import {partOf} from '../shared/holds.js'
@@ -921,7 +922,8 @@ export async function crossing(g,view,api){
   const coords=chart.lonlat(q.x,q.z)
   write('quest',g.mode==='survey'?'':(!story&&pin?.here?'<strong>'+pin.name+'</strong>Within a hundred metres of here. Watch the compass':story?'<strong>'+story.title+'</strong>'+story.text:pin?`<strong>${pin.name||(pin.kind==='deck'?buildName(v.builds,pin,plans,{ground:(x,z)=>chart.height(x,z),wet:(x,z)=>chart.height(x,z)<-.45}):plans[pin.kind].name)} · ${distance(q,pin)<2000?Math.round(distance(q,pin))+' m':(distance(q,pin)/1000).toFixed(1)+' km'}</strong>${pinNeeds?pinNeeds.summary+(pinNeeds.missingText?' · '+pinNeeds.missingText:''):pin===g.lakePin?'Pinned in your lake book · J':pin.port?(v.encounters?.[pin.id]?.cleared?pin.chest?'Search the strongroom':'Search the chest by the fire':v.encounters?.[pin.id]?.runner&&v.encounters[pin.id].hunt>g.w.time&&!v.encounters[pin.id].rang&&!v.encounters[pin.id].silent?'Stop the bell runner':pin.radius?pin.story:'Approach with a weapon'):point.name+' · C to change waypoint'}`:`<strong>${name}</strong>${goal[1]}`)+goBtn)
   const home_=g.holds.here()
-  write('bar',beltSlots(p))
+  const kit=p.tool==='shovel'&&g.earthTools.kit
+  write('bar',beltSlots(p,false,kit)+(owns(p,'shovel')?kitSlot(kit):''))
   write('goods',pocketLine(w,p)+(home_||g.players.length>1?`<span title="${home_?'Townspeople':'On the lake'}">${icon('people')}${home_?g.hearths[home_.id].folk.length:g.players.length}</span>`:''))
   const wrong=matter(p);if(wrong.length!==ailing)document.body.style.setProperty('--ills',ailing=wrong.length)
   write('vitals',wrong.map(o=>`<div class="ill ${o.key}">${icon(o.key)}<b>${o.name}</b>${o.left==null?'':`<i>${minutes(Math.ceil(o.left))}</i>`}<span>${o.help}</span></div>`).join('')+`<div class="stat">${icon('hp')}<div class="track"><i style="width:${p.hp}%"></i></div>${Math.floor(p.hp)}</div><div class="stat fare ${p.fed>w.time?'fed':p.food<25?'low':''}">${icon('food')}<div class="track"><i style="width:${p.food}%"></i></div>${p.fed>w.time?'Well fed':p.food<25?'Hungry'+(quickFood(p)?' '+(pad.on?cap(buttonNames[pad.map.food]):'<kbd>Q</kbd>'):''):Math.ceil(p.food)}</div>`)
@@ -931,7 +933,7 @@ export async function crossing(g,view,api){
   const keys=aloft?[aloft.t>6&&aloft.left>40&&['E','Sleep · '+Math.ceil(aloft.left/60)+' min to '+aloft.name]].filter(Boolean):
     boating?hints(g,'skiff',boating):pad.on?[]:footHints(g)
   write('keys',keys.map(l=>'<span>'+l.slice(0,-1).map(k=>k[0]==='<'?k:'<kbd>'+k+'</kbd>').join(' ')+' '+l.at(-1)+'</span>').join(''))
-  write('tool',toolLine(p))
+  write('tool',kit?'Miner’s kit':toolLine(p))
   const node=boating?null:aimGrove(chart.source,q,v.felled)
   const called=n=>{const k=n.type==='rock'&&seamAt(v,n,w.time);return k?seams[k].name:n.name}
   let prompt=''
@@ -948,41 +950,25 @@ export async function crossing(g,view,api){
    const far=p.tool==='axe'&&aimLog(v,q,chart,1.9),beyond=far?null:aimGrove(chart.source,q,v.felled,1.3)
    if(far||beyond&&(beyond.type==='tree')===(p.tool==='axe'))prompt='<span class="aside">'+(far?'Fallen trunk':called(beyond))+' &nbsp; · &nbsp; Step closer</span>'
   }
-  let shortcut='',minePrompt=q.rung?.e==='track'||q.rung?.e==='shaft'
+  let minePrompt=q.rung?.e==='track'||q.rung?.e==='shaft'
   g.digBlocked=false;g.digAt=null
   if(!boating&&(p.tool==='shovel'||p.tool==='drill'||p.tool==='pick'&&!node)){
    const brush=brushAt(g.stroke,g.width),skill=p.skills.mining
-   const head=p.tool==='shovel'?brush.name+' · '+(brush.hint||(brush.r*2).toFixed(2)+' m'):(p.tool==='pick'?'Iron pick':'Crank borer')+' · Grade '+miningGrade(skill)
-   const grade=p.tool==='shovel'&&strokes[g.stroke].level,level=grade?g.gradeAt():undefined
-   const ask=fill=>digCheck({atlas:chart,v,q,skill,tool:p.tool,stroke:g.stroke,width:g.width,level,fill,earthCount:worked(g.earth),people:g.players||[],me:p.id})
-   let d=p.tool==='shovel'&&(brush.water||brush.fit)?{ok:true}:ask(false)
-   // Below the grade it is a fill that is wanted, and over a hole there may be
-   // no ground within reach at all.
-   if(grade&&(d.reason==='grade'||!d.hit)){const up=ask(true);if(up.ok||!d.hit)d=up}
+   const spade=p.tool==='shovel',level=spade&&brush.level?g.gradeAt():undefined
+   const fill=spade&&g.earthTools.id==='fill'
+   const d=spade&&(brush.water||brush.fit)?{ok:true}:digCheck({atlas:chart,v,q,skill,tool:p.tool,stroke:g.stroke,width:g.width,level,fill,earthCount:worked(g.earth),people:g.players||[],me:p.id})
    g.digAt=d.hit
    g.digBlocked=!d.ok&&!!d.hit&&d.reason!=='grade'
-   prompt=d.prompt?head+' &nbsp; · &nbsp; '+(d.ok?d.prompt:'<span class="warn">'+d.prompt+'</span>'):head
-   const spade=p.tool==='shovel',cover=chart.source.height(q.x,q.z)-q.y
-   minePrompt||=cover>2.4||spade&&!!brush.hint
-   if(spade&&!q.rung){
-    if(brush.shaft&&d.ok)prompt='Shaft · '+lakeDepth(q.y)+' · '+d.rock+' · ↓ 2 m'
-    if(grade&&cover>2.4&&level===undefined&&(!d.hit||d.ok&&!d.hit.fill)){
-     prompt='Level tunnel · '+(brush.r*2).toFixed(2)+' m wide · '+lakeDepth(q.y)
-     if(chart.source.water(q.x,q.z))prompt+=' · Under lake bed by '+Math.floor(cover)+' m'
-    }
-    if(brush.fit==='track'||brush.fit==='ladder')prompt=brush.name+' · '+measure(v,q,brush.fit,g.clock)
-    if(minePrompt&&(brush.shaft||brush.fit||grade)){
-     shortcut=' &nbsp; '+(pad.on?'Hold '+cap(buttonNames[pad.map.food]):'<kbd>Shift</kbd> <kbd>R</kbd>')+' '+strokes[mineNext(brush)].name
-     prompt+=shortcut
-    }
+   if(!spade){
+    const head=(p.tool==='pick'?'Iron pick':'Crank borer')+' · Grade '+miningGrade(skill)
+    prompt=d.prompt?head+' &nbsp; · &nbsp; '+(d.ok?d.prompt:'<span class="warn">'+d.prompt+'</span>'):head
+   }else if(!q.rung){
+    minePrompt=true
+    const action=pad.on?cap(buttonNames[pad.map.food]):'<kbd>R</kbd>'
+    const info=brush.fit==='track'||brush.fit==='ladder'?measure(v,q,brush.fit,g.clock):g.earthTools.detail(d)
+    prompt=action+' '+g.earthTools.name+(info?' &nbsp;·&nbsp; '+info:'')
+    if(brush.fit==='track'||brush.fit==='prop')prompt+=' &nbsp; '+(pad.on?cap(stickName(buttonNames[pad.map.guard])):'<kbd>Z</kbd>')+' Pack up'
    }
-  }
-  if(!boating&&p.tool==='shovel'&&['track','prop'].includes(strokes[g.stroke].fit))prompt+=' · '+(pad.on?cap(stickName(buttonNames[pad.map.guard])):'<kbd>Z</kbd>')+' Pack up'
-  if(!boating&&p.tool==='shovel'&&strokes[g.stroke].level){
-   const at=g.gradeAt(),set=pad.on?cap(stickName(buttonNames[pad.map.scope])):'<kbd>X</kbd>'
-   if(minePrompt&&at===undefined)prompt+=' &nbsp; '+set+' Set height'
-   else prompt+='<br>'+(at===undefined?'Height follows your feet &nbsp; '+set+' Set height'
-    :'Height set at '+at.toFixed(1)+' m &nbsp; '+(pad.on?cap(buttonNames[pad.map.map])+' '+cap(buttonNames[pad.map.quests]):'<kbd>[</kbd> <kbd>]</kbd>')+' Change &nbsp; '+set+' Follow feet')
   }
   if(!boating&&chart.map.size&&g.clock>=(g.roofCheck||0)){
    g.roofCheck=g.clock+1.2
@@ -1016,7 +1002,7 @@ export async function crossing(g,view,api){
   const climbing=q.swim&&now?.climb&&!grip
   document.getElementById('quest').hidden=!!(climbing&&story?.swim)||!grip&&now?.text===g.first.reason
   if(now?.errand)prompt=node?'<kbd>E</kbd> '+(node.type==='tree'?'Have '+now.errand.name+' take this one down':'Have '+now.errand.name+' break this up'):'Look at a tree or a rock for '+now.errand.name
-  else if(now&&!(now.soft&&prompt))prompt=(now.still?'':g.touch&&!pad.on?'<kbd>Tap</kbd> ':'<kbd>E</kbd> ')+now.text+(now.shaft?shortcut:'')
+  else if(now&&!(now.soft&&prompt))prompt=(now.still?'':g.touch&&!pad.on?'<kbd>Tap</kbd> ':'<kbd>E</kbd> ')+now.text
 
   if(!document.pointerLockElement&&!g.pace&&!pad.on&&!g.touch&&!now?.saddle)prompt='Click to look around &nbsp; · &nbsp; WASD move'
   const up=g.balloons.ends()
