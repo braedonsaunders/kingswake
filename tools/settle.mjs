@@ -6,6 +6,7 @@ import {sites} from '../shared/sites.js'
 import {ports} from '../shared/harbors.js'
 import {clearings,dens} from '../shared/clearings.js'
 import {roadLines,track} from '../shared/roads.js'
+import {rows} from '../shared/roadLines.js'
 import {reserveAt} from '../shared/reserves.js'
 import {cargoKeys} from '../shared/goods.js'
 import {creatures} from '../shared/wildlife.js'
@@ -35,7 +36,9 @@ function buildGatePoints(){
   const c=clearings[p.id]
   if(c)pts.push({id:p.id,x:c[0],z:c[1]})
  }
- for(const r of roadLines){
+ for(const [n,r] of roadLines.entries()){
+  // A surveyed highway ends at a fork, not at a gate.
+  if(rows[n][6]==='join')continue
   const line=r[3]
   if(!line||line.length<4)continue
   if(portIds.has(r[0]))pts.push({id:r[0],x:line[0],z:line[1]})
