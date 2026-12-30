@@ -30,6 +30,7 @@ export function lakeMaterial(u,quality,cast){
  const {time,drive,energy,wind,size,pattern,driftUV,gustDrift,surveyWindow,detailWindow,ship,hollow,intoBoat,coast,bed,train,swimming}=inputs(u,'time drive energy wind size pattern driftUV gustDrift surveyWindow detailWindow ship hollow intoBoat coast bed train swimming')
  const {banks,ripples,calm,bankMask,bankUV,canalUV,canal,impacts,impactCount,trailMap,trailNear,trailFar,trailCount,quay,roofs,pierBasis,lanterns,harbourFade,canvas,spar,cloth,rigCount}=inputs(u,'banks ripples calm bankMask bankUV canalUV canal impacts impactCount trailMap trailNear trailFar trailCount quay roofs pierBasis lanterns harbourFade canvas spar cloth rigCount')
  const {visibility,storm,lightDir,air,rain,day,turbulence,aloft,radiance,submerged,iceLevel}=inputs(u,'visibility storm lightDir air rain day turbulence aloft radiance submerged iceLevel')
+ const {sunDir,moonDir}=inputs(u,'sunDir moonDir')
  const {river,seaPower,mirrorMap,mirrorProject,foamMap,chutes,bankBound}=inputs(u,'river seaPower mirrorMap mirrorProject foamMap chutes bankBound')
  const openness=varyingProperty('float')
  const long=swell(u),short=windWaves(u),frothMap=texture(frothTile())
@@ -541,6 +542,22 @@ export function lakeMaterial(u,quality,cast){
    sunlit.mulAssign(cloudBand.z)
    glitter.mulAssign(sunlit.mul(occlusion.oneMinus(),rain.mul(.86).oneMinus()))
    colour.addAssign(radiance.mul(glitter))
+   // The light used for shade is raised above the horizon at dusk.
+   // Follow the actual disc here. The long facets carry the broken
+   // path and the capillaries pick out individual flashes within it.
+   If(sunDir.y.lessThan(.46),()=>{
+    const moon=smoothstep(-.1,.015,sunDir.y).oneMinus()
+    const disc=mix(sunDir,moonDir,moon)
+    const phase=dot(sunDir,moonDir).oneMinus().mul(.5)
+    const tint=mix(vec3(1,.47,.14),vec3(.13,.22,.33).mul(phase.pow2()),moon)
+    const across=dot(reflected.xz,vec2(disc.z,disc.x.negate()))
+    const high=reflected.y.sub(disc.y)
+    const glitter=across.pow2().mul(490).add(high.pow2().mul(39)).negate().exp()
+    const glints=dot(reflected,disc).max(0).pow(680)
+    const open=smoothstep(.5,.94,dot(reflected,disc)).mul(smoothstep(0,.082,disc.y),smoothstep(.24,.46,sunDir.y).oneMinus())
+    const clear=sunlit.mul(occlusion.oneMinus(),storm.oneMinus(),frozen.oneMinus(),open)
+    colour.addAssign(tint.mul(clear,glints.mul(3.1).add(glitter.mul(.74))))
+   })
    colour.mulAssign(sub(1,mul(.54,contact)))
    colour.mulAssign(sub(1,mul(.56,quayMask.g)))
    colour.mulAssign(sub(1,mul(.78,fleet.a.saturate())))
