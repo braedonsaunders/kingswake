@@ -1453,6 +1453,8 @@ export default [
    {id:'sledge1',type:'sledge',x:-26.5,z:4.5,a:.12},
    {id:'crates1',type:'crates',x:15.5,z:5.8,a:.08},
    {id:'crates2',type:'crates',x:-7.5,z:-17.5,a:-.12},
+   {id:'crates-lane',type:'crates',x:-3.6,z:-16.2,a:.18},
+   {id:'luggage-stack',type:'crates',x:4.4,z:-12.0,a:-.25},
    {id:'barrels1',type:'barrels',x:23.0,z:4.8,a:0},
    {id:'barrels2',type:'barrels',x:-11.5,z:17.5,a:.25},
    {id:'hitch1',type:'hitch',x:9.2,z:-24.0,a:-1.35},
@@ -1519,9 +1521,8 @@ export default [
    [14,-38,28,-35,1.8]
   ],
   beasts:[
-   {kind:'horse',x:-6.2,z:-34.0,n:2},
-   {kind:'horse',x:6.5,z:-24.5,n:2},
-   {kind:'ox',x:-2.5,z:20.5,n:2},
+   {kind:'horse',x:-19.5,z:-22.0,n:1},
+   {kind:'horse',x:-8.8,z:-26.5,n:1},
    {kind:'dog',x:2.2,z:-26.0,n:1},
    {kind:'dog',x:-4.5,z:6.5,n:1},
    {kind:'dog',x:14.5,z:18.5,n:1},
@@ -1665,6 +1666,62 @@ export default [
      known:['Good to see you back at Mile 118! Every railman in the bunkhouse heard how you saved our turntable.'],
      trouble:['Hey, easy! Put that iron down beside the tracks!','No trouble on the siding, friend!'],
      about:['Barnaby acts grumpy around his water tower, yet he stayed up till two in the morning thawing my frozen pump last January.','Ewan MacAllister can forge a switch-rod clevis faster than I can walk from the station to his door.']
+    }},
+   {id:'ferdinand',name:'Ferdinand Gosselin',sex:'m',age:34,craft:'freight loader',
+    looks:'heavy canvas shoulder pad, frayed leather work gloves, freight hook tucked in his belt',temper:'blunt',
+    day:[[6,'crates1','stacks express crates'],[9,[-3.2,-15.6],'loads Spur Lane freight'],[15,[11.5,4.6],'wheels platform baggage'],[19,'inn','eats section supper'],[21,'home']],
+    home:'bunkhouse',
+    lines:{
+     hello:['Watch your toes! This box of dry salt pork broke a slat coming off the dray, and Émilien swears it left the mill cracked.','Sixteen crates for the afternoon freight and every shipper thinks his pine box weighs half what the scale says.','If you are looking for easy work, keep walking down Highway 17. A siding loader earns his supper in splinters.'],
+     again:['Still standing clear of the hand-truck? Smartest traveller on Spur Lane today.','Tell Émilien I am not hoisting a split crate onto the platform till he drives two fresh nails into the corner.'],
+     evening:['Last hand-truck parked under the eaves and my shoulder finally stopped humming.'],
+     rain:['Wet canvas turns every timber crate twice as heavy and slick as a pickerel.'],
+     winter:['In January the iron freight hook sticks straight to a damp wool mitten if you blink.'],
+     known:['Good to see you back at Mile 118! Everything rolls lighter since the ramp got pinned.'],
+     trouble:['Easy with that near the freight stack! Put it away!','Step back from the loading lane right now!'],
+     about:['Octave writes down every crate to the quarter-pound and never loses a waybill.','Gaspard smells of axle grease from dawn till dark, yet not one hotbox leaves Yellek on his shift.']
+    }},
+   {id:'emilien',name:'Émilien Vachon',sex:'m',age:37,craft:'freight shipper',
+    looks:'checked wool waistcoat, folded bill of lading waved in one hand, dust on his trouser cuffs',temper:'sharp',
+    day:[[7,[-1.6,-15.2],'argues over split crate'],[14,[5.6,-17.5],'checks freight receipts'],[18,'bench2','waits for express tally'],[21,'home']],
+    home:'inn',
+    lines:{
+     hello:['Look at that corner board yourself! Sound red pine when I loaded it at six, and now Ferdinand claims the road rattled it loose.','I pay good coin to ship clean hardware down the line, not firewood. Tell that loader to mind his iron hook!','Half the siding hears us argue every Tuesday, and by five o’clock we share a mug at Cora Halpenny’s table.'],
+     again:['Did you check the bill of lading? Forty-eight pounds dry, marked fragile in thick black chalk!','Ferdinand has arms like cedar posts and the gentleness of a spring ice jam.'],
+     evening:['Crate patched, receipt stamped by Hector, and my voice is nearly gone for the night.'],
+     rain:['Rain on an open freight dray is a shipper’s worst enemy. Double oilcloth or nothing.'],
+     winter:['Sleigh freight rides smoother than summer wheels once the snow packs hard.'],
+     known:['You kept the turntable turning, which keeps my shipments moving on time. Much obliged!'],
+     trouble:['Put that away! We settle freight disputes with loud voices, not iron!','Keep back from my goods!'],
+     about:['Hector Paquette never misreads a tariff line, even when two shippers shout through his window at once.','Lorette has been waiting on that strapped trunk since nine; hope the 2:10 runs sharp today.']
+    }},
+   {id:'gaspard',name:'Gaspard Létourneau',sex:'m',age:48,craft:'car oiler and switch hand',
+    looks:'long-spout brass railway oilcan, grease-darkened canvas cap, cotton waste rag at his belt',temper:'calm',
+    day:[[6,[-2.2,-23.5],'oils dray and rail gear'],[14,[7.6,11.6],'oils turnout switch points'],[15,[16.5,16.5],'greases turntable rollers'],[19,'fire','wipes brass oilcan'],[21,'home']],
+    home:'bunkhouse',
+    lines:{
+     hello:['Mind the black oil drops by the switch rods. Clean tallow and warm oil keep every journal cool from here to North Bay.','Folks admire the big water tower and the semaphore arm, yet one dry axle bearing stops a whole train dead on the grade.','Listen when the turntable rolls round now: smooth as a pocket watch since I packed the rollers fresh.'],
+     again:['Long spout reaches where a wrench never fits. Best tool on the whole subdivision.','Turnout points lie dead level into the pit now; you could roll a flatcar in with two fingers.'],
+     evening:['Oilcan topped up, switch plates wiped clean, and not a squeak left on Mile 118.'],
+     rain:['Rain floats thin oil straight off an open slide plate, so I walk the turnout twice in wet weather.'],
+     winter:['We thin the winter journal oil with coal oil when frost drops past twenty below.'],
+     known:['Always welcome along the steel, friend. Steady hands like yours belong on a section crew.'],
+     trouble:['Whoa there! Put that away before somebody gets hurt near the tracks!','Keep peace on the siding!'],
+     about:['Arthur Delorme has sharp eyes for a loose fishplate bolt before it ever rattles.','Cyprien built that new turnout bed level as a carpenter’s spirit glass.']
+    }},
+   {id:'lorette',name:'Lorette Beaudoin',sex:'f',age:41,craft:'bound-for-east traveller',
+    looks:'neat navy travelling coat, strapped leather hatbox, brass pocket ticket pinned to her cuff',temper:'dry',
+    day:[[7,[3.2,-19.5],'waits with strapped luggage'],[14,[-1.8,5.0],'watches platform semaphore'],[17,[7.2,-17.0],'takes tea by boarding house'],[21,'home']],
+    home:'inn',
+    lines:{
+     hello:['Two leather valises, one tin hatbox, and three hours waiting for the eastbound milk-and-passenger express.','At least Spur Lane gives a traveller a free show: two men arguing over one pine crate and a blacksmith ringing iron across the rails.','Hector promises the 2:10 will stop on signal the moment he drops that red semaphore blade. I am keeping my eyes on the mast.'],
+     again:['Hear a whistle off the west cut yet, or is that just Barnaby letting steam off his pump?','Cora Halpenny gave me a warm oatcake while I wait, so I cannot complain too loudly about railway time.'],
+     evening:['If the late accommodation misses Mile 118, Cora already promised me the quiet room over the porch.'],
+     rain:['Thank goodness for oiled leather straps; my brother’s wedding lace is packed inside that trunk.'],
+     winter:['I travelled this line once in February and watched three brakemen shovel the platform clear by lantern light.'],
+     known:['Good to see a polite face on Spur Lane! If you spot the semaphore drop green, give me a wave.'],
+     trouble:['Goodness, put that away right now! This is a passenger siding!','Step away from my luggage immediately!'],
+     about:['Noémie at the post counter wrapped my parcel tighter than any clerk in Ottawa.','Clémentine’s schoolchildren marched past in two neat rows singing the station names from Sudbury to Mattawa.']
     }}
   ],
   jobs:[
