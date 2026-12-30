@@ -298,3 +298,53 @@ test('all 59 outlaw sites have rough strength strings and every stronghold has a
  }
  for(const f of forts)assert.ok(posted.has(f.id),`stronghold ${f.id} appears on at least one town notice board`)
 })
+
+test('multiplayer camp sync shares positions, wounds, alarms, prisoners and loot, and persists when one player leaves',()=>{
+ const w=new World(),c=hideouts.find(o=>o.kind==='depot')
+ const pA=w.add('m1','Alice'),pB=w.add('m2','Bob')
+ const at=campPoint(c,0,28),gy=w.atlas.height(at.x,at.z)
+ pA.travel={x:at.x-2,y:gy,z:at.z,yaw:0,pitch:0,id:pA.id,hp:100}
+ pB.travel={x:at.x+2,y:gy,z:at.z,yaw:0,pitch:0,id:pB.id,hp:100}
+ w.w.time=700
+ occupy(w.marches,c,[pA.travel,pB.travel],outlawOps)
+ const snap1=w.snap()
+ const group1=snap1.w.province.enemies.filter(e=>e.group===c.id)
+ assert.ok(group1.length>=6,'stronghold enemies present in shared world snapshot')
+ // Alice wounds a bandit, cuts the alarm rope, trips the log chute, and frees the prisoner.
+ const foe=group1[0],origHp=foe.hp
+ foe.hp=Math.max(1,origHp-30)
+ const rp=rope(c)
+ pA.travel.x=rp.x;pA.travel.z=rp.z;pA.travel.y=w.atlas.height(rp.x,rp.z)
+ assert.equal(cutRope(w.marches,pA.travel,2.6,()=>true),true)
+ const chObj=c.objects.find(o=>o[0]==='chute'),ch=campPoint(c,chObj[1],chObj[2])
+ pA.travel.x=ch.x;pA.travel.z=ch.z;pA.travel.y=w.atlas.height(ch.x,ch.z)
+ assert.equal(tripChute(w.marches,pA.travel,c.id),true)
+ const pr=prisonerPoint(c)
+ pA.travel.x=pr.x;pA.travel.z=pr.z;pA.travel.y=w.atlas.height(pr.x,pr.z)
+ assert.equal(freePrisoner(w.marches,pA.travel,c.id),true)
+ // Both players read the exact same snapshot: wound, cut alarm, tripped chute, freed prisoner.
+ const snap2=w.snap(),enc2=snap2.w.province.encounters[c.id]
+ assert.equal(snap2.w.province.enemies.find(e=>e.id===foe.id).hp,origHp-30)
+ assert.equal(enc2.cut,true)
+ assert.equal(enc2.chuteTripped,true)
+ assert.equal(enc2.freed,true)
+ // Alice disconnects while Bob stays and continues fighting.
+ w.remove(pA)
+ w.w.time+=1.5
+ occupy(w.marches,c,[pB.travel],outlawOps)
+ const snap3=w.snap(),enc3=snap3.w.province.encounters[c.id]
+ const kept=snap3.w.province.enemies.find(e=>e.id===foe.id)
+ assert.ok(kept,'wounded enemy remains after Alice leaves')
+ assert.equal(kept.hp,origHp-30,'wounds persist after Alice disconnects while Bob continues')
+ assert.equal(enc3.cut,true,'cut alarm persists')
+ assert.equal(enc3.chuteTripped,true,'tripped chute persists')
+ assert.equal(enc3.freed,true,'freed prisoner persists')
+ // Bob finishes the fight and loots the chest; shared encounter marks cleared & looted.
+ for(const e of w.w.province.enemies)if(e.group===c.id)e.hp=0
+ w.w.time+=.2;occupy(w.marches,c,[pB.travel],outlawOps)
+ const chestAt=campPoint(c,...c.chest)
+ Object.assign(pB.travel,{x:chestAt.x,y:w.atlas.height(chestAt.x,chestAt.z),z:chestAt.z})
+ w.w.time+=2;occupy(w.marches,c,[pB.travel],outlawOps)
+ assert.equal(w.snap().w.province.encounters[c.id].cleared,true)
+ assert.equal(w.snap().w.province.encounters[c.id].looted,true)
+})
