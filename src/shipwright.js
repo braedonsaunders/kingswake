@@ -18,7 +18,7 @@ import {shipCabin,companionway} from './shipCabin.js'
 import {cabinOf} from '../shared/cabins.js'
 import {mix,add,dot,cross,norm,hash,band,moulding,lathe,slab,ringed,rail,wale,bead,scale} from './timbers.js'
 export * from './timbers.js'
-import {form,stowage,lowerDeck,gunMount,shrouds,windlass,partners} from '../shared/hullDeck.js'
+import {form,stowage,lowerDeck,gunMount,bowsprit,shrouds,windlass,partners} from '../shared/hullDeck.js'
 import {pi,clamp,damp,liveries,specs,muzzle,gunAt,sailing,apparentWind,windAt,wrap} from '../shared/navy.js'
 import {steamworks,openHold} from './workboats.js'
 
@@ -379,9 +379,12 @@ function bow(b,s,k){
   // Hawse holes, with the cable running in.
   const p=k.skinAt(e,-.88,.88,.03);b.tube('plain',iron,[p,add(p,[e*.05,0,-.03])],.09,12)
  }
- const sprit=[[0,H+.5,-half*.7],[0,H+2.72,-half*1.47]]
- b.tube('oak',oiled,[sprit[0],mix(...sprit,.33),mix(...sprit,.66),sprit[1]],t=>.17*f*(1-.52*t),14)
- for(const t of [.42,.5])b.cord(ringed(mix(...sprit,t),norm(add(sprit[1],sprit[0],-1)),.17*f*(1-.52*t),.02,5),.02,cream,6)
+ const {heel,tip,r}=bowsprit(k.h),sprit=[heel,tip]
+ b.tube('oak',oiled,[heel,mix(...sprit,.33),mix(...sprit,.66),tip],t=>r*(1-.52*t),14)
+ const seat=mix(...sprit,.048)
+ b.beam('oak',dark,ahead(sheer(-1)+.08,.24),seat,.24*f,.23*f)
+ b.tube('plain',iron,[mix(...sprit,.02),mix(...sprit,.073)],r+.013,14)
+ for(const t of [.12,.21])b.cord(ringed(mix(...sprit,t),norm(add(tip,heel,-1)),r*(1-.52*t),.02,5),.02,cream,6)
  b.tube('plain',iron,[mix(...sprit,.965),mix(...sprit,.985)],.095*f,12)
  if(has('figurehead')&&!k.plain&&s.figurehead!=='eagle'&&s.raidFit!=='dread')b.put('figurehead',...ahead(sheer(-1)-.12,.98),k.beak??0,.86*f)
  // Bobstay and shrouds of the bowsprit.

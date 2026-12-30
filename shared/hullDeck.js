@@ -53,6 +53,14 @@ export function stowage(hull){
  if(stair)return {w:.54,d:stair.run/2,x:stair.x,hole:(stair.z-stair.run/2)/L}
  return {w:.46,d:.41,hole:house?-.18:-.1,flush:true}
 }
+// Step the bowsprit on the knee outside the stem. Even on a short cutter
+// the whole rotating bow and stock of the ballista have to clear its heel.
+export function bowsprit(h){
+ const half=h.L/2,r=.17*Math.sqrt(h.L/14)
+ const z=min(-half-.23,muzzle(h,'deck')[2]+.85-2.32-r)
+ const y=h.H+.5+2.22*(-z-.7*half)/(.77*half)
+ return {heel:[0,y,z],tip:[0,h.H+2.72,-half*1.47],r}
+}
 // The stock is shorter on a boat that carries her guns on slides. The
 // muzzle stays at the firing point used by the server, whichever gun is fitted.
 export function gunMount(hull,side,i,battery){
