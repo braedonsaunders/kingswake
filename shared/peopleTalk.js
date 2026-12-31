@@ -583,13 +583,12 @@ function timely(text,c){
  if(text===cityLines['fr-theatre'][0])return Math.abs(c.hour-1650)<25
  return true
 }
-const oddVoice=new Set(['qc-don','qc-kasandra','folk-2','folk-6'])
-const evenVoice=new Set(['qc-pierre','qc-maude','folk-1','folk-4'])
 function cityReply(p,c,heard){
  const fr=!!c.french||c.city==='deux',key=k=>fr?'fr-'+k:k,seed=Math.floor(Math.abs(Number(p.seed)||0))
- const slot=oddVoice.has(c.voice)?1:evenVoice.has(c.voice)?0:seed%2
  const special=c.sky==='rain'||c.sky==='storm'?'rain':c.part
  const pools=[key(c.work),...(c.city?[c.city]:fr?['fr-shopper','fr-docker','fr-vendor']:[]),key(special),key('again'),key('tired')]
+ // Each line is recorded by one voice of the pair: take the ones in theirs.
+ const own=Math.max(...(fr?qcCast:cityCast).map(pair=>pair.indexOf(c.voice))),take=own<0?seed%2:own
  if(seed%5===0)pools.unshift(key(special))
  else if(seed%4===0)pools.unshift(c.city)
  if(c.times)pools.unshift(key(c.times===1?'again':'tired'))
@@ -600,7 +599,7 @@ function cityReply(p,c,heard){
   const list=cityLines[heap]
   for(let i=0;i<list.length;i++){
    const j=(seed+c.times+i)%list.length,text=list[j]
-   if(j%2!==slot||!timely(text,c))continue
+   if(j%2!==take||!timely(text,c))continue
    if(!heard.has(text))return {heap,text}
    const at=past.indexOf(text)
    if(!spare||at<oldest){oldest=at;spare={heap,text}}
