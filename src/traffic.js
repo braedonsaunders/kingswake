@@ -1,9 +1,7 @@
-import {stationHand} from './stationHand.js'
 import {ride} from './webgpu/lakeMotion.js'
 import {distantBoats} from './webgpu/placesShips.js'
 import {lanternLight} from './webgpu/placesEffects.js'
 import {deckLoad} from '../shared/barges.js'
-import {absent} from '../shared/citizens.js'
 import {founder,escapeTime} from '../shared/marine.js'
 import {rescue} from './foundering.js'
 import * as T from 'three'
@@ -19,10 +17,7 @@ import {yard} from './shipwright.js'
 import {pipeSmoke} from './shipCompany.js'
 import {burning} from './flames.js'
 import {stock} from './props.js'
-import {outfit} from './wardrobe.js'
-import {women} from './throng.js'
 import {carry} from './optics.js'
-import {seeded} from '../shared/rules.js'
 
 // Everybody else on the water. Close to, a boat is built plank by plank and has
 // people in her who row her, mend nets and look up as you go by. Further off she
@@ -72,7 +67,7 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
   return m
  }
  // The oars and paddles that are really in somebody's hands.
- const shaft=(L,o,flip)=>{const b=new Mason();oar(b,[0,0,0],[0,0,L],o);return b.batches.oak.geometry()}
+ const shaft=(L,o)=>{const b=new Mason();oar(b,[0,0,0],[0,0,L],o);return b.batches.oak.geometry()}
  const blades={pair:[shaft(2.75,{r:.021,wide:.075}),2.75],paddle:[shaft(1.62,{r:.017,wide:.1}),1.62],sweep:[shaft(6.4,{r:.04,wide:.17}),6.4]},held={}
  for(const [k,[geo]] of Object.entries(blades)){const m=held[k]=new T.InstancedMesh(geo,yard().oak,48);m.count=0;m.frustumCulled=false;m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false;m.castShadow=!low;m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.name='Oars · '+k;root.add(m)}
  function crowdOf(k){
@@ -81,13 +76,13 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
  }
  const survivors=rescue(root,g,throng)
  const ferries=makeFerries(g,chart,throng)
- const list=[],hands=[new T.Vector3(),new T.Vector3()],P=new T.Vector3(),Q=new T.Vector3(),M=new T.Matrix4(),R=new T.Matrix4(),E=new T.Euler(),up=new T.Vector3(),sideways=new T.Vector3(),one=new T.Vector3(1,1,1),quat=new T.Quaternion()
+ const list=[],hands=[new T.Vector3(),new T.Vector3()],P=new T.Vector3(),Q=new T.Vector3(),M=new T.Matrix4(),E=new T.Euler(),up=new T.Vector3(),sideways=new T.Vector3()
  const frustum=new T.Frustum(),ball=new T.Sphere()
  let wait=0,cx=1e9,cz=1e9
  // Hers is whoever really went, and her deck is what was really carried aboard.
  const laden=o=>deckLoad(o.line)
- const of=o=>{let l=live.get(o.id);if(l&&l.o!==o&&o.line)l.o=o;if(!l)live.set(o.id,l={o,s:{},ox:0,oz:0,roll:0,shy:0,crew:null,rig:null,seen:0,wave:-99,dye:dyes[plainly.has(o.k)?0:o.line?2:(o.seed*7)%dyes.length],tint:(o.seed*7)%dyes.length,variant:o.line?laden(o):o.seed%variants[o.k],lift:o.seed%60*.1});return l}
- function strip(l){if(l.crew){for(const c of l.crew)c.who.leave();l.crew=null}if(l.rig){dispose(l.rig.goods);l.rig.fire?.geometry.dispose();l.rig.root.removeFromParent();l.rig=null}}
+ const of=o=>{let l=live.get(o.id);if(l&&l.o!==o&&o.line)l.o=o;if(!l)live.set(o.id,l={o,s:{},ox:0,oz:0,roll:0,shy:0,manned:false,rig:null,seen:0,wave:-99,dye:dyes[plainly.has(o.k)?0:o.line?2:(o.seed*7)%dyes.length],tint:(o.seed*7)%dyes.length,variant:o.line?laden(o):o.seed%variants[o.k],lift:o.seed%60*.1});return l}
+ function strip(l){l.manned=false;if(l.rig){dispose(l.rig.goods);l.rig.fire?.geometry.dispose();l.rig.root.removeFromParent();l.rig=null}}
  function rig(l){
   const proto=model(l.o.k,l.variant),r=proto.root.clone(true);r.traverse(o=>{if(o.isMesh){if(o.userData.canvas)o.material=tinted(plainly.has(l.o.k)||l.o.line?0:l.tint);o.castShadow=!low&&o.castShadow}})
   const goods=stock(proto.goods);r.add(goods);let fire=null
@@ -97,17 +92,6 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
   const c=craft[l.o.k],tall=heights[l.o.k];carry(r,max(c.B*.72,tall*.3)+.3,tall,c.L*.62+.4,-.7)
   if(low)r.cullRadius=max(tall,c.L)*1.5
   root.add(r);l.rig={root:r,goods,fire,wick,proto,square:r.getObjectByName('square'),main:r.getObjectByName('main'),fore:r.getObjectByName('fore'),stowed:r.getObjectByName('stowed')}
- }
- function man(l){
-  if(l.o.k==='packet'){
-   const sits=l.rig.proto.crew.length-2,r=seeded(l.o.seed*13+5);r();l.gen=ferries.past(l.o,l.time)
-   l.crew=l.rig.proto.crew.map((c,i)=>{const s=i<2?{as:c.as,look:outfit(c.as,r),size:1}:ferries.sitter(l.o,i-2,sits,l.gen);return {...c,as:s.as,key:s.key,seat:i-2,who:stationHand(throng,{mobile:true,as:s.as,look:s.look,size:s.size,thing:c.prop||null}),phase:0,lag:0}})
-   return
-  }
-  const r=seeded(l.o.seed*13+5);r();const own=l.o.line,q=own&&Object.values(g.hearths||{}).find(d=>d.lines?.[l.o.own])?.folk.find(q=>q.id===own.who)
-  l.crew=l.rig.proto.crew.filter((c,i)=>!own||i===(l.s.leg==='home'?2:0)||l.s.leg!=='home'&&i===3).map((c,i)=>{
-   if(own&&q&&i===0&&l.s.leg!=='home'){const rr=seeded(q.s||q.id);rr();return {...c,as:q.k,q,who:stationHand(throng,{mobile:true,as:q.k,look:outfit(q.k,rr),size:1}),phase:0,lag:0}}
-   const lady=women.has(c.as),who=stationHand(throng,{mobile:true,as:c.as,look:outfit(c.as,r),size:lady?.95+r()*.04:.98+r()*.05,thing:c.prop||null});if(c.oars)who.offset=0;return {...c,who,phase:r()*7,lag:i*.04}})
  }
  // Every ship that would run somebody down, with the room she takes.
  const hulls=[],knots=[]
@@ -139,7 +123,7 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
    const side=b<0?-1:1,need=room-abs(b),near=a<half+3
    // Right alongside there is no time to be polite about it.
    const go=near&&abs(b)<clear?min(clear-abs(b),dt*max(9,v*1.5)):min(need,dt*min(7,1.2+need*.7))
-   px+=-fz*side*go;pz+=fx*side*go;push=max(push,go/dt);
+   px+=-fz*side*go;pz+=fx*side*go;push=max(push,go/dt)
    // One knock from whoever runs into her, and then she settles. Something that
    // only lies alongside does not rock anybody.
    if(near&&abs(b)<clear+1.2){touch=true;if(!l.touch&&v>1){l.bumped=true;l.roll=min(.16,l.roll+.03+v*.012)}}
@@ -249,6 +233,16 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
   // Two boats with the same idea keep off one another.
   for(let i=0;i<near.length;i++)for(let j=0;j<i;j++){const a=near[i],b=near[j];if(floor(a.o.id/8)===floor(b.o.id/8)||a.s.laid||b.s.laid)continue;const dx=a.x-b.x,dz=a.z-b.z,D=hypot(dx,dz)||1,want=(craft[a.o.k].L+craft[b.o.k].L)*.46+1.5;if(D<want){const k=min(1,want-D)*dt*1.4/D;a.ox+=dx*k;a.oz+=dz*k;b.ox-=dx*k;b.oz-=dz*k;a.shy=b.shy=2}}
   let built=g.shadowDue?1:0,people=0;for(const m of Object.values(held))m.count=0
+  const byBoat=new Map()
+  if(g.population?.live){
+   for(const q of g.population.live.values()){
+    const dh=q.person?.deckHull
+    if(dh?.kind==='traffic'&&dh.oars&&q.hand?.shown){
+     let list=byBoat.get(dh.id);if(!list)byBoat.set(dh.id,list=[])
+     list.push(q)
+    }
+   }
+  }
   near.forEach((l,i)=>{
    const {o,s}=l,c=craft[o.k];if(i>=close+(l.rig?1:0)){if(l.rig)strip(l);far_(l,t);return}
    if(!l.rig){if(built++){far_(l,t);return}rig(l)}
@@ -272,23 +266,20 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
     const want=s.stop||s.head&&s.at>9&&s.at<74||s.way<.2?1:0;l.furl=l.furl===undefined?want:max(0,min(1,l.furl+(want?dt:-dt)/3.4));const k=l.furl*l.furl*(3-2*l.furl),{main,fore,stowed}=l.rig
     main.visible=fore.visible=k<.985;stowed.visible=k>.8;main.scale.y=1-k*.93;main.position.y=2.4*k*.93;fore.scale.y=1-k*.95;fore.position.y=1.62*k*.95
    }
-   l.time=time;if(l.crew&&o.k==='packet'&&l.gen!==ferries.past(o,time)){for(const w of l.crew)w.who.leave();l.crew=null}
-   if(l.crew&&o.line&&l.leg!==s.leg){for(const w of l.crew)w.who.leave();l.crew=null}
-   if((l.d<80||people<folk&&l.d<fine*.96)&&!frozen(s)){if(!l.crew){man(l);l.leg=s.leg}people+=l.crew.length}else if(l.crew){for(const w of l.crew)w.who.leave();l.crew=null}
-   if(!l.crew)return
+   l.time=time
+   l.manned=(l.d<80||people<folk&&l.d<fine*.96)&&!frozen(s)&&l.damage?.sunk==null
+   if(!l.manned)return
+   const count=l.rig.proto.crew.length
+   people+=count
    const me=g.walker||g.helm?.vessel,dist=me?hypot(l.x-me.x,l.z-me.z):1e9
-   if(dist<62&&t-l.wave>46&&t>l.wave+4){l.wave=t;l.who=o.seed%l.crew.length;api.hail?.(l)}
+   if(dist<62&&t-l.wave>46&&t>l.wave+4){l.wave=t;l.who=o.seed%max(1,count);api.hail?.(l)}
    const going=s.way>.12
-   l.crew.forEach((w,i)=>{
-    w.who.shotId=w.key||'t'+o.id+'.'+i
-    if(absent(g.w,w.who.shotId)||l.damage?.sunk!=null||w.seat>=0&&ferries.busy(o,time,w.seat,l.crew.length-2)){w.who.hide();return}
-    P.set(w.x,w.y,w.z).applyMatrix4(r.matrixWorld)
-    let clip=going?w.go:w.stop;if(t-l.wave<3.6&&i===l.who&&!w.oars)clip=/sit|dangle/.test(clip)?'ahoy':'wave'
-    if(l.damage&&time-l.damage.hit<3)clip='sit'
-    const y=P.y+(w.dy&&clip==='sit'?w.dy:0),yaw=-l.yaw+w.a,run=w.oars?t+l.lift-w.lag:t
-    w.who.put(P.x,y,P.z,yaw,clip,run,clip===w.go||clip===w.stop?w.prop||null:null)
-    if(w.oars&&clip===w.go&&going&&l.d<fine*.8)oars(l,w,r)
-   })
+   if(going&&l.d<fine*.8){
+    for(const q of byBoat.get(o.id)||[]){
+     const w=q.person.deckHull.c
+     if(q.hand.clip===w.go)oars(l,w,q.hand,r)
+    }
+   }
   })
   for(const m of Object.values(held)){m.visible=m.count>0;if(m.count)upload(m.instanceMatrix,m.count)}
   // close_ can add a boat still waiting for its detailed hull.
@@ -299,17 +290,18 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
  }
  // Still waiting for her turn to be built: she keeps her distant look.
  function far_(l,t){const m=crowdOf(l.o.k);if(m.count>=64)return;E.set(0,-l.yaw,.02*sin(t+l.lift),'YXZ');M.makeRotationFromEuler(E);M.setPosition(l.x,frozen(l.s)?0:g.seaWave(l.x,l.z,t),l.z);m.setMatrixAt(m.count,M);m.geometry.attributes.dye.setXYZ(m.count++,frozen(l.s)?-1:l.dye.r,l.dye.g,l.dye.b)}
- function lay(m,from,to,L){
+ function lay(m,from,to){
   if(m.count>=48)return
   const z=Q.subVectors(to,from).normalize();sideways.crossVectors(up.set(0,1,0),z).normalize();up.crossVectors(z,sideways);M.makeBasis(sideways,up,z);M.setPosition(from);m.setMatrixAt(m.count++,M)
  }
  const A=new T.Vector3(),B=new T.Vector3()
- function oars(l,w,r){
-  const who=w.who,c=cos(who.a),s=sin(who.a),there=(v,o)=>o.set(who.x+c*v.x+s*v.z,who.y+v.y,who.z-s*v.x+c*v.z)
+ function oars(l,w,who,r){
+  P.set(w.x,w.y,w.z).applyMatrix4(r.matrixWorld)
+  const yaw=-l.yaw+w.a,c=cos(yaw),s=sin(yaw),there=(v,o)=>o.set(P.x+c*v.x+s*v.z,P.y+v.y,P.z-s*v.x+c*v.z)
   if(!throng.palm(who,1,hands[0])||!throng.palm(who,-1,hands[1]))return
-  if(w.oars==='pair')for(const i of [0,1]){there(hands[i],A);const side=(w.a?-1:1)*(i?-1:1);B.set(side*w.pin[0],w.pin[1],w.pin[2]).applyMatrix4(r.matrixWorld);Q.subVectors(B,A).normalize();A.addScaledVector(Q,-.08);lay(held.pair,A,B,2.75)}
-  else if(w.oars==='paddle'){const lowHand=w.side>0?0:1;there(hands[1-lowHand],A);there(hands[lowHand],B);lay(held.paddle,A,B,1.62)}
-  else{there(hands[0],A);there(hands[1],B);A.add(B).multiplyScalar(.5);B.set(...w.pin).applyMatrix4(r.matrixWorld);lay(held.sweep,A,B,6.4)}
+  if(w.oars==='pair')for(const i of [0,1]){there(hands[i],A);const side=(w.a?-1:1)*(i?-1:1);B.set(side*w.pin[0],w.pin[1],w.pin[2]).applyMatrix4(r.matrixWorld);Q.subVectors(B,A).normalize();A.addScaledVector(Q,-.08);lay(held.pair,A,B)}
+  else if(w.oars==='paddle'){const lowHand=w.side>0?0:1;there(hands[1-lowHand],A);there(hands[lowHand],B);lay(held.paddle,A,B)}
+  else{there(hands[0],A);there(hands[1],B);A.add(B).multiplyScalar(.5);B.set(...w.pin).applyMatrix4(r.matrixWorld);lay(held.sweep,A,B)}
  }
  const api={update:draw,near:[],live,list,root,hail:null,ferries,
   find(kind,x,z,time){const all=around(chart,time,x,z,6000,[]);let best=null,d=1e9;for(const o of all)if(o.k===kind&&g.w?.province?.damageAtSea?.['t'+o.id]?.sunk==null){const s=whereAt(o,escapeTime(g.w?.province?.damageAtSea?.['t'+o.id],time)),r=hypot(s.x-x,s.z-z);if(r<d){d=r;best={o,s}}}return best}

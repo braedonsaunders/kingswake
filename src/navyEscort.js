@@ -1,14 +1,18 @@
 import {bearing,offset,range,sailing,wrap} from '../shared/navy.js'
 import {tender} from './boatwright.js'
+import {registerDeckHull,unregisterDeckHull} from './deckPeople.js'
 
 // Render only the embarked convoy. Its progress belongs to the realm's
 // courier record. The player ship's actual track takes the flotilla around
 // islands even during a compressed crossing.
-export function flotilla(scene,chart,wave){
+export function flotilla(scene,chart,wave,g){
  const boats=[],path=[]
  let leg,previous
  function reset(){
-  for(const boat of boats)boat.dispose()
+  for(let i=0;i<boats.length;i++){
+   unregisterDeckHull(g,'tender:'+i)
+   boats[i]?.dispose()
+  }
   boats.length=path.length=0
   previous=leg=null
  }
@@ -53,6 +57,7 @@ export function flotilla(scene,chart,wave){
    if(!clear)continue
    const pose={id:'escort-'+i,...q,yaw:p.yaw,speed:s.speed,length:9.6,beam:2.42}
    boat.place(pose,time,wave,wind.trim,s.canvas,day)
+   registerDeckHull(g,'tender:'+i,{root:boat.root,index:i,x:pose.x,z:pose.z,yaw:pose.yaw})
    ins.push(pose)
   }
   return ins

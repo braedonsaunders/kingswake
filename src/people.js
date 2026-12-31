@@ -1411,14 +1411,14 @@ export function makePerson(kind, as, aboard, carries) {
   let string=null;
   // Nothing a body does is instant. When a motion is broken off, by a stagger,
   // a new wound or a blow that will now never fall, the body travels from the
-  // pose it was in to the new one. A clean swing is left alone, and so is the
-  // kick of a ball, which has to be on the body by the next frame.
+  // pose it was in to the new one, and that goes for a blow a ball knocks out of
+  // the arm. A clean swing is left alone.
   const joints=Object.values(bones),last=joints.map(()=>new THREE.Quaternion()),from=joints.map(()=>new THREE.Quaternion()),seat=V(),broke=V(),to=new THREE.Quaternion()
-  const jar={at:-9,seen:-9,stagger:false,wind:false,swung:undefined,wound:undefined,arms:''},now_={stagger:false,wind:false,swung:undefined,wound:undefined,arms:'',work:false}
+  const jar={at:-9,seen:-9,flinch:false,stagger:false,wind:false,swung:undefined,wound:undefined,arms:''},now_={flinch:false,stagger:false,wind:false,swung:undefined,wound:undefined,arms:'',work:false}
   function ease(time){
     // Somebody newly seen, or seen again after a while, is simply as they are.
     const known=time-jar.seen>0&&time-jar.seen<.15
-    if(known&&(now_.stagger&&!jar.stagger||!jar.wind&&now_.wind||jar.wind&&!now_.wind&&!(time-now_.swung<.3)||now_.wound!==jar.wound||now_.arms!==jar.arms)){
+    if(known&&(now_.stagger&&!jar.stagger||!jar.wind&&now_.wind||jar.wind&&!now_.wind&&!(time-now_.swung<.3)||now_.flinch!==jar.flinch||now_.wound!==jar.wound||now_.arms!==jar.arms)){
       jar.at=time-(time-jar.seen)
       for(let i=0;i<joints.length;i++)from[i].copy(last[i])
       broke.copy(seat)
@@ -1456,7 +1456,6 @@ export function makePerson(kind, as, aboard, carries) {
           for(const [b,q] of contact)b.quaternion.slerp(q,k)
         }else contact=null
       }
-      ease(a[0]??0)
     }
     if(string){if(over<0)group.updateMatrixWorld(true);bow(...string);}
   }
@@ -1566,7 +1565,7 @@ export function makePerson(kind, as, aboard, carries) {
     draw=THREE.MathUtils.damp(draw,drawBow?1:0,drawBow?5:13,dt);
     level=THREE.MathUtils.damp(level,gun&&!flinch&&(actor.aim||actor.wind||since<.24)?1:0,flinch?18:9,dt);
     if(hasBow||bash||gun||stagger||flinch)attack=0;
-    now_.stagger=stagger>0;now_.wind=!!actor.wind;now_.swung=actor.swung;now_.wound=actor.fall!=null||wound?.ball?jar.wound:wound?.time
+    now_.flinch=!!flinch;now_.stagger=stagger>0;now_.wind=!!actor.wind;now_.swung=actor.swung;now_.wound=actor.fall!=null||wound?.ball?jar.wound:wound?.time
     // Nobody stands about with a point at somebody's throat for no reason.
     const roused=sleeping||quietAct?0:o.captain||hostile&&!('target' in actor)?1:actor.target||actor.wind||since<2.4||stagger||guard||attack||bash||pain>.2?1:0;
     alert=dt>.11&&!alert?roused:THREE.MathUtils.damp(alert,roused,roused?7.5:2.1,dt);
@@ -1603,6 +1602,7 @@ export function makePerson(kind, as, aboard, carries) {
     }
     if(actor.fall!=null){
       collapse(bones,limbs,actor.fall);
+      ease(time)
       if(hasBow)string=[true,0,0,true];
       return;
     }
@@ -2000,6 +2000,8 @@ export function makePerson(kind, as, aboard, carries) {
       reachHand(limbs[0],hips,chest,palm,direction,1);
       if(block>.01){direction.normalize();palm.addScaledVector(direction,.44);reachHand(limbs[1],hips,chest,palm,direction,block);}
     }
+    // Here, so that a ball's kick goes on top and is never slowed.
+    ease(time)
     for(let hit=bullet;hit;hit=hit===bullet?previous:null)bendShot(hit,heading,side,hit===bullet?1:residual)
     if(wound&&(j||knee)){
       const {part,x,z,side}=wound,a=group.rotation.y;

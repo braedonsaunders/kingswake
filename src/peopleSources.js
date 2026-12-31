@@ -125,7 +125,6 @@ export function peopleSources(g,register,registry){
    const p=population(key)
    if(p&&p.at===at)visit(p)
   }
-  // Boats sent out by a hold still carry a few unregistered hands.
   const crowd=g.towns?.throng
   for(const w of crowd?.closePeople||crowd?.people||[]){
    if(w.populationKey!=null||w.resident||w.street||!w.shown||w.flat||w.down||w.talk?.ship!=null||w.far===1e9||abs(w.x-q.x)>r||abs(w.z-q.z)>r)continue
@@ -148,7 +147,7 @@ export function peopleSources(g,register,registry){
    const t=a.z===q.z?0:Math.min(1,Math.max(0,(c.z-q.z)/(a.z-q.z)))
    return abs(q.x+(a.x-q.x)*t-c.x)<c.w
   }
-  for(const w of crew.folk){
+  for(const w of crew.folk||[]){
    const a=w.group.position
    if(!w.group.visible||!reachable(a))continue
    const p=person(w)
@@ -156,10 +155,10 @@ export function peopleSources(g,register,registry){
    p.voice=crewCast[w.index%crewCast.length]
    visit(p)
   }
-  if(!crew.division)return
+  if(!crew.division||!throng)return
   for(const w of throng.closePeople||throng.people)if(w.shown&&w.talk?.ship===s.id&&reachable(w.talk)&&(w.drawn===true||w.prepared?.())){
    const p=person(w)
-   shipHand(p,s.id,6+w.talk.seed);p.at=w.talk;p.kind=w.kind;p.role='crew';p.doing=w.talk.activity;p.seed=w.talk.seed
+   shipHand(p,s.id,w.talk.index??6+w.talk.seed);p.at=w.talk;p.kind=w.kind;p.role='crew';p.doing=w.talk.activity;p.seed=w.talk.seed
    p.voice=crewCast[p.seed%crewCast.length];p.busy=true
    visit(p)
   }

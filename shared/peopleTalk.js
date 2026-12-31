@@ -47,6 +47,9 @@ const fittings={
  lakeguard:'I’ll need a proper salute.',
  stove:'Where does the coal go?',
  storm:'I’ll take the wet watch.',
+ warden:'Let the lake freeze.',
+ sturgeon:'Mind the doorway.',
+ ranger:'Quiet as pine needles.',
  other:'A little snug. I’ll manage.'
 }
 export const tryOnReply=make=>Object.hasOwn(fittings,make)?fittings[make]:fittings.other
@@ -59,7 +62,7 @@ export function noticed(p,wet,dog){
  if(wet)return 'wet'
  if(armedTool(p.tool)&&!p.gear?.sheathed&&(w.shield||new Set(p.belt?.filter(armedTool)).size>=3))return 'arms'
  const make=armour[w.body]?.make
- if(w.head&&['mail','lakeguard','storm','parade'].includes(make)&&armour[w.head]?.make===make)return 'finery'
+ if(w.head&&['mail','lakeguard','storm','warden','sturgeon','parade'].includes(make)&&armour[w.head]?.make===make)return 'finery'
  if(dog)return 'dog'
 }
 

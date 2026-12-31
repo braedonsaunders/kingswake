@@ -4,8 +4,6 @@ import {Mason,sides,tau,iron,brass} from './portsMason.js'
 import {yard,band,moulding,lathe,slab,ringed,sailcloth,canvasFor,tether,grain,oiled,dark,pitch,honey,cream,tarred,rail,bead,scale,mix,add,norm,hash} from './shipwright.js'
 import {hang,turns} from './cordage.js'
 import {burning} from './flames.js'
-import {makePerson} from './people.js'
-import {away,present,wear} from './figures.js'
 
 // Small boats, clinker built like the ships: strakes lapped over bent ribs,
 // open inside, with the water a hand below the floorboards. Every ferry, yawl,
@@ -237,7 +235,6 @@ export function lading(rig,i,goods=[]){
 // Families from the flooded villages under a hooped awning, with what they
 // could carry. They follow the player's track, so the boat is posed from outside.
 const dyes=[0xc9a873,0x7d4a3d,0x55707a,0xa27c4e],paints=['dawn','ox','night','fog']
-const kin=[['goodwife','docker'],['smith','goodwife'],['crone','sailor'],['goodwife','clerk']]
 export function tender(index){
  const root=new T.Group(),b=new Mason(),dye=dyes[index],L=9.6
  const o=openBoat(b,{L,B:2.42,D:.42,F:.84,rise:.5,strakes:9,paint:dye,trim:0x3c4a45,floor:.16,ribs:.5,head:.3,
@@ -276,25 +273,10 @@ export function tender(index){
  for(let i=0;i<=7;i++){const t=.04+.92*i/7,x=-1.96+3.92*t;spar.cord(ringed([x,-.5+.52*min(1,t*2),0],X,.046,.007,1),.007,cream,4)}
  yardarm.add(spar.finish(palette))
  const sail=sailcloth(yardarm,cloth,'lug',3.9,2.95,false),sheets=sides.map(e=>[tether(root,.011),new T.Vector3(...o.at(e,-.12,1,-.04))]),v=new T.Vector3()
- const folk=[]
- function board(){
-  const i=folk.length,as=kin[index][i],woman=['goodwife','crone','maid'].includes(as),who=makePerson('settler',present(as,woman),true)
-  wear(who,`${index}:${i}`)
-  who.group.position.set(i?.28:-.3,o.floor+.01,i?3.35:.4+index*.12);who.group.rotation.y=i?0:PI*.9+index;who.group.scale.setScalar(woman?.94:.98)
-  root.add(who.group);folk.push(who)
- }
  return {root,place(q,t,wave,trim,open,day=1){
   const motion=ride(wave,q.x,q.z,q.yaw,q.length,q.beam,t)
   root.position.set(q.x,motion.y,q.z)
   root.rotation.set(motion.pitch,-q.yaw,motion.roll,'YXZ')
-  const far=away(q.x,2,q.z)
-  if(far<130&&folk.length<2)board()
-  folk.forEach((w,i)=>{
-   w.group.visible=far<170
-   if(far>=170)return
-   w.update(t+index*3,0,0,false,{id:index*7+i},t)
-   if(i)for(const e of sides)w.hold(e,hand.set(e*.09+.06,1.12+.02*sin(t*1.7+e),-.36),grip.set(-.4,.2,-1),1)
-  })
   lamp.visible=day<.75
   yardarm.rotation.y=-trim*PI/180
   sail.draw(t,.16+open*.84,.7,1)
@@ -304,7 +286,6 @@ export function tender(index){
   dispose(root);cloth.map.dispose();cloth.dispose()
  }}
 }
-const hand=new T.Vector3(),grip=new T.Vector3()
 
 // --- The outfitting berth --------------------------------------------------------------
 // It shares the town's survey transform. Its gangway meets the flat part of the

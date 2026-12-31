@@ -22,9 +22,9 @@ const figure=(who,move)=>{
  return {e,a:roadFighter(e),frame(now){this.a.update(now,0,0,false,this.e,now);this.a.group.updateMatrixWorld(true)}}
 }
 
-test('nobody’s head or hand jumps, whether a blow lands, is knocked aside or is heard early',()=>{
+test('nobody’s head or hand jumps, whether a blow lands, is knocked aside, is heard early or meets a ball',()=>{
  const names=['head','hand1','hand-1'],at=new Vector3(),faults=[]
- for(const who of everybody)for(const move of moves)for(const scene of ['lands','knocked aside','heard early']){
+ for(const who of everybody)for(const move of moves)for(const scene of ['lands','knocked aside','heard early','shot drawing back','shot striking']){
   const f=figure(who,move),{e}=f
   let was,worst=0
   for(let i=0;i<130;i++){
@@ -33,6 +33,8 @@ test('nobody’s head or hand jumps, whether a blow lands, is knocked aside or i
    // The stamp for a blow can be a little ahead of the time guessed by the page.
    if(e.wind&&now>=e.wind){e.swung=now+(scene==='heard early'?.05:0);e.wind=0}
    if(scene==='knocked aside'&&i===55){e.wind=0;e.stun=now+.7}
+   // A ball arrives on the body at once, and takes the blow out of the arm.
+   if(scene==='shot drawing back'&&i===62||scene==='shot striking'&&i===77)f.a.struck(0,1,1,0,{ball:.8,hard:true,part:'chest',side:1,x:0,z:1,time:now})
    f.frame(now)
    const pose=names.map(n=>f.a.bones[n].getWorldPosition(at).clone())
    if(was&&i>10)worst=Math.max(worst,...pose.map((q,k)=>q.distanceTo(was[k])))

@@ -135,10 +135,12 @@ test('a loaded rifle stays equipped over the rail and hits a boarder on a moving
  assert.ok(o)
  q.yaw=Math.atan2(o.x-q.x,q.z-o.z);q.pitch=-.05
  const before=o.hp
+ // Her hands stand about on deck like anybody else: whoever is in the way is hit.
+ const hit=()=>o.hp<before||heard.some(m=>m.kind==='pierce'&&m.id===p.id&&m.enemy&&m.n>0)
  // Keep the shot close to the sights so random spread cannot miss the boarder.
  w.action(p,{type:'combat',move:'attack',seed:92});step(w,1)
  assert.ok(heard.some(m=>m.kind==='report'&&m.id===p.id))
- assert.ok(o.hp<before)
+ assert.ok(hit())
 })
 
 test('after any boarding, one plain line reports hands lost and what became of the ship',()=>{

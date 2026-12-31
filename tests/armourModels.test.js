@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Matrix4} from 'three/webgpu'
-import {uniformOf as uniform} from '../shared/armourRack.js'
+import {uniformOf as uniform,suits as uniforms} from '../shared/armourRack.js'
 import {armour} from '../shared/armour.js'
 import {rigOf} from '../src/tailorShop.js'
 import {clad,dressArmour} from '../src/dress.js'
@@ -12,7 +12,7 @@ test('one indexed skinned shell, complete finite attributes in every grade, near
  for(const sex of ['m','w']){
   const rig=rigOf(sex),rest=Object.fromEntries(Object.keys(rig).map(k=>[k,new Matrix4().toArray()]))
   const cut={sex,rest,key:'dummy-'+sex},kind=sex==='m'?'rover':'captain'
-  for(const make of ['lakeguard','stove','storm'])for(const grade of [1,2,3]){
+  for(const make of Object.keys(uniforms).filter(k=>armour[uniforms[k][0]].show.shell))for(const grade of [1,2,3]){
    const l=clad({sex,wear:['gown','skirt','clogs']},uniform(make,grade))
    assert.deepEqual(l.wear,['gansey','breeches','riding'])
    for(const far of [false,true]){
@@ -102,4 +102,12 @@ test('the two gauges respond independently of other wearers and steam dies away'
  assert.equal(puff.visible,true)
  state.remove()
  assert.equal(needle.parent,null);assert.equal(puff.parent,null)
+})
+
+test('every forged set inherits the one shared armour base and only overrides its own cuts',async()=>{
+ const {sets}=await import('../src/webgpu/armour.js'),{armourBase}=await import('../src/webgpu/armourCuts.js')
+ for(const make of ['mail','lakeguard','stove','storm','warden','sturgeon','ranger']){
+  assert.equal(Object.getPrototypeOf(sets[make]),armourBase,make)
+ }
+ assert.equal(sets.warden.drape,true);assert.equal(sets.ranger.drape,true);assert.equal(sets.sturgeon.drape,false)
 })

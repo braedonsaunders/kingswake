@@ -4,11 +4,17 @@ import test from 'node:test'
 import {World} from '../server/world.js'
 import {ports} from '../shared/harbors.js'
 import {marches} from '../shared/marches.js'
-import {sites,siteBlocked} from '../shared/sites.js'
+import {sites,siteBlocked,siteOver} from '../shared/sites.js'
 import {from} from '../shared/plan.js'
 import {cities} from '../shared/cities/blocks.js'
 import {ferryRoad} from '../shared/cities/waterfront.js'
-import {posts,roadAt,roadEnds,roadLines,wagonDistance} from '../shared/roads.js'
+import {posts,roadAt,roadBlocked,roadEnds,roadLines,track,wagonDistance} from '../shared/roads.js'
+import {cliffGap} from '../shared/cliffs.js'
+import {bulk,nearbyGrove} from '../shared/grove.js'
+import {bushNear} from '../shared/forestThings.js'
+import {vergeBlocked} from '../shared/roadVerge.js'
+import {lotAt} from '../shared/farmland.js'
+import {farmBlocked,farmFloor,homeAt,yardAt} from '../shared/farms.js'
 import {byRoad,progress,station,waiting} from '../shared/wayfarers.js'
 import {alongside,headOf,homePortOf,visit,fare,wharves} from '../shared/ferries.js'
 import {winterBerths} from '../shared/layUp.js'
@@ -186,5 +192,52 @@ test('zero car drivability faults across every city street and through-highway a
  drive(42,r42.length_-4200,r42.length_-3200)
  drive(43,3900,30)
  drive(63,14950,15650)
+ assert.deepEqual(faults,[])
+})
+
+test('zero obstacles on any road and zero farms dropped or touching a road',()=>{
+ const w=new World(),chart=w.atlas,a=chart.source,faults=[]
+ for(let r=0;r<roadLines.length;r++){
+  const line=roadLines[r][3],y=roadLines[r][4],half=roadLines[r][2]/2,S=roadLines[r].S,len=roadLines[r].length_
+  if(!y)continue
+  const isFootTrail=!roadLines[r][0]&&roadLines[r][2]<3
+  for(let d=3;d<len-3;d+=4){
+   let i=1;while(i<S.length-1&&S[i]<d)i++
+   const t=(d-S[i-1])/max(1e-6,S[i]-S[i-1])
+   const x=line[2*i-2]*(1-t)+line[2*i]*t,z=line[2*i-1]*(1-t)+line[2*i+1]*t
+   const hy=max(a.height(x,z),y[i-1]*(1-t)+y[i]*t)
+   const dx=line[2*i]-line[2*i-2],dz=line[2*i+1]-line[2*i-1],L=hypot(dx,dz)||1
+   for(const o of nearbyGrove(a,x,z,half+2))if(hypot(o.x-x,o.z-z)<half+bulk(o)-.1)faults.push('grove on road '+r+' at '+d)
+   for(const o of bushNear(a,x,z,half+2,[]))if(hypot(o.x-x,o.z-z)<half+bulk(o)-.1)faults.push('bush('+o.id+') on road '+r+' at '+d)
+   for(const off of [0,-(half-.4),half-.4]){
+    const px=x-dz/L*off,pz=z+dx/L*off
+    if(cliffGap(a,px,hy,pz,1.65)<1)faults.push('cliff on road '+r+' at '+d)
+    if(vergeBlocked(chart,px,pz,hy))faults.push('verge on road '+r+' at '+d)
+    if(roadBlocked(px,pz,hy))faults.push('roadBlocked on road '+r+' at '+d)
+    if(farmBlocked(a,px,pz,hy,w.w.province))faults.push('farmBlocked on road '+r+' at '+d)
+    if((!isFootTrail||d<len-25)&&(siteBlocked(px,hy,pz)||siteOver(px,pz,hy+.5,hy+1.6)))faults.push('site on road '+r+' at '+d)
+   }
+  }
+ }
+ let farms=0
+ for(let i=-285;i<=285;i++)for(let j=-60;j<=60;j++){
+  const h=homeAt(a,i,j)
+  if(!h)continue
+  farms++
+  for(const p of Object.values(h.parts)){
+   if(track(p.x,p.z,hypot(p.w,p.d)/2+2))faults.push(h.id+' '+p.id+' on road')
+   const l=lotAt(p.x,p.z)
+   if(l.i!==i||l.j!==j)faults.push(h.id+' '+p.id+' left lot')
+  }
+  for(const b of h.pens){
+   if(track(b.x,b.z,9))faults.push(b.id+' on road')
+   if(yardAt(a,b.x,b.z)!==h)faults.push(b.id+' outside yard')
+  }
+  if(yardAt(a,h.x,h.z)!==h)faults.push(h.id+' center outside yard')
+  if(farmFloor(a,h.parts.barn.x,h.parts.barn.z,h.parts.barn.y)!==h.parts.barn.y)faults.push(h.id+' bad barn floor')
+ }
+ assert.equal(farms,925)
+ assert.ok(homeAt(a,-221,19)?.pens.some(p=>p.kind==='sheepfold'))
+ assert.ok(homeAt(a,-87,-44)?.pens.length)
  assert.deepEqual(faults,[])
 })

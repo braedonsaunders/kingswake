@@ -18,8 +18,9 @@ export function remember(game){
 }
 export function cameraRay(p,s,now){
  const {eye,yaw,pitch,time,poses}=s||{}
+ const onDeck=!!p.deck,maxGap=onDeck?2.6:.85,maxY=onDeck?1.15:.65
  if(!eye||![eye.x,eye.y,eye.z,yaw,pitch,time].every(Number.isFinite)||time>now+.11||time<now-windowSize||
-  hypot(eye.x-p.x,eye.z-p.z)>.85||abs(eye.y-p.y-eyes(p))>.65||
+  hypot(eye.x-p.x,eye.z-p.z)>maxGap||abs(eye.y-p.y-eyes(p))>maxY||
   Math.cos(yaw-p.yaw)<.91||abs(pitch-p.pitch)>.4||abs(pitch)>1.58)return
  const seen=max(now-.25,min(now,time))
  const actorTime=Number.isFinite(s.actorTime)?min(time,s.actorTime):time-actorDelay
@@ -51,11 +52,12 @@ export function targetsAt(game,targets,shot){
   const at=shot.time==null?e:rewind(game.combat.frames,id,min(game.w.time,max(oldest,drawn)),e,oldest)
   let best,near=0
   const street=typeof id==='string'&&id.startsWith('street.')
+  const moving=!!(e.deck||t?.deck||t?.boat)
   for(const a of rows){
    if(used.has(a)||!Array.isArray(a)||a.length!==50||!!a[1]!==!!e.beast||a[0]!=null&&a[0]!==id||!a.slice(2,5).every(Number.isFinite))continue
    if(street&&a[0]!==id)continue
    const d=hypot(a[2]-at.x,a[3]-at.y,a[4]-at.z)
-   const limit=t?.key ? .75+min(.25,max(0,game.w.time-shot.time))*3:e.deck?1.6:.92
+   const limit=(t?.key ? .75+min(.25,max(0,game.w.time-shot.time))*3:.92)+(moving?1.85:0)
    if(d<=limit&&(!best||a[0]===id&&best[0]!==id||a[0]===best[0]&&d<near)){best=a;near=d}
   }
   // Keep the pose, but do not let its root carry a late shot farther

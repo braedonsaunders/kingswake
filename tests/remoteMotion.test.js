@@ -66,3 +66,16 @@ test('a delayed strike still shows contact before recovering on the original clo
  assert.equal(actorAction({},e,6),e)
  for(const q of [{...e,wind:5.6},{...e,move:'shot'}])assert.equal(actorAction({},q,5.2),q)
 })
+test('a foe who changes his mind comes round over several frames, the short way, and gets there',()=>{
+ const body={},q={id:9,x:0,y:0,z:0,angle:3}
+ let was=actorStep(body,q,{time:1,stamp:1}).angle,worst=0,w
+ for(let i=1;i<=60;i++){
+  const time=1+i/60
+  // Told ten times a second: now he faces the other way.
+  w={time,stamp:Math.floor(time*10)/10}
+  const a=actorStep(body,{...q,angle:-1.6},w).angle
+  worst=Math.max(worst,Math.abs(Math.atan2(Math.sin(a-was),Math.cos(a-was))));was=a
+ }
+ assert.ok(worst<=10/60+.001,'turned '+worst.toFixed(2)+' in one frame')
+ assert.ok(Math.abs(Math.atan2(Math.sin(was+1.6),Math.cos(was+1.6)))<.01)
+})
