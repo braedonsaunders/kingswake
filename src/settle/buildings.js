@@ -431,6 +431,8 @@ function buildDoor(kit,m,b,sp,{trim=0x4f3826,doorCol=0x6b452c,Z,open}){
 function buildWall(at,L,h,depth,style,opts){
  const {holes=[],tints,wallCol,trim,seed=1,stoneBase=0}=opts
  const yStart=stoneBase
+ // What is left of a band at this height once the doorways are taken out of it.
+ const beside=(wide,y)=>holes.filter(o=>o.kind==='door'&&y<o.y1).reduce((runs,o)=>runs.flatMap(([p,q])=>[[p,min(q,o.at-o.w/2)],[max(p,o.at+o.w/2),q]].filter(([u,v])=>v-u>.02)),[[-wide/2,wide/2]])
  if(stoneBase>0){
   // Fieldstone lower wall around doorways, kept proud outside so interior wainscot stays clean.
   const sd=opts.open?depth+.04:depth,st=opts.open?.2:.28
@@ -450,7 +452,7 @@ function buildWall(at,L,h,depth,style,opts){
    for(const [p,q] of runs)at.box('brick',wallCol,(p+q)/2,y,depth,q-p,sh+.01,.24,k)
   }
   // Dressed stone water-table, cornice frieze & corner quoins
-  if(yStart>0)at.box('rock',0xa39b8d,0,yStart-.02,depth+.04,L+.14,.1,.28,.9)
+  if(yStart>0)for(const [p,q] of beside(L+.14,yStart))at.box('rock',0xa39b8d,(p+q)/2,yStart-.02,depth+.04,q-p,.1,.28,.9)
   at.box('oak',trim,0,h-.14,depth+.04,L+.14,.16,.28,.9)
   const qn=max(4,round((h-yStart)/.42))
   for(const f of sides)for(let j=0;j<qn;j++){
@@ -560,7 +562,7 @@ function buildWall(at,L,h,depth,style,opts){
    }
   }
  }
- if(yStart>0)at.box('oak',trim,0,yStart-.02,depth+.04,L+.12,.09,.28,.88)
+ if(yStart>0)for(const [p,q] of beside(L+.12,yStart))at.box('oak',trim,(p+q)/2,yStart-.02,depth+.04,q-p,.09,.28,.88)
  at.box('oak',trim,0,h-.14,depth+.04,L+.12,.15,.28,.92)
  for(const f of sides)at.box('oak',trim,f*(L/2+.03),yStart,depth+.03,.19,h-yStart,.27,.9)
 }
