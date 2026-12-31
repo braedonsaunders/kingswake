@@ -18,7 +18,7 @@ function ask(){
 }
 export function graphics(name=''){
  if(known&&(!name||known.name&&!/\s/.test(name)))return known
- name||=globalThis.kwChipName||(globalThis.document?ask():'')
+ name||=(globalThis.document?ask():'')||globalThis.kwChipName||''
  return known={name:plain(name),rank:rank(name),software:/swiftshader|basic render|llvmpipe/i.test(name),windows:/Win/.test(navigator.userAgentData?.platform||navigator.platform||'')}
 }
 // Chrome and Edge on Windows draw everything with the chip that saves the battery,

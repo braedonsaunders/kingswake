@@ -166,7 +166,8 @@ export function siteAction(world,p,a){
  if(!site||!q||p.hp<=0)return
  const {w}=world
  const mark=site.marks.find(m=>m.id===a.mark)
- if(!mark||!reachMark(q,site,mark,Math.max(mark.reach||2.4,mark.doing?.pair?.reach||0)+.5,w.time,w))return
+ // A person on the move is seen a few steps behind the hour.
+ if(!mark||!reachMark(q,site,mark,Math.max(mark.reach||2.4,mark.doing?.pair?.reach||0)+(mark.personId||mark.talk?3.5:.5),w.time,w))return
  const book=w.province.sites,key=site.id+'.'+mark.id
  if(absent(w,key))return
  const fail=text=>world.msg(text,'',p.id)

@@ -1,5 +1,5 @@
 import {beside} from './together.js'
-import {absent} from '../shared/citizens.js'
+import {absent,escorted} from '../shared/citizens.js'
 import {roadThreat} from '../shared/marches.js'
 import {distance} from '../shared/rules.js'
 import {supplies,newItem} from '../shared/kit.js'
@@ -122,7 +122,7 @@ function spawnEscort(world,p,jobId,job,step){
  const base=g||p.travel||{x:0,z:0}
  const y=world.atlas?.height?.(base.x,base.z)??(p.travel?.y||0)
  const esc={
-  id,jobId,owner:p.id,
+  id,jobId,owner:p.id,who:g?.key,
   name:g?.name||step.who||'Traveller',
   as:figureFor(g?.person),
   x:r1(base.x),y:r1(y),z:r1(base.z),yaw:p.travel?.yaw||0,
@@ -459,7 +459,7 @@ export function jobAction(world,p,a){
   if(roadThreat(w,p.travel))return fail('Get clear of the fighting.')
   const offer=readJob(id,book),spot=locateJob(offer,p,w.time,w)
   if(!spot.here)return fail('Go to '+(spot.name||'the giver')+'.')
-  if(spot.personKey&&absent(w,spot.personKey))return fail('They are recovering. Come back tomorrow.')
+  if(spot.personKey&&absent(w,spot.personKey))return fail(escorted(w,spot.personKey)?'They are out with somebody. Come back later.':'They are recovering. Come back tomorrow.')
   p.jobs=book
   const rec=book.open[id]={s:0,b:[],n:0}
   book.track=id
@@ -581,7 +581,7 @@ export function jobAction(world,p,a){
   if(escortOf(w,p.id,id))return
   const spot=locateJob(entry,p,w.time,w)
   if(!spot.here)return fail('Go to '+(spot.name||'them')+'.')
-  if(spot.personKey&&absent(w,spot.personKey))return fail('They are recovering. Come back tomorrow.')
+  if(spot.personKey&&absent(w,spot.personKey))return fail(escorted(w,spot.personKey)?'They are out with somebody. Come back later.':'They are recovering. Come back tomorrow.')
   spawnEscort(world,p,id,job,step)
   book.rev++
   world.emit({type:'job',op:'escortStart',only:p.id,id})
@@ -592,7 +592,7 @@ export function jobAction(world,p,a){
   if(!p.travel||p.travel.swim)return fail('Stand on land first.')
   const spot=locateJob(entry,p,w.time,w)
   if(!spot.here)return fail('Go to '+(spot.name||'them')+'.')
-  if(spot.personKey&&absent(w,spot.personKey))return fail('They are recovering. Come back tomorrow.')
+  if(spot.personKey&&absent(w,spot.personKey))return fail(escorted(w,spot.personKey)?'They are out with somebody. Come back later.':'They are recovering. Come back tomorrow.')
   return advance(world,p,id,book,rec,step)
  }
 
@@ -600,7 +600,7 @@ export function jobAction(world,p,a){
   if(!p.travel||p.travel.swim)return fail('Stand on land first.')
   const spot=locateJob(entry,p,w.time,w)
   if(!spot.here)return fail('Go to '+(spot.name||'them')+'.')
-  if(spot.personKey&&absent(w,spot.personKey))return fail('They are recovering. Come back tomorrow.')
+  if(spot.personKey&&absent(w,spot.personKey))return fail(escorted(w,spot.personKey)?'They are out with somebody. Come back later.':'They are recovering. Come back tomorrow.')
   const cost=stepCost(step)
   if(!have(p,cost))return fail(missingText(p,cost)||'You do not have enough.')
   pay(p,cost)
@@ -617,7 +617,7 @@ export function jobAction(world,p,a){
   }
   const spot=locateJob(entry,p,w.time,w)
   if(!spot.here)return fail('Go to '+(spot.name||'them')+'.')
-  if(spot.personKey&&absent(w,spot.personKey))return fail('They are recovering. Come back tomorrow.')
+  if(spot.personKey&&absent(w,spot.personKey))return fail(escorted(w,spot.personKey)?'They are out with somebody. Come back later.':'They are recovering. Come back tomorrow.')
   clearParcel(world,p,id)
   delete rec.d
   return advance(world,p,id,book,rec,step)
@@ -628,7 +628,7 @@ export function jobAction(world,p,a){
   if(!Number.isInteger(a.choice)||a.choice<0||a.choice>=opts.length)return
   const spot=locateJob(entry,p,w.time,w)
   if(!spot.here)return fail('Go to '+(spot.name||'the right place')+'.')
-  if(spot.personKey&&absent(w,spot.personKey))return fail('They are recovering. Come back tomorrow.')
+  if(spot.personKey&&absent(w,spot.personKey))return fail(escorted(w,spot.personKey)?'They are out with somebody. Come back later.':'They are recovering. Come back tomorrow.')
   rec.b??=[]
   rec.b.push(a.choice)
   const opt=opts[a.choice]

@@ -9,7 +9,8 @@ import {atmosphere} from './portsAir.js'
 import {distant} from './land.js'
 import {buildersFor} from './wonders.js'
 import {makeBeacons} from './beacons.js'
-import {sites,toLocal,toWorld,markAt,reachMark,floatPose} from '../shared/sites.js'
+import {sites,toLocal,toWorld,markAt,floatPose} from '../shared/sites.js'
+import {markReach} from '../shared/stopReach.js'
 import {movingToLocal,movingToWorld} from '../shared/movingSites.js'
 import {mistHookCycle} from '../shared/mistHook.js'
 import {canOfferInMode,lookTurn,pickSiteMark} from '../shared/stopReach.js'
@@ -40,6 +41,7 @@ function skyline(b,s){
 // Raises the hand-built places as they come into range, a piece at a time.
 // A builder is a generator. It lays its stone into the Mason it is given and
 // returns what has to move, burn or be looked at from across the lake.
+const near=(q,at,{r,dy})=>Math.hypot(at.x-q.x,at.z-q.z)<r&&Math.abs(at.y-q.y)<dy
 export function makeSites(scene,chart,g,quality,renderer){
  const stage=renderer?.gpu?sceneStage(scene,renderer):null
  const batch=(root,pavers)=>stageSet(stage,quality,root.children.filter(solid),root.children.filter(o=>o.userData.goods),undefined,pavers)
@@ -259,11 +261,13 @@ export function makeSites(scene,chart,g,quality,renderer){
    for(const m of s.marks){
     const key=s.id+'.'+m.id
     if(absent(g.w,key)||!canOfferInMode(q,m))continue
-    if(!!m.deep!==!!deep||!reachMark(q,s,m,undefined,time,g.w))continue
+    // Somebody is spoken to where they are seen, not where their day has them.
+    const seen=(m.personId||m.talk)&&g.population?.live.get(key),spot=seen?{x:seen.x,z:seen.z,y:markAt(s,m,time,g.w).y}:markAt(s,m,time,g.w)
+    if(!!m.deep!==!!deep||!near(q,spot,markReach(q,s,m)))continue
     const found=!!(m.once==='player'?g.p?.tales?.includes('find.'+key):m.once&&st.found[key])
     if(m.once&&!m.empty&&found)continue
     if(m.when&&!m.when(st,night,g.w)||s.build==='balloon'&&g.balloons.away(s.id))continue
-    const p=markAt(s,m,time,g.w),d=Math.hypot(p.x-q.x,p.z-q.z),turn=lookTurn(q,p,yaw)
+    const p=spot,d=Math.hypot(p.x-q.x,p.z-q.z),turn=lookTurn(q,p,yaw)
     const done=doneMarks.has(key)||!!(m.doing?.flag&&g.p?.tales?.includes(m.doing.flag))||(g.p?.wonders?.[key]>0)
     list.push({site:s,mark:m,at:p,d,turn,done,found})
    }

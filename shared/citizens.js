@@ -8,7 +8,13 @@ export const townKey=(port,i)=>'town.'+port+'.'+i
 export const streetKey=(port,i)=>'street.'+port+'.'+i
 export const workerKey=(hold,i)=>'worker.'+hold+'.'+i
 export const child=q=>!!q.kid||q.size<.8||['lad','lass','cub'].includes(q.as||q.k)
-export const absent=(w,key)=>w.province?.casualties?.[key]?.back>w.time
+// Somebody who walks with a stranger is not at home as well.
+export function escorted(w,key){
+ const all=w.province?.jobs?.escorts
+ for(const id in all)if(all[id].who===key)return true
+ return false
+}
+export const absent=(w,key)=>w.province?.casualties?.[key]?.back>w.time||escorted(w,key)
 export function reactionAt(w,key){
  const c=w.province?.casualties?.[key]
  if(!c||c.back>w.time||!(c.alarm>w.time))return
