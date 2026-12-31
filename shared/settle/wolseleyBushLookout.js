@@ -2,11 +2,12 @@
 // French River SW backcountry ridge at (-42850, 14700), 1.15 km inside atlas
 // bounds (-44000..44000, -16000..16000), 9.9 km clear of French River 13
 // reserve, high dry granite plateau (22.0 m):
-// 13.2 m braced-tamarack Ontario Forestry fire-lookout tower with glass-walled
-// alidade cupola & live answering brass heliograph mirror, enterable low mossy
-// saddle-notched log Cruiser's Shelter (overhanging purlin eave, no porch box,
-// no roof-edge sign), elevated bear-proof stilt Provision Cache, canvas
-// bush-surveyor's wall tent, cedar canoe rack, stone-ringed burning(blaze)
+// Climbable 13.2 m braced-tamarack Ontario Forestry fire-lookout tower with
+// walkable 10 m catwalk balcony, glass-walled alidade cupola & live answering
+// brass heliograph mirror, enterable low mossy saddle-notched log Cruiser's
+// Shelter (overhanging purlin eave, no porch box, no roof-edge sign), elevated
+// bear-proof stilt Provision Cache, canvas bush-surveyor's wall tent, cedar
+// canoe rack with ribbed painted-canvas bush canoes, stone-ringed burning(blaze)
 // campfire, and 3 lake-wide unique voiced Franco-Ontarian residents.
 
 export const LOOKOUT_ID='wolseley-bush-lookout'
@@ -24,13 +25,13 @@ export function wolseleyLookoutState(time=0,flashBoost=0){
  const mirrorGlint=min(1,.38+(.5+.5*sin(t*(2.1+f*6.2)))*.42+f*.45)
  const vaneYaw=.35+sin(t*.72)*.48+sin(t*1.9)*.12
  const fireGlow=min(1,.62+sin(t*3.1)*.16)
- // Distant Morse reply blink from Daoust Ridge 1.5 s after a visitor flashes!
+ // Distant Morse reply blink from Daoust Ridge across the eastern forest!
  const morse=f>.05&&f<.88?(sin(t*13.5)>0.15&&sin(t*3.7)>-0.2?1:0):0
  return {mirrorYaw,mirrorGlint,vaneYaw,fireGlow,flashBoost:f,replyBlink:morse}
 }
 
-// Hilarious two-way cross-lake heliograph conversation with Octave on Daoust Ridge
-// (7.1 km east) and a passing Lake Nipissing steamer captain!
+// Hilarious two-way cross-forest heliograph conversation from the 10 m catwalk
+// with Octave on Daoust Ridge (7.1 km east) and a Lake Nipissing steamer captain!
 export function wolseleyHeliographReply(count=1,ctx={}){
  const n=max(1,Math.floor(count||1))
  if(ctx.isRain){
@@ -39,7 +40,7 @@ export function wolseleyHeliographReply(count=1,ctx={}){
    rewardGold:0,
    sound:'wood',
    flag:'wolseley-flashed-heliograph',
-   line:'Tu tires la corde en cuir du miroir, mais sous la pluie le soleil est en congé! Elzéar éclate de rire du haut de l’échelle: “Attends une éclaircie, mon ami, ou allume mon fanal à pétrole dans la coupole pour agacer Octave!”'
+   line:'Tu cliques le volet de laiton sur la galerie, mais sous la pluie le soleil est en congé! D’en bas Elzéar crie en riant: “Attends une éclaircie là-haut, mon ami, ou fais clignoter mon fanal à pétrole pour agacer Octave!”'
   }
  }
  if(ctx.isEvening){
@@ -48,28 +49,28 @@ export function wolseleyHeliographReply(count=1,ctx={}){
    rewardGold:0,
    sound:'bell',
    flag:'wolseley-flashed-heliograph',
-   line:'Dans la brunante, le volet de la coupole fait clignoter la grosse lampe ambre vers la crête Daoust. Deux secondes plus tard, une petite étoile jaune clignote en retour à sept kilomètres! Elzéar lit le Morse en riant: “Octave répond: ÉTEINS TA LANTERNE, ELZÉAR, TU ATTIRES TOUS LES MOUSTIQUES DU COMTÉ!”'
+   line:'Dans la brunante, tu fais clignoter la lampe ambre de la coupole par-dessus la mer de pins vers la crête Daoust. Deux secondes plus tard, une petite étoile jaune te répond à sept kilomètres! Octave clignote en Morse: “ÉTEINS TA LANTERNE, ELZÉAR, TU ATTIRES TOUS LES MOUSTIQUES DU COMTÉ!”'
   }
  }
  const replies=[
   {
    rewardGold:0,
-   line:'Tu tires la corde en cuir: trois éclats de soleil filent vers la crête Daoust. Deux secondes plus tard, un point d’or vif clignote en retour sur l’horizon! Elzéar plisse les yeux dans ses jumelles et éclate de rire: “C’est Octave en Morse: PAS DE FEU ICI, JUSTE MON RAGOÛT QUI BRÛLE, ARRÊTE DE M’ÉBLOUIR PENDANT QUE JE TOUILLE!”'
+   line:'Tu vises la crête Daoust dans l’anneau de laiton et tu envoies trois éclats de soleil par-dessus les pins. Deux secondes plus tard, un point d’or vif clignote en retour à l’horizon! Octave te répond en Morse: “PAS DE FEU ICI, JUSTE MON RAGOÛT QUI BRÛLE, ARRÊTE DE M’ÉBLOUIR PENDANT QUE JE TOUILLE!”'
   },
   {
    rewardGold:0,
-   line:'Tu renvoies un long éclair vers l’est! La crête Daoust répond aussitôt à coups rapides: point-point-point-trait! Elzéar traduit en souriant: “Octave dit: C’EST ENCORE TOI, ELZÉAR? JE TE JURE QUE CE N’EST PAS UN FEU DE BROUSSE, C’EST MA CHEMISE ROUGE QUI SÈCHE SUR LA CORDE!”'
+   line:'Tu renvoies un long éclair effronté vers l’est! De l’autre côté de la forêt, la crête Daoust répond aussitôt à coups rapides: point-point-point-trait! Octave clignote: “C’EST ENCORE TOI, ELZÉAR? JE TE JURE QUE CE N’EST PAS UN FEU DE BROUSSE, C’EST MA CHEMISE ROUGE QUI SÈCHE SUR LA CORDE!”'
   },
   {
    rewardGold:ctx.alreadyWonBet?0:2,
    flagExtra:'wolseley-octave-bet',
    line:ctx.alreadyWonBet
-    ?'Un deuxième miroir se met à clignoter depuis le chenal du sud! Elzéar rit: “Tu as encore réveillé le capitaine du vapeur sur la baie: SI VOUS FAITES UN CONCOURS DE MIROIR LÀ-HAUT, DITES AU CUISINIER QUE LE CAFÉ EST PRÊT!”'
-    :'Un deuxième point lumineux répond depuis le chenal de la baie, puis Octave clignote six petits points vexés! Elzéar tape du pied en riant et te glisse deux couronnes d’argent: “Bravo, mon ami! Octave avait parié deux couronnes que personne ne monterait jusqu’ici avant juillet. Tu viens de gagner son pari pour nous deux!”'
+    ?'Un deuxième miroir se met à clignoter depuis le chenal du sud! C’est encore le capitaine du vapeur sur la baie qui s’en mêle: “SI VOUS FAITES UN CONCOURS DE MIROIR LÀ-HAUT, DITES AU CUISINIER QUE LE CAFÉ EST PRÊT!”'
+    :'Un deuxième point lumineux répond depuis le chenal de la baie, puis Octave clignote six petits points vexés! Elzéar rit du pied de l’escalier et te lance deux couronnes d’argent dans sa casquette: “Bravo, mon ami! Octave avait parié deux couronnes que personne ne grimperait cette tour avant juillet. Tu viens de gagner son pari!”'
   },
   {
    rewardGold:0,
-   line:'Tu fais un dernier clin d’œil effronté au soleil! Là-bas sur la crête Daoust, le miroir clignote deux fois puis s’éteint net. Elzéar glousse: “Octave vient de fermer son volet en disant: BONSOIR LES MALINS! SI VOUS AVEZ DU TEMPS À PERDRE, RAPPORTEZ-MOI MON CHAPEAU QUE LE VENT A VOLÉ MARDI!”'
+   line:'Tu envoies un dernier clin d’œil de soleil par-dessus les cimes! Là-bas sur la crête Daoust, le miroir clignote deux fois puis s’éteint net. Octave ferme son volet avec un dernier message: “BONSOIR LES MALINS! SI VOUS AVEZ DU TEMPS À PERDRE LÀ-HAUT, RAPPORTEZ-MOI MON CHAPEAU QUE LE VENT A VOLÉ MARDI!”'
   }
  ]
  const pick=replies[(n-1)%replies.length]
@@ -85,7 +86,7 @@ export function wolseleyHeliographReply(count=1,ctx={}){
 export const wolseleyBushLookout={
  id:LOOKOUT_ID,size:'cluster',kind:'Forestry fire-lookout tower & bush-cruiser shelter',on:'bush',
  name:'Wolseley Bush-Lookout',x:LOOKOUT_X,z:LOOKOUT_Z,yaw:0,r:42,view:480,
- text:'A lofty thirteen-metre braced-tamarack Ontario Forestry fire-lookout tower rising above the French River pines, crowned by a forest-green glass cupola and a brass heliograph mirror that flashes back and forth with an irritable rival ranger seven kilometres east. Below the tower stand a low mossy saddle-notched log shelter, an elevated tin-collared bear cache, a canvas surveyor’s tent, upturned portage canoes, and a stone-ringed birch campfire.',
+ text:'A climbable thirteen-metre braced-tamarack Ontario Forestry fire-lookout tower rising above the French River pines, crowned by a walkaround catwalk, glass cupola, and a brass heliograph mirror that flashes back and forth with an irritable rival ranger seven kilometres east. Below the tower stand a low mossy saddle-notched log shelter, an elevated tin-collared bear cache, a canvas surveyor’s tent, upturned cedar-and-canvas portage canoes, and a stone-ringed birch campfire.',
  sight:[
   [0,0,16],[-10,6,12],[12,-9,12],[-9,-6,12],[4,-6,12],[10,2,11]
  ],
@@ -113,10 +114,14 @@ export const wolseleyBushLookout={
   {kind:'dog',x:-5.4,z:5.8,n:1}
  ],
  doings:[
-  {id:'flash-heliograph',do:'heliograph',x:2.2,z:2.2,reach:3.8,sound:'bell',shared:true,flag:'wolseley-flashed-heliograph',
-   label:'Pull the brass lanyard to flash the heliograph across the pines (watch the eastern ridge answer back!)',
+  {id:'climb-tower',sound:'wood',
+   lines:['Tu grimpes les trois volées de mélèze jusqu’à la galerie à dix mètres au-dessus des cimes de pins blancs. Le miroir d’héliographe en laiton brille au coin sud-est, pointé droit sur la crête Daoust!']},
+  {id:'descend-tower',sound:'wood',
+   lines:['Tu redescends les marches de mélèze jusqu’à la clairière du poste de guet.']},
+  {id:'flash-heliograph',do:'heliograph',x:2.02,z:2.02,y:10.09,base:{x:0,z:0},reach:2.8,sound:'bell',shared:true,flag:'wolseley-flashed-heliograph',
+   label:'Sight the brass heliograph mirror and flash Octave on Daoust Ridge across the pines',
    lines:[
-    'You tug the braided signal cord bolted to the tamarack tower leg. High atop the cupola the bronze heliograph shutter clicks open, throwing three crisp flashes of sunlight east toward Daoust Ridge until Octave blinks an exasperated Morse reply straight back!'
+    'You click the brass shutter on the lookout catwalk, throwing three crisp flashes of sunlight east across the white-pine canopy toward Daoust Ridge!'
    ]},
   {id:'brew-bush-tea',do:'work',x:4.2,z:-6.2,reach:3.4,sound:'splash',shared:true,flag:'wolseley-brewed-tea',
    label:'Feed dry birch into the campfire and steep spruce-tip tea in the billy',
@@ -148,16 +153,16 @@ export const wolseleyBushLookout={
  people:[
   {id:'elzear',name:'Elzéar Pellerin',sex:'m',age:53,craft:'Ontario Forestry fire-ranger',
    looks:'forest-green wool ranger tunic, brass binocular case across his chest, caulked leather bush boots, calm far-sighted gaze',temper:'calm',
-   day:[[6,[2.8,2.6],'checks the morning lookout tower guy-wires'],[10,[-3.4,2.8],'tallies horizon fire bearings in his notebook'],[14,[3.6,-1.6],'checks the brass heliograph signal lanyard'],[19,'cruiser-shelter','inks the evening Ontario Forestry watch log']],
+   day:[[6,[2.8,2.6],'checks the morning lookout tower guy-wires'],[10,[-3.4,2.8],'tallies horizon fire bearings in his notebook'],[14,[3.6,-1.6],'checks the lookout tower stairs and brass sighting charts'],[19,'cruiser-shelter','inks the evening Ontario Forestry watch log']],
    lines:{
     hello:[
      'Bienvenue sur la crête de Wolseley! Treize mètres de mélèze sec mettent notre coupole de verre bien au-dessus des pins, de la rivière des Français jusqu’à la baie Daoust.',
-     'Tire donc sur la corde en cuir au pied du poteau sud-est pour envoyer un coup de miroir à Octave sur la crête Daoust! Je te gage qu’il répond en moins de trois secondes en maugréant sur son ragoût.',
+     'Grimpe donc l’escalier jusqu’à la galerie en haut et joue avec notre miroir d’héliographe au coin sud-est! Envoie trois éclats à Octave sur la crête Daoust: je te gage qu’il te répond en moins de trois secondes en maugréant sur son ragoût.',
      'Si tu as une barre de fer et une goutte d’huile à lampe, mon tendeur de paratonnerre nord a pris du jeu dans le coup de vent de jeudi.'
     ],
     again:[
      'Horizon bleu clair sur les quatre quarts aujourd’hui. Pas un seul filet de fumée à l’ouest de Noelville, sauf la marmite d’Octave.',
-     'Sers-toi une tasse de thé d’épinette chaud au feu de camp quand tu redescends du sentier.'
+     'Sers-toi une tasse de thé d’épinette chaud au feu de camp quand tu redescends de la tour.'
     ],
     evening:['À la brunante j’allume la grosse lampe ambre dans la coupole pour que les forestiers et les trappeurs sur la rivière des Français puissent viser droit sur la crête de Wolseley.'],
     rain:['Une bonne pluie sur le Bouclier, c’est les vacances du garde-feu! Ça me laisse le temps de huiler l’alidade en laiton et de resserrer les marches de la tour.'],
@@ -199,7 +204,7 @@ export const wolseleyBushLookout={
     hello:[
      'Garde tes sacs loin des collets de tôle sur la cache en l’air! Ça a l’air drôle perché à deux mètres du sol, jusqu’à minuit quand un gros ours noir essaie d’y grimper.',
      'On monte toute notre farine, notre lard salé et notre huile à lampe en canot par les chenaux de la rivière des Français avant de tout porter à dos sur cette crête.',
-     'Regarde nos deux canots de portage retournés à l’est du feu: assez légers pour un seul homme dans le bois, assez durs pour l’eau vive.'
+     'Regarde nos deux canots de cèdre et toile retournés à l’est du feu: pleins d’égratignures de granit et de rustines de gomme d’épinette, mais pas une goutte ne rentre!'
     ],
     again:[
      'Rien ne se fend plus droit pour un feu de camp que du bouleau blanc bien sec. Ça flambe clair et ça fait des braises nettes.',

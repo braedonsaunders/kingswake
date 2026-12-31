@@ -1,7 +1,9 @@
 import * as T from 'three/webgpu'
 import {Fn,Loop,If,instanceIndex,positionGeometry,varyingProperty,float,vec2,vec3,vec4,mat3,uniform,screenUV as st,screenSize,globalId,texture,storageTexture,
- output,velocity,mrt,mix,min,max,clamp,abs,dot,cross,length,normalize,fract,floor,sign,sin,cos,acos,
- pow,smoothstep,exp,log,sqrt,ivec2,textureSize,context,highpModelViewMatrix,highpModelNormalViewMatrix} from 'three/tsl'
+ output,velocity as motion,positionPrevious,positionLocal,modelViewMatrix,mrt,mix,min,max,clamp,abs,dot,cross,length,normalize,fract,floor,sign,sin,cos,acos,
+ pow,smoothstep,exp,log,sqrt,ivec2,textureSize} from 'three/tsl'
+import {centreView} from './eyeSpace.js'
+import {eyeContext,centred,instanced,nearPoint} from './eyeView.js'
 import {airUniforms,shafts,calm,atmosphere} from './imageAir.js'
 import {trackMotion,retrace} from './imageMotion.js'
 import {dither as grain,worldBias} from './lightField.js'
@@ -32,8 +34,9 @@ function contact(t,u,high,st,point){
  const r=at(st.add(e)).sub(p),l=p.sub(at(st.sub(e))),top=at(st.sub(f)).sub(p),b=p.sub(at(st.add(f)))
  const n=normalize(cross(abs(r.z).lessThan(abs(l.z)).select(r,l),abs(top.z).lessThan(abs(b.z)).select(top,b)))
  // Tighten the search at our feet without outlining passing figures.
- const ground=hand.select(0,u.clearDay.mul(smoothstep(.32,.84,u.viewTo.mul(n).y),smoothstep(5,17,z).oneMinus()))
- const v=normalize(p.negate()),origin=p.add(n.mul(mix(.004,.0026,ground),abs(z)))
+ const close=u.day.mul(u.outside,u.under.oneMinus(),smoothstep(5,17,z).oneMinus())
+ const ground=hand.select(0,close.mul(smoothstep(.32,.84,u.viewTo.mul(n).y)))
+ const v=normalize(p.negate()),origin=p.add(n.mul(mix(.004,.0026,close).sub(ground.mul(.0013)),abs(z)))
  const radius=mix(hand.select(.11,mix(.55,2.4,smoothstep(2,40,z))),.38,ground)
  const reach=vec2(radius).div(inverse.mul(abs(z).mul(2)))
  const extent=reach.mul(min(1,max(reach.x,reach.y).reciprocal().mul(.24)))
@@ -89,7 +92,10 @@ function combine(image,lin,shade,z,raw,u,air,quality,motion,meter,st,point,size)
    const w=b.x.mul(b.y).add(.02).div(abs(sample(lin,q).r.sub(z)).div(abs(z).mul(.06).add(.05)).add(.01))
    sum.addAssign(sample(shade,q).r.mul(w));n.addAssign(w)
   }
-  const ao=sum.div(n),l=luma(c),tint=c.div(max(l,.0001)),many=max(vec3(ao),tint.mul(ao.oneMinus()).mul(.34).add(1).mul(ao))
+  const ao=sum.div(n),l=luma(c),tint=c.div(max(l,.0001))
+  // Let less of the wood colour bleed into the narrow joint at a post.
+  const spill=mix(.34,.19,u.day.mul(u.outside,u.under.oneMinus(),smoothstep(4,10,z).oneMinus()))
+  const many=max(vec3(ao),tint.mul(ao.oneMinus(),spill).add(1).mul(ao))
   c.mulAssign(mix(many,vec3(1),smoothstep(.5,2.6,l).mul(.55)))
  })
  if(air)atmosphere(c,eye(st,z,u),z,raw,lin,air,u,quality,st,point,size)
@@ -249,7 +255,7 @@ function expose(t,meter,u){
   sum.addAssign(log(luma(sample(t,q).rgb).add(.004)).mul(w));n.addAssign(w)
  })
  const light=exp(sum.div(n)),auto=clamp(pow(float(.215).div(light),.52),.74,2.3)
- const stop=auto.sub(u.clearDay.mul(.12,max(0,auto.sub(1.16))))
+ const stop=auto.sub(u.clearDay.mul(.32,max(0,auto.sub(1.08))))
  // The eye opens slowly in shade. A passing lamp closes it faster.
  const night=mix(clamp(auto.mul(1.07),1.05,2.04),stop,u.day)
  const want=mix(night,mix(1.2,.86,u.day),u.dusk).mul(u.owl.mul(1.9).mul(u.day.oneMinus()).add(1))
@@ -334,7 +340,7 @@ function grade(t,bloom,meter,levels,u,low,portrait,depth,viewZ){
  c.assign(max(vec3(0),mix(vec3(lum),c,mix(1.09,.57,shade))))
  c.mulAssign(vec3(.08,.21,.39).mul(shade).add(1))
  let lift=vec3(u.day.mul(.55,u.outside))
- if(!low)lift=lift.sub(vec3(.43,.35,.22).mul(u.clearDay,smoothstep(.012,.063,lum)))
+ if(!low)lift=lift.sub(vec3(.52,.44,.31).mul(u.clearDay,smoothstep(.005,.047,lum)))
  c.mulAssign(lift.mul(exp(lum.mul(-9))).add(1))
  const v=st.sub(.5)
  c.mulAssign(dot(v,v).mul(-.42).add(1.05))
@@ -431,6 +437,29 @@ export function reflectionWeight(travel,jump){
  return 1-T.MathUtils.smoothstep(Math.min(travel,jump),10,22)
 }
 
+// Three keeps the previous model and view separately. Join them before
+// upload as well, or the resolve pulls a steady edge back and forth.
+class EyeMotion extends motion.constructor{
+ constructor(){
+  super()
+  this.previousView=uniform(new T.Matrix4())
+ }
+ update(frame){
+  super.update(frame)
+  // Stage vertices for both times are relative to this frame's origin.
+  const world=frame.object.isStageBatch?frame.object.matrixWorld:this.previousModelWorldMatrix.value
+  this.previousView.value.multiplyMatrices(this.previousCameraViewMatrix.value,world)
+  if(instanced(frame.object))centreView(this.previousView.value)
+ }
+ setup(builder){
+  const batch=instanced(builder.object)
+  const now=this.currentProjectionMatrix.mul(batch?nearPoint(centred,positionLocal):modelViewMatrix.mul(vec4(positionLocal,1)))
+  const was=this.previousProjectionMatrix.mul(batch?nearPoint(this.previousView,positionPrevious):this.previousView.mul(vec4(positionPrevious,1)))
+  return now.xy.div(now.w).sub(was.xy.div(was.w))
+ }
+}
+const velocity=new EyeMotion()
+
 export function engineOptics(gpu,camera,weather={},quality='balanced'){
  const {renderer}=gpu,graph=frameGraph(gpu),low=quality==='low',levels=low?0:6
  // The grade writes sRGB itself.
@@ -444,10 +473,9 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
  const projection=new T.Matrix4(),size=new T.Vector2(),previous=new T.Vector3(1e9,0,0)
  const view=new T.Matrix4(),clipNow=new T.Matrix4(),clipWas=new T.Matrix4(),scratch=new T.Matrix4()
  const gone=new T.Vector3(),went=new T.Vector3()
- // Forty kilometres from the middle of the map the graphics card counts in
- // steps of four millimetres. Half a metre from the eye that shook a tool at
- // every pace, so what is held is placed by the processor, in full numbers.
- const common=renderer.contextNode,near=context({...common.value,modelViewMatrix:highpModelViewMatrix,modelNormalViewMatrix:highpModelNormalViewMatrix})
+ // At forty kilometres a float takes four-millimetre steps. Combine
+ // view and model in full precision before any vertex is projected.
+ const common=renderer.contextNode,near=eyeContext(common)
  const track=trackMotion(graph,renderer,u,clipNow,clipWas,previous,low)
  let w,h,turn=0,wentIn=.016
  function draw(scene,eye,held){
@@ -464,7 +492,7 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
   if(held){m[10]*=HAND;m[14]*=HAND}
   try{
    if(!held)weather.drawClouds?.(renderer,eye,w,h)
-   if(held&&!globalThis.kwCoarse)renderer.contextNode=near
+   if(!globalThis.kwCoarse)renderer.contextNode=near
    renderer.render(scene,eye)
   }finally{renderer.contextNode=common;eye.projectionMatrix.copy(projection);velocity.setProjectionMatrix(null)}
  }

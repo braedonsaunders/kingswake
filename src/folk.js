@@ -214,7 +214,7 @@ const mind=(q,t,eye,parley)=>{
  const p=q.at(),yaw=q.group.getWorldQuaternion(turned);if(!attend(q.parts??=partsOf(q.group),q.regard,dt,eye.x-p.x,eye.y-p.y-1.56,eye.z-p.z,atan2(2*(yaw.w*yaw.y+yaw.x*yaw.z),1-2*(yaw.y*yaw.y+yaw.x*yaw.x))))q.regard=null
 }
 const flinch=({b,hit,wound},t)=>{
- const s=t-hit;if(s<0||s>1.3)return
+ const s=t-hit;if(wound?.ball||s<0||s>1.3)return
  const j=sin(PI*min(1,s/.4)),h=s<.3?s/.3:s>.85?max(0,(1.3-s)/.45):1
  const side=wound?.side||1
  if(wound?.part==='leg')b.hips.position.y-=.2*j

@@ -9,6 +9,50 @@ import {yardApron,yardPool} from '../src/settle/yard.js'
 import {roadMap} from '../src/roads.js'
 import {Mason} from '../src/portsMason.js'
 import {deck} from '../src/portsQuay.js'
+import {walkway} from '../src/portsFronts.js'
+import {district} from '../shared/streets.js'
+
+test('the broken granite at the quay foot stays between the fenders and clear of the gangway',()=>{
+ const b=new Mason().at(0,2,0)
+ deck(b,{type:'quay',x:0,y:2,end:2,w:40,d:13,bottom:-4},1,{port:{id:'west'},seed:37,piers:[{x:0,w:7.6}]})
+ const g=b.batches.dressed.geometry(),p=g.attributes.position
+ const heights=new Set()
+ let high=-1,low=1
+ for(let i=0;i<p.count;i++){
+  assert.ok(Math.abs(p.getX(i))>3.8)
+  assert.ok(p.getZ(i)<7.1)
+  const y=p.getY(i)
+  if(y>0)heights.add(Math.round(y*10))
+  low=Math.min(low,y)
+  high=Math.max(high,y)
+ }
+ assert.ok(low<-.4&&high>.32&&heights.size>=4)
+ g.dispose()
+})
+
+test('the granite footing meets the sloped brick wall above the wash at Red Kilns',()=>{
+ const chart=loadAtlas(),d=district(chart,chart.ports.find(p=>p.id==='kiln'))
+ const p=d.decks.find(p=>p.kind==='brick')
+ const b=new Mason().at(0,p.y,0)
+ walkway(b,p,0,d,{port:d.port})
+ const wall=b.batches.brick,base=b.batches.granite
+ assert.ok(wall.minY>.5&&base.minY<0)
+ assert.ok(base.maxY-wall.minY>.35)
+ const g=base.geometry(),a=g.attributes.position
+ const h=wall.geometry(),c=h.attributes.position
+ // The two pieces must have the same seam, including every step
+ // and all four corners, whichever side we measure from.
+ const seam=pos=>{
+  const points=[]
+  for(let i=0;i<pos.count;i++)if(pos.getY(i)>0&&pos.getY(i)<p.y-.01)
+   points.push([pos.getX(i),pos.getY(i),pos.getZ(i)])
+  return points.sort()
+ }
+ assert.ok(seam(a).length>8)
+ assert.deepEqual(seam(a),seam(c))
+ g.dispose()
+ h.dispose()
+})
 
 test('the wash reaches granite beside landings without covering named beaches or marsh',()=>{
  const chart=loadAtlas(),a=new Uint8Array(4),b=new Uint8Array(4)
@@ -66,6 +110,23 @@ test('the shrubs by both landings vary in height and leave open ground',()=>{
  }
 })
 
+test('low plants at Pitch-Kettle Cove favour soil over the adjoining granite',()=>{
+ const chart=loadAtlas(),c=chart.country,a=new Uint8Array(4),b=new Uint8Array(4)
+ const bare=[0,0],soil=[0,0]
+ for(let i=-26;i<=26;i++)for(let j=-26;j<=26;j++){
+  const x=-35004+i*.5,z=-3024+j*.5,y=chart.height(x,z)
+  if(y<.21||y>.84||c.lakeEdge(x,z)>6)continue
+  dressPoint(a,b,0,x,z,y,c)
+  const rock=128-b[3]
+  if(rock>12&&rock<70)continue
+  const band=rock>=70?bare:soil
+  band[0]++
+  if(undergrowth(c,x,z,y,false,at(i+83,j),at(i,j+47),at(i+4,j+24)))band[1]++
+ }
+ assert.ok(bare[0]>20&&soil[0]>20,JSON.stringify([bare,soil]))
+ assert.ok(soil[1]/soil[0]>bare[1]/bare[0]+.22,JSON.stringify([bare,soil]))
+})
+
 test('the rice bed has tall heads, short rushes and gaps at the same stage of growth',()=>{
  const chart=loadAtlas(),c=chart.country,z=1503
  let rice=0,rush=0,open=0
@@ -76,6 +137,24 @@ test('the rice bed has tall heads, short rushes and gaps at the same stage of gr
   else if(herbNames[plant.kind]==='bulrush'&&plant.high+y<.7)rush++
  }
  assert.ok(rice>=4&&rush>=4&&open>=2)
+})
+
+test('the beds by Mudhen, the balloon, the town swing and the bottle have a broken skyline',()=>{
+ const chart=loadAtlas(),c=chart.country
+ for(const [X,Z,kind] of [[-21671,207,'bulrush'],[-21964,-542,'bulrush'],[-21430,312,'wild rice'],[-21217,-274,'wild rice']]){
+  let tall=0,short=0,gaps=0,stems=0
+  for(let i=-20;i<=20;i++)for(let j=-12;j<=12;j++){
+   const x=X+i*.5,z=Z+j*.5,y=chart.height(x,z)
+   if(y>-.34||y<-1.15)continue
+   if(!undergrowth(c,x,z,y,false,at(i,j),at(i+23,j),at(i,j+84))){gaps++;continue}
+   if(herbNames[plant.kind]!==kind)continue
+   stems++
+   if(plant.high+y>(kind==='bulrush'?1.1:1.32))tall++
+   if(plant.high+y<(kind==='bulrush'?.8:1))short++
+   assert.ok(plant.wide<1.16)
+  }
+  assert.ok(tall>=3&&short>=3&&gaps>stems,kind+' at '+X)
+ }
 })
 
 test('the grain and its furrows end inland of the Veuve River',()=>{

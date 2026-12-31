@@ -274,6 +274,7 @@ export class Director{
    else if(b.kind==='smithy')put('forge',.42,{x:b.x,y:(b.y??p.y)+1,z:b.z,r:20})
   }
   if(outdoors)this.wild(p,now,{ship:afloat,town,day,night,rain,storm,wet})
+  if(!ship&&own.worn?.head==='stoveHead'&&g.pace>.75&&!g.swim&&this.due('stove',now,2,3.6))s.emit('hiss',{v:.16})
   if(!ship&&g.pace>.3&&!g.swim&&this.due('cloth',now,2.4,6))s.emit('cloth',{v:.6})
   if(submerged&&this.due('breath',now,3,8))s.emit('bubbles',{v:.7})
   const drawn=!ship&&g.aim&&own.tool==='bow'
@@ -636,12 +637,21 @@ export class Director{
   if(k==='hurt'){
    if(m.move!=='shot')put(m.move==='arrow'?'arrow-flesh':heavy?'thump':'flesh',own?1.15:.9)
    if(own&&g.p.armor)put('armor',.6)
+   if(own&&g.p.worn?.head==='stoveHead')put('hiss',.26)
    return true
   }
   if(k==='ram'){put('thump',1.35);put('ride-bump',1);if(m.fatal)put('collapse',.9,{delay:.55});return true}
   // The rest are the player's own blows.
   if(k==='pierce'||k==='head'){if(!m.gun)put('arrow-flesh',k==='head'?1.2:1)}
   else if(k==='break'){put('thump',1.1);put('clash',.6,{delay:.04})}
+  else if(own&&(g.p.tool==='axe'||g.p.tool==='boardingaxe')){
+   put('thump',heavy?1.48:1.19,{rate:.82})
+   put('cloth',1.5,{rate:1.36,delay:.016})
+   if(guard||foe?.plate)put('armor',.76,{delay:.031})
+  }else if(own&&g.p.tool==='knife'){
+   put('cloth',1.45,{rate:1.7})
+   put('thud',.66,{rate:1.55,delay:.012})
+  }
   else{
    put('flesh',heavy?1.2:1)
    // Steel only rings on steel. Somebody in a shirt does not.

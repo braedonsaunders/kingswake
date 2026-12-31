@@ -95,7 +95,7 @@ test('highway robbery empties one load, witnesses raise the alarm, death leaves 
  assert.equal(p.gold,22+j.seed%7);assert.equal(p.goods.cloth,5)
  const target=roadTargets(world,p.travel).find(e=>e.id===j.id)
  hitRoad(world,target,p,20)
- assert.equal(target.hp,50)
+ assert.equal(target.hp,37)
  hitRoad(world,target,p,60)
  assert.ok(!world.traffic.has(j.id))
  assert.equal(p.justice.level,3)
@@ -158,4 +158,28 @@ test('the band steps out to pass the shepherd and the other walkers leave room t
    here.push({x:p.x,z:p.z,id:j.id})
   }
  }
+})
+
+import {prepareJustice} from '../server/justice.js'
+test('the hotel driver has a numeric rewind pose and returns without taking a claimed car',()=>{
+ const {world,p,a,j}=waitingFor('cab'),{w}=world
+ p.tool='rifle'
+ prepareJustice(world)
+ assert.ok(world.watch.poses.has(j.id))
+ const e=roadTargets(world,p.travel).find(e=>e.id===j.id)
+ assert.equal(e.hp,57)
+ hitRoad(world,e,p,57)
+ const parked=w.province.vehicles[w.roadBook[j.id].parked]
+ parked.owner=p.id
+ const visitor=world.add('other','Ada')
+ visitor.travel={...p.travel}
+ p.travel.x+=550;world.beats=10;w.time++
+ tickTraffic(world)
+ assert.equal(w.roadBook[j.id].hp,0)
+ visitor.travel.x+=550;w.time++;world.beats+=10
+ tickTraffic(world)
+ assert.equal(w.roadBook[j.id].hp,57)
+ assert.equal(w.province.vehicles[parked.id].owner,p.id)
+ assert.ok(!w.province.bodies.some(o=>o.actor===j.id))
+ assert.deepEqual(w.roadBook[j.id].goods,{})
 })

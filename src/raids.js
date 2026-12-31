@@ -144,7 +144,7 @@ export function makeRaids(g){
   if(['won','bluff','sunk','spilt'].includes(m.ev)){
    const title=m.ev==='bluff'?'They believed you':m.ev==='sunk'?'Boat sunk':m.ev==='spilt'?'Goods recovered':'Town defended'
    const prize=m.broken?'Parley broken · No purse':'+'+m.gold+' crowns'
-   const text=prize+' · '+(m.flags>1?m.flags+' flags at the board':'First flag at the board')
+   const text=(m.thanks?'Thanks to '+safe(m.thanks)+' · ':'')+prize+' · '+(m.flags>1?m.flags+' flags at the board':'First flag at the board')
    result={title,text,until:performance.now()+15000}
    g.sound?.play('victory',.8)
    const line=f?.id==='grubb'?word(cards[m.ev][1],o):f.name+' left their flag behind.'
@@ -169,7 +169,7 @@ export function makeRaids(g){
   if(m.ev==='shut')g.note?.('One of them could not find a way in')
   if(m.ev==='away'){say('away',{kind:'Raiders',urgent:true,time:6});g.sound?.play('horn',.7)}
   if(['paid','settle','took','no'].includes(m.ev))say(m.ev,{time:7})
-  if(m.ev==='some'||m.ev==='lost')say(m.ev,{kind:'Raided',urgent:true,time:9,note:'Take the Magpie on the lake, and it comes home'})
+  if(m.ev==='some'||m.ev==='lost')say(m.ev,{kind:'Raided',urgent:true,time:9,note:(m.thanks?'Thanks to '+safe(m.thanks)+' · ':'')+'Take the Magpie on the lake, and it comes home'})
  }
  return {at,label,talk,pin,guide,event,under}
 }

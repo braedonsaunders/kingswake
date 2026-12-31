@@ -14,6 +14,7 @@ dress.js
 folk.js
 holdFolk.js
 justice.js
+kitMirror.js
 lakeHazards.js
 marines.js
 mineCrew.js

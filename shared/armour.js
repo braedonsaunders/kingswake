@@ -1,22 +1,25 @@
 import {seasonAt} from './season.js'
 import {weatherAt} from './skies.js'
 import {betterOf} from './materials.js'
-// What stands between a person and the world: four places to wear something,
-// and a shield. Every piece is made of one of four things. Steel keeps a blade
+// What stands between a person and the world: five places to wear something,
+// and a shield.  Steel keeps a blade
 // out and lets the cold in, fur does it the other way about, and nothing is
 // best at everything. A player owns a piece for good (p.gear), wears it or
 // does not (p.worn), and can have it bettered twice.
-export const places={head:'Head',body:'Body',hands:'Hands',feet:'Feet',shield:'Shield'}
-// For all four pieces together: how much of a blow and of a shot they stop, in
+export const places={head:'Head',body:'Body',hands:'Hands',legs:'Legs',feet:'Feet',shield:'Shield'}
+// For all five pieces together: how much of a blow and of a shot they stop, in
 // percent, how warm they are out of 100, and what they weigh.
 export const makes={
  quilt:{name:'Quilted',guard:24,shot:14,warm:60,weight:10,bonus:'Dodging takes a third less breath.'},
  hide:{name:'Leather',guard:36,shot:24,warm:35,weight:17,bonus:'Animals let you come twice as close.'},
  fur:{name:'Fur',guard:22,shot:12,warm:100,weight:20,bonus:'You get hungry half as fast.'},
- mail:{name:'Steel',guard:62,shot:46,warm:10,weight:48,bonus:'Nobody can shove you off balance.'}
+ mail:{name:'Steel',guard:62,shot:46,warm:10,weight:48,bonus:'Nobody can shove you off balance.'},
+ lakeguard:{issued:true,name:'Lake Guard',guard:57,shot:42,warm:26,weight:41,bonus:'Parry an arrow to ready a riposte.',source:'The outfitter at Thornweir sells the full uniform.',port:'thorn',price:26},
+ stove:{name:'Stovepipe Knight',guard:47,shot:31,warm:48,weight:46,bonus:'A hot meal keeps the fire lit against the cold on land.',source:'Make the rest at a weapons bench.',port:'kiln',price:17},
+ storm:{name:'Storm Captain',guard:51,shot:39,warm:43,weight:39,bonus:'Your silver gorget rings before a squall arrives.',source:'Dive for lost port relics or visit the royal outfitter in the capital.',port:'crown',price:46,issued:true}
 }
 // How much of a make each place is, and which garment or hat shows it.
-const part={head:.2,body:.45,hands:.15,feet:.2}
+const part={head:.2,body:.45,hands:.15,legs:.1,feet:.1}
 const piece=(at,make,name,desc,cost,bench,need,show)=>({at,make,name,desc,cost,bench,need,show})
 export const armour={
  quiltCap:piece('head','quilt','Lined tuque','Red wool outside, and three layers of linen where it matters.',{cloth:1},'loom','fibre',{hat:'tuque',tint:0xa3382a}),
@@ -35,11 +38,45 @@ export const armour={
  coat:piece('body','mail','Riveted coat','Four thousand rings, each one closed by hand.',{bar:4,cloth:1},'bench','arms',{wear:'mail',dye:0x8b9197}),
  plates:piece('hands','mail','Steel gauntlets','Eleven plates to a hand.',{bar:2,leather:1},'bench','arms',{glove:0x7f868c,steel:true}),
  greaves:piece('feet','mail','Steel-shod boots','Good leather with a plate over the shin and another over the toes.',{bar:2,leather:1},'bench','arms',{wear:'riding',dye:0x33363a,steel:true}),
+ quiltLegs:piece('legs','quilt','Lined breeches','Wool between linen. Sew the set at a loom.',{cloth:2},'loom','fibre',{wear:'breeches',dye:0x97835f}),
+ hideLegs:piece('legs','hide','Buckskin trousers','Double seams for a long ride. Cut the set at a tanner’s frame.',{leather:2},'tanner','hides',{wear:'trousers',dye:0x70462a}),
+ furLegs:piece('legs','fur','Trapper’s trousers','The fur faces in. Make the set at a tanner’s frame.',{furs:2,leather:1},'tanner','hides',{wear:'workpants',dye:0x68523b}),
+ mailLegs:piece('legs','mail','Steel cuisses','Jointed thigh plates. Forge the set at a weapons bench.',{bar:2,leather:1},'bench','arms',{wear:'breeches',dye:0x44464a}),
  // A shield counts only when it is up. breath: how much of the usual breath a block takes.
  buckler:{at:'shield',name:'Round shield',desc:'Everybody on the lake has one behind the door. You can use it from fighting rank 2.',breath:1,wide:.12,weight:0,free:true},
  targe:{at:'shield',name:'Leather targe',desc:'Hide over oak, with a boss in the middle. Light on the arm, and blocks take a quarter less breath.',cost:{wood:2,leather:2,peg:1},bench:'tanner',need:'hides',breath:.75,wide:.12,weight:5},
  heater:{at:'shield',name:'Steel shield',desc:'Faced and rimmed with steel. Blocks take half the breath, and it covers more of your side.',cost:{wood:2,bar:3,leather:1},bench:'bench',need:'arms',breath:.5,wide:-.12,weight:11}
 }
+// The cloth next to the skin is cut by the tailor. The smith fits the shell over it.
+function suit(make,names,cloth,legs,glove,boots){
+ const m=makes[make]
+ for(const [i,at] of Object.keys(part).entries()){
+  const [name,detail]=names[i],show=[{hat:'kettle'},{wear:'gansey',dye:cloth},{glove},{wear:'breeches',dye:legs},{wear:'riding',dye:boots}][i]
+  const cost=at==='body'?{bar:5,leather:2,cloth:1}:{bar:2,leather:1}
+  armour[make+at[0].toUpperCase()+at.slice(1)]=piece(at,make,name,detail+' '+m.source,cost,'bench','arms',{...show,shell:true})
+ }
+}
+suit('lakeguard',[
+ ['Crested sallet','The crest points astern. It saves the admiral asking.'],
+ ['Lake Guard cuirass','A compass rose beaten into blued steel.'],
+ ['Watch gauntlets','Brass scales over dark kid.'],
+ ['Watch breeches','Split skirts of plate over red wool.'],
+ ['Quay sabatons','Hinged toes for the ladder up from the water.']
+],0x702332,0x752536,0x362327,0x352227)
+suit('stove',[
+ ['Chimney pot','Includes a rain cap. The sweep charges by the foot.'],
+ ['Parlour stove','A fire door with an adjustable draught.'],
+ ['Oven gloves','Copper cuffs lined with hide.'],
+ ['Bellows trousers','A row of gussets at each knee.'],
+ ['Ash boots','The ash pan slides out at the heel.']
+],0x9d5726,0x474043,0x864123,0x4f3023)
+suit('storm',[
+ ['Gale bicorne','Pinned with the last feather of a very fast bird.'],
+ ['Blackwater greatcoat','Oilskin over blackened plate, with a sounding bell of silver.'],
+ ['Helm gauntlets','Long cuffs turn spray away from the wrist.'],
+ ['Squall breeches','Reinforced at the thigh for a wet rope.'],
+ ['Boarding boots','A turned cuff and a broad heel to catch a rung.']
+],0x262f38,0x232330,0x3a251f,0x211714)
 export const armourKeys=Object.keys(armour),bodyPlaces=Object.keys(part)
 export const isArmour=k=>typeof k==='string'&&Object.hasOwn(armour,k)
 export const hasArmour=(p,k)=>isArmour(k)&&(armour[k].free||!!p.gear?.[k])
@@ -103,6 +140,7 @@ export function bite(time,q){
 // Where it settles, for somebody with these clothes on.
 export function coldFor(time,q,p,w,sheltered=false){
  if(sheltered)return 0
+ if(!q.swim&&p.fed>time&&setOf(p)==='stove')return 0
  const winter=w?.yearStart!=null?seasonAt(w).cold:0
  return Math.max(0,Math.min(100,(bite(time,q)+winter*29)*(q.swim?1:1.25-wearing(p).warm/80)))
 }

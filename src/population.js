@@ -37,7 +37,7 @@ export function population(throng){
   for(const p of g.players||[])if((p.travel||p.flight)&&!p.soar)players.push(p)
   for(const c of castsNear(g.shore,eye,140,g.w)){
    const plan=c.prepare?.(g.w,g.shore,players)
-   for(const p of c.roster?.(g.w,g.shore,eye,80,players)??c.people){
+   for(const p of c.roster?.(g.w,g.shore,eye,80,players,g.options?.quality)??c.people){
     const key=p.key
     let q=live.get(key)
     if(q?.station||q?.group)q=null

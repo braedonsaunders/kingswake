@@ -1,3 +1,4 @@
+import {testingAction} from './testing.js'
 import {railAction} from './cities.js'
 import {restoreCabins} from '../shared/cabins.js'
 import {bridgeClock,bridgeStates} from '../shared/bridgePlan.js'
@@ -44,6 +45,7 @@ import {doingAction,tickDoing} from './doing.js'
 import {leavePair} from './pair.js'
 import {sayAction,pointAction,signAction,tickCompany} from './company.js'
 import {initBarter,barterAction,leaveBarter,tickBarter} from './barter.js'
+import {splitBoots,wardrobe} from './armourRack.js'
 import {tidyLook} from '../shared/looks.js'
 import {fallenAction,tickFallen,helpless} from './fallen.js'
 import {expedition,workOutposts,shelterCrew,ashore} from './expedition.js'
@@ -115,6 +117,7 @@ export class World{
   this.w.province.piles??=[]
   shopClock(this.w)
   this.w.province.vehicles??={}
+  if(saved&&!saved.separateLegs)splitBoots(this.people,this.w.province)
   if(saved)fillBalances(this.people,this.w.province)
   refit(this.w.province.builds)
   initWorkshop(this)
@@ -146,7 +149,7 @@ export class World{
    stampGround(this.atlas,p.travel)
    for(const s of [p.own||p.ship,...p.ships||[]])stampGround(this.atlas,s)
   }
-  return {...this.retained.length?{oldGround:this.retained}:{},version:goodsVersion,towns:this.towns,deliveries:this.deliveries,steamTracks:this.steamTracks,w:this.w,people:this.people,earth:this.earth,ghosts:this.ghosts,said:this.said}
+  return {...this.retained.length?{oldGround:this.retained}:{},version:goodsVersion,separateLegs:true,towns:this.towns,deliveries:this.deliveries,steamTracks:this.steamTracks,w:this.w,people:this.people,earth:this.earth,ghosts:this.ghosts,said:this.said}
  }
  add(key,name){
   const fresh=!Object.hasOwn(this.people,key)
@@ -198,6 +201,7 @@ export class World{
  act(p,a){
   if(!p||this.active.get(p.id)!==p||typeof a?.type!=='string')return
   const {w}=this,fail=text=>this.msg(text,'',p.id)
+  if(a.type==='testing')return testingAction(this,p,a)
   if(a.type==='say')return sayAction(this,p,a)
   if(a.type==='point')return pointAction(this,p,a)
   if(a.type==='waypoint')return waypointAction(this,p,a)
@@ -209,6 +213,7 @@ export class World{
    if(typeof a.refillBuy==='boolean'){p.refillBuy=a.refillBuy;if(p.refillBuy)p.autoRefill=true;if(p.ship&&!p.mate)p.ship.refill=p.refillBuy}
    return
   }
+  if(a.type==='wardrobe')return wardrobe(p,a)
   if(p.soar&&a.type==='soar')return soarAction(this,p,a)
   if(p.soar&&!['still','sign','look'].includes(a.type))return
   // The people with names are wherever the hour and the weather have sent them.

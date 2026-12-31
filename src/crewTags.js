@@ -1,4 +1,5 @@
 import {Vector3} from 'three'
+import {placeNames} from './crewLayout.js'
 import {moving} from './wonders/motion.js'
 import {whereabouts,mates,apart,aboard,crewDistance} from '../shared/crewmates.js'
 import {absent,workerKey} from '../shared/citizens.js'
@@ -18,14 +19,6 @@ function leftBand(vh){
  let lo=56,hi=vh-56
  const q=document.getElementById('quest')
  if(q&&!q.hidden){const r=q.getBoundingClientRect();if(r.height>0&&r.bottom<vh*.45)lo=max(lo,r.bottom+12)}
- const l=document.getElementById('landfall')
- if(l&&!l.hidden&&l.classList.contains('on')){
-  const r=l.getBoundingClientRect()
-  if(r.height>0){
-   if(l.classList.contains('aside'))hi=min(hi,r.top-10)
-   else if(l.classList.contains('helm')&&r.bottom<vh*.55)lo=max(lo,r.bottom+12)
-  }
- }
  const p=document.getElementById('party')
  if(p&&p.childElementCount){const r=p.getBoundingClientRect();if(r.height>0)hi=min(hi,r.top-10)}
  const c=document.getElementById('company')
@@ -73,8 +66,8 @@ export function crewTags(g){
  const box=document.createElement('div'),tags=new Map(),v=new Vector3(),look=new Vector3();box.id='crew-tags';document.querySelector('#hud').before(box)
  let bandAt=-1,band=[56,664]
  // place: where somebody is in the world now being drawn, or nothing.
- function update(dt,camera,paths){
-  const show=['play','nav','fly'].includes(g.mode)&&!g.clean&&!(g.scope?.k>.05),keep=new Set(),edge={left:[],right:[]}
+ function update(dt,camera,paths,crew){
+  const show=['play','nav','fly'].includes(g.mode)&&!g.clean&&!(g.scope?.k>.05),keep=new Set(),edge={left:[],right:[]},seenTags=[]
   box.hidden=!show
   if(show){
    camera.getWorldDirection(look)
@@ -87,7 +80,8 @@ export function crewTags(g){
     keep.add(o.id)
     let t=tags.get(o.id)
     if(!t){const el=document.createElement('div');el.innerHTML='<b></b><small></small>';box.append(el);tags.set(o.id,t={el,name:el.firstChild,far:el.lastChild,x:at.x,y:at.y,z:at.z,said:'',h:0})}
-    const to=deck||at,jump=air||deck||hypot(at.x-t.x,at.z-t.z)>60,k=jump?1:1-exp(-dt*14);t.x+=(to.x-t.x)*k;t.y+=(to.y-t.y)*k;t.z+=(to.z-t.z)*k
+    const feet=!o.feet&&(air||at.foot)&&crew?.get(o.id)?.group.position
+    const to=deck||feet||at,jump=air||deck||feet||hypot(at.x-t.x,at.z-t.z)>60,k=jump?1:1-exp(-dt*14);t.x+=(to.x-t.x)*k;t.y+=(to.y-t.y)*k;t.z+=(to.z-t.z)*k
     const d=hypot(t.x-camera.position.x,t.z-camera.position.z,air||g.p.soar?t.y-camera.position.y:0)
     v.set(t.x,t.y+(o.feet?o.low?.85:2.03+min(.4,d*.01):air?2.16:deck?2.02:at.ship?min(20,9+d*.01):(o.travel?.swim||['sleep'].includes(o.doing?.k)?.95:o.doing?.k==='sit'?1.62:2.12)+min(1.2,d*.006)),t.z).project(camera)
     // Out of the picture, the name waits at the edge they are beyond.
@@ -103,7 +97,7 @@ export function crewTags(g){
     const duty=o.duty||(o.shipmate&&seen&&!o.down&&d<45?'Crew':'')
     const far=duty||(air?Math.round(t.y)+' m up'+(range<14?'':' · '+apart(range)):o.down?(range<14?'Down':'Down · '+apart(range))+' · '+Math.max(0,Math.ceil(o.down.until-g.w.time))+' s':range<14||deck?'':apart(range)),said=o.name+'|'+far
     if(said!==t.said){t.said=said;t.name.textContent=o.name;t.far.textContent=far;t.h=0}
-    if(seen){
+    if(seen&&op>0){
      if(o.feet){
       const x=(1+v.x)*innerWidth*.5,head=(1-v.y)*innerHeight*.5
       let y=head
@@ -118,14 +112,14 @@ export function crewTags(g){
       t.el.style.transform=`translate(${Math.round(x)}px,${Math.round(y)}px) translate(-50%,-100%)`
       continue
      }
-     const top=air&&v.y>.60&&Math.abs(v.x)<.32
-     const x=top?(v.x<0?-110:10):-50,y=top?min(.61,v.y):min(.86,v.y)
-     t.el.style.transform=`translate(${((v.x+1)*50).toFixed(3)}vw,${((1-max(-.7,y))*50).toFixed(3)}vh) translate(${x}%,-100%)`
+     if(!t.h){t.h=t.el.offsetHeight;t.w=t.el.offsetWidth}
+     seenTags.push({t,id:o.id,w:t.w,h:t.h,x:(1+v.x)*innerWidth*.5,y:(1-max(-.7,v.y))*innerHeight*.5})
     }else if(op>0){
      edge[side>0?'right':'left'].push({t,side,down:!!o.down,h:t.h||(t.h=t.el.offsetHeight)||(far?40:24)})
     }
    }
    const vh=typeof innerHeight==='number'&&innerHeight>0?innerHeight:720
+   for(const {t,left,top} of placeNames(seenTags,innerWidth,vh))t.el.style.transform=`translate(${left.toFixed(1)}px,${top.toFixed(1)}px)`
    if(edge.left.length){
     const now=typeof performance!=='undefined'?performance.now():0
     if(bandAt<0||now-bandAt>120){bandAt=now;band=leftBand(vh)}

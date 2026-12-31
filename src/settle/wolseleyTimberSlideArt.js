@@ -7,7 +7,7 @@
 // amber lantern glow & steam, and 16 midday / 8 evening throng shanty-men gripping real props.
 import * as T from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import {SLIDE_ID,wolseleySlideState} from '../../shared/settle/wolseleyTimberSlide.js'
+import {SLIDE_ID,wolseleySlideState,wolseleyYardGagState} from '../../shared/settle/wolseleyTimberSlide.js'
 import {registerBuilding,registerProp} from './registry.js'
 import {burning,blaze} from '../flames.js'
 import {whitePineLogMaterials,addPineLog} from './pineLogs.js'
@@ -338,6 +338,70 @@ function sharedIronMat(){
  return _ironMat
 }
 
+let _paintMat=null,_brassMat=null
+function sharedPaintedMat(){
+ if(_paintMat)return _paintMat
+ _paintMat=new T.MeshStandardMaterial({color:0xffffff,roughness:.76,metalness:.04,vertexColors:true})
+ return _paintMat
+}
+function sharedBrassMat(){
+ if(_brassMat)return _brassMat
+ _brassMat=new T.MeshStandardMaterial({color:0xffffff,roughness:.28,metalness:.86,vertexColors:true})
+ return _brassMat
+}
+
+// Z-fight-free 4-piece hollow diamond-leaded casement window (+Z/-Z wall)
+function addDiamondWindowZ(trimParts,glowParts,ironParts,wx,wy,wz,w,h,opts={}){
+ const dir=opts.dir||1
+ const fw=.09,fd=.13
+ const fCol=opts.frameCol??0x3e3228,sCol=opts.sillCol??0x30261e,mCol=opts.muntinCol??0xd8cebc
+ addBox(trimParts,fw,h+fw*2,fd,wx-w/2-fw/2,wy,wz+dir*.02,fCol)
+ addBox(trimParts,fw,h+fw*2,fd,wx+w/2+fw/2,wy,wz+dir*.02,fCol)
+ addBox(trimParts,w+fw*2+.10,.10,fd+.04,wx,wy+h/2+fw/2+.01,wz+dir*.03,fCol)
+ addBox(trimParts,w+fw*2+.14,.10,fd+.08,wx,wy-h/2-fw/2,wz+dir*.045,sCol)
+ addBox(glowParts,w,h,.03,wx,wy,wz+dir*.032,0x344a5a)
+ // Diagonal diamond-leaded muntins proud of glass (+0.048)
+ const gz=wz+dir*.048
+ addPart(trimParts,beamGeo([wx-w/2,wy-h/2,gz],[wx+w/2,wy+h/2,gz],.018,.018,6),mCol)
+ addPart(trimParts,beamGeo([wx+w/2,wy-h/2,gz],[wx-w/2,wy+h/2,gz],.018,.018,6),mCol)
+ addPart(trimParts,beamGeo([wx,wy-h/2,gz],[wx+w/2,wy,gz],.016,.016,6),mCol)
+ addPart(trimParts,beamGeo([wx-w/2,wy,gz],[wx,wy+h/2,gz],.016,.016,6),mCol)
+ addPart(trimParts,beamGeo([wx,wy-h/2,gz],[wx-w/2,wy,gz],.016,.016,6),mCol)
+ addPart(trimParts,beamGeo([wx+w/2,wy,gz],[wx,wy+h/2,gz],.016,.016,6),mCol)
+ // Optional top-hinged storm shutter propped open on wooden stay-sticks!
+ if(opts.propShutter){
+  const shCol=opts.shutterCol??0x7e2e26
+  const topY=wy+h/2+fw
+  addBox(trimParts,w+.12,.06,h*.72,wx,topY+.22,wz+dir*(.34),shCol,0,-dir*.56)
+  addPart(trimParts,beamGeo([wx-w*.38,wy-h*.18,wz+dir*.06],[wx-w*.38,topY+.34,wz+dir*.58],.020,.020,6),0x5a4634)
+  addPart(trimParts,beamGeo([wx+w*.38,wy-h*.18,wz+dir*.06],[wx+w*.38,topY+.34,wz+dir*.58],.020,.020,6),0x5a4634)
+  if(ironParts){
+   addBox(ironParts,.05,.04,.14,wx-w*.32,topY+.02,wz+dir*.08,0x282a2e)
+   addBox(ironParts,.05,.04,.14,wx+w*.32,topY+.02,wz+dir*.08,0x282a2e)
+  }
+ }
+}
+
+// Z-fight-free 4-piece hollow vertical window (+X/-X wall or canted bay panel)
+function addHollowWindow(trimParts,glowParts,wx,wy,wz,w,h,ry,opts={}){
+ const cols=opts.cols||2,rows=opts.rows||3
+ const fw=.085,fd=.12
+ const fCol=opts.frameCol??0x2c483d,sCol=opts.sillCol??0x233830,mCol=opts.muntinCol??0xe8e2d4
+ const ca=cos(ry),sa=sin(ry)
+ const place=(lx,ly,lz)=>([wx+lx*ca+lz*sa,wy+ly,wz-lx*sa+lz*ca])
+ const box=(bw,bh,bd,lx,ly,lz,col,target=trimParts)=>{
+  const [px,py,pz]=place(lx,ly,lz)
+  addBox(target,bw,bh,bd,px,py,pz,col,ry)
+ }
+ box(fw,h+fw*2,fd,-w/2-fw/2,0,.02,fCol)
+ box(fw,h+fw*2,fd,w/2+fw/2,0,.02,fCol)
+ box(w+fw*2+.08,.10,fd+.04,0,h/2+fw/2+.01,.03,fCol)
+ box(w+fw*2+.12,.09,fd+.08,0,-h/2-fw/2,.045,sCol)
+ box(w,h,.03,0,0,.032,0x344a5a,glowParts)
+ for(let c=1;c<cols;c++)box(.034,h,.034,-w/2+(w*c)/cols,0,.048,mCol)
+ for(let r=1;r<rows;r++)box(w,.036,.034,0,-h/2+(h*r)/rows,.048,mCol)
+}
+
 function makeSoftPuffTex(r=244,g=246,b=248){
  return makeCanvasTex(128,128,(ctx,W,H)=>{
   const grad=ctx.createRadialGradient(W/2,H/2,4,W/2,H/2,W/2)
@@ -456,177 +520,299 @@ function buildSlideYardApron(kit,host,disposables){
  disposables.push(pudTex,pg,pudMat)
 }
 
-// ── Custom Enterable Building 1: Cabane du Glisseur (Slide-Master's Shanty) ──
+// ── Custom Enterable Building 1: Cabane du Glisseur (Catslide Saltbox Shanty) ─
+// Completely distinct silhouette: steep asymmetric saltbox catslide roof running
+// down over a rear cedar woodshed lean-to (NO cloned full-width front porch!),
+// oxblood-red arched-top split Dutch door under a bracketed triangular storm-hood,
+// diamond-leaded casement windows with propped-open top-hinged storm shutters,
+// massive Shield-granite chimney, & crossed pike-pole crimson pennant emblem!
 function drawSlideShanty(kit,bldg,y){
- const W=7.6,D=5.6,hw=W/2,hd=D/2,plinthH=.58,wallH=2.85,roofH=2.25
+ bldg._yard=null
+ const W=7.6,D=5.4,hw=W/2,hd=D/2,plinthH=.58,frontH=2.95,backH=2.05,peakH=5.35,ridgeZ=.75
  const g=new T.Group()
  g.position.set(bldg.x,y,bldg.z)
  g.rotation.y=bldg.a||0
- const stoneParts=[],woodParts=[],roofParts=[],ironParts=[],glowParts=[]
+ const stoneParts=[],woodParts=[],paintParts=[],roofParts=[],ironParts=[],brassParts=[],glowParts=[]
  const tStone=2.5
 
  // Cool grey Shield-granite foundation plinth + massive stone chimney on west end
  addBox(stoneParts,W+.22,plinthH+.6,D+.22,0,plinthH/2-.3,0,0xe2e2de,0,0,0,tStone)
- addBox(stoneParts,1.18,plinthH+wallH+roofH+1.25,1.18,-hw-.15,(plinthH+wallH+roofH+1.25)/2-.2,-.3,0xd8dad8,0,0,0,tStone)
- addBox(stoneParts,1.34,.22,1.34,-hw-.15,plinthH+wallH+roofH+1.08,-.3,0xc8ccca,0,0,0,tStone)
+ addBox(stoneParts,1.22,plinthH+peakH+1.15,1.22,-hw-.18,(plinthH+peakH+1.15)/2-.2,.35,0xd8dad8,0,0,0,tStone)
+ addBox(stoneParts,1.38,.22,1.38,-hw-.18,plinthH+peakH+1.02,.35,0xc8ccca,0,0,0,tStone)
+ // Rear woodshed lean-to stone pad (-Z behind catslide eave)
+ addBox(stoneParts,W-.8,.34,1.65,0,plinthH/2-.12,-hd-.82,0xd6d8d4,0,0,0,tStone)
 
- // Squared cedar shanty walls with open front doorway (+Z facing the timber slide!)
- const doorW=1.32,doorH=2.16,sw=(W-doorW)/2
- addBox(woodParts,W,wallH,.34,0,plinthH+wallH/2,-hd+.17,0x856d54)
- addBox(woodParts,.34,wallH,D,-hw+.17,plinthH+wallH/2,0,0x7d654d)
- addBox(woodParts,.34,wallH,D,hw-.17,plinthH+wallH/2,0,0x7d654d)
- addBox(woodParts,sw,wallH,.34,-hw+sw/2,plinthH+wallH/2,hd-.17,0x876f56)
- addBox(woodParts,sw,wallH,.34,hw-sw/2,plinthH+wallH/2,hd-.17,0x876f56)
- addBox(woodParts,doorW+.24,wallH-doorH-.12,.34,0,plinthH+doorH+.12+(wallH-doorH-.12)/2,hd-.17,0x826a51)
- addGableTriangles(woodParts,W,D,roofH,0,plinthH+wallH,0,0x7e6850)
+ // Squared dark cedar walls (front tall wall +Z, lower catslide back wall -Z, sloped side walls!)
+ const doorW=1.28,doorH=2.14,sw=(W-doorW)/2
+ addBox(woodParts,W,backH,.34,0,plinthH+backH/2,-hd+.17,0x7d654d)
+ addBox(woodParts,sw,frontH,.34,-hw+sw/2,plinthH+frontH/2,hd-.17,0x856d54)
+ addBox(woodParts,sw,frontH,.34,hw-sw/2,plinthH+frontH/2,hd-.17,0x856d54)
+ addBox(woodParts,doorW+.24,frontH-doorH-.10,.34,0,plinthH+doorH+.10+(frontH-doorH-.10)/2,hd-.17,0x826a51)
+ // Side rectangular wall up to backH + asymmetric catslide gable triangles up to peakH at ridgeZ!
+ for(const sx of [-hw+.17,hw-.17]){
+  addBox(woodParts,.34,backH,D,sx,plinthH+backH/2,0,0x79624a)
+ }
+ // Custom asymmetric saltbox side gables (double-sided) from backH at -hd to peakH at ridgeZ to frontH at +hd
+ const addSidePoly=(x)=>{
+  const zBack=-hd,zFront=hd,yBack=plinthH+backH,yFront=plinthH+frontH,yPeak=plinthH+peakH
+  const tris=[
+   [x,yBack,zBack, x,yBack,zFront, x,yFront,zFront],
+   [x,yBack,zBack, x,yFront,zFront, x,yPeak,ridgeZ]
+  ]
+  for(const t of tris){
+   const g1=new T.BufferGeometry()
+   g1.setAttribute('position',new T.BufferAttribute(new Float32Array(t),3))
+   g1.setAttribute('uv',new T.BufferAttribute(new Float32Array([0,0,1,0,.5,1]),2))
+   g1.computeVertexNormals()
+   addPart(woodParts,g1,0x7a634b)
+   const g2=new T.BufferGeometry()
+   g2.setAttribute('position',new T.BufferAttribute(new Float32Array([t[0],t[1],t[2],t[6],t[7],t[8],t[3],t[4],t[5]]),3))
+   g2.setAttribute('uv',new T.BufferAttribute(new Float32Array([0,0,.5,1,1,0]),2))
+   g2.computeVertexNormals()
+   addPart(woodParts,g2,0x7a634b)
+  }
+ }
+ addSidePoly(-hw+.15)
+ addSidePoly(hw-.15)
 
- // Interior floor, bunk, wood-table & cast-iron box stove
+ // ASYMMETRIC CATSLIDE SALTBOX ROOF: short steep front slope (+Z), long sweeping back slope (-Z over woodshed!)
+ const fRun=hd-ridgeZ+.48,fRise=peakH-frontH
+ const fLen=hypot(fRun,fRise)+.16,fAng=atan2(fRise,fRun)
+ addBox(roofParts,W+.92,.14,fLen,0,plinthH+peakH-fRise/2+.06,ridgeZ+fRun/2,0x64584c,0,fAng,0,2.2)
+ const bRun=ridgeZ-(-hd-1.55),bRise=peakH-(backH-.52)
+ const bLen=hypot(bRun,bRise)+.16,bAng=atan2(bRise,bRun)
+ addBox(roofParts,W+.92,.14,bLen,0,plinthH+peakH-bRise/2+.06,ridgeZ-bRun/2,0x5e5246,0,-bAng,0,2.2)
+ // Ridge cap timber
+ addBox(roofParts,W+1.02,.18,.22,0,plinthH+peakH+.08,ridgeZ,0x3c3228,0,0,0,2.2)
+ // Rear woodshed lean-to posts & stacked cedar firewood tucked under the sweeping catslide eave!
+ for(const px of [-hw+.55,0,hw-.55]){
+  addBox(woodParts,.15,1.65,.15,px,plinthH+.82,-hd-1.25,0x624e3b)
+ }
+ addBox(woodParts,4.8,.88,.72,0,plinthH+.48,-hd-.78,0x947858)
+
+ // Small granite entry stoop + projecting triangular cedar storm-hood (NO full-width porch!)
+ addBox(stoneParts,2.1,.42,1.12,0,plinthH-.18,hd+.56,0xd6d8d4,0,0,0,tStone)
+ addBox(woodParts,1.8,.12,.38,0,plinthH-.24,hd+1.26,0x866e54)
+ // Bracketed triangular storm-hood above the oxblood-red Dutch door
+ const hoodY=plinthH+doorH+.28
+ addBox(roofParts,1.38,.11,1.12,-.52,hoodY+.36,hd+.52,0x5c5044,0,0,.44,2.0)
+ addBox(roofParts,1.38,.11,1.12,.52,hoodY+.36,hd+.52,0x5c5044,0,0,-.44,2.0)
+ addPart(woodParts,beamGeo([-.82,plinthH+doorH-.42,hd+.02],[-.82,hoodY+.08,hd+.88],.065,.065,6),0x5a4634)
+ addPart(woodParts,beamGeo([.82,plinthH+doorH-.42,hd+.02],[.82,hoodY+.08,hd+.88],.065,.065,6),0x5a4634)
+
+ // OXBLOOD-RED SPLIT DUTCH DOOR with iron strap-hinges & brass latch (upper half swung wide!)
+ addBox(paintParts,.14,doorH+.06,.34,-doorW/2-.06,plinthH+doorH/2,hd-.10,0x423428)
+ addBox(paintParts,.14,doorH+.06,.34,doorW/2+.06,plinthH+doorH/2,hd-.10,0x423428)
+ addBox(paintParts,doorW+.28,.14,.34,0,plinthH+doorH+.06,hd-.10,0x423428)
+ // Lower Dutch leaf slightly ajar inward, upper Dutch leaf swung wide open inward
+ addBox(paintParts,doorW-.06,1.02,.08,-doorW/2-.22,plinthH+.54,hd-.42,0x842e26,-.52)
+ addBox(paintParts,doorW-.06,1.04,.08,-doorW/2-.48,plinthH+1.60,hd-.68,0x8e332a,-1.18)
+ addBox(ironParts,.58,.05,.10,-doorW/2-.22,plinthH+.78,hd-.42,0x24262a,-.52)
+ addBox(brassParts,.12,.05,.11,-doorW/2+.06,plinthH+.92,hd-.22,0xdcb44c,-.52)
+
+ // Interior floor, bunk with Hudson's Bay blanket, table & cast-iron box stove
  addBox(woodParts,W-.5,.16,D-.5,0,plinthH+.06,0,0x8c745a)
  addBox(woodParts,2.05,.46,.92,hw-1.35,plinthH+.34,-hd+.95,0x745c44)
- addBox(woodParts,1.88,.14,.84,hw-1.35,plinthH+.62,-hd+.95,0x9e382e) // red Hudson's Bay blanket!
+ addBox(paintParts,1.88,.14,.84,hw-1.35,plinthH+.62,-hd+.95,0xa4342a)
  addBox(woodParts,1.5,.09,.90,-hw+1.45,plinthH+.84,.2,0x8e765c)
- addBox(ironParts,.72,.80,.62,-hw+.85,plinthH+.48,-.3,0x363638)
- addCyl(ironParts,.09,.09,2.8,-hw+.85,plinthH+2.2,-.3,0x323234,8)
+ addBox(ironParts,.72,.80,.62,-hw+.85,plinthH+.48,.35,0x343638)
+ addCyl(ironParts,.09,.09,2.8,-hw+.85,plinthH+2.2,.35,0x303234,8)
 
- // Wide covered front porch (+Z) with steps & timber posts
- addBox(woodParts,W+.4,.22,2.15,0,plinthH+.04,hd+1.08,0x927c62)
- addBox(woodParts,2.2,.18,.52,0,plinthH/2,hd+2.32,0x887258)
- for(const px of [-3.5,-1.25,1.25,3.5])addBox(woodParts,.16,2.58,.16,px,plinthH+1.42,hd+1.98,0x675440)
- addBox(woodParts,W+.5,.14,2.35,0,plinthH+2.76,hd+1.12,0x665646,0,.17)
- // Open propped plank door
- addBox(woodParts,1.18,doorH-.04,.08,-doorW/2-.45,plinthH+doorH/2+.10,hd-.62,0x6b533c,-.98)
-
- // Glowing mullioned windows (glass protruding cleanly past frame!)
- const winSpecs=[[-2.35,plinthH+1.65,hd+.02,0],[2.35,plinthH+1.65,hd+.02,0],[hw+.02,plinthH+1.65,0,PI/2]]
- for(const [wx,wy,wz,wa] of winSpecs){
-  addBox(woodParts,1.10,1.16,.12,wx,wy,wz,0x4b3f33,wa)
-  addBox(glowParts,.88,.94,.16,wx,wy,wz,0xffd88c,wa)
-  addBox(woodParts,.05,.96,.18,wx,wy,wz,0x4b3f33,wa)
-  addBox(woodParts,.90,.05,.18,wx,wy,wz,0x4b3f33,wa)
+ // DIAMOND-LEADED CASEMENT WINDOWS WITH PROPPED-OPEN TOP-HINGED STORM SHUTTERS!
+ for(const wx of [-2.35,2.35]){
+  addDiamondWindowZ(paintParts,glowParts,ironParts,wx,plinthH+1.62,hd,1.04,1.18,{
+   dir:1,propShutter:true,shutterCol:0x822e26
+  })
  }
- addGableRoof(roofParts,W,D,roofH,0,plinthH+wallH,0,0x6f6458,0,.46)
-
- // Crisp French-first wide signboard (zero text clipping!)
- const signTex=makeCanvasTex(384,76,(ctx,cw,ch)=>{
-  ctx.fillStyle='#3a322a';ctx.fillRect(0,0,cw,ch)
-  ctx.strokeStyle='#ded8c8';ctx.lineWidth=4;ctx.strokeRect(5,5,cw-10,ch-10)
-  ctx.fillStyle='#f5f1e4';ctx.font='bold 24px Georgia,serif';ctx.textAlign='center'
-  ctx.fillText('CABANE DU GLISSEUR',cw/2,33)
-  ctx.font='14px Georgia,serif';ctx.fillStyle='#d8cfbc'
-  ctx.fillText('SLIDE-MASTER’S SHANTY · WOLSELEY',cw/2,57)
+ // East side vertical 4-pane casement window (4-piece hollow frame)
+ addHollowWindow(paintParts,glowParts,hw,plinthH+1.58,.35,.96,1.22,PI/2,{
+  cols:2,rows:2,frameCol:0x423428,sillCol:0x32261e
  })
- const signMat=new T.MeshStandardMaterial({map:signTex,roughness:.85})
- const signGeo=new T.PlaneGeometry(3.6,.74)
- const signMesh=new T.Mesh(signGeo,signMat)
- signMesh.position.set(0,plinthH+2.92,hd+2.10)
- g.add(signMesh)
+
+ // SCULPTURAL EMBLEM (ZERO TEXT!): Crossed Forged Pike-Pole & Crimson Warning Pennant above Door!
+ const emY=plinthH+frontH+.72,emZ=hd+.08
+ addPart(woodParts,beamGeo([-1.15,emY-.26,emZ],[1.15,emY+.38,emZ],.038,.032,6),0x9e8260)
+ addPart(woodParts,beamGeo([1.15,emY-.26,emZ],[-1.15,emY+.38,emZ],.038,.032,6),0x9e8260)
+ addBox(ironParts,.28,.08,.06,1.22,emY+.40,emZ,0x2c3036,0,0,.26) // forged steel pike tip R
+ addBox(ironParts,.28,.08,.06,-1.22,emY+.40,emZ,0x2c3036,0,0,-.26) // forged steel pike tip L
+ // Carved crimson wooden slide-warning pennant below the crossed pikes
+ addBox(paintParts,1.12,.42,.07,0,emY-.14,emZ+.04,0xb43428)
+ addBox(brassParts,.18,.18,.09,0,emY+.08,emZ+.05,0xe0b84e,0,0,PI/4) // brass diamond boss
 
  const stoneMesh=new T.Mesh(mergeParts(stoneParts),sharedShieldStoneMat())
  const woodMesh=new T.Mesh(mergeParts(woodParts),sharedTimberMat())
+ const paintMesh=new T.Mesh(mergeParts(paintParts),sharedPaintedMat())
  const roofMesh=new T.Mesh(mergeParts(roofParts),sharedShingleMat())
  const ironMesh=new T.Mesh(mergeParts(ironParts),sharedIronMat())
- const glowMat=new T.MeshStandardMaterial({color:0xffe4ad,emissive:0xffa83c,emissiveIntensity:.32,roughness:.45})
+ const brassMesh=new T.Mesh(mergeParts(brassParts),sharedBrassMat())
+ const glowMat=new T.MeshStandardMaterial({
+  color:0x324656,emissive:0xffa83e,emissiveIntensity:.02,roughness:.14,metalness:.24,vertexColors:true
+ })
  const glowMesh=new T.Mesh(mergeParts(glowParts),glowMat)
- stoneMesh.castShadow=stoneMesh.receiveShadow=true
- woodMesh.castShadow=woodMesh.receiveShadow=true
- roofMesh.castShadow=roofMesh.receiveShadow=true
- g.add(stoneMesh,woodMesh,roofMesh,ironMesh,glowMesh)
+ for(const m of [stoneMesh,woodMesh,paintMesh,roofMesh])m.castShadow=m.receiveShadow=true
+ g.add(stoneMesh,woodMesh,paintMesh,roofMesh,ironMesh,brassMesh,glowMesh)
  kit.root.add(g)
 
  const ca=cos(bldg.a||0),sa=sin(bldg.a||0)
- const lx=bldg.x+sa*(hd+1.8),lz=bldg.z+ca*(hd+1.8)
+ const lx=bldg.x+sa*(hd+1.6),lz=bldg.z+ca*(hd+1.6)
  kit.lights.push({x:lx,y:y+plinthH+2.45,z:lz,colour:0xffbe64,power:16,reach:20,on:g2=>(g2?.day??1)<.72?1:0})
  onKitTurn(kit,env=>{
   const night=env?.night!=null?env.night:max(0,min(1,1-(env?.day??1)*1.4))
-  glowMat.emissiveIntensity=.28+night*2.3
+  glowMat.emissiveIntensity=.02+night*1.32
  })
  onKitClose(kit,()=>{
-  stoneMesh.geometry.dispose();woodMesh.geometry.dispose();roofMesh.geometry.dispose()
-  ironMesh.geometry.dispose();glowMesh.geometry.dispose();glowMat.dispose()
-  signGeo.dispose();signMat.dispose();signTex.dispose()
+  stoneMesh.geometry.dispose();woodMesh.geometry.dispose();paintMesh.geometry.dispose()
+  roofMesh.geometry.dispose();ironMesh.geometry.dispose();brassMesh.geometry.dispose()
+  glowMesh.geometry.dispose();glowMat.dispose()
  })
 }
 
-// ── Custom Enterable Building 2: Bureau du Mesureur (Scalers' Tally Shed) ──
+// ── Custom Enterable Building 2: Bureau du Mesureur (Gambrel Bay-Window House) ─
+// Completely different outline from Cabane du Glisseur:
+// - Classic two-pitch Québec GAMBREL roof with flared eaves (NO cloned front porch!)
+// - Projecting 3-sided canted WHARF-VIEW BAY WINDOW on left front (+Z) so Delphine
+//   can watch every pine log hit the boom pond from her scaling ledger desk!
+// - Recessed spruce-green half-glass clerk door on the right beside the tally bench
+// - Oversized carved white-pine log end-disc & brass crown-ring gable emblem (ZERO text!)
 function drawTallyShed(kit,bldg,y){
- const W=8.2,D=5.8,hw=W/2,hd=D/2,plinthH=.58,lowerH=1.45,upperH=1.65,roofH=2.35
+ bldg._yard=null
+ const W=8.2,D=5.8,hw=W/2,hd=D/2,plinthH=.58,lowerH=1.42,upperH=1.68
  const wallH=plinthH+lowerH+upperH
  const g=new T.Group()
  g.position.set(bldg.x,y,bldg.z)
  g.rotation.y=bldg.a||0
- const stoneParts=[],whiteParts=[],woodParts=[],roofParts=[],ironParts=[],glowParts=[]
+ const stoneParts=[],whiteParts=[],woodParts=[],paintParts=[],roofParts=[],ironParts=[],brassParts=[],glowParts=[]
 
  addBox(stoneParts,W+.22,plinthH+.6,D+.22,0,plinthH/2-.3,0,0xe0e2de,0,0,0,2.5)
- const doorW=1.55,doorH=2.24,sw=(W-doorW)/2
+ // Entry door shifted right (x = +1.95) so left half (-1.75) hosts the projecting Wharf-View Bay Window!
+ const doorX=1.95,doorW=1.34,doorH=2.22
+ const fLeftEnd=doorX-doorW/2,fRightStart=doorX+doorW/2
  // Crisp whitewashed lower boards + natural cedar upper cladding
  addBox(whiteParts,W,lowerH,.32,0,plinthH+lowerH/2,-hd+.16,0xf2efe6)
  addBox(whiteParts,.32,lowerH,D,-hw+.16,plinthH+lowerH/2,0,0xeeebe2)
  addBox(whiteParts,.32,lowerH,D,hw-.16,plinthH+lowerH/2,0,0xeeebe2)
- addBox(whiteParts,sw,lowerH,.32,-hw+sw/2,plinthH+lowerH/2,hd-.16,0xf2efe6)
- addBox(whiteParts,sw,lowerH,.32,hw-sw/2,plinthH+lowerH/2,hd-.16,0xf2efe6)
+ const leftLen=fLeftEnd-(-hw),rightLen=hw-fRightStart
+ addBox(whiteParts,leftLen,lowerH,.32,-hw+leftLen/2,plinthH+lowerH/2,hd-.16,0xf2efe6)
+ addBox(whiteParts,rightLen,lowerH,.32,fRightStart+rightLen/2,plinthH+lowerH/2,hd-.16,0xf2efe6)
 
  addBox(woodParts,W,upperH,.32,0,plinthH+lowerH+upperH/2,-hd+.16,0x7c6a56)
  addBox(woodParts,.32,upperH,D,-hw+.16,plinthH+lowerH+upperH/2,0,0x746350)
  addBox(woodParts,.32,upperH,D,hw-.16,plinthH+lowerH+upperH/2,0,0x746350)
- addBox(woodParts,sw,upperH,.32,-hw+sw/2,plinthH+lowerH+upperH/2,hd-.16,0x7c6a56)
- addBox(woodParts,sw,upperH,.32,hw-sw/2,plinthH+lowerH+upperH/2,hd-.16,0x7c6a56)
- addBox(woodParts,doorW+.24,wallH-plinthH-doorH-.12,.32,0,plinthH+doorH+.12+(wallH-plinthH-doorH-.12)/2,hd-.16,0x7a6855)
- addGableTriangles(woodParts,W,D,roofH,0,wallH,0,0x7a6855)
+ addBox(woodParts,leftLen,upperH,.32,-hw+leftLen/2,plinthH+lowerH+upperH/2,hd-.16,0x7c6a56)
+ addBox(woodParts,rightLen,upperH,.32,fRightStart+rightLen/2,plinthH+lowerH+upperH/2,hd-.16,0x7c6a56)
+ addBox(woodParts,doorW+.24,wallH-plinthH-doorH-.08,.32,doorX,plinthH+doorH+.08+(wallH-plinthH-doorH-.08)/2,hd-.16,0x7a6855)
 
- // Front scaling porch & cedar tally bench (+Z -> faces North toward wharf & slide when a=PI!)
- addBox(woodParts,W+.4,.22,2.25,0,plinthH+.04,hd+1.12,0x947e64)
- for(const px of [-3.7,-1.4,1.4,3.7])addBox(woodParts,.16,2.75,.16,px,plinthH+1.48,hd+2.05,0x675542)
- addBox(woodParts,W+.5,.14,2.45,0,plinthH+2.90,hd+1.18,0x655545,0,.17)
- // Cedar scaling-stamp bench + ledger + forged iron stamps on porch
- addBox(woodParts,2.1,.12,.68,-2.2,plinthH+.84,hd+1.15,0x967e62)
- for(const bx of [-3.0,-1.4])addBox(woodParts,.12,.72,.58,bx,plinthH+.44,hd+1.15,0x6d5944)
- addBox(ironParts,.38,.12,.14,-2.4,plinthH+.96,hd+1.15,0x343436,.3)
- addBox(ironParts,.38,.12,.14,-1.9,plinthH+.96,hd+1.12,0x343436,-.25)
- // Stacked coiled boom-chains & grease barrels on porch east end
- for(const [bx,bz] of [[2.5,hd+1.15],[3.25,hd+1.15]]){
-  addCyl(woodParts,.31,.29,.78,bx,plinthH+.54,bz,0x8b6e4e,10)
-  addCyl(ironParts,.325,.325,.055,bx,plinthH+.32,bz,0x343436,10)
-  addCyl(ironParts,.325,.325,.055,bx,plinthH+.74,bz,0x343436,10)
+ // Spruce-green corner trim & belt-course molding
+ for(const sx of [-hw+.06,hw-.06]){
+  for(const sz of [-hd+.06,hd-.06]){
+   addBox(paintParts,.17,lowerH+upperH+.04,.17,sx,plinthH+(lowerH+upperH)/2,sz,0x2b4a3e)
+  }
  }
- // Interior tally counter & shelves
+ addBox(paintParts,W+.18,.10,D+.18,0,plinthH+lowerH,0,0x2b4a3e)
+
+ // CLASSIC TWO-PITCH QUÉBEC GAMBREL ROOF (steep lower slope + gentle upper slope + flared eaves!)
+ const gLowW=1.35,gLowH=1.72,gUpH=.92
+ const gUpW=hw-gLowW // 2.75 m half-span of upper slope
+ const roofD=D+.96
+ const lowLen=hypot(gLowW+.22,gLowH)+.10,lowAng=atan2(gLowH,gLowW+.22)
+ const upLen=hypot(gUpW,gUpH)+.14,upAng=atan2(gUpH,gUpW)
+ for(const side of [-1,1]){
+  addBox(roofParts,lowLen,.13,roofD,side*(hw-gLowW/2+.08),wallH+gLowH/2-.04,0,0x585046,0,0,-side*lowAng,2.2)
+  addBox(roofParts,upLen,.13,roofD,side*(gUpW/2),wallH+gLowH+gUpH/2+.02,0,0x645b50,0,0,-side*upAng,2.2)
+ }
+ addBox(roofParts,.22,.18,roofD+.12,0,wallH+gLowH+gUpH+.06,0x3c342c,0,0,0,2.2)
+ // Double-sided pentagonal gambrel gable infill on front (+Z) and back (-Z)
+ const addGambrelFace=(z)=>{
+  const y0=wallH,y1=wallH+gLowH,y2=wallH+gLowH+gUpH
+  const tris=[
+   [-hw,y0,z, hw,y0,z, gUpW,y1,z],
+   [-hw,y0,z, gUpW,y1,z, -gUpW,y1,z],
+   [-gUpW,y1,z, gUpW,y1,z, 0,y2,z]
+  ]
+  for(const t of tris){
+   for(const rev of [false,true]){
+    const g1=new T.BufferGeometry()
+    const v=rev?[t[0],t[1],t[2],t[6],t[7],t[8],t[3],t[4],t[5]]:t
+    g1.setAttribute('position',new T.BufferAttribute(new Float32Array(v),3))
+    g1.setAttribute('uv',new T.BufferAttribute(new Float32Array([0,0,1,0,.5,1]),2))
+    g1.computeVertexNormals()
+    addPart(woodParts,g1,0x786652)
+   }
+  }
+ }
+ addGambrelFace(hd-.04)
+ addGambrelFace(-hd+.04)
+
+ // PROJECTING 3-SIDED CANTED WHARF-VIEW BAY WINDOW on left front (x = -1.65, +Z)!
+ const bayX=-1.65,bayZ=hd+.54,bayBaseY=plinthH+.62,bayWinY=plinthH+1.78
+ addBox(stoneParts,2.45,.88,1.02,bayX,plinthH+.06,hd+.42,0xdadcd8,0,0,0,2.5) // granite bay base
+ addBox(whiteParts,1.46,.66,.22,bayX,bayBaseY+.22,hd+.86,0xf2efe6) // canted bay center wainscot
+ addBox(whiteParts,.94,.66,.22,bayX-1.05,bayBaseY+.22,hd+.46,0xeeebe2,-.78) // canted bay L wainscot
+ addBox(whiteParts,.94,.66,.22,bayX+1.05,bayBaseY+.22,hd+.46,0xeeebe2,.78) // canted bay R wainscot
+ // Three tall narrow vertical windows (center + 2 canted 38-deg side cheeks!)
+ addHollowWindow(paintParts,glowParts,bayX,bayWinY,hd+.94,1.32,1.42,0,{cols:2,rows:3})
+ addHollowWindow(paintParts,glowParts,bayX-1.08,bayWinY,hd+.48,.82,1.42,-.78,{cols:1,rows:3})
+ addHollowWindow(paintParts,glowParts,bayX+1.08,bayWinY,hd+.48,.82,1.42,.78,{cols:1,rows:3})
+ // Pitched cedar-shingle bay-window hood rooflet
+ addBox(roofParts,2.95,.14,1.32,bayX,plinthH+2.72,hd+.58,0x585046,0,.28,0,2.0)
+
+ // RECESSED SPRUCE-GREEN HALF-GLASS CLERK DOOR on right front (x = +1.95) + timber step!
+ addBox(stoneParts,1.85,.44,1.10,doorX,plinthH-.18,hd+.52,0xd8dad6,0,0,0,2.5)
+ addBox(paintParts,.15,doorH+.04,.34,doorX-doorW/2-.06,plinthH+doorH/2,hd-.10,0x2b4a3e)
+ addBox(paintParts,.15,doorH+.04,.34,doorX+doorW/2+.06,plinthH+doorH/2,hd-.10,0x2b4a3e)
+ addBox(paintParts,doorW+.30,.14,.34,doorX,plinthH+doorH+.06,hd-.10,0x2b4a3e)
+ // Small bracketed rain-canopy over clerk door only
+ addBox(roofParts,1.85,.11,1.15,doorX,plinthH+doorH+.38,hd+.52,0x585046,0,.22,0,2.0)
+ // Swung-open spruce-green half-glass clerk door leaf
+ addBox(paintParts,doorW-.08,doorH-.06,.075,doorX+doorW/2-.18,plinthH+doorH/2,hd-.68,0x2d4e42,.95)
+ addBox(brassParts,.12,.05,.12,doorX+doorW/2-.46,plinthH+1.04,hd-.36,0xdcb44c,.95)
+
+ // Cedar scaling-stamp bench grounded solidly + forged iron stamps & grounded grease barrels!
+ addBox(woodParts,1.88,.12,.58,-1.85,plinthH+.54,hd+1.38,0x967e62)
+ for(const bx of [-2.58,-1.12])addBox(woodParts,.12,1.15,.50,bx,plinthH-.05,hd+1.38,0x6d5944)
+ addBox(ironParts,.36,.12,.14,-2.10,plinthH+.66,hd+1.38,0x343436,.3)
+ addBox(ironParts,.36,.12,.14,-1.55,plinthH+.66,hd+1.34,0x343436,-.25)
+ // Shield-granite side barrel pad so both grease barrels rest 100% flush with zero floating gap!
+ addBox(stoneParts,1.02,plinthH+.55,1.72,3.55,plinthH/2-.28,hd+1.06,0xd8dad6,0,0,0,2.5)
+ for(const [bx,bz] of [[3.55,hd+.68],[3.55,hd+1.42]]){
+  addCyl(woodParts,.30,.28,.78,bx,plinthH+.39,bz,0x8b6e4e,10)
+  addCyl(ironParts,.315,.315,.055,bx,plinthH+.18,bz,0x343436,10)
+  addCyl(ironParts,.315,.315,.055,bx,plinthH+.58,bz,0x343436,10)
+ }
+
+ // Interior floor, tally desk inside the bay window, & shelves
  addBox(woodParts,W-.5,.16,D-.5,0,plinthH+.06,0,0x846e56)
  addBox(woodParts,3.4,.12,.85,0,plinthH+1.02,-hd+1.25,0x91785e)
 
- // Glowing mullioned windows (glass protruding cleanly past frame!)
- for(const [wx,wy,wz,wa] of [[-2.5,plinthH+1.82,hd+.02,0],[2.5,plinthH+1.82,hd+.02,0],[-hw-.02,plinthH+1.82,0,PI/2]]){
-  addBox(woodParts,1.12,1.12,.12,wx,wy,wz,0x4c4034,wa)
-  addBox(glowParts,.88,.88,.16,wx,wy,wz,0xffd88c,wa)
-  addBox(woodParts,.05,.90,.18,wx,wy,wz,0x4c4034,wa)
-  addBox(woodParts,.90,.05,.18,wx,wy,wz,0x4c4034,wa)
- }
- addGableRoof(roofParts,W,D,roofH,0,wallH,0,0x6c6054,0,.46)
+ // West side tall 6-pane scaling window (4-piece hollow casing, zero z-fighting!)
+ addHollowWindow(paintParts,glowParts,-hw,plinthH+1.84,.15,1.08,1.38,-PI/2,{cols:2,rows:3})
 
- const signTex=makeCanvasTex(384,76,(ctx,cw,ch)=>{
-  ctx.fillStyle='#ece8dc';ctx.fillRect(0,0,cw,ch)
-  ctx.strokeStyle='#3f362d';ctx.lineWidth=4;ctx.strokeRect(5,5,cw-10,ch-10)
-  ctx.fillStyle='#2a231c';ctx.font='bold 24px Georgia,serif';ctx.textAlign='center'
-  ctx.fillText('BUREAU DU MESUREUR',cw/2,33)
-  ctx.font='14px Georgia,serif';ctx.fillStyle='#52463a'
-  ctx.fillText('CROWN TIMBER SCALING · BOOM CHAINS',cw/2,57)
- })
- const signMat=new T.MeshStandardMaterial({map:signTex,roughness:.88})
- const signGeo=new T.PlaneGeometry(4.0,.78)
- const signMesh=new T.Mesh(signGeo,signMat)
- signMesh.position.set(0,plinthH+3.08,hd+2.18)
- g.add(signMesh)
+ // SCULPTURAL EMBLEM IN GAMBREL GABLE PEAK (ZERO TEXT!):
+ // Oversized carved white-pine log end-disc ringed in iron & brass Crown-Stamp crest!
+ const emY=wallH+1.38,emZ=hd+.10
+ addCyl(ironParts,.68,.68,.09,0,emY,emZ,0x2a2e34,16,PI/2) // outer iron boom-ring
+ addCyl(woodParts,.58,.58,.11,0,emY,emZ+.02,0xe4d4b4,16,PI/2) // pale pine end-grain face
+ addCyl(woodParts,.24,.24,.12,0,emY+.03,emZ+.03,0xb4966c,12,PI/2) // darker heartwood core
+ // Gleaming brass crown-stamp silhouette embossed across the pine end-disc!
+ addBox(brassParts,.54,.08,.06,0,emY-.14,emZ+.09,0xe2bc52)
+ addPart(brassParts,beamGeo([-.24,emY-.12,emZ+.09],[-.12,emY+.18,emZ+.09],.03,.03,6),0xe2bc52)
+ addPart(brassParts,beamGeo([-.12,emY+.18,emZ+.09],[0,emY-.04,emZ+.09],.03,.03,6),0xe2bc52)
+ addPart(brassParts,beamGeo([0,emY-.04,emZ+.09],[.12,emY+.18,emZ+.09],.03,.03,6),0xe2bc52)
+ addPart(brassParts,beamGeo([.12,emY+.18,emZ+.09],[.24,emY-.12,emZ+.09],.03,.03,6),0xe2bc52)
 
  const stoneMesh=new T.Mesh(mergeParts(stoneParts),sharedShieldStoneMat())
  const whiteMesh=new T.Mesh(mergeParts(whiteParts),sharedWhitewashMat())
  const woodMesh=new T.Mesh(mergeParts(woodParts),sharedTimberMat())
+ const paintMesh=new T.Mesh(mergeParts(paintParts),sharedPaintedMat())
  const roofMesh=new T.Mesh(mergeParts(roofParts),sharedShingleMat())
  const ironMesh=new T.Mesh(mergeParts(ironParts),sharedIronMat())
- const glowMat=new T.MeshStandardMaterial({color:0xffe4ad,emissive:0xffa83c,emissiveIntensity:.32,roughness:.45})
+ const brassMesh=new T.Mesh(mergeParts(brassParts),sharedBrassMat())
+ const glowMat=new T.MeshStandardMaterial({
+  color:0x324656,emissive:0xffa83e,emissiveIntensity:.02,roughness:.14,metalness:.24,vertexColors:true
+ })
  const glowMesh=new T.Mesh(mergeParts(glowParts),glowMat)
- stoneMesh.castShadow=stoneMesh.receiveShadow=true
- whiteMesh.castShadow=whiteMesh.receiveShadow=true
- woodMesh.castShadow=woodMesh.receiveShadow=true
- roofMesh.castShadow=roofMesh.receiveShadow=true
- g.add(stoneMesh,whiteMesh,woodMesh,roofMesh,ironMesh,glowMesh)
+ for(const m of [stoneMesh,whiteMesh,woodMesh,paintMesh,roofMesh])m.castShadow=m.receiveShadow=true
+ g.add(stoneMesh,whiteMesh,woodMesh,paintMesh,roofMesh,ironMesh,brassMesh,glowMesh)
  kit.root.add(g)
 
  const ca=cos(bldg.a||0),sa=sin(bldg.a||0)
@@ -634,19 +820,18 @@ function drawTallyShed(kit,bldg,y){
  kit.lights.push({x:lx,y:y+plinthH+2.65,z:lz,colour:0xffbe64,power:16,reach:20,on:g2=>(g2?.day??1)<.72?1:0})
  onKitTurn(kit,env=>{
   const night=env?.night!=null?env.night:max(0,min(1,1-(env?.day??1)*1.4))
-  glowMat.emissiveIntensity=.28+night*2.3
+  glowMat.emissiveIntensity=.02+night*1.32
  })
  onKitClose(kit,()=>{
   stoneMesh.geometry.dispose();whiteMesh.geometry.dispose();woodMesh.geometry.dispose()
-  roofMesh.geometry.dispose();ironMesh.geometry.dispose();glowMesh.geometry.dispose();glowMat.dispose()
-  signGeo.dispose();signMat.dispose();signTex.dispose()
+  paintMesh.geometry.dispose();roofMesh.geometry.dispose();ironMesh.geometry.dispose()
+  brassMesh.geometry.dispose();glowMesh.geometry.dispose();glowMat.dispose()
  })
 }
 
-// 100% real src/propGrips.js held props, ZERO gaze / empty-arm gestures!
-
 // ── Main Hero Prop: 46 m Timber-Slide Chute, Live Sawlogs, Boom Pond,
-//    Timber Boat Wharf, Steaming Pine-Tar Kettle & Evening Amber Glow! ──────
+//    Timber Boat Wharf, Runaway 3-Act Pine-Tar Caulking Kettle Comedy,
+//    Crossed Peavey-Pole Wharf Arrival Monument (ZERO text!) & Dusk Glow ────
 function drawWolseleyTimberSlide(kit){
  const s=kit.site
  const ground=kit.ground
@@ -654,32 +839,29 @@ function drawWolseleyTimberSlide(kit){
  const host=new T.Group()
  kit.root.add(host)
 
- // Water-referenced group (y = 0 inside waterHost === exact lake waterline worldY = 0!)
  const waterHost=new T.Group()
  waterHost.position.set(0,-s.y,0)
  host.add(waterHost)
 
- // 1. Layered 1024x1024 yard apron (bark mulch, granite gravel, skid ruts, puddle)
+ // 1. Layered feathered bark-mulch, mud-rut & tar-soot yard apron
  buildSlideYardApron(kit,host,disposables)
 
- const stoneParts=[],timberParts=[],wetParts=[],ironParts=[],pineBarkParts=[],pineEndParts=[],whiteParts=[]
+ const stoneParts=[],timberParts=[],wetParts=[],ironParts=[],pineBarkParts=[],pineEndParts=[],whiteParts=[],paintParts=[],brassParts=[]
  const wStoneParts=[],wTimberParts=[],wIronParts=[],wPineBarkParts=[],wPineEndParts=[]
  const pineMats=whitePineLogMaterials()
  const tStone=2.5
 
  // 2. 46 m Wet Timber-Crib Log Slide ("Glissoire à Billes") from lx=+32 down to lx=-14.5!
- //    All slide coordinates computed in site-local Y (relative to s.y)!
  const chuteX0=32.0,chuteX1=-14.5
- const chuteY0=ground(chuteX0,0)+.65 // top rollway deck (~10.0 above s.y -> ~13.3 world)
- const chuteY1=-s.y+.88              // apron lip 0.88 m above exact lake waterline!
- const chuteDx=chuteX1-chuteX0       // -46.5 m
- const chuteDy=chuteY1-chuteY0       // ~-12.4 m
+ const chuteY0=ground(chuteX0,0)+.65
+ const chuteY1=-s.y+.88
+ const chuteDx=chuteX1-chuteX0
+ const chuteDy=chuteY1-chuteY0
  const chuteLen=hypot(chuteDx,chuteDy)
- const chutePitch=atan2(chuteDy,abs(chuteDx)) // negative slope downward toward -X
+ const chutePitch=atan2(chuteDy,abs(chuteDx))
  const chuteYAt=u=>chuteY0+chuteDy*u
  const chuteXAt=u=>chuteX0+chuteDx*u
 
- // Battered tamarack timber bents + cool grey Shield-granite crib footings every 4.2 m!
  const nBents=11
  for(let b=0;b<=nBents;b++){
   const u=b/nBents
@@ -687,7 +869,6 @@ function drawWolseleyTimberSlide(kit){
   const gy=max(-s.y-1.6,ground(bx,0))
   const drop=max(.6,by-gy)
   const spread=1.18+drop*.11
-  // Cool grey Shield-granite crib base on lower/shoreline bents (NEVER orange!)
   if(b>=7){
    const cribH=max(1.2,drop*.48)
    addBox(stoneParts,2.1,cribH+1.2,3.4,bx,gy+cribH/2-.5,0,0xdedfda,0,0,0,tStone)
@@ -695,27 +876,20 @@ function drawWolseleyTimberSlide(kit){
   for(const side of [-1,1]){
    addPart(timberParts,beamGeo([bx,gy-.35,side*spread],[bx,by-.12,side*1.12],.13,.12,6),0x7c644c)
   }
-  // Cross cap beam under the flume trough
   addPart(timberParts,beamGeo([bx,by-.14,-1.45],[bx,by-.14,1.45],.14,.14,6),0x725b44)
-  // Diagonal sway braces where bent is tall
   if(drop>1.6){
    addPart(timberParts,beamGeo([bx,gy+.28,-spread*.86],[bx,by-.35,1.08],.07,.07,5),0x6b5640)
    addPart(timberParts,beamGeo([bx,gy+.28,spread*.86],[bx,by-.35,-1.08],.07,.07,5),0x6b5640)
   }
  }
 
- // Continuous wet plank V-trough floor, flared timber side-walls, & steel runner straps!
  const midX=(chuteX0+chuteX1)/2,midY=(chuteY0+chuteY1)/2
- // Main wet plank floor bed
  addBox(wetParts,chuteLen,.18,1.88,midX,midY,0,0x7e7262,0,0,-chutePitch)
- // Twin heavy canted guard-walls holding rushing sawlogs inside the flume
  for(const side of [-1,1]){
   addBox(timberParts,chuteLen,.88,.24,midX,midY+.46,side*1.02,0x856d54,0,side*.24,-chutePitch)
   addBox(timberParts,chuteLen,.16,.28,midX,midY+.90,side*1.12,0x6e5842,0,0,-chutePitch)
-  // Forged steel wear-straps along inner wet floor
   addBox(ironParts,chuteLen,.05,.12,midX,midY+.11,side*.46,0x484a4c,0,0,-chutePitch)
  }
- // Raised catwalk plank & handrail along north flank of lower chute so workers can tend jams!
  const catLen=chuteLen*.62
  const catX0=chuteXAt(.38),catY0=chuteYAt(.38)
  const catMidX=(catX0+chuteX1)/2,catMidY=(catY0+chuteY1)/2
@@ -727,20 +901,15 @@ function drawWolseleyTimberSlide(kit){
   addBox(timberParts,.10,1.15,.10,px,py+.78,-2.12,0x6e5842)
  }
 
- // Upper Log Rollway Deck, Sluice Headgate Timber Arch & Raised Cedar Water-Flume!
  const topY=chuteY0
  addBox(timberParts,5.8,.24,9.6,chuteX0+1.8,topY-.06,0,0x8a7258)
  for(const gz of [-4.2,0,4.2])addBox(timberParts,.22,3.4,.22,chuteX0+4.2,topY-1.8,gz,0x6b5640)
- // Heavy sluice headgate gantry frame straddling the chute entrance
  for(const side of [-1,1]){
   addBox(timberParts,.26,4.2,.26,chuteX0-.6,topY+2.0,side*1.32,0x644f3c)
  }
  addBox(timberParts,.32,.34,3.15,chuteX0-.6,topY+4.05,0,0x644f3c)
- // Red-painted wooden warning flag flying on the sluice gantry
- addBox(whiteParts,.08,.65,1.05,chuteX0-.6,topY+4.55,1.25,0xb63c2e)
- // Raised cedar water-flume feeding creek water into the top of the chute from south ridge
+ addBox(paintParts,.08,.65,1.05,chuteX0-.6,topY+4.55,1.25,0xb63c2e)
  addPart(timberParts,beamGeo([chuteX0+.4,topY+.95,1.1],[chuteX0+4.5,topY+1.65,10.5],.28,.28,6),0x7c644b)
- // Stacked white-pine sawlogs waiting on the upper rollway deck (shared pineLogs.js bark & ringed ends!)
  for(let r=0;r<3;r++){
   for(let k=0;k<4-r;k++){
    const lx=chuteX0+1.2+k*.58+r*.28,ly=topY+.34+r*.46
@@ -754,14 +923,13 @@ function drawWolseleyTimberSlide(kit){
    })
   }
  }
- // Animated sluice headgate plank sliding vertically inside gantry!
  const gateGeo=paintGeo(new T.BoxGeometry(.16,1.35,2.25),0x725b44)
  const gateMesh=new T.Mesh(gateGeo,sharedTimberMat())
  gateMesh.position.set(chuteX0-.6,topY+1.15,0)
  host.add(gateMesh)
  disposables.push(gateGeo)
 
- // Lower Wire-Pulley Sluice Trip-Lever at (-5.8, -4.2) + overhead wire running to upper headgate!
+ // Lower Wire-Pulley Sluice Trip-Lever at (-5.8, -4.2) + overhead wire running to upper headgate
  {
   const lx=-5.8,lz=-4.2,ly=ground(lx,lz)
   addBox(stoneParts,1.15,.55,1.15,lx,ly+.25,lz,0xdadcd8,0,0,0,tStone)
@@ -778,62 +946,48 @@ function drawWolseleyTimberSlide(kit){
  host.add(leverPivot)
  disposables.push(levG)
 
- // 3. Walkable Timber Boat Wharf ("Quai de la Glissoire") at lz = +12.5, lx = -8.5..-25.5!
- //    Built in waterHost (exact waterline y = 0!) so deck sits cleanly at +1.15 m above water!
+ // 3. Walkable Timber Boat Wharf ("Quai de la Glissoire") at lz = +12.5, lx = -8.5..-25.5
  const wharfDeckY=1.15
  {
   const wX0=-8.0,wX1=-25.5,wZ=12.5,wW=4.2
-  // Stone-filled timber crib piers anchoring the wharf into deep navigable water
   for(const cx of [-9.5,-15.5,-21.5,-24.6]){
    addBox(wStoneParts,2.2,3.4,wW+.2,cx,wharfDeckY-1.85,wZ,0xdcded8,0,0,0,tStone)
    for(const dz of [-wW/2-.06,wW/2+.06]){
     addCyl(wTimberParts,.14,.15,3.8,cx,wharfDeckY-.45,wZ+dz,0x6e5842,8)
    }
   }
-  // Main heavy cedar wharf decking & edge curbs
   const wLen=abs(wX1-wX0)
   addBox(wTimberParts,wLen,.22,wW,(wX0+wX1)/2,wharfDeckY-.11,wZ,0x947c60)
   for(const dz of [-wW/2+.14,wW/2-.14]){
    addBox(wTimberParts,wLen,.16,.20,(wX0+wX1)/2,wharfDeckY+.08,wZ+dz,0x735c44)
   }
-  // Shore approach ramp connecting wharf cleanly to dry terrace at lx=-5.2
   const rampEndY=s.y+ground(-5.2,wZ)
   const rDx=2.8,rDy=rampEndY-wharfDeckY,rLen=hypot(rDx,rDy),rAng=atan2(rDy,rDx)
   addBox(wTimberParts,rLen+.2,.20,wW-0.2,-6.6,(wharfDeckY+rampEndY)/2-.10,wZ,0x8e765c,0,0,rAng)
-  // Iron mooring bollards & south boom-chain anchor shackle ring
   for(const [bx,bz] of [[-14.8,wZ-1.7],[-24.6,wZ-1.65],[-24.6,wZ+1.65]]){
    addCyl(wIronParts,.13,.15,.46,bx,wharfDeckY+.23,bz,0x343638,10)
    addCyl(wIronParts,.18,.18,.08,bx,wharfDeckY+.44,bz,0x343638,10)
   }
-  // Tall red-painted timber wharf lantern post at the outer wharf head (-24.6, 10.7)
   addBox(wTimberParts,.16,3.45,.16,-24.4,wharfDeckY+1.72,wZ-1.85,0x963228)
   addBox(wIronParts,.06,.06,.56,-24.4,wharfDeckY+3.36,wZ-2.08,0x2c2e30)
   addCyl(wIronParts,.13,.10,.30,-24.4,wharfDeckY+3.08,wZ-2.32,0x2c2e30,8)
-  // Freight crates & barrels stacked near shoreward half of wharf
   addBox(wTimberParts,.86,.78,.86,-11.8,wharfDeckY+.39,wZ+1.15,0xb89668,.2)
   addCyl(wTimberParts,.30,.28,.78,-13.0,wharfDeckY+.39,wZ+1.25,0x92724e,10)
   addCyl(wIronParts,.315,.315,.05,-13.0,wharfDeckY+.20,wZ+1.25,0x323436,10)
   addCyl(wIronParts,.315,.315,.05,-13.0,wharfDeckY+.58,wZ+1.25,0x323436,10)
-  // Site-local evening wharf head light
   kit.lights.push({x:-24.0,y:wharfDeckY+3.05-s.y,z:wZ-2.3,colour:0xffbe62,power:18,reach:24,on:g2=>(g2?.day??1)<.72?1:0})
  }
 
- // 4. Chained Cedar Floating Log-Boom Pond (4 cool-grey stone boom-cribs + boom sticks + 24 logs!)
+ // 4. Chained Cedar Floating Log-Boom Pond (4 cool-grey stone boom-cribs + boom sticks + 24 logs)
  const boomPts=[
-  [-15.0,10.2],   // anchored right to the north side of the boat wharf!
-  [-30.5,8.2],    // SW outer stone boom-crib
-  [-36.5,-2.5],   // W outer stone boom-crib
-  [-31.5,-13.8],  // NW outer stone boom-crib
-  [-14.5,-14.5]   // N shore anchor crib
+  [-15.0,10.2],[-30.5,8.2],[-36.5,-2.5],[-31.5,-13.8],[-14.5,-14.5]
  ]
  for(let i=1;i<boomPts.length;i++){
   const [cx,cz]=boomPts[i]
-  // Cool weathered grey Shield-granite filled timber boom-crib pier
   addBox(wStoneParts,2.6,4.2,2.6,cx,-.65,cz,0xd8dad6,0,0,0,tStone)
   addBox(wTimberParts,2.78,.28,2.78,cx,1.32,cz,0x745d46)
   addCyl(wTimberParts,.14,.14,1.35,cx,1.95,cz,0x644f3c,8)
  }
- // Continuous floating cedar boom sticks + forged iron toggle-chains connecting every crib!
  for(let i=0;i<boomPts.length-1;i++){
   const [ax,az]=boomPts[i],[bx,bz]=boomPts[i+1]
   const segs=3
@@ -846,11 +1000,9 @@ function drawWolseleyTimberSlide(kit){
     len:bLen,r0:.22,r1:.22,x:(x0+x1)/2,y:.08,z:(z0+z1)/2,rx:PI/2,ry:bYaw,seg:8,
     barkTint:0xc4beb4,endTint:0xdcd2be,seed:910+i*11+k
    })
-   // Heavy iron chain link bridging gap
    addPart(wIronParts,beamGeo([ax+(bx-ax)*(u1-.02),.12,az+(bz-az)*(u1-.02)],[ax+(bx-ax)*(u1+.04),.12,az+(bz-az)*(u1+.04)],.055,.055,5),0x36383a)
   }
  }
- // 24 gently bobbing white-pine sawlogs corralled inside the boom pond (2 InstancedMeshes: bark + ringed ends!)
  const N_BOOM_LOGS=24
  const _bBark=[],_bEnd=[]
  addPineLog(_bBark,_bEnd,{len:4.6,r0:.25,r1:.23,rz:PI/2,seg:10,barkTint:0xc8c2b8,endTint:0xe6dcc8,seed:920})
@@ -874,25 +1026,24 @@ function drawWolseleyTimberSlide(kit){
   })
  }
 
- // 5. Steaming Pine-Tar Caulking Kettle & Open-Arched Cool-Grey Shield Stone Hearth at (-4.4, 4.6)
+ // 5. LIVE 3-ACT RUNAWAY PINE-TAR CAULKING KETTLE COMEDY at (-4.4, 4.6)!
+ //    Lid blows 1.65 m skyward spinning, jib-arm tar-bucket catches rim & tips,
+ //    launching Télesphore's bright yellow oilskin sou'wester hat into the air!
  const kx=-4.4,kz=4.6,ky=ground(kx,kz)
  const emberParts=[]
  {
-  // Cool grey Shield-granite U-shaped kettle hearth with open west (-X) fire-mouth facing wharf & yard!
   addBox(stoneParts,2.15,.86,.62,kx,ky+.43,kz-.76,0xdcded8,0,0,0,tStone)
   addBox(stoneParts,2.15,.86,.62,kx,ky+.43,kz+.76,0xdcded8,0,0,0,tStone)
   addBox(stoneParts,.68,.86,1.10,kx+.74,ky+.43,kz,0xd6d8d4,0,0,0,tStone)
   addBox(stoneParts,2.30,.15,2.30,kx,ky+.92,kz,0xc8ccca,0,0,0,tStone)
-  addBox(ironParts,1.42,.12,.92,kx-.28,ky+.08,kz,0x221a16) // dark soot fire-floor
-  // Heavy black cast-iron pine-tar cauldron + bubbling glossy pitch surface
+  addBox(ironParts,1.42,.12,.92,kx-.28,ky+.08,kz,0x221a16)
+  // Cast-iron cauldron & glossy bubbling tar pitch
   addCyl(ironParts,.68,.54,.84,kx,ky+1.30,kz,0x2a2c2e,14)
   addCyl(ironParts,.74,.74,.08,kx,ky+1.72,kz,0x343638,14)
-  addCyl(ironParts,.62,.62,.06,kx,ky+1.68,kz,0x141312,12) // black tar pitch
-  // Timber crane post & iron ladle resting over the cauldron
-  addBox(timberParts,.16,2.85,.16,kx+1.28,ky+1.42,kz-.65,0x66523e)
-  addBox(timberParts,1.45,.12,.14,kx+.62,ky+2.74,kz-.28,0x66523e,.45)
-  addPart(ironParts,beamGeo([kx+.1,ky+1.44,kz+.1],[kx+.75,ky+2.45,kz+.55],.025,.025,5),0x383a3c)
-  // Charred cedar splits + subtle low cherry coals inside the open west (-X) fire-mouth!
+  addCyl(ironParts,.62,.62,.06,kx,ky+1.68,kz,0x141312,12)
+  // Upright jib-crane mast post on NE corner of hearth
+  addBox(timberParts,.16,2.95,.16,kx+1.28,ky+1.47,kz-.65,0x66523e)
+  // Charred cedar splits + cherry coals + fat pine-knot pile right beside the open hearth mouth!
   for(const [cx,cy,cz,rx] of [[-.52,.22,-.18,.22],[-.48,.22,.18,-.24],[-.56,.30,0,.06]]){
    addCyl(timberParts,.062,.072,.74,kx+cx,ky+cy,kz+cz,0x261b15,6,PI/2+rx,0,.22)
   }
@@ -902,8 +1053,8 @@ function drawWolseleyTimberSlide(kit){
    cg.translate(kx-.42+(i%3-.9)*.12,ky+.18+(i%2)*.04,kz+((i-3)*.11))
    addPart(emberParts,cg,i%2?0xc43c0e:0x88240a)
   }
-  // Stacked birch-bark bundles & oakum bales beside hearth
-  addBox(whiteParts,.82,.48,.62,kx+1.65,ky+.24,kz+.65,0xe6e0d2,.3)
+  // Stacked birch-bark bale & fat pine-knot sabotage pile beside hearth
+  addBox(whiteParts,.86,.52,.66,kx-.35,ky+.26,kz+1.48,0xe6e0d2,.22)
   addBox(timberParts,.78,.46,.58,kx+1.82,ky+.23,kz+1.35,0xa48862,-.2)
  }
  const emberMat=new T.MeshStandardMaterial({
@@ -912,36 +1063,108 @@ function drawWolseleyTimberSlide(kit){
  const emberMesh=new T.Mesh(mergeParts(emberParts),emberMat)
  host.add(emberMesh)
  disposables.push(emberMesh.geometry,emberMat)
- // Shared breathing fire tucked cleanly in the open -X hearth mouth beneath the tar cauldron!
  const kettleFire=burning(blaze(kx-.56,ky+.24,kz,.80,.70,{n:5,depth:.36,sparks:true,smoke:0,halo:1.6}))
  host.add(kettleFire)
 
- // 6. Bilingual Landing Notice Board at Wharf Head (-7.6, 8.8)
- {
-  const bx=-7.6,bz=15.6,by=ground(bx,bz)
-  for(const dz of [-1.45,1.45]){
-   addBox(timberParts,.17,3.05,.17,bx,by+1.42,bz+dz,0x5e4c3a)
-  }
-  addBox(timberParts,.26,.20,3.35,bx,by+2.88,bz,0x5a4836)
-  const boardTex=makeCanvasTex(512,192,(ctx,W,H)=>{
-   ctx.fillStyle='#342c24';ctx.fillRect(0,0,W,H)
-   ctx.strokeStyle='#e6e2d6';ctx.lineWidth=6;ctx.strokeRect(8,8,W-16,H-16)
-   ctx.fillStyle='#f6f3e8';ctx.font='bold 23px Georgia,serif';ctx.textAlign='center'
-   ctx.fillText('GLISSOIRE À BILLES DE WOLSELEY',W/2,62)
-   ctx.fillStyle='#e2d8c2';ctx.font='bold 19px Georgia,serif'
-   ctx.fillText('WOLSELEY TIMBER-SLIDE LANDING',W/2,106)
-   ctx.fillStyle='#c9c0ac';ctx.font='14px Georgia,serif'
-   ctx.fillText('MOOR SOUTH OF BOOM · CLEAR OF WET CHUTE · WEST ARM',W/2,152)
-  })
-  const boardMat=new T.MeshStandardMaterial({map:boardTex,roughness:.84})
-  const boardGeo=new T.BoxGeometry(.10,1.18,3.15)
-  const boardMesh=new T.Mesh(boardGeo,boardMat)
-  boardMesh.position.set(bx,by+2.18,bz)
-  host.add(boardMesh)
-  disposables.push(boardTex,boardMat,boardGeo)
- }
+ // Animated Iron-Banded Cedar Kettle Lid (blasts 1.65 m skyward spinning on boil-over!)
+ const lidBaseY=ky+1.77
+ const lidPivot=new T.Group()
+ lidPivot.position.set(kx,lidBaseY,kz)
+ host.add(lidPivot)
+ const lidWood=[],lidIron=[]
+ addCyl(lidWood,.68,.70,.08,0,0,0,0x9e7a52,14)
+ addBox(lidIron,1.24,.04,.09,0,.05,0,0x2a2e34)
+ addBox(lidIron,.09,.04,1.24,0,.05,0,0x2a2e34)
+ addCyl(lidIron,.12,.12,.14,0,.11,0,0xb83428,8) // red painted handle knob for high visibility!
+ const lidWoodMesh=new T.Mesh(mergeParts(lidWood),sharedTimberMat())
+ const lidIronMesh=new T.Mesh(mergeParts(lidIron),sharedPaintedMat())
+ lidWoodMesh.castShadow=true
+ lidPivot.add(lidWoodMesh,lidIronMesh)
+ disposables.push(lidWoodMesh.geometry,lidIronMesh.geometry)
 
- // Merge static PBR meshes for both land host and waterHost (lean draw budget!)
+ // Animated Swinging Jib-Arm + Tipping Iron Tar-Bucket hanging over the cauldron!
+ const tarJibPivot=new T.Group()
+ tarJibPivot.position.set(kx+1.28,ky+2.76,kz-.65)
+ host.add(tarJibPivot)
+ const tjWood=[],tjIron=[]
+ addPart(tjWood,beamGeo([0,0,0],[-1.32,0,.70],.075,.065,6),0x6e5842)
+ addPart(tjWood,beamGeo([0,-.72,0],[-.78,0,.42],.05,.05,6),0x624e3a)
+ addCyl(tjIron,.022,.022,.52,-1.28,-.26,.68,0x2c3036,6)
+ const tjWoodMesh=new T.Mesh(mergeParts(tjWood),sharedTimberMat())
+ const tjIronMesh=new T.Mesh(mergeParts(tjIron),sharedIronMat())
+ tarJibPivot.add(tjWoodMesh,tjIronMesh)
+ disposables.push(tjWoodMesh.geometry,tjIronMesh.geometry)
+
+ const bucketPivot=new T.Group()
+ bucketPivot.position.set(-1.28,-.52,.68)
+ tarJibPivot.add(bucketPivot)
+ const bkIron=[],bkPaint=[]
+ addCyl(bkIron,.22,.16,.34,0,-.22,0,0x282c32,10)
+ addCyl(bkPaint,.20,.20,.05,0,-.06,0,0x141312,10) // glossy tar rim
+ const bkIronMesh=new T.Mesh(mergeParts(bkIron),sharedIronMat())
+ const bkPaintMesh=new T.Mesh(mergeParts(bkPaint),sharedPaintedMat())
+ bucketPivot.add(bkIronMesh,bkPaintMesh)
+ disposables.push(bkIronMesh.geometry,bkPaintMesh.geometry)
+
+ // TÉLESPHORE'S FLYING YELLOW OILSKIN SOU'WESTER HAT & CAULKING MALLET!
+ // Perched on the white birch-bark bale beside the hearth (parented to host!),
+ // rockets 1.55 m skyward tumbling in mid-air during Act 1 & Act 2!
+ const hatX=kx-.35,hatZ=kz+1.48,hatBaseY=ky+.56
+ const hatGroup=new T.Group()
+ hatGroup.position.set(hatX,hatBaseY,hatZ)
+ host.add(hatGroup)
+ const hatPaint=[],hatWood=[]
+ addCyl(hatPaint,.34,.38,.06,0,.04,0,0xe6b828,12) // wide yellow oilskin rain brim
+ addCyl(hatPaint,.15,.22,.22,0,.16,0,0xf0c638,10) // yellow sou'wester crown
+ addCyl(hatPaint,.225,.225,.05,0,.08,0,0x262a30,10) // dark tar-stained hatband
+ // Wooden caulking mallet bouncing right alongside the sou'wester
+ addPart(hatWood,beamGeo([.28,.06,-.08],[.28,.06,.30],.022,.022,6),0x9c7c58)
+ addCyl(hatWood,.07,.07,.20,.28,.07,.30,0x6e543c,8,0,0,PI/2)
+ const hatPaintMesh=new T.Mesh(mergeParts(hatPaint),sharedPaintedMat())
+ const hatWoodMesh=new T.Mesh(mergeParts(hatWood),sharedTimberMat())
+ hatPaintMesh.castShadow=true
+ hatGroup.add(hatPaintMesh,hatWoodMesh)
+ disposables.push(hatPaintMesh.geometry,hatWoodMesh.geometry)
+
+ // 6. WHARF-HEAD ARRIVAL MONUMENT at (-7.6, 15.6) - ZERO TEXT BOARDS!
+ //    4.2 m Crossed Peavey-Pole Arch on Shield-Granite Cribwork suspending a
+ //    swinging Crimson Boom-Chain Ring & Carved Pine End-Disc facing West Arm!
+ const mx=-7.6,mz=15.6,my=ground(mx,mz)
+ addBox(stoneParts,1.85,.62,2.85,mx,my+.28,mz,0xdadcd8,0,0,0,tStone)
+ // Twin 4.2 m crossed tamarack peavey-poles rising in a bold X arch!
+ addPart(timberParts,beamGeo([mx,my+.45,mz-1.15],[mx,my+4.25,mz+1.05],.095,.075,8),0x7c6248)
+ addPart(timberParts,beamGeo([mx,my+.45,mz+1.15],[mx,my+4.25,mz-1.05],.095,.075,8),0x7c6248)
+ // Forged steel pike-tips & curved peavey cant-hooks crowning both poles!
+ addCyl(ironParts,.01,.075,.52,mx,my+4.46,mz+1.18,0x30343a,6,.48)
+ addCyl(ironParts,.01,.075,.52,mx,my+4.46,mz-1.18,0x30343a,6,-.48)
+ addBox(ironParts,.08,.48,.18,mx,my+3.85,mz+.96,0x2a2e34,0,.45)
+ addBox(ironParts,.08,.48,.18,mx,my+3.85,mz-.96,0x2a2e34,0,-.45)
+ // Iron collar binding the peavey crossing + horizontal boom-chain arm toward water (-X)
+ addBox(ironParts,.26,.26,.28,mx,my+2.42,mz,0x2c3036)
+ addBox(ironParts,1.35,.09,.09,mx-.58,my+2.86,mz,0x2c3036)
+ addPart(ironParts,beamGeo([mx,my+2.36,mz],[mx-1.08,my+2.86,mz],.032,.032,6),0x2c3036)
+
+ // Swinging Crimson Boom-Chain Ring & Carved Pine End-Disc Medallion (zero text!)
+ const monSignPivot=new T.Group()
+ monSignPivot.position.set(mx-1.05,my+2.82,mz)
+ host.add(monSignPivot)
+ const msIron=[],msPaint=[],msWood=[],msBrass=[]
+ addCyl(msIron,.02,.02,.38,0,-.19,-.22,0x2c3036,6)
+ addCyl(msIron,.02,.02,.38,0,-.19,.22,0x2c3036,6)
+ addCyl(msPaint,.54,.54,.10,0,-.82,0,0xb43228,16,0,PI/2) // crimson boom ring
+ addCyl(msWood,.42,.42,.12,0,-.82,0,0xe6d6b6,16,0,PI/2) // pale pine end-grain core
+ addCyl(msWood,.16,.16,.13,0,-.80,0,0xb09268,12,0,PI/2) // darker heartwood
+ // Brass log-hook cross embossed cleanly on both faces
+ addBox(msBrass,.15,.44,.07,0,-.82,0,0xe4be54)
+ addBox(msBrass,.15,.07,.44,0,-.82,0,0xe4be54)
+ const msIronMesh=new T.Mesh(mergeParts(msIron),sharedIronMat())
+ const msPaintMesh=new T.Mesh(mergeParts(msPaint),sharedPaintedMat())
+ const msWoodMesh=new T.Mesh(mergeParts(msWood),sharedTimberMat())
+ const msBrassMesh=new T.Mesh(mergeParts(msBrass),sharedBrassMat())
+ monSignPivot.add(msIronMesh,msPaintMesh,msWoodMesh,msBrassMesh)
+ disposables.push(msIronMesh.geometry,msPaintMesh.geometry,msWoodMesh.geometry,msBrassMesh.geometry)
+
+ // Merge static PBR meshes
  const addMerged=(target,parts,mat)=>{
   if(!parts.length)return
   const m=new T.Mesh(mergeParts(parts),mat)
@@ -956,6 +1179,8 @@ function drawWolseleyTimberSlide(kit){
  addMerged(host,pineBarkParts,pineMats.bark)
  addMerged(host,pineEndParts,pineMats.end)
  addMerged(host,whiteParts,sharedWhitewashMat())
+ addMerged(host,paintParts,sharedPaintedMat())
+ addMerged(host,brassParts,sharedBrassMat())
 
  addMerged(waterHost,wStoneParts,sharedShieldStoneMat())
  addMerged(waterHost,wTimberParts,sharedTimberMat())
@@ -963,7 +1188,7 @@ function drawWolseleyTimberSlide(kit){
  addMerged(waterHost,wPineBarkParts,pineMats.bark)
  addMerged(waterHost,wPineEndParts,pineMats.end)
 
- // 7. Three Live Animated White-Pine Sawlogs Shooting Down the 46 m Chute (shared pineLogs.js!)
+ // 7. Three Live Animated White-Pine Sawlogs Shooting Down the 46 m Chute
  const _sBark=[],_sEnd=[]
  addPineLog(_sBark,_sEnd,{len:4.8,r0:.27,r1:.25,rz:PI/2,seg:10,barkTint:0xd6d0c6,endTint:0xf2e8d4,seed:940})
  const slideBarkGeo=mergeParts(_sBark)
@@ -981,7 +1206,7 @@ function drawWolseleyTimberSlide(kit){
  }
  disposables.push(slideBarkGeo,slideEndGeo)
 
- // 8. Animated White-Water Splash Spray + Expanding Ripple Rings at Chute Foot (lx = -18.5)!
+ // 8. Animated White-Water Splash Spray + Expanding Ripple Rings at Chute Foot
  const splashTex=makeSoftPuffTex(244,250,254)
  const puffGeo=new T.PlaneGeometry(1,1)
  const splashPuffs=[]
@@ -1007,7 +1232,7 @@ function drawWolseleyTimberSlide(kit){
  waterHost.add(splashRing)
  disposables.push(splashTex,puffGeo,ringTex,ringGeo,ringMat)
 
- // 9. Animated Steaming Pine-Tar Kettle Plume (6 soft steam/resin puffs catching amber dusk glow!)
+ // 9. Animated Steaming Pine-Tar Kettle Plume (boosted by runaway kettle geyser!)
  const steamTex=makeSoftPuffTex(248,244,238)
  const steamPuffs=[]
  for(let i=0;i<6;i++){
@@ -1019,7 +1244,7 @@ function drawWolseleyTimberSlide(kit){
  }
  disposables.push(steamTex)
 
- // 10. Evening-Only Warm Amber Lantern & Tar-Kettle Ground/Wharf Pools (Lavigne signature dusk glow!)
+ // 10. Evening-Only Warm Amber Lantern & Tar-Kettle Ground/Wharf Pools
  const poolTex=makeCanvasTex(256,256,(ctx,W,H)=>{
   const g=ctx.createRadialGradient(W/2,H/2,4,W/2,H/2,W/2)
   g.addColorStop(0,'rgba(255,176,76,0.84)')
@@ -1031,14 +1256,13 @@ function drawWolseleyTimberSlide(kit){
   map:poolTex,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending
  })
  const poolGeos=[]
- const landPools=[
-  [kx,kz-.6,11.5,10.5],     // Steaming pine-tar kettle hearth glow!
-  [-6.8,-3.5,10.5,9.5],     // Lower chute foot & trip-lever lantern
-  [-8.6,9.8,10.5,9.5],      // Wharf head & notice-board lantern
-  [-4.2,-10.8,10.5,8.5],    // Cabane du Glisseur west-facing porch glow
-  [-3.8,11.4,10.5,8.5]      // Bureau du Mesureur west-facing porch glow
- ]
- for(const [px,pz,pw,pd] of landPools){
+ for(const [px,pz,pw,pd] of [
+  [kx,kz-.6,11.5,10.5],
+  [-6.8,-3.5,10.5,9.5],
+  [-8.6,9.8,10.5,9.5],
+  [-4.2,-10.8,10.5,8.5],
+  [-3.8,11.4,10.5,8.5]
+ ]){
   const pg=new T.PlaneGeometry(pw,pd,6,6)
   pg.rotateX(-PI/2)
   const pa=pg.attributes.position
@@ -1053,7 +1277,6 @@ function drawWolseleyTimberSlide(kit){
  yardPoolsMesh.visible=false
  host.add(yardPoolsMesh)
 
- // Warm evening amber pool right across the timber boat wharf planks!
  const wharfPoolGeo=new T.PlaneGeometry(14.5,5.4)
  wharfPoolGeo.rotateX(-PI/2)
  wharfPoolGeo.translate(-19.2,wharfDeckY+.035,12.5)
@@ -1062,7 +1285,6 @@ function drawWolseleyTimberSlide(kit){
  waterHost.add(wharfPoolMesh)
  disposables.push(poolTex,poolMat,yardPoolsMesh.geometry,wharfPoolGeo)
 
- // Soft native burning() lantern & kettle halos (zero hard-edged discs!)
  const haloMesh=burning([
   ['halo',-9.6,ground(-9.6,10.6)+2.95,10.6,1.30,.88],
   ['wick',-9.6,ground(-9.6,10.6)+2.93,10.6,.11,.18],
@@ -1074,38 +1296,61 @@ function drawWolseleyTimberSlide(kit){
  haloMesh.visible=false
  host.add(haloMesh)
 
- // Site-local evening lights (kettle embers, chute foot, central yard warm fill!)
  const kettleLight={x:kx,y:ky+1.55,z:kz-.8,colour:0xff8e34,power:24,reach:22,on:g2=>(g2?.day??1)<.76?1:0}
  const chuteLight={x:-9.5,y:ground(-9.5,-2.0)+3.2,z:-2.0,colour:0xffb85e,power:18,reach:22,on:g2=>(g2?.day??1)<.72?1:0}
  const yardLight={x:-5.5,y:ground(-5.5,8.5)+3.4,z:8.5,colour:0xffbc62,power:16,reach:20,on:g2=>(g2?.day??1)<.72?1:0}
  kit.lights.push(kettleLight,chuteLight,yardLight)
 
- let rushUntil=0,tarUntil=0
+ let rushUntil=0,tarUntil=0,localChaosUntil=0,localChaosLevel=0
  if(kit.onEvent){
   kit.onEvent(ev=>{
    const id=ev?.id||ev?.doing||''
    const now=performance.now()*.001
    if(id==='trip-sluice')rushUntil=now+18
    if(id==='warm-pine-tar')tarUntil=now+16
+   if(id==='stoke-tar-kettle'){
+    localChaosLevel=now<localChaosUntil?min(3,localChaosLevel+1):1
+    localChaosUntil=now+28
+   }
   })
  }
 
- // 11. Live Throng Shanty-Men & Boom-Hands (16 midday, 8 evening, 100% real held props!)
  const dummy=new T.Object3D()
 
  onKitTurn(kit,env=>{
   const wTime=env?.g?.w?.time??env?.t??0
   const now=performance.now()*.001
-  const rush=max(0,min(1,(rushUntil-now)/18))
-  const tarBoost=max(0,min(1,(tarUntil-now)/16))
+  const siteState=env?.g?.w?.province?.sites?.state
+  const srvChaosActive=siteState&&(siteState[SLIDE_ID+'.gagChaosAt']??-999)+28>wTime
+  const srvChaos=srvChaosActive?(siteState[SLIDE_ID+'.gagLevel']||1):0
+  const locChaos=now<localChaosUntil?localChaosLevel:0
+  const chaos=max(srvChaos,locChaos)
+
+  const srvRush=siteState&&(siteState[SLIDE_ID+'.sluiceRushAt']??-999)+18>wTime?1:0
+  const rush=max(srvRush,max(0,min(1,(rushUntil-now)/18)))
+  const srvTar=siteState&&(siteState[SLIDE_ID+'.tarBurstAt']??-999)+16>wTime?1:0
+  const tarBoost=max(srvTar,max(0,min(1,(tarUntil-now)/16)))
+
   const night=env?.night!=null?env.night:max(0,min(1,1-(env?.day??1)*1.4))
   const st=wolseleySlideState(wTime,rush)
+  const gag=wolseleyYardGagState(wTime,chaos)
 
   // Move sluice headgate & lower trip-lever
   gateMesh.position.y=topY+.88+st.gateOpen*1.05
   leverPivot.rotation.z=-.38-st.gateOpen*.55
 
-  // Animate 3 peeled white-pine sawlogs rushing down the 46 m wet chute into the splash pond!
+  // LIVE 3-ACT RUNAWAY PINE-TAR KETTLE COMEDY!
+  lidPivot.position.set(kx,lidBaseY+gag.lidHop,kz)
+  lidPivot.rotation.set(gag.lidTilt,gag.lidSpin,gag.lidTilt*.65)
+  tarJibPivot.rotation.y=gag.jibYaw
+  bucketPivot.rotation.z=gag.bucketTip
+  hatGroup.position.set(hatX,hatBaseY+gag.hatHop,hatZ)
+  hatGroup.rotation.set(gag.hatSpin*.65,gag.hatSpin*.4,gag.hatSpin)
+
+  // Gentle West Arm breeze sway on the wharf-head peavey medallion
+  monSignPivot.rotation.z=sin(wTime*1.4)*.08
+
+  // Animate 3 peeled white-pine sawlogs rushing down the 46 m wet chute into the splash pond
   for(let i=0;i<3;i++){
    const lg=st.logs[i],mesh=slideLogs[i]
    if(lg.stage==='wait'){
@@ -1147,7 +1392,7 @@ function drawWolseleyTimberSlide(kit){
   boomBarkInst.instanceMatrix.needsUpdate=true
   boomEndInst.instanceMatrix.needsUpdate=true
 
-  // Animate chute-foot white-water splash spray & expanding foam ring!
+  // Animate chute-foot white-water splash spray & expanding foam ring
   const camPos=env?.g?.cam?.position
   const spAmp=max(.28,st.splashPeak)
   const rPulse=(wTime*.85)%1
@@ -1166,28 +1411,27 @@ function drawWolseleyTimberSlide(kit){
    p.mesh.material.color.setRGB(.94+gMix*.06,.96-gMix*.16,.98-gMix*.36)
   }
 
-  // Animate steaming pine-tar kettle plume catching warm amber dusk glow!
-  emberMat.emissiveIntensity=(.60+sin(wTime*4.2)*.16+tarBoost*.55)*(1+night*.45)
-  kettleLight.power=20+sin(wTime*3.6)*3+tarBoost*10
+  // Animate steaming pine-tar kettle plume (supercharged during lid-blow geyser!)
+  const steamBoost=max(tarBoost,gag.tarGeyser)
+  emberMat.emissiveIntensity=(.60+sin(wTime*4.2)*.16+steamBoost*.65)*(1+night*.45)
+  kettleLight.power=20+sin(wTime*3.6)*3+steamBoost*12
   for(const p of steamPuffs){
-   const u=(wTime*(.15+tarBoost*.12)+p.phase)%1
-   const rise=u*(4.2+tarBoost*2.6)
-   p.mesh.position.set(kx+u*1.8+sin(wTime*.8+p.phase*6)*.35,ky+1.78+rise,kz+u*.8+cos(wTime*.7+p.phase*5)*.28)
-   const sc=1.15+u*(2.6+tarBoost*1.3)
+   const u=(wTime*(.16+steamBoost*.18)+p.phase)%1
+   const rise=u*(4.2+steamBoost*3.4)
+   p.mesh.position.set(kx+u*1.6+sin(wTime*.8+p.phase*6)*.35,ky+1.78+rise,kz+u*.7+cos(wTime*.7+p.phase*5)*.28)
+   const sc=1.15+u*(2.6+steamBoost*1.6)
    p.mesh.scale.set(sc,sc,1)
    if(camPos)p.mesh.lookAt(camPos)
-   p.mesh.material.opacity=sin(u*PI)*(.48+tarBoost*.26)*(1-night*.14)
+   p.mesh.material.opacity=sin(u*PI)*(.48+steamBoost*.28)*(1-night*.14)
    const gMix=max(0,1-u*1.8)*night
    p.mesh.material.color.setRGB(.95+gMix*.05,.92-gMix*.20,.88-gMix*.48)
   }
 
-  // Evening warm amber glow pools & halos
   const eveGlow=night>.10?min(1,(night-.10)/.35):0
   poolMat.opacity=.64*eveGlow*(.86+.14*sin(wTime*2.8))
   yardPoolsMesh.visible=eveGlow>.04
   wharfPoolMesh.visible=eveGlow>.04
-  haloMesh.visible=eveGlow>.05||tarBoost>.05
-
+  haloMesh.visible=eveGlow>.05||steamBoost>.15
  })
 
  onKitClose(kit,()=>{
@@ -1201,14 +1445,12 @@ function drawWolseleyTimberSlide(kit){
 export function distantWolseleyTimberSlide(b,s){
  if(s?.id!==SLIDE_ID)return
  const y0=-s.y
- // Sloping timber chute silhouette climbing the bluff + stone cribs + boat wharf
  for(let i=0;i<5;i++){
   const u=i/4
   const lx=30-u*44,ly=y0+12.2-u*11.0
   b.box('oak',0x7a624a,lx,ly,0,9.5,1.2,2.4)
   b.box('rock',0x8a8c88,lx,ly-2.2,0,2.2,3.4,2.8)
  }
- // Boat wharf extending into West Arm
  b.box('oak',0x8c7458,-17.0,y0+1.1,12.5,16.0,.8,4.0)
 }
 

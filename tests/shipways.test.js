@@ -5,7 +5,7 @@ import {headroom} from '../shared/deckJump.js'
 import library from '../src/library.js'
 import {hulls,gunAt,muzzle,portX} from '../shared/navy.js'
 import {quarterStores,form,hullPlan,wayOut,lowerDeck,gunMount,bowsprit,shrouds,partners} from '../shared/hullDeck.js'
-import {chartTable,cabinOf,paceCabin,cabinBase,safeAboard,refitCabin} from '../shared/cabins.js'
+import {plottingRoom,chartTable,cabinOf,paceCabin,cabinBase,safeAboard,refitCabin} from '../shared/cabins.js'
 
 const {abs,min,max,hypot,round}=Math
 // Sweep a person's shoulders through the model. Check the actual stocks,
@@ -253,5 +253,53 @@ test('Moose carries spare spars clear of the crew, both landings and the passage
   const q=safeAboard(ship,{x:e*x,y:a.y,z})
   assert.ok(a.clear(q.x,q.z)&&abs(e*x-q.x)<.74)
   assert.equal(safeAboard(ship,q),q)
+ }
+})
+
+test('The plotting room leaves the prize chest accessible and gives way to owner fittings',()=>{
+ const s={hull:'dreadnought'},c=cabinOf(s.hull)
+ for(const {x,z} of plottingRoom){
+  const p={x,y:c.floor,z}
+  const clear=safeAboard(s,p)
+  assert.notEqual(clear,p)
+  assert.equal(safeAboard(s,clear),clear)
+  assert.equal(safeAboard({...s,furniture:[{kind:'carpet',x:0,z:c.centre,r:0}]},p),p)
+ }
+ const deck={x:c.x,z:c.z-.5,y:c.sill}
+ paceCabin(s.hull,deck,0,c.box.z-.45-deck.z,true,s)
+ paceCabin(s.hull,deck,c.box.x-.4-deck.x,0,true,s)
+ assert.ok(hypot(deck.x-c.box.x,deck.z-c.box.z)<.7)
+})
+
+test('Both front wheels of a run-out gun stay on the deck and the bore clears the hull',()=>{
+ for(const hull of Object.getOwnPropertyNames(hulls)){
+  const h=hulls[hull],f=form(hull)
+  for(const bank of [-1,1])for(let i=0;i<h.guns;i++)for(const key of ['drake','saker','basilisk']){
+   const {x,z,sx,sz,rope}=gunMount(hull,bank,i,key)
+   const at=hull+' '+key+' '+bank+' '+i
+   // The forward axle is 29 cm ahead of the pivot on the full-size
+   // model. Check the outside of both tyres on the curve of the bow.
+   for(const e of [-1,1])assert.ok(abs(x)+.459*sz<=f.width((z+e*.33*sx)/f.half)-.1,at)
+   const {low,high}=library.props.navalgun
+   assert.ok(abs(x)-low[2]*sz>f.width(z/f.half)+.1,at)
+   assert.ok(abs(x)-high[2]*sz>abs(rope[3][0]),at)
+  }
+ }
+})
+
+test('The channels clear the gunport lids when the ship runs out her guns',()=>{
+ for(const hull of Object.getOwnPropertyNames(hulls)){
+  const h=hulls[hull],f=form(hull)
+  if(h.steam)continue
+  for(const mast of h.masts){
+   const port=shrouds(hull,mast).filter(([p])=>p[0]<0)
+   const a=port[0][0],b=port.at(-1)[0],bottom=min(a[1],b[1])-.09
+   for(let i=0;i<h.guns;i++){
+    const z=gunAt(h,i),reach=.22+(h.lower?.53:.28)
+    if(z<a[2]-reach||z>b[2]+reach)continue
+    const lid=f.sheer(z/f.half)+(h.lower?1.07:.89)+.07+.24
+    assert.ok(bottom>lid+.05,hull+' port '+i)
+   }
+  }
  }
 })

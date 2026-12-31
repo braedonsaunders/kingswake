@@ -679,7 +679,7 @@ function buildWanigan(kit){
 
  // G. Two tall wind-leaning smoke plumes (Cookhouse stovepipe + Forge stack) + 7 Circling Gulls + Working Waterline Rig!
  // The cookhouse pipe is already in the settlement's fire batch.
- kit.chimneys.push({x:fx-.52,y:6.48,z:fz-.55,r:.46,stoked:true})
+ kit.chimneys.push({x:fx-.52,y:6.48,z:fz-.55,r:.88,stoked:true})
  const tickGulls=buildCirclingGulls(host,disposables,{count:7,cx:0,cz:0,rMin:8,rMax:17,yMin:12,yMax:19,seed:1892})
  const tickWaterRig=buildWaterlineRig(host,disposables,timberMat,metalMat,{
   fenders:[[-5.35,8.8,PI/2],[5.35,8.8,PI/2],[-4.2,11.05,0],[4.2,11.05,0],[-14.15,1.4,PI/2],[8.85,1.0,PI/2],[8.85,-4.0,PI/2]],

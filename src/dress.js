@@ -1,3 +1,4 @@
+import {mountArmour} from './webgpu/armour.js'
 import {makePerson} from './people.js'
 import {dyed,dressed as wearHatOf} from './figures.js'
 import {wearGlasses} from './glasses.js'
@@ -16,7 +17,8 @@ export function dressed(p,first){
 export const bodyOf=l=>l.sex==='w'?'captain':'rover'
 export function paint(o,l){
  o.sig=lookKey(l);o.hat?.removeFromParent();o.hat?.release?.();o.glasses?.removeFromParent();o.glasses?.release?.()
- o.hat=l.hat?wearHatOf(o.group,bodyOf(l),l):(o.group.children[0].material=dyed(bodyOf(l),l),null)
+ o.hat=l.hat&&!l.forgedHat?wearHatOf(o.group,bodyOf(l),l):(o.group.children[0].material=dyed(bodyOf(l),l),null)
+ mountArmour(o,l)
  o.glasses=l.glasses?wearGlasses(o.group,l.glasses):null
  o.size=1+.07*(l.body?.tall||0);o.group.scale.setScalar(o.size)
 }
@@ -29,8 +31,12 @@ export function ship(g,s){
  if(!(s.id>0)||!s.active)return {others:[],all:g.players,lake:g.w,fleet,people:g.people,throng:g.towns?.throng,sound:g.sound,viewer:g.p,note:g.note}
  // Even an empty deck needs to know who is swimming alongside when
  // the first member of the crew comes over the rail.
- const all=(g.players||[]).filter(p=>p.ship?.id===s.id&&aboard(p)&&!p.soar)
- const at=helmOf(g.players,s),steer=all.find(p=>p.id===at&&!p.fishing?.rail)||null
- const others=all.filter(p=>p!==steer).map(p=>p.fishing?.rail?{...p,deckhand:p.fishing.rail}:p)
- return {steer,others,me:g.p.id,all:g.players,lake:g.w,fleet,events:g.w?.fleet?.events,people:g.people,throng:g.towns?.throng,sound:g.sound,viewer:g.p,note:g.note}
+ const all=(g.players||[]).filter(p=>p.ship?.id===s.id&&aboard(p))
+ const at=helmOf(g.players,s),captain=all.find(p=>p.id===at)
+ // Keep the same figure when the captain goes to fish. The wheel and
+ // the rail must never both have a copy of the captain.
+ const angler=captain?.fishing?.rail?captain:null,away=!!captain?.soar
+ const steer=angler||away?null:captain||null
+ const others=all.filter(p=>p!==captain&&!p.soar).map(p=>p.fishing?.rail?{...p,deckhand:p.fishing.rail}:p)
+ return {steer,angler,away,others,me:g.p.id,all:g.players,lake:g.w,fleet,events:g.w?.fleet?.events,people:g.people,throng:g.towns?.throng,sound:g.sound,viewer:g.p,note:g.note}
 }

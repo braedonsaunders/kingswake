@@ -749,7 +749,7 @@ function addChimney(kit,m,b,sp,{x,z,kind='pipe',always=false,roofY=null}){
   for(const fx of sides)m.beam('plain',iron,[x,top-.35,z],[x+fx*.85,ry+.06,z+.25],.012)
  }
  const pt=m.point(x,top+.09,z)
- kit.chimneys.push({buildingId:b.id,always,x:pt[0],y:pt[1],z:pt[2],r:kind==='pipe'?.34:.46})
+ kit.chimneys.push({buildingId:b.id,always,x:pt[0],y:pt[1],z:pt[2],r:b.type==='mill'||b.type==='smithy'?.88:kind==='pipe'?.34:.46})
 }
 
 // Front porch/veranda with plank deck, steps, chamfered posts, knee braces, rail, awning roof & lantern.

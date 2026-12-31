@@ -14,6 +14,7 @@ import {swell,windWaves} from './webgpu/lakeWaves.js'
 import {inputs} from './webgpu/water.js'
 import {wrack,driftAngle} from './woodlandWrack.js'
 import {undergrowth,plant} from './undergrowth.js'
+import {landingSoil} from './ground.js'
 import {lotAt} from '../shared/farmland.js'
 import {standAt} from '../shared/forestStand.js'
 import {graniteMasonry} from './webgpu/stonework.js'
@@ -67,7 +68,7 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
   const straw=wheat.select(mix(vec3(.43,.86,.38),vec3(1.04,1.06,.83),cut.select(1,ripe)),vec3(.51,.89,.59))
   tint.mulAssign(rank.select(straw,vec3(1)))
   return moving(clock.time,breeze=>{
-   const transformed=stem.xyz.toVar()
+   const transformed=vec3(0).toVar()
    const side=spray.xy.toVar()
    // Crops seen from afar stand aside for the finer rows around your feet.
 
@@ -158,14 +159,20 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
      card.y.mulAssign(mix(1,spread.mul(.38).add(.79),near))
      card.xz.mulAssign(mix(mix(.73,.24,near),1.14,position.y))
     }else card.xz.mulAssign(mix(.73,1.14,position.y))
+    // Break the outline of the marsh at every distance. Keep the foot
+    // of each spray buried while shorter leaves part around the heads.
+    const reeds=k.greaterThanEqual(12).and(k.lessThanEqual(13)).or(k.greaterThanEqual(16).and(k.lessThanEqual(20)))
+    const spray=own.add(petal.mul(.382)).fract()
+    const fringe=reeds.select(spray.sub(.68),0)
+    card.y.mulAssign(fringe.mul(.31).add(1))
+    card.xz.mulAssign(fringe.mul(.32).add(1))
+    lean.addAssign(fringe.mul(.34))
     let bow=foot.add(lean.mul(position.y))
     if(!from){
      // Look down the crease of a folded blade. Close to the eye leave
      // lanes between stems, without pulling their feet out of the mud.
-     const reeds=k.greaterThanEqual(12).and(k.lessThanEqual(13)).or(k.greaterThanEqual(16).and(k.lessThanEqual(20)))
      const near=reeds.select(ramp(1.2,5,range).oneMinus(),0)
      const spine=coords.x.sub(.5).abs().mul(-2).add(1)
-     const spray=own.add(petal.mul(.382)).fract()
      bow=bow.add(near.mul(spine.sub(.5),mix(.09,.21,position.y)))
      card.xz.mulAssign(mix(1,spray.mul(.36).add(.28),near))
      card.y.mulAssign(mix(1,spray.mul(.35).add(.67),near))
@@ -234,9 +241,9 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
     transformed.xz.addAssign(lay.div(maxNode(1,length(lay))).mul(tip).mul(tip).mul(stood).mul(laid).mul(.55))
    })
    If(h.lessThanEqual(0).or(growth.lessThanEqual(0)),()=>{
-    transformed.assign(stem.xyz.sub(vec3(0,.3,0)))
+    transformed.assign(vec3(0,-.3,0))
    })
-   return local(transformed)
+   return local(stem.xyz,transformed)
   })
  })()
  const row=texture(stalks()),plants=texture(map)
@@ -469,6 +476,11 @@ export function understory(chart,quality,clock,copse,patches){
      // surface, most are visible only through the moving water.
      const s=.057+.219*pick**2+(scale>.93?.19:0)
      shingle.push(x,y,z,a,s,pool)
+    }else if(shield&&dry>-.17&&dry<.43&&pool===null){
+     // Shingle catches against the roots below the landing. Leave
+     // open runs of wave-polished granite between these little fans.
+     const bank=1-country.wild(x,z)
+     if(bank>0&&scale<bank*landingSoil(x,z)*.87&&!sheer(x,y,z))stones.push(x,y,z,a,.083+.56*pick**2)
     }else if(!shield&&scale<stony&&(pool===null||dry>-.25)&&!sheer(x,y,z))stones.push(x,y,z,a,.028+(.28+.29*ridge)*pick**3)
     if(dry<-.045&&dry>-.79&&scale<.42)wash.push(x,pool??0,z,a)
     if(plant.pad)pads.push(x,pool??0,z,a,plant.pad)

@@ -4,7 +4,7 @@ import {suppliesAt} from './stores.js'
 import {furnishingClear,houseCollision,floors,lift} from './joinery.js'
 import {at,local} from './foundation.js'
 import {fittings} from './homes.js'
-import {recipes as armourRecipes,isArmour,gradeOf,nextCost,BEST} from './armour.js'
+import {recipes as armourRecipes,armour,makes,isArmour,gradeOf,nextCost,BEST} from './armour.js'
 import {recipes as mealRecipes} from './meals.js'
 import {recipes as medicineRecipes} from './medicine.js'
 import {recipes as findRecipes} from './materials.js'
@@ -124,6 +124,7 @@ export const timed=k=>['rest','edge','both','tools','fed'].includes(k)
 export const duration=(b,seconds)=>seconds+comfort(b)*15
 export function useError(w,p,b,id){
  const [,,,,key,n]=recipes[id],need=needOf(p,id),cost=costOf(p,id)
+ if(isArmour(key)&&makes[armour[key].make]?.issued&&!gradeOf(p,key))return makes[armour[key].make].source
  if(gradeIn(p,id)>=BEST)return 'This is as good as it gets'
  if(!learned(w.workshop,need))return 'Study '+tech[need].name
  if((['axe','drill','bayonet'].includes(key)||isGun(key))&&p.gear[key])return 'Already equipped'
