@@ -245,6 +245,15 @@ function* readAtlas(buffer,country,tiled){
  }
  const heightBeforeSurvey=(x,z)=>old(0,original,x,z)
  const heightBeforeLaser=(x,z)=>old(1,ground,x,z)
+ // The lie of the land before the inland survey and before any road, which
+ // tools/reheight.mjs needs to move each road bed with its ground.
+ function rawBeforeLaser(x,z){
+  const now=era,brooks=country?.coarse
+  era=1
+  // Without the brooks, whose levels moved with the survey.
+  if(country)country.coarse=true
+  try{return mould(x,z,ground(x,z))}finally{era=now;if(country)country.coarse=brooks}
+ }
  function ground(x,z){
   const tile=country?.crowns(x,z)
   if(!tile)return country?country.shape(x,z,height(x,z),water,measuredAt(x,z)):height(x,z)
@@ -338,7 +347,7 @@ function* readAtlas(buffer,country,tiled){
   if(narrows(x,z)&&lakeEdge(x,z)<6)return shaped(x,z)<0
   return sitesNear(x,z).some(s=>s.shape.length)?(shaped(x,z)||(water(x,z)?-1:1))<0:water(x,z)
  }
- return {ports,coast,country,still,height:shaped,raw,surveyAt,surveyVersion:1,heightBeforeSurvey,heightBeforeLaser,fast:(x,z)=>surveyAt(x,z)||x>49960&&z>-10700&&z<-4400?shaped(x,z):mould(x,z,fast(x,z)),
+ return {ports,coast,country,still,height:shaped,raw,surveyAt,surveyVersion:1,heightBeforeSurvey,heightBeforeLaser,rawBeforeLaser,fast:(x,z)=>surveyAt(x,z)||x>49960&&z>-10700&&z<-4400?shaped(x,z):mould(x,z,fast(x,z)),
   sounding:depth,water:afloat,nearest,lonlat,bounds:{minX:-44000,maxX:44000,minZ:-16000,maxZ:16000},
   *_seatSteps(changed){yield* seatSteps(baseGround,changed);seatCities(baseGround,changed)},_reseat:changed=>{seatSettle(baseGround,changed);seatCities(baseGround,changed)}}
 }

@@ -23,7 +23,8 @@ export const plots={
  well:{x:.6,z:3.6,w:1.7,d:1.7}
 }
 const books=new WeakMap()
-const book=chart=>{let b=books.get(chart);if(!b)books.set(chart,b={homes:new Map(),lots:new Map()});return b}
+// Laid out again if more of the survey has arrived since.
+const book=chart=>{let b=books.get(chart);const stamp=chart.country?.stamp;if(!b||b.stamp!==stamp)books.set(chart,b={stamp,homes:new Map(),lots:new Map()});return b}
 const key=(i,j)=>(i+2048)*4096+j+2048
 export function homeAt(chart,i,j){
  const homes=book(chart).homes,k=key(i,j)
@@ -31,46 +32,64 @@ export function homeAt(chart,i,j){
  if(h!==undefined)return h
  homes.set(k,h=settle(chart,i,j));return h
 }
+// The old brook banks ran through these two lots, and nobody farms them. A
+// farm that turned up now could land on somebody's camp.
+const empty=new Set(['-12.-39','-140.-29'])
 function settle(chart,i,j){
- if(!chart.country||roll(i,j,1)>.5)return null
+ if(!chart.country||roll(i,j,1)>.5||empty.has(i+'.'+j))return null
  const f=(j&1)===0?1:-1,road=deep*(f>0?j:j+1),z0=road+f*33,u0=.34+.32*roll(i,j,2)
  const a=f>0?PI:0,c=cos(a),s=sin(a),m=roll(i,j,3)<.5?1:-1,lie=chart.raw||chart.height
+ // Where a farm may stand was settled on the older, smoother survey, and
+ // the families stay. The buildings are set down on the ground as it is.
+ const was=chart.rawBeforeLaser||lie
  // Try the lot's usual spot first; if a road touches a building, shift the yard
  // aside within the same lot instead of dropping the farm.
- const place=(x,z,checkRoad)=>{
+ const place=(x,z,checkRoad,level)=>{
   if(!field(chart,x,z)||!field(chart,x,road))return null
   for(const p of chart.ports)if(hypot(p.landX-x,p.landZ-z)<(p.kind==='capital'?700:430))return null
   for(const c of Object.values(chart.clearings||clearings))if(hypot(c[0]-x,c[1]-z)<95)return null
   if(reserveAt(x,z)||siteCleared(x,z,60))return null
   let grown=0
-  for(let u=-2;u<=2;u++)for(let v=-2;v<=2;v++){const X=x+u*12,Z=z+v*12;if(chart.country.still(X,Z)!==null||lie(X,Z)<.9)return null;grown+=field(chart,X,Z)}
+  for(let u=-2;u<=2;u++)for(let v=-2;v<=2;v++){const X=x+u*12,Z=z+v*12;if(chart.country.still(X,Z)!==null||was(X,Z)<.9)return null;grown+=field(chart,X,Z)}
   if(grown<21)return null
   const at=(u,v)=>({x:x+c*u+s*v,z:z-s*u+c*v}),parts={}
-  let onRoad=false
+  let onRoad=false,uneven=false
   for(const [id,p] of Object.entries(plots)){
    const q=at(m*p.x,p.z);let low=1e9,high=-1e9
    if(track(q.x,q.z,hypot(p.w,p.d)/2+2)){if(checkRoad)return 'road';onRoad=true}
-   for(const u of [-1,0,1])for(const v of [-1,0,1]){const y=lie(q.x+u*p.w/2,q.z+v*p.d/2);low=min(low,y);high=max(high,y)}
-   if(high-low>(id==='house'?1:.75))return null
+   const most=id==='house'?1:.75
+   let bottom=1e9,top=-1e9
+   for(const u of [-1,0,1])for(const v of [-1,0,1]){const y=was(q.x+u*p.w/2,q.z+v*p.d/2);low=min(low,y);high=max(high,y)}
+   if(high-low>most)return null
+   for(const u of [-1,0,1])for(const v of [-1,0,1]){const y=lie(q.x+u*p.w/2,q.z+v*p.d/2);bottom=min(bottom,y);top=max(top,y)}
+   if(top-bottom>most){if(level)return 'slope';uneven=true}
+   high=top
    parts[id]={id,x:q.x,z:q.z,y:high+(id==='house'?.32:id==='barn'?.12:.02),w:p.w,d:p.d}
   }
-  return onRoad?'road':{x,z,at,parts}
+  // The house steps have to reach the ground.
+  const house=parts.house,foot=at(m*plots.house.x,plots.house.z+6.1),least=lie(foot.x,foot.z)+1.3
+  if(house.y>least){if(level)return 'slope';uneven=true}
+  house.y=min(house.y,least)
+  return onRoad?'road':{x,z,at,parts,uneven}
  }
- let placed=place(lotLine(i+u0,z0),z0,false)
- if(placed==='road'){
-  placed=null
-  // Prefer sliding along the concession road; step deeper into the lot if the highway runs parallel.
+ // Elsewhere in the same lot, along the concession road first and then
+ // deeper in if the highway runs parallel.
+ function aside(level){
   for(const dz of [0,16,32,48,64,80,96,112]){
    const z=z0+f*dz
    for(const du of [0,.08,-.08,.16,-.16,.24,-.24,.32,-.32,.4,-.4]){
     const u=u0+du
     if(u<.22||u>.78||(!dz&&!du))continue
-    const hit=place(lotLine(i+u,z),z,true)
-    if(hit&&hit!=='road'){placed=hit;break}
+    const hit=place(lotLine(i+u,z),z,true,level)
+    if(hit&&typeof hit!=='string')return hit
    }
-   if(placed)break
   }
+  return null
  }
+ let placed=place(lotLine(i+u0,z0),z0,false)
+ if(placed==='road')placed=aside(false)
+ // A ledge the old survey never saw moves the yard off it, if the lot has room.
+ if(placed?.uneven)placed=aside(true)||placed
  if(!placed)return null
  const {x,z,at,parts}=placed
  const id='farm'+i+'.'+j,pens=[]
@@ -82,7 +101,7 @@ function settle(chart,i,j){
    if(pens.some(o=>abs(o.x-p.x)<14&&abs(o.z-p.z)<16)||siteCleared(p.x,p.z,12)||track(p.x,p.z,9))continue
    let dry=true
    for(let u=-6;u<=6;u+=2)for(let v=-6;v<=6;v+=2)
-    if(lie(p.x+u,p.z+v)<.7||chart.country.still(p.x+u,p.z+v)!==null)dry=false
+    if(was(p.x+u,p.z+v)<.7||chart.country.still(p.x+u,p.z+v)!==null)dry=false
    if(!dry)continue
    pens.push({kind,...p,y:chart.height(p.x,p.z+c*5.72),id:id+'.'+kind,a})
    break
@@ -98,7 +117,8 @@ export function yardAt(chart,x,z,pad=0){
  const h=homeNear(chart,x,z);if(!h)return null
  const u=h.c*(x-h.x)-h.s*(z-h.z),v=h.s*(x-h.x)+h.c*(z-h.z)
  if(v<-30||abs(u)>23)return h.pens.some(p=>abs(x-p.x)<6.4+pad&&abs(z-p.z)<6.5+pad)?h:null
- return abs(u)<23+pad&&v>-20-pad&&v<27+pad?h:null
+ // The lane up from the road is kept clear too, however far back the house is.
+ return abs(u)<23+pad&&v>-20-pad&&v<27+pad||abs(u)<3.4+pad&&v>0&&v<abs(h.z-h.road)-2?h:null
 }
 // Elms by the house, and spruces where the wind comes from.
 export function planted(chart,x,z){
