@@ -57,7 +57,8 @@ test('children are called in before dusk, porters and anglers go home, the watch
   for(const q of list){
    if(['lad','cub','lass'].includes(q.as))assert.equal(whereabouts(q,1380),null,p.id+' child at 20:00')
    if(q.job==='porter'||q.kind==='angler')assert.equal(whereabouts(q,1450),null,p.id+' after work')
-   if(whereabouts(q,1580))assert.ok(q.kind==='walk'&&q.job!=='porter',p.id+' '+q.kind)
+   // Whoever lights the lamps is out until the last one burns.
+   if(whereabouts(q,1580))assert.ok(q.kind==='lamps'||q.kind==='walk'&&q.job!=='porter',p.id+' '+q.kind)
   }
   const outside=day.who.filter(w=>{
    const q=day.at(w.k,1580)
