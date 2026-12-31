@@ -254,7 +254,24 @@ function* readAtlas(buffer,country,tiled){
   if(country)country.coarse=true
   try{return mould(x,z,ground(x,z))}finally{era=now;if(country)country.coarse=brooks}
  }
+ // Under a town the knolls the laser found are taken down to where the ground
+ // lay before, as whoever built the terraces would have done. Nothing is
+ // filled: the stone foot of a floor reaches down to any hollow.
  function ground(x,z){
+  const h=lay(x,z)
+  if(era<2)return h
+  let near=Infinity
+  for(const p of ports)near=Math.min(near,(p.landX-x)**2+(p.landZ-z)**2)
+  if(near>=170*170)return h
+  const now=era
+  era=1
+  let before
+  try{before=lay(x,z)}finally{era=now}
+  if(h<=before+.15)return h
+  const t=Math.min(1,Math.max(0,(Math.sqrt(near)-135)/35))
+  return before+.15+(h-before-.15)*t*t*(3-2*t)
+ }
+ function lay(x,z){
   const tile=country?.crowns(x,z)
   if(!tile)return country?country.shape(x,z,height(x,z),water,measuredAt(x,z)):height(x,z)
   let d=country.lastEdge=lakeEdge(x,z)

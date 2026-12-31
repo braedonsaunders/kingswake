@@ -102,8 +102,10 @@ function settle(chart,i,j){
    let dry=true
    for(let u=-6;u<=6;u+=2)for(let v=-6;v<=6;v+=2)
     if(was(p.x+u,p.z+v)<.7||chart.country.still(p.x+u,p.z+v)!==null)dry=false
-   if(!dry)continue
-   pens.push({kind,...p,y:chart.height(p.x,p.z+c*5.72),id:id+'.'+kind,a})
+   // A gate down by the water line stops nobody.
+   const y=chart.height(p.x,p.z+c*5.72)
+   if(!dry||y<.45)continue
+   pens.push({kind,...p,y,id:id+'.'+kind,a})
    break
   }
  }
