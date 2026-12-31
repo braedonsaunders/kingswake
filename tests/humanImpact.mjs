@@ -13,7 +13,6 @@ import {homeAt} from '../shared/farms.js'
 import {keeperAt} from '../shared/processionPeople.js'
 import {absent} from '../shared/citizens.js'
 import {layDown} from '../server/loot.js'
-import {DAY} from '../shared/holds.js'
 
 const out='output/human',width=258,height=260
 let server,browser,timer
@@ -70,7 +69,7 @@ async function run(){
  })
  await page.route('**/blank',r=>r.fulfill({contentType:'text/html',body:'<body style="margin:0"></body>'}))
  await page.goto('http://127.0.0.1:'+server.httpServer.address().port+'/blank')
- const records=await page.evaluate(async({rows,W,H})=>{
+ const {records,pictures}=await page.evaluate(async({rows,W,H})=>{
   const {T,r,sheet,photo,ready}=await (await import('/tests/studio.mjs')).studio()
   const {loadProps}=await import('/src/props.js'),{loadSurfaces}=await import('/src/surfaces.js')
   await Promise.all([loadProps(r),loadSurfaces(r)])
@@ -78,10 +77,14 @@ async function run(){
   const {outfit}=await import('/src/wardrobe.js'),{seeded}=await import('/shared/rules.js')
   const {errand}=await import('/src/errands.js'),{sit}=await import('/src/rides.js')
   const {driver}=await import('/src/wayfarers.js')
+  const {wearHat}=await import('/src/hats.js')
   const {ownShot}=await import('/src/ownShot.js'),{sight}=await import('/src/shotView.js')
   const {hitPerson,finishHits}=await import('/src/humanImpact.js'),{remains}=await import('/src/remains.js')
   dressFigures(r)
-  const records=[],ctx=sheet.getContext('2d'),dt=1/60
+  const records=[],dt=1/60
+  const frames={opening:[0,1,2,3,4,5],handoff:[8,9,10,11,12,13],fall:[0,12,21,33,51,120]}
+  const sheets={}
+  for(const k in frames)sheets[k]=sheet.cloneNode()
   function stage(row){
    const {id,car,as,clip,seed}=row,scene=new T.Scene(),camera=new T.PerspectiveCamera(36,W/H,.02,70)
    const game={p:{id:1,x:0,y:0,z:6,gear:{}},walker:{x:0,z:6},clock:1,w:{time:630,province:{builds:[],bodies:[]},traffic:car?[car]:[],enemies:[],builds:[]},t:{ray:()=>null,camps:[]}}
@@ -91,6 +94,7 @@ async function run(){
    const rnd=seeded(seed),look=row.picture===0?outfit(as,rnd):clip==='car'?driver({root:scene},car).look:null
    const who=wear(makePerson(fighter?id>0?'bandit':'vanguard':'settler',as),id,look)
    const group=who.group,habit=errand(group)
+   if(look?.hat)wearHat(group,as,look.hat)
    if(row.picture===0)group.scale.setScalar(.94+rnd()*.1)
    group.shotId=id
    if(fighter&&id>0)game.actorOf=()=>who
@@ -106,7 +110,7 @@ async function run(){
     if(clip==='car'||clip==='sit')sit(who,[0,clip==='car'?1.19:.57,0])
     if(clip==='horse')sit(who,[0,1.74,0],{thigh:.62,calf:-.84,apart:.66})
     if(clip==='haul'||clip==='tend')habit.do(clip,1,t,{since:t})
-    group.position.x=car?n*dt*1.6:0
+    group.position.z=car?-n*dt*1.6:0
     finishHits(scene,game.w.time)
     scene.updateMatrixWorld(true)
    }
@@ -129,11 +133,40 @@ async function run(){
    const {events,report}=own.fire({k:'rifle',sight:view,seed:51,steady:true})
    const m=events.find(m=>m.enemy===id)
    if(!m)throw Error(name+' no hit '+JSON.stringify(view.poses))
+   camera.position.set(-3.6,1.42,-3.6);camera.lookAt(0,1,0)
+   function capture(n){
+    if(picture==null)return
+    for(const k in frames){
+     const j=frames[k].indexOf(n)
+     if(j<0)continue
+     const x=j*W,y=picture*H
+     const target=sheets[k].getContext('2d')
+     if(k==='fall'&&n>13){
+      const root=n<10?a.group:scene.getObjectByName('Body · '+reply.body.by)
+      const p=joint(root,'hips')
+      camera.position.set(p.x-4,p.y*.3+2.1,p.z-3.5)
+      camera.lookAt(p.x,.89,p.z)
+      photo(scene,camera,0,3*H,W,H)
+     }else{camera.position.set(-3.15,1.43,-3.15);camera.lookAt(0,.96,0)}
+     photo(scene,camera,0,3*H,W,H)
+     target.drawImage(sheet,0,0,W,H,x,y,W,H)
+     target.fillStyle='#162229';target.fillRect(x,y+H-24,W,24)
+     target.fillStyle='white';target.font='14px sans-serif'
+     target.fillText(name+'    '+Math.round(n*1000/60)+' ms',x+10,y+H-7)
+    }
+   }
+   if(picture!=null){
+    photo(scene,camera,0,3*H,W,H)
+    await ready(a.group)
+    await new Promise(done=>setTimeout(done,200))
+    camera.position.set(-3.15,1.43,-3.15);camera.lookAt(0,.96,0)
+    photo(scene,camera,0,3*H,W,H)
+    capture(0)
+   }
    const wait=new Promise(done=>setTimeout(done,150))
    const result=window.settle(i,m)
    a.hit(m)
-   let reaction=0,reply
-   camera.position.set(2.8,1.53,2.97);camera.lookAt(0,1.12,0)
+   let reaction=0,reply,heels=0
    const samples=[a,b].map(v=>({v,step:[0,0],last:['head','hips'].map(k=>joint(v.group,k))}))
    for(let n=1;n<=220;n++){
     if(n===9){
@@ -153,32 +186,29 @@ async function run(){
      const points=['head','hips'].map(k=>joint(o,k))
      if(n===1&&v===b)reaction=points[0].distanceTo(samples[0].last[0])
      if(n>=10){
+      if(points[0].y<.4)for(const foot of ['foot1','foot-1'])heels=Math.max(heels,joint(o,foot).y)
       const delta=points.map((p,j)=>p.distanceTo(s.last[j]))
       if(n===10)s.handoff=Math.max(...delta)
       s.step=s.step.map((d,j)=>Math.max(d,delta[j]))
      }
      s.last=points
     }
-    if(picture!=null&&n>=8&&n<14){
-     const x=(n-8)*W,y=picture*H
-     photo(scene,camera,x,4*H-y-H,W,H)
-     ctx.fillStyle='#162229';ctx.fillRect(x,y+H-24,W,24)
-     ctx.fillStyle='white';ctx.font='14px sans-serif'
-     ctx.fillText(name+'    '+Math.round(n*1000/60)+' ms',x+10,y+H-7)
-    }
+    capture(n)
    }
-   const mm=x=>Math.round(1000*x),data={name,reaction:mm(reaction),handoff:mm(Math.max(...samples.map(s=>s.handoff))),
+   const mm=x=>Math.round(1000*x),data={name,heels:mm(heels),reaction:mm(reaction),handoff:mm(Math.max(...samples.map(s=>s.handoff))),
     head:mm(Math.max(...samples.map(s=>s.step[0]))),hips:mm(Math.max(...samples.map(s=>s.step[1]))),
     height:mm(Math.max(...samples.flatMap(s=>s.last.map(p=>p.y)))),returned:reply.back}
    console.log('shot '+JSON.stringify(data))
    records.push(data)
   }
-  return records
+  const pictures={}
+  for(const k in sheets)pictures[k]=sheets[k].toDataURL('image/jpeg',.94).split(',')[1]
+  return {records,pictures}
  },{rows,W:width,H:height})
- await page.screenshot({path:out+'/handoff.jpg',quality:94})
+ for(const k in pictures)await writeFile(out+'/'+k+'.jpg',Buffer.from(pictures[k],'base64'))
  await writeFile(out+'/handoff.json',JSON.stringify(records,null,1))
  for(const q of records){
-  assert.ok(q.reaction>0&&q.handoff<6&&q.height<400&&q.returned!==false,JSON.stringify(q))
+  assert.ok(q.reaction>0&&q.handoff<6&&q.height<400&&q.heels<450&&q.returned!==false,JSON.stringify(q))
  }
 }
 try{
