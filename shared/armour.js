@@ -14,8 +14,9 @@ export const makes={
  hide:{name:'Leather',guard:36,shot:24,warm:35,weight:17,bonus:'Animals let you come twice as close.'},
  fur:{name:'Fur',guard:22,shot:12,warm:100,weight:20,bonus:'You get hungry half as fast.'},
  mail:{name:'Steel',guard:62,shot:46,warm:10,weight:48,bonus:'Nobody can shove you off balance.'},
- lakeguard:{name:'Lake Guard',guard:57,shot:42,warm:26,weight:41,bonus:'Parry an arrow to ready a riposte.',source:'The outfitter at Thornweir sells the full uniform.',port:'thorn',price:26},
- stove:{name:'Stovepipe Knight',guard:47,shot:31,warm:48,weight:46,bonus:'A hot meal keeps the fire lit against the cold on land.',source:'Make the rest at a weapons bench.',port:'kiln',price:17}
+ lakeguard:{issued:true,name:'Lake Guard',guard:57,shot:42,warm:26,weight:41,bonus:'Parry an arrow to ready a riposte.',source:'The outfitter at Thornweir sells the full uniform.',port:'thorn',price:26},
+ stove:{name:'Stovepipe Knight',guard:47,shot:31,warm:48,weight:46,bonus:'A hot meal keeps the fire lit against the cold on land.',source:'Make the rest at a weapons bench.',port:'kiln',price:17},
+ storm:{name:'Storm Captain',guard:51,shot:39,warm:43,weight:39,bonus:'Your silver gorget rings before a squall arrives.',source:'Dive for lost port relics or visit the royal outfitter in the capital.',port:'crown',price:46,issued:true}
 }
 // How much of a make each place is, and which garment or hat shows it.
 const part={head:.2,body:.45,hands:.15,legs:.1,feet:.1}
@@ -69,6 +70,13 @@ suit('stove',[
  ['Bellows trousers','A row of gussets at each knee.'],
  ['Ash boots','The ash pan slides out at the heel.']
 ],0x9d5726,0x474043,0x864123,0x4f3023)
+suit('storm',[
+ ['Gale bicorne','Pinned with the last feather of a very fast bird.'],
+ ['Blackwater greatcoat','Oilskin over blackened plate, with a sounding bell of silver.'],
+ ['Helm gauntlets','Long cuffs turn spray away from the wrist.'],
+ ['Squall breeches','Reinforced at the thigh for a wet rope.'],
+ ['Boarding boots','A turned cuff and a broad heel to catch a rung.']
+],0x262f38,0x232330,0x3a251f,0x211714)
 export const armourKeys=Object.keys(armour),bodyPlaces=Object.keys(part)
 export const isArmour=k=>typeof k==='string'&&Object.hasOwn(armour,k)
 export const hasArmour=(p,k)=>isArmour(k)&&(armour[k].free||!!p.gear?.[k])

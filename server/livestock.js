@@ -1,3 +1,4 @@
+import {absent} from '../shared/citizens.js'
 import {DAY} from '../shared/holds.js'
 import {holdAt} from '../shared/stores.js'
 import {isPen,breeds,pairPrice,nearGate} from '../shared/pens.js'
@@ -51,6 +52,7 @@ export function livestockAction(world,p,a){
  if(a.op==='buy'||a.op==='sell'){
   const vendor=offer(world.atlas,p.travel,a.from)
   if(!vendor||vendor.kind!==kind||p.travel.ride||p.down||p.flight||p.soar)return
+  if(absent(world.w,vendor.id+'.keeper'))return
   const person=keeperOf(vendor)
   if(a.keeper!==person.name)return
   if(!trading(w.time))return say(person.name+' returns at 6 am.')

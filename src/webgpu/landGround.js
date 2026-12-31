@@ -38,8 +38,13 @@ export function shield(near,origin,landN,range,weight,soilC,soilN,mineral,mid,br
  const chip=grain.r.sub(.5).mul(.076).add(grain.g.sub(.5).mul(.029),cloud.g.sub(.5).mul(.073)).toVar()
  // Count sheets from the lake origin. Change the throw at the actual
  // upright cracks, including the small bends in their edges.
- const left=a.add(chip,mid.r.sub(.5).mul(.32)).toVar()
- const right=b.sub(chip).add(vein.r.sub(.5).mul(.26)).toVar()
+ // At the low end of a slab the joint follows changes in the grain.
+ // Leave the upright split in place where the cliff blocks sit on it.
+ const shelfWear=smoothstep(.63,.96,landN.y).mul(smoothstep(1.5,3.45,h).oneMinus()).toVar()
+ const sweep=mid.r.sub(.5).mul(.8).add(cloud.r.sub(.5).mul(.53)).mul(shelfWear).toVar()
+ const bend=broad.r.sub(.5).mul(.94).add(vein.r.sub(.5).mul(.74)).mul(shelfWear).toVar()
+ const left=a.add(chip,mid.r.sub(.5).mul(.32),bend).toVar()
+ const right=b.sub(chip).add(vein.r.sub(.5).mul(.26),sweep).toVar()
  const [course,u,v]=planes.map(({spacing,offset},i)=>near.dot(axis[i]).add(origin.dot(axis[i]),offset).div(spacing).add(.5).floor())
  const block=u.sub(step(0,left.negate())).mul(.618034).add(v.sub(step(0,right.negate())).mul(.414214))
  const binding=block.add(course.mul(.292893)).fract().toVar()
@@ -77,12 +82,16 @@ export function shield(near,origin,landN,range,weight,soilC,soilN,mineral,mid,br
  const foot=smoothstep(.49,1.46,h.add(vein.r.sub(.5).mul(1.36))).oneMinus()
  const broken=max(foot,line(sheet.add(.34),.32).mul(peel)).mul(smoothstep(.31,.61,cloud.r.mul(.58).add(mid.g.mul(.42))),smoothstep(75,250,range).oneMinus()).toVar()
  If(broken.greaterThan(.02),()=>{
-  const d=wrap(left,planes[1].spacing/4).add(chip.mul(.38)).toVar()
-  const e=wrap(right,planes[2].spacing/11).add(vein.g.mul(.13)).toVar()
-  const end=wrap(left,planes[1].spacing/15).add(cloud.g.mul(.16))
-  const flake=line(e,.021).mul(smoothstep(.24,.65,grain.r)).max(line(d,.024)).max(line(end,.016).mul(smoothstep(.57,.8,vein.g))).mul(broken)
+  // Short forks die out at a vein. Avoid cutting both families of
+  // parallel lines over the same patch of polished granite.
+  const d=wrap(left.add(sweep),planes[1].spacing/3).add(chip.mul(.38)).toVar()
+  const e=wrap(right.sub(bend),planes[2].spacing/5).add(vein.g.mul(.13)).toVar()
+  const part=smoothstep(.32,.68,mid.g.mul(.36).add(vein.r.mul(.64))).toVar()
+  const along=part.mul(broken,smoothstep(.14,.76,right.abs())).toVar()
+  const across=part.oneMinus().mul(broken,smoothstep(.16,.81,left.abs())).toVar()
+  const flake=max(line(e,.021).mul(across),line(d,.026).mul(along))
   split.assign(split.max(flake))
-  tilt.subAssign(axis[1].mul(d.sign(),line(d,.18),broken,.76).add(axis[2].mul(e.sign(),line(e,.13),broken,.58)))
+  tilt.subAssign(axis[1].mul(d.sign(),line(d,.13),along,.62).add(axis[2].mul(e.sign(),line(e,.1),across,.48)))
  })
  // Long pale bands of feldspar with dark, folded ribbons of gneiss.
  const band=axis[0].mul(1.17).add(axis[2].mul(.38))

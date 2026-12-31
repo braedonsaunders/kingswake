@@ -1,3 +1,4 @@
+import {posedBody} from './bodySpace.js'
 import {followActor} from './webgpu/livingBatches.js'
 import {posture} from '../shared/posture.js'
 import {arms as fieldArms,isThrown,trap} from '../shared/weapons.js'
@@ -1404,6 +1405,17 @@ export function makePerson(kind, as, aboard, carries) {
   // The string runs from hand to hand, so it waits until both are in place.
   let string=null;
   function update(...a){
+    posedBody(group)
+    // A fighter can fall on the tick the wound arrives. Keep the
+    // last stride even when there is no further walking update.
+    if(typeof group.shotId==='number'&&group.parent?.isScene){
+      const {x,z}=group.position,t=a[0],s=group.stride??={x,z,t,vx:0,vz:0}
+      const dt=t-s.t
+      if(dt>0){
+        const k=dt<.2&&Math.hypot(x-s.x,z-s.z)<dt*12?1/dt:0
+        s.vx=(x-s.x)*k;s.vz=(z-s.z)*k;s.x=x;s.z=z;s.t=t
+      }
+    }
     string=null;if(pose(...a)!==true&&flip)turnOver();
     if(string){if(over<0)group.updateMatrixWorld(true);bow(...string);}
   }
@@ -1428,7 +1440,7 @@ export function makePerson(kind, as, aboard, carries) {
     const tool=swimmer?'hands':actor.tool==='sword'&&actor.gear?.steel?'steel':
       actor.tool==='axe'&&actor.gear?.axe?'hardwood':actor.tool||'sword';
     if(figure){
-      mesh.geometry=nearness(looks,mesh);mesh.fitPlate?.();
+      mesh.geometry=nearness(looks,mesh);mesh.fitPlate?.(time,walk,actor,run);
       hips.visible=ready(mesh);
     }
     if(!o.cape){grasp(1,0);grasp(-1,figure?0:1);}
@@ -2011,12 +2023,12 @@ export function makePerson(kind, as, aboard, carries) {
     return true;
   };
   const armament=()=>o.player?held:o.archer?knife:weapon;
-  group.shotBones=bones;
   // Drivers have to put their hands on the wheel first. Add the same
   // impulse as a fighter after the last of the working poses.
   group.takeShot=(hit,age,heading)=>{
     hips.position.y-=buckle(hit,age,1)
     bendShot(hit,heading,flip?-1:1,1)
   }
+  group.clearanceBones=bones;group.shotBones=bones;
   return {group,update,grasp,fittings,mirror:turnOver,hold,lengthen,figure,struck,edge,bones,beat:v=>{cycle=v;measured=true},get weapon(){return armament()},speak:bones.lids?speak:null};
 }

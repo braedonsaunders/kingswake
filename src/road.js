@@ -5,7 +5,7 @@ import {dogOf} from '../shared/dogs.js'
 import {makeDog} from './dog.js'
 import {impacts} from './impacts.js'
 import * as T from 'three'
-import {actorStep} from './tread.js'
+import {actorStep,actorTime} from './tread.js'
 import {DAY} from '../shared/holds.js'
 import {camps as marches,byRoad} from '../shared/marches.js'
 import {looksLike} from '../shared/raids.js'
@@ -15,6 +15,7 @@ import {outfitCaptain} from './heavy.js'
 import {heavy,signature} from '../shared/heavy.js'
 import {makePerson} from './people.js'
 import {dressArmour} from './armourFit.js'
+import {uniformOf} from '../shared/armourRack.js'
 import {wear,master,dressed} from './figures.js'
 import {shouldered} from './throng.js'
 import {errand} from './errands.js'
@@ -94,6 +95,9 @@ function applyCampAct(a,e,t){
  if(e.act==='bound'){a.lug.do('crouch',1,t,o);return}
 }
 
+// A captured uniform at each stronghold. Leave the captain's breakable
+// armour and the specialists' packs alone. Explicit equipment wins.
+const spoils={'den-mouth':'lakeguard','den-depot':'stove','den-wreck':'storm'}
 export function roadFighter(e){
  if(e.beast)return makeDog({...dogOf('thorn'),name:e.name,size:1.08})
  if(e.sailor&&e.as&&!e.danger){
@@ -103,6 +107,12 @@ export function roadFighter(e){
  }
  const as=e.chief&&e.faction==='pines'?'captain':heavy[e.danger]?.as
  const a=makePerson(e.kind,as,false,e.danger||e.leader?signature(e.kind,e.danger):undefined)
+ if(!e.danger&&!e.special&&!e.worn&&e.index===3&&Object.hasOwn(spoils,e.group)){
+  const kind=a.group.children[0].material.userData.kind
+  wear(a,e.id,livery(e,kind))
+  dressArmour(a,uniformOf(spoils[e.group],2))
+  return a
+ }
  if(e.danger)outfitCaptain(a,e,as)
  else if(e.faction){
   const kind=a.group.children[0].material.userData.kind
@@ -174,6 +184,7 @@ export function road(scene,chart,g){
   lens.p={...g.p,...g.walker}
   lens.swim=g.walker?.swim
   lens.w={enemies:[],traffic:g.w.traffic,...g.w.province,time:g.w.time,stamp:g.w.stamp}
+  lens.actorTime=actorTime(g.w)
  }
  // Who is out there, for the blows to land on; and one taken off our hands.
  const live=[]

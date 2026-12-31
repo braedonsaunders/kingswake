@@ -1,3 +1,4 @@
+import {announce,bladeNear} from './blade.js'
 import {boatTargets,swimAshore} from './getaway.js'
 import {enlist,taken,passage,reoccupy} from './factions.js'
 import {factionAt} from '../shared/factions.js'
@@ -154,7 +155,7 @@ function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
   }
   if(e.roadParty){
    const wound=reaction(e,p,at,n,kind,game.w.time,!!gun)
-   if(gun)Object.assign(wound,ballImpact(e,origin,at,n,wound.part))
+   if(gun)Object.assign(wound,ballImpact(e,origin,at,n,wound.part,gun))
    hitRoad(game.world,e,p,n,wound)
    emit(game,kind,{id:p.id,enemy:e.id,at,n,gun,wound,fatal:e.hp<=0})
    return
@@ -176,7 +177,7 @@ function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
   if(head&&distance(e,p)<9&&!e.beast&&!e.danger)n=max(154,n)
   if(gun&&!e.beast&&!e.contact){
     const now=game.w.time
-    Object.assign(wound,ballImpact(e,origin,at,n,wound.part))
+    Object.assign(wound,ballImpact(e,origin,at,n,wound.part,gun))
     if(e.limpSide&&!(e.limp>now))delete e.limpSide
     if(!e.danger||head||e.open>now)recoil(e,wound,now)
     else{
@@ -824,6 +825,7 @@ function planAttack(game,e,p,d,clear){
     e.follow=0
     if(!second&&!shot&&!bow&&move!==choice(e))e.adapt=now+4.5
     windUp(e,move,now)
+    if(!shot&&!bow)announce(e,p,now)
     if(e.kind==='mauler'&&move==='crush'){e.duration+=.24;e.wind+=.24}
     if(second)e.beat--
     aimAt(e,p)
@@ -870,7 +872,7 @@ function release(game,e,p,stats){
     const step=knife?.4:.48
     move(game,e,-sin(e.angle)*step,-cos(e.angle)*step,false)
   }
-  if(distance(p,e)>(knife?1.74:e.kind==='archer'?1.95:stats.reach+.23)||abs(e.y-p.y)>1.92||
+  if(!bladeNear(e,p,now)||distance(p,e)>(knife?1.74:e.kind==='archer'?1.95:stats.reach+.23)||abs(e.y-p.y)>1.92||
     !inArc(e,p)||!visible(game,e,p)){
     emit(game,'miss',{enemy:e.id,at:point(e,1.35)})
     return
@@ -918,9 +920,9 @@ export function fight(game,e,c,players){
     }
     const d=distance(e,p);e.angle=bearing(e,p)
     if(e.wind){
-      if(now>=e.wind){e.wind=0;e.swung=now;e.next=now+1.7;if(d<1.67&&visible(game,e,p))defend(game,p,e,10,'knife')}
+      if(now>=e.wind){e.wind=0;e.swung=now;e.next=now+1.7;if(d<1.67&&bladeNear(e,p,now)&&visible(game,e,p))defend(game,p,e,10,'knife')}
     }else if(d>1.34)approach(game,e,p,5)
-    else if(now>e.next){e.move='knife';e.duration=.54;e.wind=now+.54}
+    else if(now>e.next){e.move='knife';e.duration=.54;e.wind=now+.54;announce(e,p,now)}
     return
   }
   const campState=w.encounters?.[c.id]

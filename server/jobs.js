@@ -682,6 +682,8 @@ function tickEscorts(world,store){
   const book=p?.jobs,rec=book?.open?.[esc.jobId]
   const entry=rec&&readJob(esc.jobId,book)
   if(!p||!entry?.step||entry.step.do!=='escort'){delete store.escorts[eid];continue}
+  const key='escort.'+eid
+  if(absent(w,key)||!esc.ride&&!esc.boat&&w.province.casualties?.[key]?.alarm>w.time)continue
   const step=entry.step
   const q=p.travel||(p.ship?.active?p.ship:null)
 

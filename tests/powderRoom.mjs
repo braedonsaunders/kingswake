@@ -6,20 +6,16 @@ const v=await voyage('powderRoom',({w,p})=>{
 },{framed:true,width:1280,height:720})
 const {frame}=v
 try{
+ if(await frame.locator('[data-nav="tab/hull"]').isVisible())await frame.click('[data-nav="tab/hull"]')
  await frame.click('[data-nav="tab/deck"]',{timeout:6000})
- const b=frame.locator('[data-nav="fit/hold/locker"]')
- for(const label of ['build','selected']){
-  if(label==='selected')await b.click()
-  await wait(400);await v.snap(label)
-  const info=await b.evaluate(b=>{
-   const section=b.closest('section'),box=section.getBoundingClientRect(),r=b.querySelector('.nv-summary').getBoundingClientRect()
-   return {top:r.top-box.top,bottom:box.bottom-r.bottom,full:section.scrollHeight,visible:section.clientHeight}
-  })
-  console.log(label,info)
-  assert.match(await b.innerText(),/one repair kit/i)
-  // Leave the last line above the list's bottom fade.
-  assert.ok(info.top>=0&&info.bottom>=28)
-  assert.ok(await frame.locator('.nv-launch [data-nav="depart"]').evaluate(b=>b.clientWidth>=b.scrollWidth))
- }
+ await frame.click('[data-nav="shelf/hold"]')
+ await frame.click('[data-item="hold/locker"]')
+ await wait(400);await v.snap('build')
+ assert.match(await frame.locator('.ct-detail').innerText(),/one repair kit/i)
+ assert.ok(await frame.locator('[data-ct=buy]').isVisible())
+ await frame.click('[data-ct=buy]')
+ await wait(400);await v.snap('selected')
+ assert.match(await frame.locator('[data-nav="shelf/hold"]').innerText(),/one repair kit/i)
+ assert.ok(await frame.locator('.nv-launch [data-nav="depart"]').evaluate(b=>b.clientWidth>=b.scrollWidth))
  assert.deepEqual(v.errors,[])
 }finally{await v.close()}

@@ -2,7 +2,7 @@
 // Work directly into a single indexed mesh. Even the smallest studs, seams
 // and piping share the same draw and the wearer's existing joint palette.
 import * as T from 'three/webgpu'
-import {attribute,vec3,texture,uv} from 'three/tsl'
+import {attribute,vec3,texture,uv,time,uniform,modelWorldMatrix} from 'three/tsl'
 import {rigOf} from '../tailorShop.js'
 
 const {sin,cos,PI,abs}=Math,tau=2*PI
@@ -12,6 +12,10 @@ export const hide=finish(0x542d1e,.02,.72),welt=finish(0xa36136,.04,.58),soot=fi
 export const thread=finish(0xd2af80,0,.9),ember=finish(0xe24a0a,.12,.44,1.2)
 export function palette(make,g){
  if(make==='mail')return {g,steel:finish([0x626468,0x747880,0x898f94][g-1]),dark:soot,edge:finish(0xbec0bd)}
+ if(make==='storm')return {g,storm:true,
+  steel:finish([0x44474a,0x2f393f,0x232f39][g-1],.62+.05*g,.46-.05*g),
+  oil:finish([0x3a3a35,0x273332,0x15232a][g-1],.08,.55-.065*g),
+  silver:finish([0x8d8071,0xafb3ae,0xe6eced][g-1],.81,.41-.063*g)}
  const pot=make==='stove'
  return {pot,g,
   steel:finish((pot?[0x514844,0x483f3e,0x35333a]:[0x50627a,0x36557a,0x24496a])[g-1],.63+.05*g,.47-.055*g),
@@ -25,7 +29,7 @@ export function palette(make,g){
 // Per-vertex alloy, polish and emission let the same graph shade a wool welt,
 // a gilt edge and the hot bars of a grate.
 let grain
-export function smithMaterial(){
+export function smithMaterial(drape=false){
  if(!grain){
   const a=new Uint8Array(256*256)
   let seed=37
@@ -46,13 +50,29 @@ export function smithMaterial(){
  const alloy=attribute('alloy','vec3'),scratches=texture(grain,uv()).r
  m.kw={key:'armour',shared:true,metal:()=>alloy.x,
   rough:()=>alloy.y.add(scratches.sub(.5).mul(.29)).clamp(.16,.96),
-  tint:({colour})=>colour.mul(scratches.mul(.42).add(.8)).add(scratches.sub(.79).max(0).mul(alloy.x,.42)),
-  glow:()=>vec3(1,.18,.012).mul(alloy.z)}
+  tint:({colour})=>colour.mul(scratches.mul(.67).add(.67)).add(scratches.sub(.72).max(0).mul(alloy.x,.62)),
+  glow:()=>{
+   const flicker=time.mul(16).add(uv().x.mul(3)).sin().mul(.28).add(time.mul(29).sin().mul(.17),1)
+   return vec3(1,.18,.012).mul(alloy.z.max(0),flicker)
+  }}
+ if(drape){
+  m.kw.key='Oilskin in wind'
+  const calm=new T.Vector2()
+  const breeze=uniform(new T.Vector2()).onRenderUpdate(({camera})=>camera?.userData.hairWind||calm)
+  m.kw.place=({position})=>{
+   const hem=alloy.z.negate().max(0),ripple=position.x.mul(13).add(time.mul(3.4),hem.mul(4)).sin()
+   // Project the lake wind on the wearer's shoulders. The fixed end of
+   // each panel has zero displacement. Keep the hem behind the leg.
+   const cross=breeze.dot(modelWorldMatrix[0].xz).mul(.008).clamp(-.09,.09)
+   const lift=time.mul(2).add(hem.mul(4)).cos().mul(.024).add(.035)
+   return position.add(vec3(ripple.mul(.027).add(cross),ripple.mul(.01),lift.add(cross.abs().mul(.55))).mul(hem,hem))
+  }
+ }
  return m
 }
 export function smith(cut,far=false){
  const pos=[],rgb=[],alloy=[],joint=[],weight=[],tex=[],idx=[]
- const rig=cut&&Object.keys(rigOf(cut.sex)),mat=new T.Matrix4()
+ const rig=cut&&Object.keys(rigOf(cut.sex)),mat=new T.Matrix4(),hinges=[]
  let bone=0,scale=1,dx=0,dy=0,dz=0,sx=1,sy=1,sz=1
  function bind(name,x=0,y=0,z=0,w=1,h=1,d=w){
   dx=x;dy=y;dz=z;sx=w;sy=h;sz=d
@@ -61,13 +81,17 @@ export function smith(cut,far=false){
   // The crowd ledger and the actor skeleton both include this rest matrix.
   mat.fromArray(cut.rest[name]).invert()
  }
- function point(m,x,y,z,shade=1){
+ function hinge(x,y,z,r=0){
+  const joint=rig[bone],[,a,b,c]=rigOf(cut.sex)[joint]
+  hinges.push({joint,x:(dx+x*sx-a)/100,y:(dy+y*sy-b)/100,z:(dz+z*sz-c)/100,r:r/100})
+ }
+ function point(m,x,y,z,shade=1,hem=0){
   const {c,metal,rough,heat}=m
   tex.push((x+.43*z+y*.17)*.083,(y-.51*z+x*.12)*.083)
   v.set((dx+x*sx)*.01,(dy+y*sy)*.01,(dz+z*sz)*.01)
   if(cut){v.applyMatrix4(mat);joint.push(bone,0,0,0);weight.push(1,0,0,0)}
   else v.multiplyScalar(scale*100)
-  pos.push(v.x,v.y,v.z);rgb.push(c.r*shade,c.g*shade,c.b*shade);alloy.push(metal,rough,heat)
+  pos.push(v.x,v.y,v.z);rgb.push(c.r*shade,c.g*shade,c.b*shade);alloy.push(metal,rough,hem?-hem:heat)
  }
  function grid(m,n,rows,at,closed=true,flip=false){
   const start=pos.length/3,stride=n+Number(!closed)
@@ -106,8 +130,8 @@ export function smith(cut,far=false){
     if(abs(ref.dot(dir))>.985)ref.set(1,0,0)
     a.crossVectors(dir,ref).normalize();b.crossVectors(a,dir);ref.copy(b)
    }
-   const [x,y,z,w=r]=points[j],p=cos(u*tau)*w,q=sin(u*tau)*w
-   return [x+a.x*p+b.x*q,y+a.y*p+b.y*q,z+a.z*p+b.z*q]
+   const [x,y,z,w=r,hem]=points[j],p=cos(u*tau)*w,q=sin(u*tau)*w
+   return [x+a.x*p+b.x*q,y+a.y*p+b.y*q,z+a.z*p+b.z*q,1,hem]
   })
  }
  const line=(m,a,b,r,n)=>wire(m,[a,b],r,n)
@@ -141,5 +165,5 @@ export function smith(cut,far=false){
   g.setIndex(idx);g.computeVertexNormals();g.userData.shared=true
   return g
  }
- return {far,bind,grid,wire,line,oval,ball,disc,band,studs,shell,done}
+ return {far,bind,grid,hinges,hinge,wire,line,oval,ball,disc,band,studs,shell,done}
 }

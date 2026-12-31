@@ -642,6 +642,24 @@ function windRose(m){
  m.round('brass',gilt,0,.014,0,.094,.006,.094,16)
 }
 
+// While the printed cloth streams in, weave a simple border and a
+// chain of lozenges. Keep it separate so the rug can lie flat again.
+function signalBorder(palette,floor){
+ const b=new Mason(),m=b.at(0,floor+.026,23.84)
+ for(const e of [-1,1]){
+  for(const [i,w,col] of [[0,.13,0x712f2b],[.092,.032,gilt],[.18,.096,0x263944]]){
+   m.box('canvas',col,0,0,e*(3.54-i),4.36-2*i,.002,w)
+   m.box('canvas',col,e*(2.18-i),0,0,w,.002,7.08-2*i)
+  }
+  for(let j=-6;j<=6;j++){
+   const a=m.at(e*1.7,0,j*.49,Math.PI/4)
+   a.box('canvas',j%2?gilt:cream,0,0,0,.29,.002,.29)
+   a.box('canvas',0x712f2b,0,.003,0,.17,.002,.17)
+  }
+ }
+ return b.finish(palette)
+}
+
 function signalLockers(m,c){
  const {floor,glass:{cloth}}=c
  rug(m,'rug',0,floor,23.84,4.91,7.62)
@@ -1376,7 +1394,7 @@ export function shipCabin(root,b,s,palette,lights=[]){
   b.put('shiplamp',X,y-.5*q,Z,e*2,q)
   lights.push(['wick',X,y-.4*q,Z,.05*q,.1*q],['halo',X,y-.25*q,Z,1.7])
  }
- let contents,last,pet,cup,parts,active=false
+ let contents,last,pet,cup,parts,border,active=false
  const update=(ship,dt,far,t)=>{
   move(swing(ship.cabinOpen,ship.cabinMotion))
   if(far>f.half+12){if(contents)contents.visible=contents.matrixWorldAutoUpdate=false;return}
@@ -1393,6 +1411,11 @@ export function shipCabin(root,b,s,palette,lights=[]){
   if(parts&&(active||k<1)){
    for(const move of parts)move(u,k)
    active=k<1
+  }
+  if(border&&palette.print.map.image.width>1){
+   border.removeFromParent()
+   border.traverse(o=>o.geometry?.dispose())
+   border=null
   }
   if(last===key)return
   last=key
@@ -1437,6 +1460,8 @@ export function shipCabin(root,b,s,palette,lights=[]){
   const toys=[]
   parts=curios(m,c,ship,palette,toys)
   contents=m.finish(palette)
+  border=null
+  if(s.hull==='dreadnought'&&!list.length&&palette.print.map?.image?.width===1)contents.add(border=signalBorder(palette,floor))
   for(const toy of toys)contents.add(toy)
   for(const move of parts)move(u,k)
   active=k<1

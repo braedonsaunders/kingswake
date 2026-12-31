@@ -1,6 +1,8 @@
+import {cityShopsAt} from '../shared/cities/blocks.js'
+import {district} from '../shared/streets.js'
 import {rounds as loaded,isGun} from '../shared/arms.js'
 import {DAY} from '../shared/holds.js'
-import {raiseAlarm,fireBack} from './justice.js'
+import {raiseAlarm,fireBack,wanted} from './justice.js'
 import {rounds,streetTime} from '../shared/rounds.js'
 import {barter,pack,good,move} from './goods.js'
 import {townAt} from '../shared/lakeside.js'
@@ -22,7 +24,9 @@ export function books(w,s){
 const alarms=new WeakMap()
 const raised=p=>p.aim&&isGun(p.tool)&&hasGear(p,p.tool)&&loaded(p)&&!p.reload
 function holdUp(world,p,town,s,c,key,reply){
- const {w}=world,t=raiseAlarm(world,p,town,key)
+ const {w}=world
+ const t=town.city?{...town.world(c.at.x,c.at.z),y:p.travel.y}:raiseAlarm(world,p,town,key)
+ if(town.city)wanted(world,p,2,'robbery')
  if(!t)return
  const book=books(w,s)
  book.until=w.time+DAY
@@ -35,7 +39,7 @@ function holdUp(world,p,town,s,c,key,reply){
   const q=p.travel
   if(!q||world.active.get(p.id)!==p||p.hp<=0||p.down||absent(w,key)||!raised(p))return
   if(threatened(shopAt(town,q),town,q)!==c)return
-  if(c.armed)return void fireBack(world,p,town,t)
+  if(c.armed)return void fireBack(world,p,town.city?district(world.atlas,world.atlas.nearest(t.x,t.z)):town,t)
   const gold=book.gold
   if(gold&&!move({coins:book,goods:{},limit:0},p,{gold}))return
   reply(11,gold?gold+' crowns':'The till is empty.')
@@ -44,7 +48,7 @@ function holdUp(world,p,town,s,c,key,reply){
 export function shopAction(world,p,a){
  const {w}=world,q=p.travel
  if(!q||q.swim||q.deck||q.ride||p.flight||p.hp<=0||p.down||p.justice?.until>w.time)return
- const town=townAt(world.atlas,q.x,q.z),here=shopAt(town,q)
+ const town=cityShopsAt(q.x,q.z)||townAt(world.atlas,q.x,q.z),here=shopAt(town,q)
  if(!here||here.s.id!==a.id||Math.abs(q.y-here.l.y)>.8)return
  const {s,x,z}=here
  if(!openShop(w,s))return world.msg('The shop is closed.','',p.id)
@@ -55,10 +59,10 @@ export function shopAction(world,p,a){
  if(rob&&!target)return
  if(!shelf&&!c&&!target)return world.msg('Come up to the counter.','',p.id)
  const seller=target||s.counters.find(b=>b.role===(o?.role??a.role))||c||s.counters[0]
- const index=town.npc.length+town.paths.length+vendorsOf(town).findIndex(v=>v.keeper===seller.keeper)
- if(absent(w,townKey(town.port.id,index)))return world.msg('The keeper is away.','',p.id)
+ const keeper=seller.key??townKey(town.port.id,town.npc.length+town.paths.length+vendorsOf(town).findIndex(v=>v.keeper===seller.keeper))
+ if(absent(w,keeper))return world.msg('The keeper is away.','',p.id)
  const reply=(line,text='')=>world.emit({type:'shop',only:p.id,id:s.id,by:seller.keeper.name,line:seller.keeper.lines[line],text})
- if(rob)return holdUp(world,p,town,s,target,townKey(town.port.id,index),reply)
+ if(rob)return holdUp(world,p,town,s,target,keeper,reply)
  const visits=p.shopVisits??={},key=s.id+seller.role,n=visits[key]||0
  if(a.op==='hello'){
   visits[key]=Math.min(999,n+1)

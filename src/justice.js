@@ -48,7 +48,7 @@ function officer(e){
  }
  mesh.material=dyed(kind,look)
  // The officer on the first beat wears the local outfitter's best work.
- const suit=e.port==='thorn'?'lakeguard':e.port==='kiln'?'stove':null
+ const suit=e.port==='thorn'?'lakeguard':e.port==='kiln'?'stove':e.port==='crown'?'storm':null
  if(suit&&Math.abs(e.id)%100===1)dressArmour(a,uniformOf(suit,3))
  a.group.name=watches[e.port].name
  a.group.position.set(e.x,e.y,e.z)
