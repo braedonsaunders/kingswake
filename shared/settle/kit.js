@@ -519,7 +519,8 @@ function tightenPlan(place){
   day:(p.day||[]).map(d=>Array.isArray(d[1])?[d[0],movePt(d[1][0],d[1][1]),...d.slice(2)]:d)
  }))
  const newDoings=place.doings?place.doings.map(d=>{
-  if(d.fixed)return {...d}
+  // One without a place of its own takes it from the thing it belongs to.
+  if(d.fixed||d.x===undefined)return {...d}
   const [nx,nz]=movePt(d.x,d.z)
   return {...d,x:nx,z:nz}
  }):undefined

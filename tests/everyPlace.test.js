@@ -207,3 +207,7 @@ test('no dog has a wall in its patch',()=>{
  const out=rows.filter(r=>r.site&&!r.site.settle?.floating&&(r.site.beasts||[]).some(b=>b.kind==='dog'&&b.r>0&&roomAt(r.site.solids||[],b.x,b.z)<b.r))
  ends(out.map(r=>r.id),0,'where a dog walks through things')
 })
+test('everything that can be done has a place to do it',()=>{
+ const out=sites.flatMap(s=>s.marks.filter(m=>!m.line&&!(Number.isFinite(m.x)&&Number.isFinite(m.z))).map(m=>s.id+' '+m.id))
+ ends(out,0,'nowhere to be found')
+})
