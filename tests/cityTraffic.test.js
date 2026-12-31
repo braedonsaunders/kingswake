@@ -4,7 +4,7 @@ import {World} from '../server/world.js'
 import {trafficNear} from '../server/marine.js'
 import {cities} from '../shared/cities/blocks.js'
 import {cityPreview} from '../shared/cities/waterfront.js'
-import {around,boatsOf,craft,day,whereAt} from '../shared/traffic.js'
+import {around,boatsOf,craft,day,laneBoats,whereAt} from '../shared/traffic.js'
 import {barriers,touching} from '../shared/fending.js'
 import {crossings} from '../shared/roads.js'
 
@@ -54,6 +54,7 @@ test('a full day of traffic clears the capital, the river quays and both sets of
  const fresh=cities.flatMap(s=>s.quays.flatMap(q=>[q.wall,q.landing?.wall,q.boat].filter(Boolean)))
  const old=barriers(a,crown,400).filter(b=>!fresh.includes(b))
  const piers=crossings.filter(b=>['bridge63.500','bridge72.0'].includes(b.id)).flatMap(b=>b.boxes.filter(q=>q.clearance===undefined))
+ const callers=new Set(laneBoats(a).filter(o=>o.city).map(o=>'t'+o.id))
  assert.ok(old.length&&piers.length)
  assert.equal(!!fresh.length,cityPreview)
  for(const centre of [{x:-30700,z:3900},{x:32770,z:-8430}]){
@@ -67,7 +68,8 @@ test('a full day of traffic clears the capital, the river quays and both sets of
     seen.add(q.key)
     const close=walls=>walls.filter(b=>Math.abs(b.x-q.x)<100&&Math.abs(b.z-q.z)<100)
     assert.equal(touching(close(fixed),q,q),0,q.key+' at '+t)
-    assert.equal(touching(close(added),q,q,q.yaw,25),0,q.key+' at '+t)
+    // Packets calling at the city wharves berth cleanly alongside without grazing any wall; passing craft keep 25 m clear.
+    assert.equal(touching(close(added),q,q,q.yaw,callers.has(q.key)?0:25),0,q.key+' at '+t)
     if(cityPreview&&changed.includes(+q.key.slice(1)))for(const other of boats)if(q!==other){
      const gap=(q.L+other.L)/2
      assert.ok(Math.abs(q.x-other.x)>gap||Math.hypot(q.x-other.x,q.z-other.z)>gap,q.key+' and '+other.key+' at '+t)

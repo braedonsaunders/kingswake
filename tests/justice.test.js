@@ -261,10 +261,12 @@ test('guards can be staggered and subdued without loot, XP or permanent removal'
  p.gear.steel=true
  p.workshop={edge:w.w.time+20}
  const gold=p.gold
- for(let n=0;n<3;n++){
+ // A watchman takes a fight to put down.
+ for(let n=0;n<8&&!v.justice.guards[0].down;n++){
+  Object.assign(p.travel,{x:v.justice.guards[0].x,z:v.justice.guards[0].z+1.3})
   pose(w,p,'sword',{yaw:face(p.travel,v.justice.guards[0])})
   shore(w,p,'attack')
-  tick(w,4)
+  tick(w,8)
  }
  assert.equal(p.justice.charge,'resist')
  assert.equal(p.justice.level,3)
@@ -315,7 +317,8 @@ test('agents of the watch follow through real inn doors without passing through 
  for(const port of w.atlas.ports){
   const d=district(w.atlas,port),inn=d.lots.find(o=>o.room)
   p.travel={...d.world(inn.x,inn.z+.44),y:inn.y,yaw:0,pitch:0,steps:0}
-  p.justice={port:port.id,level:2,fine:8,charge:'assault'}
+  // Somebody has just reported it: the watch knows the house.
+  p.justice={port:port.id,level:2,fine:8,charge:'assault',offenseAt:w.w.time}
   p.tool='sword';p.hp=100
   for(let i=0;i<95&&p.hp===100;i++){
    tick(w)

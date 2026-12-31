@@ -1,9 +1,10 @@
 import * as T from 'three/webgpu'
-import {Fn,If,Loop,ivec2,vec2,vec3,vec4,float,mat4,mix,smoothstep,texture,textureLoad,uniform,renderGroup,
+import {Fn,If,Loop,ivec2,vec2,vec3,vec4,float,mat4,dot,mix,smoothstep,texture,textureLoad,uniform,renderGroup,
  screenCoordinate,screenSize,uv,materialReference,positionLocal,positionView,cameraViewMatrix,mat3} from 'three/tsl'
 import {row,lightData,dither,rim} from './lightField.js'
 import {place} from './lightSurface.js'
 import {shadowCache} from './lightShadowCache.js'
+import {shades} from '../shade.js'
 
 // Each cascade keeps its own projection binding. With a shared camera
 // uniform a recorded near draw could replay the far camera's projection.
@@ -74,6 +75,43 @@ function filter({near,far,matrix,settings},at,normal){
  return mix(1,lit,settings.z)
 }
 
+// Under cloud the whole sky is the lamp. What stands close over a floor
+// hides part of it, and that soft patch is what puts feet, stalls and barrels
+// on the ground. A map drawn from straight above answers it for every solid
+// thing, on a slope or a moving deck as much as on a street.
+const SKY_DEEP=24,SKY_REACH=.75,SKY_TAPS=12
+function openSky({map,sunMap,at,toSun,light,settings},rel,normal,turn){
+ // An upright face answers for the air just in front of it: an ankle under a
+ // skirt and the foot of a wall are shaded, a shoulder is not. Undersides are
+ // left alone, the lamps and the ground light those.
+ const up=smoothstep(.3,.8,normal.y),face=smoothstep(-.6,-.1,normal.y)
+ const size=map.width,p=rel.xz.add(at.xz).add(normal.xz.mul(up.oneMinus().mul(.25))).mul(at.w).add(.5),shade=float(1).toVar()
+ const edge=rim(p.sub(.5))
+ If(edge.lessThan(.49).and(face.greaterThan(0)).and(light.y.greaterThan(0)),()=>{
+  const lean=normal.xz.div(normal.y.max(.45)).mul(up),hidden=float(0).toVar()
+  Loop(SKY_TAPS,({i})=>{
+   const f=float(i).add(.5).div(SKY_TAPS),a=turn.add(float(i).mul(2.39996))
+   const d=circle(a).mul(f.mul(SKY_REACH))
+   const depth=textureLoad(map,ivec2(p.add(d.mul(at.w)).mul(size).clamp(0,size-1)))
+   // Ground rising up a slope or a tilted deck is not something standing on it,
+   // nor is a paving stone or a drift lying a hand above the earth under it.
+   const gap=at.y.sub(depth.mul(SKY_DEEP)).sub(rel.y.sub(dot(lean,d)))
+   hidden.addAssign(smoothstep(.16,.36,gap).mul(smoothstep(1.9,4.4,gap).mul(.75).oneMinus()))
+  })
+  // The sun's own shadow does this work where it falls. Stay light there, and
+  // light again in full sun, so that nothing is shaded twice.
+  const q=toSun.mul(vec4(rel,1)).xyz,lit=float(1).toVar()
+  If(rim(q.xy.sub(.5)).lessThan(.49).and(q.z.lessThan(1)),()=>{
+   const s=sunMap.width,depth=textureLoad(sunMap,ivec2(flip(q.xy).mul(s).clamp(0,s-1)))
+   lit.assign(depth.greaterThanEqual(q.z.add(settings.x)).select(1,0))
+  })
+  // One person fills only part of the circle. Let that part count for much.
+  const covered=hidden.mul(3.2/SKY_TAPS).min(1)
+  shade.assign(covered.mul(face,mix(.7,1,up),light.y,light.x.mul(mix(.6,.4,lit)).oneMinus(),.86,smoothstep(.4,.49,edge).oneMinus()).oneMinus())
+ })
+ return shade
+}
+
 const sideOf=m=>m.shadowSide??[T.BackSide,T.FrontSide,T.DoubleSide][m.side]
 
 class Caster extends T.NodeMaterial{
@@ -113,9 +151,9 @@ class Caster extends T.NodeMaterial{
 // Plain opaque walls and people need only their position and cull side.
 // Keep custom vertex work, cutouts and the two sun projections separate.
 function caster(view,source){
- const {casters,opaque,clip}=view,solid=source.kw?.silhouette
+ const {casters,opaque,clip,side:both}=view,solid=source.kw?.silhouette
  if(!source.alphaTest&&!source.positionNode&&!source.displacementMap&&(!source.kw?.place||solid)){
-  const side=sideOf(source),key=(solid?.layout??'plain')+'/'+side
+  const side=both??sideOf(source),key=(solid?.layout??'plain')+'/'+side
   let m=opaque.get(key)
   if(!m){
    // Keep no reference to the first wall or its textures.
@@ -128,6 +166,7 @@ function caster(view,source){
  if(!m||m.sourceVersion!==source.version){
   if(m)m.dispose()
   m=new Caster(source,clip);m.sourceVersion=source.version
+  m.side=both??m.side
   casters.set(source,m)
  }
  m.map=source.map;m.alphaMap=source.alphaMap;m.alphaTest=source.alphaTest
@@ -152,10 +191,20 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
  // position interpolated across a nearby wall loses the contact edge.
  const receiver=uniform(new T.Matrix4()).setGroup(renderGroup).onRenderUpdate(({camera},self)=>self.value.multiplyMatrices(matrix.value,camera.matrixWorld))
  const settings=uniform(new T.Vector3()).setGroup(renderGroup)
- const inverse=new T.Matrix4(),relative=new T.Matrix4(),drawnWide=new T.Matrix4()
+ const inverse=new T.Matrix4(),relative=new T.Matrix4(),shift=new T.Matrix4(),drawnWide=new T.Matrix4()
  const xAxis=new T.Vector3(),yAxis=new T.Vector3(),up=new T.Vector3(0,1,0),centre=new T.Vector3(),stone=new T.Vector3()
  const at=new T.Vector3(),dir=new T.Vector3(),origin=new T.Vector3(),ray=new T.Vector3()
  let due=true,first=true,deferred=false,ready=false
+ // The sky's map takes both faces: whatever is highest over a spot counts.
+ const skySize=({low:512,balanced:768})[renderer.gpu?.quality]||1024,skyHalf=renderer.gpu?.quality==='low'?20:28
+ const roofMap=target(skySize),roof=new T.DirectionalLight(),overhead={...projection(),side:T.DoubleSide}
+ const above=shadowCache(roofMap,movers),over=new T.Vector3(),wanted=new T.Vector3(),ahead=new T.Vector3(),eyeAt=new T.Vector3()
+ const skyUniforms={map:roofMap.depthTexture,sunMap:near.depthTexture,settings,
+  at:uniform(new T.Vector4()),toSun:uniform(new T.Matrix4()),light:uniform(new T.Vector2())}
+ let aimed=false,drawn=false,age=0
+ camera(roof,skyHalf,SKY_DEEP+1,skySize)
+ roof.shadow.camera.openSky=true
+ roof.shadow.camera.up.set(0,0,-1)
  camera(key,span,depth,size)
  camera(wide,reach,640,size)
  function snap(light,focus,sun,half,back){
@@ -204,6 +253,7 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
   ready=true
  }
  function casts(object,camera){
+  if(camera===roof.shadow.camera)return object.isStageBatch||shades(object)
   return object.castShadow||object.isStageBatch||camera===wide.shadow.camera&&extra.has(object)
  }
  function pass(scene,eye,light,target){
@@ -211,7 +261,7 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
   shadow.camera.layers.mask=eye.layers.mask
   shadow.camera.sunEye=eye
   renderer.setRenderTarget(target)
-  const cache=light===wide?distant:close,view=light===wide?remote:local
+  const cache=light===wide?distant:light===roof?above:close,view=light===wide?remote:light===roof?overhead:local
   cache.draw(renderer,scene,light,(stage,clear,accept)=>{
    shadow.camera.stageShadow=stage
    renderer.autoClear=clear
@@ -227,17 +277,21 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
  }
  // A frame graph can skip the near pass when the eye and casters stand
  // still. If both keep moving, give a deferred far pass the next frame.
- function draw(scene,eye,nearDue=true){
-  if(!ready)return
-  if(distant.dirty(scene,renderer))due=true
-  const redraw=first||nearDue&&!deferred,redrawWide=first||due&&!redraw
-  if(!redraw&&!redrawWide)return
+ // Performance can ask for the open sky alone.
+ function draw(scene,eye,nearDue=true,sunlit=true){
+  const sun=ready&&sunlit
+  if(sun&&distant.dirty(scene,renderer))due=true
+  const redraw=sun&&(first||nearDue&&!deferred),redrawWide=sun&&(first||due&&!redraw)
+  // Twenty times a second keeps a walker's patch under their feet. A ship
+  // under way redraws the near map each frame and takes this one with it.
+  const redrawSky=aimed&&(!drawn||!wanted.equals(over)||redraw&&nearDue||++age>=3)
+  if(!redraw&&!redrawWide&&!redrawSky)return
   const saved=T.RendererUtils.resetRendererAndSceneState(renderer,scene)
   // A sail may cast even if its parent does not. Reject the mesh before
   // projecting and sorting it, but let Three visit all its children.
   const pipeline=renderer.drawingPipeline,cull=pipeline?.isCulled
   if(cull)pipeline.isCulled=function(object,camera){
-   if((camera===key.shadow.camera||camera===wide.shadow.camera)&&!casts(object,camera))return true
+   if((camera===key.shadow.camera||camera===wide.shadow.camera||camera===roof.shadow.camera)&&!casts(object,camera))return true
    return cull.call(this,object,camera)
   }
   try{
@@ -253,21 +307,53 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
     drawnWide.copy(wide.shadow.matrix)
     due=false
    }
-   relative.multiplyMatrices(drawnWide,inverse.copy(matrix.value).invert())
-   lightData.set(relative.elements,32)
-   deferred=due
-   first=false
+   if(redrawSky){
+    over.copy(wanted)
+    roof.target.position.copy(over).y-=1
+    roof.position.copy(over)
+    roof.updateMatrixWorld();roof.target.updateMatrixWorld()
+    roof.shadow.updateMatrices(roof)
+    const c=roof.shadow.camera
+    overhead.clip.value.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse)
+    pass(scene,eye,roof,roofMap)
+    drawn=true;age=0
+   }
+   if(sun){
+    relative.multiplyMatrices(drawnWide,inverse.copy(matrix.value).invert())
+    lightData.set(relative.elements,32)
+    deferred=due
+    first=false
+   }
   }finally{
    if(cull)pipeline.isCulled=cull
    T.RendererUtils.restoreRendererAndSceneState(renderer,scene,saved)
   }
  }
- return {key,wide,maps:{near,far},matrix,settings,extra,follow,draw,
+ // The frame graph says where the eye is and whether it is out of doors
+ // before the world is drawn, and reads the map where it was last drawn.
+ function aim(eye){
+  eyeAt.setFromMatrixPosition(eye.matrixWorld)
+  eye.getWorldDirection(ahead).setY(0).normalize()
+  // Most of the map goes where the eye looks. Move it in whole steps so
+  // that what stands still is drawn once.
+  const reach=skyHalf*.6,step=4
+  wanted.set(Math.round((eyeAt.x+ahead.x*reach)/step)*step,Math.round((eyeAt.y+2.4)*2)/2,Math.round((eyeAt.z+ahead.z*reach)/step)*step)
+  aimed=true
+ }
+ function sync(eye,day,outside){
+  eyeAt.setFromMatrixPosition(eye.matrixWorld)
+  skyUniforms.at.value.set(eyeAt.x-over.x,over.y-1-eyeAt.y,eyeAt.z-over.z,.5/skyHalf)
+  skyUniforms.toSun.value.copy(matrix.value).multiply(shift.makeTranslation(eyeAt))
+  const direct=key.castShadow?T.MathUtils.smoothstep(key.intensity,.4,3.2):0
+  skyUniforms.light.value.set(direct,drawn&&outside?.35+.65*day:0)
+ }
+ const sky={aim,sync,shade:(rel,normal,turn)=>openSky(skyUniforms,rel,normal,turn)}
+ return {key,wide,maps:{near,far,roof:roofMap},matrix,settings,extra,sky,follow,draw,
   far(mesh){extra.add(mesh);return mesh},
   refresh(){due=true},
   sample:(at,normal)=>filter({near,far,matrix:receiver,settings},positionView,mat3(cameraViewMatrix).mul(normal)),
   dispose(){
-   for(const view of [local,remote])for(const m of view.opaque.values())m.dispose()
-   close.dispose();distant.dispose();near.dispose();far.dispose();extra.clear()
+   for(const view of [local,remote,overhead])for(const m of view.opaque.values())m.dispose()
+   close.dispose();distant.dispose();above.dispose();near.dispose();far.dispose();roofMap.dispose();extra.clear()
   }}
 }
