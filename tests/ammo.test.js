@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {restoreAmmo,validGoods} from '../server/goods.js'
 import {burden,cargoKeys} from '../shared/goods.js'
+import {remaining,shopDay} from '../shared/shops.js'
 import {rounds,spare} from '../shared/arms.js'
 import {best,wareKeys,remember,pays,lot} from '../shared/market.js'
 
@@ -31,12 +32,13 @@ test('each container keeps the larger count across two loads, without changing u
  const route={send:'powder',bring:'shot',load:{k:'shot',n:3}}
  const d={stock:goods(),kept:goods(),sacks:goods(),lines:{a:route},board:{shot:{sell:110}}}
  const v={hearths:{a:d},builds:[bag()],piles:[bag()],trunks:{b:bag()},loot:[bag()]}
- const w={province:v,shops:{c:{sold:goods()}},market:{oak:{powder:[.4,35]}}}
+ const w={time:800,province:v,shops:{'west.gun':{day:shopDay(800),sold:{powder:12,shot:3}}},market:{oak:{powder:[.4,35]}}}
  p.own.goods={ammo:19,shot:3}
  for(let i=0;i<2;i++){
   restoreAmmo({w,people:{p}})
-  for(const o of [p.goods,p.held,p.ship.goods,p.ships[0].goods,d.stock,d.kept,d.sacks,v.builds[0].goods,v.piles[0].goods,v.trunks.b.goods,v.loot[0].goods,w.shops.c.sold])assert.deepEqual(o,{ammo:14,bodkin:9})
+  for(const o of [p.goods,p.held,p.ship.goods,p.ships[0].goods,d.stock,d.kept,d.sacks,v.builds[0].goods,v.piles[0].goods,v.trunks.b.goods,v.loot[0].goods])assert.deepEqual(o,{ammo:14,bodkin:9})
   assert.deepEqual(p.own.goods,{ammo:19})
+  assert.equal(remaining(w,{id:'west.gun',n:0},{k:'ammo',qty:6}),12)
   assert.equal(p.shot,72);assert.equal(p.shoot.shot,6);assert.equal(p.ship.ammo,'chain');assert.equal(p.ship.mag.chain,7)
   assert.equal(route.send,'ammo');assert.equal(route.bring,'ammo');assert.equal(route.load.k,'ammo')
   assert.equal(d.board.ammo.sell,110);assert.deepEqual(w.market.oak.ammo,[.4,35])

@@ -1,3 +1,4 @@
+import {restoreShelves} from '../shared/shops.js'
 import {refined} from '../shared/refining.js'
 import {takeLoot} from './loot.js'
 // A player has a purse and a pack. Stores, holds and unclaimed rewards use
@@ -56,7 +57,7 @@ export function restoreAmmo({w,people}){
    for(const item of [l.load,l.got,l.traded,l.receipt])rename(item,'k')
   }
  }
- for(const shop of Object.values(w.shops||{}))combine(shop.sold)
+ restoreShelves(w)
  for(const port of Object.values(w.market||{}))quote(port)
 }
 // Existing lakes have no balances yet for the new trade goods. Routes and
