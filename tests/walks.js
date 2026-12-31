@@ -27,7 +27,7 @@ export function walks(k){
   while(count&&got.size<wanted.length){
    while(!q[near]?.length)near++
    const p=q[near].pop();count--
-   for(const m of wanted)if(!got.has(m)&&reachMark(p,s,m)){
+   for(const m of wanted)if(!got.has(m)&&(reachMark(p,s,m)||reachMark(p,s,m,undefined,w.w.time,w.w))){
     got.add(m)
     for(const to of [m.go,...Object.values(m.talk?.nodes||{}).flatMap(n=>(n.choices||[]).map(c=>c.go))])if(to){const t=markAt(s,to);assert.ok(!siteBlocked(t.x,t.y,t.z,v.sites),s.id+'.'+m.id+' leads into a wall');add({...t,swim:false,depth:0})}
    }
