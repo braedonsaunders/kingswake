@@ -20,7 +20,7 @@ import {deck,prop,hoist} from './portsQuay.js'
 import {gate,wall,tower,monument} from './portsLandmarks.js'
 import {centrepiece,engrave} from './portsSquare.js'
 import {attend,stallsOpen} from '../shared/attend.js'
-import {atmosphere,gulls} from './portsAir.js'
+import {atmosphere,softShadows,gulls} from './portsAir.js'
 import {moor} from './portsFleet.js'
 import {lettering,charter,millSails} from './portsCivic.js'
 import {frontage,square,lookout} from './portsCourts.js'
@@ -271,9 +271,10 @@ function disposeWharf(site){
  site.bustle?.dispose();site.bustle=null
  for(const m of [site.charter,site.mill,site.hoist?.load])if(m){clear(m);m.removeFromParent()}
  site.sign?.dispose()
-  site.fleet?.dispose()
+ site.shadow?.dispose()
+ site.fleet?.dispose()
  site.flock?.dispose()
- site.sign=site.charter=site.mill=site.fleet=site.flock=site.hoist=null
+ site.sign=site.shadow=site.charter=site.mill=site.fleet=site.flock=site.hoist=null
 }
 
 // Everything in the first silhouette uses one material. A single upload
@@ -364,7 +365,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
  lamp.name='Lantern pool'
  scene.add(lamp)
  const budget=quality==='low'?1.6:2.1,day={value:1}
- const bodies=[],throng=makeThrong(scene,{quality,renderer})
+ const bodies=[],feetBuf=[],throng=makeThrong(scene,{quality,renderer})
  const cityView=makeCities(scene,chart,palette,throng,stage,quality)
  // Everybody within arm's reach or so, for whoever is walking there.
  const near=(x,z,r=3)=>{
@@ -600,6 +601,14 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
      site.bustle??=makeBustle(site,throng)
      site.bustle.update(dt,g.w?.time??t,seen,first,g)
     }
+    // Performance has no open-sky pass yet and keeps these patches.
+    if(quality==='low')site.shadow??=softShadows(site.root,d,count+100)
+    if(site.bustle){
+     feetBuf.length=0
+     for(let i=0;i<people.length;i++)feetBuf.push(people[i])
+     site.bustle.feet(eye,feetBuf)
+     site.shadow?.update(feetBuf)
+    }else site.shadow?.update(people)
     for(const fire of site.lamps){
      if(fire.type!=='hearth')continue
      const range=hypot(eye.x-fire.x,eye.z-fire.z)
@@ -610,6 +619,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
     }
    }else{
     for(const person of people){person.group.visible=false;person.group.matrixWorldAutoUpdate=false}
+    if(site.shadow){site.shadow.dispose();site.shadow=null}
    }
    mergeStatic(site,stage)
    if(stage){

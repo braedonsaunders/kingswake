@@ -141,8 +141,9 @@ export function sunShadow(renderer,key,options){
    if(shadows&&!nested&&!camera.isOrthographicCamera){
     nested=true
     try{
-     shadows.draw(scene,camera,enabled&&schedule.needsUpdate)
-     if(enabled&&shadows.key.castShadow){
+     const sunlit=enabled&&shadows.key.castShadow
+     shadows.draw(scene,camera,sunlit&&schedule.needsUpdate,sunlit)
+     if(sunlit){
       schedule.needsUpdate=false
       // A nested sun pass would move the lamp cache to the sun and back.
       lampScene(scene)?.draw(renderer,camera.position,shadows)

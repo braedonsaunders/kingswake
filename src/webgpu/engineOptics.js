@@ -1,6 +1,6 @@
 import * as T from 'three/webgpu'
 import {Fn,Loop,If,instanceIndex,positionGeometry,varyingProperty,float,vec2,vec3,vec4,mat3,uniform,screenUV as st,screenSize,globalId,texture,storageTexture,
- output,velocity as motion,positionPrevious,positionLocal,modelViewMatrix,mrt,mix,min,max,clamp,abs,dot,cross,length,normalize,fract,floor,sign,sin,cos,acos,screenCoordinate,
+ output,velocity as motion,positionPrevious,positionLocal,modelViewMatrix,mrt,mix,min,max,clamp,abs,dot,cross,length,normalize,fract,floor,sign,sin,cos,acos,
  pow,smoothstep,exp,log,sqrt,ivec2,textureSize} from 'three/tsl'
 import {centreView} from './eyeSpace.js'
 import {eyeContext,centred,instanced,nearPoint} from './eyeView.js'
@@ -294,21 +294,7 @@ function shower(u){
  })()
 }
 
-// Performance has no horizon search. Read the surface from depth alone and
-// ask only the open sky.
-function skyOnly(depth,viewZ,u,sky){
- const px=pixel(depth),z=viewZ(sample(depth).r),at=q=>eye(q,viewZ(sample(depth,q).r),u)
- const p=eye(st,z,u),e=vec2(px.x,0),f=vec2(0,px.y)
- const r=at(st.add(e)).sub(p),l=p.sub(at(st.sub(e))),top=at(st.sub(f)).sub(p),b=p.sub(at(st.add(f)))
- const n=normalize(cross(abs(r.z).lessThan(abs(l.z)).select(r,l),abs(top.z).lessThan(abs(b.z)).select(top,b)))
- const shade=float(1).toVar()
- If(z.greaterThan(0).and(z.lessThan(40)),()=>{
-  shade.assign(sky.shade(u.viewTo.mul(p),u.viewTo.mul(n),dither(screenCoordinate.xy,float(0)).mul(6.2831853)))
- })
- return vec4(shade)
-}
-
-function grade(t,bloom,meter,levels,u,low,portrait,depth,viewZ,patch){
+function grade(t,bloom,meter,levels,u,low,portrait,depth,viewZ){
  const px=pixel(t),tap=(x,y)=>sample(t,st.add(vec2(x,y).mul(px))).rgb
  const c=tap(0,0).toVar(),n=tap(0,-1),s=tap(0,1),r=tap(1,0),l=tap(-1,0)
  if(low){
@@ -329,7 +315,6 @@ function grade(t,bloom,meter,levels,u,low,portrait,depth,viewZ,patch){
   c.assign(mix(c,bent,bead))
  })
  if(low){
-  c.mulAssign(mix(sample(patch).r,1,smoothstep(.5,2.6,luma(c)).mul(.55)))
   // Put the fog and water on the filtered colour. There is no need to
   // store an intermediate picture or a pyramid of its highlights.
   if(depth){
@@ -539,10 +524,9 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
   const hand=d.lessThan(HAND),range=hand.select(u.handClip,u.clip),z=hand.select(d.div(HAND),d)
   return range.x.mul(range.y).div(range.y.sub(z.mul(range.y.sub(range.x)))).mul(hand.select(-1,1))
  }
- function pass(name,reads,target,budget,make,before){
+ function pass(name,reads,target,budget,make){
   let quad
   graph.pass(name,{reads,writes:target?[target]:[],budget,draw({read,write}){
-   before?.()
    if(!quad){
     const material=new T.NodeMaterial()
     material.name=name;material.depthTest=material.depthWrite=material.toneMapped=false
@@ -565,10 +549,7 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
  if(low){
   graph.target('meter',{width:1,height:1,format:'r32float',history:true})
   pass('exposure',['output',{name:'meter',before:true}],'meter',.05,r=>expose(r('output'),r('meter',{before:true}),u))
-  // Performance has no contact search. The open sky alone, at half size,
-  // still puts people and stalls on the ground.
-  pass('sky shade',['depth'],'shade',.3,r=>skyOnly(r('depth'),viewZ,u,sky),look)
-  pass('grade',['output','meter','depth','shade'],null,.45,r=>grade(r('output'),null,r('meter'),0,u,true,null,air&&r('depth'),viewZ,r('shade')))
+  pass('grade',['output','meter','depth'],null,.45,r=>grade(r('output'),null,r('meter'),0,u,true,null,air&&r('depth'),viewZ))
  }else{
   if(air)pass('shafts',['depth'],'beams',.4,r=>shafts(r('depth'),u,shadows,quality==='high',viewZ))
   post=postProcess(graph,renderer,u,quality==='high',air,viewZ,levels,sky,look)
@@ -590,8 +571,7 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
    w=x;h=y
    graph.target('output',{width:w,height:h})
    graph.target('depth',{width:w,height:h,depth:true,history:true})
-   if(low)graph.target('shade',{width:Math.ceil(w/2),height:Math.ceil(h/2),format:'r8unorm'})
-   else{
+   if(!low){
     post.resize(w,h,size)
     if(air)graph.target('beams',{width:Math.ceil(w/4),height:Math.ceil(h/4)})
     graph.target('walked',{width:Math.ceil(w/4),height:Math.ceil(h/4),nearest:true})
@@ -643,7 +623,7 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
   turn=(turn+1)%Math.min(48,Math.ceil(8/(scale*scale)))
   u.jitter.value.set(low?0:.5-halton(turn+1,2),low?0:halton(turn+1,3)-.5)
   air?.(camera)
-  sky.aim(camera)
+  if(!low)sky.aim(camera)
   try{graph.run({scene,hold,history})}finally{
    history?.dispose()
    clipWas.copy(clipNow)

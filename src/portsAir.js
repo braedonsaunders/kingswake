@@ -1,7 +1,10 @@
+import {MeshBasicNodeMaterial} from 'three/webgpu'
+import {Fn,attribute,positionLocal,uv,vec4,varying} from 'three/tsl'
 import * as T from 'three'
 import {burning} from './flames.js'
 import {flock} from './gulls.js'
 
+const {fround}=Math
 const gullFrustum=new T.Frustum(),gullProj=new T.Matrix4(),gullWorld=new T.Sphere()
 
 // Everything that burns or smokes in one ward.
@@ -13,6 +16,85 @@ export function atmosphere(fx){
   else list.push([kind,x,y,z,r,h||0])
  }
  return list.length?[burning(list)]:[]
+}
+
+export function softShadows(root,d,actors){
+ const geo=new T.PlaneGeometry(1,1)
+ geo.rotateX(-Math.PI/2)
+ const mat=new MeshBasicNodeMaterial()
+ mat.name='Ground occlusion'
+ mat.depthWrite=false;mat.transparent=true;mat.fog=false
+ const edge=attribute('rim','vec4'),on=positionLocal.xz
+ const off=varying(vec4(on.sub(edge.xy),edge.zw.sub(on)))
+ mat.outputNode=Fn(()=>{
+  off.x.min(off.y).min(off.z).min(off.w).lessThan(0).discard()
+  const st=uv().mul(2).sub(1),a=st.dot(st).oneMinus().max(0)
+  return vec4(.025,.012,.006,a.mul(a,.56))
+ })()
+ const sites=d.lots.filter(p=>p.type!=='garland'&&p.type!=='gate'&&p.type!=='wall'&&!p.inside)
+ const inn=d.lots.find(p=>p.room)
+ if(inn){
+  const {bar,table}=inn.room
+  for(const a of [bar,table])sites.push({x:inn.x+a.x,y:inn.y,z:inn.z+a.z,w:a.w,d:a===table?2.13:.81,a:a.a||0})
+ }
+ const hall=d.lots.find(p=>p.hall)
+ if(hall)for(const q of hall.hall.solid)sites.push({x:hall.x+q.x,y:hall.y,z:hall.z+q.z,w:q.w,d:q.d,a:0})
+ const m=new T.InstancedMesh(geo,mat,actors+sites.length)
+ m.name='Ground occlusion'
+ m.instanceMatrix.setUsage(T.DynamicDrawUsage)
+ const p=new T.Object3D()
+ // A shadow ends where the floor does. Hung out over the water beside a pier it
+ // looks like more pier.
+ const rims=new Float32Array((actors+sites.length)*4)
+ for(let i=0;i<rims.length;i++)rims[i]=i%4<2?-1e4:1e4
+ geo.setAttribute('rim',new T.InstancedBufferAttribute(rims,4))
+ const rim=(x,z,u,v,reach)=>{let was=d.level(x,z),s=.1;for(;s<reach;s+=.1){const y=d.level(x+u*s,z+v*s);if(Math.abs(y-was)>.3)return s-.1;was=y}return 1e4}
+ m.frustumCulled=false
+ m.renderOrder=1
+ root.add(m);m.updateWorldMatrix(true,false);m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false
+ let i=0
+ for(const {x,y,z,w,d,a} of sites){
+  p.position.set(x,y+.019,z)
+  p.rotation.set(0,a,0)
+  p.scale.set(2+w*1.76,1,2+d*1.76)
+  p.updateMatrix()
+  const X=1+w*.88,Z=1+d*.88,R=a?Math.hypot(X,Z):0
+  rims.set([x-rim(x,z,-1,0,R||X),z-rim(x,z,0,-1,R||Z),x+rim(x,z,1,0,R||X),z+rim(x,z,0,1,R||Z)],i*4)
+  m.setMatrixAt(i++,p.matrix)
+ }
+ const start=i,ma=m.instanceMatrix.array
+ let uploaded=false,init=start,minD=1e9,maxD=-1
+ return {
+  update(actors){
+   let i=start
+   for(const {group} of actors){
+    if(!group.visible)continue
+    const {x,y,z}=group.position
+    const slope=d.level(x,z-.5)-d.level(x,z+.5)
+    p.rotation.set(Math.atan(slope),0,0)
+    p.position.set(x,y+.034+(slope>.08?.057:0),z)
+    p.scale.set(1.48,1,1.36)
+    p.updateMatrix()
+    const o=i*16,e=p.matrix.elements
+    let dirty=i>=init
+    if(dirty)init=i+1
+    for(let k=0;k<16;k++){const v=fround(e[k]);if(ma[o+k]!==v){ma[o+k]=v;dirty=true}}
+    if(dirty){if(i<minD)minD=i;if(i>maxD)maxD=i}
+    i++
+   }
+   m.count=i
+   if(!uploaded){
+    m.instanceMatrix.clearUpdateRanges();m.instanceMatrix.addUpdateRange(0,i*16);m.instanceMatrix.needsUpdate=true
+    uploaded=true;minD=1e9;maxD=-1;return
+   }
+   if(minD<i){
+    const hi=Math.min(maxD,i-1)
+    m.instanceMatrix.clearUpdateRanges();m.instanceMatrix.addUpdateRange(minD*16,(hi-minD+1)*16);m.instanceMatrix.needsUpdate=true
+    if(maxD>hi)minD=hi+1;else{minD=1e9;maxD=-1}
+   }
+  },
+  dispose(){m.removeFromParent();m.dispose();mat.dispose();geo.dispose()}
+ }
 }
 
 // Gulls lift over the ship channel, wheel into the turn and coast home.

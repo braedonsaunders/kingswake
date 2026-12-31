@@ -93,9 +93,10 @@ function openSky({map,sunMap,at,toSun,light,settings},rel,normal,turn){
    const f=float(i).add(.5).div(SKY_TAPS),a=turn.add(float(i).mul(2.39996))
    const d=circle(a).mul(f.mul(SKY_REACH))
    const depth=textureLoad(map,ivec2(p.add(d.mul(at.w)).mul(size).clamp(0,size-1)))
-   // Ground rising up a slope or a tilted deck is not something standing on it.
+   // Ground rising up a slope or a tilted deck is not something standing on it,
+   // nor is a paving stone or a drift lying a hand above the earth under it.
    const gap=at.y.sub(depth.mul(SKY_DEEP)).sub(rel.y.sub(dot(lean,d)))
-   hidden.addAssign(smoothstep(.07,.24,gap).mul(smoothstep(1.9,4.4,gap).mul(.75).oneMinus()))
+   hidden.addAssign(smoothstep(.16,.36,gap).mul(smoothstep(1.9,4.4,gap).mul(.75).oneMinus()))
   })
   // The sun's own shadow does this work where it falls. Stay light there, and
   // light again in full sun, so that nothing is shaded twice.
@@ -276,8 +277,9 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
  }
  // A frame graph can skip the near pass when the eye and casters stand
  // still. If both keep moving, give a deferred far pass the next frame.
- function draw(scene,eye,nearDue=true){
-  const sun=ready&&key.castShadow
+ // Performance can ask for the open sky alone.
+ function draw(scene,eye,nearDue=true,sunlit=true){
+  const sun=ready&&sunlit
   if(sun&&distant.dirty(scene,renderer))due=true
   const redraw=sun&&(first||nearDue&&!deferred),redrawWide=sun&&(first||due&&!redraw)
   // Twenty times a second keeps a walker's patch under their feet. A ship
