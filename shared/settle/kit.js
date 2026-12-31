@@ -65,7 +65,7 @@ export const PROP_TYPES=new Set([
  'hides','kettle','still','telescope','easel','piano'
 ])
 
-export const BEAST_KINDS=new Set(['horse','ox','cow','sheep','goat','pig','hen','duck','dog','cat'])
+export const BEAST_KINDS=new Set(['horse','ox','cow','sheep','goat','pig','hen','duck','goose','gander','dog','cat'])
 export const PLACE_SIZES=new Set(['village','cluster','camp','stop'])
 export const PLACE_ONS=new Set(['shore','road','bush','island','river','water'])
 export const JOB_KINDS=new Set(['delivery','hunt','mystery','rescue','race','build','bandits','escort','collection','wager'])
@@ -1536,11 +1536,14 @@ export function planPlace(rawPlace,{register=false}={}) {
   const n=max(1,bs.n||1)
   for(let k=0;k<n;k++){
    const ang=k*2.39996+bi*1.7,rad=n===1?0:1.1+1.3*(k/n)
-   settleBeasts.push({
+   const b={
     kind:bs.kind,x:bs.x+sin(ang)*rad,z:bs.z+cos(ang)*rad,a:bs.a??ang,
-    r:bs.r??(bs.kind==='hen'||bs.kind==='duck'?4.5:bs.kind==='dog'?7:3.5),
+    r:bs.r??(bs.kind==='hen'||bs.kind==='duck'||bs.kind==='goose'||bs.kind==='gander'?4.5:bs.kind==='dog'?7:3.5),
     coat:bs.coat,size:bs.size
-   })
+   }
+   if(bs.id!=null)b.id=n===1?bs.id:bs.id+'_'+k
+   for(const key of ['name','shy','routine','rosette','graze','y','walk','run','returnAfter'])if(bs[key]!==undefined)b[key]=bs[key]
+   settleBeasts.push(b)
   }
  }
  // There is a dog wherever people live, and villages and settled clusters keep

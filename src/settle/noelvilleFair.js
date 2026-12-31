@@ -1502,78 +1502,7 @@ export function buildNoelvilleFair(kit) {
   })
 
   // BARNABE THE 412-LB STAR HOG (LYING DOWN IN STRAW, BREATHING, TWITCHING HIS EARS!)
-  const pigGroup = new T.Group()
-  pigGroup.name = 'Barnabe 412-lb Prize Hog'
-  pigGroup.position.set(9.25, 0.12, -1.35)
-  pigGroup.rotation.y = -PI / 2 - 0.24 // 3/4 view toward midway fence & View 5!
-  host.add(pigGroup)
-
-  // Breathing reclining torso + heavy resting head + tucked legs + blue silk rosette
-  const barnabeBody = new T.Group()
-  pigGroup.add(barnabeBody)
-  const pigP = [], pigM = []
-  // Broad heavy reclining hog shoulders, deep barrel belly settled into straw, plump hams
-  addSphere(pigP, 0.54, 1.12, 0.76, 1.48, 0, 0.36, 0.0, 0xf2b5a8, 14)       // heavy main barrel
-  addSphere(pigP, 0.44, 1.18, 0.72, 1.05, 0, 0.38, 0.42, 0xf5bfb3, 12)      // broad front shoulders
-  addSphere(pigP, 0.46, 1.16, 0.74, 1.08, 0, 0.36, -0.46, 0xeba79a, 12)     // rounded 412-lb hams
-  addSphere(pigP, 0.48, 1.24, 0.42, 1.22, -0.08, 0.18, 0.0, 0xeda89c, 10)   // soft belly fold in straw
-  // Subtle warm dusty flank patches so he reads like a real fairground champion hog!
-  addSphere(pigP, 0.24, 0.9, 0.6, 1.1, 0.36, 0.44, -0.26, 0xdca094, 8)
-  addSphere(pigP, 0.18, 0.85, 0.5, 0.95, -0.34, 0.40, 0.14, 0xd89c90, 8)
-  // Heavy resting neck roll, sloping forehead, drooping cheeks/jowls & big oval snout on straw!
-  addSphere(pigP, 0.33, 1.08, 0.82, 0.98, 0, 0.39, 0.72, 0xf4bab0, 12)      // thick neck roll
-  addSphere(pigP, 0.30, 0.98, 0.86, 1.08, 0, 0.36, 0.96, 0xf6c2b6, 12)      // broad head
-  addSphere(pigP, 0.22, 1.28, 0.64, 0.88, 0, 0.25, 0.96, 0xefa99b, 10)      // plump drooping jowls
-  addCyl(pigP, 0.135, 0.165, 0.22, 12, 0, 0.25, 1.24, 0xe28d80, PI / 2 - 0.1) // big flat snout
-  for (const sx of [-0.055, 0.055]) {
-    addSphere(pigP, 0.028, 1.0, 1.3, 0.6, sx, 0.32, 1.35, 0x4d221e, 6)      // recessed dark nostrils
-    // Sleepy half-closed content hog eyes under soft brow folds
-    addBox(pigP, 0.075, 0.022, 0.03, sx * 3.1, 0.44, 1.12, 0x2a1d19, sx * 0.2)
-    addSphere(pigP, 0.048, 1.3, 0.55, 0.8, sx * 3.0, 0.48, 1.10, 0xeca496, 6)
-  }
-  // Tucked-under reclining legs & dark cloven trotters resting comfortably in the straw!
-  // Front legs stretched lazily forward under his jowls
-  for (const sx of [-1, 1]) {
-    addPart(pigP, beamGeo([sx * 0.34, 0.24, 0.52], [sx * 0.42, 0.12, 0.96], 0.098, 0.072, 7), 0xe9a395)
-    addCyl(pigP, 0.068, 0.076, 0.09, 7, sx * 0.43, 0.07, 1.00, 0x3b2c25, PI / 2)
-    // Hind legs tucked lazily beside his heavy haunch
-    addPart(pigP, beamGeo([sx * 0.38, 0.24, -0.46], [sx * 0.48, 0.12, -0.14], 0.105, 0.076, 7), 0xe69f91)
-    addCyl(pigP, 0.068, 0.076, 0.09, 7, sx * 0.50, 0.07, -0.10, 0x3b2c25, PI / 2)
-  }
-  // Curly pink pig tail resting at his rump
-  const tailT = new T.TorusGeometry(0.088, 0.024, 6, 12, PI * 1.75)
-  tailT.translate(0, 0.38, -0.96)
-  addPart(pigP, tailT, 0xe49688)
-  // Pleated royal-blue & gold 1st-Prize silk rosette seated cleanly proud on Barnabe's shoulder!
-  addCyl(pigP, 0.20, 0.20, 0.048, 16, 0.59, 0.44, 0.24, 0x1b4b99, 0, 0, PI / 2 + 0.36)
-  addCyl(pigM, 0.10, 0.10, 0.068, 12, 0.61, 0.45, 0.24, 0xe8bc48, 0, 0, PI / 2 + 0.36)
-  addBox(pigP, 0.028, 0.32, 0.082, 0.615, 0.16, 0.18, 0x2052a4, 0, 0, -0.16)
-  addBox(pigP, 0.028, 0.32, 0.082, 0.615, 0.16, 0.29, 0x2052a4, 0, 0, -0.10)
-
-  addSphere(pigP, 0.13, 0.32, 1.05, 1.25, 0.28, 0.58, 0.98, 0xec9f91, 8, 0.45, 0.22, -0.62)
-  const pigGeoP = mergeParts([...pigP, ...pigM])
-  disposables.push(pigGeoP)
-  const pigMeshP = new T.Mesh(pigGeoP, sharedCarvedMaterial())
-  pigMeshP.castShadow = false
-  barnabeBody.add(pigMeshP)
-
-  // Independent animated floppy pig ears (flick / twitch periodically to shoo flies!)
-  const makeBarnabeEar = side => {
-    const earG = new T.Group()
-    earG.position.set(side * 0.22, 0.54, 0.88)
-    const ep = []
-    addSphere(ep, 0.13, 0.32, 1.05, 1.25, side * 0.06, 0.04, 0.10, 0xec9f91, 8, 0.45, side * 0.22, -side * 0.62)
-    addSphere(ep, 0.08, 0.24, 0.85, 0.95, side * 0.09, -0.02, 0.17, 0xe28d80, 7, 0.55, side * 0.25, -side * 0.72)
-    const eg = mergeParts(ep)
-    disposables.push(eg)
-    const em = new T.Mesh(eg, sharedCarvedMaterial())
-    em.castShadow = false
-    earG.add(em)
-    barnabeBody.add(earG)
-    return earG
-  }
-  // Far right ear merged into pig body; prominent front left ear twitches independently!
-  const barnabeEarL = makeBarnabeEar(-1)
+  // Barnabe the prize hog is built by the shared animal base (shared/animals.js + src/placeAnimals.js).
 
   // -------------------------------------------------------------------------
   // G. THREE SILLY SCENES YOU CAN FIND BY WALKING!
@@ -1843,12 +1772,7 @@ export function buildNoelvilleFair(kit) {
     evenMounts.position.y = bob
     oddMounts.position.y = -bob
 
-    // 2. Barnabe the 412-lb Reclining Hog: slow deep belly breathing + occasional ear flicks!
-    const breath = sin(t * 1.45)
-    barnabeBody.scale.set(1 + 0.018 * breath, 1 + 0.036 * breath, 1)
-    const flickL = pow(max(0, sin(t * 0.62) * sin(t * 11.5)), 8)
-    barnabeEarL.rotation.z = flickL * 0.52
-    barnabeEarL.rotation.x = flickL * 0.24
+    // 2. Barnabe is animated and voiced by the shared placeAnimals driver.
 
     // 3. Silly Scene 1: Wobbling oversized 2.3 m prize turnip
     turnipGroup.visible = g?.population?.live.get(s.id+'.fair61')?.clip === 'bear'

@@ -467,6 +467,7 @@ const noelvilleFairground={
   [11.5,12.5,24.5,12.5,1.8]
  ],
  beasts:[
+  {id:'barnabe',kind:'pig',name:'Barnabé',size:1.28,shy:0,x:9.25,z:-1.35,a:1.33,r:0,routine:'recline-prize',rosette:true},
   {kind:'horse',x:23.5,z:-15.5,n:2,a:-1.1},
   {kind:'horse',x:-22.5,z:-19.5,n:1,a:.5},
   {kind:'dog',x:-5.6,z:19.0,n:1,a:.25}

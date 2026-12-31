@@ -31,7 +31,7 @@ import {leavePair} from './pair.js'
 import {breakFree} from './justice.js'
 import {guarded} from '../shared/medicine.js'
 import {hitAnimal,scatter,survey,tickHunt,leaveHunt} from './hunt.js'
-import {quarry,bodyHeight} from '../shared/hunt.js'
+import {animalSpec,bodyHeight} from '../shared/hunt.js'
 import {guns,isGun,bayonet,rounds,spare,loadTime} from '../shared/arms.js'
 import {blows,choice,windUp,replyTime} from '../shared/combat.js'
 import {arc,bowVelocity,bowRange,campObstacle,campPoint,chainWindow,costs,fighters,focusTime,gravity,mastery,shelter} from '../shared/combat.js'
@@ -483,7 +483,7 @@ function intercept(a,b,target){
   if(!target.beast)return cylinder(a,b,target,.385,posture(target)===2?.93:.385,.08,posture(target)?stature(target):1.9,target.yaw||0)
   // Project into the animal's frame. A broadside and a head-on shot
   // should not present the same target. A standing bear exposes its chest.
-  const {body:[r,l,height],head:[f,h,hr]}=quarry[target.kind],s=target.scale
+  const {body:[r,l,height],head:[f,h,hr]}=animalSpec(target.kind),s=target.scale
   const up=target.kind==='bear'&&(target.warn||target.move==='maul'&&target.wind)
   const body=cylinder(a,b,target,(r+.045)*s,(up?.43:l)*s,height*.29*s,height*s*(up?1.52:1),target.yaw)
   const ahead=s*(up?.18:f),y=up?1.49:h

@@ -1,6 +1,7 @@
 // Animals that can be hunted. Livestock belongs to the farms.
 // Body dimensions in metres (half width, half length and back height).
 // Antlers, tails and the gap under a belly don't take a shot.
+import {ANIMAL_KINDS} from './animals.js'
 const bird=(r,l,h,hp=9)=>({hp,body:[r,l,h],head:[l,h,.078],run:4,meat:1})
 export const quarry={
  heron:bird(.13,.21,.83,14),eagle:bird(.19,.33,.48,20),osprey:bird(.15,.28,.28,13),cormorant:bird(.14,.28,.31,13),
@@ -18,6 +19,7 @@ export const quarry={
  hare:   {hp:13,body:[.15,.22,.3],head:[.14,.31,.11],run:5.6,meat:2,furs:1},
  raccoon:{hp:19,body:[.16,.3,.39],head:[.27,.38,.13],run:4.4,meat:1,furs:1}
 }
+export const animalSpec=kind=>quarry[kind]||ANIMAL_KINDS[kind]
 export const beastScale=(h,k)=>(h.kind==='bear'?1.18:h.kind==='wolf'?1.1:h.kind==='skunk'?1.15:k&&h.kind==='moose'?.86:1)*(.94+.12*((h.seed*37+k*.31)%1))
 export const attacks={
  swipe: {wind:.83,lock:.35,reach:2.45,damage:21,rest:1.1,label:'Swipe',sound:'huff'},
@@ -26,11 +28,13 @@ export const attacks={
  rush:  {wind:1.15,lock:.52,reach:1.92,damage:29,rest:1.5,label:'Rush',sound:'bear',speed:8.6,heavy:true},
  charge:{wind:1.32,lock:.58,reach:2.1,damage:34,rest:1.95,label:'Charge',sound:'moose',speed:10,heavy:true}
 }
-export const bodyHeight=e=>e.beast?quarry[e.kind].body[2]*e.scale:1.9
+export const bodyHeight=e=>e.beast?(animalSpec(e.kind)?.body[2]??1)*(e.scale||1):1.9
 export const threats=v=>Object.values(v?.tracks||{}).filter(e=>e.hp>0&&e.target)
 
 export function butcher(kind,knife=false){
- const {meat,hide,pelt,furs,skin:own}=quarry[kind],goods={}
+ const spec=animalSpec(kind)
+ if(!spec)return {}
+ const {meat,hide,pelt,furs,skin:own}=spec,goods={}
  if(meat)goods.meat=meat
  const [skin,n]=own||(hide?['hide',hide]:pelt?['pelt',pelt]:['furs',furs])
  if(n)goods[skin]=n+(knife?1:0)

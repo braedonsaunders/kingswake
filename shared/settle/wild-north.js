@@ -107,6 +107,9 @@ export default [
    [0,-16,0,16,2.2],
    [-12,-1.5,-3.6,0,1.2]
   ],
+  beasts:[
+   {id:'missus',kind:'goose',name:'Missus',coat:'canada',size:1.08,shy:0,x:0,z:1,r:0,routine:'magistrate-goose'}
+  ],
   doings:[
    {id:'biscuit',cost:{trailbread:1},label:'Offer trail bread to the goose',
      pair:{kind:'witness',wait:10,reach:11,leave:8,resident:'vatcher',residentName:'Barnaby Vatcher',verb:'Stand witness for',solo:'Call Barnaby Vatcher as witness',secs:4},

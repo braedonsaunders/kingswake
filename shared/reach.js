@@ -1,7 +1,7 @@
 // Distances to the visible working edge at contact, in metres from the eye.
 // The step closes the gap through normal movement, never extra damage range.
 import {arms} from './weapons.js'
-import {quarry} from './hunt.js'
+import {animalSpec} from './hunt.js'
 export const edges={sword:2.14,steel:2.18,knife:1.37,spear:3.26,boardingaxe:1.71,maul:1.86,musket:2.16,
  axe:1.52,pick:1.49,shovel:1.58,hammer:1.32,drill:1.32,lantern:1.19,hands:1.06}
 export const edgeOf=(k,p)=>edges[k==='sword'&&p.gear?.steel?'steel':k]??0
@@ -9,10 +9,10 @@ export const impactTime=(k,heavy)=>arms[k]?.[heavy?'heavy':'contact']??(k==='mus
 export const swingTime=(k,heavy)=>arms[k]?.[heavy?'power':'delay']??(heavy?.92:.55)
 export function surface(p,e){
  if(!e.beast)return .385
- const {body:[r,l]}=quarry[e.kind],a=Math.atan2(e.x-p.x,p.z-e.z)-e.yaw
+ const {body:[r,l]}=animalSpec(e.kind),a=Math.atan2(e.x-p.x,p.z-e.z)-e.yaw
  return e.scale/Math.hypot(Math.cos(a)/(e.kind==='bear'&&e.warn?.43:l),Math.sin(a)/r)
 }
 export function gap(p,e){
- const rise=e.beast?e.y+quarry[e.kind].body[2]*e.scale*.8-p.y-1.46:e.y-p.y
+ const rise=e.beast?e.y+animalSpec(e.kind).body[2]*e.scale*.8-p.y-1.46:e.y-p.y
  return Math.hypot(Math.max(0,Math.hypot(e.x-p.x,e.z-p.z)-surface(p,e)),rise)
 }

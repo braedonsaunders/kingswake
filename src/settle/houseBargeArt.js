@@ -12,6 +12,7 @@ import {seeded} from '../../shared/rules.js'
 import {graniteMasonry} from '../webgpu/stonework.js'
 import {skin,pair} from '../surfaces.js'
 import {hemp,ropeGeometry,hang,turns} from '../cordage.js'
+import {single,has} from '../props.js'
 import {
  HOUSE_BARGE_ID,HOUSE_SCOW_W,HOUSE_SCOW_L,HOUSE_SKIRT_Y,
  HOUSE_DECK_Y,HOUSE_FLOOR_Y,HOUSE_TUG_Z,HOUSE_TUG_L,HOUSE_TUG_W,HOUSE_TUG_Y,
@@ -348,8 +349,6 @@ function buildHouseBarge(kit){
   whistleSteam:new T.MeshBasicMaterial({color:0xf4f6f8,transparent:true,opacity:.0,depthWrite:false}),
   geranium:new T.MeshStandardMaterial({color:0xc92c24,roughness:.75}),
   leafGreen:new T.MeshStandardMaterial({color:0x2e5c2c,roughness:.82}),
-  henWhite:new T.MeshStandardMaterial({color:0xefe8d6,roughness:.86}),
-  henBrown:new T.MeshStandardMaterial({color:0x8a522c,roughness:.86}),
   redNav:new T.MeshStandardMaterial({color:0xd42a1e,emissive:0xff2612,emissiveIntensity:1.15,roughness:.22}),
   greenNav:new T.MeshStandardMaterial({color:0x1ea852,emissive:0x16c858,emissiveIntensity:1.15,roughness:.22}),
   rugRed:new T.MeshStandardMaterial({color:0x78322a,roughness:.92}),
@@ -790,11 +789,9 @@ function buildHouseBarge(kit){
  addBox(coop,1.35,.92,.95,mats.deckBoardB,0,.46,0,0,0,0,1.1)
  addBox(coop,1.52,.08,1.12,mats.roofSlate,0,.98,0,.18,0,0,1.1)
  for(let ci=-.52;ci<=.52;ci+=.16)addBox(coop,.035,.64,.035,mats.cedarCrib,ci,.46,.49)
- for(const [hx,mat] of [[-.24,mats.henWhite],[.26,mats.henBrown]]){
-  const hBody=new T.Mesh(new T.SphereGeometry(.14,8,6),mat)
-  hBody.scale.set(1.2,.85,.9);hBody.position.set(hx,.26,.18);coop.add(hBody)
-  const hHead=new T.Mesh(new T.SphereGeometry(.075,7,6),mat)
-  hHead.position.set(hx,.38,.28);coop.add(hHead)
+ if(has('hen'))for(const [hx,hyaw] of [[-.24,.45],[.26,-.35]]){
+  const h=single('hen',{close:true})
+  h.position.set(hx,.08,.12);h.rotation.y=hyaw;h.scale.setScalar(.86);coop.add(h)
  }
  // Wooden rainwater barrel + bucket beside the back steps
  addCyl(vessel,.34,.31,.88,12,mats.deckBoardC,-2.45,HOUSE_DECK_Y+.44,-6.15)

@@ -1,26 +1,16 @@
-import {grazeAt} from '../shared/paddock.js'
 import {sides,iron} from './portsMason.js'
 import {hash} from './timbers.js'
 import {log,boulder,rubble,cabin,grey,peeled,sign} from './backwoods.js'
 import {plant} from './portsGreens.js'
 import {makeFolk} from './folk.js'
-import {makeBeast} from './beasts.js'
-import {makeDog} from './dog.js'
-import {coated} from './dealers.js'
+import {makePlaceAnimals} from './placeAnimals.js'
 import {straw,well} from './farmYard.js'
 import {each,boards,trim,roofZ,rails,strawFloor,hayHeap,wheelOff,washing,woodstack,garden,silver,sawn,frameHouse,gallery,dimmed} from './wayKit.js'
 import {house,pot,posting} from '../shared/wayPlans.js'
 // Houses that stand by themselves along the road, and who has them.
 const {sin,cos,PI,min,max,abs,hypot,floor,round,atan2}=Math
-// Beasts that belong to a place. Each has a patch to walk about in: x,z,r.
-export function herd(kit,list){
- const all=(list||[]).map((o,i)=>{const seed=hash(i,kit.site.index||1),q=o.kind==='dog'?makeDog({name:kit.site.id+' dog',coat:0x6b4728,collar:0x9a2f26,seed:seed*9.7,size:o.size||.88}):makeBeast(o.kind,{scale:o.size||1,seed}),v={o,q,x:o.x,z:o.z,a:o.a||0,seed};if(o.coat&&o.coat!=='bay')q.mesh.material=v.skin=coated(q.mesh.material,o.coat);kit.root.add(q.group);return v})
- return {all,update({t,dt,d,g}){t=g?.w?.time??t;for(const [i,v] of all.entries()){const {o,q}=v;q.group.visible=d<150;if(d>=150)continue
-   Object.assign(v,grazeAt(o,v.seed,t,(q.way?.walk??1.25)*.7))
-   const speed=v.v
-   const y=o.y??kit.ground(v.x,v.z);q.group.position.set(v.x,y,v.z);q.group.rotation.y=v.a;q.update(t+i*7,dt,speed,{graze:!speed&&o.graze!==false&&sin(t*.13+i*2.1)>-.2?1:0,look:.7*sin(t*.31+i*3)},d)}},
-  dispose(){for(const v of all){v.q.dispose();v.skin?.dispose()}}}
-}
+// Beasts that belong to a place. Driven by the unified shared animal base.
+export const herd=(kit,list)=>makePlaceAnimals(kit,list)
 // Whoever is about, and everything that breathes.
 export function living(kit,{more=[],update,dispose}={}){const dim=dimmed(kit.lights),folk=makeFolk(kit,kit.site.folk||[]),beasts=herd(kit,[...(kit.site.beasts||[]),...more]);return {update(o){dim(o);folk.update(o);beasts.update(o);update?.(o)},dispose(){folk.dispose();beasts.dispose();dispose?.()}}}
 const weeds=(b,ground,n,at,seed=1,h=.8)=>each(n,i=>{const [x,z]=at(i);plant(b,[2,10,4,3,2][(i+seed)%5],x,ground(x,z)-.03,z,h*(.7+.6*hash(i,seed)),h*(.6+.5*hash(i,seed+2)),i*1.7,{shade:.85+.2*hash(i,4)})})
@@ -79,7 +69,7 @@ export function* limekiln(kit){
  // White crumbs of it wherever a barrow has gone.
  each(90,i=>{const t=hash(i,1),x=K.x+(8.6)*t+(hash(i,2)-.5)*2.2,z=.6-3*t*t+(hash(i,3)-.5)*2.4+(t<.2?1:0),r=.03+.07*hash(i,4)**2;b.at(x,ground(x,z),z,i).round('plain',0xeae5d9,0,-.01,0,r,r*.9,r*.55,5)})
  b.put('bucket',-1.6,ground(-1.6,1.1),1.1,.3,1,0xf2eee4);b.put('trough',8.8,ground(8.8,-3),-3,PI/2,1);b.put('pick',-8.6,ground(-8.6,2.2)+.4,2.2,.4,1,null,.9);weeds(b,ground,14,i=>[-12+24*hash(i,7),9.2+.7*hash(i,8)],seed)
- return living(kit,{more:[{kind:'horse',x:9.2,z:-4.6,a:.4,size:.82,coat:'roan',graze:true}]})
+ return living(kit)
 }
 // ---------------------------------------------------------------------------
 export function* posthouse(kit){

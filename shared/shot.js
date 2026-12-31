@@ -1,13 +1,13 @@
 // One rule for where a ball goes, kept by both sides. Whoever fires sees it land
 // on the frame the trigger is pulled, and the server comes to the same answer.
-import {quarry} from './hunt.js'
+import {animalSpec} from './hunt.js'
 import {guns,pellets} from './arms.js'
 import {barrel,obstacle} from './cover.js'
 const {hypot,abs,max,sqrt,sin,cos,round}=Math
 const gap=(a,b)=>hypot(a.x-b.x,a.y-b.y,a.z-b.z)
 const parts=['arm','arm','leg','leg']
 export function shape(row,e){
- const beast=e.beast&&quarry[e.kind],s=beast?e.scale||1:e.danger?e.size||1:1,width=e.danger?e.width||1:1
+ const beast=e.beast&&animalSpec(e.kind),s=beast?e.scale||1:e.danger?e.size||1:1,width=e.danger?e.width||1:1
  const pts=[]
  for(let i=5;i<50;i+=3){
   if(!row.slice(i,i+3).every(Number.isInteger))return
