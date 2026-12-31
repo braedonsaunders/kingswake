@@ -118,7 +118,7 @@ function panel(g,status,voice,now,sea){
    progress=j.heat/watches[j.port].patience
    tone='warn'
   }
-  const rank=wanted?'<i aria-label="Wanted level '+j.level+' of 3">'+'◆'.repeat(j.level)+'◇'.repeat(3-j.level)+'</i>':''
+  const rank=wanted?'<i aria-label="Wanted level '+j.level+' of 5">'+'◆'.repeat(Math.min(5,j.level))+'◇'.repeat(Math.max(0,5-j.level))+'</i>':''
   const html=small?seal+'<div><strong>'+(phase?.short||'Wanted')+rank+'</strong></div>':seal+'<div><strong>'+label+rank+'</strong><span>'+hint+'</span></div>'
   if(status.last!==html){
    status.firstChild.innerHTML=html;status.last=html;status.dataset.tone=tone

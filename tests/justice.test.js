@@ -315,7 +315,8 @@ test('agents of the watch follow through real inn doors without passing through 
  for(const port of w.atlas.ports){
   const d=district(w.atlas,port),inn=d.lots.find(o=>o.room)
   p.travel={...d.world(inn.x,inn.z+.44),y:inn.y,yaw:0,pitch:0,steps:0}
-  p.justice={port:port.id,level:2,fine:8,charge:'assault'}
+  // Somebody has just reported it: the watch knows the house.
+  p.justice={port:port.id,level:2,fine:8,charge:'assault',offenseAt:w.w.time}
   p.tool='sword';p.hp=100
   for(let i=0;i<95&&p.hp===100;i++){
    tick(w)
