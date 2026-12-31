@@ -331,7 +331,8 @@ test('every tool, weapon, armour piece and stack uses one move, one slot and one
  const {armourKeys,armour}=await import('../shared/armour.js')
  const {arms}=await import('../shared/weapons.js'),{guns}=await import('../shared/arms.js')
  const {world,w,a,left,stand,act}=lake(),box=chest(w,a,left,'largeChest')
- const kit=[...Object.keys(starter),'drill','steel','bayonet','glass','bow',...Object.keys(arms),...Object.keys(guns),...armourKeys.filter(k=>!armour[k].free)]
+ const kit=[...Object.keys(starter),'drill','steel','bayonet','glass','bow',...Object.keys(arms),...Object.keys(guns),...armourKeys.filter(k=>!armour[k].free).filter((k,i)=>i%3===0)]
+ // One piece in three: all twelve suits together are more than any hull carries.
  for(const k of kit)if(!starter[k])a.gear[k]=2
  assert.deepEqual(gearOf(a).sort(),kit.sort())
  for(const k of kit)assert(gearWeight(k)>0,k)

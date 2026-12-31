@@ -3,6 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
+import {paths} from '../server/prepare.js'
 import {found,hearths,tickHolds} from '../server/holds.js'
 import {keeping} from '../server/homecoming.js'
 import {store,give} from '../server/goods.js'
@@ -200,11 +201,13 @@ test('a harbour sale and purchase move the same prices as a player at its counte
  assert.equal(a.d.stock.gold,was+price-cost)
 })
 
-test('six independent barges sail at once and each uses her own berth and crew',t=>{
+test('six independent barges sail at once and each uses her own berth and crew',async t=>{
  // Another lake first, so the ticks below are the work and not node compiling it.
  const early=lake();for(const c of early.towns)for(const b of c.wharves)early.route(c,early.towns.find(t=>t!==c),'ore','grain',b)
  for(let i=0;i<1500;i++){early.w.time=Math.round((early.w.time+.1)*10)/10;tickHolds(early.world)}
  const {world,w,v,towns,route,sail}=lake()
+ // As on the server: ways are looked for between the ticks, a millisecond at a time.
+ world.paths=paths(world)
  const ids=new Set(),lines=[]
  for(const c of towns){
   const other=towns.find(t=>t!==c)
@@ -229,6 +232,7 @@ test('six independent barges sail at once and each uses her own berth and crew',
   const start=process.cpuUsage()
   tickHolds(world)
   const own=process.cpuUsage(start),took=(own.user+own.system)/1000;if(took>worst){worst=took;when=i}
+  for(let k=0;k<60;k++)await new Promise(setImmediate)
  }
  assert.ok(lines.every(l=>l.n>=1))
  t.diagnostic('Six barges, 4,000 settlement ticks, worst '+worst.toFixed(2)+' ms at '+when)
