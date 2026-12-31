@@ -12,7 +12,7 @@ const money=n=>n==null?'':esc(n)+' '+icon('gold')
 const short=s=>(s||'').match(/[^.!?]+[.!?]?/g)?.slice(0,2).join('')||''
 const art=i=>{
  const k=String(i.art||i.id)
- if(k.startsWith('<'))return k
+ if(i.art&&k.startsWith('<'))return k
  const url=k.includes('/')?k:'/art/gear/'+k+'.webp'
  return '<img alt="" draggable="false" src="'+esc(asset(url))+'">'
 }
@@ -31,7 +31,11 @@ export function makeCounter(g,{modal,page,resume,turn}){
  const sellable=i=>i.actions?.sell!==false&&(i.sell!=null||i.actions?.sell)&&i.have>=(i.lot||1)
  const trade=(i,op)=>op==='sell'?sellable(i):i.actions?.buy!==false&&!i.onlySell
  const label=(i,op)=>i.actions?.[op]||labels[op]
- const price=(i,op,n)=>i.quote?i.quote(op,n):op==='sell'?i.sell==null?null:i.sell*n:i.price==null?null:i.price*n
+ function price(i,op,n){
+  if(i.quote)return i.quote(op,n)
+  const value=op==='sell'?i.sell:i.price
+  return value==null?null:value*n
+ }
  function limit(i,op){
   if(op==='sell')return min(floor(i.have/(i.lot||1)),i.want??Infinity)
   if(i.preview)return 1
@@ -198,7 +202,7 @@ export function makeCounter(g,{modal,page,resume,turn}){
     html+=button(op,esc(reason||name+(qty>1?' × '+qty:''))+(reason?'':money(value)),(reason?'disabled ':'')+(op===mode?'class="ct-primary"':''))
     hints.push(hint(op==='buy'?'A':'X',op==='buy'?'Enter':'X',name))
    }
-   const fit=i.fit||i.actions?.try,compare=i.stats?.some(v=>v.compare!=null)
+   const fit=i.fit||i.actions?.try||s.on?.try&&i.actions?.try!==false,compare=i.stats?.some(v=>v.compare!=null)
    if(fit||compare){
     const name=fit?trying?'Take off':label(i,'try'):compared?'Hide comparison':'Compare'
     html+=button(fit?'try':'compare',esc(name))
@@ -208,6 +212,7 @@ export function makeCounter(g,{modal,page,resume,turn}){
   }
   box.innerHTML=html
   if(s.on?.sell&&s.on?.buy)hints.push(hint('Menu','Tab',mode==='sell'?'Buy list':'Sell list'))
+  if(!s.controls?.some(c=>c.key==='L3'))hints.push(hint('L3','S','Sort'))
   hints.push(hint(s.search?'Y':'R3','/','Search'))
   hints.push(hint('B','Esc','Back'))
   get('help').innerHTML=hints.map(h=>'<span>'+h+'</span>').join('')
@@ -218,19 +223,23 @@ export function makeCounter(g,{modal,page,resume,turn}){
   if(!i)return
   if(op==='try'){
    if(i.fit){trying=!trying;detail()}
-   else if(i.actions?.try)s.on?.try?.(i)
+   else if(s.on?.try&&i.actions?.try!==false)s.on.try(i)
    else{compared=!compared;detail()}
    return
   }
   if(op==='buy'&&mode==='sell')op='sell'
+  if(!trade(i,op))return
   const n=limit(i,op)
-  if(!trade(i,op)||why(i,op,all?n:min(amount,n)))return
+  if(!n||why(i,op,all?n:min(amount,n)))return
   s.on?.[op]?.(i,all?n:min(amount,n),all)
  }
- function cancel(){held=null;root?.style.removeProperty('--progress');root?.removeAttribute('data-hold')}
- function start(op,from){
-  if(held||!item())return
-  held={op,from,time:performance.now(),id:item().id}
+ function cancel(){
+  if(held?.from==='pad')pad.take(held.k)
+  held=null;root?.style.removeProperty('--progress');root?.removeAttribute('data-hold')
+ }
+ function start(op,from,k){
+  if(held||!item()||!trade(item(),op))return
+  held={op,from,k,time:performance.now(),id:item().id}
   root.dataset.hold=op
  }
  function release(from){
@@ -287,8 +296,9 @@ export function makeCounter(g,{modal,page,resume,turn}){
   if(pad.hit(8))return close()
   if(pad.hit(1))return inTabs?focusTabs(false):close()
   for(const c of s.controls||[])if(c.key&&pad.hit(buttonNames.indexOf(c.key))){if(!c.disabled)c.run(item(),step);return}
-  if((s.search?pad.hit(3):pad.hit(11))){letters(find);return}
+  if(pad.hit(s.search?3:11)){letters(find);return}
   if(pad.hit(3)){act('try');return}
+  if(pad.hit(10))return sort()
   if(pad.hit(9)&&s.on?.sell&&s.on?.buy)switchTo(mode==='buy'?'sell':'buy')
   const d=Number(pad.hit(5))-Number(pad.hit(4))
   if(d)return s.page?turn(d):tab(section+d)
@@ -298,7 +308,7 @@ export function makeCounter(g,{modal,page,resume,turn}){
    if(pad.held(k)>=holdTime&&!s.amounts){pad.take(k);if(held?.id===item()?.id&&held?.op===op)act(op,true);cancel();return}
    if(pad.tap(k,holdTime)){act(op);cancel();return}
    if(pad.tap(k,Infinity)){act(op,!s.amounts);cancel();return}
-   if(pad.held(k)>0&&!held)start(op,'pad')
+   if(pad.held(k)>0&&!held)start(op,'pad',k)
   }
  }
  return {open,close,key,release,cancel,drive,get active(){return active()},

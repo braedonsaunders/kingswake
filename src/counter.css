@@ -66,9 +66,9 @@ body.ledger-on .ct{height:calc(100dvh - 52px)}
 .ct-actions button:disabled{color:#c4b69e;border-color:#76807855;background:#33414688}
 .ct-actions .ct-primary:hover:not(:disabled){background:#ffe8b2;color:#111}
 .ct[data-hold=buy] [data-ct=buy]:after,.ct[data-hold=sell] [data-ct=sell]:after{content:'';position:absolute;left:0;bottom:0;height:4px;width:var(--progress,0%);background:#79bdb6}
-.ct-help{flex-wrap:wrap;justify-content:center;gap:.4em 1.25em;font-size:.9em;color:#b4c5b8;border:0;border-top:1px solid var(--line)}
+.ct-help{flex-wrap:wrap;justify-content:center;gap:.4em 1.05em;font-size:.9em;color:#b4c5b8;border:0;border-top:1px solid var(--line)}
 .ct-help kbd{font:inherit;color:var(--lit)}
-.ct-wide{--cell:128px;--high:clamp(120px,15vh,185px)}
+.ct-wide{--cell:116px;--high:clamp(108px,13vh,175px)}
 @media(max-width:1320px){.ct{--cell:130px;font-size:17px}}
 @media(max-width:1080px){.ct{--cell:117px;--high:122px;grid-template-columns:130px minmax(0,1fr) 260px;font-size:16px}.ct-count{display:none}.ct-help{gap:.3em .65em}.ct-tools label{max-width:none}.ct aside,.ct main,.ct section{gap:6px}}
 @media(max-width:800px){.ct{grid-template-columns:minmax(0,1fr) 235px;grid-template-rows:auto auto minmax(0,1fr) auto}.ct aside{grid-column:1/-1;flex-direction:row;margin-bottom:0}.ct-tabs,.ct-controls{display:flex;white-space:nowrap}.ct-tabs button,.ct-controls button{min-width:max-content}.ct-hours,.ct header b{display:none}.ct header h2{max-width:46%}}
@@ -78,3 +78,10 @@ body.ledger-on .ct{height:calc(100dvh - 52px)}
 .ct-note{white-space:pre-line;color:#c6cbbb;margin:0;font-size:.92em;line-height:1.42;overflow-wrap:anywhere}
 .ct-note:empty{display:none}
 .ct-note::first-line{color:var(--gold)}
+
+.ct-cost .icon,.ct-actions .icon,.ct-purse .icon{fill:none;stroke:currentColor}
+.ct-tools label svg{fill:none;stroke:currentColor;stroke-width:2}
+.ct section{scrollbar-gutter:stable}
+.ct .ct-actions button{overflow-wrap:anywhere}
+.ct .ct-actions .ct-primary{min-width:0}
+@media(min-width:2000px){.ct.ct-wide{--cell:clamp(162px,7.4vw,250px);--high:clamp(170px,14vh,310px);font-size:clamp(20px,1vw,32px)}}
