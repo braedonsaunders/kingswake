@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {recipes as armoury,armour,bodyPlaces} from '../shared/armour.js'
+import {recipes as armoury,armour,makes,bodyPlaces} from '../shared/armour.js'
 import {World} from '../server/world.js'
 import {at} from '../shared/foundation.js'
 import {comfort,firstSpace,furniture,furnitureCollision,learned,placementError,recipes,tech} from '../shared/workshop.js'
@@ -122,7 +122,7 @@ test('Every trade reachable from raw goods on one small deck, including master t
  assert.equal(peer.workshop,undefined)
  for(const id of ['bow','sword','borer','wraps','preserve','fuel','treaty'])make(id)
  for(const id in armoury){
-  if(['lakeguard','storm'].includes(armour[id].make)){
+  if(makes[armour[id].make]?.issued){
    act('craft',id,{id:station.id});assert.ok(!p.gear[id],'the uniform must first be found or bought')
    continue
   }

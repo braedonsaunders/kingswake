@@ -113,7 +113,7 @@ function clothes(s,port){
  for(const [i,hat] of hats.entries())list.push({k:'hat.'+hat,hat,name:hatNames[i],base:3+(i%4),desc:'Wear it in place of your hat.'})
  for(const [k,a] of Object.entries(armour)){
   const set=makes[a.make]
-  if(set?.port&&set.port!==port.id)continue
+  if(set?.source&&set.port!==port.id)continue
   if(a.free||!s.large&&(a.make==='mail'||k==='heater'))continue
   const {guard,shot,warm,breath}=piecePower(k)
   const desc=a.at==='shield'?'Spend '+Math.round(100-100*breath)+'% less stamina to block.':'Stop '+guard+'% of cuts and '+shot+'% of shots and add '+warm+' warmth.'
