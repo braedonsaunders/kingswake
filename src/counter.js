@@ -34,11 +34,13 @@ export function makeCounter(g,{modal,page,resume,turn}){
  const price=(i,op,n)=>i.quote?i.quote(op,n):op==='sell'?i.sell==null?null:i.sell*n:i.price==null?null:i.price*n
  function limit(i,op){
   if(op==='sell')return min(floor(i.have/(i.lot||1)),i.want??Infinity)
+  if(i.preview)return 1
   const room=i.limit??i.stock??s.amounts?.at(-1)??1
   return min(i.stock??room,room,i.quote||!i.price||s.purse==null?room:floor(s.purse/i.price))
  }
  function why(i,op,n){
   if(op==='sell')return i.refuse||(!limit(i,op)?'Not wanted':i.quote&&!price(i,op,n)?'Too few':'')
+  if(i.preview)return ''
   return i.disabled||(i.stock===0?'Sold out':price(i,op,n)>s.purse?'Not enough crowns':!limit(i,op)?'No room':'')
  }
  function open(data){
@@ -184,8 +186,8 @@ export function makeCounter(g,{modal,page,resume,turn}){
   let html=''
   if(i){
    const n=max(1,limit(i,mode)),steps=s.amounts
-   if(!steps)amount=min(amount,n)
-   if(n>1||steps){
+   amount=min(amount,n)
+   if(n>1){
     html+='<div class="ct-step">'+button('less','−','aria-label="Fewer"')+'<b>'+amount+(i.lot>1?' × '+esc(i.lot):'')+'</b>'+button('more','+','aria-label="More"')+'</div>'
     hints.push(hint('LT RT','− +','Amount'))
    }
@@ -237,10 +239,13 @@ export function makeCounter(g,{modal,page,resume,turn}){
   cancel()
   if(active()&&item()?.id===id)act(op,!s.amounts&&performance.now()-time>=holdTime)
  }
- function step(d){
+ function step(d,wrap=false){
   if(!item())return
-  const a=s.amounts,n=max(1,limit(item(),mode))
-  amount=a?a[max(0,min(a.length-1,a.indexOf(amount)+d))]:max(1,min(n,amount+d))
+  const n=max(1,limit(item(),mode)),a=s.amounts?.filter(q=>q<=n)
+  if(a?.length){
+   const j=a.indexOf(amount)+d
+   amount=a[wrap?(a.length+j)%a.length:max(0,min(a.length-1,j))]
+  }else amount=max(1,min(n,amount+d))
   actions()
  }
  function tab(j){section=(j+s.sections.length+1)%(s.sections.length+1);list(true);get('tabs').children[section]?.scrollIntoView({block:'nearest'})}
