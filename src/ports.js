@@ -601,13 +601,14 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
      site.bustle??=makeBustle(site,throng)
      site.bustle.update(dt,g.w?.time??t,seen,first,g)
     }
-    site.shadow??=softShadows(site.root,d,count+100)
+    // Performance has no open-sky pass yet and keeps these patches.
+    if(quality==='low')site.shadow??=softShadows(site.root,d,count+100)
     if(site.bustle){
      feetBuf.length=0
      for(let i=0;i<people.length;i++)feetBuf.push(people[i])
      site.bustle.feet(eye,feetBuf)
-     site.shadow.update(feetBuf)
-    }else site.shadow.update(people)
+     site.shadow?.update(feetBuf)
+    }else site.shadow?.update(people)
     for(const fire of site.lamps){
      if(fire.type!=='hearth')continue
      const range=hypot(eye.x-fire.x,eye.z-fire.z)

@@ -103,7 +103,7 @@ export function weather(scene,quality,renderer){
   visibility:{value:0},wall:{value:new T.Vector4(0,0,88,0)},wander:{value:1},inside:{value:0},front:{value:0},lightLeak:{value:1},...echoUniforms()
  }
  const dome=new T.Mesh(new T.SphereGeometry(1,32,16),skyMaterial(u,quality))
- dome.name='Open sky'
+ dome.name='Open sky';dome.userData.noShade='it is the sky'
  dome.frustumCulled=false
  dome.renderOrder=90
  if(quality==='high')u.drawClouds=cloudLayer(u,dome,quality)

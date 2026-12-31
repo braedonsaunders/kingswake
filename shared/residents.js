@@ -5,6 +5,7 @@
 // `household:{size,why}` when the usual rule would be wrong for it, and
 // `tongue:'fr'|'en'` when its names do not already say which it speaks.
 import {isFrenchName} from './quebec.js'
+import {QC_CAST} from './voiceBase.js'
 
 const {abs,cos,sin,floor,hypot,max,min}=Math
 
@@ -136,7 +137,7 @@ export function household(site){
   const s=seedOf(site.id+'/'+i),kid=i>0&&s%2===0,sex=s%5<3?'f':'m',age=kid?7+s%6:20+s%35
   return {id:'h'+i,name:pool[sex][s%pool[sex].length]+' '+last,as:kid?(sex==='f'?'lass':'lad'):sex==='f'?'goodwife':['docker','rover','sailor'][s%3],
    kid,size:kid?.7+(age-7)*.03:sex==='f'?.95:1,role:kid?'child':french?'shopper':'gossip',
-   voice:kid?undefined:french?(sex==='f'?['qc-maude','qc-kasandra']:['qc-pierre','qc-don'])[s%2]:'folk-'+((sex==='f'?4:1)+s%3),
+   voice:kid?undefined:french?QC_CAST[+(sex==='f')][s%2]:'folk-'+((sex==='f'?4:1)+s%3),
    seed:s%9973,saved:true,yield:false,walk:true}
  })
 }
@@ -220,7 +221,7 @@ export function residents(place){
   const craft=kid?'child':duty==='watch'?'watchman':duty==='fiddle'?'fiddler':w?.[0]||'hand'
   const heap=kid?'child':duty==='watch'?(french?'police':'guard'):duty==='fiddle'?(french?'music':'lute'):duty==='cards'?(french?'couple':'dice'):w?.[french?3:2]||(french?'docker':null)
   // Old people and children take their own voices from the talk itself.
-  const voice=kid||age>=58?undefined:french?(sex==='f'?['qc-maude','qc-kasandra']:['qc-pierre','qc-don'])[s%2]
+  const voice=kid||age>=58?undefined:french?QC_CAST[+(sex==='f')][s%2]
    :duty==='watch'?['watch-north','watch-pine','watch-gate'][s%3]:'folk-'+((sex==='f'?4:1)+s%3)
   out.push({id:'r'+i,name,sex,age,craft,heap,voice,home,day,generated:true,...(kid?{kid:true,as:sex==='f'?'lass':'lad',size:.7+(age-7)*.03}:{})})
  }
