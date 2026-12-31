@@ -5,6 +5,7 @@ import {moss} from './woodlandWind.js'
 import {field,nearbyGrove} from '../shared/grove.js'
 import {SPAN,rng,plot,talus,fall,breaks,heelDepth,eachShelf,thrown,lies} from '../shared/forestThings.js'
 import {narrows} from '../shared/rockPlanes.js'
+import {cliffFaces} from './cliffMesh.js'
 import {bankStone} from './webgpu/landGround.js'
 import {weathered,bankBlocks} from './wildRocks.js'
 import {snowOn} from './seasonView.js'
@@ -210,9 +211,9 @@ function ledgeGeometry(variant){
  return g
 }
 
-export function forestFeatures(stage,chart,quality,stone,banks){
+export function forestFeatures(stage,chart,quality,stone,banks,gpu){
  const source=chart.source||chart,country=source.country
- if(!country)return ()=>{}
+ if(!country)return Object.assign(()=>{},{dispose(){}})
  const {group,begin,end}=stage.pool()
  const barkMat=(name,surf,tone,bump=1.2)=>{
   const m=skin(new T.MeshStandardMaterial({name,vertexColors:true}),surf,{unit:[scale(surf)[0]*2,4],tone,own:.65,bump})
@@ -230,6 +231,7 @@ export function forestFeatures(stage,chart,quality,stone,banks){
  const boulders=group('Mossy talus boulders',weathered(519,false,quality==='low'?3:6),stone,quality==='low'?140:300,true)
  const rock=banks.pool(),granite=bankStone(stone)
  snowOn(granite,false,'stone')
+ const cliffs=cliffFaces(gpu,source,quality,granite)
  const beds=breaks.map((_,k)=>rock.group('Granite ledges '+k,ledgeGeometry(k),granite,quality==='low'?90:300,true))
  const stumps=group('Beaver meadow stumps',makeStumpGeo(),barkMat('Gnawed stump','timber',[.55,.45,.32],1.0),quality==='low'?60:120,true)
  const snapped=group('Broken stumps',brokenStump(),bark,96,true)
@@ -372,6 +374,7 @@ export function forestFeatures(stage,chart,quality,stone,banks){
   // on either side of the narrows are still visible against water.
   const visible=close||y<ledgeReach&&!!narrows(x,z,ledgeReach)
   banks.show(visible)
+  cliffs.update(x,z,close,excluded,revision)
   if(!visible)return
   if((x-lx)**2+(y-ly)**2+(z-lz)**2<25&&walking===close&&revision===lastRev&&lastStamp===country.stamp)return
   lx=x;ly=y;lz=z;walking=close;lastRev=revision;lastStamp=country.stamp
@@ -447,5 +450,6 @@ export function forestFeatures(stage,chart,quality,stone,banks){
   }
  }
 
+ update.dispose=cliffs.dispose
  return update
 }

@@ -151,7 +151,7 @@ export function* woodland(scene,chart,quality='balanced',renderer,water){
  const scatter=chips(stage,chart,quality,near.stone,clock,water)
  yield
  const banks=grove(gpu,quality)
- const features=forestFeatures(stage,chart,quality,near.stone,banks)
+ const features=forestFeatures(stage,chart,quality,near.stone,banks,gpu)
  const ridge=ring(root,forest.farSpan,forest.far,forest.skyline,patches)
  const stands=ring(pictures,forest.midSpan,forest.range,forest.woodlot,patches)
  const rings=[stands,ridge,brush,ground,sward]
@@ -479,7 +479,7 @@ export function* woodland(scene,chart,quality='balanced',renderer,water){
   if(smoke){smoke.removeFromParent();smoke.geometry.dispose();smoke.material.dispose()}
   tracks.clear()
   for(const stream of rings)stream.dispose()
-  above.dispose();scrub.dispose();patches.dispose();stage.dispose();banks.dispose()
+  above.dispose();scrub.dispose();patches.dispose();features.dispose();stage.dispose();banks.dispose()
  }
  return update
 }
