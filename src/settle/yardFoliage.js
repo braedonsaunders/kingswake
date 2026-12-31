@@ -189,8 +189,9 @@ export function yardFoliageMaterials(){
 }
 
 // Shared sculpted template geometries (built once, reused across all settlements).
-// Unit hedge module: 1.0 m along Z [-0.5, +0.5], ~0.80 m across X, ~1.12 m tall.
-// Unit shrub: radius ~0.75 m, height ~1.05 m.
+// Unit hedge module: 1.0 m along Z [-0.5, +0.5], ~0.80 m across X, ~1.12 m tall (solid >= 0.95 m).
+// Unit small shrub (currant/rose/cedar): radius ~0.70 m, top < 0.95 m (slows & rustles).
+// Unit tall lilac bush: radius ~0.75 m, top ~1.15-1.30 m (dense bush >= 0.95 m).
 let _tpls=null
 
 function buildCedarHedge(seed,far=false){
@@ -279,8 +280,7 @@ function buildDecidHedge(seed,species,far=false){
    }
   }
  }
- // Deciduous leaf sprays from plate('herbs'): dogwood(29)/honeysuckle(9) for lilac,
- // chokeberry(11)/huckleberry(10) for currant, honeysuckle(9)/chokeberry(11) for wild rose.
+ // Summer-green broadleaf sprays from plate('herbs'): dogwood(29), honeysuckle(9), blueberry(22).
  const kinds=species==='lilac'?[29,9]:species==='currant'?[22,9]:[9,29]
  const n=far?8:30
  const nrm=(x,y,z)=>unit(x*1.5,(y-.40)*1.1+.45,z*.35)
@@ -322,57 +322,62 @@ function buildDecidHedge(seed,species,far=false){
 
 function buildShrub(seed,species,far=false){
  const rnd=makeRng(seed),m=new Mason(),sg=new SprayGeo(),bg=(far||species==='cedar')?null:new SprayGeo()
- const H=species==='lilac'?1.15:species==='cedar'?.92:species==='currant'?.96:1.02
+ const isTall=species==='lilac'
+ // Tall lilac bushes rise above 1.05 m (dense bush); small currant/rose/cedar shrubs stay
+ // under 0.90 m with stems under 0.58 m so they slow and rustle rather than walling you off.
+ const H=isTall?1.08:species==='cedar'?.62:species==='currant'?.66:.68
  const R=.66
- const barkCol=species==='lilac'?0x73695f:species==='cedar'?0x615243:species==='rose'?0x5d4b3a:0x675849
+ const barkCol=isTall?0x73695f:species==='cedar'?0x615243:species==='rose'?0x5d4b3a:0x675849
  const canes=far?3:species==='cedar'?5:8
+ const stemCap=isTall?H*.96:.54
  for(let i=0;i<canes;i++){
   const a=i*(TAU/canes)+(rnd()-.5)*.45
-  const lean=species==='cedar'?.24+rnd()*.22:.34+rnd()*.34
-  const ch=H*(.72+rnd()*.28)
+  const lean=species==='cedar'?.26+rnd()*.22:.36+rnd()*.34
+  const ch=min(stemCap,H*(.64+rnd()*.24))
   const p0=[sin(a)*.06,-.15,cos(a)*.06]
-  const p1=[sin(a)*R*lean*.42,ch*.42,cos(a)*R*lean*.42]
-  const p2=[sin(a)*R*lean*.86,ch*.78,cos(a)*R*lean*.86]
-  const p3=[sin(a)*R*lean*1.12,ch*(species==='rose'?.86:.98),cos(a)*R*lean*1.12]
-  addCane(m,[p0,p1,p2,p3],.019,.0048,far?4:5,barkCol)
+  const p1=[sin(a)*R*lean*.44,ch*.42,cos(a)*R*lean*.44]
+  const p2=[sin(a)*R*lean*.88,ch*.76,cos(a)*R*lean*.88]
+  const p3=[sin(a)*R*lean*1.12,min(stemCap,ch*(species==='rose'?.88:.96)),cos(a)*R*lean*1.12]
+  addCane(m,[p0,p1,p2,p3],isTall?.019:.015,.0045,far?4:5,barkCol)
   if(!far){
    for(let j=0;j<2;j++){
     const base=j?p2:p1,qa=a+(j?.68:-.68)+(rnd()-.5)*.4
-    const tip=[base[0]+sin(qa)*(.18+rnd()*.16),base[1]+.15+rnd()*.18,base[2]+cos(qa)*(.18+rnd()*.16)]
-    addCane(m,[base,[(base[0]+tip[0])*.5,base[1]+.07,(base[2]+tip[2])*.5],tip],.0095,.0034,4,barkCol)
+    const ty=min(stemCap,base[1]+(isTall?.14+rnd()*.16:.08+rnd()*.10))
+    const tip=[base[0]+sin(qa)*(.18+rnd()*.16),ty,base[2]+cos(qa)*(.18+rnd()*.16)]
+    addCane(m,[base,[(base[0]+tip[0])*.5,min(stemCap,base[1]+.05),(base[2]+tip[2])*.5],tip],.0085,.0032,4,barkCol)
    }
   }
  }
  const isCedar=species==='cedar'
- const nrm=(x,y,z)=>unit(x*1.25,(y-.38)+(isCedar?.28:.44),z*1.25)
- const kinds=isCedar?[11]:species==='lilac'?[29,9]:species==='currant'?[22,9]:[9,29]
+ const nrm=(x,y,z)=>unit(x*1.25,(y-H*.38)+(isCedar?.28:.44),z*1.25)
+ const kinds=isCedar?[11]:isTall?[29,9]:species==='currant'?[22,9]:[9,29]
  const uvFn=isCedar?bough:herb
  const n=far?6:26
  for(let i=0;i<n;i++){
   const a=i*2.39996+(rnd()-.5)*.35
   const u=(i+.5)/n
-  const ring=.18+.62*sqrt(u)
-  const y=.08+H*(.10+.72*(1-u*.45)+(rnd()-.5)*.16)
-  const from=[sin(a)*R*ring*.50,y,cos(a)*R*ring*.50]
-  const dir=[sin(a)*(.65+rnd()*.45),(y<.3?.15:.35)+rnd()*.52,cos(a)*(.65+rnd()*.45)]
-  const len=far?.58:.33+rnd()*.20
-  const width=len*(far?1.15:.86+rnd()*.26)
-  const shade=(.70+.32*(y/H))*(.86+.24*rnd())
-  const col=isCedar?0xc4d4bc:species==='lilac'?0xd8e4cc:species==='currant'?0xd0dec2:0xdce5cc
-  const dropVal=isCedar?max(0,min(1,(y/H-.42)/.50)):.10+rnd()*.84
+  const ring=.16+.68*sqrt(u)
+  const y=.04+H*(.06+.64*(1-u*.66)+(rnd()-.5)*.14)
+  const from=[sin(a)*R*ring*.52,y,cos(a)*R*ring*.52]
+  const dir=[sin(a)*(.68+rnd()*.45),(y<H*.32?.12:.28)+rnd()*(isTall?.48:.34),cos(a)*(.68+rnd()*.45)]
+  const len=far?(isTall?.56:.44):(isTall?.32+rnd()*.19:.26+rnd()*.15)
+  const width=len*(far?1.15:.88+rnd()*.26)
+  const shade=(.70+.32*min(1,y/H))*(.86+.24*rnd())
+  const col=isCedar?0xc4d4bc:isTall?0xd8e4cc:species==='currant'?0xd0dec2:0xdce5cc
+  const dropVal=isCedar?max(0,min(1,(y/H-.40)/.50)):.10+rnd()*.84
   addLeafCard(sg,uvFn,kinds[i%kinds.length],from,dir,len,width,(rnd()-.5)*1.5,nrm,{
    bow:-.05,shade,color:col,steps:far?1:2,flip:rnd()<.5?1:-1,drop:dropVal
   })
  }
  if(!far&&bg){
-  const bKind=species==='lilac'?13:species==='rose'?8:15
-  const bCount=species==='lilac'?8:species==='rose'?8:7
-  const bCol=species==='lilac'?0xd0b7ec:species==='rose'?0xffe0ea:0xe85a50
+  const bKind=isTall?13:species==='rose'?8:15
+  const bCount=isTall?8:species==='rose'?8:7
+  const bCol=isTall?0xd0b7ec:species==='rose'?0xffe0ea:0xe85a50
   for(let i=0;i<bCount;i++){
    const a=i*2.39996+.4+(rnd()-.5)*.3
-   const rad=R*(.34+rnd()*.42),y=H*(.50+rnd()*.40)
-   const len=species==='lilac'?.24+rnd()*.09:.20+rnd()*.08
-   addLeafCard(bg,bloom,bKind,[sin(a)*rad,y,cos(a)*rad],[sin(a)*.7,.65+rnd()*.4,cos(a)*.7],len,len*1.0,(rnd()-.5)*1.4,nrm,{
+   const rad=R*(.34+rnd()*.42),y=H*(.46+rnd()*.34)
+   const len=isTall?.23+rnd()*.09:.17+rnd()*.06
+   addLeafCard(bg,bloom,bKind,[sin(a)*rad,y,cos(a)*rad],[sin(a)*.74,.45+rnd()*.36,cos(a)*.74],len,len*1.0,(rnd()-.5)*1.4,nrm,{
     bow:-.03,shade:.92+.15*rnd(),color:bCol,steps:1,flip:i%2?1:-1,drop:.12+rnd()*.75
    })
   }
@@ -459,9 +464,24 @@ const TINTS_ROSE=[0xe0e8cf,0xd6e0c4,0xe8eed8,0xd0dabf]
 
 const speciesTints=sp=>sp==='cedar'?TINTS_CEDAR:sp==='lilac'?TINTS_LILAC:sp==='currant'?TINTS_CURRANT:TINTS_ROSE
 
+const TPL_META={
+ cedarHedge:{kind:'hedge',species:'cedar'},
+ lilacHedge:{kind:'hedge',species:'lilac'},
+ currantHedge:{kind:'hedge',species:'currant'},
+ roseHedge:{kind:'hedge',species:'rose'},
+ cedarShrub:{kind:'shrub',species:'cedar'},
+ lilacShrub:{kind:'shrub',species:'lilac'},
+ currantShrub:{kind:'shrub',species:'currant'},
+ roseShrub:{kind:'shrub',species:'rose'},
+ gardenCrop:{kind:'garden',species:null},
+ gardenBorder:{kind:'garden',species:null},
+ beanVine:{kind:'garden',species:null}
+}
+
 export function startYardFoliage(kit){
  const bag={near:new Map(),far:new Map()}
  kit._yardFoliage=bag
+ kit.yardFoliage=[]
  return bag
 }
 
@@ -478,8 +498,7 @@ function makeMat(x,y,z,ry,sx,sy,sz){
 }
 
 export function addYardHedgeSegment(kit,{x,y,z,ang,len,wScale,hScale,species='cedar',seed=0,atGate=false}){
- const bag=kit._yardFoliage
- if(!bag)return
+ const bag=kit._yardFoliage||startYardFoliage(kit)
  const rnd=makeRng(seed*7919+17)
  const tints=speciesTints(species)
  const hex=tints[Math.floor(rnd()*tints.length)]
@@ -495,13 +514,12 @@ export function addYardHedgeSegment(kit,{x,y,z,ang,len,wScale,hScale,species='ce
 }
 
 export function addYardShrubInstance(kit,{x,y,z,ang,r=.75,species='lilac',seed=0}){
- const bag=kit._yardFoliage
- if(!bag)return
+ const bag=kit._yardFoliage||startYardFoliage(kit)
  const rnd=makeRng(seed*4999+31)
  const tints=speciesTints(species)
  const hex=tints[Math.floor(rnd()*tints.length)]
  const sc=(r/.75)*(.90+rnd()*.22)
- const sy=sc*(.88+rnd()*.26)
+ const sy=species==='lilac'?(.96+rnd()*.20)*(.90+.10*(r/.75)):(.88+rnd()*.14)
  const m=makeMat(x,y,z,ang+rnd()*TAU,sc,sy,sc*(.92+rnd()*.16))
  const nearKey=species==='cedar'?'cedarShrub':species==='lilac'?'lilacShrub':species==='currant'?'currantShrub':'roseShrub'
  const farKey=species==='cedar'?'cedarShrubFar':'decidShrubFar'
@@ -510,8 +528,7 @@ export function addYardShrubInstance(kit,{x,y,z,ang,r=.75,species='lilac',seed=0
 }
 
 export function addYardGardenProp(kit,kind,{x,y,z,ang,sx=1,sy=1,sz=1,hex=0xffffff}){
- const bag=kit._yardFoliage
- if(!bag)return
+ const bag=kit._yardFoliage||startYardFoliage(kit)
  const m=makeMat(x,y,z,ang,sx,sy,sz)
  pushInst(bag.near,kind,m,hex)
 }
@@ -549,16 +566,36 @@ function buildGroup(map,name,castShadow){
  return grp
 }
 
+// Keep deterministic near-LOD foliage geometry and instance transforms on
+// `kit.yardFoliage` so collision bakers (tools/solidBake.mjs) slice the exact
+// same shapes that are drawn. Leaves (and bendy shrub twigs) report batch 'bough';
+// hedge woody cores report batch 'bark'.
 export function finishYardFoliage(kit){
  const bag=kit._yardFoliage
  kit._yardFoliage=null
  if(!bag||!bag.near.size)return
+ const tpls=templates()
+ const baked=[]
+ for(const [tplKey,entries] of bag.near.entries()){
+  const tpl=tpls[tplKey]
+  if(!tpl||!entries.length)continue
+  const meta=TPL_META[tplKey]||{kind:'garden',species:null}
+  const matrices=entries.map(e=>e.m)
+  for(const part of ['wood','cedar','decid','bloom']){
+   const geometry=tpl[part]
+   if(!geometry)continue
+   const batch=part==='wood'&&meta.kind==='hedge'?'bark':'bough'
+   baked.push({key:tplKey,kind:meta.kind,species:meta.species,part,batch,geometry,matrices})
+  }
+ }
+ kit.yardFoliage=baked
+ if(!kit.root)return
  const low=kit.quality==='low'
  const nearGrp=buildGroup(bag.near,'Yard foliage · near',!low)
  const farGrp=buildGroup(bag.far,'Yard foliage · far',false)
  farGrp.visible=false
  kit.root.add(nearGrp,farGrp)
- const lodDist=(kit.site.r||45)+(low?14:28)
+ const lodDist=(kit.site?.r||45)+(low?14:28)
  let isFar=false
  const prevTurn=kit.turn
  kit.turn=env=>{
