@@ -5,6 +5,7 @@ import {log,boulder,rubble,cabin,grey,peeled,sign} from './backwoods.js'
 import {plant} from './portsGreens.js'
 import {makeFolk} from './folk.js'
 import {makeBeast} from './beasts.js'
+import {makeDog} from './dog.js'
 import {coated} from './dealers.js'
 import {straw,well} from './farmYard.js'
 import {each,boards,trim,roofZ,rails,strawFloor,hayHeap,wheelOff,washing,woodstack,garden,silver,sawn,frameHouse,gallery,dimmed} from './wayKit.js'
@@ -13,9 +14,9 @@ import {house,pot,posting} from '../shared/wayPlans.js'
 const {sin,cos,PI,min,max,abs,hypot,floor,round,atan2}=Math
 // Beasts that belong to a place. Each has a patch to walk about in: x,z,r.
 export function herd(kit,list){
- const all=(list||[]).map((o,i)=>{const q=makeBeast(o.kind,{scale:o.size||1,seed:hash(i,kit.site.index||1)}),v={o,q,x:o.x,z:o.z,a:o.a||0,seed:hash(i,kit.site.index||1)};if(o.coat&&o.coat!=='bay')q.mesh.material=v.skin=coated(q.mesh.material,o.coat);kit.root.add(q.group);return v})
+ const all=(list||[]).map((o,i)=>{const seed=hash(i,kit.site.index||1),q=o.kind==='dog'?makeDog({name:kit.site.id+' dog',coat:0x6b4728,collar:0x9a2f26,seed:seed*9.7,size:o.size||.88}):makeBeast(o.kind,{scale:o.size||1,seed}),v={o,q,x:o.x,z:o.z,a:o.a||0,seed};if(o.coat&&o.coat!=='bay')q.mesh.material=v.skin=coated(q.mesh.material,o.coat);kit.root.add(q.group);return v})
  return {all,update({t,dt,d,g}){t=g?.w?.time??t;for(const [i,v] of all.entries()){const {o,q}=v;q.group.visible=d<150;if(d>=150)continue
-   Object.assign(v,grazeAt(o,v.seed,t,q.way.walk*.7))
+   Object.assign(v,grazeAt(o,v.seed,t,(q.way?.walk??1.25)*.7))
    const speed=v.v
    const y=o.y??kit.ground(v.x,v.z);q.group.position.set(v.x,y,v.z);q.group.rotation.y=v.a;q.update(t+i*7,dt,speed,{graze:!speed&&o.graze!==false&&sin(t*.13+i*2.1)>-.2?1:0,look:.7*sin(t*.31+i*3)},d)}},
   dispose(){for(const v of all){v.q.dispose();v.skin?.dispose()}}}

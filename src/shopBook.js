@@ -81,7 +81,8 @@ export function makeShops(g,{send,note}){
  return {
   event(m){
    const said='“'+m.line+'”'+(m.text?'   '+m.text:'')
-   g.sound?.say(m.line,{voice:m.by,by:m.by,rank:3,subtitle:false})
+   const c=shop?.id===m.id&&shop.counters.find(x=>x.keeper.name===m.by)
+   g.sound?.say(m.line,{voice:m.by,by:m.by,sex:c?.keeper?.sex,place:m.id?.split('.')[0],rank:3,subtitle:false})
    if(g.counter.active&&shop?.id===m.id){keeper=m.by;line=said}
    else note(m.by+'  ·  '+said)
   },

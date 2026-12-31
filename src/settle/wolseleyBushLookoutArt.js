@@ -479,7 +479,7 @@ function sharedIronMat(){
 let _tinMat=null
 function sharedGalvTinMat(){
  if(_tinMat)return _tinMat
- _tinMat=new T.MeshStandardMaterial({color:0xffffff,roughness:.50,metalness:.36,vertexColors:true})
+ _tinMat=new T.MeshStandardMaterial({color:0xffffff,roughness:.76,metalness:.20,envMapIntensity:.42,vertexColors:true})
  return _tinMat
 }
 
@@ -686,34 +686,19 @@ function drawCruiserShelter(kit,bldg,y){
  g.add(logMesh,barkMesh,endMesh,woodMesh,roofMesh,paintMesh,graniteMesh,ironMesh,brassMesh,glowMesh)
  kit.root.add(g)
 
- const smokeTex=makeSoftSmokeTex(232,228,224)
- const pipePuffs=[]
- for(let i=0;i<4;i++){
-  const sm=new T.SpriteMaterial({map:smokeTex,transparent:true,opacity:0,depthWrite:false})
-  const sp=new T.Sprite(sm)
-  g.add(sp)
-  pipePuffs.push({sp,sm,phase:i/4})
- }
+ const pipeSmoke=burning([['smoke',-1.75,plinthH+wallH+roofH+1.72,-.35,.22,0]])
+ g.add(pipeSmoke)
 
  onKitTurn(kit,env=>{
-  const wTime=env?.g?.w?.time??env?.t??0
   const night=env?.night!=null?env.night:max(0,min(1,1-(env?.day??1)*1.4))
   glowMat.emissiveIntensity=.30+night*1.25
-  for(const p of pipePuffs){
-   const u=(wTime*.11+p.phase)%1
-   p.sp.position.set(-1.75+u*1.5,plinthH+wallH+roofH+1.72+u*3.2,-.35+u*.6)
-   const sc=.55+u*1.45
-   p.sp.scale.set(sc,sc,1)
-   p.sm.opacity=sin(u*PI)*.25*(1-night*.22)
-  }
  })
 
  onKitClose(kit,()=>{
   logMesh.geometry.dispose();barkMesh.geometry.dispose();endMesh.geometry.dispose()
   woodMesh.geometry.dispose();roofMesh.geometry.dispose();graniteMesh.geometry.dispose()
   paintMesh.geometry.dispose();ironMesh.geometry.dispose();brassMesh.geometry.dispose()
-  glowMesh.geometry.dispose();glowMat.dispose();smokeTex.dispose()
-  for(const p of pipePuffs)p.sm.dispose()
+  glowMesh.geometry.dispose();glowMat.dispose();pipeSmoke.geometry.dispose()
  })
 }
 
@@ -729,7 +714,7 @@ function drawProvisionCache(kit,bldg,y){
  for(const sx of [-hw+.35,hw-.35]){
   for(const sz of [-hd+.35,hd-.35]){
    addPineLog(pineBark,pineEnd,{len:stiltH+.20,r0:.15,r1:.13,x:sx,y:stiltH/2-.06,z:sz,seg:9,barkTint:0xdcd4c8,seed:5510+(idx++),caps:'top'})
-   addCyl(tinParts,.16,.38,.36,sx,stiltH*.58,sz,0xb4bac0,12)
+   addCyl(tinParts,.16,.38,.36,sx,stiltH*.58,sz,0x4c5258,12)
   }
  }
  addBox(woodParts,W+.40,.18,D+1.15,0,stiltH,.35,0xb6a690)
@@ -1038,39 +1023,7 @@ function drawWolseleyLookoutTower(kit){
   brassMesh.geometry,glowMesh.geometry,cupGlowMat
  )
 
- // 7. Warm Evening Ground Glow Pools & Soft burning() Beacon/Lantern Halos!
- const glowPoolTex=makeCanvasTex(128,128,(ctx,W,H)=>{
-  const grad=ctx.createRadialGradient(W/2,H/2,4,W/2,H/2,W/2)
-  grad.addColorStop(0,'rgba(255,170,68,0.84)')
-  grad.addColorStop(.48,'rgba(255,126,42,0.38)')
-  grad.addColorStop(1,'rgba(255,88,20,0)')
-  ctx.fillStyle=grad;ctx.fillRect(0,0,W,H)
- })
- const glowPoolMat=new T.MeshBasicMaterial({
-  map:glowPoolTex,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending
- })
- const glowPoolGeos=[]
- for(const [px,pz,pw,pd] of [
-  [fx,fz,12.0,12.0],
-  [3.4,3.2,9.5,9.5],
-  [-6.2,3.8,9.5,9.5],
-  [-8.5,-5.5,8.5,8.5]
- ]){
-  const pg=new T.PlaneGeometry(pw,pd,6,6)
-  pg.rotateX(-PI/2)
-  const pa=pg.attributes.position
-  for(let i=0;i<pa.count;i++){
-   const lx=pa.getX(i)+px,lz=pa.getZ(i)+pz
-   pa.setX(i,lx);pa.setZ(i,lz);pa.setY(i,ground(lx,lz)+.065)
-  }
-  pg.computeVertexNormals()
-  glowPoolGeos.push(pg)
- }
- const yardGlowMesh=new T.Mesh(mergeParts(glowPoolGeos),glowPoolMat)
- yardGlowMesh.visible=false
- host.add(yardGlowMesh)
- disposables.push(glowPoolTex,glowPoolMat,yardGlowMesh.geometry)
-
+ // 7. Soft burning() Beacon/Lantern Halos & Shared Fire/Camp Point Lights (no hard ground glow discs!)
  const haloMesh=burning([
   ['halo',0,cy+1.82,0,3.2,1.6],
   ['halo',3.4,ground(3.4,3.2)+2.95,3.2,1.25,.85],
@@ -1130,8 +1083,6 @@ function drawWolseleyLookoutTower(kit){
   cupGlowMat.emissiveIntensity=.04+night*1.75+fBoost*.75
   fireLight.power=24+st.fireGlow*8
   const eveGlow=night>.10?min(1,(night-.10)/.35):0
-  glowPoolMat.opacity=.64*eveGlow*(.86+.14*sin(wTime*2.8))
-  yardGlowMesh.visible=eveGlow>.04
   haloMesh.visible=eveGlow>.05
 
   for(const p of steamPuffs){
@@ -1145,8 +1096,8 @@ function drawWolseleyLookoutTower(kit){
  })
 
  onKitClose(kit,()=>{
-  campFire.geometry?.dispose?.();campFire.material?.dispose?.()
-  haloMesh.geometry?.dispose?.();haloMesh.material?.dispose?.()
+  campFire.geometry?.dispose?.()
+  haloMesh.geometry?.dispose?.()
   for(const p of steamPuffs)p.sm.dispose()
   for(const d of disposables)d.dispose?.()
  })

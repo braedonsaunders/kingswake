@@ -20,7 +20,7 @@ const bulk={moose:1.05,bear:.85,deer:.6,sheep:.45}
 export function makeCrowd(g){
  // People can leave mid-conversation. Keeping them for the next line
  // or bump would also keep their town and all its streets alive.
- const list=[],near_=[],met=new WeakMap(),jam={s:0,soft:false};let looked=-1
+ const list=[],near_=[],met=new WeakMap(),jam={s:0,soft:false,press:0,x:0,z:0,out:0};let looked=-1
  const add=(x,y,z,r,who,voice)=>{const q=g.walker;if(abs(x-q.x)<4&&abs(z-q.z)<4&&abs(y-q.y)<1.5)list.push({x,y,z,r,who,voice})}
  function gather(){
   list.length=0;const v=g.w.province
@@ -64,12 +64,17 @@ export function makeCrowd(g){
    if(!g.walker)return [vx,vz]
    const q=g.walker,want=hypot(vx,vz)
    jam.s=jam.soft?jam.s+dt:max(0,jam.s-dt*2);jam.soft=false
-   for(const b of gather()){
-    const dx=q.x-b.x,dz=q.z-b.z,d=hypot(dx,dz)||.01,R=max(bodyRadius,b.r+.3)
+   // Nobody can shut anybody in. Push on for a second against someone with
+   // a wall on either side and the two of you squeeze past each other.
+   const people=gather(),got=hypot(q.x-jam.x,q.z-jam.z)/dt;jam.x=q.x;jam.z=q.z
+   jam.press=want>.5&&jam.out>.3*want&&got<.4*jam.out&&people.some(b=>hypot(q.x-b.x,q.z-b.z)<1.3)?min(2,jam.press+dt):max(0,jam.press-dt*.5)
+   const room=1-min(1,max(0,jam.press-.9)*2.5)
+   for(const b of people){
+    const dx=q.x-b.x,dz=q.z-b.z,d=hypot(dx,dz)||.01,R=max(bodyRadius,b.r+.3)*room
     // Nobody talks to anybody with their noses touching. Straight at a person is
     // as far as an arm's length; past them there is as much room as ever.
     if(d>=R-.00001){
-     if(b.voice!=null&&d<R+.3&&want>.1){
+     if(typeof b.who==='object'&&d<R+.3&&want>.1){
       const to=-(vx*dx+vz*dz)/d
       if(to>.8*want){
        // Keep walking and you go round them. Where there is a wall, you squeeze.
@@ -87,10 +92,13 @@ export function makeCrowd(g){
       g.sound.bark('folk','bump',{id:b.voice,at:{x:b.x,y:b.y+1.5,z:b.z},rank:2,chance:.75});b.who.nudge?.(g.clock)}}
    }
    for(const b of list){
-    const r=max(bodyRadius,b.r+.3)
+    const r=max(bodyRadius,b.r+.3)*room
+    if(r<.01)continue
     if(abs(b.x-q.x)>r+abs(vx)*dt||abs(b.z-q.z)>r+abs(vz)*dt)continue
     ;[vx,vz]=slide(q,vx,vz,dt,b,r)
    }
+   // What was asked for and not got is a wall, not the person.
+   jam.out=hypot(vx,vz)
    return [vx,vz]
   },
   // Word from the server that somebody who lives here was hit.

@@ -4637,7 +4637,7 @@ const camps=[
   ]
  },
  {
-  id:'hiding-deserter',size:'camp',kind:'Runaway’s island hideout',on:'island',
+  id:'hiding-deserter',household:{size:'post',why:'he is hiding and keeps nobody by him'},size:'camp',kind:'Runaway’s island hideout',on:'island',
   name:'The Velvet Coat',x:8490,z:3450,yaw:3.67,r:15,
   text:'A rocky cedar islet off Frank’s Bay where a runaway lake-steamer purser hides under a spruce-bough lean-to, brushing pine needles off his burgundy velvet waistcoat after a crooked cribbage night.',
   buildings:[
@@ -6303,7 +6303,7 @@ const stops=[
   ]
  },
  {
-  id:'stop-granite-lookout',size:'stop',kind:'Fire-rangers’ summit knob',on:'bush',
+  id:'stop-granite-lookout',household:{size:'curio',why:'nobody is up there until the blueberries ripen'},size:'stop',kind:'Fire-rangers’ summit knob',on:'bush',
   name:'Fire-Rangers’ Granite Knob',x:24060,z:-15190,yaw:1.52,r:15,
   text:'A bare granite summit ninety metres above Lake Nipissing with a bolted sighting tripod, a weathered spyglass stand, and a tin fire-log box.',
   props:[

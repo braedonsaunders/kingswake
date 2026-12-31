@@ -480,3 +480,29 @@ test('a gun station has no X while its first figure is still loading',()=>{
  w.shown=false
  assert.ok(!api.offer(here,s.id))
 })
+
+test('greeting many elders or ship deck hands never repeats a line within ten people',()=>{
+ const {g,api,words:said}=fixture()
+ g.townAt=()=>({port:{id:'crown'}})
+ for(let i=0;i<24;i++){
+  g.clock+=3
+  g.towns={near:()=>[{x:0,y:0,z:-2,who:{key:'elder.'+i,q:{kind:'walk',as:i%2?'crone':'elder'},voice:i%6,hail(){}}}]}
+  api.offer(here).go()
+ }
+ for(let i=0;i<said.length;i++){
+  const prev=said.slice(Math.max(0,i-10),i).map(s=>s.text)
+  assert.ok(!prev.includes(said[i].text),'elder repeated within 10 at '+i+': '+said[i].text)
+ }
+ said.length=0
+ const s=g.p.ship=vessel(2,{id:'west',x:0,z:0,yaw:0},'dreadnought')
+ g.townAt=()=>null;g.towns={near:()=>[]}
+ for(let i=0;i<20;i++){
+  g.clock+=3
+  api.crew={id:s.id,folk:[{group:{position:{x:0,y:0,z:-2},visible:true},index:i,kind:'deckhand',last:{job:'deck'}}]}
+  api.offer(here,s.id).go()
+ }
+ for(let i=0;i<said.length;i++){
+  const prev=said.slice(Math.max(0,i-10),i).map(s=>s.text)
+  assert.ok(!prev.includes(said[i].text),'crew repeated within 10 at '+i+': '+said[i].text)
+ }
+})

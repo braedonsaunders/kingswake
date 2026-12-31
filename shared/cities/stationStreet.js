@@ -161,7 +161,8 @@ export function stationStreet(origin,part,ledge,track,path){
  const square=lot('square',-187,63,18,16,0)
  square.plot.shape.length=0
  solid(square,3,-2,2.4,2.4,5)
- square.kiosk=at(-187,57.96,2.37)
+ // Set the fog stall back into the square so wagons and cars clear Road 42.
+ square.kiosk=at(-187,64.5,2.37)
  const stand=block({...axis,a:square.kiosk.a},0,0,4,1.8,3)
  square.plot.solids.push({...stand,x:square.kiosk.x-square.x,z:square.kiosk.z-square.z})
  // Separate little plots let a saved dig keep its own patch of garden.

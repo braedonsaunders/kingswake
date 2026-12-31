@@ -2,6 +2,7 @@ import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {registerProp} from './registry.js'
 import {onKitClose} from '../wonders/stopArt.js'
+import {burning} from '../flames.js'
 import {
  STRIDER_ID,STRIDER_HULL_X,STRIDER_HULL_W,STRIDER_HULL_L,
  STRIDER_SKIRT_Y,STRIDER_DECK_Y,STRIDER_CROWN_Y,STRIDER_ARCH_OUT,STRIDER_ARCH_IN,
@@ -275,19 +276,6 @@ function makeSignTex(braked){
  return tex
 }
 
-function makeSmokeTex(){
- const c=document.createElement('canvas');c.width=128;c.height=128
- const ctx=c.getContext('2d')
- const g=ctx.createRadialGradient(64,64,8,64,64,62)
- g.addColorStop(0,'rgba(242,238,230,0.88)')
- g.addColorStop(.45,'rgba(218,214,208,0.52)')
- g.addColorStop(.78,'rgba(194,192,190,0.16)')
- g.addColorStop(1,'rgba(180,180,180,0)')
- ctx.fillStyle=g;ctx.fillRect(0,0,128,128)
- const tex=new T.CanvasTexture(c)
- tex.colorSpace=T.SRGBColorSpace
- return tex
-}
 
 function makeGlowTex(){
  const c=document.createElement('canvas');c.width=128;c.height=128
@@ -618,11 +606,10 @@ function buildChainStrider(kit){
  const texFoam=makeFoamTex()
  const texSignNormal=makeSignTex(false)
  const texSignBraked=makeSignTex(true)
- const texSmoke=makeSmokeTex()
  const texGlow=makeGlowTex()
  disposables.push(
   texHullPlank,texDeckPlank,texTarWood,texIronRed,texAwning,
-  texFoam,texSignNormal,texSignBraked,texSmoke,texGlow
+  texFoam,texSignNormal,texSignBraked,texGlow
  )
 
  // Materials
@@ -1115,16 +1102,10 @@ function buildChainStrider(kit){
  host.add(bowFoamL,bowFoamR)
  disposables.push(foamCollarGeo,mBowFoam)
 
- // 17. TALL RISING PLUME OF COOK SMOKE FROM MAUDIE'S GALLEY STOVEPIPE (readable at 300+ m!)
- const N_SMOKE=18
- const smokeGeo=new T.PlaneGeometry(1,1)
- const mSmoke=new T.MeshBasicMaterial({
-  map:texSmoke,transparent:true,opacity:.56,depthWrite:false,side:T.DoubleSide
- })
- const smokeInst=new T.InstancedMesh(smokeGeo,mSmoke,N_SMOKE)
- smokeInst.frustumCulled=false
- host.add(smokeInst)
- disposables.push(smokeGeo,mSmoke)
+ // 17. TALL RISING PLUME OF COOK SMOKE FROM MAUDIE'S GALLEY STOVEPIPE
+ const pipeSmoke=burning([['smoke',5.74,STRIDER_DECK_Y+4.26,-4.65,.36,0]])
+ host.add(pipeSmoke)
+ disposables.push(pipeSmoke.geometry)
 
  // 18. FIXED-WORLD TARRED BARREL CHANNEL BUOYS WITH IRON-RED BANDS
  const buoySpecs=chainStriderBuoys()
@@ -1315,24 +1296,6 @@ function buildChainStrider(kit){
     sp.needsUpdate=true
    }
   }
-
-  // 7. Tall rising billowing cook smoke from Maudie's stovepipe (readable from 300+ m!)
-  const camYaw=camera?atan2(camera.position.x-pose.x,camera.position.z-pose.z):0
-  for(let i=0;i<N_SMOKE;i++){
-   const age=((t*.16+i/N_SMOKE)%1)
-   const rise=age*14.6
-   const driftX=age*age*4.4+sin(t*.9+i*1.7)*.45*age
-   const driftZ=-age*2.8+cos(t*.7+i*1.3)*.40*age
-   const sz=.62+age*2.95
-   const fade=sin(age*PI)
-   const sc=sz*max(.01,fade)
-   dummy.position.set(5.74+driftX,STRIDER_DECK_Y+4.26+rise,-4.65+driftZ)
-   dummy.rotation.set(0,camYaw,age*2.2+i)
-   dummy.scale.set(sc,sc*(.85+.3*sin(i+t)),1)
-   dummy.updateMatrix()
-   smokeInst.setMatrixAt(i,dummy.matrix)
-  }
-  smokeInst.instanceMatrix.needsUpdate=true
 
   // 8. Fluttering masthead pennant flag + warm lantern halo
   const fPos=flagGeo.attributes.position

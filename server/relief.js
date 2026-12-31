@@ -1,3 +1,4 @@
+import {precinct} from '../shared/lawPlaces.js'
 // Sheltered entrances in street coordinates. A cart, a counter and the
 // empty space inside an open door cannot hide a standing watchman.
 const {abs,hypot,sin,cos,min,max}=Math
@@ -60,6 +61,57 @@ export function entries(post,players,goal,range,other,split,random=Math.random){
  return options.sort((a,b)=>a.score-b.score).map(o=>o.t)
 }
 
+const observers=w=>[...w.active.values()].map(o=>o.travel||o.ship&&{...o.ship,shipView:true}).filter(Boolean)
+// One more officer for a street that has too few, running in from somewhere
+// nobody is looking. Never more than half a dozen over the usual strength.
+export function reinforce(w,post,goal,now,route){
+ const {guards,d}=post
+ if(guards.length>=post.strength+6)return
+ for(const at of entries(post,observers(w),goal,26,null,false).slice(0,6)){
+  const steps=route(d,at,goal)
+  if(!steps)continue
+  const first=guards[0]
+  guards.push({id:-(1000000+(++w.w.serial)),port:d.port.id,maxHp:first.maxHp,hp:first.maxHp,path:[{x:at.x,y:at.y,z:at.z}],leg:0,x:at.x,y:at.y,z:at.z,
+   angle:Math.atan2(at.x-goal.x,at.z-goal.z),gun:guards.length%3?undefined:'pistol',route:steps,routeAt:now+3,dest:{x:goal.x,y:goal.y,z:goal.z},next:now+1,arrival:now,rally:now+30})
+  return true
+ }
+}
+// A small place keeps no watch. Word goes to the nearest town and three of
+// its watch come out along whatever dry ground leads in from that side.
+export function ride(w,p,now){
+ const j=p.justice,call=j.patrol,key='patrol.'+p.id
+ let post=w.watch.posts.get(key)
+ if(!post){
+  if(now<call.due||!p.travel||p.travel.deck)return
+  const port=w.atlas.ports.find(o=>o.id===j.port)||w.atlas.nearest(call.x,call.z)
+  const d=precinct(w.atlas,{id:key,port,kind:'patrol',x:call.x,z:call.z,r:40})
+  const home=Math.atan2(port.landX-call.x,port.landZ-call.z),spot=(a,r)=>({x:call.x+sin(a)*r,z:call.z+cos(a)*r})
+  const dry=(a,r)=>{for(let k=4;k<=r;k+=4){const t=spot(a,k);if(!(d.ground(t.x,t.z)>.05)||d.blocked(t.x,t.z)&&k>r-12)return false}return true}
+  let from
+  // Far enough that nobody can watch them appear.
+  for(const r of [190,150,105]){
+   for(let i=0;i<16&&!from;i++){
+    const a=home+(i%2?-1:1)*Math.ceil(i/2)*Math.PI/8
+    if(dry(a,r)&&observers(w).every(q=>hidden(d,q,{...spot(a,r),u:sin(a)*r,v:cos(a)*r,y:d.ground(spot(a,r).x,spot(a,r).z)},100)))from={a,r}
+   }
+   if(from)break
+  }
+  if(!from){call.due=now+10;return}
+  post={d,w,step:{},gate:{x:call.x,z:call.z},hunts:new Map(),guards:[],people:[],targets:[],strength:3,patrol:true,quiet:Infinity}
+  for(let i=0;i<3;i++){
+   const at=spot(from.a+(i-1)*.022,from.r+i%2*3),y=d.ground(at.x,at.z),here={x:at.x,y,z:at.z}
+   post.guards.push({id:-(2000000+(++w.w.serial)),port:port.id,maxHp:96,hp:96,path:[here],leg:0,...here,
+    angle:Math.atan2(at.x-call.x,at.z-call.z),gun:i?undefined:'pistol',flank:i%2?1:-1,officer:!i,hurry:true,target:p.id,next:now+1,arrival:now})
+  }
+  w.watch.posts.set(key,post)
+  const q=p.travel,near=Math.hypot(q.x-call.x,q.z-call.z)<150?q:call
+  post.hunts.set(p.id,{x:near.x,y:d.ground(near.x,near.z),z:near.z,seen:now,look:p.look,started:now})
+  j.pursuit=true;j.seen=now;j.grace=now+4
+  w.msg('Shouting in the trees. A patrol from '+port.name+' has found the trail.','toll',p.id)
+ }
+ post.people.push(p)
+}
+
 // A beat can be filled again, but not by the person lying on the ground.
 // All the officers of a town draw on the same small reserve.
 export function muster(w,post,now,route){
@@ -85,11 +137,11 @@ export function muster(w,post,now,route){
  }
  const call=post.call
  if(now<call.at)return
- const observers=[...w.active.values()].map(o=>o.travel||o.ship&&{...o.ship,shipView:true}).filter(Boolean)
+ const watching=observers(w)
  let first
  for(const old of lost.slice(0,min(post.reserve,call.pair?2:1))){
   // Recheck everybody's view at departure. No route means waiting.
-  const candidates=entries(post,observers,q,46+min(4,post.wave)*6,first,call.split)
+  const candidates=entries(post,watching,q,46+min(4,post.wave)*6,first,call.split)
   let placed=false
   for(const at of candidates.slice(0,5)){
    const steps=route(d,at,q)

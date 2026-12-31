@@ -2889,7 +2889,7 @@ export default [
   ]
  },
 
- {id:'hiding-bookkeeper',size:'camp',kind:'Hidden island camp',on:'island',
+ {id:'hiding-bookkeeper',household:{size:'post',why:'he is hiding and keeps nobody by him'},size:'camp',kind:'Hidden island camp',on:'island',
   name:'Cedar Cove Hideout',x:27625,z:12000,yaw:-1.05,r:22,
   text:'Deep in the cedars of a quiet South Bay island, a nervous stranger in a dusty wool waistcoat shelters beneath an overturned canoe and a hasty bough lean-to, clutching a locked leather satchel.',
   buildings:[{id:'leanto',type:'leanto',x:-4,z:-3,a:.25,paint:0x58493b,seed:201,open:true}],
@@ -3118,7 +3118,7 @@ export default [
   ]
  },
 
- {id:'escaped-drummer-camp',size:'camp',kind:'Stranded drummer’s island',on:'island',
+ {id:'escaped-drummer-camp',household:{size:'post',why:'he is stranded by himself'},size:'camp',kind:'Stranded drummer’s island',on:'island',
   name:'Dr. Vane’s Island',x:28820,z:6320,yaw:1.05,r:22,
   text:'Two stencilled crates of Dr. Vane’s Famous Lung Balsam serve as windbreak and table beside a crooked cedar lean-to on a tiny South Shore island. No boat sits on the shingle.',
   buildings:[{id:'leanto',type:'leanto',x:-4,z:-3,a:.2,paint:0x6e5b47,seed:251,open:true}],

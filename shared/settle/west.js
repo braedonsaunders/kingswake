@@ -2423,7 +2423,7 @@ export default [
     }}
   ]},
 
- {id:'cedar-hider',size:'camp',kind:'Hidden bush camp',on:'bush',
+ {id:'cedar-hider',household:{size:'post',why:'he is hiding and keeps nobody by him'},size:'camp',kind:'Hidden bush camp',on:'bush',
   name:'The Man in the Cedar Swamp',x:-16540,z:6380,yaw:-1.42,r:15,
   text:'A low spruce-masked lean-to hides deep in the south-central cedar swamp, surrounded by ink-smudged proof sheets, a locked tin dispatch box, and a very jumpy newspaperman.',
   buildings:[

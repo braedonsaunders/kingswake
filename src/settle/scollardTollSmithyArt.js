@@ -728,15 +728,10 @@ function drawScollardMailSmithy(kit,bldg,y){
  kit.root.add(g)
 
  // Coal-smoke rising from the towering forge chimney + white steam from quench tub!
- const coalSmokeTex=makeSoftSmokeTex(164,160,158)
+ const chimneySmoke=burning([['smoke',fx,9.55,fz+.40,.46,.35]])
+ g.add(chimneySmoke)
  const steamTex=makeSoftSmokeTex(238,240,244)
- const chimneyPuffs=[],steamPuffs=[]
- for(let i=0;i<6;i++){
-  const sm=new T.SpriteMaterial({map:coalSmokeTex,transparent:true,opacity:0,depthWrite:false})
-  const sp=new T.Sprite(sm)
-  g.add(sp)
-  chimneyPuffs.push({sp,sm,phase:i/6})
- }
+ const steamPuffs=[]
  for(let i=0;i<4;i++){
   const sm=new T.SpriteMaterial({map:steamTex,transparent:true,opacity:0,depthWrite:false})
   const sp=new T.Sprite(sm)
@@ -787,13 +782,6 @@ function drawScollardMailSmithy(kit,bldg,y){
   forgeLight.power=20+st.forgeHeat*12+hotSurge*16+night*10
 
   const steamSurge=outcome==='steam-cloud'?boost:0
-  for(const p of chimneyPuffs){
-   const u=(wTime*.13+p.phase)%1
-   p.sp.position.set(fx+u*2.1+sin(wTime*.65+p.phase*7)*.35,9.55+u*4.8,fz+.40+u*.85)
-   const sc=.95+u*(2.55+hotSurge*1.4)
-   p.sp.scale.set(sc,sc,1)
-   p.sm.opacity=sin(u*PI)*(.40+boost*.22)*(1-night*.22)
-  }
   for(const p of steamPuffs){
    const u=(wTime*(.20+steamSurge*.18)+p.phase)%1
    p.sp.position.set(qx+sin(wTime+p.phase*5)*(.14+steamSurge*.45),plinthH+.90+u*(1.65+steamSurge*2.2),qz+cos(wTime*.8+p.phase*4)*(.12+steamSurge*.45))
@@ -811,8 +799,7 @@ function drawScollardMailSmithy(kit,bldg,y){
   hotRunnerGeo.dispose();hotIronMat.dispose();coalGeo.dispose();coalMat.dispose()
   bellowsBaseGeo.dispose();bellowsTopGeo.dispose();hideGeo.dispose();linkGeo.dispose();poleGeo.dispose()
   woodBMat.dispose();hideMat.dispose()
-  coalSmokeTex.dispose();steamTex.dispose()
-  for(const p of chimneyPuffs)p.sm.dispose()
+  chimneySmoke.geometry.dispose();steamTex.dispose()
   for(const p of steamPuffs)p.sm.dispose()
  })
 }
@@ -1012,34 +999,19 @@ function drawScollardTollHouse(kit,bldg,y){
  g.add(clapMesh,stoneMesh,brickMesh,trimMesh,roofMesh,ironMesh,brassMesh,paintMesh,glowMesh)
  kit.root.add(g)
 
- const smokeTex=makeSoftSmokeTex(232,228,222)
- const pipePuffs=[]
- for(let i=0;i<4;i++){
-  const sm=new T.SpriteMaterial({map:smokeTex,transparent:true,opacity:0,depthWrite:false})
-  const sp=new T.Sprite(sm)
-  g.add(sp)
-  pipePuffs.push({sp,sm,phase:i/4})
- }
+ const pipeSmoke=burning([['smoke',0,plinthH+wallH+roofH+2.10,.15,.22,0]])
+ g.add(pipeSmoke)
 
  onKitTurn(kit,env=>{
-  const wTime=env?.g?.w?.time??env?.t??0
   const night=env?.night!=null?env.night:max(0,min(1,1-(env?.day??1)*1.4))
   glowMat.emissiveIntensity=.02+night*1.26
-  for(const p of pipePuffs){
-   const u=(wTime*.11+p.phase)%1
-   p.sp.position.set(u*1.4,plinthH+wallH+roofH+2.10+u*3.2,.15+u*.6)
-   const sc=.55+u*1.45
-   p.sp.scale.set(sc,sc,1)
-   p.sm.opacity=sin(u*PI)*.24*(1-night*.22)
-  }
  })
 
  onKitClose(kit,()=>{
   clapMesh.geometry.dispose();stoneMesh.geometry.dispose();brickMesh.geometry.dispose()
   trimMesh.geometry.dispose();roofMesh.geometry.dispose();ironMesh.geometry.dispose()
   brassMesh.geometry.dispose();brassMat.dispose();glowMesh.geometry.dispose();glowMat.dispose()
-  paintMesh.geometry.dispose();smokeTex.dispose()
-  for(const p of pipePuffs)p.sm.dispose()
+  paintMesh.geometry.dispose();pipeSmoke.geometry.dispose()
  })
 }
 

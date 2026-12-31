@@ -10,9 +10,8 @@ import {wireSiteMarks} from './siteRounds.js'
 import {markReach} from './stopReach.js'
 import {floatingPose,floatingHeightAt} from './floatingDeck.js'
 import {mistHookCycle} from './mistHook.js'
-import {STRIDER_ID,chainStriderPose,chainStriderWaveAt,chainStriderFloor,chainStriderOver,carryOnStrider} from './chainStrider.js'
-import {HOUSE_BARGE_ID,houseBargePose,houseBargeWaveAt,houseBargeFloor,houseBargeOver,carryOnHouseBarge} from './houseBarge.js'
-import {westArmFerryFloor,carryOnWestArmFerry} from './westArmFerry.js'
+import {dogPatch} from './residents.js'
+import {movingSiteById,movingToWorld,movingWaveAt,movingSiteFloor,movingSiteOver,carryOnMovingSite} from './movingSites.js'
 
 const {sin,cos,hypot,abs,min,max,floor,ceil,atan2,PI}=Math
 const tau=2*PI
@@ -23,6 +22,7 @@ export const sites=[...wonders,...cities.map(c=>c.site)].map((s,index)=>{
  return Object.assign(s,{index,c,n,r:s.r||30,floors:s.floors||[],solids:s.solids||[],marks:s.marks||[],clear:[...s.clear||[],...(s.city?[]:s.dirt||[]).map(([x0,z0,x1,z1,r])=>({x0,z0,x1,z1,r,path:true}))],shape:s.shape||[]})
 })
 wireSiteMarks(sites)
+for(const s of sites)if(s.beasts&&!s.settle?.floating)dogPatch(s.beasts,s.solids)
 export const siteById=new Map(sites.map(s=>[s.id,s]))
 export const toWorld=(s,x,z)=>({x:s.x+s.c*x+s.n*z,z:s.z-s.n*x+s.c*z})
 export const toLocal=(s,x,z)=>{const dx=x-s.x,dz=z-s.z;return {x:s.c*dx-s.n*dz,z:s.n*dx+s.c*dz}}
@@ -207,8 +207,8 @@ function floatDeck(s){
  return d
 }
 export function floatPose(s,time,state){
- if(s?.id===STRIDER_ID)return chainStriderPose(time,state)
- if(s?.id===HOUSE_BARGE_ID)return houseBargePose(time,state)
+ const m=s&&movingSiteById(s.id)
+ if(m?.crawler)return m.pose(time,state)
  if(!s?.settle?.floating||time==null||!Number.isFinite(time))return {x:s?.x||0,y:0,z:s?.z||0,yaw:-(s?.yaw||0),pitch:0,roll:0}
  return floatingPose(floatDeck(s),time)
 }
@@ -219,9 +219,7 @@ export function floatHeightAt(s,lx,lz,time){
 const fogAbsent=(s,time,state)=>!!s?.settle?.fogOnly&&time!=null&&!mistHookCycle(time,state).active
 export function rideFloatingSite(q,time,state){
  if(!q||time==null||q.swim||q.aboard||q.air||q.deck)return false
- if(carryOnStrider(q,time,state))return true
- if(carryOnHouseBarge(q,time,state))return true
- if(carryOnWestArmFerry(q,time))return true
+ if(carryOnMovingSite(q,time,state))return true
  for(const s of sitesNear(q.x,q.z)){
   if(!s.settle?.floating||s.crawler||fogAbsent(s,time,state)||hypot(s.x-q.x,s.z-q.z)>s.r)continue
   const p=toLocal(s,q.x,q.z),fy=floatHeightAt(s,p.x,p.z,time)
@@ -235,7 +233,7 @@ export function rideFloatingSite(q,time,state){
  return false
 }
 export function siteFloor(x,z,y,step=.62,time,state){
- let best=max(chainStriderFloor(x,z,y,step,time,state),houseBargeFloor(x,z,y,step,time,state),westArmFerryFloor(x,z,y,step,time))
+ let best=movingSiteFloor(x,z,y,step,time,state)
  for(const s of groundSites(x,z)){
   if(s.gone||s.crawler||fogAbsent(s,time,state))continue
   if(hypot(s.x-x,s.z-z)>s.r)continue
@@ -250,7 +248,7 @@ export function siteFloor(x,z,y,step=.62,time,state){
 }
 // A floor that is too low to stand under and too high to step onto.
 export function siteOver(x,z,lo,hi,time,state){
- if(chainStriderOver(x,z,lo,hi,time,state)||houseBargeOver(x,z,lo,hi,time,state))return true
+ if(movingSiteOver(x,z,lo,hi,time,state))return true
  for(const s of groundSites(x,z)){
   if(s.gone||s.crawler)continue
   if(!s.floors.length||hypot(s.x-x,s.z-z)>s.r)continue
@@ -336,10 +334,9 @@ export function* trodden(x,z,r){
 export const markAt=(s,m,time,w)=>{
  const p=m.at&&time!==undefined?m.at(time,w):m
  if(s.crawler&&time!=null){
-  const here=s.crawler(time,w)
-  const lx=p.x||0,lz=p.z||0,cy=cos(here.yaw||0),sy=sin(here.yaw||0)
-  const fy=s.id===HOUSE_BARGE_ID?houseBargeWaveAt(lx,lz,time,here):chainStriderWaveAt(lx,lz,time,here)
-  return {x:here.x+cy*lx-sy*lz,z:here.z+sy*lx+cy*lz,y:s.y+fy+(p.y||0)}
+  const here=s.crawler(time,w),lx=p.x||0,lz=p.z||0
+  const at=movingToWorld(lx,lz,here),fy=movingWaveAt(lx,lz,here)
+  return {x:at.x,z:at.z,y:s.y+fy+(p.y||0)}
  }
  const fy=s.settle?.floating&&time!=null?floatHeightAt(s,p.x||0,p.z||0,time):0
  return {...toWorld(s,p.x,p.z),y:s.y+fy+(p.y||0)}
