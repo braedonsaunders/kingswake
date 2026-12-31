@@ -73,7 +73,7 @@ import {buildName} from '../shared/rooms.js'
 import {realmLand,townAt,walkable,roomToRise} from '../shared/lakeside.js'
 import {realmObjective,isPort} from '../shared/realm.js'
 import {ensureSiteText,ensurePortText} from './dialogueStream.js'
-import {measureMine,cartWork,layTrack} from './mineGuide.js'
+import {cartWork,layMine} from './mineGuide.js'
 import {looseRoof,airLimit,packableMine,trackAt} from '../shared/mineWorks.js'
 import {nearestLadder,rungOf,climb,dismount,pace as climbing,ridePace,progress as rungAt} from '../shared/ladders.js'
 import {partOf} from '../shared/holds.js'
@@ -163,7 +163,6 @@ export async function crossing(g,view,api){
  const chart=reuse?ready.chart:realmLand(base,[],boxes)
  // Cuts can arrive while the province is still loading.
  g.shore=chart
- const measure=measureMine(chart)
  g.earth.forEach(chart.apply)
  performance.measure('ship.atlas',{start})
  g.hold=view.hold
@@ -999,9 +998,9 @@ export async function crossing(g,view,api){
    }else if(!q.rung){
     minePrompt=true
     const action=pad.on?cap(buttonNames[pad.map.food]):'<kbd>R</kbd>'
-    const line=brush.fit==='track'&&!q.rung?(layLine??=layTrack(chart))(g,v,q):null
+    const line=(brush.fit||brush.water)&&!q.rung?(layLine??=layMine(chart))(g,v,q,brush):null
     if(!line)g.trackPlan=null
-    const info=line?(line.error?'<span class="warn">'+line.error+'</span>':line.text+' &nbsp;·&nbsp; '+(pad.on?cap(buttonNames[pad.map.map])+cap(buttonNames[pad.map.quests])+' Turn':'<kbd>[</kbd> <kbd>]</kbd> Turn &nbsp; <kbd>Shift</kbd> Length')):brush.fit==='ladder'?measure(v,q,brush.fit,g.clock):g.earthTools.detail(d)
+    const info=line?(line.error?'<span class="warn">'+line.error+'</span>':line.text+(!line.track?'':' &nbsp;·&nbsp; '+(pad.on?cap(buttonNames[pad.map.map])+cap(buttonNames[pad.map.quests])+' Turn':'<kbd>[</kbd> <kbd>]</kbd> Turn &nbsp; <kbd>Shift</kbd> Length'))):g.earthTools.detail(d)
     prompt=action+' '+g.earthTools.name+(info?' &nbsp;·&nbsp; '+info:'')
     if(packableMine(v,q,brush.fit,p.id))prompt+=' &nbsp; '+(pad.on?cap(stickName(buttonNames[pad.map.guard])):'<kbd>Z</kbd>')+' Pack up'
    }

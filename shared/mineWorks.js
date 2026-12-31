@@ -8,9 +8,19 @@ import {square,strokeLow,strokeHigh} from './lakeside.js'
 // rock again after the next stroke so a ladder can be lengthened.
 const directions=[[0,-1],[1,0],[0,1],[-1,0]]
 export function shaftLadder(chart,q){
- const [dx,dz]=directions[Math.round(q.yaw*2/Math.PI)&3]
+ // Square to the shaft where it is dug square, and flat to the rock anywhere else.
+ const [ax,az]=directions[Math.round(q.yaw*2/Math.PI)&3]
+ return ladderOn(chart,q,ax,az)||ladderOn(chart,q,Math.sin(q.yaw),-Math.cos(q.yaw),true)
+}
+function ladderOn(chart,q,dx,dz,lean){
  const wall=chart.ray({x:q.x,y:q.y+1,z:q.z},{x:dx,y:0,z:dz},2.8)
  if(!wall)return
+ if(lean){
+  let u=0,w=0
+  for(let i=0;i<24;i++){const t=i*Math.PI/12;if(chart.solid(wall.x+Math.sin(t)*.4,wall.y,wall.z+Math.cos(t)*.4)){u+=Math.sin(t);w+=Math.cos(t)}}
+  const l=Math.hypot(u,w);if(l<1.5||(u*dx+w*dz)/l<.5)return
+  dx=u/l;dz=w/l
+ }
  const x=wall.x-.46*dx,z=wall.z-.46*dz
  const y0=chart.floor(x,q.y,z)
  if(Math.abs(q.y-y0)>.68)return
@@ -124,11 +134,23 @@ function trackStop(chart,v,q,own){
  }
 }
 
+export const liftAt=(v,q)=>v.shafts?.find(l=>Math.abs(l.y0-q.y)<.6&&Math.hypot(l.x-q.x,l.z-q.z)<1.9&&Math.cos(l.yaw-q.yaw)>.7)
+// Where a prop would stand: at the point aimed at, or a step ahead.
+export function propPlan(chart,v,q,aim){
+ const [dx,dz]=directions[Math.round(q.yaw*2/Math.PI)&3]
+ const x=aim?.x??q.x+dx*1.4,z=aim?.z??q.z+dz*1.4,y=chart.floor(x,q.y+.3,z),far=Math.hypot(x-q.x,z-q.z)
+ const top=chart.ray({x,y:y+.1,z},{x:0,y:1,z:0},7),plan={x,y,z,h:top?top.y-y:2.4},no=error=>({...plan,error})
+ if(Math.abs(y-q.y)>1.2||!top||top.y<y+1.9||far>.1&&chart.ray({x:q.x,y:q.y+1,z:q.z},{x:x-q.x,y:y-q.y,z:z-q.z},far+.12))return no('Aim at a clear spot under the roof')
+ if(far<.55)return no('Take a step back')
+ if(v.mineRails?.some(t=>trackDistance(t,x,z,y)<1)||v.shafts?.some(t=>y>=t.y0-.5&&y<t.y1+.5&&Math.hypot(x-t.x,z-t.z)<.9))return no('Leave the passage clear')
+ if(v.mineProps?.some(p=>Math.hypot(p.x-x,p.y-y,p.z-z)<1))return no('There is a prop here already')
+ return plan
+}
+
 export function fitMine(chart,v,q,mode,owner,pay,occupied=()=>false,aim){
  if(mode==='ladder')return fitShaft(chart,v,q,owner,pay)
- const [dx,dz]=directions[Math.round(q.yaw*2/Math.PI)&3]
  if(mode==='hoist'){
-  const l=v.shafts?.find(l=>Math.abs(l.y0-q.y)<.6&&Math.hypot(l.x-q.x,l.z-q.z)<1.6&&Math.sin(l.yaw)*dx-Math.cos(l.yaw)*dz>.9)
+  const l=liftAt(v,q)
   if(!l)return 'Face the foot of a shaft ladder'
   if(l.hoist)return 'There is a lift here already'
   if(!pay({wood:5,ore:3,tools:1}))return 'The lift needs 5 timber, 3 iron and a tool'
@@ -136,15 +158,13 @@ export function fitMine(chart,v,q,mode,owner,pay,occupied=()=>false,aim){
   return 'Lift ready · Ride with your cargo'
  }
  if(mode==='prop'){
-  const x=q.x+dx*1.4,z=q.z+dz*1.4,y=chart.floor(x,q.y,z)
-  const top=chart.ray({x,y:y+.1,z},{x:0,y:1,z:0},7)
-  if(Math.abs(y-q.y)>.6||!top||top.y<y+1.9||chart.ray({x:q.x,y:q.y+1,z:q.z},{x:dx,y:0,z:dz},1.55))return 'Face a clear spot under the roof'
-  if(occupied(x,y,z)||v.mineRails?.some(t=>trackDistance(t,x,z,y)<1)
-   ||v.shafts?.some(t=>y>=t.y0-.5&&y<t.y1+.5&&Math.hypot(x-t.x,z-t.z)<.9))return 'Leave the passage clear'
-  if(v.mineProps?.some(p=>Math.hypot(p.x-x,p.y-y,p.z-z)<1))return 'There is a prop here already'
+  const plan=propPlan(chart,v,q,aim)
+  if(plan.error)return plan.error
+  const {x,y,z,h}=plan
+  if(occupied(x,y,z))return 'Leave the passage clear'
   if(!pay({wood:2}))return 'A prop needs 2 timber'
   const props=v.mineProps??=[]
-  props.push({x,y,z,h:top.y-y,owner})
+  props.push({x,y,z,h,owner})
   return 'Roof propped'
  }
  if(mode!=='track')return

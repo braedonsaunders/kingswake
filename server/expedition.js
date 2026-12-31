@@ -433,7 +433,7 @@ function workShore(world,p,a,notify){
    const mode=strokes[stroke].fit
    if(a.fill===true&&(mode==='track'||mode==='prop'))return notify(packMine(v,q,mode,p.id,Object.values(world.people),goods=>give(p,goods)))
    const occupied=(x,y,z)=>Object.values(world.people).some(u=>u.travel&&Math.hypot(u.travel.x-x,u.travel.y-y,u.travel.z-z)<.7)
-   const at=a.track,aim=mode==='track'&&at&&[at.x,at.z,at.yaw].every(Number.isFinite)&&Math.hypot(at.x-q.x,at.z-q.z)<7?{x:at.x,z:at.z,yaw:at.yaw,most:Number.isFinite(at.most)?at.most:undefined,may:id=>ours(id,p)}:undefined
+   const at=a.track,aim=(mode==='track'||mode==='prop')&&at&&[at.x,at.z,at.yaw].every(Number.isFinite)&&Math.hypot(at.x-q.x,at.z-q.z)<7?{x:at.x,z:at.z,yaw:at.yaw,most:Number.isFinite(at.most)?at.most:undefined,may:id=>ours(id,p)}:undefined
    return notify(fitMine(atlas,v,q,mode,p.id,cost=>pay(p,cost),occupied,aim))
   }
   if(strokes[stroke].water)return notify(mineTool(atlas,v,q,strokes[stroke].water,cost=>pay(p,cost),p.id))
