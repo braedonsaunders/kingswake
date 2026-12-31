@@ -1,6 +1,7 @@
 import {floatingPose} from './floatingDeck.js'
+import {registerMovingSite,movingToLocal,movingToWorld} from './movingSites.js'
 
-const {abs,min,max,hypot,cos,sin,atan2,PI}=Math
+const {abs,min,max,cos,sin,atan2,PI}=Math
 
 // The Floating Farmhouse ("No. 14 Concession Road, In Transit"):
 // A complete two-storey Ontario clapboard farmhouse cribbed onto a broad 19 m timber scow
@@ -101,185 +102,67 @@ export function houseBargePose(time,state){
  }
 }
 
-export function houseBargeToLocal(x,z,pose){
- const dx=x-pose.x,dz=z-pose.z
- const c=cos(pose.yaw),s=sin(pose.yaw)
- return {lx:c*dx+s*dz,lz:-s*dx+c*dz}
-}
-
-export function houseBargeToWorld(lx,lz,pose){
- const c=cos(pose.yaw),s=sin(pose.yaw)
- return {x:pose.x+c*lx-s*lz,z:pose.z+s*lx+c*lz}
-}
-
-export function houseBargeWaveAt(lx,lz,time,pose){
- const p=pose||houseBargePose(time)
- return p.y+lx*sin(p.roll)*cos(p.pitch)-lz*sin(p.pitch)
-}
-
-// Walkable & boardable floor heights in world (x, z) for a walker currently at height y.
-// Covers: port/starboard boarding skirts, main scow deck, front & back porch steps,
-// veranda, enterable farmhouse kitchen & parlour interior, and the steam launch deck ahead!
-export function houseBargeFloor(x,z,y,step=.62,time,state){
- if(time==null||!Number.isFinite(time))return -Infinity
- const pose=houseBargePose(time,state)
- if(hypot(x-pose.x,z-pose.z)>30)return -Infinity
- const {lx,lz}=houseBargeToLocal(x,z,pose)
- const ax=abs(lx)
- const fy=houseBargeWaveAt(lx,lz,time,pose)
- let best=-Infinity
- const tryH=h=>{if(h<=y+step&&h>best)best=h}
-
- // 1. Low port & starboard timber boarding stages (y = 0.56 m + wave heave)
- if(ax>=5.45&&ax<=6.65&&lz>=-5.6&&lz<=5.6)tryH(HOUSE_SKIRT_Y+fy)
- // 2. Main scow timber deck (y = 1.08 m + wave heave)
- if(ax<=5.72&&lz>=-9.65&&lz<=9.65)tryH(HOUSE_DECK_Y+fy)
- // 3. Front porch steps (lz = +5.15..+6.45, ramps smoothly 1.08 -> 1.56 m)
- if(ax<=1.65&&lz>=5.05&&lz<=6.45){
-  const u=max(0,min(1,(6.45-lz)/1.40))
-  tryH(HOUSE_DECK_Y+(HOUSE_FLOOR_Y-HOUSE_DECK_Y)*u+fy)
- }
- // 4. Front veranda + enterable farmhouse interior kitchen & parlour (y = 1.56 m + wave heave)
- if(ax<=3.68&&lz>=-5.65&&lz<=5.18)tryH(HOUSE_FLOOR_Y+fy)
- // 5. Back porch steps (lz = -6.85..-5.55, ramps smoothly 1.56 -> 1.08 m)
- if(ax<=1.55&&lz>=-6.90&&lz<=-5.50){
-  const u=max(0,min(1,(lz+6.90)/1.40))
-  tryH(HOUSE_DECK_Y+(HOUSE_FLOOR_Y-HOUSE_DECK_Y)*u+fy)
- }
- // 6. Straining steam launch "La Petite Puissance" deck ahead on towline (y = 0.88 m + wave heave)
- if(ax<=1.85&&lz>=16.5&&lz<=25.4)tryH(HOUSE_TUG_Y+fy)
-
- return best
-}
-
-// Overhead check: roof & ceiling at y = 4.25 m allow comfortable walking inside the kitchen (head ~3.26 m)
-// while preventing stepping directly through the house roof from outside.
-export function houseBargeOver(x,z,lo,hi,time,state){
- if(time==null||!Number.isFinite(time))return false
- const pose=houseBargePose(time,state)
- if(hypot(x-pose.x,z-pose.z)>30)return false
- const {lx,lz}=houseBargeToLocal(x,z,pose)
- const fy=houseBargeWaveAt(lx,lz,time,pose)
- // Farmhouse ground-floor ceiling soffit (4.22 m)
- if(abs(lx)<=3.75&&lz>=-5.65&&lz<=5.20){
-  const ceil=4.22+fy
-  if(ceil>lo&&ceil<hi)return true
- }
- return false
-}
-
-// Carry a walking or standing player smoothly with the moving Floating Farmhouse & steam launch.
-export function carryOnHouseBarge(q,time,state){
- if(!q||time==null||!Number.isFinite(time)||q.swim||q.aboard||q.air||q.deck||q.row){
-  if(q?.rideSite?.id===HOUSE_BARGE_ID)delete q.rideSite
-  return false
- }
- const pose=houseBargePose(time,state)
- if(q.rideSite?.id===HOUSE_BARGE_ID){
-  const prevT=q.rideSite.t
-  if(prevT!=null&&prevT!==time){
-   const prev=houseBargePose(prevT,state)
-   const loc=houseBargeToLocal(q.x,q.z,prev)
-   const moved=houseBargeToWorld(loc.lx,loc.lz,pose)
-   q.x=moved.x;q.z=moved.z
-   const dyaw=pose.yaw-prev.yaw
-   if(abs(dyaw)>1e-6&&Number.isFinite(q.yaw))q.yaw+=dyaw
+const houseBargeCraft=registerMovingSite({
+ id:HOUSE_BARGE_ID,
+ label:'the Floating Farmhouse',
+ crawler:true,
+ reach:30,
+ trackRadius:HOUSE_BARGE_TRACK_R+80,
+ pose:houseBargePose,
+ // Covers: port/starboard boarding skirts, main scow deck, front & back porch steps,
+ // veranda, enterable farmhouse kitchen & parlour interior, and the steam launch deck ahead!
+ localFloor(lx,lz,y,step,fy){
+  const ax=abs(lx)
+  let best=-Infinity
+  const tryH=h=>{if(h<=y+step&&h>best)best=h}
+  // 1. Low port & starboard timber boarding stages (y = 0.56 m + wave heave)
+  if(ax>=5.45&&ax<=6.65&&lz>=-5.6&&lz<=5.6)tryH(HOUSE_SKIRT_Y+fy)
+  // 2. Main scow timber deck (y = 1.08 m + wave heave)
+  if(ax<=5.72&&lz>=-9.65&&lz<=9.65)tryH(HOUSE_DECK_Y+fy)
+  // 3. Front porch steps (lz = +5.15..+6.45, ramps smoothly 1.08 -> 1.56 m)
+  if(ax<=1.65&&lz>=5.05&&lz<=6.45){
+   const u=max(0,min(1,(6.45-lz)/1.40))
+   tryH(HOUSE_DECK_Y+(HOUSE_FLOOR_Y-HOUSE_DECK_Y)*u+fy)
   }
-  const h=houseBargeFloor(q.x,q.z,q.y,1.35,time,state)
-  if(h>-Infinity&&abs(h-q.y)<1.45){
-   q.y=h
-   const loc=houseBargeToLocal(q.x,q.z,pose)
-   q.rideSite={id:HOUSE_BARGE_ID,lx:loc.lx,lz:loc.lz,yOff:q.y-pose.y,t:time}
-   return true
+  // 4. Front veranda + enterable farmhouse interior kitchen & parlour (y = 1.56 m + wave heave)
+  if(ax<=3.68&&lz>=-5.65&&lz<=5.18)tryH(HOUSE_FLOOR_Y+fy)
+  // 5. Back porch steps (lz = -6.85..-5.55, ramps smoothly 1.56 -> 1.08 m)
+  if(ax<=1.55&&lz>=-6.90&&lz<=-5.50){
+   const u=max(0,min(1,(lz+6.90)/1.40))
+   tryH(HOUSE_DECK_Y+(HOUSE_FLOOR_Y-HOUSE_DECK_Y)*u+fy)
   }
-  if(q.rideSite.lx!=null&&q.rideSite.lz!=null&&abs(q.rideSite.lx)<=6.8&&q.rideSite.lz>=-10.0&&q.rideSite.lz<=25.8){
-   const w=houseBargeToWorld(q.rideSite.lx,q.rideSite.lz,pose)
-   const fh=houseBargeFloor(w.x,w.z,q.y,1.65,time,state)
-   if(fh>-Infinity){
-    q.x=w.x;q.z=w.z;q.y=fh
-    q.rideSite={id:HOUSE_BARGE_ID,lx:q.rideSite.lx,lz:q.rideSite.lz,yOff:q.y-pose.y,t:time}
-    return true
-   }
+  // 6. Straining steam launch "La Petite Puissance" deck ahead on towline (y = 0.88 m + wave heave)
+  if(ax<=1.85&&lz>=16.5&&lz<=25.4)tryH(HOUSE_TUG_Y+fy)
+  return best
+ },
+ // Overhead check: roof & ceiling at y = 4.22 m allow comfortable walking inside the kitchen
+ // while preventing stepping directly through the house roof from outside.
+ localOver(lx,lz,lo,hi,fy){
+  if(abs(lx)<=3.75&&lz>=-5.65&&lz<=5.20){
+   const ceil=4.22+fy
+   if(ceil>lo&&ceil<hi)return true
   }
-  delete q.rideSite
   return false
- }
- if(hypot(q.x-pose.x,q.z-pose.z)>30)return false
- const h=houseBargeFloor(q.x,q.z,q.y,1.25,time,state)
- if(h>-Infinity&&abs(h-q.y)<1.25){
-  q.y=h
-  const loc=houseBargeToLocal(q.x,q.z,pose)
-  q.rideSite={id:HOUSE_BARGE_ID,lx:loc.lx,lz:loc.lz,yOff:q.y-pose.y,t:time}
-  return true
- }
- return false
-}
+ },
+ syncStep:1.25,
+ syncTol:1.25,
+ syncSnap:true,
+ recover:{lxMin:-6.8,lxMax:6.8,lzMin:-10.0,lzMax:25.8,step:1.65},
+ reconnect:{lxMin:-6.4,lxMax:6.4,lzMin:-9.4,lzMax:25.2,defaultLx:0,defaultLz:5.8,defaultY:HOUSE_DECK_Y,step:2.0},
+ tie:{maxRange:18,lxMax:11.0,lzMax:9.5,tieLx:7.75,lzClamp:4.8,defaultLyaw:PI}
+})
 
-export function syncHouseBargeRide(q,time,state){
- if(!q||time==null||!Number.isFinite(time)||q.swim||q.aboard||q.air||q.deck||q.row){
-  if(q?.rideSite?.id===HOUSE_BARGE_ID)delete q.rideSite
-  return false
- }
- const pose=houseBargePose(time,state)
- const h=houseBargeFloor(q.x,q.z,q.y,1.25,time,state)
- if(h>-Infinity&&abs(h-q.y)<1.25){
-  q.y=h
-  const loc=houseBargeToLocal(q.x,q.z,pose)
-  q.rideSite={id:HOUSE_BARGE_ID,lx:loc.lx,lz:loc.lz,yOff:q.y-pose.y,t:time}
-  return true
- }
- if(q.rideSite?.id===HOUSE_BARGE_ID)delete q.rideSite
- return false
-}
-
-export function reconnectOnHouseBarge(q,time,state){
- if(!q||q.rideSite?.id!==HOUSE_BARGE_ID||time==null||!Number.isFinite(time))return false
- const pose=houseBargePose(time,state)
- const lx=max(-6.4,min(6.4,q.rideSite.lx??0))
- const lz=max(-9.4,min(25.2,q.rideSite.lz??5.8))
- const w=houseBargeToWorld(lx,lz,pose)
- q.x=w.x;q.z=w.z
- const h=houseBargeFloor(q.x,q.z,(q.rideSite.yOff??HOUSE_DECK_Y)+pose.y,2.0,time,state)
- q.y=h>-Infinity?h:HOUSE_DECK_Y+houseBargeWaveAt(lx,lz,time,pose)
- q.swim=false
- q.rideSite={id:HOUSE_BARGE_ID,lx,lz,yOff:q.y-pose.y,t:time}
- return true
-}
-
-// Skiff tying alongside the moving scow boarding stage so players can pull up and board cleanly!
-export function houseBargeTieSpot(s,time,state){
- if(!s||time==null||!Number.isFinite(time))return null
- const pose=houseBargePose(time,state)
- if(hypot(s.x-pose.x,s.z-pose.z)>18)return null
- const {lx,lz}=houseBargeToLocal(s.x,s.z,pose)
- if(abs(lx)>11.0||abs(lz)>9.5)return null
- const side=lx<0?-1:1
- return {
-  site:HOUSE_BARGE_ID,
-  lx:side*7.75,
-  lz:max(-4.8,min(4.8,lz)),
-  side
- }
-}
-
-export function tieSkiffToHouseBarge(s,time,state){
- const spot=houseBargeTieSpot(s,time,state)
- if(!spot)return false
- s.tied=spot
- carrySkiffOnHouseBarge(s,time,state)
- return true
-}
-
-export function carrySkiffOnHouseBarge(s,time,state){
- if(!s||s.tied?.site!==HOUSE_BARGE_ID||time==null||!Number.isFinite(time))return false
- const pose=houseBargePose(time,state)
- const w=houseBargeToWorld(s.tied.lx,s.tied.lz,pose)
- s.x=w.x;s.z=w.z
- s.y=houseBargeWaveAt(s.tied.lx,s.tied.lz,time,pose)
- s.yaw=pose.yaw+PI // bow aligned with forward travel
- s.v=0;s.l=0;s.r=0;s.at=time
- return true
-}
+export const houseBargeToLocal=movingToLocal
+export const houseBargeToWorld=movingToWorld
+export const houseBargeWaveAt=houseBargeCraft.waveAt
+export const houseBargeFloor=houseBargeCraft.floor
+export const houseBargeOver=houseBargeCraft.over
+export const carryOnHouseBarge=houseBargeCraft.carry
+export const syncHouseBargeRide=houseBargeCraft.sync
+export const reconnectOnHouseBarge=houseBargeCraft.reconnect
+export const houseBargeTieSpot=houseBargeCraft.tieSpot
+export const tieSkiffToHouseBarge=houseBargeCraft.tieSkiff
+export const carrySkiffOnHouseBarge=houseBargeCraft.carrySkiff
 
 // Buoy stations marking the two turnaround ends of the open-water crossing oval.
 export const HOUSE_BARGE_BUOYS=[

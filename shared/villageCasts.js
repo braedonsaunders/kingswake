@@ -1,5 +1,5 @@
-import {STRIDER_HALF_TRACK} from './chainStrider.js'
-import {roleOf} from './settle/kit.js'
+import {movingSiteById} from './movingSites.js'
+import {roleOf,folkOf} from './settle/kit.js'
 import {villagePoses,villageChildSpec,villageChildAt} from './villager.js'
 import {cecilTubPos,handcarRiderLocal,sawRiderLocal,diveRiderLocal} from './pair.js'
 import {toWorld,toLocal,siteFloor,floatHeightAt} from './sites.js'
@@ -46,14 +46,15 @@ function partners(site,w,players,poses,atlas){
 }
 export function villageCasts(sites,cast){
  for(const site of sites){
-  if(!site.settle?.people?.length)continue
-  const people=site.settle.people.map((person,i)=>({
-   id:person.id,person,name:person.name,as:roleOf(person),role:person.craft,seed:site.seed+i*193,
-   saved:true,yield:false,walk:!site.settle.floating
+  const folk=folkOf(site.settle)
+  if(!folk.length)continue
+  const people=folk.map((person,i)=>({
+   id:person.id,person,name:person.name,as:person.as||roleOf(person),role:person.heap||person.craft,seed:site.seed+i*193,
+   voice:person.voice,kid:person.kid,size:person.size,saved:true,yield:false,walk:!site.settle.floating
   }))
   const kid=villageChildSpec(site)
   if(kid)people.push({...kid,role:'child',yield:false})
-  const r=site.crawler?STRIDER_HALF_TRACK+80:Math.max(site.r,110,...(site.settle.paths||[]).map(([x,z,u,v])=>Math.max(Math.hypot(x,z),Math.hypot(u,v))+3))
+  const r=site.crawler?(movingSiteById(site.id)?.trackRadius||1800):Math.max(site.r,110,...(site.settle.paths||[]).map(([x,z,u,v])=>Math.max(Math.hypot(x,z),Math.hypot(u,v))+3))
   cast({...site,site,r,people,village:true,prepare(w,atlas,players){
    const poses=villagePoses(site,w)
    if(kid)poses.set(kid.id,villageChildAt(site,w))

@@ -13,9 +13,7 @@ import {burden} from '../shared/goods.js'
 import {rungOf,climb,dismount,progress,ridePace} from '../shared/ladders.js'
 import {crossesGate} from '../shared/roads.js'
 import {bridgeClock} from '../shared/bridgePlan.js'
-import {carryOnStrider,syncStriderRide} from '../shared/chainStrider.js'
-import {carryOnHouseBarge,syncHouseBargeRide} from '../shared/houseBarge.js'
-import {carryOnWestArmFerry,syncWestArmFerryRide} from '../shared/westArmFerry.js'
+import {carryOnMovingSite,syncMovingSiteRide} from '../shared/movingSites.js'
 import {welcomeAboard} from './firstLight.js'
 
 // Whoever walks knows where they are. Their own browser has the ground, the
@@ -121,9 +119,7 @@ export function walkTo(world,p,a,locked){
  // The animals have moved on since the browser stepped round them.
  const land=Object.create(world.w.province,{tracks:{value:{}}})
  bridgeClock(world.w,land)
- carryOnStrider(q,world.w.time,world.w.province.sites?.state)
- carryOnHouseBarge(q,world.w.time,world.w.province.sites?.state)
- carryOnWestArmFerry(q,world.w.time)
+ carryOnMovingSite(q,world.w.time,world.w.province.sites?.state)
  const way=(Array.isArray(a.path)?a.path.slice(0,24):[]).filter(e=>Array.isArray(e)&&Number.isFinite(e[0])&&Number.isFinite(e[1]))
  way.push([x,z,a.depth,a.air])
  const target=posture({...q,posture:a.posture}),{slow}=burden(p)
@@ -182,8 +178,6 @@ export function walkTo(world,p,a,locked){
  if(next.swim){p.guard=p.aim=false;next.posture=0}
  if(next.wade===undefined)delete q.wade
  Object.assign(q,next,{yaw,pitch:Math.max(-1.45,Math.min(1.45,pitch)),steps:q.steps+d})
- syncStriderRide(q,world.w.time,world.w.province.sites?.state)
- syncHouseBargeRide(q,world.w.time,world.w.province.sites?.state)
- syncWestArmFerryRide(q,world.w.time)
+ syncMovingSiteRide(q,world.w.time,world.w.province.sites?.state)
  p.district=townAt(chart,x,z)?.port.id||''
 }

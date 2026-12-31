@@ -95,7 +95,8 @@ const watch={
 export function introduction(p){
  const as=p.kind,child=as==='lad'||as==='lass'||as==='cub'
  const o={as,child,job:p.role,scene:p.scene,clip:p.doing,loaded:p.busy,old:as==='elder'||as==='crone',town:p.place||''}
- if(p.role!=='crew'&&p.deck==null&&(cities.has(p.place)||!p.voice&&isFrenchPerson({place:p.place,name:p.name})))return local(p,o)
+ // A French speaker answers in French wherever they live.
+ if(p.role!=='crew'&&p.deck==null&&(cities.has(p.place)||isFrenchPerson({place:p.place,name:p.name,voice:p.voice})))return local(p,o)
  const name=p.name||(p.deck!=null?({cook:'The cook',guns:'A gunner',song:'The musician',chart:'The navigator',damage:'A carpenter'})[watch[p.doing]]||'A deckhand':p.role==='police'?'A constable':['lute','accordion','fiddle'].includes(p.doing)?'The musician':called(o))
  return {...o,name,voice:p.voice||voiceOf(o,p.seed||0)}
 }
@@ -566,9 +567,9 @@ function cityWork(p,child){
  return p.role
 }
 function local(p,o){
- const french=isFrenchPerson({place:p.place,name:p.name}),seed=Math.floor(Math.abs(Number(p.seed)||0))
+ const french=isFrenchPerson({place:p.place,name:p.name,voice:p.voice}),seed=Math.floor(Math.abs(Number(p.seed)||0))
  const fem=isFemale({kind:p.kind,name:p.name}),side=fem==null?seed%2:+fem
- const voice=(french?qcCast:cityCast)[side][seed%2]
+ const voice=p.voice||(french?qcCast:cityCast)[side][seed%2]
  const name=p.name||(french?frenchNames[side][seed%16]:called(o))
  return {...o,name,voice,french,city:cities.has(p.place)?p.place:'',work:cityWork(p,o.child)}
 }
@@ -582,8 +583,11 @@ function timely(text,c){
  if(text===cityLines['fr-theatre'][0])return Math.abs(c.hour-1650)<25
  return true
 }
+const oddVoice=new Set(['qc-don','qc-kasandra','folk-2','folk-6'])
+const evenVoice=new Set(['qc-pierre','qc-maude','folk-1','folk-4'])
 function cityReply(p,c,heard){
  const fr=!!c.french||c.city==='deux',key=k=>fr?'fr-'+k:k,seed=Math.floor(Math.abs(Number(p.seed)||0))
+ const slot=oddVoice.has(c.voice)?1:evenVoice.has(c.voice)?0:seed%2
  const special=c.sky==='rain'||c.sky==='storm'?'rain':c.part
  const pools=[key(c.work),...(c.city?[c.city]:fr?['fr-shopper','fr-docker','fr-vendor']:[]),key(special),key('again'),key('tired')]
  if(seed%5===0)pools.unshift(key(special))
@@ -596,7 +600,7 @@ function cityReply(p,c,heard){
   const list=cityLines[heap]
   for(let i=0;i<list.length;i++){
    const j=(seed+c.times+i)%list.length,text=list[j]
-   if(j%2!==seed%2||!timely(text,c))continue
+   if(j%2!==slot||!timely(text,c))continue
    if(!heard.has(text))return {heap,text}
    const at=past.indexOf(text)
    if(!spare||at<oldest){oldest=at;spare={heap,text}}

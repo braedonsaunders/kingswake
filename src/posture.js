@@ -3,7 +3,7 @@ import {Vector3} from 'three'
 import {poses} from './folk.js'
 import {single,has} from './props.js'
 import {errand} from './errands.js'
-import {handcarPos,sawPos} from '../shared/pair.js'
+import {handcarPos,sawPos,churnPos} from '../shared/pair.js'
 // What a friend is doing when they are not walking about: sitting on a bench,
 // kneeling over somebody, lying where they fell. Laid over the walking figure
 // after it has moved, and measured from the ground they stand on.
@@ -91,6 +91,7 @@ export function posture(o,p,t,q,thief,w){
  else if(k==='signal')poses.signal(b,t,o,{role:d?.track?.role||0})
  else if(k==='handcar'){const hc=handcarPos(w?.province?.sites?.state?.[d?.track?.site+'.car'],o.time??t);poses.handcar(b,t,o,{role:d?.track?.role||0,beam:hc.beam,brake:hc.brake,scale:o.group?.scale?.y||1})}
  else if(k==='saw'){const sw=sawPos(w?.province?.sites?.state?.[d?.track?.site+'.saw'],o.time??t);poses.saw(b,t,o,{role:d?.track?.role||0,sawX:sw.x,cut:sw.c,scale:o.group?.scale?.y||1})}
+ else if(k==='churn'){const ch=churnPos(w?.province?.sites?.state?.[d?.track?.site+'.churn'],o.time??t);poses.churn(b,t,o,{role:d?.track?.role||0,crank:ch.crank,scale:o.group?.scale?.y||1})}
  else if(k==='row')afloat(o,b,t,o.aboard)
  else if(p.sign&&k==='sign'+p.sign.n){
   // Up out of whatever they stood like, and back down into it.

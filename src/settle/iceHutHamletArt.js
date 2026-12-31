@@ -7,6 +7,7 @@ import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {registerProp} from './registry.js'
 import {onKitClose} from '../wonders/stopArt.js'
+import {burning} from '../flames.js'
 import {seeded} from '../../shared/rules.js'
 
 const {abs,sin,cos,atan2,max,min,PI}=Math
@@ -352,19 +353,6 @@ function makeHaloTex(){
  return tex
 }
 
-function makeSmokeTex(){
- const c=document.createElement('canvas');c.width=128;c.height=128
- const ctx=c.getContext('2d')
- const g=ctx.createRadialGradient(64,64,6,64,64,60)
- g.addColorStop(0,'rgba(240,237,230,0.62)')
- g.addColorStop(.45,'rgba(226,224,218,0.32)')
- g.addColorStop(.82,'rgba(215,214,210,0.07)')
- g.addColorStop(1,'rgba(210,210,208,0)')
- ctx.fillStyle=g;ctx.fillRect(0,0,128,128)
- const tex=new T.CanvasTexture(c)
- tex.colorSpace=T.SRGBColorSpace
- return tex
-}
 
 function makeWindsockTex(){
  const c=document.createElement('canvas');c.width=256;c.height=64
@@ -441,7 +429,6 @@ function buildIceHutHamlet(kit){
  const cardTableTex=track(makeCardTableTex())
  const winTex=track(makeWindowTex())
  const haloTex=track(makeHaloTex())
- const smokeTex=track(makeSmokeTex())
  const sockTex=track(makeWindsockTex())
 
  // Materials
@@ -1094,15 +1081,11 @@ function buildIceHutHamlet(kit){
  addMesh(gWin,matWin,false)
  addMesh(gGlow,matStoveGlow,false)
 
- // ── 8. SOFT FEATHERED BIRCH WOODSMOKE SPRITES ──
- const smokePuffs=[]
+ // ── 8. BIRCH WOODSMOKE FROM STOVEPIPE ──
  const cTop=host.userData.chimneyTop||[-.41,5.2,-9.63]
- for(let i=0;i<9;i++){
-  const smat=track(new T.SpriteMaterial({map:smokeTex,color:0xf0ede6,transparent:true,opacity:.45,depthWrite:false}))
-  const sp=new T.Sprite(smat)
-  host.add(sp)
-  smokePuffs.push({m:sp,mat:smat,phase:i/9})
- }
+ const pipeSmoke=burning([['smoke',cTop[0],cTop[1]+.25,cTop[2],.24,0]])
+ host.add(pipeSmoke)
+ track(pipeSmoke.geometry)
 
  // ── 9. WHEELING LAKE GULLS OVER THE HAMLET ──
  const gulls=[]
@@ -1176,15 +1159,6 @@ function buildIceHutHamlet(kit){
   // Laundry mittens & red long-johns sway gently
   for(const l of laundryItems){
    l.g.rotation.x=sin(t*2.3+l.phase)*.22+.12
-  }
-
-  // Soft wispy white woodsmoke rising and dissipating east from Nora's stove
-  for(const p of smokePuffs){
-   const u=(t*.14+p.phase)%1
-   p.m.position.set(cTop[0]+u*3.6+sin(t*1.1+p.phase*6.28)*.35,cTop[1]+.25+u*4.9,cTop[2]+u*.85)
-   const sc=.65+u*2.85
-   p.m.scale.set(sc,sc*.86,1)
-   p.mat.opacity=sin(u*PI)*.48*(1-u*.35)
   }
 
   // Broken-up two-layer lacy sea-foam drifts, swells & breaks apart with the waves!

@@ -10,6 +10,7 @@ import {distant} from './land.js'
 import {buildersFor} from './wonders.js'
 import {makeBeacons} from './beacons.js'
 import {sites,toLocal,toWorld,markAt,reachMark,floatPose} from '../shared/sites.js'
+import {movingToLocal,movingToWorld} from '../shared/movingSites.js'
 import {mistHookCycle} from '../shared/mistHook.js'
 import {canOfferInMode,lookTurn,pickSiteMark} from '../shared/stopReach.js'
 import {isNight} from '../shared/talk.js'
@@ -76,7 +77,7 @@ export function makeSites(scene,chart,g,quality,renderer){
  function* raise(s,entry,build){
   const b=new Mason({},{}),root=entry.near||entry.root
   const ground=s.settle?.floating?()=>0:(x,z)=>chart.height(s.x+s.c*x+s.n*z,s.z-s.n*x+s.c*z)-s.y
-  const kit={b,root,site:s,ground,chart,scene,palette,quality,g,rng:seeded(s.index*917+13),lights:entry.lights,toWorld:(x,z)=>{if(s.crawler){const h=s.crawler(g.w?.time??0,g.w);return {x:h.x+x,z:h.z+z}}return toWorld(s,x,z)},
+  const kit={b,root,site:s,ground,chart,scene,palette,quality,g,rng:seeded(s.index*917+13),lights:entry.lights,toWorld:(x,z)=>s.crawler?movingToWorld(x,z,s.crawler(g.w?.time??0,g.w)):toWorld(s,x,z),
    // Anything with its own movement gets its own Mason and its own group.
    part(draw,x=0,y=0,z=0,a=0){const m=new Mason();draw(m);const o=m.finish(palette);o.position.set(x,y,z);o.rotation.y=a;root.add(o);return o}}
   const hinges=[]
@@ -204,7 +205,7 @@ export function makeSites(scene,chart,g,quality,renderer){
     entry.inside?.show(entry.near.visible);entry.outside?.show(entry.far.visible)
     if(!entry.near.visible){entry.parts?.show(false);continue}
    }
-   const eye=s.crawler?(()=>{const dx=x-here.x,dz=z-here.z,cy=Math.cos(here.yaw||0),sy=Math.sin(here.yaw||0);return {x:cy*dx+sy*dz,z:-sy*dx+cy*dz}})():toLocal(s,x,z)
+   const eye=s.crawler?(()=>{const loc=movingToLocal(x,z,here);return {x:loc.lx,z:loc.lz}})():toLocal(s,x,z)
    entry.moves?.update?.({dt,t:g.clock,g,camera,d,eye,day:g.day??1,night:1-(g.day??1),state:state(),read:id=>state().state[s.id+'.'+id]??s.marks.find(m=>m.id===id)?.start??0,open:k=>!!state().open[s.id+'.'+k],found:k=>state().found[s.id+'.'+k]})
    entry.parts?.show(true)
    for(const l of entry.lights){

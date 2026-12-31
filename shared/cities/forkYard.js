@@ -1,7 +1,7 @@
 import {from,block} from '../plan.js'
 
-// Behind the tin roofs each family gets one long strip. Leave a
-// break in the back lane at each end to reach the road with a cart.
+// Behind the tin roofs each family gets one long strip, set back far
+// enough to leave the surveyed back lane clear for carts and cars.
 export function outskirts(add,market,works){
  const plots=[]
  const lot=(key,x,z,w,d,a=0)=>{
@@ -12,7 +12,7 @@ export function outskirts(add,market,works){
  }
  const axis=b=>({x:0,z:0,a:b.a})
  for(let j=0;j<12;j++){
-  const x=-64+j*10.76,z=34+1.73*Math.sin(j*2.37)
+  const x=-64+j*10.76,z=36.2+1.73*Math.sin(j*2.37)
   const b=lot('allotment'+j,x,z,10.27,11.16,.063*Math.sin(j*1.79))
   b.kind='garden';b.shed=j%2?2.06:-2.06
   const f=axis(b)
@@ -21,7 +21,7 @@ export function outskirts(add,market,works){
   b.plot.solids.push(block(hut,0,0,3.29,2.61,2.7,-.35),block(f,0,5.31,9.6,.12,1.18))
   for(const side of [-1,1])b.plot.solids.push(block(f,4.74*side,0,.12,10.7,1.1),block(f,side*3.26,-5.3,2.86,.1,1.03))
  }
- for(const [x,z,w,d] of [[-65,-33,14,15],[-58,-49,8,13],[70,17,11,16],[-64,-62,11,10]]){
+ for(const [x,z,w,d] of [[-65,-33,14,15],[-58,-49,8,13],[70,16.2,11,16],[-64,-62,11,10]]){
   const b=lot('shop-yard'+x,x,z,w,d,.14*Math.sin(x))
   b.kind='shed'
   b.plot.solids.push(block(axis(b),0,-d*.15,w*.84,d*.62,6,-1))
@@ -57,12 +57,5 @@ export function outskirts(add,market,works){
  siding.kind='siding';siding.q=works
  const rail=axis(siding)
  siding.plot.solids.push(block(rail,0,0,94,10,9,-5))
- const lanes=[]
- for(const [key,x,z,w,d] of [['east',83,0,42,14],['west',-87,-2,38,18],['back',-6,26,126,6]]){
-  const b=lot('lane-'+key,x,z,w,d)
-  b.plot.shape.length=0
-  b.kind='lane';b.edge=key
-  lanes.push(b)
- }
- return {second,siding,yard,plots,lanes}
+ return {second,siding,yard,plots,lanes:[]}
 }
