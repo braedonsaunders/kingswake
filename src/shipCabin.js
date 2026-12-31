@@ -1784,7 +1784,7 @@ function poultry(m,length,depth,paint){
  m.put('cat',x*.288,.828,.026,-.49,1.12)
 }
 
-const packing={grain:'grain',wood:'woodpile',fish:'fishbasket',furs:'pelt',oil:'barrel',food:'sack',sugar:'sack',powder:'keg',cloth:'bedroll'}
+const packing={grain:'grain',wood:'woodpile',fish:'fishbasket',furs:'pelt',oil:'barrel',food:'sack',sugar:'sack',ammo:'keg',cloth:'bedroll'}
 // Give each kind of goods a facing before starting the second row.
 // One sealed charter box per unit of charter capacity.
 export function holdCargo(ship){
@@ -1858,7 +1858,7 @@ function narrowLoad(m,kind,w){
    oval(a,0x1c1d19,-.014,.106,.044,.013,.013,.008,8)
    a.round('canvas',cream,0,.321,0,.029,.019,.033,8)
   }
- }else if(kind==='oil'||kind==='powder'){
+ }else if(kind==='oil'||kind==='ammo'){
   for(const e of [-1,1]){
    const tin=m.at(e*.174,0,0)
    tin.box('plain',kind==='oil'?0x475656:0x712e25,0,0,0,.313,.387,.178)

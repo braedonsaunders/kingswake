@@ -104,22 +104,14 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
  function leave(){if(picked)send('hold',{hold:open,op:'bye',id:picked});page=''}
  // The stall: what the town sells and buys, for anybody who walks up to it.
  const counterFor=q=>{const at=trade.stall();return !!at&&at.hold===open&&placeOf(q)?.kind==='market'}
- let sold=''
  function counter(id=trade.stall()?.hold){
-  const h=hold(id);if(!h)return false
-  open=h.id;page='counter';sold=trade.counter(h.id);pageIs('counter')
-  modal('Market stall',`<div class="counter">${sold}</div>`,h.name)
-  dialog().querySelector('.counter').onclick=e=>{const [,op,k,n]=(e.target.closest('[data-hold]:not(:disabled)')?.dataset.hold||'').split('/');if(op)send('market',{op,hold:h.id,k,n:+n})}
+  if(!hold(id))return false
+  open=id;page=''
+  g.counter.open(()=>trade.counter(id))
   return true
  }
- function recount(){
-  const root=dialog().querySelector('.counter');if(!root||g.mode!=='dialog'){page='';return}
-  if(root.querySelector('button:active'))return
-  const now=trade.counter(open);if(now===sold)return
-  const focus=document.activeElement?.dataset?.hold;sold=now;root.innerHTML=now;if(focus)root.querySelector(`[data-hold="${focus}"]`)?.focus({preventScroll:true})
- }
  // Every way out of a conversation lets go of the person as well.
- function watch(){if(page==='counter')recount();if(page==='talk'&&(g.mode!=='dialog'||!String(g.talking||'').startsWith('hold.')))leave()}
+ function watch(){if(page==='talk'&&(g.mode!=='dialog'||!String(g.talking||'').startsWith('hold.')))leave()}
  function point(){
   if(!sending)return false
   const q=g.walker,n=aimAt(q);if(!n){note('Nothing there to cut. Look at a tree or a rock.');return true}

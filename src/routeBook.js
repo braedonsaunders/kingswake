@@ -13,7 +13,7 @@ import {bySleigh} from '../shared/layUp.js'
 import {runs,whereBarge,farthest,pace,stay} from '../shared/barges.js'
 import {holdHere,cargoNames} from '../shared/goods.js'
 import {icon} from './icons.js'
-import {purseLine,dealButton,spaceFor} from './marketBook.js'
+import {capacity,spaceFor} from './marketBook.js'
 const {max,min,round,floor,hypot,atan2,PI}=Math
 const safe=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
 const word=k=>wares[k]?.name.toLowerCase()??cargoNames[k]
@@ -181,20 +181,21 @@ export function makeRouteBook({g,send,chart}){
   return null
  }
  function counter(id){
-  const h=holds().find(h=>h.id===id);if(!h)return ''
-  const d=detail(h),p=g.p,ship=holdHere(g.w,p),folk=d.folk.length,room=k=>roomFor(k,storesOf(g.w.province,h))-d.stock[k]
-  const have=k=>(p.goods?.[k]||0)+(ship?.goods?.[k]||0),deal=(op,k,n,label,gold,why)=>dealButton('data-hold',`deal/${op}/${k}/${n}`,op,k,n,label,gold,why)
-  const row=(k,price,small,deals)=>`<div class="mk-row"><span class="mk-ware">${icon(k)}<span><b>${wares[k].name}</b><small>${small}</small></span></span><span class="mk-price"><b>${price}</b>${icon('gold')}<small>for 100</small></span><span class="mk-deals">${deals}</span></div>`
-  const out=wareKeys.filter(k=>forSale(d,k,folk)>0).map(k=>{
-   const left=forSale(d,k,folk),{sell}=priceOf(d,k),fit=min(left,spaceFor(g.w,p,k)),most=min(fit,floor(p.gold*100/sell)),offers=[...new Set([10,100].filter(n=>n<=left).concat(most>0?most:[]))]
-   return row(k,sell,left+' for sale'+(have(k)?' · you have '+have(k):''),offers.map(n=>deal('buy',k,n,'Buy '+n,asksFor(d,k,n),n>fit?'No room':asksFor(d,k,n)>p.gold?'Not enough crowns':'')).join('')||'<small class="mk-few">Not enough crowns</small>')
-  })
-  const into=wareKeys.filter(k=>priceOf(d,k).buy&&have(k)).map(k=>{
-   const wish=wantedNow(d,k,room(k)),n=min(wish,have(k)),offers=[...new Set([10,100].filter(q=>q<n).concat(n>0?n:[]))]
-   return row(k,priceOf(d,k).buy,wish?'Wants '+wish+' · you have '+have(k):'Has enough for now',offers.map(q=>deal('sell',k,q,q===have(k)&&q>1?'Sell all '+q:'Sell '+q,givesFor(d,k,q),givesFor(d,k,q)?'':'Too few to be worth a crown')).join(''))
-  })
-  const also=wareKeys.filter(k=>!have(k)&&wantedNow(d,k,room(k))>0).map(k=>word(k)+' at '+priceOf(d,k).buy)
-  return `<div class="mk">${purseLine(g.w,p)}${out.length?'<h4>For sale</h4>'+out.join(''):''}${into.length?'<h4>They buy</h4>'+into.join(''):''}${also.length?`<p class="mk-word">Also buying ${also.join(', ')}.</p>`:''}${out.length||into.length||also.length?'':'<p class="mk-word">Nothing is for sale here today, and nothing is wanted.</p>'}</div>`
+  const h=holds().find(h=>h.id===id),d=h&&detail(h),p=g.p,ship=holdHere(g.w,p)
+  const room=k=>roomFor(k,storesOf(g.w.province,h))-d.stock[k]
+  const on={buy:(i,n)=>send('market',{op:'buy',hold:id,k:i.id,n}),sell:(i,n)=>send('market',{op:'sell',hold:id,k:i.id,n})}
+  const items=[],wanted=[]
+  if(d)for(const k of wareKeys){
+   const stock=forSale(d,k,d.folk.length),want=wantedNow(d,k,room(k)),have=(p.goods[k]||0)+(ship?.goods?.[k]||0)
+   const {buy,sell}=priceOf(d,k)
+   if(want)wanted.push(word(k)+' '+buy)
+   if(!stock&&!(buy&&have))continue
+   items.push({id:k,name:wares[k].name,stock,have,want,onlySell:!stock,price:sell,sell:buy||undefined,unit:100,
+    limit:stock?min(spaceFor(g.w,p,k),floor(p.gold*100/sell)):0,quote:(op,n)=>(op==='buy'?asksFor:givesFor)(d,k,n),
+    text:want?'Wants '+want+'.':'Has enough for now.'})
+  }
+  return {title:h?.name||'Market',keeper:'Market stall',purse:p.gold,line:capacity(g.w,p,ship),amount:10,
+   sections:[{name:'Goods',items}],note:wanted.length?'Buying per hundred\n'+wanted.join(', '):'',on}
  }
 
  function click(k,h){

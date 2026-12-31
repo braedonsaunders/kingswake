@@ -3800,7 +3800,7 @@ const camps=[
     looks:'tuque pulled low, spruce-gum on his mittens, grey stubble',temper:'exasperated',
     day:[[6,'trapline','checks jaw-springs'],[12,'fire','boils salt pork'],[14,'stretcher','scrapes beaver pelts'],[21,'shelter']],
     home:'shelter',
-    trade:{sells:{furs:50,pelt:32,snare:16},buys:{powder:28,bannock:10,spirit:34}},
+    trade:{sells:{furs:50,pelt:32,snare:16},buys:{ammo:28,bannock:10,spirit:34}},
     lines:{
      hello:[
       'Careful where you step, friend. We set a blind deadfall for the p’tit crisse that’s been robbing our cache.',
@@ -3882,7 +3882,7 @@ const camps=[
     looks:'iron-stained duck jacket, brass loupe on a cord, chipped knuckles',temper:'guarded',
     day:[[6,'samplebox','taps quartz samples'],[12,'fire','drinks strong tea'],[14,'shed','labels ore bags'],[21,'tent']],
     home:'tent',
-    trade:{sells:{ore:34,nickel:78,garnet:62},buys:{tools:64,powder:30,bannock:10}},
+    trade:{sells:{ore:34,nickel:78,garnet:62},buys:{tools:64,ammo:30,bannock:10}},
     lines:{
      hello:[
       'Keep your boot off that gossan outcrop, mate. Looks like common rust till you crack the fresh face.',
@@ -4267,7 +4267,7 @@ const camps=[
     looks:'granite dust in his hair, rolled linen sleeves, brass watch-chain',temper:'proud',
     day:[[6,'barrows','checks drill steels'],[12,'fire','eats polenta and pork'],[14,'barrows','packs powder tamping'],[21,'sleeptent']],
     home:'sleeptent',
-    trade:{sells:{stone:24,powder:32,tools:60},buys:{meat:16,oil:30,spirit:34}},
+    trade:{sells:{stone:24,ammo:32,tools:60},buys:{meat:16,oil:30,spirit:34}},
     lines:{
      hello:[
       'Three blows of the sledge, quarter turn of the steel, three blows more. That is how you open Canadian granite.',
@@ -4381,7 +4381,7 @@ const camps=[
    }
   ],
   finds:[
-   {id:'powder-tin',x:4,z:-2,label:'Inspect the brass cap tin',text:'Left atop a gravel crate sits a sealed tin of blasting powder and a sack of dry charcoal.',give:{powder:1,charcoal:1}}
+   {id:'powder-tin',x:4,z:-2,label:'Inspect the brass cap tin',text:'Left atop a gravel crate sits a sealed tin of ammo and a sack of dry charcoal.',give:{ammo:1,charcoal:1}}
   ]
  },
  {

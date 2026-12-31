@@ -50,7 +50,7 @@ export function initMarches(world){
  const area=world.marches={
   world,w:v,t:atlas,nodes:[],active:new Map(),cool:world.cool,
   frighten:(e,f)=>bolt(e,f,w.time),
-  load:q=>pay(world.active.get(q.id),{powder:1,shot:1}),
+  load:q=>pay(world.active.get(q.id),{ammo:1}),
   away:q=>world.still.has(q.id)||!world.active.has(q.id),
   loose:(q,at)=>!q.deck&&loose(world,q,at),onDeck:e=>e.deck.hull?boarderTick(world,e):guardTick(world,e),
   emit:msg=>{
@@ -70,7 +70,7 @@ export function initMarches(world){
    e.hp-=n;e.flash=w.time+.18;if(!q.ally)wounded(e,q.id)
    // Some of them know when they have had enough.
    if(e.boss&&!e.yield&&!e.leaving&&e.hp<=0){e.hp=1;e.yield=true;e.guard=false;e.wind=0;e.act='surrender'}
-   if(e.hp<=0){
+   if(e.hp<=0&&!e.testing){
     leaveLoot(world,e)
     if(!q.ally)for(const id of new Set([q.id,...hitBy(e)])){const o=world.active.get(id);if(o)o.skills.fighting++}
     onJobClearKill(world,q,e)

@@ -227,7 +227,7 @@ function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
   if(e.hp<=0){
     if(e.danger&&nightWatch.some(c=>c.id===e.group)){
       game.w.encounters[e.group]={back:time+3*DAY}
-      game.spoils({id:e.group,name:e.name,rank:3},p,{marks:42,goods:{powder:3,shot:5}})
+      game.spoils({id:e.group,name:e.name,rank:3},p,{marks:42,goods:{ammo:5}})
     }
     const level=mastery.find(m=>m.rank===p.skills.fighting)
     if(level)game.msg(level.name+'  ·  '+level.effect,'success',p.id)
@@ -1113,7 +1113,7 @@ export function tickCombat(game){
       e.pushX*=.42;e.pushZ*=.42
     }
     if(!e.wild||e.post)continue
-    const c=byRoad.get(e.group)||(e.jobSpawn&&{id:e.group,x:e.jobSpawn.cx,z:e.jobSpawn.cz,radius:e.jobSpawn.r||36,facing:0})
+    const c=byRoad.get(e.group)||e.testCamp||(e.jobSpawn&&{id:e.group,x:e.jobSpawn.cx,z:e.jobSpawn.cz,radius:e.jobSpawn.r||36,facing:0})
     if(c&&(fighters[e.kind]||e.beast)&&players.some(p=>distance(p,c)<70))fight(game,e,c,c.faction?players.filter(p=>!passage(game.world,p,e.faction||c.faction)):players)
   }
   remember(game)
@@ -1220,7 +1220,7 @@ function seat(game,p){
  if(g.each&&have+n<g.holds&&spare(p))p.reload={k,start:end,end:end+loadTime(k,false),on:true}
 }
 function startLoading(game,p,k,now){
- if(!spare(p))return game.msg('Carry powder and shot to reload.','',p.id)
+ if(!spare(p))return game.msg('Carry Ammo to reload.','',p.id)
  p.reload={k,start:now,end:now+loadTime(k)}
 }
 // Settles whatever has just been fired.

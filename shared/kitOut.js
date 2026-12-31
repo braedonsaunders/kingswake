@@ -22,7 +22,7 @@ export const arrowIn=stock=>arrows.find(k=>k!=='plain'&&stock?.[k]>0)
 export function attack(o,stock){
  const k=o.key,edge=edgeFactor({gear:{[k]:o.grade},condition:{[k]:o.condition}},k)
  if(isGun(k)){
-  const g=guns[k],ammo=(o.loaded||0)+Math.min(stock?.powder||0,stock?.shot||0)
+  const g=guns[k],ammo=(o.loaded||0)+(stock?.ammo||0)
   return {weapon:k,kind:'firearm',range:g.range,reload:g.reload,damage:Math.round(g.damage*g.pellets*edge),ammo}
  }
  if(k==='bow')return {weapon:k,kind:'bow',range:bowRange,reload:.64,damage:Math.round(35*edge),ammo:arrows.reduce((n,a)=>n+(a==='plain'?0:stock?.[a]||0),0)}

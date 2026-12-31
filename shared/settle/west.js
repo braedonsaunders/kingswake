@@ -416,7 +416,7 @@ export default [
     looks:'celluloid collar, neat parted hair, ink-stained cuffs, nervous blink',temper:'twitchy',
     day:[[7,'store','unlocks the Wanigan'],[10,'salt-sacks','checks wharf crates'],[13,'store','keeps tallies'],[18,'foreman','turns in sheets'],[21,'home']],
     home:'store',
-    trade:{sells:{food:2,cloth:5,oil:4,shot:3,powder:4,ink:3},buys:{furs:6,whitefish:4,sugar:4}},
+    trade:{sells:{food:2,cloth:5,oil:4,ammo:4,ink:3},buys:{furs:6,whitefish:4,sugar:4}},
     lines:{
      hello:['Good day! Company Wanigan, all goods priced by the Cache Bay list. Kindly stay on your side of the counter.','Every sack, barrel, and crate is logged in duplicate. Yes, even the salt. Why do you ask?','If you need lamp oil, shot, or decent writing ink, I keep the cleanest shelf between Elmwatch and Saint Orra.'],
      again:['Back again? Everything is in order, I assure you. Quite in order.','Kindly keep your boots off the chalk line I drew by the salt barrels.'],
@@ -711,7 +711,7 @@ export default [
     looks:'oiled canvas coat, cattail fluff on his boots, quiet dark eyes',temper:'watchful',
     day:[[5,[-2,48],'checks his punt'],[9,'hides','scrapes pelts'],[14,'cabin1','mends snares'],[18,'inn','sits by the door'],[21,'home']],
     home:'cabin1',
-    trade:{sells:{furs:5,hide:5,snare:4,meat:3},buys:{powder:4,shot:3,grease:5}},
+    trade:{sells:{furs:5,hide:5,snare:4,meat:3},buys:{ammo:4,grease:5}},
     lines:{
      hello:['Those east sedges hide more muskrat and bear than road travellers guess. Walk soft and watch the alder tips.','That black bear raiding Hélène’s smokehouse has a notched left ear. Sleeps on the blueberry ridge south-east.','Never shoot a duck where the current takes it into deep reeds unless you like swimming in October.'],
      again:['Wind is right for tracking today. Soft ground holds a clean pad-print.','Need snares or bear grease for cold water? I keep both dry under oilcloth.'],
@@ -1911,7 +1911,7 @@ export default [
     looks:'marten-fur cap with loose earflaps, scarred thumb, quiet amber eyes',temper:'dry',
     day:[[5,'racks','scrapes mink pelts'],[10,'fire','boils pine tea'],[15,'leanto','oils steel traps'],[19,'fire','feeds the hound'],[22,'home']],
     home:'leanto',
-    trade:{sells:{furs:5,hide:5,pelt:7,snare:4},buys:{powder:4,shot:3,bannock:3}},
+    trade:{sells:{furs:5,hide:5,pelt:7,snare:4},buys:{ammo:4,bannock:3}},
     lines:{
      hello:['Step around the iron springs on the left unless you fancy hopping back to Elmwatch on one ankle.','Fergus and I split forty miles of creek line and still argue nightly over whose turn it is to scrub the maudit pot.','Mink tracks run thick down red creek south of here, and a cow moose has browsed the alder bend all week.'],
      again:['Quiet boots on you. Half the town folk sound like a runaway coal cart in dry leaves.','Need prime furs or clean snares? Cash or dry powder, either suits me.'],
@@ -1963,7 +1963,7 @@ export default [
     looks:'geologist’s pick hooked through his belt, magnifying glass on twine, rust dust on his cheeks',temper:'excitable',
     day:[[6,[-4,4],'chips rust-red ore'],[11,'tent','writes assay notes'],[15,[-4,4],'argues with Giacomo'],[19,[-1.5,3],'heats beans'],[22,'home']],
     home:'tent',
-    trade:{sells:{nickel:9,ore:4,stone:2,wedge:4},buys:{food:3,tools:7,powder:4}},
+    trade:{sells:{nickel:9,ore:4,stone:2,wedge:4},buys:{food:3,tools:7,ammo:4}},
     lines:{
      hello:['See that bronze glint? Chalcopyrite off the Sudbury basin! Giacomo calls it fool’s iron; he’s blind as a mole!','Keep your compass three feet back from that boulder or the needle swings thirty degrees west. That’s ore!','We need black powder, clean wedges, and somebody who will not blab our strike to the brokers in Cairnmarket.'],
      again:['Still keeping our ridge quiet? Good. Let the big syndicates chase moss further east.','Bring me steel wedges any time; this northern granite eats soft iron like cheese.'],
@@ -2494,14 +2494,14 @@ export default [
   paths:[[0,-4,0,28,1.2],[-5,3,6,2,1.0]],
   beasts:[{kind:'dog',x:2,z:6,n:1}],
   finds:[
-   {id:'decoy-box',x:6,z:-2,y:.7,label:'Check the carved mallard decoy box',text:'Tucked between painted cedar ducks sit twelve brass shotgun shells and a silver pocket flask of juniper cordial.',give:{shot:10,cordial:1}}
+   {id:'decoy-box',x:6,z:-2,y:.7,label:'Check the carved mallard decoy box',text:'Tucked between painted cedar ducks sit twelve brass shotgun shells and a silver pocket flask of juniper cordial.',give:{ammo:10,cordial:1}}
   ],
   people:[
    {id:'moise',name:'Moïse Cloutier',sex:'m',age:47,role:'marsh guide',
     looks:'weathered canvas hat stuck with duck feathers, cedar duck-call on rawhide, dry wink',temper:'wry',
     day:[[5,[-2,8],'sets cedar decoys'],[10,'fire','plucks mallards'],[15,'decoys','touches up decoy paint'],[19,[-1.5,2],'roasts marsh duck'],[22,'home']],
     home:'tent',
-    trade:{sells:{meat:3,roast:4,shot:3,powder:4},buys:{berries:2,cordial:5}},
+    trade:{sells:{meat:3,roast:4,ammo:4},buys:{berries:2,cordial:5}},
     lines:{
      hello:['Mr. Graves brought three tweed suits and a horn like a crushed accordion, câlisse! We shot six ducks out of pity.','Stay low past the sedges at dawn and the blue-winged teal swing right over this point like clockwork, mon ami.','My dog Beau swims through October slush and still refuses to fetch Bernard’s dropped monocle. Smart dog, eh.'],
      again:['Quiet paddle on you! Come eat roast duck once my two London gentlemen stop arguing over choke-bores, ciboire.','Need dry shot or roast game? Best prices on the peninsula, pas de vol.'],
@@ -2919,7 +2919,7 @@ export default [
     winter:'Hoarfrost shakes off the crossbeam as the frozen clapper hits the cracked rim with a bright dry clack.'}
   ],
   finds:[
-   {id:'mudhen-bell-note',x:1.2,z:.6,y:.9,label:'Inspect the scratches inside the bronze bell rim',text:'Chiseled carefully inside the bronze skirt with a file point: "PAYMASTER’S IRON BOX CACHED ON FLAT CEDAR ISLE TWO MILES EAST-SOUTHEAST, UNDER THE WHITE BROKEN OAR." A pouch of dry black powder rests in the cairn niche below.',give:{powder:2,shot:6}}
+   {id:'mudhen-bell-note',x:1.2,z:.6,y:.9,label:'Inspect the scratches inside the bronze bell rim',text:'Chiseled carefully inside the bronze skirt with a file point: "PAYMASTER’S IRON BOX CACHED ON FLAT CEDAR ISLE TWO MILES EAST-SOUTHEAST, UNDER THE WHITE BROKEN OAR." A pouch of ammo rests in the cairn niche below.',give:{ammo:6}}
   ]},
 
  {id:'stop-mudhen-strongbox',size:'stop',kind:'Sunken payroll cache',on:'island',
@@ -3472,7 +3472,7 @@ export default [
     winter:'Thin skim-ice rims the bow; your call carries sharp and dry across the frozen marsh.'}
   ],
   finds:[
-   {id:'duck-punt-box',x:-1,z:.2,y:.6,label:'Open the oiled cedar shell-box',text:'Dry brass shotgun shells, loose black powder, and a warm flask of spruce beer sit neatly cushioned in dry cattail fluff.',give:{shot:8,powder:1,sprucebeer:1}}
+   {id:'duck-punt-box',x:-1,z:.2,y:.6,label:'Open the oiled cedar shell-box',text:'Dry brass shotgun shells and a warm flask of spruce beer sit neatly cushioned in dry cattail fluff.',give:{ammo:8,sprucebeer:1}}
   ]},
 
  {id:'stop-eel-weir',size:'stop',kind:'Stone fish weir',on:'shore',
