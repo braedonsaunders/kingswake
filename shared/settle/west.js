@@ -974,7 +974,7 @@ export default [
    {id:'theodore',name:'Théodore Lachance',sex:'m',age:49,craft:'hoop cooper and smith',
     looks:'steam-curled leather apron, iron hoop-driver tucked in his sash, wood shavings in his dark beard',temper:'hearty',
     day:[[6,'cooperage','steams white-oak staves'],[9,[13.2,-4.2],'fits cheese hoops in alley'],[15,'cooperage','rivets iron turnbuckles'],[19,'fire','drinks hot tea'],[21,'home']],
-    home:'cabin1',
+    home:'cooperage',
     trade:{sells:{bar:5,wedge:3,tools:6,peg:1},buys:{ore:3,wood:2,charcoal:2}},
     lines:{
      hello:['Mind the steam in this alley! Célestin boils the washhouse churns on one side and I steam fifteen-foot oak cheese hoops on the other.','Three thick white-oak hoops and six forged iron turnbuckles keep three tons of cheddar from slumping into a yellow hill.','Need honest iron bar, oak wedges, or shop tools? Step past the drying hoops into my cooperage.'],

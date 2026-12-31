@@ -13,7 +13,7 @@ import {lawAt} from '../shared/lawPlaces.js'
 import {castPeople} from '../shared/population.js'
 import {sites,toWorld,siteDrawn,siteBlocked} from '../shared/sites.js'
 import {walkable,nearbyGround} from '../shared/lakeside.js'
-import {buildingSpec} from '../shared/settle/kit.js'
+import {buildingSpec,opensAsShop,trades} from '../shared/settle/kit.js'
 import {from} from '../shared/plan.js'
 import {STEP,HEAD} from '../shared/solid.js'
 import {sitePeople} from '../shared/sitePeople.js'
@@ -649,4 +649,24 @@ test('every animal at every place uses the shared base, flees gunfire, can be sh
  }
  assert.ok(checked>200,'expected hundreds of place animals checked, saw '+checked)
  ends(faults,0,'place animals outside shared base')
+})
+
+// Every building that opens as a shop (store, inn, smithy, cookhouse), in every
+// place on the lake, has somebody whose home it is and who trades.
+test('every building that opens as a shop, in every place, has a resident trader',()=>{
+ const faults=[]
+ let shops=0
+ for(const row of rows){
+  const s=row.site
+  if(!s?.settle?.buildings?.length)continue
+  const people=s.settle.people||[]
+  for(const b of s.settle.buildings){
+   if(!opensAsShop(b))continue
+   shops++
+   const keeper=people.find(p=>p.home===b.id&&trades(p))
+   if(!keeper)faults.push(s.id+'.'+b.id+' ('+b.type+') has no resident trader')
+  }
+ }
+ assert.ok(shops>=65,'expected all open settlement shops checked, saw '+shops)
+ ends(faults,0,'open shops without a resident trader')
 })

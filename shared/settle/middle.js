@@ -540,7 +540,7 @@ export default [
      trouble:['Those shoal poachers can’t even clear a gill net. They slash a whole panel just to rob six fish.','A proper thief at least unhooks his dinner neatly.'],
      about:['Mended my first herring net on Georgian Bay when I was nine. Hands still remember the mesh even when my knees forget the stairs.','A torn net lets out the big fish and keeps the weeds. Same as a bad memory.']}},
    {id:'gaspard',name:'Gaspard Lavoie',sex:'m',age:36,craft:'fish-packer clerk',looks:'striped shirt under salt-stiff apron, grease pencil behind his ear, barrel-lid ledger',temper:'brisk',
-    day:[[6,'front-crates','packs fish'],[10,'east-boat','packs crates'],[15,'east-crates','writes ledger'],[21,'icecabin']],home:'icecabin',
+    day:[[6,'front-crates','packs fish'],[10,'east-boat','packs crates'],[15,'store','writes ledger'],[21,'store']],home:'store',
     trade:{sells:{fish:2,whitefish:4,chowder:4,oil:3},buys:{wood:2,cloth:4,grain:3,sugar:3}},
     lines:{
      hello:['Fresh lake trout, alder-smoked whitefish, packed in clean ice and billed to the ounce.','Don’t lean on the scale barrel, you’re adding forty pounds to Callum’s morning catch.','Heading south to the mainland shore? I’ve a smoked whitefish crate that missed the morning boat.'],
