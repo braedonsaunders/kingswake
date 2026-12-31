@@ -188,3 +188,11 @@ body.ledger-on .iv .iv-cell.pad-at{opacity:1}
 .pm>.hint{margin-top:14px}
 @media(max-width:560px){.pm-tile,.pm-go.n4 .pm-tile,.pm-go.n5 .pm-tile:nth-child(n+4){grid-column:span 3}.pm-go.n4{grid-template-columns:repeat(6,1fr)}.pm-rest{justify-content:flex-start}}
 @media(max-height:640px){.pm-tile{min-height:66px;padding:8px}.pm>#watch-status{margin-bottom:10px}}
+/* The counter brings its own footer and the page strip already has a close button. */
+body.ledger-on[data-leaf=testing]{--foot:0px}
+body.ledger-on[data-leaf=testing] #dialog>.ct{height:100%}
+body.ledger-on[data-leaf=testing] .ct header [data-ct=close]{display:none}
+body.ledger-on[data-leaf=testing] .ct-tabs{overflow:auto;min-height:0;scrollbar-width:thin}
+body.ledger-on[data-leaf=testing] .ct-controls{flex:none}
+body.ledger-on[data-leaf=testing] .ct-controls button{padding:.45em;text-align:left}
+body.ledger-on[data-leaf=testing] #dialog:not([hidden])~#notices{top:calc(var(--bar) + 9px);bottom:auto;left:auto;right:2vw;transform:none}

@@ -7,7 +7,7 @@ const vehicles={
  buggy:'M2 23H12L18 15H34L36 21H30M17 15L15 7H19L23 15M31 7H13L16 3H30ZM26 15L29 7M30 22a5 5 0 1 1-10 0a5 5 0 1 1 10 0',
  carriage:'M3 19V7L6 3H28L31 7V14H38V20H36M7 22a4 4 0 1 1 8 0a4 4 0 1 1-8 0M27 22a4 4 0 1 1 8 0a4 4 0 1 1-8 0M15 21H27M8 8H15V14H8ZM19 8H26V14H19Z'
 }
-const art=k=>vehicles[k]?'<svg viewBox="0 0 42 30" stroke="currentColor" stroke-linejoin="round" stroke-width="1.6" fill="none"><path d="'+vehicles[k]+'"/></svg>':['hp','whole','ship','compass'].includes(k)?icon(k):k
+const art=k=>vehicles[k]?'<svg viewBox="0 0 42 30" stroke="currentColor" stroke-linejoin="round" stroke-width="1.6" fill="none"><path d="'+vehicles[k]+'"/></svg>':['hp','whole','ship','compass','ammo'].includes(k)?icon(k):k
 export function openTesting(g,send){
  if(!g.p?.god)return
  let recent=[],grade=1,wear=true
@@ -27,14 +27,14 @@ export function openTesting(g,send){
   if(o.op==='go')g.counter.close()
  }
  function change(item,step){
-  if(testingItems.get(item?.id)?.stack)step(1)
+  if(testingItems.get(item?.id)?.stack)step(1,true)
   else grade=grade%BEST+1
  }
  const controls=[
   {key:'X',run:change},
   {key:'L3',run:()=>wear=!wear},
   {key:'R3',label:'Undo last',run:()=>send('testing',{id:'undo'})},
-  {key:'Menu',label:'Clear what I put here',run:()=>send('testing',{id:'clear'})}
+  {key:'Menu',label:'Clear placements',run:()=>send('testing',{id:'clear'})}
  ]
  // Hold the order steady while choosing several items. The next visit
  // brings the last eight choices to the front.
@@ -42,7 +42,7 @@ export function openTesting(g,send){
   search:true,recent,amounts,limit:80,on:{buy:give}}
  g.counter.open(()=>{
   const quality=grades[grade].trim()||'Standard'
-  controls[0].label='Amount or grade · '+quality
+  controls[0].label='Amount / '+quality
   controls[1].label=wear?'Wear armour':'Pack armour'
   spec.revision=grade+' '+wear
   return spec
