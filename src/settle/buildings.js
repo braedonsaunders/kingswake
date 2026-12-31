@@ -498,7 +498,7 @@ function buildWall(at,L,h,depth,style,opts){
    for(const [p,q] of runs)at.box('lime',wallCol,(p+q)/2,y,depth,q-p,sh+.01,.21,k)
   }
   // Exposed timber frame: sill, top plate, corner posts, intermediate bays & corner braces.
-  if(yStart>0)at.box('oak',trim,0,yStart-.02,depth+.035,L+.1,.11,.26,.86)
+  if(yStart>0)for(const [p,q] of beside(L+.1,yStart))at.box('oak',trim,(p+q)/2,yStart-.02,depth+.035,q-p,.11,.26,.86)
   at.box('oak',trim,0,h-.14,depth+.035,L+.1,.15,.26,.9)
   for(const f of sides){
    at.box('oak',trim,f*(L/2+.02),yStart,depth+.03,.18,h-yStart,.26,.88)

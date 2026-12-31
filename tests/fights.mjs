@@ -26,7 +26,8 @@ const foes={
  sniper:{camp:['marksman'],at:60},
  bear:{beast:'bear',at:14}
 }[scene]
-const place=foes.watch&&town(),camp=byRoad.get('road-ash')
+// Sixty metres of dry, open ground runs east from the west road camp; north of the ash one is lake.
+const place=foes.watch&&town(),camp=byRoad.get(scene==='sniper'?'road-west':'road-ash'),face=scene==='sniper'?Math.PI/2:0
 let origin
 const setup=({world,p,w,ashore})=>{
  w.time=700;p.first={s:9};p.skills.fighting=3
@@ -38,7 +39,7 @@ const setup=({world,p,w,ashore})=>{
   p.justice={level:3,port:place.id,grace:0,pursuit:true,fine:80,charge:'assault'}
  }else{
   const x=camp.x-6,z=camp.z+9
-  origin={x,z,yaw:0}
+  origin={x,z,yaw:face}
   for(const n of nearbyGrove(world.atlas.source,camp.x,camp.z,90))w.province.felled[n.id]=-1
   Object.assign(w.province.encounters[camp.id],{spawned:true,looted:false,cleared:false,discovered:true})
  }
