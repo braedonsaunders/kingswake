@@ -64,7 +64,8 @@ test('every call has its own name, so it can have its own recording',()=>{
 })
 test('nothing afloat goes through a pier, a landing stage or a boat that is tied up',()=>{
  const walls=harbourWalls(chart),pos={},bad=[]
- for(const o of laneBoats(chart))for(const [id,half] of [[o.b,0],[o.a,o.P/2]]){
+ // A city wharf is no harbour of the chart: tests/everyRoad.test.js calls there.
+ for(const o of laneBoats(chart))for(const [id,half] of [[o.b,0],[o.a,o.P/2]].filter(([id])=>chart.ports.some(p=>p.id===id))){
   const w=walls(id),c=craft[o.k]
   for(let day=0;day<(o.k==='packet'?6:1);day++)for(let T=o.run-60;T<o.run+o.stay+60;T+=1.5){
    whereAt(o,half+T-o.start+day*o.P,pos)

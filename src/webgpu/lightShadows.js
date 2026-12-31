@@ -282,9 +282,9 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
   const sun=ready&&sunlit
   if(sun&&distant.dirty(scene,renderer))due=true
   const redraw=sun&&(first||nearDue&&!deferred),redrawWide=sun&&(first||due&&!redraw)
-  // Twenty times a second keeps a walker's patch under their feet. A ship
-  // under way redraws the near map each frame and takes this one with it.
-  const redrawSky=aimed&&(!drawn||!wanted.equals(over)||redraw&&nearDue||++age>=3)
+  // Every third frame is enough to keep a walker's patch under their feet, and
+  // drawing it with the near map cost a whole map a frame in any crowd.
+  const redrawSky=aimed&&(!drawn||!wanted.equals(over)||++age>=3)
   if(!redraw&&!redrawWide&&!redrawSky)return
   const saved=T.RendererUtils.resetRendererAndSceneState(renderer,scene)
   // A sail may cast even if its parent does not. Reject the mesh before
