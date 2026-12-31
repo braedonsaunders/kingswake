@@ -22,7 +22,7 @@ const halton=(i,b)=>{let f=1,r=0;while(i>0){f/=b;r+=f*(i%b);i=Math.floor(i/b)}re
 
 // WebGPU measures y down the image. Search the horizon in eye space, where
 // y is up. Depth is positive for the world and negative for the hands.
-function contact(t,u,high,st,point){
+function contact(t,u,high,st,point,sky){
  const slices=high?3:2,steps=high?5:4,px=pixel(t),z=sample(t,st).r
  const hand=z.lessThan(0),inverse=hand.select(u.handInverse,u.inverse)
  const eye=(q,d)=>vec3(q.mul(2).sub(1).mul(inverse).mul(vec2(1,-1)),-1).mul(abs(d))
@@ -64,7 +64,12 @@ function contact(t,u,high,st,point){
    open.addAssign(len.mul(.25).mul(arc(g0).add(arc(g1))))
   })
  })
- const cover=pow(clamp(open.div(slices),0,1),1.35)
+ const cover=pow(clamp(open.div(slices),0,1),1.35).toVar()
+ // What stands on this spot, seen from the open sky. The search above only
+ // finds the crease; this is the soft patch round it.
+ If(hand.not().and(z.lessThanEqual(end)),()=>{
+  cover.mulAssign(sky.shade(u.viewTo.mul(p),u.viewTo.mul(n),turn.mul(6.2831853)))
+ })
  return vec4(mix(cover.sub(ground.mul(.92,cover,cover,cover.oneMinus())),1,smoothstep(end.mul(60/110),end,z)))
 }
 
@@ -353,7 +358,7 @@ function grade(t,bloom,meter,levels,u,low,portrait,depth,viewZ){
 // The ordering between dispatches is enough for all the intermediate
 // images. Only shafts need a fragment comparison sampler, and the final
 // grade needs the canvas. Keep the two history pairs across frames.
-function postProcess(graph,renderer,u,high,air,viewZ,levels){
+function postProcess(graph,renderer,u,high,air,viewZ,levels,open,look){
  const jobs=[],pairs=[]
  let read
  function image(name,scale,make,{history=false,format=T.RGBAFormat,type=T.HalfFloatType}={}){
@@ -382,7 +387,7 @@ function postProcess(graph,renderer,u,high,air,viewZ,levels){
  // alternate one and three rows, leaving stripes on snowy ground.
  const lin=image('linear depth',-.5,()=>vec4(viewZ(read('depth').load(globalId.xy.mul(2)).r)),{format:T.RedFormat,type:T.FloatType})
  const grey={type:T.UnsignedByteType}
- const shade=image('contact',-.5,(q,p)=>contact(lin,u,high,q,p),grey)
+ const shade=image('contact',-.5,(q,p)=>contact(lin,u,high,q,p,open),grey)
  const soft=image('soften',-.5,q=>soften(lin,shade,q),grey)
  const sky=air&&image('calm',-.25,(q,p,size)=>calm(lin,read('beams'),q,size))
  const mixed=image('combine',-1,(q,p,size)=>{
@@ -412,6 +417,7 @@ function postProcess(graph,renderer,u,high,air,viewZ,levels){
    result.before.value=result.value
    result.value=output.value=old
   }
+  look()
   renderer.compute(u.lens.value.w>0?focused:standard)
  }})
  const dispose=graph.dispose
@@ -468,7 +474,7 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
   clearDay:uniform(0),visibility:uniform(0),frame:uniform(0),day:uniform(1),dusk:uniform(0),under:uniform(0),owl:uniform(0),dt:uniform(.016),fresh:uniform(1),cut:uniform(1)}
  for(const k of ['clip','inverse','handClip','handInverse','jitter','oldJitter'])u[k]=uniform(new T.Vector2())
  const air=weather.turbulence?.value?airUniforms(u,weather):null
- const shadows=air&&!low?sharedLight(renderer).shadows:null
+ const sun=sharedLight(renderer).shadows,shadows=air&&!low?sun:null,{sky}=sun
  const buffers=mrt({output,velocity:vec4(velocity,reaction(),1)}).setClearColor('velocity',0,0)
  const projection=new T.Matrix4(),size=new T.Vector2(),previous=new T.Vector3(1e9,0,0)
  const view=new T.Matrix4(),clipNow=new T.Matrix4(),clipWas=new T.Matrix4(),scratch=new T.Matrix4()
@@ -538,6 +544,7 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
    }else quad.render(renderer)
   }})
  }
+ const look=()=>sky.sync(camera,u.day.value,u.outside.value*(1-u.under.value))
  let post
  if(low){
   graph.target('meter',{width:1,height:1,format:'r32float',history:true})
@@ -545,7 +552,7 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
   pass('grade',['output','meter','depth'],null,.45,r=>grade(r('output'),null,r('meter'),0,u,true,null,air&&r('depth'),viewZ))
  }else{
   if(air)pass('shafts',['depth'],'beams',.4,r=>shafts(r('depth'),u,shadows,quality==='high',viewZ))
-  post=postProcess(graph,renderer,u,quality==='high',air,viewZ,levels)
+  post=postProcess(graph,renderer,u,quality==='high',air,viewZ,levels,sky,look)
   pass('grade',['finished'],null,.45,post.grade)
  }
  function develop(scene,scale=1,dt=.016,hold=null){
@@ -616,6 +623,7 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
   turn=(turn+1)%Math.min(48,Math.ceil(8/(scale*scale)))
   u.jitter.value.set(low?0:.5-halton(turn+1,2),low?0:halton(turn+1,3)-.5)
   air?.(camera)
+  if(!low)sky.aim(camera)
   try{graph.run({scene,hold,history})}finally{
    history?.dispose()
    clipWas.copy(clipNow)
