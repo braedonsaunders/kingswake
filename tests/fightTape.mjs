@@ -39,12 +39,16 @@ export const tape=()=>{
   const add=(e,a)=>{
    if(!a?.group||seen.has(e.id))return
    seen.add(e.id)
+   // What the figure was last told, so that a jump can be traced to its cause.
+   if(!a.taped){a.taped=true;const own=a.update;a.update=function(...x){a.fed=x;return own.apply(this,x)}}
    const o=a.group.position,q={id:e.id,hp:e.hp,x:r(o.x),y:r(o.y),z:r(o.z),yaw:r(a.group.rotation.y),sx:r(e.x),sz:r(e.z),wind:e.wind?r(e.wind-g.w.time):0,swung:e.swung,since:e.swung?r(g.w.time-e.swung):null,stun:e.stun>g.w.time,move:e.move}
    if(a.edge){
     const A=o.clone(),B=o.clone()
     if(a.edge(A,B))q.blade=r(reach(A,B,me))
    }
    const at=name=>{const b=a.bones?.[name];if(!b)return;const v=o.clone();b.getWorldPosition(v);return [r(v.x),r(v.y),r(v.z)]}
+   const x=a.fed,t=x?.[4]
+   if(t)q.fed={now:r(x[0]),attack:r(x[2]||0),wind:t.wind?r(t.wind-x[0]):0,since:t.swung?r(x[0]-t.swung):null,move:t.move,stun:r(Math.max(0,(t.stun||0)-x[0]))}
    q.feet=[at('foot1'),at('foot-1')]
    q.pose=['head','hand1','hand-1'].map(n=>{const v=at(n);return v&&[r(v[0]-o.x),r(v[1]-o.y),r(v[2]-o.z)]})
    actors.push(q)

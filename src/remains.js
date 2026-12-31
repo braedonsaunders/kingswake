@@ -14,11 +14,14 @@ import {nearbyGround} from '../shared/lakeside.js'
 import {camps} from '../shared/marches.js'
 import {campPoint,campReach} from '../shared/combat.js'
 import {hullPlan,shipOfDeck} from '../shared/hullDeck.js'
-import {standing,tables,Y1} from '../shared/steamDeck.js'
+import {tables,Y1} from '../shared/steamDeck.js'
+import {deckSurfaceY,isOverboard} from '../shared/deckFall.js'
+import {deckStand} from './deckPeople.js'
 import {cabinBase} from '../shared/cabins.js'
 import {anyFurniture,extents,furniture,storeysOf} from '../shared/workshop.js'
 
 const {sin,cos,min,max,hypot,abs}=Math
+const W=new T.Vector3()
 // The solver asks about every knee, heel and elbow seven times per
 // substep. Sample each patch once. Keep the sharp edges of tables.
 export function restingFloor(b,g){
@@ -38,9 +41,9 @@ export function restingFloor(b,g){
  if(plan){
   const ship=shipOfDeck(g.w.fleet,deck.id)||g.players?.find(p=>'p:'+p.ship?.id===deck.id)?.ship
   furnish(cabinBase(ship||deck,deck))
- }else if(deck){
+ }else if(deck&&!deck.site){
   if(abs(deck.y-Y1)<.4)for(const [x,a,z] of tables)tops.push([x,(a+z)/2,.46,(z-a)/2,Y1+.79-deck.y])
- }else for(const build of land.builds){
+ }else if(!deck)for(const build of land.builds){
   if(abs(build.x-b.x)>6||abs(build.z-b.z)>6||!build.done||!anyFurniture(build))continue
   for(const room of storeysOf(build))furnish(room)
  }
@@ -70,9 +73,13 @@ export function restingFloor(b,g){
   const key=i*65536+j
   let y=cache.get(key)
   if(y!==undefined)return y
-  const x=base.x+i/6,z=base.z+j/6
-  y=deck?(plan?.standing||standing)(x,z,base.y,0)?.[0]:nearbyGround(chart,base,x,z,land)
-  y=Number.isFinite(y)?max(-1.6,min(1,y-base.y)):0
+  if(deck){
+   y=deckSurfaceY(deck,base,i/6,j/6)
+  }else{
+   const x=base.x+i/6,z=base.z+j/6
+   y=nearbyGround(chart,base,x,z,land)
+   y=Number.isFinite(y)?max(-1.6,min(1,y-base.y)):0
+  }
   cache.set(key,y)
   return y
  }
@@ -132,7 +139,7 @@ function rest(b,age,g,scene,base){
  // Work in the deck's local frame. Late arrivals use the same seeded
  // impulse but only have the heading and wound to go by.
  const weapon=who.weapon?.geometry?who.weapon:null
- const dir=b.wound,a=b.bearing||0
+ const dir=b.wound,a=b.bearing||0,over=b.overRail
  // Run down: he sets off from where he stood, and comes down where he lies now.
  const o=b.from&&[b.from[0]-b.x,b.from[1]-b.y,b.from[2]-b.z],far=o&&hypot(o[0],o[2])||0,fly=o&&flight(dir.fling)
  if(o&&!pose)who.group.position.set(...o)
@@ -140,19 +147,22 @@ function rest(b,age,g,scene,base){
  const shot=dir?.ball
  const motion=!b.deck&&!b.boat&&pose?.motion
  const [push,brace]=throws[dir?.gun]||[1.34,.18]
- const support=o?0:dir?.part==='leg'?.045:dir?.part==='head'?.08:shot?brace:.14
+ const support=o||over?0:dir?.part==='leg'?.045:dir?.part==='head'?.08:shot?brace:.14
  const doll=ragdoll({...who,weapon},{
   ...(motion?{vx:motion.vx,vz:motion.vz}:{}),
   ...(o?{vx:dir.x*fly.along,vz:dir.z*fly.along,up:fly.up}:{}),
+  ...(over?{vx:over.nx*over.push,vz:over.nz*over.push,up:over.lift}:{}),
   x:dir?dir.x*cos(a)+dir.z*sin(a):-sin(b.angle),z:dir?dir.z*cos(a)-dir.x*sin(a):-cos(b.angle),
   twist:dir?dir.side*(dir.part==='arm'?.89:.46):b.id%2?.35:-.35,
   high:dir?.part==='head'?1.65:dir?.part==='leg'?.48:1.3,
-  force:shot?.48+shot*push:dir?.hard?2.75:1.32,lift:shot?.06:.7,
+  force:over?max(2.4,shot?.48+shot*push:2.5):shot?.48+shot*push:dir?.hard?2.75:1.32,
+  lift:over?over.lift:shot?.06:.7,
   support,knee:dir?.part==='leg'?dir.side:0,random:seeded(b.id)
  },ground)
  if(age>1)for(let i=0;i<min(7,age)*10&&!doll.asleep;i++)doll.update(.1)
- let takeover=!!pose,elapsed=pose?0:1
- return {root,dispose:()=>{hat?.release?.();doll.dispose()},advance(t,dt,d,g){
+ let takeover=!!pose,elapsed=pose?0:1,splashed=age>1.2||!!b.wet
+ const hadDeck=!!b.deck
+ return {root,floor,doll,hadDeck,detached:false,floatAt:null,dispose:()=>{hat?.release?.();doll.dispose()},advance(t,dt,d,g,cur){
   if(who.figure){
    const mesh=who.group.children[0]
    mesh.geometry=nearness(who.figure.kind,mesh)
@@ -162,31 +172,48 @@ function rest(b,age,g,scene,base){
   elapsed+=dt
   if(!doll.asleep)doll.update(dt)
   // Anchor the hips near the searched patch as the knees buckle. This also
-  // keeps a body in the aisle when the ship turns under it.
-  const {x,z}=doll.group.position,r=hypot(x,z)
+  // keeps a body in the aisle when the ship turns under it, unless it went
+  // over the rail into the water.
+  const {x,y,z}=doll.group.position,r=hypot(x,z)
   const keep=o?min(1,max(0,(t-.25)/1.5))**2:min(1,elapsed/.45)**2
-  if(r>.18&&(o||b.boat||!shot))floor.position.set(-x*(1-.18/r)*keep,0,-z*(1-.18/r)*keep)
-  if(doll.thud&&d<24&&t<2){g.sound?.emit?.('collapse',{at:b,v:.8});doll.thud=0}
-  if(doll.clang&&d<24&&t<2){g.sound?.emit?.('sword-drop',{at:b,v:.65});doll.clang=false}
+  if(!over&&!this.detached&&r>.18&&(o||b.boat||!shot))floor.position.set(-x*(1-.18/r)*keep,0,-z*(1-.18/r)*keep)
+  const deck=cur?.deck
+  if(!splashed&&deck&&(over||isOverboard(deck,deck,x,z))&&deck.y+y<=.22){
+   splashed=true
+   deckStand(g,deck,deck.x+x,0,deck.z+z,W)
+   g.ripple?.(W.x,W.z,1.45,{wet:1})
+   if(d<65)g.sound?.emit?.('splash',{at:{x:W.x,y:.2,z:W.z},v:.85,r:90})
+  }
+  if(doll.thud&&d<24&&t<2){g.sound?.emit?.('collapse',{at:cur||b,v:.8});doll.thud=0}
+  if(doll.clang&&d<24&&t<2){g.sound?.emit?.('sword-drop',{at:cur||b,v:.65});doll.clang=false}
  }}
 }
 export function remains(scene,g){
  const visible=new Map(),along=new T.Vector3(),across=new T.Vector3(),up=new T.Vector3(),basis=new T.Matrix4()
  const origin=new T.Object3D()
- function locate(b,o,age){
+ function locate(b,o,age,entry){
   o.quaternion.identity()
   const k=b.deck
-  if(k&&g.steam?.stand){
-   g.steam.stand(k,k.x,k.y,k.z,o.position)
-   g.steam.stand(k,k.x,k.y,k.z+1,along)
-   g.steam.stand(k,k.x+1,k.y,k.z,across)
+  if(k){
+   deckStand(g,k,k.x,k.y,k.z,o.position)
+   deckStand(g,k,k.x,k.y,k.z+1,along)
+   deckStand(g,k,k.x+1,k.y,k.z,across)
    along.sub(o.position).normalize();across.sub(o.position).normalize()
    up.crossVectors(along,across).normalize()
    o.quaternion.setFromRotationMatrix(basis.makeBasis(across,up,along))
   }else{
+   if(entry?.hadDeck&&b.wet&&!entry.detached){
+    entry.detached=true
+    const p=entry.doll.group.position
+    entry.floor.position.set(-p.x,-p.y,-p.z)
+    entry.floatAt={x:b.x,z:b.z}
+   }
    if(b.boat)o.rotation.y=b.turn||0
    const fly=b.beast&&b.from&&age<.7?1-age/.7:0
-   o.position.set(b.x+(fly?(b.from[0]-b.x)*fly:0),b.y+(fly?(b.from[1]-b.y)*fly+3.2*fly*(1-fly):0)+(b.fall?max(0,b.fall-4.9*age*age):0)+(b.wet?.03*sin(g.clock*2+b.id):0),b.z+(fly?(b.from[2]-b.z)*fly:0))
+   const fx=entry?.floatAt?entry.floatAt.x:b.x+(fly?(b.from[0]-b.x)*fly:0)
+   const fz=entry?.floatAt?entry.floatAt.z:b.z+(fly?(b.from[2]-b.z)*fly:0)
+   const wave=b.wet?(g.seaWave?.(fx,fz,g.clock)||0):0
+   o.position.set(fx,b.y+wave+(fly?(b.from[1]-b.y)*fly+3.2*fly*(1-fly):0)+(b.fall?max(0,b.fall-4.9*age*age):0)+(b.wet?.03*sin(g.clock*2+b.id):0),fz)
   }
  }
  let last=0
@@ -215,8 +242,8 @@ export function remains(scene,g){
     built=true;visible.set(b.id,a);scene.add(a.root)
    }
    keep.add(b.id)
-   locate(b,a.root,age)
-   a.advance(age,dt,d,g)
+   locate(b,a.root,age,a)
+   a.advance(age,dt,d,g,b)
   }
   for(const [id,a] of visible)if(!keep.has(id)){
    a.root.removeFromParent();a.dispose();visible.delete(id)

@@ -1,3 +1,4 @@
+import {prizePiece} from './armourRack.js'
 import {strikePassenger,dishonour} from './getaway.js'
 import {initFactions,muster,factionEvent} from './factions.js'
 import {caveById,caveMouthSpot} from '../shared/caves/index.js'
@@ -86,6 +87,7 @@ export function initMarches(world){
     p.gear[k]=grade;(p.condition??={})[k]=100;newItem(p,k)
     if(gunInfo){const bi=p.belt?.indexOf(k)??-1;if(bi>=0){gunInfo.onBelt=true;gunInfo.slot=bi}world.emit({type:'gunFind',only:p.id,...gunInfo})}
    }
+   if(c.id?.startsWith('den-')&&haul)prizePiece(world,p,'ranger')
    const trophy=haul?.trophy||c.trophy
    if(trophy&&furniture[trophy]){
     p.stores??={};p.stores[trophy]=(p.stores[trophy]||0)+1

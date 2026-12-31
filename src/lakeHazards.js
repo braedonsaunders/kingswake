@@ -1,11 +1,10 @@
 import {glowball} from './beacons.js'
 import {makeSkiff} from './boats.js'
-import {makePerson} from './people.js'
-import {errand} from './errands.js'
 import * as T from 'three'
 import {Mason,iron,honey,oak,sides} from './portsMason.js'
 import {dispose} from './boatwright.js'
 import {boomArm,netYaw} from '../shared/lakeHazards.js'
+import {registerDeckHull,unregisterDeckHull} from './deckPeople.js'
 
 const {cos,sin,PI}=Math
 const red=0xe7311d,linen=0xffeab3,tar=0x342422
@@ -62,17 +61,17 @@ function boom(palette){
  b.round('fire',0xffad3c,25,6.15,0,.18,.39,.18)
  b.round('plain',tar,25,6.54,0,.3,.19,.07)
  const root=b.finish(palette)
- // The green band mark the end already made fast.
+ // The green band marks the end already made fast.
  const band=new Mason()
  band.round('plain',0x28885b,25,1,0,.17,2.65,.13)
  const fast=band.finish(palette)
  root.add(fast)
  return {root,fast}
 }
-export function buildHazard(m,palette){
+export function buildHazard(m,palette,g){
  const root=new T.Group()
- if(m.kind==='net')return trap(palette)
- if(m.kind==='wagon')return wagon(palette)
+ if(m.kind==='net')return trap(m,palette,g)
+ if(m.kind==='wagon')return wagon(m,palette,g)
  const arms=sides.map(()=>boom(palette))
  for(const arm of arms)root.add(arm.root)
  return {root,arms,dispose:()=>dispose(root)}
@@ -98,7 +97,7 @@ export function updateHazard(e,at,t,dt,wave,g){
 
 // Axles, spokes and the wet underside are the first things in sight.
 // As the line takes the weight the canvas and the driver come up.
-function wagon(palette){
+function wagon(m,palette,g){
  const b=new Mason(),root=new T.Group(),body=new T.Group()
  const paint=0x215158
  for(let i=0;i<11;i++)b.box('oak',i%2?oak:honey,0,-.15,(i-5)*.394,2.24,.16,.38)
@@ -153,13 +152,8 @@ function wagon(palette){
  for(let i=0;i<12;i++)flap.face('canvas',linen,[0,.77,2],hoop(i,2),hoop(i+1,2))
  const door=flap.finish(palette)
  body.add(door,mail)
- const person=makePerson('settler','merchant',true)
- person.group.position.set(0,.02,1.4)
- person.group.rotation.y=PI
- const wave=errand(person.group)
- body.add(person.group)
  root.add(body)
- return {root,body,door,mail,person,wave,actor:{id:47,tool:'hands'},dispose:()=>dispose(root)}
+ return {root,body,door,mail,dispose(){unregisterDeckHull(g,'hazard:wagon:'+m.id);dispose(root)}}
 }
 function rightWagon(e,t,y,g){
  const {m,vis}=e,up=m.state==='safe',turn=m.lift==null?0:Math.min(1,Math.max(0,(t-m.lift)/3.2))
@@ -169,11 +163,8 @@ function rightWagon(e,t,y,g){
  vis.body.position.y=.28+.31*sin(k*PI)
  vis.door.visible=!up
  vis.mail.visible=!m.soaked
- vis.person.group.visible=up
- if(up){
-  vis.person.update(t,0,0,false,vis.actor,t)
-  vis.wave.do('wave',1,t,vis.actor)
- }else if(e.snortCueAt&&t>=e.snortCueAt){
+ registerDeckHull(g,'hazard:wagon:'+m.id,{root:vis.body,m})
+ if(!up&&e.snortCueAt&&t>=e.snortCueAt){
   g.sound?.emit('knock',{at:{x:m.x0,y,z:m.z0},v:1,rate:.8,r:470})
   e.taps=(e.taps||0)+1
   e.snortCueAt=t+(e.taps%3?.39:9)
@@ -182,7 +173,7 @@ function rightWagon(e,t,y,g){
 
 // The lanterns stay above the floats. The cut ends fall apart below
 // them while Ned pulls across from his other string of traps.
-function trap(palette){
+function trap(m,palette,g){
  const root=new T.Group(),halves=[],lights=[]
  for(const side of sides){
   const b=new Mason()
@@ -208,19 +199,18 @@ function trap(palette){
   lights.push(glow);half.add(glow)
   halves.push(half);root.add(half)
  }
- const skiff=makeSkiff(),person=makePerson('settler','sailor',true)
+ const skiff=makeSkiff()
  // The planks are shared by every skiff on the lake.
  for(const part of skiff.children)if(part.isMesh)part.geometry.userData.shared=true
- person.group.position.z=.55
- skiff.add(person.group);root.add(skiff)
- const reach=errand(person.group)
- return {root,halves,skiff,person,reach,actor:{id:63,tool:'hands'},dispose(){
+ root.add(skiff)
+ return {root,halves,skiff,dispose(){
+  unregisterDeckHull(g,'hazard:net:'+m.id)
   for(const light of lights)light.material.dispose()
   dispose(root)
  }}
 }
 function haulNet(e,t,dt,g,height,y){
- const {vis,m}=e,{root,halves,skiff,person,actor}=vis,age=m.state==='safe'?t-m.actAt:0
+ const {vis,m}=e,{root,halves,skiff}=vis,age=m.state==='safe'?t-m.actAt:0
  const yaw=netYaw(m,t)
  root.rotation.y=-yaw
  for(let i=0;i<2;i++){
@@ -233,21 +223,7 @@ function haulNet(e,t,dt,g,height,y){
  skiff.position.set(x,height(m.x0+x*cos(yaw)-z*sin(yaw),m.z0+x*sin(yaw)+z*cos(yaw))-y,z)
  skiff.rotation.set(.035*cos(t),PI,.068*sin(t*2))
  skiff.oars(pull,pull,beat,1,dt,1-(g.day??1))
- person.update(t,0,0,false,actor,t)
- const b=person.bones
- if(age>=7)vis.reach.do('wave',1,t,actor)
- else{
-  b.chest.rotation.x=-.08+pull*.24*sin(beat)
-  for(const f of sides){
-   b['arm'+f].rotation.x=.67+pull*.21*sin(beat)
-   b['elbow'+f].rotation.x=.84-pull*.24*sin(beat)
-  }
- }
- b.hips.position.y=.46
- for(const f of sides){
-  b['thigh'+f].rotation.x=1.42
-  b['calf'+f].rotation.x=-1.38
- }
+ registerDeckHull(g,'hazard:net:'+m.id,{root:skiff,m})
  if(e.snortCueAt&&t>=e.snortCueAt){
   g.sound?.emit('bell',{at:{x:m.x0,y:1,z:m.z0},v:.64,r:440})
   e.snortCueAt=0

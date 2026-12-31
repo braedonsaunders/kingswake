@@ -1,6 +1,7 @@
 // Fights played through, filmed and measured. SCENE=guard|guards|bandits|sniper|bear
 // RTT=0,60,150 node tests/fights.mjs. PAD=1 fights with the controller and counts what it felt.
 // TWO=1 puts a second person in another browser beside it, watching the same fight.
+// WIDE=0.05 fires one shot that many radians to the side and then only watches.
 import {voyage,wait,known,pulse} from './harness.mjs'
 import {fakePad,thumbs} from './gamepad.mjs'
 import {tape,record,sheet,judge} from './fightTape.mjs'
@@ -166,7 +167,7 @@ try{
    if(!live.length||s.hp<=0)break
    const near=live.map(f=>({f,d:hypot(f.x-s.x,f.z-s.z)})).sort((a,b)=>a.d-b.d)
    const winding=near.find(o=>o.f.left>0&&!o.f.gun&&o.d<5),{f,d}=winding||near[0]
-   await turnTo(s,f,weapon==='sword'?1.05:scene==='sniper'?1.3:1.1,(Math.random()-.5)*.012)
+   await turnTo(s,f,weapon==='sword'?1.05:scene==='sniper'?1.3:1.1,(process.env.WIDE&&!mine.shots?+process.env.WIDE:(Math.random()-.5)*.012))
    if(weapon==='sword'){
     // A person takes a quarter of a second to see it coming.
     if(winding&&winding.f.left<.34+rtt/1000){
@@ -177,7 +178,7 @@ try{
     await held.advance(d>2.1&&!pressed)
    }else{
     if(!pressed){await held.guard(true);pressed=true;quiet=now+(scene==='sniper'?900:450)}
-    if(now>quiet&&!s.reload&&s.loaded){
+    if(now>quiet&&!s.reload&&s.loaded&&!(process.env.WIDE&&mine.shots)){
      await held.strike();mine.shots++;quiet=now+(weapon==='rifle'?1500:800)
     }else if(!s.loaded&&!s.reload&&now>quiet){await held.reload();reloads++;quiet=now+600}
    }

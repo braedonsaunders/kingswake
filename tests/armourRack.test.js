@@ -107,3 +107,26 @@ test('the Storm Captain hears one warning before a squall and the capital sells 
  for(let i=0;i<4;i++){world.w.time=t+i*.5;tickBody(world)}
  assert.equal(events.filter(e=>e.text?.includes('gorget')).length,1)
 })
+
+test('warden, sturgeon and ranger have distinct shop homes and complete-set bonuses',async()=>{
+ const {notice}=await import('../server/outlaws.js'),{cities}=await import('../shared/cities/blocks.js')
+ const rook=shopPlan({id:'rook'},{w:11,d:10},null,{i:2,n:0}).list.map(o=>o.k)
+ const pine=shopPlan({id:'pine'},{w:11,d:10},null,{i:2,n:0}).list.map(o=>o.k)
+ const deux=cities.find(c=>c.id==='deux').stores.shops.find(l=>l.shop.kind==='cloth').shop.list.map(o=>o.k)
+ for(const k of suits.warden)assert.ok(rook.includes(k),k)
+ for(const k of suits.sturgeon)assert.ok(deux.includes(k),k)
+ for(const k of suits.ranger)assert.ok(pine.includes(k),k)
+ const p=player(),q={x:1,z:1}
+ wardrobe(p,{kind:'warden',grade:1})
+ assert.equal(coldFor(0,q,p),0);assert.ok(coldFor(0,{...q,swim:true},p)>0)
+ delete p.worn.legs;assert.ok(coldFor(0,q,p)>0)
+ wardrobe(p,{kind:'sturgeon',grade:1})
+ assert.equal(coldFor(0,{...q,swim:true},p),0);assert.ok(coldFor(0,q,p)>0)
+ delete p.worn.legs;assert.ok(coldFor(0,{...q,swim:true},p)>0)
+ wardrobe(p,{kind:'ranger',grade:1})
+ p.x=0;p.z=-10;p.posture=1;p.tool='bow';p.moving=0
+ const lookout={x:0,z:0,angle:0,task:'lookout'}
+ assert.equal(notice(lookout,p,1900,0,()=>true),false)
+ p.moving=1899.9;assert.equal(notice(lookout,p,1900,0,()=>true),true)
+ p.moving=0;delete p.worn.legs;assert.equal(notice(lookout,p,1900,0,()=>true),true)
+})

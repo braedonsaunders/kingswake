@@ -852,7 +852,7 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
  }
 
  function createEntry(m){
-  const vis=hazards[m.kind]?buildHazard(m,palette)
+  const vis=hazards[m.kind]?buildHazard(m,palette,g)
    :oddities[m.kind]?buildOddity(m,palette)
    :m.kind==='moose'?buildMooseVisual(m.seed,gullClock)
    :m.kind==='sofa'?buildSofaVisual(m.seed,buildWakeRibbon)

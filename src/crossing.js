@@ -1079,7 +1079,7 @@ export async function crossing(g,view,api){
   write('lake-clock',dateOn(w))
   write('heading',html+crewBearings(g,q)+pointBearings(g,q)+footMark(g,env.camera,chart,targetPoint))
  }
- const drawLoot=lootModels(g,env.scene)
+ const drawLoot=g.drawLoot=lootModels(g,env.scene)
  const bundles=new Map()
  function drawPiles(){
   const seen=new Set()
@@ -1103,7 +1103,6 @@ export async function crossing(g,view,api){
    return
   }
   seaView(env.scene,g.p.air||g.walker||g.p.ship,g.w.fleet,g.w.time,g.population,g.sound)
-  drawLoot()
   if(g.w.province.piles.length||bundles.size)drawPiles()
   if(g.walker){
    g.safe('balloon',()=>g.balloons.carry(dt,g.walker));g.safe('steam',()=>g.steam.carry(dt,g.walker))

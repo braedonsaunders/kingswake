@@ -2,6 +2,8 @@ import {actorDelay} from '../shared/citizens.js'
 const {min,max,hypot,atan2,sin,cos}=Math
 const timelines=new WeakMap()
 const turn=a=>atan2(sin(a),cos(a))
+// Radians a second: about face in a third of a second.
+const turnRate=10
 // Keep server ticks, including the ones between two frames of a slow browser.
 // A deck is a moving coordinate system. Sample the feet on it before adding
 // this frame's roll and heave.
@@ -82,7 +84,9 @@ export function actorStep(o,q,w,id=q.id){
  const X=part?x+c.x*part:x,Z=part?z+c.z*part:z
  at.speed=dt>0&&dt<.5&&gap<8?min(14,hypot(X-at.x,Z-at.z)/dt):0
  at.x=X;at.y=part?y+c.y*part:y;at.z=Z;at.time=t;at.stamp=stamp
- at.angle=a.a+turn(b.a-a.a)*min(1,k)
+ // A body takes a moment to come round, however suddenly its mind was changed.
+ const want=a.a+turn(b.a-a.a)*min(1,k)
+ at.angle=at.angle==null||dt<0||dt>.5?want:at.angle+max(-dt*turnRate,min(dt*turnRate,turn(want-at.angle)))
  if(c&&!part)o.correction=null
  return at
 }

@@ -159,10 +159,10 @@ test('supplies, tackle and the druggist share one till',async()=>{
 })
 test('every garment fits somebody, and the mirror keeps their original belongings',async()=>{
  const {wardrobe,hats,lookOf}=await import('../shared/looks.js'),{armour,wearing}=await import('../shared/armour.js')
- const {tryOn}=await import('../shared/shops.js'),stock=new Set()
+ const {tryOn}=await import('../shared/shops.js'),{cities}=await import('../shared/cities/blocks.js'),stock=new Set()
  const p=world.add('cloth','Kit'),other={look:{...lookOf(p),sex:'w',face:'w04'}}
- for(const town of towns){
-  const s=town.shops.find(l=>l.shop.kind==='cloth').shop
+ const stores=[...towns.map(t=>t.shops.find(l=>l.shop.kind==='cloth').shop),...cities.flatMap(c=>(c.stores?.shops||[]).filter(l=>l.shop.kind==='cloth').map(l=>l.shop))]
+ for(const s of stores){
   for(const o of s.list){
    assert.ok(tryOn(p,o)||tryOn(other,o),o.k)
    stock.add(o.k)

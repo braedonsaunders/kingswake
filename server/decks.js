@@ -9,7 +9,7 @@ import {toWorld} from '../shared/steamDeck.js'
 // and worked out again on the lake every tick.
 const {hypot,abs,min,max,round,sin,cos,PI,atan2}=Math
 export {chartDeck} from '../shared/deckChart.js'
-export function onDeck(e,s){const at=toWorld(s,e.deck.x,e.deck.z);e.x=at.x;e.z=at.z;e.y=e.deck.y}
+export function onDeck(e,s){const at=toWorld(s,e.deck.x,e.deck.z);e.x=at.x;e.z=at.z;e.y=e.deck.y;e.deck.a=(e.angle||0)+s.yaw}
 // Where somebody stands on the lake, worked out from where they stand on her.
 export function standOn(p,s){const q=p.travel,d=q.deck,at=toWorld(s,d.x,d.z);q.x=at.x;q.z=at.z;q.y=d.y;q.yaw=s.yaw+d.yaw;q.swim=false;q.depth=0;return s}
 // One tick of one of them, hunting whoever is nearest on the same ship.
@@ -35,12 +35,13 @@ export function deckTick(world,e,s,nav){
    let to=list[e.cell];if(hypot(to.x-e.deck.x,to.z-e.deck.z)<.08){let b=e.cell;for(const n of to.to)if(f[n]<f[b])b=n;if(b===e.cell)break;e.cell=b;to=list[b]}
    x=to.x-e.deck.x;z=to.z-e.deck.z;const l=hypot(x,z),k=min(l,left);if(!step(x/l*k,z/l*k))break;left-=k
   }
-  if(!same||gap>2.6)e.angle=atan2(-(x*cos(s.yaw)-z*sin(s.yaw)),-(x*sin(s.yaw)+z*cos(s.yaw)))
+  if(!same||gap>2.6){e.angle=atan2(-(x*cos(s.yaw)-z*sin(s.yaw)),-(x*sin(s.yaw)+z*cos(s.yaw)));e.deck.a=e.angle+s.yaw}
  }
  const shift=(x,z)=>step(x*cos(s.yaw)+z*sin(s.yaw),z*cos(s.yaw)-x*sin(s.yaw))
  if(hypot(e.pushX||0,e.pushZ||0)>.012){shift(e.pushX*.58,e.pushZ*.58);e.pushX*=.42;e.pushZ*=.42;e.walk=0}
  if(now<e.stun)return
  duel(world.marches,e,p.travel,{gap,same,chase,shift})
+ e.deck.a=(e.angle||0)+s.yaw
 }
 // Walking about on her, by the word of whoever does the walking.
 export function deckStep(world,p,a,s,pacing,leave){

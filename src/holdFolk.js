@@ -36,7 +36,8 @@ import {makeCallers} from './callers.js'
 import {roadFighter} from './road.js'
 import {makeRaids,trophies} from './raids.js'
 import {looksLike,scoutNote} from '../shared/raids.js'
-import {boatAt,seats} from '../shared/getaway.js'
+import {boatAt} from '../shared/getaway.js'
+import {registerDeckHull,unregisterDeckHull} from './deckPeople.js'
 import {small,voiceOf} from '../shared/kids.js'
 import {garland,bunting,throne,paints} from './holdDress.js'
 const {sin,cos,atan2,hypot,min,max,floor,ceil,round,abs,PI,exp}=Math
@@ -59,10 +60,6 @@ function board(name,under,paint,warning=false){
 }
 
 // What people wear who would rather not be seen.
-// Grubb stands up in the bow, where he can be seen to mean well. The rest row.
-// High enough on the thwarts to be seen over her side, and hit.
-const HIGH=.52
-const crewOf=n=>Array.from({length:n},(_,i)=>i?{as:['docker','rover','sailor'][i%3],raid:i,seat:i,x:(seats.raid[i]||[.3])[0],z:(seats.raid[i]||[0,1.9])[1],a:0,clip:'sit'}:{as:'brute',raid:2,seat:0,boss:1,x:0,z:-2.35,a:0,up:.24,clip:'wave'})
 const gang=id=>id==='t1'?{top:0x20242b,bottom:0x2a2622,second:0xd8d2c4,hair:null,skin:1}:{top:0x2b2a30,bottom:0x1f2228,second:0xd8d2c4,hair:null,skin:0}
 export function makeHolds(scene,chart,g,throng,quality='balanced'){
  const live=new Map(),lamp=new T.PointLight(0xffa552,0,15),out={},far=quality==='low'?130:210
@@ -353,16 +350,13 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
  function boats(l,h,d,time,t,dt){
   const b=d.boat
   // In a preview of winter nobody comes sailing over the ice.
-  if(!b||b.p.length<4||g.p?.preview&&iceState(chart)?.level>.15){if(l.boat){for(const w of l.boat.crew)w.who.leave();dispose(l.boat.root);l.boat.root.removeFromParent();l.boat=null}return}
+  if(!b||b.p.length<4||g.p?.preview&&iceState(chart)?.level>.15){if(l.boat){unregisterDeckHull(g,'holdboat:'+h.id);dispose(l.boat.root);l.boat.root.removeFromParent();l.boat=null}return}
   if(!l.boat){
    const dark=b.k==='thief',raid=b.k==='raid',f=factions[b.faction],[dye,trim]=f&&f.id!=='grubb'?[f.colour,f.trim]:raid?[0x4a5159,0x7c2f26]:dark?[0x23262b,0x4b4f55]:dyes[(h.id+floor(b.at))%4],rig=new Mason();yawl({dye,trim},rig)
    if(raid){for(const [x,z,s] of [[.3,1.7,.8],[-.3,1.9,.75],[.25,-1.7,.7]])rig.put('sack',x,.15,z,x*9,s)}else if(dark)rig.put('sack',.2,.15,1.5,.4,.8);else if(b.k==='trade')for(const [n,x,z,s] of [['barrel',.3,-1.7,.7],['crate',-.3,-1.5,.6],['sack',.35,1.5,.7],['barrel',-.3,1.7,.66]])rig.put(n,x,.15,z,x*9,s)
    else for(const [n,x,z,s] of [['chest',.3,-1.75,.62],['backpack',-.35,-1.55,.9],['bedroll',-.3,1.9,.8],['basket',.42,1.4,1.2]])rig.put(n,x,.15,z,x*9,s)
    const root=rig.finish(yard());root.name='Hold boat';scene.add(root)
-   const r=seeded(floor(b.at)*7+3),crew=raid?crewOf(b.n):[]
-   r()
-   if(dark)for(let i=0;i<b.n;i++)crew.push({seat:i,as:['rover','deckhand'][i],thief:'t'+(i+1),x:i%2?.34:-.34,z:[-.1,-.45][i],a:i%2?.5:-.4,clip:'sit'})
-   if(raid)root.scale.setScalar(1.16);l.boat={root,raid,crew:crew.map(c=>({...c,who:throng.add({as:c.as,look:c.thief?gang(c.thief):f&&f.id!=='grubb'?{top:f.colour,second:f.colour,bottom:0x42372f}:c.boss?looksLike:c.raid?gang(c.raid%2?'t1':'t2'):outfit(c.as,r),size:.96})})),yaw:null}
+   if(raid)root.scale.setScalar(1.16);l.boat={root,raid,yaw:null}
   }
   const o=l.boat,back=time-b.in-b.stay,at=boatAt(b,time);let {x,z}=at,a=-at.yaw
   if(!b.out&&back>-3)a+=PI*min(1,max(0,(back+3)/6))
@@ -372,14 +366,7 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
   // In deep water she does not stop at the gunwale.
   const deep=b.sunk&&b.out?.45*max(0,min(26,time-b.out.at-5)):0;o.root.visible=deep<11
   o.root.position.set(x,y-.62*o.low-deep,z);o.root.rotation.set(.16*o.low+.02*sin(t*1.3),o.yaw,(going?.07:.02)*sin(t*.9+1)+(going?.05:0)+.3*o.low,'YXZ')
-  const c=cos(o.yaw),s=sin(o.yaw)
-  // Whoever is in her for certain, and how they are: seat, alive, sack.
-  if(b.men){for(const w of o.crew){
-   const m=w.seat!==undefined&&b.men.find(m=>m[0]===w.seat);if(!m||b.sunk){w.who.hide();continue}
-   const k=w.raid?1.16:1;w.who.put(x+(c*w.x+s*w.z)*k,y+(m[1]?HIGH:HIGH-.2),z+(-s*w.x+c*w.z)*k,o.yaw+w.a+(m[1]?0:.7*(w.seat%2?1:-1)),!m[1]?'dazed':b.out&&!w.seat&&w.raid?'sit':w.clip,t)
-  }o.x=x;o.z=z;return}
-  let j=0;for(const w of o.crew){if(w.raid){const i=j++;if(b.sunk){w.who.hide();continue}if(time>b.in&&(!b.home||i>=b.n)){w.who.hide();continue}w.who.put(x+(c*w.x+s*w.z)*1.16,y+HIGH-(w.up&&!(b.home&&!i)?.16:0),z+(-s*w.x+c*w.z)*1.16,o.yaw+w.a,b.home&&!i?'sit':w.clip,t);continue}
-   if(time>b.in&&!(b.stay<390||d.call?.who.find(e=>e.id===w.thief)?.st==='boat')){w.who.hide();continue}w.who.put(x+c*w.x+s*w.z,y+.06,z-s*w.x+c*w.z,o.yaw+w.a,w.clip,t)}
+  registerDeckHull(g,'holdboat:'+h.id,{root:o.root,yaw:o.yaw})
   o.x=x;o.z=z
  }
 
@@ -450,7 +437,7 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
   if(light){const y=light[2]<2.2&&light[3]>1.2?chart.height(light[0],light[1])+1.15:light[2],k=(1-T.MathUtils.smoothstep(best,8,15))*(1-.93*(g.day??1))*light[3]*(g.lamps?.lit(light[0],y,light[1])?1-g.lamps.dark:1);lamp.position.set(light[0],y,light[1]);lamp.intensity=k*46*(1+.07*sin(11*t)+.04*cos(23*t))}else lamp.intensity=0
   tick++
  }
- function drop(id){const l=live.get(id);if(!l)return;live.delete(id);archer(l,null);clear(l.smoulder);clear(l.schoolBoat);l.skiffs?.forEach(clear);for(const f of l.folk.values())f.who.leave();if(l.boat){for(const w of l.boat.crew)w.who.leave();l.boat.root.removeFromParent();dispose(l.boat.root)}clear(l.piles);clear(l.sign);clear(l.gifts);for(const c of l.crops.values())clear(c.root);l.smoke?.removeFromParent();l.smoke?.geometry?.dispose()}
+ function drop(id){const l=live.get(id);if(!l)return;live.delete(id);archer(l,null);clear(l.smoulder);clear(l.schoolBoat);l.skiffs?.forEach(clear);for(const f of l.folk.values())f.who.leave();if(l.boat){unregisterDeckHull(g,'holdboat:'+id);l.boat.root.removeFromParent();dispose(l.boat.root)}clear(l.piles);clear(l.sign);clear(l.gifts);for(const c of l.crops.values())clear(c.root);l.smoke?.removeFromParent();l.smoke?.geometry?.dispose()}
 
  // ---- For whoever is walking there ------------------------------------------
  const bodies=[]
