@@ -28,7 +28,8 @@ export function inRange(n,b,h){
 export function resourcesAt(chart,b,h,v={},time=0,tapped=v.hearths?.[h?.id]?.tapped){
  const all={},ready={}
  for(const n of nearbyGrove(chart.source||chart,b.x,b.z,radius)){
-  if(!inRange(n,b,h)||v.felled?.[n.id]===-1)continue
+  const until=v.felled?.[n.id]
+  if(!inRange(n,b,h)||until===-1||until>time+1e6)continue
   const rock=n.type==='rock',k=rock?seamOf(n):forestProduct(n)
   const add=k=>{
    all[k]=(all[k]||0)+1

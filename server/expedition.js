@@ -43,7 +43,7 @@ import {worked,opening} from '../shared/earthArchive.js'
 import {digCheck,checkStroke,ARCHIVE_LIMIT} from '../shared/digging.js'
 import {found,tended,finishing} from './holds.js'
 import {reserveAt} from '../shared/reserves.js'
-import {manages} from '../shared/stores.js'
+import {manages,clearedAt,forever} from '../shared/stores.js'
 import {hung,wallOf} from '../shared/torches.js'
 import {partOf,holdAt,landAt,landOf,whereIs} from '../shared/holds.js'
 import {works,swath,malletReach} from '../shared/works.js'
@@ -507,7 +507,8 @@ function workShore(world,p,a,notify){
  impact(n,tree?(done?'fall':'chop'):(done?'shatter':'metal'))
  world.marches?.hunt?.scatter?.(q,done?46:30)
  if(!done)return
- v.felled[n.id]=time+600
+ // On its own land a town keeps what it clears. Elsewhere the wood comes back.
+ v.felled[n.id]=time+(tree&&clearedAt(v,p,n)?forever:600)
  delete v.damage[n.id]
  if(tree){
   const dx=Math.sin(q.yaw),dz=-Math.cos(q.yaw)

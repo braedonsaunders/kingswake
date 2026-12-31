@@ -14,6 +14,9 @@ export const landAt=(v,x,z)=>nearest(v,x,z,lands)
 // What was put up out on the land says which town it belongs to.
 export const landOf=(v,b)=>holdAt(v,b.x,b.z)||(b.land?v.holds?.find(h=>h.id===b.land):undefined)
 export const manages=(h,p)=>!!h&&!!p&&(ours(h.owner,p)||!!h.with?.includes(p.name))
+// Seconds until a tree stands again that is not to come back.
+export const forever=1e9
+export const clearedAt=(v,p,n)=>manages(landAt(v,n.x,n.z),p)
 // Inside a town its own people decide. Anywhere else it is whoever built it.
 export const mayBuild=(v,p,b)=>{const h=holdAt(v,b.x,b.z);return h?manages(h,p):ours(b.owner,p)||!!b.land&&manages(landOf(v,b),p)}
 export const townHere=(w,p,at=p?.travel)=>{
