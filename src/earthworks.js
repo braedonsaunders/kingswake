@@ -508,12 +508,16 @@ function pitGear(scene,palette){
  const plan=new T.Group(),bars={ties:new T.BoxGeometry(1.25,.07,.17),rail:new T.BoxGeometry(.07,.09,1.02),nose:new T.ConeGeometry(.24,.6,4)}
  const ink=new T.MeshBasicMaterial({color:0x74d0ff,transparent:true,opacity:.62,depthWrite:false,fog:false}),wrong=new T.MeshBasicMaterial({color:0xff6a4d,transparent:true,opacity:.62,depthWrite:false,fog:false})
  const marks=['ties','ties','rail','rail','nose'].map((k,i)=>{const m=new T.InstancedMesh(bars[k],ink,50);m.count=0;m.frustumCulled=false;m.renderOrder=20;plan.add(m);return m}),spot=new T.Object3D(),part=new T.Object3D();spot.add(part);spot.rotation.order='YXZ'
+ const blocks=new T.InstancedMesh(new T.BoxGeometry(1,1,1),ink,130);blocks.count=0;blocks.frustumCulled=false;blocks.renderOrder=20;plan.add(blocks)
  plan.name='Track blueprint';plan.visible=false;root.add(plan)
  let drawn
  function sketch(g){
   const p=g.mode==='play'&&!g.clean&&g.trackPlan;plan.visible=!!p
   if(!p||p===drawn)return
   drawn=p
+  const list=p.boxes||[];blocks.count=list.length;blocks.material=p.error?wrong:ink
+  list.forEach(([x,y,z,w,h,d,yaw],i)=>{spot.position.set(x,y,z);spot.rotation.set(0,-yaw,0);part.position.set(0,0,0);part.rotation.x=0;part.scale.set(w,h,d);spot.updateMatrixWorld(true);blocks.setMatrixAt(i,part.matrixWorld)});part.scale.setScalar(1);blocks.instanceMatrix.needsUpdate=true
+  if(p.boxes){for(const m of marks)m.count=0;return}
   const line=p.pts?p:{x:p.at.x,y:p.at.y,z:p.at.z,dx:Math.sin(p.at.yaw),dz:-Math.cos(p.at.yaw)},n=p.pts?p.pts.length:3
   const put=(m,i,x,y,z,turn=0)=>{part.position.set(x,y,z);part.rotation.x=turn;spot.updateMatrixWorld(true);m.setMatrixAt(i,part.matrixWorld)}
   for(let i=0;i<n;i++){

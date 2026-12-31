@@ -961,7 +961,7 @@ function attack(fill=false,special=false,load=false){
  if(g.p.tool!=='bow')g.crowd?.swing(),g.callers?.swing()
  const level=g.p.tool==='shovel'&&strokes[g.stroke].level?g.gradeAt():undefined
  if(g.p.tool==='shovel'&&g.earthTools.id==='fill')fill=true
- ocean.move('attack',{fill,stroke:g.stroke,width:g.width,level,track:strokes[g.stroke]?.fit==='track'&&k==='shovel'?g.trackAim:undefined,at:g.sight?g.butts.now:undefined})
+ ocean.move('attack',{fill,stroke:g.stroke,width:g.width,level,track:['track','prop'].includes(strokes[g.stroke]?.fit)&&k==='shovel'?g.trackAim:undefined,at:g.sight?g.butts.now:undefined})
  sound.play(({shovel:fill?'bank':'dig',drill:'rotary',hammer:'build',lantern:'page'})[g.p.tool]||'swing')
 }
 function rivals(){
