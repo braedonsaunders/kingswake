@@ -1,3 +1,4 @@
+import {posedBody} from './bodySpace.js'
 import {followActor} from './webgpu/livingBatches.js'
 import {posture} from '../shared/posture.js'
 import {arms as fieldArms,isThrown,trap} from '../shared/weapons.js'
@@ -1303,6 +1304,34 @@ export function makePerson(kind, as, aboard, carries) {
     hit.load=hit.ball*weight*smoothstep(t,0,.16)*(1-smoothstep(t,.18,.38+.43*hit.ball))
     return (hit.part==='leg'?.22:.082)*hit.load
   }
+  function bendShot(hit,heading,side,weight){
+    const {age:t,part,ball,load}=hit
+    const arm=part==='arm',leg=part==='leg',high=part==='head'
+    const hurt=hit.side*side,limb=limbs[hurt<0?0:1]
+    // The first snap goes through the joint that was struck. Weight
+    // shifts to the other foot a beat later, then the knees give.
+    const peak=high?.044:arm?.053:leg?.088:.069,u=t/peak
+    const snap=ball*u*Math.exp(1-u)*weight
+    const x=(hit.x*cos(heading)-hit.z*sin(heading))*side
+    const z=hit.x*sin(heading)+hit.z*cos(heading)
+    const bend=snap*(arm?.21:leg?.12:.42)+load*.17
+    hips.position.x+=x*.115*load-hurt*(leg?.087:.023)*load
+    hips.position.z+=z*.125*load
+    chest.rotation.x+=z*bend-(leg?.36:.21)*load
+    chest.rotation.z-=x*bend+hurt*(leg?.24:.09)*load
+    chest.rotation.y-=hurt*z*(arm?.68:.19)*snap
+    head.rotation.x+=z*(high?.52:.11)*snap-.12*load
+    head.rotation.y+=hurt*(high?.46:.13)*snap
+    head.rotation.z-=x*(high?.49:.09)*snap
+    if(arm){
+      limb.arm.rotation.z+=hurt*.7*snap
+      limb.elbow.rotation.x+=.56*snap+.4*load
+    }else if(leg){
+      limb.thigh.rotation.x+=.43*snap+.25*load
+      limb.calf.rotation.x-=.82*snap+.49*load
+      limb.foot.rotation.x+=.34*snap
+    }
+  }
   function struck(x,z,power=1,stop=0,wound){
     if(wound?.ball){
       // Start from the pose on the last frame. A second round catches
@@ -1376,6 +1405,7 @@ export function makePerson(kind, as, aboard, carries) {
   // The string runs from hand to hand, so it waits until both are in place.
   let string=null;
   function update(...a){
+    posedBody(group)
     string=null;if(pose(...a)!==true&&flip)turnOver();
     if(string){if(over<0)group.updateMatrixWorld(true);bow(...string);}
   }
@@ -1400,7 +1430,7 @@ export function makePerson(kind, as, aboard, carries) {
     const tool=swimmer?'hands':actor.tool==='sword'&&actor.gear?.steel?'steel':
       actor.tool==='axe'&&actor.gear?.axe?'hardwood':actor.tool||'sword';
     if(figure){
-      mesh.geometry=nearness(looks,mesh);mesh.fitPlate?.();
+      mesh.geometry=nearness(looks,mesh);mesh.fitPlate?.(time,walk,actor,run);
       hips.visible=ready(mesh);
     }
     if(!o.cape){grasp(1,0);grasp(-1,figure?0:1);}
@@ -1909,34 +1939,7 @@ export function makePerson(kind, as, aboard, carries) {
       reachHand(limbs[0],hips,chest,palm,direction,1);
       if(block>.01){direction.normalize();palm.addScaledVector(direction,.44);reachHand(limbs[1],hips,chest,palm,direction,block);}
     }
-    for(let hit=bullet;hit;hit=hit===bullet?previous:null){
-      const {age:t,part,ball,load}=hit
-      const arm=part==='arm',leg=part==='leg',high=part==='head'
-      const hurt=hit.side*side,limb=limbs[hurt<0?0:1]
-      // The first snap goes through the joint that was struck. Weight
-      // shifts to the other foot a beat later, then the knees give.
-      const peak=high?.044:arm?.053:leg?.088:.069,u=t/peak
-      const snap=ball*u*Math.exp(1-u)*(hit===bullet?1:residual)
-      const x=(hit.x*cos(heading)-hit.z*sin(heading))*side
-      const z=hit.x*sin(heading)+hit.z*cos(heading)
-      const bend=snap*(arm?.21:leg?.12:.42)+load*.17
-      hips.position.x+=x*.115*load-hurt*(leg?.087:.023)*load
-      hips.position.z+=z*.125*load
-      chest.rotation.x+=z*bend-(leg?.36:.21)*load
-      chest.rotation.z-=x*bend+hurt*(leg?.24:.09)*load
-      chest.rotation.y-=hurt*z*(arm?.68:.19)*snap
-      head.rotation.x+=z*(high?.52:.11)*snap-.12*load
-      head.rotation.y+=hurt*(high?.46:.13)*snap
-      head.rotation.z-=x*(high?.49:.09)*snap
-      if(arm){
-        limb.arm.rotation.z+=hurt*.7*snap
-        limb.elbow.rotation.x+=.56*snap+.4*load
-      }else if(leg){
-        limb.thigh.rotation.x+=.43*snap+.25*load
-        limb.calf.rotation.x-=.82*snap+.49*load
-        limb.foot.rotation.x+=.34*snap
-      }
-    }
+    for(let hit=bullet;hit;hit=hit===bullet?previous:null)bendShot(hit,heading,side,hit===bullet?1:residual)
     if(wound&&(j||knee)){
       const {part,x,z,side}=wound,a=group.rotation.y;
       const roll=(x*cos(a)-z*sin(a))*j,push=(x*sin(a)+z*cos(a))*j;
@@ -2010,6 +2013,12 @@ export function makePerson(kind, as, aboard, carries) {
     return true;
   };
   const armament=()=>o.player?held:o.archer?knife:weapon;
-  group.shotBones=bones;
+  // Drivers have to put their hands on the wheel first. Add the same
+  // impulse as a fighter after the last of the working poses.
+  group.takeShot=(hit,age,heading)=>{
+    hips.position.y-=buckle(hit,age,1)
+    bendShot(hit,heading,flip?-1:1,1)
+  }
+  group.clearanceBones=bones;group.shotBones=bones;
   return {group,update,grasp,fittings,mirror:turnOver,hold,lengthen,figure,struck,edge,bones,beat:v=>{cycle=v;measured=true},get weapon(){return armament()},speak:bones.lids?speak:null};
 }

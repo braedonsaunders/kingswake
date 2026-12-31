@@ -74,7 +74,7 @@ export function spray(scene,u,quality,wave,chart){
   const here=camera.position,onDeck=helm.oars?'oars':!helm.ashore?'s'+helm.vessel?.id:null
   if(!u.submerged.value)for(const q of tracks){
    if(q.d>125)break
-   if(q.v<.7)continue
+   if(q.swimmer||q.v<.7)continue
    const {dx,dz,slam}=q,L=q.length*.5,B=q.beam*.5
    const x=q.x+dx*L*.86,z=q.z+dz*L*.86
    if(swellAt(chart,x,z)<.12)continue

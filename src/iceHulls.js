@@ -11,18 +11,20 @@ const {sin,cos,abs,hypot,min}=Math,most=12
 export function makeIceHulls(g){
  const near=Array.from({length:most+1},()=>({x:0,z:0,yaw:0,L:0,B:0,trail:0,d:0}))
  let n=0,ex=0,ez=0
- function add(x,z,yaw,L,B,trail,own=false){
+ function add(x,z,yaw,L,B,trail,own=false,swim=false){
   // Something as long as this is still looked at from a long way off.
-  const d=own?-1:hypot(x-ex,z-ez)-L*8;if(!(d<1400))return
+  const d=swim?-Infinity:own?-1:hypot(x-ex,z-ez)-L*8;if(!(d<1400))return
   let i=n<most?n++:most
   if(i===most&&near[most-1].d<=d)return
   const q=near[i===most?most-1:i];if(i===most)i=most-1
-  Object.assign(q,{x,z,yaw,L,B,trail,d})
+  Object.assign(q,{x,z,yaw,L,B,trail,d,swim})
   for(;i&&near[i-1].d>near[i].d;i--){const t=near[i];near[i]=near[i-1];near[i-1]=t}
  }
  const ship=(s,x=s.x,z=s.z,yaw=s.yaw,own)=>{const h=specs(s);add(x,z,yaw,h.L*.94,beamOf(h),abs(s.speed||0)*9,own)}
  return (helm,hull,size,x,z)=>{
   n=0;ex=x;ez=z
+  const q=g.walker
+  if(g.swimmer?.active&&q&&!q.pool&&!q.cave&&q.depth<.5)add(q.x,q.z,0,4,2,0,false,true)
   for(const l of g.steamers?.list||[])if(l.damage?.sunk==null&&l.d<2600)add(l.at.x,l.at.z,l.at.yaw+(l.at.way<0?Math.PI:0),steam.L,steam.W,40+abs(l.at.speed||0)*34)
   const mine=g.p?.ship
   if(!helm.ashore&&helm.vessel)ship(helm.vessel,helm.x??helm.vessel.x,helm.z??helm.vessel.z,helm.yaw??helm.vessel.yaw,true)
@@ -38,7 +40,7 @@ export function makeIceHulls(g){
   for(const id in g.w?.province?.skiffs||{}){const s=g.w.province.skiffs[id];if(!s.y)add(s.x,s.z,s.yaw,skiff.L,skiff.B,0)}
   for(let i=0;i<most;i++){
    const q=near[i];if(i>=n){size[i].x=0;continue}
-   hull[i].set(q.x-x,q.z-z,sin(q.yaw),-cos(q.yaw));size[i].set(q.L/2,q.B/2,min(420,q.trail),0)
+   hull[i].set(q.x-x,q.z-z,sin(q.yaw),-cos(q.yaw));size[i].set(q.L/2,q.B/2,min(420,q.trail),q.swim?1:0)
   }
  }
 }

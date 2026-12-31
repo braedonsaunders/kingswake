@@ -4,7 +4,7 @@ import {If,Loop,Break,float,vec3,mix,smoothstep,max,step,
  normalView,normalWorld,positionWorld,positionViewDirection,cameraWorldMatrix,diffuseColor,roughness,
  clearcoatNormalView,clearcoatRoughness,retroreflectivity} from 'three/tsl'
 import {lampScene} from './lightLamps.js'
-import {row,deck,moving,beams,movers,lampAt,deckAt,dome,day,horizon,bounce,sunDir,radiance as sunlightColour} from './lightField.js'
+import {row,deck,moving,beams,movers,lampAt,deckAt,dome,day,horizon,cloudLight,bounce,sunDir,radiance as sunlightColour} from './lightField.js'
 
 // The constants that set the balance of daylight, shelter and lamplight.
 const light={fill:.13,size:.0044,bounce:.84,horizon:.3,indoor:.2,window:[1.12,1,.82],
@@ -57,11 +57,15 @@ function lamplight({irradiance,radiance},sky,N,R,figure,local){
 function indirect(ctx,{room,patch,pool,physical,flags},lit,fill,local){
  const {irradiance,radiance,reflectedLight}=ctx,sky=room.x,pane=room.y
  const N=normalWorld,R=physical?positionViewDirection.negate().reflect(normalView).transformDirection(cameraWorldMatrix):null
- lamplight(ctx,sky,N,R,flags.KW_FIGURE,local)
  const down=N.y.oneMinus().mul(.5)
+ // The bright half of the sky remains visible under passing cloud.
+ // Keep the direction out of the lamps and the interior bounce.
+ const side=N.xz.dot(sunDir.xz),outside=sky.mul(day,smoothstep(.12,.55,sunDir.y))
+ irradiance.mulAssign(side.mul(.47).sub(.09).mul(outside).add(1))
+ lamplight(ctx,sky,N,R,flags.KW_FIGURE,local)
  irradiance.addAssign(fill)
  irradiance.addAssign(bounce.mul(down.pow2().mul(light.bounce).add(.16),lit.mul(.68).add(.32)))
- irradiance.addAssign(horizon.mul(light.horizon,N.y.abs().oneMinus().max(0),N.xz.dot(sunDir.xz).mul(.4).add(.6)))
+ irradiance.addAssign(horizon.mul(light.horizon,N.y.abs().oneMinus().max(0),side.mul(.4).add(.6)))
  irradiance.mulAssign(mix(vec3(...light.window).mul(pane).add(light.indoor),vec3(1),sky))
  const incoming=horizon.mul(.62).add(vec3(.8,.76,.68).mul(day))
  irradiance.addAssign(incoming.mul(room.z,N.y.mul(.32).add(.78)))
@@ -95,7 +99,8 @@ function indirect(ctx,{room,patch,pool,physical,flags},lit,fill,local){
 
 function leaf({lightDirection:L,lightColor,reflectedLight},{flags,mapUV}){
  const nl=normalView.dot(L),behind=positionViewDirection.dot(L).negate().clamp()
- let through=nl.mul(-.5).add(.62).clamp().mul(behind.pow2().mul(.85).add(.22))
+ const scatter=flags.KW_CLOTH?behind.pow2().mul(.85).add(.22):behind.pow2()
+ let through=nl.mul(-.5).add(.62).clamp().mul(scatter)
  if(flags.SPRAYS&&mapUV){
   const tile=mapUV.x.mul(4).floor()
   through=through.mul(tile.lessThan(.5).or(tile.greaterThan(2.5)).select(.34,1))
@@ -141,9 +146,13 @@ export function lakeModel(base,surface,sunlight){
    if(lamp.isPointLight)fill=fill.add(sample.lightColor.mul(light.fill))
   }
   if(lamp.isDirectionalLight){
-   if(lamp.castShadow&&builder.object.receiveShadow)lit=sunlight(positionWorld,surface.shadowNormal)
+   if(lamp.castShadow&&(builder.object.receiveShadow||lamp.userData.held))lit=sunlight(positionWorld,surface.shadowNormal)
    else lit=surface.room.x
    sample.lightColor=sample.lightColor.mul(max(lit,surface.patch.x))
+   // The shore already applies cloud cover to its wet and dry layers.
+   // Close figures take the light at the eye. Their cloth and skin
+   // already fill all sixteen texture slots on a default device.
+   if(!surface.flags.KW_BANK&&!surface.flags.KW_FIGURE&&!lamp.userData.held)sample.lightColor=sample.lightColor.mul(cloudLight(positionWorld.xz))
   }
   if(surface.lambert&&surface.flags.KW_LEAF)leaf(sample,surface)
   else direct.call(this,sample,builder)

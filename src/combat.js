@@ -1,3 +1,4 @@
+import {hitPerson} from './humanImpact.js'
 import {activeBell,drawBell} from './bell.js'
 import {nearbyGrove} from '../shared/grove.js'
 import {barrel,obstacle,shotResult} from '../shared/cover.js'
@@ -448,7 +449,7 @@ function wounded(scene,w,p,near){
   const c=keys.get(id)
   if(!c)return
   const e=m.elements,x=e[12],z=e[14]
-  if(Math.hypot(p.x-x,p.z-z)<18)near.push({id,x,y:e[13],z,hp:c.hp,full:c.full||70,name:c.name||'',civilian:true})
+  if(Math.hypot(p.x-x,p.z-z)<18)near.push({id,x,y:e[13],z,hp:c.hp,full:c.full||57,name:c.name||'',civilian:true})
   keys.delete(id)
  }
  scene.traverseVisible(o=>{
@@ -783,8 +784,8 @@ export function makeCombat(scene,game) {
     }
   }
   // Where one's own barrel ends, as it stands on the screen, out in the world.
-  let lastCamera,drawn
-  if(game.gun)game.gun.sight=k=>lastCamera&&sight(scene,lastCamera,drawn,k)
+  let lastCamera,drawn,drawnActor
+  if(game.gun)game.gun.sight=k=>lastCamera&&sight(scene,lastCamera,drawn,k,drawnActor)
   const reach={pistol:.8,scatter:1.15,repeater:1.2,rifle:1.35,musket:1.45}
   function muzzle(camera,k){
     const at=game.gun?.tip
@@ -817,7 +818,8 @@ export function makeCombat(scene,game) {
     }
     const local=m.id===game.p.id,told=local&&!m.early&&own.shown(m)||null
     if(told)m={...m,told}
-    if(!game.reduceCombat&&!told)answer(m)
+    if(!told&&m.wound?.ball&&!game.actorOf?.(m.enemy)&&!game.w.justice?.guards?.some(e=>e.id===m.enemy))hitPerson(scene,m,game.w.time,game.w.traffic)
+    else if(!game.reduceCombat&&!told)answer(m)
     bodies.event(m)
     const voiced=game.sound?.clash?.(m)
     if(!told&&(!voiced||local&&m.wound?.ball))ring(m)
@@ -851,10 +853,8 @@ export function makeCombat(scene,game) {
         const blow=blows[m.kind]
         const weapon=!m.gun&&game.swing?game.p.tool:null,edge=edgeContact(weapon,m.kind)
         const stop=game.reduceCombat||m.kind==='hurt'?0:edge?edge.stop*(m.kind==='heavy'?1.24:m.kind==='deflect'?.64:1):blow?.stop||.04
-        if(!game.reduceCombat&&blow&&!told){
-          if(edge)pad.rumble(edge.low,m.kind==='deflect'?.95:edge.high,edge.ms)
-          else pad.rumble(.37*strength,m.kind==='parry'?.96:.48,m.kind==='parry'?180:82)
-        }
+        // Wounds already sends the blade's stop to the controller.
+        if(!game.reduceCombat&&blow&&!told&&!edge)pad.rumble(.37*strength,m.kind==='parry'?.96:.48,m.kind==='parry'?180:82)
         if(m.kind==='parry'&&m.move!=='arrow')game.replyUntil=game.clock+replyWindow
         if(m.kind==='crack')game.replyUntil=0
         const c=game.cut
@@ -888,7 +888,7 @@ export function makeCombat(scene,game) {
       }
     }
     if(heard.size>128)for(const [id,end] of heard)if(now>end)heard.delete(id)
-    const gun=game.gun,armed=isGun(p.tool);lastCamera=camera;drawn=game.w.time
+    const gun=game.gun,armed=isGun(p.tool);lastCamera=camera;drawn=game.w.time;drawnActor=game.actorTime
     gun?.update(dt)
     if(game.swing&&(!prev||prev>game.swing))held=0
     prev=game.swing

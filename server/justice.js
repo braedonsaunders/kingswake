@@ -1,3 +1,5 @@
+import {announce,bladeNear} from './blade.js'
+import {ballImpact} from '../shared/ballImpact.js'
 import {roadTargets} from './wayfarers.js'
 import {walkDog} from '../shared/dogWalk.js'
 import {dogs} from '../shared/dogs.js'
@@ -551,7 +553,7 @@ function duel(w,post,g,p,now){
   g.gunReady=now+6
   w.emit({type:'combat',shore:true,kind:'report',id:g.id,at:point(g,1.45),gun:g.gun,yaw:-g.angle,pitch:0})
  }
- if((shot?distance(g,q)>20||hypot(q.x-g.aimX,q.z-g.aimZ)>(g.limp>now?.26:.72):distance(g,q)>2.54)||abs(q.y-g.y)>(shot?5:1.65)||!sight(post,g,q)||
+ if((shot?distance(g,q)>20||hypot(q.x-g.aimX,q.z-g.aimZ)>(g.limp>now?.26:.72):distance(g,q)>2.54||!bladeNear(g,q,now))||abs(q.y-g.y)>(shot?5:1.65)||!sight(post,g,q)||
   (shot?cos(g.angle-facing(g,q))<.46:!inArc(g,q))){
   g.follow=0;g.open=now+.72
   return event('miss')
@@ -699,6 +701,7 @@ function patrol(w,post,g,now,engaged){
   const read=p.guard&&swordHeld(w,p,now)
   const move=clever&&read?'feint':read?'shove':choice(g,'watch')
   windUp(g,again?'return':shot?'shot':move,now)
+  if(!shot)announce(g,q,now)
   if(again)g.beat--
   g.follow=0
   g.block=!shot&&!(g.open>now)
@@ -790,7 +793,7 @@ export function prepareJustice(w){
  // several metres before the first attack creates a combat contact.
  const poses=w.watch.poses??=new Map()
  poses.clear()
- const record=list=>{for(const t of list)poses.set(t.key??t.id,point(t))}
+ const record=list=>{for(const t of list)poses.set(t.roadParty?t.id:t.key??t.id,point(t))}
  for(const post of posts.values()){
   post.people.length=0
   for(const id of post.hunts.keys()){
@@ -876,7 +879,7 @@ export function justiceEvent(w,msg){
  if(post)post.alarm??={at:point(p.travel),kind:msg.gun?'shot':'cry'}
  if(!t.id){
   const c=harm(w,p,t,msg.n,d,contact.list,clear,msg)
-  if(c)return {...msg,wound:c.wound,n:c.hp==null?0:msg.n,fatal:!!c.back&&(!c.saved||msg.kind==='ram')}
+  if(c)return {...msg,enemy:t.key,wound:c.wound,n:c.hp==null?0:msg.n,fatal:c.hp===0}
   // A friend knocked over once is not hurt, but the wheels felt it.
   if(msg.kind==='ram')return {...msg,wound:t.wound,n:0,fatal:false}
   return
@@ -901,6 +904,7 @@ export function justiceEvent(w,msg){
  // the point, parry or break the guard to land the full weight.
  if(msg.kind==='cut'&&t.target===p.id)msg.n=Math.ceil(msg.n*(t.wind?.52:.76))
  msg.wound=reaction(t,p.travel,msg.at,msg.n,msg.kind,now,!!msg.gun)
+ if(msg.gun)Object.assign(msg.wound,ballImpact(t,p.travel,msg.at,msg.n,msg.wound.part))
  recoil(t,msg.wound,now)
  t.hp=max(0,t.hp-msg.n)
  msg.fatal=!t.hp
@@ -968,6 +972,9 @@ export function finishJustice(w){
   delete flights[key]
  }
  w.watch.contacts.clear();w.watch.shot=null
+ // Patrol runs after combat takes its snapshot. Give the shot history
+ // the very same feet we send to the player this tick.
+ const frame=w.marches?.combat?.frames?.at(-1)
  for(const post of w.watch.posts.values()){
   if(!post.people.length&&!post.guards.some(g=>g.hp&&(g.target||g.trail?.length)))continue
   if(post.people.some(p=>jurisdiction(w,p.travel,33)===post.d))muster(w,post,now,(d,a,b)=>{
@@ -998,6 +1005,7 @@ export function finishJustice(w){
   for(const g of post.guards){
    const {id,x,y,z,angle,gun,walk,target,port,hp,maxHp,wind,duration,move,swung,stun,flash,block,braced,down}=g
    if(!post.people.some(p=>distance(g,p.travel)<215)&&![...w.active.values()].some(p=>p.ship&&distance(g,p.ship)<215))continue
+   if(frame?.time===now)frame.points.set(id,{x,y,z})
    guards.push({id,x,y,z,open:g.open,stride:g.stride,arrival:g.arrival,officer:g.officer,wound:g.wound,angle,gun,walk,target:target||null,port,hp,maxHp,wind,duration,move,swung,stun,flash,block,braced,down})
   }
   for(const p of post.people){

@@ -1,3 +1,4 @@
+import {actorTime} from './remoteMotion.js'
 import {settlementBearings,skyline} from './chartSettlements.js'
 import {kitSlot} from './earthTools.js'
 import {bringRides} from './rides.js'
@@ -73,7 +74,7 @@ import {realmLand,townAt,walkable,roomToRise} from '../shared/lakeside.js'
 import {realmObjective,isPort} from '../shared/realm.js'
 import {ensureSiteText,ensurePortText} from './dialogueStream.js'
 import {measureMine,cartWork} from './mineGuide.js'
-import {looseRoof,airLimit} from '../shared/mineWorks.js'
+import {looseRoof,airLimit,packableMine} from '../shared/mineWorks.js'
 import {nearestLadder,rungOf,climb,dismount,pace as climbing,ridePace,progress as rungAt} from '../shared/ladders.js'
 import {partOf} from '../shared/holds.js'
 import {seams,seamAt} from '../shared/materials.js'
@@ -274,7 +275,13 @@ export async function crossing(g,view,api){
   if(m.travel){
    const entering=!g.walker||g.mode==='nav'||g.navPaused
    g.navPaused=false
-   if(entering){if(m.docked)g.docked={at:g.clock,secs:2.2,from:env.camera.position.clone(),turn:env.camera.quaternion.clone()};const over=m.boarders?.op==='over';if(over)g.boarders.leap(m,env.camera);navy?.close(over?g.boarders.keep:null);env.camera.clearViewOffset()}
+   if(entering){
+    if(m.docked)g.docked={at:g.clock,secs:2.2,from:env.camera.position.clone(),turn:env.camera.quaternion.clone()}
+    const over=m.boarders?.op==='over'
+    if(over)g.boarders.leap(m,env.camera)
+    navy?.close(over?g.boarders.keep:m.travel.fall?env.keepHull:null)
+    env.camera.clearViewOffset()
+   }
    if(!entering&&m.travel.swim&&g.swimmer?.active){
     g.swimmer.depth=m.travel.depth||0
     g.swimmer.vertical=0
@@ -301,8 +308,12 @@ export async function crossing(g,view,api){
     nextStep=g.walker.steps+1.45
     g.helm=null
     if(g.mode==='loading')view.renderer.late.people=view.renderer.late.all=true
-    const landing=env.onFoot(.016,g.walker,true)
-    if(landing)await landing
+    // A jump continues in the next frame. Drawing in this socket callback
+    // would compile the first water-level view synchronously, then draw twice.
+    if(!f||g.mode==='loading'){
+     const landing=env.onFoot(.016,g.walker,true)
+     if(landing)await landing
+    }
     if(m.district&&!m.boarders&&armedTool(g.p.tool))g.stowTool?.()
     resume()
    }
@@ -664,7 +675,7 @@ export async function crossing(g,view,api){
  function pose(off){
   if(boarding>g.clock)return
   const {x,y,z,yaw,pitch,depth}=g.walker
-  move('move',{x,z,y,yaw,pitch,depth,sprint:!!g.sprinting,posture:posture(g.walker),...g.footsteps.packet(g.walker),...g.walker.rung?{rung:rungAt(g.walker),...typeof off==='string'?{off}:{}}:{},deck:g.walker.deck?{id:g.walker.deck.id,x:g.walker.deck.x,z:g.walker.deck.z,y:g.walker.deck.y,yaw:g.walker.deck.yaw,velocity:g.walker.velocity}:undefined,tool:g.p.tool,guard:g.p.guard,aim:!!g.aim})
+  move('move',{x,z,y,yaw,pitch,depth,seen:Math.round(actorTime(g.w)*1000)/1000,sprint:!!g.sprinting,posture:posture(g.walker),...g.footsteps.packet(g.walker),...g.walker.rung?{rung:rungAt(g.walker),...typeof off==='string'?{off}:{}}:{},deck:g.walker.deck?{id:g.walker.deck.id,x:g.walker.deck.x,z:g.walker.deck.z,y:g.walker.deck.y,yaw:g.walker.deck.yaw,velocity:g.walker.velocity}:undefined,tool:g.p.tool,guard:g.p.guard,aim:!!g.aim})
   last=g.clock
  }
  // Pushing and getting nowhere. Against a wall that is only fair. In a corner
@@ -835,6 +846,7 @@ export async function crossing(g,view,api){
   g.leaping=jump
   const x=q.x,z=q.z,v=g.w.province
   if(q.floatPost){
+   ;[vx,vz]=crowd.step(vx,vz,dt)
    const deck=postDecks.get(q.floatPost),now=g.w.time
    if(!floatingStep(deck,q,x+vx*dt,z+vz*dt,now)){
     floatingStep(deck,q,x+vx*dt,z,now)
@@ -849,7 +861,7 @@ export async function crossing(g,view,api){
    return
   }
   if(q.deck){
-   const [u,w]=env.battle.step(vx,vz),step=g.steam.pace(q,u*dt,w*dt),a=q.yaw-q.deck.yaw
+   const [u,w]=crowd.step(...env.battle.step(vx,vz),dt),step=g.steam.pace(q,u*dt,w*dt),a=q.yaw-q.deck.yaw
    q.velocity=[u*Math.cos(a)+w*Math.sin(a),w*Math.cos(a)-u*Math.sin(a)]
    q.lift=Math.min(q.lift,headroom(q.deck.hull,q.deck))
    leaveWater(g,q);q.steps+=step;g.steps+=step*.21;g.pace=Math.min(1,step/(dt*5))
@@ -859,7 +871,7 @@ export async function crossing(g,view,api){
   }
   chart.prefetchNear?.(q.x,q.z,3600)
   const motion=env.battle.step(vx,vz)
-  const [dx,dz]=q.aboard||q.gang?motion:crowd.step(...motion)
+  const [dx,dz]=crowd.step(...motion,dt)
   if(chart.hasAt&&!chart.hasAt(q.x+dx*dt,q.z+dz*dt,80)){
    chart.ensureAt(q.x+dx*dt,q.z+dz*dt,1500).catch(()=>{})
    vx=vz=0;g.pace=0;return
@@ -967,7 +979,7 @@ export async function crossing(g,view,api){
     const action=pad.on?cap(buttonNames[pad.map.food]):'<kbd>R</kbd>'
     const info=brush.fit==='track'||brush.fit==='ladder'?measure(v,q,brush.fit,g.clock):g.earthTools.detail(d)
     prompt=action+' '+g.earthTools.name+(info?' &nbsp;·&nbsp; '+info:'')
-    if(brush.fit==='track'||brush.fit==='prop')prompt+=' &nbsp; '+(pad.on?cap(stickName(buttonNames[pad.map.guard])):'<kbd>Z</kbd>')+' Pack up'
+    if(packableMine(v,q,brush.fit,p.id))prompt+=' &nbsp; '+(pad.on?cap(stickName(buttonNames[pad.map.guard])):'<kbd>Z</kbd>')+' Pack up'
    }
   }
   if(!boating&&chart.map.size&&g.clock>=(g.roofCheck||0)){

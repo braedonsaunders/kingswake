@@ -694,7 +694,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(camera?.view?.enabled)camera.clearViewOffset()
   blur();enabled=false;events.abort()
   ui.hidden=true;ui.replaceChildren();fx.group.visible=false;guns.hide();aim=null
-  for(const [id,m] of marks)if(!keep?.(id,m.model))m.model.dispose()
+  for(const [id,m] of marks)if(!keep?.(id,m.model,m.q))m.model.dispose()
   marks.clear()
   convoy.reset()
   if(hawser){hawser.material.dispose();dispose(hawser);hawser=null}
@@ -1360,7 +1360,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(!yard&&!winter){
    // The crew still sail her while the owner's line is down.
    const others=[]
-   for(const p of g.players)if(p.ship?.active&&p.ship.id!==s.id&&!p.travel&&!others.some(o=>o.id===p.ship.id))others.push(p.ship)
+   for(const p of g.players)if(p.ship?.active&&p.ship.id!==s.id&&!others.some(o=>o.id===p.ship.id))others.push(p.ship)
    others.push(...enemies())
    let built=false
    for(const o of others)if(range(s,o)<1650){

@@ -91,3 +91,19 @@ test('division follows gear already lent to a neighbour, a hold worker or a ship
  }
  assert.deepEqual(ship.spares,[boot,{...boot,key:'furLegs'}])
 })
+test('the Storm Captain hears one warning before a squall and the capital sells missing pieces',async()=>{
+ const {forecast}=await import('../shared/skies.js'),{tickBody}=await import('../server/body.js')
+ const out=shopPlan({id:'crown'},{w:11,d:10},'R2').list.map(o=>o.k)
+ for(const k of suits.storm)assert.ok(out.includes(k))
+ const events=[],world=new World(null,e=>events.push(e)),p=world.add('weather','Marl')
+ p.god=true;wardrobe(p,{kind:'storm',grade:2})
+ p.travel={x:22000,z:1000,y:1}
+ let t=0
+ for(;t<10000;t+=10){
+  const {now,next}=forecast(t,22000,1000,90)
+  if(now==='clear'&&next.some(n=>n.what==='storm'))break
+ }
+ assert.ok(t<10000)
+ for(let i=0;i<4;i++){world.w.time=t+i*.5;tickBody(world)}
+ assert.equal(events.filter(e=>e.text?.includes('gorget')).length,1)
+})
