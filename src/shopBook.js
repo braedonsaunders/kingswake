@@ -7,7 +7,6 @@ import {arms} from '../shared/weapons.js'
 import {hats} from '../shared/looks.js'
 import {armour,isArmour,gradeOf,piecePower,wornOf} from '../shared/armour.js'
 import {threatened,clothesOf,ownsClothes,tryOn,shopAt,openShop,cost,remaining,buyingPrice,counterAt,hours} from '../shared/shops.js'
-import {keeperFallback} from '../shared/shopTalk.js'
 import {tackle} from './tackle.js'
 
 const {cos,sin,hypot}=Math
@@ -82,7 +81,8 @@ export function makeShops(g,{send,note}){
  return {
   event(m){
    const said='“'+m.line+'”'+(m.text?'   '+m.text:'')
-   g.sound?.say(m.line,{voice:m.by,fallback:keeperFallback(m.by),by:m.by,rank:3,subtitle:false})
+   const c=shop?.id===m.id&&shop.counters.find(x=>x.keeper.name===m.by)
+   g.sound?.say(m.line,{voice:m.by,by:m.by,sex:c?.keeper?.sex,place:m.id?.split('.')[0],rank:3,subtitle:false})
    if(g.counter.active&&shop?.id===m.id){keeper=m.by;line=said}
    else note(m.by+'  ·  '+said)
   },

@@ -5,7 +5,6 @@ import {resolve} from 'node:path'
 import {buildVoiceShards} from '../tools/voicePlugin.mjs'
 import {Sound} from '../src/audio.js'
 import {lineKey,story} from '../src/soundbank.js'
-import {keeperFallback} from '../shared/shopTalk.js'
 
 const root=resolve(import.meta.dirname,'..')
 const rawIndex=JSON.parse(readFileSync(resolve(root,'public/sound/voice/index.json'),'utf8'))
@@ -211,7 +210,7 @@ test('missing recording at runtime falls back to another recorded line of the sa
 
   sound.quiet()
   // Unrecorded city shopkeeper falls back to matching accent/sex voice.
-  const ok3=await sound.say('Bienvenue chez Alice Leduc. / Welcome to my shop.',{voice:'Alice Leduc',fallback:keeperFallback('Alice Leduc')})
+  const ok3=await sound.say('Bienvenue chez Alice Leduc. / Welcome to my shop.',{voice:'Alice Leduc',by:'Alice Leduc',sex:'w',place:'deux'})
   assert.equal(ok3,true)
   await new Promise(r=>setTimeout(r,30))
   assert.match(played.at(-1)?.who,/^qc-/)

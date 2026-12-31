@@ -2,6 +2,7 @@
 // It depends on the sky, the hour, what they are doing, where they live and
 // what they have heard about you.
 import {dayOfYear,yearDays} from './season.js'
+import {isFemale} from './voiceBase.js'
 const {floor}=Math
 // Eight yearly happenings around the lake: spoken only from three days before
 // each event until it ends, and only by townspeople in the two nearest towns.
@@ -99,7 +100,15 @@ export const lines={
 }
 // Who has recorded which. Everybody keeps one voice, so everybody has their own
 // share of what there is to say, and in a busy street the shares are never the same.
-export const voiceOf=(o,n=0)=>o.child?({cub:'young-2',lass:'young-3'})[o.as]||'young-1':o.as==='elder'?'Old teller':o.as==='crone'?'Old teller’s wife':o.job==='guard'?watch[(o.town?.length*7+(o.town?.charCodeAt(1)||0)+n)%6]:'folk-'+(n%6+1)
+export function voiceOf(o,n=0){
+ const i=Math.floor(Math.abs(Number(n)||0))
+ if(o.child)return ({cub:'young-2',lass:'young-3'})[o.as]||'young-1'
+ if(o.as==='elder')return 'Old teller'
+ if(o.as==='crone')return 'Old teller’s wife'
+ if(o.job==='guard')return watch[(o.town?.length*7+(o.town?.charCodeAt(1)||0)+i)%6]
+ const fem=isFemale({kind:o.as,name:o.name})
+ return 'folk-'+((fem==null?i%6:(fem?3:0)+i%3)+1)
+}
 const watch=['watch-fort','watch-north','watch-quay','watch-pine','watch-gate','watch-abbey'],his=/\bwife\b/,hers=/\bhusband\b/
 export function readers(heap,i,text=lines[heap][i]){
  if(heap==='child')return ['young-'+(i%3+1),'young-'+((i+1)%3+1)]

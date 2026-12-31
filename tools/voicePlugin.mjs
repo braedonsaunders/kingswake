@@ -7,11 +7,10 @@ import {createHash} from 'node:crypto'
 import {existsSync,readFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {lineKey,story} from '../src/soundbank.js'
+import {rankSpares} from '../shared/voiceBase.js'
 
 const hashOf=buf=>createHash('sha256').update(buf).digest('base64url').slice(0,10)
 const slugOf=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'speaker'
-const isFrenchClip=f=>/\/(?:city-deux-|city-fr-|notice-fr-)/.test(f)
-const spareRank=f=>/^(?:near\/settle|settle)\/|\/(?:common-|old-|child-|guard-|city-(?:deux|government|glasshouse|bellows|fr-vendor|vendor|fr-shopper|shopper)-|(?:crew|again|deck|rig|helm|cards|cargo|ashore|wages)-)/.test(f)?0:/\/(?:notice-|fire-|flood-|hurt-|alarm|warning)|^(?:drop|door)\//.test(f)?2:/^echo\//.test(f)?3:1
 
 export function buildVoiceShards(rootDir=process.cwd()){
  const voiceDir=resolve(rootDir,'public/sound/voice')
@@ -96,10 +95,7 @@ export function buildVoiceShards(rootDir=process.cwd()){
  }
  const spareBuckets=new Map()
  for(const [who,m] of speakerClips){
-  const sorted=[...m.values()].sort((a,b)=>spareRank(a[0])-spareRank(b[0])||a[0].localeCompare(b[0]))
-  const fr=sorted.filter(c=>isFrenchClip(c[0])).slice(0,12)
-  const en=sorted.filter(c=>!isFrenchClip(c[0])).slice(0,12)
-  const keep=[...fr,...en]
+  const keep=rankSpares(m.values())
   if(!keep.length)continue
   const b=lineKey(who).slice(-1)
   if(!spareBuckets.has(b))spareBuckets.set(b,{spares:{},hashes:{}})

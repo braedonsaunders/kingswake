@@ -157,7 +157,7 @@ export function makePeople(g,{send,note}={}){
    if(g.sound?.written)g.sound.written(text,{by:c.name,rank,secs})
    else note?.(text)
   }
-  if(g.sound?.say)return g.sound.say(text,{voice:c.voice,at,rank,wait:2.5,group:'hello',by:c.name}).then(ok=>{if(!ok)caption()})
+  if(g.sound?.say)return g.sound.say(text,{voice:c.voice,at,rank,wait:2.5,group:'hello',by:c.name,place:c.town,kind:c.as}).then(ok=>{if(!ok)caption()})
   if(!g.sound?.words?.(text,{at,by:c.name,rank,secs,voice:c.voice}))caption()
  }
  function atSea(p,c,text){

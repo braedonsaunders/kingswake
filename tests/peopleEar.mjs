@@ -145,9 +145,7 @@ async function listen({all,manifest,french}){
    const root=document.querySelector('#dialog'),page=mark.talk.nodes.first
    const el=root.querySelector('.talk')
    el.textContent=page.text;el.dataset.line=page.text
-   const cityFallback=site?.id==='deux'?['qc-pierre','qc-maude','qc-don','qc-kasandra']:['government','glasshouse','bellows'].includes(site?.id)?['folk-1','folk-4','folk-2','folk-6']:null
-   const fallback=cityFallback?cityFallback[Math.abs([...String(mark.id||'')].reduce((a,c)=>a*31+c.charCodeAt(0),0))%cityFallback.length]:''
-   sound.read(root,'.talk',null,null,mark.talk.voice||'',fallback)
+   sound.read(root,'.talk',null,null,mark.talk.voice||'',{by:mark.talk.name,place:site?.id})
   }}
  let activeShopItem=null
  const shops=g.shops=makeShops(g,{
