@@ -26,115 +26,19 @@ import {
  addPart,mergeParts,beamGeo,onKitClose,
  sharedTimberMaterial,sharedPaintedWoodMaterial,sharedMetalMaterial
 } from './stopArt.js'
-import {weathered,block,rockMaterial} from '../wildRocks.js'
+import {weathered,block} from '../wildRocks.js'
+import {hash2,addBatch,chainTurn,sharedWildRock,sharedBrassMaterial,sharedTinRoofMaterial} from './northKit.js'
 import {graniteMasonry} from '../webgpu/stonework.js'
 import {buildingSpec} from '../../shared/settle/kit.js'
 
 const {PI,sin,cos,abs,max,min}=Math
 
-let _stoneMat=null,_brassMat=null,_tinRoofMat=null,_ploughSteelMat=null,_driftMat=null
+let _ploughSteelMat=null,_driftMat=null
 let _fasciaTex=null,_alertTex=null,_driftSignTex=null,_gaugeTex=null,_sledSignTex=null
 let _roadSignTex=null,_ploughSideTex=null,_puffTex=null,_cabWinTex=null,_sackTex=null
 let _flourDustTex=null,_snowChartTex=null,_cochraneMapTex=null,_blueprintTex=null,_officeWallMat=null,_officeFloorMat=null
 let _crewTagTex=null
 const _rockGeos=new Map()
-
-function hash2(x,y){
- const n=sin(x*127.1+y*311.7)*43758.5453
- return n-Math.floor(n)
-}
-
-function addBatch(parent,arr,mat,disposables,cast=true,recv=true){
- if(!arr.length)return null
- const g=mergeParts(arr)
- disposables.push(g)
- const m=new T.Mesh(g,mat)
- m.castShadow=cast;m.receiveShadow=recv
- parent.add(m)
- return m
-}
-
-function chainTurn(kit,fn){
- const prev=kit.turn
- kit.turn=ctx=>{prev?.(ctx);fn(ctx)}
-}
-
-// Shared pale Canadian Shield granite (wildRocks rockMaterial)
-function sharedDepotStone(){
- if(!_stoneMat){
-  _stoneMat=rockMaterial()
-  _stoneMat.userData.shared=true
- }
- return _stoneMat
-}
-
-// Oiled naval-brass PBR material (gleaming metallic highlights, zero flat yellow)
-function getDepotBrassMat(){
- if(_brassMat)return _brassMat
- const S=256
- const cA=document.createElement('canvas');cA.width=S;cA.height=S
- const gA=cA.getContext('2d')
- gA.fillStyle='#c09d4e';gA.fillRect(0,0,S,S)
- for(let y=0;y<S;y++){
-  const v=hash2(y,19)
-  gA.fillStyle=v>.5?`rgba(250,228,154,${0.06+v*0.09})`:`rgba(78,56,18,${0.08+(1-v)*0.11})`
-  gA.fillRect(0,y,S,1)
- }
- const map=new T.CanvasTexture(cA);map.wrapS=map.wrapT=T.RepeatWrapping;map.colorSpace=T.SRGBColorSpace
- const cR=document.createElement('canvas');cR.width=S;cR.height=S
- const gR=cR.getContext('2d')
- gR.fillStyle='#444444';gR.fillRect(0,0,S,S)
- for(let y=0;y<S;y++){
-  const v=Math.round(44+hash2(y,29)*38)
-  gR.fillStyle=`rgb(${v},${v},${v})`;gR.fillRect(0,y,S,1)
- }
- const roughMap=new T.CanvasTexture(cR);roughMap.wrapS=roughMap.wrapT=T.RepeatWrapping
- _brassMat=new T.MeshStandardMaterial({
-  map,roughnessMap:roughMap,metalness:.90,roughness:.92,vertexColors:true,name:'plough-depot-brass'
- })
- _brassMat.userData.shared=true
- return _brassMat
-}
-
-// Weathered corrugated galvanized tin roof with subtle zinc panel ribs & rust patina
-function getTinRoofMat(){
- if(_tinRoofMat)return _tinRoofMat
- const S=512
- const cA=document.createElement('canvas');cA.width=S;cA.height=S
- const g=cA.getContext('2d')
- const cB=document.createElement('canvas');cB.width=S;cB.height=S
- const gB=cB.getContext('2d')
- g.fillStyle='#7e868c';g.fillRect(0,0,S,S)
- gB.fillStyle='#808080';gB.fillRect(0,0,S,S)
- // Corrugated vertical ribs (every 16 px)
- for(let x=0;x<S;x+=16){
-  const gr=g.createLinearGradient(x,0,x+16,0)
-  gr.addColorStop(0,'#5d656b');gr.addColorStop(.35,'#98a1a8');gr.addColorStop(.65,'#879097');gr.addColorStop(1,'#596066')
-  g.fillStyle=gr;g.fillRect(x,0,16,S)
-  const gb=gB.createLinearGradient(x,0,x+16,0)
-  gb.addColorStop(0,'#383838');gb.addColorStop(.45,'#d4d4d4');gb.addColorStop(1,'#383838')
-  gB.fillStyle=gb;gB.fillRect(x,0,16,S)
- }
- // Overlapping horizontal sheet seams & warm iron-oxide rust streaks
- for(let y=128;y<S;y+=128){
-  g.fillStyle='rgba(36,30,26,0.34)';g.fillRect(0,y,S,4)
-  gB.fillStyle='#242424';gB.fillRect(0,y,S,4)
- }
- for(let i=0;i<65;i++){
-  const rx=hash2(i,1)*S,ry=hash2(i,2)*S,rw=10+hash2(i,3)*34,rh=24+hash2(i,4)*95
-  const rg=g.createLinearGradient(rx,ry,rx,ry+rh)
-  rg.addColorStop(0,'rgba(138,72,38,0.42)')
-  rg.addColorStop(1,'rgba(138,72,38,0)')
-  g.fillStyle=rg;g.fillRect(rx,ry,rw,rh)
- }
- const map=new T.CanvasTexture(cA);map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(3.2,2.2);map.colorSpace=T.SRGBColorSpace
- const bumpMap=new T.CanvasTexture(cB);bumpMap.wrapS=bumpMap.wrapT=T.RepeatWrapping;bumpMap.repeat.set(3.2,2.2)
- _tinRoofMat=new T.MeshStandardMaterial({
-  map,bumpMap,bumpScale:.024,metalness:.58,roughness:.52,vertexColors:true,name:'plough-depot-tin'
- })
- _tinRoofMat.userData.shared=true
- return _tinRoofMat
-}
 
 // Battered safety-yellow & riveted steel material for Grand Northern Snow-Eater No. 4
 function getPloughSteelMat(){
@@ -669,9 +573,9 @@ export function snowPloughBarn(kit,bldg,y){
  const timberMat=sharedTimberMaterial()
  const paintMat=sharedPaintedWoodMaterial()
  const metalMat=sharedMetalMaterial()
- const brassMat=getDepotBrassMat()
- const stoneMat=sharedDepotStone()
- const tinMat=getTinRoofMat()
+ const brassMat=sharedBrassMaterial()
+ const stoneMat=sharedWildRock()
+ const tinMat=sharedTinRoofMaterial()
  const steelMat=getPloughSteelMat()
  const driftMat=getFakeDriftMat()
 
@@ -1112,8 +1016,8 @@ export function snowPloughYard(kit,pr){
  const timberMat=sharedTimberMaterial()
  const paintMat=sharedPaintedWoodMaterial()
  const metalMat=sharedMetalMaterial()
- const brassMat=getDepotBrassMat()
- const stoneMat=sharedDepotStone()
+ const brassMat=sharedBrassMaterial()
+ const stoneMat=sharedWildRock()
  const gaugeMat=new T.MeshStandardMaterial({map:getGaugeTex(),roughness:.74,metalness:.02,name:'plough-gauge-mat'})
  const sledSignMat=new T.MeshStandardMaterial({map:getSledSignTex(),roughness:.76,metalness:.02,name:'plough-sled-sign'})
  const roadSignMat=new T.MeshStandardMaterial({map:getRoadSignTex(),roughness:.74,metalness:.04,name:'plough-road-sign'})
@@ -1384,9 +1288,9 @@ export function depotWarmingOffice(kit,bldg,y){
  const timberMat=sharedTimberMaterial()
  const paintMat=sharedPaintedWoodMaterial()
  const metalMat=sharedMetalMaterial()
- const brassMat=getDepotBrassMat()
- const stoneMat=sharedDepotStone()
- const tinMat=getTinRoofMat()
+ const brassMat=sharedBrassMaterial()
+ const stoneMat=sharedWildRock()
+ const tinMat=sharedTinRoofMaterial()
  const {wall:inWallMat,floor:inFloorMat}=getOfficeInteriorMats()
 
  const chartMat=new T.MeshStandardMaterial({map:getSnowChartTex(),roughness:.74,metalness:.02,name:'office-snow-chart'})

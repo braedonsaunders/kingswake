@@ -17,95 +17,15 @@ import {
  addPart,mergeParts,beamGeo,onKitClose,
  sharedTimberMaterial,sharedPaintedWoodMaterial,sharedMetalMaterial
 } from './stopArt.js'
-import {weathered,rockMaterial} from '../wildRocks.js'
+import {hash2,addBatch,chainTurn,sharpSignTex,sharedWildRock,rockGeo,sharedBrassMaterial,sharedTinRoofMaterial} from './northKit.js'
 import {graniteMasonry} from '../webgpu/stonework.js'
+import {whitePineLogMaterials,addPineLog} from '../settle/pineLogs.js'
 import {buildingSpec} from '../../shared/settle/kit.js'
 
 const {PI,sin,cos,abs,max}=Math
 
-let _wildRockMat=null,_brassMat=null,_tinRoofMat=null,_inFloorMat=null
+let _inFloorMat=null
 let _keystoneTex=null,_tariffTex=null,_ledgerTex=null,_roadShieldTex=null,_boulderTagTex=null
-const _rockGeos=new Map()
-
-function hash2(x,y){
- const n=sin(x*127.1+y*311.7)*43758.5453
- return n-Math.floor(n)
-}
-
-function addBatch(parent,arr,mat,disposables,cast=true,recv=true){
- if(!arr.length)return null
- const g=mergeParts(arr)
- disposables.push(g)
- const m=new T.Mesh(g,mat)
- m.castShadow=cast;m.receiveShadow=recv
- parent.add(m)
- return m
-}
-
-function chainTurn(kit,fn){
- const prev=kit.turn
- kit.turn=ctx=>{prev?.(ctx);fn(ctx)}
-}
-
-function sharpSignTex(c){
- const tex=new T.CanvasTexture(c)
- tex.colorSpace=T.SRGBColorSpace
- tex.anisotropy=8
- return tex
-}
-
-function sharedWildRock(){
- if(!_wildRockMat){
-  _wildRockMat=rockMaterial()
-  _wildRockMat.userData.shared=true
- }
- return _wildRockMat
-}
-
-function getTollBrassMat(){
- if(_brassMat)return _brassMat
- const S=256
- const cA=document.createElement('canvas');cA.width=S;cA.height=S
- const gA=cA.getContext('2d')
- gA.fillStyle='#c49b44';gA.fillRect(0,0,S,S)
- for(let y=0;y<S;y++){
-  const v=hash2(y,19)
-  gA.fillStyle=v>.5?`rgba(255,232,162,${0.06+v*0.08})`:`rgba(70,48,14,${0.08+(1-v)*0.10})`
-  gA.fillRect(0,y,S,1)
- }
- const map=new T.CanvasTexture(cA);map.wrapS=map.wrapT=T.RepeatWrapping;map.colorSpace=T.SRGBColorSpace
- _brassMat=new T.MeshStandardMaterial({map,metalness:.88,roughness:.36,vertexColors:true,name:'toll-arch-brass'})
- _brassMat.userData.shared=true
- return _brassMat
-}
-
-function getCrookedTinMat(){
- if(_tinRoofMat)return _tinRoofMat
- const S=512
- const c=document.createElement('canvas');c.width=S;c.height=S
- const g=c.getContext('2d')
- const cB=document.createElement('canvas');cB.width=S;cB.height=S
- const gB=cB.getContext('2d')
- for(let x=0;x<S;x++){
-  const w=.5+.5*sin(x/S*PI*36)
-  const v=Math.round(108+w*42)
-  g.fillStyle=`rgb(${v+6},${v+4},${v})`
-  g.fillRect(x,0,1,S)
-  const b=Math.round(92+w*140)
-  gB.fillStyle=`rgb(${b},${b},${b})`
-  gB.fillRect(x,0,1,S)
- }
- for(let i=0;i<900;i++){
-  const x=hash2(i,7)*S,y=hash2(i,8)*S
-  g.fillStyle=hash2(i,9)>.55?'rgba(128,62,28,.24)':'rgba(54,48,44,.16)'
-  g.fillRect(x,y,4+hash2(i,10)*18,2+hash2(i,11)*9)
- }
- const map=new T.CanvasTexture(c);map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(2,2);map.colorSpace=T.SRGBColorSpace
- const bumpMap=new T.CanvasTexture(cB);bumpMap.wrapS=bumpMap.wrapT=T.RepeatWrapping;bumpMap.repeat.set(2,2)
- _tinRoofMat=new T.MeshStandardMaterial({map,bumpMap,bumpScale:.035,roughness:.62,metalness:.58,vertexColors:true,name:'toll-crooked-tin'})
- _tinRoofMat.userData.shared=true
- return _tinRoofMat
-}
 
 function getAlcoveFloorMat(){
  if(_inFloorMat)return _inFloorMat
@@ -124,16 +44,6 @@ function getAlcoveFloorMat(){
  _inFloorMat=new T.MeshStandardMaterial({map,roughness:.88,metalness:.02,vertexColors:true,name:'toll-alcove-floor'})
  _inFloorMat.userData.shared=true
  return _inFloorMat
-}
-
-function rockGeo(key,rx,ry,rz,seed){
- if(_rockGeos.has(key))return _rockGeos.get(key)
- const g=weathered(seed,false,3)
- g.scale(rx,ry,rz)
- g.computeVertexNormals()
- g.computeBoundingSphere()
- _rockGeos.set(key,g)
- return g
 }
 
 // --- HIGH-RES CANVAS TEXTURES ---
@@ -264,7 +174,7 @@ export function tollArchMonument(kit,bldg,y){
  const timberMat=sharedTimberMaterial()
  const paintMat=sharedPaintedWoodMaterial()
  const metalMat=sharedMetalMaterial()
- const brassMat=getTollBrassMat()
+ const brassMat=sharedBrassMaterial()
  const keyMat=new T.MeshStandardMaterial({map:getKeystoneTex(),roughness:.66,metalness:.06,name:'toll-keystone-plaque'})
  const tagMat=new T.MeshStandardMaterial({map:getBoulderTagTex(),roughness:.74,metalness:.04,name:'toll-boulder-tag'})
  const lampGlassMat=new T.MeshStandardMaterial({color:0xffdd94,emissive:0xffa838,emissiveIntensity:.85,roughness:.24,metalness:.05,name:'toll-lamp-glass'})
@@ -486,8 +396,8 @@ export function tollArchAlcove(kit,bldg,y){
  const timberMat=sharedTimberMaterial()
  const paintMat=sharedPaintedWoodMaterial()
  const metalMat=sharedMetalMaterial()
- const brassMat=getTollBrassMat()
- const tinMat=getCrookedTinMat()
+ const brassMat=sharedBrassMaterial()
+ const tinMat=sharedTinRoofMaterial()
  const floorMat=getAlcoveFloorMat()
  const tariffMat=new T.MeshStandardMaterial({map:getTariffTex(),roughness:.74,metalness:.02,name:'toll-tariff-frame'})
  const emberMat=new T.MeshStandardMaterial({color:0xff7426,emissive:0xff5814,emissiveIntensity:1.5,roughness:.5,name:'toll-brazier-ember'})
@@ -649,12 +559,12 @@ export function tollArchYard(kit,pr){
  const wildRockMat=sharedWildRock()
  const timberMat=sharedTimberMaterial()
  const metalMat=sharedMetalMaterial()
- const brassMat=getTollBrassMat()
+ const brassMat=sharedBrassMaterial()
  const shieldMat=new T.MeshStandardMaterial({map:getRoadShieldTex(),roughness:.68,metalness:.06,name:'toll-road-shield'})
  const ledgerMat=new T.MeshStandardMaterial({map:getLedgerTex(),roughness:.76,metalness:.02,name:'toll-chalk-ledger'})
  disposables.push(shieldMat,ledgerMat)
 
- const dressed=[],wood=[],metal=[],brass=[]
+ const dressed=[],wood=[],metal=[],brass=[],bark=[],end=[]
  const addBox=(arr,w,h,d,x,yy,z,col,ry=0,rx=0,rz=0)=>{
   const g=new T.BoxGeometry(w,h,d)
   if(rx)g.rotateX(rx);if(rz)g.rotateZ(rz);if(ry)g.rotateY(ry)
@@ -710,6 +620,16 @@ export function tollArchYard(kit,pr){
   addBox(metal,.06,.06,.65,cx,cy+.04,2.0,0x262d36)
  }
 
+ // --- C2. Natural Dry-Stone Field-Wall Curbing & Stacked White-Pine Firewood beside the Alcove (replaces auto box hedge!) ---
+ for(let k=0;k<4;k++){
+  const fx=-10.2+k*1.12,fz=5.35+(k%2)*.08,fy=gnd(fx,fz)
+  addBox(dressed,1.02,.52,.44,fx,fy-.06,fz,k%2?0xb9aca1:0xb2a59a,(k-.5)*.06)
+ }
+ for(let r=0;r<3;r++)for(let c=0;c<4;c++){
+  const lx=-8.9+c*.20,lz=4.85,ly=gnd(lx,lz)
+  addPineLog(bark,end,{len:.95,r0:.085,r1:.08,x:lx,y:ly+.08+r*.15,z:lz,rx:PI/2,seed:195+r*4+c})
+ }
+
  // --- D. Natural Shield Granite Verge Boulders framing the Highway 534 pull-off (wildRocks rockMaterial) ---
  const boulders=[
   [-10.8,5.2,1.35,.88,1.12,911],
@@ -730,6 +650,9 @@ export function tollArchYard(kit,pr){
  addBatch(host,wood,timberMat,disposables,true,true)
  addBatch(host,metal,metalMat,disposables,true,true)
  addBatch(host,brass,brassMat,disposables,true,false)
+ const pineMats=whitePineLogMaterials()
+ addBatch(host,bark,pineMats.bark,disposables,true,true)
+ addBatch(host,end,pineMats.end,disposables,true,true)
 
  onKitClose(kit,()=>{
   host.removeFromParent()

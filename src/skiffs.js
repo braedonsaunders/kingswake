@@ -7,6 +7,7 @@ import {bilge} from './webgpu/lakeBucket.js'
 import {hull,seats,scoop,pull,launch,near,ownId,reachable,shallows,slipOf,landing,whereIs} from '../shared/skiffs.js'
 import {distance} from '../shared/rules.js'
 import {STRIDER_ID,carrySkiffOnStrider,striderTieSpot} from '../shared/chainStrider.js'
+import {HOUSE_BARGE_ID,carrySkiffOnHouseBarge,houseBargeTieSpot} from '../shared/houseBarge.js'
 import {holdTool} from '../shared/kit.js'
 import {pad,cap} from './pad.js'
 // The rowing skiffs, and whoever is in them. The one at the player's own oars is
@@ -99,16 +100,17 @@ export function makeSkiffs(scene,chart,g,{wave,send,sky}){
   if(!boat||boat.id!==id){if(!s)return;boat={...launch(s.x,s.z,s.yaw,s.y||0),id,cave:s.cave||(id.startsWith('cave:')?id.split(':')[1]:'')}}
   const open=g.mode==='play',b=boat,yaw=b.yaw,v0=b.vx*sin(yaw)-b.vz*cos(yaw)
   const drive=open&&!g.angling?.active?{fwd:input.fwd,turn:input.right,rush:input.run}:{fwd:0,turn:0}
-  if(s?.tied?.site===STRIDER_ID){
+  if(s?.tied?.site===STRIDER_ID||s?.tied?.site===HOUSE_BARGE_ID){
    if(abs(drive.fwd)>.05||abs(drive.turn)>.05){delete s.tied;delete b.tied}
    else{
     b.tied=s.tied
-    carrySkiffOnStrider(b,g.w.time,land().sites?.state)
+    if(s.tied.site===HOUSE_BARGE_ID)carrySkiffOnHouseBarge(b,g.w.time,land().sites?.state)
+    else carrySkiffOnStrider(b,g.w.time,land().sites?.state)
     b.vx=b.vz=b.w=b.l=b.r=0
    }
   }
   if(g.angling?.active){b.vx*=exp(-dt*4);b.vz*=exp(-dt*4)}
-  if(b.tied?.site!==STRIDER_ID)pull(b,drive,dt,{chart,land:land(),sea:s,strong:g.p.perks?.sailor?1.24:1,fend:g.shoves})
+  if(b.tied?.site!==STRIDER_ID&&b.tied?.site!==HOUSE_BARGE_ID)pull(b,drive,dt,{chart,land:land(),sea:s,strong:g.p.perks?.sailor?1.24:1,fend:g.shoves})
   const v=b.vx*sin(b.yaw)-b.vz*cos(b.yaw)
   b.surge=(b.surge||0)+(((v-v0)/max(dt,.004))-(b.surge||0))*(1-exp(-dt*5));b.lean=max(-.09,min(.09,-b.w*v*.016))
   q.yaw+=wrap(b.yaw-yaw);place(q,b,0)
@@ -163,10 +165,12 @@ export function makeSkiffs(scene,chart,g,{wave,send,sky}){
   const speed=q.seat?abs(all()[q.row]?.v||0):hypot(b.vx,b.vz)
   if(g.clock-swell>.2){swell=g.clock;step.shore=speed<3.2?landing(chart,land(),b,q.yaw):null}
   const leave=()=>send('skiff',{op:'leave',yaw:q.yaw})
-  const tiedStrider=all()[q.row]?.tied?.site===STRIDER_ID
-  if(step.shore)return {text:tiedStrider?'Step onto the Chain-Strider':step.shore.y>(b.y||0)+.95?'Climb onto the pier':'Step ashore',go:leave}
-  if(!q.seat&&tiedStrider)return {text:'Cast off from the Chain-Strider',go:()=>{delete all()[q.row]?.tied;if(boat)delete boat.tied;send('skiff',{op:'untie'})}}
+  const tiedSite=all()[q.row]?.tied?.site
+  const tiedStrider=tiedSite===STRIDER_ID,tiedHouse=tiedSite===HOUSE_BARGE_ID
+  if(step.shore)return {text:tiedStrider?'Step onto the Chain-Strider':tiedHouse?'Step onto the Floating Farmhouse':step.shore.y>(b.y||0)+.95?'Climb onto the pier':'Step ashore',go:leave}
+  if(!q.seat&&(tiedStrider||tiedHouse))return {text:tiedHouse?'Cast off from the Floating Farmhouse':'Cast off from the Chain-Strider',go:()=>{delete all()[q.row]?.tied;if(boat)delete boat.tied;send('skiff',{op:'untie'})}}
   if(!q.seat&&speed<2.8&&striderTieSpot(b,g.w.time,land().sites?.state))return {text:'Tie alongside the Chain-Strider',go:()=>send('skiff',{op:'tie'})}
+  if(!q.seat&&speed<2.8&&houseBargeTieSpot(b,g.w.time,land().sites?.state))return {text:'Tie alongside the Floating Farmhouse',go:()=>send('skiff',{op:'tie'})}
   const water=all()[q.row]?.bilge||0
   if(water){
    dryAt=g.clock+1.6

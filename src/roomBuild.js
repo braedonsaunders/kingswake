@@ -40,7 +40,11 @@ export function roomBuilder(g,{send,pose}){
   if(from!=='move'&&!learned(g.w.workshop,f.need))return 'Study '+tech[f.need].name+' in the workshop first'
   if(from==='stores'&&!(g.p.stores?.[o.kind]>0))return f.trophy?'Won from a stronghold’s strongroom':'None left in stores'
   if(aboard()?g.p.ship.id!==g.p.id:!mayBuild(g.w.province,g.p,b))return aboard()?'Only the captain can furnish the cabin':'This building is not shared with you'
-  const error=placementError(b,o,crew());if(error)return error
+  const error=placementError(b,o,crew())
+  // The sight stays on the piece after it lands, even across a room
+  // where it is too far away to pick up again.
+  if(error==='Another piece is in the way'&&from!=='move'&&b.furniture.some(f=>f.kind===o.kind&&f.r===o.r&&f.x===o.x&&f.z===o.z))return 'Already fitted'
+  if(error)return error
   if(from==='make'&&missing(g.w,g.p,f.cost).length)return 'More materials needed'
   if(from==='buy'&&suppliesAt(g.w,g.p).gold<f.price)return 'Not enough crowns'
   return ''

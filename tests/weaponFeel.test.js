@@ -3,10 +3,12 @@ import assert from 'node:assert/strict'
 import {Scene,Vector3} from 'three'
 import {guns} from '../shared/arms.js'
 import {windAt} from '../shared/navy.js'
+import {makePerson} from '../src/people.js'
 import {gunPlay} from '../src/gunPlay.js'
 import {gunEffects} from '../src/gunEffects.js'
 import {report} from '../src/gunReport.js'
-import {edgeContact,heldStroke} from '../src/edgeFeel.js'
+import {parryWindow,costs} from '../shared/combat.js'
+import {parryCue,edgeContact,heldStroke} from '../src/edgeFeel.js'
 
 function fire(k,hz,reduceCombat=false){
  const g={mode:'play',clock:0,w:{time:0},p:{tool:k,loaded:{[k]:guns[k].holds}},reduceCombat}
@@ -83,5 +85,38 @@ test('a late impact can check a stroke but cannot reverse it or delay the next s
    last=q
   }
   assert.equal(last,1)
+ }
+})
+
+test('the parry cue closes on contact and never promises a parry against a bullet or a blow from behind',()=>{
+ const p={tool:'sword',stamina:costs.block}
+ for(const left of [-.05,0,.001,.16,parryWindow,parryWindow+.001]){
+  assert.equal(parryCue(p,'crush',left,0),left>0&&left<=parryWindow)
+  for(const move of ['shot','arrest'])assert.equal(parryCue(p,move,left,0),false)
+  assert.equal(parryCue(p,'cut',left,Math.PI),false)
+  assert.equal(parryCue({...p,stamina:0},'cut',left,0),false)
+  assert.equal(parryCue({...p,tool:'rifle'},'cut',left,0),false)
+ }
+})
+
+test('an interrupted swing holds at contact and eases into and out of the stagger',()=>{
+ for(const kind of ['bandit','vanguard'])for(const tool of ['knife','sword','boardingaxe']){
+  const a=makePerson(kind),e={id:31,kind,wind:1.04,move:'crush',duration:.89,target:1}
+  for(let i=1;i<=60;i++)a.update(i/60,0,0,false,e)
+  const stop=edgeContact(tool,'cut').stop,h=a.bones.head
+  const start=h.getWorldPosition(new Vector3())
+  const wound={part:'arm',side:1,x:1,z:0,time:1,hard:true}
+  a.struck(1,0,1.38,stop,wound)
+  Object.assign(e,{wind:0,stun:1.55,wound})
+  let peak=0,last=start,worst=0
+  for(let i=1;i<=90;i++){
+   a.update(1+i/60,0,0,false,e)
+   const p=h.getWorldPosition(new Vector3())
+   if(i/60<stop)assert.ok(p.distanceTo(start)<.007)
+   peak=Math.max(peak,p.distanceTo(start))
+   worst=Math.max(worst,p.distanceTo(last))
+   last=p
+  }
+  assert.ok(worst<.155&&peak>.15,kind+' '+tool+' step '+worst+' peak '+peak)
  }
 })

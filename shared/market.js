@@ -22,8 +22,7 @@ export const wares={
  cloth:{name:'Cloth',base:80,from:'Looms'},
  furs:{name:'Furs',base:100,from:'Hunting foxes, hares and raccoons'},
  tools:{name:'Tools',base:120,from:'A forge'},
- powder:{name:'Powder',base:95,from:'Gunsmith’s bench'},
- shot:{name:'Shot',base:75,from:'Gunsmith’s bench'},
+ ammo:{name:'Ammo',base:95,from:'Gunsmith’s bench'},
  gunparts:{name:'Gun parts',base:280,from:'Gunsmith’s bench'},
  ...Object.fromEntries(Object.entries(expendables).map(([k,{name,base,station}])=>[k,{name,base,from:({table:'Crafting table',kiln:'Bellows furnace',bench:'Weapons bench',gunsmith:'Gunsmith’s bench'})[station]}])),
  ...ingredients,...herbs,...finds,...refined,...deepFinds
@@ -32,24 +31,24 @@ export const wareKeys=Object.keys(wares)
 // Made here, cheap. Wanted here, dear. Anything else they will take off your
 // hands for less, and never have to sell.
 export const trades={
- west:[['wood','cloth'],['fish','stone','grain','shot']],
- oak:[['wood','furs'],['food','tools','grain','powder']],
+ west:[['wood','cloth'],['fish','stone','grain','ammo']],
+ oak:[['wood','furs'],['food','tools','grain','ammo']],
  veil:[['food','furs'],['wood','cloth','tools','gunparts']],
- thorn:[['ore','tools','shot'],['food','cloth','sugar']],
+ thorn:[['ore','tools','ammo'],['food','cloth','sugar']],
  cairn:[['stone','grain'],['furs','fish','sugar']],
- elm:[['food','cloth','gunparts'],['ore','furs','tools','powder']],
+ elm:[['food','cloth','gunparts'],['ore','furs','tools','ammo']],
  lamp:[['stone','sugar'],['wood','food','grain']],
  saint:[['food','sugar'],['cloth','ore','stone']],
  salt:[['food','fish'],['wood','furs','grain','gunparts']],
- kiln:[['stone','tools','powder'],['wood','fish','food','gunparts']],
- rook:[['ore','furs','shot'],['food','cloth','sugar','powder']],
+ kiln:[['stone','tools','ammo'],['wood','fish','food','gunparts']],
+ rook:[['ore','furs','ammo'],['food','cloth','sugar']],
  white:[['stone','cloth'],['wood','fish','sugar']],
  crown:[['food','cloth','tools'],['furs','sugar','fish','ore']],
  bell:[['ore','grain','gunparts'],['stone','wood','cloth']],
  pine:[['wood','sugar'],['tools','cloth','grain']],
- tarn:[['food','fish','grain'],['wood','tools','furs','shot']],
+ tarn:[['food','fish','grain'],['wood','tools','furs','ammo']],
  drift:[['wood','fish'],['stone','food','sugar']],
- ash:[['ore','tools','powder'],['wood','fish','food','shot']]
+ ash:[['ore','tools','ammo'],['wood','fish','food']]
 }
 export const day=2400
 const settle=day*.45,cheap=.65,dear=1.5,plain=.8,cut=.12
@@ -153,11 +152,15 @@ export function marketBoard(w,p,id,ship){
 // ---- What somebody remembers --------------------------------------------------
 // The last prices a player saw in a harbour. Keep the day and all crate
 // prices in one compact base-36 row, in append-only catalogue order.
+// Keep one reserved column where the second gun good used to be.
+// Later prices must line up even for a port nobody has revisited yet.
+const columns=wareKeys.slice()
+columns.splice(columns.indexOf('ammo')+1,0,null)
 export function remember(p,w,id){
  if(!trades[id])return
  // Most hundred-unit quotes fit two digits. Escape unusually high prices.
  const quote=n=>n<1296?n.toString(36).padStart(2,'0'):'!'+n.toString(36)+'.'
- ;(p.prices??={})[id]='~'+dayOf(w.time).toString(36)+'.'+wareKeys.map(k=>quote(pays(w,id,k,lot))).join('')+
+ ;(p.prices??={})[id]='~'+dayOf(w.time).toString(36)+'.'+columns.map(k=>k?quote(pays(w,id,k,lot)):'00').join('')+
   '/'+wareKeys.filter(k=>sells(id,k)).map(k=>quote(costs(w,id,k,lot))).join('')
 }
 function prices(value){
@@ -183,7 +186,8 @@ export function harbourNotes(p,id){
  const asks=extra?prices('~0.'+extra):[]
  const buys=[],offers=[]
  let n=1
- for(const [i,k] of wareKeys.entries()){
+ for(const [i,k] of columns.entries()){
+  if(!k)continue
   if(sells(id,k))offers.push({k,n:asks[n++]})
   else if(role(id,k)==='wants'&&row[i+1]!=null)buys.push({k,n:row[i+1]})
  }
@@ -191,7 +195,7 @@ export function harbourNotes(p,id){
 }
 // The best price for this good in the other harbours they have been to.
 export function best(p,k,not){
- const i=wareKeys.indexOf(k)+1;let top=null
+ const i=columns.indexOf(k)+1;let top=null
  for(const [id,value] of Object.entries(p.prices||{})){
   if(id===not||!i)continue
   const row=prices(value)

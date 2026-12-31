@@ -16,5 +16,5 @@
 #crew-tags .defender{padding:2px 6px 3px;border-radius:4px;background:#0e211ee0;box-shadow:0 1px 4px #0006}
 #crew-tags .defender b{max-width:126px;overflow:hidden;text-overflow:ellipsis;color:#fff6df;font:600 13px/15px system-ui,sans-serif;letter-spacing:0}
 #crew-tags .defender small{display:block;font:600 11px/13px system-ui,sans-serif;color:#ffcf76;opacity:1}
-#crew-tags .defender small::before{content:'✚ ';font-size:10px}
-#crew-tags .defender::after{position:absolute;left:50%;top:100%;margin:0;background:#ffcf76;width:2px;height:calc(5px + var(--lift));transform:translateX(-50%);box-shadow:0 0 2px #000}
+#crew-tags .defender::before{content:'';position:absolute;left:var(--pin);top:100%;margin:0;background:#ffcf76;width:2px;height:calc(5px + var(--lift));transform:translateX(-50%);box-shadow:0 0 2px #000}
+#crew-tags .defender::after{content:'+';position:absolute;top:calc(100% + var(--lift) + 3px);left:var(--pin);margin:0;width:16px;height:18px;background:#ffcf76;color:#10231d;font:900 16px/14px system-ui,sans-serif;text-shadow:none;transform:translateX(-50%);clip-path:polygon(0 0,100% 0,100% 63%,83% 83%,50% 100%,17% 83%,0 63%)}

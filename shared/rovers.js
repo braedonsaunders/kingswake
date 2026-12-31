@@ -1,7 +1,7 @@
 // Invented ships. Each captain chooses work on these soundings. The first
 // point is a berth, clear of the trade lane even with two ships alongside.
 export const seaPosts=[
- ['float','The Rag Fair','market',8400,-1970,'Stolen stores. Anchor to trade cloth for powder.'],
+ ['float','The Rag Fair','market',8400,-1970,'Stolen stores. Anchor to trade cloth for cannon shot.'],
  ['tap','The Last Drop','tavern',12500,1500,'Anchor alongside the old hulk for a meal and a tip.'],
  ['gaol','The Strongbox','prison',18200,-6900,'Take the turnkey’s ship and anchor to free the prisoners.'],
  ['bones','The Broken Keel','wreck',22300,2100,'Beat the wreckers to the strongroom. Stop alongside.'],

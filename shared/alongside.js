@@ -1,16 +1,16 @@
 import {crowns} from './purse.js'
 
 // Supplies topped up in the pack when coming alongside a port or home pier.
-export const alongsideKeys=['food','oil','powder','shot']
-export const alongsideTargets={food:6,oil:4,powder:12,shot:12}
-export const alongsideNames={food:'rations',oil:'lamp oil',powder:'powder',shot:'shot'}
+export const alongsideKeys=['food','oil','ammo']
+export const alongsideTargets={food:6,oil:4,ammo:12}
+export const alongsideNames={food:'rations',oil:'lamp oil',ammo:'ammo'}
 
-// Matches shop prices in shared/shops.js: food 2, oil 3, powder & shot 4 per 6.
+// Matches shop prices in shared/shops.js: food 2, oil 3, ammo 4 per 6.
 export function alongsidePrice(k,n){
  if(!(n>0))return 0
  if(k==='food')return n*2
  if(k==='oil')return n*3
- if(k==='powder'||k==='shot')return Math.ceil(n*4/6)
+ if(k==='ammo')return Math.ceil(n*4/6)
  return 0
 }
 export function maxAffordSupply(k,want,gold){

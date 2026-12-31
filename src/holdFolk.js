@@ -359,8 +359,9 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
    if(raid){for(const [x,z,s] of [[.3,1.7,.8],[-.3,1.9,.75],[.25,-1.7,.7]])rig.put('sack',x,.15,z,x*9,s)}else if(dark)rig.put('sack',.2,.15,1.5,.4,.8);else if(b.k==='trade')for(const [n,x,z,s] of [['barrel',.3,-1.7,.7],['crate',-.3,-1.5,.6],['sack',.35,1.5,.7],['barrel',-.3,1.7,.66]])rig.put(n,x,.15,z,x*9,s)
    else for(const [n,x,z,s] of [['chest',.3,-1.75,.62],['backpack',-.35,-1.55,.9],['bedroll',-.3,1.9,.8],['basket',.42,1.4,1.2]])rig.put(n,x,.15,z,x*9,s)
    const root=rig.finish(yard());root.name='Hold boat';scene.add(root)
-   const r=seeded(floor(b.at)*7+3);r();const n=b.k==='trade'?1:raid?0:b.n,crew=raid?crewOf(b.n):dark?[]:[{as:'sailor',x:.3,z:2.75,a:0,clip:'sit'}]
-   for(let i=0;i<n;i++)crew.push({seat:dark?i:undefined,as:dark?['rover','deckhand'][i]:r()<.5?'goodwife':'docker',thief:dark&&'t'+(i+1),x:i%2?.34:-.34,z:[-.1,-.45,1.1][i%3],a:i%2?.5:-.4,clip:'sit',guest:1})
+   const r=seeded(floor(b.at)*7+3),crew=raid?crewOf(b.n):[]
+   r()
+   if(dark)for(let i=0;i<b.n;i++)crew.push({seat:i,as:['rover','deckhand'][i],thief:'t'+(i+1),x:i%2?.34:-.34,z:[-.1,-.45][i],a:i%2?.5:-.4,clip:'sit'})
    if(raid)root.scale.setScalar(1.16);l.boat={root,raid,crew:crew.map(c=>({...c,who:throng.add({as:c.as,look:c.thief?gang(c.thief):f&&f.id!=='grubb'?{top:f.colour,second:f.colour,bottom:0x42372f}:c.boss?looksLike:c.raid?gang(c.raid%2?'t1':'t2'):outfit(c.as,r),size:.96})})),yaw:null}
   }
   const o=l.boat,back=time-b.in-b.stay,at=boatAt(b,time);let {x,z}=at,a=-at.yaw
@@ -378,7 +379,7 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
    const k=w.raid?1.16:1;w.who.put(x+(c*w.x+s*w.z)*k,y+(m[1]?HIGH:HIGH-.2),z+(-s*w.x+c*w.z)*k,o.yaw+w.a+(m[1]?0:.7*(w.seat%2?1:-1)),!m[1]?'dazed':b.out&&!w.seat&&w.raid?'sit':w.clip,t)
   }o.x=x;o.z=z;return}
   let j=0;for(const w of o.crew){if(w.raid){const i=j++;if(b.sunk){w.who.hide();continue}if(time>b.in&&(!b.home||i>=b.n)){w.who.hide();continue}w.who.put(x+(c*w.x+s*w.z)*1.16,y+HIGH-(w.up&&!(b.home&&!i)?.16:0),z+(-s*w.x+c*w.z)*1.16,o.yaw+w.a,b.home&&!i?'sit':w.clip,t);continue}
-   if(w.thief?time>b.in&&!(b.stay<390||d.call?.who.find(e=>e.id===w.thief)?.st==='boat'):w.guest&&time>b.in){w.who.hide();continue}w.who.put(x+c*w.x+s*w.z,y+.06,z-s*w.x+c*w.z,o.yaw+w.a,w.clip,t)}
+   if(time>b.in&&!(b.stay<390||d.call?.who.find(e=>e.id===w.thief)?.st==='boat')){w.who.hide();continue}w.who.put(x+c*w.x+s*w.z,y+.06,z-s*w.x+c*w.z,o.yaw+w.a,w.clip,t)}
   o.x=x;o.z=z
  }
 

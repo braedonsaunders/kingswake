@@ -15,22 +15,38 @@ const {hypot,atan2,sin,cos,abs,PI,min,max}=Math
 const takes={livery:['horse','buggy','carriage'],motor:['car'],hangar:['plane']}
 const the=name=>name.replace(/^The /,'the ')
 export const called=v=>v.name||machines[v.kind].name
+// The dealer's painted signs, in the colours of the thing outside.
+function plaque(v){
+ const type=v.kind||'plane',paint=paints[v.look?.paint],coat=v.look?.coat
+ const tint=paint?'#'+paint.toString(16).padStart(6,'0'):({grey:'#b4b2a3',black:'#34343c',chestnut:'#a35632'})[coat]||'#985539'
+ const wheels=[28,91].map(x=>'<circle fill="#18262a" cx="'+x+'" cy="58" r="14"/><circle fill="#bd975f" cx="'+x+'" cy="58" r="5"/>').join('')
+ const shape=type==='horse'?'<path d="M28 70l6-27-4-9Q11 30 13 55Q2 21 35 21l38 4L88 7l1-6 6 8 19 14-5 6-15-4-9 7-3 14 5 22-7 2-13-24-14-1-17 25z"/><path fill="#402b20" d="M40 21l25 2-3 15-19-2z"/><circle fill="#131b21" cx="97" cy="15" r="2"/>':
+  type==='plane'?'<path d="M8 45l-4-20 9 1 10 11 38-4 8-15h15l9 14 14 3v11L71 51zM35 9h72l-5 6H35zM31 63h77l-8 6H45z"/><path fill="none" d="M60 48l6 15 19-14 9 14m16-47v46M71 18v-5"/><path fill="#aec9c8" d="M71 22h12l6 10H69z"/>':
+  '<path d="M7 52V33h30V15h12v23h35l7-13h15l6 28z"/>'+(type==='car'?'<path d="M70 37V12h2v25M92 25h12V11h-9z"/>':'')+(type==='carriage'?'<path d="M13 33V7h70v30H43V16H25v17z"/>':'')+wheels
+ return '<svg viewBox="0 0 120 80" fill="'+tint+'" stroke="#ecd099" stroke-width="1.6" stroke-linejoin="round">'+shape+'</svg>'
+}
 export function makeDealers(g,{send,note}){
  const land=()=>g.w.province,bays=d=>d.bays.filter(b=>!vacant(land(),b)).map(b=>offer(land(),b))
  const mine=(clan=false)=>Object.values(land().vehicles||{}).filter(v=>!v.lesson&&(clan?ours(v.owner,g.p):v.owner===g.p.id)&&v.id!==g.walker?.ride&&!g.players.some(p=>p.travel?.ride===v.id))
  const page=(site,mark,text,choices,pick,end='Not today',line,lead)=>g.converse(site,{id:mark.id,face:mark.face,talk:{name:mark.talk.name,voice:dealerById.get(site.id).who,nodes:{page:{text,line,lead,choices,leave:end}}},pick(c){pick(c);return true}},'page')
  const back=(site,mark)=>g.converse(site,mark)
  const far=v=>{const d=hypot(v.x-g.walker.x,v.z-g.walker.z);return d<1000?Math.round(d/10)*10+' m away':(d/1000).toFixed(1)+' km away'}
+ function shelf(site,mark,op,line,items){
+  const d=dealerById.get(site.id),name={livery:'Stable',hangar:'Seaplane yard',motor:'Motor garage'}[d.kind]
+  const order=i=>send('dealer',{op,at:d.id,id:i.id,...op==='buy'?{name:i.name}:{}})
+  const on=op==='sell'?{sell:order}:{buy:order}
+  on.close=()=>back(site,mark)
+  const sections=[...new Set(items.map(o=>o.type))].map(type=>({name:machines[type].name,items:items.filter(o=>o.type===type)}))
+  g.counter.open({title:name,keeper:d.who,line,purse:g.p.gold,mode:op==='sell'?'sell':'buy',sections,on})
+  g.sound?.say(line,{voice:d.who,by:d.who,rank:3,subtitle:false})
+ }
+ function service(v,price,action,text){
+  return {id:v.id,type:v.kind||'plane',art:plaque(v),name:v.name||called(v),price,text,actions:{buy:action}}
+ }
  function stock(site,mark){
   const d=dealerById.get(site.id),list=bays(d)
-  const text=!list.length?'“You have cleaned me out. Come back in half an hour. Something always turns up.”':
-   d.kind==='livery'?(list.length===1?'“This is the last one.”':'“These are the ones that will let you.”'):
-   d.kind==='motor'?'“They all go. They all stop. It is a question of <i>where</i>.”':
-   list.length===1?'“It is the only one there is, so you will not need long to choose.”':'“Take a look off the jetty. Each one has her own temper.”'
-  page(site,mark,text,[...list.map(o=>({say:'<b>'+o.name+'</b>'+(o.title?'  ·  '+o.title:o.kind==='horse'?'':'  ·  '+machines[o.kind].name.toLowerCase()),extra:o.cost+' crowns · '+o.say,buy:o})),{say:'Something else.',other:true}],c=>{
-   if(c.other)return back(site,mark)
-   send('dealer',{op:'buy',at:d.id,id:c.buy.id,name:c.buy.name})
-  },undefined,say[!list.length?'empty':d.kind==='livery'?list.length===1?'last':'row':d.kind==='motor'?'motors':list.length===1?'plane':'planes'])
+  const line=say[!list.length?'empty':d.kind==='livery'?list.length===1?'last':'row':d.kind==='motor'?'motors':list.length===1?'plane':'planes']
+  shelf(site,mark,'buy',line,list.map(o=>({...service(o,o.cost,'Buy',o.say),stock:1,grade:o.title||machines[o.kind].name})))
  }
  function lesson(site,mark){
   const d=dealerById.get(site.id),done=!!g.p.planeLessonDone
@@ -46,22 +62,22 @@ export function makeDealers(g,{send,note}){
   if(!list.length)return page(site,mark,'“Bring her up to the jetty and I will look over the boiler and the floats.”',[{say:'I will bring her in.',other:true}],()=>back(site,mark),'Take your leave')
   const work=list.map(v=>({v,cost:repairCost(v)})).filter(o=>o.cost>0)
   if(!work.length)return page(site,mark,'“Tight floats, full boiler, clean linen. Nothing for me to charge you for.”',[{say:'Good to hear.',other:true}],()=>back(site,mark),'Take your leave')
-  page(site,mark,'“Full boiler, fresh linen, tight seams. I can have her ready while you stretch your legs.”',[...work.map(({v,cost})=>({say:'<b>'+called(v)+'</b>  ·  '+cost+' crowns',extra:(v.hp<100?'Hull '+Math.round(v.hp)+'% · ':'')+'Fuel '+Math.round(v.fuel??95)+'/240',v:v.id})),{say:'Leave her as she is.',other:true}],c=>c.other?back(site,mark):send('dealer',{op:'repair',at:d.id,id:c.v}))
+  shelf(site,mark,'repair','Full boiler, fresh linen, tight seams. I can have her ready while you stretch your legs.',work.map(({v,cost})=>service(v,cost,'Repair','Hull '+Math.round(v.hp)+'% · Fuel '+Math.round(v.fuel??95)+'/240')))
  }
  function rebuild(site,mark){
   const d=dealerById.get(site.id),list=(land().lostPlanes||[]).filter(o=>o.owner===g.p.id)
   if(!list.length)return page(site,mark,'“You have not left one on the rocks, not that I have heard.”',[{say:'Not yet.',other:true}],()=>back(site,mark),'Take your leave')
-  page(site,mark,'“We can lay down a new hull to her old lines and keep her name and colours. Less than buying fresh.”',[...list.map(o=>{const cost=rebuildCost(o);return {say:'<b>'+o.name+'</b>  ·  '+cost+' crowns',extra:(o.look?.paint?o.look.paint+' floatplane · ':'')+'rebuilt to her old lines',id:o.id}}),{say:'Another time.',other:true}],c=>c.other?back(site,mark):send('dealer',{op:'rebuild',at:d.id,id:c.id}))
+  shelf(site,mark,'rebuild','We can lay down a new hull to her old lines and keep her name and colours. Less than buying fresh.',list.map(o=>service(o,rebuildCost(o),'Rebuild',(o.look?.paint?o.look.paint+' floatplane · ':'')+'rebuilt to her old lines')))
  }
  function fetch(site,mark){
   const d=dealerById.get(site.id),list=mine(true).filter(v=>(v.kind==='plane')===(d.kind==='hangar')&&hypot(v.x-d.x,v.z-d.z)>d.r+8).sort((a,b)=>hypot(b.x-d.x,b.z-d.z)-hypot(a.x-d.x,a.z-d.z))
   if(!list.length)return page(site,mark,'“It is <i>here</i>. You are looking at it.”',[{say:'So it is.',other:true}],()=>back(site,mark),'Take your leave',say.here)
-  page(site,mark,'“Somebody can have it at the '+(d.kind==='hangar'?'jetty':'gate')+' before you have finished your sentence. Three crowns, and I do not ask how it got there.”',[...list.map(v=>({say:'<b>'+called(v)+'</b>',extra:far(v)+' · 3 crowns',v:v.id})),{say:'Leave it where it is.',other:true}],c=>c.other?back(site,mark):send('dealer',{op:'fetch',at:d.id,id:c.v}),undefined,say[d.kind==='hangar'?'jetty':'gate'])
+  shelf(site,mark,'fetch',say[d.kind==='hangar'?'jetty':'gate'],list.map(v=>service(v,3,'Bring here',far(v))))
  }
  function sell(site,mark){
   const d=dealerById.get(site.id),kinds=takes[d.kind],list=mine().filter(v=>kinds.includes(v.kind)&&hypot(v.x-d.x,v.z-d.z)<d.r+(d.kind==='hangar'?44:14))
   if(!list.length)return page(site,mark,'“I would have to see it. Bring it into the yard, and I will tell you what is wrong with it.'+(d.kind==='motor'?' A roadster, mind. Nobody here will take a horse.':'')+'”',[{say:'I will bring it.',other:true}],()=>back(site,mark),'Take your leave',say.bring)
-  page(site,mark,'“Here is what I will give you for it.”',[...list.map(v=>({say:'<b>'+called(v)+'</b>  ·  for '+worth[v.kind]+' crowns',extra:'You will not get it back for that.',v:v.id})),{say:'I will keep it.',other:true}],c=>c.other?back(site,mark):send('dealer',{op:'sell',at:d.id,id:c.v}))
+  shelf(site,mark,'sell','Here is what I will give you for it.',list.map(v=>({...service(v,undefined,'','You will not get it back for that.'),have:1,sell:worth[v.kind]})))
  }
  for(const [k,f] of Object.entries({stock,lesson,repair,rebuild,fetch,sell}))(g.acts??={})[k]=(site,mark)=>{f(site,mark);return true}
  return {

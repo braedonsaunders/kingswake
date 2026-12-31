@@ -1,3 +1,4 @@
+import {cityShopsAt} from '../shared/cities/blocks.js'
 import {BEDROCK} from '../shared/digging.js'
 import {hollow} from '../shared/caves/ground.js'
 import {shopAt,openShop} from '../shared/shops.js'
@@ -13,6 +14,7 @@ import {rungOf,climb,dismount,progress,ridePace} from '../shared/ladders.js'
 import {crossesGate} from '../shared/roads.js'
 import {bridgeClock} from '../shared/bridgePlan.js'
 import {carryOnStrider,syncStriderRide} from '../shared/chainStrider.js'
+import {carryOnHouseBarge,syncHouseBargeRide} from '../shared/houseBarge.js'
 import {carryOnWestArmFerry,syncWestArmFerryRide} from '../shared/westArmFerry.js'
 import {welcomeAboard} from './firstLight.js'
 
@@ -120,6 +122,7 @@ export function walkTo(world,p,a,locked){
  const land=Object.create(world.w.province,{tracks:{value:{}}})
  bridgeClock(world.w,land)
  carryOnStrider(q,world.w.time,world.w.province.sites?.state)
+ carryOnHouseBarge(q,world.w.time,world.w.province.sites?.state)
  carryOnWestArmFerry(q,world.w.time)
  const way=(Array.isArray(a.path)?a.path.slice(0,24):[]).filter(e=>Array.isArray(e)&&Number.isFinite(e[0])&&Number.isFinite(e[1]))
  way.push([x,z,a.depth,a.air])
@@ -158,7 +161,7 @@ export function walkTo(world,p,a,locked){
   }
   if(to&&Math.hypot(to.x-X,to.z-Z)<=.08){next=to;continue}
   if(next.cave||hollow(X,next.y,Z))return correct(world,p,'rock')
-  const town=townAt(chart,x,z),shop=shopAt(town,{x,z,y:q.y})
+  const town=cityShopsAt(x,z)||townAt(chart,x,z),shop=shopAt(town,{x,z,y:q.y})
   if(shop&&!openShop(world.w,shop.s)&&shopAt(town,q)?.l!==shop.l)return correct(world,p,'door')
   next=stand(chart,land,next,x,z,a.y,depth,on)
   break
@@ -180,6 +183,7 @@ export function walkTo(world,p,a,locked){
  if(next.wade===undefined)delete q.wade
  Object.assign(q,next,{yaw,pitch:Math.max(-1.45,Math.min(1.45,pitch)),steps:q.steps+d})
  syncStriderRide(q,world.w.time,world.w.province.sites?.state)
+ syncHouseBargeRide(q,world.w.time,world.w.province.sites?.state)
  syncWestArmFerryRide(q,world.w.time)
  p.district=townAt(chart,x,z)?.port.id||''
 }

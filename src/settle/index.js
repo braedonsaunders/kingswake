@@ -17,6 +17,7 @@ import {distantIceHutHamlet} from './iceHutHamletArt.js'
 import {distantGlassWellScow} from './glassWellScowArt.js'
 import {distantMonarchDrydock} from './monarchDrydockArt.js'
 import {distantListingRangeLight} from './listingRangeLightArt.js'
+import {distantHouseBarge} from './houseBargeArt.js'
 import {distantNoelvilleFair} from './noelvilleFair.js'
 import {distantStCharlesCreamery} from './stCharlesCreamery.js'
 import {distantWestArmFerry} from './westArmFerryArt.js'
@@ -49,6 +50,7 @@ export function distantSettle(b,s){
  distantGlassWellScow(b,s)
  distantMonarchDrydock(b,s)
  distantListingRangeLight(b,s)
+ distantHouseBarge(b,s)
  distantNoelvilleFair(b,s)
  distantStCharlesCreamery(b,s)
  distantWestArmFerry(b,s)

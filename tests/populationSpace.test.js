@@ -52,3 +52,21 @@ test('two people leaning towards each other leave space to the side',()=>{
  assert.equal(closeBodies().length,2)
  for(const b of closeBodies())assert.ok(camera.position.distanceTo(b.head)>=.45)
 })
+
+test('late reports, an alarm, talking and return use the distance the feet can cover',async()=>{
+ const {peopleStep}=await import('../src/peopleStep.js')
+ const q={x:1,y:2,z:3,clip:'walk'}
+ peopleStep(q,0)
+ let clock=0
+ for(const [x,z,clip] of [[3,6,'walk'],[1,3,'run'],[4,3,'crouch'],[-6,8,'chat'],[12,-2,'idle']]){
+  for(let i=0;i<850;i++){
+   const a=q.x,b=q.z
+   q.x=x;q.z=z;q.clip=clip
+   peopleStep(q,clock+=.01)
+   const d=Math.hypot(q.x-a,q.z-b)
+   assert.ok(d<.05401)
+   if(d>.03)assert.ok((a-q.x)*Math.sin(q.a)+(b-q.z)*Math.cos(q.a)>0)
+  }
+  assert.deepEqual([q.x,q.z],[x,z])
+ }
+})

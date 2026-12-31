@@ -1,3 +1,5 @@
+import {cityShopsAt} from './cities/blocks.js'
+import {cliffGap} from './cliffs.js'
 import {trackDistance} from './mineWorks.js'
 import {poolAt} from './mineWater.js'
 import {reserveAt} from './reserves.js'
@@ -483,7 +485,7 @@ export function walkable(chart,p,x,z,w,checkGrove=true){
  }
  if(x< -50000||x>50000&&x>easternLimit(z,50000)||Math.abs(z)>22000)return false
  const town=townAt(chart,x,z)
- if(town&&(town.blocked(x,z)||locked(town,p,x,z,w)))return false
+ if(town?.blocked(x,z)||locked(cityShopsAt(x,z)||town,p,x,z,w))return false
  if(town&&p.swim){
   // Hold a swimmer's shoulders off the timber. When leaving the pier
   // allow travel out through the same margin without pressing into it.
@@ -521,6 +523,11 @@ export function walkable(chart,p,x,z,w,checkGrove=true){
  // When leaving water, check the height we will have on the next step.
  // A swimmer who can fit beneath a lip may not be able to stand there.
  if(swims?low(Math.max(level-.59-(p.depth||0),y),1):low(y,stature(p)-.08))return false
+ // A swimmer can be several metres above the sounding. Test the part
+ // of the wall level with the body, and allow an old save to back out.
+ const feet=swims?Math.max(y,level-.59-(p.depth||0)):lift?Math.max(y,p.y+lift):y
+ const gap=cliffGap(chart.source,x,feet,z,head)
+ if(gap<.19&&gap<cliffGap(chart.source,p.x,feet,p.z,head))return false
  if(w){
   const q={x,y:lift?Math.max(y,p.y+lift):y,z,posture:posture(p)}
   if(lift&&chart.solid(x,q.y+head-.08,z))return false

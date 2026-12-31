@@ -1,3 +1,4 @@
+import {cities} from '../shared/cities/blocks.js'
 import {towns,settlements,bySettlement,settlementBadge} from './chartSettlements.js'
 import {routeTo,surveyCourse} from './chartCourse.js'
 export {approach} from './chartCourse.js'
@@ -775,6 +776,10 @@ export function mapTools(chart){
   const stables=active.filter(d=>d.kind!=='hangar').map(d=>({x:d.x,z:d.z,name:d.name,kind:{livery:'horse',motor:'car'}[d.kind]}))
   const foot=game.walker||s,town=scale>.22&&townAt(chart,foot.x,foot.z),bar=town&&town.lots.find(l=>l.room)
   if(town)for(const l of town.shops)stables.push({...town.world(l.x,l.z),name:l.shop.name,kind:l.shop.kind,shop:true})
+  if(scale>.22)for(const s of cities)for(const l of s.stores?.shops||[])if(!l.plot.gone){
+   const {kind,label,name}=l.shop
+   stables.push({...s.stores.world(l.x,l.z),name:label+' · '+name,kind,shop:true,city:true})
+  }
   if(bar)stables.push({...town.world(bar.x,bar.z),kind:'inn',name:'The inn'})
   const parked=Object.values(game.w.province?.vehicles||{}).filter(v=>ours(v.owner,game.p)&&v.id!==game.walker?.ride)
   const nudges=[[0,0],[24,-15],[-24,-15],[24,17],[-24,17],[0,-26],[0,26],[32,0],[-32,0]]
@@ -784,7 +789,7 @@ export function mapTools(chart){
    let x=x0,y=y0
    if(!mini){
     const hit=(px,py)=>rects.some(o=>Math.abs(o.x-px)<o.w+r&&Math.abs(o.y-py)<r+(o.h||0)+7)
-    if(v.base){
+    if(v.base||v.city){
      const pick=nudges.find(([dx,dy])=>!hit(clamp(x0+dx*grow,edge+r+2,width-r-2),clamp(y0+dy*grow,brow+r+2,height-r-2)))
      if(pick){x=clamp(x0+pick[0]*grow,edge+r+2,width-r-2);y=clamp(y0+pick[1]*grow,brow+r+2,height-r-2)}
      if(Math.hypot(x-x0,y-y0)>2)line(x0,y0,x,y,'#e5b77388')
@@ -1132,8 +1137,9 @@ export function mapTools(chart){
  }
  function marked(x,y,m){
   if(!m)return false
+  sliding?.hit(map)
   const dx=x-map.width/2-(m.x-map.x)*map.scale,dy=y-map.height/2-(m.z-map.z)*map.scale
-  return Math.hypot(dx,dy)<9||Math.hypot(dx,dy+25)<15
+  return Math.hypot(dx,dy)<hand()||Math.hypot(dx,dy+25)<19*grow
  }
  function target(x,y){
   const raw=point(map,x,y),hit=named(x,y)

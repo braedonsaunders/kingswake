@@ -98,7 +98,7 @@ const samplePlaces=[
     steps:[
      {do:'clear',who:'Ridge raiders',n:3,x:-22160,z:-455,grade:2,log:'Drove off the ridge raiders.'}
     ],
-    reward:{marks:35,powder:3},
+    reward:{marks:35,ammo:3},
     after:'Carters can use the ridge road again.',
     changes:{ridgeClear:true}
    },
@@ -484,7 +484,7 @@ test('Clear spawns armed enemies on approach, cleans up on leave, counts combat 
  assert(!p.jobs.open.test_clear)
  assert.equal(p.jobs.done.test_clear,1)
  assert.equal(p.gold,startGold+35)
- assert.equal(carried(p).powder,3)
+ assert.equal(carried(p).ammo,3)
  assert.equal(hasChange(w,'test_clear')?.ridgeClear,true)
 })
 

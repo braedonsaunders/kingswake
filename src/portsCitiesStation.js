@@ -1,3 +1,4 @@
+import {shopSigns} from '../shared/cities/stores.js'
 import {streetGround} from './portsCitiesYard.js'
 import {stationBlocks,streetSigns} from './portsCitiesStreet.js'
 import * as T from 'three'
@@ -8,7 +9,7 @@ import {dockSigns,notice} from './portsCitiesDock.js'
 
 const {PI,cos,sin,hypot}=Math
 const green=0x184d48,black=0x1e2931,buff=0xeabb83,trim=0xf8e2b5,red=0x8b3428,verdigris=0x49786b
-const names=['GLASSHOUSE STATION','PARCELS','EAST YARD','KITE HILL','CORVENNE','NORTH  •  STREETCAR','SOUTH  •  RAILWAY','EXPRESS','FREIGHT','TICKETS','COPPER KETTLE  •  ALE','KITE HILL SOAP','RAILWAY ROOMS','CORVENNE  •  COAL',...streetSigns,'UPHILL  1¢   •   DOWNHILL  GRAVITY','FREE SEATS FOR STANDING PASSENGERS','Pies','Hat','Music']
+const names=['GLASSHOUSE STATION','PARCELS','EAST YARD','KITE HILL','CORVENNE','NORTH  •  STREETCAR','SOUTH  •  RAILWAY','EXPRESS','FREIGHT','TICKETS','COPPER KETTLE  •  ALE','KITE HILL SOAP','RAILWAY ROOMS','CORVENNE  •  COAL',...streetSigns,'UPHILL  1¢   •   DOWNHILL  GRAVITY','FREE SEATS FOR STANDING PASSENGERS','Pies','Hat','Music',...shopSigns]
 // Three two-colour handbills share the station sheet. Allow for the
 // long, narrow strip they occupy on the painted sign canvas.
 export function railwaySigns(){

@@ -689,6 +689,16 @@ hwy17-wrong-way-signpost|wood|Every arrow pointed somewhere worse.
 hwy17-tin-telephone-booth|wires|Two feet of wire and an instruction to shout east.
 hwy17-tall-mailbox|wood|Rural Route 3, mounted four metres above bear reach.
 hwy534-shortcut-gate|gate|Two granite pillars, one white gate, and zero fence.
+hwy654-upside-down-canoe|wood|A red canoe turned upside down makes a dry bus shelter.
+hwy654-boot-tree|wind|Fourteen mismatched boots and one red slipper swayed in the pine.
+hwy654-beaver-toll-pile|wood|The beaver stacked its logs fairer than most road crews.
+hwy654-giant-fishing-chair|wood|A twelve-foot Muskoka chair with a tiny stool beside the leg.
+hwy654-granite-anvil-stump|tin|A chained anvil on an iron-banded pine stump still rings true.
+hwy654-upside-down-stovepipe|camp|A granite fireplace standing alone with not one wall left round it.
+hwy654-sawhorse-horse|wood|A saddled pine-log horse tied politely to a granite hitching post.
+hwy654-bottle-organ|wind|Nine coloured glass bottles played a dry chord over Highway 654.
+hwy654-wheelbarrow-planter|wood|A retired road barrow blooming with goldenrod in a stone collar.
+hwy654-copper-horn-post|fog|A hand-pumped brass foghorn thirty miles from the nearest fog.
 tide-table|water|Four tides a day. I saw one of them.
 singing-bar|water|The wet granite held a single note.
 reed-mirror|leaves|Only the tips of the reeds moved.

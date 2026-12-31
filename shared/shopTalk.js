@@ -1,5 +1,9 @@
 // In order along the row: arms, provisions, medicines and clothes.
 const roll={
+ deux:[['Alice Leduc',39,'w','dry'],['Gilles Bisson',51,'m','kind'],['Rose Carrier',37,'w','quiet'],['Guy Martel',36,'m','brisk'],['Luc Brisson',52,'m','dry']],
+ vieux:[['Émile Proulx',54,'m','kind'],['Luce Roy',41,'w','quiet'],['Irène Pilon',58,'w','brisk'],['Jules Picard',43,'m','particular'],['Jeanne Bois',38,'w','kind']],
+ glasshouse:[['Kit Hawthorn',42,'m','particular'],['Ivy Sedge',34,'w','kind'],['Fred West',44,'m','dry'],['Violet Bell',37,'w','brisk'],['Alma Pike',51,'w','wary']],
+ bellows:[['Edwin Locke',54,'m','dry'],['Penny Hill',31,'w','brisk'],['Martha Weeks',46,'w','kind'],['George Reed',35,'m','quiet'],['Tom Nail',34,'m','cheerful']],
  west:[['Ira Vale',24,'m','dry'],['Nell Crow',40,'w','kind'],['Edith Bell',56,'w','brisk'],['Jules Roy',28,'m','wary']],
  oak:[['Finn Nash',31,'m','cheerful'],['Leah Pike',47,'w','particular'],['Alan Reed',63,'m','quiet'],['Mabel Sharp',35,'w','dry'],['Gus Doyle',48,'m','particular']],
  veil:[['Rose Webb',38,'w','kind'],['Isaac Drew',54,'m','brisk'],['Maud Kerr',26,'w','wary'],['Tom Hume',42,'m','cheerful']],
@@ -35,8 +39,22 @@ const welcome=[
  ['Let me see the set of your shoulders.','If it pinches, try another.','We’ll get you warm before you leave.','The glass shows every stitch.'],
  ['You’ll need a borer for that rock.','Mind the shavings on the floor.']
 ]
+const rive=[
+ 'Bonjour, je vous écoute. / What can I get you?',
+ 'Bonsoir, on ferme à neuf heures. / We close at nine.',
+ 'Ça fait plaisir de vous revoir. / Good to see you again.',
+ 'La garde vous cherche. / The watch is looking for you.',
+ 'Voilà, tout est là. / There you are.',
+ 'C’est à vous. / It’s yours.',
+ 'Je vous prends ça. / I’ll take it.',
+ 'On fait affaire. / It’s a deal.',
+ 'Il vous manque quelques pièces. / You’re a few coins short.',
+ 'Baissez ça, voyons donc ! / Put that down!',
+ 'C’est tout ce que j’ai ! / That’s all I have!',
+ 'Lâchez ça ou je tire ! / Drop it or I shoot!'
+]
 export function clerk(id,i,n){
  const [name,age,sex,temper]=roll[id][i],as=age>=60?sex==='w'?'crone':'elder':sex==='w'?['deckhand','goodwife','maid','goodwife','goodwife'][i]:['smith','merchant','clerk','lord','smith'][i]
- const lines=['I’m '+name+'. '+welcome[i][n%welcome[i].length],...voices[temper]]
+ const lines=id==='deux'||id==='vieux'?['Bienvenue chez '+name+'. / Welcome to my shop.',...rive]:['I’m '+name+'. '+welcome[i][n%welcome[i].length],...voices[temper]]
  return {name,age,sex,temper,as,lines,dye:[0x2d5865,0x6e3031,0x4c5941,0x73523c,0x374063,0x83512c,0x483650][(n+i)%7]}
 }

@@ -11,7 +11,7 @@ import {attacks,bodyHeight,quarry,threats} from '../shared/hunt.js'
 import {pad} from './pad.js'
 import {blows as tells} from '../shared/combat.js'
 import {guns,isGun,rounds,spare} from '../shared/arms.js'
-import {edgeContact} from './edgeFeel.js'
+import {edgeContact,parryCue} from './edgeFeel.js'
 import {kicks} from './gunPlay.js'
 import {gunEffects} from './gunEffects.js'
 import * as T from 'three'
@@ -344,8 +344,8 @@ function effects(scene,game) {
           }
         }
       }
-      const left=e.wind-now,due=e.wind&&e.target===game.p.id&&e.move!=='arrow'&&left<parryWindow+.03&&left>.05
-      if(!game.reduceCombat&&due&&e.move!=='shot'&&warned.get(e.id)!==e.wind&&who.edge?.(hilt,tip)){
+      const left=e.wind-now,due=e.wind&&e.target===game.p.id&&e.move!=='arrow'&&parryCue(game.p,e.move,left,atan2(e.x-game.p.x,game.p.z-e.z)-game.p.yaw)
+      if(!game.reduceCombat&&due&&warned.get(e.id)!==e.wind&&who.edge?.(hilt,tip)){
         warned.set(e.id,e.wind);glint(who,tip,e.move==='crush');game.sound?.emit?.('glint',{v:e.move==='crush'?.75:.5,at:{x:e.x,y:e.y+1.4,z:e.z}})
       }
     }
@@ -494,7 +494,7 @@ function combatHUD(game,scene) {
       ctx.font='600 13px "Barlow Condensed",sans-serif';ctx.fillStyle=accent;ctx.fillText('Reloading',bar.x,bar.y-14)
     }
     ctx.textAlign='center'
-    if(!n&&!more&&clock-(gun?.dry??-9)<2)text('No powder and shot',innerWidth/2,cy+88,hazard,15)
+    if(!n&&!more&&clock-(gun?.dry??-9)<2)text('No Ammo',innerWidth/2,cy+88,hazard,15)
   }
   function draw(dt,camera,charge,incoming){
     const {p,w,clock,feedback}=game
@@ -531,8 +531,13 @@ function combatHUD(game,scene) {
       ctx.beginPath();ctx.arc(cx,cy,r,a,b)
       ctx.lineWidth=thickness;ctx.strokeStyle=c;ctx.stroke()
     }
-    const text=(msg,x,y,color,size=15)=>{
+    const text=(msg,x,y,color,size=15,avoid)=>{
       ctx.font='600 '+size+'px "Barlow Condensed",sans-serif';ctx.textAlign='center'
+      if(avoid?.width){
+        const m=ctx.measureText(msg)
+        if(x+m.actualBoundingBoxRight>avoid.left&&x-m.actualBoundingBoxLeft<avoid.right&&
+           y+m.actualBoundingBoxDescent>avoid.top&&y-m.actualBoundingBoxAscent<avoid.bottom)y=avoid.bottom+m.actualBoundingBoxAscent+5
+      }
       ctx.fillStyle=color;ctx.fillText(msg,x,y)
     }
     for(const id of lag.keys())if(!near.some(e=>e.id===id))lag.delete(id)
@@ -540,11 +545,15 @@ function combatHUD(game,scene) {
     let warning,deadline=Infinity
     const warn=(from,remaining,move,r,progress)=>{
       const bearing=atan2(from.x-p.x,p.z-from.z)-p.yaw-PI/2
-      const timed=remaining<=parryWindow+.07
+      if(remaining<=0)return
+      const timed=parryCue(p,move,remaining,bearing+PI/2)
       const color=timed?safe:move==='crush'?hazard:accent
       const off=bearing+PI/2-Math.round((bearing+PI/2)/(2*PI))*2*PI
-      arc(r,bearing-.61,bearing+.61,'#180f09aa',5)
-      arc(r,bearing-.61,bearing-.61+progress*1.22,color,3)
+      arc(r,bearing-.61,bearing+.61,'#180f09cc',timed?9:5)
+      if(timed){
+        const span=.61*remaining/parryWindow
+        arc(r,bearing-span,bearing+span,color,6)
+      }else arc(r,bearing-.61,bearing-.61+progress*1.22,color,3)
       arc(r,bearing-.014,bearing+.014,ivory,6)
       // Somebody who cannot be seen is said again, further out and larger, where
       // the eye is not busy.
@@ -559,7 +568,8 @@ function combatHUD(game,scene) {
       if(remaining>=deadline)return
       deadline=remaining
       const label=(attacks[move]?.label||tells[move]?.[4]||'').toUpperCase()
-      warning={side:Math.abs(off)<.8?'':Math.abs(off)>2.3?'BEHIND · ':off>0?'RIGHT · ':'LEFT · ',label:move==='shot'||!melee(p.tool)?label+' · DODGE':p.stamina<costs.block?'STEP CLEAR':timed?(label?label+' · ':'')+'PARRY':label,color}
+      const dodge=move==='shot'||!melee(p.tool)||!timed&&remaining<=parryWindow
+      warning={side:Math.abs(off)<.8?'':Math.abs(off)>2.3?'BEHIND · ':off>0?'RIGHT · ':'LEFT · ',label:timed?'PARRY':dodge?'DODGE':label,color}
     }
     if(incoming)warn(incoming.pos,incoming.remain,'arrow',69,1-clamp(incoming.remain,0,1))
     near.sort((a,b)=>distance(a,p)-distance(b,p))
@@ -571,8 +581,11 @@ function combatHUD(game,scene) {
       if(e.warn&&near.some(o=>o.target===p.id&&!o.warn))continue
       if(active&&e.warn&&!warning)warning={side:'',label:e.kind==='wolf'?'WOLVES · KEEP THEM IN SIGHT':e.name.toUpperCase()+' · BACK AWAY',color:accent}
       const remain=e.wind-t,progress=clamp(1-remain/(e.duration||.8),0,1)
-      const color=remain<=parryWindow?safe:e.move==='crush'?hazard:accent
+      const color=parryCue(p,e.move,remain,atan2(e.x-p.x,p.z-e.z)-p.yaw)?safe:e.move==='crush'?hazard:accent
       const aimed=active&&e.wind&&remain>-.04
+      // In the gap between Grubb's two cuts there is still time to
+      // step away. Only the actual wind-up gets the parry signal.
+      if(active&&e.group==='den-keep'&&e.move==='pair'&&!e.wind&&e.follow>t&&d<2.28)warn(e,tells.return[0],'return',56,0)
       if(aimed&&e.move!=='arrow')warn(e,remain,e.move,56,progress)
       if(aimed&&e.move==='arrow'&&!incoming)warn(e,remain+d/17,e.move,69,progress*.48)
       if(e.warn||coord.z<0||coord.z>1||Math.abs(coord.x)>1||d<.6)continue
@@ -684,6 +697,9 @@ function combatHUD(game,scene) {
       }
     }
     // What each blow was worth, knocked loose from where it landed.
+    // The fine can be a narrow badge or a full banner. Measure it only
+    // while numbers are rising, once for the whole volley.
+    const banner=tally.length&&document.querySelector('.watch-status:not([hidden])')?.getBoundingClientRect()
     for(let i=tally.length-1;i>=0;i--){
       const o=tally[i],age=clock-o.time
       if(age>.95||age<0){tally.splice(i,1);continue}
@@ -698,7 +714,7 @@ function combatHUD(game,scene) {
       let top=y
       for(const box of boxes)if(Math.abs(box.x-x)<87&&Math.abs(box.y-top)<40)top=box.y-40
       ctx.globalAlpha=1-smoothstep(age,.55,.95)
-      text(String(o.n),x,top,o.fatal?hazard:o.big?accent:ivory,Math.round((o.big?31:22)*pop))
+      text(String(o.n),x,top,o.fatal?hazard:o.big?accent:ivory,Math.round((o.big?31:22)*pop),banner)
       ctx.globalAlpha=1
     }
     if(hit<.73){
@@ -779,8 +795,9 @@ export function makeCombat(scene,game) {
       const x=who.group.position.x-m.at.x,z=who.group.position.z-m.at.z,l=Math.hypot(x,z)||1
       who.struck(x/l,z/l,blow.power,m.kind==='parry'?.12:.05)
     }else if(m.kind!=='crack'){
-      const way=course(game,m)
-      who.struck(way.x,way.z,m.wound?.hard?1.38:blow.power,m.wound?0:blow.stop,m.wound)
+      const way=course(game,m),edge=edgeContact(way.p.tool,m.kind)
+      const stop=m.gun?0:edge?edge.stop:m.wound?0:blow.stop
+      who.struck(way.x,way.z,m.wound?.hard?1.38:blow.power,stop,m.wound)
     }
   }
   // Where one's own barrel ends, as it stands on the screen, out in the world.
@@ -819,7 +836,7 @@ export function makeCombat(scene,game) {
     const local=m.id===game.p.id,told=local&&!m.early&&own.shown(m)||null
     if(told)m={...m,told}
     if(!told&&m.wound?.ball&&!game.actorOf?.(m.enemy)&&!game.w.justice?.guards?.some(e=>e.id===m.enemy))hitPerson(scene,m,game.w.time,game.w.traffic)
-    else if(!game.reduceCombat&&!told)answer(m)
+    else if(!told&&(!game.reduceCombat||m.wound?.ball))answer(m)
     bodies.event(m)
     const voiced=game.sound?.clash?.(m)
     if(!told&&(!voiced||local&&m.wound?.ball))ring(m)
@@ -852,7 +869,7 @@ export function makeCombat(scene,game) {
         const direction=m.from?atan2(m.from.x-game.p.x,game.p.z-m.from.z):null
         const blow=blows[m.kind]
         const weapon=!m.gun&&game.swing?game.p.tool:null,edge=edgeContact(weapon,m.kind)
-        const stop=game.reduceCombat||m.kind==='hurt'?0:edge?edge.stop*(m.kind==='heavy'?1.24:m.kind==='deflect'?.64:1):blow?.stop||.04
+        const stop=game.reduceCombat||m.kind==='hurt'?0:edge?edge.stop:blow?.stop||.04
         // Wounds already sends the blade's stop to the controller.
         if(!game.reduceCombat&&blow&&!told&&!edge)pad.rumble(.37*strength,m.kind==='parry'?.96:.48,m.kind==='parry'?180:82)
         if(m.kind==='parry'&&m.move!=='arrow')game.replyUntil=game.clock+replyWindow

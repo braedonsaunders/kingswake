@@ -28,6 +28,13 @@ export function titleFilm(box){
  // Once somebody is out on the lake nobody pays for a film they cannot see.
  function end(){if(!film)return;const f=film;film=null;if(f.cancelVideoFrameCallback)f.cancelVideoFrameCallback(next);else cancelAnimationFrame(next);f.pause();f.removeAttribute('src');f.load();f.remove();sheet.remove();sheet=null}
  let showing=false
+ // On a quick sign-in the film can be competing with the survey before
+ // its first frame is ready. Give the title to the form while typing.
+ document.addEventListener('input',e=>{
+  if(!showing||film||document.hidden||!e.target.closest?.('#who')||spare())return
+  clearTimeout(rest)
+  rest=setTimeout(begin,1800)
+ })
  document.addEventListener('visibilitychange',()=>{if(showing)show(true)})
  function show(on){
   showing=on

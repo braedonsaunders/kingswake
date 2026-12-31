@@ -92,7 +92,7 @@ export function livingBatches(scene,renderer,book){
   const page=mode===4&&m.userData.portrait?.page
   // Compute already carries each gull's wing clock. A new flock needs
   // no new shader. The raven has different feathers and keeps its own.
-  const key=mode===6?'gull/'+m.color.getHex()+'/'+m.roughness:page?'figure/'+page.maps[0].id+'/'+m.side+'/'+m.userData.uniforms.hairMap.value.id:mode<=1?type:mode<=3?type+(m.kw?.key.endsWith(' goods')?' goods':m.name==='Tool'||m.name==='Wicker'?m.name:m.id):m.id
+  const key=mode===6?'gull/'+m.color.getHex()+'/'+m.roughness:page?'figure/'+page.maps[0].id+'/'+m.side+'/'+m.userData.uniforms.hairMap.value.id:mode<=1?type:mode<=3?type+(m.kw?.key.endsWith(' goods')?' goods':m.name==='Tool'||m.name==='Wicker'||m.name==='Timber'?m.name:m.id):m.id
   let b=batches.get(key)
   if(!b){
    const coat=mode===5&&m.defines.KW_COAT&&(m.kw?.key||'plain')
@@ -361,6 +361,8 @@ export function livingBatches(scene,renderer,book){
   material.kw={key:'hung '+source.name}
   warm.push(batch({living:{mode:3},material}).mesh)
  }
+ // The same timber leaves the sawmill as a trunk or two sawn planks.
+ warm.push(batch({living:{mode:2},material:book.timberSkin().material}).mesh)
  let sample=book.single('hammer')
  // Zero-index draws build the colour and shadow variants with exactly
  // the targets and lighting that will be used after the curtain lifts.

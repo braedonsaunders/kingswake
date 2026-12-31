@@ -35,8 +35,8 @@ test('docking in a port refills pack supplies from ship hold for free and prints
  const {world,p,s,log}=makeWorld()
  const port=atlas.ports.find(q=>q.id==='oak')
  s.known.push(port.id)
- p.goods={...emptyGoods(),food:1,oil:0,powder:2,shot:0}
- s.goods={...emptyGoods(),food:10,oil:6,powder:20,shot:15}
+ p.goods={...emptyGoods(),food:1,oil:0,ammo:2}
+ s.goods={...emptyGoods(),food:10,oil:6,ammo:20}
  s.mag={chain:4,grape:12,hot:9}
  p.gold=50
  log.length=0
@@ -45,12 +45,10 @@ test('docking in a port refills pack supplies from ship hold for free and prints
 
  assert.equal(p.goods.food,alongsideTargets.food)
  assert.equal(p.goods.oil,alongsideTargets.oil)
- assert.equal(p.goods.powder,alongsideTargets.powder)
- assert.equal(p.goods.shot,alongsideTargets.shot)
+ assert.equal(p.goods.ammo,alongsideTargets.ammo)
  assert.equal(s.goods.food,5)
  assert.equal(s.goods.oil,2)
- assert.equal(s.goods.powder,10)
- assert.equal(s.goods.shot,3)
+ assert.equal(s.goods.ammo,10)
  // Never spends crowns by default, even when cannon shot lockers are short.
  assert.equal(p.gold,50)
  assert.equal(s.mag.chain,4)
@@ -58,8 +56,7 @@ test('docking in a port refills pack supplies from ship hold for free and prints
  assert.ok(line,'expected one-line summary, got: '+JSON.stringify(log))
  assert.match(line,/5 rations/)
  assert.match(line,/4 lamp oil/)
- assert.match(line,/10 powder/)
- assert.match(line,/12 shot/)
+ assert.match(line,/10 ammo/)
  assert.match(line,/free/)
  assert.ok(!line.includes('\n'))
 })
@@ -72,11 +69,11 @@ test('docking at home refills from ship hold and home town stores while respecti
  const h={id:900,name:'Home Cove',x:b.x,z:b.z,grade:1,owner:p.id,with:[]}
  v.builds.push(b)
  v.holds=[h]
- v.hearths={[h.id]:{stock:{...newStore(),food:10,oil:5,powder:8,shot:8},kept:{oil:3},lines:{},board:{},folk:[],wear:{}}}
+ v.hearths={[h.id]:{stock:{...newStore(),food:10,oil:5,ammo:8},kept:{oil:3},lines:{},board:{},folk:[],wear:{}}}
  const own=harbourOf(v,b)
  s.known.push(own.id)
- p.goods={...emptyGoods(),food:0,oil:0,powder:0,shot:0}
- s.goods={...emptyGoods(),food:2,oil:0,powder:4,shot:0}
+ p.goods={...emptyGoods(),food:0,oil:0,ammo:0}
+ s.goods={...emptyGoods(),food:2,oil:0,ammo:4}
  p.gold=40
  log.length=0
 
@@ -88,8 +85,7 @@ test('docking at home refills from ship hold and home town stores while respecti
  // Kept reserve of 3 oil leaves 2 available.
  assert.equal(p.goods.oil,2)
  assert.equal(v.hearths[h.id].stock.oil,3)
- assert.equal(p.goods.powder,12)
- assert.equal(p.goods.shot,8)
+ assert.equal(p.goods.ammo,12)
  assert.equal(p.gold,40)
  const line=log.find(t=>t.startsWith('Taken from hold & stores:'))
  assert.ok(line,'expected hold & stores summary, got: '+JSON.stringify(log))
@@ -120,21 +116,20 @@ test('autoRefill setting turns off refilling completely, and refillBuy only spen
  assert.equal(p.autoRefill,true)
  assert.equal(p.refillBuy,true)
  assert.equal(s.refill,true)
- p.goods={...emptyGoods(),food:4,oil:3,powder:6,shot:6}
+ p.goods={...emptyGoods(),food:4,oil:3,ammo:6}
  s.goods={...emptyGoods(),food:1}
  s.mag={chain:8,grape:12,hot:9}
  p.gold=80
  log.length=0
 
  dockAt(world,p,port)
- // Took 1 food from hold, bought 1 food (2), 1 oil (3), 6 powder (4), 6 shot (4), 4 chain (3) = 16 crowns.
+ // Took 1 food from hold, bought 1 food (2), 1 oil (3), 6 ammo (4), 4 chain (3) = 12 crowns.
  assert.equal(p.goods.food,6)
  assert.equal(p.goods.oil,4)
- assert.equal(p.goods.powder,12)
- assert.equal(p.goods.shot,12)
+ assert.equal(p.goods.ammo,12)
  assert.equal(s.mag.chain,12)
- assert.equal(p.gold,80-16)
+ assert.equal(p.gold,80-12)
  const line=log.find(t=>t.startsWith('Restocked (hold & port):'))
  assert.ok(line,'expected paid restock summary, got: '+JSON.stringify(log))
- assert.match(line,/16 crowns/)
+ assert.match(line,/12 crowns/)
 })

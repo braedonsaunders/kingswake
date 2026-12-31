@@ -1,3 +1,4 @@
+import {absent} from '../shared/citizens.js'
 import {oddities,kettleAt} from '../shared/lakeOddities.js'
 import {around,boatById,whereAt} from '../shared/traffic.js'
 import {wreck} from '../shared/marine.js'
@@ -848,7 +849,7 @@ export function meetingAction(world,p,a){
  const pos=playerWaterPos(world,p)
  if(!pos)return
  const t=world.w.time
- if(!canMeetAction(m,pos,t,pos.isShip,p.id))return
+ if(absent(world.w,'meeting.'+m.id)||!canMeetAction(m,pos,t,pos.isShip,p.id))return
  if(hazards[m.kind])return help(world,p,pos,m,st,notifyNear)
 
  const cur=meetingAt(m,t)

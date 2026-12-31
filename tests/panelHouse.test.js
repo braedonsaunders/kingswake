@@ -6,11 +6,19 @@ import {storeyOf,storeysOf,baseOf,anyFurniture,reach} from '../shared/workshop.j
 import {rooms} from '../shared/rooms.js'
 import {boxesOf} from '../src/houseRooms.js'
 import {panelField} from '../src/panelField.js'
-import {removeTarget} from '../src/buildRemove.js'
+import {lookingAt,removeTarget} from '../src/buildRemove.js'
 import {layOn} from '../src/buildAim.js'
 
 const deck=(id,joinery={})=>({id,x:3*id,z:0,y:3,kind:'deck',r:0,done:true,joinery})
 const wall={kind:'wall',mat:'lime'},door={kind:'door',mat:'timber'},roof={kind:'slope',at:0,r:0,mat:'shake'}
+test('a newly placed piece takes the place of a blocked preview, even in the room slot',()=>{
+ const s={room:{kind:'table'},remove:{slot:'room',piece:{kind:'table'}},error:'Another piece is in the way'}
+ assert.equal(lookingAt(s),true)
+ assert.equal(lookingAt({...s,error:''}),false)
+ assert.equal(lookingAt({...s,room:{from:'move'}}),false)
+ assert.equal(lookingAt({...s,room:null,remove:{slot:'roof'}}),false)
+})
+
 test('a roof follows its neighbour and cuts the end wall, never a door',()=>{
  const b=deck(0,{roof,e03:wall}),q=deck(1)
  assert.equal(roofRise(roof,0,-1.5),lift)

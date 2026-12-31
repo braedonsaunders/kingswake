@@ -9,14 +9,23 @@ import {moorings} from '../shared/streets.js'
 // line from either end of her. She moves a little on the water, so they do too.
 const {min,max,abs,hypot,atan2,sin,PI}=Math,bends=9
 const ash=0x9d7d58,tar=0x5b4330
-function plankMesh(L){
+function plankMesh(L,rise,run){
  const b=new Mason()
- for(const f of [-1,1])b.box('oak',ash,f*.17,-.06,L/2,.32,.055,L,.86)
- for(const z of [.42,L*.5,L-.42])b.box('oak',tar,0,-.105,z,.7,.05,.11,.7)
- for(let i=1,n=Math.round(L/.34);i<n;i++)b.box('oak',tar,0,-.004,i*L/n,.6,.026,.045,.8)
- // One side has a rail, which is as many as anybody here has ever paid for.
- for(const z of [.24,L*.52,L-.2])b.beam('oak',tar,[.35,-.09,z],[.37,.86,z],.045,.045)
- b.cord([[.37,.83,.24],[.37,.72,L*.3],[.37,.71,L*.38],[.37,.83,L*.52],[.37,.71,L*.7],[.37,.72,L*.78],[.37,.83,L-.2]],.017,0xd9c79c,6)
+ if(rise>run*.48){
+  // Cut the treads level when the ship is at rest. The two side
+  // stringers follow the same incline as the walkable surface.
+  for(const f of [-1,1])b.box('oak',tar,f*.53,-.17,L/2,.075,.25,L,.77)
+  const n=Math.ceil(rise/.21),half=(run/n+.04)/2
+  for(let i=0;i<n;i++){
+   const z=(i+.5)*L/n
+   const end=f=>[0,(rise*f*half-.028*run)/L,z+(run*f*half+.028*rise)/L]
+   b.beam('oak',ash,end(-1),end(1),1.04,.056)
+  }
+ }else{
+  for(const f of [-1,0,1])b.box('oak',ash,f*.35,-.06,L/2,.34,.055,L,.86)
+  for(const z of [.42,L*.5,L-.42])b.box('oak',tar,0,-.105,z,1.04,.05,.11,.7)
+  for(let i=1,n=Math.round(L/.34);i<n;i++)b.box('oak',tar,0,-.004,i*L/n,.96,.026,.045,.8)
+ }
  return b.finish(holdPalette())
 }
 export function makeAlongside(scene,chart,g){
@@ -27,12 +36,12 @@ export function makeAlongside(scene,chart,g){
  function build(s,dock){
   const f=form(s.hull),{at,along:dz,rail,high,low,outer,side}=dock,root=new T.Group()
   const L=hypot(outer-rail,high-low)
-  const way=plankMesh(L);root.add(way);way.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true}})
+  const way=plankMesh(L,high-low,outer-rail);root.add(way);way.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true}})
   // Steps down the inside of the bulwark. The last tread meets open deck.
   const stair=new Mason(),n=max(2,Math.ceil((high-dock.inside.y)/.22))
   for(let i=0;i<n;i++){
    const t=i/n,x=side*rail*(1-t)+dock.inside.x*t,z=dz*(1-t)+dock.inside.z*t
-   stair.box('oak',ash,x,high+(dock.inside.y-high)*t-.06,z,.35,.08,.8,.85)
+   stair.box('oak',ash,x,high+(dock.inside.y-high)*t-.06,z,.35,.08,1.04,.85)
   }
   // A post on either side of the way out, with a white rope and a pennant, so
   // that it can be found from the other end of her.
@@ -86,7 +95,7 @@ export function makeAlongside(scene,chart,g){
    if(!q){const dock=gangway(chart,g.w.province,s);if(!dock?.foot)return;shown.set(k,q=build(s,dock))}
    q.seen=true;root.updateMatrixWorld();q.steps.position.copy(root.position);q.steps.quaternion.copy(root.quaternion);top.copy(q.rail);root.localToWorld(top)
    // The top is hooked over her side. The bottom slides about on the pier.
-   const rise=min(q.L*.9,top.y-q.low),yaw=s.yaw
+   const rise=max(-q.L,min(q.L,top.y-q.low)),yaw=s.yaw
    v.set(q.side*Math.cos(yaw),0,q.side*sin(yaw));q.way.position.copy(top);const p=off?.plank||0,l=off?.lines||0;q.way.position.addScaledVector(v,p*q.L*.85);q.way.position.y+=(q.low+.06-top.y)*p
    q.way.rotation.set(Math.asin(rise/q.L*(1-p)),atan2(v.x,v.z),0,'YXZ');q.steps.visible=p<.5
    if(!q.rope)return
