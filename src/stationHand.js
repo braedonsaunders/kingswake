@@ -1,3 +1,4 @@
+import {peopleStep} from './peopleStep.js'
 import {child,absent,reactionAt} from '../shared/citizens.js'
 
 const games=new WeakMap()
@@ -40,7 +41,8 @@ export function stationHand(throng,person,key){
   }
   q.x=x;q.y=y;q.z=z;q.a=a;q.clip=clip;q.run=run;q.prop=prop
   if(!hand.resident&&!person.ship)game.population.wearTownKit(hand,game.w.province?.outfits?.[k]||person)
-  put(x,y,z,a,clip,run,prop)
+  if(!person.mobile&&!person.ship)peopleStep(q,game.clock)
+  put(q.x,q.y,q.z,q.a,q.clip,q.run,q.prop)
  }
  return hand
 }

@@ -240,7 +240,7 @@ export function cityCasts(cast){
  for(const s of cities){
   let quay,market
   const square=s.squares.find(q=>q.ward===4)
-  cast({id:s.id,x:s.x,z:s.z,r:s.r+60,people:[],roster(w,chart,eye,reach,players,quality){
+  function shift(w,chart,eye,reach,players,quality){
    const list=[],t=w.time
    function place(i,p,a,as,clip,prop,activity,group,run,post,counter){
     if(!(post?.road&&quality)&&(eye.x-p.x)**2+(eye.z-p.z)**2>(reach+12)**2)return
@@ -283,6 +283,48 @@ export function cityCasts(cast){
     }
    }
    return list
-  },pose(p,t,o){Object.assign(o,p.at);return true}})
+  }
+  // Meet the previous shift at its actual last position. The walk through
+  // a doorway belongs to the schedule on both sides of the wire.
+  let handover
+  function roster(w,chart,eye,reach,players,quality){
+   const list=shift(w,chart,eye,reach,players,quality)
+   const hour=(w.time%2400+2400)%2400
+   for(const boundary of [0,1180,1320,1440,1480,1780,1980,2280,2360]){
+    const since=(hour-boundary+3600)%2400-1200
+    if(since<0||since>38)continue
+    const start=Math.round(w.time-since)
+    if(handover?.start!==start||handover.chart!==chart){
+     const before=shift({...w,time:start-.001},chart,s,s.r+200,players)
+     const after=new Set(shift({...w,time:start+.001},chart,s,s.r+200,players).map(p=>p.key))
+     const leaving=[]
+     for(const p of before){
+      if(after.has(p.key)||p.mobile)continue
+      const at=p.at,x=s.x+at.x,z=s.z+at.z
+      let door,d=Infinity
+      for(const b of s.lots){
+       if(b.plot.gone)continue
+       const f=b.room||b.store||b.civic?from(b,0,b.d/2-(b.walk||0)-.7):
+        from(b,x>b.x?b.w/2+.6:-b.w/2-.6,-b.d/2+.4)
+       const r=hypot(f.x-x,f.z-z)
+       if(r<d){d=r;door=f}
+      }
+      if(!door||d<.2)continue
+      const a=Math.atan2(door.x-x,door.z-z)
+      leaving.push({p,d,a,dx:sin(a),dz:cos(a)})
+     }
+     handover={start,chart,leaving}
+    }
+    for(const {p,d,a,dx,dz} of handover.leaving){
+     const run=since*1.68
+     if(run>=d||list.some(q=>p.key===q.key))continue
+     const x=p.at.x+dx*run,z=p.at.z+dz*run
+     if(hypot(s.x+x-eye.x,s.z+z-eye.z)>reach+12)continue
+     list.push({...p,at:{x,z,y:p.at.y,a,clip:'walk',run,prop:p.at.prop}})
+    }
+   }
+   return list
+  }
+  cast({id:s.id,x:s.x,z:s.z,r:s.r+60,people:[],roster,pose(p,t,o){Object.assign(o,p.at);return true}})
  }
 }
