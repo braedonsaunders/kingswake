@@ -7,6 +7,9 @@ import {roadFighter} from '../src/road.js'
 import {bladeLength} from '../server/blade.js'
 import {blows,fighters} from '../shared/combat.js'
 import {heavy} from '../shared/heavy.js'
+import {World} from '../server/world.js'
+import {byRoad} from '../shared/marches.js'
+import {nearbyGrove} from '../shared/grove.js'
 
 const everybody=[
  ...Object.keys(fighters).map(kind=>({kind})),
@@ -53,6 +56,29 @@ test('no foe can hit from further off than the weapon he is drawn with',()=>{
   let drawn=0
   for(let i=0;i<8;i++){f.frame(2+i/60);if(f.a.edge(hilt,tip))drawn=Math.max(drawn,-tip.z)}
   if(Math.abs(bladeLength(e,move)-drawn)>.1)faults.push([who.danger||who.kind,move,'drawn',drawn.toFixed(2),'allowed',bladeLength(e,move)].join(' '))
+ }
+ assert.deepEqual(faults,[])
+})
+
+// Every kind, stood by a camp's fire, and a rifleman well outside the camp who
+// fires once and misses. Nobody carries on as he was, and nobody stands there.
+test('a shot from far off is answered by every kind of foe, even a miss',()=>{
+ const faults=[],from={x:-26850.3,z:893.6},fire={x:-26762,z:876}
+ for(const who of everybody){
+  const events=[],w=new World(null,v=>events.push(v)),p=w.add('rowan','Rowan'),m=w.marches,camp=byRoad.get('road-oak')
+  for(const n of nearbyGrove(w.atlas.source,(from.x+fire.x)/2,(from.z+fire.z)/2,100))m.w.felled[n.id]=-1
+  p.travel={...from,y:w.atlas.height(from.x,from.z),yaw:0,pitch:0,steps:0};p.district='';p.tool='rifle';p.gear.rifle=true;Object.assign(p.goods,{ammo:4});p.loaded={rifle:1}
+  Object.assign(m.w.encounters[camp.id],{spawned:true,looted:false,cleared:false,discovered:true})
+  w.tick()
+  const gun=who.danger?heavy[who.danger].gun:fighters[who.kind].gun
+  const e={id:++m.w.serial,hp:100,full:100,name:who.kind,gun,wild:true,index:0,group:camp.id,...fire,y:w.atlas.height(fire.x,fire.z),angle:0,walk:0,stun:0,next:0,wind:0,beat:0,size:1,...who,leader:undefined,group:camp.id}
+  m.w.enemies.length=0;m.w.enemies.push(e)
+  // Three metres wide of him.
+  p.travel.yaw=Math.atan2(e.x-p.travel.x,p.travel.z-e.z)+.033;p.travel.pitch=0
+  w.action(p,{type:'combat',move:'attack',seed:1})
+  for(let t=0;t<130;t++){p.hp=100;w.tick()}
+  const answered=events.some(v=>(v.kind==='report'||v.kind==='loose')&&v.id===e.id),closed=90-Math.hypot(e.x-from.x,e.z-from.z)
+  if(e.hp<100||!answered&&closed<14)faults.push([who.danger||who.kind,'closed',closed.toFixed(0),'target',e.target,'moved',Math.hypot(e.x-fire.x,e.z-fire.z).toFixed(1),'still here',m.w.enemies.includes(e),'hp',e.hp].join(' '))
  }
  assert.deepEqual(faults,[])
 })
