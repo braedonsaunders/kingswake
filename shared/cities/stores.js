@@ -39,6 +39,9 @@ export function openStores(s){
    // pavement are independent of whether there is a shop downstairs.
    b.plot.solids.pop()
    b.plot.solids.push(...r.solids)
+   // Keep walkers clear of the opposite-wall showcase, stove and corner stock.
+   const opp=-shop.f*(w/2-.85),cz=shop.counters[0].z,span=Math.max(1.8,d/2-cz-2.1)
+   shop.solid.push({x:opp,z:(cz+d/2)/2+.25,w:1.05,d:span})
    for(const c of shop.solid)b.plot.solids.push(block(o,c.x,c.z,c.w,c.d,1.18))
    b.plot.floors.push(r.floor)
    b.store=l

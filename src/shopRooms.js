@@ -9,6 +9,7 @@ import {firearm} from './firearms.js'
 import cast from './gunCast.js'
 import {size} from './props.js'
 import {shopPoint,inShop,openShop} from '../shared/shops.js'
+import {dressCityShop,tickShopDressing} from './shopDressing.js'
 
 const {PI,min,max,round,hypot,abs}=Math
 export function shopFront(b,p,l,k){
@@ -209,6 +210,7 @@ function furnish(l,site,palette){
   }
  }
  if(s.kind==='general')general(b,s)
+ if(site.d.city)dressCityShop(root,b,l,look)
  const armed=counters.find(c=>c.armed)
  if(armed){
   const {group}=firearm('scatter',{far:true})
@@ -251,7 +253,7 @@ export function storefront(site,l,palette){
   doors.instanceMatrix.needsUpdate=true
  }
  place(0)
- let swing=0,prev=0,room
+ let swing=0,prev=0,clock=0,room
  return {
   update(dt,eye,w){
    const dist=hypot(step.x-eye.x,step.z-eye.z),p=inShop(l,eye)
@@ -265,6 +267,7 @@ export function storefront(site,l,palette){
    }
    if(room){
     room.visible=inside||swing>0
+    if(room.visible){clock+=dt;tickShopDressing(room,dt,clock)}
     const shot=room.getObjectByName('Under the till')
     if(shot){
      const a=w.shops?.[l.shop.id]?.alarm,elapsed=a?w.time-a.at:10
