@@ -60,7 +60,8 @@ test('A deferred far pass keeps its last projection until the new depth is drawn
  const renderer=new T.WebGPURenderer({canvas:{width:32,height:32}})
  const draws=[],scene=new T.Scene(),eye=new T.PerspectiveCamera()
  const shadow=gpu.sharedLight(renderer).shadows
- renderer.render=()=>draws.push(renderer.getRenderTarget())
+ // The widest map has its own slow turn, checked below.
+ renderer.render=()=>{const t=renderer.getRenderTarget();if(t!==shadow.maps.vast)draws.push(t)}
  const {near,far}=shadow.maps
  for(const map of [near,far]){
   assert.equal(map.width,2048);assert.equal(map.height,2048)
@@ -196,10 +197,23 @@ test('Each cascade restores its own still depth and redraws only moving casters'
  shadow.dispose()
 })
 
+test('The widest map waits for a free frame and then holds still',()=>{
+ const renderer=new T.WebGPURenderer({canvas:{width:32,height:32}}),draws=[],scene=new T.Scene(),eye=new T.PerspectiveCamera()
+ const shadow=gpu.sharedLight(renderer).shadows,{vast}=shadow.maps
+ renderer.render=()=>draws.push(renderer.getRenderTarget())
+ const p=new T.Vector3(0,2,0),sun=new T.Vector3(.1,.8,.5).normalize(),far=()=>draws.splice(0).filter(t=>t===vast).length
+ const frame=()=>{shadow.follow(p,sun);shadow.draw(scene,eye,false)}
+ frame();assert.equal(far(),0)
+ frame();assert.equal(far(),1)
+ p.x+=100;frame();frame();assert.equal(far(),0)
+ p.x+=100;frame();frame();assert.equal(far(),1)
+})
+
 test('A jump in daylight replaces both drawn projections even between scheduled updates',()=>{
  const renderer=new T.WebGPURenderer({canvas:{width:32,height:32}})
  const shadow=gpu.sharedLight(renderer).shadows,scene=new T.Scene(),eye=new T.PerspectiveCamera(),draws=[]
- renderer.render=()=>draws.push(renderer.getRenderTarget())
+ // The widest map has its own slow turn, checked below.
+ renderer.render=()=>{const t=renderer.getRenderTarget();if(t!==shadow.maps.vast)draws.push(t)}
  const centre=new T.Vector3(),sun=new T.Vector3(.4,.9,.1).normalize()
  shadow.follow(centre,sun);shadow.draw(scene,eye)
  draws.length=0

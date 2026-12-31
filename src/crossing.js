@@ -157,7 +157,7 @@ export async function crossing(g,view,api){
  const reuse=!boxes?.length&&ready&&ready.quality===g.options.quality&&ready.chart.source===base
  if(ready&&!reuse){
   ready.dispose()
-  view.renderer.shadowMap.enabled=g.options.quality!=='low'
+  view.renderer.shadowMap.enabled=true
  }
  const chart=reuse?ready.chart:realmLand(base,[],boxes)
  // Cuts can arrive while the province is still loading.
