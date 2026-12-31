@@ -67,7 +67,21 @@ export function spray(scene,u,quality,wave,chart){
  const mist=spindrift(scene,u,quality)
  if(mist)mist.onBeforeRender=bow.onBeforeRender
  let fall=0,east=0,south=0,delay=0,reach=0
- return function update(dt,camera,helm,tracks){
+ // Rain falls by the frame, whatever the lake's clock or its boats are doing.
+ function shower(dt,camera){
+  const wind=u.airflow.value
+  rain.visible=!u.submerged.value&&u.rain.value>.002
+  if(!rain.visible)return
+  const speed=Math.min(.1,dt)*14.8
+  east=(east+wind.x*speed*wind.z*.34)%34
+  south=(south+wind.y*speed*wind.z*.34)%34
+  fall=(fall-speed)%24
+  const {x,y,z}=camera.position
+  offset.set(((east-x)/34)%1,((fall-y)/24)%1,((south-z)/34)%1)
+ }
+ update.shower=shower
+ return update
+ function update(dt,camera,helm,tracks){
   const wind=u.airflow.value
   if(mist)mist.visible=!u.submerged.value&&(wind.w>.25||u.seaPower.value>.76)
   let count=0
@@ -96,15 +110,6 @@ export function spray(scene,u,quality,wave,chart){
   eye.x*=Math.exp(-dt*2.3);eye.y+=dt
   if(!onDeck||u.submerged.value){reach=0;eye.x=0}
   if(reach&&(delay-=dt)<=0){eye.set(reach,0,(eye.z+13.37)%63);reach=0}
-  rain.visible=!u.submerged.value&&u.rain.value>.002
-  if(rain.visible){
-   const speed=dt*14.8
-   east+=wind.x*speed*wind.z*.34
-   south+=wind.y*speed*wind.z*.34
-   fall-=speed
-   const {x,y,z}=camera.position
-   offset.set(((east-x)/34)%1,((fall-y)/24)%1,((south-z)/34)%1)
-  }
  }
 }
 

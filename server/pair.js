@@ -2,7 +2,8 @@
 // Any two nearby players may join without a clan; waiting never exceeds 10 s,
 // and walking away, disconnecting or being attacked frees both players at once.
 import {signAction} from './company.js'
-import {have,pay} from './goods.js'
+import {have,pay,give} from './goods.js'
+import {veuveChurnOutcome} from '../shared/settle/veuveGanderCreamery.js'
 import {markAt,toLocal} from '../shared/sites.js'
 import {available} from '../shared/wonders.js'
 import {roadThreat} from '../shared/marches.js'
@@ -819,6 +820,158 @@ function tickDive(world,tell){
  }
 }
 
+const churnMeta=new WeakMap()
+
+function churnRiders(world,siteId){
+ const out=[]
+ for(const o of world.active.values()){
+  if(o.doing?.k==='churn'&&o.doing.track?.site===siteId)out.push(o)
+ }
+ return out
+}
+
+function startChurn(world,host,guest,site,mark,cfg,tell){
+ if(churnRiders(world,site.id).length){
+  clearOffer(host);clearOffer(guest)
+  world.msg('Both saddles on the pedal butter-churn are already busy.','',host.id)
+  if(guest)world.msg('Both saddles on the pedal butter-churn are already busy.','',guest.id)
+  return false
+ }
+ const w=world.w,now=w.time,until=now+cfg.secs,state=w.province.sites.state
+ delete host.pair;delete host.sign
+ host._pairHp=host.hp
+ const hq=host.travel
+ state[site.id+'.churn']={prog:0,crank:0,pcrank:0,at:roundN(now,100),solo:guest?'':cfg.resident,pair:guest?1:0,sync:0,done:0,doneAt:0,outcome:''}
+ churnMeta.set(world,{
+  site:site.id,mark:mark.id,lastRole:-1,lastAt:-99,roleAt:[-99,-99],aldericAt:-1,resetAt:-1
+ })
+ if(guest){
+  delete guest.pair;delete guest.sign
+  guest._pairHp=guest.hp
+  const gq=guest.travel
+  host.doing={k:'churn',x:hq.x,y:hq.y+.45,z:hq.z,yaw:hq.yaw,track:{site:site.id,mark:mark.id,start:now,until,pair:guest.id,role:0}}
+  guest.doing={k:'churn',x:gq.x,y:gq.y+.45,z:gq.z,yaw:gq.yaw,track:{site:site.id,mark:mark.id,start:now,until,pair:host.id,role:1}}
+  recordVisit(world,host,site,mark,tell)
+  recordVisit(world,guest,site,mark,tell)
+  world.emit({type:'site',id:guest.id,site:site.id,mark:mark.id,sound:'creak',partner:host.id})
+  world.msg('Toi pis '+guest.name+' embarquez sur les deux selles de la baratte! Pédalez à tour de rôle avec W ou Espace.','creak',host.id)
+  world.msg('Tu sautes sur la selle devant '+host.name+'! Pédalez en cadence avec W ou Espace pour battre le beurre.','creak',guest.id)
+  return true
+ }
+ host.doing={k:'churn',x:hq.x,y:hq.y+.45,z:hq.z,yaw:hq.yaw,track:{site:site.id,mark:mark.id,start:now,until,solo:cfg.resident,role:0}}
+ recordVisit(world,host,site,mark,tell)
+ world.emit({type:'site',only:host.id,id:host.id,site:site.id,mark:mark.id,sound:'creak'})
+ world.msg(cfg.residentName+' saute sur la selle d’en face. Pédale avec W ou Espace pis il va te donner la réplique!','creak',host.id)
+ return true
+}
+
+function finishChurn(world,st,meta,tell){
+ const now=world.w.time,state=world.w.province.sites.state
+ const batchKey=meta.site+'.churnBatches'
+ const batchNum=state[batchKey]=(state[batchKey]||0)+1
+ const workers=churnRiders(world,meta.site)
+ const paired=!!(st.pair&&workers.length===2)
+ let outcomeKind='golden-print'
+ for(const r of workers){
+  const own=r.wonders??={}
+  const res=veuveChurnOutcome(batchNum,{
+   paired,
+   hasButterStamp:!!r.keeps?.includes('veuve-butter-stamp'),
+   hasGanderPaddle:!!r.keeps?.includes('veuve-gander-paddle'),
+   gotGrease:!!own[meta.site+'.gotChurnGrease']
+  })
+  outcomeKind=res.kind
+  if(res.rewardKeep){
+   r.keeps??=[]
+   if(!r.keeps.includes(res.rewardKeep)){r.keeps.push(res.rewardKeep);tell?.(world,r)}
+  }
+  if(res.rewardGoods){
+   if(res.rewardGoods.grease)own[meta.site+'.gotChurnGrease']=1
+   give(r,res.rewardGoods);tell?.(world,r)
+  }
+  if(res.flag&&!r.tales.includes(res.flag)){r.tales.push(res.flag);tell?.(world,r)}
+  world.msg(res.line,res.sound,r.id)
+  delete r.doing;delete r._pairHp
+ }
+ st.prog=1;st.done=1;st.doneAt=roundN(now,100);st.outcome=outcomeKind;st.at=roundN(now,100)
+ st.pair=0;st.solo=''
+ meta.resetAt=now+10
+ world.emit({type:'site',site:meta.site,mark:meta.mark,op:'churndone',outcome:outcomeKind,paired})
+}
+
+export function churnInput(world,p,tell){
+ const d=p?.doing,tr=d?.track
+ if(d?.k!=='churn'||!tr)return false
+ const state=world.w?.province?.sites?.state,st=state?.[tr.site+'.churn']
+ const meta=churnMeta.get(world)
+ if(!st||st.done||!meta||meta.site!==tr.site)return false
+ const now=world.w.time,role=tr.role?1:0
+ if(now-meta.roleAt[role]<.20)return true
+ const dt=now-meta.lastAt
+ let gain=0
+ if(st.pair){
+  if(meta.lastRole!==role){
+   if(meta.lastRole<0||(dt>=.18&&dt<=1.35)){
+    st.sync=min(6,(st.sync||0)+1)
+    gain=.095+.015*st.sync
+   }else{
+    st.sync=1
+    gain=.082
+   }
+  }else{
+   st.sync=max(0,(st.sync||0)-1)
+   gain=.022
+  }
+ }else{
+  if(meta.lastRole!==0){
+   st.sync=min(3,(st.sync||0)+1)
+   gain=.064+.008*st.sync
+  }else{
+   gain=.020
+  }
+  meta.aldericAt=now+.48
+ }
+ meta.lastRole=role;meta.lastAt=now;meta.roleAt[role]=now
+ st.pcrank=st.crank||0
+ st.crank=roundN((st.crank||0)+Math.PI*(st.pair?.95:.75),100)
+ st.prog=roundN(min(1,(st.prog||0)+gain),1000)
+ st.at=roundN(now,100)
+ world.emit({type:'site',site:tr.site,mark:tr.mark,op:'churnpedal',role,sync:st.sync,id:p.id})
+ if(st.prog>=1)finishChurn(world,st,meta,tell)
+ return true
+}
+
+function tickChurn(world,tell){
+ const meta=churnMeta.get(world)
+ if(!meta)return
+ const state=world.w?.province?.sites?.state,st=state?.[meta.site+'.churn']
+ if(!st)return
+ const now=world.w.time
+ const workers=churnRiders(world,meta.site)
+ if(st.done){
+  if(!workers.length&&meta.resetAt>0&&now>=meta.resetAt){
+   st.prog=0;st.crank=0;st.pcrank=0;st.sync=0;st.done=0;st.doneAt=0;st.outcome='';st.pair=0;st.solo='';st.at=roundN(now,100)
+   meta.resetAt=-1
+  }
+  return
+ }
+ if(!workers.length){
+  if(st.pair||st.solo){st.pair=0;st.solo='';st.sync=0}
+  return
+ }
+ if(st.solo&&meta.aldericAt>0&&now>=meta.aldericAt){
+  meta.aldericAt=-1
+  meta.lastRole=1
+  meta.lastAt=now
+  st.pcrank=st.crank||0
+  st.crank=roundN((st.crank||0)+Math.PI*.72,100)
+  st.prog=roundN(min(1,(st.prog||0)+.058),1000)
+  st.at=roundN(now,100)
+  world.emit({type:'site',site:meta.site,mark:meta.mark,op:'churnpedal',role:1,sync:st.sync})
+  if(st.prog>=1)finishChurn(world,st,meta,tell)
+ }
+}
+
 function startPaired(world,host,guest,site,mark,cfg,tell){
  if(cfg.kind==='race')return startRace(world,host,guest,site,mark,cfg)
  if(cfg.kind==='witness')return startWitness(world,host,guest,site,mark,cfg,tell)
@@ -831,6 +984,7 @@ function startPaired(world,host,guest,site,mark,cfg,tell){
  if(cfg.kind==='dive')return startDive(world,host,guest,site,mark,cfg,tell)
  if(cfg.kind==='handcar')return startHandcar(world,host,guest,site,mark,cfg,tell)
  if(cfg.kind==='saw')return startSaw(world,host,guest,site,mark,cfg,tell)
+ if(cfg.kind==='churn')return startChurn(world,host,guest,site,mark,cfg,tell)
  return startDance(world,host,guest,site,mark,cfg,tell)
 }
 
@@ -893,6 +1047,7 @@ export function pairAction(world,p,site,mark,{fail,tell}){
    :cfg.kind==='press'?'Hand on the oak screw-bar. Waiting up to '+wait+' s for a second turner, or press again to '+soloText+'.'
   :cfg.kind==='handcar'?'Hand on the pump crossbar. Waiting up to '+wait+' s for a second hand, or press again to '+soloText+'.'
   :cfg.kind==='saw'?'Hand on the crosscut saw. Waiting up to '+wait+' s for a second sawyer, or press again to '+soloText+'.'
+  :cfg.kind==='churn'?'Feet on the butter-churn pedals. Waiting up to '+wait+' s for a second pedaller, or press again to '+soloText+'.'
   :cfg.waitMsg?cfg.waitMsg.replaceAll('{wait}',String(wait)).replaceAll('{solo}',soloText)
   :'Waiting up to '+wait+' s for a partner, or press again to '+soloText+'.'
  world.emit({type:'notice',only:p.id,text:waitMsg,sound:'',pairUntil:p.pair.u})
@@ -939,6 +1094,10 @@ export function leavePair(world,p,reason=''){
     if(reason==='disconnect')world.msg(p.name+' left the handcar.','',other.id)
     else if(reason==='attack')world.msg('The trestle run breaks off.','',other.id)
     else if(reason==='walk'||reason==='step')world.msg(p.name+' stepped off the handcar.','',other.id)
+   }else if(k==='churn'){
+    if(reason==='disconnect')world.msg(p.name+' hopped off the butter-churn.','',other.id)
+    else if(reason==='attack')world.msg('The churning breaks off.','',other.id)
+    else if(reason==='walk'||reason==='step')world.msg(p.name+' stepped off the pedal churn.','',other.id)
    }else if(k==='saw'){
     if(reason==='disconnect')world.msg(p.name+' left the saw.','',other.id)
     else if(reason==='attack')world.msg('The sawing breaks off.','',other.id)
@@ -1022,5 +1181,6 @@ export function tickPair(world,tell,onCourse){
  }
  tickHandcar(world,tell)
  tickSaw(world,tell)
+ tickChurn(world,tell)
  tickDive(world,tell)
 }

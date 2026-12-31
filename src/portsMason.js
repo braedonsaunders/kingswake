@@ -136,6 +136,7 @@ export function pigments(){
   const bleach=wear.g.mul(.25).add(.105,pass.mul(.14)).mul(normal.y.max(0))
   return mix(colour,vec3(.6,.61,.59),bleach)
  }}
+ palette.pave.userData.paving=true
  palette.pave.kw={key:'quay',colour:cobbles,rough:({rough,normal})=>{
   const path=smoothstep(.4,2.3,varying(positionGeometry.x).abs()).oneMinus()
   return rough.mul(path.mul(normal.y.max(0),.26).oneMinus())
