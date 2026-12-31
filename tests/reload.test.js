@@ -6,7 +6,7 @@ import {guns,loadTime,rounds,spare} from '../shared/arms.js'
 import {gunPlay} from '../src/gunPlay.js'
 
 function range(k){
- const p={gear:{[k]:true},goods:{ammo:20,powder:20,shot:20},loaded:{},tool:k}
+ const p={gear:{[k]:true},goods:{ammo:20},loaded:{},tool:k}
  const world={w:{time:40},load(){
   if(!spare(p))return false
   for(const key in p.goods)p.goods[key]--

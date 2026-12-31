@@ -2,8 +2,8 @@ import {complexion} from './webgpu/livingCloth.js'
 import * as T from 'three'
 import {transcoder,layerView,queueUpload} from './surfaces.js'
 import {heads,garments,headNo} from './kinds.js'
-import {loadKtx2Progressive} from './ktxStream.js'
-import {PRI,isCurtain,bump} from './streamQueue.js'
+import {loadKtx2Progressive,needKtx2} from './ktxStream.js'
+import {PRI,isCurtain} from './streamQueue.js'
 // What everybody is made of, as far as the light can tell: skin, hair, and all
 // the cloth there is on the lake in one stack of pictures. Each corner knows
 // which garment it belongs to and which vat that garment came out of, so a dye
@@ -55,7 +55,7 @@ function layArr(arr,targets,k,layer,real,maxW=0){
 function bringForward(base){
  for(const suffix of ['.c.ktx2','.n.ktx2']){
   const path=base+suffix
-  if(!bump('ktx-lo:'+path)&&!bump('ktx-full:'+path))bump('ktx-hi:'+path)
+  needKtx2(path,PRI.URGENT)
  }
 }
 export function outfitted(material,closeUp=false){

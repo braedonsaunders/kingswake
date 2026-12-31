@@ -1,5 +1,5 @@
 import {warmLayout} from './webgpu/warmLayout.js'
-import {actorStep} from './tread.js'
+import {actorAction,actorStep} from './tread.js'
 import {signs,baskingLog} from './animalTracks.js'
 import {makeWildSigns} from './wildSigns.js'
 import {packetThieves} from './packetThieves.js'
@@ -194,7 +194,8 @@ export function makeWildlife(scene,chart,g,quality,palette){
   a.pitch+=(targetPitch-a.pitch)*min(1,dt*8)
   const fraction=t=>min(1,max(0,t)),warning=!!e.warn
   const wind=e.wind?fraction(1-(e.launch-clock)/move.wind):0
-  const swing=e.swung?fraction(1-(clock-e.swung)/.48):0
+  const {swung}=actorAction(a,e,clock)
+  const swing=swung?fraction(1-(clock-swung)/.48):0
   const flinch=fraction(((e.flash||0)-clock)/.26),fall=e.fell?fraction((clock-e.fell)/.64):0
   // In the glass the horizon is further off. Feather the outer range
   // by the bird's position, including its whole arc away from the flock.
@@ -262,7 +263,9 @@ export function makeWildlife(scene,chart,g,quality,palette){
     const crossing=passing(g.w,taken)
     const radius=crossing?1700:zoom?1020:710
     near=herds(chart,q.x,q.z,radius)
-    planAhead(q,radius)
+    // The arrival camera sweeps back across the pier. It says nothing
+    // about where the player will walk after skipping the shot.
+    planAhead(g.opening?.active&&me?me:q,radius)
     builds=(g.w.province.builds||[]).filter(b=>abs(b.x-q.x)<far+125&&abs(b.z-q.z)<far+125)
     const want=[],keep=new Set(),banks=new Set()
     for(const h of near){
@@ -303,7 +306,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
     for(const id in tracks){
      const e=tracks[id]
      if(keep.has(id)||e.hp<=0)continue
-     if(e.jobSpawn&&hypot(e.x-q.x,e.z-q.z)<far+40){
+     if((e.jobSpawn||e.testing)&&hypot(e.x-q.x,e.z-q.z)<far+40){
       keep.add(id)
       if(!live.has(id)){const k=e.index||0,a=enter({id:e.group,kind:e.kind,x:e.x,z:e.z,r:30,n:k+1,seed:k+1},k);if(a){a.prints=[{x:e.x,z:e.z,yaw:e.yaw||0}];a.side=1;live.set(id,a)}}
       continue

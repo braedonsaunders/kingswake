@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {makeMotion,actorStep,actorTime} from '../src/remoteMotion.js'
+import {makeMotion,actorAction,actorStep,actorTime} from '../src/remoteMotion.js'
 import {tidings,heed} from '../shared/tidings.js'
 
 const pose=(id,x)=>({id,x,y:1,z:2,angle:0})
@@ -57,4 +57,12 @@ test('a correction under eight metres blends without overshoot, then a late pack
  assert.ok(half>3&&half<5)
  w.time=.42
  assert.ok(Math.abs(actorStep(p,q,w).x-7.8)<.01)
+})
+test('a delayed strike still shows contact before recovering on the original clock',()=>{
+ const body={},e=Object.freeze({move:'pair',swung:5})
+ assert.equal(actorAction(body,e,5.2).swung,5.2)
+ assert.ok(Math.abs(actorAction(body,e,5.28).swung-5.1)<1e-6)
+ assert.equal(actorAction(body,e,5.37),e)
+ assert.equal(actorAction({},e,6),e)
+ for(const q of [{...e,wind:5.6},{...e,move:'shot'}])assert.equal(actorAction({},q,5.2),q)
 })

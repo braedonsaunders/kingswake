@@ -10,10 +10,10 @@ const round=Math.round
 export const eatable=['food','stew',...Object.keys(dishes)]
 export const picture=k=>`<img alt="" draggable="false" src="/art/gear/${k}.webp">`
 const uses={axe:['wood'],pick:['stone','ore'],shovel:['stone'],hammer:['wood','stone','ore']}
-const words={wood:'Timber',stone:'Stone',ore:'Iron',powder:'Powder',shot:'Shot'}
+const words={wood:'Timber',stone:'Stone',ore:'Iron',ammo:'Ammo'}
 export function inUse(p){
  const k=p.tool
- if(isGun(k))return ['powder','shot']
+ if(isGun(k))return ['ammo']
  if(k==='bow')return ammo[p.arrowKind]&&p.goods?.[p.arrowKind]>0?[p.arrowKind]:[]
  if(isThrown(k))return [k]
  return uses[k]||[]

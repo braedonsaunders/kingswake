@@ -99,7 +99,7 @@ export function wantedNow(d,k,room=Infinity){
 export const passing=(d,k,folk=0)=>priceOf(d,k).sell<=wares[k].base?min(40,forSale(d,k,folk)):0
 // ---- What the place can make --------------------------------------------------
 // The first is what they do unless they are told otherwise.
-export const makes={sawpit:['peg','maplepins'],smokeShed:['whitefish'],woodyard:['wood','sugar','maple','gum','peg','maplepins'],mine:['rich','ore','nickel','garnet','soapstone','cart'],smelter:['bar','mould','nsteel','shot','gunparts'],fishery:['food','fish'],garden:['food','grain'],smithy:['','tools']}
+export const makes={sawpit:['peg','maplepins'],smokeShed:['whitefish'],woodyard:['wood','sugar','maple','gum','peg','maplepins'],mine:['rich','ore','nickel','garnet','soapstone','cart'],smelter:['bar','mould','nsteel','ammo','gunparts'],fishery:['food','fish'],garden:['food','grain'],smithy:['','tools']}
 // ground: what shared/holds.js layOfLand says, with the maples counted.
 export function makeError(kind,k,ground){
  if(!makes[kind]?.includes(k))return 'Nobody makes that here'

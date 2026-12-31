@@ -5,7 +5,7 @@ import {dogOf} from '../shared/dogs.js'
 import {makeDog} from './dog.js'
 import {impacts} from './impacts.js'
 import * as T from 'three'
-import {actorStep,actorTime} from './tread.js'
+import {actorAction,actorStep,actorTime} from './tread.js'
 import {DAY} from '../shared/holds.js'
 import {camps as marches,byRoad} from '../shared/marches.js'
 import {looksLike} from '../shared/raids.js'
@@ -125,17 +125,14 @@ export function roadFighter(e){
  return a
 }
 
-// Smoke is visible from the helm. The two displaced travellers only need
-// bodies when somebody is close enough to see the roadside.
+// Smoke is visible from the helm. The travellers belong to the verge cast.
 function aftermath(scene,chart,g){
- let smoke,until,people=[]
+ let smoke,until
  return eye=>{
   const {quarrel:o,time}=g.w
   if(until!==o?.until){
    if(smoke){smoke.removeFromParent();smoke.geometry.dispose();smoke=null}
    until=o?.until
-   for(const a of people){a.group.removeFromParent();a.dispose?.()}
-   people=[]
   }
   if(!o?.camp||o.until<=time)return
   const c=byRoad.get(o.camp)
@@ -143,27 +140,6 @@ function aftermath(scene,chart,g){
    smoke=burning([['smoke',0,2,0,8,.08],['smoke',2,3,1,5,.15]])
    smoke.position.set(c.x,chart.height(c.x,c.z),c.z)
    scene.add(smoke)
-  }
-  const v=o.verge
-  if(!v||distance(v,eye)>75){
-   for(const a of people)a.group.visible=false
-   return
-  }
-  if(!people.length)for(const side of [-1,1]){
-   const a=wear(makePerson('settler'),c.id+side),x=v.x+side*Math.cos(v.yaw)*.63,z=v.z-side*sin(v.yaw)*.63
-   a.group.position.set(x,chart.height(x,z),z)
-   a.group.rotation.y=v.yaw+side*1.08
-   a.lug=errand(a.group)
-   if(side===1){
-    const bag=shouldered()
-    if(bag)a.group.getObjectByName('chest').add(bag)
-   }
-   scene.add(a.group);people.push(a)
-  }
-  for(const [i,a] of people.entries()){
-   a.group.visible=true
-   a.update(time,0,0,false,{},time)
-   a.lug.do(i?'sling':'chat',1,time,{since:o.until-DAY,first:!i})
   }
  }
 }
@@ -235,9 +211,10 @@ export function road(scene,chart,g){
    const showLamp=!!e.lamp&&!e.target&&!e.wind&&!e.beast&&e.fall==null
    if(showLamp&&!a.lamp)attachLantern(a)
    if(a.lamp)a.lamp.visible=showLamp
-   const cut=Math.max(0,1-(g.w.time-(e.swung??-5))/.52)
+   const action=actorAction(a,e,g.w.time)
+   const cut=Math.max(0,1-(g.w.time-(action.swung??-5))/.52)
    if(e.beast)a.update(g.w.time,dt,at.speed,{bow:e.wind?1:0,lie:e.stun>g.w.time?.6:0},distance(e,p))
-   else a.update(g.w.time,e.act==='sleep'?0:Math.min(1,at.speed*.32),cut?1-cut:0,e.guard,a.startleUntil>g.clock&&!e.wind?{...e,startled:true}:e,g.w.time,chart)
+   else a.update(g.w.time,e.act==='sleep'?0:Math.min(1,at.speed*.32),cut?1-cut:0,e.guard,a.startleUntil>g.clock&&!e.wind?{...action,startled:true}:action,g.w.time,chart)
    applyCampAct(a,e,g.clock)
    if(a.sack&&!e.fall){a.grasp(1,.2);a.lug.do('sling',1,g.clock,{since:g.clock})}
    if(a.lamp?.visible)a.lamp.parent.getWorldQuaternion(a.lamp.quaternion).invert()

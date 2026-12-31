@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {announce,bladeNear,sawFight} from '../server/blade.js'
+import {makePerson} from '../src/people.js'
+import {Vector3} from 'three'
+import {announce,bladeLength,bladeNear,sawFight} from '../server/blade.js'
 const foe=()=>({id:1,x:0,y:0,z:0,move:'thrust',duration:.53,wind:10.53})
 const feet=()=>({id:2,x:0,y:0,z:3.08})
 test('the last step of a thrust cannot hit before the defender sees it',()=>{
@@ -32,4 +34,22 @@ test('a forged time cannot lengthen a wind-up or give a blade extra reach',()=>{
  announce(e,p,10)
  assert.equal(e.wind,10.53)
  assert.equal(bladeNear(e,p,10.6),false)
+})
+test('the longest allowed hit is within half a metre of the drawn sword',()=>{
+ const hilt=new Vector3(),tip=new Vector3()
+ for(const kind of ['bandit','corsair','vanguard','captain','duelist']){
+  const a=makePerson(kind)
+  for(const move of ['cut','thrust','pair','return']){
+   const e={...foe(),kind,move,duration:.8,target:2,wind:2}
+   for(let i=0;i<60;i++)a.update(1+i/60,0,0,false,e,1+i/60)
+   e.wind=0;e.swung=2
+   a.update(2,0,0,false,e,2)
+   assert.ok(a.edge(hilt,tip))
+   const p={...feet(),z:bladeLength(e)+.5+.385-.001}
+   assert.ok(bladeNear(e,p,2))
+   assert.ok(Math.hypot(tip.x,p.z+tip.z)-.385<=.5,kind+' '+move)
+   p.z+=.002
+   assert.equal(bladeNear(e,p,2),false)
+  }
+ }
 })

@@ -9,7 +9,7 @@ import {emptyGoods} from '../server/goods.js'
 import {recipes} from '../shared/workshop.js'
 import {productKey} from '../src/workshopProduct.js'
 
-const cases=['pick','musket','jerkin','powder','wood','pemmican','poultice']
+const cases=['pick','musket','jerkin','ammo','wood','pemmican','poultice']
 let yard,armour,box,store,pile,table,body
 const v=await voyage('grid',({world,w,p})=>{
  p.first={s:9};w.time=720
@@ -27,7 +27,7 @@ const v=await voyage('grid',({world,w,p})=>{
  body=++w.serial;(w.province.loot??=[]).push({id:body,body:true,by:'Archer',until:4000,...near(0,-1),goods:{bow:1,gold:15,poultice:1},weapon:{key:'bow',grade:2,condition:68}})
  table=add({kind:'deck',...near(0,3.7),furniture:['loom','pot'].map((kind,i)=>({id:++w.serial,kind,r:0,...near(i-.5,2.35)}))}).id
  Object.assign(p.gear,{musket:2,jerkin:2});p.condition={musket:76}
- Object.assign(p.goods,{wood:9,ore:12,cloth:10,powder:6,pemmican:4,poultice:2,berries:8,grain:9})
+ Object.assign(p.goods,{wood:9,ore:12,cloth:10,ammo:6,pemmican:4,poultice:2,berries:8,grain:9})
 },{width:1280,height:720,framed:true,init:fakePad})
 const {page,frame:f,snap}=v,{press,down}=thumbs(f,snap)
 page.setDefaultTimeout(4000)

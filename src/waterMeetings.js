@@ -1,3 +1,6 @@
+import {meetingPerson} from '../shared/eventPeople.js'
+import {absent,reactionAt} from '../shared/citizens.js'
+import {reactFigure} from './reactFigure.js'
 import {buildOddity,updateOddity} from './lakeOddities.js'
 import {oddities} from '../shared/lakeOddities.js'
 import {hazards,hazardPoint} from '../shared/lakeHazards.js'
@@ -1188,6 +1191,16 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
     if(e.snortCueAt&&t>=e.snortCueAt){e.snortCueAt=0;g.sound?.emit('creak',{at:{x:at.x,y:.7,z:at.z},v:.66,rate:1.4,r:200})}
     updateKiteVisual(e,at,t,dt,d,wave,sampleWave,g)
    }
+   const actor=e.vis.person
+   if(actor){
+    const p=meetingPerson(m,t,at)
+    actor.group.visible=!!p&&!absent(g.w,p.key)
+    if(!actor.group.visible)continue
+    actor.group.shotId=p.key
+    const fear=reactionAt(g.w,p.key)
+    reactFigure(actor,fear)
+    g.population?.track(p.key,p,actor.group,p.x,p.y,p.z,p.angle,fear?.clip||'sit')
+   }
   }
 
   for(const [id,e] of live){
@@ -1205,7 +1218,7 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
   let best=null,bestD=Infinity
   for(let i=0;i<list.length;i++){
    const m=list[i]
-   if(!canMeetAction(m,pos,t,false))continue
+   if(absent(g.w,'meeting.'+m.id)||!canMeetAction(m,pos,t,false))continue
    const at=meetingAt(m,t)
    const d=hypot(pos.x-at.x,pos.z-at.z)
    if(d<bestD){bestD=d;best=m}
@@ -1224,7 +1237,7 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
   let best=null,bestAt=null,bestD=Infinity
   for(let i=0;i<list.length;i++){
    const m=list[i]
-   if(!canMeetAction(m,s,t,true))continue
+   if(absent(g.w,'meeting.'+m.id)||!canMeetAction(m,s,t,true))continue
    const curAt=hazards[m.kind]?hazardPoint(m,s,t):meetingAt(m,t)
    const d=hypot(s.x-curAt.x,s.z-curAt.z)
    if(d<bestD){bestD=d;best=m;bestAt=curAt}

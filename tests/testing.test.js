@@ -50,9 +50,9 @@ test('the whole pack, armoury and wardrobe use normal inventory slots and grades
    if(guns[k])assert.equal(p.loaded[k],guns[k].holds)
   }
  }
- const shot=p.goods.shot,powder=p.goods.powder
- run('rounds.ammo',{n:10})
- assert.equal(p.goods.shot,shot+10);assert.equal(p.goods.powder,powder+10)
+ const ammo=p.goods.ammo
+ run('goods.ammo',{n:10})
+ assert.equal(p.goods.ammo,ammo+10)
  // Everything in the catalogue together is heavier than a full pack.
  for(const k of cargoKeys)p.goods[k]=0
  for(const [k,o] of Object.entries(armour)){
@@ -114,4 +114,92 @@ test('a full pack refuses the whole gun and ammunition together',()=>{
  const before=structuredClone(p)
  run('gear.musket')
  assert.deepEqual(p,before)
+})
+
+test('Testing uses the chart landing, personal sky and season without changing the date for others',()=>{
+ const {p,world,run}=setup(),other=world.add('two','Visitor'),time=world.w.time
+ for(const o of testingItems.values()){
+  if(o.op==='points'){run(o.id,{n:10});assert.equal(p.skills[o.key],10)}
+  if(o.op==='talent'){run(o.id);assert.equal(p.perks[o.key],true)}
+  if(o.op==='time'){run(o.id);assert.equal(p.testSky.time,o.key)}
+  if(o.op==='weather'){run(o.id);assert.equal(p.testSky.front,o.front)}
+  if(o.op==='month'){run(o.id);assert.equal(p.preview||0,+o.key)}
+  if(o.op==='go')assert.ok([o.x,o.z].every(Number.isFinite))
+ }
+ assert.equal(world.w.time,time)
+ assert.ok(!other.testSky&&!other.preview)
+ run('sky.reset');run('month.0')
+ assert.ok(!p.testSky&&!p.preview)
+ p.justice={level:2,fine:12,towns:{west:{fine:12}}}
+ run('pardon.wanted')
+ assert.equal(p.justice.level,0);assert.equal(p.justice.towns.west.fine,0)
+ for(const id of ['go.port.thorn','go.site.deux','go.water.westarm']){
+  const dest=testingItems.get(id)
+  run(id,{x:1,z:1})
+  assert.ok(!p.soar&&Math.hypot(p.travel.x-dest.x,p.travel.z-dest.z)<18,id)
+ }
+})
+
+test('every hull can be placed in deep water and test enemies give no prize',async()=>{
+ const {defeat}=await import('../server/navy.js')
+ const {hulls}=await import('../shared/navy.js')
+ const {p,world,run}=setup(),base={x:-5000,z:-5000,yaw:0}
+ Object.assign(p.ship,base,{active:true})
+ p.travel=null
+ const {victories}=p.ship,{gold}=p
+ for(const [key,h] of Object.entries(hulls)){
+  if(!h.enemy){
+   const count=p.ships.length
+   run('ship.'+key)
+   const s=p.ships.at(-1)
+   assert.equal(s?.hull,key)
+   assert.ok(s.waiting&&Math.hypot(s.x-base.x,s.z-base.z)<150)
+   s.goods.wood=1;run('undo');assert.equal(p.ships.length,count+1)
+   s.goods.wood=0;run('undo');assert.equal(p.ships.length,count)
+  }
+  run('enemy.'+key)
+  const fleet=world.w.fleet,e=fleet.enemies.at(-1)
+  assert.equal(e?.hull,key)
+  defeat(world,e,p.ship)
+  assert.equal(p.ship.victories,victories);assert.equal(p.gold,gold)
+  run('undo');assert.ok(!fleet.enemies.includes(e))
+ }
+})
+
+test('Testing uses live enemies, leaves no loot and removes a whole pack together',async()=>{
+ const {hitAnimal}=await import('../server/hunt.js')
+ const {p,run,world,land}=setup(),area=world.marches
+ Object.assign(p.travel,{x:-18350,z:2210,y:world.atlas.height(-18350,2210)})
+ const before=p.skills.fighting,bodies=land.bodies?.length||0
+ for(const o of testingItems.values()){
+  if(o.op==='fighter'){
+   run(o.id)
+   const e=land.enemies.at(-1)
+   assert.equal(e?.kind,o.key)
+   area.strike(e,p,400)
+   assert.equal(p.skills.fighting,before)
+   run('undo');assert.ok(!land.enemies.includes(e))
+  }
+  if(o.op==='animal'){
+   run(o.id)
+   const animals=Object.values(area.hunt.animals)
+   assert.equal(animals.length,o.key==='wolf'?3:1,o.key)
+   hitAnimal(area,animals[0],p,400)
+   run('undo');assert.equal(Object.keys(area.hunt.animals).length,0)
+  }
+ }
+ assert.equal(land.bodies?.length||0,bodies)
+ run('fighter.captain');run('animal.wolf');run('peace.near')
+ assert.equal(land.enemies.length,0);assert.equal(Object.keys(area.hunt.animals).length,0)
+})
+test('a test raid uses an owned landing and can be called off',()=>{
+ const {p,run,world,land}=setup(),x=-18350,z=2231
+ Object.assign(p.travel,{x:x+7,z,y:world.atlas.height(x+7,z)})
+ p.goods.wood=2
+ world.action(p,{type:'expedition',op:'plan',kind:'camp',x,z,r:0})
+ const h=land.holds[0],d=land.hearths[h.id]
+ run('raid.attack')
+ assert.equal(d.boat?.k,'raid')
+ run('undo')
+ assert.ok(!d.boat)
 })

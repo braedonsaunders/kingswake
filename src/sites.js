@@ -204,7 +204,7 @@ export function makeSites(scene,chart,g,quality,renderer){
     entry.inside?.show(entry.near.visible);entry.outside?.show(entry.far.visible)
     if(!entry.near.visible){entry.parts?.show(false);continue}
    }
-   const eye=s.crawler?{x:x-here.x,z:z-here.z}:toLocal(s,x,z)
+   const eye=s.crawler?(()=>{const dx=x-here.x,dz=z-here.z,cy=Math.cos(here.yaw||0),sy=Math.sin(here.yaw||0);return {x:cy*dx+sy*dz,z:-sy*dx+cy*dz}})():toLocal(s,x,z)
    entry.moves?.update?.({dt,t:g.clock,g,camera,d,eye,day:g.day??1,night:1-(g.day??1),state:state(),read:id=>state().state[s.id+'.'+id]??s.marks.find(m=>m.id===id)?.start??0,open:k=>!!state().open[s.id+'.'+k],found:k=>state().found[s.id+'.'+k]})
    entry.parts?.show(true)
    for(const l of entry.lights){

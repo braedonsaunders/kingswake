@@ -54,8 +54,9 @@ test('A captain builds and uses a gunsmith’s bench below deck without moving a
  assert.equal(cabinUse(s,q),'piece')
  paceCabin(s.hull,q,-1.3,0,false,s)
  assert.ok(q.x>item.x+.4)
- p.gold=20
- act({op:'craft',id:item.id,kind:'powder'})
+ p.gold=20;p.goods.ore=1
+ act({op:'craft',id:item.id,kind:'ammo'})
+ assert.equal(p.goods.ammo,10)
  assert.equal(p.gold,18)
  const saved=new World(JSON.parse(JSON.stringify(world.save()))).add('a','A')
  assert.deepEqual(saved.ship.lowerFurniture,s.lowerFurniture)
@@ -100,6 +101,12 @@ test('Aiming at the cabin wall leaves the loom on the last grid line inside it',
   assert.equal(o.error,'',hull)
   assert.ok(placementError(b,{...o,z:o.z-.05}),hull)
   assert.equal(placementError(b,{...spot,z:Math.round(spot.z*20)/20}),'',hull)
+  ship.furniture.push({kind:'loom',x:o.x,z:o.z,r:o.r,id:52})
+  const rooms=roomBuilder(g,{})
+  assert.equal(rooms.aim(camera).error,'Already fitted')
+  assert.equal(rooms.place(),false)
+  ship.furniture[0].x+=.05
+  assert.equal(rooms.aim(camera).error,'Another piece is in the way')
  }
 })
 

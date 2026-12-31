@@ -11,7 +11,7 @@ const v=await voyage('gun-pad',({p,w,ashore})=>{
  p.first={s:9};w.time=700
  Object.assign(p.gear,{rifle:true,musket:true})
  p.belt=['rifle','musket','sword','axe','lantern']
- Object.assign(p.goods,{shot:24,powder:24})
+ Object.assign(p.goods,{ammo:24})
  p.loaded={rifle:0,musket:1}
 },{width:1280,height:720,quality:'low',init:fakePad})
 try{
@@ -62,7 +62,7 @@ try{
   await until(()=>kw.gun.scoped>.95&&kw.gun.left()===1&&kw.p.tool==='rifle')
   await pad.down('LT',0);await until(()=>kw.gun.scoped<.01)
  }
- assert.deepEqual(await page.evaluate(()=>[kw.gun.shots,kw.p.goods.shot,kw.p.goods.powder]),[3,20,20])
+ assert.deepEqual(await page.evaluate(()=>[kw.gun.shots,kw.p.goods.ammo]),[3,20])
  assert.deepEqual(v.errors,[])
  console.log('ok gun pad · 0, 60, 150 ms')
 }finally{await v.close()}

@@ -1,3 +1,5 @@
+import {boatAt} from './getaway.js'
+import {seeded} from './rules.js'
 // Add a cast here once, on the lake, never in the scenery builder.
 // cast({id,x,z,r,yaw,y,people,pose}) takes the place frame and its radius.
 // Give each person a permanent local id, as, seed and role. Keys are place.id.
@@ -17,6 +19,7 @@ import {cityCasts} from './cityPopulation.js'
 import {streetTime,stopped} from './rounds.js'
 import {yardCasts} from './yardCasts.js'
 import {deckCasts} from './deckCasts.js'
+import {southLakeCasts} from './southLakeCasts.js'
 import {villageCasts} from './villageCasts.js'
 import {sites,siteById,floatPose} from './sites.js'
 import {fairWatch,fairLife} from './fairLife.js'
@@ -61,6 +64,35 @@ const escorts={...air,id:'escort',roster(w,atlas,q,reach){
  }
  return list
 }}
+const verge={...air,id:'verge',roster(w,atlas,q,reach){
+ const {camp,verge:v,until}=w.quarrel
+ if(!camp||until<=w.time||hypot(v.x-q.x,v.z-q.z)>reach+1)return []
+ return [-1,1].map((side,i)=>({id:i,key:'verge.'+camp+'.'+i,seed:String(camp).length+i+81,as:'citizen',
+  role:'traveller',saved:true,at:{x:v.x+side*cos(v.yaw)*.63,z:v.z-side*sin(v.yaw)*.63,
+   a:v.yaw+side*1.08-PI,clip:'chat',prop:i?'sack':null}}))
+}}
+// Civilian yawls carry visitors only on the inbound leg. The coxswain
+// stays with the hull. Thieves and raiders belong to the pursuit.
+const yawls={...air,id:'yawl',roster(w,atlas,q,reach){
+ const out=[]
+ for(const h of w.province.holds){
+  const b=w.province.hearths?.[h.id]?.boat
+  if(!b||b.k==='raid'||b.k==='thief'||b.sunk||b.p.length<4)continue
+  const at=boatAt(b,w.time)
+  if(hypot(at.x-q.x,at.z-q.z)>reach+4)continue
+  const a=-at.yaw+PI*Math.min(1,Math.max(0,(w.time-b.in-b.stay+3)/6)),c=cos(a),s=sin(a)
+  function add(i,as,x,z,yaw){
+   out.push({id:i,key:'yawl.'+h.id+'.'+b.at+'.'+i,seed:h.id*7+i,as,role:i?'visitor':'sailor',
+    mobile:true,saved:true,walk:false,size:.96,at:{x:at.x+c*x+s*z,z:at.z-s*x+c*z,y:.06,a:a+yaw-PI,clip:'sit'}})
+  }
+  add(0,'sailor',.3,2.75,0)
+  if(w.time>b.in)continue
+  const r=seeded(floor(b.at)*7+3),n=b.k==='trade'?1:b.n
+  r()
+  for(let i=0;i<n;i++)add(i+1,r()<.5?'goodwife':'docker',i%2?.34:-.34,[-.1,-.45,1.1][i%3],i%2?.5:-.4)
+ }
+ return out
+}}
 export function castsNear(atlas,{x,z},reach=150,w){
  const out=[]
  for(let i=floor((x-reach)/cell);i<=floor((x+reach)/cell);i++)for(let j=floor((z-reach)/cell);j<=floor((z+reach)/cell);j++){
@@ -76,6 +108,8 @@ export function castsNear(atlas,{x,z},reach=150,w){
  }
  if(w){
   out.push(air)
+  if(w.quarrel?.verge)out.push(verge)
+  if(w.province?.holds?.length)out.push(yawls)
   if(w.province?.damageAtSea)out.push(rescue)
   if(w.province?.jobs?.escorts)out.push(escorts)
  }
@@ -145,36 +179,7 @@ postCasts(cast)
 campCasts(cast)
 packetCasts(cast)
 cityCasts(cast)
-const rlight=siteById.get('listing-range-light')
-if(rlight){
- const slope=Math.tan(6*PI/180),leanY=(base,x)=>+(base-x*slope).toFixed(3)
- const rlightCrew=[
-  {id:'ballast-fisher',as:'sailor',seed:61101,role:'ballast fisher',size:1.0,
-   hat:{name:'tuque',tint:0x8e2c22},yield:false,detail:2,
-   x:-5.72,y:leanY(1.68,-5.72)+1.02,z:3.85,a:PI/2,clip:'sit'},
-  {id:'smoke-tender',as:'sailor',seed:61147,role:'smokehouse tender',size:.98,
-   hat:{name:'tuque',tint:0x2b4534},detail:2,
-   x:-4.45,y:leanY(1.68,-4.45),z:-2.05,a:atan2(-.35,-2.0),
-   steps:[[6,'kindle'],[5,'tend']]},
-  {id:'cellar-cooper',as:'artisan',seed:61189,role:'herring cooper',size:.99,
-   detail:2,
-   x:4.25,y:leanY(.996,4.25),z:-3.35,a:PI/2,
-   steps:[[5,'hammer','mallet'],[4,'caulk','caulker']]}
- ]
- cast({...rlight,site:rlight,people:rlightCrew,pose:(p,t,o)=>{
-  o.x=p.x;o.y=p.y;o.z=p.z;o.a=p.a;o.prop=null;o.run=t
-  if(p.steps){
-   const period=p.steps.reduce((n,[d])=>n+d,0)
-   let u=((t+(p.seed%7))%period+period)%period
-   for(const [d,clip,prop] of p.steps){
-    if(u<d){o.clip=clip;o.prop=prop||null;o.run=u;return true}
-    u-=d
-   }
-  }
-  o.clip=p.clip||'idle'
-  return true
- }})
-}
+southLakeCasts(siteById,cast)
 
 yardCasts(siteById,cast)
 deckCasts(siteById,cast)

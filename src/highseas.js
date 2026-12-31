@@ -88,7 +88,7 @@ export async function highSeas(scene,chart,quality='balanced',renderer){
   const t=g.w?.time??g.clock,air=windAt(t)
   // A slow frame, a menu and a paused lake all have different frame
   // deltas. Only elapsed lake time moves a drop or ages a wake.
-  const elapsed=t-previous
+  const elapsed=t-previous,passed=dt
   previous=t
   dt=elapsed>=0&&elapsed<=2?elapsed:0
   rafts(camera,ice.update(dt,g.w,camera,air,lie))
@@ -103,11 +103,12 @@ export async function highSeas(scene,chart,quality='balanced',renderer){
   mist.visible=!wet&&y<32
   if(wet)camera.layers.enable(1)
   else camera.layers.disable(1)
-  const energy=sky.update(dt,camera,t,helm,g.roofed||g.walker?.cave)
+  const energy=sky.update(dt,camera,t,helm,g.roofed||g.walker?.cave,g.p?.god&&g.p.testSky)
   // Drops follow the same gust as the trees and the canvas. The
   // waves underneath them take much longer to answer a wind shift.
   const force=Math.max(u.storm.value,T.MathUtils.smoothstep(air.speed,12,20))
   u.airflow.value.set(Math.sin(air.yaw),-Math.cos(air.yaw),Math.min(1,air.speed/8)+.83*force,force)
+  drops.shower(passed,camera)
   mirror(camera)
   shoals(camera.position,t)
   u.calm.value=still_(camera.position)

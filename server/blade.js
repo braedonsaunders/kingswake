@@ -19,8 +19,15 @@ export function announce(e,p,now){
   e.wind=now+e.duration
  }
 }
+// Measured from the feet to the tip on the third-person rig. A return
+// cut crosses the chest with a more bent elbow.
+export function bladeLength(e,move=e.move){
+ if(move==='knife')return edges.knife
+ const length=e.kind==='captain'?1.78:e.kind==='vanguard'?1.62:1.55
+ return length-(move==='return'?.12:0)
+}
 export function bladeNear(e,p,now){
- const reach=(e.move==='knife'?edges.knife:edges.sword)+.5
+ const reach=bladeLength(e)+.5
  const a=onFloor(e,p),b=onFloor(p,e)
  const near=q=>gap(q,b)<=reach
  if(!near(a))return false

@@ -33,3 +33,21 @@ test('leaving the title cancels the video request even if the film was already p
  t.mock.timers.tick(5000)
  assert.deepEqual(removed,['video','canvas'])
 })
+
+test('typing a name postpones the first movie request until the form goes quiet',t=>{
+ const callbacks={}
+ let created=0
+ globalThis.document={readyState:'loading',hidden:false,addEventListener(type,fn){callbacks[type]=fn},
+  createElement(){created++;return {setAttribute(){},addEventListener(){},async play(){}}}}
+ globalThis.matchMedia=()=>({matches:false})
+ t.after(()=>{delete globalThis.document;delete globalThis.matchMedia})
+ t.mock.timers.enable({apis:['setTimeout']})
+ const film=titleFilm({append(){}})
+ film.show(true)
+ t.mock.timers.tick(500)
+ callbacks.input({target:{closest:k=>k==='#who'}})
+ t.mock.timers.tick(600)
+ assert.equal(created,0)
+ t.mock.timers.tick(1200)
+ assert.equal(created,2)
+})

@@ -92,8 +92,7 @@ export function caveAction(world,p,a){
    const parts=[]
    if(th.give.gold)parts.push(`+${th.give.gold} crowns`)
    if(th.give.ore)parts.push(`+${th.give.ore} ore`)
-   if(th.give.powder)parts.push(`+${th.give.powder} powder`)
-   if(th.give.shot)parts.push(`+${th.give.shot} shot`)
+   if(th.give.ammo)parts.push(`+${th.give.ammo} Ammo`)
    const bonus=parts.length?` (${parts.join(', ')})`:''
    return notify((th.text||th.label)+bonus,'chest')
   }
@@ -121,13 +120,13 @@ export function caveAction(world,p,a){
   if(!d||!near(c,q,d.at,4.2))return
   if(st.doors[d.id])return notify('The seam is already blown open.')
   if(st.fuses[d.id]>now)return notify('Fuse is already burning! Stand back!')
-  if(d.need==='powder'){
-   if((p.goods?.powder||0)<1)return notify('You need black powder to blast this wall (check the upper magazine).')
-   p.goods.powder-=1
+  if(d.need==='ammo'){
+   if((p.goods?.ammo||0)<1)return notify('You need 1 Ammo to blast this wall (check the upper magazine).')
+   p.goods.ammo-=1
   }
   st.fuses[d.id]=now+3.2
   world.emit({type:'cave',op:'fuse',cave:c.id,id:d.id,at:{x:c.x+d.at[0],y:c.y+d.at[1]+1,z:c.z+d.at[2]}})
-  return world.msg('Powder charge lit on the collapsed seam · Stand back!','spark')
+  return world.msg('Charge lit on the collapsed seam · Stand back!','spark')
  }
 
  if(a.op==='lift'){

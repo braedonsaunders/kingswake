@@ -1,3 +1,5 @@
+import {measured as surfaceHeight} from './lidar.js'
+import {cliffGap,perch} from './cliffs.js'
 import {crownIndex} from './crowns.js'
 import {mineralAt,outcrops} from './resources.js'
 import {ports} from './harbors.js'
@@ -253,6 +255,24 @@ export function groveCell(chart,i,j,within){
     return {id,type:'tree',name:treeNames[13],x,y,z,s,angle,height:15*s*.62,radius:.16*s,form:13}
    }
    return null
+  }
+  // White and red pines close the gaps behind the exposed brow. A
+  // stem on the face itself needs a perch, clear of the rock above.
+  if(tile&&y>1.1&&pool===null&&c.lakeEdge(x,z)<14&&shoreKind(c,x,z)===0&&c.wild(x,z)>.8){
+   const edge=c.lakeEdge(x,z)
+   const foot=y<=6&&y<edge*3&&edge<6&&c.kind(x,z)===0&&max(surfaceHeight(tile,x+8,z),surfaceHeight(tile,x-8,z),
+    surfaceHeight(tile,x,z+8),surfaceHeight(tile,x,z-8))>13&&cliffGap(chart,x,y+.4,z,3)>.15
+   if(y>6&&edge<3.8&&y<17){
+    const root=v<.79&&perch(chart,i,j,spacing,x,z)
+    if(!root||within&&!within(root.x,root.z)||chart.treeFree?.(root.x,root.z)||reserved(chart,root.x,root.z))return null
+    const form=v<.24?0:4,height=6.5+4*chance,s=height/15
+    return {id,type:'tree',name:treeNames[form],...root,s,form,height,angle,stand:'',radius:stout[form]*s,crag:true}
+   }
+   if(foot||y>6&&y>edge*1.45&&chance<.91&&chart.height(x+1,z)>y-3&&chart.height(x-1,z)>y-3&&
+    chart.height(x,z+1)>y-3&&chart.height(x,z-1)>y-3){
+    const form=v<.28?12:v<.65?4:0,height=8+8*at(i-47,j+19),s=height/15
+    return {id,type:'tree',name:treeNames[form],x,y,z,s,form,height,angle,stand:'',radius:stout[form]*s,crag:true}
+   }
   }
   const m=c.mix(x,z),kind=c.kind(x,z),w=c.forest(x,z),shut=w.shut
   if(kind===5&&roadGap(z)<4.4)return null

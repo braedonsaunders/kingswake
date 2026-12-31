@@ -51,7 +51,7 @@ export function locked(town,p,x,z,land){
  }
  return false
 }
-const prices={musket:18,pistol:26,scatter:32,repeater:46,rifle:62,bayonet:8,powder:4,shot:4,gunparts:6,bow:9,sword:6,steel:13,axe:10,boardingaxe:14,spear:10,knife:6,maul:16,throwknife:4,firepot:4,smokepot:3,grenade:12,snare:3,deadfall:7,spikes:4,tripbell:5,broadhead:5,bodkin:7,hemlockarrow:9,firearrow:7}
+const prices={musket:18,pistol:26,scatter:32,repeater:46,rifle:62,bayonet:8,ammo:4,gunparts:6,bow:9,sword:6,steel:13,axe:10,boardingaxe:14,spear:10,knife:6,maul:16,throwknife:4,firepot:4,smokepot:3,grenade:12,snare:3,deadfall:7,spikes:4,tripbell:5,broadhead:5,bodkin:7,hemlockarrow:9,firearrow:7}
 const notes={...gunGoodsDesc,bayonet:'Fit it to a musket for a close thrust.',bow:'Shoot plain arrows without limit or use special arrows.',sword:'Parry and chain three cuts.',steel:'Replace the cutlass blade with steel.',axe:'Cut timber with a hardwood axe.'}
 const extras=['scatter','repeater','rifle','maul','hemlockarrow','grenade','deadfall','firepot','tripbell','bodkin','smokepot','firearrow','spikes']
 function armoury(s){
@@ -60,7 +60,7 @@ function armoury(s){
   const i=extras.indexOf(k)
   if(!s.large&&i>=0&&(i+s.n*3)%extras.length>4)continue
   const o=guns[k]||arms[k]||expendables[k]
-  list.push({k,base,desc:notes[k]||o.desc||o.use[1],qty:k==='powder'||k==='shot'?6:expendables[k]?.n||1})
+  list.push({k,base,desc:notes[k]||o.desc||o.use[1],qty:k==='ammo'?6:expendables[k]?.n||1})
  }
  return list
 }
@@ -197,7 +197,7 @@ export function shopPlan(port,l,row,address){
   const long=s.list.filter(o=>['musket','scatter','rifle','repeater'].includes(o.k))
   for(const [j,o] of long.entries())s.displays.push({k:o.k,x:-f*min(1.45,X*.46),y:1.26+j*.37,z:-Z+.61})
   for(const [i,y] of [.56,1.04,1.54,2.04].entries())for(const j of [-1,0,1]){
-   s.displays.push({k:i%2?'broadhead':'powder',x:side.x,y:y+.18,z:side.z+f*j*side.d*.23,side:true})
+   s.displays.push({k:i%2?'broadhead':'ammo',x:side.x,y:y+.18,z:side.z+f*j*side.d*.23,side:true})
   }
   s.displays.push({k:'pistol',x:counters[0].x+f*.65,y:.93,z,flat:true},{k:'musket',x:counters[0].x-f*.75,y:.93,z,flat:true})
  }
@@ -205,7 +205,19 @@ export function shopPlan(port,l,row,address){
 }
 
 export const shopDay=time=>Math.floor((time-80)/2400)
-export const shelfCount=(s,o)=>(o.qty>1?14:s.large?6:3)+(s.n+o.k.length)%3
+const lots=(n,k)=>14+(n+k.length)%3
+export const shelfCount=(s,o)=>o.k==='ammo'?max(lots(s.n,'powder'),lots(s.n,'shot')):(o.qty>1?14:s.large?6:3)+(s.n+o.k.length)%3
+// Shops store what was sold, not what remains. Keep the fuller shelf
+// even when this port used to receive more of one than the other.
+export function restoreShelves(w){
+ for(const [n,id] of Object.keys(rows).entries()){
+  const sold=w.shops?.[id+'.gun']?.sold
+  if(!sold||sold.powder==null&&sold.shot==null)continue
+  const left=k=>lots(n,k)-(sold[k]||0),full=shelfCount({n},{k:'ammo'})
+  sold.ammo=min(sold.ammo??full,full-max(left('powder'),left('shot')))
+  delete sold.shot;delete sold.powder
+ }
+}
 export function remaining(w,s,o){
  const a=w.shops?.[s.id]
  return shelfCount(s,o)-(a?.day===shopDay(w.time)?a.sold[o.k]||0:0)
