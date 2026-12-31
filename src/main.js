@@ -255,8 +255,10 @@ async function converse(site,mark,node,opts={}){
   lead.hidden=true;lead.dataset.line=page.lead;lead.className='lead-voice'
   $('dialog').querySelector('.talk').before(lead)
  }
- const cityPool=site?.id==='deux'?['qc-pierre','qc-maude','qc-don','qc-kasandra']:['government','glasshouse','bellows'].includes(site?.id)?['folk-1','folk-4','folk-2','folk-6']:null
- const fallback=cityPool?cityPool[Math.abs([...String(mark.id||'')].reduce((a,c)=>a*31+c.charCodeAt(0),0))%cityPool.length]:''
+ const cityOrSettle=site?.id==='deux'||['government','glasshouse','bellows'].includes(site?.id)||!!site?.settle
+ const frPool=site?.id==='deux'||site?.settle&&/(?:^|[\s'’])(bonjour|bonsoir|salut|doucement|parbleu|voyons|revoil|madame|monsieur)/i.test(page.text||t.name||'')
+ const pool=cityOrSettle?(frPool?['qc-pierre','qc-maude','qc-don','qc-kasandra']:['folk-1','folk-4','folk-2','folk-6']):null
+ const fallback=pool?pool[Math.abs([...String(mark.id||'')].reduce((a,c)=>a*31+c.charCodeAt(0),0))%pool.length]:''
  sound.read($('dialog'),'.lead-voice,.talk',null,null,page.voice||t.voice,fallback)
  $('dialog').querySelector('.replies').onclick=e=>{
   const b=e.target.closest('[data-say]')
