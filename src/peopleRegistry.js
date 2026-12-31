@@ -24,6 +24,7 @@ const hasRealmBusiness=(g,role)=>{const r=g.w.realm,a=g.p.realm,id=g.p.district;
 // Sources own their actors. Only the chosen actor needs a prompt.
 export function makePeople(g,{send,note}={}){
  const sources=new Set(),met=new Map(),heard=new Map()
+ const remember=(text,now)=>{heard.delete(text);heard.set(text,now)}
  const register=s=>{sources.add(s);return ()=>sources.delete(s)}
  const actions=new Set()
  const action=a=>{actions.add(a);return ()=>actions.delete(a)}
@@ -128,7 +129,7 @@ export function makePeople(g,{send,note}={}){
   const prior=met.get(p.id),times=prior&&now-prior.at<90?prior.times+1:0
   const c=context(p,times,news),line=reply(p,c,recent())
   if(news&&line.heap!==news)return false
-  last=now;heard.set(line.text,now);met.set(p.id,{at:now,times})
+  last=now;remember(line.text,now);met.set(p.id,{at:now,times})
   if(typeof p.id==='string'&&p.who?.key)send('justice',{op:'greet',key:p.id})
   const secs=max(2.8,1.4+line.text.length/13)
   p.turn?.(q,{secs,off:hypot(p.at.x-q.x,p.at.z-q.z),manner:mannerOf(c),smile:c.steel||c.wanted?0:.6,gesture:p.busy?'nod':undefined})
@@ -156,7 +157,7 @@ export function makePeople(g,{send,note}={}){
    if(g.sound?.written)g.sound.written(text,{by:c.name,rank,secs})
    else note?.(text)
   }
-  if(g.sound?.say)return g.sound.say(text,{voice:c.voice,at,rank,wait:2.5,group:'hello',by:c.name}).then(ok=>{if(!ok)caption()})
+  if(g.sound?.say)return g.sound.say(text,{voice:c.voice,at,rank,wait:2.5,group:'hello',by:c.name,place:c.town,kind:c.as}).then(ok=>{if(!ok)caption()})
   if(!g.sound?.words?.(text,{at,by:c.name,rank,secs,voice:c.voice}))caption()
  }
  function atSea(p,c,text){
@@ -194,14 +195,14 @@ export function makePeople(g,{send,note}={}){
   met.set(p.id,{at:now,times:(prior?.times||0)+1})
   if(!q.met&&!prior){
    const spoken=traits[q.t].line
-   heard.set(spoken,now)
+   remember(spoken,now)
    return {text:helloOf(q)+' '+spoken,spoken}
   }
   const group=times[part]||work[job]||work.helper
   const start=(q.s+Math.floor(g.w.time/60))%group.length
   const text=[h.stock.food<1&&news.hungry,q.m<34&&news.leaving,!q.h&&news.bedless,g.weather?.rain>.25&&news.rain,h.grade>0&&grown>now-500&&news.grown,
    g.hearths[h.id].folk.some(o=>o!==q&&o.c>g.w.time-150)&&g.hearths[h.id].folk.length>3&&news.fresh,...group.slice(start),...group.slice(0,start),...work.helper].find(t=>t&&!seen.has(t))||group[start]
-  heard.set(text,now)
+  remember(text,now)
   return {text}
  }
  // Whoever has just come says so, and after that it is good day once a day.
@@ -213,7 +214,7 @@ export function makePeople(g,{send,note}={}){
   welcomed.set(key,day);greeted=g.clock;const at={x:f.x,y:f.y+1.5,z:f.z},voice=holdVoice(q)
   f.who.greet({secs:3.2,manner:f.women?'lady':'plain',smile:.9,gesture:fresh?'wave':undefined})
   if(fresh)g.sound?.bark(voice,'hello',{id:q.id,at,r:34,rank:2,wait:2,rest:.5})
-  else{const line=greet({voice,town:'home',part:'day'},Math.random(),recent());heard.set(line.text,g.clock);g.sound?.words?.(line.text,{voice,at,rank:2,by:q.n.split(' ')[0]})}
+  else{const line=greet({voice,town:'home',part:'day'},Math.random(),recent());remember(line.text,g.clock);g.sound?.words?.(line.text,{voice,at,rank:2,by:q.n.split(' ')[0]})}
  }
  const mix={next:0,cry:0,his:0,hers:0,said:{}}
  // Only those close enough to hear contribute to the mix. A cry may

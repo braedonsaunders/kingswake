@@ -1,11 +1,13 @@
 // Splits public/sound/voice/index.json (634 KB) into a tiny startup manifest
-// (~3.5 KB raw) plus immutable content-hashed line buckets (36) and per-speaker
-// bark shards (79), carrying per-clip content hashes so every MP3 caches forever.
+// (~4.9 KB raw) plus immutable content-hashed line buckets (36), per-speaker
+// bark shards (79) and lazy speaker-spare shards (36) for runtime missing-clip
+// recovery, carrying per-clip content hashes so every MP3 caches forever.
 // Never modifies public/sound/voice/index.json on disk.
 import {createHash} from 'node:crypto'
 import {existsSync,readFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {lineKey,story} from '../src/soundbank.js'
+import {rankSpares} from '../shared/voiceBase.js'
 
 const hashOf=buf=>createHash('sha256').update(buf).digest('base64url').slice(0,10)
 const slugOf=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'speaker'
@@ -67,7 +69,47 @@ export function buildVoiceShards(rootDir=process.cwd()){
   barks[speaker]=[slug,h]
  }
 
- // 3. Tiny startup manifest: story lines + bucket hashes + bark shard map
+ // 3. Lazy speaker-spare shards (36 buckets keyed by last char of lineKey(speaker)).
+ // Only fetched when a recording is missing at runtime, never during normal play.
+ const speakerClips=new Map()
+ for(const clips of Object.values(raw.lines||{})){
+  for(const c of clips){
+   const [f,sec,who]=c
+   if(!who||who==='narrator'||!clipHash(f))continue
+   let m=speakerClips.get(who)
+   if(!m){m=new Map();speakerClips.set(who,m)}
+   if(!m.has(f))m.set(f,[f,sec,who])
+  }
+ }
+ for(const [who,events] of Object.entries(raw.barks||{})){
+  if(speakerClips.has(who))continue
+  for(const list of Object.values(events||{})){
+   for(const c of list){
+    const [f,sec]=c
+    if(!clipHash(f))continue
+    let m=speakerClips.get(who)
+    if(!m){m=new Map();speakerClips.set(who,m)}
+    if(!m.has(f))m.set(f,[f,sec,who])
+   }
+  }
+ }
+ const spareBuckets=new Map()
+ for(const [who,m] of speakerClips){
+  const keep=rankSpares(m.values())
+  if(!keep.length)continue
+  const b=lineKey(who).slice(-1)
+  if(!spareBuckets.has(b))spareBuckets.set(b,{spares:{},hashes:{}})
+  const entry=spareBuckets.get(b)
+  entry.spares[who]=keep
+  for(const c of keep){const h=clipHash(c[0]);if(h)entry.hashes[c[0]]=h}
+ }
+ const spares={}
+ for(const [b,obj] of spareBuckets){
+  const {h}=add('sp.'+b,obj)
+  spares[b]=h
+ }
+
+ // 4. Tiny startup manifest: story lines + bucket hashes + bark shard map + spare shard map
  const storyLines={},storyHashes={}
  for(const [who,text] of Object.values(story)){
   for(const k of [lineKey(text,who),lineKey(text)]){
@@ -78,7 +120,7 @@ export function buildVoiceShards(rootDir=process.cwd()){
    }
   }
  }
- const manifest={story:storyLines,hashes:storyHashes,buckets,barks}
+ const manifest={story:storyLines,hashes:storyHashes,buckets,barks,spares}
  const {full:manifestName,size:manifestBytes}=add('manifest',manifest)
 
  return {
@@ -86,7 +128,7 @@ export function buildVoiceShards(rootDir=process.cwd()){
   manifestUrl:'/assets/voice/'+manifestName,
   manifestBytes,
   shards,
-  stats:{buckets:byBucket.size,barks:Object.keys(barks).length,clips:clipHashCache.size,manifestBytes}
+  stats:{buckets:byBucket.size,barks:Object.keys(barks).length,spares:spareBuckets.size,clips:clipHashCache.size,manifestBytes}
  }
 }
 
