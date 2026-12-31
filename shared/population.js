@@ -14,6 +14,7 @@ import {postCasts} from './postPeople.js'
 import {floatingPose} from './floatingDeck.js'
 import {campCasts,castaways} from './campCasts.js'
 import {airPeople} from './airPeople.js'
+import {deckCast} from './deckPeople.js'
 import {packetCasts} from './packetPeople.js'
 import {cityCasts} from './cityPopulation.js'
 import {streetTime,stopped} from './rounds.js'
@@ -107,7 +108,7 @@ export function castsNear(atlas,{x,z},reach=150,w){
   }
  }
  if(w){
-  out.push(air)
+  out.push(air,deckCast)
   if(w.quarrel?.verge)out.push(verge)
   if(w.province?.holds?.length)out.push(yawls)
   if(w.province?.damageAtSea)out.push(rescue)
@@ -130,6 +131,7 @@ export function worldPose(c,p,w,atlas,o={},players,plan){
  if(c.deck||c.site?.settle?.floating){
   // Match the deck's YXZ rotation, including the heave at the outer rail.
   const f=c.deck?floatingPose(c.deck,w.time):floatPose(c.site,w.time,w.province?.sites?.state),h=o.y||0
+  o.lx=x;o.ly=h;o.lz=z
   const u=cos(f.roll)*x-sin(f.roll)*h,v=sin(f.roll)*x+cos(f.roll)*h
   const a=cos(f.pitch)*z+sin(f.pitch)*v
   o.x=f.x+cos(f.yaw)*u-sin(f.yaw)*a;o.z=f.z+sin(f.yaw)*u+cos(f.yaw)*a
@@ -195,7 +197,8 @@ export function castPeople(world,q,reach=210,villagesOnly=false){
    const o=worldPose(c,p,w,atlas,{},players,plan)
    if(!o||hypot(o.x-q.x,o.z-q.z)>reach)continue
    out.push({x:o.x,y:o.y,z:o.z,angle:o.a,key:p.key,name:p.name,seed:p.seed,as:p.as,
-    size:p.size,role:p.role,kid:child(p),saved:p.saved,friend:p.friend,armed:!child(p)&&(p.armed??p.seed%4===0),walk:p.walk!==false,cast:true,mobile:p.mobile||!!c.site?.settle?.floating||p.id==='ferryman'})
+    size:p.size,role:p.role,kid:child(p),saved:p.saved,friend:p.friend,armed:!child(p)&&(p.armed??p.seed%4===0),walk:p.walk!==false,cast:true,mobile:p.mobile||!!c.site?.settle?.floating||p.id==='ferryman',
+    ...(c.site?.settle?.floating?{deck:{id:'site:'+c.site.id,site:c.site.id,x:o.lx,y:o.ly,z:o.lz}}:{})})
   }
  }
  return out

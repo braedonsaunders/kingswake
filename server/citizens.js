@@ -7,8 +7,8 @@ import {visible} from './combat.js'
 import {processionPeople} from '../shared/processionPeople.js'
 import {minerAt} from '../shared/mineWorks.js'
 import {shipsOf} from './flotilla.js'
-import {hulls} from '../shared/navy.js'
-import {shipLife,orders,makeRoom,companyLife,cabinWatch,changeWatch,gunDivisions,gunDetail,onDuty,crewKey,watchSize,watchKinds} from '../shared/shipLife.js'
+import {deckTargets} from '../shared/deckPeople.js'
+import {provoke} from './rovers.js'
 import {packetPlan} from '../shared/packetPeople.js'
 import {laneBoats} from '../shared/traffic.js'
 import {castPeople} from '../shared/population.js'
@@ -120,7 +120,6 @@ export function streetPeople(d,w,players=[],crowd=false){
  return out.filter(t=>(crowd||!child(t))&&!absent(w,t.key))
 }
 
-const batteries=gunDivisions()
 export function neighbours(world,q,crowd=false,reach=210){
  const w=world.w,v=w.province,out=[...eventPeople(world,q,reach),...processionPeople(world,q,reach),...passengers(world,q,reach),...travellers(world,q,false),...castPeople(world,q,reach)]
  if(world.traffic?.size)out.push(...roadTargets(world,q,'company'))
@@ -151,27 +150,7 @@ export function neighbours(world,q,crowd=false,reach=210){
    out.push({...toWorld(s,x,z),y:boat.y,key:passenger?.key||s.key+'.'+i,as:passenger?.as||as,angle:a-s.yaw,boat,friend:!!s.own,saved:!!s.own})
   }
  }
- for(const [,s] of shipsOf(world)){
-  if(!s?.fit||s.hp<=0||s.id<0||!s.crew||!hulls[s.hull]||hypot(q.x-s.x,q.z-s.z)>reach+60)continue
-  const count=watchSize(s)
-  const t=w.time,o=orders(s,t),watch=Array.from({length:count},(_,i)=>i<s.crew&&shipLife(s,t,i,o))
-  const players=[]
-  for(const p of world.active.values()){
-   if(p.ship?.id===s.id&&p.deckhand)players.push(p.deckhand)
-   const a=p.travel
-   if(a?.aboard)players.push({x:(a.x-s.x)*cos(s.yaw)+(a.z-s.z)*sin(s.yaw),z:(a.z-s.z)*cos(s.yaw)-(a.x-s.x)*sin(s.yaw),y:a.y})
-  }
-  cabinWatch(s,t,watch,o,players);changeWatch(s,t,watch,o)
-  makeRoom(s.hull,watch,players,s);companyLife(s,t,watch,o)
-  const hand=(at,i,as)=>{
-   const {x,y,z}=at,deck={id:s.id,hull:s.hull,x,y,z}
-   out.push({...toWorld(s,x,z),y,deck,key:crewKey(s,i),angle:at.yaw-s.yaw,friend:true,saved:true,as,ship:s,seat:i})
-  }
-  for(const [i,at] of watch.entries())if(at&&!at.hidden)hand(at,i,watchKinds[i])
-  if(s.hull==='dreadnought')for(const post of batteries){
-   if(onDuty(post,s,o))hand(gunDetail(post,t,s,o,players),post.seat,post.as)
-  }
- }
+ out.push(...deckTargets(world,shipsOf(world),q,reach))
  for(const h of v.holds||[]){
   if(hypot(h.x-q.x,h.z-q.z)>350)continue
   const d=v.hearths?.[h.id];if(!d)continue
@@ -204,11 +183,12 @@ export function peopleNear(world,q,reach=155){
  if(d)list.push(...streetPeople(d,world.w,[...world.active.values()],true))
  return list.filter(t=>hypot(t.x-q.x,t.z-q.z)<=reach)
 }
-const brave=new Set(['guard','soldier','gunsmith','captain','watchman'])
+const brave=new Set(['guard','soldier','gunsmith','captain','watchman','raider','cutthroat','brute','marine','defender'])
 export function frighten(world,q,list,d,canSee,shot=false){
  const now=world.w.time
  for(const t of list){
   if(!t.key||absent(world.w,t.key)||!near(t,q,shot?45:14))continue
+  if(t.foe||t.friend&&t.ship&&q.deck?.id===t.deck?.id)continue
   const c=world.w.province.casualties?.[t.key]
   if(c?.alarm>now+3.6&&(!shot||!c.raised))continue
   if(!shot&&!canSee(q,t))continue
@@ -234,7 +214,7 @@ function alarm(world,t,q,d,now,off,raised=false,aimed=false){
   if(raised&&c.raised&&c.alarm<now+3.6)c.alarm=now+6
   return c
  }
- c.raised=raised;c.brave=brave.has(t.role)||brave.has(t.as)
+ c.raised=raised;c.brave=brave.has(t.role)||brave.has(t.as)||!!t.foe
  c.face=atan2(t.x-q.x,t.z-q.z)
  c.hit=now+(raised?aimed?0:.18:min(.13,hypot(t.x-q.x,t.z-q.z)/340));c.alarm=now+(raised?6:9);c.dx=c.dz=0
  if(t.cast&&!t.mobile){c.ox=t.x;c.oz=t.z}
@@ -275,7 +255,7 @@ export function harm(world,p,t,n,d,list,clear,msg){
  t.wound=c.wound=reaction(t,q,at,n,msg?.kind||p.tool,now,!!msg?.gun)
  if(msg?.gun)Object.assign(c.wound,ballImpact(t,q,at,n,c.wound.part,msg.gun))
  const notify=(fatal=false)=>world.emit({type:'struck',wound:t.wound,impact:!msg,fatal,port:d?.port.id,index:t.index,key:t.key,by:p.id,tool:p.tool,at:{x:t.x,y:t.y,z:t.z},from:{x:q.x,z:q.z}})
- if(t.friend&&!msg?.gun&&!(c.warnings?.[p.id]>now||c.warn===p.id&&c.until>now)){
+ if(t.friend&&!t.foe&&!msg?.gun&&!(c.warnings?.[p.id]>now||c.warn===p.id&&c.until>now)){
   notify();c.until=now+20;(c.warnings??={})[p.id]=c.until
   world.msg('You hit a friend. Another hit will hurt them.','',p.id)
   return
@@ -284,7 +264,12 @@ export function harm(world,p,t,n,d,list,clear,msg){
  const hp=c.full=57
  c.hp=max(0,(c.heal>now?min(hp,c.hp):hp)-n);c.heal=now+40
  notify(!c.hp)
- const seen=witnesses(world,p,t,d,list,clear)
+ if(t.foe&&t.ship?.id<0){
+  t.ship.hitAt=now;t.ship.last=p.id
+  if(p.ship?.id>0)provoke(world,t.ship,p.ship)
+  if(!c.hp&&t.ship.crew>0)t.ship.crew=max(0,t.ship.crew-1)
+ }
+ const seen=t.foe?false:witnesses(world,p,t,d,list,clear)
  if(t.token)struckAboard(world,p,t,!c.hp)
  if(!c.hp){
   protection?.fallen()
@@ -295,17 +280,17 @@ export function harm(world,p,t,n,d,list,clear,msg){
   }
   if(c.saved){
    // Keep their job and journal intact. Returning must not refill a purse.
-   const body=layDown(world,{...t,id:t.key,civilian:true})
-   if(!seen)c.missing=body.id
+   const body=layDown(world,{...t,id:t.key,civilian:!t.foe,kind:t.foe?'raider':undefined})
+   if(!seen&&!t.foe)c.missing=body.id
    if(t.name)world.msg(t.name+' died.','',p.id)
   }else{
-   const bag=leaveLoot(world,{...t,id:t.key,civilian:true,name:t.name||(t.token?t.token==='captain'?'Captain':'Passenger':t.boat?'Boat crew':'Townsfolk')})
-   if(!seen)c.missing=bag.id
+   const bag=leaveLoot(world,{...t,id:t.key,civilian:!t.foe,kind:t.foe?'raider':undefined,name:t.name||(t.token?t.token==='captain'?'Captain':'Passenger':t.boat?'Boat crew':'Townsfolk')})
+   if(!seen&&!t.foe)c.missing=bag.id
   }
  }
  // Someone who lives to tell the watch is a witness. A lone victim
  // killed outright cannot report their own death.
- if(seen||c.hp){
+ if(!t.foe&&(seen||c.hp)){
   const killed=!c.hp
   reportCrime(world,p,t,killed?'killing':'assault',killed?32:8,killed||p.justice?.level>=2?3:2)
   if(killed&&d&&p.justice?.towns?.[d.port.id])p.justice.towns[d.port.id].murder=now+3*DAY

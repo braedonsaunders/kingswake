@@ -33,7 +33,12 @@ import {unsold,osricLine} from '../shared/firstLight.js'
 import {release,takeStation,soundAhead,stations,pace,deckhand} from './stations.js'
 import {shipLocal,safeAboard} from '../shared/cabins.js'
 import {dutyOf} from '../shared/stations.js'
-import {deckId} from '../shared/hullDeck.js'
+import {deckId,form} from '../shared/hullDeck.js'
+import {toShip,toWorld} from '../shared/steamDeck.js'
+import {shipDeckId} from '../shared/deckFall.js'
+import {marinePlaces} from '../shared/deckPeople.js'
+import {crewKey} from '../shared/shipLife.js'
+import {layDown} from './loot.js'
 import {standOn} from './decks.js'
 import {holdLimit,shipLoad,fits,burden} from '../shared/goods.js'
 import {hitBy,wounded} from './together.js'
@@ -479,7 +484,7 @@ const charmed=(world,s)=>[...world.active.values()].some(p=>p.god&&p.ship===s)
 // them mind the ship.
 function sendOver(world,s){
  const b=s.board,e=world.w.fleet.enemies.find(q=>q.id===b.enemy);if(!e)return
- Object.assign(b,{how:'marines',until:world.w.time+crossing+clashTime,sent:Math.max(1,Math.min(s.crew-1,Math.ceil(s.crew*.7))),foes:Math.max(1,e.crew),round:0,last:null})
+ Object.assign(b,{how:'marines',started:world.w.time,until:world.w.time+crossing+clashTime,sent:Math.max(1,Math.min(s.crew-1,Math.ceil(s.crew*.7))),foes:Math.max(1,e.crew),round:0,last:null})
  b.men=b.sent
 }
 function clash(world,s,choice){
@@ -491,6 +496,19 @@ function clash(world,s,choice){
  lost=Math.min(lost,b.men,s.crew-1)
  if(lost)note(slate(world,s),'deck','crew',lost)
  e.crew-=took;if(e.men)e.men=Math.max(1,Math.ceil(e.men*e.crew/(e.crew+took||1)));b.men-=lost;s.crew-=lost;b.round++
+ {
+  const side=Math.sign(toShip(e,s.x,s.z).x)||1,mp=marinePlaces(e.hull,side)
+  if(mp.pairs.length){
+   const drop=(us,count)=>{
+    for(let i=0;i<Math.min(2,count);i++){
+     const o=mp.pairs[(b.round+i)%mp.pairs.length],lx=o.x,lz=o.z+(us?-1:1)*mp.f*.62,W=toWorld(e,lx,lz)
+     const a=(mp.f>0===us?Math.PI:0)-e.yaw
+     layDown(world,{id:(us?'marine.':'defender.')+e.id+'.'+b.round+'.'+i,name:us?'Boarder':'Hand of '+e.name,kind:us?'settler':'raider',civilian:us,as:us?'sailor':'raider',x:W.x,y:o.y,z:W.z,angle:a,deck:{id:shipDeckId(e),hull:e.hull,x:lx,y:o.y,z:lz},wound:{x:Math.sin(a),z:Math.cos(a),side:i%2?1:-1,hard:true,part:'chest'}})
+    }
+   }
+   if(took)drop(false,took);if(lost)drop(true,lost)
+  }
+ }
  b.last={choice,right,took,lost}
  fx(world,s,right?'grapple':'hit',{damage:0})
  if(!e.crew){
@@ -1027,6 +1045,8 @@ function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
  // The lookout sees the first splash. The hands brace for the rest
  // of the volley, on the same nine-second clock as a player.
  if(v.raidFit&&!v.brace&&ball&&attacker?.id>0)v.brace=9
+ const loc=toShip(v,x,z)
+ v.hitSide=loc.x>=0?1:-1;v.hitZ=+loc.z.toFixed(2)
  breach(v,x,z,ball,kind,n)
  v.hp-=n;v.hitAt=w.w.time;v.passage=false
  if(v.id>0&&attacker?.id<0)landed(attacker,v,w.w.time)
@@ -1038,6 +1058,16 @@ function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
  const rig=v.fit.cloth==='silk'?1.5:v.fit.cloth==='hemp'?.5:1
  if(kind==='chain')v.rig=Math.max(0,v.rig-(line?5:chainRaider(attacker)?18:33)*rig*brace)
  if(!closed&&(kind==='bolt'&&!covered&&!plated||kind==='grape'))v.crew=Math.max(1,v.crew-(kind==='grape'?Math.ceil((line?1:3)*brace):1))
+ const crewLost=Math.max(0,hands-v.crew)
+ if(crewLost>0&&hulls[v.hull]){
+  const f=form(v.hull),side=v.hitSide||1,dId=shipDeckId(v),outA=v.yaw+(side>0?Math.PI/2:-Math.PI/2)
+  for(let i=0;i<Math.min(3,crewLost);i++){
+   const lz=clamp((v.hitZ||0)+(i-.5)*1.3,-f.half*.75,f.half*.75),tZ=clamp(lz/f.half,-1,1)
+   const lx=side*Math.max(.35,f.width(tZ)-.45),ly=f.sheer(tZ)+.04,W=toWorld(v,lx,lz)
+   const key=crewKey(v,v.crew+i)
+   layDown(w,{id:key,name:v.id<0?'Hand of '+v.name:'Deckhand',kind:v.id<0?'raider':'settler',civilian:v.id>0,as:v.id<0?'raider':'sailor',x:W.x,y:ly,z:W.z,angle:-v.yaw,deck:{id:dId,hull:v.hull,x:lx,y:ly,z:lz},wound:{x:Math.sin(outA),z:-Math.cos(outA),side:i%2?1:-1,blast:true,hard:true,ball:kind==='grape'?1:1.3,part:'chest'}})
+  }
+ }
  if(kind==='hot'||kind==='pot'){
   v.scorched=true
   if(!v.fire)v.embers=0

@@ -6,6 +6,7 @@ import {women,child} from '../shared/citizens.js'
 import {resident} from './crowd.js'
 import {wearTownKit} from './kitOutWear.js'
 import {castsNear,worldPose} from '../shared/population.js'
+import {deckPlace} from './deckPeople.js'
 import {bindStations,stationHand} from './stationHand.js'
 import {seeded} from '../shared/rules.js'
 import {outfit} from './wardrobe.js'
@@ -38,7 +39,7 @@ export function population(throng){
   for(const p of g.players||[])if((p.travel||p.flight)&&!p.soar)players.push(p)
   for(const c of castsNear(g.shore,eye,140,g.w)){
    const plan=c.prepare?.(g.w,g.shore,players)
-   for(const p of c.roster?.(g.w,g.shore,eye,80,players,g.options?.quality)??c.people){
+   for(const p of c.roster?.(g.w,g.shore,eye,80,players,g.options?.quality,g)??c.people){
     const key=p.key
     let q=live.get(key)
     if(q?.station||q?.group)q=null
@@ -53,15 +54,18 @@ export function population(throng){
      if(p.role==='speech'){look.style=1;look.second=0x63352e}
      const hand=stationHand(throng,{as:p.as,look,size:p.size,hat:p.hat,detail:p.detail},null)
      hand.populationKey=key;hand.shotId=child(p)?false:key;hand.offset=p.offset??(p.pair!=null?0:r()*6)
+     if(p.steam)hand.voice=women.has(p.as)?3+Math.floor(r()*3):Math.floor(r()*3)
      q={...o,person:p,cast:c,hand}
      live.set(key,q)
      if(c.village)q.release=resident(key,()=>throng.actor(hand))
     }
     if(p.talk)q.hand.talk=p.talk
     q.person=p;q.frame=frame
-    wearTownKit(q.hand,g.w.province?.outfits?.[key]||p)
+    if(p.deckHull)deckPlace(g,p,q)
+    if(p.deckHull?.kind!=='ship')wearTownKit(q.hand,g.w.province?.outfits?.[key]||p)
     if(q.held>=frame&&!(g.w.province?.casualties?.[key]?.alarm>g.w.time)){
-     Object.assign(q,q.stop);q.a=Math.atan2(q.x-q.face.x,q.z-q.face.z);q.clip='chat';q.run=g.w.time
+     if(!p.mobile)Object.assign(q,q.stop)
+     q.a=Math.atan2(q.x-q.face.x,q.z-q.face.z);q.clip='chat';q.run=g.w.time
     }
     if(!p.mobile&&!c.deck&&!c.site?.settle?.floating)peopleStep(q,g.clock)
     q.hand.put(q.x,q.y,q.z,q.a,q.clip,strideOf(q.hand,q.clip,q.run),q.prop)

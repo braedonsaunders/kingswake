@@ -6,6 +6,8 @@ import {isGun,gunUpgradeInfo} from '../shared/arms.js'
 import {shipOf,steamAt} from '../shared/steamers.js'
 import {free,toWorld} from '../shared/steamDeck.js'
 import {hullPlan,shipOfDeck} from '../shared/hullDeck.js'
+import {overRailCheck} from '../shared/deckFall.js'
+import {siteById,floatPose} from '../shared/sites.js'
 import {walkable} from '../shared/lakeside.js'
 import {DAY} from '../shared/holds.js'
 import {settle,sorted,arrange,place as placeInPack,lift,square} from '../shared/slots.js'
@@ -36,7 +38,23 @@ function spoils(e,id){
 }
 
 function deckPose(world,d){
- if(d.hull)return shipOfDeck(world.w.fleet,d.id)
+ const id=String(d.id||'')
+ if(d.site||id.startsWith('site:')){
+  const s=siteById.get(d.site||id.slice(5))
+  return s&&floatPose(s,world.w.time,world.w.province?.sites?.state)
+ }
+ if(d.hull||id.startsWith('e:')||id.startsWith('p:')){
+  const foe=shipOfDeck(world.w.fleet,id)
+  if(foe)return foe
+  const num=id.startsWith('p:')?+id.slice(2):+id
+  for(const p of world.active?.values()||[]){
+   if(p.ship?.id===num)return p.ship
+   const s=p.ships?.find(o=>o.id===num)
+   if(s)return s
+  }
+  const b=world.w.province?.berths?.find(o=>o.ship?.id===num)
+  return b?.ship||null
+ }
  const s=shipOf.get(d.id)
  return s&&steamAt(world.atlas,s,world.w.time,world.w.province.steam?.[d.id])
 }
@@ -50,7 +68,7 @@ function place(world,e,bags){
   if(d&&pose){
    const f=stand(x,z,d.y)
    if(!f)continue
-   pos={...toWorld(pose,x,z),y:f[0],deck:{id:d.id,hull:d.hull,x,z,y:f[0]}}
+   pos={...toWorld(pose,x,z),y:f[0],deck:{id:d.id,hull:d.hull,site:d.site,x,z,y:f[0]}}
   }else{
    const q={x:e.x,y:e.y,z:e.z}
    if(!walkable(world.atlas,q,x,z,world.w.province))continue
@@ -76,7 +94,8 @@ function landing(world,e){
 }
 export const layDown=(world,e)=>leaveLoot(world,e,null)
 export function leaveLoot(world,e,goods){
- const {w}=world,v=w.province,bags=v.loot??=[]
+ const {w}=world,v=w?.province;if(!v)return null
+ const bags=v.loot??=[]
  // Several systems can report the same death. A later life may reuse an id.
  if(e.id!=null){
   const prior=v.bodies?.find(b=>b.actor===e.id&&b.at===w.time)
@@ -91,11 +110,12 @@ export function leaveLoot(world,e,goods){
  const by=e.name||fighters[e.kind]?.name||'Watchman',d=e.deck
  const wet=!d&&e.y<0
  const position={x:e.x,y:wet?0:e.y,z:e.z,wet,boat:e.boat}
- if(d)position.deck={id:d.id,x:d.x,y:d.y,z:d.z,hull:d.hull}
+ if(d)position.deck={id:d.id,x:d.x,y:d.y,z:d.z,hull:d.hull,...(d.site?{site:d.site}:{})}
  const kind=e.beast?(e.kind==='deer'?e.index?'doe':'buck':e.kind):e.civilian?'settler':e.maxHp?'vanguard':e.kind||'bandit'
  const deck=d&&deckPose(world,d)
+ const over=d&&overRailCheck(d,e.wound,deck?.yaw||0)
  const b={id,by,kind,actor:e.id,bearing:deck?.yaw,wound:e.wound,at:w.time,scale:e.scale,as:e.as,seed:e.seed,port:e.maxHp?e.port:undefined,
-  beast:e.beast,angle:e.beast?-e.yaw:(e.angle||0)+(deck?.yaw||0),...position}
+  beast:e.beast,angle:e.beast?-e.yaw:(e.angle||0)+(deck?.yaw||0),...(over?{overRail:over}:{}),...position}
  if(from)b.from=from.map(n=>Math.round(n*100)/100)
  if(goods===null){(v.bodies??=[]).push(b);return b}
  const surface=wet||e.beast?position:place(world,e,bags)
@@ -115,6 +135,12 @@ function carryBody(world,b){
  const d=b.deck
  if(!d)return
  const s=world.w.province.damageAtSea?.['s'+d.id]?.sunk!=null?null:deckPose(world,d)
+ // Over-rail bodies clear the bulwark and detach into the lake once wet.
+ if(b.overRail&&world.w.time-b.at>=.85){
+  if(s)Object.assign(b,toWorld(s,d.x+b.overRail.dx,d.z+b.overRail.dz))
+  delete b.deck;delete b.overRail;b.y=0;b.wet=true
+  return
+ }
  if(s)Object.assign(b,toWorld(s,d.x,d.z))
  else{delete b.deck;b.y=0;b.wet=true}
 }
