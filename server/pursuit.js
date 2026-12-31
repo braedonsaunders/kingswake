@@ -36,7 +36,7 @@ export const rankOf=j=>ranks[min(5,max(0,j?.level||0))]
 
 // How far off somebody standing in the open at noon is picked out.
 const far=72
-export function sees(w,d,g,q,alert){
+export function sees(w,d,g,q,alert,pace=1){
  const dx=q.x-g.x,dz=q.z-g.z,r=hypot(dx,dz)
  if(q.deck||q.depth>.4||r>far*1.2||abs(q.y-g.y)>12)return false
  const time=w.w.time,v=w.w.province,low=posture(q)
@@ -44,7 +44,9 @@ export function sees(w,d,g,q,alert){
  // Only a head shows above the water.
  if(q.swim)range*=.28
  else if(low){
-  range*=low===2?.2:.45
+  range*=low===2?.15:.32
+  // Small and not moving a muscle is how anybody hides.
+  if(pace<.3)range*=.5
   if(inBoughs(w.atlas.source||w.atlas,q,v.felled)>.1)range=min(range,3)
  }
  // Sharp ahead, poor to the side, and next to nothing behind the head.
@@ -118,7 +120,7 @@ export function track(w,post,p,inside,now){
   // Five looks a second is as quick as anybody's eyes, taken in turns.
   const looks=g.looks??=new Map()
   let look=looks.get(p.id)
-  if(!look||now>=look.next)looks.set(p.id,look={seen:sees(w,d,g,q,alert||g.rally>now),next:now+.18+(abs(g.id)%5)*.01})
+  if(!look||now>=look.next)looks.set(p.id,look={seen:sees(w,d,g,q,alert||g.rally>now,pace),next:now+.18+(abs(g.id)%5)*.01})
   if(look.seen&&!(q.depth>.4)){g.eye=p.id;eyes++}
   else if(hears(g,p,pace,now))heard=true
  }
