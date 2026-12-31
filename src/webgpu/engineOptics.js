@@ -1,7 +1,7 @@
 import * as T from 'three/webgpu'
 import {Fn,Loop,If,instanceIndex,positionGeometry,varyingProperty,float,vec2,vec3,vec4,mat3,uniform,screenUV as st,screenSize,globalId,texture,storageTexture,
  output,velocity as motion,positionPrevious,positionLocal,modelViewMatrix,mrt,mix,min,max,clamp,abs,dot,cross,length,normalize,fract,floor,sign,sin,cos,acos,
- pow,smoothstep,exp,log,sqrt,ivec2,textureSize} from 'three/tsl'
+ pow,smoothstep,exp,log,sqrt,ivec2,textureSize,screenCoordinate} from 'three/tsl'
 import {centreView} from './eyeSpace.js'
 import {eyeContext,centred,instanced,nearPoint} from './eyeView.js'
 import {airUniforms,shafts,calm,atmosphere} from './imageAir.js'
@@ -71,6 +71,23 @@ function contact(t,u,high,st,point,sky){
   cover.mulAssign(sky.shade(u.viewTo.mul(p),u.viewTo.mul(n),turn.mul(6.2831853)))
  })
  return vec4(mix(cover.sub(ground.mul(.92,cover,cover,cover.oneMinus())),1,smoothstep(end.mul(60/110),end,z)))
+}
+
+// Performance has no horizon search and no frames to average. Read the surface
+// from depth alone at half size, ask only the open sky, and turn the taps four
+// ways across each block of four pixels for the grade to even out.
+function skyOnly(depth,viewZ,u,sky){
+ const size=vec2(textureSize(depth)),q=ivec2(screenCoordinate.xy),c=q.mul(2)
+ const z=viewZ(depth.load(c).r),shade=float(1).toVar()
+ // The hands are drawn in front of the world and stand on nothing.
+ If(z.greaterThan(0).and(z.lessThan(40)),()=>{
+  const at=(x,y)=>{const k=c.add(ivec2(x,y));return eye(vec2(k).add(.5).div(size),viewZ(depth.load(k).r),u)}
+  const p=at(0,0),r=at(1,0).sub(p),l=p.sub(at(-1,0)),top=at(0,-1).sub(p),b=p.sub(at(0,1))
+  const n=normalize(cross(abs(r.z).lessThan(abs(l.z)).select(r,l),abs(top.z).lessThan(abs(b.z)).select(top,b)))
+  const f=fract(screenCoordinate.xy.mul(.5)),k=f.x.greaterThan(.5).select(1,0).add(f.y.greaterThan(.5).select(2,0))
+  shade.assign(sky.shade(u.viewTo.mul(p),u.viewTo.mul(n),float(k).add(.37).mul(Math.PI/2),8))
+ })
+ return vec4(shade)
 }
 
 function soften(lin,source,st){
@@ -294,7 +311,7 @@ function shower(u){
  })()
 }
 
-function grade(t,bloom,meter,levels,u,low,portrait,depth,viewZ){
+function grade(t,bloom,meter,levels,u,low,portrait,depth,viewZ,patch){
  const px=pixel(t),tap=(x,y)=>sample(t,st.add(vec2(x,y).mul(px))).rgb
  const c=tap(0,0).toVar(),n=tap(0,-1),s=tap(0,1),r=tap(1,0),l=tap(-1,0)
  if(low){
@@ -315,6 +332,10 @@ function grade(t,bloom,meter,levels,u,low,portrait,depth,viewZ){
   c.assign(mix(c,bent,bead))
  })
  if(low){
+  // Four taps half a texel out take in one block of turns.
+  const h=pixel(patch).mul(.5),soft=sample(patch,st.add(h)).r.add(sample(patch,st.sub(h)).r)
+   .add(sample(patch,st.add(h.mul(vec2(1,-1)))).r,sample(patch,st.add(h.mul(vec2(-1,1)))).r).mul(.25)
+  c.mulAssign(mix(soft,1,smoothstep(.5,2.6,luma(c)).mul(.55)))
   // Put the fog and water on the filtered colour. There is no need to
   // store an intermediate picture or a pyramid of its highlights.
   if(depth){
@@ -524,9 +545,10 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
   const hand=d.lessThan(HAND),range=hand.select(u.handClip,u.clip),z=hand.select(d.div(HAND),d)
   return range.x.mul(range.y).div(range.y.sub(z.mul(range.y.sub(range.x)))).mul(hand.select(-1,1))
  }
- function pass(name,reads,target,budget,make){
+ function pass(name,reads,target,budget,make,before){
   let quad
   graph.pass(name,{reads,writes:target?[target]:[],budget,draw({read,write}){
+   before?.()
    if(!quad){
     const material=new T.NodeMaterial()
     material.name=name;material.depthTest=material.depthWrite=material.toneMapped=false
@@ -544,12 +566,13 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
    }else quad.render(renderer)
   }})
  }
- const look=()=>sky.sync(camera,u.day.value,u.outside.value*(1-u.under.value))
+ const look=()=>sky.sync(camera,u.day.value,1-u.under.value)
  let post
  if(low){
   graph.target('meter',{width:1,height:1,format:'r32float',history:true})
   pass('exposure',['output',{name:'meter',before:true}],'meter',.05,r=>expose(r('output'),r('meter',{before:true}),u))
-  pass('grade',['output','meter','depth'],null,.45,r=>grade(r('output'),null,r('meter'),0,u,true,null,air&&r('depth'),viewZ))
+  pass('sky shade',['depth'],'shade',.2,r=>skyOnly(r('depth'),viewZ,u,sky),look)
+  pass('grade',['output','meter','depth','shade'],null,.45,r=>grade(r('output'),null,r('meter'),0,u,true,null,air&&r('depth'),viewZ,r('shade')))
  }else{
   if(air)pass('shafts',['depth'],'beams',.4,r=>shafts(r('depth'),u,shadows,quality==='high',viewZ))
   post=postProcess(graph,renderer,u,quality==='high',air,viewZ,levels,sky,look)
@@ -571,7 +594,8 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
    w=x;h=y
    graph.target('output',{width:w,height:h})
    graph.target('depth',{width:w,height:h,depth:true,history:true})
-   if(!low){
+   if(low)graph.target('shade',{width:Math.ceil(w/2),height:Math.ceil(h/2),format:'r8unorm'})
+   else{
     post.resize(w,h,size)
     if(air)graph.target('beams',{width:Math.ceil(w/4),height:Math.ceil(h/4)})
     graph.target('walked',{width:Math.ceil(w/4),height:Math.ceil(h/4),nearest:true})
@@ -623,7 +647,7 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
   turn=(turn+1)%Math.min(48,Math.ceil(8/(scale*scale)))
   u.jitter.value.set(low?0:.5-halton(turn+1,2),low?0:halton(turn+1,3)-.5)
   air?.(camera)
-  if(!low)sky.aim(camera)
+  sky.aim(camera,u.outside.value<.5)
   try{graph.run({scene,hold,history})}finally{
    history?.dispose()
    clipWas.copy(clipNow)

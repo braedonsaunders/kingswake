@@ -93,7 +93,7 @@ function filter({near,far,matrix,settings,vast},at,normal){
 // on the ground. A map drawn from straight above answers it for every solid
 // thing, on a slope or a moving deck as much as on a street.
 const SKY_DEEP=24,SKY_REACH=.75,SKY_TAPS=12
-function openSky({map,sunMap,at,toSun,light,settings},rel,normal,turn){
+function openSky({map,sunMap,at,toSun,light,settings},rel,normal,turn,taps=SKY_TAPS){
  // An upright face answers for the air just in front of it: an ankle under a
  // skirt and the foot of a wall are shaded, a shoulder is not. Undersides are
  // left alone, the lamps and the ground light those.
@@ -102,8 +102,8 @@ function openSky({map,sunMap,at,toSun,light,settings},rel,normal,turn){
  const edge=rim(p.sub(.5))
  If(edge.lessThan(.49).and(face.greaterThan(0)).and(light.y.greaterThan(0)),()=>{
   const lean=normal.xz.div(normal.y.max(.45)).mul(up),hidden=float(0).toVar()
-  Loop(SKY_TAPS,({i})=>{
-   const f=float(i).add(.5).div(SKY_TAPS),a=turn.add(float(i).mul(2.39996))
+  Loop(taps,({i})=>{
+   const f=float(i).add(.5).div(taps),a=turn.add(float(i).mul(2.39996))
    const d=circle(a).mul(f.mul(SKY_REACH))
    const depth=textureLoad(map,ivec2(p.add(d.mul(at.w)).mul(size).clamp(0,size-1)))
    // Ground rising up a slope or a tilted deck is not something standing on it,
@@ -119,7 +119,7 @@ function openSky({map,sunMap,at,toSun,light,settings},rel,normal,turn){
    lit.assign(depth.greaterThanEqual(q.z.add(settings.x)).select(1,0))
   })
   // One person fills only part of the circle. Let that part count for much.
-  const covered=hidden.mul(3.2/SKY_TAPS).min(1)
+  const covered=hidden.mul(3.2/taps).min(1)
   shade.assign(covered.mul(face,mix(.7,1,up),light.y,light.x.mul(mix(.6,.4,lit)).oneMinus(),.86,smoothstep(.4,.49,edge).oneMinus()).oneMinus())
  })
  return shade
@@ -223,7 +223,7 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
  const above=shadowCache(roofMap,movers),over=new T.Vector3(),wanted=new T.Vector3(),ahead=new T.Vector3(),eyeAt=new T.Vector3()
  const skyUniforms={map:roofMap.depthTexture,sunMap:near.depthTexture,settings,
   at:uniform(new T.Vector4()),toSun:uniform(new T.Matrix4()),light:uniform(new T.Vector2())}
- let aimed=false,drawn=false,age=0
+ let aimed=false,drawn=false,age=0,inside=false
  camera(roof,skyHalf,SKY_DEEP+1,skySize)
  roof.shadow.camera.openSky=true
  roof.shadow.camera.up.set(0,0,-1)
@@ -371,23 +371,28 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
  }
  // The frame graph says where the eye is and whether it is out of doors
  // before the world is drawn, and reads the map where it was last drawn.
- function aim(eye){
+ function aim(eye,roofed=false){
+  inside=roofed
   eyeAt.setFromMatrixPosition(eye.matrixWorld)
   eye.getWorldDirection(ahead).setY(0).normalize()
   // Most of the map goes where the eye looks. Move it in whole steps so
   // that what stands still is drawn once.
   const reach=skyHalf*.6,step=4
-  wanted.set(Math.round((eyeAt.x+ahead.x*reach)/step)*step,Math.round((eyeAt.y+2.4)*2)/2,Math.round((eyeAt.z+ahead.z*reach)/step)*step)
+  // The map begins a metre under its camera. In a room cut it off just over
+  // the head, or the ceiling would stand over every floor; tables, stools and
+  // people are all lower.
+  wanted.set(Math.round((eyeAt.x+ahead.x*reach)/step)*step,Math.round((eyeAt.y+(inside?1.25:2.4))*4)/4,Math.round((eyeAt.z+ahead.z*reach)/step)*step)
   aimed=true
  }
- function sync(eye,day,outside){
+ function sync(eye,day,dry){
   eyeAt.setFromMatrixPosition(eye.matrixWorld)
   skyUniforms.at.value.set(eyeAt.x-over.x,over.y-1-eyeAt.y,eyeAt.z-over.z,.5/skyHalf)
   skyUniforms.toSun.value.copy(matrix.value).multiply(shift.makeTranslation(eyeAt))
-  const direct=key.castShadow?T.MathUtils.smoothstep(key.intensity,.4,3.2):0
-  skyUniforms.light.value.set(direct,drawn&&outside?.35+.65*day:0)
+  // Indoors the light comes from windows and lamps, whatever the hour.
+  const direct=key.castShadow&&!inside?T.MathUtils.smoothstep(key.intensity,.4,3.2):0
+  skyUniforms.light.value.set(direct,drawn?dry*(inside?.6:.35+.65*day):0)
  }
- const sky={aim,sync,shade:(rel,normal,turn)=>openSky(skyUniforms,rel,normal,turn)}
+ const sky={aim,sync,shade:(rel,normal,turn,taps)=>openSky(skyUniforms,rel,normal,turn,taps)}
  return {key,wide,maps:{near,far,roof:roofMap,vast},matrix,settings,extra,sky,follow,draw,
   far(mesh){extra.add(mesh);return mesh},
   refresh(){due=true},
