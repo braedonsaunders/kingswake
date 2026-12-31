@@ -19,7 +19,13 @@ export const makes={
  storm:{name:'Storm Captain',guard:51,shot:39,warm:43,weight:39,bonus:'Your silver gorget rings before a squall arrives.',source:'Dive for lost port relics or visit the royal outfitter in the capital.',port:'crown',price:46,issued:true,coat:true},
  warden:{name:'Winter Warden',guard:44,shot:30,warm:88,weight:38,bonus:'The hood keeps out winter chill on dry land.',source:'Work the set from fur and steel at a weapons bench, or visit the Rookhaven outfitter.',fur:true,port:'rook',price:36,coat:true},
  sturgeon:{name:'River Sovereign',guard:54,shot:43,warm:37,weight:40,bonus:'The scales keep you warm while swimming.',source:'Find the other scales at the Deux-Rives outfitter.',port:'deux',price:43,issued:true},
- ranger:{name:'Night Ranger',guard:38,shot:26,warm:31,weight:22,bonus:'Crouch still in darkness to hide from distant camp lookouts.',source:'Win pieces from defeated outlaw camp chests or visit the Pinefast outfitter.',port:'pine',price:31,issued:true,coat:true}
+ ranger:{name:'Night Ranger',guard:38,shot:26,warm:31,weight:22,bonus:'Crouch still in darkness to hide from distant camp lookouts.',source:'Win pieces from defeated outlaw camp chests or visit the Pinefast outfitter.',port:'pine',price:31,issued:true,coat:true},
+ diver:{name:'Copper Bell',guard:60,shot:48,warm:45,weight:54,bonus:'Hold your breath twice as long underwater.',source:'Find the rest at the Bellsound outfitter.',port:'bell',price:44,issued:true},
+ beacon:{name:'Lighthouse Keeper',guard:42,shot:33,warm:66,weight:33,bonus:'Rain and storm wind never chill you through the oilskin.',source:'Find the rest at the Lamplighters’ Rest outfitter.',port:'lamp',price:35,issued:true,coat:true},
+ parade:{name:'Crown Parade',guard:65,shot:52,warm:22,weight:52,bonus:'Nobody can shove you off balance.',source:'Commission the full suit at the White Stair outfitter.',port:'white',price:52,issued:true},
+ moose:{name:'Antlered Guard',guard:46,shot:32,warm:74,weight:41,bonus:'Animals let you come twice as close.',source:'Find the rest at the Oakmere outfitter.',fur:true,port:'oak',price:33,issued:true},
+ crease:{name:'Pond Keeper',guard:40,shot:54,warm:72,weight:32,bonus:'Blocks take a quarter less breath and cover more of your side.',source:'Find the full kit at the Cairnmarket outfitter.',port:'cairn',price:34,issued:true,coat:true},
+ dairy:{name:'Milk-Can Knight',guard:58,shot:45,warm:28,weight:49,bonus:'You get hungry half as fast.',source:'Find the rest at the Brinecourt outfitter.',port:'salt',price:29,issued:true}
 }
 // How much of a make each place is, and which garment or hat shows it.
 const part={head:.2,body:.45,hands:.15,legs:.1,feet:.1}
@@ -102,6 +108,48 @@ suit('ranger',[
  ['Briar breeches','Woven straps hold the knee guards in place.'],
  ['Quiet boots','Soft heels for a gravel path.']
 ],0x273129,0x22231e,0x38261e,0x392821)
+suit('diver',[
+ ['Bell helmet','Bolted spun copper with barred glass. Nobody hears you swear inside.'],
+ ['Ballast corselet','Riveted copper collar and lead weights over dry canvas.'],
+ ['Seal gauntlets','Clamped brass cuffs keep the lake out of your sleeves.'],
+ ['Sounding trousers','Heavy canvas legs strapped with copper plates.'],
+ ['Lead boots','Half an anchor apiece. Fine on the bottom; slow on stairs.']
+],0x41463b,0x3b4036,0x423326,0x363a3e)
+suit('beacon',[
+ ['Lantern sou’wester','Oiled brim with a brass brow lamp. Moth-proof it is not.'],
+ ['Keeper’s oilskin','Brass-trimmed storm coat with steel bib and foghorn slung aft.'],
+ ['Watchman’s cuffs','Turned storm cuffs plated in riveted slate steel.'],
+ ['Reef breeches','Reinforced storm cloth buckled at the knee.'],
+ ['Headland boots','High waxed sea-boots with folded ochre tops.']
+],0x9e7728,0x283846,0x3b2a1e,0x201d1c)
+suit('parade',[
+ ['Plumed armet','Fluted steel visor under a royal crest tall enough to dust beams.'],
+ ['Sunburst cuirass','Mirror-fluted plate and crimson mantle beaten for the capital review.'],
+ ['Tournament gauntlets','Gilded cuffs jointed for a lance or a teacup.'],
+ ['Fluted cuisses','Chased steel thigh plates and winged knee guards over crimson.'],
+ ['Review sabatons','Polished greaves that take an hour to wipe and a minute to mud.']
+],0x7d1e2b,0x731d29,0x592229,0x4c525c)
+suit('moose',[
+ ['Antler helm','Two broad bull-moose palms bolted to iron. Sideways through every door.'],
+ ['Bush mantle','Riveted bog-iron chest plates beneath a shaggy winter hide.'],
+ ['Timber bracers','Studded rawhide and iron splints bound for heavy clearing.'],
+ ['Brush breeches','Spruce wool and rawhide thigh guards for thick alder.'],
+ ['Hoof boots','Bone-laced moose-hide greaves shod with cloven iron toes.']
+],0x2b4330,0x263c2b,0x4a3423,0x3d2a1c)
+suit('crease',[
+ ['Cage mask','Striped wool tuque over an iron-wire mask. Keeps out pucks and elbows.'],
+ ['Crease sweater','Maroon and cream wool strapped under a quilted leather belly pad.'],
+ ['Blocker and trapper','A board on the left, a basket on the right. Still holds an oar.'],
+ ['Padded breezers','Heavy quilted hip pads cut wide for dropping to one knee.'],
+ ['Pond pads','Buckled stitched-leather shin rolls over steel-rimmed pond boots.']
+],0x7c1f29,0x6e1d27,0x8f5b2d,0x221f1e)
+suit('dairy',[
+ ['Cream-pail helm','An upturned tin bucket with a spout, a bail handle and one hopeful slit.'],
+ ['Milk-can cuirass','Ten-gallon galvanized tin with brass badge and carrying handles.'],
+ ['Churn cuffs','Brass-hooped tin vambraces hammered on a creamery anvil.'],
+ ['Creamery breeches','Apron canvas strapped with tin bands and measuring-cup knees.'],
+ ['Flagon boots','Hooped tin greaves over barn-red creamery clogs.']
+],0xc9c0ac,0xbcb39f,0x5c3e28,0x4a3022)
 export const armourKeys=Object.keys(armour),bodyPlaces=Object.keys(part)
 export const isArmour=k=>typeof k==='string'&&Object.hasOwn(armour,k)
 export const hasArmour=(p,k)=>isArmour(k)&&(armour[k].free||!!p.gear?.[k])
@@ -141,13 +189,14 @@ export function soak(p,kind='cut'){
 // How quickly breath comes back under all that, and what a move costs.
 export const breathing=p=>Math.max(.7,1-Math.max(0,wearing(p).weight-14)/190)*(chilled(p)?.75:1)*(p.guards?.energy>0?1.35:1)
 export const dodgeShare=p=>setOf(p)==='quilt'?.67:1
-export const blockShare=p=>!shieldOut(p)?1:piecePower(wornOf(p,'shield'),gradeOf(p,wornOf(p,'shield'))).breath
-export const blockWidth=p=>shieldOut(p)?armour[wornOf(p,'shield')].wide:.12
+export const blockShare=p=>(setOf(p)==='crease'?.75:1)*(!shieldOut(p)?1:piecePower(wornOf(p,'shield'),gradeOf(p,wornOf(p,'shield'))).breath)
+export const blockWidth=p=>(shieldOut(p)?armour[wornOf(p,'shield')].wide:.12)-(setOf(p)==='crease'?.1:0)
 // Whoever has made a shield uses it; the round one takes a second rank in fighting to be any use.
 export const shieldOut=p=>wornOf(p,'shield')!=='buckler'||p.skills?.fighting>=2
-export const steady=p=>setOf(p)==='mail'
-export const hunger=p=>setOf(p)==='fur'?.5:1
-export const quiet=p=>setOf(p)==='hide'?.5:1
+export const steady=p=>['mail','parade'].includes(setOf(p))
+export const hunger=p=>['fur','dairy'].includes(setOf(p))?.5:1
+export const quiet=p=>['hide','moose'].includes(setOf(p))?.5:1
+export const diveAir=p=>setOf(p)==='diver'?.5:1
 // From 0 to 100. It only slows a person down: wounds close at half the pace and
 // breath comes back later. Nobody dies of it, and any fire or roof puts it right.
 // ---- Making it ----------------------------------------------------------------
@@ -158,9 +207,9 @@ export const nextCost=(p,k)=>gradeOf(p,k)?betterCost(k,gradeOf(p,k)):armour[k].c
 export const COLD=60
 export const chilled=p=>(p.chill||0)>=COLD
 // How cold it is where somebody stands, from 0, a summer's day, to 100.
-export function bite(time,q){
+export function bite(time,q,dry=false){
  const s=time%2400,night=s>1500?Math.min(1,(s-1500)/200):s<240?1-s/240:0,W=weatherAt(time,q.x,q.z)
- return Math.min(100,(q.swim?70:(q.wade||0)>.45?38:0)+night*42+W.rain*34+W.storm*14)
+ return Math.min(100,(q.swim?70:(q.wade||0)>.45?38:0)+night*42+(dry?0:W.rain*34+W.storm*14))
 }
 // Where it settles, for somebody with these clothes on.
 export function coldFor(time,q,p,w,sheltered=false){
@@ -168,5 +217,5 @@ export function coldFor(time,q,p,w,sheltered=false){
  const suit=wearing(p)
  if(q.swim?suit.set==='sturgeon':suit.set==='warden'||p.fed>time&&suit.set==='stove')return 0
  const winter=w?.yearStart!=null?seasonAt(w).cold:0
- return Math.max(0,Math.min(100,(bite(time,q)+winter*29)*(q.swim?1:1.25-suit.warm/80)))
+ return Math.max(0,Math.min(100,(bite(time,q,suit.set==='beacon')+winter*29)*(q.swim?1:1.25-suit.warm/80)))
 }
