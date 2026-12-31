@@ -1,5 +1,6 @@
 import {yearOf,trackGap,cutsFor} from './ice.js'
 import {lakeDay,yearDays} from './season.js'
+import {homePortOf} from './ferries.js'
 
 // Sailing craft do not go in winter. Whoever is still under way when the frosts
 // begin finishes the passage, is worked into a berth off that town and lies there,
@@ -54,7 +55,7 @@ export function plan(chart,boats,from,until,pose){
   // At the first town she comes to, or the one she is lying at.
   const port=back?o.a:o.b,arrive=t<o.run?from+o.run-t:from,leave=(t<o.run?arrive:from-(t-o.run))+o.stay
   const out=back?0:half,again=((until+o.start-out)%o.P+o.P)%o.P,depart=until+(again?o.P-again:0)
-  const base=chart.ports.find(k=>k.id===port)||chart.ports.find(k=>k.id===(port==='deux'?'thorn':'crown'))
+  const base=homePortOf(chart,port)
   const n=taken[base.id]??=0,spot=winterBerths(chart,base)[n];taken[base.id]++
   const rest={port,arrive,leave,depart,spot}
   if(spot){

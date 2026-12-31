@@ -11,6 +11,11 @@ export const footbridge={x:-229,north:-29,south:70,deck:7.1}
 export const river={x:-30700,z:3900}
 const {x,deck}=footbridge
 export const ferryRoad=['','',2.9,[river.x+x,river.z+footbridge.north,river.x+x,river.z+footbridge.south],[deck,deck],[[0,1,0]]]
+// Packet wharf descriptor on the eastern timber pier, joined to Thornweir.
+export const deuxWharf={
+ id:'deux',name:'Deux-Rives',x:river.x+174,z:river.z-49,a:0,front:2.7,top:1.32,w:35,home:'thorn',many:2,calls:[0,20],
+ lane:[-30475,3862,-30400,3840,-30330,3770,-30240,3600,-30080,3440,-29920,3360,-29760,3360,-29600,3360,-29440,3240,-29280,3160,-29120,3120,-28960,3120,-28800,3080,-28640,3040,-28480,3080,-28320,3080,-28160,3080,-28000,3120,-27920,3280,-28080,3360,-28181,3413]
+}
 
 export function waterfront(){
  const pieces=[]

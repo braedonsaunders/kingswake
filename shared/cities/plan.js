@@ -1,14 +1,14 @@
 // Fictional districts. The pegs are offsets in metres from the river mouth.
 // A row follows one side of a survey line, or both. The gaps between rows
 // are real lanes, so a turn through a block always leads somewhere.
-import {waterfront,footbridge,river} from './waterfront.js'
+import {waterfront,footbridge,river,deuxWharf} from './waterfront.js'
 import {from} from '../plan.js'
 import {track} from '../roads.js'
 
 export const deux={
  id:'deux',name:'Deux-Rives',...river,
  text:'The duck in the top hat is running for mayor. Pick up a ballot at city hall.',
- quays:waterfront(),bridge:footbridge,
+ quays:waterfront(),bridge:footbridge,wharf:deuxWharf,coachStop:{x:river.x+16,z:river.z+156},
  wards:['La Grande-Rue','Vieux-Port','Les Forges','La Côte','Le Marché','Les Fumées','Le Trou','La Gare'],
  squares:[
   ['Marché',-118,-84,57,45,4],

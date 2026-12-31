@@ -42,5 +42,5 @@ const dockPoints=[
 ]
 export const dockRoad=Object.assign(
  ['crown','government',4.2,dockPoints.flatMap(([x,z])=>[x,z]),dockPoints.map(p=>p[2]),[]],
- {street:'timber'}
+ {street:'timber',ends:{start:'door'}}
 )

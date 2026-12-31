@@ -2,10 +2,11 @@ import {bridgePlan,bridgePoint,opening,obstacles,liftApproach,relative,leafAngle
 // The roads of the lake: where they run, how high they lie and what carries
 // them over the water. The ground itself is cut and filled to them, so that
 // trees, tyres, feet and the picture all agree. Laid out by tools/roads.mjs.
-import {forkRoads,dockRoad} from './cities/forkRoads.js'
-import {cityPreview,ferryRoad} from './cities/waterfront.js'
+import {ports} from './harbors.js'
+import {forkOrigin,forkRoads,dockRoad} from './cities/forkRoads.js'
+import {cityPreview,ferryRoad,river} from './cities/waterfront.js'
 import {rows,posts as rawPosts} from './roadLines.js'
-const {hypot,min,max,abs,floor,exp,sin,cos}=Math
+const {hypot,min,max,abs,floor,exp,sin,cos,atan2,round}=Math
 const runs=(a,k)=>{const out=new Array(a.length);if(k===2){let x=0,z=0;for(let i=0;i<a.length;i+=2){out[i]=(x+=a[i])/10;out[i+1]=(z+=a[i+1])/10}}else{let y=0;for(let i=0;i<a.length;i++)out[i]=(y+=a[i])/100}return out}
 // The optional last pair marks the stretch of an old road shared with a highway.
 export const unpack=table=>table.map(([from,to,width,line,y,bridges,,wide])=>{
@@ -19,30 +20,6 @@ if(cityPreview)roadLines.push(...forkRoads,dockRoad)
 for(const [number,ids] of [[17,[40,41,42,52,53,54,55,56,57,59,60]],[11,[43,58,65,66]],[64,[61,62,63]],[535,[64]],[654,[44,67,68]],[534,[69,70,71]]]){
  for(const id of ids)if(roadLines[id])roadLines[id].number=number
 }
-export const posts=[...rawPosts.map(p=>cityPreview&&p[0]===36714.3&&p[1]===-7112.4
- ?[p[0],p[1],[[-.94,['Bellows Fork',.2],['Corvenne',4]],[-.18,['Rookhaven',27.9],['Deux-Rives',84.6]],[2.34,['Fort La Vase',9.2],['Bellsound',10]]]]:p),
- [-22180.9,-547.5,[[.588,['Cairnmarket',4.2],['The Midsummer Stage',2.7]],[-1.344,['Veilwater',7.7],['Lamplighters’ Rest',18.2]]]],
- [-5892.3,1802.1,[[-1.855,['Elmwatch',9.9],['The Ferry Keepers',6.2]],[2.068,['Red Kilns',11.9]]]],
- ...(cityPreview?[
-  [36699.7,-7194.7,[[-2.12,['Bellows Fork',.2]],[-.25,['Corvenne',4.1],['Rookhaven',28]],[2.94,['Bellsound',10.1]]]],
-  [33170,-8768,[[-1.49,['Government Dock',.2]],[2.57,['Corvenne',.1],['Bellows Fork',3.8]],[-.58,['Rookhaven',23.8]]]],
-  [-30718,3754,[[-.13,['West Reach',22.3],['Lamplighters’ Rest',24.8]],[3.01,['Highway 535',17.4]],[1.45,['Place de la Cloche',.1]]]],
-  [-30674,4076,[[-.13,['Deux-Rives',.3],['West Reach',22.6]],[3.02,['Highway 535',17.1]],[-1.51,['La Gare',.1]]]]
- ]:[])]
-// Every non-junction highway boundary, island lane end and landmark spur carries a
-// visible barrier or trailhead post so no road ends unexplained in open country.
-export const roadEnds=[
- {road:64,which:'start',kind:'barrier',x:-39057.7,z:-19193,yaw:-3.048,label:'PROVINCE LINE\nHIGHWAY 535'},
- {road:70,which:'end',kind:'barrier',x:42268,z:17641.6,yaw:-2.001,label:'PROVINCE LINE\nHIGHWAY 534'},
- {road:71,which:'end',kind:'barrier',x:27447,z:21423.6,yaw:1.171,label:'PROVINCE LINE\nHIGHWAY 534'},
- {road:7,which:'end',kind:'trailhead',x:-7820.8,z:-12356.9,yaw:-.588,label:'SAINT ORRA\nISLAND LANE'},
- {road:46,which:'end',kind:'trailhead',x:8366.7,z:5218.9,yaw:-1.657,label:'BRIGADE CAMP\n82 m'},
- {road:47,which:'end',kind:'trailhead',x:-13359,z:766,yaw:-.524,label:'FERRY KEEPERS\n82 m'},
- {road:48,which:'end',kind:'trailhead',x:-20687,z:-953.2,yaw:2.531,label:'MIDSUMMER STAGE\n82 m'},
- {road:49,which:'end',kind:'trailhead',x:-18781.2,z:1859,yaw:-.174,label:'THE LONG SHOOT\n68 m'},
- {road:50,which:'end',kind:'trailhead',x:37724.7,z:-349.6,yaw:-2.269,label:'FORT LA VASE\n74 m'},
- {road:51,which:'end',kind:'trailhead',x:31191,z:-9943,yaw:-2.618,label:'DUCHESNAY FALLS\n82 m'}
-]
 export const isRoad=r=>r.length>4
 const index=new Map(),fine=new Map(),cell=n=>floor(n/128),key=(x,z)=>x+z*2048,small=n=>floor(n/48)
 // Metres of bank beyond the shoulder, at the most.
@@ -217,7 +194,7 @@ export function roadAt(x,z,reach=9){
  let best=null,edge=reach
  for(const s of index.get(key(cell(x),cell(z)))||[]){
   const a=x-s.u,b=z-s.v,t=min(1,max(0,(a*s.dx+b*s.dz)/s.rr)),d=hypot(a-t*s.dx,b-t*s.dz)
-  if(d-s.r<edge){edge=d-s.r;best={road:s.road,gap:d,edge:d-s.r,x:s.u+t*s.dx,z:s.v+t*s.dz,y:s.on?s.y0+(s.y1-s.y0)*t:null,at:s.at+t*s.long,yaw:Math.atan2(s.dx,-s.dz),width:s.r*2,bridge:s.bridge,wagon:s.r>1.5&&s.on}}
+  if(d-s.r<edge){edge=d-s.r;best={road:s.road,gap:d,edge:d-s.r,x:s.u+t*s.dx,z:s.v+t*s.dz,y:s.on?s.y0+(s.y1-s.y0)*t:null,at:s.at+t*s.long,yaw:atan2(s.dx,-s.dz),width:s.r*2,bridge:s.bridge,wagon:s.r>1.5&&s.on}}
  }
  return best
 }
@@ -391,3 +368,46 @@ export function wagonDistance(from,to){
  for(const u of stops[a.road])for(const v of stops[b.road])d=min(d,abs(a.at-u.at)+dist[u.n][v.n]+abs(b.at-v.at))
  return d+a.d+b.d
 }
+
+// Every non-junction road terminal that is not a town gate, camp clearing or
+// declared door gets a visible provincial barrier or trailhead post automatically.
+const portName=Object.fromEntries(ports.map(p=>[p.id,p.name]))
+const portAt=Object.fromEntries(ports.map(p=>[p.id,{x:p.landX,z:p.landZ}]))
+const endNames={brigade:'Brigade Camp',ferrymen:'Ferry Keepers',music:'Midsummer Stage',fleche:'The Long Shoot',lavase:'Fort La Vase',duchesnay:'Duchesnay Falls'}
+export const roadEnds=[]
+for(const [n,r] of roadLines.entries()){
+ const l=r[3]
+ for(const [which,i,j] of [['start',0,2],['end',l.length-2,l.length-4]]){
+  if(r.ends?.[which]||which==='start'&&r[1]==='gate'||which==='end'&&r[1]==='camp')continue
+  const x=l[i],z=l[i+1]
+  let joined=false
+  for(const s of spans(x,z,12)){
+   if(s.road===n)continue
+   const a=x-s.u,b=z-s.v,t=min(1,max(0,(a*s.dx+b*s.dz)/s.rr))
+   if(hypot(a-t*s.dx,b-t*s.dz)<12){joined=true;break}
+  }
+  if(joined)continue
+  const kind=r.number?'barrier':'trailhead'
+  const dx=kind==='barrier'?l[j]-x:x-l[j],dz=kind==='barrier'?l[j+1]-z:z-l[j+1]
+  const id=which==='end'&&r[1]!=='gate'?r[1]:r[0]
+  const name=(endNames[id]||portName[id]||id||'Trailhead').toUpperCase()
+  const label=r.endLabel||(r.number?'PROVINCE LINE\nHIGHWAY '+r.number:r[1]==='gate'?name+'\nISLAND LANE':name+'\nTRAILHEAD')
+  roadEnds.push({road:n,which,kind,x,z,yaw:atan2(dx,-dz),label})
+ }
+}
+// City junction signposts measure distances live along the wagon road graph.
+const km=(a,b)=>max(.1,round(wagonDistance(a,typeof b==='string'?portAt[b]:b)/100)/10)
+const signpost=(x,z,arms)=>[x,z,arms.map(([yaw,...to])=>[yaw,...to.map(([name,at])=>[name,typeof at==='number'?at:km({x,z},at)])])]
+const lavaseEnd={x:roadLines[50][3].at(-2),z:roadLines[50][3].at(-1)}
+const dockDoor={x:dockRoad[3][0],z:dockRoad[3][1]}
+const hwy535Junction={x:roadLines[63][3].at(-2),z:roadLines[63][3].at(-1)}
+export const posts=[...rawPosts.map(p=>cityPreview&&p[0]===36714.3&&p[1]===-7112.4
+ ?signpost(p[0],p[1],[[-.94,['Bellows Fork',forkOrigin],['Corvenne','crown']],[-.18,['Rookhaven','rook'],['Deux-Rives',river]],[2.34,['Fort La Vase',lavaseEnd],['Bellsound','bell']]]):p),
+ [-22180.9,-547.5,[[.588,['Cairnmarket',4.2],['The Midsummer Stage',2.7]],[-1.344,['Veilwater',7.7],['Lamplighters’ Rest',18.2]]]],
+ [-5892.3,1802.1,[[-1.855,['Elmwatch',9.9],['The Ferry Keepers',6.2]],[2.068,['Red Kilns',11.9]]]],
+ ...(cityPreview?[
+  signpost(36699.7,-7194.7,[[-2.12,['Bellows Fork',forkOrigin]],[-.25,['Corvenne','crown'],['Rookhaven','rook']],[2.94,['Bellsound','bell']]]),
+  signpost(33170,-8768,[[-1.49,['Government Dock',dockDoor]],[2.57,['Corvenne','crown'],['Bellows Fork',forkOrigin]],[-.58,['Rookhaven','rook']]]),
+  signpost(-30718,3754,[[-.13,['West Reach','west'],['Lamplighters’ Rest','lamp']],[3.01,['Highway 535',hwy535Junction]],[1.45,['Place de la Cloche',.1]]]),
+  signpost(-30674,4076,[[-.13,['Deux-Rives',.3],['West Reach','west']],[3.02,['Highway 535',hwy535Junction]],[-1.51,['La Gare',.1]]])
+ ]:[])]
