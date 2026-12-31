@@ -159,3 +159,15 @@ test('a ball past a watchman is answered from any range, in every watched town',
   w.watch.posts.clear()
  }
 })
+test('four stars and more send a hunting party after somebody in the open country',()=>{
+ const w=new World(),p=w.add('one','Marin')
+ w.action(p,{type:'expedition',op:'land'})
+ const port=w.atlas.ports.find(o=>o.id==='elm'),d=district(w.atlas,port)
+ const q={...d.world(0,d.high-260),yaw:0,pitch:0,steps:0}
+ q.y=w.atlas.height(q.x,q.z)
+ assert.ok(!jurisdiction(w,q))
+ p.travel=q;p.justice={level:4,port:port.id,fine:80,charge:'killing'}
+ for(let i=0;i<1100&&!w.watch.posts.get('patrol.'+p.id);i++)step(w)
+ const post=w.watch.posts.get('patrol.'+p.id)
+ assert.ok(post?.guards.length&&p.justice.pursuit)
+})
