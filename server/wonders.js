@@ -15,11 +15,15 @@ import {veuveHoistSabotage,veuveWeighOutcome,veuveBrandOutcome} from '../shared/
 import {wolseleyTarSabotage,wolseleySluiceOutcome,wolseleyTarOutcome} from '../shared/settle/wolseleyTimberSlide.js'
 
 const floats=wonders.filter(s=>s.drift)
+const crawlers=wonders.filter(s=>s.crawler)
 const beaten=new WeakMap()
 export function waterStop(q,w){
  return floats.find(s=>{
   const p=s.drift(w.time,w)
   return !s.gone&&Math.hypot(q.x-p.x,q.z-p.z)<12
+ })||crawlers.find(s=>{
+  const p=s.crawler(w.time,w)
+  return !s.gone&&Math.hypot(q.x-p.x,q.z-p.z)<(s.r||30)+(q.hull?70:12)
  })
 }
 
