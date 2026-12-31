@@ -1230,7 +1230,9 @@ export function advanceReload(game,p){
   return
  }
  if(!r||r.k!==k||!(r.start<=now&&r.end>r.start&&r.end-r.start<=loadTime(k)+.001)){
-  startLoading(game,p,k,now)
+  // Only an empty gun fills itself. One with rounds left waits to be asked.
+  if(rounds(p,k))p.reload=null
+  else startLoading(game,p,k,now)
   return
  }
  // A tick can be longer than one round takes. None of them is lost for it.
