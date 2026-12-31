@@ -11,8 +11,8 @@ export const levelled=(s,w,d,{x=0,z=0,fall=4.5,lawn}={})=>({shape:[{x,z,w,d,y:s.
 // --- a livery stable: the barn, its lean-to and the yard before it
 export const stable={x:-3.4,z:-5,w:11.6,d:14,y:.06,top:3.6,h:4,ridge:7.7,door:3.7,lean:{x0:2.5,x1:9.4,z0:-9.6,z1:1.6},yard:{x0:-11,x1:10.4,z1:13.9,gate:[-7.4,7]}}
 export function livery(s,o){
- const B=stable,R=room({...B,doors:[{side:'f',at:0,w:B.door}]}),Y=B.yard,L=B.lean
- return {dirt:[[-5.4,6.6,5.2,6.6,5],[-3.4,8,-1.4,13,3.4],[6,4,6,-7,2.6]],gate:[-.2,13.2,3.1],r:19.5,view:560,tall:9,...levelled(s,22,27,{x:-.3,z:1}),floors:[R.floor],rooms:[{...R.dark,y1:7}],
+ const B=stable,R=room({...B,doors:[{side:'f',at:0,w:B.door}]}),Y=B.yard,L=B.lean,lv=levelled(s,22,27,{x:-.3,z:1})
+ return {dirt:[[-5.4,6.6,5.2,6.6,5],[-3.4,8,-1.4,13,3.4],[6,4,6,-7,2.6]],gate:[-.2,13.2,3.1],r:19.5,view:560,tall:9,...lv,shape:[...lv.shape,R.cut],floors:[R.floor],rooms:[{...R.dark,y1:7}],
   solids:[...R.solids,
    // Stalls either side of the aisle, the tack room, hay and the oat bin.
    wall(-7.2,-2.9,3.9,9.7,3),wall(.45,-4.65,3.9,6.3,3),wall(.45,.3,3.9,3.2,3),wall(-7.5,-10,3.4,3.7,3),wall(1.35,-10.6,1.9,2.4,1.1),
@@ -25,8 +25,8 @@ export function livery(s,o){
 // --- a motor works: a brick garage with two wide doors
 export const garage={x:0,z:-4,w:16,d:10,y:.06,top:4.4,h:4.2,doors:[-4.4,4.4],door:4.6}
 export function motor(s,o){
- const G=garage,R=room({...G,t:.4,doors:G.doors.map(at=>({side:'f',at,w:G.door}))})
- return {dirt:[[-6,4.6,6,4.6,3.7]],gate:[0,8,3.2],r:17.5,view:560,tall:7,...levelled(s,21,22,{z:.6}),floors:[R.floor],rooms:[{...R.dark,y1:6}],
+ const G=garage,R=room({...G,t:.4,doors:G.doors.map(at=>({side:'f',at,w:G.door}))}),lv=levelled(s,21,22,{z:.6})
+ return {dirt:[[-6,4.6,6,4.6,3.7]],gate:[0,8,3.2],r:17.5,view:560,tall:7,...lv,shape:[...lv.shape,R.cut],floors:[R.floor],rooms:[{...R.dark,y1:6}],
   solids:[...R.solids,...[-6.72,-2.08,2.08,6.72].map(x=>wall(x,1.65,.2,1.2,3)),wall(0,-8.3,6.4,.9,1.1),post(-1.35,-4.6,.1,3.2),post(1.35,-4.6,.1,3.2),wall(0,-4.6,1.1,1.3,1),wall(-7.2,-7.6,1,2,1.4),wall(7.2,-7.4,1,2.2,2),wall(8.7,3,.9,3.4,1),wall(-8.9,1.6,.9,1.6,1.6)],
   beacon:[{x:0,z:1.6,y:3.3,colour:0xffa850,size:5,night:true}],
   folk:[{id:'keeper',x:1.5,z:3.3,y:0,a:0,as:o.as,dye:o.dye,far:120}],mark:{x:1.5,z:3.3,reach:3.1}}
@@ -49,7 +49,7 @@ export function hangarRoutine(id,time){
 export function hangar(s,o){
  const H=hangarPlan,J=H.jetty,S=H.slip,R=room({...H,t:.3,doors:[{side:'f',at:4,w:1.5},{side:'b',at:0,w:H.w-.6}]})
  const active=!!o.who
- return {dirt:[[-2,8.6,5,8.6,2.3]],gate:[2.4,10.4,1.6],r:22,view:700,tall:8,shape:[{x:0,z:6,w:18,d:15,y:s.y-.05,fall:5},{x:0,z:-1.5,w:12,d:4,y:s.y-.35,fall:1.5},{x:1,z:-21,w:17,d:21,y:-1.75,fall:5,mode:'cut'}],clear:[{x:0,z:1.5,w:19,d:24},{x:1.5,z:-15,w:12,d:14}],
+ return {dirt:[[-2,8.6,5,8.6,2.3]],gate:[2.4,10.4,1.6],r:22,view:700,tall:8,shape:[{x:0,z:6,w:18,d:15,y:s.y-.05,fall:5},{x:0,z:-1.5,w:12,d:4,y:s.y-.35,fall:1.5},{x:1,z:-21,w:17,d:21,y:-1.75,fall:5,mode:'cut'},R.cut],clear:[{x:0,z:1.5,w:19,d:24},{x:1.5,z:-15,w:12,d:14}],
   floors:[{x:0,z:1.5,w:13,d:9,y:0},...[-1,1].map(f=>f<0?{x:-5.65,z:-5.5,w:1.7,d:5,y:0}:{x:4,z:-5.5,w:4.8,d:5,y:0}),{x:S.x,z:(S.z0+S.z1)/2,w:S.w,d:S.z0-S.z1,y:S.to,to:0},{x:J.x,z:-8.7,w:J.w,d:1.5,y:J.y,to:0},{x:J.x,z:(-9.4+J.z1)/2,w:J.w,d:J.z1*-1-9.4,y:J.y}],
   solids:[...R.solids,wall(-5.7,3.2,1.2,4.4,1),wall(-1.5,5.3,4.6,.9,1.1),wall(5.9,-1.2,.8,3,1.2),...(active?[wall(5.9,-6.3,1.1,2.4,1.2),post(-6.9,-7.6,.14,7.6)]:[])],
   rooms:[{...R.dark,y1:7}],beacon:[{x:0,z:7,y:3.4,colour:0xffa850,size:5,night:true},...(active?[{x:J.x+.95,z:-20.2,y:1.2,colour:0xffb860,size:4,night:true}]:[])],

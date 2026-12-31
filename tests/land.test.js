@@ -29,7 +29,9 @@ test('Dry approaches, clear plots, no reserve or road under a stop',()=>{
   for(const [x,z,,radius=12] of Object.values(clearings))assert.ok(Math.hypot(x-s.x,z-s.z)>radius+s.r+5,s.id+' in camp')
   assert.equal(!!plan.claimed(s.x,s.z,s.r),false,s.id+' '+plan.claimed(s.x,s.z,s.r))
   plan.take(s.id,s,s.r,5)
-  assert.ok(Math.abs(atlas.height(s.x,s.z)-s.y)<.08,s.id+' is off the ground')
+  // Under a floor the ground is cut away, so that no bank comes through the boards.
+  const drop=s.y-atlas.height(s.x,s.z)
+  assert.ok(Math.abs(drop)<.08||s.house&&drop>0&&drop<.45,s.id+' is off the ground by '+drop)
   for(const o of s.solids)assert.ok([o.x,o.z,o.top].every(Number.isFinite),s.id)
   for(const m of s.marks)if(m.talk)for(const page of Object.values(m.talk.nodes))assert.ok(page.text,s.id)
   const {w,d}=s.shape[0]

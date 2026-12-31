@@ -208,9 +208,12 @@ function charge(w,p,d,crime){
  if(j.offenseAt===now&&j.level>=2)return
  if(!violent&&j.level)return
  const first=!j.level
- const debt=recordOffence(w,p,id,crime,violent?crime==='resist'?10:8:3,violent?min(3,max(2,j.level+1)):1)
+ // Scuffling with the watch is still two stars, however long it lasts. Put one
+ // of them down and it is something else: see escalate.
+ const stars=!violent?max(j.level||0,1):max(j.level||0,crime==='resist'?2:min(3,max(2,(j.level||0)+1)))
+ const debt=recordOffence(w,p,id,crime,violent?crime==='resist'?10:8:3,violent?min(3,stars):1)
  j.port=id;j.charge=crime;j.offenseAt=now;j.record=(j.record||0)+1
- j.level=violent?max(j.level||0,min(3,max(2,(j.level||0)+1))):max(j.level||0,1)
+ j.level=stars
  j.fine=debt?.fine||j.fine
  j.warning=false;j.pursuit=true;j.heat=0
  j.seen=now
@@ -530,6 +533,9 @@ function duel(w,post,g,p,now){
   return event('miss')
  }
  if(s?.evadeUntil>now){g.open=now+.7;return event('evade')}
+ const rank=rankOf(p.justice)
+ // Black powder in a hurry: plenty of balls go wide.
+ if(shot&&Math.random()>rank.aim){g.open=now+.5;return event('miss')}
  const result=meet(p,s,now,g.move,cos(q.yaw+facing(q,g))),block=result==='crack'
  if(result==='parry'){
   g.follow=0;g.open=g.stun=now+1.25
@@ -539,7 +545,7 @@ function duel(w,post,g,p,now){
  const hard=g.move==='crush'||g.move==='shove'
  // A cut into an exposed flank or an overextended attack bites deeper.
  const exposed=!shot&&(cos(q.yaw+facing(q,g))<0||now-s?.last<.48)
- const damage=Math.ceil((shot?14:hard?33:25)*(exposed?1.5:1)*(block?.4:1)*soak(p,shot?'shot':hard?'blunt':'cut'))
+ const damage=Math.ceil((shot?14:hard?33:25)*rank.force*(exposed?1.25:1)*(block?.4:1)*soak(p,shot?'shot':hard?'blunt':'cut'))
  // A watchman's last hit subdues the offender. It never fires the death
  // or raid rescue path, moves their ship, or awards loot to anyone.
  const n=min(max(0,p.hp-1),damage)
@@ -929,7 +935,8 @@ export function justiceEvent(w,msg){
  msg.wound=reaction(t,p.travel,msg.at,msg.n,msg.kind,now,!!msg.gun)
  if(msg.gun)Object.assign(msg.wound,ballImpact(t,p.travel,msg.at,msg.n,msg.wound.part,msg.gun))
  recoil(t,msg.wound,now)
- t.hp=max(0,t.hp-msg.n)
+ // No padding turns a ball in the head: hard comes from numbers, cover and aim.
+ t.hp=msg.gun&&msg.wound.part==='head'?0:max(0,t.hp-msg.n)
  if(!msg.gun&&(msg.kind==='cut'||msg.kind==='counter'))stung(t,now)
  msg.fatal=!t.hp
  t.flash=now+.17;t.open=0

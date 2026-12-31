@@ -23,7 +23,7 @@ export function governmentDock(footprint){
  for(const s of [-1,1]){
   for(const z of [-9,0,9])plot.solids.push(block(local,s*9,z,5.2,6.6,6.8))
  }
- plot.shape.push({x:0,z:0,w:25,d:31,a,turn:[cos(a),sin(a)],fall:5})
+ plot.shape.push({x:0,z:0,w:25,d:31,a,turn:[cos(a),sin(a)],fall:5},walls.cut)
  plot.floors.push(walls.floor)
  // Keep each piece small in the footstep index. One saved conflict
  // withdraws the whole pier, so it can never strand a visitor on an end.

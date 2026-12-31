@@ -72,6 +72,7 @@ export function publicRoom(b,pin,marks){
  const {plot,a,w,d}=b,o={x:0,z:0,a,w,d}
  const walls=room({...o,top,t:.38,doors:[{side:'f',at:0,w:3.2}]})
  plot.floors.push(walls.floor)
+ plot.shape.push(walls.cut)
  plot.solids.push(...walls.solids,block(o,0,z,width,.94,1.09))
  const benches=[]
  const seat=(x,z,w,y)=>{

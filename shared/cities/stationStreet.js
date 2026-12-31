@@ -78,6 +78,7 @@ export function stationStreet(origin,part,ledge,track,path){
     b.trade=desk
     b.room=r.dark
     b.plot.floors.push(r.floor)
+    b.plot.shape.push(r.cut)
     b.plot.solids.push(...r.solids,block(o,0,0,desk==='hotel'?8:4,1.08,1.13))
     if(desk==='hotel')for(const side of [-1,1])b.plot.solids.push(block(o,side*(w/2-3.52),d/2-1.4,6.9,5.6,4))
     if(desk!=='hotel')b.plot.solids.push(block(o,0,-3.3,desk==='cafe'?4.6:5.9,.72,desk==='cafe'?1.14:2.64))

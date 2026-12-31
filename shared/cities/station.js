@@ -47,6 +47,7 @@ export function glasshouse(footprint){
  const walls=room({...axis,w:40,d:12,top:6,doors:[{side:'f',at:0,w:5},{side:'b',at:0,w:5}]})
  office.plot.solids.push(...walls.solids,block(axis,-10,0,9,1.41,1.15),block(axis,10,0,9,1.41,1.15))
  office.plot.floors.push(walls.floor)
+ office.plot.shape.push(walls.cut)
  office.room={}
  marks.push({...from(axis,-10,26),label:'Parcels and lost property',id:'parcels',when:open,talk:{name:'Parcel clerk',nodes:{
   first:{text:'Mail goes by rail. People go by streetcar. The mayor went in a crate once, but he had a stamp.',choices:[

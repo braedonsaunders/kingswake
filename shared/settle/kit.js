@@ -1448,6 +1448,7 @@ export function planPlace(rawPlace,{register=false}={}) {
    if(b.type==='boathouse')doors.push({side:'b',at:0,w:sp.w-.8})
    const R=room({x:b.x,z:b.z,a,w:sp.w,d:sp.d,y:by+.08,top:sp.h,t:.26,doors})
    floors.push({...R.floor,_y0:.08,_b:b})
+   if(!place.floating)shape.push({...R.cut,_dy:.08-.45,_b:b})
    for(const sl of R.solids)solids.push({...sl,_y0:.08,_h:sp.h,_b:b})
    rooms.push({...R.dark,_y0:R.dark.y0-by,_y1:R.dark.y1-by,_b:b})
    if(b.type==='store'){
@@ -1643,12 +1644,12 @@ export function seatSite(s,baseHeight){
    if(b._src)b._src._y=b._y
   }
  }
- for(const sh of s.shape)if(sh._b)sh.y=s.y+(sh._b._y||0)-.02
+ for(const sh of s.shape)if(sh._b)sh.y=s.y+(sh._b._y||0)+(sh._dy??-.02)
  // The ground was levelled for one house after another, and the last of them
  // had its way with the floors of its neighbours. Where two of them disagree,
  // each keeps what is under its own roof, and the step lies between them.
  for(let i=s.shape.length;i--;)if(s.shape[i]._own)s.shape.splice(i,1)
- const pads=s.shape.filter(o=>o._b)
+ const pads=s.shape.filter(o=>o._b&&!o.room)
  if(!s.settle.floating)for(const b of s.settle.buildings||[]){
   const sp=buildingSpec(b),y=b._y||0;if(sp.tower)continue
   const r=hypot(sp.w,sp.d)/2

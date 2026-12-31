@@ -110,7 +110,7 @@ export function solid(mesh){
 // Keep the originals for deliberate ray tests, out of the frame walk.
 // Stock can arrive after the ward. Leave its parent in place so a bench
 // can still be found by someone looking for a seat.
-export function stageSet(stage,quality,still,shelves,keep){
+export function stageSet(stage,quality,still,shelves,keep,pavers){
  const entries=[]
  let alive=true,visible=true
  function take(mesh,handle){
@@ -122,6 +122,11 @@ export function stageSet(stage,quality,still,shelves,keep){
   if(!visible||reused)handle.show(visible)
  }
  for(const mesh of still)take(mesh,keep?.get(mesh)||stage.add(mesh,{shadow:mesh.castShadow,margin:mesh.material.kw?.place?1:0}))
+ if(pavers)for(const mesh of pavers){
+  const cover=registerPaving(stage,mesh)
+  cover(visible)
+  entries.push({cover})
+ }
  if(shelves.length)whenReady(()=>{
   if(!alive)return
   for(const parent of shelves){
@@ -136,18 +141,19 @@ export function stageSet(stage,quality,still,shelves,keep){
   keep.clear()
  }
  return {
-  get ready(){return alive&&entries.every(e=>e.handle.ready!==false)},
+  get ready(){return alive&&entries.every(e=>e.handle?.ready!==false)},
   show(on){
    if(on===visible)return
    visible=on
-   for(const {handle,cover} of entries){handle.show(on);if(cover)cover(on)}
+   for(const {handle,cover} of entries){handle?.show(on);if(cover)cover(on)}
   },
-  pick(visit){if(visible)for(const {mesh} of entries)visit(mesh)},
+  pick(visit){if(visible)for(const {mesh} of entries)if(mesh)visit(mesh)},
   remove(reuse){
    if(!alive)return
    alive=false
    for(const {mesh,parent,handle,cover} of entries){
     if(cover)cover(false)
+    if(!handle)continue
     if(reuse)reuse.set(mesh,handle)
     else handle.remove()
     parent.add(mesh)

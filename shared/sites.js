@@ -143,33 +143,45 @@ function crag(t,along){
  const u=along/6.4+.42*sin(along*.23)+.3*t*sin(along*.071),i=floor(u),q=u-i,w=smooth((q-.84)/.16)
  return column(i,t)*(1-w)+(w?column(i+1,t)*w:0)
 }
+function shapeOn(s,o,u,v,h){
+ let a=u-o.x,b=v-o.z
+ if(o.turn){const [c,n]=o.turn,k=c*a-n*b;b=n*a+c*b;a=k}
+ if(o.ring){
+  // A wall of rock all the way round, uneven along the top.
+  const d=max(0,abs(hypot(a,b)-o.ring)-o.t/2),inner=hypot(a,b)<o.ring,reach=inner?o.in:o.out
+  if(d>=reach)return h
+  const k=atan2(a,b),y=o.y+(o.rough||0)*(sin(5*k+1)+.6*sin(11*k+2)+.4*sin(23*k))
+  return max(h,h+(y-h)*(o.ledge&&!inner?crag(d/reach,k*o.ring):1-smooth(d/reach)))
+ }
+ const d=o.w?hypot(max(0,abs(a)-o.w/2),max(0,abs(b)-o.d/2)):hypot(a,b)
+ const reach=o.w?o.fall||4:o.r+(o.fall||0)
+ if(d>=reach)return h
+ const t=o.w?1-smooth(d/reach):1-smooth((d-o.r)/(o.fall||.001))
+ const base=o.y??(s.y+(o.dy||0))
+ const y=o.slope?base+(o.w?b:0)*o.slope:base
+ if(o.mode==='add')return h+y*t*(o.rough?.72+.28*sin(u*.11+2*sin(v*.07))*cos(v*.13+sin(u*.05)):1)
+ if(o.mode==='raise')return max(h,h+(y-h)*t)
+ if(o.mode==='cut')return min(h,h+(y-h)*t)
+ return h+(y-h)*t
+}
 export function mould(x,z,h){
  const list=groundSites(x,z)
  if(!list)return h
+ let rooms=false
  for(const s of list){
   if(s.gone||!s.shape.length)continue
   const dx=x-s.x,dz=z-s.z,u=s.c*dx-s.n*dz,v=s.n*dx+s.c*dz
   for(const o of s.shape){
-   let a=u-o.x,b=v-o.z
-   if(o.turn){const [c,n]=o.turn,k=c*a-n*b;b=n*a+c*b;a=k}
-   if(o.ring){
-    // A wall of rock all the way round, uneven along the top.
-    const d=max(0,abs(hypot(a,b)-o.ring)-o.t/2),inner=hypot(a,b)<o.ring,reach=inner?o.in:o.out
-    if(d>=reach)continue
-    const k=atan2(a,b),y=o.y+(o.rough||0)*(sin(5*k+1)+.6*sin(11*k+2)+.4*sin(23*k))
-    h=max(h,h+(y-h)*(o.ledge&&!inner?crag(d/reach,k*o.ring):1-smooth(d/reach)))
-    continue
-   }
-   const d=o.w?hypot(max(0,abs(a)-o.w/2),max(0,abs(b)-o.d/2)):hypot(a,b)
-   const reach=o.w?o.fall||4:o.r+(o.fall||0)
-   if(d>=reach)continue
-   const t=o.w?1-smooth(d/reach):1-smooth((d-o.r)/(o.fall||.001))
-   const y=o.slope?o.y+(o.w?b:0)*o.slope:o.y
-   if(o.mode==='add')h+=y*t*(o.rough?.72+.28*sin(u*.11+2*sin(v*.07))*cos(v*.13+sin(u*.05)):1)
-   else if(o.mode==='raise')h=max(h,h+(y-h)*t)
-   else if(o.mode==='cut')h=min(h,h+(y-h)*t)
-   else h+=(y-h)*t
+   if(o.room){rooms=true;continue}
+   h=shapeOn(s,o,u,v,h)
   }
+ }
+ // Room cuts run after every neighbour's terrace blend so an uphill plot
+ // beside a building can never push ground back up through its floor.
+ if(rooms)for(const s of list){
+  if(s.gone||!s.shape.length)continue
+  const dx=x-s.x,dz=z-s.z,u=s.c*dx-s.n*dz,v=s.n*dx+s.c*dz
+  for(const o of s.shape)if(o.room)h=shapeOn(s,o,u,v,h)
  }
  return h
 }

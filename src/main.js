@@ -77,7 +77,7 @@ import {captainWeapon} from '../shared/heavy.js'
 import {sizes,leader,takings} from '../shared/outlaws.js'
 import {camps as marches,byRoad} from '../shared/marches.js'
 import {frameMeter} from './performance.js'
-import {graphics,loadOptions,saveOptions} from './gpu.js'
+import {graphics,loadOptions,saveOptions,slowChip,switchOver} from './gpu.js'
 import {crewTags} from './crewTags.js'
 import {makeParty} from './party.js'
 import {makeCompany} from './company.js'
@@ -479,20 +479,7 @@ function home(){
  mode('menu')
  $('menu').innerHTML=account.face();account.ready()
  $('sound').innerHTML=icon(settings.mute?'mute':'sound');document.body.classList.toggle('muted',!!settings.mute)
- slowChip()
-}
-// A gaming laptop often gives a browser its small chip. Say so before the game
-// is judged by it, and say where the switch is.
-const switchOver=chip=>chip.software?'Turn on <b>graphics acceleration</b> in the browser’s settings, under <b>System</b>, and start it again.'
- :chip.windows?'If this computer also has a gaming card, open <b>Windows Settings › System › Display › Graphics</b>, add this browser, choose <b>High performance</b>, and start the browser again.'
- :'If this computer also has a faster card, tell it to use that one for this browser.'
-function slowChip(){
- const chip=graphics()
- $('chip')?.remove()
- if(chip.rank||sessionStorage.kwChip)return
- const el=document.createElement('aside');el.id='chip'
- el.innerHTML=`<strong>${chip.software?'No graphics card is being used':'Running on the built-in graphics chip'}</strong><small>${chip.name}</small><p>${switchOver(chip)}</p><button class="secondary small" data-do="chip">Got it</button>`
- $('front').append(el)
+ slowChip($('front'))
 }
 async function charted(){
  const {crossing}=await import('./crossing.js')
@@ -1593,16 +1580,27 @@ const still={fwd:0,right:0,run:0,jump:0,dive:0}
 let last=performance.now(),foes=0,mixTime=0,lastWorld=0
 // Rejoining the same account restores the server's current position, even
 // aboard a moving ship. Reload once to replace every device-owned resource.
-function graphicsLost(){
+// A browser shuts its graphics off after about three crashes, so the next try
+// is at once the lightest, and the one after that also draws fewer pixels.
+function graphicsLost(info={}){
  if(g.graphicsLost)return
  g.graphicsLost=true
  if(g.settled&&g.walker)pose()
- if(ws){ws.onclose=null;ws.onmessage=null;ws.close()}
- if(sessionStorage.kwGraphicsRetry)return unavailable('The graphics device was lost again. Automatic recovery stopped.')
- sessionStorage.kwGraphicsRetry=1
+ const tries=(+sessionStorage.kwGraphicsRetry||0)+1,was=settings.quality+' '+(settings.resolution||'auto')
+ if(ws){
+  // The server's own log is the only place where anybody can read why.
+  if(ws.readyState===1)ws.send(JSON.stringify({type:'graphics',chip:graphics().name,quality:was,tries,settled:!!g.settled,screen:innerWidth+'x'+innerHeight+'@'+devicePixelRatio,secs:Math.round(performance.now()/1000),why:String(info.reason||'')+' '+String(info.message||'')}))
+  ws.onclose=null;ws.onmessage=null;ws.close()
+ }
+ const lighter=settings.quality!=='low'||settings.resolution!=='performance'
+ if(settings.quality!=='low')settings.quality='low'
+ else settings.resolution='performance'
+ saveOptions(settings,true)
+ sessionStorage.kwGraphicsRetry=tries
+ if(!lighter||tries>4)return unavailable('The graphics card stopped responding again, even with the lightest graphics. Close every window of the browser, update the graphics driver, and try again.')
  sessionStorage.kwBack=1
- unavailable('Restarting graphics and reconnecting to your game.',true)
- setTimeout(()=>location.reload(),1600)
+ unavailable('The graphics card stopped responding. Starting again with lighter graphics.',true)
+ setTimeout(()=>location.reload(),2500)
 }
 function frame(ms){
  if(g.graphicsLost)return
