@@ -36,7 +36,7 @@ const beds={
 }
 export function showLoad(m,v){
  const k=v.load?.k||'';if(m.loadOf===k)return
- m.loadOf=k;m.load?.removeFromParent();m.load=null
+ m.loadOf=k;m.load?.removeFromParent();m.load?.release?.();m.load=null
  if(!k||!freight[k]||!beds[v.kind])return
  m.load=new T.Group();m.load.name='Load'
  for(const [x,y,z,a] of beds[v.kind]){const o=single(freight[k].prop);o.position.set(x,y,z);o.rotation.y=a;o.scale.setScalar(v.kind==='buggy'?.72:.6);m.load.add(o)}
