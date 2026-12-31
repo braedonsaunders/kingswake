@@ -570,6 +570,8 @@ function cityReply(p,c,heard){
  const fr=c.city==='deux'||c.voice.startsWith('qc-'),key=k=>fr?'fr-'+k:k,seed=Math.abs(p.seed||0)
  const special=c.sky==='rain'||c.sky==='storm'?'rain':c.part
  const pools=[key(c.work),c.city,key(special),key('again'),key('tired')]
+ // Each line is recorded by one voice of the pair: take the ones in theirs.
+ const own=Math.max(...(fr?qcCast:cityCast).map(pair=>pair.indexOf(c.voice))),take=own<0?seed%2:own
  if(seed%5===0)pools.unshift(key(special))
  else if(seed%4===0)pools.unshift(c.city)
  if(c.times)pools.unshift(key(c.times===1?'again':'tired'))
@@ -580,7 +582,7 @@ function cityReply(p,c,heard){
   const list=cityLines[heap]
   for(let i=0;i<list.length;i++){
    const j=(seed+c.times+i)%list.length,text=list[j]
-   if(j%2!==seed%2||!timely(text,c))continue
+   if(j%2!==take||!timely(text,c))continue
    if(!heard.has(text))return {heap,text}
    const at=past.indexOf(text)
    if(!spare||at<oldest){oldest=at;spare={heap,text}}
