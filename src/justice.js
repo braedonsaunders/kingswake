@@ -10,7 +10,6 @@ import {dressArmour} from './armourFit.js'
 import {actorAction,actorStep} from './tread.js'
 import {makePerson} from './people.js'
 import {dyed} from './figures.js'
-import {softShadows} from './portsAir.js'
 import {parryCue} from './edgeFeel.js'
 import {watches,charges,sentence,armed,decisionTime,arrestMoveTime,justicePhase} from '../shared/justice.js'
 import '../shared/lawPlaces.js'
@@ -219,8 +218,7 @@ export function makeJustice(scene,g){
  status.setAttribute('role','status')
  const answer=watchAnswer(g,status,element('watch-sentence'))
  voice.innerHTML='<b></b><span></span>'
- let last=-1,at=0,shadows
- const flat={lots:[],level:()=>0}
+ let last=-1,at=0
  return function watch(dt,camera,helm){
   const v=g.w.province?.justice,now=g.w.time
   if(last!==now){last=now;at=g.clock}
@@ -286,13 +284,6 @@ export function makeJustice(scene,g){
   for(const [id,a] of actors)if(!visible.has(id)){
    a.dispose()
    actors.delete(id)
-  }
-  if(actors.size&&g.options?.quality==='low'){
-   // Room for every officer of a city watch and the riders besides.
-   shadows??=softShadows(scene,flat,48)
-   shadows.update([...actors.values()].slice(0,48))
-  }else if(shadows){
-   shadows.dispose();shadows=null
   }
  }
 }
