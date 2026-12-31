@@ -155,7 +155,7 @@ function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
   }
   if(e.roadParty){
    const wound=reaction(e,p,at,n,kind,game.w.time,!!gun)
-   if(gun)Object.assign(wound,ballImpact(e,origin,at,n,wound.part))
+   if(gun)Object.assign(wound,ballImpact(e,origin,at,n,wound.part,gun))
    hitRoad(game.world,e,p,n,wound)
    emit(game,kind,{id:p.id,enemy:e.id,at,n,gun,wound,fatal:e.hp<=0})
    return
@@ -177,7 +177,7 @@ function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
   if(head&&distance(e,p)<9&&!e.beast&&!e.danger)n=max(154,n)
   if(gun&&!e.beast&&!e.contact){
     const now=game.w.time
-    Object.assign(wound,ballImpact(e,origin,at,n,wound.part))
+    Object.assign(wound,ballImpact(e,origin,at,n,wound.part,gun))
     if(e.limpSide&&!(e.limp>now))delete e.limpSide
     if(!e.danger||head||e.open>now)recoil(e,wound,now)
     else{

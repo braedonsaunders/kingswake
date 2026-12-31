@@ -904,7 +904,7 @@ export function justiceEvent(w,msg){
  // the point, parry or break the guard to land the full weight.
  if(msg.kind==='cut'&&t.target===p.id)msg.n=Math.ceil(msg.n*(t.wind?.52:.76))
  msg.wound=reaction(t,p.travel,msg.at,msg.n,msg.kind,now,!!msg.gun)
- if(msg.gun)Object.assign(msg.wound,ballImpact(t,p.travel,msg.at,msg.n,msg.wound.part))
+ if(msg.gun)Object.assign(msg.wound,ballImpact(t,p.travel,msg.at,msg.n,msg.wound.part,msg.gun))
  recoil(t,msg.wound,now)
  t.hp=max(0,t.hp-msg.n)
  msg.fatal=!t.hp

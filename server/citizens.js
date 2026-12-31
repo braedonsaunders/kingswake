@@ -8,7 +8,7 @@ import {processionPeople} from '../shared/processionPeople.js'
 import {minerAt} from '../shared/mineWorks.js'
 import {shipsOf} from './flotilla.js'
 import {hulls} from '../shared/navy.js'
-import {shipLife,orders,makeRoom,companyLife,cabinWatch,changeWatch} from '../shared/shipLife.js'
+import {shipLife,orders,makeRoom,companyLife,cabinWatch,changeWatch,gunDivisions,gunDetail,onDuty,crewKey,watchSize,watchKinds} from '../shared/shipLife.js'
 import {packetPlan} from '../shared/packetPeople.js'
 import {laneBoats} from '../shared/traffic.js'
 import {castPeople} from '../shared/population.js'
@@ -120,6 +120,7 @@ export function streetPeople(d,w,players=[],crowd=false){
  return out.filter(t=>(crowd||!child(t))&&!absent(w,t.key))
 }
 
+const batteries=gunDivisions()
 export function neighbours(world,q,crowd=false,reach=210){
  const w=world.w,v=w.province,out=[...eventPeople(world,q,reach),...processionPeople(world,q,reach),...passengers(world,q,reach),...travellers(world,q,false),...castPeople(world,q,reach)]
  if(world.traffic?.size)out.push(...roadTargets(world,q,'company'))
@@ -152,7 +153,7 @@ export function neighbours(world,q,crowd=false,reach=210){
  }
  for(const [,s] of shipsOf(world)){
   if(!s?.fit||s.hp<=0||s.id<0||!s.crew||!hulls[s.hull]||hypot(q.x-s.x,q.z-s.z)>reach+60)continue
-  const count=min(s.hull==='dreadnought'?6:9,Math.floor(hulls[s.hull].hands/2)+(s.fit.hold==='hammocks'?2:0))
+  const count=watchSize(s)
   const t=w.time,o=orders(s,t),watch=Array.from({length:count},(_,i)=>i<s.crew&&shipLife(s,t,i,o))
   const players=[]
   for(const p of world.active.values()){
@@ -162,10 +163,13 @@ export function neighbours(world,q,crowd=false,reach=210){
   }
   cabinWatch(s,t,watch,o,players);changeWatch(s,t,watch,o)
   makeRoom(s.hull,watch,players,s);companyLife(s,t,watch,o)
-  for(const [i,at] of watch.entries())if(at&&!at.hidden){
+  const hand=(at,i,as)=>{
    const {x,y,z}=at,deck={id:s.id,hull:s.hull,x,y,z}
-   out.push({...toWorld(s,x,z),y,deck,key:'crew.'+s.id+'.'+i,angle:at.yaw-s.yaw,friend:true,saved:true,
-    as:['sailor','deckhand','docker','sailor','smith','deckhand','docker','cook','sailor'][i],ship:s,seat:i})
+   out.push({...toWorld(s,x,z),y,deck,key:crewKey(s,i),angle:at.yaw-s.yaw,friend:true,saved:true,as,ship:s,seat:i})
+  }
+  for(const [i,at] of watch.entries())if(at&&!at.hidden)hand(at,i,watchKinds[i])
+  if(s.hull==='dreadnought')for(const post of batteries){
+   if(onDuty(post,s,o))hand(gunDetail(post,t,s,o,players),post.seat,post.as)
   }
  }
  for(const h of v.holds||[]){
@@ -269,7 +273,7 @@ export function harm(world,p,t,n,d,list,clear,msg){
  }
  const at=msg?.at||{x:t.x,y:t.y+1.25,z:t.z}
  t.wound=c.wound=reaction(t,q,at,n,msg?.kind||p.tool,now,!!msg?.gun)
- if(msg?.gun)Object.assign(c.wound,ballImpact(t,q,at,n,c.wound.part))
+ if(msg?.gun)Object.assign(c.wound,ballImpact(t,q,at,n,c.wound.part,msg.gun))
  const notify=(fatal=false)=>world.emit({type:'struck',wound:t.wound,impact:!msg,fatal,port:d?.port.id,index:t.index,key:t.key,by:p.id,tool:p.tool,at:{x:t.x,y:t.y,z:t.z},from:{x:q.x,z:q.z}})
  if(t.friend&&!msg?.gun&&!(c.warnings?.[p.id]>now||c.warn===p.id&&c.until>now)){
   notify();c.until=now+20;(c.warnings??={})[p.id]=c.until
