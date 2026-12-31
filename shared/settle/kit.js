@@ -1376,12 +1376,31 @@ export function settlePeople(site,ground,time=600,weather,law,w){
 const seatedSites=[]
 
 // Turn one settlement definition into a shared/sites.js site plan.
+// Nothing stands on a doorstep. Whatever is left loose in the way to an open
+// door is slid along the wall, by as much as it is wide.
+const LOOSE={lantern:.3,sign:.4,barrels:.6,crates:.7,stump:.6,fire:.8,kettle:.6,flag:.3,grindstone:.6,trough:1.1,sawhorse:.8,stones:1,table:1,bench:1,well:1,woodpile:1.4,cart:1.6,sledge:1.6,hitch:1.6,washing:2}
+function clearDoorsteps(buildings,props){
+ for(const b of buildings){
+  const sp=buildingSpec(b)
+  if(!sp.open||sp.tower||sp.shore||sp.pavilion)continue
+  const a=b.a||0,c=cos(a),n=sin(a)
+  for(const pr of props){
+   const wide=!pr.custom&&!pr.to&&LOOSE[pr.type]
+   if(!wide)continue
+   const dx=pr.x-b.x,dz=pr.z-b.z,u=c*dx-n*dz,v=n*dx+c*dz,clear=sp.door/2+.35+wide
+   if(abs(u)>=clear||v<sp.d/2-.3||v>sp.d/2+(sp.porch||0)+1.4+wide)continue
+   const shift=(u<0?-clear:clear)-u
+   pr.x+=c*shift;pr.z-=n*shift
+  }
+ }
+}
 export function planPlace(rawPlace,{register=false}={}) {
  const place=tightenPlan(rawPlace)
  // Whatever somebody can go to needs a name.
  for(const [i,o] of (place.props||[]).entries())o.id??=o.type+'.'+i
  place.folk=[...place.people||[],...residents(place)]
  const seed=seedOf(place.id),buildings=place.buildings||[],props=place.props||[],people=place.people||[],finds=place.finds||[]
+ clearDoorsteps(buildings,props)
  const isStop=place.size==='stop',cover=isStop?{sight:true}:{lawn:true}
  const shape=[],clear=[],floors=[],solids=[],rooms=[],marks=[],sounds=[],dirt=(place.paths||[]).map(([x0,z0,x1,z1,w=1])=>[x0,z0,x1,z1,isStop?min(w,.8):w])
  let tall=5

@@ -439,3 +439,30 @@ test('no paved town or city has drawn ground poking above its paving',()=>{
  }
  ends(faults,0,'ground above paving')
 })
+
+// Nothing stands on a doorstep: from in front of every open house one walks
+// straight up and in.
+test('the way in at every open door is clear',()=>{
+ const barred=[]
+ let doors=0
+ for(const s of villages)for(const b of s.settle.buildings||[]){
+  const sp=buildingSpec(b)
+  if(!sp.open||sp.tower||sp.shore||sp.pavilion)continue
+  const o={x:b.x,z:b.z,a:b.a||0},y=s.y+(b._y||0)+.08,front=sp.d/2+(sp.porch||0)
+  const at=(u,v)=>{const l=from(o,u,v);return toWorld(s,l.x,l.z)}
+  // Either half of the doorway will do, as it does for a person.
+  const ways=(sp.openFront?[0,-sp.w*.3,sp.w*.3]:[0,-.3,.3]).map(u=>{
+   const start=at(u,front+1.3),p=body(start.x,start.z,y)
+   p.y=nearbyGround(chart,{...p,y:y+.3},start.x,start.z,land)
+   for(let v=front+1.3;v>=sp.d/2-.45;v-=.12){
+    const q=at(u,v)
+    if(!walkable(chart,p,q.x,q.z,land))return v-sp.d/2
+    p.x=q.x;p.z=q.z;p.y=nearbyGround(chart,p,q.x,q.z,land)
+   }
+  })
+  doors++
+  if(ways.every(w=>w!==undefined))barred.push(s.id+'.'+b.id+' '+b.type+' at '+ways[0].toFixed(1))
+ }
+ assert.ok(doors>250,'doors tried: '+doors)
+ ends(barred,0,'open doors barred')
+})

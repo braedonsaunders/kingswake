@@ -51,7 +51,7 @@ export function sieve(floorAt,ground){
   }
   return out
  }
- function triangle(a,b,c,leaf){
+ function triangle(a,b,c,leaf,cloth){
   let x0=min(a[0],b[0],c[0]),x1=max(a[0],b[0],c[0]),z0=min(a[2],b[2],c[2]),z1=max(a[2],b[2],c[2])
   const y0=min(a[1],b[1],c[1]),y1=max(a[1],b[1],c[1])
   const [mx,mz]=unturned((x0+x1)/2,(z0+z1)/2,turn),g=ground(mx,mz)
@@ -61,8 +61,12 @@ export function sieve(floorAt,ground){
   // under the end of a pew would otherwise close the aisle.
   const knee=floorAt(mx,mz,max(y0,g))+STEP
   if(y1<=knee)return
+  // One stoops under canvas: a tent's roof is no wall.
+  const chest=knee+.5
+  if(cloth&&y0>=chest)return
   let shape=[a,b,c]
-  if(y0<knee){
+  if(y0<knee||cloth&&y1>chest){
+   if(cloth)shape=cut(shape,1,chest,-1)
    shape=cut(shape,1,knee,1)
    x0=Infinity;x1=-Infinity;z0=Infinity;z1=-Infinity
    for(const p of shape){x0=min(x0,p[0]);x1=max(x1,p[0]);z0=min(z0,p[2]);z1=max(z1,p[2])}
@@ -90,10 +94,10 @@ export function sieve(floorAt,ground){
    const move=(x,y,z)=>{corner.set(x,y,z);if(matrix)corner.applyMatrix4(matrix);return [corner.x,corner.y,corner.z]}
    for(const [name,batch] of Object.entries(m.batches)){
     if(AIR.has(name))continue
-    const leaf=LEAF.has(name)?1:0,v=batch.vertices
+    const leaf=LEAF.has(name)?1:0,cloth=name==='canvas',v=batch.vertices
     // A roof keeps the height of its eave where the height of a vertex was.
     const at=i=>move(v[i*11],v[i*11+1],v[i*11+2])
-    for(let i=0;i<batch.used;i+=3)faces.push([at(batch.indices[i]),at(batch.indices[i+1]),at(batch.indices[i+2]),leaf])
+    for(let i=0;i<batch.used;i+=3)faces.push([at(batch.indices[i]),at(batch.indices[i+1]),at(batch.indices[i+2]),leaf,cloth])
    }
    // Barrels, stools and sacks out of the library take the room of their boxes.
    for(const q of m.goods){
@@ -106,7 +110,7 @@ export function sieve(floorAt,ground){
    cells=sheets.get(turn)
    if(!cells)sheets.set(turn,cells=new Map())
    const lie=p=>{const [u,w]=turned(p[0],p[2],turn);return [u,p[1],w]}
-   for(const [a,b,c,leaf] of faces)triangle(lie(a),lie(b),lie(c),leaf)
+   for(const [a,b,c,leaf,cloth] of faces)triangle(lie(a),lie(b),lie(c),leaf,cloth)
   },
   // Hedges and bushes are one drawing stood in many spots. Leaves face every
   // way, so nothing squares them, and they are small enough that their corners
