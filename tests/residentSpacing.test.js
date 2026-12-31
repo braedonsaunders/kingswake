@@ -5,7 +5,13 @@ import {personAt} from '../shared/settle/kit.js'
 
 test('neighbours leave room through four whole days, including the change of station',()=>{
  const near=[],dry={rain:0,storm:0}
- let pairs=0
+ let pairs=0,brushed=0
+ // Somebody who has not stirred for a moment either way has settled. Anybody
+ // on the move may brush past: a step round in time cannot keep a full berth.
+ const settled=(s,p,q,t)=>!q.moving&&[-1.5,1.5].every(d=>{
+  const o=personAt(s,p,t+d,dry)
+  return !o.moving&&Math.hypot(o.x-q.x,o.z-q.z)<.01
+ })
  for(const s of sites){
   const people=s.settle?.people
   if(!people||people.length<2)continue
@@ -17,12 +23,16 @@ test('neighbours leave room through four whole days, including the change of sta
     pairs++
     const d=Math.hypot(a.x-b.x,a.z-b.z)
     const limit=['sit','dine'].includes(a.pose)&&['sit','dine'].includes(b.pose)?.6:.8
-    if(d<limit&&near.length<20)near.push([s.id,people[j].id,people[i].id,t,d,a.pose,b.pose])
+    if(d>=limit)continue
+    const rest=settled(s,people[i],a,t)&&settled(s,people[j],b,t)
+    if(!rest)brushed++
+    if((rest||d<.35)&&near.length<20)near.push([s.id,people[j].id,people[i].id,t,d,a.pose,b.pose])
    }
   }
  }
  assert.ok(pairs>100000)
  assert.deepEqual(near,[])
+ assert.ok(brushed<pairs/1000,brushed+' brushed past out of '+pairs)
 })
 
 test('a shared task, a stool and passing feet give the same result in either order',()=>{

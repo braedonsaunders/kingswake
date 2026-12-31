@@ -1044,9 +1044,9 @@ const chores={
 }
 // The floor of a room or of its porch, for whoever is on their way across it.
 function roomFloor(site,x,z){
- for(const b of site.settle.buildings||[]){
-  const sp=buildingSpec(b);if(!sp.open||sp.tower||sp.shore&&!roofed(b))continue
-  const c=cos(b.a||0),n=sin(b.a||0),u=c*(x-b.x)-n*(z-b.z),v=n*(x-b.x)+c*(z-b.z)
+ const rooms=site._floors??=(site.settle.buildings||[]).map(b=>({b,sp:buildingSpec(b),c:cos(b.a||0),n:sin(b.a||0)})).filter(({b,sp})=>sp.open&&!sp.tower&&(!sp.shore||roofed(b)))
+ for(const {b,sp,c,n} of rooms){
+  const u=c*(x-b.x)-n*(z-b.z),v=n*(x-b.x)+c*(z-b.z)
   if(abs(u)<sp.w/2&&v>-sp.d/2&&v<sp.d/2+(sp.porch||0))return (b._y||0)+(sp.pavilion?.45:.08)
  }
  return null
@@ -1159,19 +1159,21 @@ function legAt(site,person,leg,time){
  if(time<leg.arrive){
   const step=samplePolyline(leg.way,(time-leg.t)*leg.speed)
   const wy=spot.elevated&&!spot.building?spot.y:ground(step.x,step.z)
-  return {x:step.x,z:step.z,y:wy,elevated:!!spot.elevated&&!spot.building,a:step.a,indoors:false,hidden:false,moving:true,building:spot.building,act:'walking',pose:undefined,tool:night?'lantern':null}
+  return {x:step.x,z:step.z,y:wy,elevated:!!spot.elevated&&!spot.building,a:step.a,indoors:false,hidden:false,moving:true,building:spot.building,act:'walking',pose:undefined,tool:night?'lantern':null,go:leg.t,stop:min(leg.arrive,leg.until??leg.arrive)}
  }
  const turn=(leg.round??=roundOf(site,person,leg)||NONE)
+ let home=leg.arrive
  if(turn.length>1){
   let lo=0,hi=turn.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(turn[m].t<=time)lo=m;else hi=m-1}
   const {q,way,t,arrive}=turn[lo]
+  home=arrive
   if(time<arrive){
    const step=samplePolyline(way,(time-t)*pacing),y=roomFloor(site,step.x,step.z)
-   return {x:step.x,z:step.z,y:spot.elevated&&!spot.building?spot.y:(y??ground(step.x,step.z)),elevated:y!=null||!!spot.jetty||(!!spot.elevated&&!spot.building),a:step.a,indoors:!!spot.indoors,hidden:false,moving:true,building:spot.building,act:'walking',pose:undefined,tool:night?'lantern':null,...(spot.jetty?{y:spot.y}:{})}
+   return {x:step.x,z:step.z,y:spot.elevated&&!spot.building?spot.y:(y??ground(step.x,step.z)),elevated:y!=null||!!spot.jetty||(!!spot.elevated&&!spot.building),a:step.a,indoors:!!spot.indoors,hidden:false,moving:true,building:spot.building,act:'walking',pose:undefined,tool:night?'lantern':null,go:t,stop:arrive,...(spot.jetty?{y:spot.y}:{})}
   }
-  if(q!==spot)return {...q,moving:false,act:q.act??act,pose:q.pose,tool:q.tool??null}
+  if(q!==spot)return {...q,moving:false,act:q.act??act,pose:q.pose,tool:q.tool??null,since:arrive}
  }
- return {...spot,moving:false,act,pose,tool}
+ return {...spot,moving:false,act,pose,tool,since:home}
 }
 
 // Where a villager is right now.
@@ -1189,14 +1191,15 @@ function alone(site,person,time,weather,w){
 const seated=q=>q.seated||q.pose==='sit'||q.pose==='dine'
 const priority=q=>seated(q)?0:q.moving?2:1
 const tooNear=(q,r,gap)=>abs(q.x-r.x)<gap&&abs(q.z-r.z)<gap&&abs((q.y??0)-(r.y??0))<1&&hypot(q.x-r.x,q.z-r.z)<gap
-function clearStep(s,q,x,z){
+function clearStep(s,q,x,z,leaving=false){
  const deck=q.jetty||s.settle.floating||onDeck(s,q.x,q.z,0)&&(q.elevated||s._ground&&s._ground(q.x,q.z)+s.y<.2)
  if(deck&&!onDeck(s,x,z,.22))return false
  if(!deck&&s._ground){
   const y=s._ground(x,z)
   if(y+s.y<.16||abs(y-s._ground(q.x,q.z))>.55)return false
  }
- for(const f of s.settle.props||[])if(f.type==='fire'&&hypot(f.x-x,f.z-z)<1.15)return false
+ // Somebody already close to a fire may still step, so long as it is away.
+ for(const f of s.settle.props||[])if(f.type==='fire'){const d=hypot(f.x-x,f.z-z);if(d<1.15&&!(leaving&&d>=hypot(f.x-q.x,f.z-q.z)))return false}
  // A porch and its room share one roof box. Test the actual walls.
  // A route grazing a wall may step back out on its own side.
  for(const o of s.solids||[])if(o._b&&!o.r&&!o.lock&&abs(x-o.x)<o.w+o.d+3&&abs(z-o.z)<o.w+o.d+3){
@@ -1243,24 +1246,350 @@ function giveRoom(s,spots){
   }
   placed.push(q)
  }
- // When a neighbour crosses the block, pause the axe. Sending the
- // walker around it at the last moment can send them through a wall.
- for(const q of placed)if(chopping(q)&&placed.some(r=>r!==q&&tooNear(q,r,1.85))){
-  q.pose='gaze';q.tool=null
+}
+
+// --- A step round somebody. A walk is known from end to end by the clock, so
+// the whole of the step is worked out at once: it begins before they meet, ends
+// after, keeps to one side and never goes sideways faster than a person can.
+// Position is still only a matter of the time and the world.
+const BEAT=.25,BLOCK=6,MARGIN=3,SHIFT=.22,STEPS=5,ROOM=.76,HOLD=1,LINGER=1.2,APART=.6,GIVE=.08,LEAN=2,SOON=.18,CROWD=8,SHORT=.08,HAND=.03,MOVE=.15,HARD=3,WALLED=10
+// Everybody on their own line at one beat of lake time.
+function glance(v,k){
+ let got=v.book.glances.get(k)
+ if(got)return got
+ if(v.book.glances.size>600)v.book.glances.clear()
+ got={at:v.people.map(p=>alone(v.site,p,k*BEAT,v.weather,v.w))}
+ v.book.glances.set(k,got)
+ return got
+}
+// The places kept for those who are at rest then, as they stand to their lines.
+function places(v,k){
+ const g=glance(v,k)
+ if(g.places)return g.places
+ const room=g.at.map(q=>q.hidden||q.moving?null:{...q})
+ // Whoever got there first keeps the place, and a newcomer takes the next one.
+ // Somebody only just gone still counts, so nobody closes up on their heels.
+ const just=g.at.map((q,i)=>{
+  if(!q.moving||q.go==null||k*BEAT-q.go>=LINGER)return null
+  const was=alone(v.site,v.people[i],q.go-.05,v.weather,v.w)
+  return was.hidden||was.moving?null:{...was}
+ })
+ // Most beats find everybody where the last one did.
+ let same=''
+ for(const [n,list] of [room,just].entries())list.forEach((q,i)=>{if(q)same+=n+':'+i+':'+[q.x,q.y,q.z,q.a,q.pose,q.tool,q.act,q.seated,q.since,q.jetty,q.elevated,q.indoors]+';';});
+ if(v.book.last?.same===same)return g.places=v.book.last.places
+ giveRoom(v.site,[...room,...just].filter(Boolean).sort((a,b)=>(a.since??0)-(b.since??0)))
+ // Where each has been put, to one side of their line, and how they took it.
+ g.places=room.map((r,i)=>{
+  if(!r)return null
+  const q=g.at[i],took={}
+  for(const key of ['pose','seated','a','tool'])if(r[key]!==q[key])took[key]=r[key]
+  return [r.x-q.x,r.z-q.z,took]
+ })
+ v.book.last={same,places:g.places}
+ return g.places
+}
+// Somebody's place, eased across any change of mind about it.
+function kept(v,i,time){
+ let x=0,z=0,sum=0
+ for(let k=Math.ceil((time-HOLD)/BEAT);k*BEAT<time+HOLD;k++){
+  const d=places(v,k)[i]
+  if(!d)continue
+  const g=HOLD-abs(k*BEAT-time)
+  x+=d[0]*g;z+=d[1]*g;sum+=g
  }
+ return sum?[x/sum,z/sum]:[0,0]
+}
+// How a walk starts from, and comes to, the places kept at its two ends. The
+// part of that place along the way is eased off in a second. The part to one
+// side is where the step to one side starts from and finishes. A door at either
+// end holds nobody to anything.
+function ends(v,i,q){
+ const key=i+'|'+q.go+'|ends'
+ let got=v.book.courses.get(key)
+ if(got)return got
+ const at=t=>alone(v.site,v.people[i],t,v.weather,v.w),span=min(1,q.stop-q.go)
+ got={span,along:[[0,0],[0,0]],side:[null,null]}
+ for(const [n,time,past,from,to] of [[0,q.go,q.go-.05,q.go,min(q.stop,q.go+.5)],[1,q.stop,q.stop+.05,max(q.go,q.stop-.5),q.stop]]){
+  const other=at(past)
+  if(other.hidden)continue
+  got.side[n]=[0,0]
+  if(other.moving)continue
+  const a=at(from+.001),b=at(to-.001),l=hypot(b.x-a.x,b.z-a.z)||1,fx=(b.x-a.x)/l,fz=(b.z-a.z)/l
+  const [x,z]=kept(v,i,time),k=x*fx+z*fz
+  got.along[n]=[fx*k,fz*k];got.side[n]=[x-fx*k,z-fz*k]
+ }
+ v.book.courses.set(key,got)
+ return got
+}
+function easing(v,i,q,time){
+ const e=ends(v,i,q)
+ if(!(e.span>0))return [0,0]
+ const a=max(0,1-(time-q.go)/e.span),b=max(0,1-(q.stop-time)/e.span)
+ return [e.along[0][0]*a+e.along[1][0]*b,e.along[0][1]*a+e.along[1][1]*b]
+}
+// The step to one side through one block of a walk. The first pass keeps clear
+// of those at rest. Each pass after also keeps clear of whoever set out
+// earlier, as the pass before left them.
+function course(v,i,go,stop,block,pass){
+ const key=i+'|'+go+'|'+block+'|'+pass
+ let got=v.book.courses.get(key)
+ if(got)return got
+ if(v.book.courses.size>400)v.book.courses.clear()
+ const from=max(go,block*BLOCK-MARGIN),to=min(stop,(block+1)*BLOCK+MARGIN)
+ const first=Math.ceil((from+SOON)/BEAT),last=Math.floor((to-SOON)/BEAT),n=max(0,last-first+1)
+ const e=ends(v,i,{go,stop})
+ got={from,to,first,begun:from===go?e.side[0]:null,done:to===stop?e.side[1]:null,x:new Float64Array(n),z:new Float64Array(n)}
+ v.book.courses.set(key,got)
+ if(!n)return got
+ const line=[],near=[]
+ let crowded=false
+ for(let k=first;k<=last;k++){
+  const q=glance(v,k).at[i],[bx,bz]=easing(v,i,q,k*BEAT)
+  const a=glance(v,max(first,k-2)).at[i],b=glance(v,min(last,k+2)).at[i]
+  let fx=b.x-a.x,fz=b.z-a.z
+  const l=hypot(fx,fz)
+  if(l>.01){fx/=l;fz/=l}else{fx=sin(q.a||0);fz=cos(q.a||0)}
+  const x=q.x+bx,z=q.z+bz,others=[]
+  glance(v,k).at.forEach((r,j)=>{
+   if(j===i||r.hidden||abs((q.y??0)-(r.y??0))>=1||abs(r.x-x)>4||abs(r.z-z)>4)return
+   let ox,oz
+   if(r.moving){
+    if(pass<2||r.go==null||r.go>go||r.go===go&&j>i)return
+    const [ex,ez]=easing(v,j,r,k*BEAT),[sx,sz]=aside(v,j,r,k*BEAT,pass-1)
+    ox=r.x+ex+sx;oz=r.z+ez+sz
+   }else{const [dx,dz]=kept(v,j,k*BEAT);ox=r.x+dx;oz=r.z+dz}
+   others.push(j,ox,oz)
+   if(hypot(ox-x,oz-z)<ROOM)crowded=true
+  })
+  line.push({q,x,z,nx:-fz,nz:fx});near.push(others)
+ }
+ for(const side of [got.begun,got.done])if(side&&hypot(side[0],side[1])>.05)crowded=true
+ // Nothing in the way.
+ if(!crowded)return got
+ // What each place to stand costs on its own account.
+ const wide=STEPS*2+1,here=[],reach=STEPS*SHIFT
+ for(let m=0;m<n;m++){
+  const {x,z,nx,nz}=line[m],was=line[m-1],others=near[m]
+  const about=v.things.filter(([tx,tz,room])=>abs(x-tx)<room+reach&&abs(z-tz)<room+reach)
+  const cost=new Float64Array(wide)
+  for(let s=0;s<wide;s++){
+   const o=(s-STEPS)*SHIFT,u=x+nx*o,w=z+nz*o
+   let c=SHORT*o*o+HAND*max(0,-o)
+   for(let h=0;h<others.length;h+=3){
+    let dx=u-others[h+1],dz=w-others[h+2]
+    // Between beats too, or two meeting head on pass through each other.
+    if(was){
+     const p=near[m-1]
+     let g=p.length-3
+     while(g>=0&&p[g]!==others[h])g-=3
+     if(g>=0){
+      const ax=was.x+was.nx*o-p[g+1],az=was.z+was.nz*o-p[g+2],du=dx-ax,dv=dz-az,l=du*du+dv*dv
+      const t=l?max(0,min(1,-(ax*du+az*dv)/l)):0
+      dx=ax+du*t;dz=az+dv*t
+     }
+    }
+    const d2=dx*dx+dz*dz
+    if(d2<ROOM*ROOM){const lack=ROOM-Math.sqrt(d2);c+=CROWD*lack*lack}
+   }
+   if(o)for(const [tx,tz,room] of about){
+    if(abs(u-tx)>=room||abs(w-tz)>=room)continue
+    const lack=max(0,room-hypot(u-tx,w-tz))-max(0,room-hypot(x-tx,z-tz))
+    if(lack>0)c+=HARD*lack*lack
+   }
+   cost[s]=c
+  }
+  here.push(cost)
+ }
+ // The cheapest way through, a step at a time, from side to side. Asking about
+ // walls is the dear part, so only the places on the chosen way are asked
+ // about, and the way is chosen again round any that will not do.
+ const asked=new Int32Array(n),path=new Int8Array(n),far=LEAN*SHIFT+.01
+ const cost=[],back=[]
+ for(let m=0;m<n;m++){cost.push(new Float64Array(wide));back.push(new Int8Array(wide))}
+ const ask=(m,s)=>{
+  if(s===STEPS||asked[m]>>s&1)return true
+  asked[m]|=1<<s
+  const {q,x,z,nx,nz}=line[m],o=(s-STEPS)*SHIFT
+  if(clearStep(v.site,q,x+nx*o,z+nz*o,true))return true
+  here[m][s]+=WALLED
+  return false
+ }
+ for(let turn=0;;turn++){
+  for(let m=0;m<n;m++){
+   const {nx,nz}=line[m],was=line[m-1]
+   for(let s=0;s<wide;s++){
+    const o=(s-STEPS)*SHIFT
+    let c=here[m][s]
+    if(m){
+     // Measured over the ground, since where a route turns a corner the
+     // same step to the side is somewhere else.
+     let best=Infinity,at=0
+     for(let p=0;p<wide;p++){
+      const po=(p-STEPS)*SHIFT,dx=nx*o-was.nx*po,dz=nz*o-was.nz*po,d2=dx*dx+dz*dz
+      let t=cost[m-1][p]+MOVE*d2
+      if(d2>far*far){const over=Math.sqrt(d2)-far;t+=WALLED*(1+4*over*over)}
+      if(t<best){best=t;at=p}
+     }
+     c+=best;back[m][s]=at
+    }else if(got.begun){
+     const d=o-(got.begun[0]*nx+got.begun[1]*nz)
+     c+=abs(d)>LEAN*SHIFT?WALLED*4*d*d:MOVE*d*d
+    }
+    cost[m][s]=c
+   }
+  }
+  let s=STEPS,best=Infinity
+  for(let p=0;p<wide;p++){
+   let t=cost[n-1][p]+.001*abs(p-STEPS)
+   if(got.done){
+    const d=(p-STEPS)*SHIFT-(got.done[0]*line[n-1].nx+got.done[1]*line[n-1].nz)
+    t+=abs(d)>LEAN*SHIFT?WALLED*4*d*d:MOVE*d*d
+   }
+   if(t<best){best=t;s=p}
+  }
+  for(let m=n-1;m>=0;m--){path[m]=s;s=back[m][s]}
+  let clear=true
+  for(let m=0;m<n;m++)if(!ask(m,path[m]))clear=false
+  if(clear)break
+  // Too much in the way to find by trying: ask about everywhere.
+  if(turn===2)for(let m=0;m<n;m++)for(let s=0;s<wide;s++)ask(m,s)
+  if(turn>2)break
+ }
+ for(let m=0;m<n;m++){
+  const o=(path[m]-STEPS)*SHIFT
+  got.x[m]=line[m].nx*o;got.z[m]=line[m].nz*o
+ }
+ return got
+}
+// Read a course between its beats. Where the walk begins or ends, it starts
+// from or comes to the place kept there.
+function read(c,time){
+ const n=c.x.length
+ if(!n){
+  const a=c.begun||[0,0],b=c.done||[0,0],t=max(0,min(1,(time-c.from)/(c.to-c.from||1)))
+  return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]
+ }
+ let m=Math.floor(time/BEAT)-c.first,a,b,t
+ if(m<0){a=c.begun||[c.x[0],c.z[0]];b=[c.x[0],c.z[0]];t=(time-c.from)/(c.first*BEAT-c.from||1)}
+ else if(m>=n-1){const end=(c.first+n-1)*BEAT;a=[c.x[n-1],c.z[n-1]];b=c.done||a;t=(time-end)/(c.to-end||1)}
+ else{a=[c.x[m],c.z[m]];b=[c.x[m+1],c.z[m+1]];t=time/BEAT-c.first-m}
+ t=max(0,min(1,t))
+ return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]
+}
+// One block hands over to the next across a second.
+function aside(v,i,q,time,pass){
+ if(q.go==null)return [0,0]
+ const block=Math.floor((time+.5)/BLOCK),past=time+.5-block*BLOCK
+ const one=read(course(v,i,q.go,q.stop,block,pass),time)
+ if(past>=1||(block*BLOCK)-.5<=q.go)return one
+ const old=read(course(v,i,q.go,q.stop,block-1,pass),time)
+ return [old[0]+(one[0]-old[0])*past,old[1]+(one[1]-old[1])*past]
+}
+// Fires and furniture, as [x, z, how near is too near]. A long box is a row
+// of rounds.
+function thingsOf(s){
+ const kept=s._things
+ if(kept&&kept.solids===s.solids&&kept.count===s.solids?.length)return kept
+ const out=(s.settle.props||[]).filter(p=>p.type==='fire').map(p=>[p.x,p.z,.7])
+ for(const o of s.solids||[]){
+  if(o.r){out.push([o.x,o.z,o.r+.22]);continue}
+  if(o._b)continue
+  const long=max(o.w,o.d),short=min(o.w,o.d),n=max(1,Math.ceil(long/max(short,.3))),a=(o.a||0)+(o.w>=o.d?PI/2:0)
+  for(let i=0;i<n;i++){const k=n>1?(long-short)*(i/(n-1)-.5):0;out.push([o.x+sin(a)*k,o.z+cos(a)*k,short/2+.22])}
+ }
+ out.solids=s.solids;out.count=s.solids?.length
+ return s._things=out
+}
+// What has been worked out for this village, while nothing it rests on changes.
+function view(site,people,time,weather,wet,w){
+ // Days are planned differently with no weather given, and with rain.
+ let open=weather?wet?'w':'d':''
+ if(site.inDays)for(const p of people)if(p.days)open+=site.inDays(p.days,w||{time})?1:0
+ if(site.settle?.fogOnly)open+=JSON.stringify(w?.province?.sites?.state?.['mist-hook.horn'])
+ let book=site._beats
+ if(!book||book.open!==open||book.ground!==site._ground||book.solids!==site.solids||book.count!==site.solids?.length)book=site._beats={open,ground:site._ground,solids:site.solids,count:site.solids?.length,glances:new Map(),courses:new Map()}
+ return {site,people,weather,w,book,things:thingsOf(site)}
+}
+// Where somebody is at this time, given their own line q.
+function footing(v,i,q,time){
+ if(!q.moving){const [x,z]=kept(v,i,time);return [q.x+x,q.z+z]}
+ const [ex,ez]=easing(v,i,q,time),[sx,sz]=aside(v,i,q,time,3)
+ return [q.x+ex+sx,q.z+ez+sz]
 }
 
 // A single sample for the whole room at this exact lake time. Never carry
 // positions over to another time, day, weather or survey.
 const samples=new WeakMap()
+// What is still too close after the step gives way a little, smoothly: the one
+// walking to the one at rest, the one standing to the one sat down, and two
+// alike by half each.
+function nudge(site,spots,at,time){
+ // How readily each gives way. It comes and goes with the walk, so that
+ // stopping does not move anybody.
+ const push=at.map(()=>[0,0]),yields=spots.map(q=>q.moving?.1+max(0,min(1,time-q.go||0,q.stop-time||0)):q.seated||q.pose==='sit'||q.pose==='dine'?.02:.1)
+ for(let i=1;i<at.length;i++)if(at[i])for(let j=0;j<i;j++)if(at[j]){
+  const dx=at[i][0]-at[j][0],dz=at[i][1]-at[j][1],d=hypot(dx,dz)
+  if(d>=APART||d<.001||abs((spots[i].y??0)-(spots[j].y??0))>=1)continue
+  const share=yields[i]/(yields[i]+yields[j])
+  const give=(APART-d)*min(1,d/.4)/d
+  push[i][0]+=dx*give*share;push[i][1]+=dz*give*share
+  push[j][0]-=dx*give*(1-share);push[j][1]-=dz*give*(1-share)
+ }
+ return at.map((p,i)=>{
+  if(!p)return p
+  const l=hypot(...push[i])
+  if(l<.001)return p
+  // Against a wall or an edge, go what part of the way there is room for.
+  for(let k=min(1,GIVE/l),n=0;n<3;n++,k/=2){
+   const x=p[0]+push[i][0]*k,z=p[1]+push[i][1]*k
+   if(clearStep(site,{...spots[i],x:p[0],z:p[1]},x,z,true))return [x,z]
+  }
+  return p
+ })
+}
 export function personAt(site,person,time=600,weather,w){
  const people=folkOf(site.settle),index=people.indexOf(person)
  if(index<0||people.length<2)return alone(site,person,time,weather,w)
  const wet=weather&&((weather.rain||0)>.45||(weather.storm||0)>.55)
  let frame=samples.get(site)
  if(!frame||frame.time!==time||frame.wet!==wet||frame.w!==w||frame.ground!==site._ground){
-  const spots=people.map(p=>alone(site,p,time,weather,w))
-  giveRoom(site,spots)
+  const spots=people.map(p=>alone(site,p,time,weather,w)),line=spots.map(q=>({...q}))
+  const v=view(site,people,time,weather,wet,w),settled=places(v,Math.round(time/BEAT))
+  spots.forEach((q,i)=>{if(!q.hidden&&!q.moving&&settled[i])Object.assign(q,settled[i][2])})
+  // When a neighbour crosses the block, pause the axe. Sending the
+  // walker around it at the last moment can send them through a wall.
+  for(const q of spots)if(!q.hidden&&chopping(q)&&spots.some(r=>r!==q&&!r.hidden&&tooNear(q,r,1.85))){q.pose='gaze';q.tool=null}
+  // Where everybody stands, given their own lines at some time.
+  const stand=(list,t)=>{
+   let other=null
+   const at=list.map((q,i)=>{
+    if(q.hidden)return null
+    // A walk with no known beginning cannot be planned. Those are spaced
+    // where they are.
+    if(q.moving&&q.go==null){
+     if(!other)giveRoom(site,other=list.map(r=>({...r})))
+     return [other[i].x,other[i].z]
+    }
+    return footing(v,i,q,t)
+   })
+   return nudge(site,list,nudge(site,list,at,t),t)
+  }
+  const at=stand(line,time)
+  // Those walking face the way they are really going, sidestep and all.
+  const next=line.map((q,i)=>q.moving?alone(site,people[i],time+.01,weather,w):q)
+  const then=line.some(q=>q.moving&&!q.hidden)?stand(next,time+.01):null
+  spots.forEach((q,i)=>{
+   if(q.hidden)return
+   const [x,z]=at[i]
+   if(q.moving&&next[i].moving&&!next[i].hidden){
+    const u=then[i][0]-x,n=then[i][1]-z,d=hypot(u,n)
+    q.a=d>.0001&&d<.12?atan2(u,n):line[i].a
+   }
+   if(x===q.x&&z===q.z)return
+   q.x=x;q.z=z
+   if(!q.elevated&&!q.jetty&&!q.indoors&&site._ground)q.y=site._ground(x,z)
+  })
   samples.set(site,frame={time,wet,w,ground:site._ground,spots})
  }
  return {...frame.spots[index]}

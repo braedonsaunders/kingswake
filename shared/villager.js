@@ -59,7 +59,8 @@ export function villagePoses(s,w){
    const d=hypot(o.x-at.x,o.z-at.z)
    // Nobody is shoved off a chair. The settlement has already made room, so
    // only those it could not place are moved here.
-   if(d<.8&&!at.seated&&!o.seated)at.x+=.8-d
+   const rest=q=>q.moving||q.seated||q.pose==='sit'||q.pose==='dine'
+   if(d<.8&&!rest(at)&&!rest(o)){const x=d>.05?(at.x-o.x)/d:1,z=d>.05?(at.z-o.z)/d:0;at.x+=x*(.8-d);at.z+=z*(.8-d)}
   }
   occupied.push(at)
  }

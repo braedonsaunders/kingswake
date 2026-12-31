@@ -58,12 +58,12 @@ export function villageCasts(sites,cast){
   cast({...site,site,r,people,village:true,prepare(w,atlas,players){
    const poses=villagePoses(site,w)
    if(kid)poses.set(kid.id,villageChildAt(site,w))
-   // Passing another walker can bend the last step away from the path.
-   // Measure the actual tangent after spacing, once per village.
-   if([...poses.values()].some(a=>a?.moving)){
+   // Somebody running from a shot has left their day, so their heading has to
+   // be measured here. Everybody else comes already facing the way they go.
+   if([...poses.values()].some(a=>a?.moving&&a.panic)){
     const next=villagePoses(site,{...w,time:w.time+.01})
     for(const [id,a] of poses){
-     if(!a?.moving)continue
+     if(!a?.moving||!a.panic)continue
      const q=next.get(id)
      if(!q||q.hidden)continue
      const dx=q.x-a.x,dz=q.z-a.z,d=Math.hypot(dx,dz)

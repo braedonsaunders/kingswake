@@ -7,6 +7,7 @@ import {tickLoot} from '../server/loot.js'
 import {casts,castsNear,worldPose} from '../shared/population.js'
 import {absent,child,reactionAt} from '../shared/citizens.js'
 import {DAY} from '../shared/holds.js'
+import {personAt,folkOf} from '../shared/settle/kit.js'
 
 const game=new World(),p=game.add('one','Marin'),{w}=game
 const walking=new Set(['walk','run','crate','barrow','pail','shoulder','ledger','staff','haul'])
@@ -88,4 +89,59 @@ test('two players share a witnessed hit, withdrawal and the return of a named fa
  assert.ok(w.province.bodies.some(o=>o.actor===t.key))
  w.time+=DAY-10;tickCitizens(game,clear,jurisdiction)
  assert.ok(peopleNear(game,q.travel,45).some(o=>o.key===t.key))
+})
+// What a village keeps from one look to the next may only save work. A page
+// that has watched it for a while and a server asking once must agree.
+test('a village stands the same whatever was asked before',()=>{
+ for(const id of ['ice-fishers-island','boompoint','slow-echo']){
+  const s=casts.find(c=>c.village&&c.id===id).site,people=folkOf(s.settle)
+  const read=(site,t)=>people.map(p=>{const q=personAt(site,p,t);return [q.x,q.z,q.a,q.hidden]})
+  for(let t=4895;t<4930;t+=.1)read(s,t)
+  for(const t of [4900,4900.217,4900.434,5230.217,5560,5560.217]){
+   const fresh=read({...s,_beats:undefined},t)
+   read(s,t+600)
+   assert.deepEqual(read(s,t),fresh,id+' '+t)
+  }
+ }
+})
+// Every village through a little of six hours, five looks a second, the way a
+// page sees them. The server and each page work this out apart, from the time.
+test('villagers step round each other without hopping, backing up or standing in one another',()=>{
+ const lake=new World(),{w}=lake
+ lake.add('one','Marin');w.province.casualties={}
+ let steps=0,samples=0,crowded=0
+ const hops=[],backing=[]
+ for(const c of casts.filter(c=>c.village))for(let hour=0;hour<6;hour++){
+  let was=new Map()
+  for(let n=0;n<100;n++){
+   const time=4900+hour*330+n*.2
+   w.time=time
+   const plan=c.prepare(w,lake.atlas,[]),now=new Map(),about=[]
+   for(const person of c.people){
+    const at=plan.get(person.id),q={}
+    if(c.pose({...person,at},time,q)===false)continue
+    q.level=at.y??0;about.push(q);now.set(person.id,q)
+    const o=was.get(person.id)
+    if(!o||o.clip!==q.clip||!walking.has(q.clip))continue
+    steps++
+    const dx=q.x-o.x,dz=q.z-o.z,d=Math.hypot(dx,dz)
+    if(d/.2>3.5)hops.push([c.id,person.id,+time.toFixed(1),+d.toFixed(2)])
+    // Against the way they face, then and now, for two looks running.
+    if(d>.04&&[o,q].every(f=>dx*Math.sin(f.a)+dz*Math.cos(f.a)<-.5*d)){
+     q.back=(o.back||0)+1
+     if(q.back===2)backing.push([c.id,person.id,+time.toFixed(1)])
+    }
+   }
+   samples+=about.length
+   for(let i=0;i<about.length;i++)for(let j=0;j<i;j++){
+    const a=about[i],b=about[j]
+    if(Math.abs(a.level-b.level)<1&&Math.hypot(a.x-b.x,a.z-b.z)<.5)crowded++
+   }
+   was=now
+  }
+ }
+ assert.ok(steps>100000,'only '+steps+' walking steps')
+ assert.ok(hops.length*20000<=steps,hops.length+' hops in '+steps+' steps '+JSON.stringify(hops.slice(0,8)))
+ assert.deepEqual(backing,[])
+ assert.ok(crowded*5000<=samples,crowded+' pairs under half a metre in '+samples)
 })
