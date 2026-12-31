@@ -13,7 +13,7 @@ import {lowGrowth,litter,mapleLitter} from './woodlandLitter.js'
 import {swell,windWaves} from './webgpu/lakeWaves.js'
 import {inputs} from './webgpu/water.js'
 import {wrack,driftAngle} from './woodlandWrack.js'
-import {undergrowth,plant} from './undergrowth.js'
+import {undergrowth,plant,wayside} from './undergrowth.js'
 import {landingSoil} from './ground.js'
 import {lotAt} from '../shared/farmland.js'
 import {standAt} from '../shared/forestStand.js'
@@ -111,8 +111,15 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
    If(spray.z.greaterThan(31.5).and(spray.z.lessThan(63.5)),()=>{
     growth.mulAssign(gone(whose,11,31,5,range))
    })
+   // A flower has one set of stems all the way in. Fade the whole
+   // spray at the outer edge instead of growing it out of the road.
+   const flower=wayside.map(id=>k.equal(id)).reduce((a,b)=>a.or(b)).toVar()
    // Young trees have a model of their own from here in.
    keep.assign(select(k.equal(14).or(k.equal(15)),ramp(copse.sub(4),copse,length(away)),1))
+   If(flower,()=>{
+    keep.assign(ramp(far.mul(.69),far.mul(.96),range).oneMinus())
+    growth.assign(1)
+   })
    seed.assign(fract(dot(stem.xz,vec2(.5271,.3263))))
    If(keep.lessThanEqual(0),()=>{
     growth.assign(0)
@@ -152,7 +159,7 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
     // From above, three equally spaced feet make a dark triangle.
     // Draw the fronds in at the root and let each open to its own height.
     if(count===3&&!from){
-     const near=ramp(2,7,range).oneMinus().mul(k.lessThan(12).or(k.equal(31)).select(1,0))
+     const near=flower.select(.72,ramp(2,7,range).oneMinus().mul(k.lessThan(12).or(k.equal(31)).select(1,0)))
      const spread=own.add(petal.mul(.382)).fract()
      foot.mulAssign(near.oneMinus())
      lean.mulAssign(mix(1,spread.mul(1.74).sub(.65),near))
@@ -171,7 +178,7 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
     if(!from){
      // Look down the crease of a folded blade. Close to the eye leave
      // lanes between stems, without pulling their feet out of the mud.
-     const near=reeds.select(ramp(1.2,5,range).oneMinus(),0)
+     const near=reeds.and(flower.not()).select(ramp(1.2,5,range).oneMinus(),0)
      const spine=coords.x.sub(.5).abs().mul(-2).add(1)
      bow=bow.add(near.mul(spine.sub(.5),mix(.09,.21,position.y)))
      card.xz.mulAssign(mix(1,spray.mul(.36).add(.28),near))
@@ -202,7 +209,7 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
    const span=length(along).toVar()
    const rise=eye.y.sub(stem.y).add(.058).add(mul(.045,h)).div(maxNode(.05,mul(1.045,h))).toVar()
    const facing=absNode(along.x.mul(away.y).sub(along.y.mul(away.x)).sub(foot.add(lean.mul(rise)).mul(span).mul(span))).div(maxNode(.05,length(away).mul(span))).toVar()
-   const fold=mix(1,ramp(.04,.21,facing),ramp(.4,1.2,range).mul(select(cushion.or(cut),0,1))).toVar()
+   const fold=mix(1,ramp(.04,.21,facing),ramp(.4,1.2,range).mul(select(cushion.or(cut).or(flower),0,1))).toVar()
    // Viewed along the branch, a flat spray would leave a black line.
    // Fold its width away before the eye reaches that angle.
    If(spray.w.lessThan(0),()=>{
@@ -233,7 +240,7 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
    })
    transformed.xz.addAssign(heading.mul(tip,tip,stood,buried,.53))
    // Looked down on, a plant leans back to show its face.
-   const dive=ramp(.42,.9,eye.y.sub(stem.y).div(maxNode(1,length(stem.xyz.sub(eye))))).mul(ramp(6,14,range)).toVar()
+   const dive=ramp(.42,.9,eye.y.sub(stem.y).div(maxNode(1,length(stem.xyz.sub(eye))))).mul(ramp(6,14,range),flower.select(0,1)).toVar()
    transformed.xz.addAssign(away.div(maxNode(.1,length(away))).mul(tip).mul(h).mul(dive).mul(.95))
    transformed.y.addAssign(tip.mul(h).mul(sub(1,mul(.45,dive))).sub(.058).sub(mul(.267,push)).sub(mul(.045,h).mul(sub(1,card.y))))
    If(laid.greaterThan(0),()=>{
@@ -354,6 +361,9 @@ export function understory(chart,quality,clock,copse,patches){
    const x=tile.i*wide+(i%rare+rnd())*step,z=tile.j*wide+(floor(i/rare)+rnd())*step,a=rnd()*6.28318,pick=rnd(),size=rnd(),roll=rnd()
    if(native.fast(x,z)<-2||reserved(native,x,z,0,true))continue
    const y=native.height(x,z);if(y<-1.2||!undergrowth(country,x,z,y,false,pick,size,roll)||wall(x,z,y))continue
+   // The broad meadow is seeded independently. Leave flowers to
+   // the permanent thickets and the denser belt inside them.
+   if(wayside.includes(plant.kind))continue
    stems.push(x,y,z,plant.high*1.12);sprays.push(plant.wide*1.62*cos(a),plant.wide*1.62*sin(a),plant.kind+(plant.fire?64:0),plant.light);lo=min(lo,y);hi=max(hi,y+plant.high)
   }
   if(!stems.length)return

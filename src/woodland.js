@@ -25,7 +25,7 @@ import {forestFeatures} from './forestFeatures.js'
 
 // Each ring owns a small rolling cache. Resume from inside the current
 // tile, including when an inlet is much more expensive than open water.
-function ring(root,span,radius,create,patches){
+function ring(root,span,radius,create,patches,fillTime=900){
  const cache=new Map()
  let sx=Infinity,sz=Infinity,revision=0,changed=false,visible
  const pending=[]
@@ -94,7 +94,7 @@ function ring(root,span,radius,create,patches){
  function grow(now){
   if(young.size)changed=true
   for(const t of young){
-   const k=Math.min(1,(now-t.since)/900)
+   const k=Math.min(1,(now-t.since)/fillTime)
    if(t.mesh.geometry.instanceCount!==undefined)t.mesh.geometry.instanceCount=Math.ceil(t.all*k*k*(3-2*k))
    if(k===1||cache.get(t.i+65536*t.j)!==t)young.delete(t)
   }
@@ -145,7 +145,9 @@ export function* woodland(scene,chart,quality='balanced',renderer,water){
  const plants=understory(chart,quality,clock,near.copse,patches)
  yield
  const scrub=scrubland(root,chart,quality,plants.band,above.parts,gpu)
- const ground=ring(low,plants.span,plants.reach,plants.seed,patches)
+ // At road speed 900 ms puts unfinished tufts fifteen metres
+ // inside the fine ring, well past the start of the fade.
+ const ground=ring(low,plants.span,plants.reach,plants.seed,patches,240)
  const brush=ring(low,60,plants.band,plants.thickets,patches),sward=ring(low,plants.wide,plants.out,plants.meadow,patches)
  yield
  const scatter=chips(stage,chart,quality,near.stone,clock,water)
