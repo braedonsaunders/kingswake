@@ -3,7 +3,6 @@
 // Both server and renderer read this same plan.
 import {room,block,from} from '../plan.js'
 import {lockedDoor} from '../swing.js'
-import {drawnAt} from '../solid.js'
 import {cargoNames} from '../goods.js'
 import {seasonAt} from '../season.js'
 import {weatherAt} from '../skies.js'
@@ -567,7 +566,7 @@ function streetSpots(site){
 
 // Automatically give every building a yard: lawn clearing (stops crops & tall weeds),
 // door-to-street dirt path, fence/hedge on 2-3 sides, woodpile, privy, garden, laundry & tools.
-function planYards(place,clear,dirt){
+function planYards(place,clear,dirt,solids){
  const buildings=place.buildings||[],props=place.props||[],paths=place.paths||[],finds=place.finds||[]
  const r=place.r||45,isStop=place.size==='stop',cover=isStop?{sight:true}:{lawn:true}
  const boxes=buildings.map(b=>{const sp=buildingSpec(b);return {b,sp,x:b.x,z:b.z,a:b.a||0,w:sp.w,d:sp.d+(sp.porch||0)}})
@@ -691,6 +690,8 @@ function planYards(place,clear,dirt){
     if(spotFree(px,pz,1.05)){
      yard.privy={x:px,z:pz,a:side<0?.35:-.35}
      claim(px,pz,1.1)
+     const wp=from(o,px,pz)
+     solids.push({x:wp.x,z:wp.z,r:.62,y:0,top:2.2,_y0:0,_h:2.2,_b:b})
      break
     }
    }
@@ -1048,8 +1049,6 @@ function roomFloor(site,x,z){
  return null
 }
 function bumps(site,x,z,pad){
- // Fences, carts and counters are in the drawing. Walls and doors are in the plan.
- if(drawnAt(site.id,x,site._ground?.(x,z)??0,z)===1)return true
  for(const o of site.solids){
   if(o._b&&!o.r)continue
   if(o.r){if(hypot(x-o.x,z-o.z)<o.r+pad)return true;continue}
@@ -1451,7 +1450,7 @@ export function planPlace(rawPlace,{register=false}={}) {
    }
   }
  }
- // Props: clearings, walkable jetties & footbridges, spatial fire sound.
+ // Props: clearings, walkable jetties & footbridges, modest solids, spatial fire sound.
  for(const pr of props){
   clear.push({x:pr.x,z:pr.z,r:isStop?1.8:2.2,...cover})
   if(pr.days)continue
@@ -1459,6 +1458,9 @@ export function planPlace(rawPlace,{register=false}={}) {
   const built=LANDMARKS[pr.custom]
   if(built){
    const o={x:pr.x,z:pr.z,a:pr.a||0}
+   for(const [x,z,w,d,top,low=0,turn=0] of built.solids){
+    const p=from(o,x,z);solids.push({x:p.x,z:p.z,...(w.r?{r:w.r}:{w,d,a:o.a+turn}),y:low,top,_y0:low,_h:top-low,_on:pr})
+   }
    for(const f of built.floors||[])floors.push({...f,...from(o,f.x,f.z),...(f.r?{}:{a:o.a}),_y0:f.y,...(f.to===undefined?{}:{_to0:f.to}),_on:pr})
    continue
   }
@@ -1468,6 +1470,19 @@ export function planPlace(rawPlace,{register=false}={}) {
    const y=pr.type==='jetty'?.45:0
    floors.push({x:mx,z:mz,a,w,d:L+.4,y,_prop:pr})
    clear.push({x0:pr.x,z0:pr.z,x1,z1,r:w/2+1.2,...cover,path:true})
+  }else if(pr.type==='fence'&&Array.isArray(pr.to)){
+   const [x1,z1]=pr.to,dx=x1-pr.x,dz=z1-pr.z,L=hypot(dx,dz)||1,a=atan2(dx,dz)
+   solids.push({x:(pr.x+x1)/2,z:(pr.z+z1)/2,a,w:.22,d:L,y:0,top:1.15,_prop:pr})
+  }else if(pr.type==='well'){
+   solids.push({x:pr.x,z:pr.z,r:.85,y:0,top:2.2,_prop:pr})
+  }else if(pr.type==='cart'||pr.type==='sledge'){
+   solids.push({x:pr.x,z:pr.z,a:pr.a||0,w:1.8,d:2.8,y:0,top:1.3,_prop:pr})
+  }else if(pr.type==='woodpile'){
+   solids.push({x:pr.x,z:pr.z,a:pr.a||0,w:2.6,d:.95,y:0,top:1.3,_prop:pr})
+  }else if(pr.type==='still'||pr.type==='piano'){
+   solids.push({x:pr.x,z:pr.z,a:pr.a||0,w:1.5,d:.8,y:0,top:1.4,_prop:pr})
+  }else if(pr.type==='stones'){
+   solids.push({x:pr.x,z:pr.z,r:1.0,y:0,top:1.1,_prop:pr})
   }
  }
  // Walkable decks (floating barges or fixed water-crib piers, including sloped floors & spiral stairs) and rail coamings.
@@ -1480,7 +1495,7 @@ export function planPlace(rawPlace,{register=false}={}) {
   for(const rl of place.rails||[])solids.push({x:rl.x||0,z:rl.z||0,a:rl.a||0,...(rl.r?{r:rl.r}:{w:rl.w,d:rl.d}),y:rl.y||0,top:rl.top??1.1,_float:!!place.floating})
  }
  // Automatic house yards: lawn clearings, door-to-street paths, fences/hedges, woodpiles, privies, gardens, laundry, tools.
- if(!place.floating&&!(place.decks&&place.decks.length))planYards(place,clear,dirt)
+ if(!place.floating&&!(place.decks&&place.decks.length))planYards(place,clear,dirt,solids)
  // Gentle daytime village murmur for populated places (read by src/audioPlaces.js).
  if(place.size==='village'||place.folk.length>=5){
   sounds.push({key:'crowd',x:0,z:0,y:1.6,r:min(68,(place.r||45)+14),v:place.size==='village'?.22:.14,when:'day'})
@@ -1641,6 +1656,8 @@ export function seatSite(s,baseHeight){
  }
  for(const sl of s.solids){
   if(sl._b){const by=sl._b._y||0;sl.y=by+(sl._y0||0);sl.top=sl.y+(sl._h||3)}
+  else if(sl._on){sl.y=s._ground(sl._on.x,sl._on.z)+sl._y0;sl.top=sl.y+sl._h}
+  else if(sl._prop){const py=s._ground(sl.x,sl.z),h=sl._h??((sl.top-sl.y)||1.2);sl._h=h;sl.y=py;sl.top=py+h}
  }
  for(const rm of s.rooms)if(rm._b){const by=rm._b._y||0;rm.y0=by+rm._y0;rm.y1=by+rm._y1}
  for(const m of s.marks){
