@@ -19,7 +19,7 @@ const FR_SURNAMES=new Set([
  'Monette','Noël','Normand','Pageau','Papineau','Payette','Plamondon','Racine','Renaud','Richard',
  'Rioux','Rivard','Robichaud','Robillard','Rondeau','Rouleau','Samson','Saucier','Talbot','Tardif',
  'Trépanier','Trottier','Veilleux','Vigneault','Chabot','Blanchard','Archambault','Barrette','Beaupré',
- 'Bélisle','Boily','Bourque','Boutin','Brault','Brochu','Brodeur','Brunet','Cadieux','Campeau',
+ 'Bélisle','Bisson','Boily','Bois','Bourque','Boutin','Brault','Brochu','Brodeur','Brunet','Cadieux','Campeau',
  'Cantin','Cardinal','Carrier','Castonguay','Champagne','Chaput','Chartier','Chartrand','Chevalier',
  'Choquette','Clément','Comeau','Cormier','Cousineau','Coutu','Cyr','Daigle','Daoust','Delisle',
  'Desbiens','Deslauriers','Desmarais','Després','Doiron','Doré','Doucet','Doyon','Drapeau','Dubé',

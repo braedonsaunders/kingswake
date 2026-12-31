@@ -3529,8 +3529,8 @@ const clusters=[
    sight:[[0,34,26],[-18,28,20],[18,28,20]],
    beacons:[{x:0,z:-2,y:15.2,colour:0xffbe54,size:2.4,night:true,far:true}],
    buildings:[
-    {id:'derrick',type:'depot',custom:'mile-zero-quarry-derrick',x:0,z:-2.0,a:0,w:6.4,d:6.4,h:14.0,name:'Mile-Zero Stiff-Leg Derrick',paint:0x7d5c3c,seed:171,open:false,yard:false},
-    {id:'shed',type:'hut',custom:'quarry-tool-shed',x:-10.0,z:-.6,a:.34,w:5.0,d:4.2,h:2.5,name:'Stonecutter’s Shed & Scale-House',paint:0x5e686b,seed:174,open:true,yard:false}
+    {id:'derrick',type:'depot',custom:'mile-zero-quarry-derrick',x:0,z:-2.0,a:0,w:6.4,d:6.4,h:14.0,name:'Mile-Zero Stiff-Leg Derrick',paint:0x7d5c3c,seed:171,open:false},
+    {id:'shed',type:'hut',custom:'quarry-tool-shed',x:-10.0,z:-.6,a:.34,w:5.0,d:4.2,h:2.5,name:'Stonecutter’s Shed & Scale-House',paint:0x5e686b,seed:174,open:true}
    ],
    props:[
     {id:'yard',type:'table',custom:'mile-zero-quarry-yard',x:0,z:0,a:0,fixed:true},

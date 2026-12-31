@@ -5,8 +5,9 @@
 // `household:{size,why}` when the usual rule would be wrong for it, and
 // `tongue:'fr'|'en'` when its names do not already say which it speaks.
 import {isFrenchName} from './quebec.js'
+import {QC_CAST} from './voiceBase.js'
 
-const {floor,hypot,max,min}=Math
+const {abs,cos,sin,floor,hypot,max,min}=Math
 
 // How many people a kind of place holds, fewest and most.
 export const sizes={town:[25],city:[25],village:[14,25],hamlet:[6,12],camp:[5,10],homestead:[2,4],post:[1,1],curio:[0,0],gang:[0]}
@@ -38,6 +39,32 @@ export function placeSize(s){
  if(s.land)return s.house?'homestead':'curio'
  // A car or a plane found in the bush has nobody by it unless somebody does.
  return built[s.id]||(s.way&&(!s.id.startsWith('find.')||s.folk?.length)?'post':'curio')
+}
+
+// Somewhere people live, there is a dog about.
+const lived=new Set(['village','hamlet','camp','homestead'])
+export function houseDog(size,beasts,x,z){
+ if(lived.has(size)&&!beasts.some(b=>b.kind==='dog'))beasts.push({kind:'dog',x,z,a:0,r:8})
+ return beasts
+}
+// How far it is from a spot to the nearest thing standing.
+export const roomAt=(solids,x,z)=>solids.reduce((room,o)=>{
+ if(o.r)return min(room,hypot(x-o.x,z-o.z)-o.r)
+ const c=cos(o.a||0),n=sin(o.a||0),u=c*(x-o.x)-n*(z-o.z),v=n*(x-o.x)+c*(z-o.z)
+ return min(room,hypot(max(0,abs(u)-o.w/2),max(0,abs(v)-o.d/2)))
+},9)
+// A dog keeps to a patch that nothing stands in, so it never walks through a
+// wall. One written into a tight corner moves to the nearest open ground.
+export function dogPatch(beasts,solids){
+ for(const b of beasts){
+  if(b.kind!=='dog')continue
+  let room=roomAt(solids,b.x,b.z),x=b.x,z=b.z
+  for(let out=1;out<=9&&room<2.5;out++)for(let i=0;i<12;i++){
+   const u=b.x+sin(i*Math.PI/6)*out,v=b.z+cos(i*Math.PI/6)*out,open=roomAt(solids,u,v)
+   if(open>room){room=open;x=u;z=v}
+  }
+  b.x=x;b.z=z;b.r=max(0,min(b.r??6,room-.4))
+ }
 }
 
 // Somebody for each thing that wants doing: the craft, what they are seen
@@ -110,7 +137,7 @@ export function household(site){
   const s=seedOf(site.id+'/'+i),kid=i>0&&s%2===0,sex=s%5<3?'f':'m',age=kid?7+s%6:20+s%35
   return {id:'h'+i,name:pool[sex][s%pool[sex].length]+' '+last,as:kid?(sex==='f'?'lass':'lad'):sex==='f'?'goodwife':['docker','rover','sailor'][s%3],
    kid,size:kid?.7+(age-7)*.03:sex==='f'?.95:1,role:kid?'child':french?'shopper':'gossip',
-   voice:kid?undefined:french?(sex==='f'?['qc-maude','qc-kasandra']:['qc-pierre','qc-don'])[s%2]:'folk-'+((sex==='f'?4:1)+s%3),
+   voice:kid?undefined:french?QC_CAST[+(sex==='f')][s%2]:'folk-'+((sex==='f'?4:1)+s%3),
    seed:s%9973,saved:true,yield:false,walk:true}
  })
 }
@@ -192,7 +219,7 @@ export function residents(place){
   const craft=kid?'child':duty==='watch'?'watchman':duty==='fiddle'?'fiddler':w?.[0]||'hand'
   const heap=kid?'child':duty==='watch'?(french?'police':'guard'):duty==='fiddle'?(french?'music':'lute'):duty==='cards'?(french?'couple':'dice'):w?.[french?3:2]||(french?'docker':null)
   // Old people and children take their own voices from the talk itself.
-  const voice=kid||age>=58?undefined:french?(sex==='f'?['qc-maude','qc-kasandra']:['qc-pierre','qc-don'])[s%2]
+  const voice=kid||age>=58?undefined:french?QC_CAST[+(sex==='f')][s%2]
    :duty==='watch'?['watch-north','watch-pine','watch-gate'][s%3]:'folk-'+((sex==='f'?4:1)+s%3)
   out.push({id:'r'+i,name,sex,age,craft,heap,voice,home,day,generated:true,...(kid?{kid:true,as:sex==='f'?'lass':'lad',size:.7+(age-7)*.03}:{})})
  }
