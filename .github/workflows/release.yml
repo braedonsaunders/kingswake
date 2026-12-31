@@ -13,21 +13,26 @@ permissions: {contents: read}
 env:
   IMAGE: ghcr.io/${{ github.repository_owner }}/kingswake
 jobs:
+  # Everything side by side: from the push to the lake in under ten minutes.
   test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 8
+    strategy:
+      matrix: {part: [1, 2, 3, 4, 5, 6, 7, 8, 9, clock]}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: {node-version: 24, cache: npm}
       - run: npm ci --no-audit --no-fund
         env: {PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'}
-      - run: node --test $(ls tests/*.test.js | grep -vE '/(commerce|livestockHome|load)[.]test')
+      - if: matrix.part != 'clock'
+        run: node --test --test-shard=${{ matrix.part }}/9 $(ls tests/*.test.js | grep -vE '/(commerce|livestockHome|load)[.]test')
       # These hold the server to a time limit, so nothing may run beside them.
-      - run: node --test --test-concurrency=1 tests/commerce.test.js tests/livestockHome.test.js tests/load.test.js
+      - if: matrix.part == 'clock'
+        run: node --test --test-concurrency=1 tests/commerce.test.js tests/livestockHome.test.js tests/load.test.js
   image:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 9
     permissions: {contents: read, packages: write}
     outputs: {digest: '${{ steps.push.outputs.digest }}', tag: '${{ steps.name.outputs.tag }}'}
     steps:
@@ -91,8 +96,8 @@ jobs:
             clock=$(TZ=America/Toronto date +%H%M); n=$(curl -fsSI --max-time 15 "$URL/health" 2>/dev/null | tr -d '\r' | sed -n 's/^x-kingswake-playing: //Ip')
             if [ "$((10#$clock))" -ge 540 ] && [ "$((10#$clock))" -lt 620 ]; then free=0
             elif [ "${n:-0}" = 0 ]; then free=$((free+1)); else free=0; echo "$clock $n playing"; fi
-            [ $free -ge 4 ] && exit 0
-            sleep 20
+            [ $free -ge 2 ] && exit 0
+            sleep 15
           done
           echo "::error title=Not released::Somebody has been playing for five hours. Run this again, or with \"now\"."; exit 1
       - name: Publish the release
@@ -100,8 +105,8 @@ jobs:
       - name: Wait until it is being played
         if: github.ref == 'refs/heads/main' && env.URL != ''
         run: |
-          for _ in $(seq 1 90); do
+          for _ in $(seq 1 150); do
             if curl -fsSI --max-time 15 "$URL/health" 2>/dev/null | tr -d '\r' | grep -qi "^x-kingswake: $TAG$"; then node deploy/smoke.mjs "$URL" "$TAG"; echo "::notice title=Live::$VERSION ($TAG)"; exit 0; fi
-            sleep 8
+            sleep 5
           done
           echo "::error title=Not live after 12 minutes::The version before keeps running."; exit 1
