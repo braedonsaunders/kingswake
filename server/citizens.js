@@ -268,7 +268,7 @@ export function harm(world,p,t,n,d,list,clear,msg){
  }
  const at=msg?.at||{x:t.x,y:t.y+1.25,z:t.z}
  t.wound=c.wound=reaction(t,q,at,n,msg?.kind||p.tool,now,!!msg?.gun)
- if(msg?.gun)Object.assign(c.wound,ballImpact(t,q,at,n,c.wound.part))
+ if(msg?.gun)Object.assign(c.wound,ballImpact(t,q,at,n,c.wound.part,msg.gun))
  const notify=(fatal=false)=>world.emit({type:'struck',wound:t.wound,impact:!msg,fatal,port:d?.port.id,index:t.index,key:t.key,by:p.id,tool:p.tool,at:{x:t.x,y:t.y,z:t.z},from:{x:q.x,z:q.z}})
  if(t.friend&&!msg?.gun&&!(c.warnings?.[p.id]>now||c.warn===p.id&&c.until>now)){
   notify();c.until=now+20;(c.warnings??={})[p.id]=c.until

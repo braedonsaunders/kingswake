@@ -48,7 +48,7 @@ export function ownShot(game,grove=nearbyGrove){
    const worth=e.danger?damageAgainst({...e},Math.round(n),front,head,game.w.time,'pierce',k):Math.round(n)
    const turned=!worth,force=head&&!e.danger&&hypot(e.x-game.p.x,e.z-game.p.z)<9?max(154,worth):worth
    return {type:'combat',kind:turned?'deflect':'pierce',early:true,id:game.p.id,enemy:e.id,at:hit,gun:k,head:!turned&&head||undefined,
-    wound:turned?undefined:e.beast?{x:(e.x-at.x)/d,z:(e.z-at.z)/d,part:hit.part,hard:head||n>=12}:ballImpact(e,at,hit,force)}
+    wound:turned?undefined:e.beast?{x:(e.x-at.x)/d,z:(e.z-at.z)/d,part:hit.part,hard:head||n>=12}:ballImpact(e,at,hit,force,hit.part,k)}
   })
   waiting.push({time:game.clock,seed,report,left:events.slice()})
   if(waiting.length>12)waiting.shift()

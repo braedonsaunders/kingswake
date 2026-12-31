@@ -1406,6 +1406,16 @@ export function makePerson(kind, as, aboard, carries) {
   let string=null;
   function update(...a){
     posedBody(group)
+    // A fighter can fall on the tick the wound arrives. Keep the
+    // last stride even when there is no further walking update.
+    if(typeof group.shotId==='number'&&group.parent?.isScene){
+      const {x,z}=group.position,t=a[0],s=group.stride??={x,z,t,vx:0,vz:0}
+      const dt=t-s.t
+      if(dt>0){
+        const k=dt<.2&&Math.hypot(x-s.x,z-s.z)<dt*12?1/dt:0
+        s.vx=(x-s.x)*k;s.vz=(z-s.z)*k;s.x=x;s.z=z;s.t=t
+      }
+    }
     string=null;if(pose(...a)!==true&&flip)turnOver();
     if(string){if(over<0)group.updateMatrixWorld(true);bow(...string);}
   }

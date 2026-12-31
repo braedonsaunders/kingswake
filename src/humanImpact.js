@@ -43,7 +43,7 @@ export function strideAtHit(scene,now){
   if(h.live?.shotId!==id||now<=h.last)continue
   const e=h.live.matrixWorld.elements,dt=now-h.last
   const vx=(e[12]-h.x)/dt,vz=(e[14]-h.z)/dt
-  if(Math.hypot(vx,vz)<22){h.vx=vx;h.vz=vz}
+  if(Math.hypot(vx,vz)<22&&(now-h.at>.04||vx||vz)){h.vx=vx;h.vz=vz}
   h.x=e[12];h.z=e[14];h.last=now
  }
 }
@@ -71,13 +71,14 @@ export function lastPose(scene,b,fighter){
  if(!seen)return
  const {live,person,mesh,i,matrix}=seen
  const cloth=live?.children[0]?.material?.userData
- const motion=hits.get(scene)?.get(b.actor)
+ const motion=hits.get(scene)?.get(b.actor)||live?.stride
  hits.get(scene)?.delete(b.actor)
  const bones=live?.shotBones||mesh.shotCrowd(i,matrix)
  const position=new Vector3().setFromMatrixPosition(matrix)
  // No pose belonging to a later appearance of the same person.
  if(Math.hypot(position.x-b.x,position.z-b.z)>12&&!b.from)return
- return {as:cloth?.kind||person?.kind,look:cloth?.look||person?.look,motion,
+ const hatted=person||bones.head?.children.some(o=>o.visible&&o.release)
+ return {hatted,as:cloth?.kind||person?.kind,look:cloth?.look||person?.look,motion,
   put(who,base){
    const group=who.group
    base.clone().invert().multiply(matrix).decompose(group.position,group.quaternion,group.scale)
