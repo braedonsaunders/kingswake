@@ -63,6 +63,7 @@ export const keeps={
  'veuve-brass-poise':{name:'Eulalie’s Runaway Brass Scale-Poise',text:'Heavy cast-brass counterweight stamped 500 LBS that shot clean off the Highway 64 weigh-beam at Veuve when somebody stepped on it too hard.'},
  'veuve-crooked-brand':{name:'Gidéon’s Backwards Timber Brand',text:'A hand-forged iron stamping head that burns R-V upside-down instead of V-R. Philémon hid it behind the brazier; Gidéon swears it adds character.'},
  'wolseley-cruiser-compass':{name:'A brass forestry sighting compass',text:'Hinged-lid pocket sighting compass stamped WOLSELEY RANGER off the veranda shelf of Abri des Forestiers on the French River ridge. Its blued steel needle settles dead-steady north.'},
+ 'house-barge-flag':{name:'No. 14 Concession Road Tin Mailbox Flag',text:'A bright red painted tin signal-flag unbolted from the picket-fence mailbox of Madame Elodie Gagnon’s floating two-storey farmhouse, stamped NO. 14 CONCESSION RD - IN TRANSIT. Flip it upright and passing steamboat captains instinctively give two short toots.'},
  'true-spirit-level':{name:'The Keeper’s "True" Spirit Level',text:'A brass-bound mahogany carpenter’s level from Murdoch MacNab’s listing South Bay range light. A neat dot of vermilion ink is painted right over the centre mark of the glass vial, so the bubble reads dead plumb even on a six-degree heel.'}
 }
 // The three things anybody can play on a lute with one honest string.

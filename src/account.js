@@ -1,3 +1,4 @@
+import {recallView} from './lastView.js'
 // The way in. A name and a password, once, right there on the title; after that
 // this browser is known and there is only one thing left to press.
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
@@ -73,6 +74,6 @@ export function makeAccount({btn,changed,go,wake}){
    if(matchMedia('(pointer:fine)').matches)(side==='in'&&$('name').value?$('pass'):$('name')).focus({preventScroll:true})
   },
   turn(){const name=$('name')?.value;side=side==='in'?'new':'in';changed();if(name&&$('name')){$('name').value=name;$('pass').focus()}},
-  async out(){await post('out');delete localStorage.kwName;me={name:'',here:[]};side='in';await look();changed()}
+  async out(){await post('out');delete localStorage.kwName;recallView(null);me={name:'',here:[]};side='in';await look();changed()}
  }
 }

@@ -5,7 +5,7 @@
 // Assembled full files are cached under their immutable /v/<hash>/... URL so
 // return visits hit full sharpness immediately with zero wire bytes.
 import {asset,checkStale} from './asset.js'
-import {enqueue,PRI,isCurtain} from './streamQueue.js'
+import {enqueue,PRI,isCurtain,bump} from './streamQueue.js'
 
 // Populated at build time by tools/packPlugin.mjs: { [relPath]: [cutByte, drop, origSize] }
 export const ktxCuts=/*__KW_KTX_CUTS__*/{}
@@ -99,6 +99,12 @@ async function fetchBytes(url,range=null){
  return {status:r.status,buf:await r.arrayBuffer()}
 }
 
+// The first usable picture may be waiting on a cache read or a Range
+// request. Once its prefix is decoding, leave the fine levels in line.
+export function needKtx2(path,priority=PRI.FIRST){
+ return bump('ktx-lo:'+path,priority)||bump('ktx-full:'+path,priority)||bump('ktx-cache:'+path,priority)
+}
+
 export async function loadKtx2Progressive(ktx,path,{
  priorityLow=PRI.NEAR,
  priorityFull=PRI.NEAR,
@@ -132,7 +138,7 @@ export async function loadKtx2Progressive(ktx,path,{
    }
   }
   const fullTex=await (afterCurtainLow&&isCurtain()
-   ?enqueue({key:'ktx-hi:'+path,priority:priorityLow,afterCurtain:true,track:true,run:()=>parseKtx2(ktx,cached)})
+   ?enqueue({key:'ktx-cache:'+path,priority:priorityLow,afterCurtain:true,track:true,run:()=>parseKtx2(ktx,cached)})
    :parseKtx2(ktx,cached))
   onFull?.(fullTex,true)
   return {tex:fullTex,full:true,upgrade:Promise.resolve(fullTex)}

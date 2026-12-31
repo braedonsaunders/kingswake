@@ -2,8 +2,8 @@ import * as T from 'three'
 import {KTX2Loader} from 'three/examples/jsm/loaders/KTX2Loader.js'
 import book from './materials.js'
 import {asset} from './asset.js'
-import {loadKtx2Progressive} from './ktxStream.js'
-import {PRI,bump,delayDetail,isCurtain} from './streamQueue.js'
+import {loadKtx2Progressive,needKtx2} from './ktxStream.js'
+import {PRI,delayDetail,isCurtain} from './streamQueue.js'
 import {atTitle,nextTask} from './landing.js'
 
 // Photo-scanned surfaces. Every use gets its own pair of textures, because
@@ -163,7 +163,7 @@ export function needSurface(name){
  s.near=true
  for(const k of ['c','n']){
   const path='/materials/'+name+'.'+k+'.ktx2'
-  if(!bump('ktx-lo:'+path,PRI.FIRST)&&!bump('ktx-full:'+path,PRI.FIRST))bump('ktx-hi:'+path,PRI.FIRST)
+  needKtx2(path)
  }
 }
 

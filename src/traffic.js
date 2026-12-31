@@ -9,7 +9,7 @@ import {rescue} from './foundering.js'
 import * as T from 'three'
 import {craft,around,whereAt,boatById} from '../shared/traffic.js'
 import {makeFerries} from './ferries.js'
-import {bump,PRI} from './streamQueue.js'
+import {needKtx2} from './ktxStream.js'
 import {whenLoaded} from './surfaces.js'
 import {warmLayout} from './webgpu/warmLayout.js'
 import {model,palette,silhouette,variants} from './craft.js'
@@ -168,7 +168,7 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
     if(!name){warmLayout(root,m);continue}
     for(const k of ['c','n']){
      const path='/materials/'+name+'.'+k+'.ktx2'
-     if(!bump('ktx-lo:'+path,PRI.FIRST))bump('ktx-full:'+path,PRI.FIRST)
+     needKtx2(path)
     }
     whenLoaded(name,()=>{
      if(m.parent!==root&&g.view?.renderer.late?.all)warmLayout(root,m)
