@@ -453,8 +453,11 @@ function approach(post,g,b,speed,now){
  const wild=!d.reserved(g.x,g.z)||!d.reserved(b.x,b.z)||abs(g.y-b.y)>.58&&distance(g,b)<5||abs(g.y-d.ground(g.x,g.z))>.45
  if(wild){g.route=null;g.dest=null}
  else if(!g.dest||distance(g.dest,b)>2.4||now>=g.routeAt){
-  g.dest=point(b);g.routeAt=now+1.35
-  g.route=straight(d,g,b)?[]:detour(d,g,b)
+  const open=straight(d,g,b)
+  g.dest=point(b)
+  g.route=open?[]:detour(d,g,b)
+  // No way there: nothing is gained by asking again at once.
+  g.routeAt=now+(open||g.route.length?1.35:5)
  }
  while(g.route?.length&&distance(g,g.route.at(-1))<.16)g.route.pop()
  const target=g.route?.at(-1)||b
@@ -668,7 +671,7 @@ function patrol(w,post,g,now,engaged){
  const close=r<2.23&&abs(q.y-g.y)<1.55&&sight(post,g,q)
  if(!blade&&!q.swim&&r>2.6&&j.pursuit){
   if(hostile&&g.gun&&j.level>=2&&r<(g.range??17)&&!(g.gunReady>now)&&!(j.nextShot>now)&&sight(post,g,q)){
-   windUp(g,'shot',now);g.aimX=q.x;g.aimZ=q.z;j.nextShot=now+max(.6,2.4-.4*j.level)
+   windUp(g,'shot',now);g.aimX=q.x;g.aimZ=q.z;j.nextShot=now+rankOf(j).volley
    return
   }
   const goal=ring(post.d,g,q,slot)
@@ -698,7 +701,7 @@ function patrol(w,post,g,now,engaged){
   if(again)g.beat--
   g.follow=0
   g.block=!shot&&!(g.open>now)
-  g.aimX=q.x;g.aimZ=q.z;j.nextBlow=g.wind+.04
+  g.aimX=q.x;g.aimZ=q.z;j.nextBlow=g.wind+.04+rankOf(j).pause
   return
  }
  if(j.level&&!close||!j.level&&r>3.7){

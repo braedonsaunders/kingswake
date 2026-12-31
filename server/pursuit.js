@@ -20,15 +20,17 @@ import {callWatch,recognize} from './justice.js'
 const {abs,min,max,hypot,sin,cos}=Math
 
 // want: how many of the law hunt at this level. blades: how many close in at
-// once while the rest hold the ground round them. search: seconds they look
-// without a trace before going back. wave: seconds between one more arriving.
+// once while the rest hold the ground round them. pause: the breath between one
+// blow landing and the next starting. volley: seconds between shots from those
+// standing off. search: seconds they look without a trace
+// before going back. wave: seconds between one more arriving.
 export const ranks=[
- {want:0,blades:0,search:0},
- {want:2,blades:1,search:120},
- {want:8,blades:2,search:200,wave:3},
- {want:14,blades:3,search:300,wave:3},
- {want:18,blades:4,search:390,wave:3},
- {want:22,blades:5,search:480,wave:2}
+ {want:0,blades:0,pause:0,search:0},
+ {want:2,blades:1,pause:2.5,search:120},
+ {want:8,blades:2,pause:3.5,volley:8,search:200,wave:3},
+ {want:14,blades:3,pause:1.6,volley:4,search:300,wave:3},
+ {want:18,blades:4,pause:.7,volley:2.5,search:390,wave:3},
+ {want:22,blades:5,pause:.2,volley:1.5,search:480,wave:2}
 ]
 export const rankOf=j=>ranks[min(5,max(0,j?.level||0))]
 
@@ -113,7 +115,11 @@ export function track(w,post,p,inside,now){
  let eyes=0,heard=false
  for(const g of post.guards){
   if(!g.hp||changed&&distance(g,q)>6)continue
-  if(sees(w,d,g,q,alert||g.rally>now)){g.eye=p.id;eyes++}
+  // Five looks a second is as quick as anybody's eyes, taken in turns.
+  const looks=g.looks??=new Map()
+  let look=looks.get(p.id)
+  if(!look||now>=look.next)looks.set(p.id,look={seen:sees(w,d,g,q,alert||g.rally>now),next:now+.18+(abs(g.id)%5)*.01})
+  if(look.seen&&!(q.depth>.4)){g.eye=p.id;eyes++}
   else if(hears(g,p,pace,now))heard=true
  }
  const seen=fresh||eyes>0||heard
@@ -230,5 +236,5 @@ export function waves(w,post,now,route){
  post.nextWave=now+rank.wave
  const drafted=post.drafted??={},n=drafted[level]||0
  if(reinforce(w,post,h,now,route,rank.want,kit(level,n,post.guards[0])))drafted[level]=n+1
- else post.nextWave=now+1
+ else post.nextWave=now+3
 }
