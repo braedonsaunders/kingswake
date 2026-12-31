@@ -12,6 +12,7 @@ import {placesIn,cramped,seatsAt} from './interiors.js'
 import {applySiteReach} from '../stopReach.js'
 import {mistHookCycle} from '../mistHook.js'
 import {milkCarts} from './verner.js'
+import {residents,houseDog,placeSize} from '../residents.js'
 
 const {sin,cos,hypot,atan2,min,max,abs,floor,PI}=Math
 
@@ -155,6 +156,8 @@ export function roleOf(p){
 export function poseOf(act=''){
  const s=String(act||'').toLowerCase()
  if(!s)return undefined
+ if(/skips rope|hopscotch/.test(s))return 'skip'
+ if(/tosses/.test(s))return 'toss'
  if(/chop|split|axe|log|fell|firewood/.test(s))return 'chop'
  if(/hammer|smith|forge|anvil|shoe|nail|build|carp|coop|wright|caulk/.test(s))return 'hammer'
  if(/saw|plank|board|lumber/.test(s))return 'saw'
@@ -584,6 +587,8 @@ function planYards(place,clear,dirt,solids){
  const NO_FENCE=new Set(['tent','bigtent','leanto','bandstand','lookout','boathouse','netshed','privy','cellar'])
  const YARD_CIVIC=new Set(['store','school','chapel','station','depot'])
  const YARD_FARM=new Set(['barn','stable','henhouse'])
+ const hedgeSpeciesOf=(b,v)=>(b.type==='chapel'||b.type==='cookhouse'||b.type==='bunkhouse'||b.type==='store'||b.type==='inn'||b.type==='depot')?(v<.82?'cedar':'lilac'):(v<.52?'cedar':v<.76?'lilac':v<.9?'currant':'rose')
+ const shrubSpeciesOf=(b,v)=>b.type==='chapel'||b.type==='school'?(v<.55?'lilac':v<.85?'rose':'cedar'):b.type==='house'||b.type==='inn'?(v<.4?'lilac':v<.75?'rose':v<.92?'currant':'cedar'):(b.type==='cabin'||b.type==='hut'||b.type==='cookhouse'||b.type==='bunkhouse')?(v<.42?'currant':v<.78?'rose':'lilac'):(v<.45?'currant':v<.75?'cedar':'rose')
  for(const entry of boxes){
   const {b,sp}=entry,a=b.a||0,o={x:b.x,z:b.z,a}
   const ca=cos(a),sa=sin(a)
@@ -604,7 +609,7 @@ function planYards(place,clear,dirt,solids){
     doorPaths.push([doorOut.x,doorOut.z,best.x,best.z,1.1])
    }
   }
-  if(b.yard===false||NO_FENCE.has(b.type)||sp.shore){
+  if(b.yard===false||(b.custom&&b.yard!==true)||NO_FENCE.has(b.type)||sp.shore){
    clear.push({x:b.x,z:b.z,a,w:sp.w+(isStop?2.4:5.5),d:sp.d+(isStop?2.4:5.5)+(sp.porch||0),...cover})
    continue
   }
@@ -661,7 +666,7 @@ function planYards(place,clear,dirt,solids){
   const style=b.type==='chapel'||(domestic&&rng(5)<.24)?'hedge':(civic||(b.type==='house'||b.type==='inn')&&rng(6)<.55)?'pale':'rail'
   const yard={
    x0:-sp.w/2-left,x1:sp.w/2+right,z0:-sp.d/2-back,z1:sp.d/2+front,
-   left,right,back,front,style,
+   left,right,back,front,style,hedgeSpecies:style==='hedge'?hedgeSpeciesOf(b,rng(25)):null,
    sides:{back:back>=1.8,left:left>=1.6&&(rng(7)<.82||!civic),right:right>=1.6&&(rng(8)<.82||!civic),front:front>=sp.porch+2.0&&!farm&&rng(9)<(civic?.56:.78)},
    gateW:max(2.4,sp.door+1.2),
    walkFrom:sp.d/2+sp.porch+.75,
@@ -736,13 +741,13 @@ function planYards(place,clear,dirt,solids){
    const sxBase=yard.sides.front?yard.gateW/2+.78:sp.w/2+.55
    for(const side of rng(20)<.5?[-1,1]:[1,-1]){
     const sx=side*min(sxBase,(side<0?-yard.x0:yard.x1)-.55)
-    if(spotFree(sx,sz,.72)){yard.shrubs.push({x:sx,z:sz,r:.68+rng(21+side)*.22});claim(sx,sz,.72)}
+    if(spotFree(sx,sz,.72)){yard.shrubs.push({x:sx,z:sz,r:.68+rng(21+side)*.22,species:shrubSpeciesOf(b,rng(26+yard.shrubs.length))});claim(sx,sz,.72)}
     if(yard.shrubs.length>=2)break
    }
    if(!yard.shrubs.length){
     for(const side of [-1,1]){
      const sx=side*(sp.w/2+.75),sz2=sp.d*.32
-     if(spotFree(sx,sz2,.7)){yard.shrubs.push({x:sx,z:sz2,r:.72});claim(sx,sz2,.7);break}
+     if(spotFree(sx,sz2,.7)){yard.shrubs.push({x:sx,z:sz2,r:.72,species:shrubSpeciesOf(b,rng(28))});claim(sx,sz2,.7);break}
     }
    }
   }
@@ -759,9 +764,12 @@ function scheduledTarget(p,hour){
  return t==='home'?p.home:t
 }
 
+// Everybody who lives there: those written into the place, and those the place calls for.
+export const folkOf=place=>place?.folk||place?.people||[]
+
 // Deterministic slot among everyone sharing the same station at this hour.
 function stationSlot(place,person,key,hour){
- const people=place?.people||[]
+ const people=folkOf(place)
  let slot=-1,count=0
  for(const o of people){
   const t=scheduledTarget(o,hour)
@@ -780,7 +788,7 @@ const actAt=(p,hour)=>{const d=p.day;if(!d?.length)return '';const l=[...d].sort
 const keeps=(p,b)=>!!(p.trade&&typeof p.trade==='object')&&p.home===b.id||b.type==='inn'&&p.home===b.id&&/\binn/i.test(p.craft||p.role||(typeof p.trade==='string'?p.trade:''))
 const roofed=b=>{const sp=buildingSpec(b);return sp.open&&!sp.tower&&!cramped(b,sp)}
 function allotted(site,b,hour,wet){
- const place=site.settle,people=place.people||[]
+ const place=site.settle,people=folkOf(place)
  const turns=site._turns??=[...new Set(people.flatMap(p=>(p.day||[]).map(d=>d[0])))].sort((a,c)=>a-c)
  let k=0;for(const t of turns)if(t<=hour)k++
  const book=site._rooms??=new Map(),key=b.id+'|'+k+(wet?'|w':'')
@@ -890,10 +898,23 @@ function shelterTarget(site,person){
  return open?open.id:null
 }
 
+// Nobody stands inside anything. Whatever spot was meant, out of doors they
+// take the nearest free ground to it.
+function freeGround(site,q){
+ if(q.hidden||q.elevated||q.seated||q.indoors||site.settle.floating)return q
+ const taken=(x,z)=>bumps(site,x,z,.32)||houseBoxes(site).some(o=>within(o,x,z,.2))
+ if(!taken(q.x,q.z))return q
+ for(let r=.3;r<5;r+=.25)for(let i=0;i<16;i++){
+  const a=(q.a||0)+PI+(i%2?1:-1)*Math.ceil(i/2)*PI/8,x=q.x+sin(a)*r,z=q.z+cos(a)*r
+  if(!taken(x,z))return {...q,x,z,y:site._ground?.(x,z)??q.y}
+ }
+ return q
+}
+
 // What somebody means to do at this hour, and the spot where it is done.
 function intention(site,person,hour,wet){
  const day=person.day
- if(!day?.length){const spot=stationSpot(site,person,'home',hour,wet);return {spot,act:'',pose:spot.seated?'sit':undefined,tool:null,shelter:false}}
+ if(!day?.length){const spot=freeGround(site,stationSpot(site,person,'home',hour,wet));return {spot,act:'',pose:spot.seated?'sit':undefined,tool:null,shelter:false}}
  const sorted=[...day].sort((a,b)=>a[0]-b[0])
  let idx=sorted.length-1
  for(let i=0;i<sorted.length;i++)if(sorted[i][0]<=hour)idx=i
@@ -902,7 +923,7 @@ function intention(site,person,hour,wet){
  const rawSpot=stationSpot(site,person,target,hour,false)
  // Guarantee ~1/3 of residents are outdoors on the main street / in talking pairs by day.
  let streetPick=null
- const folk=site.settle?.people||[]
+ const folk=folkOf(site.settle)
  if(!wet&&hour>=7&&hour<19&&folk.length>=3&&rawSpot.indoors&&!(person.trade&&typeof person.trade==='object')&&!person.stayIn){
   const sSpots=streetSpots(site)
   if(sSpots.length){
@@ -935,7 +956,7 @@ function intention(site,person,hour,wet){
  }
  const shelterId=wet&&!rawSpot.indoors?shelterTarget(site,person):null
  const shelter=!!shelterId
- const spot=streetPick||(shelter?stationSpot(site,person,shelterId,hour,true):stationSpot(site,person,target,hour,wet))
+ const spot=freeGround(site,streetPick||(shelter?stationSpot(site,person,shelterId,hour,true):stationSpot(site,person,target,hour,wet)))
  const baseAct=streetPick?streetPick.act:(shelter?'shelters from the storm':act)
  let pose=streetPick?streetPick.pose:(shelter?'sit':poseOf(baseAct))
  // On a seat one sits, and nobody sits where there is none.
@@ -979,7 +1000,7 @@ function* planDay(site,person,n,weather,start,given,book,key){
  const spells=weather?[[start,given]]:book.wet.get(n),wetAt=t=>{let w=spells[0][1];for(const [at,v] of spells)if(at<=t+.001)w=v;return w}
  yield
  const turns=new Set([5.5,7,19,21]);for(let h=4;h<27;h+=2)turns.add(h%24)
- for(const o of site.settle?.people||[])for(const d of o.day||[])turns.add(d[0])
+ for(const o of folkOf(site.settle))for(const d of o.day||[])turns.add(d[0])
  const times=[...[...turns].map(h=>start+((h-3+24)%24)*100),...spells.map(o=>o[0])].filter(t=>t>start).sort((a,b)=>a-b)
  const sudden=new Set(spells.map(o=>o[0]))
  const mean=t=>intention(site,person,hourOf(t+.02),wetAt(t)),sign=o=>[o.spot.x.toFixed(2),o.spot.z.toFixed(2),!!o.spot.hidden,o.act,o.shelter].join()
@@ -1099,7 +1120,7 @@ function roundOf(site,person,leg){
  // has room for two axes. Try the nearer side first.
  for(const q of stops)if(q.pile){
   const p=q.pile,a=p.a||0,c=cos(a),n=sin(a),side=(q.z-p.z)*c+(q.x-p.x)*n<0?-1:1
-  const end=site.settle.people.indexOf(person)%4<2?-1:1
+  const end=folkOf(site.settle).indexOf(person)%4<2?-1:1
   for(let k=0;k<4;k++){
    const u=(k%2?-end:end)*1.05,v=(k<2?side:-side)*1.15
    const x=p.x+c*u+n*v,z=p.z-n*u+c*v
@@ -1199,9 +1220,12 @@ function giveRoom(s,spots){
    // Keep to one side instead of swapping on every sample.
    const side=(q.x-other.x)*sin(angle)+(q.z-other.z)*cos(angle)
    const start=q.moving?Math.sqrt(max(0,.82*.82-d*d+side*side))-abs(side):.82-d
-   search:for(let step=max(.05,start);step<2.4;step+=.14){
+   // A walker only steps aside, and brushes past where there is no room.
+   // Falling back or darting ahead, or a wide detour, is a jump.
+   search:for(let step=max(.05,start);step<(q.moving?1.25:2.4);step+=.14){
     for(let i=0;i<16;i++){
      const a=angle+(q.moving&&side<-.0001?PI:0)+(i%2?1:-1)*Math.ceil(i/2)*PI/8,x=q.x+step*sin(a),z=q.z+step*cos(a)
+     if(q.moving&&abs((x-q.x)*sin(q.a||0)+(z-q.z)*cos(q.a||0))>.5)continue
      if(placed.some(r=>tooNear({x,z,y:q.y},r,.81))||!clearStep(s,q,x,z))continue
      q.x=x;q.z=z
      if(!q.elevated&&!q.jetty&&!q.indoors&&s._ground)q.y=s._ground(x,z)
@@ -1226,7 +1250,7 @@ function giveRoom(s,spots){
 // positions over to another time, day, weather or survey.
 const samples=new WeakMap()
 export function personAt(site,person,time=600,weather,w){
- const people=site.settle?.people,index=people?.indexOf(person)??-1
+ const people=folkOf(site.settle),index=people.indexOf(person)
  if(index<0||people.length<2)return alone(site,person,time,weather,w)
  const wet=weather&&((weather.rain||0)>.45||(weather.storm||0)>.55)
  let frame=samples.get(site)
@@ -1244,7 +1268,7 @@ export function seatsOutdoors(site){
  if(site._stools)return site._stools
  const out=[],dry={rain:0,storm:0},sat=['sit','dine']
  const add=(q,pose)=>{if(!sat.includes(pose)||q.indoors||q.hidden||q.built||q.elevated&&q.building||out.some(o=>hypot(o.x-q.x,o.z-q.z)<.45))return;out.push({x:q.x,z:q.z,y:q.jetty||q.elevated?q.y:null,a:q.a||0,fire:(site.settle.props||[]).some(p=>p.type==='fire'&&hypot(p.x-q.x,p.z-q.z)<2.6)})}
- for(const p of site.settle?.people||[])for(const leg of dayOf(site,p,0,dry)){
+ for(const p of folkOf(site.settle))for(const leg of dayOf(site,p,0,dry)){
   add(leg.to.spot,leg.to.pose)
   for(const o of (leg.round??=roundOf(site,p,leg)||NONE))if(o.q!==leg.to.spot)add(o.q,o.q.pose)
  }
@@ -1330,9 +1354,8 @@ export function buildTalk(place,person){
 // Live folk list for shared/sitePeople.js and src/settle/life.js.
 export function settlePeople(site,ground,time=600,weather,law,w){
  const place=site.settle
- if(!place?.people?.length)return []
  const out=[]
- for(const p of place.people){
+ for(const p of folkOf(place)){
   const key=site.id+'.'+p.id
   const at=personAt(site,p,law?streetTime(law,key,time):time,weather,w)
   if(at.hidden)continue
@@ -1354,6 +1377,9 @@ const seatedSites=[]
 // Turn one settlement definition into a shared/sites.js site plan.
 export function planPlace(rawPlace,{register=false}={}) {
  const place=tightenPlan(rawPlace)
+ // Whatever somebody can go to needs a name.
+ for(const [i,o] of (place.props||[]).entries())o.id??=o.type+'.'+i
+ place.folk=[...place.people||[],...residents(place)]
  const seed=seedOf(place.id),buildings=place.buildings||[],props=place.props||[],people=place.people||[],finds=place.finds||[]
  const isStop=place.size==='stop',cover=isStop?{sight:true}:{lawn:true}
  const shape=[],clear=[],floors=[],solids=[],rooms=[],marks=[],sounds=[],dirt=(place.paths||[]).map(([x0,z0,x1,z1,w=1])=>[x0,z0,x1,z1,isStop?min(w,.8):w])
@@ -1470,7 +1496,7 @@ export function planPlace(rawPlace,{register=false}={}) {
  // Automatic house yards: lawn clearings, door-to-street paths, fences/hedges, woodpiles, privies, gardens, laundry, tools.
  if(!place.floating&&!(place.decks&&place.decks.length))planYards(place,clear,dirt,solids)
  // Gentle daytime village murmur for populated places (read by src/audioPlaces.js).
- if(place.size==='village'||people.length>=5){
+ if(place.size==='village'||place.folk.length>=5){
   sounds.push({key:'crowd',x:0,z:0,y:1.6,r:min(68,(place.r||45)+14),v:place.size==='village'?.22:.14,when:'day'})
  }
  // Finds: once per traveller.
@@ -1496,13 +1522,11 @@ export function planPlace(rawPlace,{register=false}={}) {
    })
   }
  }
- // Guarantee villages and settled clusters have a dog and backyard hens even if unauthored.
+ // There is a dog wherever people live, and villages and settled clusters keep
+ // backyard hens even if nobody wrote them in.
+ const lane=place.paths?.[0]
+ if(!place.floating)houseDog(place.size==='village'?'village':placeSize({settle:place}),settleBeasts,lane?(lane[0]+lane[2])*.5:2,lane?(lane[1]+lane[3])*.5:4)
  if(!place.floating&&(place.size==='village'||(place.size==='cluster'&&buildings.length>=3))){
-  if(!settleBeasts.some(bs=>bs.kind==='dog')){
-   const p0=place.paths?.[0]
-   const dx=p0?(p0[0]+p0[2])*.5:2,dz=p0?(p0[1]+p0[3])*.5:4
-   settleBeasts.push({kind:'dog',x:dx,z:dz,a:0,r:8})
-  }
   if(!settleBeasts.some(bs=>bs.kind==='hen')){
    const home=buildings.find(b=>['house','cabin','barn','inn','cookhouse'].includes(b.type))
    if(home){

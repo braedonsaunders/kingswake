@@ -1,3 +1,4 @@
+import {houseDog} from './residents.js'
 import {landPlaces} from './landPlaces.js'
 import {room,block} from './plan.js'
 import {levelled} from './wayPlans.js'
@@ -101,6 +102,8 @@ function plan(t,i){
  s.dirt.push([H.x,H.z+d/2,H.x,3.4,1.12],[4,3,4,-3,1.5])
  s.floors.push(R.floor)
  s.rooms.push(R.dark)
+ // By the corner of the house, clear of the counter.
+ s.beasts=houseDog('homestead',s.beasts||[],H.x+w/2+1.4,H.z+d/2+.9)
  s.solids.push(...R.solids,block(H,0,-d/2+.58,3.8,.88,1),block(H,-w/2+1,0,1.2,2.35,1),block(H,w/2-.7,-.4,.94,1.3,2.7),
   block(base,s.counter,3.6,2,.8,.92),block(base,-5.8,7,5.6,.18,s.board?2:1.15))
  if(seed%2)s.solids.push(block(base,6.3,7,4.6,.18,1.15))

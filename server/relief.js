@@ -77,8 +77,8 @@ export function reinforce(w,post,goal,now,route){
   return true
  }
 }
-// A small place keeps no watch. Word goes to the nearest town and three
-// riders come out along whatever dry ground leads in from that side.
+// A small place keeps no watch. Word goes to the nearest town and three of
+// its watch come out along whatever dry ground leads in from that side.
 export function ride(w,p,now){
  const j=p.justice,call=j.patrol,key='patrol.'+p.id
  let post=w.watch.posts.get(key)
@@ -102,13 +102,13 @@ export function ride(w,p,now){
   for(let i=0;i<3;i++){
    const at=spot(from.a+(i-1)*.022,from.r+i%2*3),y=d.ground(at.x,at.z),here={x:at.x,y,z:at.z}
    post.guards.push({id:-(2000000+(++w.w.serial)),port:port.id,maxHp:watchHp(),hp:watchHp(),path:[here],leg:0,...here,
-    angle:Math.atan2(at.x-call.x,at.z-call.z),gun:i?undefined:'pistol',flank:i%2?1:-1,officer:!i,mounted:true,target:p.id,next:now+1,arrival:now})
+    angle:Math.atan2(at.x-call.x,at.z-call.z),gun:i?undefined:'pistol',flank:i%2?1:-1,officer:!i,hurry:true,target:p.id,next:now+1,arrival:now})
   }
   w.watch.posts.set(key,post)
   const q=p.travel,near=Math.hypot(q.x-call.x,q.z-call.z)<150?q:call
   post.hunts.set(p.id,{x:near.x,y:d.ground(near.x,near.z),z:near.z,seen:now,look:p.look,started:now})
   j.pursuit=true;j.seen=now;j.grace=now+4
-  w.msg('Hooves. A patrol from '+port.name+' has found the trail.','toll',p.id)
+  w.msg('Shouting in the trees. A patrol from '+port.name+' has found the trail.','toll',p.id)
  }
  post.people.push(p)
 }

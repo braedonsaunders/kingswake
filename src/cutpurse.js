@@ -10,6 +10,7 @@ import {dyed,present} from './figures.js'
 import {single,has} from './props.js'
 import {rogues,cries,pages,held,grab,empty} from '../shared/cutpurse.js'
 import {townAt} from '../shared/lakeside.js'
+import {lawAt} from '../shared/lawPlaces.js'
 import {words,feel} from './pad.js'
 import {culprits,wet,itch,thanks} from '../shared/pillory.js'
 import {visage} from './visages.js'
@@ -161,7 +162,8 @@ export function makeThieves(scene,chart,g,palette,{send=()=>{},modal=()=>{},resu
    if(t>chatAt&&runner.d<34){chatAt=t+4+random()*4;g.sound?.bark?.('folk','thief',{at:{x:runner.r.x+random()*8-4,y:runner.r.y+1.6,z:runner.r.z+random()*8-4},id:Math.floor(random()*6),rank:1,r:46})}
   }
   // --- the boards in the square
-  const near=q&&townAt(chart,q.x,q.z),at=near?.boards&&hypot(near.boards.x-q.x,near.boards.z-q.z)<130?near:null
+  // A town's boards, or those of whatever place has a watch.
+  const at=(q&&[townAt(chart,q.x,q.z),lawAt(chart,q.x,q.z,90)].find(d=>d?.boards&&hypot(d.boards.x-q.x,d.boards.z-q.z)<130))||null
   if(at!==town){town=at;boards?.removeFromParent();boards=null;if(town){boards=stocks(palette);const w=town.boards;boards.position.set(w.x,w.y,w.z);boards.rotation.y=-w.yaw;boards.traverse(m=>{if(m.isMesh)m.castShadow=m.receiveShadow=true});scene.add(boards);boards.updateMatrixWorld(true);boards.traverse(m=>{m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false})}}
   const mine=pinned()
   if(mine){serve(dt,t);vacant=true}else if(term)term=null

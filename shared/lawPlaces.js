@@ -1,12 +1,13 @@
 // Every place on the lake answers to somebody, and nobody has to say so.
-// A city, a village, a fair or a station is read straight off the casts that
-// put people there, and keeps a watch of its own. Everywhere else, the
-// people look after themselves until a patrol rides in from the nearest town.
+// A city, a village, a fair or a station keeps a watch of its own, by the
+// size the lake counts it. Everywhere else, the people look after themselves
+// until a patrol rides in from the nearest town.
 // A place may override its name, colour or number of posts below. It never
 // brings guards or behaviour of its own.
-import {casts} from './population.js'
+import {placeSize,dwellings} from './residents.js'
+import './population.js'
 import {cities} from './cities/blocks.js'
-import {siteBlocked,siteFloor} from './sites.js'
+import {sites,siteBlocked,siteFloor} from './sites.js'
 import {watches} from './justice.js'
 import {townAt} from './lakeside.js'
 import {marches} from './marches.js'
@@ -32,18 +33,18 @@ function enlist(id,title,{name,colour}={}){
  watches[id]??={name:name||title+' Watch',colour:colour??coats[h%coats.length],patience:8+h%5,
   warning:warnings[h%warnings.length],alarm:alarms[(h>>>3)%alarms.length],voice:voices[h%voices.length]}
 }
-// The places with a watch of their own. A moving camp or a floating one has
-// no street to walk a beat on.
+// The places with a watch of their own are the ones the lake counts as a
+// village or a city (shared/residents.js). A floating or walking one has no
+// street to walk a beat on. Hamlets, camps and farms are `small`: see below.
 export const places=[]
-for(const c of casts){
- const s=c.site?.settle,city=cities.find(o=>o.id===c.id)
- if(c.deck||c.r>600||s?.floating||places.some(p=>p.id===c.id))continue
- if(!city&&!(s&&(s.size==='village'||c.people.length>=8)))continue
- const o=named[c.id]||{}
- const name=city?.name||s?.name||c.site?.name||titled(c.id)
- const posts=o.posts??(city?max(6,min(16,round(city.lots.length/16)+4)):c.people.length>=13?4:3)
- places.push({id:c.id,name,kind:city?'city':'village',x:c.x,z:c.z,r:city?city.r:max(60,min(130,c.r)),posts,city,number:100+places.length})
- enlist(c.id,name,o)
+for(const site of sites){
+ const size=placeSize(site)
+ if(size!=='village'&&size!=='city'||site.crawler||site.drift||site.settle?.floating)continue
+ const city=cities.find(o=>o.id===site.id),o=named[site.id]||{}
+ const name=city?.name||site.settle?.name||site.name||titled(site.id)
+ const posts=o.posts??(city?max(6,min(16,round(city.lots.length/16)+4)):dwellings(site.settle||{})>=8?4:3)
+ places.push({id:site.id,name,kind:size,x:site.x,z:site.z,r:city?city.r:max(60,min(130,site.r)),posts,city,number:100+places.length})
+ enlist(site.id,name,o)
 }
 export const lawPlace=id=>places.find(p=>p.id===id)
 export function placeAt(x,z,margin=0){
@@ -130,13 +131,15 @@ export function precinct(chart,place){
    return path
   })
  }
- // The boards stand on the first clear bit of flat ground out from the middle.
+ // The boards stand on the first clear bit of flat ground out from the
+ // middle post, which a dock's chart pin may not be.
  let boards
  function stocks(){
   if(boards!==undefined)return boards
   boards=null
+  const from=anchors(1)[0]||{u:0,v:0}
   for(let k=2;k<60&&!boards;k+=1.5)for(let i=0;i<20;i++){
-   const a=i*PI/10,u=k*sin(a),v=k*cos(a),x=cx+u,z=cz+v,y=ground(x,z)
+   const a=i*PI/10,u=from.u+k*sin(a),v=from.v+k*cos(a),x=cx+u,z=cz+v,y=ground(x,z)
    if(!roomy(x,z)||[0,1,2,3,4,5,6,7].some(j=>blocked(x+2*sin(j*PI/4),z+2*cos(j*PI/4))||abs(ground(x+2*sin(j*PI/4),z+2*cos(j*PI/4))-y)>.3))continue
    boards={x,z,y,u,v,yaw:atan2(-u,v)}
    break

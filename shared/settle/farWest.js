@@ -2112,7 +2112,7 @@ const wagonFamilyCamp = {
 }
 
 const hollowRockFugitive = {
- id:'hollow-rock-fugitive',size:'camp',kind:'Bush hideout',on:'bush',
+ id:'hollow-rock-fugitive',household:{size:'post',why:'he is hiding and keeps nobody by him'},size:'camp',kind:'Bush hideout',on:'bush',
  name:'Hollow Rock Hideout',x:-37780,z:7020,yaw:2.02,r:15,
  text:'A concealed brush lean-to and overturned grey rowboat wedged against a mossy granite shelf deep in the southwest bush, just back from a dark forest tarn.',
  buildings:[
