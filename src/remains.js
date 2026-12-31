@@ -1,3 +1,4 @@
+import {lastPose,strideAtHit} from './humanImpact.js'
 import {outfit} from './wardrobe.js'
 import * as T from 'three'
 import {seeded} from '../shared/rules.js'
@@ -5,6 +6,7 @@ import {watches} from '../shared/justice.js'
 import {uniform} from './watchPath.js'
 import {makeBeast} from './beasts.js'
 import {makePerson} from './people.js'
+import {wearHat} from './hats.js'
 import {wear,nearness,ready} from './figures.js'
 import {ragdoll} from './ragdoll.js'
 import {flight} from '../shared/fling.js'
@@ -85,7 +87,10 @@ export function restingFloor(b,g){
   return y
  }
 }
-function rest(b,age,g){
+// A light round gives time for a stumbling step. A close charge opens
+// both shoulders at once. On a leg hit only the other knee can hold.
+const throws={pistol:[1.15,.25],repeater:[1.35,.21],musket:[1.66,.18],rifle:[1.85,.16],scatter:[2.16,.12]}
+function rest(b,age,g,scene,base){
  const root=new T.Group()
  root.name='Body · '+b.by
  if(b.beast&&['heron','eagle','osprey','cormorant'].includes(b.kind)){
@@ -109,65 +114,57 @@ function rest(b,age,g){
  const u=watches[b.port]&&uniform(b.actor,new T.Color(watches[b.port].colour).offsetHSL(0,-.22,-.08).getHex())
  let look=u?.look
  if(b.seed!=null){const r=seeded(b.seed%99991+1);r();look=outfit(b.as,r)}
- // Keep the actor's clothes and posture when the shared body takes over.
- const town=typeof b.actor==='string'&&/^town\.([^.]+)\.(\d+)$/.exec(b.actor)
- const actor=town&&age<2&&g.towns?.person(town[1],+town[2])?.actor
- const live=actor?.group
- // Loot draws before the road retires the fighter. Keep the actual
- // skeleton, coat and weapon, including the pose between network ticks.
- const fighter=age<.5&&b.wound?.ball&&g.actorOf?.(b.actor)
- const who=fighter||wear(makePerson(b.kind,u?.kind||actor?.as||b.as),b.actor??b.id,live?.children[0]?.material?.userData.look||look)
- delete who.group.shotBones
+ // A seated passenger can be well above the floor. Keep those metres
+ // in the starting pose and let gravity cover them, even on a moving deck.
+ const fighter=age<1&&g.actorOf?.(b.actor)
+ const pose=age<1&&lastPose(scene,b,fighter)
+ const who=fighter||wear(makePerson(b.kind,pose?.as||u?.kind||b.as),b.actor??b.id,pose?.look||look)
+ const hat=!fighter&&pose?.hatted&&pose.look?.hat&&wearHat(who.group,pose.as,pose.look.hat)
  const floor=new T.Group()
  root.add(floor);floor.add(who.group)
- if(fighter){
-  if(b.deck){
-   who.group.position.set(0,0,0)
-   who.group.rotation.y+=b.bearing||0
-  }else who.group.position.sub(b)
- }else{
+ if(!fighter){
   who.group.rotation.y=b.angle
   if(u)who.group.scale.setScalar(u.height)
   who.update(0,0,0,false,{id:typeof b.actor==='number'?b.actor:b.id},0)
  }
- if(live?.shotBones){
-  who.group.scale.copy(live.scale)
-  for(const [name,to] of Object.entries(who.bones)){
-   const from=live.shotBones[name]
-   if(from?.isBone&&to?.isBone){to.position.copy(from.position);to.quaternion.copy(from.quaternion)}
-  }
-  live.visible=false
- }
+ if(pose)pose.put(who,base)
+ delete who.group.shotBones
  // Work in the deck's local frame. Late arrivals use the same seeded
  // impulse but only have the heading and wound to go by.
  const weapon=who.weapon?.geometry?who.weapon:null
  const dir=b.wound,a=b.bearing||0
  // Run down: he sets off from where he stood, and comes down where he lies now.
  const o=b.from&&[b.from[0]-b.x,b.from[1]-b.y,b.from[2]-b.z],far=o&&hypot(o[0],o[2])||0,fly=o&&flight(dir.fling)
- if(o)who.group.position.set(...o)
+ if(o&&!pose)who.group.position.set(...o)
  const ground=o?(X,Z)=>o[1]*max(0,min(1,(X*o[0]+Z*o[2])/(far*far||1))):restingFloor(b,g)
  const shot=dir?.ball
+ const motion=!b.deck&&!b.boat&&pose?.motion
+ const [push,brace]=throws[dir?.gun]||[1.34,.18]
+ const support=o?0:dir?.part==='leg'?.045:dir?.part==='head'?.08:shot?brace:.14
  const doll=ragdoll({...who,weapon},{
+  ...(motion?{vx:motion.vx,vz:motion.vz}:{}),
   ...(o?{vx:dir.x*fly.along,vz:dir.z*fly.along,up:fly.up}:{}),
   x:dir?dir.x*cos(a)+dir.z*sin(a):-sin(b.angle),z:dir?dir.z*cos(a)-dir.x*sin(a):-cos(b.angle),
   twist:dir?dir.side*(dir.part==='arm'?.89:.46):b.id%2?.35:-.35,
   high:dir?.part==='head'?1.65:dir?.part==='leg'?.48:1.3,
-  force:shot?1+shot*1.34:dir?.hard?2.75:1.32,lift:shot?.06:.7,random:seeded(b.id)
+  force:shot?.48+shot*push:dir?.hard?2.75:1.32,lift:shot?.06:.7,
+  support,knee:dir?.part==='leg'?dir.side:0,random:seeded(b.id)
  },ground)
- if(!fighter)for(let i=0;i<min(7,age)*10&&!doll.asleep;i++)doll.update(.1)
- let takeover=!!fighter
- return {root,dispose:()=>doll.dispose(),advance(t,dt,d,g){
+ if(age>1)for(let i=0;i<min(7,age)*10&&!doll.asleep;i++)doll.update(.1)
+ let takeover=!!pose,elapsed=pose?0:1
+ return {root,dispose:()=>{hat?.release?.();doll.dispose()},advance(t,dt,d,g){
   if(who.figure){
    const mesh=who.group.children[0]
    mesh.geometry=nearness(who.figure.kind,mesh)
    who.bones.hips.visible=ready(mesh)
   }
   if(takeover){takeover=false;return}
+  elapsed+=dt
   if(!doll.asleep)doll.update(dt)
   // Anchor the hips near the searched patch as the knees buckle. This also
   // keeps a body in the aisle when the ship turns under it.
   const {x,z}=doll.group.position,r=hypot(x,z)
-  const keep=o?min(1,max(0,(t-.25)/1.5))**2:1
+  const keep=o?min(1,max(0,(t-.25)/1.5))**2:min(1,elapsed/.45)**2
   if(r>.18&&(o||b.boat||!shot))floor.position.set(-x*(1-.18/r)*keep,0,-z*(1-.18/r)*keep)
   if(doll.thud&&d<24&&t<2){g.sound?.emit?.('collapse',{at:b,v:.8});doll.thud=0}
   if(doll.clang&&d<24&&t<2){g.sound?.emit?.('sword-drop',{at:b,v:.65});doll.clang=false}
@@ -175,8 +172,26 @@ function rest(b,age,g){
 }
 export function remains(scene,g){
  const visible=new Map(),along=new T.Vector3(),across=new T.Vector3(),up=new T.Vector3(),basis=new T.Matrix4()
+ const origin=new T.Object3D()
+ function locate(b,o,age){
+  o.quaternion.identity()
+  const k=b.deck
+  if(k&&g.steam?.stand){
+   g.steam.stand(k,k.x,k.y,k.z,o.position)
+   g.steam.stand(k,k.x,k.y,k.z+1,along)
+   g.steam.stand(k,k.x+1,k.y,k.z,across)
+   along.sub(o.position).normalize();across.sub(o.position).normalize()
+   up.crossVectors(along,across).normalize()
+   o.quaternion.setFromRotationMatrix(basis.makeBasis(across,up,along))
+  }else{
+   if(b.boat)o.rotation.y=b.turn||0
+   const fly=b.beast&&b.from&&age<.7?1-age/.7:0
+   o.position.set(b.x+(fly?(b.from[0]-b.x)*fly:0),b.y+(fly?(b.from[1]-b.y)*fly+3.2*fly*(1-fly):0)+(b.fall?max(0,b.fall-4.9*age*age):0)+(b.wet?.03*sin(g.clock*2+b.id):0),b.z+(fly?(b.from[2]-b.z)*fly:0))
+  }
+ }
  let last=0
  return ()=>{
+  strideAtHit(scene,g.w.time)
   const all=g.w.province.bodies
   if(!all?.length&&!visible.size)return
   const q=g.walker||g.p.ship,dt=min(.1,max(0,g.clock-last))
@@ -185,7 +200,7 @@ export function remains(scene,g){
   let built=false
   for(const b of all||[]){
    const d=hypot(q.x-b.x,q.z-b.z)
-   if(d>75)continue
+   if(d>75&&(d>205||g.w.time-b.at>5))continue
    if(b.actor!=null){
     const death=b.actor+'/'+b.at
     if(deaths.has(death))continue
@@ -195,23 +210,12 @@ export function remains(scene,g){
    let a=visible.get(b.id)
    if(!a){
     if(built&&age>2)continue
-    a=rest(b,age,g);if(!a)continue
+    locate(b,origin,age);origin.updateMatrix()
+    a=rest(b,age,g,scene,origin.matrix);if(!a)continue
     built=true;visible.set(b.id,a);scene.add(a.root)
    }
    keep.add(b.id)
-   const k=b.deck,o=a.root
-   if(k&&g.steam?.stand){
-    g.steam.stand(k,k.x,k.y,k.z,o.position)
-    g.steam.stand(k,k.x,k.y,k.z+1,along)
-    g.steam.stand(k,k.x+1,k.y,k.z,across)
-    along.sub(o.position).normalize();across.sub(o.position).normalize()
-    up.crossVectors(along,across).normalize()
-    o.quaternion.setFromRotationMatrix(basis.makeBasis(across,up,along))
-   }else{
-    if(b.boat)o.rotation.y=b.turn||0
-    const fly=b.beast&&b.from&&age<.7?1-age/.7:0
-    o.position.set(b.x+(fly?(b.from[0]-b.x)*fly:0),b.y+(fly?(b.from[1]-b.y)*fly+3.2*fly*(1-fly):0)+(b.fall?max(0,b.fall-4.9*age*age):0)+(b.wet?.03*sin(g.clock*2+b.id):0),b.z+(fly?(b.from[2]-b.z)*fly:0))
-   }
+   locate(b,a.root,age)
    a.advance(age,dt,d,g)
   }
   for(const [id,a] of visible)if(!keep.has(id)){

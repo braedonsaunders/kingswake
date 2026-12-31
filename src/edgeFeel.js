@@ -1,14 +1,27 @@
-// Time in contact, depth in the hand, turn at the wrist and the two
-// motors in the grip. The axe lodges. A knife goes in and draws out
+import {blockShare,blockWidth} from '../shared/armour.js'
+import {costs,parryWindow} from '../shared/combat.js'
+import {melee} from '../shared/weapons.js'
+
+// The coloured arc, edge glint and watch tag all open on the same
+// beat. A blow from behind cannot meet the blade.
+export function parryCue(p,move,left,angle){
+ return left>0&&left<=parryWindow&&move!=='shot'&&move!=='arrest'&&melee(p.tool)&&
+  p.stamina>=costs.block*blockShare(p)&&Math.cos(angle)>.12-blockWidth(p)
+}
+
+// Time in contact, depth in the hand and turn at the wrist. The axe lodges. A knife goes in and draws out
 // along its own line. A sword carries on across the body.
 const edges={
- sword:{stop:.046,back:.18,turn:.094,low:.27,high:.54,ms:78},
- knife:{stop:.024,back:.21,turn:.025,low:.14,high:.37,ms:48},
- boardingaxe:{stop:.082,back:.36,turn:.146,low:.66,high:.38,ms:134},
- axe:{stop:.075,back:.33,turn:.124,low:.57,high:.31,ms:117}
+ sword:{stop:.046,back:.18,turn:.094},
+ knife:{stop:.024,back:.21,turn:.025},
+ boardingaxe:{stop:.082,back:.36,turn:.146},
+ axe:{stop:.075,back:.33,turn:.124}
 }
 export function edgeContact(tool,kind){
- if(kind==='cut'||kind==='heavy'||kind==='counter'||kind==='break'||kind==='deflect'||kind==='riposte')return edges[tool]
+ const edge=edges[tool]
+ if(!edge)return
+ if(kind==='heavy'||kind==='deflect')return {...edge,stop:edge.stop*(kind==='heavy'?1.24:.64)}
+ if(kind==='cut'||kind==='counter'||kind==='break'||kind==='riposte')return edge
 }
 
 // Only retard the part of a swing still to come. In particular a late

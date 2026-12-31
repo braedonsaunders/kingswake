@@ -103,7 +103,7 @@ export async function highSeas(scene,chart,quality='balanced',renderer){
   mist.visible=!wet&&y<32
   if(wet)camera.layers.enable(1)
   else camera.layers.disable(1)
-  const energy=sky.update(dt,camera,t,helm,g.roofed||g.walker?.cave)
+  const energy=sky.update(dt,camera,t,helm,g.roofed||g.walker?.cave,g.p?.god&&g.p.testSky)
   // Drops follow the same gust as the trees and the canvas. The
   // waves underneath them take much longer to answer a wind shift.
   const force=Math.max(u.storm.value,T.MathUtils.smoothstep(air.speed,12,20))
@@ -120,6 +120,8 @@ export async function highSeas(scene,chart,quality='balanced',renderer){
   // The shipyard supplies the live draft. Ashore only the saved,
   // moored ship is present.
   trail(t,camera,helm,helm.ashore?g.p?.ship:helm.vessel??g.p?.ship)
+  if(overboard&&g.walker&&g.swimmer?.active&&!g.swimmer.submerged&&!g.walker.pool&&!g.walker.cave)
+   trails.swim(g.p.id,g.walker.x,g.walker.z,t)
   const passing=trails.update(t,camera.position)
   drops(dt,camera,helm,passing)
   roofs(dt,camera,!u.submerged.value&&u.rain.value>.002)

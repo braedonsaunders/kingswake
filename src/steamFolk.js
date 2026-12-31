@@ -1,4 +1,4 @@
-import {stationHand} from './population.js'
+import {stationHand} from './stationHand.js'
 import {muster,station,relief,passengerAt} from '../shared/steamCrew.js'
 import {seeded} from '../shared/rules.js'
 import {hourOf} from '../shared/attend.js'

@@ -7,7 +7,7 @@ import {World} from '../server/world.js'
 
 test('the squares of a pack add up to the weight at the top, guns and worn armour included',()=>{
  const world=new World(),p=world.add('a','Elm')
- Object.assign(p.goods,{wood:31,stone:12,food:7,powder:13,shot:28,fish:3})
+ Object.assign(p.goods,{wood:31,stone:12,food:7,ammo:28,fish:3})
  Object.assign(p.gear,{musket:1,pistol:2,coat:1,helm:3,axe:1});p.worn={body:'coat',head:'helm'}
  const c=contents(p);let n=0
  for(const k in c)n+=c[k]*weightOf(k)

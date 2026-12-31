@@ -40,14 +40,14 @@ export function yard(){
  const {palette}=pigments()
  const wood=(name,tone,bump,rough,grain)=>{
   const m=new T.MeshStandardMaterial({vertexColors:true,name:'Ship · '+name})
-  m.kw=rubbed(tone,grain)
+  m.kw=rubbed(name,tone,grain)
   return skin(m,'planks',{unit:[1.8,1.8],tone,own:.09,bump,rough})
  }
- palette.hull=wetBoards(wood('hull',[.9,.88,.83],.38,.59,.24))
- palette.oak=wood('oak',[.81,.74,.62],.32,.51,.36)
- palette.deck=wood('deck',[.71,.65,.55],.73,.96,.67)
+ palette.hull=wetBoards(wood('hull',[.9,.88,.83],.38,.48,.24))
+ palette.oak=wood('oak',[.81,.74,.62],.32,.45,.36)
+ palette.deck=wood('deck',[.71,.65,.55],.73,.74,.67)
  snowOn(palette.deck,false,'deck')
- palette.gilt=new T.MeshStandardMaterial({vertexColors:true,name:'Ship · gilt',color:0xffffff,metalness:.55,roughness:.42})
+ palette.gilt=new T.MeshStandardMaterial({vertexColors:true,name:'Ship · gilt',color:0xffffff,metalness:.68,roughness:.32})
  return stores=palette
 }
 function scarred(material,hurt,holed,shots){
@@ -185,7 +185,7 @@ function planking(b,s,k){
       const f=(y/course-j)
       const stripe=glass?.strake&&j>=2&&j<(s.hull==='tug'?3:5)&&t<.58
       const colour=face>0?stripe?glass.strake:paint:j*course>=.2?0xb5835a:0x8a5c3a
-      return [p,norm([side*face,.045*face,0]),half*t/1.8+hash(j,side)*3,(row+.05+.9*f)/13,colour,.89+.15*hash(j,floor(half*t/3.1))-.105*f-(face<0&&y<.1?.3:0)]
+      return [p,norm([side*face,.045*face,0]),half*t/1.8+hash(j,side)*3,(row+.05+.9*f)/13,colour,.82+.25*hash(j,floor(half*t/3.1))-.105*f-(face<0&&y<.1?.3:0)]
      })
     }
    }
@@ -1005,7 +1005,7 @@ function armament(root,b,s,k){
   broad.setMatrixAt(idx,gunMat)
   parts.push({bank,i,idx:idx++,kick:0,rotY,bx,by:deck,bz:z,sx,sy,sz,moving:false})
   b.tube('hemp',cream,rope,.02,7)
-  for(const e of sides)b.tube('plain',iron,Array.from({length:11},(_,j)=>[wall+side*.01,y-.12+.05*sin(j*tau/10),z+e*.5+.05*cos(j*tau/10)]),.009,6)
+  for(const e of sides)b.tube('plain',iron,Array.from({length:11},(_,j)=>[wall+side*.01,y-.12+.05*sin(j*tau/10),rope[e<0?0:6][2]+.05*cos(j*tau/10)]),.009,6)
  }
  // Lower ports are recessed into the black strake. Run the barrels,
  // rims and raised lids into the hull mesh, with no extra draw per gun.
@@ -1706,7 +1706,14 @@ export function model(s,detail=true,lamps){
  return {root,
   kick(bank,i,yaw){
    const g=guns.find(o=>o.bank===bank&&o.i===i)
-   if(g){g.kick=1;g.aim=yaw+root.rotation.y;if(g.idx!=null)g.moving=true}
+   if(!g)return
+   g.kick=1;g.aim=yaw+root.rotation.y
+   if(g.idx==null)return
+   g.moving=true
+   // Bow trucks can be shorter than the nominal gun. Light the mouth
+   // of the barrel actually on screen, before the carriage recoils.
+   guns.broad.getMatrixAt(g.idx,gunMat)
+   return root.localToWorld(new T.Vector3(0,.66,-1.226).applyMatrix4(gunMat))
   },
   struck(x,force=1){
    blow=clamp(blow*Math.exp(-since*2.4)*cos(since*7.5)+x*force*.05*(34/(16+k.mass))**.6,-.13,.13);since=0

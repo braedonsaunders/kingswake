@@ -41,10 +41,13 @@ test('bags follow their deck through a restart, reject grabs through the floor a
  take(a,bag.id);assert.ok(bag.goods.gold)
  const until=moved.until
  game.alone=true;tickLoot(game);assert.ok(moved.until>until)
- game.alone=false;game.w.time=moved.until;tickLoot(game)
+ game.alone=false;game.w.time=game.w.province.bodies[0].at+890;tickLoot(game)
  assert.equal(game.w.province.loot.length,1,'unsearched bodies keep their inventory')
  assert.equal(game.w.province.bodies[0].deck.id,id)
  assert.notEqual(game.w.province.bodies[0].x,q.x)
+ // Nobody lies about for ever, whether they were searched or not.
+ game.w.time+=11;tickLoot(game)
+ assert.equal(game.w.province.bodies.length+game.w.province.loot.length,0)
 })
 test('a full pack still accepts money, preserving the weapon and condition until it fits',()=>{
  const {g,w,a,q,take}=lake()
@@ -94,7 +97,7 @@ test('looting a new or better gun emits a separate gunFind callout with comparis
  // Fill every belt slot so auto-slot is full
  a.belt=['axe','pick','shovel','sword','hammer','bow','dressing','lantern']
  a.gear.bow=1;a.goods.dressing=1
- const bag={id:999,x:q.x,z:q.z,y:q.y,goods:{gold:5,pistol:1,powder:2},weapon:{key:'pistol',grade:1,condition:71},until:g.w.time+600}
+ const bag={id:999,x:q.x,z:q.z,y:q.y,goods:{gold:5,pistol:1,ammo:2},weapon:{key:'pistol',grade:1,condition:71},until:g.w.time+600}
  g.w.province.loot=[bag]
  g.action(a,{type:'goods',op:'all',from:'loot',to:'pack',id:999})
  const find1=heard.find(m=>m.type==='gunFind'&&m.only===a.id)
@@ -115,7 +118,7 @@ test('looting a new or better gun emits a separate gunFind callout with comparis
  assert.equal(find2.onBelt,true)
  // Camp chest spoils with a gun also emit a separate gunFind callout
  heard.length=0
- g.marches.spoils({id:'test',rank:2,x:q.x,z:q.z,reward:{}},a,{goods:{powder:2},weapon:'musket',marks:10})
+ g.marches.spoils({id:'test',rank:2,x:q.x,z:q.z,reward:{}},a,{goods:{ammo:2},weapon:'musket',marks:10})
  const find3=heard.find(m=>m.type==='gunFind'&&m.only===a.id)
  assert.ok(find3,'expected gunFind on camp chest gun')
  assert.equal(find3.key,'musket')

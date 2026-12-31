@@ -61,8 +61,10 @@ export function bowsprit(h){
  const y=h.H+.5+2.22*(-z-.7*half)/(.77*half)
  return {heel:[0,y,z],tip:[0,h.H+2.72,-half*1.47],r}
 }
-// The stock is shorter on a boat that carries her guns on slides. The
-// muzzle stays at the firing point used by the server, whichever gun is fitted.
+// Use narrow trucks and lead the breeching to closer rings on
+// either side of Goshawk’s gangway. The stair aft blocks a wider berth.
+const narrowTruck=(hull,z)=>hull==='frigate'&&abs(z-form(hull).gang)<1.1
+// The stock is shorter on a boat that carries her guns on slides.
 export function gunMount(hull,side,i,battery){
  const h=hulls[hull]
  const [u,y,z]=muzzle(h,side<0?'left':'right',i)
@@ -70,7 +72,7 @@ export function gunMount(hull,side,i,battery){
  const scale=h.lower?1:h.plant==='liner'?.64:h.B<4.5||hull==='packet'?.63:h.B<7||hull==='longbarge'?.79:.95
  // A firing point is out in the air. Fit the trucks to the actual
  // planks, even at the narrower end of the port on a bluff bow.
- const f=form(hull),width=v=>f.width(v/f.half),edge=.358*sx*scale
+ const f=form(hull),width=v=>f.width(v/f.half),truck=narrowTruck(hull,z),w=truck?min(sx*scale,1.04):sx*scale,edge=.358*w
  const wall=side*(width(z)-.17),rim=min(width(z-edge),width(z+edge))-.11
  // Keep the breeching clear of the passage. Shorten the carriage first,
  // then set a bow gun back if even a short truck would overhang.
@@ -78,8 +80,8 @@ export function gunMount(hull,side,i,battery){
  const length=min(sz*scale,max(.46,(rim-abs(base)+.721*sz*scale)/1.181))
  const inner=side*(min(abs(base)-.721*sz*scale,rim-1.181*length)-.025)
  const x=inner+side*(.721*length+.025)
- const rope=[[-.51,wall,-.12],[-.35,x,-.22],[-.2,inner+side*.12,-.1],[0,inner,-.02],[.2,inner+side*.12,-.1],[.35,x,-.22],[.51,wall,-.12]].map(([v,a,b])=>[a,y+b,z+v])
- return {x,y,z,sx:sx*scale,sz:length,rope,wall}
+ const rope=[[-.51,wall,-.12],[-.35,x,-.22],[-.2,inner+side*.12,-.1],[0,inner,-.02],[.2,inner+side*.12,-.1],[.35,x,-.22],[.51,wall,-.12]].map(([v,a,b])=>[a,y+b,z+v*(truck?.75:1)])
+ return {x,y,z,sx:w,sz:length,rope,wall}
 }
 // Set the channels forward of the break, clear of the plank and door.
 export function shrouds(hull,[m,height]){
@@ -151,8 +153,8 @@ export function hullPlan(hull){
  const cw=min(1,width(-.54)*.8),post=(x,z,r)=>[x-r,x+r,z-r,z+r],solid=[[],[]]
  for(const [m,height] of h.masts)solid[m*L>brk?1:0].push(post(0,m*L,(.05+height*.0074)*partners(hull)))
  for(const side of [-1,1])for(let i=0;i<h.guns;i++){
-  const {rope,z}=gunMount(hull,side,i,'basilisk'),tip=rope[3][0]
-  solid[0].push([min(side*B/2,tip),max(side*B/2,tip),z-.53,z+.53])
+  const {rope,z}=gunMount(hull,side,i,'basilisk'),tip=rope[3][0],r=narrowTruck(hull,z)?.405:.53
+  solid[0].push([min(side*B/2,tip),max(side*B/2,tip),z-r,z+r])
  }
  if(hull==='dreadnought'){
   solid[0].push([-1.8,1.8,3.86,8.54],[-1.61,1.61,-11.91,-9.69])

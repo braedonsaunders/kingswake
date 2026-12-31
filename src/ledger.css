@@ -81,6 +81,7 @@ body.ledger-on{--bar:clamp(46px,7vh,64px);--foot:0px;--edge:clamp(18px,3vw,64px)
 body.ledger-on.pad{--foot:44px}
 body.ledger-on #ledger{height:var(--bar);padding:0 5vw;gap:0;font-size:clamp(14px,1.34vw,21px);letter-spacing:.09em;background:linear-gradient(#142429,#09191e);border-bottom:1px solid #cda76b80;animation:none}
 #ledger [data-leaf]{padding:0 clamp(6px,1.4vw,32px);transition:background .16s,color .16s}
+body.ledger-on:has([data-leaf=testing]) #ledger [data-leaf]{padding-inline:1vw}
 #ledger [data-leaf].active{background:linear-gradient(transparent,#dfb3642a)}
 #ledger [data-leaf].active::after{left:0;right:0;bottom:0;background:#ffdb90;box-shadow:0 -2px 12px #ffcb6999}
 #ledger [data-exit]{position:absolute;right:1vw;top:0;height:100%;padding:0 .65vw;font-size:29px;line-height:1}
@@ -187,3 +188,11 @@ body.ledger-on .iv .iv-cell.pad-at{opacity:1}
 .pm>.hint{margin-top:14px}
 @media(max-width:560px){.pm-tile,.pm-go.n4 .pm-tile,.pm-go.n5 .pm-tile:nth-child(n+4){grid-column:span 3}.pm-go.n4{grid-template-columns:repeat(6,1fr)}.pm-rest{justify-content:flex-start}}
 @media(max-height:640px){.pm-tile{min-height:66px;padding:8px}.pm>#watch-status{margin-bottom:10px}}
+/* The counter brings its own footer and the page strip already has a close button. */
+body.ledger-on[data-leaf=testing]{--foot:0px}
+body.ledger-on[data-leaf=testing] #dialog>.ct{height:100%}
+body.ledger-on[data-leaf=testing] .ct header [data-ct=close]{display:none}
+body.ledger-on[data-leaf=testing] .ct-tabs{overflow:auto;min-height:0;scrollbar-width:thin}
+body.ledger-on[data-leaf=testing] .ct-controls{flex:none}
+body.ledger-on[data-leaf=testing] .ct-controls button{padding:.45em;text-align:left}
+body.ledger-on[data-leaf=testing] #dialog:not([hidden])~#notices{top:calc(var(--bar) + 9px);bottom:auto;left:auto;right:2vw;transform:none}

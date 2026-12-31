@@ -47,7 +47,7 @@ export function sheetMaterial(u,own){
   })
   return at.add(delta(icePick))
  }
- function iceFloe(at,g,many,crowd,room,aa,into,own,way){
+ function iceFloe(at,g,many,crowd,room,aa,push,into,own,way){
   const p=g.mul(many),s=vec3(0).toVar(),r=float(0).toVar()
   const id=iceCell(at.add(ivec2(40009,-50021)).mul(int(many)).add(ivec2(p.floor())),p.fract(),s,r)
   own.assign(float(iceHash(id.add(ivec2(3,1))).bitAnd(uint(1023))).div(1023))
@@ -55,7 +55,7 @@ export function sheetMaterial(u,own){
   const size=float(plateSize).div(many),far=s.xy.length(),edge=own.mul(43).fract().mul(.28).add(.5).sub(far)
   // Corners are the first to go.
   If(edge.lessThan(r),()=>{r.assign(edge);way.assign(s.xy.negate().div(far.max(.01)))})
-  into.assign(r.mul(size).sub(own.mul(13.7).fract().mul(.3).add(.02).mul(room,size.mul(.5).min(1)).add(.03)))
+  into.assign(r.mul(size).sub(own.mul(13.7).fract().mul(.3).add(.02).mul(room,size.mul(.5).min(1)).add(.03)).sub(push))
   return select(own.lessThan(crowd),smoothstep(aa.negate(),aa,into),0)
  }
  const iceTex=(q,size)=>iceGrain.sample(q.div(size)).grad(iceDx.div(size),iceDy.div(size))
@@ -212,13 +212,19 @@ export function sheetMaterial(u,own){
   const reach_=smoothstep(.4,.6,iceTex(q.add(vec2(333,91)),vec2(1440,1200)).b).toVar()
   const heavy=mix(1,mix(.22,.86,reach_),smoothstep(0,mix(13,20,reach_),inside.add(mul(26,t1.b.sub(.5))).add(mul(20,mid.sub(.5))))).mul(cold).toVar()
   heavy.assign(max(heavy,mul(.8,sub(1,smoothstep(0,.05,base.negate()))).mul(cold.oneMinus())))
-  const wake=float(0).toVar()
+  const wake=float(0).toVar(),stroke=float(0).toVar()
   Loop(12,({i})=>{
    const h=iceHull.element(i).toVar(),z=iceSize.element(i).toVar()
    If(z.x.lessThanEqual(0),()=>{
     Break()
    })
    const d=rel.sub(h.xy).toVar()
+   // Arms part only the floating pieces. A swimmer must still see
+   // the very edge of the sound plate to climb back onto it.
+   If(z.w.greaterThan(0),()=>{
+    stroke.assign(smoothstep(.52,2.55,length(d)).oneMinus())
+    Continue()
+   })
    const a=dot(d,h.zw).toVar(),b=abs(dot(d,vec2(h.w.negate(),h.z))).toVar()
    If(abs(a).greaterThan(z.x.add(z.z)).or(b.greaterThan(z.y.mul(2).add(3))),()=>{
     Continue()
@@ -241,15 +247,24 @@ export function sheetMaterial(u,own){
    // Large pieces among small ones, crowded where they have drifted together.
    // Their edges are chewed, not cut.
    const t3=iceTex(q,vec2(11,9)).toVar()
-   const pack=iceTex(q.add(vec2(60,20)),vec2(48,40)).b.toVar(),own=float(0).toVar(),into=float(0).toVar(),own2=float(0).toVar(),into2=float(0).toVar(),aa=max(px,.03).mul(.6).toVar(),room=sub(1.35,heavy).toVar()
-   const crowd=heavy.add(pack.sub(.5).mul(1.5).mul(smoothstep(0,.4,heavy)).mul(sub(1,heavy.mul(.6)))).toVar()
+   const pack=iceTex(q.add(vec2(60,20)),vec2(48,40)).b.toVar(),own=float(0).toVar(),into=float(0).toVar(),own2=float(0).toVar(),into2=float(0).toVar(),aa=max(px,.03).mul(.6).toVar()
+   // Even the tightest pack on the swimming side has water between
+   // the pieces. Keep the margins in metres, independent of the eye.
+   const room=sub(1.52,heavy.mul(.57)).toVar()
+   const crowd=heavy.add(pack.sub(.5).mul(1.5).mul(smoothstep(0,.4,heavy)).mul(sub(1,heavy.mul(.6)))).min(.8).toVar()
    const g=f.add(t3.rg.sub(.5).mul(.17)).toVar(),way=vec2(0).toVar(),way2=vec2(0).toVar()
-   const solid=iceFloe(at,g,4,crowd,room,aa,into,own,way).toVar(),big=iceFloe(at,g.add(.31),2,crowd.mul(.62).sub(.1),room,aa,into2,own2,way2).toVar()
+   const bits=iceTex(q,vec2(3.6,3.2)).g.toVar()
+   const push=stroke.mul(stroke,bits.mul(.65).add(1.47)).toVar()
+   const large=crowd.mul(.54).sub(.1)
+   const solid=iceFloe(at,g,4,crowd,room,aa,push,into,own,way).toVar(),big=iceFloe(at,g.add(.31),2,large,room,aa,push,into2,own2,way2).toVar()
+   // A small floe against a large one must not bridge the gap.
+   If(own2.lessThan(large),()=>{solid.mulAssign(smoothstep(-.23,-.09,into2).oneMinus())})
    // What froze since the last ship: thin and dark, and flowered with frost,
    // with all the crumbs of the breaking frozen into it.
-   const bits=iceTex(q,vec2(3.6,3.2)).g.toVar()
    const crumbs=smoothstep(.5,.62,crowd.mul(.34).add(.18).add(mul(.6,t3.g.sub(.5))).add(mul(.5,bits.sub(.5))).add(.17)).mul(smoothstep(.1,.5,heavy)).toVar()
-   const skim=select(smoothstep(.38,.44,heavy.mul(.62).add(mul(.5,t2.b.sub(.5))).add(mul(.25,t3.r.sub(.5))).add(mul(.5,pack.sub(.5))).sub(wake)).greaterThan(pick.mul(.999)),1,0).toVar()
+   // Slush catches in clumps. A continuous skim across the channels
+   // makes loose ice look as sound as the plate beside it.
+   const skim=crumbs.mul(smoothstep(.54,.74,bits.mul(.67).add(pack.mul(.33)).sub(wake).sub(stroke))).toVar()
    const thin=mix(vec3(.05,.078,.092),vec3(.2,.25,.28),smoothstep(.42,.66,t2.g.mul(.5).add(t1.b.mul(.5)))).mul(add(.85,mul(.3,t3.r))).toVar()
    thin.assign(mix(thin,floe.mul(add(.7,mul(.7,bits))),crumbs.mul(.85)))
    const top=thin.toVar()
@@ -272,7 +287,7 @@ export function sheetMaterial(u,own){
    })
    solid.assign(max(solid,big))
    const near=top.toVar()
-   If(solid.lessThan(.5).and(skim.lessThan(.5)).and(crumbs.lessThan(.5)),()=>{
+   If(solid.lessThan(.5).and(skim.lessThan(.5)),()=>{
     // The real water shows here. From far off it is painted, one and the same dark.
     If(pick.greaterThanEqual(smoothstep(1,1.9,px)),()=>{
      Discard()

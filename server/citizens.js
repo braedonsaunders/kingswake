@@ -1,8 +1,14 @@
+import {eventPeople} from '../shared/eventPeople.js'
+import {prisonerAt,rogueAt} from '../shared/squarePeople.js'
+import {indoorsAt} from '../shared/indoorPeople.js'
+import {buildsOf} from '../shared/holds.js'
+import {roadTargets} from './wayfarers.js'
+import {visible} from './combat.js'
 import {processionPeople} from '../shared/processionPeople.js'
 import {minerAt} from '../shared/mineWorks.js'
 import {shipsOf} from './flotilla.js'
 import {hulls} from '../shared/navy.js'
-import {shipLife,orders,makeRoom,companyLife,cabinWatch,changeWatch} from '../shared/shipLife.js'
+import {shipLife,orders,makeRoom,companyLife,cabinWatch,changeWatch,gunDivisions,gunDetail,onDuty,crewKey,watchSize,watchKinds} from '../shared/shipLife.js'
 import {packetPlan} from '../shared/packetPeople.js'
 import {laneBoats} from '../shared/traffic.js'
 import {castPeople} from '../shared/population.js'
@@ -12,6 +18,7 @@ import {siteBlocked} from '../shared/sites.js'
 import {isGun} from '../shared/arms.js'
 import {townPlaces} from '../shared/townRoom.js'
 import {quayRoom} from '../shared/quayRoom.js'
+import {ballImpact} from '../shared/ballImpact.js'
 import {reaction} from './reactions.js'
 import {passengers,struckAboard} from './passengers.js'
 import {unwalled} from '../shared/steamDeck.js'
@@ -61,7 +68,13 @@ export function survey(d,finish=false){
 export function streetPeople(d,w,players=[],crowd=false){
  const {profiles,day,shops,plan}=survey(d,true),now=w.time,out=[]
  attend(d,now,'',w.province.justice)
- const room=quayRoom(d,w,shops)
+ const room=quayRoom(d,w,shops,players)
+ const prisoner=prisonerAt(d,w,players)
+ if(prisoner)out.push(prisoner)
+ for(const r of w.province.rogues||[]){
+  const at=rogueAt(r)
+  if(at&&at.key!==prisoner?.key&&hypot(r.x-d.port.landX,r.z-d.port.landZ)<470)out.push(at)
+ }
  for(const [i,n] of d.npc.entries())out.push({...profiles[i],x:n.x,y:n.y,z:n.z,angle:-n.yaw})
  for(const {index,k,kind} of day.who){
   const key=profiles[index].key
@@ -80,7 +93,7 @@ export function streetPeople(d,w,players=[],crowd=false){
  for(const [i,q] of plan.list.entries()){
   const key=streetKey(d.port.id,i)
   const at=streetPose(d,w,key,q,i)
-  if(!at||absent(w,key)||!room.place(at,at.walking,at.clip==='sit')||!crowd&&child(q)||q.kind==='champ')continue
+  if(!at||absent(w,key)||!room.place(at,at.walking,at.clip==='sit')||!crowd&&child(q))continue
   const p=d.world(at.x,at.z),run=reactionAt(w,key)
   if(run){p.x+=run.x;p.z+=run.z}
   out.push({...p,key,y:d.level(at.x,at.z)+(at.rise||0),as:q.as,kid:child(q),drink:at.clip==='sup',angle:run?.a??at.a-d.yaw,walk:true})
@@ -91,11 +104,11 @@ export function streetPeople(d,w,players=[],crowd=false){
  }
  const seen=new Set()
  for(const p of players)for(const [id,t] of Object.entries(people)){
-  if(child(t)||seen.has(id))continue
+  if(!crowd&&child(t)||seen.has(id))continue
   const story=id.split('/')[0],book=p.quests||emptyJournal(),e=readQuest(story,book)
   if(!e.page?.at.startsWith(d.port.id+'.')||id!==story+'/'+keyOf(e.story,e.page)||!e.record&&!unlocked(e.story,book,p,w))continue
   const pos=spot(d,t.by)
-  if(pos)out.push({...pos,key:'quest.'+id,name:t.name,angle:pos.a,as:t.as,saved:true})
+  if(pos)out.push({...pos,key:'quest.'+id,name:t.name,angle:pos.a+Math.PI,as:t.as,kid:child(t),size:t.size,saved:true})
   seen.add(id)
  }
  const moved={}
@@ -107,13 +120,15 @@ export function streetPeople(d,w,players=[],crowd=false){
  return out.filter(t=>(crowd||!child(t))&&!absent(w,t.key))
 }
 
+const batteries=gunDivisions()
 export function neighbours(world,q,crowd=false,reach=210){
- const w=world.w,v=w.province,out=[...processionPeople(world,q,reach),...passengers(world,q),...travellers(world,q,false),...castPeople(world,q,reach)]
+ const w=world.w,v=w.province,out=[...eventPeople(world,q,reach),...processionPeople(world,q,reach),...passengers(world,q,reach),...travellers(world,q,false),...castPeople(world,q,reach)]
+ if(world.traffic?.size)out.push(...roadTargets(world,q,'company'))
  const home=homeNear(world.atlas.source,q.x,q.z)
  if(home&&hypot(home.x-q.x,home.z-q.z)<150){
   const f=family(home)
   for(const id of ['man','wife','elder','kid']){
-   const at=familyPose(home,id,w,f),key=home.id+'.'+id
+   const at=familyPose(home,id,w,f,world.active.values()),key=home.id+'.'+id
    if(!at)continue
    const run=reactionAt(w,key),x=at.x+(run?.x||0),z=at.z+(run?.z||0)
    out.push({x,z,y:at.y??world.atlas.height(x,z),kid:id==='kid',as:at.as,angle:run?.a??at.a,key,name:f[id],saved:true,walk:true})
@@ -138,7 +153,7 @@ export function neighbours(world,q,crowd=false,reach=210){
  }
  for(const [,s] of shipsOf(world)){
   if(!s?.fit||s.hp<=0||s.id<0||!s.crew||!hulls[s.hull]||hypot(q.x-s.x,q.z-s.z)>reach+60)continue
-  const count=min(s.hull==='dreadnought'?6:9,Math.floor(hulls[s.hull].hands/2)+(s.fit.hold==='hammocks'?2:0))
+  const count=watchSize(s)
   const t=w.time,o=orders(s,t),watch=Array.from({length:count},(_,i)=>i<s.crew&&shipLife(s,t,i,o))
   const players=[]
   for(const p of world.active.values()){
@@ -148,24 +163,36 @@ export function neighbours(world,q,crowd=false,reach=210){
   }
   cabinWatch(s,t,watch,o,players);changeWatch(s,t,watch,o)
   makeRoom(s.hull,watch,players,s);companyLife(s,t,watch,o)
-  for(const [i,at] of watch.entries())if(at&&!at.hidden){
+  const hand=(at,i,as)=>{
    const {x,y,z}=at,deck={id:s.id,hull:s.hull,x,y,z}
-   out.push({...toWorld(s,x,z),y,deck,key:'crew.'+s.id+'.'+i,angle:at.yaw-s.yaw,friend:true,saved:true,
-    as:['sailor','deckhand','docker','sailor','smith','deckhand','docker','cook','sailor'][i],ship:s,seat:i})
+   out.push({...toWorld(s,x,z),y,deck,key:crewKey(s,i),angle:at.yaw-s.yaw,friend:true,saved:true,as,ship:s,seat:i})
+  }
+  for(const [i,at] of watch.entries())if(at&&!at.hidden)hand(at,i,watchKinds[i])
+  if(s.hull==='dreadnought')for(const post of batteries){
+   if(onDuty(post,s,o))hand(gunDetail(post,t,s,o,players),post.seat,post.as)
   }
  }
  for(const h of v.holds||[]){
   if(hypot(h.x-q.x,h.z-q.z)>350)continue
   const d=v.hearths?.[h.id];if(!d)continue
-  const places=townPlaces(h,d,w,world.atlas)
-  for(const f of d.folk){
+  const places=townPlaces(h,d,w,world.atlas,world.active.values())
+  const aid=['line','talk','war'].includes(d.call?.st)&&d.call.aid
+  if(aid)out.push({key:'aid.'+h.id,x:aid.x,y:aid.y,z:aid.z,angle:aid.angle,as:'archer',role:'soldier',saved:true,friend:true,hold:h,hearth:d})
+  let buildings
+  for(const f of crowd&&d.kids?.length?[...d.folk,...d.kids]:d.folk){
    const key=workerKey(h.id,f.id)
    if(!crowd&&child(f)||absent(w,key)||f.a==='aboard'||f.a==='sleep'&&!f.in)continue
    const track=f.j&&v.mineRails?.find(t=>t.crew?.h===h.id&&t.crew.q===f.id)
    const miner=track&&minerAt(track,v.shafts?.find(l=>l.id===track.crew.lift),w.time)
-   const at=miner||places.get(f)||whereIs(f,w.time),run=reactionAt(w,key)
+   let room
+   if(f.a==='sleep'&&!miner){
+    buildings??=buildsOf(v,h,world.atlas)
+    room=indoorsAt(f,buildings.find(b=>b.id===f.in),d.folk)
+    if(!room)continue
+   }
+   const at=miner||room||places.get(f)||whereIs(f,w.time),run=reactionAt(w,key)
    const x=at.x+(run?.x||0),z=at.z+(run?.z||0)
-   out.push({key,x,z,y:miner?.y??world.atlas.height(x,z),angle:run?.a??at.a,name:f.n,as:f.k,worker:f,hold:h,hearth:d,friend:true,saved:true,walk:true})
+   out.push({key,x,z,y:miner?.y??room?.y??world.atlas.height(x,z),angle:run?.a??at.a,name:f.n,kid:f.kid,as:f.k,role:f.militia?'soldier':f.k,worker:f,hold:h,hearth:d,friend:true,saved:true,walk:!room&&!miner})
   }
  }
  return out.filter(t=>(crowd||!child(t))&&!absent(w,t.key))
@@ -173,6 +200,7 @@ export function neighbours(world,q,crowd=false,reach=210){
 
 export function peopleNear(world,q,reach=155){
  const list=neighbours(world,q,true,reach),d=townAt(world.atlas,q.x,q.z)
+ if(world.traffic?.size)list.push(...roadTargets(world,q))
  if(d)list.push(...streetPeople(d,world.w,[...world.active.values()],true))
  return list.filter(t=>hypot(t.x-q.x,t.z-q.z)<=reach)
 }
@@ -187,6 +215,12 @@ export function frighten(world,q,list,d,canSee,shot=false){
   const along=(t.x-q.x)*sin(q.yaw)-(t.z-q.z)*cos(q.yaw)
   const aimed=along>0&&abs((t.x-q.x)*cos(q.yaw)+(t.z-q.z)*sin(q.yaw))<.65
   alarm(world,t,q,d,now,undefined,!shot,aimed)
+  if(t.roadParty&&!shot){
+   const rider=world.traffic.get(t.id)
+   if(rider&&!rider.v.heldBy){
+    rider.pause=rider.hands=now+4;rider.v.hands=true;rider.v.v=0
+   }
+  }
  }
 }
 export function noticeWeapon(world,p,list,d,canSee){
@@ -219,9 +253,9 @@ function alarm(world,t,q,d,now,off,raised=false,aimed=false){
  return c
 }
 export function witnesses(world,p,t,d,list,clear){
- const sees=o=>near(o,t,26)&&(!d||clear(d,o,t))&&(!t.deck||o.deck?.id===t.deck.id&&unwalled(t.deck,o.deck))
- for(const other of world.active.values())if(other!==p&&other.travel&&sees(other.travel))return true
+ const sees=o=>near(o,t,26)&&(d?clear(d,o,t):!world.marches||visible(world.marches,o,t))&&(!t.deck||o.deck?.id===t.deck.id&&unwalled(t.deck,o.deck))
  let seen=false
+ for(const other of world.active.values())if(other!==p&&other.travel&&sees(other.travel))seen=true
  for(const o of list)if(o!==t&&o.key!==t.key&&o.hp!==0&&!absent(world.w,o.key)&&sees(o)){
   if(o.key&&near(o,t,13))alarm(world,o,p.travel,d,world.w.time)
   seen=true
@@ -239,25 +273,31 @@ export function harm(world,p,t,n,d,list,clear,msg){
  }
  const at=msg?.at||{x:t.x,y:t.y+1.25,z:t.z}
  t.wound=c.wound=reaction(t,q,at,n,msg?.kind||p.tool,now,!!msg?.gun)
+ if(msg?.gun)Object.assign(c.wound,ballImpact(t,q,at,n,c.wound.part,msg.gun))
  const notify=(fatal=false)=>world.emit({type:'struck',wound:t.wound,impact:!msg,fatal,port:d?.port.id,index:t.index,key:t.key,by:p.id,tool:p.tool,at:{x:t.x,y:t.y,z:t.z},from:{x:q.x,z:q.z}})
- if(t.friend&&!(c.warnings?.[p.id]>now||c.warn===p.id&&c.until>now)){
+ if(t.friend&&!msg?.gun&&!(c.warnings?.[p.id]>now||c.warn===p.id&&c.until>now)){
   notify();c.until=now+20;(c.warnings??={})[p.id]=c.until
   world.msg('You hit a friend. Another hit will hurt them.','',p.id)
   return
  }
- if(c.back<=now){delete c.back;delete c.at;delete c.returned}
- const hp=c.full=t.saved?96:57
- c.hp=max(0,(c.heal>now?c.hp:hp)-n);c.heal=now+40
- notify(!c.hp&&!t.saved)
+ if(c.back<=now){delete c.back;delete c.at;delete c.returned;delete c.heal}
+ const hp=c.full=57
+ c.hp=max(0,(c.heal>now?min(hp,c.hp):hp)-n);c.heal=now+40
+ notify(!c.hp)
  const seen=witnesses(world,p,t,d,list,clear)
  if(t.token)struckAboard(world,p,t,!c.hp)
  if(!c.hp){
   protection?.fallen()
-  c.back=now+(t.saved?DAY:DAY*2);c.by=p.id;c.at=now;c.saved=!!t.saved;delete c.returned
-  if(t.saved){
-   // A litter takes them away. Their job and quest record stay intact.
-   layDown(world,{...t,id:t.key,civilian:true}).carryAt=now+9
-   world.msg((t.name||'The shopkeeper')+' is hurt and will be back in one day.','',p.id)
+  c.back=now+DAY;c.by=p.id;c.at=now;c.saved=!!(t.saved||t.mobile||t.name);delete c.returned
+  if(t.mobile&&t.key.startsWith('road.')){
+   const ride=world.traffic?.get(Number(t.key.split('.')[1]))?.v
+   if(ride)t={...t,y:ride.y}
+  }
+  if(c.saved){
+   // Keep their job and journal intact. Returning must not refill a purse.
+   const body=layDown(world,{...t,id:t.key,civilian:true})
+   if(!seen)c.missing=body.id
+   if(t.name)world.msg(t.name+' died.','',p.id)
   }else{
    const bag=leaveLoot(world,{...t,id:t.key,civilian:true,name:t.name||(t.token?t.token==='captain'?'Captain':'Passenger':t.boat?'Boat crew':'Townsfolk')})
    if(!seen)c.missing=bag.id
@@ -265,8 +305,8 @@ export function harm(world,p,t,n,d,list,clear,msg){
  }
  // Someone who lives to tell the watch is a witness. A lone victim
  // killed outright cannot report their own death.
- if(seen||c.hp||t.saved){
-  const killed=!c.hp&&!t.saved
+ if(seen||c.hp){
+  const killed=!c.hp
   reportCrime(world,p,t,killed?'killing':'assault',killed?32:8,killed||p.justice?.level>=2?3:2)
   if(killed&&d&&p.justice?.towns?.[d.port.id])p.justice.towns[d.port.id].murder=now+3*DAY
   if(d&&p.justice){p.justice.pursuit=true;p.justice.grace=min(p.justice.grace,now+2.4)}
@@ -287,7 +327,24 @@ export function tickCitizens(world,clear,findTown){
     }
    }
   }
-  if(c.back&&w.time>=c.back&&!c.returned){
+  if(c.back&&!c.returned){
+   const body=v.bodies?.find(b=>b.actor===key)
+   if(w.time<c.back&&body){
+    let seen=false
+    for(const p of world.active.values()){
+     const q=p.travel||p.ship
+     if(q&&hypot(q.x-body.x,q.z-body.z)<110){seen=true;break}
+    }
+    if(seen)continue
+   }
+   if(body){
+    v.bodies.splice(v.bodies.indexOf(body),1)
+    const bag=v.loot?.find(o=>o.id===body.id)
+    if(bag){delete bag.body;bag.until=w.time+DAY}
+   }
+   delete c.missing
+   c.back=min(c.back,w.time)
+   delete c.hp;delete c.heal;delete c.alarm;delete c.wound
    c.returned=true
    if(!c.saved)(v.successors??={})[key]=++w.serial
   }

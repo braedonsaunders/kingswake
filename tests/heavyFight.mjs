@@ -17,7 +17,7 @@ function duel(role,kit,i){
   if(kit===2){
    p.skills.fighting=7;p.worn={head:'helm',body:'coat',hands:'plates',feet:'greaves'}
    for(const k of Object.values(p.worn))p.gear[k]=1
-   p.gear.repeater=1;p.loaded={repeater:6};p.goods.powder=p.goods.shot=18
+   p.gear.repeater=1;p.loaded={repeater:6};p.goods.ammo=18
   }
  }
  tickMarches(world)

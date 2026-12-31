@@ -96,7 +96,7 @@ function arrive(world,c,n,at){
 }
 
 // ---- One town, as it is while the server runs ------------------------------
-function open(world,h){
+export function open(world,h){
  const mind=mindOf(world);let c=mind.get(h);if(c)return c
  const {w,atlas:chart}=world,v=w.province,d=detail(v,h),source=chart.source
  c={h,d,searches:0,claimed:new Set(),houses:new Map(),coming:new WeakMap(),minds:new Map(),dirty:new Set(),told:levels(d.wear),feet:footpaths(chart,v,{x:h.x,z:h.z,wear:d.wear}),builds:'',trees:null,shoreAt:new Map()}
@@ -720,7 +720,7 @@ function open(world,h){
   if(!way&&!landing)way=c.way??=seaway(chart,h)
   return way&&iced(chart,way.p)?null:way
  }
- c.start=q=>{q.x??=h.x+2;q.z??=h.z+2;c.minds.set(q,{run:q.kid?play(world,c,q):c.life(q),e:0})}
+ c.start=q=>{delete q.fighting;q.x??=h.x+2;q.z??=h.z+2;c.minds.set(q,{run:q.kid?play(world,c,q):c.life(q),e:0})}
  c.arrive=(n,at)=>arrive(world,c,n,at);sweep(world,h)
  // A raid cut short by a restart is over. The next one is as far off as after any other.
  if(d.sacks){returnSacks(w,h,d.sacks);delete d.sacks}

@@ -75,6 +75,7 @@ function pageFor(g,role){
  return p.realm?.bale?.to===id?'market':'local'
 }
 export function openRealm(g,hooks,role){
+ if(role==='market'&&!g.talking&&isPort(g.p.district))return marketPage(g,g.p.district,hooks.send)
  hooks.modal('The eighteen shores','<div id="lr"></div>','Kingswake',true)
  const root=document.getElementById('lr')
  const s={root,hooks,met:!!role,id:g.p.district,port:g.p.district||g.p.realm?.seen.at(-1)||'west',page:pageFor(g,role),panel:''}
@@ -110,7 +111,7 @@ function click(g,s,cmd){
  if(op==='quests')return g.quests.open()
  if(op==='leave')return s.hooks.resume()
  if(op==='track')return send('track',{key:key||''})
- if(op==='trade')return s.hooks.send('market',{op:key,k:val,n:+cmd.split(' ')[3]})
+ if(op==='market'&&key==='goods')return marketPage(g,s.id,s.hooks.send)
  if(op==='act'){
   if(key==='pack'){if(s.coin)g.purse?.why('Parcel from '+name(s.id));send(key,{key:val,coin:s.coin===true})}
   else if(key==='toast')send(key,{choice:+val})
@@ -189,8 +190,6 @@ function render(g,s,navigated){
  const balance=carried(p),stores=Object.keys(goods).map(k=>'<span title="'+bundle({[k]:balance[k]})+'">'+icon(k)+balance[k]+'</span>').join('')
  const prevEl=document.activeElement?.closest?.('[data-realm]')
  const prev=prevEl?.dataset.realm
- const prevRow=prevEl?.closest?.('.mk-row')
- const prevRowIdx=prevRow?[...root.querySelectorAll('.mk-row')].indexOf(prevRow):-1
  const prevAns=root.querySelector('.pl-answers')?.scrollTop||0
  const scroll=root.querySelector('aside')?.scrollTop||0
  const article=root.querySelector('article')
@@ -220,12 +219,6 @@ function render(g,s,navigated){
  if(prev){
   const enabled=[...root.querySelectorAll('[data-realm]:enabled')]
   let b=enabled.find(b=>b.dataset.realm===prev)
-  if(!b&&prevRowIdx>=0){
-   const rows=[...root.querySelectorAll('.mk-row')]
-   for(let d=0;d<rows.length&&!b;d++){
-    for(const i of d?[prevRowIdx+d,prevRowIdx-d]:[prevRowIdx])if(rows[i])b=b||rows[i].querySelector('[data-realm]:enabled')
-   }
-  }
   ;(b||root.querySelector('nav .lr-sel'))?.focus({preventScroll:true})
  }
 }
@@ -302,7 +295,7 @@ function market(w,p,s){
  const panel=s.panel==='goods'||s.panel!=='trade'&&f?.to!==id?'goods':'trade'
  let body=row(tag('Market'+(duty?' · Duty +'+duty+' on parcels':'')),link(panel==='trade'?'Buy and sell goods':f?'Your parcel':'Carry a parcel for pay','market '+(panel==='trade'?'goods':'trade')))
  if(panel==='goods'){
-  return body+speech(now(s,'market',t.line))+marketPage(w,p,id)+
+  return body+speech(now(s,'market',t.line))+primary('Buy and sell goods','market goods')+
    row(tag('For yourself'),'')+choice(order.name+(order.batch?' × '+order.batch:''),bundle(order.cost)+' · Personal · '+order.desc,'act order',order.why)
  }
  if(f){

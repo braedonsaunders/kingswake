@@ -414,18 +414,18 @@ test('a heavy attack has a wind-up, costs stamina and breaks guard. A step cance
 test('every gun is paid for round by round, counted by the server, and a ball stops in the first body',()=>{
  for(const [k,g] of Object.entries(guns)){
   const {game,p,tick,move,attack,events}=party()
-  p.tool=k;Object.assign(p.goods,{shot:30,powder:30})
+  p.tool=k;Object.assign(p.goods,{ammo:30})
   move('reload');assert.ok(!p.reload,'nobody loads what they do not have')
   p.gear[k]=true
   attack()
   assert.equal(p.reload.k,k,'an empty gun is loaded by the trigger')
   const first=ticksOf(loadTime(k))
   tick(first-1)
-  assert.equal(rounds(p,k),0);assert.equal(p.goods.shot,30)
+  assert.equal(rounds(p,k),0);assert.equal(p.goods.ammo,30)
   tick(2)
-  assert.equal(rounds(p,k),g.each?1:g.holds);assert.equal(p.goods.powder,30-rounds(p,k))
+  assert.equal(rounds(p,k),g.each?1:g.holds);assert.equal(p.goods.ammo,30-rounds(p,k))
   tick(ticksOf(g.reload)*g.holds+2)
-  assert.equal(rounds(p,k),g.holds);assert.equal(p.goods.shot,30-g.holds);assert.ok(!p.reload)
+  assert.equal(rounds(p,k),g.holds);assert.equal(p.goods.ammo,30-g.holds);assert.ok(!p.reload)
   move('reload');assert.ok(!p.reload,'a full gun is full')
   const a=dummy(game,p,1.65),b=dummy(game,p,3.6)
   p.aim=true;tick(8);const n=events.length
@@ -440,20 +440,20 @@ test('every gun is paid for round by round, counted by the server, and a ball st
 test('no gun takes longer than two and a half seconds, and the lever rifle fires in the middle of loading',()=>{
  for(const k in guns)assert.ok(loadTime(k)<=2.5,k)
  const {p,tick,move,attack,events}=party()
- p.tool='repeater';p.gear.repeater=true;Object.assign(p.goods,{shot:9,powder:9})
+ p.tool='repeater';p.gear.repeater=true;Object.assign(p.goods,{ammo:9})
  move('reload');tick(ticksOf(loadTime('repeater')+guns.repeater.reload*2)+1)
  const had=rounds(p);assert.ok(had>=2&&had<10&&p.reload,'it goes on by itself')
  attack();tick(1)
- assert.equal(rounds(p),had-1);assert.equal(p.reload.k,p.tool);assert.equal(p.goods.shot,9-had)
+ assert.equal(rounds(p),had-1);assert.equal(p.reload.k,p.tool);assert.equal(p.goods.ammo,9-had)
  assert.equal(events.filter(m=>m.kind==='report').length,1)
  tick(20);assert.ok(rounds(p)>had-1,'and resumes by itself')
  tick(120)
- assert.equal(rounds(p),had-1+9-had);assert.equal(p.goods.shot,0);assert.ok(!p.reload)
+ assert.equal(rounds(p),had-1+9-had);assert.equal(p.goods.ammo,0);assert.ok(!p.reload)
 })
 test('walking, running, jumping and dodging go on while a gun is loaded',()=>{
  for(const k in guns){
   const {game,p,tick,move}=party(),q=p.travel
-  p.tool=k;p.gear[k]=true;Object.assign(p.goods,{shot:12,powder:12})
+  p.tool=k;p.gear[k]=true;Object.assign(p.goods,{ammo:12})
   const from={...q};move('reload')
   for(let i=0;i<8;i++){
    game.action(p,{type:'expedition',op:'move',x:q.x+.2,z:q.z,y:q.y,yaw:0,pitch:0,tool:k,...i===2?{jump:true}:{}})
@@ -503,13 +503,13 @@ test('guns from an old save still work, loaded or not, and odd counts are put ri
 test('switching weapons, losing a charge and leaving during a reload do not spend or create ammunition',()=>{
  const {game,p,tick,move}=party()
  p.tool='rifle';p.gear.rifle=true
- Object.assign(p.goods,{shot:1,powder:1})
+ Object.assign(p.goods,{ammo:1})
  move('reload');tick(4);p.tool='sword';tick(60)
- assert.equal(p.goods.shot,1);assert.ok(!rounds(p,'rifle')&&!p.reload)
- p.tool='rifle';move('reload');tick(9);p.goods.shot=0;tick(12)
- assert.equal(p.goods.powder,1);assert.ok(!rounds(p,'rifle'))
- p.goods.shot=1;move('reload');tick(9);game.remove(p);tick(30)
- assert.ok(!rounds(p,'rifle')&&!p.reload);assert.equal(p.goods.shot,1)
+ assert.equal(p.goods.ammo,1);assert.ok(!rounds(p,'rifle')&&!p.reload)
+ p.tool='rifle';move('reload');tick(9);p.goods.ammo=0;tick(12)
+ assert.equal(p.goods.ammo,0);assert.ok(!rounds(p,'rifle'))
+ p.goods.ammo=1;move('reload');tick(9);game.remove(p);tick(30)
+ assert.ok(!rounds(p,'rifle')&&!p.reload);assert.equal(p.goods.ammo,1)
 })
 test('shot cannot pass a finished wall and a fitted bayonet works without ammunition',()=>{
  const {game,p,tick,move,attack,w}=party()
@@ -549,17 +549,17 @@ test('a lake saved before guns keeps its people and opens new balances at zero',
  p.gold=137
  const old=JSON.parse(JSON.stringify(game.save()))
  for(const a of Object.values(old.people))for(const b of [a.goods,a.held,a.ship.goods]){
-  for(const k of ['shot','powder','gunparts'])delete b[k]
+  for(const k of ['ammo','gunparts'])delete b[k]
  }
  const next=new World(old),again=next.add('crew','Kestrel')
  assert.equal(again.gold,p.gold)
  assert.equal(again.id,p.id)
- assert.equal(again.goods.powder,0)
- assert.equal(again.ship.goods.shot,0)
+ assert.equal(again.goods.ammo,0)
+ assert.equal(again.ship.goods.ammo,0)
  assert.equal(again.held.gunparts,0)
  again.district='kiln'
- next.action(again,{type:'market',op:'buy',k:'powder',n:10})
- assert.equal(again.goods.powder+again.ship.goods.powder,10)
+ next.action(again,{type:'market',op:'buy',k:'ammo',n:10})
+ assert.equal(again.goods.ammo+again.ship.goods.ammo,10)
  assert.ok(again.gold<137)
 })
 test('a person reading while the other plays is not hit by the last frame of an attack',()=>{
@@ -645,7 +645,7 @@ test('after interruptions and lost input or replies every equipped gun becomes r
  const roll=n=>((seed=Math.imul(seed,1664525)+1013904223>>>0)%n)
  for(const k in guns){
   const {p,tick,game}=party(),g={clock:10,mode:'play',p:{},w:{time:0}},queue=[]
-  p.gear[k]=true;p.tool=k;p.loaded={[k]:0};Object.assign(p.goods,{shot:100,powder:100})
+  p.gear[k]=true;p.tool=k;p.loaded={[k]:0};Object.assign(p.goods,{ammo:100})
   let frame=0
   const wire=fn=>{if(roll(8))queue.push([frame+roll(3),fn])}
   const gun=gunPlay(g,{aim(){},send:(type,m)=>wire(()=>game.action(p,{type,...m}))})

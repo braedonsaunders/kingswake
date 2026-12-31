@@ -83,7 +83,7 @@ export const strokes=[
  {name:'Shaft',r:1,shaft:true,hint:'2 × 2 m · Down one section'},
  {name:'Steps',r:1.16,steps:true,hint:'Look up or down · Walk between cuts'},
  {name:'Ramp',r:1.16,ramp:true,hint:'Look up or down · Walk between cuts'},
- {name:'Blast',r:2.15,blast:true,hint:'1 powder · Stand back 6 m in 5 s'},
+ {name:'Blast',r:2.15,blast:true,hint:'1 Ammo · Stand back 6 m in 5 s'},
  {name:'Plank dam',r:1,water:'seal',hint:'Seal the leak · 3 timber'},
  {name:'Hand pump',r:.4,water:'pump',hint:'2 timber and 1 iron · Hold to pump'},
  {name:'Steam pump',r:.4,water:'steam',hint:'Upgrade the hand pump · 4 iron and 1 tool'},

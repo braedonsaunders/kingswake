@@ -135,11 +135,16 @@ export function looseRoof(chart,v,q){
  return roof
 }
 
-// Only the builder can pack a fitting. Never remove a floor from under
-// somebody who went offline while riding.
+// Offer to pack only at the builder's own prop or the start of their line.
+export function packableMine(v,q,mode,owner){
+ const list=mode==='track'?v.mineRails:mode==='prop'?v.mineProps:null
+ return list?.find(t=>t.owner===owner&&Math.hypot(t.x-q.x,t.y-q.y,t.z-q.z)<2.25)
+}
+
+// Never remove a floor from under somebody who went offline while riding.
 export function packMine(v,q,mode,owner,people,refund){
  const track=mode==='track',list=track?v.mineRails:v.mineProps
- const part=list?.find(t=>t.owner===owner&&Math.hypot(t.x-q.x,t.y-q.y,t.z-q.z)<2.25)
+ const part=packableMine(v,q,mode,owner)
  if(!part)return track?'Stand at the start of your track':'Stand beside your prop'
  if(track&&people.some(p=>p.travel?.rung?.id===part.id))return 'Wait for the rider to step off'
  if(!refund(track?{wood:2+Math.ceil(part.length/4),ore:1+Math.ceil(part.length/8)}:{wood:2}))return 'Make room in your pack first'

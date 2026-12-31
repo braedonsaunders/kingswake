@@ -48,3 +48,29 @@ export const pages={
  theirsYes:'“What do they <i>eat?</i>”'
 }
 export const board=name=>String(name||'').trim().toUpperCase().slice(0,16)||'YOU'
+
+// A follower walks the recorded trail. The jump off the pier uses the lake
+// clock too, including the instant the person disappears below the surface.
+export function admirerAt(p,time){
+ const f=p.fan
+ if(!f)return
+ const key='fan.'+p.id,person={key,name:admirer.name,as:'clerk',size:.95,saved:true,friend:true,mobile:true}
+ if(f.state!=='dunk'){
+  const at=f.state==='wait'?f:f.foot
+  if(!at)return
+  return {...person,x:at.x,y:at.y,z:at.z,angle:-(at.yaw||0),walkSpeed:at.walk||0}
+ }
+ const {from,fx,fz,x,z}=f
+ if(!from)return
+ const y=f.edge??from.y,t=Math.max(0,time-f.at),walk=Math.min(3.2,Math.hypot(fx-from.x,fz-from.z)/3.4)
+ const angle=Math.atan2(fx-x,z-fz)
+ if(t<walk){
+  const k=t/walk
+  return {...person,x:from.x+(fx-from.x)*k,z:from.z+(fz-from.z)*k,y:from.y+(y-from.y)*k,
+   angle:Math.atan2(from.x-fx,fz-from.z),walkSpeed:3.4}
+ }
+ const u=t-walk-2.5
+ if(u<0)return {...person,x:fx,y,z:fz,angle,admire:t-walk}
+ const k=u/((2.2+Math.sqrt(4.84+19.6*Math.max(.1,y+.55)))/9.8)
+ if(k<1)return {...person,x:fx+(x-fx)*k,z:fz+(z-fz)*k,y:y+2.2*u-4.9*u*u,angle,flail:true,tip:.12+1.5*k}
+}

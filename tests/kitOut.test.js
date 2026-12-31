@@ -4,7 +4,8 @@ import {harm,neighbours} from '../server/citizens.js'
 import {cast} from '../shared/population.js'
 import {workerKey} from '../shared/citizens.js'
 import {World} from '../server/world.js'
-import {fighterKit} from '../shared/kitOut.js'
+import {suits,uniformOf} from '../shared/armourRack.js'
+import {fighterKit,slots} from '../shared/kitOut.js'
 import {useRound,returnKit,recoverCrew,protectionAt,visitingWatch} from '../server/kitOut.js'
 import {orders,shipLife} from '../shared/shipLife.js'
 
@@ -49,7 +50,7 @@ test('A loaded musket keeps its condition on the lake. Powder runs out, then the
  const {p,q,d,h,world,c,give,send}=home()
  Object.assign(p.gear,{musket:2,knife:1,coat:1})
  p.condition={musket:53};p.loaded={musket:1}
- Object.assign(d.stock,{powder:1,shot:2})
+ Object.assign(d.stock,{ammo:1})
  assert.equal(give('musket','hand').reply,'musket')
  give('knife','second');give('coat','body')
  assert.ok(!p.gear.musket&&!p.loaded.musket)
@@ -58,9 +59,9 @@ test('A loaded musket keeps its condition on the lake. Powder runs out, then the
  const hit=fighterKit(q,d.stock)
  assert.ok(hit.guard>0&&hit.shot>0)
  assert.equal(hit.range,55);assert.equal(hit.ammo,2)
- assert.ok(useRound(world,c,q,hit));assert.equal(d.stock.shot,2)
- assert.ok(useRound(world,c,q,hit));assert.equal(d.stock.shot,1)
- assert.ok(!useRound(world,c,q,hit));assert.equal(d.stock.shot,1)
+ assert.ok(useRound(world,c,q,hit));assert.equal(d.stock.ammo,1)
+ assert.ok(useRound(world,c,q,hit));assert.equal(d.stock.ammo,0)
+ assert.ok(!useRound(world,c,q,hit));assert.equal(d.stock.ammo,0)
  assert.equal(fighterKit(q,d.stock).weapon,'knife')
  send('take',{slot:'hand'})
  assert.equal(p.condition.musket,53);assert.equal(p.gear.musket,2)
@@ -147,8 +148,8 @@ test('A friend gets the same protection outside a raid and leaves the kit behind
  const key=workerKey(h.id,q.id),t=neighbours(world,p.travel).find(t=>t.key===key)
  const hit=(n,kind)=>harm(world,p,t,n,null,[t],()=>true,{n,kind})
  hit(20,'cut')
- assert.equal(hit(20,'cut').hp,96-14)
- assert.equal(hit(20,'pierce').hp,96-14-16)
+ assert.equal(hit(20,'cut').hp,57-14)
+ assert.equal(hit(20,'pierce').hp,57-14-16)
  assert.equal(hit(140,'pierce').hp,0)
  assert.equal(d.rack.coat[0],1);assert.ok(!q.kit)
  assert.ok(send('best').error)
@@ -160,7 +161,7 @@ test('The barge watch keeps its own kit by key, can defend the landing and canno
  assert.ok(t)
  const key=t.key
  p.travel={...p.travel,x:t.x,y:t.y,z:t.z}
- p.gear.musket=3;d.stock.powder=d.stock.shot=1
+ p.gear.musket=3;d.stock.ammo=1
  const view=send('open',{key}),list=view.sources[0].pieces,item=list.findIndex(o=>o.key==='musket')
  send('give',{item,slot:'hand',piece:list[item],key})
  assert.equal(v.outfits[key].kit.hand.grade,3)
@@ -198,4 +199,26 @@ test('A friendly cast uses the saved population key and gets no second copy on a
  send('take',{slot:'hand',key,rev:kit.kitRev})
  assert.ok(p.gear.musket&&!p.loaded.musket)
  assert.deepEqual(kit.kit,{})
+})
+
+test('Each full suit goes on one piece at a time, with separate trousers and boots, and comes back intact',()=>{
+ for(const make of Object.keys(suits)){
+  const {p,q,d,give,send,world,h}=home(),{gear,worn}=uniformOf(make,2)
+  assert.deepEqual(Object.keys(worn),['head','body','hands','legs','feet'])
+  Object.assign(p.gear,gear)
+  for(const [at,key] of Object.entries(worn)){
+   assert.ok(slots[at])
+   give(key,at)
+   assert.equal(q.kit[at].key,key)
+   assert.ok(!p.gear[key])
+  }
+  const copy=new World(JSON.parse(JSON.stringify(world.save())))
+  assert.deepEqual(copy.w.province.hearths[h.id].folk[0].kit,q.kit)
+  assert.ok(fighterKit(q,d.stock).guard>0)
+  for(const [at,key] of Object.entries(worn)){
+   send('take',{slot:at})
+   assert.equal(p.gear[key],2)
+   assert.ok(!q.kit[at])
+  }
+ }
 })

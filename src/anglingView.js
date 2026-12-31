@@ -62,14 +62,21 @@ function rig(parent,own){
  drops.frustumCulled=false;body.add(drops)
  const pose=new T.Object3D()
  const tip=vec(),end=vec(),target=vec(),position=vec()
- const rod=own?null:part(body,new T.CylinderGeometry(.004,.017,2.2,10,6),0xb57742)
+ const rod=own?null:part(parent,new T.CylinderGeometry(.004,.017,2.2,10,6),0xb57742)
  const string=own?null:cord(body,12,0xffeac5)
  const pool=new Map()
  let last=false,lastTime=-1,x0=0,z0=0
  function hide(){
   body.visible=false;last=false
+  if(rod)rod.visible=false
  }
  function show(q,f,t,wave,camera,now){
+  // The backswing has a wrist but no cast point on the lake yet.
+  if(rod&&f.phase==='wind'){
+   hide();rod.visible=onRod(rod,f)
+   return
+  }
+  if(rod)rod.visible=true
   body.visible=true
   const phase=f.phase,flight=phase==='flight',bite=phase==='bite',nibble=phase==='nibble',net=phase==='net',fight=phase==='fight'
   const age=Math.max(0,now-f.at)
@@ -172,7 +179,7 @@ export function fishingView(focus){
   for(const p of g.players){
    const at=p.fishing?.rail
    const q=p.travel||(at&&p.ship?{...offset(p.ship,at.x,at.z),y:at.y,yaw:p.ship.yaw+at.yaw}:null)
-   if(!p.fishing||p.id===g.p.id||!q||!Number.isFinite(p.fishing.x))continue
+   if(!p.fishing||p.id===g.p.id||!q||p.fishing.phase!=='wind'&&!Number.isFinite(p.fishing.x))continue
    if(Math.hypot(q.x-camera.position.x,q.z-camera.position.z)>80)continue
    const r=slots[count]??=rig(root,false)
    shelter(q,p.fishing)

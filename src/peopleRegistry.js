@@ -5,14 +5,15 @@ import {fogAt} from '../shared/fog.js'
 import {realmNPC,ids as realmIds,stories as realmStories} from '../shared/realm.js'
 import {street,keeperOf} from '../shared/keepers.js'
 import {orders} from '../shared/navy.js'
+import {shipLocal} from '../shared/cabins.js'
 import {DAY,traits} from '../shared/holds.js'
 import {helloOf} from '../shared/townLife.js'
 import {work,times,news,holdVoice} from '../shared/holdTalk.js'
 import {streetCalls} from '../shared/justice.js'
 import {yearLine,greet} from '../shared/strangers.js'
-import {introduction,reply} from '../shared/peopleTalk.js'
+import {introduction,reply,noticed,remark} from '../shared/peopleTalk.js'
 import {mannerOf} from './greetings.js'
-import {behind,walled} from './sightline.js'
+import {behind,walled,screened} from './sightline.js'
 import {peopleSources} from './peopleSources.js'
 import {listeners} from './peopleListeners.js'
 
@@ -36,20 +37,27 @@ export function makePeople(g,{send,note}={}){
   }
  }
  const audience=listeners(g,each)
+ function blocked(t,q,p,d){
+  if(p.deck!=null)return false
+  if(!t)return screened(q,p.at,g.w?.province?.sites)
+  return t.local&&walled(t,q,p.at)||d>1.2&&p.who?.q&&p.hold==null&&!p.who.guest&&!p.scene&&behind(t,q,p.at,3,.8)
+ }
  function consider(p){
   const a=p.at
   if(!a||p.deck!==deck||abs(a.y-eye.y)>1.3)return
   const u=a.x-eye.x,v=a.z-eye.z,d=hypot(u,v)
   if(!(d<=range))return
-  const dot=d<.28?1:(dx*u+dz*v)/d
-  if(dot<(d<1.6?.55:.77))return
-  const value=(1-dot)*6+d-(p.quest||p.realm||p.inn||p.hold!=null?2.2:p.scene&&food(p)?1.6:0)
-  if(value>=score||d>.85&&town?.local&&walled(town,eye,a)||d>1.2&&p.who?.q&&p.hold==null&&!p.who.guest&&!p.scene&&behind(town,eye,a,3,.8))return
+  const dot=d<.04?1:(dx*u+dz*v)/d
+  // Two people on opposite sides of a market stall are over three
+  // metres apart even with both pressed against the counter.
+  if(d>2.6&&(p.role!=='vendor'||dot<.96)||dot<(d<1.6?.55:.77))return
+  const value=(1-dot)*12+d-(p.quest||p.realm||p.inn||p.hold!=null?2.2:p.scene&&food(p)?1.6:0)
+  if(value>=score||blocked(town,eye,p,d))return
   best=p;score=value;aim=dot;dist=d
  }
  function near(q=g.walker,ship){
   if(!q||q.swim||q.lift||g.p.flight||g.p.soar)return
-  eye=q;deck=ship;town=ship==null?g.townAt?.():null;range=2.6
+  eye=q;deck=ship;town=ship==null?g.townAt?.():null;range=town||ship!=null?2.6:3.68
   dx=sin(q.yaw);dz=-cos(q.yaw);best=null;score=Infinity
   each(q,range,consider,ship)
   return best
@@ -103,7 +111,7 @@ export function makePeople(g,{send,note}={}){
  function context(p,times,news){
   const time=g.w?.time||0,hour=hourOf(time),s=g.p.ship,q=p.deck!=null?s:p.at
   const sky=weatherAt(time,q.x,q.z)
-  return {...introduction(p),times,time,news,luck:Math.random(),ship:s,atSea:trip?time-trip.start:0,
+  return {...introduction(p),times,time,hour,news,luck:Math.random(),ship:s,atSea:trip?time-trip.start:0,
    company:p.deck!=null&&g.players?.some(o=>o.id!==g.p.id&&o.ship?.id===p.deck),
    year:p.place&&g.w?.realm?yearLine(p.place,g.w):-1,deeds:g.w?deeds(g.townAt?.()):[],wet:g.clock-wet<40,steel:armedTool(g.p.tool),wanted:g.p.justice?.level>0,
    sky:sky.storm>.35?'storm':sky.rain>.3?'rain':fogAt(time,q.x,q.z).inside>.5?'fog':'',part:hour>1430||hour<-120?'night':hour<140?'dawn':hour>1190?'dusk':'day'}
@@ -112,6 +120,7 @@ export function makePeople(g,{send,note}={}){
   const now=g.clock,stop=typeof p.id==='string'&&g.w?.province?.justice?.stops?.[p.id]
   if(stop&&stop.until>g.w.time&&stop.by!==g.p.id){note('Already speaking to somebody.');return true}
   if(job){
+   last=now
    if(!p.realm&&!p.quest)p.turn?.(q,{secs:2,gesture:'nod'})
    return job.open()
   }
@@ -133,6 +142,7 @@ export function makePeople(g,{send,note}={}){
   say(p,line.text,c,news?2:3,secs)
   return true
  }
+ let serial=0
  function say(p,text,c=introduction(p),rank=3,secs=3){
   const a=p.at,at={x:a.x,y:a.y+1.45,z:a.z}
   if(p.deck!=null){
@@ -140,7 +150,12 @@ export function makePeople(g,{send,note}={}){
    at.x=s.x+a.x*cos(s.yaw)-a.z*sin(s.yaw)
    at.z=s.z+a.z*cos(s.yaw)+a.x*sin(s.yaw)
   }
-  const caption=()=>{if(!g.sound?.written?.(text,{by:c.name,rank,secs}))note?.(text)}
+  const call=++serial,atTime=g.clock
+  const caption=()=>{
+   if(call!==serial||rank===1&&(g.talking||g.sound?.talking||g.clock-atTime>3))return
+   if(g.sound?.written)g.sound.written(text,{by:c.name,rank,secs})
+   else note?.(text)
+  }
   if(g.sound?.say)return g.sound.say(text,{voice:c.voice,at,rank,wait:2.5,group:'hello',by:c.name}).then(ok=>{if(!ok)caption()})
   if(!g.sound?.words?.(text,{at,by:c.name,rank,secs,voice:c.voice}))caption()
  }
@@ -226,16 +241,54 @@ export function makePeople(g,{send,note}={}){
   const base=event==='memory'?i%2*3:woman?3:0
   g.sound?.words?.(words[i],{voice:'folk-'+(base+1+i%3),by:'Townsfolk',at:{x,y:y+1.42,z},rank:2})
  }
+ const said=new Set(),noticedAt=new Map(),spoke=new WeakSet()
+ let fromX,fromZ,fromDeck,raining,nextWord=0
+ // Sample a passing step, not a stationary player or a change of scene.
+ function passing(q,ship){
+  if(!q){fromX=undefined;return}
+  const now=g.clock,d=fromDeck===ship?hypot(fromX-q.x,fromZ-q.z):0
+  fromX=q.x;fromZ=q.z;fromDeck=ship
+  if(q.swim)wet=now
+  if(g.weather?.rain>.65&&!q.inside){
+   raining??=now
+   if(now-raining>12)wet=now
+  }else raining=null
+  if(!(d>.32&&d<5)||q.swim||q.lift||g.p.flight||g.p.soar||now<nextWord||now-last<12||now-greeted<8)return
+  if(g.mode!==(g.p.ship?.active?'nav':'play')||g.parley?.on||g.talking||g.fight||g.opening?.active||g.p.justice?.level||g.p.tuneEnd>g.w.time)return
+  if(g.sound?.talking||g.sound?.captioned||g.sound?.main?.on?.length||g.sound?.street?.on?.length)return
+  const s=g.p.ship
+  if(ship!=null&&(s.board||s.fire||s.flood||s.hitAt>g.w.time-25||g.navPaused))return
+  const key=noticed(g.p,now-wet<40,ship==null&&g.dogs?.heel?.())
+  if(!key||now-noticedAt.get(key)<180)return
+  const t=ship==null?g.townAt?.():null
+  let speaker,line,who,nearest=4
+  each(q,nearest,p=>{
+   if(!p.at||p.quest||p.inn||p.realm||p.hold!=null||p.scene||p.busy||spoke.has(p)||now-met.get(p.id)?.at<90)return
+   const a=p.at,u=a.x-q.x,v=a.z-q.z,r=hypot(u,v)
+   if(r<1.15||r>=nearest||abs(q.y-a.y)>1.2||u*sin(q.yaw)-v*cos(q.yaw)<-.25*r)return
+   const angle=a.a??p.who?.a??p.who?.group?.rotation.y-(t?.yaw||0)
+   if(!(u*sin(angle)+v*cos(angle)>.25*r)||blocked(t,q,p,r))return
+   const c=introduction(p),text=!c.child&&remark(key,c.voice,said)
+   if(text){speaker=p;line=text;who=c;nearest=r}
+  },ship)
+  if(!speaker)return
+  spoke.add(speaker);said.add(line);noticedAt.set(key,now);nextWord=now+75;last=now
+  speaker.turn?.(q,{secs:2.7,gesture:'nod',passing:true})
+  say(speaker,line,who,1,3)
+ }
  function update(){
   audience.update()
   if(g.clock-asked<.4)return
   asked=g.clock
   const s=g.p?.ship,q=g.walker
   if(s?.active){
+   passing(g.p.deckhand?.ship===s.id?g.p.deckhand:null,s.id)
    off=null;trip??={known:new Set(s.known||[]),rough:-999,start:g.w.time}
    if(!s.anchor&&weatherAt(g.w.time,s.x,s.z).storm>.5)trip.rough=g.clock
    return
   }
+  if(q?.aboard&&s){passing(shipLocal(s,q),s.id);return}
+  passing(q?.deck?null:q)
   const t=q&&!q.deck&&!q.swim&&!g.p.flight&&g.townAt?.()
   if(!t)return
   if(trip){
@@ -259,7 +312,7 @@ export function makePeople(g,{send,note}={}){
    if(!a.stay)g.resume()
    a.open(current)
   }})
-  return g.towns?.throng?.actor?.(p.who)
+  return p.population&&g.towns?.throng?.actor?.(p.who)
  }
  const api={near,each,action,options,extend,say,offer,alarm,home,welcome,served,update,register,audience,soaked:()=>{wet=g.clock}}
  const population=peopleSources(g,register,api)

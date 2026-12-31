@@ -1,4 +1,4 @@
-import {stationHand} from './population.js'
+import {stationHand} from './stationHand.js'
 import {familyPose,farmPlan,rounds} from '../shared/farmRounds.js'
 import {absent,reactionAt} from '../shared/citizens.js'
 import {family,jobs,jobOf,nextDoor,supper,knocks,indoors,hayBed,farmVoice} from '../shared/farmFolk.js'
@@ -45,7 +45,7 @@ export function makeFarmFolk(root,chart,g,throng,h,others){
    if(g.talking===key&&g.mode==='dialog'&&!(q.greet>time)){
     g.report('justice',{op:'greet',key});q.greet=time+3.5
    }
-   const pos=familyPose(h,q.id,g.w,f)
+   const pos=familyPose(h,q.id,g.w,f,g.players)
    q.inside=!pos
    if(d>118||q.inside||absent(g.w,key)){q.who.hide();q.seen=false;continue}
    const panic=reactionAt(g.w,key)

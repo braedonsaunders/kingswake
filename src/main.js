@@ -29,6 +29,8 @@ import {mayBuild} from '../shared/stores.js'
 import {makeClan} from './clan.js'
 import {makeBarter} from './barter.js'
 import {makeLine} from './line.js'
+import {makeMotion} from './remoteMotion.js'
+import {openTesting} from './testing.js'
 import {makeLedger} from './ledger.js'
 import {sayAt} from './throng.js'
 import './style.css'
@@ -87,6 +89,7 @@ import {makePurse} from './purse.js'
 import {makeParley} from './parley.js'
 import {makeFirst} from './firstLight.js'
 import {makeKeeper} from './keeper.js'
+import {makeCounter} from './counter.js'
 import {makeShops} from './shopBook.js'
 import {makeDoors} from './doorstep.js'
 import {makePeople} from './peopleRegistry.js'
@@ -132,7 +135,7 @@ const clamp=(n,min,max)=>Math.max(min,Math.min(max,n))
 const earlyFront=globalThis.__kwFront||null
 const settings=earlyFront?.settings||loadOptions()
 const sound=new Sound(settings)
-const g={safe:sentry(),line:makeLine(),stroke:2,options:settings,sound,mode:'menu',clock:0,swings:{},swing:0,pace:0,steps:0}
+const g={safe:sentry(),line:makeLine(),motion:makeMotion(),stroke:2,options:settings,sound,mode:'menu',clock:0,swings:{},swing:0,pace:0,steps:0}
 const keys=new Set()
 g.tags=crewTags(g)
 if(import.meta.env?.VITE_DIAG){window.kw=g;Object.defineProperty(window,'KWR',{get:()=>view?.renderer,configurable:true});window.kwSend=(type,o)=>send(type,o)}
@@ -200,7 +203,7 @@ g.goChecklist=function(act){
 // The town you are making yourself: who lives there and what it is short of.
 g.night=makeNight(g,{send,after:()=>g.town.morning()})
 g.town=makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart:()=>ocean?.chart,dialog:key=>menuPage=key})
-g.ferry=makeFerryRide(g,{send});g.steam=makeSteamRide(g,{send,note,converse,modal,resume,dialog:key=>menuPage=key});g.boarders=makeBoarders(g,{send,note});anyDeck(g);g.hail=makeHail(g,{send,note,modal,resume,dialog:key=>menuPage=key})
+g.ferry=makeFerryRide(g,{send});g.steam=makeSteamRide(g,{send,note,converse,modal,resume,dialog:key=>menuPage=key});g.boarders=makeBoarders(g,{send,note});anyDeck(g);g.hail=makeHail(g,{send,note,resume})
 g.cards=later(()=>import('./cardTable.js').then(m=>m.makeCards(g,{send,note,resume,enter(){if(g.mode==='nav')g.navPaused=true;menuPage='cards';mode('dialog');$('dialog').innerHTML=''}})),{values:['root','table','shown'],waits:['open','decks','event']})
 g.report=send;g.resume=resume;g.dealers=makeDealers(g,{send,note});g.planeYard=makePlaneYard(g,{modal,resume,send,btn,page:k=>menuPage=k})
 g.wield=select
@@ -281,7 +284,8 @@ g.inventory=later(()=>import('./inventory.js').then(m=>m.makeInventory(g,{modal,
  {values:['isOpen'],waits:['open','loot','inspect']})
 g.first=makeFirst(g,{converse,send,note,chart:()=>ocean.chart})
 g.keeper=makeKeeper(g,{converse,send,note,resume,names:innNames})
-g.shops=makeShops(g,{send,note,modal,page:()=>menuPage='shop',active:()=>menuPage==='shop'&&g.mode==='dialog'})
+g.counter=makeCounter(g,{modal,resume,page(k){if(g.mode==='nav')g.navPaused=true;menuPage=k},turn:d=>ledger.turn(d)})
+g.shops=makeShops(g,{send,note})
 g.doorstep=makeDoors(g,{send,note,show:showNotices,letter})
 function warrantArm(k){
  if(!k)return ''
@@ -306,6 +310,7 @@ g.dogs=makeDogs(g,{send,note});g.cats=makeCats(g)
 g.magpies=makeMagpies(g,{note})
 g.youngsters=makeYoungsters(g,{send,note,converse,resume})
 g.stowTool=()=>stow(false)
+g.yieldHeld=()=>keys.has('Backspace')
 g.hush=quiet(g,settings);g.purse=makePurse(g);g.wounds=makeWounds(g);g.company=makeCompany(g,{send,note,page:()=>ocean?.state()?.page,chart:()=>ocean?.chart});g.party=makeParty(g,{send,note,held:k=>keys.has(k)||k==='Space'&&!!pads.out?.jump,place:whereAt});
 let mirrorWait=null
 g.mirror=later(()=>import('./mirror.js').then(m=>m.makeMirror(g,{send,modal,resume,page:k=>menuPage=k,renderer:()=>view?.renderer})),{values:['on','look'],
@@ -494,8 +499,11 @@ async function charted(){
 }
 // The name over the crossing is where it ends.
 function bound(destination){
- const p=g.p
- $('loading').querySelector('h2').textContent=destination==='restore'&&p.travel?whereAt(p.travel,p.district):(ports.find(o=>o.id===p.ship?.port)||harbour(g.w.province,p.ship?.port))?.name||'Lake Nipissing'
+ const {travel,district,ship}=g.p
+ // Under way, the port on the ship is the one she left.
+ const place=destination==='restore'&&travel?whereAt(travel,district):ship?.active?ship.name:
+  (ports.find(o=>o.id===ship?.port)||harbour(g.w.province,ship?.port))?.name
+ $('loading').querySelector('h2').textContent=place||'Lake Nipissing'
 }
 // What somebody standing there would call the place.
 function whereAt(q,town){
@@ -534,7 +542,7 @@ function watchStatus(){
 const escaped=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
 g.transport=transport(g,{note,send})
 g.clan=makeClan(g,{modal,btn,send,note,escaped,began(){menuPage='clan'},open:()=>g.mode==='dialog'&&menuPage==='clan'})
-g.barter=makeBarter(g,{modal,resume,note,send,dialog:key=>menuPage=key})
+g.barter=makeBarter(g,{resume,note,send})
 g.fleet=fleetMenu(g,{modal,resume,note,send,escaped,btn,embark})
 function crewList(){
  const me=whereabouts(g.p),list=mates(g)
@@ -630,7 +638,7 @@ const lessons={
  'Water':{keys:[['W S','More sail, less sail'],['A D','Steer'],['Space','Anchor'],['V','Change the view'],['F','Dock, land, board, salvage'],['R','Repair'],['M','Chart and course'],['Shift','All hands: a burst of speed'],['Click','Fire the side you look at'],['RMB','Lay the guns'],['N','Fast passage']],
   text:[['Waterways','Walk in at a beach to swim. Shift for a fast stroke, X to dive and Space to surface. Look for treasure beneath floating markers. Press E close to a find. Your last breath is reserved for the swim back up. Use the centre steps or face the side of a low pier and press E to pull up. Train with the spade, then craft a crank borer and cut through rock. Advance between cuts. Press R for shapes. Scroll to change size. Hold the mouse button to work, or right click to fill. In Level, X takes a height from the ground. [ and ] lower and raise it. Press X again to follow your feet. Press 9 for the miner’s kit and R for fittings.'],
    ['Sailing','W and S raise and reef sails. A and D steer. Space drops anchor. Drag with the left button to look. V changes view. Hold right mouse or G to raise the sight, then click to fire. Aim over a rail for a broadside. T tracks a ship without aiming. H opens the captain’s controls. Escape opens the menu.']]},
- 'Fighting':{keys:[['Right click','Guard, or steady the bow'],['Left click','Strike, or shoot'],['X','Heavy strike or bayonet'],['R','Reload'],['V','Dodge'],['P','Pay the watch'],['Y','Give yourself up']],
+ 'Fighting':{keys:[['Right click','Guard, or steady the bow'],['Left click','Strike, or shoot'],['X','Heavy strike or bayonet'],['R','Reload'],['V','Dodge'],['P','Pay the watch'],['Y','Put weapon away'],['Hold Backspace','Surrender to the watch']],
   text:[['Combat','Equip a sword. Hold right mouse to guard. Tap V to dodge. Hold to crouch, hold longer to lie down. Tap again to stand. Press X for a heavy attack. Turn as you strike to choose a side. Guard early in a swing to feint. Attack while guarding to shove, or just after a parry to riposte. With a gun, hold right click to look down the sights and click to fire. Guns reload automatically. You can fire while loading if a round is ready. Press X to thrust with a fitted bayonet. Time your guard to parry. Overheads break a held guard. Equip a bow, hold right to steady and click to shoot.'],
    ['Weapons','Hold R or LB for the equipment wheel. Use the mouse or stick and release to equip. With a bow, press X or click the right stick to change arrows. With a spear, hold guard and use heavy attack to throw it.'],
    ['Wildlife','Back away from a warning bear or moose. Step sideways once it commits to a charge. Wolves hunt together at night. Parry a pounce, then counter. Move slowly to approach deer. A fully drawn bow does extra damage before an animal reacts. The hunter receives rations or furs.']]}
@@ -691,11 +699,12 @@ function options(){
  })
 }
 function back(){
+ if(g.counter.active)return g.counter.close()
  if(menuPage==='talk'){
   if(talkStack.length){const prev=talkStack.pop();converse(prev.site,prev.mark,prev.node,{back:true});return}
   const leave=talkNow?.mark?.leave;resume();leave?.();return
  }
- if(menuPage==='barter'){g.barter.cancel();return}
+ if(menuPage==='kitOut'&&g.equipment.back())return
  if(menuPage==='pack'&&g.inventory.padBack())return
  if(menuPage==='bind'){pads.cancel();options()}
  else if(menuPage==='guide'&&guideFrom==='settings')options()
@@ -1074,7 +1083,6 @@ function trigger(k){
   }
   resume()
  }else if(k.startsWith('rejoin-')){send('rejoin',{id:+k.slice(7)});resume()
- }else if(k==='barter-cancel'){g.barter.cancel()
  }else if(k.startsWith('barter-')){const id=+k.slice(7);resume();if(g.barter.incomingFrom(id))g.barter.accept();else g.barter.open(id)
  }else if(k.startsWith('spar-')){resume();send('still',{value:false});send('combat',{move:'spar',id:+k.slice(5)})
  }else if(k.startsWith('mate-')){const to=k.slice(5);send('mate',to==='leave'||to==='osric'?{op:to}:{op:'join',id:+to});resume()
@@ -1375,14 +1383,15 @@ window.addEventListener('keydown',e=>{
  if(g.mode==='nav'&&e.code==='KeyY'&&!e.repeat&&g.cards.yes())e.stopImmediatePropagation()
  if(g.mode==='nav'&&['F4','Backquote'].includes(e.code)&&!e.repeat){e.preventDefault();e.stopImmediatePropagation();return grounded()||void soar.start()}
  if(g.mode==='nav'||g.mode==='workshop')return
+ if(g.counter.active&&g.counter.key(e))return
  if(e.target.matches('input,select')&&e.code!=='Escape')return
  if(g.earthTools.key(e.code)){e.preventDefault();return}
  if(!g.walker?.ride&&g.quick.down(e)){e.preventDefault();return}
  if(!e.repeat){keys.add(e.code);if(e.code==='Space')g.tapped=g.clock;press(e.code)}
  if(g.mode==='play'||g.mode==='fly'||g.mode==='survey'||ledger.on&&e.code==='Tab'||g.mode==='dialog'&&menuPage==='pack'&&(/^Arrow/.test(e.code)||e.code==='Enter'))e.preventDefault()
 })
-window.addEventListener('keyup',e=>{if(g.quick.up(e))press('KeyR');keys.delete(e.code);if(e.code==='KeyE')g.cook.up();if(e.code==='KeyT')g.scope.key(false)})
-window.addEventListener('blur',()=>{g.scope.set(false);keys.clear();guard=mouseDown=false})
+window.addEventListener('keyup',e=>{if(g.counter.active)g.counter.release(e.code);if(g.quick.up(e))press('KeyR');keys.delete(e.code);if(e.code==='KeyE')g.cook.up();if(e.code==='KeyT')g.scope.key(false)})
+window.addEventListener('blur',()=>{g.counter.cancel();g.scope.set(false);keys.clear();guard=mouseDown=false})
 warmStone(settings.quality)
 // Prepare a detached scene at the saved map square. Only Start opens
 // the lake connection and supplies the current people and earth edits.
@@ -1398,7 +1407,7 @@ const removeAimed=demolition(g,send,keys)
 const pads=makePad(g,{settings,save,note,btn,modal,press,turn,cycle,plan,trigger,resume,page:k=>menuPage=k,
  // A browser may want a real click before it will play anything at all.
  wake(){sound.unlock();if(muted||!view)return;muted=setTimeout(()=>{if(sound.ctx&&sound.ctx.state!=='running')note('Click the mouse once to turn the sound on')},2500)}})
-const ledger=makeLedger(g,{page:()=>menuPage,tab:()=>tab,resume,pack,journal,realm:()=>ocean.realm(),map:()=>openBook()})
+const ledger=makeLedger(g,{testing:()=>openTesting(g,send),page:()=>menuPage,tab:()=>tab,resume,pack,journal,realm:()=>ocean.realm(),map:()=>openBook()})
 const soar=g.soar=later(()=>import('./soar.js').then(m=>m.makeSoar(g,{send,note,modal,btn,mode,lock,pause,resume,fullscreen,page:k=>menuPage=k,book:()=>openBook(),ocean:()=>ocean,sound:k=>sound.play(k,.6),
  release(){keys.clear();mouseDown=guard=false;g.aim=false}})),{values:['on','body','approach'],waits:['start','go','trigger'],rest:{ending:()=>'',preview:()=>'',choices:()=>({})}})
 let deferredQueued=false
@@ -1433,12 +1442,11 @@ function freshen(){
 }
 function hud(){
  if(g.mode==='dialog'&&menuPage==='lakebook')return
- if(menuPage==='shop')g.shops.update()
+ if(g.counter.active)return g.counter.update()
  if(g.opening.active)return
  if(g.mode==='fly')return
  if(g.navPaused){
   if($('watch-status'))write('watch-status',watchStatus())
-  if(menuPage==='hail')g.hail.update(true)
   if(g.mode!=='dialog')return
   if(menuPage==='pack')g.inventory.update()
   else if(menuPage==='realm')ocean.refresh()
@@ -1452,7 +1460,6 @@ function hud(){
  if(g.mode==='dialog'&&menuPage==='realm'){ocean.refresh();return}
  if(g.mode==='dialog'&&menuPage==='hold')return g.town.draw()
  if(g.mode==='dialog'&&menuPage==='planeYard')return g.planeYard.update()
- if(g.mode==='dialog'&&menuPage==='hail')return g.hail.update(true)
  if(g.mode==='play')return ocean.hud()
  if(g.mode==='dialog'&&menuPage==='pack')return g.inventory.update()
  if(g.mode==='dialog'&&menuPage==='journal'){
@@ -1618,6 +1625,8 @@ function frame(ms){
    else g.woke=true
   }
   if(g.survey?.due&&g.mode==='survey'&&!--g.survey.due)safe('plan',plan)
+  if(g.counter.active)safe('counter',()=>g.counter.render())
+  if(g.mode==='dialog'&&menuPage==='kitOut')safe('fitting',()=>g.equipment.render(g.clock))
   if(g.mode==='dialog'&&menuPage==='pack')safe('pack',()=>g.inventory.render(g.clock))
   if(ms-lastHUD>(g.shadowRan?96:48)){safe('hud',hud);lastHUD=ms}
  }
@@ -1678,7 +1687,7 @@ async function start(){
  let heard=null,invitation
  function told(){
   const {w}=heard;g.w={...w,province:{...w.province},stamp:w.time};g.players=heard.players.map(p=>({...p}))
-  g.line.hear(w.time)
+  g.line.hear(w.time);g.motion(g.w,g.line.transit)
   shopClock(g.w)
   const p=g.players.find(x=>x.id===g.p.id)
   if(!p)return
@@ -1750,7 +1759,10 @@ async function start(){
     g.waking=m.waking||m.placed||1;g.woke=false;releaseFight()
     if(g.walker&&g.mode!=='play'){g.navPaused=false;g.talking=null;mode('play')}
    }
-   if(m.soared)soar.leave();if(m.ferried)g.ferry.arrived(m)
+   // Testing uses a flight landing from the ground too. Keep those feet
+   // until the destination terrain arrives and position replaces them.
+   if(m.soared&&soar.on)soar.leave()
+   if(m.ferried)g.ferry.arrived(m)
    // Off a steamer and back to one's own helm, without a yard in between.
    // Out of the air and onto one's own deck.
    if(m.soared&&!m.travel){Object.assign(g.p,{travel:null,district:'',atYard:false});await ocean?.open(false);return}
@@ -1877,10 +1889,10 @@ async function welcomeBack(m){
  const q={...m.players.find(p=>p.id===m.id),...m.lore}
  for(const k in g.p)if(!(k in q))delete g.p[k]
  Object.assign(g.p,q);initKit(g.p);g.w={...m.w,stamp:m.w.time};g.players=m.players;g.hearths=m.hearths||{}
- g.line.hear(m.w.time)
+ g.line.hear(m.w.time);g.motion(g.w,g.line.transit)
  // The line was gone, their legs were not. They go on from where they stand.
  const was=g.walker,away=(performance.now()-(g.lostAt||0))/1000,t=q.travel,plain=o=>o&&!['deck','row','ride','rung','aboard','gang','fall'].some(k=>o[k])
- g.placed=0;menuPage='';mode('loading')
+ g.placed=0;menuPage='';bound('restore');mode('loading')
  if(t){
   g.walker=null;ocean.position(g.p)
   if(plain(was)&&plain(t)&&away<60&&!q.down&&Math.hypot(was.x-t.x,was.z-t.z)<8+away*10)Object.assign(g.walker,{x:was.x,y:was.y,z:was.z,swim:was.swim,depth:was.depth,yaw:was.yaw,pitch:was.pitch,posture:was.posture})

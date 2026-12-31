@@ -23,10 +23,10 @@ function spoils(e,id){
  const rank=e.kind==='captain'?3:e.maxHp||e.kind==='vanguard'||e.gun?2:1
  const captain=e.danger||e.leader&&e.group?.startsWith('den-')
  const k=e.civilian?null:captain?signature(e.kind,e.danger):gearOf(e),goods={gold:rank*2+roll(4*rank)}
- const pool=k==='pistol'||k==='musket'?['powder','shot']:odds[e.civilian?'civilian':e.kind==='captain'?'captain':e.deck?'crew':e.maxHp?'watch':e.kind==='archer'?'archer':'bandit']
+ const pool=isGun(k)?['ammo']:odds[e.civilian?'civilian':e.kind==='captain'?'captain':e.deck?'crew':e.maxHp?'watch':e.kind==='archer'?'archer':'bandit']
  const i=roll(pool.length)
  goods[pool[i]]=1+roll(rank)
- if(rank>1||roll(2))goods[pool[(i+1)%pool.length]]=1+roll(rank)
+ if(pool.length>1&&(rank>1||roll(2)))goods[pool[(i+1)%pool.length]]=1+roll(rank)
  let weapon
  if(k&&(captain||roll(5))){
   weapon={key:k,grade:captain||rank===3?2:1,condition:46+rank*10+roll(23)}
@@ -118,6 +118,8 @@ function carryBody(world,b){
  if(s)Object.assign(b,toWorld(s,d.x,d.z))
  else{delete b.deck;b.y=0;b.wet=true}
 }
+// Seconds of the lake, which are seconds for whoever is on it.
+const LIE=900
 const nearby=(world,b)=>{
  for(const p of world.active.values()){
   const q=p.travel||p.ship
@@ -150,10 +152,13 @@ export function tickLoot(world){
   carryBody(world,b)
   if(world.alone)b.at+=.1
   const bag=unsearched.get(b.id)
-  // Keep all unsearched bodies in ordinary play. In a very crowded lake,
-  // retire the oldest distant ones to a bag. Never remove someone's loot.
-  if(w.time-b.at>=240&&(!bag||bodies.length>96)&&!nearby(world,b)){
-   if(bag){delete bag.body;delete bag.beast;bag.until=w.time+DAY}
+  // A searched body goes once nobody is near. Nobody lies for longer than a
+  // quarter of an hour, whoever is about, and what they carried goes with them.
+  const lain=w.time-b.at
+  if(lain>=LIE||lain>=240&&(!bag||bodies.length>96)&&!nearby(world,b)){
+   // A crowded lake gives up the body early, never what it carried.
+   if(bag&&lain<LIE){delete bag.body;delete bag.beast;bag.until=b.at+LIE}
+   else if(bag)bags.splice(bags.indexOf(bag),1)
    bodies.splice(i,1)
   }else i++
  }

@@ -2,9 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {hulls,sinkingTime} from '../shared/navy.js'
 import {form} from '../shared/hullDeck.js'
-import {Scene,PerspectiveCamera} from 'three'
+import {Scene,PerspectiveCamera,Vector4} from 'three'
 import {yard} from '../src/shipwright.js'
 import {sinkingHulls,wreckField,lakeBattle,fromShore} from '../src/navyEffects.js'
+import {makeIceHulls} from '../src/iceHulls.js'
 import {makeTrails} from '../src/trails.js'
 import {bowStrike,greenWater} from '../src/webgpu/lakeWake.js'
 
@@ -172,4 +173,47 @@ test('Short wakes stop at their own stern without a strip between ships',()=>{
  trails.update(.2,eye)
  check(17)
  trails.film.dispose()
+})
+
+test('a kick leaves a short track along the swim, with no hull spray or wake across a jump',()=>{
+ let film
+ const trails=makeTrails({
+  getRenderTarget(){},getClearAlpha(){},getClearColor(){},setClearColor(){},setRenderTarget(){},clear(){},
+  render(scene){film=scene.children[0].geometry}
+ },'high',{},()=>{throw Error('a swimmer has no bow')})
+ const eye={x:0,z:0}
+ const move=(t,x)=>{
+  trails.swim(8,x,0,t)
+  return trails.update(t,eye)
+ }
+ assert.equal(move(0,0).length,0)
+ assert.equal(move(.1,0).length,0)
+ for(let i=1;i<=35;i++)move(.1+i*.1,i*.29)
+ const [track]=move(3.7,10.44)
+ assert.ok(track.swimmer&&track.list.length>8)
+ assert.equal(track.yaw,Math.PI/2)
+ assert.ok(track.duration<=3.2)
+ assert.equal(film.attributes.c.getY(0),-1)
+ assert.equal(move(3.8,14)[0].x,10.44)
+ assert.equal(move(3.9,14.28)[0].list.length,1)
+ assert.equal(trails.update(7.5,eye).length,0)
+ trails.film.dispose()
+})
+
+test('a surface swimmer parts loose ice even among a dozen moored boats',()=>{
+ const skiffs=Array.from({length:12},(_,i)=>({x:i*2,z:0,yaw:0}))
+ const g={walker:{x:1,z:3,depth:0},swimmer:{active:true},w:{province:{skiffs}}}
+ const rows=()=>Array.from({length:12},()=>new Vector4())
+ const hull=rows(),size=rows(),place=makeIceHulls(g)
+ const draw=()=>place({ashore:true},hull,size,4,5)
+ draw()
+ assert.equal(size[0].w,1)
+ assert.equal(size[0].z,0)
+ assert.deepEqual([hull[0].x,hull[0].y],[-3,-2])
+ g.walker.depth=1
+ draw()
+ assert.ok(size.every(q=>q.w===0&&q.x>0))
+ g.walker.depth=0;g.swimmer.active=false
+ draw()
+ assert.ok(size.every(q=>q.w===0))
 })

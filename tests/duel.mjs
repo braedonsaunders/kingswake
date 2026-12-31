@@ -11,7 +11,7 @@ process.env.VITE_DIAG='1'
 const camp=byRoad.get('road-ash'),kind=process.env.FOE||'captain',latency=Number(process.env.DELAY??150)
 const v=await voyage('duel',({world,p,w,ashore})=>{
  w.time=700;p.first={s:3};p.skills.fighting=3;p.tool='sword'
- Object.assign(p.goods,{powder:3,shot:3})
+ Object.assign(p.goods,{ammo:3})
  p.gear.pistol=true;p.belt=['axe','pick','shovel','sword','pistol','hammer',null,'lantern']
  const x=camp.x-6,z=camp.z+9,Z=z-2.58
  ashore(x,z);p.district=''
@@ -22,7 +22,7 @@ const v=await voyage('duel',({world,p,w,ashore})=>{
 const {page,key,snap}=v,pad=thumbs(page,snap)
 const read=()=>page.evaluate(()=>{
  const {p,walker:q,w,feedback:f}=window.kw,e=w.province.enemies[0]
- return {time:w.time,hp:p.hp,tool:p.tool,reload:!!p.reload,loaded:p.loaded?.pistol,shot:p.goods.shot,foe:e?.hp,move:e?.move,
+ return {time:w.time,hp:p.hp,tool:p.tool,reload:!!p.reload,loaded:p.loaded?.pistol,shot:p.goods.ammo,foe:e?.hp,move:e?.move,
   remaining:e?.wind?e.wind-w.time:0,yaw:e&&Math.atan2(e.x-q.x,q.z-e.z),d:e&&Math.hypot(e.x-q.x,e.z-q.z),feedback:f?.kind,heavy:p.heavyAt}
 })
 try{

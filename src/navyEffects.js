@@ -419,22 +419,22 @@ export function battleEffects(scene,g,marks){
    debris(e.ex,1.7,e.ez,4,.5)
   }else if(kind==='gun'){
    const bolt=e.weapon==='bolt',dx=sin(yaw),dz=-cos(yaw)
-   marks.get(id)?.model.kick(e.bank,e.i,yaw)
+   const {x,y,z}=marks.get(id)?.model.kick(e.bank,e.i,yaw)||e
    play(bolt?'cast':'cannon',e.bank==='deck'?1:.77)
    if(bolt)return
    if(e.weapon==='chain'&&e.i===0)play('chain-fly',.7)
-   if(d<60){light.position.set(x+dx*1.6,e.y+.4,z+dz*1.6);light.intensity=max(light.intensity,420*(1-d/75))}
+   if(d<60){light.position.set(x+dx*1.6,y+.4,z+dz*1.6);light.intensity=max(light.intensity,420*(1-d/75))}
    shake=max(shake,.105*near**3)
    // Your own flash is at your elbow: brought close, it would be all there is to see.
    const at=id===s.id?clamp((narrow-.42)/.58,0,1)*.6+.12:1
-   puff(FLASH,x+dx*.9,e.y,z+dz*.9,dx*5,0,dz*5,ember,1.75,.1,{grow:1.5,alpha:at});puff(GLOW,x+dx,e.y,z+dz,0,0,0,ember,5.5*(.4+.6*at),.16,{grow:1,alpha:at})
+   puff(FLASH,x+dx*.9,y,z+dz*.9,dx*5,0,dz*5,ember,1.75,.1,{grow:1.5,alpha:at});puff(GLOW,x+dx,y,z+dz,0,0,0,ember,5.5*(.4+.6*at),.16,{grow:1,alpha:at})
    // The jet out of the barrel, still burning, then the bank it leaves behind.
    for(let i=0;i<7;i++){
     const power=5+i*3.6
-    puff(SMOKE,x+dx*i*.22,e.y+rnd()*.15,z+dz*i*.22,power*dx+rnd()*1.7,.25+rnd()*1.1,power*dz+rnd()*1.7,i%2?grey:powder,.76+i*.14,3+random()*2.4,{heat:(.95-i*.09)*(.3+.7*at),grow:3.1,drag:2.5,alpha:.95*(.35+.65*at),lift:.35})
+    puff(SMOKE,x+dx*i*.22,y+rnd()*.15,z+dz*i*.22,power*dx+rnd()*1.7,.25+rnd()*1.1,power*dz+rnd()*1.7,i%2?grey:powder,.76+i*.14,3+random()*2.4,{heat:(.95-i*.09)*(.3+.7*at),grow:3.1,drag:2.5,alpha:.95*(.35+.65*at),lift:.35})
    }
-   for(let i=0;i<5;i++)puff(SMOKE,x+dx*(1+i*.5)+rnd()*.7,e.y+rnd()*.5,z+dz*(1+i*.5)+rnd()*.7,dx*3+rnd()*2.2,.5+random()*.7,dz*3+rnd()*2.2,i%2?charcoal:grey,1.4+random()*.75,6+random()*4,{grow:2.7,alpha:.94*(.42+.58*at),lift:.64})
-   for(let i=0;i<5;i++)puff(GLOW,x+dx,e.y,z+dz,dx*(12+random()*14)+rnd()*7,random()*4,dz*(12+random()*14)+rnd()*7,ember,.13,.5+random()*.5,{fall:9,grow:.4,drag:1.4,alpha:3})
+   for(let i=0;i<5;i++)puff(SMOKE,x+dx*(1+i*.5)+rnd()*.7,y+rnd()*.5,z+dz*(1+i*.5)+rnd()*.7,dx*3+rnd()*2.2,.5+random()*.7,dz*3+rnd()*2.2,i%2?charcoal:grey,1.4+random()*.75,6+random()*4,{grow:2.7,alpha:.94*(.42+.58*at),lift:.64})
+   for(let i=0;i<5;i++)puff(GLOW,x+dx,y,z+dz,dx*(12+random()*14)+rnd()*7,random()*4,dz*(12+random()*14)+rnd()*7,ember,.13,.5+random()*.5,{fall:9,grow:.4,drag:1.4,alpha:3})
   }else if(kind==='hit'||kind==='burst'||kind==='sink'){
    const blast=kind!=='hit',wreck=marks.get(e.id)
    if(e.damage){

@@ -1,3 +1,4 @@
+import {openShop} from './shops.js'
 import {cities} from './cities/blocks.js'
 import {from} from './plan.js'
 import {railPosition} from './cities/station.js'
@@ -6,7 +7,7 @@ import {evening} from './cities/evening.js'
 import {callsAt} from './steamers.js'
 import {hourOf} from './attend.js'
 import {isNight} from './talk.js'
-import {quayWatch,marketWatch,quayLife,marketLife} from './quayLife.js'
+import {quayWatch,marketWatch,quayLife,marketLife,pavement} from './quayLife.js'
 
 const {sin,cos,PI,abs,hypot,min,floor}=Math
 const sides=[-1,1]
@@ -239,17 +240,23 @@ export function cityCasts(cast){
  for(const s of cities){
   let quay,market
   const square=s.squares.find(q=>q.ward===4)
-  cast({id:s.id,x:s.x,z:s.z,r:s.r+60,people:[],roster(w,chart,eye,reach){
+  function shift(w,chart,eye,reach,players,quality){
    const list=[],t=w.time
-   function place(i,p,a,as,clip,prop,activity,group,run,post){
-    if((eye.x-p.x)**2+(eye.z-p.z)**2>(reach+12)**2)return
+   function place(i,p,a,as,clip,prop,activity,group,run,post,counter){
+    if(!(post?.road&&quality)&&(eye.x-p.x)**2+(eye.z-p.z)**2>(reach+12)**2)return
     const id=post?'quay'+i:'square'+i+'.'+as,seed=post?.seed??427+i
     const hat=activity==='police'?{name:'peaked',tint:0x202b3d}:activity==='speech'?{name:'topper',tint:0x34251c}:
      post&&as==='docker'&&seed%3?{name:'tuque',tint:seed%2?0x953b29:0x2e3946}:null
-    list.push({id,key:s.id+'.'+id,seed,as,role:activity||as,hat,post,
+    list.push({id,name:counter?.keeper.name,dye:counter?.keeper.dye,yield:counter?false:undefined,key:s.id+'.'+id,seed,as,role:activity||as,hat,post,
      talk:{place:s.id,kind:as,id:i,activity:activity||clip,seed:post?seed:i,group},
      mobile:!post&&s.rails&&[601,604,606].includes(i),sunday:!post&&!!(s.rails||s.fork||activity),work:!!s.fork,size:as==='lad'||as==='lass'||as==='cub'?.76:1,
-     detail:2,at:{x:p.x-s.x,z:p.z-s.z,y:p.y,rise:activity==='speech'?.52:.065,a:a-PI,clip,prop,run:run??t*1.2}})
+     detail:post&&quality&&quality!=='low'?3:2,at:{x:p.x-s.x,z:p.z-s.z,y:p.y??undefined,rise:activity==='speech'?.52:.065,a:a-PI,clip,prop,run:run??t*1.2}})
+   }
+   for(const l of s.stores?.shops||[])if(!l.plot.gone&&openShop(w,l.shop)){
+    for(const c of l.shop.counters){
+     const {x,z}=s.stores.world(c.at.x,c.at.z)
+     place(c.id,{x,z,y:l.y},l.a+PI,c.keeper.as,'tally','books',l.shop.kind,null,undefined,null,c)
+    }
    }
    assembly(s,t,w.province.steam,w.province.rail,chart,eye,reach+12,place)
    if(s.streets){
@@ -258,7 +265,10 @@ export function cityCasts(cast){
      if(q.as==='dog')continue
      const o={}
      if(!quayLife(q,t,o))continue
-     if(q.road)o.y=undefined
+     if(q.road){
+      o.y=undefined
+      if(quality&&!pavement(q,o,t,chart,eye,quality==='low'))continue
+     }
      place(q.id,o,o.a,q.as,o.clip,o.prop,q.job,null,o.run,q)
     }
     if(square&&!square.plot.gone){
@@ -273,6 +283,48 @@ export function cityCasts(cast){
     }
    }
    return list
-  },pose(p,t,o){Object.assign(o,p.at);return true}})
+  }
+  // Meet the previous shift at its actual last position. The walk through
+  // a doorway belongs to the schedule on both sides of the wire.
+  let handover
+  function roster(w,chart,eye,reach,players,quality){
+   const list=shift(w,chart,eye,reach,players,quality)
+   const hour=(w.time%2400+2400)%2400
+   for(const boundary of [0,1180,1320,1440,1480,1780,1980,2280,2360]){
+    const since=(hour-boundary+3600)%2400-1200
+    if(since<0||since>38)continue
+    const start=Math.round(w.time-since)
+    if(handover?.start!==start||handover.chart!==chart){
+     const before=shift({...w,time:start-.001},chart,s,s.r+200,players)
+     const after=new Set(shift({...w,time:start+.001},chart,s,s.r+200,players).map(p=>p.key))
+     const leaving=[]
+     for(const p of before){
+      if(after.has(p.key)||p.mobile)continue
+      const at=p.at,x=s.x+at.x,z=s.z+at.z
+      let door,d=Infinity
+      for(const b of s.lots){
+       if(b.plot.gone)continue
+       const f=b.room||b.store||b.civic?from(b,0,b.d/2-(b.walk||0)-.7):
+        from(b,x>b.x?b.w/2+.6:-b.w/2-.6,-b.d/2+.4)
+       const r=hypot(f.x-x,f.z-z)
+       if(r<d){d=r;door=f}
+      }
+      if(!door||d<.2)continue
+      const a=Math.atan2(door.x-x,door.z-z)
+      leaving.push({p,d,a,dx:sin(a),dz:cos(a)})
+     }
+     handover={start,chart,leaving}
+    }
+    for(const {p,d,a,dx,dz} of handover.leaving){
+     const run=since*1.68
+     if(run>=d||list.some(q=>p.key===q.key))continue
+     const x=p.at.x+dx*run,z=p.at.z+dz*run
+     if(hypot(s.x+x-eye.x,s.z+z-eye.z)>reach+12)continue
+     list.push({...p,at:{x,z,y:p.at.y,a,clip:'walk',run,prop:p.at.prop}})
+    }
+   }
+   return list
+  }
+  cast({id:s.id,x:s.x,z:s.z,r:s.r+60,people:[],roster,pose(p,t,o){Object.assign(o,p.at);return true}})
  }
 }

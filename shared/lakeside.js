@@ -1,3 +1,4 @@
+import {cityShopsAt} from './cities/blocks.js'
 import {trackDistance} from './mineWorks.js'
 import {poolAt} from './mineWater.js'
 import {reserveAt} from './reserves.js'
@@ -483,7 +484,7 @@ export function walkable(chart,p,x,z,w,checkGrove=true){
  }
  if(x< -50000||x>50000&&x>easternLimit(z,50000)||Math.abs(z)>22000)return false
  const town=townAt(chart,x,z)
- if(town&&(town.blocked(x,z)||locked(town,p,x,z,w)))return false
+ if(town?.blocked(x,z)||locked(cityShopsAt(x,z)||town,p,x,z,w))return false
  if(town&&p.swim){
   // Hold a swimmer's shoulders off the timber. When leaving the pier
   // allow travel out through the same margin without pressing into it.

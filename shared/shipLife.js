@@ -181,6 +181,15 @@ const tasks=[
  ['swab','caulk'],['coil','splice'],['pipe','gaze'],['tune','canvas'],
  ['wash','stone'],['paint','hammer'],['read','tally'],['mend','watch'],['net','nap']
 ]
+// The two ends of a hand's route have different work. Keep the
+// warships' gun lanes awake and the passenger promenade clean.
+const duties={
+ dreadnought:{3:['coil','canvas'],4:['tally','read'],5:['hammer','caulk']},
+ twodeck:{3:['splice','canvas'],7:['hammer','caulk'],8:['coil','gaze']},
+ liner:{1:['wash','coil'],5:['swab','stone'],6:['tally','read'],7:['wash','paint']},
+ frigate:{7:['canvas','mend'],8:['coil','splice']},
+ longbarge:{3:['tally','coil'],4:['hammer','caulk'],5:['splice','coil'],6:['tally','read']}
+}
 function duty(s,t,i,q,track,o,back,turn){
  const {bank,side,rail,main,mz}=track
  q.yaw=side*2.45
@@ -210,7 +219,7 @@ function duty(s,t,i,q,track,o,back,turn){
  if(i===2&&back)return 'gaze'
  if(i===3&&!back&&rail&&turn%4===0){q.yaw=-side*PI/2;return 'fish'}
  if(i===2&&o.wet)return 'gaze'
- const job=tasks[i][+back]
+ const job=(duties[s.hull]?.[i]||tasks[i])[+back]
  if(rail&&['paint','fish','pipe','wash'].includes(job))q.yaw=-side*PI/2
  return job
 }
@@ -491,7 +500,7 @@ function aloft(q,reach,track){
 function below(s,i,q,o){
  const d=lowerDeck(s.hull)
  if(!d||o.fight||s.fire||o.hit<3||q.height||q.job==='pump'||q.job==='wound'||q.job==='grumble'||o.won&&i<2)return
- const hands=min(9,floor(hulls[s.hull].hands/2)+(s.fit.hold==='hammocks'?2:0),s.crew)
+ const hands=min(watchSize(s),s.crew)
  let place
  if(i>=hands)return
  // Bells change the watch on both clients even when a new arrival
@@ -559,7 +568,7 @@ export function changeWatch(s,t,watch,o){
  if(bell==null||abs(hour-bell)>45)return
  const stair=lowerDeck(s.hull)
  if(!stair)return
- const hands=min(9,floor(hulls[s.hull].hands/2)+(s.fit.hold==='hammocks'?2:0),s.crew)
+ const hands=min(watchSize(s),s.crew)
  const down=bell===1510||bell===1220||bell===o.rest
  for(const [i,q] of watch.entries()){
   const stoker=o.steam&&i===hands-1
@@ -743,6 +752,10 @@ export function cabinWatch(s,t,watch,o,players){
  }
 }
 
+export const crewKey=(s,i)=>'crew.'+s.id+'.'+i
+export const watchKinds=['sailor','deckhand','docker','sailor','smith','deckhand','docker','cook','sailor']
+export const watchSize=s=>min(s.hull==='dreadnought'?6:9,floor(hulls[s.hull].hands/2)+(s.fit.hold==='hammocks'?2:0))
+
 // Six hands already have individual routes to the first, middle and
 // last gun on each side. Fill in the rest of the three-decker by pairs.
 // The two enclosed batteries share the remaining watch between ports.
@@ -756,7 +769,8 @@ export function gunDivisions(){
    if(i!==0&&i!==6&&i!==11)posts.push({bank,side,i,x,z,role:'gun'})
    posts.push({bank,side,i,x:x-side*1.05,z:z+(i===11?1.36:1.12),role:'mate'})
   }
-  posts.push({bank,side,x:side*2.23,z:-20.8,role:'bow'},
+  // Leave room for the lookout to step inboard abreast of the foremast.
+  posts.push({bank,side,x:side*2.57,z:-20.8,role:'bow'},
    {bank,side,x:side*3.62,z:23.2,role:'officer'},
    {bank,side,x:side*2.11,z:26,role:'signal'})
  }
@@ -769,13 +783,18 @@ export function gunDivisions(){
  }
  // Muster across all decks in turn. Losing the last few names on
  // the roll should not leave an entire bank or deck undefended.
- posts.forEach((p,i)=>p.number=7+(29*i)%posts.length)
+ posts.forEach((p,i)=>{
+  p.number=7+(29*i)%posts.length
+  p.seat=6+i
+  p.as=p.role==='officer'?'cutthroat':i%3?'docker':'sailor'
+ })
  return posts
 }
 
 const drill=['gaze','tally','mend','sweep','chat','hear','hammer','lean']
 const divisions=form('dreadnought')
-export function gunDetail(post,t,s,o){
+export const onDuty=(post,s,o)=>post.number<=s.crew&&(!post.row||o.fight)
+export function gunDetail(post,t,s,o,players){
  const {side,bank,i=0,role}=post
  const age=t+abs(s.id%79)+i*3.75+side*3+(role==='mate'?8.3:0),phase=age%26
  let x=post.x,z=post.z,yaw=-side*PI/2,clip='gaze',prop=null
@@ -820,7 +839,15 @@ export function gunDetail(post,t,s,o){
   if(o.night&&role==='officer')prop='lantern'
  }
  const y=port?post.y:post.z>divisions.half*divisions.quarter?divisions.floorY+.03:divisions.sheer(z/divisions.half)+.05
+ // Keep the passage clear without straying into the next gun crew.
+ // Both the server and the page need the same position for a shot.
+ if(!post.row&&players)for(const p of players){
+  if(abs(p.z-z)>=.84||hypot(p.x-x,p.z-z,p.y-y)>=.88)continue
+  const reach=mate?1.6:1.38
+  x=post.x-side*((post.x-p.x)*side>reach*.5?0:reach)
+ }
  const run=clip==='walk'?age*(mate?.95:1.08):age
  if(clip==='walk'&&prop)clip=prop==='sack'?'shoulder':'pail'
- return {x,y,z,yaw,clip,prop,run,progress}
+ const job=o.fight&&post.i!=null?'gun':clip==='sweep'?'swab':clip
+ return {x,y,z,yaw,clip,prop,run,progress,job}
 }

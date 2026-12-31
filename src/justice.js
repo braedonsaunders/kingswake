@@ -4,20 +4,22 @@ import {crowns} from '../shared/purse.js'
 import {pursuer,range} from '../shared/navy.js'
 import * as T from 'three'
 import {uniform} from './watchPath.js'
-import {actorStep} from './tread.js'
+import {uniformOf} from '../shared/armourRack.js'
+import {dressArmour} from './armourFit.js'
+import {actorAction,actorStep} from './tread.js'
 import {makePerson} from './people.js'
 import {dyed} from './figures.js'
 import {softShadows} from './portsAir.js'
-import {parryWindow} from '../shared/combat.js'
+import {parryCue} from './edgeFeel.js'
 import {watches,charges,sentence,armed,decisionTime,arrestMoveTime,justicePhase} from '../shared/justice.js'
 import './justice.css'
 
 export function justiceKey(g,key,send){
  if(!g.walker||!g.p?.justice?.level||g.mode!=='play')return false
- if(key!=='KeyY'&&key!=='KeyP'||key==='KeyY'&&!g.p.justice.pursuit)return false
- const j=g.p.justice,pay=key==='KeyP'
- if(armed(g.p)&&(!pay||j.pursuit&&g.p.gold>=j.fine))g.stowTool?.()
- send('justice',{op:pay?'pay':'surrender'})
+ if(key!=='KeyP')return false
+ const j=g.p.justice
+ if(armed(g.p)&&j.pursuit&&g.p.gold>=j.fine)g.stowTool?.()
+ send('justice',{op:'pay'})
  return true
 }
 
@@ -36,13 +38,7 @@ function officer(e){
  const a=makePerson('vanguard',kind),mesh=a.group.children[0]
  a.group.scale.setScalar(height)
  const head=a.group.getObjectByName('head')
- let ease=1,pace=0,was=new T.Vector3(e.x,0,e.z)
- // How fast they are really going, so that their boots go at the same speed.
- a.gait=(at,dt)=>{
-  const v=dt>0?min(6,hypot(at.x-was.x,at.z-was.z)/dt):0;was.set(at.x,0,at.z)
-  pace=T.MathUtils.damp(pace,v,8,dt)
-  return pace<.12?0:min(1,.32+.4*pace)
- }
+ let ease=1
  // On a quiet beat they look about them.
  a.relax=(e,dt,now,clock)=>{
   if(e.down)return
@@ -51,6 +47,9 @@ function officer(e){
   head.rotation.y+=ease*(.3*sin(clock*.61+e.id)+.16*sin(clock*1.37+e.id*2))
  }
  mesh.material=dyed(kind,look)
+ // The officer on the first beat wears the local outfitter's best work.
+ const suit=e.port==='thorn'?'lakeguard':e.port==='kiln'?'stove':e.port==='crown'?'storm':null
+ if(suit&&Math.abs(e.id)%100===1)dressArmour(a,uniformOf(suit,3))
  a.group.name=watches[e.port].name
  a.group.position.set(e.x,e.y,e.z)
  a.group.rotation.y=e.angle
@@ -79,7 +78,7 @@ function panel(g,status,voice,now,sea){
   const left=t=>max(0,Math.ceil(t-now))+'s'
   if(inCustody){
    label=(j.boards?'In the stocks  ·  ':'In custody  ·  ')+left(j.until)
-   hint=j.boards?'It is very good for the back  ·  Your gear is safe':'Serving time  ·  Gear safe'
+   hint='Serving time instead of paying  ·  Gear safe'
    progress=(j.until-now)/j.duration
    tone='held'
   }else if(hunter){
@@ -92,13 +91,13 @@ function panel(g,status,voice,now,sea){
    const pay=p.gold>=j.fine?(pad.on?cap(buttonNames[pad.map.map]):'<kbd>P</kbd>')+' '+(stow?'Put it away and pay ':'Pay ')+crowns(j.fine):'You are '+(j.fine-p.gold)+' short of the fine'
    label=phase.label;tone=phase.tone
    if(phase.phase==='arrest'){
-    hint='<kbd>V</kbd> Break free or pull away'
+    hint=(pad.on?cap(buttonNames[pad.map.dodge]):'<kbd>V</kbd>')+' Break free or pull away'
     progress=(j.grab.until-now)/arrestMoveTime
    }else if(phase.phase==='searching'){
     hint='Out of sight  ·  Stay clear until the watch calls off the search'
     progress=1
    }else if(phase.phase==='chased'){
-    hint=j.arrest&&!stow?'Arrest in '+left(j.arrest)+'  ·  '+pay+' 　<kbd>Y</kbd> Give yourself up':j.afield?'The watch has eyes on you  ·  '+pay:pay+' 　<kbd>Y</kbd> Give yourself up'
+    hint=(j.arrest&&!stow?'Arrest in '+left(j.arrest)+'  ·  ':j.afield?'Watch in sight  ·  ':'')+pay
     progress=j.arrest&&!stow?(j.arrest-now)/decisionTime:1
    }else if(!sea&&j.edge){
     label='Wanted in '+j.edge
@@ -116,7 +115,7 @@ function panel(g,status,voice,now,sea){
   const rank=wanted?'<i aria-label="Wanted level '+j.level+' of 3">'+'◆'.repeat(j.level)+'◇'.repeat(3-j.level)+'</i>':''
   const html=small?seal+'<div><strong>'+(phase?.short||'Wanted')+rank+'</strong></div>':seal+'<div><strong>'+label+rank+'</strong><span>'+hint+'</span></div>'
   if(status.last!==html){
-   status.innerHTML=html;status.last=html;status.dataset.tone=tone
+   status.firstChild.innerHTML=html;status.last=html;status.dataset.tone=tone
   }
   status.style.setProperty('--watch-progress',pct(progress))
  }
@@ -140,6 +139,54 @@ function panel(g,status,voice,now,sea){
  }
 }
 
+// The warrant changes every second. Keep the button outside the changing
+// text so a finger stays on the same ring for the whole hold.
+function watchAnswer(g,status,scene){
+ status.innerHTML='<div class="watch-notice"></div><button class="watch-yield" hidden><b></b>Hold to surrender <em></em></button>'
+ const button=status.lastChild,key=button.lastChild
+ let finger=null,held='',start=0,blocked=false
+ button.onpointerdown=e=>{
+  if(e.button||finger!==null)return
+  e.preventDefault();e.stopPropagation()
+  finger=e.pointerId;button.setPointerCapture(finger)
+ }
+ button.onlostpointercapture=e=>{if(e.pointerId===finger)finger=null}
+ scene.setAttribute('role','status')
+ scene.innerHTML='<strong></strong><span></span><span></span>'
+ return (foot,now)=>{
+  const j=g.p?.justice,inside=foot&&j?.until>now
+  scene.hidden=!(inside&&now-j.settled<4.5)
+  if(!scene.hidden&&scene.settled!==j.settled){
+   scene.settled=j.settled
+   const town=j.town||'this town'
+   scene.firstChild.textContent=j.how==='caught'?'The watch of '+town+' arrested you.':'You surrendered to the watch of '+town+'.'
+   scene.children[1].textContent=(j.assessed?'Fine: '+crowns(j.assessed)+'  ·  ':'')+'Serving '+j.duration+' seconds instead.'
+   scene.lastChild.textContent='Your gear is safe. Wait here until the watch lets you go.'
+  }
+  const ready=foot&&!g.waking&&!g.p.down&&!g.walker.ride&&!g.walker.swim&&j?.level&&j.pursuit&&!j.searching&&!document.hidden
+  button.hidden=!ready
+  if(ready){
+   const label=pad.on?cap(buttonNames[pad.map.quests]):'<kbd>Backspace</kbd>'
+   if(key.label!==label){key.label=label;key.innerHTML=label}
+  }
+  const source=g.yieldHeld?.()?'key':pad.on&&pad.down('quests')?'pad':finger!==null?'touch':''
+  if(!source)blocked=false
+  if(!ready||!source||blocked){
+   if(!ready){blocked=!!source;finger=null}
+   if(held){held='';button.style.removeProperty('--yield-progress')}
+   return
+  }
+  if(held!==source){held=source;start=performance.now()}
+  const progress=(performance.now()-start)/1400
+  button.style.setProperty('--yield-progress',pct(min(1,progress)))
+  if(progress<1)return
+  blocked=true
+  if(source==='pad')pad.take('quests')
+  g.stowTool?.()
+  g.report('justice',{op:'surrender'})
+ }
+}
+
 export function makeJustice(scene,g){
  // On their feet, and so able to be hit.
  const standing=g.watchmen=[]
@@ -152,6 +199,7 @@ export function makeJustice(scene,g){
  }
  const status=element('watch-status'),voice=element('watch-speech')
  status.setAttribute('role','status')
+ const answer=watchAnswer(g,status,element('watch-sentence'))
  voice.innerHTML='<b></b><span></span>'
  let last=-1,at=0,shadows
  const flat={lots:[],level:()=>0}
@@ -168,6 +216,7 @@ export function makeJustice(scene,g){
    panel(g,status,voice,time,sea)
   }
   else status.hidden=voice.hidden=true
+  answer(foot&&!sea,now)
   visible.clear();standing.length=0
   for(const e of v?.guards||[]){
    const r=hypot(helm.x-e.x,helm.z-e.z)
@@ -185,7 +234,7 @@ export function makeJustice(scene,g){
    group.position.copy(at)
    group.rotation.y=at.angle??e.angle
    group.children[0].castShadow=r<29
-   a.update(now,a.gait(group.position,dt),0,e.block,e,now)
+   a.update(now,min(1,at.speed*.32),0,e.block,actorAction(a,e,now),now)
    a.group.shotId=e.id
    if(!e.down)standing.push([e,a])
    a.relax(e,dt,now,g.clock)
@@ -206,7 +255,7 @@ export function makeJustice(scene,g){
    }
    tag.style.left=(50+screen.x*50)+'%'
    tag.style.top=(50-screen.y*50)+'%'
-   const parry=striking&&e.move!=='shot'&&e.wind-time<=parryWindow+.07&&g.p.tool==='sword'
+   const parry=striking&&parryCue(g.p,e.move,e.wind-time,atan2(e.x-helm.x,helm.z-e.z)-helm.yaw)
    const line=e.move==='arrest'&&striking?'Arrest · Dodge':parry?'Parry':striking?(e.move==='shot'?'Shot · Dodge':tells[e.move]?.[4]||'Strike'):e.open>now?'Open':e.stun>now?'Staggered':e.block?'Braced':''
    if(line!==tag.last||tag.hp!==e.hp){
     tag.hp=e.hp;tag.firstChild.textContent=(line?line+' · ':'')+e.hp+' / '+e.maxHp

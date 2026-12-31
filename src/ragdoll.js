@@ -20,13 +20,23 @@ const every=names.flatMap((_,i)=>names.slice(0,i).map((_,j)=>[i,j]))
 const apart=[['calf-1','calf1',.15],['foot-1','foot1',.14],...['-1','1'].flatMap(s=>[['foot'+s,'thigh'+s,.4],['calf'+s,'arm'+s,.44],['hand'+s,'arm'+s,.2],['elbow'+s,'thigh'+s,.16],['hand'+s,'head',.17]])].map(([a,b,d])=>[id[a],id[b],d])
 const STEP=1/120
 
-export function ragdoll({group,bones,weapon,grasp},{x=0,z=0,force=2.4,high=1.3,lift=.7,twist=0,vx=0,vz=0,up:rise=0,random=Math.random}={},height){
+export function ragdoll({group,bones,weapon,grasp},{x=0,z=0,force=2.4,high=1.3,lift=.7,twist=0,support=0,knee=0,vx=0,vz=0,up:rise=0,random=Math.random}={},height){
  group.updateMatrixWorld(true)
+ // The sticks know only the ends of each limb. Keep the twist of the
+ // last pose for the first few steps, especially for riders and seats.
+ const start=new Map()
+ for(const b of Object.values(bones))if(b.isBone)start.set(b,b.quaternion.clone())
+ const first=group.quaternion.clone().multiply(bones.hips.quaternion)
+ start.set(bones.hips,first)
+ const hip=bones.hips.getWorldPosition(V())
  const pts=names.map(n=>n==='crown'?bones.head.localToWorld(V(0,.2,0)):bones[n].getWorldPosition(V()))
- const old=pts.map(p=>p.clone()),rest=sticks.map(([a,b])=>pts[a].distanceTo(pts[b])),shape=every.map(([a,b])=>pts[a].distanceTo(pts[b]))
+ const travel=pts.map(()=>V()),old=pts.map(p=>p.clone()),rest=sticks.map(([a,b])=>pts[a].distanceTo(pts[b])),shape=every.map(([a,b])=>pts[a].distanceTo(pts[b]))
  const base=Math.min(pts[id['foot-1']].y,pts[id.foot1].y)-.07,sign=Math.sign(bones.thigh1.position.x)||1
  const d=V(),mid=V(),top=V(),X=V(),Y=V(),Z=V(),f=V(),v=V(),basis=new T.Matrix4()
  front()
+ // A rider has no planted foot to catch their weight.
+ if(base>height(mid.x,mid.z)+.24)support=0
+ const standing=mid.y
  // The blow: hardest where it landed, and enough of a turn to spin him.
  for(const [i,p] of pts.entries()){
   const h=p.y-base,near=max(0,1-Math.abs(h-high)/1.15),k=force*(.28+.9*near)*(i>9?.5:1)
@@ -34,9 +44,10 @@ export function ragdoll({group,bones,weapon,grasp},{x=0,z=0,force=2.4,high=1.3,l
   old[i].x-=STEP*(vx+x*k-z*.2*twist*k+(random()-.5)*.35+x*side)
   old[i].z-=STEP*(vz+z*k+x*.2*twist*k+(random()-.5)*.35+z*side)
   old[i].y-=STEP*(rise+lift*force*.36*near)
-  // The knees go first.
-  if(i===10||i===11){const k=2.3+1.6*random();old[i].x-=STEP*f.x*k;old[i].z-=STEP*f.z*k}
-  if(i<2)old[i].y+=STEP*1.5
+  if(i===10||i===11){
+   const buckle=(i===10?-1:1)===knee?2.9:.65+random()*.6
+   old[i].x-=STEP*f.x*buckle;old[i].z-=STEP*f.z*buckle
+  }
  }
  // The weapon, let go of.
  let arm=null
@@ -61,9 +72,16 @@ export function ragdoll({group,bones,weapon,grasp},{x=0,z=0,force=2.4,high=1.3,l
  }
  function step(){
   age+=STEP
-  const hold=.16*max(0,1-age/.24)**2,thick=.9965
+  const brace=support?min(1,max(0,(support+.1-age)/.14)):0
+  const hold=.16*max(0,1-age/(.19+support*.65))**2,thick=.9965
   for(const [i,p] of pts.entries()){
-   const o=old[i];v.subVectors(p,o).multiplyScalar(thick);o.copy(p);p.add(v);p.y-=13.5*STEP*STEP
+   const o=old[i];v.subVectors(p,o).multiplyScalar(thick);o.copy(p)
+   // Let the trunk stagger over the supporting foot before it gives
+   // way. Lose height gradually, never lock the direction of travel.
+   if(brace&&i<2)v.y+=brace*max(0,min(.002,(standing-.27*age-p.y)*.11-v.y))
+   v.y-=9.81*STEP*STEP
+   travel[i].copy(v)
+   p.add(v)
   }
   for(let n=0;n<7;n++){
    if(hold>.002)for(const [i,[a,b]] of every.entries())pull(a,b,shape[i],hold)
@@ -83,10 +101,18 @@ export function ragdoll({group,bones,weapon,grasp},{x=0,z=0,force=2.4,high=1.3,l
   let moving=0
   for(const [i,p] of pts.entries()){
    const o=old[i]
+   // Separating an elbow from the hip or a boot from the ground is
+   // a pose correction. Feeding it back as speed can vault the body
+   // over its head, particularly when both hands start below the waist.
+   if(age<.1){
+    v.subVectors(p,o).sub(travel[i])
+    o.addScaledVector(v,.92*(1-age/.1))
+   }
    if(p.y<height(p.x,p.z)+girth[i]+.004){
     if(!landed&&i<6&&o.y-p.y>.6*STEP){landed=true;body.thud=o.y-p.y}
     o.x+=(p.x-o.x)*.13;o.z+=(p.z-o.z)*.13;o.y=p.y+min(0,(p.y-o.y)*.2)
    }
+   if(landed&&i>=10&&p.y>o.y)o.y+=(p.y-o.y)*.28
    moving=max(moving,p.distanceTo(o))
   }
   still=moving<.35*STEP?still+STEP:0
@@ -119,7 +145,7 @@ export function ragdoll({group,bones,weapon,grasp},{x=0,z=0,force=2.4,high=1.3,l
   // The root goes along, so that he is still drawn if he rolls off somewhere.
   group.position.set(mid.x,mid.y-.4,mid.z);group.quaternion.identity()
   bones.hips.quaternion.copy(hipsQ)
-  bones.hips.position.copy(v.copy(seat).applyQuaternion(hipsQ).negate()).add(mid).sub(group.position)
+  bones.hips.position.copy(mid).sub(group.position).divide(group.scale).sub(v.copy(seat).applyQuaternion(hipsQ))
   X.subVectors(pts[3],pts[2]).multiplyScalar(sign);Y.subVectors(pts[4],mid);Z.crossVectors(X,Y).normalize();X.crossVectors(Y,Z).normalize();Y.normalize()
   chestQ.setFromRotationMatrix(basis.makeBasis(X,Y,Z))
   bones.chest.quaternion.copy(root.copy(hipsQ).invert().multiply(chestQ))
@@ -134,6 +160,11 @@ export function ragdoll({group,bones,weapon,grasp},{x=0,z=0,force=2.4,high=1.3,l
    bones['foot'+s].quaternion.slerp(loose,.05*ease)
   }
   for(const k of ['mantle','hem'])if(bones[k])bones[k].rotation.set(bones[k].rotation.x*.9,bones[k].rotation.y*.9,bones[k].rotation.z*.9)
+  if(age<.12){
+   const k=(1-age/.12)**2
+   for(const [b,q] of start)b.quaternion.slerp(q,k)
+   bones.hips.position.lerp(v.copy(hip).sub(group.position).divide(group.scale),k)
+  }else if(start.size)start.clear()
   if(bones.lids)bones.lids.scale.set(1+min(1,age*3),1.35,1)
   if(bones.jaw)bones.jaw.rotation.x=-.035*ease
   if(bones.shield)bones.shield.rotation.y*=.96

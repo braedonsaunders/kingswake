@@ -44,6 +44,7 @@ export const yieldOf=(n,k)=>seams[k].gives*(richPocket(n,k)?2:1)
 // Fine, and then the best there is. The first cost comes again as well, but less of it.
 const fine={
  quilt:['furs','moosehide'],hide:['moosehide','bearskin'],fur:['pelt','bearskin'],mail:['garnet','nsteel'],
+ storm:['moosehide','nsteel'],lakeguard:['garnet','nsteel'],stove:['moosehide','nsteel'],
  targe:[{maple:2},{moosehide:2}],heater:[{maple:2},{nsteel:2}],
  bow:[{maple:2},{maple:3,garnet:1}],steel:[{garnet:2},{nsteel:3}],
  boardingaxe:[{maple:2},{nsteel:2}],spear:[{maple:2},{nsteel:1,garnet:1}],knife:[{garnet:1},{nsteel:1}],maul:[{maple:3},{nsteel:3}]
@@ -60,7 +61,7 @@ export const recipes={
  richsteel:['kiln','Smelt rich nickel','arms',{concentrate:1,bar:1},'nsteel',2,'Makes two nickel steel billets with only one steel billet.'],
  nsteel:['kiln','Nickel steel','arms',{nickel:1,bar:2},'nsteel',2,'Hard, bright and slow to rust. The best armour and blades are made of it.'],
  mould:['kiln','Cast in soapstone','forge',{ore:2,wood:1,soapstone:1},'bar',6,'A soapstone mould loses nothing. Six billets for two iron.'],
- mouldshot:['gunsmith','Moulded shot','locks',{ore:1,soapstone:1},'shot',30,'Thirty rounds from one iron, out of a soapstone mould.'],
+ mouldshot:['gunsmith','Ammo from a mould','locks',{ore:1,soapstone:1},'ammo',30,'Thirty rounds from one iron, out of a soapstone mould.'],
  garnetedge:['bench','Grind with garnet','arms',{garnet:1},'edge',900,'Increase bow and sword damage by 20% for 15 minutes.'],
  maplepins:['table','Carve maple pins','join',{maple:1},'peg',8,'Hard maple splits true. Eight pins from one piece.'],
  tanmoose:['tanner','Tan a moose hide','hides',{moosehide:1},'leather',5,'Makes five pieces of leather.'],
@@ -73,7 +74,7 @@ export const lessons={
  concentrate:'Smelt with one billet at a furnace for two nickel steel.',
  maple:'Used to improve bows, axes, spears and shields. Also makes eight pins.',
  garnet:'Used to improve steel armour and blades. Also keeps an edge for 15 minutes.',
- soapstone:'Used as a mould. Six billets from two iron or 30 shot from one iron.',
+ soapstone:'Used as a mould. Six billets from two iron or 30 rounds from one iron.',
  nickel:'Smelt it with steel for nickel steel. Masterwork armour and blades need it.',
  moosehide:'Used to improve leather and quilted armour. Also makes five pieces of leather.',
  bearskin:'Used for masterwork leather and fur armour. Also makes four pieces of leather.'

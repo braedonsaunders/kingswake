@@ -1,5 +1,5 @@
 import {workerKey,reactionAt,absent} from '../shared/citizens.js'
-import {reactFigure} from './population.js'
+import {reactFigure} from './reactFigure.js'
 // The towns stop drawing below ground. Use the same settler and clothes
 // here, with the clock of the actual load instead of a second walker.
 import {seeded} from '../shared/rules.js'
