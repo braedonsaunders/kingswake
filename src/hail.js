@@ -6,7 +6,7 @@ import {holdVoice} from '../shared/holdTalk.js'
 import {siteById} from '../shared/sites.js'
 import {goods} from '../shared/rules.js'
 import {women} from './throng.js'
-import {behind,walled} from './sightline.js'
+import {behind,walled} from '../shared/sightline.js'
 import {races} from '../shared/races.js'
 // Calling across the water, and what comes back: an insult, two walleye, the
 // whereabouts of somewhere, or a deck full of things for sale.

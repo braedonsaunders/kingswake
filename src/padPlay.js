@@ -1,7 +1,7 @@
 import {footHints,hints as controls} from './controlHints.js'
 import {ownsRail} from '../shared/railFishing.js'
 import {melee,isThrown} from '../shared/weapons.js'
-import {isGun,armedTool,bayonet,spare} from '../shared/arms.js'
+import {guns,isGun,armedTool,bayonet,spare} from '../shared/arms.js'
 import './pad.css'
 import {pad,strike,cap,actions,layout,buttonNames,holdFor} from './pad.js'
 import {driveMenu,leaveMenu,menuHas,point} from './padMenu.js'
@@ -241,7 +241,7 @@ export function makePad(g,h){
   else if(at==='foot'){
    const name=k=>buttonNames[pad.map[k]]
    const base=g.scope.on?controls(g,'pad/glass',[['LB RB','Zoom'],[name('interact'),'Pin it']]):footHints(g,name)
-   const reloadCue=!g.scope.on&&isGun(g.p?.tool)&&!g.swim&&!g.walker?.ride&&!g.walker?.rung&&!g.walker?.row&&!g.balloons?.riding&&!g.gun?.load&&g.gun?.left(g.p.tool)===0&&spare(g.p)>0&&!g.offered&&!g.party.near?.()
+   const reloadCue=!g.scope.on&&isGun(g.p?.tool)&&!g.swim&&!g.walker?.ride&&!g.walker?.rung&&!g.walker?.row&&!g.balloons?.riding&&!g.gun?.load&&g.gun?.left(g.p.tool)<guns[g.p.tool].holds&&spare(g.p)>0&&!g.offered&&!g.party.near?.()
    a=hint(reloadCue?[...base.filter(h=>h[0]!==name('interact')),[name('interact'),'Reload']]:base)
   }
   else if(at==='cards')b=hint([['Left Right','Card'],['X',waters[0]],['Y',waters[1]],['B',waters[2]],['View','Enough'],['Menu','Leave']])

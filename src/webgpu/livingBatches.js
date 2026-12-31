@@ -267,7 +267,7 @@ export function livingBatches(scene,renderer,book){
     world.copy(o.matrixWorld);bounds.copy(o.boundingSphere)
    }
    bounds.applyMatrix4(world)
-   const seen=!!o.living.speaking||view.intersectsSphere(bounds),shade=cast&&o.castShadow&&(shadow.intersectsSphere(bounds)||firstShadow&&wide.intersectsSphere(bounds))
+   const seen=!!o.living.speaking||view.intersectsSphere(bounds),shade=cast&&(o.castShadow||under)&&(shadow.intersectsSphere(bounds)||firstShadow&&wide.intersectsSphere(bounds))
    if(!seen&&!shade)continue
    const entry=store.source(g,head,head&&g.attributes.who.getX(i))
    if(!entry||points+entry.n>store.capacity||indices+entry.count>store.indexLimit){
@@ -280,6 +280,7 @@ export function livingBatches(scene,renderer,book){
   }
   hidden.push(o)
  }
+ let under=false
  function prepare(eye,camera){
   hidden.length=groups.length=0;points=indices=joints=count=work=0
   for(const b of batches.values()){b.mesh.visible=false;for(const list of b.lists)list.length=0}
@@ -287,6 +288,9 @@ export function livingBatches(scene,renderer,book){
   if(!renderer.backend.get(texture).texture)renderer.initTexture(texture)
   if(!store.begin(renderer.backend.get(texture).texture))return
   const cast=!!camera.sunEye
+  // The open sky takes everybody, at any quality and however far the sun's
+  // own shadows are asked to go.
+  under=!!camera.openSky
   wind=eye.userData.hairWind
   cameraAt.setFromMatrixPosition(eye.matrixWorld)
   eyeOrigin(origin,eye)
