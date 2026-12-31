@@ -36,7 +36,9 @@ T.Skeleton.prototype.update=function(){
 export async function viewport(game,lost){
  const {options}=game
  const renderer=await gameRenderer(lost)
- graphics(renderer.gpu.chip)
+ const chip=graphics(renderer.gpu.chip)
+ // The title page could not learn which chip it was. Start light on a weak one.
+ if(!chip.rank&&!options.chosenFor&&options.quality!=='low'){options.quality='low';saveOptions(options)}
  await firstQuality(renderer.gpu.device,options)
  renderer.gpu.quality=options.quality
  lend(renderer)

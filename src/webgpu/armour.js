@@ -2,6 +2,7 @@ import * as T from 'three/webgpu'
 import {armour} from '../../shared/armour.js'
 import {bicorne,greatcoat,stormCuff,stormGloves,stormLegs,stormBoots} from './stormCaptain.js'
 import {northernArmour} from './northernArmour.js'
+import {lakeDozenArmour} from './lakeDozenArmour.js'
 import {armourSet} from './armourCuts.js'
 import {boiler} from './stove.js'
 import {measure} from '../kinds.js'
@@ -27,7 +28,8 @@ export const sets={
  lakeguard:plated('lakeguard'),
  stove:plated('stove'),
  storm:armourSet({drape:true,palette:g=>palette('storm',g),head:bicorne,body:greatcoat,hands:stormGloves,legs:stormLegs,feet:stormBoots,cuff:stormCuff}),
- ...northernArmour
+ ...northernArmour,
+ ...lakeDozenArmour
 }
 export function forged(cut,kind,l,far){
  const key=[cut.key,l.plates,far].join('|')
