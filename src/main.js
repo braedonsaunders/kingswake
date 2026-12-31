@@ -1692,6 +1692,8 @@ window.render_game_to_text=()=>{
  const {p,w}=g
  return JSON.stringify({mode:g.mode,time:+(w.time||0).toFixed(2),soar:soar.on?{...soar.body,god:!!p.god}:undefined,swim:g.swimmer,salvage:w.salvage,quests:g.quests.state(),workshop:g.workshop.state(),cards:g.cards.state(),steam:g.steam.state(),boarding:g.boarders.state(),odd:g.odd.state(),fans:g.fans?.state(),thief:g.thief?.state(),skies:g.skies?.state(),steamer:g.steamer?.state(),hall:g.halls?.state()||undefined,great:g.great?.state()||undefined,race:g.races?.state(),butts:g.sight||g.butts?.busy()?g.butts.state():undefined,nav:g.mode==='nav'||g.navPaused?ocean?.state():undefined,travel:g.walker,flight:g.balloons?.ends()||undefined,district:g.p.district,watch:g.walker&&w.province?.justice?.guards?.map(b=>({x:b.x,z:b.z,kind:'guard',walk:b.walk,target:b.target||undefined})),crowd:g.towns?.count?{people:g.towns.count(),drawn:g.towns.throng.update.shown}:undefined,folk:g.folk?.map(b=>({x:b.x,z:b.z,kind:b.who.kind,act:b.who.act||undefined,fear:b.who.fear||undefined,as:b.who.as,down:b.who.down,felt:b.who.hurt,chat:b.who.chat?.turn})),heard:g.sound.lastSaid,outposts:w.province?.builds,earth:g.earth?.length,page:g.mode==='dialog'?menuPage:null,coordinates:'metres, y up, north -z, yaw 0 north increases clockwise',player:p,players:g.players.map(a=>a.name),logs:w.province?.logs,damage:w.province?.damage,enemies:w.province?.enemies,stroke:strokes[g.stroke].name,diameter:brushAt(g.stroke,g.width).r*2,prompt:$('prompt').textContent,survey:g.mode==='survey'?g.survey:null})
 }
+// One line in the server's log on what went wrong here. Nobody else can see it.
+const report=(event,why)=>{if(ws?.readyState===1)ws.send(JSON.stringify({type:'graphics',event,settled:g.mode,secs:Math.round(performance.now()/1000),why}))}
 async function start(){
  if(g.mode==='loading')return
  endTitle()
@@ -1725,7 +1727,7 @@ async function start(){
   if(m.type==='state'){
    const now=heed(heard,m)
    // It should not be possible to have missed something. Ask for all of it.
-   if(!now)return ws.close()
+   if(!now){report('broke','missed news: has '+heard?.rev+', got '+m.after+' to '+m.rev);return ws.close()}
    heard=now;if(import.meta.env?.VITE_SEAL)sealed(heard)
    if(view)told()
    return
@@ -1873,10 +1875,18 @@ async function start(){
   if(m.type==='combat'&&g.mode!=='nav'&&g.walker)ocean?.battle.event(m)
  }
  hear=line=>{
-  line.onmessage=event=>onmessage(JSON.parse(event.data)).catch(e=>{
-   console.error(e);serverError='The game could not load. '+e.message
+  line.onmessage=event=>{const m=JSON.parse(event.data);onmessage(m).catch(e=>{
+   console.error(e)
+   // Whatever one piece of news has broken, the next one is still to be heard.
+   // Hanging up would only fetch the same news again, over and over.
+   if(g.settled&&m.type!=='welcome'){
+    const now=performance.now();g.broke=(g.broke||[]).filter(t=>now-t<8000);g.broke.push(now)
+    if(g.broke.length===1||g.broke.length===70)report('broke',m.type+' '+(m.kind||'')+': '+e.message+' | '+String(e.stack||'').split('\n').slice(1,4).map(l=>l.trim().replace(/https?:\/\/[^/]+/,'')).join(' < '))
+    if(g.broke.length<70)return
+   }
+   serverError='The game could not load. '+e.message
    line.close();note(serverError)
-  })
+  })}
   // While the world is still going up there is nothing to interrupt. Whoever
   // builds it looks at the line when they have finished.
   line.onclose=()=>{if(line!==ws)return;if(g.settled)offline();else if(!view){const why=serverError||'Connection lost. Try again.';account.look().then(()=>{home();note(why)})}}
