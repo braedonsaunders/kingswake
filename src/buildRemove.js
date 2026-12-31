@@ -6,7 +6,7 @@ import {buildingReturn,removePress} from '../shared/reclaimBuild.js'
 import {cap,pad} from './pad.js'
 
 // The sight rests on something that stands there already, and there is no room for more.
-export const lookingAt=s=>!!s.remove&&!s.remove.slot&&!s.pin&&!!s.error&&s.room?.from!=='move'&&(!!s.remove.piece||!s.room&&!s.house&&s.remove.kind!=='deck')
+export const lookingAt=s=>!!s.remove&&!s.pin&&!!s.error&&s.room?.from!=='move'&&(!!s.remove.piece||!s.remove.slot&&!s.room&&!s.house&&s.remove.kind!=='deck')
 
 const ray=new T.Raycaster(),hits=[],bounds=new WeakMap()
 // Cast against the built meshes only. A transparent preview or the next

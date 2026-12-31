@@ -164,7 +164,7 @@ export function drawFurniture(g){
     placer.room.scale.set(span,1,span);placer.room.position.set(b.x,lift+.024,b.z)
    }
    placer.room.rotation.y=b.r*Math.PI/2
-   placer.root.visible=true
+   placer.root.visible=p.error!=='Already fitted'
   }else{
    placer.root.visible=false
    if(placer.mesh){placer.piece.remove(placer.mesh);release(placer.mesh);placer.mesh=null;placer.kind=''}
