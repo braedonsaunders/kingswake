@@ -223,7 +223,8 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
  const above=shadowCache(roofMap,movers),over=new T.Vector3(),wanted=new T.Vector3(),ahead=new T.Vector3(),eyeAt=new T.Vector3()
  const skyUniforms={map:roofMap.depthTexture,sunMap:near.depthTexture,settings,
   at:uniform(new T.Vector4()),toSun:uniform(new T.Matrix4()),light:uniform(new T.Vector2())}
- let aimed=false,drawn=false,age=0,inside=false
+ const was=new T.Vector3()
+ let aimed=false,drawn=false,age=0,inside=false,fast=false,held=0
  camera(roof,skyHalf,SKY_DEEP+1,skySize)
  roof.shadow.camera.openSky=true
  roof.shadow.camera.up.set(0,0,-1)
@@ -314,10 +315,12 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
  function draw(scene,eye,nearDue=true,sunlit=true){
   const sun=ready&&sunlit
   if(sun&&distant.dirty(scene,renderer))due=true
-  const redraw=sun&&(first||nearDue&&!deferred),redrawWide=sun&&!alone&&(first||due&&!redraw)
-  // Every third frame is enough to keep a walker's patch under their feet, and
+  // Performance draws its one sun map every other frame. Under way, on a ship
+  // or a horse, a map a frame old would slide across the deck or the road.
+  const redraw=sun&&(first||nearDue&&!deferred&&(!alone||fast||++held>1)),redrawWide=sun&&!alone&&(first||due&&!redraw)
+  // A few frames are enough to keep a walker's patch under their feet, and
   // drawing it with the near map cost a whole map a frame in any crowd.
-  const redrawSky=aimed&&(!drawn||!wanted.equals(over)||++age>=3)
+  const redrawSky=aimed&&(!drawn||!wanted.equals(over)||++age>=(alone?fast?3:6:fast?2:4))
   // It is the heaviest of them. Give it a frame the other sun maps leave free.
   const redrawVast=sun&&vastDue&&!redraw&&!redrawWide
   if(!redraw&&!redrawWide&&!redrawSky&&!redrawVast)return
@@ -331,6 +334,7 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
   }
   try{
    if(redraw){
+    held=0
     pass(scene,eye,key,near)
     matrix.value.copy(key.shadow.matrix)
     const half=key.shadow.camera.right
@@ -374,6 +378,9 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
  function aim(eye,roofed=false){
   inside=roofed
   eyeAt.setFromMatrixPosition(eye.matrixWorld)
+  // More than a running pace between two frames.
+  fast=eyeAt.distanceToSquared(was)>.09**2
+  was.copy(eyeAt)
   eye.getWorldDirection(ahead).setY(0).normalize()
   // Most of the map goes where the eye looks. Move it in whole steps so
   // that what stands still is drawn once.

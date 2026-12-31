@@ -85,7 +85,7 @@ function skyOnly(depth,viewZ,u,sky){
   const p=at(0,0),r=at(1,0).sub(p),l=p.sub(at(-1,0)),top=at(0,-1).sub(p),b=p.sub(at(0,1))
   const n=normalize(cross(abs(r.z).lessThan(abs(l.z)).select(r,l),abs(top.z).lessThan(abs(b.z)).select(top,b)))
   const f=fract(screenCoordinate.xy.mul(.5)),k=f.x.greaterThan(.5).select(1,0).add(f.y.greaterThan(.5).select(2,0))
-  shade.assign(sky.shade(u.viewTo.mul(p),u.viewTo.mul(n),float(k).add(.37).mul(Math.PI/2),8))
+  shade.assign(sky.shade(u.viewTo.mul(p),u.viewTo.mul(n),float(k).add(.37).mul(Math.PI/2),6))
  })
  return vec4(shade)
 }
