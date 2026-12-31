@@ -22,7 +22,7 @@ import {isGun} from '../shared/arms.js'
 import {pay as debit} from './goods.js'
 import {noticeWeapon,frighten,peopleNear,witnesses,harm,streetPeople,neighbours,tickCitizens,survey} from './citizens.js'
 import {DAY} from '../shared/holds.js'
-import {armed,heft,watches,watchCalls,sentence,charges,decisionTime,arrestMoveTime} from '../shared/justice.js'
+import {armed,heft,watchHp,watches,watchCalls,sentence,charges,decisionTime,arrestMoveTime} from '../shared/justice.js'
 import {holdTool} from '../shared/kit.js'
 import {inBoughs} from '../shared/grove.js'
 import {posture} from '../shared/posture.js'
@@ -30,8 +30,8 @@ import {townAt,walkable} from '../shared/lakeside.js'
 import {placeAt,precinct,lawAt} from '../shared/lawPlaces.js'
 import {byRoad} from '../shared/marches.js'
 import {distance} from '../shared/rules.js'
-import {windUp,choice,blows} from '../shared/combat.js'
-import {resetCombat,visible} from './combat.js'
+import {windUp,blows} from '../shared/combat.js'
+import {resetCombat,visible,readGuard,stung,riposte} from './combat.js'
 import {leaveAngling} from './angling.js'
 
 const {abs,min,max,hypot,sin,cos,atan2}=Math
@@ -387,7 +387,7 @@ function station(w,d){
  if(kind==='capital')for(let i=0;i<3;i++)beats.push([[2.9,-12-i*53],[2.9,-58-i*53]])
  const guards=beats.map((route,i)=>{
   const path=route.map(([x,z])=>({...d.world(x,z),y:d.level(x,z)}))
-  const maxHp=kind==='fort'||kind==='capital'?124:96
+  const maxHp=watchHp(kind==='fort'||kind==='capital')
   return {...path[0],port:id,id:-((d.number??w.atlas.ports.indexOf(d.port))*100+1+i),
    angle:Math.PI-d.yaw,gun:i%4===2?'pistol':undefined,hp:maxHp,maxHp,path,leg:1,wait:w.w.time+1+i}
  })
@@ -510,7 +510,7 @@ function standDown(g){
 function duel(w,post,g,p,now){
  const q=p.travel,s=w.marches.combat.stances.get(p.id)
  const event=(kind,n,wound)=>w.emit({wound,wood:timber(p,kind),type:'combat',shore:true,kind,n,id:p.id,enemy:g.id,at:point(q,1.3),from:point(g),move:g.move})
- g.wind=0;g.swung=now;g.next=now+1.28
+ g.wind=0;g.swung=now;g.next=now+blows[g.move][1]
  if(g.move==='pair'){g.next=now+.46;g.follow=now+1;p.justice.nextBlow=now+.46}
  const shot=g.move==='shot'
  if(shot){
@@ -553,7 +553,10 @@ function swordHeld(w,p,now){
  return s?.guard&&now-s.guardAt>.65
 }
 function patrol(w,post,g,now,engaged){
- g.walk=g.stride=0;g.block=false
+ // Whoever sent him, a watchman fights as one.
+ g.kind??='watch'
+ // A guard just got up stays up while he gives ground.
+ g.walk=g.stride=0;g.block=g.covering>now&&!(g.open>now||g.stun>now)
  if(!g.hp)return
  if(g.stun>now)return
  if(g.retreat>now&&g.wound){
@@ -649,6 +652,8 @@ function patrol(w,post,g,now,engaged){
   return
  }
  if(!g.wind)g.angle=facing(g,q)
+ if(!p.guard)g.guarded=null
+ else g.guarded??=now
  const hostile=j.pursuit&&j.grace<=now&&(armed(p)||q.swim&&j.level>=2)
  if(!hostile)g.wind=0
  if(g.wind){
@@ -686,9 +691,8 @@ function patrol(w,post,g,now,engaged){
  const shot=g.gun&&j.level>=2&&r>5&&r<(g.range??17)&&!(g.gunReady>now)&&sight(post,g,q)
  if(hostile&&(close||shot)&&!(g.next>now)&&!(j.nextBlow>now)){
   const again=close&&g.follow>now
-  const clever=g.officer||g.maxHp>100
-  const read=p.guard&&swordHeld(w,p,now)
-  const move=clever&&read?'feint':read?'shove':choice(g,'watch')
+  const read=(g.officer||g.maxHp>watchHp())&&p.guard&&swordHeld(w,p,now)
+  const move=read?'feint':readGuard(g,p,r,now)
   windUp(g,again?'return':shot?'shot':move,now)
   if(!shot)announce(g,q,now)
   if(again)g.beat--
@@ -727,13 +731,13 @@ function patrol(w,post,g,now,engaged){
  }
  if(hostile&&close&&!(now<g.stun)&&!g.wind){
   const side=g.flank||(g.id%2?1:-1),a=g.angle
-  const back=r<(g.limp>now?2.4:1.43)?.14:0,step=slot?.138:.076
+  const back=r<(g.limp>now||g.covering>now?2.4:1.43)?.14:0,step=slot?.138:.076
   const x=g.x+cos(a)*step*side+sin(a)*back,z=g.z-sin(a)*step*side+cos(a)*back
   if(passable(post.d,g,x,z)&&!post.guards.some(o=>o!==g&&o.hp&&hypot(o.x-x,o.z-z)<.97)){
    g.x=x;g.z=z;g.y=post.d.ground(x,z);g.walk=.5;g.stride=-side*Math.PI/2
   }else g.flank=-side
  }
- g.block=!!(j.level&&armed(p)&&r<7&&!(g.open>now)&&!(g.swung>now-.7))
+ g.block=!!(j.level&&armed(p)&&r<7&&!(g.open>now)&&(!(g.swung>now-.7)||g.covering>now))
 }
 
 // These contact bodies participate in the same sorted sweep and ballistic
@@ -884,7 +888,8 @@ export function justiceEvent(w,msg){
  const breaks=msg.gun||['counter','heavy','smash','head','ram'].includes(msg.kind)
  if(t.block&&!breaks&&cos(t.angle-facing(t,origin))>0){
   t.braced=now+.18
-  t.balance=(t.lastBlock>now-2?t.balance:2)-1;t.lastBlock=now
+  // Somebody who has just got a guard up takes more than one cut to open.
+  t.balance=(t.lastBlock>now-2?t.balance:t.covering>now?3:2)-1;t.lastBlock=now
   if(t.balance>0){
    // A blade caught on a shield cannot carry into the next cut.
    const s=w.marches.combat.stances.get(p.id)
@@ -892,6 +897,7 @@ export function justiceEvent(w,msg){
     p.chain=s.step=0;s.last=now
     p.stamina=max(0,p.stamina-12);s.rest=now+.62
    }
+   riposte(t,now,.45)
    return {...msg,kind:'deflect',wood:true,n:0,wound:undefined}
   }
   t.block=false;t.balance=2;msg.kind='break';msg.n=Math.ceil(msg.n*.56)
@@ -903,6 +909,7 @@ export function justiceEvent(w,msg){
  if(msg.gun)Object.assign(msg.wound,ballImpact(t,p.travel,msg.at,msg.n,msg.wound.part,msg.gun))
  recoil(t,msg.wound,now)
  t.hp=max(0,t.hp-msg.n)
+ if(!msg.gun&&(msg.kind==='cut'||msg.kind==='counter'))stung(t,now)
  msg.fatal=!t.hp
  t.flash=now+.17;t.open=0
  if(msg.kind==='smash'||msg.kind==='break'||msg.kind==='ram'){

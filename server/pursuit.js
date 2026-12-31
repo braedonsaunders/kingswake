@@ -114,7 +114,8 @@ export function track(w,post,p,inside,now){
    }else h.called=callWatch(w,p,h.called?'search':'lost',null,port)||h.called
    h.next=now+(h.called?7:.6)
   }
-  if(!h.search&&post.guards.some(g=>g.hp&&distance(g,h)<4))h.search=now
+  // The search only spreads out once one of them has looked at the very spot.
+  if(!h.search&&post.guards.some(g=>g.hp&&distance(g,h)<3&&!walled(d,g,h)&&!screened(g,h,w.w.province.sites)))h.search=now
   if(!h.cold&&!changed&&!posture(q)&&!q.deck&&now-h.seen>3&&!(h.ask>now))askAbout(w,post,p,h,now)
   const gone=now-h.seen>20&&distance(post.gate,q)>320+120*j.level
   if(now-max(h.seen,h.trace)>rankOf(j).search||gone){
@@ -176,12 +177,12 @@ const called={
 function kit(level,n,base){
  const hp=k=>({maxHp:Math.round(base.maxHp*k),hp:Math.round(base.maxHp*k)})
  if(level>=4){
-  if(n%12===0)return {kind:'captain',officer:true,gun:'pistol',...hp(2.2)}
+  if(n%12===0)return {kind:'captain',officer:true,gun:'pistol',...hp(1.7)}
   if(n%6===3)return {kind:'marksman',gun:'rifle',range:50}
-  return {kind:'soldier',gun:n%3===1?'repeater':undefined,range:32,...hp(1.5)}
+  return {kind:'soldier',gun:n%3===1?'repeater':undefined,range:32,...hp(1.3)}
  }
  if(level===3){
-  if(n%8===0)return {kind:'sergeant',officer:true,...hp(1.4)}
+  if(n%8===0)return {kind:'sergeant',officer:true,...hp(1.25)}
   if(n%3===1)return {kind:'rifleman',gun:'repeater',range:30}
  }
 }
