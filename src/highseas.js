@@ -76,7 +76,7 @@ export async function highSeas(scene,chart,quality='balanced',renderer){
  const material=lakeMaterial(u,quality,sky.cast)
  const ice=iceSheet(scene,chart,renderer,{iceTiles:u.iceTiles,icePlate:u.icePlate,iceInto:u.iceInto,iceLevel:u.iceLevel,iceThaw:u.iceThaw},lightUniforms().kwGrain.value)
  const surface=new T.Mesh(surfaceGrid(quality),material)
- surface.name='Lake Nipissing'
+ surface.name='Lake Nipissing';surface.userData.noShade='water is the floor boats stand in'
  surface.frustumCulled=false
  surface.receiveShadow=true
  surface.renderOrder=-10

@@ -130,17 +130,24 @@ export function sunShadow(renderer,key,options){
  // The province schedules the near pass on shadowMap. Keep three's
  // automatic shadow pass off while building and drawing the actual scene.
  const schedule=renderer.shadowMap,draw=renderer.render,compile=renderer.compileAsync
+ let nested=false
  schedule.enabled=key.castShadow
  renderer.render=function(scene,camera,...rest){
   const enabled=schedule.enabled
   schedule.enabled=false
   try{
    const shadows=scenes.get(scene)
-   if(enabled&&shadows?.key.castShadow&&camera!==shadows.key.shadow.camera&&camera!==shadows.wide.shadow.camera){
-    shadows.draw(scene,camera,schedule.needsUpdate)
-    schedule.needsUpdate=false
-    // A nested sun pass would move the lamp cache to the sun and back.
-    lampScene(scene)?.draw(renderer,camera.position,shadows)
+   // The passes drawn from here must not start the same passes again.
+   if(shadows&&!nested&&!camera.isOrthographicCamera){
+    nested=true
+    try{
+     shadows.draw(scene,camera,enabled&&schedule.needsUpdate)
+     if(enabled&&shadows.key.castShadow){
+      schedule.needsUpdate=false
+      // A nested sun pass would move the lamp cache to the sun and back.
+      lampScene(scene)?.draw(renderer,camera.position,shadows)
+     }
+    }finally{nested=false}
    }
    return draw.call(this,scene,camera,...rest)
   }finally{schedule.enabled=enabled}
