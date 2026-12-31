@@ -28,7 +28,7 @@ test('each deckhand keeps one voice and identity through orders and a change of 
  const s=g.p.ship=vessel(1,{x:0,z:0,yaw:0,id:'west'})
  const w={group:{position:{x:0,y:0,z:-2.48},visible:true},index:0,last:{job:'cook'}}
  api.crew={id:s.id,folk:[w],division:true}
- const gun={shown:true,talk:{ship:s.id,x:0,y:0,z:-2.5,seed:1,activity:'gunner'},greet(){}}
+ const gun={shown:true,drawn:true,talk:{ship:s.id,x:0,y:0,z:-2.5,seed:1,activity:'gunner'},greet(){}}
  g.towns={throng:{closePeople:[gun]}}
  g.mode='nav';g.walker=null;g.aside=show=>show()
  let mark
@@ -461,4 +461,22 @@ test('a city walker answers where the player stopped them while the shift moves 
  assert.equal(api.near(here).id,key)
  hand.pauseAt=null
  assert.ok(!api.near(here))
+})
+
+test('a gun station has no X while its first figure is still loading',()=>{
+ const {g,api}=fixture(),s=g.p.ship=vessel(1,{id:'west',x:0,z:0,yaw:0},'dreadnought')
+ api.crew={id:s.id,folk:[],division:true}
+ const w={shown:true,talk:{ship:s.id,x:0,y:0,z:-2,seed:4,activity:'gunner'}}
+ g.towns={throng:{closePeople:[w]}}
+ assert.ok(!api.offer(here,s.id))
+ w.prepared=()=>false
+ w.drawn='hand'
+ assert.ok(!api.offer(here,s.id))
+ w.prepared=()=>true
+ assert.equal(api.offer(here,s.id).person.index,10)
+ w.prepared=()=>false
+ w.drawn=true
+ assert.equal(api.offer(here,s.id).person.index,10)
+ w.shown=false
+ assert.ok(!api.offer(here,s.id))
 })
