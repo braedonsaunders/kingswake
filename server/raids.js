@@ -245,20 +245,22 @@ function turnedBack(world,c,why){
 }
 const ashore=m=>m.e.hp>0&&!m.aboard
 const view=({h,d,call})=>({k:'raid',st:call.st,faction:call.faction,stage:call.stage,militia:call.militia.map(q=>q.id),fire:call.fire,aid:call.aid,size:call.size,retire:call.retire,men:call.men.filter(ashore).map(m=>m.e.id),boss:call.men[0]&&ashore(call.men[0])?call.men[0].e.id:0,
- escort:call.men[0]?.e.escort,rally:call.rally,price:call.price,settle:call.settle,n:d.raid.n,won:d.raid.won,until:round(call.until||0),seen:!!call.rung,early:call.early,who:[]})
+ withdrawing:call.st==='go'&&!!call.began&&call.men.some(ashore),escort:call.men[0]?.e.escort,rally:call.rally,price:call.price,settle:call.settle,n:d.raid.n,won:d.raid.won,until:round(call.until||0),seen:!!call.rung,early:call.early,who:[]})
 
 // ---- What the town does about it -------------------------------------------
-const brave=q=>(q.kit?.hand?8:q.militia?5:0)+(q.t==='strong'?3:q.t==='quick'||q.t==='cheery'?2:q.t==='gloomy'||q.t==='old'?-2:0)+(q.id*7%10)/10
+const armed=q=>q.kit?.hand||q.kit?.second
+const brave=q=>(armed(q)?12:q.militia?5:0)+(q.t==='strong'?3:q.t==='quick'||q.t==='cheery'?2:q.t==='gloomy'||q.t==='old'?-2:0)+(q.id*7%10)/10
 function alarm(world,c){
  const {h,d,call}=c,free=d.folk.filter(q=>q.a!=='aboard'&&!(q.militia&&c.near().some(b=>b.id===q.j&&b.kind==='shoreGun'))),up=new Set(manned(c).map(b=>b.id)),n=min(6,Math.ceil(free.length*.45))
- // Whoever has the tower goes up it. The ones with the stomach for it fetch a
- // pan. Everybody else has suddenly remembered something indoors.
- const guards=free.filter(q=>up.has(q.j)),rest=free.filter(q=>!up.has(q.j)).sort((a,b)=>brave(b)-brave(a))
+ // The tower has a bow of its own. A guard issued a sword instead
+ // joins the front rank, where it will be of some use.
+ const guards=free.filter(q=>up.has(q.j)&&(!armed(q)||isShot(fighterKit(q,d.stock))))
+ const rest=free.filter(q=>!guards.includes(q)).sort((a,b)=>brave(b)-brave(a))
  for(const q of guards)c.rouse(q,watch(world,c,q))
  const out=rest.slice(0,n);call.militia=out
  // The front rank meets them on the way to the fire. Guns and bows
  // stand off to either side so the front rank leaves a lane to shoot.
- call.watch=new Map()
+ call.watch=new Map(guards.map(q=>[q,{}]))
  const ranks=[[],[]]
  for(const q of out)ranks[isShot(fighterKit(q,d.stock))?1:0].push(q)
  ranks.forEach((row,rear)=>row.forEach((q,i)=>{
@@ -283,7 +285,10 @@ function* hide(world,c,q){
 }
 function* watch(world,c,q){
  const call=c.call,b=c.near().find(b=>b.id===q.j);delete q.in
- if(b&&(yield* c.go(q,doorway(b,.9),{as:'run',v:3.1,short:.8}))){call.aloft=(call.aloft||new Set()).add(b.id);c.set(q,{a:'sleep',in:b.id})}
+ if(b&&(yield* c.go(q,doorway(b,.9),{as:'run',v:3.1,short:.8}))){
+  call.aloft??=new Map()
+  call.aloft.set(q,b);c.set(q,{a:'sleep',in:b.id})
+ }
  while(!over(c,call))yield world.w.time+1.5
  delete q.in;yield* c.act(q,'wave',4,call.shore)
 }
@@ -409,6 +414,7 @@ export function landed(world,c){
   if(chief){armCaptain(e,f.role);e.hp=round(e.hp*hp/fighters[kind].hp)}
   if(i===1&&call.tactic==='climb'){e.special='climber';e.name='Ladder man'}
   if(i===1&&call.tactic==='powder'){e.special='sapper';e.name='Sapper'}
+  if(call.testing)e.testing=call.testing
   if(i===1&&call.tactic==='torch'){e.special='torch';e.name='Torch bearer'}
   if(i===1&&call.tactic==='ram'){e.special='ram';e.name='Ram bearer'}
   if(i===2&&call.stage===5){e.special='medic';e.name='Field surgeon'}
@@ -692,8 +698,26 @@ function muster(world,c,now){
    }else aid.shot=now+.7
   }
   if(area.combat&&call.aloft&&near.length&&now>(call.shot||0)){
-   const m=targets(call).sort((a,b)=>distance(a.e,h)-distance(b.e,h))[0],b=c.near().find(b=>call.aloft.has(b.id)&&m&&distance(b,m.e)<44)
-   if(b){call.shot=now+3.3;const a=atan2(m.e.x-b.x,m.e.z-b.z);cover(area,{id:0,ally:true},{x:b.x+3.4*sin(a),y:b.y+8.4,z:b.z+3.4*cos(a)},{x:m.e.x+(random()-.5)*.5,y:m.e.y+1.1,z:m.e.z+(random()-.5)*.5},15)}
+   const m=targets(call).sort((a,b)=>distance(a.e,h)-distance(b.e,h))[0]
+   const towers=c.near()
+   // Several people may share a platform. Give the issued gun the
+   // first shot and keep the tower's own bow with its other lookout.
+   for(const [q,b] of [...call.aloft].sort(([l],[r])=>!!armed(r)-!!armed(l))){
+    if(!m||!towers.includes(b))continue
+    const kit=armed(q)&&fighterKit(q,d.stock)
+    if(kit&&!isShot(kit)){
+     call.aloft.delete(q);delete q.in
+     call.watch.get(q).post=b
+     call.militia.push(q);c.rouse(q,brawl(world,c,q,call));tell(world,c)
+     continue
+    }
+    if(distance(b,m.e)>(kit?.range||44)||kit&&!useRound(world,c,q,kit))continue
+    const a=atan2(m.e.x-b.x,m.e.z-b.z),from={x:b.x+3.4*sin(a),y:b.y+8.4,z:b.z+3.4*cos(a)}
+    cover(area,{id:0,ally:true},from,{x:m.e.x+(random()-.5)*.5,y:m.e.y+1.1,z:m.e.z+(random()-.5)*.5},kit?.damage||15)
+    if(kit?.kind==='firearm')world.emit({type:'combat',shore:true,kind:'report',id:0,gun:kit.weapon,at:from,yaw:-facing(b,m.e),pitch:0})
+    call.watch.get(q).fought=true;call.shot=now+(kit?.reload||3.3)
+    break
+   }
   }
   for(const m of call.men){
    if(!ashore(m)||m.e.yield||m.e.stun>now)continue
@@ -785,6 +809,7 @@ function flag(d){d.flags=min(flagsMost,(d.flags||0)+1)}
 function finish(world,c){
  const {w}=world,{h,d,call}=c,now=w.time,r=d.raid,lost=Object.values(call.got).reduce((a,b)=>a+b,0)
  if(call.st==='over')return
+ if(call.testing)return standDown(world,c)
  const company=factions[call.faction].name,grubb=call.faction==='grubb',ties=call.ties,s=w.factions[call.faction]
  delete d.sacks
  const why=call.why,ev=why==='full'?lost?call.down?'some':'lost':'won':why==='yield'?'won':why;let gold=0

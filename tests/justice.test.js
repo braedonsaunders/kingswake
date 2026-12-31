@@ -207,7 +207,12 @@ test('custody cancels queued attacks, prevents travel, fishing, crafting and mov
  tick(w,3);shore(w,p,'attack')
  assert.ok(w.marches.combat.cuts.length)
  p.gold=0
+ const fine=p.justice.fine
  law(w,p,'surrender',{duration:0})
+ assert.equal(p.justice.assessed,fine)
+ assert.equal(p.justice.town,group.d.port.name)
+ assert.equal(p.justice.how,'surrender')
+ assert.equal(p.justice.fine,0)
  assert.equal(w.marches.combat.cuts.length,0)
  assert.equal(p.justice.until,w.w.time+sentence(2))
  const [next,q]=restored(w)

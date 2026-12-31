@@ -19,7 +19,7 @@ const roof=b=>slate[b.seed%slate.length]
 // One sheet for all the painted fascias on a street. Space between rows
 // keeps the next sign out of a distant mip.
 export function signSheet(city){
- const signs=city.lots.filter(b=>b.mark||b.desk)
+ const signs=city.lots.filter(b=>b.mark||b.desk||b.store)
  if(!signs.length)return
  const c=document.createElement('canvas')
  c.width=1024;c.height=96*signs.length+1344
@@ -29,7 +29,7 @@ export function signSheet(city){
   const y=i*96
   g.fillStyle='#'+trim(b).toString(16).padStart(6,'0');g.fillRect(0,y,1024,96)
   g.fillStyle='#ffe4a1';g.font='bold 65px Georgia'
-  g.fillText((b.mark||b.desk).label.toUpperCase(),512,y+49,960)
+  g.fillText(b.store?.shop.board||(b.mark||b.desk).label.toUpperCase(),512,y+49,960)
   for(const h of [9,86])g.fillRect(10,y+h,1004,2)
   b.sign=[1-(y+93)/c.height,1-(y+3)/c.height]
  }
@@ -88,7 +88,7 @@ export function shell(m,b){
     m.round('slate',r,13*i,h+.83,1,7.1,4.8,2.9,4)
    }
   }
- }else if(use){
+ }else if(use||b.store){
   m.box('plain',c,0,3.6,0,w,h-3.6,d)
   m.box('plain',c,0,-4,-D,w,7.61,.3)
   for(const side of sides){
@@ -97,7 +97,8 @@ export function shell(m,b){
   }
   m.box('plain',c,0,2.65,D,2,.96,.3)
   m.box('plain',0x635042,0,-4,0,w,3.88,d)
-  fittings(m,b)
+  if(!b.store)fittings(m,b)
+  else m.box('oak',oak,0,-.15,0,w,.15,d)
  }else m.box('plain',c,0,-5,0,w,h+5,d)
  const cap=!b.civic&&(ward===3||ward===6||b.seed%5<3||landmark)
  m.box('plain',r,0,h,0,w+.38,.29,d+.35)
@@ -213,7 +214,7 @@ function window(m,x,y,z,w,h,lit,near){
  m.box('stone',0xe3c9aa,x,y+h+.05,z+.065,w+.3,.18,.21)
 }
 export function facade(m,b,near,vote){
- const {w,d,h,floors,seed,use}=b,D=d/2,W=w/2,c=trim(b)
+ const {w,d,h,floors,seed}=b,use=b.store?'store':b.use,goods=b.store?.shop.window||goodsFor[use],D=d/2,W=w/2,c=trim(b)
  for(let i=0;i<4;i++){
   const f=m.at(0,0,0,i*PI/2),width=i%2?d:w,z=(i%2?W:D)+.03
   const n=b.landmark?Math.floor(width/3.48):i%2?2:seed%3===0?4:3
@@ -270,7 +271,7 @@ export function facade(m,b,near,vote){
   if(use)for(const s of sides)m.box('plain',c,s*(W+1)/2,0,z+.02,W-1,3.55,.04)
   for(const s of sides){
    const x=s*(W+1.12)/2
-   if(goodsFor[use])m.panel('plain',ink,x,.62,z+.09,W-1.85,1.94)
+   if(goods)m.panel('plain',ink,x,.62,z+.09,W-1.85,1.94)
    else window(m,x,.62,z+.09,W-1.85,1.94,use||seed%2,false)
    m.panel('plain',0xd6bb94,x,.62,z+.14,.095,1.94)
    m.panel('plain',0xd6bb94,x,1.98,z+.14,W-1.85,.09)
@@ -300,7 +301,7 @@ export function facade(m,b,near,vote){
   m.box('oak',c,side*1.08,-.15,z+.11,.2,3.86,.28)
   for(const y of [.1,2.75,3.55])for(const x of [W-.2,1.08])m.box('plain',cream,side*x,y,z+.13,.4,.09,.38)
   const x=side*(W+1.12)/2
-  if(goodsFor[use])showcase(m.at(x,.62,z+.15),W-1.85,c,goodsFor[use],seed+side+1)
+  if(goods)showcase(m.at(x,.62,z+.15),W-1.85,c,goods,seed+side+1)
   else window(m,x,.62,z+.09,W-1.85,1.94,false,true)
   for(const y of [.12,.43])m.box('oak',c,x,y,z+.12,W-1.76,.21,.11)
  }

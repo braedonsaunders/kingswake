@@ -28,7 +28,7 @@ export const jobKinds={
 let list=[],byPlace=new Map(),byJob=new Map(),bySite=new Map()
 for(const s of settleSites||[])if(s?.id)bySite.set(s.id,s)
 
-const dearGoods=new Set(['bar','nsteel','tools','gunparts','powder','shot','oil','salve','tonic','cordial','laudanum','surgeon'])
+const dearGoods=new Set(['bar','nsteel','tools','gunparts','ammo','oil','salve','tonic','cordial','laudanum','surgeon'])
 
 export function setPlaces(places=[],opts={level:false}){
  list=[];byPlace=new Map();byJob=new Map()
@@ -146,7 +146,7 @@ export function goodName(k,n=1){
  if(k==='gold'||k==='marks')return n===1?'crown':'crowns'
  const base=cargoNames[k]||k
  if(n===1)return base
- if(base.endsWith('s')||base.endsWith('fish')||base.endsWith('trout')||base.endsWith('grease')||base==='pemmican'||base==='hard maple'||base==='timber'||base==='stone'||base==='iron'||base==='cloth'||base==='grain'||base==='fish'||base==='furs'||base==='maple sugar'||base==='stew'||base==='beacon oil'||base==='leather'||base==='charcoal'||base==='gum'||base==='soapstone'||base==='powder'||base==='shot'||base==='grease'||base==='ink'||base==='laudanum'||base==='spirit'||base==='yarrow'||base==='juniper'||base==='hemlock'||base==='willow'||base==='game meat'||base==='blueberries')return base
+ if(base.endsWith('s')||base.endsWith('fish')||base.endsWith('trout')||base.endsWith('grease')||base==='pemmican'||base==='hard maple'||base==='timber'||base==='stone'||base==='iron'||base==='cloth'||base==='grain'||base==='fish'||base==='furs'||base==='maple sugar'||base==='stew'||base==='beacon oil'||base==='leather'||base==='charcoal'||base==='gum'||base==='soapstone'||base==='ammo'||base==='grease'||base==='ink'||base==='laudanum'||base==='spirit'||base==='yarrow'||base==='juniper'||base==='hemlock'||base==='willow'||base==='game meat'||base==='blueberries')return base
  return base+'s'
 }
 export const bundleText=bundle=>{

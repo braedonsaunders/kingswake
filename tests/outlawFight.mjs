@@ -26,7 +26,7 @@ function run(c,armed){
    p.worn={head:'helm',body:'coat',hands:'plates',feet:'greaves'}
    for(const k of Object.values(p.worn))p.gear[k]=1
   }
-  p.loaded={repeater:c.size===2?10:5};p.goods.shot=p.goods.powder=24
+  p.loaded={repeater:c.size===2?10:5};p.goods.ammo=24
  }
  const step=()=>{world.w.time=+(world.w.time+.1).toFixed(2);tickMarches(world)}
  const act=move=>world.action(p,{type:'combat',move,seed:341})

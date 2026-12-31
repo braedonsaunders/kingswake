@@ -403,7 +403,7 @@ const graniteBench={
   {id:'maeve',name:'Maeve Dunn',sex:'f',age:49,craft:'storekeeper',looks:'plaid shawl pinned with brass, sharp green eyes, tidy shelves behind her',temper:'shrewd',
    day:[[7,'storecrates','opens shutters'],[9,'storebench','weighs flour'],[12,'storecrates','sorts stock'],[15,'storebench','trades goods'],[18,'storecrates','tallies'],[21,'store']],
    home:'store',
-   trade:{sells:{cloth:3,oil:3,tools:2,peg:6,powder:4,shot:8,food:4,sugar:3,grain:3},buys:{stone:6,wood:5,furs:4,berries:4,maple:3}},
+   trade:{sells:{cloth:3,oil:3,tools:2,peg:6,ammo:8,food:4,sugar:3,grain:3},buys:{stone:6,wood:5,furs:4,berries:4,maple:3}},
    lines:{
     hello:['Everything on the shelf has a price, and the price on the wall is for cash, not promises.','Need lamp oil, shot, or a stout canvas patch? Step up before the freight wagon takes the last of it.','Mind that mitten barrel. My brother bought twenty dozen left-handed ones in Montreal; still moving them.'],
     again:['Back again? If you have a left-handed cousin with twelve hands, I can make you a bargain.','Coal oil went up two cents because the barge scraped a shoal off Oakmere.'],
@@ -777,7 +777,7 @@ const chanterReach={
     {do:'find',at:'chanter-reach',x:-16,z:14,label:'Inspect the rifled fur crate',text:'The lid is pried off with a boat-hook, leaving a scrap of tarred sailcloth and boot-tracks heading south-southwest toward the rocky point.',log:'Found tarred sailcloth and tracks leading south-southwest of our wharf.'},
     {do:'clear',x:-35100,z:5620,n:4,grade:2,who:'the Cut skimmers',log:'Drive off the four armed skimmers camped on the rocky point south-southwest of Chanter Reach.'}
    ],
-   reward:{gold:28,whitefish:4,shot:12},after:'That will teach them to bring knives near our nets. The whole cove owes you a hot plate of chowder.',changes:{prop:'buoy-lit'}},
+   reward:{gold:28,whitefish:4,ammo:12},after:'That will teach them to bring knives near our nets. The whole cove owes you a hot plate of chowder.',changes:{prop:'buoy-lit'}},
   {id:'chanter-reach.scow-stove',giver:'solange',title:'Curtains for La Marie-Jeanne',kind:'delivery',
    offer:'Saturday’s dance inside La Marie-Jeanne will be smoked right out onto the grass unless I hang fresh cloth drafts around the stove hood and fill the hall lamps. Bring me two cloth and two beacon oil.',
    ask:'Bring cloth and oil for the scow hall',
@@ -1395,7 +1395,7 @@ const amateewakeaDepot={
   {id:'gerard',name:'Gérard Villeneuve',sex:'m',age:49,craft:'depot clerk',looks:'green eyeshade pushed onto his brow, ink-stained cuffs, tidy ledger',temper:'fussy',
    day:[[7,'depotcrates','checks stock'],[10,'depotcrates','keeps books'],[12,'depotcrates','weighs furs'],[15,'jetty','counts bales'],[18,'depotcrates','locks bins'],[21,'depot']],
    home:'depot',
-   trade:{sells:{food:4,grain:4,cloth:3,oil:3,powder:4,shot:8,wood:5},buys:{furs:6,maple:4,ore:5,wood:5}},
+   trade:{sells:{food:4,grain:4,cloth:3,oil:3,ammo:8,wood:5},buys:{furs:6,maple:4,ore:5,wood:5}},
    lines:{
     hello:['Every barrel heading west gets weighed on my beam, and every pine log going east gets chalked in triplicate, c’est la loi!','End of steamer water, here. Past our weir, câlisse, it’s drowned timber, portage mud and God’s own mosquitoes.','Don’t tell Simone at Boom Narrows my flour barrels are light! Mice swim faster than she thinks, voyons!'],
     again:['Hunting for Gilles? I docked him for a snapped chain, and tabarnac, he vanished with forty feet of company rope!','Prices run higher out here because every sack rides thirty miles of rock channel to reach my wharf.'],
@@ -1595,7 +1595,7 @@ const cedarPointTrappers = {
   {id:'toussaint',name:'Toussaint Beaudoin',sex:'m',age:53,craft:'winter trapper',looks:'smoked deerskin vest, scarred knuckles, quiet patient eyes',temper:'calm',
    day:[[6,'stretchers','scrapes pelts'],[10,'canoe','checks shore traps'],[13,'fire','boils tea'],[15,'stretchers','oils traps'],[19,'fire','mends moccasins'],[22,'leanto']],
    home:'leanto',
-   trade:{sells:{pelt:4,furs:2,hide:3,grease:3,snare:2},buys:{powder:4,shot:4,bannock:3,tools:2}},
+   trade:{sells:{pelt:4,furs:2,hide:3,grease:3,snare:2},buys:{ammo:4,bannock:3,tools:2}},
    lines:{
     hello:['Step around the greased mink boards, friend; spring sun turns fat rancid if it catches dust.','We work fifty miles of West Arm creek beds all winter, then dry our steel here before the blackflies wake.','A clean skin brings twice the coin at Amateewakea Depot, and no clerk can talk it down.'],
     again:['Got dry powder or fresh bannock? My nephew eats like a bear waking up in April.','Check the lee of that cedar point if you need shelter from a west squall.'],
@@ -2128,7 +2128,7 @@ const hollowRockFugitive = {
  ],
  paths:[[0,-4,0,12,1.2]],
  finds:[
-  {id:'hidden-tin',x:6,z:1,y:.4,label:'Reach beneath the overturned rowboat’s seat',text:'Wrapped in oilcloth under the thwart sit a dried slab of pemmican and a spare tin of gunpowder.',give:{pemmican:1,powder:2}}
+  {id:'hidden-tin',x:6,z:1,y:.4,label:'Reach beneath the overturned rowboat’s seat',text:'Wrapped in oilcloth under the thwart sit a dried slab of pemmican and a spare tin of ammo.',give:{pemmican:1,ammo:2}}
  ],
  people:[
   {id:'benoit',name:'Benoît Vachon',sex:'m',age:31,trade:'runaway camp-hand',looks:'torn mackinaw jacket, three-week beard, darting watchful eyes',temper:'wary',

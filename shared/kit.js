@@ -16,7 +16,7 @@ export const supplies={
 }
 export const toolUse={
  ...Object.fromEntries(Object.entries({...arms,...thrown}).map(([k,o])=>[k,o.use])),
- ...Object.fromEntries(Object.entries(guns).map(([k,g])=>[k,['Fighting',g.desc+' '+(g.holds>1?'Holds '+g.holds+' rounds. ':'')+g.range+' m range, '+loadText(k)+'. Each round uses one powder and one shot.']])),
+ ...Object.fromEntries(Object.entries(guns).map(([k,g])=>[k,['Fighting',g.desc+' '+(g.holds>1?'Holds '+g.holds+' rounds. ':'')+g.range+' m range, '+loadText(k)+'. Uses Ammo.']])),
  axe:['Logging','Set the fall with your final stroke. Wait for the trunk to settle, then split it for timber.'],
  pick:['Mining','Break ironstone to stock your crew with stone and iron. Wedges speed the work.'],
  shovel:['Mining','Cut into a slope. Right click or hold Z to raise the ground, fill a hole or dam a channel. It costs nothing. Grade levels ground to your feet, or to a height you set.'],

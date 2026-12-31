@@ -135,9 +135,9 @@ test('Every trade reachable from raw goods on one small deck, including master t
  assert.ok(p.gear.bow&&p.gear.steel&&p.gear.drill)
  assert.equal(p.goods.dressing,4)
  assert.equal(p.gold,110)
- make('parts',5);make('powder');make('shot')
+ make('parts',5);make('ammo')
  for(const k of ['pistol','musket','scatter','bayonet','rifle']){make(k);assert.ok(p.gear[k])}
- assert.equal(p.goods.powder,10);assert.equal(p.goods.shot,10);assert.equal(p.goods.gunparts,1)
+ assert.equal(p.goods.ammo,10);assert.equal(p.goods.gunparts,1)
  Object.assign(p.goods,{gunparts:5,bar:2,wood:2});make('repeater');assert.ok(p.gear.repeater);assert.equal(p.goods.gunparts,0)
  const loaded=new World(JSON.parse(JSON.stringify(g.save())))
  assert.equal(loaded.add('one','Pine').workshop.edge,735)

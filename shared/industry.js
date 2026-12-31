@@ -7,7 +7,7 @@ import {reach} from './stores.js'
 import {nearbyGrove} from './grove.js'
 
 export const townTools={name:'Tools',at:'Town forge',cost:{ore:1,wood:1},key:'tools',n:1,desc:'Assign a smith and select Tools in the town book.'}
-export const batches={sawpit:{peg:'pins',maplepins:'maplepins'},smokeShed:{whitefish:'cookwhitefish'},smelter:{bar:'cast',mould:'mould',nsteel:'nsteel',shot:'mouldshot',gunparts:'parts'},woodyard:{peg:'pins',maplepins:'maplepins'}}
+export const batches={sawpit:{peg:'pins',maplepins:'maplepins'},smokeShed:{whitefish:'cookwhitefish'},smelter:{bar:'cast',mould:'mould',nsteel:'nsteel',ammo:'mouldshot',gunparts:'parts'},woodyard:{peg:'pins',maplepins:'maplepins'}}
 export const batch=(kind,k)=>Object.hasOwn(batches[kind]||{},k)?recipes[batches[kind][k]]:null
 export function locked(ws,recipe){
  if(!recipe||learned(ws,recipe[2]))return ''

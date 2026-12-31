@@ -23,7 +23,7 @@ import {armedTool} from '../shared/arms.js'
 import {livestockAction} from './livestock.js'
 import {marketAction} from './market.js'
 import {pickHerb} from './medicine.js'
-import {newPockets,goodsVersion,fillBalances,goodsAction,quay,syncStorage,materials,have,pay,pack,makeSupply,store,canBuild} from './goods.js'
+import {newPockets,goodsVersion,restoreAmmo,fillBalances,goodsAction,quay,syncStorage,materials,have,pay,pack,makeSupply,store,canBuild} from './goods.js'
 import {hallAction} from './quayRooms.js'
 import {greatAction} from './greatHalls.js'
 import {farmAction,tidyFarms} from './farms.js'
@@ -118,7 +118,7 @@ export class World{
   shopClock(this.w)
   this.w.province.vehicles??={}
   if(saved&&!saved.separateLegs)splitBoots(this.people,this.w.province)
-  if(saved)fillBalances(this.people,this.w.province)
+  if(saved){restoreAmmo(this);fillBalances(this.people,this.w.province)}
   refit(this.w.province.builds)
   initWorkshop(this)
   initRealm(this)

@@ -96,7 +96,7 @@ function arrive(world,c,n,at){
 }
 
 // ---- One town, as it is while the server runs ------------------------------
-function open(world,h){
+export function open(world,h){
  const mind=mindOf(world);let c=mind.get(h);if(c)return c
  const {w,atlas:chart}=world,v=w.province,d=detail(v,h),source=chart.source
  c={h,d,searches:0,claimed:new Set(),houses:new Map(),coming:new WeakMap(),minds:new Map(),dirty:new Set(),told:levels(d.wear),feet:footpaths(chart,v,{x:h.x,z:h.z,wear:d.wear}),builds:'',trees:null,shoreAt:new Map()}

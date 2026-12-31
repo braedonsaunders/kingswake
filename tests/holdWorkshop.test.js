@@ -54,8 +54,9 @@ test('A captain builds and uses a gunsmith’s bench below deck without moving a
  assert.equal(cabinUse(s,q),'piece')
  paceCabin(s.hull,q,-1.3,0,false,s)
  assert.ok(q.x>item.x+.4)
- p.gold=20
- act({op:'craft',id:item.id,kind:'powder'})
+ p.gold=20;p.goods.ore=1
+ act({op:'craft',id:item.id,kind:'ammo'})
+ assert.equal(p.goods.ammo,10)
  assert.equal(p.gold,18)
  const saved=new World(JSON.parse(JSON.stringify(world.save()))).add('a','A')
  assert.deepEqual(saved.ship.lowerFurniture,s.lowerFurniture)

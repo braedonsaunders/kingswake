@@ -19,7 +19,7 @@ import {takeOff} from './flight.js'
 import {enterShoot} from './archery.js'
 import {giveCard} from './cards.js'
 import {foundOdd,curioAction,tickCurios} from './curios.js'
-import {tickAdmirer} from './admirer.js'
+import {tickAdmirer,walkAdmirers} from './admirer.js'
 import {townAt,belowRock} from '../shared/lakeside.js'
 import {nextEcho} from '../shared/echoes.js'
 import {hush,giveBack,findLost,knocked} from './manitou.js'
@@ -83,6 +83,7 @@ function forceDoor(world,p,site,mark){
 }
 export function tickPlaces(world){
  tickRails(world)
+ walkAdmirers(world)
  const {w}=world
  if(Math.floor(w.time)===Math.floor(w.time-.1))return
  lockUp(world)

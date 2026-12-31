@@ -1,3 +1,4 @@
+import {shopSigns} from '../shared/cities/stores.js'
 import {schoolStreet} from './portsCitiesSchool.js'
 import {edgeBlocks,engineBay} from './portsCitiesEdge.js'
 import {from} from '../shared/plan.js'
@@ -9,7 +10,7 @@ import {loaf} from './portsCitiesWindows.js'
 
 const {PI,sin,hypot,atan2}=Math
 const ink=0x283234,red=0x963128,cream=0xefd8a3,buff=0xdfb878,pine=0x235047,copper=0x427769,coal=0x42342d
-const words=['BELLOWS FORK','LOCOMOTIVE WORKS','DISPATCH','FORK MARKET','28','BRASS FITTINGS','ROUND PIES','THREAD & TAPE','LANTERN OIL','DINNER BELL','MACHINE OIL','BED & BOARD','ENGINE SOAP','MILLINERY',...streetSigns,'FORK PUBLIC SCHOOL','BELL CHAPEL','28','27','1']
+const words=['BELLOWS FORK','LOCOMOTIVE WORKS','DISPATCH','FORK MARKET','28','BRASS FITTINGS','ROUND PIES','THREAD & TAPE','LANTERN OIL','DINNER BELL','MACHINE OIL','BED & BOARD','ENGINE SOAP','MILLINERY',...streetSigns,'FORK PUBLIC SCHOOL','BELL CHAPEL','28','27','1',...shopSigns]
 words[27]='THE SHORT STOP'
 words[39]='WRENCH & SON'
 words[37]='THE FIREBOX'

@@ -24,8 +24,8 @@ test('the yard has one of everything, once, and takes nothing back',()=>{
  p.travel={x:row[0].x,z:row[0].z+2,y:row[0].y,yaw:0,pitch:0,steps:0};delete p.district
  assert.equal(nearby(w,p).find(o=>o.id===row[0].id).name,kit[0].label);assert.ok(works.largeChest)
  world.action(p,{type:'goods',op:'draw',id:row[0].id,key:'musket'});assert.equal(p.gear.musket,1)
- world.action(p,{type:'goods',op:'move',from:'chest',to:'pack',id:row[0].id,key:'powder',n:10})
+ world.action(p,{type:'goods',op:'move',from:'chest',to:'pack',id:row[0].id,key:'ammo',n:10})
  const builds=v.builds.length,serial=w.serial;row[0].goods.stone=5;stock(world,p)
- assert.equal(v.builds.length,builds);assert.equal(w.serial,serial);assert.equal(row[0].goods.powder,40);assert.equal(row[0].goods.stone,5)
- assert.ok(!row[0].rack.musket,'they have that one');assert.equal(p.goods.powder,10)
+ assert.equal(v.builds.length,builds);assert.equal(w.serial,serial);assert.equal(row[0].goods.ammo,40);assert.equal(row[0].goods.stone,5)
+ assert.ok(!row[0].rack.musket,'they have that one');assert.equal(p.goods.ammo,10)
 })

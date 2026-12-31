@@ -13,7 +13,10 @@ const click=code=>page.locator('[data-nav="'+code+'"]').click({timeout:4000})
 try{
  await wait(700);await key('KeyN');await until(s=>s.nav?.page==='yard')
  for(const hull of ['launch','tug','liner']){
-  await click('fit/hull/'+hull)
+  if(await page.locator('[data-nav="tab/hull"]').isVisible())await click('tab/hull')
+  await click('shelf/hull')
+  await page.click('[data-item="hull/'+hull+'"]')
+  await page.click('[data-ct=buy]')
   await until(s=>s.nav?.preview?.hull===hull)
   await click('camera/0');await wait(1450);await snap(hull)
   await click('camera/1');await wait(1450);await snap(hull+'-deck')

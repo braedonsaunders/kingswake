@@ -37,14 +37,19 @@ test('the granite footing meets the sloped brick wall above the wash at Red Kiln
  walkway(b,p,0,d,{port:d.port})
  const wall=b.batches.brick,base=b.batches.granite
  assert.ok(wall.minY>.5&&base.minY<0)
- assert.equal(wall.minY,base.maxY)
+ assert.ok(base.maxY-wall.minY>.35)
  const g=base.geometry(),a=g.attributes.position
  const h=wall.geometry(),c=h.attributes.position
- for(let i=0;i<a.count;i++)if(Math.abs(a.getY(i)-base.maxY)<.001){
-  let found=false
-  for(let j=0;j<c.count;j++)if(a.getX(i)===c.getX(j)&&a.getY(i)===c.getY(j)&&a.getZ(i)===c.getZ(j))found=true
-  assert.ok(found)
+ // The two pieces must have the same seam, including every step
+ // and all four corners, whichever side we measure from.
+ const seam=pos=>{
+  const points=[]
+  for(let i=0;i<pos.count;i++)if(pos.getY(i)>0&&pos.getY(i)<p.y-.01)
+   points.push([pos.getX(i),pos.getY(i),pos.getZ(i)])
+  return points.sort()
  }
+ assert.ok(seam(a).length>8)
+ assert.deepEqual(seam(a),seam(c))
  g.dispose()
  h.dispose()
 })
@@ -132,6 +137,24 @@ test('the rice bed has tall heads, short rushes and gaps at the same stage of gr
   else if(herbNames[plant.kind]==='bulrush'&&plant.high+y<.7)rush++
  }
  assert.ok(rice>=4&&rush>=4&&open>=2)
+})
+
+test('the beds by Mudhen, the balloon, the town swing and the bottle have a broken skyline',()=>{
+ const chart=loadAtlas(),c=chart.country
+ for(const [X,Z,kind] of [[-21671,207,'bulrush'],[-21964,-542,'bulrush'],[-21430,312,'wild rice'],[-21217,-274,'wild rice']]){
+  let tall=0,short=0,gaps=0,stems=0
+  for(let i=-20;i<=20;i++)for(let j=-12;j<=12;j++){
+   const x=X+i*.5,z=Z+j*.5,y=chart.height(x,z)
+   if(y>-.34||y<-1.15)continue
+   if(!undergrowth(c,x,z,y,false,at(i,j),at(i+23,j),at(i,j+84))){gaps++;continue}
+   if(herbNames[plant.kind]!==kind)continue
+   stems++
+   if(plant.high+y>(kind==='bulrush'?1.1:1.32))tall++
+   if(plant.high+y<(kind==='bulrush'?.8:1))short++
+   assert.ok(plant.wide<1.16)
+  }
+  assert.ok(tall>=3&&short>=3&&gaps>stems,kind+' at '+X)
+ }
 })
 
 test('the grain and its furrows end inland of the Veuve River',()=>{

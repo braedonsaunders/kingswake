@@ -176,7 +176,7 @@ test('bot walks every passage in both directions in Tally Lake and Copper Vein M
  assert.ok(diveRev.ok,'flooded sump dive reverse: '+diveRev.reason)
  // 2. Collapsed Ore Seam is SOLID before blasting, and OPEN both ways after blasting!
  const closedBlocked=botWalk(mine,[10,-11.5,72],[0,-15.0,91],{caves:{westbay:{doors:{}}}})
- assert.equal(closedBlocked.ok,false,'closed blast seam must block passage before powder blast')
+ assert.equal(closedBlocked.ok,false,'closed blast seam must block passage before ammo blast')
  assert.ok(caveDoorSolid(mine,mine.x+3,mine.y-10,mine.z+81,{caves:{westbay:{doors:{}}}}))
  assert.equal(caveDoorSolid(mine,mine.x+3,mine.y-10,mine.z+81,{caves:{westbay:{doors:{seam:1}}}}),false)
  // 3. Winch lift supports standing player at all 3 levels (Level 1, Level 2, Level 3).
@@ -221,10 +221,10 @@ test('mine cart, winch lift, sump pump, blast wall, bandits, reload, death safet
  assert.equal(a.travel.cart,null)
  assert.equal(b.travel.cart,null)
 
- // 2. Take black powder from magazine -> plant charge on blast wall -> fuse burns 3.2s -> opens wall + LOS!
+ // 2. Take ammo from magazine -> plant charge on blast wall -> fuse burns 3.2s -> opens wall + LOS!
  a.travel={x:mine.x-12.0,y:mine.y-5.0,z:mine.z+28.2,yaw:0,pitch:0,steps:0,cave:'westbay'}
  act(a,'thing',{id:'powder_tin'})
- assert.ok((a.goods.powder||0)>=2,'powder picked up from magazine')
+ assert.ok((a.goods.ammo||0)>=2,'ammo picked up from magazine')
  const rayA={x:mine.x+5,y:mine.y-10.2,z:mine.z+78},rayB={x:mine.x+1,y:mine.y-12.5,z:mine.z+86}
  assert.ok(caveRay(rayA,rayB,w),'closed blast wall blocks line of sight')
  a.travel={x:mine.x+4.2,y:mine.y-11.5,z:mine.z+79.5,yaw:0,pitch:0,steps:0,cave:'westbay'}

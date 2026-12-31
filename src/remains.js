@@ -6,6 +6,7 @@ import {watches} from '../shared/justice.js'
 import {uniform} from './watchPath.js'
 import {makeBeast} from './beasts.js'
 import {makePerson} from './people.js'
+import {wearHat} from './hats.js'
 import {wear,nearness,ready} from './figures.js'
 import {ragdoll} from './ragdoll.js'
 import {flight} from '../shared/fling.js'
@@ -86,6 +87,9 @@ export function restingFloor(b,g){
   return y
  }
 }
+// A light round gives time for a stumbling step. A close charge opens
+// both shoulders at once. On a leg hit only the other knee can hold.
+const throws={pistol:[1.15,.25],repeater:[1.35,.21],musket:[1.66,.18],rifle:[1.85,.16],scatter:[2.16,.12]}
 function rest(b,age,g,scene,base){
  const root=new T.Group()
  root.name='Body · '+b.by
@@ -115,6 +119,7 @@ function rest(b,age,g,scene,base){
  const fighter=age<1&&g.actorOf?.(b.actor)
  const pose=age<1&&lastPose(scene,b,fighter)
  const who=fighter||wear(makePerson(b.kind,pose?.as||u?.kind||b.as),b.actor??b.id,pose?.look||look)
+ const hat=!fighter&&pose?.hatted&&pose.look?.hat&&wearHat(who.group,pose.as,pose.look.hat)
  const floor=new T.Group()
  root.add(floor);floor.add(who.group)
  if(!fighter){
@@ -134,28 +139,32 @@ function rest(b,age,g,scene,base){
  const ground=o?(X,Z)=>o[1]*max(0,min(1,(X*o[0]+Z*o[2])/(far*far||1))):restingFloor(b,g)
  const shot=dir?.ball
  const motion=!b.deck&&!b.boat&&pose?.motion
+ const [push,brace]=throws[dir?.gun]||[1.34,.18]
+ const support=o?0:dir?.part==='leg'?.045:dir?.part==='head'?.08:shot?brace:.14
  const doll=ragdoll({...who,weapon},{
   ...(motion?{vx:motion.vx,vz:motion.vz}:{}),
   ...(o?{vx:dir.x*fly.along,vz:dir.z*fly.along,up:fly.up}:{}),
   x:dir?dir.x*cos(a)+dir.z*sin(a):-sin(b.angle),z:dir?dir.z*cos(a)-dir.x*sin(a):-cos(b.angle),
   twist:dir?dir.side*(dir.part==='arm'?.89:.46):b.id%2?.35:-.35,
   high:dir?.part==='head'?1.65:dir?.part==='leg'?.48:1.3,
-  force:shot?1+shot*1.34:dir?.hard?2.75:1.32,lift:shot?.06:.7,random:seeded(b.id)
+  force:shot?.48+shot*push:dir?.hard?2.75:1.32,lift:shot?.06:.7,
+  support,knee:dir?.part==='leg'?dir.side:0,random:seeded(b.id)
  },ground)
  if(age>1)for(let i=0;i<min(7,age)*10&&!doll.asleep;i++)doll.update(.1)
- let takeover=!!pose
- return {root,dispose:()=>doll.dispose(),advance(t,dt,d,g){
+ let takeover=!!pose,elapsed=pose?0:1
+ return {root,dispose:()=>{hat?.release?.();doll.dispose()},advance(t,dt,d,g){
   if(who.figure){
    const mesh=who.group.children[0]
    mesh.geometry=nearness(who.figure.kind,mesh)
    who.bones.hips.visible=ready(mesh)
   }
   if(takeover){takeover=false;return}
+  elapsed+=dt
   if(!doll.asleep)doll.update(dt)
   // Anchor the hips near the searched patch as the knees buckle. This also
   // keeps a body in the aisle when the ship turns under it.
   const {x,z}=doll.group.position,r=hypot(x,z)
-  const keep=o?min(1,max(0,(t-.25)/1.5))**2:1
+  const keep=o?min(1,max(0,(t-.25)/1.5))**2:min(1,elapsed/.45)**2
   if(r>.18&&(o||b.boat||!shot))floor.position.set(-x*(1-.18/r)*keep,0,-z*(1-.18/r)*keep)
   if(doll.thud&&d<24&&t<2){g.sound?.emit?.('collapse',{at:b,v:.8});doll.thud=0}
   if(doll.clang&&d<24&&t<2){g.sound?.emit?.('sword-drop',{at:b,v:.65});doll.clang=false}
@@ -191,7 +200,7 @@ export function remains(scene,g){
   let built=false
   for(const b of all||[]){
    const d=hypot(q.x-b.x,q.z-b.z)
-   if(d>75)continue
+   if(d>75&&(d>205||g.w.time-b.at>5))continue
    if(b.actor!=null){
     const death=b.actor+'/'+b.at
     if(deaths.has(death))continue

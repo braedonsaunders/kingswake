@@ -21,10 +21,10 @@ import {contents} from '../shared/equipment.js'
 import {settle} from '../shared/slots.js'
 import {tech,furniture,placementError} from '../shared/workshop.js'
 
-const raw=['wood','stone','ore','food','fish','furs','sugar','grain','cloth','meat','hide','pelt','berries',...Object.keys(herbs),...Object.keys(finds),...Object.keys(refined)],fight=['powder','shot','gunparts','broadhead','bodkin','hemlockarrow','firearrow','throwknife','firepot','smokepot','grenade','snare','deadfall','spikes','tripbell']
+const raw=['wood','stone','ore','food','fish','furs','sugar','grain','cloth','meat','hide','pelt','berries',...Object.keys(herbs),...Object.keys(finds),...Object.keys(refined)],fight=['ammo','gunparts','broadhead','bodkin','hemlockarrow','firearrow','throwknife','firepot','smokepot','grenade','snare','deadfall','spikes','tripbell']
 const rest=cargoKeys.filter(k=>!raw.includes(k)&&!fight.includes(k))
 export const kit=[
- {label:'Weapons and ammunition',rack:['bow','steel',...Object.keys(arms),...Object.keys(guns),'bayonet','axe','drill','glass'],goods:Object.fromEntries(fight.map(k=>[k,['powder','shot','broadhead','bodkin'].includes(k)?40:12]))},
+ {label:'Weapons and ammunition',rack:['bow','steel',...Object.keys(arms),...Object.keys(guns),'bayonet','axe','drill','glass'],goods:Object.fromEntries(fight.map(k=>[k,['ammo','broadhead','bodkin'].includes(k)?40:12]))},
  {label:'Armour',rack:armourKeys.filter(k=>!armour[k].free),goods:{}},
  {label:'Materials',goods:Object.fromEntries(raw.map(k=>[k,30]))},
  {label:'Food, medicine and tools',goods:Object.fromEntries(rest.map(k=>[k,10]))}

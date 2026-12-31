@@ -117,12 +117,14 @@ export function weather(scene,quality,renderer){
  scene.fog=new T.FogExp2()
  const winterNoon=new T.Color(0xeaf5ff),tint=new T.Color(),center=new T.Vector3()
  const sun=u.sunDir.value,moon=u.moonDir.value,light=u.lightDir.value
- function update(dt,camera,world,helm,sheltered){
+ function update(dt,camera,world,helm,sheltered,preview){
   const {x,z}=camera.position
   u.drift.value=world
   // Hold solar noon fixed. Winter takes daylight equally from both ends.
   const cold=weathering.cold,daylight=1580-720*cold,night=2400-daylight
-  const seconds=(world+2510-360*cold)%2400,arc=seconds/daylight*PI
+  // Set the sun relative to this month's daylight. Keep clouds, waves and
+  // the shared lake clock running while somebody tests a particular light.
+  const seconds=(preview?.time&&{dawn:12,morning:daylight*.25,noon:daylight*.5,dusk:daylight-12,night:daylight+night*.5}[preview.time])??(world+2510-360*cold)%2400,arc=seconds/daylight*PI
   // Only the new arrival sees dawn, and nobody does at night: the weather
   // clears for them and the dark stays. The shared clock and the lake
   // simulation keep running. Turn into the live sky by the shorter arc.
@@ -146,7 +148,7 @@ export function weather(scene,quality,renderer){
 
   // A travelling front with trailing showers. Phase is a function of server
   // time and surveyed position, so two ships meet the same bank of weather.
-  const {cycle,front:weather}=frontAt(world,x,z),front=lerp(weather,0,clear)
+  const {cycle,front:weather}=frontAt(world,x,z),front=lerp(preview?.front??weather,0,clear)
   u.front.value=front;u.aurora.value=auroraPower(world);u.meteors.value=meteorPower(world)
   const storm=u.storm.value=smoothstep(front,.04,.87)
   // A front at the horizon can raise a sea long before the sun goes

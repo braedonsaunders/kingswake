@@ -48,7 +48,7 @@ function clearRoster(grade=1){
 function figureFor(person){
  return person?roleOf(person):'clerk'
 }
-function findSpawnSpot(world,cx,cz,rMin,rMax,seed,water=false){
+export function findSpawnSpot(world,cx,cz,rMin,rMax,seed,water=false){
  const {atlas}=world
  for(let i=0;i<18;i++){
   const a=seed+i*2.39996,r=rMin+(rMax-rMin)*((i%5)/5)
@@ -196,7 +196,7 @@ function ensureHuntSpawns(world,p,id,entry,rec){
  const group='job:'+p.id+':'+id
  const live=Object.values(hunt.animals).filter(e=>e.jobSpawn?.owner===p.id&&e.jobSpawn.jobId===id&&e.hp>0)
  if(live.length>=need)return
- const kind=normalizeAnimal(step.animal),water=floats(kind),info=quarry[kind]
+ const kind=normalizeAnimal(step.animal),water=floats(kind)
  const herd={id:group,kind,x:tgt.x,z:tgt.z,r:min(step.r||60,55),n:need,seed:(p.id*17+id.length*31)%997}
  // One already shot today keeps its name for the day, and nothing answering to
  // that name can be hurt: whoever takes its place is called something else.
@@ -204,16 +204,27 @@ function ensureHuntSpawns(world,p,id,entry,rec){
   const aid=group+'/'+k
   if(hunt.animals[aid]||world.w.province.taken?.[aid]>world.w.time)continue
   const spot=findSpawnSpot(world,tgt.x,tgt.z,6,min(step.r||45,42),k*1.7+p.id,water)
-  const e={
-   id:aid,group,index:k,beast:true,kind,name:creatures[kind]?.name||kind,
-   hp:info.hp,scale:beastScale(herd,k),x:spot.x,y:spot.y,z:spot.z,yaw:(k*1.3)%(2*PI),
-   speed:0,beat:0,next:0,jobSpawn:{owner:p.id,jobId:id}
-  }
-  hunt.herds.set(aid,herd)
-  hunt.animals[aid]=e
-  ;(world.w.province.tracks??={})[aid]=e
-  live.push(e)
+  live.push(putAnimal(world,herd,spot,k,{jobSpawn:{owner:p.id,jobId:id}}))
  }
+}
+export function putAnimal(world,herd,spot,k,source){
+ const {kind,id:group}=herd,id=group+'/'+k,{hunt}=world.marches
+ const e={
+  id,group,index:k,beast:true,kind,name:creatures[kind]?.name||kind,
+  hp:quarry[kind].hp,scale:beastScale(herd,k),...spot,yaw:(k*1.3)%(2*PI),
+  speed:0,beat:0,next:0,...source
+ }
+ hunt.herds.set(id,herd)
+ hunt.animals[id]=e
+ ;(world.w.province.tracks??={})[id]=e
+ return e
+}
+export function putFighter(world,kind,spot,group,k,source){
+ const {name,hp,gun}=fighters[kind]
+ const e={...spot,id:++world.w.serial,kind,wild:true,group,index:k,name,hp,full:hp,gun,
+  angle:(k*1.7)%(2*PI),walk:0,wind:0,next:world.w.time+.7,beat:k%3,...source}
+ world.w.province.enemies.push(e)
+ return e
 }
 function ensureClearSpawns(world,p,id,entry,rec){
  const v=world.w.province,step=entry.step
@@ -233,13 +244,8 @@ function ensureClearSpawns(world,p,id,entry,rec){
   const kind=roster[k%roster.length],base=fighters[kind]
   const spot=findSpawnSpot(world,tgt.x,tgt.z,4,min(step.r||18,16),k*2.1+p.id,false)
   const hp=base.hp+(step.grade||1)*6
-  const e={
-   ...spot,id:++world.w.serial,kind,wild:true,group,index:k,
-   name:step.who&&need===1?step.who:base.name,hp,full:hp,gun:base.gun,
-   angle:(k*1.7)%(2*PI),walk:0,wind:0,next:world.w.time+.7,beat:k%3,
-   jobSpawn:{owner:p.id,jobId:id,cx:tgt.x,cz:tgt.z,r:step.r||36}
-  }
-  v.enemies.push(e)
+  putFighter(world,kind,spot,group,k,{name:step.who&&need===1?step.who:base.name,hp,full:hp,
+   jobSpawn:{owner:p.id,jobId:id,cx:tgt.x,cz:tgt.z,r:step.r||36}})
  }
 }
 
