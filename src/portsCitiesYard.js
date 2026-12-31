@@ -141,7 +141,7 @@ function kiosk(f,b,sign){
  g.round('plain',green,0,6.02,0,.77,.78,.04,10)
  for(let i=0;i<8;i++)box(g.at(0,0,0,i*PI/4),iron,0,5.09,.53,.063,.96,.07)
  g.effect('halo',0,5.48,0,4)
- const k=f.at(0,0,-5.04,b.kiosk.a-b.a)
+ const k=f.at(0,0,1.5,b.kiosk.a-b.a)
  k.box('oak',green,0,-.55,.51,4,1.52,.76)
  k.box('oak',oak,0,.97,.51,4.12,.11,.89)
  for(const side of sides){

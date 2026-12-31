@@ -1,0 +1,168 @@
+// Every place on the lake answers to somebody, and nobody has to say so.
+// A city, a village, a fair or a station keeps a watch of its own, by the
+// size the lake counts it. Everywhere else, the people look after themselves
+// until a patrol rides in from the nearest town.
+// A place may override its name, colour or number of posts below. It never
+// brings guards or behaviour of its own.
+import {placeSize,dwellings} from './residents.js'
+import './population.js'
+import {cities} from './cities/blocks.js'
+import {sites,siteBlocked,siteFloor} from './sites.js'
+import {watches} from './justice.js'
+import {townAt} from './lakeside.js'
+import {marches} from './marches.js'
+
+const {abs,sin,cos,atan2,hypot,min,max,floor,round,PI}=Math
+const named={
+ bellows:{name:'Fork Constables',colour:0x8a4a26,posts:12},
+ deux:{name:'Rives Gendarmes',colour:0x33457f,posts:18},
+ government:{name:'Dock Marshals',colour:0x2f5f66,posts:8},
+ glasshouse:{name:'Platform Police',colour:0x6a2f54,posts:14},
+ 'noelville-fairground':{name:'Fair Marshals',colour:0x8c2d48,posts:4}
+}
+// Six voices read the watch calls. These lines are on file for all of them.
+const voices=['watch-quay','watch-north','watch-abbey','watch-fort','watch-pine','watch-gate']
+const coats=[0x8a5a2b,0x3f6b52,0x7a3440,0x465a86,0x6c6a34,0x5c4673,0x2f6f78,0x935033]
+const warnings=['I’ve asked you civilly once.','Put it away while it costs you nothing.','Easy! There’s a soul behind you.','Hands off it. Now.']
+const alarms=['Watch! To me!','To arms! Double quick!','Send for the sergeant!','All hands to the watch!']
+const hash=s=>{let h=17;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
+const titled=id=>id.split('-').map(w=>w[0].toUpperCase()+w.slice(1)).join(' ')
+
+function enlist(id,title,{name,colour}={}){
+ const h=hash(id)
+ watches[id]??={name:name||title+' Watch',colour:colour??coats[h%coats.length],patience:8+h%5,
+  warning:warnings[h%warnings.length],alarm:alarms[(h>>>3)%alarms.length],voice:voices[h%voices.length]}
+}
+// The places with a watch of their own are the ones the lake counts as a
+// village or a city (shared/residents.js). A floating or walking one has no
+// street to walk a beat on. Hamlets, camps and farms are `small`: see below.
+export const places=[]
+for(const site of sites){
+ const size=placeSize(site)
+ if(size!=='village'&&size!=='city'||site.crawler||site.drift||site.settle?.floating)continue
+ const city=cities.find(o=>o.id===site.id),o=named[site.id]||{}
+ const name=city?.name||site.settle?.name||site.name||titled(site.id)
+ const posts=o.posts??(city?max(6,min(16,round(city.lots.length/16)+4)):dwellings(site.settle||{})>=8?4:3)
+ places.push({id:site.id,name,kind:size,x:site.x,z:site.z,r:city?city.r:max(60,min(130,site.r)),posts,city,number:100+places.length})
+ enlist(site.id,name,o)
+}
+export const lawPlace=id=>places.find(p=>p.id===id)
+export function placeAt(x,z,margin=0){
+ // Outlaw ground is nobody's, however near a city it lies.
+ if(marches.some(c=>hypot(x-c.x,z-c.z)<70))return
+ let best,d=Infinity
+ for(const p of places){
+  const r=hypot(x-p.x,z-p.z)
+  if(r<p.r+margin&&r/p.r<d){best=p;d=r/p.r}
+ }
+ return best
+}
+
+// A place in the shape the watch already reads a town: a local frame, the
+// ground, what is solid, and where a beat can be walked.
+const plans=new WeakMap()
+export function precinct(chart,place){
+ chart=chart.source||chart
+ let made=plans.get(chart)
+ if(!made)plans.set(chart,made=new Map())
+ // A patrol's ground is wherever the trouble was, so it is never kept.
+ let d=!place.port&&made.get(place.id)
+ if(d)return d
+ const {x:cx,z:cz,r}=place
+ const local=(x,z)=>({x:x-cx,z:z-cz}),world=(x,z)=>({x:cx+x,z:cz+z})
+ const ground=(x,z)=>{const h=chart.height(x,z);return max(h,siteFloor(x,z,h,1.3))}
+ const blocked=(x,z)=>{const y=ground(x,z);return y<.03||siteBlocked(x,y,z)}
+ const reserved=(x,z)=>hypot(x-cx,z-cz)<r+40
+ // A way a pair of boots can go without climbing or swimming.
+ function walks(a,b){
+  const n=Math.ceil(hypot(a.x-b.x,a.z-b.z)/.35)
+  let y=ground(a.x,a.z)
+  for(let i=1;i<=n;i++){
+   const x=a.x+(b.x-a.x)*i/n,z=a.z+(b.z-a.z)*i/n,h=ground(x,z)
+   if(blocked(x,z)||abs(h-y)>.55)return false
+   y=h
+  }
+  return true
+ }
+ const roomy=(x,z)=>!blocked(x,z)&&[[1.1,0],[-1.1,0],[0,1.1],[0,-1.1]].every(([u,v])=>!blocked(x+u,z+v)&&abs(ground(x+u,z+v)-ground(x,z))<.55)
+ let spots
+ // Open ground beside something built: a door, a wall, a bench, a woodpile.
+ function survey(){
+  if(spots)return spots
+  spots=[]
+  const R=min(r,190),step=max(4,R/28)
+  for(let u=-R;u<=R;u+=step)for(let v=-R;v<=R;v+=step){
+   if(hypot(u,v)>R)continue
+   const x=cx+u,z=cz+v
+   if(!roomy(x,z))continue
+   const near=[5,10].some(k=>[0,1,2,3,4,5,6,7].some(i=>siteBlocked(x+k*sin(i*PI/4),ground(x,z),z+k*cos(i*PI/4))))
+   spots.push({x,z,u,v,near})
+  }
+  const built=spots.filter(s=>s.near)
+  if(built.length>=place.posts*3)spots=built
+  return spots
+ }
+ // Posts spread as far from one another as the place allows.
+ function anchors(count){
+  const all=survey(),out=[]
+  if(!all.length)return out
+  out.push(all.reduce((a,b)=>hypot(b.u,b.v)<hypot(a.u,a.v)?b:a))
+  while(out.length<count){
+   let best,far=3
+   for(const s of all){
+    const gap=min(...out.map(o=>hypot(o.u-s.u,o.v-s.v)))
+    if(gap>far){best=s;far=gap}
+   }
+   if(!best)break
+   out.push(best)
+  }
+  return out
+ }
+ function beats(){
+  return anchors(place.posts).map(a=>{
+   const path=[[a.u,a.v]]
+   for(const s of spots){
+    const gap=hypot(s.u-a.u,s.v-a.v),last=path.at(-1)
+    if(gap>5&&gap<19&&hypot(s.u-last[0],s.v-last[1])>5&&walks(world(...last),s)&&walks(s,a))path.push([s.u,s.v])
+    if(path.length>2)break
+   }
+   // A post with no round to walk is stood.
+   if(path.length<2)path.push([a.u,a.v])
+   return path
+  })
+ }
+ // The boards stand on the first clear bit of flat ground out from the
+ // middle post, which a dock's chart pin may not be.
+ let boards
+ function stocks(){
+  if(boards!==undefined)return boards
+  boards=null
+  const from=anchors(1)[0]||{u:0,v:0}
+  for(let k=2;k<60&&!boards;k+=1.5)for(let i=0;i<20;i++){
+   const a=i*PI/10,u=from.u+k*sin(a),v=from.v+k*cos(a),x=cx+u,z=cz+v,y=ground(x,z)
+   if(!roomy(x,z)||[0,1,2,3,4,5,6,7].some(j=>blocked(x+2*sin(j*PI/4),z+2*cos(j*PI/4))||abs(ground(x+2*sin(j*PI/4),z+2*cos(j*PI/4))-y)>.3))continue
+   boards={x,z,y,u,v,yaw:atan2(-u,v)}
+   break
+  }
+  return boards
+ }
+ // Walls a relief can come round without being seen arriving.
+ let lots
+ const walls=()=>lots??=(place.city?.lots||[]).map(l=>({type:'house',x:l.x-cx,z:l.z-cz,w:l.w,d:l.d,a:l.a,y:l.y??ground(l.x,l.z),h:l.h||6,floors:2}))
+ let paths
+ d={precinct:true,key:place.id,number:place.number,seed:hash(place.id),port:{id:place.port?.id||place.id,name:place.port?.name||place.name,kind:place.kind,landX:cx,landZ:cz,x:cx,z:cz},
+  yaw:0,side:1,r,q:r,tip:r,high:-r,back:-r,street:0,piers:[],local,world,ground,level:(u,v)=>ground(cx+u,cz+v),
+  blocked,runner:blocked,reserved,walks,beats,
+  get boards(){return stocks()},
+  get lots(){return walls()},
+  get paths(){return paths??=[{points:survey().filter((_,i)=>i%5===0).map(s=>[s.u,s.v])}]}}
+ if(!place.port)made.set(place.id,d)
+ return d
+}
+// Whose ground this is. A town's own streets first, then a place with a watch.
+export function lawAt(chart,x,z,margin=0){
+ const town=townAt(chart,x,z)
+ if(town?.reserved(x,z))return town
+ const p=placeAt(x,z,margin)
+ return p?precinct(chart,p):null
+}

@@ -2889,7 +2889,7 @@ export default [
   ]
  },
 
- {id:'hiding-bookkeeper',size:'camp',kind:'Hidden island camp',on:'island',
+ {id:'hiding-bookkeeper',household:{size:'post',why:'he is hiding and keeps nobody by him'},size:'camp',kind:'Hidden island camp',on:'island',
   name:'Cedar Cove Hideout',x:27625,z:12000,yaw:-1.05,r:22,
   text:'Deep in the cedars of a quiet South Bay island, a nervous stranger in a dusty wool waistcoat shelters beneath an overturned canoe and a hasty bough lean-to, clutching a locked leather satchel.',
   buildings:[{id:'leanto',type:'leanto',x:-4,z:-3,a:.25,paint:0x58493b,seed:201,open:true}],
@@ -3118,7 +3118,7 @@ export default [
   ]
  },
 
- {id:'escaped-drummer-camp',size:'camp',kind:'Stranded drummer’s island',on:'island',
+ {id:'escaped-drummer-camp',household:{size:'post',why:'he is stranded by himself'},size:'camp',kind:'Stranded drummer’s island',on:'island',
   name:'Dr. Vane’s Island',x:28820,z:6320,yaw:1.05,r:22,
   text:'Two stencilled crates of Dr. Vane’s Famous Lung Balsam serve as windbreak and table beside a crooked cedar lean-to on a tiny South Shore island. No boat sits on the shingle.',
   buildings:[{id:'leanto',type:'leanto',x:-4,z:-3,a:.2,paint:0x6e5b47,seed:251,open:true}],
@@ -4110,7 +4110,7 @@ export default [
   beacons:[{x:0,z:0,y:27.4,colour:0xffc25c,size:3.2,night:true,far:true}],
   buildings:[
    {id:'tower',type:'lookout',custom:'escarpment-tower',x:0,z:0,a:0,w:5.0,d:5.0,h:21.0,name:'Escarpment Signal Tower',paint:0x8a382b,seed:151},
-   {id:'hut',type:'hut',custom:'escarpment-signal-shack',x:-9.2,z:-1.6,a:.45,w:4.4,d:4.0,h:2.55,name:'Signalman’s Optics Booth',paint:0xece5d4,seed:152,open:true}
+   {id:'hut',type:'hut',custom:'escarpment-signal-shack',x:-9.2,z:-1.6,a:.45,w:4.4,d:4.0,h:2.55,name:'Signalman’s Optics Booth',paint:0xece5d4,seed:152,open:true,yard:false}
   ],
   props:[
    {id:'yard',type:'table',custom:'escarpment-yard',x:0,z:0,a:0,fixed:true},
@@ -4211,7 +4211,7 @@ export default [
   beacons:[{x:0,z:-4,y:8.2,colour:0xffbe54,size:2.4,night:true,far:true}],
   buildings:[
    {id:'barn',type:'depot',custom:'snow-plough-barn',x:0,z:-4.2,a:0,w:8.6,d:11.4,h:5.4,name:'Highway 11 Snow-Plough Barn',paint:0xc99638,seed:161,open:false,yard:false},
-   {id:'office',type:'hut',custom:'depot-warming-office',x:-10.2,z:-1.6,a:.36,w:5.0,d:4.4,h:2.55,name:'Depot Warming Office',paint:0x8f3426,seed:164,open:true}
+   {id:'office',type:'hut',custom:'depot-warming-office',x:-10.2,z:-1.6,a:.36,w:5.0,d:4.4,h:2.55,name:'Depot Warming Office',paint:0x8f3426,seed:164,open:true,yard:false}
   ],
   props:[
    {id:'yard',type:'table',custom:'snow-plough-yard',x:0,z:0,a:0,fixed:true},
@@ -4301,7 +4301,7 @@ export default [
   beacons:[{x:0,z:-2.5,y:7.6,colour:0xffb858,size:2.0,night:true,far:true}],
   buildings:[
    {id:'arch',type:'depot',custom:'toll-arch-monument',x:0,z:-2.5,a:0,w:8.6,d:3.4,h:7.4,name:'County Bridge Toll-Arch & Scale',paint:0xb9aca1,seed:191,open:false,yard:false},
-   {id:'alcove',type:'hut',custom:'toll-arch-alcove',x:-7.8,z:2.2,a:1.5708,w:4.6,d:4.2,h:2.65,name:'Dry-Stone Toll-Keeper’s Alcove',paint:0xb4a79c,seed:192,open:true}
+   {id:'alcove',type:'hut',custom:'toll-arch-alcove',x:-7.8,z:2.2,a:1.5708,w:4.6,d:4.2,h:2.65,name:'Dry-Stone Toll-Keeper’s Alcove',paint:0xb4a79c,seed:192,open:true,yard:false}
   ],
   props:[
    {id:'yard',type:'table',custom:'toll-arch-yard',x:0,z:0,a:0,fixed:true},
@@ -4348,6 +4348,31 @@ export default [
      'Three brass chains chime as the giant hanging scale-pan dips under your pack, wobbles twice, and settles to the nearest half-ounce of wet Nipissing mud.',
      'The framed 1904 Bridge Tariff beside the stone wall certifies that heavy boots are weighed free of charge.'
     ]}
+  ],
+  people:[
+   {id:'ovide',name:'Ovide Lajeunesse',sex:'m',age:64,craft:'retired county weighmaster',
+    looks:'green celluloid clerk visor, brass penny-changer clipped to his waistcoat, pockets clinking with unissued 1904 toll tokens',temper:'stubborn',
+    day:[[6,[-2.6,2.2],'greases striped toll boom'],[10,[-2.5,4.8],'chalks Highway 534 toll ledger'],[14,[3.6,1.6],'checks chained one-ton test boulder'],[18,'bench','watches empty highway for wagons'],[21,'home']],
+    home:'alcove',
+    lines:{
+     hello:[
+      'Whoa there, exact penny ready! Yes, the county bridge moved ten miles south in 1904, but the granite arch stayed put and nobody sent me a letter cancelling the toll.',
+      'Step onto the oak weighbridge if you want a certified tare weight. The chained one-ton test boulder on the east pier never lies, except in a brisk crosswind.'
+     ],
+     again:[
+      'Two wagons tolled this year and both of them were my own buckboard coming back from Callander. Still counts on the ledger if I pay myself.',
+      'Drop your boots in the hanging brass scale-pan inside my stone alcove. Heavy Nipissing mud is weighed free of charge under Article Five.'
+     ],
+     evening:['Carriage lanterns go up at dusk whether a wagon shows or not. A county road board inspector could ride by any decade now.'],
+     rain:['Wet oak adds four pounds to the weighbridge deck. I subtract a half-penny in my head so nobody gets cheated.'],
+     winter:['Snow drifts right under the arch, which saves me lowering the striped boom until April.'],
+     known:['Ah, my finest repeat customer! Pull the boom lever if you like; you have already paid enough mud to cross three imaginary bridges.'],
+     trouble:['Hold on now! Put that iron down before you chip the 1904 keystone!','Nobody shoots at a county weighmaster while the boom is down!'],
+     about:[
+      'Got twenty-four pigeonholes of gleaming brass penny-tokens sitting inside the alcove. Any week now the county will remember where they left the bridge.',
+      'Folks heading up Highway 654 swear a beaver stacked timber cleaner than our road gang. Wait till they see my chained one-ton granite boulder.'
+     ]
+    }}
   ]
  },
  {id:'hwy534-shortcut-gate',size:'stop',kind:'Fenceless highway gate',on:'road',
@@ -4367,7 +4392,197 @@ export default [
     label:'Unlatch and swing the gate with no fence',
     lines:[
      'Iron strap hinges creak dutifully as the five-bar white gate swings wide across nothing at all while open meadow stretches unbroken to both sides.',
-     'The enamel sign reminds you firmly: KEEP GATE SHUT AT ALL TIMES. CATTLE WILL NOT WALK AROUND IT (WE ASKED THEM POLITELY).'
+     'The red stencil painted straight on the white middle rail insists: KEEP SHUT, NO EXCEPTIONS, even with a giant brass padlock guarding open meadow.'
+    ]}
+  ]
+ },
+ {id:'hwy654-upside-down-canoe',size:'stop',kind:'Overturned canoe shelter',on:'road',
+  name:'The Upside-Down Canoe Bus-Shelter',x:31521,z:9675,yaw:-1.195,r:16,
+  text:'A long red cedar-strip canoe rests overturned atop four peeled white-pine posts beside Highway 654, sheltering a split-log bench, crossed paddles, and a swinging tin kettle.',
+  props:[{id:'shelter',type:'sign',custom:'upside-down-canoe-shelter',x:0,z:0,a:0}],
+  paths:[[0,6,0,-2,1.6]],
+  finds:[
+   {id:'canoe-thwart-stash',x:0,z:.2,y:1.6,label:'Feel inside the hanging tin kettle under the canoe',
+    text:'Dry matches, two silver crowns, and a cedar birch-bark bus ticket punched for Callander Stage Line sit rattling inside the battered tin kettle.',
+    give:{gold:2,oil:1}}
+  ],
+  doings:[
+   {id:'drum-canoe-roof',do:'signal',x:0,z:.6,reach:3.2,sound:'wood',shared:true,flag:'hwy654-upside-down-canoe.tap',
+    label:'Rap on the overturned canoe roof',
+    lines:[
+     'The cedar hull booms like a bass drum over the split-log bench while the tin kettle swings back and forth under the middle thwart.',
+     'No stagecoach has stopped on Highway 654 since 1907, yet the roof stays drier than half the barns in the township.'
+    ]}
+  ]
+ },
+ {id:'hwy654-boot-tree',size:'stop',kind:'Boot-hung pine snag',on:'road',
+  name:'The Old Boot Cedar',x:31857,z:10510,yaw:-1.201,r:16,
+  text:'A gnarled white-pine snag beside Highway 654 carries fourteen mismatched logging boots, rubber galoshes, and one bright red Sunday slipper dangling by their laces from every dead limb.',
+  props:[{id:'snag',type:'sign',custom:'old-boot-cedar',x:0,z:0,a:0}],
+  paths:[[0,6,0,-2,1.6]],
+  finds:[
+   {id:'red-slipper-coin',x:-.4,z:.6,y:.3,label:'Check inside the muddy boot resting at the roots',
+    text:'Tucked into the dry toe of a retired river-driver boot are three copper coins, a leather shoelace hank, and a brass heel tap.',
+    give:{gold:2,cloth:1}}
+  ],
+  doings:[
+   {id:'sway-boot-tree',do:'signal',x:0,z:.9,reach:3.2,sound:'wood',shared:true,flag:'hwy654-boot-tree.toss',
+    label:'Give the lowest hanging boot a swing',
+    lines:[
+     'Leather heels knock together all the way up the dead pine snag while the bright red Sunday slipper spins solemnly four metres overhead.',
+     'Nobody admits who threw the first pair up, only that every tired teamster on Highway 654 felt obliged to add one more.'
+    ]}
+  ]
+ },
+ {id:'hwy654-beaver-toll-pile',size:'stop',kind:'Beaver-stacked timber pyramid',on:'road',
+  name:'The Beaver’s Lumber Stack',x:32217,z:11389,yaw:-1.19,r:16,
+  text:'Ten white-pine logs with fresh pencil-chewed ends lie stacked in a suspiciously neat pyramid between two gnawed stumps, crowned with a brass surveyor spirit-level.',
+  props:[{id:'stack',type:'sign',custom:'beavers-lumber-stack',x:0,z:0,a:0}],
+  paths:[[0,6,0,-2,1.6]],
+  finds:[
+   {id:'beaver-plumb-stash',x:0,z:.2,y:1.2,label:'Inspect the woodchip heap beside the left gnawed stump',
+    text:'Half-buried in pale pine shavings sit a sharp timber scribe, two brass washers, and two silver crowns dropped by a bewildered foreman.',
+    give:{gold:2,wood:2}}
+  ],
+  doings:[
+   {id:'check-beaver-level',do:'measure',x:0,z:.9,reach:3.2,sound:'wood',shared:true,flag:'hwy654-beaver-toll-pile.check',
+    label:'Check the brass spirit-level atop the chewed pine stack',
+    lines:[
+     'The green glass bubble sits dead centre between the brass hairs while the top chewed billet rocks gently under your knuckles.',
+     'Every single log is chewed to within a quarter-inch of eight feet, which puts the township road gang firmly to shame.'
+    ]}
+  ]
+ },
+ {id:'hwy654-giant-fishing-chair',size:'stop',kind:'Oversized Muskoka chair',on:'road',
+  name:'The Twelve-Foot Loon-Watch Chair',x:32552,z:12278,yaw:1.938,r:16,
+  text:'A spruce-green Muskoka chair standing nearly four metres tall faces Highway 654 with a tiny wooden step-stool beside one leg and a bamboo fishing rod jammed into its tin-can cupholder.',
+  props:[{id:'chair',type:'sign',custom:'giant-loon-watch-chair',x:0,z:0,a:0}],
+  paths:[[0,6,0,-2,1.6]],
+  finds:[
+   {id:'giant-chair-cupholder',x:-1.1,z:.7,y:1.7,label:'Reach into the red tin-can cupholder on the huge armrest',
+    text:'Inside the oversized tin cupholder sit three bright copper fishing spoons, a spool of braided line, and two silver crowns.',
+    give:{gold:2,cloth:1}}
+  ],
+  doings:[
+   {id:'ring-chair-rod',do:'signal',x:-.8,z:1.2,reach:3.4,sound:'bell',shared:true,flag:'hwy654-giant-fishing-chair.ring',
+    label:'Tug the giant bamboo fishing rod to ring the bite-bell',
+    lines:[
+     'The long cane pole whips back and forth over the roadside ditch, chiming its tiny brass bite-bell despite being two miles from the nearest pickerel.',
+     'From the tiny wooden step-stool beside the front leg, even climbing onto the seat looks like an alpine expedition.'
+    ]}
+  ]
+ },
+ {id:'hwy654-granite-anvil-stump',size:'stop',kind:'Roadside anvil stump',on:'road',
+  name:'The Blacksmith’s Stump & Ringing Anvil',x:32927,z:13151,yaw:-1.163,r:16,
+  text:'A massive flared white-pine stump bound with iron wagon-tire hoops carries a chained cast-iron anvil, a hanging striking hammer, an oak quench barrel, and a leaning wagon wheel midway down Highway 654.',
+  props:[{id:'anvil',type:'sign',custom:'anvil-pine-stump',x:0,z:0,a:0}],
+  paths:[[0,6,0,-2,1.6]],
+  finds:[
+   {id:'quench-barrel-iron',x:1.2,z:.4,y:.8,label:'Fish along the rim of the oak quench barrel',
+    text:'Wedged beneath the top iron hoop are two cold-forged horseshoe nails, an iron bar stub, and three silver crowns left for emergency tire repairs.',
+    give:{gold:3,ore:1}}
+  ],
+  doings:[
+   {id:'ring-roadside-anvil',do:'ring',x:0,z:.9,reach:3.2,sound:'bell',shared:true,flag:'hwy654-granite-anvil-stump.strike',
+    label:'Swing the hanging hammer onto the chained anvil',
+    lines:[
+     'A bright clear steel note rings half a mile through the white pines as the iron hammer rebounds off the horned anvil face.',
+     'Whoever chained this hundred-pound anvil to an iron-hooped stump clearly expected highwaymen with remarkably strong backs.'
+    ]}
+  ]
+ },
+ {id:'hwy654-upside-down-stovepipe',size:'stop',kind:'Freestanding granite hearth',on:'road',
+  name:'The Kettle-Boil Fire-Arch',x:33262,z:14041,yaw:1.99,r:16,
+  text:'A full coursed Shield granite cabin fireplace and tall chimney stack stand utterly alone in the open bush beside Highway 654, complete with glowing coals, a swinging iron kettle, and neatly stacked pine billets.',
+  props:[{id:'hearth',type:'sign',custom:'kettle-boil-fire-arch',x:0,z:0,a:0}],
+  paths:[[0,6,0,-2,1.6]],
+  finds:[
+   {id:'mantel-tea-tin',x:0,z:.4,y:2.0,label:'Check the granite mantel ledge above the open firebox',
+    text:'Behind a blackened tea tin sit dry birch-bark tinder, a tin mug, and two silver crowns for the next traveller who needs hot tea.',
+    give:{gold:2,oil:1}}
+  ],
+  doings:[
+   {id:'swing-hearth-kettle',do:'warm',x:0,z:1.0,reach:3.4,sound:'fire',shared:true,flag:'hwy654-upside-down-stovepipe.boil',
+    label:'Swing the blackened kettle over the open granite hearth',
+    lines:[
+     'Warm orange embers snap beneath the iron kettle while pine smoke curls neatly up a five-metre chimney with not one cabin wall left around it.',
+     'It is the finest draught-free kitchen on Highway 654, provided the wind stays out of the north-west.'
+    ]}
+  ]
+ },
+ {id:'hwy654-sawhorse-horse',size:'stop',kind:'Saddled pine-log horse',on:'road',
+  name:'The Pine-Log Wooden Horse',x:33015,z:14726,yaw:-2.74,r:16,
+  text:'A life-sized horse built from white-pine log rounds, four splayed sawhorse legs, tin-funnel ears, a broom tail, and a genuine leather saddle stands hitched politely to a granite post beside an empty tin oat-bucket.',
+  props:[{id:'horse',type:'sign',custom:'pine-log-horse',x:0,z:0,a:0}],
+  paths:[[0,6,0,-2,1.6]],
+  finds:[
+   {id:'oat-bucket-stash',x:1.4,z:-.2,y:.3,label:'Peek inside the tin oat-bucket beside the wooden horse',
+    text:'Instead of oats, the shiny bucket holds pine cones, a spare saddle cinch buckle, and two silver crowns.',
+    give:{gold:2,cloth:1}}
+  ],
+  doings:[
+   {id:'pat-pine-horse',do:'signal',x:.6,z:.9,reach:3.2,sound:'wood',shared:true,flag:'hwy654-sawhorse-horse.pat',
+    label:'Pat the saddled pine-log horse on the neck',
+    lines:[
+     'The pine-log head nods politely on its iron hinge while both tin-funnel ears rattle in the breeze.',
+     'Easy on oats, immune to blackflies, and guaranteed never to bolt at a motor horn.'
+    ]}
+  ]
+ },
+ {id:'hwy654-bottle-organ',size:'stop',kind:'Roadside glass bottle organ',on:'road',
+  name:'The Road-Crew Glass Bottle Organ',x:32214,z:15119,yaw:-2.459,r:16,
+  text:'Nine green, amber, and cobalt glass bottles hang at graduated lengths on twine from a white-pine crossbar set between two Shield granite cairns, with a tethered wooden mallet ready beside the right post.',
+  props:[{id:'organ',type:'sign',custom:'bottle-wind-organ',x:0,z:0,a:0}],
+  paths:[[0,6,0,-2,1.6]],
+  finds:[
+   {id:'bottle-cairn-coins',x:-1.4,z:.4,y:.7,label:'Check the flat stone atop the left granite cairn',
+    text:'Stacked neatly under a cobalt bottle stopper are three silver crowns left as busking wages by passing teamsters.',
+    give:{gold:3}}
+  ],
+  doings:[
+   {id:'play-bottle-organ',do:'ring',x:0,z:.9,reach:3.4,sound:'bell',shared:true,flag:'hwy654-bottle-organ.play',
+    label:'Sweep the wooden mallet across the hanging glass bottles',
+    lines:[
+     'Nine coloured bottles swing and chime a bright pentatonic scale across the gravel shoulder, with the amber ginger-beer bottle carrying a fine hollow bass.',
+     'A blue jay perched in the spruce answers half a step flat.'
+    ]}
+  ]
+ },
+ {id:'hwy654-wheelbarrow-planter',size:'stop',kind:'Retired barrow cairn',on:'road',
+  name:'The Retired Wheelbarrow & Granite Cairn',x:31431,z:15561,yaw:-2.654,r:16,
+  text:'An iron-wheeled road-crew barrow stands tipped upright inside a collar of dressed Shield granite slabs, overflowing with wild goldenrod beside a brass surveyor tripod and a cracked millstone seat.',
+  props:[{id:'barrow',type:'sign',custom:'wheelbarrow-granite-cairn',x:0,z:0,a:0}],
+  paths:[[0,6,0,-2,1.6]],
+  finds:[
+   {id:'barrow-goldenrod-tin',x:0,z:.2,y:.9,label:'Part the goldenrod inside the tipped wheelbarrow tray',
+    text:'Tucked dry beneath the wooden rim sit a brass plumb bob, an oil can, and two silver crowns.',
+    give:{gold:2,tools:1}}
+  ],
+  doings:[
+   {id:'spin-barrow-wheel',do:'signal',x:.7,z:.8,reach:3.2,sound:'wood',shared:true,flag:'hwy654-wheelbarrow-planter.spin',
+    label:'Spin the squeaky iron wheelbarrow wheel',
+    lines:[
+     'The spoked iron wheel whirs briskly overhead with a cheerful dry squeak that could wake a sleeping surveyor three concessions away.',
+     'After ten miles of crushed Highway 654 granite, this barrow earned its retirement in flowers.'
+    ]}
+  ]
+ },
+ {id:'hwy654-copper-horn-post',size:'stop',kind:'Inland brass foghorn tripod',on:'road',
+  name:'The Copper Fog-Horn Turnout',x:30812,z:16351,yaw:1.713,r:16,
+  text:'A tall cedar tripod beside the Highway 654 bridge approach holds a massive flared brass hand-bellows foghorn aimed north up the valley, topped by a fluttering red canvas windsock.',
+  props:[{id:'foghorn',type:'sign',custom:'copper-foghorn-tripod',x:0,z:0,a:0}],
+  paths:[[0,6,0,-2,1.6]],
+  finds:[
+   {id:'foghorn-deck-box',x:0,z:.4,y:1.6,label:'Check beneath the leather bellows board',
+    text:'Tucked on the cedar bellows shelf sit a tin of valve grease, a brass whistle, and three silver crowns.',
+    give:{gold:3,oil:1}}
+  ],
+  doings:[
+   {id:'pump-inland-foghorn',do:'signal',x:.5,z:.9,reach:3.4,sound:'horn',shared:true,flag:'hwy654-copper-horn-post.blow',
+    label:'Pump the wooden handle on the inland brass foghorn',
+    lines:[
+     'The red leather bellows wheezes once before the big brass bell unleashes a solemn steamer blast straight up Highway 654, thirty miles from open lake water.',
+     'The red canvas windsock snaps briskly overhead while every crow along the bridge clears the valley.'
     ]}
   ]
  }

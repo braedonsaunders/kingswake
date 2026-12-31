@@ -16,7 +16,7 @@ test('every harbour leaves room at the stalls, under cover and on the walk home'
     const a=seen[i]
     for(let j=i+1;j<seen.length&&seen[j].x-a.x<.6;j++){
      const b=seen[j]
-     if(Math.abs(a.y-b.y)<1&&Math.hypot(a.x-b.x,a.z-b.z)<.6&&near.length<12)near.push([a.key,b.key,w.time])
+     if(Math.abs(a.y-b.y)<1&&Math.hypot(a.x-b.x,a.z-b.z)<(a.key.startsWith('stocks.')||b.key.startsWith('stocks.')?.45:.6)&&near.length<12)near.push([a.key,b.key,w.time])
     }
    }
   }

@@ -412,6 +412,8 @@ export function groveCell(chart,i,j,within){
    // fit between trunks and leave the approaches to camps open.
    if(bare&&reserved(chart,x,z,3.5))return null
    const s=bare?1.06+.48*v*v+.08*shelf:(.37+1.76*v*v)*(.6+.93*shelf)*(stand==='boulder_field'?1+.36*str:1)
+   // A boulder's centre can be in the ditch while its face blocks the lane.
+   if(track(x,z,s*.78+.15))return null
    return {id,type:'rock',name:'Shield granite',x,y,z,s,angle,height:s*(.42+.5*at(j,i+5)),radius:s*.78,form:seed%3,stand:str>.35?stand:''}
   }
   // Restore the wood below the Escarpment signal tower in patches

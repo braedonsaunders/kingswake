@@ -4,10 +4,12 @@ import {roadTargets} from './wayfarers.js'
 import {walkDog} from '../shared/dogWalk.js'
 import {dogs} from '../shared/dogs.js'
 import {openShop,shopPoint} from '../shared/shops.js'
+import {books} from './shops.js'
+import {cityShopsAt} from '../shared/cities/blocks.js'
 import {meet,timber,inArc} from './sword.js'
 import {streetTime} from '../shared/rounds.js'
 import {child,women} from '../shared/citizens.js'
-import {muster} from './relief.js'
+import {muster,reinforce,ride} from './relief.js'
 import {reaction,recoil,interrupt} from './reactions.js'
 import {interruptEating} from './kit.js'
 import {leavePair} from './pair.js'
@@ -18,11 +20,13 @@ import {soak} from '../shared/armour.js'
 import {isGun} from '../shared/arms.js'
 import {pay as debit} from './goods.js'
 import {noticeWeapon,frighten,peopleNear,witnesses,harm,streetPeople,neighbours,tickCitizens,survey} from './citizens.js'
+import {DAY} from '../shared/holds.js'
 import {armed,heft,watches,watchCalls,waterSearchLines,sentence,charges,decisionTime,arrestMoveTime} from '../shared/justice.js'
 import {holdTool} from '../shared/kit.js'
 import {inBoughs} from '../shared/grove.js'
 import {posture} from '../shared/posture.js'
 import {townAt,walkable} from '../shared/lakeside.js'
+import {placeAt,precinct,lawAt} from '../shared/lawPlaces.js'
 import {byRoad} from '../shared/marches.js'
 import {distance} from '../shared/rules.js'
 import {windUp,choice,blows} from '../shared/combat.js'
@@ -108,12 +112,15 @@ const watchMargin=33
 export function jurisdiction(w,q,margin=0){
  if(!margin&&q.swim||q.deck)return null
  const d=townAt(w.atlas,q.x,q.z)
- if(!d||distance(q,byRoad.get('road-'+d.port.id))<48)return null
- const {x,z}=d.local(q.x,q.z)
- if(z>d.tip+5+margin||z<d.high-20-margin||abs(x)>max(d.q,d.r)+8+margin)return null
- if(margin||d.reserved(q.x,q.z))return d
- return null
+ if(d&&distance(q,byRoad.get('road-'+d.port.id))>=48){
+  const {x,z}=d.local(q.x,q.z)
+  if((margin||d.reserved(q.x,q.z))&&z<=d.tip+5+margin&&z>=d.high-20-margin&&abs(x)<=max(d.q,d.r)+8+margin)return d
+ }
+ if(d?.reserved(q.x,q.z))return null
+ const place=placeAt(q.x,q.z,margin)
+ return place?precinct(w.atlas,place):null
 }
+const postOf=(w,d)=>w.watch.posts.get(d.key||d.port.id)
 
 function beginGrab(w,post,g,p,now,until=now+arrestMoveTime){
  const j=p.justice
@@ -147,7 +154,7 @@ function settle(w,p,d,how){
   const b=d.boards,q=p.travel;Object.assign(q,{x:b.x+.5*sin(b.yaw),z:b.z-.5*cos(b.yaw),y:b.y,yaw:b.yaw+Math.PI,pitch:-.04,swim:false,depth:0,deck:undefined})
   p.justice.boards=true
  }
- for(const g of w.watch.posts.get(d.port.id)?.guards||[]){
+ for(const post of w.watch.posts.values())for(const g of post.guards){
   if(g.target===p.id)standDown(g)
  }
  if(!paid){
@@ -162,7 +169,7 @@ function settle(w,p,d,how){
 function release(w,p){
  delete p.justice.boards
  p.hp=max(p.hp,60);if(p.ills?.bleeding)delete p.ills.bleeding
- const d=townAt(w.atlas,p.travel.x,p.travel.z),b=d?.boards;if(!b)return
+ const d=lawAt(w.atlas,p.travel.x,p.travel.z),b=d?.boards;if(!b)return
  for(const r of [1.3,1.8,2.4])for(let i=0;i<12;i++){
   const a=b.yaw+(i%2?-1:1)*Math.ceil(i/2)*Math.PI/6,x=b.x+r*sin(a),z=b.z-r*cos(a)
   if(d.blocked(x,z)||abs(d.ground(x,z)-b.y)>.4)continue
@@ -219,7 +226,7 @@ function charge(w,p,d,crime){
 export function wanted(w,p,n,crime){
  const now=w.w.time,j=p.justice??={level:0,fine:0}
  if(j.level>=n&&j.offenseAt>now-90)return
- const port=w.atlas.nearest(p.travel?.x??p.ship.x,p.travel?.z??p.ship.z).id
+ const at=p.travel||p.ship,port=(p.travel&&lawAt(w.atlas,at.x,at.z)?.port||w.atlas.nearest(at.x,at.z)).id
  const debt=recordOffence(w,p,port,crime,n>1?15:5,n)
  j.port=port;j.charge=crime;j.offenseAt=now;j.record=(j.record||0)+1
  j.level=max(j.level||0,n);j.fine=debt?.fine||j.fine;j.warning=false;j.heat=0
@@ -238,14 +245,24 @@ export function raiseAlarm(w,p,d,key){
 export function fireBack(w,p,d,t){
  const q=p.travel,now=w.w.time,at=point(q,1.3)
  const n=min(p.hp-1,Math.ceil(39*soak(p,'shot')))
- station(w,d).alarm={at:point(t),kind:'shot'}
+ if(d)station(w,d).alarm={at:point(t),kind:'shot'}
  w.emit({type:'combat',shore:true,kind:'report',at:point(t,1.33),gun:'scatter',yaw:atan2(q.x-t.x,t.z-q.z),pitch:0})
  const wound=reaction(q,t,at,n,'shot',now,true)
  interrupt(w.marches,p,wound)
  p.hp-=n
  leavePair(w,p,'attack')
  w.emit({type:'combat',shore:true,kind:'hurt',n,id:p.id,at,from:point(t),move:'shot',wound})
- if(p.hp<=9)settle(w,p,d,'caught')
+ if(d&&p.hp<=9)settle(w,p,d,'caught')
+}
+// Where no watch stands, whoever has a gun by the door uses it.
+function neighboursFight(w,p,now){
+ const j=p.justice,q=p.travel
+ if(!(now-j.offenseAt<90)||j.nextShot>now||!armed(p)||p.hp<=9||q.swim)return
+ for(const t of neighbours(w,q,false,30)){
+  if(!t.armed||w.w.province.casualties?.[t.key]?.hp===0||!visible(w.marches,t,q))continue
+  j.nextShot=now+2.5+Math.random()*3
+  return fireBack(w,p,null,t)
+ }
 }
 function startWarning(w,p,d,now){
  const j=p.justice??={level:0,fine:0}
@@ -356,26 +373,26 @@ function checkWeapon(w,p,post,now){
 }
 
 function station(w,d){
- const {id,kind}=d.port
- let post=w.watch.posts.get(id)
+ const {id,kind}=d.port,key=d.key||id
+ let post=w.watch.posts.get(key)
  if(post)return post
  const s=d.side
- const beats=[
+ const beats=d.beats?.()||[
   [[s*.93,d.tip-10], [s*.93,9]],
   d.square?d.paths[1].points:[[-1.9,3.6],[1.85,3.6],[1.85,d.street-5]],
   [[-1.7,d.back+3.5],[-1.7,d.high-2.8]]
  ]
- if(kind==='fort'||kind==='capital')beats.push(d.square?d.square.walk(s):[[s*3.3,d.street-6],[s*3.3,d.back+5]])
+ if(!d.precinct&&(kind==='fort'||kind==='capital'))beats.push(d.square?d.square.walk(s):[[s*3.3,d.street-6],[s*3.3,d.back+5]])
  if(kind==='capital')for(let i=0;i<3;i++)beats.push([[2.9,-12-i*53],[2.9,-58-i*53]])
  const guards=beats.map((route,i)=>{
   const path=route.map(([x,z])=>({...d.world(x,z),y:d.level(x,z)}))
   const maxHp=kind==='fort'||kind==='capital'?124:96
-  return {...path[0],port:id,id:-(w.atlas.ports.indexOf(d.port)*100+1+i),
-   angle:Math.PI-d.yaw,gun:i===2?'pistol':undefined,hp:maxHp,maxHp,path,leg:1,wait:w.w.time+1+i}
+  return {...path[0],port:id,id:-((d.number??w.atlas.ports.indexOf(d.port))*100+1+i),
+   angle:Math.PI-d.yaw,gun:i%4===2?'pistol':undefined,hp:maxHp,maxHp,path,leg:1,wait:w.w.time+1+i}
  })
  const gate=d.lots.find(l=>l.type==='gate')
- post={d,w,step:{},gate:d.world(gate?.x||0,gate?.z||0),hunts:new Map(),guards,people:[],targets:[]}
- w.watch.posts.set(id,post)
+ post={d,w,step:{},gate:d.world(gate?.x||0,gate?.z||0),hunts:new Map(),guards,people:[],targets:[],strength:guards.length}
+ w.watch.posts.set(key,post)
  return post
 }
 
@@ -594,6 +611,12 @@ function patrol(w,post,g,now,engaged){
   approach(post,g,{x:g.x+2*x,z:g.z+2*z,y:g.y},2.1,now)
   return
  }
+ // Beaten, and with nobody to lean on, they run for it.
+ const beater=g.hp<g.maxHp*.22&&!g.escort&&g.target&&post.people.find(p=>p.id===g.target)
+ if(beater?.travel){
+  const q=beater.travel
+  if(distance(g,q)<38){standDown(g);g.target=beater.id;approach(post,g,{x:g.x*2-q.x,z:g.z*2-q.z,y:g.y},3.6,now);return}
+ }
  if(g.hp<g.maxHp*.28&&g.target&&g.trail?.length>10&&!g.escort){
   const friend=post.guards.find(o=>o!==g&&o.hp>o.maxHp*.5&&o.target===g.target&&distance(o,g)<10)
   if(friend){friend.escort=g;g.escort=g;standDown(friend);standDown(g)}
@@ -603,9 +626,9 @@ function patrol(w,post,g,now,engaged){
   if(g.escort||!active(w,p)||p.down||w.still.has(p.id))continue
   const j=p.justice,r=distance(g,p.travel)
   const h=post.hunts.get(p.id)
-  if(j?.level?!h||h.cold||g.target!==p.id&&distance(g,h)>(g.arrival?145:75):!j?.warning||r>18)continue
+  if(j?.level?!h||h.cold||g.target!==p.id&&distance(g,h)>(g.arrival||g.rally>now?145:75):!j?.warning||r>18&&!(g.rally>now))continue
   const count=engaged.get(p.id)||0
-  if(count>=(j.level>1?3:j.level?2:1))continue
+  if(count>=(j.level>1?min(6,3+max(0,(j.kills||0)-1)):j.level?2:1))continue
   const s=j.level*15-r+(p.id===g.target?5:0)-count*20
   if(s>score){score=s;offender=p}
  }
@@ -630,6 +653,11 @@ function patrol(w,post,g,now,engaged){
    if(listener)callWatch(w,listener,'post',null,g.port)
   }
   if(g.hp<g.maxHp&&now>g.flash+6)g.hp=min(g.maxHp,g.hp+1)
+  if(g.rally>now){
+   if(distance(g,post.rally)>3.5)approach(post,g,post.rally,answering,now)
+   else g.angle=facing(g,post.rally)+sin(now*.9+g.id)*1.7
+   return
+  }
   if(g.wait>now)return
   const b=g.path[g.leg]
   if(distance(b,g)>.21)approach(post,g,b,1.24,now)
@@ -732,7 +760,9 @@ function patrol(w,post,g,now,engaged){
    }
    goal=g.cover.at||g
   }
-  approach(post,g,goal,g.limp>now?2.3:j.level?4.95-min(1.4,max(0,now-h.started-35)*.025):2.2,now)
+  // A patrol comes on at a run until it is near enough to take care.
+  if(g.hurry&&(r<16||g.limp>now))g.hurry=false
+  approach(post,g,goal,g.hurry?6.2:g.limp>now?2.3:j.level?4.95-min(1.4,max(0,now-h.started-35)*.025):2.2,now)
  }
  if(hostile&&close&&!(now<g.stun)&&!g.wind){
   const side=g.flank||(g.id%2?1:-1),a=g.angle
@@ -778,7 +808,7 @@ export function bystanders(w,p,settle){
  if(here)station(w,here)
  putInTheWay(w,added,null,neighbours(w,p.travel))
  for(const {d,people,guards} of posts.values())if(d===here||people.includes(p))
-  putInTheWay(w,added,d,[...guards.filter(g=>g.hp>0),...streetPeople(d,w.w,people.length?people:[p])])
+  putInTheWay(w,added,d,[...guards.filter(g=>g.hp>0),...d.precinct?[]:streetPeople(d,w.w,people.length?people:[p])])
  try{settle()}finally{
   v.enemies=v.enemies.filter(e=>!e.contact||known.has(e.id))
   for(const id of contacts.keys())if(!known.has(id))contacts.delete(id)
@@ -805,7 +835,8 @@ export function prepareJustice(w){
   if(!p.travel||p.soar)continue
   const d=jurisdiction(w,p.travel,watchMargin)
   if(p.justice?.level)p.justice.edge=d&&!p.travel.swim&&!p.travel.row?d.port.name:null
-  if(d){station(w,d).people.push(p);survey(d)}
+  if(d){station(w,d).people.push(p);if(!d.precinct)survey(d)}
+  else if(p.justice?.patrol&&p.justice.level)ride(w,p,now)
   if(p.justice?.duration&&p.justice.until<=now){
    p.justice.duration=0;if(p.justice.boards)release(w,p);else{p.hp=max(p.hp,60);if(p.ills?.bleeding)delete p.ills.bleeding}
    w.msg('Time served  ·  Warrant cleared','success',p.id)
@@ -837,7 +868,10 @@ export function prepareJustice(w){
   const contact=shots.some(s=>!s.source.wild&&people.some(p=>p.id===s.source.id))||
    cuts.some(c=>c.at<=now&&people.some(p=>p.id===c.p.id))
   const list=post.targets=guards.filter(g=>g.hp>0)
-  if(contact||people.some(p=>p.aim||isGun(p.tool)))list.push(...streetPeople(d,w.w,people,true))
+  if(contact||people.some(p=>p.aim||isGun(p.tool))){
+   if(!d.precinct)list.push(...streetPeople(d,w.w,people,true))
+   else for(const p of people)if(p.travel)list.push(...neighbours(w,p.travel,true,45))
+  }
   record(list)
   for(const p of people){
    const j=p.justice
@@ -875,7 +909,7 @@ export function justiceEvent(w,msg){
  const ranged=msg.kind==='pierce'||msg.kind==='head'
  const origin=ranged&&!msg.gun?w.watch.shot?.pos:p.travel
  if(!origin||d&&!clear(d,ranged&&!msg.gun?point(origin,-1.61):origin,t))return
- const post=d&&w.watch.posts.get(d.port.id)
+ const post=d&&postOf(w,d)
  if(post)post.alarm??={at:point(p.travel),kind:msg.gun?'shot':'cry'}
  if(!t.id){
   const c=harm(w,p,t,msg.n,d,contact.list,clear,msg)
@@ -975,7 +1009,15 @@ export function finishJustice(w){
  // Patrol runs after combat takes its snapshot. Give the shot history
  // the very same feet we send to the player this tick.
  const frame=w.marches?.combat?.frames?.at(-1)
- for(const post of w.watch.posts.values()){
+ for(const p of w.active.values())if(p.justice?.level&&p.travel&&!p.soar&&!held(w,p)&&!jurisdiction(w,p.travel,watchMargin))neighboursFight(w,p,now)
+ for(const [key,post] of w.watch.posts){
+  // A patrol that has lost its quarry rides home once nobody is looking.
+  if(post.patrol&&!post.hunts.size&&![...w.active.values()].some(p=>p.travel&&post.guards.some(g=>distance(g,p.travel)<120))){
+   w.watch.posts.delete(key);continue
+  }
+  for(const g of post.guards)if(!g.hp&&now-g.down>DAY&&!post.people.some(p=>distance(g.path[0],p.travel)<45)){
+   Object.assign(g,g.path[0],{hp:g.maxHp,down:undefined,leg:1,wait:now,stun:0});standDown(g)
+  }
   if(!post.people.length&&!post.guards.some(g=>g.hp&&(g.target||g.trail?.length)))continue
   if(post.people.some(p=>jurisdiction(w,p.travel,33)===post.d))muster(w,post,now,(d,a,b)=>{
    if(straight(d,a,b))return []
@@ -993,11 +1035,17 @@ export function finishJustice(w){
    callWatch(w,post.help,'help',null,post.d.port.id)
    post.help=null
   }
-  if(post.alarm&&!(post.quietCrowd>now)){
-   if(dogs[post.d.port.id])walkDog(post.d,law,now,post.people,null,post.alarm.at)
-   scatter(post,post.alarm.at,post.alarm.kind,now)
-   post.quietCrowd=now+1.5
+  if(post.alarm){
+   const {at,kind}=post.alarm
+   if(kind!=='bell')post.rally={x:at.x,y:at.y,z:at.z,until:now+30}
+   if(!(post.quietCrowd>now)){
+    if(dogs[post.d.port.id])walkDog(post.d,law,now,post.people,null,at)
+    if(!post.d.precinct)scatter(post,at,kind,now)
+    shut(w,post.d,at,now)
+    post.quietCrowd=now+1.5
+   }
   }
+  if(post.rally?.until>now)answer(w,post,now)
   post.alarm=null
   const engaged=new Map()
   for(const p of post.people)if(p.justice&&armed(p))p.justice.arrest=0
@@ -1023,6 +1071,35 @@ export function finishJustice(w){
  }
 }
 
+// Shutters go up on any counter within earshot of trouble.
+function shut(w,d,at,now){
+ const stores=d.shops?d:cityShopsAt(at.x,at.z)
+ if(!stores)return
+ const q=stores.local(at.x,at.z)
+ for(const l of stores.shops)if(hypot(l.x-q.x,l.z-q.z)<35){
+  const book=books(w.w,l.shop)
+  book.until=max(book.until||0,now+90)
+ }
+}
+// The watch answers a shot or a cry whether or not anybody has been charged
+// yet. Two or three of them make for the spot, and one more for every
+// killing. If none are close enough, relief comes round a corner.
+const answering=4.8
+function answer(w,post,now){
+ const {guards,rally}=post
+ const want=min(6,2+max(0,...post.people.map(p=>p.justice?.kills||0)))
+ const near=guards.filter(g=>g.hp&&(g.rally>now||g.target||distance(g,rally)<12))
+ const free=guards.filter(g=>g.hp&&!g.target&&!(g.rally>now)&&distance(g,rally)<110).sort((a,b)=>distance(a,rally)-distance(b,rally))
+ for(const g of free.slice(0,max(0,want-near.length))){g.rally=rally.until;near.push(g)}
+ for(const g of near)if(g.rally>now)g.rally=rally.until
+ if(post.nextRelief>now||near.filter(g=>distance(g,rally)<answering*9).length>=want)return
+ post.nextRelief=now+2.5
+ reinforce(w,post,rally,now,(d,a,b)=>{
+  if(straight(d,a,b))return []
+  const path=detour(d,a,b)
+  return path.length?path:null
+ })
+}
 // A shout goes round corners. A silent blow must be seen. The next
 // person to scream always carries news of the original danger.
 export function scatter(post,source,kind,now){

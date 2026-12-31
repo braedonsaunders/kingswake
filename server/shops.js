@@ -1,8 +1,7 @@
 import {cityShopsAt} from '../shared/cities/blocks.js'
-import {district} from '../shared/streets.js'
 import {rounds as loaded,isGun} from '../shared/arms.js'
 import {DAY} from '../shared/holds.js'
-import {raiseAlarm,fireBack,wanted} from './justice.js'
+import {raiseAlarm,fireBack,wanted,jurisdiction} from './justice.js'
 import {rounds,streetTime} from '../shared/rounds.js'
 import {barter,pack,good,move} from './goods.js'
 import {townAt} from '../shared/lakeside.js'
@@ -39,7 +38,7 @@ function holdUp(world,p,town,s,c,key,reply){
   const q=p.travel
   if(!q||world.active.get(p.id)!==p||p.hp<=0||p.down||absent(w,key)||!raised(p))return
   if(threatened(shopAt(town,q),town,q)!==c)return
-  if(c.armed)return void fireBack(world,p,town.city?district(world.atlas,world.atlas.nearest(t.x,t.z)):town,t)
+  if(c.armed)return void fireBack(world,p,town.city?jurisdiction(world,p.travel):town,t)
   const gold=book.gold
   if(gold&&!move({coins:book,goods:{},limit:0},p,{gold}))return
   reply(11,gold?gold+' crowns':'The till is empty.')

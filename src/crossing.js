@@ -42,7 +42,7 @@ import {inEngine,inRoom,ladderSide,shipLocal} from '../shared/cabins.js'
 import {gangway,atWheel,canBoard} from '../shared/gangway.js'
 import {canTrade} from '../shared/barter.js'
 import {friendly,wayUp} from '../shared/crewmates.js'
-import {pairConfig,pairOfferFor,pairSpotLabel,pairBarOpen} from '../shared/pair.js'
+import {pairConfig,pairOfferFor,pairSpotLabel,pairBarOpen,churnPos} from '../shared/pair.js'
 import {siteById} from '../shared/sites.js'
 import {plank,toWorld} from '../shared/steamDeck.js'
 import {swimSpeed,swimDepth,leaveWater,swimPrompt,wading} from './swimming.js'
@@ -396,6 +396,10 @@ export async function crossing(g,view,api){
   if(p.doing?.track){
    if(p.doing.k==='handcar')return {text:'Step off <span class="hint">W / Space pump · S brake</span>',go:()=>send('doing')}
    if(p.doing.k==='saw')return {text:'Step away <span class="hint">W / Space pull</span>',go:()=>send('doing')}
+   if(p.doing.k==='churn'){
+    const cp=churnPos(g.w?.province?.sites?.state?.[p.doing.track.site+'.churn'],g.w?.time??0)
+    return {text:'Step off pedal churn <span class="hint">W / Space pedal · '+Math.round(cp.prog*100)+'%</span>',go:()=>send('doing')}
+   }
    if(p.doing.k==='dive'){
     const st=g.w?.province?.sites?.state?.[p.doing.track.site+'.dive'],dp=divePos(st,g.w?.time??0)
     const stat=Math.round(dp.drop)+' m · air '+Math.round(dp.air*100)+'% · '+dp.remaining+' s'
@@ -769,6 +773,20 @@ export async function crossing(g,view,api){
     const haulHeld=input.fwd<-.55
     if(haulHeld&&!wasBrake){send('doing',{k:'haul'})}
     wasBrake=haulHeld
+    vx=vz=jump=0;g.pace=0;q.lift=0;return
+   }
+   if(g.p.doing.k==='churn'){
+    if(tr.start!==hcStart){
+     hcStart=tr.start;wasPump=false;pumpHold=0;wasBrake=false
+     const st=siteById.get(tr.site)
+     if(st){q.yaw=tr.role?-Math.PI/2-(st.yaw||0):Math.PI/2-(st.yaw||0);q.pitch=-.12}
+    }
+    const pedalHeld=!!(input.jump||input.fwd>.45)
+    if(pedalHeld&&!wasPump){send('doing',{k:'pedal'});pumpHold=0}
+    else if(pedalHeld){pumpHold+=dt;if(pumpHold>=.62){pumpHold=0;send('doing',{k:'pedal'})}}
+    else pumpHold=0
+    wasPump=pedalHeld
+    if(Math.abs(input.right)>.6||input.fwd<-.6){stepOff+=dt;if(stepOff>.42){stepOff=0;send('doing')}}else stepOff=0
     vx=vz=jump=0;g.pace=0;q.lift=0;return
    }
    if(g.p.doing.k==='saw'){

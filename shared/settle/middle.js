@@ -1562,7 +1562,7 @@ export default [
   ]
  },
 
- {id:'overturned-york',size:'camp',kind:'Hidden shoreline shelter',on:'island',
+ {id:'overturned-york',household:{size:'post',why:'he is hiding and keeps nobody by him'},size:'camp',kind:'Hidden shoreline shelter',on:'island',
   name:'Under the York Boat',x:-9150,z:-5800,yaw:3.93,r:26,
   text:'An old ribbed York boat propped on boulders with spruce boughs banked along the gunwale, hidden in the reeds of an outer Cache Bay island.',
   buildings:[{id:'boat',type:'leanto',x:0,z:-4,a:0,name:'Overturned Boat Shelter',seed:78}],

@@ -45,6 +45,7 @@ function settle(chart,i,j){
  const a=f>0?PI:0,c=cos(a),s=sin(a),m=roll(i,j,3)<.5?1:-1,at=(u,v)=>({x:x+c*u+s*v,z:z-s*u+c*v}),parts={}
  for(const [id,p] of Object.entries(plots)){
   const q=at(m*p.x,p.z);let low=1e9,high=-1e9
+  if(track(q.x,q.z,hypot(p.w,p.d)/2+2))return null
   for(const u of [-1,0,1])for(const v of [-1,0,1]){const y=lie(q.x+u*p.w/2,q.z+v*p.d/2);low=min(low,y);high=max(high,y)}
   if(high-low>(id==='house'?1:.75))return null
   parts[id]={id,x:q.x,z:q.z,y:high+(id==='house'?.32:id==='barn'?.12:.02),w:p.w,d:p.d}
@@ -55,7 +56,7 @@ function settle(chart,i,j){
  for(const [k,kind] of ['byre','pigsty','sheepfold'].entries()){
   for(const [dx,dz] of [[(k-1)*15,-41],[0,-41],[-15,-41],[15,-41],[-31*m,-10],[-31*m,7],[31*m,10],[31*m,-13],[-31*m,-30],[31*m,-30]]){
    const p=at(dx,dz)
-   if(pens.some(o=>abs(o.x-p.x)<14&&abs(o.z-p.z)<16)||siteCleared(p.x,p.z,12))continue
+   if(pens.some(o=>abs(o.x-p.x)<14&&abs(o.z-p.z)<16)||siteCleared(p.x,p.z,12)||track(p.x,p.z,9))continue
    let dry=true
    for(let u=-6;u<=6;u+=2)for(let v=-6;v<=6;v+=2)
     if(lie(p.x+u,p.z+v)<.7||chart.country.still(p.x+u,p.z+v)!==null)dry=false
