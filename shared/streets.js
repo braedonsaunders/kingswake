@@ -593,7 +593,8 @@ export function survey(chart,port,bare=false){
   if(spring)plot(spring.x,spring.z,1.6,1.6,true,null,0,true)
   if(!best)return null
   const {x,z}=best
-  plot(x,z,1.5,.5,true)
+  // Room for whoever stands in them as well.
+  plot(x,z,1.5,1.5,true)
   return {...world(x,z),y:level(x,z),yaw,u:x,v:z}
  })()
  // A finger post on the quay, between everybody and the inn. The door is round
