@@ -800,7 +800,7 @@ export function prepareJustice(w){
  for(const p of w.active.values()){
   if(!p.travel||p.soar)continue
   const d=jurisdiction(w,p.travel,watchMargin)
-  if(p.justice?.level)p.justice.edge=d&&!p.travel.swim&&!p.travel.row?d.port.name:null
+  if(p.justice?.level){p.justice.eyes=0;p.justice.edge=d&&!p.travel.swim&&!p.travel.row?d.port.name:null}
   if(d){station(w,d).people.push(p);if(!d.precinct)survey(d)}
   else if(p.justice?.patrol&&p.justice.level)ride(w,p,now)
   if(p.justice?.duration&&p.justice.until<=now){
@@ -843,7 +843,8 @@ export function prepareJustice(w){
    const j=p.justice
    if(held(w,p))continue
    const inside=jurisdiction(w,p.travel)
-   if(inside&&inside!==d){post.hunts.delete(p.id);continue}
+   // Officers already after somebody follow them into the next place.
+   if(inside&&inside!==d&&!(inside.precinct&&post.hunts.get(p.id)?.cold===false)){post.hunts.delete(p.id);continue}
    noticeWeapon(w,p,list,d,(a,b)=>clear(d,a,b))
    if(j?.level)track(w,post,p,inside,now)
    else if(!inside){

@@ -5,6 +5,7 @@ import {district} from '../shared/streets.js'
 import {walkable} from '../shared/lakeside.js'
 import {distance} from '../shared/rules.js'
 import {prepareJustice,finishJustice,jurisdiction} from '../server/justice.js'
+import {rankOf} from '../server/pursuit.js'
 
 function step(w){
  w.w.time+=.1
@@ -32,7 +33,9 @@ test('the inland patrol follows beyond the surveyed streets of all eighteen town
    assert.ok(walkable(w.atlas,q,to.x,to.z,w.w.province)&&!q.swim,port.id)
    step(w)
   }
-  assert.ok(!jurisdiction(w,q)&&p.justice.pursuit,port.id)
+  // Beyond its own streets, even where the road runs on into the next place.
+  assert.ok(jurisdiction(w,q)?.precinct!==false&&jurisdiction(w,q)?.port.name!==port.name,port.id)
+  assert.ok(p.justice.pursuit,port.id+' dropped '+JSON.stringify(p.justice))
   for(let i=0;i<35&&distance(g,p.travel)>3;i++)step(w)
   assert.equal(g.target,p.id,port.id)
   assert.ok(distance(g,start)>18,port.id+' '+distance(g,start))
@@ -56,7 +59,10 @@ test('a submerged fugitive leaves a stationary last sighting and the search wind
  step(w)
  const post=w.watch.posts.get('west'),h=post.hunts.get(p.id),last=h.x
  Object.assign(p.travel,{swim:true,depth:1,x:last+8})
+ // Nobody gives up early: the search for this warrant runs its full length.
  for(let i=0;i<470;i++)step(w)
+ assert.ok(!h.cold&&p.justice.searching)
+ for(let i=0;i<rankOf(p.justice).search*10;i++)step(w)
  assert.equal(h.x,last)
  assert.ok(h.cold&&!p.justice.pursuit&&post.guards.every(g=>!g.target))
 })

@@ -36,10 +36,11 @@ export const rankOf=j=>ranks[min(5,max(0,j?.level||0))]
 const far=72
 export function sees(w,d,g,q,alert){
  const dx=q.x-g.x,dz=q.z-g.z,r=hypot(dx,dz)
- if(q.deck||r>far*1.2||abs(q.y-g.y)>12)return false
+ if(q.deck||q.depth>.4||r>far*1.2||abs(q.y-g.y)>12)return false
  const time=w.w.time,v=w.w.province,low=posture(q)
  let range=far*(isNight(time)?.42:1)*(1-.4*weatherAt(time,q.x,q.z).rain)*(1-.65*fogAt(time,q.x,q.z).inside)
- if(q.swim||q.depth>.4)range*=.28
+ // Only a head shows above the water.
+ if(q.swim)range*=.28
  else if(low){
   range*=low===2?.2:.45
   if(inBoughs(w.atlas.source||w.atlas,q,v.felled)>.1)range=min(range,3)
@@ -55,7 +56,7 @@ export function sees(w,d,g,q,alert){
 }
 function hears(g,p,pace,now){
  const q=p.travel,r=distance(g,q)
- if(abs(q.y-g.y)>8)return false
+ if(q.depth>.4||abs(q.y-g.y)>8)return false
  if(p.gunAt>now-1.2)return r<90
  if(p.cutAt>now-1)return r<14
  return r<(pace>3.6?12:pace>.4?posture(q)?1.6:5:1.4)
@@ -72,6 +73,12 @@ const changedClothes=(a,b)=>a!==b&&(a?.top!==b?.top||String(a?.wear)!==String(b?
 
 function lose(j){j.pursuit=false;j.searching=false;j.arrest=0;j.grab=null}
 
+// Another watch may be after the same person, and they are not lost while one
+// of them still has them.
+const elsewhere=(w,post,p,now)=>[...w.watch.posts.values()].some(o=>{
+ const h=o!==post&&o.hunts.get(p.id)
+ return h&&!h.cold&&now-h.seen<.3
+})
 // Keep one account of the chase for the whole watch. While any of them can see
 // or hear somebody there is no clock running; nobody gets a position from a
 // fugitive they cannot.
@@ -90,10 +97,10 @@ export function track(w,post,p,inside,now){
   else if(hears(g,p,pace,now))heard=true
  }
  const seen=fresh||eyes>0||heard
- j.eyes=eyes;j.afield=!inside
+ j.eyes+=eyes;j.afield=!inside
  if(!h){
-  if(!seen){lose(j);return}
-  h={x:q.x,y:q.y,z:q.z,seen:now,trace:now,look:p.look,started:now}
+  if(!seen){if(![...w.watch.posts.values()].some(o=>o.hunts.get(p.id)?.cold===false))lose(j);return}
+  h={x:q.x,y:q.y,z:q.z,seen:now,trace:now,look:p.look,started:now,cold:false}
   hunts.set(p.id,h)
   if(j.pursuit)callWatch(w,p,'start',null,port)
   else recognize(w,p,now,port)
@@ -116,19 +123,21 @@ export function track(w,post,p,inside,now){
   }
   // The search only spreads out once one of them has looked at the very spot.
   if(!h.search&&post.guards.some(g=>g.hp&&distance(g,h)<3&&!walled(d,g,h)&&!screened(g,h,w.w.province.sites)))h.search=now
-  if(!h.cold&&!changed&&!posture(q)&&!q.deck&&now-h.seen>3&&!(h.ask>now))askAbout(w,post,p,h,now)
-  const gone=now-h.seen>20&&distance(post.gate,q)>320+120*j.level
+  if(!h.cold&&!changed&&!posture(q)&&!q.deck&&!inWater&&now-h.seen>3&&!(h.ask>now))askAbout(w,post,p,h,now)
+  const gone=distance(post.gate,q)>320+120*j.level
   if(now-max(h.seen,h.trace)>rankOf(j).search||gone){
    if(!h.cold){
     if(inWater)callWatch(w,p,null,'They swam clear. Back to the piers.',port)
     else callWatch(w,p,'abandon',null,port)
     j.watchful=now+DAY
    }
-   h.cold=true;lose(j);return
+   h.cold=true
+   if(!elsewhere(w,post,p,now))lose(j)
+   return
   }
   if(h.cold)return
  }
- j.searching=h.lost
+ j.searching=h.lost&&!elsewhere(w,post,p,now)
  if(seen)recognize(w,p,now,port)
  else j.pursuit=true
  if(q.depth>.4)j.pursuit=false
