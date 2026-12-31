@@ -2,7 +2,7 @@
 // hand work and held tools, sheltering in storms/night, greetings, villager
 // chats, gunfire reaction and memory, swinging doors, chimney smoke, domestic
 // animals, night lamps, a running village child, and ambient village sounds.
-import {roleOf,hourOf,siteShaken} from '../../shared/settle/kit.js'
+import {roleOf,hourOf,siteShaken,folkOf} from '../../shared/settle/kit.js'
 import {lockedDoor} from '../../shared/swing.js'
 import {grazeAt} from '../../shared/paddock.js'
 import {seasonAt} from '../../shared/season.js'
@@ -30,7 +30,7 @@ export function* makeSettleLife(kit,boats=[]){
  const dim=dimmed(lights)
  const place=s.settle
  // Keep sound and doorway triggers tied to the people actually on screen.
- const folk={all:(place.people||[]).map((person,i)=>{
+ const folk={all:folkOf(place).map((person,i)=>{
   const as=roleOf(person)
   return {key:s.id+'.'+person.id,o:{as,id:person.id,person},group:{visible:false},
    voice:(women.has(as)?3:0)+i%3,greetAt:4+(i*3)%11}
@@ -189,7 +189,7 @@ export function* makeSettleLife(kit,boats=[]){
    // Chimney smoke active when someone is home/working (or cold season in an inhabited place).
    if(plumeMesh){
     const cold=g.w?seasonAt(g.w).cold>.4:false
-    const anyLit=chimneys.some(ch=>ch.stoked||(ch.always&&hour>=6&&hour<=20)||occupied.has(ch.buildingId)||(cold&&(place.people||[]).some(p=>p.home===ch.buildingId)))
+    const anyLit=chimneys.some(ch=>ch.stoked||(ch.always&&hour>=6&&hour<=20)||occupied.has(ch.buildingId)||(cold&&folkOf(place).some(p=>p.home===ch.buildingId)))
     plumeMesh.visible=d<220&&anyLit
    }
 

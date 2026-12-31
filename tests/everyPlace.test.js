@@ -24,14 +24,19 @@ export const rows=[
 ]
 // Puts the lake's clock at an hour of a dry day at this place.
 export function at(row,hour){
+ // Dry for an hour before, so nobody is still indoors out of the rain.
+ const wet=t=>{const s=weatherAt(t,row.x,row.z);return s.rain>.3||s.storm>.4}
  let day=1
- while(day<20&&weatherAt(hour*100-620+2400*day,row.x,row.z).rain>.3)day++
+ while(day<40&&[0,30,60,90,120].some(d=>wet(hour*100-620+2400*day-d)))day++
  world.w.time=hour*100-620+2400*day
 }
 // Those of this place who can be met now.
 export function about(row){
  if(row.port)return peopleNear(world,row,row.r).filter(t=>!t.boat&&!t.ship)
- return castPeople(world,row,row.r).filter(t=>t.key.startsWith(row.id+'.'))
+ // They are theirs by their key. A wharf can reach past the yard, and
+ // whatever drifts is looked for wherever it has got to.
+ const reach=row.site?.settle?.floating||row.site?.crawler?4000:row.r+40
+ return castPeople(world,row,reach).filter(t=>t.key.startsWith(row.id+'.'))
 }
 function ends(faults,known,what){
  assert.ok(faults.length<=known,what+': '+faults.length+' places\n '+faults.slice(0,30).join('\n '))
@@ -50,20 +55,22 @@ for(const hour of [9,13,18,22,3])for(const row of lived){
 const line=row=>row.id+' ('+row.size+') '+[...seen.get(row)].map(([h,n])=>h+'h:'+n).join(' ')
 
 test('every place has the people its size asks for',()=>{
- ends(lived.filter(r=>roster.get(r).size<sizes[r.size][0]).map(r=>line(r)+' roster '+roster.get(r).size),243,'too few people')
+ ends(lived.filter(r=>roster.get(r).size<sizes[r.size][0]).map(r=>line(r)+' roster '+roster.get(r).size),0,'too few people')
 })
 test('people are about by day',()=>{
- ends(lived.filter(r=>[9,13,18].some(h=>seen.get(r).get(h)<Math.ceil(sizes[r.size][0]*.6))).map(line),177,'empty by day')
+ ends(lived.filter(r=>[9,13,18].some(h=>seen.get(r).get(h)<Math.ceil(sizes[r.size][0]*.6))).map(line),0,'empty by day')
 })
 test('somebody is up at night where many live',()=>{
- ends(lived.filter(r=>sizes[r.size][0]>=5&&(seen.get(r).get(22)<2||seen.get(r).get(3)<1)).map(line),135,'nobody up')
+ ends(lived.filter(r=>sizes[r.size][0]>=5&&(seen.get(r).get(22)<2||seen.get(r).get(3)<1)).map(line),0,'nobody up')
 })
 test('everybody who lives somewhere comes from the one population',()=>{
  const own=[]
  for(const row of rows){
-  if(!row.site||row.site.settle)continue
-  const n=sitePeople(row.id,()=>0,{time:world.w.time}).filter(t=>!t.ghost).length
-  if(n)own.push(row.id+' draws '+n+' of its own')
+  if(!row.site||row.site.settle||row.site.city)continue
+  at(row,13)
+  const known=new Set(castPeople(world,row,row.r+4000).map(t=>t.key))
+  const out=sitePeople(row.id,()=>0,{time:world.w.time}).filter(t=>!t.ghost&&(!t.when||t.when(null,0))&&!known.has(row.id+'.'+t.id))
+  if(out.length)own.push(row.id+' draws '+out.length+' of its own')
  }
- ends(own,89,'outside shared/population.js')
+ ends(own,0,'outside shared/population.js')
 })

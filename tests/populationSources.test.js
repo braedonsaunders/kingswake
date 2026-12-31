@@ -13,7 +13,7 @@ import {familyPose} from '../shared/farmRounds.js'
 import {family} from '../shared/farmFolk.js'
 import {hulls,vessel} from '../shared/navy.js'
 import {sites} from '../shared/sites.js'
-import {travellers} from '../shared/sitePeople.js'
+import {castPeople} from '../shared/population.js'
 import {journeys} from '../shared/wayfarers.js'
 import {roadCompany} from '../shared/roadPeople.js'
 
@@ -78,7 +78,7 @@ test('farm, pen, hold, child, volunteer and landmark contacts follow their shift
   assert.equal(folk.length,3)
   for(const t of folk)check(t)
   for(const s of sites)if(!s.settle&&!s.echo){
-   const group=travellers(game,s,false)
+   const group=castPeople(game,s,155)
    for(const t of group){check(t);seen.add(t.key)}
   }
  }

@@ -12,6 +12,7 @@ import {shipLife,orders,makeRoom,companyLife,cabinWatch,changeWatch,gunDivisions
 import {packetPlan} from '../shared/packetPeople.js'
 import {laneBoats} from '../shared/traffic.js'
 import {castPeople} from '../shared/population.js'
+import {gone,back} from '../shared/flight.js'
 import {protectionAt} from './kitOut.js'
 import {townAt} from '../shared/lakeside.js'
 import {siteBlocked} from '../shared/sites.js'
@@ -28,7 +29,6 @@ import {homeNear} from '../shared/farms.js'
 import {seats} from '../shared/seats.js'
 import {toWorld} from '../shared/steamDeck.js'
 import {trafficNear} from './marine.js'
-import {travellers} from '../shared/sitePeople.js'
 import {company} from '../shared/greatFolk.js'
 import {people,keyOf,spot} from '../shared/questPeople.js'
 import {readQuest,unlocked,emptyJournal} from '../shared/quests.js'
@@ -120,9 +120,14 @@ export function streetPeople(d,w,players=[],crowd=false){
  return out.filter(t=>(crowd||!child(t))&&!absent(w,t.key))
 }
 
+// A balloon that has just gone up took its pilot with it.
+function aloft(world,t){
+ const age=t.key.endsWith('.pilot')&&world.w.time-world.flown?.get(t.key.slice(0,-6))
+ return age>0&&age<gone+back
+}
 const batteries=gunDivisions()
 export function neighbours(world,q,crowd=false,reach=210){
- const w=world.w,v=w.province,out=[...eventPeople(world,q,reach),...processionPeople(world,q,reach),...passengers(world,q,reach),...travellers(world,q,false),...castPeople(world,q,reach)]
+ const w=world.w,v=w.province,out=[...eventPeople(world,q,reach),...processionPeople(world,q,reach),...passengers(world,q,reach),...castPeople(world,q,reach).filter(t=>!aloft(world,t))]
  if(world.traffic?.size)out.push(...roadTargets(world,q,'company'))
  const home=homeNear(world.atlas.source,q.x,q.z)
  if(home&&hypot(home.x-q.x,home.z-q.z)<150){

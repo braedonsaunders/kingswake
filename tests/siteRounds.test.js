@@ -2,14 +2,15 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loadAtlas} from '../server/atlas.js'
 import {sites,siteById,toWorld,markAt,reachMark} from '../shared/sites.js'
-import {sitePeople,travellers} from '../shared/sitePeople.js'
+import {sitePeople} from '../shared/sitePeople.js'
+import {castPeople} from '../shared/population.js'
 import {DAY,hasRound,siteRound,siteFolkAt,headroomAt} from '../shared/siteRounds.js'
 
 const {hypot,abs,PI}=Math
 const atlas=loadAtlas()
 const groundOf=site=>(x,z)=>{const w=toWorld(site,x,z);return atlas.height(w.x,w.z)-site.y}
 
-test('server travellers and client siteFolkAt agree across roadside and landmark sites',()=>{
+test('the population and client siteFolkAt agree across roadside and landmark sites',()=>{
  const landWithAwning=sites.find(s=>s.land?.big&&s.awning)
  const sample=[landWithAwning.id,'livery.west','motor.kiln','hangar.drift','find.buggy','find.car','find.carriage',
   'camp','haven','fleche','music','wasi','brigade','mine','gullrock','duchesnay','sturgeon','westair']
@@ -20,14 +21,14 @@ test('server travellers and client siteFolkAt agree across roadside and landmark
   const G=groundOf(site)
   for(const time of times){
    const world={atlas,w:{time,province:{justice:{},casualties:{}}}}
-   const list=travellers(world,site)
+   const list=castPeople(world,site)
    for(const p of sitePeople(id,G,{time})){
     if(p.fixed||p.ghost||p.boat!==undefined||!hasRound(site,p.id))continue
     if(p.when&&!p.when(null,+(time>=1440&&time<2280)))continue
     const at=siteFolkAt(site,p,world.w,G)
     const exp=toWorld(site,at.x,at.z)
     const hit=list.find(t=>t.key===id+'.'+p.id)
-    assert.ok(hit,`travellers missing ${id}.${p.id} at t=${time}`)
+    assert.ok(hit,`population missing ${id}.${p.id} at t=${time}`)
     assert.ok(hit.walk,`${id}.${p.id} should be marked walk:true for greet`)
     assert.ok(hypot(hit.x-exp.x,hit.z-exp.z)<1e-6,`xz mismatch for ${id}.${p.id} at t=${time}`)
     assert.ok(abs(hit.y-(site.y+at.y))<1e-6,`y mismatch for ${id}.${p.id} at t=${time}`)

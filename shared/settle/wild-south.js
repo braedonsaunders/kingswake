@@ -195,7 +195,7 @@ export default [
   ]
  },
 
- {id:'pine-ballroom',size:'stop',kind:'Woodland dance floor',on:'bush',
+ {id:'pine-ballroom',household:{size:'curio',why:'its dancers only come out on clear nights'},size:'stop',kind:'Woodland dance floor',on:'bush',
   name:'The Ballroom',x:3000,z:11250,yaw:0,r:40,
   sight:[[0,26,15]],
   text:'Four tall pines hold a brass chandelier above a laid maple floor. An upright piano waits at the edge of the clearing.',
