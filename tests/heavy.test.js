@@ -69,7 +69,7 @@ test('the server accepts shoulders, head and extended grips in motion at full sc
    who.update(t,i<16?1:0,i<16?0:(i-16)/16,false,e,t)
    who.group.updateMatrixWorld(true)
    const row=joints(who.group.matrixWorld,who.bones,false,e.id)
-   const [target]=targetsAt({},[e],{poses:[row]})
+   const [target]=targetsAt({w:{time:t},combat:{frames:[]}},[e],{poses:[row]})
    assert.ok(target.bones,role+' '+i)
   }
  }
