@@ -1,44 +1,14 @@
 import {from} from '../shared/plan.js'
 import {seeded} from '../shared/rules.js'
 import {Mason,iron,oak,brass,sides,lime} from './portsMason.js'
-import {plant,crown} from './portsGreens.js'
+import {crown} from './portsGreens.js'
 import {yardBlock} from './portsCitiesYard.js'
 import {bed,locomotive} from './portsCitiesStation.js'
 import {atmosphere} from './portsAir.js'
 
-const {sin,cos,PI,abs,ceil}=Math
+const {cos,sin,PI}=Math
 const coal=0x433637,clay=0x9a7157,ash=0x65594e,green=0x24463b,straw=0xd2ac67
 
-// Wheel tracks last longer than the stones at the edge of town.
-// Scatter the last setts into the verge instead of cutting them off square.
-function* lane(f,b,chart){
- const back=b.edge==='back',r=seeded(b.x),n=ceil(b.w)
- const point=(i,j)=>{
-  const u=i/n,v=j/10-.5,x=(u-.5)*b.w
-  const t=back?0:b.edge==='west'?1-u:u
-  const z=v*(back?5.3:b.d*(1-t*.58))+(back?.57*sin(.24*x):b.edge==='west'?x*.095-2.26:-.6)
-  const p=from(b,x,z)
-  const y=chart.height(p.x,p.z)-b.y+.087
-  return [x,y,z]
- }
- let row
- for(let i=0;i<=n;i++){
-  const next=Array.from({length:11},(_,j)=>point(i,j))
-  if(i)for(let j=0;j<10;j++){
-   const t=back?.4:b.edge==='west'?1-i/n:i/n
-   const side=abs(j-4.5),rut=side===1.5
-   if(!back&&t<.19||t*(.72+side*.14)>.65+r()*.31)continue
-   const c=rut?ash:t>.48?clay:0xa68f73
-   f.face('pave',c,row[j],row[j+1],next[j+1],next[j],.84+.16*r())
-   if(side===4.5&&r()<.64){
-    const [x,y,z]=next[j?10:0]
-    plant(f,10,x,y-.09,z,.18+r()*.41,.77,i)
-   }
-  }
-  row=next
-  if(i%6===5)yield
- }
-}
 function shed(f,b){
  const x=b.w*.42,z=b.d*.31,h=3.41+x*.11,g=f.at(0,0,-b.d*.15)
  g.box('oak',green,0,-2,0,2*x,h+2,2*z)
@@ -74,12 +44,11 @@ function* track(f,b){
  }
 }
 
-export function* edgeBlocks(m,s,row,chart){
+export function* edgeBlocks(m,s,row){
  for(const [i,b] of s.outer.plots.entries()){
   if(b.plot.gone||b.bay)continue
   const f=m.at(b.x-s.x,b.y,b.z-s.z,b.a)
   if(row.ground){
-   if(b.kind==='lane')yield* lane(f,b,chart)
    if(b.kind==='shed')shed(f,b)
    if(b.kind==='siding')yield* track(f,b)
    if(b.kind==='garden'||b.kind==='yard'){

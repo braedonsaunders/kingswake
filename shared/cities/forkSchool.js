@@ -1,8 +1,8 @@
 import {block,from} from '../plan.js'
 
-const {PI,hypot,atan2}=Math
-// The high shelf south of the highway carries two streets. Keep the
-// survey between the houses and follow it right down to the back lane.
+const {PI,hypot}=Math
+// The high shelf south of the highway carries two streets from the shared
+// road survey. Place the houses and yards cleanly clear of their verges.
 export function schoolRoad(add){
  const plots=[]
  const lot=(key,kind,x,z,w,d,a=0)=>{
@@ -11,17 +11,6 @@ export function schoolRoad(add){
   plots.push(b)
   return b
  }
- let bends=0
- const lane=(taper,...points)=>{
-  for(let i=1;i<points.length;i++){
-   const [x,z]=points[i-1],[u,v]=points[i]
-   const b=lot('bend'+bends++,'lane',(x+u)/2,(z+v)/2,8,hypot(u-x,v-z),atan2(u-x,v-z))
-   b.plot.shape.length=0
-   if(taper&&i===points.length-1)b.taper=true
-  }
- }
- lane(true,[-102,-5],[-103,23],[-107,50],[-105,75],[-102,101],[-103,129],[-108,151])
- lane(false,[-194,75],[-177,73],[-152,72],[-129,75],[-105,75],[-79,73],[-53,72],[-31,65],[-6,55],[16,53],[38,50],[63,47],[62,26])
  const house=(key,kind,x,z,w,d,a,h)=>{
   const b=lot(key,kind,x,z,w,d,a)
   b.h=h
@@ -65,7 +54,7 @@ export function schoolRoad(add){
  for(const [x,z,a] of [[-135,17,.12],[-135,41,-.15],[-195,36,-.31],[-187,102,.11],[-129,112,.21],[-88,116,-.32],[-45,97,.16],[-39,82,-.31]]){
   house('shed'+x+'-'+z,'shed',x,z,8,6,a,3.14)
  }
- for(const [x,z,w,d,a] of [[-166,23,47,42,-.067],[-164,131,67,38,.068],[-72,126,19,31,-.2]]){
+ for(const [x,z,w,d,a] of [[-166,23,47,42,-.067],[-164,131,64,38,.068],[-72,126,19,31,-.2]]){
   const b=lot('field'+x,'field',x,z,w,d,a)
   b.plot.shape.length=0
  }

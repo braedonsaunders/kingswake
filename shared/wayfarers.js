@@ -71,7 +71,7 @@ for(const [road,r] of roadLines.entries()){
  const folk=path?roster.filter(o=>o.kind==='walk'||o.role==='rover'):roster.filter(o=>o.role!=='mail'&&(rich||o.kind!=='car'))
  for(let i=0;i<n;i++){
   const id=-(road*100+i),roll=random()
-  const who=road<47&&!i?travellers.get('mail'):folk[floor(roll*folk.length)]
+  const who=r.street?travellers.get(r.street):road<47&&!i?travellers.get('mail'):folk[floor(roll*folk.length)]
   const {kind,role}=who
   const slow=role==='funeral'||role==='flock'||role==='cattle'
   const speed=(slow?1.6:role==='doctor'?10:({walk:1.52,car:12,horse:6,buggy:4,carriage:5})[kind])*(.86+.34*random())
@@ -79,7 +79,10 @@ for(const [road,r] of roadLines.entries()){
   if(role==='mail'||wares[role]){
    // Five game hours between mail stops, including a twenty minute stay.
    j.stop=role==='mail'?20:36
-   j.leg=length/max(1,round(length/(role==='mail'?1450:640)))
+   // The third change of team out of Corvenne is by the east
+   // shops at Bellows Fork. The return coach calls on the other side.
+   const legs=road===43&&role==='mail'?11:max(1,round(length/(role==='mail'?1450:640)))
+   j.leg=length/legs
    j.period=role==='mail'?300:200
    j.speed=j.leg/(j.period-j.stop)
    j.phase=role==='mail'?0:floor(j.phase/j.leg)*j.leg
