@@ -168,6 +168,11 @@ export function shopPlan(port,l,row,address){
  solid.push({x:0,z:(z+.43-Z)/2,w:l.w,d:z+.43+Z})
  const side=s.side={x:f*(X-.72),z:(z+Z)/2+.14,w:.6,d:min(3.2,Z-z-1.18)}
  solid.push(side)
+ // Keep walkers clear of the opposite-wall showcase, stove and corner stock when wide enough.
+ const floorDepth=Z-z
+ if(l.w>=8.2&&floorDepth>=3.2){
+  solid.push({x:-f*(X-.85),z:(z+Z)/2+.25,w:1.05,d:max(1.8,floorDepth-2.1)})
+ }
  if(grocery){
   for(const c of counters){
    const drug=c.role===2,goods=drug?['cordial','tonic','laudanum','charcoal']:['bannock','stew','oil','rope']

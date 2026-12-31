@@ -9,7 +9,7 @@ import {stride,nearbyGround} from '../shared/lakeside.js'
 import {district} from '../shared/streets.js'
 import {echoes,hearsay} from '../shared/echoes.js'
 import {crowns} from '../shared/purse.js'
-import {walled} from '../src/sightline.js'
+import {walled} from '../shared/sightline.js'
 
 function sinking(more=()=>{}){
  const news=[],w=new World(null,()=>{}),p=w.add('one','Rowan'),s=p.ship

@@ -13,7 +13,7 @@ import {streetCalls} from '../shared/justice.js'
 import {yearLine,greet} from '../shared/strangers.js'
 import {introduction,reply,noticed,remark} from '../shared/peopleTalk.js'
 import {mannerOf} from './greetings.js'
-import {behind,walled,screened} from './sightline.js'
+import {behind,walled,screened} from '../shared/sightline.js'
 import {peopleSources} from './peopleSources.js'
 import {listeners} from './peopleListeners.js'
 

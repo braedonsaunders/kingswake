@@ -4,7 +4,7 @@
 // and where everybody is follows from the clock, like the boat herself.
 import * as T from 'three'
 import {seeded} from '../shared/rules.js'
-import {headOf,nextIn,visit} from '../shared/ferries.js'
+import {headOf,nextIn,visit,wharves} from '../shared/ferries.js'
 import {laneBoats} from '../shared/traffic.js'
 import {outfit} from './wardrobe.js'
 import {Mason,iron} from './portsMason.js'
@@ -30,7 +30,8 @@ export function makeFerries(g,chart,throng){
  function aboard(rig,x,z,y){V.set(x,y,z).applyMatrix4(rig.matrixWorld);return {x:V.x,y:V.y,z:V.z}}
  function update(dt,camera,time,live,root){
   const eye=camera.position
-  let head=null,best=140;for(const p of chart.ports){if(abs(p.x-eye.x)>420||abs(p.z-eye.z)>420)continue;const h=headOf(chart,p.id);if(!h)continue;const d=hypot(h.x-eye.x,h.z-eye.z);if(d<best){best=d;head=h}}
+  let head=null,best=140
+  for(const p of chart.ports.concat(wharves)){if(abs(p.x-eye.x)>420||abs(p.z-eye.z)>420)continue;const h=headOf(chart,p.id);if(!h)continue;const d=hypot(h.x-eye.x,h.z-eye.z);if(d<best){best=d;head=h}}
   const v=head&&nextIn(chart,list(),head.id,time)
   if(!v||v.began-time>75){drop();return}
   const {o,began}=v,h=Math.round((began+o.start-o.run)/(o.P/2)),l=live.get(o.id)
