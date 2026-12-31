@@ -101,6 +101,7 @@ function plan(t,i){
  if(k==='inn')s.beasts=[{kind:'horse',x:7.9,z:.13,a:-.6,size:.86,coat:'roan',graze:true}]
  s.dirt.push([H.x,H.z+d/2,H.x,3.4,1.12],[4,3,4,-3,1.5])
  s.floors.push(R.floor)
+ s.shape.push(R.cut)
  s.rooms.push(R.dark)
  // By the corner of the house, clear of the counter.
  s.beasts=houseDog('homestead',s.beasts||[],H.x+w/2+1.4,H.z+d/2+.9)

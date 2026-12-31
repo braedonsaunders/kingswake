@@ -17,7 +17,7 @@ export const camp={
  rumour:'Up the West Arm there is a round bay with a camp on it. Good beds. Better fish. Ask them what happened to the wagon seat.',
  talk:'The camp on Round Bay',
  x:-34004,z:-1452,y:1.65,yaw:PI/2,r:92,
- shape:[{x:0,z:-32,w:96,d:42,y:1.55,fall:15,mode:'raise'},{x:0,z:-32,w:88,d:36,y:1.62,fall:9},{x:-25,z:15,w:11,d:14,y:-2.8,fall:6.5,mode:'cut'},{x:-2,z:26,w:16,d:36,y:-2.4,fall:8,mode:'cut'}],
+ shape:[{x:0,z:-32,w:96,d:42,y:1.55,fall:15,mode:'raise'},{x:0,z:-32,w:88,d:36,y:1.62,fall:9},{x:-25,z:15,w:11,d:14,y:-2.8,fall:6.5,mode:'cut'},{x:-2,z:26,w:16,d:36,y:-2.4,fall:8,mode:'cut'},L.cut],
  clear:[{x:0,z:-24,w:78,d:34,lawn:true},{x:0,z:-33.5,w:17,d:16},...cabins.map(c=>({x:c.x,z:c.z,r:4.6})),{x:fry.x,z:fry.z,r:8.6},{x:-2,z:-16,w:2.6,d:24,path:true},{x:7,z:-20,w:16,d:2.2,path:true},{x:-14,z:-24,w:26,d:1.8,path:true},{x:15,z:-24.5,w:26,d:1.6,path:true},{x:-24,z:-12,w:1.8,d:24,path:true},
   {x:-2,z:2,w:9,d:11},{x:-25,z:1,w:13,d:9},{x:shed.x,z:shed.z,r:4},{x:31,z:-15,r:3},{x:9.5,z:-3.6,r:2.6},{x:den.x,z:den.z,r:6},{x:-41,z:-46,w:3,d:26,path:true}],
  beacon:[{x:0,z:-31,y:4,colour:0xffa850,size:7,flame:true},{x:fry.x,z:fry.z,y:1.5,colour:0xff8a38,size:8,flame:true}],

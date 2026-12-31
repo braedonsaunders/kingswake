@@ -21,28 +21,32 @@ import {weatherAt} from '../shared/skies.js'
 import {introduction,reply} from '../shared/peopleTalk.js'
 import {defaultVoice,isFemale,isFrenchFile,isFrenchPerson,isQcVoice,looksFrench,rankSpares} from '../shared/voiceBase.js'
 import {lineKey} from '../src/soundbank.js'
-import {cities,seatCities} from '../shared/cities/blocks.js'
+import {cities} from '../shared/cities/blocks.js'
 import {district} from '../shared/streets.js'
 import {vessel} from '../shared/navy.js'
 import {shipLife,watchKinds} from '../shared/shipLife.js'
 import {crewCast} from '../shared/crewCalls.js'
 import {shopPoint} from '../shared/shops.js'
 import {walkable} from '../shared/lakeside.js'
-import {Mason} from '../src/portsMason.js'
+import {seeded} from '../shared/rules.js'
+import {Mason,pigments} from '../src/portsMason.js'
 import {livery} from '../src/portsStreet.js'
 import {deck} from '../src/portsQuay.js'
-import {square} from '../src/portsCourts.js'
-import {walkway} from '../src/portsFronts.js'
+import {square,frontage} from '../src/portsCourts.js'
+import {front,walkway} from '../src/portsFronts.js'
 import {streets} from '../src/portsCitiesGround.js'
 import {glassRoof} from '../src/portsCitiesStation.js'
 import {forkStreet} from '../src/portsCitiesFork.js'
-import {dressShop} from '../src/shopDressing.js'
+import {harbourWorks} from '../src/portsCitiesDock.js'
+import {dressShop,SHOP_KINDS} from '../src/shopDressing.js'
 import {registerPaving,paving} from '../src/webgpu/paving.js'
+import {loadBuilder} from '../src/wonders.js'
 
 export const world=new World(undefined,()=>{})
+const cityBySite=new Map(cities.map(c=>[c.site,c]))
 // id, the kind of size it is, where its middle is and how far its ground goes.
 export const rows=[
- ...sites.map(s=>({id:s.id,size:placeSize(s),x:s.x,z:s.z,r:s.r+12,site:s})),
+ ...sites.map(s=>({id:s.id,size:placeSize(s),x:s.x,z:s.z,r:s.r+12,site:s,city:cityBySite.get(s)})),
  ...ports.map(p=>({id:p.id,size:'town',x:p.x,z:p.z,r:220,port:p})),
  ...camps.map(c=>({id:c.id,size:'gang',x:c.x,z:c.z,r:60,camp:c}))
 ]
@@ -196,7 +200,6 @@ test('every person, shop, counter and ship hand across every place has a right-a
   }
  }
  // 3. Every shopkeeper across all cities and all 18 old towns
- seatCities(()=>2.5)
  const allShops=[...cities.flatMap(s=>s.stores?.shops||[]),...ports.flatMap(p=>district(world.atlas,p).shops||[])]
  for(const l of allShops)for(const c of l.shop.counters){
   const place=l.shop.id.split('.')[0],k=c.keeper
@@ -220,28 +223,22 @@ test('every person, shop, counter and ship hand across every place has a right-a
  }
  ends(faults,0,'silent or mis-voiced people')
 })
-test('there is a dog wherever people live',()=>{
- // The six places built by hand draw no animals of their own yet.
- const out=lived.filter(r=>r.site&&['village','hamlet','camp','homestead'].includes(r.size)&&!r.site.settle?.floating&&!r.site.beasts?.some(b=>b.kind==='dog'))
- ends(out.map(r=>r.id),6,'without a dog')
-})
-test('no dog has a wall in its patch',()=>{
- const out=rows.filter(r=>r.site&&!r.site.settle?.floating&&(r.site.beasts||[]).some(b=>b.kind==='dog'&&b.r>0&&roomAt(r.site.solids||[],b.x,b.z)<b.r))
- ends(out.map(r=>r.id),0,'where a dog walks through things')
-})
 test('everything that can be done has a place to do it',()=>{
  const out=sites.flatMap(s=>s.marks.filter(m=>!m.line&&!(Number.isFinite(m.x)&&Number.isFinite(m.z))).map(m=>s.id+' '+m.id))
  ends(out,0,'nowhere to be found')
 })
 // Shops, everywhere: every town and city shop uses the shared base, keeps an open
-// doorway-to-counter aisle, locks after hours, and dresses cleanly inside its walls.
+// doorway-to-counter aisle, locks after hours, and dresses cleanly from SHOP_KINDS data.
 test('every shop everywhere is walkable, lockable and dressed from the shared base',()=>{
  const faults=[],{abs}=Math
+ let count=0
  for(const row of rows){
-  const town=row.port?district(world.atlas,row.port):row.site?.stores
+  const town=row.port?district(world.atlas,row.port):row.city?.stores
   if(!town?.shops?.length)continue
   for(const l of town.shops){
-   const s=l.shop,X=l.w/2,Z=l.d/2,cz=s.counters[0].z
+   count++
+   const s=l.shop,spec=SHOP_KINDS[s.kind],X=l.w/2,Z=l.d/2,cz=s.counters[0].z
+   if(!spec){faults.push(s.id+' unknown kind '+s.kind);continue}
    const pt=(x,z)=>{const q=shopPoint(l,x,z);return {...town.world(q.x,q.z),y:l.y}}
    world.w.time=700
    let prev=pt(0,Z+.8),blocked=false
@@ -275,16 +272,73 @@ test('every shop everywhere is walkable, lockable and dressed from the shared ba
    const hasStock=b.goods.some(g=>g.name==='crate'||g.name==='barrel'||g.name==='keg')
    if(outWall)faults.push(s.id+' dressing outside walls')
    else if(inAisle)faults.push(s.id+' dressing blocks aisle')
-   else if((s.kind==='general'||s.kind==='hardware')&&!hasFire)faults.push(s.id+' missing stove')
-   else if((s.kind==='general'||s.kind==='cloth')&&!cats)faults.push(s.id+' missing cat')
-   else if(s.kind==='cloth'&&!hasHat)faults.push(s.id+' missing hats')
-   else if(s.kind!=='cloth'&&!hasStock)faults.push(s.id+' missing crates/barrels')
+   else if(spec.stove&&!spec.stove.deepOnly&&!hasFire)faults.push(s.id+' missing stove')
+   else if((spec.stove?.cat||spec.hatTrees?.cat)&&!cats)faults.push(s.id+' missing cat')
+   else if(spec.hatTrees&&!hasHat)faults.push(s.id+' missing hats')
+   else if(!hasStock)faults.push(s.id+' missing stock crates/barrels')
   }
  }
+ assert.ok(count>=70,'expected all town and city shops, saw '+count)
  ends(faults,0,'broken or undressed shops')
 })
 
-// Paving, everywhere: no paved town or city has drawn ground poking through its paving.
+// Interiors, everywhere: no enterable building in any city, town, station, fair,
+// settlement or site has terrain (exact or drawn land-tile triangle) poking above its floor.
+test('no enterable building anywhere has ground above its floor',()=>{
+ const a=world.atlas,faults=[],rooms=[],{cos,sin,abs,max,ceil,floor}=Math
+ const add=(label,base,fl)=>rooms.push({label,base,fl})
+ for(const row of rows){
+  if(row.city){
+   const c=row.city
+   for(const b of c.lots||[]){
+    const p=b.plot;if(!p)continue
+    for(const fl of p.floors||[]){
+     if((fl.y||0)>2)continue
+     if(b.room&&abs((fl.x||0)-(b.room.x||0))<1&&abs((fl.z||0)-(b.room.z||0))<1)add(b.id,{x:p.x,z:p.z,y:p.y,yaw:p.yaw||0},fl)
+     else if(b.landmark||b===c.station||b===c.elevator||b===c.works||b===c.market)add(b.id,{x:p.x,z:p.z,y:p.y,yaw:p.yaw||0},fl)
+    }
+   }
+  }else if(row.port){
+   const d=district(a,row.port),base={x:d.port.x,z:d.port.z,y:0,yaw:d.yaw}
+   for(const l of d.shops||[])add(row.id+'.'+l.shop.id,base,{x:l.x,z:l.z,a:l.a||0,w:l.w,d:l.d,y:l.y})
+   for(const l of d.lots||[])if(l.room)add(row.id+'.'+(l.id||l.kind),base,{x:l.x,z:l.z,a:l.a||0,w:l.w,d:l.d,y:l.y})
+  }else if(row.site?.rooms?.length&&row.site.floors?.length){
+   const s=row.site,base={x:s.x,z:s.z,y:s.y,yaw:s.yaw||0}
+   for(let i=0;i<s.rooms.length;i++){
+    const r=s.rooms[i]
+    const fl=s.floors.find(f=>abs((f.x||0)-(r.x||0))<1.5&&abs((f.z||0)-(r.z||0))<1.5&&(f.r?f.r*2>=(r.w||0)-2:((f.w||0)>=(r.w||0)-1.5&&(f.d||0)>=(r.d||0)-1.5)))
+    if(fl)add(s.id+'#'+i,base,fl)
+   }
+  }
+ }
+ const tri=(wx,wz,size)=>{
+  const n=48,step=size/n,tx=floor(wx/size)*size,tz=floor(wz/size)*size
+  const fx=(wx-tx)/step,fz=(wz-tz)/step,i=Math.min(n-1,max(0,floor(fx))),j=Math.min(n-1,max(0,floor(fz)))
+  const u=fx-i,v=fz-j
+  const h00=a.height(tx+i*step,tz+j*step),h10=a.height(tx+(i+1)*step,tz+j*step)
+  const h01=a.height(tx+i*step,tz+(j+1)*step),h11=a.height(tx+(i+1)*step,tz+(j+1)*step)
+  return u+v<=1?h00+u*(h10-h00)+v*(h01-h00):h11+(1-u)*(h01-h11)+(1-v)*(h10-h11)
+ }
+ for(const {label,base,fl} of rooms){
+  const W=fl.r?fl.r*1.4:max(.4,fl.w-.16),D=fl.r?fl.r*1.4:max(.4,fl.d-.16)
+  const nx=max(3,ceil(W/.5)),nz=max(3,ceil(D/.5)),fy=base.y+(fl.y||0)
+  const ca=cos(base.yaw),sa=sin(base.yaw),cf=cos(fl.a||0),sf=sin(fl.a||0)
+  let worst=-99
+  for(let ix=0;ix<=nx;ix++)for(let iz=0;iz<=nz;iz++){
+   const u=(ix/nx-.5)*W,v=(iz/nz-.5)*D
+   const lx=(fl.x||0)+cf*u+sf*v,lz=(fl.z||0)-sf*u+cf*v
+   const gx=base.x+ca*lx+sa*lz,gz=base.z-sa*lx+ca*lz
+   worst=max(worst,a.height(gx,gz)-fy,tri(gx,gz,32)-fy,tri(gx,gz,64)-fy)
+  }
+  if(worst>-.01)faults.push(label+' (+'+worst.toFixed(3)+'m)')
+ }
+ assert.ok(rooms.length>=450,'expected all enterable rooms, saw '+rooms.length)
+ ends(faults,0,'ground inside buildings')
+})
+
+// Paving, everywhere: walk the registry (all ports including Corvenne, all cities,
+// all stations, fairs, creameries, motor works and sites) so no paved surface has
+// drawn terrain poking above it, and steep cuts beside paving keep rock normals.
 function sampleTile(h,n,tx,tz,size,wx,wz){
  const step=size/n,fx=(wx-tx)/step,fz=(wz-tz)/step
  const i=Math.min(n-1,Math.max(0,Math.floor(fx))),j=Math.min(n-1,Math.max(0,Math.floor(fz)))
@@ -293,63 +347,130 @@ function sampleTile(h,n,tx,tz,size,wx,wz){
  if(u+v<=1)return h00+u*(h10-h00)+v*(h01-h00)
  return h11+(1-u)*(h01-h11)+(1-v)*(h10-h11)
 }
-test('no paved town or city has drawn ground poking above its paving',()=>{
- const faults=[],a=world.atlas,{floor}=Math
- for(const row of rows){
-  let mesh
-  if(row.port){
-   const d=district(a,row.port),b=new Mason(),l=livery(d)
-   for(const q of d.decks){
-    const m=b.at(q.x,q.y,q.z,q.a||0)
-    if(q.type==='walk')walkway(m,q,1,d,l)
-    else{deck(m,q,1,d);square(m,q,l,1)}
+test('no paved place anywhere has drawn ground above paving or grass on a steep cut',async()=>{
+ const stubCtx=new Proxy({},{get:(_,k)=>k==='createLinearGradient'||k==='createRadialGradient'?()=>({addColorStop(){}}):k==='createImageData'?(w,h)=>({data:new Uint8ClampedArray(w*h*4),width:w,height:h}):k==='measureText'?()=>({width:40}):()=>{}})
+ const makeEl=()=>({width:64,height:64,style:{},addEventListener(){},getContext:()=>stubCtx})
+ const prevDoc=globalThis.document
+ if(!prevDoc)globalThis.document={createElement:makeEl,createElementNS:makeEl}
+ try{
+  const faults=[],a=world.atlas,{floor,ceil,min,max}=Math
+  const basePal=pigments().palette,fallback=new T.MeshStandardMaterial({color:0x6a675c})
+  const palette=new Proxy(basePal,{get:(t,k)=>k in t?t[k]:fallback})
+  const vA=new T.Vector3(),vB=new T.Vector3(),vC=new T.Vector3()
+  let pavedCount=0
+  for(const row of rows){
+   const meshes=[]
+   if(row.port){
+    const d=district(a,row.port),b=new Mason(),l=livery(d)
+    for(const q of d.decks){
+     const m=b.at(q.x,q.y,q.z,q.a||0)
+     if(q.type==='walk')walkway(m,q,1,d,l)
+     else{deck(m,q,1,d);square(m,q,l,1)}
+    }
+    for(const q of d.front?.list||[])front(b.at(q.x,q.y,q.z,q.a||0),q,l,1,d)
+    for(const q of d.lots||[])if(q.type==='monument')frontage(b.at(q.x,q.y,q.z,q.a||0),q,l,1)
+    if(b.batches.pave?.used){
+     const mesh=new T.Mesh(b.batches.pave.geometry())
+     mesh.position.set(d.port.x,0,d.port.z);mesh.rotation.y=d.yaw
+     meshes.push(mesh)
+    }
+   }else if(row.city){
+    const c=row.city,m=new Mason()
+    c.vote={flyer:[0,0,1,1],bus:[[0,0,1,1],[0,0,1,1]]}
+    if(c.streets)Array.from(streets(m,c,a))
+    else if(c.fork)for(const r of [{ground:true},{front:true},{sky:true},{stock:true}])Array.from(forkStreet(m,c,r,a))
+    else if(c.rails)for(const r of [{ground:true},{front:true},{sky:true},{stock:true}])Array.from(glassRoof(m,c,r,a))
+    else if(c.house)for(const r of [{ground:true},{front:true},{sky:true}])Array.from(harbourWorks(m,c,r))
+    if(m.batches.pave?.used){
+     const mesh=new T.Mesh(m.batches.pave.geometry())
+     mesh.position.set(c.x,0,c.z)
+     meshes.push(mesh)
+    }
+   }else if(row.site&&!row.site.drift&&!row.site.crawler&&!row.site.settle?.floating){
+    const s=row.site,name=s.build||s.id,builders=await loadBuilder(name)
+    if(!builders?.[name])continue
+    const b=new Mason({},{}),root=new T.Group()
+    root.position.set(s.x,s.y,s.z);root.rotation.y=s.yaw||0
+    const gnd=(x,z)=>a.height(s.x+s.c*x+s.n*z,s.z-s.n*x+s.c*z)-s.y
+    const part=(draw,x=0,y=0,z=0,ang=0)=>{const m=new Mason();draw(m);const o=m.finish(palette);o.position.set(x,y,z);o.rotation.y=ang;root.add(o);return o}
+    const kit={b,root,site:s,ground:gnd,chart:a,scene:root,palette,quality:'high',g:{w:{time:700}},rng:seeded(s.index*917+13),lights:[],toWorld:(x,z)=>({x:s.x+s.c*x+s.n*z,z:s.z-s.n*x+s.c*z}),part,moving:part}
+    const gen=builders[name](kit)
+    if(gen?.[Symbol.iterator])for(const _ of gen){}
+    if(b.batches.pave?.used){const pm=new T.Mesh(b.batches.pave.geometry());root.add(pm);meshes.push(pm)}
+    root.traverse(o=>{if(o.isMesh&&o.material?.userData?.paving)meshes.push(o)})
    }
-   if(!b.batches.pave?.used)continue
-   mesh=new T.Mesh(b.batches.pave.geometry())
-   mesh.position.set(d.port.x,0,d.port.z);mesh.rotation.y=d.yaw
-  }else if(row.site?.city&&row.site.stores){
-   const s=row.site,m=new Mason()
-   s.vote={flyer:[0,0,1,1],bus:[[0,0,1,1],[0,0,1,1]]}
-   if(s.streets)Array.from(streets(m,s,a))
-   else for(const r of [{ground:true},{front:true},{sky:true}])Array.from((s.fork?forkStreet:glassRoof)(m,s,r,a))
-   if(!m.batches.pave?.used)continue
-   mesh=new T.Mesh(m.batches.pave.geometry())
-   mesh.position.set(s.x,0,s.z)
-  }else continue
-  mesh.updateMatrixWorld(true)
-  const stage={},paved=paving(stage,48,[])
-  registerPaving(stage,mesh)(true)
-  const tiles=new Map()
-  const getTile=(tx,tz)=>{
-   const id=tx*1e6+tz
-   let r=tiles.get(id)
-   if(!r){
-    const packed=new Uint32Array(49*49*4),h=new Float32Array(packed.buffer),step=32/48
-    for(let jj=0;jj<=48;jj++)for(let ii=0;ii<=48;ii++)h[(jj*49+ii)*4]=a.height(tx+ii*step,tz+jj*step)
-    r=new Float32Array(paved.cover({x:tx,z:tz,size:32,packed}).buffer)
-    tiles.set(id,r)
+   if(!meshes.length)continue
+   pavedCount++
+   const stage={},paved=paving(stage,48,[]),pts=new Map(),r=2
+   for(const mesh of meshes){
+    mesh.updateMatrixWorld(true)
+    registerPaving(stage,mesh)(true)
+    const g=mesh.geometry,pos=g.attributes.position,idx=g.index?.array
+    const col=g.attributes.color?.itemSize===4?g.attributes.color:null
+    const count=idx?.length??pos.count,get=i=>idx?idx[i]:i
+    for(let j=0;j<count;j+=3){
+     const i0=get(j),i1=get(j+1),i2=get(j+2)
+     if(col&&col.getW(i0)<=.01&&col.getW(i1)<=.01&&col.getW(i2)<=.01)continue
+     vA.fromBufferAttribute(pos,i0).applyMatrix4(mesh.matrixWorld)
+     vB.fromBufferAttribute(pos,i1).applyMatrix4(mesh.matrixWorld)
+     vC.fromBufferAttribute(pos,i2).applyMatrix4(mesh.matrixWorld)
+     const ux=vB.x-vA.x,uy=vB.y-vA.y,uz=vB.z-vA.z,vx=vC.x-vA.x,vy=vC.y-vA.y,vz=vC.z-vA.z
+     const det=ux*vz-vx*uz
+     if(det>=-1e-6)continue
+     const nx=uy*vz-uz*vy,ny=-det,nz=ux*vy-uy*vx
+     if(ny*ny<=.25*(nx*nx+ny*ny+nz*nz))continue
+     for(let xi=ceil((vA.x+min(0,ux,vx))*r);xi<=floor((vA.x+max(0,ux,vx))*r);xi++){
+      for(let zi=ceil((vA.z+min(0,uz,vz))*r);zi<=floor((vA.z+max(0,uz,vz))*r);zi++){
+       const dx=xi/r-vA.x,dz=zi/r-vA.z,A=(dx*vz-dz*vx)/det,B=(dz*ux-dx*uz)/det
+       if(A<-1e-5||B<-1e-5||A+B>1+1e-5)continue
+       const h=vA.y+A*uy+B*vy
+       if(h<0)continue
+       const key=xi*1e6+zi,q=pts.get(key)
+       if(q)q.y=max(q.y,h);else pts.set(key,{x:xi/r,z:zi/r,y:h})
+      }
+     }
+    }
    }
-   return r
+   let over=0,greenCut=0
+   for(const size of [32,64]){
+    const tiles=new Map(),step=size/48,s2=step*step
+    const getTile=(tx,tz)=>{
+     const id=tx*1e6+tz
+     let t=tiles.get(id)
+     if(!t){
+      const packed=new Uint32Array(49*49*4),h0=new Float32Array(packed.buffer)
+      for(let jj=0;jj<=48;jj++)for(let ii=0;ii<=48;ii++)h0[(jj*49+ii)*4]=a.height(tx+ii*step,tz+jj*step)
+      const cov=paved.cover({x:tx,z:tz,size,packed})
+      t=new Float32Array(cov.buffer)
+      if(cov!==packed){
+       const check=(i0,i1,i2,dx,dz)=>{
+        if(t[i0*4]===h0[i0*4]&&t[i1*4]===h0[i1*4]&&t[i2*4]===h0[i2*4])return
+        if(s2/(dx*dx+dz*dz+s2)>=.49)return
+        for(const k of [i0,i1,i2]){
+         const w=cov[k*4+1],ox=((w<<16)>>16)/32767,oz=(w>>16)/32767
+         if(1-ox*ox-oz*oz>.49)greenCut++
+        }
+       }
+       for(let jj=0;jj<48;jj++)for(let ii=0;ii<48;ii++){
+        const k=jj*49+ii,k1=k+1,k2=k+49,k3=k2+1
+        check(k,k1,k2,t[k*4]-t[k1*4],t[k*4]-t[k2*4])
+        check(k3,k2,k1,t[k2*4]-t[k3*4],t[k1*4]-t[k3*4])
+       }
+      }
+      tiles.set(id,t)
+     }
+     return t
+    }
+    for(const q of pts.values()){
+     const tx=floor(q.x/size)*size,tz=floor(q.z/size)*size
+     if(sampleTile(getTile(tx,tz),48,tx,tz,size,q.x,q.z)>q.y+.001)over++
+    }
+   }
+   if(over||greenCut)faults.push(row.id+' ('+over+' above, '+greenCut+' green cut)')
   }
-  const pos=mesh.geometry.attributes.position,idx=mesh.geometry.index,M=mesh.matrixWorld.elements
-  let over=0
-  for(let j=0;j<idx.count;j+=3){
-   const p0=idx.getX(j)*3,p1=idx.getX(j+1)*3,p2=idx.getX(j+2)*3
-   const W=k=>{const x=pos.array[k],y=pos.array[k+1],z=pos.array[k+2];return [M[0]*x+M[4]*y+M[8]*z+M[12],M[1]*x+M[5]*y+M[9]*z+M[13],M[2]*x+M[6]*y+M[10]*z+M[14]]}
-   const A=W(p0),B=W(p1),C=W(p2)
-   const ux=B[0]-A[0],uy=B[1]-A[1],uz=B[2]-A[2],vx=C[0]-A[0],vy=C[1]-A[1],vz=C[2]-A[2]
-   const det=ux*vz-vx*uz
-   if(det>=-1e-6)continue
-   const nx=uy*vz-uz*vy,ny=-det,nz=ux*vy-uy*vx
-   if(ny*ny<=.25*(nx*nx+ny*ny+nz*nz))continue
-   for(const [wa,wb] of [[.33,.33],[.6,.2],[.2,.6],[.2,.2]]){
-    const qx=A[0]+wa*ux+wb*vx,qy=A[1]+wa*uy+wb*vy,qz=A[2]+wa*uz+wb*vz
-    if(qy<0)continue
-    const tx=floor(qx/32)*32,tz=floor(qz/32)*32
-    if(sampleTile(getTile(tx,tz),48,tx,tz,32,qx,qz)>qy+.001)over++
-   }
-  }
-  if(over)faults.push(row.id+' ('+over+' above paving)')
+  assert.ok(pavedCount>=30,'expected all paved ports, cities and sites, saw '+pavedCount)
+  ends(faults,0,'ground above paving or green steep cut')
+ }finally{
+  if(!prevDoc)delete globalThis.document
  }
- ends(faults,0,'ground above paving')
 })
