@@ -58,7 +58,7 @@ test('all road parties and their companions have one seat apiece, children can o
  game.traffic.clear()
 })
 test('farm, pen, hold, child, volunteer and landmark contacts follow their shifts',()=>{
- const h=homeAt(atlas.source,-221,19),f=family(h),seen=new Set()
+ const h=homeAt(atlas.source,-271,-55),f=family(h),seen=new Set()
  const x=-18350,z=2231,v=w.province,hold={id:987,x,z}
  v.holds=[hold];v.hearths={}
  const adult={id:7,n:'Mara',k:'maid',a:'idle',x,z,f:0},kid={...adult,id:8,k:'lass',kid:true,x:x+4}

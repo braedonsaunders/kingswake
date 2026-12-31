@@ -18,7 +18,7 @@ import {single,has} from '../props.js'
 import {burning} from '../flames.js'
 import {registerQcSite,qcShoutFrom,qcReact,qcClearRain} from '../quebecLife.js'
 
-const {sin,PI,hypot,min,max}=Math
+const {sin,cos,PI,hypot,min,max}=Math
 const LIVE_BEASTS=new Set(['horse','ox','cow','sheep','goat','pig'])
 const WORK_SOUND={chop:'axe',hammer:'hammer',saw:'saw'}
 const BEAST_SOUND={horse:'horse',cow:'moo',ox:'moo',sheep:'baa',goat:'goat',pig:'pig'}
@@ -198,14 +198,16 @@ export function* makeSettleLife(kit,boats=[]){
    for(const dr of doors){
     const key=s.id+'.'+dr.buildingId,shut=lockedDoor(book,s.id,dr.buildingId)
     // Once broken in, a door hangs open until the store opens again.
-    let near=eye&&!shut&&hypot(eye.x-dr.x,eye.z-dr.z)<2.7||book?.shut&&book.forced?.[key]-g.w.time>40
+    let by=eye&&!shut&&hypot(eye.x-dr.x,eye.z-dr.z)<2.7&&eye,near=!!by||book?.shut&&book.forced?.[key]-g.w.time>40
     if(!near){
      for(const q of folk.all){
-      if(q.group.visible&&hypot(q.o.x-dr.x,q.o.z-dr.z)<2.0){near=true;break}
+      if(q.group.visible&&hypot(q.o.x-dr.x,q.o.z-dr.z)<2.0){near=true;by=q.o;break}
      }
     }
+    // It swings away from whoever comes to it, and keeps to that side until it has shut.
+    if(!dr.open)dr.way=by&&(by.x-dr.x)*sin(dr.baseA)+(by.z-dr.z)*cos(dr.baseA)<0?-1:1
     dr.open=max(0,min(1,dr.open+dt*(near?3.4:-2.0)))
-    dr.pivot.rotation.y=dr.baseA-dr.dir*dr.open*PI*.52
+    dr.pivot.rotation.y=dr.baseA+dr.way*dr.dir*dr.open*PI*.52
    }
 
    flocks.update(env)
