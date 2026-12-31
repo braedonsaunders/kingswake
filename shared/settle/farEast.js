@@ -4110,7 +4110,7 @@ export default [
   beacons:[{x:0,z:0,y:27.4,colour:0xffc25c,size:3.2,night:true,far:true}],
   buildings:[
    {id:'tower',type:'lookout',custom:'escarpment-tower',x:0,z:0,a:0,w:5.0,d:5.0,h:21.0,name:'Escarpment Signal Tower',paint:0x8a382b,seed:151},
-   {id:'hut',type:'hut',custom:'escarpment-signal-shack',x:-9.2,z:-1.6,a:.45,w:4.4,d:4.0,h:2.55,name:'Signalman’s Optics Booth',paint:0xece5d4,seed:152,open:true}
+   {id:'hut',type:'hut',custom:'escarpment-signal-shack',x:-9.2,z:-1.6,a:.45,w:4.4,d:4.0,h:2.55,name:'Signalman’s Optics Booth',paint:0xece5d4,seed:152,open:true,yard:false}
   ],
   props:[
    {id:'yard',type:'table',custom:'escarpment-yard',x:0,z:0,a:0,fixed:true},
@@ -4211,7 +4211,7 @@ export default [
   beacons:[{x:0,z:-4,y:8.2,colour:0xffbe54,size:2.4,night:true,far:true}],
   buildings:[
    {id:'barn',type:'depot',custom:'snow-plough-barn',x:0,z:-4.2,a:0,w:8.6,d:11.4,h:5.4,name:'Highway 11 Snow-Plough Barn',paint:0xc99638,seed:161,open:false,yard:false},
-   {id:'office',type:'hut',custom:'depot-warming-office',x:-10.2,z:-1.6,a:.36,w:5.0,d:4.4,h:2.55,name:'Depot Warming Office',paint:0x8f3426,seed:164,open:true}
+   {id:'office',type:'hut',custom:'depot-warming-office',x:-10.2,z:-1.6,a:.36,w:5.0,d:4.4,h:2.55,name:'Depot Warming Office',paint:0x8f3426,seed:164,open:true,yard:false}
   ],
   props:[
    {id:'yard',type:'table',custom:'snow-plough-yard',x:0,z:0,a:0,fixed:true},

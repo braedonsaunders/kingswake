@@ -13,89 +13,13 @@ import {
  addPart,mergeParts,beamGeo,onKitClose,
  sharedTimberMaterial,sharedPaintedWoodMaterial,sharedMetalMaterial,sharedMirrorMaterial
 } from './stopArt.js'
-import {weathered,rockMaterial} from '../wildRocks.js'
 import {graniteMasonry} from '../webgpu/stonework.js'
+import {addBatch,chainTurn,makeBox,makeCyl,sharedWildRock,rockGeo,makeTex,attachPlane} from './northKit.js'
 
 const {PI,sin,cos}=Math
 const _texCache=new Map()
 let _wildRockMat=null
 const _rockGeos=new Map()
-
-function chainTurn(kit,fn){
- const prev=kit.turn
- kit.turn=ctx=>{prev?.(ctx);fn(ctx)}
-}
-
-function addBatch(parent,arr,mat,disposables,cast=true,recv=true){
- if(!arr.length)return null
- const g=mergeParts(arr)
- disposables.push(g)
- const m=new T.Mesh(g,mat)
- m.castShadow=cast;m.receiveShadow=recv
- parent.add(m)
- return m
-}
-
-function makeBox(arr,w,h,d,x,y,z,col,ry=0,rx=0,rz=0){
- const g=new T.BoxGeometry(w,h,d)
- if(rx)g.rotateX(rx);if(rz)g.rotateZ(rz);if(ry)g.rotateY(ry)
- g.translate(x,y+h*.5,z)
- addPart(arr,g,col)
-}
-
-function makeCyl(arr,rt,rb,h,x,y,z,col,segs=12,rx=0,rz=0,ry=0){
- const g=new T.CylinderGeometry(rt,rb,h,segs)
- if(rx)g.rotateX(rx);if(rz)g.rotateZ(rz);if(ry)g.rotateY(ry)
- g.translate(x,y+h*.5,z)
- addPart(arr,g,col)
-}
-
-function sharedWildRock(){
- if(!_wildRockMat){
-  _wildRockMat=rockMaterial()
-  _wildRockMat.userData.shared=true
- }
- return _wildRockMat
-}
-
-function rockGeo(key,rx,ry,rz,seed){
- if(_rockGeos.has(key))return _rockGeos.get(key)
- const g=weathered(seed,false,3)
- g.scale(rx,ry,rz)
- g.computeVertexNormals()
- g.computeBoundingSphere()
- _rockGeos.set(key,g)
- return g
-}
-
-function makeTex(key,W,H,draw){
- if(_texCache.has(key))return _texCache.get(key)
- const c=document.createElement('canvas');c.width=W;c.height=H
- draw(c.getContext('2d'),W,H)
- const tex=new T.CanvasTexture(c)
- tex.colorSpace=T.SRGBColorSpace
- tex.anisotropy=8
- _texCache.set(key,tex)
- return tex
-}
-
-function attachPlane(host,disposables,tex,w,h,x,y,z,ry=0,rx=0,both=false,rough=.74,metal=.06){
- const mat=new T.MeshStandardMaterial({map:tex,roughness:rough,metalness:metal,name:'north-find-decal'})
- const geo=new T.PlaneGeometry(w,h)
- const nx=sin(ry)*.042,nz=cos(ry)*.042
- const f=new T.Mesh(geo,mat)
- f.position.set(x+(both?nx:0),y,z+(both?nz:0))
- f.rotation.order='YXZ'
- f.rotation.set(rx,ry,0)
- host.add(f)
- if(both){
-  const b=new T.Mesh(geo,mat)
-  b.position.set(x-nx,y,z-nz)
-  b.rotation.set(rx,PI+ry,0)
-  host.add(b)
- }
- disposables.push(geo,mat)
-}
 
 // 1. THE MOOSE VANITY MIRROR (Hwy 17 North, -12059, -17711) - zero sign panel!
 export function mooseVanityMirror(m,far,kit){

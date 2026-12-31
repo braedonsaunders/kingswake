@@ -16,67 +16,11 @@ import {
  addPart,mergeParts,beamGeo,onKitClose,
  sharedTimberMaterial,sharedPaintedWoodMaterial,sharedMetalMaterial
 } from './stopArt.js'
-import {whitePineLogMaterials,addPineLog,addPineStump} from '../settle/pineLogs.js'
+import {addPineLog,addPineStump} from '../settle/pineLogs.js'
 import {graniteMasonry} from '../webgpu/stonework.js'
-import {weathered,rockMaterial} from '../wildRocks.js'
+import {addBatch,chainTurn,makeBox,makeCyl,sharedWildRock,rockGeo,flushPine} from './northKit.js'
 
 const {PI,sin,cos}=Math
-let _wildRockMat=null
-const _rockGeos=new Map()
-
-function chainTurn(kit,fn){
- const prev=kit.turn
- kit.turn=ctx=>{prev?.(ctx);fn(ctx)}
-}
-
-function addBatch(parent,arr,mat,disposables,cast=true,recv=true){
- if(!arr.length)return null
- const g=mergeParts(arr)
- disposables.push(g)
- const m=new T.Mesh(g,mat)
- m.castShadow=cast;m.receiveShadow=recv
- parent.add(m)
- return m
-}
-
-function makeBox(arr,w,h,d,x,y,z,col,ry=0,rx=0,rz=0){
- const g=new T.BoxGeometry(w,h,d)
- if(rx)g.rotateX(rx);if(rz)g.rotateZ(rz);if(ry)g.rotateY(ry)
- g.translate(x,y+h*.5,z)
- addPart(arr,g,col)
-}
-
-function makeCyl(arr,rt,rb,h,x,y,z,col,segs=12,rx=0,rz=0,ry=0){
- const g=new T.CylinderGeometry(rt,rb,h,segs)
- if(rx)g.rotateX(rx);if(rz)g.rotateZ(rz);if(ry)g.rotateY(ry)
- g.translate(x,y+h*.5,z)
- addPart(arr,g,col)
-}
-
-function sharedWildRock(){
- if(!_wildRockMat){
-  _wildRockMat=rockMaterial()
-  _wildRockMat.userData.shared=true
- }
- return _wildRockMat
-}
-
-function rockGeo(key,rx,ry,rz,seed){
- if(_rockGeos.has(key))return _rockGeos.get(key)
- const g=weathered(seed,false,3)
- g.scale(rx,ry,rz)
- g.computeVertexNormals()
- g.computeBoundingSphere()
- _rockGeos.set(key,g)
- return g
-}
-
-function flushPine(host,bark,end,disposables){
- const mats=whitePineLogMaterials()
- addBatch(host,bark,mats.bark,disposables,true,true)
- addBatch(host,end,mats.end,disposables,true,true)
-}
-
 // 1. THE UPSIDE-DOWN CANOE BUS-SHELTER (Hwy 654 km 1.0, 31521, 9675)
 export function upsideDownCanoeShelter(m,far,kit){
  if(far||!kit){
