@@ -1,11 +1,12 @@
-import {outfit} from './wardrobe.js'
+import {outfit,shows} from './wardrobe.js'
 
 // Consecutive members of a watch have different faces under the same colours.
 export function uniform(id,top){
  let n=Math.abs(id)*7919
  const rng=()=>((n=n*48271%2147483647)/2147483647)
  const kind=id%2?'captain':'guard',look=outfit(kind,rng)
- return {kind,look:{...look,top},height:.956+.09*rng()}
+ // The colour goes on whatever shows most, which under a coat is not the shirt.
+ return {kind,look:{...look,top,[shows(kind,look)]:top},height:.956+.09*rng()}
 }
 
 // Only a quiet patrol bends its path around a conversation. Pick one side
