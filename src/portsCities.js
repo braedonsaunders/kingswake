@@ -1,3 +1,4 @@
+import {storefront} from './shopRooms.js'
 import {nextTask} from './landing.js'
 import {shunter} from './portsCitiesEdge.js'
 import {forkSigns,forkStreet} from './portsCitiesFork.js'
@@ -54,6 +55,8 @@ function district(s,scene,chart,palette,stage,quality){
  const root=new T.Group(),materials={...palette},people=new Map(),market=new Map()
  root.name=s.name;root.position.set(s.x,0,s.z);scene.add(root)
  const highStreet=s.rails||s.fork
+ const retail=s.stores&&{root,d:s.stores,l:{trim:0x563025,dye:0x784436},people:[]}
+ let doors,lastDoor
  const shops=s.lots.filter(b=>b.mark&&!b.plot.gone)
  const tower=s.lots.find(b=>b.tower&&!b.plot.gone)
  const rows=[{at:s,range:skyline,sky:true},{at:s,range:s.r+1100,ground:true}]
@@ -241,7 +244,7 @@ function district(s,scene,chart,palette,stage,quality){
     if(row.sky)row.priority=3
     else if(highStreet&&row.front)row.priority=2.75
     else if(row.near&&min(d,ahead)<51){
-     for(const b of row.lots)if(b.mark||b.trade){
+     for(const b of row.lots)if(b.mark||b.trade||b.store){
       const distance=min(range(b,eye),target?range(b,target):Infinity)
       if(distance<16)row.priority=Math.max(row.priority,2.5-distance/32)
      }
@@ -258,6 +261,16 @@ function district(s,scene,chart,palette,stage,quality){
     if(row.parts)for(const part of row.parts)part.show(show)
    }
    if(row===rows[0])connected=show
+  }
+  if(retail&&g.w){
+   const local=retail.d.local(eye.x,eye.z),near=connected&&range(eye,s)<s.r+60
+   if(near&&!doors)doors=retail.d.shops.filter(l=>!l.plot.gone).map(l=>storefront(retail,l,materials))
+   if(doors){
+    const now=performance.now(),dt=lastDoor?min(.1,(now-lastDoor)*.001):.016
+    lastDoor=now
+    if(retail.shopDoors)retail.shopDoors.visible=near
+    for(const d of doors)d.update(dt,local,g.w)
+   }
   }
   let harnessed=false
   for(const q of carriages)if(q.team&&!q.plot.gone){
@@ -325,6 +338,8 @@ function district(s,scene,chart,palette,stage,quality){
   return connected
  },dispose(){
   for(const row of rows)release(row)
+  for(const d of doors||[])d.dispose()
+  retail?.shopDoors?.release()
   for(const q of people.values())q.leave()
   for(const q of market.values())q.leave()
   root.removeFromParent()
@@ -451,7 +466,7 @@ export function makeCities(scene,chart,palette,throng,stage,quality){
     const {x,y,z,w,d,h}=b.suite
     out.push({...from(b,x,z),a:b.a,w:w/2,d:d/2,y0:b.y+y-.2,y1:b.y+y+h})
    }
-   const walk=b.trade?b.walk:0
+   const walk=b.walk||0
    out.push({...from(b,0,-walk/2),a:b.a,w:b.w/2,d:(b.d-walk)/2,y0:b.room.y0,y1:b.room.y1})
   }
  }

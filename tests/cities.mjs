@@ -199,7 +199,8 @@ test('there is a clear aisle to each public desk and city hall pays once for a m
 
 test('twenty shops and five public rooms include a south bank postal round',()=>{
  const w=new World(),p=w.add('letter','Letter')
- assert.equal(city.lots.filter(b=>b.room).length,25)
+ assert.equal(city.lots.filter(b=>b.room&&!b.store).length,25)
+ assert.equal(city.lots.filter(b=>b.room&&b.store).length,8)
  w.w.time=395
  const visit=(k,choice=0)=>{
   const b=city.lots.find(l=>l.use===k)

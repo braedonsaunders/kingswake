@@ -32,7 +32,7 @@ export function shopAt(town,q,porch=0){
  if(!town||!q)return
  const p=town.local(q.x,q.z)
  for(const l of town.shops){
-  if(abs(l.x-p.x)>14||abs(l.z-p.z)>14||abs(q.y-l.y)>2)continue
+  if(l.plot?.gone||abs(l.x-p.x)>14||abs(l.z-p.z)>14||abs(q.y-l.y)>2)continue
   const {x,z}=inShop(l,p)
   if(abs(x)<l.w/2&&z> -l.d/2&&z<l.d/2+porch)return {l,s:l.shop,x,z}
  }
@@ -42,10 +42,10 @@ const clocks=new WeakMap()
 export const shopClock=w=>clocks.set(w.province,w)
 export function locked(town,p,x,z,land){
  const w=clocks.get(land)||land&&clocks.get(Object.getPrototypeOf(land))
- if(!w||!town.shops?.length)return false
+ if(!w||!town?.shops?.length)return false
  const pt=town.local(x,z)
  for(const l of town.shops){
-  if(abs(l.x-pt.x)>10||abs(l.z-pt.z)>10||openShop(w,l.shop))continue
+  if(l.plot?.gone||abs(l.x-pt.x)>10||abs(l.z-pt.z)>10||openShop(w,l.shop))continue
   const b=inShop(l,pt)
   if(abs(b.x)<l.shop.door/2&&b.z<l.d/2+.28&&b.z>l.d/2-.65&&inShop(l,town.local(p.x,p.z)).z>=l.d/2+.28)return true
  }
@@ -150,10 +150,10 @@ export function tryOn(p,o){
 export function cost(s,item){
  return max(1,Math.round(item.base*(1+((s.n*5+item.k.length)%9-4)*.02)))
 }
-export function shopPlan(port,l,row){
- const i=rows[port.id]?.indexOf(row)
+export function shopPlan(port,l,row,address){
+ const i=address?.i??rows[port.id]?.indexOf(row)
  if(!(i>=0))return
- const kind=kinds[i],n=Object.keys(rows).indexOf(port.id),large=['capital','market','fort'].includes(port.kind)
+ const kind=kinds[i],n=address?.n??Object.keys(rows).indexOf(port.id),large=['capital','market','fort'].includes(port.kind)
  const X=l.w/2,Z=l.d/2,f=(n+i)%2?1:-1,grocery=i===1
  const door=2.72,z=-Z+2.52+min(.9,(l.d-6)*.25)+(n%3)*.13
  const solid=[],counters=[],width=min(grocery?7.8:5.6,l.w-1.25)

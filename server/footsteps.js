@@ -1,3 +1,4 @@
+import {cityShopsAt} from '../shared/cities/blocks.js'
 import {BEDROCK} from '../shared/digging.js'
 import {hollow} from '../shared/caves/ground.js'
 import {shopAt,openShop} from '../shared/shops.js'
@@ -158,7 +159,7 @@ export function walkTo(world,p,a,locked){
   }
   if(to&&Math.hypot(to.x-X,to.z-Z)<=.08){next=to;continue}
   if(next.cave||hollow(X,next.y,Z))return correct(world,p,'rock')
-  const town=townAt(chart,x,z),shop=shopAt(town,{x,z,y:q.y})
+  const town=cityShopsAt(x,z)||townAt(chart,x,z),shop=shopAt(town,{x,z,y:q.y})
   if(shop&&!openShop(world.w,shop.s)&&shopAt(town,q)?.l!==shop.l)return correct(world,p,'door')
   next=stand(chart,land,next,x,z,a.y,depth,on)
   break
