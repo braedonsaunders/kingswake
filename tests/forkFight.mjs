@@ -23,8 +23,8 @@ try{
   const tick=()=>{
    const now=performance.now(),dt=(now-last)/1000,w=kw.walker;last=now;S.frames++
    const live=kw.population.live;S.most=Math.max(S.most,live.size)
-   for(const [k,q] of live){const o=was.get(k);if(o){const d=Math.hypot(q.x-o.x,q.z-o.z),r=Math.hypot(q.x-w.x,q.z-w.z);if(r<45&&d>.35+9*dt)S.jumps.push([k,+d.toFixed(2),Math.round(r),q.clip,Math.round(dt*1000)])}}
-   for(const [k,o] of was)if(!live.has(k)&&!dead(k)){const r=Math.hypot(o.x-w.x,o.z-w.z);if(r<45)S.gone.push([k,Math.round(r),o.clip])}
+   for(const [k,q] of live){const o=was.get(k);if(o){const d=Math.hypot(q.x-o.x,q.z-o.z),r=Math.hypot(q.x-w.x,q.z-w.z);if(r<60&&d>.1+9*dt)S.jumps.push([k,+d.toFixed(2),Math.round(r),q.clip,Math.round(dt*1000)])}}
+   for(const [k,o] of was)if(!live.has(k)&&!dead(k)){const r=Math.hypot(o.x-w.x,o.z-w.z);if(r<60)S.gone.push([k,Math.round(r),o.clip])}
    was.clear();for(const [k,q] of live)was.set(k,{x:q.x,z:q.z,clip:q.clip})
    if(S.aim){const q=live.get(S.aim);if(q){const dx=q.x-w.x,dz=q.z-w.z,r=Math.hypot(dx,dz);w.yaw=Math.atan2(dx,-dz);w.pitch=Math.atan2(q.y+(/crouch|huddle|sit|sleep/.test(q.clip)?.5:1.15)-(w.y+1.6),r)}}
    requestAnimationFrame(tick)}
