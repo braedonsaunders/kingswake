@@ -58,7 +58,7 @@ import {roomBuilder} from './roomBuild.js'
 import {houseClick,houseCommand,houseDoor} from './joinery.js'
 import {initKit,owns,supplies,title,holdTool} from '../shared/kit.js'
 import {supportsStilts} from '../shared/foundation.js'
-import {holdAt} from '../shared/holds.js'
+import {holdAt,landOf} from '../shared/holds.js'
 import {ports} from '../shared/harbors.js'
 import {role as portRole} from '../shared/market.js'
 import {buildingNeeds} from '../shared/checklists.js'
@@ -735,7 +735,7 @@ function shoreLedger(){
  const list=shown.filter(b=>!b.done).concat(shown.filter(b=>b.done).sort((a,b)=>distance(a,walker)-distance(b,walker)))
  const nameOf=b=>byBay.get(b.id)?.name||plans[b.kind].name
  // Everything that stands in a town of one's own goes under that town's name.
- const v=w.province,at=b=>holdAt(v,b.x,b.z),far=q=>{const d=distance(q,walker);return d>=1000?(d/1000).toFixed(1)+' km':Math.round(d)+' m'},halls=jobs.filter(b=>b.kind==='cottage'&&b.done).length
+ const v=w.province,at=b=>landOf(v,b),far=q=>{const d=distance(q,walker);return d>=1000?(d/1000).toFixed(1)+' km':Math.round(d)+' m'},halls=jobs.filter(b=>b.kind==='cottage'&&b.done).length
  const card=b=>{
   const r=byBay.get(b.id)
   const needs=!b.done?buildingNeeds(b,suppliesAt(w,p,b)):null

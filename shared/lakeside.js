@@ -29,6 +29,7 @@ import {campObstacle} from './combat.js'
 import {siteAt,siteFloor,siteOver,siteBlocked,siteDrawn,siteCleared,rideFloatingSite} from './sites.js'
 import {syncMovingSiteRide} from './movingSites.js'
 import {holdError} from './holds.js'
+export const fittings=['lamp','gardenBench','torch']
 import {farmBlocked,farmFloor,homeNear} from './farms.js'
 import {roadFloor,roadBlocked,rideBridge} from './roads.js'
 import {bodyBlocked,bodyFloor} from './bodies.js'
@@ -299,7 +300,7 @@ export function outpostError(w,chart,b){
  if(!Number.isFinite(b.x+b.z)||Math.abs(b.x)>49500||Math.abs(b.z)>21500)return 'Beyond the chart'
  // A miner can light a gallery or rest on a bench without founding
  // a settlement. The same reserve and ownership rules still apply.
- const fitting=Number.isFinite(b.mine)&&['lamp','gardenBench'].includes(b.kind)
+ const fitting=Number.isFinite(b.mine)&&fittings.includes(b.kind)
  const held=fitting&&!reserveAt(b.x,b.z)?'':holdError(w,chart,b)
  if(held)return held
  const [sx,sz]=size(b)

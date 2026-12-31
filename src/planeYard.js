@@ -4,7 +4,7 @@ import './planeYard.css'
 import {planeParts,planeStages,planeStageOf,nextPlaneStage,planePaints} from '../shared/planeCraft.js'
 import {learned} from '../shared/workshop.js'
 import {suppliesAt,cargoNames,manages} from '../shared/goods.js'
-import {holdAt} from '../shared/holds.js'
+import {landOf} from '../shared/holds.js'
 import {paints} from '../shared/dealers.js'
 import {distance} from '../shared/rules.js'
 import {icon} from './icons.js'
@@ -33,7 +33,7 @@ export function makePlaneYard(g,{modal,resume,send,btn,page}){
   return 'Plane boathouse  ·  '+(next?next.verb+(s?' ('+s+'/'+planeStages.length+')':''):'Launch floatplane')
  }
  function draw(){
-  const b=find(),h=b&&holdAt(g.w.province,b.x,b.z)
+  const b=find(),h=b&&landOf(g.w.province,b)
   if(!b||!h){current=null;return resume()}
   const stage=planeStageOf(b),next=nextPlaneStage(b),known=learned(g.w.workshop,'flight')
   const have=suppliesAt(g.w,g.p,b),may=manages(h,g.p)

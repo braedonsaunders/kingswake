@@ -36,7 +36,7 @@ import {wares,wareKeys} from '../shared/market.js'
 import {berthOf,jettyBox,jettyEnd,jetty,isPier,stageFor,stagingSpot,watchFishing} from '../shared/works.js'
 import {ownId,traders,duesOf} from '../shared/harbours.js'
 import {specs,beamOf} from '../shared/navy.js'
-import {maple,layOfLand,buildsOf,onSurface,DAY,reach,hours,span,partOf,grades,traits,wants,newcomer,census,nextSettlers,goalsOf,slotsOf,placeName,shoreFrom,soilAt,wornBy,lengthOf,whereIs,jobs} from '../shared/holds.js'
+import {maple,layOfLand,landOf,buildsOf,onSurface,DAY,reach,hours,span,partOf,grades,traits,wants,newcomer,census,nextSettlers,goalsOf,slotsOf,placeName,shoreFrom,soilAt,wornBy,lengthOf,whereIs,jobs} from '../shared/holds.js'
 import {thanks} from '../shared/firstLight.js'
 import {arrival,along,play,tagAction} from './kids.js'
 import {consider,guardTown,tickCallers,landed,shoo,callOf} from './callers.js'
@@ -978,7 +978,7 @@ export function holdAction(world,p,a){
   tellState(world,c);return
  }
  if(a.op==='plane-build'||a.op==='plane-launch'){
-  const b=v.builds.find(b=>b.id===a.b&&b.done&&b.kind==='airSlip'&&holdOf(world,b)===h)
+  const b=v.builds.find(b=>b.id===a.b&&b.done&&b.kind==='airSlip'&&landOf(v,b)===h)
   if(!b||!at||distance(at,b)>9)return world.msg('Stand beside the plane boathouse first.','',p.id)
   if(a.op==='plane-build'){
    if(!learned(w.workshop,'flight'))return world.msg('Study Aviation in the workshop first.','',p.id)
@@ -1001,7 +1001,7 @@ export function holdAction(world,p,a){
   return world.msg(p.name+' launched '+name+' from '+h.name,'success')
  }
  if(a.op==='makes'){
-  const b=v.builds.find(b=>b.id===a.b&&b.done&&holdOf(world,b)===h)
+  const b=v.builds.find(b=>b.id===a.b&&b.done&&landOf(v,b)===h)
   if(!b||typeof a.k!=='string')return
   const error=makeError(b.kind,a.k,layOfLand(world.atlas,b.x,b.z))||
    locked(w.workshop,batch(b.kind,a.k))||

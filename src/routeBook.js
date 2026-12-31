@@ -7,7 +7,7 @@ import './routeBook.css'
 import {wares,wareKeys,pays,costs,about,role,news} from '../shared/market.js'
 import {roomFor,storesOf,manages} from '../shared/stores.js'
 import {keepOf} from '../shared/townLife.js'
-import {reach,layOfLand,holdAt,isKind} from '../shared/holds.js'
+import {reach,layOfLand,landOf,isKind} from '../shared/holds.js'
 import {load,parcel,packed,berths,townId,isTown,townOf,sendable,fetchable,purseLeft,spare,routeError,loadOf,reckon,bounds,priceOf,asksFor,givesFor,forSale,wantedNow,makes,makeError,madeAt} from '../shared/routes.js'
 import {bySleigh} from '../shared/layUp.js'
 import {runs,whereBarge,farthest,pace,stay} from '../shared/barges.js'
@@ -72,7 +72,7 @@ export function makeRouteBook({g,send,chart}){
   const ports=chart().ports.filter(p=>far(p)<farthest).sort((a,z)=>far(a)-far(z)).map(p=>({to:p.id,p,name:p.name}))
   const towns=holds().filter(o=>o!==h&&far(o)<farthest).map(o=>{const to=townId(o);return {to,p:o,name:o.name,town:o,free:shared(h,o),why:routeError(w.province,h,{to,send:'best',bring:'gold'},t=>shared(h,t))}}).filter(o=>!o.why||o.free).sort((a,z)=>far(a.p)-far(z.p))
   const kitchens=new Set()
-  for(const b of w.province.builds)if(b.done&&isKind(b,'kitchen'))kitchens.add(holdAt(w.province,b.x,b.z)?.id)
+  for(const b of w.province.builds)if(b.done&&isKind(b,'kitchen'))kitchens.add(landOf(w.province,b)?.id)
   const today=news(w.time)
   const row=o=>{
    const bring=plan.bring==='folk'&&o.town||wares[plan.bring]&&!fetchable(o.to).includes(plan.bring)?'gold':plan.bring,r=o.why?null:trip(w,h,d,{...plan,to:o.to,bring})

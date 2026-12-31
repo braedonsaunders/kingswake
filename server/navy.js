@@ -4,7 +4,7 @@ import {nearPost,gateEnds} from '../shared/rovers.js'
 import {callAt,carryPost} from './seaPosts.js'
 import {strikeBattery,train} from './harbourBattery.js'
 import {silent} from '../shared/harbourBattery.js'
-import {holdAt,manages} from '../shared/stores.js'
+import {landOf,manages} from '../shared/stores.js'
 import {store,hold as cargoHold,pack,move} from './goods.js'
 import {guns} from '../shared/arms.js'
 import {alongsideKeys,alongsideTargets,alongsidePrice,maxAffordSupply,alongsideLine} from '../shared/alongside.js'
@@ -757,7 +757,7 @@ export function navyAction(world,p,a){
    if(s.anchor&&Math.abs(s.speed)<.5){
     const v=world.w.province
     for(const b of v.builds)if(b.done&&b.kind==='slipway'&&range(b,s)<=45){
-     const h=holdAt(v,b.x,b.z)
+     const h=landOf(v,b)
      if(!manages(h,p))continue
      const d=v.hearths[h.id]
      if(spare(d,'wood')<2||!debit(store(world.w,h),{wood:2}))continue

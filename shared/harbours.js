@@ -1,5 +1,5 @@
 import {berthOf,jettyEnd} from './works.js'
-import {holdAt} from './holds.js'
+import {landOf} from './holds.js'
 import {specs,beamOf,maxDock,offset} from './navy.js'
 import {district} from './streets.js'
 import {waysOut} from './hullDeck.js'
@@ -10,7 +10,7 @@ export const ownId=b=>'own.'+b.id
 export const isOwn=id=>typeof id==='string'&&id.startsWith('own.')
 const made=new WeakMap()
 export function harbourOf(v,b){
- const h=holdAt(v,b.x,b.z);if(!h)return null
+ const h=landOf(v,b);if(!h)return null
  let o=made.get(b);if(o&&o.name===h.name)return o
  const q=berthOf(b);o={id:ownId(b),name:h.name,x:q.x,z:q.z,yaw:q.yaw,sx:q.sx,sz:q.sz,landX:b.x,landZ:b.z,kind:'own',own:b,hold:h.id}
  made.set(b,o);return o

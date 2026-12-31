@@ -23,7 +23,7 @@ import {chestSize} from '../shared/goods.js'
 import {canBuild,materials,have,give,pay,gather,reward,emptyGoods,spillChest} from './goods.js'
 import {district} from '../shared/streets.js'
 import {findBeach} from '../shared/expedition.js'
-import {townAt,inDig,walkable,placementError,pierLanding,square,strokeLow,stampGround} from '../shared/lakeside.js'
+import {townAt,fittings,inDig,walkable,placementError,pierLanding,square,strokeLow,stampGround} from '../shared/lakeside.js'
 import {footing,doorway,tieFloor,grading,at as placed} from '../shared/foundation.js'
 import {anyFurniture} from '../shared/workshop.js'
 import {refit} from '../shared/joinery.js'
@@ -43,8 +43,9 @@ import {worked,opening} from '../shared/earthArchive.js'
 import {digCheck,checkStroke,ARCHIVE_LIMIT} from '../shared/digging.js'
 import {found,tended,finishing} from './holds.js'
 import {reserveAt} from '../shared/reserves.js'
-import {partOf,holdAt,whereIs} from '../shared/holds.js'
-import {swath,malletReach} from '../shared/works.js'
+import {manages} from '../shared/stores.js'
+import {partOf,holdAt,landAt,landOf,whereIs} from '../shared/holds.js'
+import {works,swath,malletReach} from '../shared/works.js'
 import * as fleet from './navy.js'
 import {roadThreat} from '../shared/marches.js'
 import {deckMove} from './steamers.js'
@@ -220,7 +221,7 @@ export function expedition(world,p,a){
   if(b.herd)return notify('Empty the pen before taking it down.')
    if(b.kind==='airSlip'&&b.planeStage>0)return notify('Finish and launch the floatplane on the slipway first.')
   if(seat){
-   if(land.builds.some(o=>o.herd&&holdAt(land,o.x,o.z)===seat))return notify('Empty the pens first.')
+   if(land.builds.some(o=>o.herd&&landOf(land,o)===seat))return notify('Empty the pens first.')
    if(seat.owner!==p.id)return notify('Only the owner can remove the fire.')
    const d=land.hearths[b.id]
    if(d.waiting?.length||Object.keys(d.rack||{}).length||d.spares?.length||Object.values(d.stock).some(n=>n>0))return notify('Empty the town store first.')
@@ -266,6 +267,8 @@ export function expedition(world,p,a){
   if(!tieFloor(b,level,a.tie)&&b.grid&&(a.tie!=null||b.x%3||b.z%3))return notify('The foundation changed. Aim again.')
   delete b.grid;delete b.step
   restOn(b,level,chart)
+  // Out on a town's land its own people build. Everybody else lights a fire.
+  if(!holdAt(land,b.x,b.z)){const far=landAt(land,b.x,b.z);if(manages(far,p))b.land=far.id;else if(far&&works[b.kind]&&!works[b.kind].capacity&&b.kind!=='camp'&&!(underground&&fittings.includes(b.kind)))return notify('This is land of '+far.name+'. Light a founding fire of your own first.')}
   if(!canBuild(world.w,p,b))return notify('The owner has not shared this town with you. Ask for an invitation to their clan.')
   const error=placementError(land,chart,b,q,world.active.values(),p.id,underground)
   if(error)return notify(error)
@@ -299,7 +302,7 @@ export function expedition(world,p,a){
    while(!b.done&&world.work(b,p,false,true));
    if(b.done)return world.emit({type:'shoreHit',at:{x:b.x,y:b.y,z:b.z},sound:b.block?'metal':'wood',id:p.id})
   }
-  return world.msg(p.name+' planned a '+(b.block?'Foundation':plans[b.kind].name).toLowerCase()+''+(holdAt(land,b.x,b.z)?' in '+holdAt(land,b.x,b.z).name:' near '+chart.nearest(q.x,q.z).name),'build')
+  return world.msg(p.name+' planned a '+(b.block?'Foundation':plans[b.kind].name).toLowerCase()+''+(landOf(land,b)?' in '+landOf(land,b).name:' near '+chart.nearest(q.x,q.z).name),'build')
  }
  // Building mode puts a plan up with the button that drew it, a board at a time.
  if(a.op==='raise'){
