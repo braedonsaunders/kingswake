@@ -806,7 +806,15 @@ export function prepareJustice(w){
   const d=jurisdiction(w,p.travel,watchMargin)
   if(p.justice?.level){p.justice.eyes=0;p.justice.edge=d&&!p.travel.swim&&!p.travel.row?d.port.name:null}
   if(d){station(w,d).people.push(p);if(!d.precinct)survey(d)}
-  else if(p.justice?.patrol&&p.justice.level)ride(w,p,now)
+  else if(p.justice?.level){
+   // Somebody with blood on their hands is still wanted tomorrow, wherever they are.
+   const j=p.justice
+   if(j.level>3&&!j.patrol&&!p.travel.deck&&!p.travel.swim){
+    j.patrol={due:now+90,x:p.travel.x,z:p.travel.z}
+    w.msg('A hunting party is out after you.','toll',p.id)
+   }
+   if(j.patrol)ride(w,p,now)
+  }
   if(p.justice?.duration&&p.justice.until<=now){
    p.justice.duration=0;if(p.justice.boards)release(w,p);else{p.hp=max(p.hp,60);if(p.ills?.bleeding)delete p.ills.bleeding}
    w.msg('Time served  ·  Warrant cleared','success',p.id)
