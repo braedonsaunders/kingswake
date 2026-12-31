@@ -235,7 +235,7 @@ test('no enterable building anywhere has ground above its floor',()=>{
 
 // Paving, everywhere: walk the registry (all ports including Corvenne, all cities,
 // all stations, fairs, creameries, motor works and sites) so no paved surface has
-// drawn terrain poking above it.
+// drawn terrain poking above it, and steep cuts beside paving keep rock normals.
 function sampleTile(h,n,tx,tz,size,wx,wz){
  const step=size/n,fx=(wx-tx)/step,fz=(wz-tz)/step
  const i=Math.min(n-1,Math.max(0,Math.floor(fx))),j=Math.min(n-1,Math.max(0,Math.floor(fz)))
@@ -244,7 +244,7 @@ function sampleTile(h,n,tx,tz,size,wx,wz){
  if(u+v<=1)return h00+u*(h10-h00)+v*(h01-h00)
  return h11+(1-u)*(h01-h11)+(1-v)*(h10-h11)
 }
-test('no paved place anywhere has drawn ground poking above its paving',async()=>{
+test('no paved place anywhere has drawn ground above paving or grass on a steep cut',async()=>{
  const stubCtx=new Proxy({},{get:(_,k)=>k==='createLinearGradient'||k==='createRadialGradient'?()=>({addColorStop(){}}):k==='createImageData'?(w,h)=>({data:new Uint8ClampedArray(w*h*4),width:w,height:h}):k==='measureText'?()=>({width:40}):()=>{}})
  const makeEl=()=>({width:64,height:64,style:{},addEventListener(){},getContext:()=>stubCtx})
  const prevDoc=globalThis.document
@@ -328,16 +328,32 @@ test('no paved place anywhere has drawn ground poking above its paving',async()=
      }
     }
    }
-   let over=0
+   let over=0,greenCut=0
    for(const size of [32,64]){
-    const tiles=new Map()
+    const tiles=new Map(),step=size/48,s2=step*step
     const getTile=(tx,tz)=>{
      const id=tx*1e6+tz
      let t=tiles.get(id)
      if(!t){
-      const packed=new Uint32Array(49*49*4),h=new Float32Array(packed.buffer),step=size/48
-      for(let jj=0;jj<=48;jj++)for(let ii=0;ii<=48;ii++)h[(jj*49+ii)*4]=a.height(tx+ii*step,tz+jj*step)
-      t=new Float32Array(paved.cover({x:tx,z:tz,size,packed}).buffer)
+      const packed=new Uint32Array(49*49*4),h0=new Float32Array(packed.buffer)
+      for(let jj=0;jj<=48;jj++)for(let ii=0;ii<=48;ii++)h0[(jj*49+ii)*4]=a.height(tx+ii*step,tz+jj*step)
+      const cov=paved.cover({x:tx,z:tz,size,packed})
+      t=new Float32Array(cov.buffer)
+      if(cov!==packed){
+       const check=(i0,i1,i2,dx,dz)=>{
+        if(t[i0*4]===h0[i0*4]&&t[i1*4]===h0[i1*4]&&t[i2*4]===h0[i2*4])return
+        if(s2/(dx*dx+dz*dz+s2)>=.49)return
+        for(const k of [i0,i1,i2]){
+         const w=cov[k*4+1],ox=((w<<16)>>16)/32767,oz=(w>>16)/32767
+         if(1-ox*ox-oz*oz>.49)greenCut++
+        }
+       }
+       for(let jj=0;jj<48;jj++)for(let ii=0;ii<48;ii++){
+        const k=jj*49+ii,k1=k+1,k2=k+49,k3=k2+1
+        check(k,k1,k2,t[k*4]-t[k1*4],t[k*4]-t[k2*4])
+        check(k3,k2,k1,t[k2*4]-t[k3*4],t[k1*4]-t[k3*4])
+       }
+      }
       tiles.set(id,t)
      }
      return t
@@ -347,10 +363,10 @@ test('no paved place anywhere has drawn ground poking above its paving',async()=
      if(sampleTile(getTile(tx,tz),48,tx,tz,size,q.x,q.z)>q.y+.001)over++
     }
    }
-   if(over)faults.push(row.id+' ('+over+' above paving)')
+   if(over||greenCut)faults.push(row.id+' ('+over+' above, '+greenCut+' green cut)')
   }
   assert.ok(pavedCount>=30,'expected all paved ports, cities and sites, saw '+pavedCount)
-  ends(faults,0,'ground above paving')
+  ends(faults,0,'ground above paving or green steep cut')
  }finally{
   if(!prevDoc)delete globalThis.document
  }
