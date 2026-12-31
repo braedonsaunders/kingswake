@@ -17,6 +17,7 @@ import {isNight} from '../shared/talk.js'
 import {seeded} from '../shared/rules.js'
 import {roofsOf} from '../shared/settle/kit.js'
 import {prefetchSiteText,prefetchPortText} from './dialogueStream.js'
+import {registerDeckHull,unregisterDeckHull} from './deckPeople.js'
 
 // A wonder without a bespoke distant model still has its survey. Use
 // the actual platforms and solid footprints while the builder works.
@@ -100,6 +101,7 @@ export function makeSites(scene,chart,g,quality,renderer){
   root.traverse(o=>{if(o.isMesh&&!o.isGoods&&!o.userData.moves){o.updateMatrix()}})
  }
  function drop(s,entry){
+  if(s.crawler||s.drift||s.settle?.floating)unregisterDeckHull(g,'site:'+s.id)
   entry.parts?.remove();entry.inside?.remove();entry.outside?.remove()
   entry.moves?.dispose?.()
   entry.root.traverse(m=>{
@@ -177,16 +179,20 @@ export function makeSites(scene,chart,g,quality,renderer){
     entry.root.rotation.set(here.pitch||0,-(here.yaw||0),here.roll||0,'YXZ')
     entry.root.updateMatrix()
     entry.root.updateMatrixWorld(true)
+    registerDeckHull(g,'site:'+s.id,{root:entry.root,site:s})
    }else if(s.drift){
     entry.root.position.set(here.x,s.y,here.z)
     entry.root.rotation.y=here.yaw
     entry.root.updateMatrix()
+    entry.root.updateMatrixWorld(true)
+    registerDeckHull(g,'site:'+s.id,{root:entry.root,site:s})
    }else if(s.settle?.floating){
     const fp=floatPose(s,g.w?.time??g.clock)
     entry.root.position.set(fp.x,s.y+fp.y,fp.z)
     entry.root.rotation.set(fp.pitch,-fp.yaw,fp.roll,'YXZ')
     entry.root.updateMatrix()
     entry.root.updateMatrixWorld(true)
+    registerDeckHull(g,'site:'+s.id,{root:entry.root,site:s})
    }
    entry.root.visible=true
    if(!entry.far)entry.inside?.show(true)
