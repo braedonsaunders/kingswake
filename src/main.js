@@ -1759,7 +1759,10 @@ async function start(){
     g.waking=m.waking||m.placed||1;g.woke=false;releaseFight()
     if(g.walker&&g.mode!=='play'){g.navPaused=false;g.talking=null;mode('play')}
    }
-   if(m.soared)soar.leave();if(m.ferried)g.ferry.arrived(m)
+   // Testing uses a flight landing from the ground too. Keep those feet
+   // until the destination terrain arrives and position replaces them.
+   if(m.soared&&soar.on)soar.leave()
+   if(m.ferried)g.ferry.arrived(m)
    // Off a steamer and back to one's own helm, without a yard in between.
    // Out of the air and onto one's own deck.
    if(m.soared&&!m.travel){Object.assign(g.p,{travel:null,district:'',atYard:false});await ocean?.open(false);return}

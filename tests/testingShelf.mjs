@@ -35,6 +35,10 @@ try{
  }
  await open()
  await until(()=>document.querySelector('.ct-grid [aria-pressed=true]')?.dataset.item==='vehicle.car')
+ assert.ok(await f.evaluate(()=>{
+  const rect=s=>document.querySelector(s).getBoundingClientRect()
+  return rect('.ct h2').top>=rect('#ledger').bottom&&rect('.ct-controls').bottom<=rect('.ct-help').top+1
+ }))
  await snap('controller');await press('A');await wait(350);assert.equal(await cars(),1)
  await press('View');await until(()=>kw.mode==='play')
  await until(()=>{
@@ -60,6 +64,14 @@ try{
  await press('X');await until(()=>kw.gun.left()===1)
  await press('RT');await until(()=>kw.gun.left()===0&&kw.p.goods.ammo<10)
  await down('LT',0)
+ await wait(600);await open()
+ const input=f.locator('.ct-tools input')
+ await input.fill('midnight');await input.press('Enter')
+ await until(()=>kw.p.testSky?.time==='night')
+ await input.fill('Deux-Rives');await snap('travel')
+ await input.press('Enter')
+ await until(()=>kw.mode==='play'&&kw.walker&&Math.hypot(kw.walker.x+18390,kw.walker.z-2271)>1000)
+ await wait(1200);await snap('night')
  assert.deepEqual(v.errors,[])
  console.log('Testing shelf passed',width)
 }catch(e){
