@@ -1,3 +1,4 @@
+import {cityShopsAt} from '../shared/cities/blocks.js'
 import {gearName,hasGear,stowable} from '../shared/equipment.js'
 import {cargoNames} from '../shared/goods.js'
 import {rounds,isGun,guns} from '../shared/arms.js'
@@ -85,7 +86,7 @@ export function makeShops(g,{send,note}){
    else note(m.by+'  ·  '+said)
   },
   offer(){
-   const town=g.townAt(),q=g.walker,here=shopAt(town,q,1.8)
+   const q=g.walker,town=q&&cityShopsAt(q.x,q.z)||g.townAt(),here=shopAt(town,q,1.8)
    if(!here)return
    const {l,s,x,z}=here
    const book=g.w.shops?.[s.id]

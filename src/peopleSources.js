@@ -157,7 +157,7 @@ export function peopleSources(g,register,registry){
    visit(p)
   }
   if(!crew.division)return
-  for(const w of throng.closePeople||throng.people)if(w.shown&&w.talk?.ship===s.id&&reachable(w.talk)){
+  for(const w of throng.closePeople||throng.people)if(w.shown&&w.talk?.ship===s.id&&reachable(w.talk)&&(w.drawn===true||w.prepared?.())){
    const p=person(w)
    shipHand(p,s.id,6+w.talk.seed);p.at=w.talk;p.kind=w.kind;p.role='crew';p.doing=w.talk.activity;p.seed=w.talk.seed
    p.voice=crewCast[p.seed%crewCast.length];p.busy=true

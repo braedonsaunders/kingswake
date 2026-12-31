@@ -131,3 +131,31 @@ test('the rotated card table in camp supports the body until the camp goes away'
  g.w.province.encounters={[c.id]:{retired:true}}
  close(restingFloor(b,g)(0,0),0)
 })
+
+test('a standing victim takes a step before falling, with a different throw for each weapon and joint',()=>{
+ function fall(gun,part,speed=0){
+  const scene=new Scene(),a=rig(),e={...actor,actor:actor.id,at:1,wound:{...strike(part,130),gun}}
+  a.group.shotId=e.id;scene.add(a.group)
+  for(let i=-2;i<=0;i++){
+   a.group.position.x=speed*i/60
+   a.update(2+i/60,0,0,false,actor)
+  }
+  scene.updateMatrixWorld(true)
+  const g={w:{time:1,province:{builds:[],bodies:[e]}},clock:1,walker:e,actorOf:()=>a},draw=remains(scene,g)
+  let down,advance
+  for(let i=0;i<=180;i++){
+   g.clock=g.w.time=1+i/60;draw()
+   const p=head(a)
+   if(i===12){assert.ok(p.y>1.28);advance=p.z}
+   if(!down&&p.y<.25)down=i
+  }
+  const p=head(a)
+  assert.ok(p.y<.31&&down>30&&down<105,gun+' '+part+' '+down)
+  return {down,advance,x:p.x}
+ }
+ const charges=['pistol','repeater','musket','rifle','scatter'].map(k=>fall(k,'chest'))
+ for(let i=1;i<charges.length;i++)assert.ok(charges[i].advance>charges[i-1].advance)
+ assert.ok(charges[0].down>charges[4].down)
+ assert.ok(fall('rifle','leg').advance<fall('rifle','head').advance)
+ assert.ok(fall('rifle','arm',3).x>fall('rifle','arm',-3).x+.8)
+})

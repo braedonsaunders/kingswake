@@ -1005,7 +1005,7 @@ function armament(root,b,s,k){
   broad.setMatrixAt(idx,gunMat)
   parts.push({bank,i,idx:idx++,kick:0,rotY,bx,by:deck,bz:z,sx,sy,sz,moving:false})
   b.tube('hemp',cream,rope,.02,7)
-  for(const e of sides)b.tube('plain',iron,Array.from({length:11},(_,j)=>[wall+side*.01,y-.12+.05*sin(j*tau/10),z+e*.5+.05*cos(j*tau/10)]),.009,6)
+  for(const e of sides)b.tube('plain',iron,Array.from({length:11},(_,j)=>[wall+side*.01,y-.12+.05*sin(j*tau/10),rope[e<0?0:6][2]+.05*cos(j*tau/10)]),.009,6)
  }
  // Lower ports are recessed into the black strake. Run the barrels,
  // rims and raised lids into the hull mesh, with no extra draw per gun.
@@ -1706,7 +1706,14 @@ export function model(s,detail=true,lamps){
  return {root,
   kick(bank,i,yaw){
    const g=guns.find(o=>o.bank===bank&&o.i===i)
-   if(g){g.kick=1;g.aim=yaw+root.rotation.y;if(g.idx!=null)g.moving=true}
+   if(!g)return
+   g.kick=1;g.aim=yaw+root.rotation.y
+   if(g.idx==null)return
+   g.moving=true
+   // Bow trucks can be shorter than the nominal gun. Light the mouth
+   // of the barrel actually on screen, before the carriage recoils.
+   guns.broad.getMatrixAt(g.idx,gunMat)
+   return root.localToWorld(new T.Vector3(0,.66,-1.226).applyMatrix4(gunMat))
   },
   struck(x,force=1){
    blow=clamp(blow*Math.exp(-since*2.4)*cos(since*7.5)+x*force*.05*(34/(16+k.mass))**.6,-.13,.13);since=0

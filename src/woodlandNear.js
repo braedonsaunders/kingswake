@@ -323,7 +323,9 @@ export function* nearTrees(root,chart,map,clock,quality,reach,stage){
      // Ore studs fit the original rock exactly. Keep their shape even
      // after mining, and leave the saved stone and its footing in place.
      const seam=seamAt(g.w.province,n,g.w.time)
-     if(!n.seam&&n.s>.34&&n.y<3&&(n.shore??=country?.lakeEdge?.(n.x,n.z)<7)){
+     // On low banks the ice also left whole, rounded erratics among
+     // the split blocks. Use the same weathered shapes as inland.
+     if(!n.seam&&n.s>.34&&n.y<3&&(n.shore??=(n.y>1.25||n.angle<Math.PI)&&country?.lakeEdge?.(n.x,n.z)<7)){
       shore(n.x,n.y-n.height*(1-fade),n.z,n.s,n.height,n.s*.82,n.angle,n.form,hits?1-.3*hits/rockStrikes(n):1)
       continue
      }
