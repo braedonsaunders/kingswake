@@ -100,6 +100,12 @@ test('Aiming at the cabin wall leaves the loom on the last grid line inside it',
   assert.equal(o.error,'',hull)
   assert.ok(placementError(b,{...o,z:o.z-.05}),hull)
   assert.equal(placementError(b,{...spot,z:Math.round(spot.z*20)/20}),'',hull)
+  ship.furniture.push({kind:'loom',x:o.x,z:o.z,r:o.r,id:52})
+  const rooms=roomBuilder(g,{})
+  assert.equal(rooms.aim(camera).error,'Already fitted')
+  assert.equal(rooms.place(),false)
+  ship.furniture[0].x+=.05
+  assert.equal(rooms.aim(camera).error,'Another piece is in the way')
  }
 })
 
