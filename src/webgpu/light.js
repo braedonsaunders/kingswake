@@ -12,7 +12,7 @@ export {echoTrace} from './lightEcho.js'
 
 const worlds=new WeakMap(),scenes=new WeakMap()
 export const sunMaps={near:null,far:null}
-export const sunlight=Fn(([at,normal],{renderer,scene})=>(scenes.get(scene)||sharedLight(renderer).shadows).sample(at,normal))
+export const sunlight=Fn(([at,normal],{renderer,scene,material})=>(scenes.get(scene)||sharedLight(renderer).shadows).sample(at,normal,!!material?.defines?.KW_FIGURE))
 
 // Static references let the bundler discard unrelated Three exports.
 const types={Standard:T.MeshStandardNodeMaterial,Physical:T.MeshPhysicalNodeMaterial,

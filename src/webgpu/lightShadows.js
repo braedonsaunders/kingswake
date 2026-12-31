@@ -35,7 +35,11 @@ function spiral(depth,p,z,radius,turn,taps){
  return sum.mul(1/taps)
 }
 
-function filter({near,far,matrix,settings},at,normal){
+// Hills, woods and roofs out to here throw shade, so that a town seen from the
+// air stands up off its ground.
+const VAST=1200
+
+function filter({near,far,matrix,settings,vast},at,normal){
  const size=near.width,taps=size===2048?8:4
  const p=matrix.mul(vec4(at.add(normal.mul(settings.y)),1)).xyz
  const edge=rim(p.xy.sub(.5)),lit=float(1).toVar()
@@ -70,7 +74,15 @@ function filter({near,far,matrix,settings},at,normal){
    const z=q.z.sub(.0011)
    wide.assign(size===1024?texture(far.depthTexture,flip(q.xy)).compare(z):spiral(far.depthTexture,q.xy,z,1.6/size,turn,taps))
   })
-  lit.assign(mix(lit,mix(wide,1,smoothstep(.42,.495,e)),smoothstep(.44,.495,edge)))
+  const beyond=float(1).toVar()
+  if(vast)If(e.greaterThan(.42),()=>{
+   // Its texels are over a metre. Stand well off the surface before asking.
+   const v=vast.matrix.mul(vec4(at.add(normal.mul(2)),1)).xyz
+   If(rim(v.xy.sub(.5)).lessThan(.495).and(v.z.lessThan(1)),()=>{
+    beyond.assign(texture(vast.map,flip(v.xy)).compare(v.z.sub(.0008)))
+   })
+  })
+  lit.assign(mix(lit,mix(wide,beyond,smoothstep(.42,.495,e)),smoothstep(.44,.495,edge)))
  })
  return mix(1,lit,settings.z)
 }
@@ -80,7 +92,7 @@ function filter({near,far,matrix,settings},at,normal){
 // on the ground. A map drawn from straight above answers it for every solid
 // thing, on a slope or a moving deck as much as on a street.
 const SKY_DEEP=24,SKY_REACH=.75,SKY_TAPS=12
-function openSky({map,sunMap,at,toSun,light,settings},rel,normal,turn){
+function openSky({map,sunMap,at,toSun,light,settings},rel,normal,turn,taps=SKY_TAPS){
  // An upright face answers for the air just in front of it: an ankle under a
  // skirt and the foot of a wall are shaded, a shoulder is not. Undersides are
  // left alone, the lamps and the ground light those.
@@ -89,8 +101,8 @@ function openSky({map,sunMap,at,toSun,light,settings},rel,normal,turn){
  const edge=rim(p.sub(.5))
  If(edge.lessThan(.49).and(face.greaterThan(0)).and(light.y.greaterThan(0)),()=>{
   const lean=normal.xz.div(normal.y.max(.45)).mul(up),hidden=float(0).toVar()
-  Loop(SKY_TAPS,({i})=>{
-   const f=float(i).add(.5).div(SKY_TAPS),a=turn.add(float(i).mul(2.39996))
+  Loop(taps,({i})=>{
+   const f=float(i).add(.5).div(taps),a=turn.add(float(i).mul(2.39996))
    const d=circle(a).mul(f.mul(SKY_REACH))
    const depth=textureLoad(map,ivec2(p.add(d.mul(at.w)).mul(size).clamp(0,size-1)))
    // Ground rising up a slope or a tilted deck is not something standing on it,
@@ -106,7 +118,7 @@ function openSky({map,sunMap,at,toSun,light,settings},rel,normal,turn){
    lit.assign(depth.greaterThanEqual(q.z.add(settings.x)).select(1,0))
   })
   // One person fills only part of the circle. Let that part count for much.
-  const covered=hidden.mul(3.2/SKY_TAPS).min(1)
+  const covered=hidden.mul(3.2/taps).min(1)
   shade.assign(covered.mul(face,mix(.7,1,up),light.y,light.x.mul(mix(.6,.4,lit)).oneMinus(),.86,smoothstep(.4,.49,edge).oneMinus()).oneMinus())
  })
  return shade
@@ -183,6 +195,8 @@ function camera(light,half,depth,size){
 
 export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=128,depth=222}={}){
  const size=({low:1024,balanced:1536})[renderer.gpu?.quality]||2048
+ // Performance has no sun shadows and so no far map, only the open sky.
+ const low=size===1024
  const near=target(size),far=target(size),wide=new T.DirectionalLight(),extra=new Set()
  const local=projection(),remote=projection()
  const movers=new WeakSet(),close=shadowCache(near,movers),distant=shadowCache(far,movers)
@@ -195,13 +209,21 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
  const xAxis=new T.Vector3(),yAxis=new T.Vector3(),up=new T.Vector3(0,1,0),centre=new T.Vector3(),stone=new T.Vector3()
  const at=new T.Vector3(),dir=new T.Vector3(),origin=new T.Vector3(),ray=new T.Vector3()
  let due=true,first=true,deferred=false,ready=false
+ // The sun takes minutes to move a shadow's length. This one is drawn anew
+ // only when it or the eye has gone a fair way, and holds still until then.
+ const vast=low?null:target(size),horizon=new T.DirectionalLight(),afar=projection()
+ const vastAt=new T.Vector3(),vastSun=new T.Vector3(),vastMatrix=uniform(new T.Matrix4()).setGroup(renderGroup)
+ const vastReceiver=uniform(new T.Matrix4()).setGroup(renderGroup).onRenderUpdate(({camera},self)=>self.value.multiplyMatrices(vastMatrix.value,camera.matrixWorld))
+ let vastDue=false
+ if(vast)camera(horizon,VAST,VAST*2.5,size)
  // The sky's map takes both faces: whatever is highest over a spot counts.
  const skySize=({low:512,balanced:768})[renderer.gpu?.quality]||1024,skyHalf=renderer.gpu?.quality==='low'?20:28
  const roofMap=target(skySize),roof=new T.DirectionalLight(),overhead={...projection(),side:T.DoubleSide}
  const above=shadowCache(roofMap,movers),over=new T.Vector3(),wanted=new T.Vector3(),ahead=new T.Vector3(),eyeAt=new T.Vector3()
  const skyUniforms={map:roofMap.depthTexture,sunMap:near.depthTexture,settings,
   at:uniform(new T.Vector4()),toSun:uniform(new T.Matrix4()),light:uniform(new T.Vector2())}
- let aimed=false,drawn=false,age=0
+ const was=new T.Vector3()
+ let aimed=false,drawn=false,age=0,inside=false,fast=false
  camera(roof,skyHalf,SKY_DEEP+1,skySize)
  roof.shadow.camera.openSky=true
  roof.shadow.camera.up.set(0,0,-1)
@@ -219,7 +241,7 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
   light.position.copy(centre).addScaledVector(sun,back)
   light.updateMatrixWorld();light.target.updateMatrixWorld()
   light.shadow.updateMatrices(light)
-  const c=light.shadow.camera,view=light===wide?remote:local
+  const c=light.shadow.camera,view=light===wide?remote:light===horizon?afar:local
   view.clip.value.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse)
  }
  // The depth row of an orthographic projection points away from the sun.
@@ -250,10 +272,17 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
    snap(wide,focus,sun,range,320)
    due=true
   }
+  if(vast&&(first||vastAt.distanceToSquared(focus)>150**2||vastSun.dot(sun)<.9998)){
+   vastAt.copy(focus);vastSun.copy(sun)
+   snap(horizon,focus,sun,VAST,VAST)
+   vastDue=true
+  }
   ready=true
  }
  function casts(object,camera){
   if(camera===roof.shadow.camera)return object.isStageBatch||shades(object)
+  // Whoever walks would leave their shade standing behind them out there.
+  if(camera===horizon.shadow.camera)return object.isStageBatch||shades(object)&&!object.isSkinnedMesh&&!object.living
   return object.castShadow||object.isStageBatch||camera===wide.shadow.camera&&extra.has(object)
  }
  function pass(scene,eye,light,target){
@@ -261,8 +290,9 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
   shadow.camera.layers.mask=eye.layers.mask
   shadow.camera.sunEye=eye
   renderer.setRenderTarget(target)
-  const cache=light===wide?distant:light===roof?above:close,view=light===wide?remote:light===roof?overhead:local
-  cache.draw(renderer,scene,light,(stage,clear,accept)=>{
+  const cache=light===wide?distant:light===roof?above:light===horizon?null:close
+  const view=light===wide?remote:light===roof?overhead:light===horizon?afar:local
+  const draw=(stage,clear,accept)=>{
    shadow.camera.stageShadow=stage
    renderer.autoClear=clear
    renderer.setRenderObjectFunction((object,scene,cam,geometry,source,group,lights,clip)=>{
@@ -273,7 +303,10 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
     renderer.renderObject(object,scene,cam,geometry,caster(view,source),group,lights,clip)
    })
    renderer.render(scene,shadow.camera)
-  },light===key&&renderer.gpu?.quality==='high')
+  }
+  // Rarely drawn, the widest map keeps no copy of what stands still.
+  if(cache)cache.draw(renderer,scene,light,draw,light===key&&renderer.gpu?.quality==='high')
+  else draw('all',true,()=>true)
  }
  // A frame graph can skip the near pass when the eye and casters stand
  // still. If both keep moving, give a deferred far pass the next frame.
@@ -282,16 +315,19 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
   const sun=ready&&sunlit
   if(sun&&distant.dirty(scene,renderer))due=true
   const redraw=sun&&(first||nearDue&&!deferred),redrawWide=sun&&(first||due&&!redraw)
-  // Every third frame is enough to keep a walker's patch under their feet, and
-  // drawing it with the near map cost a whole map a frame in any crowd.
-  const redrawSky=aimed&&(!drawn||!wanted.equals(over)||++age>=3)
-  if(!redraw&&!redrawWide&&!redrawSky)return
+  // A few frames are enough to keep a walker's patch under their feet, and
+  // drawing it with the near map cost a whole map a frame in any crowd. Under
+  // way, on a ship or a horse, it is drawn more often so as not to slide.
+  const redrawSky=aimed&&(!drawn||!wanted.equals(over)||++age>=(low?fast?3:6:fast?2:4))
+  // It is the heaviest of them. Give it a frame the other sun maps leave free.
+  const redrawVast=sun&&vastDue&&!redraw&&!redrawWide
+  if(!redraw&&!redrawWide&&!redrawSky&&!redrawVast)return
   const saved=T.RendererUtils.resetRendererAndSceneState(renderer,scene)
   // A sail may cast even if its parent does not. Reject the mesh before
   // projecting and sorting it, but let Three visit all its children.
   const pipeline=renderer.drawingPipeline,cull=pipeline?.isCulled
   if(cull)pipeline.isCulled=function(object,camera){
-   if((camera===key.shadow.camera||camera===wide.shadow.camera||camera===roof.shadow.camera)&&!casts(object,camera))return true
+   if((camera===key.shadow.camera||camera===wide.shadow.camera||camera===roof.shadow.camera||camera===horizon.shadow.camera)&&!casts(object,camera))return true
    return cull.call(this,object,camera)
   }
   try{
@@ -306,6 +342,11 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
     pass(scene,eye,wide,far)
     drawnWide.copy(wide.shadow.matrix)
     due=false
+   }
+   if(redrawVast){
+    pass(scene,eye,horizon,vast)
+    vastMatrix.value.copy(horizon.shadow.matrix)
+    vastDue=false
    }
    if(redrawSky){
     over.copy(wanted)
@@ -331,29 +372,40 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
  }
  // The frame graph says where the eye is and whether it is out of doors
  // before the world is drawn, and reads the map where it was last drawn.
- function aim(eye){
+ function aim(eye,roofed=false,dt=.016){
+  inside=roofed
   eyeAt.setFromMatrixPosition(eye.matrixWorld)
+  // Faster than a walk.
+  fast=eyeAt.distanceTo(was)>3*dt
+  was.copy(eyeAt)
   eye.getWorldDirection(ahead).setY(0).normalize()
   // Most of the map goes where the eye looks. Move it in whole steps so
   // that what stands still is drawn once.
   const reach=skyHalf*.6,step=4
-  wanted.set(Math.round((eyeAt.x+ahead.x*reach)/step)*step,Math.round((eyeAt.y+2.4)*2)/2,Math.round((eyeAt.z+ahead.z*reach)/step)*step)
+  // The map begins a metre under its camera. In a room cut it off just over
+  // the head, or the ceiling would stand over every floor; tables, stools and
+  // people are all lower.
+  wanted.set(Math.round((eyeAt.x+ahead.x*reach)/step)*step,Math.round((eyeAt.y+(inside?1.25:2.4))*4)/4,Math.round((eyeAt.z+ahead.z*reach)/step)*step)
   aimed=true
  }
- function sync(eye,day,outside){
+ function sync(eye,day,dry){
   eyeAt.setFromMatrixPosition(eye.matrixWorld)
   skyUniforms.at.value.set(eyeAt.x-over.x,over.y-1-eyeAt.y,eyeAt.z-over.z,.5/skyHalf)
   skyUniforms.toSun.value.copy(matrix.value).multiply(shift.makeTranslation(eyeAt))
-  const direct=key.castShadow?T.MathUtils.smoothstep(key.intensity,.4,3.2):0
-  skyUniforms.light.value.set(direct,drawn&&outside?.35+.65*day:0)
+  // Indoors the light comes from windows and lamps, whatever the hour.
+  const direct=key.castShadow&&!inside?T.MathUtils.smoothstep(key.intensity,.4,3.2):0
+  skyUniforms.light.value.set(direct,drawn?dry*(inside?.6:.35+.65*day):0)
  }
- const sky={aim,sync,shade:(rel,normal,turn)=>openSky(skyUniforms,rel,normal,turn)}
- return {key,wide,maps:{near,far,roof:roofMap},matrix,settings,extra,sky,follow,draw,
+ const sky={aim,sync,shade:(rel,normal,turn,taps)=>openSky(skyUniforms,rel,normal,turn,taps)}
+ return {key,wide,maps:{near,far,roof:roofMap,vast},matrix,settings,extra,sky,follow,draw,
   far(mesh){extra.add(mesh);return mesh},
   refresh(){due=true},
-  sample:(at,normal)=>filter({near,far,matrix:receiver,settings},positionView,mat3(cameraViewMatrix).mul(normal)),
+  // A figure's cloth and skin leave no room for one more texture, and nobody
+  // that far off is more than a speck.
+  sample:(at,normal,figure)=>filter({near,far,matrix:receiver,settings,vast:vast&&!figure&&{map:vast.depthTexture,matrix:vastReceiver}},positionView,mat3(cameraViewMatrix).mul(normal)),
   dispose(){
-   for(const view of [local,remote,overhead])for(const m of view.opaque.values())m.dispose()
+   vast?.dispose()
+   for(const view of [local,remote,overhead,afar])for(const m of view.opaque.values())m.dispose()
    close.dispose();distant.dispose();above.dispose();near.dispose();far.dispose();roofMap.dispose();extra.clear()
   }}
 }

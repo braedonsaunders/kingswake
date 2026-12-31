@@ -284,7 +284,7 @@ export function coasts(scene,chart,quality,sky,renderer){
   }
   if(tile.mesh){
    if(tile.bank)arriving?.delete(square(x,z))
-   tile.mesh.castShadow=tile.canCast&&dist<25600
+   tile.mesh.castShadow=tile.canCast&&dist<1440000
    if(!tile.bank||!draw.includes(tile.mesh))draw.push(tile.mesh)
   }
  }
