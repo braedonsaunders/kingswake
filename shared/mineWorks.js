@@ -63,6 +63,14 @@ export function fitShaft(chart,v,q,owner,pay){
  return 'Ladder fitted · '+Math.round(next.y1-next.y0)+' m'
 }
 
+// A ladder stands on the floor. Dig that away and it goes down with it.
+export function settleShafts(chart,v,e){
+ for(const l of v.shafts||[]){
+  if(Math.hypot(l.x-e.x,l.z-e.z)>e.r+.1||strokeLow(e)>=l.y0||strokeHigh(e)<l.y0-.1)continue
+  const y=chart.floor(l.x,l.y0+.3,l.z)
+  if(y<l.y0-.02&&y>l.y0-12){if(l.at===l.y0)l.at=y;l.y0=y}
+ }
+}
 // Where a metre mark along the line is, and which way the rails run there.
 // A line laid before there were bends is one straight piece.
 export function trackAt(t,d){
@@ -74,7 +82,8 @@ export function trackAt(t,d){
  return {x:a[0]+(b[0]-a[0])*k,y:a[1]+(b[1]-a[1])*k,z:a[2]+(b[2]-a[2])*k,dx:x/r,dz:z/r,dy:u[1]+(v[1]-u[1])*k}
 }
 export const trackCost=length=>({wood:2+Math.ceil(length/4),ore:1+Math.ceil(length/8)})
-export const longestTrack=48,longestLine=160
+// Track is laid a piece at a time. Each piece goes on from the last one.
+export const longestTrack=48,longestLine=160,trackSection=4
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 // Lay it out from the point aimed at, in any direction. It keeps to the
 // middle of the passage, round its bends and over an easy slope, and stops
@@ -82,13 +91,17 @@ const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 export function trackPlan(chart,v,q,aim){
  const start=aim||{x:q.x,z:q.z,yaw:q.yaw},most=Math.max(3,Math.min(longestTrack,Math.round(start.most||longestTrack)))
  let from,yaw=start.yaw,x=start.x,z=start.z,y=chart.floor(x,q.y+.5,z)
- // Close to the far end of a line of one's own, it is that line that goes on.
+ // Near the far end of a line, or anywhere just ahead of it, it is that line that
+ // goes on, bending towards the point aimed at.
+ let nearest=Infinity
  for(const t of v.mineRails||[]){
-  const e=trackAt(t,t.length)
-  if(Math.hypot(e.x-x,e.z-z)>1.7||Math.abs(e.y-q.y)>2.2||t.length>=longestLine-3)continue
-  const way=Math.atan2(e.dx,-e.dz),turn=wrap(yaw-way)
+  const e=trackAt(t,t.length),gap=Math.hypot(e.x-start.x,e.z-start.z)
+  if(gap>trackSection+1||gap>=nearest||Math.abs(e.y-q.y)>2.2||t.length>=longestLine-2)continue
+  const way=Math.atan2(e.dx,-e.dz),to=Math.atan2(start.x-e.x,e.z-start.z)
+  if(gap>1.7&&Math.abs(wrap(to-way))>1)continue
+  const turn=wrap((gap>1.2&&Math.abs(wrap(to-way))<1?to+(start.turn||0):start.yaw)-way)
   if(Math.abs(turn)>2)continue
-  from=t;x=e.x;y=e.y;z=e.z;yaw=way+Math.max(-.6,Math.min(.6,turn));break
+  nearest=gap;from=t;x=e.x;y=e.y;z=e.z;yaw=way+Math.max(-.6,Math.min(.6,turn))
  }
  const stop=trackStop(chart,v,q,from)
  if(!from){const why=stop(x,y,z,yaw);if(why||Math.abs(y-q.y)>1.4)return why||'Aim at the tunnel floor'}

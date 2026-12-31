@@ -147,7 +147,7 @@ export const hasDoor=k=>['cabin','cottage','tavern','smithy','keep'].includes(k)
 export const malletReach=4.6
 export const isWork=kind=>Object.hasOwn(works,kind)
 
-const turn=(b,p)=>{const x=p.x-b.x,z=p.z-b.z;return [[x,z],[-z,x],[-x,-z],[z,-x]][b.r&3]}
+export const turn=(b,p)=>{const x=p.x-b.x,z=p.z-b.z;return [[x,z],[-z,x],[-x,-z],[z,-x]][b.r&3]}
 export function workCollision(b,x,y,z,pad=0){
  if(isPier(b.kind))return wharfCollision(b,x,y,z,pad)
  const {solids,w,d}=works[b.kind],foot=y-b.y

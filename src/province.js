@@ -806,16 +806,18 @@ export async function province(renderer,chart,g,api,ready){
   g.scope.draw(camera)
  }
  let eye=-1000,landingAt=0
- let falling=0
+ let falling=0,wasX=0,wasZ=0
  function onFoot(dt,q,firstLanding=false){
   const floor=q.y
   const swim=g.swimmer?.active?g.swimmer:null
   const h=swim?swim.eye:floor+eyes(q)+(q.lift||0)
   // In the water the plunge has its own weight; out of it one stands up, and is not put up.
   // Over an edge the eyes fall as fast as the rest of them.
-  if(eye>-900&&h<eye-.3&&eye-h<12&&g.mode!=='fly'&&!g.soar?.on&&!g.haul&&!g.climb){falling+=18*dt;eye=Math.max(h,eye-falling*dt)}
-  else{falling=0;eye=swim?.active&&eye>-900&&Math.abs(h-eye)<12?h:Math.abs(h-eye)>2||g.mode==='fly'||g.soar?.on?h:T.MathUtils.damp(eye,h,g.clock-(g.wetAt??-9)<.7?6.5:24,dt)}
-  g.viewEye=eye
+  // Down a shaft as well, however deep: only somebody put down elsewhere is simply there.
+  const near=Math.hypot(q.x-wasX,q.z-wasZ)<3;wasX=q.x;wasZ=q.z
+  if(eye>-900&&h<eye-.3&&eye-h<(near?400:12)&&g.mode!=='fly'&&!g.soar?.on&&!g.haul&&!g.climb){falling=Math.min(38,falling+18*dt);eye=Math.max(h,eye-falling*dt)}
+  else{if(falling>9&&!swim)g.sound?.play?.(q.y<.6?'gravel':'step',1);falling=0;eye=swim?.active&&eye>-900&&Math.abs(h-eye)<12?h:Math.abs(h-eye)>2||g.mode==='fly'||g.soar?.on?h:T.MathUtils.damp(eye,h,g.clock-(g.wetAt??-9)<.7?6.5:24,dt)}
+  g.viewEye=eye;g.plunge=falling?eye-h:0
   camera.near=swim?.04:q.posture?.08:q.row?.07:q.cave?.1:g.soar?.on?T.MathUtils.clamp((h-chart.height(q.x,q.z))*.02,.18,14):.18
   camera.position.set(q.x,swim?eye:eye+.029*Math.sin(q.steps*2.02),q.z)
   camera.rotation.set(q.pitch,-q.yaw,swim?.roll||0,'YXZ')

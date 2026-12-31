@@ -1,7 +1,7 @@
 import {sawFight} from './blade.js'
 import {fallMove} from './decks.js'
 import {postAction} from './seaPosts.js'
-import {fitMine,packMine,looseRoof,staleAir,airLimit,unfit} from '../shared/mineWorks.js'
+import {fitMine,settleShafts,packMine,looseRoof,staleAir,airLimit,unfit} from '../shared/mineWorks.js'
 import {floodCut,advanceWater,mineTool,poolAt} from '../shared/mineWater.js'
 import {ours} from '../shared/clans.js'
 import {guardDoors} from './doorways.js'
@@ -295,16 +295,28 @@ export function expedition(world,p,a){
     chart.apply(e);world.earth.push(e)
     world.emit({type:'earth',e,index:world.earth.length,worked:worked(world.earth),id:p.id})
    }
-   delete site.cut
+   // The stone next door reaches down past the new cut.
+   for(const o of land.builds)if(o.block&&o.y>site.y&&Math.abs(o.x-b.x)<8&&Math.abs(o.z-b.z)<8&&inside(b,o,2.2))o.baseDepth=Math.min(6,Math.max(o.baseDepth||0,Math.ceil((o.y-site.y+.58)*4)/4))
+   for(const k of ['cut','head','bed'])delete site[k]
   }
   Object.assign(b,site)
+  // An open cut is no mine. What stands under the sky is part of the town.
+  const open=underground&&!fittings.includes(b.kind)&&!hung(b)&&[-1,0,1].every(i=>[-1,0,1].every(j=>{const [u,v]=[plans[b.kind].w,plans[b.kind].d];return chart.height(b.x+i*(b.r%2?v:u)*.45,b.z+j*(b.r%2?u:v)*.45)<=b.y+.35}))
+  if(open)delete b.mine
   for(const k of ['floor','ledge','flaw','error'])delete b[k]
   if(b.on){delete b.trestle;delete b.rise}
   b.total=Object.values(b.cost).reduce((a,b)=>a+b,0)
-  if(!underground)for(const n of nearbyGrove(chart.source,b.x,b.z,13))if(inside(b,n,swath(b,n))){
+  if(!underground||open)for(const n of nearbyGrove(chart.source,b.x,b.z,13))if(inside(b,n,swath(b,n))){
    if(land.felled[n.id]&&land.felled[n.id]!==-1)(b.regrow??={})[n.id]=land.felled[n.id]
    land.felled[n.id]=-1
   }
+  // A trunk in the way is split where it lies.
+  if(!underground)for(const o of Object.values(land.logs))if(inside(b,o,.6)){
+   const goods={wood:o.wood,...o.gum&&{gum:o.gum},...o.maple&&{maple:o.maple}}
+   if(!give(p,goods))land.piles.push({id:++world.w.serial,x:q.x,z:q.z,y:q.y,by:p.name,timber:true,goods:{...emptyGoods(),...goods},lay:[]})
+   delete land.logs[o.id]
+  }
+  if(b.id<=world.w.serial)b.id=world.w.serial+1
   stampGround(chart,b)
   land.builds.push(b);world.w.serial++
   // A fire needs no crew. It is lit, and the place exists.
@@ -433,7 +445,7 @@ function workShore(world,p,a,notify){
    const mode=strokes[stroke].fit
    if(a.fill===true&&(mode==='track'||mode==='prop'))return notify(packMine(v,q,mode,p.id,Object.values(world.people),goods=>give(p,goods)))
    const occupied=(x,y,z)=>Object.values(world.people).some(u=>u.travel&&Math.hypot(u.travel.x-x,u.travel.y-y,u.travel.z-z)<.7)
-   const at=a.track,aim=(mode==='track'||mode==='prop')&&at&&[at.x,at.z,at.yaw].every(Number.isFinite)&&Math.hypot(at.x-q.x,at.z-q.z)<7?{x:at.x,z:at.z,yaw:at.yaw,most:Number.isFinite(at.most)?at.most:undefined,may:id=>ours(id,p)}:undefined
+   const at=a.track,aim=(mode==='track'||mode==='prop')&&at&&[at.x,at.z,at.yaw].every(Number.isFinite)&&Math.hypot(at.x-q.x,at.z-q.z)<7?{x:at.x,z:at.z,yaw:at.yaw,most:Number.isFinite(at.most)?at.most:undefined,turn:Number.isFinite(at.turn)?at.turn:0,may:id=>ours(id,p)}:undefined
    return notify(fitMine(atlas,v,q,mode,p.id,cost=>pay(p,cost),occupied,aim))
   }
   if(strokes[stroke].water)return notify(mineTool(atlas,v,q,strokes[stroke].water,cost=>pay(p,cost),p.id))
@@ -532,6 +544,7 @@ function cutEarth(world,p,hit){
  const add=e=>{
   stampGround(atlas,e)
   atlas.apply(e);earth.push(e)
+  if(!e.fill)settleShafts(atlas,v,e)
   if(!room?.cuts){
    if(floodCut(atlas,earth,v,e,p.id))world.msg('Water seeping in · Fit a plank dam or get out','',p.id)
    world.emit({type:'earth',e,index:earth.length,worked:worked(earth),id:p.id})

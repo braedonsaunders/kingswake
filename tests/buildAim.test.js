@@ -79,10 +79,8 @@ test('the survey starts ahead of the player and searches round occupied ground a
   town.builds=[]
  }
 })
-test('a cottage cannot be laid across visible granite until it is mined',()=>{
+test('granite in the way of a cottage goes with it',()=>{
  const chart=realmLand(loadAtlas()),town={builds:[],logs:{},felled:{}},p={x:-21053,z:358,kind:'cottage',r:1}
- assert.match(outpostError(town,chart,p),/boulder/)
- for(const n of nearbyGrove(chart.source,p.x,p.z,12))if(n.type==='rock')town.felled[n.id]=600
  assert.equal(outpostError(town,chart,p),'')
 })
 
@@ -106,7 +104,8 @@ test('deck, solid foundation and trestle share one level from either view across
  assert.equal(site.y,builds[0].y)
  // A bank a little too high is dug away for the floor, and a hill is not.
  assert.ok(!site.error&&site.cut>.3&&site.cut<=1.55,JSON.stringify(site))
- assert.match(footing(uphill,{height:(x,z)=>chart.height(x,z)+1.2},pieces.deck).error,/ground is too high/)
+ assert.match(footing(uphill,{height:(x,z)=>chart.height(x,z)+1.2},pieces.deck).error||'none',/none/)
+ assert.match(footing(uphill,{height:(x,z)=>chart.height(x,z)+9},pieces.deck).error,/more than 6 m/)
  const old={...deck,x:-2.5,z:1,y:2}
  const gap=gridBay({...deck,x:-8,z:2},[old])
  assert.deepEqual([gap.x,gap.z,gap.datum],[-8.5,1,2])

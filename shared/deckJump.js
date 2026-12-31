@@ -1,6 +1,6 @@
 import {cabinOf,inCabin,paceCabin} from './cabins.js'
 import {lowerDeck} from './hullDeck.js'
-import {jump,rise} from './leap.js'
+import {jump,rise,launch,aloft} from './leap.js'
 import {overside,Y0,Y1,Y2,prom,roof} from './steamDeck.js'
 const {abs,min,max,hypot}=Math
 
@@ -37,8 +37,8 @@ export function strideDeck(s,q,[dx,dz,dt,pressed]){
 export function crossing(d,a){
  const [vx,vz]=Array.isArray(a.deck?.velocity)?a.deck.velocity:[]
  const t=a.air
- d.lift=Number.isFinite(t)&&t>0&&t<.77?min(headroom(d.hull,d),rise(6.85,t)):0
- if(hypot(vx,vz)<=8.2&&Number.isFinite(vx)&&Number.isFinite(vz)&&clearsRail(d,vx,vz,d.lift))return {vx,vz,vy:6.85-18*t}
+ d.lift=Number.isFinite(t)&&t>0&&t<aloft+.01?min(headroom(d.hull,d),rise(launch,t)):0
+ if(hypot(vx,vz)<=8.2&&Number.isFinite(vx)&&Number.isFinite(vz)&&clearsRail(d,vx,vz,d.lift))return {vx,vz,vy:launch-18*t}
 }
 // Off a ship is like any other jump: let go of the stick and the stride stops.
 // Only never back in through her side. A ship under way carries them along.

@@ -1,6 +1,6 @@
 import {shapes,kit,levelWork} from './earthBrush.js'
 import {brushAt} from '../shared/rules.js'
-import {ladderPlan,trackPlan} from '../shared/mineWorks.js'
+import {ladderPlan,trackPlan,trackSection} from '../shared/mineWorks.js'
 import {makeWheel} from './wheelStep.js'
 import {pad,cap,buttonNames} from './pad.js'
 import {earthArt} from './earthArt.js'
@@ -38,7 +38,7 @@ export function earthTools(g,{lamp}){
   }
   let length=''
   if(id==='ladder'||id==='cart'){
-   const plan=(id==='ladder'?ladderPlan:trackPlan)(g.shore,g.w.province,g.walker)
+   const plan=(id==='ladder'?ladderPlan:trackPlan)(g.shore,g.w.province,g.walker,id==='ladder'?undefined:{x:g.walker.x,z:g.walker.z,yaw:g.walker.yaw,most:trackSection})
    if(typeof plan!=='string'){
     cost={wood:plan.wood,...plan.ore?{ore:plan.ore}:{}}
     length=(plan.length??Math.round(plan.next.y1-plan.next.y0))+' m · '

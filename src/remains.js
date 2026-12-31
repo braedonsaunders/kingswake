@@ -10,6 +10,7 @@ import {wearHat} from './hats.js'
 import {wear,nearness,ready} from './figures.js'
 import {ragdoll} from './ragdoll.js'
 import {flight} from '../shared/fling.js'
+import {admirer} from '../shared/admirer.js'
 import {nearbyGround} from '../shared/lakeside.js'
 import {camps} from '../shared/marches.js'
 import {campPoint,campReach} from '../shared/combat.js'
@@ -96,6 +97,20 @@ export function restingFloor(b,g){
 }
 // A light round gives time for a stumbling step. A close charge opens
 // both shoulders at once. On a leg hit only the other knee can hold.
+// How somebody looked when they fell. A page that is opened again, or a walk
+// round the bay, must not put another person in their place.
+const SHELF='kingswake-fallen'
+let kept
+function recall(b,seen){
+ if(!kept){try{kept=new Map(JSON.parse(localStorage.getItem(SHELF)||'[]'))}catch{kept=new Map()}}
+ const key=b.actor+'/'+b.at
+ if(seen?.as&&seen.look){
+  kept.delete(key);kept.set(key,{as:seen.as,look:seen.look,hatted:!!seen.hatted,size:seen.size})
+  while(kept.size>50)kept.delete(kept.keys().next().value)
+  try{localStorage.setItem(SHELF,JSON.stringify([...kept]))}catch{}
+ }
+ return kept.get(key)||(String(b.actor).startsWith('fan.')?{as:admirer.as,look:admirer.dye,size:admirer.size}:undefined)
+}
 const throws={pistol:[1.15,.25],repeater:[1.35,.21],musket:[1.66,.18],rifle:[1.85,.16],scatter:[2.16,.12]}
 function rest(b,age,g,scene,base){
  const root=new T.Group()
@@ -125,13 +140,15 @@ function rest(b,age,g,scene,base){
  // in the starting pose and let gravity cover them, even on a moving deck.
  const fighter=age<1&&g.actorOf?.(b.actor)
  const pose=age<1&&lastPose(scene,b,fighter)
- const who=fighter||wear(makePerson(b.kind,pose?.as||u?.kind||b.as),b.actor??b.id,pose?.look||look)
- const hat=!fighter&&pose?.hatted&&pose.look?.hat&&wearHat(who.group,pose.as,pose.look.hat)
+ const was=!fighter&&b.actor!=null&&!u&&recall(b,pose)||pose
+ const who=fighter||wear(makePerson(b.kind,was?.as||u?.kind||b.as),b.actor??b.id,was?.look||look)
+ const hat=!fighter&&was?.hatted&&was.look?.hat&&wearHat(who.group,was.as,was.look.hat)
  const floor=new T.Group()
  root.add(floor);floor.add(who.group)
  if(!fighter){
   who.group.rotation.y=b.angle
   if(u)who.group.scale.setScalar(u.height)
+  else if(was?.size)who.group.scale.setScalar(was.size)
   who.update(0,0,0,false,{id:typeof b.actor==='number'?b.actor:b.id},0)
  }
  if(pose)pose.put(who,base)

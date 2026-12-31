@@ -48,6 +48,28 @@ test('track goes round the bends and down the slope, carries a rider, goes on, a
  w.action(stranger,{type:'expedition',op:'unfit',id:t.id});assert.equal(v.mineRails.length,1)
  send({op:'unfit',id:t.id});assert.equal(v.mineRails.length,0);assert.deepEqual([p.goods.wood,p.goods.ore],[60,30])
 })
+test('track is laid a section at a time, each going on from the last towards the point aimed at',()=>{
+ const {w,line,said,send,v,p}=gallery(),q=p.travel;let laid=0
+ for(let k=0;k<7;k++){
+  const t=v.mineRails?.[0],e=t?trackAt(t,t.length):{x:line[5][0],z:line[5][2]}
+  // Stand on the end of it and look a few steps down the gallery.
+  const i=line.reduce((b,l,i)=>Math.hypot(l[0]-e.x,l[2]-e.z)<Math.hypot(line[b][0]-e.x,line[b][2]-e.z)?i:b,0),on=line[i],a=line[Math.min(line.length-1,i+(t?6:1))]
+  Object.assign(q,{x:on[0],y:on[1],z:on[2]})
+  send({op:'attack',stroke:track,track:{x:a[0],z:a[2],yaw:way(i/2)+.3,turn:0,most:4}})
+  const now=v.mineRails[0].length;assert.equal(v.mineRails.length,1,'one line');assert.ok(now-laid>=3&&now-laid<=4,k+': '+(now-laid)+' m '+said.at(-1));laid=now
+ }
+ assert.ok(laid>=26);for(const [x,y,z] of v.mineRails[0].pts)assert.ok(Math.min(...line.map(l=>Math.hypot(l[0]-x,l[2]-z)))<.8,'keeps to the middle')
+})
+test('a lift can be boarded from the floor below it, and goes down with the floor when that is dug',()=>{
+ const w=new World(),p=w.add('a','Miner'),v=w.w.province,cut=e=>{w.earth.push(e);w.atlas.apply(e)}
+ cut({x:X,y:Y+6,z:Z,r:1.42,box:1,lo:Y,hi:Y+14});cut({x:X,y:Y+1,z:Z-2.2,r:1.9,box:1.3,lo:Y-1.4,hi:Y+2.6})
+ v.shafts=[{x:X,z:Z+.5,y0:Y,y1:Y+12,top:{x:X,z:Z+1.6},yaw:Math.PI,owner:p.id,id:'shaft:0',hoist:true,at:Y+12}]
+ p.ship.active=false;p.tool='shovel';p.gear.shovel=true;p.first={s:3};p.travel={x:X,y:Y-1.4,z:Z-1.4,yaw:Math.PI,pitch:0,steps:0}
+ const q=p.travel;w.action(p,{type:'expedition',op:'climb'});assert.equal(q.rung?.id,'shaft:0');delete q.rung
+ Object.assign(q,{x:X,y:Y,z:Z-.3,pitch:-1.4,yaw:Math.PI});const l=v.shafts[0];l.at=Y
+ for(let i=0;i<14&&l.y0===Y;i++){w.w.time+=2;w.action(p,{type:'expedition',op:'attack',stroke:strokes.findIndex(s=>s.shaft)})}
+ assert.ok(l.y0<Y-.3,'foot at '+l.y0);assert.ok(Math.abs(w.atlas.floor(l.x,l.y0+.3,l.z)-l.y0)<.02);assert.equal(l.at,l.y0)
+})
 test('a torch hangs on the rock at any angle, without a town, and comes down again',()=>{
  const {w,p,line,said,send,v}=gallery(),q=p.travel
  for(const turn of [1.2,-1.4,1.9]){

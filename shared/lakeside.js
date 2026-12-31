@@ -20,6 +20,8 @@ import {pieces,pieceError} from './carpentry.js'
 import {nearbyGrove,bulk} from './grove.js'
 import {bushNear} from './forestThings.js'
 import {locked} from './shops.js'
+import {tuck} from './leap.js'
+import {climbs,topsAt,rockTop} from './tops.js'
 import {mayStand} from './standing.js'
 import {district} from './streets.js'
 import {camps} from './marches.js'
@@ -383,10 +385,13 @@ export function outpostError(w,chart,b){
  if(b.trestle&&!supportsStilts(b.kind))return 'Select a smaller plan'
  const site=footing(b,chart,plans[b.kind])
  if(site.error)return site.error
- // A bed cut into the bank must not take the ground from under anything else.
- if(site.cut){
-  for(const q of w.builds)if(!(q.kind==='deck'&&Math.abs(q.y-site.y)<.02)&&q.y>site.y-.2){const [u,v]=size(q);if(Math.abs(q.x-b.x)<(sx+u)/2+1.3&&Math.abs(q.z-b.z)<(sz+v)/2+1.3)return 'Digging in here would undermine the '+plans[q.kind].name.toLowerCase()}
-  if(town)for(const x of [-2.9,0,2.9])for(const z of [-2.9,0,2.9])if(town.reserved(b.x+x,b.z+z))return 'Town commons'
+ // The cut keeps to the plan, so nothing next door loses its footing. Only a room
+ // right underneath another building, or under the lake bed, needs its roof.
+ if(site.cut&&site.head){
+  const roof=site.y+site.head+.3
+  for(const q of w.builds)if(q.y>site.y+.5&&q.y<roof+.7&&q.id!==b.on){const [u,v]=size(q);if(Math.abs(q.x-b.x)<(sx+u)/2&&Math.abs(q.z-b.z)<(sz+v)/2)return 'Too close under the '+plans[q.kind].name.toLowerCase()}
+  const bed=(chart.source||chart).height(b.x,b.z)
+  if(bed<0&&roof>bed-1)return 'The lake is right above. Dig lower first.'
  }
  if(isPier(b.kind)){
   const o=jettyBox({...b,jetty:site.jetty});if(w.builds.some(q=>q.x+size(q)[0]/2>o.x0&&q.x-size(q)[0]/2<o.x1&&q.z+size(q)[1]/2>o.z0&&q.z-size(q)[1]/2<o.z1))return 'Something of yours is in the way of the '+(b.kind==='wharf'?'jetty':'pier')
@@ -404,13 +409,13 @@ export function outpostError(w,chart,b){
   if(pool&&pool.level>site.y+.05)return 'Pump out the water first'
  }
  if(!mine&&!b.trestle&&!b.on&&!plans[b.kind].span){
-  if(pieces[b.kind]){
+  if(pieces[b.kind]&&!site.cut){
    const reason=pieceError(chart,b)
    if(reason)return reason+' · Press T for trestles'
   }
   const y=chart.height(b.x,b.z)
   if(y<.15&&b.kind!=='deck'&&!isPier(b.kind))return supportsStilts(b.kind)?'Choose dry ground or press T for trestles':'Too wet here  ·  Choose higher ground'
-  if(b.kind!=='deck'&&!isPier(b.kind)&&site.y-y>2.4)return 'Too steep. Try trestles.'
+  if(b.kind!=='deck'&&!isPier(b.kind)&&site.y-y>3.2)return 'Too steep. Try trestles.'
  }
  if(chart.camps?.some(c=>inside(b,c,c.radius||3.7)&&!w.encounters?.[c.id]?.looted))return 'Clear the bandit camp and recover its chest first'
  for(const q of w.builds){
@@ -422,15 +427,6 @@ export function outpostError(w,chart,b){
   if(airOf(q.kind)||['lamp','wall'].includes(q.kind)){if(hasDoor(b.kind)&&inside(q,doorway(b,1.15),.2))return 'The '+plans[q.kind].name.toLowerCase()+' would block its door  ·  R turns it'}
   if(airOf(b.kind)||['lamp','wall'].includes(b.kind)){if(hasDoor(q.kind)&&inside(b,doorway(q,1.15),.2))return 'That would block the door of the '+plans[q.kind].name.toLowerCase()}
  }
- // The granite mesh extends past its walking collision. A large slab
- // must be broken first, small stones and brush clear with the plan.
- if(!mine&&w.felled&&!b.on&&!isPier(b.kind))for(const n of nearbyGrove(chart.source||chart,b.x,b.z,Math.hypot(sx,sz)/2+4)){
-  if(n.type!=='rock'||n.height<.65||w.felled[n.id]||!inside(b,n,n.s+.12))continue
-  // Match woodland.js after digging or filling over the original ground.
-  const y=chart.height(n.x,n.z)
-  if(y>=-.3&&Math.abs(y-(n.original??n.y))<=1.31&&(!b.trestle||site.y<y+n.height+.25))return 'Break the boulder first or choose another spot.'
- }
- if(!mine&&Object.values(w.logs).some(q=>inside(b,q,.6)))return 'Split the trunk first'
  if(w.builds.length>=room)return 'The lake has '+room.toLocaleString('en')+' buildings, and that is the most it can hold'
  return ''
 }
@@ -460,6 +456,7 @@ export function nearbyGround(chart,p,x,z,w){
   const deck=Math.max(floorAt(b,x,z,p.y),approachFloor(b,x,z))
   if(deck<=p.y+(p.y<0?1.1:.6))y=Math.max(y,deck)
  }
+ if(climbs(p))y=Math.max(y,topsAt(chart,w,x,z,p.y+.6))
  return y
 }
 // The ground outside a bay, or whatever floor lies on it, for steps down from it.
@@ -564,7 +561,9 @@ export function walkable(chart,p,x,z,w,checkGrove=true){
  }
  const lift=p.swim?0:p.lift||0
  const y=nearbyGround(chart,lift?{...p,y:p.y+lift}:p,x,z,w)
- const step=p.swim&&!(p.depth>.08)?1.14:Math.max(.64,lift+.04)
+ // In the air the knees are drawn up: over what they clear, and onto what they reach.
+ const over=lift?lift+tuck:0
+ const step=p.swim&&!(p.depth>.08)?1.14:Math.max(.64,over+.04)
  // Whoever is somehow underneath a floor already is let up through it.
  if(y>p.y+step&&!(y<=nearbyGround(chart,p,p.x,p.z,w)+.05)||chart.solid(x,p.y+(p.swim?1:stature(p)-.16),z)||chart.solid(x,p.y+Math.min(.71,stature(p)*.57),z))return false
  // Room for a pair of shoulders beside a quay, or the eye goes into the stone.
@@ -590,12 +589,12 @@ export function walkable(chart,p,x,z,w,checkGrove=true){
  if(swims?low(Math.max(level-.59-(p.depth||0),y),1):low(y,stature(p)-.08))return false
  // A swimmer can be several metres above the sounding. Test the part
  // of the wall level with the body, and allow an old save to back out.
- const feet=swims?Math.max(y,level-.59-(p.depth||0)):lift?Math.max(y,p.y+lift):y
+ const feet=swims?Math.max(y,level-.59-(p.depth||0)):lift?Math.max(y,p.y+over):y
  const gap=cliffGap(chart.source,x,feet,z,head)
  if(gap<.19&&gap<cliffGap(chart.source,p.x,feet,p.z,head))return false
  if(w){
-  const q={x,y:lift?Math.max(y,p.y+lift):y,z,posture:posture(p)}
-  if(lift&&chart.solid(x,q.y+head-.08,z))return false
+  const q={x,y:lift?Math.max(y,p.y+over):y,z,posture:posture(p)}
+  if(lift&&chart.solid(x,Math.max(y,p.y+lift)+head-.08,z))return false
   if(w.mineProps?.some(t=>Math.abs(y-t.y)<1.7&&distance(q,t)<.37&&distance(p,t)>distance(q,t)))return false
   if(campObstacle(w,q,chart)&&!campObstacle(w,p,chart))return false
   // Keep the camera out of a bear's head without trapping somebody
@@ -608,7 +607,7 @@ export function walkable(chart,p,x,z,w,checkGrove=true){
   }
   for(const b of w.builds)if(b.done&&Math.abs(q.x-b.x)<12&&Math.abs(q.z-b.z)<12&&distance(q,b)<12&&structureCollision(b,q,.19)&&!structureCollision(b,p,.19))return false
   if(checkGrove)for(const o of nearbyGrove(chart.source,x,z,3)){
-   if(w.felled[o.id]||Math.abs(o.y-y)>1.3||o.type==='rock'&&q.y>o.y+o.height)continue
+   if(w.felled[o.id]||Math.abs(o.y-y)>1.3||o.type==='rock'&&(q.y>o.y+o.height||climbs(p)&&q.y>=rockTop(o,x,z)-.03))continue
    if(distance(q,o)<bulk(o)&&distance(q,o)<distance(p,o))return false
   }
   if(checkGrove&&chart.source?.country)for(const o of bushNear(chart,x,z,1,w.builds)){
@@ -616,16 +615,17 @@ export function walkable(chart,p,x,z,w,checkGrove=true){
    if(distance(q,o)<bulk(o)&&distance(q,o)<distance(p,o))return false
   }
  }
- if(siteBlocked(x,lift?Math.max(y,p.y+lift):y,z,w?.sites)&&!siteBlocked(p.x,p.y,p.z,w?.sites))return false
- if(siteDrawn(x,lift?Math.max(y,p.y+lift):y,z,p.x,p.z,w?.sites,_ot)===1)return false
+ if(siteBlocked(x,lift?Math.max(y,p.y+over):y,z,w?.sites)&&!siteBlocked(p.x,p.y,p.z,w?.sites))return false
+ if(siteDrawn(x,lift?Math.max(y,p.y+over):y,z,p.x,p.z,w?.sites,_ot)===1)return false
  if(vergeBlocked(chart,x,z,y)&&!vergeBlocked(chart,p.x,p.z,p.y))return false
- if(roadBlocked(x,z,lift?Math.max(y,p.y+lift):y,.12,bridgeTime(w),p)&&!roadBlocked(p.x,p.z,p.y,.12,bridgeTime(w),p))return false
- if(w&&bodyBlocked(w,x,z,lift?Math.max(y,p.y+lift):y,p,p.ride?{ride:p.ride,over:true,pad:.12}:undefined))return false
- if(farmBlocked(chart.source||chart,x,z,lift?Math.max(y,p.y+lift):y,w)&&!farmBlocked(chart.source||chart,p.x,p.z,p.y,w))return false
+ if(roadBlocked(x,z,lift?Math.max(y,p.y+over):y,.12,bridgeTime(w),p)&&!roadBlocked(p.x,p.z,p.y,.12,bridgeTime(w),p))return false
+ if(w&&bodyBlocked(w,x,z,lift?Math.max(y,p.y+over):y,p,p.ride?{ride:p.ride,over:true,pad:.12}:undefined))return false
+ if(farmBlocked(chart.source||chart,x,z,lift?Math.max(y,p.y+over):y,w)&&!farmBlocked(chart.source||chart,p.x,p.z,p.y,w))return false
  if(p.cave)p.cave=''
  p.swim=swims
  p.pool=p.swim&&pool!==null?pool:0
  p.depth=p.swim&&!p.pool?Math.max(0,Math.min(10,p.depth||0,-.59-y)):0
+ if(climbs(p)&&!swims&&topsAt(chart,w,x,z,y+.01)>=y-.01)p.perch=true;else delete p.perch
  p.x=x;p.z=z;p.y=p.swim?Math.max(level-.59-p.depth,y):y
  if(wet&&!p.swim)p.wade=Math.round((level-y)*100)/100;else delete p.wade
  return true

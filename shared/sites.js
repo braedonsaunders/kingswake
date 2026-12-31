@@ -107,7 +107,7 @@ for(const s of cities)for(const p of s.plots){
    blocks.get(k).push(p)
   }
 }
-function groundSites(x,z){
+export function groundSites(x,z){
  return blocks.get(floor(x/32)+floor(z/32)*8192)||sitesNear(x,z)
 }
 // Whether somebody has been there. Houses on the road, odd things and wonders

@@ -65,8 +65,9 @@ export function nearestLadder(w,chart,q){
  }
  for(const l of w.shafts||[]){
   const down=abs(q.y-l.y1)<.6&&hypot(l.top.x-q.x,l.top.z-q.z)<1.45
-  const d=hypot(l.x-q.x,l.z-q.z)
-  if(!down&&(abs(q.y-l.y0)>.75||d>1.45)||d>=least||!faced(q,l.x,l.z))continue
+  const d=hypot(l.x-q.x,l.z-q.z),under=l.y0-q.y
+  // The floor may have been dug away from under it: the lowest rungs are still in reach.
+  if(!down&&(under<-.75||under>2.1||d>(under>.75?2.2:1.45))||d>=least||!faced(q,l.x,l.z))continue
   least=d;best={...l,b:l,e:'shaft',down}
  }
  for(const b of w.builds){

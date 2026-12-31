@@ -1,6 +1,6 @@
 // Somebody who has heard of you. Comes along on foot, stands where told, and
 // carries a board with your name on it, so that everyone knows who to look at.
-export const admirer={name:'Tibbs',title:'Your admirer',wet:48,afar:46,home:'west'}
+export const admirer={name:'Tibbs',title:'Your admirer',wet:48,afar:46,home:'west',as:'clerk',dye:0xe0a21a,size:.95}
 // key: [words, how they are said]
 export const cries={
  arrive:['By the loon! By the loon, by the loon, by the loon! It’s you! It’s actually you!','[gasping, overjoyed] '],
@@ -54,7 +54,7 @@ export const board=name=>String(name||'').trim().toUpperCase().slice(0,16)||'YOU
 export function admirerAt(p,time){
  const f=p.fan
  if(!f)return
- const key='fan.'+p.id,person={key,name:admirer.name,as:'clerk',size:.95,saved:true,friend:true,mobile:true}
+ const key='fan.'+p.id,person={key,name:admirer.name,as:admirer.as,size:admirer.size,saved:true,friend:true,mobile:true}
  if(f.state!=='dunk'){
   const at=f.state==='wait'?f:f.foot
   if(!at)return

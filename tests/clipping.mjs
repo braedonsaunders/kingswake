@@ -5,6 +5,7 @@ import {tickHolds} from '../server/holds.js'
 import {outpostError,nearbyGround} from '../shared/lakeside.js'
 import {plans,structureCollision,distance,inside} from '../shared/rules.js'
 import {newcomer,whereIs,DAY,span} from '../shared/holds.js'
+import {homes} from '../shared/homes.js'
 import {roleOf} from '../shared/works.js'
 const {sin,cos,PI,round,hypot,floor,abs}=Math
 export function crowded(seed=1,folk=42,X=-18350,Z=2231){
@@ -33,7 +34,7 @@ export function watch(t,seconds,{every=2,also}={}){
   if(i%every)continue
   for(const q of [...d.folk,...d.kids||[]]){
    if(['sleep','aboard','sit','dazed'].includes(q.a)||q.st)continue
-   whereIs(q,world.w.time,o);const y=nearbyGround(chart,{x:o.x,y:(at.get(q.id)??chart.height(o.x,o.z))+.4,z:o.z},o.x,o.z,v);at.set(q.id,y)
+   whereIs(q,world.w.time,o);const y=nearbyGround(chart,{x:o.x,y:(at.get(q.id)??Math.max(chart.height(o.x,o.z),...v.builds.filter(b=>b.done&&homes[b.kind]&&b.kind!=='wall'&&inside(b,{x:o.x,z:o.z})).map(b=>b.y-.3)))+.4,z:o.z},o.x,o.z,v);at.set(q.id,y)
    out.n++;const a={x:o.x,y,z:o.z},hit=v.builds.find(b=>b.done&&distance(b,a)<16&&structureCollision(b,a,0))
    if(!hit)continue
    // Something put down on top of somebody is no fault of theirs, for a moment.

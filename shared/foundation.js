@@ -36,15 +36,43 @@ function groundTop(b,t,w,d){
  }
  return high
 }
+function lieOf(b,t,w,d){
+ let low=Infinity
+ for(const i of [-1,0,1])for(const j of [-1,0,1]){const q=at(b,i*w/2,j*d/2);low=Math.min(low,t.height(q.x,q.z))}
+ return {low}
+}
 // Both the price and the cut list are computed on the server. The client
 // sends only its intended rise and site, never a proposed cost or post depth.
-const buried="The ground is too high here. Start with a higher foundation."
-// A floor laid into a bank cuts its own bed in it, up to this deep.
-export const deepest=1.25
-// Up to four turns of the spade, none of them wider than a save may hold, and
-// none where the ground is low enough already.
-const quarters=[[-.75,-.75],[.75,-.75],[-.75,.75],[.75,.75]]
-export const grading=(b,site,t)=>quarters.filter(([u,v])=>[-1,0,1].some(i=>[-1,0,1].some(j=>t.height(b.x+u+i,b.z+v+j)>site.y-.3))).map(([u,v])=>({x:b.x+u,z:b.z+v,y:Math.round((site.y+.6)*100)/100,r:2.15,level:Math.round((site.y-.3)*100)/100}))
+const buried='The bank is more than 6 m high here. Start further up or further down.'
+// Whatever rock or earth is in the way of a plan is cut out with it, up to this deep.
+export const deepest=6
+const cm=v=>Math.round(v*100)/100
+// Square cuts, side by side, no wider than the plan, so that nothing next door
+// loses its footing. The top is open to the sky, or as high as the room needs.
+export function grading(b,site,t){
+ const plan=pieces[b.kind]||homes[b.kind]||works[b.kind]||{w:3,d:3},edge=homes[b.kind]?.35:.12,out=[]
+ const [w,d]=b.r%2?[plan.d,plan.w]:[plan.w,plan.d],lo=cm(site.y-(site.bed??.3))
+ const bay=(x,z,w,d)=>{
+  const side=1.5,nx=Math.ceil(w/side/2),nz=Math.ceil(d/side/2),box=cm(Math.max(w/nx,d/nz)/2+.02)
+  for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){
+   const e={x:cm(x+w*((i+.5)/nx-.5)),z:cm(z+d*((j+.5)/nz-.5)),r:cm(box*Math.SQRT2+.005),box}
+   let high=-Infinity,stone=false
+   for(let u=-1;u<=1;u+=.25)for(let v=-1;v<=1;v+=.25){
+    const X=e.x+u*box,Z=e.z+v*box
+    high=Math.max(high,t.height(X,Z))
+    if(site.head)for(let y=site.y+.08;y<=site.y+site.head;y+=.3)if(t.solid(X,y,Z)){stone=true;break}
+   }
+   if(site.head?!stone:high<=lo+.02)continue
+   // A lid of rock too thin to stay up comes down with the rest.
+   const hi=cm(site.head&&high>site.y+site.head+2.5?site.y+site.head+.3:high+.4)
+   out.push({x:e.x,y:cm((lo+hi)/2),z:e.z,r:e.r,box,lo,hi})
+  }
+ }
+ bay(b.x,b.z,w+edge*2,d+edge*2)
+ // A door has to open on to something.
+ if(homes[b.kind]&&b.kind!=='wall'&&!site.head){const q=doorway(b,edge+.7);bay(q.x,q.z,1.7,1.7)}
+ return out
+}
 // Use the same floor the builder stands on, even if there is another
 // floor or a house directly overhead. Never use a client-supplied height.
 function mineFooting(b,t,plan){
@@ -55,17 +83,24 @@ function mineFooting(b,t,plan){
  const nx=Math.ceil(w*2),nz=Math.ceil(d*2)
  for(let i=0;i<=nx;i++)for(let j=0;j<=nz;j++){
   const q=at(b,w*(i/nx-.5),d*(j/nz-.5))
-  const y=t.floor(q.x,b.mine,q.z)
-  high=Math.max(high,y);low=Math.min(low,y)
   feet.push(q)
+  // Rock that stands in the plan is cut away and is no floor.
+  if(t.solid(q.x,b.mine+.9,q.z))continue
+  const y=t.floor(q.x,b.mine,q.z)
+  if(y>b.mine+.6)continue
+  high=Math.max(high,y);low=Math.min(low,y)
  }
- const y=b.on?b.floor:Number.isFinite(b.datum)?b.datum:high+(b.block?.3:b.kind==='deck'?.11:.01)
+ if(high===-Infinity)high=low=b.mine
+ // A hump in the floor goes too.
+ high=Math.min(high,b.mine+.25)
+ low=Math.max(low,b.mine-4)
+ const y=b.on?b.floor:Number.isFinite(b.datum)?b.datum:Math.max(high,b.mine-1)+(b.block?.3:b.kind==='deck'?.11:.01)
  const site={y,cost}
  if(!b.on&&b.kind!=='wall'&&(b.block||homes[b.kind]))site.baseDepth=Math.max(.45,Math.ceil((y-low+.28)*4)/4)
  if(b.block)site.cost={wood:2,stone:3+Math.ceil(site.baseDepth*2)}
- if(!Number.isFinite(y)||Math.abs(y-b.mine)>1.2||high-low>1.4||y<high-.04)return {...site,error:'Level the rock under the plan'}
- for(const q of feet)for(let dy=.08;dy<=head+.25;dy+=.3)
-  if(t.solid(q.x,y+Math.min(dy,head),q.z))return {...site,error:'Clear the wall or ceiling first'}
+ if(!Number.isFinite(y)||Math.abs(y-b.mine)>3.6)return {...site,error:'Too far above or below you'}
+ const inRock=feet.some(q=>{for(let dy=.08;dy<=head+.25;dy+=.3)if(t.solid(q.x,y+Math.min(dy,head),q.z))return true})
+ if(inRock||!b.on&&high>y-.04)Object.assign(site,{cut:cm(head),head,bed:b.on?0:b.block?.3:b.kind==='deck'?.11:.01})
  return site
 }
 
@@ -81,14 +116,16 @@ export function footing(b,t,plan){
  if(!b.trestle&&pieces[b.kind]){
   const {low,high,y:top}=survey(t,b)
   const tied=Number.isFinite(b.datum)
-  const y=tied?b.datum:top+(b.block?.3+(b.rise||0)*.5:0)
+  // A plank floor on a steep bank goes in at the foot of it.
+  const bench=!tied&&!b.block&&high-Math.max(0,low)>1.2?Math.max(.33,cm(low+.33)):null
+  const y=tied?b.datum:bench??top+(b.block?.3+(b.rise||0)*.5:0)
   const site={y,cost,tied}
   if(b.block){
    site.baseDepth=Math.max(.75,Math.ceil((y-low+.28)*4)/4)
    site.cost={wood:2,stone:3+Math.ceil(site.baseDepth*2)}
    if(site.baseDepth>6)site.error='Foundation deeper than 6 m. Use a trestle here.'
   }
-  if(tied&&y<high+.065)high-y<=deepest?site.cut=Math.round((high+.3-y)*100)/100:site.error=buried
+  if((tied||bench!==null)&&y<high+.065)high-y<=deepest?site.cut=cm(high+.3-y):site.error=buried
   return site
  }
  if(works[b.kind]?.span){
@@ -99,18 +136,26 @@ export function footing(b,t,plan){
  if(isPier(b.kind)){const m=moorage(b,t);return {...m,cost:jettyCost(b,m.jetty||0)}}
  if(isWork(b.kind)&&!works[b.kind].floor){
   const {low,high,y}=lie(b,t),rough=high-low
-  return {y,cost,error:rough>(b.kind==='garden'?2.6:b.kind==='lamp'?1.4:1.7)?'Too uneven. Level it with the spade, or try close by.':''}
+  if(rough<=(b.kind==='garden'?2.6:b.kind==='lamp'?1.4:1.7))return {y,cost,error:''}
+  const flat=Math.max(.2,cm(low+.02))
+  return high-flat<=deepest?{y:flat,cost,cut:cm(high-flat),bed:0,error:''}:{y,cost,error:buried}
  }
  const high=pieces[b.kind]?survey(t,b).high:groundTop(b,t,w,d)
  const rise=b.trestle?Math.min(16,Math.max(0,Math.round(b.rise||0))):0
  const base=(33+20*Math.max(0,Math.ceil((high*100-25)/20))+rise*50)/100
  const tied=b.trestle&&Number.isFinite(b.datum)
- const y=tied?b.datum:base
+ // The stone under a house reaches three metres down. On a steeper bank it is
+ // set into the hill.
+ let y=tied?b.datum:base,bank=0
+ if(!b.trestle&&!pieces[b.kind]){
+  const {low}=lieOf(b,t,w,d)
+  if(y-low>3.1){y=Math.max(.33,cm(low+2.9));if(high-y>deepest)return {y,cost,error:buried};if(high>y-.065)bank=cm(high+.3-y)}
+ }
  const door=doorway(b,.22),entry=y-Math.max(-.55,t.height(door.x,door.z))
  const steps=pieces[b.kind]||entry<=.45?0:Math.min(6,Math.ceil(entry/.24))
  const ladder=!pieces[b.kind]&&entry>1.65?Math.ceil(entry*4)/4:0
  const approach=ladder?{ladder}:steps?{steps}:{}
- if(!b.trestle)return {y,cost,...approach}
+ if(!b.trestle)return {y,cost,...approach,...bank&&{cut:bank}}
  const posts=[]
  let length=0
  for(const u of [-w/2+.25,w/2-.25])for(const v of [-d/2+.25,d/2-.25]){
@@ -120,7 +165,7 @@ export function footing(b,t,plan){
   length+=depth
  }
  const tallest=Math.max(...posts)
- const cut=tied&&y<high+.065&&pieces[b.kind]&&high-y<=deepest?Math.round((high+.3-y)*100)/100:0
+ const cut=tied&&y<high+.065&&pieces[b.kind]&&high-y<=deepest?cm(high+.3-y):0
  const error=tied&&y<high+.065&&!cut?buried:tallest>18?'Piles exceed 18 m. Lower the floor or move inland.':''
  return {y,tied:!!tied,cost:{...cost,wood:(cost.wood||0)+1+Math.ceil(length/6)},posts,rise,...approach,error,...cut&&{cut}}
 }

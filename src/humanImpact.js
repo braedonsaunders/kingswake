@@ -3,8 +3,13 @@
 import {Matrix4,Vector3} from 'three'
 
 function find(scene,id){
+ // Somebody drawn one at a time may have been put away earlier in this same
+ // frame, because the lake already counts them out. They still stand as they fell.
+ return seek(scene,id,'traverseVisible')||seek(scene,id,'traverse')
+}
+function seek(scene,id,walk){
  let live,crowd
- scene.traverseVisible(o=>{
+ scene[walk](o=>{
   if(o.shotId===id&&o.shotBones&&!o.shotBones.fu1)live=o
   if(o.shotCrowd)for(let i=0;i<o.count;i++)if(o.shotIds[i]===id){
    const matrix=new Matrix4()
@@ -78,7 +83,7 @@ export function lastPose(scene,b,fighter){
  // No pose belonging to a later appearance of the same person.
  if(Math.hypot(position.x-b.x,position.z-b.z)>12&&!b.from)return
  const hatted=person||bones.head?.children.some(o=>o.visible&&o.release)
- return {hatted,as:cloth?.kind||person?.kind,look:cloth?.look||person?.look,motion,
+ return {hatted,as:cloth?.kind||person?.kind,look:cloth?.look||person?.look,motion,size:new Vector3().setFromMatrixScale(matrix).y,
   put(who,base){
    const group=who.group
    base.clone().invert().multiply(matrix).decompose(group.position,group.quaternion,group.scale)

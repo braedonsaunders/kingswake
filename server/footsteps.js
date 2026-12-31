@@ -4,7 +4,7 @@ import {hollow} from '../shared/caves/ground.js'
 import {shopAt,openShop} from '../shared/shops.js'
 import {walkingFactor} from '../shared/medicine.js'
 import {landOnDeck} from './decks.js'
-import {launchSpeed,rise} from '../shared/leap.js'
+import {launchSpeed,rise,aloft} from '../shared/leap.js'
 import {footPace,posture} from '../shared/posture.js'
 import {takeShip} from './flotilla.js'
 import {gangway,dockStep,besidePier} from '../shared/gangway.js'
@@ -60,7 +60,7 @@ function rung(world,p,a){
 // gangplank, over a lip, into the water. A curved stride around a post is not
 // the chord between two messages, so a step that fails is looked at again,
 // closer. Where the lake cannot follow at all, see `stand`.
-const jumps=new WeakMap(),pace=.19,closer=.06
+const longest=aloft+.04,jumps=new WeakMap(),pace=.19,closer=.06
 function tread(dock,chart,land,from,X,Z,toDepth,locked,stride,up=0,flight){
  const q={...from},u=q.x,v=q.z,depth=q.depth||0
  // Standing still is allowed everywhere.
@@ -107,9 +107,9 @@ function stand(chart,land,q,X,Z,y,depth,on){
 // the floor to draw the boots, without moving the floor or saving the arc.
 export function jumpHeight(world,q){
  const arc=jumps.get(q)
- if(!arc||arc.t>=.8||q.swim)return
+ if(!arc||arc.t>=longest||q.swim)return
  const now=world.standing?performance.now()*.001:world.w.time
- if(now-arc.start<.8)return Math.max(0,arc.y+rise(arc.speed,arc.t)-q.y)||undefined
+ if(now-arc.start<longest)return Math.max(0,arc.y+rise(arc.speed,arc.t)-q.y)||undefined
 }
 export function walkTo(world,p,a,locked){
  const q=p.travel,{x,z,yaw,pitch}=a,chart=world.atlas
@@ -135,7 +135,7 @@ export function walkTo(world,p,a,locked){
  const now=world.standing?performance.now()*.001:world.w.time
  let arc=jumps.get(q)
  for(const [X,Z,h,air] of way){
-  const t=Math.max(0,Math.min(.8,Number.isFinite(air)?air:0))
+  const t=Math.max(0,Math.min(longest,Number.isFinite(air)?air:0))
   if(t>0&&!target&&!next.swim){
    // Seconds since the feet left the ground, by the clock of whoever jumped.
    // Less than before is another jump. The height is worked out here, always
@@ -165,7 +165,7 @@ export function walkTo(world,p,a,locked){
  if(a.offRail)return correct(world,p,'rail')
  // On the ship or beside her: they are standing on it, we are only reckoning.
  if(typeof a.on==='string'&&(next.aboard?'aboard':next.gang?'gang':'')!==on)next=stand(chart,land,next,x,z,a.y,next.depth,on)
- if(arc&&arc.t>.38&&arc.t<.8&&!next.aboard&&!next.gang&&!next.swim&&
+ if(arc&&arc.t>aloft/2&&arc.t<longest&&!next.aboard&&!next.gang&&!next.swim&&
   landOnDeck(world,p,{...next,y:arc.y+rise(arc.speed,arc.t),yaw,pitch}))return
  if(!next.cave&&!hollow(x,a.y,z))footing(chart,land,next,a.y)
  // Whose ship she is, is for the lake to say.

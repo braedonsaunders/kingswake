@@ -189,7 +189,7 @@ export function makeOutposts(scene,chart){
    // How its panels are cut depends on the bays around it as well.
    if(b.fit&&fits.get(b.id)?.[0]!==b.fit)fits.set(b.id,[b.fit,JSON.stringify(b.fit)])
    const cut=b.fit&&fits.get(b.id)[1]
-   if(!obj||obj.userData.done!==b.done||obj.userData.level!==(b.level||0)||obj.userData.stage!==!!b.stage||obj.userData.joinRev!==(b.joinRev||0)||obj.userData.fit!==cut||obj.userData.custom!==custom){
+   if(!obj||obj.userData.done!==b.done||obj.userData.level!==(b.level||0)||obj.userData.stage!==!!b.stage||obj.userData.joinRev!==(b.joinRev||0)||obj.userData.base!==b.baseDepth||obj.userData.fit!==cut||obj.userData.custom!==custom){
     if(obj){obj.userData.doors?.removeFromParent();field.remove(b.id,g.clock*1000);disposeBuild(obj)}
     obj=structure(b,(x,z)=>mine?chart.floor(x,b.y,z):chart.height(x,z))
     // Keep the lantern below a gallery ceiling, level with the rock light.
@@ -197,7 +197,7 @@ export function makeOutposts(scene,chart){
     obj.userData.mineKeep=mine
     if(b.goods&&b.done)obj.userData.lid=obj.getObjectByName('Chest lid')
     obj.userData.custom=custom
-    obj.userData.joinRev=b.joinRev||0;obj.userData.fit=cut
+    obj.userData.joinRev=b.joinRev||0;obj.userData.base=b.baseDepth;obj.userData.fit=cut
     if(!b.done)obj.userData.grow=construction(obj,b)
     obj.userData.done=b.done;obj.userData.level=b.level||0;obj.userData.stage=!!b.stage
     obj.position.set(b.x,b.y,b.z);obj.rotation.y=b.turn??b.r*Math.PI/2

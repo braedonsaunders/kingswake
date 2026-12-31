@@ -21,8 +21,8 @@ export function makeAdmirers(scene,chart,g,palette,{send=()=>{},modal=()=>{},res
  const all=new Map(),v=new T.Vector3(),slid=new T.Vector3(),q0=new T.Quaternion()
  const cry=(e,k,o={})=>{const line=typeof k==='string'?cries[k]:k;e.voice.copy(e.group.position).y+=1.6;return g.sound?.say(line[0],{voice:admirer.name,at:e.voice,rank:3,wait:3,...o})}
  function make(p){
-  const as=present('clerk'),{group,update,grasp}=makePerson('settler',as),bone=n=>group.getObjectByName(n),body=group.children[0]
-  body.material=dyed(as,0xe0a21a);group.scale.setScalar(.95);group.name='Admirer';scene.add(group)
+  const as=present(admirer.as),{group,update,grasp}=makePerson('settler',as),bone=n=>group.getObjectByName(n),body=group.children[0]
+  body.material=dyed(as,admirer.dye);group.scale.setScalar(admirer.size);group.name='Admirer';scene.add(group)
   const b={hips:bone('hips'),chest:bone('chest'),head:bone('head'),armR:bone('arm-1'),elbR:bone('elbow-1'),handR:bone('hand-1'),armL:bone('arm1'),elbL:bone('elbow1'),handL:bone('hand1'),legs:[-1,1].map(f=>['thigh','calf','foot'].map(n=>bone(n+f)))}
   // The board, on its stick. The hand is at the origin.
   const placard=new T.Group(),kit={root:placard,palette},m=new Mason()

@@ -158,7 +158,7 @@ ws.on('connection',c=>{
   if(a.type==='graphics'){
    const t=k=>String(a[k]??'').replace(/[^\x20-\x7e]/g,' ').slice(0,k==='why'?700:120)
    const event=/^[a-z]{3,8}$/.test(a.event)?a.event:'lost'
-   if(c.p&&(c.lostTold=(c.lostTold||0)+1)<18){console.log(`${new Date().toISOString()} graphics ${event} person ${c.p.id}: ${['chip','quality','tries','settled','screen','secs','why'].map(k=>k+' '+t(k)).join(', ')}`)}
+   if(c.p&&(c.lostTold=(c.lostTold||0)+1)<26){console.log(`${new Date().toISOString()} graphics ${event} person ${c.p.id}: ${['chip','quality','tries','settled','screen','secs','why'].map(k=>k+' '+t(k)).join(', ')}`)}
    return
   }
   // A packet already in flight when the player died belongs to the old fight.

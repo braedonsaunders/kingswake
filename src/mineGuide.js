@@ -1,5 +1,5 @@
 import {strokes} from '../shared/rules.js'
-import {ladderPlan,trackPlan,propPlan,liftAt} from '../shared/mineWorks.js'
+import {ladderPlan,trackPlan,trackSection,propPlan,liftAt} from '../shared/mineWorks.js'
 import {heading} from '../shared/rules.js'
 
 // Keep the ordinary cycle in its old order. A second gesture follows
@@ -23,8 +23,8 @@ export function layMine(chart){
   const mode=brush.fit||brush.water
   const eye={x:q.x,y:q.y+1.5,z:q.z},dir=heading(q.yaw,q.pitch),hit=chart.ray(eye,dir,6.4)
   const flat=Math.hypot(dir.x,dir.z)||1,far=hit?Math.hypot(hit.x-q.x,hit.z-q.z):6,back=hit&&hit.y>q.y+.35?mode==='prop'?.35:.75:0,d=Math.max(.2,Math.min(6,far)-back)
-  const aim={x:Math.round((q.x+dir.x/flat*d)*20)/20,z:Math.round((q.z+dir.z/flat*d)*20)/20,yaw:Math.round((q.yaw+(g.trackTurn||0))*180/Math.PI)*Math.PI/180,most:g.trackMost}
-  const at=[mode,aim.x,aim.z,aim.yaw.toFixed(3),aim.most,q.x.toFixed(1),q.y.toFixed(1),q.z.toFixed(1),chart.version,v.mineRails?.length,v.mineProps?.length,v.shafts?.length,liftAt(v,q)?.hoist,v.mine?.pumps?.length,v.builds.length,...['wood','ore','tools'].map(k=>g.p.goods[k])].join('/')
+  const aim={x:Math.round((q.x+dir.x/flat*d)*20)/20,z:Math.round((q.z+dir.z/flat*d)*20)/20,yaw:Math.round((q.yaw+(g.trackTurn||0))*180/Math.PI)*Math.PI/180,turn:Math.round((g.trackTurn||0)*1000)/1000,most:g.trackMost??trackSection}
+  const at=[mode,aim.x,aim.z,aim.yaw.toFixed(3),aim.turn,aim.most,v.mineRails?.reduce((n,t)=>n+t.length,0),q.x.toFixed(1),q.y.toFixed(1),q.z.toFixed(1),chart.version,v.mineRails?.length,v.mineProps?.length,v.shafts?.length,liftAt(v,q)?.hoist,v.mine?.pumps?.length,v.builds.length,...['wood','ore','tools'].map(k=>g.p.goods[k])].join('/')
   g.trackAim=aim
   if(key===at||g.clock<next)return g.trackPlan
   key=at;next=g.clock+.09
@@ -33,7 +33,7 @@ export function layMine(chart){
  function track(g,v,q,aim){
   const plan=trackPlan(chart,v,q,aim)
   if(typeof plan==='string')return {track:true,error:plan,at:{x:aim.x,y:chart.floor(aim.x,q.y+.5,aim.z),z:aim.z,yaw:aim.yaw}}
-  return {...plan,track:true,error:short(g,plan),text:(plan.from?'Track goes on ':'')+plan.length+' m · '+cost(plan)}
+  return {...plan,track:true,error:short(g,plan),text:(plan.from?'Next section · ':'')+plan.length+' m · '+cost(plan)}
  }
  // Boxes: where the middle is, how big, and which way it is turned.
  function fitting(g,v,q,mode,aim){
@@ -77,7 +77,7 @@ export function measureMine(chart){
   const at=[fit,chart.version,Math.round(q.yaw*2/Math.PI)&3,q.x.toFixed(2),q.y.toFixed(2),q.z.toFixed(2),v.shafts?.length,v.mineRails?.length].join('/')
   if(key===at&&now<until)return quote
   until=now+.5;key=at
-  const plan=fit==='ladder'?ladderPlan(chart,v,q):trackPlan(chart,v,q)
+  const plan=fit==='ladder'?ladderPlan(chart,v,q):trackPlan(chart,v,q,{x:q.x,z:q.z,yaw:q.yaw,most:trackSection})
   if(typeof plan==='string')return quote=plan
   const length=plan.length??Math.round(plan.next.y1-plan.next.y0)
   return quote=length+' m · '+plan.wood+' timber'+(plan.ore?' · '+plan.ore+' iron':'')

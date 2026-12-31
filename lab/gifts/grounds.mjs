@@ -68,9 +68,9 @@ export function furnishLodge(saved){
    const margin=entry.includes(b)?-.01:.4
    if(Math.abs(site.x-b.x)<(width+u)/2+margin&&Math.abs(site.z-b.z)<(depth+d)/2+margin)fail()
   }
-  // Only the four quarter cuts of each original portico bay can reach the path.
+  // Square cuts keep to their own plan. Of the older round ones only the four quarter cuts of each original portico bay can reach the path.
   for(const e of saved.earth||[])if(inside(site,e,e.r)){
-   if(!(e.r===2.15&&e.level===4.33&&e.y===5.23&&Math.abs(e.z+771)===.75&&[-19713,-19710].some(x=>Math.abs(e.x-x)===.75)))fail()
+   if(!e.box&&!(e.r===2.15&&e.level===4.33&&e.y===5.23&&Math.abs(e.z+771)===.75&&[-19713,-19710].some(x=>Math.abs(e.x-x)===.75)))fail()
   }
  }
  const world=new World(structuredClone(saved)),p=world.add(key,people[key].name),copy=world.w.province

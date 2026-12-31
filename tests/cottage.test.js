@@ -67,7 +67,7 @@ test('a foundation cuts four small beds within the server save limit',t=>{
  t.after(()=>rmSync(dir,{recursive:true,force:true}))
  s.earth=grading(place(0,0),{y:1},{height:()=>2})
  assert.equal(s.earth.length,4)
- assert.ok(s.earth.every(e=>e.r===2.15))
+ assert.ok(s.earth.every(e=>e.box&&e.r<=2.16&&e.r>=e.box*Math.SQRT2))
  const read=r=>{
   s.earth[0].r=r
   writeFileSync(file,JSON.stringify(s))

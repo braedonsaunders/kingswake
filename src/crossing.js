@@ -861,7 +861,9 @@ export async function crossing(g,view,api){
   const c=Math.cos(q.yaw),s=Math.sin(q.yaw),speed=pace/Math.max(1,Math.hypot(input.fwd,input.right))
   vx+=(speed*(input.fwd*s+input.right*c)-vx)*(1-Math.exp(-rate*dt))
   vz+=(speed*(input.right*s-input.fwd*c)-vz)*(1-Math.exp(-rate*dt))
-  const sprung=spring>g.clock&&!q.airTime;if(sprung)spring=-9
+  // Nobody walks off along the bottom of a shaft while still falling down it.
+  if(g.plunge>1.4)vx=vz=0
+  const sprung=spring>g.clock&&!q.airTime&&!(g.plunge>1.4);if(sprung)spring=-9
   jump=leapUp(q,dt,sprung)
   if(q.lift&&q.aboard)q.lift=Math.min(q.lift,headroom(g.p.ship.hull,shipLocal(g.p.ship,q)))
   g.leaping=jump

@@ -1,6 +1,10 @@
 // Seconds from takeoff. The server calculates the feet from the same parabola
 // as the camera. Neither a claimed height nor a shifted landing floor buys lift.
-export const launchSpeed=q=>6.85*(1-.55*Math.min(1,q.wade||0))
+export const launch=7.35,aloft=launch/9
+// The knees come up, and a hand helps: what is this far above the feet in the
+// air is stepped onto or over, as it looks like it should be.
+export const tuck=.22
+export const launchSpeed=q=>launch*(1-.55*Math.min(1,q.wade||0))
 export const rise=(speed,t)=>Math.max(0,t*(speed-9*t))
 export function jump(q,dt,pressed){
  if(pressed&&!q.airTime&&!q.swim){

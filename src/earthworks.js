@@ -488,7 +488,7 @@ export function shaftWorks(scene){
 // A straight run shares all of its sleepers, rails and fastening plates.
 // Keep the cart separate so moving it does not rebuild a metre of track.
 function pitGear(scene,palette){
- const root=new T.Group(),stock=new Map(),iron=0x393737,steel=0x887d70,oak=0x595149
+ const root=new T.Group(),stock=new Map(),cages=new Map(),iron=0x393737,steel=0x887d70,oak=0x595149
  const head=castIron(palette.plain)
  head.name='Rail head';head.metalness=.58;head.roughness=.32
  palette.rail=head
@@ -639,7 +639,13 @@ function pitGear(scene,palette){
    }
   }
   for(const l of v.shafts||[])if(l.hoist){
-   const y=rider?.rung?.id===l.id?rider.y:freightAt(l,g.w.time)
+   let y=rider?.rung?.id===l.id?rider.y:freightAt(l,g.w.time)
+   // An empty cage comes to whoever stands at either end of its shaft.
+   if(rider?.rung?.id===l.id||l.freight&&g.w.time<=l.freight.start+l.freight.duration||g.players?.some(p=>p.id!==g.p.id&&p.travel?.rung?.id===l.id))cages.delete(l.id)
+   else{
+    const c=cages.get(l.id)??{y,at:g.clock},near=rider&&Math.hypot(rider.x-l.x,rider.z-l.z)<14,to=near?Math.abs(rider.y-l.y0)<Math.abs(rider.y-l.y1)?l.y0:l.y1:c.y,go=Math.min(.1,g.clock-c.at)*5
+    c.y+=Math.max(-go,Math.min(go,to-c.y));c.at=g.clock;cages.set(l.id,c);y=c.y
+   }
    if(near(l.x,y,l.z)){
     place('platform',platform,l.x,y,l.z,l.yaw)
     if(l.freight?.loaded&&g.w.time<=l.freight.start+l.freight.duration)place('ore',load,l.x,y+.05,l.z,l.yaw)
