@@ -61,6 +61,26 @@ function hears(g,p,pace,now){
  if(p.cutAt>now-1)return r<14
  return r<(pace>3.6?12:pace>.4?posture(q)?1.6:5:1.4)
 }
+// A shot is heard well past where a face can be made out, and a ball going by
+// a watchman's ear is answered like one that struck him.
+export function shotNear(post,at,yaw,far){
+ // A ball that stopped short of him never went by.
+ const reach=far?.length?Math.max(...far):150
+ let near=null
+ for(const g of post.guards){
+  if(!g.hp)continue
+  const x=g.x-at.x,z=g.z-at.z,along=x*sin(yaw)-z*cos(yaw)
+  if(along>2&&along<min(150,reach)&&abs(x*cos(yaw)+z*sin(yaw))<1.4)return 'past'
+  if(hypot(x,z)<90)near='heard'
+ }
+ return near
+}
+// Word of where somebody was, for a watch that has not laid eyes on them.
+export function pointTo(post,p,at,now){
+ const h=post.hunts.get(p.id),spot={x:at.x,y:p.travel.y,z:at.z,trace:now,search:0,cold:false}
+ if(h)Object.assign(h,spot)
+ else post.hunts.set(p.id,{...spot,seen:now,look:p.look,started:now})
+}
 function paceOf(post,p,now){
  const q=p.travel,paces=post.paces??=new Map(),was=paces.get(p.id)
  if(!was||now-was.at>1){paces.set(p.id,{x:q.x,z:q.z,at:now,pace:0});return 0}

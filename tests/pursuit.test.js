@@ -143,3 +143,19 @@ test('searching for a fugitive in water never speaks ground footfall or track li
  }
  assert.ok([...spoken].every(l=>waterSearchLines.includes(l)||/water|shore|pier|swam/i.test(l)),'unexpected line in water: '+[...spoken].join(' | '))
 })
+
+test('a ball past a watchman is answered from any range, in every watched town',()=>{
+ const w=new World(),p=w.add('one','Marin')
+ w.action(p,{type:'expedition',op:'land'})
+ for(const port of w.atlas.ports){
+  const d=district(w.atlas,port)
+  p.travel={...d.spawn,pitch:0,steps:0};p.justice=null;p.tool='hands'
+  step(w)
+  const post=w.watch.posts.get(port.id),g=post.guards[0]
+  // Far out, firing past his ear.
+  const at={x:g.x-130,y:g.y+1.5,z:g.z+.8}
+  w.marches.emit({type:'combat',shore:true,kind:'report',gun:'rifle',id:p.id,at,yaw:Math.PI/2,pitch:0})
+  assert.ok(p.justice?.level>=2&&post.hunts.has(p.id),port.id)
+  w.watch.posts.clear()
+ }
+})

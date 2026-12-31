@@ -10,7 +10,7 @@ import {meet,timber,inArc} from './sword.js'
 import {streetTime} from '../shared/rounds.js'
 import {child,women} from '../shared/citizens.js'
 import {muster,reinforce,ride} from './relief.js'
-import {track,waves,rankOf,ring,searchSpot} from './pursuit.js'
+import {track,waves,rankOf,ring,searchSpot,shotNear,pointTo} from './pursuit.js'
 import {reaction,recoil,interrupt} from './reactions.js'
 import {interruptEating} from './kit.js'
 import {leavePair} from './pair.js'
@@ -867,6 +867,14 @@ export function justiceEvent(w,msg){
   const town=msg.at&&jurisdiction(w,msg.at,33)
   if(msg.kind==='report'&&msg.at)frighten(w,msg.at,peopleNear(w,msg.at,45),town,null,true)
   if(town)station(w,town).alarm={at:msg.at,kind:msg.kind==='alarm'?'bell':'shot'}
+  const p=msg.kind==='report'&&msg.at&&w.active.get(msg.id)
+  if(p&&active(w,p)&&!held(w,p))for(const post of w.watch.posts.values()){
+   const how=shotNear(post,msg.at,msg.yaw,msg.far)
+   if(!how)continue
+   post.alarm={at:msg.at,kind:'shot'}
+   if(how==='past')charge(w,p,post.d,'resist')
+   if(p.justice?.level)pointTo(post,p,msg.at,w.w.time)
+  }
  }
  if(!(msg.enemy<0))return msg
  const contact=w.watch.contacts.get(msg.enemy)
