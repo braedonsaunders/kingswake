@@ -498,8 +498,7 @@ function makeMat(x,y,z,ry,sx,sy,sz){
 }
 
 export function addYardHedgeSegment(kit,{x,y,z,ang,len,wScale,hScale,species='cedar',seed=0,atGate=false}){
- const bag=kit._yardFoliage
- if(!bag)return
+ const bag=kit._yardFoliage||startYardFoliage(kit)
  const rnd=makeRng(seed*7919+17)
  const tints=speciesTints(species)
  const hex=tints[Math.floor(rnd()*tints.length)]
@@ -515,8 +514,7 @@ export function addYardHedgeSegment(kit,{x,y,z,ang,len,wScale,hScale,species='ce
 }
 
 export function addYardShrubInstance(kit,{x,y,z,ang,r=.75,species='lilac',seed=0}){
- const bag=kit._yardFoliage
- if(!bag)return
+ const bag=kit._yardFoliage||startYardFoliage(kit)
  const rnd=makeRng(seed*4999+31)
  const tints=speciesTints(species)
  const hex=tints[Math.floor(rnd()*tints.length)]
@@ -530,8 +528,7 @@ export function addYardShrubInstance(kit,{x,y,z,ang,r=.75,species='lilac',seed=0
 }
 
 export function addYardGardenProp(kit,kind,{x,y,z,ang,sx=1,sy=1,sz=1,hex=0xffffff}){
- const bag=kit._yardFoliage
- if(!bag)return
+ const bag=kit._yardFoliage||startYardFoliage(kit)
  const m=makeMat(x,y,z,ang,sx,sy,sz)
  pushInst(bag.near,kind,m,hex)
 }
