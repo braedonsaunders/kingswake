@@ -848,5 +848,6 @@ export function gunDetail(post,t,s,o,players){
  }
  const run=clip==='walk'?age*(mate?.95:1.08):age
  if(clip==='walk'&&prop)clip=prop==='sack'?'shoulder':'pail'
- return {x,y,z,yaw,clip,prop,run,progress}
+ const job=o.fight&&post.i!=null?'gun':clip==='sweep'?'swab':clip
+ return {x,y,z,yaw,clip,prop,run,progress,job}
 }

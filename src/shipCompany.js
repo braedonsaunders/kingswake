@@ -405,7 +405,7 @@ function batteries(root,ship){
    const hand=post.hand??=stationHand(throng,{...enrol(j,post),ship:true,mobile:true},s.id<0?null:crewKey(s,post.seat))
    const talk=hand.talk||={ship:s.id,kind:hand.kind,seed:j}
    talk.x=q.x;talk.y=q.y;talk.z=q.z
-   talk.activity=o.fight&&post.i!=null?'gun':q.clip==='sweep'?'swab':q.clip
+   talk.activity=q.job
    hand.offset=j*1.93%7
    const a=q.yaw-s.yaw
    v.set(q.x,q.y,q.z).applyMatrix4(root.matrix)

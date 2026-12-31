@@ -57,7 +57,7 @@ const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
 test('The day and evening watches have room to work and answer from the deck, cabin and passage',()=>{
  for(const hull of ['dreadnought','twodeck','liner','frigate','longbarge','crown']){
   const s=underWay(hull),plan=hullPlan(hull),a=lowerDeck(hull),c=cabinOf(hull)
-  for(const t of [815,1270,1690]){
+  for(const t of [815,1270,1430,1690]){
    const o=orders(s,t),watch=Array.from({length:watchSize(s)},(_,i)=>shipLife(s,t,i,o))
    cabinWatch(s,t,watch,o,[]);changeWatch(s,t,watch,o)
    makeRoom(hull,watch,[],s);companyLife(s,t,watch,o)
@@ -66,7 +66,7 @@ test('The day and evening watches have room to work and answer from the deck, ca
    if(hull==='dreadnought')for(const [seed,p] of posts.entries())if(onDuty(p,s,o)){
     const q=gunDetail(p,t,s,o)
     watch[p.seat]=q
-    closePeople.push({shown:true,talk:{...q,seed,ship:s.id,activity:p.role}})
+    closePeople.push({shown:true,drawn:true,prepared:()=>true,talk:{...q,seed,ship:s.id,activity:q.job}})
    }
    let answer
    const g={p:{id:1,ship:s},w:{time:t,province:{}},mode:'nav',clock:t,towns:{throng:{closePeople}},
@@ -76,8 +76,8 @@ test('The day and evening watches have room to work and answer from the deck, ca
    people.crew={id:s.id,folk,division:!!closePeople.length}
    for(const [i,q] of watch.entries()){
     if(!q||q.hidden||q.height)continue
-    const at=hull+' '+t+' hand '+i+' '+(q.job||q.clip)
-    assert.ok(q.job||q.clip,at)
+    const at=hull+' '+t+' hand '+i+' '+q.job
+    assert.ok(q.job,at)
     assert.ok(watch.every(p=>!p||p.hidden||p===q||distance(p,q)>.56),at)
     if(!q.cabin&&!q.lower)assert.ok(plan.free(q.x,q.z,q.y),at)
     const points=q.lower||q.cabin?[]:plan.spots
