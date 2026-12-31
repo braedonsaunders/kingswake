@@ -108,6 +108,20 @@ export function sieve(floorAt,ground){
    const lie=p=>{const [u,w]=turned(p[0],p[2],turn);return [u,p[1],w]}
    for(const [a,b,c,leaf] of faces)triangle(lie(a),lie(b),lie(c),leaf)
   },
+  // Hedges and bushes are one drawing stood in many spots. Leaves face every
+  // way, so nothing squares them. Garden rows are under the knee.
+  plants(list){
+   turn=0;cells=sheets.get(turn)
+   if(!cells)sheets.set(turn,cells=new Map())
+   for(const e of list){
+    if(e.kind==='garden')continue
+    const leaf=e.batch==='bough'?1:0,p=e.geometry.attributes.position,index=e.geometry.index
+    for(const m of e.matrices){
+     const all=Array.from({length:p.count},(_,i)=>{corner.fromBufferAttribute(p,i).applyMatrix4(m);return [corner.x,corner.y,corner.z]})
+     for(let i=0;i<index.count;i+=3)triangle(all[index.getX(i)],all[index.getX(i+1)],all[index.getX(i+2)],leaf)
+    }
+   }
+  },
   // Rectangles [x0,z0,x1,z1,y0,y1,soft] of whatever can be walked into.
   rects(){
    const out=[]
@@ -204,9 +218,10 @@ export function floorsOf(site,ground){
 
 export function bakeSite(site,atlas,builders){
  let s
- const lay=(name,b,parts,ground)=>{
+ const lay=(name,b,parts,ground,kit)=>{
   s??=sieve(floorsOf(site,ground),ground)
   s.mason(b)
+  if(kit?.yardFoliage?.length){s.plants(kit.yardFoliage);kit.yardFoliage=[]}
   for(const [m,o] of parts){o.updateMatrix();s.mason(m,o.matrix)}
  }
  // Thing by thing where the drawing says which is which, each squared by itself.

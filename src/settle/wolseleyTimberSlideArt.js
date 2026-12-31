@@ -527,7 +527,6 @@ function buildSlideYardApron(kit,host,disposables){
 // diamond-leaded casement windows with propped-open top-hinged storm shutters,
 // massive Shield-granite chimney, & crossed pike-pole crimson pennant emblem!
 function drawSlideShanty(kit,bldg,y){
- bldg._yard=null
  const W=7.6,D=5.4,hw=W/2,hd=D/2,plinthH=.58,frontH=2.95,backH=2.05,peakH=5.35,ridgeZ=.75
  const g=new T.Group()
  g.position.set(bldg.x,y,bldg.z)
@@ -675,7 +674,6 @@ function drawSlideShanty(kit,bldg,y){
 // - Recessed spruce-green half-glass clerk door on the right beside the tally bench
 // - Oversized carved white-pine log end-disc & brass crown-ring gable emblem (ZERO text!)
 function drawTallyShed(kit,bldg,y){
- bldg._yard=null
  const W=8.2,D=5.8,hw=W/2,hd=D/2,plinthH=.58,lowerH=1.42,upperH=1.68
  const wallH=plinthH+lowerH+upperH
  const g=new T.Group()

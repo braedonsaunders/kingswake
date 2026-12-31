@@ -680,7 +680,7 @@ export default [
   finds:[]
  },
  {
-  id:'noon-ghost',size:'stop',kind:'Roadside haunting',on:'road',wild:true,
+  id:'noon-ghost',household:{size:'post',why:'a haunting is one person'},size:'stop',kind:'Roadside haunting',on:'road',wild:true,
   name:'The Noon Ghost',x:9131,z:-14310,yaw:2.83,r:28,
   text:'A pale linen banner hangs above a whitewashed stone on the north road verge, with a brass lantern kept lit at noon and a whitewashed cottage tucked behind the washing line.',
   sight:[[-36,56,18],[0,48,16],[-14,22,16]],

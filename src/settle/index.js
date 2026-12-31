@@ -31,6 +31,7 @@ import {register as farEast} from './farEast.js'
 import {straw} from '../farmYard.js'
 import {drawBuilding,distantBuilding} from './buildings.js'
 import {drawYard} from './yards.js'
+import {startYardFoliage,finishYardFoliage} from './yardFoliage.js'
 import {drawProp} from './props.js'
 import {seatsOutdoors,buildingSpec} from '../../shared/settle/kit.js'
 import {placesIn} from '../../shared/settle/interiors.js'
@@ -87,11 +88,14 @@ export function* stillThings(kit,boats=[]){
   }
   yield bldg.id
  }
+ startYardFoliage(kit)
  for(const bldg of place.buildings||[]){
   if(!bldg._yard)continue
   drawYard(kit,bldg,bldg._y??bldg.y??ground(bldg.x,bldg.z))
   yield bldg.id+' yard'
  }
+ finishYardFoliage(kit)
+ yield 'hedges and bushes'
  kit.seasonal=[]
  kit.seasonalEvents=[]
  for(const pr of place.props||[]){

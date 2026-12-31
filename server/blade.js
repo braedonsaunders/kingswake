@@ -1,4 +1,4 @@
-import {edges,gap} from '../shared/reach.js'
+import {gap} from '../shared/reach.js'
 
 // A movement report tells us which instant the walker saw. It cannot
 // choose the position of either combatant or extend the reach of a weapon.
@@ -19,15 +19,24 @@ export function announce(e,p,now){
   e.wind=now+e.duration
  }
 }
-// Measured from the feet to the tip on the third-person rig. A return
-// cut crosses the chest with a more bent elbow.
+// From the feet to the tip of the weapon each figure is drawn with, at the
+// moment of contact. Somebody dangerous carries a longer one. A return cut
+// crosses the chest with a more bent elbow, a knife is in the other hand, and
+// a shove is the shield and the shoulder behind it.
+const drawn={mauler:1.47,captain:1.81,vanguard:1.66,archer:1.12},bossed={hammer:2.04,axe:1.73,marksman:1.78,blade:2.03}
 export function bladeLength(e,move=e.move){
- if(move==='knife')return edges.knife
- const length=e.kind==='captain'?1.78:e.kind==='vanguard'?1.62:1.55
- return length-(move==='return'?.12:0)
+ if(move==='knife')return 1.12
+ const length=bossed[e.danger]??drawn[e.kind]??1.6
+ if(move==='shove')return e.danger==='hammer'?1.35:1
+ // A maul comes back as long as it went.
+ return length-(move==='return'&&e.kind!=='mauler'?.13:0)
 }
+// How far the feet carry a blow forward while it lands.
+export const lunge=move=>move==='thrust'?.48:move==='knife'?.4:0
+// A blow has to look as if it landed: a hand's width is all that is forgiven.
+export const bladeSlack=.25
 export function bladeNear(e,p,now){
- const reach=bladeLength(e)+.5
+ const reach=bladeLength(e)+bladeSlack
  const a=onFloor(e,p),b=onFloor(p,e)
  const near=q=>gap(q,b)<=reach
  if(!near(a))return false
@@ -36,5 +45,6 @@ export function bladeNear(e,p,now){
  const start=starts.get(e),view=views.get(p)
  if(!start||start.target!==p.id||now-start.at>2)return true
  if(view&&now-view.at<.5&&view.seen<start.at-.1)return false
- return near(start)
+ // Where the blow set out from may be a lunge further off: the step is drawn.
+ return gap(start,b)<=reach+lunge(e.move)
 }

@@ -22,10 +22,16 @@ test('the bandstand at Harrow Cove stops a walker, and its steps lead up to the 
  for(const z of [-1.7,-2.1]){const q=at(0,z);assert.ok(siteBlocked(q.x,y,q.z,{}),'the rail holds')}
 })
 
+// Leaning on a rail or brushing past a cart is fine. The middle of the body is what must stay out.
+const inside=(o,q)=>{
+ const dx=q.x-o.x,dz=q.z-o.z;if(o.r)return hypot(dx,dz)<o.r
+ const c=Math.cos(o.a||0),n=Math.sin(o.a||0)
+ return Math.abs(dx*c-dz*n)<o.w/2&&Math.abs(dx*n+dz*c)<o.d/2
+}
 test('nobody stands and nothing is hidden inside a landmark',()=>{
  for(const s of built)for(const p of s.settle.people||[])for(let t=0;t<2400;t+=100){
   const q=personAt(s,p,t);if(!q||q.asleep||q.gone)continue
-  const w=toWorld(s,q.x,q.z);assert.ok(!s.solids.some(o=>o._on&&siteBlocked(w.x,s.y+q.y,w.z,{})&&hypot(o.x-q.x,o.z-q.z)<(o.r||hypot(o.w,o.d)/2)),s.id+' '+p.id+' at '+t)
+  const w=toWorld(s,q.x,q.z);assert.ok(!s.solids.some(o=>o._on&&siteBlocked(w.x,s.y+q.y,w.z,{})&&inside(o,q)),s.id+' '+p.id+' at '+t)
  }
  for(const s of built)for(const m of s.marks){const w=toWorld(s,m.x,m.z);assert.ok(m._b||!siteBlocked(w.x,s.y+m.y,w.z,{})||m.reach>1.6,s.id+' '+m.id)}
 })

@@ -255,7 +255,7 @@ async function converse(site,mark,node,opts={}){
   lead.hidden=true;lead.dataset.line=page.lead;lead.className='lead-voice'
   $('dialog').querySelector('.talk').before(lead)
  }
- sound.read($('dialog'),'.lead-voice,.talk',null,null,page.voice||t.voice)
+ sound.read($('dialog'),'.lead-voice,.talk',null,null,page.voice||t.voice,{by:t.name,place:site?.id})
  $('dialog').querySelector('.replies').onclick=e=>{
   const b=e.target.closest('[data-say]')
   if(!b)return

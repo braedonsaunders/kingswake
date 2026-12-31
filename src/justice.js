@@ -97,13 +97,13 @@ function panel(g,status,voice,now,sea){
     hint=(pad.on?cap(buttonNames[pad.map.dodge]):'<kbd>V</kbd>')+' Break free or pull away'
     progress=(j.grab.until-now)/arrestMoveTime
    }else if(phase.phase==='searching'){
-    hint='They have lost sight of you  ·  Stay hidden, or '+pay
+    hint='They have lost sight of you  ·  Stay out of sight'+(p.gold>=j.fine?'  ·  '+pay:'')
     progress=1
    }else if(phase.phase==='chased'){
     hint=(j.arrest&&!stow?'Arrest in '+left(j.arrest)+'  ·  ':'')+pay+'  ·  Or run, or fight'
     progress=j.arrest&&!stow?(j.arrest-now)/decisionTime:1
    }else if(!sea&&j.patrol){
-    label=law+' riders are coming'
+    label='A patrol of the '+law+' is coming'
     hint='Get away, or wait and answer them';progress=1
    }else if(!sea&&j.edge){
     label='Wanted in '+j.edge
@@ -237,9 +237,9 @@ export function makeJustice(scene,g){
    }
    const {group,tag}=a
    const at=actorStep(a,e,g.w)
+   group.children[0].castShadow=r<29
    group.position.copy(at)
    group.rotation.y=at.angle??e.angle
-   group.children[0].castShadow=r<29
    a.update(now,min(1,at.speed*.32),0,e.block,actorAction(a,e,now),now)
    a.group.shotId=e.id
    if(!e.down)standing.push([e,a])
@@ -276,8 +276,9 @@ export function makeJustice(scene,g){
    actors.delete(id)
   }
   if(actors.size){
-   shadows??=softShadows(scene,flat,7)
-   shadows.update(actors.values())
+   // Room for every officer of a city watch and the riders besides.
+   shadows??=softShadows(scene,flat,48)
+   shadows.update([...actors.values()].slice(0,48))
   }else if(shadows){
    shadows.dispose();shadows=null
   }

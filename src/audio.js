@@ -9,6 +9,7 @@ import {Director} from './audioDirector.js'
 import {asset,checkStale} from './asset.js'
 import {beginUrgent,endUrgent,isCurtain} from './streamQueue.js'
 import {qcCheckSound} from './quebecLife.js'
+import {defaultVoice,isFrenchFile,isFrenchPerson,isQcVoice,looksFrench,rankSpares,sameAccent} from '../shared/voiceBase.js'
 
 const root='/sound/',clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),pick=(a,b)=>a+Math.random()*(b-a)
 // Filled at build time by tools/voicePlugin.mjs with the tiny immutable manifest URL.
@@ -37,7 +38,8 @@ export class Sound{
   this.options=options;this.loops={};this.live=new Set();this.turns=new Turns();this.store=new Lru(48e6)
   this.main=new Stage(1);this.street=new Stage(2);this.rests={};this.heard=new Map()
   this.voiceManifestUrl=builtVoiceManifest;this.voiceManifest=null;this.voiceHashes={}
-  this.voiceBuckets=new Map();this.barkShards=new Map()
+  this.voiceBuckets=new Map();this.barkShards=new Map();this.spareShards=new Map()
+  this.voiceSpares=null;this.failedVoice=new Set();this.recentVoice=[]
   this.preQueue=[];this.preQueued=new Set();this.preInFlight=0;this.preMax=2
   this.crewVoices=new CrewVoices(this)
   this.score=new Score(this);this.director=new Director(this)
@@ -162,6 +164,89 @@ export class Sound{
    this.barkShards.set(who,job)
   }
   return job
+ }
+ rememberVoice(file){
+  if(!file)return
+  const i=this.recentVoice.indexOf(file)
+  if(i>=0)this.recentVoice.splice(i,1)
+  this.recentVoice.push(file)
+  if(this.recentVoice.length>10)this.recentVoice.shift()
+ }
+ // Lazily fetch (sharded) or build (dev) verified spare clips for a speaker so a
+ // missing line or failed MP3 can recover with another recording of the same person.
+ async ensureVoiceSpares(who){
+  if(!who)return []
+  if(!this.voiceList)await this.index('voice')
+  const live=this.voiceList
+  if(!live)return []
+  if(this.voiceManifest?.spares){
+   if(this.voiceSpares?.[who])return this.voiceSpares[who]
+   const b=lineKey(who).slice(-1),h=this.voiceManifest.spares[b]
+   if(!h)return []
+   let job=this.spareShards.get(b)
+   if(!job){
+    beginUrgent()
+    job=fetch(this.voiceBase()+`sp.${b}.${h}.json`).then(r=>{
+     checkStale(r)
+     if(!r.ok)throw Error(r.status)
+     return r.json()
+    }).then(d=>{
+     this.voiceSpares??={}
+     Object.assign(this.voiceSpares,d.spares||{})
+     Object.assign(this.voiceHashes,d.hashes||{})
+     return this.voiceSpares
+    }).catch(()=>{setTimeout(()=>this.spareShards.delete(b),15000);return this.voiceSpares||{}}).finally(endUrgent)
+    this.spareShards.set(b,job)
+   }
+   await job
+   return this.voiceSpares?.[who]||[]
+  }
+  if(!this.voiceSpares){
+   const byWho=new Map()
+   for(const clips of Object.values(live.lines||{}))for(const c of clips){
+    const [f,sec,name]=c
+    if(!name||name==='narrator')continue
+    let m=byWho.get(name);if(!m){m=new Map();byWho.set(name,m)}
+    if(!m.has(f))m.set(f,[f,sec,name])
+   }
+   for(const [name,events] of Object.entries(live.barks||{})){
+    if(byWho.has(name))continue
+    for(const list of Object.values(events||{}))for(const c of list){
+     let m=byWho.get(name);if(!m){m=new Map();byWho.set(name,m)}
+     if(!m.has(c[0]))m.set(c[0],[c[0],c[1],name])
+    }
+   }
+   this.voiceSpares={}
+   for(const [name,m] of byWho)this.voiceSpares[name]=rankSpares(m.values())
+  }
+  return this.voiceSpares[who]||[]
+ }
+ async spareClip(voice,{fallback='',by='',place='',sex='',kind='',french,exclude=this.failedVoice,text=''}={}){
+  const fr=french??isFrenchPerson({voice,name:by||voice,place,text})
+  const auto=voice||by||fallback?defaultVoice({voice,name:by||voice,place,sex,kind,text}):''
+  const order=[...new Set([voice,fallback,auto].filter(Boolean))]
+  for(const who of order){
+   const all=await this.ensureVoiceSpares(who)
+   const avail=all.filter(c=>!exclude?.has(c[0]))
+   if(!avail.length)continue
+   let pool=isQcVoice(who)
+    ?(fr?avail.filter(c=>isFrenchFile(c[0])):fr===false?avail.filter(c=>!isFrenchFile(c[0])):avail)
+    :avail.filter(c=>!isFrenchFile(c[0]))
+   if(!pool.length)pool=isQcVoice(who)?avail:[]
+   if(!pool.length)continue
+   const fresh=pool.filter(c=>!this.recentVoice.includes(c[0]))
+   let pickClip
+   if(fresh.length)pickClip=fresh[this.turns.next('spare:'+who,fresh.length)]
+   else{
+    let oldest=Infinity
+    for(const c of pool){
+     const at=this.recentVoice.indexOf(c[0])
+     if(at<oldest){oldest=at;pickClip=c}
+    }
+   }
+   if(pickClip)return {file:pickClip[0],seconds:pickClip[1],who:pickClip[2]||who,text:plain(text)||pickClip[0],line:pickClip[0],first:true,spare:true}
+  }
+  return null
  }
  // Low-priority nearby prefetch: greetings first, capped concurrency, yields while speaking.
  prefetchNearby({speakers=[],lines=[]}={}){
@@ -412,14 +497,23 @@ export class Sound{
 
  // ---- Speech -------------------------------------------------------------
  // Speaks written text as it stands in the game. Resolves to false when it was never recorded.
- async say(text,{voice='',at,rank=3,wait=4,subtitle=true,group,done,v=1,by,keep=false}={}){
+ async say(text,{voice='',fallback='',place='',sex='',kind='',at,rank=3,wait=4,subtitle=true,group,done,v=1,by='',keep=false}={}){
   if(!this.master)return false
   const asked=performance.now()
   const words=await this.ensureVoiceLines(text,voice)
-  const clips=[text].flat().flatMap(t=>this.spoken(words?.lines[lineKey(t,voice)]||words?.lines[lineKey(t)]||[])
-   .map(([file,seconds,who,part],i)=>({file,seconds,who,text:part||plain(t),line:t,first:!i})))
+  const clips=[text].flat().flatMap(t=>{
+   const fr=isFrenchPerson({voice,name:by||voice,place,text:t})
+   const raw=words?.lines[lineKey(t,voice)]||words?.lines[lineKey(t)]?.filter(c=>sameAccent(voice,c[2],fr))||[]
+   return this.spoken(raw).filter(c=>!this.failedVoice.has(c[0]))
+    .map(([file,seconds,who,part],i)=>({file,seconds,who,text:part||plain(t),line:t,first:!i}))
+  })
+  if(!clips.length&&(voice||by||fallback)){
+   const first=[text].flat().find(Boolean)||''
+   const spare=await this.spareClip(voice,{fallback,by,place,sex,kind,text:first})
+   if(spare)clips.push(spare)
+  }
   if(!clips.length)return false
-  return this.offer(this.main,{clips,at,rank,wait,subtitle,group,done,v,by,keep,asked})
+  return this.offer(this.main,{clips,at,rank,wait,subtitle,group,done,v,by,keep,asked,voice,fallback,place,sex,kind})
  }
  // What somebody does while they talk is there to be read. Nobody else says it for
  // them, and with a face in front of you there is no other voice at all.
@@ -430,7 +524,8 @@ export class Sound{
   return this.say(text,{rank:4,voice:who})
  }
  // Reads the voiced text of an open page once. Call it after every repaint.
- async read(root,selector,who,at,voice=''){
+ async read(root,selector,who,at,voice='',meta={}){
+  const {fallback='',by='',place='',sex='',kind=''}=typeof meta==='string'?{fallback:meta}:(meta||{})
   const asked=performance.now()
   const list=[...root.querySelectorAll(selector)].map(e=>e.dataset.line||e.textContent)
   if(!this.master)return
@@ -439,19 +534,31 @@ export class Sound{
   // Two keepers can give the same answer. Remember the recording we heard.
   const takes=new Map()
   for(const t of list.map(plain)){
-   const clips=this.spoken(voice&&words.lines[lineKey(t,voice)]||words.lines[lineKey(t)]||[],this.game?.parley?.on)
+   const fr=isFrenchPerson({voice,name:by||voice,place,text:t})
+   const raw=voice&&words.lines[lineKey(t,voice)]||words.lines[lineKey(t)]?.filter(c=>sameAccent(voice,c[2],fr))||[]
+   const clips=this.spoken(raw,this.game?.parley?.on).filter(c=>!this.failedVoice.has(c[0]))
    if(clips.length)takes.set(t,clips)
   }
-  const recording=t=>takes.get(t)[0][0],found=[...takes.keys()],sign=found.map(recording).join('\n')
+  const recording=t=>takes.get(t)[0][0],found=[...takes.keys()]
+  const sign=found.length?found.map(recording).join('\n'):'spare:'+list.map(plain).join('\n')
   this.partner=who||null
   if(this.page?.root===root&&this.page.sign===sign)return
   const old=this.page?.item,speaking=old&&this.main.on.includes(old)&&found.some(t=>t===plain(old.now)&&recording(t)===old.recording)
-  const now=performance.now(),fresh=found.filter(t=>!(this.heard.get(recording(t))>now-300000)).slice(0,3)
   if(old&&!speaking)this.stop(old)
   this.page={root,sign,item:speaking?old:null}
   if(speaking)return
+  if(!found.length){
+   if(!voice&&!by&&!fallback)return
+   const spare=await this.spareClip(voice,{fallback,by,place,sex,kind,text:list.join(' ')})
+   if(!spare||!root.isConnected||this.page?.root!==root||this.page.sign!==sign)return
+   const item={clips:[spare],at:null,rank:3,wait:0,group:'page',v:1,asked,voice,fallback,by,place,sex,kind}
+   this.page.item=item
+   this.offer(this.main,item)
+   return
+  }
+  const now=performance.now(),fresh=found.filter(t=>!(this.heard.get(recording(t))>now-300000)).slice(0,3)
   if(!fresh.length){if(who&&found.length)this.bark(who,'again',{at,rank:2});return}
-  const item={clips:fresh.flatMap(t=>takes.get(t).map(([file,seconds,name,part],i)=>({file,seconds,who:name,text:part||t,line:t,recording:recording(t),first:!i}))),at:null,rank:3,wait:0,group:'page',v:1,asked}
+  const item={clips:fresh.flatMap(t=>takes.get(t).map(([file,seconds,name,part],i)=>({file,seconds,who:name,text:part||t,line:t,recording:recording(t),first:!i}))),at:null,rank:3,wait:0,group:'page',v:1,asked,voice,fallback,by,place,sex,kind}
   this.page.item=item
   this.offer(this.main,item)
  }
@@ -534,11 +641,23 @@ export class Sound{
   try{
    if(item.delay)await new Promise(go=>{item.wake=go;setTimeout(go,item.delay*1000)})
    for(let i=0;i<clips.length&&!item.over;i++){
-    const c=clips[i],job=load(c)
+    let c=clips[i],job=load(c)
     if(clips[i+1])load(clips[i+1]).catch(()=>{})
-    const b=await job.catch(()=>null)
+    let b=await job.catch(()=>null)
+    // When a recording is missing at run time, play another recorded line of the same person.
+    if(!b&&!item.over){
+     this.failedVoice.add(c.file)
+     for(let tries=0;tries<4&&!b&&!item.over;tries++){
+      const alt=await this.spareClip(c.who||item.voice,{fallback:item.fallback,by:item.by,place:item.place,sex:item.sex,kind:item.kind,french:isFrenchFile(c.file)||looksFrench(c.line||c.text),text:c.text})
+      if(!alt)break
+      b=await load(alt).catch(()=>null)
+      if(b)c=alt
+      else this.failedVoice.add(alt.file)
+     }
+    }
     if(!b||item.over)continue
     if(item.crew)item.at=c.at
+    this.rememberVoice(c.file)
     item.now=c.line;item.recording=c.recording;await this.utter(c,b,item)
     if(c.line)this.heard.set(c.recording||c.file,performance.now())
    }
@@ -572,8 +691,8 @@ export class Sound{
   if(!this.master)return this.written(text,o)
   const lines=this.voiceList?.lines
   const has=lines&&(lines[lineKey(text,o.voice)]||lines[lineKey(text)])
-  if(!has&&!this.voiceManifest)return this.written(text,o)
-  this.say(text,{voice:o.voice,at:o.at,rank:o.rank??2,wait:1,by:o.by||undefined}).then(ok=>{if(!ok)this.written(text,o)})
+  if(!has&&!this.voiceManifest&&!o.voice&&!o.fallback)return this.written(text,o)
+  this.say(text,{voice:o.voice,fallback:o.fallback,at:o.at,rank:o.rank??2,wait:1,by:o.by||undefined}).then(ok=>{if(!ok)this.written(text,o)})
   return true
  }
  written(text,{by='',secs=1.2+text.length/14,rank=2}={}){
