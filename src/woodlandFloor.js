@@ -159,14 +159,20 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
      card.y.mulAssign(mix(1,spread.mul(.38).add(.79),near))
      card.xz.mulAssign(mix(mix(.73,.24,near),1.14,position.y))
     }else card.xz.mulAssign(mix(.73,1.14,position.y))
+    // Break the outline of the marsh at every distance. Keep the foot
+    // of each spray buried while shorter leaves part around the heads.
+    const reeds=k.greaterThanEqual(12).and(k.lessThanEqual(13)).or(k.greaterThanEqual(16).and(k.lessThanEqual(20)))
+    const spray=own.add(petal.mul(.382)).fract()
+    const fringe=reeds.select(spray.sub(.68),0)
+    card.y.mulAssign(fringe.mul(.31).add(1))
+    card.xz.mulAssign(fringe.mul(.32).add(1))
+    lean.addAssign(fringe.mul(.34))
     let bow=foot.add(lean.mul(position.y))
     if(!from){
      // Look down the crease of a folded blade. Close to the eye leave
      // lanes between stems, without pulling their feet out of the mud.
-     const reeds=k.greaterThanEqual(12).and(k.lessThanEqual(13)).or(k.greaterThanEqual(16).and(k.lessThanEqual(20)))
      const near=reeds.select(ramp(1.2,5,range).oneMinus(),0)
      const spine=coords.x.sub(.5).abs().mul(-2).add(1)
-     const spray=own.add(petal.mul(.382)).fract()
      bow=bow.add(near.mul(spine.sub(.5),mix(.09,.21,position.y)))
      card.xz.mulAssign(mix(1,spray.mul(.36).add(.28),near))
      card.y.mulAssign(mix(1,spray.mul(.35).add(.67),near))
