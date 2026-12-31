@@ -186,13 +186,13 @@ const called={
 function kit(level,n,base){
  const hp=k=>({maxHp:Math.round(base.maxHp*k),hp:Math.round(base.maxHp*k)})
  if(level>=4){
-  if(n%12===0)return {kind:'captain',officer:true,gun:'pistol',...hp(1.7)}
-  if(n%6===3)return {kind:'marksman',gun:'rifle',range:50}
-  return {kind:'soldier',gun:n%3===1?'repeater':undefined,range:32,...hp(1.3)}
+  if(n%12===0)return {as:'captain',officer:true,gun:'pistol',...hp(1.7)}
+  if(n%6===3)return {as:'marksman',gun:'rifle',range:50}
+  return {as:'soldier',gun:n%3===1?'repeater':undefined,range:32,...hp(1.3)}
  }
  if(level===3){
-  if(n%8===0)return {kind:'sergeant',officer:true,...hp(1.25)}
-  if(n%3===1)return {kind:'rifleman',gun:'repeater',range:30}
+  if(n%8===0)return {as:'sergeant',officer:true,...hp(1.25)}
+  if(n%3===1)return {as:'rifleman',gun:'repeater',range:30}
  }
 }
 // One more arrives every few seconds until there are as many as the deed calls
