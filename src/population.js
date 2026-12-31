@@ -28,7 +28,7 @@ export function population(throng){
    q={key,person,group,cast:{id:key.split('.')[0]}}
    live.set(key,q)
   }
-  q.x=x;q.y=y;q.z=z;q.a=a;q.clip=clip;q.frame=frame+1
+  q.person=person;q.x=x;q.y=y;q.z=z;q.a=a;q.clip=clip;q.frame=frame+1
  }
  function update(g,eye){
   if(!g.w||!g.shore)return
