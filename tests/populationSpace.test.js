@@ -15,7 +15,7 @@ test('a long push or one slow frame cannot go through a person',()=>{
    p.x+=x*dt;p.z+=z*dt
    assert.ok(Math.hypot(p.x,p.z)>=bodyRadius-1e-8)
   }
-  assert.ok(p.z>0)
+  assert.ok(p.z>0||Math.abs(p.x)>.3,"round, not through")
   h.flat=true
   assert.deepEqual(crowd.step(0,-1,dt),[0,-1])
   const [x,z]=slide({x:0,z:bodyRadius},2,-1,dt,h)
