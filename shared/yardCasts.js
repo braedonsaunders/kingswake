@@ -105,32 +105,27 @@ export function yardCasts(sites,cast){
   {id:'wl-eve-3',role:'goodwife',x:5.8,z:-5.4,a:-1.55,clip:'idle',prop:'lantern',mode:'eve'},
   {id:'wl-eve-4',role:'citizen',x:-4.8,z:-3.8,a:.45,clip:'idle',prop:'lantern',mode:'eve'}
  ])
- yard('veuve-scaling-yard',9940,59,[
-  // Midday scaling rollway & waney-pine broadaxe crew
-  {id:'vv-axe-1',role:'citizen',x:6.7,z:-3.8,a:-1.55,clip:'chop',prop:'axe',mode:'day'},
-  {id:'vv-axe-2',role:'citizen',x:-0.6,z:-7.8,a:-.45,clip:'chop',prop:'axe',mode:'day'},
-  {id:'vv-tally-1',role:'citizen',x:6.8,z:1.8,a:-1.75,clip:'tally',prop:'books',mode:'day'},
-  {id:'vv-hammer-1',role:'citizen',x:0.4,z:2.4,a:-2.35,clip:'hammer',prop:'hammer',mode:'day'},
-  {id:'vv-log-1',role:'citizen',path:[[-5.2,-7.6],[-1.4,-4.2],[4.6,-6.2],[-1.4,-4.2]],speed:.75,clip:'shoulder',prop:'log',mode:'all'},
-  {id:'vv-barrow-1',role:'citizen',path:[[-4.8,6.8],[0.8,4.6],[6.4,2.8],[0.8,4.6]],speed:.84,clip:'barrow',prop:'wheelbarrow',mode:'day'},
-  // Highway 64 weigh-scale & roadside teamsters
-  {id:'vv-weigh-1',role:'citizen',x:10.6,z:0.8,a:.55,clip:'tally',prop:'books',mode:'day'},
-  {id:'vv-crate-1',role:'citizen',path:[[9.4,-5.6],[7.4,3.8],[-3.2,4.4],[7.4,3.8]],speed:.74,clip:'crate',prop:'crate',mode:'day'},
-  {id:'vv-trav-1',role:'goodwife',path:[[10.8,-5.8],[7.2,-1.6],[8.4,3.8],[7.2,-1.6]],speed:.88,clip:'walk',prop:'handbasket',mode:'day'},
-  {id:'vv-trav-2',role:'goodwife',x:-6.2,z:-6.2,a:.85,clip:'idle',prop:'handbasket',mode:'all'},
-  // Culler's Shanty & Scale House yard hands
-  {id:'vv-pail-1',role:'goodwife',path:[[-6.8,-1.8],[-2.2,-2.6],[1.2,-4.6],[-2.2,-2.6]],speed:.78,clip:'pail',prop:'bucket',mode:'day'},
-  {id:'vv-spade-1',role:'citizen',x:-4.4,z:-8.2,a:.95,clip:'dig',prop:'spade',mode:'day'},
-  {id:'vv-shed-1',role:'citizen',x:-4.6,z:9.4,a:-1.25,clip:'hammer',prop:'hammer',mode:'day'},
-  {id:'vv-shed-2',role:'citizen',x:-3.8,z:7.2,a:-2.15,clip:'idle',prop:'books',mode:'day'},
-  {id:'vv-barrel-1',role:'citizen',x:3.2,z:8.4,a:-.85,clip:'idle',prop:'barrel',mode:'day'},
-  {id:'vv-bucket-1',role:'citizen',x:7.8,z:-4.8,a:1.65,clip:'idle',prop:'bucket',mode:'all'},
-  // Evening lantern watch around weigh-scale, brazier & shanty
-  {id:'vv-eve-1',role:'citizen',x:9.6,z:-2.8,a:-1.35,clip:'idle',prop:'lantern',mode:'eve'},
-  {id:'vv-eve-2',role:'citizen',path:[[8.2,-5.6],[5.6,-6.2],[-5.8,-5.2],[5.6,-6.2]],speed:.72,clip:'walk',prop:'lantern',mode:'eve'},
-  {id:'vv-eve-3',role:'goodwife',x:-6.4,z:-2.8,a:1.25,clip:'idle',prop:'lantern',mode:'eve'},
-  {id:'vv-eve-4',role:'citizen',x:1.4,z:-5.2,a:.45,clip:'idle',prop:'lantern',mode:'eve'},
-  {id:'vv-eve-5',role:'citizen',x:-3.8,z:6.4,a:.95,clip:'idle',prop:'lantern',mode:'eve'}
+ yard('veuve-gander-creamery',9960,59,[
+  // Midday dairy hands, churn watchers & Highway 64 creamery visitors (clear of churn, gander & buildings!)
+  {id:'vg-pail-1',role:'goodwife',path:[[-5.8,-0.2],[-1.6,1.6],[4.6,2.8],[-1.6,1.6]],speed:.80,clip:'pail',prop:'bucket',mode:'day'},
+  {id:'vg-pail-2',role:'goodwife',x:-4.6,z:5.6,a:-.65,clip:'idle',prop:'bucket',mode:'day'},
+  {id:'vg-basket-1',role:'goodwife',path:[[10.6,-5.8],[8.8,-0.8],[5.4,4.2],[8.8,-0.8]],speed:.86,clip:'walk',prop:'handbasket',mode:'day'},
+  {id:'vg-basket-2',role:'goodwife',x:-5.6,z:-4.2,a:1.15,clip:'idle',prop:'handbasket',mode:'all'},
+  {id:'vg-crate-1',role:'citizen',path:[[8.8,-0.2],[4.2,3.4],[-2.4,6.4],[4.2,3.4]],speed:.76,clip:'crate',prop:'crate',mode:'day'},
+  {id:'vg-barrow-1',role:'citizen',path:[[-3.2,4.4],[1.8,5.2],[6.4,5.8],[1.8,5.2]],speed:.84,clip:'barrow',prop:'wheelbarrow',mode:'day'},
+  {id:'vg-hammer-1',role:'citizen',x:0.8,z:-4.8,a:.35,clip:'hammer',prop:'hammer',mode:'day'},
+  {id:'vg-tally-1',role:'citizen',x:9.4,z:-4.2,a:-1.65,clip:'tally',prop:'books',mode:'day'},
+  {id:'vg-books-1',role:'citizen',x:-4.8,z:2.4,a:1.45,clip:'idle',prop:'books',mode:'all'},
+  {id:'vg-barrel-1',role:'citizen',x:-1.8,z:8.4,a:-2.1,clip:'idle',prop:'barrel',mode:'day'},
+  {id:'vg-spade-1',role:'citizen',x:-11.6,z:5.8,a:.85,clip:'dig',prop:'spade',mode:'day'},
+  {id:'vg-bucket-1',role:'citizen',x:5.2,z:9.4,a:-.95,clip:'idle',prop:'bucket',mode:'all'},
+  {id:'vg-road-1',role:'goodwife',x:10.4,z:1.2,a:-1.45,clip:'idle',prop:'handbasket',mode:'day'},
+  {id:'vg-road-2',role:'citizen',x:9.8,z:4.8,a:-1.85,clip:'idle',prop:'bucket',mode:'day'},
+  // Evening lantern strollers around the warm Dry Corner & pedal churn yard
+  {id:'vg-eve-1',role:'goodwife',x:-5.4,z:-1.6,a:1.25,clip:'idle',prop:'lantern',mode:'eve'},
+  {id:'vg-eve-2',role:'citizen',path:[[9.2,-4.4],[4.8,-4.8],[-4.8,-4.4],[4.8,-4.8]],speed:.72,clip:'walk',prop:'lantern',mode:'eve'},
+  {id:'vg-eve-3',role:'citizen',x:3.8,z:1.4,a:-.95,clip:'idle',prop:'lantern',mode:'eve'},
+  {id:'vg-eve-4',role:'goodwife',x:-2.2,z:6.6,a:.45,clip:'idle',prop:'lantern',mode:'eve'}
  ])
  yard('wolseley-timber-slide',9620,47,[
   // Wharf & boom-pond crew (standing on timber boat wharf & shore edge!)

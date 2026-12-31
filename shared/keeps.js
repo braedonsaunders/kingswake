@@ -62,6 +62,10 @@ export const keeps={
  'veuve-cullers-rule':{name:'A brass-hinged Quebec timber-culler’s rule',text:'Three-foot folding boxwood and brass board-foot scaling rule stamped VEUVE CROWN CULLER, lifted off Philémon Bédard’s whitewashed shanty porch on Highway 64.'},
  'veuve-brass-poise':{name:'Eulalie’s Runaway Brass Scale-Poise',text:'Heavy cast-brass counterweight stamped 500 LBS that shot clean off the Highway 64 weigh-beam at Veuve when somebody stepped on it too hard.'},
  'veuve-crooked-brand':{name:'Gidéon’s Backwards Timber Brand',text:'A hand-forged iron stamping head that burns R-V upside-down instead of V-R. Philémon hid it behind the brazier; Gidéon swears it adds character.'},
+ 'veuve-butter-stamp':{name:'Aldéric’s Maple-Leaf Butter Stamp',text:'Carved yellow birchwood butter print stamped LA VEUVE, earned by two travellers pedalling the tandem butter-churn in time together on Highway 64.'},
+ 'veuve-gander-paddle':{name:'Général Patate’s Stolen Butter-Paddle',text:'Bevelled ashwood butter-working paddle with two unmistakable goose-bill notches along the rim. Still smells faintly of sweet cream and territorial fury.'},
+ 'veuve-gander-quill':{name:'Général Patate’s Wing-Quill',text:'A stiff slate-and-white primary feather shed at full gallop beside the Highway 64 milk-can stand. Writes crisp even after a rainstorm.'},
+ 'veuve-hearth-stone':{name:'Noëlla’s Flannel Boot-Stone',text:'A smooth grey fieldstone warmed on the Veuve creamery woodstove and sewn into red Québec catalogne flannel to dry soaked boots overnight.'},
  'wolseley-cruiser-compass':{name:'A brass forestry sighting compass',text:'Hinged-lid pocket sighting compass stamped WOLSELEY RANGER off the veranda shelf of Abri des Forestiers on the French River ridge. Its blued steel needle settles dead-steady north.'},
  'true-spirit-level':{name:'The Keeper’s "True" Spirit Level',text:'A brass-bound mahogany carpenter’s level from Murdoch MacNab’s listing South Bay range light. A neat dot of vermilion ink is painted right over the centre mark of the glass vial, so the bubble reads dead plumb even on a six-degree heel.'}
 }

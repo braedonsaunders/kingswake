@@ -400,6 +400,23 @@ export const poses={
   put({a:b.armL,e:b.elbL,h:b.handL},1,at(.04,hy-.05,-reach),{on:null,way:[-.22,0,-.96],palm:[-1,0,0],elbow:[.65,-.45,.38]})
   q?.grasp?.(-1,.95);q?.grasp?.(1,.95)
  },
+ // Sitting on one of the facing iron tractor-saddles of the Veuve tandem pedal butter-churn:
+ // legs cycling in alternating crank rhythm, torso leaning slightly forward, hands gripping the handlebars.
+ churn(b,t,q,o){
+  const crank=o?.crank??0,scale=o?.scale||q?.scale||1,inv=1/scale
+  const s=sin(crank),c=cos(crank)
+  b.hips.position.y=.48+.015*Math.abs(s)
+  b.hips.rotation.set(.10,0,.04*s)
+  b.chest.rotation.set(-.22-.04*Math.abs(s),-.05*s,-.04*s)
+  b.head.rotation.set(.14,0,0)
+  const [[tr,cr,fr],[tl,cl,fl]]=b.legs
+  tr.rotation.set(1.18+.36*s,0,-.06);cr.rotation.x=-1.35+.38*c;fr.rotation.x=.16-.14*s
+  tl.rotation.set(1.18-.36*s,0,.06);cl.rotation.x=-1.35-.38*c;fl.rotation.x=.16+.14*s
+  const at=(x,y,z)=>[x*inv,y*inv,z*inv]
+  put({a:b.armR,e:b.elbR,h:b.handR},-1,at(-.24,1.02,-.38),{on:null,way:[0,-.2,-.96],palm:[0,-1,0],elbow:[-.55,-.55,.35]})
+  put({a:b.armL,e:b.elbL,h:b.handL},1,at(.24,1.02,-.38),{on:null,way:[0,-.2,-.96],palm:[0,-1,0],elbow:[.55,-.55,.35]})
+  q?.grasp?.(-1,.92);q?.grasp?.(1,.92)
+ },
  clap(b,t){const s=.5+.5*sin(t*7.6);b.armL.rotation.set(1.0,-.28*s,.05);b.armR.rotation.set(1.0,.28*s,-.05);b.elbL.rotation.set(1.05,-.5*s-.15,0);b.elbR.rotation.set(1.05,.5*s+.15,0);b.hips.position.y+=.02*s;b.head.rotation.x=.05*s},
  cheer(b,t){const s=sin(t*5);b.armR.rotation.set(1.95+.3*s,0,-.2);b.elbR.rotation.x=1.75-.75*s;b.armL.rotation.set(.3,0,.3);b.hips.position.y+=.03*Math.abs(s)},
  lean(b,t){b.chest.rotation.x=-.26;b.armL.rotation.x=.95;b.armR.rotation.x=.95;b.elbL.rotation.x=.75;b.elbR.rotation.x=.75;b.head.rotation.x=.12;b.head.rotation.y=.4*sin(t*.23)},

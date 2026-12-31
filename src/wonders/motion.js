@@ -1,6 +1,6 @@
 import {siteById,markAt,toWorld,toLocal,floatHeightAt} from '../../shared/sites.js'
 import {spin,wonderHeight} from '../../shared/wonders.js'
-import {handcarRiderLocal,sawRiderLocal,diveRiderLocal} from '../../shared/pair.js'
+import {handcarRiderLocal,sawRiderLocal,diveRiderLocal,churnRiderLocal} from '../../shared/pair.js'
 
 const {sin,cos,PI,min,max}=Math
 const ease=u=>u<=0?0:u>=1?1:u*u*(3-2*u)
@@ -46,6 +46,17 @@ export function moving(p,time,w){
    eyeY:mix(q.y+1.6,baseY+loc.eyeY),yaw,k,dive:true,
    insideBell:loc.insideBell,drop:loc.drop,air:loc.air,remaining:loc.remaining,role
   }
+ }
+ if(d.do==='churn'){
+  const st=w?.province?.sites?.state?.[site+'.churn']
+  const role=track.role?1:0
+  const loc=churnRiderLocal(st,time,role)
+  const wp=toWorld(s,loc.x,loc.z)
+  const baseY=s.y+(wonderHeight(s,{x:loc.x,z:loc.z})||0)
+  const k=ease(t/.5)*ease((until-time)/.5)
+  const mix=(a,b)=>a+(b-a)*k
+  const yaw=role?-PI/2-(s.yaw||0):PI/2-(s.yaw||0)
+  return {x:mix(q.x,wp.x),z:mix(q.z,wp.z),y:mix(q.y,baseY+loc.y),yaw,k,churn:true,crank:loc.crank,prog:loc.prog,role}
  }
  if(d.do==='saw'){
   const st=w?.province?.sites?.state?.[site+'.saw']
@@ -102,6 +113,12 @@ export function movingEye(g,camera,q){
   // Role 0 sits dry inside the copper diving bell aligned with the brass viewing portholes;
   // full 360-degree head-look lets the diver inspect the sunken paddle-tug and circling sturgeon!
   camera.position.set(x,at.eyeY,z)
+  camera.rotation.set(q.pitch,-q.yaw,0,'YXZ')
+  return
+ }
+ if(at.churn){
+  const bob=sin((at.crank||0)*2)*.035*k,fwd=.12*k
+  camera.position.set(x+sin(at.yaw)*fwd,y+1.18+bob,z-cos(at.yaw)*fwd)
   camera.rotation.set(q.pitch,-q.yaw,0,'YXZ')
   return
  }
