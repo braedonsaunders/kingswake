@@ -1,3 +1,5 @@
+import {boatAt} from './getaway.js'
+import {seeded} from './rules.js'
 // Add a cast here once, on the lake, never in the scenery builder.
 // cast({id,x,z,r,yaw,y,people,pose}) takes the place frame and its radius.
 // Give each person a permanent local id, as, seed and role. Keys are place.id.
@@ -61,6 +63,35 @@ const escorts={...air,id:'escort',roster(w,atlas,q,reach){
  }
  return list
 }}
+const verge={...air,id:'verge',roster(w,atlas,q,reach){
+ const {camp,verge:v,until}=w.quarrel
+ if(!camp||until<=w.time||hypot(v.x-q.x,v.z-q.z)>reach+1)return []
+ return [-1,1].map((side,i)=>({id:i,key:'verge.'+camp+'.'+i,seed:String(camp).length+i+81,as:'citizen',
+  role:'traveller',saved:true,at:{x:v.x+side*cos(v.yaw)*.63,z:v.z-side*sin(v.yaw)*.63,
+   a:v.yaw+side*1.08-PI,clip:'chat',prop:i?'sack':null}}))
+}}
+// Civilian yawls carry visitors only on the inbound leg. The coxswain
+// stays with the hull. Thieves and raiders belong to the pursuit.
+const yawls={...air,id:'yawl',roster(w,atlas,q,reach){
+ const out=[]
+ for(const h of w.province.holds){
+  const b=w.province.hearths?.[h.id]?.boat
+  if(!b||b.k==='raid'||b.k==='thief'||b.sunk||b.p.length<4)continue
+  const at=boatAt(b,w.time)
+  if(hypot(at.x-q.x,at.z-q.z)>reach+4)continue
+  const a=-at.yaw+PI*Math.min(1,Math.max(0,(w.time-b.in-b.stay+3)/6)),c=cos(a),s=sin(a)
+  function add(i,as,x,z,yaw){
+   out.push({id:i,key:'yawl.'+h.id+'.'+b.at+'.'+i,seed:h.id*7+i,as,role:i?'visitor':'sailor',
+    mobile:true,saved:true,walk:false,size:.96,at:{x:at.x+c*x+s*z,z:at.z-s*x+c*z,y:.06,a:a+yaw-PI,clip:'sit'}})
+  }
+  add(0,'sailor',.3,2.75,0)
+  if(w.time>b.in)continue
+  const r=seeded(floor(b.at)*7+3),n=b.k==='trade'?1:b.n
+  r()
+  for(let i=0;i<n;i++)add(i+1,r()<.5?'goodwife':'docker',i%2?.34:-.34,[-.1,-.45,1.1][i%3],i%2?.5:-.4)
+ }
+ return out
+}}
 export function castsNear(atlas,{x,z},reach=150,w){
  const out=[]
  for(let i=floor((x-reach)/cell);i<=floor((x+reach)/cell);i++)for(let j=floor((z-reach)/cell);j<=floor((z+reach)/cell);j++){
@@ -76,6 +107,8 @@ export function castsNear(atlas,{x,z},reach=150,w){
  }
  if(w){
   out.push(air)
+  if(w.quarrel?.verge)out.push(verge)
+  if(w.province?.holds?.length)out.push(yawls)
   if(w.province?.damageAtSea)out.push(rescue)
   if(w.province?.jobs?.escorts)out.push(escorts)
  }

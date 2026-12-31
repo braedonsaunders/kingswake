@@ -125,17 +125,14 @@ export function roadFighter(e){
  return a
 }
 
-// Smoke is visible from the helm. The two displaced travellers only need
-// bodies when somebody is close enough to see the roadside.
+// Smoke is visible from the helm. The travellers belong to the verge cast.
 function aftermath(scene,chart,g){
- let smoke,until,people=[]
+ let smoke,until
  return eye=>{
   const {quarrel:o,time}=g.w
   if(until!==o?.until){
    if(smoke){smoke.removeFromParent();smoke.geometry.dispose();smoke=null}
    until=o?.until
-   for(const a of people){a.group.removeFromParent();a.dispose?.()}
-   people=[]
   }
   if(!o?.camp||o.until<=time)return
   const c=byRoad.get(o.camp)
@@ -143,27 +140,6 @@ function aftermath(scene,chart,g){
    smoke=burning([['smoke',0,2,0,8,.08],['smoke',2,3,1,5,.15]])
    smoke.position.set(c.x,chart.height(c.x,c.z),c.z)
    scene.add(smoke)
-  }
-  const v=o.verge
-  if(!v||distance(v,eye)>75){
-   for(const a of people)a.group.visible=false
-   return
-  }
-  if(!people.length)for(const side of [-1,1]){
-   const a=wear(makePerson('settler'),c.id+side),x=v.x+side*Math.cos(v.yaw)*.63,z=v.z-side*sin(v.yaw)*.63
-   a.group.position.set(x,chart.height(x,z),z)
-   a.group.rotation.y=v.yaw+side*1.08
-   a.lug=errand(a.group)
-   if(side===1){
-    const bag=shouldered()
-    if(bag)a.group.getObjectByName('chest').add(bag)
-   }
-   scene.add(a.group);people.push(a)
-  }
-  for(const [i,a] of people.entries()){
-   a.group.visible=true
-   a.update(time,0,0,false,{},time)
-   a.lug.do(i?'sling':'chat',1,time,{since:o.until-DAY,first:!i})
   }
  }
 }
