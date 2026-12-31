@@ -1,3 +1,5 @@
+import {absent,reactionAt} from '../shared/citizens.js'
+import {reactFigure} from './reactFigure.js'
 import * as T from 'three'
 import {Mason} from './portsMason.js'
 import {makePerson} from './people.js'
@@ -6,7 +8,7 @@ import {single,has} from './props.js'
 import {beckon} from './errands.js'
 import {sign} from './backwoods.js'
 import {glowball} from './beacons.js'
-import {admirer,cries,chatter,pages,board} from '../shared/admirer.js'
+import {admirerAt,admirer,cries,chatter,pages,board} from '../shared/admirer.js'
 import {nearbyGround} from '../shared/lakeside.js'
 import {roadThreat} from '../shared/marches.js'
 import {isNight} from '../shared/talk.js'
@@ -36,69 +38,18 @@ export function makeAdmirers(scene,chart,g,palette,{send=()=>{},modal=()=>{},res
   const quill=f.finish(palette),plume=new T.Group();quill.position.set(-.03,-.13,-.02);plume.add(quill);plume.scale.setScalar(.72);plume.position.set(.083,.232,-.02);plume.rotation.set(.75,0,-.12);b.head.add(plume)
   const lamp=new T.Group(),l=has('lantern')&&single('lantern');if(l){l.scale.setScalar(.62);l.position.y=-.34;lamp.add(l)}
   const glow=glowball(0xffb55f,.9);glow.position.y=-.2;glow.material.uniforms.power.value=.9;lamp.add(glow);lamp.visible=false;group.add(lamp)
-  const e={id:p.id,name:p.name,group,update,grasp,body,b,placard,plume,lamp,voice:new T.Vector3(),trail:[],past:[],x:0,y:0,z:0,yaw:0,speed:0,placed:false,seen:null,chat:g.clock+40,deck:[],mood:0,wave:0,state:''}
+  const e={id:p.id,name:p.name,group,update,grasp,body,b,placard,plume,lamp,voice:new T.Vector3(),x:0,y:0,z:0,yaw:0,seen:null,chat:g.clock+40,deck:[],mood:0,wave:0,state:''}
   all.set(p.id,e);return e
  }
  function drop(e){e.group.removeFromParent();e.group.traverse(o=>{o.release?.()});e.body.skeleton.dispose();e.float?.removeFromParent();all.delete(e.id)}
  const own=e=>e.id===g.p.id
- const put=(e,p)=>{e.x=p.x;e.y=p.y;e.z=p.z;e.placed=true}
- function step(e,to,speed,dt,near=.05){
-  const dx=to.x-e.x,dz=to.z-e.z,d=hypot(dx,dz)
-  if(d<near){e.y+=(to.y-e.y)*min(1,dt*9);return true}
-  const s=min(d,speed*dt);e.x+=dx/d*s;e.z+=dz/d*s;e.y+=(to.y-e.y)*min(1,max(s/d,dt*7));e.go=atan2(dx,-dz);e.moved=s/dt
-  return d-s<near
- }
- function follow(e,p,at,dt){
-  const last=e.trail.at(-1)
-  if(!at.swim&&(!last||hypot(at.x-last.x,at.z-last.z)>.55)){
-   if(last&&hypot(at.x-last.x,at.z-last.z)>7)e.trail.length=0
-   e.trail.push({x:at.x,y:at.y,z:at.z});if(e.trail.length>70)e.trail.shift()
-  }
-  const away=e.placed?hypot(at.x-e.x,at.z-e.z):1e9
-  if(!e.placed||away>admirer.afar&&!at.swim){
-   // Not here yet. Give them time to run.
-   e.placed=false
-   if(e.trail.length<18)return false
-   put(e,e.trail[0]);e.trail.shift()
-   const ran=e.seen?hypot(e.seen.x-e.x,e.seen.z-e.z):0;if(own(e)&&ran>70&&ran<900&&!e.hush&&g.clock-(e.ran??-1e9)>420){e.ran=g.clock;cry(e,'round')}e.hush=false
-  }
-  e.seen={x:e.x,z:e.z}
-  const scared=e.fear?6.5:0,gap=(g.odd?.seat&&own(e)?1.6:2.3)+scared
-  let left=0;for(let i=e.trail.length-1;i>0;i--)left+=hypot(e.trail[i].x-e.trail[i-1].x,e.trail[i].z-e.trail[i-1].z)
-  if(e.trail.length)left+=hypot(e.trail[0].x-e.x,e.trail[0].z-e.z)
-  const far=min(away,left||away);e.speed+=((far>gap?(far>7.5?9.2:far>4.2?6.4:4.7):0)-e.speed)*min(1,dt*6)
-  let budget=e.speed*dt
-  while(budget>1e-4&&e.trail.length&&hypot(at.x-e.x,at.z-e.z)>gap*.86){
-   const to=e.trail[0],d=hypot(to.x-e.x,to.z-e.z)
-   if(d<.02){e.past.push(e.trail.shift());continue}
-   const s=min(d,budget);step(e,to,s/dt,dt,1e-3);budget-=s;if(s>=d-1e-3){e.past.push(e.trail.shift());if(e.past.length>120)e.past.shift()}
-   e.moved=e.speed
-  }
-  return true
- }
- // Off along the way they came, over ground that has been walked before.
- function away(e,f,dt,chat,eye,camera){
-  if(chat){e.left=g.clock;return}
-  const d=hypot(e.x-eye.x,e.z-eye.z),dx=(e.x-eye.x)/(d||1),dz=(e.z-eye.z)/(d||1);camera.getWorldDirection(v)
-  const unseen=v.x*dx+v.z*dz<.35,to=e.past.at(-1)
-  if(!to||d>60||g.clock-(e.left??=g.clock)>14||unseen&&d>7){e.past.length=0;e.left=undefined;put(e,f);return}
-  if(step(e,to,4.6,dt,.12))e.past.pop()
- }
- // One look at the view, from right at the edge.
- function dunk(e,f,dt){
-  const t=g.clock-e.since,walk=min(3.2,hypot(f.fx-e.from.x,f.fz-e.from.z)/3.4),y=e.edge??=nearbyGround(chart,{...f,x:f.fx,z:f.fz,y:e.from.y},f.fx,f.fz,g.w.province)
-  const out=atan2(f.x-f.fx,-(f.z-f.fz)),T0=walk+2.5
-  e.tip=0
-  if(t<walk){step(e,{x:f.fx,y,z:f.fz},3.4,dt);return true}
-  if(t<T0){put(e,{x:f.fx,y,z:f.fz});e.go=out;e.face=out;e.admire=ease((t-walk)*2);if(!e.said&&t>walk+.35){e.said=1;cry(e,'fall',{rank:5,wait:0})}e.tip=.12*ease((t-T0+.5)*2);return true}
-  const u=t-T0,drop=y+.55,T1=(2.2+Math.sqrt(4.84+19.6*max(.1,drop)))/9.8
-  if(u<T1){const k=u/T1;e.x=f.fx+(f.x-f.fx)*k;e.z=f.fz+(f.z-f.fz)*k;e.y=y+2.2*u-4.9*u*u;e.go=e.face=out;e.tip=.12+1.5*k;e.flail=1;return true}
+ function splash(e,f){
+  const out=atan2(f.x-f.fx,-(f.z-f.fz))
   if(!e.splashed){
    e.splashed=true;g.ripple?.(f.x,f.z,1);const at={x:f.x,y:0,z:f.z};if(g.walker){g.sound?.near('plunge',at,g.walker);g.sound?.near('splash',at,g.walker)}
    // What is left is the board.
    const o=e.placard.clone();o.position.set(f.x,.03,f.z);o.rotation.set(-PI/2,0,out+.4);scene.add(o);e.float=o;e.flat=g.clock
   }
-  return false
  }
  function pose(e,dt,t){
   const {b}=e,run=min(1,(e.moved||0)/4.2),idle=1-min(1,run*1.6)
@@ -139,24 +90,27 @@ export function makeAdmirers(scene,chart,g,palette,{send=()=>{},modal=()=>{},res
    const e=all.get(p.id)||make(p),mine=own(e),at=mine?g.walker:p.travel&&!p.flight?p.travel:null
    if(e.name!==p.name){drop(e);continue}
    if(e.state!==f.state){
-    if(f.state==='dunk')Object.assign(e,{since:t,from:{x:e.x,y:e.y,z:e.z},said:0,splashed:false,edge:undefined})
-    if(e.state==='dunk'){e.placed=false;e.trail.length=0;e.hush=true}
-    if(f.state==='follow'&&e.state==='wait'&&at&&hypot(e.x-at.x,e.z-at.z)<30)e.trail=[{x:at.x,y:at.y,z:at.z}]
-    e.state=f.state;e.flail=e.admire=0;e.tip=0
+    if(f.state==='dunk'){e.said=0;e.splashed=false}
+    e.state=f.state
    }
-   e.moved=0;e.go=undefined;e.face=undefined
-   let here=true
-   if(f.state==='wait'){
-    const chat=g.parley?.on&&g.talking==='fan.fan'&&mine,far=hypot(e.x-f.x,e.z-f.z)
-    if(!e.placed)put(e,f)
-    // Sent home: hears it out, and goes back the way you both came until out of sight.
-    else if(far>12)away(e,f,dt,chat,eye,camera)
-    else if(!chat)step(e,f,4.4,dt,.08)
-   }else if(f.state==='dunk'){here=e.placed&&dunk(e,f,dt)}
-   else if(!at||mine&&g.p.flight){here=false;e.placed=false;e.trail.length=0}
-   else here=follow(e,p,at,dt)
+   const contact=admirerAt(p,g.w.time),here=!!contact&&!absent(g.w,contact.key)
+   const fear=here&&reactionAt(g.w,contact.key)
+   if(here){
+    if(e.seen&&mine&&f.state==='follow'){
+     const ran=hypot(e.seen.x-contact.x,e.seen.z-contact.z)
+     if(ran>70&&ran<900&&t-(e.ran??-1e9)>420){e.ran=t;cry(e,'round')}
+    }
+    e.seen=contact
+    e.x=contact.x;e.y=contact.y;e.z=contact.z;e.go=-contact.angle
+    e.moved=contact.walkSpeed||0;e.face=fear?-fear.a:f.state==='dunk'?e.go:undefined
+    e.flail=contact.flail;e.tip=contact.tip||0;e.admire=ease((contact.admire||0)*2)
+    if(contact.admire>0){
+     if(!e.said&&contact.admire>.35){e.said=1;cry(e,'fall',{rank:5,wait:0})}
+     e.tip=.12*ease((contact.admire-2)*2)
+    }
+   }else if(!contact&&f.state==='dunk'&&e.flail)splash(e,f)
    if(e.float){const k=t-e.flat;e.float.position.y=.03+.03*sin(t*1.7);e.float.rotation.x=-PI/2+.07*sin(t*1.3);if(k>admirer.wet+4){e.float.removeFromParent();e.float=null}}
-   const d=hypot(e.x-eye.x,e.z-eye.z);e.group.visible=here&&d>.36&&d<130&&!(g.parley?.on&&g.parley.apart(e.x,e.z))
+   const d=hypot(e.x-eye.x,e.z-eye.z);e.group.visible=here&&d<130&&!(g.parley?.on&&g.parley.apart(e.x,e.z))
    if(!e.group.visible){e.near=false;continue}
    // Whoever is closest gets looked at.
    const who=g.walker&&hypot(g.walker.x-e.x,g.walker.z-e.z)<9?g.walker:at,gaze=e.face??(e.moved>.6?e.go:who?atan2(who.x-e.x,e.z-who.z):f.yaw||0)
@@ -168,6 +122,9 @@ export function makeAdmirers(scene,chart,g,palette,{send=()=>{},modal=()=>{},res
    e.wave+=((seen&&e.moved<.5?1:0)-e.wave)*min(1,dt*5);e.cheer=max(0,(e.cheer||0)-dt*.35)
    e.lamp.visible=dark&&!e.flail
    pose(e,dt,t)
+   e.group.shotId=contact.key
+   if(fear){reactFigure(e,fear);e.placard.visible=false}
+   g.population?.track(contact.key,contact,e.group,e.x,e.y,e.z,-e.yaw,fear?.clip||(e.moved?'walk':'idle'))
    if(mine)mind(e,t,at,dark)
   }
   for(const e of all.values())if(!keep.has(e.id))drop(e)

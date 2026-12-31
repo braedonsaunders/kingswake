@@ -1,3 +1,4 @@
+import {admirerAt} from './admirer.js'
 import {netYaw} from './lakeHazards.js'
 import {meetingAt} from './waterMeetings.js'
 import {crossings} from './roads.js'
@@ -31,6 +32,10 @@ export function meetingPerson(m,t,at=meetingAt(m,t)){
 }
 export function eventPeople(world,q,reach){
  const out=[]
+ for(const player of world.active?.values()||[]){
+  const fan=admirerAt(player,world.w.time)
+  if(fan&&hypot(fan.x-q.x,fan.z-q.z)<=reach)out.push(fan)
+ }
  for(const o of crossings)if(hypot(o.booth.x-q.x,o.booth.z-q.z)<reach+1)out.push(bridgeKeeper(o))
  for(const m of world.waterMeetings?.live?.values()||[]){
   if(!['net','wagon','hat','sofa'].includes(m.kind))continue

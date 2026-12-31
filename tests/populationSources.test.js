@@ -141,3 +141,27 @@ test('events draw the right occupants at the right stage, without duplicating a 
  v.thieves={magpie:{port:'west',until:900}}
  assert.equal(thief().length,1);check(thief()[0])
 })
+test('the admirer follows one trail for both clients, including the fall from the pier',async()=>{
+ const {walkAdmirers}=await import('../server/admirer.js')
+ const {admirerAt}=await import('../shared/admirer.js')
+ const key='fan.'+p.id
+ p.fan={state:'follow'}
+ for(let i=0;i<22;i++){
+  p.travel={x:-18420+i,y:3,z:2220,yaw:Math.PI/2}
+  walkAdmirers(game)
+ }
+ const at=admirerAt(p,w.time),list=peopleNear(game,p.travel,20).filter(t=>t.key===key)
+ assert.equal(list.length,1)
+ assert.ok(at.x<p.travel.x&&at.x>-18420)
+ assert.equal(at.x,list[0].x)
+ assert.equal(at.angle,-Math.PI/2)
+ check(list[0])
+ p.fan={state:'dunk',at:w.time,from:at,edge:3,x:at.x+3,z:at.z,fx:at.x,fz:at.z}
+ w.time+=2.7
+ const drop=admirerAt(p,w.time)
+ assert.ok(drop.flail)
+ assert.equal(peopleNear(game,at,10).find(t=>t.key===key).y,drop.y)
+ w.time+=2
+ assert.ok(!admirerAt(p,w.time))
+ delete p.fan
+})
