@@ -83,6 +83,7 @@ import {makeParty} from './party.js'
 import {makeCompany} from './company.js'
 import {guard as sentry} from '../shared/guard.js'
 import {mates,whereabouts,apart,shipmates,aboard} from '../shared/crewmates.js'
+import {rememberView,showView} from './lastView.js'
 import {watchLoading} from './loading.js'
 import {quiet} from './quiet.js'
 import {makePurse} from './purse.js'
@@ -418,7 +419,7 @@ function mode(k){
  if(k!=='play'&&g.mode==='play'&&g.walker&&!g.walker.deck&&g.p?.district&&armedTool(g.p.tool)&&!g.fight&&!g.p.justice?.level){stow(false);send('expedition',{op:'stow'})}
  if(k!=='dialog')g.parley.leave()
  if(g.clean)cleanView(false)
- if(k==='loading'){veiled=0;setCurtain(true)}
+ if(k==='loading'){showView($('loading'),account.name);veiled=0;setCurtain(true)}
  else if(g.mode==='loading'&&view?.renderer){curtain=true;document.body.classList.add('veiled');veiled=performance.now();calm=0;view.renderer.late.all=true}
  g.mode=k
  show('hud',k==='play');show('planner',k==='survey');show('dialog',k==='dialog');show('front',!view&&k!=='loading');film.show(!view&&k!=='loading');show('loading',k==='loading'||!!veiled)
@@ -503,7 +504,7 @@ function bound(destination){
  // Under way, the port on the ship is the one she left.
  const place=destination==='restore'&&travel?whereAt(travel,district):ship?.active?ship.name:
   (ports.find(o=>o.id===ship?.port)||harbour(g.w.province,ship?.port))?.name
- $('loading').querySelector('h2').textContent=place||'Lake Nipissing'
+ return $('loading').querySelector('h2').textContent=place||'Lake Nipissing'
 }
 // What somebody standing there would call the place.
 function whereAt(q,town){
@@ -519,8 +520,8 @@ function toShip(){
 }
 async function embark(destination='yard'){
  if(ocean&&destination==='yard')return ocean.open()
- mode('loading');bound(destination)
- $('loadtext').textContent='Charting Lake Nipissing'
+ showView($('loading'),account.name,bound(destination))
+ mode('loading')
  try{
   if(!ocean){
    ocean=await charted()
@@ -1574,7 +1575,13 @@ function paintWorld(dt){
 }
 function paintIt(dt){
  if(g.clean&&(g.angling.active||g.mode==='nav'&&ocean?.state()?.page!=='helm'))cleanView(false)
- if(ocean&&(g.walker||g.mode==='nav'))ocean.render(dt)
+ if(ocean&&(g.walker||g.mode==='nav')){
+  ocean.render(dt)
+  if(!curtain&&!g.opening.active&&!g.wounds.busy()&&!g.soar?.on&&!view.renderer.late?.pending){
+   if(g.mode==='play')rememberView(view.canvas,g.p.name,g.walker,whereAt)
+   else if(g.mode==='nav'&&g.deck?.()==='helm')rememberView(view.canvas,g.p.name,g.p.ship,whereAt)
+  }
+ }
 }
 // A page that goes on below its frame says so by fading at the foot.
 let lastFold=0,lastAside=0,asideTime=0
@@ -1679,8 +1686,6 @@ async function start(){
  import('./crossing.js').catch(()=>{})
  let newcomer=false
  socket.onopen=()=>send('join',{v:5})
- const progress=text=>$('loadtext').textContent=text
- progress('Crossing the lake')
  const pending=[]
  // Everything the lake has said about itself so far. It is only ever added to
  // from there: what is handed round is a copy of the outside of it.
@@ -1715,6 +1720,8 @@ async function start(){
    // This is going to take a while, and a busy page does not answer. Say so.
    g.reading=g.waiting=true;send('still',{value:true,loading:true});g.release=m.release
    newcomer=m.fresh===true
+   // A new player can skip the approach on its first frame.
+   if(newcomer)g.mirror.fetch().catch(()=>{})
    history.replaceState(null,'',location.pathname)
    const mine=await born;if(mine&&mine!==m.release)return comeBack()
    g.earth=m.earth||[]

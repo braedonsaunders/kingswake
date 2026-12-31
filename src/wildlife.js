@@ -263,7 +263,9 @@ export function makeWildlife(scene,chart,g,quality,palette){
     const crossing=passing(g.w,taken)
     const radius=crossing?1700:zoom?1020:710
     near=herds(chart,q.x,q.z,radius)
-    planAhead(q,radius)
+    // The arrival camera sweeps back across the pier. It says nothing
+    // about where the player will walk after skipping the shot.
+    planAhead(g.opening?.active&&me?me:q,radius)
     builds=(g.w.province.builds||[]).filter(b=>abs(b.x-q.x)<far+125&&abs(b.z-q.z)<far+125)
     const want=[],keep=new Set(),banks=new Set()
     for(const h of near){

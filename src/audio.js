@@ -383,14 +383,17 @@ export class Sound{
   this.crewVoices.watch(game)
   const ctx=this.ctx,now=ctx.currentTime,{plan,spots,mood,level=1,cave=0,room=0,outdoors=!!game,submerged,band}=this.director.look(game,ocean)
   this.outdoors=outdoors;this.spelled.beds(plan,spots)
-  this.hall('cave',cave);this.hall('room',room);this.hall('valley',outdoors?.3:0)
+  // Muted players still get the captions, voices and their timing.
+  // Don't download music or create background loops they cannot hear.
+  const silent=this.options.mute||this.options.volume===0,music=silent?0:this.options.music/100
+  if(!silent){this.hall('cave',cave);this.hall('room',room);this.hall('valley',outdoors?.3:0)}
   this.waterFilter.frequency.setTargetAtTime(submerged?620:22000,now,submerged?.055:.12)
   const loud=this.street.on.some(q=>q.rank>1)
   this.duck.gain.setTargetAtTime(this.talking?.3:loud?.62:1,now,this.talking||loud?.1:.5)
   this.hush.gain.setTargetAtTime(this.talking?.62:loud?.6:fierce(mood)?.8:1,now,loud?.08:.3)
-  this.score.tick(mood,this.options.music/100*level,now);this.score.play(band,this.options.music/100,now)
+  this.score.tick(mood,music*level,now);this.score.play(band,music,now)
   for(const k of new Set([...Object.keys(plan),...Object.keys(this.loops)])){
-   const v=plan[k]>.008?plan[k]:0
+   const v=!silent&&plan[k]>.008?plan[k]:0
    if(!this.loops[k]&&!v)continue
    if(!this.loops[k]){const l=this.bed(k);l.at=spots[k]||null;l.r=spots[k]?.r;l.shut=spots[k]?.shut}
    const l=this.loops[k]
