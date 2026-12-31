@@ -37,7 +37,8 @@ import {initAngling,joinAngling,leaveAngling,tickAngling,anglingAction} from './
 import {initMarches,leaveRoad,marchAction,tickMarches,carry} from './marches.js'
 import {loadAtlas} from './atlas.js'
 import {initNavy,joinNavy,leaveNavy,tickNavy,navyAction} from './navy.js'
-import {realmLand,townAt,inDig,oldGround,stampGround} from '../shared/lakeside.js'
+import {realmLand,townAt,inDig,stampGround} from '../shared/lakeside.js'
+import {keepGround,groundVersion} from './newGround.js'
 import {attend} from '../shared/attend.js'
 import {soarAction,tickSoar} from './soar.js'
 import {rejoin} from './rejoin.js'
@@ -125,8 +126,8 @@ export class World{
   this.earth=saved?.earth||[]
   kinfolk(this)
   const v=this.w.province
-  this.retained=oldGround(chart,v,this.people,this.earth,saved?.oldGround)
-  initNavy(this,realmLand(chart,this.earth,this.retained))
+  keepGround(this,chart,saved)
+  initNavy(this,realmLand(chart,this.earth,this.retained,this.laser))
   this.deliveries=saved?.deliveries||{}
   for(const p of Object.values(this.people)){if(saved)restoreCabins(p);register(this,p)}
   this.steamTracks=saved?.steamTracks||{}
@@ -149,8 +150,10 @@ export class World{
    stampGround(this.atlas,p.travel)
    for(const s of [p.own||p.ship,...p.ships||[]])stampGround(this.atlas,s)
   }
-  return {...this.retained.length?{oldGround:this.retained}:{},version:goodsVersion,separateLegs:true,towns:this.towns,deliveries:this.deliveries,steamTracks:this.steamTracks,w:this.w,people:this.people,earth:this.earth,ghosts:this.ghosts,said:this.said}
+  return {ground:groundVersion,...this.kept(),version:goodsVersion,separateLegs:true,towns:this.towns,deliveries:this.deliveries,steamTracks:this.steamTracks,w:this.w,people:this.people,earth:this.earth,ghosts:this.ghosts,said:this.said}
  }
+ // The rectangles where an older ground is still in force.
+ kept(){return {...this.retained.length?{oldGround:this.retained}:{},...this.laser.length?{laserGround:this.laser}:{}}}
  add(key,name){
   const fresh=!Object.hasOwn(this.people,key)
   if(fresh){
@@ -190,7 +193,7 @@ export class World{
   syncStorage(this)
   const v=this.w.province
   const holds=v.holds?.map(h=>({...h,stock:v.hearths[h.id].stock,rack:v.hearths[h.id].rack,lay:v.hearths[h.id].lay}))
-  const w={...this.w,roadBook:undefined,roadTime:undefined,roadSide:undefined,lifts:{...bridgeStates(this.w)},traffic:traffic(this),meetings:waterMeetings(this),roll:roll(this),province:{...v,holds,...this.retained.length?{oldGround:this.retained}:{},hearths:undefined,berths:berths(this)}}
+  const w={...this.w,roadBook:undefined,roadTime:undefined,roadSide:undefined,lifts:{...bridgeStates(this.w)},traffic:traffic(this),meetings:waterMeetings(this),roll:roll(this),province:{...v,holds,...this.kept(),hearths:undefined,berths:berths(this)}}
   const players=[...this.active.values()].map(({wonders,oddDays,farms,places,sights,keeps,heard,tales,maps,beasts,cards,deck,beat,odd,ways,skies,echoes,echoed,omen,hailed,ships,nextHull,own,left,quay,goodsQuay,ateInFight,fightAt,_pairHp,soar,...p})=>({...p,soar:!!soar,air:soar?.air,goodsQuay,jump:jumpHeight(this,p.travel),deckhand:deckhand(this,this.active.get(p.id)),chest:this.openChests.get(p.id)}))
   return {w,players}
  }

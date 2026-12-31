@@ -153,13 +153,13 @@ export async function crossing(g,view,api){
  const ready=await preparing?.catch(()=>null)
  preparing=null
  // The title's coast was made without the player's saved ground.
- const boxes=g.w.province.oldGround
- const reuse=!boxes?.length&&ready&&ready.quality===g.options.quality&&ready.chart.source===base
+ const {oldGround:boxes,laserGround:surveyed}=g.w.province
+ const reuse=!boxes?.length&&!surveyed?.length&&ready&&ready.quality===g.options.quality&&ready.chart.source===base
  if(ready&&!reuse){
   ready.dispose()
   view.renderer.shadowMap.enabled=g.options.quality!=='low'
  }
- const chart=reuse?ready.chart:realmLand(base,[],boxes)
+ const chart=reuse?ready.chart:realmLand(base,[],boxes,surveyed)
  // Cuts can arrive while the province is still loading.
  g.shore=chart
  const measure=measureMine(chart)
