@@ -21,110 +21,17 @@ import {
  addPart,mergeParts,beamGeo,onKitClose,
  sharedTimberMaterial,sharedPaintedWoodMaterial,sharedMetalMaterial
 } from './stopArt.js'
-import {weathered,block,rockMaterial} from '../wildRocks.js'
+import {weathered,block} from '../wildRocks.js'
+import {hash2,addBatch,chainTurn,sharpSignTex,sharedWildRock,sharedBrassMaterial,sharedTinRoofMaterial} from './northKit.js'
 import {graniteMasonry} from '../webgpu/stonework.js'
 import {buildingSpec} from '../../shared/settle/kit.js'
 
 const {PI,sin,cos,abs,max,min}=Math
 
-let _stoneMat=null,_brassMat=null,_roofMat=null,_shedWallMat=null,_shedFloorMat=null
+let _shedWallMat=null,_shedFloorMat=null
 let _obeliskTex=null,_tallyTex=null,_botch1Tex=null,_botch2Tex=null,_botch3Tex=null
 let _roadSignTex=null,_benchSignTex=null,_spellChartTex=null,_kegTex=null,_dustTex=null,_barrowSignTex=null
 const _rockGeos=new Map()
-
-function hash2(x,y){
- const n=sin(x*127.1+y*311.7)*43758.5453
- return n-Math.floor(n)
-}
-
-function addBatch(parent,arr,mat,disposables,cast=true,recv=true){
- if(!arr.length)return null
- const g=mergeParts(arr)
- disposables.push(g)
- const m=new T.Mesh(g,mat)
- m.castShadow=cast;m.receiveShadow=recv
- parent.add(m)
- return m
-}
-
-function chainTurn(kit,fn){
- const prev=kit.turn
- kit.turn=ctx=>{prev?.(ctx);fn(ctx)}
-}
-
-// Shared pale pink-grey Canadian Shield granite (wildRocks rockMaterial)
-function sharedQuarryStone(){
- if(!_stoneMat){
-  _stoneMat=rockMaterial()
-  _stoneMat.userData.shared=true
- }
- return _stoneMat
-}
-
-// Oiled naval-brass PBR material (gleaming highlights on benchmark, horn, steelyard & windlass)
-function getQuarryBrassMat(){
- if(_brassMat)return _brassMat
- const S=256
- const cA=document.createElement('canvas');cA.width=S;cA.height=S
- const gA=cA.getContext('2d')
- gA.fillStyle='#c29e4c';gA.fillRect(0,0,S,S)
- for(let y=0;y<S;y++){
-  const v=hash2(y,23)
-  gA.fillStyle=v>.5?`rgba(252,232,162,${0.06+v*0.09})`:`rgba(74,52,16,${0.08+(1-v)*0.10})`
-  gA.fillRect(0,y,S,1)
- }
- const map=new T.CanvasTexture(cA);map.wrapS=map.wrapT=T.RepeatWrapping;map.colorSpace=T.SRGBColorSpace
- const cR=document.createElement('canvas');cR.width=S;cR.height=S
- const gR=cR.getContext('2d')
- gR.fillStyle='#424242';gR.fillRect(0,0,S,S)
- for(let y=0;y<S;y++){
-  const v=Math.round(40+hash2(y,31)*36)
-  gR.fillStyle=`rgb(${v},${v},${v})`;gR.fillRect(0,y,S,1)
- }
- const roughMap=new T.CanvasTexture(cR);roughMap.wrapS=roughMap.wrapT=T.RepeatWrapping
- _brassMat=new T.MeshStandardMaterial({
-  map,roughnessMap:roughMap,metalness:.90,roughness:.92,vertexColors:true,name:'quarry-naval-brass'
- })
- _brassMat.userData.shared=true
- return _brassMat
-}
-
-// Dark weathered corrugated iron roof for the Stonecutter's Shed
-function getQuarryRoofMat(){
- if(_roofMat)return _roofMat
- const S=512
- const cA=document.createElement('canvas');cA.width=S;cA.height=S
- const g=cA.getContext('2d')
- const cB=document.createElement('canvas');cB.width=S;cB.height=S
- const gB=cB.getContext('2d')
- g.fillStyle='#5f676e';g.fillRect(0,0,S,S)
- gB.fillStyle='#808080';gB.fillRect(0,0,S,S)
- for(let x=0;x<S;x+=16){
-  const gr=g.createLinearGradient(x,0,x+16,0)
-  gr.addColorStop(0,'#464d54');gr.addColorStop(.4,'#7b848c');gr.addColorStop(1,'#42484f')
-  g.fillStyle=gr;g.fillRect(x,0,16,S)
-  const gb=gB.createLinearGradient(x,0,x+16,0)
-  gb.addColorStop(0,'#3a3a3a');gb.addColorStop(.5,'#d2d2d2');gb.addColorStop(1,'#3a3a3a')
-  gB.fillStyle=gb;gB.fillRect(x,0,16,S)
- }
- for(let i=0;i<50;i++){
-  const rx=hash2(i,7)*S,ry=hash2(i,8)*S,rw=12+hash2(i,9)*30,rh=24+hash2(i,10)*80
-  g.fillStyle='rgba(128,74,44,0.28)';g.fillRect(rx,ry,rw,rh)
- }
- const map=new T.CanvasTexture(cA);map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(3,2);map.colorSpace=T.SRGBColorSpace
- const bumpMap=new T.CanvasTexture(cB);bumpMap.wrapS=bumpMap.wrapT=T.RepeatWrapping;bumpMap.repeat.set(3,2)
- _roofMat=new T.MeshStandardMaterial({map,bumpMap,bumpScale:.024,metalness:.54,roughness:.58,vertexColors:true,name:'quarry-iron-roof'})
- _roofMat.userData.shared=true
- return _roofMat
-}
-
-// Helper: crisp high-anisotropy CanvasTexture so signs never blur at reading distance
-function sharpSignTex(c){
- const tex=new T.CanvasTexture(c)
- tex.colorSpace=T.SRGBColorSpace
- tex.anisotropy=8
- return tex
-}
 
 // Engraved pink-granite obelisk face: "MILE ZREO" with frantic chisel correction & chalked arrow!
 function getObeliskTex(){
@@ -404,8 +311,8 @@ export function mileZeroQuarryDerrick(kit,bldg,y){
  const timberMat=sharedTimberMaterial()
  const paintMat=sharedPaintedWoodMaterial()
  const metalMat=sharedMetalMaterial()
- const brassMat=getQuarryBrassMat()
- const stoneMat=sharedQuarryStone()
+ const brassMat=sharedBrassMaterial()
+ const stoneMat=sharedWildRock()
 
  const obeliskMat=new T.MeshStandardMaterial({map:getObeliskTex(),roughness:.84,metalness:.02,name:'quarry-obelisk-face'})
  const tallyMat=new T.MeshStandardMaterial({map:getTallyTex(),roughness:.82,metalness:.02,name:'quarry-spelling-tally'})
@@ -672,9 +579,9 @@ export function mileZeroQuarryShed(kit,bldg,y){
  const timberMat=sharedTimberMaterial()
  const paintMat=sharedPaintedWoodMaterial()
  const metalMat=sharedMetalMaterial()
- const brassMat=getQuarryBrassMat()
- const stoneMat=sharedQuarryStone()
- const roofMat=getQuarryRoofMat()
+ const brassMat=sharedBrassMaterial()
+ const stoneMat=sharedWildRock()
+ const roofMat=sharedTinRoofMaterial()
  const {wall:inWallMat,floor:inFloorMat}=getShedInteriorMats()
 
  const spellMat=new T.MeshStandardMaterial({map:getSpellChartTex(),roughness:.76,metalness:.02,name:'quarry-spell-chart'})
@@ -907,8 +814,8 @@ export function mileZeroQuarryYard(kit,pr){
  const timberMat=sharedTimberMaterial()
  const paintMat=sharedPaintedWoodMaterial()
  const metalMat=sharedMetalMaterial()
- const brassMat=getQuarryBrassMat()
- const stoneMat=sharedQuarryStone()
+ const brassMat=sharedBrassMaterial()
+ const stoneMat=sharedWildRock()
 
  if(!_botch1Tex)_botch1Tex=makeBotchTex('MLIE','ZERO','CRACKED IN HALF!')
  if(!_botch2Tex)_botch2Tex=makeBotchTex('MILE','00','ONE TOO MANY!')

@@ -42,6 +42,7 @@ import {mileZeroQuarryDerrick,mileZeroQuarryShed,mileZeroQuarryYard,distantMileZ
 import {veuveTrestleAbutment,veuveFlagmanBox,veuveTrestleYard,distantVeuveTrestle} from './veuveTrestle.js'
 import {tollArchMonument,tollArchAlcove,tollArchYard,distantTollArch} from './tollArch.js'
 import {mooseVanityMirror,greatPotholeMonument,honestyPieSafe,overlyHonestFingerpost,wirelessOttawaPhone,bearProofMailbox,fenceGateNoFence} from './northFinds.js'
+import {upsideDownCanoeShelter,oldBootCedar,beaversLumberStack,giantLoonWatchChair,anvilPineStump,kettleBoilFireArch,pineLogHorse,bottleWindOrgan,wheelbarrowGraniteCairn,copperFoghornTripod} from './hwy654Finds.js'
 import {registerBuilding,registerProp} from '../settle/registry.js'
 import {doors,oddThings,wonderHeight,inDays} from '../../shared/wonders.js'
 import {gatePosition} from '../../shared/swing.js'
@@ -528,6 +529,8 @@ const models={
  'ox-collar-post':oxCollarPost,'snow-gauge-mast':snowGaugeMast,'shoal-beacon-lens':shoalBeaconLens,
  'moose-vanity-mirror':mooseVanityMirror,'great-pothole-monument':greatPotholeMonument,'honesty-pie-safe':honestyPieSafe,
  'overly-honest-fingerpost':overlyHonestFingerpost,'wireless-ottawa-phone':wirelessOttawaPhone,'bear-proof-mailbox':bearProofMailbox,'fence-gate-no-fence':fenceGateNoFence,
+ 'upside-down-canoe-shelter':upsideDownCanoeShelter,'old-boot-cedar':oldBootCedar,'beavers-lumber-stack':beaversLumberStack,'giant-loon-watch-chair':giantLoonWatchChair,'anvil-pine-stump':anvilPineStump,
+ 'kettle-boil-fire-arch':kettleBoilFireArch,'pine-log-horse':pineLogHorse,'bottle-wind-organ':bottleWindOrgan,'wheelbarrow-granite-cairn':wheelbarrowGraniteCairn,'copper-foghorn-tripod':copperFoghornTripod,
  'rail-anvil-forge':railAnvilForge,'south-shingle-horse':shingleHorse,'sleigh-runners':sleighRunners,
  'whirlpool-keg':whirlpoolKeg,'quitting-watch-rock':quittingWatchRock,'portage-stilt-rack':portageStiltRack,'leaning-table-rock':leaningTableRock,'iron-rung-outcrop':ironRungOutcrop,'copper-wash-boiler':copperWashBoiler,
  'root-cellar':rootCellar,'maple-arch-kettle':mapleArchKettle,'bush-cider-press':bushCiderPress,'eel-weir-creel':eelWeirCreel,'blueberry-barren-ledge':blueberryBarrenLedge,

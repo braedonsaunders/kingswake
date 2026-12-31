@@ -1,4 +1,5 @@
 import {DAY} from '../shared/holds.js'
+import {lawAt} from '../shared/lawPlaces.js'
 import {charges} from '../shared/justice.js'
 
 // A watch can serve another town's warrant. The fine, who is owed it,
@@ -18,12 +19,18 @@ export function recordOffence(world,p,port,crime,n,level=2){
 }
 export function reportCrime(world,p,at,crime,n,level=2){
  if(!p||world.alone)return
- const now=world.w.time,port=world.atlas.nearest(at.x,at.z)
+ const now=world.w.time,here=lawAt(world.atlas,at.x,at.z),port=here?.port||world.atlas.nearest(at.x,at.z)
  const t=recordOffence(world,p,port.id,crime,n,level)
  if(!t)return
  const j=p.justice
  Object.assign(j,{port:port.id,fine:t.fine,charge:crime,level:Math.max(level,t.level),record:(j.record||0)+1,
   warning:false,offenseAt:now,heat:0,grace:now+2.4,seen:now,shock:now+7})
+ if(crime==='killing')j.kills=(j.kills||0)+1
+ // Out of reach of any watch, somebody rides to town for one.
+ if(!here&&level>1&&p.travel&&!p.travel.deck&&!j.patrol){
+  j.patrol={due:now+45+Math.random()*40,x:at.x,z:at.z}
+  world.msg('Somebody has ridden to '+port.name+' for the watch. A patrol in about a minute.','toll',p.id)
+ }
  if(!(j.notice>now)||level===3){
   j.notice=now+3
   world.msg(charges[crime]+' · '+port.name+' · '+t.fine+' crowns · Standing '+t.standing+' · Renown '+j.renown,'toll',p.id)

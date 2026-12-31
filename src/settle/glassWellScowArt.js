@@ -12,6 +12,7 @@ import {
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {registerProp} from './registry.js'
 import {onKitClose} from '../wonders/stopArt.js'
+import {burning} from '../flames.js'
 import {seeded} from '../../shared/rules.js'
 
 const PI=Math.PI,sinM=Math.sin,cosM=Math.cos,atan2=Math.atan2,min=Math.min,maxM=Math.max
@@ -386,18 +387,6 @@ function makeHaloTex(){
  return tex
 }
 
-function makeSmokeTex(){
- const tex=makeCanvas(128,128,(ctx,w,h)=>{
-  const g=ctx.createRadialGradient(w*.5,h*.5,4,w*.5,h*.5,w*.48)
-  g.addColorStop(0,'rgba(244,242,236,0.60)')
-  g.addColorStop(.5,'rgba(226,226,220,0.22)')
-  g.addColorStop(1,'rgba(216,216,212,0)')
-  ctx.fillStyle=g
-  ctx.fillRect(0,0,w,h)
- })
- if(tex)tex.wrapS=tex.wrapT=T.ClampToEdgeWrapping
- return tex
-}
 
 function makeBurgeeTex(){
  const tex=makeCanvas(256,128,(ctx,w,h)=>{
@@ -540,7 +529,6 @@ function buildGlassWellScow(kit){
  const foamTexA=track(makeFoamTex(71))
  const foamTexB=track(makeFoamTex(193))
  const haloTex=track(makeHaloTex())
- const smokeTex=track(makeSmokeTex())
  const burgeeTex=track(makeBurgeeTex())
 
  // Shared TSL underwater optics uniforms (updated every frame in exact world coordinates!)
@@ -1340,15 +1328,11 @@ function buildGlassWellScow(kit){
  addMesh(gCRoof,matCopperRoof)
  addMesh(gPort,matPort,false)
 
- // ── 8. SOFT FEATHERED WOODSMOKE FROM CHART-HOUSE STOVEPIPE ──
- const smokePuffs=[]
+ // ── 8. WOODSMOKE FROM CHART-HOUSE STOVEPIPE ──
  const cTop=host.userData.chimneyTop||[-2.8,3.7,-5.9]
- for(let i=0;i<7;i++){
-  const smat=track(new T.SpriteMaterial({map:smokeTex,color:0xefece6,transparent:true,opacity:.42,depthWrite:false}))
-  const sp=new T.Sprite(smat)
-  host.add(sp)
-  smokePuffs.push({m:sp,mat:smat,phase:i/7})
- }
+ const pipeSmoke=burning([['smoke',cTop[0],cTop[1]+.20,cTop[2],.26,0]])
+ host.add(pipeSmoke)
+ track(pipeSmoke.geometry)
 
  // Real warm WebGPU point lights (proper colour/power/reach schema; pit light is strictly OFF before reveal!)
  let pitLightFrac=0
@@ -1518,15 +1502,6 @@ function buildGlassWellScow(kit){
    foamMeshB.scale.set(sb,1,1+sinM(t*1.22+.7)*.05)
    matFoamB.color.setRGB(fR*.96,fG*.97,fB)
    matFoamB.opacity=(.24+.16*(.5+.5*cosM(t*1.42+1.8)))*(1-dusk*.45)
-  }
-
-  // Soft chart-house stovepipe woodsmoke
-  for(const p of smokePuffs){
-   const u=(t*.14+p.phase)%1
-   p.m.position.set(cTop[0]+u*3.1+sinM(t*1.1+p.phase*6.28)*.30,cTop[1]+.20+u*4.2,cTop[2]+u*.75)
-   const sc=.55+u*2.4
-   p.m.scale.set(sc,sc*.88,1)
-   p.mat.opacity=sinM(u*PI)*.42*(1-u*.35)
   }
 
   // Portholes, drop-lantern bulb & delicate halos!

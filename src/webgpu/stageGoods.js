@@ -1,3 +1,4 @@
+import {registerPaving} from './paving.js'
 import * as T from 'three/webgpu'
 import {attribute,positionWorld,varying} from 'three/tsl'
 import {single,whenReady} from '../props.js'
@@ -114,7 +115,9 @@ export function stageSet(stage,quality,still,shelves,keep){
  let alive=true,visible=true
  function take(mesh,handle){
   const reused=keep?.delete(mesh)
-  entries.push({mesh,parent:mesh.parent,handle})
+  const cover=mesh.material?.userData?.paving&&registerPaving(stage,mesh)
+  if(cover)cover(visible)
+  entries.push({mesh,parent:mesh.parent,handle,cover})
   mesh.removeFromParent()
   if(!visible||reused)handle.show(visible)
  }
@@ -137,13 +140,14 @@ export function stageSet(stage,quality,still,shelves,keep){
   show(on){
    if(on===visible)return
    visible=on
-   for(const {handle} of entries)handle.show(on)
+   for(const {handle,cover} of entries){handle.show(on);if(cover)cover(on)}
   },
   pick(visit){if(visible)for(const {mesh} of entries)visit(mesh)},
   remove(reuse){
    if(!alive)return
    alive=false
-   for(const {mesh,parent,handle} of entries){
+   for(const {mesh,parent,handle,cover} of entries){
+    if(cover)cover(false)
     if(reuse)reuse.set(mesh,handle)
     else handle.remove()
     parent.add(mesh)

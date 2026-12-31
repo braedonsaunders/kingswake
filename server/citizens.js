@@ -136,7 +136,7 @@ export function neighbours(world,q,crowd=false,reach=210){
    const at=familyPose(home,id,w,f,world.active.values()),key=home.id+'.'+id
    if(!at)continue
    const run=reactionAt(w,key),x=at.x+(run?.x||0),z=at.z+(run?.z||0)
-   out.push({x,z,y:at.y??world.atlas.height(x,z),kid:id==='kid',as:at.as,angle:run?.a??at.a,key,name:f[id],saved:true,walk:true})
+   out.push({x,z,y:at.y??world.atlas.height(x,z),kid:id==='kid',armed:id==='man'||id==='elder',as:at.as,angle:run?.a??at.a,key,name:f[id],saved:true,walk:true})
   }
  }
  for(const s of trafficNear(world,q)){
@@ -326,7 +326,7 @@ export function tickCitizens(world,clear,findTown){
    const b=v.bodies?.find(o=>o.id===c.missing),p=world.active.get(c.by)
    if(!b)delete c.missing
    else if(p){
-    const d=findTown(world,b,15),list=d?streetPeople(d,w):neighbours(world,b)
+    const d=findTown(world,b,15),list=d&&!d.precinct?streetPeople(d,w):neighbours(world,b)
     if(witnesses(world,p,{...b,key},d,list,clear)){
      reportCrime(world,p,b,'killing',32,3);delete c.missing
     }

@@ -576,13 +576,18 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   function pickMap(x,y){
    const q=tools.target(x,y),old=g.p.waypoint
    hover=peek=null;glide=null
-   if(tools.marked(x,y,old)||sameMark(q,old)){
+   const hit=thing(x,y)
+   // A place is not always marked on the very spot it was clicked on.
+   if(tools.marked(x,y,old)||sameMark(q,old)||hit?.x!=null&&sameMark(hit,old)){
     mark(g,null);chosen=null;last='';return
    }
-   const hit=thing(x,y)
    if(hit?.key)pick(hit.key,false)
    else chosen=hit||{...q,kindName:chart().water(q.x,q.z)?'Open water':'Dry land'}
-   if(chosen?.x!=null)mark(g,chosen)
+   if(chosen?.x!=null){
+    // The lake takes a mark down on arrival, so one set underfoot is gone at once.
+    const me=self();if(!g.soar?.on&&Math.hypot(chosen.x-me.x,chosen.z-me.z)<(g.walker?14:35))note('You are already here')
+    else mark(g,chosen)
+   }
    last=''
   }
   chartControls(canvas,tools,pickMap)

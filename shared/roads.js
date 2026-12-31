@@ -2,6 +2,7 @@ import {bridgePlan,bridgePoint,opening,obstacles,liftApproach,relative,leafAngle
 // The roads of the lake: where they run, how high they lie and what carries
 // them over the water. The ground itself is cut and filled to them, so that
 // trees, tyres, feet and the picture all agree. Laid out by tools/roads.mjs.
+import {forkRoads} from './cities/forkRoads.js'
 import {cityPreview,ferryRoad} from './cities/waterfront.js'
 import {rows,posts as rawPosts} from './roadLines.js'
 const {hypot,min,max,abs,floor,exp,sin,cos}=Math
@@ -13,13 +14,16 @@ export const unpack=table=>table.map(([from,to,width,line,y,bridges,,wide])=>{
  return r
 })
 export const roadLines=unpack(rows)
+if(cityPreview)roadLines.push(...forkRoads)
 // The number applies only to the shared stretch of an older road.
 for(const [number,ids] of [[17,[40,41,42,52,53,54,55,56,57,59,60]],[11,[43,58,65,66]],[64,[61,62,63]],[535,[64]],[654,[44,67,68]],[534,[69,70,71]]]){
  for(const id of ids)if(roadLines[id])roadLines[id].number=number
 }
-export const posts=[...rawPosts,
+export const posts=[...rawPosts.map(p=>cityPreview&&p[0]===36714.3&&p[1]===-7112.4
+ ?[p[0],p[1],[[-.94,['Bellows Fork',.2],['Corvenne',4]],[-.18,['Rookhaven',27.9],['Deux-Rives',84.6]],[2.34,['Fort La Vase',9.2],['Bellsound',10]]]]:p),
  [-22180.9,-547.5,[[.588,['Cairnmarket',4.2],['The Midsummer Stage',2.7]],[-1.344,['Veilwater',7.7],['Lamplighters’ Rest',18.2]]]],
- [-5892.3,1802.1,[[-1.855,['Elmwatch',9.9],['The Ferry Keepers',6.2]],[2.068,['Red Kilns',11.9]]]]]
+ [-5892.3,1802.1,[[-1.855,['Elmwatch',9.9],['The Ferry Keepers',6.2]],[2.068,['Red Kilns',11.9]]]],
+ ...(cityPreview?[[36699.7,-7194.7,[[-2.12,['Bellows Fork',.2]],[-.25,['Corvenne',4.1],['Rookhaven',28]],[2.94,['Bellsound',10.1]]]]]:[])]
 export const isRoad=r=>r.length>4
 const index=new Map(),fine=new Map(),cell=n=>floor(n/128),key=(x,z)=>x+z*2048,small=n=>floor(n/48)
 // Metres of bank beyond the shoulder, at the most.
@@ -34,7 +38,7 @@ for(const [n,r] of (cityPreview?[...roadLines,ferryRoad]:roadLines).entries()){
  const widthAt=i=>r.wide&&i>=r.wide[0]&&i<r.wide[1]?4.9:base
  const over=i=>spans?.find(b=>i>=b[0]&&i<b[1])
  // A road takes hold of the ground a little way outside the town gate.
- const ease=i=>!y?0:from&&rows[n][6]!=='join'?min(S[i]/30,1):1
+ const ease=i=>!y?0:from&&!r.street&&rows[n][6]!=='join'?min(S[i]/30,1):1
  for(let i=1;i<N;i++){
   const u=line[2*i-2],v=line[2*i-1],dx=line[2*i]-u,dz=line[2*i+1]-v,rr=dx*dx+dz*dz
   if(!rr)continue
@@ -53,7 +57,7 @@ for(const [n,r] of (cityPreview?[...roadLines,ferryRoad]:roadLines).entries()){
   const R=width*.5+SHOULDER+span.reach
   for(let c=small(min(u,u+dx)-R);c<=small(max(u,u+dx)+R);c++)for(let d=small(min(v,v+dz)-R);d<=small(max(v,v+dz)+R);d++)put(fine,key(c,d),span)
  }
- for(const [s,e,level] of spans||[]){const p=[];for(let i=s;i<=e;i++)p.push([line[2*i],y[i],line[2*i+1]]);const o={id:'bridge'+n+'.'+s,road:n,w:widthAt(s)+.5,p,level,x:(p[0][0]+p.at(-1)[0])/2,z:(p[0][2]+p.at(-1)[2])/2,long:S[e]-S[s],at:S[s]};bridges.push(Object.assign(o,bridgePlan(o)))}
+ for(const [s,e,level] of spans||[]){const p=[];for(let i=s;i<=e;i++)p.push([line[2*i],y[i],line[2*i+1]]);const o={id:'bridge'+(r===ferryRoad?72:n)+'.'+s,road:n,w:widthAt(s)+.5,p,level,x:(p[0][0]+p.at(-1)[0])/2,z:(p[0][2]+p.at(-1)[2])/2,long:S[e]-S[s],at:S[s]};bridges.push(Object.assign(o,bridgePlan(o)))}
 }
 export const drawbridge=bridges.find(o=>o.road===64&&o.long>100)
 export const crossings=bridges.filter(o=>o.mid!==undefined)
@@ -225,8 +229,12 @@ export function grade(x,z,h){
   }
   const a=x-s.u,b=z-s.v,t=min(1,max(0,(a*s.dx+b*s.dz)/s.rr)),e=hypot(a-t*s.dx,b-t*s.dz)-s.r
   if(e>s.reach+SHOULDER)continue
-  const w=1/(.06+max(0,e))**3
-  Y+=w*(s.y0+(s.y1-s.y0)*t);F+=w*(s.f0+(s.f1-s.f0)*t);W+=w
+  const f=s.f0+(s.f1-s.f0)*t
+  if(!f)continue
+  // Weight each span by its active grading strength so an easing-in spur
+  // cannot pull a fully graded junction back toward raw ground.
+  const w=f/(.06+max(0,e))**3
+  Y+=w*(s.y0+(s.y1-s.y0)*t);F+=w*f;W+=w
   if(e<near){
    near=e;wide=s.r>1.5;crowned=s.r>2.4;limit=s.reach
    // Spread across the road more than along it, leaving the channel open.
@@ -242,13 +250,14 @@ export function grade(x,z,h){
  return h+(y-h)*F*bank
 }
 // What one stands on when a road goes over the water, and the rail beside it.
+// End the deck at the abutments instead of projecting its elevation out onto a sloped approach.
 export function roadFloor(x,z,y,step=.62,w){
  const list=fine.get(key(small(x),small(z)))
  let top=-Infinity
  if(list)for(const s of list)if(s.bridge){
-  const a=x-s.u,b=z-s.v,t=min(1,max(0,(a*s.dx+b*s.dz)/s.rr))
-  if((a-t*s.dx)**2+(b-t*s.dz)**2>(s.r+.25)**2)continue
-  const h=s.y0+(s.y1-s.y0)*t,o=s.crossing
+  const a=x-s.u,b=z-s.v,u=(a*s.dx+b*s.dz)/s.long
+  if(u<-.2||u>s.long+.2||(a*s.dz-b*s.dx)**2>(s.r+.25)**2*s.rr)continue
+  const t=min(1,max(0,u/s.long)),h=s.y0+(s.y1-s.y0)*t,o=s.crossing
   if(o&&abs(s.at+t*s.long-o.at-o.mid)<o.radius&&opening(w,o).lift)continue
   if(h<=y+step&&h>top)top=h
  }

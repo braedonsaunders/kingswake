@@ -1,9 +1,10 @@
 import {from} from '../shared/plan.js'
+import {track} from '../shared/roads.js'
 import {seeded} from '../shared/rules.js'
 import {sides,iron,oak,brass} from './portsMason.js'
 import {plant,crown} from './portsGreens.js'
 
-const {PI,ceil,abs}=Math
+const {PI,ceil}=Math
 const cream=0xffe3b7,coal=0x393434,copper=0x426a62,green=0x284b41,rust=0x80372d,blue=0x344257
 const colours=[0xcba365,0x8f4535,0x8b9b97,0xd4bd97,0x617e70,0xc98d6a,0x80909b]
 const box=(f,c,...args)=>f.box('plain',c,...args)
@@ -15,26 +16,21 @@ function level(b,chart){
  }
 }
 
-// Follow the ground at the wheel tracks. Leave a ragged headland
-// where the plough turns back down the field.
+// Leave a ragged headland where the plough turns back down the field.
 function* strips(f,b,height,r){
- const field=b.kind==='field',n=field?ceil(b.w/1.36)*2:10,m=ceil(b.d/(field?2.1:1.15))
- const tint=field?(b.a<0?0x839045:0xba913e):0xae8861
+ const n=ceil(b.w/1.36)*2,m=ceil(b.d/2.1),tint=b.a<0?0x839045:0xba913e
  let prev
  for(let j=0;j<=m;j++){
   const next=[]
   for(let k=0;k<=n;k++){
-   const x=((k/n-.5)*b.w+(k===0||k===n?(r()-.5)*.82:0))*(b.taper?1-.94*j/m:1)
-   const z=(j/m-.5)*b.d+(field?(j===0||j===m?r():0):2*j/m-1)
-   const ridge=field&&k%2?.21:0
+   const x=(k/n-.5)*b.w+(k===0||k===n?(r()-.5)*.82:0)
+   const z=(j/m-.5)*b.d+(j===0||j===m?r():0)
+   const ridge=k%2?.21:0
    next.push([x,height(x,z)+.08+ridge,z])
-   if(k&&j){
-    const c=field?tint:abs(k-5.5)===1.5?0x866447:tint
-    f.face(field?'moss':'pave',c,prev[k-1],next[k-1],next[k],prev[k],.81+.19*r())
-   }
+   if(k&&j)f.face('moss',tint,prev[k-1],next[k-1],next[k],prev[k],.81+.19*r())
   }
   prev=next
-  if(j%(field?2:8)===0)yield
+  if(j%2===0)yield
  }
 }
 
@@ -226,11 +222,16 @@ function* facade(f,b,sign){
  }
 }
 
-// Keep the openings in the rail fence in line with the front door.
+// Keep the openings in the rail fence in line with the front door, and stop
+// each garden walkway cleanly at the street verge instead of crossing the ruts.
 function* yard(f,b,height,r){
  const w=b.w/2,z=b.d/2,at=z+4.21
  const step=(x,z)=>[x,height(x,z)+.105,z]
- for(let j=2;j<(b.kind==='school'?12:9);j++)f.face('pave',0xb19778,step(-1,z+j),step(-1,z+j+1),step(1,z+j+1),step(1,z+j))
+ for(let j=2;j<(b.kind==='school'?12:9);j++){
+  const p=from(b,0,z+j+.5)
+  if(j>4&&track(p.x,p.z,.2))break
+  f.face('pave',0xb19778,step(-1,z+j),step(-1,z+j+1),step(1,z+j+1),step(1,z+j))
+ }
  for(const t of sides){
   const end=w-.51
   for(const x of [1.52,end])box(f,oak,t*x,height(t*x,at)-.1,at,.13,1.17,.13)
@@ -249,7 +250,7 @@ function* yard(f,b,height,r){
 export function* schoolStreet(m,s,row,chart,sign){
  for(const [i,b] of s.extension.plots.entries()){
   if(b.plot.gone)continue
-  const open=b.kind==='lane'||b.kind==='field'
+  const open=b.kind==='field'
   if(!!row.ground!==(open||b.kind==='playground'))continue
   const f=m.at(b.x-s.x,b.y,b.z-s.z,b.a),r=seeded(1281+i),height=level(b,chart)
   if(open)yield* strips(f,b,height,r)

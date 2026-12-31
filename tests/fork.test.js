@@ -131,14 +131,13 @@ test('the public lane leads through the works door and around both sides of the 
  assert.ok(siteBlocked(q.x,works.y,q.z))
 })
 test('the shunting track stays behind its fence and out of the highway',async()=>{
- const {roadAt}=await import('../shared/roads.js')
+ const {roadAt,roadLines,track}=await import('../shared/roads.js')
  const {siteCleared}=await import('../shared/sites.js')
  const w=new World(),b=s.outer.siding
  for(const lot of s.outer.plots){
-  if(lot.kind==='lane')continue
   for(const x of [-lot.w/2,0,lot.w/2])for(const z of [-lot.d/2,0,lot.d/2]){
-   const p=from(lot,x,z)
-   assert.ok(!reserveAt(p.x,p.z)&&!roadAt(p.x,p.z,4),lot.id)
+   const p=from(lot,x,z),r=roadAt(p.x,p.z,4)
+   assert.ok(!reserveAt(p.x,p.z)&&!track(p.x,p.z,0)&&(!r||roadLines[r.road].street),lot.id)
   }
  }
  for(let i=-45;i<=45;i++)for(const z of [-4.6,0,4.6]){
@@ -161,27 +160,54 @@ test('the second street honours existing claims and leaves the first street alon
  }finally{leavePlots([])}
 })
 
-test('the chapel road and school hill carry a cart between the highway and the back lane',async()=>{
- const {roadAt}=await import('../shared/roads.js')
- const {siteCleared}=await import('../shared/sites.js')
- const w=new World(),a=w.atlas
- for(const b of s.extension.plots){
-  if(b.kind==='lane'){
-   const p=from(b,0,-b.d/2),n=Math.ceil(b.d*5)
-   p.y=a.height(p.x,p.z)
-   for(let j=0;j<=n;j++){
-    const z=b.d*(j/n-.5),q=from(b,0,z)
-    assert.ok(walkable(a,p,q.x,q.z,w.w.province),b.id)
-    for(const u of [-2.5,0,2.5]){
-     const {x,z:v}=from(b,u,z)
-     assert.ok(siteCleared(x,v)&&!siteBlocked(x,a.height(x,v),v),b.id)
-    }
-   }
-   continue
+test('every Bellows Fork street joins the shared roads and carries traffic without a dead end',async()=>{
+ const {roadAt,roadLines,spans,track,wagonDistance}=await import('../shared/roads.js')
+ const {country,driveStep,park}=await import('../shared/driving.js')
+ const {vehicle,wrap}=await import('../shared/transport.js')
+ const {byRoad,progress,station,waiting}=await import('../shared/wayfarers.js')
+ const w=new World(),a=w.atlas,g=country(a,w.w.province)
+ const streets=roadLines.filter(r=>r[0]==='bellows')
+ assert.equal(streets.length,5)
+ for(const r of streets){
+  const n=roadLines.indexOf(r),l=r[3],S=r.S
+  // Both ends must meet another road in the shared survey.
+  for(const [x,z] of [[l[0],l[1]],[l.at(-2),l.at(-1)]]){
+   const hit=[...spans(x,z,1)].some(o=>o.road!==n&&o.on&&Math.hypot(x-(o.u+Math.min(1,Math.max(0,((x-o.u)*o.dx+(z-o.v)*o.dz)/o.rr))*o.dx),z-(o.v+Math.min(1,Math.max(0,((x-o.u)*o.dx+(z-o.v)*o.dz)/o.rr))*o.dz))<.3)
+   assert.ok(hit,r[1]+' loose end')
   }
+  assert.ok(byRoad.get(n)?.length,r[1]+' traffic')
+  const point=d=>{
+   const c=Math.min(r.length_,Math.max(0,d)),i=Math.max(1,S.findIndex(v=>v>=c))
+   const t=(c-S[i-1])/(S[i]-S[i-1])
+   return [l[2*i-2]*(1-t)+l[2*i]*t,l[2*i-1]*(1-t)+l[2*i+1]*t]
+  }
+  for(const kind of ['car','buggy','horse']){
+   const [x0,z0]=point(1),[x1,z1]=point(5)
+   const v=park(g,vehicle(100,kind,1,{x:x0,z:z0,y:a.height(x0,z0),yaw:Math.atan2(x1-x0,z0-z1)}))
+   let along=0
+   for(let step=0;step<900&&along<r.length_-3;step++){
+    const [X,Z]=point(along+5),prevY=v.y
+    driveStep(g,v,{go:v.u<7?1:0,turn:wrap(Math.atan2(X-v.x,v.z-Z)-v.yaw)*5},.1)
+    assert.ok(Math.abs(v.y-prevY)<.2,r[1]+' '+kind+' step')
+    const q=roadAt(v.x,v.z,8)
+    assert.ok(q,r[1]+' '+kind+' off road')
+    if(q.road===n)along=Math.max(along,q.at)
+   }
+   assert.ok(along>=r.length_-4,r[1]+' '+kind+' reached '+along+'/'+r.length_)
+  }
+ }
+ // Mail coach on Road 43 halts at Bellows Fork going both ways and takes riders.
+ const mail=byRoad.get(43).find(j=>j.role==='mail')
+ for(const trip of [3,2*Math.round(mail.length/mail.leg)-3]){
+  const t=trip*mail.period+5,q=station(mail,progress(mail,t))
+  assert.ok(waiting(mail,t)>0&&Math.hypot(q.x-s.x,q.z-s.z)<90,'mail stop '+trip)
+  assert.ok(!siteBlocked(q.x,q.y,q.z),'mail clear '+trip)
+ }
+ assert.ok(Number.isFinite(wagonDistance({x:s.x,z:s.z},{x:roadLines[42][3][0],z:roadLines[42][3][1]})))
+ for(const b of s.extension.plots){
   for(const u of [-b.w/2,0,b.w/2])for(const v of [-b.d/2,0,b.d/2]){
-   const {x,z}=from(b,u,v)
-   assert.ok(!roadAt(x,z,4)&&!reserveAt(x,z),b.id)
+   const {x,z}=from(b,u,v),r=roadAt(x,z,4)
+   assert.ok(!reserveAt(x,z)&&!track(x,z,0)&&(!r||roadLines[r.road].street),b.id)
   }
   if(b.kind==='playground'){
    assert.equal(siteFloor(b.x,b.z,b.y),b.y)

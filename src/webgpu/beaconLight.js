@@ -12,6 +12,19 @@ export function sweepLight(x,y,z,power,dx,dz,reach,height,colour,flash){
 }
 export function clearSweep(){lamp.value.w=0}
 
+// A plume only catches the light where it crosses the shaft. The
+// compositing pass still draws the illuminated air in front of it.
+export function beamAt(hit){
+ const c=vec3(0).toVar()
+ If(lamp.w.greaterThan(.001),()=>{
+  const offset=hit.sub(lamp.xyz),dir=vec3(axis.x,0,axis.y)
+  const along=dot(offset,dir),run=along.abs().div(axis.z)
+  const distance=offset.sub(dir.mul(along)).length().div(along.abs().mul(.038).add(.22))
+  c.assign(tint.mul(lamp.w,distance.pow2().mul(-1.8).sub(run.mul(4.5)).exp(),smoothstep(.6,1,run).oneMinus(),.29))
+ })
+ return c
+}
+
 export function inBeam(c,p,z,u,transmission){
  If(lamp.w.greaterThan(.001).and(z.greaterThan(0)),()=>{
   const hit=u.viewTo.mul(p).toVar(),distance=length(hit).max(.001).toVar(),ray=hit.div(distance)

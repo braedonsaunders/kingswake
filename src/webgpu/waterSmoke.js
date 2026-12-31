@@ -1,8 +1,9 @@
 import * as T from 'three/webgpu'
-import {cameraWorldMatrix,cameraViewMatrix,cameraProjectionMatrix,positionLocal,positionPrevious,positionGeometry,mat2,vec2,mat3,attribute,select,texture,uniform,varying,varyingProperty,Fn,vec4,step,vec3,If,mix,smoothstep,dot,floor,mod,sqrt,max,sub,mul,add,clamp,abs,atan,sin,div,Discard,uv,fract,exp,pow} from 'three/tsl'
+import {screenUV,instanceIndex,cameraWorldMatrix,cameraViewMatrix,cameraProjectionMatrix,positionLocal,positionPrevious,positionGeometry,mat2,vec2,mat3,attribute,select,texture,uniform,varying,varyingProperty,Fn,vec4,step,vec3,If,mix,smoothstep,dot,floor,mod,sqrt,max,sub,mul,add,clamp,abs,atan,sin,div,Discard,uv,fract,exp,pow} from 'three/tsl'
 import {noise as grainMap,row} from '../light.js'
 import {lightData} from './lightField.js'
-import {painted,read} from './water.js'
+import {painted} from './water.js'
+import {smokeLight,smokeLamps} from './smokeLight.js'
 
 // The two columns are the turned x and y axes.
 function turn(a){
@@ -36,7 +37,7 @@ export function powder(map,close){
   blending:T.CustomBlending,blendEquation:T.AddEquation,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor})
  const sheet=texture(map),near=uniform(close?1:0)
  const site=attribute('site','vec4'),look=attribute('look','vec4'),dye=attribute('dye','vec4'),tall=attribute('tall','float')
- const st=varying(positionGeometry.xy),vLook=varyingProperty('vec4'),vDye=varying(dye)
+ const st=varying(positionGeometry.xy),vLook=varyingProperty('vec4'),vDye=varying(dye),world=varying(site.xyz)
  const sunward=varyingProperty('vec3'),above=varyingProperty('float'),thru=varyingProperty('float')
  m.vertexNode=Fn(()=>{
   const seed=look.y,u=look.z,kind=look.x
@@ -80,7 +81,7 @@ export function powder(map,close){
     const a=smoothstep(gone,gone.add(.42).add(mul(.25,u)),d.mul(add(.72,mul(.56,grain)))).toVar()
     const lam=clamp(dot(n,sunward).mul(.62).add(.38),0,1).toVar()
     const rim=thru.mul(sub(1,a.mul(.75))).toVar()
-    const light=mul(.34,row(2).rgb).mul(add(.75,mul(.35,n.y))).add(mul(.3,row(3).rgb)).add(row(1).rgb.mul(add(.035,mul(.235,lam).mul(lam)).add(mul(.3,rim)))).toVar()
+    const light=smokeLight(lam.pow2(),rim).add(smokeLamps(world))
     const glow=vDye.a.mul(max(0,sub(1,u.mul(3.2)))).toVar()
     c.rgb.assign(vDye.rgb.mul(light).add(vec3(8.5,2.5,.42).mul(glow,glow).mul(add(.08,mul(1.3,d).mul(d))).mul(smoothstep(.12,.75,grain.add(mul(.3,glow))))))
     c.a.assign(a.mul(alpha))
@@ -116,20 +117,25 @@ export function powder(map,close){
  return m
 }
 
-export function chimney(u){
+export function chimney(){
  const m=painted('Steamer smoke',{transparent:true,depthWrite:false})
- const day=read(u.day),density=uniform(0),nearFade=uniform(14)
- m.uniforms={day,density,nearFade}
+ const helm=uniform(new T.Vector3(0,0,1)),density=uniform(0),nearFade=uniform(15)
+ m.uniforms={helm,density,nearFade}
  const site=attribute('site','vec4'),habit=attribute('habit','vec3')
- // A funnel only needs the direction. Leave the shared fragment buffer alone.
+ // Only the direction is needed to shade the revolving cards in view space.
  const sun=uniform(new T.Vector3()).onRenderUpdate((frame,node)=>node.value.fromArray(lightData))
- const q=varyingProperty('vec2'),k=varying(habit),far=varyingProperty('float'),side=varyingProperty('float')
+ const pilot=varyingProperty('float'),position=varying(site.xyz),radius=varying(site.w)
+ const q=varyingProperty('vec2'),k=varying(habit),far=varyingProperty('float'),side=varyingProperty('float'),through=varyingProperty('float')
  m.vertexNode=Fn(()=>{
   const a=habit.y.mul(6.283).add(habit.x.mul(1.3))
   q.assign(turn(a).mul(uv().mul(2).sub(1)))
   const eye=cameraViewMatrix.mul(vec4(site.xyz,1)).toVar()
+  const sunView=mat3(cameraViewMatrix).mul(sun)
   far.assign(eye.xyz.length())
-  side.assign(dot(positionGeometry.xy,mat3(cameraViewMatrix).mul(sun).xy))
+  const id=instanceIndex.toFloat()
+  pilot.assign(id.greaterThanEqual(helm.x).and(id.lessThan(helm.y)).select(helm.z,1))
+  side.assign(dot(positionGeometry.xy,sunView.xy))
+  through.assign(eye.xyz.normalize().dot(sunView).max(0).pow(4))
   history(site,positionGeometry.mul(2))
   eye.xy.addAssign(positionGeometry.xy.mul(site.w,2))
   return cameraProjectionMatrix.mul(eye)
@@ -151,21 +157,21 @@ export function chimney(u){
   })
   const p=q.mul(2.1).add(k.y.mul(37)).toVar()
   const b=n(p).mul(.55).add(n(p.mul(2.3).add(k.x)).mul(.3)).add(n(p.mul(5.1)).mul(.15)).toVar()
-  const a=sub(1,smoothstep(0,1,r.add(mul(.72,b.sub(.5))))).mul(sub(1,smoothstep(.56,1,r))).mul(k.z).mul(smoothstep(2,nearFade,far)).toVar()
-  // Keep the sunlit and shaded sides consistent across revolving puffs.
-  const shade=max(.045,mix(.13,.43,k.x).add(mul(.2,b.sub(.5))).mul(side.mul(1.05).add(1))).toVar()
-  a.mulAssign(a.oneMinus().mul(.32).add(1))
-  // A dozen overlapping puffs can make a solid streak. Reduce the optical
-  // depth per puff after sunset, especially when seen against the water.
-  const night=sub(1,smoothstep(.02,.52,day)).toVar()
-  const fire=sub(1,smoothstep(.002,.04,k.x)).mul(r.oneMinus()).toVar()
-  const dusk=vec3(.042,.052,.065).mul(add(.61,mul(.7,shade))).add(vec3(.34,.115,.029).mul(fire)).toVar()
-  const c=mix(shade.mul(vec3(.67,.65,.62)).mul(max(day,.36)),dusk,night).toVar()
-  a.mulAssign(mix(1,add(.14,mul(.1,fire)),night))
+  const alpha=smoothstep(0,1,r.add(b.sub(.5).mul(.72))).oneMinus()
+  const near=smoothstep(2,nearFade,far.sub(radius.mul(.6)))
+  const a=alpha.mul(smoothstep(.56,1,r).oneMinus(),k.z,near).toVar()
+  const middle=screenUV.sub(.5).abs()
+  const cover=mix(pilot,1,smoothstep(.14,.36,max(middle.x.mul(.85),middle.y)))
+  a.mulAssign(a.oneMinus().mul(.32).add(1),cover)
+  // Spread the same soot over a larger patch as we enter a puff.
+  a.divAssign(radius.div(far.max(.1)).pow2().mul(3).add(1))
   a.mulAssign(exp(pow(density.mul(far,.55),2).negate()))
   If(a.lessThan(.004),()=>{
    Discard()
   })
+  const shade=max(.08,mix(.18,.44,k.x).add(b.sub(.5).mul(.18)))
+  const rim=through.mul(a.oneMinus().mul(.65).add(.35))
+  const c=smokeLight(side.add(.5),rim).add(smokeLamps(position)).mul(shade)
   return vec4(c,a)
  })
  m.outputNode=paint()

@@ -62,14 +62,13 @@ const models=new Map()
 export function exhaust(root,x,y,z){
  // The same turbulent, soft-edged billboards as the steamers. Leave
  // steam at the world position of the vent while the engine turns away.
- const light={value:1},n=40,{mesh,habit,site,m}=reek({day:light},n)
+ const n=40,{mesh,habit,site,m}=reek(n)
  const from=new T.Vector3(),now=new T.Vector3(),trail=[],life=.86
  m.uniforms.nearFade.value=5.7
  mesh.matrixAutoUpdate=false;mesh.matrixWorldAutoUpdate=false
  root.add(mesh)
  let at=0,serial=0
- return {update(t,speed,day=1){
-  light.value=day
+ return {update(t,speed){
   if(!speed&&!trail.length){mesh.visible=false;at=0;return false}
   root.updateMatrixWorld()
   now.set(x,y,z).applyMatrix4(root.matrixWorld)
@@ -232,7 +231,7 @@ export function coach(kind,look){
  let lx=NaN,ly=NaN,lz=NaN,lrx=NaN,lry=NaN,lrz=NaN
  function update(p,t,dt,v,d,day,first,players){
   const speed=abs(v.v),stride=sin(t*10)*Math.min(1,speed*.16)
-  const steaming=steam?.update(t,p?Math.max(.4,speed):0,day)
+  const steaming=steam?.update(t,p?Math.max(.4,speed):0)
   steering+=((v.steer||0)-steering)*(1-Math.exp(-dt*17))
   if(abs(steering)<1e-5&&!(v.steer||0))steering=0
   const swing=car?0:-.8*steering
