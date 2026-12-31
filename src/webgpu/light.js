@@ -146,8 +146,7 @@ export function sunShadow(renderer,key,options){
      if(sunlit){
       schedule.needsUpdate=false
       // A nested sun pass would move the lamp cache to the sun and back.
-      // Performance keeps its lamps without shadows of their own.
-      if(renderer.gpu?.quality!=='low')lampScene(scene)?.draw(renderer,camera.position,shadows)
+      lampScene(scene)?.draw(renderer,camera.position,shadows)
      }
     }finally{nested=false}
    }

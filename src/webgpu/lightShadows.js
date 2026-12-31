@@ -67,13 +67,12 @@ function filter({near,far,matrix,settings,vast},at,normal){
    lit.assign(spiral(near.depthTexture,p.xy,z,gap.mul(row(12).y).clamp(.75/size,row(12).z),turn,taps))
   })
  })
- if(size===1024)lit.assign(mix(lit,1,smoothstep(.44,.495,edge)))
- else If(edge.greaterThan(.44),()=>{
+ If(edge.greaterThan(.44),()=>{
   const q=mat4(row(8),row(9),row(10),row(11)).mul(vec4(p,1))
   const e=rim(q.xy.sub(.5)),wide=float(1).toVar()
   If(e.lessThan(.495).and(q.z.lessThan(1)),()=>{
    const z=q.z.sub(.0011)
-   wide.assign(spiral(far.depthTexture,q.xy,z,1.6/size,turn,taps))
+   wide.assign(size===1024?texture(far.depthTexture,flip(q.xy)).compare(z):spiral(far.depthTexture,q.xy,z,1.6/size,turn,taps))
   })
   const beyond=float(1).toVar()
   if(vast)If(e.greaterThan(.42),()=>{
@@ -196,8 +195,8 @@ function camera(light,half,depth,size){
 
 export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=128,depth=222}={}){
  const size=({low:1024,balanced:1536})[renderer.gpu?.quality]||2048
- // Performance has the near map and no other. It fades out at its edge.
- const alone=size===1024
+ // Performance has no sun shadows and so no far map, only the open sky.
+ const low=size===1024
  const near=target(size),far=target(size),wide=new T.DirectionalLight(),extra=new Set()
  const local=projection(),remote=projection()
  const movers=new WeakSet(),close=shadowCache(near,movers),distant=shadowCache(far,movers)
@@ -212,7 +211,7 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
  let due=true,first=true,deferred=false,ready=false
  // The sun takes minutes to move a shadow's length. This one is drawn anew
  // only when it or the eye has gone a fair way, and holds still until then.
- const vast=alone?null:target(size),horizon=new T.DirectionalLight(),afar=projection()
+ const vast=low?null:target(size),horizon=new T.DirectionalLight(),afar=projection()
  const vastAt=new T.Vector3(),vastSun=new T.Vector3(),vastMatrix=uniform(new T.Matrix4()).setGroup(renderGroup)
  const vastReceiver=uniform(new T.Matrix4()).setGroup(renderGroup).onRenderUpdate(({camera},self)=>self.value.multiplyMatrices(vastMatrix.value,camera.matrixWorld))
  let vastDue=false
@@ -224,7 +223,7 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
  const skyUniforms={map:roofMap.depthTexture,sunMap:near.depthTexture,settings,
   at:uniform(new T.Vector4()),toSun:uniform(new T.Matrix4()),light:uniform(new T.Vector2())}
  const was=new T.Vector3()
- let aimed=false,drawn=false,age=0,inside=false,fast=false,held=0
+ let aimed=false,drawn=false,age=0,inside=false,fast=false
  camera(roof,skyHalf,SKY_DEEP+1,skySize)
  roof.shadow.camera.openSky=true
  roof.shadow.camera.up.set(0,0,-1)
@@ -315,12 +314,11 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
  function draw(scene,eye,nearDue=true,sunlit=true){
   const sun=ready&&sunlit
   if(sun&&distant.dirty(scene,renderer))due=true
-  // Performance draws its one sun map every third frame. Under way, on a ship
-  // or a horse, a map frames old would slide across the deck or the road.
-  const redraw=sun&&(first||nearDue&&!deferred&&(!alone||++held>(fast?1:2))),redrawWide=sun&&!alone&&(first||due&&!redraw)
+  const redraw=sun&&(first||nearDue&&!deferred),redrawWide=sun&&(first||due&&!redraw)
   // A few frames are enough to keep a walker's patch under their feet, and
-  // drawing it with the near map cost a whole map a frame in any crowd.
-  const redrawSky=aimed&&(!drawn||!wanted.equals(over)||++age>=(alone?fast?3:6:fast?2:4))
+  // drawing it with the near map cost a whole map a frame in any crowd. Under
+  // way, on a ship or a horse, it is drawn more often so as not to slide.
+  const redrawSky=aimed&&(!drawn||!wanted.equals(over)||++age>=(low?fast?3:6:fast?2:4))
   // It is the heaviest of them. Give it a frame the other sun maps leave free.
   const redrawVast=sun&&vastDue&&!redraw&&!redrawWide
   if(!redraw&&!redrawWide&&!redrawSky&&!redrawVast)return
@@ -334,7 +332,6 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
   }
   try{
    if(redraw){
-    held=0
     pass(scene,eye,key,near)
     matrix.value.copy(key.shadow.matrix)
     const half=key.shadow.camera.right
@@ -365,7 +362,7 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
    if(sun){
     relative.multiplyMatrices(drawnWide,inverse.copy(matrix.value).invert())
     lightData.set(relative.elements,32)
-    deferred=due&&!alone
+    deferred=due
     first=false
    }
   }finally{
