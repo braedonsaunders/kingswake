@@ -54,7 +54,7 @@ export function checkStroke({atlas,v,q,tool,hit,level,fill,earthCount=0,people=[
    prompt:'Cannot dig here · Town ground is protected · Dig outside town',
    notice:'Town ground is protected. Dig outside the town boundary instead.'}
  }
- if(v?.mineRails?.some(t=>low<t.y+2&&strokeHigh(hit)>t.y-.35&&trackDistance(t,hit.x,hit.z)<hit.r+.65)
+ if(v?.mineRails?.some(t=>t.pts?t.pts.some(p=>low<p[1]+2&&strokeHigh(hit)>p[1]-.35&&Math.hypot(p[0]-hit.x,p[2]-hit.z)<hit.r+.65):low<t.y+2&&strokeHigh(hit)>t.y-.35&&trackDistance(t,hit.x,hit.z)<hit.r+.65)
   ||v?.mineProps?.some(t=>low<t.y+t.h&&strokeHigh(hit)>t.y-.35&&distance(hit,t)<hit.r+.2)
   ||fill&&v?.shafts?.some(t=>low<t.y1+1.9&&strokeHigh(hit)>t.y0&&distance(hit,t)<hit.r+.48))
   return stop('foundation','Leave room for the mine fittings')

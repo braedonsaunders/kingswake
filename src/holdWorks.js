@@ -918,6 +918,14 @@ const make={
   m.cord([[.02,y+1.45,.098],[.02,y+1.1,.1]],.012);m.put('bucket',.02,y+.66,.1,.4,.85);m.put('bucket',.62,g(.62,.92),.98,1.2,.85);m.put('trough',-1.0,g(-1,.75),.85,.25,.8)
   for(let i=0;i<9;i++){const a=i/9*tau+.2,x=1.05*sin(a),z=1.05*cos(a);m.at(x,g(x,z)-.06,z,a+rnd()*.3).box('rock',pick(rock,rnd),0,0,0,.5+rnd()*.12,.08,.38+rnd()*.1,.85)}
  },
+ torch(m,g,rnd,b){
+  const flame=(y,z)=>{m.round('oak',old,0,y-.1,z,.05,.055,.15,8);m.put('embers',0,y+.02,z,0,[.12,.16,.12]);m.fire(0,y+.02,z,.17,.34,{n:4,smoke:false,sparks:false});m.effect('halo',0,y+.16,z,4.2)}
+  if(Number.isFinite(b.hook)){
+   m.box('plain',iron,0,.05,.015,.1,.34,.03);m.tube('plain',iron,[[0,.12,.02],[0,.1,.12],[0,.17,.2]],.013,6);m.tube('plain',iron,[[0,.32,.02],[0,.33,.13],[0,.38,.235]],.013,6)
+   trunk(m,[0,-.02,.13],[0,.46,.25],.026,rnd,{peeled:true});flame(.56,.27);return
+  }
+  const y=g(0,0);trunk(m,[0,y-.4,0],[0,y+1.36,0],.034,rnd,{peeled:true});stones(m,[[.1,y-.03,.03,.11],[-.08,y-.03,.08,.1],[0,y-.03,-.11,.11]],rnd);flame(y+1.44,0)
+ },
  lamp(m,g,rnd){
   const y=g(0,0);trunk(m,[0,y-.5,0],[0,y+2.95,0],.075,rnd,{peeled:true});stones(m,[[.17,y-.05,.05,.17],[-.12,y-.05,.13,.16],[-.02,y-.05,-.17,.18]],rnd)
   m.tube('plain',iron,[[0,y+2.62,0],[0,y+2.86,.12],[0,y+2.94,.32],[0,y+2.86,.46],[0,y+2.78,.47]],.017,7);m.tube('plain',iron,[[0,y+2.4,0],[0,y+2.5,.16],[0,y+2.7,.24],[0,y+2.92,.26]],.011,6)

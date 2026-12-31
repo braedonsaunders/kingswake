@@ -4,7 +4,7 @@ import {heading} from '../shared/rules.js'
 import {Mason,brass,pigments,tau} from './portsMason.js'
 import {lathe,hash} from './timbers.js'
 import {mineSurface,undergroundStream,seep,wetLine,castIron} from './webgpu/mineRock.js'
-import {trackDistance,freightAt} from '../shared/mineWorks.js'
+import {trackAt,trackDistance,freightAt} from '../shared/mineWorks.js'
 import {mineCrew} from './mineCrew.js'
 import {chambers} from './mineChambers.js'
 import {inPool} from '../shared/mineWater.js'
@@ -144,7 +144,7 @@ export function gauge(scene,t){
  scene.add(group)
  return game=>{
   const {p}=game
-  const covered=game.digBlocked&&game.digAt&&game.land?.mineRails?.some(t=>Math.abs(game.digAt.y-t.y)<2&&trackDistance(t,game.digAt.x,game.digAt.z)<game.digAt.r+.65)
+  const covered=game.digBlocked&&game.digAt&&game.land?.mineRails?.some(t=>trackDistance(t,game.digAt.x,game.digAt.z,game.digAt.y)<game.digAt.r+.65)
   preview(game,covered)
   group.visible=false
   if(covered||game.clean||p.rung||game.mode!=='play'||p.tool!=='drill'&&p.tool!=='pick'||game.swim||!game.digAt)return
@@ -493,7 +493,7 @@ function pitGear(scene,palette){
  head.name='Rail head';head.metalness=.58;head.roughness=.32
  palette.rail=head
  root.userData.mineKeep=true;scene.add(root)
- function place(name,build,x,y,z,yaw=0,height=1,variant=0){
+ function place(name,build,x,y,z,yaw=0,height=1,variant=0,tip=0){
   let set=stock.get(name)
   if(!set){
    const m=new Mason()
@@ -502,7 +502,26 @@ function pitGear(scene,palette){
   }
   if(!set.parts[set.used]){const p=set.model.clone();root.add(p);set.parts.push(p)}
   const p=set.parts[set.used++]
-  p.visible=true;p.position.set(x,y,z);p.rotation.y=-yaw;p.scale.y=height
+  p.visible=true;p.position.set(x,y,z);p.rotation.set(tip,-yaw,0,'YXZ');p.scale.y=height
+ }
+ // The blueprint, a sleeper at a time, before anything is paid for.
+ const plan=new T.Group(),bars={ties:new T.BoxGeometry(1.25,.07,.17),rail:new T.BoxGeometry(.07,.09,1.02),nose:new T.ConeGeometry(.24,.6,4)}
+ const ink=new T.MeshBasicMaterial({color:0x74d0ff,transparent:true,opacity:.62,depthWrite:false,fog:false}),wrong=new T.MeshBasicMaterial({color:0xff6a4d,transparent:true,opacity:.62,depthWrite:false,fog:false})
+ const marks=['ties','ties','rail','rail','nose'].map((k,i)=>{const m=new T.InstancedMesh(bars[k],ink,50);m.count=0;m.frustumCulled=false;m.renderOrder=20;plan.add(m);return m}),spot=new T.Object3D(),part=new T.Object3D();spot.add(part);spot.rotation.order='YXZ'
+ plan.name='Track blueprint';plan.visible=false;root.add(plan)
+ let drawn
+ function sketch(g){
+  const p=g.mode==='play'&&!g.clean&&g.trackPlan;plan.visible=!!p
+  if(!p||p===drawn)return
+  drawn=p
+  const line=p.pts?p:{x:p.at.x,y:p.at.y,z:p.at.z,dx:Math.sin(p.at.yaw),dz:-Math.cos(p.at.yaw)},n=p.pts?p.pts.length:3
+  const put=(m,i,x,y,z,turn=0)=>{part.position.set(x,y,z);part.rotation.x=turn;spot.updateMatrixWorld(true);m.setMatrixAt(i,part.matrixWorld)}
+  for(let i=0;i<n;i++){
+   const at=trackAt(line,i);spot.position.set(at.x,at.y+.03,at.z);spot.rotation.set(Math.atan(at.dy),-Math.atan2(at.dx,-at.dz),0)
+   put(marks[0],i,0,.05,-.25);put(marks[1],i,0,.05,.25);put(marks[2],i,-.33,.17,0);put(marks[3],i,.33,.17,0)
+   if(i===n-1)put(marks[4],0,0,.3,-.8,-Math.PI/2)
+  }
+  for(const m of marks){m.count=m===marks[4]?1:n;m.material=p.error?wrong:ink;m.instanceMatrix.needsUpdate=true}
  }
  const sides=[-1,1]
  // Hand-broken stone wedged under the ends of the sleepers. Sink
@@ -601,17 +620,18 @@ function pitGear(scene,palette){
   const near=(x,y,z)=>Math.hypot(x-eye.x,y-eye.y,z-eye.z)<26
   for(const p of v.mineProps||[])if(near(p.x,p.y,p.z))place('prop',prop,p.x,p.y,p.z,0,p.h)
   const rider=g.walker
+  sketch(g)
   for(const t of v.mineRails||[]){
-   const yaw=Math.atan2(t.dx,-t.dz)
+   if(Math.hypot(t.x-eye.x,t.z-eye.z)>t.length+30)continue
    for(let i=0;i<=t.length;i++){
-    const x=t.x+i*t.dx,z=t.z+i*t.dz
-    if(near(x,t.y,z))place('rails'+i%5,rails,x,t.y,z,yaw,1,i%5)
+    const p=trackAt(t,i)
+    if(near(p.x,p.y,p.z))place('rails'+i%5,rails,p.x,p.y,p.z,Math.atan2(p.dx,-p.dz),1,i%5,Math.atan(p.dy))
    }
    const d=rider?.rung?.id===t.id?rider.rung.at:freightAt(t,g.w.time)
-   const x=t.x+d*t.dx,z=t.z+d*t.dz
-   if(near(x,t.y,z)){
-    place('wagon',wagon,x,t.y,z,yaw)
-    if(t.freight?.loaded&&g.w.time<=t.freight.start+t.freight.duration)place('ore',load,x,t.y+.77,z,yaw)
+   const p=trackAt(t,d),{x,z}=p,yaw=Math.atan2(p.dx,-p.dz),tip=Math.atan(p.dy)
+   if(near(x,p.y,z)){
+    place('wagon',wagon,x,p.y,z,yaw,1,0,tip)
+    if(t.freight?.loaded&&g.w.time<=t.freight.start+t.freight.duration)place('ore',load,x,p.y+.77,z,yaw)
    }
   }
   for(const l of v.shafts||[])if(l.hoist){

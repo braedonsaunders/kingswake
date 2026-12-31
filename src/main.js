@@ -961,7 +961,7 @@ function attack(fill=false,special=false,load=false){
  if(g.p.tool!=='bow')g.crowd?.swing(),g.callers?.swing()
  const level=g.p.tool==='shovel'&&strokes[g.stroke].level?g.gradeAt():undefined
  if(g.p.tool==='shovel'&&g.earthTools.id==='fill')fill=true
- ocean.move('attack',{fill,stroke:g.stroke,width:g.width,level,at:g.sight?g.butts.now:undefined})
+ ocean.move('attack',{fill,stroke:g.stroke,width:g.width,level,track:strokes[g.stroke]?.fit==='track'&&k==='shovel'?g.trackAim:undefined,at:g.sight?g.butts.now:undefined})
  sound.play(({shovel:fill?'bank':'dig',drill:'rotary',hammer:'build',lantern:'page'})[g.p.tool]||'swing')
 }
 function rivals(){
@@ -1357,7 +1357,7 @@ function press(k){
  if(k==='KeyQ'&&!g.seats.supper()){if(!takeBite())return note('No food in your pack.')}
  if(k==='KeyH')guide()
  if(k==='KeyV'||k==='AltLeft')g.dodgeKey={at:performance.now(),start:posture(g.walker)}
- if(g.p.tool==='shovel'&&['BracketLeft','BracketRight'].includes(k)){const dir=k==='BracketLeft'?-1:1;if(!g.nudgeGrade(dir))adjustBlade(dir)}
+ if(g.p.tool==='shovel'&&['BracketLeft','BracketRight'].includes(k)){const dir=k==='BracketLeft'?-1:1;if(strokes[g.stroke]?.fit==='track'){if(e.shiftKey)g.trackMost=clamp((g.trackMost??g.trackPlan?.length??48)+dir,3,48);else g.trackTurn=(g.trackTurn||0)+dir*(e.repeat?3:1)*Math.PI/180;return}if(!g.nudgeGrade(dir))adjustBlade(dir)}
  if(k==='KeyR'&&g.p.tool==='shovel')changeStroke(keys.has('ShiftLeft')||keys.has('ShiftRight'))
  if(k==='KeyX'&&!g.setGrade())attack(false,true)
  if(k==='KeyZ'&&g.gunFind&&performance.now()<g.gunFind.until){const f=g.gunFind;g.gunFind=null;send('belt',{kind:f.key,slot:f.slot});select(f.key);note(f.name+' on belt slot '+(f.slot+1));return}

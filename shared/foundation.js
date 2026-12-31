@@ -49,7 +49,7 @@ export const grading=(b,site,t)=>quarters.filter(([u,v])=>[-1,0,1].some(i=>[-1,0
 // floor or a house directly overhead. Never use a client-supplied height.
 function mineFooting(b,t,plan){
  const {w,d,cost}=plan
- const head=b.kind==='lamp'?2.45:b.kind==='deck'?.16:b.kind==='gardenBench'||b.kind.endsWith('Chest')?1:homes[b.kind]?.top??(b.kind==='canopy'?3.7:2.8)
+ const head=b.kind==='lamp'?2.45:b.kind==='torch'?1.7:b.kind==='deck'?.16:b.kind==='gardenBench'||b.kind.endsWith('Chest')?1:homes[b.kind]?.top??(b.kind==='canopy'?3.7:2.8)
  let high=-Infinity,low=Infinity
  const feet=[]
  const nx=Math.ceil(w*2),nz=Math.ceil(d*2)
@@ -70,6 +70,7 @@ function mineFooting(b,t,plan){
 }
 
 export function footing(b,t,plan){
+ if(Number.isFinite(b.hook))return {y:b.hook,cost:plan.cost,error:''}
  if(Number.isFinite(b.mine))return mineFooting(b,t,plan)
  const {w,d,cost}=plan
  if(b.on){
