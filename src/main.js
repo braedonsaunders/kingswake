@@ -22,7 +22,7 @@ import {footsteps} from './footsteps.js'
 import {makeQuickArms} from './quickArms.js'
 import {arms,melee,isThrown,weaponDelay} from '../shared/weapons.js'
 import {threats} from '../shared/hunt.js'
-import {isGun,armedTool,bayonet} from '../shared/arms.js'
+import {guns,spare,isGun,armedTool,bayonet} from '../shared/arms.js'
 import {carried,manages,suppliesAt} from '../shared/goods.js'
 import {quickFood} from '../shared/consume.js'
 import {mayBuild} from '../shared/stores.js'
@@ -1340,7 +1340,8 @@ function press(k){
  // Nought always puts it away. R puts it away or takes it up again, but never
  // draws on a watchman who has just asked.
  if(k==='Digit0'||k==='Numpad0')return stow(false)
- if(k==='KeyR'&&isGun(g.p.tool)&&!putAway())return attack(false,true,true)
+ // A gun that has room in it is filled, wanted or not. Y always puts it away.
+ if(k==='KeyR'&&isGun(g.p.tool)&&(!putAway()||g.gun.left()<guns[g.p.tool].holds&&spare(g.p)))return attack(false,true,true)
  if(k==='KeyY'||k==='KeyR'&&g.p.tool!=='shovel')return stow(!putAway())
  if(k==='Digit9'&&owns(g.p,'shovel'))return g.p.tool==='shovel'&&g.earthTools.kit?stow(false):select('miner')
  if(/^Digit[1-8]$/.test(k)){

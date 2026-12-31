@@ -395,6 +395,8 @@ export const veuveGanderCreamery={
   {id:'noella',name:'Noëlla Lavoie',sex:'f',age:52,craft:'dairy-mistress & dry-corner keeper',
    looks:'blue-checked apron, braided bun pinned with a birch skewer, dry smile',temper:'warm',
    day:[[6,'dry-corner-house','stokes the dry-corner woodstove and hangs wool socks'],[10,[-5.2,-1.6],'shakes her broom at Général Patate by the milk cans'],[14,[-5.8,-3.2],'sets fresh linen out in the dry-corner alcove'],[19,'dry-corner-house','keeps the evening kettle humming for wet Highway 64 travellers']],
+   home:'dry-corner-house',
+   trade:{sells:{food:3,bannock:2,oatcakes:2,maple:3,cloth:3},buys:{berries:5,maple:5,wood:4}},
    lines:{
     hello:[
      'Entre te sécher dans le Coin Sec, mon ami! Le poêle ronfle pis les bas sèchent vite.',
