@@ -10,7 +10,7 @@ import {actorStep} from './tread.js'
 import {makePerson} from './people.js'
 import {dyed} from './figures.js'
 import {softShadows} from './portsAir.js'
-import {parryWindow} from '../shared/combat.js'
+import {parryCue} from './edgeFeel.js'
 import {watches,charges,sentence,armed,decisionTime,arrestMoveTime,justicePhase} from '../shared/justice.js'
 import './justice.css'
 
@@ -207,7 +207,7 @@ export function makeJustice(scene,g){
    }
    tag.style.left=(50+screen.x*50)+'%'
    tag.style.top=(50-screen.y*50)+'%'
-   const parry=striking&&e.move!=='shot'&&e.wind-time<=parryWindow+.07&&g.p.tool==='sword'
+   const parry=striking&&parryCue(g.p,e.move,e.wind-time,atan2(e.x-helm.x,helm.z-e.z)-helm.yaw)
    const line=e.move==='arrest'&&striking?'Arrest · Dodge':parry?'Parry':striking?(e.move==='shot'?'Shot · Dodge':tells[e.move]?.[4]||'Strike'):e.open>now?'Open':e.stun>now?'Staggered':e.block?'Braced':''
    if(line!==tag.last||tag.hp!==e.hp){
     tag.hp=e.hp;tag.firstChild.textContent=(line?line+' · ':'')+e.hp+' / '+e.maxHp
