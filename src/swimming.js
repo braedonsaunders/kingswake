@@ -1,4 +1,5 @@
 import {hollow} from '../shared/caves/ground.js'
+import {diveAir} from '../shared/armour.js'
 // Stroke, fatigue and buoyancy. Depth is the
 // distance below a surface swimmer's resting pose, in metres.
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n))
@@ -61,7 +62,7 @@ export function swimDepth(g,q,input,dt,floor){
  s.roll=Math.sin(s.phase*Math.PI*2)*s.pace*(s.sprint?.035:.014)
  s.submerged=s.eye<surface
  if(was!==s.submerged)g.sound?.play(was?'splash':'plop',.67)
- s.air=clamp(s.air+dt*(s.submerged?(s.sprint?-1.47:-1):5),0,20)
+ s.air=clamp(s.air+dt*(s.submerged?(s.sprint?-1.47:-1)*diveAir(g.p):5),0,20)
  if(s.air<5&&s.submerged&&g.clock>(s.warn||0)){
   s.warn=g.clock+1.4;g.sound?.play('plop',.58)
  }

@@ -50,6 +50,12 @@ const fittings={
  warden:'Let the lake freeze.',
  sturgeon:'Mind the doorway.',
  ranger:'Quiet as pine needles.',
+ diver:'Say that again — louder.',
+ beacon:'I can see to trim my nails.',
+ parade:'Don’t let anybody near me with mud.',
+ moose:'Which way is the door again?',
+ crease:'Go on, take a shot.',
+ dairy:'Wait till you hear me run.',
  other:'A little snug. I’ll manage.'
 }
 export const tryOnReply=make=>Object.hasOwn(fittings,make)?fittings[make]:fittings.other

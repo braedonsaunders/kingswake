@@ -4,7 +4,7 @@ import {beginTitle,nextTask,endTitle} from './landing.js'
 import {recallView,showView} from './lastView.js'
 import {titleFilm} from './titleFilm.js'
 import {makeAccount} from './account.js'
-import {graphics,loadOptions,saveOptions} from './gpu.js'
+import {graphics,loadOptions,saveOptions,slowChip} from './gpu.js'
 import {inside} from './zoom.js'
 
 const $=id=>document.getElementById(id)
@@ -23,17 +23,6 @@ async function fullscreen(){
  }catch{}
  syncFullscreen()
 }
-const switchOver=chip=>chip.software?'Turn on <b>graphics acceleration</b> in the browser’s settings, under <b>System</b>, and start it again.'
- :chip.windows?'If this computer also has a gaming card, open <b>Windows Settings › System › Display › Graphics</b>, add this browser, choose <b>High performance</b>, and start the browser again.'
- :'If this computer also has a faster card, tell it to use that one for this browser.'
-function slowChip(){
- const chip=graphics()
- $('chip')?.remove()
- if(chip.rank||sessionStorage.kwChip)return
- const el=document.createElement('aside');el.id='chip'
- el.innerHTML=`<strong>${chip.software?'No graphics card is being used':'Running on the built-in graphics chip'}</strong><small>${chip.name}</small><p>${switchOver(chip)}</p><button class="secondary small" data-do="chip">Got it</button>`
- $('front').append(el)
-}
 
 let hooks=null,pending=null,booting=null,earlyCtx=null,idleTimer=0,padPoll=0,padWoke=false
 function wakeAudio(){
@@ -46,7 +35,7 @@ function wakeAudio(){
 function renderMenu(){
  $('menu').innerHTML=account.face();account.ready()
  $('sound').innerHTML=soundIcon(!!settings.mute);document.body.classList.toggle('muted',!!settings.mute)
- slowChip()
+ slowChip($('front'))
 }
 const film=titleFilm(document.querySelector('.painting'))
 const account=makeAccount({

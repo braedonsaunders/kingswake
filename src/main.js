@@ -77,7 +77,7 @@ import {captainWeapon} from '../shared/heavy.js'
 import {sizes,leader,takings} from '../shared/outlaws.js'
 import {camps as marches,byRoad} from '../shared/marches.js'
 import {frameMeter} from './performance.js'
-import {graphics,loadOptions,saveOptions} from './gpu.js'
+import {graphics,loadOptions,saveOptions,slowChip,switchOver} from './gpu.js'
 import {crewTags} from './crewTags.js'
 import {makeParty} from './party.js'
 import {makeCompany} from './company.js'
@@ -479,20 +479,7 @@ function home(){
  mode('menu')
  $('menu').innerHTML=account.face();account.ready()
  $('sound').innerHTML=icon(settings.mute?'mute':'sound');document.body.classList.toggle('muted',!!settings.mute)
- slowChip()
-}
-// A gaming laptop often gives a browser its small chip. Say so before the game
-// is judged by it, and say where the switch is.
-const switchOver=chip=>chip.software?'Turn on <b>graphics acceleration</b> in the browser’s settings, under <b>System</b>, and start it again.'
- :chip.windows?'If this computer also has a gaming card, open <b>Windows Settings › System › Display › Graphics</b>, add this browser, choose <b>High performance</b>, and start the browser again.'
- :'If this computer also has a faster card, tell it to use that one for this browser.'
-function slowChip(){
- const chip=graphics()
- $('chip')?.remove()
- if(chip.rank||sessionStorage.kwChip)return
- const el=document.createElement('aside');el.id='chip'
- el.innerHTML=`<strong>${chip.software?'No graphics card is being used':'Running on the built-in graphics chip'}</strong><small>${chip.name}</small><p>${switchOver(chip)}</p><button class="secondary small" data-do="chip">Got it</button>`
- $('front').append(el)
+ slowChip($('front'))
 }
 async function charted(){
  const {crossing}=await import('./crossing.js')

@@ -156,3 +156,13 @@ test('reducing the shadow distance preserves the near map and schedules a far re
  }
  shadow.dispose()
 })
+test('what was chosen for one chip is not forced on another',async()=>{
+ const {loadOptions}=await import('../src/gpu.js')
+ const intel={name:'Intel(R) Iris(R) Xe Graphics',rank:0},card={name:'GeForce RTX 3060 Laptop GPU',rank:2}
+ assert.equal(rank('intel'),0)
+ assert.equal(loadOptions('{"quality":"high"}',intel).quality,'low')
+ assert.equal(loadOptions(JSON.stringify({quality:'balanced',chosenFor:intel.name}),intel).quality,'balanced','a choice made on this very chip stands')
+ assert.equal(loadOptions(JSON.stringify({quality:'low',chosenFor:intel.name}),card).quality,'balanced','a gaming card starts afresh')
+ assert.equal(loadOptions('{"quality":"high"}',card).quality,'high')
+ assert.equal(loadOptions('{"quality":"low","resolution":"performance"}',card).quality,'balanced','lowered after a crash, before the choice kept its chip')
+})
