@@ -459,7 +459,6 @@ function buildScollardYard(host,ground,disposables){
 // graniteMasonry + soot-brick chimney, soot-blackened standing-seam iron roof,
 // east coal & iron-bar lean-to crib, and wrought-iron hanging horseshoe trade sign!
 function drawScollardMailSmithy(kit,bldg,y){
- bldg._yard=null
  const W=9.2,D=6.6,hw=W/2,hd=D/2,wallH=3.35,roofH=2.35,plinthH=.08
  const g=new T.Group()
  g.position.set(bldg.x,y,bldg.z)
@@ -824,7 +823,6 @@ function drawScollardMailSmithy(kit,bldg,y){
 // chimney, PROJECTING 3-SIDED CANTED BAY WINDOW watching Highway 64 (-Z) with
 // coin-tray ledge & brass bell, and west side bracketed door-hood (NO front porch!).
 function drawScollardTollHouse(kit,bldg,y){
- bldg._yard=null
  const W=5.8,D=5.0,hw=W/2,hd=D/2,wallH=2.92,roofH=2.65,plinthH=.44
  const g=new T.Group()
  g.position.set(bldg.x,y,bldg.z)
@@ -1049,7 +1047,6 @@ function drawScollardTollHouse(kit,bldg,y){
 // Tall open front (+Z), sweeping low catslide back slope (-Z), bare timber posts,
 // Royal Mail sleigh-cutter on oak blocks, & stacked pineLogs.js replacement poles!
 function drawScollardCutterShed(kit,bldg,y){
- bldg._yard=null
  const W=7.6,D=5.8,hw=W/2,hd=D/2,frontH=3.35,backH=1.85,plinthH=.16
  const g=new T.Group()
  g.position.set(bldg.x,y,bldg.z)

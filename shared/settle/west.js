@@ -3944,8 +3944,8 @@ export default [
    sight:[[3.5,-16,12],[3.5,-30,13],[3.5,-44,14],[-18,12,16],[-8,-18,14]],
    beacons:[{x:.1,z:-5.6,y:10.6,colour:0xff4c38,size:2.2,night:true,far:true}],
    buildings:[
-    {id:'trestle',type:'depot',custom:'veuve-trestle-abutment',x:3.5,z:-2.0,a:0,w:5.2,d:5.8,h:10.5,name:'Veuve Timber Trestle & Semaphore',paint:0x5a432d,seed:182,open:false,yard:false},
-    {id:'watchbox',type:'hut',custom:'veuve-flagman-box',x:-8.5,z:9.0,a:1.5708,w:4.4,d:4.0,h:2.55,name:'Veuve Crossing Watchbox No. 4',paint:0xc8983e,seed:181,open:true,yard:false}
+    {id:'trestle',type:'depot',custom:'veuve-trestle-abutment',x:3.5,z:-2.0,a:0,w:5.2,d:5.8,h:10.5,name:'Veuve Timber Trestle & Semaphore',paint:0x5a432d,seed:182,open:false},
+    {id:'watchbox',type:'hut',custom:'veuve-flagman-box',x:-8.5,z:9.0,a:1.5708,w:4.4,d:4.0,h:2.55,name:'Veuve Crossing Watchbox No. 4',paint:0xc8983e,seed:181,open:true}
    ],
    props:[
     {id:'yard',type:'table',custom:'veuve-trestle-yard',x:0,z:0,a:0,fixed:true},

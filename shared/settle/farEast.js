@@ -4110,7 +4110,7 @@ export default [
   beacons:[{x:0,z:0,y:27.4,colour:0xffc25c,size:3.2,night:true,far:true}],
   buildings:[
    {id:'tower',type:'lookout',custom:'escarpment-tower',x:0,z:0,a:0,w:5.0,d:5.0,h:21.0,name:'Escarpment Signal Tower',paint:0x8a382b,seed:151},
-   {id:'hut',type:'hut',custom:'escarpment-signal-shack',x:-9.2,z:-1.6,a:.45,w:4.4,d:4.0,h:2.55,name:'Signalman’s Optics Booth',paint:0xece5d4,seed:152,open:true,yard:false}
+   {id:'hut',type:'hut',custom:'escarpment-signal-shack',x:-9.2,z:-1.6,a:.45,w:4.4,d:4.0,h:2.55,name:'Signalman’s Optics Booth',paint:0xece5d4,seed:152,open:true}
   ],
   props:[
    {id:'yard',type:'table',custom:'escarpment-yard',x:0,z:0,a:0,fixed:true},
@@ -4210,8 +4210,8 @@ export default [
   sight:[[0,34,26],[-18,28,20],[18,28,20]],
   beacons:[{x:0,z:-4,y:8.2,colour:0xffbe54,size:2.4,night:true,far:true}],
   buildings:[
-   {id:'barn',type:'depot',custom:'snow-plough-barn',x:0,z:-4.2,a:0,w:8.6,d:11.4,h:5.4,name:'Highway 11 Snow-Plough Barn',paint:0xc99638,seed:161,open:false,yard:false},
-   {id:'office',type:'hut',custom:'depot-warming-office',x:-10.2,z:-1.6,a:.36,w:5.0,d:4.4,h:2.55,name:'Depot Warming Office',paint:0x8f3426,seed:164,open:true,yard:false}
+   {id:'barn',type:'depot',custom:'snow-plough-barn',x:0,z:-4.2,a:0,w:8.6,d:11.4,h:5.4,name:'Highway 11 Snow-Plough Barn',paint:0xc99638,seed:161,open:false},
+   {id:'office',type:'hut',custom:'depot-warming-office',x:-10.2,z:-1.6,a:.36,w:5.0,d:4.4,h:2.55,name:'Depot Warming Office',paint:0x8f3426,seed:164,open:true}
   ],
   props:[
    {id:'yard',type:'table',custom:'snow-plough-yard',x:0,z:0,a:0,fixed:true},
@@ -4300,8 +4300,8 @@ export default [
   sight:[[0,10,16],[0,-10,14],[8,8,14],[-8,4,14]],
   beacons:[{x:0,z:-2.5,y:7.6,colour:0xffb858,size:2.0,night:true,far:true}],
   buildings:[
-   {id:'arch',type:'depot',custom:'toll-arch-monument',x:0,z:-2.5,a:0,w:8.6,d:3.4,h:7.4,name:'County Bridge Toll-Arch & Scale',paint:0xb9aca1,seed:191,open:false,yard:false},
-   {id:'alcove',type:'hut',custom:'toll-arch-alcove',x:-7.8,z:2.2,a:1.5708,w:4.6,d:4.2,h:2.65,name:'Dry-Stone Toll-Keeper’s Alcove',paint:0xb4a79c,seed:192,open:true,yard:false}
+   {id:'arch',type:'depot',custom:'toll-arch-monument',x:0,z:-2.5,a:0,w:8.6,d:3.4,h:7.4,name:'County Bridge Toll-Arch & Scale',paint:0xb9aca1,seed:191,open:false},
+   {id:'alcove',type:'hut',custom:'toll-arch-alcove',x:-7.8,z:2.2,a:1.5708,w:4.6,d:4.2,h:2.65,name:'Dry-Stone Toll-Keeper’s Alcove',paint:0xb4a79c,seed:192,open:true}
   ],
   props:[
    {id:'yard',type:'table',custom:'toll-arch-yard',x:0,z:0,a:0,fixed:true},

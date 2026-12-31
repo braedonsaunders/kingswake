@@ -584,7 +584,6 @@ function buildLookoutClearing(host,ground,disposables){
 // overhanging gable purlin eave (ZERO porch posts, ZERO roof-edge signboard,
 // real whitePineLogMaterials furrowed bark & ringed sawn log ends!)
 function drawCruiserShelter(kit,bldg,y){
- bldg._yard=null
  const W=7.2,D=5.4,hw=W/2,hd=D/2,wallH=2.34,roofH=2.08,plinthH=.18
  const frontOverhang=1.42
  const g=new T.Group()
@@ -720,7 +719,6 @@ function drawCruiserShelter(kit,bldg,y){
 
 // Custom Building 2: Dépôt de Ravitaillement (Elevated Bear-Proof Stilt Cache!)
 function drawProvisionCache(kit,bldg,y){
- bldg._yard=null
  const W=3.6,D=3.2,hw=W/2,hd=D/2,stiltH=1.95,wallH=2.15,roofH=1.45
  const g=new T.Group()
  g.position.set(bldg.x,y,bldg.z)

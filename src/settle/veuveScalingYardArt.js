@@ -459,7 +459,6 @@ function buildVeuveYard(host,ground,disposables){
 // paneled door crowned by a radiating half-round fanlight transom, and tall
 // 6-over-6 shuttered clerk sash windows with peaked eyebrow pediments!
 function drawVeuveCullersShanty(kit,bldg,y){
- bldg._yard=null
  const W=8.2,D=5.8,hw=W/2,hd=D/2,wallH=3.15,roofH=2.25,plinthH=.16
  const g=new T.Group()
  g.position.set(bldg.x,y,bldg.z)
@@ -646,7 +645,6 @@ function drawVeuveCullersShanty(kit,bldg,y){
 // - High horizontal multi-pane workshop clerestory transom windows under the eaves!
 // - ZERO text signboards!
 function drawVeuveScaleHouse(kit,bldg,y){
- bldg._yard=null
  const W=7.8,D=5.8,hw=W/2,hd=D/2,wallH=3.10,roofH=2.15,plinthH=.14
  const g=new T.Group()
  g.position.set(bldg.x,y,bldg.z)
