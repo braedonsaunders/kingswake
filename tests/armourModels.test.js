@@ -103,3 +103,11 @@ test('the two gauges respond independently of other wearers and steam dies away'
  state.remove()
  assert.equal(needle.parent,null);assert.equal(puff.parent,null)
 })
+
+test('every forged set inherits the one shared armour base and only overrides its own cuts',async()=>{
+ const {sets}=await import('../src/webgpu/armour.js'),{armourBase}=await import('../src/webgpu/armourCuts.js')
+ for(const make of ['mail','lakeguard','stove','storm','warden','sturgeon','ranger']){
+  assert.equal(Object.getPrototypeOf(sets[make]),armourBase,make)
+ }
+ assert.equal(sets.warden.drape,true);assert.equal(sets.ranger.drape,true);assert.equal(sets.sturgeon.drape,false)
+})

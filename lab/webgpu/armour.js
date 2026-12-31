@@ -21,7 +21,7 @@ const delay=ms=>new Promise(done=>setTimeout(done,ms))
 const {renderer:r,canvas}=await viewport({options:{quality:'balanced'},p:{},clean:true})
 sharedLight(r);dressFigures(r)
 await Promise.all([loadProps(r),loadSurfaces(r)])
-const W=innerWidth,H=innerHeight
+let W=innerWidth,H=innerHeight
 const screen=new T.RenderTarget(W,H,{type:T.HalfFloatType,samples:4})
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(23,W/H,.01,150)
 const hands=makeHands(),sun=new T.DirectionalLight(0xfff5e9,3)
@@ -51,14 +51,16 @@ spray.position.set(0,-1,-4.3);hands.scene.add(spray)
 const lake=location.search.includes('lake')?await (await import('./armourLake.js')).lakeNoon(r,scene):null
 const ink=new T.MeshBasicMaterial({color:0,side:T.DoubleSide})
 let man
-async function show({make='lakeguard',view='front',wet=false,grade=3,sex='m',shape={},walk=0,far=false,pose={}}={}){
+async function show({make='lakeguard',view='front',wet=false,dusk=false,grade=3,sex='m',shape={},walk=0,far=false,pose={}}={}){
  const outline=view==='outline'
+ dusk||=view==='dusk'
  far||=outline||view==='far'
  const p={id:1,hp:100,worn:{},gear:{},tool:'hands',look:{sex,face:sex==='w'?'w14':'m23',body:shape,wear:['shirt','trousers','boots']},...pose}
  for(const k of suits[make]||[]){p.gear[k]=grade;p.worn[armour[k].at]=k}
  if(view==='sit')p.doing={k:'sit',y:.43}
  if(view==='swim'){p.swim=true;walk=.91}
  if(view==='aim'){p.tool='bow';p.aim=true;p.draw=1}
+ if(view==='crouch')p.posture=1
  const fp=view==='hands'||view==='gloves',detail=view==='detail',side=view==='side',back=view==='back'
  shadow.visible=!far&&!['swim','climb','ride','row'].includes(view)
  if(man){scene.remove(man.group);man.group.children[0].skeleton.dispose()}
@@ -76,10 +78,10 @@ async function show({make='lakeguard',view='front',wet=false,grade=3,sex='m',sha
  const body=man.group.children[0],cut=body.material.userData.cut
  if(!cut.ready)await new Promise(done=>cut.waiting.push(done))
  for(let i=0;i<100&&!outfitted(body.material,true);i++)await delay(45)
- const moving=['climb','sit','aim','row','run','swim','ride','walk'].includes(view)
+ const moving=['climb','sit','aim','row','run','swim','ride','walk','crouch'].includes(view)
  man.group.rotation.y=back ? .32 : side ? Math.PI*.5 : Math.PI+(detail ? .29 : moving ? .81 : .12)
- camera.position.set(0,detail?1.54:1.24,detail?2.35:5.6)
- camera.lookAt(0,detail?1.545:1.035,0)
+ camera.position.set(0,detail?1.54:view==='crouch'?1.05:1.24,detail?2.35:5.6)
+ camera.lookAt(0,detail?1.545:view==='crouch'?.84:1.035,0)
  camera.updateMatrixWorld(true)
  if(far){
   camera.position.z=40;camera.lookAt(0,1,0);camera.updateMatrixWorld(true)
@@ -107,16 +109,18 @@ async function show({make='lakeguard',view='front',wet=false,grade=3,sex='m',sha
  if(fp)for(let i=0;i<36;i++)hands.update(1/60,i/60,view==='gloves'?'hands':'sword',.18,0,W/H,{p})
  document.body.classList.toggle('wet',wet)
  spray.visible=streaks.visible=wet
- lightData.set(wet?[.47,.71,.52,.92,1.05,1.33,1.58,.05,.52,.66,.85,1,.81,.91,1.1,0,.21,.24,.26,-1,.36,.45,.53,0]:
- [-.49,.62,.61,1,3.32,2.76,2.05,.3,.36,.51,.82,0,.98,.94,.89,0,.36,.29,.21,-1,.3,.3,.3,0])
+ lightData.set(dusk?[-.82,.26,.51,1,3.25,1.62,.76,.22,.28,.32,.52,0,.58,.44,.52,0,.18,.14,.16,-1,.24,.22,.28,0]:
+  wet?[.47,.71,.52,.92,1.05,1.33,1.58,.05,.52,.66,.85,1,.81,.91,1.1,0,.21,.24,.26,-1,.36,.45,.53,0]:
+  [-.49,.62,.61,1,3.32,2.76,2.05,.3,.36,.51,.82,0,.98,.94,.89,0,.36,.29,.21,-1,.3,.3,.3,0])
  lake?.light(wet,fp||!shadow.visible)
  scene.overrideMaterial=outline?ink:null
- r.setSize(W,H);r.setClearColor(outline?0xffffff:wet?0x364952:0x544b42,1)
+ if(W!==innerWidth||H!==innerHeight){W=innerWidth;H=innerHeight;camera.aspect=W/H;camera.updateProjectionMatrix();screen.setSize(W,H)}
+ r.setSize(W,H);r.setClearColor(outline?0xffffff:dusk?0x262838:wet?0x364952:0x544b42,1)
  const draw=()=>{
   r.setRenderTarget(screen);r.clear()
   if(!outline)lake?.draw(screen)
   r.render(fp?hands.scene:scene,fp?hands.camera:camera)
-  hang(r,screen.texture,{exposure:wet?.91:.73,dim:.29})
+  hang(r,screen.texture,{exposure:dusk?.88:wet?.91:.73,dim:.29})
  }
  for(let i=0;i<180;i++){
   const ready=studioReady(r,draw)
@@ -128,9 +132,46 @@ async function show({make='lakeguard',view='front',wet=false,grade=3,sex='m',sha
  await r.gpu.device.queue.onSubmittedWorkDone()
  return {ready:true,triangles:man.shell?.geometry.index.count/3,cut:cut.key,clothes:outfitted(body.material,true),faults:r.gpu.faults}
 }
+// Four people standing side by side to compare bare and armoured frame times.
+window.benchQuartet=async(sets=[])=>{
+ if(W!==innerWidth||H!==innerHeight){W=innerWidth;H=innerHeight;screen.setSize(W,H);r.setSize(W,H)}
+ const group=new T.Scene(),cam=new T.PerspectiveCamera(34,W/H,.01,150)
+ cam.position.set(0,1.45,5.8);cam.lookAt(0,1.02,0);cam.updateMatrixWorld(true);watchFrom(cam,'high')
+ group.add(sun.clone(),new T.HemisphereLight(0xd0e7ff,0xffeed1,1.1))
+ const actors=[]
+ for(let i=0;i<4;i++){
+  const make=sets[i],p={id:10+i,hp:100,worn:{},gear:{},tool:'hands',look:{sex:i%2?'w':'m',face:i%2?'w14':'m23',body:{},wear:['shirt','trousers','boots']}}
+  if(make)for(const k of suits[make]||[]){p.gear[k]=3;p.worn[armour[k].at]=k}
+  const a=dressed(p,true);a.studio=true;a.group.position.set((i-1.5)*1.15,0,0);a.group.rotation.y=Math.PI+.15
+  group.add(a.group);actors.push({a,p})
+ }
+ for(const {a} of actors){
+  const body=a.group.children[0],cut=body.material.userData.cut
+  if(!cut.ready)await new Promise(done=>cut.waiting.push(done))
+  for(let i=0;i<100&&!outfitted(body.material,true);i++)await delay(30)
+ }
+ const draw=t=>{
+  for(const {a,p} of actors)a.update(1/60,.6,0,false,p,t)
+  r.setRenderTarget(screen);r.clear();r.render(group,cam);hang(r,screen.texture,{exposure:.73,dim:.29})
+ }
+ for(let i=0;i<120;i++){if(studioReady(r,()=>draw(i/60))&&i>4)break;await delay(30)}
+ await r.gpu.device.queue.onSubmittedWorkDone()
+ const samples=[]
+ for(let i=0;i<40;i++){
+  const t0=performance.now()
+  draw(2+i/60)
+  await r.gpu.device.queue.onSubmittedWorkDone()
+  samples.push(performance.now()-t0)
+ }
+ samples.sort((a,b)=>a-b)
+ const tris=actors.reduce((n,{a})=>n+(a.shell?.geometry.index.count||0)/3,0)
+ for(const {a} of actors){group.remove(a.group);a.group.children[0].skeleton.dispose()}
+ return {median:samples[samples.length>>1],p90:samples[Math.floor(samples.length*.9)],tris,faults:r.gpu.faults}
+}
 // Forty people in four files. Count the sets by draw and verify
 // their instance counts return to zero after the people hand the gear back.
 window.showStreet=async(sets=['stove','lakeguard'])=>{
+ if(W!==innerWidth||H!==innerHeight){W=innerWidth;H=innerHeight;screen.setSize(W,H);r.setSize(W,H)}
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,innerWidth/innerHeight,.01,150)
  camera.position.set(0,3,11);camera.lookAt(0,1,-1);camera.updateMatrixWorld(true);watchFrom(camera,'high')
  scene.add(sun.clone(),new T.HemisphereLight(0xd0e7ff,0xffeed1,1.1))
@@ -163,4 +204,4 @@ window.showStreet=async(sets=['stove','lakeguard'])=>{
 }
 window.showArmour=show
 const query=new URLSearchParams(location.search)
-window.lab=await show({make:query.get('make')||'lakeguard',view:query.get('view')||'front',grade:Number(query.get('grade'))||3,wet:query.has('wet')})
+window.lab=await show({make:query.get('make')||'lakeguard',view:query.get('view')||'front',grade:Number(query.get('grade'))||3,wet:query.has('wet'),dusk:query.has('dusk')})

@@ -2,6 +2,7 @@ import * as T from 'three/webgpu'
 import {armour} from '../../shared/armour.js'
 import {bicorne,greatcoat,stormCuff,stormGloves,stormLegs,stormBoots} from './stormCaptain.js'
 import {northernArmour} from './northernArmour.js'
+import {armourSet} from './armourCuts.js'
 import {boiler} from './stove.js'
 import {measure} from '../kinds.js'
 import {BUILD} from '../rig.js'
@@ -10,10 +11,24 @@ import {modelIndex,keepModel,touch} from '../modelCache.js'
 import {smith,smithMaterial,palette} from './armourSmith.js'
 import {helmet,coat,trousers,boots,gloves,gauntlet,distant} from './lakeArmour.js'
 
-const cache=modelIndex(),cuffs=new Map(),mat=smithMaterial()
-const oilskin=smithMaterial(true),storm={head:bicorne,body:greatcoat,hands:stormGloves,legs:stormLegs,feet:stormBoots}
-const designs={...northernArmour}
-const parts={body:coat,legs:trousers,feet:boots,hands:gloves}
+const cache=modelIndex(),cuffs=new Map(),mat=smithMaterial(),oilskin=smithMaterial(true)
+// Every forged set shares one base (armourBase) and only overrides its own cuts.
+const plated=make=>armourSet({
+ palette:g=>palette(make,g),
+ head:(b,p,f)=>b.far?distant(b,p,f,'head'):helmet(b,p),
+ body:(b,p,f)=>b.far?distant(b,p,f,'body'):coat(b,p,f),
+ hands:(b,p,f)=>b.far?distant(b,p,f,'hands'):gloves(b,p,f),
+ legs:(b,p,f)=>b.far?distant(b,p,f,'legs'):trousers(b,p,f),
+ feet:(b,p,f)=>b.far?distant(b,p,f,'feet'):boots(b,p,f),
+ cuff:gauntlet
+})
+export const sets={
+ mail:plated('mail'),
+ lakeguard:plated('lakeguard'),
+ stove:plated('stove'),
+ storm:armourSet({drape:true,palette:g=>palette('storm',g),head:bicorne,body:greatcoat,hands:stormGloves,legs:stormLegs,feet:stormBoots,cuff:stormCuff}),
+ ...northernArmour
+}
 export function forged(cut,kind,l,far){
  const key=[cut.key,l.plates,far].join('|')
  const last=cache.get(key)
@@ -24,17 +39,13 @@ export function forged(cut,kind,l,far){
   shoulder:100*shoulder+1.4+1.5*weight+1.5*shoulders,wrist:100*shoulder,
   arm:1+.056*weight+.055*muscle,leg:1+.06*weight+.045*hips}
  for(const [k,grade] of l.plates){
-  const {at,make}=armour[k],p=palette(make,grade)
+  const {at,make}=armour[k],set=sets[make],p=set.palette(grade)
   if(at==='head'){
    const q=cut.marks?.eyes&&block(cut.marks,'kettle')
    const [x,y,z]=q?new T.Vector3(q.x,q.y,q.z).applyMatrix4(new T.Matrix4().fromArray(cut.rest.head)).multiplyScalar(100).toArray():[0,171,-5]
    b.bind('head',x,y,z,head*(q?.s||1),head,head*(q?.s||1))
   }
-  if(designs[make])designs[make][at](b,grade,fit)
-  else if(p.storm)storm[at](b,p,fit)
-  else if(far)distant(b,p,fit,at)
-  else if(at==='head')helmet(b,p)
-  else parts[at](b,p,fit)
+  set[at](b,p,fit)
  }
  const model={levels:[b.done()],far,hinges:b.hinges}
  cache.set(key,model);keepModel(model)
@@ -48,11 +59,12 @@ export function mountArmour(who,look){
  who.shell?.removeFromParent();who.shell=null;body.fitPlate=null;body.plateRoom=0
  if(!look?.plates)return
  const {cut,kind}=body.material.userData
- const material=look.plates.some(([k])=>['stormBody','wardenBody','rangerBody'].includes(k))?oilskin:mat
+ const material=look.plates.some(([k])=>armour[k].at==='body'&&sets[armour[k].make]?.drape)?oilskin:mat
  // Keep a relaxed wrist clear of the flared hip belt. Aiming and hand
  // targets are solved later, independently of this resting angle.
  const {weight=0,muscle=0,belly=0}=measure(kind,look).shape
- if(look.plates.some(([k])=>['body','hands'].includes(armour[k].at)))body.plateRoom=.096+Math.max(0,.067*weight+.033*muscle+.02*belly)
+ const extra=Math.max(0,...look.plates.map(([k])=>sets[armour[k].make]?.room||0))
+ if(look.plates.some(([k])=>['body','hands'].includes(armour[k].at)))body.plateRoom=.096+extra+Math.max(0,.067*weight+.033*muscle+.02*belly)
  let model
  body.fitPlate=(t,walk,actor,run)=>{
   if(!cut.ready||cut!==body.userData.cut)return
@@ -70,11 +82,9 @@ export function mountArmour(who,look){
 export function ownCuff(make,grade){
  const key=make+grade
  if(!cuffs.has(key)){
-  const b=smith(null)
+  const b=smith(null),set=sets[make]
   b.bind('elbow',0,.15,0,1.15,1.18,1.15)
-  const build=make==='storm'?stormCuff:gauntlet
-  if(designs[make])designs[make].cuff(b,grade)
-  else build(b,palette(make,grade))
+  set.cuff(b,set.palette(grade))
   cuffs.set(key,b.done())
  }
  return new T.Mesh(cuffs.get(key),mat)

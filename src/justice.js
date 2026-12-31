@@ -5,6 +5,7 @@ import {pursuer,range} from '../shared/navy.js'
 import * as T from 'three'
 import {uniform} from './watchPath.js'
 import {uniformOf} from '../shared/armourRack.js'
+import {makes} from '../shared/armour.js'
 import {dressArmour} from './armourFit.js'
 import {actorAction,actorStep} from './tread.js'
 import {makePerson} from './people.js'
@@ -49,7 +50,7 @@ function officer(e){
  }
  mesh.material=dyed(kind,look)
  // The officer on the first beat wears the local outfitter's best work.
- const suit=e.port==='thorn'?'lakeguard':e.port==='kiln'?'stove':e.port==='crown'?'storm':null
+ const suit=Object.entries(makes).find(([,m])=>m.port===e.port)?.[0]
  if(suit&&Math.abs(e.id)%100===1)dressArmour(a,uniformOf(suit,3))
  a.group.name=watches[e.port].name
  a.group.position.set(e.x,e.y,e.z)

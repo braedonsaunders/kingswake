@@ -5,7 +5,7 @@
 import * as T from 'three/webgpu'
 import {weave} from './webgpu/imageSleeves.js'
 import {kindOf,slotOf,lookOf} from '../shared/looks.js'
-import {armour,wornOf} from '../shared/armour.js'
+import {armour,makes,wornOf} from '../shared/armour.js'
 const {sin,cos,PI,min,max,exp,hypot,abs,floor}=Math,TAU=PI*2
 const step=(x,a,b)=>{const t=max(0,min(1,(x-a)/(b-a)));return t*t*(3-2*t)}
 function dice(seed){let s=seed;return ()=>{s=(s+0x6d2b79f5)|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}}
@@ -111,7 +111,7 @@ function build(kind,short){
 const jersey=new Set(['gansey','cable','stripes'])
 export function sleeveOf(p){
  const body=armour[wornOf(p,'body')]
- if(body?.show.shell)return {kind:['storm','warden','ranger'].includes(body.make)?'coat':'knit',dye:body.show.dye}
+ if(body?.show.shell)return {kind:makes[body.make]?.coat?'coat':'knit',dye:body.show.dye}
  if(body)return body.show.wear==='furcoat'?{kind:'coat',dye:body.show.dye}:body.make==='hide'?{kind:'coat',dye:body.show.dye}:null
  const l=p?.look?.wear?p.look:lookOf(p||{},true),wear=l.wear||[],over=wear.find(n=>kindOf(n)==='coat'),whole=wear.find(n=>slotOf(n)==='whole'),top=wear.find(n=>slotOf(n)==='top')
  if(over)return {kind:'coat',dye:l.second}

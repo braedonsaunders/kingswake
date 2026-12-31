@@ -1,5 +1,6 @@
-// Reusable cuts for the smith. Each kit supplies its own profiles and
-// surface work. The fingers, ankles, waist and arms turn on separate pins.
+// Shared armour base and reusable cuts for the smith. Every set inherits the
+// same bone bindings, cuff/hand/leg/boot scaffolds and material rules, and
+// only supplies the overrides that give it its own silhouette and craft.
 import {finish,welt,soot} from './armourSmith.js'
 export const sides=[-1,1],tau=2*Math.PI,arc=(n,f)=>Array.from({length:n+1},(_,i)=>f(i/n))
 const {sin,cos,PI}=Math
@@ -17,17 +18,11 @@ export function both(b,fit,part,make){
  }
 }
 export const trunk=(b,f,bone='chest')=>b.bind(bone,0,0,0,f.wide,1,f.deep)
-export function hand(b,g,f,cuff,col,knuckle){
- for(const s of sides){
-  b.bind('elbow'+s,s*f.wrist,88,0,f.arm,1,f.arm)
-  cuff(b,g)
-  if(b.far)continue
-  b.bind('hand'+s,s*f.wrist,88)
-  b.ball(col,s*.45,-4.6,0,2.05,5.13,4.55)
-  for(let j=0;j<4;j++){
-   b.ball(knuckle,s*2.25,-6,2.94-j*1.94,.71,1.82,.97,7)
-   b.line(col,[s*1.96,-6,3-j*1.94],[s*1.88,-2,2-j*1.31],.25)
-  }
+export function knuckles(b,s,col,knuckle){
+ b.ball(col,s*.45,-4.6,0,2.05,5.13,4.55)
+ for(let j=0;j<4;j++){
+  b.ball(knuckle,s*2.25,-6,2.94-j*1.94,.71,1.82,.97,7)
+  b.line(col,[s*1.96,-6,3-j*1.94],[s*1.88,-2,2-j*1.31],.25)
  }
 }
 export function toe(b,s,m,trim,high=10){
@@ -52,11 +47,12 @@ export function cape(b,f,cloth,trim,length,width,slant=0,points=0){
  trunk(b,f)
  const n=b.far?10:42,m=b.far?3:10
  const at=(u,t)=>{
-  const x=2*u-1,a=x*1.43,v=sin(8*a+.84*t),k=sin(t*PI*.5)
+  const x=2*u-1,a=x*1.38,v=sin(8*a+.84*t),k=sin(t*PI*.5)
   const edge=points?points*(1-cos(10*PI*u))*.5:0
-  return [sin(a)*(16+14*Math.min(1,t*4)+(width-30)*k),
-   154-t*(length-11*x*x+x*slant-edge)+t*v,
-   1+cos(a)*(14+13*Math.min(1,t*4))+t*(14+3*v)+2*k*v,.85+.15*v,t]
+  const flared=Math.min(1,t*4)
+  return [sin(a)*(15+10*flared+(width-25)*k),
+   153-t*(length-9*x*x+x*slant-edge)+t*v,
+   -1+cos(a)*(15+7*flared)+t*(9+2.5*v)+1.6*k*v,.85+.15*v,t]
  }
  b.grid(cloth,n,m+1,(u,i)=>at(u,i/m),false)
  if(!b.far){
@@ -89,3 +85,39 @@ export function sleeve(b,col,edge,y=119){
  b.shell(col,[[y,7.3],[132,8.8],[145,9.3],[150,7],[151,.2]])
  if(!b.far)b.band(edge,y+1.7,7.89,7.94,0,2.75)
 }
+// One shared base for every fitted armour set. Each set only overrides the
+// parts, finishes or flags that differ from this base.
+export const armourBase={
+ drape:false,
+ room:0,
+ palette:g=>({g}),
+ body(b,p,f){
+  if(this.chest){trunk(b,f);this.chest(b,p,f)}
+  if(this.hips){trunk(b,f,'hips');this.hips(b,p,f)}
+  if(this.arm)both(b,f,'arm',s=>this.arm(b,p,s,f))
+ },
+ hands(b,p,f){
+  for(const s of sides){
+   b.bind('elbow'+s,s*f.wrist,88,0,f.arm,1,f.arm)
+   this.cuff(b,p)
+   if(b.far)continue
+   b.bind('hand'+s,s*f.wrist,88)
+   if(this.glove)this.glove(b,p,s)
+   else knuckles(b,s,this.palm?.(p)||leather,this.knuckle?.(p)||p.trim||p.edge||iron)
+  }
+ },
+ legs(b,p,f){
+  both(b,f,'leg',s=>{
+   this.thigh?.(b,p,s,f)
+   if(this.knee){b.bind('calf'+s,s*10,0,0,f.leg,1,f.leg);this.knee(b,p,s,f)}
+  })
+ },
+ feet(b,p,f){
+  both(b,f,'boot',s=>{
+   this.greave?.(b,p,s,f)
+   if(this.shoe)this.shoe(b,p,s,f)
+   else toe(b,s,this.boot?.(p)||leather,this.bootTrim?.(p)||p.trim||black)
+  })
+ }
+}
+export const armourSet=overrides=>Object.assign(Object.create(armourBase),overrides)
