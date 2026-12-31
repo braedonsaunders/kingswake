@@ -9,8 +9,8 @@ import {reserveAt} from './reserves.js'
 import {nearbyGrove} from './grove.js'
 import {siteAt} from './sites.js'
 const {min,max,hypot,sin,cos,floor,round,abs,atan2,PI}=Math
-import {reach,holdAt} from './stores.js'
-export {reach,holdAt}
+import {reach,holdAt,landAt,landOf} from './stores.js'
+export {reach,holdAt,landAt,landOf}
 export const DAY=2400,apart=420,towns=40
 // The metres round a fire that feet are counted on, and how worn a count looks.
 export const feet={R:132,W:265}
@@ -149,11 +149,11 @@ export function holdError(w,chart,b){
  }
  const role=roleOf(b)
  if(!works[b.kind]||works[b.kind].capacity)return ''
- const h=holdAt(w,b.x,b.z)
+ const h=landOf(w,b)||landAt(w,b.x,b.z)
  if(!h)return 'Light a founding fire first'
  if((role.grade||0)>h.grade)return plans[b.kind].name+' · when '+h.name+' is a '+grades[role.grade].name.toLowerCase()
  if(isPier(b.kind)){
-  const count=w.builds.filter(q=>q.kind===b.kind&&distance(q,h)<reach).length
+  const count=w.builds.filter(q=>q.kind===b.kind&&landOf(w,q)===h).length
   if(b.kind==='wharf'&&count>=berths(h.grade))return 'This town can have '+count+' barge landing'+(count===1?'':'s')+' at its current size.'
   if(b.kind==='harbour'&&w.builds.some(q=>q.kind===b.kind&&distance(q,b)<8))return 'One ship pier per berth. Leave room between them.'
  }

@@ -2,13 +2,13 @@ import {absent} from '../shared/citizens.js'
 import {breeds,gate,isPen,nearGate,pairPrice} from '../shared/pens.js'
 import {keeperOf,greeting} from '../shared/yardTalk.js'
 import {managed,sellers,within,counter,trading,bid} from '../shared/livestock.js'
-import {holdAt} from '../shared/stores.js'
+import {landOf} from '../shared/stores.js'
 import {DAY} from '../shared/holds.js'
 const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 export function makePenBook(g,{send,modal,resume,began}){
  const act=(op,b,more={})=>{send('livestock',{op,id:b.id,...more});resume()}
  function open(b){
-  const v=g.w.province,options=[],c=breeds[b.kind],s=b.herd,n=s?.n||0,h=holdAt(v,b.x,b.z)
+  const v=g.w.province,options=[],c=breeds[b.kind],s=b.herd,n=s?.n||0,h=landOf(v,b)
   const title=c.name+' · '+n+' of '+c.max
   let text=c.produce+'. '
   if(!n)text+='Buy a pair at a farm or harbour with '+c.many+'. The seller delivers them here.'
@@ -43,7 +43,7 @@ export function makePenBook(g,{send,modal,resume,began}){
   const owned=pens.reduce((n,b)=>n+(b.herd?.n||0),0)
   const items=pens.map(b=>{
    const have=b.herd?.n||0,n=2-have
-   return {id:b.id,name:holdAt(v,b.x,b.z).name+' #'+b.id,art:'/art/plans/'+at.kind+'.webp',have,want:1,
+   return {id:b.id,name:landOf(v,b).name+' #'+b.id,art:'/art/plans/'+at.kind+'.webp',have,want:1,
     price:n>0?Math.ceil(n*price/2):undefined,disabled:n<=0?'Pair settled':'',sell:have?bid(at):undefined,
     actions:{buy:'Buy '+n},grade:c.name+' · '+have+' of '+c.max,text:'Delivery and collection at your pen are included.'}
   })

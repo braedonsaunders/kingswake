@@ -6,7 +6,7 @@ import {deckhand} from './stations.js'
 import {newItem,supplies} from '../shared/kit.js'
 import {armour,isArmour,gradeOf,titleOf} from '../shared/armour.js'
 import {isWeapon,isAmmo,weaponGrade} from '../shared/weapons.js'
-import {holdAt,DAY} from '../shared/holds.js'
+import {landOf,DAY} from '../shared/holds.js'
 import {roadThreat} from '../shared/marches.js'
 import {resyncHold} from './holds.js'
 import {atStation,comfort,costOf,duration,furniture,learned,materials,placementError,prerequisites,
@@ -91,7 +91,7 @@ export function workshopAction(world,p,a){
   if(!ship&&roadThreat(w,q))return fail('Not with steel drawn on you')
   const tod=((w.time%DAY)+DAY)%DAY,left=((34-tod)%DAY+DAY)%DAY
   if(left<120)return fail('It is as good as morning already')
-  const h=!ship&&holdAt(w.province,b.x,b.z),holdId=ship?'ship:'+s.id:h?h.id:'bed:'+(bay?.id||b.id)
+  const h=!ship&&landOf(w.province,b),holdId=ship?'ship:'+s.id:h?h.id:'bed:'+(bay?.id||b.id)
   p.hp=100;p.resting=holdId
   const up=[...world.active.values()].filter(o=>!o.resting&&!world.still?.has(o.id))
   if(up.length)world.msg(p.name+' has turned in. The night will pass when '+up.map(o=>o.name).join(' and ')+' does the same.','')
@@ -101,7 +101,7 @@ export function workshopAction(world,p,a){
  if(a.op==='bed'){
   if(!item||!['cot','bed'].includes(item.kind)||ship)return
   if(!canBuild(w,p,b))return fail('You cannot change this building.')
-  const h=holdAt(w.province,b.x,b.z)
+  const h=landOf(w.province,b)
   if(a.keep){
    item.keep=true;delete item.for;item.rev=(item.rev||0)+1
    if(h)resyncHold(world,bay||b)
@@ -110,7 +110,7 @@ export function workshopAction(world,p,a){
   if(a.for){
    const folk=h&&w.province.hearths?.[h.id]?.folk,who=folk?.find(o=>o.id===a.for)
    if(!who)return fail('Choose someone who lives here')
-   for(const o of w.province.builds)if(o.kind==='deck'&&holdAt(w.province,o.x,o.z)===h){
+   for(const o of w.province.builds)if(o.kind==='deck'&&landOf(w.province,o)===h){
     for(const f of [...(o.furniture||[]),...Object.values(o.upper||{}).flat()])if(f!==item&&f.for===who.id){delete f.for;f.rev=(f.rev||0)+1}
    }
    delete item.keep;item.for=who.id;item.rev=(item.rev||0)+1

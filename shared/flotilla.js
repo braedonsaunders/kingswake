@@ -2,11 +2,11 @@ import {bearing,draught,offset,plot,range,specs,wrap} from './navy.js'
 import {barriers,touching} from './fending.js'
 import {castOff,comeIn,end,lasts,pose} from './pilotage.js'
 import {harbour,mooring} from './harbours.js'
-import {holdAt,manages} from './stores.js'
+import {landOf,manages} from './stores.js'
 import {roadThreat} from './marches.js'
 const {sin,cos,PI,min,max,atan2}=Math
 export const ours=(v,p)=>v.berths?.filter(s=>s.owner===p.id)||[]
-export const controlsPier=(v,p,b)=>manages(holdAt(v,b.x,b.z),p)
+export const controlsPier=(v,p,b)=>manages(landOf(v,b),p)
 export const berthKey=s=>s.waiting||s.eta?s.id:s.second&&s.port==='west'?'west.second':s.port
 export const berthSize=s=>s.L<=16?'Small':s.L<=26?'Medium':'Large'
 export function recallBlock(w,p,s,now=w?.time||0,opts={}){
