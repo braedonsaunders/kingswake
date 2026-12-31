@@ -22,7 +22,7 @@ export function floatplane(look){
   climb+=(max(-1,min(1,(v.pull??((v.pitch||0)*2.2))))-climb)*k;roll+=(max(-1,min(1,(v.steer||0)*2))-roll)*k;yaw+=(max(-1,min(1,(v.steer||0)*2))-yaw)*k
   base.turn('elevator',o=>{o.rotation.x=-climb*.4});base.turn('rudder',o=>{o.rotation.y=yaw*.36})
   base.turn('aileron_l',o=>{o.rotation.x=roll*.34});base.turn('aileron_r',o=>{o.rotation.x=-roll*.34})
-  steam.update(t,power>.01?max(2,v.v):0,day)
+  steam.update(t,power>.01?max(2,v.v):0)
   if(!p){person?.group.removeFromParent();person=null;return}
   if(!person){person=dressed(p,false);root.add(person.group)}
   person.update(t,0,0,false,{...p,tool:'hands',travel:null})

@@ -13,7 +13,7 @@ import {familyPose} from '../shared/farmRounds.js'
 import {family} from '../shared/farmFolk.js'
 import {hulls,vessel} from '../shared/navy.js'
 import {sites} from '../shared/sites.js'
-import {travellers} from '../shared/sitePeople.js'
+import {castPeople} from '../shared/population.js'
 import {journeys} from '../shared/wayfarers.js'
 import {roadCompany} from '../shared/roadPeople.js'
 
@@ -58,7 +58,7 @@ test('all road parties and their companions have one seat apiece, children can o
  game.traffic.clear()
 })
 test('farm, pen, hold, child, volunteer and landmark contacts follow their shifts',()=>{
- const h=homeAt(atlas.source,-221,19),f=family(h),seen=new Set()
+ const h=homeAt(atlas.source,-271,-55),f=family(h),seen=new Set()
  const x=-18350,z=2231,v=w.province,hold={id:987,x,z}
  v.holds=[hold];v.hearths={}
  const adult={id:7,n:'Mara',k:'maid',a:'idle',x,z,f:0},kid={...adult,id:8,k:'lass',kid:true,x:x+4}
@@ -78,7 +78,7 @@ test('farm, pen, hold, child, volunteer and landmark contacts follow their shift
   assert.equal(folk.length,3)
   for(const t of folk)check(t)
   for(const s of sites)if(!s.settle&&!s.echo){
-   const group=travellers(game,s,false)
+   const group=castPeople(game,s,155)
    for(const t of group){check(t);seen.add(t.key)}
   }
  }

@@ -1,4 +1,3 @@
-import {castPeople} from './population.js'
 // Placement and daily appearance belong to the simulation. The display
 // supplies the optional hand props, which never affect contact.
 import {boathouse as B,fry,dockTop} from './siteCamp.js'
@@ -8,11 +7,8 @@ import {benches,pavilion as P} from './siteArchery.js'
 import {stage as S,seats,boats} from './siteMusic.js'
 import {tower as K,basins} from './sitesEast.js'
 import {stand as lift} from './siteBalloons.js'
-import {isNight} from './talk.js'
-import {siteById,sitesNear,toWorld} from './sites.js'
+import {siteById} from './sites.js'
 import {settlePeople} from './settle/kit.js'
-import {gone,back} from './flight.js'
-import {siteFolkAt,hasRound,ringAt} from './siteRounds.js'
 const {sin,cos,PI,floor}=Math,tau=2*PI
 const hash=(a,b=0)=>{const v=sin(a*127.1+b*311.7)*43758.5453;return v-floor(v)}
 const balloonPilots={
@@ -83,26 +79,4 @@ export function sitePeople(id,G,{crew=[],time,law}={}){
   // Along the roads and in the settlements whoever lives there is written on the plan.
   default:{const s=siteById.get(id);return s?.settle?settlePeople(s,G,time,undefined,law):s?.folk||[]}
  }
-}
-export function travellers(world,q,villages=true){
- const out=villages?castPeople(world,q,210,true):[],time=world.w.time
- for(const site of sitesNear(q.x,q.z)){
-  if(site.echo||Math.hypot(q.x-site.x,q.z-site.z)>site.r+155)continue
-  const G=(x,z)=>{const w=toWorld(site,x,z);return world.atlas.height(w.x,w.z)-site.y}
-  if(site.settle)continue
-  for(const t of sitePeople(site.id,G,{time})){
-   if(t.ghost)continue
-   if(t.id==='pilot'&&balloonPilots[site.id]){
-    const age=time-world.flown?.get(site.id)
-    if(age>0&&age<gone+back)continue
-   }
-   if(t.when&&!t.when(null,+isNight(time)))continue
-   const rounds=!t.fixed&&hasRound(site,t.id)
-   const at=rounds?siteFolkAt(site,t,world.w,G):t.ring?ringAt(t,time,G):t
-   const {x,z,y=0,a:ang=0}=at
-   const saved=t.saved??!/^(?:c\d+|f\d+|soak|step|sit|afloat|eater|guest|drinker|sleeper|dancer)/.test(t.id)
-   out.push({...toWorld(site,x,z),y:site.y+y,angle:ang+PI+(site.yaw||0),as:t.as,name:t.name,size:t.size,kid:t.kid,role:t.role,walk:t.walk||rounds,key:site.id+'.'+t.id,saved})
-  }
- }
- return out
 }

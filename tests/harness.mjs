@@ -21,7 +21,7 @@ export const wait=ms=>new Promise(done=>setTimeout(done,ms))
 export async function known(page,url,name){
  const r=await page.request.post(new URL('/me/new',url).href,{data:{name,password:'red canoe'}});if(!r.ok())throw Error(name+' was not let in: '+await r.text())
 }
-export async function voyage(name,setup,{width=1440,height=860,quality='balanced',options={},dpr=1,framed=false,init,before,source=false,network,preload,headed=false,nativeFrames=false}={}){
+export async function voyage(name,setup,{width=1440,height=860,quality='balanced',options={},dpr=1,framed=false,init,before,source=false,network,preload,via,headed=false,nativeFrames=false}={}){
  const out=resolve(process.env.OUT||'output/'+name)
  mkdirSync(out,{recursive:true})
  const data=mkdtempSync(out+'/saves-')
@@ -148,6 +148,12 @@ export async function voyage(name,setup,{width=1440,height=860,quality='balanced
   throw Error('Timeout '+test+' '+JSON.stringify([s.mode,s.travel,s.prompt,errors]))
  }
  const v={page,frame,out,errors,state,until,wait,fixture:m=>server.send(m),
+  // Where the fixture preload answers, run a few lines inside the lake and hear what they say.
+  ask:(code,arg)=>new Promise((done,fail)=>{
+   const id=Math.random(),timer=setTimeout(()=>{server.off('message',heard);fail(Error('The lake did not answer'))},5000)
+   function heard(m){if(m?.done!==id)return;clearTimeout(timer);server.off('message',heard);m.error?fail(Error(m.error)):done(m.value)}
+   server.on('message',heard);server.send({run:code,arg,id})
+  }),
   // Puts an enemy ship on the water, now that there is somebody for her to meet.
   enemy:e=>server.send({enemy:e}),
   async snap(n){await page.screenshot({path:out+'/'+n+'.jpg',quality:92})},
