@@ -1357,7 +1357,7 @@ function press(k){
  if(k==='KeyQ'&&!g.seats.supper()){if(!takeBite())return note('No food in your pack.')}
  if(k==='KeyH')guide()
  if(k==='KeyV'||k==='AltLeft')g.dodgeKey={at:performance.now(),start:posture(g.walker)}
- if(g.p.tool==='shovel'&&['BracketLeft','BracketRight'].includes(k)){const dir=k==='BracketLeft'?-1:1;if(strokes[g.stroke]?.fit==='track'){if(e.shiftKey)g.trackMost=clamp((g.trackMost??g.trackPlan?.length??48)+dir,3,48);else g.trackTurn=(g.trackTurn||0)+dir*(e.repeat?3:1)*Math.PI/180;return}if(!g.nudgeGrade(dir))adjustBlade(dir)}
+ if(g.p.tool==='shovel'&&['BracketLeft','BracketRight'].includes(k)){const dir=k==='BracketLeft'?-1:1;if(strokes[g.stroke]?.fit==='track'){if(keys.has('ShiftLeft')||keys.has('ShiftRight'))g.trackMost=clamp((g.trackMost??g.trackPlan?.length??48)+dir,3,48);else g.trackTurn=(g.trackTurn||0)+dir*Math.PI/180;return}if(!g.nudgeGrade(dir))adjustBlade(dir)}
  if(k==='KeyR'&&g.p.tool==='shovel')changeStroke(keys.has('ShiftLeft')||keys.has('ShiftRight'))
  if(k==='KeyX'&&!g.setGrade())attack(false,true)
  if(k==='KeyZ'&&g.gunFind&&performance.now()<g.gunFind.until){const f=g.gunFind;g.gunFind=null;send('belt',{kind:f.key,slot:f.slot});select(f.key);note(f.name+' on belt slot '+(f.slot+1));return}
@@ -1394,6 +1394,13 @@ Promise.all([prepareRenderer(),import('./crossing.js'),account.known()]).then(as
 if(location.protocol==='https:')navigator.serviceWorker?.register('/sw.js').catch(()=>{})
 let muted=0
 const removeAimed=demolition(g,send,keys)
+// Held down, the blueprint of the track goes on turning.
+let turnedAt=0
+function turnAimed(){
+ const dir=(keys.has('BracketRight')?1:0)-(keys.has('BracketLeft')?1:0),now=performance.now()
+ if(!dir||!g.trackPlan?.track||keys.has('ShiftLeft')||keys.has('ShiftRight')){turnedAt=now;return}
+ if(now-turnedAt>350){const n=Math.floor((now-turnedAt-350)/18);if(n>0){turnedAt+=n*18;g.trackTurn=(g.trackTurn||0)+dir*n*Math.PI/180}}
+}
 const pads=makePad(g,{settings,save,note,btn,modal,press,turn,cycle,plan,trigger,resume,page:k=>menuPage=k,
  // A browser may want a real click before it will play anything at all.
  wake(){sound.unlock();if(muted||!view)return;muted=setTimeout(()=>{if(sound.ctx&&sound.ctx.state!=='running')note('Click the mouse once to turn the sound on')},2500)}})
@@ -1639,7 +1646,7 @@ function frame(ms){
   if(g.mode==='loading')return
   if(g.mirror.on)safe('looks',()=>g.mirror.draw(dt))
   else if(!g.cards.shown&&(g.mode!=='dialog'||g.parley.busy||ms-lastWorld>85)){safe('world',()=>paintWorld(dt));lastWorld=ms}
-  removeAimed();if((laying||pad.down(7))&&!g.survey?.pin&&raising())g.survey.run=null;else layOn(g,laying||pad.down(7),plan)
+  turnAimed();removeAimed();if((laying||pad.down(7))&&!g.survey?.pin&&raising())g.survey.run=null;else layOn(g,laying||pad.down(7),plan)
   // A turn can hide the speaker between two slower HUD updates.
   if(g.speaker&&!g.speaker.ready()){g.speaker=null;write('prompt','')}
   if(veiled)unveil(ms)

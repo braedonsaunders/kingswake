@@ -16,6 +16,9 @@ export function mineNext(brush){
 // faces plus whatever was turned by hand, and goes round the bends itself.
 export function layMine(chart){
  let key,next=0
+ const names={wood:'timber',ore:'iron',tools:'tool'}
+ const cost=c=>Object.keys(names).filter(k=>c[k]).map(k=>c[k]+' '+names[k]).join(' · ')
+ const short=(g,c)=>Object.keys(names).some(k=>(c[k]||0)>(g.p.goods[k]||0))?'Needs '+cost(c):''
  return (g,v,q,brush)=>{
   const mode=brush.fit||brush.water
   const eye={x:q.x,y:q.y+1.5,z:q.z},dir=heading(q.yaw,q.pitch),hit=chart.ray(eye,dir,6.4)
@@ -32,9 +35,6 @@ export function layMine(chart){
   if(typeof plan==='string')return {track:true,error:plan,at:{x:aim.x,y:chart.floor(aim.x,q.y+.5,aim.z),z:aim.z,yaw:aim.yaw}}
   return {...plan,track:true,error:short(g,plan),text:(plan.from?'Track goes on ':'')+plan.length+' m · '+cost(plan)}
  }
- const names={wood:'timber',ore:'iron',tools:'tool'}
- const cost=c=>Object.keys(names).filter(k=>c[k]).map(k=>c[k]+' '+names[k]).join(' · ')
- const short=(g,c)=>Object.keys(names).some(k=>(c[k]||0)>(g.p.goods[k]||0))?'Needs '+cost(c):''
  // Boxes: where the middle is, how big, and which way it is turned.
  function fitting(g,v,q,mode,aim){
   const front={x:q.x+Math.sin(q.yaw)*1.24,z:q.z-Math.cos(q.yaw)*1.24},boxes=[]
