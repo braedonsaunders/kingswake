@@ -24,6 +24,36 @@ From the repository root, run `python3 tools/lidar_lake.py` with NumPy, rasterio
 
 Each sheet spans 2,304 m. The survey covers islands and a strip about 130 m inland. It keeps metre samples along the shore, two metre samples on the first ledge and exposed rock, and eight metre samples farther back under trees. Heights are in decimetres above the local water level. The river drops through several pools, so the packer measures water levels across sheet boundaries before bringing each reach to the game's common water plane. It keeps crown positions and sizes, with no surface imagery or building models. The finer Highway 64 survey takes precedence at the crossing.
 
+## Inland survey
+
+Behind the shore strip, all the land on the chart and down the Mattawa valley takes its height from the same laser surveys, read from the two metre overviews of the bare ground grids. Five projects of Natural Resources Canada’s CanElevation HRDEM cover it. Each was moved onto the vertical of the 2020 Lake Nipissing survey by the difference measured on land where two overlap.
+
+| HRDEM project | Used for | Added to its heights |
+|---|---:|---:|
+| `NRCAN-Lake_Nipissing_2020_2-1m` | 3,312 km² | 0.00 m |
+| `ON-SPL_ON_Parry_Sound_UTM17_2019-1m` | 235 km² | +0.08 m |
+| `ON-SPL_ON_Espanola_UTM17_2021-1m` | 183 km² | +0.07 m |
+| `ON-SPL_ON_West_Nipissing_UTM17_2020-1m` | 42 km² | +0.11 m |
+| `ON-SPL_ON_Greater_Sudbury_UTM17_2022-1m` | 25 km² | −0.08 m |
+
+The valley east of the chart, about 169 km², is also surveyed throughout. Contains information licensed under the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada) and the [Open Government Licence – Ontario](https://www.ontario.ca/page/open-government-licence-ontario).
+
+A sheet in `public/lake/inland` spans 2,304 m, with a height every 8 m and every 2 m where the ground is steep or broken. It is kept within 0.3 m of the two metre survey inside the walking bounds and 0.7 m outside them. A page fetches the sheets near the player, and the server lets the least used go. Lake, river and pond levels and beds are unchanged.
+
+Brooks, roads, city streets, farms and hand-placed things were settled on the older radar ground. Brook levels are re-fitted to the laser, road beds move with their ground, and places keep their spots and go up or down with it. Town terraces keep their old heights. A saved game from before is carried over when it first loads.
+
+To rebuild, use the same Python environment as for the shore survey, with an empty folder to cache the source windows:
+
+```sh
+python3 tools/lidar_inland.py <cache>
+python3 tools/lidar_inland.py <cache> pack
+node tools/rebrook.mjs
+git archive <before> package.json shared | tar -x -C <old>
+node tools/reheight.mjs <old>
+```
+
+`<before>` is the last commit ahead of the inland survey, so that roads are not moved twice. `python3 tools/survey_points.py <cache>` rebuilds `tests/surveyHeights.json`, a few hundred survey heights spread over the map, which `tests/surveyHeights.test.js` holds the ground to.
+
 ## Rebuilding the atlas
 
 The included binary runs offline. No external service is needed during play. To refresh it, use a Python environment with NumPy, SciPy, pyproj, rasterio and Shapely 2.1 or newer, and an empty cache folder.
