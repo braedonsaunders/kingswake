@@ -58,7 +58,7 @@ export function removeTarget(g,camera,entries){
  }
  if(selected&&(!pick||!pick.slot&&pick.b===selected.b))pick=selected
  // Ladders, track and props below are no models of their own.
- const {origin,direction}=ray.ray,rock=g.shore.ray(origin,direction,Math.min(16,ray.far)),gear=gearAim(g.w.province,origin,direction,rock?Math.hypot(rock.x-origin.x,rock.y-origin.y,rock.z-origin.z)+.6:Math.min(16,ray.far))
+ const {origin,direction}=ray.ray,rock=g.shore?.ray(origin,direction,Math.min(16,ray.far)),gear=gearAim(g.w.province,origin,direction,rock?Math.hypot(rock.x-origin.x,rock.y-origin.y,rock.z-origin.z)+.6:Math.min(16,ray.far))
  if(gear&&!pick?.slot){s.remove={id:gear.id,gear:true,kind:gear.gear,name:gear.name,refund:gear.refund,done:true,first:s.first,rev:0};return}
  if(!pick)return
  const {b,slot}=pick,rev=b.joinRev||0
