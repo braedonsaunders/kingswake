@@ -19,6 +19,7 @@ import {
 } from './stopArt.js'
 import {weathered,rockMaterial} from '../wildRocks.js'
 import {graniteMasonry} from '../webgpu/stonework.js'
+import {whitePineLogMaterials,addPineLog} from '../settle/pineLogs.js'
 import {buildingSpec} from '../../shared/settle/kit.js'
 
 const {PI,sin,cos,abs,max}=Math
@@ -471,6 +472,7 @@ export function tollArchMonument(kit,bldg,y){
 
 // 2. Custom Walkable Building: Dry-Stone Toll-Keeper's Alcove & Weigh-Room (open:true, w:4.6, d:4.2, h:2.65)
 export function tollArchAlcove(kit,bldg,y){
+ bldg._yard=null
  const sp=buildingSpec(bldg)
  const W=sp.w||4.6,D=sp.d||4.2,H=sp.h||2.65
  const hw=W/2,hd=D/2
@@ -654,7 +656,7 @@ export function tollArchYard(kit,pr){
  const ledgerMat=new T.MeshStandardMaterial({map:getLedgerTex(),roughness:.76,metalness:.02,name:'toll-chalk-ledger'})
  disposables.push(shieldMat,ledgerMat)
 
- const dressed=[],wood=[],metal=[],brass=[]
+ const dressed=[],wood=[],metal=[],brass=[],bark=[],end=[]
  const addBox=(arr,w,h,d,x,yy,z,col,ry=0,rx=0,rz=0)=>{
   const g=new T.BoxGeometry(w,h,d)
   if(rx)g.rotateX(rx);if(rz)g.rotateZ(rz);if(ry)g.rotateY(ry)
@@ -710,6 +712,16 @@ export function tollArchYard(kit,pr){
   addBox(metal,.06,.06,.65,cx,cy+.04,2.0,0x262d36)
  }
 
+ // --- C2. Natural Dry-Stone Field-Wall Curbing & Stacked White-Pine Firewood beside the Alcove (replaces auto box hedge!) ---
+ for(let k=0;k<4;k++){
+  const fx=-10.2+k*1.12,fz=5.35+(k%2)*.08,fy=gnd(fx,fz)
+  addBox(dressed,1.02,.52,.44,fx,fy-.06,fz,k%2?0xb9aca1:0xb2a59a,(k-.5)*.06)
+ }
+ for(let r=0;r<3;r++)for(let c=0;c<4;c++){
+  const lx=-8.9+c*.20,lz=4.85,ly=gnd(lx,lz)
+  addPineLog(bark,end,{len:.95,r0:.085,r1:.08,x:lx,y:ly+.08+r*.15,z:lz,rx:PI/2,seed:195+r*4+c})
+ }
+
  // --- D. Natural Shield Granite Verge Boulders framing the Highway 534 pull-off (wildRocks rockMaterial) ---
  const boulders=[
   [-10.8,5.2,1.35,.88,1.12,911],
@@ -730,6 +742,9 @@ export function tollArchYard(kit,pr){
  addBatch(host,wood,timberMat,disposables,true,true)
  addBatch(host,metal,metalMat,disposables,true,true)
  addBatch(host,brass,brassMat,disposables,true,false)
+ const pineMats=whitePineLogMaterials()
+ addBatch(host,bark,pineMats.bark,disposables,true,true)
+ addBatch(host,end,pineMats.end,disposables,true,true)
 
  onKitClose(kit,()=>{
   host.removeFromParent()
