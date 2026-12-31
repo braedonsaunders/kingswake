@@ -28,6 +28,8 @@ export function talus(chart,ci,cj,q){
  for(let m=0,n=2+(q.r3>.45?1:0);m<n;m++){
   const a=q.r3*6.283+m*2.15,d=m?1.2+1.8*rng(ci+m,cj,41):0,x=q.x+cos(a)*d,z=q.z+sin(a)*d
   const bs=(.55+1.15*rng(ci,cj+m,67))*(.85+.3*q.s),sy=bs*(.46+.36*rng(ci+m,cj+m,83))
+  // Check each scattered boulder against roads and cleared ground, not only the plot centre.
+  if(reserved(source,x,z,bs))continue
   out.push({x,y:source.height(x,z)-bs*.16,z,ang:a,sx:bs,sy,sz:bs*(.76+.28*q.r0)})
  }
  return out
@@ -66,8 +68,8 @@ function shelves(a,i,j,out){
  if(l<.26)return
  const nx=dx/l*side,nz=dz/l*side,u=x-nx*side*d,v=z-nz*side*d
  if(shoreKind(c,u+nx*3,v+nz*3)>1||reserved(a,u,v,9))return
- const close=narrows(x,z)
- const at=t=>a.height(u+nx*t,v+nz*t)
+ const close=narrows(x,z),ground=a.raw||a.height
+ const at=t=>ground(u+nx*t,v+nz*t)
  // High faces already shed big slabs at their feet. On lesser banks
  // leave occasional fans of split stone, seeded from the land side.
  if(close)brokenBank(a,i,j,u,v,nx,nz,out,.8*narrows(u,v))
@@ -93,7 +95,7 @@ function shelves(a,i,j,out){
   if(a.treeFree?.(X,Z)||reserved(a,X,Z,w))continue
   // Follow the measured section at either end. Sink a missing end in
   // the hill instead of projecting the middle of a cliff over a gully.
-  const rock=(u,d)=>a.height(X+nx*d+nz*u,Z+nz*d-nx*u)-h-dip*u
+  const rock=(u,d)=>ground(X+nx*d+nz*u,Z+nz*d-nx*u)-h-dip*u
   const fits=u=>rock(u,reach*2)>-.3
   const half=r=>fits(r)?1:fits(r*.6)?.6:.28
   const left=w*half(-w),right=w*half(w)
@@ -151,8 +153,8 @@ export function fall(chart,i,j){
 // Place the largest piece where an upright joint meets the water.
 // Leave space between falls. Chips lie close to their parent block.
 function brokenBank(a,i,j,u,v,nx,nz,out,chance){
- const c=a.country,roll=k=>rng(i,j,300+k)
- if(roll(0)>chance||shoreKind(c,u,v)!==0||a.height(u+6*nx,v+6*nz)<.5)return
+ const c=a.country,roll=k=>rng(i,j,300+k),ground=a.raw||a.height
+ if(roll(0)>chance||shoreKind(c,u,v)!==0||ground(u+6*nx,v+6*nz)<.5)return
  let along=Infinity,joint
  for(const p of splits){
   const d=p.x*nz-p.z*nx
@@ -173,7 +175,7 @@ function brokenBank(a,i,j,u,v,nx,nz,out,chance){
   const depth=k===0?-.36*span:span*(roll(t+2)*1.9-1.35)
   const X=x+nz*offset+nx*depth,Z=z-nx*offset+nz*depth
   const y=a.height(X,Z),sy=w*(.49+.44*roll(t+3)),sz=w*(.59+.35*roll(t+4))
-  if(y<-.36-sy*.72||y>1.4||c.lakeEdge(X,Z)>3.2||stones.some(t=>hypot(X-t.x,Z-t.z)<t.radius+w))continue
+  if(y<-.36-sy*.72||y>1.4||c.lakeEdge(X,Z)>3.2||reserved(a,X,Z,w)||stones.some(t=>hypot(X-t.x,Z-t.z)<t.radius+w))continue
   const ang=k?roll(t+5)*6.283:Math.atan2(joint.z,joint.x)
   out.push({x:X,y:y-sy*.18,z:Z,sx:w,sy,sz,ang,variant:floor(roll(t+6)*3),split:true})
  }
@@ -181,14 +183,14 @@ function brokenBank(a,i,j,u,v,nx,nz,out,chance){
 // A fall of jointed stone just above the water, under a high face. Project
 // one point per plot onto the shore, then lay the two halves along it.
 function foot(a,i,j,x,z,d){
- const c=a.country
+ const c=a.country,ground=a.raw||a.height
  if(d>5||d<.2||rng(i,j,151)>.66)return
  const dx=c.lakeEdge(x+.2,z)-c.lakeEdge(x-.2,z),dz=c.lakeEdge(x,z+.2)-c.lakeEdge(x,z-.2)
  const l=Math.hypot(dx,dz)
  if(l<.33)return
  const side=a.water(x,z)?-1:1,nx=dx/l*side,nz=dz/l*side
  const u=x+nx*(.6-side*d),v=z+nz*(.6-side*d)
- if(shoreKind(c,u,v)!==0||a.height(u+nx*6,v+nz*6)<5||reserved(a,u,v,4))return
+ if(shoreKind(c,u,v)!==0||ground(u+nx*6,v+nz*6)<5||reserved(a,u,v,4))return
  // Leave long stretches of clean water. Where the wall has shed a
  // block it may have tipped on end, or lie almost under the surface.
  const roll=rng(i,j,153),s=1.52+1.7*roll,ang=Math.atan2(nx,nz),out=[]

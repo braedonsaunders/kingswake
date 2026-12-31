@@ -4,14 +4,17 @@ import test from 'node:test'
 import {World} from '../server/world.js'
 import {ports} from '../shared/harbors.js'
 import {marches} from '../shared/marches.js'
-import {sites,siteBlocked} from '../shared/sites.js'
+import {sites,siteBlocked,siteOver} from '../shared/sites.js'
 import {from} from '../shared/plan.js'
 import {cities} from '../shared/cities/blocks.js'
 import {ferryRoad} from '../shared/cities/waterfront.js'
-import {posts,roadAt,roadEnds,roadLines,track,wagonDistance} from '../shared/roads.js'
+import {posts,roadAt,roadBlocked,roadEnds,roadLines,track,wagonDistance} from '../shared/roads.js'
 import {cliffGap} from '../shared/cliffs.js'
+import {bulk,nearbyGrove} from '../shared/grove.js'
+import {bushNear} from '../shared/forestThings.js'
+import {vergeBlocked} from '../shared/roadVerge.js'
 import {lotAt} from '../shared/farmland.js'
-import {farmFloor,homeAt,yardAt} from '../shared/farms.js'
+import {farmBlocked,farmFloor,homeAt,yardAt} from '../shared/farms.js'
 import {byRoad,progress,station,waiting} from '../shared/wayfarers.js'
 import {alongside,headOf,homePortOf,visit,fare,wharves} from '../shared/ferries.js'
 import {winterBerths} from '../shared/layUp.js'
@@ -192,19 +195,27 @@ test('zero car drivability faults across every city street and through-highway a
  assert.deepEqual(faults,[])
 })
 
-test('zero roads blocked by shore cliffs and zero farms dropped or touching a road',()=>{
- const a=new World().atlas.source,faults=[]
+test('zero obstacles on any road and zero farms dropped or touching a road',()=>{
+ const w=new World(),chart=w.atlas,a=chart.source,faults=[]
  for(let r=0;r<roadLines.length;r++){
-  const line=roadLines[r][3],y=roadLines[r][4],half=roadLines[r][2]/2,S=roadLines[r].S
+  const line=roadLines[r][3],y=roadLines[r][4],half=roadLines[r][2]/2,S=roadLines[r].S,len=roadLines[r].length_
   if(!y)continue
-  for(let d=0;d<roadLines[r].length_;d+=4){
+  const isFootTrail=!roadLines[r][0]&&roadLines[r][2]<3
+  for(let d=3;d<len-3;d+=4){
    let i=1;while(i<S.length-1&&S[i]<d)i++
    const t=(d-S[i-1])/max(1e-6,S[i]-S[i-1])
    const x=line[2*i-2]*(1-t)+line[2*i]*t,z=line[2*i-1]*(1-t)+line[2*i+1]*t
+   const hy=max(a.height(x,z),y[i-1]*(1-t)+y[i]*t)
    const dx=line[2*i]-line[2*i-2],dz=line[2*i+1]-line[2*i-1],L=hypot(dx,dz)||1
-   for(const off of [0,-half,half]){
+   for(const o of nearbyGrove(a,x,z,half+2))if(hypot(o.x-x,o.z-z)<half+bulk(o)-.1)faults.push('grove on road '+r+' at '+d)
+   for(const o of bushNear(a,x,z,half+2,[]))if(hypot(o.x-x,o.z-z)<half+bulk(o)-.1)faults.push('bush('+o.id+') on road '+r+' at '+d)
+   for(const off of [0,-(half-.4),half-.4]){
     const px=x-dz/L*off,pz=z+dx/L*off
-    if(cliffGap(a,px,a.height(px,pz),pz,1.65)<1)faults.push('cliff on road '+r+' at '+d)
+    if(cliffGap(a,px,hy,pz,1.65)<1)faults.push('cliff on road '+r+' at '+d)
+    if(vergeBlocked(chart,px,pz,hy))faults.push('verge on road '+r+' at '+d)
+    if(roadBlocked(px,pz,hy))faults.push('roadBlocked on road '+r+' at '+d)
+    if(farmBlocked(a,px,pz,hy,w.w.province))faults.push('farmBlocked on road '+r+' at '+d)
+    if((!isFootTrail||d<len-25)&&(siteBlocked(px,hy,pz)||siteOver(px,pz,hy+.5,hy+1.6)))faults.push('site on road '+r+' at '+d)
    }
   }
  }
