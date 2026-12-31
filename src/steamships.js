@@ -66,10 +66,10 @@ function colours(colour){
 }
 export function makeSteamships(scene,chart,g,throng,quality,u,renderer){
  const low=quality==='low',root=new T.Group();root.name='Steamers';root.matrixAutoUpdate=false;scene.add(root)
- const smoke=reek(u,puffs*steamers+wounds);smoke.mesh.matrixAutoUpdate=false;smoke.mesh.matrixWorldAutoUpdate=false;root.add(smoke.mesh)
+ const smoke=reek(puffs*steamers+wounds);smoke.mesh.matrixAutoUpdate=false;smoke.mesh.matrixWorldAutoUpdate=false;root.add(smoke.mesh)
  const list=ships.map(s=>({s,at:{},turn:0,d:1e9,far:null,near:null,rooms:null,shown:false,hist:null,sail:null})),past={},v=new T.Vector3()
  const folk=makeSteamFolk(g,throng,quality),times=timeBoard(root,chart,g)
- let kit=null,clock=null,told=false,smokeAt=-1e9,samples
+ let kit=null,clock=null,told=false,smokeAt=-1e9,samples,helmStart=0,helmCount=0
  const names=new Map(),lead=l=>{let m=names.get(l.s.id);if(!m)names.set(l.s.id,m=nameplate(l.s.name,l.s.round.sash));return m}
  // The lake clock already interpolates between messages. Integrating
  // capped frame deltas again leaves a slower client astern.
@@ -131,7 +131,7 @@ export function makeSteamships(scene,chart,g,throng,quality,u,renderer){
    for(const m of samples.children)m.geometry.dispose()
    samples=null
   }
-  smoke.m.uniforms.density.value=scene.fog?.density||0
+  smoke.m.uniforms.density.value=u.visibility.value
   positions(time)
   for(const l of list){
    const d=l.damage
@@ -140,6 +140,7 @@ export function makeSteamships(scene,chart,g,throng,quality,u,renderer){
   const order=list.slice().sort((a,b)=>a.d-b.d),ns_=min(steamers,list.filter(l=>l.d<(low?5000:12000)).length);let ns=0,nh=0
   const nearD=order[0]?.d??Infinity,anyHurt=order.some(l=>l.d<2600&&state(l.s)?.hurt>0&&state(l.s)?.mend>time)
   const doSmoke=ns_>0&&(nearD<500||anyHurt||abs(time-smokeAt)>=.1||smoke.mesh.geometry.instanceCount===0)
+  if(doSmoke)helmCount=0
   order.forEach((l,i)=>{
    const {at}=l,near=l.d<(low?(l.near?104:85):(l.near?215:190))&&i<2,far=!near&&l.d<reach
    l.turn+=dt*(at.speed||0)/3.35
@@ -196,6 +197,7 @@ export function makeSteamships(scene,chart,g,throng,quality,u,renderer){
      const o=(ns*puffs+j)*4;smoke.site.array[o]=x;smoke.site.array[o+1]=y;smoke.site.array[o+2]=z;smoke.site.array[o+3]=1.3+3.2*(1-exp(-age*.55))+age*.34
      const h=(ns*puffs+j)*3;smoke.habit.array[h]=k;smoke.habit.array[h+1]=r;smoke.habit.array[h+2]=(inPort?.22:.67)*(.6+.4*sin(n*.21)**2)*Math.pow(1-k,1.5)*min(1,age*4)*(old?1:1-smooth(age,4,8));j++
     }
+    if(g.steam?.steering()&&g.steam.deck?.id===l.s.id){helmStart=ns*puffs;helmCount=j}
     for(;j<puffs;j++)smoke.habit.array[(ns*puffs+j)*3+2]=0
     ns++
    }
@@ -217,6 +219,7 @@ export function makeSteamships(scene,chart,g,throng,quality,u,renderer){
   // They are on a map of her own, and all of them burn whoever is looking.
   const by=order[0],seen=by&&(by.near?.visible||by.far?.visible);lightDecks(seen?by.at:null,seen?(1-smooth(by.d,250,330))*(1+.025*sin(time*11)):0)
   folk.update(dt,list,time,camera);times.update(ex,ez,time)
+  smoke.helm(helmStart,g.steam?.steering()&&ns_?helmCount:0)
   if(!ns_){smoke.mesh.geometry.instanceCount=0;smoke.mesh.visible=false}
   else if(doSmoke){
    const sc=ns*puffs+(nh?wounds:0);smoke.mesh.geometry.instanceCount=sc;smoke.mesh.visible=sc>0;smokeAt=time

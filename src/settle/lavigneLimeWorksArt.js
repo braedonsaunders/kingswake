@@ -953,21 +953,11 @@ function drawLavigneBeehiveKiln(kit,pr){
  host.add(stoneMesh,cedarMesh,whiteMesh,ironMesh,limeMesh)
  disposables.push(stoneMesh.geometry,cedarMesh.geometry,whiteMesh.geometry,ironMesh.geometry,limeMesh.geometry)
 
- // 8. Animated Cedar Woodsmoke Plume rising from the 7.8 m Kiln Throat
- const smokeTex=makeSoftSmokeTex(235,231,225)
- const smokeMat=new T.MeshBasicMaterial({
-  map:smokeTex,transparent:true,opacity:.48,depthWrite:false,side:T.DoubleSide
- })
- const smokePuffs=[]
+ // 8. Cedar Woodsmoke Plume rising from the 7.8 m Kiln Throat
+ const kilnSmoke=burning([['smoke',kx,ky+8.15,kz,.62,.45]])
+ host.add(kilnSmoke)
  const smokeGeo=new T.PlaneGeometry(1,1)
- for(let i=0;i<6;i++){
-  const m=new T.Mesh(smokeGeo,smokeMat.clone())
-  m.position.set(kx,ky+8.2+i*1.6,kz)
-  host.add(m)
-  smokePuffs.push({mesh:m,phase:i/6})
-  disposables.push(m.material)
- }
- disposables.push(smokeTex,smokeMat,smokeGeo)
+ disposables.push(kilnSmoke.geometry,smokeGeo)
 
  // 9. Animated White Slaking Steam rising from the Cedar Troughs (-11.5, -2.8)
  const steamTex=makeSoftSmokeTex(252,250,246)
@@ -1068,21 +1058,6 @@ function drawLavigneBeehiveKiln(kit,pr){
   haloMesh.visible=eveGlow>.05||flare>.05
 
   const camPos=env?.g?.cam?.position
-  for(const p of smokePuffs){
-   const u=(wTime*.11*ks.smokeRate+p.phase)%1
-   const rise=u*(8.5+flare*4.5)
-   const driftX=u*4.2+sin(wTime*.6+p.phase*8)*.55
-   const driftZ=u*1.8+cos(wTime*.5+p.phase*6)*.45
-   p.mesh.position.set(kx+driftX,ky+8.15+rise,kz+driftZ)
-   const sc=1.35+u*(3.2+flare*1.4)
-   p.mesh.scale.set(sc,sc,1)
-   if(camPos)p.mesh.lookAt(camPos)
-   const fade=sin(u*PI)
-   p.mesh.material.opacity=fade*(.40+flare*.22)*(1-night*.22)
-   const glowMix=max(0,1-u*2.1)*night
-   p.mesh.material.color.setRGB(.94+glowMix*.06,.90-glowMix*.24,.86-glowMix*.50)
-  }
-
   for(const p of steamPuffs){
    const u=(wTime*(.16+steamBoost*.14)+p.phase)%1
    const rise=u*(2.4+steamBoost*3.2)

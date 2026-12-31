@@ -82,14 +82,14 @@ test('the bends near Veilwater, Elm and West Reach have at least 35 metres of ra
 
 test('the old routes and new links share a single road until the fork and one deck at a crossing',()=>{
  const routes=roadLines.filter(isRoad)
- assert.equal(routes.length,39)
+ assert.equal(routes.filter(r=>!r.street).length,39)
  for(const r of routes){
   const [from,to,,line,,decks]=r
   for(let i=1;i<r.S.length;i++){
    const length=r.S[i]-r.S[i-1],steps=Math.ceil(length/2),over=decks.some(([a,b])=>i>a&&i<=b)
    for(let j=0;j<steps;j++){
     const t=j/steps,x=line[2*i-2]*(1-t)+line[2*i]*t,z=line[2*i-1]*(1-t)+line[2*i+1]*t,at=r.S[i-1]+length*t
-    const highway=roadLines.indexOf(r)>=52
+    const highway=roadLines.indexOf(r)>=52&&!r.street
     for(const s of spans(x,z,highway?60:25)){
      if(!s.on)continue
      const a=x-s.u,b=z-s.v,k=Math.min(1,Math.max(0,(a*s.dx+b*s.dz)/s.rr)),d=Math.hypot(a-k*s.dx,b-k*s.dz)
@@ -100,6 +100,7 @@ test('the old routes and new links share a single road until the fork and one de
      }
      const where=from+'–'+to+' near '+x+','+z
      assert.ok(!over||!s.bridge,where+' has two bridges')
+     if(r.street||roadLines[s.road].street)continue
      // Give two arms room to part, but never follow one another down the road.
      const along=s.at+k*s.long
      if(highway||s.road>=52){
@@ -186,10 +187,11 @@ test('the surveyed approaches fit the banks and keep a gentle grade',()=>{
  for(const [n,r] of roadLines.entries())if(n>=52||r.wide){
   const [,,,l,y,decks]=r,p=i=>l.slice(i*2,i*2+2)
   const [start,end]=r.wide||[0,y.length-1]
+  const minR=r.street?6:35
   for(let i=start+1;i<=end;i++){
    const d=r.S[i]-r.S[i-1]
    assert.ok(Math.abs(y[i]-y[i-1])<=.098*d,n+' grade at '+i)
-   if(i<end)assert.ok(radius(p(i-1),p(i),p(i+1))>=35,n+' bend at '+i)
+   if(i<end)assert.ok(radius(p(i-1),p(i),p(i+1))>=minR,n+' bend at '+i)
    if(decks.some(([s,e])=>i>s&&i<=e))continue
    for(let j=0;j<d;j+=2){
     const t=j/d,x=l[i*2-2]*(1-t)+l[i*2]*t,z=l[i*2-1]*(1-t)+l[i*2+1]*t,h=a.height(x,z)

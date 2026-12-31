@@ -618,42 +618,20 @@ function drawCasimirCookShanty(kit,bldg,y){
  kit.root.add(g)
 
  // Woodsmoke rising from the shanty range chimney
- const smokeTex=makeSoftSmokeTex(236,232,226)
- const pipePuffs=[]
  const ca=cos(bldg.a||0),sa=sin(bldg.a||0)
- const pxLocal=-hw+1.45,pzLocal=-.55
- const pipeWx=bldg.x+pxLocal*ca+pzLocal*sa
- const pipeWz=bldg.z-pxLocal*sa+pzLocal*ca
- const pipeWy=y+plinthH+wallH+roofH+1.86
- for(let i=0;i<6;i++){
-  const pm=new T.MeshBasicMaterial({map:smokeTex,transparent:true,opacity:.30,depthWrite:false,color:0xe8e4dc})
-  const pg=new T.PlaneGeometry(1.05,1.05)
-  const mesh=new T.Mesh(pg,pm)
-  kit.root.add(mesh)
-  pipePuffs.push({mesh,mat:pm,geo:pg,phase:i/6})
- }
+ const pipeSmoke=burning([['smoke',-hw+1.45,plinthH+wallH+roofH+1.86,-.55,.25,0]])
+ g.add(pipeSmoke)
 
  const lx=bldg.x+sa*(hd+1.0),lz=bldg.z+ca*(hd+1.0)
  kit.lights.push({x:lx,y:y+2.5,z:lz,colour:0xffbe66,power:16,reach:18,on:g2=>(g2?.day??1)<.72?1:0})
  onKitTurn(kit,env=>{
-  const wTime=env?.g?.w?.time??env?.t??0
   const night=env?.night!=null?env.night:max(0,min(1,1-(env?.day??1)*1.4))
   glowMat.color.lerpColors(winDayCol,winEveCol,min(1,night*1.4))
   glowMat.emissiveIntensity=.05+night*1.95
-  const camPos=env?.g?.cam?.position
-  for(const p of pipePuffs){
-   const u=(wTime*.13+p.phase)%1
-   p.mesh.position.set(pipeWx+u*2.2+sin(wTime*.7+p.phase*7)*.32,pipeWy+u*5.0,pipeWz+u*1.1)
-   const sc=.70+u*1.85
-   p.mesh.scale.set(sc,sc,1)
-   if(camPos)p.mesh.lookAt(camPos)
-   p.mat.opacity=sin(u*PI)*.32*(1-night*.28)
-  }
  })
  onKitClose(kit,()=>{
   for(const m of [stoneMesh,logWallMesh,barkMesh,endMesh,cedarMesh,roofMesh,ironMesh,glowMesh])m.geometry.dispose()
-  glowMat.dispose();signGeo.dispose();signMat.dispose();signTex.dispose();smokeTex.dispose()
-  for(const p of pipePuffs){p.geo.dispose();p.mat.dispose()}
+  glowMat.dispose();signGeo.dispose();signMat.dispose();signTex.dispose();pipeSmoke.geometry.dispose()
  })
 }
 

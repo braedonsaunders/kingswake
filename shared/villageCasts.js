@@ -1,4 +1,4 @@
-import {STRIDER_HALF_TRACK} from './chainStrider.js'
+import {movingSiteById} from './movingSites.js'
 import {roleOf} from './settle/kit.js'
 import {villagePoses,villageChildSpec,villageChildAt} from './villager.js'
 import {cecilTubPos,handcarRiderLocal,sawRiderLocal,diveRiderLocal} from './pair.js'
@@ -53,7 +53,7 @@ export function villageCasts(sites,cast){
   }))
   const kid=villageChildSpec(site)
   if(kid)people.push({...kid,role:'child',yield:false})
-  const r=site.crawler?STRIDER_HALF_TRACK+80:Math.max(site.r,110,...(site.settle.paths||[]).map(([x,z,u,v])=>Math.max(Math.hypot(x,z),Math.hypot(u,v))+3))
+  const r=site.crawler?(movingSiteById(site.id)?.trackRadius||1800):Math.max(site.r,110,...(site.settle.paths||[]).map(([x,z,u,v])=>Math.max(Math.hypot(x,z),Math.hypot(u,v))+3))
   cast({...site,site,r,people,village:true,prepare(w,atlas,players){
    const poses=villagePoses(site,w)
    if(kid)poses.set(kid.id,villageChildAt(site,w))

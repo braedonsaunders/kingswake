@@ -115,6 +115,49 @@ export function sawRiderLocal(st,time,role=0){
  }
 }
 
+// Shared geometry and smooth interpolation for the Veuve tandem pedal butter-churn.
+// Role 0 sits on the west tractor saddle facing +x; Role 1 sits on the east saddle facing -x.
+export const CHURN_X=1.4
+export const CHURN_Z=-1.8
+export const CHURN_SPAN=1.35
+
+export function churnPos(st,time){
+ if(!st){
+  return {prog:0,crank:0,drum:0,flywheel:0,sync:0,done:0,doneAt:0,outcome:'',active:false,paired:false}
+ }
+ const t=time??st.at??0
+ const dt=min(.45,max(0,t-(st.at??t)))
+ const k=1-Math.exp(-dt*10)
+ const c0=st.pcrank??st.crank??0,tc=st.crank??0
+ const crank=c0+(tc-c0)*k+(st.done?max(0,1.4-min(1.4,t-(st.doneAt||t)))*.9:0)
+ const prog=min(1,max(0,st.prog||0))
+ return {
+  prog,
+  crank,
+  drum:crank*.72,
+  flywheel:crank*1.65,
+  sync:st.sync||0,
+  done:st.done?1:0,
+  doneAt:st.doneAt||0,
+  outcome:st.outcome||'',
+  active:!!(st.pair||st.solo),
+  paired:!!st.pair
+ }
+}
+
+export function churnRiderLocal(st,time,role=0){
+ const p=churnPos(st,time)
+ return {
+  x:CHURN_X+(role?CHURN_SPAN:-CHURN_SPAN),
+  y:.52,
+  z:CHURN_Z,
+  crank:p.crank,
+  prog:p.prog,
+  sync:p.sync,
+  done:p.done
+ }
+}
+
 // Shared trajectory for Cecil Armitage's tin washtub in a solo Regatta heat.
 // Starts abreast of the rower, pulls slightly ahead for the first third, then
 // slows on each tin-bailer cycle so a steady rower pulls past to the buoy.

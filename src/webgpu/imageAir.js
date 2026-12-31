@@ -250,10 +250,20 @@ export function atmosphere(c,p,z,raw,lin,air,u,quality,st,point,size){
  }).Else(()=>{
   if(air)c.addAssign(lightInAir(lin,air,z,st).rgb)
   if(quality!=='low')If(u.clearDay.greaterThan(0).and(raw.lessThan(1)).and(z.greaterThan(35)),()=>{
+   // Low islands sit in a denser layer than the ridges behind them.
+   // Across the light it scatters blue. Looking into the sun the fine
+   // droplets pick up its colour, especially as it drops to the west.
    const ray=u.viewTo.mul(p),d=length(ray),face=max(0,dot(ray,u.lightDir).div(d))
-   const path=min(u.visibility,.00032).mul(d).sub(.018).mul(1.45)
-    .add(smoothstep(40,360,d).mul(.078)).saturate()
-   c.assign(mix(c,u.air.mul(vec3(.79,.97,1.09)),u.clearDay.mul(path,path.mul(-.5).add(1),face.mul(.4).add(.5))))
+   const height=u.at.y.add(ray.y.mul(.5)).max(0)
+   const layer=height.mul(-1/105).exp()
+   const forward=face.pow4().mul(face.pow4().mul(.6).add(.4))
+   const path=max(0,min(u.visibility,.00032).mul(d).sub(.018)).mul(layer.mul(.86).add(.68))
+    .add(smoothstep(40,360,d).mul(.078))
+   const depth=path.mul(forward.mul(.87).add(.71)).negate().exp().oneMinus()
+   const veil=mix(vec3(.57,.83,1.13),vec3(1.38,1.09,.85),forward)
+   // Surface fog already merges the last headland into the sky.
+   const tint=mix(veil,vec3(1),smoothstep(2200,6500,d))
+   c.assign(mix(c,u.air.mul(tint),u.clearDay.mul(depth)))
   })
   const transmission=float(1).toVar()
   If(u.wall.w.greaterThan(.004).and(z.greaterThan(0)),()=>throughWall(c,p,raw,u,quality==='high'?20:quality==='low'?8:14,point,size,transmission))

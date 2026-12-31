@@ -1,7 +1,8 @@
 import * as T from 'three/webgpu'
 import {Fn,attribute,uniform,vec2,vec3,vec4,cameraPosition,positionGeometry,positionWorld,uv,smoothstep,varyingProperty} from 'three/tsl'
 import {district} from '../shared/streets.js'
-import {haze,horizon,noise,radiance,sunDir} from './webgpu/lightField.js'
+import {smokeLight} from './webgpu/smokeLight.js'
+import {haze,noise,sunDir} from './webgpu/lightField.js'
 import {moving} from './webgpu/land.js'
 
 // At sea the separate puffs from the flues merge into a single trail
@@ -45,7 +46,7 @@ export function plumes(chart,clock){
   const radius=q.x.sub(.5).add(patch.r.sub(.5).mul(.4)).abs()
   const body=smoothstep(.02,.49,radius).oneMinus().mul(smoothstep(0,.12,q.y),q.y.oneMinus())
   const light=positionWorld.sub(cameraPosition).normalize().dot(sunDir).clamp()
-  const dye=horizon.mul(.24).add(radiance.mul(light.pow4().mul(.13).add(.041)))
+  const dye=smokeLight(.35,light.pow4()).mul(.52)
   return vec4(haze(dye,positionWorld),body.mul(patch.g,fade,.88))
  })()
  const mesh=new T.Mesh(geometry,mat)

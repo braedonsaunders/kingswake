@@ -16,6 +16,7 @@ import * as T from 'three/webgpu'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {registerProp} from './registry.js'
 import {onKitClose} from '../wonders/stopArt.js'
+import {burning} from '../flames.js'
 import {seeded} from '../../shared/rules.js'
 
 const PI=Math.PI,sinM=Math.sin,cosM=Math.cos,atan2=Math.atan2,min=Math.min,maxM=Math.max
@@ -1519,13 +1520,9 @@ function buildMonarchDrydock(kit){
  addMesh(gCoal,matCoal)
 
  // ── 7. CHARCOAL CUPOLA SMOKE PLUME & RISING ORANGE FOUNDRY EMBER SPARKS ──
- const smokePuffs=[]
- for(let i=0;i<9;i++){
-  const smat=track(new T.SpriteMaterial({map:smokeTex,color:0xe8e4de,transparent:true,opacity:.40,depthWrite:false}))
-  const sp=new T.Sprite(smat)
-  host.add(sp)
-  smokePuffs.push({m:sp,mat:smat,phase:i/9})
- }
+ const cupolaSmoke=burning([['smoke',cupX,6.65,cupZ,.48,.4]])
+ host.add(cupolaSmoke)
+ track(cupolaSmoke.geometry)
  const emberSparks=[]
  const sparkMat=track(new T.SpriteMaterial({
   map:sparkTex,color:0xffb844,transparent:true,opacity:.85,
@@ -1651,15 +1648,6 @@ function buildMonarchDrydock(kit){
    }
    bp.needsUpdate=true
    pennant.group.rotation.y=-.18+sinM(t*.6)*.14
-  }
-
-  // Charcoal cupola smoke plume rising high into the French River gorge!
-  for(const p of smokePuffs){
-   const u=(t*.15+p.phase)%1
-   p.m.position.set(cupX+u*2.8+sinM(t*1.2+p.phase*6.28)*.32,6.65+u*5.2,cupZ+u*.9)
-   const sc=.65+u*2.8
-   p.m.scale.set(sc,sc*.88,1)
-   p.mat.opacity=sinM(u*PI)*(.38+(pourActive?.18:0))*(1-u*.35)
   }
 
   // Rising glowing orange foundry ember sparks (visible cleanly from the bow approach!)

@@ -1137,8 +1137,9 @@ export function mapTools(chart){
  }
  function marked(x,y,m){
   if(!m)return false
+  sliding?.hit(map)
   const dx=x-map.width/2-(m.x-map.x)*map.scale,dy=y-map.height/2-(m.z-map.z)*map.scale
-  return Math.hypot(dx,dy)<9||Math.hypot(dx,dy+25)<15
+  return Math.hypot(dx,dy)<hand()||Math.hypot(dx,dy+25)<19*grow
  }
  function target(x,y){
   const raw=point(map,x,y),hit=named(x,y)

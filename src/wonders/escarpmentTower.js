@@ -20,88 +20,17 @@ import {
  addPart,mergeParts,beamGeo,onKitClose,
  sharedTimberMaterial,sharedPaintedWoodMaterial,sharedMetalMaterial
 } from './stopArt.js'
-import {weathered,block,rockMaterial} from '../wildRocks.js'
+import {weathered,block} from '../wildRocks.js'
+import {hash2,chainTurn,sharpSignTex,sharedWildRock,sharedBrassMaterial} from './northKit.js'
 import {graniteMasonry} from '../webgpu/stonework.js'
 import {buildingSpec} from '../../shared/settle/kit.js'
 
 const {PI,sin,cos,abs,max,min}=Math
 
-let _stoneMat=null,_brassMat=null,_railPaintMat=null,_railWoodMat=null
+let _railPaintMat=null,_railWoodMat=null
 let _azimuthMaps=null,_bladeTex=null,_roadSignTex=null,_winTex=null,_beamTex=null,_answerTex=null
 let _replyBoardTex=null,_pieTargetTex=null,_signalChartTex=null,_shackWallMat=null,_shackFloorMat=null
 const _rockGeos=new Map()
-
-function hash2(x,y){
- const n=sin(x*127.1+y*311.7)*43758.5453
- return n-Math.floor(n)
-}
-
-// Shared pale Canadian Shield granite (thr_phncdxskf4's triplanar rockMaterial from wildRocks.js)
-function sharedEscarpmentStone(){
- if(!_stoneMat){
-  _stoneMat=rockMaterial()
-  _stoneMat.userData.shared=true
- }
- return _stoneMat
-}
-
-// Authentic brushed & oiled naval brass PBR material (high metalness, low specular roughness, fine lathe grain)
-function getNavalBrassMat(){
- if(_brassMat)return _brassMat
- const S=256
- const cA=document.createElement('canvas');cA.width=S;cA.height=S
- const gA=cA.getContext('2d')
- gA.fillStyle='#c4a254';gA.fillRect(0,0,S,S)
- // Fine brushed satin metallic streaks & subtle bronze tarnish bands
- for(let y=0;y<S;y++){
-  const v=hash2(y,13)
-  gA.fillStyle=v>.5?`rgba(248,224,148,${0.06+v*0.09})`:`rgba(86,62,22,${0.07+(1-v)*0.11})`
-  gA.fillRect(0,y,S,1)
- }
- for(let i=0;i<36;i++){
-  const x=hash2(i,21)*S,y=hash2(i,22)*S,r=18+hash2(i,23)*42
-  const gr=gA.createRadialGradient(x,y,2,x,y,r)
-  gr.addColorStop(0,hash2(i,24)>.45?'rgba(74,52,18,0.16)':'rgba(255,238,176,0.12)')
-  gr.addColorStop(1,'rgba(160,128,60,0)')
-  gA.fillStyle=gr;gA.beginPath();gA.arc(x,y,r,0,PI*2);gA.fill()
- }
- const map=new T.CanvasTexture(cA)
- map.wrapS=map.wrapT=T.RepeatWrapping;map.colorSpace=T.SRGBColorSpace
-
- const cR=document.createElement('canvas');cR.width=S;cR.height=S
- const gR=cR.getContext('2d')
- gR.fillStyle='#464646';gR.fillRect(0,0,S,S) // ~0.27 base roughness (gleaming oiled brass)
- for(let y=0;y<S;y++){
-  const v=Math.round(48+hash2(y,31)*34)
-  gR.fillStyle=`rgb(${v},${v},${v})`;gR.fillRect(0,y,S,1)
- }
- for(let i=0;i<28;i++){
-  const x=hash2(i,41)*S,y=hash2(i,42)*S,r=16+hash2(i,43)*38
-  const gr=gR.createRadialGradient(x,y,2,x,y,r)
-  gr.addColorStop(0,hash2(i,44)>.5?'rgba(128,128,128,0.45)':'rgba(32,32,32,0.45)')
-  gr.addColorStop(1,'rgba(70,70,70,0)')
-  gR.fillStyle=gr;gR.beginPath();gR.arc(x,y,r,0,PI*2);gR.fill()
- }
- const roughMap=new T.CanvasTexture(cR)
- roughMap.wrapS=roughMap.wrapT=T.RepeatWrapping
-
- const cB=document.createElement('canvas');cB.width=S;cB.height=S
- const gB=cB.getContext('2d')
- gB.fillStyle='#808080';gB.fillRect(0,0,S,S)
- for(let y=0;y<S;y++){
-  const v=Math.round(112+hash2(y,51)*32)
-  gB.fillStyle=`rgb(${v},${v},${v})`;gB.fillRect(0,y,S,1)
- }
- const bumpMap=new T.CanvasTexture(cB)
- bumpMap.wrapS=bumpMap.wrapT=T.RepeatWrapping
-
- _brassMat=new T.MeshStandardMaterial({
-  map,roughnessMap:roughMap,bumpMap,bumpScale:.004,
-  metalness:.90,roughness:.92,vertexColors:true,name:'escarpment-naval-brass'
- })
- _brassMat.userData.shared=true
- return _brassMat
-}
 
 // Smooth planed milled-lumber handrail materials (longitudinal grain only, zero cross-seams / zero bamboo bands!)
 function getRailMaterials(){
@@ -156,11 +85,6 @@ function addRailBox(arr,a,b,w,h,col){
  basis.setPosition(va.clone().add(vb).multiplyScalar(.5))
  g.applyMatrix4(basis)
  addPart(arr,g,col)
-}
-
-function chainTurn(kit,fn){
- const prev=kit.turn
- kit.turn=ctx=>{prev?.(ctx);fn(ctx)}
 }
 
 // Real-world bearings (degrees clockwise from North) from (35378, -9438) to actual lake landmarks:
@@ -305,13 +229,6 @@ function getBladeTex(){
  _bladeTex=new T.CanvasTexture(c)
  _bladeTex.colorSpace=T.SRGBColorSpace
  return _bladeTex
-}
-
-function sharpSignTex(c){
- const tex=new T.CanvasTexture(c)
- tex.colorSpace=T.SRGBColorSpace
- tex.anisotropy=8
- return tex
 }
 
 // Distinct white-and-crimson maritime semaphore station board (zero dark-charcoal repetition!)
@@ -544,9 +461,9 @@ export function escarpmentTower(kit,bldg,y){
  const timberMat=sharedTimberMaterial()
  const paintMat=sharedPaintedWoodMaterial()
  const metalMat=sharedMetalMaterial()
- const brassMat=getNavalBrassMat()
+ const brassMat=sharedBrassMaterial()
  const {railPaintMat,railWoodMat}=getRailMaterials()
- const stoneMat=sharedEscarpmentStone()
+ const stoneMat=sharedWildRock()
  const azMaps=getAzimuthMaps()
  const azimuthMat=new T.MeshStandardMaterial({
   map:azMaps.map,roughnessMap:azMaps.roughnessMap,bumpMap:azMaps.bumpMap,bumpScale:.006,
@@ -982,8 +899,8 @@ export function escarpmentYard(kit,pr){
  const timberMat=sharedTimberMaterial()
  const paintMat=sharedPaintedWoodMaterial()
  const metalMat=sharedMetalMaterial()
- const brassMat=getNavalBrassMat()
- const stoneMat=sharedEscarpmentStone()
+ const brassMat=sharedBrassMaterial()
+ const stoneMat=sharedWildRock()
  const signMat=new T.MeshStandardMaterial({map:getRoadSignTex(),roughness:.74,metalness:.04,name:'escarpment-road-sign'})
  disposables.push(signMat)
 
@@ -1210,8 +1127,8 @@ export function escarpmentSignalShack(kit,bldg,y){
  const timberMat=sharedTimberMaterial()
  const paintMat=sharedPaintedWoodMaterial()
  const metalMat=sharedMetalMaterial()
- const brassMat=getNavalBrassMat()
- const stoneMat=sharedEscarpmentStone()
+ const brassMat=sharedBrassMaterial()
+ const stoneMat=sharedWildRock()
  const {wall:inWallMat,floor:inFloorMat}=getShackInteriorMats()
 
  const chartMat=new T.MeshStandardMaterial({map:getSignalChartTex(),roughness:.76,metalness:.02,name:'shack-signal-chart'})

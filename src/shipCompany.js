@@ -458,7 +458,7 @@ function dressForDeck(p,wet,foe,cabin=false){
  p.cap=clothe(p.group,kind,l)
 }
 
-export const pipeSmoke=new T.MeshBasicMaterial({name:'Pipe smoke',vertexColors:true,transparent:true,opacity:.24,depthWrite:false})
+export const pipeSmoke=new T.MeshLambertMaterial({name:'Pipe smoke',vertexColors:true,transparent:true,opacity:.24,depthWrite:false})
 const tools=new Map(),up=new T.Vector3(0,1,0),end=new T.Vector3()
 function tool(name){
  if(!tools.has(name)){
