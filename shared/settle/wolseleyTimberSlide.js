@@ -375,6 +375,8 @@ export const wolseleyTimberSlide={
   {id:'delphine',name:'Delphine Chouinard',sex:'f',age:44,craft:'Crown timber scaler',
    looks:'dark slate wool skirt, brass scaling rule under her arm, chalk-dusted apron, neat braid',temper:'brisk',
    day:[[6,'tally-shed','squares the morning Crown log-book'],[10,[-1.4,9.2],'tallies white-pine board-feet off the wharf'],[14,[-6.2,10.4],'checks raft-tow bills with steam-tug skippers'],[19,'tally-shed','inks the evening scale totals by lamp']],
+   home:'tally-shed',
+   trade:{sells:{ink:3,oil:3,wood:3,peg:2,grease:2,cloth:3},buys:{wood:5,furs:6,fish:4}},
    lines:{
     hello:[
      'Bienvenue au quai! Prends une vieille étampe en fer sur mon banc si tu veux un souvenir.',
