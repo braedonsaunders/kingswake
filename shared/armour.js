@@ -16,7 +16,10 @@ export const makes={
  mail:{name:'Steel',guard:62,shot:46,warm:10,weight:48,bonus:'Nobody can shove you off balance.'},
  lakeguard:{issued:true,name:'Lake Guard',guard:57,shot:42,warm:26,weight:41,bonus:'Parry an arrow to ready a riposte.',source:'The outfitter at Thornweir sells the full uniform.',port:'thorn',price:26},
  stove:{name:'Stovepipe Knight',guard:47,shot:31,warm:48,weight:46,bonus:'A hot meal keeps the fire lit against the cold on land.',source:'Make the rest at a weapons bench.',port:'kiln',price:17},
- storm:{name:'Storm Captain',guard:51,shot:39,warm:43,weight:39,bonus:'Your silver gorget rings before a squall arrives.',source:'Dive for lost port relics or visit the royal outfitter in the capital.',port:'crown',price:46,issued:true}
+ storm:{name:'Storm Captain',guard:51,shot:39,warm:43,weight:39,bonus:'Your silver gorget rings before a squall arrives.',source:'Dive for lost port relics or visit the royal outfitter in the capital.',port:'crown',price:46,issued:true},
+ warden:{name:'Winter Warden',guard:44,shot:30,warm:88,weight:38,bonus:'The hood keeps out winter chill on dry land.',source:'Work the set from fur and steel at a weapons bench.',fur:true},
+ sturgeon:{name:'River Sovereign',guard:54,shot:43,warm:37,weight:40,bonus:'The scales keep you warm while swimming.',source:'Find the other scales at the Deux-Rives outfitter.',port:'deux',price:43,issued:true},
+ ranger:{name:'Night Ranger',guard:38,shot:26,warm:31,weight:22,bonus:'Crouch still in darkness to hide from distant camp lookouts.',source:'Win pieces by opening the chests of defeated outlaw camps.',issued:true}
 }
 // How much of a make each place is, and which garment or hat shows it.
 const part={head:.2,body:.45,hands:.15,legs:.1,feet:.1}
@@ -53,6 +56,7 @@ function suit(make,names,cloth,legs,glove,boots){
  for(const [i,at] of Object.keys(part).entries()){
   const [name,detail]=names[i],show=[{hat:'kettle'},{wear:'gansey',dye:cloth},{glove},{wear:'breeches',dye:legs},{wear:'riding',dye:boots}][i]
   const cost=at==='body'?{bar:5,leather:2,cloth:1}:{bar:2,leather:1}
+  if(m.fur)cost.furs=at==='body'?3:1
   armour[make+at[0].toUpperCase()+at.slice(1)]=piece(at,make,name,detail+' '+m.source,cost,'bench','arms',{...show,shell:true})
  }
 }
@@ -77,6 +81,27 @@ suit('storm',[
  ['Squall breeches','Reinforced at the thigh for a wet rope.'],
  ['Boarding boots','A turned cuff and a broad heel to catch a rung.']
 ],0x262f38,0x232330,0x3a251f,0x211714)
+suit('warden',[
+ ['Rime hood','Cut deep enough to keep out the wind and most advice.'],
+ ['Northwind mantle','A silver snow star pins a fall of winter fur to frosted plate.'],
+ ['Icebound mitts','Shearling wraps the wrists beneath the iron.'],
+ ['Snowfield skirts','Divided wool skirts and chased knee cups.'],
+ ['Snowline boots','Turned fur and leather over heavy soles.']
+],0x314153,0x2e3645,0x45362b,0x352a24)
+suit('sturgeon',[
+ ['Scute helm','A high bronze fin. Give low doorways a wide berth.'],
+ ['Sovereign scales','Five courses of river-green scutes, each with its own keel.'],
+ ['Fin bracers','Ridged bronze over supple green leather.'],
+ ['Shingle tassets','Overlapping skirts part on the saddle.'],
+ ['Shoal greaves','Bronze shins flare at the ankle.']
+],0x193831,0x16382e,0x382821,0x29332c)
+suit('ranger',[
+ ['Nightfall mask','The brim conceals the eyes. The bill conceals the price.'],
+ ['Thornwood cloak','A short green cloak over waxed leather, with arrows at the back.'],
+ ['Fletcher’s cuffs','The draw hand is left supple.'],
+ ['Briar breeches','Woven straps hold the knee guards in place.'],
+ ['Quiet boots','Soft heels for a gravel path.']
+],0x273129,0x22231e,0x38261e,0x392821)
 export const armourKeys=Object.keys(armour),bodyPlaces=Object.keys(part)
 export const isArmour=k=>typeof k==='string'&&Object.hasOwn(armour,k)
 export const hasArmour=(p,k)=>isArmour(k)&&(armour[k].free||!!p.gear?.[k])
@@ -140,7 +165,8 @@ export function bite(time,q){
 // Where it settles, for somebody with these clothes on.
 export function coldFor(time,q,p,w,sheltered=false){
  if(sheltered)return 0
- if(!q.swim&&p.fed>time&&setOf(p)==='stove')return 0
+ const suit=wearing(p)
+ if(q.swim?suit.set==='sturgeon':suit.set==='warden'||p.fed>time&&suit.set==='stove')return 0
  const winter=w?.yearStart!=null?seasonAt(w).cold:0
- return Math.max(0,Math.min(100,(bite(time,q)+winter*29)*(q.swim?1:1.25-wearing(p).warm/80)))
+ return Math.max(0,Math.min(100,(bite(time,q)+winter*29)*(q.swim?1:1.25-suit.warm/80)))
 }

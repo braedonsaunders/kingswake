@@ -128,9 +128,9 @@ async function show({make='lakeguard',view='front',wet=false,grade=3,sex='m',sha
  await r.gpu.device.queue.onSubmittedWorkDone()
  return {ready:true,triangles:man.shell?.geometry.index.count/3,cut:cut.key,clothes:outfitted(body.material,true),faults:r.gpu.faults}
 }
-// Forty people in four files. Count the two sets by draw and verify
+// Forty people in four files. Count the sets by draw and verify
 // their instance counts return to zero after the people hand the gear back.
-window.showStreet=async()=>{
+window.showStreet=async(sets=['stove','lakeguard'])=>{
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,innerWidth/innerHeight,.01,150)
  camera.position.set(0,3,11);camera.lookAt(0,1,-1);camera.updateMatrixWorld(true);watchFrom(camera,'high')
  scene.add(sun.clone(),new T.HemisphereLight(0xd0e7ff,0xffeed1,1.1))
@@ -138,7 +138,7 @@ window.showStreet=async()=>{
  street.update.hurry=true
  const folks=Array.from({length:40},(_,i)=>{
   const q=street.add({as:'sailor',detail:0})
-  if(i<10)dressArmour(q,uniformOf(i%2?'lakeguard':'stove',3))
+  if(i<10)dressArmour(q,uniformOf(sets[i%sets.length],3))
   q.put((i%10-4.5)*.9,0,-Math.floor(i/10)*1.8,Math.PI,'idle');return q
  })
  let ready=false

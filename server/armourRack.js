@@ -1,8 +1,18 @@
+import {fits} from '../shared/goods.js'
 import {suits,weapons,loose} from '../shared/armourRack.js'
 import {armour,isArmour,BEST} from '../shared/armour.js'
 import {holdTool,newItem} from '../shared/kit.js'
 import {isGun} from '../shared/arms.js'
 import {isThrown} from '../shared/weapons.js'
+
+// Only grant a missing piece that fits. Leave upgrades in place.
+export function prizePiece(world,p,make,where='Recovered'){
+ const key=suits[make].find(k=>!p.gear[k]&&fits(p,k)>0)
+ if(!key)return
+ p.gear[key]=1
+ world.msg(where+'  ·  '+armour[key].name,'coin',p.id)
+ return key
+}
 
 // Boots used to protect the entire leg. Separate the uppers once, including
 // the pairs somebody left in storage. Their combined weight stays the same.
