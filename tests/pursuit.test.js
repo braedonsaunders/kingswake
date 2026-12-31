@@ -5,6 +5,7 @@ import {district} from '../shared/streets.js'
 import {walkable} from '../shared/lakeside.js'
 import {distance} from '../shared/rules.js'
 import {prepareJustice,finishJustice,jurisdiction} from '../server/justice.js'
+import {rankOf} from '../server/pursuit.js'
 
 function step(w){
  w.w.time+=.1
@@ -32,7 +33,9 @@ test('the inland patrol follows beyond the surveyed streets of all eighteen town
    assert.ok(walkable(w.atlas,q,to.x,to.z,w.w.province)&&!q.swim,port.id)
    step(w)
   }
-  assert.ok(!jurisdiction(w,q)&&p.justice.pursuit,port.id)
+  // Beyond its own streets, even where the road runs on into the next place.
+  assert.ok(jurisdiction(w,q)?.precinct!==false&&jurisdiction(w,q)?.port.name!==port.name,port.id)
+  assert.ok(p.justice.pursuit,port.id+' dropped '+JSON.stringify(p.justice))
   for(let i=0;i<35&&distance(g,p.travel)>3;i++)step(w)
   assert.equal(g.target,p.id,port.id)
   assert.ok(distance(g,start)>18,port.id+' '+distance(g,start))
@@ -56,7 +59,10 @@ test('a submerged fugitive leaves a stationary last sighting and the search wind
  step(w)
  const post=w.watch.posts.get('west'),h=post.hunts.get(p.id),last=h.x
  Object.assign(p.travel,{swim:true,depth:1,x:last+8})
+ // Nobody gives up early: the search for this warrant runs its full length.
  for(let i=0;i<470;i++)step(w)
+ assert.ok(!h.cold&&p.justice.searching)
+ for(let i=0;i<rankOf(p.justice).search*10;i++)step(w)
  assert.equal(h.x,last)
  assert.ok(h.cold&&!p.justice.pursuit&&post.guards.every(g=>!g.target))
 })
@@ -136,4 +142,20 @@ test('searching for a fugitive in water never speaks ground footfall or track li
   assert.ok(!watchCalls.abandon.includes(line),'ground abandon line in water: '+line)
  }
  assert.ok([...spoken].every(l=>waterSearchLines.includes(l)||/water|shore|pier|swam/i.test(l)),'unexpected line in water: '+[...spoken].join(' | '))
+})
+
+test('a ball past a watchman is answered from any range, in every watched town',()=>{
+ const w=new World(),p=w.add('one','Marin')
+ w.action(p,{type:'expedition',op:'land'})
+ for(const port of w.atlas.ports){
+  const d=district(w.atlas,port)
+  p.travel={...d.spawn,pitch:0,steps:0};p.justice=null;p.tool='hands'
+  step(w)
+  const post=w.watch.posts.get(port.id),g=post.guards[0]
+  // Far out, firing past his ear.
+  const at={x:g.x-130,y:g.y+1.5,z:g.z+.8}
+  w.marches.emit({type:'combat',shore:true,kind:'report',gun:'rifle',id:p.id,at,yaw:Math.PI/2,pitch:0})
+  assert.ok(p.justice?.level>=2&&post.hunts.has(p.id),port.id)
+  w.watch.posts.clear()
+ }
 })
