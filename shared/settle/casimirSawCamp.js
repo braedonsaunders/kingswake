@@ -155,6 +155,7 @@ export const casimirSawCamp={
   {id:'odette',name:'Odette Gagnon',sex:'f',age:52,craft:'shanty camp cook',
    looks:'clean flour-dusted apron over a slate-blue wool dress, knotted kerchief, long iron soup ladle and quick sharp smile',temper:'warm',
    day:[[6,'cook-shanty','stirs pea soup in the iron kettle'],[10,[-1.4,6.4],'tends the bean-kettle over the stone cook-fire'],[14,'cook-shanty','bakes molasses bread inside the cook-shanty'],[19,[-1.8,5.8],'serves hot tea beside the evening cook-fire']],
+   home:'cook-shanty',
    trade:{sells:{peasoup:3,bannock:3,oatcakes:4,sprucebeer:4,willowtea:3},buys:{wood:4,grain:5,meat:6}},
    lines:{
     hello:[
@@ -179,6 +180,7 @@ export const casimirSawCamp={
   {id:'wilfrid',name:'Wilfrid Leduc',sex:'m',age:61,craft:'saw-filer & camp smith',
    looks:'steel-rimmed spectacles, scorched leather smith apron, flat mill-file tucked behind his ear, quiet steady hands',temper:'dry',
    day:[[6,'saw-filer-shed','files raker teeth at the saw-filer vise'],[10,'camp-grindstone','sharpens double-bit axes at the grindstone'],[14,'saw-filer-shed','hammers iron log-dogs on the anvil block'],[19,'saw-filer-shed','tallies spare crosscut blades by lantern']],
+   home:'saw-filer-shed',
    trade:{sells:{wedge:3,peg:3,oil:4,grease:3,tools:6},buys:{bar:5,wood:4,charcoal:4}},
    lines:{
     hello:[

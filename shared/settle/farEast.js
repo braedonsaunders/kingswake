@@ -95,7 +95,7 @@ export default [
     }},
    {id:'marianne',name:'Marianne Hamelin',sex:'f',age:52,craft:'storekeeper',looks:'sharp dark eyes, steel spectacles on a ribbon, chalk-dusted apron',temper:'tart',
     day:[[6,'crates1','checks freight crates'],[10,'store','keeps ledger'],[14,'crates1','packs portage orders'],[18,'table1','sips spruce tea'],[21,'home']],
-    home:'cabin1',
+    home:'store',
     trade:{sells:{bannock:2,pemmican:4,oil:3,tools:5,peg:1},buys:{whitefish:3,furs:5,berries:2}},
     lines:{
      hello:['Wipe the sawdust off your soles before you step on my pine boards. I mean it.','Need salt pork, lamp oil or wooden pins? Cash on the counter, no railway chits.','Baptiste thinks ice runs this village. Ledger ink runs this village.'],
@@ -135,7 +135,7 @@ export default [
     }},
    {id:'alderic',name:'Aldéric Gauthier',sex:'m',age:44,craft:'blacksmith',looks:'soot-streaked forearms, leather apron singed at the hem, quiet grin',temper:'dry',
     day:[[6,'grindstone1','grinds ice-saw teeth'],[11,'smithy','forges iron tongs'],[14,'grindstone1','files cant-hooks'],[18,[-3,-10],'rests arms'],[21,'home']],
-    home:'bunkhouse',
+    home:'smithy',
     trade:{sells:{wedge:3,bar:6,tools:6},buys:{ore:3,wood:1}},
     lines:{
      hello:['Don’t touch the tongs on the left rail. They look cold and they aren’t.','I sharpen five-foot ice-saws in November and shoe portage horses in July. Keeps the shoulders even.','Good steel rings like a church bell. Cheap Corvenne scrap sounds like a wet boot.'],
@@ -462,7 +462,7 @@ export default [
     }},
    {id:'odette',name:'Odette Bouchard',sex:'f',age:44,craft:'market keeper',looks:'woven basket on her hip, linen kerchief, quick hands on a brass scale',temper:'practical',
     day:[[7,'crates1','displays fresh berries'],[11,'store','tends dry counter'],[14,'barrels1','checks flour kegs'],[18,'crates1','sweeps shop stoop'],[21,'home']],
-    home:'cottage4',
+    home:'store',
     trade:{sells:{food:2,grain:2,berries:2,sugar:3,cloth:4},buys:{fish:2,wood:1,yarrow:2}},
     lines:{
      hello:['Dry oats, clean twine, garden seed and salt whitefish. Everything weighed honest on the brass pan.','A Toronto lady asked if our lake trout come out of the water boned. Kept a straight face till she left.','Set your packs outside the door, my floor’s narrow.'],
@@ -638,8 +638,8 @@ export default [
   ],
   people:[
    {id:'hamish',name:'Hamish McAllister',sex:'m',age:61,craft:'creamery owner',looks:'thick grey beard, wool braces over a linen shirt, butter-stained cuffs',temper:'stubborn',
-    day:[[5,'belfry','rings six-o-clock bell'],[9,'springtrough','tests cold cream cans'],[14,'cart1','inspects milk wagon'],[18,'table1','tallies farm butter'],[21,'home']],
-    home:'house1',
+    day:[[5,'belfry','rings six-o-clock bell'],[9,'springtrough','tests cold cream cans'],[14,'store','keeps dairy counter'],[18,'table1','tallies farm butter'],[21,'home']],
+    home:'store',
     trade:{sells:{oatcakes:2,bannock:2,food:2,grain:2,sugar:3},buys:{wood:1,berries:2,peg:2,oil:3}},
     lines:{
      hello:['If you heard that bell at quarter to six, that was me reminding the township the sun doesn’t wait for sleepers.','Our butter fetches two cents over market in Corvenne. Secret’s cold spring water and honest salt.','Shut the pasture gate behind you if you walk out back. My Ayrshires think the Bellsound road belongs to them.'],
@@ -666,7 +666,7 @@ export default [
     }},
    {id:'mikko',name:'Mikko Kallio',sex:'m',age:43,craft:'blacksmith',looks:'square jaw, steady blue eyes, heavy leather apron, neat moustache',temper:'calm',
     day:[[6,'grindstone1','grinds wagon axles'],[11,'smithy','shoes draught mare'],[14,'grindstone1','tempers iron hoops'],[18,'woodpile1','stacks birch charcoal'],[21,'home']],
-    home:'cabin1',
+    home:'smithy',
     trade:{sells:{tools:6,wedge:3,peg:1,bar:6},buys:{ore:3,maple:4}},
     lines:{
      hello:['Leave the broken piece on the bench. Tell me what hit it and I’ll tell you if it’s worth welding.','I left the railway rock-cuts three years back for steady wheels and quiet mornings. Better work.','A wheel tire tells you everything about its driver. Loose spokes mean somebody hates grease.'],
@@ -943,7 +943,7 @@ export default [
    {id:'calum',name:'Calum Tierney',sex:'m',age:47,craft:'blacksmith',
     looks:'soot-dark forearms, wide leather apron, burnt flannel sleeves rolled past the elbow',temper:'gruff',
     day:[[6,'grindstone1','dresses iron wedges'],[10,'grindstone1','hammers wagon tires'],[14,'smithy','forges horse shoes'],[19,'fire','drinks spruce beer'],[21,'home']],
-    home:'cabin1',
+    home:'smithy',
     trade:{sells:{wedge:3,bar:6,tools:6,peg:1},buys:{ore:3,charcoal:2,wood:1}},
     lines:{
      hello:['Stand left of the doorway unless you fancy hot scale down your collar.','Every team coming up out of Wasi gorge throws a shoe on bare granite sooner or later. Keeps my bellows fat.','Good charcoal and clean iron bar, that is all a crossing forge asks for.'],
@@ -1288,7 +1288,7 @@ export default [
    {id:'romuald',name:'Romuald Archambault',sex:'m',age:46,craft:'wheelwright and smith',
     looks:'heavy leather apron, soot across his brow, thick forearms',temper:'blunt',
     day:[[6,'smithy','stokes forge coal'],[10,[2.9,-23.0],'fits iron cart tires'],[14,'smithy','forges skidway pins'],[18,'inn','drinks spruce beer'],[21,'home']],
-    home:'cabin2',
+    home:'smithy',
     trade:{sells:{tools:5,peg:1,bar:4},buys:{ore:4,wood:2}},
     lines:{
      hello:['Mind the hot iron by the door! Half the cartwheels on this hill come through my tongs every month.','Steep granite eats wagon rims and canoe skids faster than any flat road in Ontario.','Need solid oak pins or forged strapping? You found the right side of the street.'],
@@ -1613,7 +1613,7 @@ export default [
    {id:'ewan',name:'Ewan MacAllister',sex:'m',age:44,craft:'rail-bender and blacksmith',
     looks:'charcoal-dusted leather apron, rolled wool sleeves, iron tongs resting against his knee',temper:'gruff',
     day:[[6,'smithy','fires rail-bender forge'],[10,[3.6,20.5],'hammers rail fishplates'],[14,'smithy','forges turnout wedges'],[18,'fire','drinks spruce beer'],[21,'home']],
-    home:'cookhouse',
+    home:'smithy',
     trade:{sells:{bar:5,wedge:3,tools:6,peg:1},buys:{ore:4,charcoal:2,wood:1}},
     lines:{
      hello:['Mind the hot rail-spikes by the threshold! Railway iron is thicker than wagon tires and twice as stubborn.','Between bent turnout rods, snapped spout chains, and dray-horse shoes, my bellows never cool till dusk.','Need forged iron bar, stout wedges, or honest hand-tools? Lay your coin on the stump.'],

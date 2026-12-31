@@ -560,7 +560,7 @@ export const scollardTollSmithy={
  people:[
   {id:'gaston',name:'Gaston Deschamps',sex:'m',age:54,craft:'Royal Mail blacksmith',
    looks:'scorched leather forge apron, rolled wool sleeves, iron tongs at his hip, soot-rimmed grin',temper:'hearty',
-   day:[[6,[-7.5,0.6],'hammers hot iron sleigh-runners at the smithy anvil'],[10,[-4.6,-5.8],'hammers loose wagon-tire bolts in the cinder yard'],[14,[-7.8,1.8],'hammers glowing frost calks beside the coal forge'],[19,[-6.4,-2.4],'banks the glowing mail-smithy coals for dusk']],
+   day:[[6,'mail-smithy','hammers hot iron sleigh-runners at the smithy anvil'],[10,[-4.6,-5.8],'hammers loose wagon-tire bolts in the cinder yard'],[14,[-7.8,1.8],'hammers glowing frost calks beside the coal forge'],[19,'mail-smithy','banks the glowing mail-smithy coals for dusk']],
    home:'mail-smithy',
    trade:{sells:{bar:4,wedge:3,peg:2,tools:6,grease:2},buys:{ore:5,wood:4,charcoal:4}},
    lines:{

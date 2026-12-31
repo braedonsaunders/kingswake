@@ -101,8 +101,8 @@ const boomNarrows={
     about:['Chanter Reach is south through the narrow water. Once you clear the rock pinch you smell alder smoke half a mile off.','Aldéric Pilon built my boat when I was nineteen. Still has not asked for the last three dollars.']
    }},
   {id:'mikko',name:'Mikko Koskinen',sex:'m',age:31,craft:'blacksmith',looks:'wide shoulders, scorched leather apron, quiet grey eyes',temper:'quiet',
-   day:[[6,'grind','sets bellows'],[9,'grind','sharpens pikes'],[12,'grind','tempers hooks'],[15,'sawyard','fits handles'],[18,'grind','banks forge'],[21,'cab1']],
-   home:'cab1',
+   day:[[6,'grind','sets bellows'],[9,'grind','sharpens pikes'],[12,'smithy','tempers hooks'],[15,'sawyard','fits handles'],[18,'grind','banks forge'],[21,'smithy']],
+   home:'smithy',
    trade:{sells:{bar:3,wedge:3,tools:2,peg:4},buys:{ore:6,nickel:2,wood:5}},
    lines:{
     hello:['Step back from the slack tub. Hot iron spits when it hits cold water.','Good steel rings clear. Bad iron sulks and snaps on the first frost.','Leave broken pikepoles by the door. I fix them in order of who shouts least.'],
@@ -441,8 +441,8 @@ const graniteBench={
     about:['Ernie Sawtell down at The Little Saw makes decent shingles, though he talks twice as fast as his blade turns.','Paavo uses my clear-heart bundles for the chapel eaves.']
    }},
   {id:'hector-s',name:'Hector Shaw',sex:'m',age:52,craft:'blacksmith',looks:'reddish beard streaked white, soot-blackened arms, leather apron',temper:'booming',
-   day:[[6,'grind','stokes'],[9,'grind','points drills'],[12,'grind','tempers steel'],[15,'wagon','checks tyres'],[18,'grind','banks coals'],[21,'cab3']],
-   home:'cab3',
+   day:[[6,'grind','stokes'],[9,'grind','points drills'],[12,'smithy','tempers steel'],[15,'wagon','checks tyres'],[18,'grind','banks coals'],[21,'smithy']],
+   home:'smithy',
    trade:{sells:{bar:3,wedge:3,tools:2,ore:2},buys:{ore:6,wood:4}},
    lines:{
     hello:['Speak up! Bellows and hammer take the edge off a whisper.','Bring a drill at noon and it is sharp by one. Bring it at ten to six and you hear my sermon on planning.','Red Shaw, thirty years at the anvil. Shoe a horse, weld a tyre, temper a cold-chisel so it bites granite.'],
@@ -1493,8 +1493,8 @@ const copperNarrows={
  ],
  people:[
   {id:'pekka',name:'Pekka Salonen',sex:'m',age:44,craft:'assayer',looks:'acid-stained wool apron, brass balance case, calm sharp blue eyes',temper:'focused',
-   day:[[6,'cores','crushes ore'],[10,'assayfire','runs furnace'],[12,'assayfire','melts sample'],[15,'cores','tags samples'],[18,'assayfire','writes notes'],[21,'cabin']],
-   home:'cabin',
+   day:[[6,'cores','crushes ore'],[10,'assayfire','runs furnace'],[12,'assay','melts sample'],[15,'cores','tags samples'],[18,'assayfire','writes notes'],[21,'assay']],
+   home:'assay',
    trade:{sells:{nickel:2,bar:3,nsteel:1,ore:4},buys:{nickel:4,ore:6,garnet:3,soapstone:4}},
    lines:{
     hello:['Mind the clay crucibles. They still scorch leather an hour after the coal turns black.','See that rust-red streak in dark rock? Sudbury nickel did not stop at the railway tracks.','Speak plain. My balance weighs grains of metal, not investor promises.'],

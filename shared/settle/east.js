@@ -155,8 +155,8 @@ const villages=[
    {
     id:'kerr',name:'Gideon Kerr',sex:'m',age:42,craft:'blacksmith',
     looks:'broad shoulders, singed leather apron, soot streak across his forehead',temper:'gruff',
-    day:[[6,'smithy','lights forge'],[12,'well','drinks'],[13,'smithy','forges bolts'],[21,'house2']],
-    home:'house2',
+    day:[[6,'smithy','lights forge'],[12,'well','drinks'],[13,'smithy','forges bolts'],[21,'smithy']],
+    home:'smithy',
     trade:{sells:{bar:85,tools:75,wedge:48},buys:{ore:32,wood:18,soapstone:450}},
     lines:{
      hello:[
@@ -584,8 +584,8 @@ const villages=[
    {
     id:'bouchard',name:'Remi Bouchard',sex:'m',age:48,craft:'wheelwright',
     looks:'grey moustache, wood-shavings in his hair, heavy spoke-shave in hand',temper:'weary',
-    day:[[6,'smithy','heats tires'],[12,'well','washes soot'],[13,'smithy','sets spokes'],[21,'house1']],
-    home:'house1',
+    day:[[6,'smithy','heats tires'],[12,'well','washes soot'],[13,'smithy','sets spokes'],[21,'smithy']],
+    home:'smithy',
     trade:{sells:{bar:82,peg:16,tools:72,wedge:46},buys:{ore:34,maple:255,wood:20}},
     lines:{
      hello:[
@@ -643,8 +643,8 @@ const villages=[
    {
     id:'agnes',name:'Agnes MacLeod',sex:'f',age:53,craft:'storekeeper',
     looks:'plaid apron, silver spectacles on a ribbon, ledger open on the counter',temper:'tart',
-    day:[[7,'store','opens shutters'],[12,'store','sorts post'],[18,'house2','cooks'],[22,'house2']],
-    home:'house2',
+    day:[[7,'store','opens shutters'],[12,'store','sorts post'],[18,'house2','cooks'],[22,'store']],
+    home:'store',
     trade:{sells:{cloth:44,sugar:36,bannock:44,poultice:42,salve:46,ink:88},buys:{berries:42,yarrow:38,willow:36,furs:62}},
     lines:{
      hello:[
@@ -1011,8 +1011,8 @@ const villages=[
    {
     id:'aino',name:'Aino Salonen',sex:'f',age:46,craft:'camp cook',
     looks:'strong forearms, linen apron, big iron ladle that doubles as a gavel',temper:'stern',
-    day:[[4,'cookhouse','lights ovens'],[11,'cookhouse','ladles soup'],[17,'cookhouse','bakes bread'],[21,'cabin2']],
-    home:'cabin2',
+    day:[[4,'cookhouse','lights ovens'],[11,'cookhouse','ladles soup'],[17,'cookhouse','bakes bread'],[21,'cookhouse']],
+    home:'cookhouse',
     trade:{sells:{peasoup:54,venison:76,bearstew:95,bannock:40,sprucebeer:32},buys:{meat:78,grain:22,fish:22,berries:46}},
     lines:{
      hello:[
@@ -1071,8 +1071,8 @@ const villages=[
    {
     id:'shamus',name:'Shamus Doyle',sex:'m',age:49,craft:'peavey smith',
     looks:'red beard streaked with ash, heavy leather gauntlets, squinting grin',temper:'dry',
-    day:[[6,'smithy','stokes coals'],[12,'cookhouse','eats'],[13,'smithy','forges hooks'],[21,'bunkhouse']],
-    home:'bunkhouse',
+    day:[[6,'smithy','stokes coals'],[12,'cookhouse','eats'],[13,'smithy','forges hooks'],[21,'smithy']],
+    home:'smithy',
     trade:{sells:{bar:84,wedge:44,tools:74},buys:{ore:35,wood:18,stone:24}},
     lines:{
      hello:[
