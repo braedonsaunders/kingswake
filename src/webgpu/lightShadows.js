@@ -1,4 +1,6 @@
-import * as T from 'three/webgpu'
+  // Every third frame is enough to keep a walker's patch under their feet, and
+  // drawing it with the near map cost a whole map a frame in any crowd.
+  const redrawSky=aimed&&(!drawn||!wanted.equals(over)||++age>=3)import * as T from 'three/webgpu'
 import {Fn,If,Loop,ivec2,vec2,vec3,vec4,float,mat4,dot,mix,smoothstep,texture,textureLoad,uniform,renderGroup,
  screenCoordinate,screenSize,uv,materialReference,positionLocal,positionView,cameraViewMatrix,mat3} from 'three/tsl'
 import {row,lightData,dither,rim} from './lightField.js'
