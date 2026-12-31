@@ -52,9 +52,14 @@ test('a shared task, a stool and passing feet give the same result in either ord
 
 test('the two fallers at Windfall have room for both axes',()=>{
  const s=sites.find(s=>s.id==='booth-cutters-camp')
- const [a,b]=['kalevi','emery'].map(id=>personAt(s,s.settle.people.find(p=>p.id===id),896.1))
- assert.equal(a.pose,'chop');assert.equal(b.pose,'chop')
- assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>=1.85)
+ const two=['kalevi','emery'].map(id=>s.settle.people.find(p=>p.id===id))
+ let both=0
+ for(let t=600;t<1300;t+=1.7){
+  const [a,b]=two.map(p=>personAt(s,p,t))
+  if(a.pose!=='chop'||b.pose!=='chop')continue
+  both++;assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>=1.85)
+ }
+ assert.ok(both>0,'they never work side by side')
 })
 
 test('the axes wait while Angus passes the block at Boom Narrows',()=>{
