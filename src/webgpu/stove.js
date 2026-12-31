@@ -1,4 +1,7 @@
 import * as T from 'three/webgpu'
+import {Fn,texture,positionWorld,cameraPosition} from 'three/tsl'
+import {sunDir} from './lightField.js'
+import {smokeLight,smokeLamps} from './smokeLight.js'
 
 // Needle hinges live on the same joints as the dials. Keep them separate
 // from the shared shell so two runners can be out of breath independently.
@@ -15,7 +18,13 @@ function materials(){
  }
  smoke=new T.DataTexture(pixels,64,64)
  smoke.magFilter=T.LinearFilter;smoke.needsUpdate=true
- steam=new T.SpriteMaterial({map:smoke,transparent:true,depthWrite:false})
+ const puff=texture(smoke)
+ steam=new T.SpriteNodeMaterial({transparent:true,depthWrite:false})
+ steam.colorNode=Fn(()=>{
+  const through=positionWorld.sub(cameraPosition).normalize().dot(sunDir).max(0).pow(4)
+  return puff.rgb.mul(smokeLight(.5,through).add(smokeLamps(positionWorld)))
+ })()
+ steam.opacityNode=puff.a
 }
 export function boiler(who,points){
  materials()

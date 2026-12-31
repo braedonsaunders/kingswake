@@ -47,7 +47,6 @@ export function openHold(root,b,k,{w,d,z,y}){
  }
 }
 // --- Steam ---------------------------------------------------------------------
-const day={value:1}
 export function steamworks(root,b,k,[,paint,trim],deck,lights,tie){
  const {L,B,width,half}=k,{at,w,d}=k.h.house,hz=L*at,W=B*w,D=L*d,big=L>24,y=deck.deck(0,hz/half)-.02,tall=big?2.35:k.h.plant?2.08:1.95
  const top=y+tall,open=k.h.plant==='launch',tug=k.h.plant==='tug',screw=open||tug
@@ -135,9 +134,9 @@ export function steamworks(root,b,k,[,paint,trim],deck,lights,tie){
   lights.push(['halo',x,top-.251,v,2.3],['wick',x,top-.33,v,.047,.099])
  }
  // --- smoke
- const count=96,smoke=reek({day},count);root.add(smoke.mesh);smoke.mesh.geometry.instanceCount=0
+ const count=96,smoke=reek(count);root.add(smoke.mesh);smoke.mesh.geometry.instanceCount=0
  const born=Array.from({length:count},()=>null),mouth=new T.Vector3();let next=0,due=0,turn=0,last=null
- return {lampY:y+tall*.72,update(s,t,dt,far,wave){
+ return {lampY:y+tall*.72,update(s,t,dt,far,wave,helm){
   const way=s.speed||0;turn+=(way/R+(s.oars||0)*.9)*dt;wheel.rotation.x=-turn
   if(engine)engine(s,turn,far,wave,t)
   const shown=!s.yard&&far<900&&s.hp>0;smoke.mesh.visible=shown;if(!shown)return
@@ -149,6 +148,7 @@ export function steamworks(root,b,k,[,paint,trim],deck,lights,tie){
   let i=0;for(const p of born){if(!p)continue;const age=t-p.at,life=5+3*p.work;if(age<0||age>life)continue
    const q=age/life,j=i*4,h=i*3;smoke.site.array[j]=p.x+age*(1.1+.5*p.r);smoke.site.array[j+1]=p.y+age*1.25-age*age*.05;smoke.site.array[j+2]=p.z-age*.6*(p.r-.2);smoke.site.array[j+3]=r*1.7+age*(open?.38:big?1.05:.75)
    smoke.habit.array[h]=.15+.6*q;smoke.habit.array[h+1]=p.r;smoke.habit.array[h+2]=(.35+.6*p.work)*(1-q)**1.2*min(1,age*7);i++}
+  smoke.helm(0,helm?i:0)
   smoke.mesh.geometry.instanceCount=i;smoke.site.needsUpdate=smoke.habit.needsUpdate=true
- },light(v){day.value=v}}
+ }}
 }
