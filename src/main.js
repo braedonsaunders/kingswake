@@ -1479,7 +1479,7 @@ for(const name of ['keydown','keyup','pointerdown','mousedown','click','wheel'])
 let nextBite=0
 function takeBite(first=true){
  const eat=quickFood(g.p);if(!eat)return false
- nextBite=g.clock+(first?.5:.35)
+ nextBite=g.clock+(first?.4:.18)
  if(g.odd.seat?.table)g.seats.serve()
  send('use',{kind:eat});return true
 }

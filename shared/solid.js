@@ -50,14 +50,14 @@ function gap(r,x,z){
 // it is in already does not hold it: nobody can be shut in by a wall that
 // arrived round them.
 // 0 clear, 1 solid, 2 leaves that only slow.
-export function drawnAt(id,x,h,z,fromX,fromZ,girth=GIRTH){
+export function drawnAt(id,x,h,z,fromX,fromZ,girth=GIRTH,step=STEP){
  const list=book(id)?.get(bucket(floor(x/WIDE),floor(z/WIDE)))
  if(!list)return 0
  let soft=0,inside
  for(const r of list){
   const near=gap(r,x,z)
   if(near>=girth*girth)continue
-  if(h+HEAD<r[4]||h+STEP>r[5])continue
+  if(h+HEAD<r[4]||h+step>r[5])continue
   if(r[6]){soft=2;continue}
   if(fromX!==undefined){
    // Out of reach of it, or along it, is allowed. Closer is not.

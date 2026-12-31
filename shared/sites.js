@@ -307,6 +307,7 @@ export function siteBlocked(x,y,z,state,sight=false){
  }
  return false
 }
+const within=(o,x,z)=>{const c=o.a?cos(o.a):1,n=o.a?sin(o.a):0,dx=x-o.x,dz=z-o.z;return abs(c*dx-n*dz)<o.w/2+.3&&abs(n*dx+c*dz)<o.d/2+.6}
 // What a place is drawn with, sliced at the height of a body. 1 stops a walker,
 // 2 is leaves. Whoever says where they come from may always go back out.
 export function siteDrawn(x,y,z,fromX,fromZ,state,time){
@@ -314,8 +315,12 @@ export function siteDrawn(x,y,z,fromX,fromZ,state,time){
  for(const s of groundSites(x,z)){
   if(s.gone||s.crawler||hypot(s.x-x,s.z-z)>s.r+30||fogAbsent(s,time,state))continue
   const p=toLocal(s,x,z),h=y-s.y-(s.settle?.floating?floatHeightAt(s,p.x,p.z,time):0)
+  // A gate is drawn shut. Whether it is, only the lake knows, and siteBlocked asks it.
+  if(!s.settle&&(s.gates??=s.solids.filter(o=>o.gate||o.lock)).some(o=>abs(p.x-o.x)<(o.w||2*o.r)/2+.8&&abs(p.z-o.z)<(o.d||2*o.r)/2+.8))continue
   const from=fromX===undefined?undefined:toLocal(s,fromX,fromZ)
-  const v=drawnAt(s.id,p.x,h,p.z,from?.x,from?.z)
+  // The next treads of a stair are higher than the one underfoot, not in the way.
+  const stair=!s.settle&&(s.stairs??=s.floors.filter(o=>o.to!==undefined)).some(o=>within(o,p.x,p.z))
+  const v=drawnAt(s.id,p.x,h,p.z,from?.x,from?.z,undefined,stair?1.15:undefined)
   if(v===1)return 1
   met=max(met,v)
  }
