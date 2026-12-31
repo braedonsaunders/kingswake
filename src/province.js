@@ -781,7 +781,7 @@ export async function province(renderer,chart,g,api,ready){
   }
   g.angling?.draw(scene,camera,sea.wave)
   if(landing)yield
-  g.safe('lamps',()=>{g.roofed=inside.some(q=>within(q,-.05));const under=covered()||(g.fog?.inside||0)>.25;burnLamps(g.day,under);lamps.update(camera.position,g.day,under)})
+  g.safe('lamps',()=>{g.roofed=inside.some(q=>within(q,-.05));const under=covered()||(g.fog?.inside||0)>.25;burnLamps(g.day,under);lamps.update(camera.position,g.day,under,underground)})
   const standAlbedo=((Math.round(mood.ar*255)&255)<<16)|((Math.round(mood.ag*255)&255)<<8)|(Math.round(mood.ab*255)&255)
   if(underground){
    sea.uniforms.keyLight.intensity*=1-underground

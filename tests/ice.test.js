@@ -89,7 +89,6 @@ test('a player and an unattended horse return to dry ground after a thaw, includ
 
 test('a cutter caught away from port stays intact on reconnect, her captain can step off and send her back to berth',async()=>{
  const {district}=await import('../shared/streets.js')
- const {underway}=await import('../server/flotilla.js')
  const {world}=winter(),p=world.add('pilot','Pilot')
  p.first={s:4};p.travel=null;p.atYard=false
  world.w.fleet.enemies=[]
@@ -115,8 +114,7 @@ test('a cutter caught away from port stays intact on reconnect, her captain can 
  const west=district(thaw.atlas.source,thaw.atlas.ports.find(p=>p.id==='west'))
  r.travel={...west.spawn,pitch:0,steps:0}
  thaw.action(r,{type:'fleet',op:'send',uid:s.uid})
- assert(s.eta,notices.join(' '))
- thaw.w.time=s.eta+1;underway(thaw)
+ assert(/at the pier/.test(notices.at(-1)),notices.join(' '))
  assert(!s.eta&&!s.active&&s.port==='west'&&!s.waiting)
  assert.equal(s.hp,hp)
 })

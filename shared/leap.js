@@ -22,3 +22,13 @@ export function jump(q,dt,pressed){
  }
  return q.spring-18*q.airTime
 }
+// The head has met a roof: no higher than that, and down again from there. The
+// clock moves on to the same height on the way down, so that the lake, which
+// reckons the arc from that clock alone, has the feet in the same place.
+export function bump(q,room){
+ if(!(q.lift>room))return false
+ q.lift=Math.max(0,room)
+ const peak=q.spring/18
+ if(q.airTime<peak)q.airTime=2*peak-q.airTime
+ return true
+}

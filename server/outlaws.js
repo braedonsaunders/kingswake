@@ -530,7 +530,7 @@ export function ignite(game,p,stop,impact,defend){
     if(e.group!==c.id||e.hp<=0||force(e)<=0)continue
     impact(game,e,p,force(e),'smash',{x:e.x,y:e.y+1,z:e.z},.8)
    }
-   for(const q of game.active.values())if(!q.down&&q.hp>0&&force(q)>0)defend(game,q,at,force(q),'shot')
+   for(const q of game.active.values())if(!q.down&&q.hp>0&&!game.below?.has(q.id)&&force(q)>0)defend(game,q,at,force(q),'shot')
    return
   }
  }

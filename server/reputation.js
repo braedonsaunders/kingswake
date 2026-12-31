@@ -17,6 +17,14 @@ export function recordOffence(world,p,port,crime,n,level=2){
  j.heal=now+DAY/6
  return t
 }
+// Until now a spade swung beside a friend was an assault, and an admirer buried
+// in the woods a murder. Everybody on an older lake starts again with a clean
+// record, once.
+export function pardon(world){
+ if(world.w.pardoned)return
+ world.w.pardoned=1
+ for(const p of Object.values(world.people))if(p.justice&&!p.justice.duration)p.justice={level:0,fine:0}
+}
 export function reportCrime(world,p,at,crime,n,level=2){
  if(!p||world.alone)return
  const now=world.w.time,here=lawAt(world.atlas,at.x,at.z),port=here?.port||world.atlas.nearest(at.x,at.z)

@@ -48,35 +48,22 @@ test('the crew pilot recalls past piers and moored hulls at both ends',()=>{
  }else for(const [a,b,hull] of [['west','oak','swift'],['ash','west','swift'],['thorn','cairn','trader'],['saint','bell','crown']])crossing(ports.find(p=>p.id===a),ports.find(p=>p.id===b),hull)
 })
 
-test('a ship waits off if another captain takes her place on the way',async()=>{
- const {underway}=await import('../server/flotilla.js')
- for(const late of [false,true]){
-  const notices=[],w=new World(undefined,m=>{if(m.type==='notice')notices.push(m.text)}),owner=w.add('owner','Rowan'),other=w.add('other','Jack'),[west,oak]=w.atlas.ports
-  const s=owner.ship
-  owner.first={s:3};other.first={s:3}
-  const berth=mooring(oak,s,w.atlas),start=mooring(west,s,w.atlas)
-  Object.assign(s,{port:west.id,x:start.x,z:start.z,yaw:start.yaw})
-  const occupy=()=>Object.assign(other.ship,{active:false,port:oak.id,x:berth.x,z:berth.z,yaw:berth.yaw})
-  if(!late)occupy()
-  else Object.assign(other.ship,{active:true,anchor:false})
-  owner.travel={x:oak.landX,z:oak.landZ,y:1,yaw:0,steps:0}
-  w.w.fleet.enemies=[]
-  w.action(owner,{type:'fleet',op:'send',uid:s.uid})
-  assert.ok(s.eta,late+' '+notices.at(-1))
-  if(late){
-   const r=w.deliveries[s.uid]
-   assert.ok(r.into)
-   w.w.time=r.into.at-.15;underway(w)
-   occupy()
-  }
-  w.w.time=s.eta;underway(w)
-  assert.ok(s.waiting&&!s.eta&&!s.harbourPlan)
-  assert.ok(range(s,berth)>specs(s).B)
-  assert.equal(touching(barriers(w.atlas,s,55,[],[{...specs(other.ship),...other.ship}]),s,specs(s)),0)
- }
+test('a ship sent for lies off when another captain has the berth',()=>{
+ const notices=[],w=new World(undefined,m=>{if(m.type==='notice')notices.push(m.text)}),owner=w.add('owner','Rowan'),other=w.add('other','Jack'),[west,oak]=w.atlas.ports
+ const s=owner.ship
+ owner.first={s:3};other.first={s:3}
+ const berth=mooring(oak,s,w.atlas),start=mooring(west,s,w.atlas)
+ Object.assign(s,{port:west.id,x:start.x,z:start.z,yaw:start.yaw})
+ Object.assign(other.ship,{active:false,port:oak.id,x:berth.x,z:berth.z,yaw:berth.yaw})
+ owner.travel={x:oak.landX,z:oak.landZ,y:1,yaw:0,steps:0}
+ w.w.fleet.enemies=[]
+ w.action(owner,{type:'fleet',op:'send',uid:s.uid})
+ assert.ok(s.waiting&&!s.eta&&!s.harbourPlan,notices.at(-1))
+ assert.ok(range(s,berth)>specs(s).B)
+ assert.equal(touching(barriers(w.atlas,s,55,[],[{...specs(other.ship),...other.ship}]),s,specs(s)),0)
 })
 
-test('ship recall that is not possible says why for chase, search, custody and already underway',async()=>{
+test('ship recall that is not possible says why for chase, search, and custody',async()=>{
  const {recallBlock}=await import('../shared/flotilla.js')
  assert.ok(recallBlock,'expected recallBlock export')
  const notices=[],w=new World(undefined,m=>{if(m.type==='notice')notices.push(m.text)})
@@ -105,9 +92,5 @@ test('ship recall that is not possible says why for chase, search, custody and a
  p.justice={level:2,fine:8,pursuit:false,searching:false}
  assert.equal(recallBlock(w.w,p,s,w.w.time),'')
  const okMsg=send()
- assert.ok(s.eta,'recall succeeds after search ends: '+okMsg)
-
- // Sending again while already underway says why instead of failing silently
- const etaMsg=send()
- assert.match(etaMsg,/already on the way/i)
+ assert.ok(!s.eta&&s.port===oak.id,'recall succeeds after search ends: '+okMsg)
 })

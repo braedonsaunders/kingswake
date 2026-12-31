@@ -56,6 +56,8 @@ const dot=(a,b,angle)=>((a.x-b.x)*sin(angle)+(a.z-b.z)*cos(angle))/max(.001,dist
 const crew=game=>[...game.active.values()]
 // Nobody strikes at somebody who is already lying down.
 const standing=game=>crew(game).filter(p=>!p.down&&!game.away?.(p))
+// Those an enemy on the ground can come after.
+const exposed=(game,players)=>game.below?.size?players.filter(p=>!game.below.has(p.id)):players
 
 // Only persistent results belong in the save. A guard edge, an arrow in
 // flight, or an outstanding attack must never be inherited on reconnect.
@@ -1095,16 +1097,16 @@ export function duel(game,e,p,{gap,same,chase,shift}){
 }
 export const outlawOps={ground,approach,fight,defend,place,campRoutine,wake,sight:(game,a,b,h)=>!obscured(game,a,b)&&!obstacle(game,point(a,1.55),{x:b.x,y:b.y+h,z:b.z})}
 export function tickCombat(game){
-  const {w,combat}=game,players=standing(game)
+  const {w,combat}=game,everyone=standing(game),players=exposed(game,everyone)
   for(const p of game.active.values())if(p.reload&&(p.down||game.away?.(p)))p.reload=null
-  if(!players.length){
+  if(!everyone.length){
     combat.cuts.length=combat.shots.length=0
     if(game.hunt)for(const p of game.active.values())leaveHunt(game,p.id)
     for(const e of w.enemies)if(e.wind){e.wind=0;e.next=w.time+.7}
     return
   }
   for(const id of combat.stances.keys())if(!game.active.has(id))combat.stances.delete(id)
-  for(const p of players){
+  for(const p of everyone){
     const state=stance(game,p)
     if(p.spar&&!partner(game,p))endSpar(game,p)
     if(p.challenge?.until<w.time)p.challenge=null
@@ -1118,7 +1120,7 @@ export function tickCombat(game){
   if(game.hunt){
     for(const e of [...w.enemies,...Object.values(game.hunt.animals)]){
       if(!e.bleed||e.hp<=0)continue
-      const p=players.find(p=>p.id===e.bleed.by)
+      const p=everyone.find(p=>p.id===e.bleed.by)
       if(!p||w.time>e.bleed.until)delete e.bleed
       else if(e.bleed.at<=w.time){
         e.bleed.at+=1
@@ -1126,6 +1128,11 @@ export function tickCombat(game){
       }
     }
     tickHunt(game,players,{stance,visible,defend})
+  }
+  // Everybody is down a mine: nothing goes on up here on their account.
+  if(!players.length){
+    for(const e of w.enemies)if(e.wind){e.wind=0;e.next=w.time+.7}
+    return remember(game)
   }
   encountersTick(game,players)
   roadsAtNight(game,players)

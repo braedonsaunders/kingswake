@@ -2,7 +2,7 @@ import * as T from 'three/webgpu'
 import {Fn,If,Loop,float,vec2,vec3,vec4,mix,smoothstep,max,min,step,uniform,texture,attribute,varyingProperty,
  positionWorld,modelViewMatrix,modelWorldMatrix,modelWorldMatrixInverse,cameraPosition,cameraViewMatrix,cameraWorldMatrix,
  positionGeometry,positionPrevious} from 'three/tsl'
-import {noise,day,wetness,sunDir,lightData} from './lightField.js'
+import {deep,noise,day,wetness,sunDir,lightData} from './lightField.js'
 import {smokeLight,smokeLamps} from './smokeLight.js'
 import {lampBurns} from '../lamplit.js'
 
@@ -156,7 +156,7 @@ function fireColour(sheet,look,dye,power){
   const f=q.dot(q).mul(-3.05).exp().mul(smoothstep(.28,1,d).oneMinus(),density,.84)
   c.assign(vec4(dye.add(smokeLamps(positionWorld).mul(.45)).mul(f),f))
  }).Else(()=>{
-  c.assign(vec4(vec3(1,.32,.034).mul(float(.055).div(d.add(.055)).sub(.052).max(0),day.mul(-.56).add(.69)),0))
+  c.assign(vec4(vec3(1,.32,.034).mul(float(.055).div(d.add(.055)).sub(.052).max(0),mix(day.mul(-.56).add(.69),.3,deep)),0))
  })
  c.mulAssign(fade.mul(power))
  max(c.r,c.a).lessThan(.002).discard()

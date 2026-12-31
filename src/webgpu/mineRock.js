@@ -51,7 +51,7 @@ export function mineRock(mat,lights,sight=uniform(0)){
     const glance=facets.dot(half).abs().pow(17).mul(spark,smoothstep(2.1,4,d),1.4)
     const flash=mix(vec3(.8),vec3(1.29,1.05,.64),metalness).mul(gloss.add(glance))
     const beam=lamp.w.mul(smoothstep(8,14,d).oneMinus()).div(d.mul(d).add(3.4))
-    glow.addAssign(rock.mul(rim.mul(.84).add(.16),metalness.mul(.75).oneMinus()).add(gleam,flash).mul(beam,vec3(1,.72,.47)))
+    glow.addAssign(rock.mul(rim.mul(.84).add(.16),metalness.mul(.75).oneMinus()).add(gleam,flash).mul(beam,vec3(1,.64,.35)))
    }
    return glow
   },output:({colour})=>colour}

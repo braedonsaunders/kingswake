@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
-import {underway,prizeHull} from '../server/flotilla.js'
+import {prizeHull} from '../server/flotilla.js'
 import {trafficNear,damageBoat} from '../server/marine.js'
 import {settle} from '../server/navy.js'
 import {helm} from './helm.js'
@@ -48,7 +48,7 @@ test('each hull keeps its own fittings, ammo, wear and cargo. Unselected ships r
  w.remove(p)
  assert.equal(w.snap().w.province.berths.length,3)
 })
-test('a swimmer calls a spare, watches her approach through a restart, climbs the ladder and casts off where she stopped',()=>{
+test('a swimmer calls a spare, finds her alongside, still there after a restart, climbs the ladder and casts off where she stopped',()=>{
  const {w,p}=start()
  refit(w,p,'trader','Dancer');swim(p)
  const s=p.ships[0],from={...s},q=w.add('2','Two')
@@ -56,14 +56,9 @@ test('a swimmer calls a spare, watches her approach through a restart, climbs th
  fleet(w,q,'send',s);assert.ok(!s.eta)
  fleet(w,p,'take',s);assert.ok(!p.travel.aboard)
  fleet(w,p,'send',s)
- assert.ok(s.eta>w.w.time&&s.eta<=w.w.time+120)
- assert.equal(s.x,from.x)
- assert.equal(gangway(w.atlas,w.w.province,s),null)
- w.w.time+=6;underway(w)
- assert.ok(range(from,s)>3)
+ assert.ok(!s.eta&&range(from,s)>3)
  const next=restart(w),r=next.add('1','One'),other=r.ships[0]
- assert.equal(other.x,s.x);assert.equal(other.eta,s.eta)
- next.w.time=s.eta;underway(next)
+ assert.equal(other.x,s.x)
  assert.ok(other.waiting&&range(other,r.travel)<5)
  const end={...other}
  fleet(next,r,'take',other)
@@ -109,8 +104,7 @@ test('a town can build several real piers. Recall fills a free berth with a gang
  const pier=piers.find(o=>o.id!==spare.port&&fitsPier(a,o,s))
  assert.ok(pier)
  p.atYard=false;p.travel={x:pier.own.x,z:pier.own.z,y:pier.own.y,steps:0,yaw:0,pitch:0}
- fleet(w,p,'send',s);assert.ok(s.eta)
- w.w.time=s.eta;underway(w)
+ fleet(w,p,'send',s)
  assert.ok(s.port!==spare.port&&s.port.startsWith('own.'))
  for(const ship of [spare,s])assert.ok(gangway(a,v,ship).foot)
  const d=gangway(a,v,spare),uid=spare.uid
@@ -132,13 +126,8 @@ test('a swimmer at West Reach can call an anchored Tern off the beach at Button 
  Object.assign(s,{active:true,anchor:true,yaw:1.043978,x:-19778.455,z:-711.185})
  assert.ok(!floatable(w.atlas,s,specs(s)))
  fleet(w,p,'send',s)
- const trip=w.deliveries[s.uid]
- assert.ok(trip?.off,notices.at(-1))
- assert.equal(trip.off.runs[0][0],-1)
- assert.ok(range(delivery(trip,w.w.time),s)<.01)
- assert.ok(floatable(w.atlas,{...trip.points[0],yaw:s.yaw},specs(s)))
- assert.ok(trip.secs<=120)
- assert.ok(range(delivery(trip,s.eta),p.travel)<6)
+ assert.ok(!s.active&&s.waiting,notices.at(-1))
+ assert.ok(floatable(w.atlas,s,specs(s))&&range(s,p.travel)<6)
 })
 
 test('a recall cannot back across a spit of land',()=>{
@@ -164,4 +153,13 @@ test('an outside mooring leaves the West Reach pilot a way in from either approa
   }
   assert.ok(!boat.active);assert.equal(boat.port,'west')
  }
+})
+
+test('a ship comes at once to a dock built on a far shore, however shut in the bay is',()=>{
+ const {w,p,s,notices}=start()
+ // Every metre of water between here and there is walled off.
+ const h=w.atlas.height.bind(w.atlas),q={x:-22616,z:-331};swim(p,q.x,q.z)
+ w.atlas.height=(x,z)=>Math.hypot(x-q.x,z-q.z)>60&&Math.hypot(x-q.x,z-q.z)<400?4:h(x,z)
+ const at=performance.now();fleet(w,p,'send',s)
+ assert.ok(range(s,p.travel)<30&&s.waiting,notices.at(-1));assert.ok(performance.now()-at<200)
 })

@@ -50,6 +50,8 @@ function grain(){
 // Lamplight about the eye, drawn by lampfield.js: fine below, coarse above.
 export const lampMap=new T.DataTexture(new Uint16Array(lampSize*lampRows*4),lampSize,lampRows,T.RGBAFormat,T.HalfFloatType)
 lampMap.minFilter=lampMap.magFilter=T.LinearFilter;lampMap.needsUpdate=true
+// How far below ground the eye is, from none to all.
+export const deep=uniform(0).setGroup(renderGroup)
 export function setLamps(x=1e6,z=1e6,k=0,n=0){set(6,x,z,k,n)}
 setLamps()
 // Below both of them, the decks of one steamer in her own frame, side by side.

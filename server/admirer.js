@@ -1,7 +1,7 @@
 import {absent} from '../shared/citizens.js'
 import {roadThreat} from '../shared/marches.js'
 import {admirer} from '../shared/admirer.js'
-import {townAt,nearbyGround} from '../shared/lakeside.js'
+import {townAt,nearbyGround,inDig} from '../shared/lakeside.js'
 import {district} from '../shared/streets.js'
 
 // Keep the trail out of the save and the packet. Only the companion's
@@ -10,10 +10,15 @@ const trails=new WeakMap()
 export function walkAdmirers(world){
  for(const p of world.active.values()){
   const f=p.fan
+  // Whoever has been buried stays away for days, and comes back as they came the
+  // first time: in a town, on the street.
+  if(f&&world.w.province.casualties?.['fan.'+p.id]?.hp===0){delete p.fan;p.fanAt=world.w.time+admirer.rest;continue}
   if(!f||f.state!=='follow'){trails.delete(p);continue}
   const q=p.travel,key='fan.'+p.id
   if(!q||p.flight||p.soar){trails.delete(p);delete f.foot;continue}
   if(absent(world.w,key)||world.w.province.casualties?.[key]?.alarm>world.w.time)continue
+  // Nobody follows anybody down a shaft. They wait at the top of it.
+  if(inDig(world.atlas,q,1.9)){trails.delete(p);if(f.foot)f.foot.walk=0;continue}
   let path=trails.get(p)
   if(!path){path=[];trails.set(p,path)}
   const last=path.at(-1),gap=last?Math.hypot(q.x-last.x,q.z-last.z):Infinity
@@ -46,7 +51,7 @@ const send=(world,p,op)=>world.emit({type:'fan',id:p.id,op})
 export function tickAdmirer(world,p){
  const {w}=world,f=p.fan,q=p.travel
  if(f?.state==='dunk'&&w.time>f.at+admirer.wet){p.fan={state:'follow',wet:w.time+60};send(world,p,'wet');return}
- if(f||!q||p.flight||q.swim||p.hp<=0||p.justice?.level>0||!(p.beat?.length||p.honor))return
+ if(f||p.fanAt>w.time||!q||p.flight||q.swim||p.hp<=0||p.justice?.level>0||!(p.beat?.length||p.honor))return
  const town=townAt(world.atlas,q.x,q.z)
  if(!town){p.famous=0;return}
  // Not in the same breath as the title itself.

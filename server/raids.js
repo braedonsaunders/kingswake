@@ -629,7 +629,7 @@ function muster(world,c,now){
  if(call.ring&&now>=call.ring){call.ring=0;if(!call.rung)ring(world,c)}
  if(call.tryLand&&now>=call.tryLand&&call.st==='sail')return landed(world,c)
  if(['sail','over','away'].includes(call.st))return void(call.st==='over'&&(!d.boat||d.raid.over)&&end(world,c))
- const boss=call.men[0],near=[...area.active.values()].filter(p=>p.hp>0&&!p.down&&!p.swim&&!p.deck&&distance(p,h)<130)
+ const boss=call.men[0],near=[...area.active.values()].filter(p=>p.hp>0&&!p.down&&!p.swim&&!p.deck&&!area.below?.has(p.id)&&distance(p,h)<130)
  for(const m of call.men)if(!m.fell&&!m.aboard&&m.e.hp<=0){m.fell=true;call.down++;drop(world,c,m);w.province.enemies=w.province.enemies.filter(e=>e!==m.e);tell(world,c)}
  // Somebody would not wait to be spoken to.
  if(call.st==='line'||call.st==='talk'){

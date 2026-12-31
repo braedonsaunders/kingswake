@@ -958,7 +958,8 @@ function attack(fill=false,special=false,load=false){
   g.swing=0;send('combat',{move:g.p.skills.fighting>=2?'bash':'shove'});return
  }
  g.swing=.001
- if(g.p.tool!=='bow')g.crowd?.swing(),g.callers?.swing()
+ // Digging or building beside somebody is not hitting them.
+ if(g.p.tool!=='bow'){if(!['shovel','hammer','pick','drill','axe','lantern'].includes(g.p.tool))g.crowd?.swing();g.callers?.swing()}
  const level=g.p.tool==='shovel'&&strokes[g.stroke].level?g.gradeAt():undefined
  if(g.p.tool==='shovel'&&g.earthTools.id==='fill')fill=true
  ocean.move('attack',{fill,stroke:g.stroke,width:g.width,level,track:['track','prop'].includes(strokes[g.stroke]?.fit)&&k==='shovel'?g.trackAim:undefined,at:g.sight?g.butts.now:undefined})

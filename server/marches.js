@@ -147,14 +147,21 @@ export function leaveRoad(world,p){
  const area=world.marches
  if(!area?.active.has(p.id))return
  leaveJustice(world,p)
- area.active.delete(p.id);area.steps?.delete(p.id)
+ area.active.delete(p.id);area.steps?.delete(p.id);area.below?.delete(p.id)
  leaveHunt(area,p.id)
  resetCombat(area,p)
 }
+// Whoever is down a mine fights with whatever is down there with them. Nobody on
+// the ground above knows they are there.
+function sound(world,area,p){
+ const below=area.below??=new Set()
+ if(!inDig(world.atlas,p.travel,1.9))below.delete(p.id)
+ else if(!below.has(p.id)){below.add(p.id);leaveHunt(area,p.id)}
+}
 export function marchAction(world,p,a){
- if(!p.travel||p.travel.swim||p.hp<=0||inDig(world.atlas,p.travel,1.9))return
+ if(!p.travel||p.travel.swim||p.hp<=0)return
  const area=world.marches,q=avatar(p)
- area.active.set(p.id,q)
+ area.active.set(p.id,q);sound(world,area,p)
  const {combat}=area,cuts=combat.cuts.length,shots=combat.shots.length
  combatAction(area,q,a)
  const fired=combat.cuts.length>cuts&&!!combat.cuts.at(-1)?.gun
@@ -196,7 +203,8 @@ export function tickMarches(world){
  tickLoot(world)
  const area=world.marches,{w}=area
  for(const p of world.active.values()){
-  if(p.travel&&!p.flight&&!p.soar&&!inDig(world.atlas,p.travel,1.9)){
+  if(p.travel&&!p.flight&&!p.soar){
+   sound(world,area,p)
    const q=avatar(p),last=(area.steps??=new Map()).get(p.id)
    if(last&&distance(q,last)>.05)q.moving=w.time
    area.steps.set(p.id,{x:q.x,z:q.z});area.active.set(p.id,q)

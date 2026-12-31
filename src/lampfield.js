@@ -8,7 +8,7 @@
 // and the light times how high it hangs. One fetch gives back a brightness, a
 // direction and a distance.
 import * as T from 'three'
-import {lampMap,lampSize as N,setLamps,setMover,movers} from './webgpu/light.js'
+import {deep,lampMap,lampSize as N,setLamps,setMover,movers} from './webgpu/light.js'
 import {gatherWonders} from './webgpu/wonders.js'
 import {nearbyLamps} from './webgpu/lightLamps.js'
 import {fires,fireRevision} from './flames.js'
@@ -137,9 +137,12 @@ export function makeLampfield(g){
   get dark(){return off||!ready?0:dusk},
   lit(x,y,z){for(const l of known)if(abs(l.x-x)<2.6&&abs(l.z-z)<2.6&&abs(l.y-y)<3)return true;return false},
   info:()=>({centre,n:known.length,busy:!!job,took,runs,clustered:nearby?.clusters.lights.length||0,shadows:nearby?.shadows.active||0}),
-  update(eye,day,indoors){
+  // Below ground it is always dark, whatever the hour, and what stands there is
+  // lit by the same torches as the rock beside it and as strongly.
+  update(eye,day,indoors,under=0){
    if(off)return setLamps()
-   const dark=dusk=min(1,max(0,1-day))**1.6,want=dark>.004||indoors
+   deep.value=under
+   const night=min(1,max(0,1-day))**1.6,dark=dusk=night+(.55-night)*under,want=dark>.004||indoors
    if(going.length>movers)going.sort((a,b)=>hypot(a.x-eye.x,a.z-eye.z)-hypot(b.x-eye.x,b.z-eye.z))
    for(let i=0;i<movers;i++){const q=going[i];setMover(i,q?.x||0,q?.y||0,q?.z||0,q?q.I*max(dark,q.day||0):0,q?.beam)}
    const n=min(going.length,movers);going.length=0

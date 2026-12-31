@@ -539,7 +539,33 @@ export function stride(chart,q,dx,dz,dt,w,{leap=false,settle=false}={}){
 }
 const round=[0,1,2,3,4,5,6,7].map(i=>[.42*Math.sin(i*Math.PI/4),.42*Math.cos(i*Math.PI/4)])
 const shy=(town,x,z,y)=>{for(const [a,b] of round)if(town.reserved(x+a,z+b)&&town.ground(x+a,z+b)>y)return true;return false}
+// How far up somebody in the air can go before their head is in rock or in the
+// ceiling of whatever they are standing in.
+export function airRoom(chart,p,w,want=p.lift||0){
+ if(!(want>0)||p.swim)return want
+ const {x,y,z}=p,head=stature(p)-.08,builds=(w?.builds||[]).filter(b=>b.done&&Math.abs(x-b.x)<12&&Math.abs(z-b.z)<12&&!structureCollision(b,p,.19))
+ const q={x,y,z,posture:posture(p)}
+ for(let up=.12;;up+=.12){
+  const h=Math.min(want,up);q.y=y+h
+  if(chart.solid(x,y+head+h,z)||builds.some(b=>structureCollision(b,q,.19)))return Math.max(0,h-.12)
+  if(h===want)return want
+ }
+}
+// A roof stops the jump, not the runner. Where there is no room for the whole
+// of the leap there may be room for less of it.
 export function walkable(chart,p,x,z,w,checkGrove=true){
+ if(tread(chart,p,x,z,w,checkGrove))return true
+ const full=p.swim?0:p.lift||0
+ if(!(full>.02))return false
+ for(const share of [.72,.46,.22,0]){
+  p.lift=full*share
+  const ok=tread(chart,p,x,z,w,checkGrove)
+  p.lift=full
+  if(ok)return true
+ }
+ return false
+}
+function tread(chart,p,x,z,w,checkGrove){
  if(caveNear(x,z)){
   const s=hollow(x,p.y,z,p.swim?1.24:.65)
   if(s)return caveStep(p,x,z,s,w)

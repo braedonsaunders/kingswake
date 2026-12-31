@@ -91,6 +91,7 @@ import {landOf,onSurface} from '../shared/holds.js'
 import {tuneAction,tickTunes} from './tunes.js'
 import {tickFlights,flightAction} from './flight.js'
 import {cardAction,tickCards} from './cards.js'
+import {pardon} from './reputation.js'
 import {justiceAction,justiceBlocked,strikeBody} from './justice.js'
 import {initWorkshop,workshopAction} from './workshop.js'
 import {joineryAction} from './joinery.js'
@@ -121,7 +122,7 @@ export class World{
   if(saved&&!saved.separateLegs)splitBoots(this.people,this.w.province)
   if(saved){restoreAmmo(this);fillBalances(this.people,this.w.province)}
   refit(this.w.province.builds)
-  initWorkshop(this)
+  initWorkshop(this);pardon(this)
   initRealm(this)
   this.earth=saved?.earth||[]
   kinfolk(this)

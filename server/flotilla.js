@@ -6,7 +6,7 @@ import {canBoard,gangway} from '../shared/gangway.js'
 import {unsold,osricLine} from '../shared/firstLight.js'
 import {roadThreat} from '../shared/marches.js'
 import {emptyGoods} from './goods.js'
-import {fitsPier,controlsPier,rendezvous,delivery,passage,pilotLeg,recallBlock,soundings} from '../shared/flotilla.js'
+import {fitsPier,controlsPier,rendezvous,delivery,pilotLeg,recallBlock,soundings} from '../shared/flotilla.js'
 
 const portOf=(world,id)=>harbour(world.w.province,id)||world.atlas.ports.find(o=>o.id===id)
 export function* shipsOf(world){
@@ -241,13 +241,13 @@ export function fleetAction(world,p,a,board){
  const to=destination(world,p,s,q)
  if(!to)return fail('There is no deep water nearby. Move closer to the lake.')
  if(range(s,to)<2||to.port===s.port&&!s.active&&!s.waiting)return fail(s.name+' is already here.')
- const trip=passage(world.atlas,s,to,now,{land:w.province,ships:moored(world,s,true)})
- if(!trip)return fail('The crew cannot reach you through deep water. Try another shore.')
- settled(s,s,s.port);s.rev++;s.eta=now+trip.secs;s.destination=to.port;s.anchor=false
- delete s.rented;delete s.waiting
- world.deliveries[s.uid]=trip
- s.harbourPlan=pilotLeg(trip,now)
- fail(s.name+' will arrive in '+Math.ceil(trip.secs)+' seconds.')
+ // She is there at once. Nobody waits on a beach for a boat, and no bay is
+ // too narrow for her to have found the way into.
+ settled(s,to,to.port||s.port)
+ delete s.rented;delete s.waiting;delete s.destination
+ if(to.port){if(s.known&&!s.known.includes(to.port))s.known.push(to.port)}else s.waiting=true
+ s.anchor=false;s.rev++
+ fail(s.name+(to.port?' is at the pier.':' is here, with a ladder down.'))
 }
 export function underway(world){
  const {deliveries,w}=world

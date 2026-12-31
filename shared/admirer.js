@@ -1,6 +1,6 @@
 // Somebody who has heard of you. Comes along on foot, stands where told, and
 // carries a board with your name on it, so that everyone knows who to look at.
-export const admirer={name:'Tibbs',title:'Your admirer',wet:48,afar:46,home:'west',as:'clerk',dye:0xe0a21a,size:.95}
+export const admirer={name:'Tibbs',title:'Your admirer',wet:48,rest:6*2400,afar:46,home:'west',as:'clerk',dye:0xe0a21a,size:.95}
 // key: [words, how they are said]
 export const cries={
  arrive:['By the loon! By the loon, by the loon, by the loon! It’s you! It’s actually you!','[gasping, overjoyed] '],

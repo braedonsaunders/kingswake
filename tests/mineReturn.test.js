@@ -57,12 +57,15 @@ test('a miner stays present for a raid without being a surface target or attacki
  tickMarches(world)
  assert.ok(world.active.has(p.id))
  assert.ok(world.marches.active.has(other.id))
- assert.ok(!world.marches.active.has(p.id))
- world.action(p,{type:'combat',op:'attack'})
- assert.ok(!world.marches.active.has(p.id))
+ assert.ok(world.marches.below.has(p.id)&&!world.marches.below.has(other.id))
+ // A raider on the ground above goes for whoever is up there, never for them.
+ const foe={...other.travel,x:x+2,z:z+2,id:9901,kind:'cutthroat',hp:80,wild:true,target:p.id,group:'test'}
+ delete foe.skills;world.w.province.enemies.push(foe)
+ const hp=p.hp;for(let i=0;i<60;i++)world.tick()
+ assert.equal(p.hp,hp)
  world.action(p,{type:'expedition',op:'free'})
  tickMarches(world)
- assert.ok(world.marches.active.has(p.id))
+ assert.ok(world.marches.active.has(p.id)&&!world.marches.below.has(p.id))
 })
 
 test('a settler delivers only on the surface and a miner works only on the same level',()=>{
@@ -119,4 +122,16 @@ test('a tunnel under water leaves a deck crossing, covered bridge and floating w
  const t=750,walker=floatingPoint(raft,0,-4,t)
  assert.ok(floatingStep(raft,walker,x,z+4,t+2))
  assert.equal(walker.y,floatingPoint(raft,0,4,t+2).y)
+})
+
+test('a blade works down a mine as it does above, and a shovel never hurts a friend there',()=>{
+ const {world,p}=gallery(),run=n=>{for(let i=0;i<n;i++)world.tick()}
+ p.fan={state:'follow',foot:{x:p.travel.x,z:p.travel.z-1.1,y:p.travel.y,yaw:0,walk:0}}
+ Object.assign(p.travel,{yaw:0,pitch:-.1})
+ const foot={...p.fan.foot},swing=tool=>{p.tool=tool;p.fan&&(p.fan.foot={...foot});world.action(p,{type:'expedition',op:'attack',stroke:0,width:100});run(12)}
+ for(const tool of ['shovel','hammer','pick','axe'])for(let i=0;i<3;i++)swing(tool)
+ assert.equal(world.w.province.casualties?.['fan.'+p.id]?.hp,undefined)
+ for(let i=0;i<8&&p.fan;i++)swing('sword')
+ assert.equal(p.fan,undefined,'the sword struck');assert.ok(!p.justice?.fine,'and it is nobody’s business down there')
+ assert.ok(p.fanAt>world.w.time+5*2400)
 })

@@ -26,7 +26,7 @@ import {armed,heft,watchHp,watches,watchCalls,sentence,charges,decisionTime,arre
 import {holdTool} from '../shared/kit.js'
 import {inBoughs} from '../shared/grove.js'
 import {posture} from '../shared/posture.js'
-import {townAt,walkable} from '../shared/lakeside.js'
+import {townAt,walkable,inDig} from '../shared/lakeside.js'
 import {placeAt,precinct,lawAt} from '../shared/lawPlaces.js'
 import {byRoad} from '../shared/marches.js'
 import {distance} from '../shared/rules.js'
@@ -111,7 +111,7 @@ export function justiceAction(w,p,a){
 // radius. Several outlaw camps are inside that discovery circle.
 const watchMargin=33
 export function jurisdiction(w,q,margin=0){
- if(!margin&&q.swim||q.deck)return null
+ if(!margin&&q.swim||q.deck||inDig(w.atlas,q,2.6))return null
  const d=townAt(w.atlas,q.x,q.z)
  if(d&&distance(q,byRoad.get('road-'+d.port.id))>=48){
   const {x,z}=d.local(q.x,q.z)
@@ -964,7 +964,9 @@ export function strikeBody(w,p){
  const q=p.travel,now=w.w.time
  if(!(p.tool in heft)||q.swim||p.hp<=0||held(w,p)||w.cool.get(p.id)>now)return false
  const d=jurisdiction(w,q)||[...w.watch.posts.values()].find(post=>post.guards.some(g=>g.hp&&distance(g,q)<4))?.d
- const list=[...(d?station(w,d).guards.filter(g=>g.hp>0):[]),...peopleNear(w,q,28).filter(t=>!child(t)&&!t.roadParty)]
+ // Somebody at work beside a friend is at work, whatever the friend stands in
+ // front of. Only a weapon is ever meant for them.
+ const list=[...(d?station(w,d).guards.filter(g=>g.hp>0):[]),...peopleNear(w,q,28).filter(t=>!child(t)&&!t.roadParty&&(!t.friend||t.foe))]
  let best,score=0
  for(const t of list){
   const r=distance(q,t),front=((t.x-q.x)*sin(q.yaw)-(t.z-q.z)*cos(q.yaw))/max(.2,r)

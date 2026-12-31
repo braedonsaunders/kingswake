@@ -15,7 +15,7 @@ import {walkingFactor} from '../shared/medicine.js'
 import {ours} from '../shared/clans.js'
 import {landFall} from '../shared/deckLanding.js'
 import {headroom,steerFall} from '../shared/deckJump.js'
-import {jump as leapUp} from '../shared/leap.js'
+import {jump as leapUp,bump} from '../shared/leap.js'
 import {rounds} from './firewood.js'
 import {bottleAt} from '../shared/treasure.js'
 import {tender} from './tender.js'
@@ -865,6 +865,7 @@ export async function crossing(g,view,api){
   if(g.plunge>1.4)vx=vz=0
   const sprung=spring>g.clock&&!q.airTime&&!(g.plunge>1.4);if(sprung)spring=-9
   jump=leapUp(q,dt,sprung)
+  if(q.lift&&!q.aboard&&!q.deck&&!q.gang)bump(q,airRoom(chart,q,g.w.province))
   if(q.lift&&q.aboard)q.lift=Math.min(q.lift,headroom(g.p.ship.hull,shipLocal(g.p.ship,q)))
   g.leaping=jump
   const x=q.x,z=q.z,v=g.w.province
