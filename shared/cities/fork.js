@@ -4,7 +4,7 @@ import {block,from,room} from '../plan.js'
 
 // At the fork in the two highways there is a broad shelf behind the
 // southern road. Keep the grade of the road all the way through town.
-const origin={x:36581.3,z:-7183.1,a:-.49}
+import {forkOrigin as origin} from './forkRoads.js'
 const {PI,sin,cos,hypot}=Math
 const stalls=[
  [-15,10,'brass','Brass fittings','Locksmith','A lock for every purse. The key costs extra.','A splitting wedge',3,'wedge'],

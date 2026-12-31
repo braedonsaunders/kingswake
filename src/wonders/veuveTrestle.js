@@ -21,43 +21,15 @@ import {
  addPart,mergeParts,beamGeo,onKitClose,
  sharedTimberMaterial,sharedPaintedWoodMaterial,sharedMetalMaterial
 } from './stopArt.js'
-import {weathered,rockMaterial} from '../wildRocks.js'
+import {hash2,addBatch,chainTurn,sharpSignTex,sharedWildRock,rockGeo,sharedBrassMaterial,sharedTinRoofMaterial} from './northKit.js'
 import {graniteMasonry} from '../webgpu/stonework.js'
 import {buildingSpec} from '../../shared/settle/kit.js'
 
 const {PI,sin,cos,abs,max,min}=Math
 
-let _stoneMat=null,_ballastMat=null,_brassMat=null,_tinRoofMat=null,_boxWallMat=null,_boxFloorMat=null
+let _ballastMat=null,_boxWallMat=null,_boxFloorMat=null
 let _endSignTex=null,_timetableTex=null,_roadSignTex=null,_fasciaTex=null
 let _ruleBookTex=null,_clockFaceTex=null,_handcarSignTex=null,_crossbuckTex=null,_waitPlaqueTex=null,_whistleTex=null
-const _rockGeos=new Map()
-
-function hash2(x,y){
- const n=sin(x*127.1+y*311.7)*43758.5453
- return n-Math.floor(n)
-}
-
-function addBatch(parent,arr,mat,disposables,cast=true,recv=true){
- if(!arr.length)return null
- const g=mergeParts(arr)
- disposables.push(g)
- const m=new T.Mesh(g,mat)
- m.castShadow=cast;m.receiveShadow=recv
- parent.add(m)
- return m
-}
-
-function chainTurn(kit,fn){
- const prev=kit.turn
- kit.turn=ctx=>{prev?.(ctx);fn(ctx)}
-}
-
-function sharpSignTex(c){
- const tex=new T.CanvasTexture(c)
- tex.colorSpace=T.SRGBColorSpace
- tex.anisotropy=8
- return tex
-}
 
 function getBallastMat(){
  if(_ballastMat)return _ballastMat
@@ -75,69 +47,6 @@ function getBallastMat(){
  _ballastMat=new T.MeshStandardMaterial({map,roughness:.94,metalness:0,vertexColors:true,name:'trestle-gravel-ballast'})
  _ballastMat.userData.shared=true
  return _ballastMat
-}
-
-function sharedTrestleStone(){
- if(!_stoneMat){
-  _stoneMat=rockMaterial()
-  _stoneMat.userData.shared=true
- }
- return _stoneMat
-}
-
-function getTrestleBrassMat(){
- if(_brassMat)return _brassMat
- const S=256
- const cA=document.createElement('canvas');cA.width=S;cA.height=S
- const gA=cA.getContext('2d')
- gA.fillStyle='#c49e4a';gA.fillRect(0,0,S,S)
- for(let y=0;y<S;y++){
-  const v=hash2(y,17)
-  gA.fillStyle=v>.5?`rgba(255,235,168,${0.06+v*0.09})`:`rgba(72,50,16,${0.08+(1-v)*0.10})`
-  gA.fillRect(0,y,S,1)
- }
- const map=new T.CanvasTexture(cA);map.wrapS=map.wrapT=T.RepeatWrapping;map.colorSpace=T.SRGBColorSpace
- const cR=document.createElement('canvas');cR.width=S;cR.height=S
- const gR=cR.getContext('2d')
- gR.fillStyle='#404040';gR.fillRect(0,0,S,S)
- for(let y=0;y<S;y++){
-  const v=Math.round(38+hash2(y,29)*34)
-  gR.fillStyle=`rgb(${v},${v},${v})`;gR.fillRect(0,y,S,1)
- }
- const roughMap=new T.CanvasTexture(cR);roughMap.wrapS=roughMap.wrapT=T.RepeatWrapping
- _brassMat=new T.MeshStandardMaterial({
-  map,roughnessMap:roughMap,metalness:.90,roughness:.92,vertexColors:true,name:'trestle-naval-brass'
- })
- _brassMat.userData.shared=true
- return _brassMat
-}
-
-function getWatchboxRoofMat(){
- if(_tinRoofMat)return _tinRoofMat
- const S=512
- const cA=document.createElement('canvas');cA.width=S;cA.height=S
- const g=cA.getContext('2d')
- const cB=document.createElement('canvas');cB.width=S;cB.height=S
- const gB=cB.getContext('2d')
- g.fillStyle='#5c666d';g.fillRect(0,0,S,S)
- gB.fillStyle='#808080';gB.fillRect(0,0,S,S)
- for(let x=0;x<S;x+=16){
-  const gr=g.createLinearGradient(x,0,x+16,0)
-  gr.addColorStop(0,'#444c54');gr.addColorStop(.42,'#7c8790');gr.addColorStop(1,'#404850')
-  g.fillStyle=gr;g.fillRect(x,0,16,S)
-  const gb=gB.createLinearGradient(x,0,x+16,0)
-  gb.addColorStop(0,'#383838');gb.addColorStop(.5,'#d4d4d4');gb.addColorStop(1,'#383838')
-  gB.fillStyle=gb;gB.fillRect(x,0,16,S)
- }
- for(let i=0;i<44;i++){
-  g.fillStyle='rgba(128,72,42,0.26)'
-  g.fillRect(hash2(i,5)*S,hash2(i,6)*S,12+hash2(i,7)*26,20+hash2(i,8)*64)
- }
- const map=new T.CanvasTexture(cA);map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(3,2);map.colorSpace=T.SRGBColorSpace
- const bumpMap=new T.CanvasTexture(cB);bumpMap.wrapS=bumpMap.wrapT=T.RepeatWrapping;bumpMap.repeat.set(3,2)
- _tinRoofMat=new T.MeshStandardMaterial({map,bumpMap,bumpScale:.024,metalness:.52,roughness:.58,vertexColors:true,name:'trestle-tin-roof'})
- _tinRoofMat.userData.shared=true
- return _tinRoofMat
 }
 
 function getWatchboxInteriorMats(){
@@ -384,16 +293,6 @@ function getCrossbuckTex(word){
  return _crossbuckTex[key]
 }
 
-function rockGeo(key,rx,ry,rz,seed){
- if(_rockGeos.has(key))return _rockGeos.get(key)
- const g=weathered(seed,false,3)
- g.scale(rx,ry,rz)
- g.computeVertexNormals()
- g.computeBoundingSphere()
- _rockGeos.set(key,g)
- return g
-}
-
 // 1. Custom Trestle Viaduct + Abutment + Chained Pump-Handcar + 10.5 m Animated Semaphore Mast
 export function veuveTrestleAbutment(kit,bldg,y){
  const host=new T.Group()
@@ -409,7 +308,7 @@ export function veuveTrestleAbutment(kit,bldg,y){
  const timberMat=sharedTimberMaterial()
  const paintMat=sharedPaintedWoodMaterial()
  const metalMat=sharedMetalMaterial()
- const brassMat=getTrestleBrassMat()
+ const brassMat=sharedBrassMaterial()
  const stoneMat=graniteMasonry({vertexColors:true})
 
  const endSignMat=new T.MeshStandardMaterial({map:getEndSignTex(),roughness:.72,metalness:.02,name:'trestle-end-sign'})
@@ -702,9 +601,9 @@ export function veuveFlagmanBox(kit,bldg,y){
  const timberMat=sharedTimberMaterial()
  const paintMat=sharedPaintedWoodMaterial()
  const metalMat=sharedMetalMaterial()
- const brassMat=getTrestleBrassMat()
+ const brassMat=sharedBrassMaterial()
  const stoneMat=graniteMasonry({vertexColors:true})
- const roofMat=getWatchboxRoofMat()
+ const roofMat=sharedTinRoofMaterial()
  const {wall:inWallMat,floor:inFloorMat}=getWatchboxInteriorMats()
 
  const fasciaMat=new T.MeshStandardMaterial({map:getFasciaTex(),roughness:.74,metalness:.04,name:'watchbox-fascia'})
@@ -972,8 +871,8 @@ export function veuveTrestleYard(kit,pr){
  const timberMat=sharedTimberMaterial()
  const paintMat=sharedPaintedWoodMaterial()
  const metalMat=sharedMetalMaterial()
- const brassMat=getTrestleBrassMat()
- const stoneMat=sharedTrestleStone()
+ const brassMat=sharedBrassMaterial()
+ const stoneMat=sharedWildRock()
 
  const ttMat=new T.MeshStandardMaterial({map:getTimetableTex(),roughness:.74,metalness:.02,name:'trestle-timetable'})
  const roadSignMat=new T.MeshStandardMaterial({map:getRoadSignTex(),roughness:.72,metalness:.04,name:'trestle-road-sign'})

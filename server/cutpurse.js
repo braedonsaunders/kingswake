@@ -86,7 +86,8 @@ function pick(world,now){
  for(const p of world.active.values()){
   const q=p.travel;if(!q||q.swim||p.flight||p.hp<=0||p.justice?.level||p.justice?.until>now)continue
   const s=stroll(world,p),last=s.at;s.at={x:q.x,z:q.z}
-  const d=jurisdiction(world,q);if(!d){s.street=0;continue}
+  // The named thieves work the old towns.
+  const d=jurisdiction(world,q);if(!d||d.precinct){s.street=0;continue}
   if(!last||hypot(q.x-last.x,q.z-last.z)<1)continue
   s.street++
   const who=rogueOf(d.port.id),b=book[who]

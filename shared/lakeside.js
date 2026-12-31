@@ -27,8 +27,7 @@ import {bridgeFloor} from './outlaws.js'
 import {coves} from './anchorages.js'
 import {campObstacle} from './combat.js'
 import {siteAt,siteFloor,siteOver,siteBlocked,siteCleared,rideFloatingSite} from './sites.js'
-import {syncStriderRide} from './chainStrider.js'
-import {syncWestArmFerryRide} from './westArmFerry.js'
+import {syncMovingSiteRide} from './movingSites.js'
 import {holdError} from './holds.js'
 import {farmBlocked,farmFloor,homeNear} from './farms.js'
 import {roadFloor,roadBlocked,rideBridge} from './roads.js'
@@ -461,8 +460,7 @@ export function stride(chart,q,dx,dz,dt,w,{leap=false,settle=false}={}){
    if(Math.abs(dz)>.01||settle)step(0,dz)
   }
  }
- syncStriderRide(q,_sTime,_sState)
- syncWestArmFerryRide(q,_sTime)
+ syncMovingSiteRide(q,_sTime,_sState)
  const speed=Math.hypot(dx,dz)
  if(q.swim||leap||speed<1.5||Math.hypot(q.x-x,q.z-z)>speed*dt*.25)return
  const a=dx/speed,b=dz/speed,first=q.lean||1
@@ -471,7 +469,7 @@ export function stride(chart,q,dx,dz,dt,w,{leap=false,settle=false}={}){
   if(!walkable(chart,probe,q.x+px*.62+a*.55,q.z+pz*.62+b*.55,w)||probe.swim)continue
   for(const k of [.3,0]){
    const [ex,ez]=dryshod(chart,q,(px*.9+a*k)*speed*.8,(pz*.9+b*k)*speed*.8,dt,w,true)
-   if(ex*px+ez*pz>.5&&walkable(chart,q,q.x+ex*dt,q.z+ez*dt,w)){q.lean=f;syncStriderRide(q,_sTime,_sState);syncWestArmFerryRide(q,_sTime);return}
+   if(ex*px+ez*pz>.5&&walkable(chart,q,q.x+ex*dt,q.z+ez*dt,w)){q.lean=f;syncMovingSiteRide(q,_sTime,_sState);return}
   }
  }
 }
@@ -655,7 +653,7 @@ export function roomToRise(chart,land,q,target=0){
  if(q.deck||target>=posture(q))return true
  const next={...q,posture:target}
  const from=q.y+stature(q),top=q.y+stature(next)
- if(siteOver(q.x,q.z,from,top))return false
+ if(siteOver(q.x,q.z,from,top,land?.time??bridgeTime(land)?.time,land?.province?.sites?.state??land?.sites?.state))return false
  for(let y=top;y>from;y-=.16)if(chart.solid(q.x,y,q.z))return false
  return !land.builds.some(b=>b.done&&distance(b,q)<12&&structureCollision(b,next,.19)&&!structureCollision(b,q,.19))
 }

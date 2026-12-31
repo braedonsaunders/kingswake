@@ -18,11 +18,14 @@ try{
   if(ms)WebSocket.prototype.send=function(d){setTimeout(()=>{if(this.readyState===1)send.call(this,d)},ms)}
   const S=window.S={shots:[],jumps:[],gone:[],frames:0,most:0},was=new Map();let value=kw.feedback,last=performance.now()
   Object.defineProperty(kw,'feedback',{configurable:true,get:()=>value,set(f){value=f;const s=S.shots.at(-1);if(!s||!f||f.kind==='hurt')return;s.shown??=Math.round(performance.now()-s.at);if(f.n!=null)s.counted??=Math.round(performance.now()-s.at)}})
-  addEventListener('mousedown',()=>{if(S.next){S.shots.push({...S.next,at:performance.now()})}},true)
+  addEventListener('mousedown',()=>{if(S.next){S.shots.push({...S.next,at:performance.now()});S.first??=performance.now()}},true)
+  // The watch: how soon after the first shot one is within thirty metres, and how many are near.
+  const watch=()=>(kw.w.province.justice?.guards||[]).filter(g=>!g.down&&g.hp>0&&Math.hypot(g.x-kw.walker.x,g.z-kw.walker.z)<45)
   const dead=k=>kw.w.province.bodies?.some(b=>b.actor===k)
-  const tick=()=>{
-   const now=performance.now(),dt=(now-last)/1000,w=kw.walker;last=now;S.frames++
+  const tick=(now=performance.now())=>{
+   const dt=(now-last)/1000,w=kw.walker;last=now;S.frames++
    const live=kw.population.live;S.most=Math.max(S.most,live.size)
+   const near=watch().length;S.watch=Math.max(S.watch||0,near);if(near&&S.first)S.came??=+((now-S.first)/1000).toFixed(1)
    for(const [k,q] of live){const o=was.get(k);if(o){const d=Math.hypot(q.x-o.x,q.z-o.z),r=Math.hypot(q.x-w.x,q.z-w.z);if(r<60&&d>.1+9*dt)S.jumps.push([k,+d.toFixed(2),Math.round(r),q.clip,Math.round(dt*1000)])}}
    for(const [k,o] of was)if(!live.has(k)&&!dead(k)){const r=Math.hypot(o.x-w.x,o.z-w.z);if(r<60)S.gone.push([k,Math.round(r),o.clip])}
    was.clear();for(const [k,q] of live)was.set(k,{x:q.x,z:q.z,clip:q.clip})
@@ -40,10 +43,10 @@ try{
   await page.evaluate(()=>{const s=S.shots.at(-1);if(s){[s.hp,s.dead]=S.hp(s.k);s.miss=(S.shots.filter(o=>o.k===s.k&&o.shown==null).length)}})
  }
  await v.snap('after')
- const o=await page.evaluate(()=>({shots:S.shots.map(({at,...s})=>s),jumps:S.jumps,gone:S.gone,most:S.most,frames:S.frames,law:kw.p.justice,police:[...kw.population.live].filter(([k,q])=>q.person?.role==='police'||/watch|guard|police/i.test(k)).length,hp:kw.p.hp}))
+ const o=await page.evaluate(()=>({shots:S.shots.map(({at,...s})=>s),jumps:S.jumps,gone:S.gone,most:S.most,frames:S.frames,law:kw.p.justice,police:S.watch||0,came:S.came,hp:kw.p.hp}))
  for(const s of o.shots)console.log(JSON.stringify(s))
  const tally=l=>Object.entries(l.reduce((n,[k])=>(n[k]=(n[k]||0)+1,n),{})).length
  console.log(name,'shots',o.shots.length,'hit',o.shots.filter(s=>s.shown!=null).length,'counted',o.shots.filter(s=>s.counted!=null).length,'dead',o.shots.filter(s=>s.dead).length)
  console.log('jumps',o.jumps.length,'by',tally(o.jumps),JSON.stringify(o.jumps.slice(0,8)));console.log('gone in sight',o.gone.length,JSON.stringify(o.gone.slice(0,8)))
- console.log('people',o.most,'police',o.police,'law',JSON.stringify(o.law)?.slice(0,300),'errors',v.errors.slice(0,3))
+ console.log('people',o.most,'watch within 45 m',o.police,'first after',o.came,'s','law',JSON.stringify(o.law)?.slice(0,300),'errors',v.errors.slice(0,3))
 }finally{await v.close()}
