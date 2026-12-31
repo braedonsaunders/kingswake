@@ -1,27 +1,21 @@
 // Life in a settlement: villagers walking along paths between day stations,
 // hand work and held tools, sheltering in storms/night, greetings, villager
 // chats, gunfire reaction and memory, swinging doors, chimney smoke, domestic
-// animals, night lamps, a running village child, and ambient village sounds.
+// animals (via the shared placeAnimals base), night lamps, and ambient village sounds.
 import {roleOf,hourOf,siteShaken,folkOf} from '../../shared/settle/kit.js'
 import {lockedDoor} from '../../shared/swing.js'
-import {grazeAt} from '../../shared/paddock.js'
 import {seasonAt} from '../../shared/season.js'
 import {weatherAt} from '../../shared/skies.js'
 import {women} from '../../shared/citizens.js'
 import {mannerOf} from '../greetings.js'
 import {turnOf} from '../sameEar.js'
-import {herd} from '../wayside.js'
+import {makePlaceAnimals} from '../placeAnimals.js'
 import {dimmed} from '../wayKit.js'
-import {makeDog} from '../dog.js'
-import {penBirds} from '../penBirds.js'
-import {single,has} from '../props.js'
 import {burning} from '../flames.js'
 import {registerQcSite,qcShoutFrom,qcReact,qcClearRain} from '../quebecLife.js'
 
 const {sin,cos,PI,hypot,min,max}=Math
-const LIVE_BEASTS=new Set(['horse','ox','cow','sheep','goat','pig'])
 const WORK_SOUND={chop:'axe',hammer:'hammer',saw:'saw'}
-const BEAST_SOUND={horse:'horse',cow:'moo',ox:'moo',sheep:'baa',goat:'goat',pig:'pig'}
 // The day on which each of them last called out, also when the village has been put away in between.
 const hailed=new Map()
 
@@ -41,48 +35,12 @@ export function* makeSettleLife(kit,boats=[]){
  if(plumeMesh){plumeMesh.visible=false;root.add(plumeMesh)}
  yield
 
- const allBeasts=s.beasts||[]
- const livestock=allBeasts.filter(b=>LIVE_BEASTS.has(b.kind))
- const flockUnits=[],allFlocks=[]
- for(const bs of livestock){
-  const u=herd(kit,[bs])
-  flockUnits.push(u)
-  allFlocks.push(...u.all)
-  yield
- }
- const flocks={
-  all:allFlocks,
-  update(env){for(const u of flockUnits)u.update(env)},
-  dispose(){for(const u of flockUnits)u.dispose()}
- }
- const hens=allBeasts.filter(b=>b.kind==='hen').slice(0,10)
- const ducks=allBeasts.filter(b=>b.kind==='duck').slice(0,10)
- const henPen=hens.length?penBirds(root,'hen'):null
- const duckPen=ducks.length?penBirds(root,'goose'):null
- const birds=[...hens,...ducks].map((o,i)=>{
-  const pen=o.kind==='hen'?henPen:duckPen,seed=(i*17+s.seed)%97/97
-  const q=pen.add(seed,o.kind==='duck'?.72:.92)
-  root.add(q.group)
-  return {o,q,pen,x:o.x,z:o.z,a:o.a||0,seed}
- })
- if(birds.length)yield
- const dogList=[]
- for(const [i,o] of allBeasts.filter(b=>b.kind==='dog').entries()){
-  const coat=[0x6b4728,0x3a2b20,0x9d7a4c,0x5a4a3a][(i+s.seed)%4]
-  const q=makeDog({name:s.id+' dog '+i,coat,collar:[0x9a2f26,0x2f5a6a,0x4a6a3a][i%3],seed:(i*13+s.seed)%97/9.7,size:o.size||.88})
-  root.add(q.group)
-  dogList.push({o,q,x:o.x,z:o.z,a:o.a||0,seed:o.x+i*7,barkAt:0})
-  yield
- }
- const catList=allBeasts.filter(b=>b.kind==='cat').map(o=>{
-  const m=has('cat')?single('cat'):null
-  if(m){m.position.set(o.x,ground(o.x,o.z),o.z);m.rotation.y=o.a||0;root.add(m)}
-  return m
- })
+ const animals=makePlaceAnimals(kit)
+ if(animals.all.length)yield
 
  const dropQc=registerQcSite({site:s,folk,kit})
  let lastServerShot=-1,wasWet=null,prevEye=null,lastTool=null
- let nextGreetSound=0,chatTurn=null,chatting=0,nextWorkSound=4,nextBirdSound=9,nextBeastSound=15
+ let nextGreetSound=0,chatTurn=null,chatting=0,nextWorkSound=4
 
  function triggerAlarm(t,fx,fz,g){
   let best=null,bd=48
@@ -97,21 +55,12 @@ export function* makeSettleLife(kit,boats=[]){
    const wp=kit.toWorld(best.o.x,best.o.z)
    g.sound?.bark('folk','drawn',{id:best.voice,at:{x:wp.x,y:s.y+best.o.y+1.5,z:wp.z},rank:2,rest:6})
   }
-  for(const dg of dogList){
-   dg.barkAt=t+14
-   const wp=kit.toWorld(dg.x,dg.z)
-   g.sound?.emit('dog-bark',{at:{x:wp.x,y:s.y+ground(dg.x,dg.z)+.6,z:wp.z}})
-  }
-  if(birds.length){
-   const b0=birds[0],wp=kit.toWorld(b0.x,b0.z)
-   g.sound?.emit('squawk',{at:{x:wp.x,y:s.y+ground(b0.x,b0.z)+.4,z:wp.z}})
-  }
+  animals.alarm(t,g)
  }
 
  return {
   update(env){
    const {t,dt,d,g,eye}=env,time=g.w?.time??t,hour=hourOf(time)
-   const night=hour>=21||hour<5.5
    const weather=weatherAt(time,s.x,s.z)
    const wet=(weather.rain||0)>.45||(weather.storm||0)>.55
    const dry=(weather.rain||0)<.2&&(weather.storm||0)<.25
@@ -210,54 +159,11 @@ export function* makeSettleLife(kit,boats=[]){
     dr.pivot.rotation.y=dr.baseA+dr.way*dr.dir*dr.open*PI*.52
    }
 
-   flocks.update(env)
-   if(livestock.length&&d<42&&!night&&!alarmOn&&t>nextBeastSound&&g.mode!=='dialog'){
-    nextBeastSound=t+24+((s.seed+Math.floor(t))%15)
-    const b=flocks.all[Math.floor(t)%flocks.all.length]
-    const snd=b&&BEAST_SOUND[b.o.kind]
-    if(snd){
-     const wp=kit.toWorld(b.x,b.z)
-     g.sound?.emit(snd,{at:{x:wp.x,y:s.y+ground(b.x,b.z)+1,z:wp.z},v:.55})
-    }
-   }
-
-   if(d<110){
-    const roost=night||wet
-    let hi=0,di=0
-    for(const b of birds){
-     Object.assign(b,grazeAt(b.o,b.seed,time,.65,b.o.r||4,5))
-     const v=b.v
-     b.q.group.position.set(b.x,ground(b.x,b.z),b.z);b.q.group.rotation.y=b.a+PI
-     b.q.update(time,dt,v,{sit:roost&&!v?1:0,graze:!roost&&!v&&sin(time*2.4+b.seed*12)>.35?1:0,look:.3*sin(time*.7+b.seed*9)},d,b.o.kind==='hen'?hi++:di++)
-    }
-    henPen?.show(hi);duckPen?.show(di)
-    if(birds.length&&!roost&&!alarmOn&&d<36&&t>nextBirdSound&&g.mode!=='dialog'){
-     nextBirdSound=t+14+((s.seed+Math.floor(t))%11)
-     const b=birds[Math.floor(t)%birds.length],wp=kit.toWorld(b.x,b.z)
-     g.sound?.emit(b.o.kind==='duck'?'duck':'cluck',{at:{x:wp.x,y:s.y+ground(b.x,b.z)+.35,z:wp.z},v:.5})
-    }
-
-    for(const dg of dogList){
-     Object.assign(dg,grazeAt(dg.o,dg.seed,time,1.2,dg.o.r||6,6))
-     const v=dg.v,pd=eye?hypot(dg.x-eye.x,dg.z-eye.z):99
-     if(!alarmOn&&!roost&&pd<9&&t>dg.barkAt&&g.mode!=='dialog'){
-      dg.barkAt=t+24
-      const wp=kit.toWorld(dg.x,dg.z)
-      g.sound?.emit('dog-bark',{at:{x:wp.x,y:s.y+ground(dg.x,dg.z)+.6,z:wp.z},v:.6})
-     }
-     dg.q.group.position.set(dg.x,ground(dg.x,dg.z),dg.z);dg.q.group.rotation.y=dg.a
-     dg.q.update(time,dt,v,{sit:(!v)&&!alarmOn?1:0,joy:!wary&&pd<14?.85:0},d)
-    }
-   }else{
-    henPen?.show(0);duckPen?.show(0)
-   }
+   animals.update(env)
   },
   dispose(){
    dropQc()
-   flocks.dispose()
-   henPen?.dispose?.();duckPen?.dispose?.()
-   for(const dg of dogList){dg.q.dispose();dg.q.group.removeFromParent()}
-   for(const c of catList)c?.removeFromParent()
+   animals.dispose()
    plumeMesh?.removeFromParent()
   }
  }

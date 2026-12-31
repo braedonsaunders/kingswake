@@ -156,7 +156,7 @@ export function makeDog(c){
   dispose(){material.dispose();b.dispose()},
   // want: sit, lie, joy (0..1), lean (into a hand), graze, look, up
   update(t,dt,speed=0,want={},d=0){
-   const posed=update(t,dt,speed,{graze:want.graze,look:want.look,up:want.up},d)
+   const posed=update(t,dt,speed,{graze:want.graze,look:want.look,up:want.up,flinch:want.flinch,fall:want.fall,part:want.part,side:want.side,alert:want.alert},d)
    mesh.geometry=p.levels[d<9?0:d<34?1:2];mesh.visible=p.ready&&beast('wolf').ready;band.visible=mesh.visible&&d<40;for(const e of eyes){e.visible=mesh.visible&&d<18;e.scale.y=.0095*(1-.85*max(lean_(),blink(t)))}
    if(posed===false)return
    ease('sit',want.sit,4,dt);ease('lie',want.lie,2.6,dt);ease('joy',want.joy,3.4,dt);ease('lean',want.lean,4,dt);ease('bow',want.bow,6,dt)

@@ -7,7 +7,7 @@ import {ownShot} from './ownShot.js'
 import {fieldView} from './field.js'
 import {weaponHand} from './armsHands.js'
 import {isThrown,melee,ammo,arrowName,trap,thrown} from '../shared/weapons.js'
-import {attacks,bodyHeight,quarry,threats} from '../shared/hunt.js'
+import {animalSpec,attacks,bodyHeight,quarry,threats} from '../shared/hunt.js'
 import {pad} from './pad.js'
 import {blows as tells} from '../shared/combat.js'
 import {guns,isGun,rounds,spare} from '../shared/arms.js'
@@ -501,7 +501,7 @@ function combatHUD(game,scene) {
     const t=w.time
     const cx=innerWidth/2,cy=innerHeight/2
     const hit=clock-(feedback?.mark??feedback?.time??-20)
-    const near=w.enemies.concat(threats(w),Object.values(w.tracks||{}).filter(e=>!e.target&&e.hp>0&&e.hp<quarry[e.kind].hp)).filter(e=>distance(e,p)<(e.danger?45:18)&&e.hp>0&&!e.calm)
+    const near=w.enemies.concat(threats(w),Object.values(w.tracks||{}).filter(e=>!e.target&&e.hp>0&&e.hp<(animalSpec(e.kind)?.hp||0))).filter(e=>distance(e,p)<(e.danger?45:18)&&e.hp>0&&!e.calm)
     wounded(scene,w,p,near)
     const bell=activeBell(game)
     const inHand=!p.down&&!game.swim&&!game.walker?.ride&&!game.walker?.rung&&!game.walker?.row&&!game.balloons?.riding&&!game.scope?.on
@@ -591,7 +591,7 @@ function combatHUD(game,scene) {
       if(e.warn||coord.z<0||coord.z>1||Math.abs(coord.x)>1||d<.6)continue
       const x=(1+coord.x)*cx
       let y=(1-coord.y)*cy
-      const maxHP=e.full||quarry[e.kind]?.hp||fighters[e.kind]?.hp||80
+      const maxHP=e.full||animalSpec(e.kind)?.hp||fighters[e.kind]?.hp||80
       if(d>(e.danger||w.encounters?.[e.group]?.runner===e.id?45:10)&&!e.target&&e.hp>=maxHP)continue
       const eye=camera.position
       coord.set(e.x,e.y+(e.beast?bodyHeight(e)*.8:1.44),e.z)

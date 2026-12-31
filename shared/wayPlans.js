@@ -75,6 +75,7 @@ export const pot={x:-6.4,z:-4.4,r:2.5,h:4.6}
 export function limekiln(s,o){
  return {dirt:[[-6.4,.2,5,2,2.4],[2.6,-3,2.6,3,2],[6,3,6.8,9,1.8]],gate:[6.8,9,1.8],r:17,view:420,tall:6,...levelled(s,25,21),shape:[{x:0,z:0,w:25,d:21,y:s.y-.03,fall:4.5},{x:pot.x,z:pot.z-5.2,r:3.4,fall:4,y:s.y+3.6,mode:'raise'}],
   floors:[],solids:[{x:pot.x,z:pot.z,r:pot.r+.5,y:0,top:5},wall(2.6,-6.6,5.4,.2,3),wall(-.1,-4.4,.2,4.4,3),wall(5.3,-4.4,.2,4.4,3),wall(-10.6,2.6,2.2,2.6,1.1)],
+  beasts:[{id:'mule',kind:'horse',name:'Mossop’s Mule',x:9.2,z:-4.6,a:.4,size:.82,coat:'roan',graze:true}],
   beacon:[{x:pot.x,z:pot.z+2.8,y:.9,colour:0xff7a30,size:5,flame:true}]}
 }
 // --- the old post-house: a long low house with a carriage arch beside it

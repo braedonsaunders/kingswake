@@ -44,6 +44,10 @@ import {harbourWorks} from '../src/portsCitiesDock.js'
 import {dressShop,SHOP_KINDS} from '../src/shopDressing.js'
 import {registerPaving,paving} from '../src/webgpu/paving.js'
 import {loadBuilder} from '../src/wonders.js'
+import {ANIMAL_KINDS,placeAnimalId,placeAnimalPose} from '../shared/animals.js'
+import {animalSpec} from '../shared/hunt.js'
+import {initHunt,survey,scatter,hitAnimal} from '../server/hunt.js'
+import {DAY} from '../shared/holds.js'
 
 export const world=new World(undefined,()=>{})
 const cityBySite=new Map(cities.map(c=>[c.site,c]))
@@ -586,4 +590,63 @@ test('the way in at every open door is clear',()=>{
  }
  assert.ok(doors>250,'doors tried: '+doors)
  ends(barred,0,'open doors barred')
+})
+
+
+// Every animal at every place on the lake comes from the shared animal base
+// (shared/animals.js + server/hunt.js + src/placeAnimals.js): known kind,
+// wakes on approach, flees gunfire, can be shot, and returns a day later.
+test('every animal at every place uses the shared base, flees gunfire, can be shot and returns',()=>{
+ const faults=[]
+ let checked=0
+ const game={
+  w:{time:2400,tracks:{},taken:{},builds:[],felled:{},sites:world.w.province.sites},
+  t:world.atlas,
+  world,
+  active:new Map(),
+  nodes:[],
+  msg(){},emit(){}
+ }
+ initHunt(game)
+ for(const row of rows){
+  const site=row.site
+  if(!site||site.gone||!site.beasts?.length||site.settle?.floating||site.crawler||site.drift)continue
+  const ids=new Set()
+  for(let i=0;i<site.beasts.length;i++){
+   const b=site.beasts[i],id=placeAnimalId(site.id,b,i)
+   if(!ANIMAL_KINDS[b.kind]||!animalSpec(b.kind)){faults.push(site.id+' unknown beast '+b.kind);continue}
+   if(ids.has(id)){faults.push(site.id+' duplicate beast id '+id);continue}
+   ids.add(id)
+   const pose=placeAnimalPose(site,b,i,game.w.time,game.w.sites?.state,[])
+   if(![pose.x,pose.y,pose.z,pose.a].every(Number.isFinite)){faults.push(site.id+' bad pose '+id);continue}
+   checked++
+  }
+  // Wake, startle with gunfire, shoot/kill, and verify next-day return on the site's first animal.
+  game.hunt.animals={};game.w.tracks={};game.w.taken={};game.hunt.next=0
+  const shooter={id:1,hp:100,x:site.x,y:site.y,z:site.z,yaw:0,tool:'rifle'}
+  survey(game,[shooter])
+  const firstId=placeAnimalId(site.id,site.beasts[0],0)
+  const live=game.hunt.animals[firstId]
+  if(!live){faults.push(site.id+' did not wake '+firstId);continue}
+  scatter(game,shooter,90)
+  if(!(live.flee>game.w.time)){faults.push(site.id+' did not flee shot '+firstId);continue}
+  hitAnimal(game,live,shooter,live.hp+50)
+  if(live.hp>0||!(game.w.taken[firstId]>game.w.time)){faults.push(site.id+' did not fall/take '+firstId);continue}
+  game.w.time+=DAY+5;game.hunt.animals={};game.w.tracks={};game.hunt.next=0
+  survey(game,[shooter])
+  if(!game.hunt.animals[firstId]){faults.push(site.id+' did not return after a day '+firstId);continue}
+ }
+ // Verify zero private plastic animal copies remain in place art modules.
+ const privateChecks=[
+  ['src/settle/veuveGanderCreameryArt.js',/\bneckPivot\b|\bganderBody\b|\bfQuills\b/],
+  ['src/wonders/goose.js',/\bfunction\s+body\b|\bkit\.moving\(head\b/],
+  ['src/settle/noelvilleFair.js',/\bbarnabeBody\b|\bbarnabeEarL\b/],
+  ['src/settle/houseBargeArt.js',/\bhenWhite\b|\bhenBrown\b/]
+ ]
+ for(const [file,re] of privateChecks){
+  const txt=readFileSync(new URL('../'+file,import.meta.url),'utf8')
+  if(re.test(txt))faults.push('private plastic animal still in '+file)
+ }
+ assert.ok(checked>200,'expected hundreds of place animals checked, saw '+checked)
+ ends(faults,0,'place animals outside shared base')
 })

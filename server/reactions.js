@@ -1,5 +1,5 @@
 import {fighters} from '../shared/combat.js'
-import {bodyHeight,quarry} from '../shared/hunt.js'
+import {bodyHeight,animalSpec} from '../shared/hunt.js'
 import {women} from '../shared/citizens.js'
 import {stature} from '../shared/posture.js'
 
@@ -19,7 +19,7 @@ export function reaction(e,from,at,n,move,now,shot=false){
  const part=shot&&at.part?at.part:e.beast?(at.snout?'head':high<.48?'leg':'chest'):
   high>.87?'head':high<.46?'leg':abs(across)>.235?'arm':'chest'
  const side=Math.sign(across||x*c-z*s)||1
- const full=e.maxHp||quarry[e.kind]?.hp||fighters[e.kind]?.hp||100
+ const full=e.maxHp||animalSpec(e.kind)?.hp||fighters[e.kind]?.hp||100
  const grave=n>=full*.57||shot&&n>=16&&e.hp-n<=full*.24
  const hard=grave||shot&&n>=12||n>=38||['heavy','break','crush','smash','shove','head'].includes(move)
  return {time:now,x,z,side,part,hard,grave,voice:voiceOf(e)}

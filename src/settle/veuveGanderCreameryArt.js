@@ -1033,98 +1033,7 @@ registerProp('veuve-pedal-churn-yard',(kit,pr)=>{
  const pMilk=new T.CylinderGeometry(.19,.19,.03,10);pMilk.translate(0,.16,0);addPart(plG,pMilk,0xfbf7eb)
  creamPail.add(new T.Mesh(mergeList(plG),mats.solid))
 
- // =========================================================================
- // 3. SCULPTED ARTICULATED TOULOUSE GANDER ("Général Patate")
- // =========================================================================
- const gander=new T.Group()
- root.add(gander)
-
- // Plump slate-grey & snow-white Toulouse feathered torso + classic keel dewlap + barred tail
- const gbList=[]
- const torso=new T.SphereGeometry(.34,16,12);torso.scale(.92,.82,1.38);torso.translate(0,.55,0)
- addPart(gbList,torso,0x7d848a)
- const chest=new T.SphereGeometry(.26,14,10);chest.scale(.94,.90,1.02);chest.translate(0,.53,.24)
- addPart(gbList,chest,0x91989e)
- const belly=new T.SphereGeometry(.28,14,10);belly.scale(.86,.68,1.14);belly.translate(0,.41,-.02)
- addPart(gbList,belly,0xf3f0e8)
- const tail=new T.ConeGeometry(.15,.38,10);tail.rotateX(-1.12);tail.translate(0,.62,-.50)
- addPart(gbList,tail,0xebe8df)
- const tailTip=new T.ConeGeometry(.10,.19,10);tailTip.rotateX(-1.12);tailTip.translate(0,.67,-.61)
- addPart(gbList,tailTip,0x494f54)
- const ganderBody=new T.Mesh(mergeList(gbList),mats.solid)
- ganderBody.castShadow=true;gander.add(ganderBody)
-
- // Articulated S-curved neck, head, crisp eye-rings, and hinged bright-orange serrated bill!
- const neckPivot=new T.Group()
- neckPivot.position.set(0,.68,.32)
- gander.add(neckPivot)
- const nkList=[]
- const nkLow=new T.CylinderGeometry(.088,.125,.38,12);nkLow.rotateX(.18);nkLow.translate(0,.16,.05)
- const nkHigh=new T.CylinderGeometry(.074,.090,.34,12);nkHigh.rotateX(-.12);nkHigh.translate(0,.44,.09)
- const head=new T.SphereGeometry(.118,12,10);head.scale(.92,.88,1.16);head.translate(0,.62,.11)
- const throat=new T.SphereGeometry(.072,10,8);throat.scale(.85,.95,1.05);throat.translate(0,.53,.15)
- addPart(nkList,nkLow,0x6e757c);addPart(nkList,nkHigh,0x636a72)
- addPart(nkList,head,0x585f66);addPart(nkList,throat,0x858d94)
- // Bright orange upper bill, knob & glossy dark eyes with crisp pale eye-rings
- const uBill=new T.ConeGeometry(.056,.23,10);uBill.rotateX(PI/2+.08);uBill.translate(0,.62,.28)
- addPart(nkList,uBill,0xe87a24)
- for(const ex of [-.086,.086]){
-  const ring=new T.SphereGeometry(.030,8,6);ring.translate(ex,.65,.165)
-  const eye=new T.SphereGeometry(.021,8,6);eye.translate(ex*1.04,.652,.178)
-  addPart(nkList,ring,0xebe7de);addPart(nkList,eye,0x141518)
- }
- neckPivot.add(new T.Mesh(mergeList(nkList),mats.solid))
- // Lower hinged orange mandible that snaps open when honking!
- const jawPivot=new T.Group()
- jawPivot.position.set(0,.59,.20)
- neckPivot.add(jawPivot)
- const jawG=new T.ConeGeometry(.044,.19,8);jawG.rotateX(PI/2);jawG.translate(0,0,.08)
- jawPivot.add(new T.Mesh(paintGeo(jawG,0xd96b1c),mats.solid))
-
- // Hinged Left & Right Sculpted Feathered Flapping Wings (organic contoured ellipsoids + flight plumes!)
- const makeWing=side=>{
-  const wp=new T.Group()
-  wp.position.set(side*.26,.61,.04)
-  gander.add(wp)
-  const wList=[]
-  const cov=new T.SphereGeometry(.26,12,8);cov.scale(.24,.66,1.38);cov.translate(side*.06,-.04,-.04)
-  const edge=new T.SphereGeometry(.22,10,8);edge.scale(.18,.48,1.25);edge.translate(side*.09,-.08,-.10)
-  addPart(wList,cov,0x858d94);addPart(wList,edge,0xedeae2)
-  for(let f=0;f<4;f++){
-   const pl=new T.ConeGeometry(.055,.32,6)
-   pl.rotateX(-PI/2-.08-f*.06);pl.rotateZ(side*.12)
-   pl.translate(side*(.08+f*.012),-.08-f*.028,-.22-f*.06)
-   addPart(wList,pl,f%2?0x3e444a:0x555c63)
-  }
-  const wm=new T.Mesh(mergeList(wList),mats.solid)
-  wm.castShadow=true;wp.add(wm)
-  return wp
- }
- const wingL=makeWing(-1),wingR=makeWing(1)
-
- // Waddling bright-orange legs & webbed feet!
- const makeFoot=side=>{
-  const fp=new T.Group()
-  fp.position.set(side*.13,.32,0)
-  gander.add(fp)
-  const fList=[]
-  const leg=new T.CylinderGeometry(.024,.022,.28,6);leg.translate(0,-.14,0)
-  const web=new T.BoxGeometry(.13,.025,.18);web.translate(0,-.29,.05)
-  addPart(fList,leg,0xe0701e);addPart(fList,web,0xe87a24)
-  fp.add(new T.Mesh(mergeList(fList),mats.solid))
-  return fp
- }
- const footL=makeFoot(-1),footR=makeFoot(1)
-
- // Bursting goose feathers floating in the air during chaos/ambushes!
- const feathers=new T.Group()
- feathers.visible=false
- root.add(feathers)
- const fQuills=[]
- for(let i=0;i<7;i++){
-  const q=new T.Mesh(paintGeo(new T.BoxGeometry(.045,.18,.012),i%2?0xf5f2ea:0x7c838a),mats.solid)
-  feathers.add(q);fQuills.push(q)
- }
+ // Général Patate is built by the shared animal base (shared/animals.js + src/goose.js + src/placeAnimals.js).
 
  // =========================================================================
  // 4. SCULPTURAL HIGHWAY 64 CHURN-AND-GANDER IRON ARCH (ZERO fillText!)
@@ -1217,19 +1126,13 @@ registerProp('veuve-pedal-churn-yard',(kit,pr)=>{
   const chaosAt=stMap?.[VEUVE_CREAMERY_ID+'.gagChaosAt']??-999
   const chaos=chaosAt+30>wTime?(stMap?.[VEUVE_CREAMERY_ID+'.gagLevel']||1):0
 
-  // 1. Live 3-act Général Patate yard comedy!
-  const gag=veuveGanderGagState(wTime,chaos)
-  const gy=gnd(gag.gx,gag.gz)+gag.gy
-  gander.position.set(gag.gx,gy,gag.gz)
-  gander.rotation.set(0,gag.gyaw,gag.waddle*.42)
-  neckPivot.rotation.x=.22+gag.neckStretch*.95
-  jawPivot.rotation.x=gag.billOpen*.55
-  wingL.rotation.z=-.14-gag.wingFlap*1.12
-  wingR.rotation.z=.14+gag.wingFlap*1.12
-  footL.rotation.x=gag.waddle*1.8
-  footR.rotation.x=-gag.waddle*1.8
-
-  // Flying brass milk-can lid, straw sunhat, cream-pail & swinging churn cowbell
+  // 1. Yard gag props react only while Général Patate is alive and calm in the courtyard.
+  const patateId=VEUVE_CREAMERY_ID+'.beast.patate'
+  const prov=env?.g?.w?.province
+  const patateGone=(prov?.taken?.[patateId]??0)>wTime
+  const patateTrack=prov?.tracks?.[patateId]
+  const patateActive=!patateGone&&!(patateTrack&&(patateTrack.hp<=0||patateTrack.flee>wTime||patateTrack.hurt>wTime))
+  const gag=patateActive?veuveGanderGagState(wTime,chaos):{lidHop:0,lidSpin:0,hatHop:0,hatSpin:0,pailTilt:0,pailRoll:0,bellSwing:0}
   flyingLid.position.set(-.32,1.80+gag.lidHop,.28)
   flyingLid.rotation.set(gag.lidSpin,gag.lidSpin*.7,0)
   strawHat.position.set(1.22,1.54+gag.hatHop,.74)
@@ -1237,20 +1140,6 @@ registerProp('veuve-pedal-churn-yard',(kit,pr)=>{
   creamPail.position.set(-1.32-gag.pailTilt*.28,.26-min(.08,gag.pailTilt*.08),.42)
   creamPail.rotation.set(0,gag.pailRoll,gag.pailTilt*1.45)
   bellPivot.rotation.z=gag.bellSwing
-
-  // Bursting floating feathers during ambush / escalation
-  if(gag.featherBurst>.05){
-   feathers.visible=true
-   feathers.position.set(gag.gx,gy+.72,gag.gz)
-   for(let i=0;i<fQuills.length;i++){
-    const ang=i*(PI*2/fQuills.length)+wTime*2.4
-    const rad=.35+gag.featherBurst*(.55+(i%3)*.22)
-    fQuills[i].position.set(cos(ang)*rad,sin(ang*1.7+i)*.35+gag.featherBurst*.55,sin(ang)*rad)
-    fQuills[i].rotation.set(wTime*4+i,ang,wTime*3)
-   }
-  }else{
-   feathers.visible=false
-  }
 
   // 2. Tandem Pedal Butter-Churn live rotation & finish pop-ups!
   const chSt=stMap?.[VEUVE_CREAMERY_ID+'.churn']

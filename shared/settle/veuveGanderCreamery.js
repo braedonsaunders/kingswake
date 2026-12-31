@@ -359,6 +359,7 @@ export const veuveGanderCreamery={
   [14.8,-6.6,10.6,-5.8,2.2]
  ],
  beasts:[
+  {id:'patate',kind:'gander',name:'Général Patate',coat:'toulouse',size:1.18,shy:0,x:5.2,z:-1.4,r:0,routine:'veuve-gander'},
   {kind:'horse',x:7.8,z:11.6,n:1,a:-.95},
   {kind:'cat',x:-6.4,z:-3.6,n:1},
   {kind:'hen',x:-12.4,z:7.6,n:3}
