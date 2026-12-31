@@ -19,6 +19,7 @@ import {uniformOf} from '../shared/armourRack.js'
 import {wear,master,dressed} from './figures.js'
 import {shouldered} from './throng.js'
 import {errand} from './errands.js'
+import {deckStand,deckStandYaw} from './deckPeople.js'
 
 const {sin,PI}=Math
 const colours={
@@ -200,11 +201,16 @@ export function road(scene,chart,g){
    a.armour?.(e,g.clock)
    a.signal?.(e,g.clock)
    // On a moving floor only the footsteps interpolate. The hull carries
-   // them through this frame's roll, even when no new step has arrived.
+   // them through this frame's roll and yaw, even when no new step has arrived.
    const at=actorStep(a,e.deck||e,g.w,e.id)
-   if(e.deck)g.steam.stand(e.deck,at.x,at.y,at.z,a.group.position)
-   else a.group.position.copy(at)
-   a.group.rotation.y=at.angle??e.angle
+   if(e.deck){
+    deckStand(g,e.deck,at.x,at.y,at.z,a.group.position)
+    a.group.rotation.y=deckStandYaw(g,e.deck,at.angle??e.angle)
+    g.population?.track('boarder.'+e.id,{key:'boarder.'+e.id,as:e.as||e.kind,role:e.kind,foe:true,deck:e.deck},a.group,a.group.position.x,a.group.position.y,a.group.position.z,a.group.rotation.y,e.act||'idle')
+   }else{
+    a.group.position.copy(at)
+    a.group.rotation.y=at.angle??e.angle
+   }
    // What somebody is making off with.
    if(!e.load!==!a.sack){if(e.load){a.sack=shouldered();const b=a.group.getObjectByName('chest');a.sack&&b?.add(a.sack);a.lug??=errand(a.group)}else{a.sack.removeFromParent();a.sack=null}}
    // Night-only handheld sentry lantern (hidden by day and in combat).

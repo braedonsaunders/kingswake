@@ -482,7 +482,6 @@ function buildCampYardGround(host,ground,disposables){
 // LOW horizontal moss-chinked log shanty with an asymmetric side firewood lean-to,
 // small low 3-pane log windows, ZERO front porch, ZERO cream sign box!
 function drawCasimirCookShanty(kit,bldg,y){
- bldg._yard=null
  const W=7.6,D=5.6,hw=W/2,hd=D/2,wallH=2.18,roofH=1.48,plinthH=.16
  const g=new T.Group()
  g.position.set(bldg.x,y,bldg.z)
@@ -640,7 +639,6 @@ function drawCasimirCookShanty(kit,bldg,y){
 // clerestory roof rising to 4.35 m on the north (+X local = true North!) with a huge
 // continuous north-light studio glass bank pouring daylight directly over the saw-filing vise!
 function drawCasimirFilerShed(kit,bldg,y){
- bldg._yard=null
  const W=5.4,D=6.2,hw=W/2,hd=D/2,hLow=2.45,hHigh=4.35,plinthH=.16
  const g=new T.Group()
  g.position.set(bldg.x,y,bldg.z)

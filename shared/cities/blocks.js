@@ -177,7 +177,7 @@ function plan(def){
  // always wins over the neighbour's verge.
  plots.sort((a,b)=>+!!a.floors.length-+!!b.floors.length)
  const site={id,name,x:pin.x,z:pin.z,y:0,yaw:0,r:max(...marks.map(m=>hypot(m.x,m.z)))+5,far:'A city on two banks',city:true,dirt,marks,kind:'City',way:true,small:true,line:def.text}
- return {id,name,x,z,r,revision:1,city:def,site,streets,lots,squares,quays,terrace,walks,gardens,plots,marks}
+ return {id,name,x,z,r,revision:1,city:def,wharf:def.wharf||null,coachStop:def.coachStop||null,site,streets,lots,squares,quays,terrace,walks,gardens,plots,marks}
 }
 export const cities=cityPreview?[plan(deux),governmentDock(footprint),glasshouse(footprint),bellows(footprint)]:[]
 for(const s of cities)openStores(s)

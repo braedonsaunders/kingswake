@@ -70,8 +70,20 @@ export function precinct(chart,place){
  if(d)return d
  const {x:cx,z:cz,r}=place
  const local=(x,z)=>({x:x-cx,z:z-cz}),world=(x,z)=>({x:cx+x,z:cz+z})
- const ground=(x,z)=>{const h=chart.height(x,z);return max(h,siteFloor(x,z,h,1.3))}
- const blocked=(x,z)=>{const y=ground(x,z);return y<.03||siteBlocked(x,y,z)}
+ // People finding their way ask about the same ground thousands of times a
+ // second, so each quarter metre of it is worked out once.
+ const heights=new Map(),solid=new Map()
+ function kept(map,x,z,find){
+  const i=Math.round((x-cx)*4),j=Math.round((z-cz)*4),k=i*65536+j
+  let v=map.get(k)
+  if(v===undefined){
+   if(map.size>120000)map.clear()
+   map.set(k,v=find(cx+i/4,cz+j/4))
+  }
+  return v
+ }
+ const ground=(x,z)=>kept(heights,x,z,(X,Z)=>{const h=chart.height(X,Z);return max(h,siteFloor(X,Z,h,1.3))})
+ const blocked=(x,z)=>kept(solid,x,z,(X,Z)=>{const y=ground(X,Z);return y<.03||siteBlocked(X,y,Z)})
  const reserved=(x,z)=>hypot(x-cx,z-cz)<r+40
  // A way a pair of boots can go without climbing or swimming.
  function walks(a,b){

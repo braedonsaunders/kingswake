@@ -77,8 +77,10 @@ export function governmentDock(footprint){
    {say:'Buy a loaf for the crossing',cost:{gold:2},give:{food:1}}]},
   short:{text:'One short. Take the tally back to the scales. The baggage car stops beside the rails.'}
  }}})
+ const wharf={id:'government',name:'Government Dock',x:end.x,z:end.z,a:origin.a,front:8.7,top:deck,w:68,home:'crown',many:1,calls:[0,10],
+  lane:[32615,-8235,32670,-8120,32800,-8050,33050,-8080,33170,-8200,33160,-8360,33134,-8425]}
  const site={id:'government',name:'Government Dock',...pin,y:0,yaw:0,r:257,far:'A grain elevator above the shoal',city:true,pinOnly:true,marks,kind:'Dock',way:true,small:true,line:'The Tall House pays for a careful count. Start at the scales.'}
- return {id:site.id,name:site.name,...pin,r:270,revision:2,loads,origin,head,house,desk,ramp,end,steps,site,plots,quays,marks,lots:[house],squares:[],gardens:[],walks:[],terrace:[]}
+ return {id:site.id,name:site.name,...pin,r:270,revision:2,loads,origin,head,house,desk,ramp,end,steps,wharf,site,plots,quays,marks,lots:[house],squares:[],gardens:[],walks:[],terrace:[]}
 }
 
 export function seatDock(s,ground){

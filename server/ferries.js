@@ -23,9 +23,9 @@ export function ferryAction(world,p,a){
  leaveAngling(world,p);if(p.race)stopRace(world,p,'left');resetCombat(world.marches,p)
  // The crew brings your own ship round, unless somebody is still aboard her.
  const port=chart.ports.find(k=>k.id===to)
- if(s&&!p.mate&&!hands(world,s).some(q=>q!==p&&aboard(q)))pullUp(world,s,port)
+ if(port&&s&&!p.mate&&!hands(world,s).some(q=>q!==p&&aboard(q)))pullUp(world,s,port)
  const n=[...world.active.values()].filter(k=>k!==p&&k.travel&&hypot(k.travel.x-head.x,k.travel.z-head.z)<12).length,spot=head.D.world(1.2-n*.8,head.front-2.4),inn=head.D.world(0,-30)
  p.atYard=false;p.travel={x:spot.x,z:spot.z,y:head.D.level(1.2-n*.8,head.front-2.4),yaw:Math.atan2(inn.x-spot.x,spot.z-inn.z),pitch:0,steps:0,swim:false,depth:0}
- p.district=to;p.walkAt=w.time;p.walkCredit=1
- world.emit({type:'expedition',only:p.id,travel:p.travel,district:to,atYard:false,ferried:{from,to}})
+ p.district=port?to:'';p.walkAt=w.time;p.walkCredit=1
+ world.emit({type:'expedition',only:p.id,travel:p.travel,district:p.district,atYard:false,ferried:{from,to}})
 }

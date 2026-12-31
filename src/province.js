@@ -319,14 +319,19 @@ export async function province(renderer,chart,g,api,ready){
   if(!s?.active||s.lost||s.id!==id)return false
   const key=id+fitKey(s)+(s.mascot||'')
   if(models.has(key))return false
-  m.veil(0)
+  m.veil(0);m.shipId=s.id
   models.set(key,m)
   return true
  }
  const flotsam=wreckField(scene,sea.wave,id=>g.p.ship?.id===id?g.p.ship:g.players.find(p=>p.ship?.id===id)?.ship,sea.trails.wreck)
  g.drawnHull=id=>{
+  const own=g.hullOf?.(id)||g.boarders?.hullOf?.(id)
+  if(own)return own
   const s=g.players.find(o=>o.ship?.id===id)?.ship
-  return g.hullOf?.(id)||s&&models.get(id+fitKey(s)+(s.mascot||''))?.root
+  const hit=s&&models.get(id+fitKey(s)+(s.mascot||''))?.root
+  if(hit)return hit
+  for(const m of models.values())if(m.shipId===id)return m.root
+  return null
  }
  let plain=0,shadowAt=0,shadowGap=0,shadowFrom=new T.Vector3(1e5,0,1e5)
  const mood={sun:1,sky:1,r:1,g:1,b:1,ar:.42,ag:.416,ab:.306,mist:0,tint:[1,1,1]}
@@ -334,12 +339,12 @@ export async function province(renderer,chart,g,api,ready){
  function glide(m,s,dt){
   const plan=s.harbourPlan||s.pilotage
   if(plan){const now=g.w.time,q=piloted(plan,now);m.at={x:q.x,z:q.z,yaw:q.yaw};return {...s,...m.at,speed:q.speed,turn:q.turn,sway:q.sway,canvas:canvasOf(plan,now,q),heel:0}}
-  const at=m.at??={x:s.x,z:s.z,yaw:s.yaw},way=(s.active||s.eta)&&!s.board?s.speed*(s.warp||1):0,u=Math.sin(s.yaw),v=-Math.cos(s.yaw),late=g.line?.lag?.()||0
+  const at=m.at??={x:s.x,z:s.z,yaw:s.yaw},way=(s.active||s.eta||s.id<0)&&!s.board?s.speed*(s.warp||1):0,u=Math.sin(s.yaw),v=-Math.cos(s.yaw),late=g.line?.lag?.()||0
   const x=s.x+u*way*late,z=s.z+v*way*late,line=g.steam?.berthOf(s)
   if(line){Object.assign(at,line);return {...s,...at}}
-  if(Math.hypot(x-at.x,z-at.z)>Math.max(50,way*3)||!way&&!s.active)Object.assign(at,{x,z,yaw:s.yaw})
+  if(Math.hypot(x-at.x,z-at.z)>Math.max(50,way*3)||!way&&!s.active&&!(s.id<0))Object.assign(at,{x,z,yaw:s.yaw})
   else{const k=1-Math.exp(-dt*5.5),turn=s.yaw-at.yaw;at.x+=u*way*dt;at.z+=v*way*dt;at.x+=(x-at.x)*k;at.z+=(z-at.z)*k;at.yaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*k}
-  return {...s,...at,steady:!s.active&&!s.eta}
+  return {...s,...at,steady:!s.active&&!s.eta&&!(s.id<0)}
  }
  const paths=new Map()
  function leaveCrew(id){
@@ -374,7 +379,7 @@ export async function province(renderer,chart,g,api,ready){
     const drawn=active.has(id)
     active.add(id)
     if(!models.has(id)){
-     const m=model(s,false)
+     const m=model(s,false);m.shipId=s.id
      if(quality==='low')m.root.cullRadius=56
      scene.add(m.root);models.set(id,m)
     }
@@ -503,8 +508,6 @@ export async function province(renderer,chart,g,api,ready){
    camera.aspect=innerWidth/innerHeight
    camera.updateProjectionMatrix()
   }
-  if(landing)yield
-  g.safe('battle',()=>battle.update(dt,camera))
   if(landing)yield
   owl.value=T.MathUtils.damp(owl.value,guarded(g.p,'night')?1:0,1.6,dt)
   g.safe('splashes',()=>splashes.update(g.w.time))
@@ -706,16 +709,16 @@ export async function province(renderer,chart,g,api,ready){
     yield* steps('steamers',buildSteamer())
    }
    g.safe('steamers',()=>line.update(dt,camera,helm))
+   g.safe('boarders',()=>g.boarders?.update(dt,camera))
+   g.safe('moorings',()=>moorings(dt,helm,mine))
    towns.defer=shadowDue
    if(landing){
     yield* steps('towns',towns.landing(dt,camera,g,helm))
     // Call for the nearest clothes while the first picture is building.
     towns.arrived(g.walker,camera,true)
    }else g.safe('towns',()=>towns(dt,camera,g,helm))
-   g.safe('boarders',()=>g.boarders?.update(dt,camera))
    if(landing)yield
-  }
-  if(!isDeep||mine)g.safe('moorings',()=>moorings(dt,helm,mine))
+  }else if(mine)g.safe('moorings',()=>moorings(dt,helm,mine))
   g.safe('tags',()=>g.tags?.update(dt,camera,paths,crew))
   // When deep underground, hide outside scene roots so a cave is cheaper than the surface.
   if(isDeep!==deepNow)hideStage(scene,isDeep)
@@ -751,6 +754,8 @@ export async function province(renderer,chart,g,api,ready){
    inside=indoors(camera.position)
   }
   if(landing)yield
+  g.safe('battle',()=>battle.update(dt,camera))
+  g.safe('loot',()=>g.drawLoot?.())
   g.safe('self',()=>self.update(helm.rower??(helm.ashore&&g.walker?.row&&!g.p.doing?.track?skiffs.seatOf({travel:g.walker}):self.dancing()?self.dance():self.seated()?self.sit(camera):self.strumming()?self.stand(camera):null)))
   roomForEyes(scene,camera,walker&&helm.ashore&&!walker.ride&&!g.parley?.busy&&!g.soar?.on?walker:null)
   // A moving hull can travel many shadow texels in a single frame.

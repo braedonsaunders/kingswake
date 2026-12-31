@@ -1,3 +1,4 @@
+import {setOf} from '../shared/armour.js'
 import {support,enlist,taken,passage,reoccupy,factionEvent} from './factions.js'
 import {campPoint,fighters,shelter} from '../shared/combat.js'
 import {campTask,coverSpots,prisonerPoint} from '../shared/campLife.js'
@@ -22,6 +23,7 @@ export function notice(e,p,now,rain,clear){
  if(e.beast&&d<12||d<2||p.cutAt>now-.6&&d<11||p.moving>now-.4&&d<[9,3,1][low]*(1-.4*rain))return true
  const dot=(e.x-p.x)*sin(e.angle)+(e.z-p.z)*cos(e.angle)
  const dark=isNight(now)&&p.tool!=='lantern'
+ if(dark&&low&&e.task==='lookout'&&p.worn?.head==='rangerHead'&&!(p.moving>now-.4)&&setOf(p)==='ranger')return false
  const reach=(e.task==='lookout'?45:e.task==='cards'||e.act==='cards'?13:31)*[1,.65,.36][low]*(dark?.56:1)*(1-.36*rain)
  return d<reach&&dot>.34*d&&clear(e,p)
 }

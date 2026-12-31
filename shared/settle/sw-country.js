@@ -543,7 +543,7 @@ const noelvilleFairground={
   {id:'emile',name:'Émile Côté',sex:'m',age:56,craft:'fairmaster',
    looks:'navy wool waistcoat strung with red and blue prize ribbons, pocket watch chain, booming cheerful voice',temper:'jovial',
    day:[[6,'store','counts ribbon rolls'],[9,'gate-post','greets Highway 535 wagons'],[12,'midway-table','takes noon cider'],[14,'store','judges county entries'],[18,'gate-post','lights midway festoons'],[21,'inn']],
-   home:'inn',
+   home:'store',
    trade:{sells:{food:3,cloth:3,ink:3,maple:3,oil:2,bannock:2},buys:{furs:6,wood:5,berries:5,whitefish:5}},
    lines:{
     hello:[
@@ -1047,7 +1047,7 @@ const westArmFerry={
  name:'West Arm Ferry',x:FERRY_ORIGIN_X,z:FERRY_ORIGIN_Z,yaw:0,r:48,view:420,
  text:'A working timber-and-iron cable ferry shuttling continuously across the seventy-six-metre deep narrows of the West Arm. A stone-base toll office, a waterfront tea-shed, a repair boathouse, and twin timber-crib slipways anchor a continuous steel crossing cable from the West Hamlet bank to the East Landing shelter.',
  sight:[
-  [-12,0,14],[6,0,12],[18,0,12],[-7,-9,10],[-11,10,10],[-2,-20,10]
+  [-12,0,14],[-18,6,12],[6,0,12],[18,0,12],[-7,-9,10],[-11,10,10],[-2,-20,10]
  ],
  buildings:[
   {id:'toll-office',type:'house',custom:'ferry-toll-office',x:-7.0,z:-9.0,a:.12,name:'West Arm Toll Office',paint:0x8c7050,seed:91,open:true},
@@ -1119,7 +1119,9 @@ const westArmFerry={
  people:[
   {id:'gedeon',name:'Gédéon Charest',sex:'m',age:56,craft:'ferrymaster',
    looks:'peaked navy river cap, red flannel overshirt, brass toll-whistle on a braided lanyard, river-tanned hands',temper:'dry',
-   day:[[6,'toll-office','tallies the dawn toll ledger'],[9,[5.4,2.4],'tallies the morning ferry fares'],[14,'freight-cart','tallies westbound freight'],[19,'toll-office','reads the evening toll book']],
+   day:[[6,'toll-office','tallies the dawn toll ledger'],[9,'freight-store','tends Charest Freight & Salt counter'],[14,'freight-cart','tallies westbound freight'],[19,'toll-office','reads the evening toll book']],
+   home:'freight-store',
+   trade:{sells:{food:3,oil:3,grease:2,cloth:3,peg:2,fish:3},buys:{furs:6,wood:4,fish:4}},
    lines:{
     hello:[
      'Step straight down the timber slipway when the west drop-ramp lays flat! La Traversière crosses every ninety seconds, fair chop or flat glass.',
@@ -1143,6 +1145,8 @@ const westArmFerry={
   {id:'mireille',name:'Mireille Guindon',sex:'f',age:47,craft:'tea-shed keeper',
    looks:'linen apron dusted with cornmeal, woven shawl over blue cotton sleeves, bright watchful smile',temper:'warm',
    day:[[6,'tea-shed','lights the kettle'],[10,'tea-table','serves waiting ferry travellers'],[15,'tea-fire','fries fresh pickerel cakes'],[19,'tea-shed','pours evening spruce tea']],
+   home:'tea-shed',
+   trade:{sells:{bannock:2,sprucebeer:3,peasoup:3,oatcakes:2},buys:{berries:5,maple:5}},
    lines:{
     hello:[
      'Sit by the kettle if the scow just cast off! By the time you finish a mug of cedar tea she will be grinding right back into the West crib.',

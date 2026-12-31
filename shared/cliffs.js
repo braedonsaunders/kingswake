@@ -1,5 +1,6 @@
 import {shoreKind} from './shore.js'
 import {field} from './field.js'
+import {track} from './roads.js'
 
 // Cut vertical sections along the chart line. The two plots meeting
 // at a crossing use the same section, including its inland direction.
@@ -22,11 +23,12 @@ function crossing(a,x,z,X,Z,d,D){
 }
 function section(a,x,z,u,v){
  let h=0,weight=0
- const heights=[0],X=x+u*4,Z=z+v*4
- if(a.surveyAt(X,Z)&&shoreKind(a.country,X,Z)===0&&a.country.wild(X,Z)>.75&&!a.treeFree?.(X,Z)){
+ const heights=[0],X=x+u*4,Z=z+v*4,ground=a.raw||a.height
+ // Measure natural rock, not road embankments, and leave every carriageway clear.
+ if(a.surveyAt(X,Z)&&shoreKind(a.country,X,Z)===0&&a.country.wild(X,Z)>.75&&!a.treeFree?.(X,Z)&&!track(X,Z,6)&&!track(x,z,4)){
   for(let k=1;k<steps.length;k++){
    const d=steps[k]
-   const next=a.height(x+d*u,z+d*v)
+   const next=ground(x+d*u,z+d*v)
    // A flat or falling back has no inverse. End at the brow instead
    // of stretching the last triangles out across the valley behind it.
    if(h>6&&next<h+.28*(d-steps[k-1]))break
@@ -138,7 +140,7 @@ export function face(s,y,out){
 // apart. This keeps the end of a headland out of the next cove.
 export function cliffGap(a,x,y,z,head){
  const c=a?.country
- if(!c?.lakeEdge||!a.surveyAt||y>35||y+head<-.8||c.lakeEdge(x,z)>12)return Infinity
+ if(!c?.lakeEdge||!a.surveyAt||y>35||y+head<-.8||c.lakeEdge(x,z)>12||track(x,z,1.5))return Infinity
  let gap=Infinity
  const out={}
  for(let i=floor((x-12)/8);i<=floor((x+12)/8);i++)for(let j=floor((z-12)/8);j<=floor((z+12)/8);j++){

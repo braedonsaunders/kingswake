@@ -1,6 +1,8 @@
 // Fights played through, filmed and measured. SCENE=guard|guards|bandits|sniper|bear
-// RTT=0,60,150 node tests/fights.mjs
-import {voyage,wait} from './harness.mjs'
+// RTT=0,60,150 node tests/fights.mjs. PAD=1 fights with the controller and counts what it felt.
+// TWO=1 puts a second person in another browser beside it, watching the same fight.
+// WIDE=0.05 fires one shot that many radians to the side and then only watches.
+import {voyage,wait,known,pulse} from './harness.mjs'
 import {fakePad,thumbs} from './gamepad.mjs'
 import {tape,record,sheet,judge} from './fightTape.mjs'
 import {fightLine} from './fightLine.mjs'
@@ -25,7 +27,8 @@ const foes={
  sniper:{camp:['marksman'],at:60},
  bear:{beast:'bear',at:14}
 }[scene]
-const place=foes.watch&&town(),camp=byRoad.get('road-ash')
+// Sixty metres of dry, open ground runs east from the west road camp; north of the ash one is lake.
+const place=foes.watch&&town(),camp=byRoad.get(scene==='sniper'?'road-west':'road-ash'),face=scene==='sniper'?Math.PI/2:0
 let origin
 const setup=({world,p,w,ashore})=>{
  w.time=700;p.first={s:9};p.skills.fighting=3
@@ -37,11 +40,16 @@ const setup=({world,p,w,ashore})=>{
   p.justice={level:3,port:place.id,grace:0,pursuit:true,fine:80,charge:'assault'}
  }else{
   const x=camp.x-6,z=camp.z+9
-  origin={x,z,yaw:0}
+  origin={x,z,yaw:face}
   for(const n of nearbyGrove(world.atlas.source,camp.x,camp.z,90))w.province.felled[n.id]=-1
   Object.assign(w.province.encounters[camp.id],{spawned:true,looted:false,cleared:false,discovered:true})
  }
  ashore(origin.x,origin.z,origin.y,origin.yaw);p.district=place?'west':''
+ if(process.env.TWO){
+  // A few steps behind and to one side, looking at where the fight will be.
+  const q=world.add('iris','Iris'),x=origin.x+4,z=origin.z+3
+  q.first={s:9};q.travel={x,z,y:world.atlas.height(x,z),yaw:atan2(-4,7),pitch:-.08,steps:0};q.district=p.district
+ }
 }
 // Puts them on the ground in front of the player, ready but not yet swinging.
 const stage={
@@ -89,6 +97,16 @@ try{
  v=await voyage('fights-'+scene,setup,{width:1280,height:720,init:fakePad,preload:new URL('./fightFixture.mjs',import.meta.url).href,via:line.via,
   before:page=>page.addInitScript(tape)})
  const {page}=v,pad=thumbs(page,v.snap)
+ let other
+ if(process.env.TWO){
+  const c=await page.context().browser().newContext({viewport:{width:960,height:540}})
+  other=await c.newPage()
+  other.on('pageerror',e=>/WebSocket closed/.test(e.message)||v.errors.push(e.message))
+  await other.addInitScript(pulse);await other.addInitScript(tape)
+  await other.addInitScript(()=>{localStorage.kwName='Iris';localStorage.kwOptions=JSON.stringify({quality:'balanced',mute:true})})
+  await known(other,page.url(),'Iris');await other.goto(page.url());await other.click('[data-do="continue"]')
+  await other.waitForFunction(()=>window.kw&&document.getElementById('loading')?.hidden,null,{timeout:90000,polling:200})
+ }
  const me=await page.evaluate(()=>window.kw.p.id)
  const read=()=>page.evaluate(()=>{
   const g=window.kw,t=g.walker,out=[]
@@ -109,6 +127,18 @@ try{
   if(foes.camp)return v.ask(stage.camp.toString(),{group:camp.id,kinds:foes.camp,at:foes.at})
   throw Error('No stage for '+scene)
  }
+ // The same hands, on the mouse and keys or on the controller.
+ const held=process.env.PAD?{
+  guard:on=>pad.down('LT',on?1:0),
+  strike:async()=>{await pad.down('RT');await wait(45);await pad.down('RT',0)},
+  advance:on=>pad.stick('L',0,on?-1:0),
+  reload:async()=>{await pad.down('Up');await wait(80);await pad.down('Up',0)}
+ }:{
+  guard:on=>page.mouse[on?'down':'up']({button:'right'}),
+  strike:async()=>{await page.mouse.down();await wait(45);await page.mouse.up()},
+  advance:on=>page.keyboard[on?'down':'up']('KeyW'),
+  reload:()=>v.key('KeyR',80)
+ }
  const summary={}
  for(const rtt of rtts){
   line.rtt=rtt;line.jitter=rtt?30:0
@@ -119,6 +149,8 @@ try{
   await v.face(origin.yaw,-.05)
   await v.key('Digit'+({sword:1,pistol:2,rifle:3}[weapon]),120);await wait(900)
   await wait(rtt*2+200)
+  // Any button says a controller is in the hands.
+  if(process.env.PAD)await pad.press('R3')
   const fps=await page.evaluate(()=>new Promise(done=>{let n=0;const t=performance.now();const f=()=>{n++;performance.now()-t<1500?requestAnimationFrame(f):done(Math.round(n/1.5))};requestAnimationFrame(f)}))
   console.log('standing fps',fps)
   const ids=await start();if(!ids){console.log('nobody to stage');break}
@@ -126,6 +158,7 @@ try{
   for(const end=Date.now()+6000;Date.now()<end&&!(await read()).foes.some(f=>ids.includes(f.id));)await wait(50)
   if(!(await read()).foes.some(f=>ids.includes(f.id)))console.log('never drawn',ids,await v.ask('({world})=>Object.keys(world.marches.hunt.animals).filter(k=>k.startsWith("fight")).concat(Object.keys(world.marches.w.tracks).filter(k=>k.startsWith("fight")))'),await page.evaluate(()=>[[...(window.kw.wild?.live?.keys()||[])].filter(k=>k.startsWith('fight')),Object.keys(window.kw.w.province.tracks||{}).filter(k=>k.startsWith('fight'))]))
   const stop=await record(v,OUT+'/rtt'+rtt,!process.env.NOFILM)
+  const stopOther=other&&await record({page:other},OUT+'/rtt'+rtt+'/other',!process.env.NOFILM)
   const begun=Date.now(),mine={shots:0,parry:0,cut:0}
   let pressed=false,seenWind=0,raise=0,drop=0,quiet=Date.now()+700,reloads=0
   while(Date.now()-begun<(+process.env.LONG||22)*1000){
@@ -134,28 +167,35 @@ try{
    if(!live.length||s.hp<=0)break
    const near=live.map(f=>({f,d:hypot(f.x-s.x,f.z-s.z)})).sort((a,b)=>a.d-b.d)
    const winding=near.find(o=>o.f.left>0&&!o.f.gun&&o.d<5),{f,d}=winding||near[0]
-   await turnTo(s,f,weapon==='sword'?1.05:scene==='sniper'?1.3:1.1,(Math.random()-.5)*.012)
+   await turnTo(s,f,weapon==='sword'?1.05:scene==='sniper'?1.3:1.1,(process.env.WIDE&&!mine.shots?+process.env.WIDE:(Math.random()-.5)*.012))
    if(weapon==='sword'){
     // A person takes a quarter of a second to see it coming.
     if(winding&&winding.f.left<.34+rtt/1000){
-     if(!pressed){await page.mouse.down({button:'right'});pressed=true;mine.parry++}
+     if(!pressed){await held.guard(true);pressed=true;mine.parry++}
      drop=now+winding.f.left*1000+220
-    }else if(pressed&&now>drop){await page.mouse.up({button:'right'});pressed=false}
-    else if(!pressed&&now>quiet&&d<2.55){await page.mouse.down();await wait(45);await page.mouse.up();mine.cut++;quiet=now+520}
-    if(d>2.1&&!pressed)await page.keyboard.down('KeyW');else await page.keyboard.up('KeyW')
+    }else if(pressed&&now>drop){await held.guard(false);pressed=false}
+    else if(!pressed&&now>quiet&&d<2.55){await held.strike();mine.cut++;quiet=now+520}
+    await held.advance(d>2.1&&!pressed)
    }else{
-    if(!pressed){await page.mouse.down({button:'right'});pressed=true;quiet=now+(scene==='sniper'?900:450)}
-    if(now>quiet&&!s.reload&&s.loaded){
-     await page.mouse.down();await wait(45);await page.mouse.up();mine.shots++;quiet=now+(weapon==='rifle'?1500:800)
-    }else if(!s.loaded&&!s.reload&&now>quiet){await v.key('KeyR',80);reloads++;quiet=now+600}
+    if(!pressed){await held.guard(true);pressed=true;quiet=now+(scene==='sniper'?900:450)}
+    if(now>quiet&&!s.reload&&s.loaded&&!(process.env.WIDE&&mine.shots)){
+     await held.strike();mine.shots++;quiet=now+(weapon==='rifle'?1500:800)
+    }else if(!s.loaded&&!s.reload&&now>quiet){await held.reload();reloads++;quiet=now+600}
    }
    await wait(25)
   }
-  await page.keyboard.up('KeyW')
-  await page.mouse.up({button:'right'})
+  await held.advance(false)
+  await held.guard(false)
   const lasted=(Date.now()-begun)/1000
   await wait(1900)
   const log=await stop(),j=judge(log,me),end=await read()
+  if(stopOther){
+   const seen=await stopOther(),o=judge(seen,'iris')
+   sheet(seen,'whole',seen.frames[0]?.t??0,{before:0,after:lasted*1000,cols:5,rows:5,width:384})
+   const fell=o.events.find(e=>e.fatal)
+   if(fell)sheet(seen,'fall',fell.t,{before:100,after:1700,cols:4,rows:5})
+   console.log('the onlooker',JSON.stringify({...o,events:o.events.map(e=>e.kind+(e.fatal?' fatal':'')).join(' ')}))
+  }
   const marks=[],keys=new Set()
   for(const e of j.events)if(['cut','heavy','counter','pierce','head','break','parry','block','hurt','crack','deflect','riposte','report'].includes(e.kind)){
    const key=e.kind+(e.fatal?' fatal':'')
@@ -167,7 +207,7 @@ try{
   if(death)sheet(log,'fall',death.t,{before:100,after:1700,cols:4,rows:5})
   sheet(log,'whole',log.frames[0]?.t??0,{before:0,after:lasted*1000,cols:5,rows:5,width:384})
   function key(e){return e.kind+(e.fatal?'-fatal':'')}
-  summary[rtt]={lasted,hp:end.hp,left:end.foes.filter(f=>ids.includes(f.id)).length,mine,reloads,...j}
+  summary[rtt]={rumbles:log.felt?.length??0,lasted,hp:end.hp,left:end.foes.filter(f=>ids.includes(f.id)).length,mine,reloads,...j}
   console.log(rtt,JSON.stringify({...summary[rtt],events:undefined}))
   console.log(j.events.map(e=>[e.t-Math.round(log.frames[0]?.t??0),e.kind,e.mine?'me':'',e.n??'',e.fatal?'FATAL':'',e.blade!=null?'blade '+e.blade:'',e.body!=null?'body '+e.body:''].filter(x=>x!=='').join(' ')).join(' | '))
   line.rtt=line.jitter=0;await wait(1200)

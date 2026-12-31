@@ -82,7 +82,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  const map=mapTools(chart)
  const prepareChart=s=>map.prepare(s,g.p.race,g.options?.quality==='low')
  if(g.p.ship?.active)prepareChart(g.p.ship)
- const convoy=flotilla(scene,chart,wave),guns=gunsight(scene,chart,wave)
+ const convoy=flotilla(scene,chart,wave,g),guns=gunsight(scene,chart,wave)
  const head=new T.Vector3(),deckAt=new T.Vector3(),from3=new T.Vector3(),turn3=new T.Quaternion()
  const keys=new Set()
  const get=id=>ui.querySelector('#nv-'+id)
@@ -1382,7 +1382,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     const [ex,,ez]=gunEye(q.hull,deck.job,deck.pos,deck.station),rel=wrap(aim.yaw-q.yaw)
     people.sight={x:ex,z:ez,dx:Math.sin(rel),dz:-Math.cos(rel),bank:deck.job}
    }
-   mark.model.update(s.board?.enemy===q.id&&(fray||s.board.foot||s.board.clear)?{...q,crew:0,steady:true}:fray&&q===s?{...q,crew:Math.max(1,q.crew-s.board.men)}:q,g.clock,dt,wave,train,q===local&&(travel===1||!!g.angling.rail||aim?.source==='post'),g.day,q.lost||q.mastAt!=null?lakeTime:g.w.time,people);mark.q=q
+   mark.model.update(fray&&q===s?{...q,crew:Math.max(1,q.crew-s.board.men)}:q,g.clock,dt,wave,train,q===local&&(travel===1||!!g.angling.rail||aim?.source==='post'),g.day,q.lost||q.mastAt!=null?lakeTime:g.w.time,people);mark.q=q
    if(q.raidFit&&!q.post)signal(mark,q,g.w.time)
    if(q===local)mark.model.veil?.(sheer=damp(sheer,aim?1:0,aim?13:8,dt))
   }

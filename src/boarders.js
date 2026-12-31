@@ -3,15 +3,13 @@ import {hullPlan,form,lowerDeck} from '../shared/hullDeck.js'
 import {cabinOf,inRoom,pacePrize,prizeChest,prizeOpen} from '../shared/cabins.js'
 import {hulls,specs} from '../shared/navy.js'
 import {toShip,toWorld} from '../shared/steamDeck.js'
+import {surrenderSeats} from '../shared/deckPeople.js'
 import {logs} from '../shared/prize.js'
 import {Mason} from './portsMason.js'
 import {model,yard} from './shipwright.js'
 import {hang} from './cordage.js'
 import {ship as shipCompany} from './dress.js'
 import {holdTool} from '../shared/kit.js'
-import {makePerson} from './people.js'
-import {wear} from './figures.js'
-import {posture} from './posture.js'
 // The other end of the grapnels. Two hulls lie locked together with planks
 // between them, and one of them is not ours yet. Where anybody stands is a place
 // on her deck; she lifts and leans under everybody alike.
@@ -24,7 +22,7 @@ export function makeBoarders(g,{send,note}){
  const V=new T.Vector3(),E=new T.Euler(0,0,0,'YXZ'),Q=new T.Quaternion()
  const deck=()=>g.walker?.deck?.hull?g.walker.deck:null
  const preyOf=id=>g.w?.fleet?.enemies?.find(e=>'e:'+e.id===id)
- const root=id=>String(id).startsWith('p:')?g.drawnHull?.(+id.slice(2)):held&&'e:'+held.id===id?held.foe?.root:g.hullRoot?.(+String(id).slice(2))
+ const root=id=>String(id).startsWith('p:')?g.drawnHull?.(+id.slice(2)):held&&'e:'+held.id===id?held.foe?.root:g.drawnHull?.(+String(id).slice(2))
  const board=()=>g.p?.ship?.board,clear=()=>!!board()?.clear
  const men=id=>(g.w.province?.enemies||[]).filter(e=>e.hp>0&&e.deck?.id===id)
  // The lake needs the moving hull under the walker, not the one that
@@ -43,7 +41,6 @@ export function makeBoarders(g,{send,note}){
   const p=toWorld(poseOf(id),x,z);return out.set(p.x,y,p.z)
  }
  // --- Taking the models over from the helm, and giving them back -----------------------
- const keyOf=(e,own)=>e.id+(own?'*':'')
  function keep(id,m){
   const s=g.p.ship,e=held?.id;if(!held)return false
   if(id===e&&!held.foe){held.foe=m;return true}
@@ -56,7 +53,7 @@ export function makeBoarders(g,{send,note}){
   if(id===held.ownId&&held.own){const m=held.own;held.own=null;return m}
   return null
  }
- function unrig(){for(const y of held?.yielded||[]){y.group.removeFromParent();y.group.traverse(o=>o.isSkinnedMesh&&o.skeleton.dispose())}if(held)held.yielded=null;if(!held?.gear)return;held.gear.traverse(o=>{if(o.geometry&&!o.isGoods&&!o.geometry.userData.shared)o.geometry.dispose();if(o.name==='Goods'&&o.release)o.release()});held.gear.removeFromParent();held.gear=null}
+ function unrig(){if(!held?.gear)return;held.gear.traverse(o=>{if(o.geometry&&!o.isGoods&&!o.geometry.userData.shared)o.geometry.dispose();if(o.name==='Goods'&&o.release)o.release()});held.gear.removeFromParent();held.gear=null}
  function drop(){if(!held)return;unrig();held.foe?.dispose();held.own?.dispose();held=null;lowering=0}
  // Planks, lines and hooks, in her frame. Our rail is where it is now, near enough.
  function rig(e,s){
@@ -89,27 +86,6 @@ export function makeBoarders(g,{send,note}){
   if(!held.own){held.own=model({...s},true,g.lamps);held.ownId=s.id;g.scene.add(held.own.root)}
   if(!held.gear)rig(e,s)
   return held
- }
- // What is left of them sit in a row by the far rail with their hands on their
- // heads. Nobody is seen doing it: they are there the next time you look.
- const palm=new T.Vector3(),along=new T.Vector3(),P=new T.Vector3()
- function yielded(d,t){
-  if(!held.foe||!clear()&&!held.yielded)return
-  if(!held.yielded){
-   const plan=hullPlan(d.hull),f=-side(),near=[]
-   for(const o of plan.spots.filter(o=>o.l===0&&o.x*f>plan.width(o.z/plan.half)-1.15&&o.z<plan.half*.4&&o.z>-plan.half*.62).sort((a,b)=>abs(a.z+1)-abs(b.z+1)))if(near.length<min(4,1+hulls[d.hull].L/8|0)&&near.every(q=>hypot(q.x-o.x,q.z-o.z)>.95))near.push(o)
-   held.yielded=[];held.seats=near.map((o,i)=>({...o,yaw:-f*-PI/2+(i%2?.14:-.2),i}))
-  }
-  for(const o of held.seats)if(!o.who){
-   stand(d.id,o.x,o.y+.6,o.z,P);const c=eye,a=P.clone().project(c);if(a.z<1&&abs(a.x)<1.15&&abs(a.y)<1.2&&P.distanceTo(c.position)<16)continue
-   const p=wear(makePerson('settler',['raider','cutthroat','raider','cutthroat'][o.i%4],true),'yield'+held.id+o.i);p.group.position.set(o.x,o.y,o.z);p.group.rotation.y=o.yaw
-   held.foe.root.add(p.group);held.yielded.push(p);o.who=p;return
-  }
-  for(const o of held.seats)if(o.who){
-   const p=o.who,q=t+o.i*3.1;p.update(q,0,0,false,{id:o.i+3,tool:'hands'},q)
-   posture(p,{down:{k:0,by:0}},q,null)
-   const bob=.012*sin(q*1.3);for(const e of [-1,1])p.hold(e,palm.set(e*.1,.86+bob,.12),along.set(-e*.8,.1,-.2),1)
-  }
  }
  // --- Over, and back ------------------------------------------------------------------
  // From wherever the picture was taken, to our own rail, and then the jump.
@@ -145,7 +121,7 @@ export function makeBoarders(g,{send,note}){
  // --- Riding her ----------------------------------------------------------------------
  function carry(dt,q){
   api.step.x=api.step.z=0
-  const d=q.deck,h=d.visitor?{at:poseOf(d.id)}:ready();if(!h)return
+  const d=q.deck,h=d.visitor!=null?{at:poseOf(d.id)}:ready();if(!h)return
   const yaw=h.at.yaw;if(last!=null)q.yaw+=wrap(yaw-last);else if(q.yaw===undefined)q.yaw=yaw+d.yaw
   last=yaw;d.yaw=wrap(q.yaw-yaw)
   const p=stand(d.id,d.x,d.y,d.z);q.x=p.x;q.z=p.z;q.y+=(p.y-q.y)*(1-exp(-dt*24));if(abs(p.y-q.y)>1.2)q.y=p.y;q.swim=false
@@ -153,10 +129,11 @@ export function makeBoarders(g,{send,note}){
  function pace(q,dx,dz){
   const d=q.deck,plan=hullPlan(d.hull),y=last||0,u=dx*cos(y)+dz*sin(y),v=dz*cos(y)-dx*sin(y),x=d.x,z=d.z
   if(g.vault||lowering)return 0
-  const ship=!d.visitor&&preyOf(d.id)
+  const ship=d.visitor==null&&preyOf(d.id)
   const step=(x,z)=>ship?pacePrize(g.p.ship,ship,d,x,z):plan.pacing(d,x,z)
   if(u||v)step(u,v)
-  for(const e of [...men(d.id),...(held?.seats||[]).filter(o=>o.who).map(o=>({deck:o}))]){const a=d.x-e.deck.x,c=d.z-e.deck.z,r=hypot(a,c);if(r<.62&&r>.001&&abs(e.deck.y-d.y)<1)step(a/r*min(.05,.62-r),c/r*min(.05,.62-r))}
+  const seats=clear()?surrenderSeats(d.hull,side()).map(o=>({deck:o})):[]
+  for(const e of [...men(d.id),...seats]){const a=d.x-e.deck.x,c=d.z-e.deck.z,r=hypot(a,c);if(r<.62&&r>.001&&abs(e.deck.y-d.y)<1)step(a/r*min(.05,.62-r),c/r*min(.05,.62-r))}
   const p=stand(d.id,d.x,d.y,d.z);q.x=p.x;q.z=p.z
   return hypot(d.x-x,d.z-z)
  }
@@ -188,7 +165,7 @@ export function makeBoarders(g,{send,note}){
   return {text:'Climb back up the hooks',go:()=>ask('storm')}
  }
  function strike(){lowering=g.clock;g.sound?.play?.('haul',1);setTimeout(()=>g.sound?.play?.('haul',.8),620)}
- const where=q=>{if(q.deck.visitor)return poseOf(q.deck.id).name||'Aboard';const e=preyOf(q.deck.id),n=men(q.deck.id).length;return (e?.name||'Aboard')+'  ·  '+(clear()?'yours':n===1?'one left':many[n]+' left')}
+ const where=q=>{if(q.deck.visitor!=null)return poseOf(q.deck.id).name||'Aboard';const e=preyOf(q.deck.id),n=men(q.deck.id).length;return (e?.name||'Aboard')+'  ·  '+(clear()?'yours':n===1?'one left':many[n]+' left')}
  // What there is to do, for the corner of the screen and the mark over it.
  function guide(){
   const d=deck(),e=d&&preyOf(d.id);if(!e)return null
@@ -211,10 +188,9 @@ export function makeBoarders(g,{send,note}){
   const e=preyOf('e:'+held.id),s=g.p.ship,t=g.clock
   if(held.foe&&e){
    Object.assign(held.at,{x:e.x,z:e.z,yaw:e.yaw})
-   held.foe.update({...e,cabinOpen:prizeOpen(s,e),crew:0,steady:true,heel:0,speed:0,canvas:0,sail:0,rudder:.2,turn:0,board:null},t,dt,g.seaWave,null,false,g.day,g.w.time)
+   held.foe.update({...e,cabinOpen:prizeOpen(s,e),heel:0,speed:0,canvas:0,sail:0,rudder:.2,turn:0,board:null},t,dt,g.seaWave,null,false,g.day,g.w.time)
    if(lowering){const k=(t-lowering)/1.5;held.foe.lower(ease(k));if(k>=1&&t-sent>1)ask('colours');if(k>3)lowering=0}
    else held.foe.lower(0)
-   if(d)yielded(d,t)
   }
   if(held.own&&s)held.own.update({...s,heel:0,turn:0,speed:0},t,dt,g.seaWave,null,false,g.day,g.w.time,shipCompany(g,s))
  }
@@ -232,7 +208,8 @@ export function makeBoarders(g,{send,note}){
   camera.position.lerpVectors(v.from,v.via,run)
   if(fly>0){const k=fly*fly*(3-2*fly)*.35+fly*.65;camera.position.lerp(end,k);camera.position.y+=1.05*sin(PI*k);if(!v.off){v.off=true;g.sound?.play?.('cloth',.9)}}
  }
- const api={step:{x:0,z:0},carry,pace,offer,where,near,poseOf,stand,keep,give,leap,climb,moved,event,update,lean,pose,guide,prize,holds:id=>held?.ownId===id&&!!held.own,men,get on(){return !!deck()},
+ const hullOf=id=>held?.id===id?held.foe?.root:held?.ownId===id?held.own?.root:null
+ const api={step:{x:0,z:0},carry,pace,offer,where,near,poseOf,stand,keep,give,leap,climb,moved,event,update,lean,pose,guide,prize,hullOf,holds:id=>held?.ownId===id&&!!held.own,men,get on(){return !!deck()},
   state(){const d=deck();return d?{id:d.id,hull:d.hull,x:+d.x.toFixed(2),z:+d.z.toFixed(2),y:+d.y.toFixed(2),yaw:+d.yaw.toFixed(2),men:men(d.id).map(e=>[e.kind,+e.deck.x.toFixed(1),+e.deck.z.toFixed(1),e.hp]),clear:clear(),vault:!!g.vault,at:(({x,z,yaw})=>({x,z,yaw}))(poseOf(d.id))}:null}}
  return api
 }

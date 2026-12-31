@@ -12,7 +12,7 @@ import {placesIn,cramped,seatsAt} from './interiors.js'
 import {applySiteReach} from '../stopReach.js'
 import {mistHookCycle} from '../mistHook.js'
 import {milkCarts} from './verner.js'
-import {residents} from '../residents.js'
+import {residents,houseDog,placeSize} from '../residents.js'
 
 const {sin,cos,hypot,atan2,min,max,abs,floor,PI}=Math
 
@@ -519,7 +519,8 @@ function tightenPlan(place){
   day:(p.day||[]).map(d=>Array.isArray(d[1])?[d[0],movePt(d[1][0],d[1][1]),...d.slice(2)]:d)
  }))
  const newDoings=place.doings?place.doings.map(d=>{
-  if(d.fixed)return {...d}
+  // One without a place of its own takes it from the thing it belongs to.
+  if(d.fixed||d.x===undefined)return {...d}
   const [nx,nz]=movePt(d.x,d.z)
   return {...d,x:nx,z:nz}
  }):undefined
@@ -587,6 +588,8 @@ function planYards(place,clear,dirt,solids){
  const NO_FENCE=new Set(['tent','bigtent','leanto','bandstand','lookout','boathouse','netshed','privy','cellar'])
  const YARD_CIVIC=new Set(['store','school','chapel','station','depot'])
  const YARD_FARM=new Set(['barn','stable','henhouse'])
+ const hedgeSpeciesOf=(b,v)=>(b.type==='chapel'||b.type==='cookhouse'||b.type==='bunkhouse'||b.type==='store'||b.type==='inn'||b.type==='depot')?(v<.82?'cedar':'lilac'):(v<.52?'cedar':v<.76?'lilac':v<.9?'currant':'rose')
+ const shrubSpeciesOf=(b,v)=>b.type==='chapel'||b.type==='school'?(v<.55?'lilac':v<.85?'rose':'cedar'):b.type==='house'||b.type==='inn'?(v<.4?'lilac':v<.75?'rose':v<.92?'currant':'cedar'):(b.type==='cabin'||b.type==='hut'||b.type==='cookhouse'||b.type==='bunkhouse')?(v<.42?'currant':v<.78?'rose':'lilac'):(v<.45?'currant':v<.75?'cedar':'rose')
  for(const entry of boxes){
   const {b,sp}=entry,a=b.a||0,o={x:b.x,z:b.z,a}
   const ca=cos(a),sa=sin(a)
@@ -607,7 +610,7 @@ function planYards(place,clear,dirt,solids){
     doorPaths.push([doorOut.x,doorOut.z,best.x,best.z,1.1])
    }
   }
-  if(b.yard===false||NO_FENCE.has(b.type)||sp.shore){
+  if(b.yard===false||(b.custom&&b.yard!==true)||NO_FENCE.has(b.type)||sp.shore){
    clear.push({x:b.x,z:b.z,a,w:sp.w+(isStop?2.4:5.5),d:sp.d+(isStop?2.4:5.5)+(sp.porch||0),...cover})
    continue
   }
@@ -664,7 +667,7 @@ function planYards(place,clear,dirt,solids){
   const style=b.type==='chapel'||(domestic&&rng(5)<.24)?'hedge':(civic||(b.type==='house'||b.type==='inn')&&rng(6)<.55)?'pale':'rail'
   const yard={
    x0:-sp.w/2-left,x1:sp.w/2+right,z0:-sp.d/2-back,z1:sp.d/2+front,
-   left,right,back,front,style,
+   left,right,back,front,style,hedgeSpecies:style==='hedge'?hedgeSpeciesOf(b,rng(25)):null,
    sides:{back:back>=1.8,left:left>=1.6&&(rng(7)<.82||!civic),right:right>=1.6&&(rng(8)<.82||!civic),front:front>=sp.porch+2.0&&!farm&&rng(9)<(civic?.56:.78)},
    gateW:max(2.4,sp.door+1.2),
    walkFrom:sp.d/2+sp.porch+.75,
@@ -739,13 +742,13 @@ function planYards(place,clear,dirt,solids){
    const sxBase=yard.sides.front?yard.gateW/2+.78:sp.w/2+.55
    for(const side of rng(20)<.5?[-1,1]:[1,-1]){
     const sx=side*min(sxBase,(side<0?-yard.x0:yard.x1)-.55)
-    if(spotFree(sx,sz,.72)){yard.shrubs.push({x:sx,z:sz,r:.68+rng(21+side)*.22});claim(sx,sz,.72)}
+    if(spotFree(sx,sz,.72)){yard.shrubs.push({x:sx,z:sz,r:.68+rng(21+side)*.22,species:shrubSpeciesOf(b,rng(26+yard.shrubs.length))});claim(sx,sz,.72)}
     if(yard.shrubs.length>=2)break
    }
    if(!yard.shrubs.length){
     for(const side of [-1,1]){
      const sx=side*(sp.w/2+.75),sz2=sp.d*.32
-     if(spotFree(sx,sz2,.7)){yard.shrubs.push({x:sx,z:sz2,r:.72});claim(sx,sz2,.7);break}
+     if(spotFree(sx,sz2,.7)){yard.shrubs.push({x:sx,z:sz2,r:.72,species:shrubSpeciesOf(b,rng(28))});claim(sx,sz2,.7);break}
     }
    }
   }
@@ -1521,13 +1524,11 @@ export function planPlace(rawPlace,{register=false}={}) {
    })
   }
  }
- // Guarantee villages and settled clusters have a dog and backyard hens even if unauthored.
+ // There is a dog wherever people live, and villages and settled clusters keep
+ // backyard hens even if nobody wrote them in.
+ const lane=place.paths?.[0]
+ if(!place.floating)houseDog(place.size==='village'?'village':placeSize({settle:place}),settleBeasts,lane?(lane[0]+lane[2])*.5:2,lane?(lane[1]+lane[3])*.5:4)
  if(!place.floating&&(place.size==='village'||(place.size==='cluster'&&buildings.length>=3))){
-  if(!settleBeasts.some(bs=>bs.kind==='dog')){
-   const p0=place.paths?.[0]
-   const dx=p0?(p0[0]+p0[2])*.5:2,dz=p0?(p0[1]+p0[3])*.5:4
-   settleBeasts.push({kind:'dog',x:dx,z:dz,a:0,r:8})
-  }
   if(!settleBeasts.some(bs=>bs.kind==='hen')){
    const home=buildings.find(b=>['house','cabin','barn','inn','cookhouse'].includes(b.type))
    if(home){

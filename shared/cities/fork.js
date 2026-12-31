@@ -119,7 +119,7 @@ export function bellows(footprint){
  const outer=outskirts(add,market,works)
  street.push(...outer.second)
  const site={id,name,...pin,y:0,yaw:0,r:89,far:'The red clock',city:true,pinOnly:true,marks,kind:'City',way:true,small:true,line:'A locomotive arrived in twenty-seven crates. The twenty-eighth keeps whistling.'}
- return {id,name,...origin,outer,extension:schoolRoad(add),r:265,revision:6,site,plots,lots,marks,street,market,works,fork:true,walks:[],gardens:[],terrace:[],squares:[],quays:[]}
+ return {id,name,...origin,coachStop:{x:origin.x,z:origin.z},outer,extension:schoolRoad(add),r:265,revision:6,site,plots,lots,marks,street,market,works,fork:true,walks:[],gardens:[],terrace:[],squares:[],quays:[]}
 }
 
 export function seatFork(s,ground){
