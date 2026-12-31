@@ -9,8 +9,9 @@ import {works} from './works.js'
 import {lift,line,floors,roofLevel} from './joinery.js'
 import {doorway} from './foundation.js'
 const {abs,min,max,ceil}=Math
-// What digs, grows, grazes, floats or falls trees stays on the ground.
-const earthbound=new Set(['camp','mine','rootCellar','garden','wharf','harbour','slipway','coveredBridge','balcony','footpath','well','henHouse','pigsty','sheepfold','byre'])
+// What digs, grows, grazes, floats or falls trees stays on the ground. A fire on
+// a hearthstone and a pump through the boards do not mind a floor.
+const earthbound=new Set(['mine','rootCellar','garden','wharf','harbour','slipway','coveredBridge','balcony','footpath','henHouse','pigsty','sheepfold','byre'])
 export const mayStand=k=>k!=='deck'&&!earthbound.has(k)&&Object.hasOwn(plans,k)
 // Boards on boards would fight over which is seen. A floor of its own lies on top.
 export const above=k=>works[k]?.floor||homes[k]&&k!=='wall'?.05:.015

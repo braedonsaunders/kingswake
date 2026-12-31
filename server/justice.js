@@ -1011,6 +1011,9 @@ export function finishJustice(w){
  for(const [key,post] of w.watch.posts){
   // A patrol that has lost its quarry rides home once nobody is looking.
   if(post.patrol&&!post.hunts.size&&![...w.active.values()].some(p=>p.travel&&post.guards.some(g=>distance(g,p.travel)<120))){
+   // It takes them a while to set out again.
+   const call=w.active.get(+key.slice(7))?.justice?.patrol
+   if(call)call.due=max(call.due,now+45+Math.random()*40)
    w.watch.posts.delete(key);continue
   }
   for(const g of post.guards)if(!g.hp&&now-g.down>DAY&&!post.people.some(p=>distance(g.path[0],p.travel)<45)){

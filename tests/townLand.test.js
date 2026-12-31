@@ -72,3 +72,14 @@ test('trees cut on a town\'s own land stay down, and out in the wild they stand 
  for(let i=0;i<30;i++)again.tick(.1)
  assert.ok(again.w.province.felled[near]&&again.w.province.felled[far],'and so it is after a month and a restart')
 })
+test('a town may be founded on the smallest island, on a floor laid over it',()=>{
+ const w=new World(),p=w.add('a','A'),v=w.w.province,said=[],X=-33360,Z=2370;p.first={s:3};w.w.time=700;w.msg=m=>said.push(m)
+ p.ship.active=false;p.ship.port=null;p.district='';p.goods.wood=900;p.goods.stone=300
+ const act=a=>w.action(p,{type:'expedition',...a})
+ for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)v.builds.push({id:++w.w.serial,kind:'deck',x:X+i*3,z:Z+j*3,y:4.13,r:0,owner:p.id,done:true,trestle:true,rise:0,paid:{},cost:{wood:4},count:1,total:1})
+ p.travel={x:X+4,z:Z+6,y:4.13,yaw:0,pitch:0,steps:0}
+ act({op:'plan',kind:'camp',x:X-1.5,z:Z-1.5,r:0});assert.equal(v.holds?.length,1,said.join('; '))
+ const fire=v.builds.at(-1);assert.equal(fire.kind,'camp');assert.ok(Math.abs(fire.y-4.13)<.1,'on the floor, at '+fire.y)
+ for(let i=0;i<6000&&!v.hearths[v.holds[0].id].folk.length;i++){p.hp=p.food=100;w.tick()}
+ assert.ok(v.hearths[v.holds[0].id].folk.length,'settlers come ashore')
+})

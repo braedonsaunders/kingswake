@@ -491,3 +491,17 @@ test('the watch sent to the street and the watch in the gun sights move on the s
  }
  assert.ok(moved)
 })
+test('a search party sets out once, however long and often its quarry reads in a menu',()=>{
+ const w=new World(),p=w.add('wanted','W'),x=-18321,z=2187,calls=[];w.w.time=700
+ p.first={s:9};p.ship.active=false;p.ship.port=null;p.district=''
+ p.travel={x,z,y:w.atlas.height(x,z),yaw:0,pitch:0,steps:0}
+ w.msg=m=>{if(/found the trail/.test(m))calls.push(w.w.time)}
+ const justice=()=>Object.assign(p.justice??={},{level:4,fine:60,port:'veil',charge:'killing',towns:{veil:{standing:-50,fine:60,last:w.w.time,charge:'killing',level:4,until:w.w.time+7200,cool:400}}})
+ justice();p.justice.patrol={due:w.w.time,x,z}
+ const run=s=>{for(let i=0;i<s*10;i++){p.hp=100;w.tick()}}
+ w.still.add(p.id);w.alone=false;const other=w.add('b','B');other.first={s:9};other.ship.active=false;other.travel={...p.travel,x:x+900,y:w.atlas.height(x+900,z)}
+ run(20);assert.equal(calls.length,0,'not while reading')
+ w.still.delete(p.id);run(3);assert.equal(calls.length,1,'then they come')
+ for(let i=0;i<4;i++){w.still.add(p.id);run(4);w.still.delete(p.id);run(1)}
+ assert.ok(calls.length===1,'one call in twenty seconds, not '+calls.length)
+})

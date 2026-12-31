@@ -94,7 +94,8 @@ export function ride(w,p,now){
  const j=p.justice,call=j.patrol,key='patrol.'+p.id
  let post=w.watch.posts.get(key)
  if(!post){
-  if(now<call.due||!p.travel||p.travel.deck)return
+  // Nobody sets out after somebody who is reading: they could not be hunted.
+  if(now<call.due||!p.travel||p.travel.deck||w.still.has(p.id))return
   const port=w.atlas.ports.find(o=>o.id===j.port)||w.atlas.nearest(call.x,call.z)
   const d=precinct(w.atlas,{id:key,port,kind:'patrol',x:call.x,z:call.z,r:40})
   const home=Math.atan2(port.landX-call.x,port.landZ-call.z),spot=(a,r)=>({x:call.x+sin(a)*r,z:call.z+cos(a)*r})

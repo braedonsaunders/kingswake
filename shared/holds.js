@@ -142,9 +142,7 @@ export function holdError(w,chart,b){
   if(hypot(port.landX-b.x,port.landZ-b.z)<(port.kind==='capital'?700:430))return 'Too close to '+port.name+'. Find a shore of your own.'
   if(siteAt(b.x,b.z,30))return 'This ground is spoken for'
   if(shoreFrom(chart,b.x,b.z,78)>75)return 'Too far from the water. Boats have to find you.'
-  // A fire will burn on a sandbank. Nobody could put a house next to it.
-  let dry=0;for(let i=0;i<32;i++){const r=6+i*.8,a=i*2.39996;if(chart.height(b.x+r*sin(a),b.z+r*cos(a))>.32)dry++}
-  if(dry<13)return 'Too wet all round for a town. Look for higher ground.'
+  // However small the island: whoever runs out of ground can lay a floor.
   return ''
  }
  const role=roleOf(b)
