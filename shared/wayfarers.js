@@ -71,7 +71,7 @@ for(const [road,r] of roadLines.entries()){
  const folk=path?roster.filter(o=>o.kind==='walk'||o.role==='rover'):roster.filter(o=>o.role!=='mail'&&(rich||o.kind!=='car'))
  for(let i=0;i<n;i++){
   const id=-(road*100+i),roll=random()
-  const who=r.street?travellers.get(r.street):road<47&&!i?travellers.get('mail'):folk[floor(roll*folk.length)]
+  const who=r.street?travellers.get(r.street):(road<47||road===63)&&!i?travellers.get('mail'):folk[floor(roll*folk.length)]
   const {kind,role}=who
   const slow=role==='funeral'||role==='flock'||role==='cattle'
   const speed=(slow?1.6:role==='doctor'?10:({walk:1.52,car:12,horse:6,buggy:4,carriage:5})[kind])*(.86+.34*random())
@@ -79,9 +79,9 @@ for(const [road,r] of roadLines.entries()){
   if(role==='mail'||wares[role]){
    // Five game hours between mail stops, including a twenty minute stay.
    j.stop=role==='mail'?20:36
-   // The third change of team out of Corvenne is by the east
-   // shops at Bellows Fork. The return coach calls on the other side.
-   const legs=road===43&&role==='mail'?11:max(1,round(length/(role==='mail'?1450:640)))
+   // The third change of team out of Corvenne is by the east shops at Bellows Fork;
+   // the ninth on Highway 64 is at La Gare in Deux-Rives, in both directions.
+   const legs=road===43&&role==='mail'?11:road===63&&role==='mail'?19:max(1,round(length/(role==='mail'?1450:640)))
    j.leg=length/legs
    j.period=role==='mail'?300:200
    j.speed=j.leg/(j.period-j.stop)

@@ -54,7 +54,8 @@ export function plan(chart,boats,from,until,pose){
   // At the first town she comes to, or the one she is lying at.
   const port=back?o.a:o.b,arrive=t<o.run?from+o.run-t:from,leave=(t<o.run?arrive:from-(t-o.run))+o.stay
   const out=back?0:half,again=((until+o.start-out)%o.P+o.P)%o.P,depart=until+(again?o.P-again:0)
-  const n=taken[port]??=0,spot=winterBerths(chart,chart.ports.find(k=>k.id===port))[n];taken[port]++
+  const base=chart.ports.find(k=>k.id===port)||chart.ports.find(k=>k.id===(port==='deux'?'thorn':'crown'))
+  const n=taken[base.id]??=0,spot=winterBerths(chart,base)[n];taken[base.id]++
   const rest={port,arrive,leave,depart,spot}
   if(spot){
    rest.first=pose(o,leave-.01,{});rest.last=pose(o,depart,{})

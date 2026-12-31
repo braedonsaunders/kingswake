@@ -2,7 +2,7 @@ import {bridgePlan,bridgePoint,opening,obstacles,liftApproach,relative,leafAngle
 // The roads of the lake: where they run, how high they lie and what carries
 // them over the water. The ground itself is cut and filled to them, so that
 // trees, tyres, feet and the picture all agree. Laid out by tools/roads.mjs.
-import {forkRoads} from './cities/forkRoads.js'
+import {forkRoads,dockRoad} from './cities/forkRoads.js'
 import {cityPreview,ferryRoad} from './cities/waterfront.js'
 import {rows,posts as rawPosts} from './roadLines.js'
 const {hypot,min,max,abs,floor,exp,sin,cos}=Math
@@ -14,7 +14,7 @@ export const unpack=table=>table.map(([from,to,width,line,y,bridges,,wide])=>{
  return r
 })
 export const roadLines=unpack(rows)
-if(cityPreview)roadLines.push(...forkRoads)
+if(cityPreview)roadLines.push(...forkRoads,dockRoad)
 // The number applies only to the shared stretch of an older road.
 for(const [number,ids] of [[17,[40,41,42,52,53,54,55,56,57,59,60]],[11,[43,58,65,66]],[64,[61,62,63]],[535,[64]],[654,[44,67,68]],[534,[69,70,71]]]){
  for(const id of ids)if(roadLines[id])roadLines[id].number=number
@@ -23,7 +23,26 @@ export const posts=[...rawPosts.map(p=>cityPreview&&p[0]===36714.3&&p[1]===-7112
  ?[p[0],p[1],[[-.94,['Bellows Fork',.2],['Corvenne',4]],[-.18,['Rookhaven',27.9],['Deux-Rives',84.6]],[2.34,['Fort La Vase',9.2],['Bellsound',10]]]]:p),
  [-22180.9,-547.5,[[.588,['Cairnmarket',4.2],['The Midsummer Stage',2.7]],[-1.344,['Veilwater',7.7],['Lamplighters’ Rest',18.2]]]],
  [-5892.3,1802.1,[[-1.855,['Elmwatch',9.9],['The Ferry Keepers',6.2]],[2.068,['Red Kilns',11.9]]]],
- ...(cityPreview?[[36699.7,-7194.7,[[-2.12,['Bellows Fork',.2]],[-.25,['Corvenne',4.1],['Rookhaven',28]],[2.94,['Bellsound',10.1]]]]]:[])]
+ ...(cityPreview?[
+  [36699.7,-7194.7,[[-2.12,['Bellows Fork',.2]],[-.25,['Corvenne',4.1],['Rookhaven',28]],[2.94,['Bellsound',10.1]]]],
+  [33170,-8768,[[-1.49,['Government Dock',.2]],[2.57,['Corvenne',.1],['Bellows Fork',3.8]],[-.58,['Rookhaven',23.8]]]],
+  [-30718,3754,[[-.13,['West Reach',22.3],['Lamplighters’ Rest',24.8]],[3.01,['Highway 535',17.4]],[1.45,['Place de la Cloche',.1]]]],
+  [-30674,4076,[[-.13,['Deux-Rives',.3],['West Reach',22.6]],[3.02,['Highway 535',17.1]],[-1.51,['La Gare',.1]]]]
+ ]:[])]
+// Every non-junction highway boundary, island lane end and landmark spur carries a
+// visible barrier or trailhead post so no road ends unexplained in open country.
+export const roadEnds=[
+ {road:64,which:'start',kind:'barrier',x:-39057.7,z:-19193,yaw:-3.048,label:'PROVINCE LINE\nHIGHWAY 535'},
+ {road:70,which:'end',kind:'barrier',x:42268,z:17641.6,yaw:-2.001,label:'PROVINCE LINE\nHIGHWAY 534'},
+ {road:71,which:'end',kind:'barrier',x:27447,z:21423.6,yaw:1.171,label:'PROVINCE LINE\nHIGHWAY 534'},
+ {road:7,which:'end',kind:'trailhead',x:-7820.8,z:-12356.9,yaw:-.588,label:'SAINT ORRA\nISLAND LANE'},
+ {road:46,which:'end',kind:'trailhead',x:8366.7,z:5218.9,yaw:-1.657,label:'BRIGADE CAMP\n82 m'},
+ {road:47,which:'end',kind:'trailhead',x:-13359,z:766,yaw:-.524,label:'FERRY KEEPERS\n82 m'},
+ {road:48,which:'end',kind:'trailhead',x:-20687,z:-953.2,yaw:2.531,label:'MIDSUMMER STAGE\n82 m'},
+ {road:49,which:'end',kind:'trailhead',x:-18781.2,z:1859,yaw:-.174,label:'THE LONG SHOOT\n68 m'},
+ {road:50,which:'end',kind:'trailhead',x:37724.7,z:-349.6,yaw:-2.269,label:'FORT LA VASE\n74 m'},
+ {road:51,which:'end',kind:'trailhead',x:31191,z:-9943,yaw:-2.618,label:'DUCHESNAY FALLS\n82 m'}
+]
 export const isRoad=r=>r.length>4
 const index=new Map(),fine=new Map(),cell=n=>floor(n/128),key=(x,z)=>x+z*2048,small=n=>floor(n/48)
 // Metres of bank beyond the shoulder, at the most.

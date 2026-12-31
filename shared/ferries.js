@@ -5,6 +5,9 @@
 import {district} from './streets.js'
 import {claimed} from './steamers.js'
 import {closed} from './layUp.js'
+import {cityPreview,river} from './cities/waterfront.js'
+import {from} from './plan.js'
+import {shores} from './realm.js'
 const {sin,cos,hypot,atan2,max,min,abs,floor}=Math
 // Seconds: how long she is at a town in all, when she is alongside, and when she goes.
 export const visit={all:142,in:45,out:93}
@@ -13,6 +16,14 @@ const known=new WeakMap()
 // Where she lies: across the head of the pier with her starboard side to it, and
 // well over to the skiff's side, so that the water ships come and go by stays open.
 const berthX=-2.7
+const gov={x:32940,z:-8611,a:atan2(-280,311)}
+const govEnd=from(gov,0,hypot(280,311))
+const cityPiers={
+ deux:{name:'Deux-Rives',x:river.x+174,z:river.z-49,a:0,front:2.7,top:1.32,w:35},
+ government:{name:'Government Dock',x:govEnd.x,z:govEnd.z,a:gov.a,front:8.7,top:1.48,w:68}
+}
+export const wharves=cityPreview?Object.entries(cityPiers).map(([id,p])=>({id,x:p.x,z:p.z})):[]
+export const wharfName=id=>shores[id]?.name||cityPiers[id]?.name||id
 export const ends=D=>{const pier=D.piers.filter(p=>!p.x).sort((a,b)=>b.front-a.front)[0];return {D,pier,front:pier.front,inn:D.lots.find(l=>l.room)}}
 export function headOf(chart,id){
  let m=known.get(chart);if(!m)known.set(chart,m=new Map());if(m.has(id))return m.get(id)
@@ -22,6 +33,10 @@ export function headOf(chart,id){
   const D=district(chart.source||chart,port),{pier,inn}=ends(D),z=pier.front+2.3,p=D.world(berthX,z),q=D.world(berthX-1,z)
   let deep=true;for(const x of [-7,0,7].map(x=>x+berthX)){const w=D.world(x,z);if(chart.height(w.x,w.z)>-1.1)deep=false}
   if(deep)head={x:p.x,z:p.z,yaw:atan2(q.x-p.x,-(q.z-p.z)),D,front:pier.front,top:pier.end,pier,inn,id}
+ }else if(cityPreview&&cityPiers[id]){
+  const o=cityPiers[id],D={world:(x,z)=>from(o,x,z),level:()=>o.top,blocked:()=>false},z=o.front+2.3,p=D.world(berthX,z),q=D.world(berthX-1,z)
+  let deep=true;for(const x of [-7,0,7].map(x=>x+berthX)){const w=D.world(x,z);if(chart.height(w.x,w.z)>-1.1)deep=false}
+  if(deep)head={x:p.x,z:p.z,yaw:atan2(q.x-p.x,-(q.z-p.z)),D,front:o.front,top:o.top,pier:{w:o.w,front:o.front,end:o.top},inn:null,id}
  }
  m.set(id,head);return head
 }

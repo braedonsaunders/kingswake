@@ -144,17 +144,31 @@ export function whereAt(o,time,out={}){
 }
 // --- Lanes -------------------------------------------------------------------
 const wait=80,apart=2600
+// Packet-only feeder lanes joining the two new city wharves to their nearest ports.
+const cityLanes=[
+ ['deux','thorn',[-30475,3862,-30400,3840,-30330,3770,-30240,3600,-30080,3440,-29920,3360,-29760,3360,-29600,3360,-29440,3240,-29280,3160,-29120,3120,-28960,3120,-28800,3080,-28640,3040,-28480,3080,-28320,3080,-28160,3080,-28000,3120,-27920,3280,-28080,3360,-28181,3413],2,[0,20]],
+ ['government','crown',[32615,-8235,32670,-8120,32800,-8050,33050,-8080,33170,-8200,33160,-8360,33134,-8425],1,[0,10]]
+]
 export function laneBoats(chart){
  const m=memo(chart);if(m.lanes)return m.lanes
  const list=m.lanes=[]
- lanes.forEach(([a,b,flat],n)=>{
+ const build=flat=>{
   const p=[];for(let i=0;i<flat.length;i+=2)p.push([flat[i],flat[i+1]])
   // Long straights are cut up, so that a heading is a local matter.
   const q=[p[0]];for(let i=1;i<p.length;i++){const D=hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]),c=max(1,round(D/220));for(let j=1;j<=c;j++)q.push([p[i-1][0]+(p[i][0]-p[i-1][0])*j/c,p[i-1][1]+(p[i][1]-p[i-1][1])*j/c])}
-  const loop=path(q),sides={},many=max(2,round(loop.L*2/apart))
+  return path(q)
+ }
+ lanes.forEach(([a,b,flat],n)=>{
+  const loop=build(flat),sides={},many=max(2,round(loop.L*2/apart))
   for(let i=0;i<many;i++){
    const k=i%3===2?'trader':i%3===1&&n%2?'barge':'packet',c=craft[k],v=c.v,run=loop.L/v+gather,stay=k==='packet'?visit.all:wait,P=2*(run+stay)
    list.push({id:-(1e8+n*100+i),k,lane:true,chart,a,b,loop,v,run,stay,P,start:i/many*P+(k==='packet'?0:260*(i%2?1:-1)),seed:n*131+i*17+5,side:sides[k]??=room(chart,loop,k==='packet'?15:k==='trader'?30:42,c),cut:ends[a+'>'+b]?.[k]||[0,0],calls:ends[a+'>'+b]?.call||[0,0],sails:true})
+  }
+ })
+ if(cityPreview)cityLanes.forEach(([a,b,flat,many,calls],j)=>{
+  const n=lanes.length+j,loop=build(flat),c=craft.packet,v=c.v,run=loop.L/v+gather,stay=visit.all,P=2*(run+stay),side=room(chart,loop,10,c)
+  for(let i=0;i<many;i++){
+   list.push({id:-(1e8+n*100+i),k:'packet',lane:true,city:true,chart,a,b,loop,v,run,stay,P,start:i/many*P,seed:n*131+i*17+5,side,cut:calls,calls,sails:true})
   }
  })
  return list
