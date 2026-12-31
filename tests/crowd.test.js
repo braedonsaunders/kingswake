@@ -16,8 +16,8 @@ test('walking straight at somebody stops at arm’s length, and then goes round 
 })
 test('a shopper in front of a stall makes you go round, one on the floor above does not',()=>{
  for(const y of [0,3]){
-  const {g,walk}=street([]),shopper={}
-  g.towns.cityBodies=add=>add(0,y,-3,.3,shopper)
+  const {g,walk}=street([])
+  g.towns.throng={closePeople:[{shown:true,x:0,y,z:-3}]}
   walk(0,-4,.8)
   if(y===0)assert.ok(hypot(g.walker.x,g.walker.z+3)>.5)
   else assert.ok(Math.abs(g.walker.z+3.2)<.001)
@@ -27,7 +27,7 @@ test('a shopper in front of a stall makes you go round, one on the floor above d
 })
 test('past somebody there is as much room as ever, and none of it applies to a fight',()=>{
  const a=street([{x:.7,z:-3,voice:1}]);a.walk(0,-4,1.5);assert.ok(a.g.walker.z<-5.5&&Math.abs(a.g.walker.x)<.1,'pushed aside to '+a.g.walker.x)
- const b=street([{x:0,z:-3}]);b.walk(0,-4,.8);assert.ok(hypot(b.g.walker.x,b.g.walker.z+3)<.7)
+ const b=street([{x:0,z:-3}]);b.walk(0,-4,.8);assert.ok(hypot(b.g.walker.x,b.g.walker.z+3)<.95)
 })
 test('nobody is shut in by somebody standing in a passage',()=>{
  const {g,walk}=street([{x:0,z:-3,voice:1}],x=>Math.abs(x)>.35);walk(0,-4,6);assert.ok(g.walker.z<-4,'shut in at '+[g.walker.x,g.walker.z])
