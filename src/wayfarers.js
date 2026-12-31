@@ -68,7 +68,8 @@ export function driver(m,v){
  return m.local
 }
 export function unload(m){
- m.company?.dispose();m.load?.release()
+ m.company?.dispose();// A player's own freight is a plain group and has nothing to hand back.
+ m.load?.release?.()
  if(m.lamp){
   const glass=m.lamp.children[0]
   glass.geometry.dispose();glass.material.dispose();m.lantern.release()

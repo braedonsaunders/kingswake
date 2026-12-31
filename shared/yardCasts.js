@@ -52,7 +52,7 @@ export function yardCasts(sites,cast){
   {id:'cs-pail-1',role:'goodwife',path:[[7.2,6.2],[2.5,6.8],[-1.2,5.6],[2.8,5.8]],speed:.80,clip:'pail',prop:'bucket',mode:'day'},
   {id:'cs-basket-1',role:'goodwife',x:6.2,z:3.8,a:-1.35,clip:'idle',prop:'handbasket',mode:'day'},
   {id:'cs-spade-1',role:'citizen',x:-4.2,z:5.4,a:1.15,clip:'dig',prop:'spade',mode:'day'},
-  {id:'cs-road-1',role:'goodwife',path:[[-10.4,-4.2],[-7.2,1.2],[-8.4,5.8],[-7.2,1.2]],speed:.92,clip:'walk',prop:'handbasket',mode:'day'},
+  {id:'cs-road-1',role:'goodwife',path:[[-12.2,-4.2],[-11.2,1.2],[-11.8,5.8],[-11.2,1.2]],speed:.92,clip:'walk',prop:'handbasket',mode:'day'},
   {id:'cs-road-2',role:'citizen',x:-8.6,z:-2.2,a:1.25,clip:'idle',prop:'bucket',mode:'all'},
   {id:'cs-road-3',role:'citizen',x:3.8,z:2.2,a:-2.4,clip:'idle',prop:'books',mode:'all'},
   {id:'cs-barrel-1',role:'citizen',x:6.6,z:7.4,a:2.1,clip:'idle',prop:'barrel',mode:'day'},
@@ -130,12 +130,12 @@ export function yardCasts(sites,cast){
  yard('wolseley-timber-slide',9620,47,[
   // Wharf & boom-pond crew (standing on timber boat wharf & shore edge!)
   {id:'ws-wharf-1',role:'citizen',x:-14.6,z:11.6,a:-2.2,clip:'hammer',prop:'hammer',mode:'day',wharf:true},
-  {id:'ws-wharf-2',role:'citizen',x:-19.8,z:12.6,a:-1.55,clip:'idle',prop:'bucket',mode:'all',wharf:true},
+  {id:'ws-wharf-2',role:'citizen',x:-16.6,z:12.2,a:-1.55,clip:'idle',prop:'bucket',mode:'all',wharf:true},
   {id:'ws-wharf-3',role:'citizen',path:[[-9.2,12.2],[-16.5,12.4],[-22.5,12.4],[-14.0,12.2]],speed:.84,clip:'walk',prop:'books',mode:'day',wharf:true},
   // Tar-kettle caulking & hearth crew (-3.2, 5.2)
   {id:'ws-caulk-1',role:'citizen',x:-4.6,z:5.0,a:1.25,clip:'caulk',prop:'mallet',mode:'day'},
   {id:'ws-tar-1',role:'citizen',x:-2.1,z:6.4,a:-2.4,clip:'dig',prop:'spade',mode:'all'},
-  {id:'ws-log-1',role:'citizen',path:[[5.8,-7.0],[1.2,-2.5],[-1.8,4.2],[2.4,-2.0]],speed:.78,clip:'shoulder',prop:'log',mode:'all'},
+  {id:'ws-log-1',role:'citizen',path:[[5.8,-7.0],[1.2,-5.4],[-4.6,-6.4],[1.2,-5.4]],speed:.78,clip:'shoulder',prop:'log',mode:'all'},
   // Lower timber-slide lever & chute-foot tenders
   {id:'ws-lever-1',role:'citizen',x:-6.2,z:-3.4,a:-.85,clip:'idle',prop:'axe',mode:'all'},
   {id:'ws-chop-1',role:'citizen',x:5.2,z:-6.8,a:2.1,clip:'chop',prop:'axe',mode:'day'},
@@ -143,15 +143,15 @@ export function yardCasts(sites,cast){
   // Scalers' tally yard & south shanty path
   {id:'ws-tally-1',role:'goodwife',x:-0.6,z:8.6,a:-.35,clip:'tally',prop:'books',mode:'day'},
   {id:'ws-crate-1',role:'citizen',path:[[-7.5,9.5],[-2.0,8.2],[2.8,9.0],[-2.5,8.6]],speed:.76,clip:'crate',prop:'crate',mode:'day'},
-  {id:'ws-pail-1',role:'goodwife',path:[[-3.2,7.5],[-7.2,6.4],[-6.8,-5.2],[-2.6,-6.2]],speed:.86,clip:'pail',prop:'bucket',mode:'day'},
+  {id:'ws-pail-1',role:'goodwife',path:[[-2.8,8.4],[-7.6,8.8],[-7.2,5.6],[-3.4,6.4]],speed:.86,clip:'pail',prop:'bucket',mode:'day'},
   {id:'ws-basket-1',role:'goodwife',x:3.2,z:-8.6,a:-2.4,clip:'idle',prop:'handbasket',mode:'day'},
   {id:'ws-barrel-1',role:'citizen',path:[[2.4,7.4],[-3.8,9.4],[-8.4,11.2],[-3.2,9.2]],speed:.70,clip:'walk',prop:'barrel',mode:'day'},
   // Upper rollway & bluff timber crew
   {id:'ws-upper-1',role:'citizen',x:22.4,z:-4.8,a:2.8,clip:'chop',prop:'axe',mode:'day'},
-  {id:'ws-upper-2',role:'citizen',path:[[23.5,-6.2],[17.5,-5.8],[12.5,-5.4],[18.5,-5.8]],speed:.76,clip:'shoulder',prop:'plank',mode:'day'},
+  {id:'ws-upper-2',role:'citizen',path:[[20.5,-6.4],[14.5,-6.8],[9.5,-7.2],[14.5,-6.8]],speed:.76,clip:'shoulder',prop:'plank',mode:'day'},
   // Evening lantern watch along wharf, tar-kettle & chute yard!
   {id:'ws-eve-1',role:'citizen',x:-11.8,z:12.2,a:-1.8,clip:'idle',prop:'lantern',mode:'eve',wharf:true},
-  {id:'ws-eve-2',role:'citizen',path:[[-7.2,8.4],[-2.8,6.2],[-3.4,-4.2],[-2.8,6.2]],speed:.74,clip:'walk',prop:'lantern',mode:'eve'},
+  {id:'ws-eve-2',role:'citizen',path:[[-7.2,8.4],[-2.8,6.4],[1.4,8.2],[-2.8,6.4]],speed:.74,clip:'walk',prop:'lantern',mode:'eve'},
   {id:'ws-eve-3',role:'goodwife',x:0.4,z:9.2,a:-.4,clip:'idle',prop:'lantern',mode:'eve'},
   {id:'ws-eve-4',role:'citizen',x:-1.8,z:-8.8,a:.35,clip:'idle',prop:'lantern',mode:'eve'}
  ])
