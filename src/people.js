@@ -1617,7 +1617,8 @@ export function makePerson(kind, as, aboard, carries) {
     if(hostile&&actor.id){
       const pos=actor.deck||group.position,dx=pos.x-paceX,dz=pos.z-paceZ;
       const meters=Math.hypot(dx,dz);
-      if(meters>0&&meters<.64&&walk>.02)cycle+=meters*PI/(.61*max(.41,walk));
+      // A big man's stride is as much longer as he is bigger.
+      if(meters>0&&meters<.64&&walk>.02)cycle+=meters*PI/(.61*max(.41,walk)*group.scale.y);
       paceX=pos.x;paceZ=pos.z;
       const stride=actor.stride||0;
       across=THREE.MathUtils.damp(across,sin(stride),18,dt);
@@ -1724,9 +1725,9 @@ export function makePerson(kind, as, aboard, carries) {
       const lift = walk*max(0,-s*swing)*(1+.82*run);
       const pitch = lift*(.25*s*stride-.18)+ankle*(1-lift);
       const up = lift*.105 + max(0,-sin(pitch)*.2,sin(pitch)*.08);
-      const contact=figure&&s*swing>0&&walk<=1&&!hostile
+      const contact=figure&&s*swing>0&&walk<=1
       const forward = s*(contact?planted*along+spread:strideZ)*(bad===s?.62:1)
-      const splay=s*(width-.096-(path&&contact?side*across*planted:lateral))-weight;
+      const splay=s*(width-.096-(contact?side*across*planted:lateral))-weight;
       const down = max(.16,drop-up-ground);
       const roll=Math.atan2(splay,down);
       thigh.rotation.z=roll+weight*.95;
