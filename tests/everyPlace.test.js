@@ -85,6 +85,15 @@ test('everybody who lives somewhere comes from the one population',()=>{
  }
  ends(own,0,'outside shared/population.js')
 })
+test('there is a dog wherever people live',()=>{
+ // The six places built by hand draw no animals of their own yet.
+ const out=lived.filter(r=>r.site&&['village','hamlet','camp','homestead'].includes(r.size)&&!r.site.settle?.floating&&!r.site.beasts?.some(b=>b.kind==='dog'))
+ ends(out.map(r=>r.id),6,'without a dog')
+})
+test('no dog has a wall in its patch',()=>{
+ const out=rows.filter(r=>r.site&&!r.site.settle?.floating&&(r.site.beasts||[]).some(b=>b.kind==='dog'&&b.r>0&&roomAt(r.site.solids||[],b.x,b.z)<b.r))
+ ends(out.map(r=>r.id),0,'where a dog walks through things')
+})
 
 // The law, everywhere.
 const governed=rows.filter(r=>(r.size==='village'||r.size==='city'||r.size==='town')&&!r.site?.crawler&&!r.site?.drift&&!r.site?.settle?.floating)
