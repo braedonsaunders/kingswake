@@ -9,7 +9,7 @@ import {firearm} from './firearms.js'
 import cast from './gunCast.js'
 import {size} from './props.js'
 import {shopPoint,inShop,openShop} from '../shared/shops.js'
-import {dressCityShop,tickShopDressing} from './shopDressing.js'
+import {dressShop,tickShopDressing} from './shopDressing.js'
 
 const {PI,min,max,round,hypot,abs}=Math
 export function shopFront(b,p,l,k){
@@ -210,7 +210,7 @@ function furnish(l,site,palette){
   }
  }
  if(s.kind==='general')general(b,s)
- if(site.d.city)dressCityShop(root,b,l,look)
+ dressShop(root,b,l,look)
  const armed=counters.find(c=>c.armed)
  if(armed){
   const {group}=firearm('scatter',{far:true})

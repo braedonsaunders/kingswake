@@ -55,9 +55,10 @@ function mooseTrophy(b){
 
 // A cast-iron 1900s potbelly stove on a stone hearth, with glowing firebox,
 // simmering kettle, stovepipe running up to the ceiling, and firewood beside it.
-function potbellyStove(b,ceiling){
- b.box('stone',granite,0,0,0,1.08,.065,1.08)
- b.box('stone',0x7e7669,0,.065,0,.98,.025,.98)
+function potbellyStove(b,ceiling,tight=false){
+ const hw=tight?.88:1.08
+ b.box('stone',granite,0,0,0,hw,.065,hw)
+ b.box('stone',0x7e7669,0,.065,0,hw-.1,.025,hw-.1)
  for(const fx of sides)for(const fz of sides){
   b.tube('brass',iron,[[fx*.25,.09,fz*.25],[fx*.22,.16,fz*.22],[fx*.19,.24,fz*.19]],.026,7)
  }
@@ -77,8 +78,12 @@ function potbellyStove(b,ceiling){
  b.tube('brass',0x252325,[[0,1.16,-.09],[0,ceiling-.05,-.09]],.074,12)
  lathe(b,'brass',brass,0,1.58,-.09,[[.078,0],[.092,.015],[.078,.03]],12)
  lathe(b,'brass',iron,0,ceiling-.15,-.09,[[.078,0],[.14,.04],[.14,.08]],14)
- b.put('woodpile',-.72,0,-.12,.3,.62)
- b.put('bucket',.64,0,.18,.4,.64)
+ if(!tight){
+  b.put('woodpile',-.72,0,-.12,.3,.62)
+  b.put('bucket',.64,0,.18,.4,.64)
+ }else{
+  b.put('bucket',.52,0,.04,.4,.56)
+ }
 }
 
 // Tall rolling oak shop ladder leaning against high shelves, with brass top hooks.
@@ -273,15 +278,16 @@ function crateCluster(b,items,withBarrel=true){
  }
 }
 
-// Warm layered brass ceiling lamps for deep/wide city shop halls.
+// Warm layered brass ceiling lamps for wide/deep shop halls.
 function addShopLamps(b,l){
- const {counters,ceiling}=l.shop,cz=counters[0].z,X=l.w/2,Z=l.d/2
- const spanX=min(2.75,X*.46),midZ=cz+min(2.45,(Z-cz)*.40)
+ const {counters,ceiling}=l.shop,cz=counters[0].z,X=l.w/2,Z=l.d/2,floor=Z-cz
+ if(X<4.2||floor<4.0)return
+ const spanX=min(2.75,X*.46),midZ=cz+min(2.45,floor*.40)
  for(const sx of sides){
   b.round('brass',brass,sx*spanX,2.58,midZ,.014,ceiling-2.58,.014,7)
   b.lamp(sx*spanX,2.61,midZ,1.08,{glow:1.7})
  }
- if(Z-cz>6.2){
+ if(floor>6.2){
   const frontZ=Z-2.45,frontX=min(2.45,X*.44)
   for(const sx of sides){
    b.round('brass',brass,sx*frontX,2.58,frontZ,.014,ceiling-2.58,.014,7)
@@ -290,17 +296,22 @@ function addShopLamps(b,l){
  }
 }
 
-// --- Per-kind 1900s city shop dressing ---
+// --- Per-kind 1900s shop dressing (one shared base for every town & city shop) ---
 
 function dressGun(root,b,l,look){
- const {f,counters,displays,ceiling}=l.shop,o=-f,X=l.w/2,Z=l.d/2,cz=counters[0].z
- // 1. Stuffed bull moose mounted cleanly on the back wall (shifted slightly off x=0 so the
- //    central hanging lamp never blocks its antlers from the doorway).
- const rackX=displays.find(d=>!d.flat&&!d.side)?.x??(-f*1.45)
+ const {f,counters,displays,ceiling}=l.shop,o=-f,X=l.w/2,Z=l.d/2,cz=counters[0].z,floor=Z-cz
+ const spacious=X>=4.4&&floor>=4.2
+ // 1. Stuffed bull moose mounted on the back wall (wide rooms) or high on the opposite side wall
+ //    (compact town rooms so its 1.8m antlers never clip the back gun rack or swords).
+ const rackX=displays.find(d=>!d.flat&&!d.side)?.x??(-f*min(1.45,X*.46))
  const benchX=f*min(X-1.36,2.14)
- const mooseX=abs(benchX-rackX)>2.5?(rackX+f*1.05+benchX-f*.85)/2+f*.18:f*.45
- mooseTrophy(b.at(mooseX,2.04,-Z+.38,0))
- // 2. Extra wall gun racks: outer rear bay (with warm sconce) + side wall bays.
+ if(X>=4.2){
+  const mooseX=abs(benchX-rackX)>2.5?(rackX+f*1.05+benchX-f*.85)/2+f*.18:f*.45
+  mooseTrophy(b.at(mooseX,2.04,-Z+.38,0))
+ }else{
+  mooseTrophy(b.at(o*(X-.30),2.08,(cz+Z)*.5,-o*PI/2))
+ }
+ // 2. Extra gun racks: outer rear wall bay (with sconce) + vertical standing gun rack.
  if(X>=4.8){
   const outerRackX=-f*(X-1.45)
   if(abs(outerRackX-rackX)>2.15){
@@ -309,7 +320,8 @@ function dressGun(root,b,l,look){
    b.beam('brass',brass,[outerRackX,2.78,-Z+.38],[outerRackX,2.83,-Z+.96],.035)
   }
  }
- standingGunRack(root,b,o*(X-.40),0,-o*PI/2,['rifle','musket','repeater','scatter'])
+ const standZ=spacious?0:max(cz+1.15,min(Z-1.25,(cz+Z)*.5-.25))
+ standingGunRack(root,b,o*(X-.36),standZ,-o*PI/2,['rifle','musket','repeater','scatter'])
  if(Z>=5.4){
   wallGunRack(root,b,o*(X-.40),3.35,-o*PI/2,['repeater','rifle','musket','scatter'])
  }
@@ -322,58 +334,71 @@ function dressGun(root,b,l,look){
   b.put('crate',o*(X-1.05),0,-Z+.92,.15,.95)
   b.put('helmet',o*(X-1.05),.46,-Z+.92,.3,1.1)
  }
- // 4. Midground & foreground customer flanks (clearly visible right from the doorway!).
- layRug(b,0,min(Z-1.85,cz+2.35),1.75,min(3.1,Z-cz-2.1))
- if(Z-cz>6.8)layRug(b,0,Z-2.3,1.72,2.5)
- const bayX=min(X-1.45,3.55),bayZ=max(cz+2.05,min(Z-2.25,(cz+Z)*.5-.15))
- // Left/o midground bay: green-baize sporting display table with rifle, lantern & fur hat.
- displayTable(b.at(o*bayX,0,bayZ,-o*PI/2),1.50,.76,0x2b5244)
- tableGun(root,'repeater',o*bayX-.06*o,.83,bayZ-.06,-o*PI/2)
- b.put('lantern',o*bayX+.18*o,.82,bayZ+.48,.2,.88)
- b.put('hat_fur',o*bayX+.16*o,.82,bayZ-.48,.4,.95)
- b.put('crate',o*bayX,.24,bayZ+.10,.1,.42)
- b.put('keg',o*(bayX+.55),0,bayZ+.82,.2,.88)
- b.put('crate',o*(bayX-.05),0,bayZ-.96,.12,.92)
- b.put('pelt',o*(bayX-.05),.44,bayZ-.96,.4,.55)
- // Right/f midground bay: standing blade/shield rack + ammo crates & powder barrels.
- const fBayX=min(X-1.65,3.55)
- pieceOf(b.at(f*fBayX,0,bayZ-.35,-f*PI/2-f*.28),'rack')
- crateCluster(b.at(f*(fBayX+.15),0,bayZ+.85,-f*PI/2),[
-  ['quiver',-.18,.86,.02,.4,.85],['backpack',.20,.86,-.04,.3,.88],['keg',.62,.87,.06,.2,.62]
- ],true)
- // Deep railway-town gunsmiths: second front flanking bay + cast-iron stove so the hall feels packed!
- if(Z>=5.4){
-  const frontZ=Z-2.25
-  potbellyStove(b.at(o*(X-1.22),0,2.55,-o*PI/2+o*.3),ceiling)
-  standingGunRack(root,b,o*(bayX+.25),frontZ,-o*PI/2+o*.35,['rifle','scatter','repeater','musket'])
-  crateCluster(b.at(f*(X-1.25),0,frontZ,-f*PI/2),[
-   ['bedroll',-.16,.86,.04,.3,.82],['lantern',.22,.86,-.05,.4,.88],['pelt',.64,.87,.08,.5,.52]
+ // 4. Center kilim rug + customer-hall sporting goods, crates & powder barrels.
+ const rugW=min(1.75,X*.55),rugD=min(3.1,max(1.25,floor-1.55))
+ const rugZ=floor>=4.4?min(Z-1.85,cz+2.35):(cz+.55+Z-.55)/2
+ layRug(b,0,rugZ,rugW,rugD)
+ if(floor>6.8)layRug(b,0,Z-2.3,1.72,2.5)
+ if(spacious){
+  const bayX=min(X-1.45,3.55),bayZ=max(cz+2.05,min(Z-2.25,(cz+Z)*.5-.15))
+  // Left/o midground bay: green-baize sporting display table with rifle, lantern & fur hat.
+  displayTable(b.at(o*bayX,0,bayZ,-o*PI/2),1.50,.76,0x2b5244)
+  tableGun(root,'repeater',o*bayX-.06*o,.83,bayZ-.06,-o*PI/2)
+  b.put('lantern',o*bayX+.18*o,.82,bayZ+.48,.2,.88)
+  b.put('hat_fur',o*bayX+.16*o,.82,bayZ-.48,.4,.95)
+  b.put('crate',o*bayX,.24,bayZ+.10,.1,.42)
+  b.put('keg',o*(bayX+.55),0,bayZ+.82,.2,.88)
+  b.put('crate',o*(bayX-.05),0,bayZ-.96,.12,.92)
+  b.put('pelt',o*(bayX-.05),.44,bayZ-.96,.4,.55)
+  // Right/f midground bay: standing blade/shield rack + ammo crates & powder barrels.
+  const fBayX=min(X-1.65,3.55)
+  pieceOf(b.at(f*fBayX,0,bayZ-.35,-f*PI/2-f*.28),'rack')
+  crateCluster(b.at(f*(fBayX+.15),0,bayZ+.85,-f*PI/2),[
+   ['quiver',-.18,.86,.02,.4,.85],['backpack',.20,.86,-.04,.3,.88],['keg',.62,.87,.06,.2,.62]
   ],true)
-  b.put('keg',f*(X-2.05),0,frontZ+.45,.4,.86)
+  // Deep railway-town gunsmiths: second front flanking bay + cast-iron stove so the hall feels packed!
+  if(Z>=5.4){
+   const frontZ=Z-2.25
+   potbellyStove(b.at(o*(X-1.22),0,2.55,-o*PI/2+o*.3),ceiling)
+   standingGunRack(root,b,o*(bayX+.25),frontZ,-o*PI/2+o*.35,['rifle','scatter','repeater','musket'])
+   crateCluster(b.at(f*(X-1.25),0,frontZ,-f*PI/2),[
+    ['bedroll',-.16,.86,.04,.3,.82],['lantern',.22,.86,-.05,.4,.88],['pelt',.64,.87,.08,.5,.52]
+   ],true)
+   b.put('keg',f*(X-2.05),0,frontZ+.45,.4,.86)
+  }
+  b.put('barrel',o*(X-.92),0,Z-.95,.4,.95)
+  b.put('keg',o*(X-1.56),0,Z-.88,.1,.88)
+  pieceOf(b.at(f*(X-1.95),0,Z-.92,0),'lamp')
+ }else{
+  // Compact harbour-town gunsmith: tidy ammo crates, pelt & powder barrel along opposite wall.
+  const cx=o*(X-.72)
+  b.put('crate',cx,0,Z-.82,.12,.88)
+  b.put('pelt',cx,.42,Z-.82,.4,.52)
+  if(floor>=3.4)b.put('barrel',cx,0,max(cz+1.05,Z-1.65),.4,.86)
+  else b.put('keg',cx,0,cz+1.05,.2,.82)
+  if(X>=3.3)b.put('keg',f*(X-.78),0,Z-.82,.3,.82)
  }
- // Front corners flanking the doorway.
- b.put('barrel',o*(X-.92),0,Z-.95,.4,.95)
- b.put('keg',o*(X-1.56),0,Z-.88,.1,.88)
- pieceOf(b.at(f*(X-1.95),0,Z-.92,0),'lamp')
- // Countertop trade details.
- const c=counters[0]
- b.put('lantern',c.x-f*(c.w/2-.42),.91,c.z,.2,.85)
- b.put('hat_felt',c.x-f*(c.w/2-1.05),.91,c.z,.5,.95)
+ // Countertop trade details (clamped cleanly inside counter width).
+ const c=counters[0],edge=min(c.w/2-.38,max(.55,c.w*.35))
+ b.put('lantern',c.x-f*edge,.91,c.z,.2,.85)
+ if(c.w>=2.8)b.put('hat_felt',c.x-f*(edge-.62),.91,c.z,.5,.95)
 }
 
 function dressGeneral(root,b,l,look,cats){
- const {f,counters,side,ceiling}=l.shop,o=-f,X=l.w/2,Z=l.d/2,cz=counters[0].z
+ const {f,counters,side,ceiling}=l.shop,o=-f,X=l.w/2,Z=l.d/2,cz=counters[0].z,floor=Z-cz
+ const spacious=X>=4.4&&floor>=4.2,tight=X<3.8
  // 1. Cast-iron potbelly stove with glowing fire + sleeping ginger cat curled on a warm rug!
- const stoveZ=Z>=5.5?2.55:max(cz+2.15,.05)
- const stoveX=o*min(X-1.22,4.35)
- potbellyStove(b.at(stoveX,0,stoveZ,-o*PI/2+o*.35),ceiling)
- const catX=stoveX-o*.82,catZ=stoveZ+.68
- layRug(b,catX,catZ,1.18,1.38,o*.15)
+ const stoveZ=Z>=5.5?2.55:spacious?max(cz+2.15,.05):max(cz+1.25,min(Z-1.45,(cz+Z)*.5-.25))
+ const stoveX=o*(tight?X-.82:min(X-1.22,4.35))
+ potbellyStove(b.at(stoveX,0,stoveZ,-o*PI/2+(tight?0:o*.35)),ceiling,tight)
+ const catX=tight?o*(X-.82):stoveX-o*.82
+ const catZ=tight?min(Z-.82,stoveZ+.95):min(Z-.95,stoveZ+.68)
+ layRug(b,catX,catZ,tight?.86:1.18,tight?.96:1.38,tight?0:o*.15)
  addSleepingCat(root,cats,catX,.03,catZ,-o*PI/2+.55,4)
- b.put('stool',catX-o*.15,0,stoveZ-.75,.4,1.05)
+ if(!tight&&stoveZ-cz>=1.55)b.put('stool',catX-o*.15,0,stoveZ-.75,.4,1.05)
  // 2. Tall rolling shop ladders against the rear shelves and side dresser.
  shopLadder(b.at(f*.12,0,-Z+1.02,0),2.56,.42)
- shopLadder(b.at(f*(X-.98),0,side.z-side.d*.26,-f*PI/2),2.48,.38)
+ if(side.d>=1.6)shopLadder(b.at(f*(X-.98),0,side.z-side.d*.26,-f*PI/2),2.48,.38)
  // 3. Outer back-wall shelving + painted crockery cabinet & apothecary copper still.
  if(X>=5.1){
   const wingW=min(2.2,X-3.85)
@@ -393,63 +418,70 @@ function dressGeneral(root,b,l,look,cats){
   pieceOf(b.at(o*(X-1.15),0,rearZ,-o*PI/2),'still')
  }
  // 4. Center kilim runner + brimming 1900s country-store produce tables, barrels & flour sacks!
- layRug(b,0,min(Z-1.85,cz+2.35),1.75,min(3.1,Z-cz-2.1))
- if(Z-cz>6.8)layRug(b,0,Z-2.3,1.72,2.5)
- // Left/f midground produce & dry-goods display table (clean oak table draped with natural linen).
- const bayX=min(X-1.85,3.55),bayZ=max(cz+2.15,min(Z-2.1,(cz+Z)*.5-.15))
- displayTable(b.at(f*bayX,0,bayZ,-f*PI/2),1.52,.78,0xc9b896)
- b.put('apples',f*bayX,.82,bayZ-.42,.2,.92)
- b.put('cheese',f*bayX+.12*f,.82,bayZ+.02,.6,.98)
- b.put('loaf',f*bayX-.10*f,.82,bayZ+.42,.3,.95)
- b.put('jar',f*bayX+.18*f,.82,bayZ+.38,0,.85)
- b.put('jug',f*bayX-.14*f,.82,bayZ-.14,.4,.90)
- b.put('crate',f*bayX,.24,bayZ+.05,.15,.42)
- b.put('barrel',f*(bayX-.18),0,bayZ+.98,.3,.95)
- b.put('sack',f*(bayX+.38),0,bayZ+1.02,-.4,.94)
- b.put('crate',f*(bayX-.05),0,bayZ-.98,.12,.94)
- b.put('pumpkin',f*(bayX-.05),.44,bayZ-.98,.3,.92)
- // Opposite wall under windows: produce crates, flour sacks and pickle barrels.
- const prodZ=Z>=5.5?1.15:min(Z-1.45,1.55)
- crateCluster(b.at(o*(X-.92),0,prodZ,-o*PI/2),[
-  ['apples',-.18,.86,.05,.2,.85],['cheese',.22,.86,-.05,.6,.95],['loaf',.64,.87,.08,.3,.95]
- ],true)
- b.put('sack',o*(X-1.22),0,prodZ-.85,.35,.95)
- b.put('sack',o*(X-.82),0,prodZ-.95,-.4,.88)
- // Deep station-town stores (Glasshouse & Bellows): second foreground flanking bays!
- if(Z>=5.5){
-  const frontZ=Z-2.25
-  displayTable(b.at(o*bayX,0,frontZ,-o*PI/2),1.52,.78,0xc9b896)
-  b.put('pumpkin',o*bayX,.82,frontZ-.42,.2,.92)
-  b.put('cabbage',o*bayX+.12*o,.82,frontZ+.02,.4,.96)
-  b.put('carrots',o*bayX-.10*o,.82,frontZ+.40,.9,.96)
-  b.put('onions',o*bayX+.15*o,.82,frontZ+.35,.3,.92)
-  b.put('candlestick',o*bayX-.15*o,.82,frontZ-.05,0,1.0)
-  b.put('barrel',o*(bayX+.55),0,frontZ+.92,.4,.95)
-  b.put('sack',o*(bayX-.08),0,frontZ+.96,-.3,.92)
-  crateCluster(b.at(f*bayX,0,frontZ,-f*PI/2),[
-   ['coil',-.14,.86,.02,.2,.68],['jug',.22,.86,-.04,.3,.95],['apples',.64,.87,.06,.2,.85]
+ const rugW=min(1.75,X*.55),rugD=min(3.1,max(1.25,floor-1.55))
+ const rugZ=floor>=4.4?min(Z-1.85,cz+2.35):(cz+.55+Z-.55)/2
+ layRug(b,0,rugZ,rugW,rugD)
+ if(floor>6.8)layRug(b,0,Z-2.3,1.72,2.5)
+ if(spacious){
+  const bayX=min(X-1.85,3.55),bayZ=max(cz+2.15,min(Z-2.1,(cz+Z)*.5-.15))
+  displayTable(b.at(f*bayX,0,bayZ,-f*PI/2),1.52,.78,0xc9b896)
+  b.put('apples',f*bayX,.82,bayZ-.42,.2,.92)
+  b.put('cheese',f*bayX+.12*f,.82,bayZ+.02,.6,.98)
+  b.put('loaf',f*bayX-.10*f,.82,bayZ+.42,.3,.95)
+  b.put('jar',f*bayX+.18*f,.82,bayZ+.38,0,.85)
+  b.put('jug',f*bayX-.14*f,.82,bayZ-.14,.4,.90)
+  b.put('crate',f*bayX,.24,bayZ+.05,.15,.42)
+  b.put('barrel',f*(bayX-.18),0,bayZ+.98,.3,.95)
+  b.put('sack',f*(bayX+.38),0,bayZ+1.02,-.4,.94)
+  b.put('crate',f*(bayX-.05),0,bayZ-.98,.12,.94)
+  b.put('pumpkin',f*(bayX-.05),.44,bayZ-.98,.3,.92)
+  const prodZ=Z>=5.5?1.15:min(Z-1.45,1.55)
+  crateCluster(b.at(o*(X-.92),0,prodZ,-o*PI/2),[
+   ['apples',-.18,.86,.05,.2,.85],['cheese',.22,.86,-.05,.6,.95],['loaf',.64,.87,.08,.3,.95]
   ],true)
-  b.put('sack',f*(bayX+.45),0,frontZ-.88,.4,.92)
-  // Mid-hall barrel/crate cluster on wall o between counter and stove.
-  const backSideZ=cz+2.3
-  crateCluster(b.at(o*(X-1.02),0,backSideZ,-o*PI/2),[
-   ['cabbage',-.16,.86,.04,.3,.92],['carrots',.22,.86,-.04,.7,.92],['jar',.64,.87,.06,.2,.82]
-  ],true)
+  b.put('sack',o*(X-1.22),0,prodZ-.85,.35,.95)
+  b.put('sack',o*(X-.82),0,prodZ-.95,-.4,.88)
+  if(Z>=5.5){
+   const frontZ=Z-2.25
+   displayTable(b.at(o*bayX,0,frontZ,-o*PI/2),1.52,.78,0xc9b896)
+   b.put('pumpkin',o*bayX,.82,frontZ-.42,.2,.92)
+   b.put('cabbage',o*bayX+.12*o,.82,frontZ+.02,.4,.96)
+   b.put('carrots',o*bayX-.10*o,.82,frontZ+.40,.9,.96)
+   b.put('onions',o*bayX+.15*o,.82,frontZ+.35,.3,.92)
+   b.put('candlestick',o*bayX-.15*o,.82,frontZ-.05,0,1.0)
+   b.put('barrel',o*(bayX+.55),0,frontZ+.92,.4,.95)
+   b.put('sack',o*(bayX-.08),0,frontZ+.96,-.3,.92)
+   crateCluster(b.at(f*bayX,0,frontZ,-f*PI/2),[
+    ['coil',-.14,.86,.02,.2,.68],['jug',.22,.86,-.04,.3,.95],['apples',.64,.87,.06,.2,.85]
+   ],true)
+   b.put('sack',f*(bayX+.45),0,frontZ-.88,.4,.92)
+   const backSideZ=cz+2.3
+   crateCluster(b.at(o*(X-1.02),0,backSideZ,-o*PI/2),[
+    ['cabbage',-.16,.86,.04,.3,.92],['carrots',.22,.86,-.04,.7,.92],['jar',.64,.87,.06,.2,.82]
+   ],true)
+  }
+  b.put('barrel',o*(X-.90),0,Z-.92,.2,.95)
+  b.put('sack',o*(X-1.50),0,Z-.90,.5,.92)
+  b.put('barrel',f*(X-.90),0,Z-.92,.6,.95)
+  b.put('crate',f*(X-1.58),0,Z-.95,-.15,.90)
+  b.put('cabbage',f*(X-1.58),.42,Z-.95,.3,.95)
+ }else{
+  // Compact town general store: produce crates, flour sacks & barrel cleanly tucked in corners.
+  const fx=f*(X-.78)
+  b.put('barrel',fx,0,Z-.85,.3,.88)
+  b.put('crate',fx,0,max(cz+1.05,Z-1.65),.1,.86)
+  b.put('apples',fx,.42,max(cz+1.05,Z-1.65),.2,.84)
+  if(X>=3.2)b.put('sack',f*(X-1.36),0,Z-.85,.5,.86)
+  if(stoveZ-cz>=1.55)b.put('sack',o*(X-.78),0,cz+1.05,-.3,.86)
  }
- // Front corners flanking the doorway.
- b.put('barrel',o*(X-.90),0,Z-.92,.2,.95)
- b.put('sack',o*(X-1.50),0,Z-.90,.5,.92)
- b.put('barrel',f*(X-.90),0,Z-.92,.6,.95)
- b.put('crate',f*(X-1.58),0,Z-.95,-.15,.90)
- b.put('cabbage',f*(X-1.58),.42,Z-.95,.3,.95)
  for(const c of counters){
-  const sgn=Math.sign(c.x)||1
+  const sgn=Math.sign(c.x)||1,off=min(.35,c.w*.22)
   if(c.role===1){
-   b.put('cheese',c.x+sgn*.25,1.044,c.z+.12,.4,.85)
-   b.put('apples',c.x-sgn*.55,1.044,c.z-.06,.1,.75)
+   b.put('cheese',c.x+sgn*off,1.044,c.z+.12,.4,.85)
+   b.put('apples',c.x-sgn*off,1.044,c.z-.06,.1,.75)
   }else{
-   b.put('candlestick',c.x+sgn*.35,1.044,c.z-.12,0,.95)
-   b.put('jar',c.x-sgn*.48,1.044,c.z+.08,.3,.72)
+   b.put('candlestick',c.x+sgn*off,1.044,c.z-.12,0,.95)
+   b.put('jar',c.x-sgn*off,1.044,c.z+.08,.3,.72)
   }
  }
 }
@@ -463,70 +495,95 @@ const ARMOUR_SETS=[
 ]
 
 function dressCloth(root,b,l,look,cats){
- const {f,counters,side}=l.shop,o=-f,X=l.w/2,Z=l.d/2,cz=counters[0].z
- // 1. Five full armour-set mannequins on oak & brass showroom pedestals, all facing the customer!
- const backMx=max(3.0,X-1.55),backMz=min(cz-1.05,-Z+1.85)
- addMannequin(root,b,-backMx,backMz,.32,...ARMOUR_SETS[0])
- addMannequin(root,b,backMx,backMz,-.32,...ARMOUR_SETS[1])
- // Flanking customer showroom mannequins right in the doorway sightline!
- const mX=min(X-1.35,3.55),mZ1=max(cz+2.05,min(Z-2.75,(cz+Z)*.5-.45))
+ const {f,counters,side}=l.shop,o=-f,X=l.w/2,Z=l.d/2,cz=counters[0].z,floor=Z-cz
+ const spacious=X>=4.5&&floor>=4.2
+ // 1. Full armour-set mannequins on oak & brass showroom pedestals, all facing the customer!
+ if(X>=4.5){
+  const backMx=max(3.0,X-1.55),backMz=min(cz-1.05,-Z+1.85)
+  addMannequin(root,b,-backMx,backMz,.32,...ARMOUR_SETS[0])
+  addMannequin(root,b,backMx,backMz,-.32,...ARMOUR_SETS[1])
+ }
+ const mX=spacious?min(X-1.35,3.55):X-.74
+ const mZ1=spacious?max(cz+2.05,min(Z-2.75,(cz+Z)*.5-.45)):max(cz+1.15,min(Z-1.65,(cz+Z)*.5-.25))
  addMannequin(root,b,o*mX,mZ1,-o*.72,...ARMOUR_SETS[2])
- addMannequin(root,b,f*mX,mZ1,-f*.72,...ARMOUR_SETS[3])
- if(Z>=4.8){
+ if(X>=3.8){
+  addMannequin(root,b,f*min(X-1.35,3.55),mZ1,-f*.72,...ARMOUR_SETS[3])
+ }else if(floor>=4.4){
+  addMannequin(root,b,o*mX,min(Z-1.25,mZ1+1.55),-o*.78,...ARMOUR_SETS[3])
+ }
+ if(spacious&&Z>=4.8){
   const mZ2=min(Z-1.85,mZ1+2.15)
   if(mZ2-mZ1>=1.45)addMannequin(root,b,o*(X-1.18),mZ2,-o*.95,...ARMOUR_SETS[4])
  }
- // 2. Towering milliner's hat trees loaded with 10 distinct hats, framed squarely from the door!
- const hatX=min(X-2.65,2.35),hatZ=min(Z-2.05,mZ1+.85)
- hatTree(b.at(f*hatX,0,hatZ,-f*.4),['topper','felt','tricorne','straw','tuque'])
- hatTree(b.at(o*hatX,0,hatZ,o*.4),['fur','kettle','peaked','souwester','bonnet'])
- const c=counters[0]
- b.put('hat_topper',c.x-f*(c.w/2-.42),1.045,c.z,.2,.95)
- b.put('hat_tricorne',c.x-f*(c.w/2-1.05),1.045,c.z,-.3,.95)
+ // 2. Towering milliner's hat tree(s) loaded with distinct hats, framed squarely from the door!
+ const hatX=spacious?min(X-2.65,2.35):o*(X-.74)
+ const hatZ=spacious?min(Z-2.05,mZ1+.85):min(Z-.95,mZ1+1.05)
+ if(spacious){
+  hatTree(b.at(f*hatX,0,hatZ,-f*.4),['topper','felt','tricorne','straw','tuque'])
+  hatTree(b.at(o*hatX,0,hatZ,o*.4),['fur','kettle','peaked','souwester','bonnet'])
+ }else{
+  hatTree(b.at(hatX,0,hatZ,o*.4),['topper','felt','tricorne','straw','bonnet'])
+ }
+ const c=counters[0],edge=min(c.w/2-.38,max(.55,c.w*.35))
+ b.put('hat_topper',c.x-f*edge,1.045,c.z,.2,.95)
+ if(c.w>=2.8)b.put('hat_tricorne',c.x-f*(edge-.62),1.045,c.z,-.3,.95)
  // 3. Weaving loom & leather tanner frame in the far rear corners behind the rails.
  if(X>=4.5){
   pieceOf(b.at(-X+1.08,0,-Z+1.15,.55),'loom')
   pieceOf(b.at(X-1.15,0,-Z+1.15,-.55),'tanner')
  }
  // 4. Raised woven showroom carpets (zero floor z-fighting!), draped cloth tables, cheval mirror & settee.
- layCarpet(b,0,min(Z-2.05,cz+2.35))
- if(Z-cz>6.6)layCarpet(b,0,Z-2.35)
- const dyes=[0x8c2e32,0x2b4866,0x345e45,0xc2933a,0xd8cbb0]
- // Fitting nook along side f (clear of s.side): upholstered settee & cheval dressing mirror.
- const seatZ=min(Z-2.15,max(cz+2.05,side.z-side.d/2-.95))
- if(seatZ>cz+1.4){
-  pieceOf(b.at(f*(X-1.05),0,seatZ,-f*PI/2),'settee')
-  chevalMirror(b.at(f*(X-.92),0,seatZ-1.25,-f*PI/2-.25))
+ if(floor>=3.6){
+  layCarpet(b,0,floor>=4.4?min(Z-2.05,cz+2.35):(cz+.55+Z-.55)/2)
+  if(floor>6.6)layCarpet(b,0,Z-2.35)
  }else{
-  chevalMirror(b.at(o*(X-.92),0,max(cz+1.7,mZ1-1.35),-o*PI/2+.3))
+  layRug(b,0,(cz+.55+Z-.55)/2,min(1.65,X*.55),max(1.2,floor-1.5))
  }
- // Draped cloth-bolt display table along side o (visible from doorway behind the front mannequin!).
- const boltTableZ=Z>=5.4?Z-2.35:cz+1.65
- displayTable(b.at(o*(X-1.15),0,boltTableZ,-o*PI/2),1.48,.74,0x2b4866)
- for(let i=0;i<4;i++)b.put('bolts',o*(X-1.15),.82,boltTableZ+(i-1.5)*.34,.25*i,.60,dyes[i%5])
- b.put('hat_bonnet',o*(X-1.15),.98,boltTableZ-.18,.3,.95)
- pieceOf(b.at(f*(X-1.15),0,Z-1.25,-f*PI/2),'chest')
- for(let i=0;i<3;i++)b.put('bolts',f*(X-1.15),.62+i*.16,Z-1.25+(i-1)*.22,.2*i,.58,dyes[i])
- b.put('crate',o*(X-1.05),0,Z-1.25,.15,.92)
- b.put('bolts',o*(X-1.05),.43,Z-1.25,.4,.62,dyes[3])
- b.put('pelt',o*(X-1.05),.64,Z-1.25,-.2,.48)
- pieceOf(b.at(f*(X-2.05),0,Z-.88,0),'lamp')
- pieceOf(b.at(o*(X-2.05),0,Z-.88,0),'candles')
- // Cozy calico cat curled up sleeping on a kilim rug right beside the front hat tree!
- const catX=f*(hatX-.48),catZ=min(Z-1.55,hatZ+.48)
- layRug(b,catX,catZ,.98,1.12,f*.15)
- addSleepingCat(root,cats,catX,.03,catZ,-f*PI/2+.35,2)
+ const dyes=[0x8c2e32,0x2b4866,0x345e45,0xc2933a,0xd8cbb0]
+ if(spacious){
+  const seatZ=min(Z-2.15,max(cz+2.05,side.z-side.d/2-.95))
+  if(seatZ>cz+1.4){
+   pieceOf(b.at(f*(X-1.05),0,seatZ,-f*PI/2),'settee')
+   chevalMirror(b.at(f*(X-.92),0,seatZ-1.25,-f*PI/2-.25))
+  }else{
+   chevalMirror(b.at(o*(X-.92),0,max(cz+1.7,mZ1-1.35),-o*PI/2+.3))
+  }
+  const boltTableZ=Z>=5.4?Z-2.35:cz+1.65
+  displayTable(b.at(o*(X-1.15),0,boltTableZ,-o*PI/2),1.48,.74,0x2b4866)
+  for(let i=0;i<4;i++)b.put('bolts',o*(X-1.15),.82,boltTableZ+(i-1.5)*.34,.25*i,.60,dyes[i%5])
+  b.put('hat_bonnet',o*(X-1.15),.98,boltTableZ-.18,.3,.95)
+  pieceOf(b.at(f*(X-1.15),0,Z-1.25,-f*PI/2),'chest')
+  for(let i=0;i<3;i++)b.put('bolts',f*(X-1.15),.62+i*.16,Z-1.25+(i-1)*.22,.2*i,.58,dyes[i])
+  b.put('crate',o*(X-1.05),0,Z-1.25,.15,.92)
+  b.put('bolts',o*(X-1.05),.43,Z-1.25,.4,.62,dyes[3])
+  b.put('pelt',o*(X-1.05),.64,Z-1.25,-.2,.48)
+  pieceOf(b.at(f*(X-2.05),0,Z-.88,0),'lamp')
+  pieceOf(b.at(o*(X-2.05),0,Z-.88,0),'candles')
+ }else{
+  // Compact outfitter: cheval mirror & folded dyed cloth bolts neatly tucked along the wall.
+  if(mZ1-cz>=1.55)chevalMirror(b.at(o*(X-.74),0,cz+1.05,-o*PI/2+.25))
+  const bx=f*(X-.74)
+  b.put('crate',bx,0,Z-.82,.1,.84)
+  b.put('bolts',bx,.40,Z-.82,.3,.56,dyes[0])
+  b.put('bolts',bx,.54,Z-.82,-.2,.52,dyes[1])
+ }
+ // Cozy calico cat curled up sleeping on a kilim rug right beside the hat tree!
+ const catX=spacious?f*(hatX-.48):o*(X-.78)
+ const catZ=spacious?min(Z-1.55,hatZ+.48):max(cz+.95,mZ1-.95)
+ layRug(b,catX,catZ,spacious?.98:.82,spacious?1.12:.92,spacious?f*.15:0)
+ addSleepingCat(root,cats,catX,.03,catZ,-(spacious?f:o)*PI/2+.35,2)
 }
 
 function dressHardware(root,b,l,look){
- const {f,counters,side,ceiling}=l.shop,o=-f,X=l.w/2,Z=l.d/2,cz=counters[0].z
+ const {f,counters,side,ceiling}=l.shop,o=-f,X=l.w/2,Z=l.d/2,cz=counters[0].z,floor=Z-cz
+ const spacious=X>=4.4&&floor>=4.2,tight=X<3.8
  // 1. Cast-iron workshop stove with glowing fire & stovepipe (clear of windows).
- const stoveZ=Z>=5.5?2.55:max(cz+2.15,.05)
- const stoveX=o*min(X-1.22,4.35)
- potbellyStove(b.at(stoveX,0,stoveZ,-o*PI/2+o*.3),ceiling)
+ const stoveZ=Z>=5.5?2.55:spacious?max(cz+2.15,.05):max(cz+1.25,min(Z-1.35,(cz+Z)*.5-.2))
+ const stoveX=o*(tight?X-.82:min(X-1.22,4.35))
+ potbellyStove(b.at(stoveX,0,stoveZ,-o*PI/2+(tight?0:o*.3)),ceiling,tight)
  // 2. Tall leaning shop ladders against back tool wall & side shelving.
- shopLadder(b.at(f*2.55,0,-Z+1.02,0),2.56,.42)
- shopLadder(b.at(f*(X-.98),0,side.z-side.d*.28,-f*PI/2),2.48,.38)
+ shopLadder(b.at(f*min(2.55,X-.95),0,-Z+1.02,0),2.56,.42)
+ if(side.d>=1.6)shopLadder(b.at(f*(X-.98),0,side.z-side.d*.28,-f*PI/2),2.48,.38)
  // 3. Packed back-wall tool boards on both outer wings + toolmaker's bench & anvil behind rails.
  if(X>=4.8){
   for(const sx of sides){
@@ -547,50 +604,53 @@ function dressHardware(root,b,l,look){
   b.put('woodpile',o*(X-1.12),0,-Z+1.05,.2,.75)
   b.put('barrel',f*(X-.98),0,-Z+1.02,.1,.92)
  }
- // 4. Midground & foreground flanking hardware workbenches, nail kegs, tar barrels, rope coils & crates!
- const bayX=min(X-1.85,3.55),bayZ=max(cz+2.15,min(Z-2.15,(cz+Z)*.5-.15))
- // Left/f midground joiner's workbench (comes with vice, plane, hammer, saw, chisels & rope coil).
- pieceOf(b.at(f*bayX,0,bayZ,-f*PI/2),'table')
- b.put('lantern',f*bayX+.18*f,.845,bayZ+.48,.2,.92)
- b.put('barrel',f*(bayX-.15),0,bayZ+.98,.3,.95)
- b.put('coil',f*(bayX-.15),.87,bayZ+.98,.4,.72)
- b.put('keg',f*(bayX+.42),0,bayZ+.92,.1,.90)
- b.put('crate',f*(bayX-.05),0,bayZ-.96,.15,.94)
- b.put('bucket',f*(bayX-.05),.44,bayZ-.96,.3,.78)
- // Right/o side hardware display table & barrel/keg stacks.
- const oTblZ=Z>=5.5?Z-2.25:min(Z-1.45,stoveZ+1.65)
- displayTable(b.at(o*bayX,0,oTblZ,-o*PI/2),1.48,.74)
- b.put('hatchet',o*bayX,.815,oTblZ-.38,.6,1.05)
- b.put('shiplamp',o*bayX+.14*o,.815,oTblZ+.08,.2,.95)
- b.put('jug',o*bayX-.14*o,.815,oTblZ+.44,.4,.95)
- b.put('coil',o*bayX,.815,oTblZ-.05,.3,.65)
- b.put('crate',o*bayX,.24,oTblZ+.08,.1,.42)
- b.put('barrel',o*(bayX+.48),0,oTblZ+.92,.5,.95)
- b.put('keg',o*(bayX-.15),0,oTblZ+.94,.2,.90)
- // Deep railway-town hardware stores: extra front flanking crates, barrels & standing wooden ladder!
- if(Z>=5.5){
-  const frontZ=Z-2.25
-  crateCluster(b.at(f*bayX,0,frontZ,-f*PI/2),[
-   ['coil',-.14,.86,.02,.2,.68],['hammer',.22,.86,-.04,1.2,1.1],['lantern',.64,.87,.05,.3,.92]
-  ],true)
-  b.put('woodpile',f*(bayX+.55),0,frontZ-.92,.2,.76)
-  b.put('ladder',o*(X-.68),0,cz+2.5,-o*PI/2,1.18)
-  b.put('crate',o*(X-1.05),0,cz+3.2,.1,.95)
-  b.put('bucket',o*(X-1.05),.44,cz+3.2,.4,.82)
+ // 4. Midground & foreground hardware workbenches, nail kegs, tar barrels, rope coils & crates!
+ if(spacious){
+  const bayX=min(X-1.85,3.55),bayZ=max(cz+2.15,min(Z-2.15,(cz+Z)*.5-.15))
+  pieceOf(b.at(f*bayX,0,bayZ,-f*PI/2),'table')
+  b.put('lantern',f*bayX+.18*f,.845,bayZ+.48,.2,.92)
+  b.put('barrel',f*(bayX-.15),0,bayZ+.98,.3,.95)
+  b.put('coil',f*(bayX-.15),.87,bayZ+.98,.4,.72)
+  b.put('keg',f*(bayX+.42),0,bayZ+.92,.1,.90)
+  b.put('crate',f*(bayX-.05),0,bayZ-.96,.15,.94)
+  b.put('bucket',f*(bayX-.05),.44,bayZ-.96,.3,.78)
+  const oTblZ=Z>=5.5?Z-2.25:min(Z-1.45,stoveZ+1.65)
+  displayTable(b.at(o*bayX,0,oTblZ,-o*PI/2),1.48,.74)
+  b.put('hatchet',o*bayX,.815,oTblZ-.38,.6,1.05)
+  b.put('shiplamp',o*bayX+.14*o,.815,oTblZ+.08,.2,.95)
+  b.put('jug',o*bayX-.14*o,.815,oTblZ+.44,.4,.95)
+  b.put('coil',o*bayX,.815,oTblZ-.05,.3,.65)
+  b.put('crate',o*bayX,.24,oTblZ+.08,.1,.42)
+  b.put('barrel',o*(bayX+.48),0,oTblZ+.92,.5,.95)
+  b.put('keg',o*(bayX-.15),0,oTblZ+.94,.2,.90)
+  if(Z>=5.5){
+   const frontZ=Z-2.25
+   crateCluster(b.at(f*bayX,0,frontZ,-f*PI/2),[
+    ['coil',-.14,.86,.02,.2,.68],['hammer',.22,.86,-.04,1.2,1.1],['lantern',.64,.87,.05,.3,.92]
+   ],true)
+   b.put('woodpile',f*(bayX+.55),0,frontZ-.92,.2,.76)
+   b.put('ladder',o*(X-.68),0,cz+2.5,-o*PI/2,1.18)
+   b.put('crate',o*(X-1.05),0,cz+3.2,.1,.95)
+   b.put('bucket',o*(X-1.05),.44,cz+3.2,.4,.82)
+  }
+  b.put('keg',o*(X-.86),0,Z-.95,.3,.94)
+  b.put('barrel',o*(X-1.56),0,Z-.95,.5,.95)
+  b.put('coil',o*(X-1.56),.87,Z-.95,.2,.72)
+  b.put('woodpile',f*(X-1.72),0,Z-.92,.1,.72)
+  b.put('bucket',f*(X-1.05),0,Z-.98,.4,.85)
+ }else{
+  // Compact town hardware: barrel, rope coil, nail keg & tool crate along corners.
+  b.put('barrel',o*(X-.74),0,Z-.85,.4,.88)
+  b.put('coil',o*(X-.74),.82,Z-.85,.2,.66)
+  b.put('crate',f*(X-.74),0,Z-.85,.1,.86)
+  b.put('bucket',f*(X-.74),.42,Z-.85,.3,.72)
  }
- // Front corners flanking the doorway.
- b.put('keg',o*(X-.86),0,Z-.95,.3,.94)
- b.put('barrel',o*(X-1.56),0,Z-.95,.5,.95)
- b.put('coil',o*(X-1.56),.87,Z-.95,.2,.72)
- b.put('woodpile',f*(X-1.72),0,Z-.92,.1,.72)
- b.put('bucket',f*(X-1.05),0,Z-.98,.4,.85)
- // Extra countertop hardware items.
- const c=counters[0]
- b.put('lantern',c.x+f*(c.w/2-.55),1.044,c.z,.2,.88)
- b.put('coil',c.x-f*(c.w/2-.65),1.044,c.z,.4,.55)
+ const c=counters[0],edge=min(c.w/2-.42,max(.5,c.w*.32))
+ b.put('lantern',c.x+f*edge,1.044,c.z,.2,.88)
+ b.put('coil',c.x-f*edge,1.044,c.z,.4,.55)
 }
 
-export function dressCityShop(root,b,l,look){
+export function dressShop(root,b,l,look){
  const cats=[]
  addShopLamps(b,l)
  const kind=l.shop.kind
