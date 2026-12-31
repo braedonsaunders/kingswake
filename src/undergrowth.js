@@ -17,6 +17,7 @@ const [,strike,cross]=rockPlanes()
 export const herbNames=['grass','bent','bluejoint','fescue','bracken','brown bracken','goldenrod','aster','winterberry','honeysuckle','huckleberry','chokeberry',
  'reed grass','reeds','spruce','pine','cattail','bulrush','wild rice','sedge','pickerelweed','leatherleaf','blueberry','juniper','sweet gale','timothy','wheat','buckwheat','joe-pye weed','dogwood','cottongrass','ferns']
 const [grass,bent,bluejoint,fescue,bracken,brown,goldenrod,aster,winterberry,honeysuckle,huckle,choke,reedgrass,reeds,spruce,pine,cattail,bulrush,rice,sedge,pickerel,leather,blueberry,juniper,gale,timothy,wheat,buckwheat,joepye,dogwood,cotton,ferns]=herbNames.keys()
+export const wayside=[goldenrod,aster,pickerel,joepye,cotton]
 export const plant={kind:0,high:0,wide:0,light:1,pad:0,fire:0,shield:false}
 const say=(kind,high,wide,light,fire=0)=>{plant.kind=kind;plant.high=high;plant.wide=wide;plant.light=light;plant.fire=fire;return true}
 const ease=(v,a,b)=>{const t=min(1,max(0,(v-a)/(b-a)));return t*t*(3-2*t)}
