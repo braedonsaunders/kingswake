@@ -39,33 +39,20 @@ export function makePenBook(g,{send,modal,resume,began}){
   const pens=v.builds.filter(b=>b.kind===at.kind&&managed(v,g.p,b))
   const room=pens.some(b=>!(b.herd?.n>=2))
   const owned=pens.reduce((n,b)=>n+(b.herd?.n||0),0)
-  const rows=pens.map((b,i)=>{
-   const count=b.herd?.n||0,n=2-count,cost=Math.ceil(n*price/2)
-   return '<p><b>'+escape(holdAt(v,b.x,b.z).name)+' · '+c.name+' #'+b.id+'</b> · '+count+' of '+c.max+'</p>'+
-    (n>0?'<button class="action" data-buy="'+i+'">Buy '+n+' · '+cost+' crowns</button> ':'')+
-    (count?'<button class="secondary" data-sell="'+i+'">Sell 1 · '+bid(at)+' crowns</button>':'')
+  const items=pens.map(b=>{
+   const have=b.herd?.n||0,n=2-have
+   return {id:b.id,name:holdAt(v,b.x,b.z).name+' #'+b.id,art:'/art/plans/'+at.kind+'.webp',have,want:1,
+    price:n>0?Math.ceil(n*price/2):undefined,disabled:n<=0?'Pair settled':'',sell:have?bid(at):undefined,
+    actions:{buy:'Buy '+n},grade:c.name+' · '+have+' of '+c.max,text:'Delivery and collection at your pen are included.'}
   })
-  began()
-  modal(person.name,'<p class="keeper-line" style="font:italic 21px Georgia"></p>'+
-   '<div style="display:flex;align-items:center;gap:18px"><img style="width:42%;border-radius:5px" src="/art/plans/'+at.kind+'.webp" alt="'+c.many+'"><div><b style="font-size:22px;text-transform:capitalize">'+c.many+'</b> · '+owned+' owned<br>'+price+' crowns a pair<br>Purse · '+g.p.gold+' crowns</div></div>'+
-   (rows.length?'<p>Delivery and collection at your pen are included.</p>'+rows.join(''):'<p>Build a '+c.name.toLowerCase()+' in your town for delivery.</p>')+
-   (room?'':'<p>A pair needs an empty pen. A single animal can take a mate.</p>')+
-   '<p><button class="secondary" id="leaveYard">Take your leave</button></p>','Livestock')
-  speak(person,greeting(person,g.p,g.w.time))
-  document.getElementById('leaveYard').onclick=resume
-  for(const el of document.querySelectorAll('[data-buy],[data-sell]')){
-   const op=el.dataset.buy!=null?'buy':'sell',b=pens[el.dataset[op]],count=b.herd?.n||0
-   el.onclick=()=>{
-    for(const button of document.querySelectorAll('[data-buy],[data-sell]'))button.disabled=true
-    send('livestock',{op,id:b.id,keeper:person.name,count,from:at.id})
-   }
-  }
-  if(!room){
-   const ask=document.createElement('button')
-   ask.className='secondary';ask.textContent='Can you deliver a pair?'
-   ask.onclick=()=>speak(person,person.lines.room)
-   document.getElementById('leaveYard').before(ask)
-  }
+  const order=(op,i)=>send('livestock',{op,id:i.id,keeper:person.name,count:i.have,from:at.id})
+  const line=greeting(person,g.p,g.w.time)
+  const note=price+' crowns a pair · '+owned+' owned.'+(pens.length?room?'':' A pair needs an empty pen. A single animal can take a mate.':' Build a '+c.name.toLowerCase()+' in your town for delivery.')
+  const reply=text=>g.sound.say(text,{voice:person.name,by:person.name,rank:3,subtitle:false})
+  const spec={title:c.many,keeper:person.name,line,purse:g.p.gold,note,sections:[{name:'Pens',items}],on:{buy:i=>order('buy',i),sell:i=>order('sell',i)}}
+  if(!room)spec.controls=[{label:'Can you deliver a pair?',key:'Y',run(){spec.line=person.lines.room;reply(spec.line)}}]
+  g.counter.open(spec)
+  reply(line)
  }
  function event(m){
   const person=keeperOf({id:m.from,kind:m.kind})

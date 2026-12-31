@@ -37,32 +37,61 @@ const onboard=(s,key,part)=>s.owned.includes(key)||!part.cost
 const key=k=>'<kbd>'+k+'</kbd>'
 const pct=(n,d)=>clamp(n/d*100,0,100)
 const gauge=(n,d)=>'<span class="nv-track"><i style="width:'+pct(n,d)+'%"></i></span>'
-function options(slot,table,s,d){
- const selected=slot==='hull'?d.hull:d.fit[slot]
- const rows=Object.entries(table).map(([id,v])=>{
-  const owned=onboard(s,id,v),on=id===selected
-  const old=table[s.fit[slot]]
-  const compare=(k,unit)=>old&&v[k]!==old[k]?'<del>'+old[k]+'</del> → '+v[k]+unit:v[k]+unit
-  const line=slot==='hull'?v.type+'<br>'+[v.L+' m',Math.round(v.speed*1.944)+' kn'+(v.steam?' steam':''),v.guns+(v.guns>1?' guns':' gun')+' a side','cargo '+v.cargo].join(' &nbsp; · &nbsp; '):v.desc
-  return button('fit/'+slot+'/'+id,
-   '<span class="nv-row"><b>'+v.name+'</b>'+(owned?'<small>'+(on?'◆':s.prizePart?.id===id?'Prize':'Owned')+'</small>':coin(v.cost))+'</span><span class="nv-summary">'+line+'</span>'+
-   (s.prizePart?.id===id?'<small>Taken from '+esc(s.prizePart.from)+'</small>':'')+
-   (v.reach?'<small>'+compare('dmg',' damage')+' · '+compare('reach',' m')+' · '+compare('load',' s reload')+' · '+compare('v',' m/s')+'</small>':v.load?'<small>'+compare('load',' s reload')+'</small>':''),
-   'nv-part'+(on?' on':''))
+// A hull or fitting changes the yard model. It is still a draft until the
+// player signs the one bill for the whole ship, including any changes of rig.
+const byTab={hull:['hull'],rig:['rig','cloth'],gun:['battery','deck','stern'],deck:['frame','hold']}
+const stamp=k=>icon(k).replace('<svg ','<svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" ')
+function drawing(h){
+ const scale=44/Math.max(14,...h.masts.map(m=>m[1]))
+ const masts=h.masts.map(([at,y])=>{
+  const x=62+at*94,top=53-y*scale
+  return '<path stroke="#dec599" d="M'+x+' 55V'+top+'"/><path fill="#dac9a5" d="M'+(x+2)+' '+(top+3)+'L'+(x+18)+' 47H'+(x+2)+'Z"/>'
  }).join('')
- return (labels[slot]?'<h4 id="nv-part-'+slot+'">'+labels[slot]+'</h4>':'')+rows
+ const deck=h.steam?'<path fill="#d9c6a1" d="M34 51V39h46v12zM47 38V26h19v12z"/><path fill="#ae5d38" d="M70 38V11h8v27z"/>':''
+ return '<svg viewBox="0 0 124 78"><path fill="#75422d" stroke="#e0be78" d="M9 49l97 2 11-4-10 15H20z"/>'+masts+deck+'<path stroke="#749fa7" d="M7 65h108m-90 4h40m4 0h18"/></svg>'
 }
-// Everything the yard can build, by what it is for.
-const fleet=(s,d)=>Object.entries(kinds).map(([k,name])=>'<h4>'+name+'</h4>'+options('hull',Object.fromEntries(Object.entries(hulls).filter(([,h])=>h.kind===k).sort((a,b)=>a[1].cost-b[1].cost)),s,d)).join('')
-// What is in the lockers, what fits, and what it costs to fill them.
-function lockers(s,stock,autoRefill=true,refillBuy=!!s.refill){
- const all=refillCost(s)
+export function yardStock(s,d,tab,slot,purse,choose){
+ const sections=[]
+ for(const place of byTab[tab]){
+  const hull=place==='hull',table=hull?hulls:fittings[place],before=table[hull?s.hull:s.fit[place]]
+  const groups=hull?Object.entries(kinds):[[place,labels[place]]]
+  for(const [group,name] of groups){
+   const items=[]
+   for(const [id,v] of Object.entries(table)){
+    if(hull&&v.kind!==group)continue
+    const owned=onboard(s,id,v),on=id===(hull?d.hull:d.fit[place])
+    const stat=(k,name,unit='',lower=false,read=x=>x)=>({name,value:read(v[k]),compare:before&&read(before[k]),unit,lower})
+    const stats=hull?[stat('L','Length',' m'),stat('speed','Speed',' kn',false,n=>Math.round(n*1.944)),stat('guns','Guns a side'),stat('cargo','Cargo')]:
+     v.reach?[stat('dmg','Damage'),stat('reach','Range',' m'),stat('load','Reload',' s',true),stat('v','Velocity',' m/s')]:v.load?[stat('load','Reload',' s',true)]:[]
+    items.push({id:place+'/'+id,name:v.name,art:hull?drawing(v):stamp(tab),price:owned?undefined:v.cost,badge:on?'Selected':owned?'Owned':'',
+     grade:s.prizePart?.id===id?'Prize from '+s.prizePart.from:name,text:hull?v.type:v.desc,stats,actions:{buy:'Preview'},preview:true})
+   }
+   if(hull)items.sort((a,b)=>(a.price||0)-(b.price||0))
+   if(items.length)sections.push({name,items,place})
+  }
+ }
+ if(tab==='gun'){
+  const items=special.map(k=>{
+   const n=Math.min(ammo[k].lot,missing(s,k))
+   return {id:'shot/'+k,name:ammo[k].name,art:stamp(k),price:n?priceOf(k,n):undefined,disabled:n?'':'Full',
+    have:s.mag[k]||0,grade:lockerRoom(s,k)+' spaces',text:ammo[k].sold,actions:{buy:'Buy '+n}}
+  })
+  const cost=refillCost(s)
+  items.push({id:'shot/all',name:'Fill every locker',art:stamp('gun'),price:cost,disabled:cost?'':'Full'})
+  sections.push({name:'Shot lockers',place:'shot',items})
+ }
+ return {title:'Shipyard',keeper:tabs[tab],purse,sections,section:sections.findIndex(o=>o.place===slot)+1,
+  line:'Preview fittings on your ship. Pay when you commission her. Shot is bought at once.',on:{buy:choose}}
+}
+function shelves(tab,d){
+ return byTab[tab].map(slot=>{
+  const v=slot==='hull'?hulls[d.hull]:fittings[slot][d.fit[slot]]
+  return '<h4 id="nv-part-'+slot+'">'+(labels[slot]||'Hull')+'</h4>'+button('shelf/'+slot,'<span class="nv-row"><b>'+v.name+'</b> Browse ›</span><span class="nv-summary">'+(v.desc||v.type)+'</span>','nv-part')
+ }).join('')
+}
+function lockers(autoRefill,refillBuy){
  return '<h4 id="nv-part-shot">Shot lockers</h4><p>Round shot never runs out. The rest is counted in broadsides.</p>'+
- special.map(k=>{
-  const have=s.mag[k]||0,room=lockerRoom(s,k),n=Math.min(ammo[k].lot,missing(s,k)),price=priceOf(k,n)
-  return button('shot/'+k,'<span class="nv-row"><b>'+icon(k)+ammo[k].name+'</b><small>'+have+' of '+room+'</small></span><span class="nv-summary">'+ammo[k].sold+'</span><span class="nv-row">'+gauge(have,room)+(n?'<small>+'+n+'</small>'+coin(price):'<small>Full</small>')+'</span>','nv-part nv-shot',!n||stock.gold<price)
- }).join('')+
- button('shot/all',all?'Fill every locker &nbsp; '+coin(all):'Every locker is full','nv-out',!all||stock.gold<1)+
+ button('shelf/shot','Buy shot ›','nv-out')+
  button('autoRefill',(autoRefill?'◆':'◇')+' Refill supplies from hold and stores on docking','nv-link')+
  button('refill',(refillBuy?'◆':'◇')+' Spend crowns to buy missing supplies and shot on docking','nv-link')
 }
@@ -102,8 +131,8 @@ export function yardUI({s,d,tab,port,chart,ports=chart.ports,stock,pins,lock,ws,
  if(tab==='aboard')return '<div class="nv-yard nv-guest"><div class="nv-preview"><div class="nv-inspect"></div><div class="nv-bill">'+
   '<div><small>'+esc(ports.find(p=>p.id===port)?.name||'')+'</small><h2>'+esc(s.name)+'</h2><p>Take the plank from the pier or go aboard here. The wheel is up the steps.</p></div><div></div>'+
   '<div class="nv-launch">'+button('depart',(pad.on?'':key('Enter')+' ')+'Go aboard','nv-gold')+button('ashore','Walk to the plank')+button('tab/hull','Shipyard')+'</div></div></div></div>'
- const list=(tab==='gun'?lockers(s,stock,autoRefill,refillBuy):'')+(tab==='hull'?fleet(s,d):tab==='paint'?colors(d,s):tab==='contract'?freight(s,chart,ports):
- ({rig:['rig','cloth'],gun:['battery','deck','stern'],deck:['frame','hold']}[tab]).map(slot=>options(slot,fittings[slot],s,d)).join(''))
+ const list=tab==='paint'?colors(d,s):tab==='contract'?freight(s,chart,ports):
+  shelves(tab,d)+(tab==='gun'?lockers(autoRefill,refillBuy):'')
  const stats=metrics(h),old=metrics(specs(s))
  const at=ports.find(p=>p.id===port)||ports[0]
  return '<div class="nv-yard"><aside><header><div class="nv-row"><small>'+esc(at.name)+'</small>'+coin(crowns(stock.gold))+'</div><h2>'+icon('anchor')+(at.own?'Your own pier':'Shipyard')+'</h2></header>'+

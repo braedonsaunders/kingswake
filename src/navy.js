@@ -37,7 +37,7 @@ import {makeMarines} from './marines.js'
 import {shipWorkshop} from './cabinUse.js'
 import {inRoom} from '../shared/cabins.js'
 import {helmOf,shipmates,canTakeHelm,whereabouts,apart} from '../shared/crewmates.js'
-import {boarding,chartInfo,chartUI,guestUI,guide,helmLine,helmUI,hudUI,wheelUI,stationUI,yardUI,changed,pinTabs,invoice,launch} from './navyUI.js'
+import {boarding,chartInfo,chartUI,guestUI,guide,helmLine,helmUI,hudUI,wheelUI,stationUI,yardUI,yardStock,changed,pinTabs,invoice,launch} from './navyUI.js'
 import {lead,sight,targetAt,showPins} from './navySight.js'
 import {bankFor,gunsight} from './navyGuns.js'
 
@@ -198,14 +198,17 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     sound('wood')
     return
    }
+   case 'shelf':
+    return g.aside(()=>g.counter.open(()=>yardStock(ship(),draft,tab,k,carried(g.p).gold,i=>{
+     if(i.id.startsWith('shot/'))handle(i.id)
+     else{g.counter.close();handle('fit/'+i.id)}
+    })))
    case 'fit':
     if(k==='hull'){
      const stored=s.plans?.[v]
      draft={hull:v,fit:{...draft.fit,...stored?.fit},name:v===s.hull?s.name:stored?.name||hulls[v].name}
     }else draft.fit[k]=v
     paint()
-    // The refit bill can grow upward over the row just chosen.
-    ui.querySelector('[data-nav="fit/'+k+'/'+v+'"]')?.scrollIntoView({block:'nearest'})
     sound('wood');return
    case 'apply':act('refit',{design:draft});return
    case 'reset':draft=design(s);paint();return
