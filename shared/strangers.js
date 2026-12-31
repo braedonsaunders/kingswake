@@ -131,7 +131,14 @@ export function greet(o,luck,told){
   ?(o.year!=null&&o.year>=0&&lines.year[o.year]&&(!o.voice||readers('year',o.year,lines.year[o.year]).includes(o.voice))?[lines.year[o.year]]:[])
   :(lines[k]||[]).filter((t,i)=>!o.voice||readers(k,i,t).includes(o.voice))
  for(const k of list){const fresh=mine(k).filter(t=>!told.has(t));if(fresh.length)return {heap:k,text:fresh[floor(luck*997)%fresh.length]}}
- for(const k of list)for(const t of mine(k))told.delete(t)
+ // When every eligible pool is exhausted, pick the least-recently-heard line.
+ const past=[...told]
+ let oldest=Infinity,spare
+ for(const k of list)for(const text of mine(k)){
+  const at=past.indexOf(text)
+  if(at<oldest){oldest=at;spare={heap:k,text}}
+ }
+ if(spare){told.delete(spare.text);return spare}
  const k=list.find(k=>mine(k).length)||'common',all=mine(k).length?mine(k):lines[k];return {heap:k,text:all[floor(luck*997)%all.length]}
 }
 const names={docker:'A docker',sailor:'A sailor',rover:'A traveller',smith:'A smith',cook:'A cook',elder:'An old man',clerk:'A clerk',merchant:'A merchant',goodwife:'A townswoman',maid:'A young woman',crone:'An old woman',deckhand:'A deckhand',captain:'A captain',lord:'A gentleman',abbess:'A sister',lad:'A boy',cub:'A small boy',lass:'A girl'}

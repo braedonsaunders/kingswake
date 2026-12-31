@@ -5,6 +5,7 @@ import {resolve} from 'node:path'
 import {buildVoiceShards} from '../tools/voicePlugin.mjs'
 import {Sound} from '../src/audio.js'
 import {lineKey,story} from '../src/soundbank.js'
+import {keeperFallback} from '../shared/shopTalk.js'
 
 const root=resolve(import.meta.dirname,'..')
 const rawIndex=JSON.parse(readFileSync(resolve(root,'public/sound/voice/index.json'),'utf8'))
@@ -162,6 +163,58 @@ test('prefetchNearby prioritizes greetings, caps concurrency, and starts nearby 
   assert.equal(said,true)
   await new Promise(r=>setTimeout(r,20))
   assert.ok(typeof sound.lastStartMs==='number'&&sound.lastStartMs<60,'expected <60 ms say() start, got '+sound.lastStartMs)
+ }finally{
+  globalThis.fetch=origFetch
+ }
+})
+
+test('missing recording at runtime falls back to another recorded line of the same person, never silence',async()=>{
+ const manifest=JSON.parse(built.shards.get(built.manifestName))
+ assert.equal(Object.keys(manifest.spares).length,36)
+ const broken='people/qc-maude/city-deux-1'
+ const origFetch=globalThis.fetch
+ globalThis.fetch=async url=>{
+  if(url.startsWith('/assets/voice/')){
+   const body=built.shards.get(url.slice('/assets/voice/'.length))
+   assert.ok(body,'missing shard '+url)
+   return {ok:true,status:200,headers:new Map(),async json(){return JSON.parse(body)}}
+  }
+  if(url.includes('/'+broken+'.mp3'))return {ok:false,status:404,headers:new Map()}
+  return {ok:true,status:200,headers:new Map(),async arrayBuffer(){return new ArrayBuffer(2048)}}
+ }
+ try{
+  const sound=new Sound({})
+  sound.voiceManifestUrl=built.manifestUrl
+  sound.ctx=makeFakeCtx()
+  sound.master=sound.ctx.createGain()
+  sound.speech=sound.ctx.createGain()
+  sound.cries=sound.ctx.createGain()
+  const played=[]
+  const origUtter=sound.utter.bind(sound)
+  sound.utter=(c,b,item)=>{played.push(c);return origUtter(c,b,item)}
+  await sound.index('voice')
+
+  // Unrecorded French line for qc-pierre -> plays another recorded French line of qc-pierre.
+  const ok1=await sound.say('Ligne jamais enregistrée pour le test.',{voice:'qc-pierre'})
+  assert.equal(ok1,true)
+  await new Promise(r=>setTimeout(r,30))
+  assert.equal(played.at(-1)?.who,'qc-pierre')
+  assert.match(played.at(-1)?.file,/city-(?:deux|fr)-/)
+
+  sound.quiet()
+  // Runtime 404 on an existing MP3 of qc-maude -> recovers with another clip of qc-maude.
+  const ok2=await sound.say('Bonjour. Vous cherchez le quai ou le quai d’en face?',{voice:'qc-maude'})
+  assert.equal(ok2,true)
+  await new Promise(r=>setTimeout(r,30))
+  assert.equal(played.at(-1)?.who,'qc-maude')
+  assert.notEqual(played.at(-1)?.file,broken)
+
+  sound.quiet()
+  // Unrecorded city shopkeeper falls back to matching accent/sex voice.
+  const ok3=await sound.say('Bienvenue chez Alice Leduc. / Welcome to my shop.',{voice:'Alice Leduc',fallback:keeperFallback('Alice Leduc')})
+  assert.equal(ok3,true)
+  await new Promise(r=>setTimeout(r,30))
+  assert.match(played.at(-1)?.who,/^qc-/)
  }finally{
   globalThis.fetch=origFetch
  }

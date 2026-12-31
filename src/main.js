@@ -254,7 +254,9 @@ async function converse(site,mark,node,opts={}){
   lead.hidden=true;lead.dataset.line=page.lead;lead.className='lead-voice'
   $('dialog').querySelector('.talk').before(lead)
  }
- sound.read($('dialog'),'.lead-voice,.talk',null,null,page.voice||t.voice)
+ const cityPool=site?.id==='deux'?['qc-pierre','qc-maude','qc-don','qc-kasandra']:['government','glasshouse','bellows'].includes(site?.id)?['folk-1','folk-4','folk-2','folk-6']:null
+ const fallback=cityPool?cityPool[Math.abs([...String(mark.id||'')].reduce((a,c)=>a*31+c.charCodeAt(0),0))%cityPool.length]:''
+ sound.read($('dialog'),'.lead-voice,.talk',null,null,page.voice||t.voice,fallback)
  $('dialog').querySelector('.replies').onclick=e=>{
   const b=e.target.closest('[data-say]')
   if(!b)return

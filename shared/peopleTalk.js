@@ -128,7 +128,23 @@ export function reply(p,c,heard){
    if(!heard.has(text))return {heap,text}
   }
  }
- if(p.deck!=null)return {heap:'crew',text:replies.crew[c.times%replies.crew.length]}
+ if(p.deck!=null){
+  const deckHeaps=['ashore','wages','cargo','cards','rig','deck','helm','crew','again','tired']
+  for(const heap of deckHeaps){
+   const group=replies[heap]
+   for(let i=0;i<group.length;i++){
+    const text=group[(i+Math.floor(Math.abs(Number(p.seed)||0))+c.times)%group.length]
+    if(!heard.has(text))return {heap,text}
+   }
+  }
+  const past=[...heard]
+  let oldest=Infinity,spare
+  for(const heap of [...order,...deckHeaps])for(const text of replies[heap]||[]){
+   const at=past.indexOf(text)
+   if(at<oldest){oldest=at;spare={heap,text}}
+  }
+  return spare||{heap:'crew',text:replies.crew[c.times%replies.crew.length]}
+ }
  return greet(c,c.luck,heard)
 }
 export function* peopleScript(){
@@ -550,7 +566,7 @@ function cityWork(p,child){
  return p.role
 }
 function local(p,o){
- const french=p.place==='deux',seed=Math.abs(p.seed||0),side=+['maid','goodwife','crone','deckhand','lass','abbess','captain'].includes(p.kind)
+ const french=p.place==='deux',seed=Math.floor(Math.abs(Number(p.seed)||0)),side=+['maid','goodwife','crone','deckhand','lass','abbess','captain'].includes(p.kind)
  const voice=(french?qcCast:cityCast)[side][seed%2]
  const name=p.name||(french?frenchNames[side][seed%16]:called(o))
  return {...o,name,voice,city:p.place,work:cityWork(p,o.child)}
@@ -566,7 +582,7 @@ function timely(text,c){
  return true
 }
 function cityReply(p,c,heard){
- const fr=c.city==='deux',key=k=>fr?'fr-'+k:k,seed=Math.abs(p.seed||0)
+ const fr=c.city==='deux',key=k=>fr?'fr-'+k:k,seed=Math.floor(Math.abs(Number(p.seed)||0))
  const special=c.sky==='rain'||c.sky==='storm'?'rain':c.part
  const pools=[key(c.work),c.city,key(special),key('again'),key('tired')]
  if(seed%5===0)pools.unshift(key(special))

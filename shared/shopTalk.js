@@ -53,6 +53,16 @@ const rive=[
  'C’est tout ce que j’ai ! / That’s all I have!',
  'Lâchez ça ou je tire ! / Drop it or I shoot!'
 ]
+// Same-accent fallback voice until a new shopkeeper's own recordings exist.
+export function keeperFallback(name){
+ for(const [id,list] of Object.entries(roll)){
+  const i=list.findIndex(r=>r[0]===name)
+  if(i<0)continue
+  const fr=id==='deux'||id==='vieux',w=list[i][2]==='w'
+  return fr?(w?['qc-maude','qc-kasandra']:['qc-pierre','qc-don'])[i%2]:(w?['folk-4','folk-6']:['folk-1','folk-2'])[i%2]
+ }
+ return ''
+}
 export function clerk(id,i,n){
  const [name,age,sex,temper]=roll[id][i],as=age>=60?sex==='w'?'crone':'elder':sex==='w'?['deckhand','goodwife','maid','goodwife','goodwife'][i]:['smith','merchant','clerk','lord','smith'][i]
  const lines=id==='deux'||id==='vieux'?['Bienvenue chez '+name+'. / Welcome to my shop.',...rive]:['I’m '+name+'. '+welcome[i][n%welcome[i].length],...voices[temper]]
