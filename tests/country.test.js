@@ -124,8 +124,9 @@ test('the Mattawa drains Trout Lake through both survey joins, below the surroun
   }
  }
  assert.ok(atlas.fast(53000,-9400)>60)
- assert.ok(walkable(realmLand(atlas),{y:77},53000,-9400,{builds:[]},false))
- assert.equal(walkable(realmLand(atlas),{y:77},53000,4500,{builds:[]},false),false)
+ const on=z=>({x:53000,z,y:atlas.height(53000,z)})
+ assert.ok(walkable(realmLand(atlas),on(-9400),53000,-9400,{builds:[]},false))
+ assert.equal(walkable(realmLand(atlas),on(4500),53000,4500,{builds:[]},false),false)
  const mark=places.find(p=>p.name==='Mattawa River'),p={}
  waypointAction({atlas},p,{...mark,op:'set'})
  assert.equal(p.waypoint.x,50600)

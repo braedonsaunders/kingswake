@@ -296,7 +296,7 @@ export const wolseleyTimberSlide={
  buildings:[
   {id:'slide-shanty',type:'house',custom:'wolseley-slide-shanty',x:0.0,z:-11.5,a:-1.35,name:'Cabane du Glisseur',paint:0x6d5a46,seed:211,open:true},
   {id:'tally-shed',type:'store',custom:'wolseley-tally-shed',x:0.5,z:12.0,a:-1.72,name:'Bureau du Mesureur',paint:0x7c7468,seed:212,open:true},
-  {id:'rollway-cabin',type:'cabin',x:26.0,z:-10.5,a:.25,name:'Upper Rollway Watch-Cabin',paint:0x685543,seed:213},
+  {id:'rollway-cabin',type:'cabin',x:27.5,z:-11.5,a:.25,name:'Upper Rollway Watch-Cabin',paint:0x685543,seed:213},
   {id:'privy',type:'privy',x:11.0,z:18.0,a:2.8,name:'Slide-Camp Privy',paint:0x595147,seed:214}
  ],
  props:[

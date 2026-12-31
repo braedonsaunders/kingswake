@@ -1640,7 +1640,9 @@ export function seatSite(s,baseHeight){
    if(b.y!=null){b._y=b.y;continue}
    const sp=buildingSpec(b),[wx,wz]=world(b.x,b.z)
    const h=baseHeight(wx,wz)
-   b._y=(sp.shore?max(.4,h):h)-s.y
+   // The survey puts some shore villages on the low flats. Their houses stand
+   // on a few inches of fill there, clear of the spring water.
+   b._y=max(sp.shore?.4:.65,h)-s.y
    if(b._src)b._src._y=b._y
   }
  }

@@ -626,7 +626,7 @@ export default [
   text:'A weathered netshed on a granite point of the West Arm. Shelves along the wall hold things taken out of pike.',
   sight:[[0,-62,9],[-6,-20,9],[0,-26,12],[0,24,12]],
   buildings:[
-   {id:'shed',type:'netshed',x:0,z:-4,a:0,name:'Pike Museum',paint:0x465b53,seed:82,open:true}
+   {id:'shed',type:'netshed',x:0,z:-2,a:0,name:'Pike Museum',paint:0x465b53,seed:82,open:true}
   ],
   props:[
    {id:'museum-jetty',type:'jetty',x:0,z:12,to:[0,26],w:1.8},

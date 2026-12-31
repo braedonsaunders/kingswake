@@ -313,6 +313,12 @@ function boxesOverlap(a,b){
  return sat(a,b)&&sat(b,a)
 }
 
+// The floor of a house already seated in this world, or none for a draft.
+function floorOf(place,b){
+ const s=sites.find(s=>s.id===place.id&&s.settle)
+ return s&&b._y!=null?s.y+b._y:-Infinity
+}
+
 // Validate a list of {region, place} entries against world rules.
 export function validatePlaces(entries,{atlas,baseHeight,onlyRegion=null,allEntries=null}={}){
  const a=atlas||loadAtlas()
@@ -547,7 +553,8 @@ export function validatePlaces(entries,{atlas,baseHeight,onlyRegion=null,allEntr
     const h=baseH(wx,wz)
     lo=min(lo,h);hi=max(hi,h)
     if(!place.floating){
-     if(!sp.shore&&(a.water(wx,wz)||a.still(wx,wz)!=null||h<.6))wet=true
+     // Low ground will do where the seated house has raised its floor clear.
+     if(!sp.shore&&(a.water(wx,wz)||a.still(wx,wz)!=null||max(h,floorOf(place,b))<.6))wet=true
      if(sp.shore&&px===0&&pz===0&&h<.1)wet=true
     }
     if(track(wx,wz,6))onRoad=true
