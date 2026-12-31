@@ -80,7 +80,7 @@ export function yardStock(s,d,tab,slot,purse,choose){
   items.push({id:'shot/all',name:'Fill every locker',art:stamp('gun'),price:cost,disabled:cost?'':'Full'})
   sections.push({name:'Shot lockers',place:'shot',items})
  }
- return {title:'Shipyard',keeper:tabs[tab],purse,sections,section:sections.findIndex(o=>o.place===slot)+1,
+ return {title:'Shipyard',keeper:tabs[tab],purse,sections,section:slot==='hull'?0:sections.findIndex(o=>o.place===slot)+1,
   line:'Preview fittings on your ship. Pay when you commission her. Shot is bought at once.',on:{buy:choose}}
 }
 function shelves(tab,d){
