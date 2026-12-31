@@ -1,6 +1,7 @@
-import {floatingPose,floatingHeightAt} from './floatingDeck.js'
+import {floatingPose} from './floatingDeck.js'
+import {registerMovingSite,shuttleLegProfile} from './movingSites.js'
 
-const {abs,min,max,cos,sin,PI}=Math
+const {abs,min,max}=Math
 
 // West Arm Cable Ferry ("La Traversière du Bras-Ouest"):
 // A working timber-and-iron cable ferry shuttling continuously across the
@@ -43,6 +44,7 @@ export const FERRY_SHEAVE_R=.42          // cast-iron cable guide-sheave radius
 const ACCEL_DIST=FERRY_SPEED*FERRY_RAMP_SECS*.5 // 7.2 m
 const CRUISE_DIST=FERRY_SPAN-2*ACCEL_DIST       // 62.0 m
 const CRUISE_SECS=CRUISE_DIST/FERRY_SPEED       // 19.375 s
+const LEG_SPEC={pause:FERRY_PAUSE_SECS,ramp:FERRY_RAMP_SECS,speed:FERRY_SPEED,span:FERRY_SPAN}
 export const FERRY_CROSS_SECS=2*FERRY_RAMP_SECS+CRUISE_SECS // 28.375 s
 export const FERRY_LEG_SECS=FERRY_PAUSE_SECS+FERRY_CROSS_SECS // 44.375 s
 export const FERRY_CYCLE_SECS=FERRY_LEG_SECS*2  // 88.75 s
@@ -50,24 +52,6 @@ export const FERRY_CYCLE_SECS=FERRY_LEG_SECS*2  // 88.75 s
 // Phase offset so at t = 600 the ferry sits freshly docked at the West Slipway (ramp down!),
 // ready to board right in front of arriving players before casting off across the narrows.
 const START_OFFSET=FERRY_CYCLE_SECS-(600%FERRY_CYCLE_SECS)+4.0
-
-// C1 smoothstep displacement and velocity along one shuttle leg (0..FERRY_SPAN).
-function legProfile(u){
- if(u<FERRY_PAUSE_SECS)return {d:0,v:0}
- let s=u-FERRY_PAUSE_SECS
- if(s<FERRY_RAMP_SECS){
-  const k=s/FERRY_RAMP_SECS
-  return {d:FERRY_SPEED*FERRY_RAMP_SECS*(k*k*.5),v:FERRY_SPEED*k}
- }
- s-=FERRY_RAMP_SECS
- if(s<CRUISE_SECS)return {d:ACCEL_DIST+s*FERRY_SPEED,v:FERRY_SPEED}
- s-=CRUISE_SECS
- const k=min(1,s/FERRY_RAMP_SECS)
- return {
-  d:ACCEL_DIST+CRUISE_DIST+FERRY_SPEED*FERRY_RAMP_SECS*(k-k*k*.5),
-  v:FERRY_SPEED*(1-k)
- }
-}
 
 const smooth01=k=>{
  const c=max(0,min(1,k))
@@ -88,7 +72,7 @@ export function westArmFerryPose(time){
  const inCycle=shifted-cycles*FERRY_CYCLE_SECS
  const leg=inCycle<FERRY_LEG_SECS?0:1 // 0 = West->East, 1 = East->West
  const inLeg=leg===0?inCycle:inCycle-FERRY_LEG_SECS
- const prof=legProfile(inLeg)
+ const prof=shuttleLegProfile(inLeg,LEG_SPEC)
  const dir=leg===0?1:-1
  const x=leg===0?FERRY_X_WEST+prof.d:FERRY_X_EAST-prof.d
  const vx=dir*prof.v
@@ -146,11 +130,6 @@ export function westArmFerryPose(time){
  }
 }
 
-export function westArmFerryWaveAt(lx,lz,time,pose){
- const p=pose||westArmFerryPose(time)
- return p.y+lx*sin(p.roll)*cos(p.pitch)-lz*sin(p.pitch)
-}
-
 // Static slipway heights on West and East banks (always walkable dry over the shoreline & cribs).
 export function westArmSlipwayFloor(x,z){
  const az=abs(z-FERRY_Z)
@@ -174,113 +153,45 @@ export function westArmSlipwayFloor(x,z){
  return -Infinity
 }
 
-// Moving scow deck + lowered drop-ramp floor (returns -Infinity when off the craft).
-export function westArmScowFloor(x,z,y,step=.62,time,pose){
- if(time==null||!Number.isFinite(time))return -Infinity
- if(abs(z-FERRY_Z)>FERRY_HALF_B+.4||x<FERRY_WEST_LIP_X-1||x>FERRY_EAST_LIP_X+1)return -Infinity
- const p=pose||westArmFerryPose(time)
- const lx=x-p.x,lz=z-p.z
- const ax=abs(lx),az=abs(lz)
- const fy=westArmFerryWaveAt(lx,lz,time,p)
- const deckH=FERRY_DECK_Y+fy
- // 1. Main scow plank deck
- if(ax<=FERRY_HALF_L-.05&&az<=FERRY_HALF_B-.12){
-  return deckH<=y+step?deckH:-Infinity
+const ferryCraft=registerMovingSite({
+ id:FERRY_ID,
+ label:'La Traversière',
+ crawler:false,
+ reach:12,
+ trackRadius:120,
+ pose:westArmFerryPose,
+ staticFloor:westArmSlipwayFloor,
+ // Moving scow deck + lowered drop-ramp floor (returns -Infinity when off the craft).
+ localFloor(lx,lz,y,step,fy,pose){
+  const ax=abs(lx),az=abs(lz)
+  const deckH=FERRY_DECK_Y+fy
+  if(deckH>y+step)return -Infinity
+  // 1. Main scow plank deck
+  if(ax<=FERRY_HALF_L-.05&&az<=FERRY_HALF_B-.12)return deckH
+  // 2. Lowered West Drop-Ramp (bridges scow deck seamlessly onto West Crib Slipway!)
+  if(pose.westRamp>.68&&lx<-FERRY_HALF_L+.1&&lx>=-FERRY_HALF_L-FERRY_RAMP_LEN-.25&&az<=FERRY_RAMP_HALF_Z)return deckH
+  // 3. Lowered East Drop-Ramp (bridges scow deck seamlessly onto East Crib Slipway!)
+  if(pose.eastRamp>.68&&lx>FERRY_HALF_L-.1&&lx<=FERRY_HALF_L+FERRY_RAMP_LEN+.25&&az<=FERRY_RAMP_HALF_Z)return deckH
+  return -Infinity
+ },
+ // Waterline hull solid footprint for boats & swimmers (leaves full channel open around the scow!).
+ localHullHit(lx,lz){
+  return abs(lx)<=FERRY_HALF_L+.35&&abs(lz)<=FERRY_HALF_B+.15
+ },
+ reconnect:{
+  lxMin:-FERRY_HALF_L+.6,lxMax:FERRY_HALF_L-.6,
+  lzMin:-FERRY_HALF_B+.6,lzMax:FERRY_HALF_B-.6,
+  defaultLx:0,defaultLz:0,defaultY:FERRY_DECK_Y,useFloor:false
  }
- // 2. Lowered West Drop-Ramp (bridges scow deck seamlessly onto West Crib Slipway!)
- if(p.westRamp>.68&&lx<-FERRY_HALF_L+.1&&lx>=-FERRY_HALF_L-FERRY_RAMP_LEN-.25&&az<=FERRY_RAMP_HALF_Z){
-  return deckH<=y+step?deckH:-Infinity
- }
- // 3. Lowered East Drop-Ramp (bridges scow deck seamlessly onto East Crib Slipway!)
- if(p.eastRamp>.68&&lx>FERRY_HALF_L-.1&&lx<=FERRY_HALF_L+FERRY_RAMP_LEN+.25&&az<=FERRY_RAMP_HALF_Z){
-  return deckH<=y+step?deckH:-Infinity
- }
- return -Infinity
-}
+})
 
-// Combined walkable floor for BOTH fixed timber slipways AND the moving cable ferry scow.
-export function westArmFerryFloor(x,z,y,step=.62,time){
- if(abs(z-FERRY_Z)>FERRY_SLIP_HALF_Z+.5||x<FERRY_WEST_SHORE_X-1||x>FERRY_EAST_SHORE_X+1)return -Infinity
- let best=-Infinity
- const slipH=westArmSlipwayFloor(x,z)
- if(slipH>-Infinity&&slipH<=y+step&&slipH>best)best=slipH
- const scowH=westArmScowFloor(x,z,y,step,time)
- if(scowH>-Infinity&&scowH>best)best=scowH
- return best
-}
-
-// Waterline hull solid footprint for boats & swimmers (leaves full channel open around the scow!).
-export function westArmFerryHullHit(x,z,time){
- if(time==null||!Number.isFinite(time)||abs(z-FERRY_Z)>FERRY_HALF_B+.4)return false
- const p=westArmFerryPose(time)
- return abs(x-p.x)<=FERRY_HALF_L+.35&&abs(z-p.z)<=FERRY_HALF_B+.15
-}
-
-// Carry a walking/standing player smoothly across the West Arm narrows aboard the moving scow.
-export function carryOnWestArmFerry(q,time){
- if(!q||time==null||!Number.isFinite(time))return false
- if(q.swim||q.row||q.aboard||q.air||q.deck){
-  if(q.rideSite?.id===FERRY_ID)delete q.rideSite
-  return false
- }
- const pose=westArmFerryPose(time)
- if(q.rideSite?.id===FERRY_ID){
-  const prevT=q.rideSite.t
-  if(Number.isFinite(prevT)&&prevT!==time){
-   const prev=westArmFerryPose(prevT)
-   q.x+=pose.x-prev.x
-  }
-  const h=westArmScowFloor(q.x,q.z,q.y,1.35,time,pose)
-  if(h>-Infinity&&abs(h-q.y)<1.45){
-   q.y=h
-   q.rideSite={id:FERRY_ID,lx:q.x-pose.x,lz:q.z-pose.z,yOff:q.y-pose.y,t:time}
-   return true
-  }
-  delete q.rideSite
-  return false
- }
- // Not yet marked as riding: detect stepping onto the scow deck immediately.
- if(abs(q.z-FERRY_Z)>FERRY_HALF_B+.3||abs(q.x-pose.x)>FERRY_HALF_L+FERRY_RAMP_LEN+.2)return false
- const h=westArmScowFloor(q.x,q.z,q.y,1.25,time,pose)
- if(h>-Infinity&&abs(h-q.y)<1.25){
-  q.y=h
-  q.rideSite={id:FERRY_ID,lx:q.x-pose.x,lz:q.z-pose.z,yOff:q.y-pose.y,t:time}
-  return true
- }
- return false
-}
-
-// Refresh q.rideSite immediately after a walking step completes (captures boarding & stepping off cleanly).
-export function syncWestArmFerryRide(q,time){
- if(!q||time==null||!Number.isFinite(time))return false
- if(q.swim||q.row||q.aboard||q.air||q.deck){
-  if(q.rideSite?.id===FERRY_ID)delete q.rideSite
-  return false
- }
- const pose=westArmFerryPose(time)
- const h=westArmScowFloor(q.x,q.z,q.y,.75,time,pose)
- if(h>-Infinity&&abs(h-q.y)<.75){
-  q.rideSite={id:FERRY_ID,lx:q.x-pose.x,lz:q.z-pose.z,yOff:q.y-pose.y,t:time}
-  return true
- }
- if(q.rideSite?.id===FERRY_ID)delete q.rideSite
- return false
-}
-
-// Reconnect restore: snap a returning player cleanly onto the ferry's LIVE deck position.
-export function reconnectOnWestArmFerry(q,time){
- if(!q||q.rideSite?.id!==FERRY_ID||time==null||!Number.isFinite(time))return false
- const pose=westArmFerryPose(time)
- const lx=Number.isFinite(q.rideSite.lx)?max(-FERRY_HALF_L+.6,min(FERRY_HALF_L-.6,q.rideSite.lx)):0
- const lz=Number.isFinite(q.rideSite.lz)?max(-FERRY_HALF_B+.6,min(FERRY_HALF_B-.6,q.rideSite.lz)):0
- q.x=pose.x+lx
- q.z=pose.z+lz
- q.y=FERRY_DECK_Y+westArmFerryWaveAt(lx,lz,time,pose)
- q.swim=false
- q.depth=0
- q.rideSite={id:FERRY_ID,lx,lz,yOff:q.y-pose.y,t:time}
- return true
-}
+export const westArmFerryWaveAt=ferryCraft.waveAt
+export const westArmScowFloor=(x,z,y,step=.62,time,pose)=>ferryCraft.craftFloor(x,z,y,step,time,undefined,pose)
+export const westArmFerryFloor=ferryCraft.floor
+export const westArmFerryHullHit=ferryCraft.hullHit
+export const carryOnWestArmFerry=ferryCraft.carry
+export const syncWestArmFerryRide=ferryCraft.sync
+export const reconnectOnWestArmFerry=ferryCraft.reconnect
 
 // Human-readable live status string for ringing the brass ferry bell or reading the notice board.
 export function westArmFerryStatus(time){
