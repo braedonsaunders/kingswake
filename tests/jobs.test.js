@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
 import {hitAnimal} from '../server/hunt.js'
 import {tickJobs,hurtEscort} from '../server/jobs.js'
+import {absent} from '../shared/citizens.js'
 import {carried,cargoNames} from '../shared/goods.js'
 import {places as settlePlaces} from '../shared/settle/index.js'
 import {
@@ -564,6 +565,8 @@ test('Escort walks along, rides in spare vehicle/boat seat, gets scared/hurt, wa
  // Accepting right beside Maren starts the escort immediately.
  let esc=escortOf(w,p.id,'test_escort')
  assert(esc&&esc.name==='Tomas'&&esc.state==='follow')
+ // One Tomas: while he walks with a player, nobody of that name is at home.
+ assert(absent(w,esc.who),'the walker is still at home as well')
 
  // Move 10 m ahead: Maren walks toward the player.
  const beforeX=esc.x
@@ -899,4 +902,13 @@ test('Someone far off, or on another step, is not carried along',()=>{
  moveToJob(game,p,id);b.travel={...p.travel};game.action(p,pkt(p,id,'accept'));game.action(b,pkt(b,id,'join'))
  b.travel={...p.travel,x:p.travel.x+400};moveToJob(game,p,id);game.action(p,pkt(p,id,'step'));assert.equal(b.jobs.open[id].s,0)
  b.travel={...p.travel};moveToJob(game,p,id);game.action(p,pkt(p,id,'step'));assert.equal(p.jobs.open[id].s,2);assert.equal(b.jobs.open[id].s,0)
+})
+
+test('everybody who is ever walked somewhere is known by the key of the person at home',()=>{
+ setPlaces(settlePlaces)
+ let n=0
+ for(const job of allJobs())for(const step of job.steps||[])if(step.do==='escort'){
+  n++;assert(resolvePerson(step.who,job._place)?.key,job.id+' walks with nobody')
+ }
+ assert(n>=4,n+' escorts')
 })

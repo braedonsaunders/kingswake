@@ -155,6 +155,11 @@ ws.on('connection',c=>{
   let a
   try{a=JSON.parse(data)}catch{return}
   if(c.readyState!==1||!a||typeof a.type!=='string')return
+  if(a.type==='graphics'){
+   const t=k=>String(a[k]??'').replace(/[^\x20-\x7e]/g,' ').slice(0,300)
+   if(c.p&&!c.lostTold){c.lostTold=true;console.log(`${new Date().toISOString()} graphics lost person ${c.p.id}: ${['chip','quality','tries','settled','screen','secs','why'].map(k=>k+' '+t(k)).join(', ')}`)}
+   return
+  }
   // A packet already in flight when the player died belongs to the old fight.
   if(c.waking&&a.type!=='still'){
    if(a.type==='awake'&&a.waking===c.waking)c.waking=0

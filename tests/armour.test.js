@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
-import {armour,armourKeys,makes,bodyPlaces,wearing,soak,wornOf,gradeOf,titleOf,nextCost,piecePower,setOf,dodgeShare,hunger,quiet,steady,blockShare,breathing,bite,coldFor,COLD,chilled,recipes} from '../shared/armour.js'
+import {armour,armourKeys,makes,bodyPlaces,wearing,soak,wornOf,gradeOf,titleOf,nextCost,piecePower,setOf,dodgeShare,hunger,quiet,steady,blockShare,blockWidth,diveAir,breathing,bite,coldFor,COLD,chilled,recipes} from '../shared/armour.js'
 import {tech,furniture,recipes as all,costOf,needOf,useError} from '../shared/workshop.js'
 import {burden} from '../shared/goods.js'
 import {kitAction} from '../server/kit.js'
@@ -83,4 +83,19 @@ test('a brief thaw between swims does not repeat the whole cold warning',()=>{
  p.chill=COLD-1;tickConditions(game,p,1,clock)
  assert.equal(messages.length,2)
  assert.ok(messages[1].length<messages[0].length)
+})
+
+test('remaining six forged sets have distinct shop homes and working full-set bonuses',()=>{
+ const six=['diver','beacon','parade','moose','crease','dairy']
+ const ports=new Set(Object.values(makes).map(m=>m.port).filter(Boolean))
+ assert.equal(ports.size,12)
+ for(const k of six){assert.ok(makes[k].port&&makes[k].price>0&&makes[k].source,k)}
+ assert.equal(diveAir(kit('diver')),.5);assert.equal(diveAir(bare()),1)
+ assert.equal(steady(kit('parade')),true);assert.equal(quiet(kit('moose')),.5)
+ assert.equal(hunger(kit('dairy')),.5)
+ assert.ok(blockShare(kit('crease'))<blockShare(bare()))
+ assert.ok(blockWidth(kit('crease'))<blockWidth(bare()))
+ // Lighthouse Keeper ignores rain/storm chill while dry on land.
+ let rainy=0;for(let t=900;t<240e3;t+=2400){if(bite(t,{x:0,z:0})>bite(t,{x:0,z:0},true)){rainy=t;break}}
+ assert.ok(rainy>0);assert.ok(coldFor(rainy,{x:0,z:0},kit('beacon'))<coldFor(rainy,{x:0,z:0},bare()))
 })

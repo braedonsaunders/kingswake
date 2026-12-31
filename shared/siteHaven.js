@@ -24,7 +24,7 @@ export const haven={
  x:-38572,z:-852,y:0,yaw:PI/2,r:112,
  shape:[{x:0,z:0,r:62,fall:9,y:3},{x:0,z:-40,w:122,d:56,y:9,fall:1},{x:0,z:-55,w:80,d:34,y:15,fall:1},
   {x:0,z:0,ring:77,t:22,in:4.6,out:15,y:32,rough:2.6,ledge:true},{x:-5,z:78,w:7,d:36,y:3,fall:2.2},{x:3,z:93,w:22,d:7.4,y:2.6,fall:2.2},{x:10,z:112,w:7.6,d:42,y:1.6,fall:3},{x:10,z:137,w:16,d:18,y:-3,fall:7,mode:'cut'},
-  {x:fountain.x,z:fountain.z,r:5.4,fall:1.6,y:2,mode:'cut'}],
+  {x:fountain.x,z:fountain.z,r:5.4,fall:1.6,y:2,mode:'cut'},H.cut],
  clear:[{x:0,z:0,r:66},{x:-5,z:78,w:9,d:36},{x:3,z:93,w:24,d:9},{x:10,z:112,w:10,d:42},{x:10,z:128,w:16,d:14}],
  beacon:[{x:0,z:-54,y:68.4,colour:0xffe6b0,size:9},{...at(-1.22,58),y:26,colour:0xffc070,size:5,gate:'gate'}],
  rooms:[{x:hall.x,z:hall.z,w:hall.w-1,d:hall.d-1,y0:14.6,y1:27}],

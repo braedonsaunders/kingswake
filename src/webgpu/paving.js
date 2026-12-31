@@ -30,10 +30,13 @@ export function registerPaving(stage,mesh){
 // Ignore undersides and steep/vertical side walls of steps and slabs.
 function indexSheet(sheet){
  const {g,matrix}=sheet,p=g.attributes.position,index=g.index?.array
+ const col=g.attributes.color?.itemSize===4?g.attributes.color:null
  const a=new Vector3(),b=new Vector3(),c=new Vector3()
- const point=(q,i)=>q.fromBufferAttribute(p,index?index[i]:i).applyMatrix4(matrix)
+ const at=i=>index?index[i]:i
+ const point=(q,i)=>q.fromBufferAttribute(p,at(i)).applyMatrix4(matrix)
  const buckets=new Map(),count=index?.length??p.count
  for(let i=0;i<count;i+=3){
+  if(col&&col.getW(at(i))<=.01&&col.getW(at(i+1))<=.01&&col.getW(at(i+2))<=.01)continue
   point(a,i);point(b,i+1);point(c,i+2)
   const ux=b.x-a.x,uy=b.y-a.y,uz=b.z-a.z
   const vx=c.x-a.x,vy=c.y-a.y,vz=c.z-a.z
@@ -149,7 +152,8 @@ function stamp(levels,n,{x,z,size},sheet){
 // and for the instant the paving disappears. Neighbouring tiles evaluate
 // their common edge at the same world coordinates, even at different LODs.
 export function paving(stage,n,edge){
- const book=registry(stage),saved=new WeakMap(),levels=new Float32Array((n+1)**2)
+ const book=registry(stage),saved=new WeakMap(),stride=n+1,count=stride*stride
+ const levels=new Float32Array(count),slope=new Float32Array(count)
  function cover(tile){
   const {x,z,size,packed}=tile
   if(!packed||size>256)return packed
@@ -170,8 +174,8 @@ export function paving(stage,n,edge){
    levels.fill(Infinity)
    for(const s of sheets)stamp(levels,n,tile,s)
    const original=new Float32Array(packed.buffer,packed.byteOffset,packed.length)
-   let h=original
-   for(let i=0;i<levels.length;i++){
+   let h=original,i0=n,i1=0,j0=n,j1=0
+   for(let i=0;i<count;i++){
     const y=levels[i]-CLEAR
     if(y===Infinity||y>=h[i*4])continue
     if(copy===packed){
@@ -179,11 +183,44 @@ export function paving(stage,n,edge){
      h=new Float32Array(copy.buffer)
     }
     h[i*4]=y
+    const ci=i%stride,cj=(i-ci)/stride
+    if(ci<i0)i0=ci;if(ci>i1)i1=ci
+    if(cj<j0)j0=cj;if(cj>j1)j1=cj
    }
-   // Lower the skirt by the same amount or a deep cut leaves a fin.
-   if(copy!==packed)for(let i=0;i<edge.length;i++){
-    const k=edge[i]*4
-    h[(levels.length+i)*4]+=h[k]-original[k]
+   if(copy!==packed){
+    // A deep cut turns flat ground beside paving into a cliff face. Update the
+    // vertices of each steepened triangle to its face normal so rock paints
+    // down the cut instead of stretched grass, while gentle aprons stay untouched.
+    const step=size/n,s2=step*step
+    slope.fill(-1)
+    const mark=(k,h2,p)=>{
+     let cur=slope[k]
+     if(cur<0){
+      const w=copy[k*4+1],ox=((w<<16)>>16)/32767,oz=(w>>16)/32767
+      cur=slope[k]=ox*ox+oz*oz
+     }
+     if(h2>cur){slope[k]=h2;copy[k*4+1]=p}
+    }
+    const steep=(a,b,c,dx,dz)=>{
+     if(h[a*4]===original[a*4]&&h[b*4]===original[b*4]&&h[c*4]===original[c*4])return
+     const d2=dx*dx+dz*dz,h2=d2/(d2+s2)
+     if(h2<=.27)return
+     const inv=1/Math.sqrt(d2+s2)
+     const p=(Math.round(Math.fround(dx*inv)*32767)&65535)|(Math.round(Math.fround(dz*inv)*32767)<<16)
+     mark(a,h2,p);mark(b,h2,p);mark(c,h2,p)
+    }
+    const r0=max(0,j0-1),r1=min(n-1,j1),c0=max(0,i0-1),c1=min(n-1,i1)
+    for(let j=r0;j<=r1;j++)for(let i=c0;i<=c1;i++){
+     const k=j*stride+i,k1=k+1,k2=k+stride,k3=k2+1
+     steep(k,k1,k2,h[k*4]-h[k1*4],h[k*4]-h[k2*4])
+     steep(k3,k2,k1,h[k2*4]-h[k3*4],h[k1*4]-h[k3*4])
+    }
+    // Lower the skirt by the same amount or a deep cut leaves a fin, and carry its normal.
+    for(let i=0;i<edge.length;i++){
+     const k=edge[i]*4,t=(count+i)*4
+     h[t]+=h[k]-original[k]
+     copy[t+1]=copy[k+1]
+    }
    }
   }
   saved.set(tile,{packed:copy,revision:book.revision,sheets:sheets.map(s=>s.id)})

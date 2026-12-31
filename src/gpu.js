@@ -1,15 +1,46 @@
 // Which graphics chip the browser has picked, and what it can be asked to do.
 // Many laptops have two: a small one that saves the battery, and the one that
 // was paid for. Windows hands a browser the small one unless it is told not to.
-const weak=/swiftshader|basic render|llvmpipe|\b(u?hd|iris)\b.*graphics|intel(\(r\))? graphics|radeon(\(tm\)|™)?( vega \d+| r\d)? (mobile )?graphics|radeon (6[168]0|7[468]0|8[468]0)m|vega (3|6|7|8|10|11)\b|mali|adreno|powervr/i
+const weak=/^intel$|swiftshader|basic render|llvmpipe|\b(u?hd|iris)\b.*graphics|intel(\(r\))? graphics|radeon(\(tm\)|™)?( vega \d+| r\d)? (mobile )?graphics|radeon (6[168]0|7[468]0|8[468]0)m|vega (3|6|7|8|10|11)\b|mali|adreno|powervr/i
 const middling=/(gtx|mx) ?\d+|rtx ?(2050|30[45]0|4050)|radeon.*(rx )?(5[3-6]00|6[345]00)|\barc\b/i
 export function rank(name=''){return weak.test(name)&&!/\barc\b|rtx|gtx/i.test(name)?0:middling.test(name)?1:2}
 export const plain=(name='')=>name.replace(/\((R|TM)\)|NVIDIA (?=GeForce)/gi,'').replace(/\s+/g,' ').trim()
 let known
+// WebGPU gives away no more than the maker. An old-style picture of one dot, thrown
+// away at once, says which card the browser has really been given.
+function ask(){
+ try{
+  const gl=document.createElement('canvas').getContext('webgl',{powerPreference:'high-performance'}),e=gl?.getExtension('WEBGL_debug_renderer_info')
+  const said=e?String(gl.getParameter(e.UNMASKED_RENDERER_WEBGL)):''
+  gl?.getExtension('WEBGL_lose_context')?.loseContext()
+  return said.replace(/^ANGLE \([^,]*,\s*/,'').replace(/\s*\(0x[0-9a-f]+\)/i,'').replace(/\s*(Direct3D|D3D|OpenGL|Vulkan|Metal|vs_)\S*.*$/i,'').replace(/^ANGLE Metal Renderer:\s*/,'').replace(/,\s*$/,'').trim()
+ }catch{return ''}
+}
 export function graphics(name=''){
- if(known&&!name)return known
- name||=globalThis.kwChipName||''
+ if(known&&(!name||known.name&&!/\s/.test(name)))return known
+ name||=(globalThis.document?ask():'')||globalThis.kwChipName||''
  return known={name:plain(name),rank:rank(name),software:/swiftshader|basic render|llvmpipe/i.test(name),windows:/Win/.test(navigator.userAgentData?.platform||navigator.platform||'')}
+}
+// Chrome and Edge on Windows draw everything with the chip that saves the battery,
+// whatever a page asks for. One switch of theirs changes it. A page may not open it.
+const flag=()=>(/Edg\//.test(navigator.userAgent)?'edge':'chrome')+'://flags/#force-high-performance-gpu'
+export const switchOver=chip=>chip.software?'Turn on <b>graphics acceleration</b> in the browser’s settings, under <b>System</b>, and start it again.'
+ :chip.windows&&navigator.userAgentData?`If this computer also has a gaming card, the browser is not using it. Paste this into the address bar, choose <b>Enabled</b>, then <b>Relaunch</b>.<br><input class="flag" readonly value="${flag()}"> <button class="secondary small" data-copy>Copy</button>`
+ :chip.windows?'If this computer also has a gaming card, open <b>Windows Settings › System › Display › Graphics</b>, add this browser, choose <b>High performance</b>, and start the browser again.'
+ :'If this computer also has a faster card, tell it to use that one for this browser.'
+globalThis.document?.addEventListener('click',e=>{
+ const b=e.target.closest?.('[data-copy]'),field=b?.parentElement.querySelector('.flag')
+ if(!b)return
+ e.stopPropagation();field.select();b.textContent='Copied'
+ if(navigator.clipboard)navigator.clipboard.writeText(field.value).catch(()=>document.execCommand('copy'));else document.execCommand('copy')
+},true)
+export function slowChip(front){
+ const chip=graphics()
+ document.getElementById('chip')?.remove()
+ if(chip.rank||sessionStorage.kwChip)return
+ const el=document.createElement('aside');el.id='chip'
+ el.innerHTML=`<strong>${chip.software?'No graphics card is being used':'Running on the built-in graphics chip'}</strong><small>${chip.name}</small><p>${switchOver(chip)}</p><button class="secondary small" data-do="chip">Got it</button>`
+ front.append(el)
 }
 export const suits=({rank})=>rank?'balanced':'low'
 
@@ -23,11 +54,17 @@ export function loadOptions(raw=localStorage.kwOptions,chip=graphics()){
  const quality=String(settings.quality||'').toLowerCase()
  pending=!['medium','performance','high','balanced','low'].includes(quality)
  settings.quality=quality==='medium'?'balanced':quality==='performance'?'low':['high','balanced','low'].includes(quality)?quality:suits(chip)
+ // A choice belongs to the chip it was made for. A built-in chip cannot carry what
+ // was chosen for another, and may stop altogether. A gaming card is measured anew.
+ if(!pending&&chip.name&&settings.chosenFor!==chip.name){
+  if(!chip.rank&&settings.quality!=='low')settings.quality='low'
+  else if(chip.rank&&(settings.chosenFor?!rank(settings.chosenFor):quality==='low')){pending=true;settings.quality=suits(chip);delete settings.resolution}
+ }
  if(settings.resolution!=null)settings.resolution=['auto','full','quality','balanced','performance','75','50'].includes(String(settings.resolution))?String(settings.resolution):'auto'
  return settings
 }
 export function saveOptions(settings,chosen=false){
- if(chosen){pending=false;delete settings.autoQuality}
+ if(chosen){pending=false;delete settings.autoQuality;settings.chosenFor=graphics().name}
  localStorage.kwOptions=JSON.stringify(pending?{...settings,quality:undefined}:settings)
 }
 let testing
@@ -42,6 +79,7 @@ async function chooseQuality(device,settings){
  pending=false
  settings.quality=quality
  settings.autoQuality=true
+ settings.chosenFor=chip.name
  saveOptions(settings)
 }
 

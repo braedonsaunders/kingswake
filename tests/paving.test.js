@@ -28,6 +28,11 @@ function makeTile(tx,tz,size,n,edge,heightFn){
  return {x:tx,z:tz,size,packed}
 }
 
+function unpackNy(packed,k){
+ const w=packed[k*4+1],ox=((w<<16)>>16)/32767,oz=(w>>16)/32767
+ return Math.sqrt(Math.max(0,1-ox*ox-oz*oz))
+}
+
 function sampleTile(h,n,tx,tz,size,wx,wz){
  const step=size/n,fx=(wx-tx)/step,fz=(wz-tz)/step
  const i=min(n-1,max(0,floor(fx))),j=min(n-1,max(0,floor(fz)))
@@ -122,6 +127,71 @@ test('overlapping paving at two heights keeps terrain below the lower surface',(
    const y=sampleTile(h,n,0,0,size,x,z)
    assert.ok(y<=2-.001,`ground ${y} above lower pave 2 at (${x},${z})`)
   }
+ }
+})
+
+test('vertex-alpha aprons clamp visible faces and ignore transparent fringe',()=>{
+ const n=16,size=16,edge=[]
+ const g=new BufferGeometry()
+ g.setAttribute('position',new Float32BufferAttribute([
+  // Visible gravel quad at y=2 over x=[2..6], z=[2..6]
+  2,2,2, 2,2,6, 6,2,6,  2,2,2, 6,2,6, 6,2,2,
+  // Fully transparent fringe quad at y=2 over x=[10..14], z=[10..14]
+  10,2,10, 10,2,14, 14,2,14,  10,2,10, 14,2,14, 14,2,10
+ ],3))
+ g.setAttribute('color',new Float32BufferAttribute([
+  1,1,1,.5, 1,1,1,.5, 1,1,1,.5,  1,1,1,.5, 1,1,1,.5, 1,1,1,.5,
+  1,1,1,0,  1,1,1,0,  1,1,1,0,   1,1,1,0,  1,1,1,0,  1,1,1,0
+ ],4))
+ const mesh=new Mesh(g);mesh.updateMatrixWorld(true)
+ const stage={},paved=paving(stage,n,edge)
+ registerPaving(stage,mesh)(true)
+ const tile=makeTile(0,0,size,n,edge,()=>5)
+ const h=new Float32Array(paved.cover(tile).buffer)
+ assert.ok(sampleTile(h,n,0,0,size,4,4)<=2-.001,'visible apron must clamp terrain')
+ assert.equal(sampleTile(h,n,0,0,size,12,12),5,'transparent fringe must leave terrain untouched')
+})
+
+test('steep cuts beside paving turn normals to rock while gentle aprons keep grass',()=>{
+ const n=16,size=16,st=n+1,edge=[]
+ for(let i=0;i<n;i++)edge.push(i)
+ for(let i=0;i<n;i++)edge.push(i*st+n)
+ // Deep cut: paving at y=2 over x=[6..16], z=[0..10] on a flat y=6 terrace (4 m cliff at x=5->6)
+ const deep=makeMesh([
+  [[6,2,0],[6,2,10],[16,2,10]],
+  [[6,2,0],[16,2,10],[16,2,0]]
+ ])
+ const stage={},paved=paving(stage,n,edge)
+ const toggle=registerPaving(stage,deep)
+ toggle(true)
+ const tile=makeTile(0,0,size,n,edge,()=>6)
+ // Pre-seed an already-vertical natural cliff normal at (4, 5) to verify it is never flattened
+ const vertical=Math.round(.999*32767)&65535
+ tile.packed[(5*st+4)*4+1]=vertical
+ const cov=paved.cover(tile)
+ // Both the untouched rim vertex (i=5, j=5) and the lowered vertex (i=6, j=5) of the 4 m cliff must be rock
+ assert.ok(unpackNy(cov,5*st+5)<.35,`rim normal ny=${unpackNy(cov,5*st+5)} should be steep rock`)
+ assert.ok(unpackNy(cov,5*st+6)<.35,`lowered normal ny=${unpackNy(cov,5*st+6)} should be steep rock`)
+ // Skirt carries the steep normal at the tile edge (j=0, i=5)
+ assert.equal(cov[(st*st+5)*4+1],cov[5*4+1],'skirt should carry updated edge normal')
+ // Flat middle under paving (i=10, j=5) and distant terrace (i=2, j=5) keep flat normal
+ assert.equal(cov[(5*st+10)*4+1],0,'flat floor under paving should keep flat normal')
+ assert.equal(cov[(5*st+2)*4+1],0,'distant flat terrace should stay untouched')
+ assert.equal(cov[(5*st+4)*4+1],vertical,'pre-existing cliff normal must never flatten')
+ toggle(false)
+ assert.equal(paved.cover(tile),tile.packed)
+
+ // Gentle apron: paving flush with y=6 terrain (drops only CLEAR = 0.065 m)
+ const flat=makeMesh([
+  [[6,6,4],[6,6,10],[12,6,10]],
+  [[6,6,4],[12,6,10],[12,6,4]]
+ ])
+ const stage2={},paved2=paving(stage2,n,edge)
+ registerPaving(stage2,flat)(true)
+ const tile2=makeTile(0,0,size,n,edge,()=>6)
+ const cov2=paved2.cover(tile2)
+ for(let k=0;k<st*st;k++){
+  assert.equal(cov2[k*4+1],0,`gentle apron altered flat normal at k=${k}`)
  }
 })
 

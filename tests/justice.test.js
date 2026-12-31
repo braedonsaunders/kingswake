@@ -281,6 +281,8 @@ test('guards can be staggered and subdued without loot, XP or permanent removal'
 test('guards arrest instead of killing, put the offender in the stocks, and stop striking after capture',()=>{
  const group=crew(),{w,p,d}=group
  assault(group)
+ // Already badly hurt: this is about the arrest, not how long it takes.
+ p.hp=20
  until(w,()=>p.justice.how==='caught',230)
  const hp=p.hp
  assert.ok(hp>0&&hp<10)
@@ -402,6 +404,8 @@ test('being let out of the stocks leaves you with enough health to run',()=>{
 test('arrest is a visible move you can break free of with dodge or distance before the stocks',()=>{
  const group=crew(),{w,p,v}=group
  assault(group)
+ // Already badly hurt: this is about the arrest, not how long it takes.
+ p.hp=20
  // Drive player down until a guard initiates the arrest move
  until(w,()=>p.justice.grab||p.justice.how==='caught',230)
  assert.ok(p.justice.grab,'expected visible arrest grab before instant capture')
