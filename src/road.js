@@ -5,7 +5,7 @@ import {dogOf} from '../shared/dogs.js'
 import {makeDog} from './dog.js'
 import {impacts} from './impacts.js'
 import * as T from 'three'
-import {actorStep,actorTime} from './tread.js'
+import {actorAction,actorStep,actorTime} from './tread.js'
 import {DAY} from '../shared/holds.js'
 import {camps as marches,byRoad} from '../shared/marches.js'
 import {looksLike} from '../shared/raids.js'
@@ -235,9 +235,10 @@ export function road(scene,chart,g){
    const showLamp=!!e.lamp&&!e.target&&!e.wind&&!e.beast&&e.fall==null
    if(showLamp&&!a.lamp)attachLantern(a)
    if(a.lamp)a.lamp.visible=showLamp
-   const cut=Math.max(0,1-(g.w.time-(e.swung??-5))/.52)
+   const action=actorAction(a,e,g.w.time)
+   const cut=Math.max(0,1-(g.w.time-(action.swung??-5))/.52)
    if(e.beast)a.update(g.w.time,dt,at.speed,{bow:e.wind?1:0,lie:e.stun>g.w.time?.6:0},distance(e,p))
-   else a.update(g.w.time,e.act==='sleep'?0:Math.min(1,at.speed*.32),cut?1-cut:0,e.guard,a.startleUntil>g.clock&&!e.wind?{...e,startled:true}:e,g.w.time,chart)
+   else a.update(g.w.time,e.act==='sleep'?0:Math.min(1,at.speed*.32),cut?1-cut:0,e.guard,a.startleUntil>g.clock&&!e.wind?{...action,startled:true}:action,g.w.time,chart)
    applyCampAct(a,e,g.clock)
    if(a.sack&&!e.fall){a.grasp(1,.2);a.lug.do('sling',1,g.clock,{since:g.clock})}
    if(a.lamp?.visible)a.lamp.parent.getWorldQuaternion(a.lamp.quaternion).invert()

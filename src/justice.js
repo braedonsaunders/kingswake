@@ -6,7 +6,7 @@ import * as T from 'three'
 import {uniform} from './watchPath.js'
 import {uniformOf} from '../shared/armourRack.js'
 import {dressArmour} from './armourFit.js'
-import {actorStep} from './tread.js'
+import {actorAction,actorStep} from './tread.js'
 import {makePerson} from './people.js'
 import {dyed} from './figures.js'
 import {softShadows} from './portsAir.js'
@@ -186,7 +186,7 @@ export function makeJustice(scene,g){
    group.position.copy(at)
    group.rotation.y=at.angle??e.angle
    group.children[0].castShadow=r<29
-   a.update(now,min(1,at.speed*.32),0,e.block,e,now)
+   a.update(now,min(1,at.speed*.32),0,e.block,actorAction(a,e,now),now)
    a.group.shotId=e.id
    if(!e.down)standing.push([e,a])
    a.relax(e,dt,now,g.clock)

@@ -1,5 +1,5 @@
 import {warmLayout} from './webgpu/warmLayout.js'
-import {actorStep} from './tread.js'
+import {actorAction,actorStep} from './tread.js'
 import {signs,baskingLog} from './animalTracks.js'
 import {makeWildSigns} from './wildSigns.js'
 import {packetThieves} from './packetThieves.js'
@@ -194,7 +194,8 @@ export function makeWildlife(scene,chart,g,quality,palette){
   a.pitch+=(targetPitch-a.pitch)*min(1,dt*8)
   const fraction=t=>min(1,max(0,t)),warning=!!e.warn
   const wind=e.wind?fraction(1-(e.launch-clock)/move.wind):0
-  const swing=e.swung?fraction(1-(clock-e.swung)/.48):0
+  const {swung}=actorAction(a,e,clock)
+  const swing=swung?fraction(1-(clock-swung)/.48):0
   const flinch=fraction(((e.flash||0)-clock)/.26),fall=e.fell?fraction((clock-e.fell)/.64):0
   // In the glass the horizon is further off. Feather the outer range
   // by the bird's position, including its whole arc away from the flock.
