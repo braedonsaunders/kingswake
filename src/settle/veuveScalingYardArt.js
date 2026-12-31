@@ -607,33 +607,18 @@ function drawVeuveCullersShanty(kit,bldg,y){
  g.add(wallMesh,trimMesh,woodMesh,roofMesh,ironMesh,brassMesh,glowMesh)
  kit.root.add(g)
 
- const smokeTex=makeSoftSmokeTex(234,230,224)
- const pipePuffs=[]
- for(let i=0;i<4;i++){
-  const sm=new T.SpriteMaterial({map:smokeTex,transparent:true,opacity:0,depthWrite:false})
-  const sp=new T.Sprite(sm)
-  g.add(sp)
-  pipePuffs.push({sp,sm,phase:i/4})
- }
+ const pipeSmoke=burning([['smoke',-2.35,plinthH+wallH+roofH+1.90,-.35,.22,0]])
+ g.add(pipeSmoke)
 
  onKitTurn(kit,env=>{
-  const wTime=env?.g?.w?.time??env?.t??0
   const night=env?.night!=null?env.night:max(0,min(1,1-(env?.day??1)*1.4))
   glowMat.emissiveIntensity=.02+night*1.28
-  for(const p of pipePuffs){
-   const u=(wTime*.12+p.phase)%1
-   p.sp.position.set(-2.35+u*1.5,plinthH+wallH+roofH+1.90+u*3.2,-.35+u*.6)
-   const sc=.55+u*1.5
-   p.sp.scale.set(sc,sc,1)
-   p.sm.opacity=sin(u*PI)*.25*(1-night*.22)
-  }
  })
 
  onKitClose(kit,()=>{
   wallMesh.geometry.dispose();trimMesh.geometry.dispose();woodMesh.geometry.dispose()
   roofMesh.geometry.dispose();ironMesh.geometry.dispose();brassMesh.geometry.dispose()
-  glowMesh.geometry.dispose();glowMat.dispose();smokeTex.dispose()
-  for(const p of pipePuffs)p.sm.dispose()
+  glowMesh.geometry.dispose();glowMat.dispose();pipeSmoke.geometry.dispose()
  })
 }
 

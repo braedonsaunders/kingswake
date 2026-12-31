@@ -1800,7 +1800,7 @@ export function model(s,detail=true,lamps){
      lamps.move(glow.x,glow.y,glow.z,I*(.95+.04*sin(t*11+z)),.8)
     }
    }
-   sail(t,s,s.yard,helm,dt,worldTime);gear.update(s,t,dt,far,day);works?.update(s,t,dt,far,wave);linesPool.commit();stow?.(s)
+   sail(t,s,s.yard,helm,dt,worldTime);gear.update(s,t,dt,far,day);works?.update(s,t,dt,far,wave,helm);linesPool.commit();stow?.(s)
    let broadDirty=false
    for(const g of guns){
     if(g.idx!=null){
