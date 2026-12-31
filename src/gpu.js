@@ -13,9 +13,10 @@ function ask(){
   const gl=document.createElement('canvas').getContext('webgl',{powerPreference:'high-performance'}),e=gl?.getExtension('WEBGL_debug_renderer_info')
   const said=e?String(gl.getParameter(e.UNMASKED_RENDERER_WEBGL)):''
   gl?.getExtension('WEBGL_lose_context')?.loseContext()
-  return said.replace(/^ANGLE \([^,]*,\s*/,'').replace(/\s*\(0x[0-9a-f]+\)/i,'').replace(/\s*(Direct3D|D3D|OpenGL|Vulkan|Metal|vs_)\S*.*$/i,'').replace(/^ANGLE Metal Renderer:\s*/,'').replace(/,\s*$/,'').trim()
+  return chipName(said)
  }catch{return ''}
 }
+export const chipName=said=>said.replace(/^ANGLE \([^,]*,\s*/,'').replace(/^ANGLE Metal Renderer:\s*/,'').replace(/,\s*Unspecified Version\)?$/,'').replace(/\s*\(0x[0-9a-f]+\)/i,'').replace(/\s*(Direct3D|D3D|OpenGL|Vulkan|Metal|vs_)\S*.*$/i,'').replace(/,\s*$/,'').trim()
 export function graphics(name=''){
  if(known&&(!name||known.name&&!/\s/.test(name)))return known
  name||=(globalThis.document?ask():'')||globalThis.kwChipName||''

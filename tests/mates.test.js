@@ -65,6 +65,13 @@ test('one steers, the other shoots, and the wheel is asked for and handed over',
  // An empty deck does not have to be asked.
  a.travel={x:s.x,y:1,z:s.z,yaw:0,pitch:0,steps:0};b.ship.wheel=0;nav(b,'wheel');assert.equal(helmsman(world,s),b.id)
 })
+test('whoever is in the owner’s clan takes the helm without asking, and may take her out alone',()=>{
+ const {world,a,b,land,join,out,nav}=crew();land(a,'west');out(a,'west');land(b,'elm');join(b,a)
+ world.w.clans=[{id:++world.w.serial,name:'Two',lead:a.id,with:[a.id,b.id],asked:[]}];a.kin=[b.id];b.kin=[a.id]
+ const s=a.ship;assert.equal(helmsman(world,s),a.id)
+ nav(b,'wheel');assert.equal(helmsman(world,s),b.id);assert.equal(s.asked||0,0)
+ nav(a,'wheel');assert.equal(helmsman(world,s),a.id,'and the owner takes her back the same way')
+})
 test('a flyer keeps a place aboard but cannot be given the helm until returning',()=>{
  const {world,a,b,land,join,out,nav}=crew();land(a,'west');out(a,'west');land(b,'elm');join(b,a)
  const s=a.ship

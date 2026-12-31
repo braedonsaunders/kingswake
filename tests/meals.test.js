@@ -92,3 +92,12 @@ test('butchery by animal, markets, weights and one model for each serving or ing
  }
  for(const d of Object.values(dishes))assert.ok(d.fill>0&&d.seconds>=180)
 })
+
+test('hunger is stilled one bite after another, in a fight as well, but healing keeps its limit',()=>{
+ const {world,p,w}=fire(),tick=n=>{for(let i=0;i<n;i++){w.time=Math.round((w.time+.1)*10)/10;tickMeals(world)}}
+ w.province.builds.length=0;p.food=0;p.hp=60;p.goods.trailbread=2;p.goods.bannock=6;p.goods.food=9;p.fightAt=w.time
+ const bite=k=>{p.fightAt=w.time;const was=p.food;world.action(p,{type:'use',kind:k});tick(20);return p.food-was}
+ assert.ok(bite('trailbread')>40);const healing=p.heal?.left;assert.ok(healing>0)
+ p.heal=null;assert.ok(bite('trailbread')>40,'straight afterwards');assert.equal(p.heal,null,'without healing again')
+ assert.ok(bite('food')>0);assert.ok(p.food>=95,'full after three bites')
+})

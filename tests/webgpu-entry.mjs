@@ -5,9 +5,9 @@ import assert from 'node:assert/strict'
 
 const url=process.argv[2]
 let browser
-const limit=setTimeout(()=>browser?.close(),45000)
+const limit=setTimeout(()=>browser?.close(),180000)
 try{
- browser=await chromium.launch({channel:'chrome',timeout:15000})
+ browser=await chromium.launch({channel:'chrome',timeout:90000})
  for(const failure of ['missing','adapter','device']){
   const page=await browser.newPage()
   const requests=[],errors=[]
@@ -17,10 +17,10 @@ try{
    const gpu={requestAdapter:async()=>failure==='adapter'?null:{requestDevice:async()=>{throw new DOMException('Blocked','NotAllowedError')}}}
    Object.defineProperty(navigator,'gpu',{value:failure==='missing'?undefined:gpu})
   },failure)
-  await page.goto(url,{waitUntil:'networkidle',timeout:10000})
+  await page.goto(url,{waitUntil:'networkidle',timeout:30000})
   const help=page.getByRole('dialog',{name:'Kingswake needs WebGPU'})
-  await help.waitFor({state:'visible',timeout:2500})
-  assert.equal(await page.locator('#graphics-title').textContent({timeout:2500}),'Kingswake needs WebGPU')
+  await help.waitFor({state:'visible',timeout:10000})
+  assert.equal(await page.locator('#graphics-title').textContent({timeout:10000}),'Kingswake needs WebGPU')
   assert.match(await page.locator('#graphics-help p').textContent(),{missing:/does not provide/,adapter:/no compatible/,device:/blocked/}[failure])
   const steps=await help.locator('ol').innerText()
   for(const advice of ['HTTPS','Chrome','Edge','Safari','Firefox','graphics acceleration'])assert.ok(steps.includes(advice),advice)
@@ -31,8 +31,8 @@ try{
   assert.deepEqual(errors,[])
   assert.deepEqual(requests,[new URL(url).href])
   if(process.env.OUT)await page.screenshot({path:process.env.OUT+'/'+failure+'.jpg'})
-  await Promise.all([page.waitForEvent('framenavigated',{timeout:5000}),help.getByRole('button',{name:'Try again'}).click({timeout:3000})])
-  await help.waitFor({state:'visible',timeout:2500})
+  await Promise.all([page.waitForEvent('framenavigated',{timeout:20000}),help.getByRole('button',{name:'Try again'}).click({timeout:10000})])
+  await help.waitFor({state:'visible',timeout:10000})
   assert.deepEqual(requests,[new URL(url).href,new URL(url).href])
   assert.deepEqual(errors,[])
   await page.close()

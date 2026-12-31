@@ -166,3 +166,8 @@ test('what was chosen for one chip is not forced on another',async()=>{
  assert.equal(loadOptions('{"quality":"high"}',card).quality,'high')
  assert.equal(loadOptions('{"quality":"low","resolution":"performance"}',card).quality,'balanced','lowered after a crash, before the choice kept its chip')
 })
+
+test('the chip is named plainly on every system',async()=>{
+ const {chipName}=await import('../src/gpu.js')
+ for(const [said,name] of [['ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Max, Unspecified Version)','Apple M5 Max'],['ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x000046A6) Direct3D11 vs_5_0 ps_5_0, D3D11)','Intel(R) Iris(R) Xe Graphics'],['ANGLE (NVIDIA, NVIDIA GeForce RTX 4080 (0x00002704) Direct3D11 vs_5_0 ps_5_0, D3D11)','NVIDIA GeForce RTX 4080'],['Mali-G78','Mali-G78']])assert.equal(chipName(said),name)
+})

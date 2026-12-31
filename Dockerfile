@@ -14,9 +14,11 @@ RUN DIST=/dist node /press.mjs
 
 FROM deps AS game
 COPY index.html vite.config.mjs ./
-COPY tools/press.mjs tools/assetPlugin.mjs tools/packPlugin.mjs tools/streamPlugin.mjs tools/chartTables.mjs tools/voicePlugin.mjs tools/graphicsPlugin.mjs tools/
+COPY tools/press.mjs tools/assetPlugin.mjs tools/packPlugin.mjs tools/streamPlugin.mjs tools/chartTables.mjs tools/voicePlugin.mjs tools/graphicsPlugin.mjs tools/solidPlugin.mjs tools/solids.mjs tools/solidBake.mjs tools/
 COPY shared shared
 COPY src src
+# The bake that finds what is solid starts where the server does.
+COPY server server
 # Vite resolves the diagnostic route before dropping it from a release.
 COPY tests/bench.js tests/
 # The game names every picture and sound by its contents, so it is built with the

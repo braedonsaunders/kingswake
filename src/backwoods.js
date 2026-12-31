@@ -236,12 +236,19 @@ export function campfire(b,x,y,z,s=1,{lit=true,smoke=.35}={}){
  if(lit)b.fire(x,y+.1,z,.62*s,.85*s,{smoke,halo:4.5*s})
 }
 export function tent(b,{w=2.2,d=2.8,h=1.9,dye=0xcfc3a4,open=.7}={}){
- for(const f of [-1,1])for(const e of [-1,1])log(b,[f*(w/2+.12),-.1,e*d/2],[-f*.12,h+.18,e*d/2],.035,{tint:peeled[1],sides:7})
+ // Crossed poles behind. In front only their tips show over the canvas: whole
+ // legs would cross the way in.
+ for(const f of [-1,1]){
+  log(b,[f*(w/2+.12),-.1,-d/2],[-f*.12,h+.18,-d/2],.035,{tint:peeled[1],sides:7})
+  log(b,[f*w*.07,h*.86,d/2],[-f*.12,h+.18,d/2],.035,{tint:peeled[1],sides:7})
+ }
  log(b,[0,h+.02,-d/2-.25],[0,h+.02,d/2+.25],.035,{tint:peeled[2],sides:7})
  const n=8,at=(f,i,j)=>{const t=j/6,u=i/n,sag=.09*sin(PI*t)*(.4+.6*sin(PI*u)**2);return [f*(w/2*(1-t)-sag*.8),h*t-sag*.3+(j?0:.01),(u-.5)*d]}
  for(const f of [-1,1])for(let i=0;i<n;i++)for(let j=0;j<6;j++){const q=[at(f,i,j),at(f,i+1,j),at(f,i+1,j+1),at(f,i,j+1)];b.face('canvas',dye,...q,.92);b.face('canvas',dye,...q.reverse(),.66)}
  const back=[[-w/2,0,-d/2],[w/2,0,-d/2],[0,h,-d/2]];b.face('canvas',dye,back[1],back[0],back[2],null,.85);b.face('canvas',dye,...back,null,.6)
- for(const f of [-1,1]){const k=w/2,x=k*(1-open*.75);const q=[[f*k,0,d/2],[f*x*.98,.02,d/2+.28],[0,h,d/2]];b.face('canvas',dye,...(f>0?[q[1],q[0],q[2]]:q),null,.9);b.face('canvas',dye,...(f>0?q:[q[1],q[0],q[2]]),null,.7)}
+ // Flaps tied back high, with the peak closed over them.
+ for(const f of [-1,1]){const k=w/2,x=k*(1-open*.75);const q=[[f*k,0,d/2],[f*x*.98,.02,d/2+.28],[f*k*.2,h*.86,d/2]];b.face('canvas',dye,...(f>0?[q[1],q[0],q[2]]:q),null,.9);b.face('canvas',dye,...(f>0?q:[q[1],q[0],q[2]]),null,.7)}
+ const peak=[[-w*.1,h*.86,d/2],[w*.1,h*.86,d/2],[0,h,d/2]];b.face('canvas',dye,...peak,null,.9);b.face('canvas',dye,peak[1],peak[0],peak[2],null,.7)
 }
 export function bench(b,x,y,z,a,L=1.8,{r=.17}={}){
  const m=b.at(x,y,z,a);for(const f of [-1,1])log(m,[f*L*.33,.12,-.22],[f*L*.33,.12,.22],.12,{tint:peeled[3]})

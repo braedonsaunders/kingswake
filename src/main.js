@@ -77,6 +77,7 @@ import {captainWeapon} from '../shared/heavy.js'
 import {sizes,leader,takings} from '../shared/outlaws.js'
 import {camps as marches,byRoad} from '../shared/marches.js'
 import {frameMeter} from './performance.js'
+import {pictureWatch} from './pictureWatch.js'
 import {graphics,loadOptions,saveOptions,slowChip,switchOver} from './gpu.js'
 import {crewTags} from './crewTags.js'
 import {makeParty} from './party.js'
@@ -1353,7 +1354,7 @@ function press(k){
   if(w&&!w.aboard&&!w.deck&&!w.row&&(w.wade>0||w.y<.55)&&!bottleAt(g.w.province.drift,w)&&!g.transport.offer(w)?.vehicle)ocean.haul()
   else ocean.interact()
  }
- if(k==='KeyQ'&&!g.seats.supper()){const eat=quickFood(g.p);if(!eat)return note('No food in your pack.');if(g.odd.seat?.table)g.seats.serve();send('use',{kind:eat})}
+ if(k==='KeyQ'&&!g.seats.supper()){if(!takeBite())return note('No food in your pack.')}
  if(k==='KeyH')guide()
  if(k==='KeyV'||k==='AltLeft')g.dodgeKey={at:performance.now(),start:posture(g.walker)}
  if(g.p.tool==='shovel'&&['BracketLeft','BracketRight'].includes(k)){const dir=k==='BracketLeft'?-1:1;if(!g.nudgeGrade(dir))adjustBlade(dir)}
@@ -1474,6 +1475,19 @@ for(const name of ['keydown','keyup','pointerdown','mousedown','click','wheel'])
  if(!g.waking)return
  e.stopImmediatePropagation();if(e.cancelable)e.preventDefault()
 },{capture:true,passive:false})
+// Holding the key goes on eating until nobody could be hungry any more.
+let nextBite=0
+function takeBite(first=true){
+ const eat=quickFood(g.p);if(!eat)return false
+ nextBite=g.clock+(first?.4:.18)
+ if(g.odd.seat?.table)g.seats.serve()
+ send('use',{kind:eat});return true
+}
+function keepEating(){
+ if(!nextBite)return
+ if(!keys.has('KeyQ')&&!(g.p.tool!=='shovel'&&pad.on&&pad.held('food')>0)||g.p.food>=95||g.mode!=='play')nextBite=0
+ else if(g.clock>=nextBite&&!(g.bite&&g.clock<g.bite.at+g.bite.for)&&!takeBite(false))nextBite=0
+}
 function tick(dt){
  if(g.navPaused){if(g.mode==='workshop')g.workshop.update(dt);return}
  g.clock+=dt
@@ -1482,6 +1496,7 @@ function tick(dt){
  if(g.workshop.update(dt))return
  g.wounds.tick(dt)
  if(g.waking||g.wounds.busy()){g.aim=guard=mouseDown=g.dodgeKey=false;g.p.guard=false;g.swing=0;return}
+ keepEating()
  g.cook.tick(guard||pads.out.guard)
  if(detained()){
   holdTool(g.p,'hands');g.aim=guard=mouseDown=g.dodgeKey=false
@@ -1582,6 +1597,7 @@ let last=performance.now(),foes=0,mixTime=0,lastWorld=0
 // aboard a moving ship. Reload once to replace every device-owned resource.
 // A browser shuts its graphics off after about three crashes, so the next try
 // is at once the lightest, and the one after that also draws fewer pixels.
+let picture
 function graphicsLost(info={}){
  if(g.graphicsLost)return
  g.graphicsLost=true
@@ -1609,6 +1625,7 @@ function frame(ms){
  requestAnimationFrame(frame)
  if(!view&&document.hidden)return
  const start=performance.now(),safe=g.safe
+ if(view)safe('picture',()=>(picture??=pictureWatch(g,view.renderer,said=>{if(ws?.readyState===1)ws.send(JSON.stringify({type:'graphics',...said}))})).frame(ms))
  const dt=clamp((ms-last)/1000,.001,.1);last=ms
  const n=Math.ceil(dt*60)
  if(g.w&&g.settled)g.w.time=g.line.now(ms/1000)
@@ -1647,7 +1664,7 @@ function frame(ms){
  if(refresh)asideTime=0
  // Nobody is robbed or sunk while they read. With friends aboard the lake only
  // waits once everybody has a page open.
- const loading=g.mode==='loading'||curtain||g.opening.active,reading=loading||!!view&&(g.mode==='dialog'&&!g.parley.busy&&!g.talking&&menuPage!=='cards'&&menuPage!=='lost'||g.mode==='nav'&&!!g.desk)
+ const loading=g.mode==='loading'||curtain||g.opening.active,reading=loading||document.hidden||!!view&&(g.mode==='dialog'&&!g.parley.busy&&!g.talking&&menuPage!=='cards'&&menuPage!=='lost'||g.mode==='nav'&&!!g.desk)
  if(view&&(reading!==g.reading||loading!==g.waiting)&&ws?.readyState===1){g.reading=reading;g.waiting=loading;send('still',{value:reading,loading})}
  if(view&&ms-foes>200){foes=ms;const q=g.walker;g.fight=g.mode==='play'&&rivals().some(e=>e.hp>0&&distance(e,q)<(e.target===g.p.id?22:11)&&Math.abs(e.y-q.y)<8)}
  safe('wounds',()=>g.wounds.update(dt));safe('party',()=>g.party.update(dt));safe('mirror',()=>g.mirror.update(dt,k=>keys.has(k)));safe('sunk',()=>g.sunk.update(dt))
@@ -1675,6 +1692,8 @@ window.render_game_to_text=()=>{
  const {p,w}=g
  return JSON.stringify({mode:g.mode,time:+(w.time||0).toFixed(2),soar:soar.on?{...soar.body,god:!!p.god}:undefined,swim:g.swimmer,salvage:w.salvage,quests:g.quests.state(),workshop:g.workshop.state(),cards:g.cards.state(),steam:g.steam.state(),boarding:g.boarders.state(),odd:g.odd.state(),fans:g.fans?.state(),thief:g.thief?.state(),skies:g.skies?.state(),steamer:g.steamer?.state(),hall:g.halls?.state()||undefined,great:g.great?.state()||undefined,race:g.races?.state(),butts:g.sight||g.butts?.busy()?g.butts.state():undefined,nav:g.mode==='nav'||g.navPaused?ocean?.state():undefined,travel:g.walker,flight:g.balloons?.ends()||undefined,district:g.p.district,watch:g.walker&&w.province?.justice?.guards?.map(b=>({x:b.x,z:b.z,kind:'guard',walk:b.walk,target:b.target||undefined})),crowd:g.towns?.count?{people:g.towns.count(),drawn:g.towns.throng.update.shown}:undefined,folk:g.folk?.map(b=>({x:b.x,z:b.z,kind:b.who.kind,act:b.who.act||undefined,fear:b.who.fear||undefined,as:b.who.as,down:b.who.down,felt:b.who.hurt,chat:b.who.chat?.turn})),heard:g.sound.lastSaid,outposts:w.province?.builds,earth:g.earth?.length,page:g.mode==='dialog'?menuPage:null,coordinates:'metres, y up, north -z, yaw 0 north increases clockwise',player:p,players:g.players.map(a=>a.name),logs:w.province?.logs,damage:w.province?.damage,enemies:w.province?.enemies,stroke:strokes[g.stroke].name,diameter:brushAt(g.stroke,g.width).r*2,prompt:$('prompt').textContent,survey:g.mode==='survey'?g.survey:null})
 }
+// One line in the server's log on what went wrong here. Nobody else can see it.
+const report=(event,why)=>{if(ws?.readyState===1)ws.send(JSON.stringify({type:'graphics',event,settled:g.mode,secs:Math.round(performance.now()/1000),why}))}
 async function start(){
  if(g.mode==='loading')return
  endTitle()
@@ -1708,7 +1727,7 @@ async function start(){
   if(m.type==='state'){
    const now=heed(heard,m)
    // It should not be possible to have missed something. Ask for all of it.
-   if(!now)return ws.close()
+   if(!now){report('broke','missed news: has '+heard?.rev+', got '+m.after+' to '+m.rev);return ws.close()}
    heard=now;if(import.meta.env?.VITE_SEAL)sealed(heard)
    if(view)told()
    return
@@ -1856,16 +1875,31 @@ async function start(){
   if(m.type==='combat'&&g.mode!=='nav'&&g.walker)ocean?.battle.event(m)
  }
  hear=line=>{
-  line.onmessage=event=>onmessage(JSON.parse(event.data)).catch(e=>{
-   console.error(e);serverError='The game could not load. '+e.message
+  line.onmessage=event=>{const m=JSON.parse(event.data);onmessage(m).catch(e=>{
+   console.error(e)
+   // Whatever one piece of news has broken, the next one is still to be heard.
+   // Hanging up would only fetch the same news again, over and over.
+   if(g.settled&&m.type!=='welcome'){
+    const now=performance.now();g.broke=(g.broke||[]).filter(t=>now-t<8000);g.broke.push(now)
+    if(g.broke.length===1||g.broke.length===70)report('broke',m.type+' '+(m.kind||'')+': '+e.message+' | '+String(e.stack||'').split('\n').slice(1,4).map(l=>l.trim().replace(/https?:\/\/[^/]+/,'')).join(' < '))
+    if(g.broke.length<70)return
+   }
+   serverError='The game could not load. '+e.message
    line.close();note(serverError)
-  })
+  })}
   // While the world is still going up there is nothing to interrupt. Whoever
   // builds it looks at the line when they have finished.
   line.onclose=()=>{if(line!==ws)return;if(g.settled)offline();else if(!view){const why=serverError||'Connection lost. Try again.';account.look().then(()=>{home();note(why)})}}
  }
  hear(socket)
 }
+// A page out of sight draws nothing, so nobody is at the helm of it. The lake is
+// told, and hears the rest from the first picture after they come back.
+document.addEventListener('visibilitychange',()=>{
+ if(ws?.readyState!==1||!g.settled)return
+ if(document.hidden)send('still',{value:true,loading:false})
+ g.reading=g.waiting=null
+})
 // The line dropped and the page did not. Pick it up again and go on from where
 // the lake says everybody is. Only a new version needs a new page.
 async function pickUp(){

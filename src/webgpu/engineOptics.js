@@ -124,9 +124,12 @@ function combine(image,lin,shade,z,raw,u,air,quality,motion,meter,st,point,size)
  // Convert once per world pixel. At Quality, doing this in the resolve
  // would repeat the square root and colour transform about twenty times.
  const mask=seen.a.lessThanEqual(.3).select(-1,sample(motion,st).z)
- return vec4(pack(max(c,0).mul(exposure(meter))),mask)
+ return vec4(pack(max(sound(c),0).mul(exposure(meter))),mask)
 }
 
+// One broken or endlessly bright sample must stay one sample. Left in the
+// history it spreads through the filters until the whole picture is black.
+const sound=c=>dot(c,vec3(1)).lessThan(6e4).select(c,vec3(0))
 // Measure neighbourhoods in a bounded, perceptual YCoCg. Use the
 // same exposure for both frames, even across a change of the meter.
 const exposure=meter=>max(.75,sample(meter,vec2(.5)).r)
@@ -193,7 +196,7 @@ function resolve(image,depth,motion,history,u,walked,lastDepth,viewZ,meter,st,sc
  const {uv,strider,trodden,uncovered}=retrace(u,near,pick,lake,motion,walked,lastDepth,viewZ,HAND,texel,st)
  const speed=length(uv.sub(st).mul(screenSize)),travel=smoothstep(.25,7,speed)
  const lost=u.fresh.greaterThan(.5).or(max(abs(uv.x.sub(.5)),abs(uv.y.sub(.5))).greaterThan(.5))
- const {colour,detail}=before(history,uv,screenSize),past=pack(colour.mul(gain)).toVar()
+ const {colour,detail}=before(history,uv,screenSize),past=pack(sound(colour).mul(gain)).toVar()
  const water=near.lessThan(HAND).select(0,smoothstep(2,7,lake))
  // The swell carries its own velocity. Give it time to settle and
  // use the change in brightness below to release a breaking crest.
@@ -229,7 +232,7 @@ function resolve(image,depth,motion,history,u,walked,lastDepth,viewZ,meter,st,sc
  const mark=max(thin.mul(steady),thread)
  const soft=melted.div(wide),alpha=max(mark,keep.sub(.5)).negate().toVar()
  If(u.lens.w.greaterThan(0),()=>{alpha.assign(reset.select(soft,mix(clamp(sample(history,uv).a,crisp,loose),soft,k)))})
- return vec4(unpack(result).div(gain),alpha)
+ return vec4(sound(unpack(result).div(gain)),alpha)
 }
 
 // A sharp thing in front of a face never bleeds into the soft discs behind it.
@@ -274,7 +277,7 @@ function expose(t,meter,u){
  const sum=float(0).toVar(),n=float(0).toVar()
  Loop(48,({i})=>{
   const q=vec2(i.mod(8),i.div(8)).add(.5).div(vec2(8,6)),w=float(1.4).sub(length(q.sub(vec2(.5,.55))))
-  sum.addAssign(log(luma(sample(t,q).rgb).add(.004)).mul(w));n.addAssign(w)
+  sum.addAssign(log(luma(sound(sample(t,q).rgb)).add(.004)).mul(w));n.addAssign(w)
  })
  const light=exp(sum.div(n)),auto=clamp(pow(float(.215).div(light),.52),.74,2.3)
  const stop=auto.sub(u.clearDay.mul(.32,max(0,auto.sub(1.08))))
@@ -282,7 +285,8 @@ function expose(t,meter,u){
  const night=mix(clamp(auto.mul(1.07),1.05,2.04),stop,u.day)
  const want=mix(night,mix(1.2,.86,u.day),u.dusk).mul(u.owl.mul(1.9).mul(u.day.oneMinus()).add(1))
  const was=sample(meter,vec2(.5)).r
- return vec4(u.cut.greaterThan(.5).or(was.lessThanEqual(0)).select(want,mix(was,want,exp(u.dt.negate().mul(want.lessThan(was).select(2.6,mix(.34,1.1,u.day)))).oneMinus())))
+ // How light the picture is goes along with it, for whoever watches over it.
+ return vec4(u.cut.greaterThan(.5).or(was.greaterThan(0).not()).select(want,mix(was,want,exp(u.dt.negate().mul(want.lessThan(was).select(2.6,mix(.34,1.1,u.day)))).oneMinus())),light,0,1)
 }
 // Columns, because mat3 reads plain numbers row by row.
 function curve(c){
@@ -427,7 +431,7 @@ function postProcess(graph,renderer,u,high,air,viewZ,levels,open,look){
   const source=from
   from=image('bloom'+i,2**(-1-i),q=>grow(source,glow[i],q))
  }
- const meter=image('exposure',0,()=>expose(glow[4],meter.before,u),{history:true,format:T.RedFormat,type:T.FloatType})
+ const meter=image('exposure',0,()=>expose(glow[4],meter.before,u),{history:true,format:T.RGFormat,type:T.FloatType})
  const standard=jobs.map(j=>j.job)
  const portrait=image('melt',.5,(q,p,size)=>melt(picture,lin,u.lens,q,p,size))
  const focused=jobs.map(j=>j.job)
@@ -446,7 +450,7 @@ function postProcess(graph,renderer,u,high,air,viewZ,levels,open,look){
   for(const {job,result} of jobs){job.dispose();result.value.dispose();result.before?.value.dispose()}
   dispose()
  }
- return {picture,grade:()=>grade(picture,from,meter,levels,u,false,portrait),resize(w,h,screen){
+ return {picture,meter,grade:()=>grade(picture,from,meter,levels,u,false,portrait),resize(w,h,screen){
   for(const {job,group,size,scale,result} of jobs){
    const x=scale<0?Math.ceil(-scale*w):Math.max(1,Math.round(scale*screen.x))
    const y=scale<0?Math.ceil(-scale*h):Math.max(1,Math.round(scale*screen.y))
@@ -569,7 +573,7 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
  const look=()=>sky.sync(camera,u.day.value,1-u.under.value)
  let post
  if(low){
-  graph.target('meter',{width:1,height:1,format:'r32float',history:true})
+  graph.target('meter',{width:1,height:1,format:'rg32float',history:true})
   pass('exposure',['output',{name:'meter',before:true}],'meter',.05,r=>expose(r('output'),r('meter',{before:true}),u))
   pass('sky shade',['depth'],'shade',.2,r=>skyOnly(r('depth'),viewZ,u,sky),look)
   pass('grade',['output','meter','depth','shade'],null,.45,r=>grade(r('output'),null,r('meter'),0,u,true,null,air&&r('depth'),viewZ,r('shade')))
@@ -656,5 +660,7 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
   }
  }
  develop.graph=graph
+ gpu.picture=()=>post?.picture.value
+ gpu.meter=()=>low?graph.picture('meter'):post?.meter.value
  return develop
 }

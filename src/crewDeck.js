@@ -1,3 +1,4 @@
+import {ours} from '../shared/clans.js'
 import {strideDeck} from '../shared/deckJump.js'
 import {cabinOffer} from './cabinUse.js'
 import {battery,crewDeck,facingPost,runSpeed} from '../shared/crewDeck.js'
@@ -75,7 +76,7 @@ export function walkingDeck(g,act){
    return (help?button('duty',help)+' ':'')+button('work',use+' Leave '+duties[role][0].toLowerCase())
   }
   if(post?.go)return button('work',use+' '+post.text)
-  if(post)return button('work',use+' '+(post.job==='wheel'?(g.p.ship.wheel===-1?'Take the helm':'Ask for the helm'):battery(post.job)?'Use '+duties[post.job][0].toLowerCase():duties[post.job][0]))
+  if(post)return button('work',use+' '+(post.job==='wheel'?(g.p.ship.wheel===-1||ours(g.p.ship.id,g.p)?'Take the helm':'Ask for the helm'):battery(post.job)?'Use '+duties[post.job][0].toLowerCase():duties[post.job][0]))
   return ''
  }
  return {jump(){pressed=true},sync,move,use,label,flush,get pos(){return pos},get job(){return role},get post(){return post},get station(){return deck.posts[pos.post]},get step(){return walk}}

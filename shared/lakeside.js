@@ -26,7 +26,7 @@ import {camps} from './marches.js'
 import {bridgeFloor} from './outlaws.js'
 import {coves} from './anchorages.js'
 import {campObstacle} from './combat.js'
-import {siteAt,siteFloor,siteOver,siteBlocked,siteCleared,rideFloatingSite} from './sites.js'
+import {siteAt,siteFloor,siteOver,siteBlocked,siteDrawn,siteCleared,rideFloatingSite} from './sites.js'
 import {syncMovingSiteRide} from './movingSites.js'
 import {holdError} from './holds.js'
 import {farmBlocked,farmFloor,homeNear} from './farms.js'
@@ -433,6 +433,8 @@ export function stride(chart,q,dx,dz,dt,w,{leap=false,settle=false}={}){
  const _sTime=w?.time??clock?.time,_sState=w?.province?.sites?.state??w?.sites?.state
  rideFloatingSite(q,_sTime,_sState)
  const x=q.x,z=q.z
+ // Pushing through leaves is slower going.
+ if(!q.swim&&!q.ride&&(dx||dz)&&siteDrawn(q.x,q.y,q.z,undefined,undefined,_sState,_sTime)===2){dx*=.62;dz*=.62}
  // Filter buildings once per step so dryshod and wall-slide probes don't rescan whole towns.
  if(w?.builds?.length>24){
   const reach=Math.max(2,Math.hypot(dx,dz)*dt+2),near=[]
@@ -550,6 +552,7 @@ export function walkable(chart,p,x,z,w,checkGrove=true){
   }
  }
  if(siteBlocked(x,lift?Math.max(y,p.y+lift):y,z,w?.sites)&&!siteBlocked(p.x,p.y,p.z,w?.sites))return false
+ if(siteDrawn(x,lift?Math.max(y,p.y+lift):y,z,p.x,p.z,w?.sites,_ot)===1)return false
  if(vergeBlocked(chart,x,z,y)&&!vergeBlocked(chart,p.x,p.z,p.y))return false
  if(roadBlocked(x,z,lift?Math.max(y,p.y+lift):y,.12,bridgeTime(w),p)&&!roadBlocked(p.x,p.z,p.y,.12,bridgeTime(w),p))return false
  if(w&&bodyBlocked(w,x,z,lift?Math.max(y,p.y+lift):y,p,p.ride?{ride:p.ride,over:true,pad:.12}:undefined))return false

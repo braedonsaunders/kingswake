@@ -7,6 +7,7 @@ import {stopRace} from './races.js'
 import {pullUp,layBy,haven,portOf} from './navy.js'
 import {beside} from './rejoin.js'
 import {aboard,canTakeHelm,friendly,wayUp} from '../shared/crewmates.js'
+import {ours} from '../shared/clans.js'
 import {gangway,boardPoint,pierPoint} from '../shared/gangway.js'
 import {hullPlan} from '../shared/hullDeck.js'
 import {shipLocal} from '../shared/cabins.js'
@@ -49,6 +50,8 @@ export function wheel(world,p){
  }
  const q=world.active.get(at)
  if(!q||!canTakeHelm(q)||world.helms.get(at)?.paused)return give(world,s,p)
+ // What belongs to one of a clan is driven by all of it.
+ if(ours(s.id,p)){give(world,s,p);return world.msg(p.name+' takes the helm','bell',q.id)}
  if(s.asked===p.id)return
  s.asked=p.id
  world.msg(p.name+' asks for the helm','bell',q.id);world.msg('You ask '+q.name+' for the helm','',p.id)
@@ -176,12 +179,14 @@ export function mateAction(world,p,a){
 // enough to come running. Whoever casts off has the helm.
 export function mayTake(world,p){
  const s=p.ship,lead=world.active.get(p.mate),at=portOf(world,s.port);if(!lead)return false
- const q=lead.travel;if(!q)return lead
+ const q=lead.travel;if(!q||ours(s.id,p))return lead
  if(!at||q.deck||lead.flight||lead.soar||lead.hp<=0||hypot(q.x-at.x,q.z-at.z)>420||roadThreat(world.w,q)){world.msg('Not without '+lead.name+'. '+(lead.name)+' is out of earshot','',p.id);return false}
  return lead
 }
 export function takeOut(world,p,lead){
- if(lead.travel)carry(world,lead)
+ // A clan's ship can leave while her owner stays at work ashore.
+ if(lead.travel&&ours(lead.id,p))world.msg(p.name+' takes '+p.ship.name+' out','bell',lead.id)
+ else if(lead.travel)carry(world,lead)
  give(world,p.ship,p)
 }
 // Casting off waits for nobody who is still a shout away on the quay.

@@ -1,3 +1,4 @@
+import './solids.js'
 import {testingAction} from './testing.js'
 import {railAction} from './cities.js'
 import {restoreCabins} from '../shared/cabins.js'

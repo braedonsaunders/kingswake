@@ -120,18 +120,20 @@ test('eating in a fight takes time, is interrupted by hits, heals gradually, and
  for(let i=0;i<60;i++)g.tick()
  assert.ok(p.hp>=70,'gradual healing finishes over a few seconds')
 
- // Cannot spam eating 9 times in one fight
- let eaten=1
+ // Bread always fills an empty stomach. It mends a wound twice in one fight.
+ let eaten=1,mended=1
  for(let n=0;n<8;n++){
-  p.hp=40;p.food=30
   for(let i=0;i<200;i++)g.tick()
+  p.hp=40;p.food=30
   foe.stun=w.time+120
   const before=p.goods.trailbread
   g.action(p,{type:'use',kind:'trailbread'})
   for(let i=0;i<25;i++)g.tick()
-  if(p.goods.trailbread<before)eaten++
+  if(p.goods.trailbread<before){eaten++;assert.ok(p.food>=75,'a meal fills, whichever it is')}
+  if(p.heal||p.hp>42)mended++
  }
- assert.ok(eaten<=2,'cannot eat 9 times in one fight, ate '+eaten)
+ assert.equal(eaten,9,'hunger can be stilled in a fight')
+ assert.ok(mended<=2,'food mends no more than twice in one fight, mended '+mended)
 
  // Once clear of the fight, eating works normally again
  foe.hp=0;w.province.enemies.length=0
