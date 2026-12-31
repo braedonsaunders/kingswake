@@ -141,6 +141,8 @@ export const lavigneLimeWorks={
   {id:'nazaire',name:'Nazaire Nadeau',sex:'m',age:51,craft:'lime-barrel cooper & carter',
    looks:'striped ticking shirt, heavy leather cooper’s apron, iron hoop-driver tucked at his belt, shoulders white with lime dust',temper:'warm',
    day:[[6,'lime-cooperage','heats spruce barrel staves'],[10,'cooper-cart','loads whitewashed lime barrels'],[14,[11.6,7.2],'screens fresh grey limestone at the quarry pile'],[19,'lime-cooperage','tallies the day’s barrels by lantern']],
+   home:'lime-cooperage',
+   trade:{sells:{stone:3,wood:3,peg:2,grease:2,oil:3,bar:4},buys:{wood:4,ore:5,charcoal:4}},
    lines:{
     hello:[
      'Welcome to the Four à Chaux! Mind the white cart-tracks coming off Highway sixty-four, they will paint your boot-heels chalk grey in ten paces.',
