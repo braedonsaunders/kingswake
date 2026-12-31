@@ -115,7 +115,7 @@ function plan(def){
   const verge=b.landmark?12:3
   plot.clear.push({...o,w:b.w+verge,d:b.d+verge})
   if(b.landmark)plot.r=hypot(b.w+verge,b.d+verge)/2
-  plot.shape.push({...o,w:b.w+.35,d:b.d+.35,turn:[cos(b.a),sin(b.a)],fall:1.65})
+  plot.shape.push({...o,w:b.w+.35,d:b.d+.35,turn:[cos(b.a),sin(b.a)],fall:b.landmark?3:1.65})
   if(id==='deux')publicRoom(b,pin,marks)
   const desk=counter(def,b)
   if(desk){

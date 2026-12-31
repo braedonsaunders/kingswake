@@ -14,7 +14,7 @@ export function room(o){
  }
  const front=doors.some(k=>k.side==='f'),back=doors.some(k=>k.side==='b')
  const shift=front&&!back?-.45:0
- const cut={...from(o,0,shift),a,w:w+.4,d:d+(front&&!back?.6:.4),turn:[cos(a),sin(a)],dy:y-.45,mode:'cut',fall:1.35,room:true}
+ const cut={...from(o,0,shift),a,w:w+.4,d:d+(front&&!back?.6:.4),turn:[cos(a),sin(a)],dy:y-.45,mode:'cut',fall:2.2,room:true}
  return {floor:{x:o.x,z:o.z,a,w,d,y},solids,dark:{x:o.x,z:o.z,a,w,d,y0:y-.2,y1:y+top+.6},cut}
 }
 // Something solid standing in a turned part of the plan.
