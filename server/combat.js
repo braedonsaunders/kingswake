@@ -786,7 +786,6 @@ function move(game,e,dx,dz,avoid=true){
     if(!q||abs(q.y-e.y)>.47)continue
     if(offset)e.side=Math.sign(a)
     e.walk=min(1,d*3.6)
-    e.stride=atan2(e.x-x,e.z-z)-e.angle
     Object.assign(e,q)
     return true
   }

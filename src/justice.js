@@ -286,7 +286,7 @@ export function makeJustice(scene,g){
    a.dispose()
    actors.delete(id)
   }
-  if(actors.size){
+  if(actors.size&&g.options?.quality==='low'){
    // Room for every officer of a city watch and the riders besides.
    shadows??=softShadows(scene,flat,48)
    shadows.update([...actors.values()].slice(0,48))
