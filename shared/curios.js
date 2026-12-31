@@ -2,6 +2,7 @@
 // landmark like any other, only the size of a tree or a bench. The ground for
 // them was found by tools/curios.mjs; +Z looks at the water.
 import spots from './curioSpots.js'
+import {room} from './plan.js'
 const {PI}=Math
 const place=(id,o)=>{
  const [x,z,y,yaw,shore]=spots[id]
@@ -83,13 +84,13 @@ export const curios=[
  lures('lures2','Everybody’s Tackle Box','You can hear it before you see it. It tinkles.'),
  lures('lures3','The Glittering Alder','From the water it looks like treasure. It is nearly the opposite.'),
 
- ...[['sauna1','The Hot House','Four walls, a stove, and a path to the water with only one direction worn into it.'],['sauna2','The Other Hot House','There is a rule painted over the door. It says NO TALKING ABOUT FISH.']].map(([id,name,line])=>place(id,d=>({
-  name,line,far:'Smoke from a very small cabin',r:d+15,clear:[{x:0,z:0,w:4.6,d:5.4},{x:0,z:0,r:6,lawn:true},{x:0,z:d*.6+2,w:1.5,d:d,path:true},{x:0,z:d*.5+3,w:8,d:d+4,lawn:true}],
-  floors:[{x:0,z:0,w:3,d:3.2,y:.14},{x:0,z:2.3,w:3.4,d:1.6,y:.1}],
-  solids:[{x:-1.6,z:0,w:.3,d:3.5,top:2.4},{x:1.6,z:0,w:.3,d:3.5,top:2.4},{x:0,z:-1.7,w:3.4,d:.3,top:2.4},{x:-1.08,z:1.7,w:1.1,d:.3,top:2.4},{x:1.08,z:1.7,w:1.1,d:.3,top:2.4},{x:-.95,z:-.95,r:.42,top:1.2}],
-  rooms:[{x:0,z:0,w:3.1,d:3.3,y0:-.5,y1:2.5}],
+ ...(()=>{const S=room({x:0,z:0,w:3.2,d:3.4,y:.14,top:2.26,t:.3,doors:[{side:'f',at:0,w:1.06}]});return [['sauna1','The Hot House','Four walls, a stove, and a path to the water with only one direction worn into it.'],['sauna2','The Other Hot House','There is a rule painted over the door. It says NO TALKING ABOUT FISH.']].map(([id,name,line])=>place(id,d=>({
+  name,line,far:'Smoke from a very small cabin',r:d+15,shape:[S.cut],clear:[{x:0,z:0,w:4.6,d:5.4},{x:0,z:0,r:6,lawn:true},{x:0,z:d*.6+2,w:1.5,d:d,path:true},{x:0,z:d*.5+3,w:8,d:d+4,lawn:true}],
+  floors:[S.floor,{x:0,z:2.3,w:3.4,d:1.6,y:.1}],
+  solids:[...S.solids,{x:-.95,z:-.95,r:.42,top:1.2}],
+  rooms:[S.dark],
   marks:[{id:'stones',x:-.5,z:-.35,y:.14,reach:1.6,label:'Ladle water on the stones',sweat:true}]
- }))),
+ })))})(),
 
  bench('bench1','The Muskrat Bench','It belongs to a man who hates the view, and comes here every day to say so.',['FOR EVERYBODY WHO SAID IT WAS TOO WINDY HERE. YOU WERE RIGHT.','It is hard to remember what you were in a hurry about.']),
  bench('bench2','The Bench at the End','Somebody has worn two hollows in it. They are quite close together.',['Two sets of initials. The second one took more care.','The light comes across the whole length of the lake to get here.']),

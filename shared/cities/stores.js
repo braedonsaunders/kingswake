@@ -41,11 +41,9 @@ export function openStores(s){
    b.plot.solids.push(...r.solids)
    for(const c of shop.solid)b.plot.solids.push(block(o,c.x,c.z,c.w,c.d,1.18))
    b.plot.floors.push(r.floor)
+   b.plot.shape.push(r.cut)
    b.store=l
    b.room={...r.dark,get y0(){return b.y-.14},get y1(){return b.y+3.62}}
-   if(s.streets){
-    b.plot.shape.push({...frame,x:-Math.sin(b.a),z:-Math.cos(b.a),w,d:d+.9,turn:[Math.cos(b.a),Math.sin(b.a)],mode:'cut',fall:1.35})
-   }
    shops.push(l)
   }
  }

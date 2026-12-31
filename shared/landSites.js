@@ -100,6 +100,7 @@ function plan(t,i){
  if(k==='inn')s.beasts=[{kind:'horse',x:7.9,z:.13,a:-.6,size:.86,coat:'roan',graze:true}]
  s.dirt.push([H.x,H.z+d/2,H.x,3.4,1.12],[4,3,4,-3,1.5])
  s.floors.push(R.floor)
+ s.shape.push(R.cut)
  s.rooms.push(R.dark)
  s.solids.push(...R.solids,block(H,0,-d/2+.58,3.8,.88,1),block(H,-w/2+1,0,1.2,2.35,1),block(H,w/2-.7,-.4,.94,1.3,2.7),
   block(base,s.counter,3.6,2,.8,.92),block(base,-5.8,7,5.6,.18,s.board?2:1.15))

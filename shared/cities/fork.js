@@ -103,6 +103,7 @@ export function bellows(footprint){
     b.plot.solids.push(...r.solids,block(o,0,0,4,1.08,1.13),block(o,0,-3.3,4.6,.72,1.14))
     for(const side of [-1,1])b.plot.solids.push(block(o,side*3.12,3.72,1.37,1.38,1))
     b.plot.floors.push(r.floor)
+    b.plot.shape.push(r.cut)
     b.counter=counter(b,'cafe','The Short Stop',{name:'Counter cook',nodes:{
      first:{text:'The short stop is ten minutes. The long stop is when I drop the pan.',choices:[
       {say:'Buy lunch',cost:{gold:2},give:{food:2}}]}

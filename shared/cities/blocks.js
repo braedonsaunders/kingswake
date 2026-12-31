@@ -122,9 +122,7 @@ function plan(def){
    const walls=room({...o,top:3.65,t:.3,doors:[{side:'f',at:0,w:1.95}]})
    plot.solids.push(...walls.solids,block(o,0,0,b.w*.53,.85,1.05))
    plot.floors.push(walls.floor)
-   // Leave room under the back boards for the coarser ground triangles
-   // climbing the bank. The door sill keeps its surveyed height.
-   plot.shape.push({...o,x:-sin(b.a),z:-cos(b.a),d:b.d+.9,turn:[cos(b.a),sin(b.a)],mode:'cut',fall:1.35})
+   plot.shape.push(walls.cut)
    b.room={...walls.dark,x:b.x-x,z:b.z-z}
    b.mark={id:b.street+'-'+b.k,x:b.x-pin.x,z:b.z-pin.z,talk:desk,label:desk.name,reach:2.2,when:()=>!plot.gone}
    marks.push(b.mark)
@@ -223,9 +221,7 @@ export function seatCities(ground,changed){
     up.y=bottom.y=y
     down.y=bell.y=top.y=y+b.h+15
    }
-   if(b.store)b.plot.shape[1].y=y-.45
    if(b.mark){
-    b.plot.shape[1].y=y-.45
     b.mark.y=y
     b.room.y0=y-.15;b.room.y1=y+3.65
    }
