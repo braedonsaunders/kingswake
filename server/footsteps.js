@@ -51,7 +51,7 @@ function rung(world,p,a){
  if(!l){delete q.rung;return correct(world,p,'ladder')}
  if(![a.rung,a.yaw,a.pitch].every(Number.isFinite))return
  const credit=allowance(world,p,ridePace(l)||3.6),d=Math.abs(a.rung-progress(q));if(d>credit.limit+.3)return correct(world,p,'speed')
- credit.spend(d);p.guard=p.aim=false;climb(q,a.rung-progress(q))
+ credit.spend(d);p.guard=p.aim=false;climb(q,a.rung-progress(q),l)
  if(ridePace(l))l.b.at=progress(q)
  Object.assign(q,{yaw:a.yaw,pitch:Math.max(-1.45,Math.min(1.45,a.pitch)),steps:q.steps+d})
  if(a.off==='top'&&progress(q)>l.y1-.06||a.off==='foot'&&progress(q)<l.y0+.06)dismount(chart,land,q,l,a.off)

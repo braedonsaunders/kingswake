@@ -23,7 +23,7 @@ export function pictureWatch(g,renderer,tell){
    await buffer.mapAsync(GPUMapMode.READ)
    const [gain,light]=new Float32Array(buffer.getMappedRange(0,8));buffer.unmap()
    // A lamp going out is not the end of the picture: twice in a row.
-   if(broken(gain,light,usual)){if(++dark===2)say('dark',`eye ${gain} light ${light} before ${usual.toFixed(3)}`)}
+   if(broken(gain,light,usual)){if(++dark===2)say('dark',`eye ${gain} light ${light} before ${usual.toFixed(3)} at height ${(g.walker?.y??0).toFixed(1)}`)}
    else{if(dark>1)note('light again after '+(dark*.4).toFixed(1)+' s');dark=0;usual=usual?usual+(light-usual)*.2:light}
   }catch{/* The device has gone. That is reported elsewhere. */}
   busy=false

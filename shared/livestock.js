@@ -2,7 +2,7 @@ import {district} from './streets.js'
 import {homeAt} from './farms.js'
 import {lotAt} from './farmland.js'
 import {isPen,gate,pairPrice} from './pens.js'
-import {manages,holdAt} from './stores.js'
+import {manages,landOf} from './stores.js'
 
 // The same selectors back the prompt, the screen and the server check.
 export function yardsNear(chart,q,range,hens=false){
@@ -27,7 +27,7 @@ export function yardsNear(chart,q,range,hens=false){
 }
 export const sellers=(chart,q)=>yardsNear(chart,q,8,true)
 export const offer=(chart,q,id)=>q&&sellers(chart,q).find(o=>o.id===id&&isPen(o)&&within(q,o))
-export const managed=(v,p,b)=>b?.done&&isPen(b)&&manages(holdAt(v,b.x,b.z),p)
+export const managed=(v,p,b)=>b?.done&&isPen(b)&&manages(landOf(v,b),p)
 
 // The merchant stands off the latch, leaving the way clear to tend the pen.
 export function counter(b){

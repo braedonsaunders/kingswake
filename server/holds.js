@@ -36,7 +36,7 @@ import {wares,wareKeys} from '../shared/market.js'
 import {berthOf,jettyBox,jettyEnd,jetty,isPier,stageFor,stagingSpot,watchFishing} from '../shared/works.js'
 import {ownId,traders,duesOf} from '../shared/harbours.js'
 import {specs,beamOf} from '../shared/navy.js'
-import {maple,layOfLand,buildsOf,onSurface,DAY,reach,hours,span,partOf,grades,traits,wants,newcomer,census,nextSettlers,goalsOf,slotsOf,placeName,shoreFrom,soilAt,wornBy,lengthOf,whereIs,jobs} from '../shared/holds.js'
+import {maple,layOfLand,landOf,buildsOf,onSurface,DAY,reach,hours,span,partOf,grades,traits,wants,newcomer,census,nextSettlers,goalsOf,slotsOf,placeName,shoreFrom,soilAt,wornBy,lengthOf,whereIs,jobs} from '../shared/holds.js'
 import {thanks} from '../shared/firstLight.js'
 import {arrival,along,play,tagAction} from './kids.js'
 import {consider,guardTown,tickCallers,landed,shoo,callOf} from './callers.js'
@@ -251,10 +251,10 @@ export function open(world,h){
      if(!at)return false
      for(const p of world.active.values()){
       const r=p.travel
-      if(!r||hypot(r.x-at.x+track.dx*at.step,r.y-at.y,r.z-at.z+track.dz*at.step)>1.1)continue
+      if(!r||hypot(r.x-at.x+at.dx*at.step,r.y-at.y,r.z-at.z+at.dz*at.step)>1.1)continue
       if(crew.aside===undefined){
        const step=sample.at>1?-1:1
-       const x=at.x+step*track.dx,z=at.z+step*track.dz
+       const x=at.x+step*at.dx,z=at.z+step*at.dz
        crew.aside=now()
        crew.step=chart.solid(x,at.y+1,z)||abs(chart.floor(x,at.y,z)-at.y)>.2?0:step
       }
@@ -978,7 +978,7 @@ export function holdAction(world,p,a){
   tellState(world,c);return
  }
  if(a.op==='plane-build'||a.op==='plane-launch'){
-  const b=v.builds.find(b=>b.id===a.b&&b.done&&b.kind==='airSlip'&&holdOf(world,b)===h)
+  const b=v.builds.find(b=>b.id===a.b&&b.done&&b.kind==='airSlip'&&landOf(v,b)===h)
   if(!b||!at||distance(at,b)>9)return world.msg('Stand beside the plane boathouse first.','',p.id)
   if(a.op==='plane-build'){
    if(!learned(w.workshop,'flight'))return world.msg('Study Aviation in the workshop first.','',p.id)
@@ -1001,7 +1001,7 @@ export function holdAction(world,p,a){
   return world.msg(p.name+' launched '+name+' from '+h.name,'success')
  }
  if(a.op==='makes'){
-  const b=v.builds.find(b=>b.id===a.b&&b.done&&holdOf(world,b)===h)
+  const b=v.builds.find(b=>b.id===a.b&&b.done&&landOf(v,b)===h)
   if(!b||typeof a.k!=='string')return
   const error=makeError(b.kind,a.k,layOfLand(world.atlas,b.x,b.z))||
    locked(w.workshop,batch(b.kind,a.k))||

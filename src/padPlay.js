@@ -105,9 +105,9 @@ export function makePad(g,h){
   const grade=spade&&!glass&&g.grading()
   if(grade&&pad.hit('scope')){g.setGrade();pad.rumble(.1,.25,50);return}
   // Hold left or right to resize, or to nudge the pinned height.
-  if(spade&&!g.earthTools.kit&&!glass&&!p.justice?.level){
+  if(spade&&(!g.earthTools.kit||g.trackPlan?.track)&&!glass&&!p.justice?.level){
    const up=(pad.down('quests')?1:0)-(pad.down('map')?1:0)
-   if(again(up?'blade'+up:'',330,95)){h.press(up>0?'BracketRight':'BracketLeft');pad.rumble(0,.12,26)}
+   if(again(up?'blade'+up:'',330,g.trackPlan?.track?45:95)){h.press(up>0?'BracketRight':'BracketLeft');pad.rumble(0,.12,26)}
    pad.take('map');pad.take('quests')
   }
   if(pad.hit('scope')){

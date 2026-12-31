@@ -73,8 +73,8 @@ import {buildName} from '../shared/rooms.js'
 import {realmLand,townAt,walkable,roomToRise} from '../shared/lakeside.js'
 import {realmObjective,isPort} from '../shared/realm.js'
 import {ensureSiteText,ensurePortText} from './dialogueStream.js'
-import {measureMine,cartWork} from './mineGuide.js'
-import {looseRoof,airLimit,packableMine} from '../shared/mineWorks.js'
+import {cartWork,layMine} from './mineGuide.js'
+import {looseRoof,airLimit,packableMine,trackAt} from '../shared/mineWorks.js'
 import {nearestLadder,rungOf,climb,dismount,pace as climbing,ridePace,progress as rungAt} from '../shared/ladders.js'
 import {partOf} from '../shared/holds.js'
 import {seams,seamAt} from '../shared/materials.js'
@@ -85,6 +85,7 @@ import {beltSlots,toolLine} from './pack.js'
 import {title} from '../shared/kit.js'
 import {icon} from './icons.js'
 
+let layLine
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 
 import {crewBearings} from './crewTags.js'
@@ -162,7 +163,6 @@ export async function crossing(g,view,api){
  const chart=reuse?ready.chart:realmLand(base,[],boxes,surveyed)
  // Cuts can arrive while the province is still loading.
  g.shore=chart
- const measure=measureMine(chart)
  g.earth.forEach(chart.apply)
  performance.measure('ship.atlas',{start})
  g.hold=view.hold
@@ -706,7 +706,10 @@ export async function crossing(g,view,api){
   // The key that brought them here does not carry them straight off again.
   let want=Math.max(-1,Math.min(1,input.fwd))*(back?-1:1);if(grip?.held){if(Math.abs(want)<.2)grip.held=false;else if(want>0===rungAt(q)>(l.y0+l.y1)/2)want=0;else grip.held=false}
   if(t>.3&&Math.abs(want)>.15){
-   const y=rungAt(q),end=climb(q,want*(ridePace(l)||(input.run?climbing.run:climbing.walk))*dt),d=Math.abs(rungAt(q)-y);q.steps+=d;g.pace=Math.min(1,d/dt/3)
+   const y=rungAt(q),before=cart&&trackAt(l.b,y),end=climb(q,want*(ridePace(l)||(input.run?climbing.run:climbing.walk))*dt,l),d=Math.abs(rungAt(q)-y);
+   // Round a bend the rider's look goes round with the cart.
+   if(cart){const p=trackAt(l.b,rungAt(q));q.yaw+=wrap(Math.atan2(p.dx,-p.dz)-Math.atan2(before.dx,-before.dz))}
+   q.steps+=d;g.pace=Math.min(1,d/dt/3)
    if((rungs+=d)>.6){rungs=0;g.sound.play(ridePace(l)?'metal':'wood',.34)}
    if(end){
     pose(end);dismount(chart,g.w.province,q,l,end)
@@ -981,7 +984,7 @@ export async function crossing(g,view,api){
    if(far||beyond&&(beyond.type==='tree')===(p.tool==='axe'))prompt='<span class="aside">'+(far?'Fallen trunk':called(beyond))+' &nbsp; · &nbsp; Step closer</span>'
   }
   let minePrompt=q.rung?.e==='track'||q.rung?.e==='shaft'
-  g.digBlocked=false;g.digAt=null
+  g.digBlocked=false;g.digAt=null;if(p.tool!=='shovel')g.trackPlan=null
   if(!boating&&(p.tool==='shovel'||p.tool==='drill'||p.tool==='pick'&&!node)){
    const brush=brushAt(g.stroke,g.width),skill=p.skills.mining
    const spade=p.tool==='shovel',level=spade&&brush.level?g.gradeAt():undefined
@@ -995,7 +998,9 @@ export async function crossing(g,view,api){
    }else if(!q.rung){
     minePrompt=true
     const action=pad.on?cap(buttonNames[pad.map.food]):'<kbd>R</kbd>'
-    const info=brush.fit==='track'||brush.fit==='ladder'?measure(v,q,brush.fit,g.clock):g.earthTools.detail(d)
+    const line=(brush.fit||brush.water)&&!q.rung?(layLine??=layMine(chart))(g,v,q,brush):null
+    if(!line)g.trackPlan=null
+    const info=line?(line.error?'<span class="warn">'+line.error+'</span>':line.text+(!line.track?'':' &nbsp;·&nbsp; '+(pad.on?cap(buttonNames[pad.map.map])+cap(buttonNames[pad.map.quests])+' Turn':'<kbd>[</kbd> <kbd>]</kbd> Turn &nbsp; <kbd>Shift</kbd> Length'))):g.earthTools.detail(d)
     prompt=action+' '+g.earthTools.name+(info?' &nbsp;·&nbsp; '+info:'')
     if(packableMine(v,q,brush.fit,p.id))prompt+=' &nbsp; '+(pad.on?cap(stickName(buttonNames[pad.map.guard])):'<kbd>Z</kbd>')+' Pack up'
    }

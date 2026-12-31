@@ -3,7 +3,7 @@
 import {names,runs,charted,farthest,vesselOf,berthOf} from '../shared/barges.js'
 import {enlist} from '../shared/traffic.js'
 import {jettyEnd} from '../shared/works.js'
-import {manages,holdAt} from '../shared/stores.js'
+import {manages,landOf} from '../shared/stores.js'
 import {grades} from '../shared/holds.js'
 import {load,barrow,parcel,packed,loadOf,spare,routeError,townOf,isTown,purseLeft,forSale,wantedNow,givesFor,asksFor,priceOf} from '../shared/routes.js'
 import {afford,pays,costs,strike,wares} from '../shared/market.js'
@@ -43,7 +43,7 @@ export function landings(world,c,initial=false){
  const lines=c.d.lines??={}
  let changed=initial&&Object.keys(lines).length>0
  if(initial)for(const l of Object.values(lines))l.busy=0
- for(const b of c.near())if(b.done&&b.kind==='wharf'&&!lines[b.id]&&holdAt(world.w.province,b.x,b.z)===c.h){
+ for(const b of c.near())if(b.done&&b.kind==='wharf'&&!lines[b.id]&&landOf(world.w.province,b)===c.h){
   assign(world,c,b.id,idle(b));changed=true
  }
  if(changed)muster(world)
@@ -60,8 +60,8 @@ function valid(world,c,l){
  if(!t||!isTown(l.to))return !!t
  const v=world.w.province
  if(l.free&&!shared(world,c.h,t))return false
- return v.builds.some(b=>b.id===l.dock&&b.done&&holdAt(v,b.x,b.z)===t)
-  &&(l.free||v.builds.some(b=>b.kind==='market'&&b.done&&holdAt(v,b.x,b.z)===t))
+ return v.builds.some(b=>b.id===l.dock&&b.done&&landOf(v,b)===t)
+  &&(l.free||v.builds.some(b=>b.kind==='market'&&b.done&&landOf(v,b)===t))
 }
 function plan(world,c,b,a){
  if(a.to==='')return idle(b)
@@ -70,7 +70,7 @@ function plan(world,c,b,a){
  if(error)return error
  const t=destination(world,a),town=isTown(a.to)
  if(!t)return 'Choose a harbour.'
- const ports=town?v.builds.filter(o=>o.done&&['wharf','harbour'].includes(o.kind)&&holdAt(v,o.x,o.z)===t)
+ const ports=town?v.builds.filter(o=>o.done&&['wharf','harbour'].includes(o.kind)&&landOf(v,o)===t)
   .map(landing=>({...berthOf(landing),landing})).sort((a,z)=>hypot(a.x-b.x,a.z-b.z)-hypot(z.x-b.x,z.z-b.z)):[t]
  let close=false
  for(const port of ports){
@@ -84,7 +84,7 @@ function plan(world,c,b,a){
 }
 export function setRoute(world,c,a){
  const b=c.near().find(b=>b.done&&b.kind==='wharf'&&b.id===a.b)
- if(!b||holdAt(world.w.province,b.x,b.z)!==c.h)return 'Choose a finished barge landing.'
+ if(!b||landOf(world.w.province,b)!==c.h)return 'Choose a finished barge landing.'
  if(!c.d.lines?.[b.id])landings(world,c)
  const l=c.d.lines[b.id],next=plan(world,c,b,a)
  if(typeof next==='string')return next

@@ -1,7 +1,7 @@
 import {sawFight} from './blade.js'
 import {fallMove} from './decks.js'
 import {postAction} from './seaPosts.js'
-import {fitMine,packMine,looseRoof,staleAir,airLimit} from '../shared/mineWorks.js'
+import {fitMine,packMine,looseRoof,staleAir,airLimit,unfit} from '../shared/mineWorks.js'
 import {floodCut,advanceWater,mineTool,poolAt} from '../shared/mineWater.js'
 import {ours} from '../shared/clans.js'
 import {guardDoors} from './doorways.js'
@@ -23,7 +23,7 @@ import {chestSize} from '../shared/goods.js'
 import {canBuild,materials,have,give,pay,gather,reward,emptyGoods,spillChest} from './goods.js'
 import {district} from '../shared/streets.js'
 import {findBeach} from '../shared/expedition.js'
-import {townAt,inDig,walkable,placementError,pierLanding,square,strokeLow,stampGround} from '../shared/lakeside.js'
+import {townAt,fittings,inDig,walkable,placementError,pierLanding,square,strokeLow,stampGround} from '../shared/lakeside.js'
 import {footing,doorway,tieFloor,grading,at as placed} from '../shared/foundation.js'
 import {anyFurniture} from '../shared/workshop.js'
 import {refit} from '../shared/joinery.js'
@@ -43,8 +43,10 @@ import {worked,opening} from '../shared/earthArchive.js'
 import {digCheck,checkStroke,ARCHIVE_LIMIT} from '../shared/digging.js'
 import {found,tended,finishing} from './holds.js'
 import {reserveAt} from '../shared/reserves.js'
-import {partOf,holdAt,whereIs} from '../shared/holds.js'
-import {swath,malletReach} from '../shared/works.js'
+import {manages} from '../shared/stores.js'
+import {hung,wallOf} from '../shared/torches.js'
+import {partOf,holdAt,landAt,landOf,whereIs} from '../shared/holds.js'
+import {works,swath,malletReach} from '../shared/works.js'
 import * as fleet from './navy.js'
 import {roadThreat} from '../shared/marches.js'
 import {deckMove} from './steamers.js'
@@ -200,6 +202,11 @@ export function expedition(world,p,a){
   }
   if(['haul','climb'].includes(a.op))return
  }
+ if(a.op==='unfit'){
+  if(typeof a.id!=='string'||a.id.length>60)return
+  const h=holdAt(land,q.x,q.z),said=unfit(land,q,a.id,id=>ours(id,p)||manages(h,p),Object.values(world.people),goods=>give(p,goods))
+  return said&&notify(said)
+ }
  if(['priority','cancel','salvage'].includes(a.op)){
   const index=land.builds.findIndex(b=>b.id===a.id)
   if(index<0)return
@@ -209,6 +216,8 @@ export function expedition(world,p,a){
   if(!canBuild(world.w,p,b))return notify('You cannot change this building.')
   if(a.op==='priority'){
    land.builds.splice(index,1)
+  // Torches come down with the wall they hang on.
+  for(let i=land.builds.length;i--;)if(land.builds[i].wall===b.id)land.builds.splice(i,1)
    land.builds.unshift(b)
    return
   }
@@ -220,7 +229,7 @@ export function expedition(world,p,a){
   if(b.herd)return notify('Empty the pen before taking it down.')
    if(b.kind==='airSlip'&&b.planeStage>0)return notify('Finish and launch the floatplane on the slipway first.')
   if(seat){
-   if(land.builds.some(o=>o.herd&&holdAt(land,o.x,o.z)===seat))return notify('Empty the pens first.')
+   if(land.builds.some(o=>o.herd&&landOf(land,o)===seat))return notify('Empty the pens first.')
    if(seat.owner!==p.id)return notify('Only the owner can remove the fire.')
    const d=land.hearths[b.id]
    if(d.waiting?.length||Object.keys(d.rack||{}).length||d.spares?.length||Object.values(d.stock).some(n=>n>0))return notify('Empty the town store first.')
@@ -249,6 +258,10 @@ export function expedition(world,p,a){
   if(typeof a.kind!=='string'||!Object.hasOwn(plans,a.kind)||![a.x,a.z,a.r].every(Number.isFinite)||distance(q,a)>43)return
   const {w,d}=plans[a.kind],fine=w<3.2&&d<3.2&&!Object.hasOwn(pieces,a.kind)?10:2,to=n=>Math.round(n*fine)/fine
   const b={id:world.w.serial+1,kind:a.kind,x:to(a.x),z:to(a.z),r:Math.abs(Math.round(a.r))%4,owner:p.id,paid:{},count:0,done:false}
+  if(b.kind==='torch'&&a.hook!=null){
+   if(![a.hook,a.turn].every(Number.isFinite)||a.hook<q.y-.3||a.hook>q.y+3.4||distance(q,a)>8)return
+   Object.assign(b,{x:Math.round(a.x*100)/100,z:Math.round(a.z*100)/100,r:0,hook:Math.round(a.hook*100)/100,turn:Math.round(a.turn*100)/100})
+  }
   const underground=inDig(chart,q)
   if(underground){
    if(distance(q,b)>9||q.swim)return notify('Stand closer on dry rock')
@@ -265,7 +278,10 @@ export function expedition(world,p,a){
   if(Number.isInteger(a.step)&&Math.abs(a.step)<=16)b.step=a.step
   if(!tieFloor(b,level,a.tie)&&b.grid&&(a.tie!=null||b.x%3||b.z%3))return notify('The foundation changed. Aim again.')
   delete b.grid;delete b.step
-  restOn(b,level,chart)
+  if(hung(b))b.wall=wallOf(chart,land.builds,b)
+  else restOn(b,level,chart)
+  // Out on a town's land its own people build. Everybody else lights a fire.
+  if(!holdAt(land,b.x,b.z)){const far=landAt(land,b.x,b.z);if(manages(far,p))b.land=far.id;else if(far&&works[b.kind]&&!works[b.kind].capacity&&b.kind!=='camp'&&!(underground&&fittings.includes(b.kind)))return notify('This is land of '+far.name+'. Light a founding fire of your own first.')}
   if(!canBuild(world.w,p,b))return notify('The owner has not shared this town with you. Ask for an invitation to their clan.')
   const error=placementError(land,chart,b,q,world.active.values(),p.id,underground)
   if(error)return notify(error)
@@ -299,7 +315,7 @@ export function expedition(world,p,a){
    while(!b.done&&world.work(b,p,false,true));
    if(b.done)return world.emit({type:'shoreHit',at:{x:b.x,y:b.y,z:b.z},sound:b.block?'metal':'wood',id:p.id})
   }
-  return world.msg(p.name+' planned a '+(b.block?'Foundation':plans[b.kind].name).toLowerCase()+''+(holdAt(land,b.x,b.z)?' in '+holdAt(land,b.x,b.z).name:' near '+chart.nearest(q.x,q.z).name),'build')
+  return world.msg(p.name+' planned a '+(b.block?'Foundation':plans[b.kind].name).toLowerCase()+''+(landOf(land,b)?' in '+landOf(land,b).name:' near '+chart.nearest(q.x,q.z).name),'build')
  }
  // Building mode puts a plan up with the button that drew it, a board at a time.
  if(a.op==='raise'){
@@ -417,7 +433,8 @@ function workShore(world,p,a,notify){
    const mode=strokes[stroke].fit
    if(a.fill===true&&(mode==='track'||mode==='prop'))return notify(packMine(v,q,mode,p.id,Object.values(world.people),goods=>give(p,goods)))
    const occupied=(x,y,z)=>Object.values(world.people).some(u=>u.travel&&Math.hypot(u.travel.x-x,u.travel.y-y,u.travel.z-z)<.7)
-   return notify(fitMine(atlas,v,q,mode,p.id,cost=>pay(p,cost),occupied))
+   const at=a.track,aim=(mode==='track'||mode==='prop')&&at&&[at.x,at.z,at.yaw].every(Number.isFinite)&&Math.hypot(at.x-q.x,at.z-q.z)<7?{x:at.x,z:at.z,yaw:at.yaw,most:Number.isFinite(at.most)?at.most:undefined,may:id=>ours(id,p)}:undefined
+   return notify(fitMine(atlas,v,q,mode,p.id,cost=>pay(p,cost),occupied,aim))
   }
   if(strokes[stroke].water)return notify(mineTool(atlas,v,q,strokes[stroke].water,cost=>pay(p,cost),p.id))
   const fill=k==='shovel'&&a.fill===true,width=k==='shovel'?a.width:undefined

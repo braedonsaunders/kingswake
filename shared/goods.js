@@ -8,7 +8,7 @@ import {findNames,findWeights} from './materials.js'
 import {planePartNames,planePartWeights} from './planeCraft.js'
 // Read-only views for prices, recipes and the inventory. Only the server moves goods.
 import {ours} from './clans.js'
-import {townHere,manages,stockOf,roomFor,storesOf} from './stores.js'
+import {reach,townHere,manages,stockOf,roomFor,storesOf} from './stores.js'
 export {manages,townHere,stockOf,purse,carried,suppliesAt} from './stores.js'
 import {carriedWeight,gearWeight,racked} from './equipment.js'
 import {works,jettyEnd} from './works.js'
@@ -41,7 +41,9 @@ export function harbourHere(w,p){
  if(p.district)return p.district
  const h=townHere(w,p)
  if(h){
-  const b=w.province.builds.find(b=>b.kind==='harbour'&&b.done&&townHere(w,p,b)?.id===h.id)
+  // Out on the land one has to be standing by the pier itself.
+  const far=Math.hypot(h.x-p.travel.x,h.z-p.travel.z)>=reach
+  const b=w.province.builds.find(b=>b.kind==='harbour'&&b.done&&townHere(w,p,b)?.id===h.id&&(!far||Math.hypot(b.x-p.travel.x,b.z-p.travel.z)<reach))
   if(b)return 'own.'+b.id
  }
  return null
