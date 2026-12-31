@@ -1,4 +1,4 @@
-import {personAt,buildingSpec,routePoints,samplePolyline,hourOf} from './settle/kit.js'
+import {personAt,buildingSpec,routePoints,samplePolyline,hourOf,folkOf} from './settle/kit.js'
 import {weatherAt} from './skies.js'
 import {from} from './plan.js'
 import {streetTime,stopped} from './rounds.js'
@@ -49,7 +49,7 @@ export function villager(s,p,w){
 // then pair street-pair and idle neighbours from lake time alone.
 export function villagePoses(s,w){
  const occupied=[],all=new Map()
- for(const p of s.settle.people||[]){
+ for(const p of folkOf(s.settle)){
   const at=villager(s,p,w)
   all.set(p.id,at)
   if(at.hidden)continue
@@ -57,8 +57,9 @@ export function villagePoses(s,w){
   // second person jump a full shoulder width on crossing the boundary.
   for(const o of occupied){
    const d=hypot(o.x-at.x,o.z-at.z)
-   // Nobody is shoved off a chair.
-   if(d<.82&&!at.seated&&!o.seated)at.x+=.82-d
+   // Nobody is shoved off a chair. The settlement has already made room, so
+   // only those it could not place are moved here.
+   if(d<.8&&!at.seated&&!o.seated)at.x+=.8-d
   }
   occupied.push(at)
  }

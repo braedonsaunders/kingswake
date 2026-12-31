@@ -21,6 +21,7 @@ import {yardCasts} from './yardCasts.js'
 import {deckCasts} from './deckCasts.js'
 import {southLakeCasts} from './southLakeCasts.js'
 import {villageCasts} from './villageCasts.js'
+import {siteCasts} from './siteCasts.js'
 import {sites,siteById,floatPose} from './sites.js'
 import {fairWatch,fairLife} from './fairLife.js'
 import {women,child,absent,reactionAt} from './citizens.js'
@@ -31,8 +32,8 @@ const grid=new Map(),cell=192,index=(i,j)=>i+j*4096
 export const casts=[]
 const keys=new Set()
 const walkers=new Set(['walk','run','crate','barrow','pail','shoulder','ledger','staff','haul'])
-export function cast({id,x,z,r=30,yaw=0,y=0,people,pose=stand,site,prepare,village,deck,active,roster}){
- const c={id,x,z,r,yaw,y,site,people,pose,prepare,village,deck,active,roster,c:cos(yaw),s:sin(yaw)}
+export function cast({id,x,z,r=30,yaw=0,y=0,people,pose=stand,site,prepare,village,deck,active,roster,rig}){
+ const c={id,x,z,r,yaw,y,site,people,pose,prepare,village,deck,active,roster,rig,c:cos(yaw),s:sin(yaw)}
  for(const p of people){
   const key=id+'.'+p.id
   if(!id||p.id==null||keys.has(key))throw Error('Invalid population key '+key)
@@ -184,6 +185,7 @@ southLakeCasts(siteById,cast)
 yardCasts(siteById,cast)
 deckCasts(siteById,cast)
 villageCasts(sites,cast)
+siteCasts(sites,cast)
 
 export function castPeople(world,q,reach=210,villagesOnly=false){
  const {atlas,w}=world,players=[...world.active?.values()||[]].filter(p=>(p.travel||p.flight)&&!p.soar)
