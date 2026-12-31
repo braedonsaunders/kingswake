@@ -12,7 +12,7 @@ import {placesIn,cramped,seatsAt} from './interiors.js'
 import {applySiteReach} from '../stopReach.js'
 import {mistHookCycle} from '../mistHook.js'
 import {milkCarts} from './verner.js'
-import {residents} from '../residents.js'
+import {residents,houseDog,placeSize} from '../residents.js'
 
 const {sin,cos,hypot,atan2,min,max,abs,floor,PI}=Math
 
@@ -1520,13 +1520,11 @@ export function planPlace(rawPlace,{register=false}={}) {
    })
   }
  }
- // Guarantee villages and settled clusters have a dog and backyard hens even if unauthored.
+ // There is a dog wherever people live, and villages and settled clusters keep
+ // backyard hens even if nobody wrote them in.
+ const lane=place.paths?.[0]
+ if(!place.floating)houseDog(place.size==='village'?'village':placeSize({settle:place}),settleBeasts,lane?(lane[0]+lane[2])*.5:2,lane?(lane[1]+lane[3])*.5:4)
  if(!place.floating&&(place.size==='village'||(place.size==='cluster'&&buildings.length>=3))){
-  if(!settleBeasts.some(bs=>bs.kind==='dog')){
-   const p0=place.paths?.[0]
-   const dx=p0?(p0[0]+p0[2])*.5:2,dz=p0?(p0[1]+p0[3])*.5:4
-   settleBeasts.push({kind:'dog',x:dx,z:dz,a:0,r:8})
-  }
   if(!settleBeasts.some(bs=>bs.kind==='hen')){
    const home=buildings.find(b=>['house','cabin','barn','inn','cookhouse'].includes(b.type))
    if(home){

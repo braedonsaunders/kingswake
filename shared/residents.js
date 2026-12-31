@@ -7,7 +7,7 @@
 import {isFrenchName} from './quebec.js'
 import {QC_CAST} from './voiceBase.js'
 
-const {floor,hypot,max,min}=Math
+const {abs,cos,sin,floor,hypot,max,min}=Math
 
 // How many people a kind of place holds, fewest and most.
 export const sizes={town:[25],city:[25],village:[14,25],hamlet:[6,12],camp:[5,10],homestead:[2,4],post:[1,1],curio:[0,0],gang:[0]}
@@ -39,6 +39,32 @@ export function placeSize(s){
  if(s.land)return s.house?'homestead':'curio'
  // A car or a plane found in the bush has nobody by it unless somebody does.
  return built[s.id]||(s.way&&(!s.id.startsWith('find.')||s.folk?.length)?'post':'curio')
+}
+
+// Somewhere people live, there is a dog about.
+const lived=new Set(['village','hamlet','camp','homestead'])
+export function houseDog(size,beasts,x,z){
+ if(lived.has(size)&&!beasts.some(b=>b.kind==='dog'))beasts.push({kind:'dog',x,z,a:0,r:8})
+ return beasts
+}
+// How far it is from a spot to the nearest thing standing.
+export const roomAt=(solids,x,z)=>solids.reduce((room,o)=>{
+ if(o.r)return min(room,hypot(x-o.x,z-o.z)-o.r)
+ const c=cos(o.a||0),n=sin(o.a||0),u=c*(x-o.x)-n*(z-o.z),v=n*(x-o.x)+c*(z-o.z)
+ return min(room,hypot(max(0,abs(u)-o.w/2),max(0,abs(v)-o.d/2)))
+},9)
+// A dog keeps to a patch that nothing stands in, so it never walks through a
+// wall. One written into a tight corner moves to the nearest open ground.
+export function dogPatch(beasts,solids){
+ for(const b of beasts){
+  if(b.kind!=='dog')continue
+  let room=roomAt(solids,b.x,b.z),x=b.x,z=b.z
+  for(let out=1;out<=9&&room<2.5;out++)for(let i=0;i<12;i++){
+   const u=b.x+sin(i*Math.PI/6)*out,v=b.z+cos(i*Math.PI/6)*out,open=roomAt(solids,u,v)
+   if(open>room){room=open;x=u;z=v}
+  }
+  b.x=x;b.z=z;b.r=max(0,min(b.r??6,room-.4))
+ }
 }
 
 // Somebody for each thing that wants doing: the craft, what they are seen

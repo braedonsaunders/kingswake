@@ -10,6 +10,7 @@ import {wireSiteMarks} from './siteRounds.js'
 import {markReach} from './stopReach.js'
 import {floatingPose,floatingHeightAt} from './floatingDeck.js'
 import {mistHookCycle} from './mistHook.js'
+import {dogPatch} from './residents.js'
 import {movingSiteById,movingToWorld,movingWaveAt,movingSiteFloor,movingSiteOver,carryOnMovingSite} from './movingSites.js'
 
 const {sin,cos,hypot,abs,min,max,floor,ceil,atan2,PI}=Math
@@ -21,6 +22,7 @@ export const sites=[...wonders,...cities.map(c=>c.site)].map((s,index)=>{
  return Object.assign(s,{index,c,n,r:s.r||30,floors:s.floors||[],solids:s.solids||[],marks:s.marks||[],clear:[...s.clear||[],...(s.city?[]:s.dirt||[]).map(([x0,z0,x1,z1,r])=>({x0,z0,x1,z1,r,path:true}))],shape:s.shape||[]})
 })
 wireSiteMarks(sites)
+for(const s of sites)if(s.beasts&&!s.settle?.floating)dogPatch(s.beasts,s.solids)
 export const siteById=new Map(sites.map(s=>[s.id,s]))
 export const toWorld=(s,x,z)=>({x:s.x+s.c*x+s.n*z,z:s.z-s.n*x+s.c*z})
 export const toLocal=(s,x,z)=>{const dx=x-s.x,dz=z-s.z;return {x:s.c*dx-s.n*dz,z:s.n*dx+s.c*dz}}
