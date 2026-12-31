@@ -185,7 +185,8 @@ test('West Arm sheets stream only on approach and both sides of a join match the
   return bytes(gunzipSync(readFileSync(join(pub,'lake',name))))
  }
  const client=await surveySheets(Object.assign(a,{ensureAt:async()=>{},prefetchNear:()=>{}}),41000,21000,read)
- assert.deepEqual(reads,[])
+ // Far from the shore there is only the land behind it.
+ assert.ok(reads.length&&reads.every(n=>n.startsWith('inland/')))
  const x=-39844,z=-1699
  assert.ok(!client.hasAt(x,z))
  await Promise.all([client.ensureAt(x,z,2100),client.ensureAt(x,z,2100)])

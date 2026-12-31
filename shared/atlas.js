@@ -85,8 +85,22 @@ function* readAtlas(buffer,country,tiled){
   const u=fx|0,v=fz|0,i=u+v*nx,tx=fx-u,tz=fz-v
   return ((field[i]*(1-tx)+field[i+1]*tx)*(1-tz)+(field[i+nx]*(1-tx)+field[i+nx+1]*tx)*tz)*.25
  }
- const fast=(x,z)=>x>50600?valley(x,z,sample(clearance,x,z)):sample(clearance,x,z)
- const sounding=bed?(x,z)=>sample(bed,x,z):(x,z)=>Math.max(0,-fast(x,z))
+ // Which ground is asked for. 2 is today's, with laser heights on all the
+ // land. Saves still need 1, with only the shore survey, and 0, before it.
+ let era=2
+ const chartAt=(x,z)=>x>50600?valley(x,z,sample(clearance,x,z)):sample(clearance,x,z)
+ // The twenty metre chart knows depth and clearance. On dry land the laser
+ // sheet, once it is here, says how high the ground stands.
+ function fast(x,z){
+  const s=chartAt(x,z)
+  if(era<2||!country)return s
+  const h=country.inlandAt(x,z)
+  if(h===null)return s
+  if(s>0)return h>.35?h:.35
+  return h>.6&&!water(x,z)?h:s
+ }
+ const measuredAt=(x,z)=>era===2&&!!country&&country.inlandAt(x,z)!==null
+ const sounding=bed?(x,z)=>sample(bed,x,z):(x,z)=>Math.max(0,-chartAt(x,z))
  // Cache the winding test over 64 × 48 m rectangles. An edge wholly
  // east of this rectangle changes ray parity only at its two endpoint
  // heights. Duplicate endpoints cancel. Only edges crossing this column
@@ -220,12 +234,20 @@ function* readAtlas(buffer,country,tiled){
  // The Sturgeon approach fills fan out from the bridge ends. Their
  // engineered slope must meet the same bed the road was graded on.
  const abutments=bridges.filter(b=>b.road===52&&b.long>50).flatMap(b=>[b.p[0],b.p.at(-1)])
- const original=country?(x,z)=>country.shape(x,z,height(x,z)):height
+ const original=country?(x,z)=>country.shape(x,z,height(x,z),undefined,measuredAt(x,z)):height
  const surveyAt=(x,z)=>country?.crowns(x,z)?1:0
- const heightBeforeSurvey=(x,z)=>grade(x,z,mould(x,z,original(x,z)))
+ // What lay here before the shore survey, and before the inland one. Roads
+ // are today's in both, so that none has a step beside an old foundation.
+ function old(then,f,x,z){
+  const now=era
+  era=then
+  try{return grade(x,z,mould(x,z,f(x,z)))}finally{era=now}
+ }
+ const heightBeforeSurvey=(x,z)=>old(0,original,x,z)
+ const heightBeforeLaser=(x,z)=>old(1,ground,x,z)
  function ground(x,z){
   const tile=country?.crowns(x,z)
-  if(!tile)return country?country.shape(x,z,height(x,z),water):height(x,z)
+  if(!tile)return country?country.shape(x,z,height(x,z),water,measuredAt(x,z)):height(x,z)
   let d=country.lastEdge=lakeEdge(x,z)
   if(!tile.cells&&d<6&&narrows(x,z)){
    const signed=rimDistance(x,z,tile,d)
@@ -235,12 +257,12 @@ function* readAtlas(buffer,country,tiled){
     // sounding alone and never raise a shoal above the surface.
     const shoal=signed*(.25-.217*ridge(x,z)),fade=rimWeight(x,z,d)
     if(fade===1)return shoal
-    const old=country.shape(x,z,height(x,z),water)
+    const old=country.shape(x,z,height(x,z),water,measuredAt(x,z))
     country.lastEdge=-signed
     return Math.min(0,old+(shoal-old)*fade)
    }
    d=signed
-  }else if(water(x,z))return country.shape(x,z,height(x,z),water)
+  }else if(water(x,z))return country.shape(x,z,height(x,z),water,measuredAt(x,z))
   // Away from the narrows keep the chart outline and the old
   // bed of each brook and pond.
   const near=country.nearWater(x,z)
@@ -316,7 +338,7 @@ function* readAtlas(buffer,country,tiled){
   if(narrows(x,z)&&lakeEdge(x,z)<6)return shaped(x,z)<0
   return sitesNear(x,z).some(s=>s.shape.length)?(shaped(x,z)||(water(x,z)?-1:1))<0:water(x,z)
  }
- return {ports,coast,country,still,height:shaped,raw,surveyAt,surveyVersion:1,heightBeforeSurvey,fast:(x,z)=>surveyAt(x,z)||x>49960&&z>-10700&&z<-4400?shaped(x,z):mould(x,z,fast(x,z)),
+ return {ports,coast,country,still,height:shaped,raw,surveyAt,surveyVersion:1,heightBeforeSurvey,heightBeforeLaser,fast:(x,z)=>surveyAt(x,z)||x>49960&&z>-10700&&z<-4400?shaped(x,z):mould(x,z,fast(x,z)),
   sounding:depth,water:afloat,nearest,lonlat,bounds:{minX:-44000,maxX:44000,minZ:-16000,maxZ:16000},
   *_seatSteps(changed){yield* seatSteps(baseGround,changed);seatCities(baseGround,changed)},_reseat:changed=>{seatSettle(baseGround,changed);seatCities(baseGround,changed)}}
 }

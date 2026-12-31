@@ -151,6 +151,6 @@ export function loadAtlas(startX=-22152,startZ=-445){
    }
   }
 
-  return surveySheets(Object.assign(chart,{ensureAt,prefetchNear,streamAround}),startX,startZ,readGzip)
+  return surveySheets(Object.assign(chart,{ensureAt,prefetchNear,streamAround}),startX,startZ,readGzip,seat)
  })().catch(e=>{atlas=undefined;throw e})
 }

@@ -9,6 +9,8 @@ self.onmessage=({data})=>{
   self.postMessage({ready:true})
  }else if(data.sheet){
   land.addSheet(data.sheet)
+ }else if(data.drop!==undefined){
+  land.dropSheet(data.drop)
  }else if(data.tile){
   land.stampTile(...data.tile)
  }else{

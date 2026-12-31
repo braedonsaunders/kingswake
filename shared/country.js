@@ -4,6 +4,7 @@ import {addReaches,waterJoin} from './mattawa.js'
 // are in docs/geography.md. Baked by tools/bake-land.py.
 import {surveyed} from './forestStand.js'
 import {readRelief,coverage,sheetKey,sheetSide} from './lidar.js'
+import {inlandHeight,inlandSide} from './inland.js'
 import {field} from './field.js'
 
 export const covers=['forest','marsh','swamp','fen','bog','field','meadow','thicket','rock','beach','road']
@@ -15,7 +16,7 @@ const plane=(nx>>2)*(nz>>2)
 const cell=96,coarse=960,reach=40
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 
-export function decodeCountry(buffer,tiled=null,laser=null,sheets){
+export function decodeCountry(buffer,tiled=null,laser=null,sheets,inland){
  let head,block,cover,canopy
  if(tiled){
   ({head,block,cover,canopy}=tiled)
@@ -65,12 +66,24 @@ export function decodeCountry(buffer,tiled=null,laser=null,sheets){
   streams.push({id:i,name:called[i]?head.names[called[i]-1]:'',points:p,levels,half:widths[i]/40,box:box([p])})
  })
  addReaches(waters)
- return surveyCountry({waters,streams,cover,canopy,quiet:[],sheets,relief:laser?readRelief(laser):null})
+ return surveyCountry({waters,streams,cover,canopy,quiet:[],sheets,inland,relief:laser?readRelief(laser):null})
 }
 
 // The coast worker needs the survey and the town clearings, but has
 // its own moving cache of nearby brooks and pond edges.
-export function surveyCountry({waters,streams,cover,canopy,quiet,relief=null,sheets=new Map()}){
+export function surveyCountry({waters,streams,cover,canopy,quiet,relief=null,sheets=new Map(),inland=new Map()}){
+ // The sheet last asked for. Most questions fall on the same one again.
+ let lastKey=null,last=null
+ function inlandAt(x,z){
+  const key=sheetKey(floor(x/inlandSide),floor(z/inlandSide))
+  if(key!==lastKey){lastKey=key;last=inland.get(key)}
+  return last?inlandHeight(last,x,z):null
+ }
+ function addInland(tile){
+  inland.set(sheetKey(tile.x/inlandSide,tile.z/inlandSide),tile)
+  lastKey=null
+  land.stamp++
+ }
  function crowns(x,z){
   if(relief&&x>=relief.x&&z>=relief.z&&x<relief.x+relief.width&&z<relief.z+relief.height)return relief
   return sheetAt(x,z)
@@ -86,6 +99,15 @@ export function surveyCountry({waters,streams,cover,canopy,quiet,relief=null,she
   sheets.set(sheetKey(tile.x/sheetSide,tile.z/sheetSide),tile)
   land.stamp++
   land.onSheet?.(tile)
+ }
+ // A page lets go of the country it has left far behind.
+ function dropSheet(key){
+  sheets.delete(key)
+  land.onDrop?.(key)
+ }
+ function dropInland(key){
+  inland.delete(key)
+  lastKey=null
  }
  function index(list){
   const map=new Map()
@@ -221,7 +243,8 @@ export function surveyCountry({waters,streams,cover,canopy,quiet,relief=null,she
   return share
  }
  // The shape of the ground close to. h is the surveyed height above the lake.
- function shape(x,z,h,lake){
+ // Where h is a laser height it already has every swell of rock in it.
+ function shape(x,z,h,lake,measured){
   const c=at_(x,z),k=hush(c,x,z)
   if(k<=0)return h
   const g=h,m=mix(x,z)
@@ -232,7 +255,7 @@ export function surveyCountry({waters,streams,cover,canopy,quiet,relief=null,she
     const low=-.34+.62*field(x*.19,z*.19)+.34*(field(x*.61+9,z*.61)-.35)
     h+=(low-h)*wet*ease((2.2-h)/1.4)
    }else if(wet>.01)h+=wet*(.3*field(x*.23,z*.23)-.22)
-   if(m[8]>.01){
+   if(m[8]>.01&&!measured){
     // Whalebacks: long swells of bare granite, combed one way by the ice.
     const a=x*.9+z*.44,b=z*.9-x*.44,n=field(a*.021,b*.052)
     h+=m[8]*ease((h-.3)/1.6)*(2.6*ease((n-.42)/.4)+.5*field(a*.09,b*.16)-.5)
@@ -354,7 +377,7 @@ export function surveyCountry({waters,streams,cover,canopy,quiet,relief=null,she
   land.onStamp?.(tx,ty,tw,th,tCov,tCan,tile)
  }
  const land={coarse:false,stamp:0,wild:(x,z)=>hush(at_(x,z),x,z),waters,streams,settle,strand,stampTile,shape,still,waterAt,nearWater,brookNear,mix,forest,
-  crowns,sheetAt,addSheet,snapshot:()=>({waters,streams,cover,canopy,quiet,relief,sheets}),
+  crowns,sheetAt,addSheet,dropSheet,inlandAt,addInland,dropInland,snapshot:()=>({waters,streams,cover,canopy,quiet,relief,sheets}),
   // The bare survey, square edges and all, for drawing charts from.
   survey:(x,z)=>code(x,z)&15,
   cover:(x,z)=>covers[spot(x,z)&15],kind:(x,z)=>spot(x,z)&15,soil:(x,z)=>soils[spot(x,z)>>4]}
