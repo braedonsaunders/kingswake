@@ -66,9 +66,11 @@ export function distantSettle(b,s){
  }
 }
 
-// Detailed builder called lazily by src/sites.js when the player approaches.
-export function* settle(kit){
- const {site:s,palette,ground}=kit,place=s.settle,boats=[]
+// Everything in a village that stays where it is put, one thing at a time, each
+// named as it is finished. The collision bake (tools/solidBake.mjs) runs this
+// same list and nothing else.
+export function* stillThings(kit,boats=[]){
+ const {site:s,palette,ground}=kit,place=s.settle
  kit.doors=[]
  kit.chimneys=[]
  straw(palette)
@@ -83,14 +85,13 @@ export function* settle(kit){
   }else{
    yield* drawBuilding(kit,bldg,y)
   }
+  yield bldg.id
  }
- let yn=0
  for(const bldg of place.buildings||[]){
   if(!bldg._yard)continue
   drawYard(kit,bldg,bldg._y??bldg.y??ground(bldg.x,bldg.z))
-  if(++yn%2===0)yield
+  yield bldg.id+' yard'
  }
- let n=0
  kit.seasonal=[]
  kit.seasonalEvents=[]
  for(const pr of place.props||[]){
@@ -130,8 +131,13 @@ export function* settle(kit){
    if(custom)custom(kit,pr,boats)
    else drawProp(kit,pr,boats)
   }
-  if(++n%3===0)yield
+  yield pr.id||pr.custom||pr.type
  }
+}
+// Detailed builder called lazily by src/sites.js when the player approaches.
+export function* settle(kit){
+ const boats=[],{site:s,ground}=kit
+ yield* stillThings(kit,boats)
  // By a fire one sits on a round off the woodpile, elsewhere on a stool.
  for(const [i,q] of seatsOutdoors(s).entries()){
   const y=q.y??ground(q.x,q.z),m=kit.b.at(q.x,y,q.z,q.a)
