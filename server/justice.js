@@ -452,7 +452,8 @@ function approach(post,g,b,speed,now){
  const {d}=post
  const wild=!d.reserved(g.x,g.z)||!d.reserved(b.x,b.z)||abs(g.y-b.y)>.58&&distance(g,b)<5||abs(g.y-d.ground(g.x,g.z))>.45
  if(wild){g.route=null;g.dest=null}
- else if(!g.dest||distance(g.dest,b)>2.4||now>=g.routeAt){
+ // The further off somebody is, the less a few metres of theirs changes the way there.
+ else if(!g.dest||distance(g.dest,b)>max(2.4,distance(g,b)*.2)||now>=g.routeAt){
   const open=straight(d,g,b)
   g.dest=point(b)
   g.route=open?[]:detour(d,g,b)
