@@ -6,7 +6,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
-import {peopleNear} from '../server/citizens.js'
+import {peopleNear,frighten} from '../server/citizens.js'
+import {reactionAt} from '../shared/citizens.js'
+import {lawAt} from '../shared/lawPlaces.js'
 import {castPeople} from '../shared/population.js'
 import {sites} from '../shared/sites.js'
 import {sitePeople} from '../shared/sitePeople.js'
@@ -66,4 +68,32 @@ test('everybody who lives somewhere comes from the one population',()=>{
   if(n)own.push(row.id+' draws '+n+' of its own')
  }
  ends(own,89,'outside shared/population.js')
+})
+
+// The law, everywhere.
+const governed=rows.filter(r=>(r.size==='village'||r.size==='city'||r.size==='town')&&!r.site?.crawler&&!r.site?.drift&&!r.site?.settle?.floating)
+const ground=r=>lawAt(world.atlas,r.port?.landX??r.x,r.port?.landZ??r.z,40)
+test('every village, city and town has a watch',()=>{
+ ends(governed.filter(r=>!ground(r)).map(r=>r.id),0,'no watch')
+})
+test('every watch has ground to stand on and boards to sit in',()=>{
+ ends(governed.filter(r=>{
+  const d=ground(r)
+  if(!d?.precinct)return false
+  const beats=d.beats()
+  return beats.length<2||!d.boards||beats.some(([[u,v]])=>d.blocked(d.port.x+u,d.port.z+v))
+ }).map(r=>r.id),0,'no posts or boards')
+})
+test('a shot beside anybody anywhere sends them for cover',()=>{
+ const faults=[]
+ for(const row of lived){
+  at(row,13)
+  const list=about(row).filter(t=>t.key)
+  for(const t of list){
+   frighten(world,{x:t.x+4,y:t.y,z:t.z,yaw:0},[t],null,null,true)
+   if(!reactionAt(world.w,t.key)){faults.push(row.id+' '+t.key);break}
+  }
+  world.w.province.casualties={}
+ }
+ ends(faults,0,'carried on as before')
 })

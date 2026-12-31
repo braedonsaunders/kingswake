@@ -760,9 +760,9 @@ function patrol(w,post,g,now,engaged){
    }
    goal=g.cover.at||g
   }
-  // A patrol rides until it is near enough to need its own feet.
-  if(g.mounted&&(r<16||g.limp>now))g.mounted=false
-  approach(post,g,goal,g.mounted?8.4:g.limp>now?2.3:j.level?4.95-min(1.4,max(0,now-h.started-35)*.025):2.2,now)
+  // A patrol comes on at a run until it is near enough to take care.
+  if(g.hurry&&(r<16||g.limp>now))g.hurry=false
+  approach(post,g,goal,g.hurry?6.2:g.limp>now?2.3:j.level?4.95-min(1.4,max(0,now-h.started-35)*.025):2.2,now)
  }
  if(hostile&&close&&!(now<g.stun)&&!g.wind){
   const side=g.flank||(g.id%2?1:-1),a=g.angle
@@ -1051,10 +1051,10 @@ export function finishJustice(w){
   for(const p of post.people)if(p.justice&&armed(p))p.justice.arrest=0
   for(const g of post.guards)if(g.arrival!==now)patrol(w,post,g,now,engaged)
   for(const g of post.guards){
-   const {id,x,y,z,angle,gun,walk,target,port,hp,maxHp,wind,duration,move,swung,stun,flash,block,braced,down,mounted}=g
+   const {id,x,y,z,angle,gun,walk,target,port,hp,maxHp,wind,duration,move,swung,stun,flash,block,braced,down}=g
    if(!post.people.some(p=>distance(g,p.travel)<215)&&![...w.active.values()].some(p=>p.ship&&distance(g,p.ship)<215))continue
    if(frame?.time===now)frame.points.set(id,{x,y,z})
-   guards.push({id,x,y,z,mounted,open:g.open,stride:g.stride,arrival:g.arrival,officer:g.officer,wound:g.wound,angle,gun,walk,target:target||null,port,hp,maxHp,wind,duration,move,swung,stun,flash,block,braced,down})
+   guards.push({id,x,y,z,open:g.open,stride:g.stride,arrival:g.arrival,officer:g.officer,wound:g.wound,angle,gun,walk,target:target||null,port,hp,maxHp,wind,duration,move,swung,stun,flash,block,braced,down})
   }
   for(const p of post.people){
    const j=p.justice
