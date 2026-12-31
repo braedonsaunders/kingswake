@@ -27,6 +27,8 @@ function plan(d){
  for(let z=d.high;z<d.tip-2;z+=5)for(const x of [-1.6,1.6])add(x,z)
  const data={walls,entries};plans.set(d,data);return data
 }
+// Doorways, gables, lanes and jetties: where somebody can be, and where to look.
+export const hidingPlaces=d=>plan(d).entries
 // Clip the sight line against the actual turned building footprint.
 // Require a wall across the full height of the figure.
 function screened(a,b,wall){
@@ -65,15 +67,15 @@ export function entries(post,players,goal,range,other,split,random=Math.random){
 const observers=w=>[...w.active.values()].map(o=>o.travel||o.ship&&{...o.ship,shipView:true}).filter(Boolean)
 // One more officer for a street that has too few, running in from somewhere
 // nobody is looking. Never more than half a dozen over the usual strength.
-export function reinforce(w,post,goal,now,route){
+export function reinforce(w,post,goal,now,route,cap=post.strength+6,kit){
  const {guards,d}=post
- if(guards.length>=post.strength+6)return
+ if(guards.filter(g=>g.hp).length>=cap)return
  for(const at of entries(post,observers(w),goal,26,null,false).slice(0,6)){
   const steps=route(d,at,goal)
   if(!steps)continue
   const first=guards[0]
   guards.push({id:-(1000000+(++w.w.serial)),port:d.port.id,maxHp:first.maxHp,hp:first.maxHp,path:[{x:at.x,y:at.y,z:at.z}],leg:0,x:at.x,y:at.y,z:at.z,
-   angle:Math.atan2(at.x-goal.x,at.z-goal.z),gun:guards.length%3?undefined:'pistol',route:steps,routeAt:now+3,dest:{x:goal.x,y:goal.y,z:goal.z},next:now+1,arrival:now,rally:now+30})
+   angle:Math.atan2(at.x-goal.x,at.z-goal.z),gun:guards.length%3?undefined:'pistol',route:steps,routeAt:now+3,dest:{x:goal.x,y:goal.y,z:goal.z},next:now+1,arrival:now,rally:now+30,...kit})
   return true
  }
 }

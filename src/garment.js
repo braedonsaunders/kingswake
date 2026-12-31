@@ -4,6 +4,7 @@ import {fitting} from './people.js'
 import {garmentNo} from './tailorShop.js'
 import {piece,stock} from './props.js'
 import {armour} from '../shared/armour.js'
+import {clad} from './armourFit.js'
 // One piece of armour with nobody in it, for the pictures and for the page that
 // turns things round. A figure is cut as one mesh in which every corner knows
 // what it belongs to, so the rest of the person can simply be left out.
@@ -47,6 +48,45 @@ export function garment(k,sex='m',outfit,grade=1){
  }
  const no=a.show?.wear?garmentNo(a.show.wear):-1
  group.keep=a.at==='hands'?(q,i)=>q.getX(i)===0&&q.getW(i)>0:(q,i)=>q.getX(i)===no
+ group.ready=new Promise(done=>{const go=()=>{finish();done(group)};if(cut.ready)go();else cut.waiting.push(go)})
+ return group
+}
+// A full armour set posed on an empty tailor's frame — every worn garment,
+// forged shell and helmet without skin or hair underneath.
+export function armourSet(worn,shield,sex='m',grade=1){
+ const group=new T.Group(),keys=Object.values(worn).filter(Boolean)
+ group.name='Armour mannequin · '+(worn.body||keys[0]||'set')
+ const gear=Object.fromEntries(keys.map(k=>[k,grade]))
+ const p={id:1,name:'nobody',hp:100,tool:'hands',gear,worn:{...worn},look:{sex,face:sex==='w'?'w01':'m01',hairStyle:'bald',wear:sex==='w'?['blouse','skirt']:['shirt','trousers']},belt:[],goods:{}}
+ const keepParts=new Set(clad(p.look,p).wear.map(garmentNo))
+ const who=dressed(p,true),body=who.group.children[0],cut=body.material.userData.cut
+ who.studio=true
+ const finish=()=>{
+  who.update(0,0,0,false,p,0);who.update(.1,0,0,false,p,0)
+  who.group.updateMatrixWorld(true)
+  body.layers.disableAll()
+  who.group.traverse(o=>{if(o!==body&&o.isMesh&&!o.userData.smith)o.visible=false})
+  if(who.shell){
+   who.shell.visible=true;who.shell.castShadow=false
+   who.shell.geometry.userData.shared=true
+  }
+  for(const k of keys)for(const n of bolted[k]||[])who.group.traverse(o=>{
+   if(o.name===n||o.parent?.name===n){o.visible=true;o.traverse(q=>{q.visible=true;q.castShadow=false})}
+  })
+  const shown=new T.SkinnedMesh(only({geometry:cut.levels[0]},(q,i)=>keepParts.has(q.getX(i))||(q.getX(i)===0&&q.getW(i)>0)),body.material)
+  shown.frustumCulled=false;shown.castShadow=false
+  shown.position.copy(body.position);shown.quaternion.copy(body.quaternion);shown.scale.copy(body.scale)
+  who.group.add(shown);shown.bind(body.skeleton,body.bindMatrix)
+  if(shield){
+   const s=fitting(shield)
+   s.traverse(o=>o.castShadow=false)
+   s.position.set(-.34,1.02,.12);s.rotation.set(0,.42,0)
+   who.group.add(s)
+  }
+  group.userData.shown=shown
+  group.release=()=>{who.boiler?.remove?.();who.armourFit?.hat?.release?.()}
+  group.add(who.group)
+ }
  group.ready=new Promise(done=>{const go=()=>{finish();done(group)};if(cut.ready)go();else cut.waiting.push(go)})
  return group
 }

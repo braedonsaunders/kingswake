@@ -11,7 +11,7 @@ export function recordOffence(world,p,port,crime,n,level=2){
  // Save a pre-existing warning fine when escalating to violence.
  if(j.fine&&j.port&&!ledger[j.port]?.fine)(ledger[j.port]??={standing:0}).fine=j.fine
  t.fine=Math.min(180,t.fine+n);t.last=now;t.charge=crime;t.level=t.until>now?Math.max(t.level||0,level):level
- t.until=now+DAY*(t.level===3?3:1);t.cool=480;clock.set(p,now)
+ t.until=now+DAY*(t.level>=3?3:1);t.cool=480;clock.set(p,now)
  t.standing=Math.max(-100,t.standing-Math.max(2,Math.ceil(n*.65)))
  j.renown=Math.max(-100,(j.renown||0)-Math.ceil(n*.35))
  j.heal=now+DAY/6
@@ -26,15 +26,27 @@ export function reportCrime(world,p,at,crime,n,level=2){
  Object.assign(j,{port:port.id,fine:t.fine,charge:crime,level:Math.max(level,t.level),record:(j.record||0)+1,
   warning:false,offenseAt:now,heat:0,grace:now+2.4,seen:now,shock:now+7})
  if(crime==='killing')j.kills=(j.kills||0)+1
+ escalate(world,p)
  // Out of reach of any watch, somebody rides to town for one.
  if(!here&&level>1&&p.travel&&!p.travel.deck&&!j.patrol){
   j.patrol={due:now+45+Math.random()*40,x:at.x,z:at.z}
-  world.msg('Somebody has ridden to '+port.name+' for the watch. A patrol in about a minute.','toll',p.id)
+  world.msg('Word has gone to '+port.name+' for the watch. A patrol in about a minute.','toll',p.id)
  }
- if(!(j.notice>now)||level===3){
+ if(!(j.notice>now)||level>=3){
   j.notice=now+3
   world.msg(charges[crime]+' · '+port.name+' · '+t.fine+' crowns · Standing '+t.standing+' · Renown '+j.renown,'toll',p.id)
  }
+}
+// Dead watchmen and dead townsfolk bring out the garrison.
+export function escalate(world,p){
+ const j=p.justice
+ if(!j?.level)return
+ const kills=j.kills||0,fallen=j.fallen||0
+ const n=fallen>=4||kills>=6?5:fallen>=2||kills>=3?4:fallen?3:0
+ if(n<=j.level)return
+ j.level=n
+ const t=j.towns?.[j.port]
+ if(t){t.level=n;t.until=Math.max(t.until,world.w.time+DAY*3)}
 }
 export function mendName(p,id,n=5){
  const j=p.justice

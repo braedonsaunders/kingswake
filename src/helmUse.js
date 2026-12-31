@@ -4,7 +4,7 @@ import {alongside} from '../shared/steamDeck.js'
 import {Vector3} from 'three'
 import {range,grapple,beach,boardCheck,specs,flagship} from '../shared/navy.js'
 import {district} from '../shared/streets.js'
-import {walled} from './sightline.js'
+import {walled} from '../shared/sightline.js'
 import {placeAt} from '../shared/places.js'
 import {holdAt} from '../shared/holds.js'
 const {sin,cos,abs,hypot,PI}=Math
