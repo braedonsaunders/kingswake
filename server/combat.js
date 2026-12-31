@@ -1,3 +1,4 @@
+import {announce,bladeNear} from './blade.js'
 import {boatTargets,swimAshore} from './getaway.js'
 import {enlist,taken,passage,reoccupy} from './factions.js'
 import {factionAt} from '../shared/factions.js'
@@ -824,6 +825,7 @@ function planAttack(game,e,p,d,clear){
     e.follow=0
     if(!second&&!shot&&!bow&&move!==choice(e))e.adapt=now+4.5
     windUp(e,move,now)
+    if(!shot&&!bow)announce(e,p,now)
     if(e.kind==='mauler'&&move==='crush'){e.duration+=.24;e.wind+=.24}
     if(second)e.beat--
     aimAt(e,p)
@@ -870,7 +872,7 @@ function release(game,e,p,stats){
     const step=knife?.4:.48
     move(game,e,-sin(e.angle)*step,-cos(e.angle)*step,false)
   }
-  if(distance(p,e)>(knife?1.74:e.kind==='archer'?1.95:stats.reach+.23)||abs(e.y-p.y)>1.92||
+  if(!bladeNear(e,p,now)||distance(p,e)>(knife?1.74:e.kind==='archer'?1.95:stats.reach+.23)||abs(e.y-p.y)>1.92||
     !inArc(e,p)||!visible(game,e,p)){
     emit(game,'miss',{enemy:e.id,at:point(e,1.35)})
     return
@@ -918,9 +920,9 @@ export function fight(game,e,c,players){
     }
     const d=distance(e,p);e.angle=bearing(e,p)
     if(e.wind){
-      if(now>=e.wind){e.wind=0;e.swung=now;e.next=now+1.7;if(d<1.67&&visible(game,e,p))defend(game,p,e,10,'knife')}
+      if(now>=e.wind){e.wind=0;e.swung=now;e.next=now+1.7;if(d<1.67&&bladeNear(e,p,now)&&visible(game,e,p))defend(game,p,e,10,'knife')}
     }else if(d>1.34)approach(game,e,p,5)
-    else if(now>e.next){e.move='knife';e.duration=.54;e.wind=now+.54}
+    else if(now>e.next){e.move='knife';e.duration=.54;e.wind=now+.54;announce(e,p,now)}
     return
   }
   const campState=w.encounters?.[c.id]
@@ -1077,7 +1079,9 @@ export function tickCombat(game){
   for(const id of combat.stances.keys())if(!game.active.has(id))combat.stances.delete(id)
   for(const p of players){
     const state=stance(game,p)
-    maintain(game,p)
+    if(p.spar&&!partner(game,p))endSpar(game,p)
+    if(p.challenge?.until<w.time)p.challenge=null
+    advanceReload(game,p)
     if(!(state.rest>w.time))p.stamina=min(100,p.stamina+(state.guard?.4:2.3)*(p.fed>w.time?1.35:1)*breathing(p)*(benefit(p,'breath')?1.3:1))
   }
   if(game.hunt)survey(game,players)
@@ -1190,13 +1194,11 @@ function sparHit(game,p,q,n,move){
  for(const a of [p,q])game.msg(q.name+' · '+max(0,s.score)+' / 100','',a.id)
  if(s.score<=0)endSpar(game,p,p.name)
 }
-function maintain(game,p){
+export function advanceReload(game,p){
  const now=game.w.time,r=p.reload
- if(p.spar&&!partner(game,p))endSpar(game,p)
- if(p.challenge?.until<now)p.challenge=null
  // Loading is a consequence of holding the gun. No single packet has to survive.
  const k=p.tool
- if(!isGun(k)||!p.gear?.[k]||p.swim||p.row||p.rung||p.stagger>now||p.sprintUntil>now||!spare(p)||rounds(p,k)>=guns[k].holds){
+ if(!isGun(k)||!p.gear?.[k]||p.swim||p.row||p.ride||p.rung||p.stagger>now||p.sprintUntil>now||!spare(p)||rounds(p,k)>=guns[k].holds){
   if(r)p.reload=null
   return
  }
@@ -1232,7 +1234,7 @@ function gunAction(game,p,state,a){
  const k=p.tool,g=guns[k],now=game.w.time,have=rounds(p,k)
  // Whoever fired has shown the shot already, and waits to hear that it was counted.
  if(a.move==='attack'&&Number.isSafeInteger(a.shot))p.shot=a.shot
- if(!p.gear[k]||p.swim||p.row)return
+ if(!p.gear[k]||p.swim||p.row||p.ride||p.rung)return
  if(a.move==='reload'){
   if(!p.reload&&have<g.holds)startLoading(game,p,k,now)
   return

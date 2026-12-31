@@ -13,8 +13,8 @@ cutpurse.js
 dress.js
 folk.js
 holdFolk.js
-jobs.js
 justice.js
+kitMirror.js
 lakeHazards.js
 marines.js
 mineCrew.js
@@ -36,4 +36,14 @@ test('new places may register data, never draw people themselves',()=>{
  const calls=/\b(?:throng\s*\.\s*add|makePerson)\s*\(/
  const found=readdirSync(root,{recursive:true}).filter(f=>/\.[cm]?js$/.test(f)&&calls.test(readFileSync(new URL(f,root),'utf8'))).sort()
  assert.deepEqual(found,allowed)
+})
+
+// These existing stations attach to a deck, yard or town simulation. A new
+// place should supply a cast, even if it could borrow the station adapter.
+test('the station adapter cannot become a second way to add local crowds',()=>{
+ const existing=new Set(['bustle.js','farmPeople.js','holdFolk.js','livestock.js','population.js',
+  'shipCompany.js','stationHand.js','steamFolk.js','traffic.js'])
+ const root=new URL('../src/',import.meta.url)
+ for(const f of readdirSync(root,{recursive:true}))if(/\.[cm]?js$/.test(f)&&!existing.has(f))
+  assert.doesNotMatch(readFileSync(new URL(f,root),'utf8'),/\bstationHand\s*\(/,f)
 })

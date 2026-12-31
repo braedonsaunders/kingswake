@@ -784,8 +784,8 @@ export function makeCombat(scene,game) {
     }
   }
   // Where one's own barrel ends, as it stands on the screen, out in the world.
-  let lastCamera,drawn
-  if(game.gun)game.gun.sight=k=>lastCamera&&sight(scene,lastCamera,drawn,k)
+  let lastCamera,drawn,drawnActor
+  if(game.gun)game.gun.sight=k=>lastCamera&&sight(scene,lastCamera,drawn,k,drawnActor)
   const reach={pistol:.8,scatter:1.15,repeater:1.2,rifle:1.35,musket:1.45}
   function muzzle(camera,k){
     const at=game.gun?.tip
@@ -888,7 +888,7 @@ export function makeCombat(scene,game) {
       }
     }
     if(heard.size>128)for(const [id,end] of heard)if(now>end)heard.delete(id)
-    const gun=game.gun,armed=isGun(p.tool);lastCamera=camera;drawn=game.w.time
+    const gun=game.gun,armed=isGun(p.tool);lastCamera=camera;drawn=game.w.time;drawnActor=game.actorTime
     gun?.update(dt)
     if(game.swing&&(!prev||prev>game.swing))held=0
     prev=game.swing

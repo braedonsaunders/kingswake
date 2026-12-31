@@ -22,7 +22,7 @@ export function stationHand(throng,person,key){
   if(q.key!==k)release()
   q.cast.id=k.slice(0,k.lastIndexOf("."));q.live=game.population.live;q.key=hand.populationKey=k;hand.shotId=child(person)?false:k
   const old=q.live.get(k)
-  if(old&&!old.station){old.release?.();old.hand.leave()}
+  if(old&&!old.station){old.release?.();old.hand?.leave()}
   q.live.set(k,q)
   const f=game.w.province.justice?.flights?.[k]?null:reactionAt(game.w,k)
   if(f){

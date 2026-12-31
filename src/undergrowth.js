@@ -129,12 +129,22 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
    }
    return say(sedge,.7+.35*scale,1+.4*scale,light)
   }
-  if(depth<.8&&colony<.55)return say(bulrush,depth+1.05+.6*scale,1.2+.5*scale,light)
+  if(depth<.8&&colony<.55){
+   // A flush of young stems along the edge of each bed. Let water
+   // reach back into it, even where the bottom lies at one depth.
+   const stand=heads(x,z,patch),edge=1-ease(depth,.51,.86)
+   const strength=(.21+.79*stand)*edge
+   if(lake&&roll>(bush?.53:.78)*strength+.12)return false
+   const h=.41+.5*scale+strength*(.36+.56*scale)
+   const w=.41+.32*patch+.34*strength
+   return say(bulrush,depth+h,w,light*(.9+.27*tint))
+  }
   if(depth<1.15&&near>.4&&colony>.5){
    // Older stalks stand above the younger green fringe of the bed.
    const ripe=heads(x,z,patch)
    if(ripe<.28||roll>.12+.88*ripe)return pick<.54&&say(bulrush,depth+.34+.46*scale,.53+.51*scale,light)
-   return say(rice,depth+.29+.59*scale+.84*ripe,.56+.43*scale+.39*ripe,light*(.71+.35*ripe))
+   const crown=.18+.67*scale+.51*ripe+.36*patch
+   return say(rice,depth+crown,.38+.45*patch+.29*ripe,light*(.71+.35*ripe))
   }
   return false
  }

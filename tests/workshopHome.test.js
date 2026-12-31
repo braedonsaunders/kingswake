@@ -122,8 +122,8 @@ test('Every trade reachable from raw goods on one small deck, including master t
  assert.equal(peer.workshop,undefined)
  for(const id of ['bow','sword','borer','wraps','preserve','fuel','treaty'])make(id)
  for(const id in armoury){
-  if(armour[id].make==='lakeguard'){
-   act('craft',id,{id:station.id});assert.ok(!p.gear[id],'the guard uniform must be bought')
+  if(['lakeguard','storm'].includes(armour[id].make)){
+   act('craft',id,{id:station.id});assert.ok(!p.gear[id],'the uniform must first be found or bought')
    continue
   }
   make(id);assert.equal(p.gear[id],1,id)

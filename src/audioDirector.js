@@ -274,6 +274,7 @@ export class Director{
    else if(b.kind==='smithy')put('forge',.42,{x:b.x,y:(b.y??p.y)+1,z:b.z,r:20})
   }
   if(outdoors)this.wild(p,now,{ship:afloat,town,day,night,rain,storm,wet})
+  if(!ship&&own.worn?.head==='stoveHead'&&g.pace>.75&&!g.swim&&this.due('stove',now,2,3.6))s.emit('hiss',{v:.16})
   if(!ship&&g.pace>.3&&!g.swim&&this.due('cloth',now,2.4,6))s.emit('cloth',{v:.6})
   if(submerged&&this.due('breath',now,3,8))s.emit('bubbles',{v:.7})
   const drawn=!ship&&g.aim&&own.tool==='bow'
@@ -636,6 +637,7 @@ export class Director{
   if(k==='hurt'){
    if(m.move!=='shot')put(m.move==='arrow'?'arrow-flesh':heavy?'thump':'flesh',own?1.15:.9)
    if(own&&g.p.armor)put('armor',.6)
+   if(own&&g.p.worn?.head==='stoveHead')put('hiss',.26)
    return true
   }
   if(k==='ram'){put('thump',1.35);put('ride-bump',1);if(m.fatal)put('collapse',.9,{delay:.55});return true}

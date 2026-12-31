@@ -277,6 +277,8 @@ export function jettyBox(b){const J=sizeOf(b),e=J.back+(b.jetty||0)+J.deep,H=J.h
 // Whoever is swimming beside the planks can pull themselves up, if they are looking that way.
 export function climb(b,q){
  if(!isPier(b.kind)||!b.done||b.y>2.1)return null
+ // The join between the jetty and its head is not an open edge.
+ if(q.swim&&onWharf(b,q.x,q.z))return null
  const [u,v]=turn(b,q);let best=null
  for(const [a,c,d,e] of parts(b)){
   const x=min(max(u,a),c),y=min(max(v,d),e),gap=Math.hypot(u-x,v-y);if(gap<.002||gap>1.25||best&&gap>=best.gap)continue

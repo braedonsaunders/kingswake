@@ -29,6 +29,7 @@ import {mayBuild} from '../shared/stores.js'
 import {makeClan} from './clan.js'
 import {makeBarter} from './barter.js'
 import {makeLine} from './line.js'
+import {makeMotion} from './remoteMotion.js'
 import {openTesting} from './testing.js'
 import {makeLedger} from './ledger.js'
 import {sayAt} from './throng.js'
@@ -133,7 +134,7 @@ const clamp=(n,min,max)=>Math.max(min,Math.min(max,n))
 const earlyFront=globalThis.__kwFront||null
 const settings=earlyFront?.settings||loadOptions()
 const sound=new Sound(settings)
-const g={safe:sentry(),line:makeLine(),stroke:2,options:settings,sound,mode:'menu',clock:0,swings:{},swing:0,pace:0,steps:0}
+const g={safe:sentry(),line:makeLine(),motion:makeMotion(),stroke:2,options:settings,sound,mode:'menu',clock:0,swings:{},swing:0,pace:0,steps:0}
 const keys=new Set()
 g.tags=crewTags(g)
 if(import.meta.env?.VITE_DIAG){window.kw=g;Object.defineProperty(window,'KWR',{get:()=>view?.renderer,configurable:true});window.kwSend=(type,o)=>send(type,o)}
@@ -1684,7 +1685,7 @@ async function start(){
  let heard=null,invitation
  function told(){
   const {w}=heard;g.w={...w,province:{...w.province},stamp:w.time};g.players=heard.players.map(p=>({...p}))
-  g.line.hear(w.time)
+  g.line.hear(w.time);g.motion(g.w,g.line.transit)
   shopClock(g.w)
   const p=g.players.find(x=>x.id===g.p.id)
   if(!p)return
@@ -1883,7 +1884,7 @@ async function welcomeBack(m){
  const q={...m.players.find(p=>p.id===m.id),...m.lore}
  for(const k in g.p)if(!(k in q))delete g.p[k]
  Object.assign(g.p,q);initKit(g.p);g.w={...m.w,stamp:m.w.time};g.players=m.players;g.hearths=m.hearths||{}
- g.line.hear(m.w.time)
+ g.line.hear(m.w.time);g.motion(g.w,g.line.transit)
  // The line was gone, their legs were not. They go on from where they stand.
  const was=g.walker,away=(performance.now()-(g.lostAt||0))/1000,t=q.travel,plain=o=>o&&!['deck','row','ride','rung','aboard','gang','fall'].some(k=>o[k])
  g.placed=0;menuPage='';bound('restore');mode('loading')
