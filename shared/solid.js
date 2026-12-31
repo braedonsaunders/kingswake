@@ -1,7 +1,7 @@
 // Solid things. Whatever is drawn at the height of a body stands in the way, in
 // the shape it is drawn with, for the server and the page alike. The shapes come
 // from the drawing itself (tools/solidBake.mjs), in each place's own measure.
-export const STEP=.6,HEAD=1.55,GIRTH=.27
+export const STEP=.6,HEAD=1.5,GIRTH=.27
 // Leaves give way until they stand as high as a hedge.
 export const softly=high=>high<.95
 
@@ -40,9 +40,10 @@ export const rectsOf=id=>[...new Set([...book(id)?.values()||[]].flat())]
 
 // A body is round: a square one would catch on the corners of everything that
 // stands at a slant.
-function touches(r,x,z,girth){
+// How far a point is from a rectangle, squared.
+function gap(r,x,z){
  const t=TURNS[r[7]],u=t[0]*x-t[1]*z,w=t[1]*x+t[0]*z
- return max(r[0]-u,0,u-r[2])**2+max(r[1]-w,0,w-r[3])**2<girth*girth
+ return max(r[0]-u,0,u-r[2])**2+max(r[1]-w,0,w-r[3])**2
 }
 
 // Would a body standing with its feet at h walk into something here? Whatever
@@ -54,23 +55,29 @@ export function drawnAt(id,x,h,z,fromX,fromZ,girth=GIRTH){
  if(!list)return 0
  let soft=0,inside
  for(const r of list){
-  if(!touches(r,x,z,girth))continue
+  const near=gap(r,x,z)
+  if(near>=girth*girth)continue
   if(h+HEAD<r[4]||h+STEP>r[5])continue
   if(r[6]){soft=2;continue}
   if(fromX!==undefined){
-   // Out of it, or along it, is allowed. Further in is not.
-   if(touches(r,fromX,fromZ,girth))continue
-   // The middle of a body inside something was put there, not walked there.
+   // Out of reach of it, or along it, is allowed. Closer is not.
+   const was=gap(r,fromX,fromZ)
+   if(was<girth*girth&&near>=was-1e-9)continue
+   // The middle of a body inside something was put there, not walked there,
+   // and is let out. A dip by a low log is no way through the stump beside it.
    inside??=within(id,fromX,h,fromZ)
-   if(inside)continue
+   if(r[5]<=inside+.3)continue
   }
   return 1
  }
  return soft
 }
+// The top of the tallest thing the middle of a body is inside.
 function within(id,x,h,z){
- const list=books.get(id)?.get(bucket(floor(x/WIDE),floor(z/WIDE)))
- return !!list&&list.some(r=>!r[6]&&h+HEAD>=r[4]&&h+STEP<=r[5]&&touches(r,x,z,.001))
+ let top=-Infinity
+ for(const r of books.get(id)?.get(bucket(floor(x/WIDE),floor(z/WIDE)))||[])
+  if(!r[6]&&h+HEAD>=r[4]&&h+STEP<=r[5]&&!gap(r,x,z))top=max(top,r[5])
+ return top
 }
 
 // Centimetres, eight numbers to a rectangle, after a list of who they belong to. Each

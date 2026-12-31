@@ -224,13 +224,16 @@ const villages=sites.filter(s=>s.settle&&still(s)&&!s.settle.floating)
 const books=await drawers()
 const body=(x,z,y)=>({x,z,y,yaw:0,swim:false,depth:0,posture:0})
 // Walk straight at a point, in small steps, as feet do.
-function reaches(x0,z0,x,z){
- const p=body(x0,z0,0);p.y=nearbyGround(chart,{...p,y:200},x0,z0,land)
+function reaches(x0,z0,x,z,level,top){
+ const p=body(x0,z0,0);p.y=nearbyGround(chart,{...p,y:level+.5},x0,z0,land)
+ // From a roof above it or a shore below it, it was never in the way.
+ if(Math.abs(p.y-level)>.25)return false
  // Only somebody who stands in the open to begin with proves anything.
  if(siteDrawn(x0,p.y,z0)===1||siteBlocked(x0,p.y,z0))return false
  const n=Math.ceil(Math.hypot(x-x0,z-z0)/.12)
  for(let i=1;i<=n;i++)if(!walkable(chart,p,x0+(x-x0)*i/n,z0+(z-z0)*i/n,land))return false
- return true
+ // Arriving on a deck above it is walking over it, not through it.
+ return nearbyGround(chart,p,x,z,land)+STEP<top
 }
 
 test('every thing placed in every village stops a walker where it is drawn',()=>{
@@ -244,13 +247,15 @@ test('every thing placed in every village stops a walker where it is drawn',()=>
    for(const [m,o] of parts){o.updateMatrix();part.mason(m,o.matrix)}
    // The three biggest solid pieces that stand on open ground.
    const middle=r=>unturned((r[0]+r[2])/2,(r[1]+r[3])/2,r[7])
-   const solid=part.rects().filter(r=>{const f=floor(...middle(r),r[5]-STEP);return !r[6]&&f+STEP<r[5]-.1&&r[4]<f+HEAD-.1})
+   // The floor a walker would meet it from: not the lake bed under a pier.
+   const under=r=>floor(...middle(r),r[4]+HEAD)
+   const solid=part.rects().filter(r=>{const f=under(r);return !r[6]&&f+STEP<r[5]-.1&&r[4]<f+HEAD-.1})
     .sort((a,b)=>(b[2]-b[0])*(b[3]-b[1])-(a[2]-a[0])*(a[3]-a[1])).slice(0,3)
    if(!solid.length){kinds.none=(kinds.none||0)+1;return}
    things++
    for(const r of solid){
     const c=toWorld(s,...middle(r))
-    for(const [dx,dz] of [[2.2,0],[-2.2,0],[0,2.2],[0,-2.2]])if(reaches(c.x+dx,c.z+dz,c.x,c.z)){through.push(s.id+' '+name+' at '+c.x.toFixed(1)+','+c.z.toFixed(1));return}
+    for(const [dx,dz] of [[2.2,0],[-2.2,0],[0,2.2],[0,-2.2]])if(reaches(c.x+dx,c.z+dz,c.x,c.z,s.y+under(r),s.y+r[5])){through.push(s.id+' '+name+' at '+c.x.toFixed(1)+','+c.z.toFixed(1));return}
    }
   })
  }

@@ -109,16 +109,23 @@ export function sieve(floorAt,ground){
    for(const [a,b,c,leaf] of faces)triangle(lie(a),lie(b),lie(c),leaf)
   },
   // Hedges and bushes are one drawing stood in many spots. Leaves face every
-  // way, so nothing squares them. Garden rows are under the knee.
+  // way, so nothing squares them, and they are small enough that their corners
+  // tell where they are. Garden rows are under the knee.
   plants(list){
    turn=0;cells=sheets.get(turn)
    if(!cells)sheets.set(turn,cells=new Map())
    for(const e of list){
     if(e.kind==='garden')continue
-    const leaf=e.batch==='bough'?1:0,p=e.geometry.attributes.position,index=e.geometry.index
+    const leaf=e.batch==='bough'?1:0,p=e.geometry.attributes.position
     for(const m of e.matrices){
-     const all=Array.from({length:p.count},(_,i)=>{corner.fromBufferAttribute(p,i).applyMatrix4(m);return [corner.x,corner.y,corner.z]})
-     for(let i=0;i<index.count;i+=3)triangle(all[index.getX(i)],all[index.getX(i+1)],all[index.getX(i+2)],leaf)
+     const [x,y,z]=m.elements.slice(12,15),knee=floorAt(x,z,y)+STEP,here=new Map()
+     for(let i=0;i<p.count;i++){
+      corner.fromBufferAttribute(p,i).applyMatrix4(m)
+      if(corner.y<knee)continue
+      const key=(floor(corner.x/CELL)+32768)*65536+floor(corner.z/CELL)+32768,shape=here.get(key)
+      if(shape)shape.push([corner.x,corner.y,corner.z]);else here.set(key,[[corner.x,corner.y,corner.z]])
+     }
+     for(const [key,shape] of here)mark(floor(key/65536)-32768,key%65536-32768,leaf,shape)
     }
    }
   },
@@ -139,7 +146,7 @@ export function sieve(floorAt,ground){
       // Coarse enough that a fence on a slope is still one run of a few pieces,
       // but close where it decides: a beam just over the head, a sill just over
       // the knee.
-      const y0=lo>f+1.2?floor(lo*10)/10:floor(max(lo,f-.5)*2)/2,y1=hi<f+STEP+.4?ceil(hi*10)/10:ceil(min(hi,f+HEAD+.5)*2)/2,name=y0+','+y1+','+soft
+      const y0=lo>f+1.2?floor(lo*50)/50:floor(max(lo,f-.5)*2)/2,y1=hi<f+STEP+.4?ceil(hi*10)/10:ceil(min(hi,f+HEAD+.5)*2)/2,name=y0+','+y1+','+soft
       let group=groups.get(name)
       if(!group)groups.set(name,group=[])
       group.push([floor(runs[k+3]/FINE+.01),floor(runs[k+4]/FINE+.01),ceil(runs[k+5]/FINE-.01),ceil(runs[k+6]/FINE-.01)])
