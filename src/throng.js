@@ -286,7 +286,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
  const bodyRoot=new T.Group(),crownRoot=new T.Group(),thingRoot=new T.Group(),doubleRoot=new T.Group()
  for(const g of [bodyRoot,crownRoot,thingRoot,doubleRoot]){g.matrixAutoUpdate=false;root.add(g);g.updateWorldMatrix(true,false)}
  bodyRoot.matrixWorldAutoUpdate=crownRoot.matrixWorldAutoUpdate=thingRoot.matrixWorldAutoUpdate=false
- const low=quality==='low',reach=low?84:quality==='high'?260:190,fine=low?9:26,shadow=low?18:quality==='high'?34:24
+ const low=quality==='low',reach=low?84:quality==='high'?260:190,fine=low?9:26,shadow=low?10:quality==='high'?34:24
  const people=new Set(),closePeople=[],bodies=new Map(),things=new Map(),doubles=new Map(),spare=[]
  function batch(make,count,holder=root){
   const m=make(count);m.frustumCulled=true;m.boundingSphere=new T.Sphere();m.matrixAutoUpdate=false;m.count=0

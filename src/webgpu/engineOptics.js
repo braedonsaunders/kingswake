@@ -647,7 +647,7 @@ export function engineOptics(gpu,camera,weather={},quality='balanced'){
   turn=(turn+1)%Math.min(48,Math.ceil(8/(scale*scale)))
   u.jitter.value.set(low?0:.5-halton(turn+1,2),low?0:halton(turn+1,3)-.5)
   air?.(camera)
-  sky.aim(camera,u.outside.value<.5)
+  sky.aim(camera,u.outside.value<.5,u.dt.value)
   try{graph.run({scene,hold,history})}finally{
    history?.dispose()
    clipWas.copy(clipNow)

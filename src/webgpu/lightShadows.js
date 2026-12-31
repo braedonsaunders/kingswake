@@ -315,9 +315,9 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
  function draw(scene,eye,nearDue=true,sunlit=true){
   const sun=ready&&sunlit
   if(sun&&distant.dirty(scene,renderer))due=true
-  // Performance draws its one sun map every other frame. Under way, on a ship
-  // or a horse, a map a frame old would slide across the deck or the road.
-  const redraw=sun&&(first||nearDue&&!deferred&&(!alone||fast||++held>1)),redrawWide=sun&&!alone&&(first||due&&!redraw)
+  // Performance draws its one sun map every third frame. Under way, on a ship
+  // or a horse, a map frames old would slide across the deck or the road.
+  const redraw=sun&&(first||nearDue&&!deferred&&(!alone||++held>(fast?1:2))),redrawWide=sun&&!alone&&(first||due&&!redraw)
   // A few frames are enough to keep a walker's patch under their feet, and
   // drawing it with the near map cost a whole map a frame in any crowd.
   const redrawSky=aimed&&(!drawn||!wanted.equals(over)||++age>=(alone?fast?3:6:fast?2:4))
@@ -375,11 +375,11 @@ export function sunShadow(renderer,key=new T.DirectionalLight(),{span=28,reach=1
  }
  // The frame graph says where the eye is and whether it is out of doors
  // before the world is drawn, and reads the map where it was last drawn.
- function aim(eye,roofed=false){
+ function aim(eye,roofed=false,dt=.016){
   inside=roofed
   eyeAt.setFromMatrixPosition(eye.matrixWorld)
-  // More than a running pace between two frames.
-  fast=eyeAt.distanceToSquared(was)>.09**2
+  // Faster than a walk.
+  fast=eyeAt.distanceTo(was)>3*dt
   was.copy(eyeAt)
   eye.getWorldDirection(ahead).setY(0).normalize()
   // Most of the map goes where the eye looks. Move it in whole steps so
