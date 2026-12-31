@@ -10,7 +10,7 @@ export function pictureWatch(g,renderer,tell){
  const at=()=>(performance.now()/1000).toFixed(1)
  const note=text=>{story.push(at()+' '+text);if(story.length>9)story.shift()}
  const say=(event,why)=>{if(told++>14)return;tell({event,chip:graphics().name,quality:g.options.quality+' '+(g.options.resolution||'auto')+(g.options.autoQuality?' measured':''),settled:g.mode,screen:canvas.width+'x'+canvas.height+' in '+innerWidth+'x'+innerHeight+'@'+devicePixelRatio,secs:Math.round(performance.now()/1000),why:why+' | '+story.join('; ')})}
- for(const [who,what] of [[document,'visibilitychange'],[document,'fullscreenchange'],[window,'blur'],[window,'focus']])who.addEventListener(what,()=>note(what==='visibilitychange'?document.visibilityState:what==='fullscreenchange'?(document.fullscreenElement?'full screen':'window'):what))
+ for(const [who,what] of [[document,'visibilitychange'],[document,'fullscreenchange'],[window,'blur'],[window,'focus']])who.addEventListener(what,()=>{if(what==='visibilitychange')last=0;note(what==='visibilitychange'?document.visibilityState:what==='fullscreenchange'?(document.fullscreenElement?'full screen':'window'):what)})
  async function look(){
   const source=renderer.gpu.meter?.(),t=source&&renderer.backend.get(source).texture
   if(!t)return

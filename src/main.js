@@ -1664,7 +1664,7 @@ function frame(ms){
  if(refresh)asideTime=0
  // Nobody is robbed or sunk while they read. With friends aboard the lake only
  // waits once everybody has a page open.
- const loading=g.mode==='loading'||curtain||g.opening.active,reading=loading||!!view&&(g.mode==='dialog'&&!g.parley.busy&&!g.talking&&menuPage!=='cards'&&menuPage!=='lost'||g.mode==='nav'&&!!g.desk)
+ const loading=g.mode==='loading'||curtain||g.opening.active,reading=loading||document.hidden||!!view&&(g.mode==='dialog'&&!g.parley.busy&&!g.talking&&menuPage!=='cards'&&menuPage!=='lost'||g.mode==='nav'&&!!g.desk)
  if(view&&(reading!==g.reading||loading!==g.waiting)&&ws?.readyState===1){g.reading=reading;g.waiting=loading;send('still',{value:reading,loading})}
  if(view&&ms-foes>200){foes=ms;const q=g.walker;g.fight=g.mode==='play'&&rivals().some(e=>e.hp>0&&distance(e,q)<(e.target===g.p.id?22:11)&&Math.abs(e.y-q.y)<8)}
  safe('wounds',()=>g.wounds.update(dt));safe('party',()=>g.party.update(dt));safe('mirror',()=>g.mirror.update(dt,k=>keys.has(k)));safe('sunk',()=>g.sunk.update(dt))
@@ -1883,6 +1883,13 @@ async function start(){
  }
  hear(socket)
 }
+// A page out of sight draws nothing, so nobody is at the helm of it. The lake is
+// told, and hears the rest from the first picture after they come back.
+document.addEventListener('visibilitychange',()=>{
+ if(ws?.readyState!==1||!g.settled)return
+ if(document.hidden)send('still',{value:true,loading:false})
+ g.reading=g.waiting=null
+})
 // The line dropped and the page did not. Pick it up again and go on from where
 // the lake says everybody is. Only a new version needs a new page.
 async function pickUp(){
