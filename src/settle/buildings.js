@@ -853,7 +853,9 @@ function drawTent(kit,m,b,sp,v,seed){
   const sw=b.type==='bigtent'?1.55:.88,X=w/2,Z=d/2
   for(const fx of sides)for(const fz of [-Z,0,Z])log(m,[fx*X,-.08,fz],[fx*X,sw,fz],.038,{tint:LOG_TINTS[0][1],sides:6})
   log(m,[0,-.08,-Z],[0,h+sp.ridge,-Z],.048,{tint:LOG_TINTS[0][0],sides:6})
-  log(m,[0,-.08,Z],[0,h+sp.ridge,Z],.048,{tint:LOG_TINTS[0][0],sides:6})
+  // In front two rafters off the corner posts carry the ridge: a middle pole
+  // would stand in the doorway.
+  for(const f of sides)log(m,[f*X,sw,Z],[0,h+sp.ridge,Z],.042,{tint:LOG_TINTS[0][0],sides:6})
   log(m,[0,h+sp.ridge,-Z-.25],[0,h+sp.ridge,Z+.25],.045,{tint:LOG_TINTS[0][2],sides:6})
   // Side canvas walls & pitched canvas roof (double-sided)
   for(const f of sides){

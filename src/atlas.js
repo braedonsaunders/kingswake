@@ -1,3 +1,4 @@
+import {loadSolids} from '../shared/solid.js'
 import {surveySheets} from './surveySheets.js'
 import {chartPaper} from './chartPaper.js'
 import {assemble} from './landing.js'
@@ -63,6 +64,8 @@ export function loadAtlas(startX=-22152,startZ=-445){
   if(!hasTiled){
    const [lake,land,laser]=await Promise.all([readGzip('shore.bin'),readGzip('land.bin'),readGzip('narrows.bin')])
    const chart=decodeAtlas(lake,decodeCountry(land,null,laser))
+   // A dev server has no list of solid things yet. Draw each place as one comes to it.
+   if(import.meta.env?.DEV)await (await import('../tools/solidBake.mjs')).bakeLazily(chart)
    return surveySheets(Object.assign(chart,{
     paper:chartPaper({files:['/lake/shore.bin','/lake/land.bin','/lake/narrows.bin']}),
     hasAt:()=>true,
@@ -73,7 +76,8 @@ export function loadAtlas(startX=-22152,startZ=-445){
   }
 
   const initial=tilesFor(startX,startZ,2000)
-  const [baseBuf,...tileBufs]=await withUrgent(()=>Promise.all([
+  const [solid,baseBuf,...tileBufs]=await withUrgent(()=>Promise.all([
+   enqueue({key:'solids',priority:PRI.URGENT,run:()=>readBin('/solids.bin')}),
    enqueue({key:'lake:base',priority:PRI.URGENT,run:()=>readBin('/lake/base.bin')}),
    ...initial.map(([tx,ty])=>enqueue({
     key:`lake:t_${tx}_${ty}`,priority:PRI.URGENT,
@@ -81,6 +85,7 @@ export function loadAtlas(startX=-22152,startZ=-445){
    }))
   ]))
 
+  loadSolids(solid)
   const chart=await assemble(tiledSurvey(baseBuf,tileBufs))
   // Pass the survey on after decoding. The worker needs no second
   // download, and the client need not keep the encoded tiles.

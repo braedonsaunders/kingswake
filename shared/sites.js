@@ -12,6 +12,7 @@ import {floatingPose,floatingHeightAt} from './floatingDeck.js'
 import {mistHookCycle} from './mistHook.js'
 import {dogPatch} from './residents.js'
 import {movingSiteById,movingToWorld,movingWaveAt,movingSiteFloor,movingSiteOver,carryOnMovingSite} from './movingSites.js'
+import {drawnAt} from './solid.js'
 
 const {sin,cos,hypot,abs,min,max,floor,ceil,atan2,PI}=Math
 const tau=2*PI
@@ -305,6 +306,20 @@ export function siteBlocked(x,y,z,state,sight=false){
   }
  }
  return false
+}
+// What a place is drawn with, sliced at the height of a body. 1 stops a walker,
+// 2 is leaves. Whoever says where they come from may always go back out.
+export function siteDrawn(x,y,z,fromX,fromZ,state,time){
+ let met=0
+ for(const s of groundSites(x,z)){
+  if(s.gone||s.crawler||hypot(s.x-x,s.z-z)>s.r+30||fogAbsent(s,time,state))continue
+  const p=toLocal(s,x,z),h=y-s.y-(s.settle?.floating?floatHeightAt(s,p.x,p.z,time):0)
+  const from=fromX===undefined?undefined:toLocal(s,fromX,fromZ)
+  const v=drawnAt(s.id,p.x,h,p.z,from?.x,from?.z)
+  if(v===1)return 1
+  met=max(met,v)
+ }
+ return met
 }
 // Nothing grows, and nobody builds, on ground that is spoken for.
 // A lawn keeps the trees off and lets the grass come back.
