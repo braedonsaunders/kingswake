@@ -108,7 +108,7 @@ export function weather(scene,quality,renderer){
  dome.renderOrder=90
  if(quality==='high')u.drawClouds=cloudLayer(u,dome,quality)
  const key=new T.DirectionalLight(),fill=new T.HemisphereLight()
- key.castShadow=quality!=='low'
+ key.castShadow=true
  key.shadow.bias=-.00019
  key.shadow.normalBias=.028
  const cast=sunShadow(renderer,key,{span:32,reach:170})
