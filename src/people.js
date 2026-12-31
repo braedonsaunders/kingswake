@@ -1618,11 +1618,15 @@ export function makePerson(kind, as, aboard, carries) {
       const pos=actor.deck||group.position,dx=pos.x-paceX,dz=pos.z-paceZ;
       const meters=Math.hypot(dx,dz);
       // A big man's stride is as much longer as he is bigger.
-      if(meters>0&&meters<.64&&walk>.02)cycle+=meters*PI/(.61*max(.41,walk)*group.scale.y);
+      if(meters>0&&meters<.64&&walk>.02){
+        cycle+=meters*PI/(.61*max(.41,walk)*group.scale.y);
+        // Ahead, back or sideways is read off where he has really gone,
+        // against the way he faces, whoever it was that moved him.
+        const facing=actor.deck?actor.angle:group.rotation.y
+        along=THREE.MathUtils.damp(along,-(dx*sin(facing)+dz*cos(facing))/meters,18,dt)
+        across=THREE.MathUtils.damp(across,-(dx*cos(facing)-dz*sin(facing))/meters,18,dt)
+      }
       paceX=pos.x;paceZ=pos.z;
-      const stride=actor.stride||0;
-      across=THREE.MathUtils.damp(across,sin(stride),18,dt);
-      along=THREE.MathUtils.damp(along,cos(stride),18,dt);
     }else if(path){
       // Follow the distance the spectator actually saw between frames.
       // On a moving deck the path is in ship coordinates.

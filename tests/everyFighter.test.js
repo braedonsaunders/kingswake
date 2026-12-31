@@ -4,6 +4,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Vector3} from 'three'
 import {roadFighter} from '../src/road.js'
+import {makePerson} from '../src/people.js'
 import {bladeLength} from '../server/blade.js'
 import {blows,fighters} from '../shared/combat.js'
 import {heavy} from '../shared/heavy.js'
@@ -83,14 +84,15 @@ test('a shot from far off is answered by every kind of foe, even a miss',()=>{
  assert.deepEqual(faults,[])
 })
 
-test('no foe skates: the foot that is down stays where it was put',()=>{
- const faults=[]
- for(const who of everybody)for(const speed of [1.6,fighters[who.kind].speed,4.9]){
-  const f=figure(who,'cut'),{e,a}=f,slides=[]
+test('nobody who fights skates, going ahead, back or sideways: the down foot stays put',()=>{
+ const faults=[],watch={kind:'vanguard',watch:true}
+ const ways=[['ahead',0,-1],['back',0,1],['left',-1,0],['right',1,0]]
+ for(const who of [...everybody,watch])for(const speed of [1.6,fighters[who.kind].speed,4.9])for(const [way,dx,dz] of ways){
+  const f=figure(who,'cut'),a=who.watch?makePerson('vanguard','guard'):f.a,{e}=f,slides=[]
   let was
   for(let i=0;i<200;i++){
-   e.z=-speed*i/60;a.group.position.z=e.z
-   a.update(1+i/60,Math.min(1,speed*.32),0,false,{...e,swung:-5,stride:0},1+i/60);a.group.updateMatrixWorld(true)
+   e.x=dx*speed*i/60;e.z=dz*speed*i/60;a.group.position.set(e.x,0,e.z)
+   a.update(1+i/60,Math.min(1,speed*.32),0,false,{...e,swung:-5},1+i/60);a.group.updateMatrixWorld(true)
    const feet=[1,-1].map(s=>a.bones['foot'+s].getWorldPosition(new Vector3()))
    const k=feet[0].y<feet[1].y?0:1
    if(i>60&&Math.abs(feet[0].y-feet[1].y)>.03&&was[k].y<=was[1-k].y)slides.push(Math.hypot(feet[k].x-was[k].x,feet[k].z-was[k].z)*60)
@@ -98,7 +100,7 @@ test('no foe skates: the foot that is down stays where it was put',()=>{
   }
   slides.sort((x,y)=>x-y)
   const median=slides[slides.length>>1]
-  if(!(median<speed*.2))faults.push([who.danger||who.kind,'at',speed,'slides',median?.toFixed(2)].join(' '))
+  if(!(median<speed*.2))faults.push([who.watch?'watch':who.danger||who.kind,way,'at',speed,'slides',median?.toFixed(2)].join(' '))
  }
  assert.deepEqual(faults,[])
 })
