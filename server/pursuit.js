@@ -24,14 +24,16 @@ const {abs,min,max,hypot,sin,cos}=Math
 // blow landing and the next starting. volley: seconds between shots from those
 // standing off. search: seconds they look without a trace
 // before going back. wave: seconds between one more arriving. leash: metres
-// from their post before they let somebody go who is out of sight.
+// from their post before they let somebody go who is out of sight. force: how
+// much of a blow they put into it, since up to two stars they mean to take
+// somebody alive and from four they mean to kill. aim: how often a shot tells.
 export const ranks=[
  {want:0,blades:0,pause:0,search:0},
- {want:2,blades:1,pause:2.5,search:120,leash:440},
- {want:8,blades:2,pause:3.5,volley:8,search:200,wave:3,leash:560},
- {want:14,blades:3,pause:1.6,volley:4,search:300,wave:3,leash:680},
- {want:18,blades:4,pause:.7,volley:2.5,search:390,wave:3,leash:1600},
- {want:22,blades:5,pause:.2,volley:1.5,search:480,wave:2,leash:2400}
+ {want:2,blades:1,pause:3,search:120,leash:440,force:.45,aim:.45},
+ {want:8,blades:2,pause:4.6,volley:10,search:200,wave:3,leash:560,force:.34,aim:.35},
+ {want:14,blades:3,pause:1.6,volley:4,search:300,wave:3,leash:680,force:.55,aim:.5},
+ {want:18,blades:4,pause:.7,volley:2.5,search:390,wave:3,leash:1600,force:.8,aim:.65},
+ {want:22,blades:5,pause:.2,volley:1.5,search:480,wave:2,leash:2400,force:1,aim:.75}
 ]
 export const rankOf=j=>ranks[min(5,max(0,j?.level||0))]
 
