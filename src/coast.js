@@ -328,7 +328,7 @@ export function coasts(scene,chart,quality,sky,renderer){
     break
    }
   }
-  if(!pending&&chart.version===lastVersion&&spade===digging&&Math.abs(tx-cx)+Math.abs(tz-cz)+Math.abs(height-altitude)+Math.abs(x-eyeX)+Math.abs(z-eyeZ)<7)return
+  if(!pending&&chart.version===lastVersion&&spade===digging&&Math.abs(tx-cx)+Math.abs(tz-cz)+Math.abs(height-altitude)+Math.abs(x-eyeX)+Math.abs(z-eyeZ)<7)return show.align()
   if(chart.version!==lastVersion)rush=performance.now()+900
   spade=digging
   roads.update(x,z)

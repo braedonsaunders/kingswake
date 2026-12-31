@@ -1,3 +1,4 @@
+import {paving} from './paving.js'
 import {depth} from './landSnow.js'
 import {exposure} from '../seasonView.js'
 import * as T from 'three/webgpu'
@@ -62,23 +63,39 @@ export function landTiles(scene,renderer,n,net,pit,roads,sky){
   return p
  })()
 
- const shown=new Map()
+ const shown=new Map(),paved=paving(stage,n,net.edge)
+ let revision=paved.revision
+ function align(mesh,t){
+  const packed=paved.cover(mesh)
+  if(t.packed===packed)return
+  device.queue.writeBuffer(table,t.slot*count*16,packed)
+  t.packed=packed
+ }
  function show(mesh){
   const {x,y,z,size,radius,castShadow:shadow}=mesh
   const slot=slots.take(1),start=slot*count
-  device.queue.writeBuffer(table,start*16,mesh.packed)
+  const row={slot,shadow}
+  align(mesh,row)
   const pose=new T.Matrix4().makeScale(radius,radius,radius).setPosition(x+size/2,y,z+size/2)
   const wrap=T.MathUtils.euclideanModulo
   const stem=[start,size,wrap(x,period),wrap(z,period)]
   const handle=stage.crowd(g,mat,[pose],{shadow,rigid:true,stem})
-  shown.set(mesh,{slot,handle,shadow})
+  row.handle=handle
+  shown.set(mesh,row)
  }
  // The quadtree hands over a whole set of siblings at once. Return the
  // old rows first, even when a long voyage replaces the entire view.
- return draw=>{
+ function display(draw){
   for(const [mesh,t] of shown)if(!mesh.visible||mesh.castShadow!==t.shadow){
    t.handle.remove();slots.give(t.slot,1);shown.delete(mesh)
   }
+  display.align()
   for(const mesh of draw)if(mesh.packed&&!shown.has(mesh))show(mesh)
  }
+ display.align=()=>{
+  if(revision===paved.revision)return
+  revision=paved.revision
+  for(const [mesh,t] of shown)align(mesh,t)
+ }
+ return display
 }

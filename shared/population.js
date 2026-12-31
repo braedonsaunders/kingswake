@@ -195,7 +195,7 @@ export function castPeople(world,q,reach=210,villagesOnly=false){
    const o=worldPose(c,p,w,atlas,{},players,plan)
    if(!o||hypot(o.x-q.x,o.z-q.z)>reach)continue
    out.push({x:o.x,y:o.y,z:o.z,angle:o.a,key:p.key,name:p.name,seed:p.seed,as:p.as,
-    size:p.size,role:p.role,kid:child(p),saved:p.saved,friend:p.friend,walk:p.walk!==false,cast:true,mobile:p.mobile||!!c.site?.settle?.floating||p.id==='ferryman'})
+    size:p.size,role:p.role,kid:child(p),saved:p.saved,friend:p.friend,armed:!child(p)&&(p.armed??p.seed%4===0),walk:p.walk!==false,cast:true,mobile:p.mobile||!!c.site?.settle?.floating||p.id==='ferryman'})
   }
  }
  return out

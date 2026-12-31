@@ -1,6 +1,7 @@
-import {floatingPose,floatingHeightAt} from './floatingDeck.js'
+import {floatingPose} from './floatingDeck.js'
+import {registerMovingSite,shuttleLegProfile} from './movingSites.js'
 
-const {abs,min,max,hypot,cos,sin,PI}=Math
+const {abs,min,max,cos,PI}=Math
 
 // The Chain-Strider Arch: a 22-metre twin-hulled open parabolic arch that crawls
 // hand-over-hand along a 3.2 km submerged iron chain in deep open water (x = 15500).
@@ -30,28 +31,11 @@ const TRACK_LEN=STRIDER_HALF_TRACK*2
 const RAMP_DIST=STRIDER_SPEED*STRIDER_RAMP_SECS*.5 // 18 m
 const CRUISE_DIST=TRACK_LEN-2*RAMP_DIST            // 3164 m
 const CRUISE_SECS=CRUISE_DIST/STRIDER_SPEED        // 3515.556 s
+const LEG_SPEC={pause:STRIDER_PAUSE_SECS,ramp:STRIDER_RAMP_SECS,speed:STRIDER_SPEED,span:TRACK_LEN}
 export const STRIDER_LEG_SECS=STRIDER_PAUSE_SECS+2*STRIDER_RAMP_SECS+CRUISE_SECS
 export const STRIDER_CYCLE_SECS=STRIDER_LEG_SECS*2
 // Start mid-lake near z = 1500 cruising steadily south at t = 600 so players see motion immediately.
 const START_OFFSET=STRIDER_PAUSE_SECS+STRIDER_RAMP_SECS+(CRUISE_SECS*.5)-600
-
-// C1 smoothstep displacement and velocity along one shuttle leg (0..TRACK_LEN).
-function legProfile(u){
- if(u<STRIDER_PAUSE_SECS)return {d:0,v:0}
- let s=u-STRIDER_PAUSE_SECS
- if(s<STRIDER_RAMP_SECS){
-  const k=s/STRIDER_RAMP_SECS
-  return {d:STRIDER_SPEED*STRIDER_RAMP_SECS*(k*k*.5),v:STRIDER_SPEED*k}
- }
- s-=STRIDER_RAMP_SECS
- if(s<CRUISE_SECS)return {d:RAMP_DIST+s*STRIDER_SPEED,v:STRIDER_SPEED}
- s-=CRUISE_SECS
- const k=min(1,s/STRIDER_RAMP_SECS)
- return {
-  d:RAMP_DIST+CRUISE_DIST+STRIDER_SPEED*STRIDER_RAMP_SECS*(k-k*k*.5),
-  v:STRIDER_SPEED*(1-k)
- }
-}
 
 // Gentle wave heave & pitch/roll: clearly rides the swell while keeping stair climbing exact!
 const STRIDER_SPEC={id:STRIDER_ID,x:STRIDER_X,z:STRIDER_Z_MID,yaw:0,L:STRIDER_HULL_L,B:11.4,floor:0,heave:1.55,tilt:1.45}
@@ -76,7 +60,7 @@ export function chainStriderPose(time,state){
  const inCycle=shifted-cycles*STRIDER_CYCLE_SECS
  const leg=inCycle<STRIDER_LEG_SECS?0:1
  const inLeg=leg===0?inCycle:inCycle-STRIDER_LEG_SECS
- const prof=legProfile(inLeg)
+ const prof=shuttleLegProfile(inLeg,LEG_SPEC)
  const zMin=STRIDER_Z_MID-STRIDER_HALF_TRACK
  const zMax=STRIDER_Z_MID+STRIDER_HALF_TRACK
  const dir=leg===0?1:-1
@@ -102,11 +86,6 @@ export function chainStriderPose(time,state){
  }
 }
 
-export function chainStriderWaveAt(lx,lz,time,pose){
- const p=pose||chainStriderPose(time)
- return p.y+lx*sin(p.roll)*cos(p.pitch)-lz*sin(p.pitch)
-}
-
 // Continuous stepped parabolic arch stair height as a function of |lx| in [STRIDER_ARCH_IN, STRIDER_ARCH_OUT].
 // Max slope is 2.16 (<= 0.62 m per 0.30 m dryshod probe, so climbing is silky smooth with zero Z-drift!).
 export function chainStriderArchY(absLx){
@@ -114,168 +93,61 @@ export function chainStriderArchY(absLx){
  return STRIDER_DECK_Y+(STRIDER_CROWN_Y-STRIDER_DECK_Y)*(.92*u+.08*(1-(1-u)*(1-u)))
 }
 
-// Walkable & climbable floor height at world (x, z) for a walker currently at height y.
-// Returns -Infinity in the 6.4 m central open canal at water level so skiffs & swimmers pass freely!
-export function chainStriderFloor(x,z,y,step=.62,time,state){
- if(time==null||!Number.isFinite(time))return -Infinity
- if(abs(x-STRIDER_X)>7.2)return -Infinity
- const pose=chainStriderPose(time,state)
- const lx=x-pose.x,lz=z-pose.z
- const ax=abs(lx),az=abs(lz)
- if(ax>6.35||az>11.2)return -Infinity
- const fy=chainStriderWaveAt(lx,lz,time,pose)
- let best=-Infinity
- const tryH=h=>{if(h<=y+step&&h>best)best=h}
-
- // 1. Outer low boarding skirts (both sides, y = 0.62 m + wave heave)
- if(ax>=5.20&&ax<=6.25&&az<=5.4)tryH(STRIDER_SKIRT_Y+fy)
- // 2. Twin hull main decks (y = 1.16 m + wave heave, open canal between -3.15 and +3.15!)
- if(ax>=3.15&&ax<=5.45&&az<=10.2)tryH(STRIDER_DECK_Y+fy)
- // 3. Stepped parabolic arch stairs on BOTH port & starboard flanks (climbable 1.16 m -> 8.96 m!)
- if(az<=STRIDER_ARCH_HALF_Z&&ax>=STRIDER_ARCH_IN&&ax<=STRIDER_ARCH_OUT){
-  tryH(chainStriderArchY(ax)+fy)
- }
- // 4. Elevated open-air crown pulpit (y = 8.96 m + wave heave)
- if(ax<=STRIDER_ARCH_IN+.22&&az<=STRIDER_ARCH_HALF_Z)tryH(STRIDER_CROWN_Y+fy)
-
- return best
-}
-
-// Overhead check: never blocks the 6.4 m canal at waterline (lowest tie-beam is 4.55 m high).
-export function chainStriderOver(x,z,lo,hi,time,state){
- if(time==null||!Number.isFinite(time)||abs(x-STRIDER_X)>7.2)return false
- const pose=chainStriderPose(time,state)
- const lx=x-pose.x,lz=z-pose.z,ax=abs(lx),az=abs(lz)
- if(ax>6.35||az>11.2)return false
- const fy=chainStriderWaveAt(lx,lz,time,pose)
- // Only flag overhead ceiling if a stair/crown surface sits directly between waist (lo) and head (hi).
- if(az<=STRIDER_ARCH_HALF_Z&&ax<=STRIDER_ARCH_IN+.22){
-  const h=STRIDER_CROWN_Y+fy
-  if(h>lo&&h<hi)return true
- }
- if(az<=STRIDER_ARCH_HALF_Z&&ax>=STRIDER_ARCH_IN&&ax<=STRIDER_ARCH_OUT-.55){
-  const h=chainStriderArchY(ax)+fy
-  if(h>lo&&h<hi)return true
- }
- return false
-}
-
-// Waterline hull solid footprint (ONLY the two catamaran hulls; 6.4 m central canal & iron chain stay 100% open!).
-export function chainStriderHullHit(x,z,time,state){
- if(time==null||!Number.isFinite(time)||abs(x-STRIDER_X)>6.4)return false
- const pose=chainStriderPose(time,state)
- const lx=x-pose.x,lz=z-pose.z
- return abs(lx)>=3.18&&abs(lx)<=5.45&&abs(lz)<=11.1
-}
-
-// Carry a walking/standing/climbing player smoothly with the moving Chain-Strider Arch.
-// Stores q.rideSite = {id, lx, lz, yOff, t} on q so both players stay locked to exact local coords
-// across frames, server ticks, climbing steps, and reconnects!
-export function carryOnStrider(q,time,state){
- if(!q||time==null||!Number.isFinite(time))return false
- if(q.swim||q.row||q.aboard||q.air||q.deck){
-  if(q.rideSite?.id===STRIDER_ID)delete q.rideSite
-  return false
- }
- const pose=chainStriderPose(time,state)
- if(q.rideSite?.id===STRIDER_ID){
-  const prevT=q.rideSite.t
-  if(Number.isFinite(prevT)&&prevT!==time){
-   const prev=chainStriderPose(prevT,state)
-   q.x+=(pose.x-prev.x)
-   q.z+=(pose.z-prev.z)
+const striderCraft=registerMovingSite({
+ id:STRIDER_ID,
+ label:'the Chain-Strider',
+ crawler:true,
+ reach:15,
+ trackRadius:STRIDER_HALF_TRACK+80,
+ pose:chainStriderPose,
+ // Returns -Infinity in the 6.4 m central open canal at water level so skiffs & swimmers pass freely!
+ localFloor(lx,lz,y,step,fy){
+  const ax=abs(lx),az=abs(lz)
+  if(ax>6.35||az>11.2)return -Infinity
+  let best=-Infinity
+  const tryH=h=>{if(h<=y+step&&h>best)best=h}
+  // 1. Outer low boarding skirts (both sides, y = 0.62 m + wave heave)
+  if(ax>=5.20&&ax<=6.25&&az<=5.4)tryH(STRIDER_SKIRT_Y+fy)
+  // 2. Twin hull main decks (y = 1.16 m + wave heave, open canal between -3.15 and +3.15!)
+  if(ax>=3.15&&ax<=5.45&&az<=10.2)tryH(STRIDER_DECK_Y+fy)
+  // 3. Stepped parabolic arch stairs on BOTH port & starboard flanks (climbable 1.16 m -> 8.96 m!)
+  if(az<=STRIDER_ARCH_HALF_Z&&ax>=STRIDER_ARCH_IN&&ax<=STRIDER_ARCH_OUT)tryH(chainStriderArchY(ax)+fy)
+  // 4. Elevated open-air crown pulpit (y = 8.96 m + wave heave)
+  if(ax<=STRIDER_ARCH_IN+.22&&az<=STRIDER_ARCH_HALF_Z)tryH(STRIDER_CROWN_Y+fy)
+  return best
+ },
+ // Overhead check: never blocks the 6.4 m canal at waterline (lowest tie-beam is 4.55 m high).
+ localOver(lx,lz,lo,hi,fy){
+  const ax=abs(lx),az=abs(lz)
+  if(ax>6.35||az>11.2)return false
+  if(az<=STRIDER_ARCH_HALF_Z&&ax<=STRIDER_ARCH_IN+.22){
+   const h=STRIDER_CROWN_Y+fy
+   if(h>lo&&h<hi)return true
   }
-  const h=chainStriderFloor(q.x,q.z,q.y,1.35,time,state)
-  if(h>-Infinity&&abs(h-q.y)<1.45){
-   q.y=h
-   q.rideSite={id:STRIDER_ID,lx:q.x-pose.x,lz:q.z-pose.z,yOff:q.y-pose.y,t:time}
-   return true
+  if(az<=STRIDER_ARCH_HALF_Z&&ax>=STRIDER_ARCH_IN&&ax<=STRIDER_ARCH_OUT-.55){
+   const h=chainStriderArchY(ax)+fy
+   if(h>lo&&h<hi)return true
   }
-  delete q.rideSite
   return false
- }
- // Not yet marked as riding: check if standing cleanly on any Chain-Strider deck/stair/crown.
- if(abs(q.x-pose.x)>6.5||abs(q.z-pose.z)>11.4)return false
- const h=chainStriderFloor(q.x,q.z,q.y,1.25,time,state)
- if(h>-Infinity&&abs(h-q.y)<1.25){
-  q.y=h
-  q.rideSite={id:STRIDER_ID,lx:q.x-pose.x,lz:q.z-pose.z,yOff:q.y-pose.y,t:time}
-  return true
- }
- return false
-}
+ },
+ // Waterline hull solid footprint (ONLY the two catamaran hulls; 6.4 m central canal & iron chain stay 100% open!).
+ localHullHit(lx,lz){
+  return abs(lx)>=3.18&&abs(lx)<=5.45&&abs(lz)<=11.1
+ },
+ reconnect:{defaultLx:4.3,defaultLz:0,defaultY:STRIDER_DECK_Y,step:1.5},
+ tie:{lxMin:5.4,lxMax:9.6,lzMax:7.2,tieLx:7.25,lzClamp:4.8,lyaw:(s,pose)=>cos((s.yaw||0)-(pose.yaw||0))>=0?0:PI}
+})
 
-// Refresh q.rideSite right after a walking step completes (captures boarding/stepping off immediately).
-export function syncStriderRide(q,time,state){
- if(!q||time==null||!Number.isFinite(time))return false
- if(q.swim||q.row||q.aboard||q.air||q.deck){
-  if(q.rideSite?.id===STRIDER_ID)delete q.rideSite
-  return false
- }
- const pose=chainStriderPose(time,state)
- const h=chainStriderFloor(q.x,q.z,q.y,.75,time,state)
- if(h>-Infinity&&abs(h-q.y)<.75){
-  q.rideSite={id:STRIDER_ID,lx:q.x-pose.x,lz:q.z-pose.z,yOff:q.y-pose.y,t:time}
-  return true
- }
- if(q.rideSite?.id===STRIDER_ID)delete q.rideSite
- return false
-}
-
-// Reconnect restore: snap a returning player (standing, climbing, or at the 8.96 m crown)
-// directly onto the Chain-Strider's LIVE position using saved local coordinates!
-export function reconnectOnStrider(q,time,state){
- if(!q||q.rideSite?.id!==STRIDER_ID||time==null||!Number.isFinite(time))return false
- const pose=chainStriderPose(time,state)
- const lx=Number.isFinite(q.rideSite.lx)?q.rideSite.lx:4.3
- const lz=Number.isFinite(q.rideSite.lz)?q.rideSite.lz:0
- const yGuess=pose.y+(Number.isFinite(q.rideSite.yOff)?q.rideSite.yOff:STRIDER_DECK_Y)
- q.x=pose.x+lx
- q.z=pose.z+lz
- const h=chainStriderFloor(q.x,q.z,yGuess,1.5,time,state)
- q.y=h>-Infinity?h:STRIDER_DECK_Y+pose.y
- q.swim=false
- q.depth=0
- q.rideSite={id:STRIDER_ID,lx:q.x-pose.x,lz:q.z-pose.z,yOff:q.y-pose.y,t:time}
- return true
-}
-
-// Check whether a rowing skiff is alongside either outer boarding skirt to tie/cleat on.
-export function striderTieSpot(s,time,state){
- if(!s||time==null||!Number.isFinite(time))return null
- const pose=chainStriderPose(time,state)
- const lx=s.x-pose.x,lz=s.z-pose.z,ax=abs(lx),az=abs(lz)
- if(ax<5.4||ax>9.6||az>7.2)return null
- const side=lx<0?-1:1
- return {
-  site:STRIDER_ID,
-  lx:side*7.25,
-  lz:max(-4.8,min(4.8,lz)),
-  yaw:cos(s.yaw||0)>=0?0:PI
- }
-}
-
-export function tieSkiffToStrider(s,time,state){
- const spot=striderTieSpot(s,time,state)
- if(!spot)return false
- const pose=chainStriderPose(time,state)
- s.tied=spot
- s.x=pose.x+spot.lx
- s.z=pose.z+spot.lz
- s.yaw=spot.yaw
- s.v=0;s.l=0;s.r=0
- return true
-}
-
-export function carrySkiffOnStrider(s,time,state){
- if(!s||s.tied?.site!==STRIDER_ID||time==null||!Number.isFinite(time))return false
- const pose=chainStriderPose(time,state)
- s.x=pose.x+s.tied.lx
- s.z=pose.z+s.tied.lz
- s.yaw=s.tied.yaw
- s.v=0
- return true
-}
+export const chainStriderWaveAt=striderCraft.waveAt
+export const chainStriderFloor=striderCraft.floor
+export const chainStriderOver=striderCraft.over
+export const chainStriderHullHit=striderCraft.hullHit
+export const carryOnStrider=striderCraft.carry
+export const syncStriderRide=striderCraft.sync
+export const reconnectOnStrider=striderCraft.reconnect
+export const striderTieSpot=striderCraft.tieSpot
+export const tieSkiffToStrider=striderCraft.tieSkiff
+export const carrySkiffOnStrider=striderCraft.carrySkiff
 
 // Track buoy coordinates (fixed in world along the starboard channel line so motion reads clearly
 // while keeping the central canal and hull lanes completely unobstructed!).

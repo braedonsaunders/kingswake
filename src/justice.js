@@ -11,6 +11,7 @@ import {makePerson} from './people.js'
 import {dyed} from './figures.js'
 import {parryCue} from './edgeFeel.js'
 import {watches,charges,sentence,armed,decisionTime,arrestMoveTime,justicePhase} from '../shared/justice.js'
+import '../shared/lawPlaces.js'
 import './justice.css'
 
 export function justiceKey(g,key,send){
@@ -68,7 +69,7 @@ function panel(g,status,voice,now,sea){
  status.hidden=!(wanted||warning||inCustody||hunter)
  status.classList.toggle('confronted',!!(inCustody||warning||j?.pursuit))
  // Said once, properly. After that it is a mark in the corner until somebody in a town takes it up.
- const phase=wanted?justicePhase(j,now):null
+ const phase=wanted?justicePhase(j,now):null,law=wanted?watches[j.port].name:''
  const news=wanted?[j.charge,j.level,j.offenseAt,phase.phase].join():'';if(status.news!==news){status.news=news;status.told=g.clock}
  const small=!sea&&!j?.edge&&wanted&&!inCustody&&!warning&&!j.pursuit&&(g.clock-status.told>8||!!g.walker?.deck)
  status.classList.toggle('small',small)
@@ -88,21 +89,26 @@ function panel(g,status,voice,now,sea){
   }else if(wanted){
    const stow=armed(p)
    const pay=p.gold>=j.fine?(pad.on?cap(buttonNames[pad.map.map]):'<kbd>P</kbd>')+' '+(stow?'Put it away and pay ':'Pay ')+crowns(j.fine):'You are '+(j.fine-p.gold)+' short of the fine'
-   label=phase.label;tone=phase.tone
+   // Whose warrant, what for, and what can be done about it.
+   label=law+'  ·  '+(charges[j.charge]||'Wanted');tone=phase.tone
    if(phase.phase==='arrest'){
+    label=phase.label
     hint=(pad.on?cap(buttonNames[pad.map.dodge]):'<kbd>V</kbd>')+' Break free or pull away'
     progress=(j.grab.until-now)/arrestMoveTime
    }else if(phase.phase==='searching'){
-    hint='Out of sight  ·  Stay clear until the watch calls off the search'
+    hint='They have lost sight of you  ·  Stay hidden, or '+pay
     progress=1
    }else if(phase.phase==='chased'){
-    hint=(j.arrest&&!stow?'Arrest in '+left(j.arrest)+'  ·  ':j.afield?'Watch in sight  ·  ':'')+pay
+    hint=(j.arrest&&!stow?'Arrest in '+left(j.arrest)+'  ·  ':'')+pay+'  ·  Or run, or fight'
     progress=j.arrest&&!stow?(j.arrest-now)/decisionTime:1
+   }else if(!sea&&j.patrol){
+    label=law+' riders are coming'
+    hint='Get away, or wait and answer them';progress=1
    }else if(!sea&&j.edge){
     label='Wanted in '+j.edge
     hint=pay;progress=1
    }else{
-    hint=sea?'No active chase  ·  Pay '+crowns(j.fine)+' at any town watch':'No longer chased  ·  Return to a town to pay '+crowns(j.fine)+' or serve time'
+    hint=sea?'No active chase  ·  Pay '+crowns(j.fine)+' at any town watch':'No longer chased  ·  Go back to pay '+crowns(j.fine)+' or serve time'
     progress=1
    }
   }else{
