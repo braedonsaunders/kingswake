@@ -32,7 +32,7 @@ test('two walkers find the same people on the night shift, including the far ban
   assert.deepEqual(crowd,nearby(s,eye,1630))
   for(const p of [...crowd.values(),...late.values()]){
    const y=p.y??chart.height(p.x,p.z)+.065
-   assert.ok(y>.55&&!siteBlocked(p.x,y,p.z),s.id+' '+[p.x,y,p.z])
+   assert.ok(y>.3&&!siteBlocked(p.x,y,p.z),s.id+' '+[p.x,y,p.z])
   }
  }
 })

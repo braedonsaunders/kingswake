@@ -39,7 +39,7 @@ function coastBuilder(land,n,edge){
  let worker,ready=false,serial=0
  function stop(){
   worker?.terminate()
-  land.onStamp=land.onSheet=null
+  land.onStamp=land.onSheet=land.onDrop=null
   ready=false
   for(const request of waiting.values())request.failed=true
   waiting.clear()
@@ -54,6 +54,7 @@ function coastBuilder(land,n,edge){
   }
   worker.postMessage({survey:land.snapshot(),n,edge})
   land.onSheet=sheet=>worker.postMessage({sheet})
+  land.onDrop=drop=>worker.postMessage({drop})
   land.onStamp=(tx,ty,w,h,c,f,tile)=>worker.postMessage({tile:[tx,ty,w,h,c.slice(),f.slice(),tile]})
  }catch{stop()}
  const send=grid=>{
@@ -181,6 +182,27 @@ export function coasts(scene,chart,quality,sky,renderer){
  const lod=quality==='high'?.88:quality==='low'?.46:.56
  let cx=Infinity,cz=Infinity,revision=0,budget=0,pending=false,urgent=false,lastVersion=0,spade=false,rush=0,strokes=0
  const span=8192
+ // Laser ground that arrives after a tile was built over the old chart
+ // has it built again. The old one stays in sight until then.
+ const country=(chart.source||chart).country,arrived=[]
+ if(country)country.onInland=sheet=>arrived.push(sheet)
+ function renew(){
+  const under=(x,z,size)=>arrived.some(s=>x<=s.x+2320&&x+size>=s.x-16&&z<=s.z+2320&&z+size>=s.z-16)
+  for(const [key,tile] of store){
+   const [x,z,size]=key.split(':').map(Number)
+   if(!under(x,z,size))continue
+   if(tile.bank){root.remove(tile.mesh);tile.bank.dispose();store.delete(key);continue}
+   tile.renew=null
+   if(tile.job)tile.job=shoreTileJob(chart,mat,x,z,size,n,net,stream)
+   else tile.stale=true
+  }
+  for(const key of relief.keys()){
+   const [x,z]=key.split(':').map(Number)
+   if(under(x,z,span))relief.delete(key)
+  }
+  arrived.length=0
+  pending=true
+ }
  // A jump can outrun even the outer ring. Stretch a 16 by 16 survey
  // across the ordinary lattice until the worker supplies the full grid.
  // Soil and slope still come from the same survey as the final surface.
@@ -210,6 +232,15 @@ export function coasts(scene,chart,quality,sky,renderer){
   return mesh
  }
  let eyeX,eyeZ,altitude=0
+ function freshen(tile,x,z,size){
+  if(performance.now()>budget){pending=true;return}
+  tile.renew??=shoreTileJob(chart,mat,x,z,size,n,net,stream)
+  const out=tile.renew(budget)
+  if(!out){pending=true;return}
+  if(tile.mesh?.isObject3D){root.remove(tile.mesh);tile.mesh.geometry.dispose()}
+  tile.mesh=out.mesh;tile.canCast=out.canCast;tile.renew=null;tile.stale=false
+  if(out.mesh)attach(out.mesh)
+ }
  function visit(x,z,size){
   const dx=Math.max(0,x-cx,cx-x-size),dz=Math.max(0,z-cz,cz-z-size)
   const dist=dx*dx+dz*dz
@@ -254,6 +285,7 @@ export function coasts(scene,chart,quality,sky,renderer){
     pending=true;if(dist<14400)urgent=true;return false
    }
   }
+  if(tile.stale&&!tile.bank)freshen(tile,x,z,size)
   tile.last=revision
   tile.distance=dist
   return tile
@@ -312,6 +344,7 @@ export function coasts(scene,chart,quality,sky,renderer){
   const now=sky.drift.value
   roads.uniforms.rutWet.value=Math.max(sky.rain.value,.8*weatherAt(now-66,x,z).rain,.42*weatherAt(now-132,x,z).rain)
   const tx=approach?.x??x,tz=approach?.z??z
+  if(arrived.length)renew()
   const height=approach?0:Math.max(0,up-chart.fast(x,z)-30)
   const next=chart.map?.size?Math.floor(up/bandHeight):0
   if(mine!==below||layer!==next){pending=true;below=mine;layer=next}

@@ -70,6 +70,10 @@ export function survey(chart,port,bare=false){
  const world=(x,z)=>({x:landX+c*x-s*z,z:landZ+s*x+c*z})
  const local=(x,z)=>({x:(x-landX)*c+(z-landZ)*s,z:(z-landZ)*c-(x-landX)*s})
  const lie=chart.raw||chart.height,height=(x,z)=>lie(landX+c*x-s*z,landZ+s*x+c*z)
+ // A town's terraces, and which cottages it has, were settled on the older
+ // survey: the streets people know stay at their heights, and a deed is good
+ // for the same house. One knoll the laser found does not lift a whole ward.
+ const before=chart.rawBeforeLaser||lie,stood=(x,z)=>before(landX+c*x-s*z,landZ+s*x+c*z)
  const capital=kind==='capital',fort=kind==='fort',rustic=kind==='wood'||kind==='marsh'
  const lots=[],decks=[],piers=[],boats=[],paths=[],npc=[],cells=new Map()
  // Sparse spatial index. Many more vegetation tests than buildings, and no
@@ -109,11 +113,11 @@ export function survey(chart,port,bare=false){
   return height(x,z)
  }
  const ground=(X,Z)=>level((X-landX)*c+(Z-landZ)*s,(Z-landZ)*c-(X-landX)*s)
- function bed(x,z,w,d){
+ function bed(x,z,w,d,of=height){
   let hi=-100,lo=100
   const m=Math.ceil(w/4),n=Math.ceil(d/4)
   for(let i=0;i<=m;i++)for(let j=0;j<=n;j++){
-   const h=height(x+w*(i/m-.5),z+d*(j/n-.5))
+   const h=of(x+w*(i/m-.5),z+d*(j/n-.5))
    hi=max(h,hi);lo=min(h,lo)
   }
   return {hi,lo}
@@ -210,14 +214,14 @@ export function survey(chart,port,bare=false){
  const width=capital?41:fort?24:kind==='abbey'?21:kind==='glass'||kind==='forge'?20:kind==='market'?19:17
  // Terraces clear the highest corner. Propagate steep gradients down the
  // flight so neither a ridge nor a high DEM cell breaks through the steps.
- let quay=max(1.7,bed(0,1.5,2*q,13).hi+.26)
- let court=max(quay+.55,bed(0,(street+back)/2,2*r,length).hi+.26)
- const top=max(court+(capital?8:fort?4.4:kind==='abbey'?3:1.05),bed(0,high-depth/2,2*width,depth).hi+.3)
+ let quay=max(1.7,bed(0,1.5,2*q,13,stood).hi+.26)
+ let court=max(quay+.55,bed(0,(street+back)/2,2*r,length,stood).hi+.26)
+ const top=max(court+(capital?8:fort?4.4:kind==='abbey'?3:1.05),bed(0,high-depth/2,2*width,depth,stood).hi+.3)
  court=max(court,top-.395*rise)
  for(let j=1;j<rise;j+=2)
-  court=max(court,bed(0,back-j,width*2,2).hi+.22-.37*j)
+  court=max(court,bed(0,back-j,width*2,2,stood).hi+.22-.37*j)
  for(let j=1;j<18+bridge;j+=2){
-  const need=bed(0,-5-j,j<12&&bridge?24:bridge?11:2*min(q,r),2).hi+.22
+  const need=bed(0,-5-j,j<12&&bridge?24:bridge?11:2*min(q,r),2,stood).hi+.22
   const u=j/(18+bridge)
   if(need>quay+(court-quay)*u)quay+=(need-quay-(court-quay)*u)/(1-u)
  }
@@ -496,12 +500,13 @@ export function survey(chart,port,bare=false){
   const f=random()<.5?-1:1
   const z=street+14-floor(random()*(capital?12:7))*14+random()*2
   const x=f*((z>back?r:width)+9+floor(random()*(capital?7:4))*14+random()*1.8)
-  if(z>-6&&abs(x)<q+8||height(x,z)<1.2)continue
+  if(z>-6&&abs(x)<q+8||stood(x,z)<1.2)continue
   const w=6+random()*4,d=6+random()*3,a=(random()-.5)*.44+(random()<.45?-f*PI/2:0)
-  const land=bed(x,z,11,11)
-  if(land.lo<.22||land.hi-land.lo>3.8)continue
+  const found=bed(x,z,11,11,stood)
+  if(found.lo<.22||found.hi-found.lo>3.8)continue
   const list=cells.get(key(x,z))
   if(list?.some(p=>inside(p,x,z,7)))continue
+  const land=bed(x,z,11,11)
   // The floor is level with the doorstep where it can be, and cut into the
   // hill behind. What is left is a flight of steps.
   const sill=height(x+sin(a)*(d/2+1.2),z+cos(a)*(d/2+1.2))

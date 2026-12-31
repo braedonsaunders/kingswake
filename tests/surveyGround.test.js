@@ -43,6 +43,8 @@ test('saved moorings, player camps, fields, containers, graves and sleeping spot
 test('a new survey cannot bury an old shaft below a house or change the hole after a second save',()=>{
  const game=new World(),p=game.add('a','Miner')
  const save=roundTrip(game.save())
+ // A save from before the surveys.
+ delete save.ground
  const x=16,z=16,y=old(x,z)
  save.people.a.travel={x:116,z,y:old(116,z)}
  save.w.province.builds.push({kind:'cottage',id:400,x,z,y,r:0,owner:p.id,done:true})

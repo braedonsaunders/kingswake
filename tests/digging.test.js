@@ -190,6 +190,7 @@ test('earlier strokes keep both floors, the dam and the open pit through save an
   {x:x+6,y:4,z,r:1.2,level:2,lo:2,hi:6}
  ]
  const save=new World().save()
+ delete save.ground // from before the surveys
  save.earth=old
  const read=save=>new World(JSON.parse(JSON.stringify(save)))
  const first=read(save)
