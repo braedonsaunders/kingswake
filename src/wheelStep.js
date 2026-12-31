@@ -9,7 +9,7 @@ export function makeWheel(){
   if(where!==page){page=where;own=gap>quiet}
   else if(gap>quiet)own=true
   if(gap>quiet)sum=0
-  const d=(e.deltaY||0)*(e.deltaMode===1?33:e.deltaMode===2?400:1)
+  const d=(e.deltaY||(e.shiftKey?e.deltaX:0)||0)*(e.deltaMode===1?33:e.deltaMode===2?400:1)
   if(!own||!d)return 0
   if(sum*d<0)sum=0
   sum+=d

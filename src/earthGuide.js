@@ -15,11 +15,11 @@ function plate(root){
  tag.renderOrder=993;tag.center.set(0,.5);tag.scale.set(.175,.049,1)
  tag.frustumCulled=false;root.add(tag)
  let last
- return (p,show)=>{
+ return (p,show,text)=>{
   tag.visible=show
   if(!show)return
   tag.position.copy(p);tag.position.y+=.82
-  const label=p.y.toFixed(2)+' m'
+  const label=text||p.y.toFixed(2)+' m'
   if(label===last)return
   last=label
   ctx.fillStyle='#0e2024';ctx.fillRect(0,0,288,80)
@@ -54,10 +54,41 @@ export function earthGuide(scene,t){
  const line=(a,b,c)=>{ink.add(a,c);ink.add(b,c)}
  const a=new T.Vector3(),b=new T.Vector3()
  let old='',next=0
+ // A ramp or a flight of steps, end to end: teal where it will be filled and
+ // orange where it will be cut, with an arrow at the far end.
+ function lane(l,game){
+  const now=performance.now(),key=['lane',t.version,game.digBlocked,l.x.toFixed(2),l.y.toFixed(2),l.z.toFixed(2),l.far.toFixed(2),l.slope.toFixed(3),l.r,l.steps,l.lead,l.done,l.ux.toFixed(3)].join('/')
+  if(now<next||old===key)return
+  old=key;next=now+32
+  const n=l.steps||20,m=4,lead=l.lead||0,run=l.far-lead,rise=k=>l.steps?l.rise*(k+1)/n:null,grade=d=>l.slope*Math.max(0,d-lead)
+  const put=(p,k,s,y)=>p.set(l.x+l.ux*k-l.uz*s,y,l.z+l.uz*k+l.ux*s)
+  const shade=p=>{const q=t.density(p.x,p.y,p.z);const c=game.digBlocked?stop:q<0?cut:fill;return c}
+  for(let i=0;i<n;i++){
+   const a0=lead+run*i/n,a1=lead+run*(i+1)/n,y0=l.y+(rise(i)??grade(a0))+.03,y1=l.y+(rise(i)??grade(a1))+.03
+   for(let j=0;j<m;j++){
+    const s0=l.r*(2*j/m-1),s1=l.r*(2*(j+1)/m-1)
+    put(a,a0,s0,y0);put(b,a1,s0,y1);put(p,a1,s1,y1);put(dir,a0,s1,y0)
+    const c=shade(at.copy(a).add(p).multiplyScalar(.5))
+    // Finished ground keeps its outline only.
+    if(!l.done){sheet.add(a,c);sheet.add(b,c);sheet.add(p,c);sheet.add(p,c);sheet.add(dir,c);sheet.add(a,c)}
+    if(!j)line(a,b,edge)
+    if(j===m-1)line(dir,p,edge)
+    if(l.steps||i===0)line(a,dir,edge)
+    if(i===n-1)line(b,p,edge)
+   }
+   if(l.steps&&i<n-1)for(const s of [-l.r,l.r])line(put(a,a1,s,y1),put(b,a1,s,l.y+rise(i+1)+.03),edge)
+  }
+  const y=l.y+l.rise+.06
+  for(const s of [-1,1])line(put(a,l.far+.55,0,y),put(b,l.far+.1,s*.4,y),white)
+  put(at,l.far,0,y)
+  height(at,true,(l.rise>=.05?'+':'')+(Math.abs(l.rise)<.05?0:l.rise).toFixed(1)+' m')
+  sheet.end();ink.end()
+ }
  return (game,covered)=>{
   const h=game.digAt,q=game.p
-  root.visible=!!(h&&!covered&&q.tool==='shovel'&&!game.clean&&!q.rung&&!game.swim&&game.mode==='play')
+  root.visible=!!(h&&(h.lane||!covered)&&q.tool==='shovel'&&!game.clean&&!q.rung&&!game.swim&&game.mode==='play')
   if(!root.visible)return
+  if(h.lane)return lane(h.lane,game)
   const column=Number.isFinite(h.level)||h.lo!=null
   const x=h.x,y=h.y,z=h.z,r=h.box||h.r,base=h.level??(h.box?h.lo:y)
   const now=performance.now(),key=[game.stroke,t.version,h.fill,game.digBlocked,r,x.toFixed(3),y.toFixed(3),z.toFixed(3),base,h.dx,h.dz,q.yaw.toFixed(2)].join('/')

@@ -46,7 +46,7 @@ export function makeCompany(g,{send,note,page,chart}){
   }
   if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.matches?.('input,select,textarea,button')||!free())return
   const eat=()=>{e.preventDefault();e.stopImmediatePropagation()}
-  if(e.code==='Enter'&&(g.mode!=='fly'||e.shiftKey)&&!g.p.ship?.board&&!(g.mode==='nav'&&g.p.ship?.hp<=0)){eat();return open()}
+  if(e.code==='Enter'&&!g.earthTools?.active&&!g.quick?.active&&(g.mode!=='fly'||e.shiftKey)&&!g.p.ship?.board&&!(g.mode==='nav'&&g.p.ship?.hp<=0)){eat();return open()}
   if(e.code==='Period'){eat();return point()}
   if(!['play','fly'].includes(g.mode)||g.p.down)return
   if(!strip.hidden){

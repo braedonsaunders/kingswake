@@ -37,7 +37,7 @@ import './style.css'
 import './opening.css'
 import {makeOpening} from './opening.js'
 import {BEDROCK} from '../shared/digging.js'
-import {heading,goods,plans,crafts,talents,tools,distance,strokes,brushAt} from '../shared/rules.js'
+import {heading,goods,plans,crafts,talents,tools,distance,strokes,narrow,wide,brushAt} from '../shared/rules.js'
 import {makePenBook} from './penBook.js'
 import {waterHUD} from './swimming.js'
 import {diveFind} from '../shared/dives.js'
@@ -923,6 +923,9 @@ function attack(fill=false,special=false,load=false){
   if(brush.level&&g.digAt?.level!=null&&g.digAt.hi==null)return
  }
  if(g.scope.on||g.mode!=='play'||g.swim||g.haul||g.walker?.rung||detained()||g.clock<nextHit)return
+ // A ramp is one piece of work for one press. Held down it would start on
+ // the next one from wherever the look has gone.
+ if(g.p.tool==='shovel'&&climbing()){if(!lanePress)return;lanePress=false}
  // Nobody stands there with empty hands while somebody swings at them.
  if(g.p.tool==='hands'){
   if(!g.fight)return
@@ -960,7 +963,7 @@ function attack(fill=false,special=false,load=false){
  g.swing=.001
  // Digging or building beside somebody is not hitting them.
  if(g.p.tool!=='bow'){if(!['shovel','hammer','pick','drill','axe','lantern'].includes(g.p.tool))g.crowd?.swing();g.callers?.swing()}
- const level=g.p.tool==='shovel'&&strokes[g.stroke].level?g.gradeAt():undefined
+ const level=g.p.tool==='shovel'&&(strokes[g.stroke].level||climbing())?g.gradeAt():undefined
  if(g.p.tool==='shovel'&&g.earthTools.id==='fill')fill=true
  ocean.move('attack',{fill,stroke:g.stroke,width:g.width,level,track:['track','prop'].includes(strokes[g.stroke]?.fit)&&k==='shovel'?g.trackAim:undefined,at:g.sight?g.butts.now:undefined})
  sound.play(({shovel:fill?'bank':'dig',drill:'rotary',hammer:'build',lantern:'page'})[g.p.tool]||'swing')
@@ -1176,7 +1179,7 @@ function pressed(e){
 
  // With a rod in hand a click is for the rod, which has heard about it already.
  if(g.angling?.active)return
- if(e.button===0){mouseDown=true;attack()}
+ if(e.button===0){mouseDown=true;lanePress=true;attack()}
  if(e.button===2){if(g.cook.choice&&g.cook.openChoice())return;guard=true;if(melee(g.p.tool)&&!g.swim&&!(g.p.stagger>g.w.time))raiseGuard();if(g.p.tool==='shovel')attack(true)}
 }
 const released=e=>{if(e.button===0){mouseDown=laying=false;grab=false}if(e.button===2)guard=false}
@@ -1210,19 +1213,29 @@ function changeStroke(quick){
 }
 g.mineStroke=()=>changeStroke(true)
 function adjustBlade(dir){
- if(strokes[g.stroke].hint)return
- const brush=strokes[g.stroke],r=g.earthTools.id==='fill'?brush.fill:brush.r
+ const id=g.earthTools.id,brush=strokes[g.stroke],r=id==='fill'?brush.fill:brush.r
  const base=g.width??Math.round(r*40)*5
- g.width=clamp(base+dir*5,70,320)
+ g.width=clamp(Math.round((base+dir*10)/10)*10,id==='shaft'?200:narrow,id==='shaft'?300:wide)
+}
+// One way to measure for every shape in the ground: the wheel or the two keys
+// for how wide, and the same with Shift for how high, where there is a height.
+let lanePress=true
+const climbing=()=>['ramp','steps'].includes(g.earthTools.id)
+g.adjustTool=(dir,second)=>{
+ if(second&&grading()){if(g.gradeAt()===undefined)g.setGrade();return void g.nudgeGrade(dir)}
+ if(second&&climbing()){g.rise=clamp(Math.round(((g.rise??0)+dir*.25)*4)/4,-7,7);return}
+ adjustBlade(dir)
 }
 // The height the Grade cuts and fills to: one that was set, or that of their feet.
 // A height set for one place is of no use a long way off.
 g.gradeAt=()=>{
  if(g.earthTools.id==='tunnel')return undefined
+ if(climbing())return g.rise==null||!g.walker?undefined:Math.round((g.walker.y+g.rise)*100)/100
  if(g.earthTools.id==='smooth')return smoothHeight(g)
  const l=g.level,q=g.walker;if(l&&q&&Math.hypot(q.x-l.x,q.z-l.z)>200)g.level=null;return g.level?.y}
 const grading=g.grading=()=>g.p?.tool==='shovel'&&g.earthTools.id==='level'&&!g.swim
 g.setGrade=()=>{
+ if(g.p?.tool==='shovel'&&climbing()&&!g.swim){g.rise=null;return true}
  if(!grading()||!g.walker)return false
  if(g.gradeAt()!==undefined){g.level=null;return true}
  const q=g.walker,hit=ocean?.chart.ray({x:q.x,y:q.y+1.4,z:q.z},heading(q.yaw,q.pitch),12),y=Math.round((hit?.y??q.y)*100)/100
@@ -1234,7 +1247,7 @@ const wheelStep=makeWheel()
 document.addEventListener('wheel',e=>{
  const step=wheelStep(e,g.mode+(g.mode==='survey'&&g.survey.palette?'+':''))
  if(g.mode==='play'&&g.p.tool==='shovel'&&!g.swim&&!g.earthTools.kit){
-  if(step)adjustBlade(-step)
+  if(step)g.adjustTool(-step,e.shiftKey)
   return
  }
  if(g.mode==='fly')return soar.wheel(e)
@@ -1358,7 +1371,7 @@ function press(k){
  if(k==='KeyQ'&&!g.seats.supper()){if(!takeBite())return note('No food in your pack.')}
  if(k==='KeyH')guide()
  if(k==='KeyV'||k==='AltLeft')g.dodgeKey={at:performance.now(),start:posture(g.walker)}
- if(g.p.tool==='shovel'&&['BracketLeft','BracketRight'].includes(k)){const dir=k==='BracketLeft'?-1:1;if(strokes[g.stroke]?.fit==='track'){if(keys.has('ShiftLeft')||keys.has('ShiftRight'))g.trackMost=clamp((g.trackMost??4)+dir,3,48);else g.trackTurn=(g.trackTurn||0)+dir*Math.PI/180;return}if(!g.nudgeGrade(dir))adjustBlade(dir)}
+ if(g.p.tool==='shovel'&&['BracketLeft','BracketRight'].includes(k)){const dir=k==='BracketLeft'?-1:1;if(strokes[g.stroke]?.fit==='track'){if(keys.has('ShiftLeft')||keys.has('ShiftRight'))g.trackMost=clamp((g.trackMost??4)+dir,3,48);else g.trackTurn=(g.trackTurn||0)+dir*Math.PI/180;return}g.adjustTool(dir,keys.has('ShiftLeft')||keys.has('ShiftRight'))}
  if(k==='KeyR'&&g.p.tool==='shovel')changeStroke(keys.has('ShiftLeft')||keys.has('ShiftRight'))
  if(k==='KeyX'&&!g.setGrade())attack(false,true)
  if(k==='KeyZ'&&g.gunFind&&performance.now()<g.gunFind.until){const f=g.gunFind;g.gunFind=null;send('belt',{kind:f.key,slot:f.slot});select(f.key);note(f.name+' on belt slot '+(f.slot+1));return}
@@ -1399,7 +1412,9 @@ const removeAimed=demolition(g,send,keys)
 let turnedAt=0
 function turnAimed(){
  const dir=(keys.has('BracketRight')?1:0)-(keys.has('BracketLeft')?1:0),now=performance.now()
- if(!dir||!g.trackPlan?.track||keys.has('ShiftLeft')||keys.has('ShiftRight')){turnedAt=now;return}
+ const shift=keys.has('ShiftLeft')||keys.has('ShiftRight'),blade=g.mode==='play'&&g.p?.tool==='shovel'&&!g.earthTools.kit
+ if(dir&&blade){if(now-turnedAt>350){turnedAt+=70;g.adjustTool(dir,shift)}return}
+ if(!dir||!g.trackPlan?.track||shift){turnedAt=now;return}
  if(now-turnedAt>350){const n=Math.floor((now-turnedAt-350)/18);if(n>0){turnedAt+=n*18;g.trackTurn=(g.trackTurn||0)+dir*n*Math.PI/180}}
 }
 const pads=makePad(g,{settings,save,note,btn,modal,press,turn,cycle,plan,trigger,resume,page:k=>menuPage=k,
@@ -1555,6 +1570,7 @@ function tick(dt){
   if(!use)g.waterHeld=false
   else if(g.swim)g.waterHeld=true
   if(g.cut?.missed&&g.p.tool==='sword')nextHit=Math.max(nextHit,g.cut.missed+(g.cut.power?.68:.48))
+  if(!use&&!guard&&!c.guard&&!held('KeyZ'))lanePress=true
   if(use&&!g.waterHeld)attack()
   else if((guard||c.guard||held('KeyZ'))&&g.p.tool==='shovel')attack(true)
  }

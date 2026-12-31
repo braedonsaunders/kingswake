@@ -9,10 +9,10 @@ export function pictureWatch(g,renderer,tell){
  let gaps=[],from=0,slow=0,held=[]
  // Which piece of the page held a picture up, by the browser's own account.
  try{new PerformanceObserver(list=>{for(const e of list.getEntries())if(e.duration>120&&g.settled&&held.length<200){const s=e.scripts?.reduce((a,b)=>b.duration>(a?.duration||0)?b:a,null);held.push([e.duration,s?`${Math.round(s.duration)} in ${s.invoker?.slice(0,40)} ${s.sourceURL?.split('/').pop().slice(0,24)}:${s.sourceCharPosition}`:'no script'])}}).observe({type:'long-animation-frame'})}catch{/* An older browser keeps no such account. */}
- let buffer,busy=false,next=0,usual=0,last=0,size='',dark=0,told=0,heard=0,ready=false
+ let buffer,busy=false,next=0,usual=0,last=0,size='',dark=0,told=0,heard=0,ready=false,made=0
  const at=()=>(performance.now()/1000).toFixed(1)
  const note=text=>{story.push(at()+' '+text);if(story.length>9)story.shift()}
- const say=(event,why)=>{if(event!=='slow'&&told++>14)return;tell({event,chip:graphics().name,quality:g.options.quality+' '+(g.options.resolution||'auto')+(g.options.autoQuality?' measured':''),settled:g.mode,screen:canvas.width+'x'+canvas.height+' in '+innerWidth+'x'+innerHeight+'@'+devicePixelRatio,secs:Math.round(performance.now()/1000),why:why+' | '+story.join('; ')})}
+ const say=(event,why)=>{if(event!=='slow'&&told++>14)return;tell({event,chip:graphics().name+' · '+(navigator.hardwareConcurrency||'?')+' cores '+(navigator.deviceMemory||'?')+' GB',quality:g.options.quality+' '+(g.options.resolution||'auto')+(g.options.autoQuality?' measured':''),settled:g.mode,screen:canvas.width+'x'+canvas.height+' in '+innerWidth+'x'+innerHeight+'@'+devicePixelRatio,secs:Math.round(performance.now()/1000),why:why+' | '+story.join('; ')})}
  for(const [who,what] of [[document,'visibilitychange'],[document,'fullscreenchange'],[window,'blur'],[window,'focus']])who.addEventListener(what,()=>{if(what==='visibilitychange')last=0;note(what==='visibilitychange'?document.visibilityState:what==='fullscreenchange'?(document.fullscreenElement?'full screen':'window'):what)})
  async function look(){
   const source=renderer.gpu.meter?.(),t=source&&renderer.backend.get(source).texture
@@ -38,7 +38,9 @@ export function pictureWatch(g,renderer,tell){
   if(faults.length>heard){const text=faults[heard];heard=faults.length;note('card: '+text.slice(0,60));say('fault',text.slice(0,140))}
   if(g.mode==='loading'||!g.settled)return
   if(!ready){ready=true;say('ready','')}
-  if(gap>600&&!document.hidden){note('stood still '+Math.round(gap)+' ms');if(gap>1500)say('still',Math.round(gap)+' ms')}
+  // Shaders asked for since the last picture, and those still being prepared.
+  const turns=device.turns,asked=turns?turns.done+turns.waiting:0
+  if(gap>600&&!document.hidden){note('stood still '+Math.round(gap)+' ms'+(asked>made||turns?.waiting?', shaders '+(asked-made)+'+'+turns.waiting:''));if(gap>1500)say('still',Math.round(gap)+' ms')}
   // A minute at a time: how a picture drags, and what held it up.
   if(gap>0&&gap<4000&&!document.hidden){
    from||=ms;gaps.push(gap)
@@ -49,5 +51,6 @@ export function pictureWatch(g,renderer,tell){
    }
   }
   if(ms>next&&!busy){next=ms+400;look()}
+  made=asked
  }}
 }

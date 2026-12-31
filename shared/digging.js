@@ -1,5 +1,6 @@
 import {trackDistance} from './mineWorks.js'
-import {brushAt,digTarget,fillTarget,levelTarget,distance,inside} from './rules.js'
+import {brushAt,digTarget,fillTarget,levelTarget,distance,inside,laneTargets} from './rules.js'
+import {hung} from './torches.js'
 import {siteAt} from './sites.js'
 import {caves} from './caves/index.js'
 import {rockName} from './resources.js'
@@ -21,6 +22,28 @@ export function digCheck({atlas,v,q,tool,stroke=2,width,level,skill,fill=false,e
   const said=all.map(hit=>checkStroke({atlas,v,q,tool,hit,level,fill:!!hit.fill,earthCount,people,me})),done=said.filter(d=>d.ok)
   if(!done.length)return said[0]
   return {...done[0],hits:done.map(d=>d.hit),prompt:done.length>1?'Fill '+done[0].depth.toFixed(1)+' m and cut '+done[1].depth.toFixed(1)+' m to '+(Number.isFinite(level)?'the height you set':'feet'):done[0].prompt}
+ }
+ if(flat&&(flat.ramp||flat.steps)){
+  let stop,lane,done=[]
+  // Rails underfoot, or a prop: then the slope starts a step or two farther on.
+  for(const lead of [0,.8,1.6,2.4]){
+   const plan=laneTargets(atlas,q,flat,level,lead),made=[]
+   let no
+   // As far as the first thing in the way, and no farther.
+   for(const hit of plan.hits){
+    const d=checkStroke({atlas,v,q,tool,hit,fill:!!hit.fill,earthCount:earthCount+made.length,people,me})
+    if(!d.ok){no=d;break}
+    made.push(d)
+   }
+   if(!lane||made.length>done.length||!no){lane=plan.lane;done=made;stop=no}
+   if(no?.reason!=='fittings')break
+  }
+  if(!done.length){
+   const at={x:q.x+lane.ux,y:q.y,z:q.z+lane.uz,r:lane.r,lane}
+   if(!stop)at.lane={...lane,done:true}
+   return stop?{...stop,hit:at}:{ok:false,reason:'grade',hit:at,depth:0,prompt:'Nothing left to do here',notice:'The ground already runs this way. Look farther, higher or lower.'}
+  }
+  return {...done.at(-1),hit:{...done.at(-1).hit,lane},hits:done.map(d=>d.hit),lane}
  }
  const hit=fill?fillTarget(atlas,q,stroke,width,level):digTarget(atlas,q,tool,stroke,width,level,skill)
  if(!hit)return {ok:false,reason:'aim',hit:null,depth:0,prompt:'',notice:'Aim at earth within reach'}
@@ -54,11 +77,14 @@ export function checkStroke({atlas,v,q,tool,hit,level,fill,earthCount=0,people=[
    prompt:'Cannot dig here · Town ground is protected · Dig outside town',
    notice:'Town ground is protected. Dig outside the town boundary instead.'}
  }
- if(v?.mineRails?.some(t=>t.pts?t.pts.some(p=>low<p[1]+2&&strokeHigh(hit)>p[1]-.35&&Math.hypot(p[0]-hit.x,p[2]-hit.z)<hit.r+.65):low<t.y+2&&strokeHigh(hit)>t.y-.35&&trackDistance(t,hit.x,hit.z)<hit.r+.65)
+ // Rock cut away above the sleepers does a track no harm.
+ const spoils=y=>(fill||low<y-.05)&&low<y+2&&strokeHigh(hit)>y-.35
+ if(v?.mineRails?.some(t=>t.pts?t.pts.some(p=>spoils(p[1])&&Math.hypot(p[0]-hit.x,p[2]-hit.z)<hit.r+.65):spoils(t.y)&&trackDistance(t,hit.x,hit.z)<hit.r+.65)
   ||v?.mineProps?.some(t=>low<t.y+t.h&&strokeHigh(hit)>t.y-.35&&distance(hit,t)<hit.r+.2)
   ||fill&&v?.shafts?.some(t=>low<t.y1+1.9&&strokeHigh(hit)>t.y0&&distance(hit,t)<hit.r+.48))
-  return stop('foundation','Leave room for the mine fittings')
- if(v?.builds?.some(b=>inside(b,hit,hit.r)&&strokeHigh(hit)>b.y-3&&(!Number.isFinite(b.mine)||low<b.y+4))){
+  return stop('fittings','Leave room for the mine fittings')
+ // A torch is no building. It comes off with the rock it hangs on.
+ if(v?.builds?.some(b=>!hung(b)&&inside(b,hit,hit.r)&&strokeHigh(hit)>b.y-3&&(!Number.isFinite(b.mine)||low<b.y+4))){
   return {ok:false,reason:'foundation',hit,depth:0,
    prompt:'Cannot dig here · Protected building foundation · Step clear or tunnel 3 m below',
    notice:'Protected foundation. Step clear of the building, or tunnel more than 3 m below its floor.'}

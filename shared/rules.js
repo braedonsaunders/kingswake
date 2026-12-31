@@ -80,9 +80,9 @@ export const strokes=[
  {name:'Spade',r:.79,fill:.82,depth:.32},
  {name:'Bank',r:1.45,fill:1.16,depth:.44},
  {name:'Grade',r:1.25,fill:1.25,depth:.4,level:true},
- {name:'Shaft',r:1,shaft:true,hint:'2 × 2 m · Down one section'},
- {name:'Steps',r:1.16,steps:true,hint:'Look up or down · Walk between cuts'},
- {name:'Ramp',r:1.16,ramp:true,hint:'Look up or down · Walk between cuts'},
+ {name:'Shaft',r:1,shaft:true},
+ {name:'Steps',r:1.2,steps:true},
+ {name:'Ramp',r:1.2,ramp:true},
  {name:'Blast',r:2.15,blast:true,hint:'1 Ammo · Stand back 6 m in 5 s'},
  {name:'Plank dam',r:1,water:'seal',hint:'Seal the leak · 3 timber'},
  {name:'Hand pump',r:.4,water:'pump',hint:'2 timber and 1 iron · Hold to pump'},
@@ -93,11 +93,15 @@ export const strokes=[
  {name:'Track and cart',r:.5,fit:'track',hint:'Look at the floor where it starts · [ and ] turn it by degrees · Shift with them sets its length · It follows the bends'}
 ]
 // Diameter is an integer number of centimetres on the wire. Keep the
-// four quick presets and let a builder fine-tune the active tool.
+// four quick presets and let a builder fine-tune the active tool. Every shape
+// in the ground has a width of its own choosing, by the same two keys.
+export const narrow=70,wide=430
 export function brushAt(stroke,width){
  const preset=strokes[stroke]||strokes[2]
- if(preset.hint||!Number.isInteger(width)||width<70||width>320||width%5)return preset
+ if(preset.hint||!Number.isInteger(width)||width<narrow||width>wide||width%5)return preset
  const r=width/200
+ if(preset.shaft)return {...preset,r:Math.max(1,Math.min(1.5,r))}
+ if(preset.steps||preset.ramp)return {...preset,r}
  return {...preset,r,fill:r,depth:Math.min(.48,r*.385)}
 }
 export function spoilFor(stroke,width){
@@ -138,6 +142,71 @@ export function levelTarget(t,p,r,level,fill){
  const hi=open-level<=4?open+.3:Math.max(at.y+r,level+2.3)
  return {x,y:Math.min(y,hi),z,r,level,lo:level,hi:cm(hi)}
 }
+// A ramp or a flight of steps is one piece of work: a straight line from under
+// the boots to what one is looking at, higher or lower. Where the ground falls
+// short of the line it is filled, and where it stands above it is cut. On the
+// flat, and with one's nose to a wall, looking down or up says which way.
+// level: a height for the far end that was set by hand.
+const reachOf=12,steepest=.62,riser=.36
+export function laneOf(t,p,r,level){
+ const v=heading(p.yaw,p.pitch),ux=Math.sin(p.yaw),uz=-Math.cos(p.yaw),eye={x:p.x,y:p.y+1.4,z:p.z}
+ const at=t.ray(eye,v,14),d=at?Math.hypot(at.x-p.x,at.z-p.z):0
+ const wall=!!at&&t.density(at.x+ux*.7,at.y+.9,at.z+uz*.7)<0
+ let far=at?d+(wall?3:0):5,slope=p.pitch>.06?.45:p.pitch<-.06?-.45:0
+ // A set height is climbed one in two, so that it is the same ramp when they
+ // look at it again from the foot.
+ if(Number.isFinite(level)){const up=Math.abs(level-p.y);if(up>.2)far=up/.5;slope=null}
+ else if(at&&!wall&&d>1&&Math.abs(at.y-p.y)>.35)slope=(at.y-p.y)/d
+ far=Math.max(2.4,Math.min(reachOf,far))
+ slope=Math.max(-steepest,Math.min(steepest,slope??(level-p.y)/far))
+ return {x:p.x,y:p.y,z:p.z,ux,uz,far,slope,r,rise:slope*far}
+}
+export function laneTargets(t,p,brush,level,lead=0){
+ const lane=laneOf(t,p,brush.r,level),{ux,uz,far,slope,r}=lane,out=[],start=lead+r+.06
+ const n=brush.steps&&slope?Math.max(1,Math.round(Math.abs(lane.rise)/riser)):0
+ if(n)lane.steps=n
+ if(lead){lane.lead=lead;lane.far+=lead}
+ const top=(x,z,y)=>t.floor?t.floor(x,y,z):t.height(x,z)
+ // How far the ground lies below and above what is wanted there.
+ const look=(d,want,across)=>{
+  let low=0,high=0
+  for(const side of [-across,0,across]){
+   const X=p.x+ux*d-uz*side,Z=p.z+uz*d+ux*side,y=want
+   low=Math.max(low,y-top(X,Z,y+.05));high=Math.max(high,top(X,Z,y+1.2)-y)
+   for(const up of [.5,1.2,2.1])if(t.density(X,y+up,Z)<0)high=Math.max(high,up)
+  }
+  return {low,high}
+ }
+ const cut=(d,y,lean=0)=>{
+  const x=p.x+ux*d,z=p.z+uz*d,crest=Math.abs(lean)*r
+  let open=-Infinity;for(const [a,b] of rim)open=Math.max(open,t.height(x+a*r,z+b*r)-y)
+  // A hair wider than the fill, or a sheet of earth stays standing at its rim.
+  out.push({x,y:lean?y:cm(y),z,r:r+.02,lo:cm(y-crest),hi:cm(y+crest+(open<=4?Math.max(2.45,open+.3):2.45)),...lean?{dx:lean*ux,dz:lean*uz}:{}})
+ }
+ const fill=(d,y,base,crest=0)=>{
+  const x=p.x+ux*d,z=p.z+uz*d;let floor=base
+  for(const [a,b] of rim)floor=Math.min(floor,top(x+a*r,z+b*r,y+.05))
+  out.push({x,y:cm(Math.max(floor,y-6)),z,r,fill:true,lo:cm(Math.max(floor,y-6)-.6),hi:cm(y+crest)})
+ }
+ // From the boots to where the work starts the way is level.
+ for(let d=r+.06;d<start-.2;d+=r*.7){const {low,high}=look(d,p.y,r*.4);if(low>.12)fill(d,p.y,p.y);if(high>.12)cut(d,p.y)}
+ if(n){
+  // Every tread ends where the next begins, so if one is wrong they are all made.
+  const run=far/n,want=[...Array(n).keys()].map(i=>p.y+lane.rise*(i+1)/n)
+  if(!want.some((y,i)=>{const {low,high}=look(start-r+run*(i+.5),y,0);return low>.12||high>.12}))return {lane,hits:out}
+  want.forEach((y,i)=>{fill(start+run*i,y,p.y);cut(start+run*i,y)})
+  return {lane,hits:out}
+ }
+ const at=[];for(let d=start;d<lead+far-r;d+=Math.max(.45,r*.7))at.push(d);at.push(Math.max(start,lead+far-r))
+ for(const d of at){
+  const y=p.y+slope*(d-lead);let low=0,high=0
+  for(const along of [-.6,0,.6]){const q=look(d+along*r,y+slope*along*r,r*.5);low=Math.max(low,q.low);high=Math.max(high,q.high)}
+  // What was just filled stands a little proud of the slope. The cut trims it.
+  if(low>.12)fill(d,y,y,Math.abs(slope)*r)
+  if(high>.12||low>.12&&slope)cut(d,y,slope)
+ }
+ return {lane,hits:out}
+}
 // level: a height that was set for the grade. Without one it is where they stand.
 export const miningGrade=skill=>skill>=80?3:skill>=20?2:1
 export function digTarget(t,p,tool,stroke=2,width,level=p.y,skill=0){
@@ -146,19 +215,7 @@ export function digTarget(t,p,tool,stroke=2,width,level=p.y,skill=0){
  const v=heading(p.yaw,p.pitch)
  if(brush.shaft){
   const {x,y,z}=p
-  return {x,y,z,r:Math.SQRT2,box:1,lo:cm(y-2),hi:cm(y+.44)}
- }
- if(brush.steps||brush.ramp){
-  // Leave a short tread under the boots. The grade continues under
-  // the next cut, even if the player took a shorter stride this time.
-  const dx=Math.sin(p.yaw),dz=-Math.cos(p.yaw),s=p.pitch>.06?1:-1
-  const x=p.x+dx*1.42,z=p.z+dz*1.42,y=cm(p.y+s*.36)
-  const a={x,y,z,r,lo:y,hi:cm(Math.max(y,p.y)+2.45)}
-  if(brush.ramp){
-   a.dx=dx*s*.25;a.dz=dz*s*.25
-   a.lo=y-r*.25
-  }
-  return a
+  return {x,y,z,r:Math.SQRT2*brush.r,box:brush.r,lo:cm(y-2),hi:cm(y+.44)}
  }
  if(brush.level)return levelTarget(t,p,r,level)
  const hit=t.ray(eye,v,5.7)

@@ -32,7 +32,7 @@ test('smooth follows the local path and limits the pull of a deep hole',()=>{
 })
 
 // The only browser dependency here is the number painted on the rod.
-function preview(t,p,digAt,stroke){
+function preview(t,p,digAt,stroke,lane=false){
  const scene=new Scene(),text=[]
  const ctx={fillRect(){},strokeRect(){},fillText(s){text.push(s)}}
  const doc=globalThis.document
@@ -46,7 +46,8 @@ function preview(t,p,digAt,stroke){
  const root=scene.children[0],sheet=root.children.find(m=>m.isMesh)
  assert.ok(root.visible)
  show(game,true)
- assert.equal(root.visible,false)
+ // A flat sheet hides under a panel. A whole ramp stays in sight.
+ assert.equal(root.visible,lane)
  return {...sheet.geometry.attributes,n:sheet.geometry.drawRange.count,text}
 }
 
@@ -75,5 +76,18 @@ test('the curved preview reaches the bottom of a cut and the crown of a fill',()
   assert.ok(n>0)
   assert.ok(Math.abs(p.getY(0)-(h.y+(h.fill?h.r:-h.r)))<.001)
   for(let i=0;i<n;i++)assert.ok(Math.abs(Math.hypot(p.getX(i)-h.x,p.getY(i)-h.y,p.getZ(i)-h.z)-h.r)<.001)
+ }
+})
+
+test('a ramp is drawn from the boots to its far end with its rise beside it, and only outlined when it is done',()=>{
+ const t=realmLand({height:()=>5,water:()=>false}),q={x:0,y:5,z:0,yaw:0,pitch:-.2}
+ for(const stroke of [5,6]){
+  const ask=()=>digCheck({atlas:t,v:{builds:[]},q,tool:'shovel',stroke,width:200,level:7})
+  const d=ask(),{position:p,n,text}=preview(t,q,d.hit,stroke,true)
+  assert.deepEqual(text,['+2.0 m'])
+  let top=-9,far=0
+  for(let i=0;i<n;i++){top=Math.max(top,p.getY(i));far=Math.max(far,-p.getZ(i))}
+  assert.ok(Math.abs(top-7)<.05&&Math.abs(far-d.lane.far)<.05,[top,far].join())
+  assert.equal(preview(t,q,{...d.hit,lane:{...d.lane,done:true}},stroke,true).n,0)
  }
 })

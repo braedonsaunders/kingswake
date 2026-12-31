@@ -11,6 +11,7 @@ import {inDig} from '../shared/lakeside.js'
 import {mineEye,overCut,mineView,mineWorks,shaftWorks} from './earthworks.js'
 import {caveDeep} from '../shared/caves/ground.js'
 import {hideStage,sceneStage} from './webgpu/stage.js'
+import {lookUp} from './late.js'
 import {caves} from '../shared/caves/index.js'
 import {harbourWatch} from './harbourBattery.js'
 import {privateIce} from './iceHulls.js'
@@ -238,6 +239,7 @@ export async function province(renderer,chart,g,api,ready){
  const scene=ready?.scene||new T.Scene(),culled=new Map()
  let cavern,loadingCave,lastMistSmell=-999,lastMistFarBell=-999
  let deepNow=false
+ const peeks=lookUp()
  const camera=ready?.camera||landingCamera()
  if(import.meta.env?.VITE_DIAG)window.kwCam=()=>camera
  const quality=g.options.quality
@@ -491,7 +493,7 @@ export async function province(renderer,chart,g,api,ready){
  function* picture(dt,helm,landing){
   seasonView(g.w)
   renderer.info.reset()
-  const under=caveDeep(g.walker),mine=helm.mine&&enclosed(camera),isDeep=!!(under?.deep||mine)
+  const under=caveDeep(g.walker),mine=helm.mine&&enclosed(camera),deep=!!(under?.deep||mine),peek=deep&&peeks(renderer.late,camera.position),isDeep=deep&&!peek
   if(mine){
    g.safe('coast',()=>coast(camera.position.x,camera.position.z,false,camera.position.y,true,null,true))
    g.safe('outposts',()=>{outposts.update(g,camera,true);outposts.inspect(g,camera)})
@@ -553,8 +555,9 @@ export async function province(renderer,chart,g,api,ready){
   }
   // One lamp for the lantern in the hand, or for the light that got out of the jar.
   const diving=g.swimmer?.submerged&&g.p?.tool==='lantern'
-  // Keep the belt light on when the miner puts the shovel away.
-  const belt=!g.swim&&g.p?.belt?.includes('lantern')&&['pick','drill','shovel','hands'].includes(g.p.tool)
+  // The lantern on the belt stays lit whatever is in the hands: a sword drawn
+  // or a hammer taken up in a mine used to put the light out.
+  const belt=!g.swim&&g.p?.belt?.includes('lantern')&&g.p.tool!=='lantern'
   const mining=helm.mine||helm.ashore&&(belt||g.p?.tool==='lantern')&&overCut(chart,g.walker)
   const working=mining&&belt
   const star=g.p?.keeps?.includes('star'),held=helm.ashore&&(working||g.p?.tool==='lantern')&&(!g.swim||diving),full=star||g.p.lamp>g.w.time
@@ -633,7 +636,7 @@ export async function province(renderer,chart,g,api,ready){
    // Subtle stand-specific light and damp mist when walking through the bush.
    // A skiff still uses the walking camera. The forest survey extends
    // out into the lake, but its swamp mist must stop at the bank.
-   const inBush=helm.ashore&&!isDeep&&!g.swimmer?.active&&g.mode==='play'&&!covered()
+   const inBush=helm.ashore&&!deep&&!g.swimmer?.active&&g.mode==='play'&&!covered()
    const bankHeight=inBush?chart.fast(camera.position.x,camera.position.z):0
    const coverAtEye=bankHeight>0?T.MathUtils.smoothstep(bankHeight,0,1.4)*(1-T.MathUtils.smoothstep(camera.position.y-bankHeight,14,22)):0
    const st=coverAtEye&&chart.country?standAt(chart.country,camera.position.x,camera.position.z,camera.position.y):null
@@ -689,7 +692,7 @@ export async function province(renderer,chart,g,api,ready){
   const shadowDue=g.shadowDue=renderer.shadowMap.enabled&&needsSun(moved0,shadowGap+1)
   if(!isDeep){
    if(landing)yield
-   g.safe('coast',()=>coast(camera.position.x,camera.position.z,false,camera.position.y,g.p?.tool==='shovel'||g.p?.tool==='drill',g.soar?.approach))
+   if(!deep)g.safe('coast',()=>coast(camera.position.x,camera.position.z,false,camera.position.y,g.p?.tool==='shovel'||g.p?.tool==='drill',g.soar?.approach))
    g.safe('inland',()=>inland(camera))
    g.safe('rapids',()=>rapids(camera))
    if(landing)yield

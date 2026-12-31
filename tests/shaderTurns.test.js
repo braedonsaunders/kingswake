@@ -1,0 +1,46 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {takeTurns,lookUp} from '../src/late.js'
+
+const rest=()=>new Promise(done=>setTimeout(done,2))
+
+test('shaders are prepared a few at a time in play and nearly all at once behind the loading screen',async()=>{
+ const open=[];let loading=false,most=0
+ const device={createRenderPipelineAsync:what=>new Promise(done=>{open.push(()=>done(what));most=Math.max(most,open.length)})}
+ takeTurns(device,()=>loading,12)
+ const shared={label:'a',vertex:{buffers:[{stride:4}]}},all=[]
+ for(let i=0;i<20;i++){shared.label='p'+i;shared.vertex.buffers[0].stride=i;all.push(device.createRenderPipelineAsync(shared))}
+ // Three empties its one description as soon as it has asked.
+ shared.label='';shared.vertex.buffers.length=0
+ assert.equal(open.length,4)
+ assert.equal(device.turns.waiting,20)
+ loading=true
+ open.shift()();await rest()
+ assert.equal(open.length,10)
+ while(open.length){open.shift()();await rest()}
+ const made=await Promise.all(all)
+ assert.deepEqual(made.map(p=>[p.label,p.vertex.buffers[0].stride]),[...Array(20).keys()].map(i=>['p'+i,i]))
+ assert.equal(device.turns.waiting,0)
+ assert.equal(most,10)
+})
+
+test('one shader that fails does not hold up the rest',async()=>{
+ const device={createRenderPipelineAsync:what=>what.bad?Promise.reject(Error('no')):Promise.resolve(what)}
+ takeTurns(device,()=>false,4)
+ const all=await Promise.allSettled([{bad:1},{bad:1},{bad:1},{a:1}].map(d=>device.createRenderPipelineAsync(d)))
+ assert.deepEqual(all.map(r=>r.status),['rejected','rejected','rejected','fulfilled'])
+})
+
+test('a miner’s page looks at the surface now and then until nothing there is new',()=>{
+ let t=0;const look=lookUp(()=>t),late={all:false,pending:0,made:5},at={x:0,z:0}
+ const run=n=>{let k=0;for(let i=0;i<n;i++){t+=50;if(look(late,at)){k++;if(late.made<9)late.made++}}return k}
+ assert.ok(run(400)<16)
+ assert.equal(run(400),0)
+ // Walked on under another part of the shore, there may be more.
+ at.x=200
+ assert.ok(run(400)>0)
+ at.x=400;late.all=true
+ assert.equal(run(400),0)
+ late.all=false;late.pending=9
+ assert.equal(run(400),0)
+})

@@ -244,23 +244,75 @@ test('a full pack never stops a square shaft, including the last step, and rescu
  assert.ok(walkable(t,q,q.x,q.z,world.w.province))
 })
 
-test('walk down steps and a ramp beneath deep water without swimming through solid rock',()=>{
+// Cut or fill one ramp or flight of steps, then walk its whole length.
+function lay(t,q,stroke,{yaw=q.yaw,pitch=0,level,width=240,v={builds:[]}}={}){
+ Object.assign(q,{yaw,pitch})
+ const d=digCheck({atlas:t,v,q,tool:'shovel',stroke,width,level})
+ assert.ok(d.ok,d.prompt)
+ for(const hit of d.hits)t.apply(hit)
+ return d
+}
+function follow(t,q,lane,back=false){
+ const s=back?-.1:.1,n=Math.round((lane.far-.2)*10)
+ for(let i=0;i<n;i++){
+  const last=q.y
+  assert.ok(walkable(t,q,q.x+lane.ux*s,q.z+lane.uz*s),'stopped after '+(i/10)+' m of '+lane.far)
+  assert.ok(!q.swim&&Math.abs(last-q.y)<.45)
+ }
+}
+test('walk down steps and a ramp beneath deep water and up again',()=>{
  for(const stroke of [5,6]){
   const {q,x,z}=mine(),t=realmLand({...atlas,height:()=>-15,water:()=>true})
-  q.y=-40
+  q.y=-40;q.yaw=0
   t.apply({x,z,y:-39,lo:-40,hi:-37,r:1.4})
-  for(let i=0;i<18;i++){
-   t.apply(digTarget(t,q,'shovel',stroke))
-   for(let j=0;j<14;j++){
-    const last=q.y
-    assert.ok(walkable(t,q,x,q.z-.1))
-    assert.ok(!q.swim&&Math.abs(last-q.y)<.4)
-   }
-  }
-  assert.ok(q.y< -46)
-  for(let i=0;i<252;i++)assert.ok(walkable(t,q,x,q.z+.1))
-  assert.equal(q.y,-40)
+  const lanes=[]
+  for(let i=0;i<3;i++){const {lane}=lay(t,q,stroke,{pitch:-.3});lanes.push(lane);follow(t,q,lane)}
+  assert.ok(q.y< -43,'down to '+q.y)
+  for(const lane of lanes.reverse())follow(t,q,lane,true)
+  assert.ok(Math.abs(q.y+40)<.2)
  }
+})
+
+test('one press fills a ramp or steps up to a height, or cuts them down to it',()=>{
+ for(const stroke of [5,6])for(const rise of [3,-3])for(const width of [120,240,400]){
+  const t=realmLand({...atlas,height:()=>20,water:()=>false}),q={x:0,y:20,z:0,yaw:.7,pitch:-.3}
+  const {lane}=lay(t,q,stroke,{level:20+rise,width})
+  assert.ok(Math.abs(lane.r-width/200)<.001)
+  assert.ok(Math.abs(lane.rise-rise)<.01)
+  follow(t,q,lane)
+  assert.ok(Math.abs(q.y-20-rise)<.4,[stroke,rise,width,q.y].join())
+ }
+})
+
+test('a ramp to a set height is the same ramp on a second look, so there is nothing to do twice',()=>{
+ const t=realmLand({...atlas,height:(x,z)=>z<-6?22:20,water:()=>false}),q={x:0,y:20,z:0,yaw:0,pitch:-.03}
+ const again=()=>digCheck({atlas:t,v:{builds:[]},q,tool:'shovel',stroke:6,width:200,level:23})
+ let d=again();assert.ok(d.ok)
+ for(const h of d.hits)t.apply(h)
+ d=again()
+ assert.equal(d.reason,'grade')
+ assert.equal(d.hit.lane.rise,3)
+})
+
+test('a slope starts beyond the rails underfoot, and rock above them may be cut',()=>{
+ const {q,x,z}=mine(),t=realmLand({...atlas,height:()=>0,water:()=>false})
+ Object.assign(q,{y:-20,yaw:0,x,z})
+ for(let i=-6;i<=6;i++)t.apply({x:x+i,z,y:-19,lo:-20,hi:-17.4,r:1.5})
+ const v={builds:[],mineRails:[{x:x-6,y:-20,z,dx:1,dz:0,length:12}]}
+ for(const stroke of [5,6])for(const pitch of [.3,-.3]){
+  const d=digCheck({atlas:t,v,q:{...q,pitch},tool:'shovel',stroke,width:240})
+  assert.ok(d.ok,d.prompt)
+  assert.ok(d.lane.lead>0)
+  for(const h of d.hits)if(h.fill||h.lo< -20.05)assert.ok(Math.abs(h.z-z)>h.r+.6)
+ }
+})
+
+test('a torch does not stop a spade',()=>{
+ const {q,x,z}=mine(),t=realmLand({...atlas,height:()=>0,water:()=>false})
+ Object.assign(q,{y:-20,yaw:0,pitch:.3,x,z})
+ t.apply({x,z,y:-19,lo:-20,hi:-17.4,r:1.6})
+ const torch={id:9,kind:'torch',x,z:z-1.5,y:-18.5,hook:-18.5,turn:0,r:0,done:true,mine:-20}
+ assert.ok(digCheck({atlas:t,v:{builds:[torch]},q,tool:'shovel',stroke:6,width:240}).ok)
 })
 
 test('the fuse checks the whole crew again and spends ammo only on a safe blast',()=>{

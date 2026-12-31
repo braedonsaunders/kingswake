@@ -32,9 +32,8 @@ export function earthTools(g,{lamp}){
   let [id,,stroke,cost]=item
   if(!cost){
    const b=brushAt(stroke,current===item?g.width:widths.get(item))
-   if(b.shaft)return '2 × 2 m'
-   if(b.ramp||b.steps)return '36 cm per cut'
-   return ((id==='fill'?b.fill:b.r)*2).toFixed(2)+' m wide'
+   if(b.shaft)return (b.r*2).toFixed(1)+' × '+(b.r*2).toFixed(1)+' m'
+   return ((id==='fill'?b.fill:b.r)*2).toFixed(1)+' m wide'
   }
   let length=''
   if(id==='ladder'||id==='cart'){
@@ -93,14 +92,19 @@ export function earthTools(g,{lamp}){
  addEventListener('mousedown',e=>{if(!el.hidden){e.stopImmediatePropagation();close(e.button===0)}},true)
  addEventListener('blur',()=>close())
  return {
+  // The size, how to change it, and the height where there is one. The same
+  // words and the same keys for every shape.
+  measure(d){
+   const size=quote(current)+' &nbsp; '+(pad.on?key('map')+key('quests'):'<kbd>[</kbd><kbd>]</kbd>')+' Size'
+   if(!['level','ramp','steps'].includes(this.id))return size
+   const more=' &nbsp; '+(pad.on?key('scope')+' + '+key('map')+key('quests'):'<kbd>Shift</kbd>')+' Height'
+   if(this.id==='level'){const change=levelWork(d);return (change?change+' &nbsp;·&nbsp; ':'')+size+more+' &nbsp; '+key('scope','X')+(g.level?' Release':' Set here')}
+   const l=d.hit?.lane,by=l&&Math.abs(l.rise)
+   return (l?(by<.05?'Level':(l.rise>0?'Up ':'Down ')+by.toFixed(1)+' m')+' over '+l.far.toFixed(1)+' m &nbsp;·&nbsp; ':'')+size+more+(g.rise==null?'':' &nbsp; '+key('scope','X')+' To where I look')
+  },
   detail(d){
    if(d.reason&&d.reason!=='grade'&&d.hit)return ({roof:'Low roof',foundation:'Foundation',cave:'Protected cave',town:'Town ground',crew:'Occupied',hull:'Ship nearby',patch:'Ground full',archive:'Ground full',bedrock:'Bedrock'})[d.reason]||'Protected ground'
-   if(this.id==='level'){
-    const nudge=pad.on?key('map')+key('quests'):'<kbd>[</kbd><kbd>]</kbd>'
-    const change=levelWork(d)
-    return (change?change+' &nbsp; ':'')+key('scope','X')+(g.level?' Release &nbsp; '+nudge+' Height':' Set height here')
-   }
-   if(this.id==='tunnel')return Math.abs(g.walker.y).toFixed(1)+' m '+(g.walker.y<0?'below':'above')+' lake'
+   if(!this.kit)return this.measure(d)
    if(this.id==='steam')return 'Hand pump upgrade · '+quote(current)
    if(this.id==='blast')return '5 s fuse · Stand back 6 m'
    return quote(current)

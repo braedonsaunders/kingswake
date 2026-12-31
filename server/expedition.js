@@ -44,7 +44,7 @@ import {digCheck,checkStroke,ARCHIVE_LIMIT} from '../shared/digging.js'
 import {found,tended,finishing} from './holds.js'
 import {reserveAt} from '../shared/reserves.js'
 import {manages,clearedAt,forever} from '../shared/stores.js'
-import {hung,wallOf} from '../shared/torches.js'
+import {hung,wallOf,wallError} from '../shared/torches.js'
 import {partOf,holdAt,landAt,landOf,whereIs} from '../shared/holds.js'
 import {works,swath,malletReach} from '../shared/works.js'
 import * as fleet from './navy.js'
@@ -454,9 +454,9 @@ function workShore(world,p,a,notify){
   const skill=p.skills.mining
   const check=digCheck({atlas,v,q,tool:k,stroke,width,level,skill,fill,earthCount:worked(world.earth),people:[...world.active.values()],me:p.id})
   if(!check.ok)return void(check.notice&&notify(check.notice))
-  const hit=check.hits?.at(-1)||check.hit
-  for(const h of check.hits||[check.hit])if(h.fill)cutEarth(world,p,h)
-  if(hit.fill)return
+  const hits=check.hits||[check.hit],hit=hits.at(-1)
+  for(const h of hits)if(h!==hit||h.fill)cutEarth(world,p,h)
+  if(hit.fill)return check.lane&&void world.cool.set(p.id,time+.36)
   if(q.y< -8&&looseRoof(atlas,v,q))return notify('Roof creaking · Fit a timber prop before digging here')
   if(strokes[stroke].blast){
    if(v.fuses?.some(f=>f.id===p.id))return
@@ -538,6 +538,16 @@ export function learn(world,p,k){
  if(p.seen?.[k])return
  (p.seen??={})[k]=1;world.msg((finds[k]||deepFinds[k]).name+' · '+lessons[k],'page',p.id)
 }
+// A torch whose rock was dug away, or that was filled over, goes back in the pack.
+function looseTorches(world,p,e){
+ const v=world.w.province
+ for(let i=v.builds.length;i--;){
+  const b=v.builds[i]
+  if(!hung(b)||b.wall||distance(b,e)>e.r+.6||!wallError(world.atlas,v.builds,b))continue
+  v.builds.splice(i,1)
+  if(b.done)give(p,buildingReturn(b))
+ }
+}
 function cutEarth(world,p,hit){
  const {atlas,earth}=world
  const v=world.w.province,start=earth.length,room=probe(atlas,v,hit)
@@ -545,6 +555,7 @@ function cutEarth(world,p,hit){
   stampGround(atlas,e)
   atlas.apply(e);earth.push(e)
   if(!e.fill)settleShafts(atlas,v,e)
+  looseTorches(world,p,e)
   if(!room?.cuts){
    if(floodCut(atlas,earth,v,e,p.id))world.msg('Water seeping in · Fit a plank dam or get out','',p.id)
    world.emit({type:'earth',e,index:earth.length,worked:worked(earth),id:p.id})
