@@ -1,14 +1,14 @@
 // Fictional districts. The pegs are offsets in metres from the river mouth.
 // A row follows one side of a survey line, or both. The gaps between rows
 // are real lanes, so a turn through a block always leads somewhere.
-import {waterfront,footbridge,river} from './waterfront.js'
+import {waterfront,footbridge,river,deuxWharf} from './waterfront.js'
 import {from} from '../plan.js'
 import {track} from '../roads.js'
 
 export const deux={
  id:'deux',name:'Deux-Rives',...river,
  text:'The duck in the top hat is running for mayor. Pick up a ballot at city hall.',
- quays:waterfront(),bridge:footbridge,
+ quays:waterfront(),bridge:footbridge,wharf:deuxWharf,coachStop:{x:river.x+16,z:river.z+156},
  wards:['La Grande-Rue','Vieux-Port','Les Forges','La Côte','Le Marché','Les Fumées','Le Trou','La Gare'],
  squares:[
   ['Marché',-118,-84,57,45,4],
@@ -70,7 +70,12 @@ export const deux={
   [7,2,6,-216,221,-152,221,-48,221,23,221],
   [7,2,5,-216,166,-216,258,-89,258,27,258],
   [7,0,4,-152,167,-152,258],
-  [7,0,4,-48,167,-48,258]
+  [7,0,4,-48,167,-48,258],
+  // Close the six outer street ends into loops without shifting earlier street indices.
+  [2,0,4,293,-145,291,-172,327,-226],
+  [5,0,4,-396,149,-376,164],
+  [5,0,4,-119,139,-119,167],
+  [6,0,3,149,22,136,58,135,101,115,167]
  ]
 }
 const {hypot,atan2,PI,floor,abs,sin,cos,min,max}=Math
