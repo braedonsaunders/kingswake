@@ -203,7 +203,7 @@ g.goChecklist=function(act){
 // The town you are making yourself: who lives there and what it is short of.
 g.night=makeNight(g,{send,after:()=>g.town.morning()})
 g.town=makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart:()=>ocean?.chart,dialog:key=>menuPage=key})
-g.ferry=makeFerryRide(g,{send});g.steam=makeSteamRide(g,{send,note,converse,modal,resume,dialog:key=>menuPage=key});g.boarders=makeBoarders(g,{send,note});anyDeck(g);g.hail=makeHail(g,{send,note,modal,resume,dialog:key=>menuPage=key})
+g.ferry=makeFerryRide(g,{send});g.steam=makeSteamRide(g,{send,note,converse,modal,resume,dialog:key=>menuPage=key});g.boarders=makeBoarders(g,{send,note});anyDeck(g);g.hail=makeHail(g,{send,note,resume})
 g.cards=later(()=>import('./cardTable.js').then(m=>m.makeCards(g,{send,note,resume,enter(){if(g.mode==='nav')g.navPaused=true;menuPage='cards';mode('dialog');$('dialog').innerHTML=''}})),{values:['root','table','shown'],waits:['open','decks','event']})
 g.report=send;g.resume=resume;g.dealers=makeDealers(g,{send,note});g.planeYard=makePlaneYard(g,{modal,resume,send,btn,page:k=>menuPage=k})
 g.wield=select
@@ -542,7 +542,7 @@ function watchStatus(){
 const escaped=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
 g.transport=transport(g,{note,send})
 g.clan=makeClan(g,{modal,btn,send,note,escaped,began(){menuPage='clan'},open:()=>g.mode==='dialog'&&menuPage==='clan'})
-g.barter=makeBarter(g,{modal,resume,note,send,dialog:key=>menuPage=key})
+g.barter=makeBarter(g,{resume,note,send})
 g.fleet=fleetMenu(g,{modal,resume,note,send,escaped,btn,embark})
 function crewList(){
  const me=whereabouts(g.p),list=mates(g)
@@ -704,7 +704,6 @@ function back(){
   if(talkStack.length){const prev=talkStack.pop();converse(prev.site,prev.mark,prev.node,{back:true});return}
   const leave=talkNow?.mark?.leave;resume();leave?.();return
  }
- if(menuPage==='barter'){g.barter.cancel();return}
  if(menuPage==='kitOut'&&g.equipment.back())return
  if(menuPage==='pack'&&g.inventory.padBack())return
  if(menuPage==='bind'){pads.cancel();options()}
@@ -1084,7 +1083,6 @@ function trigger(k){
   }
   resume()
  }else if(k.startsWith('rejoin-')){send('rejoin',{id:+k.slice(7)});resume()
- }else if(k==='barter-cancel'){g.barter.cancel()
  }else if(k.startsWith('barter-')){const id=+k.slice(7);resume();if(g.barter.incomingFrom(id))g.barter.accept();else g.barter.open(id)
  }else if(k.startsWith('spar-')){resume();send('still',{value:false});send('combat',{move:'spar',id:+k.slice(5)})
  }else if(k.startsWith('mate-')){const to=k.slice(5);send('mate',to==='leave'||to==='osric'?{op:to}:{op:'join',id:+to});resume()
@@ -1449,7 +1447,6 @@ function hud(){
  if(g.mode==='fly')return
  if(g.navPaused){
   if($('watch-status'))write('watch-status',watchStatus())
-  if(menuPage==='hail')g.hail.update(true)
   if(g.mode!=='dialog')return
   if(menuPage==='pack')g.inventory.update()
   else if(menuPage==='realm')ocean.refresh()
@@ -1463,7 +1460,6 @@ function hud(){
  if(g.mode==='dialog'&&menuPage==='realm'){ocean.refresh();return}
  if(g.mode==='dialog'&&menuPage==='hold')return g.town.draw()
  if(g.mode==='dialog'&&menuPage==='planeYard')return g.planeYard.update()
- if(g.mode==='dialog'&&menuPage==='hail')return g.hail.update(true)
  if(g.mode==='play')return ocean.hud()
  if(g.mode==='dialog'&&menuPage==='pack')return g.inventory.update()
  if(g.mode==='dialog'&&menuPage==='journal'){
