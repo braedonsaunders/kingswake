@@ -43,12 +43,21 @@ function screened(a,b,wall){
  const t=(lo+hi)/2,h=a.y+1.65
  return hi>lo&&h+(b.y+2-h)*t<top&&h+(b.y-h)*t>y-.1
 }
+// The brow of a hill hides whoever stands behind it, just like a house.
+function crest(d,a,b,l){
+ const h=a.y+1.65,n=Math.ceil(l/4)
+ for(let i=1;i<n;i++){
+  const t=i/n
+  if(d.level(a.x+(b.u-a.x)*t,a.z+(b.v-a.z)*t)>h+(b.y+2-h)*t+.15)return true
+ }
+ return false
+}
 export function hidden(d,q,b,r=45){
  const dx=b.x-q.x,dz=b.z-q.z,l=hypot(dx,dz)
  if(l<=r)return false
  if(l>180)return true
  const a={...d.local(q.x,q.z),y:q.y||0}
- return plan(d).walls.some(w=>screened(a,b,w))||
+ return plan(d).walls.some(w=>screened(a,b,w))||crest(d,a,b,l)||
   !q.shipView&&Number.isFinite(q.yaw)&&(dx*sin(q.yaw)-dz*cos(q.yaw))<-.38*l
 }
 export function entries(post,players,goal,range,other,split,random=Math.random){
