@@ -1,4 +1,4 @@
-# Every push to main becomes a release: the tests, one image, a try at playing
+# Every push to main becomes a release: a few tests, one image, a try at playing
 # it, and one versioned artifact that the server follows. If anything fails,
 # the version before keeps running. A release stops the lake for ten seconds, so
 # it waits until nobody is playing. Run it by hand with "now" to not wait.
@@ -13,33 +13,28 @@ permissions: {contents: read}
 env:
   IMAGE: ghcr.io/${{ github.repository_owner }}/kingswake
 jobs:
-  # Everything side by side: from the push to the lake in under ten minutes.
-  test:
+  # One machine does it all, so that there is one queue to wait in. The tests are
+  # only what guards a save and lets people in. All others are run where the game
+  # is made, before a commit comes here.
+  release:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
-    strategy:
-      fail-fast: false
-      matrix: {part: [1, 2, 3, 4, 5, 6, 7, 8, 9, clock]}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: {node-version: 24, cache: npm}
-      - run: npm ci --no-audit --no-fund
-        env: {PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'}
-      - if: matrix.part != 'clock'
-        run: node --test --test-shard=${{ matrix.part }}/9 $(ls tests/*.test.js | grep -vE '/(commerce|livestockHome|load)[.]test')
-      # These hold the server to a time limit, so nothing may run beside them.
-      - if: matrix.part == 'clock'
-        run: node --test --test-concurrency=1 tests/commerce.test.js tests/livestockHome.test.js tests/load.test.js
-  image:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 9
+    timeout-minutes: 355
+    # A newer one takes the place of one that is still waiting.
+    concurrency: {group: 'release-${{ github.ref }}', cancel-in-progress: true}
     permissions: {contents: read, packages: write}
-    outputs: {digest: '${{ steps.push.outputs.digest }}', tag: '${{ steps.name.outputs.tag }}'}
+    env:
+      # A run on another branch gets a pre-release version, which production ignores.
+      VERSION: 1.0.${{ github.run_number }}${{ github.ref != 'refs/heads/main' && '-branch' || '' }}
+      URL: ${{ secrets.KINGSWAKE_URL }}
     steps:
       - uses: actions/checkout@v4
       - id: name
-        run: echo "tag=sha-${GITHUB_SHA:0:7}" >> "$GITHUB_OUTPUT"
+        run: echo "tag=sha-${GITHUB_SHA:0:7}" | tee -a "$GITHUB_OUTPUT" | sed s/tag/TAG/ >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v4
+        with: {node-version: 24, cache: npm}
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+        env: {PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'}
+      - run: node --test tests/accounts.test.js tests/save.test.js tests/world.test.js tests/rejoin.test.js
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with: {registry: ghcr.io, username: '${{ github.actor }}', password: '${{ secrets.GITHUB_TOKEN }}'}
@@ -53,9 +48,6 @@ jobs:
           build-args: RELEASE=${{ steps.name.outputs.tag }}
           cache-from: type=registry,ref=${{ env.IMAGE }}:cache
           cache-to: type=registry,ref=${{ env.IMAGE }}:cache,mode=max,image-manifest=true,oci-mediatypes=true
-      - uses: actions/setup-node@v4
-        with: {node-version: 24, cache: npm}
-      - run: npm ci --no-audit --no-fund --ignore-scripts
       - name: Play it once, as strictly as it will run
         run: |
           docker run -d --name game --read-only --cap-drop ALL --security-opt no-new-privileges --tmpfs /data:uid=1000,gid=1000 -p 8080:8080 "$IMAGE@${{ steps.push.outputs.digest }}"
@@ -64,26 +56,10 @@ jobs:
           docker stop -t 20 game; test "$(docker inspect -f '{{.State.ExitCode}}' game)" = 0
           docker run -d --name shut --read-only --cap-drop ALL --tmpfs /data:uid=1000,gid=1000 -e KINGSWAKE_PASSWORD='two oars' -p 8081:8080 "$IMAGE@${{ steps.push.outputs.digest }}"
           node deploy/smoke.mjs http://127.0.0.1:8081 && KINGSWAKE_PASSWORD='two oars' node deploy/smoke.mjs http://127.0.0.1:8081 || { docker logs shut; exit 1; }
-  release:
-    needs: [test, image]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 355
-    # A newer one takes the place of one that is still waiting.
-    concurrency: {group: 'publish-${{ github.ref }}', cancel-in-progress: true}
-    permissions: {contents: read, packages: write}
-    env:
-      # A run on another branch gets a pre-release version, which production ignores.
-      VERSION: 1.0.${{ github.run_number }}${{ github.ref != 'refs/heads/main' && '-branch' || '' }}
-      TAG: ${{ needs.image.outputs.tag }}
-      DIGEST: ${{ needs.image.outputs.digest }}
-      URL: ${{ secrets.KINGSWAKE_URL }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: docker/login-action@v3
-        with: {registry: ghcr.io, username: '${{ github.actor }}', password: '${{ secrets.GITHUB_TOKEN }}'}
       - uses: fluxcd/flux2/action@v2.10.2
         with: {version: 2.10.2}
       - name: Pin the image of this commit
+        env: {DIGEST: '${{ steps.push.outputs.digest }}'}
         run: |
           set -euo pipefail
           [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]

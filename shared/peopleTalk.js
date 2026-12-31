@@ -2,6 +2,7 @@ import {armedTool} from './arms.js'
 import {armour} from './armour.js'
 import {greet,called,voiceOf} from './strangers.js'
 import {crewCast} from './crewCalls.js'
+import {EN_CAST,QC_CAST,isFrenchPerson,isFemale} from './voiceBase.js'
 
 // The number in each section is the recording number. Append new takes.
 export const replies={
@@ -94,12 +95,13 @@ const watch={
 export function introduction(p){
  const as=p.kind,child=as==='lad'||as==='lass'||as==='cub'
  const o={as,child,job:p.role,scene:p.scene,clip:p.doing,loaded:p.busy,old:as==='elder'||as==='crone',town:p.place||''}
- if(cities.has(p.place)&&p.role!=='crew')return local(p,o)
+ // A French speaker answers in French wherever they live.
+ if(p.role!=='crew'&&p.deck==null&&(cities.has(p.place)||isFrenchPerson({place:p.place,name:p.name,voice:p.voice})))return local(p,o)
  const name=p.name||(p.deck!=null?({cook:'The cook',guns:'A gunner',song:'The musician',chart:'The navigator',damage:'A carpenter'})[watch[p.doing]]||'A deckhand':p.role==='police'?'A constable':['lute','accordion','fiddle'].includes(p.doing)?'The musician':called(o))
  return {...o,name,voice:p.voice||voiceOf(o,p.seed||0)}
 }
 export function reply(p,c,heard){
- if(c.city)return cityReply(p,c,heard)
+ if(c.city||c.french)return cityReply(p,c,heard)
  const order=[]
  if(p.deck!=null||/^folk-/.test(c.voice)){
   if(c.times>=2)order.push('tired')
@@ -128,7 +130,23 @@ export function reply(p,c,heard){
    if(!heard.has(text))return {heap,text}
   }
  }
- if(p.deck!=null)return {heap:'crew',text:replies.crew[c.times%replies.crew.length]}
+ if(p.deck!=null){
+  const deckHeaps=['ashore','wages','cargo','cards','rig','deck','helm','crew','again','tired']
+  for(const heap of deckHeaps){
+   const group=replies[heap]
+   for(let i=0;i<group.length;i++){
+    const text=group[(i+Math.floor(Math.abs(Number(p.seed)||0))+c.times)%group.length]
+    if(!heard.has(text))return {heap,text}
+   }
+  }
+  const past=[...heard]
+  let oldest=Infinity,spare
+  for(const heap of [...order,...deckHeaps])for(const text of replies[heap]||[]){
+   const at=past.indexOf(text)
+   if(at<oldest){oldest=at;spare={heap,text}}
+  }
+  return spare||{heap:'crew',text:replies.crew[c.times%replies.crew.length]}
+ }
  return greet(c,c.luck,heard)
 }
 export function* peopleScript(){
@@ -528,8 +546,7 @@ const frenchNames=[
  ['Lucien','Clovis','Gédéon','Wilfrid','Honoré','Baptiste','Rémi','Hector','Éloi','Armand','Octave','Germain','Félix','Émile','Eusèbe','Léon'],
  ['Albina','Rose','Élodie','Aurore','Henriette','Léonie','Adèle','Blanche','Célina','Delphine','Thérèse','Jeanne','Alma','Lucie','Éva','Yvonne']
 ]
-const cityCast=[['folk-1','folk-2'],['folk-4','folk-6']]
-const qcCast=[['qc-pierre','qc-don'],['qc-maude','qc-kasandra']]
+const cityCast=EN_CAST,qcCast=QC_CAST
 const workOf={
  dock:'docker',unload:'docker',winch:'docker',stack:'docker',signal:'docker',rope:'docker',net:'docker',wheel:'docker',lift:'docker',bear:'docker',
  shop:'shopper',buy:'shopper',queue:'shopper',browse:'shopper',sell:'vendor',fish:'vendor',ledger:'vendor',tally:'vendor',clerk:'vendor',baker:'vendor',
@@ -550,10 +567,11 @@ function cityWork(p,child){
  return p.role
 }
 function local(p,o){
- const french=p.place==='deux',seed=Math.abs(p.seed||0),side=+['maid','goodwife','crone','deckhand','lass','abbess','captain'].includes(p.kind)
- const voice=(french?qcCast:cityCast)[side][seed%2]
+ const french=isFrenchPerson({place:p.place,name:p.name,voice:p.voice}),seed=Math.floor(Math.abs(Number(p.seed)||0))
+ const fem=isFemale({kind:p.kind,name:p.name}),side=fem==null?seed%2:+fem
+ const voice=p.voice||(french?qcCast:cityCast)[side][seed%2]
  const name=p.name||(french?frenchNames[side][seed%16]:called(o))
- return {...o,name,voice,city:p.place,work:cityWork(p,o.child)}
+ return {...o,name,voice,french,city:cities.has(p.place)?p.place:'',work:cityWork(p,o.child)}
 }
 // Keep the recording numbers fixed. A couple out at noon haven't
 // been walking since supper, and a shop won't hold goods till noon at dusk.
@@ -566,9 +584,11 @@ function timely(text,c){
  return true
 }
 function cityReply(p,c,heard){
- const fr=c.city==='deux',key=k=>fr?'fr-'+k:k,seed=Math.abs(p.seed||0)
+ const fr=!!c.french||c.city==='deux',key=k=>fr?'fr-'+k:k,seed=Math.floor(Math.abs(Number(p.seed)||0))
  const special=c.sky==='rain'||c.sky==='storm'?'rain':c.part
- const pools=[key(c.work),c.city,key(special),key('again'),key('tired')]
+ const pools=[key(c.work),...(c.city?[c.city]:fr?['fr-shopper','fr-docker','fr-vendor']:[]),key(special),key('again'),key('tired')]
+ // Each line is recorded by one voice of the pair: take the ones in theirs.
+ const own=Math.max(...(fr?qcCast:cityCast).map(pair=>pair.indexOf(c.voice))),take=own<0?seed%2:own
  if(seed%5===0)pools.unshift(key(special))
  else if(seed%4===0)pools.unshift(c.city)
  if(c.times)pools.unshift(key(c.times===1?'again':'tired'))
@@ -579,7 +599,7 @@ function cityReply(p,c,heard){
   const list=cityLines[heap]
   for(let i=0;i<list.length;i++){
    const j=(seed+c.times+i)%list.length,text=list[j]
-   if(j%2!==seed%2||!timely(text,c))continue
+   if(j%2!==take||!timely(text,c))continue
    if(!heard.has(text))return {heap,text}
    const at=past.indexOf(text)
    if(!spare||at<oldest){oldest=at;spare={heap,text}}

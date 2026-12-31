@@ -13,6 +13,11 @@ export function reactionAt(w,key){
  const c=w.province?.casualties?.[key]
  if(!c||c.back>w.time||!(c.alarm>w.time))return
  const t=w.time-c.hit
+ // Stopped by the sight of somebody dead: hands to the face, and no closer.
+ if(c.grief){
+  const stare={a:c.face,clip:t%8<3.5?'gaze':'huddle',run:t}
+  return c.ox==null?{x:0,z:0,...stare}:{ox:c.ox,oz:c.oz,x:0,z:0,returning:Math.max(0,1-(c.alarm-w.time)/3),...stare}
+ }
  if(c.ox==null&&(c.raised||c.brave))return {x:0,z:0,a:c.face,clip:c.brave?'shout':t<.28?'gaze':'surrender',run:t}
  if(c.ox!=null){
   const d=Math.hypot(c.dx,c.dz),step=Math.min(d,Math.max(0,t-.12)*4.3)

@@ -33,9 +33,12 @@ const seal=`<svg viewBox="0 0 34 42" aria-hidden="true" fill="none" stroke="curr
  <path d="M7 22q4 5 8 0m4 0q4 5 8 0M15 30h4" fill="currentColor"/>
 </svg>`
 
+// The garrison wears its own red over everything, whichever town called it out.
+const garrison={soldier:1,captain:1,marksman:1}
 // An officer of the watch, in the colours of their own town.
 function officer(e){
- const {kind,look,height}=uniform(e.id,new T.Color(watches[e.port].colour).offsetHSL(0,-.22,-.08).getHex())
+ const coat=garrison[e.as]?0x7a2a22:new T.Color(watches[e.port].colour).offsetHSL(0,-.22,-.08).getHex()
+ const {kind,look,height}=uniform(e.id,coat)
  const a=makePerson('vanguard',kind),mesh=a.group.children[0]
  a.group.scale.setScalar(height)
  const head=a.group.getObjectByName('head')
@@ -50,7 +53,8 @@ function officer(e){
  mesh.material=dyed(kind,look)
  // The officer on the first beat wears the local outfitter's best work.
  const suit=e.port==='thorn'?'lakeguard':e.port==='kiln'?'stove':e.port==='crown'?'storm':null
- if(suit&&Math.abs(e.id)%100===1)dressArmour(a,uniformOf(suit,3))
+ if(e.as==='captain'||e.as==='sergeant')dressArmour(a,uniformOf(e.as==='captain'?'storm':'lakeguard',3))
+ else if(suit&&Math.abs(e.id)%100===1)dressArmour(a,uniformOf(suit,3))
  a.group.name=watches[e.port].name
  a.group.position.set(e.x,e.y,e.z)
  a.group.rotation.y=e.angle
@@ -60,6 +64,13 @@ function officer(e){
   a.tag.remove()
  }
  return a
+}
+// Which sides the eyes on you are: ahead, right, behind, left of where you face.
+function bearings(g,p){
+ const q=g.walker||p.travel,at=new Set()
+ for(const e of g.w.province?.justice?.guards||[])if(e.eye===p.id&&e.hp>0)
+  at.add(Math.round((atan2(e.x-q.x,q.z-e.z)-q.yaw)/(Math.PI/2))&3)
+ return [...at].sort().map(i=>'▲▶▼◀'[i]).join('')
 }
 function panel(g,status,voice,now,sea){
  const {p}=g,j=p.justice
@@ -97,19 +108,19 @@ function panel(g,status,voice,now,sea){
     hint=(pad.on?cap(buttonNames[pad.map.dodge]):'<kbd>V</kbd>')+' Break free or pull away'
     progress=(j.grab.until-now)/arrestMoveTime
    }else if(phase.phase==='searching'){
-    hint='They have lost sight of you  ·  Stay hidden, or '+pay
+    hint='Searching for you  ·  Stay out of sight'+(p.gold>=j.fine?'  ·  '+pay:'')
     progress=1
    }else if(phase.phase==='chased'){
-    hint=(j.arrest&&!stow?'Arrest in '+left(j.arrest)+'  ·  ':'')+pay+'  ·  Or run, or fight'
+    hint=(j.eyes?'Seen '+bearings(g,p):'They hear you')+'  ·  '+(j.arrest&&!stow?'Arrest in '+left(j.arrest)+'  ·  ':'')+pay+'  ·  Or run, or fight'
     progress=j.arrest&&!stow?(j.arrest-now)/decisionTime:1
    }else if(!sea&&j.patrol){
-    label=law+' riders are coming'
+    label='A patrol of the '+law+' is coming'
     hint='Get away, or wait and answer them';progress=1
    }else if(!sea&&j.edge){
     label='Wanted in '+j.edge
     hint=pay;progress=1
    }else{
-    hint=sea?'No active chase  ·  Pay '+crowns(j.fine)+' at any town watch':'No longer chased  ·  Go back to pay '+crowns(j.fine)+' or serve time'
+    hint=sea?'No active chase  ·  Pay '+crowns(j.fine)+' at any town watch':'They have lost you  ·  Go back to pay '+crowns(j.fine)+' or serve time'
     progress=1
    }
   }else{
@@ -118,7 +129,7 @@ function panel(g,status,voice,now,sea){
    progress=j.heat/watches[j.port].patience
    tone='warn'
   }
-  const rank=wanted?'<i aria-label="Wanted level '+j.level+' of 3">'+'◆'.repeat(j.level)+'◇'.repeat(3-j.level)+'</i>':''
+  const rank=wanted?'<i aria-label="Wanted level '+j.level+' of 5">'+'◆'.repeat(Math.min(5,j.level))+'◇'.repeat(Math.max(0,5-j.level))+'</i>':''
   const html=small?seal+'<div><strong>'+(phase?.short||'Wanted')+rank+'</strong></div>':seal+'<div><strong>'+label+rank+'</strong><span>'+hint+'</span></div>'
   if(status.last!==html){
    status.firstChild.innerHTML=html;status.last=html;status.dataset.tone=tone
@@ -237,9 +248,9 @@ export function makeJustice(scene,g){
    }
    const {group,tag}=a
    const at=actorStep(a,e,g.w)
+   group.children[0].castShadow=r<29
    group.position.copy(at)
    group.rotation.y=at.angle??e.angle
-   group.children[0].castShadow=r<29
    a.update(now,min(1,at.speed*.32),0,e.block,actorAction(a,e,now),now)
    a.group.shotId=e.id
    if(!e.down)standing.push([e,a])
@@ -275,9 +286,10 @@ export function makeJustice(scene,g){
    a.dispose()
    actors.delete(id)
   }
-  if(actors.size){
-   shadows??=softShadows(scene,flat,7)
-   shadows.update(actors.values())
+  if(actors.size&&g.options?.quality==='low'){
+   // Room for every officer of a city watch and the riders besides.
+   shadows??=softShadows(scene,flat,48)
+   shadows.update([...actors.values()].slice(0,48))
   }else if(shadows){
    shadows.dispose();shadows=null
   }

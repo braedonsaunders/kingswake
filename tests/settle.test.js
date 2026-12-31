@@ -6,7 +6,8 @@ import {give} from '../server/goods.js'
 import {purse} from '../shared/stores.js'
 import {sites,siteById,markAt,siteLawn,toWorld} from '../shared/sites.js'
 import {cramped} from '../shared/settle/interiors.js'
-import {sitePeople,travellers} from '../shared/sitePeople.js'
+import {sitePeople} from '../shared/sitePeople.js'
+import {castPeople} from '../shared/population.js'
 import {villagePoses,villageChildSpec,villageChildAt} from '../shared/villager.js'
 import {child} from '../shared/citizens.js'
 import {neighbours,harm} from '../server/citizens.js'
@@ -29,6 +30,7 @@ function sampleVillage(over={}){
  return {
   id:'birch-bend',
   size:'village',
+  household:{size:'curio',why:'these tests count who is written'},
   kind:'Fishing village',
   on:'bush',
   name:'Birch Bend',
@@ -630,14 +632,14 @@ test('Shared villager pairing and pure lake-time running child agree across obse
  let tOff=580+110;while(weatherAt(tOff,clay.x,clay.z).rain>.45)tOff+=2400
  const clayChat=[...villagePoses(clay,{time:tOff,province:{sites:{state:{}}}}).values()].filter(o=>o.chat)
  assert.ok(clayChat.length>=2&&clayChat.length%2===0,'street pair spots stay paired outside periodic window')
- // Server travellers includes child for census, but neighbours() filters child out and harm() refuses.
+ // The population includes the child for the census, but neighbours() filters child out and harm() refuses.
  const world=new World(null,()=>{})
  world.w.time=tNoon
  const p=world.add('tester','Tester')
  p.travel={x:site.x,z:site.z,y:world.atlas.height(site.x,site.z),yaw:0,pitch:0,steps:0}
- const allTr=travellers(world,p.travel)
+ const allTr=castPeople(world,p.travel)
  const kidTr=allTr.find(o=>o.key===site.id+'.child0')
- assert.ok(kidTr&&child(kidTr),'travellers includes village child marked as child')
+ assert.ok(kidTr&&child(kidTr),'the population includes the village child, marked as a child')
  const targets=neighbours(world,p.travel)
  assert.ok(!targets.some(o=>o.key===site.id+'.child0'),'server neighbours never targets village child')
  assert.equal(harm(world,p,kidTr,50,null,targets,()=>true),undefined,'harm() refuses village child')

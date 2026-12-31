@@ -2,7 +2,7 @@ import {remains} from './remains.js'
 import * as T from 'three'
 import {toWorld} from '../shared/steamDeck.js'
 import {lootNear} from '../shared/goods.js'
-import {walled} from './sightline.js'
+import {walled} from '../shared/sightline.js'
 import {townAt} from '../shared/lakeside.js'
 
 let sample

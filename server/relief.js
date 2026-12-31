@@ -1,3 +1,4 @@
+import {watchHp} from '../shared/justice.js'
 import {precinct} from '../shared/lawPlaces.js'
 // Sheltered entrances in street coordinates. A cart, a counter and the
 // empty space inside an open door cannot hide a standing watchman.
@@ -26,6 +27,8 @@ function plan(d){
  for(let z=d.high;z<d.tip-2;z+=5)for(const x of [-1.6,1.6])add(x,z)
  const data={walls,entries};plans.set(d,data);return data
 }
+// Doorways, gables, lanes and jetties: where somebody can be, and where to look.
+export const hidingPlaces=d=>plan(d).entries
 // Clip the sight line against the actual turned building footprint.
 // Require a wall across the full height of the figure.
 function screened(a,b,wall){
@@ -64,20 +67,20 @@ export function entries(post,players,goal,range,other,split,random=Math.random){
 const observers=w=>[...w.active.values()].map(o=>o.travel||o.ship&&{...o.ship,shipView:true}).filter(Boolean)
 // One more officer for a street that has too few, running in from somewhere
 // nobody is looking. Never more than half a dozen over the usual strength.
-export function reinforce(w,post,goal,now,route){
+export function reinforce(w,post,goal,now,route,cap=post.strength+6,kit){
  const {guards,d}=post
- if(guards.length>=post.strength+6)return
+ if(guards.filter(g=>g.hp).length>=cap)return
  for(const at of entries(post,observers(w),goal,26,null,false).slice(0,6)){
   const steps=route(d,at,goal)
   if(!steps)continue
   const first=guards[0]
   guards.push({id:-(1000000+(++w.w.serial)),port:d.port.id,maxHp:first.maxHp,hp:first.maxHp,path:[{x:at.x,y:at.y,z:at.z}],leg:0,x:at.x,y:at.y,z:at.z,
-   angle:Math.atan2(at.x-goal.x,at.z-goal.z),gun:guards.length%3?undefined:'pistol',route:steps,routeAt:now+3,dest:{x:goal.x,y:goal.y,z:goal.z},next:now+1,arrival:now,rally:now+30})
+   angle:Math.atan2(at.x-goal.x,at.z-goal.z),gun:guards.length%3?undefined:'pistol',route:steps,routeAt:now+3,dest:{x:goal.x,y:goal.y,z:goal.z},next:now+1,arrival:now,rally:now+30,...kit})
   return true
  }
 }
-// A small place keeps no watch. Word goes to the nearest town and three
-// riders come out along whatever dry ground leads in from that side.
+// A small place keeps no watch. Word goes to the nearest town and three of
+// its watch come out along whatever dry ground leads in from that side.
 export function ride(w,p,now){
  const j=p.justice,call=j.patrol,key='patrol.'+p.id
  let post=w.watch.posts.get(key)
@@ -100,14 +103,14 @@ export function ride(w,p,now){
   post={d,w,step:{},gate:{x:call.x,z:call.z},hunts:new Map(),guards:[],people:[],targets:[],strength:3,patrol:true,quiet:Infinity}
   for(let i=0;i<3;i++){
    const at=spot(from.a+(i-1)*.022,from.r+i%2*3),y=d.ground(at.x,at.z),here={x:at.x,y,z:at.z}
-   post.guards.push({id:-(2000000+(++w.w.serial)),port:port.id,maxHp:96,hp:96,path:[here],leg:0,...here,
-    angle:Math.atan2(at.x-call.x,at.z-call.z),gun:i?undefined:'pistol',flank:i%2?1:-1,officer:!i,mounted:true,target:p.id,next:now+1,arrival:now})
+   post.guards.push({id:-(2000000+(++w.w.serial)),port:port.id,maxHp:watchHp(),hp:watchHp(),path:[here],leg:0,...here,
+    angle:Math.atan2(at.x-call.x,at.z-call.z),gun:i?undefined:'pistol',flank:i%2?1:-1,officer:!i,hurry:true,target:p.id,next:now+1,arrival:now})
   }
   w.watch.posts.set(key,post)
   const q=p.travel,near=Math.hypot(q.x-call.x,q.z-call.z)<150?q:call
   post.hunts.set(p.id,{x:near.x,y:d.ground(near.x,near.z),z:near.z,seen:now,look:p.look,started:now})
   j.pursuit=true;j.seen=now;j.grace=now+4
-  w.msg('Hooves. A patrol from '+port.name+' has found the trail.','toll',p.id)
+  w.msg('Shouting in the trees. A patrol from '+port.name+' has found the trail.','toll',p.id)
  }
  post.people.push(p)
 }

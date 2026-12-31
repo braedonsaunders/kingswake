@@ -40,6 +40,8 @@ export function population(throng){
   for(const c of castsNear(g.shore,eye,140,g.w)){
    const plan=c.prepare?.(g.w,g.shore,players)
    for(const p of c.roster?.(g.w,g.shore,eye,80,players,g.options?.quality,g)??c.people){
+    // Landmarks draw their keepers with rigs of their own, from the same plan.
+    if(p.rig)continue
     const key=p.key
     let q=live.get(key)
     if(q?.station||q?.group)q=null
@@ -59,6 +61,9 @@ export function population(throng){
      live.set(key,q)
      if(c.village)q.release=resident(key,()=>throng.actor(hand))
     }
+    // They cry out, and afterwards talk it over in low voices.
+    const hurt=g.w.province?.casualties?.[key]
+    if(hurt?.alarm>g.w.time&&!hurt.raised&&Math.hypot(q.x-eye.x,q.z-eye.z)<30)g.people?.alarm(null,{at:hurt.hit,until:hurt.alarm},g.w.time,q.x,q.y,q.z,women.has(p.as))
     if(p.talk)q.hand.talk=p.talk
     q.person=p;q.frame=frame
     if(p.deckHull)deckPlace(g,p,q)
