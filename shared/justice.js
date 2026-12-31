@@ -24,6 +24,9 @@ export const watches={
  drift:watch('Raft Ward',0x987138,11,'You’ll have the ferrymen over the side. Put it away.','Get below! Cast off the raft!'),
  ash:watch('Iron Tongs',0x933c26,9,'You can test an edge at the forge. Put it away here.','Shut the foundry! Fetch the burn cloths!')
 }
+// A watchman is trained and padded: a good fight by himself, a serious danger
+// in company. Forts and capitals keep the hardest.
+export const watchHp=hard=>hard?220:170
 // A tool is a tool until somebody has been hit with it.
 export const heft={axe:26,pick:24,hammer:18,shovel:15,drill:14,lantern:6}
 export const armed=p=>isGun(p.tool)&&!!p.gear?.[p.tool]||p.tool==='sword'||p.tool==='bow'&&!!p.gear?.bow||p.justice?.level>1&&p.tool in heft

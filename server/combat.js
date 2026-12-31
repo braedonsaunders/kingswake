@@ -133,6 +133,17 @@ function rouse(game,e,p){
     if(!o.target){o.target=p.id;o.next=max(o.next||0,now+(o===e?.5:.9))}
   }
 }
+// Hit twice in quick succession, anybody who wants to live gets a guard up,
+// gives ground and then answers, rather than standing there for a third.
+export function stung(e,now){
+  const again=now-(e.stungAt??-9)<1.7
+  e.stungAt=again?-9:now
+  if(!again||!(e.hp>0)||e.beast)return
+  e.covering=now+1
+  riposte(e,now,.6)
+}
+// A blade stopped on a guard is an opening for whoever stopped it.
+export const riposte=(e,now,soon)=>{e.next=max(now+.3,min(e.next??now,now+soon))}
 // One of them at a time, and somebody new to it is given time to breathe.
 const breath=p=>(p.skills?.fighting||0)<3?1.6:(p.skills?.fighting||0)<6?.75:.35
 function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
@@ -213,6 +224,7 @@ function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
     e.pushZ=force*(along?along.z:(e.z-p.z)/d)
   }
   game.strike(e,p,n)
+  if(e.wild&&!gun&&(kind==='cut'||kind==='counter'))stung(e,time)
   if(e.danger&&!e.surrendered&&!e.yield&&!e.leaving&&!e.fled&&!e.lastStand&&e.hp>0&&e.hp<=e.full/3){
     e.lastStand=true;e.next=time+.65;e.follow=0
     let help=false
@@ -329,6 +341,7 @@ function strike(game,cut){
     if(blocked&&!heavy){
       emit(game,'deflect',{id:p.id,enemy:e.id,at,wood:e.kind==='vanguard'})
       e.braced=w.time+.19
+      riposte(e,w.time,.45)
       continue
     }
     if(counter&&!e.danger)e.open=0
@@ -789,7 +802,7 @@ export function approach(game,e,dest,speed,turn=true){
 }
 // React to a visible habit only between attacks. A parry or dodge during
 // the wind-up cannot change the move that was already shown.
-function readGuard(e,p,d,now){
+export function readGuard(e,p,d,now){
   if(e.kind==='mauler')return e.beat%3===2?'shove':'crush'
   if(e.lastStand&&e.beat%2===0)return e.danger==='blade'?'crush':'thrust'
   if(e.danger==='axe')return e.beat%3===0?'crush':p.guard||e.beat%2?'shove':'pair'
@@ -834,7 +847,7 @@ function planAttack(game,e,p,d,clear){
     return null
   }
   if(now<e.swung+.42)return null
-  e.guard=(e.flint||e.kind==='vanguard'||e.kind==='duelist'||e.kind==='captain'&&e.beat%2||e.kind==='outrider'&&e.beat%3===2)&&clear&&d<6&&(e.flint||now>=e.next-.48)&&!(e.open>now)
+  e.guard=(e.covering>now&&!(e.open>now))||(e.flint||e.kind==='vanguard'||e.kind==='duelist'||e.kind==='captain'&&e.beat%2||e.kind==='outrider'&&e.beat%3===2)&&clear&&d<6&&(e.flint||now>=e.next-.48)&&!(e.open>now)
   return {reach,occupied,ranged:archer||e.kind==='musketeer'}
 }
 function aimAt(e,p){
@@ -929,7 +942,8 @@ export function fight(game,e,c,players){
   }
   const campState=w.encounters?.[c.id]
   if(!e.post&&campState?.runner===e.id&&!campState.silent&&!campState.rang&&e.target)return
-  e.walk=0;e.guard=false
+  // A guard just got up stays up while he gives ground.
+  e.walk=0;e.guard=e.covering>now&&!(e.open>now||e.stun>now)
   const y=game.yard?.feet.at(e.x,e.z).y??max(game.t.height(e.x,e.z),ropeWalk(game.t,w,e.x,e.z,e.y))
   if(!game.yard&&(y<.05||shelter(w,e)||solid(game,e))){
     const q=place(game,c,e.index)
@@ -1038,7 +1052,7 @@ export function fight(game,e,c,players){
   }else{
     // Flank the guard, or fall back to shooting distance after a knife cut.
     const orbit=e.index%2?1:-1
-    const back=(ranged&&d<6.7&&d>1.85?1.9:d<(occupied?2.9:1.48)?1.17:0)
+    const back=(ranged&&d<6.7&&d>1.85?1.9:d<(e.covering>now?2.3:occupied?2.9:1.48)?1.17:0)
     const across=(occupied?1.54:e.kind==='duelist'?1.65:e.kind==='mauler'?.27:.72)*orbit
     move(game,e,(cos(e.angle)*across+sin(e.angle)*back)*.1,
       (-sin(e.angle)*across+cos(e.angle)*back)*.1)
