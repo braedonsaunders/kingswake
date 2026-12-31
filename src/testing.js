@@ -7,7 +7,7 @@ const vehicles={
  buggy:'M2 23H12L18 15H34L36 21H30M17 15L15 7H19L23 15M31 7H13L16 3H30ZM26 15L29 7M30 22a5 5 0 1 1-10 0a5 5 0 1 1 10 0',
  carriage:'M3 19V7L6 3H28L31 7V14H38V20H36M7 22a4 4 0 1 1 8 0a4 4 0 1 1-8 0M27 22a4 4 0 1 1 8 0a4 4 0 1 1-8 0M15 21H27M8 8H15V14H8ZM19 8H26V14H19Z'
 }
-const art=k=>vehicles[k]?'<svg viewBox="0 0 42 30" stroke="currentColor" stroke-linejoin="round" stroke-width="1.6" fill="none"><path d="'+vehicles[k]+'"/></svg>':['hp','whole','ship','compass','ammo'].includes(k)?icon(k):k
+const art=k=>vehicles[k]?'<svg viewBox="0 0 42 30" stroke="currentColor" stroke-linejoin="round" stroke-width="1.6" fill="none"><path d="'+vehicles[k]+'"/></svg>':['hp','whole','ship','compass'].includes(k)?icon(k):k
 export function openTesting(g,send){
  if(!g.p?.god)return
  let recent=[],grade=1,wear=true
