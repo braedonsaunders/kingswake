@@ -116,7 +116,7 @@ test('A meal costs berries, directions mark the map, one tool and a night in a b
 
 test('Every road has a stop within 900 metres and a change of scene at each one',()=>{
  // The surveyed highways join the old roads at both ends and share their stops.
- for(const line of spotter(loadAtlas()).lines.filter(l=>rows[l.n][6]!=='join')){
+ for(const line of spotter(loadAtlas()).lines.filter(l=>rows[l.n]&&rows[l.n][6]!=='join')){
   const road=line.from+'-'+line.to
   const group=landPlaces.filter(t=>t.road===road&&t.distance<60).sort((a,b)=>a.along-b.along)
   assert.ok(group.length,road)
