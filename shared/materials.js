@@ -45,6 +45,7 @@ export const yieldOf=(n,k)=>seams[k].gives*(richPocket(n,k)?2:1)
 const fine={
  quilt:['furs','moosehide'],hide:['moosehide','bearskin'],fur:['pelt','bearskin'],mail:['garnet','nsteel'],
  storm:['moosehide','nsteel'],lakeguard:['garnet','nsteel'],stove:['moosehide','nsteel'],
+ warden:['pelt','bearskin'],sturgeon:['garnet','nsteel'],ranger:['maple','moosehide'],
  targe:[{maple:2},{moosehide:2}],heater:[{maple:2},{nsteel:2}],
  bow:[{maple:2},{maple:3,garnet:1}],steel:[{garnet:2},{nsteel:3}],
  boardingaxe:[{maple:2},{nsteel:2}],spear:[{maple:2},{nsteel:1,garnet:1}],knife:[{garnet:1},{nsteel:1}],maul:[{maple:3},{nsteel:3}]
