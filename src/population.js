@@ -57,6 +57,9 @@ export function population(throng){
      live.set(key,q)
      if(c.village)q.release=resident(key,()=>throng.actor(hand))
     }
+    // They cry out, and afterwards talk it over in low voices.
+    const hurt=g.w.province?.casualties?.[key]
+    if(hurt?.alarm>g.w.time&&!hurt.raised&&Math.hypot(q.x-eye.x,q.z-eye.z)<30)g.people?.alarm(null,{at:hurt.hit,until:hurt.alarm},g.w.time,q.x,q.y,q.z,women.has(p.as))
     if(p.talk)q.hand.talk=p.talk
     q.person=p;q.frame=frame
     wearTownKit(q.hand,g.w.province?.outfits?.[key]||p)

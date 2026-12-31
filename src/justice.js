@@ -13,6 +13,8 @@ import {softShadows} from './portsAir.js'
 import {parryCue} from './edgeFeel.js'
 import {watches,charges,sentence,armed,decisionTime,arrestMoveTime,justicePhase} from '../shared/justice.js'
 import '../shared/lawPlaces.js'
+import {makeBeast} from './beasts.js'
+import {dressHorse,sit} from './rides.js'
 import './justice.css'
 
 export function justiceKey(g,key,send){
@@ -60,6 +62,24 @@ function officer(e){
   a.tag.remove()
  }
  return a
+}
+// A patrol comes in from the country on horseback. The horse stays where
+// its rider got down.
+function ridden(scene,a,e){
+ const horse=makeBeast('horse',{seed:Math.abs(e.id)%7/7}),root=new T.Group(),seat=new T.Vector3()
+ const tack=dressHorse(horse,true)
+ root.add(horse.group,a.group);scene.add(root)
+ return {root,
+  pose(at,angle,dt,now,speed,far){
+   root.position.copy(at);root.rotation.y=angle;a.group.position.set(0,0,0);a.group.rotation.set(0,0,0)
+   horse.update(now,dt,speed,{look:0},far);tack(far)
+   const hips=horse.bones.hips;hips.updateMatrix();seat.set(0,1.74-horse.rest.y,.17-horse.rest.z).applyMatrix4(hips.matrix)
+   a.update(now,0,0,false,null,now)
+   sit(a,[seat.x,seat.y,seat.z],{thigh:.62,calf:-.84,apart:.66,lean:hips.rotation.x,roll:hips.rotation.z})
+  },
+  step(dt,now,far){horse.update(now,dt,0,{look:0},far);tack(far)},
+  down(){scene.add(a.group)},
+  remove(){root.removeFromParent()}}
 }
 function panel(g,status,voice,now,sea){
  const {p}=g,j=p.justice
@@ -237,10 +257,16 @@ export function makeJustice(scene,g){
    }
    const {group,tag}=a
    const at=actorStep(a,e,g.w)
-   group.position.copy(at)
-   group.rotation.y=at.angle??e.angle
    group.children[0].castShadow=r<29
-   a.update(now,min(1,at.speed*.32),0,e.block,actorAction(a,e,now),now)
+   if(e.mounted&&!a.horse){a.horse=ridden(scene,a,e);a.astride=true}
+   if(a.astride&&e.mounted)a.horse.pose(at,at.angle??e.angle,dt,g.clock,at.speed,r)
+   else{
+    if(a.astride){a.horse.down();a.astride=false}
+    a.horse?.step(dt,g.clock,r)
+    group.position.copy(at)
+    group.rotation.set(0,at.angle??e.angle,0)
+    a.update(now,min(1,at.speed*.32),0,e.block,actorAction(a,e,now),now)
+   }
    a.group.shotId=e.id
    if(!e.down)standing.push([e,a])
    a.relax(e,dt,now,g.clock)
@@ -249,7 +275,7 @@ export function makeJustice(scene,g){
    const focused=e.target===g.p.id&&g.p.justice?.level
    tag.hidden=!(foot&&(focused||e.hp<e.maxHp)&&r<14&&e.hp>0)
    if(tag.hidden)continue
-   screen.copy(group.position);screen.y+=2.16;screen.project(camera)
+   screen.copy(at);screen.y+=a.astride?3:2.16;screen.project(camera)
    if(striking){
     // Maintain the attack tell even if a second guard comes from behind.
     if(screen.z>1||screen.z<0||Math.abs(screen.x)>.88||Math.abs(screen.y)>.55){
@@ -272,12 +298,13 @@ export function makeJustice(scene,g){
    tag.style.setProperty('--watch-progress',pct(striking?1-(e.wind-time)/e.duration:e.hp/e.maxHp))
   }
   for(const [id,a] of actors)if(!visible.has(id)){
-   a.dispose()
+   a.horse?.remove();a.dispose()
    actors.delete(id)
   }
   if(actors.size){
-   shadows??=softShadows(scene,flat,7)
-   shadows.update(actors.values())
+   // Room for every officer of a city watch and the riders besides.
+   shadows??=softShadows(scene,flat,48)
+   shadows.update([...actors.values()].filter(a=>!a.astride).slice(0,48))
   }else if(shadows){
    shadows.dispose();shadows=null
   }
