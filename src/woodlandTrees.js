@@ -135,7 +135,7 @@ const kinds={
  11:{radius:.27,count:86,low:.75,high:14.5,spread:f=>.3+2.05*(1-f)**.72,rise:(f,r)=>.35+.5*f+.4*(r()-.5),bow:-.34,size:1.02,bark:hide([1.15,.98,.86])},
  // A clean orange bole, and all its needles at the top in round tufts.
  12:{radius:.15,count:44,low:3.5,high:14.4,spread:f=>2.9*sqrt(max(.1,1-((f-.28)/.8)**2)),rise:(f,r)=>.35+1.1*f+.7*(r()-.5),bow:-.18,size:1.12,stubs:7,
-  bark:y=>{const k=min(1,max(0,(y-1.2)/6));return [1.18+.55*k,.93+.1*k,.8-.16*k]}},
+  bark:y=>{const k=min(1,max(0,(y-1.2)/6));return [1.1+.28*k,.93+.05*k,.84-.12*k]}},
  // Drowned or burnt, and silver ever since.
  13:{radius:.24,count:17,low:3.1,high:11.4,wobble:.22,spread:(f,r)=>(2.1-1.3*f)*(.4+.9*r()),rise:(f,r)=>-.35+.9*(r()-.5),bow:-.2,size:.7,stubs:14,broken:12.2,bark:hide([1.05,1.07,1.12],.86)},
  // The wineglass of the old farm lanes.
@@ -164,13 +164,15 @@ function fan(g,start,tip,across,width,flip,heel,shrink=false){
 
 export function shape(form,level,twigs,spray=branchCard){
  const r=streetRandom(13743+form*3341),own=kinds[form]
+ // White pine is grey over brown, and only red pine is red.
+ const skin=own?.bark||(form===0||form===4?hide([.76,.86,.95]):undefined)
  // An elm is all fork and fountain. It has nothing to spare.
  const close=level===2,away=level===0&&!own?.vase
  const kind=own?.like??form%4,sheet=own?.sheet??(form===5||form===6?form-4:form),pine=kind===0,spruce=kind===3,birch=!own&&kind===1||form===9,hardwood=birch||kind===2
  const tiered=form===0||form===4||form===12,large=form>=4&&!own,fir=form===7,dead=form===13
  // What the next plainer model of this tree does with the same boughs.
  const further=level?level-1:null,awayNext=further===0&&!own?.vase,folds=further!==null&&!(level===1&&own?.vase)
- const leader=form===0?16.08:form===4?16.59:form===12?16.61:15
+ const leader=form===0?15.64:form===4?16.01:form===12?16.08:15
  const leaves=strips(folds,leader),wood=strips(folds,leader)
  const baseRadius=own?.radius??(pine?(large?.18:.14):[.383,.192,.336,.25][kind])
  const lean=crownLean[form]??.2,wobble=own?.wobble??0,top=own?.broken??14.9
@@ -190,7 +192,7 @@ export function shape(form,level,twigs,spray=branchCard){
   rind=(p,n,i,u)=>{const y=min(rings[i],top);let j=0;while(j<next.rings.length-2&&min(next.rings[j+1],top)<=y)j++;const a=min(next.rings[j],top),b=min(next.rings[j+1],top);return pick(j,u).lerp(pick(j+1,u),b>a?min(1,(y-a)/(b-a)):0)}
  }
  const gone=folds?p=>p:null
- tube(wood,stem.at,stem.r,stem.sides,1,true,true,own?.bark,rind)
+ tube(wood,stem.at,stem.r,stem.sides,1,true,true,skin,rind)
  const trunk=wood.mark()
  const foot=streetRandom(609+form)
  if(close)for(let i=0;i<7;i++){
@@ -199,9 +201,9 @@ export function shape(form,level,twigs,spray=branchCard){
   const bend=foot()*.67-.33
   const v=(d,y,s)=>V(d*cos(a+s),y,d*sin(a+s))
   tube(wood,[v(baseRadius*.58,.45,0),v(baseRadius*1.15,.23,0),v(L*.68,.063,bend),v(L*.91,-.035,bend*.65),v(L,-.66,bend*.8)],
-   [.49,.45,.26,.145,.057].map(k=>k*baseRadius),5,.87,false,true,own?.bark,gone)
+   [.49,.45,.26,.145,.057].map(k=>k*baseRadius),5,.87,false,true,skin,gone)
   if(i%2===0)tube(wood,[v(L*.68,.063,bend),v(L*.84,.014,bend+.24),v(L*.96,-.49,bend+.34)],
-   [.19,.109,.042].map(k=>k*baseRadius),4,.82,false,true,own?.bark,gone)
+   [.19,.109,.042].map(k=>k*baseRadius),4,.82,false,true,skin,gone)
  }
  const roots=wood.mark()
  // A snag has lost its leader. Leave splinters on the break and
@@ -231,14 +233,14 @@ export function shape(form,level,twigs,spray=branchCard){
   const mid=spine(y).add(V(cos(a)*.48*long,foot()*.36-.13,sin(a)*.48*long))
   const tip=mid.clone().add(V(cos(a+.32)*.25*long,foot()*.24-.17,sin(a+.32)*.25*long))
   const end=tip.clone().lerp(mid,-.055)
-  tube(wood,[spine(y),mid,tip,end],[.097,.051,.036,0].map(k=>k*(own?.65:1)),4,.75,false,true,own?.bark,gone)
+  tube(wood,[spine(y),mid,tip,end],[.097,.051,.036,0].map(k=>k*(own?.65:1)),4,.75,false,true,skin,gone)
   if(j%3!==1&&long>.52){
    const twig=mid.clone().add(V(cos(a+.65)*.26*long,.17*sin(a*7),sin(a+.65)*.26*long))
-   tube(wood,[mid,twig,twig.clone().add(V(.11*cos(a),.13,.13*sin(a)))],[.032,.018,.004],3,.86,false,true,own?.bark,gone)
+   tube(wood,[mid,twig,twig.clone().add(V(.11*cos(a),.13,.13*sin(a)))],[.032,.018,.004],3,.86,false,true,skin,gone)
   }
  }
  const bend=vase?[0,.3,.6,.92]:[0,.49,.87]
- const count=own?.count??(hardwood?22:pine?49:68)
+ const count=own?.count??(hardwood?22:form===0?76:pine?49:68)
  // Where the live crown sits, for the light on it.
  const lowest=own?own.low:hardwood?4.2:pine?(large?3.6:1.6):fir?1.6:3,highest=(own?own.high:hardwood?15.6:15)+(vase?5:0)
  const middle=spine((lowest+highest)/2)
@@ -259,14 +261,16 @@ export function shape(form,level,twigs,spray=branchCard){
   // Long windward plumes flank the broken leaders of a white pine.
   // Red pine holds a smaller rounded crown higher up the bole.
   const spread=form===12?3.14*sqrt(max(.09,1-((tier-.59)/.58)**2)):
-   tiered?3.94*sqrt(max(.07,1-((tier-.31)/.74)**2))*(.96+.1*sin(21*tier+.6)):
+   // A white pine on the open rock is a full cone with a soft, narrow top.
+   form===0?3.86*min(1,.62+1.5*tier)*(1-tier)**.68*(.95+.12*sin(21*tier+.6))+.3:
+   tiered?3.94*sqrt(max(.05,1-((tier-.31)/.71)**2))*(.96+.1*sin(21*tier+.6)):
    own?own.spread(f,r):fir?3.64-3.02*f:spruce?2.71-2.14*f:birch?3.1-6.1*(f-.46)**2:4.01-7.4*(f-.46)**2
   const exposure=tiered&&form!==12?.94+(large?.29:.19)*cos(a)+.08*sin(3*a):1
   // Nothing at the very top is old enough to be long. One flat bough up there
   // sits on the tree like a hat.
   const crest=hardwood||dead?0:max(0,(f-.72)/.28)
   const radius=spread*exposure*(.58+.56*r())*(1-.5*crest)
-  const rise=tiered?.2+.65*tier+.52*(r()-.5)+(j%5===1&&tier>.55&&tier<.9?1.52:0):own?own.rise(f,r):hardwood?(2.47+r()*2.4)*(1-.48*f):fir?.07+.75*f+.63*(r()-.5):-.98+1.79*f+.6*(r()-.5)
+  const rise=tiered?.2+.65*tier+.52*(r()-.5)+(form===4&&j%5===1&&tier>.5&&tier<.78?.8:0):own?own.rise(f,r):hardwood?(2.47+r()*2.4)*(1-.48*f):fir?.07+.75*f+.63*(r()-.5):-.98+1.79*f+.6*(r()-.5)
   const curve=(r()-.5)*radius*.49,bow=tiered?-.34*(1-.56*tier):own?own.bow*(1-f*.6):hardwood?.42:(pine?-.66:fir?-.27:-.49)*(1-f)
   const at=vase?t=>from.clone().addScaledVector(out,radius*t**1.75).addScaledVector(side,curve*t*t).addScaledVector(up,rise*(t-.18*t*t*t)):
    t=>from.clone().addScaledVector(out,radius*t).addScaledVector(side,curve*t*t).addScaledVector(up,rise*t+4*bow*t*(1-t))
@@ -277,7 +281,7 @@ export function shape(form,level,twigs,spray=branchCard){
   const limb=close&&bend.map(t=>t?at(t):from)
   if(close){
    const tip=at(.8)
-   tube(wood,limb,vase?[thick,thick*.75,thick*.42,.02]:[thick,thick*.65,.015],hardwood?5:3,.78,false,true,own?.bark,
+   tube(wood,limb,vase?[thick,thick*.75,thick*.42,.02]:[thick,thick*.65,.015],hardwood?5:3,.78,false,true,skin,
     // Further out a limb is a straight spike, and on a conifer nothing at all.
     hardwood?(p,n,i)=>from.clone().lerp(tip,min(1,bend[i]/.8)).addScaledVector(n,thick*(1-min(1,bend[i]/.8))):gone)
   }else if(hardwood&&!away)wood.spike(from,at(.8),out,thick,folds)
@@ -304,7 +308,7 @@ export function shape(form,level,twigs,spray=branchCard){
      // Attach to the straight segment actually drawn between rings.
      const i=bend.findIndex(t=>t>=u)
      const anchor=i<0?limb.at(-1):limb[i-1].clone().lerp(limb[i],(u-bend[i-1])/(bend[i]-bend[i-1]))
-     tube(wood,[anchor,end],[.049,.008],3,.75,false,true,own?.bark,gone)
+     tube(wood,[anchor,end],[.049,.008],3,.75,false,true,skin,gone)
      if(twigs){
       const tip=end.clone().addScaledVector(way,.65).addScaledVector(up,birch?.44:.78)
       fan(twigs,end,tip,out,1.48,dir,null,true)
@@ -318,7 +322,7 @@ export function shape(form,level,twigs,spray=branchCard){
     spray(leaves,start,to,across,out,width,bow_,sheet,light,steps,crown,clump,.14,folds?has(further)?like(further):null:undefined)
    }
   }else{
-   const size=(.74+.47*radius)*(tiered?.94:own?.size??1)*(1-.34*crest)
+   const size=(form===0?.6+.42*radius:.74+.47*radius)*(tiered?.94:own?.size??1)*(1-.34*crest)
    const main=l=>l||j%2===0||own||fir,whole=at(1.12),broad=rolled(side,tilt),like=l=>[whole,broad,size*(l===2?1:l===0?own||fir?1.42:1.95:1.24),bow,l===2?3:1]
    // Only the tips of a low pine carry needles. Split the long limb
    // into short sprays growing from the same curve as the bare wood.

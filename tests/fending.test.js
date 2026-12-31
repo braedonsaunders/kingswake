@@ -39,7 +39,7 @@ test('every ship in a full yard leaves it and comes home through open water only
    for(let at=0;at<=lasts(plan)+.1;at+=.25){const q=pose(plan,plan.at+at);assert.equal(touching(barriers(t,q,h.L,v.builds,ships,s),q,h),0,what+' at '+at.toFixed(1)+' s');assert.ok(range(q,was)<3&&Math.abs(wrap(q.yaw-was.yaw))<.3,what+' jumps');was=q}
   }
   const off=castOff(t,port,s,0,{land,ships});trip(off,s.name+' leaving')
-  for(const [x,z,yaw] of [[-19660,-600,2.8],[-19450,-700,-1.6],[-19500,-880,.4]]){
+  for(const [x,z,yaw] of [[-19660,-600,2.8],[-19450,-700,-1.6],[-19430,-860,.4]]){
    const from={...s,x,z,yaw,speed:3,active:true};if(!(t.height(x,z)<-2.2))continue
    const plan=comeIn(t,port,from,0,{land,ships});trip(plan,s.name+' from '+x);assert.ok(range(end(plan),mooring(port,s,t))<.8)
   }

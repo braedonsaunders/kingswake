@@ -59,7 +59,8 @@ function fracture(x,y,z,nx,nz,dip,sx,shift,held){
 function shelves(a,i,j,out){
  const c=a.country
  const x=(i+.5)*SPAN,z=(j+.5)*SPAN
- if(!a.surveyAt(x,z))return
+ // No invented ledges where the laser found the real ones.
+ if(!a.surveyAt(x,z)||(c.rimAt?.(x,z)??null)!==null)return
  const d=c.lakeEdge(x,z)
  if(d>6||d<.05)return
  const side=a.water(x,z)?-1:1
@@ -148,7 +149,7 @@ export function fall(chart,i,j){
  const a=chart.source||chart,c=a.country
  if(!c?.lakeEdge)return
  const x=(i+.5)*SPAN,z=(j+.5)*SPAN
- if(!narrows(x,z))return foot(a,i,j,x,z,c.lakeEdge(x,z))
+ if(!narrows(x,z)&&(c.rimAt?.(x,z)??null)===null)return foot(a,i,j,x,z,c.lakeEdge(x,z))
 }
 // Place the largest piece where an upright joint meets the water.
 // Leave space between falls. Chips lie close to their parent block.

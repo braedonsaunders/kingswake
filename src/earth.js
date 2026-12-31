@@ -12,7 +12,7 @@ let maps
 export function earthMaps(){
  return maps??=layers(soils.map(s=>s[0]))
 }
-const lights=soils.map(([name])=>{
+export const lights=soils.map(([name])=>{
  const [r,g,b]=book[name].mean
  return Number((.2126*r+.7152*g+.0722*b).toFixed(4))
 })

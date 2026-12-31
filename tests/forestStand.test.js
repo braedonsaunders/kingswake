@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {loadAtlas} from '../server/atlas.js'
+import {loadAtlas} from './bareLake.mjs'
 import {standAt,STANDS,STAND_LIGHT} from '../shared/forestStand.js'
 import {groveCell,spacing,nearbyGrove} from '../shared/grove.js'
 import {rockPlanes,toJoint} from '../shared/rockPlanes.js'

@@ -2,6 +2,10 @@ import {readRelief,sheetSide,sheetKey} from '../shared/lidar.js'
 import {sheets} from '../shared/laserIndex.js'
 import {readInland} from '../shared/inland.js'
 import {sheets as inland} from '../shared/inlandIndex.js'
+import {readCrags} from '../shared/crags.js'
+import {sheets as crags} from '../shared/cragIndex.js'
+import {readWoods} from '../shared/realWoods.js'
+import {sheets as woods} from '../shared/woodIndex.js'
 import {PRI,enqueue,bump} from './streamQueue.js'
 
 // Keep the laser sheets out of the background tour of the whole lake.
@@ -10,7 +14,9 @@ import {PRI,enqueue,bump} from './streamQueue.js'
 const KEEP=36,LEFT=7000
 export async function surveySheets(chart,x,z,read,seat){
  const {hasAt,ensureAt,prefetchNear}=chart
- // The shore strip and the land behind it arrive as two kinds of sheet.
+ // The shore strip and the land behind it arrive as two kinds
+ // of sheet, the edges too sharp
+ // for either as a third, and the real woods as a fourth.
  const kinds=[['relief',sheets,async buf=>chart.country.addSheet(readRelief(buf))],
   ['inland',inland,async(buf,i,j,priority)=>{
    const tile=readInland(buf)
@@ -21,13 +27,23 @@ export async function surveySheets(chart,x,z,read,seat){
    if(seat&&chart._seatSteps)await seat(chart._seatSteps(near),priority)
    else chart._reseat?.(near)
    chart.country.onInland?.(tile)
+  }],
+  ['crags',crags,async buf=>{
+   const tile=readCrags(buf)
+   chart.country.addCrags(tile)
+   chart.country.onInland?.(tile)
+  }],
+  ['woods',woods,async buf=>{
+   const tile=readWoods(buf)
+   chart.country.addWoods(tile)
+   chart.country.onInland?.(tile)
   }]].map(([folder,list,add])=>({folder,add,available:new Set(list.map(([i,j])=>sheetKey(i,j))),pending:new Map(),held:new Map()}))
  function release(kind,x,z){
   if(kind.held.size<=KEEP)return
   const far=[...kind.held].map(([id,[i,j]])=>({id,i,j,d:Math.hypot((i+.5)*sheetSide-x,(j+.5)*sheetSide-z)}))
    .filter(o=>o.d>LEFT).sort((a,b)=>b.d-a.d)
   for(const {id,i,j} of far.slice(0,kind.held.size-KEEP)){
-   chart.country[kind.folder==='inland'?'dropInland':'dropSheet'](id)
+   chart.country[{inland:'dropInland',crags:'dropCrags',woods:'dropWoods',relief:'dropSheet'}[kind.folder]](id)
    kind.held.delete(id)
    kind.available.add(id)
   }

@@ -36,7 +36,7 @@ export function shoreGrid(land,n,edge,{samples,shore,x,z,size,deep}){
     const idx=(j+1)*m+i+1,h=samples[idx]
     const dx=samples[idx-1]-samples[idx+1],dz=samples[idx-m]-samples[idx+m]
     const inv=1/Math.sqrt(dx*dx+dy*dy+dz*dz)
-    if(land)dressPoint(a,b,deep?k:0,x+i*step,v,h,land,step>8,shore?28-shore[idx]/8:28)
+    if(land)dressPoint(a,b,deep?k:0,x+i*step,v,h,land,step>8,shore?28-shore[idx]/8:28,dy*inv)
     if(deep){
      vs[k*3]=i*step;vs[k*3+1]=h;vs[k*3+2]=j*step
      ns[k*3]=dx*inv;ns[k*3+1]=dy*inv;ns[k*3+2]=dz*inv

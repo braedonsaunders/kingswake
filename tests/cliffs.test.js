@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {loadAtlas} from '../server/atlas.js'
+import {loadAtlas} from './bareLake.mjs'
 import {realmLand,walkable} from '../shared/lakeside.js'
 import {cliffGap,cliffPlot,column,face} from '../shared/cliffs.js'
 import {cliffMesh} from '../src/cliffMesh.js'

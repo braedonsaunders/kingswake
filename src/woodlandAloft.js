@@ -124,11 +124,13 @@ function picture(air,light,shadow,count,cast,patches){
    const dye=treeDye(form,turn,tone).mul(distantDye(form,hard,frost,tone))
    // Open-grown trees on the low rock take skylight from both sides.
    const low=smoothstep(0,12,stand.y.add(kind.w.sub(.5).mul(5))).oneMinus()
-   const rim=mix(vec3(.37,.34,.235),vec3(1.17,1.81,1.37),low)
-   const needles=vec3(.51,.065,-.28).mul(seed.sub(.5)).add(1)
+   const rim=mix(vec3(.37,.34,.235),vec3(.55,.49,.29),low)
+   const needles=vec3(.51,.065,-.28).mul(seed.sub(.5),hard.select(.8,.36)).add(1)
    const open=kind.w.mul(.49).add(.76)
    const colour=winterDye(dye,hard,frost).mul(tone,rim,open,needles,hard.select(vec3(1.18,1.17,1.19),vec3(1)))
-   tint.assign(form.equal(13).select(vec3(3.1,2.2,4.5),colour).mul(distance.mul(-.37).add(1)))
+   // Ten thousand leaves at once are greyer than any one of them.
+   const dull=mix(colour,vec3(colour.dot(vec3(.3,.6,.1))).mul(vec3(.93,1.02,.88)),.27)
+   tint.assign(form.equal(13).select(vec3(3.1,2.2,4.5),dull).mul(distance.mul(-.37).add(1)))
    coverage.mulAssign(hard.select(frost.y.mul(.84).oneMinus(),1))
   }
   const p=local(coverage.lessThanEqual(0).or(s.lessThanEqual(0)).select(stand.xyz,world.add(cameraPosition)))
@@ -163,7 +165,7 @@ function picture(air,light,shadow,count,cast,patches){
   alpha.mul(lod.mul(count?.16:.105).add(1)).lessThan(cut).or(noise.lessThan(coverage.oneMinus())).discard()
   let paint=a.rgb.mul(wa).add(b.rgb.mul(wb)).div(alpha)
   const value=paint.dot(vec3(.3,.6,.1))
-  if(count)paint=blades.select(vec3(tuft.y.mul(.75).add(.5)),vec3(value.mul(.74).add(.039)))
+  if(count)paint=blades.select(vec3(tuft.y.mul(.75).add(.5)),vec3(value.div(value.add(.12)).mul(.12).add(.078)))
   else{
    // The picture already holds the shade within a branch. Let the
    // normal light the crown without burying its inner needles twice.
@@ -179,12 +181,12 @@ function picture(air,light,shadow,count,cast,patches){
   paint=mix(paint,vec3(.61,.71,.82).mul(paint.dot(vec3(.6,1.45,.5))),frost.z)
   const n=mix(texture(faces,front).bias(count?0:.49).rgb,texture(faces,side).bias(count?0:.49).rgb,between).mul(2).sub(1)
   let normal=across.mul(n.x).add(up.mul(n.y),toward.mul(n.z)).normalize()
-  if(count)normal=blades.select(vec3(0,1,0).add(across.mul(tuft.x,.5),toward.mul(.35)).normalize(),normal)
+  if(count)normal=blades.select(vec3(0,1,0).add(across.mul(tuft.x,.5),toward.mul(.35)).normalize(),normal.add(vec3(0,1.1,0)).normalize())
   const open=count?smoothstep(.3,.75,high):smoothstep(.12,.82,high)
   const sky=mix(count?.62:.68,1,open).mul(normal.y.mul(count?.38:.13).add(count?.62:.68))
   const lit=normal.dot(sunDir),direct=cloudShade(positionWorld.xz).mul(mix(.2,1,smoothstep(.1,.75,high.add(sunDir.y.pow2().mul(.5)))))
   const back=vec3(.34,.3,.06).mul(toward.negate().dot(sunDir).max(0).pow3(),open.mul(.6,lit.abs()).oneMinus())
-  const light=fill(normal.y.mul(.5).add(.5)).mul(sky,count?1:1.47).add(sunlight.mul(direct,back.add(lit.mul(count?.86:.28).add(count?.14:.5).max(0))))
+  const light=fill(normal.y.mul(.5).add(.5)).mul(sky,count?1:1.47).add(sunlight.mul(direct,back.add(lit.mul(count?.5:.28).add(count?.44:.5).max(0))))
   if(!count){
    // At a distance the normals of a thousand needles average out.
    // Keep the sunward side of the whole crown above the shaded forks.
@@ -229,12 +231,12 @@ function patch(t,patches,corners,material,stand,kind,dye,widths){
 }
 
 // The colour of each low plant at a distance, in the order of herbNames.
-const dyes=[[.132,.205,.048],[.36,.29,.135],[.42,.36,.15],[.123,.224,.036],[.103,.163,.063],[.247,.151,.059],[.255,.254,.012],[.2,.24,.115],[.12,.14,.05],[.087,.154,.037],[.217,.091,.022],[.09,.035,.025],[.135,.181,.051],[.162,.183,.057],[.032,.072,.035],[.06,.097,.049],
- [.137,.18,.07],[.07,.1,.04],[.189,.215,.08],[.21,.2,.054],[.115,.19,.07],[.094,.08,.039],[.13,.11,.045],[.07,.125,.095],[.055,.1,.04],[.26,.31,.12],[.487,.403,.149],[.232,.24,.09],[.17,.17,.08],[.19,.12,.065],[.207,.245,.095],[.081,.159,.072]]
+const dyes=[[.132,.205,.048],[.36,.29,.135],[.42,.36,.15],[.123,.224,.036],[.103,.163,.063],[.247,.151,.059],[.255,.254,.012],[.2,.24,.115],[.085,.15,.045],[.087,.154,.037],[.217,.091,.022],[.09,.035,.025],[.135,.181,.051],[.162,.183,.057],[.032,.072,.035],[.06,.097,.049],
+ [.137,.18,.07],[.07,.1,.04],[.189,.215,.08],[.21,.2,.054],[.115,.19,.07],[.15,.122,.058],[.13,.11,.045],[.066,.108,.044],[.1,.098,.05],[.26,.31,.12],[.487,.403,.149],[.232,.24,.09],[.17,.17,.08],[.1,.145,.055],[.207,.245,.095],[.081,.159,.072]]
 // Grasses, reeds and rushes, wheat and cottongrass.
 const bladed=new Set([0,1,2,3,12,13,16,17,18,19,25,26,30])
 // An exposed low bush gets the light reflected by the rock below.
-const onRock={blueberry:[.222,.328,.097],juniper:[.128,.24,.139]}
+const onRock={blueberry:[.222,.328,.097],juniper:[.118,.178,.066]}
 const leafyForms=[1,2,6,9,10,14],spiry=[3,7,11,7]
 // Everything between the trees that is lower than a man: juniper and
 // blueberry, alder, bracken, sedge. Beyond the reach of the leaf by leaf ones

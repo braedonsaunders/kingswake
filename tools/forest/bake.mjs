@@ -23,6 +23,7 @@ const data=await page.evaluate(async lean=>{
  renderer.outputColorSpace=T.SRGBColorSpace
  loadSurfaces(renderer)
  await Promise.all([loadPlants(renderer),new Promise(r=>whenLoaded('pine',r))])
+ while(!(plate('sprays').image.width>2000))await new Promise(r=>setTimeout(r,50))
  const clock={time:{value:0},contact:{value:new T.Vector3()},grassRange:{value:new T.Vector3()},heading:{value:new T.Vector2(1,0)},survey:{value:new T.Vector3()}}
  const {portrait}=await import('/tools/forest/portraits.js')
  const {trees}=treeModels(plate('sprays'),clock,()=>{},40,(_name,_g,_m,_n,_shadow,levels)=>levels[0].object)
@@ -32,12 +33,15 @@ const data=await page.evaluate(async lean=>{
   for(let k=0;k<p.count;k++)p.setX(k,p.getX(k)-lean[form]*p.getY(k)/15)
   return {g,map:i?plate('sprays'):part.material.map,leaves:!!i}
  }))
+ const paints=new Map()
  function shoot(w,h,left,right,bottom,top,trees){
   renderer.setSize(w,h,false);renderer.setClearColor(0,0)
   const scene=new T.Scene(),cam=new T.OrthographicCamera(left,right,top,bottom,.1,200)
   cam.position.set(0,0,100)
   for(const {form,x=0,y=0,z=0,s=1,a=0,mirror=1,depth=1} of trees)for(const {g,map,leaves} of forms[form]){
-   const own=portrait(map,leaves,'tree',depth,s)
+   // A grove is two hundred stems. A shader for each takes minutes.
+   const near=Math.round(s*10)/10,key=[map.uuid,depth.toFixed(2),near].join(),own=paints.get(key)||portrait(map,leaves,'tree',depth,near)
+   paints.set(key,own)
    const mesh=new T.InstancedMesh(g,own,1);mesh.setMatrixAt(0,new T.Matrix4());mesh.frustumCulled=false
    mesh.position.set(x,y,z);mesh.rotation.y=a;mesh.scale.set(s*mirror,s,s);scene.add(mesh)
   }

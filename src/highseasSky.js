@@ -138,12 +138,13 @@ export function weather(scene,quality,renderer){
   sun.set(sin(azimuth)*cos(altitude),sin(altitude),-cos(azimuth)*cos(altitude))
   moonOrbit(moon,sun,world)
   u.sheltered.value=!!sheltered
-  const twilight=smoothstep(sun.y,-.22,.22)
-  const day=u.day.value=smoothstep(sun.y,-.2,.31)
+  const twilight=smoothstep(sun.y,-.22,.12)
+  const day=u.day.value=smoothstep(sun.y,-.2,.13)
   // The path through the air depends on elevation in every season.
-  // Start warming below 18 degrees and reach full gold at 8 degrees.
-  const gold=u.gold.value=smoothstep(sun.y,-.17,.11)*(1-smoothstep(sun.y,sin(8*PI/180),sin(18*PI/180)))
-  const dusk=u.dusk.value=smoothstep(seconds,daylight*.665,daylight-130)*(1-smoothstep(seconds,daylight,daylight+100))*gold
+  // The sky over the lake stays blue until the sun is about ten degrees
+  // up, and is cream, not mauve, along the rim after that.
+  const gold=u.gold.value=smoothstep(sun.y,-.17,.11)*(1-smoothstep(sun.y,sin(1*PI/180),sin(10*PI/180)))
+  const dusk=u.dusk.value=smoothstep(seconds,daylight*.665,daylight-130)*(1-smoothstep(seconds,daylight,daylight+100))*(1-smoothstep(sun.y,-.02,.1))*gold
   lightBearing(light,sun,moon,twilight)
 
   // A travelling front with trailing showers. Phase is a function of server
@@ -195,18 +196,18 @@ export function weather(scene,quality,renderer){
   // On a clear day the far air is bright but there is very little
   // between the eye and a nearby stand of trees.
   const direct=u.lightLeak.value=local*(1-.88*ceiling)*(1-.48*rain)*(1-.45*fog)*(1-.8*u.inside.value)
-  key.color.setHex(0xabcfff).lerp(tint.setHex(0xfff6df).lerp(winterNoon,cold),twilight).lerp(tint.setHex(0xffb85f),gold)
+  key.color.setHex(0xabcfff).lerp(tint.setHex(0xfff6df).lerp(winterNoon,cold),twilight).lerp(tint.setHex(0xffc873),.8*(1-smoothstep(sun.y,.1,.42))*twilight).lerp(tint.setHex(0xffb85f),gold)
   key.color.lerp(tint.setHex(0xff8649),dusk*.52)
-  key.intensity=(.91*(1.-twilight)+smoothstep(sun.y,-.04,.36)*(3.68+2.32*clearSun+1.35*gold))*direct
+  key.intensity=(.91*(1.-twilight)+smoothstep(sun.y,-.04,.25)*(3.68+2.32*clearSun+1.35*gold+1.7*(1-smoothstep(sun.y,.1,.42))))*direct
   u.radiance.value.copy(key.color).multiplyScalar(key.intensity*.55)
   fill.color.setHex(0xa4c6fb).lerp(tint.setHex(0xbedcff),day)
-  fill.groundColor.setHex(0x6985ae).lerp(tint.setHex(0x8c9e9c),day)
+  fill.groundColor.setHex(0x6985ae).lerp(tint.setHex(0x9f9b8f),day)
   fill.color.lerp(tint.setHex(0xd0d2ca),ceiling*day)
   fill.intensity=(1.18+.39*day-.16*gold+.23*shadow-.39*clearSun)*(1-.31*ceiling)+flash*1.7
   // Keep hull colours readable in the yard after dark.
   if(helm.yard)fill.intensity+=.2+1.1*(1-day)
   const rim=u.horizon.value.setRGB(.037,.074,.148)
-  rim.lerp(tint.setRGB(.59,.824,1.04),day).lerp(tint.setRGB(1.21,.55,.46),gold*.395).lerp(tint.setRGB(1.02,.4,.21),dusk)
+  rim.lerp(tint.setRGB(.59,.824,1.04),day).lerp(tint.setRGB(1.3,.77,.42),gold*.42).lerp(tint.setRGB(1.02,.4,.21),dusk)
   rim.lerp(tint.setRGB(.46,.411,.296).multiplyScalar(.16+.84*day),ceiling)
   rim.lerp(tint.setRGB(.97,1.11,1.25),clearSun)
   const top=u.zenith.value.setRGB(.0016,.004,.014)
@@ -214,7 +215,7 @@ export function weather(scene,quality,renderer){
   top.lerp(tint.setRGB(.054,.065,.078).multiplyScalar(.16+.84*day),ceiling)
   nightSky(u)
   const air=u.air.value.setRGB(.034,.068,.12)
-  air.lerp(tint.setRGB(.531,.716,.89),day).lerp(tint.setRGB(.943,.51,.414),gold*.55).lerp(tint.setRGB(.58,.36,.29),dusk*.75)
+  air.lerp(tint.setRGB(.531,.716,.89),day).lerp(tint.setRGB(1.,.69,.45),gold*.5).lerp(tint.setRGB(.58,.36,.29),dusk*.75)
   air.lerp(tint.setRGB(.258,.25,.218).multiplyScalar(.115+.885*day),ceiling).addScalar(flash*.17)
   air.lerp(tint.setRGB(.828,.94,1.08),clearSun)
   // Average an exponential layer of mist along the ray down to the

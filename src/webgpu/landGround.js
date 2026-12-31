@@ -1,5 +1,5 @@
 import {depth,packedSnow,windDrift} from './landSnow.js'
-import {Fn,positionPrevious,If,abs,add,cameraPosition,clamp,div,dot,exp,float,floor,fract,fwidth,length,mat2,max,min,mix,mul,normalize,positionView,select,sign,sin,smoothstep,step,sub,vec2,vec3} from 'three/tsl'
+import {int,Fn,positionPrevious,If,abs,add,cameraPosition,clamp,div,dot,exp,float,floor,fract,fwidth,length,mat2,max,min,mix,mul,normalize,positionView,select,sign,sin,smoothstep,step,sub,vec2,vec3} from 'three/tsl'
 import {vec4,Loop,attribute,uniform,uniformArray,varying,positionGeometry,normalGeometry,modelWorldMatrix,positionWorld,texture,property} from 'three/tsl'
 import {MeshStandardMaterial} from 'three/webgpu'
 import {cuts,cutDirs} from '../caves/cut.js'
@@ -8,7 +8,7 @@ import {runoff} from './lakeRock.js'
 import {cloudBand,cloudShade,radiance,sunDir} from './lightField.js'
 import {exposure,meadow} from '../seasonView.js'
 import {roadAt} from '../roads.js'
-import {soilStart,earthMaps,period} from '../earth.js'
+import {soilStart,earthMaps,period,lights} from '../earth.js'
 import {stoneMaps} from '../wildStone.js'
 import {trod} from '../trodden.js'
 import {anchored,live,whim} from './land.js'
@@ -123,6 +123,59 @@ export function shield(near,origin,landN,range,weight,soilC,soilN,mineral,mid,br
  rock.assign(mix(rock,vec3(.158,.135,.115),silt))
  rock.mulAssign(mix(.76,1.05,smoothstep(-.98,-.46,fold)).mul(add(.44,grain.b.mul(.39),grain.a.mul(.18),vein.a.mul(.29),cloud.g.mul(.29))))
  rock.mulAssign(mix(1,ice.a.mul(.39).add(.805),back))
+ // Above the reach of the waves the rock has had ten thousand years to
+ // grow a skin. Salmon gneiss shows through crusts of grey-green map
+ // lichen, black rock tripe darkens the damp backs, and rusty needles
+ // and pale cushions of reindeer moss gather in the hollows.
+ const aged=smoothstep(1.5,3.1,h.add(vein.r.sub(.5).mul(1.6),cloud.r.sub(.5))).toVar()
+ const calm=aged.mul(mix(.94,.45,smoothstep(.5,.68,vein.b.mul(.5).add(cloud.a.mul(.5)))),-1).add(1).toVar()
+ If(aged.greaterThan(.01),()=>{
+  // A crust spreads evenly whichever way the stone leans: look at each
+  // face from the side it turns towards, and hide the join in the grain.
+  const lean=landN.abs().add(vec3(grain.r,cloud.g,grain.g).sub(.5).mul(.22)).toVar()
+  const top=step(.6,lean.y).toVar(),east=step(lean.z,lean.x).toVar()
+  const flat=s=>{
+   const at=p=>{const q=p.mul(s);return mix(mix(vec2(q.x.mul(.93).add(q.z.mul(.21)),q.y.mul(.97)),vec2(q.z.mul(.93).sub(q.x.mul(.21)),q.y.mul(.97).add(.37)),east),vec2(q.x.mul(.94).add(q.z.mul(.34)),q.z.mul(.94).sub(q.x.mul(.34))),top)}
+   return at(near).add(at(origin).fract())
+  }
+  const lay=s=>mineral(flat(s)).toVar()
+  const stand=lay(.071),patch=lay(.31),fleck=lay(1.37),dust=lay(5.3)
+  const soft=width.mul(2.1).add(.075).min(.3).toVar()
+  const edge=(at,v)=>smoothstep(at.sub(soft),at.add(soft),v)
+  // The photographed stone brings the grit no noise has.
+  const [scan]=earthMaps()
+  const shot=(i,s,mean)=>texture(scan,flat(s)).depth(int(i)).rgb.dot(vec3(.2126,.7152,.0722)).div(mean)
+  const stone=shot(8,.41,lights[8]).toVar(),tooth=shot(9,.83,lights[9]).toVar(),chips=shot(7,.74,lights[7]).toVar()
+  // Rose granite and grey gneiss, folded together in bands a few metres
+  // across. This is what the ridge is seen to be from any distance.
+  const swirl=sin(stand.r.mul(15).add(patch.r.mul(3.1),near.dot(band).mul(.55),origin.dot(band).mul(.55).mod(2*Math.PI))).toVar()
+  const rose=smoothstep(.24,.54,iron.mul(.34).add(stand.g.mul(.36),swirl.mul(.075),patch.b.mul(.22))).toVar()
+  const flesh=mix(vec3(.37,.3,.3),vec3(.7,.34,.275),rose).toVar()
+  flesh.assign(mix(flesh,vec3(.76,.5,.44),smoothstep(.35,1,swirl).mul(rose,.55)))
+  flesh.mulAssign(stone.min(1.9).mul(.36).add(dust.r.mul(.42),fleck.b.mul(.3),.27))
+  const bite=tooth.min(2).sub(1).mul(.13).add(chips.min(2).sub(1).mul(.06)).toVar()
+  // Pale rosettes of map lichen, a hand across, closer on the old backs.
+  const spread=stand.r.mul(.5).add(mass.g.mul(.22),patch.g.mul(.28)).sub(back.oneMinus().mul(.05)).toVar()
+  const map=edge(mix(float(.7),float(.45),smoothstep(.36,.66,spread)),fleck.r.mul(.52).add(dust.g.mul(.3),patch.a.mul(.18),bite)).toVar()
+  flesh.assign(mix(flesh,mix(vec3(.36,.315,.29),vec3(.55,.49,.45),dust.b.mul(.5).add(fleck.g.mul(.5))).mul(tooth.mul(.4).add(.62)),map.mul(.5)))
+  // Where water lingers the stone is stained dark, never evenly: the grain
+  // comes through, and the stain fades out instead of stopping at a line.
+  const damp=stand.b.mul(.5).add(cloud.b.mul(.16),mass.r.mul(.16),patch.r.mul(.18)).toVar()
+  const wash=smoothstep(.44,.74,damp.add(back.oneMinus().mul(.05))).toVar()
+  const tripe=smoothstep(.26,.74,fleck.g.mul(.46).add(dust.r.mul(.34),patch.b.mul(.2),bite.negate())).mul(.62).add(.38).mul(wash).toVar()
+  flesh.mulAssign(mix(vec3(1),mix(vec3(.34,.305,.31),vec3(.56,.5,.5),dust.g),tripe.mul(.86)))
+  const wooded=shadeBelow??float(0)
+  const catches=back.mul(smoothstep(.2,.66,wooded.mul(.55).add(stand.a.mul(.42),patch.a.mul(.18)))).toVar()
+  const needles=edge(float(.54),patch.r.mul(.44).add(fleck.a.mul(.32),dust.b.mul(.24),bite)).mul(catches)
+  flesh.assign(mix(flesh,mix(vec3(.105,.052,.028),vec3(.27,.137,.07),dust.a).mul(chips.mul(.6).add(.4)),needles.mul(.7)))
+  const cushion=edge(float(.59),patch.a.mul(.5).add(fleck.b.mul(.34),dust.g.mul(.16),bite)).mul(catches).toVar()
+  flesh.assign(mix(flesh,mix(vec3(.24,.25,.165),vec3(.5,.505,.4),dust.g.mul(.6).add(fleck.r.mul(.4))).mul(tooth.mul(.7).add(.3)),cushion.mul(.8)))
+  // The laser gives the ledges here. Ten thousand winters have rounded the
+  // small joints away, all but a few.
+  tilt.mulAssign(aged.mul(-.7).add(1))
+  rock.assign(mix(rock,flesh,aged))
+  tilt.addAssign(dust.rgb.sub(.5).mul(.34).add(fleck.rgb.sub(.5).mul(.3)).mul(aged,smoothstep(8,45,range).oneMinus()))
+ })
  const run=sample(vec3(.68,0,.74),vec3(-.74,.129,.68),.095)
  const below=smoothstep(-1.44,-.35,cleft).mul(smoothstep(-.1,.12,cleft).oneMinus(),mouth).toVar()
  // Water drains through the open joints. Let the streaks start under
@@ -130,24 +183,24 @@ export function shield(near,origin,landN,range,weight,soilC,soilN,mineral,mid,br
  const face=smoothstep(.68,2.5,h).mul(smoothstep(.46,.85,landN.y).oneMinus()).toVar()
  const rain=smoothstep(.51,.736,run.g.mul(.52).add(run.r.mul(.36),grain.g.mul(.12),below.mul(.13)))
  const drip=max(below,mix(smoothstep(.29,.74,cloud.r),smoothstep(.43,.73,cloud.r.mul(.55).add(vein.g.mul(.45))),face)).toVar()
- rock.mulAssign(sub(1,rain.mul(.76,dry,drip,back.mul(-.76).add(1))).mul(sub(1,below.mul(.61))))
- const lace=smoothstep(.59,.74,grain.g.mul(.19).add(vein.r.mul(.33),cloud.g.mul(.33),mass.g.mul(.15))).mul(dry)
+ rock.mulAssign(sub(1,rain.mul(.76,dry,drip,back.mul(-.76).add(1),aged.mul(-.6).add(1))).mul(sub(1,below.mul(.61))))
+ const lace=smoothstep(.59,.74,grain.g.mul(.19).add(vein.r.mul(.33),cloud.g.mul(.33),mass.g.mul(.15))).mul(dry,aged.mul(-.8).add(1))
  rock.assign(mix(rock,mix(vec3(.24,.233,.169),vec3(.386,.223,.116),smoothstep(.51,.73,broad.g)),lace))
  // Pale crusts on the dry face break into flecks along their edges.
  // The two sides of a deep fracture catch different amounts of light.
  const crust=smoothstep(.49,.72,cloud.g.mul(.46).add(vein.r.mul(.32),grain.b.mul(.22)))
  const flecks=smoothstep(.37,.68,grain.r.mul(.34).add(cloud.b.mul(.66)))
- rock.assign(mix(rock,vec3(.54,.53,.46),crust.mul(flecks,face,drip.mul(.66).oneMinus(),.65)))
+ rock.assign(mix(rock,vec3(.54,.53,.46),crust.mul(flecks,face,drip.mul(.66).oneMinus(),aged.mul(-.7).add(1),.65)))
  const cleave=mix(left,right,step(right.abs(),left.abs())).add(vein.g.sub(.5).mul(.24),chip).toVar()
  const depth=face.mul(smoothstep(.31,.68,vein.g.mul(.37).add(cloud.g.mul(.36),binding.mul(.27)))).toVar()
- const slot=line(cleave,.106).mul(depth)
+ const slot=line(cleave,.106).mul(depth,calm)
  const cheek=line(cleave.add(.23),.28).mul(depth)
  split.assign(max(split,slot))
- rock.mulAssign(add(1,cheek.mul(.27),line(cleave.sub(.22),.24).mul(depth,-.51)))
+ rock.mulAssign(add(1,cheek.mul(.27,calm),line(cleave.sub(.22),.24).mul(depth,calm,-.51)))
  tilt.addAssign(landN.cross(vec3(0,1,0)).mul(cheek,.32))
  const quartz=distance(vec3(.55,-.48,.89),15.6,1.2).add(chip.mul(.81),cloud.r.mul(.147))
  const thin=quartz.div(mix(.46,1.77,smoothstep(.24,.75,vein.r)))
- rock.addAssign(vec3(.38,.35,.32).mul(line(thin,.029),smoothstep(.472,.673,cloud.r.mul(.59).add(vein.r.mul(.26),grain.r.mul(.15)))))
+ rock.addAssign(vec3(.38,.35,.32).mul(line(thin,.029),aged.mul(-.6).add(1),smoothstep(.472,.673,cloud.r.mul(.59).add(vein.r.mul(.26),grain.r.mul(.15)))))
  // Where the two sides of a long joint have weathered unevenly,
  // project the shadow of the higher side along the plane of the rock.
  const rise=mix(-1,1,step(.5,v.mul(.618034).fract()))
@@ -161,11 +214,11 @@ export function shield(near,origin,landN,range,weight,soilC,soilN,mineral,mid,br
  const cast=smoothstep(blur.negate(),blur,edge.add(reach)).sub(smoothstep(blur.negate(),blur,edge)).mul(smoothstep(.04,.26,sun),smoothstep(.36,1.63,radiance.g))
  const notch=line(edge.add(.073),.135).mul(relief)
  split.assign(split.max(line(edge,.052).mul(relief)))
- tilt.subAssign(across.mul(notch,.8))
- rock.mulAssign(sub(1,max(cast.mul(.63),notch.mul(.44))))
- rock.mulAssign(add(1,lip.mul(.33),max(split.mul(.87),under.mul(.72)).negate()))
+ tilt.subAssign(across.mul(notch,.8,calm))
+ rock.mulAssign(sub(1,max(cast.mul(.63),notch.mul(.44)).mul(calm)))
+ rock.mulAssign(add(1,lip.mul(.33,calm),max(split.mul(.87),under.mul(.72)).mul(calm).negate()))
  // Only the recessed side holds soil and needles after a rain.
- const hollow=max(line(sheet.add(.085),.171).mul(peel),max(line(left,.153).mul(branch),line(right,.129).mul(open)).mul(cut)).toVar()
+ const hollow=max(line(sheet.add(.085),.171).mul(peel),max(line(left,.153).mul(branch),line(right,.129).mul(open)).mul(cut)).mul(calm).toVar()
  const mat=hollow.mul(dry,smoothstep(.36,.67,grain.r.mul(.63).add(grain.g.mul(.37))),smoothstep(.18,.78,landN.y))
  rock.assign(mix(rock,mix(vec3(.122,.065,.024),vec3(.066,.096,.029),mid.g),mat))
  if(shadeBelow){
@@ -400,8 +453,8 @@ export function shoreMaterial(pit,roads,sky,tiles){
   left.mulAssign(sub(1,bald.mul(.93)))
   // Peat, sedge and standing water.
   If(mire.greaterThan(0),()=>{
-   soil(3,left.mul(mire).mul(.8),vec3(.42,.36,.27))
-   soil(0,left.mul(mire).mul(smoothstep(.42,.62,mid.g.mul(.6).add(needles.r.mul(.4)))),vec3(1.02,.92,.5))
+   soil(3,left.mul(mire).mul(.8),vec3(.62,.5,.32))
+   soil(0,left.mul(mire).mul(smoothstep(.42,.62,mid.g.mul(.6).add(needles.r.mul(.4)))),vec3(.92,.72,.4))
   })
   left.mulAssign(sub(1,mire.mul(.95)))
   // The clay plain, in long lots: stubble, hay, green rye and turned earth.
@@ -481,7 +534,7 @@ export function shoreMaterial(pit,roads,sky,tiles){
    soilN.mulAssign(sub(1,puddle))
   })
   const sward=mix(grassLight.mul(vec3(.12,.145,.036)),mix(vec3(.06,.088,.024),vec3(.115,.082,.028),leafy.mul(smoothstep(.4,.6,mid.b))),forest).toVar()
-  sward.assign(mix(mix(sward,grassLight.mul(mix(vec3(.1,.16,.036),vec3(.2,.19,.05),smoothstep(.4,.62,mid.b))),lea),mix(vec3(.085,.12,.032),vec3(.2,.168,.042),smoothstep(.4,.6,mid.b)),mire))
+  sward.assign(mix(mix(sward,grassLight.mul(mix(vec3(.1,.16,.036),vec3(.2,.19,.05),smoothstep(.4,.62,mid.b))),lea),mix(vec3(.098,.082,.036),vec3(.15,.108,.052),smoothstep(.4,.6,mid.b)),mire))
   sward.assign(mix(sward,mix(vec3(.105,.115,.05),vec3(.135,.095,.045),smoothstep(.45,.62,mid.b)),dome))
   // Grass fills sunny openings. A shaded gap shows the same needles
   // and small cushions of moss as the floor seen between the trunks.
@@ -528,7 +581,7 @@ export function shoreMaterial(pit,roads,sky,tiles){
    const meadowLight=grassLight.mul(mix(vec3(.17,.185,.055),vec3(.25,.215,.085),mid.b))
    const glades=smoothstep(.29,.7,cover.r.mul(.41).add(vast.g.mul(.34),broad.r.mul(.25)))
    distant.assign(mix(distant,meadowLight,lea.mul(mix(.9,mix(.22,.56,glades),above))))
-   distant.assign(mix(distant,mix(vec3(.155,.135,.055),vec3(.095,.115,.04),smoothstep(.4,.6,mid.b)).mul(add(.7,mul(.6,mid.r))),mire))
+   distant.assign(mix(distant,mix(vec3(.15,.106,.058),vec3(.1,.094,.042),smoothstep(.4,.6,mid.b)).mul(add(.8,mul(.4,mid.r))),mire))
    // On the high shield pines fill the gaps between the distant crowns.
    // Keep the pale granite lip and steep faces bare.
    const pine=above.mul(smoothstep(2,8,p.y),smoothstep(.66,.88,landN.y))
@@ -542,7 +595,7 @@ export function shoreMaterial(pit,roads,sky,tiles){
   })
   // Nothing that grows lies flat. Lumps and hollows of a few metres, lit
   // from where the sun stands, for all that is past the drawn blades.
-  const lumpy=smoothstep(26,80,range).mul(sub(1,smoothstep(500,1300,range))).mul(sub(1,steep)).mul(sub(1,beach)).mul(sub(1,bare)).mul(uncut).mul(sub(1,crop.mul(.8))).mul(sub(1,max(shelf,dome.mul(.55)))).toVar()
+  const lumpy=smoothstep(26,80,range).mul(sub(1,smoothstep(500,1300,range))).mul(sub(1,steep)).mul(sub(1,beach)).mul(sub(1,bare)).mul(uncut).mul(sub(1,crop.mul(.8))).mul(sub(1,max(shelf,dome.mul(.55),mire.mul(.8)))).toVar()
   If(lumpy.greaterThan(.01),()=>{
    const sunW=sunDir.toVar()
    const to=sunW.xz.div(max(.3,length(sunW.xz))).toVar()
@@ -574,6 +627,11 @@ export function shoreMaterial(pit,roads,sky,tiles){
   const drowned=max(0,p.y.negate()).mul(uncut).mul(smoothstep(-.05,.5,cameraPosition.y)).mul(sub(1,min(1,sunk.mul(30)))).toVar()
   soilC.mulAssign(exp(min(drowned,4).negate().mul(vec3(.5,.62,1.25))))
   const drift=clamp(add(.42,needles.r.mul(.31)).add(mid.g.mul(.37)).sub(way.mul(.13)).sub(rut.mul(.38)),.0,1).toVar()
+  // Wind sweeps the open rock. It shows through in patches all winter.
+  drift.subAssign(wash.mul(smoothstep(.535,.615,mid.b.mul(.36).add(needles.g.mul(.1),broad.r.mul(.54))),.95))
+  drift.assign(drift.max(0))
+  // Frozen rock is wet and grey, whatever colour it dries to.
+  soilC.assign(mix(soilC,vec3(soilC.dot(vec3(.3,.6,.1))).mul(vec3(.8,.76,.74)),wash.mul(frost.z,.8)))
   const snowCover=smoothstep(.33,.82,landN.y).mul(smoothstep(-.02,.075,p.y)).mul(smoothstep(.01,.74,frost.z.mul(drift))).toVar()
   // A north-facing hollow holds the last snow after the paths thaw.
   // The same ground stays wet under the returning leaves.

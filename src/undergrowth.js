@@ -9,6 +9,7 @@ import {siteLawn} from '../shared/sites.js'
 import {track} from '../shared/roads.js'
 import {standAt} from '../shared/forestStand.js'
 import {landingSoil} from './ground.js'
+import {cover as grounds,coverAt} from '../shared/realWoods.js'
 
 // Which plant grows on which ground, by what really grows there: cattail and
 // wild rice in the river mouths, leatherleaf and cottongrass on the bogs,
@@ -64,6 +65,53 @@ function shelter(x,z){
  const bay={lee,flow:Math.hypot(...course(i*24+12,j*24+12))}
  bays.set(id,bay)
  return bay
+}
+
+// Where the ground has been flown over, what grows is what was seen to grow.
+// The mats, the bog and the reeds each keep their own few plants, touching,
+// and bare rock stays bare but for its cracks. Null leaves it to the woods.
+function seen(tile,x,z,y,bush,pick,scale,roll,patch,damp,tint){
+ // Edges wander within a square, so that none of them shows its corners.
+ const kind=coverAt(tile,x+2.4*(patch-.5)+.8*(roll-.5),z+2.4*(field(x*.51+40,z*.53)-.5)+.8*(tint-.5))
+ const l=.72+.3*patch
+ if(kind===grounds.rock){
+  if(bush)return false
+  const joint=min(abs(toJoint(strike,x,y,z)),abs(toJoint(cross,x,y,z)))
+  if(joint>.09+.1*damp||pick>.05+.5*ease(patch,.35,.7))return false
+  return say(roll<.62?bent:roll<.8?fescue:blueberry,.09+.2*scale,.3+.4*scale,.86+.2*tint)
+ }
+ if(kind===grounds.juniper){
+  if(bush)return pick<.86&&say(juniper,.34+.42*scale,1.6+1.3*scale,.8+.3*patch)
+  if(pick>.9)return false
+  return roll<.16?say(blueberry,.24+.22*scale,.6+.5*scale,l):say(juniper,.26+.3*scale,1+.8*scale,.82+.3*patch)
+ }
+ if(kind===grounds.heath){
+  if(bush)return pick<.42&&(roll<.2?say(juniper,.3+.4*scale,1.4+1.2*scale,.7):roll<.8?say(blueberry,.32+.26*scale,.9+.7*scale,l):say(huckle,.5+.3*scale,.9+.6*scale,l))
+  if(pick>.74)return false
+  return roll<.55?say(blueberry,.2+.22*scale,.55+.45*scale,l):roll<.76?say(bent,.2+.26*scale,.6+.4*scale,.9):roll<.9?say(fescue,.18+.2*scale,.6+.3*scale,.9):say(brown,.35+.3*scale,.6+.4*scale,l)
+ }
+ if(kind===grounds.leatherleaf){
+  if(bush)return pick<.9&&(roll<.78?say(leather,.68+.5*scale,2.3+1.2*scale,1+.4*patch):roll<.85?say(gale,.8+.5*scale,1.2+.6*scale,.78):roll<.95?say(dogwood,1.1+1.3*scale,1.3+.9*scale,.8):say(spruce,.7+1.5*scale,.6+.9*scale,.66))
+  if(pick>.93)return false
+  return roll<.88?say(leather,.46+.4*scale,1.25+.7*scale,1+.4*patch):roll<.97?say(sedge,.4+.32*scale,.7+.4*scale,l):say(cotton,.5+.25*scale,.5+.2*scale,1.02)
+ }
+ if(kind===grounds.sedge||kind===grounds.pads||kind===grounds.water){
+  // The outer belt of a marsh stands taller, with its feet in the water.
+  const tall=heads(x,z,patch)*(y<.32?1:.45)
+  if(bush)return pick<.6&&say(y<.3&&tint>.45?cattail:reeds,.8+.7*scale+.6*tall,.9+.5*scale,.8+.25*patch)
+  if(pick>.94)return false
+  return roll<.5?say(reedgrass,.62+.5*scale+.5*tall,.85+.4*scale,l+.08):roll<.86?say(sedge,.5+.38*scale+.2*tall,.85+.45*scale,l):say(y<.3?reeds:bluejoint,.8+.5*scale+.4*tall,.7+.4*scale,l)
+ }
+ if(kind===grounds.thicket){
+  if(bush)return pick<.94&&(roll<.42?say(dogwood,1.5+1.5*scale,1.6+1.1*scale,.66+.26*patch):roll<.72?say(winterberry,1.4+1.5*scale,1.5+1*scale,.62+.26*patch):say(gale,.9+.6*scale,1.3+.7*scale,.68))
+  if(pick>.8)return false
+  return roll<.6?say(sedge,.45+.4*scale,.8+.4*scale,.72):say(ferns,.45+.35*scale,.8+.4*scale,.7)
+ }
+ if(kind===grounds.grass){
+  if(bush)return pick<.05&&say(goldenrod,.6+.4*scale,.7+.4*scale,.95)
+  return pick<.9&&say(roll<.5?grass:roll<.8?timothy:fescue,.16+.24*scale,.7+.4*scale,.95)
+ }
+ return null
 }
 
 // One draw of the lot. bush asks for what is seen from far off instead of
@@ -154,6 +202,13 @@ export function undergrowth(c,x,z,y,bush,pick,scale,roll){
  const cut=1.85*damp+1.28*patch+.74*roll
  if(siteLawn(x,z,undefined,cut-1.64)||track(x,z,.61*cut)){
   return !bush&&pick<.28+.44*patch&&say(pick<.35?grass:fescue,.06+(.075+.16*damp)*scale,.42+.36*scale,.79+.26*patch)
+ }
+ const flown=kind!==5&&c.woodsAt?.(x,z)
+ if(flown&&(!c.wild||c.wild(x,z)>.6)){
+  const found=seen(flown,x,z,y,bush,pick,scale,roll,patch,damp,tint)
+  if(found!==null)return found
+  // Under the trees. A wet floor has its own ferns and sedge.
+  kind=y<.9?2:0
  }
  // Keep the smooth backs clear. Low juniper and blueberry follow the
  // edge of the exposed rock, with sweet gale at the water.

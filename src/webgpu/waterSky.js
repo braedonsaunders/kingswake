@@ -14,7 +14,7 @@ export function skyLight(u,auroraSteps=5){
   const warm=gold.mul(add(.26,mul(.74,max(0,face))),storm.oneMinus()).toVar()
   // Rose at first light, amber on the return crossing. Reflected rays
   // in the lake pass use this same horizon and bearing.
-  const rim=mix(horizon,vec3(1.7,.55,.38).add(vec3(0,.06,-.22).mul(dusk)),warm.mul(.72)).toVar()
+  const rim=mix(horizon,vec3(1.32,1.08,.74).add(vec3(.33,-.48,-.44).mul(dusk)),warm.mul(.72)).toVar()
   const sky=mix(zenith,rim,exp(up.negate().mul(sub(7.65,warm.mul(1.72))))).toVar()
   const flame=mix(vec3(1,.87,.67),vec3(1,.35,.09),gold).toVar()
   sky.addAssign(glow.mul(flame).mul(add(.22,gold.mul(.81)).add(mul(.84,exp(solar.negate().mul(6))))).mul(sub(1,mul(.91,storm))))

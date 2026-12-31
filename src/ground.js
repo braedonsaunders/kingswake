@@ -4,6 +4,7 @@ import {standAt} from '../shared/forestStand.js'
 import {crownIndex} from '../shared/crowns.js'
 import {spacing} from '../shared/grove.js'
 import {field} from '../shared/field.js'
+import {company,cover as grounds,coverShares} from '../shared/realWoods.js'
 
 // Grading a landing takes out the small hollows in the survey. Keep
 // the pockets of dark soil, roots and loose stone together on the slope.
@@ -16,7 +17,7 @@ export function landingSoil(x,z){
 
 // What kind of ground each corner of a terrain tile is, for the shader:
 // marsh, meadow, field and bare rock, then sand or clay, leaf fall, depth of water and damp or exposed ledge.
-export function dressPoint(a,b,i,X,Z,h,country,far=false,edge=country.lakeEdge?.(X,Z)??36){
+export function dressPoint(a,b,i,X,Z,h,country,far=false,edge=country.lakeEdge?.(X,Z)??36,up=1){
  const k=4*i,m=country.mix(X,Z)
  let marsh=Math.min(1,m[1]+m[3]+m[4]),mead=Math.min(1,m[6]+m[7]*.5),rock=m[8]
  const f=country.forest(X,Z),leaf=f.leaf,needle=f.pine+f.jack+f.spruce+f.fir+f.cedar+f.larch,near=country.nearWater(X,Z)
@@ -71,6 +72,19 @@ export function dressPoint(a,b,i,X,Z,h,country,far=false,edge=country.lakeEdge?.
   // Keep the surveyed sand, clay and reed beds clear of the ledge.
   rock+=(bare-rock)*w
   ledge+=(bare*(1-Math.max(marsh,Math.abs(beach)))-ledge)*w
+ }
+ // What the pictures from the air show lies over what the old charts say.
+ const flown=pool===null&&!far&&country.woodsAt?.(X,Z)
+ if(flown){
+  const w=country.wild(X,Z)*(1-m[5]),q=coverShares(flown,X,Z),to=(v,x)=>v+(x-v)*w
+  const bog=q[grounds.leatherleaf]+q[grounds.thicket],reed=q[grounds.sedge]+q[grounds.pads]+q[grounds.water],mat=q[grounds.juniper],trees=q[grounds.woods]
+  // A wall is rock, whatever leans out over it.
+  const wall=Math.min(1,Math.max(0,(.86-up)/.16))
+  const stone=Math.max(wall,q[grounds.rock]+.12*mat+.3*q[grounds.heath])
+  rock=to(rock,stone);ledge=to(ledge,Math.max(wall,q[grounds.rock]+.2*mat+.25*q[grounds.heath]))
+  marsh=to(marsh,Math.min(1,reed+.92*bog)*(1-wall));damp=to(damp,(1-wall)*Math.min(1,.5*bog+.4*reed+(h<.9?.4*trees:0)))
+  mead=to(mead,q[grounds.grass]+.35*q[grounds.heath]);beach=to(beach,0)
+  shade=to(shade,(1-wall)*(trees*(.45+.55*company(flown,X,Z))+.85*mat));litter=to(litter,trees*litter)
  }
  // At a landing the survey height blends out before the buildings.
  // Keep the material across that join and follow the actual water.

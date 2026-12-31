@@ -18,7 +18,7 @@ function swing(game,p,tool){
  shore(game,p,'attack')
  tick(game,4)
 }
-const wild=(game,type)=>nearbyGrove(game.atlas.source,X,Z,35).filter(n=>n.type===type&&n.y>1)
+const wild=(game,type)=>nearbyGrove(game.atlas.source,X,Z,35).filter(n=>n.type===type&&n.y>1&&!game.w.province.felled[n.id])
 function gather(game,p,node){
  const {province:v}=game.w,tool=node.type==='rock'?'pick':'axe'
  stand(game,p,node.x,node.z+2)

@@ -82,7 +82,7 @@ function material(map,distances,air,group,clock,patches){
   // A negative shade marks a charred stand. The snags stay silver
   // through autumn, with rust showing in the brush underneath.
   const tone=group?portrait.w.lessThan(0).select(vec3(1.5,.82,.74),base):base
-  pigment.assign(light.mul(.3183,portrait.w.abs(),winterDye(tone.mul(season),hard,frost),mix(vec3(.38,.52,.67),vec3(1.35,1.36,1.14),face)))
+  pigment.assign(light.mul(.3183,portrait.w.abs(),winterDye(tone.mul(season),hard,frost),mix(vec3(.21,.23,.2),vec3(.62,.55,.36),face)))
   // Out on the far shore a hardwood crown covers only a few pixels.
   // Trade the holes between twigs for the pale colour of snow seen
   // through them, or the whole hillside sparkles against the ice.

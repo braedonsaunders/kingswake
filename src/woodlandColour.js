@@ -24,10 +24,10 @@ export function shoreLeaders(c,n){
 // Multipliers for the photographed sprays, in treeNames order. The old white
 // pine and the younger red pine have the same olive cast in the sun.
 export const summer=[
- [1.29,1.16,.84],[1.42,1.38,.69],[1.4,1.36,.7],[.82,.83,1.48],
- [1.21,1.12,.91],[1.18,.97,1.19],[1.12,.93,1.23],[.88,.85,1.39],
+ [1.27,1.1,.6],[1.42,1.38,.69],[1.4,1.36,.7],[.82,.83,1.48],
+ [1.12,1.05,.74],[1.18,.97,1.19],[1.12,.93,1.23],[.88,.85,1.39],
  [1.24,.97,.92],[1.09,.97,1.33],[1.09,.92,1.21],[.94,.88,1.27],
- [1.25,1.09,.8],[1.36,.87,1.08],[1.06,.95,1.26],[1.03,.94,1.22]
+ [1.15,1.02,.68],[1.36,.87,1.08],[1.06,.95,1.26],[1.03,.94,1.22]
 ]
 // One slow change across a slope. The quicker one belongs to the individual
 // stem and travels with its angle, even on the small islands in the skyline.
@@ -65,7 +65,7 @@ export function distantDye(form,hard,frost,tone){
  const hue=fall.element(int(form)).add(vec3(0,maple,0))
  const late=form.equal(15).select(smoothstep(.74,1,frost.x),frost.x)
  const dye=mix(vec3(1),hue,late)
- return dye.mul(hard.select(vec3(.33,.45,.08).mul(frost.w).add(1),vec3(.5,.17,.72).mul(frost.z).add(1)))
+ return dye.mul(hard.select(vec3(.33,.45,.08).mul(frost.w).add(1),vec3(.42,.2,.3).mul(frost.z).add(1)))
 }
 export function distantLeaf(rgb,frost){
  const c=rgb.add(vec3(-.88,.63,0).mul(rgb.r.sub(rgb.g.mul(.69)).max(0)))

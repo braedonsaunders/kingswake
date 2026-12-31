@@ -23,6 +23,8 @@ Ontario Hydro Network waterbodies and Ontario bathymetry lines supply shores and
 
 The banks and islands use the 2020 Lake Nipissing and West Nipissing, 2021 Espanola and 2019 Parry Sound ground and surface grids from Natural Resources Canada’s CanElevation High Resolution Digital Elevation Model (HRDEM). Contains information licensed under the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada).
 
+Ledges, waterlines and the places of the trees come from the raw points of the 2020 Lake Nipissing survey in Natural Resources Canada’s CanElevation LiDAR point clouds. The kinds of trees come from Ontario’s Forest Resources Inventory for the Nipissing, Sudbury and French-Severn forests, Natural Resources Canada’s SCANFI maps, and Ontario’s spring and summer aerial imagery services, which also give the ground cover. Contains information licensed under the Open Government Licence – Canada and the Open Government Licence – Ontario.
+
 ## Models and pictures
 
 The individual works, authors, changes and licences are listed for [people and clothes](../public/folk/CREDITS.md), [weapons](../public/guns/CREDITS.md) and [vehicles and horses](../public/rides/CREDITS.md). Many ground and wall textures use [Poly Haven](https://polyhaven.com/license) material under CC0. See the [game credits](../README.md#credits) for audio and other artwork.

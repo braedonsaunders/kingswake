@@ -5,6 +5,7 @@ import {addReaches,waterJoin} from './mattawa.js'
 import {surveyed} from './forestStand.js'
 import {readRelief,coverage,sheetKey,sheetSide} from './lidar.js'
 import {inlandHeight,inlandSide} from './inland.js'
+import {cragRise,isRough,rimEdge} from './crags.js'
 import {field} from './field.js'
 
 export const covers=['forest','marsh','swamp','fen','bog','field','meadow','thicket','rock','beach','road']
@@ -16,7 +17,7 @@ const plane=(nx>>2)*(nz>>2)
 const cell=96,coarse=960,reach=40
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 
-export function decodeCountry(buffer,tiled=null,laser=null,sheets,inland){
+export function decodeCountry(buffer,tiled=null,laser=null,sheets,inland,crags,woods){
  let head,block,cover,canopy
  if(tiled){
   ({head,block,cover,canopy}=tiled)
@@ -66,12 +67,12 @@ export function decodeCountry(buffer,tiled=null,laser=null,sheets,inland){
   streams.push({id:i,name:called[i]?head.names[called[i]-1]:'',points:p,levels,half:widths[i]/40,box:box([p])})
  })
  addReaches(waters)
- return surveyCountry({waters,streams,cover,canopy,quiet:[],sheets,inland,relief:laser?readRelief(laser):null})
+ return surveyCountry({waters,streams,cover,canopy,quiet:[],sheets,inland,crags,woods,relief:laser?readRelief(laser):null})
 }
 
 // The coast worker needs the survey and the town clearings, but has
 // its own moving cache of nearby brooks and pond edges.
-export function surveyCountry({waters,streams,cover,canopy,quiet,relief=null,sheets=new Map(),inland=new Map()}){
+export function surveyCountry({waters,streams,cover,canopy,quiet,relief=null,sheets=new Map(),inland=new Map(),crags=new Map(),woods=new Map()}){
  // The sheet last asked for. Most questions fall on the same one again.
  let lastKey=null,last=null
  function inlandAt(x,z){
@@ -83,6 +84,57 @@ export function surveyCountry({waters,streams,cover,canopy,quiet,relief=null,she
   inland.set(sheetKey(tile.x/inlandSide,tile.z/inlandSide),tile)
   lastKey=null
   land.stamp++
+ }
+ // Walls and ledges too sharp for either survey, as metres to add. Sheets
+ // of them share the inland squares. Nought where the rock is smooth.
+ let cragKey=null,crag=null
+ function cragAt(x,z){
+  const key=sheetKey(floor(x/inlandSide),floor(z/inlandSide))
+  if(key!==cragKey){cragKey=key;crag=crags.get(key)}
+  return crag?cragRise(crag,x,z,beside):0
+ }
+ const beside=(i,j)=>crags.get(sheetKey(crag.x/inlandSide+i,crag.z/inlandSide+j))
+ // Whether a square of ground, 32 m or a multiple a side, has sharp edges.
+ function ragged(x,z,size){
+  for(let v=z+1;v<z+size;v+=32)for(let u=x+1;u<x+size;u+=32){
+   const tile=crags.get(sheetKey(floor(u/inlandSide),floor(v/inlandSide)))
+   if(tile&&isRough(tile,u,v))return true
+  }
+  return false
+ }
+ // Metres to the lake as the laser found it, below nought on the water.
+ // Null away from the shore, and wherever only the chart knows it.
+ function rimAt(x,z){
+  const key=sheetKey(floor(x/inlandSide),floor(z/inlandSide))
+  if(key!==cragKey){cragKey=key;crag=crags.get(key)}
+  return crag?rimEdge(crag,x,z):null
+ }
+ function addCrags(tile){
+  crags.set(sheetKey(tile.x/inlandSide,tile.z/inlandSide),tile)
+  cragKey=null
+  land.stamp++
+ }
+ function dropCrags(key){
+  crags.delete(key)
+  cragKey=null
+ }
+ // The trees that stand there and what covers the ground, where flown over.
+ let woodKey=null,wooded=null
+ function woodsAt(x,z){
+  const key=sheetKey(floor(x/inlandSide),floor(z/inlandSide))
+  if(key!==woodKey){woodKey=key;wooded=woods.get(key)||null}
+  return wooded
+ }
+ function addWoods(tile){
+  woods.set(sheetKey(tile.x/inlandSide,tile.z/inlandSide),tile)
+  woodKey=null
+  land.stamp++
+  land.onWoods?.(tile)
+ }
+ function dropWoods(key){
+  woods.delete(key)
+  woodKey=null
+  land.onNoWoods?.(key)
  }
  function crowns(x,z){
   if(relief&&x>=relief.x&&z>=relief.z&&x<relief.x+relief.width&&z<relief.z+relief.height)return relief
@@ -377,7 +429,7 @@ export function surveyCountry({waters,streams,cover,canopy,quiet,relief=null,she
   land.onStamp?.(tx,ty,tw,th,tCov,tCan,tile)
  }
  const land={coarse:false,stamp:0,wild:(x,z)=>hush(at_(x,z),x,z),waters,streams,settle,strand,stampTile,shape,still,waterAt,nearWater,brookNear,mix,forest,
-  crowns,sheetAt,addSheet,dropSheet,inlandAt,addInland,dropInland,snapshot:()=>({waters,streams,cover,canopy,quiet,relief,sheets}),
+  crowns,sheetAt,addSheet,dropSheet,inlandAt,addInland,dropInland,cragAt,rimAt,ragged,addCrags,dropCrags,woodsAt,addWoods,dropWoods,snapshot:()=>({waters,streams,cover,canopy,quiet,relief,sheets,woods}),
   // The bare survey, square edges and all, for drawing charts from.
   survey:(x,z)=>code(x,z)&15,
   cover:(x,z)=>covers[spot(x,z)&15],kind:(x,z)=>spot(x,z)&15,soil:(x,z)=>soils[spot(x,z)>>4]}

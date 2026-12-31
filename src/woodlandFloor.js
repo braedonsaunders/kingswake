@@ -17,6 +17,7 @@ import {undergrowth,plant,wayside} from './undergrowth.js'
 import {landingSoil} from './ground.js'
 import {lotAt} from '../shared/farmland.js'
 import {standAt} from '../shared/forestStand.js'
+import {cover as grounds,coverAt} from '../shared/realWoods.js'
 import {graniteMasonry} from './webgpu/stonework.js'
 
 const {sin,cos,min,max,abs,floor}=Math
@@ -52,10 +53,10 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
   const tone=mix(vec3(.77,.81,1.11),vec3(1.22,1.01,.83),own.mul(.58).add(drift.mul(.42)))
   let dye=k.lessThan(4).or(k.equal(25)).select(grassDye(live(meadow)),vec3(1))
   // Reflected skylight on the ledge otherwise bleaches all three heaths
-  // to the same sage green. Juniper stays blue, blueberry warmer.
-  const heath=k.equal(23).select(vec3(.65,.71,.63),k.equal(22).select(vec3(.98,.88,.51),vec3(.73,.79,.54)))
+  // to the same sage green. Juniper keeps a dull deep green, blueberry warmer.
+  const heath=k.equal(23).select(vec3(.8,.74,.36),k.equal(22).select(vec3(.98,.88,.51),vec3(.73,.79,.54)))
   dye=spray.w.lessThan(0).select(heath,dye)
-  for(const [kind,r,g,b] of [[4,1.12,.98,.91],[31,.92,.94,1.13],[14,.85,.88,1.27],[15,1,.96,1.19]]){
+  for(const [kind,r,g,b] of [[4,1.12,.98,.91],[31,.92,.94,1.13],[14,.85,.88,1.27],[15,1,.96,1.19],[23,.98,.9,.46],[8,.62,1.06,.72],[29,.6,1.04,.66],[21,.92,1.12,.72]]){
    dye=k.equal(kind).select(vec3(r,g,b),dye)
   }
   tint.assign(tone.mul(dye,spray.w.lessThan(0).select(.96,spray.w),drift.mul(.34).add(.79),spray.z.greaterThanEqual(63.5).select(vec3(1.48,.52,1.18),vec3(1))))
@@ -127,7 +128,7 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
    const across=vec2(side.y,side.x.negate()).toVar()
    const card=vec3(position.x,position.y,position.z).toVar()
    const axis=panel.xy.toVar()
-   const shift=property('vec2')
+   const shift=property('vec2'),spreadOut=float(0).toVar()
    const foot=panel.z.toVar()
    const lean=panel.w.toVar()
    // Heath and juniper grow as cushions: petals leaning out around a middle.
@@ -146,6 +147,14 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
     // branches can line up edge-on. Stand them up underfoot.
     const down=ramp(.18,.63,eye.y.sub(stem.y).div(range.max(.1))).mul(ramp(3,7,range).oneMinus())
     shift.assign(away_.mul(reach,mix(.3,.05,down).mul(position.y).add(.1)))
+    // Seen from well above, a mat is all backs of boughs. Lay each one out
+    // from the middle, or a drone's eye finds only their edges.
+    const above=ramp(.2,.55,eye.y.sub(stem.y).div(range.max(.1))).mul(ramp(7,15,range),buried.oneMinus()).toVar()
+    card.xz.mulAssign(above.mul(.8).add(1))
+    card.y.mulAssign(above.mul(-.66).add(1))
+    const out=vec2(cosNode(a),sinNode(a)).mul(mid.mul(.3).add(1))
+    shift.assign(mix(shift,out.mul(position.y.mul(mix(.7,.86,driftSeed)).sub(.42)),above))
+    spreadOut.assign(above)
    }).Else(()=>{
     If(petal.greaterThan(sides.sub(.5)),()=>{
      growth.assign(0)
@@ -222,6 +231,8 @@ function fieldMaterial(patches,map,clock,end,count,from=0,hashed=true,saplings=0
    If(spray.w.lessThan(0),()=>{
     transformed.y.addAssign(dx.dot(side).mul(spray.w.negate()).div(span.max(.01)),.055)
    })
+   // Laid out flat, the uphill boughs would lie inside the rock.
+   transformed.y.addAssign(length(dx).mul(spreadOut,.3))
    const phase=stem.xz.mul(.53).toVar()
    const wave=gust(stem.xz,breeze).mul(.88).add(.12).toVar()
    const ripple=sinNode(mul(3.21,phase.x).add(phase.y).sub(breeze.mul(3.25))).toVar()
@@ -382,11 +393,20 @@ export function understory(chart,quality,clock,copse,patches){
    sprays.push(width*cos(angle),width*sin(angle),k,-max(.001,min(.89,slope/.64)))
   }else sprays.push(plant.wide*cos(a),plant.wide*sin(a),k+(crop?32:plant.fire?64:0),plant.light)
  }
+ // A bog is one unbroken thicket. Plant it closer than the open woods.
+ function boggy(tile){
+  let n=0
+  for(let k=0;k<9;k++){
+   const x=(tile.i+(k%3+.5)/3)*tile.span,z=(tile.j+(floor(k/3)+.5)/3)*tile.span,seen=country?.woodsAt?.(x,z)
+   if(seen&&coverAt(seen,x,z)===grounds.leatherleaf)n++
+  }
+  return n>2
+ }
  function* thickets(tile){
   const stems=[],sprays=[]
   const rnd=streetRandom(seedAt(tile.i,tile.j+17))
   // Standing corn needs a closer stand than bushes do.
-  const field_=country?.mix(tile.x,tile.z)[5]>.4,n=field_?low?26:38:22,step=tile.span/n
+  const field_=country?.mix(tile.x,tile.z)[5]>.4,n=field_?low?26:38:boggy(tile)?low?24:32:22,step=tile.span/n
   let lo=Infinity,hi=-Infinity
   for(let o=0;o<n*n;o++){
    if(o%32===0)yield
@@ -449,7 +469,7 @@ export function understory(chart,quality,clock,copse,patches){
  const sheer=(x,y,z)=>abs(native.height(x+.45,z)-y)+abs(native.height(x,z+.45)-y)>.5
  const rows=(x,z)=>country&&country.mix(x,z)[5]>.5
  function* seed(tile){
-  const stems=[],sprays=[],stones=[],leaves=[],pads=[],wash=[],shingle=[]
+  const stems=[],sprays=[],stones=[],leaves=[],pads=[],wash=[],shingle=[],flags=[]
   const rnd=streetRandom(seedAt(tile.i,tile.j))
   let lo=Infinity,hi=-Infinity
   const step=span/count
@@ -492,6 +512,14 @@ export function understory(chart,quality,clock,copse,patches){
      const bank=1-country.wild(x,z)
      if(bank>0&&scale<bank*landingSoil(x,z)*.87&&!sheer(x,y,z))stones.push(x,y,z,a,.083+.56*pick**2)
     }else if(!shield&&scale<stony&&(pool===null||dry>-.25)&&!sheer(x,y,z))stones.push(x,y,z,a,.028+(.28+.29*ridge)*pick**3)
+    if(pool===null&&y>1.1&&pick+scale<.98){
+     // The flags lie where they broke, in drifts below the ledges.
+     const crumble=field(x*.17+51,z*.21-8),bed=crumble>.6&&country.woodsAt?.(x,z)
+     if(bed&&coverAt(bed,x,z)===grounds.rock&&scale<.3+2.4*(crumble-.6)){
+      const s=.2+.95*pick**1.7,u=(native.height(x+.4,z)-native.height(x-.4,z))/.8,v=(native.height(x,z+.4)-native.height(x,z-.4))/.8
+      if(u*u+v*v<.7)flags.push(x,y,z,a,s,u,v)
+     }
+    }
     if(dry<-.045&&dry>-.79&&scale<.42)wash.push(x,pool??0,z,a)
     if(plant.pad)pads.push(x,pool??0,z,a,plant.pad)
     if(!shield&&dry>.1&&pick>leafCut&&m[0]+m[2]+m[7]*.5>roll&&!sheer(x,y,z))leaves.push(x,y,z,a)
@@ -547,6 +575,7 @@ export function understory(chart,quality,clock,copse,patches){
   }
   tile.shingle=shingle
   tile.stones=stones
+  tile.flags=flags
   tile.leaves=leaves
   tile.pads=pads
   tile.wash=wash
@@ -634,6 +663,24 @@ function padSurface(water,clock,quality){
  return mat
 }
 
+// Frost lifts the skin of the bare granite off in flags and lets them lie.
+// Broken edges are sharp, and the worn face stays uppermost.
+function flag(seed){
+ const rnd=streetRandom(seed),n=6,rim=[],pos=[],color=[]
+ for(let i=0;i<n;i++){const a=(i+.62*rnd())/n*tau,r=.3+.28*rnd();rim.push([cos(a)*r*1.25,sin(a)*r])}
+ const face=(a,b,c,k)=>{for(const p of [a,b,c]){pos.push(...p);color.push(k,k*.97,k*.95)}}
+ const at=(i,y,k)=>[rim[i%n][0]*k,y,rim[i%n][1]*k]
+ for(let i=0;i<n;i++){
+  face([0,.52,0],at(i+1,.5,.94),at(i,.5,.94),1.06)
+  face(at(i,.5,.94),at(i+1,.5,.94),at(i+1,.36,1),1.2);face(at(i,.5,.94),at(i+1,.36,1),at(i,.36,1),1.2)
+  face(at(i,.36,1),at(i+1,.36,1),at(i+1,-.6,.93),.8);face(at(i,.36,1),at(i+1,-.6,.93),at(i,-.6,.93),.8)
+ }
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(color,3))
+ g.computeVertexNormals();g.computeBoundingSphere()
+ return g
+}
+
 export function chips(stage,chart,quality,stone,clock,water){
  const {group,begin,end}=stage.pool()
  const tuft=lowGrowth(group,clock,quality,chart)
@@ -641,6 +688,7 @@ export function chips(stage,chart,quality,stone,clock,water){
  const riffles=water?.riffles?.value
  const gravel=group('Shale and shingle',weathered(711,false,1),stone,870)
  const beach=group('Lake pebbles',weathered(712,false,1),graniteMasonry({coursed:false,vertexColors:true}),870)
+ const granite=graniteMasonry({coursed:false,vertexColors:true}),flags=quality==='low'?null:[3,8].map((n,i)=>group('Broken granite '+(i+1),flag(n),granite,420))
  const litterMat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
  const fallen=group('Fallen leaves',litter(),litterMat,1300)
  const surface=chart.country||chart.source?.country?padSurface(water,clock,quality):null
@@ -654,6 +702,7 @@ export function chips(stage,chart,quality,stone,clock,water){
  const afloat=surface&&group('Floating leaves',maple,surface,480)
  const temp=new T.Object3D()
  const near=quality==='high'?15:quality==='low'?9:12,lawn=clock.grassRange.value.z
+ const flagReach=quality==='high'?34:24,skyward=new T.Vector3(0,1,0),eastward=new T.Vector3(1,0,0),turned=new T.Quaternion(),tipped=new T.Quaternion()
  let px=Infinity,pz=Infinity,rev=-1
  return function detail(x,z,floor,excluded,revision){
   if((px-x)**2+(pz-z)**2<1.44&&rev===floor.revision+revision+weathering.revision)return
@@ -662,6 +711,18 @@ export function chips(stage,chart,quality,stone,clock,water){
   let far=0
   if(riffles)for(const q of riffles)q.w=0
   for(const t of floor.cache.values()){
+   if(flags&&t.flags?.length&&abs(t.x-x)<flagReach+t.span*.5&&abs(t.z-z)<flagReach+t.span*.5)for(let i=0;i<t.flags.length;i+=7){
+    const X=t.flags[i],Y=t.flags[i+1],Z=t.flags[i+2],a=t.flags[i+3],s=t.flags[i+4],d=(X-x)**2+(Z-z)**2
+    if(d>flagReach**2||excluded({x:X,z:Z})||chart.map?.has(square(X,Z))&&abs(chart.height(X,Z)-Y)>.045)continue
+    const k=1-smoothstep(d,(flagReach*.7)**2,flagReach**2),h=min(.2,.05+.085*s)*(.6+.6*abs(sin(a*5)))
+    temp.position.set(X,Y+h*.3-s*(1-k)*.4,Z)
+    temp.up.set(-t.flags[i+5],1,-t.flags[i+6]).normalize()
+    temp.quaternion.setFromUnitVectors(skyward,temp.up).multiply(turned.setFromAxisAngle(skyward,a)).multiply(tipped.setFromAxisAngle(eastward,(.13+.12*(a*3.1%1))*sin(a*3)))
+    temp.scale.set(s,h,s*(.72+.3*cos(a*2)))
+    temp.updateMatrix()
+    const pink=.5+.5*sin(a*3.7),light=.4+.26*abs(cos(a*7))
+    flags[i/7&1](temp.matrix,light*(.92+.42*pink),light*(.86-.06*pink),light*(.84-.14*pink))
+   }
    const limit=t.pads?.length?27:22
    if(!t.stones||abs(t.x-x)>limit+t.span*.5||abs(t.z-z)>limit+t.span*.5)continue
    for(let i=0;i<t.shingle.length;i+=6){

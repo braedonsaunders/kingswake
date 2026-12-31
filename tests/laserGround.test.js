@@ -28,7 +28,7 @@ test('planted things keep their ground, loose things rest on the new, and only o
  assert.ok(later)
  const game=new World(),p=game.add('a','Rowan')
  const save=roundTrip(game.save())
- assert.equal(save.ground,2)
+ assert.equal(save.ground,3)
  delete save.ground
  const v=save.w.province,y=o=>before(o.x,o.z)
  v.builds.push({kind:'cottage',id:900,...house,y:y(house),r:0,owner:p.id,done:true,paid:{}})
@@ -40,7 +40,7 @@ test('planted things keep their ground, loose things rest on the new, and only o
  save.people.a.travel={...walker,y:y(walker),yaw:0,pitch:0,steps:0}
  const first=new World(roundTrip(save))
  // What the lake looked like before, with the dig in it.
- const then=realmLand({...chart,height:before,fast:before,heightBeforeLaser:undefined},save.earth)
+ const then=realmLand({...chart,height:before,fast:before,heightBeforeLaser:undefined,heightBeforeCrags:undefined},save.earth)
  for(const [name,q,reach] of [['house',house,4],['pit',pit,3],['grave',grave,3],['chest',chest,3]]){
   for(let u=-reach;u<=reach;u++)for(let w=-reach;w<=reach;w++)
    assert.ok(Math.abs(first.atlas.height(q.x+u,q.z+w)-then.height(q.x+u,q.z+w))<1e-9,name+' keeps its ground')
@@ -70,7 +70,7 @@ test('planted things keep their ground, loose things rest on the new, and only o
   assert.equal(client.height(q.x+u,q.z+u*.4),first.atlas.height(q.x+u,q.z+u*.4))
  // A second start changes nothing, and what is made now is made on the new ground.
  const saved=roundTrip(first.save())
- assert.equal(saved.ground,2)
+ assert.equal(saved.ground,3)
  saved.w.province.graves[2]={...later,y:chart.height(later.x,later.z)}
  const second=new World(roundTrip(saved))
  assert.deepEqual(second.retained,first.retained)

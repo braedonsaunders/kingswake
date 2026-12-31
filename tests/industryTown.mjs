@@ -1,3 +1,5 @@
+import {charted} from '../shared/barges.js'
+import {footpaths} from '../server/footpaths.js'
 // A working settlement built through the survey rules. Only the construction
 // and arrival waits are shortened. The crews still have to walk every load.
 import assert from 'node:assert/strict'
@@ -45,7 +47,9 @@ export function industryTown(world,p,ridge=false){
    const b={kind:'wharf',x,z,r}
    if(!outpostError(V,H,b))spots.push({...b,...moorage(b,H)})
   }
-  return put(spots.sort((a,b)=>a.jetty-b.jetty)[0])
+  // A cove cuts into some of these shores. The carriers have to walk there.
+  const walk=footpaths(H,V,{x:X,z:Z})
+  return put(spots.sort((a,b)=>a.jetty-b.jetty).find(q=>walk.way({x:X,z:Z+3},q,3)&&charted(H.source||H,q,H.ports.find(p=>p.id==='elm'))))
  }
  const wharf=!ridge&&dock(),mine=yard('mine'),foundry=yard('smelter'),lumber=yard('woodyard')
  yard('store');yard('cabin');yard('cabin')

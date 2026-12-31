@@ -434,6 +434,28 @@ const trips={
    }finally{await page.keyboard.up('KeyW');await page.keyboard.up('ShiftLeft')}
   }
  },
+ 'rock-shore':{
+  label:'Walking a broken granite shore',
+  setup({world,p,w,ashore}){
+   w.time=660;p.first={s:9};p.ship.active=false;p.district=''
+   // The nearest dry footing to the roughest stretch of the south shore.
+   let x=-10688,z=16384
+   for(let r=0;r<400&&!(world.atlas.height(x,z)>1);r+=2){x=-10688+Math.cos(r)*r;z=16384+Math.sin(r)*r}
+   ashore(x,z,world.atlas.height(x,z),1.2)
+  },
+  async run(v,secs){
+   const {page}=v
+   await page.keyboard.down('KeyW')
+   const end=Date.now()+secs*1000
+   let step=0
+   try{
+    while(Date.now()<end){
+     await wait(500);step++
+     await page.evaluate(dy=>{if(window.kw?.walker)window.kw.walker.yaw+=dy},step%8<4?.2:.05)
+    }
+   }finally{await page.keyboard.up('KeyW')}
+  }
+ },
  'fly-low':{
   label:'Flying low',
   setup({world,p,w,ashore}){

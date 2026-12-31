@@ -72,7 +72,8 @@ export function middleTrees(clock,patches,reach,end,air,count){
    const light=fill(.8).mul(mix(1.3,1.04,day)).add(sunlight.mul(wrap,cloudLight(root.xz)))
    const season=distantDye(form,hard,frost,spray.w)
    const dye=treeDye(form,angle,spray.w).mul(season,h.mul(.037).add(.5),v.mul(.34).add(.69))
-   pigment.assign(light.mul(.3183,spray.w,wood.select(vec3(.64),winterDye(dye,hard,frost))))
+   // A whole bough on one card has no needles to shade each other.
+   pigment.assign(light.mul(vec3(.62,.53,.39),.3183,spray.w,wood.select(vec3(.64),winterDye(dye,hard,frost))))
    const seed=root.xz.dot(vec2(.5271,.3263)).fract(),bare=hard.and(wood.not()).select(frost.y.mul(.87).oneMinus(),1)
    const life=aloft.x.oneMinus().mul(surveyCut(root.xz,survey,eye).oneMinus(),bare)
    mask.assign(vec3(seed,smoothstep(end-19,end,range),smoothstep(reach-5.5,reach-1.25,range).mul(life)))

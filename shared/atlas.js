@@ -12,8 +12,17 @@ import {readRelief,coverage,measured} from './lidar.js'
 import {beaches,shield} from './shore.js'
 import {field} from './field.js'
 import {narrows,rockPlanes} from './rockPlanes.js'
+import {rapids} from './rapids.js'
 
 export {beaches}
+const kettles=rapids.find(r=>r.section)
+const spans=bridges.filter(b=>b.long>15).map(b=>{const p=b.p[0],q=b.p.at(-1);return [p[0],p[2],q[0],q[2]]})
+// White water runs where the chart has it, by squares of 64 m.
+const falls=new Map(),none=[]
+for(const r of rapids)for(const [x,z] of r.points)for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+ const k=Math.floor(x/64)+i+(Math.floor(z/64)+j)*4096,l=falls.get(k)
+ if(l)l.push([x,z]);else falls.set(k,[[x,z]])
+}
 // UTM 17 N in metres, origin E584000 N5122000. Keep Z increasing south, the
 // same convention as the on-foot camera. Centre meridian of zone 17 is 81°W.
 function lonlat(x,z){
@@ -85,9 +94,10 @@ function* readAtlas(buffer,country,tiled){
   const u=fx|0,v=fz|0,i=u+v*nx,tx=fx-u,tz=fz-v
   return ((field[i]*(1-tx)+field[i+1]*tx)*(1-tz)+(field[i+nx]*(1-tx)+field[i+nx+1]*tx)*tz)*.25
  }
- // Which ground is asked for. 2 is today's, with laser heights on all the
- // land. Saves still need 1, with only the shore survey, and 0, before it.
- let era=2
+ // Which ground is asked for. 3 is today's, with the walls and ledges of the
+ // raw returns. Saves still need 2, with laser heights on all the land but
+ // its edges rounded, 1, with only the shore survey, and 0, before it.
+ let era=3
  const chartAt=(x,z)=>x>50600?valley(x,z,sample(clearance,x,z)):sample(clearance,x,z)
  // The twenty metre chart knows depth and clearance. On dry land the laser
  // sheet, once it is here, says how high the ground stands.
@@ -99,7 +109,7 @@ function* readAtlas(buffer,country,tiled){
   if(s>0)return h>.35?h:.35
   return h>.6&&!water(x,z)?h:s
  }
- const measuredAt=(x,z)=>era===2&&!!country&&country.inlandAt(x,z)!==null
+ const measuredAt=(x,z)=>era>=2&&!!country&&country.inlandAt(x,z)!==null
  const sounding=bed?(x,z)=>sample(bed,x,z):(x,z)=>Math.max(0,-chartAt(x,z))
  // Cache the winding test over 64 × 48 m rectangles. An edge wholly
  // east of this rectangle changes ray parity only at its two endpoint
@@ -205,6 +215,11 @@ function* readAtlas(buffer,country,tiled){
   return (water(x,z)?-d:d)+shift*rimWeight(x,z,d)
  }
  function edge(x,z){
+  const rim=era<3?null:country.rimAt(x,z)
+  if(rim!==null){
+   const part=free(x,z)
+   if(part)return charted(x,z,rim,part)
+  }
   const d=lakeEdge(x,z)
   if(d>=6||!narrows(x,z))return d
   const tile=country.crowns(x,z)
@@ -245,6 +260,7 @@ function* readAtlas(buffer,country,tiled){
  }
  const heightBeforeSurvey=(x,z)=>old(0,original,x,z)
  const heightBeforeLaser=(x,z)=>old(1,ground,x,z)
+ const heightBeforeCrags=(x,z)=>old(2,ground,x,z)
  // The lie of the land before the inland survey and before any road, which
  // tools/reheight.mjs needs to move each road bed with its ground.
  function rawBeforeLaser(x,z){
@@ -271,7 +287,65 @@ function* readAtlas(buffer,country,tiled){
   const t=Math.min(1,Math.max(0,(Math.sqrt(near)-135)/35))
   return before+.15+(h-before-.15)*t*t*(3-2*t)
  }
+ // The smooth survey, and then the edges it rounded off. Built ground and
+ // hand-placed stops keep the slope they were graded to.
  function lay(x,z){
+  const h=smooth(x,z)
+  if(era<3)return h
+  const rise=country?.cragAt(x,z),rim=country?.rimAt(x,z)??null
+  if(rim===null){
+   // Far from any bank the bed is the chart's, on both sides of a join.
+   if(!rise||h<-.06&&water(x,z))return h
+   const y=h+rise*free(x,z)
+   return water(x,z)?Math.min(y,Math.max(h,-.06)):y
+  }
+  const part=free(x,z)
+  if(!part)return h
+  country.lastEdge=charted(x,z,rim,part)
+  let y=h+rise*part
+  // The laser saw where the water begins and nothing under it. From three
+  // metres out the bed is as deep as the chart has always had it.
+  if(rim<0&&h<y&&h<0)y+=(h-y)*Math.min(1,-rim/3)*part
+  // Two metres in there is no doubt which side of the waterline it is.
+  return part<1?y:rim>2?Math.max(y,.06):rim<-2?Math.min(y,-.06):y
+ }
+ // From the charted waterline, at a stop whose bank was built, to the real one.
+ function charted(x,z,rim,part){
+  // The survey of the edge itself ends fifteen metres out.
+  const near=Math.abs(rim),far=Math.min(1,Math.max(0,(near-8)/5))
+  if(part===1&&!far)return near
+  const d=lakeEdge(x,z),e=near+(Math.max(near,d)-near)*far
+  return part===1?e:Math.abs((rim<0?-e:e)*part+(water(x,z)?-d:d)*(1-part))
+ }
+ function free(x,z){
+  let weight=country.wild(x,z)*surveyed(x,z)
+  // The kettles were built ledge by ledge.
+  const k=(Math.max(Math.abs(x-kettles.x),Math.abs(z-kettles.z))-70)/20
+  if(k<=0)return 0
+  if(k<1)weight*=k*k*(3-2*k)
+  // The laser also saw the banks somebody tipped into the river for the real
+  // bridge. The game's bridges are longer and stand on banks of their own.
+  for(const [x0,z0,x1,z1] of spans){
+   if(x<Math.min(x0,x1)-60||x>Math.max(x0,x1)+60||z<Math.min(z0,z1)-60||z>Math.max(z0,z1)+60)continue
+   const dx=x1-x0,dz=z1-z0,t=Math.min(1,Math.max(0,((x-x0)*dx+(z-z0)*dz)/(dx*dx+dz*dz)))
+   const a=(Math.hypot(x-x0-dx*t,z-z0-dz*t)-28)/28
+   if(a<=0)return 0
+   if(a<1)weight*=a*a*(3-2*a)
+  }
+  for(const [u,v] of falls.get(Math.floor(x/64)+Math.floor(z/64)*4096)||none){
+   const a=(Math.hypot(x-u,z-v)-6)/10
+   if(a<=0)return 0
+   if(a<1)weight*=a*a*(3-2*a)
+  }
+  for(const s of bankSites(x,z)){
+   if(s.gone||s.pinOnly)continue
+   const a=(Math.hypot(x-s.x,z-s.z)-(s.reach??s.r)-8)/24
+   if(a<=0)return 0
+   if(a<1)weight*=a*a*(3-2*a)
+  }
+  return weight
+ }
+ function smooth(x,z){
   const tile=country?.crowns(x,z)
   if(!tile)return country?country.shape(x,z,height(x,z),water,measuredAt(x,z)):height(x,z)
   let d=country.lastEdge=lakeEdge(x,z)
@@ -355,16 +429,18 @@ function* readAtlas(buffer,country,tiled){
  // The water of ponds, rivers above the lake and brooks. Null on dry land.
  const still=(x,z)=>country?country.still(x,z):null
  function depth(x,z){
+  if(country&&country.rimAt(x,z)!==null&&free(x,z))return Math.max(0,-shaped(x,z))
   const old=sitesNear(x,z).length?Math.max(0,-mould(x,z,-sounding(x,z)||fast(x,z))):sounding(x,z)
   if(!narrows(x,z))return old
   const d=lakeEdge(x,z)
   return d<6?old+(Math.max(0,-shaped(x,z))-old)*rimWeight(x,z,d):old
  }
  function afloat(x,z){
+  if(country&&country.rimAt(x,z)!==null&&free(x,z))return shaped(x,z)<0
   if(narrows(x,z)&&lakeEdge(x,z)<6)return shaped(x,z)<0
   return sitesNear(x,z).some(s=>s.shape.length)?(shaped(x,z)||(water(x,z)?-1:1))<0:water(x,z)
  }
- return {ports,coast,country,still,height:shaped,raw,surveyAt,surveyVersion:1,heightBeforeSurvey,heightBeforeLaser,rawBeforeLaser,fast:(x,z)=>surveyAt(x,z)||x>49960&&z>-10700&&z<-4400?shaped(x,z):mould(x,z,fast(x,z)),
+ return {ports,coast,country,still,height:shaped,raw,surveyAt,surveyVersion:1,heightBeforeSurvey,heightBeforeLaser,heightBeforeCrags,rawBeforeLaser,smooth,outline:(x,z)=>water(x,z)?-lakeEdge(x,z):lakeEdge(x,z),fast:(x,z)=>surveyAt(x,z)||x>49960&&z>-10700&&z<-4400?shaped(x,z):mould(x,z,fast(x,z)),
   sounding:depth,water:afloat,nearest,lonlat,bounds:{minX:-44000,maxX:44000,minZ:-16000,maxZ:16000},
   *_seatSteps(changed){yield* seatSteps(baseGround,changed);seatCities(baseGround,changed)},_reseat:changed=>{seatSettle(baseGround,changed);seatCities(baseGround,changed)}}
 }

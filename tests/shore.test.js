@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {loadAtlas} from '../server/atlas.js'
+import {loadAtlas} from './bareLake.mjs'
 import {bareBank,beaches,shoreKind,shoreNames} from '../shared/shore.js'
 import {dressPoint} from '../src/ground.js'
 import {groveCell,spacing} from '../shared/grove.js'

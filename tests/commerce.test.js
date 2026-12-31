@@ -14,11 +14,11 @@ import {townId,load,barrow,setPrice,spare,asksFor,givesFor,purseLeft} from '../s
 import {wareKeys,wares,push,costs,pays} from '../shared/market.js'
 import {cargoKeys,burden} from '../shared/goods.js'
 import {moorage,berthOf} from '../shared/works.js'
-import {newcomer,DAY,buildsOf,holdError} from '../shared/holds.js'
+import {newcomer,DAY,buildsOf,holdError,soilAt} from '../shared/holds.js'
 
 const locations=[
- [-19100,2354,[[-19040,2298,2],[-19150,2310,2],[-19124,2316,2]]],
- [-18520,2180,[[-18586,2098,2],[-18484,2108,3],[-18530,2156,2]]]
+ [-19100,2354,[[-19040,2298,2],[-19144,2306,2],[-19110,2314,2]]],
+ [-18321,2187,[[-18231,2121,2],[-18285,2087,2],[-18223,2165,1]]]
 ]
 const keys=[...cargoKeys,'gold']
 function lake(saved){
@@ -262,7 +262,7 @@ test('workers tap living maples, salt fish, reap grain and make tools from spare
  const world=new World(),{w}=world,v=w.province,p=world.add('ash','Ash'),other=world.add('elm','Elm')
  const build=(kind,i,j)=>{
   // A dry bench with a walk to the sugar bush and room for the fishery.
-  const x=-16356+i,z=-2015+j,b={kind,x,z,r:0,y:world.atlas.height(x,z),id:++w.serial,owner:p.id,done:true,paid:{},cost:{},count:1,total:1}
+  const x=-21160+i,z=-332+j,b={kind,x,z,r:0,y:world.atlas.height(x,z),id:++w.serial,owner:p.id,done:true,paid:{},cost:{},count:1,total:1}
   v.builds.push(b);return b
  }
  w.time=2340
@@ -278,7 +278,8 @@ test('workers tap living maples, salt fish, reap grain and make tools from spare
   make(p,b,k);assert.equal(b.makes,k)
   make(p,b,'cloth');assert.equal(b.makes,k)
  }
- const poor=build('garden',60,0)
+ let i=60,j=0;for(let k=0;k<4000&&soilAt(world.atlas,-21160+i,-332+j).yield>=.9;k++){i=(40+k*.1)*Math.cos(k*2.4);j=(40+k*.1)*Math.sin(k*2.4)}
+ const poor=build('garden',i,j)
  make(p,poor,'grain');assert.equal(poor.makes,undefined)
  for(let i=0;i<13800;i++){w.time=Math.round((w.time+.1)*10)/10;tickHolds(world)}
  for(const [,k] of shops)assert.ok(d.stock[k]>0,k+' was never made')

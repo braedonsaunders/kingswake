@@ -20,7 +20,7 @@ const stand=(world,p,x,z)=>{p.travel={x,z,y:world.atlas.height(x,z),yaw:0,pitch:
 function deer(world,p,skip=0){
  const t=world.atlas
  // Set the crossfire in an inland clearing with room to bolt north or south.
- for(const h of herds(t,-18000,4900,700)){
+ for(const h of herds(t,-18000,4900,3400)){
   if(h.kind!=='deer'||!activeHerd(h,world.w))continue
   const at=roam(t,h,0,world.w.time)
   if(nearbyGrove(t.source,at.x,at.z,45).some(n=>Math.abs(n.x-at.x)<1.5)||skip-->0)continue

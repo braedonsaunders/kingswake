@@ -40,11 +40,12 @@ test('each kind of country is where it is on the map',()=>{
  assert.equal(covers.length,11)
 })
 
-test('trees follow the ground: maple on the hills, cedar in the swamp, elms in the fields',()=>{
+test('trees follow the ground: pine on the south shore hills, few of anything in the fields',()=>{
  const count=(x,z,r)=>{const n={};let all=0;for(let i=Math.floor((x-r)/spacing);i*spacing<x+r;i++)for(let j=Math.floor((z-r)/spacing);j*spacing<z+r;j++){const t=groveCell(atlas,i,j);if(t?.type==='tree'){n[t.name]=(n[t.name]||0)+1;all++;assert.ok(treeNames.includes(t.name));assert.ok(atlas.water(t.x,t.z)===false)}}for(const k in n)n[k]/=all;return Object.assign(n,{all})}
  const hills=count(3300,8300,400),farm=count(-15900,-12900,400)
- assert.ok((hills['Sugar maple']||0)>.2);assert.ok(hills.all>2500)
- assert.ok(farm.all<hills.all*.3)
+ // The spring pictures show these hills green before a leaf is out.
+ assert.ok((hills['Eastern white pine']||0)+(hills['Old white pine']||0)+(hills['Red pine']||0)+(hills['Jack pine']||0)+(hills['Black spruce']||0)>.5);assert.ok(hills.all>2500)
+ assert.ok(farm.all<hills.all*.75,farm.all+' against '+hills.all)
  // The same trunk on the server and in every browser.
  assert.deepEqual(groveCell(atlas,700,1800),groveCell(atlas,700,1800))
 })

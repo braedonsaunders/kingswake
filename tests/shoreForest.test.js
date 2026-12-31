@@ -2,11 +2,17 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loadAtlas} from '../server/atlas.js'
 import {groveCell,spacing,groveOrigin,nearbyGrove} from '../shared/grove.js'
+import {stems} from '../shared/realWoods.js'
 import {rustAngle,shoreLeaders} from '../src/woodlandColour.js'
 import {crownWidth} from '../src/crowns.js'
 
+// The sheets of real trees say what stands where they reach. This is what
+// is planted everywhere else, so these look at the country without them.
+process.env.KW_BARE='1'
+const bare=(await import('../server/atlas.js?bare')).loadAtlas()
+delete process.env.KW_BARE
 test('the planted pines and conifers follow the survey in each 11 km band',()=>{
- const chart=loadAtlas(),c=chart.country,points=Array.from({length:8},()=>[])
+ const chart=bare,c=chart.country,points=Array.from({length:8},()=>[])
  for(const ring of chart.coast)for(const p of ring)points[Math.floor(p[0]/11000)+4]?.push(p)
  let seed=2718,rim=0,white=0,rock=0
  const random=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296
@@ -52,7 +58,7 @@ test('the planted pines and conifers follow the survey in each 11 km band',()=>{
 })
 
 test('without laser returns white and red pine close over both banks and the island at the West Arm narrows',()=>{
- const atlas=loadAtlas(),chart={...atlas,country:{...atlas.country,crowns:null}}
+ const atlas=bare,chart={...atlas,country:{...atlas.country,crowns:null}}
  // Use the same fifteen-metre crown radii as the aerial portraits.
  // Count the inner three quarters, leaving out the transparent fringe.
  for(const [x0,x1,z0,z1] of [[-31000,-30865,2630,2780],[-31000,-30865,2435,2570],[-30875,-30780,2590,2680]]){
@@ -81,7 +87,7 @@ test('without laser returns white and red pine close over both banks and the isl
 })
 
 test('the laser survey keeps the real leaders including pairs in one cell',()=>{
- const chart=loadAtlas(),tile=chart.country.crowns(-31029,2604)
+ const chart=bare,tile=chart.country.crowns(-31029,2604)
  const seen=new Set()
  let leaders=0,pairs=0,pine=0,young=0,snags=0,rust=0,hardwood=0
  for(let i=Math.floor(tile.x/spacing);i*spacing<tile.x+tile.width;i++)for(let j=Math.floor(tile.z/spacing);j*spacing<tile.z+tile.height;j++){
@@ -117,7 +123,7 @@ test('the laser survey keeps the real leaders including pairs in one cell',()=>{
 })
 
 test('mixed woods below the signal tower leave a clear view over the crowns',()=>{
- const chart=loadAtlas()
+ const chart=bare
  for(const d of [50,150,250,350]){
   const x=32930-.45*d,z=-9150+d
   let trees=0,leaf=0
@@ -141,7 +147,7 @@ test('mixed woods below the signal tower leave a clear view over the crowns',()=
 })
 
 test('the island beside the West Arm narrows resolves into small pine crowns from above',()=>{
- const chart=loadAtlas(),c=chart.country
+ const chart=bare,c=chart.country
  let crowns=0,trees=0,snags=0
  const tip=groveCell(chart,Math.floor(-30811.5/spacing),Math.floor(2658.5/spacing))
  assert.ok(tip?.young&&tip.form===0&&tip.y>0)
@@ -158,4 +164,24 @@ test('the island beside the West Arm narrows resolves into small pine crowns fro
  }
  assert.ok(trees>=14&&trees<=19&&crowns>=40&&crowns<=50,[trees,crowns].join(','))
  assert.ok(snags>0&&snags<5)
+})
+
+test('every tree on a measured sheet stands where the laser found it',()=>{
+ const chart=loadAtlas(),c=chart.country
+ let trees=0,moved=0
+ for(const [x0,z0] of [[-20000,-3000],[-9000,2500],[-14000,-6500],[3500,1500]]){
+  if(!c.woodsAt(x0,z0))continue
+  for(let i=0;i<60;i++)for(let j=0;j<60;j++){
+   const u=Math.floor(x0/spacing)+i,v=Math.floor(z0/spacing)+j,sheet=c.woodsAt((u+.5)*spacing,(v+.5)*spacing)
+   if(!sheet)continue
+   for(let tree=groveCell(chart,u,v);tree;tree=tree.next){
+    if(tree.type!=='tree'||tree.x<sheet.x||tree.z<sheet.z||tree.x>=sheet.x+2304||tree.z>=sheet.z+2304)continue
+    trees++
+    const same=[...stems(sheet,u,v)].some(t=>Math.hypot(t.x-tree.x,t.z-tree.z)<2.8&&Math.abs(t.height-tree.height)<.01)
+    if(!same)moved++
+   }
+  }
+ }
+ assert.ok(trees>200,'trees '+trees)
+ assert.equal(moved,0)
 })

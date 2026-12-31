@@ -6,10 +6,11 @@ import {World} from '../server/world.js'
 import {tickHolds,hearths} from '../server/holds.js'
 import {outpostError,nearbyGround} from '../shared/lakeside.js'
 import {moorage,berthOf,jettyEnd,jetty} from '../shared/works.js'
-import {deckLoad,whereBarge,runs,vesselOf,pace} from '../shared/barges.js'
+import {deckLoad,whereBarge,runs,vesselOf,pace,charted} from '../shared/barges.js'
 import {around,boatById} from '../shared/traffic.js'
 import {boatPrices} from '../shared/afloat.js'
 import {barrow,load} from '../shared/routes.js'
+import {footpaths} from '../server/footpaths.js'
 import {trades,costs,pays} from '../shared/market.js'
 const X=-18321,Z=2187,{round,hypot,abs,PI}=Math
 function setting(saved){
@@ -28,8 +29,11 @@ test('a landing goes where a barge floats and nowhere else',()=>{
  s.finish(s.plan('camp',X,Z));h=s.v.holds[0];h.grade=1;d=s.v.hearths[h.id];stock=d.stock;Object.assign(stock,{wood:200,stone:60,food:80,ore:20,gold:20})
  for(const [x,z,r] of [[X,Z-20,0],[-18318,2280,2],[X+9,Z+9,1]])assert.match(outpostError(s.v,world.atlas,{kind:'wharf',x,z,r}),/\w/)
  const spots=[];for(let x=X-110;x<X+110;x+=2)for(let z=Z-110;z<Z+110;z+=2)if(world.atlas.height(x,z)>.05&&world.atlas.height(x,z)<1.7)for(let r=0;r<4;r++)if(hypot(x-X,z-Z)<112&&!outpostError(s.v,world.atlas,{kind:'wharf',x,z,r}))spots.push({x,z,r})
+ // A cove cuts into this shore. The carriers have to get there dry shod.
+ const walk=footpaths(world.atlas,s.v,{x:h.x,z:h.z}),dry=spots.filter(q=>walk.way({x:h.x,z:h.z+3},q,3)&&charted(world.atlas.source,{...q,...moorage(q,world.atlas)},world.atlas.ports.find(p=>p.id==='elm')))
+ assert.ok(dry.length>2,'only '+dry.length+' of '+spots.length+' can be walked to')
  assert.ok(spots.length>2,'only '+spots.length)
- const o=spots.map(q=>({...q,...moorage(q,world.atlas)})).sort((a,b)=>a.jetty-b.jetty)[0]
+ const o=dry.map(q=>({...q,...moorage(q,world.atlas)})).sort((a,b)=>a.jetty-b.jetty)[0]
  b=s.plan('wharf',o.x,o.z,o.r);assert.ok(b);assert.equal(b.jetty,o.jetty);assert.ok(b.jetty<=jetty.longest);assert.ok(b.cost.wood>10)
  const q=berthOf(b);assert.ok(world.atlas.height(q.x,q.z)<-1);assert.match(outpostError(s.v,world.atlas,{kind:'wharf',x:o.x,z:o.z,r:o.r}),/1 barge landing/)
  s.finish(b);const e=jettyEnd(b);assert.equal(nearbyGround(world.atlas,{x:e.x,y:b.y+.1,z:e.z},e.x,e.z,s.v),b.y)

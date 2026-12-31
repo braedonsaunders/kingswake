@@ -9,6 +9,10 @@ self.onmessage=({data})=>{
   self.postMessage({ready:true})
  }else if(data.sheet){
   land.addSheet(data.sheet)
+ }else if(data.woods){
+  land.addWoods(data.woods)
+ }else if(data.noWoods!==undefined){
+  land.dropWoods(data.noWoods)
  }else if(data.drop!==undefined){
   land.dropSheet(data.drop)
  }else if(data.tile){

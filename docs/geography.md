@@ -54,6 +54,33 @@ node tools/reheight.mjs <old>
 
 `<before>` is the last commit ahead of the inland survey, so that roads are not moved twice. `python3 tools/survey_points.py <cache>` rebuilds `tests/surveyHeights.json`, a few hundred survey heights spread over the map, which `tests/surveyHeights.test.js` holds the ground to.
 
+## Sharp edges and real trees
+
+The grids above are already smoothed. The brows, ledges and split rock that make the shore of this lake come from the raw laser returns behind them, about 900 GB of points in Natural Resources Canada’s [CanElevation LiDAR point clouds](https://open.canada.ca/data/en/dataset/7069387e-9986-4297-9f55-0288e9676947), project `NRCAN/Lake_Nipissing_2020_2`. Contains information licensed under the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada).
+
+`public/lake/crags` holds what the smoother ground misses, every half metre, only where there is rock or a wall to miss. Each 8 m square is kept the way a photograph keeps its squares, as a few waves. The usual error is 4 cm. Beside the water a sheet also holds the distance to the true waterline every four metres. All 888 squares of the inland survey have one. In the far south-west, along the west edge and in the north-east corner no raw points are open, and the one metre grids stand in for them there, so edges are a little softer. The French River falls in steps below the lake while the game has one water, so its banks are measured from the pool beside them.
+
+`public/lake/woods` holds every tree the laser saw that stands three metres or taller, with its place, height and spread. Its species comes from two sources. Ontario’s [Forest Resources Inventory](https://geohub.lio.gov.on.ca/maps/lio::forest-resources-inventory-packaged-products-version-2/about) says which species stand in each stand and how much of each. The open aerial pictures of a leafless spring and a summer then show which trees keep their needles, and the laser which are tall, slim or in the wet. So the place, the height and the mix of a stand are real, needles or leaves are nearly always right for the single tree, and the exact species of one tree is the likeliest of its stand. On islets, bogs and farms outside the inventory the shares come from Canada’s [SCANFI](https://open.canada.ca/data/en/dataset/07653869-f303-46c2-a04e-9ab479b73cbf) maps, 30 m a square. What covers the ground on each two metre square is read from the same pictures. The pictures themselves are not in the game. No buildings are taken from any source. Contains information licensed under the [Open Government Licence – Ontario](https://www.ontario.ca/page/open-government-licence-ontario) and the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada).
+
+Where neither source reaches, the older survey and the planted forest carry on.
+
+To rebuild, work in an empty folder with NumPy, SciPy, rasterio, pyogrio, Shapely, laspy with lazrs, and Node. The downloads come to several hundred gigabytes, read a tile at a time and thrown away:
+
+```sh
+python3 <game>/tools/sharp/points.py list
+python3 <game>/tools/sharp/points.py run 6
+python3 <game>/tools/sharp/pictures.py
+python3 <game>/tools/sharp/foresters.py
+python3 <game>/tools/sharp/holes.py
+KW_BARE=1 node <game>/tools/sharp/low.mjs <game> 0 1
+python3 <game>/tools/sharp/shift.py
+python3 <game>/tools/sharp/bake.py 7
+python3 <game>/tools/sharp/sync.py
+node <game>/tools/lane-ends.mjs
+```
+
+The far trees are pictures of the near ones. After a change to `src/woodlandTrees.js`, run `tools/forest/bake.mjs` and `tools/forest/crowns.mjs`, then `tools/forest/build.py`.
+
 ## Rebuilding the atlas
 
 The included binary runs offline. No external service is needed during play. To refresh it, use a Python environment with NumPy, SciPy, pyproj, rasterio and Shapely 2.1 or newer, and an empty cache folder.

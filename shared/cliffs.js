@@ -42,7 +42,8 @@ function section(a,x,z,u,v){
 }
 function bank(a,i,j){
  const x=i*cliffSpan,z=j*cliffSpan,c=a.country
- if(c.lakeEdge(x+4,z+4)>5.66)return empty
+ // Where the laser drew the bank itself there is nothing to add to it.
+ if(c.lakeEdge(x+4,z+4)>5.66||(c.rimAt?.(x+4,z+4)??null)!==null)return empty
  const points=[]
  const signed=(x,z)=>c.lakeEdge(x,z)*(a.water(x,z)?-1:1)
  const A=signed(x,z),B=signed(x+8,z),C=signed(x,z+8),D=signed(x+8,z+8)

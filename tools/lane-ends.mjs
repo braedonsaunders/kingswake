@@ -19,7 +19,10 @@ for(const o of laneBoats(chart)){
  for(const how of o.k==='packet'?['wait','call']:['wait']){
  const cut=[0,0]
  for(const e of [0,1]){
-  const id=e?o.b:o.a,w=walls(id)
+  const id=e?o.b:o.a
+  // A city wharf is no harbour of the chart: tests/everyRoad.test.js calls there.
+  if(!chart.ports.some(p=>p.id===id))continue
+  const w=walls(id)
   // The half of her day that ends at this end of the lane, and the start of the next.
   const at=T=>{const t=(e?0:o.P/2)+T-o.start;whereAt({...o,cut,calls:cut,force:how},t,pos);return inBerth(w.d,pos,craft[o.k].L)||w.hits(pos,craft[o.k],how==='call'?pos.head?.1:.7:1.6,!!pos.head)}
   const L=craft[o.k].v,before=Math.min(o.run,560/L),fine=()=>{let was=null;for(let T=o.run-before;T<o.run+o.stay+before;T+=.5){if(at(T))return false;if(was&&pos.head&&hypot(pos.x-was.x,pos.z-was.z)>3.15)return false;was={x:pos.x,z:pos.z}}return true}

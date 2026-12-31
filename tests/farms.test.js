@@ -27,7 +27,7 @@ test('farms stand on the clay, out of the way of everything that was there befor
 test('one can walk in from the road, up to the house, through the barn and out at the back',()=>{
  for(const h of some){
   const q={...h.at(0,33),y:0};q.y=land.height(q.x,q.z);let steps=0
-  const to=(p,name)=>{for(let k=0;k<400;k++){const dx=p.x-q.x,dz=p.z-q.z,l=Math.hypot(dx,dz);if(l<.15)return;const x=q.x+dx/l*Math.min(l,.2),z=q.z+dz/l*Math.min(l,.2);assert.ok(walkable(land,q,x,z,{builds:[]}),h.id+' on the way to '+name+' '+JSON.stringify([x-h.x,z-h.z,h.m,h.f]));q.y=nearbyGround(land,q,x,z,{builds:[]});q.x=x;q.z=z;steps++}assert.fail(name)}
+  const to=(p,name)=>{for(let k=0;k<400;k++){const dx=p.x-q.x,dz=p.z-q.z,l=Math.hypot(dx,dz);if(l<.15)return;const x=q.x+dx/l*Math.min(l,.2),z=q.z+dz/l*Math.min(l,.2);assert.ok(walkable(land,q,x,z,{builds:[],felled:{}}),h.id+' on the way to '+name+' '+JSON.stringify([x-h.x,z-h.z,h.m,h.f]));q.y=nearbyGround(land,q,x,z,{builds:[]});q.x=x;q.z=z;steps++}assert.fail(name)}
   const barn=(u,v)=>{const b=h.parts.barn;return {x:b.x+h.c*u+h.s*v,z:b.z-h.s*u+h.c*v}},house=(u,v)=>{const b=h.parts.house;return {x:b.x+h.c*u+h.s*v,z:b.z-h.s*u+h.c*v}}
   to(h.at(h.m*-2.4,16),'the yard');to(house(0,8),'the steps');to(house(0,4.1),'the door');assert.ok(Math.abs(q.y-h.parts.house.y)<.1,h.id+' gallery');to(house(2.6,4.15),'the chair');to(house(0,4.1),'the door');to(house(0,8),'the steps')
   to(h.at(h.m*-2.4,16),'the yard');to(h.at(h.m*3,1.6),'the well');to(barn(0,8),'the barn');to(barn(0,3.6),'the floor');assert.ok(Math.abs(q.y-h.parts.barn.y)<.05,h.id+' barn floor');to(barn(-1.6,3.4),'the hay');to(barn(0,3),'the floor');to(barn(0,-6),'the field')

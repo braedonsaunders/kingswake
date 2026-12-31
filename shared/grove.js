@@ -17,6 +17,7 @@ import {siteCleared,sitesNear,roadStops} from './sites.js'
 import {hoards} from './treasure.js'
 import {yardAt,planted} from './farms.js'
 import {roadGap} from './farmland.js'
+import {cover as grounds,coverAt,stems,wood} from './realWoods.js'
 import {standAt,timberAt} from './forestStand.js'
 
 export const spacing=4.5
@@ -24,7 +25,7 @@ const heightScale=[1.53,.97,1.1,1.2]
 const labels=['Eastern white pine','Paper birch','Sugar maple','Black spruce']
 // Sixteen forms, four to a family: pines, birches, broad crowns and spires.
 export const treeNames=['Eastern white pine','Paper birch','Sugar maple','Black spruce','Old white pine','Yellow birch','Red maple','Balsam fir',
- 'Jack pine','Trembling aspen','Red oak','White cedar','Red pine','Drowned snag','American elm','Tamarack']
+ 'Jack pine','Trembling aspen','Red oak','White cedar','Red pine','Drowned snag','Black ash','Tamarack']
 // Height against a full-grown stem, and thickness against its height.
 const tall=[1.5,.97,1.1,1.05,1.55,1.05,.95,1.08,.95,1.12,1.0,.8,1.35,.8,1.2,1.0]
 const stout=[.14,.192,.336,.25,.18,.24,.3,.25,.26,.2,.36,.27,.15,.24,.4,.24]
@@ -216,7 +217,85 @@ function measured(chart,i,j,tile,within){
  }
  return first
 }
+// What stands in a cell where the woods have been flown over. The place,
+// the height and the spread are measured, and so is whether it keeps its
+// needles. The foresters' maps name the species of each stand. Where they
+// don't, it is chosen here within its family.
+const leafy=kind=>kind<2||[1,2,5,6,9,10,14].includes(kind-wood.named)
+function standing(chart,i,j,tile,within){
+ let first=null,k=0
+ const c=chart.country
+ for(const t of stems(tile,i,j)){
+  let {x,z,height,kind}=t
+  const n=k++
+  if(within&&!within(x,z)||chart.treeFree?.(x,z)||reserved(chart,x,z)||yardAt(chart,x,z,3))continue
+  // The laser finds the leader. On a wall the roots are at the brow or the
+  // foot of it, whichever is nearer.
+  if(lean(chart,x,z)>1.1){
+   let best=null
+   for(const r of [.9,1.7,2.6]){
+    for(let a=0;a<8;a++){
+     const u=x+r*Math.cos(a*.7854),v=z+r*Math.sin(a*.7854),l=lean(chart,u,v)
+     if(l<.8&&(!best||l<best[2]))best=[u,v,l]
+    }
+    if(best)break
+   }
+   if(!best||reserved(chart,best[0],best[1])||chart.treeFree?.(best[0],best[1]))continue
+   [x,z]=best
+  }
+  const y=chart.height(x,z),pool=c.still(x,z)
+  if(y<-.3||pool!==null&&pool-y>.35&&kind!==wood.dead)continue
+  const v=at(i+78,j-98+n*713),angle=6.2831853*at(i+4+n*389,j-327),patch=field(x*.011,z*.011),clump=field(x*.031+7,z*.031)
+  const ground=coverAt(tile,x,z),wet=y<1.1||c.kind(x,z)===2,vein=timberAt(x,z)
+  let form
+  if(vein&&v<(leafy(kind)?.85:.6))form=vein==='maple'?2:vein==='gum'?3:0
+  else if(vein==='gum'&&v<.5)form=3
+  else if(kind>=wood.named)form=kind===wood.named&&height>14&&v<.45?4:kind-wood.named
+  else if(kind===wood.dead)form=13
+  else if(kind===wood.pine){
+   // Old white pines overtop the rest. Jack and red pine keep to the driest rock.
+   const dry=ground===grounds.rock||ground===grounds.juniper||c.soil(x,z)==='sand'
+   form=height>14&&v<.45?4:dry&&v>.86?8:v>.8-.35*clump*(dry?1:.4)?12:0
+  }else if(kind===wood.spruce)form=wet?3:v<.45+.3*(patch-.5)?7:3
+  else if(kind===wood.cedar)form=11
+  else if(kind===wood.tamarack)form=15
+  else if(kind===wood.light)form=wet&&v<.3?6:v<.25+.85*patch?1:9
+  else form=wet?v<.72?6:v<.8?14:5:v<.18+.7*patch?2:v<.62+.3*clump?6:v<.86?10:5
+  // One that is green to the ground needs its boughs clear of the road too.
+  if(skirts[form]&&track(x,z,1.5))continue
+  const s=height/15,id=(i+16384+(j+16384)*32768+n*cells).toString(36)
+  first={id,type:'tree',name:treeNames[form],x,y,z,s,angle,height,diameter:t.wide,radius:stout[form]*s,form,stand:'',next:first}
+ }
+ if(first)return first
+ // An orchard is planted by the player's own chart.
+ const seed=seedAt(i,j),x=(i+.115+.77*(seed&65535)/65536)*spacing,z=(j+.115+.77*(seed>>>16)/65536)*spacing
+ if(within&&!within(x,z)||chart.fast(x,z)<.1||reserved(chart,x,z)||chart.treeFree?.(x,z))return null
+ const y=chart.height(x,z),v=at(j+375,i),angle=6.2831853*at(i+4,j-327),id=(i+16384+(j+16384)*32768).toString(36)
+ if(y<.1)return null
+ const pool=c.still(x,z)
+ if(pool!==null&&pool-y>.02)return null
+ const grows=c.kind(x,z)===5&&roadGap(z)>=4.4&&planted(chart,x,z)
+ if(grows){
+  if(at(i,j-94)>(grows===3?.8:.2))return null
+  const s=grows===3?.62+.3*v:.98+.34*v
+  return {id,type:'tree',name:treeNames[grows],x,y,z,s,angle,height:15*s,radius:stout[grows]*s,form:grows}
+ }
+ // Loose stone lies in the woods and at the foot of a ledge. The bare
+ // backs were swept clean by the ice, and what juts from them is surveyed.
+ if(yardAt(chart,x,z,3))return null
+ const ore=workings(x,z)||!!mineralAt(x,z,0),ground=coverAt(tile,x,z),shelf=field(x*.041,z*.046+83)
+ const much=(ore?1.5:ground===grounds.woods?.66:ground===grounds.rock||ground===grounds.juniper?.34:ground===grounds.heath?.45:0)*(y<1.2&&!ore?.4:1)
+ if(at(i-19,j)<(.18+shelf*.44)*much&&lean(chart,x,z)<1){
+  // A vein was worth staking because it lies in blocks one can swing at.
+  const s=max(ore&&v>.2?.72:0,(.3+1.1*v*v)*(.6+.8*shelf))
+  if(track(x,z,s*.78+.15))return null
+  return {id,type:'rock',name:'Shield granite',x,y,z,s,angle,height:s*(.42+.5*at(j,i+5)),radius:s*.78,form:seed%3,stand:''}
+ }
+ return null
+}
 export function groveCell(chart,i,j,within){
+ const real=chart.country?.woodsAt?.((i+.5)*spacing,(j+.5)*spacing)
+ if(real)return standing(chart,i,j,real,within)
  const tile=chart.country?.crowns?.((i+.5)*spacing,(j+.5)*spacing)
  if(tile?.trees){
   const tree=measured(chart,i,j,tile,within)

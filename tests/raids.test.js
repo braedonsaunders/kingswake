@@ -316,7 +316,9 @@ test('all seven stages of a raid and the watch get through a furnished yard',t=>
     const stop=mate?(m?'friend ':'foe ')+mate.e.name:folk?(m?'foe ':'friend ')+folk.n:blocks(p.travel)?(m?'foe':'friend')+' player':wall?'furniture '+wall.kind:'nobody'
     t.diagnostic('stage '+stage+' · '+call.st+' · '+(who.name||who.n)+' against '+stop+' at '+world.w.time)
    }
-   if(clutter.some(b=>structureCollision(b,{...at,y:at.y??world.atlas.height(at.x,at.z)},0)))inside++
+   // On this slope a deck stands half a metre up. Whoever crosses it walks on it.
+   const y=at.y??clutter.reduce((y,b)=>b.kind==='deck'&&Math.max(Math.abs(at.x-b.x),Math.abs(at.z-b.z))<1.6?Math.max(y,b.y):y,world.atlas.height(at.x,at.z))
+   if(clutter.some(b=>structureCollision(b,{...at,y},0)))inside++
   }
   const done=u.run(600,()=>{
    if(call.st==='talk'){

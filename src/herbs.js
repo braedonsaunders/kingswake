@@ -48,7 +48,7 @@ const makes={
   }
  },
  juniper(b){
-  for(let i=0;i<9;i++){const a=i/9*PI*2+.2,d=.05+.13*(i%3),h=.5+.07*(i%3);frond(b,23,[d*sin(a),-.06,d*cos(a)],[d*2.4*sin(a),h,d*2.4*cos(a)],[1.0*cos(a+.9),0,-1.0*sin(a+.9)],.92,0xffffff,i%2?1:-1)}
+  for(let i=0;i<9;i++){const a=i/9*PI*2+.2,d=.05+.13*(i%3),h=.5+.07*(i%3);frond(b,23,[d*sin(a),-.06,d*cos(a)],[d*2.4*sin(a),h,d*2.4*cos(a)],[1.0*cos(a+.9),0,-1.0*sin(a+.9)],.92,0xe4dca2,i%2?1:-1)}
   // The berries take two years to ripen, so there are green ones among the blue.
   for(let i=0;i<78;i++){
    const a=i*2.39996,q=sqrt((i+.5)/78),y=.14+.4*sqrt(max(0,1-q*q))+.05*sin(i*5),r=.47*q+.06,s=.0125+.003*(i%3)

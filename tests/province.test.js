@@ -6,6 +6,7 @@ import {Raycaster,Vector3,MeshBasicMaterial,DoubleSide} from 'three'
 import {World} from '../server/world.js'
 import {ashore} from '../server/expedition.js'
 import {loadAtlas} from '../server/atlas.js'
+import {loadAtlas as charted} from './bareLake.mjs'
 import {outpostError,realmLand,square,walkable} from '../shared/lakeside.js'
 import {marches} from '../shared/marches.js'
 import {footing,tieFloor} from '../shared/foundation.js'
@@ -305,6 +306,8 @@ test('road combat uses the shared kit, pays one chest to two arrivals, persists 
 
 
 test('cached shoreline parity agrees with the exact polygon through corners and islands',()=>{
+ // The polygon is the chart's. Beside it the laser has the last word.
+ const atlas=charted()
  // Scan whole rings at selected latitudes, including shared endpoints and
  // cache boundaries. This reference bypasses both acceleration structures.
  for(const i of [0,7,46,201,399,650,712,917,1037]){

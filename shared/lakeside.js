@@ -132,26 +132,33 @@ export function widened(chart,then,box){
 // Laser heights came to all the land at once. Whatever was planted before
 // keeps the ground it was planted in, wherever that ground has moved.
 export function laserGround(chart,land,earth){
+ return shifted(chart,chart.heightBeforeLaser,land,earth)
+}
+// And then the raw returns gave the rock its edges and the lake its shore.
+export function cragGround(chart,land,earth){
+ return shifted(chart,chart.heightBeforeCrags,land,earth)
+}
+function shifted(chart,then,land,earth){
  const boxes=[],seen=new Set()
- if(!chart.heightBeforeLaser)return boxes
- const moved=(x,z)=>Math.abs(chart.height(x,z)-chart.heightBeforeLaser(x,z))>.2
+ if(!then)return boxes
+ const moved=(x,z)=>Math.abs(chart.height(x,z)-then(x,z))>.2
  planted(land,earth,(o,dx,dz,box)=>{
   const b=footprint(o,dx,dz,box)
   if(!b||seen.has(b.join()))return
   seen.add(b.join())
   for(let x=b[0];x<b[2]+4;x+=4)for(let z=b[1];z<b[3]+4;z+=4){
    if(!moved(Math.min(x,b[2]),Math.min(z,b[3])))continue
-   boxes.push(widened(chart,chart.heightBeforeLaser,b))
+   boxes.push(widened(chart,then,b))
    return
   }
  })
  return boxes
 }
 
-// The boxes of the first survey lie over those of the second, since what
+// The boxes of an older survey lie over those of a later one, since what
 // stood before both must have the older ground.
-export function retainedGround(base,boxes,laser){
- const layers=[[laser,base.heightBeforeLaser],[boxes,base.heightBeforeSurvey]].filter(([list,then])=>list?.length&&then).map(([list,then])=>{
+export function retainedGround(base,boxes,laser,crags){
+ const layers=[[crags,base.heightBeforeCrags],[laser,base.heightBeforeLaser],[boxes,base.heightBeforeSurvey]].filter(([list,then])=>list?.length&&then).map(([list,then])=>{
   const cells=new Map()
   for(const b of list){
    const [x0,z0,x1,z1,wide=blend]=b
@@ -196,8 +203,8 @@ export function retainedGround(base,boxes,laser){
  return {...base,treeFree,height:protect(base.height),fast:protect(base.fast||base.height)}
 }
 
-export function realmLand(base,history=[],boxes,laser){
- const chart=retainedGround(base,boxes,laser)
+export function realmLand(base,history=[],boxes,laser,crags){
+ const chart=retainedGround(base,boxes,laser,crags)
  const map=new Map(),flooded=new Map(),local=new Map(),bands=new Map()
  const numbers=new WeakMap()
  let version=0

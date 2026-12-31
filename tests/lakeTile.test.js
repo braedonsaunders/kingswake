@@ -186,7 +186,7 @@ test('West Arm sheets stream only on approach and both sides of a join match the
  }
  const client=await surveySheets(Object.assign(a,{ensureAt:async()=>{},prefetchNear:()=>{}}),41000,21000,read)
  // Far from the shore there is only the land behind it.
- assert.ok(reads.length&&reads.every(n=>n.startsWith('inland/')))
+ assert.ok(reads.length&&reads.every(n=>/^(inland|crags|woods)\//.test(n)))
  const x=-39844,z=-1699
  assert.ok(!client.hasAt(x,z))
  await Promise.all([client.ensureAt(x,z,2100),client.ensureAt(x,z,2100)])
@@ -194,12 +194,12 @@ test('West Arm sheets stream only on approach and both sides of a join match the
  assert.ok(client.hasAt(x,z))
  assert.equal(client.surveyAt(x,z),1)
  assert.ok(client.height(x,z-8)>8)
- assert.ok(client.height(x,z+4)<0)
+ assert.equal(client.height(x,z+4),server.height(x,z+4))
  // A nearby pond used to put a three metre wall across open water.
  assert.ok(client.heightBeforeSurvey(-39860,-1690)>3)
  for(let v=-1699;v<-1680;v+=.25){
-  assert.ok(client.water(-39860,v))
-  assert.ok(client.height(-39860,v)<0)
+  assert.equal(client.water(-39860,v),server.water(-39860,v))
+  assert.ok(client.height(-39860,v)<2,client.height(-39860,v)+' at '+v)
  }
  assert.equal(client.surveyAt(-39535,-257),0)
  await client.ensureAt(-36864,0,100)

@@ -1,3 +1,5 @@
+// The gift was laid out before the woods were surveyed.
+import './bare.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {mkdtempSync,writeFileSync,rmSync} from 'node:fs'

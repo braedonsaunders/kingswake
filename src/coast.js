@@ -39,7 +39,7 @@ function coastBuilder(land,n,edge){
  let worker,ready=false,serial=0
  function stop(){
   worker?.terminate()
-  land.onStamp=land.onSheet=land.onDrop=null
+  land.onStamp=land.onSheet=land.onDrop=land.onWoods=land.onNoWoods=null
   ready=false
   for(const request of waiting.values())request.failed=true
   waiting.clear()
@@ -55,6 +55,8 @@ function coastBuilder(land,n,edge){
   worker.postMessage({survey:land.snapshot(),n,edge})
   land.onSheet=sheet=>worker.postMessage({sheet})
   land.onDrop=drop=>worker.postMessage({drop})
+  land.onWoods=woods=>worker.postMessage({woods})
+  land.onNoWoods=noWoods=>worker.postMessage({noWoods})
   land.onStamp=(tx,ty,w,h,c,f,tile)=>worker.postMessage({tile:[tx,ty,w,h,c.slice(),f.slice(),tile]})
  }catch{stop()}
  const send=grid=>{
@@ -180,6 +182,7 @@ export function coasts(scene,chart,quality,sky,renderer){
  let arriving
  let far=12288,stream
  const lod=quality==='high'?.88:quality==='low'?.46:.56
+ const edge=quality==='high'?1.35:quality==='low'?1.6:1.7,close=quality==='high'?18:quality==='low'?14:20
  let cx=Infinity,cz=Infinity,revision=0,budget=0,pending=false,urgent=false,lastVersion=0,spade=false,rush=0,strokes=0
  const span=8192
  // Laser ground that arrives after a tile was built over the old chart
@@ -192,7 +195,7 @@ export function coasts(scene,chart,quality,sky,renderer){
    const [x,z,size]=key.split(':').map(Number)
    if(!under(x,z,size))continue
    if(tile.bank){root.remove(tile.mesh);tile.bank.dispose();store.delete(key);continue}
-   tile.renew=null
+   tile.renew=null;tile.sharp=undefined
    if(tile.job)tile.job=shoreTileJob(chart,mat,x,z,size,n,net,stream)
    else tile.stale=true
   }
@@ -299,7 +302,11 @@ export function coasts(scene,chart,quality,sky,renderer){
   // Only split 32 m leaves down to 16 m when terrain edits exist in that square,
   // or when somebody stands there with a spade: then it is ready before they dig.
   const hasEdit=size===32&&chart.map&&(chart.map.has(square(x,z))||chart.map.has(square(x+16,z))||chart.map.has(square(x,z+16))||chart.map.has(square(x+16,z+16)))||size===32&&spade&&dist<64
-  if(size>32&&dist+altitude*altitude<size*size*lod*lod||hasEdit&&dist<3600){
+  // Walls and ledges keep their edges further out, and near by they are
+  // drawn every quarter of a metre.
+  tile.sharp??=size<=128&&!!country?.ragged?.(x,z,size)
+  const reach=size*lod*(tile.sharp?edge:1),near=dist+altitude*altitude
+  if(size>32&&near<reach*reach||size===32&&tile.sharp&&near<close*close||hasEdit&&dist<3600){
    const s=size/2
    const u=cx<x+s?0:s,v=cz<z+s?0:s
    // A deeper subtree cannot draw until its three neighbours exist.

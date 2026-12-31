@@ -41,7 +41,8 @@ test('a shaft teaches each first find, and a claimed lens stays exhausted across
  }
  const after=new World(JSON.parse(JSON.stringify(world.save())))
  for(const e of after.earth)if(e.pocket?.startsWith('lode:')){
-  assert.equal(deposit(after.earth,e.x,e.lo,e.z,100),undefined)
+  // The foot of the cut may reach into the next lens. That one is still there.
+  assert.notEqual(deposit(after.earth,e.x,e.lo,e.z,100)?.pocket,e.pocket)
  }
 })
 

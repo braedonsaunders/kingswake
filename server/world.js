@@ -128,7 +128,7 @@ export class World{
   kinfolk(this)
   const v=this.w.province
   keepGround(this,chart,saved)
-  initNavy(this,realmLand(chart,this.earth,this.retained,this.laser))
+  initNavy(this,realmLand(chart,this.earth,this.retained,this.laser,this.crags))
   this.deliveries=saved?.deliveries||{}
   for(const p of Object.values(this.people)){if(saved)restoreCabins(p);register(this,p)}
   this.steamTracks=saved?.steamTracks||{}
@@ -154,7 +154,7 @@ export class World{
   return {ground:groundVersion,...this.kept(),version:goodsVersion,separateLegs:true,towns:this.towns,deliveries:this.deliveries,steamTracks:this.steamTracks,w:this.w,people:this.people,earth:this.earth,ghosts:this.ghosts,said:this.said}
  }
  // The rectangles where an older ground is still in force.
- kept(){return {...this.retained.length?{oldGround:this.retained}:{},...this.laser.length?{laserGround:this.laser}:{}}}
+ kept(){return {...this.retained.length?{oldGround:this.retained}:{},...this.laser.length?{laserGround:this.laser}:{},...this.crags.length?{cragGround:this.crags}:{}}}
  add(key,name){
   const fresh=!Object.hasOwn(this.people,key)
   if(fresh){

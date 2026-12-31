@@ -366,12 +366,20 @@ export function plot(chart,start,end,h=hulls[start.hull]||hulls.swift){
  }
  return []
 }
+const berth=14
 function search(chart,start,end,hop,need,fine){
  const depth=chart.fast||chart.height,water=Math.max(need+.35,hop===120?4:2.5)
  const safe=(x,z)=>depth(x,z)<(hop===120?-4.6:-1.9)
  const clear=(a,b,near=false)=>channel(chart,a,b,near?need:water,fine?1.5:near?3:10)
+ // The laser found the reefs, and their tips are sharp. A long leg leaves
+ // each of them a few metres to either side of the hull.
+ const roomy=(a,b)=>{
+  if(!clear(a,b))return false
+  const l=range(a,b)||1,x=(b.z-a.z)/l*berth,z=(a.x-b.x)/l*berth
+  return clear({x:a.x+x,z:a.z+z},{x:b.x+x,z:b.z+z})&&clear({x:a.x-x,z:a.z-z},{x:b.x-x,z:b.z-z})
+ }
  const dest={x:end.x,z:end.z}
- if(clear(start,end))return [dest]
+ if(roomy(start,end))return [dest]
  const open=[],cost=new Map(),done=new Set()
  function offer(node){
   let i=open.length
@@ -412,12 +420,12 @@ function search(chart,start,end,hop,need,fine){
     let low=i-1
     for(let step=2;next>0;step*=2){
      low=Math.max(0,i-step)
-     if(!clear(path[i],path[low]))break
+     if(!roomy(path[i],path[low]))break
      next=low
     }
     while(next-low>1){
      const mid=(next+low)>>1
-     if(clear(path[i],path[mid]))next=mid
+     if(roomy(path[i],path[mid]))next=mid
      else low=mid
     }
     route.push(path[next]);i=next

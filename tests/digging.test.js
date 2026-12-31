@@ -138,7 +138,7 @@ test('the lake levels a rough patch to the height that was asked for, and to no 
  const n=world.earth.length;go(x0,z0,true,H+500);assert.ok(world.earth.length===n||world.earth.at(-1).level<H+2)
 })
 test('one stroke fills a deep hole to the height, from the rim and from the bottom, and nobody is buried',()=>{
- const world=new World(),p=world.add('a','Elm'),t=world.atlas,x0=-21000,z0=383,H=Math.round(t.height(x0,z0)*100)/100
+ const world=new World(),p=world.add('a','Elm'),t=world.atlas,x0=-21310,z0=219,H=Math.round(t.height(x0,z0)*100)/100
  p.first={s:9};p.tool='shovel';p.goods.stone=0
  const dig=e=>{t.apply(e);world.earth.push(e)},go=(fill,level)=>{world.w.time+=1;world.action(p,{type:'expedition',op:'attack',fill,stroke:3,width:300,level})}
  for(let y=H;y>H-4;y-=.8)for(const x of [-1.6,0,1.6])for(const z of [-1.6,0,1.6])dig({x:x0+x,y,z:z0+z,r:1.45})

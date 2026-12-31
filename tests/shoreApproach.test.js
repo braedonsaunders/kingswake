@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {loadAtlas} from '../server/atlas.js'
+import {loadAtlas} from './bareLake.mjs'
 import {siteById,siteLawn,toWorld} from '../shared/sites.js'
 import {at} from '../shared/field.js'
 import {dressPoint} from '../src/ground.js'

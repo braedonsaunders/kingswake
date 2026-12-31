@@ -4,7 +4,7 @@ import {World} from '../server/world.js'
 import {veins,stands,outcrops,bend,mineralAt} from '../shared/resources.js'
 import {reserveAt} from '../shared/reserves.js'
 import {nearbyGrove,aimGrove} from '../shared/grove.js'
-import {seamOf,seamAt,seams,again} from '../shared/materials.js'
+import {seamOf,seamAt,seams,again,richPocket} from '../shared/materials.js'
 import {rockStrikes} from '../shared/woods.js'
 
 const world=new World(),a=world.atlas.source
@@ -45,7 +45,7 @@ test('two miners share the same outcrop and can work neighbouring rocks independ
  for(const q of veins.filter(v=>v.length>=750)){
   const game=new World(),p=game.add('rowan','Rowan'),b=game.add('reid','Reid'),{w}=game,v=w.province
   w.time=780
-  const rocks=dry(q,55).filter(r=>seamOf(r)===q.k&&aimGrove(a,{x:r.x,z:r.z+r.radius+.7,y:r.y,yaw:0})?.id===r.id)
+  const rocks=dry(q,55).filter(r=>seamOf(r)===q.k&&!richPocket(r,q.k)&&aimGrove(a,{x:r.x,z:r.z+r.radius+.7,y:r.y,yaw:0})?.id===r.id)
   function mine(player,r){
    delete player.district;player.tool='pick';player.travel={x:r.x,z:r.z+r.radius+.7,y:r.y,yaw:0,pitch:-.2,steps:0}
    for(let i=0;i<=rockStrikes(r)*3;i++){
