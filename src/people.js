@@ -1,3 +1,4 @@
+import {posedBody} from './bodySpace.js'
 import {followActor} from './webgpu/livingBatches.js'
 import {posture} from '../shared/posture.js'
 import {arms as fieldArms,isThrown,trap} from '../shared/weapons.js'
@@ -1297,7 +1298,7 @@ export function makePerson(kind, as, aboard, carries) {
   // back like something on a spring. Directions are the world's; the figure
   // turns them to its own.
   const jolt={x:0,z:0,vx:0,vz:0,hx:0,hz:0,ache:0,until:-9};
-  let bullet,previous
+  let bullet,previous,contact
   function buckle(hit,time,weight){
     const t=hit.age=max(.008,time-hit.at)
     hit.load=hit.ball*weight*smoothstep(t,0,.16)*(1-smoothstep(t,.18,.38+.43*hit.ball))
@@ -1335,12 +1336,17 @@ export function makePerson(kind, as, aboard, carries) {
     if(wound?.ball){
       // Start from the pose on the last frame. A second round catches
       // someone already off balance, without first standing them up.
+      contact=null
       previous=bullet
       bullet={...wound,at:lastTime}
       jolt.until=-9
       return
     }
-    if(stop){jolt.until=lastTime+stop;jolt.still=hips.position.clone();}
+    // Hold the actual guard or swing at the instant of contact. By
+    // the next message the attack itself may have been called off.
+    jolt.until=lastTime+stop
+    jolt.still=hips.position.clone()
+    contact=[hips,chest,head,...limbs.flatMap(l=>[l.arm,l.elbow,l.hand,l.thigh,l.calf,l.foot])].map(b=>[b,b.quaternion.clone()])
     const a=group.rotation.y,c=cos(a),n=sin(a);
     jolt.vx+=(x*c-z*n)*power*(flip?-10:10);jolt.vz+=(x*n+z*c)*power*10;
     jolt.ache=max(jolt.ache,min(1,.55+power*.4));
@@ -1404,7 +1410,28 @@ export function makePerson(kind, as, aboard, carries) {
   // The string runs from hand to hand, so it waits until both are in place.
   let string=null;
   function update(...a){
-    string=null;if(pose(...a)!==true&&flip)turnOver();
+    posedBody(group)
+    // A fighter can fall on the tick the wound arrives. Keep the
+    // last stride even when there is no further walking update.
+    if(typeof group.shotId==='number'&&group.parent?.isScene){
+      const {x,z}=group.position,t=a[0],s=group.stride??={x,z,t,vx:0,vz:0}
+      const dt=t-s.t
+      if(dt>0){
+        const k=dt<.2&&Math.hypot(x-s.x,z-s.z)<dt*12?1/dt:0
+        s.vx=(x-s.x)*k;s.vz=(z-s.z)*k;s.x=x;s.z=z;s.t=t
+      }
+    }
+    string=null
+    if(pose(...a)!==true){
+      if(flip)turnOver()
+      if(contact){
+        const k=1-smoothstep(lastTime-jolt.until,0,.13)
+        if(k){
+          hips.position.lerp(jolt.still,k)
+          for(const [b,q] of contact)b.quaternion.slerp(q,k)
+        }else contact=null
+      }
+    }
     if(string){if(over<0)group.updateMatrixWorld(true);bow(...string);}
   }
   let duck=0,crawl=0,run=0
@@ -1413,7 +1440,7 @@ export function makePerson(kind, as, aboard, carries) {
     lastTime=time;
     // Steel bites, and for an instant neither of them can move.
     if(time<jolt.until&&actor.fall==null){
-      const shake=.016*sin(time*190)*min(1,(jolt.until-time)*18);
+      const shake=.004*sin(time*190)*min(1,(jolt.until-time)*18);
       hips.position.copy(jolt.still);hips.position.x+=shake;hips.position.z+=shake*.6;
       return true;
     }
@@ -1428,7 +1455,7 @@ export function makePerson(kind, as, aboard, carries) {
     const tool=swimmer?'hands':actor.tool==='sword'&&actor.gear?.steel?'steel':
       actor.tool==='axe'&&actor.gear?.axe?'hardwood':actor.tool||'sword';
     if(figure){
-      mesh.geometry=nearness(looks,mesh);mesh.fitPlate?.();
+      mesh.geometry=nearness(looks,mesh);mesh.fitPlate?.(time,walk,actor,run);
       hips.visible=ready(mesh);
     }
     if(!o.cape){grasp(1,0);grasp(-1,figure?0:1);}
@@ -2011,12 +2038,12 @@ export function makePerson(kind, as, aboard, carries) {
     return true;
   };
   const armament=()=>o.player?held:o.archer?knife:weapon;
-  group.shotBones=bones;
   // Drivers have to put their hands on the wheel first. Add the same
   // impulse as a fighter after the last of the working poses.
   group.takeShot=(hit,age,heading)=>{
     hips.position.y-=buckle(hit,age,1)
     bendShot(hit,heading,flip?-1:1,1)
   }
+  group.clearanceBones=bones;group.shotBones=bones;
   return {group,update,grasp,fittings,mirror:turnOver,hold,lengthen,figure,struck,edge,bones,beat:v=>{cycle=v;measured=true},get weapon(){return armament()},speak:bones.lids?speak:null};
 }

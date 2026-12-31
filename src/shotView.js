@@ -16,7 +16,7 @@ export function joints(root,bones,beast=false,id=null){
  }
  return data
 }
-export function sight(scene,camera,time,k){
+export function sight(scene,camera,time,k,actorTime){
  const eye=new Vector3().setFromMatrixPosition(camera.matrixWorld),dir=new Vector3(0,0,-1).transformDirection(camera.matrixWorld)
  const yaw=Math.atan2(dir.x,-dir.z),pitch=Math.asin(dir.y),near=[],v=new Vector3(),mat=new Matrix4(),gun=guns[k]
  // A child, or a ghost, is not there to be hit. Theirs is the id that is false.
@@ -52,5 +52,5 @@ export function sight(scene,camera,time,k){
   if(bytes>1550)break
   poses.push(data)
  }
- return {eye,yaw,pitch,time,poses,smooth:1}
+ return {eye,yaw,pitch,time,actorTime,poses,smooth:1}
 }

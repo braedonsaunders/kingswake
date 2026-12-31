@@ -1,4 +1,5 @@
 import {finishHits} from './humanImpact.js'
+import {roomForEyes} from './bodySpace.js'
 import {railway} from '../shared/cities/blocks.js'
 import {railCompanion} from '../shared/cities/station.js'
 import {rounds} from '../shared/steamers.js'
@@ -524,7 +525,7 @@ export async function province(renderer,chart,g,api,ready){
     if(landing)yield
     if(landing)yield* steps('sites',sites.landing(elapsed,camera))
     else g.safe('sites',()=>sites.update(elapsed,camera))
-    g.safe('way marks',()=>marks.update(camera.position,g.w))
+    g.safe('way marks',()=>marks.update(camera.position,g.w,g.population))
     if(landing)yield
     if(landing&&farms.landing)yield* steps('farms',farms.landing(elapsed,camera))
     else g.safe('farms',()=>farms.update(elapsed,camera))
@@ -751,6 +752,7 @@ export async function province(renderer,chart,g,api,ready){
   }
   if(landing)yield
   g.safe('self',()=>self.update(helm.rower??(helm.ashore&&g.walker?.row&&!g.p.doing?.track?skiffs.seatOf({travel:g.walker}):self.dancing()?self.dance():self.seated()?self.sit(camera):self.strumming()?self.stand(camera):null)))
+  roomForEyes(scene,camera,walker&&helm.ashore&&!walker.ride&&!g.parley?.busy&&!g.soar?.on?walker:null)
   // A moving hull can travel many shadow texels in a single frame.
   // Keep the deck and water in sync with the current rig and hull pose.
   shadowGap++

@@ -44,6 +44,19 @@ export function makeMotion(){
  }
 }
 export const actorTime=w=>w.time-(timelines.get(w)?.delay??actorDelay)
+// A late packet can skip straight to the recovery. Show contact once,
+// then catch up without changing the server clock or the next warning.
+export function actorAction(o,e,now){
+ if(!e.swung||e.wind||e.move==='shot'||e.move==='arrow')return e
+ if(o.strike!==e.swung){
+  o.strike=e.swung
+  const late=now-e.swung
+  o.contact=late>0&&late<.4?now:null
+ }
+ const start=o.contact
+ if(start==null||now<start||now>=start+.16)return e
+ return {...e,swung:start-(start-e.swung)*(now-start)/.16}
+}
 export function actorStep(o,q,w,id=q.id){
  const stamp=w.stamp
  if(!Number.isFinite(stamp))return q

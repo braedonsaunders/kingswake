@@ -146,6 +146,8 @@ test('shots work from steamer deck to shore, into moored ship decks, and leave n
  assert.ok(foe.hp<80,'bandit on pier took damage from steamer deck')
 
  // 2. Person standing on a moored player ship can be shot over the bulwark from shore, while a hull shot stops on the hull.
+ // The default port watch stands between this ray and the deckhand.
+ b.ship.crew=0
  b.ship.active=false;b.ship.hull='swift';b.ship.x=shoreSpot.x+16;b.ship.z=shoreSpot.z;b.ship.yaw=0;b.ship.hp=155
  p.travel={x:shoreSpot.x,y:shoreY,z:shoreSpot.z,yaw:0,pitch:0,steps:0,swim:false,depth:0}
  const onMoored={id:++w.w.serial,hp:80,kind:'bandit',name:'Deckhand',wild:true,x:b.ship.x,y:1.35,z:b.ship.z,angle:0,walk:0,stun:900,next:900,wind:0,beat:0}

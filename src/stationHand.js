@@ -1,3 +1,4 @@
+import {peopleStep} from './peopleStep.js'
 import {child,absent,reactionAt} from '../shared/citizens.js'
 
 const games=new WeakMap()
@@ -8,7 +9,7 @@ export function bindStations(throng,game){games.set(throng,game)}
 export function stationHand(throng,person,key){
  const hand=throng.add(person)
  if(key===null)return hand
- const {put,hide,leave}=hand
+ const {put,hide,leave}=hand,kid=child(person)
  const q={person,hand,station:true,cast:{}}
  function release(){
   if(q.live?.get(q.key)===q)q.live.delete(q.key)
@@ -16,14 +17,21 @@ export function stationHand(throng,person,key){
  hand.hide=()=>{release();hide()}
  hand.leave=()=>{release();leave()}
  hand.put=(x,y,z,a,clip,run,prop)=>{
-  const game=games.get(throng),k=key??hand.shotId
+  const game=games.get(throng),k=key??(hand.shotId||hand.populationKey)
   if(!game||!k){put(x,y,z,a,clip,run,prop);return}
   if(absent(game.w,k)){hand.hide();return}
-  if(q.key!==k)release()
-  q.cast.id=k.slice(0,k.lastIndexOf("."));q.live=game.population.live;q.key=hand.populationKey=k;hand.shotId=child(person)?false:k
+  if(q.key!==k){
+   release()
+   q.cast.id=k.slice(0,k.lastIndexOf('.'));q.key=hand.populationKey=k
+  }
+  if(kid)hand.shotId=false
+  else hand.shotId=k
+  q.live=game.population.live
   const old=q.live.get(k)
-  if(old&&!old.station){old.release?.();old.hand.leave()}
-  q.live.set(k,q)
+  if(old!==q){
+   if(old&&!old.station){old.release?.();old.hand?.leave()}
+   q.live.set(k,q)
+  }
   const f=game.w.province.justice?.flights?.[k]?null:reactionAt(game.w,k)
   if(f){
    a=f.a;clip=f.clip;run=f.run;prop=null
@@ -31,9 +39,10 @@ export function stationHand(throng,person,key){
    if(!person.mobile){x=q.stop.x;y=q.stop.y;z=q.stop.z}
    a=Math.atan2(x-q.face.x,z-q.face.z);clip='chat';run=game.w.time;prop=null
   }
-  Object.assign(q,{x,y,z,a,clip,run,prop})
+  q.x=x;q.y=y;q.z=z;q.a=a;q.clip=clip;q.run=run;q.prop=prop
   if(!hand.resident&&!person.ship)game.population.wearTownKit(hand,game.w.province?.outfits?.[k]||person)
-  put(x,y,z,a,clip,run,prop)
+  if(!person.mobile&&!person.ship)peopleStep(q,game.clock)
+  put(q.x,q.y,q.z,q.a,q.clip,q.run,q.prop)
  }
  return hand
 }

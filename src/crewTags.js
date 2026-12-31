@@ -34,19 +34,20 @@ function muster(g,eye,list){
  const close=p=>hypot(p.x-eye.x,p.z-eye.z)<=45
  for(const h of g.w.province?.holds||[]){
   const call=g.hearths?.[h.id]?.call
-  if(call?.k!=='raid'||call.st!=='war'||!manages(h,g.p)||hypot(eye.x-h.x,eye.z-h.z)>150)continue
+  if(call?.k!=='raid'||call.st!=='war'&&!call.withdrawing||!manages(h,g.p)||hypot(eye.x-h.x,eye.z-h.z)>150)continue
   fighting=true
   const live=g.holds?.live.get(h.id);if(!live)continue
   for(const [id,f] of live.folk){
    const q=f.q
    if(!f.seen||!q||q.kid||q.st||q.in||!close(f))continue
    const duty=call.militia?.includes(id)||q.militia?'Militia':'Townsperson'
-   list.push({id:workerKey(h.id,id),name:q.n,duty,feet:f,low:q.a==='dazed'})
+   const low=q.a==='dazed'
+   list.push({id:workerKey(h.id,id),name:q.n,duty:low?duty+' · Down':duty,feet:f,low})
   }
   const at=live.archer?.group.position
   if(call.aid&&at&&close(at)&&!absent(g.w,'aid.'+h.id))list.push({id:'aid.'+h.id,name:factions[call.aid.faction].name,duty:'Ally',feet:at})
  }
- if(!fighting)return
+ if(!fighting)return false
  const ship=g.p.ship,hull=ship&&g.drawnHull?.(ship.id)
  if(hull?.visible&&hypot(ship.x-eye.x,ship.z-eye.z)<90){
   let n=0
@@ -61,6 +62,24 @@ function muster(g,eye,list){
   const o=list[i]
   if(!o.feet&&ship&&o.ship?.id===ship.id)list[i]={...o,shipmate:true}
  }
+ return true
+}
+// An attacker crossing in front of a wounded neighbour must never
+// appear to be wearing that neighbour's name. Smoke stays transparent.
+function attackers(g,camera,v){
+ const bounds=[]
+ for(const e of g.w.province.enemies||[]){
+  if(!e.group?.startsWith?.('raid:')||e.hp<=0)continue
+  const at=g.actorOf?.(e.id)?.group.position||e,d=hypot(at.x-camera.position.x,at.z-camera.position.z)
+  if(d>45)continue
+  v.copy(at).project(camera)
+  if(v.z>=1)continue
+  const bottom=(1-v.y)*innerHeight*.5
+  v.set(at.x,at.y+(e.boss?2.45:2),at.z).project(camera)
+  const x=(1+v.x)*innerWidth*.5,top=(1-v.y)*innerHeight*.5
+  bounds.push({x,top,bottom,d,r:(bottom-top)*.11})
+ }
+ return bounds
 }
 export function crewTags(g){
  const box=document.createElement('div'),tags=new Map(),v=new Vector3(),look=new Vector3();box.id='crew-tags';document.querySelector('#hud').before(box)
@@ -72,7 +91,7 @@ export function crewTags(g){
   if(show){
    camera.getWorldDirection(look)
    const list=mates(g),placed=[]
-   muster(g,camera.position,list)
+   const foes=muster(g,camera.position,list)&&attackers(g,camera,v)
    for(const o of list){
     const air=paths?.get(o.id),at=o.feet||air||(o.doing?.track&&moving(o,g.w.time,g.w))||whereabouts(o);if(!at)continue
     // On the same deck the name hangs over their head, close to.
@@ -81,9 +100,9 @@ export function crewTags(g){
     let t=tags.get(o.id)
     if(!t){const el=document.createElement('div');el.innerHTML='<b></b><small></small>';box.append(el);tags.set(o.id,t={el,name:el.firstChild,far:el.lastChild,x:at.x,y:at.y,z:at.z,said:'',h:0})}
     const feet=!o.feet&&(air||at.foot)&&crew?.get(o.id)?.group.position
-    const to=deck||feet||at,jump=air||deck||feet||hypot(at.x-t.x,at.z-t.z)>60,k=jump?1:1-exp(-dt*14);t.x+=(to.x-t.x)*k;t.y+=(to.y-t.y)*k;t.z+=(to.z-t.z)*k
+    const to=deck||feet||at,jump=o.feet||air||deck||feet||hypot(at.x-t.x,at.z-t.z)>60,k=jump?1:1-exp(-dt*14);t.x+=(to.x-t.x)*k;t.y+=(to.y-t.y)*k;t.z+=(to.z-t.z)*k
     const d=hypot(t.x-camera.position.x,t.z-camera.position.z,air||g.p.soar?t.y-camera.position.y:0)
-    v.set(t.x,t.y+(o.feet?o.low?.85:2.03+min(.4,d*.01):air?2.16:deck?2.02:at.ship?min(20,9+d*.01):(o.travel?.swim||['sleep'].includes(o.doing?.k)?.95:o.doing?.k==='sit'?1.62:2.12)+min(1.2,d*.006)),t.z).project(camera)
+    v.set(t.x,t.y+(o.feet?o.low?.85:2.04+min(1.2,d*.025):air?2.16:deck?2.02:at.ship?min(20,9+d*.01):(o.travel?.swim||['sleep'].includes(o.doing?.k)?.95:o.doing?.k==='sit'?1.62:2.12)+min(1.2,d*.006)),t.z).project(camera)
     // Out of the picture, the name waits at the edge they are beyond.
     const inFront=air?look.x*(t.x-camera.position.x)+look.y*(t.y-camera.position.y)+look.z*(t.z-camera.position.z)>0:v.z<1
     const seen=inFront&&Math.abs(v.x)<.97&&Math.abs(v.y)<1.02
@@ -100,16 +119,27 @@ export function crewTags(g){
     if(seen&&op>0){
      if(o.feet){
       const x=(1+v.x)*innerWidth*.5,head=(1-v.y)*innerHeight*.5
-      let y=head
+      if(foes.some(e=>e.d<d&&Math.abs(e.x-x)<e.r&&head+21>e.top&&head<e.bottom)){
+       keep.delete(o.id);continue
+      }
+      let y=head,pin=x<70?0:x>innerWidth-70?100:50
+      // At close quarters put the name beside the nearer shoulder.
+      // Lifting it above a tall hat can put it half a screen away.
+      for(const e of foes)if(e.d<d&&Math.abs(e.x-x)<e.r+68&&head>e.top-20&&head-34<e.bottom){
+       if(head-e.top<24)y=min(y,e.top-20)
+       else pin=e.x>x?100:0
+      }
+      const centre=x+(50-pin)*1.25
       // Keep names apart in a tight knot. The little tick stays over its owner.
       for(let i=0;i<placed.length;i++){
        const p=placed[i]
-       if(Math.abs(x-p.x)<132&&Math.abs(y-p.y)<35){y=p.y-36;i=-1}
+       if(Math.abs(centre-p.x)<132&&Math.abs(y-p.y)<35){y=p.y-36;i=-1}
       }
       y=max(40,y)
-      placed.push({x,y})
+      placed.push({x:centre,y})
+      t.el.style.setProperty('--pin',pin+'%')
       t.el.style.setProperty('--lift',Math.round(head-y)+'px')
-      t.el.style.transform=`translate(${Math.round(x)}px,${Math.round(y)}px) translate(-50%,-100%)`
+      t.el.style.transform=`translate(${Math.round(x)}px,${Math.round(y)}px) translate(-${pin}%,-100%)`
       continue
      }
      if(!t.h){t.h=t.el.offsetHeight;t.w=t.el.offsetWidth}

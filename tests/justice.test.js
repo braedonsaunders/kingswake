@@ -207,7 +207,12 @@ test('custody cancels queued attacks, prevents travel, fishing, crafting and mov
  tick(w,3);shore(w,p,'attack')
  assert.ok(w.marches.combat.cuts.length)
  p.gold=0
+ const fine=p.justice.fine
  law(w,p,'surrender',{duration:0})
+ assert.equal(p.justice.assessed,fine)
+ assert.equal(p.justice.town,group.d.port.name)
+ assert.equal(p.justice.how,'surrender')
+ assert.equal(p.justice.fine,0)
  assert.equal(w.marches.combat.cuts.length,0)
  assert.equal(p.justice.until,w.w.time+sentence(2))
  const [next,q]=restored(w)
@@ -462,4 +467,20 @@ test('an old warrant can be paid on the approach before the watch gives chase',(
  law(w,p,'pay')
  assert.equal(p.gold,40-fine)
  assert.equal(p.justice.level,0)
+})
+
+test('the watch sent to the street and the watch in the gun sights move on the same tick',()=>{
+ const {w,v}=crew()
+ let moved=false,last=new Map()
+ for(let i=0;i<18;i++){
+  tick(w)
+  const frame=w.marches.combat.frames.at(-1)
+  assert.equal(frame.time,w.w.time)
+  for(const {id,x,y,z} of v.justice.guards){
+   assert.deepEqual(frame.points.get(id),{x,y,z})
+   if(last.has(id)&&distance(last.get(id),{x,z})>.01)moved=true
+   last.set(id,{x,z})
+  }
+ }
+ assert.ok(moved)
 })

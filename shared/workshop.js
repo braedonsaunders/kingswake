@@ -92,8 +92,7 @@ export const recipes={
  sword:['bench','Steel blade','arms',{bar:3,peg:1},'steel',1,'Upgrade your sword to 46 base damage.'],
  arsenal:['bench','Master temper','master',{bar:1},'both',720,'Hone both tools and weapons together.'],
  parts:['gunsmith','Gun parts','locks',{bar:1,peg:1},'gunparts',3,'Trade them or use them here to make a gun.'],
- powder:['gunsmith','Powder','locks',{gold:2},'powder',10,'Prepare ten charges from imported powder.'],
- shot:['gunsmith','Shot','locks',{ore:1},'shot',10,'Ten rounds for any firearm.'],
+ ammo:['gunsmith','Ammo','locks',{gold:2,ore:1},'ammo',10,'Ten rounds for any firearm.'],
  ...Object.fromEntries([['musket','locks',{gunparts:2,wood:2}],['pistol','locks',{gunparts:3,wood:1}],['scatter','locks',{gunparts:3,bar:1,wood:1}],['repeater','master',{gunparts:5,bar:2,wood:2}],['rifle','master',{gunparts:5,bar:2,wood:2}]].map(([k,tech,cost])=>[k,['gunsmith',guns[k].name,tech,cost,k,1,guns[k].desc+' '+(guns[k].holds>1?guns[k].holds+' rounds, ':'')+guns[k].range+' m range, '+loadText(k)+'.']])),
  bayonet:['gunsmith','Socket bayonet','master',{bar:1,gunparts:1},'bayonet',1,'Adds a thrust to your musket, even when empty.'],
  serve:['pot','Serve chowder','salt',{food:1},'meal',1,'Restore 60 health and fill your hunger.'],
@@ -124,7 +123,7 @@ export const timed=k=>['rest','edge','both','tools','fed'].includes(k)
 export const duration=(b,seconds)=>seconds+comfort(b)*15
 export function useError(w,p,b,id){
  const [,,,,key,n]=recipes[id],need=needOf(p,id),cost=costOf(p,id)
- if(isArmour(key)&&armour[key].make==='lakeguard'&&!gradeOf(p,key))return makes.lakeguard.source
+ if(isArmour(key)&&makes[armour[key].make]?.issued&&!gradeOf(p,key))return makes[armour[key].make].source
  if(gradeIn(p,id)>=BEST)return 'This is as good as it gets'
  if(!learned(w.workshop,need))return 'Study '+tech[need].name
  if((['axe','drill','bayonet'].includes(key)||isGun(key))&&p.gear[key])return 'Already equipped'

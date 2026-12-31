@@ -1,6 +1,7 @@
 import {sundayBest} from './portsCitiesRush.js'
 import {likeness} from './visages.js'
 import {present} from './figures.js'
+import {peopleStep} from './peopleStep.js'
 import {women,child} from '../shared/citizens.js'
 import {resident} from './crowd.js'
 import {wearTownKit} from './kitOutWear.js'
@@ -24,10 +25,11 @@ export function population(throng){
  function track(key,person,group,x,y,z,a,clip){
   let q=live.get(key)
   if(!q||q.group!==group){
+   q?.release?.();q?.hand?.leave()
    q={key,person,group,cast:{id:key.split('.')[0]}}
    live.set(key,q)
   }
-  q.x=x;q.y=y;q.z=z;q.a=a;q.clip=clip;q.frame=frame+1
+  q.person=person;q.x=x;q.y=y;q.z=z;q.a=a;q.clip=clip;q.frame=frame+1
  }
  function update(g,eye){
   if(!g.w||!g.shore)return
@@ -39,7 +41,7 @@ export function population(throng){
    for(const p of c.roster?.(g.w,g.shore,eye,80,players,g.options?.quality)??c.people){
     const key=p.key
     let q=live.get(key)
-    if(q?.station)q=null
+    if(q?.station||q?.group)q=null
     const o=worldPose(c,p,g.w,g.shore,q||pose,players,plan)
     if(!o)continue
     if(!q){
@@ -61,12 +63,15 @@ export function population(throng){
     if(q.held>=frame&&!(g.w.province?.casualties?.[key]?.alarm>g.w.time)){
      Object.assign(q,q.stop);q.a=Math.atan2(q.x-q.face.x,q.z-q.face.z);q.clip='chat';q.run=g.w.time
     }
+    if(!p.mobile&&!c.deck&&!c.site?.settle?.floating)peopleStep(q,g.clock)
     q.hand.put(q.x,q.y,q.z,q.a,q.clip,strideOf(q.hand,q.clip,q.run),q.prop)
    }
   }
   for(const [k,q] of live)if(q.group){
    if(q.frame<frame||!q.group.visible||!q.group.parent)live.delete(k)
-  }else if(!q.station&&q.frame!==frame){q.release?.();q.hand.shown=false;q.hand.leave();live.delete(k)}
+  }else if(!q.station&&q.frame!==frame){
+   q.release?.();q.hand.shown=false;q.hand.leave();live.delete(k)
+  }
  }
  return {live,hold,track,update,wearTownKit,get frame(){return frame}}
 }

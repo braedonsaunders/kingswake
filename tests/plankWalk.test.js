@@ -72,8 +72,8 @@ test('Walk every hull’s plank both ways with W and a part-held stick at every 
 test('Turn straight onto the plank from either edge of the opening and back again',()=>{
  const w=new World(),v=w.w.province
  v.holds=[{x:0,z:0,id:1,name:'Bay'}]
- const homes=[1,-1].map((way,i)=>{
-  const b={id:640+i,kind:'harbour',x:0,z:0,y:1.15,r:0,jetty:28,way,done:true}
+ const homes=[1,-1,1,-1].map((way,i)=>{
+  const b={id:640+i,kind:'harbour',x:0,z:0,y:1.15,r:0,finger:i>=2,jetty:i>=2?1.5:28,way,done:true}
   v.builds.push(b)
   return harbour(v,ownId(b))
  })
@@ -83,7 +83,9 @@ test('Turn straight onto the plank from either edge of the opening and back agai
    const s=vessel(1,port,hull),{x,z,yaw}=mooring(port,s,w.atlas)
    Object.assign(s,{x,z,yaw,active:false,port:port.id})
    const d=gangway(w.atlas,v,s),{plan,inside,along,side}=d
-   for(const v of [-.26,0,.26]){
+   if(port.own&&!port.own.finger)assert.ok(d.high-d.low<(d.outer-d.rail)*1.4,hull+' steep stair')
+   const shoulder=port.own&&hull==='frigate'?.41:.26
+   for(const v of [-shoulder,0,shoulder]){
     const at=hull+' at '+port.id+' offset '+v
     const run=along+v,edge=plan.width(run/plan.half)-.621
     const point=u=>offset(s,side*u,run)

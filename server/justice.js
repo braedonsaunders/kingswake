@@ -140,7 +140,7 @@ function settle(w,p,d,how){
  leaveAngling(w,p)
  holdTool(p,'hands')
  p.justice={...paidOff(j),level:0,fine:0,port:d.port.id,until:now+duration,duration,
-  record:j.record,last:j.charge,settled:now,how}
+  record:j.record,last:j.charge,settled:now,how,town:d.port.name,assessed:j.fine}
  if(!paid)callWatch(w,p,'arrest')
  if(!paid&&d.boards){
   // Out into the square with them, and their neck through the plank.
@@ -904,7 +904,7 @@ export function justiceEvent(w,msg){
  // the point, parry or break the guard to land the full weight.
  if(msg.kind==='cut'&&t.target===p.id)msg.n=Math.ceil(msg.n*(t.wind?.52:.76))
  msg.wound=reaction(t,p.travel,msg.at,msg.n,msg.kind,now,!!msg.gun)
- if(msg.gun)Object.assign(msg.wound,ballImpact(t,p.travel,msg.at,msg.n,msg.wound.part))
+ if(msg.gun)Object.assign(msg.wound,ballImpact(t,p.travel,msg.at,msg.n,msg.wound.part,msg.gun))
  recoil(t,msg.wound,now)
  t.hp=max(0,t.hp-msg.n)
  msg.fatal=!t.hp
@@ -972,6 +972,9 @@ export function finishJustice(w){
   delete flights[key]
  }
  w.watch.contacts.clear();w.watch.shot=null
+ // Patrol runs after combat takes its snapshot. Give the shot history
+ // the very same feet we send to the player this tick.
+ const frame=w.marches?.combat?.frames?.at(-1)
  for(const post of w.watch.posts.values()){
   if(!post.people.length&&!post.guards.some(g=>g.hp&&(g.target||g.trail?.length)))continue
   if(post.people.some(p=>jurisdiction(w,p.travel,33)===post.d))muster(w,post,now,(d,a,b)=>{
@@ -1002,6 +1005,7 @@ export function finishJustice(w){
   for(const g of post.guards){
    const {id,x,y,z,angle,gun,walk,target,port,hp,maxHp,wind,duration,move,swung,stun,flash,block,braced,down}=g
    if(!post.people.some(p=>distance(g,p.travel)<215)&&![...w.active.values()].some(p=>p.ship&&distance(g,p.ship)<215))continue
+   if(frame?.time===now)frame.points.set(id,{x,y,z})
    guards.push({id,x,y,z,open:g.open,stride:g.stride,arrival:g.arrival,officer:g.officer,wound:g.wound,angle,gun,walk,target:target||null,port,hp,maxHp,wind,duration,move,swung,stun,flash,block,braced,down})
   }
   for(const p of post.people){

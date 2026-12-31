@@ -103,7 +103,7 @@ export function makeWayMarks(scene,chart,palette,stage){
   ...roadStops.map(rs=>({x:rs.x,z:rs.z,y:null,a:rs.a,far:260,build:k=>stopSign(k,rs)}))
  ],live=new Map()
  function drop(o,e){for(const h of e.moves)h.remove();e.batch?.remove();e.root.traverse(m=>{if(m.isGoods)return;if(m.release)return void m.release();if(m.isInstancedMesh)m.dispose();if(m.geometry&&!m.geometry.userData.shared)m.geometry.dispose()});e.root.removeFromParent();live.delete(o)}
- return {live,update({x,z},w){
+ return {live,update({x,z},w,population){
   bridgeClock(w)
   verges({x,z})
   const start=performance.now()
@@ -120,7 +120,7 @@ export function makeWayMarks(scene,chart,palette,stage){
    }
    if(e.moves.length){
     const state=opening(w,o.span)
-    for(const h of e.moves)h.update(state,w.time,d)
+    for(const h of e.moves)h.update(state,w.time,d,w,population)
    }
   }
  }}

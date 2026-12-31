@@ -1,3 +1,6 @@
+import {bridgeKeeper} from '../../shared/eventPeople.js'
+import {absent,reactionAt} from '../../shared/citizens.js'
+import {reactFigure} from '../reactFigure.js'
 import {verge} from '../../shared/roadVerge.js'
 import * as T from 'three/webgpu'
 import {Mason,sides} from '../portsMason.js'
@@ -179,6 +182,7 @@ function moving(kit,o,b,d,u,h,axis,angle){
  })
 }
 function watch(kit,o){
+ const keeper=bridgeKeeper(o)
  const {x,y,z,a}=o.booth,m=kit.b.at(x-o.x,y,z-o.z,a)
  const wood=0x924f36,cream=0xffedc2,tar=0x373d3e
  // A porch cantilevered off the abutment. The keeper can see the road
@@ -251,7 +255,7 @@ function watch(kit,o){
  let person,gear,lever
  const palm=new T.Vector3(),along=new T.Vector3()
  kit.moves.push({
-  update(state,time,range){
+  update(state,time,range,w,population){
    if(range>125){
     if(gear)gear.visible=false
     return
@@ -273,6 +277,7 @@ function watch(kit,o){
     lever=arm.finish(kit.palette)
     lever.position.set(-.66,1.04,.35)
     person=wear(makePerson('settler','docker',true),o.id)
+    person.group.shotId=keeper.key
     person.group.position.set(-.17,.01,.54)
     person.group.rotation.y=Math.PI/2
     gear.add(lever,person.group)
@@ -281,7 +286,12 @@ function watch(kit,o){
    const {bones}=person,pull=state.gate*.65+state.exit*.35
    const angle=.39-.83*pull
    lever.rotation.z=angle
+   person.group.visible=!w||!absent(w,keeper.key)
+   if(!person.group.visible)return
+   const fear=w&&reactionAt(w,keeper.key)
+   population?.track(keeper.key,keeper,person.group,keeper.x,keeper.y,keeper.z,keeper.angle,fear?.clip||'tend')
    person.update(time)
+   if(fear){reactFigure(person,fear);return}
    bones.head.rotation.y+=.5*Math.sin(time*.93)*(1-state.gate)+.36*state.gate
    bones.head.rotation.x+=.21*Math.sin(pull*Math.PI)
    // The hand follows the grip in the keeper's frame. The other hand

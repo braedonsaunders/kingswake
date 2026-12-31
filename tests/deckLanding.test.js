@@ -8,11 +8,41 @@ import {gangway} from '../shared/gangway.js'
 import {crossings} from '../shared/roads.js'
 import {bridgePoint} from '../shared/bridgePlan.js'
 import {harbour,mooring,ownId,pierside} from '../shared/harbours.js'
-import {onWharf} from '../shared/works.js'
+import {onWharf,berthOf,jettyEnd} from '../shared/works.js'
+import {vesselOf} from '../shared/barges.js'
+import {pierLanding} from '../shared/lakeside.js'
+import {makeHulls} from '../src/hulls.js'
 import {footsteps} from '../src/footsteps.js'
 import {jump} from '../shared/leap.js'
 import {landFall} from '../shared/deckLanding.js'
 import {steerFall} from '../shared/deckJump.js'
+
+test('a swimmer fits between the barge and the wharf and can climb back up',()=>{
+ const world=new World(),p=world.add('a','A'),v=world.w.province,chart=world.atlas
+ const b={id:8,kind:'wharf',x:0,z:0,y:1.8,r:0,jetty:10,owner:p.id,done:true}
+ v.builds.push(b)
+ const barge={o:vesselOf(b.id),s:{leg:'home'},...berthOf(b)}
+ const hull=makeHulls({w:world.w,p,clock:1,traffic:{near:[barge]}})
+ for(const fps of [20,60,144]){
+  const dt=1/fps,q={...jettyEnd(b),y:b.y,yaw:Math.PI,pitch:0,steps:0,depth:0}
+  const f=footsteps({p,dock:()=>null,first:{},walker:q})
+  p.travel={...q}
+  for(let i=0;i<fps&&!q.swim;i++){
+   jump(q,dt,i===0)
+   f.advance(chart,q,0,4.5,dt,v,{leap:true})
+   hull.fend(q)
+   f.mark(q);world.w.time+=dt
+   if(q.swim||i%Math.ceil(fps/12)===0)walkTo(world,p,{x:q.x,y:q.y,z:q.z,yaw:q.yaw,pitch:0,...f.packet(q)},false)
+  }
+  assert.ok(q.swim&&p.travel.swim)
+  assert.ok(!onWharf(b,q.x,q.z))
+  q.yaw=0
+  assert.ok(pierLanding(null,q,v,chart))
+  assert.equal(pierLanding(null,{...q,...jettyEnd(b,0,2.2)},v,chart),null)
+  world.action(p,{type:'expedition',op:'haul',x:q.x,z:q.z,yaw:q.yaw})
+  assert.ok(!p.travel.swim&&p.travel.y===b.y)
+ }
+})
 
 test('Every rail clears the gap to a player pier at five heights on a slow or a fast display',()=>{
  const world=new World(),p=world.add('a','A'),v=world.w.province

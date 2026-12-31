@@ -1,4 +1,4 @@
-export {actorStep,actorTime} from './remoteMotion.js'
+export {actorAction,actorStep,actorTime} from './remoteMotion.js'
 // News of somebody else comes ten times a second. Whoever runs after it surges
 // and stalls at every piece. Here they go evenly from where they were last seen
 // to where the news puts them, and get there as the next piece comes in.
