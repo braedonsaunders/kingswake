@@ -1,6 +1,6 @@
 import {absent} from '../shared/citizens.js'
 import {DAY} from '../shared/holds.js'
-import {holdAt} from '../shared/stores.js'
+import {landOf} from '../shared/stores.js'
 import {isPen,breeds,pairPrice,nearGate} from '../shared/pens.js'
 import {keeperOf,remember} from '../shared/yardTalk.js'
 import {managed,offer,trading,bid} from '../shared/livestock.js'
@@ -42,7 +42,7 @@ export function livestockAction(world,p,a){
  const {w}=world,v=w.province,b=v.builds.find(b=>b.id===a.id),say=(text,fx='')=>world.msg(text,fx,p.id)
  if(!p.travel||!(p.hp>0)||!isPen(b))return
  if(!managed(v,p,b))return say('Only a manager of this town can change this pen.')
- const h=holdAt(v,b.x,b.z),kind=b.kind,breed=breeds[kind]
+ const h=landOf(v,b),kind=b.kind,breed=breeds[kind]
  collect(w,h,b)
  const s=b.herd
  const remove=()=>{

@@ -46,34 +46,85 @@ export function fitShaft(chart,v,q,owner,pay){
  if(other)Object.assign(other,next)
  else{
   const list=v.shafts??=[]
-  list.push({...next,owner,id:'shaft:'+list.length})
+  // A number is never used twice, even after one has been taken out.
+  v.shaftId=Math.max(v.shaftId||0,...list.map(l=>1+(+String(l.id).slice(6)||0)),list.length)
+  list.push({...next,owner,id:'shaft:'+v.shaftId++})
  }
  return 'Ladder fitted · '+Math.round(next.y1-next.y0)+' m'
 }
 
-// Track follows a straight level floor. Stop before a corner, a step,
-// or a low roof, even when the person laying it cannot see the far end.
-export function trackPlan(chart,v,q){
- const [dx,dz]=directions[Math.round(q.yaw*2/Math.PI)&3]
- const {x,y,z}=q
- let length=0
- for(let i=0;i<=32;i++){
-  const a=x+dx*i,b=z+dz*i
-  if(chart.source.height(a,b)<y+2||Math.abs(chart.floor(a,y,b)-y)>.13)break
-  if(v.mineRails?.some(t=>Math.abs(t.y-y)<2&&trackDistance(t,a,b)<1.1))break
-  if(v.shafts?.some(t=>y>=t.y0-.5&&y<t.y1+.5&&Math.hypot(a-t.x,b-t.z)<1.3))break
-  if(v.mineProps?.some(p=>Math.hypot(p.x-a,p.y-y,p.z-b)<1))break
-  if(v.builds.some(o=>Math.abs(o.y-y)<2&&o.kind!=='deck'&&Math.hypot(o.x-a,o.z-b)<2))break
-  if([-.55,0,.55].some(w=>[.25,1,2].some(h=>chart.solid(a+w*dz,y+h,b-w*dx))))break
-  if(i&&chart.ray({x:a-dx,y:y+1,z:b-dz},{x:dx,y:0,z:dz},1))break
-  length=i
+// Where a metre mark along the line is, and which way the rails run there.
+// A line laid before there were bends is one straight piece.
+export function trackAt(t,d){
+ const l=t.pts
+ if(!l)return {x:t.x+d*t.dx,y:t.y,z:t.z+d*t.dz,dx:t.dx,dz:t.dz,dy:0}
+ const n=l.length-1,at=Math.max(0,Math.min(n,d)),i=Math.min(n-1,Math.floor(at)),k=at-i
+ const way=i=>{const a=l[Math.max(0,i-1)],b=l[Math.min(n,i+1)],r=Math.hypot(b[0]-a[0],b[2]-a[2])||1;return [(b[0]-a[0])/r,(b[1]-a[1])/r,(b[2]-a[2])/r]}
+ const a=l[i],b=l[i+1],u=way(i),v=way(i+1),x=u[0]+(v[0]-u[0])*k,z=u[2]+(v[2]-u[2])*k,r=Math.hypot(x,z)||1
+ return {x:a[0]+(b[0]-a[0])*k,y:a[1]+(b[1]-a[1])*k,z:a[2]+(b[2]-a[2])*k,dx:x/r,dz:z/r,dy:u[1]+(v[1]-u[1])*k}
+}
+export const trackCost=length=>({wood:2+Math.ceil(length/4),ore:1+Math.ceil(length/8)})
+export const longestTrack=48,longestLine=160
+const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
+// Lay it out from the point aimed at, in any direction. It keeps to the
+// middle of the passage, round its bends and over an easy slope, and stops
+// before a step, a low roof or anything that stands in the way.
+export function trackPlan(chart,v,q,aim){
+ const start=aim||{x:q.x,z:q.z,yaw:q.yaw},most=Math.max(3,Math.min(longestTrack,Math.round(start.most||longestTrack)))
+ let from,yaw=start.yaw,x=start.x,z=start.z,y=chart.floor(x,q.y+.5,z)
+ // Close to the far end of a line of one's own, it is that line that goes on.
+ for(const t of v.mineRails||[]){
+  const e=trackAt(t,t.length)
+  if(Math.hypot(e.x-x,e.z-z)>1.7||Math.abs(e.y-q.y)>2.2||t.length>=longestLine-3)continue
+  const way=Math.atan2(e.dx,-e.dz),turn=wrap(yaw-way)
+  if(Math.abs(turn)>2)continue
+  from=t;x=e.x;y=e.y;z=e.z;yaw=way+Math.max(-.6,Math.min(.6,turn));break
  }
- if(length<3)return 'Face at least 3 m of level tunnel'
- const wood=2+Math.ceil(length/4),ore=1+Math.ceil(length/8)
- return {length,wood,ore}
+ const stop=trackStop(chart,v,q,from)
+ if(!from){const why=stop(x,y,z,yaw);if(why||Math.abs(y-q.y)>1.4)return why||'Aim at the tunnel floor'}
+ const pts=[[x,y,z]],limit=from?Math.min(most,longestLine-from.length):most
+ const open=(x,y,z)=>!chart.solid(x,y,z)
+ let why=''
+ for(let i=0;i<limit;i++){
+  let best=-1e9,next;why=''
+  for(let k=0;k<=8;k++){
+   const turn=(k%2?-1:1)*Math.ceil(k/2)*.13,a=yaw+turn,s=Math.sin(a),c=-Math.cos(a),X=x+s,Z=z+c,Y=chart.floor(X,y+.35,Z)
+   if(Math.abs(Y-y)>.32){why||='The floor has a step here';continue}
+   const no=stop(X,Y,Z,a);if(no){why=no;continue}
+   let ahead=0;while(ahead<4&&open(X+s*(ahead+.8),Y+1,Z+c*(ahead+.8)))ahead+=.8
+   let left=0,right=0
+   while(left<1.6&&open(X+c*(.6+left),Y+.9,Z-s*(.6+left)))left+=.2
+   while(right<1.6&&open(X-c*(.6+right),Y+.9,Z+s*(.6+right)))right+=.2
+   // Straight on where there is room. In a hall nobody wants it to wander.
+   const score=ahead*.55+Math.min(left,right)*.8-Math.abs(turn)*1.15-Math.abs(Y-y)*.8
+   if(score>best){best=score;next=[X,Y,Z,a]}
+  }
+  if(!next)break
+  ;[x,y,z,yaw]=next;pts.push([x,y,z])
+ }
+ const length=pts.length-1
+ if(length<(from?1:3))return why||'There is no room for track here'
+ for(const p of pts)for(let i=0;i<3;i++)p[i]=Math.round(p[i]*1000)/1000
+ const cost=trackCost(from?from.length+length:length),had=from?trackCost(from.length):{wood:0,ore:0}
+ return {length,pts,from,why:length<limit?why:'',wood:cost.wood-had.wood,ore:cost.ore-had.ore}
+}
+// What keeps a sleeper from lying here, or nothing.
+function trackStop(chart,v,q,own){
+ const near=(o,r)=>Math.hypot(o.x-q.x,o.z-q.z)<r
+ const rails=(v.mineRails||[]).filter(t=>near(t,220)),shafts=(v.shafts||[]).filter(t=>near(t,60)),props=(v.mineProps||[]).filter(t=>near(t,60)),builds=v.builds.filter(o=>o.kind!=='deck'&&!Number.isFinite(o.hook)&&near(o,60))
+ return (a,y,b,yaw)=>{
+  if(chart.source.height(a,b)<y+2)return 'Track is laid underground'
+  const s=Math.sin(yaw),c=-Math.cos(yaw)
+  if([-.55,0,.55].some(w=>[.36,1,1.9].some(h=>chart.solid(a-w*c,y+h,b+w*s))))return 'The passage is too narrow or too low'
+  if(rails.some(t=>t===own?t.length>4&&[...Array(t.length-3).keys()].some(i=>{const p=trackAt(t,i);return Math.abs(p.y-y)<2&&Math.hypot(p.x-a,p.z-b)<1.1}):trackDistance(t,a,b,y)<1.1))return 'There is track here already'
+  if(shafts.some(t=>y>=t.y0-.5&&y<t.y1+.5&&Math.hypot(a-t.x,b-t.z)<1.3))return 'Keep clear of the ladder'
+  if(props.some(p=>Math.hypot(p.x-a,p.y-y,p.z-b)<1))return 'A prop stands in the way'
+  if(builds.some(o=>Math.abs(o.y-y)<2&&Math.hypot(o.x-a,o.z-b)<(o.kind==='torch'||o.kind==='lamp'?.8:2)))return 'Something stands in the way'
+  return ''
+ }
 }
 
-export function fitMine(chart,v,q,mode,owner,pay,occupied=()=>false){
+export function fitMine(chart,v,q,mode,owner,pay,occupied=()=>false,aim){
  if(mode==='ladder')return fitShaft(chart,v,q,owner,pay)
  const [dx,dz]=directions[Math.round(q.yaw*2/Math.PI)&3]
  if(mode==='hoist'){
@@ -88,7 +139,7 @@ export function fitMine(chart,v,q,mode,owner,pay,occupied=()=>false){
   const x=q.x+dx*1.4,z=q.z+dz*1.4,y=chart.floor(x,q.y,z)
   const top=chart.ray({x,y:y+.1,z},{x:0,y:1,z:0},7)
   if(Math.abs(y-q.y)>.6||!top||top.y<y+1.9||chart.ray({x:q.x,y:q.y+1,z:q.z},{x:dx,y:0,z:dz},1.55))return 'Face a clear spot under the roof'
-  if(occupied(x,y,z)||v.mineRails?.some(t=>Math.abs(t.y-y)<2&&trackDistance(t,x,z)<1)
+  if(occupied(x,y,z)||v.mineRails?.some(t=>trackDistance(t,x,z,y)<1)
    ||v.shafts?.some(t=>y>=t.y0-.5&&y<t.y1+.5&&Math.hypot(x-t.x,z-t.z)<.9))return 'Leave the passage clear'
   if(v.mineProps?.some(p=>Math.hypot(p.x-x,p.y-y,p.z-z)<1))return 'There is a prop here already'
   if(!pay({wood:2}))return 'A prop needs 2 timber'
@@ -97,19 +148,38 @@ export function fitMine(chart,v,q,mode,owner,pay,occupied=()=>false){
   return 'Roof propped'
  }
  if(mode!=='track')return
- const plan=trackPlan(chart,v,q)
+ const plan=trackPlan(chart,v,q,aim)
  if(typeof plan==='string')return plan
- const {x,y,z}=q,{wood,ore,length}=plan
+ const {wood,ore,length,pts,from}=plan
+ if(from&&from.owner!==owner&&!aim?.may?.(from.owner))return 'This track is not shared with you'
  if(!pay({wood,ore}))return 'Track and cart need '+wood+' timber and '+ore+' iron'
  const tracks=v.mineRails??=[]
+ if(from){
+  const old=from.pts||Array.from({length:Math.round(from.length)+1},(_,i)=>{const p=trackAt(from,i);return [p.x,p.y,p.z]})
+  from.pts=[...old,...pts.slice(1)];from.length=from.pts.length-1
+  return 'Track goes on · '+from.length+' m'
+ }
+ const [x,y,z]=pts[0],way=trackAt({pts},0)
  v.railId=(v.railId||0)+1
- tracks.push({x,y,z,dx,dz,length,owner,id:'track:'+v.railId,at:0})
+ tracks.push({x,y,z,dx:way.dx,dz:way.dz,length,pts,owner,id:'track:'+v.railId,at:0})
  return 'Cart ready · '+length+' m of track'
 }
 
-export function trackDistance(t,x,z){
- const d=Math.max(0,Math.min(t.length,(x-t.x)*t.dx+(z-t.z)*t.dz))
- return Math.hypot(x-t.x-t.dx*d,z-t.z-t.dz*d)
+export function trackDistance(t,x,z,y){
+ if(!t.pts){
+  if(y!==undefined&&Math.abs(t.y-y)>=2)return Infinity
+  const d=Math.max(0,Math.min(t.length,(x-t.x)*t.dx+(z-t.z)*t.dz))
+  return Math.hypot(x-t.x-t.dx*d,z-t.z-t.dz*d)
+ }
+ let best=Infinity
+ if(Math.hypot(x-t.x,z-t.z)>t.length+8)return best
+ for(let i=1;i<t.pts.length;i++){
+  const a=t.pts[i-1],b=t.pts[i]
+  if(y!==undefined&&Math.abs(a[1]-y)>=2)continue
+  const u=b[0]-a[0],w=b[2]-a[2],k=Math.max(0,Math.min(1,((x-a[0])*u+(z-a[2])*w)/(u*u+w*w||1)))
+  best=Math.min(best,Math.hypot(x-a[0]-u*k,z-a[2]-w*k))
+ }
+ return best
 }
 
 // The air in a disused working is still. A shaft rising to daylight
@@ -147,9 +217,49 @@ export function packMine(v,q,mode,owner,people,refund){
  const part=packableMine(v,q,mode,owner)
  if(!part)return track?'Stand at the start of your track':'Stand beside your prop'
  if(track&&people.some(p=>p.travel?.rung?.id===part.id))return 'Wait for the rider to step off'
- if(!refund(track?{wood:2+Math.ceil(part.length/4),ore:1+Math.ceil(part.length/8)}:{wood:2}))return 'Make room in your pack first'
+ if(!refund(track?trackCost(part.length):{wood:2}))return 'Make room in your pack first'
  list.splice(list.indexOf(part),1)
  return track?'Track packed':'Prop packed'
+}
+
+// Everything fitted by hand below comes out again, wherever along it one stands.
+// What one looks at in the building view, nearest first.
+export function mineGear(v){
+ const list=[]
+ for(const l of v.shafts||[])list.push({gear:'ladder',id:l.id,owner:l.owner,part:l,name:l.hoist?'Lift and ladder':'Ladder',refund:{wood:Math.ceil((l.y1-l.y0)/5)+(l.hoist?5:0),...l.hoist&&{ore:3,tools:1}}})
+ for(const t of v.mineRails||[])list.push({gear:'track',id:t.id,owner:t.owner,part:t,name:'Track and cart · '+t.length+' m',refund:trackCost(t.length)})
+ for(const p of v.mineProps||[])list.push({gear:'prop',id:'prop:'+[p.x,p.y,p.z].map(n=>n.toFixed(2)).join('/'),owner:p.owner,part:p,name:'Roof prop',refund:{wood:2}})
+ return list
+}
+export function* gearPoints({gear,part:o},eye,far=16){
+ const near=(x,y,z)=>Math.hypot(x-eye.x,y-eye.y,z-eye.z)<far
+ if(gear==='track'){
+  if(Math.hypot(o.x-eye.x,o.z-eye.z)>o.length+far)return
+  for(let i=0;i<=o.length*2;i++){const p=trackAt(o,i/2);if(near(p.x,p.y,p.z))yield [p.x,p.y+.15,p.z]}
+ }else if(Math.hypot(o.x-eye.x,o.z-eye.z)<far){
+  const [a,b]=gear==='prop'?[o.y,o.y+o.h]:[Math.max(o.y0,eye.y-far),Math.min(o.y1+1,eye.y+far)]
+  for(let y=a;y<=b;y+=.3)yield [o.x,y,o.z]
+ }
+}
+export function gearAim(v,eye,dir,limit=16){
+ let best,least=limit
+ for(const g of mineGear(v))for(const [x,y,z] of gearPoints(g,eye,limit)){
+  const a=x-eye.x,b=y-eye.y,c=z-eye.z,d=a*dir.x+b*dir.y+c*dir.z
+  if(d<.25||d>=least||Math.hypot(a-d*dir.x,b-d*dir.y,c-d*dir.z)>(g.gear==='prop'?.25:.5))continue
+  least=d;best={...g,d}
+ }
+ return best
+}
+export function unfit(v,q,id,may,people,refund){
+ const g=mineGear(v).find(g=>g.id===id);if(!g)return
+ if(!may(g.owner))return 'Only its builder and their clan can take this out'
+ let near=false;for(const _ of gearPoints(g,{x:q.x,y:q.y+1.5,z:q.z},18)){near=true;break}
+ if(!near)return 'Step closer'
+ if(people.some(p=>p.travel?.rung?.id===id))return 'Somebody is on it'
+ if(!refund(g.refund))return 'Make room in your pack first'
+ const list=g.gear==='ladder'?v.shafts:g.gear==='track'?v.mineRails:v.mineProps
+ list.splice(list.indexOf(g.part),1)
+ return g.name.split(' · ')[0]+' taken out · Materials returned'
 }
 
 // Only the mouth of a player-built lift is on the settler's walking
@@ -167,7 +277,7 @@ export function mineRoute(chart,v,b,earth){
    if(chart.ray({...feet,y:l.y0+1},{x:t.x-l.x,y:0,z:t.z-l.z},Math.hypot(t.x-l.x,t.z-l.z)))continue
    let clear=true
    for(let i=0;i<=t.length;i++){
-    const q={x:t.x+i*t.dx,y:t.y,z:t.z+i*t.dz}
+    const q=trackAt(t,i)
     const pool=poolAt(chart,v.mine,q.x,q.y+.1,q.z)
     if(pool?.level>q.y+.05||staleAir(chart,v,q)||Math.abs(chart.floor(q.x,q.y,q.z)-q.y)>.2||
      chart.solid(q.x,q.y+1.8,q.z)||i%3===0&&looseRoof(chart,v,q)){clear=false;break}
@@ -185,8 +295,8 @@ export function mineRoute(chart,v,b,earth){
 // physical cut carries the receipt over a save, like a player's blow.
 export function wallSample(chart,earth,t){
  for(let i=t.length;i>=0;i--)for(const side of [-1,1]){
-  const at={x:t.x+i*t.dx,y:t.y+1,z:t.z+i*t.dz}
-  const wall=chart.ray(at,{x:-side*t.dz,y:0,z:side*t.dx},2.45)
+  const p=trackAt(t,i),at={x:p.x,y:p.y+1,z:p.z}
+  const wall=chart.ray(at,{x:-side*p.dz,y:0,z:side*p.dx},2.45)
   if(!wall)continue
   const {x,y,z}=wall,depth=chart.source.height(x,z)-y
   const sample=deposit(earth,x,y,z,depth)
@@ -211,14 +321,14 @@ export function minerAt(t,l,time){
  if(!c||!l||time>c.start+c.duration+.6)return
  const {side,stage}=c,elapsed=time-c.start
  if(stage==='cage')return {x:l.x,y:freightAt(l,time)+.05,z:l.z,a:Math.atan2(l.x-t.x,l.z-t.z)}
- const d=freightAt(t,time),along=Math.atan2(-t.dx,-t.dz)
+ const d=freightAt(t,time),p=trackAt(t,d),along=Math.atan2(-p.dx,-p.dz)
  const reach=Math.max(.6,Math.min(1.34,c.reach-.96))
- const x=t.x+d*t.dx-side*t.dz*reach,z=t.z+d*t.dz+side*t.dx*reach
+ const x=p.x-side*p.dz*reach,z=p.z+side*p.dx*reach
  if(stage==='pick'){
   const step=c.aside!==undefined?c.step*Math.max(0,Math.min(1,(time-c.aside)*3,1+(c.wait-time)*3)):0
-  return {x:x+t.dx*step,y:t.y,z:z+t.dz*step,a:Math.atan2(side*t.dz,-side*t.dx),pick:c.aside===undefined,step}
+  return {x:x+p.dx*step,y:p.y,z:z+p.dz*step,dx:p.dx,dz:p.dz,a:Math.atan2(side*p.dz,-side*p.dx),pick:c.aside===undefined,step}
  }
- if(stage==='cart')return {x:t.x+d*t.dx,y:t.y+.51,z:t.z+d*t.dz,a:along+(t.freight?.loaded?Math.PI:0),sit:true}
+ if(stage==='cart')return {x:p.x,y:p.y+.51,z:p.z,a:along+(t.freight?.loaded?Math.PI:0),sit:true}
  const out=stage==='out',f=Math.max(0,Math.min(1,elapsed/c.duration)),k=out?f:1-f
- return {x:l.x+(x-l.x)*k,y:t.y,z:l.z+(z-l.z)*k,a:Math.atan2(l.x-x,l.z-z)+(out?0:Math.PI),walk:true}
+ return {x:l.x+(x-l.x)*k,y:t.y+(p.y-t.y)*k,z:l.z+(z-l.z)*k,a:Math.atan2(l.x-x,l.z-z)+(out?0:Math.PI),walk:true}
 }

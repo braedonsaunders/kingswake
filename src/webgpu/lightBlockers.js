@@ -57,8 +57,9 @@ export function localFaces(g){
  }
  function* append(m,world){
   const {geometry:geo}=m,{start,count}=geo.drawRange
-  if(m.isGoods){
-   const matrices=m._matricesTexture.image.data
+  if(m.isGoods&&m.lods){
+   const matrices=m._matricesTexture?.image?.data
+   if(!matrices)return
    for(let i=0;i<m.lods?.length;i++){
     if(!m._matricesTexture)return
     if(m.broken?.has(i))continue

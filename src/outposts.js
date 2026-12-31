@@ -13,6 +13,7 @@ import {plans,inside,distance,size} from '../shared/rules.js'
 import {footing,tieFloor,gridBay,supportsStilts} from '../shared/foundation.js'
 import {mayStand,settleOn,restOn,bearing} from '../shared/standing.js'
 import {survey as lieOf} from '../shared/carpentry.js'
+import {wallAim} from '../shared/torches.js'
 import {outpostError,placementError} from '../shared/lakeside.js'
 import {nearbyGrove} from '../shared/grove.js'
 import {moorage,gapOf,swath,isPier} from '../shared/works.js'
@@ -86,9 +87,11 @@ export function makeOutposts(scene,chart){
   const lay=b.kind!=='deck'&&mayStand(b.kind)
   const grid=s.snap&&b.kind==='deck'
   let top
+  const wall=b.kind==='torch'&&!s.pin&&wallAim(chart,town.builds,ray.ray.origin,ray.ray.direction,q,s.first?7:4*s.zoom)
   const next=s.pin||grid&&extension(town.builds,ray.ray,s.first?15:2*s.zoom)
   s.snapped=!!next&&!s.pin
-  if(next){
+  if(wall){Object.assign(b,wall,{r:0});s.suggested=null}
+  else if(next){
    b.x=next.x;b.z=next.z;if(!grid)tieFloor(b,town.builds,next.id??next.tie)
   }else if(lay&&(top=deckAim(town.builds,ray.ray,s.first?30:4*s.zoom,chart))){
    Object.assign(b,top)
@@ -116,7 +119,7 @@ export function makeOutposts(scene,chart){
    s.snapped=!!b.tie
    // Timber that has to reach down any way goes on posts by itself.
    if(!b.block&&!b.trestle&&(rise||b.tie!=null&&b.datum-lieOf(chart,b).low>1.1))b.trestle=true
-  }else if(s.snap&&!next&&!top&&!s.suggested){
+  }else if(s.snap&&!next&&!top&&!s.suggested&&b.kind!=='torch'){
    let anchor,best=.8,snap
    const [w,d]=size(b)
    for(const other of town.builds){
@@ -150,7 +153,7 @@ export function makeOutposts(scene,chart){
   if(!s.error&&b.kind==='camp'&&g.p.goods.wood<site.cost.wood)s.error='Fell a tree for two timber'
   if(below&&distance(b,q)>9)s.error='Stand closer on dry rock'
   s.clears=below?'':clears(b,town)
-  const tag=[b.kind,!!below,b.block,b.skin,b.on,b.trestle,site.baseDepth,site.jetty,site.posts?.join(),site.steps,site.ladder].join('/')
+  const tag=[b.kind,!!wall,!!below,b.block,b.skin,b.on,b.trestle,site.baseDepth,site.jetty,site.posts?.join(),site.steps,site.ladder].join('/')
   if(key!==tag){
    key=tag
    if(preview)disposeBuild(preview)
@@ -160,7 +163,7 @@ export function makeOutposts(scene,chart){
    cursor.add(preview)
   }
   cursor.position.set(b.x,site.y,b.z)
-  cursor.rotation.y=b.r*Math.PI/2
+  cursor.rotation.y=wall?b.turn:b.r*Math.PI/2
   front.position.set(0,.3,plan.d*.5+.65)
   holo.set(cursor.position,s.error)
   // Nothing is held in front of a building one is only looking at.
@@ -197,7 +200,7 @@ export function makeOutposts(scene,chart){
     obj.userData.joinRev=b.joinRev||0;obj.userData.fit=cut
     if(!b.done)obj.userData.grow=construction(obj,b)
     obj.userData.done=b.done;obj.userData.level=b.level||0;obj.userData.stage=!!b.stage
-    obj.position.set(b.x,b.y,b.z);obj.rotation.y=b.r*Math.PI/2
+    obj.position.set(b.x,b.y,b.z);obj.rotation.y=b.turn??b.r*Math.PI/2
     if(b.done&&(b.kind==='cabin'||b.kind==='cottage')){
      const doors=new T.Group();doors.name='Entrance';doors.position.set(b.x,b.y,b.z);doors.rotation.y=b.r*Math.PI/2
      doors.updateMatrix();doors.matrixAutoUpdate=false;doors.matrixWorldAutoUpdate=false;doors.updateMatrixWorld(true)

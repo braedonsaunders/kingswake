@@ -10,7 +10,7 @@ import './workshop.css'
 import {icon} from './icons.js'
 import {goods,plans} from '../shared/rules.js'
 import {mayBuild} from '../shared/stores.js'
-import {holdAt,DAY} from '../shared/holds.js'
+import {landOf,DAY} from '../shared/holds.js'
 import {buildName,roomMap} from '../shared/rooms.js'
 import {atStation,comfort,count,duration,furniture,learned,materials,missing,
  costOf,needOf,gradeIn,prerequisites,reach,storeysOf,recipes,tech,timed,usable,useError} from '../shared/workshop.js'
@@ -270,7 +270,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,planDeck,dial
  window.addEventListener('resize',()=>{if(!root.hidden)render()})
   function openBed(b,f,pickWho=false){
   if(!modal||!dialog)return open(b,f)
-  const h=holdAt(g.w.province,b.x,b.z),folk=(h&&g.hearths?.[h.id]?.folk)||[]
+  const h=landOf(g.w.province,b),folk=(h&&g.hearths?.[h.id]?.folk)||[]
   const place=stationName(g,b),sub=h?place+' · '+h.name:place,homeId=b.kind==='deck'?(roomMap(g.w.province.builds).get(b.id)?.id??-b.id):b.id
   const canOwn=mayBuild(g.w.province,g.p,b)
   const restErr=useError(g.w,g.p,b,'rest'),heal=30+comfort(b)*5

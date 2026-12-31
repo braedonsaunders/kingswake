@@ -3,7 +3,7 @@
 import {trades,strike,costs,pays,remember,wares} from '../shared/market.js'
 import {holdHere,holdLimit,shipLoad,fits} from '../shared/goods.js'
 import {forSale,wantedNow,asksFor,givesFor} from '../shared/routes.js'
-import {holdAt} from '../shared/stores.js'
+import {landOf} from '../shared/stores.js'
 import {pack,hold,exchange,good,store,barter} from './goods.js'
 
 export function marketAction(world,p,a){
@@ -19,7 +19,7 @@ export function marketAction(world,p,a){
  if(a.hold!==undefined){
   const v=w.province,h=v.holds?.find(h=>h.id===a.hold),q=p.travel,d=h&&v.hearths[h.id]
   if(!d||q.swim||q.row||q.deck||p.flight)return fail('Go to the market stall first.')
-  const near=v.builds.filter(b=>b.done&&b.kind==='market'&&Math.hypot(b.x-q.x,b.y-q.y,b.z-q.z)<=5&&holdAt(v,b.x,b.z)===h)
+  const near=v.builds.filter(b=>b.done&&b.kind==='market'&&Math.hypot(b.x-q.x,b.y-q.y,b.z-q.z)<=5&&landOf(v,b)===h)
   if(!near.length)return fail('Move within 5 metres of the market stall.')
   if(!near.some(b=>d.folk.some(o=>o.j===b.id)))return fail('There is no trader at the stall.')
   const town=store(w,h),buy=a.op==='buy'

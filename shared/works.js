@@ -93,6 +93,8 @@ export const works={
  cordwood:{clear:.24,name:'Woodpile',group:'comfort',w:2.3,d:1.1,cost:{wood:3},desc:'A stack of firewood held between four posts.',solids:[[0,0,2.1,.92,1.15]]},
  flowerbed:{clear:.24,name:'Flower bed',group:'comfort',w:3,d:1.1,cost:{wood:1,food:1},desc:'A raised bed of wildflowers in a cedar frame.',solids:[[0,0,2.92,1,.35]]},
  footpath:{clear:.24,name:'Worn path',group:'comfort',w:1.8,d:3,cost:{stone:1},desc:'A three metre stretch of bare earth edged with fieldstone.',solids:[]},
+ torch:{clear:.2,name:'Wall torch',group:'comfort',w:.4,d:.4,cost:{wood:1},comfort:1,most:4,
+  desc:'Aim at a wall, in a cave or at home, and it hangs there. On open ground it stands on a stake. It burns day and night.',solids:[],spots:[]},
  lamp:{name:'Lamp post',group:'comfort',w:1,d:1,cost:{wood:1,ore:1},comfort:2,most:3,
   desc:'Lit at dusk by whoever passes. People sleep better with one outside the door.',
   solids:[[0,0,.26,.26,3]],spots:[]},

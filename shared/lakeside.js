@@ -29,6 +29,8 @@ import {campObstacle} from './combat.js'
 import {siteAt,siteFloor,siteOver,siteBlocked,siteDrawn,siteCleared,rideFloatingSite} from './sites.js'
 import {syncMovingSiteRide} from './movingSites.js'
 import {holdError} from './holds.js'
+import {hung,wallError} from './torches.js'
+export const fittings=['lamp','gardenBench','torch']
 import {farmBlocked,farmFloor,homeNear} from './farms.js'
 import {roadFloor,roadBlocked,rideBridge} from './roads.js'
 import {bodyBlocked,bodyFloor} from './bodies.js'
@@ -299,7 +301,7 @@ export function outpostError(w,chart,b){
  if(!Number.isFinite(b.x+b.z)||Math.abs(b.x)>49500||Math.abs(b.z)>21500)return 'Beyond the chart'
  // A miner can light a gallery or rest on a bench without founding
  // a settlement. The same reserve and ownership rules still apply.
- const fitting=Number.isFinite(b.mine)&&['lamp','gardenBench'].includes(b.kind)
+ const fitting=Number.isFinite(b.mine)&&fittings.includes(b.kind)
  const held=fitting&&!reserveAt(b.x,b.z)?'':holdError(w,chart,b)
  if(held)return held
  const [sx,sz]=size(b)
@@ -315,6 +317,13 @@ export function outpostError(w,chart,b){
   }
  }
  if(b.flaw)return b.flaw
+ if(hung(b)){
+  if(b.kind!=='torch')return 'Select a plan'
+  const pool=Number.isFinite(b.mine)&&poolAt(chart,w.mine,b.x,b.hook,b.z)
+  if(pool&&pool.level>b.hook)return 'Pump out the water first'
+  if(w.builds.some(q=>q.kind==='torch'&&distance(q,b)<.5&&Math.abs(q.y-b.hook)<1))return 'There is a torch here already'
+  return wallError(chart,w.builds,b)
+ }
  if(b.trestle&&!supportsStilts(b.kind))return 'Select a smaller plan'
  const site=footing(b,chart,plans[b.kind])
  if(site.error)return site.error
@@ -332,7 +341,7 @@ export function outpostError(w,chart,b){
  if(mine){
   if(isPier(b.kind)||b.kind==='camp'||b.kind==='slipway'||b.kind==='airSlip')return 'Choose a site on the surface'
   const span=Math.hypot(sx,sz)/2
-  if(w.mineRails?.some(t=>Math.abs(t.y-site.y)<2&&trackDistance(t,b.x,b.z)<span+.65)
+  if(w.mineRails?.some(t=>trackDistance(t,b.x,b.z,site.y)<span+.65)
    ||w.mineProps?.some(t=>Math.abs(t.y-site.y)<2&&distance(t,b)<span+.2)
    ||w.shafts?.some(t=>t.y0<site.y+2&&t.y1>site.y-.4&&distance(t,b)<span+.35))return 'Leave the passage clear'
   const pool=poolAt(chart,w.mine,b.x,site.y+.15,b.z)
@@ -349,7 +358,7 @@ export function outpostError(w,chart,b){
  }
  if(chart.camps?.some(c=>inside(b,c,c.radius||3.7)&&!w.encounters?.[c.id]?.looted))return 'Clear the bandit camp and recover its chest first'
  for(const q of w.builds){
-  if((mine||Number.isFinite(q.mine))&&Math.abs(q.y-site.y)>3.2)continue
+  if(hung(q)||(mine||Number.isFinite(q.mine))&&Math.abs(q.y-site.y)>3.2)continue
   const [u,v]=size(q),dx=Math.abs(q.x-b.x)-(sx+u)/2,dz=Math.abs(q.z-b.z)-(sz+v)/2,gap=gapOf(b,q)
   if(b.on&&q.kind==='deck'||q.on&&b.kind==='deck')continue
   if(dx<-.01&&dz<-.01)return q.kind==='deck'&&b.kind==='deck'?'There is a floor here already':q.kind==='deck'&&!mayStand(b.kind)?'The '+plans[b.kind].name.toLowerCase()+' needs open ground':'Site occupied'

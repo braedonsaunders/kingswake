@@ -130,7 +130,7 @@ test('a cart follows the server track, carries its rider and goods both ways and
  const q=p.travel={x,y,z,yaw:0,pitch:0,steps:0}
  const send=a=>{game.w.time+=.1;game.action(p,{type:'expedition',...a})}
  const quote=trackPlan(game.atlas,game.w.province,q)
- assert.deepEqual(quote,{length:13,wood:6,ore:3})
+ assert.deepEqual([quote.length,quote.wood,quote.ore],[13,6,3])
  assert.equal(measureMine(game.atlas)(game.w.province,q,'track',0),'13 m · 6 timber · 3 iron')
  assert.equal(game.w.province.mineRails?.length||0,0)
  send({op:'attack',stroke:strokes.findIndex(s=>s.fit==='track')})

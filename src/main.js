@@ -58,7 +58,7 @@ import {roomBuilder} from './roomBuild.js'
 import {houseClick,houseCommand,houseDoor} from './joinery.js'
 import {initKit,owns,supplies,title,holdTool} from '../shared/kit.js'
 import {supportsStilts} from '../shared/foundation.js'
-import {holdAt} from '../shared/holds.js'
+import {holdAt,landOf} from '../shared/holds.js'
 import {ports} from '../shared/harbors.js'
 import {role as portRole} from '../shared/market.js'
 import {buildingNeeds} from '../shared/checklists.js'
@@ -735,7 +735,7 @@ function shoreLedger(){
  const list=shown.filter(b=>!b.done).concat(shown.filter(b=>b.done).sort((a,b)=>distance(a,walker)-distance(b,walker)))
  const nameOf=b=>byBay.get(b.id)?.name||plans[b.kind].name
  // Everything that stands in a town of one's own goes under that town's name.
- const v=w.province,at=b=>holdAt(v,b.x,b.z),far=q=>{const d=distance(q,walker);return d>=1000?(d/1000).toFixed(1)+' km':Math.round(d)+' m'},halls=jobs.filter(b=>b.kind==='cottage'&&b.done).length
+ const v=w.province,at=b=>landOf(v,b),far=q=>{const d=distance(q,walker);return d>=1000?(d/1000).toFixed(1)+' km':Math.round(d)+' m'},halls=jobs.filter(b=>b.kind==='cottage'&&b.done).length
  const card=b=>{
   const r=byBay.get(b.id)
   const needs=!b.done?buildingNeeds(b,suppliesAt(w,p,b)):null
@@ -961,7 +961,7 @@ function attack(fill=false,special=false,load=false){
  if(g.p.tool!=='bow')g.crowd?.swing(),g.callers?.swing()
  const level=g.p.tool==='shovel'&&strokes[g.stroke].level?g.gradeAt():undefined
  if(g.p.tool==='shovel'&&g.earthTools.id==='fill')fill=true
- ocean.move('attack',{fill,stroke:g.stroke,width:g.width,level,at:g.sight?g.butts.now:undefined})
+ ocean.move('attack',{fill,stroke:g.stroke,width:g.width,level,track:strokes[g.stroke]?.fit==='track'&&k==='shovel'?g.trackAim:undefined,at:g.sight?g.butts.now:undefined})
  sound.play(({shovel:fill?'bank':'dig',drill:'rotary',hammer:'build',lantern:'page'})[g.p.tool]||'swing')
 }
 function rivals(){
@@ -1357,7 +1357,7 @@ function press(k){
  if(k==='KeyQ'&&!g.seats.supper()){if(!takeBite())return note('No food in your pack.')}
  if(k==='KeyH')guide()
  if(k==='KeyV'||k==='AltLeft')g.dodgeKey={at:performance.now(),start:posture(g.walker)}
- if(g.p.tool==='shovel'&&['BracketLeft','BracketRight'].includes(k)){const dir=k==='BracketLeft'?-1:1;if(!g.nudgeGrade(dir))adjustBlade(dir)}
+ if(g.p.tool==='shovel'&&['BracketLeft','BracketRight'].includes(k)){const dir=k==='BracketLeft'?-1:1;if(strokes[g.stroke]?.fit==='track'){if(e.shiftKey)g.trackMost=clamp((g.trackMost??g.trackPlan?.length??48)+dir,3,48);else g.trackTurn=(g.trackTurn||0)+dir*(e.repeat?3:1)*Math.PI/180;return}if(!g.nudgeGrade(dir))adjustBlade(dir)}
  if(k==='KeyR'&&g.p.tool==='shovel')changeStroke(keys.has('ShiftLeft')||keys.has('ShiftRight'))
  if(k==='KeyX'&&!g.setGrade())attack(false,true)
  if(k==='KeyZ'&&g.gunFind&&performance.now()<g.gunFind.until){const f=g.gunFind;g.gunFind=null;send('belt',{kind:f.key,slot:f.slot});select(f.key);note(f.name+' on belt slot '+(f.slot+1));return}
@@ -1692,6 +1692,8 @@ window.render_game_to_text=()=>{
  const {p,w}=g
  return JSON.stringify({mode:g.mode,time:+(w.time||0).toFixed(2),soar:soar.on?{...soar.body,god:!!p.god}:undefined,swim:g.swimmer,salvage:w.salvage,quests:g.quests.state(),workshop:g.workshop.state(),cards:g.cards.state(),steam:g.steam.state(),boarding:g.boarders.state(),odd:g.odd.state(),fans:g.fans?.state(),thief:g.thief?.state(),skies:g.skies?.state(),steamer:g.steamer?.state(),hall:g.halls?.state()||undefined,great:g.great?.state()||undefined,race:g.races?.state(),butts:g.sight||g.butts?.busy()?g.butts.state():undefined,nav:g.mode==='nav'||g.navPaused?ocean?.state():undefined,travel:g.walker,flight:g.balloons?.ends()||undefined,district:g.p.district,watch:g.walker&&w.province?.justice?.guards?.map(b=>({x:b.x,z:b.z,kind:'guard',walk:b.walk,target:b.target||undefined})),crowd:g.towns?.count?{people:g.towns.count(),drawn:g.towns.throng.update.shown}:undefined,folk:g.folk?.map(b=>({x:b.x,z:b.z,kind:b.who.kind,act:b.who.act||undefined,fear:b.who.fear||undefined,as:b.who.as,down:b.who.down,felt:b.who.hurt,chat:b.who.chat?.turn})),heard:g.sound.lastSaid,outposts:w.province?.builds,earth:g.earth?.length,page:g.mode==='dialog'?menuPage:null,coordinates:'metres, y up, north -z, yaw 0 north increases clockwise',player:p,players:g.players.map(a=>a.name),logs:w.province?.logs,damage:w.province?.damage,enemies:w.province?.enemies,stroke:strokes[g.stroke].name,diameter:brushAt(g.stroke,g.width).r*2,prompt:$('prompt').textContent,survey:g.mode==='survey'?g.survey:null})
 }
+// One line in the server's log on what went wrong here. Nobody else can see it.
+const report=(event,why)=>{if(ws?.readyState===1)ws.send(JSON.stringify({type:'graphics',event,settled:g.mode,secs:Math.round(performance.now()/1000),why}))}
 async function start(){
  if(g.mode==='loading')return
  endTitle()
@@ -1725,7 +1727,7 @@ async function start(){
   if(m.type==='state'){
    const now=heed(heard,m)
    // It should not be possible to have missed something. Ask for all of it.
-   if(!now)return ws.close()
+   if(!now){report('broke','missed news: has '+heard?.rev+', got '+m.after+' to '+m.rev);return ws.close()}
    heard=now;if(import.meta.env?.VITE_SEAL)sealed(heard)
    if(view)told()
    return
@@ -1873,10 +1875,18 @@ async function start(){
   if(m.type==='combat'&&g.mode!=='nav'&&g.walker)ocean?.battle.event(m)
  }
  hear=line=>{
-  line.onmessage=event=>onmessage(JSON.parse(event.data)).catch(e=>{
-   console.error(e);serverError='The game could not load. '+e.message
+  line.onmessage=event=>{const m=JSON.parse(event.data);onmessage(m).catch(e=>{
+   console.error(e)
+   // Whatever one piece of news has broken, the next one is still to be heard.
+   // Hanging up would only fetch the same news again, over and over.
+   if(g.settled&&m.type!=='welcome'){
+    const now=performance.now();g.broke=(g.broke||[]).filter(t=>now-t<8000);g.broke.push(now)
+    if(g.broke.length===1||g.broke.length===70)report('broke',m.type+' '+(m.kind||'')+': '+e.message+' | '+String(e.stack||'').split('\n').slice(1,4).map(l=>l.trim().replace(/https?:\/\/[^/]+/,'')).join(' < '))
+    if(g.broke.length<70)return
+   }
+   serverError='The game could not load. '+e.message
    line.close();note(serverError)
-  })
+  })}
   // While the world is still going up there is nothing to interrupt. Whoever
   // builds it looks at the line when they have finished.
   line.onclose=()=>{if(line!==ws)return;if(g.settled)offline();else if(!view){const why=serverError||'Connection lost. Try again.';account.look().then(()=>{home();note(why)})}}

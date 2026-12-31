@@ -1,6 +1,8 @@
 import {destination,nearReeds,chapter,travelNote,connection,ponyReturn,bond,hire,freight} from '../shared/reeds.js'
 import {resourcesAt} from '../shared/industry.js'
 import {suppliesAt,manages} from '../shared/goods.js'
+import {townHere} from '../shared/stores.js'
+import {fittings} from '../shared/lakeside.js'
 // Talking to the people of your town, the book it is kept in, and the page of
 // the survey that shows what can be built there and what the ground is like.
 import './holds.css'
@@ -344,16 +346,16 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
  }
 
  // ---- The survey ------------------------------------------------------------
- const order=['camp','cabin','cottage','smallChest','largeChest','store','rootCellar','woodyard','sawpit','fishery','smokeShed','masonry','mine','smelter','garden','henHouse','pigsty','sheepfold','byre','wharf','dockCrane','harbour','slipway','airSlip','coveredBridge','balcony','kitchen','smithy','market','lamp','table','well','tavern','wall','watchtower','shoreGun','beacon','keep']
+ const order=['camp','cabin','cottage','smallChest','largeChest','store','rootCellar','woodyard','sawpit','fishery','smokeShed','masonry','mine','smelter','garden','henHouse','pigsty','sheepfold','byre','wharf','dockCrane','harbour','slipway','airSlip','coveredBridge','balcony','kitchen','smithy','market','torch','lamp','table','well','tavern','wall','watchtower','shoreGun','beacon','keep']
  for(const k of Object.keys(works))if(!order.includes(k))order.push(k)
  const groupOf=k=>roleOf(k)?.group||'home'
- const at=()=>{const s=g.survey,q=g.walker;return q&&(holdAt(g.w.province,s?.ghost?.x??q.x,s?.ghost?.z??q.z)||near())}
+ const at=()=>{const s=g.survey,q=g.walker;return q&&(townHere(g.w,g.p,s?.ghost??q)||near())}
  function first(){const h=near();if(!h)return 'camp';const t=state(h),need=goalsOf(t,h.grade).find(o=>!o.ok&&o.kind&&!t.builds.some(b=>b.kind===o.kind&&!b.done));return need?need.kind:'cabin'}
  const planLabel=()=>{const h=at();return h?safe(h.name)+' · '+grades[h.grade].name:'A place of your own'}
  // What can be planned here, by what it is for, with what is wanted and what has to wait.
  function shelves(){
   const h=at(),t=h&&state(h),goals=h?goalsOf(t,h.grade):[],card=k=>{
-   const role=roleOf(k),lock=pieces[k]||Number.isFinite(g.survey?.ghost?.mine)&&['lamp','gardenBench'].includes(k)?'':h&&(role?.grade||0)>h.grade?'When it is a '+grades[role.grade].name.toLowerCase():!h&&works[k]&&!works[k].capacity&&k!=='camp'?'Light a fire first':''
+   const role=roleOf(k),lock=pieces[k]||Number.isFinite(g.survey?.ghost?.mine)&&fittings.includes(k)?'':h&&(role?.grade||0)>h.grade?'When it is a '+grades[role.grade].name.toLowerCase():!h&&works[k]&&!works[k].capacity&&k!=='camp'?'Light a fire first':''
    return {kind:k,lock,want:goals.some(o=>o.kind===k&&!o.ok),n:h?t.builds.filter(b=>b.kind===k).length:0}
   }
   return [...(h?[]:['found']),'home','work','comfort','guard','wood'].map(id=>({id,name:id==='wood'?'Carpentry':groups[id],items:(id==='wood'?Object.keys(pieces).filter(k=>k!=='deck'):order.filter(k=>groupOf(k)===id)).map(card)}))
