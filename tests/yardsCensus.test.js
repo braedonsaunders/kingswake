@@ -4,7 +4,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
+import * as T from 'three'
 import {sites} from '../shared/sites.js'
+import {startYardFoliage,addYardHedgeSegment,addYardShrubInstance,finishYardFoliage} from '../src/settle/yardFoliage.js'
 
 const VALID_SPECIES=new Set(['cedar','lilac','currant','rose'])
 
@@ -48,7 +50,7 @@ test('no needless yard:false flags remain on b.custom buildings',()=>{
  assert.deepEqual(bad,[],'needless yard:false on custom buildings: '+bad.join(', '))
 })
 
-test('every yard across the lake has valid shared shape and species traits',()=>{
+test('every yard across the lake has valid shared shape, >= 1.2 m gate clearance, and species traits',()=>{
  const bad=[]
  let yards=0,hedges=0,shrubs=0,gardens=0,woodpiles=0
  const hedgeMix={},shrubMix={}
@@ -58,7 +60,7 @@ test('every yard across the lake has valid shared shape and species traits',()=>
    const y=b._yard
    if(!y)continue
    yards++
-   if(!(y.x0<y.x1&&y.z0<y.z1&&y.gateW>0))bad.push(s.id+'.'+b.id+' invalid bounds')
+   if(!(y.x0<y.x1&&y.z0<y.z1&&y.gateW>=1.2))bad.push(s.id+'.'+b.id+' invalid bounds/gateW '+y.gateW)
    if(y.style==='hedge'){
     hedges++
     if(!VALID_SPECIES.has(y.hedgeSpecies))bad.push(s.id+'.'+b.id+' bad hedgeSpecies '+y.hedgeSpecies)
@@ -83,9 +85,43 @@ test('every yard across the lake has valid shared shape and species traits',()=>
  }
 })
 
-test('src/settle/yards.js uses zero plastic green boxes/faces or oak flower cubes',()=>{
- const src=fs.readFileSync('src/settle/yards.js','utf8')
- assert.ok(!/\.box\(\s*'green'/.test(src),'found plastic green box in yards.js')
- assert.ok(!/\.face\(\s*'green'/.test(src),'found raw green face in yards.js')
- assert.ok(!/BLOOM_COLS|HEDGE_COLS/.test(src),'legacy toy hedge/bloom colour arrays left in yards.js')
+test('src/settle/yards.js and yardFoliage.js are deterministic with zero plastic green boxes',()=>{
+ const yardsSrc=fs.readFileSync('src/settle/yards.js','utf8')
+ const folSrc=fs.readFileSync('src/settle/yardFoliage.js','utf8')
+ assert.ok(!/\.box\(\s*'green'/.test(yardsSrc),'found plastic green box in yards.js')
+ assert.ok(!/\.face\(\s*'green'/.test(yardsSrc),'found raw green face in yards.js')
+ assert.ok(!/BLOOM_COLS|HEDGE_COLS/.test(yardsSrc),'legacy toy hedge/bloom colour arrays left in yards.js')
+ assert.ok(!/Math\.random/.test(yardsSrc),'non-deterministic Math.random in yards.js')
+ assert.ok(!/Math\.random/.test(folSrc),'non-deterministic Math.random in yardFoliage.js')
+})
+
+test('kit.yardFoliage exposes deterministic collision geometry with exact height thresholds',()=>{
+ const kit={root:null,site:{r:45}}
+ startYardFoliage(kit)
+ for(let seed=1;seed<=25;seed++){
+  for(const sp of VALID_SPECIES){
+   addYardHedgeSegment(kit,{x:0,y:0,z:0,ang:0,len:1.05,wScale:1,hScale:.90+(seed%5)*.05,species:sp,seed})
+   addYardShrubInstance(kit,{x:0,y:0,z:0,ang:0,r:.68+(seed%5)*.055,species:sp,seed})
+  }
+ }
+ finishYardFoliage(kit)
+ assert.ok(Array.isArray(kit.yardFoliage)&&kit.yardFoliage.length>0,'kit.yardFoliage missing')
+ const v=new T.Vector3()
+ for(const entry of kit.yardFoliage){
+  assert.ok(entry.geometry&&entry.matrices.length===25,'bad entry '+entry.key)
+  entry.geometry.computeBoundingBox()
+  const maxLocalY=entry.geometry.boundingBox.max.y
+  for(const mat of entry.matrices){
+   v.set(0,maxLocalY,0).applyMatrix4(mat)
+   if(entry.kind==='hedge'&&(entry.part==='cedar'||entry.part==='decid')){
+    assert.ok(v.y>=.95,`${entry.key}.${entry.part} top ${v.y.toFixed(2)} < 0.95 m`)
+   }else if(entry.kind==='shrub'&&entry.species==='lilac'&&entry.part==='decid'){
+    assert.ok(v.y>=.95,`tall lilac bush top ${v.y.toFixed(2)} < 0.95 m`)
+   }else if(entry.kind==='shrub'&&entry.species!=='lilac'){
+    assert.equal(entry.batch,'bough','small shrub parts should be in leaf batch')
+    if(entry.part==='wood')assert.ok(v.y<.60,`small shrub ${entry.key} stem top ${v.y.toFixed(2)} >= 0.60 m`)
+    else assert.ok(v.y<.95,`small shrub ${entry.key}.${entry.part} top ${v.y.toFixed(2)} >= 0.95 m`)
+   }
+  }
+ }
 })
