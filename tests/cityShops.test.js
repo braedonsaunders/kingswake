@@ -60,3 +60,14 @@ for(const [t,l] of stores)test(l.shop.id+' has an open path, working keepers and
  assert.ok(walkable(atlas,q,door.x,door.z,w.province))
  assert.ok(!castPeople(world,q,6).some(o=>o.key===s.counters[0].key))
 })
+
+test('only a working counter gets a shop sign on the railway streets',async()=>{
+ const {stationBlocks}=await import('../src/portsCitiesStreet.js')
+ const {Mason}=await import('../src/portsMason.js')
+ for(const s of cities)if(s.rails||s.fork)for(const b of s.street)if(b.bay){
+  const signs=[]
+  Array.from(stationBlocks(new Mason(),s,{stock:true,lots:[b]},(f,i)=>signs.push(i)))
+  if(b.store)assert.ok(signs.includes(b.store.shop.sign),b.id)
+  else if(!b.trade)assert.deepEqual(signs,[],b.id)
+ }
+})

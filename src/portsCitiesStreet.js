@@ -136,9 +136,8 @@ function shade(f,x,z,w,c){
  for(const t of sides)f.beam('plain',iron,[x+t*w/2,1.96,z],[x+t*w/2,2.56,z+1.6],.045)
 }
 
-function display(f,x,z,w,c,i,door,row,kind){
- const clear=kind&&!door
- const y=door?.85:.51
+function display(f,x,z,w,c,i,row,kind){
+ const clear=!!kind,y=.51
  if(row.front){
   box(f,c,x,0,z+.07,w,3.22,.24)
   if(clear){
@@ -156,9 +155,45 @@ function display(f,x,z,w,c,i,door,row,kind){
    box(f,c,x+t*(w-.35)*.25,2.38,z+.22,.052,.64,.08)
   }
   if(clear)showcase(f.at(x,y,z+.219),w-.25,c,kind,i)
-  if(door)box(f,brass,x+.41,.96,z+.28,.09,.41,.11)
-  else f.panel('plain',brass,x,.16,z+.205,w-.36,.052)
+  f.panel('plain',brass,x,.16,z+.205,w-.36,.052)
  }
+}
+
+// Below the flats, only a working counter gets a shop board and a case.
+// A curtained front room and a letter slot mark the private houses.
+function parlour(f,x,z,w,c,i,door,row){
+ const g=f.at(x,0,z),width=min(1.84,w-.66)
+ if(door){
+  if(row.front){
+   box(g,c,0,0,.08,1.32,2.81,.18)
+   g.panel('pane',0x889080,0,2.19,.19,1.06,.43)
+  }else if(row.stock){
+   box(g,stone,0,-.17,.28,1.79,.23,.81)
+   box(g,trim,0,2.79,.18,1.7,.16,.44)
+   for(const t of sides)box(g,trim,t*.71,0,.13,.13,2.81,.25)
+  }else{
+   for(const t of sides)for(const y of [.24,1.34])box(g,c,t*.28,y,.18,.46,.61,.07)
+   box(g,brass,0,1.06,.22,.37,.09,.05)
+   box(g,iron,0,1.09,.25,.29,.024,.02)
+   g.round('brass',brass,.51,.94,.25,.059,.11,.06,8)
+   for(const t of sides)box(g,trim,t*.17,2.18,.22,.034,.51,.04)
+  }
+  return
+ }
+ window(g,0,.91,0,width,1.73,i,row)
+ if(!row.near)return
+ const cloth=[0xf6e5c2,0xc39570,0xa9bbc2][i%3]
+ for(const t of sides){
+  const u=t*width
+  g.face('canvas',cloth,[u*.5,.92,.086],[u*.34,.92,.086],[u*.19,2.63,.083],[u*.5,2.63,.083])
+  box(g,c,u*.57,.87,.08,.16,1.82,.11)
+ }
+ g.panel('glass',0xd3e2e2,0,.93,.098,width,1.66)
+ box(g,trim,0,.83,.21,width+.24,.11,.51)
+ if(i%3){
+  g.put('planterbox',0,.94,.24,0,.68)
+  g.put('flowers',0,1.04,.24,0,.63)
+ }else g.put('urnflowers',0,.94,.24,0,.61)
 }
 
 function bays(f,b,row,sign){
@@ -170,7 +205,7 @@ function bays(f,b,row,sign){
   if(hotel&&i===6)continue
   const face=z+(hotel&&abs(x)>8.8?1.4:0),deep=(i+bay)%3===0&&!hotel
   const span=min(width-.63,1.3+(i+bay)%3*.35)
-  if(!trade)display(f,x,face,width-.08,c,i+bay,i===bay%n,row,goods)
+  if(!trade)parlour(f,x,face,width,c,i+bay,i===bay%n,row)
   if(deep&&row.front){
    f.box(...stonework(b),x,4.08,face,width-.17,h-4.52,1.45)
    box(f,c,x,h-.51,face,width-.11,.27,1.65)
@@ -186,7 +221,7 @@ function bays(f,b,row,sign){
    const t=f.at((w-.14)/2-2.82,0,z-.85,j*PI/6)
    for(let i=0;i<b.n;i++)window(t,0,i?4.83+(i-1)*step:.86,2.83,1.04,2.11,4+i+j,row)
   }
-  display(f,-12.04,z+1.4,4.4,green,3,false,row,'inn')
+  display(f,-12.04,z+1.4,4.4,green,3,row,'inn')
   if(row.stock){
    sign(f,12,-12.04,3.11,z+1.78,5.56,.69)
    const g=f.at(-12.04,h-1.9,z+1.45)
@@ -197,14 +232,14 @@ function bays(f,b,row,sign){
  }
  const W=hotel?8.33:w*.5-.23
  if(trade)for(const t of sides){
-  display(f,t*(W+1.23)*.5,z,W-1.23,c,3,false,row,goods)
+  display(f,t*(W+1.23)*.5,z,W-1.23,c,3,row,goods)
   if(row.stock)box(f,c,t*1.26,0,z+.17,.12,3.3,.3)
  }
  if(row.stock){
   if(hotel)sign(f,17,0,3.97,z+3.09,13.26,1.32)
-  else{
+  else if(trade){
    sign(f,b.store?.shop.sign??name(b),0,3.13,z+.32,min(w-.61,10.71),.69)
-   if(bay%3!==1||trade)for(const t of sides)shade(f,t*(W+1.25)*.5,z,W-1.23,c)
+   for(const t of sides)shade(f,t*(W+1.25)*.5,z,W-1.23,c)
   }
  }else if(row.near){
   if(bay%2===0||trade){
@@ -212,7 +247,7 @@ function bays(f,b,row,sign){
    box(f,iron,x,2.81,z+.44,.065,.08,.94)
    f.lamp(x,2.82,z+.81,1.13,{glow:trade?2.9:0})
   }
-  if(bay%4!==2&&!hotel){
+  if(trade&&bay%4!==2&&!hotel){
    const side=bay%2?1:-1
    sign(f,51+bay%3,side*(W-.58),.93,z+.364,.81,1.22)
   }
@@ -224,10 +259,11 @@ function bays(f,b,row,sign){
   if(row.front)box(g,stone,0,3.85,0,d,.35,.62)
   for(let i=0;i<count;i++){
    const x=(i-(count-1)/2)*pitch
-   display(g,x,0,pitch-.05,c,i,false,row,i%2?goods:null)
+   if(trade)display(g,x,0,pitch-.05,c,i,row,i%2?goods:null)
+   else parlour(g,x,0,pitch,c,i+bay,false,row)
    if(bay%2===0)for(let j=1;j<b.n;j++)window(g,x,4.83+(j-1)*step,0,1.52,step*.63,i+j,row)
   }
-  if(bay%2&&row.stock)sign(g,b.kind==='hill'?48:10+bay%4,0,4.63,.13,d*.89,min(3.7,h-5))
+  if(trade&&bay%2&&row.stock)sign(g,b.store?.shop.sign??name(b),0,4.63,.13,d*.89,min(1.4,h-5))
  }
  if(!row.front&&!row.stock)return
  const rear=f.at(0,0,-b.d/2,PI)
