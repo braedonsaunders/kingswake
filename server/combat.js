@@ -1,4 +1,4 @@
-import {announce,bladeLength,bladeNear} from './blade.js'
+import {announce,bladeLength,bladeNear,lunge} from './blade.js'
 import {boatTargets,swimAshore} from './getaway.js'
 import {enlist,taken,passage,reoccupy} from './factions.js'
 import {factionAt} from '../shared/factions.js'
@@ -814,7 +814,8 @@ function planAttack(game,e,p,d,clear){
   const second=e.follow>now&&d<2.28
   const move=shot?'shot':bow?'arrow':second?e.second:readGuard(e,p,d,now)
   const range=shot?e.danger==='marksman'?28:18:archer&&!bow?1.78:fighters[e.kind].reach
-  const reach=shot||bow?range:min(range+(move==='thrust'?.42:0),bladeLength(e,move)+.8)
+  // No blow is begun from further off than it can land, step and all.
+  const reach=shot||bow?range:min(range+(move==='thrust'?.42:0),bladeLength(e,move)+.6+lunge(move))
   // Yield the next opening to a different attacker. A blocked or
   // stranded ally can only hold the turn for six simulation steps.
   const rhythm=stance(game,p)
