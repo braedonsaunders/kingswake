@@ -48,7 +48,7 @@ import {hullPlan} from '../shared/hullDeck.js'
 // {type:'combat', move:'bash'|'dodge'|'attack'} here, and calls tickCombat once
 // per 100 ms. Poses carry guard and aim. Dodge uses signed right and fwd
 // inputs. Only enemies tagged wild belong to the encounter AI.
-const {sin,cos,atan2,hypot,abs,min,max}=Math
+const {sin,cos,atan2,hypot,abs,min,max,PI}=Math
 const emit=(game,kind,fields)=>game.emit({type:'combat',kind,...fields})
 const point=(a,up=0)=>({x:a.x,y:a.y+up*eyes(a)/1.67,z:a.z})
 const bearing=(a,b)=>atan2(a.x-b.x,a.z-b.z)
@@ -133,6 +133,17 @@ function rouse(game,e,p){
     if(!o.target){o.target=p.id;o.next=max(o.next||0,now+(o===e?.5:.9))}
   }
 }
+// Hit twice in quick succession, anybody who wants to live gets a guard up,
+// gives ground and then answers, rather than standing there for a third.
+export function stung(e,now){
+  const again=now-(e.stungAt??-9)<1.7
+  e.stungAt=again?-9:now
+  if(!again||!(e.hp>0)||e.beast)return
+  e.covering=now+1
+  riposte(e,now,.6)
+}
+// A blade stopped on a guard is an opening for whoever stopped it.
+export const riposte=(e,now,soon)=>{e.next=max(now+.3,min(e.next??now,now+soon))}
 // One of them at a time, and somebody new to it is given time to breathe.
 const breath=p=>(p.skills?.fighting||0)<3?1.6:(p.skills?.fighting||0)<6?.75:.35
 function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
@@ -213,6 +224,7 @@ function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
     e.pushZ=force*(along?along.z:(e.z-p.z)/d)
   }
   game.strike(e,p,n)
+  if(e.wild&&!gun&&(kind==='cut'||kind==='counter'))stung(e,time)
   if(e.danger&&!e.surrendered&&!e.yield&&!e.leaving&&!e.fled&&!e.lastStand&&e.hp>0&&e.hp<=e.full/3){
     e.lastStand=true;e.next=time+.65;e.follow=0
     let help=false
@@ -329,6 +341,7 @@ function strike(game,cut){
     if(blocked&&!heavy){
       emit(game,'deflect',{id:p.id,enemy:e.id,at,wood:e.kind==='vanguard'})
       e.braced=w.time+.19
+      riposte(e,w.time,.45)
       continue
     }
     if(counter&&!e.danger)e.open=0
@@ -773,7 +786,6 @@ function move(game,e,dx,dz,avoid=true){
     if(!q||abs(q.y-e.y)>.47)continue
     if(offset)e.side=Math.sign(a)
     e.walk=min(1,d*3.6)
-    e.stride=atan2(e.x-x,e.z-z)-e.angle
     Object.assign(e,q)
     return true
   }
@@ -789,7 +801,7 @@ export function approach(game,e,dest,speed,turn=true){
 }
 // React to a visible habit only between attacks. A parry or dodge during
 // the wind-up cannot change the move that was already shown.
-function readGuard(e,p,d,now){
+export function readGuard(e,p,d,now){
   if(e.kind==='mauler')return e.beat%3===2?'shove':'crush'
   if(e.lastStand&&e.beat%2===0)return e.danger==='blade'?'crush':'thrust'
   if(e.danger==='axe')return e.beat%3===0?'crush':p.guard||e.beat%2?'shove':'pair'
@@ -810,10 +822,10 @@ function planAttack(game,e,p,d,clear){
   if(!p.guard)e.guarded=null
   else e.guarded??=game.w.time
   const now=game.w.time,archer=e.kind==='archer',bow=archer&&d>3.75
-  const shot=e.gun&&!e.lastStand&&d>4&&d<(e.danger==='marksman'?28:18)&&!(e.gunReady>now)
+  const shot=e.gun&&!e.lastStand&&d>4&&d<shotReach(e,now)&&!(e.gunReady>now)
   const second=e.follow>now&&d<2.28
   const move=shot?'shot':bow?'arrow':second?e.second:readGuard(e,p,d,now)
-  const range=shot?e.danger==='marksman'?28:18:archer&&!bow?1.78:fighters[e.kind].reach
+  const range=shot?shotReach(e,now):archer&&!bow?1.78:fighters[e.kind].reach
   // No blow is begun from further off than it can land, step and all.
   const reach=shot||bow?range:min(range+(move==='thrust'?.42:0),bladeLength(e,move)+.6+lunge(move))
   // Yield the next opening to a different attacker. A blocked or
@@ -834,7 +846,7 @@ function planAttack(game,e,p,d,clear){
     return null
   }
   if(now<e.swung+.42)return null
-  e.guard=(e.flint||e.kind==='vanguard'||e.kind==='duelist'||e.kind==='captain'&&e.beat%2||e.kind==='outrider'&&e.beat%3===2)&&clear&&d<6&&(e.flint||now>=e.next-.48)&&!(e.open>now)
+  e.guard=(e.covering>now&&!(e.open>now))||(e.flint||e.kind==='vanguard'||e.kind==='duelist'||e.kind==='captain'&&e.beat%2||e.kind==='outrider'&&e.beat%3===2)&&clear&&d<6&&(e.flint||now>=e.next-.48)&&!(e.open>now)
   return {reach,occupied,ranged:archer||e.kind==='musketeer'}
 }
 function aimAt(e,p){
@@ -859,7 +871,9 @@ function release(game,e,p,stats){
     e.gunReady=now+guns[e.gun].rest
     emit(game,'report',{id:e.id,at:point(e,1.46),gun:e.gun,yaw:-e.angle,pitch:0})
     rhythm.pause=now+(alone?recovery:.55)
-    if(distance(e,p)<guns[e.gun].range&&distance(p,{x:e.aimX,z:e.aimZ})<(e.limp>now?.28:.74)&&visible(game,e,p))defend(game,p,e,e.danger==='marksman'?52:22,'shot')
+    // A long shot bites less, and a step spoils it as it does a near one.
+    const far=distance(e,p)
+    if(far<shotReach(e,now)+4&&distance(p,{x:e.aimX,z:e.aimZ})<(e.limp>now?.28:.74)&&visible(game,e,p))defend(game,p,e,Math.round((e.danger==='marksman'?52:22)*(1-.35*max(0,far-18)/57)),'shot')
     return
   }
   rhythm.pause=now+(e.move==='arrow'&&!alone?.5:recovery)
@@ -929,7 +943,8 @@ export function fight(game,e,c,players){
   }
   const campState=w.encounters?.[c.id]
   if(!e.post&&campState?.runner===e.id&&!campState.silent&&!campState.rang&&e.target)return
-  e.walk=0;e.guard=false
+  // A guard just got up stays up while he gives ground.
+  e.walk=0;e.guard=e.covering>now&&!(e.open>now||e.stun>now)
   const y=game.yard?.feet.at(e.x,e.z).y??max(game.t.height(e.x,e.z),ropeWalk(game.t,w,e.x,e.z,e.y))
   if(!game.yard&&(y<.05||shelter(w,e)||solid(game,e))){
     const q=place(game,c,e.index)
@@ -944,7 +959,9 @@ export function fight(game,e,c,players){
     const {x,z}=e.wound;e.angle=atan2(-x,-z)
     move(game,e,x*.24,z*.24);return
   }
-  const allowed=p=>p&&p.hp>0&&distance(p,c)<(e.post?94:e.sore>now?52:14)&&(game.yard||!shelter(w,p))
+  // Somebody shot at from outside the camp doesn't lose the shooter for
+  // being a long way from the fire: a rifle reaches further than that.
+  const allowed=p=>p&&p.hp>0&&distance(p,c)<(e.post?94:e.sore>now?165:14)&&(game.yard||!shelter(w,p))
   let p=players.find(q=>q.id===e.target)
   if(!allowed(p)||now>e.alert){e.target=0;e.wind=0;p=null}
   if(e.limp>now&&p&&distance(e,p)<1.69&&!e.wind){
@@ -1034,11 +1051,19 @@ export function fight(game,e,c,players){
     if(slot>0){
       const side=slot%2?1:-1,a=bearing(e,p)+side*(.85+.25*(slot>>1))
       approach(game,e,{x:p.x+sin(a)*max(2.1,d*.6),z:p.z+cos(a)*max(2.1,d*.6)},rate*(e.limp>now?.56:1)*(e.guard?.7:1),false)
-    }else approach(game,e,p,rate*(e.limp>now?.56:1)*(e.guard?.7:1),false)
+    }else{
+      // Under fire in the open, nobody walks at a gun in a straight line.
+      let to=p
+      if(d>12&&e.sore>now&&!ranged){
+        const a=bearing(e,p)+PI/2,out=sin(now*1.9+e.id)>0?5:-5
+        to={x:p.x+sin(a)*out,y:p.y,z:p.z+cos(a)*out}
+      }
+      approach(game,e,to,rate*(e.limp>now?.56:1)*(e.guard?.7:1),false)
+    }
   }else{
     // Flank the guard, or fall back to shooting distance after a knife cut.
     const orbit=e.index%2?1:-1
-    const back=(ranged&&d<6.7&&d>1.85?1.9:d<(occupied?2.9:1.48)?1.17:0)
+    const back=(ranged&&d<6.7&&d>1.85?1.9:d<(e.covering>now?2.3:occupied?2.9:1.48)?1.17:0)
     const across=(occupied?1.54:e.kind==='duelist'?1.65:e.kind==='mauler'?.27:.72)*orbit
     move(game,e,(cos(e.angle)*across+sin(e.angle)*back)*.1,
       (-sin(e.angle)*across+cos(e.angle)*back)*.1)
@@ -1116,7 +1141,7 @@ export function tickCombat(game){
     }
     if(!e.wild||e.post)continue
     const c=byRoad.get(e.group)||e.testCamp||(e.jobSpawn&&{id:e.group,x:e.jobSpawn.cx,z:e.jobSpawn.cz,radius:e.jobSpawn.r||36,facing:0})
-    if(c&&(fighters[e.kind]||e.beast)&&players.some(p=>distance(p,c)<70))fight(game,e,c,c.faction?players.filter(p=>!passage(game.world,p,e.faction||c.faction)):players)
+    if(c&&(fighters[e.kind]||e.beast)&&(e.sore>game.w.time||players.some(p=>distance(p,c)<70)))fight(game,e,c,c.faction?players.filter(p=>!passage(game.world,p,e.faction||c.faction)):players)
   }
   remember(game)
 }
@@ -1253,6 +1278,21 @@ function gunAction(game,p,state,a){
  // letFly() lets it go at once, when the people of a town have been put in its way.
  game.combat.cuts.push({p,gun:k,at:now,origin:point(p,1.61),yaw:p.yaw,pitch:p.pitch,...ray,steady,seed:Number.isSafeInteger(a.seed)?a.seed:Math.floor(Math.random()*2**31)})
 }
+// Nobody armed sleeps through a shot close by, or stands about while a ball
+// goes past his ear: a miss is answered like a hit.
+function heard(game,p,origin,yaw){
+ if(p.ally)return
+ const now=game.w.time
+ for(const e of game.w.enemies){
+  if(!e.wild||e.hp<=0||e.beast||e.post||e.deck||e.contact)continue
+  const x=e.x-origin.x,z=e.z-origin.z,d=hypot(x,z),along=x*sin(yaw)-z*cos(yaw)
+  if(d>45&&!(along>0&&d<150&&abs(x*cos(yaw)+z*sin(yaw))<4))continue
+  wake(e,now);e.sore=e.alert=now+11
+  if(!e.target){e.target=p.id;e.next=max(e.next||0,now+.7)}
+ }
+}
+// How far off a long gun answers: further once its owner has been shot at.
+const shotReach=(e,now)=>e.sore>now?min(75,guns[e.gun].range+20):e.danger==='marksman'?28:18
 // One ray for every pellet, and each stops at the first thing it meets. Pellets
 // that land on the same body count as one hit.
 function discharge(game,shot){
@@ -1260,6 +1300,7 @@ function discharge(game,shot){
  if(game.active.get(p.id)!==p||game.away?.(p)||p.down)return
  const g=guns[gun],hits=new Map(),hitBoats=new Map(),skill=!!benefit(p,'aim')
  fright(game.world,origin)
+ heard(game,p,origin,yaw)
  if(game.hunt)scatter(game,origin,52)
  const balls=volley(game,{gun,origin,yaw,pitch,steady,seed,skill,sighted},targetsAt(game,opponents(game,p),shot),
   {loose:intercept,boatAt:to=>boatTrace(game.world,p,origin,to)})
