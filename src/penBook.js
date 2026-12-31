@@ -1,3 +1,4 @@
+import {absent} from '../shared/citizens.js'
 import {breeds,gate,isPen,nearGate,pairPrice} from '../shared/pens.js'
 import {keeperOf,greeting} from '../shared/yardTalk.js'
 import {managed,sellers,within,counter,trading,bid} from '../shared/livestock.js'
@@ -35,6 +36,7 @@ export function makePenBook(g,{send,modal,resume,began}){
   g.sound.read(document.getElementById('dialog'),'.keeper-line',null,null,person.name)
  }
  function trade(at){
+  if(absent(g.w,at.id+'.keeper'))return
   const v=g.w.province,c=breeds[at.kind],person=keeperOf(at),price=pairPrice(at.kind,at.id)
   const pens=v.builds.filter(b=>b.kind===at.kind&&managed(v,g.p,b))
   const room=pens.some(b=>!(b.herd?.n>=2))
@@ -76,7 +78,7 @@ export function makePenBook(g,{send,modal,resume,began}){
   if(m.op==='sell'||m.op==='buy')g.sound.play(m.op==='buy'?'hay':'coin',.7)
  }
  return {event,near(q,add){
-  for(const b of sellers(g.shore,q))if(isPen(b)&&within(q,b)&&!q.ride){
+  for(const b of sellers(g.shore,q))if(isPen(b)&&within(q,b)&&!q.ride&&!absent(g.w,b.id+'.keeper')){
    const person=keeperOf(b)
    const at=counter(b),dx=at.x-q.x,dz=at.z-q.z,r=Math.hypot(dx,dz)
    if(r>.65&&(dx*Math.sin(q.yaw)-dz*Math.cos(q.yaw))<.91*r)continue

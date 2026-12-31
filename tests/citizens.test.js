@@ -36,7 +36,7 @@ test('crew contact positions correspond to every variant of the passing boats',(
  for(const [k,n] of Object.entries(variants))for(let i=0;i<n;i++)
   assert.deepEqual(seats[k][i],model(k,i).crew.map(c=>[c.as,c.x,c.y,c.z,c.a]))
 })
-test('a shared casualty has one body and one bag. A replacement comes after two days',()=>{
+test('a shared casualty has one body and one bag. A replacement comes after one day',()=>{
  const {game,w,v,p,d}=setup(),key=townKey(d.port.id,d.npc.length+d.paths.length)
  const t=streetPeople(d,w).find(t=>t.key===key)
  const q=game.add('two','Other');q.travel={...t}
@@ -47,7 +47,7 @@ test('a shared casualty has one body and one bag. A replacement comes after two 
  const next=new World(JSON.parse(JSON.stringify(game.save())))
  next.add('one','Marin')
  assert.ok(absent(next.w,key))
- next.w.time+=2*DAY;tickCitizens(next,clear,jurisdiction)
+ next.w.time+=DAY;tickCitizens(next,clear,jurisdiction)
  assert.ok(!absent(next.w,key));assert.ok(next.w.province.successors[key])
 })
 test('a friend gets a warning first. A child cannot be hit. A named resident returns with memory',()=>{
@@ -104,4 +104,35 @@ test('passengers and two distinct hands are on the active deck. Fallen passenger
  steamAction(game,p,{type:'steam',op:'purse',i:parseInt(t.token)});assert.equal(p.gold,gold)
  assert.ok(!relief(b,'hand2',w.time+59));assert.ok(relief(b,'hand2',w.time+60))
  w.time+=DAY+1;tickSteamers(game);assert.ok(!b.lost)
+})
+
+import {homeAt} from '../shared/farms.js'
+import {keeperAt} from '../shared/processionPeople.js'
+import {bystanders,justiceEvent} from '../server/justice.js'
+test('Pearl stays down until the last witness leaves, without losing her place or changing the journal',()=>{
+ const {game,w,p,v}=setup()
+ let pen
+ for(let i=-245;i<=245&&!pen;i++)for(let j=-50;j<=50&&!pen;j++)pen=homeAt(game.atlas,i,j)?.pens.find(b=>b.kind==='sheepfold')
+ const t=keeperAt(pen,w.time),{key}=t
+ assert.equal(t.name,'Pearl Rowe')
+ const other=game.add('visitor','Quill')
+ p.travel={x:t.x,y:pen.y,z:t.z+3,yaw:0,pitch:0};other.travel={...p.travel}
+ const journal=structuredClone(p.quests)
+ const shoot=n=>bystanders(game,p,()=>{
+  const [enemy,{t}]=[...game.watch.contacts].find(([,c])=>c.t.key===key)
+  const at={x:t.x,y:t.y+1.3,z:t.z,part:'chest'}
+  const m=justiceEvent(game,{type:'combat',id:p.id,enemy,at,kind:'pierce',gun:'rifle',n})
+  assert.equal(m.enemy,key);assert.ok(m.wound.ball>0);assert.equal(m.wound.part,'chest')
+  assert.equal(m.fatal,n===1)
+ })
+ shoot(56)
+ assert.equal(v.casualties[key].hp,1)
+ shoot(1)
+ assert.equal(v.bodies.filter(b=>b.actor===key).length,1)
+ p.travel.x+=500;w.time+=12;tickCitizens(game,clear,jurisdiction)
+ assert.ok(absent(w,key))
+ other.travel.x+=500;w.time++;tickCitizens(game,clear,jurisdiction)
+ assert.ok(!absent(w,key));assert.ok(!v.bodies.some(b=>b.actor===key))
+ assert.ok(neighbours(game,t).some(o=>o.key===key))
+ assert.deepEqual(p.quests,journal)
 })

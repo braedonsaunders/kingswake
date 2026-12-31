@@ -30,7 +30,7 @@ function assault({w,p,d},tool='sword'){
  if(tool==='bow')p.gear.bow=true
  if(tool==='pistol'){p.gear.pistol=true;p.loaded={pistol:true}}
  Object.assign(p.travel,d.world(1.6,d.tip-5))
- pose(w,p,tool,{yaw:face(p.travel,d.emissary)})
+ pose(w,p,tool,{yaw:face(p.travel,d.emissary),pitch:tool==='pistol'?-.1:0})
  shore(w,p,'attack')
  tick(w,2)
  assert.equal(p.justice.charge,'assault')
@@ -462,4 +462,20 @@ test('an old warrant can be paid on the approach before the watch gives chase',(
  law(w,p,'pay')
  assert.equal(p.gold,40-fine)
  assert.equal(p.justice.level,0)
+})
+
+test('the watch sent to the street and the watch in the gun sights move on the same tick',()=>{
+ const {w,v}=crew()
+ let moved=false,last=new Map()
+ for(let i=0;i<18;i++){
+  tick(w)
+  const frame=w.marches.combat.frames.at(-1)
+  assert.equal(frame.time,w.w.time)
+  for(const {id,x,y,z} of v.justice.guards){
+   assert.deepEqual(frame.points.get(id),{x,y,z})
+   if(last.has(id)&&distance(last.get(id),{x,z})>.01)moved=true
+   last.set(id,{x,z})
+  }
+ }
+ assert.ok(moved)
 })

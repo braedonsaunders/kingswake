@@ -20,13 +20,14 @@ import {deckCasts} from './deckCasts.js'
 import {villageCasts} from './villageCasts.js'
 import {sites,siteById,floatPose} from './sites.js'
 import {fairWatch,fairLife} from './fairLife.js'
-import {child,absent,reactionAt} from './citizens.js'
+import {women,child,absent,reactionAt} from './citizens.js'
 import {stand,stepAside} from './populationMoves.js'
 export * from './populationMoves.js'
 const {cos,sin,hypot,floor,PI,atan2}=Math
 const grid=new Map(),cell=192,index=(i,j)=>i+j*4096
 export const casts=[]
 const keys=new Set()
+const walkers=new Set(['walk','run','crate','barrow','pail','shoulder','ledger','staff','haul'])
 export function cast({id,x,z,r=30,yaw=0,y=0,people,pose=stand,site,prepare,village,deck,active,roster}){
  const c={id,x,z,r,yaw,y,site,people,pose,prepare,village,deck,active,roster,c:cos(yaw),s:sin(yaw)}
  for(const p of people){
@@ -46,6 +47,20 @@ const air={id:'aloft',x:0,y:0,z:0,yaw:0,c:1,s:0,people:[],
  roster:(w,atlas,q,reach,players)=>airPeople(w,players,q,reach),
  pose(p,t,o){Object.assign(o,p.at);return true}}
 const rescue={...air,id:'rescue',roster:(w,atlas,q,reach)=>castaways(w,q,reach)}
+// A job owns the journey and the seat. An escort on foot can leave the
+// route when startled. A passenger must stay with the moving vehicle.
+const escorts={...air,id:'escort',roster(w,atlas,q,reach){
+ const list=[]
+ for(const [id,e] of Object.entries(w.province.jobs.escorts)){
+  if(hypot(e.x-q.x,e.z-q.z)>reach+8)continue
+  const mobile=!!(e.ride||e.boat),as=e.as||'clerk'
+  list.push({id,key:'escort.'+id,role:'escort',as,name:e.name,size:women.has(as)?.95:1,
+   saved:true,friend:true,seed:e.owner,mobile,walk:!mobile,detail:2,
+   at:{x:e.x,y:mobile?e.y:undefined,z:e.z,a:PI-(e.yaw||0),
+    clip:mobile?'sit':e.state==='scared'?'crouch':e.walk?'walk':'idle',run:w.time}})
+ }
+ return list
+}}
 export function castsNear(atlas,{x,z},reach=150,w){
  const out=[]
  for(let i=floor((x-reach)/cell);i<=floor((x+reach)/cell);i++)for(let j=floor((z-reach)/cell);j<=floor((z+reach)/cell);j++){
@@ -59,7 +74,11 @@ export function castsNear(atlas,{x,z},reach=150,w){
    out.push(c)
   }
  }
- if(w){out.push(air);if(w.province?.damageAtSea)out.push(rescue)}
+ if(w){
+  out.push(air)
+  if(w.province?.damageAtSea)out.push(rescue)
+  if(w.province?.jobs?.escorts)out.push(escorts)
+ }
  return out
 }
 // The same final placement on either side of the wire. Never modify a plan.
@@ -93,10 +112,15 @@ export function worldPose(c,p,w,atlas,o={},players,plan){
   const dx=o.x-f.ox-f.x,dz=o.z-f.oz-f.z
   o.x=f.ox+f.x+dx*u;o.z=f.oz+f.z+dz*u
   o.a=u?atan2(-dx,-dz):f.a;o.clip=u?'walk':f.clip;o.run=u?hypot(dx,dz)*u:f.run;o.prop=null
- }else if(players&&p.yield!==false&&o.clip!=='sit'){
-  for(const q of players)if(!q.flight)stepAside(o,q.travel||q,p.seed,1.3)
+ }else if(players&&p.yield!==false&&!p.mobile&&walkers.has(o.clip)){
+  for(const q of players){
+   const foot=q.travel||q
+   if(q.flight||foot.swim||foot.ride||Math.abs(o.x-foot.x)>1||Math.abs(o.z-foot.z)>1)continue
+   const y=o.y==null?atlas.height(o.x,o.z):o.y+(c.site?.y??c.y)
+   if(Math.abs(y-foot.y)<1.4)stepAside(o,foot,p.seed,.86)
+  }
  }
- if(o.y===undefined){
+ if(o.y==null){
   if(o.x!==o.gx||o.z!==o.gz||o.chart!==atlas){
    o.gx=o.x;o.gz=o.z;o.chart=atlas;o.ground=atlas.height(o.x,o.z)
   }

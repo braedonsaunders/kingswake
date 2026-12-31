@@ -68,3 +68,27 @@ test('a delayed shot uses the saved position and rejects false cameras, timestam
  assert.ok(Math.abs(target.at.x-2.35)<1e-6)
  assert.equal(target.bones,undefined)
 })
+
+test('the watch uses the drawn frame, scheduled people use lake time, neither rewinds over a quarter second',()=>{
+ const e={id:81,x:0,y:0,z:-12},game={w:{time:10,enemies:[e]},active:new Map(),combat:{}}
+ for(let i=0;i<=3;i++){game.w.time=10+i/10;e.x=i;remember(game)}
+ const camera=new PerspectiveCamera(),scene=new Scene()
+ camera.position.set(0,1.67,0);camera.updateMatrixWorld(true)
+ const view=sight(scene,camera,10.26,'rifle',10.08),p={x:0,y:0,z:0,yaw:0,pitch:0}
+ function check(change,x){
+  const shot=cameraRay(p,{...view,...change},game.w.time)
+  const [target]=targetsAt(game,[e],shot)
+  assert.ok(Math.abs(target.at.x-x)<1e-6,target.at.x+' instead of '+x)
+  return target
+ }
+ check({},.8)
+ check({actorTime:80},2.6)
+ check({actorTime:'early'},1.2)
+ const row=[81,0,0,0,-12,...Array(45).fill(0)]
+ assert.equal(check({actorTime:9,poses:[row]},.5).bones[0][0].x.toFixed(2),'0.50')
+ e.roadParty=true
+ check({},2.6)
+ check({time:9.9},.5)
+ game.combat.frames.splice(1)
+ check({},3)
+})

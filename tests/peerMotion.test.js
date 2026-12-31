@@ -3,10 +3,11 @@ import assert from 'node:assert/strict'
 import {followRide} from '../src/rideMotion.js'
 import {followHull} from '../src/followHull.js'
 import {Group,Vector3} from 'three'
-import {makePerson} from '../src/people.js'
 import {posture} from '../src/posture.js'
-import {pivot} from '../src/peerPose.js'
+import {makePerson} from '../src/people.js'
+import {pivot,approachFriend} from '../src/peerPose.js'
 import {angleRod,onRod} from '../src/rodGrip.js'
+import {ship} from '../src/dress.js'
 import {tread} from '../src/tread.js'
 import {heed,tidings} from '../shared/tidings.js'
 import {offset} from '../shared/navy.js'
@@ -63,6 +64,49 @@ test('a friend turns the short way and rises between the same two reports',()=>{
  assert.ok(Math.abs(s.yaw-Math.PI)<1e-6)
  assert.ok(Math.abs(s.x-.5)<1e-6&&Math.abs(s.lift-.5)<1e-6)
  assert.equal(s.y,2)
+})
+
+test('a stalled frame splits a step or take-off and catches up to the newest feet',()=>{
+ const at=new Vector3(),q={x:.9,y:0,z:0}
+ for(let frame=0;frame<25;frame++){
+  if(frame===2){q.x=.5;q.y=5}
+  const last=at.clone()
+  approachFriend(at,q,.1)
+  assert.ok(last.distanceTo(at)<.3)
+ }
+ assert.deepEqual(at.toArray(),[.5,5.1,0])
+ approachFriend(at,{x:600,y:1,z:10})
+ assert.equal(at.x,600)
+})
+
+test('the captain leaves the wheel to fish or fly without a second body on deck',()=>{
+ const s={id:1,active:true},p={id:1,ship:s},q={id:2,ship:s},g={p:q,players:[p,q]}
+ assert.equal(ship(g,s).steer,p)
+ p.fishing={rail:{x:1,y:2,z:3}}
+ const cast=ship(g,s)
+ assert.equal(cast.steer,null)
+ assert.equal(cast.angler,p)
+ assert.deepEqual(cast.others,[q])
+ s.wheel=q.id
+ assert.equal(ship(g,s).steer,q)
+ assert.equal(ship(g,s).others[0].deckhand,p.fishing.rail)
+ delete s.wheel;delete p.fishing;p.soar=true
+ assert.equal(ship(g,s).away,true)
+ assert.deepEqual(ship(g,s).others,[q])
+})
+
+test('the backswing raises the wrist before the float has a position',()=>{
+ const o=makePerson('player'),rod=new Group()
+ function grip(phase,age){
+  const f={phase,at:800}
+  o.update(2,0,0,false,{tool:'hands'})
+  angleRod(o,f,2,800+age)
+  assert.ok(onRod(rod,f))
+  return o.bones.hand1.getWorldPosition(new Vector3())
+ }
+ const high=grip('wind',.4)
+ assert.ok(grip('flight',0).distanceTo(high)<.001)
+ assert.ok(high.y>grip('flight',.2).y+.12)
 })
 
 test('a rod stays in the hand when the ship heels and the fish pulls',()=>{
