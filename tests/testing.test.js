@@ -61,11 +61,14 @@ test('the whole pack, armoury and wardrobe use normal inventory slots and grades
   assert.ok(!p.worn[o.at])
   run('piece.'+k,{wear:true})
   assert.equal(p.worn[o.at],k)
-  p.worn[o.at]=null
+  // Twelve suits together are more than anybody carries.
+  p.worn[o.at]=null;delete p.gear[k]
  }
  for(const k of Object.keys(makes)){
   run('set.'+k,{wear:true,grade:BEST})
   assert.equal(setOf(p),k)
+  for(const a of Object.values(p.worn))delete p.gear[a]
+  for(const at in p.worn)p.worn[at]=null
  }
  assert.deepEqual(p.skills,before)
  assert.deepEqual(world.w.workshop.made,{})
