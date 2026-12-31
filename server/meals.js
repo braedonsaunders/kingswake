@@ -5,12 +5,13 @@ import {chestSize} from '../shared/goods.js'
 import {pack,pay,reward} from './goods.js'
 import {tickEating} from './kit.js'
 
-export function eat(world,p,k,spend=()=>pay(p,{[k]:1})){
+export function eat(world,p,k,spend=()=>pay(p,{[k]:1}),plain=false){
  if(!isMeal(k))return false
  if(p.hp<=0||p.down||!spend())return true
  const {effect,fill,seconds,name}=dishes[k]
  p.food=Math.min(100,p.food+fill)
  // A second serving refreshes the effect. Keep the longer of the two.
+ if(plain&&effect==='mend'){world.msg(name+' · Food +'+fill,'food',p.id);return true}
  const active=p.dishes??=[],same=active.find(d=>dishes[d.k].effect===effect)
  if(same){same.k=k;same.left=Math.max(same.left,seconds)}
  else{

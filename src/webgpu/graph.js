@@ -4,7 +4,7 @@ import {texture} from 'three/tsl'
 const formats={
  r8unorm:[RedFormat,UnsignedByteType,1],rgba8unorm:[RGBAFormat,UnsignedByteType,4],
  r16float:[RedFormat,HalfFloatType,2],rg16float:[RGFormat,HalfFloatType,4],rgba16float:[RGBAFormat,HalfFloatType,8],
- r32float:[RedFormat,FloatType,4],depth32float:[null,FloatType,4]
+ r32float:[RedFormat,FloatType,4],rg32float:[RGFormat,FloatType,8],depth32float:[null,FloatType,4]
 }
 
 // A name has one producer. A pass without outputs, or marked keep, is a
@@ -194,6 +194,7 @@ export function frameGraph({renderer,timed,has}){
  return {
   target(name,options={}){targets.set(name,options);release()},
   pass:(name,p)=>add(name,p,'draw'),compute:(name,p)=>add(name,p,'compute'),
+  picture(name){const e=plan?.names.get(name);return e?.slot.pair[0].textures[e.index]},
   run,describe,takeHistory,dispose:release,
   times:()=>Object.fromEntries(order?.map(p=>[p.name,{...stats.get(p.name)}])||[]),
   resize(w,h){if(width!==w||height!==h){width=w;height=h;release()}}

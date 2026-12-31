@@ -26,16 +26,16 @@ export function interruptEating(world,target,reason='hit'){
  if(reason==='hit')world?.msg('Eating interrupted by a hit','hurt',p.id)
 }
 
-function finishFood(game,p,k,spend,combat){
+function finishFood(game,p,k,spend,combat,plain=false){
  const {w}=game;let spent=false
  const take=()=>{spent=!!spend();return spent}
  if(isMeal(k)){
-  eat(game,p,k,take)
+  eat(game,p,k,take,plain)
  }else if(k==='trailbread'){
   if(p.hp>=100&&p.food>99)return game.msg('Already well fed','',p.id)
   if(!take())return
   p.food=Math.min(100,p.food+46)
-  if(p.hp<100)p.heal={left:Math.max(32,p.heal?.left||0),rate:Math.max(6.4,p.heal?.rate||0)}
+  if(p.hp<100&&!plain)p.heal={left:Math.max(32,p.heal?.left||0),rate:Math.max(6.4,p.heal?.rate||0)}
   game.msg('Trail bread  ·  '+p.name,'food',p.id)
  }else{
   if(k==='stew'?p.fed>w.time&&p.food>=95:full(p,k))return game.msg('Already well fed','',p.id)
@@ -68,7 +68,7 @@ export function tickEating(world){
   if(now>=job.until){
    const a=eatJobs.get(p)||{kind:job.k}
    delete p.eating;eatJobs.delete(p)
-   finishFood(world,p,job.k,()=>spendOne(world,p,a),true)
+   finishFood(world,p,job.k,()=>spendOne(world,p,a),!job.plain,job.plain)
   }
  }
 }
@@ -102,10 +102,12 @@ export function kitAction(game,p,a){
    if(!inFight(w,p))return finishFood(game,p,k,spend,false)
    if((a.at||'pack')==='pack'&&!(p.goods?.[k]>0))return
    if(p.eating)return game.msg('Already eating','',p.id)
-   if(p.ateInFight?.count>=fightEatCap)return game.msg('Too winded to eat again in this fight. Use a dressing or get clear.','',p.id)
-   if(p.ateInFight?.until>w.time)return game.msg('Catch your breath before eating again ('+Math.ceil(p.ateInFight.until-w.time)+' s). Use a dressing for quick healing.','',p.id)
+   // Hunger can always be stilled, one bite after another. Only what food
+   // heals has a limit in a fight.
+   const plain=p.ateInFight?.count>=fightEatCap||p.ateInFight?.until>w.time
+   if(plain&&p.food>=95)return game.msg('Food will not heal you again so soon. Use a dressing.','',p.id)
    p.guard=p.aim=false
-   p.eating={k,at:w.time,until:w.time+fightEatTime}
+   p.eating={k,at:w.time,until:w.time+fightEatTime,...plain?{plain}:{}}
    eatJobs.set(p,{at:a.at,id:a.id,cell:a.cell,hold:a.hold,kind:k})
    game.emit({type:'eat',only:p.id,k,for:fightEatTime})
    return game.msg('Eating '+(cargoNames[k]||k)+'...','',p.id)

@@ -77,6 +77,7 @@ import {captainWeapon} from '../shared/heavy.js'
 import {sizes,leader,takings} from '../shared/outlaws.js'
 import {camps as marches,byRoad} from '../shared/marches.js'
 import {frameMeter} from './performance.js'
+import {pictureWatch} from './pictureWatch.js'
 import {graphics,loadOptions,saveOptions,slowChip,switchOver} from './gpu.js'
 import {crewTags} from './crewTags.js'
 import {makeParty} from './party.js'
@@ -1353,7 +1354,7 @@ function press(k){
   if(w&&!w.aboard&&!w.deck&&!w.row&&(w.wade>0||w.y<.55)&&!bottleAt(g.w.province.drift,w)&&!g.transport.offer(w)?.vehicle)ocean.haul()
   else ocean.interact()
  }
- if(k==='KeyQ'&&!g.seats.supper()){const eat=quickFood(g.p);if(!eat)return note('No food in your pack.');if(g.odd.seat?.table)g.seats.serve();send('use',{kind:eat})}
+ if(k==='KeyQ'&&!g.seats.supper()){if(!takeBite())return note('No food in your pack.')}
  if(k==='KeyH')guide()
  if(k==='KeyV'||k==='AltLeft')g.dodgeKey={at:performance.now(),start:posture(g.walker)}
  if(g.p.tool==='shovel'&&['BracketLeft','BracketRight'].includes(k)){const dir=k==='BracketLeft'?-1:1;if(!g.nudgeGrade(dir))adjustBlade(dir)}
@@ -1474,6 +1475,19 @@ for(const name of ['keydown','keyup','pointerdown','mousedown','click','wheel'])
  if(!g.waking)return
  e.stopImmediatePropagation();if(e.cancelable)e.preventDefault()
 },{capture:true,passive:false})
+// Holding the key goes on eating until nobody could be hungry any more.
+let nextBite=0
+function takeBite(first=true){
+ const eat=quickFood(g.p);if(!eat)return false
+ nextBite=g.clock+(first?.5:.35)
+ if(g.odd.seat?.table)g.seats.serve()
+ send('use',{kind:eat});return true
+}
+function keepEating(){
+ if(!nextBite)return
+ if(!keys.has('KeyQ')&&!(g.p.tool!=='shovel'&&pad.on&&pad.held('food')>0)||g.p.food>=95||g.mode!=='play')nextBite=0
+ else if(g.clock>=nextBite&&!(g.bite&&g.clock<g.bite.at+g.bite.for)&&!takeBite(false))nextBite=0
+}
 function tick(dt){
  if(g.navPaused){if(g.mode==='workshop')g.workshop.update(dt);return}
  g.clock+=dt
@@ -1482,6 +1496,7 @@ function tick(dt){
  if(g.workshop.update(dt))return
  g.wounds.tick(dt)
  if(g.waking||g.wounds.busy()){g.aim=guard=mouseDown=g.dodgeKey=false;g.p.guard=false;g.swing=0;return}
+ keepEating()
  g.cook.tick(guard||pads.out.guard)
  if(detained()){
   holdTool(g.p,'hands');g.aim=guard=mouseDown=g.dodgeKey=false
@@ -1582,6 +1597,7 @@ let last=performance.now(),foes=0,mixTime=0,lastWorld=0
 // aboard a moving ship. Reload once to replace every device-owned resource.
 // A browser shuts its graphics off after about three crashes, so the next try
 // is at once the lightest, and the one after that also draws fewer pixels.
+let picture
 function graphicsLost(info={}){
  if(g.graphicsLost)return
  g.graphicsLost=true
@@ -1609,6 +1625,7 @@ function frame(ms){
  requestAnimationFrame(frame)
  if(!view&&document.hidden)return
  const start=performance.now(),safe=g.safe
+ if(view)safe('picture',()=>(picture??=pictureWatch(g,view.renderer,said=>{if(ws?.readyState===1)ws.send(JSON.stringify({type:'graphics',...said}))})).frame(ms))
  const dt=clamp((ms-last)/1000,.001,.1);last=ms
  const n=Math.ceil(dt*60)
  if(g.w&&g.settled)g.w.time=g.line.now(ms/1000)
