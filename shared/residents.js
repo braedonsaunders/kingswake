@@ -175,7 +175,9 @@ export function residents(place){
   const d=hypot(x,z);if(d>r*.8){x*=r*.8/d;z*=r*.8/d}
   return [+x.toFixed(2),+z.toFixed(2)]
  }
- const eats=pick('cookhouse','table','fire','inn','bench'),sits=pick('fire','bench','table','stump'),plays=pick('well','jetty','washing','garden','bench')
+ // Dinner is taken out of doors where there is a place for it, so the town is
+ // seen at it. Rain sends them in like anybody else.
+ const open=[...buildings,...props].filter(o=>['table','fire','bench'].includes(o.type)),halls=pick('cookhouse','inn'),sits=pick('fire','bench','table','stump'),plays=pick('well','jetty','washing','garden','bench')
  const wharf=pick('jetty','sign','lantern','fire','well','cart')
  const at=(list,k)=>list.length?spot(list[k%list.length]):along(k,k%2?1:-1)
  // Four to a fire or a table. The rest have their dinner on their own step.
@@ -206,7 +208,7 @@ export function residents(place){
   // Where the thing they work at is, or a patch of their own to clear.
   const work=thing?spot(thing):along(i,i%2?1:-1),doing=w?.[1]||(s%2?'clears brush':'fells a log')
   const more=jobs.length?jobs[(job+i*3)%jobs.length]:null,other=more?spot(more):along(i+3,-1),also=more?works[more.type][1]:'gathers kindling'
-  const noon=seat(eats,i,home),dusk=duty==='cards'||duty==='fiddle'?at(sits,0):seat(sits,i,home)
+  const noon=seat(open,i)||seat(halls,i)||home,dusk=duty==='cards'||duty==='fiddle'?at(sits,0):seat(sits,i,home)
   const day=kid?[[6,home,'sits on the step'],[8,at(plays,i),'skips rope'],[10,along(i+1,1),'tosses pebbles'],[12,noon,'eats dinner'],
      [13,at(plays,i+1),'tosses a ball'],[16,along(i+2,-1),'skips rope'],[18,noon,'eats supper'],[20,home,'sleeps']]
    :duty==='watch'?[[5.5,home,'rests'],[12,noon,'eats dinner'],[14,work,'sharpens a blade'],[17,dusk,'sits and whittles'],
