@@ -15,7 +15,9 @@ async function connect(timed){
   const adapter=await navigator.gpu.requestAdapter(prefer?{powerPreference:'high-performance'}:{})
   if(!adapter){
    if(prefer)continue
-   throw new NoWebGPU('The browser found no compatible WebGPU graphics adapter.')
+   // After a few crashes a browser keeps the graphics card away from every
+   // page until it is started again. Another try here cannot help.
+   throw new NoWebGPU(globalThis.sessionStorage?.kwGraphicsRetry?'The browser has turned graphics off after the graphics card stopped responding. Close every window of the browser and start it again. In Chrome, open chrome://restart. Your game is saved.':'The browser found no compatible WebGPU graphics adapter. If the game has just crashed, close every window of the browser and start it again. In Chrome, open chrome://restart.')
   }
   const features=timed?[...optional,'timestamp-query']:optional
   const requiredFeatures=prefer?features.filter(f=>adapter.features.has(f)):[]

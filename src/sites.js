@@ -42,7 +42,7 @@ function skyline(b,s){
 // returns what has to move, burn or be looked at from across the lake.
 export function makeSites(scene,chart,g,quality,renderer){
  const stage=renderer?.gpu?sceneStage(scene,renderer):null
- const batch=root=>stageSet(stage,quality,root.children.filter(solid),root.children.filter(o=>o.userData.goods))
+ const batch=(root,pavers)=>stageSet(stage,quality,root.children.filter(solid),root.children.filter(o=>o.userData.goods),undefined,pavers)
  const pick=visit=>{
   for(const entry of live.values()){
    entry.parts?.pick(visit)
@@ -88,9 +88,16 @@ export function makeSites(scene,chart,g,quality,renderer){
   const walls=b.finish(palette)
   root.add(walls)
   const mobile=!!(s.drift||s.crawler||s.settle?.floating)
-  if(!mobile)freeze(walls)
+  const pavers=[]
+  if(!mobile){
+   freeze(walls)
+   if(stage){
+    root.updateMatrixWorld(true)
+    root.traverse(o=>{if(o.isMesh&&!solid(o)&&o.material?.userData?.paving)pavers.push(o)})
+   }
+  }
   if(stage){
-   entry.inside=mobile?movingParts(stage,[walls]):batch(walls)
+   entry.inside=mobile?movingParts(stage,[walls]):batch(walls,pavers)
    entry.inside.show(root.visible)
    if(hinges.length){entry.parts=movingParts(stage,hinges);entry.parts.show(false)}
   }

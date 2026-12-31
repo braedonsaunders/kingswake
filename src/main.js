@@ -1593,16 +1593,27 @@ const still={fwd:0,right:0,run:0,jump:0,dive:0}
 let last=performance.now(),foes=0,mixTime=0,lastWorld=0
 // Rejoining the same account restores the server's current position, even
 // aboard a moving ship. Reload once to replace every device-owned resource.
-function graphicsLost(){
+// A browser shuts its graphics off after about three crashes, so the next try
+// is at once the lightest, and the one after that also draws fewer pixels.
+function graphicsLost(info={}){
  if(g.graphicsLost)return
  g.graphicsLost=true
  if(g.settled&&g.walker)pose()
- if(ws){ws.onclose=null;ws.onmessage=null;ws.close()}
- if(sessionStorage.kwGraphicsRetry)return unavailable('The graphics device was lost again. Automatic recovery stopped.')
- sessionStorage.kwGraphicsRetry=1
+ const tries=(+sessionStorage.kwGraphicsRetry||0)+1,was=settings.quality+' '+(settings.resolution||'auto')
+ if(ws){
+  // The server's own log is the only place where anybody can read why.
+  if(ws.readyState===1)ws.send(JSON.stringify({type:'graphics',chip:graphics().name,quality:was,tries,settled:!!g.settled,screen:innerWidth+'x'+innerHeight+'@'+devicePixelRatio,secs:Math.round(performance.now()/1000),why:String(info.reason||'')+' '+String(info.message||'')}))
+  ws.onclose=null;ws.onmessage=null;ws.close()
+ }
+ const lighter=settings.quality!=='low'||settings.resolution!=='performance'
+ if(settings.quality!=='low')settings.quality='low'
+ else settings.resolution='performance'
+ saveOptions(settings,true)
+ sessionStorage.kwGraphicsRetry=tries
+ if(!lighter||tries>4)return unavailable('The graphics card stopped responding again, even with the lightest graphics. Close every window of the browser, update the graphics driver, and try again.')
  sessionStorage.kwBack=1
- unavailable('Restarting graphics and reconnecting to your game.',true)
- setTimeout(()=>location.reload(),1600)
+ unavailable('The graphics card stopped responding. Starting again with lighter graphics.',true)
+ setTimeout(()=>location.reload(),2500)
 }
 function frame(ms){
  if(g.graphicsLost)return

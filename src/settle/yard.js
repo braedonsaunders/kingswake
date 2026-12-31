@@ -35,6 +35,7 @@ export function yardApron(ground,w,d,dx=0,dz=0,dy=0){
 
 export function yardMaterial(options){
  const mat=new T.MeshStandardMaterial({...options,transparent:true,depthWrite:false,vertexColors:true})
+ mat.userData.paving=true
  mat.kw={key:'yard gravel',cut:({alpha,uv})=>{
   const grain=noise.sample(uv.mul(8.7))
   return alpha.mul(grain.r.mul(.9).add(grain.g.mul(.77),grain.a.mul(.46))).min(1)
