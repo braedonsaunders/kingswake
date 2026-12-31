@@ -31,6 +31,7 @@ import {register as farEast} from './farEast.js'
 import {straw} from '../farmYard.js'
 import {drawBuilding,distantBuilding} from './buildings.js'
 import {drawYard} from './yards.js'
+import {startYardFoliage,finishYardFoliage} from './yardFoliage.js'
 import {drawProp} from './props.js'
 import {seatsOutdoors,buildingSpec} from '../../shared/settle/kit.js'
 import {placesIn} from '../../shared/settle/interiors.js'
@@ -85,11 +86,13 @@ export function* settle(kit){
   }
  }
  let yn=0
+ startYardFoliage(kit)
  for(const bldg of place.buildings||[]){
   if(!bldg._yard)continue
   drawYard(kit,bldg,bldg._y??bldg.y??ground(bldg.x,bldg.z))
   if(++yn%2===0)yield
  }
+ finishYardFoliage(kit)
  let n=0
  kit.seasonal=[]
  kit.seasonalEvents=[]
