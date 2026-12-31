@@ -32,3 +32,15 @@ export const forkRoads=[
  street('Wagon Yard','eggs',4.2,[[82,27.5,14.3],[83,-.59,14.06],[84,-32,12.96],[88,-54,11.75],[93.33,-63.02,11.25]]),
  street('Chapel Hill','laundry',4.2,[chapel,[-197,58,19.64],[-206,40,19.05],[-212,20,18.92],[-215.3,-14.5,18.97]])
 ]
+
+// Government Dock cartway: joins the Tall House land door to Road 42
+// south of Corvenne's camp clearing, keeping clear of reserves and dealers.
+const dockPoints=[
+ [32980.8,-8656.3,6.22],[32990.9,-8667.5,7.15],[33004.2,-8682.3,7.82],
+ [33024,-8704,8.52],[33052,-8728,9.4],[33086,-8748,9.97],
+ [33122,-8760,10.45],[33146,-8763,10.76],[33164.1,-8761.5,10.96]
+]
+export const dockRoad=Object.assign(
+ ['crown','government',4.2,dockPoints.flatMap(([x,z])=>[x,z]),dockPoints.map(p=>p[2]),[]],
+ {street:'timber',ends:{start:'door'}}
+)

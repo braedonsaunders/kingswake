@@ -5,6 +5,9 @@
 import {district} from './streets.js'
 import {claimed} from './steamers.js'
 import {closed} from './layUp.js'
+import {cities} from './cities/blocks.js'
+import {from} from './plan.js'
+import {shores} from './realm.js'
 const {sin,cos,hypot,atan2,max,min,abs,floor}=Math
 // Seconds: how long she is at a town in all, when she is alongside, and when she goes.
 export const visit={all:142,in:45,out:93}
@@ -13,15 +16,26 @@ const known=new WeakMap()
 // Where she lies: across the head of the pier with her starboard side to it, and
 // well over to the skiff's side, so that the water ships come and go by stays open.
 const berthX=-2.7
+// Every city that declares a packet wharf joins the same berth, name and lay-up rules as ports.
+export const wharves=cities.filter(c=>c.wharf).map(c=>c.wharf)
+export const wharfById=id=>wharves.find(w=>w.id===id)||null
+export const wharfName=id=>shores[id]?.name||wharfById(id)?.name||id
+export const homePortOf=(chart,id)=>chart.ports.find(p=>p.id===id)||chart.ports.find(p=>p.id===wharfById(id)?.home)
 export const ends=D=>{const pier=D.piers.filter(p=>!p.x).sort((a,b)=>b.front-a.front)[0];return {D,pier,front:pier.front,inn:D.lots.find(l=>l.room)}}
 export function headOf(chart,id){
  let m=known.get(chart);if(!m)known.set(chart,m=new Map());if(m.has(id))return m.get(id)
- let head=null
- const port=chart.ports.find(p=>p.id===id)
+ let head=null,D=null,front=0,top=0,pier=null,inn=null
+ const port=chart.ports.find(p=>p.id===id),wharf=!port&&wharfById(id)
  if(port){
-  const D=district(chart.source||chart,port),{pier,inn}=ends(D),z=pier.front+2.3,p=D.world(berthX,z),q=D.world(berthX-1,z)
+  D=district(chart.source||chart,port);({pier,inn}=ends(D));front=pier.front;top=pier.end
+ }else if(wharf){
+  D={world:(x,z)=>from(wharf,x,z),level:()=>wharf.top,blocked:()=>false}
+  front=wharf.front;top=wharf.top;pier={w:wharf.w,front,end:top}
+ }
+ if(D){
+  const z=front+2.3,p=D.world(berthX,z),q=D.world(berthX-1,z)
   let deep=true;for(const x of [-7,0,7].map(x=>x+berthX)){const w=D.world(x,z);if(chart.height(w.x,w.z)>-1.1)deep=false}
-  if(deep)head={x:p.x,z:p.z,yaw:atan2(q.x-p.x,-(q.z-p.z)),D,front:pier.front,top:pier.end,pier,inn,id}
+  if(deep)head={x:p.x,z:p.z,yaw:atan2(q.x-p.x,-(q.z-p.z)),D,front,top,pier,inn,id}
  }
  m.set(id,head);return head
 }
