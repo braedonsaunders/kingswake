@@ -167,7 +167,7 @@ export function makeOutposts(scene,chart){
   front.position.set(0,.3,plan.d*.5+.65)
   holo.set(cursor.position,s.error)
   // Nothing is held in front of a building one is only looking at.
-  preview.visible=front.visible=!lookingAt(s)
+  preview.visible=!lookingAt(s);front.visible=preview.visible&&b.kind!=='torch'
  }
  function inspect(g,camera){
   const q=g.walker
