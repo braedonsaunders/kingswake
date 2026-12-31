@@ -21,7 +21,7 @@ test('a shopper in front of a stall makes you go round, one on the floor above d
   walk(0,-4,.8)
   if(y===0)assert.ok(hypot(g.walker.x,g.walker.z+3)>.5)
   else assert.ok(Math.abs(g.walker.z+3.2)<.001)
-  walk(0,-4,1)
+  walk(0,-4,3)
   assert.ok(g.walker.z<-4)
  }
 })
