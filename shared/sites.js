@@ -11,6 +11,7 @@ import {markReach} from './stopReach.js'
 import {floatingPose,floatingHeightAt} from './floatingDeck.js'
 import {mistHookCycle} from './mistHook.js'
 import {STRIDER_ID,chainStriderPose,chainStriderWaveAt,chainStriderFloor,chainStriderOver,carryOnStrider} from './chainStrider.js'
+import {HOUSE_BARGE_ID,houseBargePose,houseBargeWaveAt,houseBargeFloor,houseBargeOver,carryOnHouseBarge} from './houseBarge.js'
 import {westArmFerryFloor,carryOnWestArmFerry} from './westArmFerry.js'
 
 const {sin,cos,hypot,abs,min,max,floor,ceil,atan2,PI}=Math
@@ -207,6 +208,7 @@ function floatDeck(s){
 }
 export function floatPose(s,time,state){
  if(s?.id===STRIDER_ID)return chainStriderPose(time,state)
+ if(s?.id===HOUSE_BARGE_ID)return houseBargePose(time,state)
  if(!s?.settle?.floating||time==null||!Number.isFinite(time))return {x:s?.x||0,y:0,z:s?.z||0,yaw:-(s?.yaw||0),pitch:0,roll:0}
  return floatingPose(floatDeck(s),time)
 }
@@ -218,6 +220,7 @@ const fogAbsent=(s,time,state)=>!!s?.settle?.fogOnly&&time!=null&&!mistHookCycle
 export function rideFloatingSite(q,time,state){
  if(!q||time==null||q.swim||q.aboard||q.air||q.deck)return false
  if(carryOnStrider(q,time,state))return true
+ if(carryOnHouseBarge(q,time,state))return true
  if(carryOnWestArmFerry(q,time))return true
  for(const s of sitesNear(q.x,q.z)){
   if(!s.settle?.floating||s.crawler||fogAbsent(s,time,state)||hypot(s.x-q.x,s.z-q.z)>s.r)continue
@@ -232,7 +235,7 @@ export function rideFloatingSite(q,time,state){
  return false
 }
 export function siteFloor(x,z,y,step=.62,time,state){
- let best=max(chainStriderFloor(x,z,y,step,time,state),westArmFerryFloor(x,z,y,step,time))
+ let best=max(chainStriderFloor(x,z,y,step,time,state),houseBargeFloor(x,z,y,step,time,state),westArmFerryFloor(x,z,y,step,time))
  for(const s of groundSites(x,z)){
   if(s.gone||s.crawler||fogAbsent(s,time,state))continue
   if(hypot(s.x-x,s.z-z)>s.r)continue
@@ -247,7 +250,7 @@ export function siteFloor(x,z,y,step=.62,time,state){
 }
 // A floor that is too low to stand under and too high to step onto.
 export function siteOver(x,z,lo,hi,time,state){
- if(chainStriderOver(x,z,lo,hi,time,state))return true
+ if(chainStriderOver(x,z,lo,hi,time,state)||houseBargeOver(x,z,lo,hi,time,state))return true
  for(const s of groundSites(x,z)){
   if(s.gone||s.crawler)continue
   if(!s.floors.length||hypot(s.x-x,s.z-z)>s.r)continue
@@ -334,8 +337,9 @@ export const markAt=(s,m,time,w)=>{
  const p=m.at&&time!==undefined?m.at(time,w):m
  if(s.crawler&&time!=null){
   const here=s.crawler(time,w)
-  const fy=chainStriderWaveAt(p.x||0,p.z||0,time,here)
-  return {x:here.x+(p.x||0),z:here.z+(p.z||0),y:s.y+fy+(p.y||0)}
+  const lx=p.x||0,lz=p.z||0,cy=cos(here.yaw||0),sy=sin(here.yaw||0)
+  const fy=s.id===HOUSE_BARGE_ID?houseBargeWaveAt(lx,lz,time,here):chainStriderWaveAt(lx,lz,time,here)
+  return {x:here.x+cy*lx-sy*lz,z:here.z+sy*lx+cy*lz,y:s.y+fy+(p.y||0)}
  }
  const fy=s.settle?.floating&&time!=null?floatHeightAt(s,p.x||0,p.z||0,time):0
  return {...toWorld(s,p.x,p.z),y:s.y+fy+(p.y||0)}

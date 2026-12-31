@@ -1,3 +1,4 @@
+import {HOUSE_BARGE_ID,HOUSE_BARGE_CX,HOUSE_BARGE_CZ,HOUSE_DECK_Y,HOUSE_FLOOR_Y,HOUSE_TUG_Y,houseBargePose} from '../houseBarge.js'
 // Region C (middle lake, x -11000 to 8000): north shore railway and section gangs,
 // south shore colonization roads and lonely bays, Sandy Island and open-lake islands.
 // Step 2: three villages (Cinder Switch, Harrow Cove, Pinebar Point).
@@ -4172,6 +4173,210 @@ export default [
      'Hemp rope squeaks up four metres of cedar pole as the red tin mail flag snaps upright into the breeze, ready for a postman with remarkable legs.',
      'The green board nailed at eye level states cheerfully: RURAL ROUTE 3. MOUNTED ABOVE BEAR REACH. POSTMAN PLEASE BRING STILTS.'
     ]}
+  ]
+ }
+,
+ {
+  id:HOUSE_BARGE_ID,size:'cluster',kind:'Moving two-storey farmhouse barge and steam launch',on:'water',floating:true,noBeacon:true,
+  crawler:(t,w)=>houseBargePose(t,w?.province?.sites?.state),
+  name:'No. 14 Concession Road (In Transit)',x:HOUSE_BARGE_CX,z:HOUSE_BARGE_CZ,yaw:0,r:30,view:1400,
+  text:'A complete two-storey clapboard Ontario farmhouse, white picket fence, red-flagged rural mailbox, flapping clothesline, and smoking red brick kitchen chimney cribbed atop a broad timber scow, towed steadily across open Lake Nipissing by a tiny straining steam launch called La Petite Puissance.',
+  rumour:'If you take the steamer south from Ash Point toward Red Kilns and see a two-storey clapboard farmhouse with a smoking chimney and a clothesline full of woollens overtaking you off the beam, do not swear off cider. Madame Gagnon is moving her whole farm to Cache Bay and refused to put out the soup stove for the crossing.',
+  decks:[
+   {x:0,z:0,w:11.2,d:19.2,y:HOUSE_DECK_Y},
+   {x:0,z:-.2,w:7.2,d:10.6,y:HOUSE_FLOOR_Y},
+   {x:0,z:21.0,w:3.4,d:8.8,y:HOUSE_TUG_Y}
+  ],
+  buildings:[],
+  props:[
+   {id:HOUSE_BARGE_ID,type:'raft',custom:HOUSE_BARGE_ID,x:0,z:0,a:0,fixed:true}
+  ],
+  doings:[
+   {
+    id:'pull-porch-bell',do:'work',x:2.65,z:4.85,y:HOUSE_FLOOR_Y,reach:3.6,fixed:true,sound:'bell-ship',
+    label:'Ring the brass porch bell and trim the clothesline sheet to signal the tug',
+    pair:{
+     kind:'work',stateKey:'fullSteam',wait:12,reach:8,leave:10,
+     resident:'elodie',residentName:'Madame Elodie Gagnon',
+     verb:'ring the porch bell and sheet home the wet quilt with',
+     solo:'clang the brass porch bell with Madame Elodie Gagnon',
+     secs:28,soloSecs:6,sound:'bell-ship',
+     tale:'house-barge-salute',keep:'house-barge-flag',good:'chowder',
+     waitMsg:'Holding the brass porch bell-cord taut. Waiting up to {wait} s for a second hand on the clothesline tackle, or press again to {solo}.',
+     hostMsg:'You clang three smart strokes on the porch bell while {partner} hauls the wet patchwork quilt taut into the breeze! Ahead on the hawser, Captain Archie opens La Petite Puissance’s brass whistle in a proud double blast, the whole farmhouse surges half a knot faster, and Madame Gagnon presses a spare red tin No. 14 Mailbox Flag and hot pea soup into your hands!',
+     guestMsg:'You haul the wet patchwork quilt tight as a mizzen sail just as {partner} rings three bright strokes on the brass porch bell! Captain Archie answers with a triumphant double steam-whistle from the tug ahead, Hector cheers from his jack-screws, and Madame Gagnon rewards you with a painted tin No. 14 Mailbox Flag!',
+     bonusLine:'Barnaby Fisk stamps your coat sleeve RECEIVED IN TRANSIT for the Dominion Post Office.',
+     soloMsg:'You and Madame Elodie Gagnon ring three lively strokes on the brass porch bell. Ahead on the hawser Captain Archie waves his cap and gives one cheerful toot on the steam whistle, though Elodie laughs that it takes a second pair of hands on the clothesline tackle to truly make the old house fly.'
+    },
+    lines:[
+     'The brass porch dinner-bell rings clear across the chop and a plume of white whistle steam leaps from La Petite Puissance twenty metres ahead.',
+     'A red union suit and patchwork quilt snap taut on the clothesline like a proud Ontario mizzen sail.'
+    ]
+   },
+   {
+    id:'turn-crib-jack',do:'work',x:4.45,z:1.55,y:HOUSE_DECK_Y,reach:3.4,fixed:true,shared:true,sound:'creak',
+    label:'Give Hector’s starboard house-mover jack-screw a half-turn',
+    lines:[
+     'The iron jack-bar groans a quarter-turn, the cedar cribbing gives a deep settling pop, and the parlour screen door upstairs clicks shut for the first time since Tuesday.',
+     'Hector peers along the eaves with one eye closed and declares the kitchen floor flatter than a Sunday pancake.'
+    ]
+   },
+   {
+    id:'check-mailbox',do:'read',x:-2.65,z:7.15,y:HOUSE_DECK_Y,reach:3.4,fixed:true,
+    label:'Inspect the tin rural mailbox nailed to the white picket fence',
+    lines:[
+     'Stencilled neatly along the galvanized flank: NO. 14 CONCESSION ROAD, IN TRANSIT TO CACHE BAY. PLEASE DO NOT DROP PARCELS OVERBOARD.',
+     'Inside sit three dry seed catalogues, a municipal bridge-tax notice marked FORWARDED BY WATER, and a fresh note from Barnaby Fisk requesting a dry pair of socks.'
+    ]
+   }
+  ],
+  finds:[
+   {id:'house-barge-milkcan',x:-3.15,z:4.45,y:HOUSE_FLOOR_Y,label:'Lift the lid of the porch milk-can beside the rocking chair',
+    text:'Tucked inside a clean tin milk-can wrapped in a checkered tea-towel sit two warm oatcakes, a flask of spruce beer, and three silver coins labelled TUG COAL.',
+    give:{oatcakes:2,sprucebeer:1,gold:3}}
+  ],
+  people:[
+   {
+    id:'elodie',name:'Madame Elodie Gagnon',sex:'f',age:62,craft:'farmhouse mistress',
+    looks:'starched blue gingham apron over a dark wool skirt, silver hair pinned under a lace cap, wooden soup-spoon tucked in her belt',temper:'warm',
+    day:[[0,[1.55,3.85,HOUSE_FLOOR_Y],'watches the lake from her front veranda'],[12,[-1.05,-3.25,HOUSE_FLOOR_Y],'stirs pea soup at the kitchen stove']],
+    trade:{sells:{chowder:16,bannock:10,sprucebeer:14},buys:{fish:18,wood:14,oil:24}},
+    lines:{
+     hello:[
+      'Bonjour, bonjour! Wipe your boots on the mat before you cross my threshold, the waves have been dusty all morning. Elodie Gagnon, Number Fourteen Concession Road.',
+      'Mais voyons, everybody on the steamers stares as if they never saw a proper farmhouse take the water! My sister offered me a dry river lot at Cache Bay, Hector had the scow, and the pea soup was already simmering. Why put out a good fire?',
+      'Step right inside the kitchen if you want a warm bowl. Just mind the cups, I tied every handle to the oilcloth with butcher twine.'
+     ],
+     again:[
+      'Ah, te revoila! Pull up a chair, though mind the parlour bench, it is nailed to the floorboards since we cleared the south buoy.',
+      'If you brought a friend aboard, ring my brass porch bell while they haul that wet quilt taut on the clothesline. Makes Captain McTavish puff up like a turkey cock.'
+     ],
+     evening:['I light both parlour lamps at dusk so the mail steamers know they are passing a respectable parlour and not some common timber raft.'],
+     rain:['Rain on a shingle roof sounds twice as cozy when there are forty feet of cold lake underneath your cellar floor.'],
+     winter:['Wait till November? Non, merci! Last neighbour who skidded his barn over January ice spent April fishing his hayloft out of the reeds.'],
+     known:['Merci mille fois for that salute! Captain Archie blew his whistle so loud my butter churn danced clean across the linoleum.'],
+     trouble:[
+      'Eh bien! Put that iron away on my front porch! Nobody tracks trouble across my clean pine floorboards, on land or on water.',
+      'Hors de ma maison with that weapon, before I chase you down the steps with a hot cast-iron ladle!'
+     ],
+     about:[
+      'My late husband built every joint of this house in seventy-nine with square oak pegs. You think a little three-foot chop on Nipissing is going to bother honest timber? Jamais de la vie.',
+      'That poor postman Barnaby stepped aboard at eight o’clock to hand me a tax paper, and Hector cast off while he was wiping his spectacles. I have been feeding him bannock ever since.'
+     ]
+    }
+   },
+   {
+    id:'hector',name:'Hector Belanger',sex:'m',age:51,craft:'house mover',
+    looks:'heavy leather suspenders over a grey flannel shirt, cedar shims jammed into every pocket, iron jack-bar resting over one shoulder',temper:'dry',
+    day:[[0,[-4.35,1.35,HOUSE_DECK_Y],'checks the port corner jack-screws'],[12,[-4.35,-3.55,HOUSE_DECK_Y],'taps the cedar cribbing wedges']],
+    lines:{
+     hello:[
+      'Doucement, doucement! Step light on the port corner, I just took a sixteenth off that wedge. Hector Belanger, building mover by trade, admiral by accident.',
+      'Sixteen tons of honest white pine, one brick flue, three cord of cellar stone for ballast, and not a single cracked windowpane since we rolled off the skids. Tell the steamboat men to try that with their fancy parlours.',
+      'Give that starboard iron jack-screw a half-turn if you want to hear good seasoned hemlock sing.'
+     ],
+     again:[
+      'Three more turns on the aft screw and the upstairs cupboard stops swinging open every time Archie rounds the north buoy.',
+      'Un vrai bijou, this scow. Built her for hauling railway ties, never dreamed she would carry a parlour organ and two geranium pots.'
+     ],
+     evening:['At dusk I walk all four corners with a lantern and a wooden mallet. Good cribbing rings like a cello; loose cribbing sounds like an alder barrel.'],
+     rain:['Wet hemlock swells tight as a cooper’s barrel. Rain is the finest assistant a house mover ever hired.'],
+     winter:['Everyone asks why we did not wait for ice. I moved a church on ice once in eighty-six. The choir finished their hymn half a mile downstream.'],
+     known:['Bien joue! When that quilt filled up with wind we gained half a knot and the whole house rode level as a church pew.'],
+     trouble:[
+      'Holà, doucement with that! One stray hole in my scow planking and we will be running a two-storey submarine.',
+      'Put that away, mon ami. You knock a single jack-screw out of plumb and the whole veranda drops six inches.'
+     ],
+     about:[
+      'Why are we making big slow loops out here instead of heading straight into Cache Bay? Ask Captain Archie. He says the wind off the shoals needs two more hours to lay down before he threads the narrows with a gable roof acting like a topsail.',
+      'Elodie will not let me take down the red brick chimney. Says a house without a warm flue looks abandoned. So I guyed it with four telegraph wires and prayed.'
+     ]
+    }
+   },
+   {
+    id:'archie',name:'Captain Archie McTavish',sex:'m',age:58,craft:'tug skipper',
+    looks:'soot-smudged brass-buttoned reefer jacket, peaked salt-stained skipper cap, battered brass speaking-trumpet slung round his neck',temper:'gruff',
+    day:[[0,[0.0,22.05,HOUSE_TUG_Y],'steers La Petite Puissance from the brass wheel'],[12,[0.0,21.85,HOUSE_TUG_Y],'steers La Petite Puissance into the wind']],
+    lines:{
+     hello:[
+      'Ahoy there, mind the hot stack! Captain Archie McTavish of La Petite Puissance, twelve honest steam horsepower and the heaviest front porch on Lake Nipissing.',
+      'Never let a widow talk you into towing her parlour on a Thursday. She has four yards of wet flannel strung on the port quarter pulling me two points to leeward every time a gust hits.',
+      'If you rowed all the way up from the house just to see the boiler, look your fill. Best little upright kettle between Callander and the French.'
+     ],
+     again:[
+      'Ten metres of good three-strand hemp between my stern bitt and her picket fence, and not a frayed yarn in her yet.',
+      'Tell Madame Gagnon if she hangs one more wool blanket off that dormer I am charging her sailmaker’s wages on top of the tow!'
+     ],
+     evening:['Red to port, green to starboard, and two warm parlour windows glowing twenty yards astern. Confuses the life out of the night mail-boats.'],
+     rain:['Rain keeps the firebox cool on deck and washes the coal dust off my cap. Just keep the stoke-hole hatch buttoned.'],
+     winter:['Come freeze-up I haul La Petite Puissance onto greased skids and spend January polishing the brass whistle.'],
+     known:['Ha! Heard that porch bell clear over the pistons! Gave you two long blasts on the whistle, finest music on the open lake!'],
+     trouble:[
+      'Away off my tug with that weapon before I vent sixty pounds of wet steam right up your trouser leg!',
+      'Keep iron clear of my helm and boiler-gauge, or you will swim back to the front lawn!'
+     ],
+     about:[
+      'Steamer captains off the Ash Point run blow their whistles every time we pass. Half of them salute, the other half ask if the upstairs room is for let by the week.',
+      'I am holding steady loops out here in deep water till the evening calm lets us ease her nose into Cache Bay without taking off the porch eaves.'
+     ]
+    }
+   },
+   {
+    id:'clement',name:'Clement Gagnon',sex:'m',age:23,craft:'porch angler',
+    looks:'rolled wool sleeves, straw farm hat tilted back against the sun, bamboo cane fishing-pole propped across the white picket fence',temper:'buoyant',
+    day:[[0,[-2.25,-8.45,HOUSE_DECK_Y],'trolls for pickerel over the stern picket fence'],[12,[-2.35,-8.45,HOUSE_DECK_Y],'trolls for pickerel over the stern picket fence']],
+    lines:{
+     hello:[
+      'Salut! Grab a line if you want, the pickerel love following a moving picket fence! Clement Gagnon, Aunt Elodie’s nephew and chief backyard fisherman.',
+      'Best trolling boat on Lake Nipissing, parbleu! Three knots steady, hot pea soup ten steps through the back door, and if the sun gets bright I just move my stool into the shade of the kitchen gable.',
+      'Caught a four-pound walleye right off the back steps twenty minutes ago. Aunt Elodie had him in the butter pan before my hook was dry.'
+     ],
+     again:[
+      'Watch out for Uncle’s red union suit on the clothesline, when the south breeze kicks up it slaps like a mainsail.',
+      'Think any of the fancy gentlemen on the Ash Point steamers ever landed a walleye from their own backyard gate?'
+     ],
+     evening:['Dusk bite is the finest hour on the whole crossing. The lanterns light up the wake and the big fish come right up to inspect the porch steps.'],
+     rain:['A little rain just brings the fish up shallow. Besides, the eaves overhang the back stoop by three whole feet.'],
+     winter:['If we are still out here by Christmas I am cutting an ice-fishing hole right through the cellar trapdoor.'],
+     known:['Oh, magnifique! When you sheeted that patchwork quilt tight, my trolling spoon skipped across two waves and hooked a beauty!'],
+     trouble:[
+      'Whoa, easy there! You are going to scare every pickerel between here and Red Kilns, and tear my aunt’s good petticoats on the line!',
+      'Put that away, friend! This is a peaceful front yard, even if it is doing three knots.'
+     ],
+     about:[
+      'Every time we pass a schooner I tip my straw hat and ask if they have seen our barn. The look on the helmsman’s face is worth the whole trip.',
+      'Barnaby the postman tried to borrow my spare pole an hour ago, then remembered he is technically on Dominion postal duty and put it back with a sigh.'
+     ]
+    }
+   },
+   {
+    id:'barnaby',name:'Barnaby Fisk',sex:'m',age:46,craft:'stranded postman',
+    looks:'buttoned navy Dominion Post tunic with brass buttons, leather satchel strapped tight across his chest, damp trouser cuffs and bewildered expression',temper:'crisp',
+    day:[[0,[-2.05,7.65,HOUSE_DECK_Y],'consults his route book beside the picket mailbox'],[12,[2.15,7.85,HOUSE_DECK_Y],'waves hopefully at passing steamers from the bow']],
+    lines:{
+     hello:[
+      'Good morning! You do not happen to have a spare seat in your skiff bound for dry land, do you? Barnaby Fisk, Rural Route Four, Dominion Post Office.',
+      'I stepped across the gangplank at eight sharp to deliver one registered tax envelope to Number Fourteen Concession Road. While I was obtaining Madame Gagnon’s signature, Mister Belanger cast off the shore lines. I have been at sea for three hours.',
+      'Worse still, the Postmaster will never believe a word of my route log unless I get two witnesses to sign that the house was making three knots north-by-east.'
+     ],
+     again:[
+      'The envelope clearly reads Number Fourteen Concession Road. Until this picket fence touches dirt again, postal regulations give me no clear category for marking it delivered.',
+      'Madame Gagnon’s pea soup is undeniably first rate, though it plays havoc with my afternoon sorting schedule.'
+     ],
+     evening:['If we do not make Cache Bay by sundown I shall have to claim maritime hazard allowance on my quarterly voucher.'],
+     rain:['Regulation oilskin cape keeps the registered letters dry, though it was never designed for bow spray off a timber scow.'],
+     winter:['Give me a four-foot snowdrift on Highway Seventeen any day. Snowdrifts at least stay in the township where you left them.'],
+     known:['Splendid bit of seamanship with that quilt! I have noted your names in my route ledger as sworn witnesses to a sailing domicile.'],
+     trouble:[
+      'Kindly refrain from brandishing weapons near His Majesty’s mail! I am having a sufficiently irregular morning without highway robbery in mid-lake.',
+      'Step back from the leather satchel at once, or I shall report you to the Postmaster General the instant we touch a wharf!'
+     ],
+     about:[
+      'I waved my leather mailbag at the Ash Point steamer twenty minutes ago. The captain merely tipped his cap and shouted that his parcel post was already sorted.',
+      'At least the red flag on the picket-fence mailbox still works. Somebody ought to tell Ottawa that Rural Route Four is now partially navigable.'
+     ]
+    }
+   }
   ]
  }
 ]
