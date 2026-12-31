@@ -125,6 +125,28 @@ test('overlapping paving at two heights keeps terrain below the lower surface',(
  }
 })
 
+test('vertex-alpha aprons clamp visible faces and ignore transparent fringe',()=>{
+ const n=16,size=16,edge=[]
+ const g=new BufferGeometry()
+ g.setAttribute('position',new Float32BufferAttribute([
+  // Visible gravel quad at y=2 over x=[2..6], z=[2..6]
+  2,2,2, 2,2,6, 6,2,6,  2,2,2, 6,2,6, 6,2,2,
+  // Fully transparent fringe quad at y=2 over x=[10..14], z=[10..14]
+  10,2,10, 10,2,14, 14,2,14,  10,2,10, 14,2,14, 14,2,10
+ ],3))
+ g.setAttribute('color',new Float32BufferAttribute([
+  1,1,1,.5, 1,1,1,.5, 1,1,1,.5,  1,1,1,.5, 1,1,1,.5, 1,1,1,.5,
+  1,1,1,0,  1,1,1,0,  1,1,1,0,   1,1,1,0,  1,1,1,0,  1,1,1,0
+ ],4))
+ const mesh=new Mesh(g);mesh.updateMatrixWorld(true)
+ const stage={},paved=paving(stage,n,edge)
+ registerPaving(stage,mesh)(true)
+ const tile=makeTile(0,0,size,n,edge,()=>5)
+ const h=new Float32Array(paved.cover(tile).buffer)
+ assert.ok(sampleTile(h,n,0,0,size,4,4)<=2-.001,'visible apron must clamp terrain')
+ assert.equal(sampleTile(h,n,0,0,size,12,12),5,'transparent fringe must leave terrain untouched')
+})
+
 test('all cities have zero places where drawn ground exceeds paving across all qualities',()=>{
  const a=new World().atlas
  for(const s of cities){

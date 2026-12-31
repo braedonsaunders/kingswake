@@ -30,10 +30,13 @@ export function registerPaving(stage,mesh){
 // Ignore undersides and steep/vertical side walls of steps and slabs.
 function indexSheet(sheet){
  const {g,matrix}=sheet,p=g.attributes.position,index=g.index?.array
+ const col=g.attributes.color?.itemSize===4?g.attributes.color:null
  const a=new Vector3(),b=new Vector3(),c=new Vector3()
- const point=(q,i)=>q.fromBufferAttribute(p,index?index[i]:i).applyMatrix4(matrix)
+ const at=i=>index?index[i]:i
+ const point=(q,i)=>q.fromBufferAttribute(p,at(i)).applyMatrix4(matrix)
  const buckets=new Map(),count=index?.length??p.count
  for(let i=0;i<count;i+=3){
+  if(col&&col.getW(at(i))<=.01&&col.getW(at(i+1))<=.01&&col.getW(at(i+2))<=.01)continue
   point(a,i);point(b,i+1);point(c,i+2)
   const ux=b.x-a.x,uy=b.y-a.y,uz=b.z-a.z
   const vx=c.x-a.x,vy=c.y-a.y,vz=c.z-a.z

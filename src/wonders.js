@@ -34,3 +34,9 @@ export function buildersFor(name){
  }
  return book.module
 }
+
+export async function loadBuilder(name){
+ const book=books.get(name)
+ if(!book)return null
+ return book.module??=await book.load()
+}
