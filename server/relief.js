@@ -1,3 +1,4 @@
+import {watchHp} from '../shared/justice.js'
 import {precinct} from '../shared/lawPlaces.js'
 // Sheltered entrances in street coordinates. A cart, a counter and the
 // empty space inside an open door cannot hide a standing watchman.
@@ -100,7 +101,7 @@ export function ride(w,p,now){
   post={d,w,step:{},gate:{x:call.x,z:call.z},hunts:new Map(),guards:[],people:[],targets:[],strength:3,patrol:true,quiet:Infinity}
   for(let i=0;i<3;i++){
    const at=spot(from.a+(i-1)*.022,from.r+i%2*3),y=d.ground(at.x,at.z),here={x:at.x,y,z:at.z}
-   post.guards.push({id:-(2000000+(++w.w.serial)),port:port.id,maxHp:96,hp:96,path:[here],leg:0,...here,
+   post.guards.push({id:-(2000000+(++w.w.serial)),port:port.id,maxHp:watchHp(),hp:watchHp(),path:[here],leg:0,...here,
     angle:Math.atan2(at.x-call.x,at.z-call.z),gun:i?undefined:'pistol',flank:i%2?1:-1,officer:!i,hurry:true,target:p.id,next:now+1,arrival:now})
   }
   w.watch.posts.set(key,post)
