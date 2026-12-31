@@ -1,3 +1,4 @@
+import {trackAt} from './mineWorks.js'
 import {caveById} from './caves/index.js'
 // Ladders are climbed, rung by rung, by whoever holds the stick forward. Both
 // ends of the wire ask this where one stands, how high it goes and what is at
@@ -34,7 +35,8 @@ function caveLadders(c){
  return (c?.ladders||[]).map(l=>({b:{id:'cave:'+c.id},e:l.id,x:c.x+l.at[0],z:c.z+l.at[2],top:{x:c.x+l.top[0],z:c.z+l.top[2]},yaw:l.yaw||0,y0:c.y+l.at[1],y1:c.y+l.top[1],cave:c.id}))
 }
 function tram(t,down){
- return {b:t,e:'track',x:t.x,z:t.z,y0:0,y1:t.length,yaw:atan2(t.dx,-t.dz),down}
+ const p=trackAt(t,down?t.length:0)
+ return {b:t,e:'track',x:t.x,z:t.z,y0:0,y1:t.length,yaw:atan2(p.dx,-p.dz),down}
 }
 export function rungOf(w,chart,q){
  if(q?.rung?.e==='track'){
@@ -58,8 +60,7 @@ export function nearestLadder(w,chart,q){
  if(q.rung||q.row||q.deck||q.aboard||q.gang)return null
  let best=null,least=1e9
  for(const t of w.mineRails||[]){
-  if(abs(q.y-t.y)>.6)continue
-  const a=hypot(t.x-q.x,t.z-q.z),b=hypot(t.x+t.dx*t.length-q.x,t.z+t.dz*t.length-q.z)
+  const e=trackAt(t,t.length),a=abs(q.y-t.y)>.6?9:hypot(t.x-q.x,t.z-q.z),b=abs(q.y-e.y)>.6?9:hypot(e.x-q.x,e.z-q.z)
   if(min(a,b)<min(1.35,least)){least=min(a,b);best=tram(t,b<a)}
  }
  for(const l of w.shafts||[]){
@@ -94,19 +95,20 @@ export const ridePace=l=>l.e==='track'?7:l.hoist?5:0
 export function mount(q,l){
  if(l.b?.freight)delete l.b.freight
  if(l.e==='track'){
-  const {id,dx,dz,x,y,z,length}=l.b,at=l.down?length:0
-  Object.assign(q,{x:x+at*dx,z:z+at*dz,y,swim:false,depth:0,rung:{id,e:l.e,at,x,z,dx,dz,y0:0,y1:length}})
+  const {id,dx,dz,x,z,length}=l.b,at=l.down?length:0,p=trackAt(l.b,at)
+  Object.assign(q,{x:p.x,z:p.z,y:p.y,swim:false,depth:0,rung:{id,e:l.e,at,x,z,dx,dz,y0:0,y1:length}})
   return q
  }
  Object.assign(q,{x:l.x,z:l.z,y:l.down?l.y1-.02:l.y0+.02,swim:false,depth:0,rung:{id:l.b.id,e:l.e,y0:l.y0,y1:l.y1}})
  return q
 }
 // Hand over hand. Says 'top' or 'foot' when there is no more of it that way.
-export function climb(q,dy){
+export function climb(q,dy,l){
  const {y0,y1}=q.rung,y=progress(q)+dy,d=max(y0,min(y1,y))
  if(q.rung.e==='track'){
   const r=q.rung
-  r.at=d;q.x=r.x+r.dx*d;q.z=r.z+r.dz*d
+  const t=l?.b,p=trackAt(t?.pts?t:{x:r.x,y:q.y,z:r.z,dx:r.dx,dz:r.dz},d)
+  r.at=d;q.x=p.x;q.y=p.y;q.z=p.z
  }else q.y=d
  return dy>0&&y>=y1?'top':dy<0&&y<=y0?'foot':''
 }

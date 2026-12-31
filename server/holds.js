@@ -251,10 +251,10 @@ export function open(world,h){
      if(!at)return false
      for(const p of world.active.values()){
       const r=p.travel
-      if(!r||hypot(r.x-at.x+track.dx*at.step,r.y-at.y,r.z-at.z+track.dz*at.step)>1.1)continue
+      if(!r||hypot(r.x-at.x+at.dx*at.step,r.y-at.y,r.z-at.z+at.dz*at.step)>1.1)continue
       if(crew.aside===undefined){
        const step=sample.at>1?-1:1
-       const x=at.x+step*track.dx,z=at.z+step*track.dz
+       const x=at.x+step*at.dx,z=at.z+step*at.dz
        crew.aside=now()
        crew.step=chart.solid(x,at.y+1,z)||abs(chart.floor(x,at.y,z)-at.y)>.2?0:step
       }

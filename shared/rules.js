@@ -90,7 +90,7 @@ export const strokes=[
  {name:'Shaft ladder',r:.3,fit:'ladder',hint:'Face a wall · 1 timber per 5 m'},
  {name:'Timber prop',r:.2,fit:'prop',hint:'Brace the roof · 2 timber'},
  {name:'Shaft lift',r:.5,fit:'hoist',hint:'Face a ladder · 5 timber, 3 iron and a tool'},
- {name:'Track and cart',r:.5,fit:'track',hint:'Face along a level gallery · Up to 32 m'}
+ {name:'Track and cart',r:.5,fit:'track',hint:'Look at the floor where it starts · [ and ] turn it by degrees · Shift with them sets its length · It follows the bends'}
 ]
 // Diameter is an integer number of centimetres on the wire. Keep the
 // four quick presets and let a builder fine-tune the active tool.

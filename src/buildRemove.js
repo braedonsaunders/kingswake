@@ -3,6 +3,7 @@ import {panels,quote} from '../shared/joinery.js'
 import {plans} from '../shared/rules.js'
 import {cargoNames} from '../shared/goods.js'
 import {buildingReturn,removePress} from '../shared/reclaimBuild.js'
+import {gearAim} from '../shared/mineWorks.js'
 import {cap,pad} from './pad.js'
 
 // The sight rests on something that stands there already, and there is no room for more.
@@ -56,6 +57,9 @@ export function removeTarget(g,camera,entries){
   }
  }
  if(selected&&(!pick||!pick.slot&&pick.b===selected.b))pick=selected
+ // Ladders, track and props below are no models of their own.
+ const {origin,direction}=ray.ray,rock=g.shore.ray(origin,direction,Math.min(16,ray.far)),gear=gearAim(g.w.province,origin,direction,rock?Math.hypot(rock.x-origin.x,rock.y-origin.y,rock.z-origin.z)+.6:Math.min(16,ray.far))
+ if(gear&&!pick?.slot){s.remove={id:gear.id,gear:true,kind:gear.gear,name:gear.name,refund:gear.refund,done:true,first:s.first,rev:0};return}
  if(!pick)return
  const {b,slot}=pick,rev=b.joinRev||0
  const item={id:b.id,kind:b.kind,done:!!b.done,first:s.first,rev,slot}
@@ -101,7 +105,8 @@ export function demolition(g,send,keys){
   watch.hidden=!(f>.01||down&&error)
   watch.style.setProperty('--amount',100*f+'%')
   if(f!==1||error)return
-  if(target.piece)g.rooms.store(target)
+  if(target.gear)send('expedition',{op:'unfit',id})
+  else if(target.piece)g.rooms.store(target)
   else if(slot)send('joinery',{id,slot,kind:'strip',rev})
   else send('expedition',{op:done?'salvage':'cancel',id,rev})
   if(pad.on)pad.rumble(.24,.14,90)

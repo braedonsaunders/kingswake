@@ -1,3 +1,4 @@
+import {flameOf} from '../shared/torches.js'
 import {uniform} from 'three/tsl'
 import {atTitle} from './landing.js'
 import {uploadedVertices} from './webgpu/staticBuffers.js'
@@ -146,7 +147,7 @@ export function coasts(scene,chart,quality,sky,renderer){
  const mat=shoreMaterial(firepit,roads,sky),show=landTiles(scene,renderer,n,net,firepit,roads,sky)
  // A reverse face is the inside of solid rock. Keep it opaque even
  // while the next stroke or a change of stance moves the eye.
- const lights=Array.from({length:4},()=>new T.Vector4()),skyEnd=shaftSky()
+ const lights=Array.from({length:8},()=>new T.Vector4()),skyEnd=shaftSky()
  const sight=uniform(0)
  const dug=mineRock(shoreMaterial(firepit,roads,sky),null,sight),rock=mineRock(null,lights,sight)
  const send=coastBuilder((chart.source||chart).country,n,net.edge)
@@ -433,24 +434,38 @@ export function coasts(scene,chart,quality,sky,renderer){
   }
  }
  let darkSince,lastLit
+ const glows=new Map()
  refresh.light=(lamp,builds,eye,now,wick)=>{
   if(lastLit===undefined||now-lastLit>.3)darkSince=now
   lastLit=now
   lights[0].set(lamp.position.x,lamp.position.y,lamp.position.z,lamp.intensity*.32)
   let i=1,lit=lamp.intensity>0
-  const add=(x,y,z,power=10)=>{
+  const list=[],dt=Math.min(.1,Math.max(0,now-(add.at??now)));add.at=now
+  // The nearest seven lights of a gallery reach its rock. One round a bend
+  // still lights the wall this side of it, so it fades out and never blinks.
+  function add(x,y,z,power=10,far=14){
    const dx=x-eye.x,dy=y-eye.y,dz=z-eye.z,d=Math.hypot(dx,dy,dz)
-   if(d>14||chart.ray(eye,{x:dx,y:dy,z:dz},d-.15))return
-   if(d<7)lit=true
-   lights[i++].set(x,y,z,power)
+   if(d<far)list.push({x,y,z,power,d,dx,dy,dz})
   }
   if(wick)add(wick.x,wick.y,wick.z,4.6)
   for(const b of builds){
-   if(!b.done||Math.abs(b.y-eye.y)>16||Math.abs(b.x-eye.x)>17||Math.abs(b.z-eye.z)>17)continue
-   if(b.kind==='lamp')add(b.x,b.y+1.89,b.z)
-   if(b.furniture)for(const f of b.furniture)if(f.kind==='lamp'&&i<lights.length)add(f.x,b.y+1.22,f.z)
-   if(i===lights.length)break
+   if(!b.done||Math.abs(b.y-eye.y)>30||Math.abs(b.x-eye.x)>31||Math.abs(b.z-eye.z)>31)continue
+   if(b.kind==='lamp')add(b.x,b.y+1.89,b.z,10,30)
+   if(b.kind==='torch'){const f=flameOf(b);add(f.x,f.y,f.z,11+Math.sin(now*9+b.id)*.5+Math.sin(now*23+b.id*3)*.35,30)}
+   if(b.furniture)for(const f of b.furniture)if(f.kind==='lamp')add(f.x,b.y+1.22,f.z)
   }
+  list.sort((a,b)=>a.d-b.d)
+  for(const l of list){
+   const key=l.x.toFixed(1)+l.y.toFixed(1)+l.z.toFixed(1);let o=glows.get(key)
+   if(!o)glows.set(key,o={k:0,due:0})
+   if(now>=o.due||now<o.seen){o.due=now+.2+l.d*.01;o.open=l.d<9||!chart.ray(eye,{x:l.dx,y:l.dy,z:l.dz},l.d-.35)}
+   const fresh=!(now-o.seen<1);o.seen=now
+   const want=o.open&&i<lights.length?1:0;o.k=fresh?want:o.k+(want-o.k)*(1-Math.exp(-6*dt))
+   if(o.k<.01||i===lights.length)continue
+   if(l.d<7)lit=true
+   lights[i++].set(l.x,l.y,l.z,l.power*o.k)
+  }
+  if(glows.size>60)for(const [k,o] of glows)if(now-o.seen>5)glows.delete(k)
   if(lit)darkSince=now
   const underground=T.MathUtils.smoothstep(chart.source.height(eye.x,eye.z)-eye.y,.2,2.25)
   sight.value=underground*Math.max(0,Math.min(1,(now-darkSince-1.4)/3))
