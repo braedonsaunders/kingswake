@@ -11,7 +11,7 @@ import {wonders,spin,wonderHeight,oddThings,inDays,yearOf,SEASONAL_BOOKS,pickWin
 import {ringTossThrow,ringTossPrize,strikerHit,strikerPrize,wrongFortune} from '../shared/fairGames.js'
 import {scollardTollDecision,scollardForgeOutcome,scollardCounterweightSabotage} from '../shared/settle/scollardTollSmithy.js'
 import {wolseleyHeliographReply} from '../shared/settle/wolseleyBushLookout.js'
-import {veuveHoistSabotage,veuveWeighOutcome,veuveBrandOutcome} from '../shared/settle/veuveScalingYard.js'
+import {veuveGanderSabotage,veuveDryCornerOutcome} from '../shared/settle/veuveGanderCreamery.js'
 import {wolseleyTarSabotage,wolseleySluiceOutcome,wolseleyTarOutcome} from '../shared/settle/wolseleyTimberSlide.js'
 
 const floats=wonders.filter(s=>s.drift)
@@ -592,53 +592,40 @@ export function doWonder(world,p,s,m,{say,fail,tell,a={}}){
   if(res.flag&&!p.tales.includes(res.flag)){p.tales.push(res.flag);tell(world,p)}
   return say({sound:res.sound,level,line:res.line})
  }
- if(d.do==='veuve-gag'){
-  const active=(state[s.id+'.gagChaosAt']??-999)+28>w.time
+ if(d.do==='veuve-gander-gag'){
+  const active=(state[s.id+'.gagChaosAt']??-999)+30>w.time
   const level=active?Math.min(3,(state[s.id+'.gagLevel']||0)+1):1
-  const res=veuveHoistSabotage(level)
-  state[s.id+'.gagChaosAt']=w.time
-  state[s.id+'.gagLevel']=level
-  state[s.id+'.'+d.id+'.at']=w.time
-  if(res.flag&&!p.tales.includes(res.flag)){p.tales.push(res.flag);tell(world,p)}
-  return say({sound:res.sound,level,line:res.line})
- }
- if(d.do==='veuve-weigh'){
-  const n=own[key]=(own[key]||0)+1
-  const v=q.ride&&(w.province.vehicles?.[q.ride]||world.traffic?.get(q.ride)?.v)
-  const res=veuveWeighOutcome(n,{
-   isVehicle:!!v,
-   hasBrassPoise:!!p.keeps?.includes('veuve-brass-poise')
+  const res=veuveGanderSabotage(level,{
+   hasGanderQuill:!!p.keeps?.includes('veuve-gander-quill')
   })
   if(res.rewardKeep){
    p.keeps??=[]
    if(!p.keeps.includes(res.rewardKeep)){p.keeps.push(res.rewardKeep);tell(world,p)}
   }
   if(res.rewardGoods){give(p,res.rewardGoods);tell(world,p)}
-  state[s.id+'.weighKickAt']=w.time
-  state[s.id+'.weighOutcome']=res.kind
+  state[s.id+'.gagChaosAt']=w.time
+  state[s.id+'.gagLevel']=level
   state[s.id+'.'+d.id+'.at']=w.time
   if(res.flag&&!p.tales.includes(res.flag)){p.tales.push(res.flag);tell(world,p)}
-  return say({sound:res.sound,outcome:res.kind,n,keep:res.rewardKeep||null,line:res.line})
+  return say({sound:res.sound,level,keep:res.rewardKeep||null,line:res.line})
  }
- if(d.do==='veuve-brand'){
+ if(d.do==='sit'&&d.id==='warm-dry-corner'){
   const n=own[key]=(own[key]||0)+1
-  const res=veuveBrandOutcome(n,{
-   hasCrookedBrand:!!p.keeps?.includes('veuve-crooked-brand'),
-   gotSmokePot:!!own[s.id+'.gotSmokePot']
+  const res=veuveDryCornerOutcome(n,{
+   isRain:weatherAt(w.time,s.x,s.z).rain>.1,
+   isEvening:isNight(w.time),
+   isWinter:calendar(w).season==='Winter',
+   hasHearthStone:!!p.keeps?.includes('veuve-hearth-stone')
   })
+  p.stamina=100
   if(res.rewardKeep){
    p.keeps??=[]
    if(!p.keeps.includes(res.rewardKeep)){p.keeps.push(res.rewardKeep);tell(world,p)}
   }
-  if(res.rewardGoods){
-   if(res.rewardGoods.smokepot)own[s.id+'.gotSmokePot']=1
-   give(p,res.rewardGoods);tell(world,p)
-  }
-  state[s.id+'.brandBurstAt']=w.time
-  state[s.id+'.brandOutcome']=res.kind
+  if(res.rewardGoods){give(p,res.rewardGoods);tell(world,p)}
   state[s.id+'.'+d.id+'.at']=w.time
   if(res.flag&&!p.tales.includes(res.flag)){p.tales.push(res.flag);tell(world,p)}
-  return say({sound:res.sound,outcome:res.kind,n,keep:res.rewardKeep||null,line:res.line})
+  return say({sound:res.sound,outcome:res.kind,keep:res.rewardKeep||null,line:res.line})
  }
  if(d.do==='wolseley-gag'){
   const active=(state[s.id+'.gagChaosAt']??-999)+28>w.time

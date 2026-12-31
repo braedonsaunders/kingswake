@@ -10,6 +10,7 @@ import {inside as within} from '../shared/rules.js'
 import {towns} from '../shared/realm.js'
 import {hulls,windAt} from '../shared/navy.js'
 import {tavern,watchVoice,fierce} from './soundbank.js'
+import {watches} from '../shared/justice.js'
 import {quarry} from '../shared/hunt.js'
 import {hearPlaces} from './audioPlaces.js'
 import {bearingIce} from '../shared/ice.js'
@@ -532,7 +533,7 @@ export class Director{
      const guard=(j?.guards||[]).filter(e=>!e.down).sort((a,b)=>away(a,at0)-away(b,at0))[0]
      const port=r.voicePort||q.district||r.port,near=guard&&away(guard,p)<45
      this.watchUntil=now+5
-     s.say(r.line,{voice:watchVoice[port]||voice,at:near?{x:guard.x,y:guard.y+1.6,z:guard.z}:null,rank:3,wait:2,group:'watch',subtitle:false})
+     s.say(r.line,{voice:watchVoice[port]||watches[port]?.voice||voice,at:near?{x:guard.x,y:guard.y+1.6,z:guard.z}:null,rank:3,wait:2,group:'watch',subtitle:false})
      if(r.level>0&&!this.rang){this.rang=true;s.emit('bell-alarm',{delay:.4,at:someone(p,30,46,9)})}
     }
    }else if(!(r.silence>g.w.time))this[key]=null
@@ -543,7 +544,7 @@ export class Director{
    const d=away(e,p),old=this.guards.get(e.id)
    this.guards.set(e.id,{wind:e.wind,hp:e.hp})
    if(d>40||e.down||!old)continue
-   const kind=watchVoice[e.port]||voice,id=number(e.id)
+   const kind=watchVoice[e.port]||watches[e.port]?.voice||voice,id=number(e.id)
    if(!e.target&&!chased&&d<9&&now>(this.watchUntil||0)&&now>(this.freed||0)&&this.due('patrol',now,36,65)){
     const lines=s.voiceList?.barks?.[kind]?.patrol
     if(!lines)continue
