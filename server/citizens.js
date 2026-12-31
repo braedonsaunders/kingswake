@@ -12,6 +12,7 @@ import {shipLife,orders,makeRoom,companyLife,cabinWatch,changeWatch,gunDivisions
 import {packetPlan} from '../shared/packetPeople.js'
 import {laneBoats} from '../shared/traffic.js'
 import {castPeople} from '../shared/population.js'
+import {gone,back} from '../shared/flight.js'
 import {protectionAt} from './kitOut.js'
 import {townAt} from '../shared/lakeside.js'
 import {siteBlocked} from '../shared/sites.js'
@@ -28,7 +29,6 @@ import {homeNear} from '../shared/farms.js'
 import {seats} from '../shared/seats.js'
 import {toWorld} from '../shared/steamDeck.js'
 import {trafficNear} from './marine.js'
-import {travellers} from '../shared/sitePeople.js'
 import {company} from '../shared/greatFolk.js'
 import {people,keyOf,spot} from '../shared/questPeople.js'
 import {readQuest,unlocked,emptyJournal} from '../shared/quests.js'
@@ -120,9 +120,14 @@ export function streetPeople(d,w,players=[],crowd=false){
  return out.filter(t=>(crowd||!child(t))&&!absent(w,t.key))
 }
 
+// A balloon that has just gone up took its pilot with it.
+function aloft(world,t){
+ const age=t.key.endsWith('.pilot')&&world.w.time-world.flown?.get(t.key.slice(0,-6))
+ return age>0&&age<gone+back
+}
 const batteries=gunDivisions()
 export function neighbours(world,q,crowd=false,reach=210){
- const w=world.w,v=w.province,out=[...eventPeople(world,q,reach),...processionPeople(world,q,reach),...passengers(world,q,reach),...travellers(world,q,false),...castPeople(world,q,reach)]
+ const w=world.w,v=w.province,out=[...eventPeople(world,q,reach),...processionPeople(world,q,reach),...passengers(world,q,reach),...castPeople(world,q,reach).filter(t=>!aloft(world,t))]
  if(world.traffic?.size)out.push(...roadTargets(world,q,'company'))
  const home=homeNear(world.atlas.source,q.x,q.z)
  if(home&&hypot(home.x-q.x,home.z-q.z)<150){
@@ -231,12 +236,14 @@ const near=(a,b,r)=>hypot(a.x-b.x,a.z-b.z)<r&&abs(a.y-b.y)<4
 function alarm(world,t,q,d,now,off,raised=false,aimed=false){
  const v=world.w.province,book=v.casualties??={},c=book[t.key]??={}
  if(c.alarm>now&&(!c.raised||raised)){
+  c.grief=false
   if(raised&&c.raised&&c.alarm<now+3.6)c.alarm=now+6
   return c
  }
- c.raised=raised;c.brave=brave.has(t.role)||brave.has(t.as)
+ c.grief=false;c.raised=raised;c.brave=brave.has(t.role)||brave.has(t.as)
  c.face=atan2(t.x-q.x,t.z-q.z)
- c.hit=now+(raised?aimed?0:.18:min(.13,hypot(t.x-q.x,t.z-q.z)/340));c.alarm=now+(raised?6:9);c.dx=c.dz=0
+ c.hit=now+(raised?aimed?0:.18:min(.13,hypot(t.x-q.x,t.z-q.z)/340));// A shot or a blow keeps them down a good while. A gun merely seen does not.
+ c.alarm=now+(raised?6:28);c.dx=c.dz=0
  if(t.cast&&!t.mobile){c.ox=t.x;c.oz=t.z}
  if(t.walk&&!raised&&!c.brave){
   const a=off??atan2(t.x-q.x,t.z-q.z)
@@ -313,9 +320,26 @@ export function harm(world,p,t,n,d,list,clear,msg){
  }
  return c
 }
+// Nobody strolls past a body. Whoever comes on one stops short and stares,
+// once, and then gives it a wide berth for as long as they remember it.
+function mourn(world,now){
+ const {w}=world,v=w.province,near=b=>{for(const p of world.active.values())if(p.travel&&hypot(p.travel.x-b.x,p.travel.z-b.z)<120)return true}
+ for(const body of v.bodies||[]){
+  if(body.beast||body.deck||body.boat||now-body.at>600||!near(body))continue
+  for(const t of peopleNear(world,body,7)){
+   if(!t.key||t.key===body.actor||absent(w,t.key))continue
+   const c=(v.casualties??={})[t.key]??={}
+   if(c.alarm>now||c.hp===0||c.mourned>now)continue
+   Object.assign(c,{mourned:now+600,grief:true,raised:false,brave:false,face:atan2(t.x-body.x,t.z-body.z),hit:now,alarm:now+16,dx:0,dz:0})
+   if(t.cast&&!t.mobile){c.ox=t.x;c.oz=t.z}
+  }
+ }
+}
 export function tickCitizens(world,clear,findTown){
  const {w}=world,v=w.province,book=v.casualties
- if(!book||world.alone||Math.round(w.time*10)%10)return
+ if(world.alone||Math.round(w.time*10)%10)return
+ mourn(world,w.time)
+ if(!book)return
  for(const [key,c] of Object.entries(book)){
   if(c.missing){
    const b=v.bodies?.find(o=>o.id===c.missing),p=world.active.get(c.by)
@@ -348,6 +372,6 @@ export function tickCitizens(world,clear,findTown){
    c.returned=true
    if(!c.saved)(v.successors??={})[key]=++w.serial
   }
-  if(w.time>=max(c.back?c.back+(c.saved?DAY:0):0,c.alarm||0,c.heal||0,c.until||0))delete book[key]
+  if(w.time>=max(c.back?c.back+(c.saved?DAY:0):0,c.alarm||0,c.heal||0,c.until||0,c.mourned||0))delete book[key]
  }
 }

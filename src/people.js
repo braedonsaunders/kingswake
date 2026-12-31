@@ -1237,7 +1237,7 @@ export function makePerson(kind, as, aboard, carries) {
   const knife=o.archer||o.bandit ? fitting('knife') : null;
   if(buckler){left.add(buckler);buckler.position.y=-.07;}
   if(knife){(o.bandit?bones[offHand]:right).add(knife);knife.position.y=-.07;}
-  let longarm,loading=0,level=0,paceX,paceZ,across=0,along=1;
+  let longarm,posed,loading=0,level=0,paceX,paceZ,across=0,along=1;
   let lastServer=-1,timeAtSnapshot=0;
   // What a player has on that does not bend: plates on the shins, the forearms and the backs of the hands.
   const plates={};
@@ -1409,6 +1409,30 @@ export function makePerson(kind, as, aboard, carries) {
   let actorId=0;
   // The string runs from hand to hand, so it waits until both are in place.
   let string=null;
+  // Nothing a body does is instant. When a motion is broken off, by a stagger,
+  // a new wound or a blow that will now never fall, the body travels from the
+  // pose it was in to the new one. A clean swing is left alone.
+  const joints=Object.values(bones),last=joints.map(()=>new THREE.Quaternion()),from=joints.map(()=>new THREE.Quaternion()),seat=V(),broke=V(),to=new THREE.Quaternion()
+  const jar={at:-9,seen:-9,stagger:false,wind:false,swung:undefined,wound:undefined,arms:''},now_={stagger:false,wind:false,swung:undefined,wound:undefined,arms:'',work:false}
+  function ease(time){
+    // Somebody newly seen, or seen again after a while, is simply as they are.
+    const known=time-jar.seen>0&&time-jar.seen<.15
+    if(known&&(now_.stagger&&!jar.stagger||!jar.wind&&now_.wind||jar.wind&&!now_.wind&&now_.swung===jar.swung||now_.wound!==jar.wound||now_.arms!==jar.arms)){
+      jar.at=time-(time-jar.seen)
+      for(let i=0;i<joints.length;i++)from[i].copy(last[i])
+      broke.copy(seat)
+    }
+    Object.assign(jar,now_);jar.seen=time
+    // Hands on a turning crank or a sliding spade stay on it.
+    const k=now_.work?1:smoothstep(time-jar.at,0,.16)
+    for(let i=0;i<joints.length;i++){
+      const q=joints[i].quaternion
+      if(k<1){to.copy(q);q.copy(from[i]).slerp(to,k)}
+      last[i].copy(q)
+    }
+    if(k<1)hips.position.lerp(broke,1-k)
+    seat.copy(hips.position)
+  }
   function update(...a){
     posedBody(group)
     // A fighter can fall on the tick the wound arrives. Keep the
@@ -1431,6 +1455,7 @@ export function makePerson(kind, as, aboard, carries) {
           for(const [b,q] of contact)b.quaternion.slerp(q,k)
         }else contact=null
       }
+      ease(a[0]??0)
     }
     if(string){if(over<0)group.updateMatrixWorld(true);bow(...string);}
   }
@@ -1479,9 +1504,11 @@ export function makePerson(kind, as, aboard, carries) {
       longarm.blade.visible=!!bayonet(actor);
     }
     const hasBow=!sleeping&&!quietAct&&(o.archer&&!close||o.player&&tool==='bow');
+    now_.arms=(close?'knife ':'')+(gun||'')+(o.player?tool:'');now_.work=o.player&&(tool==='drill'||tool==='shovel')
     const sword=o.player&&['steel','sword'].includes(tool);
     const long=o.player&&(tool==='spear'||tool==='maul'),field=o.player&&(Object.hasOwn(fieldArms,tool)||isThrown(tool));
     const twoHands=long||o.player&&(tool==='drill'||tool==='shovel');
+    posed=actor.move;
     if(knife)knife.visible=!sleeping&&!quietAct&&!gun&&!!(o.bandit||close);
     if(close)grasp(-1,1);
     if(o.player)harnessed(actor,!!sword||!long&&Object.hasOwn(fieldArms,tool));
@@ -1506,7 +1533,8 @@ export function makePerson(kind, as, aboard, carries) {
     const drawBow=hasBow&&(o.archer?actor.move==='arrow'&&actor.wind:actor.aim&&!released);
     const arch=o.archer&&actor.move==='arrow';
     const until=actor.wind-now,duration=actor.duration||.8;
-    const since=now-(actor.swung??-5);
+    // The lake's stamp for a blow can be a moment ahead of the time guessed here.
+    const age=now-(actor.swung??-5),since=age<0&&age>-.3?0:age;
     const wound=actor.wound||actor.travel?.wound,ageHit=now-(wound?.time??-10);
     // The reply confirms a locally seen hit. Never play a second flinch.
     const j=ageHit<0||wound?.ball&&bullet?0:sin(PI*smoothstep(ageHit,-.045,.34));
@@ -1536,6 +1564,7 @@ export function makePerson(kind, as, aboard, carries) {
     draw=THREE.MathUtils.damp(draw,drawBow?1:0,drawBow?5:13,dt);
     level=THREE.MathUtils.damp(level,gun&&!flinch&&(actor.aim||actor.wind||since<.24)?1:0,flinch?18:9,dt);
     if(hasBow||bash||gun||stagger||flinch)attack=0;
+    now_.stagger=stagger>0;now_.wind=!!actor.wind;now_.swung=actor.swung;now_.wound=actor.fall==null?wound?.time:jar.wound
     // Nobody stands about with a point at somebody's throat for no reason.
     const roused=sleeping||quietAct?0:o.captain||hostile&&!('target' in actor)?1:actor.target||actor.wind||since<2.4||stagger||guard||attack||bash||pain>.2?1:0;
     alert=dt>.11&&!alert?roused:THREE.MathUtils.damp(alert,roused,roused?7.5:2.1,dt);
@@ -2037,7 +2066,8 @@ export function makePerson(kind, as, aboard, carries) {
     m.localToWorld(a.set(0,0,end*.34));m.localToWorld(b.set(0,0,end*.98));
     return true;
   };
-  const armament=()=>o.player?held:o.archer?knife:weapon;
+  // The hand that is doing the cutting: a cutthroat follows up with the other one.
+  const armament=()=>o.player?held:o.archer||o.bandit&&posed==='knife'?knife:weapon;
   // Drivers have to put their hands on the wheel first. Add the same
   // impulse as a fighter after the last of the working poses.
   group.takeShot=(hit,age,heading)=>{

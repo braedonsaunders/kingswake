@@ -94,7 +94,8 @@ const watch={
 export function introduction(p){
  const as=p.kind,child=as==='lad'||as==='lass'||as==='cub'
  const o={as,child,job:p.role,scene:p.scene,clip:p.doing,loaded:p.busy,old:as==='elder'||as==='crone',town:p.place||''}
- if(cities.has(p.place)&&p.role!=='crew')return local(p,o)
+ // A French speaker answers in French wherever they live.
+ if((cities.has(p.place)||p.voice?.startsWith('qc-')&&p.deck==null)&&p.role!=='crew')return local(p,o)
  const name=p.name||(p.deck!=null?({cook:'The cook',guns:'A gunner',song:'The musician',chart:'The navigator',damage:'A carpenter'})[watch[p.doing]]||'A deckhand':p.role==='police'?'A constable':['lute','accordion','fiddle'].includes(p.doing)?'The musician':called(o))
  return {...o,name,voice:p.voice||voiceOf(o,p.seed||0)}
 }
@@ -550,10 +551,10 @@ function cityWork(p,child){
  return p.role
 }
 function local(p,o){
- const french=p.place==='deux',seed=Math.abs(p.seed||0),side=+['maid','goodwife','crone','deckhand','lass','abbess','captain'].includes(p.kind)
- const voice=(french?qcCast:cityCast)[side][seed%2]
+ const french=p.place==='deux'||!!p.voice?.startsWith('qc-'),seed=Math.abs(p.seed||0),side=+['maid','goodwife','crone','deckhand','lass','abbess','captain'].includes(p.kind)
+ const voice=p.voice||(french?qcCast:cityCast)[side][seed%2]
  const name=p.name||(french?frenchNames[side][seed%16]:called(o))
- return {...o,name,voice,city:p.place,work:cityWork(p,o.child)}
+ return {...o,name,voice,city:cities.has(p.place)?p.place:french?'fr':p.place,work:cityWork(p,o.child)}
 }
 // Keep the recording numbers fixed. A couple out at noon haven't
 // been walking since supper, and a shop won't hold goods till noon at dusk.
@@ -566,7 +567,7 @@ function timely(text,c){
  return true
 }
 function cityReply(p,c,heard){
- const fr=c.city==='deux',key=k=>fr?'fr-'+k:k,seed=Math.abs(p.seed||0)
+ const fr=c.city==='deux'||c.voice.startsWith('qc-'),key=k=>fr?'fr-'+k:k,seed=Math.abs(p.seed||0)
  const special=c.sky==='rain'||c.sky==='storm'?'rain':c.part
  const pools=[key(c.work),c.city,key(special),key('again'),key('tired')]
  if(seed%5===0)pools.unshift(key(special))

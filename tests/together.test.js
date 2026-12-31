@@ -37,7 +37,7 @@ test('two people wound the same villager',()=>{
    const seenA=neighbours(world,a.travel),seenB=neighbours(world,b.travel),t=seenA.find(t=>t.key.includes(s.settle.id)&&seenB.some(o=>o.key===t.key));if(!t)continue
    const same=seenB.find(o=>o.key===t.key);assert.deepEqual([t.x,t.y,t.z],[same.x,same.y,same.z])
    const first=harm(world,a,t,30,null,seenA,()=>true).hp,then=harm(world,b,same,30,null,seenB,()=>true).hp
-   assert.equal(then,first-30);hit++;break
+   assert.equal(then,Math.max(0,first-30));hit++;break
   }
  }
  assert.ok(hit>=3,hit+' villages with somebody to hit')
@@ -106,7 +106,7 @@ test('a dog leg, a grazing animal and a village alarm can be joined midway',()=>
 test('two lethal hits on the same tick produce one body, one inventory and one killer',()=>{
  const {world,a,b}=pair(),w=world.w,s=siteById.get('riviere-aux-joncs')
  w.time=700;a.travel=b.travel={x:s.x,z:s.z,y:s.y}
- const list=neighbours(world,a.travel),t={...list[0],saved:false}
+ const list=neighbours(world,a.travel),t={...list[0],saved:false,name:undefined}
  const first=harm(world,a,t,27,null,list,()=>true)
  assert.equal(first.hp,30)
  harm(world,b,t,30,null,list,()=>true)
@@ -157,7 +157,7 @@ test('a second caller cannot turn or release the worker and each friend gets the
  const list=neighbours(world,a.travel),t=list.find(o=>o.key==='worker.'+h.id+'.'+q.id)
  const hit=p=>harm(world,p,t,48,null,list,()=>true)
  assert.equal(hit(a),undefined);assert.equal(hit(b),undefined)
- assert.equal(hit(a).hp,48);assert.equal(hit(b).hp,0)
+ assert.equal(hit(a).hp,9);assert.equal(hit(b).hp,0)
  assert.equal(w.province.casualties[t.key].by,b.id)
 })
 
