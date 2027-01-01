@@ -143,7 +143,7 @@ export function inventory(){
  return {rows,shared,watch,captain,pool,visits,lines,barks,handlers}
 }
 
-export function report({rows,shared,watch,captain,pool,visits,lines,barks,handlers}){
+function report({rows,shared,watch,captain,pool,visits,lines,barks,handlers}){
  const out=[],p=t=>out.push(t,'')
  const table=(labels,body)=>{
   const line=cells=>'| '+cells.map(s=>String(s).replaceAll('|',' / ').replaceAll('\n',' ')).join(' | ')+' |'
