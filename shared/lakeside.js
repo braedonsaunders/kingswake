@@ -503,6 +503,8 @@ export function stride(chart,q,dx,dz,dt,w,{leap=false,settle=false}={}){
  const _sTime=w?.time??clock?.time,_sState=w?.province?.sites?.state??w?.sites?.state
  rideFloatingSite(q,_sTime,_sState)
  const x=q.x,z=q.z
+ // A moving waterline also changes the footing of somebody standing still.
+ if(q.tide||w?.tracks?.['den:drowned/0']?.tide&&ringLevel(x,z,1))settle=true
  // Pushing through leaves is slower going.
  if(!q.swim&&!q.ride&&(dx||dz)&&siteDrawn(q.x,q.y,q.z,undefined,undefined,_sState,_sTime)===2){dx*=.62;dz*=.62}
  // Filter buildings once per step so dryshod and wall-slide probes don't rescan whole towns.

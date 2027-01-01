@@ -119,7 +119,7 @@ export async function highSeas(scene,chart,quality='balanced',renderer){
   const zone=u.current.value
   if(warden?.tide)zone.set(dens.drowned.x,dens.drowned.z,warden.tide,1)
   else if(q&&awake(g.p,'deepcurrent',g.w.time))zone.set(q.x,q.z,0,-1)
-  else if(jaw?.wind)zone.set(jaw.x,jaw.z,.51,2)
+  else if(jaw?.wind||jaw?.open>t)zone.set(jaw.x,jaw.z,jaw.wind?.51:.23,2)
   else zone.w=0
   field.update(dt,camera,g.clock,helm,energy,t,!!g.p?.firstWatch)
   banks(camera)

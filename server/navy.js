@@ -23,6 +23,7 @@ import {fitsPier,floatable} from '../shared/flotilla.js'
 import {lowerBattery,lineHit,screen} from './warden.js'
 import {exposed,reinforce,callOut,challenged,smallFry,provoke,spared,resting,lookOver,giveUp,breakOff,turnAway,landed} from './rovers.js'
 import {tickPatrols,patrolOrders,pirateShot,huntPrize,rivals} from './patrols.js'
+import {ringFloor} from '../shared/greatBeasts.js'
 import {shoalShot} from './deep.js'
 import {awake as bloodAwake} from '../shared/greatBeasts.js'
 import {guardBoom,ramBoom,fortHit,batteries} from './islandFort.js'
@@ -1418,13 +1419,13 @@ function skipper(w,e,targets){
  if(e.aimAt&&now>e.aimAt+1)e.aimAt=0
 }
 // How hard she sits on the bottom. Nothing or less, and she floats.
-import {ringFloor} from '../shared/greatBeasts.js'
-function shoal(chart,q,h,yaw){
- let k=Math.max(chart.height(q.x,q.z),ringFloor(q.x,q.z))+.34
- for(const d of [-.45,.42]){const a=offset({...q,yaw},0,d*h.L);k=Math.max(k,chart.height(a.x,a.z)+.17,ringFloor(a.x,a.z))}
+function shoal(world,q,h,yaw){
+ const chart=world.atlas,v=world.w.province
+ let k=Math.max(chart.height(q.x,q.z),ringFloor(q.x,q.z,v))+.34
+ for(const d of [-.45,.42]){const a=offset({...q,yaw},0,d*h.L);k=Math.max(k,chart.height(a.x,a.z)+.17,ringFloor(a.x,a.z,v))}
  return k
 }
-const grounded=(chart,q,h,yaw)=>shoal(chart,q,h,yaw)>0
+const grounded=(world,q,h,yaw)=>shoal(world,q,h,yaw)>0
 // Little water under her and reeds along her sides: she drags long before she
 // sticks, and the bigger the hull the sooner it is felt.
 export function shallows(chart,s,h){
@@ -1437,7 +1438,7 @@ function poleOff(w,s,h){
  let best=-Infinity,to=null
  for(let i=0;i<24;i++){
   const yaw=i*pi/12,u=Math.sin(yaw),v=-Math.cos(yaw),q={x:s.x+.24*u,z:s.z+.24*v}
-  if(grounded(a,q,h,s.yaw)||hitsPier(a,s,q,h,s.yaw,s.yaw,w.w.province?.builds))continue
+  if(grounded(w,q,h,s.yaw)||hitsPier(a,s,q,h,s.yaw,s.yaw,w.w.province?.builds))continue
   let score=0
   for(const d of [1,3,7,12])for(const k of [-.45,0,.42]){
    const p=offset(s,0,k*h.L)
@@ -1589,7 +1590,7 @@ function step(w,s,h,helm){
  }
  // The way she came on is the way off: backing is allowed wherever it is no
  // shallower than here, and rowing on only where it is deeper.
- const rising=q=>shoal(chart,q,h,s.yaw)<=shoal(chart,s,h,priorYaw)+(s.oars<0?1e-6:-1e-6)
+ const rising=q=>shoal(w,q,h,s.yaw)<=shoal(w,s,h,priorYaw)+(s.oars<0?1e-6:-1e-6)
  for(let i=0;i<n;i++){
   const q={x:s.x+dx/n,z:s.z+dz/n}
   // Thin ice slows her, sound ice stops her, and the way back stays free.
@@ -1625,23 +1626,23 @@ function step(w,s,h,helm){
    else if(!ai&&(s.pilot||Math.abs(at.speed)<.35&&(s.sail||s.oars>0))&&now>(s.nudge||0)){msg(w,s,'Something is in the way. Hold S or pull the left stick back to reverse.');s.nudge=now+9}
    if(s.pilot)hold(s)
    q.x=at.x;q.z=at.z;s.yaw=at.yaw;s.speed=at.speed;s.sway=at.sway;s.turn=at.turn
-   if(grounded(chart,q,h,s.yaw)&&!(s.oars&&rising(q))){s.speed=s.sway=s.turn=0;break}
+   if(grounded(w,q,h,s.yaw)&&!(s.oars&&rising(q))){s.speed=s.sway=s.turn=0;break}
    s.x=q.x;s.z=q.z;s.aground=false;if(!ai)s.total+=Math.hypot(dx,dz)/n
    break
   }
   // Recheck the actual track too, including old courses, bearings,
   // drift, and a ship that moved while the chart was open.
-  if(s.pilot&&(chart.height(q.x,q.z)>-draught(h)||grounded(chart,q,h,s.yaw))){
+  if(s.pilot&&(chart.height(q.x,q.z)>-draught(h)||grounded(w,q,h,s.yaw))){
    hold(s);s.speed=s.sway=0;s.yaw=priorYaw
    msg(w,s,'Pilot stopped before shallow water. Plot a new course.','anchor')
    break
   }
-  if(!ai&&s.oars&&grounded(chart,q,h,s.yaw)&&grounded(chart,s,h,priorYaw)&&(stuck||s.oars<0)){
+  if(!ai&&s.oars&&grounded(w,q,h,s.yaw)&&grounded(w,s,h,priorYaw)&&(stuck||s.oars<0)){
    if(rising(q)){s.x=q.x;s.z=q.z;s.speed=clamp(s.speed,-2.4,2.4);continue}
    // Hard on. The poles come out, and the oars go on helping.
    if(stuck){Object.assign(s,{yaw:priorYaw,speed:0,sway:0,turn:0,aground:true,warp:1});poleOff(w,s,h);return}
   }
-  if(grounded(chart,q,h,s.yaw)){
+  if(grounded(w,q,h,s.yaw)){
    const speed=Math.hypot(s.speed,s.sway),bow=offset(s,0,-Math.sign(s.speed)*h.L*.45)
    impact(w,s,speed,Math.max(chart.height(q.x,q.z),chart.height(bow.x,bow.z))>0?'rock':'sand',bow.x,bow.z)
    if(speed>3&&now>=(s.bump||0)){
@@ -1750,7 +1751,7 @@ export function contact(w,s,v,civil=false,from=s,was=v){
   const to={x:q.x+c.nx*d,z:q.z+c.nz*d},slide=q===s?along:otherAlong
   if(slide&&Math.abs(slide)<3){
    const end={x:to.x+c.nz*slide,z:to.z-c.nx*slide}
-   if(!grounded(w.atlas,end,m,q.yaw)&&!stoppedByChain(w.w.province,q,end,m))Object.assign(to,end)
+   if(!grounded(w,end,m,q.yaw)&&!stoppedByChain(w.w.province,q,end,m))Object.assign(to,end)
   }
   if(w.atlas.height(to.x,to.z)<-draught(m)&&!hitsPier(w.atlas,q,to,m,q.yaw,q.yaw,w.w.province?.builds)&&!bearingIce(w.atlas,to.x,to.z))Object.assign(q,to)
   q.speed+=r.dv*scale

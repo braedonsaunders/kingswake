@@ -11,18 +11,30 @@ import {keelHit} from './navy.js'
 
 const {abs,sin,cos,min,max,atan2,hypot}=Math
 const bearing=(e,p)=>atan2(p.x-e.x,e.z-p.z)
+// Buildings are appended or removed in place. Reuse the short list of
+// homes between checks, including when two vessels share a tick.
+const homes=new WeakMap()
+function dwellings(v){
+ const all=v.builds
+ if(!all?.length)return []
+ const old=homes.get(all)
+ if(old?.size===all.length&&old.end===all.at(-1))return old.list
+ const list=all.filter(b=>['cottage','cabin','house','hearth'].includes(b.kind))
+ homes.set(all,{size:all.length,end:all.at(-1),list})
+ return list
+}
 export function openLake(world,q,pad=0){
  const {atlas,w:{province:v}}=world
  return !reserveAt(q.x,q.z)&&!bearingIce(atlas,q.x,q.z)&&
   !atlas.ports.some(o=>distance(q,o)<max(420,o.r||0)+pad)&&
   !v.holds?.some(o=>distance(q,o)<=400+pad)&&
-  !v.builds.some(o=>['cottage','cabin','house','hearth'].includes(o.kind)&&distance(q,o)<=400+pad)
+  !dwellings(v).some(o=>distance(q,o)<=400+pad)
 }
 function vessel(world,p){
  if(!p||!awake(world,p)||p.race||world.helms?.get(p.id)?.paused)return
  const q=p.travel,s=p.ship
  if(q?.row&&!q.cave)return world.w.province.skiffs[q.row]
- if(!q&&s?.active&&!s.board&&!s.yard&&!s.pilotage&&!s.passage&&s.hp>0)return s
+ if(!q&&s?.active&&awake(world,world.active.get(s.id))&&!world.helms?.get(s.id)?.paused&&!s.board&&!s.yard&&!s.pilotage&&!s.passage&&s.hp>0)return s
 }
 function company(world,a){
  const party=[]
@@ -133,7 +145,7 @@ export function harpoon(world,p){
  if(!e?.hp||!(e.open>now)||!openLake(world,q)||distance(q,e)>29)return
  const fields=game.w.fields??=[]
  if(fields.length>=260)return
- const from={x:q.x,z:q.z,y:q===p.ship?2.8:1.12},span=max(.23,distance(q,e)/34)
+ const from={x:q.x,z:q.z,y:q===p.ship?2.8:(q.y||0)+1.12},span=max(.23,distance(q,e)/34)
  const y=e.y+.35,v={x:(e.x-q.x)/span,z:(e.z-q.z)/span,y:(y-from.y)/span+gravity*span*.5}
  fields.push({x:e.x,y,z:e.z,k:'spear',harpoon:true,id:++game.w.serial,by:p.id,from,v,start:now,land:now+span,target:e.id})
  world.cool.set(p.id,now+1.17)
@@ -159,7 +171,7 @@ function visitor(world,p){
  const q=p?.travel
  if(q&&!q.row&&!q.deck&&!q.aboard&&!q.ride&&!q.cave&&awake(world,p))return q
 }
-const inPlace=(e,q)=>e.flooded?q.swim&&q.depth>.32:!q.swim&&Number.isFinite(ringFloor(q.x,q.z))
+export const inPlace=(e,q)=>e.flooded?q.swim&&q.depth>.32:!q.swim&&Number.isFinite(ringFloor(q.x,q.z))
 export function answerBell(world,p,wake){
  const {marches:game,w}=world,home=dens.drowned,id='den:drowned/0'
  const q=visitor(world,p)
@@ -189,7 +201,7 @@ function trial(game,e,party,refs){
   const wet=e.beat%2===1
   e.tide=(e.tide||0)+max(-.096,min(.096,(wet?1.91:0)-(e.tide||0)))
   rise(e,e.tide-2.1)
-  if(!e.target)e.target=p.id
+  e.target=p.id
   if(now<e.next)return
   e.flooded=wet;e.beat++
   e.move=wet?'undertow':'sound'
