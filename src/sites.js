@@ -273,6 +273,8 @@ export function makeSites(scene,chart,g,quality,renderer){
    for(const m of s.marks){
     const key=s.id+'.'+m.id
     if(absent(g.w,key)||!canOfferInMode(q,m))continue
+    // Let Benji's answer occupy the water where the next stone would go.
+    if(key==='black-pool.do.skim-stone'&&g.p.jobs?.open?.['tide.other']?.s>=2&&g.p.outline?.until>time)continue
     // Somebody is spoken to where they are seen, not where their day has them.
     const seen=(m.personId||m.talk)&&g.population?.live.get(key),spot=seen?{x:seen.x,z:seen.z,y:markAt(s,m,time,g.w).y}:markAt(s,m,time,g.w)
     if(!!m.deep!==!!deep||!near(q,spot,markReach(q,s,m)))continue

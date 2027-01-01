@@ -12,7 +12,7 @@ import {denSeason,refuge} from '../shared/encounters.js'
 import {seenBy,viewOf} from './season.js'
 import {seasonAt,daylightSpan,sinceDawn} from '../shared/season.js'
 import {spawn} from './navy.js'
-import {join,leave,credit} from './orders.js'
+import {join,leave,credit,apprentice} from './orders.js'
 import {siteById,toWorld} from '../shared/sites.js'
 import {fleetLog,freeSkiff,buySloop} from './flotilla.js'
 import {earn} from '../shared/regard.js'
@@ -451,6 +451,7 @@ function completeJob(world,p,id,book,rec,flat,job,companions){
  followOn(world,p,job)
 }
 function followOn(world,p,job){
+ if(job.id==='tide.plait')apprentice(world,p)
  if(job.id==='tide.wash'||job.id==='red.late'){
   p.gear.cloak=Math.max(job.id==='red.late'?2:1,p.gear.cloak||0)
   ;(p.worn??={}).cloak??='cloak'
@@ -567,6 +568,8 @@ export function lessonCast(world,p,key,hit){
   if(!id.startsWith('tide.'))continue
   const entry=readJob(id,book),step=entry?.step
   if(step?.rite!==key||!locateJob(entry,p,w.time,w).here)continue
+  if(id==='tide.plait'&&(!p.relief?.last&&key!=='release'||key==='unclasp'&&!p.earthPin))continue
+  if(step.at==='inland-light'&&q.y<20)continue
   if(step.aim){
    const [x,z,r]=step.aim,goal=stepWorldPos(entry.job,{at:step.at,x,z})
    if(!hit||distance(goal,hit)>r||id==='tide.crossing'&&hit.y>.65)return world.msg(step.label,'',p.id)
@@ -1098,7 +1101,15 @@ export function tickJobs(world){
     book.rev++
     continue
    }
-   if(['pipes','yards'].includes(step.rite)){
+   if(step.rite==='climb'||step.rite==='board'){
+    const q=p.travel
+    if(!q||q.swim||q.ride||q.row||q.deck||q.lift||q.fall||p.down||distance(q,stepTarget(entry,w.time,w,p.id))>step.r)continue
+    if(step.rite==='climb'?q.y>=20&&p.tales?.includes('inland-watch'):Math.abs(q.y-.45)<.17&&p.hushed?.inside){
+     advance(world,p,id,book,rec,step)
+     world.msg(step.log,'page',p.id)
+    }
+   }
+   else if(['pipes','yards'].includes(step.rite)){
     const q=p.travel
     if(!q||q.ride||q.row||q.deck||q.swim||p.down||p.hp<=0)continue
     const d=distance(q,stepTarget(entry,w.time,w,p.id))

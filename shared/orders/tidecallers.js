@@ -184,5 +184,86 @@ export const quests=[
    find(pool,[9,-7],2.4,'Put in the reed and close the hinge','The top half of the reed falls into the water. The bottom half stands upright in the ring. A fine tooth has gone right through it.','The catch can close itself.'),
    ask(ulla,'I put that tooth in. Little lass kept falling asleep on watch. You try holding on for eight hours with a hand the size of my ear. I filed it down till the weight of her hand would do it.','Ulla made the first catch for Nim.'),
    ask(nim,'It was a lovely piece of work. When I woke in the morning I could feel the warmth going out of me, right down to my toes. I could hear a whole roomful of people sleeping.\n\nI sent it back. I wanted a stronger one.','Nim sent it back.')
-  ],'Running Stitch learned.',{requires:['tide.walkers'],rank:4})
+  ],'Running Stitch learned.',{requires:['tide.walkers'],rank:4}),
+ job('stair',hess,'The school below the stair',
+  'I’ve been to see a man about buying a school. He says he can let me have it very reasonably if I’ll take the pupils as well.\n\nThe school has been under water for a thousand years.\n\nDive to the bell in the gap between the stones. On a foggy night the old Warden will answer it.',[
+   {do:'slay',beast:'drowned',x:24200,z:-3289,r:40,label:'Ring the submerged bell on a foggy night · dive at flood, throw at ebb',log:'The rising hand has gone back under the stair.'},
+   lesson(null,[24204,-3290],6,'When the ring rises, cast Sounding over the desks','sound',[24200,-3294,4],'Six rows of desks. The first row is very low.'),
+   lesson(null,[24200,-3294],3.5,'Dive to the front row','dive',null,'Every desk has a hollow for a left hand. My little finger fits the crooked one.'),
+   lesson(null,[24204,-3290],5,'Weak Restoration, then Standing Watch on the stone','watch',[24204,-3290,4],'A little of my strength goes into the stone. On the slate below, a figure changes.'),
+   ask(hess,'The purchase price, down to the last hour. Our family borrowed the money. The children paid the interest. A little every day out of their Will.\n\nI’ve written to say I’ll take the pupils. I’ve signed it with my own name. I am very much afraid of the reply.','Hess has put himself down for the debt.')
+  ],'Standing Watch learned. Benji wants one night’s sleep.',{requires:['tide.reed'],rank:4}),
+ job('other',benji,'The person at the other end',
+  'Do you know how to tell when the person at the other end of your arm is asleep?\n\nYour fingers get heavy.\n\nIt has been a long time since hers were heavy. Go to Black Pool. Sit till the water is still. Throw a little stone for me.',[
+   lesson('black-pool',[0,4.5],3,'Sit on the cedar bench','sit',null,'The rings reach the edge of the pool and stop.'),
+   lesson('black-pool',[1.6,9.2],3,'Skim a flat stone','skim',null,'Three skips out. One coming back.'),
+   lesson('black-pool',[1.6,9],4,'Borrowed Light on the water','borrow',[1.6,15,4],'Something on the far side has lifted its hand.'),
+   lesson('black-pool',[1.6,9],4,'Second Shore beyond the shadow','shore',[1.6,19,6],'The whole weight of his arm settles into mine. Benji has fallen asleep standing up.'),
+   {...ask(benji,'I dreamt I had two hands of my own. I was cutting a pear. I remember having to hold it still.', 'Benji had one night of his own.'),
+    memory:{id:'tide.press',families:'Twelve people came to sit by me. The first one brought the page. Each woke the next.',shelf:'You stayed a very long time. There is a mark on your wrist where my chin was.'}},
+   {do:'choose',who:benji,label:'Give Benji his hand back',text:'There will be a hearing. A person ought to be there who knows how heavy a sleeping hand is.\n\nI have some pears at home. They will be getting ripe.',
+    options:[
+     {say:'Go home. I’ll speak for the far hand.',end:'home',after:'He tests the weight of an imaginary pear. He takes the long way round the fire.'},
+     {say:'Come and tell them yourself.',end:'speak',after:'He writes one word on his palm. He turns it over to see if he can read it from the other side.'}]}
+  ],'Second Shore learned. Ulla is looking for the other half of a mould.',{requires:['tide.stair'],rank:4}),
+ job('mould',ulla,'Inside the lightning',
+  'Look at the teeth in this cast. Shipwright’s measure. Twenty hands to the foot. I want the bottom half. There’s a wreck just off the south shoal where Old Iron-Jaw feeds. Get her into the shallows and throw when she shows her side.',[
+   {do:'slay',beast:'ironjaw',x:15460,z:-1435,r:172,label:'Draw Iron-Jaw south · throw when she rolls',log:'I can go down to the mould.'},
+   lesson(null,[15390,-1333],4,'Dive off the north end of the shoal','dive',null,'The mould is as long as a boat. The little hammer fits the hollow between its teeth.'),
+   {...ask(ulla,'There’s the nick in it. See? Little tooth. She bit down to pull her hand out while I was taking the cast. They’ve made the nick big enough to stand in.\n\nSomebody took the one she sent back and built it into a ship.','A child’s bite is in the ship’s iron.'),
+    memory:{id:'tide.nail',hand:'Hold the lamp. I can do this bit myself now.',show:'Give us your hand. Lay it over mine. Steady. A little more.'}}
+  ],'Rain Gutter · stitch a shield at the basin. Vara has taken in a coat.',{requires:['tide.other'],rank:4}),
+ job('coat',vara,'A coat to come home in',
+  'There was a time when I could send a child out in this coat and tell by the warmth of the sleeve how far she’d got. A most improper use of the child.\n\nAt the Inland Light, put an ember in the empty sleeve and turn Martin’s shutter. See if you can call the warmth home.',[
+   lesson('inland-light',[0,0],4,'Climb to the lantern gallery','climb',null,'The sleeve hangs by the brass shutter.'),
+   lesson('inland-light',[0,-1.6],3,'Banked Ember in the indigo sleeve','ember',[1.32,-1.55,1.2],'The end of the sleeve turns towards home.'),
+   lesson('inland-light',[0,-1.6],3,'Flash the brass shutter west','shutter',null,'There is a thread of light coming back.'),
+   lesson('inland-light',[0,-1.6],3,'Homeward on the warm sleeve','homeward',[1.32,-1.55,1.2],'The outside is cool. The inside has burnt right through.'),
+   {...ask(vara,'It came back without a hand in it. All the way home. I should like to be alone for a little while.','A coat could have taken a child’s place.'),
+    memory:{id:'tide.yards',teacher:'I had them write down all the things that might be sent out in place of a child. My coat was the first.',pupil:'My teacher has drawn a coat on the board. I had to lift her up to put the hook in.'}},
+   {do:'choose',who:vara,label:'Decide who learns the return',text:'There. I’m ready. You’ll have to teach me. I’d like to start at the very beginning.',
+    options:[
+     {say:'Come in with the others. Everybody learns it.',end:'class',after:'Vara puts her slate on the lowest desk. She has brought an apple.'},
+     {say:'Two keepers. One sends, the other calls home.',end:'pair',after:'She takes a pair of scissors to the coat. She leaves a pocket in each half.'}]}
+  ],'Homeward learned. Hess has found a tender at the old scow.',{requires:['tide.mould'],rank:4}),
+ job('tender',hess,'The sick ship',
+  'I have had my reply. A boatload of patients. Each is entered on the manifest by weight.\n\nShe puts in at the old scow after dark. Quiet the gangplank. The clamp is between the two beds. There are men on the bank who will be very anxious to keep it shut.',[
+   {...ask(tern,'When the cord lights up, get your hand under it. Unclasp. Then get off. They’ve got a man watching for the light.','Tern showed me the way aboard.'),
+    memory:{id:'tide.walkers',stay:'She’s made up a bed for you. Second one in. You can go aboard with the linen.',path:'There’s a heel mark cut under the bow. Go up by the foot of the bed. She’ll be on the other side.'}},
+   lesson('stop-barge-keel',[8,21],5,'After dark · Hush on the gangplank','hush',[8,24,1.6],'Nobody on the bank heard my step.'),
+   {...lesson('stop-barge-keel',[8,27.5],2.1,'Board the tender between the beds','board',null,'Both women are awake. Neither has a hand free.'),
+    ifDone:{id:'tide.walkers',end:'path',other:lesson('stop-barge-keel',[6.9,26],1.06,'Board by the heel marks at the foot of the bed','board',null,'A heel taps once on the boards. The other woman answers.')}},
+   lesson('stop-barge-keel',[8,27.5],3,'Unclasp the lit cord','unclasp',[8,29,1.2],'A white stroke goes in. On the way back it takes the light out of every lamp it passes.'),
+   {do:'clear',at:'stop-barge-keel',x:8,z:14,r:9,n:3,roster:['corsair','bandit','archer'],grade:3,who:'the clamp guards',log:'They were carrying a clean set of clamps.'},
+   ask(hess,'The man in the grey hood gave a signal. The light came out of the iron ship. We knew that much.\n\nI thought they fired something black at the Cut. They sent a light in and called it home. Everything it touched came with it.','The black stroke was the return.')
+  ],'Unclasp learned. Nim has asked for a wash day.',{requires:['tide.coat'],rank:4}),
+ job('linen',nim,'The washing',
+  'Six shirts. There’s a date inside each collar. Will you wet them for me? It brings the writing up. Then hang them out. Earliest first. I’d like to see which one’s mine.',[
+   find(pool,[0,2.9],2.5,'Soak the collars','The years come up in brown thread. Two hundred years between the first and the last. All six are marked NIM.'),
+   find(pool,[-3,6.6],2,'Hang the oldest shirt at the door end','The first burn is on the inside of the arm.'),
+   find(pool,[0,6.6],2,'Hang the middle pair','Smaller and smaller cuffs. The fourth has a string to pull the hand free.'),
+   find(pool,[3,6.6],2,'Hang the last three','The string has been cut off the sixth.'),
+   {...ask(tern,'They’ve each put a light behind their own. See the first one? That’s hers. She was first in the chair.\n\nNobody’s put a light behind the last one.', 'The last shirt is still dark.'),
+    memory:{id:'tide.other',home:'There’s a pear on the step. He’s sent you the half without the pips.',speak:'Benji stood up and held out his hand. He’d written “heavy” on it. He had to read it to them.'}},
+   lesson(pool,[4.4,5],6,'Weak Light on the last cuff','light',[4.4,6.6,1.4],'There is a hand on the catch in the shadow. A grown hand.'),
+   {do:'choose',who:nim,label:'Hear Nim’s answer',text:'That’s mine too. The hand.\n\nShe said stop. I heard her. I could hear everybody breathing in the room above us. I thought if I let go they might all wake up.\n\nI held it shut.\n\nShe’s here. She’d like my chair.',
+    options:[
+     {say:'Give her the chair and the keys.',end:'leave',after:'Nim has to tell her which key sticks. They go to try it together.'},
+     {say:'Give her the chair. Stay and learn from her.',end:'learn',after:'The woman asks for a glass of water. Nim brings it. “Sit down,” the woman says. “I can hold it.”'}]}
+  ],'Tidecaller · a place for an apprentice. Nim is waiting for morning.',{requires:['tide.tender'],rank:4}),
+ job('plait',nim,'One plait',
+  'I’d like to do my hair. Both hands, just for a morning.\n\nThere’s one turn left in the old hand on the north bank. Take it from me. Pin it to the stone. Open the catch. It’ll get very hot.\n\nWhen I say stop, please.',[
+   lesson(pool,northLip,5,'Relief on the bronze palm','relief',[-51,-41.6,2],'The heat is coming up through the stone.'),
+   lesson(pool,northLip,5,'Earth Pin in the foot of the ring','pin',[-51,-41.6,2],'The stroke runs down the ring. A spring shows between the fingers.'),
+   lesson(pool,northLip,5,'Unclasp the palm','unclasp',[-51,-41.6,2],'The water behind me has begun to boil.'),
+   lesson(pool,northLip,5,'“Stop.” Release Relief on the wheel','release',null,'I opened my hand. The water fell back into the lake.'),
+   {...ask(nim,'I’ve got it all up except this bit. Can you see?\n\nDon’t help.\n\nI’d like to have another go.', 'Nim did her own hair.'),
+    memory:{id:'tide.linen',leave:'I slept in the room by the kitchen. In the morning nobody came to ask me anything.',learn:'She’s given me the morning off. I asked her what for. She said I’d think of something.'}},
+   {do:'choose',who:vara,label:'Give the school an answer',
+    memory:{id:'tide.coat',class:'The whole class turned up to open the school. There was a very long argument about who should get to turn the key.',pair:'Two keepers came to open the school. They’d sewn the coat up again. They put an arm apiece in it.'},
+    text:'Hess has had a second letter. It is addressed to the children. I wonder where we ought to send it.',
+    options:[
+     {say:'Bring the school aboard. We’ll take it to them.',end:'school',after:'The first lesson is how to come home. Nim puts a peg in the end of her plait. It holds.'},
+     {say:'Keep a bed here for anyone who needs an hour.',end:'refuge',after:'A woman comes in with a sleeping boy. She asks how much. Nim holds out both hands.'}]}
+  ],'The hand is yours.',{requires:['tide.linen'],rank:5})
 ]

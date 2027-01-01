@@ -8,9 +8,27 @@ import {castPeople} from '../shared/population.js'
 import {walkable,nearbyGround} from '../shared/lakeside.js'
 import {cutPoint} from '../shared/spells.js'
 import {opening,choices} from '../shared/talk.js'
+import {giveWay} from '../src/settle/corkwater.js'
+import {float,snag} from '../shared/corkLine.js'
 
 const world=new World(),{atlas,w}=world,site=siteById.get('corkwater')
 const deck=id=>site.floors.find(f=>f._prop?.id===id)
+test('The white float rides beside the canoe and the far end stays with Nev',()=>{
+ const net={position:{...float},rotation:{y:0},scale:{}}
+ const dx=snag.x-float.x,dz=snag.z-float.z
+ for(const yaw of [0,.39,1.57,3.14])for(const offset of [-.2,0,.2]){
+  const c=Math.cos(yaw),s=Math.sin(yaw),start=toWorld(site,float.x,float.z)
+  for(let i=-50;i<=50;i++){
+   const x=start.x+offset*c+i*s/10,z=start.z+offset*s-i*c/10
+   giveWay(net,site,[{at:{x,z,yaw}}])
+   const a=net.rotation.y,p=net.position,k=net.scale.x,q=toWorld(site,p.x,p.z)
+   if(Math.abs(i)<=24)assert.ok(Math.abs((q.x-x)*c+(q.z-z)*s)>1.45)
+   assert.ok(Math.abs(p.x+k*(dx*Math.cos(a)+dz*Math.sin(a))-snag.x)<1e-6)
+   assert.ok(Math.abs(p.z+k*(dz*Math.cos(a)-dx*Math.sin(a))-snag.z)<1e-6)
+  }
+  assert.deepEqual(net.position,float)
+ }
+})
 test('both stages can be walked and the mouth of the Cut is visible from the long one',()=>{
  for(let x=-68;x<=68;x+=2)for(let z=-68;z<=68;z+=2)assert.ok(!reserveAt(site.x+x,site.z+z))
  for(const [id,start] of [['line',-4],['short',9]]){
