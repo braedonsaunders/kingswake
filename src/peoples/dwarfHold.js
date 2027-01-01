@@ -194,9 +194,71 @@ export function tower(b,r,h,style,l,stage,foot=min(-.5,-b.y-1.6)){
 
 // Only the thickness outside X and Z belongs to the stonemasons.
 // The room, dais and people inside are the same at every distance.
+// Two roof pitches shed the snow into the side courts. Iron dogs hold it
+// back above the entrance. The two doors stand open against the reveals.
+function siegeRoof(b,w,d,h,k){
+ const x=w/2+1.42,z=d/2+1.78
+ for(const f of sides){
+  if(!k){
+   const m=b.at(0,0,0,f>0?0:PI)
+   m.face('oak',soot,[-x,0,z-.7],[x,0,z-.7],[0,h,z-.7])
+   m.face('slate',0x37414b,[x,0,z],[x,0,-z],[0,h,-z],[0,h,z])
+   for(const s of sides)m.beam('oak',soot,[s*x,-.26,z],[0,h,z],.71)
+   m.box('oak',soot,x,-.47,0,.91,.71,2*z)
+   m.box('oak',soot,0,0,z-.74,2*x,1.17,1.42)
+   for(const g of sides){
+    m.beam('oak',0x836044,[0,1.02,z-.09],[x*g*.58,h*.41,z-.09],.57)
+    m.beam('oak',0x836044,[0,h*.63,z-.09],[x*g*.58,1.02,z-.09],.57)
+   }
+   m.box('oak',0x694a32,0,0,z,.92,h,.71)
+   for(let j=-3;j<=3;j++)m.box('oak',0x594332,j*x*.22,0,z-.52,.44,h*(1-Math.abs(j)*.22),.64)
+  }else if(k===1){
+   for(let i=1;i<4;i++){
+    const y=h*i*.17,u=f*x*(1-i*.17)
+    for(let j=-4;j<=4;j++)b.beam('brass',iron,[u,y-.17,z*j*.23],[u+f*.46,y+.72,z*j*.23],.14)
+    b.box('brass',iron,u+f*.41,y+.55,0,.19,.34,2*z)
+   }
+  }
+ }
+}
+function siegeHall(b,q,l,k){
+ const {w,d,t,X,Z,door,h}=q,F=d/2,m=b.at(0,0,F)
+ const stone=0x6e7272,lintel=0x49494b
+ siegeRoof(b.at(0,h,0),w,d,21,k)
+ if(!k){
+  b.box('granite',stone,0,0,-F+t/2,w,h,t)
+  b.box('oak',soot,0,q.H+.28,0,w-.48,.17,d-.4)
+  b.box('plain',0x160f0c,0,-.094,0,w,.1,d)
+  m.box('granite',stone,0,10,-t/2,door,h-10,t)
+  m.box('dressed',lintel,0,10,.15,8,1.22,1.36)
+  for(const f of sides){
+   b.box('granite',stone,f*(X+w/2)*.5,0,0,w/2-X,h,2*Z)
+   m.box('granite',stone,f*(door+w)/4,0,-t/2,(w-door)/2,h,t)
+   const a=m.at(f*door/2,0,0,f*1.72)
+   a.box('oak',soot,f*door/4,0,0,door*.5,10,.33)
+   for(const x of [3.41,8.91])course(m.at(f*x,0,.22),'granite',lintel,0,2.73,2.85,h,1.7,1.12)
+   m.box('dressed',grey,f*5.6,0,.45,2.42,1.87,1.41)
+   beacon(m.at(f*5.6,1.87,1.01),2.72)
+  }
+  m.box('dressed',lintel,0,h-3,1,21,2.9,2.54)
+  for(let j=-5;j<=5;j++)m.beam('granite',stone,[j*1.89,h-5,0],[j*1.89,h-2,2.04],1.02,1.36)
+ }else if(k===1){
+  for(const f of sides){
+   const a=m.at(f*door/2,0,0,f*1.72)
+   for(const y of [.52,2.31,5.14,7.7,9.34])a.box('brass',iron,f*door/4,y,0,door*.5,.26,.4)
+   for(const y of [14.6,22.8])grille(m,f*5.69,y,.054,.84,2.13,true,.29)
+   standard(m.at(3.4*f,23.91,1.46),1.59,11.81,l.dye)
+   m.box('brass',iron,3.41*f,10.3,1.22,2.42,.46,.51)
+   m.box('brass',copper,3.41*f,10.63,1.22,2.49,.17,.57)
+  }
+  knot(m,0,18.84,.12,2.4,gilt)
+  for(let i=-3;i<=3;i++)grille(m,i*2.87,h-2.53,2.31,.56,1.57,i%3===0,.12)
+ }
+}
+
 function hall(b,q,l,stage){
  const {w,d,t,X,Z,door}=q,h=q.open?q.h+q.rise:q.h,F=d/2,wing=w/2-X
- const high=h>19
+ if(q.kind==='capital')return siegeHall(b,q,l,stage)
  if(!stage){
   b.box('granite',l.rock,0,0,-F+t/2,w,h,t,.49)
   for(const f of sides){
@@ -237,7 +299,7 @@ function hall(b,q,l,stage){
   for(const f of sides){
    const a=m.at(f*3.75,0,.23)
    course(a,'granite',grey,0,1.49,1.17,h,1,1.02)
-   standard(a.at(0,high?12.18:h-.83,.74),1.11,high?8.71:h-4.31,l.dye)
+   standard(a.at(0,h-.83,.74),1.11,h-4.31,l.dye)
    lantern(a.at(0,3.57,.62),2.37)
   }
   m.box('dressed',basalt,0,h-.91,.06,w-.3,.87,.27)
@@ -250,38 +312,7 @@ function hall(b,q,l,stage){
     side.box('brass',copper,0,y-.18,0,1.98,.21,1.43)
    }
   }
-  for(let i=-2;i<=2;i++)grille(m,i*1.21,8.18,.043,.76,high?3.16:h-9.62,i!==1,.37)
-  if(high){
-   // The great court has two processional galleries above the doors.
-   // Their lintels diminish with each step up the face of the hall.
-   for(const [y,W] of [[12.24,18.8],[22.17,15.6]]){
-    const step=W/7
-    m.box('granite',grey,0,y,.68,W,.89,2.11)
-    m.box('dressed',light,0,y+.75,.73,W+.55,.31,2.42)
-    m.box('brass',copper,0,y+.49,1.7,W+.26,.19,.22)
-    m.box('dressed',grey,0,y+7.83,.62,W+.37,.59,2.12)
-    for(let i=-3;i<=3;i++){
-     const x=i*step
-     grille(m,x,y+1.35,.055,step*.58,5.96,i%2===0,.32)
-     m.beam('dressed',grey,[x,y-1.42,.06],[x,y+.02,1.42],.57,.62)
-     for(const k of [1.86,2.71])m.box('brass',iron,x,y+k,1.55,step,.13,.13)
-    }
-    for(let i=-3.5;i<=3.5;i++){
-     const a=m.at(i*step,y,1.27)
-     course(a,'granite',pink,1,.72,.88,6.76,.44,.53)
-     course(a,'dressed',light,7.11,.55,.61,.76,1.39,.89)
-     a.box('dressed',grey,0,1,0,.98,.74,1.13)
-    }
-    frieze(m,0,y+8.14,1.69,W,.43,brass)
-   }
-   for(const f of sides){
-    const a=m.at(f*6.7,0,.14)
-    course(a,'granite',grey,0,2.34,1.71,12.26,1.47,1.56)
-    a.box('dressed',pink,0,1.32,0,2.51,.69,1.92)
-    a.box('dressed',light,0,9.8,0,2.51,.49,2.03)
-    standard(a.at(0,9.64,1.19),1.6,5.38,l.trim)
-   }
-  }
+  for(let i=-2;i<=2;i++)grille(m,i*1.21,8.18,.043,.76,h-9.62,i!==1,.37)
   for(let i=0;i<4;i++){
    const a=b.at(0,0,0,i*PI/2),len=i%2?d:w,z=(i%2?w:d)*.5
    for(let j=-1;j<=1;j++)grille(a,j*len*.13,h+7.89,z*.39+.04,len*.079,1.68,true)
@@ -301,25 +332,12 @@ export function monument(b,p,l,stage){
  hall(b.at(q.x,0,0),q,l,stage)
  if(kind==='capital')for(const f of sides){
   const m=b.at(f*23,0,-1)
+  siegeRoof(m.at(0,22,0),17,24,12,stage)
   if(!stage){
-   course(m,'granite',l.rock,0,18,25,18,16,23)
-   course(m,'dressed',grey,18,17,24,3,13,20)
-   course(m,'granite',l.rock,21,11,17,3.8,10,16)
-   course(m,'dressed',grey,24.8,11.21,17,1.2,9,15)
-  }else if(stage===1){
-   for(const a of [m,m.at(0,0,0,PI)]){
-    for(let i=-2;i<=2;i++)grille(a,i*1.88,21.41,8.49,1.02,2.87,i!==1)
-    for(const y of [1.16,8.64,16.69]){
-     const z=12.5-y/18
-     a.box('dressed',grey,0,y,z-.31,17.68,.61,1.32)
-     a.box('brass',copper,0,y+.57,z,17.65,.12,.71)
-    }
-    for(let i=-2;i<=2;i++){
-     const x=i*2.83
-     for(const y of [3,10.4])grille(a,x,y,12.5-y/18,1.08,4.36,i%2===0)
-    }
-   }
-  }
+   course(m,'granite',0x606567,0,18,25,21,16,23)
+   m.box('dressed',grey,0,21,0,17.5,1,24.5)
+  }else if(stage===1)for(const y of [4,12,17])for(const x of [-3,3])
+   grille(m,x,y,12.56-y/21,.67,1.83,x>0)
  }
  for(const [i,[x,z,r]] of q.towers.entries()){
   const m=b.at(x,0,z)
@@ -344,6 +362,10 @@ export function monument(b,p,l,stage){
    }
   }else{
    const h=kind==='capital'?[32,39,25][i%3]:kind==='market'?21:24
+   if(kind==='capital'&&!stage){
+    m.facets('slate',0x38404a,0,h+.57*r,0,r*1.22,2.51*r,.21,8)
+    m.facets('brass',copper,0,h+3*r,0,.34,1.91,.02,7)
+   }
    tower(m,r,h,kind==='market'?'lantern':'watch',l,stage)
   }
  }
