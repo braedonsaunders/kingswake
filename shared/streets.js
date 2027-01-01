@@ -196,7 +196,7 @@ export function survey(chart,port,bare=false){
   const opening=style==='timber'?5.4:6.4
   if(open){
    // Clear the gate towers. The stair deck is laid after this call.
-   if(capital){x=0;z=street-5.5;y=court}
+   if(capital){x=1;z=street-5;y=court}
    if(id==='kiln'){x=1.8;z=-2.1}
    if(id==='lamp'){x=1.11;z=-.39}
    lot('notice',x,z,y,w,3.4,0,{opening},false)
