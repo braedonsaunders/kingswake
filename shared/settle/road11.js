@@ -109,7 +109,7 @@ export default [
  roadside:true
 },
 {
- id:"signal-spool-pile",
+ id:"telegraph-spool-pile",
  size:"stop",
  kind:"Signal bell reel",
  on:"road",
@@ -700,7 +700,7 @@ export default [
   [0,0,0,14,1.2]
  ],
  finds:[
-  {"id":"hood","x":2,"z":2,"y":0.9,"label":"Check the ribbon pocket in the straw hood","text":"A neatly folded linen bath towel, a bottle of rosewater tonic, and three silver shillings left inside the hatband.","give":{"cloth":1,"tonic":1,"gold":3}}
+  {"id":"boater","x":2,"z":2,"y":0.9,"label":"Check the ribbon pocket in the straw hood","text":"A neatly folded linen bath towel, a bottle of rosewater tonic, and three silver shillings left inside the hatband.","give":{"cloth":1,"tonic":1,"gold":3}}
  ],
  race:"human",
  roadside:true

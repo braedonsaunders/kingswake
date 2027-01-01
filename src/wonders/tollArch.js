@@ -351,8 +351,8 @@ export function tollArchMonument(kit,bldg,y){
  chainTurn(kit,({g,state})=>{
   const t=g?.w?.time||0
   const sState=state?.state||{}
-  const boomDown=Number(sState['stone-toll-arch.boom']||0)%2===1
-  const wCount=Number(sState['stone-toll-arch.weigh']||0)
+  const boomDown=Number(sState['highway-69-toll-arch.boom']||0)%2===1
+  const wCount=Number(sState['highway-69-toll-arch.weigh']||0)
   if(wCount!==lastWeigh){lastWeigh=wCount;weighKick=1}
   weighKick*=0.985
   const targetBoom=boomDown?1:0
@@ -530,7 +530,7 @@ export function tollArchAlcove(kit,bldg,y){
  let kick=0,lastS=0
  chainTurn(kit,({g,state})=>{
   const t=g?.w?.time||0
-  const sCount=Number(state?.state?.['stone-toll-arch.boot-scale']||0)
+  const sCount=Number(state?.state?.['highway-69-toll-arch.boot-scale']||0)
   if(sCount!==lastS){lastS=sCount;kick=1}
   kick*=0.982
   scaleGrp.rotation.z=sin(t*3.8)*(.02+kick*.22)
@@ -659,7 +659,7 @@ export function tollArchYard(kit,pr){
 
 // 4. 400 m Distant Skyline Stand-In: Monumental Granite Toll-Arch & Dry-Stone Alcove
 export function distantTollArch(b,s){
- if(s?.id!=='stone-toll-arch')return
+ if(s?.id!=='highway-69-toll-arch')return
  const y0=-s.y
  // Twin granite piers + crowning arch lintel
  b.box('granite',0xb9aca1,-3.35,y0+3.5,-2.5,2.2,7.0,2.4)

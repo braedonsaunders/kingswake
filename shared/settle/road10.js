@@ -420,7 +420,7 @@ export default [
   [0,-4,0,6,1.1]
  ],
  finds:[
-  {"id":"lunch-copper","x":0,"z":1,"label":"Check the copper lunch-box","text":"Weighted down with a pebble against camp-robber jays are two fresh bannocks, two bundles of willow tea, and an oatcake.","give":{"bannock":2,"willowtea":2,"oatcakes":1}}
+  {"id":"lunch-tin","x":0,"z":1,"label":"Check the copper lunch-box","text":"Weighted down with a pebble against camp-robber jays are two fresh bannocks, two bundles of willow tea, and an oatcake.","give":{"bannock":2,"willowtea":2,"oatcakes":1}}
  ],
  race:"orc",
  roadside:true
@@ -705,7 +705,7 @@ export default [
   [0,-4,0,6,1.1]
  ],
  finds:[
-  {"id":"bell-post-copper","x":2,"z":1,"label":"Check the signal lantern copper","text":"Tucked beneath the signal lantern sit a spare oil flask, a pocket dram of warming spirit, and three coins left for the boatman.","give":{"oil":1,"spirit":1,"gold":3}}
+  {"id":"bell-post-tin","x":2,"z":1,"label":"Check the signal lantern copper","text":"Tucked beneath the signal lantern sit a spare oil flask, a pocket dram of warming spirit, and three coins left for the boatman.","give":{"oil":1,"spirit":1,"gold":3}}
  ],
  race:"krell",
  roadside:true

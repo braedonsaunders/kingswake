@@ -168,7 +168,7 @@ export default [
   {"id":"read-snow-mark","do":"measure","x":0,"z":2.4,"sound":"creak","feet":9,"label":"Check the brass winter depth tack","lines":["Nine feet of snow in old. Your hand barely reaches the six-foot band from bare ground.","Chalk mark {n} added near the bottom band. Nobody has beaten January old yet."],"winter":"The drift already buries the three-foot stripe."}
  ],
  finds:[
-  {"id":"snow-gauge-copper","x":2,"z":2,"y":0.9,"label":"Open the weather-keeper’s record box","text":"Inside the copper tally box sit a pencil stub, a neat ledger of frost dates, two coins, and a warm bottle of willow-bark tea.","give":{"gold":2,"willowtea":2}}
+  {"id":"snow-gauge-tin","x":2,"z":2,"y":0.9,"label":"Open the weather-keeper’s record box","text":"Inside the copper tally box sit a pencil stub, a neat ledger of frost dates, two coins, and a warm bottle of willow-bark tea.","give":{"gold":2,"willowtea":2}}
  ],
  race:"human",
  roadside:true
@@ -344,7 +344,7 @@ export default [
   {"id":"trim-beacon","do":"light","x":0,"z":1.9,"sound":"lantern","shared":true,"flag":"shoal-trimmed","label":"Trim the cracked-prism beacon wick","lines":["The brass thumb-wheel catches and the flame steadies bright amber, throwing a clean rainbow bar across the wet granite.","Trim {all}: clean soot off the chipped prism and the beam reaches half a mile out over the dark shoals.","Coal-oil catches with a soft whisper; gulls lift off the outer rock and circle once."],"rain":"Rain steams off the warm iron hood while the prism throws shivering rainbows onto the slick stone.","night":"Instantly the cracked prism cuts two bright spokes straight out across black Nipissing water."}
  ],
  finds:[
-  {"id":"beacon-oil-copper","x":-1.5,"z":1,"y":0.6,"label":"Check the keeper’s soldered oil chest","text":"Packed in excelsior shavings sit two full pots of clear coal-oil, spare cotton lamp-wicks, and a glowing firepot kept for signal flares.","give":{"oil":3,"firepot":1}}
+  {"id":"beacon-oil-tin","x":-1.5,"z":1,"y":0.6,"label":"Check the keeper’s soldered oil chest","text":"Packed in excelsior shavings sit two full pots of clear coal-oil, spare cotton lamp-wicks, and a glowing firepot kept for signal flares.","give":{"oil":3,"firepot":1}}
  ],
  race:"gral",
  roadside:true
@@ -378,7 +378,7 @@ export default [
   [0,1,3,0,0.9]
  ],
  finds:[
-  {"id":"heron-sketch-copper","x":3,"z":0,"y":0.8,"label":"Inspect the brass watercolour box","text":"Inside a naturalist’s copper sit charcoal pencils, a bottle of India ink, dried juniper berries, and two silver coins wedged behind a feather study.","give":{"gold":2,"ink":2,"juniper":2}}
+  {"id":"heron-sketch-tin","x":3,"z":0,"y":0.8,"label":"Inspect the brass watercolour box","text":"Inside a naturalist’s copper sit charcoal pencils, a bottle of India ink, dried juniper berries, and two silver coins wedged behind a feather study.","give":{"gold":2,"ink":2,"juniper":2}}
  ],
  doings:[
   {"id":"glass-snag","do":"measure","x":0,"z":1.8,"y":1.1,"sound":"heron","label":"Sight the silver snag through the spyglass","lines":["Through the brass lens, a great blue heron stands motionless on the bleached limb, yellow eye locked on the bright shallows below."],"again":["She opens slate-blue wings four feet wide in the morning sun, shakes three silver drops free, and folds them tight again. Sightings noted: {all}."],"rain":["In the steady squall she pulls her long neck down into her grey shoulders like a folded umbrella and waits it out."],"flag":"heron-sighted"},

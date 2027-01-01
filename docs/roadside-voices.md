@@ -1,6 +1,6 @@
 # Roadside lines awaiting the release owner
 
-The pending list in [the recording script](../tools/audio/script.mjs) holds these 284 entries. No new audio was recorded.
+The pending list in [the recording script](../tools/audio/script.mjs) holds these 284 entries plus the five changed [livery directions](roads.md#keeper-directions) from the road merge. No new audio was recorded.
 
 | Script entry | Speaker | Words |
 |---|---|---|
@@ -9,20 +9,20 @@ The pending list in [the recording script](../tools/audio/script.mjs) holds thes
 | near.settle.st-charles-creamery.germaine.again | Germaine Lefebvre | Three Carts posting yard calls our wheels pocket-sized cellar socks you smell from the gravel, and I take that as high praise. At least ours fits through a doorway and tastes of milk! |
 | near.settle.st-charles-creamery.celeste.hello | Céleste Gagné | Welcome to Auberge Whitewheel! Hot pea soup, sharp ripe cellar cheese on warm bannock, and quiet rooms upstairs off the king’s road. |
 | near.settle.st-charles-creamery.celeste.pass | Céleste Gagné | Travellers coming off the king’s road laugh about Three Carts posting yard’s vulgar three-ton cheddar, then eat two plates of Germaine’s smelly cellar rounds before their coats dry. |
-| near.settle.chalk-lime-works.gervais.pass | Gervais Richer | Every stone in that beehive came off Chalk Hive ridges and every barrel of quicklime we draw whitewashes half the barns from Three carts down to Lantern. |
-| near.settle.chalk-lime-works.celina.pass | Célina Fortier | We supply the whitewash for Whitewheel’s dairy trim, the West Arm toll windows, and every milepost on High road sixty-four that stays visible in November fog. |
-| near.settle.chalk-lime-works.nazaire.hello | Nazaire Nadeau | Welcome to the Four à Chaux! Mind the white cart-tracks coming off High road sixty-four, they will paint your boot-heels chalk grey in ten paces. |
-| near.settle.chalk-lime-works.nazaire.pass | Nazaire Nadeau | People think any old fish barrel can hold quicklime. Try it in a July thunder-shower and your wagon bed will catch fire before Chalk Hive church! |
+| near.settle.lavigne-lime-works.gervais.pass | Gervais Richer | Every stone in that beehive came off Chalk Hive ridges and every barrel of quicklime we draw whitewashes half the barns from Three carts down to Lantern. |
+| near.settle.lavigne-lime-works.celina.pass | Célina Fortier | We supply the whitewash for Whitewheel’s dairy trim, the West Arm toll windows, and every milepost on High road sixty-four that stays visible in November fog. |
+| near.settle.lavigne-lime-works.nazaire.hello | Nazaire Nadeau | Welcome to the Four à Chaux! Mind the white cart-tracks coming off High road sixty-four, they will paint your boot-heels chalk grey in ten paces. |
+| near.settle.lavigne-lime-works.nazaire.pass | Nazaire Nadeau | People think any old fish barrel can hold quicklime. Try it in a July thunder-shower and your wagon bed will catch fire before Chalk Hive church! |
 | near.settle.casimir-saw-camp.hector.pass | Hector Bélanger | Rule number one on a Long tooth crosscut: tire droit, jamais pousser! Pull straight, never push, and let Wilfrid’s raker teeth clear the ribbon out of the cut. |
 | near.settle.casimir-saw-camp.odette.pass | Odette Gagnon | My rule at Long tooth table is plain: mange à ta faim, keep your elbows off your neighbour’s plate, and never talk politics near my stove. |
 | near.settle.wolseley-bush-lookout.elzear.hello | Elzéar Pellerin | Bienvenue sur la crête de Thunder ridge! Treize mètres de mélèze sec mettent notre coupole de verre bien au-dessus des pins, de la rivière des Français jusqu’à la baie High Ridge. |
 | near.settle.wolseley-bush-lookout.elzear.pass | Elzéar Pellerin | Grimpe donc l’escalier jusqu’à la galerie en haut et joue avec notre miroir d’héliographe au coin sud-est! Envoie trois éclats à Octave sur la crête High Ridge: je te gage qu’il te répond en moins de trois secondes en maugréant sur son ragoût. |
 | near.settle.wolseley-bush-lookout.elzear.again | Elzéar Pellerin | Horizon bleu clair sur les quatre quarts aujourd’hui. Pas un seul filet de fumée à l’ouest de Lantern, sauf la marmite d’Octave. |
 | near.settle.wolseley-bush-lookout.solange.hello | Solange Bouchard | Assieds-toi donc sur une bille de cèdre près du feu! Personne ne grimpe jusqu’à la crête de Thunder ridge sans mériter une tasse de thé aux pousses d’épinette. |
-| near.settle.lantern-fairground.emile.hello | Émile Côté | Welcome to the Lantern Travelling Fair! Trodden earth underfoot, ten metres of painted carousel overhead, and half the parish queuing for Ring Toss. |
-| near.settle.lantern-fairground.emile.again | Émile Côté | Back for another swing at the High-Striker? The bell still carries clear down the king’s road. |
-| near.settle.lantern-fairground.solange.pass | Solange La Salle | You can smell my cinnamon apples clear from the king’s road turnoff when the breeze blows east. |
-| near.settle.lantern-fairground.clairette.pass | Clairette Thibault | Between the carousel, the Ring Toss, the High-Striker, and Barnabé’s rosette paddock, nobody walks down the king’s road without stopping. |
+| near.settle.noelville-fairground.emile.hello | Émile Côté | Welcome to the Lantern Travelling Fair! Trodden earth underfoot, ten metres of painted carousel overhead, and half the parish queuing for Ring Toss. |
+| near.settle.noelville-fairground.emile.again | Émile Côté | Back for another swing at the High-Striker? The bell still carries clear down the king’s road. |
+| near.settle.noelville-fairground.solange.pass | Solange La Salle | You can smell my cinnamon apples clear from the king’s road turnoff when the breeze blows east. |
+| near.settle.noelville-fairground.clairette.pass | Clairette Thibault | Between the carousel, the Ring Toss, the High-Striker, and Barnabé’s rosette paddock, nobody walks down the king’s road without stopping. |
 | near.settle.daoust-ridge-waystation.aurore.pass | Aurore Bérubé | Half the haulers between High Ridge Bay and Lantern swear my stairs creak on purpose to catch them sneaking out before breakfast. |
 | near.settle.daoust-ridge-waystation.alcide.pass | Alcide Lavoie | The king’s road is pure Shield rock from here to Lantern. Good for my forge, hard on everybody else’s spokes. |
 | near.settle.daoust-ridge-waystation.duncan.hello | Duncan McAllister | Ten years on the fire watch towers taught me one thing: sunlight travels faster than any horse on the king’s road, and never throws a shoe. |
@@ -33,21 +33,21 @@ The pending list in [the recording script](../tools/audio/script.mjs) holds thes
 | near.settle.daoust-ridge-waystation.therese.hello | Thérèse Lavoie | High Ridge Cedar Shingle Mill. White swamp cedar split straight with the grain, dry enough to sing when you tap a bundle. |
 | near.settle.pine-ballroom.malcolm.pass | Malcolm Finlay | I have played for weddings, harvest suppers and barge launches, and I would trade none of them for a clear night under these four pines. |
 | near.settle.mile-zero-quarry.gedeon.pass | Gédéon Brassard | Go ahead and crank the brass windlass if you want to swing Mile Zreo over the flatcar. Three stones in the ditch and the fourth one still mocks me from the high road. |
-| near.settle.stone-toll-arch.ovide.hello | Ovide Lajeunesse | Whoa there, exact penny ready! Yes, the county bridge moved ten miles south in old, but the granite arch stayed put and nobody sent me a letter cancelling the toll. |
+| near.settle.highway-69-toll-arch.ovide.hello | Ovide Lajeunesse | Whoa there, exact penny ready! Yes, the county bridge moved ten miles south in old, but the granite arch stayed put and nobody sent me a letter cancelling the toll. |
 | near.settle.wasi-crossing.eileen.pass | Eileen Bracken | My husband built this roadhouse out of squared pine when the king’s road was still mud and corduroy. I am not handing it over to a Crown Shore timber clerk in gaiters. |
 | near.settle.wasi-crossing.eileen.again | Eileen Bracken | Back off the high road again? Good. The stew has more turnip and less water than yesterday. |
 | near.settle.wasi-crossing.orville.pass | Orville Kester | Give the gorge bell-rope a tug if you like. Folks on the high road know the sound means honest oats and hot soup. |
 | near.settle.wasi-crossing.gideon.pass | Gideon Marsh | Fresh water in both troughs and dry oat-straw in the relay stalls. Best team stop on the king’s road. |
 | near.settle.wasi-crossing.marcel.pass | Marcel Brisson | Listen to this city clerk telling me my own wagon shrunk on the king’s road! Orville’s scale was true last month! |
 | near.settle.verner-siding.armand.again | Armand Pelletier | Back for another look at the pride of the king’s road? Wait till you see the fresh slice we cut once the judge wires back. |
-| near.settle.verner-siding.roland.hello | Roland Brassard | Fifteen feet across the oak hoops. A standard The lake Pacific wagons door is six feet wide, and even an open flatcar is nine. Yet Armand keeps asking me to measure again! |
+| near.settle.verner-siding.roland.hello | Roland Brassard | Fifteen feet across the oak hoops. The widest gate on the mail wagon is six feet wide, and even an open flatcar is nine. Yet Armand keeps asking me to measure again! |
 | near.settle.verner-siding.louise.hello | Louise Courchesne | Welcome to the king’s road Weigh-House! Everybody stops to laugh at the three-ton cheddar, and half of them leave with two pounds of curds and a story. |
 | near.settle.verner-siding.louise.pass | Louise Courchesne | My counter faces straight onto the high road so drivers spot our sign before they even brake for the gallows. |
 | near.settle.verner-siding.henriette.hello | Henriette Dumoulin | Step into The Curd-Cutter’s Inn! Best hot pea soup and melted Three carts cheddar between Sturgeon’s Gate and Sudbury. |
 | near.settle.verner-siding.henriette.pass | Henriette Dumoulin | Watch the milk carts queueing outside my porch; three mornings a week they line clean back toward the king’s road. |
 | near.settle.verner-siding.oscar.hello | Oscar Béliveau | Three milk carts deep before ten o’clock and not a drop of cream souring in the sun! That is Three carts dairy country for you. |
 | near.settle.verner-siding.marcelin.pass | Marcelin Gagné | Over past the south-east gap sits Plan #2: ten metres of finest greased pine skid-ramp leading straight into empty hayfields because the wagon road shifted the posting yard north. |
-| near.settle.verner-siding.pascal.hello | Pascal Couture | Shhh! Keep your voice down! While Armand argues with the wagon road man over tape measures, Amélie and I test the fresh curds for quality! |
+| near.settle.verner-siding.pascal.hello | Pascal Couture | Shhh! Keep your voice down! While Armand argues with the wagon master over tape measures, Amélie and I test the fresh curds for quality! |
 | near.settle.verner-siding.amelie.again | Amélie Couture | Want to hear a secret? Once they cut a real slice out of the big cheese, half the county is going to line up along the king’s road with bread! |
 | near.settle.verner-siding.celestin.pass | Célestin Robitaille | Clean boiling water makes clean sweet cheddar. One sour milk-can spoils a whole vat, and Armand would chase me all the way to Sturgeon’s Gate! |
 | near.settle.verner-siding.florent.again | Florent Désormeaux | Back in the warm steam again? Smells twice as sweet in here as any damp stone cellar over at Whitewheel! |
@@ -106,8 +106,8 @@ The pending list in [the recording script](../tools/audio/script.mjs) holds thes
 | near.settle.boomhead.silas.pass | Silas Grigg | Give an capstan scow two thousand feet of wire and an oak runner and she’ll climb a hill like a goat. |
 | near.settle.portage-landing.baptiste.pass | Baptiste Hamelin | Three hundred tons of Trout Lake winter under that roof, and the English wagon road clerk, crisse, he still swears I’m short! |
 | near.settle.portage-landing.marianne.pass | Marianne Hamelin | Need salt pork, lamp oil or wooden pins? Cash on the counter, no wagon road chits. |
-| near.settle.portage-landing.henri.hello | Henri Deschamps | Forty-two minutes from here to The carry with sixty pounds of mail. Beat that, tabarnac, and dinner’s on me. |
-| near.settle.portage-landing.lucette.hello | Lucette Deschamps | If Henri offers to race you to The carry, tell him his knees made three loud cracks just climbing out of bed. |
+| near.settle.portage-landing.henri.hello | Henri Deschamps | Forty-two minutes from here to the Carrying Place with sixty pounds of mail. Beat that, tabarnac, and dinner’s on me. |
+| near.settle.portage-landing.lucette.hello | Lucette Deschamps | If Henri offers to race you to the Carrying Place, tell him his knees made three loud cracks just climbing out of bed. |
 | near.settle.portage-landing.telesphore.hello | Télesphore Roy | You tell good ice by the colour, not the calendar. Cloudy white melts before it hits the wagons. |
 | near.settle.sunshade-cove.celeste.pass | Céleste Morissette | Crown Shore guests arrive expecting grand hotels and leave bragging about blueberry grunt on a pine porch. |
 | near.settle.sunshade-cove.lorenzo.pass | Lorenzo Ferraro | I laid iron rails for the CROWN for six winters so I could own two acres of warm sand. Best trade I ever made. |
@@ -213,16 +213,16 @@ The pending list in [the recording script](../tools/audio/script.mjs) holds thes
 | near.settle.portage-guide-camp.alcide.pass | Alcide Desrosiers | Shanty Bay is the freight door to Georgian Bay, mon ami. Galleys stop at Big Cut; canoes go everywhere else. |
 | near.settle.portage-guide-camp.gaston.pass | Gaston Desrosiers | Beat a river cutter to Chanter Reach in a headwind last month by cutting inside the reefs. |
 | near.settle.hemlock-peelers.irving.pass | Irving McAllister | Every boot sole from Crown Shore to Crown Shore tans in hemlock bark. Pine gets the songs; we keep shoes whole. |
-| near.settle.beaver-meadow-bees.ezra.pass | Ezra Pettigrew | Every bush burn blooms shoulder-high in fireweed three summers later, making The lake’s palest honey. |
-| near.settle.copper-peddler-turnout.davey.again | Davey Bercovitch | Want to test a copper whistle? Uncle still has four left after the washout! |
+| near.settle.beaver-meadow-bees.ezra.pass | Ezra Pettigrew | Every bush burn blooms shoulder-high in fireweed three summers later, making the lake’s palest honey. |
+| near.settle.tin-peddler-turnout.davey.again | Davey Bercovitch | Want to test a copper whistle? Uncle still has four left after the washout! |
 | near.settle.red-creek-trappers.fergus.pass | Fergus Bain | A mink stretcher has to taper smooth as a fiddle neck, or West Reach buyers dock you twenty crowns a pelt. |
 | near.settle.level-surveyors.denis.pass | Denis Caron | Fresh pickerel sizzling in the pan if you want a bite before heading along the Chalk Hive shore. |
 | near.settle.birch-painters.evelyn.pass | Evelyn Halstead | Crown Shore critics think the north is flat green mud. Wait till they see West Bay granite after a west squall. |
 | near.settle.pine-shanty.alphonse.pass | Alphonse Royer | Grab a copper plate if you’re hungry, just mind shanty law: shut your mouth at the kettle while the boys eat! |
 | near.settle.pine-shanty.mikko.pass | Mikko Laine | A dull axe tires twice and slips thrice. Ten minutes on the wet stone saves a hospital trip to Sturgeon’s Gate. |
 | near.settle.pine-shanty.pat.hello | Pat Kelly | My greys haul five-ton pine butts through mud that stalls wagons, just for clean oats and polite talk. |
-| near.settle.wagon-navvies.lorenzo.again | Lorenzo De Luca | News from the south shore? Heard a city chronicler bolted into the cedar swamp with a crooked ledger. |
-| near.settle.wagon-navvies.marco.hello | Marco Ferri | Four feet eight and a half inches inside gauge! One eighth wide and the cart steps off into the blueberries. |
+| near.settle.railway-navvies.lorenzo.again | Lorenzo De Luca | News from the south shore? Heard a city chronicler bolted into the cedar swamp with a crooked ledger. |
+| near.settle.railway-navvies.marco.hello | Marco Ferri | Four feet eight and a half inches inside gauge! One eighth wide and the cart steps off into the blueberries. |
 | near.settle.upturned-skiff.josaphat.hello | Josaphat Leblanc | Easy! Just two boatmen drying nets out of barge wake. Nothing under that hull but damp cedar and salt! |
 | near.settle.upturned-skiff.billy.again | Billy Crouse | Still clear out toward Cairnmarket? Every barge smoke-plume makes my stomach jump. |
 | near.settle.deschamps-wagon.ovila.pass | Ovila Deschamps | Yes, that’s my wife’s parlour pump-organ under canvas. She’ll cross the realm in mud, never without music. |
@@ -236,7 +236,7 @@ The pending list in [the recording script](../tools/audio/script.mjs) holds thes
 | near.settle.overturned-york.julian.again | Julian Mercer | Three weeks since I paddled past Saint Orra at night. Nobody checks reedy islands once the barge passes. |
 | near.settle.redpine-loggers.colin.again | Colin Fraser | Found a hollow cedar stump full of chalked wagon road numbers west of here! Looked like somebody’s treasure map. |
 | near.settle.drift-skiff-camp.dan.again | Dan Hogan | Saw those Crown Shore painters on Birch Easel Point. The fellow nearly fell in trying to sketch our jack-light. |
-| near.settle.blind-line-rodmen.olivier.hello | Olivier Caron | Bonjour! Mind Mr. Finch, no tea since Tuesday and he’s blaming the whole The lake Shield on me! Pauvre p’tit pit. |
+| near.settle.blind-line-rodmen.olivier.hello | Olivier Caron | Bonjour! Mind Mr. Finch, no tea since Tuesday and he’s blaming the whole granite ridge on me! Pauvre p’tit pit. |
 | near.settle.blueberry-pickers.simone.pass | Simone Labelle | Chased a three-hundred-pound bear back in the lake with two pie pots and my loudest voice. He’s cured! |
 | near.settle.blueberry-pickers.claire.again | Claire Labelle | Simone tells the bear story louder every evening. By Friday that bear will be wearing a hood. |
 | near.settle.ties-and-tallow.sanna.hello | Sanna Korhonen | Two hundred fourteen ties stacked and counted twice. Tell the wagon road buyer to bring silver, not excuses. |
@@ -244,7 +244,7 @@ The pending list in [the recording script](../tools/audio/script.mjs) holds thes
 | near.settle.trapper-beaver-creek.remy.hello | Remy Lachance | Cross yourself before you laugh, ostie. No ordinary wolverine stacks four empty pots in a neat triangle. |
 | near.settle.surveyors-south-line.paddy.hello | Paddy Flaherty | Afternoon! Care to fish for Crown iron? So far I’ve landed two horseshoes and a rusty copper boot-heel. |
 | near.settle.loggers-birch-hollow.eero.pass | Eero Korhonen | Crown Shore men file their teeth wide for soft pine. Finns file clean and pull half as hard. |
-| near.settle.navvies-grade-camp.marco.hello | Bruno Marchetti | Three blows of the sledge, quarter turn of the steel, three blows more. That is how you open The lake granite. |
+| near.settle.navvies-grade-camp.marco.hello | Bruno Marchetti | Three blows of the sledge, quarter turn of the steel, three blows more. That is how you open northern granite. |
 | near.settle.navvies-grade-camp.cormac.hello | Cormac Gallagher | If you’re looking for the pay-cart, you’re three days early and standing on my fresh gravel. |
 | near.settle.fishermen-shoal-point.gordon.again | Gordon Pelton | Barge wake from the Cedar Slip boats keeps rolling our marker buoys onto the gravel. |
 | near.settle.tug-wooders-cove.duncan.again | Duncan McCrae | Captains offer two crowns a cord with half bunkers, and four crowns once they’re burning deck-planks! |
@@ -259,20 +259,20 @@ The pending list in [the recording script](../tools/audio/script.mjs) holds thes
 | near.settle.italian-navvy-camp.marco.pass | Bruno Rinaldi | My cousin Enzo at The north gate brags about steel rails. Without my stone culverts, they wash away every April! |
 | near.settle.italian-navvy-camp.giovanni.pass | Giovanni Russo | When the evening caravan whistles past Corvenne we sing louder than the vats! |
 | near.settle.italian-navvy-camp.dante.hello | Dante Conti | Nipissing granite is twice as stubborn as alpine rock and pays half a crowns more a day. Fair bargain. |
-| near.settle.italian-navvy-camp.pietro.pass | Pietro Gallo | First summer in The lake. Nobody home believed trees run five hundred miles without one olive grove. |
+| near.settle.italian-navvy-camp.pietro.pass | Pietro Gallo | First summer on the lake. Nobody home believed trees run five hundred miles without one olive grove. |
 | near.settle.italian-navvy-camp.carlo.hello | Carlo Ferri | Stir forty minutes straight with a maple paddle, no lumps, plenty of salt! That’s real polenta, not wagon road gruel! |
 | near.settle.rankin-fish-camp.mika.again | Mika Virtanen | Three hundred pounds pulled before six o’clock and the towing galley still hasn’t cleared the Manitous. |
 | near.settle.moving-family-camp.benny.pass | Benny Henderson | Have you ever ridden on a galley? Papa says the Nipissing boats have whistles you can hear five miles away! |
-| near.settle.lavase-portage-camp.jerome.pass | Jérôme St-Pierre | Miss Hargreaves lent me her field glasses and I watched a bald eagle pluck a pike off The carry bay! |
-| near.settle.lavase-portage-camp.beatrix.pass | Beatrix Hargreaves | McGill said a woman had no business on the carry portage. I’m bringing back forty-two bird records anyway. |
+| near.settle.lavase-portage-camp.jerome.pass | Jérôme St-Pierre | Miss Hargreaves lent me her field glasses and I watched a bald eagle pluck a pike off the bay at the Carrying Place! |
+| near.settle.lavase-portage-camp.beatrix.pass | Beatrix Hargreaves | The College of Scribes said a woman had no business on the carry portage. I’m bringing back forty-two bird records anyway. |
 | near.settle.south-shore-berry-pickers.yvonne.pass | Yvonne Charette | Old burn-ground behind the South Shore grows the sweetest low-bush blueberries in the realm. |
 | near.settle.south-shore-berry-pickers.yvonne.again | Yvonne Charette | Watch for black bears in the low bushes at dawn. Clap your copper pail loud and they usually wander off grumbling. |
 | near.settle.south-shore-berry-pickers.theo.again | Théo Marchand | Ten crates nailed shut and stencilled for the Corvenne caravan. |
-| near.settle.portrait-painters.willem.hello | Willem Vandermeer | Hold still. I have painted that ear three times. |
-| near.settle.portrait-painters.willem.pass | Willem Vandermeer | The court wants twelve lake views. They’ve asked me to leave out the mosquitoes. |
-| near.settle.portrait-painters.alfie.hello | Alfie Briggs | Eighty pounds of stone and a mile of sand. Whose name do you think goes on the painting? |
-| near.settle.portrait-painters.alfie.pass | Alfie Briggs | The vinegar keeps the flies off. Keeps everybody else off too. |
-| near.settle.portrait-painters.alfie.again | Alfie Briggs | I’d sooner carry this chest over sand than up those granite cliffs again. |
+| near.settle.nipissing-photographers.willem.hello | Willem Vandermeer | Hold still. I have painted that ear three times. |
+| near.settle.nipissing-photographers.willem.pass | Willem Vandermeer | The court wants twelve lake views. They’ve asked me to leave out the mosquitoes. |
+| near.settle.nipissing-photographers.alfie.hello | Alfie Briggs | Eighty pounds of stone and a mile of sand. Whose name do you think goes on the painting? |
+| near.settle.nipissing-photographers.alfie.pass | Alfie Briggs | The vinegar keeps the flies off. Keeps everybody else off too. |
+| near.settle.nipissing-photographers.alfie.again | Alfie Briggs | I’d sooner carry this chest over sand than up those granite cliffs again. |
 | near.settle.listening-poles.gowdy.pass | Sylvester Gowdy | I put these five spans up with leftover wagon road wire just to hear the weather come across the basin, and I have never had a dull afternoon since. |
 | near.settle.quitting-time-rock.gilles.hello | Gilles Boudreau | Quarter past four. Do not bother pulling out your own timepiece, the granite has had it right since old. |
 | near.settle.stop-wash-boiler.nora.hello | Nora MacAllister | Step upwind of the suds if your boots are muddy! Soft creek water here beats every iron-rust well between Sturgeon’s Gate and Cache Bay. |

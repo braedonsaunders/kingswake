@@ -600,7 +600,7 @@ export default [
  roadside:true
 },
 {
- id:"copper-dipper",
+ id:"tin-dipper",
  name:"The Copper Dipper",
  x:-37095,
  z:4909,

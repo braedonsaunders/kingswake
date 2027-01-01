@@ -502,7 +502,7 @@ export default [
  roadside:true
 },
 {
- id:"wagon-lunch-bench",
+ id:"railway-lunch-bench",
  size:"stop",
  kind:"High lunch bench",
  on:"road",

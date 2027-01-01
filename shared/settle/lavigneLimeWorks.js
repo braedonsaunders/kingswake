@@ -3,7 +3,7 @@
 // timber charging trestle & limestone tramway, steaming cedar whitewash slaking troughs,
 // enterable stone burner's shed, whitewashed lime-barrel cooperage, and 3 voiced residents.
 
-export const LIME_ID='chalk-lime-works'
+export const LIME_ID='lavigne-lime-works'
 
 const {sin,max,min}=Math
 

@@ -598,7 +598,7 @@ after-you|wheels|Both drivers are still giving way.
 the-doors|knock|One door was expecting me.
 miss-pells-school|school|The pupil took off his hat.
 first-bell|school|The first bell gives you eight kilometres.
-copper-dipper|water|The cup was cold before the water reached it.
+tin-dipper|water|The cup was cold before the water reached it.
 lesson-outside|wood|The thrush has had lessons.
 bee-linen|hives|The sleeves were occupied.
 the-warm-rock|water|The stone kept the afternoon.
@@ -656,7 +656,7 @@ lone-apple|leaves|One apple tree. No house.
 beaver-dusk|water|A wake went upstream in the dusk.
 lending-raft|pages|The library went downwind.
 mr-amory|sleep|Mr. Amory was not available.
-stone-toll-arch|gate|The toll-arch still stands. The bridge moved ten miles south last spring.
+highway-69-toll-arch|gate|The toll-arch still stands. The bridge moved ten miles south last spring.
 hwy17-moose-mirror|wind|A moose checked his antlers by the king’s road.
 hwy17-pothole-monument|drip|The puddle has velvet ropes and a miniature rowboat.
 hwy17-honesty-pie-box|copper|A bear paid for a blueberry pie with a pinecone.

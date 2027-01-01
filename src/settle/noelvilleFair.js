@@ -1866,7 +1866,7 @@ function buildNoelvilleFair(kit) {
 
 // Far landmark silhouette visible 350+ m down the king’s road
 export function distantNoelvilleFair(b, s) {
-  if (s.settle?.id !== 'lantern-fairground') return
+  if (s.settle?.id !== 'noelville-fairground') return
   b.round('plain', 0xa82a22, 0, 4.1, -2.5, 5.2, 3.4, 1.1, 12)
   b.round('plain', 0xf0e5ce, 0, 7.5, -2.5, 1.2, 1.0, 1.2, 8)
   b.round('brass', 0xd8ac48, 0, 8.5, -2.5, 0.12, 2.1, 0.06, 6)
@@ -1883,4 +1883,4 @@ export function distantNoelvilleFair(b, s) {
   b.box('plain', 0xa22820, 0, 3.6, -17.6, 8.6, 1.6, 4.6)
 }
 
-registerProp('lantern-fair-ground', buildNoelvilleFair)
+registerProp('noelville-fair-ground', buildNoelvilleFair)

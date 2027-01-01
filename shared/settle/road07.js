@@ -676,7 +676,7 @@ export default [
   [0,6,0,-2,1.6]
  ],
  finds:[
-  {"id":"mantel-tea-copper","x":0,"z":0.4,"y":2,"label":"Check the granite mantel ledge above the open firebox","text":"Behind a blackened tea copper sit dry birch-bark tinder, a copper mug, and two silver crowns for the next traveller who needs hot tea.","give":{"gold":2,"oil":1}}
+  {"id":"mantel-tea-tin","x":0,"z":0.4,"y":2,"label":"Check the granite mantel ledge above the open firebox","text":"Behind a blackened tea copper sit dry birch-bark tinder, a copper mug, and two silver crowns for the next traveller who needs hot tea.","give":{"gold":2,"oil":1}}
  ],
  doings:[
   {"id":"swing-hearth-kettle","do":"warm","x":0,"z":1,"reach":3.4,"sound":"fire","shared":true,"flag":"hwy654-upside-down-stovepipe.boil","label":"Swing the blackened kettle over the open granite hearth","lines":["Warm orange embers snap beneath the iron kettle while pine smoke curls neatly up a five-metre chimney with not one cabin wall left around it.","It is the finest draught-free kitchen on the king’s road, provided the wind stays out of the north-west."]}
@@ -754,7 +754,7 @@ export default [
   [0,6,0,-2,1.6]
  ],
  finds:[
-  {"id":"barrow-goldenrod-copper","x":0,"z":0.2,"y":0.9,"label":"Part the goldenrod inside the tipped wheelbarrow tray","text":"Tucked dry beneath the wooden rim sit a brass plumb bob, an oil can, and two silver crowns.","give":{"gold":2,"tools":1}}
+  {"id":"barrow-goldenrod-tin","x":0,"z":0.2,"y":0.9,"label":"Part the goldenrod inside the tipped wheelbarrow tray","text":"Tucked dry beneath the wooden rim sit a brass plumb bob, an oil can, and two silver crowns.","give":{"gold":2,"tools":1}}
  ],
  doings:[
   {"id":"spin-barrow-wheel","do":"signal","x":0.7,"z":0.8,"reach":3.2,"sound":"wood","shared":true,"flag":"hwy654-wheelbarrow-planter.spin","label":"Spin the squeaky iron wheelbarrow wheel","lines":["The spoked iron wheel whirs briskly overhead with a cheerful dry squeak that could wake a sleeping surveyor three concessions away.","After ten miles of crushed the king’s road granite, this barrow earned its retirement in flowers."]}

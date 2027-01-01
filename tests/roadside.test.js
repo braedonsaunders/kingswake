@@ -98,3 +98,19 @@ test('each occupied verge is set back from the survey and has another settlement
   assert.ok(near.some(s=>wagonDistance(p,s)<5000),p.id+' has no wagon neighbour within 5 km')
  }
 })
+
+test('the original residents, jobs, actions, loot and flags still resolve under their saved identifiers',async()=>{
+ const {roadsideKeys}=await import('./roadsideKeys.js')
+ const plans=new Map(roads.map(s=>[s.id,s.settle]))
+ assert.equal(roadsideKeys.length,458)
+ for(const [id,people,jobs,actions,finds,flags] of roadsideKeys){
+  const p=plans.get(id)
+  assert.ok(p,id)
+  for(const [field,keys] of Object.entries({people,jobs,doings:actions,finds})){
+   const present=new Set(p[field]?.map(q=>q.id))
+   for(const key of keys)assert.ok(present.has(key),id+' '+field+' '+key)
+  }
+  const tokens=new Set(p.doings?.flatMap(o=>[o.flag,o.keep]))
+  for(const key of flags)assert.ok(tokens.has(key),id+' '+key)
+ }
+})

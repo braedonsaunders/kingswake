@@ -35,7 +35,7 @@ export default [
  z:3718.76,
  yaw:0.03447,
  r:15,
- text:"A knee-high miniature log cabin notched out of cedar billets, complete with split roof shingles and a condensed-milk-copper chimney, built on a roadside stump for a fiercely territorial red squirrel.",
+ text:"A knee-high miniature log cabin notched out of cedar billets, complete with split roof shingles and a scrap copper chimney, built on a roadside stump for a fiercely territorial red squirrel.",
  props:[
   {"type":"stump","x":0,"z":0,"a":0},
   {"type":"crates","x":2,"z":-1,"a":0.2},
@@ -190,7 +190,7 @@ export default [
   [0,-2,0,10,1]
  ],
  finds:[
-  {"id":"mile-rock-copper","x":0,"z":1,"y":0.4,"label":"Open the weatherproof copper tucked under the bench","text":"Inside a painted biscuit copper sit dry charcoal kindling and a half-flask of clean lamp oil left for night travelers.","give":{"oil":1,"charcoal":2}}
+  {"id":"mile-rock-tin","x":0,"z":1,"y":0.4,"label":"Open the weatherproof copper tucked under the bench","text":"Inside a painted biscuit copper sit dry charcoal kindling and a half-flask of clean lamp oil left for night travelers.","give":{"oil":1,"charcoal":2}}
  ],
  race:"human",
  roadside:true
