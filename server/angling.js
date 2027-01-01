@@ -86,7 +86,7 @@ function land(world,p,line){
  book.landed++;granted(world,p,fish.id)
  const xp=3+(personal?2:0)+(fish.trophy?4:0)+(f.precise?1:0)+(f.worked?1:0)
  book.xp+=xp
- book.catch={...fish,place:f.place,lure:f.lure,personal,champion:champion&&!first,first,xp,at:w.time,worked:f.worked,precise:f.precise}
+ book.catch={...fish,...f.ice?{ice:true}:{},place:f.place,lure:f.lure,personal,champion:champion&&!first,first,xp,at:w.time,worked:f.worked,precise:f.precise}
  leaveAngling(world,p)
  if(champion&&!first||fish.trophy){
   world.msg(p.name+' landed '+(fish.trophy?'a trophy ':'a ')+species[fish.id].name+' · '+kg(fish.g)+(champion&&!first?' · Lake record':''),'',0)
@@ -100,9 +100,9 @@ function harvest(world,p,choice){
  if(choice!=='release'&&!kept(fish.id))return
  if(choice==='cook'){
   award(world,p,{food})
-  p.food=Math.min(100,p.food+35)
+  p.food=Math.min(100,p.food+(fish.ice?40:35))
   p.fed=Math.max(p.fed||0,time+60)
-  world.msg('Shore lunch · +'+food+(food===1?' ration':' rations')+' · Stamina for 1 minute','food',p.id)
+  world.msg((fish.ice?'Fish chowder · +40 food':'Shore lunch')+' · +'+food+(food===1?' ration':' rations')+' · Stamina for 1 minute','food',p.id)
  }else if(choice==='sell'){
   credit(p,{gold})
   world.msg('Fishmonger · +'+gold+(gold===1?' crown':' crowns'),'coin',p.id)

@@ -65,7 +65,7 @@ function caught(m){
   '<h2>'+species[f.id].name+'</h2>'+latin(species[f.id])+'<div class="fish-measure">'+kg(f.g)+' <i>◆</i> '+f.cm.toFixed(1)+' cm</div>'+
   '<div class="fish-plate" data-fish="'+f.id+'"></div>'+
   '<div class="fish-caption">'+f.place+' &nbsp; · &nbsp; '+lures[f.lure].name+' &nbsp; · &nbsp; +'+f.xp+' skill &nbsp; · &nbsp; '+f.points+' pts</div>'+rule+
-  '<footer>'+(kept(f.id)?key(m.pad?'A':'1','Cook <small>+'+v.food+(v.food===1?' ration':' rations')+' & lunch</small>')+key(m.pad?'X':'2','Sell <small>+'+v.gold+(v.gold===1?' crown':' crowns')+'</small>'):'<p>There are not many left. Nobody on this lake keeps one.</p>')+key(m.pad?'B':'3','Release <small>+'+v.xp+' skill</small>')+'</footer>'
+  '<footer>'+(kept(f.id)?key(m.pad?'A':'1','Cook <small>+'+v.food+(v.food===1?' ration':' rations')+(f.ice?' & chowder':' & lunch')+'</small>')+key(m.pad?'X':'2','Sell <small>+'+v.gold+(v.gold===1?' crown':' crowns')+'</small>'):'<p>There are not many left. Nobody on this lake keeps one.</p>')+key(m.pad?'B':'3','Release <small>+'+v.xp+' skill</small>')+'</footer>'
 }
 export function makeFisheryUI(){
  const root=document.createElement('aside')
