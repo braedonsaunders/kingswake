@@ -1,9 +1,10 @@
 import {earthGuide} from './earthGuide.js'
 import * as T from 'three/webgpu'
 import {heading} from '../shared/rules.js'
-import {Mason,brass,pigments,tau} from './portsMason.js'
-import {lathe,hash} from './timbers.js'
-import {mineSurface,undergroundStream,seep,wetLine,castIron} from './webgpu/mineRock.js'
+import {treadwheel} from './treadwheel.js'
+import {Mason,pigments,tau} from './portsMason.js'
+import {hash} from './timbers.js'
+import {mineSurface,undergroundStream,seep,wetLine} from './webgpu/mineRock.js'
 import {trackAt,trackDistance,freightAt} from '../shared/mineWorks.js'
 import {mineCrew} from './mineCrew.js'
 import {chambers} from './mineChambers.js'
@@ -160,100 +161,54 @@ export function gauge(scene,t){
  }
 }
 
-// The engine room's foundry and joinery. A common suction barrel stands
-// on two oak sleepers. The steam chest replaces the pump handle.
-let enamel
-function pumpModel(steam){
+// A hollow log and a walking beam. On the same sleepers the upgrade
+// carries a chain of little scoops. Both turns disappear into the case.
+function pumpModel(chain){
  const {palette}=pigments(),b=new Mason(),drive=new Mason(),rod=new Mason()
- palette.cast=enamel??=castIron(palette.plain)
- const iron=0x282726,steel=0x6e706c,edge=0x858079,paint=0x314645,red=0x642f24,leather=0x4c2b1b
- const circle=(n,fn)=>{for(let i=0;i<n;i++)fn(Math.cos(tau*i/n),Math.sin(tau*i/n),i)}
- const bolt=(x,y,z,r=.018)=>{
-  b.round('plain',iron,x,y,z,r*1.45,.006,r*1.45,12)
-  b.round('plain',steel,x,y+.006,z,r,.015,r,6)
+ const wood=0x644331,rim=0xb68150,iron=0x322d2b
+ for(const f of [-1,1]){
+  b.box('oak',wood,chain?-.22:0,-.16,f*.22,chain?1.03:.62,.28,.14)
+  b.box('oak',rim,.03,.12,f*.22,.49,.067,.151)
  }
- const flange=(x,y,z,r)=>{
-  b.round('plain',iron,x,y,z,r,.035,r,24)
-  b.round('plain',steel,x,y+.031,z,r+.001,.004,r,24)
-  circle(8,(c,s)=>bolt(x+c*(r-.023),y+.035,z+s*(r-.023),.011))
- }
- const X=steam?-.22:0,W=steam?1.03:.62
- for(const s of [-1,1]){
-  b.box('oak',0x734725,X,-.16,s*.22,W,.28,.14)
-  b.box('plain',iron,X,.105,s*.22,W-.04,.041,.16)
-  for(const side of [-1,1])bolt(X+side*(W*.5-.064),.146,s*.22)
- }
- b.box('cast',paint,0,.142,0,.41,.055,.52)
- lathe(b,'cast',paint,0,.18,0,[[.19,0],[.19,.045],[.15,.08],[.112,.17],[.104,.36],[.131,.39],[.131,.65],[.101,.69],[.097,.73],[0,.73]],32)
- for(const y of [.205,.553,.853])flange(0,y,0,y<.3?.194:.16)
- for(const s of [-1,1]){
-  b.round('plain',steel,s*.137,.603,0,.009,.25)
-  b.beam('cast',paint,[s*.15,.25,0],[s*.104,.47,0],.036,.052)
- }
- // Oily packing under the rod. Fine chips on the shoulders of the casting.
- for(const h of [.89,.923])b.round('brass',brass,0,h,0,.072,.023,.064,24)
- b.round('plain',0x17130e,0,.945,0,.05,.013)
- for(let i=0;i<34;i++){
-  const a=i*2.398,r=.132,h=.58+.23*hash(i,2)
-  b.at(Math.sin(a)*r,h,Math.cos(a)*r,a).box('plain',i%3?0x514d42:edge,0,0,0,.003+.019*hash(i),.002+.006*hash(i,1),.002)
- }
- rod.round('plain',steel,0,0,0,.024,.31,.024,16)
- rod.round('plain',0x1b1712,0,.104,0,.025,.042,.025,16)
- const hose=[[.098,.39,.012],[.24,.39,.012],[.32,.34,.01],[.37,.2,.004],[.47,.095,-.06],[.63,.064,-.21],[.69,.061,-.43],[.67,.018,-.62],[.65,-.24,-.69]]
- b.tube('plain',0x211e1a,hose,.046,14)
- for(let i=0;i<5;i++)b.tube('plain',i===0?steel:leather,[[.123+i*.021,.39,.012],[.142+i*.021,.39,.012]],.061,12)
- b.tube('plain',iron,[[.09,.721,0],[.24,.721,0],[.31,.695,0],[.342,.636,0],[.342,.56,0]],.044,16)
- b.round('brass',brass,.342,.566,0,.051,.025)
- b.round('plain',0x100f0c,.342,.554,0,.038,.01)
- const coil=Array.from({length:107},(_,i)=>[.101*Math.cos(i*.28),.366+i*.00125,.101*Math.sin(i*.28)])
- b.cord(coil,.009,0x99764d)
- for(let i=0;i<9;i++)b.round('plain',0x1b1610,.085*hash(i),.198,.12*hash(i,4),.035*hash(i,9),.002)
- if(!steam){
-  for(const z of [-.046,.046])b.beam('cast',paint,[.09,.88,z],[.17,1.17,z],.043,.023)
-  drive.tube('plain',steel,[[0,0,-.086],[0,0,.086]],.033,12)
-  drive.beam('plain',iron,[.042,0,0],[-.38,0,0],.062,.047)
-  drive.beam('oak',0x945a32,[-.285,0,0],[-.79,.108,0],.059,.064)
-  drive.tube('oak',0x945a32,[[-.29,0,0],[-.48,.04,0],[-.79,.108,0]],.037,14)
-  for(let i=0;i<9;i++)drive.tube('plain',i%3?leather:0x633e25,[[-.61-.019*i,.087+i*.0027,0],[-.628-.019*i,.0897+i*.0027,0]],.041,12)
-  drive.tube('brass',brass,[[-.284,0,0],[-.32,.006,0]],.047,14)
+ if(chain){
+  for(const f of [-1,1]){
+   b.box('oak',wood,f*.177,.18,0,.08,1.04,.46)
+   b.beam('oak',rim,[-.21,.13,f*.22],[-.48,.77,0],.083,.09)
+   rod.box('oak',wood,0,-.23,f*.134,.033,1.45,.033)
+   for(let i=0;i<6;i++){
+    const y=.22*i-.16
+    rod.box('oak',rim,0,y,f*.134,.26,.036,.151)
+    rod.box('oak',wood,0,y+.027*f,f*.194,.26,.092,.034)
+   }
+  }
+  b.box('oak',wood,0,.12,0,.45,.132,.52)
+  b.box('oak',rim,0,1.04,0,.46,.231,.51)
+  b.tube('oak',wood,[[-.74,1,0],[.31,1,0]],.069,10)
+  treadwheel(drive,0,0,0,.466,.36)
  }else{
-  const x=-.43
-  lathe(b,'cast',red,x,.135,0,[[.21,0],[.216,.13],[.202,.22],[.2,.77],[.18,.83],[.12,.88],[.02,.9]],32)
-  for(const y of [.24,.52,.89]){
-   b.round('plain',iron,x,y,0,.217,.048,.217,32)
-   circle(20,(c,s)=>b.tube('plain',steel,[[x+c*.213,y+.024,s*.213],[x+c*.226,y+.024,s*.226]],.01,8))
-  }
-  lathe(b,'plain',iron,x,1,-.07,[[.1,0],[.082,.055],[.058,.089],[.058,.34],[.083,.364],[.083,.4],[.053,.4],[.053,.33]],24)
-  b.box('plain',iron,x,.214,.187,.28,.26,.068)
-  b.box('plain',0x171311,x,.243,.225,.23,.193,.041)
-  for(let i=-2;i<=2;i++)b.box('fire',0xff6414,x+.038*i,.27,.247,.017,.112,.008)
-  for(const y of [.26,.398])b.box('plain',steel,x-.132,y,.237,.081,.021,.027)
-  b.tube('plain',edge,[[x+.1,.39,.25],[x+.1,.39,.3],[x+.16,.39,.3]],.014)
-  b.tube('brass',brass,[[x,.8,.14],[x,1.089,.14],[x,1.089,.235]],.017,12)
-  const dial=b.at(x,1.09,.235)
-  dial.tube('brass',brass,[[0,0,-.07],[0,0,.01]],.108,32)
-  circle(32,(c,s,i)=>{
-   const a=(i+1)*tau/32
-   dial.face('plain',0xf2dfb9,[0,0,.009],[c*.097,s*.097,.009],[Math.cos(a)*.097,Math.sin(a)*.097,.009])
-   dial.face('brass',brass,[c*.108,s*.108,.01],[Math.cos(a)*.108,Math.sin(a)*.108,.01],[Math.cos(a)*.097,Math.sin(a)*.097,.009],[c*.097,s*.097,.009])
-  })
-  for(let i=-6;i<=6;i++){
-   const c=Math.sin(i*.37),s=Math.cos(i*.37)
-   dial.beam('plain',i>4?red:iron,[c*.068,s*.068,.012],[c*.088,s*.088,.012],.005)
-  }
-  dial.beam('cast',red,[-.014,-.012,.016],[.059,.035,.016],.008)
-  b.tube('brass',brass,[[x,.968,.01],[x,.992,.01],[-.24,1.05,.01],[-.12,1.208,.01],[0,1.23,.01]],.02,12)
-  for(const s of [-1,1])b.round('plain',steel,s*.091,.893,0,.013,.29)
-  b.round('cast',paint,0,1.15,0,.097,.18,.097,24)
-  flange(0,1.325,0,.113)
-  drive.box('plain',steel,0,0,0,.232,.062,.076)
+  b.round('oak',wood,0,.12,0,.182,.79,.15,10)
+  for(const h of [.21,.68,.866])b.round('plain',iron,0,h,0,.19-.034*h,.044,.19-.034*h,10)
+  for(const f of [-1,1])b.box('oak',rim,.174,.15,f*.081,.068,1.06,.064)
+  b.tube('plain',iron,[[.17,1.17,-.15],[.17,1.17,.15]],.034,8)
+  drive.box('oak',wood,-.39,-.034,0,1.015,.068,.089)
+  drive.tube('oak',rim,[[-.87,0,-.174],[-.87,0,.174]],.037,9)
+  rod.round('oak',rim,0,-.42,0,.04,.42,.04,7)
  }
+ const h=chain?.952:.59
+ b.box('oak',wood,.39,h,0,.49,.055,.25)
+ for(const f of [-1,1])b.box('oak',rim,.39,h+.051,f*.112,.49,.09,.037)
  const root=b.finish(palette),lever=drive.finish(palette),piston=rod.finish(palette)
  root.add(lever,piston)
  return {root,move(t){
-  if(steam)lever.position.set(0,1.055+.049*Math.sin(t),0)
-  else{lever.position.set(.17,1.17,0);lever.rotation.z=.22+.35*Math.sin(t)}
-  piston.position.y=lever.position.y-(steam?0:.17*Math.sin(lever.rotation.z))-.31
+  if(chain){
+   lever.position.set(-.48,1,0)
+   lever.rotation.x=-t*.16
+   piston.position.y=t*.021%.22
+  }else{
+   lever.position.set(.17,1.17,0)
+   lever.rotation.z=.22+.35*Math.sin(t)
+   piston.position.y=1.17-.17*Math.sin(lever.rotation.z)
+  }
  }}
 }
 
@@ -318,10 +273,9 @@ export function mineWorks(scene,chart){
   mesh.position.set(e.x,pool.level,e.z)
   mesh.visible=group.visible=true
  }
- const vapour=new T.InstancedMesh(new T.SphereGeometry(1,9,6),new T.MeshBasicMaterial({color:0xced0c9,opacity:.036,transparent:true,depthWrite:false}),196)
  const spray=new T.InstancedMesh(new T.SphereGeometry(1,7,5),new T.MeshBasicMaterial({color:0xdde8e4,opacity:.16,transparent:true,depthWrite:false}),480)
  const drip=new T.InstancedMesh(new T.SphereGeometry(1,6,4),new T.MeshStandardMaterial({color:0xa4c7cb,roughness:.12}),420)
- const shapes=[pools,shafts,parts,spray,drip,vapour],pose=new T.Object3D(),colour=new T.Color()
+ const shapes=[pools,shafts,parts,spray,drip],pose=new T.Object3D(),colour=new T.Color()
  group.add(...shapes)
  parts.setColorAt(0,colour)
  for(const mesh of shapes){
@@ -430,9 +384,9 @@ export function mineWorks(scene,chart){
    if(m.turn!==p.turn){m.turn=p.turn;m.until=time+1.06}
    const working=p.steam&&mine.pools.some(s=>inPool(s,p.id)&&(s.level>s.floor||mine.leaks.some(l=>!l.sealed&&!l.closed&&inPool(s,l.id))))
    m.move(working?time*11:m.until>time?(m.until-time)*6:0)
-   if(working)for(let i=0;i<76;i++){
-    const t=(time*1.6+hash(i))%1,r=.008+t*.035
-    put(vapour,p.x+Math.sin(i*.56)*t*.15,1.12+p.y+t*.43,p.z+t*.12*Math.cos(i),r,r*1.68,r)
+   if(working)for(let i=0;i<12;i++){
+    const t=(time*1.8+hash(i))%1,r=.011+t*.013,u=.58+t*.31,v=.047*Math.sin(i*9),yaw=p.yaw||0
+    put(spray,p.x+u*Math.cos(yaw)-v*Math.sin(yaw),p.y+1.016-t*t,p.z+v*Math.cos(yaw)+u*Math.sin(yaw),r,r*1.81,r)
    }
   }
   for(const mesh of shapes)if(mesh.count){
@@ -489,9 +443,6 @@ export function shaftWorks(scene){
 // Keep the cart separate so moving it does not rebuild a metre of track.
 function pitGear(scene,palette){
  const root=new T.Group(),stock=new Map(),cages=new Map(),iron=0x393737,steel=0x887d70,oak=0x595149
- const head=castIron(palette.plain)
- head.name='Rail head';head.metalness=.58;head.roughness=.32
- palette.rail=head
  root.userData.mineKeep=true;scene.add(root)
  function place(name,build,x,y,z,yaw=0,height=1,variant=0,tip=0){
   let set=stock.get(name)
@@ -552,9 +503,8 @@ function pitGear(scene,palette){
     m.box('plain',0x332823,a*.33,.085,s*.25,.18,.023,.12)
     for(const k of sides)m.round('plain',iron,a*.33+k*.067,.108,s*.25,.019,.024,.017,6)
    }
-   m.box('plain',0x2a2220,s*.33,.108,0,.086,.014,1)
-   m.box('plain',iron,s*.33,.122,0,.025,.051,1)
-   m.box('rail',0x6f7074,s*.33,.17,0,.063,.025,1)
+   m.box('oak',0x543b28,s*.33,.108,0,.099,.065,1)
+   m.box('oak',0xa47a4a,s*.33,.173,0,.076,.022,1)
    for(let j=0;j<24;j++){
     const k=50*i+j+(s>0?25:0),r=.024+.079*hash(k,7)**2
     const x=j<6?hash(k,4)*.45:.48+hash(k,8)**2*(.19+t*.32)
@@ -575,8 +525,8 @@ function pitGear(scene,palette){
    const z=s*.394
    m.tube('plain',iron,[[-.4,.341,z],[.4,.341,z]],.041)
    for(const a of sides){
-    const wheel=(x,r,w,c)=>m.tube('plain',c,[[a*x,.341,z],[a*(x+w),.341,z]],r,20)
-    wheel(.28,.164,.023,iron);wheel(.305,.146,.059,steel);wheel(.365,.112,.026,iron);wheel(.388,.049,.026,steel)
+    const wheel=(x,r,w,c)=>m.tube('oak',c,[[a*x,.341,z],[a*(x+w),.341,z]],r,20)
+    wheel(.28,.164,.023,iron);wheel(.305,.146,.059,oak);wheel(.365,.112,.026,0x986d43);wheel(.388,.049,.026,steel)
     m.box('plain',iron,s*.371,.46,a*.41,.032,.56,.054)
     for(const h of [.58,.91])m.tube('plain',steel,[[s*.37,h,a*.41],[s*.404,h,a*.41]],.018,6)
    }
@@ -609,7 +559,7 @@ function pitGear(scene,palette){
     chip(m,hash(i,3)*.7-.35,s*(.15+hash(i,9)*.11),r,.28*r,i)
    }
    m.box('oak',s>0?0x655d50:0x39322c,0,s>0?.944:0,0,s>0?1.6:.51,.056,.31)
-   m.beam('oak',oak,[s*.091,.717,0],[s*.61,.95,0],.104,.11)
+   m.beam('oak',oak,[s*.091,.672,0],[s*.65,.95,0],.132,.14)
    for(const h of [.12,.85]){
     m.round('plain',iron,0,h,0,.146,.023,.146,12)
     m.tube('plain',steel,[[0,h+.012,s*.12],[0,h+.012,s*.154]],.018,6)
@@ -654,13 +604,20 @@ function pitGear(scene,palette){
    if(Math.hypot(x-eye.x,z-eye.z)>26)continue
    for(const s of sides){
     const a=x+s*.46*Math.cos(l.yaw),b=z+s*.46*Math.sin(l.yaw)
-    place('rope',m=>m.tube('hemp',0xad8559,[[0,0,0],[0,1,0]],.021),a,y+1.92,b,0,l.y1-y+.58)
+    place('rope',m=>m.tube('hemp',0xad8559,[[0,0,0],[0,1,0]],.021),a,y+1.92,b,0,l.y1-y+.51)
+    const bottom=l.y0+l.y1-y+.57,dx=.32*Math.sin(l.yaw),dz=.32*Math.cos(l.yaw)
+    place('rope',null,a+dx,bottom,b-dz,0,l.y1-bottom+2.42)
+    if(near(a,bottom,b))place('weight',m=>{
+     m.box('rock',0x77695e,0,0,0,.217,.71,.208)
+     for(const h of [.09,.55])m.box('plain',iron,0,h,0,.231,.069,.222)
+    },a+dx,bottom,b-dz,l.yaw)
     if(near(a,l.y1,b))place('head',m=>{
      m.box('oak',oak,0,-.28,-.91,.14,2.96,.14)
      m.box('oak',oak,0,2.55,-.46,.16,.17,1.46)
      m.beam('oak',oak,[0,1.64,-.91],[0,2.55,.05],.1,.1)
-     m.tube('plain',iron,[[-.078,2.43,0],[.078,2.43,0]],.16,20)
-     m.tube('plain',steel,[[-.1,2.43,0],[.1,2.43,0]],.057,10)
+     m.tube('oak',0xa27a51,[[-.078,2.43,-.16],[.078,2.43,-.16]],.16,16)
+     m.tube('hemp',0xad8559,Array.from({length:9},(_,i)=>[0,2.43+.17*Math.sin(tau*i/16),-.16+.16*Math.cos(tau*i/16)]),.022,5)
+     m.tube('plain',steel,[[-.1,2.43,-.16],[.1,2.43,-.16]],.057,10)
     },a,l.y1,b,l.yaw)
    }
   }

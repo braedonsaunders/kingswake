@@ -86,11 +86,11 @@ export const strokes=[
  {name:'Blast',r:2.15,blast:true,hint:'1 Ammo · Stand back 6 m in 5 s'},
  {name:'Plank dam',r:1,water:'seal',hint:'Seal the leak · 3 timber'},
  {name:'Hand pump',r:.4,water:'pump',hint:'2 timber and 1 iron · Hold to pump'},
- {name:'Steam pump',r:.4,water:'steam',hint:'Upgrade the hand pump · 4 iron and 1 tool'},
+ {name:'Bucket chain',r:.4,water:'steam',hint:'Fit a treadwheel to the hand pump · 4 iron and 1 tool'},
  {name:'Shaft ladder',r:.3,fit:'ladder',hint:'Face a wall · 1 timber per 5 m'},
  {name:'Timber prop',r:.2,fit:'prop',hint:'Brace the roof · 2 timber'},
- {name:'Shaft lift',r:.5,fit:'hoist',hint:'Face a ladder · 5 timber, 3 iron and a tool'},
- {name:'Track and cart',r:.5,fit:'track',hint:'Look at the floor where it starts · [ and ] turn it by degrees · Shift with them sets its length · It follows the bends'}
+ {name:'Shaft lift',r:.5,fit:'hoist',hint:'Counterweight · Face a ladder · 5 timber, 3 iron and a tool'},
+ {name:'Track and cart',r:.5,fit:'track',hint:'Lay timber rails on the floor · [ and ] turn it by degrees · Shift with them sets its length · It follows the bends'}
 ]
 // Diameter is an integer number of centimetres on the wire. Keep the
 // four quick presets and let a builder fine-tune the active tool. Every shape
