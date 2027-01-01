@@ -1,3 +1,6 @@
+import {workTalk} from '../shared/workTalk.js'
+import {resident} from '../shared/regard.js'
+import {castMember} from '../shared/cast.js'
 import * as T from 'three'
 import {activity,makeHandiwork} from './handiwork.js'
 import {absent} from '../shared/citizens.js'
@@ -94,6 +97,17 @@ export function createJobs(g,api){
    nodes:{first:{text,tail:gain?'Received  ·  '+gain:'',leave:'Continue',choices:[]}}}})
  }
 
+ function ask(town,role,face,more){
+  const who=castMember(town,role)
+  if(!who)return
+  const {nodes,choices}=workTalk(g,resident(town,role),who.name,town,role)
+  const back={say:'Back to business.',more:true}
+  for(const page of Object.values(nodes))page.choices.push(back)
+  nodes.first={text:who.lines.again?.[0]||who.lines.hello[0],choices:[...choices,back]}
+  api.converse({id:town},{id:role,face,talk:{name:who.name,voice:who.name,nodes},pick(o){
+   if(o.more){more();return true}
+  }})
+ }
  async function showOffer(place,person,job,face,more){
   if(job?._slim){
    if(g.walker&&face)g.parley?.face(face)
@@ -291,7 +305,7 @@ export function createJobs(g,api){
  }
 
  return {
-  state,why,lead,pinned:()=>!!trackedEntry(),guide,pin,list,offer,conversations,event,
+  state,why,lead,ask,pinned:()=>!!trackedEntry(),guide,pin,list,offer,conversations,event,
   track:id=>sendOp(id,'track'),
   abandon:id=>sendOp(id,'abandon'),
   titleOf:id=>readJob(id,state())?.job.title,

@@ -1,3 +1,5 @@
+import {counterPeople} from './counterPeople.js'
+import {workTalk} from '../shared/workTalk.js'
 import {keepsakes} from '../shared/trades.js'
 import {bundleText} from '../shared/jobs.js'
 import {tierOf,tierLabels,powerAt,focusPower} from '../shared/ladder.js'
@@ -67,7 +69,19 @@ function stock(g,s,o){
 }
 export function makeShops(g,{send,note}){
  let shop,keeper,line
- function enter(s,c){
+ function chat(s,c){
+  const d=g.townAt()
+  if(!d||!d.shops.some(l=>l.shop===s))return
+  const name=c.keeper.name
+  const {nodes,choices}=workTalk(g,counterPeople(d,c),name,d.port.id,s.kind)
+  const back={say:'Let me see your stock.',trade:true}
+  for(const page of Object.values(nodes))page.choices.push(back)
+  nodes.first={text:c.keeper.lines[0],choices:[...choices,back]}
+  g.converse({id:d.port.id,name:d.port.name},{id:s.id,talk:{name,voice:name,nodes},
+   pick(option){if(option.trade){enter(s,c,true);return true}}
+  },'first')
+ }
+ function enter(s,c,returning=false){
   shop=s;keeper=c.keeper.name;line=''
   const tell=(op,i,extra)=>send('shop',{op,k:i?.id,role:i?.role??c.role,id:s.id,...extra})
   const on={buy:(i,lots)=>tell(i.repair?'repair':'buy',i,{lots}),sell:(i,lots,all)=>tell('sell',i,{lots,all})}
@@ -95,9 +109,10 @@ export function makeShops(g,{send,note}){
     disabled:greatCaptain(g.p)?'':'Requires a fifth-tier ship'
    }])
    const sections=[...groups].map(([name,items])=>({name,items}))
-   return {title:s.name,keeper,line,hours,purse:g.p.gold,sections,section:s.kind==='general'&&c.role===2?2:0,paint:s.kind==='cloth'?paint:null,on}
+   const controls=[{label:'Talk to '+c.keeper.name,key:'View',code:'KeyT',run:()=>chat(s,c)}]
+   return {title:s.name,keeper,controls,line,hours,purse:g.p.gold,sections,section:s.kind==='general'&&c.role===2?2:0,paint:s.kind==='cloth'?paint:null,on}
   })
-  tell('hello')
+  if(!returning)tell('hello')
  }
  return {
   event(m){

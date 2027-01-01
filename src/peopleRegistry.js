@@ -1,3 +1,4 @@
+import {workTalk} from '../shared/workTalk.js'
 import {armedTool} from '../shared/arms.js'
 import {hourOf} from '../shared/attend.js'
 import {weatherAt} from '../shared/skies.js'
@@ -135,7 +136,7 @@ export function makePeople(g,{send,note}={}){
    g.converse({id:cast.id,name:cast.site?.name||cast.name||''},mark,'first')
    return true
   }
-  if(p.deck!=null&&g.converse&&(g.mode==='nav'||options(p).length))return atSea(p,c,line)
+  if(p.deck!=null&&g.converse&&(g.mode==='nav'||p.officer||options(p).length))return atSea(p,c,line)
   say(p,line.text,c,news?2:3,secs,line.line)
   return true
  }
@@ -171,6 +172,11 @@ export function makePeople(g,{send,note}={}){
    if(s.id===g.p.ship.id)send('navy',{op:'order',rev:g.p.ship.rev,order:choice.order})
    return true
   }}
+  if(p.officer){
+   const q=workTalk(g,p.officer.people,c.voice,null,'crew')
+   answers.push(...q.choices)
+   Object.assign(mark.talk.nodes,q.nodes)
+  }
   const show=()=>g.converse({id:'crew',name:s.name},mark,'first')
   if(g.mode==='nav')g.aside(()=>{g.navPaused=true;show()})
   else show()

@@ -59,8 +59,8 @@ const rive=[
  'C’est tout ce que j’ai ! / That’s all I have!',
  'Lâchez ça ou je tire ! / Drop it or I shoot!'
 ]
-// Use the shopkeeper's existing age, dress and temper. One of the original
-// harbour keepers has already recorded the common replies for each temper.
+// Suggest a cast member for the release owner. The recording key still
+// belongs to this keeper, even when two people use the same words.
 function performance(temper,sex){
  for(const [town,people] of Object.entries(roll)){
   if(['deux','vieux','glasshouse','bellows','lake'].includes(town))continue
@@ -72,8 +72,8 @@ export function clerk(id,i,n){
  if(i>=5&&trades[id]){
   const [,kind,town,role]=trades[id][i-5],borrow=clerk(town,role,n)
   const {name,temper,sex}=borrow
-  if(town==='deux'||town==='vieux')return {...borrow,voice:defaultVoice({name,sex,place:id})}
-  return {...borrow,voice:performance(temper,sex),lines:['I’m '+name+'. '+tradeIntro(kind),...voices[temper]]}
+  if(town==='deux'||town==='vieux')return {...borrow,voice:name,actor:defaultVoice({name,sex,place:id})}
+  return {...borrow,voice:name,actor:performance(temper,sex),lines:['I’m '+name+'. '+tradeIntro(kind),...voices[temper]]}
  }
  const [name,age,sex,temper]=roll[id][i]
  if(id==='lake')i=1

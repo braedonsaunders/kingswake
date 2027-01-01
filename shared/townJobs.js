@@ -287,7 +287,7 @@ export const townJobs=[
   steps:[{do:'choose',who:'saint.market',text:'What will you do?',options:[
    {say:'Pull the knot tight with my teeth.',end:'The single-handed knot',after:'A neat double loop stays in place when you let go. The surgeon left you just enough linen to practise.',reward:{dressing:2}},
    {say:'Learn the surgeon’s name.',log:'The cuff bears the hospice stamp of Sturgeon’s Gate.',then:[{do:'choose',who:'saint.local',text:'“That was my mother’s stitch. She made me sew my own sleeve shut till I could do it in the dark.”',options:[
-     {say:'Trade sleevesufus.',end:'Left handed',after:'You give Rufus his mother’s handwriting. He gives you a lifetime of practice in six tidy rolls.',reward:{dressing:6,gold:6}}
+     {say:'Trade sleeves with Rufus.',end:'Left handed',after:'You give Rufus his mother’s handwriting. He gives you a lifetime of practice in six tidy rolls.',reward:{dressing:6,gold:6}}
     ]}]}
   ]}]},
  {id:'town-snow',title:'What the Wolf Left',kind:'collection',giver:'tarn.court',
