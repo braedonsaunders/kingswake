@@ -370,3 +370,23 @@ test('quarry rubble settles once, stays put and disappears when a claim protects
  draw(cut,g)
  assert.equal(stones.length,0)
 })
+
+test('a survey spread over several frames publishes complete herds and tracks in the original order',()=>{
+ const fresh=Object.create(a),jobs=new Map(),x=-20351,z=-1500
+ const defer=(key,finish)=>{if(!jobs.has(key))jobs.set(key,finish)}
+ const nearby=()=>herds(fresh,x,z,710,defer)
+ const signs=()=>signsAround(fresh,x,z,130,defer)
+ assert.deepEqual(nearby(),[])
+ assert.deepEqual(signs(),[])
+ assert.ok(jobs.size>1)
+ const [first,...rest]=jobs.values()
+ assert.equal(first(0),false)
+ assert.deepEqual(nearby(),[])
+ for(const finish of rest.reverse())while(!finish(0)){}
+ // A synchronous read can finish a cell before the camera gets to it.
+ const other=Object.create(a),expected=herds(other,x,z,710)
+ assert.deepEqual(herds(fresh,x,z,710),expected)
+ assert.ok(first(0))
+ assert.deepEqual(nearby(),expected)
+ assert.deepEqual(signs(),signsAround(other,x,z,130))
+})

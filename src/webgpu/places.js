@@ -35,18 +35,17 @@ export function washing(p,t){
  return p.add(vec3(.075,.018,-.045).mul(hang,gust,beat.mul(.7).add(.45)))
 }
 // A petal is lit alike from both sides, a fir bough by the side one sees.
-export function facing(alike){
- const both=uniform(alike)
- return ({normal})=>normal.mul(mix(1,faceDirection,both))
-}
-export function garden(clock){
+// Both use the same cutout. The bough has a fixed stem and keeps its
+// outward normals, so both the flutter and the normal flip are zero.
+export function garden(clock,petal=1){
+ const soft=uniform(petal)
  const hooks=wind('port green',clock,(p,t)=>{
   const tip=uv().y.mul(4).fract()
   const puff=p.xz.dot(vec2(.31,-.17)).sub(t.mul(.9)).sin().mul(.45).add(.55)
   const stir=p.dot(vec3(2.1,1.7,2.6)).sub(t.mul(2.9)).sin()
-  return p.add(vec3(.05,stir.mul(.012),-.024).mul(tip,tip,puff,stir.mul(.6).add(.6)))
+  return p.add(vec3(.05,stir.mul(.012),-.024).mul(soft,tip,tip,puff,stir.mul(.6).add(.6)))
  })
- hooks.bump=facing(1)
+ hooks.bump=({normal})=>normal.mul(mix(1,faceDirection,soft))
  return hooks
 }
 
