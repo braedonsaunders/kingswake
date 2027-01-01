@@ -1,5 +1,5 @@
 import {BackSide} from 'three/webgpu'
-import {cameraPosition,cameraViewMatrix,cameraProjectionMatrix,positionGeometry,screenUV,texture,screenCoordinate,screenSize,Fn,max,distance,dot,exp,smoothstep,add,mul,mix,vec3,sub,float,vec2,varyingProperty,varying,mat3,min,If,sqrt,vec4,sin,Loop,pow,abs,div,floor,fract,select,Continue,normalize,cos,cross,clamp,length,degrees,acos,atan} from 'three/tsl'
+import {cameraPosition,cameraViewMatrix,cameraProjectionMatrix,positionGeometry,screenUV,texture,screenCoordinate,screenSize,Fn,max,distance,dot,exp,smoothstep,add,mul,mix,vec3,sub,float,vec2,varyingProperty,varying,mat3,min,If,sqrt,vec4,sin,Loop,pow,abs,div,floor,fract,select,Continue,normalize,cos,cross,clamp,length,degrees,acos,atan,uniform} from 'three/tsl'
 import {inputs,painted} from './water.js'
 import {projectCloud as cloudPoint} from '../cloudShade.js'
 
@@ -78,6 +78,8 @@ export function distantShore(u,chart){
  const {day,ceiling,air,visibility,turbulence}=inputs(u,'day ceiling air visibility turbulence')
  const m=painted('Surveyed shore',{side:BackSide,depthWrite:false,depthTest:false,transparent:true})
  const ray=varyingProperty('vec3'),mask=texture(chart)
+ // How far the eye is clear of the ground below it. A hill is not a flight.
+ m.clear=uniform(0)
  m.vertexNode=Fn(()=>{
   // Project both hoops of an open cylinder onto the water plane. Keep
   // their true w so the survey follows the ground through a bank or turn.
@@ -112,7 +114,7 @@ export function distantShore(u,chart){
   const fade=smoothstep(0,8500,edge).mul(exp(fog.negate().mul(fog)))
   // Leave real water and its near rock face exposed under the eye.
   const close=smoothstep(110,990,cameraPosition.y).mul(smoothstep(.015,.36,survey.b).oneMinus(),.9,smoothstep(.61,.85,survey.g).mul(-.78).add(1))
-  const alpha=mix(close,1,smoothstep(1800,6200,r)).mul(smoothstep(36000,56000,r).oneMinus(),smoothstep(60,300,cameraPosition.y))
+  const alpha=mix(close,1,smoothstep(1800,6200,r)).mul(smoothstep(36000,56000,r).oneMinus(),smoothstep(60,300,cameraPosition.y),m.clear)
   return vec4(mix(air,ground.mul(light),fade),alpha)
  })()
  m.addEventListener('dispose',()=>chart.dispose())

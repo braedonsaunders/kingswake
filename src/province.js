@@ -647,7 +647,8 @@ export async function province(renderer,chart,g,api,ready){
    map.addEventListener('dispose',()=>{worker.terminate();map.image?.close()})
    worker.postMessage({cover,canopy,ponds,coast},coast.map(r=>r.buffer))
   }
-  sea.distance.visible=camera.position.y>60&&!!sea.distance.ready
+  const above=sea.distance.material.clear.value=camera.position.y>60?T.MathUtils.smoothstep(camera.position.y-Math.max(0,chart.fast(camera.position.x,camera.position.z)),24,60):0
+  sea.distance.visible=above>0&&!!sea.distance.ready
   g.weather={rain:rain.value,storm:storm.value,flash:flash.value}
   // Predict whether this frame will refresh the near shadow map so traffic, towns
   // and throng avoid stacking streaming, rigging or clip baking onto a shadow frame.
