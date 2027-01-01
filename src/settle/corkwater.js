@@ -127,7 +127,7 @@ function dryingStage(m){
 
 function rescue(kit){
  const y=-kit.site.y
- let boat,net,proof
+ let boat,net,proof,spare
  function links(b,x,y,z){
   for(let i=0;i<9;i++){
    const m=b.at(x,y-i*.144,z,i*PI/2)
@@ -165,9 +165,21 @@ function rescue(kit){
    net.visible=show&&rec?.s!==3
    if(show){boat.bob(t);net.position.y=y+.044*sin(1.5*t)}
   }
-  const kept=(rec||done)?.b?.[0]===1
-  if(kept&&!proof)proof=kit.part(m=>links(m,0,0,0),-3.05,kit.ground(-3.05,9.7)+1.74,9.7)
-  if(proof)proof.visible=kept
+  const choice=done?.b?.[0]
+  if(choice===1&&!proof){
+   const p=kit.site.settle.props.find(p=>p.torn)
+   proof=kit.part(m=>{
+    const b=m.at(0,0,0,p.a)
+    links(b,1.38,1.65,.08)
+    b.cord([[1.38,1.58,.08],[1.38,1.82,-.04],[1.38,1.8,.07],[1.38,1.58,.08]],.018,twine)
+   },p.x,kit.ground(p.x,p.z),p.z)
+  }
+  if(proof)proof.visible=choice===1
+  if(choice===0&&!spare)spare=kit.part(m=>{
+   m.put('fishbasket',0,0,0,.7,1.06)
+   m.put('fishbasket',.72,.01,.14,-.26,.94)
+  },-14.3,kit.ground(-14.3,.2),.2)
+  if(spare)spare.visible=choice===0
  }
 }
 
