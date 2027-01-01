@@ -1,3 +1,4 @@
+import {earn} from '../shared/regard.js'
 import {colours,validFlag,hasFlag,flying} from '../shared/colours.js'
 import {hulls,range} from '../shared/navy.js'
 import {weatherAt} from '../shared/skies.js'
@@ -32,10 +33,15 @@ export function believe(world,observer,p){
  }
  const dim=isNight(now)?s.unlit?.38:.72:1
  const light=dim*(1-.42*weatherAt(now,s.x,s.z).rain)*(1-.83*fogAt(now,s.x,s.z).inside)
+ if(now-look.last>1)look.visible=false
  const dt=Math.min(.5,now-look.last)
  look.last=now
- if(d>520*light){look.seen=Math.max(0,look.seen-dt*2);return result}
- if(flag!==look.flag){look.why='Changed colours in sight';look.flag=flag}
+ if(d>520*light){look.visible=false;look.seen=Math.max(0,look.seen-dt*2);return result}
+ if(flag!==look.flag){
+  if(look.visible)look.why='Changed colours in sight'
+  look.flag=flag
+ }
+ look.visible=true
  const h=hulls[s.hull],crew=s.officers?.captain?.people||p.look?.people||'human'
  const stern=(observer.z-s.z)*Math.cos(s.yaw)-(observer.x-s.x)*Math.sin(s.yaw)
  const distance=d/light
@@ -48,4 +54,47 @@ export function believe(world,observer,p){
   else if(distance<240&&h?.people!==flag&&look.seen>9)look.why='Made out the hull'
  }
  return {...result,believed:look.why?'':flag,exposed:!!look.why,why:look.why||''}
+}
+
+export function hoist(world,p,id){
+ const s=p.ship
+ if(!s.active||s.hp<=0||s.board||id!==''&&!hasFlag(p,id)||id===flying(s))return
+ if(id&&hulls[s.hull].oared)return world.msg('You need a ship with a flagstaff.','',p.id)
+ s.ensign=id
+ world.msg(id?colours[id].name+' aloft · Strike it before firing.':'Home colours aloft','canvas',p.id)
+}
+
+// A company lets its own colours close. Others get only the distance
+// it takes the lookout to judge whether this is worth a chase.
+export function passes(world,e,p){
+ const s=p?.ship
+ if(!flying(s)||e.contract||e.testing||e.lock||e.hunt==='warden'||e.company===5||
+    e.hitAt>world.w.time-30||e.aimAt>world.w.time)return false
+ const look=believe(world,e,p)
+ if(!look.flag)return false
+ const track=watches.get(e)?.get(s)
+ if(!track)return false
+ if(!look.believed&&!look.exposed)return true
+ if(look.exposed){
+  if(!track.warned)world.msg(e.name+' · '+look.why,'toll',p.id)
+  track.warned=true
+  return false
+ }
+ const own=validFlag(e.fit?.paint)?e.fit.paint:hulls[e.hull]?.people
+ const close=look.believed===own||e.pie!==undefined&&look.believed==='krell'||
+  e.haven&&look.believed==='vesk'||e.hunt==='night'&&look.believed==='gral'
+ const clear=close||range(s,e)>(e.hunt?185:e.haven?235:e.pie!==undefined?155:210)
+ if(look.believed&&!track.hail&&range(s,e)<340){
+  world.msg(e.name+' · '+(close?'Answers your flag':'Watching your colours'),'bell',p.id)
+  track.hail=true
+ }
+ return clear
+}
+
+export function betray(world,s,p){
+ const id=flying(s),now=world.w.time
+ if(!id||!p||s.brokenColours>now)return
+ s.brokenColours=now+90
+ earn(p,{[id]:-8})
+ world.msg('Fired under the '+colours[id].name+' · Standing −8. The watch knows you.','toll',p.id)
 }
