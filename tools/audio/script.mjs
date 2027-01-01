@@ -43,6 +43,7 @@ const accent='thick Québécois accent'
 // Wording that has changed since the last recording session.
 const pending={
  'hunt.bows':'orr-before orr-after ved-before ved-after',
+ 'hunt.gale':'offer page end after',
  'hunt.cinder':'offer page end after',
  'hunt.sedge':'offer page end after',
  "story":"arrival",
@@ -203,7 +204,7 @@ export function script(){
   list.push({id,key,clips})
  }
  for(const p of bowmen)for(const k of ['before','after'])add('hunt.bows.'+p.id+'-'+k,p[k],p.voice,p.voice)
- for(const job of townJobs.filter(j=>j.id==='town-sedge'||j.id==='town-cinder')){
+ for(const job of townJobs.filter(j=>['town-sedge','town-cinder','town-gale'].includes(j.id))){
   const id='hunt.'+job.id.slice(5)+'.'
   for(const [k,t] of Object.entries({offer:job.offer,page:job.steps[0].text,end:job.steps[1].text,after:job.after}))add(id+k,t,n)
  }

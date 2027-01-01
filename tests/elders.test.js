@@ -1,3 +1,5 @@
+import {windDrift,summitWind,nearbyGrove} from '../shared/grove.js'
+import {looseArrow,arc} from '../shared/combat.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
@@ -9,7 +11,7 @@ import {obscured} from '../server/field.js'
 import {bloodAction,hideDamage,surveyDens} from '../server/greatBeasts.js'
 import {hitAnimal} from '../server/hunt.js'
 import {launch} from '../shared/skiffs.js'
-import {specs,estimate,design} from '../shared/navy.js'
+import {specs,estimate,design,sailing,windAt} from '../shared/navy.js'
 
 function pair(kind){
  const world=new World(),{w,marches:game}=world,v=w.province,home=dens[kind]
@@ -124,4 +126,135 @@ test('ember roar lights a wet log without burning the crew and staggers only ahe
  assert.ok(!back.stun)
  assert.equal(p.travel.kindled,w.time+20)
  assert.ok(v.fields.some(f=>f.hearth))
+})
+
+test('the front stirs the needles before it carries a jump and turns a shot, with still air behind real stone',()=>{
+ const {p,e,w,v,tick,home,game}=pair('galebreaker'),a=game.t
+ assert.ok(a.height(home.x,home.z)>9&&!reserveAt(home.x,home.z))
+ tick(26)
+ assert.equal(e.move,'crosswind')
+ assert.ok(e.fromWind-w.time>.5)
+ assert.equal(summitWind(v,a,p.travel,w.time,true).warning,true)
+ assert.equal(summitWind(v,a,p.travel,w.time),undefined)
+ tick(7)
+ const wind=summitWind(v,a,p.travel,w.time)
+ assert.ok(wind.z>.9)
+ assert.ok(windDrift(true,false)>windDrift(false,false))
+ assert.equal(windDrift(true,true),0)
+ assert.ok(looseArrow({yaw:0,pitch:0},'plain',wind).v.z>0)
+ assert.ok(looseArrow({yaw:Math.PI,pitch:0},'plain',wind).v.z>55)
+ const rock=nearbyGrove(a.source,home.x,home.z,40).find(o=>o.type==='rock'&&o.height>1.2)
+ assert.ok(rock)
+ assert.equal(summitWind(v,a,{x:rock.x,z:rock.z+1.8},w.time),undefined)
+ tick(25)
+ assert.equal(summitWind(v,a,p.travel,w.time),undefined)
+ v.holds=[{x:home.x+399,z:home.z}]
+ surveyDens(game,[p.travel])
+ assert.equal(v.tracks[e.id],undefined)
+})
+test('a stoop commits early enough to sidestep, and the second hunter can shoot the sail in the air',()=>{
+ for(const wing of [false,true]){
+  const {world,p,q,e,w,tick,home,game}=pair('galebreaker')
+  for(const o of [p,q]){o.travel.z=home.z+10;o.travel.y=game.t.height(o.travel.x,o.travel.z)}
+  q.tool='bow';q.gear.bow=1
+  tick(70)
+  assert.equal(e.phase,'fly')
+  assert.equal(e.move,'stoop')
+  assert.ok(e.launch-w.time>1.5)
+  if(wing){
+   const r=q.travel,dx=e.x-3.67*Math.cos(e.yaw)-r.x,dz=e.z-3.67*Math.sin(e.yaw)-r.z
+   r.yaw=Math.atan2(dx,-dz)
+   r.pitch=Math.atan2(game.t.height(e.x,e.z)+9.85-r.y-1.61,Math.hypot(dx,dz))-.014
+   world.action(q,{type:'combat',move:'attack'})
+  }else{
+   tick(4)
+   p.travel.x-=5
+  }
+  tick(20)
+  assert.equal(p.hp,100)
+  assert.equal(e.phase,'rest')
+  assert.equal(!!e.pinned,wing)
+  if(wing){
+   assert.ok(e.open>w.time)
+   hitAnimal(game,e,p.travel,2000)
+   for(const o of [p,q]){
+    assert.equal(o.goods.hawkfeather,18)
+    assert.ok(o.gifts.windcall)
+   }
+  }
+ }
+})
+test('Wind-Call spends Will once, turns a hostile shaft at six metres, and reaches the helm from the crew',()=>{
+ const {world,p,q,e,game,w,tick}=pair('galebreaker')
+ hitAnimal(game,e,q.travel,14)
+ hitAnimal(game,e,p.travel,2000)
+ p.will=29
+ bloodAction(world,p,{tap:true})
+ assert.equal(p.untilBlood,0)
+ p.will=80
+ bloodAction(world,p,{tap:true});bloodAction(world,p,{tap:true})
+ assert.equal(p.will,50)
+ assert.equal(p.travel.sideWind,w.time+12)
+ const r=p.travel
+ const shot={source:{id:-6,wild:true},pos:{x:r.x,y:r.y+1.53,z:r.z+7},v:{x:0,y:0,z:-26},damage:40,t:0,life:1}
+ game.combat.shots.push(shot)
+ tick()
+ assert.ok(shot.turned)
+ assert.ok(Math.abs(shot.pos.z-r.z-6)<.01)
+ assert.ok(Math.abs(shot.v.x)>10)
+ tick(8)
+ assert.equal(p.hp,100)
+ const s=p.ship
+ s.active=true;s.yaw=windAt(w.time).yaw+Math.PI
+ q.travel=null;q.ship=s;q.mate=p.id
+ const speed=sailing(s,w.time).top
+ bloodAction(world,q,{tap:true})
+ assert.equal(q.will,70)
+ assert.equal(sailing(s,w.time).rel,0)
+ assert.ok(sailing(s,w.time).top>speed)
+ assert.equal(s.fairWind,w.time+12)
+ assert.deepEqual(sailing(s,w.time+12).wind,windAt(w.time+12))
+})
+test('long fletching flies farther and drops less on the same bow',()=>{
+ const {world,p,game,tick}=pair('galebreaker')
+ p.tool='bow';p.gear.bow=1;p.goods.hawkfeather=1
+ const fire=()=>{world.action(p,{type:'combat',move:'attack'});return game.combat.shots.at(-1)}
+ const a=fire()
+ tick(8)
+ world.action(p,{type:'combat',move:'arrowKind',k:'hawkfeather'})
+ const b=fire()
+ assert.ok(b.life*b.v.z<a.life*a.v.z)
+ assert.ok(arc(b.pos,b.v,-27/b.v.z).y>arc(a.pos,a.v,-27/a.v.z).y)
+ assert.equal(p.goods.hawkfeather,0)
+ assert.equal(p.arrowKind,'plain')
+})
+
+test('the wing stays torn through a retreat, and a new hunter later finds the whole animal',()=>{
+ const {world,p,q,e,game,tick,beast}=pair('galebreaker')
+ const left=p.travel,right=q.travel
+ q.tool='bow';q.gear.bow=1
+ right.yaw=Math.atan2(-.28,right.z-e.z-.45)
+ right.pitch=Math.atan2(e.y-right.y-.08,right.z-e.z-.45)-.02
+ world.action(q,{type:'combat',move:'attack'})
+ tick(4)
+ assert.ok(e.pinned)
+ p.travel=q.travel=null
+ tick(7)
+ assert.ok(!beast())
+ p.travel=left;q.travel=right
+ tick(7)
+ const hurt=beast()
+ assert.ok(hurt.pinned)
+ assert.equal(hurt.hp,e.hp)
+ p.jobs.open['town-gale']={s:1,b:[],n:0}
+ hitAnimal(game,hurt,p.travel,hurt.hp)
+ tick(125)
+ assert.ok(p.jobs.done['town-gale'])
+ assert.ok(q.gifts.windcall)
+ assert.ok(!beast())
+ const fresh=world.add('newhand','Newhand')
+ fresh.travel={x:left.x,z:left.z,y:left.y,yaw:0,pitch:0,steps:0}
+ tick(5)
+ assert.equal(beast().hp,beast().maxHp)
+ assert.ok(!beast().pinned)
 })
