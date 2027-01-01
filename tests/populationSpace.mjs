@@ -12,7 +12,7 @@ import {streetPeople} from '../server/citizens.js'
 const kind=process.argv[2]||'keeper'
 let key
 const v=await voyage('population-space',({w,world,p,ashore,at})=>{
- w.time=605;p.first={s:9}
+ w.time=605;p.shipless=false
  if(kind==='keeper'){
   const b=homeAt(world.atlas.source,-221,19).pens.find(b=>b.kind==='sheepfold')
   const q=counter(b)

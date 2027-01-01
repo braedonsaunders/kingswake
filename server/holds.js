@@ -37,7 +37,6 @@ import {berthOf,jettyBox,jettyEnd,isPier,stageFor,stagingSpot,watchFishing} from
 import {ownId,traders,duesOf} from '../shared/harbours.js'
 import {specs,beamOf} from '../shared/navy.js'
 import {maple,layOfLand,landOf,buildsOf,onSurface,DAY,reach,hours,span,partOf,grades,traits,wants,newcomer,census,nextSettlers,goalsOf,slotsOf,placeName,soilAt,wornBy,lengthOf,whereIs} from '../shared/holds.js'
-import {thanks} from '../shared/firstLight.js'
 import {arrival,along,play,tagAction} from './kids.js'
 import {consider,guardTown,tickCallers,landed,shoo,callOf} from './callers.js'
 import {bearing} from '../shared/raids.js'
@@ -57,11 +56,6 @@ const detail=(v,h)=>(v.hearths??={})[h.id]??={stock:newStore(),lines:{},board:{}
 
 // ---- Founding --------------------------------------------------------------
 export function found(world,p,b){
- // A fire lit together is the first fire of everybody standing at it.
- for(const o of [p,...beside(world,p,60)])if(o.first&&o.first.s<2){
-  if(o.first.s===0)o.first.owed=true
-  Object.assign(o.first,{s:2,h:b.id})
- }
  const v=world.w.province,list=v.holds??=[],{name}=placeName(b.x,b.z,list.map(h=>h.name))
  const h={id:b.id,name,x:b.x,z:b.z,sideSign:true,grade:0,owner:p.id,with:[],born:round(world.w.time)};list.push(h)
  const d=detail(v,h);d.next=world.w.time+4;d.provisions=true
@@ -790,7 +784,6 @@ function ashore(world,c){
   const names=arrive(world,c,b.n,at);c.cry(d.folk.at(-1),'ashore')
   d.next=w.time+70+random()*50;d.crossing=round(b.in-b.at)
   world.emit({type:'hold',op:'came',id:h.id,name:h.name,who:names,first:d.folk.length===b.n,next:d.next,crossing:d.crossing})
-  for(const p of world.active.values())if(p.first?.s===2&&p.first.h===h.id){p.first.s=3;delete p.first.h;give(p,{gold:thanks});world.emit({type:'first',only:p.id,op:'done',name:h.name,gold:thanks,who:names})}
  }else if(b.k==='trade'){
   const market=c.near().some(b=>b.done&&(b.kind==='market'||b.as==='market')&&d.folk.some(q=>q.j===b.id)),pier=b.quay&&c.near().find(b=>b.done&&b.kind==='harbour'&&d.folk.some(q=>q.j===b.id))
   if(pier){

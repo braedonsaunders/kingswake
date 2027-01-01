@@ -19,7 +19,7 @@ function lake(){
  w.time=680;w.yearStart=yearStartFor(w.time,1,7)
  checkIce(world)
  const p=world.add('pilot','Pilot')
- p.first={s:5};p.travel={...floe};p.district=''
+ p.shipless=false;p.travel={...floe};p.district=''
  return {world,w,p,chart:world.atlas,land:w.province}
 }
 const mounts=['car','horse','buggy','carriage']

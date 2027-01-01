@@ -145,14 +145,14 @@ export const MEETING_KINDS={
   returnShipAsk:'Hail the bareheaded rower and toss his hat across',
   sound:'splash',
   pickLines:[
-   'You fish the tall silk topper out of the chop, feather still proud. Stitched inside the brim: "O. Penn, Esq. Keep dry if found."',
+   'You fish the fur cap out of the chop, sodden but whole. Stitched inside the brim: "O. Penn, Esq. Keep dry if found."',
    'You lift the cream straw hat over the gunwale. Pencilled on the sweatband: "B. Winnow. Do not lend to a south breeze."',
-   'You hook the felt tricorne aboard and shake the lake from the plume. Inside is sewn: "A. Quince. Reward: one sincere bow."'
+   'You hook the red cap aboard and shake the lake from the felt. Inside is sewn: "A. Quince. Reward: one sincere bow."'
   ],
   returnLines:[
-   'The bareheaded rower claps the damp topper straight onto his head: "My good hat! The squall had it off me three miles back. You have saved my Sunday."',
+   'The bareheaded rower claps the damp cap straight onto his head: "My good hat! The squall had it off me three miles back. You have saved my Sunday."',
    'He settles the straw hat over his brow and raises an oar: "Half the lake I have rowed looking for that crimson band. Bless your sharp eyes."',
-   'He sets the wet tricorne square on his ears with a grin: "A man bareheaded on open water is practically barefoot. My deepest thanks."'
+   'He sets the wet cap square on his ears with a grin: "A man bareheaded on open water is practically barefoot. My deepest thanks."'
   ]
  },
  mist:{

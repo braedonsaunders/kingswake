@@ -101,29 +101,22 @@ const diver=armourSet({
 })
 
 // --- Lighthouse Keeper (beacon) ----------------------------------------------
-const ochre=g=>finish([0x7c5c22,0x9e7527,0xbd8d2e][g-1],.05,.6-.04*g)
+const ochre=g=>finish([0x7c5c22,0x9e7527,0xbd8d2e][g-1],.01,.92-.02*g)
 const navy=g=>metal(g,[0x2e3b46,0x274257,0x1d4b68])
 const lamp=finish(0xffd77a,.1,.2,.95)
 const beacon=armourSet({
  drape:true,
- palette:g=>({g,oil:ochre(g),steel:navy(g),trim:brass(g)}),
+ palette:g=>({g,cloth:ochre(g),steel:navy(g),trim:brass(g)}),
  palm:()=>leather,
  knuckle:p=>p.trim,
  boot:()=>black,
  bootTrim:p=>p.trim,
  head(b,p){
-  const {oil,trim:br}=p
-  // Wide ribbed sou'wester hat with a long storm-fan tail down the neck.
-  b.shell(oil,[[0,11.4,14.2],[8,11.2,13.6],[13.5,8.2,10.2],[15,.15]])
-  const brim=(a,t)=>{
-   const back=Math.max(0,cos(a-PI))
-   const w=11.4+(11+11*back)*t,d=14.2+(11+14*back)*t
-   const y=1.5-t*(4.2+7.5*back*back)+t*2.4*Math.max(0,cos(a))
-   return [w*sin(a),y,-d*cos(a)]
-  }
-  b.grid(oil,b.far?14:48,4,(u,i)=>brim(tau*u,i/3))
-  b.wire(black,arc(b.far?14:48,u=>brim(tau*u,1)),.55)
-  // Riveted brass Fresnel brow headlamp with glowing warm lens & vertical brass bezel.
+  const {trim:br}=p
+  // The lantern sits above a shallow kettle brim.
+  b.shell(p.steel,[[0,11.4,14.2],[8,11.2,13.6],[13.5,8.2,10.2],[15,.15]])
+  b.shell(p.steel,[[-3,18,21],[1,11.4,14.2]])
+  b.oval(br,-3,18,21,0,.45)
   b.ball(br,0,6.8,-14.6,4.2,4.4,3.4,10)
   b.disc(lamp,0,6.8,-17.8,3.2,.5)
   if(!b.far){
@@ -134,13 +127,13 @@ const beacon=armourSet({
   }
  },
  chest(b,p,f){
-  const {oil,steel,trim:br}=p
-  b.shell(oil,[[108,19.6,16.8,-3],[124,20.8,17.8,-3],[139,22.4,19,-3],[151,14.8,13.4,-2]])
+  const {cloth,steel,trim:br}=p
+  b.shell(cloth,[[108,19.6,16.8,-3],[124,20.8,17.8,-3],[139,22.4,19,-3],[151,14.8,13.4,-2]])
   // Storm-steel bib plates + tall ochre collar + flowing rain cape.
   b.shell(steel,[[124,21.4,18.6,-3],[144,22.8,19.6,-3],[152,15.4,14,-2]],{lo:-1.35,hi:1.35})
   b.oval(br,124.5,21.6,18.8,-3,.48,-1.35,1.35)
-  b.shell(oil,[[148,14.2,13.4,-2],[156,15.6,14.8,-2]],{lo:.6,hi:tau-.6})
-  cape(b,f,oil,br,76,30)
+  b.shell(cloth,[[148,14.2,13.4,-2],[156,15.6,14.8,-2]],{lo:.6,hi:tau-.6})
+  cape(b,f,cloth,br,76,30)
   trunk(b,f)
   if(!b.far){
    for(let j=0;j<4;j++)for(const s of sides){
@@ -152,17 +145,17 @@ const beacon=armourSet({
   }
  },
  hips(b,p){
-  b.band(p.oil,100.5,21,17.6,-2,10.5)
+  b.band(p.cloth,100.5,21,17.6,-2,10.5)
   strap(b,101,22.2,19,-2,6,p.trim)
   if(!b.far)b.ball(p.trim,17.5,98,-12,2.8,4.2,2.8,8)
  },
  arm(b,p){
-  if(!b.far)sleeve(b,p.oil,black)
-  b.shell(p.oil,[[131,10.8,11.8],[143,13.2,13.4],[150,9.2],[153,.15]])
+  if(!b.far)sleeve(b,p.cloth,black)
+  b.shell(p.cloth,[[131,10.8,11.8],[143,13.2,13.4],[150,9.2],[153,.15]])
   b.oval(p.trim,131.5,11,12,0,.52)
  },
  cuff(b,p){
-  b.shell(p.oil,[[0,5.2],[9,6.9],[17,8.8]])
+  b.shell(p.cloth,[[0,5.2],[9,6.9],[17,8.8]])
   b.shell(p.steel,[[3,5.8],[13,7.9]],{lo:-1.4,hi:1.4})
   if(!b.far){
    b.oval(p.trim,1.5,5.7,5.7,0,.48)
@@ -174,12 +167,12 @@ const beacon=armourSet({
   if(!b.far)strap(b,79,10.5,14,0,3.4,p.trim)
  },
  knee(b,p){
-  b.ball(p.oil,0,52,-7.8,7.4,8,4.1)
+  b.ball(p.cloth,0,52,-7.8,7.4,8,4.1)
   if(!b.far)b.disc(p.trim,0,52,-11.7,3.1,.65)
  },
  greave(b,p){
   b.shell(black,[[10,6.6,7.8],[28,8.5,9.5],[44,9.5,10.4]])
-  b.band(p.oil,41,9.8,10.8,0,6.5)
+  b.band(p.cloth,41,9.8,10.8,0,6.5)
   if(!b.far)for(const y of [17,31])strap(b,y,7.8+(y-17)*.11,9.1+(y-17)*.09,0,2.5,p.trim)
  }
 })
@@ -372,11 +365,10 @@ const crease=armourSet({
  boot:()=>black,
  bootTrim:p=>p.steel,
  head(b,p){
-  // Vintage striped wool tuque + pom-pom + strapped iron-wire catcher's cage mask.
-  b.shell(maroon,[[2,11.4,14],[10,11,13.2],[15.5,6.8,8.5],[17,.15]])
+  // A blued skullcap and a leather-lined cage.
+  b.shell(p.steel,[[2,11.4,14],[10,11,13.2],[15.5,6.8,8.5],[17,.15]])
   b.band(cream,6.5,11.6,13.9,0,3.2)
   b.band(maroon,2.5,11.8,14.3,0,3.4)
-  b.ball(cream,0,18.2,1,3.2,3.2,3.2,8)
   // Moulded pale-leather goalie face mask rim + front vertical wire cage frame.
   b.shell(cream,[[-10.5,10.4,14.4,-1.2],[-2,11.4,15.6,-1.2],[3.5,11,14.8,-1]],{lo:-1.28,hi:1.28})
   ring(b,p.steel,0,-3.2,-16.2,7.6,6.4,.44)
@@ -387,7 +379,7 @@ const crease=armourSet({
   }
  },
  chest(b,p){
-  // Striped vintage wool sweater over thick quilted leather goalie chest protector.
+  // Bordered wool tunic over thick quilted leather goalie chest protector.
   b.shell(maroon,[[108,20,17.2,-3],[124,21.2,18.4,-3],[140,22.8,19.6,-3],[151,14.8,13.2,-2]])
   b.band(cream,120,21.2,18.4,-3,5.2)
   b.band(cream,134,22.6,19.6,-3,5.2)

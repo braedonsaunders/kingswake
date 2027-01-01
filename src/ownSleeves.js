@@ -1,10 +1,10 @@
 // The sleeves one looks down all day, cut like the clothes one has on: loose
 // linen gathered into a wristband, a jersey with a ribbed welt, or a coat with
-// its cuff turned back over two buttons. Decimetres, +Y from the wrist to the
+// its cuff turned back. Decimetres, +Y from the wrist to the
 // elbow, the outside of the arm towards +X.
 import * as T from 'three/webgpu'
 import {weave} from './webgpu/imageSleeves.js'
-import {kindOf,slotOf,lookOf} from '../shared/looks.js'
+import {lookOf} from '../shared/looks.js'
 import {armour,makes,wornOf} from '../shared/armour.js'
 const {sin,cos,PI,min,max,exp,hypot,abs}=Math,TAU=PI*2
 const step=(x,a,b)=>{const t=max(0,min(1,(x-a)/(b-a)));return t*t*(3-2*t)}
@@ -57,12 +57,11 @@ const cuts={
  }
 }
 // --- the cloth itself
-const sorts=new Map(),forms=new Map(),bone=()=>sorts.get('bone')||(sorts.set('bone',new T.MeshStandardMaterial({color:0x9c8767,roughness:.42})),sorts.get('bone')),horn=()=>sorts.get('horn')||(sorts.set('horn',new T.MeshStandardMaterial({color:0x2a1c12,roughness:.36})),sorts.get('horn'))
+const sorts=new Map(),forms=new Map()
 function cloth(kind){
  if(sorts.has(kind))return sorts.get(kind)
- const m=new T.MeshStandardMaterial({name:'Own '+kind,roughness:kind==='shirt'?.86:.95,side:T.DoubleSide}),band={value:new T.Vector4(1,1,1,0)}
- m.userData.band=band
- m.kw=weave(kind,band.value)
+ const m=new T.MeshStandardMaterial({name:'Own '+kind,roughness:kind==='shirt'?.86:.95,side:T.DoubleSide})
+ m.kw=weave(kind)
  sorts.set(kind,m);return m
 }
 // When rowing, the distance from shoulder to elbow changes with the reach.
@@ -98,27 +97,17 @@ function build(kind,short){
   part.computeVertexNormals()
   const m=new T.Mesh(part,cloth(kind));m.castShadow=m.receiveShadow=true;g.add(m)
  }
- const button=(y,r,size,mat)=>{
-  const b=new T.Group(),a=PI*.42,disc=new T.Mesh(new T.LatheGeometry([[1,-.2],[1,.36],[.9,.5],[.72,.44],[.5,.32],[0,.3]].map(([x,h])=>new T.Vector2(x*size,h*size)),22),mat)
-  disc.rotation.z=-PI/2;b.add(disc);b.position.set(cos(a)*r,y,sin(a)*r);b.rotation.y=-a;disc.castShadow=true;g.add(b)
- }
- if(kind==='shirt')button(.225,.553,.05,bone())
- if(kind==='coat'){button(.34,.643,.07,horn());button(.84,.667,.07,horn())}
  forms.set(key,g);return g.clone()
 }
 // What comes down to the wrist of somebody dressed like this, and its dye.
 // Nothing here for quilting and mail, which have a sleeve of their own.
-const jersey=new Set(['gansey','cable','stripes'])
 export function sleeveOf(p){
  const body=armour[wornOf(p,'body')]
  if(body?.show.shell)return {kind:makes[body.make]?.coat?'coat':'knit',dye:body.show.dye}
  if(body)return body.show.wear==='furcoat'?{kind:'coat',dye:body.show.dye}:body.make==='hide'?{kind:'coat',dye:body.show.dye}:null
- const l=p?.look?.wear?p.look:lookOf(p||{},true),wear=l.wear||[],over=wear.find(n=>kindOf(n)==='coat'),whole=wear.find(n=>slotOf(n)==='whole'),top=wear.find(n=>slotOf(n)==='top')
- if(over)return {kind:'coat',dye:l.second}
- if(whole)return {kind:whole==='suit'?'coat':'shirt',dye:whole!=='robe'&&whole!=='gown'&&kindOf(whole)==='gown'?l.bottom:l.top}
- return {kind:jersey.has(top)?'knit':'shirt',dye:l.top,band:top==='stripes'}
+ const l=p?.look?.wear?p.look:lookOf(p||{},true)
+ return {kind:l.wear.includes('hide')?'coat':'shirt',dye:l.wear.includes('gown')?l.bottom:l.top}
 }
-const plain=new T.Color(0xe6dcc4)
 // Puts the right one on an arm whose own quilted sleeve is the given child.
 export function cutSleeve(arm,quilt,p){
  const want=sleeveOf(p),kind=want?.kind||null
@@ -127,7 +116,7 @@ export function cutSleeve(arm,quilt,p){
   if(kind)arm.add(arm.userData.cloth=build(kind,!quilt))
   if(quilt)quilt.visible=!kind
  }
- if(kind){const m=cloth(kind);m.color.setHex(want.dye??0xb9ab8c);if(kind==='knit')m.userData.band.value.set(plain.r,plain.g,plain.b,want.band?1:0)}
+ if(kind)cloth(kind).color.setHex(want.dye??0xb9ab8c)
  return kind
 }
 

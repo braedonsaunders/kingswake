@@ -101,7 +101,7 @@ test('sailing craft lie apart from one another in winter, leave without a jump a
 })
 test('every hull stops at the edge, can turn and back away, and is cut out if the ice closes round her',()=>{
  for(const hull of Object.keys(hulls)){
-  const {world,w,chart}=lake(),p=world.add('pilot','Pilot');p.first={s:4};p.travel=null;p.atYard=false;w.fleet.enemies=[]
+  const {world,w,chart}=lake(),p=world.add('pilot','Pilot');p.shipless=false;p.travel=null;p.atYard=false;w.fleet.enemies=[]
   const s=p.ship,h=(Object.assign(s,vessel(p.id,s,hull),{uid:s.uid}),specs(s))
   // From the middle of the track at the ice beside it.
   let north=720;while(!bearingIce(chart,-21760,north))north--
@@ -125,7 +125,7 @@ test('every hull stops at the edge, can turn and back away, and is cut out if th
 test('a preview is seen and stood upon by one person, stays through a restart, and changes nothing for anybody else',()=>{
  const {world,w,chart}=lake(7,7),said=[];world.emit=m=>{if(m.text)said.push([m.only,m.text])}
  const a=world.add('a','A'),b=world.add('b','B'),year=w.yearStart
- for(const p of [a,b]){p.first={s:5};p.travel={...floe,y:.3,x:floe.x};p.district=''}
+ for(const p of [a,b]){p.shipless=false;p.travel={...floe,y:.3,x:floe.x};p.district=''}
  assert(!bearingIce(chart,floe.x,floe.z))
  world.action(a,{type:'season',op:'preview',month:1})
  assert.equal(a.preview,1);assert(!said.some(m=>m[0]!==a.id))
@@ -156,7 +156,7 @@ test('a preview is seen and stood upon by one person, stays through a restart, a
  for(const month of [13,-1,1.5,'1',null]){next.action(back,{type:'season',op:'preview',month});assert.equal(back.preview,0)}
 })
 test('an old save without any of this loads, and a winter lake can be previewed as summer',()=>{
- const {world,w,chart}=lake(1,7),p=world.add('a','A');p.first={s:5};delete p.preview
+ const {world,w,chart}=lake(1,7),p=world.add('a','A');p.shipless=false;delete p.preview
  p.travel={...floe};world.tick();assert(p.onIce)
  world.action(p,{type:'season',op:'preview',month:7})
  assert(!p.onIce&&!chart.water(p.travel.x,p.travel.z));assert(bearingIce(chart,floe.x,floe.z))

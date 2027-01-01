@@ -7,7 +7,7 @@ const only=process.argv[2]?.split(',')||['watchtower','beacon','wall']
 const spots={}
 const v=await voyage('ladders',({world,p,w,ashore})=>{
  const {atlas}=world
- p.first={s:9};p.god=true;w.time=700
+ p.shipless=false;p.god=true;w.time=700
  // The flattest bit of shore there is, clear of the towns.
  let best=null
  for(let i=0;i<4000;i++){const x=-21420+(i%64)*14-448,z=-2930+Math.floor(i/64)*14-434;let lo=1e9,hi=-1e9;for(let a=-14;a<=14;a+=7)for(let c=-8;c<=8;c+=8){const y=atlas.height(x+a,z+c);lo=Math.min(lo,y);hi=Math.max(hi,y)}if(lo>1.5&&hi<30&&(!best||hi-lo<best.d))best={x:Math.round(x),z:Math.round(z),y:hi,d:hi-lo}}

@@ -9,7 +9,7 @@ import {company,touches,tune} from '../shared/greatFolk.js'
 const plan={west:[2,[1.2,-1.6],[4.4,-2.2]],oak:[0,[-2.6,2.5],[0,2.35]],veil:[0,[-3.2,3.2]],thorn:[0,[-1.2,-2.6],[2.2,.1]],cairn:[1,[-3.3,3.6]],elm:[0,[1.9,-3],[1.2,-8.5]],lamp:[1,[-2.9,-1.6]],saint:[2,[-1.3,1.9]],salt:[1,[2.6,1.4],[4.7,2.4]],kiln:[3,[0,5]],rook:[0,[-1,-2.9],[3.7,-2.6]],white:[1,[.6,4.2],[0,-6.6]],crown:[2,[-2.2,4.3]],pine:[2,[.2,3.6]],drift:[1,[0,0]],ash:[0,[-4.1,.9]],bell:[0,[1.2,0]],tarn:[0,[-2.4,-.8]]}
 const id=process.argv[2]||'west',fail=m=>{throw Error(m)};let d,l
 const v=await voyage('great-'+id,({p,w,world,ashore})=>{
- w.time=+process.env.T||640;p.first={s:9};d=district(world.atlas,world.atlas.ports.find(k=>k.id===id));l=d.lots.find(l=>l.great)
+ w.time=+process.env.T||640;p.shipless=false;d=district(world.atlas,world.atlas.ports.find(k=>k.id===id));l=d.lots.find(l=>l.great)
  const q=d.world(l.x,l.z+l.great.Z+3.4);ashore(q.x,q.z,l.y,d.yaw);p.places=['a'];p.great=Object.fromEntries(['a','b','c','d','e'].map(k=>[k,1]));if(id==='saint')p.hp=40
 },{width:+process.env.W||1100,height:+process.env.H||660,quality:process.env.Q||'balanced',dpr:+process.env.DPR||1})
 const {page}=v;page.setDefaultTimeout(5000)

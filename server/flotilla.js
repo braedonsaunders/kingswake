@@ -3,7 +3,7 @@ import {buildLock} from '../shared/shipTrades.js'
 import {vessel,design,defaults,hulls,supply,range,specs,nearest,offset,tiedToPort} from '../shared/navy.js'
 import {mooring,harbours,harbour} from '../shared/harbours.js'
 import {canBoard,gangway} from '../shared/gangway.js'
-import {unsold,osricLine} from '../shared/firstLight.js'
+import {boatless,noShip} from '../shared/start.js'
 import {emptyGoods} from './goods.js'
 import {fitsPier,controlsPier,rendezvous,delivery,pilotLeg,recallBlock,soundings} from '../shared/flotilla.js'
 
@@ -27,7 +27,7 @@ export function westSlip(world,s,port){
  if(port.id!=='west'||!world.atlas.source)return
  const used=new Set()
  for(const [p,o] of shipsOf(world)){
-  if(s===o||o.waiting||unsold(p)&&!world.active.has(p.id))continue
+  if(s===o||o.waiting||boatless(p)&&!world.active.has(p.id))continue
   if(o.eta){if(o.destination===port.id)used.add(!!o.second);continue}
   if(!o.active&&o.port===port.id||o.pilotage?.port===port.id)used.add(!!o.second)
  }
@@ -38,7 +38,7 @@ export function westSlip(world,s,port){
 }
 export function vacant(world,s,port){
  for(const [p,o] of shipsOf(world)){
-  if(o===s||o===p.ship&&unsold(p)&&!world.active.has(p.id)||port.id==='west'&&!!o.second!==!!s.second)continue
+  if(o===s||o===p.ship&&boatless(p)&&!world.active.has(p.id)||port.id==='west'&&!!o.second!==!!s.second)continue
   if(o.destination===port.id||o.pilotage?.kind==='in'&&o.pilotage.port===port.id||!o.active&&!o.waiting&&!o.eta&&o.port===port.id)return false
  }
  return true
@@ -51,7 +51,7 @@ export function moored(world,except,anchored=false){
  if(list?.at!==world.w.time){
   list={at:world.w.time,all:[]};lying.set(world,list)
   for(const [p,s] of shipsOf(world)){
-   if(world.w.province?.damageAtSea?.['m'+s.id]?.sunk!=null||s.eta||s.pilotage||s.active&&!s.anchor||s.hp<=0||s===(p.own||p.ship)&&unsold(p)&&!world.active.has(p.id))continue
+   if(world.w.province?.damageAtSea?.['m'+s.id]?.sunk!=null||s.eta||s.pilotage||s.active&&!s.anchor||s.hp<=0||s===(p.own||p.ship)&&boatless(p)&&!world.active.has(p.id))continue
    list.all.push({s,x:s.x,z:s.z,yaw:s.yaw,h:specs(s),active:s.active})
   }
  }
@@ -128,7 +128,7 @@ export function register(world,p){
 export function berths(world){
  const list=[]
  for(const [p,s] of shipsOf(world)){
-  if(s===p.ship&&(world.active.has(p.id)||unsold(p)||world.returning?.has(p.id)&&busy(world,p)))continue
+  if(s===p.ship&&(world.active.has(p.id)||boatless(p)||world.returning?.has(p.id)&&busy(world,p)))continue
   const {id,uid,x,z,yaw,port,fit,hull,hp,rig,crew,fire,speed,sail,canvas,heel,rudder,oars,trim,sway,turn,waiting,eta,name,mascot,rented,destination,active,second,harbourPlan}=s
   list.push({id,uid,x,z,yaw,port,fit,hull,hp,rig,crew,fire,speed,sail,canvas,heel,rudder,oars,trim,sway,turn,waiting,eta,name,mascot,rented,destination,active,second,harbourPlan,owner:p.id})
  }
@@ -209,7 +209,7 @@ function destination(world,p,s,q){
 export function takeShip(world,p,s){
  const old=p.ship,{w}=world
  if(old===s)return true
- if(!p.ships.includes(s)||p.mate||unsold(p)||busy(world,p)||old.eta||old.board||old.tow||old.pilotage||old.hp<=0||tiedToPort(w,p))return false
+ if(!p.ships.includes(s)||p.mate||boatless(p)||busy(world,p)||old.eta||old.board||old.tow||old.pilotage||old.hp<=0||tiedToPort(w,p))return false
  if(old.active){
   if(!old.anchor||old.hitAt>w.time-12&&old.hitAt>0||w.fleet.enemies.some(e=>e.hp>0&&range(e,old)<240))return false
   settled(old,old,old.port);old.waiting=true
@@ -221,7 +221,7 @@ export function fleetAction(world,p,a,board){
  const q=p.travel,{w}=world,now=w.time
  const fail=text=>world.msg(text,'',p.id)
  if(p.mate||p.hp<=0||p.down||p.flight||!q||q.deck||q.gang||q.aboard)return fail('Go ashore or into the water first.')
- if(unsold(p))return fail(osricLine)
+ if(boatless(p))return fail(noShip)
  const s=[p.ship,...p.ships].find(o=>o.uid===a.uid)
  if(!s||!['take','send'].includes(a.op))return
  if(s.eta)return fail(s.name+' is already on the way ('+Math.ceil(Math.max(0,s.eta-now))+' s).')
@@ -288,7 +288,7 @@ export function underway(world){
 
 // Trade places alongside an undefended prize. The old ship stays where she lay.
 export function sailPrize(world,p,e){
- if(hulls[e.hull]?.enemy||!p||p.mate||busy(world,p)||unsold(p)||tiedToPort(world.w,p))return false
+ if(hulls[e.hull]?.enemy||!p||p.mate||busy(world,p)||boatless(p)||tiedToPort(world.w,p))return false
  const s=p.ship,other=build(p,design(e),portOf(world,s.port)||world.atlas.ports[0])
  settled(s,s,s.port);s.waiting=true
  Object.assign(other,{x:e.x,z:e.z,yaw:e.yaw,hp:e.hp,rig:e.rig,active:true,anchor:true,crew:Math.min(s.crew,specs(e).hands),

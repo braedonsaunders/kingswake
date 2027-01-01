@@ -1,6 +1,6 @@
 import {voyage,wait} from './harness.mjs'
 import assert from 'node:assert/strict'
-const v=await voyage('refit11',({p,w})=>{w.time=700;p.first={s:9};p.gold=1000;p.travel=null;p.atYard=true;p.ship.active=false},{width:1280,height:720})
+const v=await voyage('refit11',({p,w})=>{w.time=700;p.shipless=false;p.gold=1000;p.travel=null;p.atYard=true;p.ship.active=false},{width:1280,height:720})
 const {page,snap}=v,click=k=>page.click('[data-nav="'+k+'"]')
 try{
  if(await page.locator('[data-nav="tab/hull"]').isVisible())await click('tab/hull')

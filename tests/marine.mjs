@@ -5,7 +5,7 @@ import {fakePad,thumbs} from './gamepad.mjs'
 import {trafficNear,damageBoat} from '../server/marine.js'
 let yaw,pitch
 const v=await voyage('marine',({world,p,w})=>{
- w.time=660;p.first={s:3};p.gear.pistol=true;p.tool='pistol';p.loaded={pistol:true}
+ w.time=660;p.shipless=false;p.gear.pistol=true;p.tool='pistol';p.loaded={pistol:true}
  p.belt=['axe','pick','shovel','sword','pistol','hammer',null,'lantern']
  const q=p.travel,s=trafficNear(world,q).find(b=>b.key==='pwest.0')
  const d=district(world.atlas.source,world.atlas.ports.find(o=>o.id==='west'))

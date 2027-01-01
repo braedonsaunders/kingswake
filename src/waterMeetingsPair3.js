@@ -3,12 +3,13 @@ import {makeSkiff} from './boats.js'
 import {makePerson} from './people.js'
 import {dyed,present} from './figures.js'
 import {likeness} from './visages.js'
+import {piece,stock} from './props.js'
 import {block} from './hats.js'
 import {BUILD} from './rig.js'
 import {flock} from './gulls.js'
 import {fiddle,bowstick} from './instruments.js'
 
-const {sin,cos,atan2,abs,max,min,sqrt,floor,PI}=Math
+const {sin,cos,atan2,abs,max,min,sqrt,PI}=Math
 const clamp=(v,a=0,b=1)=>max(a,min(b,v))
 const ease=x=>{const k=clamp(x);return k*k*(3-2*k)}
 
@@ -24,32 +25,6 @@ function hash2(a,b){
 let pair3Mats=null
 function getPair3Mats(){
  if(pair3Mats)return pair3Mats
-
- // 1. Brushed black silk for the gentleman's top hat.
- const sc=document.createElement('canvas');sc.width=128;sc.height=128
- const sctx=sc.getContext('2d')
- sctx.fillStyle='#17191d';sctx.fillRect(0,0,128,128)
- for(let y=0;y<128;y+=2){
-  const v=floor(20+hash2(y,7)*16)
-  sctx.fillStyle=`rgba(${v},${v+2},${v+5},0.5)`
-  sctx.fillRect(0,y,128,1)
- }
- const silkTex=new T.CanvasTexture(sc)
- silkTex.colorSpace=T.SRGBColorSpace;silkTex.wrapS=silkTex.wrapT=T.RepeatWrapping;silkTex.needsUpdate=true
-
- // 2. Woven cream straw basketweave for the summer boater hat.
- const stc=document.createElement('canvas');stc.width=128;stc.height=128
- const stctx=stc.getContext('2d')
- stctx.fillStyle='#d8c08a';stctx.fillRect(0,0,128,128)
- for(let y=0;y<128;y+=6){
-  for(let x=0;x<128;x+=12){
-   const off=(y/6)&1?6:0
-   stctx.fillStyle=(x+off)%24===0?'rgba(182,150,94,0.65)':'rgba(232,214,166,0.55)'
-   stctx.fillRect((x+off)%128,y,10,4)
-  }
- }
- const strawTex=new T.CanvasTexture(stc)
- strawTex.colorSpace=T.SRGBColorSpace;strawTex.wrapS=strawTex.wrapT=T.RepeatWrapping;strawTex.repeat.set(3,2);strawTex.needsUpdate=true
 
  // 3. Organic multi-lobe luminous white-silver lake mist puff with smooth radial & bottom falloff
  //    so NO puff edge or wave intersection line ever shows.
@@ -100,20 +75,6 @@ function getPair3Mats(){
  moteTex.colorSpace=T.SRGBColorSpace;moteTex.needsUpdate=true
 
  pair3Mats={
-  silk:new T.MeshPhysicalMaterial({
-   name:'Meeting · silk topper',map:silkTex,roughness:.48,metalness:.05,
-   sheen:.58,sheenRoughness:.40,sheenColor:new T.Color(0x5a6472)
-  }),
-  straw:new T.MeshStandardMaterial({name:'Meeting · straw boater',map:strawTex,roughness:.82,metalness:0}),
-  felt:new T.MeshPhysicalMaterial({
-   name:'Meeting · wool tricorne',color:0x242934,roughness:.86,metalness:0,
-   sheen:.42,sheenRoughness:.68,sheenColor:new T.Color(0x5b6578)
-  }),
-  ribbon:new T.MeshStandardMaterial({name:'Meeting · crimson ribbon',color:0xb21e24,roughness:.52,metalness:.02}),
-  navy:new T.MeshStandardMaterial({name:'Meeting · navy ribbon',color:0x1b3054,roughness:.56,metalness:.02}),
-  brass:new T.MeshStandardMaterial({name:'Meeting · hat buckle',color:0xd8a84a,roughness:.22,metalness:.90}),
-  featherWhite:new T.MeshStandardMaterial({name:'Meeting · white plume',color:0xf8f5ec,roughness:.64,metalness:0,side:T.DoubleSide}),
-  featherRed:new T.MeshStandardMaterial({name:'Meeting · red plume',color:0xc82824,roughness:.60,metalness:0,side:T.DoubleSide}),
   mistTex,
   moteTex
  }
@@ -121,88 +82,16 @@ function getPair3Mats(){
 }
 
 // ---------------------------------------------------------------------------
-// Shared sculpted hat builder (used both afloat AND on the owner's head!)
-// ---------------------------------------------------------------------------
-function buildLostHatMesh(style){
- const mats=getPair3Mats()
- const g=new T.Group()
-
- // Curved tall feather plume helper.
- const addPlume=(mat,x,y,z,ry=0)=>{
-  const pts=[
-   new T.Vector3(0,0,0),
-   new T.Vector3(.018,.08,-.01),
-   new T.Vector3(.055,.17,-.035),
-   new T.Vector3(.115,.24,-.06)
-  ]
-  const curve=new T.CatmullRomCurve3(pts)
-  const quill=new T.Mesh(new T.TubeGeometry(curve,10,.0045,5,false),mat)
-  const vaneShape=new T.Shape()
-  vaneShape.moveTo(0,0)
-  vaneShape.quadraticCurveTo(.045,.10,.025,.24)
-  vaneShape.quadraticCurveTo(.005,.26,-.018,.21)
-  vaneShape.quadraticCurveTo(-.032,.10,0,0)
-  const vaneGeo=new T.ShapeGeometry(vaneShape,10)
-  const vane=new T.Mesh(vaneGeo,mat)
-  vane.rotation.set(-.18,.25,-.28)
-  const plume=new T.Group()
-  plume.add(quill,vane)
-  plume.position.set(x,y,z)
-  plume.rotation.y=ry
-  g.add(plume)
- }
-
- if(style===1){
-  // Wide cream straw boater with crimson-and-navy ribbon band + ivory plume.
-  const brim=new T.Mesh(new T.CylinderGeometry(.24,.245,.018,22),mats.straw)
-  brim.position.y=.01;brim.castShadow=brim.receiveShadow=true;g.add(brim)
-  const crown=new T.Mesh(new T.CylinderGeometry(.125,.132,.115,20),mats.straw)
-  crown.position.y=.068;crown.castShadow=crown.receiveShadow=true;g.add(crown)
-  const band=new T.Mesh(new T.CylinderGeometry(.133,.136,.042,20),mats.ribbon)
-  band.position.y=.042;g.add(band)
-  const stripe=new T.Mesh(new T.CylinderGeometry(.135,.137,.014,20),mats.navy)
-  stripe.position.y=.042;g.add(stripe)
-  addPlume(mats.featherWhite,.12,.055,-.04,-.35)
- }else if(style===2){
-  // Jaunty dark felt tricorne with brass buckle + bright crimson plume.
-  const crown=new T.Mesh(new T.SphereGeometry(.125,16,12,0,PI*2,0,PI*.56),mats.felt)
-  crown.scale.set(1,1.05,1.08);crown.position.y=.02;crown.castShadow=true;g.add(crown)
-  const brim=new T.Mesh(new T.CylinderGeometry(.23,.22,.024,3,1,false),mats.felt)
-  brim.position.y=.035;brim.rotation.y=PI;brim.castShadow=true;g.add(brim)
-  const band=new T.Mesh(new T.CylinderGeometry(.128,.132,.034,16),mats.ribbon)
-  band.position.y=.042;g.add(band)
-  const buckle=new T.Mesh(new T.BoxGeometry(.044,.040,.014),mats.brass)
-  buckle.position.set(0,.045,-.134);g.add(buckle)
-  addPlume(mats.featherRed,.10,.06,-.03,-.25)
- }else{
-  // Classic tall black silk topper with bright crimson ribbon band, gold buckle & tall white feather!
-  const brim=new T.Mesh(new T.CylinderGeometry(.22,.23,.016,22),mats.silk)
-  brim.scale.set(.92,1,1.12);brim.position.y=.012;brim.castShadow=brim.receiveShadow=true;g.add(brim)
-  const roll=new T.Mesh(new T.TorusGeometry(.21,.014,8,22),mats.silk)
-  roll.rotation.x=PI/2;roll.scale.set(.92,1.12,1);roll.position.y=.016;g.add(roll)
-  const crown=new T.Mesh(new T.CylinderGeometry(.138,.118,.23,22),mats.silk)
-  crown.scale.set(.94,1,1.08);crown.position.y=.128;crown.castShadow=crown.receiveShadow=true;g.add(crown)
-  const band=new T.Mesh(new T.CylinderGeometry(.124,.121,.046,22),mats.ribbon)
-  band.scale.set(.95,1,1.09);band.position.y=.046;g.add(band)
-  const buckle=new T.Mesh(new T.BoxGeometry(.042,.042,.016),mats.brass)
-  buckle.position.set(0,.048,-.132);g.add(buckle)
-  addPlume(mats.featherWhite,.115,.065,-.03,-.3)
- }
-
- return g
-}
-
-// ---------------------------------------------------------------------------
 // 1. The Lost Hat (afloat + circling gulls) AND Later Its Bareheaded Owner!
 // ---------------------------------------------------------------------------
 export function buildHatVisual(seed,gullClock,buildWakeRibbon){
  const style=(seed||0)%3
- const hatType=style===1?'straw':style===2?'tricorne':'topper'
+ const hatType=['fur','straw','felt'][style],hat=()=>stock([piece('hat_'+hatType,0,0,0,0,1,style===2?0x78231d:null)])
  const root=new T.Group();root.name='WaterMeeting · lost hat'
 
  // Beat 1: Floating hat on the water + pair of curious circling gulls overhead.
  const hatGrp=new T.Group()
- const afloatHat=buildLostHatMesh(style)
+ const afloatHat=hat()
  afloatHat.scale.setScalar(1.42)
  hatGrp.add(afloatHat)
  root.add(hatGrp)
@@ -236,17 +125,17 @@ export function buildHatVisual(seed,gullClock,buildWakeRibbon){
  }
 
  // Exact matching hat mounted snugly onto the owner's brow using Kingswake's head landmarks!
- const ownerHat=buildLostHatMesh(style)
+ const ownerHat=hat()
  const hatAnchor={x:0,y:.132,z:.006,tip:.06,scale:.88}
  const fitHat=()=>{
   const cut=body.material?.userData?.cut
   if(!cut?.marks?.eyes)return
   const q=block(cut.marks,hatType),k=BUILD[cut.sex||'m'].head,neck=cut.marks.neck
   hatAnchor.x=(q.x-neck[0])*k
-  hatAnchor.y=(q.y-neck[1])*k-.024
+  hatAnchor.y=(q.y-neck[1])*k
   hatAnchor.z=(q.z-neck[2])*k+(cut.marks.fore||0)-.004
   hatAnchor.tip=q.tip
-  hatAnchor.scale=k*q.s*.88
+  hatAnchor.scale=k*q.s
   ownerHat.scale.setScalar(hatAnchor.scale)
   ownerHat.rotation.set(hatAnchor.tip,0,.04)
   ownerHat.position.set(hatAnchor.x,hatAnchor.y,hatAnchor.z)
@@ -274,6 +163,7 @@ export function buildHatVisual(seed,gullClock,buildWakeRibbon){
   root,hatGrp,afloatHat,gull,ownerGrp,skiff,personPivot,person,body,b,ownerHat,hatAnchor,wake,
   beat:0,
   dispose(){
+   afloatHat.release();ownerHat.release()
    wake.dispose()
    gull.mesh.geometry?.dispose?.()
    gull.mesh.removeFromParent()

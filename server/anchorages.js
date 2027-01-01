@@ -11,7 +11,7 @@ import {place,outlawOps} from './combat.js'
 import {checkMorale} from './outlaws.js'
 import {reward,prize} from './goods.js'
 import {bearingIce} from '../shared/ice.js'
-import {unsold,waiting} from '../shared/firstLight.js'
+import {boatless,shipless} from '../shared/start.js'
 
 for(const c of coves)byRoad.set(c.id,c)
 const mouthCamp=hideouts.find(c=>c.kind==='mouth')
@@ -178,7 +178,7 @@ export function tickCoves(world){
  // A harbour notice names one captain and marks the way to the nearest unvisited cove.
  for(const p of people){
   const q=coast(p)
-  if(waiting(p)||p.lastNotice>w.time||!atlas.ports.some(o=>range(q,o)<175))continue
+  if(shipless(p)||p.lastNotice>w.time||!atlas.ports.some(o=>range(q,o)<175))continue
   const c=nearest(q,coves.filter(o=>!p.havens?.[o.id]))
   if(!c)continue
   ;(p.havens??={})[c.id]=true;p.lastNotice=w.time+day
@@ -188,7 +188,7 @@ export function tickCoves(world){
 export function canHunt(world,s){
  // Losing the owner's connection does not hide a crew still under fire.
  const p=world.active.get(s.id)||world.active.get(s.wheel)
- return s.active&&s.hp>0&&p&&!unsold(p)&&specs(s).guns>0&&!s.shroud&&!s.racing&&!(world.helms.get(s.id)?.calm>world.w.time)
+ return s.active&&s.hp>0&&p&&!boatless(p)&&specs(s).guns>0&&!s.shroud&&!s.racing&&!(world.helms.get(s.id)?.calm>world.w.time)
 }
 export function watchOrders(world,e,targets,step){
  const {atlas}=world,c=havenOf(e.haven),at=c.berths[e.post],h=specs(e)

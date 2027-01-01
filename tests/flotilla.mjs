@@ -3,7 +3,7 @@ import {voyage,wait} from './harness.mjs'
 import {fakePad,thumbs} from './gamepad.mjs'
 let uid
 const v=await voyage('flotilla',({world,p,w})=>{
- w.time=575;p.first={s:3};p.gold=500;p.travel=null;p.atYard=true
+ w.time=575;p.shipless=false;p.gold=500;p.travel=null;p.atYard=true
  const s=p.ship;uid=s.uid
  world.action(p,{type:'navy',op:'refit',design:{name:'Dancer',fit:s.fit,hull:'trader'},rev:s.rev})
  p.travel={x:s.x-60,z:s.z+12,y:-.5,steps:0,yaw:1.57,pitch:0,swim:true,depth:0};p.atYard=false;p.district=''

@@ -47,7 +47,7 @@ const list=(key,def)=>(process.env[key]||def).split(',')
 for(const mode of list('MODES','window,headless'))for(const place of list('AREAS','lake,day,night,forest')){
  const width=1440,height=900
  const v=await voyage('pacing',({w,p,world,ashore})=>{
-  p.first={s:5}
+  p.shipless=false
   w.time=place==='night'?1580:580
   w.yearStart=yearStartFor(w.time,7,5)
   w.fleet.enemies=[]

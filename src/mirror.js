@@ -1,5 +1,5 @@
 import {peoples,settled} from '../shared/peoples.js'
-import {tidyLook,decent,outerwear,lookOf,faces,hats,wardrobe,kindOf,slotOf,hairStyles,beards,spectacles,canWearHat,hasHair} from '../shared/looks.js'
+import {tidyLook,decent,outerwear,lookOf,faces,hats,hatNames,wardrobe,slotOf,hairStyles,beards,spectacles,canWearHat,hasHair} from '../shared/looks.js'
 import {chest,outfit} from './wardrobe.js'
 import {kinds,styleOf,drawn} from './kinds.js'
 import {dressed,paint,same,eldest,bodyOf} from './dress.js'
@@ -21,12 +21,11 @@ const tabs=[['body','Body'],['face','Face'],['hair','Hair & hat'],['clothes','Cl
 const figure=[['tall','Height'],['weight','Weight','Thin','Heavy'],['muscle','Muscle','Slight','Strong'],['age','Age','Young','Old'],['shoulders','Shoulders','Narrow','Broad'],['belly','Belly','Flat','Round'],['hips','Hips','Narrow','Wide'],['bust','Bust','Flat','Full'],['neck','Neck','Slim','Thick']]
 const features=[['jaw','Jaw','Narrow','Wide'],['chin','Chin','Small','Strong'],['cheeks','Cheeks','Hollow','Full'],['bones','Cheekbones','Soft','High'],['brow','Brow','Light','Heavy'],['nose','Nose size','Small','Large'],['noseWidth','Nose width','Narrow','Wide'],['noseLength','Nose length','Short','Long'],['hump','Nose bridge','Dipped','Arched'],['lips','Lips','Thin','Full'],['mouth','Mouth width','Narrow','Wide'],['ears','Ears','Small','Large']]
 const builds=[['Slim',{weight:-.6,muscle:-.1}],['Average',{}],['Athletic',{weight:-.15,muscle:.5,shoulders:.2}],['Strong',{weight:.15,muscle:.95,shoulders:.5}],['Stocky',{weight:.4,muscle:.35,tall:-.5}],['Heavy',{weight:.9,belly:.5}]]
-const slots={top:['Shirts & tops'],legs:['Trousers','Skirts & trousers'],whole:['Suits','Dresses & suits'],over:['Coats & more'],feet:['Boots & shoes']}
-const hatNames={felt:'Felt hat',straw:'Straw hat',tricorne:'Tricorne',topper:'Top hat',tuque:'Tuque',bonnet:'Flat cap',peaked:'Peaked cap',souwester:'Sou’wester',fur:'Fur hat',kettle:'Iron hat'},dyedHats=['felt','bonnet','tuque']
+const slots={top:['Shirts & tunics'],legs:['Trousers','Skirts & trousers'],whole:['Robes','Gowns & robes'],over:['Cloaks & aprons'],feet:['Boots & shoes']}
+const dyedHats=['felt','coif']
 const views={body:{y:.95,h:2.2},face:{y:1.66,h:.5},hair:{y:1.62,h:.72},top:{y:1.2,h:1.25},legs:{y:.62,h:1.5},whole:{y:.92,h:2.1},over:{y:1.05,h:1.6},feet:{y:.24,h:.8}}
 const wears=Object.keys(wardrobe)
-// The dye of whatever comes to the wrist: the coat, or else the shirt.
-const cuff=l=>{const over=l.wear?.find(n=>kindOf(n)==='coat'),whole=l.wear?.find(n=>slotOf(n)==='whole');return over?l.second:whole&&whole!=='robe'&&kindOf(whole)==='gown'&&whole!=='gown'?l.bottom:l.top}
+const cuff=l=>l.wear.includes('gown')?l.bottom:l.top
 export function makeMirror(g,{send,modal,resume,page,renderer}){
  let look=null,me=null,stage,worn=null,saved='',first=null,tab='body',slot='top',turn=0,spin=0,zoom=1,drag=null,away={},veil=null,since=0,order=null
  const $=q=>document.querySelector('#dialog.mirror '+q)
@@ -51,7 +50,7 @@ export function makeMirror(g,{send,modal,resume,page,renderer}){
   fill();return true
  }
  // A hat keeps the dye one has chosen, and otherwise comes as it does off the shelf.
- const shelf={felt:0x5a4c40,tuque:0xa33a30,bonnet:0x5c6e78},tintOf=n=>!dyedHats.includes(n)?null:look.hat&&dyedHats.includes(look.hat.name)?look.hat.tint??null:shelf[n]
+ const shelf={felt:0x5a4c40,coif:0xbdb19b},tintOf=n=>!dyedHats.includes(n)?null:look.hat&&dyedHats.includes(look.hat.name)?look.hat.tint??null:shelf[n]
  const change=o=>{look=tidyLook({...look,...o})||look}
  const ownFaces=sex=>faces.filter(f=>f.sex===sex&&(f.people||'human')===(look.people||'human'))
  const height=()=>peoples[look.people]?.height||1
@@ -67,10 +66,10 @@ export function makeMirror(g,{send,modal,resume,page,renderer}){
   face:()=>`<div class="mr-faces">${ownFaces(look.sex).map((f,i)=>card('face/'+f.id,'Face '+(i+1),look.face===f.id,portrait(f.id),'head')).join('')}</div>${bar(['tan','Skin','Lighter','Darker'],look.tan||0)}<div class="mr-fine">${features.map(f=>bar(f)).join('')}</div>`,
   hair:()=>{
    const styles=hairStyles[look.sex]||[],onStyle=look.hairStyle||null,colourable=hasHair(look.face,onStyle,look.beard),fitsHat=canWearHat(look.face,onStyle)
-   return `<h3>Hairstyle</h3>${chips('hairStyle',styles,onStyle,'Natural')}${colourable?dyes('hair','Hair colour',chest.hair,look.hair):'<p class="hint">No hair to colour.</p>'}${look.sex==='m'?`<h3>Beard</h3>${chips('beard',beards,look.beard||null,'None')}`:''}<h3>Glasses</h3>${chips('glasses',spectacles,look.glasses||null,'None')}<h3>Hat</h3>${fitsHat?`<div class="mr-cards">${card('hat/','No hat',!look.hat,'','nothing')}${hats.map((n,i)=>card('hat/'+n,hatNames[n],look.hat?.name===n,`data-h="${i}" data-t="${tintOf(n)??''}"`)).join('')}</div>${look.hat&&dyedHats.includes(look.hat.name)?dyes('tint','Hat colour',chest.wool,look.hat.tint):''}`:'<p class="hint">This hairstyle does not fit under a hat. Choose another hairstyle to wear one.</p>'}`
+   return `<h3>Hairstyle</h3>${chips('hairStyle',styles,onStyle,'Natural')}${colourable?dyes('hair','Hair colour',chest.hair,look.hair):'<p class="hint">No hair to colour.</p>'}${look.sex==='m'&&look.people!=='elf'?`<h3>Beard</h3>${chips('beard',beards,look.beard||null,'None')}`:''}<h3>Glasses</h3>${chips('glasses',spectacles,look.glasses||null,'None')}<h3>Hat</h3>${fitsHat?`<div class="mr-cards">${card('hat/','No hat',!look.hat,'','nothing')}${hats.map((n,i)=>card('hat/'+n,hatNames[n],look.hat?.name===n,`data-h="${i}" data-t="${tintOf(n)??''}"`)).join('')}</div>${look.hat&&dyedHats.includes(look.hat.name)?dyes('tint','Hat colour',chest.wool,look.hat.tint):''}`:'<p class="hint">This hairstyle does not fit under a hat. Choose another hairstyle to wear one.</p>'}`
   },
   clothes(){
-   const on=look.wear.find(n=>slotOf(n)===slot),w=wardrobe[on],vat={top:'top',bottom:'bottom',second:'second'},names={top:'Jacket',bottom:'Trousers',second:'Waistcoat'},rows=[]
+   const on=look.wear.find(n=>slotOf(n)===slot),w=wardrobe[on],vat={top:'top',bottom:'bottom',second:'second'},names={top:'Tunic',bottom:'Trousers',second:'Outer layer'},rows=[]
    const wrap=outerwear[look.people]
    if(wrap&&slot==='over'){
     rows.push(chips('wrap',[[wrap,{leaves:'Leaf cloak',girdle:'Leather belt',pelt:'Fur mantle'}[wrap]]],look.wear.includes(wrap)?wrap:null))
@@ -91,15 +90,14 @@ export function makeMirror(g,{send,modal,resume,page,renderer}){
  function put(n){
   const k=slotOf(n),whole=look.wear.find(w=>slotOf(w)==='whole');let list=look.wear.filter(w=>slotOf(w)!==k)
   for(const w of look.wear)away[slotOf(w)]=w
-  if(whole&&(k==='legs'||k==='top'&&!(whole==='gown'&&['blouse','peasant'].includes(n))||k==='over'&&(kindOf(whole)==='suit'||whole==='frockdress')))list=[...list.filter(w=>w!==whole),...['top','legs'].filter(s=>s!==k).map(s=>away[s]).filter(Boolean)]
+  if(whole&&(k==='legs'||k==='top'))list=[...list.filter(w=>w!==whole),...['top','legs'].filter(s=>s!==k).map(s=>away[s]).filter(Boolean)]
   change({wear:decent([n,...list],look.sex,look.people)})
  }
  function off(k){away[k]=look.wear.find(w=>slotOf(w)===k);const list=look.wear.filter(w=>slotOf(w)!==k);change({wear:decent(k==='whole'?[...list.filter(w=>slotOf(w)!=='top'),away.top,away.legs].filter(Boolean):list,look.sex,look.people)})}
  function become(sex){
   if(sex===look.sex)return
   away['face'+look.sex]=look.face;const {bust,...body}=look.body,id=away['face'+sex]||some(ownFaces(sex)).id
-  // The same clothes where they fit, and a blouse for a shirt.
-  const other=sex==='w'?{shirt:'blouse'}:{blouse:'shirt',peasant:'shirt',skirt:'trousers',clogs:'shoes',wintercoat:'jacket'};look=tidyLook({...look,sex,body,face:id,hairStyle:null,beard:null,wear:decent(look.wear.map(n=>other[n]||n),sex,look.people)})
+  const other=sex==='w'?{}:{gown:'robe',skirt:'trousers'};look=tidyLook({...look,sex,body,face:id,hairStyle:null,beard:null,wear:decent(look.wear.map(n=>other[n]||n),sex,look.people)})
  }
  // Somebody one might meet on the quay, but nobody in particular.
  function deal(){

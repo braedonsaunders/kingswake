@@ -11,11 +11,9 @@ import {PRI,isCurtain} from './streamQueue.js'
 let gpu
 export const bringCloth=renderer=>{gpu=renderer}
 const names=Object.keys(garments),LAYERS=2+Math.max(...Object.values(garments).map(w=>w.layer??1))-1,weaves=['','linen','wool','twill','coarse','knit','leather','mail','quilt','fur']
-// How the plain ones fall, which nobody has painted: 1 gathered linen, 2 a laced bodice, 3 a skirt, 4 an apron out of the press, 5 trousers.
-// The jersey sheet paints the same broad rings over the torso and
-// the sleeves. Work its fine chest stripes into plain cloth instead.
-const layerOf=n=>n==='stripes'?null:garments[n]?.layer
-const falls={shirt:1,stripes:1,peasant:1,bodice:2,skirt:3,apron:4,trousers:5}
+// The folds are measured on the unposed body, before every motion.
+const layerOf=n=>garments[n]?.layer
+const falls={shirt:1,tunic:1,hide:1,smock:1,gown:3,skirt:3,apron:4,trousers:5}
 // For each garment: where its picture is, how it is woven, how many metres go into the picture, and how it falls.
 const table=[new T.Vector4(0,0,1,0),new T.Vector4(1,0,1,0),...names.map(n=>{const w=garments[n];return new T.Vector4(layerOf(n)??-1,weaves.indexOf(w.weave),w.density,falls[n]||0)})]
 const stack=()=>{const t=new T.CompressedArrayTexture([{data:new Uint8Array(4*LAYERS).fill(110),width:1,height:1}],1,1,LAYERS,T.RGBAFormat,T.UnsignedByteType);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=8;t.needsUpdate=true;return t}

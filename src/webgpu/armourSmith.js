@@ -14,7 +14,7 @@ export function palette(make,g){
  if(make==='mail')return {g,steel:finish([0x626468,0x747880,0x898f94][g-1]),dark:soot,edge:finish(0xbec0bd)}
  if(make==='storm')return {g,storm:true,
   steel:finish([0x44474a,0x2f393f,0x232f39][g-1],.62+.05*g,.46-.05*g),
-  oil:finish([0x3a3a35,0x273332,0x15232a][g-1],.08,.55-.065*g),
+  cloth:finish([0x3a3a35,0x273332,0x15232a][g-1],.01,.91-.024*g),
   silver:finish([0x8d8071,0xafb3ae,0xe6eced][g-1],.81,.41-.063*g)}
  const pot=make==='stove'
  return {pot,g,

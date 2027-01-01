@@ -9,7 +9,7 @@ const part=process.env.PART||'drum6',{atan2,hypot,sin,cos}=Math
 const [id,page,path,tool]={drum6:['thorn','stroke',[0]],drum7:['thorn','stroke',[0]],words:['cairn','guess',[0]],brick:['kiln','sample',[0]],bowl:['bowls','sink',[0,0],'lantern'],glass:['lamp','lens',[0],'hands'],slag:['ash','forge',[0],'pick']}[part]
 const at=quests[id].pages[page].at,[port,role]=at.split('.')
 const v=await voyage('hands-'+part,({world,p,w,ashore})=>{
- w.time=+(process.env.T||700);p.first={s:9};p.quests={rev:3,track:id,open:{[id]:{path,base:{logging:-1,mining:-1,landed:-1,released:-1}}},done:{},stays:[]};p.tool=tool||'hands';p.gear={...p.gear,sheathed:!tool};
+ w.time=+(process.env.T||700);p.shipless=false;p.quests={rev:3,track:id,open:{[id]:{path,base:{logging:-1,mining:-1,landed:-1,released:-1}}},done:{},stays:[]};p.tool=tool||'hands';p.gear={...p.gear,sheathed:!tool};
  const town=district(world.atlas,world.atlas.ports.find(q=>q.id===port))
  if(role==='road'){const c=byRoad.get('road-'+port);(w.province.encounters??={})['road-'+port]={spawned:true,discovered:true,cleared:true,looted:true};w.province.enemies=(w.province.enemies||[]).filter(e=>e.group!=='road-'+port);const a=atan2(town.port.x-c.x,town.port.z-c.z);ashore(c.x+5*sin(a),c.z+5*cos(a));p.district='';return}
  if(role==='inn'){const l=town.lots.find(l=>l.room),q=town.world(l.x,l.z+l.d/2-1.4);ashore(q.x,q.z,l.y);return}

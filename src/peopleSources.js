@@ -38,7 +38,7 @@ export function peopleSources(g,register,registry){
    p.busy=p.role==='porter'&&/crate|shoulder|barrow|pail/.test(w.who?.clip)
    const n=t?.npc?.[w.index]
    if(n){
-    if(g.first?.seeingOff(n)||absent(g.w,townKey(p.place,w.index))||!w.ready?.())continue
+    if(absent(g.w,townKey(p.place,w.index))||!w.ready?.())continue
     p.realm=n.role;p.title=n.title;p.role=n.role;p.name=n.name
    }else if(w.role==='host'||w.role==='rival')continue
    visit(p)

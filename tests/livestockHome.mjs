@@ -17,7 +17,7 @@ function setupYard(time,tool){
     const b={x,z,y:world.atlas.height(x,z),r:0,id:++w.serial,kind,done:true,paid:{},cost:{},count:1,total:1,owner:p.id}
     w.province.builds.push(b);return b
    }
-   w.time=time;p.first={s:3};p.gold=100;p.goods.grain=5
+   w.time=time;p.shipless=false;p.gold=100;p.goods.grain=5
    p.belt=['axe','pick','shovel','sword','hammer','grain','lantern',null]
    p.tool=tool
    const h=found(world,p,add('camp',-20388,3575))

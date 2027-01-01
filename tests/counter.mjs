@@ -8,7 +8,7 @@ const [width,height]=(process.env.SIZE||'1280x720').split('x').map(Number);let a
 const v=await voyage('counter',({world,p,w,ashore})=>{
  w.time=760;const t=townSpot('west',0,-.3).town;attend(t,w.time);at=t.npc.find(n=>n.role==='market')
  const l=t.local(at.x,at.z),q=t.world(l.x,l.z-1.9);ashore(q.x,q.z,at.y||undefined,Math.atan2(at.x-q.x,q.z-at.z))
- p.first={s:9};p.gold=200;Object.assign(p.goods,{wood:60,fish:24,food:12,stone:8});Object.assign(p.ship,{port:'west',active:false})
+ p.shipless=false;p.gold=200;Object.assign(p.goods,{wood:60,fish:24,food:12,stone:8});Object.assign(p.ship,{port:'west',active:false})
 },{width,height})
 const {page,state,wait,snap}=v,me=()=>page.evaluate(()=>{const p=window.kw.p;return {gold:p.gold,goods:{...p.goods},hold:{...p.ship.goods}}})
 try{

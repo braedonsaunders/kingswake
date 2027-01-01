@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 
 const v=await voyage('portNotes',({w,p,ashore})=>{
  const {x,z,y}=townSpot('west',0,16)
- w.time=5500;p.first={s:9}
+ w.time=5500;p.shipless=false
  ashore(x,z,y)
  remember(p,{time:600},'oak')
 },{width:1280,height:720,framed:true})

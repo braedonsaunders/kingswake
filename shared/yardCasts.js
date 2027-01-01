@@ -12,11 +12,11 @@ export function yardCasts(sites,cast){
    const seed=base+i*step,r=seeded(seed),as=['goodwife','maid'].includes(sp.role)?'goodwife':'citizen'
    const path=sp.path||sp.loop,speed=sp.speed||sp.spd||.8
    const phase=sp.loop?r()*6.28*3:seed%19
-   const h=r(),hat=as==='citizen'&&h<.48?{name:'tuque',tint:[0x8c2f27,0x2f4b6a,0x4c6238,0x6e543a][i%4]}:
-    as==='citizen'&&h<.68?{name:'peaked',tint:0x363b42}:null
+   const h=r(),hat=as==='citizen'&&h<.48?{name:'felt',tint:[0x8c2f27,0x2f4b6a,0x4c6238,0x6e543a][i%4]}:
+    as==='citizen'&&h<.68?{name:'felt',tint:0x363b42}:null
    return {...sp,as,seed,phase,hat,size:.95+r()*.10,walkClip:sp.clip,plan:path?route(path,speed):stand}
   })
-  people.push({id:'ferryman',as:'citizen',seed:8999,role:'captain',saved:true,walk:false,yield:false,size:1.03,hat:{name:'peaked',tint:0x243246}})
+  people.push({id:'ferryman',as:'citizen',seed:8999,role:'captain',saved:true,walk:false,yield:false,size:1.03,hat:{name:'felt',tint:0x243246}})
   cast({...site,site,r:130,people,pose(p,time,o){
    const h=hourOf(time),eve=h>=17.5||h<5.5
    if(p.id==='ferryman'){

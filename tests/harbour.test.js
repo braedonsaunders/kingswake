@@ -15,7 +15,7 @@ import {specs,range} from '../shared/navy.js'
 const X=-16217,Z=-2207,{round,hypot,abs}=Math
 function setting(){
  const heard=[],world=new World(undefined,m=>heard.push(m)),p=world.add('k','Tester')
- p.first={s:3};p.ship.active=false;p.travel={x:X,z:Z+8,y:world.atlas.height(X,Z+8),yaw:0,pitch:0,steps:0}
+ p.shipless=false;p.ship.active=false;p.travel={x:X,z:Z+8,y:world.atlas.height(X,Z+8),yaw:0,pitch:0,steps:0}
  const plan=(kind,x,z,r=0)=>{p.travel.x=x+4;p.travel.z=z+5;const v=world.w.province,n=v.builds.length;world.action(p,{type:'expedition',op:'plan',kind,x,z,r});return v.builds.length>n?v.builds.at(-1):null}
  const finish=b=>{b.done=true;b.count=b.total;b.paid={...b.cost};return b}
  const run=(s,until)=>{for(let i=0;i<s*10;i++){world.w.time=round((world.w.time+.1)*10)/10;tickHolds(world);if(until?.())return true}return false}

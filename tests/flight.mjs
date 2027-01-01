@@ -6,7 +6,7 @@ import {siteById,toWorld,toLocal} from '../shared/sites.js'
 const only=process.argv.slice(2),TIME=+(process.env.CLOCK||760)
 const yawTo=(key,t,side=0,ahead=20)=>{const p=route(key),a=aloft(p,t),b=aloft(p,t+ahead);return Math.atan2(b.x-a.x,a.z-b.z)+side}
 async function fly(from,to,shots,name,{tales=[],keeps=[],sleep=true}={}){
- const v=await voyage(name,({at,p,w})=>{at(from,0,1.5,.62,0);p.first={s:9};w.time=TIME;p.gold=50;p.tales=tales;p.keeps=keeps;p.gear.lantern=true})
+ const v=await voyage(name,({at,p,w})=>{at(from,0,1.5,.62,0);p.shipless=false;w.time=TIME;p.gold=50;p.tales=tales;p.keeps=keeps;p.gear.lantern=true})
  const {page,snap,state,key,until}=v,left=route(from+'>'+to).time
  // Each brother walks between the gangway, the basket and the stove.
  // Cross to his side of the basket before walking down the barge.

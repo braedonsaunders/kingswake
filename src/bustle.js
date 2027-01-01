@@ -109,7 +109,7 @@ export function makeRoom(d,watch,h,p,i){
 // The crowd of one town, for as long as somebody is there to see it.
 export function makeBustle(site,throng,share=1){
  const doors=refuge(site),{d}=site,here=[],bodies=[];const pots=[],c=cos(d.yaw),s=sin(d.yaw);let plan=known.get(d),job=plan?null:survey(d),goods=null,ready=false
- const citizen=(q,look)=>q.kind==='lamps'?stationHand(throng,{as:q.as,ground:d.ground,look:{...look,style:3,top:0xd5bc8f,second:0x285066,bottom:0x483627},hat:{name:'tuque',tint:0x983625,lean:0}}):stationHand(throng,{as:q.as,ground:d.ground,look,size:q.size})
+ const citizen=(q,look)=>q.kind==='lamps'?stationHand(throng,{as:q.as,ground:d.ground,look:{...look,style:3,top:0xd5bc8f,second:0x285066,bottom:0x483627},hat:{name:'felt',tint:0x983625,lean:0}}):stationHand(throng,{as:q.as,ground:d.ground,look,size:q.size})
  const lots=()=>{
   goods=stock(plan.goods.map(([n,x,y,z,a,s,p])=>piece(n,x,y,z,a,s,null,p)));site.root.add(goods);goods.updateWorldMatrix(true,false);goods.matrixAutoUpdate=false;goods.matrixWorldAutoUpdate=false
   for(const [x,y,z,a] of plan.pots||[]){const pot=stewpot(),fire=kindled(x,y,z);pot.position.set(x,y,z);pot.rotation.y=a;fire.visible=false;site.root.add(pot,fire);pot.updateWorldMatrix(true,true);pot.traverse(m=>{m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false});fire.updateWorldMatrix(true,false);fire.matrixAutoUpdate=false;fire.matrixWorldAutoUpdate=false;pots.push({pot,fire,x,y,z})}

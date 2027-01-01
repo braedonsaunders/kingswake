@@ -23,7 +23,7 @@ function setup({world,p,w,ashore}){
   return {...q,y:d.ground(q.x,q.z)}
  })
  const [a,b]=ends
- w.time=660;p.first={s:9};p.ship.active=false
+ w.time=660;p.shipless=false;p.ship.active=false
  ashore(a.x,a.z,a.y,heading(a,b))
  p.district=TRIP==='towns'?'west':''
 }

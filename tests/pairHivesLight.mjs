@@ -158,7 +158,7 @@ if(process.env.SKIP!=='1'&&(!process.env.ONLY||process.env.ONLY==='1')){
   w.time=tReg
   const jA=toWorld(regatta,.4,21.5),sA=toWorld(regatta,2.3,23.2)
   const yA=Math.max(world.atlas.height(jA.x,jA.z),siteFloor(jA.x,jA.z,regatta.y+6))
-  p.first={s:9};p.district='';p.tool='hands';p.safe=1e9
+  p.shipless=false;p.district='';p.tool='hands';p.safe=1e9
   p.travel={x:jA.x,y:yA,z:jA.z,yaw:yawTo(jA,sA),pitch:-.18,steps:0}
  },{width:1280,height:720,quality:'balanced'})
 
@@ -313,9 +313,9 @@ if(!process.env.ONLY||process.env.ONLY==='2'){
   const pPos=toWorld(hives,-.4,5.2)
   const qPos=toWorld(hives,4.4,8.2)
   const yOf=pos=>Math.max(world.atlas.height(pos.x,pos.z),siteFloor(pos.x,pos.z,hives.y+6))
-  p.first={s:9};p.district='';p.tool='hands';p.safe=1e9
+  p.shipless=false;p.district='';p.tool='hands';p.safe=1e9
   p.travel={x:pPos.x,y:yOf(pPos),z:pPos.z,yaw:yawTo(pPos,hiveMid),pitch:-.06,steps:0}
-  q.first={s:9};q.district='';q.tool='hands';q.safe=1e9
+  q.shipless=false;q.district='';q.tool='hands';q.safe=1e9
   q.travel={x:qPos.x,y:yOf(qPos),z:qPos.z,yaw:yawTo(qPos,toWorld(hives,-.8,1.2)),pitch:.02,steps:0}
  },{width:1280,height:720,quality:'balanced'})
 
@@ -410,9 +410,9 @@ if(!process.env.ONLY||process.env.ONLY==='3'){
   const pPos=toWorld(light,1.4,5.4)
   const qPos=toWorld(light,4.4,13.6)
   const yOf=pos=>Math.max(world.atlas.height(pos.x,pos.z),siteFloor(pos.x,pos.z,light.y+6))
-  p.first={s:9};p.district='';p.tool='hands';p.safe=1e9
+  p.shipless=false;p.district='';p.tool='hands';p.safe=1e9
   p.travel={x:pPos.x,y:yOf(pPos),z:pPos.z,yaw:yawTo(pPos,towerAt),pitch:.25,steps:0}
-  q.first={s:9};q.district='';q.tool='hands';q.safe=1e9
+  q.shipless=false;q.district='';q.tool='hands';q.safe=1e9
   q.travel={x:qPos.x,y:yOf(qPos),z:qPos.z,yaw:yawTo(qPos,towerAt),pitch:.34,steps:0}
  },{width:1280,height:720,quality:'balanced'})
 

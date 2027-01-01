@@ -11,7 +11,7 @@ await Promise.all((process.env.WHO||'west:market').split(',').map(async who=>{
  for(let t=1380;t<1760&&!clock;t+=1){attend(d,t);if(n.walk){attend(d,t+22);if(n.walk)clock=t+4}}
  if(!clock)return console.log(who,'never walks')
  attend(d,clock+3);let at=null;for(let r=1.7;r<3&&!at;r+=.3)for(let k=0;k<16&&!at;k++){const a=k*Math.PI/8,x=n.x+Math.sin(a)*r,z=n.z+Math.cos(a)*r;if(!d.blocked(x,z)&&Math.abs(d.ground(x,z)-n.y)<.3)at={x,z,y:d.ground(x,z),yaw:Math.atan2(-Math.sin(a),Math.cos(a))}}
- const v=await voyage('after-'+port+'-'+role,({p,w,ashore})=>{w.time=clock;p.first={s:9};ashore(at.x,at.z,at.y,at.yaw);p.district=port;p.tool='hands'}),{page}=v
+ const v=await voyage('after-'+port+'-'+role,({p,w,ashore})=>{w.time=clock;p.shipless=false;ashore(at.x,at.z,at.y,at.yaw);p.district=port;p.tool='hands'}),{page}=v
  try{
   const i=d.npc.findIndex(q=>q.role===role)
   await page.evaluate(([port,i])=>{const g=window.kw,out=window.__path=[];const look=()=>{const a=g.towns.person(port,i)?.actor;if(a)out.push([performance.now(),a.group.position.x,a.group.position.z,a.group.visible,g.mode,g.w.time]);requestAnimationFrame(look)};look()},[port,i])

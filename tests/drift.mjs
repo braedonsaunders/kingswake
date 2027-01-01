@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {voyage,wait} from './harness.mjs'
 const bad=process.env.LINE!=='good'
 const v=await voyage('drift',({p,w})=>{
- const s=p.ship;p.first={s:9};p.travel=null;p.atYard=false;w.time=700
+ const s=p.ship;p.shipless=false;p.travel=null;p.atYard=false;w.time=700
  Object.assign(s,{active:true,anchor:false,sail:3,canvas:1,x:-14000,z:-2200,yaw:1.6,speed:9,grace:1e9,ambush:1e9,total:0})
 },{init:bad?()=>{
  let free=0

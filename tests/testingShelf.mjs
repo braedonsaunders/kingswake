@@ -7,7 +7,7 @@ let v
 const timeout=setTimeout(()=>process.emit('SIGALRM'),180000).unref()
 try{
  v=await voyage('testing-'+width,({p,w,ashore})=>{
-  ashore(-18390,2271);p.district='';p.god=true;p.first={s:9};p.tool='hands';w.time=700
+  ashore(-18390,2271);p.district='';p.god=true;p.shipless=false;p.tool='hands';w.time=700
   p.gear.rifle=1;p.loaded={rifle:0};p.belt=['rifle','axe','pick','shovel','sword','hammer',null,'lantern']
  },{width,height:width*9/16,framed:width>1600,quality:'low',init:fakePad})
  const {frame:f,page,snap}=v,{press,down}=thumbs(f,snap)

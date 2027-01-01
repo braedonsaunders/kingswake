@@ -1,5 +1,4 @@
-// A blackwater captain. The high ends of the hat are athwartships. A
-// separate waterproof cape hangs from the left shoulder over the sword belt.
+// The captain's mantle falls from the left shoulder over the sword belt.
 import {finish} from './armourSmith.js'
 const {sin,cos,PI,abs}=Math,tau=PI*2
 const sides=[-1,1],arc=(n,f)=>Array.from({length:n+1},(_,i)=>f(i/n))
@@ -22,44 +21,17 @@ function bird(b,p,x,y,z,r){
  if(!b.far)b.ball(wine,x,y,z-r*.41,r*.09,r*.12,r*.06)
 }
 
-export function bicorne(b,p){
- const {shell,grid,wire,far,line,ball}=b
- shell(black,[[-1,11.5,13.8],[7,11,12.5],[10,9,11],[11,.2,.2]])
- // A curved brim, pinned front and back. Shape the whole felt blank,
- // with a bound edge on top of the lining.
- const hat=(a,t)=>{
-  const side=sin(a),front=cos(a),peak=abs(side)**4
-  return [side*(11.5+17.5*t),-.6+t*(10+4*peak+3*cos(4*a))+sin(t*PI)*-4.5,-front*(13.5+5*sin(t*PI)+1.5*t)]
- }
- grid(black,far?18:72,far?3:9,(u,j)=>hat(u*tau,j/(far?2:8)))
- const edge=t=>arc(far?18:72,u=>hat(u*tau,t))
- if(!far)wire(p.silver,edge(1),.58)
- if(far)return
- wire(black,edge(.934),.61)
- wire(p.g===3?brass:ash,edge(.91),.22)
- for(const s of sides){
-  wire(leather,[[s*6,1,-16.9],[s*8,4,-18],[s*10,9,-14.5]],.85)
-  ball(p.silver,s*8,5.6,-17.6,.63)
- }
- b.disc(ash,0,6.75,-18.6,3.12,.4)
- bird(b,p,0,6.4,-19.1,4.3)
- // A cockade and a swept osprey plume, barred at the ends.
- for(let j=0;j<14;j++){
-  const a=j*tau/14
-  line(j%2?wool:wine,[-14,6,-14.7],[-14+4*sin(a),6+4*cos(a),-14.8],1.07)
- }
- b.disc(brass,-14,6,-16,1.83,.75)
- for(let j=0;j<(p.g===3?3:1);j++){
-  const stem=t=>[-14-(14-j*4)*t,7+(11-j*1.3)*sin(t*2.24)+6*t,-14+28*t]
-  wire(gull,arc(20,stem),.14)
-  for(const s of sides)for(let i=0;i<29;i++){
-   const t=i/31,[x,y,z]=stem(t),d=sin(t*PI)**.74
-   wire(i%9<3?ash:j===1?black:gull,[[x,y,z,.37],[x+s*d,y+s*1.65*d,z+1,.49],[x+s*2.7*d,y+s*2.83*d,z+3,.04]],.3,4)
-  }
+export function galeHelm(b,p){
+ b.shell(p.steel,[[-1,11.5,13.8],[5,11,13.5],[11,8,10],[16,3,4],[17,.15]])
+ b.band(p.silver,1.2,11.6,14,0,3)
+ b.wire(ash,[[0,2,-14],[0,-5,-16],[0,-10,-17]],1.08)
+ if(!b.far){
+  bird(b,p,0,4.8,-14.6,6.8)
+  b.wire(p.silver,[[0,1,-14],[0,5,-13.6],[0,11,-10],[0,16,-4],[0,17,0],[0,16,4],[0,11,10],[0,4,14]],.46)
  }
 }
 
-// Three tiers of oiled cloth. The longer fall on one shoulder leaves
+// Three tiers of fulled wool. The longer fall on one shoulder leaves
 // the sword arm clear. The lower edges flutter independently of the collar.
 function mantle(b,p,fit){
  const {far,wire,grid}=b
@@ -73,7 +45,7 @@ function mantle(b,p,fit){
    return [sin(a)*(14+17*flared+3*t+2*wave*t+j)-5*t,153-h*t+2*wave*t+j*1.3,
     -2-cos(a)*(14+6*flared+8*t+j*1.5)+t*(j?4+4*fan:9+6*fan)+wave*1.44*flared,.8+.16*wave]
   }
-  grid(j===1?black:p.oil,n,m+1,(u,i)=>[...at(u,i/m),i/m],false)
+  grid(j===1?black:p.cloth,n,m+1,(u,i)=>[...at(u,i/m),i/m],false)
   if(!far){
    const hem=t=>arc(n,u=>[...at(u,t).slice(0,3),.42,t])
    wire(j===0?wool:ash,hem(1))
@@ -92,7 +64,7 @@ function tails(b,p,fit){
     -2-cos(a)*(17+2*t)+t*(2+12*u)+t*wind*1.65,.88+.1*wind,t]
   }
   const n=b.far?9:32,m=b.far?3:11
-  b.grid(p.oil,n,m+1,(u,i)=>at(u,i/m),false,s<0)
+  b.grid(p.cloth,n,m+1,(u,i)=>at(u,i/m),false,s<0)
   if(!b.far){
    b.grid(lining,n,m+1,(u,i)=>{
     const [x,y,z,v,t]=at(u,i/m)
@@ -105,13 +77,13 @@ function tails(b,p,fit){
   }
  }
 }
-export function greatcoat(b,p,fit){
+export function stormCoat(b,p,fit){
  const {shell,band,wire,ball,line,far}=b
  b.bind('chest',0,0,0,fit.wide,1,fit.deep)
  const rows=[[103,18,16,-2],[112,18.7,16,-3],[129,22,18.7,-3],[140,21,18,-3],[147,18,14,-3],[151,10,11,-3]]
  shell(p.steel,rows,{warp:(a,y)=>[0,.32*cos(a*12)+1.2*Math.max(0,1-abs(a)*3)]})
  // High standing collar and a lined throat.
- shell(p.oil,[[145,18,15,-2],[153,16,14,-2],[164,18,15,-1]],{lo:.62,hi:tau-.62,warp:a=>[3*sin(a*2),0]})
+ shell(p.cloth,[[145,18,15,-2],[153,16,14,-2],[164,18,15,-1]],{lo:.62,hi:tau-.62,warp:a=>[3*sin(a*2),0]})
  const scarf=(a,y)=>[-2.2*cos(a)+.68*sin(a*4+y*.25),.46*cos(a*7+y*.32)]
  shell(wool,[[148,14,14,-3],[153,13,13,-3],[158,11,11,-4],[161,8,8,-4]],{warp:scarf})
  if(!far)for(let j=0;j<3;j++){
@@ -156,7 +128,7 @@ export function greatcoat(b,p,fit){
  for(const s of sides){
   b.bind('arm'+s,s*fit.shoulder,0,0,fit.arm,1,fit.arm)
   const h=s>0?16:11
-  if(!far)shell(p.oil,[[119,7],[128,8.2],[144,9],[150,7],[152,.1]])
+  if(!far)shell(p.cloth,[[119,7],[128,8.2],[144,9],[150,7],[152,.1]])
   shell(p.steel,[[132,h,h],[143,h+.6,h],[150,h*.86,h*.88],[155,h*.4],[156,.2]],{warp:a=>[-s*3*sin(a),0]})
   if(far)continue
   for(let j=0;j<(s>0?3:2);j++){

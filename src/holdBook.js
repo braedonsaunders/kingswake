@@ -256,7 +256,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   if(!h||!data(h.id))return null
   // Osric clears first.h as soon as the settlers step ashore.
   if(tentLeft>0&&!g.p.resting&&g.w.time-h.born<DAY&&distance(h,g.walker)<30&&['evening','night'].includes(partOf(g.w.time))&&
-   (g.p.first?.h===h.id||g.w.province.holds.find(o=>o.owner===g.p.id)?.id===h.id)){
+   g.w.province.holds.find(o=>o.owner===g.p.id)?.id===h.id){
    const camp=g.w.province.builds.find(b=>b.id===h.id),tent=camp&&tentOf(camp)
    if(tent){
     // A town announcement hides the corner. Count only time the hint can be read.

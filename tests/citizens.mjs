@@ -9,7 +9,7 @@ const v=await voyage('citizens',({world,p,w,ashore})=>{
  const {x,y,z}=vendors.find(q=>q.angler),at=d.world(x,z),q=d.world(x,z-.95)
  key=townKey(d.port.id,d.npc.length+d.paths.length)
  yaw=Math.atan2(at.x-q.x,q.z-at.z)
- ashore(q.x,q.z,y,yaw);w.time=580;p.first={s:3};p.tool='sword'
+ ashore(q.x,q.z,y,yaw);w.time=580;p.shipless=false;p.tool='sword'
 },{width:1280,height:720,init:fakePad})
 try{
  const {page,snap}=v,pad=thumbs(page,snap)

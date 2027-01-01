@@ -25,8 +25,6 @@ import {newPockets,goodsVersion,restoreAmmo,fillBalances,goodsAction,quay,syncSt
 import {hallAction} from './quayRooms.js'
 import {greatAction} from './greatHalls.js'
 import {farmAction,tidyFarms} from './farms.js'
-import {waiting} from '../shared/firstLight.js'
-import {firstAction} from './firstLight.js'
 import {admirerAction} from './admirer.js'
 import {initRealm,tickRealm,realmAction} from './realm.js'
 import {traveler} from '../shared/realm.js'
@@ -97,7 +95,7 @@ import {distance,plans,crafts,talents} from '../shared/rules.js'
 const fresh=()=>({time:0,serial:0})
 const skill=(p,k,v=1)=>{p.skills[k]+=v}
 const known=(table,key)=>typeof key==='string'&&Object.hasOwn(table,key)
-const initPlayer=(id,name)=>({id,name,firstWatch:3600,...newPockets(),hp:100,food:100,gear:{},perks:{},skills:{logging:0,mining:0,building:0,sailing:0,fighting:0},tool:'axe',guard:false})
+const initPlayer=(id,name)=>({id,name,shipless:true,firstWatch:3600,...newPockets(),hp:100,food:100,gear:{},perks:{},skills:{logging:0,mining:0,building:0,sailing:0,fighting:0},tool:'axe',guard:false})
 
 const stepTime=.1
 export class World{
@@ -213,7 +211,7 @@ export class World{
   if(p.soar&&a.type==='soar')return soarAction(this,p,a)
   if(p.soar&&!['still','sign','look'].includes(a.type))return
   // The people with names are wherever the hour and the weather have sent them.
-  const near=p.travel&&townAt(this.atlas,p.travel.x,p.travel.z);if(near)attend(near,w.time,waiting(p)&&near.port.id==='west'?'market':'')
+  const near=p.travel&&townAt(this.atlas,p.travel.x,p.travel.z);if(near)attend(near,w.time)
   if(a.type==='cards')return cardAction(this,p,a)
   // From a seat you can still reach your pack and the trunk behind you.
   if(!p.soar&&p.travel?.ride&&!(a.type==='soar'&&a.op==='up')&&!['transport','still','look','goods','belt','pack','use','wear','site'].includes(a.type))return
@@ -270,7 +268,6 @@ export class World{
   if(a.type==='livestock')return livestockAction(this,p,a)
   if(a.type==='kitOut')return kitOut(this,p,a)
   if(a.type==='goods')return goodsAction(this,p,a)
-  if(a.type==='first')return firstAction(this,p,a)
   if(a.type==='workshop')return workshopAction(this,p,a)
   if(a.type==='joinery')return joineryAction(this,p,a)
   if(a.type==='angling')return anglingAction(this,p,a)

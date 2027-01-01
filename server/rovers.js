@@ -3,6 +3,7 @@ import {hulls,vessel,range,nearest,specs,offset,wrap,bearing,clamp,boardable,sup
 import {bearingIce} from '../shared/ice.js'
 import {pay,reward} from './goods.js'
 import {canHunt} from './anchorages.js'
+import {shipless} from '../shared/start.js'
 
 const {abs,min}=Math
 const near=(q,people,d)=>people.some(p=>range(q,p.travel||p.ship)<d)
@@ -230,7 +231,7 @@ function challenge(world,r,s,sheltered){
   if(Math.max(s.ready.left,s.ready.right,s.ready.deck)<=now)return false
   trail.clear=0
  }
- if(!p||p.travel||p.first?.s<2||!canHunt(world,s)||s.board||s.pilotage)return false
+ if(!p||p.travel||shipless(p)||!canHunt(world,s)||s.board||s.pilotage)return false
  if(sheltered(world,s))return false
  const joined=quarrels.get(world.w.fleet.hunts[r.id])?.has(s.id)
  if(!joined){

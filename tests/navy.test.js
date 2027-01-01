@@ -426,7 +426,7 @@ test('travel pauses the ship securely and restores authority after reconnect',()
 test('the World saves a separate lake position, refit, trim, course and crew orders',()=>{
  const game=new World(),p=game.add('one','Wayfarer'),s=p.ship
  const {x,z}=p
- p.gold=28;p.first={s:3}
+ p.gold=28;p.shipless=false
  game.action(p,{type:'expedition',op:'yard'})
  const d=design(s);d.fit.deck='pot';d.name='Heartwood'
  act(game,p,'refit',{design:d})
@@ -595,7 +595,7 @@ test('a shore taken at a slant holds her fast with the original heading until or
 test('A harbour looks after whoever is coming in: its guns turn a hunter away and she can always dock',()=>{
  const w=new World(undefined,()=>{}),said=[];w.emit=m=>said.push(m.text||'')
  const p=w.add('a'.repeat(64),'Rowan'),s=p.ship,port=w.atlas.ports.find(q=>q.id==='cairn')
- p.first={s:3};helm(p);w.action(p,{type:'navy',op:'depart',port:s.port,rev:s.rev});settle(w,s)
+ p.shipless=false;helm(p);w.action(p,{type:'navy',op:'depart',port:s.port,rev:s.rev});settle(w,s)
  Object.assign(s,{x:port.x,z:port.z,speed:2,sail:0,anchor:false,grace:1e9,ambush:1e9,hp:120});w.helms.get(p.id).calm=0
  let at;for(let i=0;i<24&&!at;i++){const q=offset({x:s.x,z:s.z,yaw:i*Math.PI/12},0,-170);if(w.atlas.height(q.x,q.z)<-3)at=q}
  const e={...structuredClone(s),id:-9,name:'The Turncoat',company:1,hp:200,rig:100,x:at.x,z:at.z,yaw:0,ready:{left:0,right:0,deck:0,bow:0,stern:0},mag:{},fouled:0};w.w.fleet.enemies.push(e)

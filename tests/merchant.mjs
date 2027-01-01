@@ -4,7 +4,7 @@ import {laneBoats,whereAt} from '../shared/traffic.js'
 import {offset} from '../shared/navy.js'
 let id
 const v=await voyage('merchant',({world,p,w})=>{
- w.time=640;p.first={s:4};p.travel=null;p.atYard=false
+ w.time=640;p.shipless=false;p.travel=null;p.atYard=false
  const o=laneBoats(world.atlas).find(o=>o.k==='trader'&&!whereAt(o,640).pier&&((q)=>world.atlas.height(q.x,q.z)<-6)(whereAt(o,640)))
  id=o.id
  const q=whereAt(o,647)

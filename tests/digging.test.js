@@ -129,7 +129,7 @@ test('filling level with their boots is no burial, filling over them is',()=>{
 })
 test('the lake levels a rough patch to the height that was asked for, and to no nonsense',()=>{
  const world=new World(),p=world.add('a','Elm'),t=world.atlas,x0=-21000,z0=383,H=Math.round((t.height(x0,z0)+.4)*100)/100
- p.first={s:9};p.tool='shovel';p.goods.stone=0
+ p.shipless=false;p.tool='shovel';p.goods.stone=0
  const go=(x,z,fill,level)=>{p.travel={x,z:z+2.4,y:t.height(x,z+2.4),yaw:0,pitch:-.62,steps:0};world.w.time+=1;world.action(p,{type:'expedition',op:'attack',fill,stroke:3,width:300,level})}
  const rough=()=>{let worst=0;for(let x=-2;x<=2;x+=.5)for(let z=-2;z<=2;z+=.5)worst=Math.max(worst,Math.abs(t.height(x0+x,z0+z)-H));return worst}
  const before=rough();assert.ok(before>.3)
@@ -139,7 +139,7 @@ test('the lake levels a rough patch to the height that was asked for, and to no 
 })
 test('one stroke fills a deep hole to the height, from the rim and from the bottom, and nobody is buried',()=>{
  const world=new World(),p=world.add('a','Elm'),t=world.atlas,x0=-21310,z0=219,H=Math.round(t.height(x0,z0)*100)/100
- p.first={s:9};p.tool='shovel';p.goods.stone=0
+ p.shipless=false;p.tool='shovel';p.goods.stone=0
  const dig=e=>{t.apply(e);world.earth.push(e)},go=(fill,level)=>{world.w.time+=1;world.action(p,{type:'expedition',op:'attack',fill,stroke:3,width:300,level})}
  for(let y=H;y>H-4;y-=.8)for(const x of [-1.6,0,1.6])for(const z of [-1.6,0,1.6])dig({x:x0+x,y,z:z0+z,r:1.45})
  assert.ok(t.height(x0,z0)<H-4,'a hole of four metres')

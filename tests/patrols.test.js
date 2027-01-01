@@ -25,7 +25,7 @@ test('Every patrol completes her circuit in open, unrestricted water including b
 })
 function watch(r,time=500,victories=2){
  const g=new World(),p=g.add('hunt','Hunt'),s=p.ship,f=g.w.fleet
- p.travel=null;p.first={s:9};p.atYard=false;g.w.time=time;s.victories=victories
+ p.travel=null;p.shipless=false;p.atYard=false;g.w.time=time;s.victories=victories
  if(victories){s.hull='brig';supply(s)}
  const move=d=>Object.assign(s,offset(patrolAt(r,g.w.time),d,0),{active:true,anchor:true,ambush:1e8,grace:1e8})
  const run=n=>{for(let i=0;i<n;i++){g.w.time+=.1;tickNavy(g)}}

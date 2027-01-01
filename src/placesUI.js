@@ -129,7 +129,7 @@ export function makeAnnouncer(g){
  }
  function busy(){
   if(g.mode!=='play'&&g.mode!=='nav'&&g.mode!=='fly')return true
-  if(g.clean||g.opening?.quiet||g.first?.hush||g.dogs?.state()?.petting||g.angling?.active||g.halls?.free)return true
+  if(g.clean||g.opening?.quiet||g.dogs?.state()?.petting||g.angling?.active||g.halls?.free)return true
   if(g.talking||g.parley?.busy||g.sound?.talking||g.quick?.active||g.earthTools?.active||g.fit?.on||g.scope?.on||g.navPaused)return true
   if(g.mode==='play'&&['shovel','hammer','drill','pick'].includes(g.p?.tool))return true
   if(g.mode==='nav'){

@@ -5,7 +5,7 @@ import {fakePad,thumbs} from './gamepad.mjs'
 process.env.VITE_DIAG='1'
 const v=await voyage('feast',({world,p,w})=>{
  const x=-18390,z=2271
- w.time=630;p.first={s:4}
+ w.time=630;p.shipless=false
  p.goods.wood=2;p.district=''
  p.travel={x,z:z+6,y:world.atlas.height(x,z+6),yaw:0,pitch:-.23,steps:0}
  world.action(p,{type:'expedition',op:'plan',kind:'camp',x,z,r:0})

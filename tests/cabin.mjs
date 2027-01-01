@@ -7,7 +7,7 @@ import {pullUp} from '../server/navy.js'
 import assert from 'node:assert/strict'
 const hull=process.env.HULL||'frigate',c=cabinOf(hull)
 const v=await voyage('cabin',({p,w,world})=>{
- w.time=640;p.stores.table=1;p.travel=null;p.atYard=false;p.first={s:9}
+ w.time=640;p.stores.table=1;p.travel=null;p.atYard=false;p.shipless=false
  Object.assign(p.ship,vessel(p.id,{id:'west',x:-17000,z:1500,yaw:.35},hull),{active:true,anchor:false,sail:3,canvas:1,speed:12,ambush:1e8,grace:1e8})
  if(process.env.PIER){
   pullUp(world,p.ship,world.atlas.ports.find(o=>o.id==='west'))

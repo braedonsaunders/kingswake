@@ -44,7 +44,7 @@ test('a pistol fired from the Still Water pier can sink the ferry',()=>{
  q.pitch=Math.atan2(.68-q.y-1.61,Math.hypot(s.x-q.x,s.z-q.z))
  damageBoat(g,p,{s,x:s.x,z:s.z},38)
  delete p.justice
- p.first={s:3};p.tool='pistol';p.gear.pistol=true;p.loaded={pistol:6};p.aim=true
+ p.shipless=false;p.tool='pistol';p.gear.pistol=true;p.loaded={pistol:6};p.aim=true
  assert.equal(q.deck,undefined)
  assert.equal(s.id,undefined)
  assert.ok(!v.damageAtSea[s.key].sunk)

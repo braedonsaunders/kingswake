@@ -12,7 +12,7 @@ test('tidyLook validates hairstyles, male-only beards, glasses and hat compatibi
  assert.equal(m.hairStyle,'m11')
  assert.equal(m.beard,'full')
  assert.equal(m.glasses,'round')
- assert.equal(m.hat.name,'tricorne')
+ assert.equal(m.hat.name,'felt')
 
  // Beard is stripped for women; male hairstyles rejected for women.
  const w=tidyLook({sex:'w',face:'w04',hairStyle:'m11',beard:'full',glasses:'oval'})
@@ -88,4 +88,15 @@ test('server look action validates and stores hairstyle, beard and glasses for a
  const seen=snap.players.find(q=>q.id===p.id)
  assert.deepEqual(seen.look,p.look)
  assert.ok(other.id!==p.id)
+})
+
+test('earlier clothes survive a save and a second fitting, and an elf always shaves',()=>{
+ const fit=(wear,name)=>tidyLook({sex:'m',face:'m01',wear,hat:{name,tint:0x483021}})
+ const old=fit(['stripes','jacket','workpants','shoes'],'peaked')
+ assert.deepEqual(old.wear,['shirt','trousers','cloak','boots'])
+ assert.deepEqual(old.hat,{name:'felt',tint:0x483021})
+ assert.deepEqual(tidyLook(old),old)
+ assert.deepEqual(fit(['overalls','boots'],'souwester').wear,['shirt','trousers','apron','boots'])
+ assert.deepEqual(fit(['suit','shoes'],'topper').wear,['robe','boots'])
+ assert.equal(tidyLook({people:'elf',face:'m08elf',sex:'m',beard:'stubble'}).beard,undefined)
 })

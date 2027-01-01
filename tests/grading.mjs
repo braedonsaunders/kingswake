@@ -5,7 +5,7 @@ import {fakePad,thumbs} from './gamepad.mjs'
 process.env.VITE_DIAG='1'
 const {voyage,wait}=await import('./harness.mjs')
 const X=-21000,Z=383,viaPad=!!process.env.PAD
-const v=await voyage(viaPad?'grading-pad':'grading',({p,w,ashore})=>{w.time=700;p.first={s:9};p.ship.active=false;p.district='';ashore(X,Z);p.tool='shovel';p.belt=['shovel','axe'];p.gear.shovel=true;p.goods.stone=0},{quality:'high',options:{god:true},width:1280,height:720,...(viaPad?{init:fakePad}:{})})
+const v=await voyage(viaPad?'grading-pad':'grading',({p,w,ashore})=>{w.time=700;p.shipless=false;p.ship.active=false;p.district='';ashore(X,Z);p.tool='shovel';p.belt=['shovel','axe'];p.gear.shovel=true;p.goods.stone=0},{quality:'high',options:{god:true},width:1280,height:720,...(viaPad?{init:fakePad}:{})})
 const {page}=v,words=()=>page.evaluate(()=>document.getElementById('prompt').innerText.replace(/\s+/g,' ')),level=()=>page.evaluate(()=>kw.gradeAt()),count=()=>page.evaluate(()=>[kw.earth.length,kw.earth.at(-1)?.level,kw.earth.at(-1)?.fill])
 const until=async(f,why,t=6000)=>{for(const end=Date.now()+t;Date.now()<end;await wait(60))if(await f())return;await v.snap('fail');throw Error(why+' · '+await words())}
 const pad=viaPad&&thumbs(page,v.snap),tap=async(key,button)=>{if(pad)await pad.press(button);else await page.keyboard.press(key);await wait(220)}

@@ -1,3 +1,4 @@
+import {boatless} from '../shared/start.js'
 import {dockStep,besidePier,gangway} from '../shared/gangway.js'
 import {stride,townAt} from '../shared/lakeside.js'
 import {siteDrawn} from '../shared/sites.js'
@@ -20,7 +21,7 @@ export function footsteps(g){
   if(!dock&&(q.aboard||q.gang)&&ship?.active)return
   const flight=q.aboard&&q.airTime?[dx,dz,q.airTime]:null
   for(let i=0;i<n;i++){
-   if(!dockStep(dock,q,q.x+dx*dt/n,q.z+dz*dt/n,g.first.locked,flight))stride(chart,q,dx,dz,dt/n,v,options)
+   if(!dockStep(dock,q,q.x+dx*dt/n,q.z+dz*dt/n,boatless(g.p),flight))stride(chart,q,dx,dz,dt/n,v,options)
    if(q.fall)return
    if(i+1<n)mark(q)
   }

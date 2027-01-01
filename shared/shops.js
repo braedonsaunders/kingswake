@@ -1,4 +1,4 @@
-import {lookOf,tidyLook,wardrobe,hats,kindOf,slotOf} from './looks.js'
+import {lookOf,tidyLook,wardrobe,hats,hatNames,slotOf} from './looks.js'
 import {armour,isArmour,piecePower,makes} from './armour.js'
 import {medicines,herbs} from './medicine.js'
 import {dishes,benefits} from './meals.js'
@@ -99,18 +99,17 @@ function hardware(s){
  if(s.large)list.push(['nsteel',9,1,'Improve a steel weapon or a piece of armour.'])
  return list.map(([k,base,qty,desc])=>({k,base,qty,desc:desc||provisions[k][1]}))
 }
-const hatNames=['Felt hat','Straw hat','Tricorne','Top hat','Tuque','Flat cap','Peaked cap','Sou’wester','Fur hat','Iron hat']
 const dyes=[0x385668,0x516038,0x286759,0x893934,0x4a4e69,0x37483c,0x9d642e,0x485268,0x416379,0x974931,0x323237,0xaba08e,0x682e49,0x365659,0x2f5348,0x725442,0x764636,0x54454b]
 function clothes(s,port){
- const list=[{k:'lined.'+port.id,name:port.name+' pilot coat',wear:'jacket',tint:dyes[s.n],base:14,desc:'A wool lining adds 24 warmth in the cold.'}]
+ const list=[{k:'lined.'+port.id,name:port.name+' lined cloak',wear:'cloak',tint:dyes[s.n],base:14,desc:'A wool lining adds 24 warmth in the cold.'}]
  for(const [wear,w] of Object.entries(wardrobe)){
   if(w.arms)continue
   const at=slotOf(wear)
-  if(!s.large&&['gown','suit','frockdress','waistcoat','robe','bodice','dress'].includes(wear)&&(s.n+wear.length)%3)continue
+  if(!s.large&&['gown','cloak','robe'].includes(wear)&&(s.n+wear.length)%3)continue
   const desc=at==='feet'?'Wear these in place of your boots.':at==='whole'?'Wear this instead of a shirt and trousers.':at==='over'?'Wear this over your clothes.':'Change your '+(at==='legs'?'trousers.':'shirt.')
   list.push({k:'wear.'+wear,wear,name:w.label,base:({feet:6,over:8,whole:10})[at]||4,desc})
  }
- for(const [i,hat] of hats.entries())list.push({k:'hat.'+hat,hat,name:hatNames[i],base:3+(i%4),desc:'Wear it in place of your hat.'})
+ for(const [i,hat] of hats.entries())list.push({k:'hat.'+hat,hat,name:hatNames[hat],base:3+(i%4),desc:'Wear it in place of your hat.'})
  for(const [k,a] of Object.entries(armour)){
   const set=makes[a.make]
   if(set?.source&&set.port!==port.id)continue
@@ -139,7 +138,7 @@ export function tryOn(p,o){
   delete worn.head
   return {look,worn}
  }
- const slot=slotOf(o.wear),wear=l.wear.filter(k=>slotOf(k)!==slot&&(slotOf(k)!=='whole'||slot==='feet'||slot==='over'&&kindOf(k)!=='suit'&&k!=='frockdress'))
+ const slot=slotOf(o.wear),wear=l.wear.filter(k=>slotOf(k)!==slot&&(slotOf(k)!=='whole'||slot==='feet'||slot==='over'))
  const look=tidyLook({...l,wear:[o.wear,...wear],...(o.tint?{second:o.tint}:{})})
  if(!look?.wear.includes(o.wear))return
  if(slot==='feet')delete worn.feet
@@ -189,11 +188,11 @@ export function shopPlan(port,l,row,address){
   s.displays.push({x:counters[0].x-f*1.17,y:1.17,z,k:'oil'})
  }
  if(i===2){
-  for(const [j,k] of [s.list[0].k,'wear.gansey','furCoat'].entries()){
+  for(const [j,k] of [s.list[0].k,'wear.tunic','furCoat'].entries()){
    const x=(j-1)*min(1.55,X*.58)
    s.displays.push({x,y:1.29,z:-Z+.95,k,stand:true})
   }
-  for(const [j,k] of ['felt','tuque','topper','straw'].entries())for(const h of [-1,0,1]){
+  for(const [j,k] of ['felt','coif','nasal','straw'].entries())for(const h of [-1,0,1]){
    s.displays.push({x:side.x,y:[.56,1.04,1.54,2.04][j]+.09,z:side.z+f*h*side.d*.28,k:'hat.'+k,side:true})
   }
   s.displays.push({x:counters[0].x+f*1.15,y:1.14,z,k:'hat.fur'})

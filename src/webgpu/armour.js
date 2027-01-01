@@ -1,6 +1,6 @@
 import * as T from 'three/webgpu'
 import {armour} from '../../shared/armour.js'
-import {bicorne,greatcoat,stormCuff,stormGloves,stormLegs,stormBoots} from './stormCaptain.js'
+import {galeHelm,stormCoat,stormCuff,stormGloves,stormLegs,stormBoots} from './stormCaptain.js'
 import {northernArmour} from './northernArmour.js'
 import {lakeDozenArmour} from './lakeDozenArmour.js'
 import {armourSet} from './armourCuts.js'
@@ -12,7 +12,7 @@ import {modelIndex,keepModel,touch} from '../modelCache.js'
 import {smith,smithMaterial,palette} from './armourSmith.js'
 import {helmet,coat,trousers,boots,gloves,gauntlet,distant} from './lakeArmour.js'
 
-const cache=modelIndex(),cuffs=new Map(),mat=smithMaterial(),oilskin=smithMaterial(true)
+const cache=modelIndex(),cuffs=new Map(),mat=smithMaterial(),draped=smithMaterial(true)
 // Every forged set shares one base (armourBase) and only overrides its own cuts.
 const plated=make=>armourSet({
  palette:g=>palette(make,g),
@@ -27,7 +27,7 @@ export const sets={
  mail:plated('mail'),
  lakeguard:plated('lakeguard'),
  stove:plated('stove'),
- storm:armourSet({drape:true,palette:g=>palette('storm',g),head:bicorne,body:greatcoat,hands:stormGloves,legs:stormLegs,feet:stormBoots,cuff:stormCuff}),
+ storm:armourSet({drape:true,palette:g=>palette('storm',g),head:galeHelm,body:stormCoat,hands:stormGloves,legs:stormLegs,feet:stormBoots,cuff:stormCuff}),
  ...northernArmour,
  ...lakeDozenArmour
 }
@@ -61,7 +61,7 @@ export function mountArmour(who,look){
  who.shell?.removeFromParent();who.shell=null;body.fitPlate=null;body.plateRoom=0
  if(!look?.plates)return
  const {cut,kind}=body.material.userData
- const material=look.plates.some(([k])=>armour[k].at==='body'&&sets[armour[k].make]?.drape)?oilskin:mat
+ const material=look.plates.some(([k])=>armour[k].at==='body'&&sets[armour[k].make]?.drape)?draped:mat
  // Keep a relaxed wrist clear of the flared hip belt. Aiming and hand
  // targets are solved later, independently of this resting angle.
  const {weight=0,muscle=0,belly=0}=measure(kind,look).shape

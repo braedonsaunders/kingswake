@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 const {voyage,wait}=await import('./harness.mjs')
 const [x,z]=(process.env.AT||'-11750,310').split(',').map(Number),width=+(process.env.W||1728),height=+(process.env.H||1000)
-const v=await voyage('black',({w,p,ashore})=>{w.time=+(process.env.TIME||600);p.first={s:9};ashore(x,z)},{width,height,dpr:2,quality:process.env.QUALITY||'',nativeFrames:true,init:()=>{const send=WebSocket.prototype.send;window.told=[];WebSocket.prototype.send=function(d){if(typeof d==='string'&&d.includes('"graphics"'))told.push(d);return send.call(this,d)}}})
+const v=await voyage('black',({w,p,ashore})=>{w.time=+(process.env.TIME||600);p.shipless=false;ashore(x,z)},{width,height,dpr:2,quality:process.env.QUALITY||'',nativeFrames:true,init:()=>{const send=WebSocket.prototype.send;window.told=[];WebSocket.prototype.send=function(d){if(typeof d==='string'&&d.includes('"graphics"'))told.push(d);return send.call(this,d)}}})
 try{
  const {page}=v
  await page.evaluate(()=>{

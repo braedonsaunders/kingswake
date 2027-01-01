@@ -279,6 +279,7 @@ def sculpture(p,people,mid,child,scale,lipY):
   dz=3*jaw-4*cheek+2*hollow-2*brow
  elif people=='dwarf':
   dx=x*(.055+.1*jaw+.35*nose)
+  if scale==.94:dx+=x*(.16*jaw+.38*nose)+side*cheek*2
   dy=y*.34+19-2*brow-2*nose
   dz=-8*nose-6*brow-3*cheek-5*jaw
  else:
@@ -358,6 +359,15 @@ def paintPeople(pic,places,people,skin,shade,index,lipY):
   rgb+=((bell(g,.95)*32-bell(g-1.4,1.1)*24)*seam)[...,None]
   face[:,:,3]=255*(1-ridge)
  elif people=='elf':
+  if shade is not None:
+   # Shave the photographed stubble as well. Leave the lip, the
+   # shadow of the nose and the long shading of the jaw in place.
+   edge=ramp(-y,24,48)*ramp(a,70,48)*ramp(z,72,27)
+   mouth=ramp(abs(y-lipY),6,13)*ramp(-y,39,48)
+   mask=edge*np.maximum(mouth,ramp(a,19,30))
+   light=nd.gaussian_filter(rgb.mean(2),8)/np.mean(skin)
+   smooth=np.asarray(skin)*(.46+.54*light[...,None])
+   rgb+=(smooth-rgb)*mask[...,None]*.89
   # Pluck the lower edge of the brow, keep its upward sweep.
   arch=bell(a-31,19)*bell(y-13-.14*(a-31),4)*front
   rgb+=arch[...,None]*(skin-rgb)*.52
@@ -544,6 +554,10 @@ def details(people,sex,index,p,a,mid,mouth,scale):
    plait([[0,y-61*fall-j*8,z-27-j*.95,(25-j*1.16)*wide] for j in range(length)],v)
   else:
    for s in (-1,1):
+    if index%2==0:
+     v=at([s*59,-41,28])
+     sweep([[s*x,y,z,r,r] for x,y,z,r in [(65,1,55,5),(70,-14,50,9),(68,-28,35,10),(62,-45,25,11),(56,-62,15,8)]],1,v,8,1)
+     plait([[s*(62-j*1.25),-43-j*6,24-j*2,9-j*.27] for j in range(11)],v)
     v=at([s*55,0,132])
     plait([[s*(46+33*ramp(j,0,6)+14*ramp(j,7,15)),15-j*14,124-148*ramp(j,2,14)-j*.93,24-j*.46] for j in range(22)],v)
  idx=np.asarray(parent)

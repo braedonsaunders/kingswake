@@ -5,7 +5,7 @@ import {emptyGoods} from '../server/goods.js'
 
 let id
 const v=await voyage('serving',({w,p})=>{
- p.food=12;p.hp=58;p.first={s:6};w.time=720
+ p.food=12;p.hp=58;p.shipless=false;w.time=720
  Object.assign(p.goods,{berries:2,stew:1,poultice:2})
  const q=p.travel;id=++w.serial
  w.province.builds.push({id,kind:'largeChest',paid:{},done:true,owner:p.id,r:0,x:q.x+1.8,y:q.y,z:q.z,goods:{...emptyGoods(),bannock:4,sprucebeer:2,food:2},label:'Provisions'})

@@ -8,14 +8,14 @@ let id,guest
 const v=await voyage('chests',({world,w,p,ashore})=>{
  const x=-21010,z=383
  w.time=740
- ashore(x+4,z);p.district='';p.first={s:9}
+ ashore(x+4,z);p.district='';p.shipless=false
  Object.assign(p.goods,{wood:20,stew:6})
  world.action(p,{type:'expedition',op:'plan',kind:'smallChest',x,z,r:0})
  const b=w.province.builds.at(-1)
  for(let i=0;i<12&&!b.done;i++)assert.ok(world.work(b,p))
  assert.ok(b.done);id=b.id;b.goods.stone=8
  const other=world.add('elm','Elm')
- other.first={s:9};other.district=''
+ other.shipless=false;other.district=''
  for(const [u,off] of [[p,-.64],[other,.71]]){
   u.tool='hands'
   u.travel={x:x+off,y:world.atlas.height(x+off,z+1.95),z:z+1.95,yaw:Math.atan2(-off,1.95),pitch:-.49,steps:0}

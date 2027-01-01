@@ -13,7 +13,6 @@ import {rungOf,climb,dismount,progress,ridePace} from '../shared/ladders.js'
 import {crossesGate} from '../shared/roads.js'
 import {bridgeClock} from '../shared/bridgePlan.js'
 import {carryOnMovingSite,syncMovingSiteRide} from '../shared/movingSites.js'
-import {welcomeAboard} from './firstLight.js'
 
 // Whoever walks knows where they are. Their own browser has the ground, the
 // walls and the trees, and draws them on every frame without waiting for
@@ -173,7 +172,6 @@ export function walkTo(world,p,a,locked){
  delete next.lift
  credit.spend(d)
  if(!next.gang&&!next.aboard){delete q.gang;delete q.aboard}
- if(next.aboard)welcomeAboard(world,p)
  if(next.swim){p.guard=p.aim=false;next.posture=0}
  if(next.wade===undefined)delete q.wade
  Object.assign(q,next,{yaw,pitch:Math.max(-1.45,Math.min(1.45,pitch)),steps:q.steps+d})
