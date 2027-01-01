@@ -1,3 +1,4 @@
+import {refuge} from '../shared/encounters.js'
 import {breakTimber,surveyDens,keepGround,bloodKill} from './greatBeasts.js'
 import {dens,timber,awake} from '../shared/greatBeasts.js'
 import {flies,floats,flight,flush,passage,passing} from '../shared/flush.js'
@@ -203,7 +204,7 @@ function stride(game,e,yaw,amount,straight=false){
  const side=e.index%2?1:-1
  for(const turn of straight?[0]:[0,.55,-.55,1.12,-1.12,1.63,-1.63]){
   const a=yaw+turn*side,x=e.x+sin(a)*amount,z=e.z-cos(a)*amount,y=h.water?-.44:perchHeight(t,h,x,z)
-  if(h.water?t.height(x,z)>-.65:abs(y-e.y)>.66||!clear(game,h,x,z,e.den||e.jobSpawn||e.testing))continue
+  if(h.water?t.height(x,z)>-.65||refuge(game.world,{x,z},true):abs(y-e.y)>.66||!clear(game,h,x,z,e.den||e.jobSpawn||e.testing))continue
   if(e.den&&(timber(w,x,z,r)||!roomForAnimal(game.buildsAt?.(x,z)||w.builds,x,z)))continue
   if(nodes.some(o=>!w.felled[o.id]&&abs(o.x-x)<2&&abs(o.z-z)<2&&abs(o.y-y)<1.8&&hypot(o.x-x,o.z-z)<r+(o.type==='pine'?.24:.67)*o.s))continue
   if(!straight&&[...game.active.values()].some(o=>living(o)&&distance(o,{x,z})<r+.63&&distance(o,e)>distance(o,{x,z})))continue
@@ -463,7 +464,7 @@ function respond(game,e,players,refs,pack){
  if(e.coverStop>now&&foe&&nearest<18){e.listen=now+.8;e.yaw=heading(e,foe);return}
  // Lanterns make wolves and bears keep a slightly wider margin unless pushed close.
  const lampWary=foe&&foe.tool==='lantern'&&duskOrDark(now)&&!e.target&&(e.kind==='wolf'||e.kind==='bear')
- if(!s.warn||!foe||!e.target&&(nearest>(lampWary?s.stand*1.35:s.warn)*quietClothes(foe)*crouchFactor(foe)||e.next>now||shelter(w,foe)||!refs.visible(game,e,foe)))return trail(game,e,h)
+ if(!s.warn||!foe||refuge(game.world,foe)||!e.target&&(nearest>(lampWary?s.stand*1.35:s.warn)*quietClothes(foe)*crouchFactor(foe)||e.next>now||shelter(w,foe)||!refs.visible(game,e,foe)))return trail(game,e,h)
  if(!e.target){
   e.target=foe.id;e.warn=now+(wolf?1.48+e.index*.21:1.94);e.yaw=heading(e,foe)
  }
@@ -491,7 +492,7 @@ export function tickHunt(game,players,refs){
  const pack=Object.values(hunt.animals)
  for(const e of pack){
   const home=dens[e.den]
-  const eyes=home?.water?unwatched.filter(p=>p.hp>0&&!p.down&&!p.deck&&!p.aboard&&!(p.safe>w.time)):
+  const eyes=home?.water?unwatched.filter(p=>(!e.meeting||e.crew.includes(p.id))&&p.hp>0&&!p.down&&!p.deck&&!p.aboard&&!(p.safe>w.time)):
    home?.gift||e.placeAnimal?walkers:waterside(e.kind)?unwatched:unwarded
   respond(game,e,eyes,refs,pack)
   const full=e.maxHp||animalSpec(e.kind)?.hp||1

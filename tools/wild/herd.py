@@ -7,9 +7,9 @@ from scipy.ndimage import map_coordinates, gaussian_filter
 from skimage.measure import marching_cubes
 
 class Hide:
- def __init__(self,step):
+ def __init__(self,step,bounds=None):
   self.step=step
-  self.axes=[np.arange(a,b,step,dtype='f') for a,b in [(-.71,.71),(-.05,2.36),(-1.47,1.81)]]
+  self.axes=[np.arange(a,b,step,dtype='f') for a,b in bounds or [(-.71,.71),(-.05,2.36),(-1.47,1.81)]]
   self.field=np.full(tuple(map(len,self.axes)),1.,dtype='f')
  def stamp(self,lo,hi,field,k):
   slices=tuple(slice(*np.searchsorted(a,[l-abs(k)-.025,h+abs(k)+.025])) for a,l,h in zip(self.axes,lo,hi))
@@ -42,6 +42,7 @@ class Hide:
   return v,-n,f.copy()
 
 def sculpt(name):
+ if name=="marshdrake":return drake()
  pig=name=='pig';goat=name=='goat';horse=name=='horse';cow=name=='cow'
  h=Hide(.006 if pig or goat else .0068 if horse else .009)
  oval,stem=h.oval,h.stem
@@ -191,4 +192,69 @@ def sculpt(name):
   dye((X>u*.7)&((z-Z-.04*a)**2+(y-Y-.07*a)**2<(.047*a)**2),[217,209,183])
   shade=1+mottle*.056+fleck*.044+noise(107)*.049+rng.normal(0,.043,len(x))+.106*n[:,1]-.19*np.clip((low-y)/low,0,1)
   return color*shade[:,None]
+ return v,n,f,e,paint
+
+def drake():
+ # The long propulsive tail narrows vertically. Two rows of scutes meet
+ # along its keel. Eyes and nostrils clear water while the jaw stays under.
+ h=Hide(.006,[(-.83,.83),(-.05,.94),(-2.49,1.92)])
+ profile=[(-2.39,.19,.008,.016),(-2.17,.21,.034,.084),(-1.62,.26,.094,.145),(-1.14,.32,.164,.2),(-.72,.37,.263,.226),(-.28,.39,.365,.27),(.16,.4,.371,.286),(.59,.416,.294,.248),(.8,.431,.225,.194),(1.02,.464,.244,.196),(1.24,.46,.211,.157),(1.43,.429,.146,.105),(1.65,.425,.14,.093),(1.77,.442,.148,.099),(1.845,.436,.089,.064),(1.86,.44,.01,.02)]
+ h.sections(profile,.035)
+ z,y,w,d=np.array(profile).T
+ curve=PchipInterpolator(z,[y,w,d],axis=1)
+ for s in (-1,1):
+  h.oval(.177*s,.46,1.075,.09,.151,.219,.029,-.24)
+  h.oval(.15*s,.609,1.19,.079,.077,.16,.02,-.27)
+  h.oval(.202*s,.618,1.23,.039,.039,.05,.003)
+  h.oval(.173*s,.651,1.188,.054,.04,.126,.009,-.12)
+  h.oval(.072*s,.521,1.767,.041,.044,.063,.006)
+  h.oval(.081*s,.555,1.783,.021,.018,.028,-.008)
+  # Lip, mouth cut, and the two large lower teeth.
+  h.oval(.13*s,.413,1.55,.091,.015,.36,-.004,.038)
+  for a in [1.355,1.674]:
+   u=curve(a)[1]*s*.98
+   h.stem([(u,.395,a,.019),(u*1.026,.462,a-.007,.003)],.004)
+  for i,a in enumerate(np.arange(-2.2,1.05,.094)):
+   m,r,b=curve(a)
+   u=s*r*np.clip(.58+.41*a,0,.53)
+   v=m+b*np.sqrt(1-(u/r)**2)
+   ht=(.06+.024*np.sin(i*1.21)+.057*np.exp(-((a-.67)/.18)**2))*min(1,(a+2.39)*2.2)
+   h.stem([(u,v-.011,a,.044),(u*1.08,v+ht*.57,a-.025,.027),(u*1.13,v+ht,a-.063,.005)],.008)
+   if a>-.85:
+    h.oval(s*r*.816,m+b*.567,a,.034,.042,.056,.01)
+    h.oval(s*r*.165,m+b*.977,a,.046,.032,.056,.008)
+  for a,sign in [(-.625,-1),(.557,1)]:
+   h.oval(s*.278,.305,a,.13,.145,.189,.04,.35*sign)
+   h.stem([(s*.28,.35,a,.115),(s*.5,.216,a-.19*sign,.094),(s*.58,.076,a,.054)],.028)
+   h.oval(s*.582,.049,a+.043,.082,.045,.11,.012,.02)
+   for i in range(-2,3):
+    h.stem([(s*(.58+.025*i),.049,a+.075,.022),(s*(.62+.049*i),.028,a+.22-.021*abs(i),.011)],.006)
+ v,n,f=h.surface()
+ e=dict(tall=1,hips=(.388,-.611),chest=(.42,.412),neck=(.45,.777),head=(.49,1.053),nose=(.447,1.82),
+  tail=[(.38,-.748),(.31,-1.19),(.265,-1.61),(.21,-2.04),(.19,-2.37)],
+  shoulder=(.328,.557),hip=(.316,-.625),knee=(.184,-.44),elbow=(.181,.372),hock=(.066,-.074),wrist=(.064,-.077),
+  belly=.124,girth=.245,low=.08,soft=3,tris=11700,keep=.0001)
+ def paint(p,n,c):
+  x,y,z=p.T;X=abs(x)
+  m,r,b=curve(z.clip(-2.39,1.86))
+  rng=np.random.default_rng(117)
+  grain=rng.normal(size=len(x))
+  fleck=map_coordinates(rng.normal(size=(48,48,48)),p.T*21,order=1,mode='grid-wrap')
+  salt=np.sin(12*z+2*np.sin(x*14)+fleck*.57+7*y)
+  plates=np.cos(x*76+y*54)*np.cos(z*69+fleck*.54)
+  scale=np.where(plates>.69,.76,1)
+  back=(y-m)/b
+  C=np.tile([69.,81.,47.],(len(x),1))
+  C[salt>.55]=[42,48,31]
+  C[(salt<-.48)&(back<.52)]=[133,122,68]
+  C[(back<-.35+.07*fleck)&(X<r+.018)]=[185,159,99]
+  C[back>1.04]=[105,99,62]
+  C[(z>1.18)&(abs(y-.413-.038*(z-1.55))<.016)]=[31,19,13]
+  C[(X>r*.971)&(y>.407)&(y<.46)&(np.minimum(abs(z-1.355),abs(z-1.674))<.013)]=[242,218,169]
+  C[(abs(X-.081)<.02)&(abs(z-1.783)<.029)&(y>.525)]=[14,12,9]
+  D=((y-.618)/.043)**2+((z-1.23)/.055)**2
+  C[(X>.178)&(D<1.5)]=[16,14,8]
+  C[(X>.214)&(D<.64)]=[250,160,32]
+  C[(X>.218)&(D<.6)&(abs(z-1.23)<.009)]=[9,6,3]
+  return C*(scale*(1+.155*n[:,1]+.13*fleck+.074*grain))[:,None]
  return v,n,f,e,paint

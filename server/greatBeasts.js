@@ -13,17 +13,18 @@ const heading=(e,p)=>atan2(p.x-e.x,e.z-p.z)
 const leader=(game,e)=>game.hunt.animals[e.group+'/0']
 const fire=(game,p)=>p.tool==='lantern'||nearWarmFire(game.w,p)||game.w.fields?.some(f=>f.k==='firepot'&&f.land<=game.w.time&&f.until>game.w.time&&distance(f,p)<6)
 
-function wake(game,den,i){
- const a=dens[den],kind=i?'wolf':a.kind||den,s=animalSpec(kind),group='den:'+den,id=group+'/'+i
- const x=a.x+(i?sin(i*2)*6:0),z=a.z+(i?cos(i*2)*6:0)
+export function wake(game,den,i,meeting){
+ const a=dens[den],kind=i?'wolf':a.kind||den,s=animalSpec(kind),group=meeting?.id||'den:'+den,id=group+'/'+i
+ const x=meeting?.x0??a.x+(i?sin(i*2)*6:0),z=meeting?.z0??a.z+(i?cos(i*2)*6:0)
  const e={id,index:i,den,group,kind,name:i?'Timber wolf':a.name,beast:true,scale:1,
   hp:s.hp,maxHp:s.hp,x,z,y:a.water?-.44:game.t.height(x,z),yaw:Math.PI,beat:0,speed:0,next:0,calmness:1,stage:0}
  if(a.gift&&game.w.denWounds?.[id])Object.assign(e,game.w.denWounds[id])
  if(a.handler&&!game.w.enemies.some(o=>o.handler===den)&&!(game.w.taken[group]>game.w.time)){
   putFighter(game.world,'bandit',{x:x-2,z,y:game.t.height(x-2,z)},group,1,{handler:den,name:'Bear handler'})
  }
+ if(meeting){e.meeting=meeting.id;e.calm=true;e.yaw=meeting.yaw}
  game.hunt.animals[id]=game.w.tracks[id]=e
- game.hunt.herds.set(id,{...a,kind})
+ game.hunt.herds.set(id,{...a,kind,x,z})
  return e
 }
 
@@ -160,12 +161,12 @@ export function breakTimber(game,e){
 // hunt. The den decides who has the next opening and how long to wait for it.
 export function keepGround(game,e,players,refs,pack,{stride,strike,calm}){
  if(!e.hp)return
- const now=game.w.time,home=dens[e.den],chief=leader(game,e),s=animalSpec(e.kind)
+ const now=game.w.time,home=game.hunt.herds.get(e.id),chief=leader(game,e),s=animalSpec(e.kind)
  e.speed=0
- if(e.stun>now)return
+ if(e.calm||e.stun>now)return
  if(home.water){
   const boat=game.w.skiffs?.[e.tow]
-  if(boat&&e.pull>now&&distance(e,boat)<6){
+  if(boat&&!refuge(game.world,boat,true)&&e.pull>now&&distance(e,boat)<6){
    const a=heading(e,home)
    e.yaw=distance(e,home)>9?a:e.yaw
    stride(game,e,e.yaw,.22)
@@ -194,7 +195,7 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm}){
   return circle(game,e,a,d,9,stride)
  }
  if(e.wind){
-  if(home.water&&p.row&&now>=e.launch&&d<3.8){
+  if(e.kind==='vesksnapper'&&p.row&&now>=e.launch&&d<3.8&&cos(a-e.yaw)>.25&&!p.guard){
    e.tow=p.row;e.pull=now+4.5;e.swung=now;e.wind=e.launch=0
    e.yaw=heading(e,home)
    return

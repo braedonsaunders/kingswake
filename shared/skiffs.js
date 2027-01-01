@@ -15,6 +15,12 @@ import {distance} from './rules.js'
 import {berthOf,hull as galleyHull} from './galleys.js'
 import {headOf} from './ferries.js'
 const {sin,cos,abs,min,max,hypot,exp,atan2,PI}=Math
+export function snapper(land,b){
+ for(const id in land?.tracks){
+  const e=land.tracks[id]
+  if(e.kind==='vesksnapper'&&e.hp>0&&(e.tow===b.id&&b.id||distance(e,b)<5))return e
+ }
+}
 export const hull={L:4.5,B:1.72,draft:.3}
 // Forward of amidships and off to starboard, for the oarsman and a guest.
 export const seats=[{u:-.55,v:0},{u:-1.46,v:0}]
@@ -109,7 +115,7 @@ export function pull(b,input,dt,{chart,land,strong=1,fend=null,sea=null}){
  const power=(hard?6.9:3.55)*strong*pace,braking=mean*along<0?1.5:1
  const drag=.12+.1*hypot(b.vx,b.vz)/pace
  let ax=ux*mean*power*shove*braking,az=uz*mean*power*shove*braking
- const shell=land?.tracks?.['den:vesksnapper/0']
+ const shell=snapper(land,b)
  if(shell?.hp&&shell.tow===b.id&&b.id){
   const dx=shell.x-b.x,dz=shell.z-b.z,k=min(2.4,5/max(.1,hypot(dx,dz)))
   ax+=dx*k-b.vx*.75;az+=dz*k-b.vz*.75

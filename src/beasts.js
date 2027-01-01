@@ -97,7 +97,7 @@ export function coatOf(kind){
  material.normalScale.set(1,-1)
  material.defines={...material.defines,KW_PACKED:1,...(manners[kind]?{KW_COAT:1}:{})}
  if(kind==='horse')material.color.setRGB(.37,.5,.55)
- if(manners[kind]&&!['beaver','otter','turtle','vesksnapper','warbear'].includes(kind)){
+ if(manners[kind]&&!['beaver','otter','turtle','vesksnapper','marshdrake','warbear'].includes(kind)){
   material.kw=fur(kind)
   // Keep the very dark undercoat warm even on the shadow side.
   if(kind==='bear')material.kw={...material.kw,key:'bear',output:({colour})=>blendCoat(colour,colour.dot(vec3(.299,.587,.114)).mul(vec3(1.22,.86,.62)),.84)}
@@ -169,6 +169,7 @@ export const manners={
  pig:{walk:.68,run:3.6,swing:.46,roll:.069,heavy:.67},goat:{walk:.94,run:5,swing:.49,roll:.025,heavy:.34},
  horse:{walk:1.4,run:8,swing:.43,roll:.028,heavy:.87,tail:[[.26,.3],[-.06,.08],[-.12,-.14]],gaits:1},
  warbear:{walk:1.18,run:7.6,swing:.38,roll:.05,heavy:1,gaits:.82,warn:.25},
+ marshdrake:{walk:.74,run:4.9,swing:.38,roll:.05,heavy:1,crawl:1,warn:.24},
  vesksnapper:{walk:.39,run:1.65,swing:.43,roll:.062,heavy:1,crawl:1,warn:.26},
  irontusk:{walk:1.65,run:9.8,swing:.39,roll:.034,heavy:1,gaits:1.15,rack:1.13,warn:-.37},
  barrowhound:{walk:1.36,run:8.7,swing:.45,roll:.024,heavy:.38,gaits:.72,warn:.31,tail:[[0,.32],[0,.22]]},
@@ -496,11 +497,19 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cl
    if(mood.swim>.01){
     const r=mood.swim,kick=t*5+seed
     for(const q of legs){q.u.rotation.x=mix(q.u.rotation.x,(q.f==='b'?-.9:.35)+.35*sin(kick+q.at*tau),r);q.l.rotation.x=mix(q.l.rotation.x,-.5,r)}
+    if(kind==='marshdrake'){
+     const beat=t*(2.7+go*1.9)+seed
+     bones.hips.rotation.set(.012*breath,.085*sin(beat),.022*sin(beat))
+     bones.chest.rotation.set(.012*breath,-.13*sin(beat),0)
+     bones.neck.rotation.x+=.018-.095*soft(want.wind||0)
+     for(let i=0;i<tails.length;i++)tails[i].rotation.set(0,(.13+i*.052)*sin(beat-.95*i)*(.45+.55*go),0)
+    }else{
     const otter=kind==='otter'
     bones.neck.rotation.x=mix(bones.neck.rotation.x,otter?-.32:.3,r)
     bones.hips.rotation.x=mix(bones.hips.rotation.x,(otter?.025:.1)+.03*sin(t*1.7),r)
     bones.chest.rotation.x*=1-r
     for(let i=0;i<tails.length;i++)tails[i].rotation.y=.35*sin(t*2.4-i)*r
+    }
    }
    if(bones.charm){
     // A heavy pendant hangs plumb and swings a beat behind the chest.

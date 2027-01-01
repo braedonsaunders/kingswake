@@ -11,7 +11,14 @@ const hound={kind:'barrowhound',name:'Barrow-hound',voice:'dog-bark',dark:true,r
  hint:'Something in the mist is wearing a collar.',
  moves:['leap','tear','rake','savage'],
  quarry:{hp:104,body:[.32,.63,1.09],head:[.7,1.08,.25],warn:18,run:8.2,pelt:1}}
+const drake={kind:'marshdrake',name:'Marsh-drake',water:true,r:64,voice:'huff',
+ hint:'A ridge of scales. Turn for deep water or guard against the jaws.',
+ moves:['surge','snap','lash','snap'],
+ quarry:{hp:142,body:[.39,1.04,.67],head:[1.46,.48,.32],warn:24,run:5.1,meat:7,hide:3}}
 export const dens={
+ marshdrake:{...drake,x:-15390,z:-650},
+ silt:{...drake,x:15890,z:4315},
+ rushes:{...drake,x:-8498,z:-12640},
  warbear:{...bear,x:-28314,z:3300},
  pound:{...bear,x:-33454,z:-3064},
  barrowhound:{...hound,x:-25436,z:-769,rare:true},

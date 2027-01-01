@@ -685,6 +685,16 @@ export function canMeetAction(m,pos,t,isShip=false,playerId=0){
 
 // The encounter stays with the fighter, so a change of watch cannot leave
 // a second prompt on the same boat.
+export function armedAtOars(w,p){
+ if(overhead(w,p.id))return true
+ const q=p.travel
+ if(!q?.row)return false
+ for(const id in w.province.tracks){
+  const e=w.province.tracks[id]
+  if(e.hp>0&&(e.kind==='vesksnapper'||e.kind==='marshdrake')&&hypot(e.x-q.x,e.z-q.z)<38)return true
+ }
+ return false
+}
 export function overhead(w,id){
  return w.province?.enemies?.find(e=>e.hp>0&&!e.index&&e.shadow&&e.shadow.who===id&&e.shadow.phase!=='leave')
 }

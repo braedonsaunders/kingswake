@@ -169,10 +169,10 @@ export function makeWildlife(scene,chart,g,quality,palette){
   const {body,h,k}=a,G=body.group,move=attacks[e.move]
   const alert=e.listen>clock,aim=!!(alert||e.target||e.flee>clock||e.flush),lag=1-Math.exp(-dt*(e.running?32:16))
   const at=g.w.province.tracks?.[G.shotId]===e?actorStep(a,e,g.w,G.shotId):e
-  const {x,z}=at,d=hypot(x-q.x,z-q.z),wet=floats(h.kind)||h.kind==='vesksnapper',aloft=e.phase==='fly'||e.phase==='land'
+  const {x,z}=at,d=hypot(x-q.x,z-q.z),wet=floats(h.kind)||dens[h.kind]?.water,aloft=e.phase==='fly'||e.phase==='land'
   const level=e.flush||e.passage||h.trunk||h.perch?e.y:wet?0:perchHeight(chart,h,x,z)
   const wave=wet&&!aloft?g.seaWave?.(x,z,clock)||0:0
-  const y=level+wave+(h.kind==='vesksnapper'?-.44:h.kind==='beaver'?-.208:h.kind==='otter'?-.398:0)
+  const y=level+wave+(dens[h.kind]?.water?-.44:h.kind==='beaver'?-.208:h.kind==='otter'?-.398:0)
   if(e.phase!==a.phase&&wet){
    const landed=a.phase==='land'
    a.phase=e.phase
@@ -228,7 +228,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   }
   if(d<22&&e.running&&clock>(a.foot||0)){
    a.foot=clock+(e.kind==='wolf'?.16:.22)
-   g.sound?.near(e.kind==='wolf'?'step-grass':'stomp',{x,y,z},q,.86)
+   g.sound?.near(wet?'splash':e.kind==='wolf'?'step-grass':'stomp',{x,y,z},q,.86)
   }
   if(d<22&&e.fell&&!a.thud){
    a.thud=true;g.sound?.near('thud',{x,y,z},q,min(1,bodyHeight(e)))

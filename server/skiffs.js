@@ -1,4 +1,5 @@
-import {overhead} from '../shared/waterMeetings.js'
+import {snapper} from '../shared/skiffs.js'
+import {armedAtOars} from '../shared/waterMeetings.js'
 import {stoppedByChain} from '../shared/sluice.js'
 import {tieSkiffToMovingSite,carrySkiffOnMovingSite,isTiedToMovingSite,movingSiteCraftAt,syncMovingSiteRide} from '../shared/movingSites.js'
 import {bearingIce} from '../shared/ice.js'
@@ -99,7 +100,7 @@ export function skiffAction(world,p,a){
 }
 // The oarsman says where she is, and no faster than two arms could do it.
 function oars(world,p,a){
- if(overhead(world.w,p.id)&&(a.tool==='sword'||a.tool==='bow')&&holdTool(p,a.tool)){
+ if(armedAtOars(world.w,p)&&(a.tool==='sword'||a.tool==='bow')&&holdTool(p,a.tool)){
   p.guard=p.tool==='sword'&&a.guard===true
   p.aim=p.tool==='bow'&&a.aim===true
  }else holdTool(p,'hands')
@@ -195,7 +196,7 @@ export function weatherSkiff(world,s,first,due=true){
   m.period=Math.max(1.8,q.period)
  }
  if(m.height==null)return
- const shell=world.w.province?.tracks?.['den:vesksnapper/0']
+ const shell=snapper(world.w.province,s)
  const cap=shell?.hp&&distance(s,shell)<5?.35:first?firstCrossing(s.x,s.z):Infinity
  const target=Math.min(m.height,cap),k=1-Math.exp(-dt*(target<(m.h||0)?1.9:.68))
  m.h=Math.min(cap,(m.h??target)+(target-(m.h??target))*k)
