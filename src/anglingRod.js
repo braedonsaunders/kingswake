@@ -203,7 +203,7 @@ function newRod(scene,level,own){
     -.142+.003*breath+.012*lift+.002*shake+.016*net,-.506+.027*cast-.04*flick)
   angle.rotation.set(-1.215+wind+lift*.14+net*.19+.009*breath+.006*shake,
    -.072-m.tilt*.245-.016*cos(t*1.38)+net*.13+cast*.08,-.18+.21*m.tilt+.04*sin(t*1.34),'YXZ')
-  rotation+=(playing&&m.held?10:m.phase==='flight'?-14:0)*dt
+  rotation+=(playing&&f.payout?-4*f.payout:playing&&m.held?10:m.phase==='flight'?-14:0)*dt
   drum.rotation.x=rotation
   let j=1
   for(let i=0;i<count;i++){
@@ -234,7 +234,7 @@ function newRod(scene,level,own){
    tow.set(projected.x,projected.y,.5).unproject(camera)
    end.copy(tow).multiplyScalar(-d/tow.z)
   }
-  leader.stretch(tip,end,free?.018:playing?.041*(1-bend):.14,.03*sin(t*1.7))
+  leader.stretch(tip,end,free?.018:playing?.036*(1-bend)+.27*clamp(1-bend/.26):.14,.03*sin(t*1.7))
   lure.visible=free
   lure.position.copy(end)
   lure.rotation.z=.23*sin(t*2)

@@ -128,6 +128,11 @@ function rig(parent,own){
    end.x-=cos(fish.rotation.y)*length*.48
    end.z+=sin(fish.rotation.y)*length*.48
    end.y+=.025
+   if(f.ice&&fight){
+    // Line goes through the hole even when the fish dives under the sheet.
+    fish.position.y-=f.down
+    end.copy(position)
+   }
   }
   if(rod){
    if(!onRod(rod,f)){

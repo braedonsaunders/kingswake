@@ -35,6 +35,7 @@ export function sight(q,p,y,w,h,d,reach=2.45,bays){
 const sleepable=f=>f.kind==='cot'||f.kind==='bed'
 export function seesPiece(q,f,y,bays){
  const [w,d]=extents(f)
+ if(f.hung)return sight(q,f,y+1.08,w,1,d,2.45,bays)
  return sight(q,f,y,w,(sleepable(f)?.83:furniture[f.kind].h)+(f.rise||0),d,2.45,bays)
 }
 export function seesBed(q,b){
