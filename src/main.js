@@ -1,3 +1,4 @@
+import {standingPage} from './standing.js'
 import {smoothHeight} from './earthBrush.js'
 import {earthTools} from './earthTools.js'
 import {mineNext} from './mineGuide.js'
@@ -238,6 +239,12 @@ async function converse(site,mark,node,opts={}){
   const more=followUp(site,mark,hub,at,gone,g.p,g.w,night)
   if(more.length){list=more;from=hub}
  }
+ if(mark.personId&&from===hub){
+  const more=()=>converse(site,mark,undefined,{reset:true})
+  const work=g.jobs.conversations(site.id,mark.personId,mark.face,more)
+  list.unshift(...work.map(({job,run})=>({i:'extra/job/'+job.id,say:job.title,step:true,runAction:run})))
+  if(mark.trade)list.push({i:'extra/trade',say:'Buy or sell goods',runAction:mark.trade})
+ }
  if(!list.length&&!opts.back)talkStack=[]
  talkNow={site,mark,node:at}
  menuPage='talk'
@@ -264,7 +271,7 @@ async function converse(site,mark,node,opts={}){
   const c=t.nodes[from].choices[+b.dataset.say]
   if(from===hub&&!c.act)gone.add(+b.dataset.say)
   sound.play('page',.5);if(mark.pick?.(c))return
-  if(['cost','give','keep','take','flag','once','open','heard','marks','gear','mascot','heal','tells','go','bed','maps','fly','card','shoot'].some(k=>c[k]!==undefined))send('site',{site:site.id,mark:mark.id,node:from,choice:+b.dataset.say})
+  if(!site.town&&['cost','give','keep','take','flag','once','open','heard','marks','gear','mascot','heal','tells','go','bed','maps','fly','card','shoot'].some(k=>c[k]!==undefined))send('site',{site:site.id,mark:mark.id,node:from,choice:+b.dataset.say})
   // What was asked for may be a page of its own.
   if(c.act&&g.acts?.[c.act]?.(site,mark)===true)return
   // Give the answer time to come back before the next page is chosen.
@@ -1034,7 +1041,7 @@ function trigger(k){
  else if(k==='ship')toShip()
  else if(k==='site-map')ledger.open('map')
  else if(k==='ledger')ledger.open()
- else if(k==='realm')ocean.realm()
+ else if(k==='standing')standing()
  else if(k==='next-step')g.goChecklist?.(g.nextAction)
  else if(k.startsWith('need-')){const b=g.w.province.builds.find(b=>b.id===+k.slice(5));if(b)g.goChecklist?.(buildingNeeds(b,suppliesAt(g.w,g.p,b)).action)}
  else if(k.startsWith('townbook-'))g.town.book(+k.slice(9))
@@ -1275,12 +1282,12 @@ function press(k){
   }
   if(ledger.key(k))return
   if(k==='KeyL'&&menuPage==='quests')return resume()
-  if(k==='KeyL'&&['journal','realm'].includes(menuPage))return g.quests.open()
+  if(k==='KeyL'&&['journal','standing'].includes(menuPage))return g.quests.open()
   if(k==='KeyJ'&&menuPage==='lakebook')return resume()
-  if((k==='KeyM'||k==='KeyG')&&menuPage==='realm'){resume();return}
+  if((k==='KeyM'||k==='KeyG')&&menuPage==='standing'){resume();return}
   if(k==='KeyG'&&menuPage==='hold'){resume();return}
   if(k==='KeyC'&&menuPage==='journal')resume()
-  if(k==='KeyM'&&menuPage==='journal')ocean.realm()
+  if(k==='KeyM'&&menuPage==='journal')standing()
   return
  }
  if(!view)return
@@ -1314,7 +1321,7 @@ function press(k){
  if(k==='KeyN'){toShip();return}
  if(k==='KeyM')return openBook()
  if(k==='KeyP'&&g.mode==='play'&&g.nextAction)return g.goChecklist(g.nextAction)
- if(k==='KeyG'){if(!g.town.book())ocean.realm();return}
+ if(k==='KeyG'){if(!g.town.book())standing();return}
  if(k==='Tab'&&g.mode==='play')return ledger.open()
  if(k==='KeyI'||k==='Tab'){pack();return}
  if(g.mode==='survey'){
@@ -1404,7 +1411,11 @@ function turnAimed(){
 const pads=makePad(g,{settings,save,note,btn,modal,press,turn,cycle,plan,trigger,resume,page:k=>menuPage=k,
  // A browser may want a real click before it will play anything at all.
  wake(){sound.unlock();if(muted||!view)return;muted=setTimeout(()=>{if(sound.ctx&&sound.ctx.state!=='running')note('Click the mouse once to turn the sound on')},2500)}})
-const ledger=makeLedger(g,{testing:()=>openTesting(g,send),page:()=>menuPage,tab:()=>tab,resume,pack,journal,realm:()=>ocean.realm(),map:()=>openBook()})
+function standing(){
+ pose();menuPage='standing'
+ modal('Standing',standingPage(g.p))
+}
+const ledger=makeLedger(g,{testing:()=>openTesting(g,send),page:()=>menuPage,tab:()=>tab,resume,pack,journal,standing,map:()=>openBook()})
 const soar=g.soar=later(()=>import('./soar.js').then(m=>m.makeSoar(g,{send,note,modal,btn,mode,lock,pause,resume,fullscreen,page:k=>menuPage=k,book:()=>openBook(),ocean:()=>ocean,sound:k=>sound.play(k,.6),
  release(){keys.clear();mouseDown=guard=false;g.aim=false}})),{values:['on','body','approach'],waits:['start','go','trigger'],rest:{ending:()=>'',preview:()=>'',choices:()=>({})}})
 let deferredQueued=false
@@ -1446,7 +1457,6 @@ function hud(){
   if($('watch-status'))write('watch-status',watchStatus())
   if(g.mode!=='dialog')return
   if(menuPage==='pack')g.inventory.update()
-  else if(menuPage==='realm')ocean.refresh()
   else if(menuPage==='journal')freshen()
   return
  }
@@ -1454,7 +1464,6 @@ function hud(){
  if(g.mode==='nav'||g.mode==='loading'||g.mode==='workshop')return
  waterHUD(g)
  g.quests.refresh()
- if(g.mode==='dialog'&&menuPage==='realm'){ocean.refresh();return}
  if(g.mode==='dialog'&&menuPage==='hold')return g.town.draw()
  if(g.mode==='dialog'&&menuPage==='planeYard')return g.planeYard.update()
  if(g.mode==='play')return ocean.hud()
@@ -1598,7 +1607,7 @@ function paintIt(dt){
 let lastFold=0,lastAside=0,asideTime=0
 // The charts keep extra paper outside the window for panning. Only
 // their lists scroll. Measuring the paper masks the whole chart.
-const fold=()=>{for(const e of document.querySelectorAll('.panel:not(.lakebook),.lb-list,.nv-overlay>div:not(.nv-map),.nv-yard aside section,.lr-split article'))e.classList.toggle('more',e.scrollHeight-e.clientHeight-e.scrollTop>10)}
+const fold=()=>{for(const e of document.querySelectorAll('.panel:not(.lakebook),.lb-list,.nv-overlay>div:not(.nv-map),.nv-yard aside section'))e.classList.toggle('more',e.scrollHeight-e.clientHeight-e.scrollTop>10)}
 const still={fwd:0,right:0,run:0,jump:0,dive:0}
 let last=performance.now(),foes=0,mixTime=0,lastWorld=0
 // Rejoining the same account restores the server's current position, even

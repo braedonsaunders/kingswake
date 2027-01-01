@@ -1,6 +1,5 @@
 import {fairways} from './roads.js'
 import {bearingIce,iceHeight,iceState} from './ice.js'
-import {convoyStep} from './realm.js'
 
 // Dimensions are metres at the waterline, speeds m/s, bearings clockwise from north.
 // The same figures drive the loft, the fitter's estimate and the server's integrator.
@@ -217,23 +216,7 @@ export function vessel(id,port,hull='swift'){
  return s
 }
 export const maxDock=85
-export function escort(w,p){
- if(!w.realm?.moths?.length)return null
- const leg=convoyStep(w.realm,p)
- return !leg.end&&leg.carry?leg:null
-}
-// In a shared world another crew may have answered or closed a letter.
-// Only a copy that can still complete this leg has to travel in person.
-export function tiedToPort(w,p){
- if(escort(w,p))return 'Convoy under escort'
- if(p.ship?.bill)return 'Freight aboard'
- if(p.realm?.bale)return 'Market cargo aboard'
- for(const [key,stage] of Object.entries(p.realm?.letters||{})){
-  const tale=w.realm?.tales?.[key]
-  if(tale&&!tale.closed&&stage===(tale.choice==null?1:2))return 'Letter aboard'
- }
- return ''
-}
+export const tiedToPort=p=>p.ship?.bill?'Freight aboard':p.bale?'Market cargo aboard':''
 export const gearNames=['Bare poles','Reefed','Cruising','Full sail'],steamNames=['Stopped','Slow ahead','Half ahead','Full ahead']
 export const warpMax=32
 export const windAt=t=>({yaw:wrap(.14+Math.sin(t/97)*1.14+Math.sin(t/29)*.25+Math.sin(t/5.8)*.045-.43*Math.cos(t/151)),speed:10+1.4*Math.sin(t/12)+.8*Math.cos(t/4)})

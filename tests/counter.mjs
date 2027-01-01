@@ -16,7 +16,6 @@ try{
  await v.key('KeyE');await wait(1500);await snap('greeting')
  for(let i=0;i<4&&!await page.$('.ct-grid');i++){const more=page.getByText(/^(Something else|Buy or sell goods)$/).first();if(!await more.isVisible().catch(()=>0))break;await more.click();await wait(900)}
  await snap('second')
- if(!await page.$('.ct-grid')){const b=page.locator('[data-realm^="market"]').first();await b.click({timeout:4000});await wait(900)}
  await page.waitForSelector('.ct-grid',{timeout:5000});await wait(500);await snap('market')
  let a=await me();await page.click('[data-item=cloth]');await page.click('[data-ct=buy]');await wait(600);let b=await me()
  assert.equal(b.goods.cloth+b.hold.cloth-a.goods.cloth-a.hold.cloth,10);assert.ok(b.gold<a.gold);console.log('ok bought ten cloth for',a.gold-b.gold)

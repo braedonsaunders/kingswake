@@ -708,7 +708,7 @@ export function mapTools(chart){
    const x=sx(q.x),y=sz(q.z)
    if(x<-30||x>width+30||y<-30||y>height+30)return
    const current=chosen?.id===q.id,open=game.reveal||(port?s.known.includes(q.id):visited(game.p,q))
-   const to=port&&(s.bill?.to===q.id||game.p.realm?.bale?.to===q.id)
+   const to=port&&(s.bill?.to===q.id||game.p.bale?.to===q.id)
    const col=to?teal:rank===5?'#ffda83':current?gold:open?cream:rank===4?'#dbb57e':'#f2c68d'
    const r=mini?[0,3,4,6,8,11][rank]:([0,6,9,12,15.5,23][rank]+(current?2:0))*grow
    if(rank<4&&rects.some(o=>o.tag&&Math.abs(o.x-x)<o.w+r&&Math.abs(o.y-y)<r+9+o.h))return

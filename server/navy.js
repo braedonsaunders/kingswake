@@ -46,7 +46,7 @@ import {give as credit,pay as debit,reward as award,exchange,captain,prize as sp
 import {emptyGoods} from './goods.js'
 import {crowns} from '../shared/purse.js'
 import {sinkingTime,hulls,ammo,special,missing,priceOf,boardable,boardCheck,flagship,grapple,clashTime,crossing,beach,bearing,clamp,damp,defaults,design,direction,drive,estimate,fittings,knownKey,loadTime,maxDock,muzzle,nearest,offset,orders,draught,channel,plot,burst,loft,volley,pi,range,sailing,specs,supply,tiedToPort,travelCredit,traverse,vessel,warpMax,wrap,beamOf} from '../shared/navy.js'
-import {distanceKm,isPort} from '../shared/realm.js'
+import {distanceKm,isPort} from '../shared/harbors.js'
 import {harbours,harbour,mooring,isOwn,dockTarget,pierside} from '../shared/harbours.js'
 import {inTurn} from './fairway.js'
 import {castOff,comeIn,pose,free,canvasOf} from '../shared/pilotage.js'
@@ -379,7 +379,7 @@ function yard(world,p,a){
   s.bill=null
  }else if(a.op==='depart'&&port&&s.known.includes(port.id)){
   if(world.w.province?.damageAtSea?.['m'+s.id]?.sunk!=null)return world.msg('Your ship is being salvaged. She will be ready in two minutes.','',p.id)
-  const lock=tiedToPort(world.w,p)
+  const lock=tiedToPort(p)
   if(lock&&s.port!==port.id)return fail(lock+'  ·  Depart from your current port')
   if(!s.waiting&&port.own&&s.port!==port.id&&!vacant(world,s,port))return fail('Another ship lies in that slip.')
   still(s)

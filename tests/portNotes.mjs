@@ -11,13 +11,6 @@ const v=await voyage('portNotes',({w,p,ashore})=>{
 },{width:1280,height:720,framed:true})
 const {frame}=v
 try{
- await v.key('KeyG')
- await frame.click('[data-realm="ports"]',{timeout:6000})
- await frame.click('[data-realm="port oak"]',{timeout:4000})
- await wait(700)
- assert.match(await frame.locator('#lr').innerText(),/Day 1 · Crowns per crate/i)
- await v.snap('oak')
- await v.key('KeyG');await wait(600)
  await v.key('KeyM');await wait(1000)
  const rect=await frame.locator('canvas:visible').last().boundingBox()
  // Simulate a partially sold return load on a short crossing at chart centre.

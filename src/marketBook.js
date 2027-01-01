@@ -2,7 +2,7 @@
 // the lake the difference lies. One press buys or sells.
 import {marketBoard,wares,costs,pays,afford,news,word,trades,role,best,dayOf,lot} from '../shared/market.js'
 import {holdLimit,shipLoad,holdHere,burden,fits} from '../shared/goods.js'
-import {shores,distanceKm} from '../shared/realm.js'
+import {shores,distanceKm} from '../shared/harbors.js'
 const {min,max,round}=Math
 const place=id=>shores[id].name
 // The nearest harbour that makes it, or wants it.

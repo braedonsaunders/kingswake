@@ -8,7 +8,7 @@ import {deepFinds} from './resources.js'
 // crowns for a hundred, which is one crate. A load moves the price a little and it
 // settles again within a day or so, so a second route is worth having.
 // Nothing here ticks: a price is worked out from the moment it is asked for.
-import {shores} from './realm.js'
+import {shores} from './harbors.js'
 const {exp,floor,ceil,round,max,min,log}=Math
 export const lot=100
 export const wares={

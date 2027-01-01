@@ -5,7 +5,7 @@ import {campStrength} from './campLife.js'
 import {coves,captainAt} from './anchorages.js'
 import {captains,courseOf,nextCaptain,challengeFrom} from './patrols.js'
 import {wareKeys,costs,pays,wares,lot} from './market.js'
-import {shores,ids} from './realm.js'
+import {shores,ids} from './harbors.js'
 import {callsAt} from './galleys.js'
 
 export const boardAt=p=>({x:p.x+(p.opening+p.w)/4,z:p.z+2.17})

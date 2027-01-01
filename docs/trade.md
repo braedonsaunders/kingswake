@@ -129,8 +129,7 @@ workshop balances into the pack up to the player's unburdened weight and leaves
 any excess for collection at a harbour market. Packed furniture stays personal.
 
 ## The eighteen towns
-- Each makes two or three staples and wants three or four, from what the place really was (`towns` in
-  `shared/realm.js`, `docs/history.md`). What it makes is cheap and what it wants is dear.
+- Each makes two or three staples and wants three or four, as listed in `shared/market.js`. What it makes is cheap and what it wants is dear.
   Regional specialties also enter the daily shortages and gluts through `shared/market.js`.
 - Prices are for a crate of 100. A price moves with every load and settles again within about a day of lake time (40 minutes). Selling the same
   load twice in one place pays less the second time, so a second route is worth having.

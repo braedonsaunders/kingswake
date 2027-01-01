@@ -40,14 +40,14 @@ export function justiceBlocked(w,p,a){
  if(!p.travel)return false
  const j=p.justice
  if(held(w,p)){
-  if(a.type==='belt'||a.type==='realm'&&a.op==='track')return false
+  if(a.type==='belt')return false
   if(a.type==='fleet')w.msg('Cannot send for a ship while in custody.','',p.id)
   if(a.type==='expedition'&&a.op==='move'&&a.tool==='hands')holdTool(p,'hands')
   return true
  }
- if(a.type!=='realm'&&a.type!=='angling')return false
+ if(a.type!=='market'&&a.type!=='angling')return false
  const drawn=armed(p)&&!!jurisdiction(w,p.travel)
- if(a.type==='realm'&&a.op!=='track'&&(j?.level||drawn)){
+ if(a.type==='market'&&a.hold===undefined&&a.op!=='look'&&(j?.level||drawn)){
   w.msg(j.level?'Clear your warrant with the watch first.':'Stow your weapon before speaking.','',p.id)
   return true
  }

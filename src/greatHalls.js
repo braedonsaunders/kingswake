@@ -7,7 +7,7 @@ import {lathe} from './timbers.js'
 import {district} from '../shared/streets.js'
 import {company,touches,motionOf,tune,scale,candles} from '../shared/greatFolk.js'
 import {wares,wareKeys,role,costs,pays,lot} from '../shared/market.js'
-import {towns} from '../shared/realm.js'
+import {cast} from '../shared/cast.js'
 import {DAY} from '../shared/quayRooms.js'
 // The great halls, for whoever has walked in: the people in them, the one thing
 // in each that is there to be touched, and the big chair.
@@ -139,7 +139,7 @@ export function makeGreatHalls(scene,chart,g){
  // --- the big chair, and the benches of the House ----------------------------------------------------
  function sat(s){
   if(!on||!inside())return
-  if(s.kind==='throne'){const r=on;setTimeout(()=>{if(on===r&&g.sitting.seat)tell(r.q.sit,{by:towns[r.id].court.name,secs:2+r.q.sit.length/14})},1500)}
+  if(s.kind==='throne'){const r=on;setTimeout(()=>{if(on===r&&g.sitting.seat)tell(r.q.sit,{by:cast[r.id].court.name,secs:2+r.q.sit.length/14})},1500)}
   if(s.kind==='aye'||s.kind==='no')send('vote',{v:s.kind})
  }
  const verb=s=>({throne:'Sit in the big chair',aye:'Sit with the ayes',no:'Sit with the noes'})[s.kind]

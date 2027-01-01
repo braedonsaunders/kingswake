@@ -7,7 +7,7 @@ import {rounds} from '../shared/rounds.js'
 import {attend} from '../shared/attend.js'
 import {errandPose} from '../shared/streetPose.js'
 import {townKey} from '../shared/citizens.js'
-import {shores} from '../shared/realm.js'
+import {shores} from '../shared/harbors.js'
 import {weatherAt} from '../shared/skies.js'
 import {calendar} from '../shared/season.js'
 

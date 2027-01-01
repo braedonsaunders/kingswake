@@ -56,7 +56,7 @@ test('every bed and key the game asks for is known',()=>{
  const director=text('src/audioDirector.js')
  for(const [,k] of director.matchAll(/put\('([a-z-]+)',(?!\d*\.?\d+\)?;?\)?$)/g))assert.ok(fx[k]?.loop||bank[k],k)
  for(const [,k] of director.matchAll(/emit\('([a-z-]+)'/g))if(!k.endsWith('-'))assert.ok(bank[k],k)
- for(const f of [...readdirSync(new URL('../server/',import.meta.url)).map(f=>'server/'+f),'src/main.js','src/navy.js','src/swimming.js','src/crossing.js','src/realm.js','src/jobBook.js','src/workshop.js'].filter(f=>f.endsWith('.js')))
+ for(const f of [...readdirSync(new URL('../server/',import.meta.url)).map(f=>'server/'+f),'src/main.js','src/navy.js','src/swimming.js','src/crossing.js','src/marketBook.js','src/jobBook.js','src/workshop.js'].filter(f=>f.endsWith('.js')))
   for(const [,k] of text(f).matchAll(/(?:\bsound(?:\?\.|\.)(?:play|near)(?:\?\.)?\(|\bsound\(|\bsound:)'([a-z]+)'/g))assert.ok(bank[k]||story[k],f+' asks for '+k)
 })
 test('everybody who can be asked to speak has something to say',()=>{
@@ -134,7 +134,7 @@ function ear(){
 }
 const ship=()=>({id:1,sail:0,anchor:true,oars:0,brace:0,repair:0,fire:0,hp:155,ready:{left:0,right:0,deck:0,stern:0},ammo:'round',order:'sheet',fit:{stern:'fog'},known:['west'],active:true,port:'west'})
 const voyage=()=>({mode:'nav',day:1,pace:0,helm:{x:0,z:0,yaw:0,speed:6,length:14},p:{id:1,x:0,y:0,z:0,hp:100,ship:ship()},players:[],
- weather:{rain:0,storm:0,flash:0},w:{time:10,realm:{seals:{}},fleet:{enemies:[],events:[]},province:{enemies:[],builds:[]}}})
+ weather:{rain:0,storm:0,flash:0},w:{time:10,fleet:{enemies:[],events:[]},province:{enemies:[],builds:[]}}})
 test('the crew answers orders and reports what happens',()=>{
  const sound=ear(),d=new Director(sound),g=voyage(),foe={id:-4,hp:100,x:0,z:-200,hull:'swift',tactic:'Closing',company:1}
  sound.game=g

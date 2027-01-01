@@ -74,10 +74,6 @@ try{
    if(action==='night')world.w.time=1810
    if(action==='day')world.w.time=120
    if(action==='remap')g.options.buttons={attack:1,back:7}
-   if(action==='escort'){
-    p.realm={seen:['crown'],leg:1,track:'moths',letters:{}}
-    world.w.realm={moths:[{from:'crown',to:'white'}],tales:{}}
-   }
    if(action==='outpost'){
     const q=chart.ports[5]
     world.w.province.builds.push({kind:'cottage',id:301,x:q.landX,z:q.landZ,done:true,y:1,r:0})
@@ -168,8 +164,6 @@ try{
  await step(100)
  await setup('night');await step(100)
  await shot('night',800)
- await setup('escort');await step(200)
- assert.equal(await page.locator('#nv-port').isDisabled(),true)
  await click('depart');await step(650)
  await press('w');await step(1900)
  await press('v');await shot('shipwheel',700)

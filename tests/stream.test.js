@@ -11,7 +11,6 @@ import {buildStreamData} from '../tools/streamPlugin.mjs'
 import {places as fullPlaces} from '../shared/settle/index.js'
 import {planPlace,buildTalk} from '../shared/settle/kit.js'
 import {echoes as fullEchoes} from '../shared/echoes.js'
-import {towns,stories,witnesses,flotilla,bridges,tables,audienceLine,hydrateRealmPort} from '../shared/realm.js'
 import {hydrateSettleSite} from '../src/dialogueStream.js'
 
 test('streamPlugin strips the prose into per-place hashed shards and round-trips cleanly',async()=>{
@@ -56,21 +55,6 @@ test('streamPlugin strips the prose into per-place hashed shards and round-trips
  assert.equal(eShard.text,origEcho.text)
  assert.equal(eShard.more,origEcho.more)
  assert.deepEqual(eShard.from,origEcho.from)
-
- // Verify realm port shard round-trip
- const westHash=data.realmSlim.realmHashes.west
- assert.ok(westHash)
- const rShard=JSON.parse(data.shards.get(`r.west.${westHash}.json`))
- assert.equal(rShard.town.petition,towns.west.petition)
- assert.equal(rShard.story.opening,stories.west.opening)
- assert.equal(rShard.witness.voice,witnesses.west.voice)
- assert.equal(rShard.flotilla.voice,flotilla.west.voice)
- assert.equal(rShard.bridge[0],bridges.west[1])
- assert.equal(rShard.table.scene,tables.west.scene)
- assert.equal(rShard.responses[0],audienceLine({realm:{rule:'keel'},province:{encounters:{}}},'west'))
- // Ensure hydrateRealmPort mutates cleanly without error
- hydrateRealmPort('west',rShard)
- assert.equal(towns.west.petition,rShard.town.petition)
 })
 
 test('the built chart preserves fractional paths, road heights, galley tracks, soundings and relief',async()=>{

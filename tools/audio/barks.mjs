@@ -1,7 +1,7 @@
 // Short things people shout. [Tags] direct the actor and are never shown.
 // Every voice has its own words, so a crowd does not sound like one person.
 // The people with a name greet whoever walks up: the first time, every other
-// time, and when business is done (a sale, a seal, a letter taken).
+// time, and when business is done (a sale).
 const known={
  'Kit Gannet':['Kit Gannet. First pilot, until somebody better can swim.','Back in one piece. Good.','That’s settled, then.'],
  'Osric Grey':['Step up, step up. If it floats, I sell it.','[pleased] There you are! I was about to lower my prices.','Sold! And you got the better of me.'],

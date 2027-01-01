@@ -66,7 +66,7 @@ The server listens on loopback. `PORT` defaults to 4179. `KINGSWAKE_DATA` is the
 | Adjust spade diameter | [ and ] or Shift and scroll. Each step changes the brush by 5 cm |
 | Set, change or clear the height for Grade | X, [ and ], X |
 | Fishing | K near water. Hold and release Space to cast. Strike when the float sinks |
-| Chart or realm, shipyard, field guide | M, N, H |
+| Chart, standing, shipyard, field guide | M, G, N, H |
 | Swim | Shift for a fast stroke, X to dive, Space to surface. E claims a find, or pulls you onto an open pier edge |
 | Row | A skiff lies at the end of every town pier. E takes the oars, W pulls, A D turn, S backs water, Shift for long strokes. She carries her way. A friend can sit in the stern. Craft one of your own to launch from any shore |
 | Fullscreen | Alt/Option + Enter anywhere, F on foot, or the title, pause and settings buttons |

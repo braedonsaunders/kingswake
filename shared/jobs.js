@@ -3,7 +3,8 @@ import {distance} from './rules.js'
 import {ours,clanOf} from './clans.js'
 import {places as settlePlaces,settleSites} from './settle/index.js'
 import {personAt} from './settle/kit.js'
-import {realmNPC,shores} from './realm.js'
+import {castMember} from './cast.js'
+import {shores} from './harbors.js'
 import {district} from './streets.js'
 import {townJobs} from './townJobs.js'
 import {townSite,choiceBlock} from './jobChecks.js'
@@ -115,7 +116,7 @@ export function personSpot(p,person,time=0){
 let chart=null
 export const setTowns=c=>{chart=c.source||c}
 function townPerson(pid,role){
- const port=shores[pid],who=realmNPC(pid,role)
+ const port=shores[pid],who=castMember(pid,role)
  if(!who)return null
  const d=chart&&district(chart,port),i=d?d.npc.findIndex(n=>n.role===role):-1,at=d?.npc[i]
  return {x:at?.x??port.landX,z:at?.z??port.landZ,y:at?.y,act:'',hidden:false,placeId:pid,placeName:port.name,personId:role,name:who.name,

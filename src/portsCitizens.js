@@ -314,7 +314,7 @@ export function actor(site,i,palette,successor=0){
     const watch=passing(site,g,eye),dx=eye.x-pos.x,dz=eye.z-pos.z,r=hypot(dx,dz)
     const front=a=>atan2(sin(a-group.rotation.y),cos(a-group.rotation.y))
     const a=front(atan2(-dx,-dz)),face=r<4.4&&Math.abs(a)<1.36&&Math.abs(g.walker.y-pos.y)<1.4
-    const friend=familiar||npc&&g.p?.realm?.friends?.includes(d.port.id)
+    const friend=familiar
     if(face&&!regard&&!watch.running&&r>1.4&&t>watch.hello&&t>greetAt&&(friend||sin(i*12.3+t*.71)>.83)){
      watch.hello=t+2.8;greetAt=t+22
      regard={secs:1.82,k:0,smile:.42,side:-1,gesture:friend&&kind!=='guard'?'brim':'nod'}

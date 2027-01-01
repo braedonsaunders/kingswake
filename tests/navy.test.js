@@ -131,34 +131,15 @@ test('freight must depart at origin, docking pays once and unlocks a new berth',
  act('depart',{port:pier.id});assert.ok(range(s,pier)<60)
 })
 
-test('a parcel and each live letter stage require a real crossing between known piers',()=>{
- for(const [bale,stage,choice,closed,relocate] of [
-  [{from:'west',to:'east'},0,null,false,false],
-  [null,1,null,false,false],[null,2,0,false,false],
-  [null,1,0,false,true],[null,2,1,true,true]
- ]){
-  const {w,s,p,act}=fixture()
-  s.known.push(end.id)
-  p.realm={bale,letters:{west:stage}}
-  w.w.realm={tales:{west:{choice,closed}}}
-  act('depart',{port:end.id})
-  assert.equal(s.active,relocate)
-  if(!relocate){
-   assert.equal(s.port,pier.id)
-   act('depart',{port:pier.id});assert.ok(s.active)
-  }
-  assert.equal(p.realm.bale,bale)
- }
-})
-
-test('only the crews escorting a live refugee leg are tied to the embarkation pier',()=>{
- for(const [leg,to,relocate] of [[1,'white',false],[0,'white',true],[1,'commons',true],[1,'pilots',true]]){
-  const {w,s,p,act}=fixture()
-  s.known.push(end.id);p.realm={leg}
-  w.w.realm={moths:[{from:'crown',to}]}
-  act('depart',{port:end.id});assert.equal(s.active,relocate)
-  if(!relocate){act('depart',{port:pier.id});assert.ok(s.active)}
- }
+test('a parcel requires a real crossing between known piers',()=>{
+ const {s,p,act}=fixture()
+ s.known.push(end.id)
+ const bale=p.bale={from:'west',to:end.id}
+ act('depart',{port:end.id})
+ assert.equal(s.active,false)
+ assert.equal(s.port,pier.id)
+ act('depart',{port:pier.id});assert.ok(s.active)
+ assert.equal(p.bale,bale)
 })
 
 test('the chart reports bed depth and takes an inland marker to a nearby anchorage',()=>{

@@ -218,7 +218,7 @@ test('custody cancels queued attacks, prevents travel, fishing, crafting and mov
  const [next,q]=restored(w)
  const where={...q.travel}
  for(const a of [{type:'workshop'},{type:'joinery'},{type:'angling',op:'wind',lure:0},
-  {type:'combat',move:'attack'},{type:'pack'},{type:'realm',op:'pack'},{type:'use'}]){
+  {type:'combat',move:'attack'},{type:'pack'},{type:'market',op:'pack'},{type:'use'}]){
   assert.ok(justiceBlocked(next,q,a))
   next.action(q,a)
  }

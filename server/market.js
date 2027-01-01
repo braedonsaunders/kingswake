@@ -6,6 +6,14 @@ import {forSale,wantedNow,asksFor,givesFor} from '../shared/routes.js'
 import {landOf} from '../shared/stores.js'
 import {pack,hold,exchange,good,store,barter} from './goods.js'
 
+const visited=new WeakMap()
+export function tickMarkets({w,active}){
+ for(const p of active.values())if(visited.get(p)!==p.district){
+  visited.set(p,p.district)
+  if(Object.hasOwn(trades,p.district))remember(p,w,p.district)
+ }
+}
+
 export function marketAction(world,p,a){
  const {w}=world,id=p.district,fail=t=>world.msg(t,'',p.id)
  if(!(p.hp>0)||!p.travel)return

@@ -24,7 +24,6 @@ SCORE = {
     'leeward': (150, -18, 'D dorian, 104 bpm, 6/8. Sailing with a fair wind: hurdy-gurdy, fiddle and low whistle carry a lively folk melody over frame drum and strings, broadening into a proud full theme and settling again. Begins and ends softly.'),
     'farwater': (150, -18, 'D mixolydian, 80 bpm, 4/4. Wide open water: broad string melody, French horn far away, lute ostinato, soft frame drum pulse, wordless choir entering once like a horizon. Begins and ends softly.'),
     'gale': (120, -17, 'D minor, 96 bpm, 6/8. A storm at sea: churning low strings, bass drum like waves, hurdy-gurdy growl, urgent fiddle figures, low choir swells. Dangerous but not heroic. Strong pulse all the way through.'),
-    'crownless': (135, -19, 'D dorian, 63 bpm, 4/4. A great hall without a king: portative organ, sackbuts and viols in a slow processional, restrained wordless choir, a single field drum. Dignified and uneasy. Begins and ends quietly.'),
     'watchfire': (96, -20, 'D phrygian over a constant D, 76 bpm. Suspense without a melody: low bowed drone, slow heartbeat on a frame drum, col legno strings, a scraping hurdy-gurdy note now and then. Someone is watching from the trees. Even intensity from start to end.'),
     'powder': (120, -16, 'D minor, clear D minor tonality throughout, 132 bpm, 4/4. Sea battle: driving frame drums and field drum, fast cello and viola ostinato on D, hurdy-gurdy riff, short sackbut accents. No whistles, no sirens, no sliding notes. Relentless, full energy from the first bar to the last, no slow introduction and no fade out.'),
     'broadside': (135, -15.5, 'D minor, 126 bpm, 6/8. Battle against a great warship: massive low drums, full string section, horns and sackbuts, wordless male choir chanting short syllables, hurdy-gurdy lead. Epic, grim, full energy from the first bar to the last, no slow introduction and no fade out.'),
@@ -68,7 +67,6 @@ SCORE = {
     'crosswake': (130, -16, 'D dorian, 120 bpm, 6/8. Sea battle with the wind behind you: hurdy-gurdy and low strings drive a hard jig, big frame drums, sackbuts hammer the off-beats, fiddle carries a fierce folk melody that returns higher each time. No sound effects.'),
     'thicket': (115, -16, 'D phrygian, 128 bpm, 7/8. A scuffle with raiders among trees: hand drums, clacking wood, snarling hurdy-gurdy, a quick viola da gamba figure passed around, sudden stops and leaps. Rough, a little comic, dangerous. No sound effects.'),
     'leviathan': (140, -15.5, 'D minor, 112 bpm, 4/4. Broadsides against the largest ship on the lake: slow enormous drums under fast strings, sackbuts and horns in a dark chorale, wordless low choir, then the fiddle breaks through with a defiant tune in D major before the dark returns. Epic, no sound effects.'),
-    'audience': (135, -19, 'D dorian, 72 bpm, 3/4. Waiting to be received at an old court: a stately pavane for viols, lute and recorder, a small dry drum, politely ornamented, with one musician who keeps adding a slightly rude extra note. Elegant, dry wit. Begins and ends softly.'),
     'longtable': (115, -18, 'A small folk band playing live in a village tavern: two fiddles, concertina, lute and stamping feet, a rolling reel in D mixolydian, 112 bpm, that everybody in the room knows by heart. Hearty, warm, slightly out of breath. Close wooden room, instruments only.'),
     'whitecaps': (145, -18, 'D mixolydian, 112 bpm, 4/4. A fast schooner on a bright windy morning: running lute and dulcimer, fiddle and whistle throw a sparkling tune back and forth over broad strings, frame drum like a bow hitting short waves. Free, joyful, big sky. Begins and ends softly.'),
     'heronry': (145, -20, CALM + 'D dorian, 60 bpm, 4/4. A bay of reeds with one heron standing in it: solo clarinet in its low register, harp, a few plucked viola da gamba notes, long rests in which nothing moves. Still, green, quietly amused.'),
@@ -82,7 +80,6 @@ SCORE = {
     'st-battle': (6, -16, 'Very short battle call of five seconds in D minor: two huge drum hits, low strings and sackbuts stab, ends abruptly on a low D.'),
     'st-dread': (7, -18, 'Very short ominous motif of six seconds: low bowed strings slide down to D, soft gong, a cold breath of choir, rings out.'),
     'st-defeat': (11, -18, 'Short lament of ten seconds in D minor, starts at once at full tone: solo viola da gamba plays a slow falling phrase over a warm low string chord, final low D rings out.'),
-    'st-seal': (7, -18, 'Very short solemn motif of six seconds in D dorian: portative organ and sackbut chord, one field drum stroke, rings out.'),
 }
 KEPT = {'wake': -18.5, 'iron': -16.5, 'haven': -19}
 

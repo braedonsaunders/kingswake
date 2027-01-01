@@ -6,8 +6,6 @@ import {stolen} from '../../shared/magpies.js'
 import {racers,rematch,tips} from '../../shared/youngsters.js'
 import {readFileSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
-import {towns,stories,bridges,witnesses,flotilla,tables,houses,postscripts,ids} from '../../shared/realm.js'
-import * as realm from '../../shared/realm.js'
 import {sites} from '../../shared/sites.js'
 import {rivals} from '../../shared/rivals.js'
 import {keepers,dry,barTalk,cardTalk,hisChair} from '../../shared/keepers.js'
@@ -75,7 +73,7 @@ export function parts(text,who){
 }
 // A stage direction for a few lines whose tone is not on the page.
 const tone={
- 'bowls.sink.1':'[whispers] ','toll.answer.0':'[hoarse] ','toll.answer.2':'[hoarse] ','soundings.third.1':'[slow, muffled] ','street.supper':'[calling across the street, warm] '
+'street.supper':'[calling across the street, warm] '
 }
 export function script(){
  const list=[],seen=new Set()
@@ -90,28 +88,9 @@ export function script(){
   list.push({id,key,clips})
  }
  for(const [k,[who,text]] of Object.entries(story))add('story.'+k,text,who)
- const named=(id,role)=>towns[id][role].name
- const [responses]=[realm.audienceLine].map(line=>id=>['keel','march','light'].map(rule=>line({realm:{rule}},id)))
- for(const id of ids){
-  const t=towns[id],s=stories[id],[,,answer,home]=bridges[id],there=named(s.to,s.role)
-  add(id+'.petition',t.petition,t.court.name);add(id+'.done',t.done,n);add(id+'.goods',t.line,t.market.name)
-  responses(id).forEach((text,i)=>add(id+'.rule-'+['keel','march','light'][i],text,t.court.name))
-  add(id+'.favor',s.opening,t.local.name);add(id+'.letter',s.reply,there)
-  s.options.forEach((o,i)=>{add(id+'.answer-'+(i+1),o.answer,there);add(id+'.home-'+(i+1),o.home,t.local.name)})
-  add(id+'.answer-3',answer,there);add(id+'.home-3',home,t.local.name)
+ for(const {id} of ports){
   add(id+'.warning',watches[id].warning,watchVoice[id]);add(id+'.alarm',watches[id].alarm,watchVoice[id])
  }
- for(const id of ['thorn','elm','rook'])
-  add(id+'.beaten',realm.audienceLine({realm:{rule:''},province:{encounters:{['road-'+id]:{cleared:true}}}},id),towns[id].court.name)
- for(const [id,q] of Object.entries(witnesses)){
-  add(id+'.witness',q.voice,towns[id].court.name);add(id+'.clue',q.clue,n);add(id+'.reading',q.reading,n)
- }
- for(const [id,q] of Object.entries(flotilla))add(id+'.moths',q.voice,named(id,q.role))
- for(const [id,t] of Object.entries(tables)){
-  add(id+'.table',t.scene,named(id,'local'));t.toasts.forEach((q,i)=>add(id+'.toast-'+(i+1),q.line,n))
- }
- for(const [k,h] of Object.entries(houses))add('realm.ending-'+k,h.ending,n)
- for(const [k,text] of Object.entries(postscripts))add('realm.moths-'+k,text,n)
  for(const voice of new Set(Object.values(watchVoice)))
   watchLines.forEach((text,i)=>add('watch.'+voice.slice(6)+'-'+(i+1),text,voice,voice))
  // The same words from two mouths are two recordings.

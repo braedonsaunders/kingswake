@@ -1,19 +1,18 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {wares,wareKeys,trades,role,costs,pays,afford,strike,push,board,news,word,tidy,remember,best,day,lot,sells} from '../shared/market.js'
-import {towns,distanceKm} from '../shared/realm.js'
+import {shores,distanceKm} from '../shared/harbors.js'
 
 const ids=Object.keys(trades),lake=(time=3000)=>({time,market:{}})
 const dice=seed=>()=>{seed=Math.imul(seed^seed>>>15,seed|1);seed^=seed+Math.imul(seed^seed>>>7,seed|61);return ((seed^seed>>>14)>>>0)/2**32}
 
 test('every harbour makes some things and wants others, and none has everything',()=>{
- assert.deepEqual(ids.sort(),Object.keys(towns).sort())
+ assert.deepEqual(ids.sort(),Object.keys(shores).sort())
  for(const id of ids){
   const [m,n]=trades[id]
   assert.ok(m.length>=2&&m.length<=3&&n.length>=3&&n.length<=4,id)
   assert.equal(new Set([...m,...n]).size,m.length+n.length,id+' makes what it wants')
   for(const k of [...m,...n])assert.ok(wares[k],k)
-  assert.ok(m.includes(towns[id].staple),id+' no longer makes its staple')
  }
  for(const k of wareKeys){
   const suppliers=ids.filter(i=>role(i,k)==='makes')

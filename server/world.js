@@ -19,15 +19,13 @@ import {tickMeals,roast} from './meals.js'
 import {takeField} from './field.js'
 import {armedTool} from '../shared/arms.js'
 import {livestockAction} from './livestock.js'
-import {marketAction} from './market.js'
+import {marketAction,tickMarkets} from './market.js'
 import {pickHerb} from './medicine.js'
 import {newPockets,goodsVersion,restoreAmmo,fillBalances,goodsAction,quay,syncStorage,materials,have,pay,pack,makeSupply,store,canBuild} from './goods.js'
 import {hallAction} from './quayRooms.js'
 import {greatAction} from './greatHalls.js'
 import {farmAction,tidyFarms} from './farms.js'
 import {admirerAction} from './admirer.js'
-import {initRealm,tickRealm,realmAction} from './realm.js'
-import {traveler} from '../shared/realm.js'
 import {initAngling,joinAngling,leaveAngling,tickAngling,anglingAction} from './angling.js'
 import {initMarches,leaveRoad,marchAction,tickMarches,carry} from './marches.js'
 import {loadAtlas} from './atlas.js'
@@ -144,7 +142,6 @@ export class World{
   if(saved){restoreAmmo(this);fillBalances(this.people,this.w.province)}
   refit(this.w.province.builds)
   initWorkshop(this);pardon(this)
-  initRealm(this)
   this.earth=saved?.earth||[]
   kinfolk(this)
   const v=this.w.province
@@ -191,7 +188,6 @@ export class World{
   joinAngling(this,p)
   joinPlaces(p);joinJobs(this,p)
   p.race=null;delete p.resting;delete p.down;delete p.lifting;delete p.doing;delete p.eating;delete p.ateInFight;delete p.ping;delete p.sign;if(p.ship&&!p.mate)p.ship.racing=false
-  p.realm??=traveler()
   this.active.set(p.id,p);this.still.delete(p.id)
   resetCombat(this.marches,p);p.name=name
   if(p.hp<=0)carry(this,p)
@@ -299,7 +295,6 @@ export class World{
   if(a.type==='workshop')return workshopAction(this,p,a)
   if(a.type==='joinery')return joineryAction(this,p,a)
   if(a.type==='angling')return anglingAction(this,p,a)
-  if(a.type==='realm')return realmAction(this,p,a)
   if(a.type==='field'&&a.op==='take')return takeField(this,p,a.id)
   if(p.travel?.rung&&(a.type==='combat'||a.op==='attack'))return
   if(a.type==='combat'&&p.travel)return marchAction(this,p,a)
@@ -383,7 +378,7 @@ export class World{
   this.safe('shops',()=>tickShops(this))
   if(!(++this.beats%10))this.safe('farms',()=>tidyFarms(this))
   for(const p of this.active.values()){const rid=p.travel?.rideSite?.id;if(rid){const ox=p.travel.x,oz=p.travel.z;if(carryOnMovingSite(p.travel,w.time,w.province.sites?.state)&&p.doing?.track?.site===rid){p.doing.x+=p.travel.x-ox;p.doing.z+=p.travel.z-oz}}}
-  for(const part of [tickSoar,tickTransport,tickTraffic,underway,tickNavy,tickRealm,workOutposts,tickHolds,tickGalleys,tickBoarders,tickMarches,tickAngling,tickFlights,tickCards,tickPlaces,tickJobs,tickDrift,tickWaterMeetings,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing,tickCompany,tickBarter,tickSkiffs,tickCaves,tickBody,tickMeals,tickWaypoints])this.safe(part.name,()=>part(this))
+  for(const part of [tickSoar,tickTransport,tickTraffic,underway,tickNavy,tickMarkets,workOutposts,tickHolds,tickGalleys,tickBoarders,tickMarches,tickAngling,tickFlights,tickCards,tickPlaces,tickJobs,tickDrift,tickWaterMeetings,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing,tickCompany,tickBarter,tickSkiffs,tickCaves,tickBody,tickMeals,tickWaypoints])this.safe(part.name,()=>part(this))
   syncStorage(this)
  }
 }

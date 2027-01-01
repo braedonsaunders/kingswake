@@ -8,9 +8,9 @@ try{
  page.on('pageerror',e=>console.log(e.message.slice(0,500)));page.on('console',m=>['error','warning'].includes(m.type())&&!/WebSocket|403/.test(m.text())&&console.log(m.text().slice(0,900)))
  await page.route('**/blank',r=>r.fulfill({contentType:'text/html',body:'<body style="margin:0;background:#444"></body>'}));await page.goto(url+'/blank')
  const names=await page.evaluate(async({part,of,size,TURN,OPEN,BARE,ONLY})=>{
-  const {T,r,ready,photo}=await (await import('/tests/studio.mjs')).studio(),{dressFigures,person,dressed}=await import('/src/figures.js'),{makePerson}=await import('/src/people.js'),{visage}=await import('/src/visages.js'),{folk}=await import('/src/portsCitizens.js'),{realmNPC}=await import('/shared/realm.js'),{loadProps,whenReady}=await import('/src/props.js')
+  const {T,r,ready,photo}=await (await import('/tests/studio.mjs')).studio(),{dressFigures,person,dressed}=await import('/src/figures.js'),{makePerson}=await import('/src/people.js'),{visage}=await import('/src/visages.js'),{folk}=await import('/src/portsCitizens.js'),{castMember}=await import('/shared/cast.js'),{loadProps,whenReady}=await import('/src/props.js')
   dressFigures(r);await loadProps(r)
-  let all=Object.entries(folk).flatMap(([port,l])=>l.split(' ').slice(0,3).map((as,i)=>({as,name:realmNPC(port,['court','market','local'][i]).name})))
+  let all=Object.entries(folk).flatMap(([port,l])=>l.split(' ').slice(0,3).map((as,i)=>({as,name:castMember(port,['court','market','local'][i]).name})))
   if(ONLY)all=all.filter(p=>ONLY.split(',').some(o=>p.name.includes(o)||p.as===o))
   all=all.filter((_,i)=>ONLY||i%of===part)
   const s=new T.Scene();s.background=new T.Color(0x5d645f);s.add(new T.HemisphereLight(0xcfe0ff,0x6a5a44,2.2));const k=new T.DirectionalLight(0xfff0d8,4);k.position.set(2,2.4,-5);s.add(k)

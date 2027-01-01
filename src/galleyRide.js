@@ -8,7 +8,7 @@ import {ships,callsAt,stopped,fare,line} from '../shared/galleys.js'
 import {pacing,meant,toWorld,toShip,alongside,plank,house,unwalled,aboard as spots,Y0,Y1,Y2} from '../shared/galleyDeck.js'
 import {temper} from '../shared/galleyFear.js'
 import {masterOf,purserOf,lady,yarns,aunts,auntOf,clue,thinks,small,purses,panic,dry,cries,places,aboard,supper,sandwich,today,words as spelled} from '../shared/galleyLife.js'
-import {shores} from '../shared/realm.js'
+import {shores} from '../shared/harbors.js'
 import {hourOf} from '../shared/attend.js'
 import {specs} from '../shared/navy.js'
 // Aboard a Thripp galley: getting on, getting about, getting talked to, and

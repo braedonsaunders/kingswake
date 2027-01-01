@@ -59,7 +59,7 @@ try{
  await press('B');await until(s=>s.mode==='play')
  await press('Menu');await until(s=>s.mode==='dialog');await wait(300);await snap('pause');await press('B');await until(s=>s.mode==='play')
  await press('Right');await wait(500);await snap('gear');await push('R',1,0,400);await press('B');await until(s=>s.mode==='play')
- await press('Left');await wait(900);await snap('realm');await push('R',.6,.3,500);await wait(200);await snap('realm-cursor');await press('B');await until(s=>s.mode==='play')
+ await press('Left');await wait(900);await snap('standing');await push('R',.6,.3,500);await wait(200);await snap('standing-cursor');await press('B');await until(s=>s.mode==='play')
  await press('R3');await wait(700);await snap('glass');await press('RB');await press('RB');await wait(400);await snap('glass-near');await press('B');await wait(300)
  await lean('Quests');await until(s=>s.mode==='dialog');await wait(500);await snap('quests');await press('B');await until(s=>s.mode==='play')
  await lean('Workshop');await until(s=>s.mode==='workshop');await wait(900);await snap('workshop');await press('RB');await wait(500);await snap('workshop-2');await press('B');await until(s=>s.mode==='play')
