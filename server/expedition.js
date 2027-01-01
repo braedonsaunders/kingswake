@@ -1,3 +1,4 @@
+import {pine} from '../shared/longSlip.js'
 import {cutSilk} from './hollows.js'
 import {mawGap,groves} from '../shared/greatBeasts.js'
 import {bowLike} from '../shared/weapons.js'
@@ -535,6 +536,8 @@ function workShore(world,p,a,notify){
  if(own)return notify(own+' is reserve land. Not ours to '+(tree?'cut.':'break.'))
  if(tree&&Object.values(v.hearths||{}).some(d=>d.tapped?.[n.id]))return notify('This maple is being tapped for sugar.')
  if(k!==(tree?'axe':'pick'))return notify(reach(p,tree?'axe':'pick'))
+ if(n.id===pine.id&&p.jobs?.open?.['sunday.pine']&&Math.sin(q.yaw)>-.72)
+  return notify('The nest is east. Stand on that side and fell west.')
  const hits=(v.damage[n.id]||0)+((tree?p.gear.axe:p.wedge)?2:1)+(p.workshop?.tools>time?1:0)
  const done=hits>=(tree?treeStrikes(n):rockStrikes(n))
  const factor=p.perks.mason?2:1,ore=2*factor+(benefit(p,'mine')?1:0)

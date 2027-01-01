@@ -4,7 +4,14 @@ import {Fn,If,float,vec2,vec3,mix,smoothstep,positionWorld} from 'three/tsl'
 import {noise,shelter} from './lightField.js'
 import {anchored} from './land.js'
 
-export const slope=(face,snow)=>smoothstep(.14,.66,face.y).mul(smoothstep(.015,.68,snow))
+// Cloth and flat boards share the shelter test used on rails and crates.
+// Test at the surface, so a roof itself still takes snow.
+const exposed=()=>shelter(positionWorld.add(vec3(0,.12,0))).x
+export const slope=(face,snow)=>Fn(()=>{
+ const cover=smoothstep(.14,.66,face.y).mul(smoothstep(.015,.68,snow)).toVar()
+ If(cover.greaterThan(0),()=>{cover.mulAssign(exposed())})
+ return cover
+})()
 
 // The two ends of an ice tooth meet at the eave until the first freeze.
 export const tooth=coord=>coord.x.lessThan(-100)
@@ -37,7 +44,7 @@ export const ragged=(face,snow,stone,ground)=>Fn(()=>{
  If(snow.greaterThan(.005).and(face.y.greaterThan(-.15)),()=>{
   const {uv}=ground||anchored(positionWorld)
   const speck=noise.sample(uv(.34,positionWorld.y.mul(.51))).level(1).g.sub(.5)
-  const open=shelter(positionWorld.add(vec3(0,.12,0))).x
+  const open=exposed()
   const lip=smoothstep(.04,.45,face.y.add(speck.mul(.53)))
   const dry=stone?smoothstep(.02,.18,positionWorld.y):1
   amount.assign(lip.mul(open,dry,smoothstep(.01,.68,snow)))

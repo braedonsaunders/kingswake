@@ -1,3 +1,4 @@
+import {loanBoats,berth} from './longSlip.js'
 import {nearbyGrove,bulk} from './grove.js'
 import {reserveAt} from './reserves.js'
 import {mawGap} from './greatBeasts.js'
@@ -247,6 +248,10 @@ function laneClear(chart,lake,berth,b,far=38){
 // lane out past the paddle galley's berth and everybody else's boat.
 const slips=new WeakMap()
 export function slipOf(chart,id){
+ if(loanBoats.includes(id)){
+  const [key,x,z,a]=berth(id),s=siteById.get(key)
+  return {id,...toWorld(s,x,z),yaw:a-s.yaw,y:0}
+ }
  if(id?.startsWith?.('cave:'))return caveBoatSlip(id)
  if(id?.startsWith?.('regatta:'))return regattaSlip(id)
  const base=chart.source||chart;let m=slips.get(base);if(!m)slips.set(base,m=new Map());if(m.has(id))return m.get(id)

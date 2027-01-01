@@ -121,6 +121,14 @@ export function clearWalkers(world,v,to){
 const layout=6
 export function initDealers(world,saved){
  const land=world.w.province
+ // Old saves can already be on this road layout. Check the new yard
+ // independently without re-seating every other settlement or vehicle.
+ if(saved&&!land.longSlip){
+  const s=siteById.get('long-slip')
+  if(land.builds.some(b=>hypot(b.x-s.x,b.z-s.z)<s.r+(b.d||4)*.5+2)||land.holds?.some(h=>hypot(h.x-s.x,h.z-s.z)<120))
+   land.wayGone=[...new Set([...(land.wayGone||[]),s.id])]
+ }
+ land.longSlip=true
  if(saved&&land.roadside!==layout){
   const lost=sites.filter(s=>s.way&&(land.builds.some(b=>hypot(b.x-s.x,b.z-s.z)<s.r+(b.d||4)*.5+2)||(land.holds||[]).some(h=>hypot(h.x-s.x,h.z-s.z)<120))).map(s=>s.id)
   if(lost.length)land.wayGone=[...new Set([...(land.wayGone||[]),...lost])]

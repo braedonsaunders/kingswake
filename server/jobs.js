@@ -1,3 +1,7 @@
+import {slipOf} from '../shared/skiffs.js'
+import {atRig,inviteHand,signalHand,sling,winch,yardReach,yardWork} from './longSlip.js'
+import {hullStage,spareNote} from '../shared/longSlip.js'
+import {frozenFields} from '../shared/season.js'
 import {movingSiteById} from '../shared/movingSites.js'
 import {workTrick,rigTrick,dropLine,answerHail} from './shoal.js'
 import {iceState,bearingIce} from '../shared/ice.js'
@@ -78,6 +82,7 @@ export function findSpawnSpot(world,cx,cz,rMin,rMax,seed,water=false){
 function recordChange(world,key,change,place,by,end=''){
  if(!change)return
  const store=storeOf(world.w)
+ if(change.sunday&&store.changes[key])return
  store.changes[key]={...(typeof change==='object'?change:{value:change}),place,by,end}
  if(change.linger)store.changes[key].until=world.w.time+change.linger
 }
@@ -396,6 +401,7 @@ function shareResult(world,leader,id,bundle,flat,job,companions){
   const compact={}
   if(flat.end)compact.e=flat.end
   if(flat.used)compact.b=[...leader.jobs.done[id].b]
+  if(ally.jobs.open[id]?.service)compact.service=true
   if(ally.jobs.open[id]?.routes)compact.routes=ally.jobs.open[id].routes
   westernEnding(ab,id,compact)
   ab.done[id]=Object.keys(compact).length?compact:1
@@ -428,6 +434,7 @@ function completeJob(world,p,id,book,rec,flat,job,companions){
  if(changes)recordChange(world,id,changes,job._place,p.name,flat.end||'')
  const compact={}
  if(rec.b?.length)compact.b=[...rec.b]
+ if(rec.service)compact.service=true
  if(rec.routes)compact.routes=rec.routes
  if(flat.end)compact.e=flat.end
  westernEnding(book,id,compact)
@@ -477,6 +484,10 @@ function begin(world,p,id,quiet=false){
   begin(world,p,'still.colours',quiet)
  if(job.boat&&!shipless(p)&&!p.auction){book.done[id]=1;book.rev++;return job.next&&begin(world,p,job.next,quiet)}
  const rec=book.open[id]={s:0,b:[],n:0},flat=flattenSteps(job.steps,[])
+ if(job.changes?.sunday<=hullStage(world.w)){
+  rec.service=true
+  world.msg(spareNote,'page',p.id)
+ }
  if(job.rumour)rec.base=progressOf(p)
  if(!quiet&&!(id==='oak.stone'&&book.open['still.colours']))book.track=id
  enterStep(world,p,id,rec,flat.list[0])
@@ -684,6 +695,13 @@ export function jobAction(world,p,a){
  const job=jobById(id)
  if(!job)return
 
+ if(op==='lend'&&id==='sunday.line'){
+  const lead=world.active.get(a.by),e=lead&&readJob(id,lead.jobs)
+  if(!lead||lead===p||lead.down||lead.hp<=0||!sameCompany(w,p,lead)||!e?.step?.hand||
+     !atRig(lead.travel,winch)||!atRig(p.travel,sling))return fail('One hand at the west winch, the other at the yellow sling.')
+  signalHand(world,lead,p)
+  return advance(world,lead,id,lead.jobs,e.record,e.step)
+ }
  if(op==='track'){
   if(!book.open[id]&&!ready(job,book))return
   book.track=book.track===id?'':id
@@ -789,6 +807,15 @@ export function jobAction(world,p,a){
 
  if(op==='hail'&&step.trick)return answerHail(world,p,entry,a.choice,stepTarget(entry,w.time,w,p.id))
 
+ if(op==='relaunch'&&step.row&&job.order==='wakewrights'){
+  const at=slipOf(world.atlas,step.row)
+  if(!p.travel||distance(p.travel,at)>4.5)return fail('Go back to the slip.')
+  const why=yardWork(world,p,{launch:step.row})
+  if(why)return fail(why)
+  if(step.within){rec.t=w.time;delete rec.expired}
+  book.rev++
+  return
+ }
  if(op==='retry'){
   if(step.do!=='reach'||step.trick)return
   const q=p.travel||(p.ship?.active?p.ship:null)
@@ -828,6 +855,10 @@ export function jobAction(world,p,a){
   if(p.travel?p.travel.swim:!step.afloat||!p.ship?.active)return fail(step.afloat?'Come alongside in a boat.':'Stand on land first.')
   const spot=locateJob(entry,p,w.time,w)
   if(!spot.here)return fail('Move closer to '+(step.label||'the spot')+'.')
+  if(job.order==='wakewrights'){
+   const why=yardWork(world,p,step)
+   if(why)return fail(why)
+  }
   return advance(world,p,id,book,rec,step)
  }
 
@@ -1051,6 +1082,7 @@ export function tickJobs(world){
    const entry=readJob(id,book)
    const step=entry?.step
    if(!step)continue
+   if(step.hand&&id==='sunday.line')inviteHand(world,p,id)
    // The water steps have no spawned enemy. Follow the current footing
    // if the lake thaws or freezes before the player reaches the mark.
    if(step.frozen||step.ice?.frozen){
@@ -1064,11 +1096,18 @@ export function tickJobs(world){
     }
    }else if(step.ice&&seenBy(world,p,()=>{
     // Combat stays pinned. A thaw must not turn a landing party into a fresh ship.
+    if(entry.job.order==='wakewrights'&&frozenFields(viewOf(world,p)?.w||w))return true
     if(step.ship)return iceState(world.atlas)?.level>.3
     const q=stepWorldPos(entry.job,step)
     return bearingIce(world.atlas,q.x,q.z)
    })){
     ;(rec.routes??={})[entry.index]='ice'
+    // Once the crew starts a haul on runners they finish it that way,
+    // even if open water returns between signing out and coming back.
+    if(entry.job.order==='wakewrights'){
+     const list=flattenSteps(entry.job.steps,rec.b).list
+     for(let i=entry.index+1;list[i]?.ice;i++)rec.routes[i]='ice'
+    }
     book.rev++
     continue
    }
@@ -1145,6 +1184,7 @@ export function tickJobs(world){
      const pastSunset=sinceDawn(w.time,span)-span
      if(step.light==='dusk'?pastSunset < -120||pastSunset>70:pastSunset<0)continue
     }
+    if(entry.job.order==='wakewrights'&&!yardReach(world,p,step))continue
     if(step.depth&&!(q.swim&&q.depth>=step.depth))continue
     if(step.above&&!(tgt&&q.y>=world.atlas.height(tgt.x,tgt.z)+step.above))continue
     if(tgt&&(step.trick?workTrick(world,p,entry,tgt):distance(q,tgt)<=(tgt.r||12)))advance(world,p,id,book,rec,step)
