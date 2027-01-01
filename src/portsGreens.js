@@ -1,5 +1,6 @@
 // Everything that grows in a town: trees in stone tubs, flower boxes, ivy on
 // the walls. The leaves are cards from the garden sheet, laid out one by one.
+import {bough} from './foliage.js'
 import {streetRandom} from '../shared/streets.js'
 import {tau,honey,granite,lime,iron} from './portsMason.js'
 const {sin,cos,PI,floor,hypot,min,max}=Math
@@ -27,39 +28,54 @@ export function plant(b,kind,x,y,z,h,w,a,{lean=0,shade=1,color=0xffffff,cross=tr
 // An open-grown crown. Limbs climb from the bole; sprays follow the limbs
 // and fill the shell between them, so the middle stays dark and airy.
 export function crown(b,rand,kind,h,girth){
- const fork=h*.36,mid=h*.68,reach=h*.3,tall=h*.33
+ const mid=h*.68,reach=h*.32,tall=h*.33
  const bend=(rand()-.5)*.3,way=rand()*tau
  const bole=t=>[sin(way)*bend*t*t,t*mid*1.12,cos(way)*bend*t*t]
  b.tube('bark',0xffffff,Array.from({length:9},(_,i)=>bole(i/8)),t=>girth*(1.32-.95*t+.5*max(0,.12-t)),12,(p)=>.62+.38*min(1,p[1]*1.4))
  const normal=p=>unit(p[0],(p[1]-mid)*.9+reach*.42,p[2])
  const lit=p=>.5+.5*min(1,hypot(p[0]/reach,(p[1]-mid)/tall,p[2]/reach))
- const size=h*.21
+ const size=h*.163
  const leaf=(from,out,rise,roll,s)=>{
   const to=from.map((v,k)=>v+(k===1?rise:out[k?1:0])*s)
   const d=unit(to[0]-from[0],to[1]-from[1],to[2]-from[2])
   // Across the card, rolled about its own length.
   const f=unit(d[2],0,-d[0]),g=[d[1]*f[2]-d[2]*f[1],d[2]*f[0]-d[0]*f[2],d[0]*f[1]-d[1]*f[0]]
   const side=f.map((v,k)=>(v*cos(roll)+g[k]*sin(roll))*s*1.04)
-  b.spray(kind,from,to,side,normal,{bow:-.06*s,shade:lit(to)*(.84+.3*rand())*(kind===cherry?1.3:1),color:kind===cherry?0xffdcd2:0xffffff,flip:rand()<.5?-1:1})
- }
- const limbs=9
- for(let i=0;i<limbs;i++){
-  const a=i*2.399+rand()*.5,f=i/(limbs-1),t=.56+.4*f,start=bole(t*.94)
-  const r=reach*(.86-.42*f)*(.85+.25*rand()),end=[start[0]+sin(a)*r,min(h*.96,start[1]+tall*(.55+.5*rand())),start[2]+cos(a)*r]
-  const pt=u=>[start[0]+(end[0]-start[0])*u,start[1]+(end[1]-start[1])*(u**1.25),start[2]+(end[2]-start[2])*u]
-  b.tube('bark',0xe8e2da,[0,.33,.66,1].map(pt),u=>girth*(.44-.36*u)*(1-.3*f),6,()=>.7)
-  for(let j=0;j<7;j++){
-   const u=.38+.62*(j+rand()*.7)/6.6,q=a+(j%2?-1:1)*(.35+rand()*.95)
-   leaf(pt(min(1,u)),[sin(q),cos(q)],.12+rand()*.72,(rand()-.5)*2.2,size*(.84+.36*rand()))
+  const shade=lit(to)*(.72+.31*rand()),flip=rand()<.5?-1:1
+  if(kind===cherry||kind===rowan){
+   b.spray(kind,from,to,side,normal,{bow:-.06*s,shade:kind===cherry?1.3*shade:shade,color:kind===cherry?0xffdcd2:0xcbd6a5,flip})
+   return
+  }
+  // The harbour elms use the same cut branches as the lake. Dip the
+  // tip and give the underside a little of the light off the road.
+  let last
+  for(let j=0;j<=2;j++){
+   const t=j/2,pair=[-1,1].map(e=>{
+    const p=from.map((v,k)=>v+(to[k]-v)*t+side[k]*e*.53)
+    p[1]-=.16*s*t*t
+    return b.vertex('bough',0xd2d1b1,p,normal(p),...bough(14,.5+.5*e*flip,t),shade*(.67+.33*t))
+   })
+   if(j)b.link('bough',last[0],last[1],pair[1],last[0],pair[1],pair[0])
+   last=pair
   }
  }
- // The shell, spread evenly over an egg.
- const n=54
- for(let i=0;i<n;i++){
-  const y=1-1.72*(i+.5)/n,r=Math.sqrt(1-y*y),a=i*2.39996+rand()*.4
-  const k=.62+.14*rand(),lump=1+.16*sin(a*3+way)*r
-  const from=[sin(a)*r*reach*k*lump,mid+y*tall*k,cos(a)*r*reach*k*lump]
-  leaf(from,[sin(a+rand()-.5)*(.35+r*.65),cos(a+rand()-.5)*(.35+r*.65)],.62*y+.28*(rand()-.2),(rand()-.5)*2.4,size*(.86+.34*rand()))
+ const limbs=11
+ for(let i=0;i<limbs;i++){
+  const a=i*2.399+rand()*.5,f=i/(limbs-1),t=.56+.4*f,start=bole(t*.94)
+  const r=reach*(.93-.54*f)*(.64+.59*rand()),end=[start[0]+sin(a)*r,min(h*.96,start[1]+tall*(.55+.5*rand())),start[2]+cos(a)*r]
+  const pt=u=>[start[0]+(end[0]-start[0])*u,start[1]+(end[1]-start[1])*(u**1.25),start[2]+(end[2]-start[2])*u]
+  b.tube('bark',0xe8e2da,[0,.33,.66,1].map(pt),u=>girth*(.44-.36*u)*(1-.3*f),6,()=>.7)
+  for(let j=0;j<4;j++){
+   const u=.34+.18*j,q=a+(j%2?-1:1)*(.44+rand()*.94),tip=pt(u)
+   const length=size*(.51+.38*rand()),rise=length*(.27+rand()*.74)
+   const fork=t=>[tip[0]+sin(q)*length*t,tip[1]+rise*t*t,tip[2]+cos(q)*length*t]
+   b.tube('bark',0xa89779,[tip,fork(.58),fork(1)],t=>girth*(.129-.104*t),4)
+   for(let l=0;l<3;l++){
+    const bearing=q+.91*(l-1)
+    leaf(fork(.46+.22*l),[sin(bearing),cos(bearing)],rand()*.98-.27,(rand()-.5)*2.7,size*(.75+.49*rand()))
+   }
+  }
+  leaf(end,[sin(a),cos(a)],.87,(rand()-.5)*2.3,size)
  }
 }
 // Clipped box: a ball on a stem, or a tall cone.
@@ -80,7 +96,7 @@ export function clipped(b,rand,h,girth){
   const s=.34+.09*rand(),to=from.map((v,k)=>v+out[k]*s*.55+(k===1?s*.5:0))
   const q=rand()*tau,d=unit(sin(q),(rand()-.5)*1.2,cos(q)),k=d[0]*out[0]+d[1]*out[1]+d[2]*out[2]
   const side=unit(d[0]-k*out[0],d[1]-k*out[1],d[2]-k*out[2]).map(v=>v*s*1.05)
-  b.spray(box,from,to,side,out,{steps:1,shade:.72+.4*rand(),flip:rand()<.5?-1:1})
+  b.spray(box,from,to,side,out,{steps:1,shade:.61+.31*rand(),color:0xb8ba94,flip:rand()<.5?-1:1})
  }
 }
 

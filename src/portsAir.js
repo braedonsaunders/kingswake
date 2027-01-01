@@ -10,6 +10,9 @@ export function atmosphere(fx){
  for(const [kind,sites] of Object.entries(fx))for(const [x,y,z,r,h] of sites){
   if(kind==='torch')list.push(['halo',x,y,z,r],['spark',x,y,z,r*.07,.6+r*.35])
   else if(kind==='glow'||kind==='halo')list.push(['halo',x,y,z,r])
+  // A shallow brazier has an open bed. Start its plume across the
+  // coals instead of sending a hot narrow thread out of the middle.
+  else if(kind==='smoke'&&h===1)list.push([kind,x,y,z,Math.max(.65,r),.48])
   else list.push([kind,x,y,z,r,h||0])
  }
  return list.length?[burning(list)]:[]
