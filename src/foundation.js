@@ -141,11 +141,11 @@ export function structure(b,ground){
   if(b.done){if(goods.length)root.add(stock(goods));const fires=glow(lights);if(fires)root.add(fires)}
   return root
  }
- if(!paved(b))root.add(pieces[b.kind]?makePiece(b.kind,!!(b.block||b.posts||b.on)):building(b.kind,!!b.furniture))
+ if(!paved(b))root.add(pieces[b.kind]?makePiece(b.kind,!!(b.block||b.posts||b.on),b.builders):building(b.kind,!!b.furniture,b.builders))
  fitPanels(root,b)
  const base=substructure(b)
  if(base)root.add(base)
- const loose=b.done&&!pieces[b.kind]?furnishing(b.kind,!!b.furniture):[]
+ const loose=b.done&&!pieces[b.kind]?furnishing(b.kind,!!b.furniture,b.builders):[]
  if(loose.length)root.add(stock(loose))
  if(b.done&&b.level)root.add(dressing(b,lie))
  return root

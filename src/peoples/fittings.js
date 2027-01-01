@@ -207,3 +207,23 @@ export function marketFrame(b,style){
   }
  }
 }
+
+// A knee between a post and a plate. Both the joiner and the mason use
+// this cut. x is the post, y the underside of the plate, f points in.
+export function knee(style,beam,x,y,z,f,w,h,d){
+ const {id,wood,rim}=style
+ const rib=(a,b,c,e,r,tint=wood)=>beam(tint,[x+f*a*w,y-b*h,z],[x+f*c*w,y-e*h,z],d,r)
+ if(id==='elf'){
+  for(let j=0;j<2;j++)for(let i=0;i<5;i++){
+   const a=i*PI/10,b=a+PI/10,t=j?.61:1
+   rib((1-cos(a))*t,1-sin(a)*t,(1-cos(b))*t,1-sin(b)*t,.089-i*.009,j?wood:rim)
+  }
+ }else if(id==='dwarf'){
+  for(let i=0;i<3;i++)rib(0,.72-.27*i,.42+.29*i,.72-.27*i,.28*h,i===1?rim:wood)
+ }else if(id==='orc'){
+  rib(0,1,.95,0,.19)
+  rib(.07,0,.16,.37,.14,rim)
+  rib(.16,.34,.41,.59,.104,rim)
+  rib(.39,.58,.71,.68,.065,rim)
+ }else rib(0,1,1,0,.154)
+}

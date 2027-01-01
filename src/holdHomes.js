@@ -16,9 +16,13 @@ export function holdHomes(kit) {
     b.landmark(() => b.cyl('wood',b.pick(bark),x,y,z,r*.98,length,r*1.03,11,along==='x' ? Q : 0,along==='z' ? Q : 0));
     for (const s of sides) b.cyl('wood',sawn,x+(along==='x'?s*(length/2+.003):0),y,z+(along==='z'?s*(length/2+.003):0),r*.9,.012,r*.9,11,along==='x'?Q:0,along==='z'?Q:0);
   };
-  const glazed = (b,w,h) => {
+  const shutter = (b,w,h) => {
     for (const s of sides) { b.wood(walnut,s*(w/2+.035),h/2,0,.07,h+.12,.36); b.wood(walnut,0,h/2+s*(h/2+.035),0,w+.14,.07,.36); }
-    b.box('glass',0xffc070,0,h/2,0,w,h,.02);
+    for(const f of sides){
+     const x=f*(w/2+.211)
+     for(let i=-1;i<=1;i++)b.wood(b.style.cloth,x+i*.101,h/2,.196,.098,h+.073,.062)
+     for(const t of [.085,h-.085])b.metal(iron,x,t,.234,.32,.036,.021)
+    }
     b.wood(walnut,0,h/2,0,.035,h,.05); b.wood(walnut,0,h/2,0,w,.035,.05);
     b.wood(oak,0,-.06,.2,w+.3,.05,.14);
   };
@@ -58,7 +62,7 @@ export function holdHomes(kit) {
     slab('front',1,true); slab('back',-1,true); slab('left',-1,false); slab('right',1,false);
     for (const [side,c,width,lo,hi] of lights) {
       const place = side==='front' ? [c,lo,Z,0] : side==='back' ? [c,lo,-Z,PI] : [X,lo,-c,Q];
-      b.at(...place,() => glazed(b,width,hi-lo));
+      b.at(...place,() => shutter(b,width,hi-lo));
     }
     // The two leaves of the door are hung by whoever draws the town: they move.
     for (const s of sides) b.wood(walnut,s*(door/2+.045),lintel/2,Z,.09,lintel,wall+.06);
@@ -77,7 +81,13 @@ export function holdHomes(kit) {
       } });
     }
     b.wood(shakes[1],.06,eave+rise+.17,0,.26,.035,d+.24,-.5); b.wood(shakes[3],-.06,eave+rise+.17,0,.26,.035,d+.24,.5);
-    b.at(f.hearth[0],0,f.hearth[1],Q,() => hearth(b,f.hearth[3],f.hearth[2],5.0));
+    for(const f of sides){
+     b.wood(walnut,f*w*.25,eave+rise*.5+.021,Z+.152,Math.hypot(w/2,rise),.172,.165,-f*slope)
+     b.wood(walnut,f*1.54,.17,Z,.86,.26,.32)
+     b.strut(walnut,[f*.786,1.73,Z+.09],[f*.786,2.34,Z+.52],.123,.142)
+    }
+    for(let j=0;j<3;j++)b.wood(b.style.wood,0,2.55-j*.085,Z+.19+j*.184,2.19,.085,.243,0,.42)
+    b.at(f.hearth[0],0,f.hearth[1],Q,() => hearth(b,f.hearth[3],f.hearth[2],5.0))
     // Two beds, so nobody has to sleep on the floor again.
     b.at(f.bed[0],0,f.bed[1],Q,() => bed(b,f.bed[3],f.bed[2]));
     b.at(f.bunk[0],0,f.bunk[1],Q,() => bed(b,f.bunk[3],f.bunk[2]));
@@ -98,7 +108,7 @@ export function holdHomes(kit) {
   function tavern(b) {
     const plan = homes.tavern, f = fittings.tavern, H = plan.ceiling, front = plan.d/2;
     floor(b,plan,true); room(b,plan,true);
-    gableRoof(b,7.99,5.995,H,2.75,shakes,rust);
+    gableRoof(b,7.99,5.995,H,2.75,shakes);
     for (const s of sides) { lantern(b,s*1.62,1.95,front+.02); b.metal(iron,s*1.62,2.3,front-.04,.04,.05,.2); }
     colours(b,-2.9,2.86,front+.05,.62,1.15,rust); colours(b,2.9,2.86,front+.05,.62,1.15,lake);
     b.at(f.hearth[0],0,f.hearth[1],Q,() => hearth(b,f.hearth[3],f.hearth[2],6.9));

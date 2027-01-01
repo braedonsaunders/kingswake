@@ -1,3 +1,4 @@
+import {fittings,knee} from './peoples/fittings.js'
 import {lift,line,tread,isLong,isPorch,levelOf,edgeSlot,floorSlot,postSpot} from '../shared/joinery.js'
 import {dice,coats} from './panelKit.js'
 
@@ -7,8 +8,8 @@ const {PI,sin,cos,atan2,hypot,abs,min,max,round,ceil,floor,sqrt}=Math
 const sides=[-1,1]
 // What each trim paints: boards, joinery, shutters and doors, cushions.
 const paints={
- sound:[0xaebcb4,0xece3cf,0x2a6466,0x8c3d31],ember:[0x8f3b2b,0xeee3cb,0x2c3b33,0xb9a06a],moss:[0x6f7d5b,0xefe6d0,0x2f4a37,0x96402f],
- ink:[0x566676,0xebe5d8,0x22344b,0xb58a45],chalk:[0xe7ddc7,0xf2ebdb,0x30503f,0x8c3d31]
+ sound:[0x957052,0x54392a,0x7e482d,0x8c3d31],ember:[0x8f3b2b,0x58311e,0x2c3b33,0xb9a06a],moss:[0x6f7d5b,0x4c3927,0x2f4a37,0x96402f],
+ ink:[0x566676,0x44302b,0x22344b,0xb58a45],chalk:[0xe7ddc7,0x624633,0x30503f,0x8c3d31]
 }
 for(const list of Object.values(paints))for(const c of list)coats.add(c)
 coats.add(0xb9d0cf).add(0xb3cbca)
@@ -17,7 +18,7 @@ const pine=[0xc08f5a,0xb98753,0xc79763,0xb17f4d,0xc3925e]
 const logs=[0xa06d3f,0x96653a,0xa87546,0x9c6a3e,0x8f6037,0xa47142]
 const stones=[0xb9ab95,0xa79a86,0xc4b7a1,0x9c9284,0xb0a28c]
 const quoins=[0xfff6e4,0xe6dac6,0xf6ead4,0xd9ccb6]
-const tiles={shake:[0x86593d,0x936547,0x7b5039,0x9c6f4d,0x73492f,0x8b6046],silver:[0x8f887a,0x9d9687,0x817a6d,0xa59d8c,0x8a7f6d,0x958d7f],
+const tiles={shake:[0x786552,0x7c684f,0x665644,0x826c56,0x635342,0x796450],silver:[0x8f887a,0x9d9687,0x817a6d,0xa59d8c,0x8a7f6d,0x958d7f],
  slate:[0x5d6872,0x535e69,0x67727b,0x4b5661,0x606a70],copper:[0x5b9484,0x548b7c,0x64a08f,0x4e8375]}
 const depth={stone:.19,brick:.17,log:.13,batten:.08,timber:.08,lime:.1}
 const thick=mat=>depth[mat]||.08,laid=mat=>mat==='stone'||mat==='brick'
@@ -82,14 +83,14 @@ function field(k,mat,cut,holes,{level=0,paint,inside=true,lap=0}){
  }
  // Half-timbering: boards or limewash between a dark frame.
  for(const side of sides){
-  if(mat==='lime')for(const s of list)k.slice('plaster',0xffffff,s,side*t*.7,side<0)
+  if(mat==='lime')for(const s of list)k.slice('plaster',0xead5aa,s,side*t*.7,side<0)
   else if(side<0)lining(k,list,-t*.8)
   else for(const s of list)for(const q of split(s,max(1,round((s[1]-s[0])/.2)))){const i=round((q[0]+1.5)*5);k.slice('wood',pine[(i*7+2)%5],q,t*.8,false,{grain:true,u:dice(i)*5,v:i*.31,k:.82})}
  }
  if(cut)return
  const d=2*t+.05
  if(holes.some(o=>o.lo(0)===0)){for(const s of sides)k.box('wood',dark,s*1.125,.09+lap/2,0,.75,.18+lap,d,'lrd')}else k.box('wood',dark,0,.09+lap/2,0,3,.18+lap,d,'lrd');k.box('wood',dark,0,lift-.12,0,3,.16+lap,d,'lru')
- if(!holes.length)for(const side of sides)for(const s of sides)k.beam('wood',oak,[s*1.36,.2,side*(t+.004)],[s*.28,lift-.22,side*(t+.004)],.035,.13,1,false)
+
 }
 // The frame that covers the raw edges of an opening.
 function casing(k,t,[x0,x1,y0,y1],color,{sill=true,w=.1,lintel=false}={}){
@@ -100,40 +101,38 @@ function casing(k,t,[x0,x1,y0,y1],color,{sill=true,w=.1,lintel=false}={}){
  if(sill){k.box(lintel?'stone':'wood',lintel?0xf2e6d0:color,m,y0-.035,.045,x1-x0+2*w+.08,.075,d+.13)}
  else if(!y0)k.box('wood',oak,m,.012,0,x1-x0-.024,.024,d+.012,'d')
 }
-// One sheet of glass. Lit from behind at night, and clear to whoever stands inside.
-function pane(k,a,b,c,d,seed=0){
- // Each sheet lies inside a single quarry of the leaded glass, so that it sits
- // a little out of true without any lead across it. Lower panes glow the more.
- const h=a[1]%lift,m=floor(dice(seed,a[0],h)*40),n=m+round(12*max(.1,h-.5)),at=(p,q)=>{const x=n+.25+.5*p,y=m+.25+.5*q;return [(x+y)/18,(x-y)/12]}
- k.face('glass',0xffffff,[a,b,c,d],[at(0,0),at(1,0),at(1,1),at(0,1)])
-}
-// Two sashes, one above the other, each with its own bars.
-function sashes(k,x0,x1,y0,y1,z,color,seed=0,bars=1){
- const w=x1-x0,h=y1-y0,x=(x0+x1)/2,y=(y0+y1)/2,s=.045
- for(const e of sides)k.box('wood',color,x+e*(w-s)/2,y,z,s,h,.05,'ud')
- for(const e of sides)k.box('wood',color,x,y+e*(h-s)/2,z,w-2*s,s+.015,.05,'lr')
- k.box('wood',color,x,y,z,w,.05,.062,'lr')
- for(let i=1;i<=bars;i++)k.box('wood',color,x0+w*i/(bars+1),y,z,.022,h,.034,'ud')
- for(let i=0;i<=bars;i++)for(const [a,b] of [[y0,y],[y,y1]])pane(k,[x0+w*i/(bars+1),a,z],[x0+w*(i+1)/(bars+1),a,z],[x0+w*(i+1)/(bars+1),b,z],[x0+w*i/(bars+1),b,z],seed+i*3+a)
+// Diamond quarries. Keep their size in metres across a whole oriel,
+// including the little lights where a slope meets a wall.
+const lead=([x,y])=>[x*.61,y*.65]
+function lancet(k,x0,x1,y0,y1,z,color){
+ const w=x1-x0,h=y1-y0,x=(x0+x1)/2,y=(y0+y1)/2
+ for(const e of sides){
+  k.box('wood',color,x+e*(w-.056)/2,y,z,.056,h,.075,'ud')
+  k.box('wood',color,x,y+e*(h-.07)/2,z,w-.114,.07,.075,'lr')
+  k.beam('wood',color,[x+e*(w/2-.034),y1-.33,z],[x,y1-.034,z],.092+e*.004,.075,1,false)
+ }
+ k.face('glass',0xffedca,[[x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z]],lead)
+ k.box('wood',color,x,y1-.33,z,w,.049,.078,'lr')
 }
 function shutter(k,x,y0,y1,z,w,color){
  const h=y1-y0,y=(y0+y1)/2
- for(const e of sides)k.box('wood',color,x+e*(w/2-.035),y,z,.07,h,.04,'b')
- for(const v of [y0+.05,y,y1-.05])k.box('wood',color,x,v,z,w-.14,.1,.04,'blr')
- k.box('wood',color,x,y,z-.012,w-.14,h-.1,.012,'blrud',.8)
- const s=k.detail
- for(const [a,b] of [[y0+.1,y-.05],[y+.05,y1-.1]])for(let v=a+.035;v<b-.01;v+=.07)s.face('wood',color,[[x-w/2+.07,v-.028,z+.012],[x+w/2-.07,v-.028,z+.012],[x+w/2-.07,v+.028,z-.006],[x-w/2+.07,v+.028,z-.006]],null,1.05)
- for(const v of [y0+.22,y1-.22])s.box('metal',iron,x,v,z+.024,w,.03,.008,'b')
+ for(let i=0;i<4;i++)k.box('wood',color,x+w*(i-1.5)/4,y,z,w/4-.003,h,.052,'lr',.87+.13*dice(i,x))
+ for(const v of [y0+.22,y1-.22]){
+  k.box('wood',dark,x,v,z+.045,w,.1,.043,'b')
+  k.detail.box('metal',iron,x,v,z+.073,w-.023,.042,.014,'b')
+ }
+ k.beam('wood',oak,[x-w*.4,y0+.25,z+.04],[x+w*.4,y1-.25,z+.04],.041,.09,1,false)
 }
-function leaf(k,x,color,trim,seed){
- // One leaf of a double door, .74 m wide, hung from its outer edge.
- const w=.729,h=2.17
- for(const e of sides)k.box('wood',color,x+e*(w/2-.055),h/2+.02,0,.11,h,.056,'ud')
- for(const [y,q] of [[.13,.22],[1.02,.16],[h-.045,.13]])k.box('wood',color,x,y,0,w-.22,q,.056,'lr')
- k.box('wood',color,x,.58,0,w-.22,.74,.024,'lrud',.88);k.box('wood',color,x,.58,0,.05,.74,.05,'ud')
- for(const y of [1.36,1.62,1.88])k.box('wood',color,x,y,0,w-.22,.026,.036,'lr')
- k.box('wood',color,x,1.6,0,.026,1,.041,'ud')
- for(const [i,a] of [x-w/2+.11,x].entries())for(const [j,y] of [1.1,1.36,1.62,1.88].entries())pane(k,[a,y,0],[a+w/2-.11,y,0],[a+w/2-.11,y+.26,0],[a,y+.26,0],seed+i+j*2)
+function leaf(k,x,color){
+ // Five cleft boards on two strap hinges. The pin stays on the old jamb.
+ const w=.729
+ for(let i=0;i<5;i++)k.box('wood',color,x+w*(i-2)/5,1.105,0,w/5-.002,2.17,.056,'ud',.69+.23*dice(i,x))
+ for(const y of [.32,1.83]){
+  k.box('wood',oak,x,y,-.052,w,.14,.049,'f')
+  k.box('metal',iron,x,y,.039,w,.082,.022,'b')
+  for(const i of [-1,0,1])k.detail.box('metal',brass,x+i*.26,y,.055,.032,.033,.015,'b')
+  for(const f of sides)k.beam('metal',iron,[x*.55,y,.038],[x*.18,y+f*.125,.038],.018+f*.002,.042,1,false)
+ }
 }
 const latch=(k,x,z)=>{const s=k.detail;for(const e of sides){s.box('metal',brass,x,1.03,z+e*.034,.05,.2,.008);s.lathe('metal',brass,x,1.05,z+e*.05,[[.012,-.012],[.028,0],[.026,.016],[0,.026]],7)}}
 function fieldstone(k,x,y,z,w,h,d,leave=''){k.box('stone',0xffffff,x,y,z,w,h,d,leave)}
@@ -173,7 +172,9 @@ function hearth(k,{t,stack,breast,drop}){
  // Where it stands clear of the roof it has a back as well.
  k.face('stone',0xffffff,[[w1,y1,o],[-w1,y1,o],[-w1,top,o],[w1,top,o]],p=>[p[0],p[1]*12/11])
  k.box('stone',0xd9ccb4,0,top+.06,o+d1/2,2*w1+.12,.12,d1+.12);k.box('stone',0xc7b9a0,0,top+.19,o+d1/2,2*w1+.24,.14,d1+.24)
- for(const s of sides)k.lathe('plaster',0xb5654a,s*.21,top+.26,o+d1/2,[[.15,0],[.13,.05],[.11,.24],[.135,.27],[.135,.31],[.09,.31],[.08,.1]],10)
+ k.box('stone',ash,0,top+.26,o+d1/2,.74,.02,.62)
+ for(const f of sides)k.box('stone',stones[2],f*.39,top+.37,o+d1/2,.18,.22,.78)
+ k.box('stone',stones[3],0,top+.52,o+d1/2,1.22,.1,1.06)
 }
 // A window that steps out over the garden, with a seat in it.
 function oriel(k,t,paint,mat){
@@ -182,13 +183,16 @@ function oriel(k,t,paint,mat){
  for(let i=0;i<3;i++){
   const [a,b]=[plan[i],plan[i+1]],dx=b[0]-a[0],dz=b[1]-a[1],n=hypot(dx,dz),q=k.at(a[0],0,a[1],-atan2(dz,dx))
   // Facing out: x runs along this side, z away from the room.
-  const skinOf=laid(mat)?[mat,0xffffff]:mat==='lime'?['plaster',0xffffff]:['wood',mat==='log'?0x8f6037:body]
+  const skinOf=laid(mat)?[mat,0xffffff]:mat==='lime'?['plaster',0xd7b991]:['wood',mat==='log'?0x8f6037:body]
   q.box(skinOf[0],skinOf[1],n/2,.17,-.03,n,1.02,.06,'lrdu')
+  for(const x of [.073,n-.073])q.box('wood',dark,x,.17,.027,.107,1.02,.089,'ud')
+  for(const y of [-.271,.583])q.box('wood',dark,n/2,y,.035,n-.19,.122,.093,'lr')
+  for(const f of sides)q.beam('wood',oak,[n/2,.51,.03],[n/2+f*(n/2-.11),-.23,.03],.071+.005*f,.087,1,false)
   if(mat==='batten')for(let x=.12;x<n-.05;x+=.24)q.box('wood',body,x,.17,.01,.045,1.02,.022,'bd')
   for(const x of [0,n])q.box('wood',trim,x,1.36,-.03,.11,1.5,.11,'ud')
   q.box('wood',trim,n/2,.7,-.01,n+.06,.07+.008*(i%2),.16);q.box('wood',trim,n/2,2.18,-.02,n+.06,.16+.008*(i%2),.12);q.box('wood',trim,n/2,2.28,.01,n+.14,.05+.008*(i%2),.2)
-  if(i===1)for(const e of [0,1])sashes(q,.06+e*(n/2-.02),n/2-.02+e*(n/2-.04),.735,2.1,-.03,trim,i*7+e)
-  else sashes(q,.06,n-.06,.735,2.1,-.03,trim,i*7)
+  if(i===1)for(const e of [0,1])lancet(q,.06+e*(n/2-.02),n/2-.02+e*(n/2-.04),.735,2.1,-.03,trim)
+  else lancet(q,.06,n-.06,.735,2.1,-.03,trim)
   if(i===1)q.box('wood',trim,n/2,1.42,-.02,.07,1.36,.08,'ud')
  }
  // Under it a moulded skirt, above it a hood of shakes.
@@ -219,9 +223,17 @@ function oriel(k,t,paint,mat){
  // The ceiling of the window and the wall on either side of the way in.
  k.face('wood',trim,seat.map(([x,z])=>[x,2.17,z]),p=>[p[0],p[2]],.95)
 }
-function wall(k,part,{level=0,cut=0,paint,stack=0,breast=0,drop=.6,lap=0}){
+function wall(k,part,{style,level=0,cut=0,paint,stack=0,breast=0,drop=.6,lap=0}){
  const {kind,mat}=part,t=thick(mat),[body,trim,shut]=paint,o={level,paint,lap}
  const lintel=laid(mat)
+ if(!cut&&kind!=='lights'&&kind!=='bay'){
+  const face=t+.034,blank=kind==='wall'||kind==='hearth'
+  for(const f of sides){
+   knee(style,(c,a,b,w,d)=>k.beam('wood',c,a,b,w,d,1,false),f*1.438,lift-.132,face,-f,blank?1.13:.57,blank?1.78:.55,.092)
+   for(const y of [.19,lift-.22])k.box('wood',style.rim,f*1.41,y,t+.052,.049,.049,.077,'b')
+  }
+  if(blank&&!lintel&&mat!=='log')k.box('wood',style.wood,0,lift/2,t,.176,lift,.096,'bud')
+ }
  if(kind==='wall'||kind==='hearth'){
   field(k,mat,cut,[],o)
   if(kind==='hearth')hearth(k,{t,stack,breast,drop})
@@ -240,14 +252,14 @@ function wall(k,part,{level=0,cut=0,paint,stack=0,breast=0,drop=.6,lap=0}){
   }
   k.box('wood',trim,q.x+cut*.03,q.y+q.r/2,0,.1,q.r+.14,d,'d');k.box('wood',trim,q.x-cut*q.r/2,q.y-.03,.03,q.r+.2,.08,d+.074)
   for(const a of [PI/6,PI/3])k.beam('wood',trim,[q.x,q.y,0],[...at(a,q.r),0],a<1?.03:.038,.026,1,false)
-  for(let i=0;i<3;i++){const A=i*PI/6,B=(i+1)*PI/6,p=[[q.x,q.y,0]];for(let j=0;j<=3;j++)p.push([...at(A+(B-A)*j/3,q.r),0]);k.face('glass',0xffffff,cut>0?p.reverse():p,v=>[(9.5+(v[0]-q.x)*.5+i*2)/9,(4+(v[1]-q.y)*.4)/6])}
+  for(let i=0;i<3;i++){const A=i*PI/6,B=(i+1)*PI/6,p=[[q.x,q.y,0]];for(let j=0;j<=3;j++)p.push([...at(A+(B-A)*j/3,q.r),0]);k.face('glass',0xffedca,cut>0?p.reverse():p,lead)}
   return
  }
  if(kind==='lights'){
   // Nothing but glass from the sill to the plate, or to the slope of the roof.
   const top=topOf(cut),sill=.34,on=cut&&cut*(3*(sill+.13)/lift-1.5),hole={xs:cut?[on,cut*1.5].sort((a,b)=>a-b):[-1.5,1.5],lo:()=>sill,hi:()=>lift}
   field(k,mat,cut,[hole],o)
-  const w=.72,d=2*t+.04,at=[-1.44,-.72,0,.72,1.44],head=x=>max(0,top(x)-(cut?.1:.12)),rows=[sill,2.02,lift]
+  const d=2*t+.04,at=[-1.44,-.72,0,.72,1.44],head=x=>max(0,top(x)-(cut?.1:.12)),rows=[sill,2.02,lift]
   k.box(lintel?'stone':'wood',lintel?0xf2e6d0:trim,cut?(on+cut*1.5)/2:0,sill-.03,.03,cut?abs(cut*1.5-on)+.014:3,.08+lap,d+.114,cut?'':'lr')
   for(const [i,x] of at.entries()){const h=head(x*(cut?.985:1));if(h>sill+.04){const m=i===2?.11:i%4?.075:.12;k.box('wood',trim,x,(sill+h)/2,0,m,h-sill+(cut?.05:0),i%4?.13:.17,'ud')}}
   if(cut){const a=on,b=cut*1.5;k.beam('wood',trim,[a,top(a)-.05,0],[b,top(b)-.05,0],.18,.13,1,false)}
@@ -257,9 +269,8 @@ function wall(k,part,{level=0,cut=0,paint,stack=0,breast=0,drop=.6,lap=0}){
    const a=at[i]+.03,b=at[i+1]-.03,y0=rows[j],y1=rows[j+1],box=[[a,y0],[b,y0],[b,y1],[a,y1]],pts=[]
    for(let n=0;n<4;n++){const p=box[n],q=box[(n+1)%4],u=head(p[0])-p[1],v=head(q[0])-q[1];if(u>=0)pts.push(p);if(u*v<0){const f=u/(u-v);pts.push([p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f])}}
    if(pts.length<3||max(...pts.map(p=>p[1]))-y0<.05)continue
-   const n=floor(dice(i,j,level+3)*40);k.face('glass',0xffffff,pts.map(p=>[...p,0]),p=>{const x=n+.25+.5*(p[0]-a)/w,y=n+round(12*max(.1,(y0+.4)%lift-.5))+.25+.5*(p[1]-y0)/1.7;return [(x+y)/18,(x-y)/12]})
-   // Bars across the lower lights, and a rail between them and the fanlights.
-   if(!j)for(const y of [.9,1.46])if(min(head(a),head(b))>y)k.box('wood',trim,(a+b)/2,y,0,b-a,.026,.045,'lr')
+   k.face('glass',0xffedca,pts.map(p=>[...p,0]),lead)
+   if(!j&&min(head(a),head(b))>rows[1])for(const x of [a,b])k.beam('wood',trim,[x,1.56,0],[(a+b)/2,2.02,0],.122+(x===a?.006:0),.082,1,false)
    if(j&&min(head(a),head(b))>rows[1])k.box('wood',trim,(a+b)/2,rows[1],0,b-a,.09,.12,'lr')
    if(j&&!cut)k.box('wood',trim,(a+b)/2,(rows[1]+lift)/2,0,.026,lift-rows[1],.045,'ud')
   }
@@ -276,7 +287,7 @@ function wall(k,part,{level=0,cut=0,paint,stack=0,breast=0,drop=.6,lap=0}){
   const y0=.8,y1=2.24
   field(k,mat,0,[rect(-.67,.67,y0,y1)],o);casing(k,t,[-.67,.67,y0,y1],trim,{lintel})
   k.box('wood',trim,0,(y0+y1)/2,0,.09,y1-y0,.12,'ud')
-  for(const s of [0,1])sashes(k,s?.045:-.66,s?.66:-.045,y0+.005,y1,.02,trim,s*5+level)
+  for(const s of [0,1])lancet(k,s?.045:-.66,s?.66:-.045,y0+.005,y1,.02,trim)
   if(mat==='batten'||mat==='lime')for(const s of sides)shutter(k,s*1.06,y0-.02,y1+.02,t+.032,.46,shut)
   return
  }
@@ -298,8 +309,8 @@ function wall(k,part,{level=0,cut=0,paint,stack=0,breast=0,drop=.6,lap=0}){
  }
 }
 function doorLeaves(p,tone,paint,flip){
- return sides.map(side=>({side,flip,part:p,key:'leaf,'+tone+','+side,draw(k){
-  leaf(k,-side*.3645,paint[2],paint[1],side+3)
+ return sides.map(side=>({side,flip,part:p,key:'leaf,'+tone+','+paint[2]+','+side,draw(k){
+  leaf(k,-side*.3645,paint[2])
   latch(k,-side*.665,0)
  }}))
 }
@@ -373,8 +384,12 @@ function post(k,[level,,style,h,sa,sc],paint,corner){
   for(let i=0;i<n;i++){const w=i%2?.47:.41;k.box('stone',quoins[i%4],0,d*(i+.5),0,w,d-.012,w)}
   k.box('stone',mortar,0,top/2,0,.4,top,.4,'ud');return
  }
- if(style==='batten'){k.box('wood',trim,0,top/2,0,.215,top,.215,'ud');return}
- if(style==='timber'||style==='lime'){k.box('wood',dark,0,top/2,0,.274,top,.274,'ud');return}
+ if(style==='timber'||style==='lime'||style==='batten'){
+  k.box('wood',dark,0,top/2,0,.316,top,.316,'ud')
+  k.box('wood',trim,0,top-.18,0,.345,.26,.345,'ud')
+  if(!level)k.box('wood',oak,0,.14,0,.36,.28,.36,'d')
+  return
+ }
  // On its own under a floor, or along a verandah.
  const along=[[0,1],[1,0],[0,-1],[-1,0]],a=along[corner],c=along[(corner+1)&3]
  if(style==='porch'){
@@ -529,13 +544,13 @@ function capping(k,mat,left,right,y,v,ends,trim){
 // A little gabled house on the slope, with a window in it.
 function gablet(k,mat,seed,paint,{F,peak,low,half}){
  const [body,trim]=paint,y0=Y(F),sill=y0+.16,w=half,wide=w+.17,top=x=>peak-(peak-low)*abs(x)/w
- // Its front, a sash between two posts, and the cheeks back to the roof.
+ // Its front, a lancet between two posts, and the cheeks back to the roof.
  const f=k.at(0,0,F)
  const put=(a,b,c,d)=>{f.slice('wood',body,[a,b,c,c,d(a),d(b)],0,false,{grain:true});f.slice('wood',pine[1],[a,b,c,c,d(a),d(b)],-.06,true,{grain:true})}
  put(-w,-.42,y0-.1,top);put(.42,w,y0-.1,top);put(-.42,.42,y0-.1,()=>sill)
  f.face('wood',body,[[-.42,1.88,0],[.42,1.88,0],[.42,top(.42),0],[0,peak,0],[-.42,top(.42),0]],p=>[p[1],p[0]]);f.face('wood',pine[1],[[.42,1.88,-.06],[-.42,1.88,-.06],[-.42,top(.42),-.06],[0,peak,-.06],[.42,top(.42),-.06]],p=>[p[1],p[0]])
  f.box('wood',trim,0,sill-.02,.03,1,.06,.174);f.box('wood',trim,0,1.92,0,1,.1,.114);for(const s of sides){f.box('wood',trim,s*.45,(sill+1.9)/2,0,.09,1.9-sill,.1,'ud');f.box('wood',trim,s*(w-.03),(y0+low)/2-.02,-.02,.1,low-y0+.1,.1,'ud')}
- sashes(f,-.41,.41,sill,1.88,-.01,trim,seed+3)
+ lancet(f,-.41,.41,sill,1.88,-.01,trim)
  for(const s of sides){
   // Cheek: from the front back to where the eaves run into the slope.
   const back=1.5-3*low/lift-.1,p=[[s*w,y0-.24,F],[s*w,low,F],[s*w,low,back],[s*w,low-.2,back]],i=p.map(([x,y,z])=>[x-s*.05,y,z])
@@ -663,8 +678,13 @@ const NONE=[]
 // where it stands, which storey hides it and how it is cut.
 export function sheets(b,fit=b.fit){
  const j=b.joinery;if(!j)return NONE
- const list=[],tone=j.trim?.paint||'sound',paint=paints[tone]||paints.sound,seed=((round(b.x/3)*5+round(b.z/3)*3)%3+3)%3
- const add=(slot,key,y,turn,band,draw,extra)=>list.push({slot,key:key.join(),y,turn,band,draw,...extra})
+ const style=fittings(b.builders),tone=j.trim?.paint||'sound',paint=[...(paints[tone]||paints.sound)]
+ if(style.id!=='human'){
+  paint[1]=style.wood
+  if(!j.trim){paint[0]=style.rim;paint[2]=style.cloth}
+ }
+ const list=[],seed=((round(b.x/3)*5+round(b.z/3)*3)%3+3)%3
+ const add=(slot,key,y,turn,band,draw,extra)=>list.push({slot,key:[style.id,...key].join(),y,turn,band,draw,...extra})
  for(const slot in j){
   const p=j[slot]
   if(edgeSlot(slot)){
@@ -676,7 +696,7 @@ export function sheets(b,fit=b.fit){
    // A slightly heavier horizontal member on the cross walls. Plates
    // and sills lap at the corners without their faces sharing a plane.
    const lap=(((b.r||0)+r)&1)?.008:0
-   const o={lap,level:l?1:0,cut:flip?-cut:cut,paint,stack:stack?stack-y:0,breast:p.kind==='hearth'?breast-y:0,drop:l?0:drop}
+   const o={style,lap,level:l?1:0,cut:flip?-cut:cut,paint,stack:stack?stack-y:0,breast:p.kind==='hearth'?breast-y:0,drop:l?0:drop}
    add(slot,[p.kind,p.mat,tone,o.level,o.cut,o.stack,o.breast,o.drop,flip,lap],y,r,l*2,k=>wall(k.at(0,0,line,flip*PI),p,o),p.kind==='door'?{leaves:doorLeaves(p,tone,paint,flip)}:p.kind==='hearth'&&{fire:{flip,t:thick(p.mat),stack:o.stack}})
   }else if(floorSlot(slot)){
    const i=levelOf(slot);add(slot,[p.kind,tone],i*lift,p.r||0,i*2+1.9,k=>storey(k,p,paint))

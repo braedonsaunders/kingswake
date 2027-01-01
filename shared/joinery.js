@@ -20,7 +20,7 @@ export const materials={
 export const wallMats=['timber','log','batten','lime','brick','stone'],roofMats=['shake','silver','slate','copper']
 export const panels={
   wall:['Wall','edge',{wood:2}],window:['Window','edge',{wood:2}],
-  glazed:['Sash window','edge',{wood:2,stone:1}],bay:['Bay window','edge',{wood:4,stone:2}],lights:['Glass wall','edge',{wood:4,stone:3}],
+  glazed:['Leaded window','edge',{wood:2,stone:1}],bay:['Oriel window','edge',{wood:4,stone:2}],lights:['Glass wall','edge',{wood:4,stone:3}],
   arch:['Door frame','edge',{wood:1}],door:['Double door','edge',{wood:2,ore:1}],
   hearth:['Fireplace','edge',{stone:12}],
   rail:['Railing','edge',{wood:1}],ladder:['Ladder','edge',{wood:2}],steps:['Steps','edge',{wood:3}],
@@ -28,7 +28,7 @@ export const panels={
   stairs:['Stairwell','loft',{wood:5}], loft:['Upper floor','loft',{wood:3}],
   gable:['Gable','roof',{wood:4}],hip:['Pyramid','roof',{wood:4}],spire:['Spire','roof',{wood:7}],shed:['Lean-to','roof',{wood:3}],
   slope:['Roof slope','roof',{wood:4}],corner:['Roof corner','roof',{wood:4}],valley:['Roof valley','roof',{wood:4}],dormer:['Dormer','roof',{wood:7,stone:1}],
-  porch:['Verandah roof','roof',{wood:3}],porchend:['Verandah corner','roof',{wood:3}],
+  porch:['Porch roof','roof',{wood:3}],porchend:['Porch corner','roof',{wood:3}],
   paint:['Trim','trim',{wood:1}]
 }
 const known=(table,k)=>typeof k==='string'&&Object.hasOwn(table,k)

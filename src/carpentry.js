@@ -1,3 +1,4 @@
+import {fittings,knee} from './peoples/fittings.js'
 import {angle,swing} from '../shared/swing.js'
 import {sheets} from './panelWork.js';
 import {Kit} from './panelKit.js';
@@ -12,8 +13,8 @@ import { pieces, frame } from '../shared/carpentry.js';
 // the next bay, including the eaves and the open shutters.
 const oak = 0x895935, heart = 0x603d29, tar = 0x412c22, honey = 0xbd8650;
 const pine = [0xad7a4c, 0xc18f5e, 0xb18358, 0xa67449, 0xb98a60];
-const shakes = [0x82432d, 0x85482f, 0x713d30, 0x905035, 0x773c2a];
-const paint = 0x286064, gold = 0xe3ae56, brass = 0xd69a49, iron = 0x514d47;
+const shakes = [0x72614c, 0x887452, 0x7b6c50, 0x736752, 0x6c5a49];
+const paint = 0x71402b, gold = 0xe3ae56, brass = 0xd69a49, iron = 0x514d47;
 const sides = [-1, 1], halfPi = Math.PI / 2;
 
 // Tileable grain with fibres bending around knots. One small mipmapped
@@ -110,7 +111,7 @@ class Workshop {
     if (roll) g.rotateX(roll);
     g.rotateZ(pitch);
     if (alongZ) g.rotateY(-halfPi);
-    this.add(wood, g, tint, x, y, z);
+    this.add(wood,g,tint===heart?this.style.wood:tint===honey?this.style.rim:tint===paint?this.style.cloth:tint,x,y,z)
   }
 
   upright(x, z, bottom, top, width, tint, depth = width) {
@@ -182,11 +183,11 @@ function canopy(s) {
   for (const sign of sides) {
     const x = sign * c;
     for (const z of [-c, c]) {
-      s.upright(x, z, -.05, tie + .08, .19, oak);
+      s.upright(x, z, -.05, tie + .08, .229, oak);
       s.upright(x, z, 0, .27, .232, heart);
       s.band(x, .25, z, .24, .052, .24);
       s.band(x, 2.01, z, .207, .054, .207);
-      s.brace(x, 2.07, x * .59, tie + .05, z, .128, .14, heart);
+      knee(s.style,(c,a,b,d,w)=>s.brace(a[0],a[1],b[0],b[1],z,w,d,c),x,tie,z,-Math.sign(x),.84,.81,.139)
       s.brace(z, 2.07, z * .59, tie + .05, x, .128, .14, heart, true);
     }
     s.bar(x, tie + .09, 0, 2.95, .18, .18, heart, 0, true);
@@ -424,17 +425,18 @@ function trophy(s) {
   carvedStag(s);
 }
 
-const builders = { canopy, window: windowWall, arch, rail, trophy };
+const drawings = { canopy, window: windowWall, arch, rail, trophy };
 const masters = new Map();
 
-export function makePiece(kind, solid=false) {
-  const key=solid?kind+"Block":kind;
+export function makePiece(kind, solid=false, builders='human') {
+  const key=builders+':'+(solid?kind+'Block':kind)
   if (!Object.hasOwn(pieces, kind)) return new T.Group();
   if (!masters.has(key)) {
     if (!wood.map) oakFinish(wood);
-    const shop = new Workshop();
+    const shop = new Workshop()
+    shop.style=fittings(builders)
     platform(shop, pieces[kind], solid);
-    builders[kind]?.(shop);
+    drawings[kind]?.(shop);
     masters.set(key, shop.finish(kind));
   }
   return masters.get(key).clone();
