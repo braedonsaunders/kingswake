@@ -1,3 +1,5 @@
+import {clandestine} from './customs.js'
+import {illicit} from '../shared/tradeGoods.js'
 import {crowns} from '../shared/purse.js'
 import {hold,pay,give} from './goods.js'
 import {wanted} from './justice.js'
@@ -36,6 +38,7 @@ export function runCargo(world,p,action){
  if(!s.active||s.hp<=0||s.board||p.mate||p.own||p.travel||s.lift||s.ballast)return
  const say=line=>world.msg(line,'cargo',p.id)
  if(Math.abs(s.speed)>=2.4)return say('Ease below 5 mph to open the floor or speak to the watch.')
+ if(illicit(lot?.key)||typeof action==='string'&&(action.includes(':')||action==='lift'))return clandestine(world,p,action)
  if(!lot){
   const run=runFor(action)
   if(!run||!r)return
@@ -83,7 +86,7 @@ export function runCargo(world,p,action){
 // One warning per approach. Escaping a hail keeps the cargo and the risk.
 export function inspectCargo(world,p){
  const s=p.ship,lot=s.pocket,t=world.w.time
- if(!lot||!s.active||s.hp<=0||lot.pass>t||s.board)return
+ if(!lot||illicit(lot.key)||!s.active||s.hp<=0||lot.pass>t||s.board)return
  const hand=inspector(world,s)
  if(!hand){delete lot.hail;return}
  const r=rankOf(p,'shoalwalkers'),depth=-world.atlas.height(s.x,s.z)

@@ -311,6 +311,16 @@ function furnish(world,s){
   if(room&&!placementError(room,item))room.furniture.push({...item,id:++world.w.serial,rev:0})
  }
 }
+// A loaded hold approaching Narrow Port from the west. The yellow
+// pennant lies inside the customs line, directly ahead.
+function duty(world,p,i){
+ const s=helm(world,p,'swift')
+ Object.assign(s,{x:-13822,z:775+34*i,yaw:Math.PI/2})
+ s.goods[i%2?'nightGlass':'redWax']=10
+ s.goods.blueSalt=25
+}
+card('Fleet','customs','The loose board','Narrow Port is searching your hold. In Orders hide ten, then sail east to the yellow pennant to sell.',5,
+ {time:580,chapter:'lamp.glass',place:duty})
 function company(world,p,i,{hull,id}){
  const s=helm(world,p,hull)
  equip(p,12,'storm')
