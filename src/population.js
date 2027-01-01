@@ -1,3 +1,4 @@
+import {pool,crossed} from '../shared/stillPool.js'
 import {likeness} from './visages.js'
 import {present} from './figures.js'
 import {peopleStep} from './peopleStep.js'
@@ -37,6 +38,7 @@ export function population(throng){
   players.length=0
   for(const p of g.players||[])if((p.travel||p.flight)&&!p.soar)players.push(p)
   for(const c of castsNear(g.shore,eye,140,g.w)){
+   if(c.id===pool&&!crossed(g.p))continue
    const plan=c.prepare?.(g.w,g.shore,players)
    for(const p of c.roster?.(g.w,g.shore,eye,80,players,g.options?.quality,g)??c.people){
     // Landmarks draw their keepers with rigs of their own, from the same plan.

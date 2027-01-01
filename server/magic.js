@@ -1,4 +1,8 @@
 import {lightShadow} from './borrower.js'
+import {stitchAction,openHand} from './stitches.js'
+import {form,grip,tend,lightRange} from './lessons.js'
+import {bearingIce} from '../shared/ice.js'
+import {lessonCast} from './jobs.js'
 import {sitesNear,siteBlocked,toWorld} from '../shared/sites.js'
 import {walled} from '../shared/sightline.js'
 import {refuge} from '../shared/encounters.js'
@@ -6,7 +10,7 @@ import {will,spend} from '../shared/will.js'
 import {caveById} from '../shared/caves/index.js'
 import {caveState} from './caves.js'
 import {weatherAt,DAY} from '../shared/skies.js'
-import {spells,casting,practised,casterOf,throughCut,wakeAge,firstLight,awakening} from '../shared/spells.js'
+import {spellBook as spells,learned,grades,forceLine,casting,practised,casterOf,throughCut,wakeAge,firstLight,awakening} from '../shared/spells.js'
 import {roadThreat} from '../shared/marches.js'
 import {cookFire} from '../shared/cookFire.js'
 import {obstacle} from '../shared/cover.js'
@@ -20,6 +24,7 @@ import {dogs} from '../shared/dogs.js'
 // Old hands may have crossed before the Cut had a voice. Make the
 // decision just once, before a new character can leave Shanty Bay.
 export function joinMagic(world,p,fresh){
+ delete p.relief;delete p.offerHand;delete p.cold
  if(p.awakened==null){
   const q=p.travel||p.ship
   p.awakened=false
@@ -33,6 +38,7 @@ export function joinMagic(world,p,fresh){
  if(p.wakeLeft!=null){p.waking=world.w.time+p.wakeLeft-awakening;delete p.wakeLeft}
 }
 export function leaveMagic(world,p){
+ openHand(world,p);delete p.offerHand;delete p.cold
  delete p.cast
  if(p.waking!=null){p.wakeLeft=awakening-wakeAge(p,world.w.time);delete p.waking}
 }
@@ -53,12 +59,14 @@ export function tickMagic(world){
  for(const p of world.active.values()){
   if(p.wisp?.until<=t)delete p.wisp
   if(p.awakened){
+   tend(world,p)
    const c=p.cast
    if(!c)continue
    if(c.focus==='staff'&&!practised(p)&&p.guard||!ready(world,p)||p.hp<c.hp||p.stagger>t){delete p.cast;continue}
    if(c.release<=t+.001){
     delete p.cast
     p.skills.magic=(p.skills.magic||0)+1
+    if(grades.includes(p.skills.magic))world.msg(forceLine(p.skills.magic),'page',p.id)
     if(p.skills.magic===75)world.msg('You can steady a staff with one hand.','page',p.id)
     release(world,p,c)
    }
@@ -89,14 +97,15 @@ export function magicAction(world,p,a){
  const t=world.w.time
  if(!ready(world,p)||p.cast)return
  if(p.travel.ride&&world.w.province.vehicles?.[p.travel.ride]?.kind!=='horse')return
+ if(a.stitch)return stitchAction(world,p,a)
  if(a.choose){
-  if(typeof a.choose!=='string'||!Object.hasOwn(spells,a.choose))return
+  if(typeof a.choose!=='string'||!learned(p,a.choose))return
   const f=a.focus
   if(f!=='hand'&&(!(f==='wand'||f==='staff')||!p.gear[f]))return
   p.spell=a.choose;p.focus=f
   return
  }
- if(!Object.hasOwn(spells,p.spell)||p.nextCast>t||p.stagger>t||p.reload||world.cool.get(p.id)>t)return
+ if(!learned(p,p.spell)||p.nextCast>t||p.stagger>t||p.reload||world.cool.get(p.id)>t)return
  const key=p.spell,s=spells[key],power=casting(p,key)
  if(power.focus==='staff'&&!practised(p)&&p.guard)return world.msg('Lower your shield to take the staff.','',p.id)
  if(!spend(p,power.cost))return world.msg('You need '+power.cost+' Will.','',p.id)
@@ -109,10 +118,17 @@ function release(world,p,c){
  const game=world.marches,q=p.travel,t=world.w.time,a=spells[c.key],h=q.ride?2.35:1.52
  const {yaw,pitch}=q.ride&&c.yaw!=null?c:q
  const pos=point(q,h),v={x:sin(yaw)*cos(pitch),y:sin(pitch),z:-cos(yaw)*cos(pitch)}
- if(c.key==='mend')return restore(world,p,pos,v,c)
- if(c.key==='light'&&pitch<-.82){lightShadow(game,q,q);p.wisp={until:t+65};return}
+ if(c.key==='mend'){
+  restore(world,p,pos,v,c)
+  const stone=grip(world,p,pos,v)
+  if(stone)lessonCast(world,p,c.key,stone)
+  return
+ }
+ if(c.key==='borrow'||c.key==='sound'||c.key==='relief')return form(world,p,c.key,pos,v)
+ if(c.key==='light'&&pitch<-.82){lightShadow(game,q,q);p.wisp={until:t+65};lessonCast(world,p,'carry');return}
+ const range=c.key==='light'?lightRange(p,pos,v,world.atlas,a.range):a.range
  for(const k of ['x','y','z'])v[k]*=a.speed
- launchSpell(game,q,c.key,pos,v,a.range/a.speed,c.force)
+ launchSpell(game,q,c.key,pos,v,range/a.speed,c.force)
 }
 function launchSpell(game,source,key,pos,v,life,damage){
  const {w,combat}=game,fields=w.fields??=[]
@@ -178,7 +194,7 @@ export function spellHit(game,shot,at,e,targets,defend){
  const caster=game.world.active.get(p.id)
  if(key==='light'){
   if(caster)lightShadow(game,at,p)
-  if(caster)caster.wisp={until:t+65,at:point(at,.27)}
+  if(caster){caster.wisp={until:t+65,at:point(at,.27)};lessonCast(game.world,caster,key,at)}
   return
  }
  const water=at.y<=.13&&game.t.water(at.x,at.z)
@@ -190,7 +206,7 @@ export function spellHit(game,shot,at,e,targets,defend){
   else if(water||(at.what==='t'||at.what==='w')&&weatherAt(t,at.x,at.z).rain>.3)f.steam=true
   else{
    if(e?.kind==='quarrywarden')e.dry=t+16
-   if(e?.kind==='barkback')e.bleed={by:p.id,until:t+5,at:t+1,n:7}
+   if(e?.kind==='barkback')e.bleed={burn:true,by:p.id,until:t+5,at:t+1,n:7}
    if(!e&&at.y-game.t.height(at.x,at.z)<2.8)game.ignite(game,at,p.id,true)
   }
  }
@@ -212,6 +228,10 @@ export function spellHit(game,shot,at,e,targets,defend){
    }
    if(radius>.36){f.plate=radius;f.until=t+9;f.y=.075}
   }
+ }
+ if(key==='frost'&&caster&&water){
+  if(f.plate||bearingIce(game.world.atlas,at.x,at.z))lessonCast(game.world,caster,key,at)
+  else if(caster.jobs?.open?.['tide.thumb'])game.msg('Wait for calm water clear of boats.','',p.id)
  }
  if(key==='bolt'){
   if(distance(at,bell)<3||w.fields.some(b=>b.k==='tripbell'&&distance(at,b)<3))game.world.emit({type:'shoreHit',sound:'bell-ship',at})

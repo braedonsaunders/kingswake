@@ -1,3 +1,4 @@
+import {coolCut} from './stitches.js'
 import {summitWind} from '../shared/grove.js'
 import {spellHit,enemyCast,spellStop} from './magic.js'
 import {flight} from '../shared/spells.js'
@@ -327,6 +328,7 @@ function strike(game,cut){
   }
   if(!targets.length&&game.world)emit(game,'surface',{id:p.id,at:point(p,1.48),yaw:p.yaw,pitch:min(-.17,p.pitch),reach:bash?1.6:edgeOf(weapon,p)})
   targets.sort((a,b)=>a.score-b.score)
+  if(!bash&&game.world)coolCut(game,p,targets[0]?.e,edgeOf(weapon,p),visible)
   const heavy=step===3
   const sweep=!bash&&(weapon==='greatsword'&&!heavy||heavy&&p.skills.fighting>=3&&(!arm||weapon==='maul'))
   for(const {e} of targets.slice(0,sweep?2:1)){

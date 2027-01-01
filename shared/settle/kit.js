@@ -1786,6 +1786,7 @@ export function planPlace(rawPlace,{register=false}={}) {
  clear.push(isStop?{x:0,z:0,r:min(place.r||15,3.2),sight:true}:{x:0,z:0,r:min(place.r||45,14),lawn:true})
  // Shores and greens that people have kept open.
  for(const o of place.open||[])clear.push({...o,...cover})
+ if(place.pad)shape.push({...place.pad})
  // Buildings: pads, rooms/solids, porches, lookout decks.
  for(const b of buildings){
   const sp=buildingSpec(b),a=b.a||0,by=b.y||0,o={x:b.x,z:b.z,a,y:by}
@@ -2047,6 +2048,11 @@ export function seatSite(s,baseHeight){
   if(s.settle.y==null)s.y=baseHeight(s.x,s.z)
   else s.y=s.settle.y
   s._ground=(x,z)=>{const [wx,wz]=world(x,z);return baseHeight(wx,wz)-s.y}
+  const pad=s.settle.pad
+  if(pad){
+   const ground=s._ground
+   s._ground=(x,z)=>abs(x-pad.x)<pad.w/2&&abs(z-pad.z)<pad.d/2?0:ground(x,z)
+  }
   for(const b of s.settle.buildings||[]){
    if(b.y!=null){b._y=b.y;continue}
    const sp=buildingSpec(b),[wx,wz]=world(b.x,b.z)

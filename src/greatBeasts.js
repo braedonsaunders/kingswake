@@ -240,7 +240,32 @@ export function oldBlood(g,send,chart){
 // The former watch on the burnt shore. Each panel falls about its own
 // foot, leaving the ragged stumps in the ash until the timber grows back.
 export function burntWatch(root,chart,palette){
- const watches=[camp(dens.irontusk,stakes),camp(dens.cinderback,stockade)]
+ const watches=[camp(dens.irontusk,stakes),camp(dens.cinderback,stockade),litter]
+ let sling
+ function litter(q,v){
+  const {x,z}=dens.galebreaker
+  const near=hypot(q.x-x,q.z-z)<95&&wildGround(v,dens.galebreaker)
+  if(!sling&&near){
+   const b=new Mason(),base=chart.height(x,z)
+   for(const s of [-1,1]){
+    const u=s*.36
+    const pole=[-1.38,-.94,0,.94,1.38].map(d=>[u,chart.height(x+u,z+d)-base+.21,d])
+    b.tube('oak',0x724521,pole,.045,9)
+    for(const j of [1,3]){
+     const [a,y,d]=pole[j]
+     b.tube('brass',0xc59756,[[a,y-.01,d-.11],[a,y-.03,d],[a,y-.01,d+.11]],.037,10)
+    }
+    b.beam('canvas',0xcdba91,[-.36,pole[1][1],-.94],[.36,pole[1][1],-.94],.05)
+    for(let i=1;i<=2;i++){
+     const a=pole[i],c=pole[i+1]
+     b.face('canvas',0xb99e76,a,[0,a[1]-.11,a[2]],[0,c[1]-.11,c[2]],c)
+     b.face('canvas',0xb99e76,c,[0,c[1]-.11,c[2]],[0,a[1]-.11,a[2]],a)
+    }
+   }
+   sling=b.finish(palette);sling.position.set(x,base,z);root.add(sling)
+  }
+  if(sling)sling.visible=near
+ }
  return (...args)=>{for(const watch of watches)watch(...args)}
  function camp({x,z},timber){
  let panels,ash,spear

@@ -42,6 +42,7 @@ export function createJobs(g,api){
   const e=trackedEntry()
   if(!e)return null
   const line=guideLine(e,player(),g.w,g.population?.live,town)
+  if(e.step?.rite==='window'&&line.spot.range<16)line.target=null
   const k=e.step?.do==='bring'&&e.step.good
   if(k&&g.walker&&herbs[k]&&!g.walker.aboard&&!g.walker.row){
    const need=missingText(g.p,stepCost(e.step))
@@ -119,7 +120,8 @@ export function createJobs(g,api){
  function talkDone(site,mark,entry,after,reward){
   const text=after||entry.after||'Thank you for the help.'
   const gain=bundleText(reward||entry.reward)
-  api.converse(site,{...mark,talk:{exact:mark.talk?.exact,voice:mark.talk?.voice,name:mark.talk?.name||entry.job.title,title:entry.job.title,tale:entry.job.title,
+  const narration=entry.job.order==='tidecallers'
+  api.converse(site,{...mark,talk:{exact:!narration&&mark.talk?.exact,voice:narration?undefined:mark.talk?.voice,name:mark.talk?.name||entry.job.title,title:entry.job.title,tale:entry.job.title,
    nodes:{first:{text,tail:gain?'Received  ·  '+gain:'',leave:'Continue',choices:[]}}}})
  }
 
@@ -149,7 +151,7 @@ export function createJobs(g,api){
    ...(more?[{say:'Something else',more:1}]:[])
   ]
   api.converse(site,{id:person.id,face,
-   talk:{exact:!!place.roadside,voice:place.roadside?person.name:undefined,name:title,title:job.title,tale:job.title,nodes:{first:{text:job.offer||'Could you lend a hand?',leave:'Not right now',choices}}},
+   talk:{exact:!!place.roadside||job.order==='tidecallers',voice:place.roadside||job.order==='tidecallers'?person.name:undefined,name:title,title:job.title,tale:job.title,nodes:{first:{text:job.offer||'Could you lend a hand?',leave:'Not right now',choices}}},
    leave(){sendOp(job.id,'decline')},
    pick:c=>{
     if(c.more){more();return true}
@@ -182,7 +184,7 @@ export function createJobs(g,api){
   const site={id:typeof at==='string'&&at.includes('.')?at.split('.')[0]:place.id,name:spot.area||place.name}
   const whoOcc=who&&(who.craft||who.role||(typeof who.trade==='string'?who.trade:''))
   const name=who?(whoOcc?who.name+', '+whoOcc:who.name):step.label||job.title
-  const mark={id:who?.id||'step',face,talk:{exact:!!place.roadside,voice:place.roadside?who?.name:undefined,name,title:job.title,tale:job.title,nodes:{}}}
+  const mark={id:who?.id||'step',face,talk:{exact:!!place.roadside||job.order==='tidecallers',voice:place.roadside||job.order==='tidecallers'?who?.name:undefined,name,title:job.title,tale:job.title,nodes:{}}}
 
   if(step.do==='choose'){
    const choices=(step.options||[]).map((o,i)=>({say:o.say,choice:i,step:true,why:choiceBlock(entry,o),cost:o.cost}))
@@ -337,6 +339,7 @@ export function createJobs(g,api){
    if(!t||t.anywhere||t.hidden||t.dive)continue
    const d=hypot(t.x-q.x,t.z-q.z)
    if(d>max(t.r||4.5,3.5))continue
+   if(e.step.rite)continue
    if(e.step.site||t.kind==='choose'&&!t.who||t.kind==='find'||t.kind==='mend'){
     consider(.8,t,{focus:true,text:'<em class="tale">'+(e.step.label||(t.kind==='mend'?'Mend':'Look closely'))+'</em>',go:()=>showStep(e,null,null)})
    }else if(t.kind==='reachRetry'){
@@ -464,7 +467,7 @@ export function makeJobMarks(scene,chart,g){
    const e=readJob(id,b);if(!e?.step)continue
    const tgt=stepTarget(e,w.time,w,g.p?.id||0)
    if(tgt?.personKey)targets.add(tgt.personKey)
-   if(!tgt||tgt.anywhere||hypot(tgt.x-q.x,tgt.z-q.z)>120)continue
+   if(!tgt||tgt.anywhere||e.step.rite==='window'||hypot(tgt.x-q.x,tgt.z-q.z)>120)continue
    if(e.step.site||tgt.kind==='find'||tgt.kind==='mend'||tgt.kind==='reach'||tgt.kind==='reachRetry'||tgt.kind==='carryPlace'||tgt.kind==='bringPlace'){
     const high=tgt.kind==='reach'||tgt.kind==='reachRetry'||tgt.kind==='carryPlace'||tgt.kind==='bringPlace'
     const y=chart.height(tgt.x,tgt.z)+(high?1.8:.9)

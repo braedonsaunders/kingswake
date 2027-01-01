@@ -273,7 +273,11 @@ export function readJob(id,book){
  if(!record)return {id,job,done:null,record:null,step:null,offer:true,index:0,total:flat.list.length,end:'',reward,after,changes,logs:[]}
  const index=min(max(0,record.s||0),flat.list.length)
  const first=flat.list[index]
- const step=(record.iced===index&&first?.ice)||first||null
+ let step=(record.iced===index&&first?.ice)||first||null
+ if(step?.memory){
+  const line=step.memory[book.done[step.memory.id]?.e]
+  if(line)step={...step,text:line+'\n\n'+step.text}
+ }
  const logs=buildLogs(flat.list,index,branches)
  return {id,job,done:null,record,step,index,total:flat.list.length,end,reward,after,changes,logs}
 }
