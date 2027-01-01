@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
-import {isRoad,roadLines,roadAt,roadFloor,toRoad,roadBlocked,track,wagonDistance,posts,bridges} from '../shared/roads.js'
+import {isRoad,roadLines,roadAt,roadFloor,toRoad,roadBlocked,track,wagonDistance,posts,bridges,grade} from '../shared/roads.js'
 import {vehicle,travelSeat,wrap,ahead} from '../shared/transport.js'
 import {country,driveStep,park} from '../shared/driving.js'
 import {stock,dealers} from '../shared/dealers.js'
@@ -33,6 +33,15 @@ test('a vehicle clears its own team and stops at other bodies, walls and rails',
  const stable=siteById.get('livery.west'),from={...toWorld(stable,4.2,2),y:stable.y,id:1}
  assert(!free(stock.find(o=>o.id==='west-buggy'),from))
  assert(!free(toWorld(stable,1,2),from))
+})
+
+test('no road grading at the Big Cut and no scheduled parties or stops on reserves',()=>{
+ for(let x=-35699;x< -35200;x+=2)for(let z=4701;z<5150;z+=2)assert.equal(grade(x,z,17),17)
+ for(const {x,z} of [...roadStops,...crossings.map(o=>o.booth)])assert.ok(!reserveAt(x,z))
+ for(const r of roadLines)if(r.traffic)for(let j=1;j<r.S.length;j++){
+  const p=r[3],i=j*2,x=p[i-2],z=p[i-1],dx=p[i]-x,dz=p[i+1]-z,n=Math.ceil(r.S[j]-r.S[j-1])
+  for(let k=0;k<=n;k++)assert.ok(!reserveAt(x+dx*k/n,z+dz*k/n))
+ }
 })
 
 test('the freight graph preserves forks, journeys and water-only towns',()=>{
