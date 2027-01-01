@@ -11,7 +11,7 @@ import {shipsOf} from './flotilla.js'
 import {haven,pullUp} from './navy.js'
 import {sleepAboard} from './cabins.js'
 
-export const awakeAboard=(world,p)=>p&&world.active.has(p.id)&&!p.travel&&!p.down&&p.hp>0&&!p.resting&&!p.preview&&!world.still.has(p.id)&&!world.helms.get(p.id)?.paused
+const awakeAboard=(world,p)=>p&&world.active.has(p.id)&&!p.travel&&!p.down&&p.hp>0&&!p.resting&&!p.preview&&!world.still.has(p.id)&&!world.helms.get(p.id)?.paused
 function portage(world,p,s,port,why){
  const old={x:s.x,z:s.z},crew=hands(world,s)
  pullUp(world,s,port)

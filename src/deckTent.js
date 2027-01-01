@@ -8,14 +8,20 @@ export function deckTent(root,k,palette,sheet,lamps){
  const group=new T.Group(),b=new Mason(),rime=new Mason()
  group.name='Winter quarters'
  const {half,width,sheer}=k,small=k.oared
- const bow=small?-.61:k.h.house?-.74:-.66,aft=small?.57:k.h.house?-.28:.42
+ const flagship=k.h.lower===11
+ const bow=small?-.61:k.h.house?-.74:flagship?-.78:-.66
+ const aft=small?.57:k.h.house?-.28:flagship?.53:.42
  const length=(aft-bow)*half,n=Math.max(2,Math.round(length/2.4)),rows=n*6
- const height=small?1.84:2.46+k.B*.135,eave=small?.86:1.64+k.B*.036
+ const height=small?1.84:flagship?6.2:2.46+k.B*.135,eave=small?.86:flagship?2.74:1.64+k.B*.036
  const cream=0xeac999,rope=0xad7842,snow=0xe9f4ff
+ const panel=(colour,...corners)=>{
+  b.face('canvas',colour,...corners)
+  b.face('canvas',colour,...corners.reverse())
+ }
  const at=(side,u,v)=>{
   const t=bow+(aft-bow)*v,x=(width(t)-.14)*u
   const belly=Math.sin(Math.PI*v*n)**2,fold=Math.sin(v*n*6.28)*.03
-  return [side*x,sheer(t)+height+(eave-height)*u-.1*belly-.19*Math.sin(u*Math.PI)+u*fold,t*half]
+  return [side*x,sheer(t)+height+(eave-height)*u-(flagship?.22:.14)*belly-.19*Math.sin(u*Math.PI)+u*fold,t*half]
  }
  for(const side of sides){
   const pos=[],uv=[],index=[],across=12
@@ -32,6 +38,12 @@ export function deckTent(root,k,palette,sheet,lamps){
   group.add(wing)
   const edge=Array.from({length:rows+1},(_,i)=>at(side,1,i/rows))
   b.tube('oak',rope,edge,.04)
+  // The skirt overlaps the rail, leaving the battery below clear.
+  const skirt=edge.map(([x,,z],i)=>[x*.98,sheer(z/half)+(small?.13:Math.max(.34,k.waist-.12))-.04*Math.sin(i*.6),z])
+  for(let i=1;i<edge.length;i++){
+   panel(i%6?0xa34e25:0x873818,edge[i-1],edge[i],skirt[i],skirt[i-1])
+  }
+  b.tube('oak',cream,skirt,.018)
   for(let i=0;i<=n;i++){
    const v=i/n,t=bow+(aft-bow)*v,[x,y,z]=at(side,1,v)
    b.tube('oak',0x75422c,[[x,sheer(t),z],[x,y+.09,z]],.035)
@@ -41,10 +53,10 @@ export function deckTent(root,k,palette,sheet,lamps){
   }
   // A wind-scoured margin leaves the badge legible on each slope.
   const drift=i=>{
-   const v=i/rows,u=.12+.055*Math.sin(i*.62+side)+.03*Math.cos(i*1.41)
+   const v=i/rows,u=.13+.033*Math.sin(i*.62+side)+.025*Math.cos(i*1.41)
    return [0,u*.61,u].map((a,j)=>{
     const [x,y,z]=at(side,a,v)
-    return [x,y+[.11,.07,.014][j],z]
+    return [x,y+[.15,.092,.018][j],z]
    })
   }
   for(let i=0;i<rows;i++)for(let j=0;j<2;j++){
@@ -53,11 +65,29 @@ export function deckTent(root,k,palette,sheet,lamps){
   }
   for(const v of [0,1]){
    const [x,y,z]=at(side,1,v),top=at(side,0,v),base=sheer(z/half)
-   const hem=[x*.74,base+.21,z],tie=[x*.57,y-.34,z]
-   for(const p of [[top,at(side,.5,v),tie],[at(side,.5,v),[x,y,z],tie],[[x,y,z],hem,tie]]){
-    b.face('canvas',cream,...p);b.face('canvas',cream,...p.reverse())
+   // The windward end is laced shut. At the stern one half is
+   // gathered at the rail, with a pair of cord ends hanging loose.
+   const open=v===1&&side===-1
+   const seam=r=>{
+    const tie=open?Math.min(1,r*1.52)*(.7-.27*Math.max(0,r-.67)):0
+    return [x*tie+(open?0:side*.009),top[1]+(base+.08-top[1])*r,z+(v?1:-1)*(.04+.05*Math.sin(r*Math.PI))]
    }
-   b.tube('oak',rope,[top,tie,hem],.026)
+   const flap=(i,j)=>{
+    const u=i/12,r=j/10,[xx,yy]=at(side,u,v),[sx,,sz]=seam(r)
+    return [xx+sx*(1-u),yy+(base+.08-yy)*r,sz+(v?1:-1)*.048*Math.sin(i*1.9)*Math.sin(r*3)]
+   }
+   for(let i=0;i<12;i++)for(let j=0;j<10;j++)
+    panel(i===0||i===11?0x953d22:i%3?cream:0xdeb77a,flap(i,j),flap(i+1,j),flap(i+1,j+1),flap(i,j+1))
+   b.tube('oak',rope,Array.from({length:11},(_,i)=>seam(i/10)),.022)
+   for(let j=1;j<10;j++){
+    const [u,h,l]=seam(j/10),outer=l+(v?.032:-.032)
+    b.round('brass',brass,u+side*.058,h,outer,.028,.038)
+    if(!v)b.tube('plain',cream,[[u+side*.058,h,outer],[u-side*.077,h-height*.088,outer]],.013)
+   }
+   if(open){
+    const [u,h,l]=seam(.7)
+    for(const a of sides)b.tube('oak',rope,[[x,h-.08*a,z],[u,h,l+.09],[u+a*.08,h-.4+a*.09,l+.12]],.022)
+   }
   }
  }
  for(const v of [0,1]){
@@ -65,13 +95,13 @@ export function deckTent(root,k,palette,sheet,lamps){
   for(const side of sides)b.tube('oak',0x9c6032,[[side*width(z/half)*.87,sheer(z/half),z],[x,y+.08,z]],.048)
  }
  b.tube('oak',rope,Array.from({length:rows+1},(_,i)=>at(1,0,i/rows)),.045)
- const z=(bow+(aft-bow)*.34)*half,x=-width(z/half)*.39,y=sheer(z/half)+.09,top=y+height+.65
+ const z=(bow+(aft-bow)*.34)*half,x=-width(z/half)*.39,y=sheer(z/half)+.09,top=y+height+(flagship?1.43:1.04)
  const stove=b.at(x,y,z)
  stove.round('plain',iron,0,0,0,.25,.61,.21,16)
  for(const h of [.09,.47,.61])stove.round('gilt',brass,0,h,0,.26,.023)
  stove.box('plain',0x191718,0,.15,.195,.35,.29,.065)
  for(let i=-2;i<=2;i++)stove.box('fire',0xff701b,i*.057,.19,.232,.035,.19,.01)
- b.round('plain',iron,x,y+.6,z,.092,top-y-.6)
+ b.round('plain',iron,x,y+.6,z,.115,top-y-.6)
  for(const h of [top-.38,top-.04])b.round('gilt',brass,x,h,z,.115,.036)
  b.round('plain',iron,x,top+.1,z,.19,.085,.04)
  for(const side of sides)b.round('plain',iron,x+.09*side,top-.02,z,.013,.15)
@@ -79,7 +109,7 @@ export function deckTent(root,k,palette,sheet,lamps){
  bed.box('oak',0x795033,0,0,0,.68,.15,1.9)
  for(let i=0;i<18;i++)bed.tube('canvas',i%7?0x964c36:cream,[[-.31,.19,i*.1-.87],[0,.23,i*.1-.87],[.31,.19,i*.1-.87]],.074)
  bed.tube('canvas',cream,[[-.28,.31,-.75],[.28,.31,-.75]],.13)
- const embers=burning([['smoke',x,top+.08,z,.52,.08],['halo',x,y+.3,z+.32,1.2,.27],['wick',x,y+.32,z+.29,.11,.2]])
+ const embers=burning([['smoke',x,top+.14,z,.76,.12],['halo',x,y+.3,z+.32,1.2,.27],['wick',x,y+.32,z+.29,.11,.2]])
  // A broken fringe of skim along the waterline before the hard freeze.
  for(const side of sides)for(let i=0;i<30;i++){
   const t=i/16-.91,w=width(t)

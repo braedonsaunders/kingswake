@@ -334,7 +334,7 @@ export function iceBoarders(world,s,crew){
   return
  }
  const say=(text,sound='knock')=>{for(const p of crew)tell(world,p,text,sound)}
- if(!c.knock&&depth>=13&&crew.length>=2&&dusk>=1090&&dusk<1330){
+ if(!c.knock&&depth>=13&&crew.length>=2&&dusk>=1090&&dusk<1330&&(Math.floor(now/2400)+s.id)%4===0){
   c.knock=now-dusk+2400+1480
   say('Three knocks below. Tomorrow night they will come in three watches. Sleep ashore to miss them.')
  }

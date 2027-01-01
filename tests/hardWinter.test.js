@@ -132,7 +132,9 @@ test('a knock at dusk promises three waves tomorrow and only one long watch',()=
  Object.assign(friend,{own:friend.ship,ship:s,mate:s.id,travel:null,atYard:false})
  const home=t.height.bind(t)
  t.height=(x,z)=>x===s.x&&z===s.z?-17:home(x,z)
- const c=s.winterCamp,dusk=at-at%2400+3600
+ const c=s.winterCamp
+ let dusk=at-at%2400+3600
+ while((Math.floor(dusk/2400)+s.id)%4)dusk+=2400
  c.quiet=c.until
  step(dusk)
  const start=c.knock
@@ -154,4 +156,47 @@ test('a knock at dusk promises three waves tomorrow and only one long watch',()=
  assert.ok(!c.crack&&!c.next&&!c.wave)
  step(dusk+4800)
  assert.equal(c.knock,start)
+})
+
+test('a single sword can win on a sloop without losing any of her crew',()=>{
+ const {world,s,p,w,t,stay,at,step}=watch()
+ stay()
+ const height=t.height.bind(t)
+ t.height=(x,z)=>x===s.x&&z===s.z?-14:height(x,z)
+ const gold=p.gold,crew=s.crew
+ s.winterCamp.quiet=at+1
+ step(at+1);step(at+9)
+ assert.equal(p.tool,'sword')
+ const foe=w.province.enemies.find(o=>o.keel===s.id)
+ assert.ok(foe)
+ for(let i=0;i<350&&p.travel?.deck;i++){
+  const q=p.travel
+  q.yaw=Math.atan2(foe.x-q.x,q.z-foe.z)
+  q.deck.yaw=Math.atan2(foe.deck.x-q.deck.x,q.deck.z-foe.deck.z)
+  if(i%4===0&&Math.hypot(q.x-foe.x,q.z-foe.z)<2.3)world.action(p,{type:'combat',move:'attack',seed:i})
+  world.tick()
+ }
+ assert.equal(p.gold,gold+8,'hp '+p.hp+' foe '+foe.hp)
+ assert.equal(s.crew,crew)
+ assert.ok(!p.travel&&p.hp>0)
+})
+
+test('a visitor leaves supper and a held captain can set a line under the rail',()=>{
+ const {world,s,p,w,stay,at,step,order}=watch()
+ stay()
+ const c=s.winterCamp
+ c.quiet=c.until
+ let day=Math.floor(at/2400)+2
+ while((day+s.id)%3)day++
+ const time=day*2400+1170
+ step(time)
+ assert.ok(c.visitor)
+ const soup=p.goods.peasoup||0
+ order('tea');order('tea')
+ assert.equal(p.goods.peasoup,soup+1)
+ assert.ok(p.fed>w.time)
+ world.action(p,{type:'angling',op:'wind',lure:0,side:1})
+ w.time+=.73
+ world.action(p,{type:'angling',op:'cast',held:.73,yaw:s.yaw+Math.PI/2})
+ assert.ok(p.fishing?.ice&&p.fishing.keel)
 })
