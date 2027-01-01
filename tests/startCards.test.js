@@ -66,3 +66,22 @@ for(const id of ['bank','ventures','metals']){
   assert.equal(jobs.guide().text,point.line)
  })
 }
+
+test('Kitto is where the market keeper spends this watch',()=>{
+ const {jobs,p,guest}=open('chapter5')
+ const {target}=jobs.guide().spot
+ for(const player of [p,guest])assert.ok(range(player.travel,target)<2)
+})
+test('January starts with winter clothes and the same gear as July otherwise',()=>{
+ const {p}=open('january')
+ assert.equal(p.worn.body,'furCoat')
+ assert.equal(p.gear.bow,open('july').p.gear.bow)
+})
+test('the frozen ship does not offer boarding inside the fishing hut',()=>{
+ const {p,guest,jobs}=open('ice')
+ for(const player of [p,guest]){
+  assert.ok(range(player.travel,p.ship)>75)
+  assert.ok(player.travel.pitch<-.5)
+ }
+ assert.match(jobs.guide().text,/fish/)
+})

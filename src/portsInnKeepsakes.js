@@ -8,7 +8,7 @@ const {sin,cos,PI,min,max,abs,floor}=Math,walnut=0x5b3a26,chalk=0xe9e2cf
 // Rooms where the place over the fire is taken, and the banner stays away.
 export const taken=new Set(['west','rook','elm','lamp','tarn'])
 // Keepsakes take the place of wall hangings and crockery on the counter.
-export const kept={thorn:1,white:-1},clear={crown:i=>i<2}
+export const kept={thorn:1,white:-1},clear={crown:i=>i<2,powder:i=>i===0}
 // A skin over a grid of points, seen from both sides. at(u,v) for u,v from 0 to 1.
 function hide(b,m,c,at,U,V,shade=()=>1){
  for(let i=0;i<U;i++)for(let j=0;j<V;j++){
@@ -171,6 +171,19 @@ const own={
   u.cord([[0,.17,.02],[.01,.1,.05],[0,.05,.08]],.008)
  },
  // One spark. And then the curtains.
+ powder(b,{bar}){
+  // Ivy's little felt shoes. A copper stitch on each toe, no nails in the soles.
+  const tray=b.at(bar.x-.82,1.131,bar.z+.08,-.16)
+  tray.box('oak',walnut,0,0,0,.39,.035,.26)
+  for(const f of sides){
+   const c=tray.at(f*.08,.035,0,f*.19)
+   c.box('canvas',0x8f231a,0,0,.015,.111,.067,.173)
+   c.box('canvas',0xb63725,0,.066,-.022,.11,.067,.098)
+   c.box('plain',soot,0,.132,-.022,.077,.004,.072)
+   for(const y of [.077,.11])c.box('canvas',chalk,0,y,.03,.081,.008,.01)
+   c.box('brass',brass,0,.068,.075,.074,.004,.008)
+  }
+ },
  ash(b,{wall}){
   const w=wall(-1).at(-2.36,1.2,0);w.box('oak',walnut,0,0,.03,.66,.92,.03);w.box('plain',0xe5dcc4,0,.05,.047,.56,.82,.006)
   const edge=u=>.3+.13*sin(u*7+.6)+.05*sin(u*23);for(let i=0;i<14;i++){const p=(q,y)=>[-.22+.44*(i+q)/14,y,.062+.012*sin((i+q)*1.7)],a=edge(i/14),c=edge((i+1)/14);w.face('canvas',0xc2563f,p(0,a+.07),p(1,c+.07),p(1,.8),p(0,.8),.8+.2*sin(i*1.7));w.face('canvas',0x2a1c17,p(0,a),p(1,c),p(1,c+.08),p(0,a+.08),1)}
