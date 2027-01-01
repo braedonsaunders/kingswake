@@ -9,9 +9,10 @@ import {bringRides,fits,harnessPoint} from '../src/rides.js'
 // Intersect the actual shaft triangles with a plane through the strap.
 // A narrow set of shafts can miss both loops even with the right pivot.
 function section(shafts,spec,s){
- const m=shafts.children[0],{index,attributes:{position}}=m.geometry
+ const m=shafts.getObjectByProperty('isMesh',true),{index,attributes:{position}}=m.geometry
  const box=new T.Box3(),z=spec.horse+.06-spec.pivot
- const v=i=>new T.Vector3().fromBufferAttribute(position,index.getX(i)).applyMatrix4(m.matrix)
+ const local=shafts.matrixWorld.clone().invert().multiply(m.matrixWorld)
+ const v=i=>new T.Vector3().fromBufferAttribute(position,index.getX(i)).applyMatrix4(local)
  for(let i=0;i<index.count;i+=3){
   const tri=[v(i),v(i+1),v(i+2)]
   for(let j=0;j<3;j++){
@@ -29,12 +30,12 @@ test('the packed tack follows the gait and both sets of shafts meet the moving t
  // Use the shipped meshes at all three distances, skipping texture decoding in Node.
  globalThis.self=globalThis
  t.after(()=>delete globalThis.self)
- const pending=[]
+ const pending=[],packed=new Map()
  t.mock.method(GLTFLoader.prototype,'loadAsync',function(url){
   const load=readFile('public'+url).then(bytes=>this.register(parser=>({
-   name:'plain',beforeRoot(){parser.json.materials=parser.json.materials.map(()=>({}))}
+   name:'plain',beforeRoot(){parser.json.materials=parser.json.materials.map(({name})=>({name}))}
   })).parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),''))
-  pending.push(load)
+  pending.push(load);packed.set(url,load)
   return load
  })
  bringRides({extensions:{has:()=>false}})
@@ -46,6 +47,24 @@ test('the packed tack follows the gait and both sets of shafts meet the moving t
  // Let the loader publish the last decoded level to the shared shelf.
  await new Promise(resolve=>setImmediate(resolve))
  assert.equal(pending.length,15)
+ // Sight lines from the passenger bench. Keep the roof and the five
+ // lights in the post carriage. The ore bed stays open to the sky.
+ for(const kind of ['carriage','buggy']){
+  const {scene}=await packed.get('/rides/'+kind+'.glb')
+  scene.updateMatrixWorld()
+  const eye=new T.Vector3(0,1.93,.14),ray=new T.Raycaster(eye,new T.Vector3(0,1,0),0,1.1)
+  scene.traverse(o=>{if(o.isMesh)o.material.side=T.DoubleSide})
+  assert.equal(ray.intersectObject(scene).length>0,kind==='carriage')
+  if(kind==='carriage'){
+   for(const dir of [-1,1]){
+    ray.ray.direction.set(dir,0,0)
+    assert.ok(ray.intersectObject(scene).some(h=>h.object.material.name==='glass'))
+   }
+   ray.ray.direction.set(0,-1,0);ray.ray.origin.z=.75
+   const cushion=ray.intersectObject(scene)[0]
+   assert.ok(cushion.point.y>1.18&&cushion.point.y<1.41)
+  }
+ }
  for(const [k,c] of rides.entries()){
   const horse=c.root.getObjectByName('horse'),mesh=horse.children[0],spec=fits[kinds[k]]?.shafts
   mesh.visible=true

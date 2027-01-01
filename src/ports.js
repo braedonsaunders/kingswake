@@ -674,7 +674,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
   throng.update(dt,camera,g.w?.time??t,null,g.w?.province?.casualties)
   if(lightTarget){
    lamp.position.set(lightTarget.x,lightTarget.y,lightTarget.z)
-   lamp.intensity=(1-T.MathUtils.smoothstep(lightRange,7,14))*(lightTarget.shop?4.6:6.4-3.6*(g.lamps?.dark||0))*(1+.09*sin(11*t)+.03*cos(22*t))
+   lamp.intensity=(1-T.MathUtils.smoothstep(lightRange,7,14))*(lightTarget.shop?12:6.4-3.6*(g.lamps?.dark||0))*(1+.09*sin(11*t)+.03*cos(22*t))
   }else lamp.intensity=0
   // Redrawing the sun can defer the crowd every frame on approach.
   // Give the street itself a small turn even then.

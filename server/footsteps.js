@@ -1,3 +1,4 @@
+import {summitWind,windDrift} from '../shared/grove.js'
 import {BEDROCK} from '../shared/digging.js'
 import {hollow} from '../shared/caves/ground.js'
 import {shopAt,openShop} from '../shared/shops.js'
@@ -127,7 +128,9 @@ export function walkTo(world,p,a,locked){
  way.push([x,z,a.depth,a.air])
  const target=posture({...q,posture:a.posture}),{slow}=burden(p)
  const rate=target?footPace({posture:target})*1.2:slow>=.5?4.8*(1-slow*.5)*1.2:10*(1-slow*.45)
- const credit=allowance(world,p,p.dodgeAt>world.w.time-.4?13:rate*walkingFactor(p,world.w.time))
+ const gust=summitWind(world.w.province,chart,q,world.w.time)
+ const drift=gust?windDrift(a.air||way.some(e=>e[3]),p.guard):0
+ const credit=allowance(world,p,(p.dodgeAt>world.w.time-.4?13:rate*walkingFactor(p,world.w.time))+drift)
  let d=0,from=q;for(const e of way){d+=Math.hypot(e[0]-(from.x??from[0]),e[1]-(from.z??from[1]));from=e}
  if(d>credit.limit+.12)return correct(world,p,'speed')
  // The permissive fallback for a missed step must not put a traveller

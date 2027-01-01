@@ -28,7 +28,7 @@ import {pad} from './pad.js'
 import {chartAim} from './waypoint.js'
 import {races,raceById} from '../shared/races.js'
 import {awake,eras} from '../shared/echoes.js'
-import {maxWaypoints,clamp,range,nearest,plot,draught,hulls,channel,tau,pi,windAt,apparentWind,specs,ammo} from '../shared/navy.js'
+import {maxWaypoints,clamp,range,nearest,plot,draught,hulls,channel,tau,pi,sailWind,apparentWind,specs,ammo} from '../shared/navy.js'
 import {plans} from '../shared/rules.js'
 import {roomMap} from '../shared/rooms.js'
 import {places} from '../shared/gazetteer.js'
@@ -916,7 +916,7 @@ export function mapTools(chart){
   }
   for(const q of game.w.fleet.wrecks){const x=sx(q.x),y=sz(q.z);if(mini)dot(x,y,3,gold);else{const k=6*grow;for(const [w,col]of [[6,'#1d1206'],[3,gold]]){line(x-k,y-k,x+k,y+k,col,w);line(x+k,y-k,x-k,y+k,col,w)}}}
   if(mini){
-   const n=width*.5,air=apparentWind(s,windAt(game.w.time))
+   const n=width*.5,air=apparentWind(s,sailWind(s,game.w.time))
    c.save();c.translate(n,n);c.rotate(air.rel+s.yaw)
    // The teal arrow travels with the pennant on this north-up dial.
    if(air.speed>.25){

@@ -4,7 +4,7 @@ import * as T from 'three'
 import {tiers} from '../../shared/ladder.js'
 import {smith,smithMaterial,finish,amber,glassEdge,inscription} from './armourSmith.js'
 const {sin,cos,PI}=Math
-const metalwork=smithMaterial()
+export const metalwork=smithMaterial()
 const cuts=[null,
 // family, width, taper starts, guard sweep, polished edge, recess, metal fraction
  ['stone',1.32,.46,0,0x272322,0xb39866,.03],
@@ -12,7 +12,7 @@ const cuts=[null,
  ['forge',.99,.73,1,0xc1bfb6,0x29292b,.8],
  ['forge',.91,.65,4,0xebe4cd,0x696456,.77],
  ['cast',1.13,.71,-2,0xcdac70,0x386559,.72],
- ['reed',1.07,.59,-5,0xe6a753,0x98814b,.09],
+ ['reed',1.07,.59,-5,0x9b6b3a,0x83724d,.09],
  ['wing',.91,.57,6,0xe0ded9,0x565954,.68],
  ['forge',.96,.72,3,0xe2e6e2,0x485361,.85],
  ['scale',1.17,.47,-4,0x729384,0x122521,.48],
@@ -25,7 +25,7 @@ const cuts=[null,
 ]
 export function finishOf(t){
  const [family,width,tip,sweep,edge,inset,metal]=cuts[t],a=tiers[t].metal
- return {family,width,tip,sweep,face:finish(a.colour,metal,a.roughness,t===6?amber:0),
+ return {family,width,tip,sweep,face:finish(a.colour,metal,a.roughness),
   rim:finish(edge,metal,.23,t===14?glassEdge:t===6?amber:0),hollow:finish(inset,t===10?.16:.48,t===10?.86:.42,t===15?inscription:0)}
 }
 export function swordModel(k,t){
@@ -37,7 +37,7 @@ export function swordModel(k,t){
  const stone=t===1||t===14,brute=t===10||t===13
  const belt=finish(t===10?0x642f24:0x39261f,.02,.75),sinew=finish(t<3?0xbda579:0x856549,.02,.72)
  const w=(knife?2.35:great?4.4:3.48)*width,h=brute?1.07:.72,span=knife?6.4:great?21:13.7
- const center=u=>sabre?-7*u*u:t===10?2.2*u*u:0
+ const center=u=>sabre?(k==='steel'?-1.8:-7)*u*u:t===10?2.2*u*u:0
  const rows=knife?24:52
  const noise=i=>sin(i*374.8+sin(i*19.3)*17)
  function profile(u,j,s){
@@ -67,6 +67,10 @@ export function swordModel(k,t){
     return [side*h*(.24+.46*d-.22*sin(d*PI)),y+s*r*(.86-.57*d*sin(a)),z+cos(a)*2.3*d,.54+.48*v]
    },false,side===s)
   }
+  if(t===6)for(let i=0;i<4;i++)b.wire(i%2?hollow:belt,Array.from({length:21},(_,j)=>{
+   const u=.02+j*(.033+.003*i),d=.39+i*.088+.039*sin(14*u+i)
+   return [side*h*(1.22-d*.68),center(u)+s*d*profile(u,j,s),-11-u*(length-11),.025+.048*sin(PI*j/20)]
+  }),.05,3)
   if(t===12)for(let n=0;n<3;n++)b.wire(n===1?rim:hollow,Array.from({length:55},(_,j)=>{
    const u=.04+j*.013,y=.42+n*.097+.062*sin(44*u+sin(25*u))
    return [side*h*(1.26-y*.69),center(u)+s*y*profile(u,j,s),-11-u*(length-11)]
@@ -109,7 +113,15 @@ export function swordModel(k,t){
   if(t===1||t===2)for(let i=0;i<4;i++)b.line(sinew,[s*1.42,-3,-14-i],[s*1.45,3,-10-i],.48)
   if(t===6||t===12)b.line(hollow,[1.9,0,z],[1.43,s*q*.54,z+sweep*.19],.2)
  }
- if(sabre)b.wire(face,[[0,span*(t<=2||t===5?.43:.86),-11+(t===1||t===5?-3:sweep*.75),1.1],[0,12,1,.98],[0,9,10,.78],[0,0,end,1.44]])
+ // The refitted cutlass keeps the long cross and studded grip of
+ // the smith's blade. The ordinary sabre has a swept knuckle bow.
+ if(k==='steel'){
+  for(const s of [-1,1]){
+   for(let i=0;i<4;i++)b.ball(rim,2.35*s,0,-7+i*4,.38,.38,.38,6)
+   b.wire(rim,[[s*1.02,-2,-11],[s*1.16,0,-15],[s*1.02,2,-11]],.28,5)
+  }
+ }
+ if(k==='sword')b.wire(face,[[0,span*(t<=2||t===5?.43:.86),-11+(t===1||t===5?-3:sweep*.75),1.1],[0,12,1,.98],[0,9,10,.78],[0,0,end,1.44]])
  if(brute||stone)b.wire(face,[[0,0,end-2,2.9],[0,0,end+2,4],[0,0,end+6,.28]],1,5)
  else{
   b.ball(face,0,0,end+1,1.96,3.78,3.78,16)

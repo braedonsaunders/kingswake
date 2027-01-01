@@ -20,6 +20,7 @@ import {bottleAt} from '../shared/treasure.js'
 import {tender} from './tender.js'
 import {dateOn} from './seasonView.js'
 import {windAt} from '../shared/navy.js'
+import {summitWind,windDrift} from '../shared/grove.js'
 import {galeAt,stallAt,onSheet,fairOpen} from '../shared/winter.js'
 import {footPace,posture} from '../shared/posture.js'
 import {townKey,absent,vendorsOf} from '../shared/citizens.js'
@@ -755,6 +756,12 @@ export async function crossing(g,view,api){
   if(g.plunge>1.4)vx=vz=0
   const sprung=spring>g.clock&&!q.airTime&&!(g.plunge>1.4);if(sprung)spring=-9
   jump=leapUp(q,dt,sprung)
+  const front=summitWind(g.w.province,chart,q,g.w.time)
+  if(front&&!q.swim){
+   // Add to the requested pace, independent of the display frame rate.
+   const push=windDrift(q.airTime,g.p.guard)*(1-Math.exp(-rate*dt))
+   vx+=front.x*push;vz+=front.z*push
+  }
   if(q.lift&&!q.aboard&&!q.deck&&!q.gang)bump(q,airRoom(chart,q,g.w.province))
   if(q.lift&&q.aboard)q.lift=Math.min(q.lift,headroom(g.p.ship.hull,shipLocal(g.p.ship,q)))
   g.leaping=jump

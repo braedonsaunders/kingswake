@@ -22,7 +22,7 @@ export function garment(k,sex='m',outfit,tier=1){
  group.name=k
  if(a.at==='shield'){const o=finishGear(fitting(k),k,tier);group.add(o);group.ready=Promise.resolve(group);return group}
  // A hat is a thing by itself already. [half its width, the middle of it]
- if(a.at==='head'&&!a.show.shell){group.add(stock([piece('hat_'+a.show.hat,0,0,0,0,1,clad({wear:[]},{gear:{[k]:tier},worn:{head:k}}).hat.tint)]));group.box=new T.Box3(new T.Vector3(-.19,-.13,-.19),new T.Vector3(.19,.19,.19));group.ready=Promise.resolve(group);return group}
+ if(a.at==='head'&&k!=='helm'&&!a.show.shell){group.add(stock([piece('hat_'+a.show.hat,0,0,0,0,1,clad({wear:[]},{gear:{[k]:tier},worn:{head:k}}).hat.tint)]));group.box=new T.Box3(new T.Vector3(-.19,-.13,-.19),new T.Vector3(.19,.19,.19));group.ready=Promise.resolve(group);return group}
  const p={id:1,name:'nobody',hp:100,tool:'hands',gear:{[k]:tier},worn:{[a.at]:k},look:{sex,face:sex==='w'?'w01':'m01',wear:sex==='w'?['shirt','skirt']:['shirt','trousers']},belt:[],goods:{}}
  if(outfit){
   p.look.wear=[outfit.wear,'trousers']
@@ -79,7 +79,7 @@ export function armourSet(worn,shield,sex='m',tier=1){
   shown.position.copy(body.position);shown.quaternion.copy(body.quaternion);shown.scale.copy(body.scale)
   who.group.add(shown);shown.bind(body.skeleton,body.bindMatrix)
   if(shield){
-   const s=fitting(shield)
+   const s=finishGear(fitting(shield),shield,tier)
    s.traverse(o=>o.castShadow=false)
    s.position.set(-.34,1.02,.12);s.rotation.set(0,.42,0)
    who.group.add(s)

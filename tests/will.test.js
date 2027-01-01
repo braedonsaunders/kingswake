@@ -221,6 +221,45 @@ import {readFileSync} from 'node:fs'
 import {Tailor,unfold} from '../src/tailor.js'
 import {palm} from '../src/spellHands.js'
 import {spellLight} from '../src/spellLight.js'
+import {castingPose} from '../src/spellPose.js'
+import {tipOf} from '../src/armsHands.js'
+import {Scene,Vector3} from 'three'
+
+test('the coal is a closed solid with a dark crust and hot cracks',()=>{
+ const scene=new Scene(),g={p:{spell:'fire'}}
+ const effects=spellLight(null,g,scene)
+ effects.begin(null,0)
+ const coal=scene.getObjectByName('Burning crust')
+ assert.equal(coal.count,0)
+ const {index,attributes:{position,color}}=coal.geometry
+ const edges=new Map(),point=new Vector3()
+ let dark=0,hot=0
+ const names=Array.from({length:position.count},(_,i)=>{
+  if(color.getX(i)<.2)dark++
+  if(color.getX(i)>5)hot++
+  return point.fromBufferAttribute(position,i).toArray().join(',')
+ })
+ for(let i=0;i<index.count;i++){
+  const a=names[index.getX(i)],b=names[index.getX(i%3===2?i-2:i+1)]
+  const key=a<b?a+' '+b:b+' '+a
+  edges.set(key,(edges.get(key)||0)+1)
+ }
+ assert.ok(hot&&dark)
+ for(const count of edges.values())assert.equal(count,2)
+ coal.geometry.dispose();coal.material.dispose();coal.dispose()
+})
+
+test('the crook follows through clear of the frost shot on every staff',()=>{
+ for(let tier=1;tier<=15;tier++){
+  const cast={key:'frost',focus:'staff',tier,start:0,release:1}
+  for(const time of [1,1.05,1.1,1.2]){
+   const {turn,at,tip}=castingPose(cast,time,{})
+   const crook=tipOf('staff',tier).multiplyScalar(10).applyEuler(turn).add(at)
+   if(time===1)assert.ok(crook.equals(tip))
+   else assert.ok(crook.x/-crook.z-tip.x/-tip.z>.15)
+  }
+ }
+})
 
 test('the first light leaves the wand and joins the server flight before impact',()=>{
  const game={p:{id:5}},view=spellLight({add(){},line(){}},game)
