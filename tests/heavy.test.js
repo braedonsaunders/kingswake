@@ -5,9 +5,10 @@ import {tickMarches} from '../server/marches.js'
 import {nightWatch,heavy,armCaptain,captainRole,damageAgainst} from '../shared/heavy.js'
 import {hideouts} from '../shared/marches.js'
 import {takings,leader} from '../shared/outlaws.js'
-import {ports} from '../shared/harbors.js'
+import {startSpot} from '../shared/start.js'
 import {distance} from '../shared/rules.js'
 
+const landing=startSpot(new World().atlas)
 function visit(c,d,time){
  const world=new World(),p=world.add('test','Walker'),w=world.w
  const x=c.x+d,z=c.z
@@ -21,7 +22,7 @@ test('seven captains have a warrant, a larger prize and the right weapon',()=>{
  const camps=hideouts.filter(captainRole)
  assert.equal(camps.length,15)
  for(const c of camps){
-  assert.ok(distance(c,ports[0])>6000)
+  assert.ok(distance(c,landing)>6000)
   const {v}=visit(c,32,700),e=v.enemies.find(o=>o.group===c.id&&o.leader)
   assert.equal(e?.name,leader(c,0),c.kind)
   assert.equal(e.danger,captainRole(c))
@@ -43,7 +44,7 @@ test('plate catches frontal shots, comes loose under heavy blows and leaves the 
 })
 test('road patrols stay away by day and until their return date',()=>{
  for(const c of nightWatch){
-  assert.ok(distance(c,ports[0])>6000)
+  assert.ok(distance(c,landing)>6000)
   const {world,w,v}=visit(c,75,700),watch=()=>v.enemies.find(e=>e.group===c.id)
   assert.ok(!watch())
   v.encounters[c.id]={back:1850}

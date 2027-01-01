@@ -1,9 +1,10 @@
+import {roadLines} from '../shared/roads.js'
 import {few} from './few.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
 import {vehicle} from '../shared/transport.js'
-import {journeys,placement,travelling} from '../shared/wayfarers.js'
+import {journeys,station,placement,travelling} from '../shared/wayfarers.js'
 import {sites} from '../shared/sites.js'
 import {villagePoses} from '../shared/villager.js'
 import {toWorld} from '../shared/sites.js'
@@ -27,9 +28,9 @@ function run(w,p,o,yaw,v,secs){
  }
 }
 const bandit=(w,at,id=91)=>{const e={id,kind:'bandit',wild:true,group:'test',name:'Bandit',x:at.x,z:at.z,y:w.atlas.height(at.x,at.z),angle:0,hp:80,next:1e9};w.w.province.enemies.push(e);return e}
-const open={x:-22445,z:-536}
+const open=station(journeys.find(j=>roadLines[j.road][0]==='west'),420,0)
 test('a car throws whoever stands in front of it, and is not stopped by them',()=>{
- const yaw=-1.79,{w,p,o,heard}=behind('car',open,yaw,12)
+ const yaw=open.yaw,{w,p,o,heard}=behind('car',open,yaw,12)
  const e=bandit(w,open),was={x:e.x,z:e.z}
  run(w,p,o,yaw,12,1.4)
  const hits=heard.filter(m=>m.kind==='ram')
@@ -44,8 +45,8 @@ test('a car throws whoever stands in front of it, and is not stopped by them',()
 })
 test('a slow car only knocks somebody aside, and a horse is lighter than a car',()=>{
  for(const [kind,v,dead] of [['car',3.2,false],['horse',5,false],['car',9,true]]){
-  const {w,p,o,heard}=behind(kind,open,-1.79,v,5),e=bandit(w,open)
-  run(w,p,o,-1.79,v,2.2)
+  const {w,p,o,heard}=behind(kind,open,open.yaw,v,5),e=bandit(w,open)
+  run(w,p,o,open.yaw,v,2.2)
   const hit=heard.find(m=>m.kind==='ram');assert(hit,kind+' at '+v)
   assert.equal(!!hit.fatal,dead,kind+' at '+v+' did '+hit.n)
  }
@@ -66,7 +67,7 @@ test('a traveller on the road is thrown clear of the car that is still on top of
  assert.equal(w.w.roadBook[j.id].hp,0)
 })
 test('a villager run down lies where they were thrown, and the village knows who did it',{skip:few(1)},()=>{
- const s=sites.find(s=>s.id==='granite-bench');assert(s)
+ const s=sites.find(s=>s.id==='shanty-bay');assert(s)
  const w=new World(),p=w.add('rowan','Rowan');p.shipless=false
  w.w.time=12*100-620+2400
  const who=[...villagePoses(s,w.w)].filter(([,q])=>!q.hidden&&!q.indoors)
@@ -86,7 +87,7 @@ test('a villager run down lies where they were thrown, and the village knows who
   if(tried>=3)break
  }
  assert(tried>=1)
- const cases=Object.entries(w.w.province.casualties||{}).filter(([k,c])=>k.startsWith('granite-bench.')&&c.back)
+ const cases=Object.entries(w.w.province.casualties||{}).filter(([k,c])=>k.startsWith('shanty-bay.')&&c.back)
  assert(cases.length>=1,'nobody was hurt')
  assert(w.w.province.bodies.length>=1,'somebody lies there')
  assert(p.justice?.level>=1,'and it is known')

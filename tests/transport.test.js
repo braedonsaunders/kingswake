@@ -1,3 +1,4 @@
+import {journeys,station} from '../shared/wayfarers.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
@@ -197,7 +198,7 @@ test('a horse holds walk, trot and gallop on keyboard and controller and straigh
 })
 test('an unsteered horse follows the ruts around a curving road and crosses freely at a wide angle',()=>{
  const {w}=start(),world=country(w.atlas,w.w.province,{})
- const bend={x:-21898.8,z:-1258.3,yaw:-.251}
+ const bend=station(journeys.find(j=>roadLines[j.road][0]==='west'),3065,0)
  const s=park(world,{kind:'horse',...bend,y:w.atlas.height(bend.x,bend.z)})
  const startYaw=s.yaw
  for(let t=0;t<6;t+=1/60)driveStep(world,s,{go:1,turn:0},1/60)
