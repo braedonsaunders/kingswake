@@ -355,14 +355,14 @@ const trips={
     const g=window.kw,p=g.shore.ports.find(o=>o.id==='oak')
     const samples=window.underWay=[]
     window.sounding=setInterval(()=>{
-     const s=g.p.ship,{town,coast,forest}=g.streaming()
+     const s=g.p.ship,{town,coast,forest,grid,woodlot,landing}=g.streaming(p)
      const d=Math.round(Math.hypot(p.landX-s.x,p.landZ-s.z))
-     let people=0,outfitted=0,who
+     let people=0,prepared=0,who
      while((who=g.towns.person(p.id,people))){
-      if(who.actor.clothed)outfitted++
+      if(who.actor.prepared())prepared++
       people++
      }
-     samples.push({d,people,outfitted,town,forest:forest.pending,stands:forest.stands,tiles:coast.pending,workers:coast.workers})
+     samples.push({d,grid,woodlot,landing,people,prepared,town,forest:forest.pending,stands:forest.stands,tiles:coast.pending,workers:coast.workers})
     },500)
    })
    const a=await read()
@@ -370,7 +370,9 @@ const trips={
    const b=await read()
    const samples=await v.page.evaluate(()=>{clearInterval(window.sounding);return window.underWay})
    console.log('Approach',JSON.stringify(samples))
-   console.log('Track mph',Math.hypot(b[0]-a[0],b[1]-a[1])/(b[2]-a[2])/.44704,a,b)
+   const mph=Math.hypot(b[0]-a[0],b[1]-a[1])/(b[2]-a[2])/.44704
+   console.log('Track mph',mph,a,b)
+   return {mph,a,b,samples}
   }
  },
  'sail-harbour':{
@@ -653,7 +655,7 @@ async function runTrip(id){
   await cdp.send('Performance.enable')
   if(CPU>1)await cdp.send('Emulation.setCPUThrottlingRate',{rate:CPU})
   await startRec(page)
-  await Promise.race([t.run(v,SECS),new Promise((_,fail)=>setTimeout(()=>fail(Error('Timeout '+id)),SECS*1000+30000).unref())])
+  const track=await Promise.race([t.run(v,SECS),new Promise((_,fail)=>setTimeout(()=>fail(Error('Timeout '+id)),SECS*1000+30000).unref())])
   const data=await stopRec(page)
   const m1=await cdp.send('Performance.getMetrics')
   if(CPU>1)await cdp.send('Emulation.setCPUThrottlingRate',{rate:1})
@@ -704,7 +706,7 @@ async function runTrip(id){
   for(const [name,count] of data.safeSeen||[])addErr(`[safe:${name}] failed ${count}x`)
   const realErrors=[...errSet]
   return {
-   id,label:t.label,secs:data.elapsedSec,n:frames.length,cpuThrottle:CPU,quality:QUALITY,size:`${W}x${H}`,
+   id,label:t.label,...track&&{track},secs:data.elapsedSec,n:frames.length,cpuThrottle:CPU,quality:QUALITY,size:`${W}x${H}`,
    frameMs:statsOf(fMs),cpuMs:statsOf(cMs),gpuMs:statsOf(data.gpuMs),gpuSamples:data.gpuMs,gpuSupported:data.gpuSupported,
    over25:frames.filter(f=>f.frameMs>25).length,over33,over50,
    calls:statsOf(calls),tris:statsOf(tris),

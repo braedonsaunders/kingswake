@@ -705,6 +705,13 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
  }
  // The drawn plans of whatever stands about here.
  const plans=()=>[...sites.values()].filter(s=>s.root.visible).map(s=>s.d)
+ if(import.meta.env?.VITE_DIAG)update.landingState=id=>{
+  const s=site(id)
+  if(!s)return null
+  const wards=s.wards.filter(w=>w.stage===0||w.stage===1&&w.range>=390)
+  const built=wards.filter(w=>w.done&&(!stage||w.stones?.ready)).length
+  return {built,wards:wards.length,locals:s.d.npc.length+s.d.paths.length+s.vendors.length}
+ }
  const pending=()=>{
   if(stage?.pending&&!stage.hidden)return true
   for(const s of sites.values())if(s.root.visible&&s.wards.some(w=>w.group.visible&&!w.done))return true

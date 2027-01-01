@@ -480,6 +480,10 @@ export function* woodland(scene,chart,quality='balanced',renderer,water){
    yield
   }
  }
+ if(import.meta.env?.VITE_DIAG)update.woodlot=(x,z)=>{
+  const n=forest.midSpan,t=stands.cache.get(Math.floor(x/n)+65536*Math.floor(z/n))
+  return !!t&&!t.work
+ }
  update.stats=()=>({
   stands:stands.pending.length,ridge:ridge.pending.length,
   pending:rings.reduce((s,r)=>s+r.pending.length,0),

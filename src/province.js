@@ -291,7 +291,9 @@ export async function province(renderer,chart,g,api,ready){
  await nextTask()
  const forests=ready?.forests||await assemble(woodland(scene,chart,quality,renderer,sea.uniforms))
  const towns=ready?.towns||makePorts(scene,chart,quality,renderer);g.towns=towns
- if(import.meta.env?.VITE_DIAG)g.streaming=()=>({ground:Math.max(0,chart.height(camera.position.x,camera.position.z)),coast:coast.stats(),forest:forests.stats(),town:towns.pending()})
+ if(import.meta.env?.VITE_DIAG)g.streaming=p=>({
+  ...p&&{landing:towns.landingState(p.id),woodlot:forests.woodlot(p.landX,p.landZ),grid:coast.resolution(p.landX,p.landZ)},
+  ground:Math.max(0,chart.height(camera.position.x,camera.position.z)),coast:coast.stats(),forest:forests.stats(),town:towns.pending()})
  await nextTask()
  const holds=g.holds=ready?.holds||makeHolds(scene,chart,g,towns.throng,quality),farms=g.farms=makeFarms(scene,chart,g,sites.palette,quality,towns.throng);g.seaWave=sea.wave;g.shore=chart
  const traffic=g.traffic=ready?.traffic||makeTraffic(scene,chart,g,towns.throng,quality,sea.uniforms)

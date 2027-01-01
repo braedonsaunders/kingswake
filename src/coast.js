@@ -527,6 +527,13 @@ export function coasts(scene,chart,quality,sky,renderer){
   return underground
  }
  refresh.dispose=send?.dispose
+ if(import.meta.env?.VITE_DIAG)refresh.resolution=(x,z)=>{
+  for(let n=32;n<=span;n*=2){
+   const t=store.get(Math.floor(x/n)*n+':'+Math.floor(z/n)*n+':'+n)
+   if(t&&!t.job&&!t.stale)return n
+  }
+  return null
+ }
  refresh.stats=()=>({pending,chunks:store.size,visible:draw.length,workers:send?.queued()||0,banks:arriving?.size||0})
  return refresh
 }
