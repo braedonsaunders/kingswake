@@ -68,10 +68,10 @@ export function dishonour(world,q,e){
  const h=world.w.province.holds?.find(h=>h.id===e.hold||e.group==='raid:'+h.id)
  if(h)log(world,{h,d:world.w.province.hearths[h.id]},text,'thieves')
 }
-export function strikePassenger(world,q,e,n){
+export function strikePassenger(world,q,e,n,kind){
  const {a,m,foot}=e.passenger
  if(m.hp<=0)return
- if(e.surrendered&&!m.disgraced){
+ if(kind!=='ram'&&e.surrendered&&!m.disgraced){
   dishonour(world,q,{...e,hold:a.c.h.id})
   m.disgraced=true
  }
@@ -224,7 +224,7 @@ export function hurtBoat(world,p,hit,n,{raw=n,ball=false,fire=false,arrow=false}
  const rowing=!a.docked,aim=!ball&&nearestSeat(b.k,men,at,hit)
  if(aim&&aim.d<.75&&(hit.y??1)>.35){
   const m=aim.m
-  if(m.surrendered&&!m.disgraced&&p){dishonour(world,p,{...at,hold:c.h.id});m.disgraced=true}
+  if(m.surrendered&&!m.disgraced&&p&&!hit.ram&&!hit.accident){dishonour(world,p,{...at,hold:c.h.id});m.disgraced=true}
   woundSeat(world,a,m,raw)
   emit('pierce',{n:round(raw),at:place,fatal:!m.hp})
  }else{

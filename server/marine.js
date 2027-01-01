@@ -138,7 +138,11 @@ export function damageBoat(world,p,hit,n,fire=false,raw,arrow){
   else d.H=s.H||.9
   cargo(world,s);evacuate(world,s)
  }
- if(p&&!hit.ram&&!hit.accident&&!s.own&&s.type!=='moored'&&!s.of&&(first||sink)&&witnessed(world,p,s)){
+ // One volley per gunner. A scrape or another hand's first shot never
+ // suppresses a real hit, and the helmsman never inherits a gunner's shot.
+ if(p&&!hit.ram&&!hit.accident&&!s.own&&s.type!=='moored'&&!s.of&&
+    (sink||!(d.reports?.[p.id]>now-9))&&witnessed(world,p,s)){
+  ;(d.reports??={})[p.id]=now
   const victim=s.type==='galley'?{...s,people:shipOf.get(s.id)?.round.people}:s
   reportCrime(world,p,victim,sink?'sinking':'piracy',sink?22:6,sink?3:2)
  }
@@ -173,6 +177,11 @@ export function tickWrecks(world){
      const x=at.x-s.x,z=at.z-s.z,h=specs(s)
      if(abs(x*cos(s.yaw)+z*sin(s.yaw))>h.B*.5+4||abs(z*cos(s.yaw)-x*sin(s.yaw))>h.L*.5+3)continue
      d.rescued=d.crew
+     const j=p.justice,t=j?.towns?.[j.port]
+     if(t?.level&&!t.word&&d.by!==p.id&&d.type!=='crew'){
+      t.word=true
+      world.msg('The rescued crew will speak for you. Take their word to the watch.','success',p.id)
+     }
      world.msg('Rescued '+d.crew+' from the water.','success',p.id)
      break
     }

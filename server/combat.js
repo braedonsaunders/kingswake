@@ -245,7 +245,7 @@ export function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
     e.pushX=force*(along?along.x:(e.x-p.x)/d)
     e.pushZ=force*(along?along.z:(e.z-p.z)/d)
   }
-  game.strike(e,p,n)
+  game.strike(e,p,n,kind)
   if(e.wild&&!gun&&(kind==='cut'||kind==='counter'))stung(e,time)
   if(e.danger&&!e.surrendered&&!e.yield&&!e.leaving&&!e.fled&&!e.lastStand&&e.hp>0&&e.hp<=e.full/3){
     e.lastStand=true;e.next=time+.65;e.follow=0
