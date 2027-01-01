@@ -47,3 +47,19 @@ help I need you here!|Come to my voice!
 abandon Let the trail go.|Come back to the post.
 post I am in my place again.|I stand watch here.
 arrest I take you into custody.|You are under arrest. Come with me.`)
+
+export const veskLaw=watchBook('vesk',['veil','tarn'],`
+weapon Stow it, please. We value peace.|I advise an empty hand.
+warn Last chance to settle this quietly.|My patience ends here.
+start Stand still for the watch!|Stop. All ways close.
+chase Press them to the side.|Keep the exits in sight.
+lost They slip away.|I lose the trail here.
+search A quiet search, please.|Test the hiding places.
+found There. The same step.|In sight again.
+shoot Clear my shot, please!|Stay low. I fire.
+hit Ah! A costly blow.|They cut me.
+fallen Watch down. Make space!|Help our fallen one.
+help I need hands here.|Watch, to my side!
+abandon Leave it. The cost is high.|End the search. Come back.
+post In my place again.|I resume the watch.
+arrest You are in custody. This way, please.|Under arrest. Keep your hands open.`)

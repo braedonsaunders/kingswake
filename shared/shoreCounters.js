@@ -105,3 +105,30 @@ Please lower it. I feel the point.|Wait. I will open my hands.|Put it down. I he
 All of it. Please go.|My hands are empty now.|There is no more. Take this.
 Drop it. I will fire.|I will shoot if you hold that up.|Lower it now or I shoot.`)
 inn('white',`You have been there. Speak slowly. I want to hear it as it was.|I have no more of the story. We can sit a little.|No new voices have brought me news.|We remember what you did. The best bed is yours. Sit and eat with us. Keep your crowns.|All the breathing in this house is easy tonight.|Is there another thing you need to ask?`)
+
+market(`
+Grace Beck|I sell necessities. You decide how necessary.|I close at nine. A short bargain, please.|We know one another's terms.
+Issa Sedge|Give me the truth about the pain first.|Until nine. A wound takes precedence.|I remember what ails you.
+Sses Pike|Taste one. The second has a price.|I sell until nine. The flies stay longer.|You remember the taste.
+Pearl Howe|The best stock stays under cover. Ask.|Nine draws near. Name a price.|I expect a sharper offer this time.
+Rose Webb|Try the weight. I keep the powder here.|At nine I lock this case.|I know how steady that hand is.
+Maud Kerr|What you need is near. Tell me how near.|Nine soon. Save the long story.|Our last trade pleases me still.
+Tom Hume|How much of you needs covering?|The last cut comes at nine.|The same width, a little longer?
+Violet Bell|What does your boat lack? I keep a list.|I wind the last coil at nine.|I leave a space for you in my book.
+Emma Lamb|The silk is soft. My price is firm.|Until nine. Touch only what you like.|The silk remembers those fingers.
+Robert Brown|We discuss the price with the barrel down.|The bolt slides home at nine.|Back to settle on a bore?
+Isaac Drew|Give me your list in order of need.|Nine is my limit. What is yours?|I know where your interest lies.
+Rekka Wren|Run a finger along the shaft. Stop before the point.|At nine I gather up the sharp ends.|I know the length of your draw.
+Noel Long|I offer shelter while we trade.|I keep the door open until nine.|You find the way without a guide now.`,`
+The watch asks after you. I sell no answers yet.|You carry a warrant in your wake.|You are wanted. Kindly keep this brief.
+Sava. Paid in full.|A pleasure to have your crowns. Yours now.|The price is met. Enjoy it.|There. Yours by agreement.
+I release it to you.|Your choice is sound. Take it.|Our bargain stands. Yours now.
+I take it at that price.|Yes. It stays with me.|I accept. Lay it here.
+I buy. My thanks for your discretion.|My crowns for your goods. Agreed.|I find those terms pleasant. Done.|Here is your price. We are clear.
+A little short. I can wait.|Your offer lacks a few crowns.|I require the rest before we agree.
+A little space, please. I need to reach the till.|Lower it. I hear your terms.|Please keep the point away.
+You have every crown. Leave me my life.|All of it. I swear.|Here. Even the last small coin.
+Drop it. I shoot very well.|I fire unless you lower it now.|I advise you to drop it before I shoot.`)
+inn('veil',`You know the way now. Trade me your account of the crossing.|That is all I can say at no cost to my guests.|No news rises to the surface today.|You serve us well. Sava. Our best bed and supper for you, at my expense.|A quiet house. The guests sleep safe.|What else do you wish to ask in private?`)
+inn('elm',`À toi. Your story for mine. You know the place.|C'est tout. The rest is held in trust.|Quiet water. No news worth the risk of a whisper.|Garde tes pièces. You do us a service. The best room and supper are yours, free.|All is well. Even the last guest sleeps.|Autre chose ? Another question before we settle?`)
+inn('tarn',`I offer a seat for your account of it. You know the ground.|The last knot comes loose. That is all I know.|Our nets come up empty of news.|I owe you for your help. Take the best room. Supper comes with it. No crowns, please.|Peace under this roof. I see to it.|Any other small matter between us?`)
