@@ -1,3 +1,6 @@
+import {returning} from './returning.mjs'
+import {trades} from '../../shared/trades.js'
+import {clerk} from '../../shared/shopTalk.js'
 // Every written line that is spoken: who says it, where it is kept. Reads the game's own text.
 //   node tools/audio/script.mjs            totals per person
 //   node tools/audio/script.mjs --json     the whole script, for voices.py
@@ -45,6 +48,11 @@ const n='narrator'
 const accent='thick Québécois accent'
 // Wording that has changed since the last recording session.
 const pending={}
+function queue(id){
+ if(unspoken.test(id))return
+ const at=id.lastIndexOf('.'),prefix=id.slice(0,at)
+ pending[prefix]=[pending[prefix],id.slice(at+1)].filter(Boolean).join(' ')
+}
 export const unspoken={test(id){
  const at=id.lastIndexOf('.')
  return !!pending[id.slice(0,at)]?.split(' ').includes(id.slice(at+1))
@@ -172,6 +180,40 @@ export function script(){
  const said=t=>spoken(t).replace(/J\.R\. /g,'J. R. ').replace(/\bNo\. /g,'Number ').replace(/\bDr\. /g,'Doctor ')
  for(const e of awake){add('echo.'+e.id,e.text,'Old teller','',said(e.text));if(e.more)add('echo.'+e.id+'-more',e.more,'Old teller’s wife','',said(e.more))}
  people(cast,add,tell,spoken)
+ // Common counter replies already belong to the borrowed performance.
+ for(const [town,row] of Object.entries(trades))for(const i of row.keys()){
+  const o=clerk(town,i+5,0),id='counter.'+town+'.'+i
+  add(id,o.lines[0],o.voice,o.name)
+  queue(id)
+ }
+ // Retain a recording only while the exact words still occur in the game.
+ // Original multi-part lines include both the narrator and the resident.
+ for(const job of townJobs){
+  if(job.kind==='hunt')continue
+  let serial=0
+  const line=(text,ref)=>{
+   if(!text||text==='What will you do?')return
+   const key=lineKey(text)
+   if(seen.has(key))return
+   const record=returning[key]
+   if(record){
+    const [id,...voices]=record
+    add(id,text,voices.length===1?voices[0]:voices)
+   }else{
+    const id='errand.'+job.id+'.'+(++serial)
+    const [town,role]=(ref||'').split('.'),who=residents[town]?.[role]?.name
+    add(id,text,who&&text.includes('“')?{quote:who}:who||n)
+    queue(id)
+   }
+  }
+  function pages(steps){
+   for(const step of steps||[]){
+    line(step.text,step.who||step.to)
+    for(const o of step.options||[]){line(o.after);pages(o.then)}
+   }
+  }
+  line(job.rumour);line(job.offer,job.giver);pages(job.steps);line(job.after)
+ }
  // Good day, from anybody at all.
  const how={night:'[quietly] ',angler:'[hushed] ',child:'[bright] ',loaded:'[out of breath] ',storm:'[over the wind] ',rough:'[amused, a little impressed] ',landed:'[bright, friendly] '}
  for(const q of peopleScript())add('people.'+q.voice+'.'+q.id,q.text,q.voice,q.voice)
