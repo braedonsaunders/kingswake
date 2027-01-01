@@ -185,7 +185,7 @@ export const threaded=(v,e,i)=>!(e?.cut&1<<i)&&cords[i].every(n=>!v.felled[n.id]
 export const procession=[[31115,5323],[31132,5333],[31150,5343], [31167,5353]].map(([x,z])=>({x,z}))
 export const greatBlows={
  crosswind:{wind:1.65,lock:1.35,reach:48,damage:0,rest:2.75,label:'Gust · find cover',sound:'wings'},
- stoop:{wind:2.66,lock:1.58,reach:3.4,damage:39,rest:2.55,label:'Stoop · sidestep',sound:'eagle',arc:.83,heavy:true},
+ stoop:{wind:2.66,lock:1.58,reach:4.36,damage:39,rest:2.55,label:'Stoop · sidestep',sound:'eagle',arc:.9,heavy:true},
  wingbeat:{pose:'sweep',wind:1.64,lock:1.04,reach:5.34,damage:26,rest:2.25,label:'Wing · step back',sound:'wings',arc:-.15},
  hookbill:{wind:1.26,lock:.87,reach:2.91,damage:31,rest:1.75,label:'Beak · guard',sound:'eagle',arc:.64},
  breach:{pose:'charge',speed:13,wind:1.96,lock:1.31,reach:2.94,damage:42,rest:2.5,label:'Charge · step aside',sound:'bear',heavy:true},

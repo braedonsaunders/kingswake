@@ -405,7 +405,7 @@ function stoop(game,e,p,refs,strike){
  const left=e.launch-game.w.time
  if(!e.aim||left>attacks.stoop.lock){
   e.yaw=heading(e,p)
-  const run=min(27,max(0,distance(e,p)-2.1))
+  const run=min(27,max(0,distance(e,p)-3.69))
   e.aim={x:e.x,z:e.z,dx:sin(e.yaw)*run,dz:-cos(e.yaw)*run}
  }
  const k=max(0,1-max(0,left)/1.42)**1.55,a=e.aim
