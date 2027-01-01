@@ -44,7 +44,8 @@ test('a pick takes out what is in the rock, once, and it is three days before th
 })
 test('a plain piece takes plain stuff; fine and masterwork ones take what has to be found',()=>{
  const rare=new Set([...Object.keys(finds),'nsteel','furs','pelt'])
- for(const k of armourKeys){if(armour[k].free)continue
+ for(const k of armourKeys){// What is won from a great beast is never made at a bench.
+  if(!armour[k].cost)continue
   assert.ok(!Object.keys(armour[k].cost).some(m=>finds[m]),k)
   for(const g of [1,2]){const c=costOf({gear:{[k]:g}},k);assert.ok(Object.keys(c).some(m=>rare.has(m)),k+g);assert.ok(Object.values(c).every(n=>n>0&&Number.isInteger(n)),k)}}
  for(const [id,k] of [['bow','bow'],['sword','steel'],['boardingaxe','boardingaxe'],['spear','spear'],['knife','knife'],['maul','maul']])for(const g of [1,2])assert.ok(Object.keys(costOf({gear:{[k]:g}},id)).some(m=>rare.has(m)),id+g)

@@ -14,6 +14,8 @@ function pass(q){
  if(q.id==='breakfast')q=kettleAt(whereAt(boatById(w.atlas,999508),w.w.time+21))
  for(const p of [a,b]){
   p.travel=null
+  // Nobody knocks under the keel here: only the small sights are looked at.
+  p.skyRest=1e9
   Object.assign(p.ship,{x:q.x,z:q.z+(p===a?265:340),yaw:0,speed:14,active:true,anchor:false})
  }
  const advance=n=>{for(let j=0;j<n;j++){w.w.time++;tickWaterMeetings(w)}}
