@@ -171,9 +171,17 @@ export function spellLight(mist,g,scene){
    }
   }
  }
- function draw(f,t,crew){
+ // The server fires down the sight line. Let the cast leave the fingers
+ // or staff first, meeting that line in the first few metres of travel.
+ function released(f,t,tip){
+  const q=flight(f,t)
+  if(!tip||t>=f.start+.18)return q
+  const k=fade(1-(t-f.start)/min(.18,f.land-f.start))
+  return point(q,(tip.x-f.pos.x)*k,(tip.y-f.pos.y)*k,(tip.z-f.pos.z)*k)
+ }
+ function draw(f,t,crew,tip){
   const key=f.spell,u=t-f.land
-  let q=u<0?flight(f,t):f
+  let q=u<0?released(f,t,tip):f
   if(f.plate&&u>=0)flowers(f,t)
   if(u>1.1)return
   if(!heard.has(f.id)&&u>=0){
@@ -188,9 +196,13 @@ export function spellLight(mist,g,scene){
   }
   let power=9*fade((.4-u)*2.5),reach=7
   if(u<0){
-   thread(q,t,key,key==='light'?.153:.226,1,f.v)
+   const age=t-f.start,k=tip?fade(age/.18):1
+   const speed=k===1?f.v:{x:f.v.x*k,y:f.v.y*k,z:f.v.z*k}
+   thread(q,t,key,(key==='light'?.153:.226)*(.38+.62*k),1,speed)
    if(key==='fire'||key==='frost')for(let j=1;j<22;j++){
-    const v=j/22,b=flight(f,t-v*.21)
+    const v=j/22
+    if(v*.21>=age)break
+    const b=released(f,t-v*.21,tip)
     puff(point(b,0,v*v*(key==='fire'?.48:-.51),0),.15+v*.29,j,v,(key==='fire'?.16:.36)*(1-v),key==='fire'?ash:steam)
    }
   }else if(key==='fire')burst(f,u,t)

@@ -92,7 +92,10 @@ export function magicView(scene,g){
     mist.add(SMOKE,tendril.x,tendril.y,tendril.z,.124,.24,t%1,.135*k,steam)
    }
   }
-  for(const f of fields||[])if(f.spell&&hypot(f.x-eye.x,f.z-eye.z)<105)effects.draw(f,t,crew)
+  for(const f of fields||[])if(f.spell&&hypot(f.x-eye.x,f.z-eye.z)<105){
+   const tip=f.by===p.id&&g.conjuring?.key===f.spell?hand:null
+   effects.draw(f,t,crew,tip)
+  }
   for(const o of g.players){
    if(o!==p&&o.id!==p.id&&o.cast&&o.travel&&o.cast.release>t){
     const a=o.travel,d=o.cast.focus==='staff'?1.54:o.cast.focus==='wand'?.87:.49
