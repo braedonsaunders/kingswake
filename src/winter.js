@@ -238,7 +238,7 @@ function iceFighter(kind,palette,chart,list,game){
  const look=outfit(king?'brute':'raider',()=>king?.36:.69,gral?'gral':'human')
  if(king){
   wear(a,kind,{...look,wear:['mail','breeches','riding'],skin:0,hair:0xbccecd,beard:'full',glove:0x374657,
-   body:{weight:.84,muscle:1,shoulders:1},top:0x435261,second:0x743127,bottom:0x273341})
+   body:{weight:.84,muscle:1,shoulders:1},top:0x413d39,second:0x51402e,bottom:0x273341})
   a.group.scale.set(2.05,1.64,1.79)
   frozenMantle(a,palette)
  }else{
