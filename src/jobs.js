@@ -1,3 +1,8 @@
+import {shoalMarks} from './shoal.js'
+import {leads} from '../shared/orders/shoalwalkers.js'
+import {calendar} from '../shared/season.js'
+import {isNight} from '../shared/talk.js'
+import {weatherAt} from '../shared/skies.js'
 import {workTalk} from '../shared/workTalk.js'
 import {resident} from '../shared/regard.js'
 import {castMember} from '../shared/cast.js'
@@ -140,13 +145,20 @@ export function createJobs(g,api){
   const site={id:place.id,name:place.name}
   const occ=person.craft||person.role||(typeof person.trade==='string'?person.trade:'')
   const title=occ?person.name+', '+occ:person.name
+  let lead
+  if(job.order==='shoalwalkers'){
+   const lines=leads[job.id.split('.')[1]]||{},p=player(),q=p.travel||p.ship,w=g.w
+   lead=lines[p.jobs.done[job.requires[0]]?.e]||lines[p.look?.people||'human']||
+    lines[calendar(w).season.toLowerCase()]||(isNight(w.time)&&lines.night)||
+    (q&&weatherAt(w.time,q.x,q.z).rain>.3&&lines.rain)
+  }
   const pay=job.main?'':bundleText(job.reward)
   const choices=[
    {say:job.ask||'I will do it.',accept:1,step:true,extra:pay||''},
    ...(more?[{say:'Something else',more:1}]:[])
   ]
   api.converse(site,{id:person.id,face,
-   talk:{exact:!!place.roadside,voice:place.roadside?person.name:undefined,name:title,title:job.title,tale:job.title,nodes:{first:{text:job.offer||'Could you lend a hand?',leave:'Not right now',choices}}},
+   talk:{exact:!!place.roadside,voice:place.roadside?person.name:undefined,name:title,title:job.title,tale:job.title,nodes:{first:{lead:lead||'',line:job.offer,text:lead?lead+' '+job.offer:job.offer||'Could you lend a hand?',leave:'Not right now',choices}}},
    leave(){sendOp(job.id,'decline')},
    pick:c=>{
     if(c.more){more();return true}
@@ -353,6 +365,7 @@ export function createJobs(g,api){
   choose:(id,choice)=>sendOp(id,'step',{choice}),
   dropParcel:id=>sendOp(id,'dropParcel'),
   pickupParcel:id=>sendOp(id,'pickupParcel'),
+  hail:(id,choice)=>sendOp(id,'hail',{choice}),
   retry:id=>sendOp(id,'retry'),
   restartEscort:id=>sendOp(id,'restartEscort'),
   escortOf:id=>escortOf(g.w,g.p?.id||0,id),
@@ -365,7 +378,8 @@ export function createJobs(g,api){
 
 // 3D overhead marks, visible carried/vehicle/dropped parcels, and live escorted NPCs.
 // Built lazily when near and disposed on leave. Shared geometries and materials; no new shadow lights.
-export function makeJobMarks(scene,chart,g){
+export function makeJobMarks(scene,chart,g,palette){
+ const tricks=shoalMarks(scene,chart,g,palette)
  setTowns(chart)
  const hands=g.handiwork=makeHandiwork(scene,g)
  const root=new T.Group();root.name='Job marks';scene.add(root)
@@ -419,9 +433,11 @@ export function makeJobMarks(scene,chart,g){
  }
 
  function update(dt,camera){
+  tricks.begin()
   hands.update(dt)
   const q=g.walker||camera.position,b=g.p?.jobs,w=g.w
   if(!q||!w){
+   tricks.end()
    for(const m of items.values())m.visible=false
    return
   }
@@ -431,6 +447,7 @@ export function makeJobMarks(scene,chart,g){
   for(const id of Object.keys(b?.open||{})){
    const e=readJob(id,b);if(!e?.step)continue
    const tgt=stepTarget(e,w.time,w,g.p?.id||0)
+   if(e.step.trick&&tgt){tricks.draw(e,tgt);continue}
    if(tgt?.personKey)targets.add(tgt.personKey)
    if(!tgt||tgt.anywhere||hypot(tgt.x-q.x,tgt.z-q.z)>120)continue
    if(e.step.site||tgt.kind==='find'||tgt.kind==='mend'||tgt.kind==='reach'||tgt.kind==='reachRetry'||tgt.kind==='carryPlace'||tgt.kind==='bringPlace'){
@@ -440,6 +457,7 @@ export function makeJobMarks(scene,chart,g){
    }
   }
 
+  tricks.end()
   // Visible carried parcels (dropped on ground, stowed in a vehicle, or carried on a player's back)
   for(const [pid,bag] of Object.entries(w.province?.jobs?.parcels||{})){
    if(bag.dropped){
@@ -508,6 +526,7 @@ export function makeJobMarks(scene,chart,g){
 
  function dispose(){
   for(const m of items.values())m.removeFromParent()
+  tricks.dispose()
   items.clear();root.removeFromParent()
   for(const g of [geoDiamond,geoBar,geoDot,geoSpot,geoParcel,geoStrap])g.dispose()
   for(const m of [matOffer,matStep,matSpot,matParcel,matStrap])m.dispose()

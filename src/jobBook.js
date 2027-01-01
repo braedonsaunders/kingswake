@@ -75,6 +75,13 @@ export function createQuests(g,api){
   let body='<div class="q-goal"><div>'+tag(loc)+'<h4>'+e.task+'</h4></div>'+trackBtn+'</div>'
   if(e.offer)return head+'<div class="q-body">'+body+'<p>'+(e.job.rumour||e.job.offer||'')+'</p></div>'
   if(pay)body+='<p class="q-job-reward">For '+pay+'</p>'
+  if(e.step?.trick==='quay'&&!e.record.impound&&!e.record.paid&&!g.walker&&g.p.ship?.active&&!g.p.own){
+   const berth=jb.done['shoal.alderman']?.e==='berth'
+   body+='<p>Ease below 5 mph. '+(berth?'Use the quiet berth 75 to 110 m off the scales.':'Show the tag when you slow.')+' Fog or a shuttered lamp after dark can hide the tray.</p>'
+   body+=btn('jhail '+e.id+' 0',e.record.stowed?'Stowed under ice':'Hide the tray · 6 hold spaces','q-alt',!!e.record.stowed)
+   body+=btn('jhail '+e.id+' 2',e.record.shutter?'Open the lamp':'Shutter the lamp','q-alt')
+   if(e.record.warn)body+=btn('jhail '+e.id+' 1','Pay the watch · 4 crowns','q-alt')
+  }
   if(e.step?.do==='choose'&&spot.here){
    body+='<section class="q-speech"><p>'+(e.step.text||'Make your choice.')+'</p></section><div class="q-choices">'+(e.step.options||[]).map((o,i)=>{
     const why=J.why(e,o)
@@ -148,7 +155,7 @@ export function createQuests(g,api){
    if(cmd==='jtrack'){g.lakePin=null;g.hunt='';g.shorePin=null}
    pending={rev:g.jobs.state().rev,cmd,expires:performance.now()+2400}
    root.setAttribute('aria-busy','true')
-   const op={jjoinOrder:'joinOrder',jleaveOrder:'leaveOrder',jatone:'atone',jtrack:'track',jabandon:'abandon',jchoose:'choose',jretry:'retry',jrestart:'restartEscort',jdrop:'dropParcel'}[cmd]
+   const op={jhail:'hail',jjoinOrder:'joinOrder',jleaveOrder:'leaveOrder',jatone:'atone',jtrack:'track',jabandon:'abandon',jchoose:'choose',jretry:'retry',jrestart:'restartEscort',jdrop:'dropParcel'}[cmd]
    g.jobs[op](arg,Number(button.dataset.q.split(' ')[2]))
    return
   }
