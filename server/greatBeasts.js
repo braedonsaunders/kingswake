@@ -1,3 +1,7 @@
+import {releaseNote} from './combat.js'
+import {spreadWings} from './decks.js'
+import {wingHunt} from '../shared/wingHunts.js'
+import {wingFight,wingHit,foldWings} from './wingHunts.js'
 import {floats} from '../shared/skiffs.js'
 import {carry,carryHit} from './longCarry.js'
 import {followStep,double} from './borrowedStep.js'
@@ -47,6 +51,7 @@ export function wake(game,den,i,meeting,a=dens[den],group=meeting?.id||'den:'+de
   Object.assign(e,hurt)
   for(const id of hitBy(hurt))wounded(e,id)
  }
+ if(wingHunt(den))foldWings(game,e)
  if(a.handler&&!game.w.enemies.some(o=>o.handler===den)&&!(game.w.taken[group]>game.w.time)){
   putFighter(game.world,'bandit',{x:x-2,z,y:game.t.height(x-2,z)},group,1,{handler:den,name:'Bear handler'})
  }
@@ -85,7 +90,7 @@ export function surveyDens(game,players){
    const book=game.world.active.get(q.id)?.jobs
    return Object.keys(book?.open||{}).some(id=>readJob(id,book)?.step?.den===kind)
   })
-  const season=(denSeason(game.t,a,now,game.world.w)||tracked||(a===dens.borrower||a.dawn||a.fog&&a.hollow)&&e?.target)&&!refuge(game.world,a,a.water)
+  const season=(denSeason(game.t,a,now,game.world.w)||tracked||(a===dens.borrower||a===dens.lasthatch||a.dawn||a.fog&&a.hollow)&&e?.target)&&!refuge(game.world,a,a.water)
   const wanted=a.deep?deepWatch(game,a,kind,e):season&&(!a.elder||clearDen(game,a))&&(!(a.wood||a.hollow)||wildGround(w,a))&&local.some(q=>{
    const gift=remembered(game.world.active.get(q.id),kind)
    return !gift||kind==='hollowking'&&!gift.antler
@@ -208,10 +213,13 @@ export function bloodAction(world,p,a){
  if(!p.gifts?.[p.blood])return
  const gift=gifts[p.blood],rate=giftRate(p),cost=gift.cost*rate
  if(gift.tap){
+  if(a.tap&&p.blood==='holdnote'&&p.note&&p.untilBlood>now)return releaseNote(world,p)
   if(!a.tap||will(p).now<cost)return
   if(gift.burst){
    if(p.untilBlood>now||p.nextGift>now)return
    const until=now+gift.burst
+   if(p.blood==='holdnote'&&(!q||q.swim||q.deck||q.aboard))return
+   if(p.blood==='hatchwing'&&!spreadWings(world,p,until))return world.msg('Jump first. Open your wings in the air.','',p.id)
    if(p.blood==='drykeel'){
     const v=world.w.province,s=q?.row&&v.skiffs?.[q.row]
     if(!s||q.seat||s.cave||s.tied||s.y||s.portage||!floats(world.atlas,v,s))return world.msg('Take the oars in open water first.','',p.id)
@@ -259,6 +267,8 @@ export function bloodAction(world,p,a){
 export function tickBlood(world){
  const now=world.w.time
  for(const p of world.active.values()){
+  if(p.note&&(!awake(p,'holdnote',now)||!p.travel||p.down||p.note.until<=now))delete p.note
+  if(p.blood==='hatchwing'&&p.untilBlood>now&&!p.travel?.fall)p.untilBlood=0
   if(p.gifts?.borrowedstep)followStep(world,p)
   if(!p.blood&&!p.awakened)continue
   if(p.roots&&p.roots.until<=now)delete p.roots
@@ -300,6 +310,7 @@ function turn(e,now){
 }
 export function hideDamage(e,p,n,now,game,melee,kind){
  const h=dens[e.den]
+ if(wingHunt(e.den))return wingHit(game,e,p,n)
  if(e.den==='longcarry')return carryHit(game,e,p,n,melee,kind)
  if(e.den==='borrower')return borrowerHit(e,p,n,now,melee,kind)
  if(melee&&(e.den==='frostking'||e.den==='icewight')&&awake(game.world.active.get(p.id),'winterblood',now)){
@@ -598,6 +609,7 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
  if(!p||refuge(game.world,p,home.water)||!home.water&&shelter(game.w,p)||distance(e,home)>home.r||distance(p,home)>home.r){
   delete e.castAround
   calm(e);e.calmness=1;e.wait=0
+  if(wingHunt(e.den))return foldWings(game,e)
   if(home===dens.longcarry){delete e.aim;return}
   if(home===dens.borrower){releaseShadow(game,e);roost(game,e);return}
   if(home.hollow){delete e.mirrors;delete e.aim;e.stage=0}
@@ -617,6 +629,7 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
   calm(e);e.next=now+.8
   return circle(game,e,a,d,9,stride)
  }
+ if(wingHunt(e.den)&&e.target)return wingFight(game,e,p,players,refs,finish)
  if(home===dens.longcarry&&e.target)return carry(game,e,p,players,refs,stride,finish)
  if(home===dens.borrower&&e.wind)return borrow(game,e,p,refs,finish)
  if(e.wind){
@@ -651,6 +664,7 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
   }
  }
  e.target=p.id
+ if(wingHunt(e.den))return wingFight(game,e,p,players,refs,finish)
  if(home===dens.longcarry)return carry(game,e,p,players,refs,stride,finish)
  if(spider)e.stage=e.burn||e.hp<e.maxHp*.48?2:1
  if(home.wood)e.sit=false

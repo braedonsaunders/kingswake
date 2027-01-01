@@ -131,7 +131,7 @@ function release(world,p,c){
  for(const k of ['x','y','z'])v[k]*=a.speed
  launchSpell(game,q,c.key,pos,v,range/a.speed,c.force)
 }
-function launchSpell(game,source,key,pos,v,life,damage){
+export function launchSpell(game,source,key,pos,v,life,damage){
  const {w,combat}=game,fields=w.fields??=[]
  if(fields.length>=300)return
  const f={spell:key,k:'spell',by:source.id,id:++w.serial,pos,v,life,start:w.time,land:w.time+life,until:w.time+life+.86,...pos}

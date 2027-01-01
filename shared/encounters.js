@@ -1,3 +1,4 @@
+import {timeToHatch} from './wingHunts.js'
 import {daylightSpan,sinceDawn,seasonAt} from './season.js'
 // A company spends the balance of its most tired member. The clock belongs
 // to the traveller, even after leaving a ship or parting from the others.
@@ -27,6 +28,7 @@ export function inReeds(chart,q){
  return false
 }
 export function denSeason(chart,a,t,w){
+ if(a.gift==='hatchwing')return timeToHatch(w||{time:t})
  if(a.dawn)return sinceDawn(t,daylightSpan(seasonAt(w||{time:t}).cold))<330
  if(a.dusk){
   const span=daylightSpan(seasonAt(w||{time:t}).cold)
