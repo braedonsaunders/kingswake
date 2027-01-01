@@ -72,16 +72,18 @@ export default [
  x:-13600,
  z:-2375,
  yaw:2.88,
- r:15,
+ r:33,
  text:"The sun-silvered oak ribs of a retired timber scow curve out of the granite cobble shore like a stranded whale, fitted with a neat driftwood bench and fire-ring by passing boatmen.",
  buildings:[],
  props:[
   {"type":"bench","x":0,"z":0,"a":0.2},
   {"type":"fire","x":2,"z":3,"a":0},
-  {"type":"barrels","x":-3,"z":-2,"a":-0.4}
+  {"type":"barrels","x":-3,"z":-2,"a":-0.4},
+  {"id":"sick-ship","type":"jetty","x":8,"z":23,"to":[8,32],"w":4}
  ],
  paths:[
-  [0,-2,0,28,1.1]
+  [0,-2,0,28,1.1],
+  [0,17,8,23,1.05]
  ],
  finds:[
   {"id":"barge-keel-locker","x":-3,"z":-2,"y":0.7,"label":"Reach behind the oak bow-knee","text":"Tucked dry inside the curved bow timber sit a sealed copper of pemmican, a sharp throwing knife, and four silver coins.","give":{"gold":4,"pemmican":2,"throwknife":1}}

@@ -57,11 +57,20 @@ function reliefBoat(world,p){
 }
 
 function volunteer(world,p){
+ const healer=p.jobs.done['bell.bowl']?.b?.[1]
+ const [name,role]=healer?['Alba Pike','mage']:['Ned Tallow','bosun']
+ enlist(world,p,name,role,'Second Bell')
+}
+
+export function apprentice(world,p){
+ if(p.jobs.done['tide.plait']?.e==='school')enlist(world,p,'Kit Broom','mage','Still Pool')
+ else enlist(world,p,'Linn Clay','bosun','Still Pool')
+}
+
+function enlist(world,p,name,role,origin){
  const lead=p.own||p.ship
  if(!lead)return
  const ships=[lead,...p.ships||[]]
- const healer=p.jobs.done['bell.bowl']?.b?.[1]
- const [name,role]=healer?['Alba Pike','mage']:['Ned Tallow','bosun']
  const serving=ships.find(s=>roles.some(k=>s.officers?.[k]?.name===name))
  const ship=ships.find(s=>!s.officers?.[role])
  if(serving||!ship){
@@ -71,7 +80,7 @@ function volunteer(world,p){
   world.msg(name+' drills the watch on '+s.name+'. '+s.officers[k].name+' gains experience.','canvas',p.id)
   return
  }
- muster(ship)[role]=officer(name,'human','Second Bell')
+ muster(ship)[role]=officer(name,'human',origin)
  world.msg(name+' joins '+ship.name+'.','canvas',p.id)
 }
 
