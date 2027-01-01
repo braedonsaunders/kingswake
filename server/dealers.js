@@ -33,7 +33,7 @@ export function vehicleSite(world,spots,kind,except){
  }
 }
 // Stand a new wagon facing out along the first clear stretch beyond the gate.
-export function wagonSite(world,port){
+export function wagonSite(world,port,kind='wagon'){
  function* along(){
   const gate=roadLines.find(r=>r[0]===port&&r[1]==='gate')
   if(!gate)return
@@ -46,7 +46,7 @@ export function wagonSite(world,port){
    yield {x,z,y:world.atlas.height(x,z),yaw}
   }
  }
- return vehicleSite(world,along(),'wagon')
+ return vehicleSite(world,along(),kind)
 }
 export function dealerAction(world,p,a){
  const q=p.travel,{w}=world,land=w.province,fail=(text,reply)=>{

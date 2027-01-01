@@ -1,3 +1,7 @@
+import {letters} from './letters.js'
+import {coast} from './coastJobs.js'
+import {narrows} from './narrows.js'
+import {counterJobs} from './counterJobs.js'
 // Town work uses the same steps and saved branches as the hamlets.
 const bowlsTable={do:'choose',who:'west.local',text:'“Eight children! And here’s me sending the same porridge every day for a year.” Nell reaches for a ladle. “I could hire them on for the breakfast run. Or I could keep my mouth shut.”',options:[
  {say:'Leave the back door on the latch.',end:'A quiet table',after:'Nell sets a row of little bowls behind the flour bin. A whistle comes from the wall. She answers very badly and has to start again.',reward:{stew:2,gold:3}},
@@ -336,5 +340,20 @@ export const townJobs=[
      {say:'Let her see the moths.',end:'A wing against the glass',after:'One moth lands on the rim. The faintest hum fills the room. Her face crumples. “That was it. That was exactly it.”',reward:{oil:3,gold:18}},
      {say:'Bring the bowl back to Joy.',end:'A letter in blue',after:'You wrap the bowl in your coat. When the boat leaves, three clear notes follow you across the water.',reward:{stew:3,gold:14}}
     ]}]}
-  ]}]}
+  ]}]},
+ ...counterJobs,...narrows,...letters,...coast
 ]
+
+// The original stories have fixed saved paths. Attach the evidence at the
+// job level so their steps, replies and old branch indices never move.
+const evidence={
+ bowls:'bowl',coals:'embers',toll:'bell',map:'scrolls',oak:'woodpile',veil:'fishbasket',thorn:'goose',
+ elm:'bolts',quarry:'block',lamp:'lantern',saint:'urnflowers',salt:'handbasket','silk-mitten':'glove',
+ kiln:'owl',rook:'eagle',white:'stone1',bell:'goblet',cinder:'bedroll','third-stone':'quiver',
+ sedge:'planter',pine:'ladder',tarn:'loon',gale:'helm',drift:'lute',ash:'hammer',hook:'hat_circlet',
+ ache:'bottle',snow:'pelt',charcoal:'case',soundings:'bell',star:'books',beacon:'shiplamp'
+}
+for(const job of townJobs){
+ const keep=evidence[job.id.replace(/^town-/,'')]
+ if(keep)job.changes={keep}
+}

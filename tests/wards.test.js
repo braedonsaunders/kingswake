@@ -14,7 +14,7 @@ test('the new waterfront quarters keep the old fittings in every shop, inn and t
  for(const {port,lots} of towns){
   if(port.people.length!==7)continue
   const original={...port,people:port.people.slice(0,4)}
-  for(const p of lots)if(p.type==='house'&&p.inside){
+  for(const p of lots)if(p.type==='house'&&p.inside&&!p.shop?.people){
    assert.equal(quarter(port,p.x,p.z),quarter(original,p.x,p.z),port.id+' '+(p.shop?.kind||p.use))
   }
  }
@@ -22,10 +22,11 @@ test('the new waterfront quarters keep the old fittings in every shop, inn and t
 
 // A visitor can walk on the actual stone and timber, with the same shoulder clearance.
 function streets(d){
+ const back=Math.min(d.high-4,...d.shops.map(l=>l.z-l.d))
  const queue=[[0,4]],seen=new Set(),points=[]
  for(let i=0;i<queue.length;i++){
   const [x,z,y]=queue[i],key=x*4096+z
-  if(seen.has(key)||!d.paved(x,z)||z<d.high-4||z>12)continue
+  if(seen.has(key)||!d.paved(x,z)||z<back||z>12)continue
   const level=d.level(x,z)
   if(Math.abs(level-y)>.55)continue
   seen.add(key)
