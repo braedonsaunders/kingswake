@@ -1,3 +1,4 @@
+import {tiers} from '../shared/ladder.js'
 // Carry, display and drop the same objects. Local -Z runs out along the
 // blade, the grip is the origin, dimensions are metres.
 import * as T from 'three'
@@ -5,9 +6,16 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {trap,ammo} from '../shared/weapons.js'
 const {sin,cos,PI}=Math
 const cache=new Map()
-const iron=0x414653,steel=0xb0c3cc,edge=0xe3eef1,brass=0xc49248,oak=0x92532c,hide=0x48251d,twine=0xd9b774
+const iron=0x414653,edge=0xe3eef1,brass=0xc49248,hide=0x48251d,twine=0xd9b774
 const v=(x,y,z)=>new T.Vector3(x,y,z)
-function model(k){
+// Models point down local -Z. This point also anchors the spell light.
+export function tipOf(kind,tier=1){
+ const staff=kind==='staff'
+ return v(0,0,-(staff?1.18:.405)-(tier-1)*(staff?.006:.002))
+}
+function model(k,tier){
+ const surface=tiers[tier],focus=k==='wand'||k==='staff'
+ const oak=focus?surface.wood.colour:0x92532c,steel=focus?surface.metal.colour:0xb0c3cc
  const parts=[[],[]]
  const piece=(geo,c,x=0,y=0,z=0,rot)=>{
   const g=geo.index?geo.toNonIndexed():geo
@@ -32,7 +40,27 @@ function model(k){
  const wrap=(z,r,n)=>{
   for(let i=0;i<n;i++)shaft(z+i*.013,z+i*.013+.011,r,i%4?hide:oak)
  }
- if(k==='spear'||k in ammo||k==='plain'){
+ if(focus){
+  const staff=k==='staff',z=tipOf(k,tier).z,r=staff?.027:.013,end=staff?.66:.124
+  const n=staff?5:3,span=r*(staff?8:6),base=z+span
+  // Fluted ferrule and a cut stone wedged between twisting roots.
+  shaft(end,base,r,oak,r*.76)
+  shaft(end+.056,end,r*.48,steel,r*1.24)
+  shaft(base+r,base-r,r,steel,r*1.24)
+  for(let i=0;i<3;i++)shaft(end-.06+i*r,end-.06+(i+.5)*r,r*1.04,steel)
+  wrap(-.084,r*1.09,14)
+  for(let i=0;i<n;i++){
+   let prev=[0,0,base+.03]
+   for(let j=0;j<=10;j++){
+    const t=j/10,a=2*PI*i/n+t*(.8+tier*.05),d=r*(.67+1.12*sin(t*PI))
+    const next=[d*cos(a),d*sin(a),base-t*span*.94]
+    rod(prev,next,r*(.58-.39*t),j>7?steel:oak,r*(.56-.43*t),7)
+    prev=next
+   }
+  }
+  piece(new T.OctahedronGeometry(r*1.43).scale(1,1,1.54),steel,0,0,z+r*2.2)
+  for(let j=0;j<1+Math.floor(tier/4);j++)shaft(base+.045+j*.014,base+.05+j*.014,r*.93,steel)
+ }else if(k==='spear'||k in ammo||k==='plain'){
   const lance=k==='spear',a=lance?-1.91:-.34,b=lance?.43:.37,r=lance?.018:.006
   shaft(b,a,r,oak,r*.69);shaft(a+.034,a-.07,r*1.19,iron)
   for(let j=0;j<4;j++)shaft(a+.04+j*.009,a+.046+j*.009,r,brass)
@@ -102,14 +130,15 @@ function model(k){
  parts.forEach((list,i)=>{
   if(!list.length)return
   const g=mergeGeometries(list)
-  const mesh=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,metalness:i?.53:.025,roughness:i?.38:.77}))
+  const mesh=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,metalness:i?.53:.025,roughness:focus?(i?surface.metal:surface.wood).roughness:i?.38:.77}))
   mesh.castShadow=mesh.receiveShadow=true;group.add(mesh)
  })
  return group
 }
-export function weaponHand(key){
- if(!cache.has(key))cache.set(key,model(key))
- return cache.get(key).clone()
+export function weaponHand(key,tier=1){
+ const id=key+'/'+tier
+ if(!cache.has(id))cache.set(id,model(key,tier))
+ return cache.get(id).clone()
 }
 const mix=(a,b,w)=>a.map((v,i)=>v+(b[i]-v)*w)
 export function poseWeapon(group,k,t,pose){
