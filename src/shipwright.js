@@ -9,7 +9,8 @@ import {carry} from './optics.js'
 import {Mason,pigments,sides,tau,iron,brass} from './portsMason.js'
 import {skin} from './surfaces.js'
 import {glazing} from './glazing.js'
-import {single,instanced,has} from './props.js'
+import {armament,train} from './shipArms.js'
+import {single,has} from './props.js'
 import {hang,turns,lay} from './cordage.js'
 import {burning,blaze} from './flames.js'
 import {company} from './shipCompany.js'
@@ -20,15 +21,15 @@ import {shipCabin,companionway} from './shipCabin.js'
 import {cabinOf} from '../shared/cabins.js'
 import {mix,add,cross,norm,hash,band,moulding,lathe,slab,ringed,rail,wale,bead,scale} from './timbers.js'
 export * from './timbers.js'
-import {quarterStores,form,stowage,lowerDeck,gunMount,bowsprit,spars,shrouds,windlass,partners} from '../shared/hullDeck.js'
-import {sinkingTime,pi,clamp,damp,liveries,specs,muzzle,gunAt,sailing,apparentWind,windAt,wrap} from '../shared/navy.js'
+import {quarterStores,form,stowage,lowerDeck,bowsprit,spars,shrouds,windlass,partners} from '../shared/hullDeck.js'
+import {sinkingTime,pi,clamp,damp,liveries,specs,gunAt,sailing,apparentWind,windAt,wrap} from '../shared/navy.js'
 import {carving,rails,lanternCap,stitch} from './shipCarving.js'
 import {steamworks,openHold} from './workboats.js'
 
 // The ships of the lake. Everything is measured from one set of lines: strakes
 // lap over each other from keel to gunwale, bulwarks stand on them pierced for
 // the guns, and decks, castles, spars and rigging follow the same curves. The
-// iron, lanterns and guns come out of the prop library, the crew are people.
+// iron and lanterns come out of the prop library, the crew are people.
 const {sin,cos,abs,min,max,hypot,round,ceil,floor,sqrt}=Math
 const {smoothstep,lerp}=T.MathUtils
 const freezeLocal=o=>{o.traverse(m=>{m.updateMatrix();m.matrixAutoUpdate=false});return o}
@@ -81,7 +82,7 @@ function planking(b,s,k){
  const {H,B,half,width,sheer,wall,skinAt,outer,castle,guns,floorY,tall}=k
  const {glass,lights,counter}=cabinOf(s.hull),[,dye,trim]=liveries[s.fit.paint],{plain}=k,gilt=plain?'oak':'gilt'
  const paint=s.raidFit&&Number.isInteger(s.colour)?s.colour:dye
- // Tar under the wales on the working steamers. The racers and
+ // Tar under the wales on the forge ships. The racers and
  // men of war pay for black lead all the way to the boot stripe.
  const black=k.h.steam||s.hull==='schooner'||k.h.kind==='war'||k.h.enemy
  const boards=s.fit.paint==='elf'?[0xc5ab83,0xcbb790,0xddc69e]:s.fit.paint==='orc'?[0x673c2d,0x814933,0x713726]:black||s.fit.paint==='dwarf'?[0x392d27,0x44322b,0x372922]:grain
@@ -966,69 +967,6 @@ function rigging(root,b,s,k,made,badge,plain,detail,tie,own){
 }
 
 // --- Fighting and working gear --------------------------------------------------
-const gunMat=new T.Matrix4(),gunPos=new T.Vector3(),gunQuat=new T.Quaternion(),gunScale=new T.Vector3(),gunAxis=new T.Vector3(0,1,0)
-function armament(root,b,s,k){
- const parts=[]
- // Batch broadside guns into one instanced mesh so idle batteries cost one draw.
- const broad=k.guns>0?instanced('navalgun',k.guns*2):null
- if(broad){broad.matrixAutoUpdate=false;root.add(broad)}
- parts.broad=broad
- const put=(name,bank,i,base,sink,scale)=>{
-  const obj=new T.Group(),m=single(name)
-  m.position.y=sink;m.scale.set(...scale);freezeLocal(m);obj.add(m)
-  obj.position.set(...base);root.add(obj)
-  parts.push({obj,bank,i,kick:0,base:new T.Vector3(...base)})
-  return obj
- }
- let idx=0
- for(const bank of ['left','right'])for(let i=0;i<k.guns;i++){
-  const side=bank==='left'?-1:1,{x:bx,y,z,sx,sz,wall,rope}=gunMount(s.hull,side,i,s.fit.battery)
-  const deck=k.sheer(z/k.half)+.03,sy=(y-deck)/.66,rotY=-side*pi/2
-  gunMat.compose(gunPos.set(bx,deck,z),gunQuat.setFromAxisAngle(gunAxis,rotY),gunScale.set(sx,sy,sz))
-  broad.setMatrixAt(idx,gunMat)
-  parts.push({bank,i,idx:idx++,kick:0,rotY,bx,by:deck,bz:z,sx,sy,sz,moving:false})
-  b.tube('hemp',cream,rope,.02,7)
-  for(const e of sides)b.tube('plain',iron,Array.from({length:11},(_,j)=>[wall+side*.01,y-.12+.05*sin(j*tau/10),rope[e<0?0:6][2]+.05*cos(j*tau/10)]),.009,6)
- }
- // Lower ports are recessed into the black strake. Run the barrels,
- // rims and raised lids into the hull mesh, with no extra draw per gun.
- if(k.lower)for(const side of sides){
-  for(let i=0;i<k.lower;i++){
-   const [x,y,z]=muzzle(k.h,side<0?'left':'right',i+k.guns)
-   const port=b.at(x-side*.65,y,z,side*pi/2)
-   const open=s.hull==='dreadnought',span=open?1.71:1.38
-   if(open){
-    // A gunner leans out beside the carriage. The back of the bay hides
-    // the far side of the ship even when the opposite port is open.
-    port.box('plain',0x100d0b,0,-.69,-.78,span,1.38,.06)
-    for(const j of sides){
-     port.box('oak',dark,j*.777,-.69,-.29,.15,1.38,.94)
-     port.box('oak',oiled,0,j*.62-.07,-.29,1.41,.14,.94)
-    }
-   }else{
-    port.box('oak',0x201710,0,0,.035,1.35,1.32,.24)
-    port.box('plain',0x090908,0,0,.16,1.14,1.11,.03)
-   }
-   for(const j of sides)port.box('gilt',brass,0,.62*j-.033,.18,span,.066,.055)
-   port.box('oak',0x782f20,0,.68,.5,open?1.59:1.25,.1,.88)
-   for(const j of sides)port.box('plain',iron,j*.39,.78,.51,.095,.034,.84)
-   port.tube('plain',iron,[[0,0,open?-.76:.11],[0,0,1.02]],.205,12)
-   port.tube('gilt',brass,[[0,0,.91],[0,0,1.02]],.239,12)
-   for(const [c,r,R] of [[iron,.139,.239],[0x0b0907,0,.139]])band(port,'plain',12,(j,e)=>{
-    const a=j*tau/12,d=e?R:r,u=d*cos(a),v=d*sin(a)
-    return [[u,v,1.02],[0,0,1],.5+u,.5+v,c]
-   })
-  }
- }
- const [,y,z]=muzzle(k.h,'deck'),at=[0,y,z+.85],kind=s.fit.deck,foot=k.sheer(at[2]/k.half)+.03
- const name=kind==='bolt'?'ballista':kind==='pot'?'mortar':'falconet'
- if(kind==='pot')lathe(b,'oak',dark,0,foot,at[2],[[.62,0],[.62,.08],[.5,.12],[.5,y-.5-foot]],20)
- else lathe(b,'oak',oiled,0,foot,at[2],[[.24,0],[.24,.06],[.17,.1],[.13,.3],[.115,.6],[.14,.68],[.14,.74],[.115,.78],[.12,y-.42-foot],[.0,y-.42-foot]],16),
-  b.tube('plain',iron,[[0,y-.5,at[2]],[0,y-.44,at[2]]],.13,16)
- put(name,'deck',0,at,0,[1,1,1])
- return parts
-}
-
 // Keep the hostile fittings outboard or on the hold coaming. Captured
 // ships get an ordinary deck and the same routes as the civilian hull.
 function raider(b,s,k,deck,lights){
@@ -1655,7 +1593,7 @@ export function model(s,detail=true,lamps){
  const linesPool=tetherPool(root)
  const works=k.h.steam?steamworks(root,b,k,liveries[s.fit.paint],deck,lights,linesPool.add):null,stow=deck.hold&&openHold(root,b,k,deck.hold)
  if(s.raidFit)raider(b,s,k,deck,lights)
- const guns=armament(root,b,s,k),gear=fitout(root,b,fine,s,k,deck,lights,linesPool.add),plate=nameboard(root,b,s,k,back)
+ const guns=armament(root,b,s,k,palette.gilt),gear=fitout(root,b,fine,s,k,deck,lights,linesPool.add),plate=nameboard(root,b,s,k,back)
  own.push(plate.material)
  const size=detail?1024:512,sheets=[true,false].map(v=>canvasFor(s,v,size))
  let thin=0
@@ -1690,17 +1628,7 @@ export function model(s,detail=true,lamps){
  const damage=battleDamage(root,k,sail.fore,made[0],cuts,[hull,small],shots.value)
  let pitch=0,roll=0,heave=0,tears=0,pyre,wash,blow=0,since=9,cast=true,smallCast=true
  return {root,
-  kick(bank,i,yaw){
-   const g=guns.find(o=>o.bank===bank&&o.i===i)
-   if(!g)return
-   g.kick=1;g.aim=yaw+root.rotation.y
-   if(g.idx==null)return
-   g.moving=true
-   // Bow trucks can be shorter than the nominal gun. Light the mouth
-   // of the barrel actually on screen, before the carriage recoils.
-   guns.broad.getMatrixAt(g.idx,gunMat)
-   return root.localToWorld(new T.Vector3(0,.66,-1.226).applyMatrix4(gunMat))
-  },
+  kick:guns.kick,
   struck(x,force=1){
    blow=clamp(blow*Math.exp(-since*2.4)*cos(since*7.5)+x*force*.05*(34/(16+k.mass))**.6,-.13,.13);since=0
   },
@@ -1787,27 +1715,7 @@ export function model(s,detail=true,lamps){
     }
    }
    sail(t,s,s.yard,helm,dt,worldTime);gear.update(s,t,dt,far,day);works?.update(s,t,dt,far,wave,helm);linesPool.commit();stow?.(s)
-   let broadDirty=false
-   for(const g of guns){
-    if(g.idx!=null){
-     if(!g.moving&&g.kick<=0)continue
-     const a=g.kick>0?g.aim:g.bank==='left'?-pi/2:pi/2
-     const diff=wrap(-a-g.rotY)
-     g.rotY+=diff*(g.kick>.8?1:1-Math.exp(-dt*13))
-     const off=max(g.kick*.44,g.runIn||0)
-     gunMat.compose(gunPos.set(g.bx+sin(g.rotY)*off,g.by,g.bz+cos(g.rotY)*off),gunQuat.setFromAxisAngle(gunAxis,g.rotY),gunScale.set(g.sx,g.sy,g.sz))
-     guns.broad.setMatrixAt(g.idx,gunMat);broadDirty=true
-     g.kick=max(0,g.kick-dt*1.7)
-     g.moving=off>0||g.kick>0||abs(diff)>1e-4
-     continue
-    }
-    const a=g.kick>0?g.aim:(aim??0)
-    g.obj.rotation.y+=wrap(-a-g.obj.rotation.y)*(g.kick>.8?1:1-Math.exp(-dt*13))
-    g.obj.rotation.x=damp(g.obj.rotation.x,s.fit.deck==='pot'?0:aim==null&&!g.kick?-.23:0,10,dt)
-    g.obj.position.copy(g.base);g.obj.translateZ(g.kick*.44)
-    g.kick=max(0,g.kick-dt*1.7)
-   }
-   if(broadDirty)guns.broad.commit()
+   train(guns,s,aim,dt)
    crew.update(s,worldTime,dt,root.rotation.z,helm,far,list,cast,day,guns,lower?.visible||false)
    gloves?.(s,s.wheel!==-1&&helm&&(!list||list.steer?.id===list.me))
   },
