@@ -56,7 +56,7 @@ export function lakeMaterial(u,quality,cast){
  const {time,drive,energy,wind,size,pattern,driftUV,gustDrift,surveyWindow,detailWindow,ship,hollow,intoBoat,coast,bed,rings,swimming}=inputs(u,'time drive energy wind size pattern driftUV gustDrift surveyWindow detailWindow ship hollow intoBoat coast bed rings swimming')
  const {banks,ripples,calm,bankMask,bankUV,canalUV,canal,impacts,impactCount,trailMap,trailNear,trailFar,trailCount,quay,roofs,pierBasis,lanterns,harbourFade,ringWash,canvas,spar,cloth,rigCount}=inputs(u,'banks ripples calm bankMask bankUV canalUV canal impacts impactCount trailMap trailNear trailFar trailCount quay roofs pierBasis lanterns harbourFade ringWash canvas spar cloth rigCount')
  const {visibility,storm,lightDir,air,rain,day,turbulence,aloft,radiance,submerged,iceLevel}=inputs(u,'visibility storm lightDir air rain day turbulence aloft radiance submerged iceLevel')
- const {sunDir,moonDir,deckCut,hold,intoHold}=inputs(u,'sunDir moonDir deckCut hold intoHold')
+ const {sunDir,moonDir,deckCut,hold,sternRoom,intoHold}=inputs(u,'sunDir moonDir deckCut hold sternRoom intoHold')
  const {river,seaPower,sweep,mirrorMap,foamMap,chutes,bankBound}=inputs(u,'river seaPower sweep mirrorMap foamMap chutes bankBound')
  const openness=varyingProperty('float')
  const long=swell(u),short=windWaves(u),frothMap=texture(frothTile())
@@ -540,10 +540,11 @@ export function lakeMaterial(u,quality,cast){
  const lake=Fn(()=>{
   const result=vec4(0).toVar()
   const p=relative.xz.toVar()
-  If(hold.x.greaterThan(0),()=>{
+  If(sternRoom.x.greaterThan(0),()=>{
    const q=intoHold.mul(vec4(relative,1)).xyz.toVar()
    const inside=abs(q.x).lessThan(hold.x).and(q.z.greaterThan(hold.y)).and(q.z.lessThan(hold.z))
-   If(inside.and(q.y.greaterThan(hold.w)),()=>{Discard()})
+   const aft=abs(q.x).lessThan(sternRoom.x).and(q.z.greaterThan(sternRoom.y)).and(q.z.lessThan(sternRoom.z))
+   If(inside.and(q.y.greaterThan(hold.w)).or(aft.and(q.y.greaterThan(sternRoom.w))),()=>{Discard()})
   })
   // Clip against the gunwales, in the frame of the pitching skiff.
   // Use the same pointed bow and broad transom as openBoat.
