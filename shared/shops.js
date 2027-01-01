@@ -1,4 +1,4 @@
-import {trades,tradeNames,benches,packs,uses} from './trades.js'
+import {fitTrade,trades,tradeNames,benches,packs,uses} from './trades.js'
 import {localTrade} from './refining.js'
 import {portFinds} from './dives.js'
 import {markets,localTier,tiers} from './ladder.js'
@@ -177,8 +177,8 @@ export function tryOn(p,o){
 export function cost(s,item){
  return max(1,Math.round(item.base*(1+((s.n*5+item.k.length)%9-4)*.02)))
 }
-function workbench(s,port,l){
- const c=s.counters[0],items=benches[s.kind],side=s.side
+function workbench(s,port){
+ const items=benches[s.kind]
  const list=items.map(([k,prop,price,qty=1])=>{
   const [source,demand]=localTrade[k]||[[],[]],trade=source.includes(port.id)?1:demand.includes(port.id)?-1:0
   const food=dishes[k],desc=food?benefits[food.effect][1]+' for '+food.seconds/60+' minutes. '+food.fill+' food.':
@@ -191,16 +191,6 @@ function workbench(s,port,l){
  if(s.kind==='stable')list.push({k:'horse',horse:true,name:'Saddle horse',base:22,lots:2,section:'Mounts',desc:'Saddled at the gate. Marks your map.'})
  if(s.kind==='charts')for(const q of portFinds)
   list.push({k:'chart.'+q.id,name:q.label,base:3,chart:q,lots:4,section:'Soundings',desc:'Mark '+q.find+' on your map. Replaces your waypoint.'})
- const count=Math.max(3,Math.floor(c.w/.53))
- for(const [r,y] of [.56,1.04,1.54,2.04].entries()){
-  for(const [along,n] of [[false,count],[true,Math.max(2,Math.floor(side.d/.51))]]){
-   const span=(along?side.d:c.w)/n
-   for(let j=0;j<n;j++){
-    const {k,prop}=list[(r*2+Math.floor(j/2)+(along?1:0))%items.length],u=(j+.5-n/2)*span
-    s.displays.push({k,prop,span,side:along,x:along?side.x:c.x+u,y:y+.14,z:along?side.z+u:-l.d/2+.7})
-   }
-  }
- }
  return list
 }
 export function shopPlan(port,l,row,address){
@@ -224,12 +214,13 @@ export function shopPlan(port,l,row,address){
  solid.push(side)
  if(trade){
   s.people=trade[4]||port.people[0]
-  s.list=workbench(s,port,l)
+  s.list=workbench(s,port)
+  fitTrade(s,l)
   s.keeps=slot===0
  }
  // Keep walkers clear of the opposite-wall showcase, stove and corner stock when wide enough.
  const floorDepth=Z-z
- if(l.w>=8.2&&floorDepth>=3.2){
+ if(!trade&&l.w>=8.2&&floorDepth>=3.2){
   solid.push({x:-f*(X-.85),z:(z+Z)/2+.25,w:1.05,d:max(1.8,floorDepth-2.1)})
  }
  if(grocery){

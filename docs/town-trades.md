@@ -24,7 +24,7 @@ Silt-Fang | 3 | 4 | 3 | 4 | 9
 Ashen Spit | 3 | 4 | 1 | 3 | 7
 **Total** | **56** | **89** | **32** | **91** | **233**
 
-Every room link opens a picture taken in play. Compare [the empty bakehouse shelf](pictures/trades/crown.baker.jpg) with [the full shelf](pictures/trades/crown.baker-shelf.jpg) in High-Anchor. The full shelf and the Reed-Hold herbalist use staged completed journals. The first listed room in each town keeps a top shelf of objects left by finished stories. The result belongs to the lake. Each traveller keeps their own account in the journal. A later crew can leave a different object for the same story.
+[Compare all 33 workshops at the door in High 4K](shop-doors.md). The room links in the town register below preserve the earlier survey. Compare [the empty bakehouse shelf](pictures/trades/crown.baker.jpg) with [the full shelf](pictures/trades/crown.baker-shelf.jpg) in High-Anchor. The full shelf and the Reed-Hold herbalist use staged completed journals. The first listed room in each town keeps a top shelf of objects left by finished stories. The result belongs to the lake. Each traveller keeps their own account in the journal. A later crew can leave a different object for the same story.
 
 The original armourer, general store and outfitter remain everywhere. High-Anchor and Sylhaven also keep hardware. Traders stock regional packs using the existing goods. Each of the seven peoples has a pack available only from its own traders. Its ingredients can also be earned or bought separately. Local sources carry more at a discount, while scarce goods cost more. Maps mark actual dives and stables put a saddled horse at the gate. Mending the cooper’s tub opens hot baths at the High-Anchor herbalist.
 
@@ -267,4 +267,4 @@ The combined walk was slower and had a visible hitch. Scene rendering accounted 
 
 The server timing covers `tickJobs` alone with two players and the same first eight open jobs each. After 3,000 warmup calls, the median of seven batches of 8,000 was 0.00173 ms before and 0.00176 ms after.
 
-Town jobs share the shop ledge and some objects sit behind the hanging lamp from the doorway. Several trades still share cabinetry. The player can see the shelf on a return visit. The hand activities were tested separately from the journal routes and may share space with a passer-by in a crowded spot.
+The current workshop builds a display ledge when the first memento arrives. Revisit it after completing the job. The fish markets open their street doors early as a customer approaches. Their addresses remain on the trading rows, so some look onto the street rather than directly onto the lake. The hand activities were tested separately from the journal routes and may share space with a passer-by in a crowded spot.
