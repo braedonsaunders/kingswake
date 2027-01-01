@@ -197,7 +197,9 @@ export function answerBell(world,p,wake){
  if(game.hunt.animals[id]||game.w.taken[id]>w.time||p.bellAt>w.time)return
  p.bellAt=w.time+4
  world.emit({type:'shoreHit',sound:'bell-ship',at:bell})
- if(!isNight(w.time)||fogAt(w.time,home.x,home.z).inside<.42)return world.msg('Only an echo. Try a foggy night.','',p.id)
+ // Mist & Mire brings a real bank of fog. A smoke pot does not.
+ const mist=game.w.fields?.some(f=>f.mist&&f.land<=w.time&&w.time<f.until&&distance(f,bell)<f.mist)
+ if(!isNight(w.time)||!mist&&fogAt(w.time,home.x,home.z).inside<.42)return world.msg('Only an echo. Try a foggy night.','',p.id)
  if(!company(world,home).some(o=>!remembered(o.p,'drowned')))return world.msg('A quiet answer. He knows you.','',p.id)
  const e=wake(game,'drowned',0)
  e.next=w.time+7

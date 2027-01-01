@@ -12,7 +12,7 @@ import {denSeason,refuge} from '../shared/encounters.js'
 import {seenBy,viewOf} from './season.js'
 import {seasonAt,daylightSpan,sinceDawn} from '../shared/season.js'
 import {spawn} from './navy.js'
-import {join,leave,credit,apprentice} from './orders.js'
+import {join,leave,credit,apprentice,nextLesson} from './orders.js'
 import {siteById,toWorld} from '../shared/sites.js'
 import {fleetLog,freeSkiff,buySloop} from './flotilla.js'
 import {earn} from '../shared/regard.js'
@@ -407,11 +407,12 @@ function shareResult(world,leader,id,bundle,flat,job,companions){
   ab.done[id]=Object.keys(compact).length?compact:1
   if(id==='elm.chain')fleetLog(world,ally)
   delete ab.open[id]
+  const tracked=ab.track===id
   finishTracking(ab,id)
   ab.rev++
   world.msg(job.title+' (shared with '+leader.name+')'+(text?' · Received '+text:''),'success',ally.id)
   world.emit({type:'job',op:'done',only:ally.id,id,title:job.title,reward:bundle,after:readJob(id,ab).after,end:flat.end||'',sharedWith:leader.name})
-  followOn(world,ally,job)
+  followOn(world,ally,job,tracked)
  }
 }
 
@@ -441,6 +442,7 @@ function completeJob(world,p,id,book,rec,flat,job,companions){
  book.done[id]=Object.keys(compact).length?compact:1
  if(id==='elm.chain')fleetLog(world,p)
  delete book.open[id]
+ const tracked=book.track===id
  finishTracking(book,id)
  book.rev++
  const after=readJob(id,book).after
@@ -448,15 +450,16 @@ function completeJob(world,p,id,book,rec,flat,job,companions){
  world.msg(job.title+(text?' · Received '+text:''),'success',p.id)
  world.emit({type:'job',op:'done',only:p.id,id,title:job.title,reward:bundle,after,end:flat.end||'',changes:changes||null})
  shareResult(world,p,id,bundle,flat,job,companions)
- followOn(world,p,job)
+ followOn(world,p,job,tracked)
 }
-function followOn(world,p,job){
+function followOn(world,p,job,tracked){
  if(job.id==='tide.plait')apprentice(world,p)
  if(job.id==='tide.wash'||job.id==='red.late'){
   p.gear.cloak=Math.max(job.id==='red.late'?2:1,p.gear.cloak||0)
   ;(p.worn??={}).cloak??='cloak'
  }
  if(job.order&&!job.contact)credit(world,p,job.order)
+ if(tracked&&job.order==='tidecallers'&&!job.contact&&!job.next)nextLesson(p.jobs)
  if(job.id==='corkwater.line'){
   const s=siteById.get('corkwater')
   freeSkiff(world,p,i=>toWorld(s,4.5+6*(i%6),42+12*Math.floor(i/6)))
@@ -473,7 +476,9 @@ function followOn(world,p,job){
  // A saved auction or grove can precede the still unfinished ice house.
  if(['still.boat','oak.stone'].includes(job.id)&&!b.done['drift.things'])id='drift.things'
  while(id&&b.done[id])id=jobById(id)?.next
- if(id)begin(world,p,id,!!b.track)
+ // Returning the rubbing starts the crossing immediately. Keep a
+ // tracked invitation on the compass even with the main story open.
+ if(id)begin(world,p,id,!!b.track&&!(tracked&&job.order==='tidecallers'))
 }
 // Take it on, here and now.
 function begin(world,p,id,quiet=false){
@@ -575,9 +580,9 @@ export function lessonCast(world,p,key,hit){
    if(!hit||distance(goal,hit)>r||id==='tide.crossing'&&hit.y>.65)return world.msg(step.label,'',p.id)
   }
   advance(world,p,id,book,rec,step)
-  const next=readJob(id,book)?.step
+  const next=readJob(id,book)
   if(key==='listen')world.msg(step.log,'page',p.id)
-  else if(next)world.msg(stepTask(readJob(id,book),p,w),'page',p.id)
+  else if(next?.step&&book.track!==id)world.msg(stepTask(next,p,w),'page',p.id)
   return
  }
 }

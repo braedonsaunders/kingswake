@@ -14,25 +14,46 @@ function print(m){
  }
  m.tube('plain',black,[[.066,-.057,0],[.16,.01,0],[.181,.082,0]],.034,7)
 }
-function linen(m,washed=false){
- // Paired rows across the shoulder and the body. Each band takes its own
- // dye. Keep the folds on the cloth when the impression comes off flat.
- const [neck,top,cuff,end,arm,waist,hem,tail]=sleeve
- const middle=[0,.54],pit=[.32,.28]
- const row=(a,b,u)=>a.map((v,j)=>v+(b[j]-v)*u)
+function linen(m,index=-1){
+ const [slit,neck,peg,shoulder,wrist,cuff,pit,waist,hem,tail]=sleeve
+ const dye=[0xb7ae99,0xdacfb3,0xc6bda6,0xe3d6ba,0xbdb9a7,0xd7ceb4][index]||0xe0d6bf
+ const join=(a,b,u)=>a.map((v,j)=>v+(b[j]-v)*u)
+ const cut=1-.027*(index+1),phase=index*5.3
+ // Pleats fan out from the pegs. Carry the depth below the cord in
+ // the weave, so each panel moves with its neighbours in the wash wind.
  for(const side of [-1,1]){
-  const point=([x,y])=>[side*x,y,.028*sin(26*x+side*y*1.8)*(.83-y)]
-  for(const [a,b,c,d,n] of [[middle,neck,[0,.28],[.11,.28],4],[neck,top,[.11,.28],pit,4],[top,cuff,arm,end,4],[top,arm,pit,pit,1],[[0,.28],pit,[0,-.16],waist,6],[[0,-.16],waist,tail,hem,5]]){
-   const band=(i,j)=>point(row(row(a,c,i/n),row(b,d,i/n),j/6))
-   for(let i=0;i<n;i++)for(let j=0;j<6;j++){
-    const tone=washed?0xd9d1bb:i%3===0?0x415b6e:0xede4d2
-    const corners=[band(i,j),band(i,j+1),band(i+1,j+1),band(i+1,j)]
-    m.face('homespun',tone,...corners)
-    m.face('homespun',tone,...corners.reverse())
+  const point=([x,y])=>{
+   const v=.63-y,a=x*side,d=x-peg[0],t=a*23+sin(phase+a*7+v*2)
+   const gather=sin(d*12/(v+.095))*Math.exp(-4*v-5*Math.abs(d))
+   const fold=.049*sin(t)+.022*sin(t*1.64+v*2)+.033*sin(phase+v*3)
+   const z=.047*gather+fold*(1-Math.exp(-6*v))
+   return [a*cut+.028*v*sin(phase+v),.63-v*cut+v*.018*sin(a*21+phase),z,a+.8,v*.76]
+  }
+  function panel(a,b,c,d,cols,rows,trim){
+   const at=(i,j)=>point(join(join(a,c,j/rows),join(b,d,j/rows),i/cols))
+   for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+    const q=[at(i,j),at(i+1,j),at(i+1,j+1),at(i,j+1)]
+    const bound=trim==='neck'&&i===0||trim==='wrist'&&j===rows-1||trim==='skirt'&&j===rows-1
+    const tone=index<0&&trim==='skirt'&&j===rows-3?0x506777:bound?0x938164:dye
+    const shade=.83+.085*sin(i*31+phase+j*.17)+.06*cos(q[0][2]*55)
+    for(let k=0;k<2;k++){
+     m.face('homespun',tone,...q,shade,q.flatMap(p=>p.slice(3)))
+     q.reverse()
+    }
    }
   }
+  const centre=[0,.29],chest=[.119,.246],seam=[.24,.198],mid=[0,-.3]
+  panel(slit,neck,centre,chest,4,6,'neck')
+  panel(neck,peg,chest,seam,6,6)
+  panel(peg,shoulder,seam,pit,5,6)
+  panel(shoulder,pit,wrist,cuff,6,13,'wrist')
+  for(const [a,b,l,r,n] of [[centre,chest,0,.37,4],[chest,seam,.37,.75,6],[seam,pit,.75,1,5]]){
+   const c=join(mid,waist,l),d=join(mid,waist,r)
+   panel(a,b,c,d,n,7)
+   panel(c,d,join(tail,hem,l),join(tail,hem,r),n,9,'skirt')
+  }
+  m.box('oak',0x684229,side*peg[0]*cut,.54,0,.034,.19,.081)
  }
- for(const s of [-1,1])m.box('oak',0x744721,.27*s,.54,0,.034,.19,.081)
 }
 export function drying(kit){
  const {part}=kit
@@ -59,12 +80,12 @@ export function drying(kit){
    for(const i of [1,19])m.box('oak',old,...at(i,0),.03,.13,.06)
   }
  })
- const shirt=part(m=>linen(m.at(-.89,2.19,6.68)))
+ const shirt=part(m=>linen(m.at(-.89,2.23,6.68)))
  const stain=part(()=>{})
  expose(kit,stain)
- const testimony=[-4.4,-2.65,-.9,.9,2.65,4.4].map(x=>part(m=>{
+ const testimony=[-4.4,-2.65,-.9,.9,2.65,4.4].map((x,i)=>part(m=>{
   const [,y,z]=cord((x+6)/12)
-  linen(m.at(x,y-.59,z),true)
+  linen(m.at(x,y-.63,z),i)
  }))
  const witnesses=[-4.4,-2.65,-.9,.9,2.65,4.4].map((x,i)=>{
   kit.lights.push({x,y:2.17,z:6.05,power:2.2,on:g=>g.p.jobs?.open?.['tide.linen']?.s>=(i===5?6:5)})

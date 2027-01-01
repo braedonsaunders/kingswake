@@ -148,6 +148,14 @@ export function createJobs(g,api){
    if(o.more){more();return true}
   }})
  }
+ // The guide already includes the instruction. Keep the log in the
+ // journal if the player has just read those exact words in the room.
+ function update(job,next,kind,log){
+  const {text}=guideLine(next,player(),g.w)
+  if(job.order==='tidecallers'&&!job.contact){
+   g.places?.say?.(job.title,log||text,{kind,reading:true,time:6,note:log?text:''})
+  }else g.places?.say?.(job.title,log||stepTask(next,player(),g.w),{kind,reading:true,time:6,note:text})
+ }
  async function showOffer(place,person,job,face,more){
   if(job?._slim){
    if(g.walker&&face)g.parley?.face(face)
@@ -180,10 +188,7 @@ export function createJobs(g,api){
     waitChange(rev,b=>{
      const next=readJob(job.id,b)
      api.resume()
-     if(next?.step){
-      const line=guideLine(next,player(),g.w)
-      g.places?.say?.(job.title,stepTask(next,player(),g.w),{kind:'Job taken',reading:true,time:6,note:line.text})
-     }
+     if(next?.step)update(job,next,'Job taken')
     })
     return true
    }})
@@ -237,7 +242,7 @@ export function createJobs(g,api){
      const ns=locateJob(next,player(),g.w?.time,g.w)
      if(ns.here&&(next.step?.do==='choose'||ns.personKey&&ns.personKey===spot.personKey))return showStep(next,face,more)
      api.resume()
-     g.places?.say?.(job.title,stepTask(next,player(),g.w),{kind:'Updated',reading:true,time:6,note:guideLine(next,player(),g.w).text})
+     update(job,next,'Updated')
     })
     return true
    }
@@ -302,7 +307,7 @@ export function createJobs(g,api){
     const ns=locateJob(next,player(),g.w?.time,g.w)
     if(ns.here&&(next.step?.do==='choose'||ns.personKey&&ns.personKey===spot.personKey))return showStep(next,face,more)
     api.resume()
-    g.places?.say?.(job.title,step.log||stepTask(next,player(),g.w),{kind:'Updated',reading:true,time:6,note:guideLine(next,player(),g.w).text})
+    update(job,next,'Updated',job.order==='tidecallers'&&step.log===text?'':step.log)
    })
    return true
   }

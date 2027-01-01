@@ -4,6 +4,7 @@ import {siteById,toWorld} from '../shared/sites.js'
 import {isNight} from '../shared/talk.js'
 import {bearingIce} from '../shared/ice.js'
 import {throughCut} from '../shared/spells.js'
+import {obscured} from './field.js'
 import {spellStop} from './magic.js'
 import {lessonCast} from './jobs.js'
 
@@ -118,7 +119,11 @@ export function castWork(world,p,key,pos,v,land,end){
  }else if(key==='hold'){
   if(at.y>.18||!chart.water(at.x,at.z)||!anchor(world,p,at))return fail('Make fresh ice close to a low bank.')
  }else if(key==='hush'){
-  if(fix&&p.jobs.open['tide.tender']?.s===1&&hypot(fix.x+13600,fix.z+2400)<5&&!isNight(t))return fail('Come back after dark.')
+  if(p.jobs.open['tide.tender']?.s===1&&hypot(at.x+13600,at.z+2400)<5&&!isNight(t)){
+   const bank=toWorld(siteById.get('stop-barge-keel'),8,14)
+   bank.y=chart.height(bank.x,bank.z)+1.5
+   if(!obscured(world.marches,bank,at))return fail('Screen the gangplank with smoke or come back after dark.')
+  }
   p.hushed={...at,hp:p.hp,until:t+12,inside:hypot(p.travel.x-at.x,p.travel.z-at.z)<3.45}
  }else if(key==='pin'){
   if(at.y<=0||!fix&&at.what==='t')return fail('Set the pin on stone.')

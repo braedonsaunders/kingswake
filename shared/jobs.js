@@ -545,6 +545,10 @@ export function stepTask(entry,p,w){
  const {step,record,job}=entry
  if(!step)return 'Talk to '+(resolvePerson(job.giver,job._place,w?.time)?.name||'the giver')
  if(step.hand)return 'West winch pinned · A friend can set the east sling, or go round and set it yourself'
+ if(job.id==='tide.stair'&&step.do==='slay'){
+  if(w?.province?.tracks?.['den:drowned/0']?.hp>0)return 'Dive at flood · throw the harpoon at ebb'
+  if(p?.gifts?.mistmire)return 'After dark · Mist & Mire over the bell, then dive and ring'
+ }
  if(step.rite==='board'&&!p?.hushed?.inside)return 'Cast Hush on the gangplank again'
  if(step.rite==='listen'&&!p?.hushed?.inside)return 'Stand by the bowl and cast Hush'
  switch(step.do){
