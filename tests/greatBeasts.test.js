@@ -464,3 +464,31 @@ test('the axe can bite the trunk of a tree-height shepherd at eye level',()=>{
  tick(6)
  assert.ok(e.hp<e.maxHp&&e.target===p.id)
 })
+
+test('a fallen quarry face leaves the Warden a way through the rubble',()=>{
+ const {e,team:[p],w,tick,world}=hunters('quarrywarden',1,600)
+ const at=(x,z)=>({x,z,y:world.atlas.height(x,z)})
+ Object.assign(p.travel,at(e.x+14,e.z))
+ const site=w.province.quarry
+ site.blocks.push(at(e.x+7,e.z-4),at(e.x+7,e.z+4))
+ tick(70)
+ assert.ok(site.fell&&site.blocks.length>=5)
+ assert.equal(p.hp,100)
+ tick(98)
+ assert.ok(p.hp<100)
+})
+
+test('walking away before the first hit leaves the thrown stone in place',()=>{
+ const {e,team:[p],w,tick,beast,world}=hunters('quarrywarden',1,600)
+ const spot=p.travel
+ Object.assign(spot,{x:e.x+11,z:e.z,y:e.y})
+ tick(34);spot.z+=4;tick(14)
+ const b=w.province.quarry.blocks[0]
+ assert.ok(b&&!w.province.denWounds?.[e.id])
+ p.travel=null;tick(10)
+ assert.ok(!beast())
+ p.travel=spot;tick(10)
+ assert.deepEqual(w.province.quarry.blocks,[b])
+ const saved=new World(JSON.parse(JSON.stringify(world.save())))
+ assert.deepEqual(saved.w.province.quarry.blocks,[b])
+})

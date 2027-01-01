@@ -1,5 +1,6 @@
 import {byRoad} from '../shared/marches.js'
 import {prisonerPoint} from '../shared/campLife.js'
+import {spread} from './woodlandColour.js'
 import {Mason} from './portsMason.js'
 import {Vector3} from 'three'
 import {gifts,dens,stakes,awake,cut,wall,wildGround} from '../shared/greatBeasts.js'
@@ -293,10 +294,10 @@ export function lichen(n,palette){
  const m=new Mason()
  for(const y of [1.36,1.62]){
   const path=Array.from({length:25},(_,j)=>{
-   const a=j*PI/12,r=n.radius+.048+.015*sin(3*a)
+   const a=j*PI/12,r=n.radius*spread(n)*(1.04-.068*y/n.s)+.009*sin(3*a)
    return [r*cos(a),y+.039*sin(3*a)+.018*cos(7*a),r*sin(a)]
   })
-  m.tube('moss',0xffca56,path,t=>.057+.021*sin(87*t),6)
+  m.tube('moss',0xffca56,path,t=>.042+.013*sin(87*t),6)
  }
  const group=m.finish(palette)
  group.position.set(n.x,n.y,n.z)

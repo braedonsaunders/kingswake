@@ -138,7 +138,7 @@ function focus(e,players,home){
 export function hideDamage(e,p,n,now,kind){
  if(e.kind==='quarrywarden'){
   if(kind==='pierce'){delete e.bleed;return 1}
-  const dry=e.dry>now,heavy=p.tool==='maul'||p.tool==='boardingaxe'||kind==='heavy'||kind==='smash'
+  const dry=e.dry>now,heavy=p.tool==='maul'||p.tool==='boardingaxe'||kind==='heavy'&&['sword','axe','pick','hammer','spear'].includes(p.tool)
   e.plates??=0
   if(heavy&&e.plates<4){
    e.plates++;e.split=now
@@ -328,9 +328,11 @@ function moveStone(game,e,p,players,refs,finish){
  }
  if(fall){
   q.fell=now
-  for(let j=-2;j<=2;j++){
-   const x=wall.x+7+Math.sin(j*11)*1.6,z=wall.z+j*2.25
-   q.blocks.push({x,y:t.height(x,z),z})
+  // Leave the middle open wide enough for his shoulders. An earlier
+  // throw can already occupy one of the places the face breaks into.
+  for(const [dx,dz] of [[5.3,-5],[7.1,-2.93],[5,2.73],[7.4,4.64],[9.67,3.1]]){
+   const x=wall.x+dx,z=wall.z+dz
+   if(q.blocks.every(b=>distance(b,{x,z})>2))q.blocks.push({x,y:t.height(x,z),z})
   }
  }else if(at.y>.2&&distance(at,e)>2.7)q.blocks.push(at)
  game.world.emit({type:'shoreHit',sound:'stomp',at:{...at,y:t.height(at.x,at.z)}})
