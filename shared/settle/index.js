@@ -23,7 +23,18 @@ import {planPlace} from './kit.js'
 
 // One file to a chapter of the story.
 export const regions={westArm,trail,openLake,heights,road01,road02,road03,road04,road05,road06,road07,road08,road09,road10,road11,road12}
-export const settleSites=Object.values(regions).flat().map(p=>planPlace(p,{register:true}))
+// Seasonal visitors keep the people of their household. Their short stay
+// (usually eight days) at the fair or landing does not change their family.
+const stops=Object.values(regions).flat(),home=new Map()
+for(const place of stops)for(const p of place.people||[])if(p.days){
+ const [a,b]=p.days,span=(b-a+144)%144
+ if(span>72)home.set(p.name,p.people||p.race||place.race||'human')
+}
+for(const place of stops)for(const p of place.people||[])if(p.days&&home.has(p.name)){
+ const people=home.get(p.name)
+ if(people!==(p.people||p.race||place.race||'human'))p.people=people
+}
+export const settleSites=stops.map(p=>planPlace(p,{register:true}))
 for(const site of settleSites)if(site.settle.roadside){
  const p=site.settle
  if(site.id==='chain-strider'){

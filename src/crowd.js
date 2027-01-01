@@ -1,3 +1,4 @@
+import {speaks} from '../shared/strangers.js'
 import {bodyRadius,closeBodies,slide} from './bodySpace.js'
 import {child} from '../shared/citizens.js'
 // People are solid. Whoever you walk into, you walk into: you slide round them,
@@ -49,7 +50,7 @@ export function makeCrowd(g){
   for(const b of g.folk){
    const c=b.who.chat;if(!c){turns.delete(b.who);continue}
    const fresh=turns.has(b.who)&&turns.get(b.who)!==c.n;turns.set(b.who,c.n)
-   if(!fresh||!c.mine||hypot(b.x-g.walker.x,b.z-g.walker.z)>12)continue
+   if(speaks(b.who.q?.look?.people||b.who.profile?.people)||!fresh||!c.mine||hypot(b.x-g.walker.x,b.z-g.walker.z)>12)continue
    if(c.turn==null)continue
    const n=c.n%round,talk=topic(Math.abs(c.turn)+Math.floor(c.n/round)),{lines}=talk
    if(n<lines.length)g.sound.bark(parts[n%2][b.who.women?1:0],'g'+talk.list+'.'+n,{at:{x:b.x,y:b.y+1.5,z:b.z},rank:2,r:22,wait:.5,rest:1})
@@ -89,7 +90,7 @@ export function makeCrowd(g){
     if(into>0){vx+=nx*into;vz+=nz*into;if(into>.5*want){vx+=nz*side*want*.7;vz-=nx*side*want*.7}
      if(into>2.4&&b.voice!=null&&!(met.get(b.who)>g.clock)){
       met.set(b.who,g.clock+9)
-      g.sound.bark('folk','bump',{id:b.voice,at:{x:b.x,y:b.y+1.5,z:b.z},rank:2,chance:.75});b.who.nudge?.(g.clock)}}
+      g.sound.bark('folk','bump',{person:b.who,id:b.voice,at:{x:b.x,y:b.y+1.5,z:b.z},rank:2,chance:.75});b.who.nudge?.(g.clock)}}
    }
    for(const b of list){
     const r=max(bodyRadius,b.r+.3)*room
@@ -112,13 +113,13 @@ export function makeCrowd(g){
    }
    const at={x:r.x,y:r.y+1.3,z:r.z},who=r.actor
    if(r.done==='down')g.sound.emit('collapse',{at,delay:.5})
-   for(const b of (g.folk||[]).filter(b=>b.who!==who).slice(0,1))g.sound.bark('folk','drawn',{id:b.voice,at:{x:b.x,y:b.y+1.5,z:b.z},delay:1.6,rank:1})
+   for(const b of (g.folk||[]).filter(b=>b.who!==who).slice(0,1))g.sound.bark('folk','drawn',{person:b.who,id:b.voice,at:{x:b.x,y:b.y+1.5,z:b.z},delay:1.6,rank:1})
   },
   // The people out at the landmarks answer to nobody's watch, but they feel it.
   swing(){
    const q=g.walker;if(!q)return
    for(const b of gather())if(b.who.strike&&b.who.o&&!child(b.who.o)){const x=b.x-q.x,z=b.z-q.z,d=hypot(x,z);if(d<2.1&&(x*sin(q.yaw)-z*cos(q.yaw))/d>.6){
-    b.who.strike(g.clock);const at={x:b.x,y:b.y+1.3,z:b.z};g.sound.emit('thump',{at,v:1.1});g.sound.bark('folk','hurt',{id:b.voice,at,rank:2,rest:.6});return}}
+    b.who.strike(g.clock);const at={x:b.x,y:b.y+1.3,z:b.z};g.sound.emit('thump',{at,v:1.1});g.sound.bark('folk','hurt',{person:b.who,id:b.voice,at,rank:2,rest:.6});return}}
   },
   // How far it is to the nearest of them, in front.
   face(){

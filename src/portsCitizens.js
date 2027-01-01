@@ -306,7 +306,7 @@ export function actor(site,i,palette,successor=0){
  }
  // Before the tailor finishes the geometry is a single empty triangle.
  const prepared=()=>group.visible&&body.visible&&body.geometry.attributes.position.count>3
- return {group,key,profile,successor,speak,guest,prepared,outfitted:()=>outfitted(body.material),fitAhead,ready:()=>prepared()&&submitted(body),dispose(){if(bear){bear.group.removeFromParent();bear.dispose()}rag?.material.dispose();token?.traverse(o=>{for(const q of o.userData.own||[])q.dispose()});dispose()},index:i,women:lady,role:npc?'npc':stall?.host?'host':stall?.rival?'rival':'',hail:(secs,at,o={})=>{
+ return {group,key,profile,gate,successor,speak,guest,prepared,outfitted:()=>outfitted(body.material),fitAhead,ready:()=>prepared()&&submitted(body),dispose(){if(bear){bear.group.removeFromParent();bear.dispose()}rag?.material.dispose();token?.traverse(o=>{for(const q of o.userData.own||[])q.dispose()});dispose()},index:i,women:lady,role:npc?'npc':stall?.host?'host':stall?.rival?'rival':'',hail:(secs,at,o={})=>{
    // Whoever is minding a line, a pot or a spear does it with the hand that is left.
    const free=fishing||guest||stall?1:loaded||kind==='guard'?1:2;waved=o.gesture||chooseGesture(kind==='guard'?'guard':fishing?'angler':o.manner,kind==='guard'?0:free,waved,undefined,o.off)
    regard={secs,smile:o.smile??.6,k:regard?.k||0,side:free<2?-1:1,gesture:waved};held=answer={end:(at??seenAt)+secs,x:group.position.x,z:group.position.z,secs,left:secs,busy:o.hears?secs:gestures[waved][0]+.2,far:o.far||4.6}},as:profile.as,voice:(lady?3:0)+i%3,
@@ -436,7 +436,7 @@ export function actor(site,i,palette,successor=0){
   const dt=t-last
   if(escape&&dist<15){
    const pos=group.position,c=cos(d.yaw),s=sin(d.yaw)
-   g.people?.alarm(d.port.id,f,now,d.port.landX+c*pos.x-s*pos.z,pos.y,d.port.landZ+s*pos.x+c*pos.z,lady)
+   g.people?.alarm(d.port.id,f,now,d.port.landX+c*pos.x-s*pos.z,pos.y,d.port.landZ+s*pos.x+c*pos.z,lady,{key,profile})
   }
   const notice=g?.w&&reactionAt(g.w,key)
   const threat=notice?{strength:1,heading:notice.a+d.yaw}:danger(d,group.position,g)

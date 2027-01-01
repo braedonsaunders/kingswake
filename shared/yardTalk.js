@@ -1,8 +1,15 @@
+import {shores} from './harbors.js'
+import {founders} from './peoples.js'
+
 // One row per voice. A blank morning means the original recorded introduction.
 export const voices=new Map()
 function voice(id,name,age,sex,temper,words){
  const [day,evening,known,wanted,buy,sell,money,room]=words.split('|')
- voices.set(id,{name,age,sex,temper,lines:{day,evening,known,wanted,buy,sell,money,room}})
+ // A livery rides with its garrison. Outlying farms share the human
+ // itinerant hands, independent of which pen needs them this week.
+ const post=shores[id.startsWith('livery.')?id.slice(7):id.split('.')[0]]
+ const people=post?founders(post):'human'
+ voices.set(id,{name,people,age,sex,temper,lines:{day,evening,known,wanted,buy,sell,money,room}})
 }
 voice('west.byre','Ada Moss',51,'F','motherly','Mind the little one. She sucks a sleeve.|Last milking. Come keep me company.|How’s my little family doing?|The watch came asking at breakfast.|I’ll walk them over after milking.|I’ve kept a stall for her.|Count it again, love. You’re short.|Find me a spare stall first.')
 voice('west.pigsty','Bert Gale',34,'M','cheerful','Hear that? They think you’re lunch.|Still hungry. Both of us.|There’s a face they know!|Best lose that tail before you buy one.|I’ll take the long way round the bakery.|I’ll put yours in with the cousins.|Even the runt costs more than that.|Where am I to put them, your parlour?')
@@ -50,3 +57,20 @@ voice('pigsty','Fred Dell',55,'M','amused','Mind the mud round here.|You’ve ca
 voice('sheepfold','Pearl Rowe',42,'F','earnest','All raised on pasture here.|One last look before I head home.|I know a shepherd when I see one.|The lane is full of blue coats.|My dog and I will see them home.|The dog will help me fetch yours.|I can wait for the rest.|Get the fold ready first.')
 voice('henHouse','Robin Fox',38,'M','mild','Have a look round the hen run.|The girls have had a long day.|They know you by now.|I heard the watch are on your trail.|I’ll deliver them in a crate.|One more for the run.|You’re missing a coin or two.|Put up a hen house with room first.')
 export const keeperOf=b=>voices.get(b.id)||voices.get(b.kind)
+
+// Keep earlier cuts addressable for the old index.
+function newYard(id,words){
+ const o=voices.get(id)
+ o.archived=o.lines
+ const parts=words.split('|')
+ o.lines=Object.fromEntries(Object.keys(o.lines).map((key,i)=>[key,parts[i]]))
+}
+newYard('thorn.pigsty','Cleanest pigs here. Washed them. Twice. Turned my back once.|Pink in the sunset. Mud looks good on them.|Come to see how long they stayed clean?|Poster’s too kind. I’d have drawn the ears bigger.|I’ll get them there clean. After that you’re on your own.|Mine. In the tub with you, beauty.|Short. I’ll wait. Pig won’t.|Build a sty first. They’ll eat your door.')
+newYard('kiln.pigsty','Pink as bricks. Twice the weight. Worse to stack.|Scraps! Last feed, you bottomless sacks!|My best customer. Look alive, pigs.|Watch is right behind you. Try looking busy.|I’ll load the cart now. Mind the ramp.|I’ll fetch yours on my rounds. Warn the brute.|Dig deeper, mok. Other pocket.|Clear me a sty. Then we can talk.')
+newYard('kiln.henHouse','Hammer away. They’ll lay right through it.|Quiet at last. Apart from you, feathers.|I know those boots. So does the big hen.|They’re asking at the works. About you. Keep low.|I’ll carry them over in my apron. Good pockets.|Another mouth. Better be another egg.|Few coins short. You can count. Try it.|Put a roof up first. These fools need one of their own.')
+newYard('drift.pigsty','Hear that? They can drown out the flying boat.|Snoring already. I envy the swine.|Pigs say hello. That’s the polite half of it.|Quite a splash you made with the law. Reached my sty.|I’ll march them over. They like a parade.|One more for the loudest crew ashore.|Short. You can squeal too. Price stands.|Where’ll they sleep? No berth yet.')
+newYard('cairn.pigsty',`Count your fingers on the way in. Helps you mind them.|Eight sharp. Pigs keep better time than I do.|Same terms to the penny.|No trouble. I've enough to count.|I'll deliver. Two hands on the gate, mind.|I'll fetch. I've got your measurements.|Full price down. You're short.|Reckon the space again. They won't fit.`)
+newYard('cairn.henHouse',`I reckon breakfast by the egg here.|Hear them counting tomorrow's work in their sleep?|Room for another egg, bren?|Even my layers have heard of that warrant.|I'll count them in at your place.|Into the basket. Good weight on that.|A few coins shy of the mark.|You need room in a coop first.`)
+newYard('lamp.sheepfold',`Count the ewes from the nose end. Half the trouble.|Help me tally before the light goes?|Back to spoil my figures, bren?|Half the watch counting your steps now.|I'll deliver. You check my count.|That's another for my side of the book.|Your total comes up light.|Need more room in a fold first.`)
+newYard('crown.byre',`Do you reckon your milk by the pail yet?|Evening. Allow for the swing of that pail.|A repeat customer. The best possible report.|I trust the watch has miscounted.|Delivery included to the last mile.|I'll arrange the cartage myself.|I still require the balance.|You'll need adequate room under cover first.`)
+newYard('crown.pigsty',`Even a prince has trouble weighing a piglet.|Supper! Count the voices in that chorus.|I've wagered on your coming back.|The watch has put a figure on you.|I'll get them past the palace two abreast.|I'll buy. Fine weight to yours.|I make that a rather small jingle.|Too tight a fit. Find more room first.`)

@@ -1,3 +1,5 @@
+import '../shared/watchBooks.js'
+import {lawPart} from '../shared/orcLaw.js'
 import {pad,cap,buttonNames} from './pad.js'
 import {blows as tells} from '../shared/combat.js'
 import {crowns} from '../shared/purse.js'
@@ -147,7 +149,7 @@ function panel(g,status,voice,now,sea){
  }
  voice.hidden=!speaker||g.options.subtitles===false
  if(!voice.hidden){
-  const r=speaker.justice,line=r.line
+  const r=speaker.justice,line=lawPart(r.voicePort||speaker.district||r.port,r.line)?.text||r.line
   if(voice.last!==line){
    voice.last=line
    voice.querySelector('b').textContent=watches[r.voicePort||speaker.district||r.port]?.name||'Town watch'

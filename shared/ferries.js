@@ -35,7 +35,9 @@ export function headOf(chart,id){
 // standing about on the quay and never over the water: the lake bed has a height too.
 export function wayDown({D,inn,front,pier}){
  const c=.5,x0=min(-6,(inn?.x??0)-3),x1=max(6,(inn?.x??0)+3),edge=[[0,0],[.35,0],[-.35,0],[0,.35],[0,-.35]],z0=(inn?inn.z:0),W=floor((x1-x0)/c)+1,H=floor((front-z0)/c)+1
- const shut=(x,z)=>D.blocked(x,z)||D.blocked(x-.3,z)||D.blocked(x+.3,z)||D.blocked(x,z-.3)||D.blocked(x,z+.3)||edge.some(([a,b])=>D.level(x+a,z+b)<.5),at=(x,z)=>[floor((x-x0)/c+.5),floor((z-z0)/c+.5)]
+ // The decks use pier coordinates, the collision map uses lake coordinates.
+ const blocked=(x,z)=>{const p=D.world(x,z);return D.blocked(p.x,p.z)}
+ const shut=(x,z)=>blocked(x,z)||blocked(x-.3,z)||blocked(x+.3,z)||blocked(x,z-.3)||blocked(x,z+.3)||edge.some(([a,b])=>D.level(x+a,z+b)<.5),at=(x,z)=>[floor((x-x0)/c+.5),floor((z-z0)/c+.5)]
  const door=inn?[inn.x,inn.z+inn.d/2+.9]:[0,3],[sx,sz]=at(...door),[ex,ez]=at(-1,front-2.2),from=new Int32Array(W*H).fill(-1),cost=new Float32Array(W*H).fill(1e9),open=[[0,sz*W+sx]]
  cost[open[0][1]]=0
  while(open.length){

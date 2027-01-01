@@ -8,7 +8,7 @@ export const trades={
   ['L4','jeweller','bellows',0],
   ['R1','healer','bellows',2,'elf']
  ],
- salt:[['L1','market','deux',1],['R1','stable','deux',4]],
+ salt:[['L0','market','deux',1],['R1','stable','deux',4]],
  lamp:[['L2','jeweller','bellows',3],['R1','chandler','glasshouse',4]],
  pine:[['L1','fletcher','vieux',0],['R3','healer','vieux',2]],
  kiln:[['L2','tanner','bellows',1],['L3','market','deux',0]],
@@ -23,7 +23,7 @@ export const trades={
  rook:[['L2','fletcher','lake',8]],
  white:[['L1','chandler','lake',9]],
  bell:[['R2','jeweller','lake',10]],
- tarn:[['L1','market','lake',11]],
+ tarn:[['L0','market','lake',11]],
  ash:[['L2','chandler','lake',12]]
 }
 // Five back streets with level doorways, keyed to the surveyed house.

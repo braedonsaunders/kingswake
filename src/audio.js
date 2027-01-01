@@ -1,3 +1,6 @@
+import {ownLine,readings,warmSpeech,speaks} from '../shared/strangers.js'
+import {namedPart} from '../shared/voiceParts.js'
+import {partKey} from './soundbank.js'
 import {stillness} from '../shared/spells.js'
 import {lot,lineOf} from './sameEar.js'
 import {makeSoundCaptions} from './soundCaptions.js'
@@ -10,7 +13,7 @@ import {Director} from './audioDirector.js'
 import {asset,checkStale} from './asset.js'
 import {beginUrgent,endUrgent,isCurtain} from './streamQueue.js'
 import {qcCheckSound} from './quebecLife.js'
-import {defaultVoice,isAmbientVoice,isFrenchFile,isFrenchPerson,isQcVoice,looksFrench,rankSpares,sameAccent} from '../shared/voiceBase.js'
+import {ambientVoice,defaultVoice,isAmbientVoice,isFrenchFile,isFrenchPerson,isQcVoice,looksFrench,rankSpares,sameAccent} from '../shared/voiceBase.js'
 
 const root='/sound/',clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),pick=(a,b)=>a+Math.random()*(b-a)
 // Filled at build time by tools/voicePlugin.mjs with the tiny immutable manifest URL.
@@ -501,6 +504,20 @@ export class Sound{
   if(page&&(!page.root.isConnected||!page.root.getClientRects().length)){this.stop(page.item);this.page=null;this.partner=null}
  }
 
+ // The plain-text bucket already holds any newly cut performance.
+ // A borrowed voice is only an identity when there is no named speaker.
+ performance(words,t,by,voice){
+  if(!words||isAmbientVoice(voice))return
+  const name=by?.split?.(', ')[0]
+  const part=namedPart(name,voice)
+  if(part&&words.lines[partKey(t,part)])return words.lines[partKey(t,part)]
+  const original=words.lines[lineKey(t)]
+  if(!original)return
+  const actor=original.find(c=>c[2]!=='narrator')?.[2]
+  const own=namedPart(actor)
+  if(own)return words.lines[partKey(t,own)]
+ }
+
  // ---- Speech -------------------------------------------------------------
  // Speaks written text as it stands in the game. Resolves to false when it was never recorded.
  async say(text,{voice='',fallback='',caption,r,place='',sex='',kind='',at,rank=3,wait=4,subtitle=true,group,done,v=1,by='',keep=false}={}){
@@ -509,7 +526,7 @@ export class Sound{
   const words=await this.ensureVoiceLines(text,voice)
   const clips=[text].flat().flatMap(t=>{
    const fr=isFrenchPerson({voice,name:by||voice,place,text:t})
-   const raw=words?.lines[lineKey(t,voice)]||words?.lines[lineKey(t)]?.filter(c=>sameAccent(voice,c[2],fr))||[]
+   const raw=this.performance(words,t,by,voice)||words?.lines[lineKey(t,voice)]||words?.lines[lineKey(t)]?.filter(c=>sameAccent(voice,c[2],fr))||[]
    return this.spoken(raw).filter(c=>!this.failedVoice.has(c[0]))
     .map(([file,seconds,who,part],i)=>({file,seconds,who,text:caption||part||plain(t),line:t,first:!i}))
   })
@@ -541,7 +558,7 @@ export class Sound{
   const takes=new Map()
   for(const t of list.map(plain)){
    const fr=isFrenchPerson({voice,name:by||voice,place,text:t})
-   const raw=voice&&words.lines[lineKey(t,voice)]||words.lines[lineKey(t)]?.filter(c=>sameAccent(voice,c[2],fr))||[]
+   const raw=this.performance(words,t,by,voice)||voice&&words.lines[lineKey(t,voice)]||words.lines[lineKey(t)]?.filter(c=>sameAccent(voice,c[2],fr))||[]
    const clips=this.spoken(raw,this.game?.parley?.on).filter(c=>!this.failedVoice.has(c[0]))
    if(clips.length)takes.set(t,clips)
   }
@@ -570,11 +587,40 @@ export class Sound{
  }
  // A short cry from the street, the deck or the other ship.
  // kind: a person of cast.json, or bandit, captain, folk, watch, bosun, topman, gunner
+ // Local reactions share the resident's greeting part and the normal
+ // rest clocks. A pending take still gets a caption within earshot.
+ reaction(kind,event,o){
+  const {person:p,at,id=0,rank=1,turn,chance=1,by}=o,ear=this.ear||this.game?.walker
+  const r=o.r??(kind==='folk'?12:32),now=performance.now()/1000
+  if(!at||!ear||Math.hypot(at.x-ear.x,at.z-ear.z)>r||this.talking||this.captioned||this.game?.parley?.on)return false
+  const voice=ambientVoice({people:o.people,id:p?.key??at.id??id,kind:p?.q?.as||p?.as||at.as,sex:p?.profile?.sex,age:p?.profile?.age})
+  const key=({win:'victory',drawn:'steel',greet:'common',talk:'rest',morning:'dawn',boat:'dock',deck:'board',deckflee:'fear',flee:'fear'})[event]||event
+  const every=kind+'/'+key,own=voice+'#'+(p?.key??at.id??id)
+  if(now<this.rests[every]||now<this.rests[own])return false
+  if(!readings[voice]){
+   if(o.loaded)return false
+   warmSpeech(o.people)?.then(()=>this.bark(kind,event,{...o,loaded:true}))
+   return false
+  }
+  const draw=k=>turn==null?Math.random():lot(voice,key,turn,k)
+  if(draw('chance')>chance)return false
+  const said=this.localCalls??=new Map()
+  for(const [line,t] of said)if(now>=t)said.delete(line)
+  const text=ownLine(voice,key,new Set(said.keys()),draw('line'))
+  if(!text||said.has(text))return false
+  said.set(text,now+90)
+  this.rests[every]=now+(o.rest??patience[event]??9)
+  this.rests[own]=now+2.4+text.length/14
+  return this.words(text,{voice,at,by,rank,r,wait:o.wait})
+ }
  bark(kind,event,opts={}){
   const {by,at,id=0,rank=1,wait=rank>1?1.6:0,delay=0,chance=1,subtitle,r,v=1,rest,take,turn,_replayed}=opts,shared=turn!==undefined
   if(this.game?.opening?.quiet&&rank<3)return false
+  const p=opts.person
+  const people=opts.people||p?.q?.look?.people||p?.profile?.people||p?.o?.people||at?.people
+  if(speaks(people)||at?.handler)return this.reaction(kind,event,{...opts,people:speaks(people)?people:'orc'})
+  if(this.crewVoices?.redirect(kind,event,opts))return true
   if(!this.master)return false
-  if(this.crewVoices.redirect(kind,event,opts))return true
   const asked=opts._asked??performance.now()
   if(!this.voiceList){
    this.index('voice').then(got=>{if(got&&rank>=2&&!_replayed&&performance.now()-asked<1500)this.bark(kind,event,{...opts,_asked:asked,_replayed:true})})
@@ -594,7 +640,13 @@ export class Sound{
   let line=set[take===undefined?shared?lineOf(who,event,turn,set.length):this.turns.next(who+event,set.length):take%set.length]
   // Nobody says good afternoon by lantern light.
   if(!inSeason(line[2],this.game?.w?.time,this.game?.w)){const rest=set.filter(l=>inSeason(l[2],this.game?.w?.time,this.game?.w));if(!rest.length)return false;line=rest[shared?lineOf(who,event,turn,rest.length):this.turns.next(who+event+'?',rest.length)]}
-  const [file,seconds,text]=line
+  let [file,seconds,text]=line
+  if(namedPart(who)){
+   const words=this.voiceList.lines,part=namedPart(who),key=partKey(text,part)
+   const cut=words?.[key]?.[0]
+   if(cut)[file,seconds]=cut
+   else if(this.voiceManifest)this.ensureVoiceBucket(key.slice(-1))
+  }
   // Nobody asks after a fight you have not had.
   if(/real fight/.test(text)&&!this.game?.p?.ship?.victories)return false
   const item={by,clips:[{file:file,seconds,who,text,first:true}],at,rank,wait,delay,r:r||(kind==='captain'?320:kind==='bandit'||kind==='watch'?60:kind==='folk'?34:70),v,
@@ -632,7 +684,15 @@ export class Sound{
  }
  stop(item){if(item){item.stage?.leave(item);this.cut(item)}}
  quiet(){for(const q of [...this.main.on,...this.street.on])this.stop(q)}
- hushGroup(name){for(const q of this.main?.on||[])if(q.group===name)this.stop(q)}
+ hushGroup(name){
+  for(const q of this.main?.on||[])if(q.group===name)this.stop(q)
+  if(this.captioned?.group===name){
+   clearTimeout(this.subTimer)
+   this.captioned=null
+   const sub=globalThis.document?.getElementById('subtitle')
+   if(sub)sub.hidden=true
+  }
+ }
  turn(){
   const now=performance.now()/1000
   for(const stage of [this.main,this.street]){
@@ -698,12 +758,12 @@ export class Sound{
   const lines=this.voiceList?.lines
   const has=lines&&(lines[lineKey(text,o.voice)]||lines[lineKey(text)])
   if(!has&&!this.voiceManifest&&!o.voice&&!o.fallback)return this.written(text,o)
-  this.say(text,{voice:o.voice,fallback:o.fallback,at:o.at,rank:o.rank??2,wait:1,by:o.by||undefined}).then(ok=>{if(!ok)this.written(text,o)})
+  this.say(text,{voice:o.voice,fallback:o.fallback,at:o.at,rank:o.rank??2,r:o.r,wait:o.wait??1,by:o.by||undefined}).then(ok=>{if(!ok)this.written(text,o)})
   return true
  }
- written(text,{by='',secs=1.2+text.length/14,rank=2}={}){
+ written(text,{by='',secs=1.2+text.length/14,rank=2,group}={}){
   const sub=globalThis.document?.getElementById('subtitle');if(!sub||this.options.subtitles===false||this.captioned&&this.captioned.rank>rank)return false
-  clearTimeout(this.subTimer);const item=this.captioned={rank};sub.textContent=(by&&!plain(text).startsWith(by)?by+': ':'')+plain(text);sub.hidden=false
+  clearTimeout(this.subTimer);const item=this.captioned={rank,group};sub.textContent=(by&&!plain(text).startsWith(by)?by+': ':'')+plain(text);sub.hidden=false
   this.subTimer=setTimeout(()=>{if(this.captioned===item){this.captioned=null;sub.hidden=true}},secs*1000)
   return true
  }

@@ -1,4 +1,7 @@
+import {ends,wayDown} from '../shared/ferries.js'
+import {smallTown} from '../shared/smallHours.js'
 import test from 'node:test'
+import {eveningTown} from '../shared/streetEvening.js'
 import assert from 'node:assert/strict'
 import {stallsOpen} from '../shared/attend.js'
 
@@ -67,11 +70,17 @@ test('lookouts have a solid bench and a clear front in each town',()=>{
 import {atPost} from '../shared/attend.js'
 import {vendorsOf} from '../shared/citizens.js'
 import {rounds} from '../shared/rounds.js'
-test('after curfew only a few late walkers, the watch and inn guests are still out',()=>{
+test('after curfew the shops shut, the cities keep a late shift and villages go quiet',()=>{
  for(const d of towns){
   const c=crowd(d),r=rounds(d),v=vendorsOf(d)
   for(const t of [1580,1810,2100,3980]){
-   assert.ok(c.filter(q=>whereabouts(q,t)).length<=3,d.port.id)
+   const out=c.filter(q=>whereabouts(q,t)).length
+   if(eveningTown(d)){
+    const supper=t%2400===1580
+    assert.ok(out>=(supper?24:6)&&out<=(supper?90:26),d.port.id+' at '+t+' has '+out)
+   }else if(smallTown(d)){
+    assert.ok(out>=2&&out<=(t%2400===1580?10:6),d.port.id+' has '+out+' at '+t)
+   }else assert.ok(out<=3,d.port.id)
    assert.ok(!c.some(q=>q.kind==='angler'&&whereabouts(q,t)))
    assert.ok(r.who.some(q=>q.kind==='guard'&&r.at(q.k,t)))
    assert.ok(v.filter(q=>atPost(q,t)).every(q=>q.guest||q.host))
@@ -131,7 +140,7 @@ test('porters carry goods up the gate steps, keep wheels on the quay and go home
  }
  assert.ok(uphill>=5&&wheels>=2)
  assert.ok(list.some(q=>q.scene==='stew'&&whereabouts(q,1458)?.clip==='stir'))
- assert.ok(!list.some(q=>q.kind==='scene'&&whereabouts(q,1580)))
+ assert.ok(list.some(q=>q.scene==='lute'&&whereabouts(q,1580)?.clip==='lute'))
 })
 
 test('High-Anchor workers keep to the two back streets and the work surfaces that exist',()=>{
@@ -152,5 +161,113 @@ test('High-Anchor workers keep to the two back streets and the work surfaces tha
  for(const q of speakers){
   const turns=new Set(Array.from({length:28},(_,n)=>whereabouts(q,q.on+n)?.clip))
   assert.ok(turns.has('chat')&&turns.has('hear'))
+ }
+})
+
+test('High-Anchor empties gradually, with late suppers, changing watch and a morning tide',()=>{
+ const d=towns.find(d=>d.port.id==='crown'),{list,bodies}=plan(d)
+ const outside=t=>list.filter(q=>whereabouts(q,t))
+ assert.ok(!bodies.some(b=>Math.abs(b.x)<4+b.r&&b.z>=-63-b.r&&b.z<=-24+b.r))
+ for(const [time,min,max] of [[1458,150,200],[1580,60,90],[1790,15,25],[2050,15,25],[2220,15,25]]){
+  const count=outside(time).length
+  assert.ok(count>=min&&count<=max,time+' has '+count)
+ }
+ for(let t=1380;t<=1750;t+=5)assert.ok(Math.abs(outside(t).length-outside(t+5).length)<22,'abrupt change at '+t)
+ for(const [t,scene] of [[580,'petition'],[580,'lesson'],[580,'landing'],[1458,'relief'],[1580,'last orders'],[1790,'tide'],[2180,'bread']]){
+  assert.ok(outside(t).some(q=>q.scene===scene),scene)
+ }
+ for(const t of [580,1458,1790]){
+  const people=outside(t).map(q=>whereabouts(q,t))
+  assert.ok(people.filter(p=>p.z< -86&&p.z> -96).length>=5,'apron '+t)
+  assert.ok(people.filter(p=>p.z>2&&p.z<8).length>=4,'quay '+t)
+ }
+ for(const q of list.filter(q=>q.job==='round'||q.scene==='relief'||q.scene==='tide'||q.scene==='bread')){
+  for(const t of [q.on,q.off,2245,2400]){
+   const a=whereabouts(q,t-.1),b=whereabouts(q,t+.1)
+   if(!a&&!b)continue
+   assert.ok(a&&b&&Math.hypot(a.x-b.x,a.z-b.z)<.4,q.as+' jump at '+t)
+  }
+  for(let t=q.on-q.home.length/1.15;t<q.off+q.home.length/1.15;t+=.5){
+   const p=whereabouts(q,t)
+   if(!p)continue
+   const w=d.world(p.x,p.z)
+   assert.ok(!d.blocked(w.x,w.z)&&d.level(p.x,p.z)>.6,q.as+' off the road at '+t)
+  }
+ }
+})
+
+test('capital trades have their own work, reachable on foot with the load they carry',()=>{
+ const trades={elm:'customs',saint:'fish row',salt:'colours',lamp:'sheers',pine:'song',kiln:'muster',drift:'bounty'}
+ for(const d of towns){
+  const id=d.port.id,scene=trades[id]
+  if(!scene)continue
+  const list=crowd(d),staff=list.filter(q=>q.scene===scene),hands=list.filter(q=>q.delivery)
+  assert.ok(staff.filter(q=>whereabouts(q,720)).length>=2,id+' '+scene)
+  assert.ok(hands.length>=1,id+' deliveries')
+  for(const q of [...staff,...hands]){
+   const end=q.delivery?q.on+q.span:q.on+1
+   for(let t=q.on-q.home.length/1.15;t<end;t+=.4){
+    const p=whereabouts(q,t)
+    if(!p)continue
+    const at=d.world(p.x,p.z)
+    assert.ok(!d.blocked(at.x,at.z)&&d.level(p.x,p.z)>.6,id+' '+q.as+' at '+p.x+','+p.z)
+   }
+  }
+ }
+})
+
+test('small harbours keep local hours and walk their trades home',()=>{
+ const trades={veil:'rush market',white:'choir',cairn:'pay book'}
+ for(const d of towns.filter(smallTown)){
+  const id=d.port.id,list=crowd(d),r=rounds(d)
+  const outside=t=>list.filter(q=>whereabouts(q,t)).length+r.who.filter(q=>r.at(q.k,t)).length
+  for(let t=60;t<=1220;t+=10){
+   const n=outside(t)
+   assert.ok(n>=40&&n<=120,id+' at '+t+' with '+n)
+  }
+  assert.ok(Math.abs(outside(1458)-outside(580)/3)<9,id)
+  for(const t of [1790,1900,2100])assert.ok(outside(t)>=3&&outside(t)<=9,id)
+  const hands=list.filter(q=>q.scene===trades[id])
+  assert.ok(hands.filter(q=>whereabouts(q,1458)).length>=4,id)
+  if(id==='white'){
+   assert.deepEqual(new Set(hands.map(q=>q.verse)),new Set([0,1]))
+   assert.ok(hands.every(q=>q.people==='gral'&&q.z>3))
+   for(const t of [1458,1464])assert.ok(hands.some(q=>whereabouts(q,t).clip==='sing'))
+  }
+  if(id==='cairn')assert.ok(list.filter(q=>q.job==='round'&&whereabouts(q,1458)?.walking).length>=3)
+  for(const q of list.filter(q=>hands.includes(q)||q.job==='round'||q.scene==='shore light')){
+   let last
+   for(let t=q.on-q.home.length/1.15;t<q.off+q.home.length/1.15;t+=.25){
+    const a=whereabouts(q,t)
+    if(!a)continue
+    const w=d.world(a.x,a.z)
+    assert.ok(!d.blocked(w.x,w.z)&&d.level(a.x,a.z)>.6,id+' '+q.scene+' at '+t)
+    if(last)assert.ok(Math.hypot(last.x-a.x,last.z-a.z)<.6,id+' '+q.scene+' jumps at '+t)
+    last=a
+   }
+  }
+ }
+})
+
+test('every gate and packet walk stays clear of goods and stationary people',()=>{
+ for(const d of towns){
+  const {list,bodies}=plan(d),posts=list.filter(q=>q.kind==='scene')
+  const inspect=(x,z)=>{
+   const w=d.world(x,z),where=d.port.id+' at '+x+', '+z
+   assert.ok(d.level(x,z)>.5&&!d.blocked(w.x,w.z),where)
+   for(const q of posts)if(Math.hypot(q.x-x,q.z-z)<.45)assert.fail(q.scene+' on '+where)
+   for(const q of bodies)if(Math.hypot(q.x-x,q.z-z)<q.r+.15)assert.fail('Goods on '+where)
+  }
+  const h=ends(d),way=wayDown(h)
+  for(let i=h.inn?2:0;i<way.length-1;i++){
+   const a=way[i],b=way[i+1],n=Math.ceil(Math.hypot(b.lx-a.lx,b.lz-a.lz)/.2)
+   for(let k=0;k<=n;k++)inspect(a.lx+(b.lx-a.lx)*k/n,a.lz+(b.lz-a.lz)*k/n)
+  }
+  const gates=d.lots.filter(p=>p.opening)
+  assert.ok(gates.length,d.port.id)
+  for(const p of gates){
+   const reach=p.d/2+.75,n=Math.ceil(reach/.2)
+   for(let k=-n;k<=n;k++)inspect(p.x,p.z+reach*k/n)
+  }
  }
 })

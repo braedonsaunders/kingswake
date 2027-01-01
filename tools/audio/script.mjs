@@ -1,5 +1,8 @@
+import '../../shared/orcTalk.js'
+import '../../shared/dwarfTalk.js'
 import {isFrenchName} from '../../shared/quebec.js'
 import {workScript} from './work.mjs'
+import {recastLines} from './revoice.mjs'
 import {returning} from './returning.mjs'
 import {trades} from '../../shared/trades.js'
 import {clerk} from '../../shared/shopTalk.js'
@@ -455,7 +458,10 @@ const pending={
  'near.settle.stop-easel-rocks.blenkhorn':'hello',
  'near.settle.portage-constable.vernon':'hello'
 }
+const issued=new Set(),recordings=JSON.parse(readFileSync(new URL('../../public/sound/voice/index.json',import.meta.url))).lines
 export const unspoken={test(id){
+ if(issued.has(id))return false
+ if(/^(recast\.|(?:people|hello)\.(?:orc|dwarf|elf|gral|vesk|krell)-)/.test(id))return true
  const at=id.lastIndexOf('.')
  // A vacant part can have a script before the release owner casts it.
  if((id.startsWith('people.')||id.startsWith('hello.'))&&cast[id.slice(id.indexOf('.')+1,at)]?.[0]===null)return true
@@ -497,11 +503,11 @@ const tone={
 'street.supper':'[calling across the street, warm] '
 }
 export function script(){
- const list=[],seen=new Set()
+ const list=[],seen=new Set(),texts=new Map()
  function add(id,text,who,voice='',aloud=text,how='',shared=''){
   const key=lineKey(text,voice)
   if(seen.has(key))throw Error('Said twice: '+id)
-  seen.add(key)
+  seen.add(key);texts.set(key,text)
   const clips=parts(aloud,who).map(([name,line],i,all)=>{
    if(!cast[name])throw Error('No voice for '+name+' in '+id)
    return {file:shared||id.replaceAll('.','/')+(all.length>1?'-'+(i+1):''),who:name,text:line,direct:tone[id+(all.length>1?'.'+i:'')]||how}
@@ -633,9 +639,12 @@ export function script(){
  list.push(...watch())
  // French people whose lines come from elsewhere than their own household.
  for(const [name,as] of Object.entries(french))if(as)cast[name]=[cast[as][0],cast[as][1],'as '+as,...cast[as].slice(3)]
- for(const l of list)for(const c of l.clips)if((c.who in french||isFrenchName(c.who))&&!c.direct.includes('Québécois'))
+ for(const l of list)for(const c of l.clips)if((c.who in french||isFrenchName(c.who)||cast[c.who]?.[2].startsWith('as qc-'))&&!c.direct.includes('Québécois'))
   c.direct=c.direct?c.direct.replace(']',', '+accent+']'):'['+accent+'] '
- return list
+ const cuts=recastLines(list,texts,shouts())
+ const current=list.concat(cuts)
+ for(const l of current)if((l.id.startsWith('recast.')||/^(?:people|hello)\.(?:orc|dwarf|elf|gral|vesk|krell)-/.test(l.id))&&recordings[l.key])issued.add(l.id)
+ return current
 }
 export function shouts(){
  return Object.entries(barks).flatMap(([who,events])=>Object.entries(events).flatMap(([event,texts])=>

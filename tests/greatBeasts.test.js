@@ -1,5 +1,6 @@
 import {launch,pull} from '../shared/skiffs.js'
 import test from 'node:test'
+import {play} from './greatHunts.mjs'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
 import {clearing} from './huntSites.mjs'
@@ -71,32 +72,50 @@ test('a kill counts for both hunters including one down, even if they hear the s
 })
 
 test('a company can win with ordinary blades and one tick of input latency',()=>{
- const {world,game,team,e,tick,w,log}=hunters()
- let stage=0
- const moves=new Set()
- for(let i=0;e.hp&&i<380;i++){
-  const actions=[]
-  for(const p of team){
-   const q=p.travel
-   if(p.down||!q)continue
-   q.yaw=Math.atan2(e.x-q.x,q.z-e.z)
-   const d=Math.hypot(e.x-q.x,q.z-e.z)
-   const guard=e.wind>w.time&&e.wind-w.time<.32&&e.target===p.id
-   actions.push(()=>{
-    p.guard=guard
-    if(!guard&&i%7===0&&d<2.85)world.action(p,{type:'combat',move:'attack'})
-   })
-  }
-  tick()
-  for(const act of actions)act()
-  if(e.wind)moves.add(e.move)
-  stage=Math.max(e.stage,stage)
- }
+ const {crew:team,e,w,log,moves,stages,seconds}=play('redthroat')
+ assert.ok(seconds>40&&seconds<90)
  assert.ok(log.some(m=>m.kind==='parry'||m.kind==='block'))
- assert.ok(stage>0&&moves.size>=2)
+ assert.equal(stages.size,3)
+ assert.equal(moves.size,4)
  assert.equal(e.hp,0)
  assert.ok(team.every(p=>p.gifts.packscent))
- assert.ok(game.w.bodies.some(b=>b.actor===e.id))
+ assert.ok(w.province.bodies.some(b=>b.actor===e.id))
+})
+
+test('shots from a ledge draw a hook, even beyond the edge of the den',()=>{
+ for(const tool of ['bow','rifle']){
+  const {game,e,team:[p],tick,den}=hunters('irontusk',1)
+  const q=p.travel
+  Object.assign(q,{z:e.z+den.r+2,x:e.x,y:e.y+4})
+  p.tool=tool
+  const x=e.x,hp=e.hp
+  game.hit(e,q,80,tool==='bow'?'head':'pierce',{x,y:e.y+1.3,z:e.z},0,tool==='bow'?null:tool)
+  assert.ok(e.hp<hp&&e.flash>game.w.time)
+  tick(12)
+  assert.ok(Math.abs(e.x-x)>3)
+  assert.ok(!e.wind)
+ }
+})
+
+test('a clean counter draws more blood than a glancing blow and leaves a cut for a friend',()=>{
+ const {game,w,e,team}=hunters('redthroat')
+ const hit=p=>{
+  const before=e.hp
+  game.hit(e,p.travel,60,'cut',{x:e.x,y:e.y+1,z:e.z})
+  return before-e.hp
+ }
+ const glance=hit(team[0])
+ e.open=w.time+1.8
+ const counter=hit(team[0])
+ assert.ok(glance>0&&counter>glance*3)
+ assert.ok(e.open>w.time+.2&&e.open<w.time+.6)
+ assert.equal(hit(team[1]),counter)
+})
+
+test('standing and swinging through a warning loses both hunters but keeps their gear',()=>{
+ const {low,hits,e}=play('irontusk',2,true,false)
+ assert.ok(hits.every(n=>n>0)&&e.hp>0)
+ assert.deepEqual(low,[0,0])
 })
 
 test('only earned gifts work, a held gift expires on lost input and a howl spends Will once',()=>{
@@ -123,7 +142,7 @@ for(const kind of ['redthroat','irontusk'])test(kind+' leaves time to turn and p
  for(const o of Object.values(game.hunt.animals))if(o.den&&o.index)o.flee=w.time+100
  for(const [i,move] of den.moves.entries()){
   const d=i?2:5
-  Object.assign(e,{x:den.x,z:den.z,yaw:Math.PI,beat:i-1,wait:0,next:0,open:0,stun:0,warn:0,swung:0,target:p.id})
+  Object.assign(e,{x:den.x,z:den.z,yaw:Math.PI,beat:i,wait:0,next:0,open:0,stun:0,warn:0,swung:0,target:p.id})
   const q=p.travel
   Object.assign(q,{x:den.x,z:den.z+d,yaw:0,y:world.atlas.height(den.x,den.z+d)})
   p.guard=false;p.stamina=100
@@ -177,21 +196,7 @@ test('Iron-Tusk wakes Beast-Ward in both hunters and the quick wheel can only se
 })
 
 test('two swords can finish Iron-Tusk through blocks and parries',()=>{
- const {team,e,world,tick,log}=hunters('irontusk')
- const {w}=world
- const moves=new Set()
- for(let i=0;i<550&&e.hp;i++){
-  const guard=e.wind-w.time<.32&&e.wind>w.time?e.target:null
-  if(e.wind)moves.add(e.move)
-  tick()
-  for(const p of team){
-   if(p.down||!p.travel)continue
-   const q=p.travel
-   q.yaw=Math.atan2(e.x-q.x,q.z-e.z)
-   p.guard=guard===p.id
-   if(!p.guard&&i%6===0&&Math.hypot(e.x-q.x,e.z-q.z)<2.6)world.action(p,{type:'combat',move:'attack'})
-  }
- }
+ const {crew:team,e,log,moves}=play('irontusk')
  assert.ok(log.some(m=>m.kind==='parry'))
  assert.ok(moves.size>=2)
  assert.equal(e.hp,0)
@@ -437,20 +442,8 @@ for(const [kind,moves] of Object.entries({
 })
 
 test('two mauls can finish the Warden on foot with a tick of input delay',()=>{
- const {world,team,e,tick,w,game,log}=hunters('quarrywarden',2,600)
- for(const [i,p] of team.entries()){
-  p.gear.maul=1;p.tool='maul'
-  const x=e.x+2.3,z=e.z+(i?1:-1)
-  Object.assign(p.travel,{x,z,y:world.atlas.height(x,z),yaw:Math.atan2(e.x-x,z-e.z)})
- }
- for(let i=0;e.hp&&i<750;i++){
-  const guard=e.wind>w.time&&e.wind-w.time<.32
-  tick()
-  for(const p of team){
-   p.guard=guard
-   if(!guard&&i%11===0)world.action(p,{type:'combat',move:'attack'})
-  }
- }
+ const {world,crew:team,e,w,log}=play('quarrywarden')
+ const game=world.marches
  assert.equal(e.plates,4)
  assert.ok(log.some(m=>m.kind==='parry'||m.kind==='block'))
  assert.equal(e.hp,0)
@@ -462,8 +455,9 @@ test('two mauls can finish the Warden on foot with a tick of input delay',()=>{
  assert.equal(body.carryAt,w.province.taken[e.id])
  const bag=game.w.loot.find(b=>b.id===body.id)
  assert.equal(bag.goods.metal13,3)
+ const before=team[0].goods.metal13
  world.action(team[0],{type:'goods',op:'all',from:'loot',to:'pack',id:body.id})
- assert.equal(team[0].goods.metal13,3)
+ assert.equal(team[0].goods.metal13,before+3)
 })
 
 test('the axe can bite the trunk of a tree-height shepherd at eye level',()=>{

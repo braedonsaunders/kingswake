@@ -1,7 +1,7 @@
 import {followActor} from './webgpu/livingBatches.js'
 import {attribute,positionPrevious,uniform,smoothstep,vec2,vec3} from 'three/tsl'
 import * as T from 'three'
-import {single,whenReady} from './props.js'
+import {single,whenReady,propGeometryView} from './props.js'
 
 // Walk towards the bill. The goose faces +x,+z in the scan, so the
 // diagonal across its two feet runs the other way. Share one draw.
@@ -11,9 +11,8 @@ export function penBirds(root,kind,limit=36){
  let mesh,previous,dead=false
  whenReady(()=>{
   if(dead)return
-  const bird=single(kind,{close:true}).children[0],base=bird.geometry,geo=new T.BufferGeometry()
-  for(const k in base.attributes)geo.setAttribute(k,base.attributes[k])
-  geo.setIndex(base.index);geo.setAttribute('pose',poses)
+  const bird=single(kind,{close:true}).children[0],geo=propGeometryView(bird.geometry)
+  geo.setAttribute('pose',poses)
   const mat=bird.material.clone()
   previous=poses.clone()
   geo.setAttribute('previousPose',previous)
@@ -30,7 +29,7 @@ export function penBirds(root,kind,limit=36){
    positionPrevious.assign(step(attribute('previousPose','vec4')))
    return step(attribute('pose','vec4'))
   }}
-  mesh=new T.InstancedMesh(geo,mat,limit);mesh.count=0;mesh.frustumCulled=false;mesh.receiveShadow=true
+  mesh=new T.InstancedMesh(geo,mat,limit);mesh.count=0;mesh.visible=false;mesh.frustumCulled=false;mesh.receiveShadow=true
   followActor(mesh,7,{axis:axis.value,centre:centre.value,size:size.value})
   root.add(mesh)
  })
@@ -55,7 +54,12 @@ export function penBirds(root,kind,limit=36){
     poses.setXYZW(index,travel,stride,Math.cos(step),Math.max((want.graze||0)*(.65+.35*Math.sin(t*6)),sl*.45))
    }}
   },
-  show(n){if(mesh){mesh.count=Math.min(n,limit);previous.needsUpdate=poses.needsUpdate=mesh.instanceMatrix.needsUpdate=true}},
+  show(n){
+   if(!mesh)return
+   mesh.count=Math.min(n,limit)
+   mesh.visible=mesh.count>0
+   if(mesh.visible)previous.needsUpdate=poses.needsUpdate=mesh.instanceMatrix.needsUpdate=true
+  },
   dispose(){dead=true;if(mesh){mesh.geometry.dispose();mesh.material.dispose();mesh.dispose()}}
  }
 }

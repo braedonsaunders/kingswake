@@ -1,4 +1,7 @@
 // Repeatable frame-time benchmark across eight 20s trips at 1600x900 with 4x CPU throttle.
+// City gate at the ascent at noon and dusk, the quay and the gate.
+//   HEADED=1 NATIVE=1 SIZE=2560x1440 QUALITY=high CPU=1 SECS=12 TRIPS=square,dusk,quay,gate node tools/frames.mjs
+//   HEADED=1 NATIVE=1 SIZE=1600x900 QUALITY=low CPU=4 SECS=12 TRIPS=square,dusk,quay,gate node tools/frames.mjs
 // Usage:
 //   node tools/frames.mjs
 //   CPU=1 QUALITY=high SECS=60 TRIPS=deep-forest,horse-road,fly-low OUT_JSON=output/pace.json node tools/frames.mjs
@@ -661,6 +664,75 @@ for(const attack of [false,true]){
 // Keep the eight standard runs comparable. The same road also has a riding check.
 trips['horse-road']={...trips['buggy-road'],label:'Road on horseback',setup:ctx=>trips['buggy-road'].setup(ctx,'horse')}
 
+// Four fixed views through the city. The old gate moved uphill and
+// became the notice board. Stand eleven metres in front of either.
+for(const [id,x,z,turn,pitch,time] of [
+ ['square',-1.45,-22.9,.11,.17,580],['dusk',-1.45,-22.9,.11,.17,1500],
+ ['quay',0,30,.39,.04,580],['gate',0,null,0,.11,580]
+]){
+ trips[id]={
+  capital:true,label:'Capital · '+id,
+  setup({world,p,w,ashore}){
+   w.time=time;p.shipless=false;p.ship.active=false
+   const d=district(world.atlas.source,world.atlas.ports.find(o=>o.id==='crown'))
+   const mark=d.lots.find(l=>l.type==='gate'||l.type==='notice')
+   const q=d.world(x,z??mark.z+11)
+   ashore(q.x,q.z,d.ground(q.x,q.z),d.yaw+turn)
+   p.district='crown';p.travel.pitch=pitch
+  },
+  run:(v,secs)=>wait(1000*secs)
+ }
+}
+
+// Count a separate set of frames so that attributing draws does not
+// alter the timings. Indirect batches are absent from Three's counters.
+// Also count the ward geometry going into GPU culling, by material.
+async function capitalCost(page){
+ return page.evaluate(async()=>{
+  const r=window.KWR,g=window.kw,town=g.towns,info=r.info,orig=info.update,draw=r.backend.draw
+  const groups={},wards={},goods={},frames=60
+  let shadow=false
+  function add(list,key,n){
+   const o=list[key]??={calls:0,tris:0}
+   o.calls++;o.tris+=n
+  }
+  r.backend.draw=function(o,...args){
+   shadow=!!o.camera?.sunEye
+   return draw.call(this,o,...args)
+  }
+  info.update=function(o,n,k){
+   if(o?.isMesh){
+    let top=o
+    while(top.parent&&!top.parent.isScene)top=top.parent
+    const label=[shadow?'shadow':'view',top.name||top.type,o.crowdType||o.name||o.material?.name||o.material?.kw?.key||o.type].join('/')
+    add(groups,label,n*(k??1)/3)
+   }
+   return orig.apply(this,arguments)
+  }
+  try{
+   for(let i=0;i<frames;i++)await new Promise(resolve=>requestAnimationFrame(resolve))
+  }finally{info.update=orig;r.backend.draw=draw}
+  town.pick?.(o=>{
+   const geo=o.geometry
+   if(!geo)return
+   if(o.isGoods&&o.names&&o.lods){
+    for(const [i,name] of o.names.entries()){
+     if(o.broken?.has(i))continue
+     const a=goods[name]??={n:0,levels:[0,0,0]}
+     a.n++
+     for(const [j,lod] of o.lods[i].entries())a.levels[j]+=lod[1]/3
+    }
+    return
+   }
+   const key=o.material?.name||o.material?.kw?.key||o.name||'other'
+   add(wards,key,(geo.index?.count||geo.attributes.position?.count||0)*(o.isInstancedMesh?o.count:1)/3)
+  })
+  const eye=g.walker||{},lights=[]
+  g.scene.traverseVisible(o=>{if(o.isLight&&o.intensity>0)lights.push(o.name||o.type)})
+  return {frames,groups,wards,goods,lights,lamps:g.lamps?.info?.(),dark:g.lamps?.dark,day:g.day,time:g.w.time,people:town.count?.(),eye:[eye.x,eye.y,eye.z,eye.yaw,eye.pitch]}
+ })
+}
+
 async function runTrip(id){
  const t=trips[id]
  if(!t)throw Error('Unknown trip: '+id)
@@ -696,6 +768,7 @@ async function runTrip(id){
   const m1=await cdp.send('Performance.getMetrics')
   if(CPU>1)await cdp.send('Emulation.setCPUThrottlingRate',{rate:1})
   if(SNAP_DIR)await page.screenshot({path:`${SNAP_DIR}/${id}-end.png`})
+  const capital=t.capital?await capitalCost(page):undefined
   const frames=data.frames.slice(1)
   if(!frames.length)throw Error('No frames for '+id)
   const fMs=frames.map(f=>f.frameMs)
@@ -756,8 +829,8 @@ async function runTrip(id){
    shaderCompiles:data.pipelines.length,pipelineNames:data.pipelines,compileMs:data.compileMs,
    programs:`${data.programsStart}->${data.programsEnd}`,
    scaleStart:frames[0]?.scale||1,scaleEnd:frames.at(-1)?.scale||1,
-   parts:parts.slice(0,12),
-   topScene:data.topScene,
+   parts:capital?parts:parts.slice(0,12),
+   topScene:data.topScene,capital,
    spikes,slowFrames,slowestCallbacks,cpuOver25,
    errors:realErrors
   }
