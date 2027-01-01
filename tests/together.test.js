@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {newcomer} from '../shared/holds.js'
 import {holdAction} from '../server/holds.js'
 import {World} from '../server/world.js'
-import {journeys,placement} from '../shared/wayfarers.js'
+import {journeys,placement,travelling} from '../shared/wayfarers.js'
 import {tickTraffic,hitRoad,wayAction} from '../server/wayfarers.js'
 import {harm,neighbours,streetPeople} from '../server/citizens.js'
 import {siteById} from '../shared/sites.js'
@@ -121,7 +121,7 @@ test('two lethal hits on the same tick produce one body, one inventory and one k
 })
 
 test('a road party answers once and has only one reward and one purse',()=>{
- const {world,a,b}=pair(),j=journeys.find(j=>j.role==='axle'),{w}=world
+ const {world,a,b}=pair(),j=journeys.find(j=>j.role==='axle'&&travelling(j,605,placement(j,605))),{w}=world
  w.time=605;world.beats=5
  const v=placement(j,w.time)
  for(const p of [a,b]){p.travel={...v,x:v.x+2};p.gold=20;p.goods.wood=1}

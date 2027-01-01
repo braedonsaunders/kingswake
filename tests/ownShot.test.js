@@ -118,13 +118,13 @@ import {journeys} from '../shared/wayfarers.js'
 import {roadTargets,start} from '../server/wayfarers.js'
 import {neighbours} from '../server/citizens.js'
 import {sit} from '../src/rides.js'
-test('a rifle round finds the same sheep keeper or seated hotel driver on the page and in the world',()=>{
+test('a rifle round finds the same sheep keeper or seated wagon driver on the page and in the world',()=>{
  for(const road of [false,true]){
   const events=[],game=new World(null,m=>events.push(m)),p=game.add('shot','Fisher'),w=game.w.province
   game.w.time=630
   let t
   if(road){
-   const j=journeys.find(j=>j.role==='cab'),a=start(j,630)
+   const j=journeys.find(j=>j.role==='carrier'),a=start(j,630)
    game.traffic=new Map([[j.id,a]])
    t=roadTargets(game,a.v)[0]
   }else{

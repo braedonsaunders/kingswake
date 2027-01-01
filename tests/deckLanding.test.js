@@ -79,7 +79,7 @@ test('Every rail clears the gap to a player pier at five heights on a slow or a 
 
 test('A fast descending step meets the bridge, town pier, rock or bay before the water',()=>{
  const world=new World(),chart=world.atlas,v=world.w.province
- const b=crossings.find(o=>o.road===36),bridge=bridgePoint(b,b.mid)
+ const b=crossings[0],bridge=bridgePoint(b,b.mid)
  const port=chart.ports.find(o=>o.id==='west'),pier=pierside(chart,port,vessel(1,port)).gate
  const rock={x:-18321,z:2187,y:chart.height(-18321,2187)}
  const bay={x:0,z:0,y:1.93,id:93,done:true,kind:'deck',r:0,trestle:true}

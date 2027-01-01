@@ -10,7 +10,7 @@ import {makeWayMarks} from '../src/wayMarks.js'
 
 test('rain drains through bridge boards without changing the other timbers',()=>{
  const scene=new Scene(),oak=new MeshStandardMaterial(),rock=new MeshStandardMaterial()
- const span=bridges.find(b=>b.kind==='through'&&b.level>1&&b.w>5)
+ const span=bridges.find(b=>b.kind==='arch'&&b.level>0)
  // The stage takes the geometry out of the scene. Inspect the material
  // handed to it for the actual span, as well as the one prepared at load.
  const warm=new Set(),meshes=[]
