@@ -253,3 +253,18 @@ The Old Slip | [Pine-Reach](pictures/workshops/rook-press.jpg) | [The King’s G
 The automated players in `tests/townJobs.test.js` follow every choice path using the client conversation or object prompt and the server action, first alone and then with another player in the party. Both journals must agree and bonus cargo must reach both. Players move directly to the target coordinates. Supplies, tool and skill checks, cleared road encounters, victories and hunt gifts use fixtures. The dives use the dive action. Together they cover 466 town routes. The region test in `tests/jobs.test.js` also plays the 125 branches of the 99 original village jobs outside High-Anchor both solo and in company, adding 250 routes. The old journal test checks all 70 open pages and 90 endings from the 28 older town stories. Separate tests load two generations of open jobs, run each for 1,200 ticks and load them again.
 
 `tests/shops.test.js` checks keeper access, transactions, regional packs, the bath, horse and map services and samples the five hillside floors. `tests/shopTour.mjs` takes the room pictures. `tests/handiwork.mjs` checks all six hand interactions on a level pier. They use the existing interact command. No key was reassigned.
+
+## Performance and limits
+
+One reserved slot ran both High-Anchor market walks back to back with the same fonts and assets. Each used the balanced preset at 1600 × 900, fourfold CPU slowdown and a ten-second walk from the market entrance. The older code was `07cbae5b4`. The second run used this branch including the other work merged from local `next` through `e4ce90844`.
+
+Run | Median frame | 95th percentile | 99th percentile | Worst | Median draw calls
+--- | ---: | ---: | ---: | ---: | ---:
+Earlier lake | 41.0 ms | 58.3 ms | 74.3 ms | 132.2 ms | 284
+Combined lake | 45.2 ms | 70.2 ms | 141.4 ms | 194.5 ms | 294
+
+The combined walk was slower and had a visible hitch. Scene rendering accounted for 149.4 ms of its worst frame. The crowd and town both drew more triangles. This comparison includes the other changes on the lake and cannot assign that increase to individual features. It does not establish smooth play on an RTX 2050. An earlier, separate trial gave an opposite change in the median with a larger worst frame again. Its older build fell back to default fonts, so that trial is excluded from the table.
+
+The server timing covers `tickJobs` alone with two players and the same first eight open jobs each. After 3,000 warmup calls, the median of seven batches of 8,000 was 0.00173 ms before and 0.00176 ms after.
+
+Town jobs share the shop ledge and some objects sit behind the hanging lamp from the doorway. Several trades still share cabinetry. The player can see the shelf on a return visit. The hand activities were tested separately from the journal routes and may share space with a passer-by in a crowded spot.
