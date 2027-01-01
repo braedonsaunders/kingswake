@@ -3,10 +3,10 @@ import {sites,toWorld} from '../shared/sites.js'
 import {distance} from '../shared/rules.js'
 import {fighters,shelter} from '../shared/combat.js'
 
-const watches=sites.filter(s=>s.settle?.watch)
-const awake=(world,p)=>p&&p.hp>0&&!p.down&&!p.resting&&!world.still.has(p.id)&&!p.flight&&!p.soar
+export const watches=sites.filter(s=>s.settle?.watch)
+export const awake=(world,p)=>p&&p.hp>0&&!p.down&&!p.resting&&!world.still.has(p.id)&&!p.flight&&!p.soar
 const welcomed=(site,p)=>(p.standing?.[site.settle.race]??0)>=site.settle.watch.standing
-function sentry(w,site,at,group){
+export function sentry(w,site,at,group){
  const kind='bandit',hp=fighters[kind].hp
  const e={...at,kind,hp,full:hp,id:++w.serial,people:site.settle.race,group,name:site.name+' watch',wild:true,
   index:0,angle:site.yaw+Math.PI,walk:0,wind:0,next:w.time+.8,beat:0,calm:true}
@@ -21,7 +21,7 @@ export function keepWatch(game,players,{duel,approach,move}){
  for(const s of watches){
   const group='watch:'+s.id,post=s.settle.watch
   let e=w.enemies.find(o=>o.group===group)
-  const nearby=players.filter(q=>distance(s,q)<1500&&awake(world,world.active.get(q.id)))
+  const nearby=players.filter(q=>!q.row&&distance(s,q)<1500&&awake(world,world.active.get(q.id)))
   if(!nearby.length&&!e)continue
   const state=w.encounters[group]??={}
   if(!e){

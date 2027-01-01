@@ -119,6 +119,7 @@ export const bank={
  'guard-whistle':b('whistle',.5,160,{late:1,air:.4}),snatch:b('snatch',.5,16,{late:1}),mark:b('mark',.5,200,{late:1}),wings:b('wings',.42,50,{late:1}),squirrel:b('squirrel',.4,46,{late:1}),bats:b('bats',.34,36,{late:1}),
 splutter:b('splutter',.5,24,{late:1}),
  note0:b('note0',.56,320,{late:1,air:.35}),note1:b('note1',.56,320,{late:1,air:.35}),note2:b('note2',.56,320,{late:1,air:.35}),note3:b('note3',.56,320,{late:1,air:.35}),
+ 'krell-cry':b('eagle',.58,140,{late:1,air:.4}),'bone-chimes':b('bell-ship',.26,19,{late:1}),
  eagle:b('eagle',.34,520,{late:1,air:.4}),heron:b('heron',.5,260,{late:1,air:.4}),baa:b('baa',.36,120,{late:1,air:.3}),blow:b('blow',.42,120,{late:1,air:.3}),otter:b('otter',.36,90,{late:1,air:.3}),
  cluck:b('cluck',.3,26,{late:1}),squawk:b('squawk',.46,50,{late:1,air:.3}),cockcrow:b('cockcrow',.42,420,{late:1,air:.35}),moo:b('moo',.4,340,{late:1,air:.35}),
  chitter:b('chitter',.36,50,{late:1}),spray:b('spray',.5,40,{late:1}),plod:b('plod',.36,40,{late:1}),

@@ -87,7 +87,7 @@ export function ledge(m,p,kit){
    const {t,g,eye}=env
    if(t<next||Math.hypot(eye.x-front.x,eye.z-front.z)>16)return
    next=t+5+11*hash(seed,Math.floor(t))
-   g.sound?.emit('bell-ship',{at:{...at,y:kit.site.y+m.y+h},rate:2.25+.51*hash(seed,t),v:.13,r:19})
+   g.sound?.emit('bone-chimes',{at:{...at,y:kit.site.y+m.y+h},rate:2.25+.51*hash(seed,t),v:.13,r:19})
   }
  }
 }

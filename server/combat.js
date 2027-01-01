@@ -64,6 +64,7 @@ const exposed=(game,players)=>game.below?.size?players.filter(p=>!game.below.has
 // Only persistent results belong in the save. A guard edge, an arrow in
 // flight, or an outstanding attack must never be inherited on reconnect.
 export function initCombat(game){
+  game.w.enemies=game.w.enemies.filter(e=>!e.shadow)
   game.w.encounters??={}
   for(const c of camps)game.w.encounters[c.id]??={}
   // A reconnect must never take damage from a windup it couldn't see.
@@ -559,7 +560,7 @@ function defend(game,p,e,damage,move,from=e){
   if(now<state.evadeUntil){
     emit(game,'evade',{id:p.id,enemy:e.id,at:point(p,1.1)})
     if(move!=='arrow'&&move!=='shot')e.open=now+.69
-    return
+    return 'evade'
   }
   const result=meet(p,state,now,move,dot(p,from,-p.yaw)),parry=result==='parry',block=result==='crack'
   const at=point(p,1.32)
@@ -570,7 +571,7 @@ function defend(game,p,e,damage,move,from=e){
       e.open=e.stun
     }
     if(p.perks.guard&&parry&&move!=='arrow')impact(game,e,p,24,'riposte',point(e,1.18),.22)
-    return
+    return result
   }
   if(p.safe>game.w.time)return
   if(move==='shove'&&!steady(p))p.stagger=now+.48
@@ -890,7 +891,7 @@ function release(game,e,p,stats){
     emit(game,'miss',{enemy:e.id,at:point(e,1.35)})
     return
   }
-  const damage=e.danger==='hammer'?47:e.danger==='axe'?45:e.danger==='blade'?32:e.danger==='marksman'?(e.lastStand?44:39):knife?8:stats.damage+(crush?10:0)
+  const damage=e.shadow?6:e.danger==='hammer'?47:e.danger==='axe'?45:e.danger==='blade'?32:e.danger==='marksman'?(e.lastStand?44:39):knife?8:stats.damage+(crush?10:0)
   defend(game,p,e,damage,e.move)
   if((e.command==='gate'||e.danger==='axe')&&e.move==='shove'&&e.target===p.id&&!(now<e.open)){
     e.follow=now+1.42;e.second=e.danger==='axe'?'cut':'crush';e.next=now+.42
@@ -1134,7 +1135,7 @@ export function tickCombat(game){
   roadsAtNight(game,players)
   outlawTick(game,players,outlawOps)
   for(const e of w.enemies){
-    if(e.hp<=0||e.contact||e.flight)continue
+    if(e.hp<=0||e.contact||e.flight||e.shadow)continue
     if(e.bank){swimAshore(game,e,approach);continue}
     if(e.deck){game.onDeck(e);continue}
     if(e.cave){tickCaveEnemy(game,e,players,{duel,visible});continue}

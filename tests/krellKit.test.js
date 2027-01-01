@@ -37,5 +37,5 @@ test('a distant nest keeps the vane in one timber batch and the near one has wor
  kit.site={y:5}
  kit.turn(env)
  kit.turn(env)
- assert.deepEqual(heard,['bell-ship'])
+ assert.deepEqual(heard,['bone-chimes'])
 })

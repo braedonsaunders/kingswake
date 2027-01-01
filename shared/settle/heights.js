@@ -15,7 +15,7 @@ function watch(id,name,x,z,yaw,text,keeper,seed,hold=false){
  }
  paths.push([0,0,0,-5,1.3],[-6,1,0,0,1],[0,0,5,-3,1])
  return {id,name,x,z,yaw,r:86,detail:133,view:1120,fixed:true,race:'krell',on:'bush',size:hold?'cluster':'camp',
-  kind:hold?'Krell stronghold':'Krell outpost',text,watch:{x:-2,z:10,range:24,standing:1},
+  kind:hold?'Krell stronghold':'Krell outpost',text,watch:{x:-2,z:10,range:24,standing:1,patrol:hold?3950:1750},
   ...(hold?{}:{household:{size:'post',why:'One keeper tends the nest while the watch is out.'}}),
   open:[{x:0,z:0,r:hold?29:18}],buildings,paths,
   props:[{id:'flame',type:'fire',x:5,z:2},{id:'line',type:'fishrack',x:7,z:-4,a:-.63},

@@ -1,5 +1,5 @@
 import {wingPose,silhouette} from './wingPose.js'
-import {outfit} from './wardrobe.js'
+import {single} from './props.js'
 import {seeded} from '../shared/rules.js'
 import {riverChain} from './camps.js'
 import {livery,kit,wrap} from './bandColours.js'
@@ -154,6 +154,7 @@ export function road(scene,chart,g){
  const news=aftermath(scene,chart,g)
  const sluice=marches.find(c=>c.kind==='mouth'),chain=riverChain(scene,sluice)
  const actors=new Map(),debris=impacts(scene,g)
+ const stones=new Map()
  const light=new T.PointLight(0xff943a,0,6,1.6)
  scene.add(light)
  // Strike timing, ballistic effects and camera work, in the travel frame.
@@ -175,11 +176,25 @@ export function road(scene,chart,g){
  g.actorOf=id=>actors.get(id)
  let combat
  function update(dt,camera){
+  for(const e of g.w.province.enemies||[]){
+   const stone=e.shadow?.stone
+   if(!stone||e.shadow.phase!=='warn')continue
+   let rock=stones.get(e.id)
+   if(!rock){
+    rock=new T.Mesh(new T.IcosahedronGeometry(.12),new T.MeshStandardMaterial({color:0x736862}))
+    scene.add(rock);stones.set(e.id,rock)
+   }
+   const t=Math.max(0,g.w.time-e.shadow.at)
+   rock.position.set(stone.x+stone.dx*t,stone.y-4.905*t*t,stone.z+stone.dz*t)
+  }
+  for(const [id,rock] of stones)if(!g.w.province.enemies.some(e=>e.id===id&&e.shadow?.phase==='warn'&&e.shadow.stone)){
+   rock.removeFromParent();rock.geometry.dispose();rock.material.dispose();stones.delete(id)
+  }
   news(camera.position)
   chain(camera.position,g.w.province?.encounters?.[sluice.id])
   debris.update(dt)
   // From the helm, a friend over the rail can be watched but not helped.
-  const p=g.walker||g.mode==='nav'&&(g.p.ship?.board?.foot||g.w.province.enemies?.some(e=>e.flight||e.group?.startsWith?.('haven-')&&distance(e,camera.position)<90))&&camera.position
+  const p=g.walker||g.mode==='nav'&&(g.p.ship?.board?.foot||g.w.province.enemies?.some(e=>e.flight||e.shadow||e.group?.startsWith?.('haven-')&&distance(e,camera.position)<90))&&camera.position
   if(!p){
    light.intensity=0
    if(actors.size){
@@ -222,6 +237,15 @@ export function road(scene,chart,g){
     a.group.rotation.y=at.angle??e.angle
    }
    if(a.far){wingPose(a,e,dt,g.w.time);continue}
+   if(e.shadow?.fish){
+    if(!a.fish){a.fish=single('trout');a.group.add(a.fish)}
+    a.fish.visible=e.shadow.phase==='take'||e.taken==='fish'
+    if(e.taken==='fish')a.fish.position.set(0,.12,-.15)
+    else{
+     a.fish.position.copy(e.shadow.fish)
+     a.group.worldToLocal(a.fish.position)
+    }
+   }
    // What somebody is making off with.
    if(!e.load!==!a.sack){if(e.load){a.sack=shouldered();const b=a.group.getObjectByName('chest');a.sack&&b?.add(a.sack);a.lug??=errand(a.group)}else{a.sack.removeFromParent();a.sack=null}}
    // Night-only handheld sentry lantern (hidden by day and in combat).
