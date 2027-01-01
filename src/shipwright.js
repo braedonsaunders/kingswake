@@ -1,4 +1,4 @@
-import {carriesBoat,jollyId} from '../shared/shipTrades.js'
+import {markedSide,carriesBoat,jollyId} from '../shared/shipTrades.js'
 import {lines} from './shipLines.js'
 import {deckTent} from './deckTent.js'
 import {envelope,relicRadius} from './balloon.js'
@@ -645,7 +645,7 @@ function device(g,role,ink,trim){
 const dye=(colour,fallback)=>Number.isInteger(colour)?'#'+(colour&0xffffff).toString(16).padStart(6,'0'):fallback
 // Paint a single, reusable stern cloth. A change at the halyard never
 // rebuilds the boat, resets a sail or changes the victory pennants.
-function paintFlag(m,id){
+export function paintFlag(m,id){
  const g=m.map.image.getContext('2d'),p=peoples[id],paint=dye(p.dye),trim=dye(p.trim)
  const mark=flagsOfLake[id].mark
  g.save()
@@ -2234,6 +2234,7 @@ function* construction(root,own,sheets,s,detail,lamps){
  const guns=armament(root,b,s,k,palette.gilt)
  yield
  const gear=yield* fitout(root,b,fine,s,k,deck,lights,linesPool.add)
+ let cut
  const jolly=carriesBoat(s.hull)&&shipBoat(root,b,k,deck,palette)
  yield
  const plate=nameboard(root,b,s,k,back)
@@ -2297,6 +2298,18 @@ function* construction(root,own,sheets,s,detail,lamps){
   spot:id=>crew.spot(id),stand:id=>crew.stand(id),
   update(s,t,dt,wave,aim=null,helm=false,day=1,worldTime=t,list=null,skiffs){
    root.visible=true
+   const hit=markedSide(s,worldTime)
+   if(hit){
+    if(!cut){
+     const sign=new Mason()
+     for(const e of sides)sign.beam('fire',0xffdc73,[0,-.3,0],[0,.34,e*.41],.099)
+     cut=sign.finish(palette);root.add(cut)
+    }
+    const end=clamp((s.hitZ||0)/k.half,-.95,.95)
+    cut.position.set(...k.skinAt(hit,end,.86,.16))
+    cut.rotation.y=Math.atan2(k.width(end+.012)-k.width(end-.012),k.half*.024)*hit
+   }
+   if(cut)cut.visible=!!hit
    if(jolly)jolly.visible=!skiffs?.[jollyId(s)]
    const {yaw,x,z}=s,far=away(x,root.position.y+3,z)
    fitDeck(s,far);room.update(s,dt,far,t);lower?.update(s,far)

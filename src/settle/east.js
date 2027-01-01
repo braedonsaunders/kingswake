@@ -16,26 +16,62 @@ function cedarSlip(kit,pr){
    m.box('oak',grey[k%3],0,-.15+k*.24,cz,w,.24,d)
   }
  }
- // Keel, stempost and transom seated squarely on the cribbing
- m.box('oak',0x7a5634,0,.57,0,.28,.34,11.2)
- m.beam('oak',0x7a5634,[0,.68,5.4],[0,2.85,6.1],.26,.28)
- m.box('oak',0x8a643f,0,.9,-5.5,2.6,1.65,.18)
- // Steam-bent white oak ribs (13 frames along the hull, tapered fore and aft)
- for(let i=-6;i<=6;i++){
-  const rz=i*.84,t=1-(i/6.8)**2,half=maxHalf(t)
-  for(const s of sides){
-   m.beam('oak',peeled[1],[0,.82,rz],[s*half*.68,1.15,rz],.09,.12)
-   m.beam('oak',peeled[1],[s*half*.68,1.15,rz],[s*half,2.45,rz],.09,.12)
-  }
-  // Lower garboard planking laid on both sides; upper strakes left open to show ribs
-  if(i<6){
-   const rz2=(i+1)*.84,t2=1-((i+1)/6.8)**2,h2=maxHalf(t2)
+ // Mairi's iron pigs and the purchase that rolls the Lady on her pads.
+ const basket=m.at(2.34,.05,-1)
+ basket.box('oak',grey[0],0,0,0,.84,.12,1.47)
+ for(const e of sides){
+  basket.box('oak',peeled[1],e*.39,.12,0,.07,.45,1.5)
+  basket.box('plain',iron,0,.09,e*.68,.87,.48,.084)
+  m.beam('oak',peeled[0],[e*.46,.44,-3],[e*1.52,.98,-3],.18,.54)
+ }
+ for(let i=0;i<4;i++)basket.box('plain',iron,0,.12,(i-1.5)*.31,.67,.53,.24)
+ m.facets('oak',grey[1],4.26,-.18,.8,.54,1.32,.39,12)
+ for(let i=0;i<8;i++)m.facets('hemp',peeled[1],4.26,.42+i*.07,.8,.53,.059,.52,14)
+ m.box('oak',peeled[0],4.26,1.13,.8,1.64,.093,.085)
+ const build=frame=>{
+  const m=frame.at(0,-.57,0)
+  m.facets('oak',grey[0],0,.58,.8,.18,6.7,.098,10)
+  m.facets('brass',brass,0,7.24,.8,.141,.32,.15,8)
+  for(const e of sides)m.beam('hemp',grey[1],[0,6.9,.8],[0,1.17,4.86*e],.037)
+  // Keel, stempost and transom seated squarely on the cribbing
+  m.box('oak',0x7a5634,0,.57,0,.28,.34,11.2)
+  m.beam('oak',0x7a5634,[0,.68,5.4],[0,2.85,6.1],.26,.28)
+  m.box('oak',0x8a643f,0,.9,-5.5,2.6,1.65,.18)
+  // Steam-bent white oak ribs (13 frames along the hull, tapered fore and aft)
+  for(let i=-6;i<=6;i++){
+   const rz=i*.84,t=1-(i/6.8)**2,half=maxHalf(t)
    for(const s of sides){
-    m.beam('oak',0x9b7449,[s*half*.42,.98,rz],[s*h2*.42,.98,rz2],.07,.24)
-    m.beam('oak',0x8e6840,[s*half*.76,1.38,rz],[s*h2*.76,1.38,rz2],.07,.24)
+    m.beam('oak',peeled[1],[0,.82,rz],[s*half*.68,1.15,rz],.09,.12)
+    m.beam('oak',peeled[1],[s*half*.68,1.15,rz],[s*half,2.45,rz],.09,.12)
+   }
+   // Lower garboard planking laid on both sides; upper strakes left open to show ribs
+   if(i<6){
+    const rz2=(i+1)*.84,t2=1-((i+1)/6.8)**2,h2=maxHalf(t2)
+    for(const s of sides){
+     m.beam('oak',0x9b7449,[s*half*.42,.98,rz],[s*h2*.42,.98,rz2],.07,.24)
+     m.beam('oak',0x8e6840,[s*half*.76,1.38,rz],[s*h2*.76,1.38,rz2],.07,.24)
+    }
    }
   }
  }
+ if(kit.moving){
+  const boat=kit.moving(build,x,y0+.57,z,a)
+  boat.rotation.order='YXZ'
+  const prev=kit.turn
+  const line=kit.moving(b=>b.beam('hemp',peeled[0],[0,0,0],[0,1,0],.052),x,y0,z,a)
+  line.rotation.order='YXZ'
+  let roll=0
+  kit.turn=env=>{
+   prev?.(env)
+   const work=env.g.p?.jobs?.open?.['sunday.pads']
+   roll+=((work?.s>=3&&work.s<=4?-.47:0)-roll)*.11
+   boat.rotation.z=roll
+   const dx=-6.74*sin(roll)-4.26,dy=6.74*cos(roll)-.28
+   line.scale.y=Math.hypot(dx,dy)
+   line.rotation.z=Math.atan2(-dx,dy)
+   line.position.set(x+4.26*cos(a)+.8*sin(a),y0+.85,z-4.26*sin(a)+.8*cos(a))
+  }
+ }else build(m.at(0,.57,0))
  // Brass steam-whistle pipe rising through Kerr's smithy roof
  const sy=ground(-15,6),sm=b.at(-15,sy,6,.45)
  sm.round('plain',iron,1.6,3.2,-.6,.065,2.1,.065,8)

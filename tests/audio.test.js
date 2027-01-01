@@ -54,8 +54,9 @@ test('every effect, bed, track and stinger exists and nothing is left over',()=>
  for(const k of tree())if(k.endsWith('.mp3')&&!k.startsWith('voice/'))assert.ok(names.has(k),k+' is not used')
  const size=tree().reduce((n,k)=>n+statSync(new URL(k,home)).size,0)/1e6
  // Fetched one at a time as they are wanted, so this only guards the download as a whole.
- // The people of three hundred villages and camps have a voice each, greetings and all: 65 MB of it.
- assert.ok(size<400,size+' MB of sound')
+ // The people of three hundred villages and camps have a voice each, greetings and all, and the orcs
+ // have 56 MB more. Smaller files come before the other peoples do.
+ assert.ok(size<500,size+' MB of sound')
 })
 test('every bed and key the game asks for is known',()=>{
  const fx=list('fx'),text=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8')

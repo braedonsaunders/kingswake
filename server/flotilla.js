@@ -5,7 +5,10 @@ import {isPeople,founders} from '../shared/peoples.js'
 import {roles,signals,muster,officer,wage,recruit,companyLimit,berths as berthsOf} from '../shared/officers.js'
 import {pay} from './goods.js'
 import {district} from '../shared/streets.js'
-import {buildLock} from '../shared/shipTrades.js'
+import {onStocks,atPost,stocks} from '../shared/longSlip.js'
+import {rankOf} from '../shared/orders.js'
+import {balance} from '../shared/slipPatterns.js'
+import {buildLock,hullRunes} from '../shared/shipTrades.js'
 import {vessel,design,hulls,supply,range,specs,nearest,offset,tiedToPort} from '../shared/navy.js'
 import {mooring,harbours,harbour} from '../shared/harbours.js'
 import {canBoard,gangway} from '../shared/gangway.js'
@@ -263,7 +266,17 @@ export function takeShip(world,p,s){
  if(join)Object.assign(back,{escort:p.id,signal:'Follow'})
  return true
 }
+export function cutRune(world,p,a){
+ const s=p.ship
+ if(s.active||s.rev!==a.rev||s.uid!==a.uid||!Object.hasOwn(hullRunes,a.key)||rankOf(p,'wakewrights')<4)return
+ s.rune=a.key;s.rev++
+ world.msg(s.rune==='even'?balance(s):hullRunes[a.key].join(' · '),'build',p.id)
+}
 export function fleetAction(world,p,a,board){
+ if(a.op==='rune'){
+  if(!p.mate&&p.hp>0&&!p.down&&!p.flight&&atPost(p.travel)&&onStocks(p.ship))cutRune(world,p,a)
+  return
+ }
  if(!['send','take'].includes(a.op))return orders(world,p,a)
  const q=p.travel,{w}=world,now=w.time
  const fail=text=>world.msg(text,'',p.id)
@@ -286,7 +299,16 @@ export function fleetAction(world,p,a,board){
  if(tiedToPort(w,p))return fail('Finish your voyage before sending for '+s.name+'.')
  if(p.requestAfter>now)return fail('Wait a moment before sending for another ship.')
  p.requestAfter=now+2
- const to=destination(world,p,s,q)
+ if(a.blocks){
+  if(!atPost(q)||p.ship!==s||rankOf(p,'wakewrights')<3)return fail('Framers can use the east capstan on foot.')
+  // Include moving ships and a second request on this same tick. The
+  // ordinary cached list of moored neighbours cannot see either.
+  const ships=[]
+  for(const [,o] of shipsOf(world))if(o!==s&&!o.eta&&range(o,stocks)<90)ships.push({...specs(o),x:o.x,z:o.z,yaw:o.yaw,id:o.id})
+  if(!floatable(world.atlas,stocks,specs(s))||!soundings(world.atlas,s,{land:w.province,ships})(stocks))
+   return fail('Wait for the east cradle to clear.')
+ }
+ const to=a.blocks?stocks:destination(world,p,s,q)
  if(!to)return fail('There is no deep water nearby. Move closer to the lake.')
  if(range(s,to)<2||to.port===s.port&&!s.active&&!s.waiting)return fail(s.name+' is already here.')
  // She is there at once. Nobody waits on a beach for a boat, and no bay is
@@ -297,6 +319,7 @@ export function fleetAction(world,p,a,board){
  delete s.rented;delete s.waiting;delete s.destination
  if(to.port){if(s.known&&!s.known.includes(to.port))s.known.push(to.port)}else s.waiting=true
  s.anchor=false;s.rev++
+ if(a.blocks)return fail(s.name+' is on the blocks. Walk up the plank and take the wheel to release her.')
  fail(s.name+(to.port?' is at the pier.':' is here, with a ladder down.'))
 }
 // Use the call-out pilot in reverse. A blocked channel means a harbour

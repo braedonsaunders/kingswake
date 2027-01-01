@@ -307,7 +307,7 @@ export function sayAt(at,v,r=1.5){
 export function makeThrong(scene,{quality='balanced',room=160,close=quality==='low'?5:10,most=quality==='low'?2:quality==='high'?8:6,renderer=null}={}){
  // The figure and prop libraries can also be loaded from a single guard.
  for(const name of rack)grips['hat_'+name]??={on:HEAD,fit:setOf(name)}
- const coats=()=>[coatOf('hollowking'),coatOf('lasthatch'),coatOf('horse'),coatOf('bear'),coatOf('beaver'),coated(coatOf('horse'),'chestnut'),dogCoat({name:'',coat:0}),catCoat(0)]
+ const coats=()=>[coatOf('hollowking'),coatOf('lasthatch'),coatOf('reddrummer'),coatOf('horse'),coatOf('bear'),coatOf('beaver'),coated(coatOf('horse'),'chestnut'),dogCoat({name:'',coat:0}),catCoat(0)]
  const skin=livingBatches(scene,renderer,{fabric,crowdCloth,headSheet,coats,warmHat,piece,basketCloth,iron,timberSkin,single,get bones(){return ledger()},now:crowdClock,wide:()=>sharedLight(renderer).shadows.wide.shadow.camera})
  const root=new T.Group();root.name='Throng';root.matrixAutoUpdate=false;scene.add(root)
  // Group instanced meshes by shader so tree-order shadow passes keep one program bound.
