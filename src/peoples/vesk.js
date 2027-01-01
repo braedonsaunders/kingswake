@@ -164,7 +164,7 @@ function roof(b,p,l,h,style,stage){
   hump(b.at(x,y+1.23,z),W,D,R,l.roof,seed+62,stage,{small:true,drop:.42})
   y+=1.23+R
  }
- if(!stage&&(style!==0||top)){
+ if(!stage&&p.use!=='mill'&&(style!==0||top)){
   b.facets('rock',l.rock,x,y-.47,z,.57,1.26,.36,8,false)
   b.facets('oak',peat,x,y+.74,z,.44,.23,.49,8)
   if(p.use==='inn'||rng()<.62)b.effect('smoke',x,y+.99,z,.71)

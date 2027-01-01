@@ -1,9 +1,9 @@
-// The neck of the wooded spit in West Bay. The south cove takes the deep
-// hulls. A second, shallower opening to the north is for the livestock.
+// The neck of the wooded spit in West Bay. The long inlet to the north
+// opens west. Its south bank keeps the slip in the lee of the rock.
 export const powderName='Powder Quay'
 export const powderPort={
  id:'powder',name:powderName,kind:'market',people:['human','orc','elf','dwarf','vesk','krell'],
- landX:-21862,landZ:-234.7,x:-21862,z:-124.7,yaw:0
+ landX:-21798,landZ:-312.512,x:-21863.6915,z:-400.7425,yaw:-1.46
 }
 
 // All coordinates are on the same town grid as the market. Use the
