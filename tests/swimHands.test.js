@@ -5,6 +5,28 @@ import {makeHands} from '../src/hands.js'
 import {makeSwimHands} from '../src/swimHands.js'
 import {makePerson} from '../src/people.js'
 
+test('a first climb from shallow water reaches and pulls before any swimming stroke',()=>{
+ const hands=makeHands(),arms=[]
+ const swim=makeSwimHands(()=>{
+  const arm=hands.swimArm()
+  arms.push(arm)
+  return arm
+ })
+ const game={p:{gear:{},worn:{}},haul:{t:0},clock:1}
+ for(const t of [0,.25,1]){
+  game.clock=1+t
+  game.haul.t=t
+  swim.update(1/60,game,16/9)
+  swim.scene.updateMatrixWorld()
+  for(const {hand,sleeve} of arms){
+   assert.ok(hand.matrixWorld.elements.every(Number.isFinite))
+   assert.ok(sleeve.matrixWorld.elements.every(Number.isFinite))
+   if(t===.25)assert.ok(hand.position.y>0)
+   if(t===1)assert.ok(hand.position.y< -4)
+  }
+ }
+})
+
 test('swim arms share geometry, keep armour and alternate at speed',()=>{
  const hands=makeHands(),arms=[]
  const swim=makeSwimHands(()=>{

@@ -79,22 +79,44 @@ test('the server checks distance, waking hours, buildings and repeat sightings',
  v.builds.length=0;spot();spot()
  assert.deepEqual(p.beasts,['sheep']);assert.equal(p.gold,gold+3)
 })
-test('the fisher and the old snapper plant each foot on the surveyed rock as they breathe',()=>{
+test('the great beasts plant each foot on the surveyed rock as they breathe',()=>{
  const floor=(x,z)=>a.height(x,z)
- for(const [kind,x,z] of [['borrower',-33548,2679],['longcarry',-12722,10718]]){
+ for(const [kind,x,z] of [['borrower',-33548,2679],['longcarry',-12722,10718],['reddrummer',-2649,-12855],['lasthatch',42365,2759]]){
   const b=makeBeast(kind),yaw=-2.39,u=Math.sin(yaw),v=Math.cos(yaw)
   b.group.position.set(x,floor(x,z),z)
   b.group.rotation.set(Math.atan2(floor(x-u,z-v)-floor(x+u,z+v),2),yaw,0,'YXZ')
+  const feet=Object.keys(b.bones).filter(k=>/^foot/.test(k))
+  if(!feet.length)feet.push('bf-1','bf1','ff-1','ff1')
+  assert.equal(feet.length,kind==='lasthatch'?6:kind==='reddrummer'?2:4)
   for(let i=0;i<50;i++){
    b.update(i*.1,.1,0,{floor},7)
    b.group.updateMatrixWorld(true)
-   for(const k of ['bf-1','bf1','ff-1','ff1']){
+   for(const k of feet){
     const p=b.bones[k].localToWorld(new T.Vector3(0,-cast[kind].joints[k][2],0))
     assert.ok(Math.abs(p.y-floor(p.x,p.z))<.001,kind+' '+k)
    }
   }
   b.dispose()
  }
+})
+
+test('both pairs of mayfly wings keep their film on the frame and lose it at distance',()=>{
+ const a=makeBeast('lasthatch'),b=makeBeast('lasthatch')
+ a.update(1,.1,0,{},5);b.update(2,.1,0,{},150)
+ for(const side of [-1,1]){
+  const name='wing'+side,wing=a.bones[name],film=wing.children[0],far=b.bones[name].children[0]
+  assert.equal(film.geometry,far.geometry)
+  assert.ok(film.visible&&!far.visible)
+  const [,x,y,z]=cast.lasthatch.joints[name],p=film.geometry.attributes.position
+  const vertices=Array.from({length:p.count},(_,i)=>new T.Vector3().fromBufferAttribute(p,i))
+  for(const grid of cast.lasthatch.fingers)for(const edge of [grid[0],grid.at(-1)]){
+   for(const [u,v,w] of edge){
+    const tip=new T.Vector3(-side*u-x,v-y,-w-z)
+    assert.ok(vertices.some(q=>q.distanceTo(tip)<.0001))
+   }
+  }
+ }
+ a.dispose();b.dispose()
 })
 
 test('at walking speed a planted hoof stays put through the middle of its stance',()=>{

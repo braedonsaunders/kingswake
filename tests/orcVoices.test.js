@@ -18,6 +18,7 @@ import {lawPart} from '../shared/orcLaw.js'
 import {counterReply} from '../shared/orcCounter.js'
 import {inventory} from '../tools/audio/recast.mjs'
 import {cast,unspoken} from '../tools/audio/script.mjs'
+import {isFrenchName} from '../shared/quebec.js'
 
 const {rows,shared,handlers,lines}=inventory()
 const script=new Map(lines.map(q=>[q.key,q]))
@@ -60,7 +61,7 @@ test('keeper replies retain each old cue and the new wording plays under their o
   for(let i=1;i<13;i++){
    const text=counterReply(r.name,i),key=partKey(text,r.slot),l=script.get(key)
    assert.equal(l?.clips[0].text,text,r.name+' '+i)
-   assert.equal(l.clips[0].who,r.slot)
+   assert.equal(l.clips[0].who,isFrenchName(r.name)?r.name:r.slot)
    assert.equal(sound.performance({lines:{[key]:l.clips}},text,r.name),l.clips)
   }
  }
