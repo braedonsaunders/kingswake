@@ -106,3 +106,31 @@ test('a canoe carries a single paddle at each thwart and follows the old seats',
   assert.ok(i?p.x>0:p.x<0)
  }
 })
+
+test('the Quiet Acre and the Salt Stair seat people where the beds and benches are',async()=>{
+ await import('../tools/solidBake.mjs')
+ const {placesIn}=await import('../shared/settle/interiors.js')
+ const {Mason}=await import('../src/portsMason.js')
+ const {croft}=await import('../src/settle/buildings.js')
+ for(const [id,n] of [['quiet-acre',7],['salt-stair',6]]){
+  const s=settleSites.find(o=>o.id===id),b=s.settle.buildings[0]
+  const m=new Mason(),kit={chimneys:[],doors:[],part(draw){draw(new Mason());return {userData:{}}}}
+  croft(m,b,0,s.settle,kit)
+  const {seats}=placesIn(b,buildingSpec(b))
+  assert.equal(seats.length,n)
+  assert.equal(m.goods.seats.length,n)
+  for(const q of seats){
+   const point=from(b,q.x,q.z)
+   assert.ok(m.goods.seats.some(([x,y,z,a])=>Math.hypot(x-point.x,z-point.z)<.001&&Math.abs(a-b.a-q.a)<.001))
+  }
+  if(id==='quiet-acre'){
+   const graves=s.settle.props.find(p=>p.id==='graves')
+   assert.equal(s.solids.filter(q=>q._prop===graves).length,7)
+   assert.equal(graves.boards[3],'HOB MARLOE')
+   assert.ok(kit.chimneys.some(q=>q.always))
+  }else{
+   assert.equal(kit.doors.length,0)
+   assert.equal(s.solids.filter(q=>q._b===b).length,9)
+  }
+ }
+})

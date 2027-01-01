@@ -5,6 +5,12 @@ const noise=i=>.5+.5*sin(i*73.781+9)
 export function frame(b,sp,seed){
  const {w,d,h,door,openFront}=sp,r=min(1,max(0,b.ruin||0))
  const parts=[]
+ if(b.type==='hull'){
+  for(const f of [-1,1])for(const z of [-3,-.3,2.4,4.6])
+   parts.push({post:true,x:f*(w/2-.26),z,a:0,w:.24,d:.24,h:h+.18})
+  parts.push({stern:true,x:0,z:-d/2+.12,a:0,w:.54,d:.46,h:h+sp.ridge+.49})
+  return parts
+ }
  for(let k=0;k<4;k++){
   const a=k*PI/2,c=cos(a),s=sin(a),z=(k%2?w:d)/2,L=(k%2?d:w)/2
   const gap=!k?(openFront?w-.5:door)/2:k===2&&b.type==='boathouse'?L-.4:0
@@ -24,8 +30,8 @@ export function frame(b,sp,seed){
    }
   }
  }
- if(!(b.type==='smithy'&&r>.8)&&!sp.canvas&&!openFront&&['house','cabin','inn','cookhouse','smithy','store'].includes(b.type)){
-  parts.push({stack:true,x:w*.26,z:-d/2+.48,w:.84,d:.85,a:0,h:(h+sp.ridge*.84+.85)*(1-r*(.23+.49*noise(seed)))})
+ if(b.soup||!(b.type==='smithy'&&r>.8)&&!sp.canvas&&!openFront&&['house','cabin','inn','cookhouse','smithy','store'].includes(b.type)){
+  parts.push({stack:true,x:b.soup?0:w*.26,z:-d/2+.48,w:.84,d:.85,a:0,h:(h+sp.ridge*.84+.85)*(1-r*(.23+.49*noise(seed)))})
  }
  if(b.id==='longhouse'&&r<.8)for(const f of [-1,1])for(const s of [-1,1])
   parts.push({x:s*w*.44,z:f*d*.41,w:.4,d:.4,a:0,h,post:true})

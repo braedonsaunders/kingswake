@@ -162,7 +162,7 @@ export function house(b,p,l,stage){
  if(p.croft){
   for(const m of p.windows)for(const k of [1,2])opening(m,.65,.72,false,false,p.seed%3===1,weathered,k,true)
   const {span,run,rise,seed,col}=p
-  roof(b,span,run,rise,col,seed,stage,{thatch:true,wall:p.wood,cells:p})
+  roof(b,span,run,rise,col,seed,stage,{thatch:true,wall:p.soup?0xead6ac:p.wood,plaster:p.soup,cells:p})
   return
  }
  const {w,d,use,inside,floors,seed}=p,rng=streetRandom(seed)

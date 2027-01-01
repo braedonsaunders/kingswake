@@ -1,3 +1,4 @@
+import {galleyShelter} from './saltStair.js'
 import {frame} from '../../shared/settle/frame.js'
 import {buildingSpec,buildSeed,roofPitch,gableFront} from '../../shared/settle/kit.js'
 import {placesIn} from '../../shared/settle/interiors.js'
@@ -17,6 +18,13 @@ const coal=0x272122
 function wall(m,p,q){
  const {far,wood,ruin:r,seed}=p,{w,h,post}=q
  const c=h<p.h||r>.3?coal:wood
+ if(p.soup&&!post&&!r){
+  m.box('lime',0xead6ac,0,0,0,w,h,.22)
+  for(const y of [0,.91,h-.16])m.box('oak',0x573824,0,y,0,w,.16,.29)
+  const x=(q.side%2?1:-1)*(w/2-.05)
+  m.beam('oak',0x593a29,[-x,1,0],[x,h-.09,0],.156,.29)
+  return
+ }
  if(p.canvas&&!post){
   m.box('canvas',p.col,0,0,0,w,h,.05)
   if(q.side===0&&h>.49)m.box('canvas',p.dye||0x762f22,0,h-.49,0,w,.22,.06)
@@ -56,7 +64,7 @@ function wall(m,p,q){
 }
 
 function threshold(m,p,b,kit){
- const {door,w,h,ruin:r,open}=p,H=min(2.24,h-.17)
+ const {door,w,h,ruin:r,open}=p,H=b.soup?1.89:min(2.24,h-.17)
  if(r>.34||p.openFront)return
  if(!r&&!p.canvas&&w>4){
   const x=door*.5+.18
@@ -102,7 +110,7 @@ export function croft(root,b,y,place,kit){
  const sp=buildingSpec(b),{w,d,h,porch}=sp,m=root.at(b.x,y+.08,b.z,b.a||0)
  const set=builders(place.race),l=set.livery({port:place,level:0})
  const seed=buildSeed(b),ruin=b.ruin||0,front=sp.canvas||gableFront(b,sp)
- const p={...sp,windows:[],race:place.race||'human',dye:l.dye,seed,ruin,far:!kit,croft:true,span:front?w:d,run:front?d:w,rise:roofPitch(b,sp),
+ const p={...sp,soup:b.soup,windows:[],race:place.race||'human',dye:l.dye,seed,ruin,far:!kit,croft:true,span:front?w:d,run:front?d:w,rise:roofPitch(b,sp),
   wood:({dwarf:l.rock,elf:0xb09770,gral:0x655c54,vesk:0xb99d72,orc:0x573e31})[place.race]??[0x827565,0x856e58,0x716558,0x92816d][seed%4],skin:seed%3?'rock':'bark',
   col:[0x675647,0x777045,0x626038,0x766149,0x76704e][seed%5]}
  if(sp.tower||sp.pavilion){
@@ -126,7 +134,9 @@ export function croft(root,b,y,place,kit){
   const n=ceil(w/.35)
   for(let i=0;i<n;i++)m.box('oak',ruin>.31?i%4?coal:0x433b39:p.wood,(i+.5)*w/n-w/2,-.14,porch/2,w/n-.006,.14,d+porch,.76)
  }
- for(const q of frame(b,sp,seed)){
+ const parts=frame(b,sp,seed)
+ if(b.type==='hull')return galleyShelter(m,b,p,parts)
+ for(const q of parts){
   const a=m.at(q.x,0,q.z,q.a)
   if(q.stack){
    const hearth=kit&&!ruin&&sp.open?1.6:0
@@ -138,7 +148,7 @@ export function croft(root,b,y,place,kit){
     for(let j=0;j<6;j++)a.at(0,i*.36,0,(j+i*.5)*PI/3).box('rock',i%4?0x766960:0x85786b,0,0,R,R+.04,.35,.186)
    }
    a.facets('rock',coal,0,q.h,0,.47,.16,.42,8)
-   if(!ruin)kit.chimneys.push({buildingId:b.id,x:a.x,y:a.y+q.h,z:a.z})
+   if(!ruin)kit.chimneys.push({buildingId:b.id,always:b.soup,x:a.x,y:a.y+q.h,z:a.z})
   }else if(q.anvil)anvil(a)
   else wall(a,p,q)
  }

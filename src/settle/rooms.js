@@ -1,4 +1,5 @@
 // Local coordinates from the same wall and hearth as the daily rounds.
+import {soupRoom} from './quietAcre.js'
 import {placesIn,cramped} from '../../shared/settle/interiors.js'
 import {fittings,rushes} from '../peoples/fittings.js'
 import {sides} from '../portsMason.js'
@@ -9,6 +10,7 @@ export function furnish(m,b,p){
   for(const f of sides)for(const g of sides)m.box('oak',wood,x+f*(W/2-.1),0,z+g*(D/2-.1),.11,H-.08,.11)
   m.box('oak',wood,x,H-.08,z,W,.08,D)
  }
+ if(b.soup)return soupRoom(m,placesIn(b,p).seats,board)
  if(!cramped(b,p))for(const q of placesIn(b,p).seats)m.put('stool',q.x,0,q.z,q.a,1.1)
  if(['house','hut','cabin','inn','cookhouse','store'].includes(b.type)){
   const style=fittings(p.race)

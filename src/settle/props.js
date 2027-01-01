@@ -1,4 +1,5 @@
-// Handcrafted builders for all 39 settlement prop types.
+import {graves} from './quietAcre.js'
+import {whitefish} from './saltStair.js'
 // Reuses backwoods.js, farmYard.js, animated washing/flag/green materials,
 // and single-draw library meshes via Mason.put so draw counts stay low.
 import {birch} from '../birch.js'
@@ -316,6 +317,8 @@ export function drawProp(kit,pr,boats){
    m.face('flag',col,[0,H-1.0,0],[1.55,H-1.0,0],[1.55,H-.1,0],[0,H-.1,0],1,[0,0,1,0,1,1,0,1])
    break
   }
+  case 'graves':return graves(kit,pr)
+  case 'whitefish':return whitefish(m)
   case 'stones':{
    if(pr.id==='stone'&&site.id==='listening-stone')return listeningStone(m)
    boulder(m,0,.35,0,1.5,1.1,1.3,{seed:abs(seed)+1,fine:2})

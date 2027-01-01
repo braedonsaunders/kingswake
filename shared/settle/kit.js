@@ -26,6 +26,7 @@ const BUILDINGS={
  smithy:{w:7.6,d:6.2,h:3.0,ridge:2.0,door:2.3,porch:0},
  barn:{w:11.0,d:8.4,h:3.6,ridge:3.4,door:2.8,porch:0},
  stable:{w:9.6,d:7.2,h:3.2,ridge:2.6,door:2.4,porch:0},
+ hull:{w:6.2,d:11,h:2.15,ridge:2.22,door:5.7,porch:0,shore:true,openFront:true,openDefault:true},
  boathouse:{w:7.4,d:9.2,h:3.1,ridge:2.2,door:2.4,porch:0,shore:true},
  netshed:{w:5.6,d:4.6,h:2.4,ridge:1.5,door:1.5,porch:0,shore:true},
  smokehouse:{w:3.6,d:3.6,h:2.4,ridge:1.4,door:1.2,porch:0},
@@ -52,7 +53,7 @@ export const BUILDING_TYPES=new Set(Object.keys(BUILDINGS))
 export const PROP_TYPES=new Set([
  'canoe','rowboat','nets','fishrack','fire','woodpile','ropewalk','well','garden','fence','cart',
  'sledge','barrels','crates','trough','hitch','bench','table','washing','sign','lantern','grindstone',
- 'stump','beehives','scarecrow','swing','hemp','flag','jetty','footbridge','stones','raft','trap',
+ 'stump','beehives','scarecrow','swing','hemp','flag','jetty','footbridge','stones','graves','whitefish','raft','trap',
  'hides','kettle','pitchpot','spindle','easel','loom'
 ])
 
@@ -61,6 +62,10 @@ export const PLACE_SIZES=new Set(['village','cluster','camp','stop'])
 export const PLACE_ONS=new Set(['shore','road','bush','island','river','water'])
 export const JOB_KINDS=new Set(['delivery','hunt','mystery','rescue','race','build','bandits','escort','collection','wager'])
 export const STEP_DOS=new Set(['find','ask','bring','carry','hunt','clear','escort','reach','mend','choose','settle','slay'])
+
+export function graveRow(pr){
+ return Array.from({length:pr.n},(_,i)=>({x:(i-(pr.n-1)/2)*1.25,z:pr.old?.66*sin(i*4):-.89}))
+}
 
 export function buildingSpec(b){
  const base=BUILDINGS[b.type]||BUILDINGS.cabin
@@ -136,7 +141,7 @@ export function roleOf(p){
  }
  if(/smith|farrier|mill|log|saw|carp|coop|wright|mason/.test(t))return 'smith'
  if(/cook|baker|inn/.test(t))return 'cook'
- if(/store|shop|trad|post|agent|clerk|station|telegraph|teach|preach/.test(t))return old?'elder':/store|trad/.test(t)?'merchant':'clerk'
+ if(/store|shop|trad|post|agent|clerk|station|teach|preach/.test(t))return old?'elder':/store|trad/.test(t)?'merchant':'clerk'
  if(/fish|boat|ferry|sail|pilot|guide/.test(t))return 'sailor'
  if(/hunt|trap|scout|lookout|ranger/.test(t))return 'archer'
  if(/rail|dock|team|drover|carter|farm/.test(t))return 'docker'
@@ -164,7 +169,7 @@ export function poseOf(act=''){
  if(/fiddle|violin/.test(s))return 'fiddle'
  if(/lute|guitar|banjo/.test(s))return 'lute'
  if(/sing|hymn|choir/.test(s))return 'sing'
- if(/read|write|tally|keep|book|teach|letter|ledger|telegraph|post|count|clerk/.test(s))return 'read'
+ if(/read|write|tally|keep|book|teach|letter|ledger|post|count|clerk/.test(s))return 'read'
  if(/drink|ale|tea|coffee|mug|tankard/.test(s))return 'sup'
  if(/sit|rest|whittle|knit|eat|supper|meal|wait/.test(s))return 'sit'
  if(/warm|fire|hearth|smoke|stove/.test(s))return 'warm'
@@ -772,7 +777,7 @@ export function roofsOf(site){
  const out=[]
  for(const b of site.settle?.buildings||[]){
   const sp=buildingSpec(b);if(b.ruin>=.4||!sp.open||sp.tower||sp.pavilion)continue
-  const y=b._y||0,w=sp.w-.24,d=sp.d-.24,cloth=sp.canvas||sp.openFront,long=!!sp.canvas||!sp.openFront&&gableFront(b,sp)
+  const y=b._y||0,w=sp.w-.24,d=sp.d-.24,cloth=sp.canvas||sp.openFront,long=b.type==='hull'||!!sp.canvas||!sp.openFront&&gableFront(b,sp)
   out.push({x:b.x,z:b.z,a:(b.a||0)+(long?0:PI/2),w:long?w:d,d:long?d:w,y0:y-.3,y1:y+sp.h,gable:cloth?sp.ridge*.9:roofPitch(b,sp)*.97,pane:sp.openFront?.6:cloth?.5:.16,village:true})
  }
  return out
@@ -1728,10 +1733,10 @@ export function planPlace(rawPlace,{register=false}={}) {
    floors.push({...R.floor,_y0:.08,_b:b})
    if(!place.floating)shape.push({...R.cut,_dy:.08-.45,_b:b})
    for(const q of frame(b,sp,buildSeed(b))){
-    if(q.h<.32||!b.ruin&&!q.stack&&!q.anvil)continue
+    if(q.h<.32||!b.ruin&&b.type!=='hull'&&!q.stack&&!q.anvil)continue
     solids.push({...block(o,q.x,q.z,q.w,q.d,q.h),a:a+q.a,_y0:.08,_h:q.h,_b:b})
    }
-   if(!b.ruin)for(const sl of R.solids)solids.push({...sl,_y0:.08,_h:sp.h,_b:b})
+   if(!b.ruin&&b.type!=='hull')for(const sl of R.solids)solids.push({...sl,_y0:.08,_h:sp.h,_b:b})
    if(!(b.ruin>=.4))rooms.push({...R.dark,_y0:R.dark.y0-by,_y1:R.dark.y1-by,_b:b})
    if(b.type==='store'&&!b.ruin){
     solids.push({...block(o,0,sp.d/2-.1,sp.door+.1,.24,sp.h),_y0:0,_h:sp.h,_b:b,lock:b.id})
@@ -1775,6 +1780,14 @@ export function planPlace(rawPlace,{register=false}={}) {
    solids.push({x:pr.x,z:pr.z,a:pr.a||0,w:pr.w||7,d:.55,y:0,top:1.4,_prop:pr})
   }else if(pr.type==='pitchpot'||pr.type==='loom'){
    solids.push({x:pr.x,z:pr.z,a:pr.a||0,w:1.5,d:.8,y:0,top:1.4,_prop:pr})
+  }else if(pr.type==='graves'){
+   for(const q of graveRow(pr)){
+    const pt=from(pr,q.x,q.z)
+    clear.push({...pt,r:1.44,...cover})
+    solids.push({...pt,a:pr.a||0,w:.72,d:.17,y:0,top:pr.old?.76:1.15,_prop:pr})
+   }
+  }else if(pr.type==='whitefish'){
+   solids.push({x:pr.x,z:pr.z,r:.94,y:0,top:1.43,_prop:pr})
   }else if(pr.type==='stones'){
    solids.push({x:pr.x,z:pr.z,r:1.0,y:0,top:1.1,_prop:pr})
   }

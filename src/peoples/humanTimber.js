@@ -67,6 +67,13 @@ export function roof(b,w,d,rise,col,seed,stage,{thatch=false,lean=0,wall=heart,p
    m.face(mat,wall,[-x,top(u,0),0],[x,top(u,0),0],[lean*f,top(u,1),0],null,.7)
    m.panel(mat,wall,0,-.21,.003,w,.21+top(u,0))
    if(cells){
+    if(!cells.far){
+     m.face(mat,wall,[x,top(u,0),0],[-x,top(u,0),0],[lean*f,top(u,1),0],null,.61)
+     if(cells.soup){
+      m.box('oak',heart,0,-.08,0,w,.17,.26)
+      for(const s of sides)m.box('oak',heart,s*w*.18,0,0,.15,r*.64,.2)
+     }
+    }
     const g=[lean*f,r-.14,.08]
     m.beam('oak',heart,[0,-.25,.08],g,.19)
     for(const s of sides)m.beam('oak',heart,[s*w*.5,-.07,.08],g,.18)
