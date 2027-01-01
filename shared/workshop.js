@@ -1,3 +1,4 @@
+import {greatFish,mountKey} from './greatFish.js'
 import {guns,isGun,loadText} from './arms.js'
 import {refined} from './refining.js'
 import {suppliesAt} from './stores.js'
@@ -71,6 +72,12 @@ const catalog=[
  ['foundry','Depot Brass Bell','Decor','roots',.7,.7,1.45,4,0,{},'Taken from High Skidway. A cast-bronze lumber yard bell hung in an oak yoke.',true],
  ['telegraph','Bronze Signal Horn','Decor','roots',.6,.6,1.32,4,0,{},'Taken from The Iron Grounding. A bronze signal horn salvaged from the wreck.',true]
 ]
+// An oak back against a wall or on its own feet in a cabin. A replica
+// is earned at the net and moves through stores like any other trophy.
+for(const [id,f] of Object.entries(greatFish)){
+ const length=f.cm/100
+ catalog.push([mountKey(id),f.name+' · '+f.cm+' cm','Decor','roots',length+.17,.34,1.24+length*.21,3,0,{},f.mark+'. A life-size carving of the fish you let go.',true])
+}
 export const furniture=Object.fromEntries(catalog.map(([id,name,group,need,w,d,h,comfort,price,cost,desc,trophy])=>
  [id,{id,name,group,need,w,d,h,comfort,price,cost,desc,trophy:!!trophy}]))
 

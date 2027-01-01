@@ -108,12 +108,13 @@ function rig(parent,own){
   const thrash=surge||net||bite||twitch>.1||phase==='wait'&&age<.78
   fish.visible=fight||net
   if(fish.visible){
-   if(!pool.has(f.id)){
-    const mesh=swimmingFish(f.id)
-    pool.set(f.id,mesh);fish.add(mesh)
+   const key=f.great?'great-'+f.id:f.id
+   if(!pool.has(key)){
+    const mesh=swimmingFish(f.id,f.great)
+    pool.set(key,mesh);fish.add(mesh)
    }
-   for(const [k,m] of pool)m.visible=k===f.id
-   const m=pool.get(f.id),s=species[f.id]
+   for(const [k,m] of pool)m.visible=k===key
+   const m=pool.get(key),s=species[f.id]
    const turn=(f.side||1),a=now-(f.turn||f.at)
    const leap=surge&&!f.ice?Math.max(0,sin(a*4.35))*(s.style==='jump'?.59:s.style==='dive'?.13:.32):0
    const length=(f.cm||s.min*.66+s.max*.34)/100

@@ -1,3 +1,4 @@
+import {greatFish} from './greatFish.js'
 import {castRoom} from './fishingTraffic.js'
 // Metres, seconds, centimetres and whole grams. The player sees the same
 // soundings and casting lane the server will use to settle a cast.
@@ -145,6 +146,15 @@ export function feeding(a,lure){
   return {id,weight:s.weight*s.bait[lure]*depth*light*structure*here*home}
  }).sort((a,b)=>b.weight-a.weight)
 }
+export function haunt(a,lure){
+ if(!a||a.level!=null)return
+ for(const [id,g] of Object.entries(greatFish)){
+  if(g.lure!==lure||g.light&&a.light!==g.light||g.ice&&!a.ice)continue
+  if(!(Math.hypot(a.x-g.x,a.z-g.z)<65)||a.depth<g.depth[0]||a.depth>g.depth[1])continue
+  if(id==='pike'&&habitat(a)<.55)continue
+  return id
+ }
+}
 export function specimen(a,lure,accurate,rng,worked=false,luck=0){
  const options=feeding(a,lure)
  let roll=rng()*options.reduce((n,o)=>n+o.weight,0)
@@ -160,6 +170,6 @@ export function specimen(a,lure,accurate,rng,worked=false,luck=0){
 export const kept=id=>species[id]?.keep!==false
 export function yieldFor(f){
  const value=Math.sqrt(f.g*.001)
- if(!kept(f.id))return {food:0,gold:0,xp:f.trophy?16:10}
+ if(f.great||!kept(f.id))return {food:0,gold:0,xp:f.trophy?16:10}
  return {food:Math.min(8,1+Math.floor(value*2)),gold:Math.min(6,Math.ceil(value)+(f.trophy?1:0)),xp:f.trophy?4:2}
 }

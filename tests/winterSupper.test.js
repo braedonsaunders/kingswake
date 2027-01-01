@@ -5,14 +5,17 @@ import {checkIce} from '../server/ice.js'
 import {anglingAction,tickAngling} from '../server/angling.js'
 import {seeded} from '../shared/rules.js'
 import {portions} from '../shared/consume.js'
-import {castLane,rank,seam,species,kept} from '../shared/angling.js'
+import {greatFish,mountKey} from '../shared/greatFish.js'
+import {furniture} from '../shared/workshop.js'
+import {greetings} from '../shared/strangers.js'
+import {haunt,spot,castLane,rank,seam,species,kept} from '../shared/angling.js'
 import {iceHeight} from '../shared/ice.js'
 import {yearStartFor,frozenFields} from '../shared/season.js'
 import {activeHerd,herds} from '../shared/wildlife.js'
 
 // Use the same strike, tension and landing controls as a player, reacting
 // every two tenths. A perfect lift is optional for an ordinary supper.
-export function fishAt(world,p,lure,work=false){
+function fishAt(world,p,lure,work=false){
  const {w,atlas}=world,q=p.travel,lane=castLane(atlas,q,rank(p.angling.xp))
  assert.ok(lane)
  const held=Math.acos(1-2*seam(q,lane,w.time))*1.32/Math.PI
@@ -39,16 +42,13 @@ export function fishAt(world,p,lure,work=false){
 }
 
 test('three solo January routes yield a day of meals in under three minutes on a willow rod',t=>{
- for(const [x,z] of [[-34568,4643],[-34160,-2994],[-32786,2610]]){
+ for(const [x,z] of [[-34703,4509],[-34315,-3149],[-13670,905]]){
   const world=new World(),{w,atlas}=world,p=world.add('one','One')
   world.anglerRandom=seeded(-x)
   w.time=680;w.yearStart=yearStartFor(w.time,1,8)
   checkIce(world)
   p.food=5;p.district=''
-  for(let d=0;d<=360;d+=10){
-   p.travel={x:x+d,z,y:iceHeight,yaw:0,pitch:0,steps:0}
-   if(castLane(atlas,p.travel,0)?.ice)break
-  }
+  p.travel={x,z:z+1.45,y:iceHeight,yaw:0,pitch:0,steps:0}
   assert.ok(castLane(atlas,p.travel,0)?.ice)
   let meals=0
   const food=p.goods.food||0
@@ -73,4 +73,46 @@ test('wild game is scarcer through the frozen fields season',()=>{
  }
  const january=count(1),july=count(7)
  assert.ok(january>0&&january<july*.7,[january,july].join('/'))
+})
+
+
+test('six distinct haunts on surveyed ice, six fights and a replica after release only',t=>{
+ for(const [id,g] of Object.entries(greatFish)){
+  const world=new World(),{w,atlas}=world,p=world.add('one','One')
+  world.anglerRandom=seeded(g.cm)
+  w.time=({Dusk:1360,Night:1750,Dawn:20})[g.light]??680
+  w.yearStart=yearStartFor(w.time,1,8)
+  checkIce(world)
+  p.angling.xp=84;p.district=''
+  p.travel={x:g.x,z:g.z+1.45,y:iceHeight,yaw:0,pitch:0,steps:0}
+  const lane=castLane(atlas,p.travel,3)
+  assert.ok(lane?.ice,id)
+  const a=spot(atlas,p.travel,lane,.5,w.time)
+  assert.equal(haunt(a,g.lure),id,id+' at '+a.depth)
+  assert.notEqual(haunt({...a,x:a.x+120},g.lure),id)
+  assert.notEqual(haunt(a,(g.lure+1)%4),id)
+  if(g.ice)assert.notEqual(haunt({...a,ice:false},g.lure),id)
+  const first=fishAt(world,p,g.lure,true),key=mountKey(id)
+  assert.ok(first.great,id)
+  assert.equal(first.cm,g.cm)
+  assert.equal(first.id,id)
+  assert.ok(furniture[key].trophy&&furniture[key].w>g.cm/100)
+  assert.ok(greetings().some(o=>o.text===g.rumour))
+  const harvest=choice=>anglingAction(world,p,{op:'harvest',choice})
+  harvest('cook');harvest('sell')
+  assert.equal(p.angling.catch,first)
+  assert.ok(!p.stores[key])
+  harvest('release');harvest('release')
+  assert.equal(p.stores[key],1)
+  t.diagnostic(g.name+' · '+first.cm+' cm · '+first.g+' g')
+  w.time+=2400
+  const again=fishAt(world,p,g.lure,true)
+  assert.ok(again.great)
+  assert.equal(again.g,first.g)
+  world.remove(p)
+  const saved=new World(JSON.parse(JSON.stringify(world.save())))
+  const back=saved.add('one','One')
+  assert.equal(back.stores[key],1)
+  assert.ok(!back.angling.catch)
+ }
 })

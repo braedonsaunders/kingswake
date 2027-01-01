@@ -38,7 +38,7 @@ export function roomBuilder(g,{send,pose}){
  function fault(b,o){
   const f=furniture[o.kind],from=source(o)
   if(from!=='move'&&!learned(g.w.workshop,f.need))return 'Study '+tech[f.need].name+' in the workshop first'
-  if(from==='stores'&&!(g.p.stores?.[o.kind]>0))return f.trophy?'Won from a stronghold’s strongroom':'None left in stores'
+  if(from==='stores'&&!(g.p.stores?.[o.kind]>0))return f.id.startsWith('replica-')?'Release this fish first':f.trophy?'Won from a stronghold’s strongroom':'None left in stores'
   if(aboard()?g.p.ship.id!==g.p.id:!mayBuild(g.w.province,g.p,b))return aboard()?'Only the captain can furnish the cabin':'This building is not shared with you'
   const error=placementError(b,o,crew())
   // The sight stays on the piece after it lands, even across a room
