@@ -1,3 +1,4 @@
+import {cells} from '../kinds.js'
 import {If,vec2,vec4,mat3,mat4,int,float,ivec2,uniform,uniformArray,attribute,varying,vertexIndex,textureLoad,positionPrevious} from 'three/tsl'
 import {press} from './livingFace.js'
 import {complexion,dye} from './livingCloth.js'
@@ -56,9 +57,9 @@ export function crowdFace(book,t,per,width,sheet,manes,caps,lifts){
   return textureLoad(t,ivec2(i.mod(int(width)),i.div(int(width))))
  }
  const a=corner(0),b=corner(1),c=corner(2)
- const tile=vec2(who.x.mod(8),who.x.div(8).floor())
+ const tile=vec2(who.x.mod(cells),who.x.div(cells).floor())
  const data={p:varying(a.xyz),part:varying(vec4(255,0,255,b.w.greaterThan(1.5).select(1,b.w.greaterThan(.5).select(2,3)))),
-  uv:varying(c.xy.add(tile).div(8)),hair:varying(uniformArray(manes).element(id)),vat:varying(dye(d.w,vec4(1,1,1,0)))}
+  uv:varying(c.xy.add(tile).div(cells)),hair:varying(uniformArray(manes).element(id)),vat:varying(dye(d.w,vec4(1,1,1,0)))}
  const kw=complexion({face:{value:sheet}},data)
  const lift=uniformArray(lifts),at=uniformArray(caps.at),room=uniformArray(caps.room),low=uniformArray(caps.low)
  kw.place=({normal})=>{

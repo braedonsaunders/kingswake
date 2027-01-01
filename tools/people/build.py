@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Everything the people of the lake are made of, ready for the game.
 
- build.py <workspace> <gltfpack> [body] [heads[=ids]] [wear[=ids]]
+ build.py <workspace> <gltfpack> [body] [heads[=ids]] [portraits[=ids]] [wear[=ids]] [outerwear]
 
 One body from MakeHuman (CC0), its shapes, garments bound to it, and the
 photographed heads of Microsoft Rocketbox (MIT) welded to a ring of its neck.
-Writes public/folk/*.bin, *.ktx2 and src/folkBook.js."""
+Writes public/folk/*.bin, *.ktx2 and shared/folkBook.js."""
 import json,os,struct,subprocess,sys,zlib
 from pathlib import Path
 from multiprocessing import Pool
@@ -369,9 +369,132 @@ def garment(job):
  return name,dict(slot=g['slot'],also=list(g.get('also',{})),kind=g['kind'],weave=g.get('weave','linen'),layer=layer,density=round(dens,3),label=g.get('label',name),sex=g.get('sex','mw'),lift=g.get('lift',0),own=g.get('own'),**(dict(arms=1) if g.get('arms') else {}))
 def read(path):
  raw=zlib.decompress(Path(path).read_bytes(),-15);n=int.from_bytes(raw[:4],'little');meta=json.loads(raw[4:4+n]);return meta,{k:np.frombuffer(raw,np.dtype('<'+t) if t[1]!='1' else np.dtype(t),c,4+n+at) for k,(t,at,c) in meta['arrays'].items()}
+# Three short overgarments. Like the bought clothes, every point hangs from
+# three neighbours on the body, with the same anchors for every build.
+def outerwear(out,book):
+ m,b=read(out/'body.bin')
+ body=b['m'].reshape(-1,3)*m['span']['m']/32767.
+ trunk=(b['weight'].reshape(-1,4)*(b['joint'].reshape(-1,4)<2)).sum(1)
+ ids=np.unique(b['at']);ids=ids[trunk[ids]>100];tree=cKDTree(body[ids])
+ for name,weave in [('leaves','wool'),('girdle','leather'),('pelt','fur')]:
+  P=[];uv=[];slot=[];ao=[];levels=[[],[],[]]
+  def strip(width,rows,place,vat,detail=2,down=False):
+   first=len(P)
+   for j,row in enumerate(rows):
+    for i in range(width+1):
+     x,y,z,light=place(i/width,row)
+     P.append([x,y,z]);uv.append([i/width,y]);slot.append(vat);ao.append(light)
+   for l in range(detail+1):
+    step=1 if not l or width<12 else 2**l
+    for j in range(len(rows)-1):
+     for i in range(0,width,step):
+      a=first+j*(width+1)+i;c=a+width+1
+      levels[l].extend([[a,a+step,c],[c,a+step,c+step]] if down else [[a,c,a+step],[c,c+step,a+step]])
+  if name=='girdle':
+   def band(u,h):
+    a=u*np.pi*2;r=.003*np.cos(h*np.pi)-.032*ramp(abs(h),.9,1)
+    return (.177+r)*np.sin(a),.24+h*.044-.012*np.cos(a),-.053-(.158+r)*np.cos(a),.56+.15*np.cos(h*np.pi*2)
+   strip(40,[-1,-.9,-.79,-.62,0,.62,.79,.9,1],band,3)
+   for h in [-1,1]:
+    strip(8,[-1,1],lambda u,v:((u-.5)*.12,.228+h*.032+v*.004,-.229+.006*abs(2*u-1),.75),6,1)
+    strip(2,[-1,1],lambda u,v:(h*.055+(u-.5)*.012,.228+v*.035,-.225,.68),6,1)
+  else:
+   fur=name=='pelt'
+   # A second, shorter fall lies over the first one. The points on the
+   # serrated edge hang lower between the folds.
+   for layer in range(2):
+    def fold(u,t):
+     a=.18+u*(2*np.pi-.36);front=np.cos(a);side=np.sin(a)
+     back=max(0,-front);fall=(.29 if fur else .246)+back*(.04 if fur else .42)
+     cut=.016*np.cos(u*np.pi*(40 if fur else 24))+.012*np.sin(26*a)
+     y=.675-t*(fall*(1-.42*layer)+cut*t**4)+.022*layer+.037*np.sin(t*np.pi)*side**2
+     wave=np.sin(13*a+.42*t)+.6*np.cos(7*a-2*t)
+     size=ramp(t,0,.54);room=layer*.017+t*.013*wave
+     x=side*(.081+.16*size+room+.021*t)
+     z=-.016-front*(.096+.077*size+room+.012*t)-.024*max(front,0)+.016*t*back
+     return x,y,z,.55+.13*wave+.14*layer-.12*(t<.15)+(.17*np.sin(33*a+4*t) if fur else 0)
+    strip(80 if fur else 48,[0,.13,.27,.45,.62,.79,.94,1],fold,3 if fur or not layer else 1,down=True)
+    if not fur:
+     def trim(u,t):
+      x,y,z,k=fold(u,t)
+      return x*1.012,y,z*1.016,k*.47
+     strip(48,[.944,.97],trim,6,1,down=True)
+   # The crossed straps close at the breastbone.
+   for side in [-1,1]:
+    def strap(u,v):
+     x=(u-.5)*.204;return x,.521+side*x*.63+.013*v,-.219+x*x*1.6+side*.004,.89+.16*v
+    strip(12,[-1,0,1],strap,2,1)
+  P=np.asarray(P);d,i=tree.query(P,3);on=ids[i];w=1/(d+.008);w/=w.sum(1,keepdims=True)
+  delta=P-(body[on]*w[:,:,None]).sum(1)
+  span={};arr=dict(on=on.astype(np.uint16),by=on[:,0].astype(np.uint16),weld=np.arange(len(P),dtype=np.uint16),slot=np.array(slot,np.uint8),ao=u8(np.clip(ao,0,1)),uv=(np.array(uv)*8191).astype(np.int16),hide=np.zeros((len(body)+7)//8,np.uint8),dim=np.full(13380,255,np.uint8),room=np.full(len(body),127,np.int8))
+  arr['off'],span['off']=i16(delta);arr['w'],span['w']=i16(w)
+  for l,t in enumerate(levels):arr['t%d'%l]=np.array(t,np.uint16)
+  bundle(out/'wear'/(name+'.bin'),dict(id=name,layer=None,span=span,scale=[None]*3,density=1,lift=0),arr)
+  book['wear'][name]=dict(slot='under',also=[],kind='wrap',weave=weave,layer=None,density=1,label=name,sex='mw',lift=0,arms=1)
+
+def portrait(job):
+ src,people,index,out,packer,work=job
+ base=src['id'];name=base+people;s=src['sex'];m,a=read(out/(base+'.bin'))
+ mid=np.array(m['marks']['mid']);child=s=='c';scale=.72 if child else .94 if s=='w' else 1
+ p=a['p'].reshape(-1,3)*m['span']['p']/32767.;n=a['n'].reshape(-1,3)/127.;uv=a['uv'].reshape(-1,2)/65535
+ k=a['kind'];t=a['t0'].reshape(-1,3);face=t[(k[t]==0).all(1)]
+ pic=np.array(Image.open(work/(base+'.c.png')).convert('RGBA'));S=pic.shape[0]
+ loc=RB.places(dict(p=p-mid,t=uv*[2,1]),face,512)
+ near=nd.distance_transform_edt(np.isnan(loc[:,:,0]),return_distances=False,return_indices=True)
+ loc=nd.zoom(loc[near[0],near[1]],(2,2,1),order=0)
+ x,y,z=loc.transpose(2,0,1)
+ cheek=(abs(x)>.023)&(abs(x)<.042)&(y<-.013)&(y>-.04)&(z<.014)
+ skin=np.median(pic[:,:S,:3][cheek],axis=0)
+ hair=np.asarray(([37,32,28] if people=='orc' else [[70,42,27],[137,72,37],[80,57,42],[99,63,37],[57,41,33],[161,154,141]][index%6]),float)
+ tone=RB.paintPeople(pic,loc,people,skin,hair if s=='m' else None,index)
+ pic[:,S:S+S//2]=Image.fromarray(pic[:,S:]).resize((S//2,S),Image.LANCZOS);uv[k==1,0]=.5+(uv[k==1,0]-.5)*.5
+ RB.swatches(pic,tone,hair)
+ def form(v):return RB.sculpture(v,people,mid,child)
+ P=form(p)
+ # Normals follow the change of slope, lids and lips the change of expression.
+ grad=np.stack([(form(p+v)-P)/.0001 for v in np.eye(3)*.0001],1)
+ N=np.linalg.solve(grad,n[...,None])[...,0];N/=np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-6)
+ # A bun pulled back into the skull can fold over on itself. On the
+ # poll use the normal of the rounded skull under the hair.
+ if people!='elf':
+  x,y,z=((p-mid)*1000).T
+  scalp=ramp(z,105,147)
+  if people=='orc':scalp=np.maximum(scalp,ramp(z,0,54)*ramp(y,-53,10))
+  scalp*=(1-a['lean']/255)*(k==0)
+  outward=(P-mid-[0,.009,.054 if people=='orc' else .072])/[.69,1,1]
+  outward/=np.maximum(np.linalg.norm(outward,axis=1,keepdims=True),1e-6)
+  N+=(outward-N)*scalp[:,None]
+  N/=np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-6)
+ for key in ('open','blink'):
+  delta=a[key].reshape(-1,3)*(.05/127)
+  a[key]=np.clip(np.round((form(p+delta)-P)*(127/.05)),-127,127).astype(np.int8)
+ marks=m['marks'];mouth=form(np.array([marks['mouth']]))[0];marks['mouth']=mouth.round(5).tolist()
+ marks['eyes']=[[*form(np.array([q[:3]]))[0].round(5).tolist(),q[3]] for q in marks['eyes']]
+ if people=='orc':
+  for key in ('front','back'):marks[key]=round(marks[key]-.012,5)
+ marks['crown']=float(P[k==0,1].max().round(5))
+ marks['wide']=round(marks['wide']*dict(elf=.97,orc=1.06,dwarf=1.09)[people],4)
+ if people!='dwarf' or not child:
+  extra,tri=RB.details(people,s,index,P,a,mid,mouth,scale)
+  for l in range(3):
+   key='t%d'%l;T=a[key].reshape(-1,3)
+   if people=='orc':
+    locks=(k==1)&((abs(p[:,1]-mid[1])>.012)|(p[:,2]-mid[2]>.02))
+    T=T[~locks[T].any(1)]
+   a[key]=np.vstack([T,np.array(tri[l])+len(p)]).astype(np.uint16)
+  P=np.vstack([P,extra['p']]);N=np.vstack([N,extra['n']]);uv=np.vstack([uv,extra['uv']])
+  for key in ('kind','on','w','blink','open','lean'):
+   v=a[key].reshape(len(p),-1)
+   a[key]=np.vstack([v,extra[key].reshape(-1,v.shape[1]) if key in extra else np.zeros((len(extra['p']),v.shape[1]),v.dtype)])
+ a['n']=(127*N).round().astype(np.int8);a['p'],m['span']['p']=i16(P);a['uv']=u16(uv);m['id']=name
+ bundle(out/(name+'.bin'),dict(id=name,sex=s,marks=marks,span=m['span']),a)
+ png=work/(name+'.c.png');Image.fromarray(pic).save(png);ktx.encode(png,out/(name+'.c.ktx2'),'color',work,packer)
+ (out/(name+'.n.ktx2')).write_bytes((out/(base+'.n.ktx2')).read_bytes())
+ print(name,[a['t%d'%l].size//3 for l in range(3)],flush=True)
+ return dict(src,id=name,people=people,marks=marks,skin=(src['skin']*linear(tone/255)/np.maximum(.005,linear(skin/255))).round(4).tolist(),hair='black' if people=='orc' else src['hair'])
 def crowd(ws,out,book,packer,work):
  # Everybody's two coarser faces in one parcel, and all of their pictures on one sheet.
- _,b=read(out/'body.bin');J,Wt=b['joint'].reshape(-1,4),b['weight'].reshape(-1,4).astype(float);chest=(Wt*(J==1)).sum(1);head_=(Wt*(J==2)).sum(1);cells=8;W=256;sheet=np.zeros((cells*W,cells*W,4),np.uint8);cat={k:[] for k in('p','n','uv','kind','chest','t1','t2')};far=[];nv=0;ni=[0,0]
+ _,b=read(out/'body.bin');J,Wt=b['joint'].reshape(-1,4),b['weight'].reshape(-1,4).astype(float);chest=(Wt*(J==1)).sum(1);head_=(Wt*(J==2)).sum(1);cells=11;W=192;sheet=np.zeros((cells*W,cells*W,4),np.uint8);cat={k:[] for k in('p','n','uv','kind','chest','t1','t2')};far=[];nv=0;ni=[0,0]
  for i,h in enumerate(book['heads']):
   m,a=read(out/'heads'/(h['id']+'.bin'));t=[]
   # Everybody in a crowd gets the same number of corners, and fewer than somebody who is by themselves.
@@ -389,7 +512,12 @@ def crowd(ws,out,book,packer,work):
   on=g('on',3).astype(int);w=g('w',3)/32767.;c=(chest[on]*w).sum(1);d=(head_[on]*w).sum(1);cat['p'].append((g('p',3)*m['span']['p']/32767.));cat['n'].append(g('n',3));cat['uv'].append(g('uv',2));cat['kind'].append(np.where(g('kind',1)[:,0]>99,0,g('kind',1)[:,0]));cat['chest'].append(np.where(g('kind',1)[:,0]>0,0,c/np.maximum(c+d,1e-6)*g('lean',1)[:,0]/255.))
   row=[nv,len(use)]
   for l in range(2):cat['t%d'%(l+1)].append(t[l]);row+=[ni[l],t[l].size];ni[l]+=t[l].size
-  nv+=len(use);far.append(row);im=Image.open(work/(h['id']+'.c.png')).convert('RGBA');A=np.asarray(im).astype(float)/255;H_=A[:,A.shape[1]//2:];solid=H_[...,3]>.6;h['mane']=[round(float(v),4) for v in np.median(linear(H_[...,:3])[solid],0)] if solid.sum()>200 else None
+  nv+=len(use);far.append(row);im=Image.open(work/(h['id']+'.c.png')).convert('RGBA');A=np.asarray(im).astype(float)/255;locks=A[:,A.shape[1]//2:]
+  if h.get('people'):
+   # Avoid the swatches of ivory, skin and brass below the loose hair.
+   locks=locks[:,:locks.shape[1]//2] if h['people']=='elf' else locks[:locks.shape[0]*2//5,locks.shape[1]//2:]
+  seen=locks[...,3]>.6
+  h['mane']=[round(float(v),4) for v in np.median(linear(locks[...,:3])[seen],0)] if seen.sum()>200 else None
   # Those with no loose locks have it painted on, and that takes a dye as well.
   if h['mane'] is None:
    F_=A[:,:A.shape[1]//2];solid=F_[...,3]<.25
@@ -398,7 +526,7 @@ def crowd(ws,out,book,packer,work):
   s=im.resize((W,W),Image.LANCZOS);sheet[i//cells*W:i//cells*W+W,i%cells*W:i%cells*W+W]=np.asarray(s)
  arr={};span={};arr['p'],span['p']=i16(np.vstack(cat['p']));arr['n']=np.vstack(cat['n']).astype(np.int8);arr['uv']=np.vstack(cat['uv']).astype(np.uint16);arr['kind']=np.concatenate(cat['kind']).astype(np.uint8);arr['chest']=u8(np.concatenate(cat['chest']))
  for l in (1,2):arr['t%d'%l]=np.vstack(cat['t%d'%l]).astype(np.uint16)
- bundle(out/'heads/all.bin',dict(id='all',span=span,far=far,cells=cells),arr);Image.fromarray(sheet).save(work/'all.c.png');ktx.encode(work/'all.c.png',out/'heads/all.c.ktx2','color',work,packer);print('crowd',nv,ni,(out/'heads/all.bin').stat().st_size,(out/'heads/all.c.ktx2').stat().st_size)
+ bundle(out/'heads/all.bin',dict(id='all',span=span,far=far,cells=cells),arr);Image.fromarray(sheet).save(work/'all.c.png');ktx.encode(work/'all.c.png',out/'heads/all.c.ktx2','color',work,packer);book['cells']=cells;print('crowd',nv,ni,(out/'heads/all.bin').stat().st_size,(out/'heads/all.c.ktx2').stat().st_size)
 if __name__=='__main__':
  ws=Path(sys.argv[1]).resolve();packer=sys.argv[2];ask={a.split('=')[0]:(a.split('=')[1].split(',') if '=' in a else None) for a in sys.argv[3:]} or dict(body=None,heads=None,wear=None);out=root/'public/folk';out.mkdir(parents=True,exist_ok=True);work=ws/'mh/work';work.mkdir(exist_ok=True);bookf=root/'shared/folkBook.js';book=json.loads(bookf.read_text().split('export default ',1)[1]) if bookf.exists() else {}
  (out/'wear').mkdir(exist_ok=True);(out/'heads').mkdir(exist_ok=True);layers={};k=2
@@ -414,5 +542,12 @@ if __name__=='__main__':
    got={r['id']:r for r in h.get()};old={r['id']:r for r in book.get('heads',[])};old.update(got);book['heads']=[old[c[0]] for c in RB.CAST if c[0] in old]
   if w:
    d=dict(w.get());old=book.get('wear',{});old.update(d);book['wear']={n:dict(old[n],layer=layers.get(n)) for n in CLOSET if n in old}
- if 'crowd' in ask or 'heads' in ask:crowd(ws,out,book,packer,work)
+ if 'wear' in ask or 'outerwear' in ask:outerwear(out,book)
+ if 'heads' in ask or 'portraits' in ask:
+  old={h['id']:h for h in book['heads'] if not h.get('people') or ask.get('portraits')}
+  todo=[(old[base],people,i,out/'heads',packer,work) for people,group in RB.portraits.items() for i,base in enumerate(group.split()) if not ask.get('portraits') or base+people in ask['portraits']]
+  with Pool(4) as pool:
+   for got in pool.imap(portrait,todo):old[got['id']]=got
+  book['heads']=list(old.values())
+ if 'crowd' in ask or 'heads' in ask or 'portraits' in ask:crowd(ws,out,book,packer,work)
  bookf.write_text('// Written by tools/people/build.py\nexport default '+json.dumps(book,separators=(',',':'))+'\n')

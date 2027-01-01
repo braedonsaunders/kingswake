@@ -1,3 +1,4 @@
+import {cells} from '../kinds.js'
 import {Vector3} from 'three'
 import {If,vec2,vec3,vec4,float,attribute,positionPrevious,uniform,smoothstep as step,mix,max,min,atan,texture} from 'three/tsl'
 import {grit,mottle} from './livingWeave.js'
@@ -122,7 +123,7 @@ export function face(s,u,{part,p,uv,vat,hair,dx,dy},fine){
  const portrait=at=>u.layer?texture(u.face,at).depth(u.layer):texture(u.face,at)
  const tex=portrait(uv).grad(dx,dy).toVar()
  if(u.sheet)If(u.detail.lessThan(1).and(w.lessThan(3.5)),()=>{
-  const distant=texture(u.sheet,uv.add(u.tile).div(8)).grad(dx.div(8),dy.div(8))
+  const distant=texture(u.sheet,uv.add(u.tile).div(cells)).grad(dx.div(cells),dy.div(cells))
   tex.assign(mix(distant,tex,u.detail))
  })
  const locks=(sample,cov,dye,threshold)=>{
