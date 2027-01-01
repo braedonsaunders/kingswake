@@ -25,6 +25,7 @@ waterMeetingsPair2.js
 waterMeetingsPair3.js
 wayfarers.js
 webgpu/roadBridges.js
+winter.js
 `.trim().split(/\s+/)
 test('new places may register data, never draw people themselves',()=>{
  const root=new URL('../src/',import.meta.url)

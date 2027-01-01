@@ -202,7 +202,7 @@ function roads(root,g,chart,palette){
  const tops=[],huts=[]
  let pattern,market,next=0
  return (q,snow)=>{
-  market?.update(q,g.w.time,chart)
+  market?.update(q)
   if(g.clock<next)return
   next=g.clock+.35
   let n=0
