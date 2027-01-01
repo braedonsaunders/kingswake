@@ -1,5 +1,5 @@
 import {peoples,settled} from '../shared/peoples.js'
-import {tidyLook,decent,lookOf,faces,hats,wardrobe,kindOf,slotOf,hairStyles,beards,spectacles,canWearHat,hasHair} from '../shared/looks.js'
+import {tidyLook,decent,outerwear,lookOf,faces,hats,wardrobe,kindOf,slotOf,hairStyles,beards,spectacles,canWearHat,hasHair} from '../shared/looks.js'
 import {chest,outfit} from './wardrobe.js'
 import {kinds,styleOf,drawn} from './kinds.js'
 import {dressed,paint,same,eldest,bodyOf} from './dress.js'
@@ -71,6 +71,11 @@ export function makeMirror(g,{send,modal,resume,page,renderer}){
   },
   clothes(){
    const on=look.wear.find(n=>slotOf(n)===slot),w=wardrobe[on],vat={top:'top',bottom:'bottom',second:'second'},names={top:'Jacket',bottom:'Trousers',second:'Waistcoat'},rows=[]
+   const wrap=outerwear[look.people]
+   if(wrap&&slot==='over'){
+    rows.push(chips('wrap',[[wrap,{leaves:'Leaf cloak',girdle:'Leather belt',pelt:'Fur mantle'}[wrap]]],look.wear.includes(wrap)?wrap:null))
+    if(look.wear.includes(wrap)&&w?.slot!=='second')rows.push(dyes('second','Outer layer',chest.wool,look.second))
+   }
    if(w){if(w.slot==='fixed')rows.push(dyes('fixed','Leather',leather,look.fixed));else{const many=(w.also||[]).filter(k=>vat[k]);rows.push(dyes(w.slot,many.length?names[w.slot]:'Colour',chest.wool,look[w.slot]));for(const k of many)rows.push(dyes(k,names[k],chest.wool,look[k]))}}
    return `<div class="mr-chips">${Object.entries(slots).map(([k,t])=>`<button class="${slot===k?'on':''}" data-mr="slot/${k}">${look.sex==='w'&&t[1]||t[0]}</button>`).join('')}</div><div class="mr-cards">${slot==='over'||slot==='whole'?card('off/'+slot,'None',!on,'','nothing'):''}${wears.filter(n=>slotOf(n)===slot&&!wardrobe[n].arms&&wardrobe[n].sex.includes(look.sex)).map(n=>card('wear/'+n,wardrobe[n].label,look.wear.includes(n),`data-w="${n}"`)).join('')}</div>${rows.join('')}`
   }
@@ -87,14 +92,14 @@ export function makeMirror(g,{send,modal,resume,page,renderer}){
   const k=slotOf(n),whole=look.wear.find(w=>slotOf(w)==='whole');let list=look.wear.filter(w=>slotOf(w)!==k)
   for(const w of look.wear)away[slotOf(w)]=w
   if(whole&&(k==='legs'||k==='top'&&!(whole==='gown'&&['blouse','peasant'].includes(n))||k==='over'&&(kindOf(whole)==='suit'||whole==='frockdress')))list=[...list.filter(w=>w!==whole),...['top','legs'].filter(s=>s!==k).map(s=>away[s]).filter(Boolean)]
-  change({wear:decent([n,...list],look.sex)})
+  change({wear:decent([n,...list],look.sex,look.people)})
  }
- function off(k){away[k]=look.wear.find(w=>slotOf(w)===k);const list=look.wear.filter(w=>slotOf(w)!==k);change({wear:decent(k==='whole'?[...list.filter(w=>slotOf(w)!=='top'),away.top,away.legs].filter(Boolean):list,look.sex)})}
+ function off(k){away[k]=look.wear.find(w=>slotOf(w)===k);const list=look.wear.filter(w=>slotOf(w)!==k);change({wear:decent(k==='whole'?[...list.filter(w=>slotOf(w)!=='top'),away.top,away.legs].filter(Boolean):list,look.sex,look.people)})}
  function become(sex){
   if(sex===look.sex)return
   away['face'+look.sex]=look.face;const {bust,...body}=look.body,id=away['face'+sex]||some(ownFaces(sex)).id
   // The same clothes where they fit, and a blouse for a shirt.
-  const other=sex==='w'?{shirt:'blouse'}:{blouse:'shirt',peasant:'shirt',skirt:'trousers',clogs:'shoes',wintercoat:'jacket'};look=tidyLook({...look,sex,body,face:id,hairStyle:null,beard:null,wear:decent(look.wear.map(n=>other[n]||n),sex)})
+  const other=sex==='w'?{shirt:'blouse'}:{blouse:'shirt',peasant:'shirt',skirt:'trousers',clogs:'shoes',wintercoat:'jacket'};look=tidyLook({...look,sex,body,face:id,hairStyle:null,beard:null,wear:decent(look.wear.map(n=>other[n]||n),sex,look.people)})
  }
  // Somebody one might meet on the quay, but nobody in particular.
  function deal(){
@@ -124,6 +129,7 @@ export function makeMirror(g,{send,modal,resume,page,renderer}){
   else if(part==='glasses')change({glasses:v||null})
   else if(part==='hat')change({hat:v?{name:v,tint:tintOf(v)}:null})
   else if(part==='tint')change({hat:{...look.hat,tint:v===''?null:+v}})
+  else if(part==='wrap')change({wear:[...look.wear.filter(n=>n!==outerwear[look.people]),v]})
   else if(part==='wear')put(v);else if(part==='off')off(v)
   else if(part==='deal'){deal();turn=0;spin=-1.1}
   else change({[part]:v===''?null:+v})
