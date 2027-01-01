@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {setImmediate as turn} from 'node:timers/promises'
 import {KTX2Loader} from 'three/examples/jsm/loaders/KTX2Loader.js'
-import {loadSurfaces,needSurface} from '../src/surfaces.js'
+import {loadSurfaces,needSurface,sliceUploads} from '../src/surfaces.js'
+import {loadPlants,plate} from '../src/foliage.js'
 import {setCurtain,finishStreamFrame} from '../src/streamQueue.js'
 
 test('the pier can finish without brick or leather, but a nearby kiln brings both brick maps forward',async t=>{
@@ -31,4 +32,31 @@ test('the pier can finish without brick or leather, but a nearby kiln brings bot
  setCurtain(false)
  for(let i=0;i<3;i++){finishStreamFrame(1);await turn()}
  assert.equal(later().length,4)
+})
+
+test('full woodland sheets upload on separate frames before the first draw needs them',async t=>{
+ const frames=[],copies=[],raf=globalThis.requestAnimationFrame
+ t.mock.timers.enable({apis:['setTimeout']})
+ t.mock.method(KTX2Loader.prototype,'detectSupport',()=>{})
+ t.mock.method(KTX2Loader.prototype,'parse',(buf,done)=>done({mipmaps:[{width:4096}]}))
+ t.mock.method(globalThis,'fetch',async()=>({ok:true,status:200,arrayBuffer:async()=>new ArrayBuffer(1)}))
+ globalThis.document={}
+ globalThis.requestAnimationFrame=f=>frames.push(f)
+ sliceUploads()
+ t.after(()=>{
+  sliceUploads(false)
+  delete globalThis.document
+  if(raf)globalThis.requestAnimationFrame=raf;else delete globalThis.requestAnimationFrame
+ })
+ await loadPlants({initTexture:sheet=>copies.push(sheet)})
+ assert.equal(copies.length,0)
+ const names=['sprays','herbs','garden','portraits','crowns.c','crowns.n','flame','foam']
+ for(let i=0;i<names.length;i++){
+  assert.equal(frames.length,1)
+  frames.shift()()
+  assert.equal(copies.length,i+1)
+  assert.equal(copies[i].mipmaps[0].width,4096)
+ }
+ assert.equal(frames.length,0)
+ for(const name of names)assert.ok(copies.includes(plate(name)))
 })
