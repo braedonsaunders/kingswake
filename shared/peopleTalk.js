@@ -1,6 +1,7 @@
 import {armedTool} from './arms.js'
 import {armour} from './armour.js'
 import {greet,called,voiceOf} from './strangers.js'
+import {story} from './officers.js'
 import {crewCast} from './crewCalls.js'
 import {QC_CAST,isFrenchPerson,isFemale} from './voiceBase.js'
 
@@ -110,6 +111,7 @@ export function introduction(p){
  return {...o,name,voice:p.voice||voiceOf(o,p.seed||0)}
 }
 export function reply(p,c,heard){
+ if(p.officer)return {heap:'crew',text:story(p.officer)[c.times%3]}
  if(p.population?.at?.answer)return {text:p.population.at.answer}
  if(c.french)return frenchReply(p,c,heard)
  const order=[]

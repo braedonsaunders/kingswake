@@ -16,7 +16,7 @@ import {tickTransport,transportAction,parkRide} from './transport.js'
 import {cabinAction} from './cabins.js'
 import {resettle} from './resettle.js'
 import {initDealers,dealerAction} from './dealers.js'
-import {register,berths,fleetAction,underway} from './flotilla.js'
+import {register,berths,fleetLog,fleetAction,underway} from './flotilla.js'
 import {pilotOf} from './paddle.js'
 import {pauseWarrant} from './reputation.js'
 import {waypointAction,tickWaypoints} from './waypoint.js'
@@ -198,6 +198,7 @@ export class World{
   joinAngling(this,p)
   joinPlaces(p);joinJobs(this,p)
   p.race=null;delete p.resting;delete p.down;delete p.lifting;delete p.doing;delete p.eating;delete p.ateInFight;delete p.ping;delete p.sign;if(p.ship&&!p.mate)p.ship.racing=false
+  fleetLog(this,p,fresh)
   this.active.set(p.id,p);this.still.delete(p.id)
   resetCombat(this.marches,p);p.name=name
   if(p.hp<=0)carry(this,p)
