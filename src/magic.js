@@ -54,7 +54,7 @@ export function magicView(scene,g){
     hand.set(-.09+.06*sin(i*3)*a,-.15+a*.24,-.32-a*.85).applyQuaternion(camera.quaternion).add(eye)
     mist.add(SMOKE,hand.x,hand.y,hand.z,.036+.13*a,i/11,a,.078*sin(a*PI),silver)
    }
-   if(k&&age<18.5){curl(-1,k,silver);curl(1,k,gold)}
+   if(k>.9&&age<18.5){const w=smooth((k-.9)*10);curl(-1,w,silver);curl(1,w,gold)}
    if(rise){
     hand.set(.18+.42*u,-.091+.36*u,-.81-1.8*u).applyQuaternion(camera.quaternion).add(eye)
     const power=rise*smooth((age-12)/5)

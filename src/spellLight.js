@@ -70,14 +70,14 @@ export function spellLight(mist,g,scene){
    const p=point(q,cos(b)*d,sin(b*.9)*d*.58-h*.43,sin(b)*d)
    if(v){p.x-=v.x*u*r*.14;p.y-=v.y*u*r*.14;p.z-=v.z*u*r*.14}
    tongue(p,h*(.66+.76*rand(i)),h*(1.02+1.52*rand(i+14))*(1-u*.49),.32*sin(i+a))
-   if(i%2===0)puff(point(p,0,d*.61,0),r*.84,i,u,.89*k,ash,.02)
-   dot(p,r*.46,[3.4,.49,.028],k*.47)
+   if(i%2===0)puff(point(p,0,d*.61,0),r*.78,i,u,.55*k,ash,.02)
+   dot(p,r*.42,[3.4,.49,.028],k*.56)
   }
   for(let i=0;i<48;i++){
    const u=(i/48+t*(1.12+rand(i)))%1,b=i*2.4,d=r*(.8+u*1.57)
    const p=point(q,cos(b)*d,u*r*(1+rand(i)*3),sin(b)*d)
    if(flight){p.x-=v.x*u*.165;p.y-=v.y*u*.165;p.z-=v.z*u*.165}
-   mist.line(p,point(p,.04*r,r*.15,-.05*r),r*.047,gold,k*(1-u))
+   mist.line(p,point(p,.04*r,r*.15,-.05*r),r*.037,gold,k*(1-u))
   }
  }
  function star(q,t,r,k){
@@ -99,7 +99,7 @@ export function spellLight(mist,g,scene){
   if(key==='light')return star(q,t,r,k)
   if(key==='mend')return
   if(key==='bolt'){
-   const seed=floor(t*15),l=v?3:1
+   const seed=floor(t*15),l=v?2.1:1
    for(let i=0;i<4;i++){
     const a=rand(i+seed)*tau
     arc(q,point(q,cos(a)*r*l,sin(a)*r*l,cos(3*a)*r),r*.027,k*.84,i*909+seed,3)
@@ -112,7 +112,7 @@ export function spellLight(mist,g,scene){
    const a=i*2.4+t*4,b=t*6+i*8.13,d=r*(.31+rand(i)*.74)
    const p=point(q,d*cos(a),d*sin(a)*cos(b),d*sin(a)*sin(b))
    const l=r*(.16+rand(i+1)*.66)
-   mist.line(p,point(p,l*cos(b),l*sin(b),l*sin(a)),r*.027,i%4?blue:white,k*(.21+.74*rand(i)))
+   mist.line(p,point(p,l*cos(b),l*sin(b),l*sin(a)),r*.034,i%3?blue:white,k*(.47+.7*rand(i)))
    if(i%5===0){
     const u=(t*1.3+i*.13)%1
     puff(point(p,0,-u*u*r*2,0),r*(.4+u),i,u,k*.29*sin(PI*u),steam)
@@ -123,7 +123,7 @@ export function spellLight(mist,g,scene){
   const i=u<.115?0:u<.236?1:2,age=u-[0,.115,.236][i]
   const k=age<.08?1-i*.19:.084*fade(1-u*1.5)
   const start=point(f.pos,f.v.x*.026,f.v.y*.026,f.v.z*.026)
-  arc(start,f,.046,k,57*i+f.id,5)
+  arc(start,f,.024,k,57*i+f.id,5)
   let prev=f
   for(const q of f.arcs||[]){arc(prev,q,.055,k,f.id+i+59,5);prev=q}
   for(let j=0;j<5;j++){
@@ -190,7 +190,7 @@ export function spellLight(mist,g,scene){
    thread(q,t,key,key==='light'?.153:.226,1,f.v)
    if(key==='fire'||key==='frost')for(let j=1;j<22;j++){
     const v=j/22,b=flight(f,t-v*.21)
-    puff(point(b,0,v*v*(key==='fire'?.48:-.51),0),.15+v*.29,j,v,.36*(1-v),key==='fire'?ash:steam)
+    puff(point(b,0,v*v*(key==='fire'?.48:-.51),0),.15+v*.29,j,v,(key==='fire'?.16:.36)*(1-v),key==='fire'?ash:steam)
    }
   }else if(key==='fire')burst(f,u,t)
   else if(key==='bolt'){power=strike(f,u,t)*230;reach=34}

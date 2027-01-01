@@ -37,7 +37,7 @@ export function palm(shape){
  const seam=[]
  for(let j=0;j<levels[0].length;j++){
   const a=levels[0][j],b=levels[0][j%3===2?j-2:j+1],l=rows[a],r=rows[b]
-  if(b>a&&l.u>90&&l.finger!==r.finger)seam.push([a*3,b*3,.009*Math.hypot(l.x-r.x,l.y-r.y,l.z-r.z)+.022])
+  if(b>a&&l.u>90&&(l.finger!==r.finger||l.thumb!==r.thumb||l.u>142&&l.y>24))seam.push([a*3,b*3,.009*Math.hypot(l.x-r.x,l.y-r.y,l.z-r.z)+.022])
  }
  function bend(c,s,t,who,hold){
   const gesture=poses[hold?'hold':c.key||'wake'],out=c.push,k=c.k
@@ -72,7 +72,18 @@ export function palm(shape){
    const warm=heat*.24*(.35+tendon*.69+mark+max(0,sin(t*9+u*.052))*.46)
    const shade=(.96+.035*sin(i*88))*(1-.76*close)
    dye.setXYZ(i,colour.r*shade+.13*nail+warm,colour.g*shade+.095*nail+.36*warm,colour.b*shade+.084*nail+.037*warm)
-   v.setXYZ(i,x*.009,y*.0084,z*.009)
+   x*=.009;z*=.009
+   if(hold){
+    // Work outwards from the cylinder of the haft. The staff is
+    // twice as thick as a wand, so the same fist would sink through.
+    const dx=x+(c.staff?.455:.37),dz=z+.843,r=Math.hypot(dx,dz)
+    const space=c.staff?.284:.139
+    if(r<space&&r>.0001){
+     const lift=(space-r)*.74/max(r,space*.96)
+     x+=dx*lift;z+=dz*lift
+    }
+   }
+   v.setXYZ(i,x,y*.0084,z)
   }
   const p=v.array
   for(const [a,b,limit] of seam){
@@ -121,8 +132,8 @@ export function spellHands(scene){
    m.quaternion.copy(bone.quaternion)
    if(closed){
     m.quaternion.setFromEuler(c.turn)
-    m.rotateZ(-s*2.68);m.rotateX(-Math.PI*.5)
-    m.position.set(s*(c.staff?.34:.26),0,.97).applyQuaternion(m.quaternion).add(bone.position)
+    m.rotateZ(-s*(c.staff?2.16:2.55));m.rotateX(-Math.PI*.5)
+    m.position.set(s*(c.staff?.455:.37),0,.843).applyQuaternion(m.quaternion).add(bone.position)
    }
    bend(c,s,t,p,closed)
    if(i)bone.visible=false
