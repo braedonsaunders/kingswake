@@ -55,6 +55,7 @@ const plans={
   k.boat(L+5.7,9.6,-1);k.boat(L+17,14.4+3.9,-1);k.spot('gaze',L+8,13.4,L-6,13)
   k.put('stilts',{L,huts})
   for(const u of [-3.5,-10.5]){
+   k.disc(u,11.29,3.15,.27,'none')
    k.solid(u,11.29,6.3,6.3,0,true)
    k.put('pen',{x:k.f*(k.q+u),z:11.29,w:6.3,d:6.3})
   }
@@ -141,15 +142,16 @@ const plans={
   k.solid(u,3.9,1.7,1.7,0,true);k.solid(12.4,2,2.2,.6);k.solid(20.6,2,2.2,.6)
   k.spot('gaze',10.5,4.6,10.5,30,{weight:1.6});k.spot('gaze',u,8.4,u,30,{weight:2.4});k.spot('read',18.7,3.7,20.6,2.1);k.spot('chat',26,3.9,27,3.9)
   k.put('colonnade',{Y,u,R,at})
-  // An old ring of parted stems to each side of the ferry. A cut
-  // through the middle of each leads to a submerged launch.
-  for(const f of [-1,1]){
-   const x=f*16.4
-   k.stairs(x-k.q-1.6,x-k.q+1.6,8,14.9,-1.38,Y,'slip')
-   for(const a of f<0?[-1.63,-.79]:[-1.63,-.66,.66,1.63]){
-    const u=x-k.q+6.7*sin(a),z=13.6+6.7*cos(a)
-    k.solid(u,z,4.7,4.7,0,true)
-    k.put('prow',{x:u+k.q,z,w:6,d:6,a,facing:f})
+  // Two rings of bows beyond the colonnade, well outside the
+  // turning water of the liner. The slips run between the columns.
+  for(const x of [8.35,35]){
+   const foot=x<10?6.2:9.13
+   k.stairs(x-1.28,x+1.28,foot,foot+9.7,-1.38,Y,'slip')
+   for(const a of [-1.72,-.54,.54,1.72]){
+    const u=x+5.52*sin(a),z=foot+7.26+5.52*cos(a)
+    k.disc(u,z,2.38,2.17,'none')
+    k.solid(u,z,4.76,4.76,0,true)
+    k.put('prow',{x:u+k.q,z,w:6,d:6,a,facing:x<10?-1:1})
    }
   }
  },
