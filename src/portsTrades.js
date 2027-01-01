@@ -1,3 +1,4 @@
+import {boat} from './portsGreatWork.js'
 import {flag} from './portsStreet.js'
 import {drum} from './peoples/orcTimber.js'
 import {sides,tau,iron,granite,soot,oak,honey,brass,gilt,lime} from './portsMason.js'
@@ -256,7 +257,7 @@ function tender(b,l,k,i){
    b.box('oak',soot,0,-.3,z,2.13,.77,.29)
    for(const f of sides)b.beam('oak',oak,[f*.91,.28,z],[f*.44,.92,z],.16)
   }
-  openBoat(b.at(0,.76,0),{L:5.13,B:1.78,paint:i?l.dye:l.trim,trim:lime,bench:[[-.47,.36],[.02,.36],[.52,.36]]})
+  boat(b,0,.44,0,5.13,1.78,.94,[oak,i?l.dye:l.trim,lime],{n:11})
   return
  }
  oar(b,[0,1.23,1.44],[.4,4.84,1.6])
