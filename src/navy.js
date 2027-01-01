@@ -29,7 +29,7 @@ import {harbour,harbours,mooring,dockTarget} from '../shared/harbours.js'
 import {pose as piloted,canvasOf,free,berthed,lasts,end as pilotEnd} from '../shared/pilotage.js'
 import {dispose,slip,yardBerth} from './boatwright.js'
 import {spars} from '../shared/hullDeck.js'
-import {model,lookout,sailcloth} from './shipwright.js'
+import {buildShip,lookout,sailcloth} from './shipwright.js'
 import {ship as shipCompany} from './dress.js'
 import {lakeBattle,sinkingHulls} from './navyEffects.js'
 import {flotilla} from './navyEscort.js'
@@ -840,11 +840,10 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  function preload(){
   const s=ship()
   if(marks.has(s.id))return
-  const start=performance.now(),m=model(s,true,g.lamps)
+  const start=performance.now(),m=buildShip(s,true,g.lamps,()=>performance.measure('ship.model',{start}))
   m.root.visible=false;m.root.matrixWorldAutoUpdate=false
   scene.add(m.root)
   marks.set(s.id,{model:m,key:fitKey(s)+'*',x:s.x,z:s.z,yaw:s.yaw})
-  performance.measure('ship.model',{start})
   if(!window.requestIdleCallback)map.survey()
  }
  function position(q,dt,main=false){
@@ -852,7 +851,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   let mark=marks.get(q.id),key=fitKey(q)+(main?'*':'')
   if(mark?.key!==key){
    mark?.model.dispose()
-   const m=g.boarders?.give(q.id)||model(q,main,g.lamps)
+   const m=g.boarders?.give(q.id)||buildShip(q,main,g.lamps)
    scene.add(m.root);mark={model:m,key,x:q.x,z:q.z,yaw:q.yaw}
    marks.set(q.id,mark)
   }

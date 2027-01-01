@@ -6,7 +6,7 @@ import {lathe} from './masonry.js'
 import {rowboat} from './backwoods.js'
 import {makeFolk} from './folk.js'
 import {glowball} from './beacons.js'
-import {model} from './shipwright.js'
+import {buildShip} from './shipwright.js'
 import {vessel,windAt} from '../shared/navy.js'
 import {races,raceById,gatesOf,gateAt,clock,cupNames} from '../shared/races.js'
 const {sin,cos,PI,abs,min,max,atan2,hypot,floor,round}=Math
@@ -86,11 +86,13 @@ export function makeRaces(scene,chart,g,palette){
  // The best anybody has done, sailing the way they sailed it.
  function haunt(q,course){
   lay();if(!q?.path?.length)return
-  const m=model({id:'ghost',hull:q.hull,fit:q.fit,name:'',crew:4,hp:200,ready:{}},false)
   shade??=new T.MeshLambertMaterial({name:'Best run',color:0x9fd8ff,emissive:0x2f77b0,emissiveIntensity:.7,transparent:true,opacity:.26,depthWrite:false,side:T.DoubleSide})
-  // Everything set and drawing, before the colour goes out of it.
-  const as=Object.assign(vessel('ghost',{id:'west',x:0,z:0,yaw:0},q.hull),{fit:q.fit,active:true,anchor:false,sail:3,canvas:1,speed:10,x:m.root.position.x,z:0});for(let i=0;i<4;i++)m.update(as,i*.4,.4,()=>0,null,false,1,i*.4)
-  m.root.traverse(o=>{if(!o.isMesh)return;if(o.isSkinnedMesh||o.material?.blending===T.AdditiveBlending||o.material?.isNodeMaterial||Array.isArray(o.material)){o.visible=false;return}o.userData.was=o.material;o.material=shade;o.castShadow=o.receiveShadow=false})
+  const m=buildShip({id:'ghost',hull:q.hull,fit:q.fit,name:'',crew:4,hp:200,ready:{}},false,null,m=>{
+   // Everything set and drawing, before the colour goes out of it.
+   const as=Object.assign(vessel('ghost',{id:'west',x:0,z:0,yaw:0},q.hull),{fit:q.fit,active:true,anchor:false,sail:3,canvas:1,speed:10,x:m.root.position.x,z:0});for(let i=0;i<4;i++)m.update(as,i*.4,.4,()=>0,null,false,1,i*.4)
+   m.root.traverse(o=>{if(!o.isMesh)return;if(o.isSkinnedMesh||o.material?.blending===T.AdditiveBlending||o.material?.isNodeMaterial||Array.isArray(o.material)){o.visible=false;return}o.userData.was=o.material;o.material=shade;o.castShadow=o.receiveShadow=false})
+   m.root.visible=false;ghost.ready=true
+  })
   m.root.visible=m.root.matrixWorldAutoUpdate=false;scene.add(m.root);ghost={...q,course,m}
  }
  function lay(){if(!ghost)return;ghost.m.root.traverse(o=>{if(o.userData.was)o.material=o.userData.was});ghost.m.root.removeFromParent();ghost.m.dispose();ghost=null}
@@ -163,7 +165,7 @@ export function makeRaces(scene,chart,g,palette){
   way.visible=way.matrixWorldAutoUpdate=!!gate&&hypot(gate[0]-eye.x,gate[1]-eye.z)<900
   if(way.visible){way.position.set(gate[0],0,gate[1]);way.rotation.y=-gate[2];way.children.forEach((m,i)=>{m.position.y=.5+(wave?max(0,wave(gate[0],gate[1],t)):0);m.material.opacity=(r?.75:.45)*(.25+.75*max(0,sin(t*4.2-i*1.1)))})}
   // Somebody else's best, or your own.
-  if(ghost&&c&&ghost.course===c.id){
+  if(ghost?.ready&&c&&ghost.course===c.id){
    const k=g.w.time-r.at,i=floor(k),a=ghost.path[i],b=ghost.path[i+1]
    if(a&&b){
     const f=k-i,x=a[0]+(b[0]-a[0])*f,z=a[1]+(b[1]-a[1])*f,yaw=a[2]+wrap(b[2]-a[2])*f,d=s?hypot(x-s.x,z-s.z):99
