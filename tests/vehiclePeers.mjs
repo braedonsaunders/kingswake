@@ -31,10 +31,10 @@ try{
    const o=kw.scenery.getObjectByName('vehicle-'+window.watch)
    if(!o)return
    const v=kw.w.province.vehicles[window.watch],leg=o.getObjectByName('fu1')
-   let wheel,prop
-   o.traverseVisible(m=>{if(m.name==='wheel_fl')wheel=m;if(m.name==='prop')prop=m.rotation.z;if(m.material?.name==='Propeller')prop=m.material.uniforms.spin.value})
+   let wheel
+   o.traverseVisible(m=>{if(m.name==='wheel_fl')wheel=m})
    const p=o.getObjectByName('player')
-   framesSeen.push([kw.clock,o.position.x,o.position.y,o.position.z,v.x,v.y,v.z,wheel?.rotation.x,leg?.rotation.x,p?.position.y,v.v,prop,kw.walker.ride])
+   framesSeen.push([kw.clock,o.position.x,o.position.y,o.position.z,v.x,v.y,v.z,wheel?.rotation.x,leg?.rotation.x,p?.position.y,v.v,kw.walker.ride])
   }
  })
  let id=8100
@@ -96,7 +96,7 @@ try{
    const changes=i=>new Set(frames.map(a=>a[i])).size
    const speed=max((a,b)=>Math.hypot(a[1]-b[1],a[2]-b[2],a[3]-b[3])/Math.max(.001,a[0]-b[0]))
    const end=frames.at(-1)
-   console.log(name,who,frames.length,'peak',speed.toFixed(1),'reported',max(a=>a[10]).toFixed(1),'error',Math.hypot(end[1]-end[4],end[3]-end[6]).toFixed(2),'seated',frames.filter(a=>a[9]!=null).length,'wheel leg prop',changes(7),changes(8),changes(11),v.errors)
+   console.log(name,who,frames.length,'peak',speed.toFixed(1),'reported',max(a=>a[10]).toFixed(1),'error',Math.hypot(end[1]-end[4],end[3]-end[6]).toFixed(2),'seated',frames.filter(a=>a[9]!=null).length,'wheel leg',changes(7),changes(8),v.errors)
    assert.ok(frames.length>20&&frames.slice(5).every(a=>a[9]!=null))
    assert.ok(speed<1.7*Math.max(5,max(a=>Math.abs(a[10])))+2)
    if(name!=='horse')assert.ok(changes(7)>5)

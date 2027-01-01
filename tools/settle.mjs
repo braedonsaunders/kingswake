@@ -44,7 +44,7 @@ function buildGatePoints(){
   if(c)pts.push({id:p.id,x:c[0],z:c[1]})
  }
  for(const [n,r] of roadLines.entries()){
-  // A surveyed highway ends at a fork, not at a gate.
+  // A branch of the track ends at the fork.
   if(!rows[n]||rows[n][6]==='join')continue
   const line=r[3]
   if(!line||line.length<4)continue
