@@ -21,7 +21,6 @@ const built={camp:'camp',brigade:'camp',music:'camp',haven:'village',fleche:'vil
  duchesnay:'post',sturgeon:'post',westair:'post',roundair:'post',eastair:'post'}
 
 export function placeSize(s){
- if(s.city)return 'city'
  const p=s.settle
  if(p){
   // Nobody is counted where they only come with the fog.

@@ -3,10 +3,8 @@ import {bridgePlan,bridgePoint,opening,obstacles,liftApproach,relative,leafAngle
 // them over the water. The ground itself is cut and filled to them, so that
 // trees, tyres, feet and the picture all agree. Laid out by tools/roads.mjs.
 import {ports} from './harbors.js'
-import {forkOrigin,forkRoads,dockRoad} from './cities/forkRoads.js'
-import {cityPreview,ferryRoad,river} from './cities/waterfront.js'
 import {rows,posts as rawPosts} from './roadLines.js'
-const {hypot,min,max,abs,floor,exp,sin,cos,atan2,round}=Math
+const {hypot,min,max,abs,floor,exp,sin,cos,atan2}=Math
 const runs=(a,k)=>{const out=new Array(a.length);if(k===2){let x=0,z=0;for(let i=0;i<a.length;i+=2){out[i]=(x+=a[i])/10;out[i+1]=(z+=a[i+1])/10}}else{let y=0;for(let i=0;i<a.length;i++)out[i]=(y+=a[i])/100}return out}
 // The optional last pair marks the stretch of an old road shared with a highway.
 export const unpack=table=>table.map(([from,to,width,line,y,bridges,,wide])=>{
@@ -15,7 +13,6 @@ export const unpack=table=>table.map(([from,to,width,line,y,bridges,,wide])=>{
  return r
 })
 export const roadLines=unpack(rows)
-if(cityPreview)roadLines.push(...forkRoads,dockRoad)
 // The number applies only to the shared stretch of an older road.
 for(const [number,ids] of [[17,[40,41,42,52,53,54,55,56,57,59,60]],[11,[43,58,65,66]],[64,[61,62,63]],[535,[64]],[654,[44,67,68]],[534,[69,70,71]]]){
  for(const id of ids)if(roadLines[id])roadLines[id].number=number
@@ -25,8 +22,7 @@ const index=new Map(),fine=new Map(),cell=n=>floor(n/128),key=(x,z)=>x+z*2048,sm
 // Metres of bank beyond the shoulder, at the most.
 const REACH=9.4,SHOULDER=.9,put=(map,k,s)=>{const l=map.get(k);l?l.push(s):map.set(k,[s])}
 export const bridges=[]
-// Include the footbridge in the deck survey, outside the wagon network.
-for(const [n,r] of (cityPreview?[...roadLines,ferryRoad]:roadLines).entries()){
+for(const [n,r] of roadLines.entries()){
  const [from,to,base,line,y,spans]=r,N=line.length/2,S=new Float64Array(N)
  for(let i=1;i<N;i++)S[i]=S[i-1]+hypot(line[2*i]-line[2*i-2],line[2*i+1]-line[2*i-1])
  r.S=S;r.length_=S[N-1]
@@ -34,7 +30,7 @@ for(const [n,r] of (cityPreview?[...roadLines,ferryRoad]:roadLines).entries()){
  const widthAt=i=>r.wide&&i>=r.wide[0]&&i<r.wide[1]?4.9:base
  const over=i=>spans?.find(b=>i>=b[0]&&i<b[1])
  // A road takes hold of the ground a little way outside the town gate.
- const ease=i=>!y?0:from&&!r.street&&rows[n][6]!=='join'?min(S[i]/30,1):1
+ const ease=i=>!y?0:from&&rows[n][6]!=='join'?min(S[i]/30,1):1
  for(let i=1;i<N;i++){
   const u=line[2*i-2],v=line[2*i-1],dx=line[2*i]-u,dz=line[2*i+1]-v,rr=dx*dx+dz*dz
   if(!rr)continue
@@ -53,7 +49,7 @@ for(const [n,r] of (cityPreview?[...roadLines,ferryRoad]:roadLines).entries()){
   const R=width*.5+SHOULDER+span.reach
   for(let c=small(min(u,u+dx)-R);c<=small(max(u,u+dx)+R);c++)for(let d=small(min(v,v+dz)-R);d<=small(max(v,v+dz)+R);d++)put(fine,key(c,d),span)
  }
- for(const [s,e,level] of spans||[]){const p=[];for(let i=s;i<=e;i++)p.push([line[2*i],y[i],line[2*i+1]]);const o={id:'bridge'+(r===ferryRoad?72:n)+'.'+s,road:n,w:widthAt(s)+.5,p,level,x:(p[0][0]+p.at(-1)[0])/2,z:(p[0][2]+p.at(-1)[2])/2,long:S[e]-S[s],at:S[s]};bridges.push(Object.assign(o,bridgePlan(o)))}
+ for(const [s,e,level] of spans||[]){const p=[];for(let i=s;i<=e;i++)p.push([line[2*i],y[i],line[2*i+1]]);const o={id:'bridge'+n+'.'+s,road:n,w:widthAt(s)+.5,p,level,x:(p[0][0]+p.at(-1)[0])/2,z:(p[0][2]+p.at(-1)[2])/2,long:S[e]-S[s],at:S[s]};bridges.push(Object.assign(o,bridgePlan(o)))}
 }
 export const crossings=bridges.filter(o=>o.mid!==undefined)
 const marine=new Map()
@@ -371,7 +367,6 @@ export function wagonDistance(from,to){
 // Every non-junction road terminal that is not a town gate, camp clearing or
 // declared door gets a visible provincial barrier or trailhead post automatically.
 const portName=Object.fromEntries(ports.map(p=>[p.id,p.name]))
-const portAt=Object.fromEntries(ports.map(p=>[p.id,{x:p.landX,z:p.landZ}]))
 const endNames={brigade:'Brigade Camp',ferrymen:'Ferry Keepers',music:'Midsummer Stage',fleche:'The Long Shoot',lavase:'Fort La Vase',duchesnay:'Duchesnay Falls'}
 export const roadEnds=[]
 for(const [n,r] of roadLines.entries()){
@@ -394,19 +389,6 @@ for(const [n,r] of roadLines.entries()){
   roadEnds.push({road:n,which,kind,x,z,yaw:atan2(dx,-dz),label})
  }
 }
-// City junction signposts measure distances live along the wagon road graph.
-const km=(a,b)=>max(.1,round(wagonDistance(a,typeof b==='string'?portAt[b]:b)/100)/10)
-const signpost=(x,z,arms)=>[x,z,arms.map(([yaw,...to])=>[yaw,...to.map(([name,at])=>[name,typeof at==='number'?at:km({x,z},at)])])]
-const lavaseEnd={x:roadLines[50][3].at(-2),z:roadLines[50][3].at(-1)}
-const dockDoor={x:dockRoad[3][0],z:dockRoad[3][1]}
-const hwy535Junction={x:roadLines[63][3].at(-2),z:roadLines[63][3].at(-1)}
-export const posts=[...rawPosts.map(p=>cityPreview&&p[0]===36714.3&&p[1]===-7112.4
- ?signpost(p[0],p[1],[[-.94,['Bellows Fork',forkOrigin],['Corvenne','crown']],[-.18,['Rookhaven','rook'],['Deux-Rives',river]],[2.34,['Fort La Vase',lavaseEnd],['Bellsound','bell']]]):p),
+export const posts=[...rawPosts,
  [-22180.9,-547.5,[[.588,['Cairnmarket',4.2],['The Midsummer Stage',2.7]],[-1.344,['Veilwater',7.7],['Lamplighters’ Rest',18.2]]]],
- [-5892.3,1802.1,[[-1.855,['Elmwatch',9.9],['The Ferry Keepers',6.2]],[2.068,['Red Kilns',11.9]]]],
- ...(cityPreview?[
-  signpost(36699.7,-7194.7,[[-2.12,['Bellows Fork',forkOrigin]],[-.25,['Corvenne','crown'],['Rookhaven','rook']],[2.94,['Bellsound','bell']]]),
-  signpost(33170,-8768,[[-1.49,['Government Dock',dockDoor]],[2.57,['Corvenne','crown'],['Bellows Fork',forkOrigin]],[-.58,['Rookhaven','rook']]]),
-  signpost(-30718,3754,[[-.13,['West Reach','west'],['Lamplighters’ Rest','lamp']],[3.01,['Highway 535',hwy535Junction]],[1.45,['Place de la Cloche',.1]]]),
-  signpost(-30674,4076,[[-.13,['Deux-Rives',.3],['West Reach','west']],[3.02,['Highway 535',hwy535Junction]],[-1.51,['La Gare',.1]]])
- ]:[])]
+ [-5892.3,1802.1,[[-1.855,['Elmwatch',9.9],['The Ferry Keepers',6.2]],[2.068,['Red Kilns',11.9]]]]]

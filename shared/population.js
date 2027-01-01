@@ -16,7 +16,6 @@ import {campCasts,castaways} from './campCasts.js'
 import {airPeople} from './airPeople.js'
 import {deckCast} from './deckPeople.js'
 import {packetCasts} from './packetPeople.js'
-import {cityCasts} from './cityPopulation.js'
 import {streetTime,stopped} from './rounds.js'
 import {yardCasts} from './yardCasts.js'
 import {deckCasts} from './deckCasts.js'
@@ -181,7 +180,6 @@ cast({...fair,site:fair,people:fairWatch().map(p=>{
 postCasts(cast)
 campCasts(cast)
 packetCasts(cast)
-cityCasts(cast)
 southLakeCasts(siteById,cast)
 
 yardCasts(siteById,cast)

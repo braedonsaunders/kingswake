@@ -79,7 +79,7 @@ function yardDay(site){
 
 export function siteCasts(sites,cast){
  for(const site of sites){
-  if(site.settle||site.city)continue
+  if(site.settle)continue
   const family=placeSize(site)==='homestead'?household(site):[]
   let day
   cast({id:site.id,x:site.x,z:site.z,r:(site.r||30)+40,yaw:site.yaw,y:site.y,site,people:family,rig:true,

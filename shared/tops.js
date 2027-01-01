@@ -2,7 +2,7 @@
 // a woodpile, a bench. Whoever jumps up there stands on it. Settlers, animals and
 // carts still go round, since only somebody in the air or already up there asks.
 import {nearbyGrove} from './grove.js'
-import {groundSites,toLocal} from './sites.js'
+import {sitesNear,toLocal} from './sites.js'
 import {works,turn,isPier} from './works.js'
 const {abs,hypot,cos,sin,max,min,sqrt}=Math
 // Broad enough for two boots. Rails and pickets are jumped over, not stood on.
@@ -22,7 +22,7 @@ export function topsAt(chart,w,x,z,limit){
   const [u,v]=turn(b,{x,z})
   for(const [cx,cz,sw,sd,h] of p.solids)if(min(sw,sd)>=broad&&abs(u-cx)<sw/2+rim&&abs(v-cz)<sd/2+rim)add(b.y+h+.005)
  }
- for(const s of groundSites(x,z)||[]){
+ for(const s of sitesNear(x,z)){
   if(s.gone||s.crawler||hypot(s.x-x,s.z-z)>s.r)continue
   const p=toLocal(s,x,z)
   for(const o of s.solids){

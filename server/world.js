@@ -1,6 +1,5 @@
 import './solids.js'
 import {testingAction} from './testing.js'
-import {railAction} from './cities.js'
 import {restoreCabins} from '../shared/cabins.js'
 import {bridgeClock,bridgeStates} from '../shared/bridgePlan.js'
 import {caveSafeSpot} from '../shared/caves/ground.js'
@@ -210,7 +209,6 @@ export class World{
   if(a.type==='waypoint')return waypointAction(this,p,a)
   if(a.type==='clan')return clanAction(this,p,a)
   if(a.type==='season')return seasonAction(this,p,a)
-  if(p.travel?.rail&&!['still','look'].includes(a.type))return railAction(this,p,a)
   if(a.type==='prefs'){
    if(typeof a.autoRefill==='boolean'){p.autoRefill=a.autoRefill;if(!p.autoRefill){p.refillBuy=false;if(p.ship&&!p.mate)p.ship.refill=false}}
    if(typeof a.refillBuy==='boolean'){p.refillBuy=a.refillBuy;if(p.refillBuy)p.autoRefill=true;if(p.ship&&!p.mate)p.ship.refill=p.refillBuy}

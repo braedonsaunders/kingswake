@@ -5,8 +5,6 @@
 import {district} from './streets.js'
 import {claimed} from './steamers.js'
 import {closed} from './layUp.js'
-import {cities} from './cities/blocks.js'
-import {from} from './plan.js'
 import {shores} from './realm.js'
 const {sin,cos,hypot,atan2,max,min,abs,floor}=Math
 // Seconds: how long she is at a town in all, when she is alongside, and when she goes.
@@ -16,21 +14,15 @@ const known=new WeakMap()
 // Where she lies: across the head of the pier with her starboard side to it, and
 // well over to the skiff's side, so that the water ships come and go by stays open.
 const berthX=-2.7
-// Every city that declares a packet wharf joins the same berth, name and lay-up rules as ports.
-export const wharves=cities.filter(c=>c.wharf).map(c=>c.wharf)
-const wharfById=id=>wharves.find(w=>w.id===id)||null
-export const wharfName=id=>shores[id]?.name||wharfById(id)?.name||id
-export const homePortOf=(chart,id)=>chart.ports.find(p=>p.id===id)||chart.ports.find(p=>p.id===wharfById(id)?.home)
+export const wharfName=id=>shores[id]?.name||id
+export const homePortOf=(chart,id)=>chart.ports.find(p=>p.id===id)
 export const ends=D=>{const pier=D.piers.filter(p=>!p.x).sort((a,b)=>b.front-a.front)[0];return {D,pier,front:pier.front,inn:D.lots.find(l=>l.room)}}
 export function headOf(chart,id){
  let m=known.get(chart);if(!m)known.set(chart,m=new Map());if(m.has(id))return m.get(id)
  let head=null,D=null,front=0,top=0,pier=null,inn=null
- const port=chart.ports.find(p=>p.id===id),wharf=!port&&wharfById(id)
+ const port=chart.ports.find(p=>p.id===id)
  if(port){
   D=district(chart.source||chart,port);({pier,inn}=ends(D));front=pier.front;top=pier.end
- }else if(wharf){
-  D={world:(x,z)=>from(wharf,x,z),level:()=>wharf.top,blocked:()=>false}
-  front=wharf.front;top=wharf.top;pier={w:wharf.w,front,end:top}
  }
  if(D){
   const z=front+2.3,p=D.world(berthX,z),q=D.world(berthX-1,z)

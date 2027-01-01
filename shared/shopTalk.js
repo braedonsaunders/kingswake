@@ -55,6 +55,6 @@ const rive=[
 ]
 export function clerk(id,i,n){
  const [name,age,sex,temper]=roll[id][i],as=age>=60?sex==='w'?'crone':'elder':sex==='w'?['deckhand','goodwife','maid','goodwife','goodwife'][i]:['smith','merchant','clerk','lord','smith'][i]
- const lines=id==='deux'||id==='vieux'?['Bienvenue chez '+name+'. / Welcome to my shop.',...rive]:['I’m '+name+'. '+welcome[i][n%welcome[i].length],...voices[temper]]
+ const lines=id==='vieux'?['Bienvenue chez '+name+'. / Welcome to my shop.',...rive]:['I’m '+name+'. '+welcome[i][n%welcome[i].length],...voices[temper]]
  return {name,age,sex,temper,as,lines,dye:[0x2d5865,0x6e3031,0x4c5941,0x73523c,0x374063,0x83512c,0x483650][(n+i)%7]}
 }

@@ -25,7 +25,6 @@ import {weatherAt} from '../shared/skies.js'
 import {introduction,reply} from '../shared/peopleTalk.js'
 import {defaultVoice,isFemale,isFrenchFile,isFrenchPerson,isQcVoice,looksFrench,rankSpares} from '../shared/voiceBase.js'
 import {lineKey} from '../src/soundbank.js'
-import {cities} from '../shared/cities/blocks.js'
 import {district} from '../shared/streets.js'
 import {vessel} from '../shared/navy.js'
 import {shipLife,watchKinds} from '../shared/shipLife.js'
@@ -37,10 +36,6 @@ import {livery} from '../src/portsStreet.js'
 import {deck} from '../src/portsQuay.js'
 import {square,frontage} from '../src/portsCourts.js'
 import {front,walkway} from '../src/portsFronts.js'
-import {streets} from '../src/portsCitiesGround.js'
-import {glassRoof} from '../src/portsCitiesStation.js'
-import {forkStreet} from '../src/portsCitiesFork.js'
-import {harbourWorks} from '../src/portsCitiesDock.js'
 import {dressShop,SHOP_KINDS} from '../src/shopDressing.js'
 import {registerPaving,paving} from '../src/webgpu/paving.js'
 import {loadBuilder} from '../src/wonders.js'
@@ -50,10 +45,9 @@ import {initHunt,survey,scatter,hitAnimal} from '../server/hunt.js'
 import {DAY} from '../shared/holds.js'
 
 const world=new World(undefined,()=>{})
-const cityBySite=new Map(cities.map(c=>[c.site,c]))
 // id, the kind of size it is, where its middle is and how far its ground goes.
 const rows=[
- ...sites.map(s=>({id:s.id,size:placeSize(s),x:s.x,z:s.z,r:s.r+12,site:s,city:cityBySite.get(s)})),
+ ...sites.map(s=>({id:s.id,size:placeSize(s),x:s.x,z:s.z,r:s.r+12,site:s})),
  ...ports.map(p=>({id:p.id,size:'town',x:p.x,z:p.z,r:220,port:p})),
  ...camps.map(c=>({id:c.id,size:'gang',x:c.x,z:c.z,r:60,camp:c}))
 ]
@@ -206,12 +200,12 @@ test('every person, shop, counter and ship hand across every place has a right-a
    if(!got||badAccent)faults.push('site '+site.id+'.'+m.id+'.'+nk+' voice='+voice+' got='+got?.who)
   }
  }
- // 3. Every shopkeeper across all cities and all 18 old towns
- const allShops=[...cities.flatMap(s=>s.stores?.shops||[]),...ports.flatMap(p=>district(world.atlas,p).shops||[])]
+ // 3. Every shopkeeper of all 18 old towns
+ const allShops=ports.flatMap(p=>district(world.atlas,p).shops||[])
  for(const l of allShops)for(const c of l.shop.counters){
   const place=l.shop.id.split('.')[0],k=c.keeper
   const got=resolves(k.lines[0],{voice:k.name,by:k.name,sex:k.sex,place})
-  const fem=k.sex==='w',needFr=place==='deux'||place==='vieux'
+  const fem=k.sex==='w',needFr=place==='vieux'
   const badSex=fem&&maleVoice.has(got?.who)||!fem&&femaleVoice.has(got?.who)
   const badAccent=!got||(needFr&&!isQcVoice(got.who)&&got.who!==k.name)||(!needFr&&isQcVoice(got.who))
   if(!got||badSex||badAccent)faults.push('shop '+l.shop.id+'/'+k.name+' got='+got?.who+' sex='+badSex+' acc='+badAccent)
@@ -323,7 +317,7 @@ test('every shop everywhere is walkable, lockable and dressed from the shared ba
  const faults=[],{abs}=Math
  let count=0
  for(const row of rows){
-  const town=row.port?district(world.atlas,row.port):row.city?.stores
+  const town=row.port?district(world.atlas,row.port):null
   if(!town?.shops?.length)continue
   for(const l of town.shops){
    count++
@@ -426,8 +420,7 @@ test('no enterable building anywhere has ground above its floor',()=>{
  ends(faults,0,'ground inside buildings')
 })
 
-// Paving, everywhere: walk the registry (all ports including Corvenne, all cities,
-// all stations, fairs, creameries, motor works and sites) so no paved surface has
+// Paving, everywhere: walk the registry (all ports and sites) so no paved surface has
 // drawn terrain poking above it, and steep cuts beside paving keep rock normals.
 function sampleTile(h,n,tx,tz,size,wx,wz){
  const step=size/n,fx=(wx-tx)/step,fz=(wz-tz)/step
@@ -462,18 +455,6 @@ test('no paved place anywhere has drawn ground above paving or grass on a steep 
     if(b.batches.pave?.used){
      const mesh=new T.Mesh(b.batches.pave.geometry())
      mesh.position.set(d.port.x,0,d.port.z);mesh.rotation.y=d.yaw
-     meshes.push(mesh)
-    }
-   }else if(row.city){
-    const c=row.city,m=new Mason()
-    c.vote={flyer:[0,0,1,1],bus:[[0,0,1,1],[0,0,1,1]]}
-    if(c.streets)Array.from(streets(m,c,a))
-    else if(c.fork)for(const r of [{ground:true},{front:true},{sky:true},{stock:true}])Array.from(forkStreet(m,c,r,a))
-    else if(c.rails)for(const r of [{ground:true},{front:true},{sky:true},{stock:true}])Array.from(glassRoof(m,c,r,a))
-    else if(c.house)for(const r of [{ground:true},{front:true},{sky:true}])Array.from(harbourWorks(m,c,r))
-    if(m.batches.pave?.used){
-     const mesh=new T.Mesh(m.batches.pave.geometry())
-     mesh.position.set(c.x,0,c.z)
      meshes.push(mesh)
     }
    }else if(row.site&&!row.site.drift&&!row.site.crawler&&!row.site.settle?.floating){
@@ -558,7 +539,7 @@ test('no paved place anywhere has drawn ground above paving or grass on a steep 
    }
    if(over||greenCut)faults.push(row.id+' ('+over+' above, '+greenCut+' green cut)')
   }
-  assert.ok(pavedCount>=30,'expected all paved ports, cities and sites, saw '+pavedCount)
+  assert.ok(pavedCount>=30,'expected all paved ports and sites, saw '+pavedCount)
   ends(faults,0,'ground above paving or green steep cut')
  }finally{
   if(!prevDoc)delete globalThis.document

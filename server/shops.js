@@ -1,7 +1,6 @@
-import {cityShopsAt} from '../shared/cities/blocks.js'
 import {rounds as loaded,isGun} from '../shared/arms.js'
 import {DAY} from '../shared/holds.js'
-import {raiseAlarm,fireBack,wanted,jurisdiction} from './justice.js'
+import {raiseAlarm,fireBack} from './justice.js'
 import {rounds,streetTime} from '../shared/rounds.js'
 import {barter,pack,good,move} from './goods.js'
 import {townAt} from '../shared/lakeside.js'
@@ -24,8 +23,7 @@ const alarms=new WeakMap()
 const raised=p=>p.aim&&isGun(p.tool)&&hasGear(p,p.tool)&&loaded(p)&&!p.reload
 function holdUp(world,p,town,s,c,key,reply){
  const {w}=world
- const t=town.city?{...town.world(c.at.x,c.at.z),y:p.travel.y}:raiseAlarm(world,p,town,key)
- if(town.city)wanted(world,p,2,'robbery')
+ const t=raiseAlarm(world,p,town,key)
  if(!t)return
  const book=books(w,s)
  book.until=w.time+DAY
@@ -38,7 +36,7 @@ function holdUp(world,p,town,s,c,key,reply){
   const q=p.travel
   if(!q||world.active.get(p.id)!==p||p.hp<=0||p.down||absent(w,key)||!raised(p))return
   if(threatened(shopAt(town,q),town,q)!==c)return
-  if(c.armed)return void fireBack(world,p,town.city?jurisdiction(world,p.travel):town,t)
+  if(c.armed)return void fireBack(world,p,town,t)
   const gold=book.gold
   if(gold&&!move({coins:book,goods:{},limit:0},p,{gold}))return
   reply(11,gold?gold+' crowns':'The till is empty.')
@@ -47,7 +45,7 @@ function holdUp(world,p,town,s,c,key,reply){
 export function shopAction(world,p,a){
  const {w}=world,q=p.travel
  if(!q||q.swim||q.deck||q.ride||p.flight||p.hp<=0||p.down||p.justice?.until>w.time)return
- const town=cityShopsAt(q.x,q.z)||townAt(world.atlas,q.x,q.z),here=shopAt(town,q)
+ const town=townAt(world.atlas,q.x,q.z),here=shopAt(town,q)
  if(!here||here.s.id!==a.id||Math.abs(q.y-here.l.y)>.8)return
  const {s,x,z}=here
  if(!openShop(w,s))return world.msg('The shop is closed.','',p.id)

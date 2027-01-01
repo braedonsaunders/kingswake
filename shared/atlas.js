@@ -3,7 +3,6 @@ import {ports} from './harbors.js'
 import {mould,sitesNear,sites} from './sites.js'
 import {clearings} from './clearings.js'
 import {grade,bridges} from './roads.js'
-import {seatCities} from './cities/blocks.js'
 import {seatSettle,seatSteps} from './settle/kit.js'
 import {decodeCountry} from './country.js'
 
@@ -245,7 +244,7 @@ function* readAtlas(buffer,country,tiled){
   return winner
  }
  if(!tiled?.skipStrand)country?.strand(coast,beaches)
- country?.settle([...ports.map(p=>({x:p.landX,z:p.landZ,r:p.kind==='capital'?500:255})),...sites.filter(s=>!s.city&&!s.settle?.wild).map(s=>({x:s.x,z:s.z,r:s.settled})),...Object.values(clearings).map(([x,z])=>({x,z,r:13}))])
+ country?.settle([...ports.map(p=>({x:p.landX,z:p.landZ,r:p.kind==='capital'?500:255})),...sites.filter(s=>!s.settle?.wild).map(s=>({x:s.x,z:s.z,r:s.settled})),...Object.values(clearings).map(([x,z])=>({x,z,r:13}))])
  // The Sturgeon approach fills fan out from the bridge ends. Their
  // engineered slope must meet the same bed the road was graded on.
  const abutments=bridges.filter(b=>b.road===52&&b.long>50).flatMap(b=>[b.p[0],b.p.at(-1)])
@@ -421,7 +420,6 @@ function* readAtlas(buffer,country,tiled){
  // Only now does the ground lie as it will. A place seated before this floats.
  const baseGround=(x,z)=>grade(x,z,ground(x,z))
  yield* seatSteps(baseGround)
- seatCities(baseGround)
  // The lie of the land before anybody cut a road through it. Towns and farms
  // are laid out on this, so that a new road never moves a house.
  const raw=(x,z)=>mould(x,z,ground(x,z))
@@ -442,7 +440,7 @@ function* readAtlas(buffer,country,tiled){
  }
  return {ports,coast,country,still,height:shaped,raw,surveyAt,surveyVersion:1,heightBeforeSurvey,heightBeforeLaser,heightBeforeCrags,rawBeforeLaser,smooth,outline:(x,z)=>water(x,z)?-lakeEdge(x,z):lakeEdge(x,z),fast:(x,z)=>surveyAt(x,z)||x>49960&&z>-10700&&z<-4400?shaped(x,z):mould(x,z,fast(x,z)),
   sounding:depth,water:afloat,nearest,lonlat,bounds:{minX:-44000,maxX:44000,minZ:-16000,maxZ:16000},
-  *_seatSteps(changed){yield* seatSteps(baseGround,changed);seatCities(baseGround,changed)},_reseat:changed=>{seatSettle(baseGround,changed);seatCities(baseGround,changed)}}
+  *_seatSteps(changed){yield* seatSteps(baseGround,changed)},_reseat:changed=>{seatSettle(baseGround,changed)}}
 }
 
 // Decodes lake/base.bin and stamps spatial tiles (lake/t_<tx>_<ty>.bin) into

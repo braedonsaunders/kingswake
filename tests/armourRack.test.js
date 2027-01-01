@@ -109,12 +109,12 @@ test('the Storm Captain hears one warning before a squall and the capital sells 
 })
 
 test('warden, sturgeon and ranger have distinct shop homes and complete-set bonuses',async()=>{
- const {notice}=await import('../server/outlaws.js'),{cities}=await import('../shared/cities/blocks.js')
+ const {notice}=await import('../server/outlaws.js')
  const rook=shopPlan({id:'rook'},{w:11,d:10},null,{i:2,n:0}).list.map(o=>o.k)
  const pine=shopPlan({id:'pine'},{w:11,d:10},null,{i:2,n:0}).list.map(o=>o.k)
- const deux=cities.find(c=>c.id==='deux').stores.shops.find(l=>l.shop.kind==='cloth').shop.list.map(o=>o.k)
+ const saint=shopPlan({id:'saint'},{w:11,d:10},null,{i:2,n:0}).list.map(o=>o.k)
  for(const k of suits.warden)assert.ok(rook.includes(k),k)
- for(const k of suits.sturgeon)assert.ok(deux.includes(k),k)
+ for(const k of suits.sturgeon)assert.ok(saint.includes(k),k)
  for(const k of suits.ranger)assert.ok(pine.includes(k),k)
  const p=player(),q={x:1,z:1}
  wardrobe(p,{kind:'warden',grade:1})

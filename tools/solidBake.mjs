@@ -242,7 +242,7 @@ function bakeSite(site,atlas,builders){
 }
 
 // Places that move, or that drive about, keep what they were given by hand.
-export const still=s=>!s.drift&&!s.crawler&&!s.echo&&!s.city&&!s.land
+export const still=s=>!s.drift&&!s.crawler&&!s.echo&&!s.land
 
 // A village is drawn by its still things alone. Everything else by its builder.
 export async function drawers(){

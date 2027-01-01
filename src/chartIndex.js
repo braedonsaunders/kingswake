@@ -1,5 +1,4 @@
 import {settlements,bySettlement} from './chartSettlements.js'
-import {cities} from '../shared/cities/blocks.js'
 import {places,kinds} from '../shared/gazetteer.js'
 import {trades,wares,wareKeys,sells,harbourNotes} from '../shared/market.js'
 import {camps} from '../shared/marches.js'
@@ -13,13 +12,6 @@ import {privateIce} from './iceHulls.js'
 // The pilot's mark is on the bank above the first shelf. The name
 // in the gazetteer belongs in the middle of the chute.
 export const upperBank={...riverPoint(-56,sectionAt(-56).lo-6),key:'bank',zoom:90,name:'Above Chaudière Rapids',kindName:'French River',text:'Leave the water here. Follow the bank south-west on foot to see the kettle holes.'}
-
-const town=cities.find(q=>q.id==='deux'),shop=town?.lots.find(q=>q.use==='sail')
-export function sailmaker(){
- if(!shop?.mark?.when())return
- const sale=shop.mark.talk.nodes.first.choices.find(o=>o.give?.cloth)
- return {...shop.f,key:'sail',zoom:90,name:shop.mark.label,kindName:town.name+' · Sailmaker',text:'A length of sailcloth costs '+sale.cost.gold+' crowns. The mark is at the shop door.'}
-}
 
 const fold=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\d]+/gu,' ').trim()
 const offers=new Map()
@@ -62,8 +54,6 @@ export function matches(g,ports,from,query){
   const haystack=fold(['camp','market','falls','crew'].includes(term)?tags:o.name+' '+tags)
   if(words.every(w=>haystack.includes(w)))rows.push({key,rank,name:o.name,x:o.x,z:o.z,detail,d:Math.hypot(o.x-from.x,o.z-from.z)})
  }
- const shop=sailmaker()
- if(shop)add(shop,shop.key,shop.kindName,'market sailcloth '+shop.kindName)
  for(const p of ports){
   const item=bySettlement.get('h.'+p.id)
   if(!trades[p.id]){

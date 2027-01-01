@@ -6,18 +6,13 @@
 // brings guards or behaviour of its own.
 import {placeSize,dwellings} from './residents.js'
 import './population.js'
-import {cities} from './cities/blocks.js'
 import {sites,siteBlocked,siteFloor} from './sites.js'
 import {watches} from './justice.js'
 import {townAt} from './lakeside.js'
 import {marches} from './marches.js'
 
-const {abs,sin,cos,atan2,hypot,min,max,round,PI}=Math
+const {abs,sin,cos,atan2,hypot,min,max,PI}=Math
 const named={
- bellows:{name:'Fork Constables',colour:0x8a4a26,posts:12},
- deux:{name:'Rives Gendarmes',colour:0x33457f,posts:18},
- government:{name:'Dock Marshals',colour:0x2f5f66,posts:8},
- glasshouse:{name:'Platform Police',colour:0x6a2f54,posts:14},
  'noelville-fairground':{name:'Fair Marshals',colour:0x8c2d48,posts:4}
 }
 // Six voices read the watch calls. These lines are on file for all of them.
@@ -39,11 +34,11 @@ function enlist(id,title,{name,colour}={}){
 const places=[]
 for(const site of sites){
  const size=placeSize(site)
- if(size!=='village'&&size!=='city'||site.crawler||site.drift||site.settle?.floating)continue
- const city=cities.find(o=>o.id===site.id),o=named[site.id]||{}
- const name=city?.name||site.settle?.name||site.name||titled(site.id)
- const posts=o.posts??(city?max(6,min(16,round(city.lots.length/16)+4)):dwellings(site.settle||{})>=8?4:3)
- places.push({id:site.id,name,kind:size,x:site.x,z:site.z,r:city?city.r:max(60,min(130,site.r)),posts,city,number:100+places.length})
+ if(size!=='village'||site.crawler||site.drift||site.settle?.floating)continue
+ const o=named[site.id]||{}
+ const name=site.settle?.name||site.name||titled(site.id)
+ const posts=o.posts??(dwellings(site.settle||{})>=8?4:3)
+ places.push({id:site.id,name,kind:size,x:site.x,z:site.z,r:max(60,min(130,site.r)),posts,number:100+places.length})
  enlist(site.id,name,o)
 }
 export function placeAt(x,z,margin=0){

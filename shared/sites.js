@@ -1,4 +1,3 @@
-import {cities,leavePlots} from './cities/blocks.js'
 import {gatePosition,lockedDoor} from './swing.js'
 // Hand-built places outside the towns. One plan supplies the ground a player
 // stands on, the walls that stop them and whatever can be used there. The
@@ -16,11 +15,11 @@ import {drawnAt} from './solid.js'
 
 const {sin,cos,hypot,abs,min,max,floor,ceil,atan2,PI}=Math
 const tau=2*PI
-export const sites=[...wonders,...cities.map(c=>c.site)].map((s,index)=>{
+export const sites=wonders.map((s,index)=>{
  const c=cos(s.yaw||0),n=sin(s.yaw||0)
  // Whatever does not say where it stands is in the middle.
  for(const o of [...s.solids||[],...s.floors||[],...s.shape||[]]){o.x??=0;o.z??=0}
- return Object.assign(s,{index,c,n,r:s.r||30,floors:s.floors||[],solids:s.solids||[],marks:s.marks||[],clear:[...s.clear||[],...(s.city?[]:s.dirt||[]).map(([x0,z0,x1,z1,r])=>({x0,z0,x1,z1,r,path:true}))],shape:s.shape||[]})
+ return Object.assign(s,{index,c,n,r:s.r||30,floors:s.floors||[],solids:s.solids||[],marks:s.marks||[],clear:[...s.clear||[],...(s.dirt||[]).map(([x0,z0,x1,z1,r])=>({x0,z0,x1,z1,r,path:true}))],shape:s.shape||[]})
 })
 wireSiteMarks(sites)
 for(const s of sites)if(s.beasts&&!s.settle?.floating)dogPatch(s.beasts,s.solids)
@@ -38,7 +37,7 @@ const echoed=awake.map(e=>({id:'echo.'+e.id,echo:e,x:e.x,z:e.z,y:0,c:cos(e.yaw),
 // entrance sign perpendicular to the road so riders can read it from the saddle.
 export const roadStops=[]
 for(const s of sites){
- if(s.city||s.settle?.wild)continue
+ if(s.settle?.wild)continue
  const major=!!(s.land?.big||s.settle||s.way&&!s.land),reach=s.settle?.on==='road'?88:major?65:35
  const road=s.way||s.settle?toRoad(s.x,s.z,reach):null
  if(!road)continue
@@ -96,26 +95,11 @@ for(const s of [...sites,...echoed]){
   grid.get(key(i,j)).push(s)
  }
 }
-// A plot shares the same ground and collision rules as a country place.
-// On city blocks use a finer index, leaving the gazetteer at city scale.
-const blocks=new Map()
-for(const s of cities)for(const p of s.plots){
- for(let x=floor((p.x-p.r)/32);x<=floor((p.x+p.r)/32);x++)
-  for(let z=floor((p.z-p.r)/32);z<=floor((p.z+p.r)/32);z++){
-   const k=x+z*8192
-   if(!blocks.has(k))blocks.set(k,[...grid.get(key(floor(x/8),floor(z/8)))||[]])
-   blocks.get(k).push(p)
-  }
-}
-export function groundSites(x,z){
- return blocks.get(floor(x/32)+floor(z/32)*8192)||sitesNear(x,z)
-}
 // Whether somebody has been there. Houses on the road, odd things and wonders
 // are three lists in the same book.
 export const visited=(p,s)=>!!(s.way?p?.ways:s.small?p?.odd:p?.sights)?.includes(s.id)
 // Where somebody had built before there was a place there, there is no place.
 export function retire(ids){
- leavePlots(ids)
  for(const id of ids){
   const s=siteById.get(id);if(!s||s.gone)continue
   s.gone=true;for(const [k,list] of grid)if(list.includes(s))grid.set(k,list.filter(o=>o!==s))
@@ -165,7 +149,7 @@ function shapeOn(s,o,u,v,h){
  return h+(y-h)*t
 }
 export function mould(x,z,h){
- const list=groundSites(x,z)
+ const list=sitesNear(x,z)
  if(!list)return h
  let rooms=false
  for(const s of list){
@@ -247,7 +231,7 @@ export function rideFloatingSite(q,time,state){
 }
 export function siteFloor(x,z,y,step=.62,time,state){
  let best=movingSiteFloor(x,z,y,step,time,state)
- for(const s of groundSites(x,z)){
+ for(const s of sitesNear(x,z)){
   if(s.gone||s.crawler||fogAbsent(s,time,state))continue
   if(hypot(s.x-x,s.z-z)>s.r)continue
   const p=toLocal(s,x,z)
@@ -262,7 +246,7 @@ export function siteFloor(x,z,y,step=.62,time,state){
 // A floor that is too low to stand under and too high to step onto.
 export function siteOver(x,z,lo,hi,time,state){
  if(movingSiteOver(x,z,lo,hi,time,state))return true
- for(const s of groundSites(x,z)){
+ for(const s of sitesNear(x,z)){
   if(s.gone||s.crawler)continue
   if(!s.floors.length||hypot(s.x-x,s.z-z)>s.r)continue
   const p=toLocal(s,x,z)
@@ -289,7 +273,7 @@ function hits(o,x,z){
  return abs(c*dx-n*dz)<o.w/2+girth&&abs(n*dx+c*dz)<o.d/2+girth
 }
 export function siteBlocked(x,y,z,state,sight=false){
- for(const s of groundSites(x,z)){
+ for(const s of sitesNear(x,z)){
   if(s.gone||s.crawler)continue
   if(hypot(s.x-x,s.z-z)>s.r)continue
   const p=toLocal(s,x,z),h=y-s.y
@@ -312,7 +296,7 @@ const within=(o,x,z)=>{const c=o.a?cos(o.a):1,n=o.a?sin(o.a):0,dx=x-o.x,dz=z-o.z
 // 2 is leaves. Whoever says where they come from may always go back out.
 export function siteDrawn(x,y,z,fromX,fromZ,state,time){
  let met=0
- for(const s of groundSites(x,z)){
+ for(const s of sitesNear(x,z)){
   if(s.gone||s.crawler||hypot(s.x-x,s.z-z)>s.r+30||fogAbsent(s,time,state))continue
   const p=toLocal(s,x,z),h=y-s.y-(s.settle?.floating?floatHeightAt(s,p.x,p.z,time):0)
   // A gate is drawn shut. Whether it is, only the lake knows, and siteBlocked asks it.
@@ -338,7 +322,7 @@ function inClear(o,p,k){
  return hypot(p.x-o.x,p.z-o.z)<o.r+k
 }
 export function siteCleared(x,z,pad=0,low=false){
- for(const s of groundSites(x,z)){
+ for(const s of sitesNear(x,z)){
   if(s.gone)continue
   const p=toLocal(s,x,z)
   for(const o of s.clear){

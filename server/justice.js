@@ -5,7 +5,6 @@ import {walkDog} from '../shared/dogWalk.js'
 import {dogs} from '../shared/dogs.js'
 import {openShop,shopPoint} from '../shared/shops.js'
 import {books} from './shops.js'
-import {cityShopsAt} from '../shared/cities/blocks.js'
 import {meet,timber,inArc} from './sword.js'
 import {streetTime} from '../shared/rounds.js'
 import {child,women} from '../shared/citizens.js'
@@ -1074,10 +1073,9 @@ export function finishJustice(w){
 
 // Shutters go up on any counter within earshot of trouble.
 function shut(w,d,at,now){
- const stores=d.shops?d:cityShopsAt(at.x,at.z)
- if(!stores)return
- const q=stores.local(at.x,at.z)
- for(const l of stores.shops)if(hypot(l.x-q.x,l.z-q.z)<35){
+ if(!d.shops)return
+ const q=d.local(at.x,at.z)
+ for(const l of d.shops)if(hypot(l.x-q.x,l.z-q.z)<35){
   const book=books(w.w,l.shop)
   book.until=max(book.until||0,now+90)
  }

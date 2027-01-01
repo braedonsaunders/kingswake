@@ -1,7 +1,5 @@
 import {finishHits} from './humanImpact.js'
 import {roomForEyes} from './bodySpace.js'
-import {railway} from '../shared/cities/blocks.js'
-import {railCompanion} from '../shared/cities/station.js'
 import {rounds} from '../shared/steamers.js'
 import {assemble,nextTask,atTitle} from './landing.js'
 import {landingDraws} from './webgpu/landingDraws.js'
@@ -404,8 +402,7 @@ export async function province(renderer,chart,g,api,ready){
    const deck=here.deck,aboard=!air&&!p.doing?.track&&skiffs.seatOf(p)
    // Sample the walk in deck coordinates before the ship adds this
    // frame's roll and heave. Nobody marches to keep up with the hull.
-   const rail=here.rail&&railway&&railCompanion(here,railway[here.rail.id],g.w)
-   const trackAt=rail||!air&&!aboard&&moving(p,g.w.time,g.w)
+   const trackAt=!air&&!aboard&&moving(p,g.w.time,g.w)
    let q=air||aboard||trackAt
    const spot=deck&&(crew.get(p.id)?.spot||{})
    if(!q&&deck){
@@ -447,9 +444,9 @@ export async function province(renderer,chart,g,api,ready){
     Math.hypot(meAt.x-other.group.position.x,meAt.z-other.group.position.z)>.51)
    const swing=g.swings?.[p.id]!=null?Math.max(0,1-(g.clock-g.swings[p.id])*2):0
    other.time=g.w.time
-   const busy=air||rail||p.doing||p.down||p.lifting||aboard
+   const busy=air||p.doing||p.down||p.lifting||aboard
    const parcel=!busy&&!p.fishing&&!p.sign&&!p.travel.swim&&!p.travel.rung&&p.realm?.bale&&p.tool==='hands'
-   const actor=rail?{...p,travel:q,tool:'hands',doing:{k:'sit',y:here.y+.67}}:air?{...p,travel:air,tool:'hands',doing:null,tuneEnd:0}:busy||p.fishing||p.tuneEnd>g.w.time?{...p,tool:'hands'}:p
+   const actor=air?{...p,travel:air,tool:'hands',doing:null,tuneEnd:0}:busy||p.fishing||p.tuneEnd>g.w.time?{...p,tool:'hands'}:p
    other.update(g.clock,busy?0:stride,air?0:swing,!air&&!!p.guard,actor,g.w.time,null,path)
    posture(other,actor,g.clock,here,g.thief,g.w)
    if(air)stream(other,g.clock,flying(other,air,g.clock,p.sign))

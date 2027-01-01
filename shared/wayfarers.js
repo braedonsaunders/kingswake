@@ -1,7 +1,6 @@
 // A journey runs up one side and back down the other. Only time lost
 // (or made up) in company needs to be remembered when the road is empty.
-import {roadAt,roadLines} from './roads.js'
-import {cities} from './cities/blocks.js'
+import {roadLines} from './roads.js'
 import {weatherAt} from './skies.js'
 import {seeded} from './rules.js'
 const {sin,cos,min,max,round,floor,atan2,PI}=Math
@@ -55,16 +54,9 @@ export const wares={pedlar:['cloth',3],fish:['fish',2],honey:['food',2],baker:['
 export const journeys=[],byRoad=new Map(),byId=new Map()
 const map=new Map(),cell=n=>floor(n/320)
 export const roadsHere=q=>map.get(cell(q.x)+cell(q.z)*2048)||[]
-// Any city declaring a coachStop puts a mail coach on its road and aligns a stop there.
-const coachStops=new Map()
-for(const c of cities)if(c.coachStop){
- const hit=roadAt(c.coachStop.x,c.coachStop.z,45)
- if(hit)(coachStops.get(hit.road)??coachStops.set(hit.road,[]).get(hit.road)).push(hit.at-21)
-}
 for(const [road,r] of roadLines.entries()){
  if(!r[4])continue
  const random=seeded(781037+road*11717),list=[],length=r.length_-42-(road===47?12:0)
- const stops=coachStops.get(road)||[]
  byRoad.set(road,list)
  for(let i=0;i<r[3].length;i+=2){
   const a=cell(r[3][i]),b=cell(r[3][i+1])
@@ -79,7 +71,7 @@ for(const [road,r] of roadLines.entries()){
  const folk=path?roster.filter(o=>o.kind==='walk'||o.role==='rover'):roster.filter(o=>o.role!=='mail'&&(rich||o.kind!=='car'))
  for(let i=0;i<n;i++){
   const id=-(road*100+i),roll=random()
-  const who=r.street?travellers.get(r.street):(road<47||stops.length)&&!i?travellers.get('mail'):folk[floor(roll*folk.length)]
+  const who=road<47&&!i?travellers.get('mail'):folk[floor(roll*folk.length)]
   const {kind,role}=who
   const slow=role==='funeral'||role==='flock'||role==='cattle'
   const speed=(slow?1.6:role==='doctor'?10:({walk:1.52,car:12,horse:6,buggy:4,carriage:5})[kind])*(.86+.34*random())
@@ -87,16 +79,7 @@ for(const [road,r] of roadLines.entries()){
   if(role==='mail'||wares[role]){
    // Five game hours between mail stops, including a twenty minute stay.
    j.stop=role==='mail'?20:36
-   const base=max(1,round(length/(role==='mail'?1450:640)))
-   let legs=base
-   if(role==='mail'&&stops.length){
-    let best=Infinity
-    for(let m=max(1,base-4);m<=base+4;m++){
-     const leg=length/m,err=stops.reduce((top,at)=>max(top,Math.abs(round(at/leg)*leg-at)),0)
-     if(err<best){best=err;legs=m}
-    }
-   }
-   j.leg=length/legs
+   j.leg=length/max(1,round(length/(role==='mail'?1450:640)))
    j.period=role==='mail'?300:200
    j.speed=j.leg/(j.period-j.stop)
    j.phase=role==='mail'?0:floor(j.phase/j.leg)*j.leg

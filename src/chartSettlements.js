@@ -1,4 +1,3 @@
-import {cities} from '../shared/cities/blocks.js'
 import {ports} from '../shared/harbors.js'
 import {sites} from '../shared/sites.js'
 
@@ -29,16 +28,7 @@ function add(q,port,people,buildings,tall=0){
 for(const p of ports)add(p,true,...harbourRoll[p.id])
 for(const q of sites){
  if(q.uncharted||q.gone||q.drift)continue
- if(q.city){
-  // The elevator and the station are districts of Corvenne.
-  if(q.kind!=='City')continue
-  const c=cities.find(c=>c.id===q.id)
-  // The day shift includes the market, the promenades and the works.
-  // Every allotment has a shed. The railway siding and lanes have none.
-  const people=c.fork?3+13+c.market.stalls.length*2+17+c.street.length+1:245
-  const buildings=c.lots.filter(b=>!['lane','yard','siding'].includes(b.kind))
-  add(q,false,people,buildings.length,buildings.filter(b=>(b.n||b.floors)>=3).length)
- }else if(q.settle)add(q,false,q.settle.people?.length||0,q.settle.buildings?.length||0)
+ if(q.settle)add(q,false,q.settle.people?.length||0,q.settle.buildings?.length||0)
  else if(q.land||q.way)add(q,false,q.land?.people?.length||0,q.shape.length?1:0)
 }
 export const settlements=entries.sort((a,b)=>b.rank-a.rank||b.buildings-a.buildings||b.people-a.people)

@@ -197,7 +197,7 @@ function grant(world,p,o,n,grade,wear){
   case 'raid':return attack(world,p,q)
   case 'peace':return peace(world,p,q)
   case 'go':{
-   if(p.flight||p.travel?.rail||p.travel?.ride||p.travel?.row||p.travel?.aboard||p.ship?.board||p.mate)return 'Step off first.'
+   if(p.flight||p.travel?.ride||p.travel?.row||p.travel?.aboard||p.ship?.board||p.mate)return 'Step off first.'
    if(p.ship?.bill)return 'Deliver or release your cargo first.'
    const flying=p.soar
    if(!flying)soarAction(world,p,{op:'up'})

@@ -1,10 +1,8 @@
-import {cityPreview} from './cities/waterfront.js'
-import {clearPier} from './cities/corvenne.js'
 import {iceState,previewing,yearOf} from './ice.js'
 import {lanes} from './lanes.js'
 import {ends,aground} from './laneEnds.js'
 import {whereBarge} from './barges.js'
-import {alongside,call,headOf,visit,wharves} from './ferries.js'
+import {alongside,call,headOf,visit} from './ferries.js'
 import {closed,laidUp,bySleigh,plan,lying} from './layUp.js'
 // Everybody else on the lake. Who is out, and where, follows from the clock and
 // the chart alone, so two people looking at the same water see the same boats
@@ -77,7 +75,6 @@ export function boatsOf(chart,i,j){
   const c=craft[k];let R=c.R[0]+(c.R[1]-c.R[0])*r(),loop=null
   for(let tries=0;tries<7&&!loop;tries++){const x=(i+r())*size,z=(j+r())*size;if(chart.water(x,z)&&H(x,z)<-c.deep)loop=round_(chart,k,x,z,r,R);if(tries%2)R=max(c.R[0]*.6,R*.62)}
   if(!loop)return
-  if(cityPreview&&key===35990)clearPier(loop,q)
   const stops=[],m=floor(c.stops[0]+r()*(c.stops[1]-c.stops[0]+1));for(let s=0;s<m;s++)stops.push({u:(s+.2+.6*r())/m*loop.L,stay:c.stay[0]+r()*(c.stay[1]-c.stay[0])})
   const mates=k==='canoe'?1+floor(r()*3):k==='racer'?4:1,o={cell:key,k,loop,v:c.v*(.88+.24*r()),stops,sails:r()<c.night,wake:-75+r()*90,bed:1375+r()*95,start:r()*9000}
   o.table=timetable(loop.L,stops,o.v)
@@ -160,15 +157,6 @@ export function laneBoats(chart){
    list.push({id:-(1e8+n*100+i),k,lane:true,chart,a,b,loop,v,run,stay,P,start:i/many*P+(k==='packet'?0:260*(i%2?1:-1)),seed:n*131+i*17+5,side:sides[k]??=room(chart,loop,k==='packet'?15:k==='trader'?30:42,c),cut:ends[a+'>'+b]?.[k]||[0,0],calls:ends[a+'>'+b]?.call||[0,0],sails:true})
   }
  })
- // Any city declaring a packet wharf and feeder lane automatically gets scheduled packets.
- let extra=0
- for(const w of wharves)if(w.lane){
-  const n=lanes.length+extra++,loop=build(w.lane),c=craft.packet,v=c.v,run=loop.L/v+gather,stay=visit.all,P=2*(run+stay)
-  const side=room(chart,loop,w.side??10,c),many=w.many??1,calls=w.calls??[0,10]
-  for(let i=0;i<many;i++){
-   list.push({id:-(1e8+n*100+i),k:'packet',lane:true,city:true,chart,a:w.id,b:w.home,loop,v,run,stay,P,start:i/many*P,seed:n*131+i*17+5,side,cut:calls,calls,sails:true})
-  }
- }
  return list
 }
 // So many metres along the lane from one town to another, and how long it is.

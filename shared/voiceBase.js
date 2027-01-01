@@ -5,7 +5,7 @@
 import {isFrenchName} from './quebec.js'
 import {women} from './citizens.js'
 
-export const EN_CAST=[['folk-1','folk-2'],['folk-4','folk-6']]
+const EN_CAST=[['folk-1','folk-2'],['folk-4','folk-6']]
 export const QC_CAST=[['qc-pierre','qc-don'],['qc-maude','qc-kasandra']]
 export const isQcVoice=v=>typeof v==='string'&&v.startsWith('qc-')
 export const isFrenchFile=f=>typeof f==='string'&&/\/(?:city-deux-|city-fr-|notice-fr-)/.test(f)
@@ -27,7 +27,7 @@ const MALE_TITLE=/^(?:monsieur|m\.|mr|captain|capt|father|père|pere|abbé|abbe|
 export function isFrenchPerson({place='',name='',text='',voice=''}={}){
  if(isQcVoice(voice))return true
  if(voice&&EN_CAST_VOICE.test(voice))return false
- return place==='deux'||place==='vieux'||isFrenchName(name)||looksFrench(text)
+ return place==='vieux'||isFrenchName(name)||looksFrench(text)
 }
 
 export const sameAccent=(voice,who,french)=>!voice||!who||(isQcVoice(voice)||french===true)===isQcVoice(who)

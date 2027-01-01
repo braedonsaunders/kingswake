@@ -45,7 +45,6 @@ const godly=document.createElement('div');godly.id='god-mode';godly.textContent=
   if(on||busy||['menu','loading'].includes(g.mode)||!g.p)return
   if(g.p.flight)return h.note('Not from up here')
   if(g.walker?.ride&&g.w.province.vehicles?.[g.walker.ride]?.kind==='plane')return h.note('Step out before flying')
-  if(g.walker?.rail)return h.note('Get off the railway first')
   if(g.p.justice?.until>g.w.time)return h.note('Not from in here')
   if(g.angling.active)return h.note('Reel in first')
   if(!g.walker&&g.p.ship?.active){if(g.p.ship.board)return h.note('Not with hooks across');if(g.p.ship.hp<=0)return}

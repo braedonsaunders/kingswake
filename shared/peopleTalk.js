@@ -2,10 +2,10 @@ import {armedTool} from './arms.js'
 import {armour} from './armour.js'
 import {greet,called,voiceOf} from './strangers.js'
 import {crewCast} from './crewCalls.js'
-import {EN_CAST,QC_CAST,isFrenchPerson,isFemale} from './voiceBase.js'
+import {QC_CAST,isFrenchPerson,isFemale} from './voiceBase.js'
 
 // The number in each section is the recording number. Append new takes.
-export const replies={
+const replies={
  sewing:['Hold that edge flat. Mind the needle.','Another inch and I can tie it off.'],
  supper:['Sit down. There’s enough for two.','I’m saving the last bit of bread for the gravy.'],
  hurt:['A clean strip of linen would help.','I’ll manage. Give me a minute.'],
@@ -105,12 +105,12 @@ export function introduction(p){
  const as=p.kind,child=as==='lad'||as==='lass'||as==='cub'
  const o={as,child,job:p.role,scene:p.scene,clip:p.doing,loaded:p.busy,old:as==='elder'||as==='crone',town:p.place||''}
  // A French speaker answers in French wherever they live.
- if(p.role!=='crew'&&p.deck==null&&(cities.has(p.place)||isFrenchPerson({place:p.place,name:p.name,voice:p.voice})))return local(p,o)
+ if(p.role!=='crew'&&p.deck==null&&isFrenchPerson({place:p.place,name:p.name,voice:p.voice}))return local(p,o)
  const name=p.name||(p.deck!=null?({cook:'The cook',guns:'A gunner',song:'The musician',chart:'The navigator',damage:'A carpenter'})[watch[p.doing]]||'A deckhand':p.role==='police'?'A constable':['lute','accordion','fiddle'].includes(p.doing)?'The musician':called(o))
  return {...o,name,voice:p.voice||voiceOf(o,p.seed||0)}
 }
 export function reply(p,c,heard){
- if(c.city||c.french)return cityReply(p,c,heard)
+ if(c.french)return frenchReply(p,c,heard)
  const order=[]
  if(p.deck!=null||/^folk-/.test(c.voice)){
   if(c.times>=2)order.push('tired')
@@ -159,7 +159,7 @@ export function reply(p,c,heard){
  return greet(c,c.luck,heard)
 }
 export function* peopleScript(){
- yield* cityScript()
+ yield* frenchScript()
  for(const [heap,list] of Object.entries(remarks))for(const voice of bystanders){
   if(voice.startsWith('qc-')!==heap.startsWith('fr-'))continue
   for(const [i,text] of list.entries())yield {id:'notice-'+heap+'-'+(i+1),text,voice,role:'passer'}
@@ -174,241 +174,7 @@ export function* peopleScript(){
 
 // Each pair of takes belongs to one voice of each kind. A walker keeps
 // the same voice through a change of job and the whole conversation.
-const cityLines={
- deux:[
-  'Bonjour. Vous cherchez le quai ou le quai d’en face?',
-  'C’est ici, Deux-Rives. Vous avez déjà trouvé la moitié.',
-  'Ben là, on a voté hier. Le maire demande une revanche.',
-  'Je traverse pour le pain. J’habite au-dessus du boulanger.',
-  'La cloche? Elle avance. Sauf aux enterrements.',
-  'Ma tante vend des billets pour voir son balcon. Belle vue.',
-  'On a deux rives et un seul monsieur qui sait nager.',
-  'Le curé joue aux cartes. Il remet ses gains dans le tronc.',
-  'Le marché ferme quand il reste juste du chou.',
-  'Au théâtre, prenez le balcon. Le canard vole bas.',
-  'Mon frère se présente à la mairie. Je déménage.',
-  'La fanfare répète le dimanche. Moi, je vais à la pêche.',
-  'La poste est barrée. Le facteur attend une lettre.',
-  'Vous êtes ici pour la noce? Moi non plus. Entrez.',
-  'Le pont, c’est par là. Mon beau-frère a fait la rampe.',
-  'Les fleurs sont moins chères si vous avez déjà un vase.',
-  'Le barbier chante. Gardez la bouche fermée.',
-  'Ma mère dit que tout a changé. Elle parle des rideaux.',
-  'J’ai deux adresses. Ça dépend de qui me cherche.',
-  'Mon billet est bon pour les deux rives. Je reste assis.',
-  'Ça sent la soupe jusque chez le juge. Il a raccourci l’audience.',
-  'Ben oui, on pêche ici. Même le notaire a son trou.',
-  'La première rue à gauche. Si vous voyez le lac, revenez.',
-  'Le maire a promis un autre quai. On attend le bois.',
-  'Pas si vite! Le traversier attend sa femme.'
- ],
- government:[
-  'Freight to the scales. Complaints to the scales as well.',
-  'They weighed my coat with me in it. Dear crossing.',
-  'That whistle means make way. The other one means it too.',
-  'The post comes by water. My boots came by mistake.',
-  'Third bollard from the end. That’s where the pickerel are.',
-  'A government rope has a receipt tied to each end.',
-  'That shed holds flour. Don’t lean on it in a black coat.',
-  'My uncle built the steps. He had much longer legs.',
-  'The steamer waits for the mail. The mail waits for breakfast.',
-  'We keep the good planks for the bit the minister walks on.',
-  'Look under the scale. That’s where they keep the heavy weights.',
-  'I came to see the boat in. I’m still here from Tuesday.',
-  'Best seat on the dock is a sack of oats.',
-  'They stamped my ticket twice. I may have to come back.',
-  'The gull on the freight roof knows the dinner bell.',
-  'That launch takes six. Five if the doctor brings his bag.',
-  'We had a parade here. Single file.',
-  'Listen for the chains. You can hear a boat before you see her.',
-  'The clerk says there’s a form for that. I haven’t asked yet.',
-  'Keep your fare in your hand. The wind knows all the tricks.',
-  'The dock’s longer than the road I grew up on.',
-  'Three crates of china. You should hear them now.',
-  'The express takes parcels. I’ve a mind to send myself.',
-  'There’s my trunk. I’d know that dent anywhere.',
-  'If they ask, I was here before the inspector.'
- ],
- glasshouse:[
-  'The big clock is railway time. My watch is dinner time.',
-  'You want the platform with the most disappointed faces.',
-  'The hotel bell wakes everybody but the porter.',
-  'I’ve met the train twice. My sister’s on the next one.',
-  'That tram rings at the corner even if nobody’s there.',
-  'Stand clear of the cinders. Especially in a straw hat.',
-  'We put a penny on the rail once. Still looking for it.',
-  'The glass is washed on Mondays. The engine comes on Tuesdays.',
-  'The paper says the express is early. That’s yesterday’s paper.',
-  'The station cat travels first class in a basket.',
-  'I had my name on the trunk. It came back with a new name.',
-  'Hear that hiss? The kettle in the café does it better.',
-  'Get a window seat. You’ll see the lake twice.',
-  'The flowers by the platform come in on the milk train.',
-  'They found my glove in the lost property. Both left hands.',
-  'Pay for the coffee first. When the bell goes, run.',
-  'The conductor’s my cousin. I pay full fare.',
-  'I booked a room facing the lake. The engine faces me.',
-  'There’s a man who meets every train in his wedding suit.',
-  'The crossing arm has a better sense of time than I do.',
-  'The sleepers came from up the line. They went back under it.',
-  'At the station they call it a delay. At home I call it peace.',
-  'I know that engine by the little squeak after the whistle.',
-  'My boy waves to the driver. The driver takes off his cap.',
-  'The timetable fits my pocket. The trains don’t fit the timetable.'
- ],
- bellows:[
-  'At the Fork you can follow the noise or follow the smell.',
-  'Those hammers ring in my ears all the way home.',
-  'They sell a good apron here. I’m on my fourth.',
-  'The auctioneer sold a chair with a man still in it.',
-  'There’s a shower of sparks when they open the door.',
-  'I came down to Bellows for nails. Bought a stove.',
-  'The market roof keeps the heat in very nicely in July.',
-  'My first job was sweeping up the iron filings. With a magnet.',
-  'We know it’s Sunday when we hear the birds.',
-  'That’s the shift coming off. Save yourself a place for tea.',
-  'Every road out of the Fork goes past somebody I owe.',
-  'The works whistle frightens every horse but the old grey.',
-  'We sell shovels here. The snow comes free.',
-  'I can tell which hammer’s my father’s. Two quick, one slow.',
-  'The clerk has the softest hands in the whole works.',
-  'Ask about the little stove in the back. It draws beautifully.',
-  'I’ve had three offers for this coat since I got to market.',
-  'That market bell was cast here. It took two goes.',
-  'They pay out on Friday. You can hear it in the till.',
-  'Look at the colour of that smoke. They’re starting another heat.',
-  'The handles come in by wagon. We make the dangerous end.',
-  'The café serves a pie you could forge a horseshoe on.',
-  'I save my clean shirt for the far side of the Fork.',
-  'Don’t bid against the woman with the basket. She’s the owner.',
-  'The first fellow up lights the fire. I sleep in.'
- ],
- docker:[
-  'Mind your toes. That end weighs more than it looks.',
-  'I work by the tide. Easy living on a lake.',
-  'We unloaded this lot yesterday. Somebody changed their mind.',
-  'Keep a hand free for the rail.',
-  'If you hear me whistle, duck.',
-  'A good knot comes undone when you ask it.',
-  'I count them going out. Somebody else counts them coming back.',
-  'This is the dry end of the rope. Take the other one.',
-  'You can tell the flour sacks by the footprints.',
-  'I took a splinter home. The yard wants it back.',
-  'We get paid by the load. I favour feathers.',
-  'How about lending a hand? You’ve got a spare.'
- ],
- shopper:[
-  'I’ve only come for a look. Hold this, will you?',
-  'If I go round again they’ll think I want it.',
-  'I brought the exact money. They put it up.',
-  'How much would you give for this? Be kind.',
-  'I’m getting something for supper. So far, buttons.',
-  'That’s the second best price I’ve heard today.',
-  'If I wait until closing I can afford the good ones.',
-  'I sent the boy to find a basket. He’s gone to sea.',
-  'It was cheaper yesterday. I told them so yesterday too.',
-  'I can get two for a crown. I only need half of one.',
-  'I’ve lost my list. I remember the biscuits.',
-  'I walked here to save the fare. Now I can get the red one.'
- ],
- drunk:[
-  'Have I said good evening yet? Good evening.',
-  'I’m waiting for this street to come round again.',
-  'I know the way. I’m giving my feet a moment.',
-  'Tell me straight. Which hat am I wearing?',
-  'I promised one glass. That fellow kept filling it.',
-  'Kindly point me towards my own front door.',
-  'I can walk a line. Draw me a wide one.',
-  'I’d take my hat off, but it’s keeping me warm inside.',
-  'I took a chair outside for air. Where’s the chair?',
-  'What a lovely pair of captains.',
-  'I have a speech prepared. It begins with sorry.',
-  'Steady there. I’ve got you.'
- ],
- couple:[
-  'You haven’t seen us. Especially if you know her mother.',
-  'We’re walking the long way. It was my idea.',
-  'I’ve been carrying this ring since Tuesday.',
-  'We met in a queue. I let three boats go.',
-  'We both hate dancing. We go every week.',
-  'I said I’d be home by ten. I didn’t say whose home.',
-  'The flowers are a surprise. Stand in front of them.',
-  'We’re seeing how far we get before we run out of things to say.',
-  'We were just discussing the weather. Very quietly.',
-  'We’ve passed this corner four times. Lovely corner.',
-  'I was about to ask something rather important.',
-  'I’ve got two tickets and a good deal of courage.'
- ],
- theatre:[
-  'I paid for a tragedy. The seats delivered.',
-  'The fellow behind me knows every word. So do I now.',
-  'I clapped at the wrong funeral.',
-  'Do you think that was meant to be the end?',
-  'The scenery moved me. It came right off the stage.',
-  'That’s my cousin in the second act. The tree.',
-  'I’ve heard the song once and I can’t get rid of it.',
-  'The villain took a bow with the knife still in him.',
-  'We came out for air and they locked the door.',
-  'I bought the programme for the picture of the leading lady.',
-  'The orchestra started before the fight was over.',
-  'They’ve put us behind a pillar with its own ticket.'
- ],
- police:[
-  'Move along, please. I have to do it too.',
-  'If you find a bicycle, I know the owner.',
-  'Keep the crossing clear. That includes the dog.',
-  'My notebook’s full. Try to behave until Monday.',
-  'I saw that. I’m deciding what it was.',
-  'I’ve been told to keep an eye on this corner.',
-  'No running. I’ve only just polished these.',
-  'The lost umbrella is at the office. There are thirty.',
-  'If you hear a whistle, look round before you run.',
-  'My beat ends at that lamp. Trouble knows it.',
-  'You can stand there. A little farther there.',
-  'The mayor wants quiet. I wish he’d stop asking for it.'
- ],
- news:[
-  'Late edition! The early one was wrong.',
-  'Big doings at the council! Small print on the back.',
-  'One penny. You can read it to a friend for nothing.',
-  'All the shipping news, including the ones that didn’t come.',
-  'There’s a picture of the fire. Mostly smoke.',
-  'The score’s on the back. Don’t tell me.',
-  'Extra! They found the missing page!',
-  'The editor says it’s true this time.',
-  'Buy two. One for the news and one for the fish.',
-  'That’s my name down there. I won the race.',
-  'I can tell you the headline. The rest costs money.',
-  'Fresh ink! Mind your cuffs.'
- ],
- porter:[
-  'Which of these is yours? Please say the little one.',
-  'I get a penny a bag. Two for a piano.',
-  'I can manage. Open the door with your elbow.',
-  'Who packs a trunk full of books?',
-  'My tip’s in the other coat. It always is.',
-  'First rule of luggage. Read the label twice.',
-  'Keep clear of the corners. They find your knees.',
-  'I’ve carried this farther than it travelled.',
-  'It rattles. I’m hoping it’s supposed to.',
-  'Put your name on it. Half the bags here are brown.',
-  'One more trip and I’m taking my boots off.',
-  'The handle’s coming loose. Walk beside me.'
- ],
- child:[
-  'If you see my brother, I went the other way.',
-  'Can you whistle through your teeth? Show me.',
-  'I can run all the way there without breathing.',
-  'I’ve got a frog. You can hear him if you hold still.',
-  'Are you allowed to stay up as late as you like?',
-  'I know a shortcut. It takes a little longer.',
-  'You’re standing on home base.',
-  'I didn’t touch it. Ask anybody except him.',
-  'Is that your real hat?',
-  'I’m saving up for a pony. I’ve got four cents.',
-  'If you go to the lake, can I come?',
-  'I can spell my whole name backwards.'
- ],
+const frenchLines={
  'fr-docker':[
   'Tasse-toi un brin. Ça pèse une tonne.',
   'Le câble est raide. Passe donc de l’autre bord.',
@@ -535,34 +301,25 @@ const cityLines={
   'J’ai quatre sous. Il me manque juste le reste.',
   'Tu veux voir une dent qui bouge?'
  ],
- vendor:['I’ll wrap that twice for the crossing.','I made the sign myself. You can read it from a boat.','No credit till my pencil turns up.','The price is on the other side. Sit down first.','Have a look. The small ones keep better.','I can put one aside until the bell.'],
  'fr-vendor':['Le prix est marqué en dessous. Pas de chicane.','Deux pour trente sous. Trois si vous souriez.','Je vous en garde un jusqu’à midi?','Regardez donc la belle marchandise!','C’est frais du matin. Demandez à mon voisin.','Je vous emballe ça pour le bateau?'],
- music:['Wait for the turn. That’s where I usually lose them.','I know the next one by heart.','You can clap. A little slower would help.','The fellow by the wall has been asking for a waltz.'],
  'fr-music':['Tape donc des mains. Un peu moins vite.','Celle-là, je la sais par cœur.','On reprend au refrain!','La prochaine, c’est pour les amoureux.'],
- rain:['I picked a fine day for suede.','I can hear the water in my boots.','Here comes another sheet of it.','Can we talk under the eaves?'],
  'fr-rain':['Il mouille à boire debout.','J’ai de l’eau jusque dans les manches.','Mets-toi donc à l’abri.','J’ai laissé le linge sur la corde!'],
- night:['Keep your voice down. Those windows are open.','I thought I’d be the only one out.','I know these streets by the lamps.','I ought to have been home an hour ago.'],
  'fr-night':['Chut, les petits dorment.','C’est beau, les lumières sur l’eau.','Il se fait tard, hein?','Je devrais être au lit depuis une heure.'],
- dawn:['I was up before the baker.','You’re about early.','It smells of coffee all the way down here.','Have you seen the sun yet?'],
  'fr-dawn':['Debout de bonne heure, hein?','Ça sent le café d’ici.','Le boulanger vient d’ouvrir.','J’ai devancé le soleil.'],
- again:['I was hoping you’d come back.','Did you forget something?','I’m still here.','Where were we?','What else did you want to know?','Go on, then.'],
  'fr-again':['Encore toi?','T’as oublié quelque chose?','Je t’écoute.','On disait quoi, déjà?','Ben oui, je suis encore ici.','Ça me fait plaisir de te revoir.'],
- tired:['I’m going to pretend I didn’t hear that.','I really must get on.','We’ve quite worn out good morning.','Save a little for tomorrow.','One more word and you’ll have to come to supper.','My ears need a rest.'],
  'fr-tired':['Là, faut que j’y aille.','On va s’en garder pour demain.','Ben là, t’as de la jasette!','Ça fait trois fois, capitaine.','Laisse-moi donc travailler un peu.','On a fait le tour, je pense.']
 }
-const cities=new Set(['deux','bellows','glasshouse','government'])
 const frenchNames=[
  ['Lucien','Clovis','Gédéon','Wilfrid','Honoré','Baptiste','Rémi','Hector','Éloi','Armand','Octave','Germain','Félix','Émile','Eusèbe','Léon'],
  ['Albina','Rose','Élodie','Aurore','Henriette','Léonie','Adèle','Blanche','Célina','Delphine','Thérèse','Jeanne','Alma','Lucie','Éva','Yvonne']
 ]
-const cityCast=EN_CAST,qcCast=QC_CAST
 const workOf={
  dock:'docker',unload:'docker',winch:'docker',stack:'docker',signal:'docker',rope:'docker',net:'docker',wheel:'docker',lift:'docker',bear:'docker',
  shop:'shopper',buy:'shopper',queue:'shopper',browse:'shopper',sell:'vendor',fish:'vendor',ledger:'vendor',tally:'vendor',clerk:'vendor',baker:'vendor',
  patrol:'police',watch:'police',court:'couple',woo:'couple',sweethearts:'couple',delivery:'porter',argument:'drunk',
  fiddler:'music',fiddle:'music',lute:'music',accordion:'music',dance:'music'
 }
-function cityWork(p,child){
+function frenchWork(p,child){
  if(p.role==='news'||p.prop==='books'&&(p.doing==='wave'||p.doing==='browse'))return 'news'
  if(child)return 'child'
  if(p.kind==='guard')return 'police'
@@ -576,36 +333,33 @@ function cityWork(p,child){
  return p.role
 }
 function local(p,o){
- const french=isFrenchPerson({place:p.place,name:p.name,voice:p.voice}),seed=Math.floor(Math.abs(Number(p.seed)||0))
+ const seed=Math.floor(Math.abs(Number(p.seed)||0))
  const fem=isFemale({kind:p.kind,name:p.name}),side=fem==null?seed%2:+fem
- const voice=p.voice||(french?qcCast:cityCast)[side][seed%2]
- const name=p.name||(french?frenchNames[side][seed%16]:called(o))
- return {...o,name,voice,french,city:cities.has(p.place)?p.place:'',work:cityWork(p,o.child)}
+ return {...o,name:p.name||frenchNames[side][seed%16],voice:p.voice||QC_CAST[side][seed%2],french:true,work:frenchWork(p,o.child)}
 }
 // Keep the recording numbers fixed. A couple out at noon haven't
 // been walking since supper, and a shop won't hold goods till noon at dusk.
-const evening=new Set([cityLines.drunk[0],cityLines['fr-drunk'][1],cityLines['fr-drunk'][7],
- cityLines['fr-couple'][2],cityLines['fr-couple'][9]])
+const evening=new Set([frenchLines['fr-drunk'][1],frenchLines['fr-drunk'][7],
+ frenchLines['fr-couple'][2],frenchLines['fr-couple'][9]])
 function timely(text,c){
  if(evening.has(text))return c.part==='dusk'||c.part==='night'
- if(text===cityLines['fr-vendor'][2]||text===cityLines.tired[2])return c.hour>=0&&c.hour<600
- if(text===cityLines['fr-theatre'][0])return Math.abs(c.hour-1650)<25
+ if(text===frenchLines['fr-vendor'][2])return c.hour>=0&&c.hour<600
+ if(text===frenchLines['fr-theatre'][0])return Math.abs(c.hour-1650)<25
  return true
 }
-function cityReply(p,c,heard){
- const fr=!!c.french||c.city==='deux',key=k=>fr?'fr-'+k:k,seed=Math.floor(Math.abs(Number(p.seed)||0))
+function frenchReply(p,c,heard){
+ const key=k=>'fr-'+k,seed=Math.floor(Math.abs(Number(p.seed)||0))
  const special=c.sky==='rain'||c.sky==='storm'?'rain':c.part
- const pools=[key(c.work),...(c.city?[c.city]:fr?['fr-shopper','fr-docker','fr-vendor']:[]),key(special),key('again'),key('tired')]
+ const pools=[key(c.work),'fr-shopper','fr-docker','fr-vendor',key(special),key('again'),key('tired')]
  // Each line is recorded by one voice of the pair: take the ones in theirs.
- const own=Math.max(...(fr?qcCast:cityCast).map(pair=>pair.indexOf(c.voice))),take=own<0?seed%2:own
+ const own=Math.max(...QC_CAST.map(pair=>pair.indexOf(c.voice))),take=own<0?seed%2:own
  if(seed%5===0)pools.unshift(key(special))
- else if(seed%4===0)pools.unshift(c.city)
  if(c.times)pools.unshift(key(c.times===1?'again':'tired'))
  let oldest=-1,spare
  const past=[...heard]
  for(const heap of pools){
-  if(!Object.hasOwn(cityLines,heap))continue
-  const list=cityLines[heap]
+  if(!Object.hasOwn(frenchLines,heap))continue
+  const list=frenchLines[heap]
   for(let i=0;i<list.length;i++){
    const j=(seed+c.times+i)%list.length,text=list[j]
    if(j%2!==take||!timely(text,c))continue
@@ -616,10 +370,9 @@ function cityReply(p,c,heard){
  }
  return spare
 }
-function* cityScript(){
- for(const [heap,lines] of Object.entries(cityLines)){
-  const french=heap==='deux'||heap.startsWith('fr-')
-  for(const [i,text] of lines.entries())for(const voices of french?qcCast:cityCast)
+function* frenchScript(){
+ for(const [heap,lines] of Object.entries(frenchLines)){
+  for(const [i,text] of lines.entries())for(const voices of QC_CAST)
    yield {id:'city-'+heap+'-'+(i+1),role:heap,voice:voices[i%2],text}
  }
 }

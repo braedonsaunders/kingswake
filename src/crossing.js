@@ -3,8 +3,6 @@ import {settlementBearings,skyline} from './chartSettlements.js'
 import {kitSlot} from './earthTools.js'
 import {bringRides} from './rides.js'
 import {footfall} from './footsteps.js'
-import {railway} from '../shared/cities/blocks.js'
-import {railPosition,seatPassenger} from '../shared/cities/station.js'
 import {postDecks,atPost} from '../shared/seaDecks.js'
 import {floatingStep} from '../shared/floatingDeck.js'
 import {seaView,leanAtPost} from './seaPosts.js'
@@ -132,7 +130,7 @@ export function survey(p){
  // A late builder used to bring its shaders several frames after landing.
  // Start those imports while the survey has priority over the same queue.
  if(x!=null&&z!=null)for(const s of sites){
-  if(!s.gone&&!s.city&&!s.drift&&Math.hypot(s.x-x,s.z-z)<(s.view||700))buildersFor(s.build||s.id)
+  if(!s.gone&&!s.drift&&Math.hypot(s.x-x,s.z-z)<(s.view||700))buildersFor(s.build||s.id)
  }
  return atlas
 }
@@ -379,9 +377,7 @@ export async function crossing(g,view,api){
  }
  // A show on the road or the water can be hailed from a long way off, so it has
  // to wait for whatever is at hand: a wheel, a door, somebody being looked at.
- const leaveCar=()=>send('site',{site:'glasshouse',mark:'step-off'})
  function offer(danger){
-  if(g.walker?.rail)return {text:'Step off at the trackside',go:leaveCar}
   const own=atHand(danger),q=g.walker
   if(own&&!own.soft||!q||g.odd.busy||danger||q.ride||g.p.doing)return own
   return pairOfferFor(g,q,send)||g.shows?.offer(q,send)||own
@@ -723,14 +719,6 @@ export async function crossing(g,view,api){
   const q=g.walker
   syncCart(q)
   g.lean=input
-  if(q.rail){
-   const line=railway?.[q.rail.id]
-   if(line)seatPassenger(q,railPosition(line,g.w.time,g.w.province.rail))
-   if(input.jump&&!wasJump)leaveCar()
-   wasJump=input.jump;vx=vz=jump=g.pace=q.lift=0
-   if(g.clock-last>.1)pose()
-   return
-  }
   if(q.fall){
    // Hold the predicted landing until the lake names the deck or shore.
    const f=q.fall

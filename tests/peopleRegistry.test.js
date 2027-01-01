@@ -1,7 +1,4 @@
 import {casts} from '../shared/population.js'
-import {siteBlocked} from '../shared/sites.js'
-import {cities,seatCities} from '../shared/cities/blocks.js'
-import {from} from '../shared/plan.js'
 import {cabinOf} from '../shared/cabins.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -119,26 +116,22 @@ test('day and evening shifts keep the same local voice across three answers',()=
   if(!books.has(role))books.set(role,new Set())
   books.get(role).add(text)
  }
- for(const town of ['deux','government','glasshouse','bellows']){
-  assert.ok(books.get(town).size>=25)
-  for(const job of ['docker','shopper','drunk','couple','theatre','police','news','porter','child']){
-   const fr=town==='deux'?'fr-':''
-   assert.ok(books.get(fr+job).size>=12)
-   for(const [seed,kind] of [[1,'sailor'],[2,'maid']]){
-    const {g,api,words}=fixture()
-    const person={kind,shown:true,x:0,y:0,z:-2.5,talk:{place:town,activity:job,kind,seed}}
-    g.towns={throng:{closePeople:[person]}}
-    for(const when of [510,1200,1690]){
-     g.w.time=when
-     api.offer(here).go()
-    }
-    assert.equal(new Set(words.map(q=>q.voice)).size,1)
-    assert.equal(new Set(words.map(q=>q.text)).size,3)
-    for(const [i,w] of words.entries()){
-     assert.ok(books.get(fr+[job,'again','tired'][i]).has(w.text))
-     assert.equal(w.voice.startsWith('qc-'),!!fr)
-     assert.ok(takes.some(t=>w.text===t.text&&w.voice===t.voice))
-    }
+ for(const job of ['docker','shopper','drunk','couple','theatre','police','news','porter','child']){
+  assert.ok(books.get('fr-'+job).size>=12)
+  for(const [seed,kind] of [[1,'sailor'],[2,'maid']]){
+   const {g,api,words}=fixture()
+   const person={kind,shown:true,x:0,y:0,z:-2.5,talk:{place:'vieux',activity:job,kind,seed}}
+   g.towns={throng:{closePeople:[person]}}
+   for(const when of [510,1200,1690]){
+    g.w.time=when
+    api.offer(here).go()
+   }
+   assert.equal(new Set(words.map(q=>q.voice)).size,1)
+   assert.equal(new Set(words.map(q=>q.text)).size,3)
+   for(const [i,w] of words.entries()){
+    assert.ok(books.get('fr-'+[job,'again','tired'][i]).has(w.text))
+    assert.ok(w.voice.startsWith('qc-'))
+    assert.ok(takes.some(t=>w.text===t.text&&w.voice===t.voice))
    }
   }
  }
@@ -185,22 +178,6 @@ test('friendly population members use their live key for actions, including on s
  assert.equal(words.length,1)
  g.population.live.clear()
  assert.ok(!api.offer(here))
-})
-
-test('a city shop wall stops X, the doorway and the low counter let it through',()=>{
- if(!cities.length)return
- const b=cities[0].lots.find(b=>b.mark),{api}=fixture()
- let actor
- api.register({near(q,r,visit){visit(actor)}})
- function across(x,z,u,v){
-  const q=from(b,x,z,b.plot.y),a=from(b,u,v,b.plot.y)
-  q.yaw=Math.atan2(a.x-q.x,q.z-a.z)
-  actor={id:1,kind:'docker',at:a}
-  return api.near(q)
- }
- assert.ok(!across(b.w/2+1,0,b.w/2-1,0))
- assert.ok(across(0,b.d/2+1,0,b.d/2-1))
- assert.ok(across(0,.12,0,-2.12))
 })
 
 test('a cabin conversation has to pass through the open door',()=>{
@@ -254,7 +231,7 @@ test('passers need a view, a passing step, and a pause in other talk',()=>{
  g.walker={...here}
  g.p.worn={head:'mooseHead'}
  let p
- function witness(){p={who:{a:Math.PI},id:23,kind:'docker',role:'docker',place:'deux',at:{x:0,y:0,z:-2.7}}}
+ function witness(){p={who:{a:Math.PI},id:23,kind:'docker',role:'docker',place:'vieux',at:{x:0,y:0,z:-2.7}}}
  witness()
  api.register({near(q,r,visit){visit(p)}})
  function step(t,x=.52){g.clock=t;g.walker.x=x;api.update()}
@@ -283,7 +260,7 @@ test('deck answers match the job being done',()=>{
 
 test('a clerk holding a basket or a mug answers from behind the counter',()=>{
  for(const prop of ['basket','tankard']){
-  const c=introduction({place:'deux',role:'clerk',kind:'goodwife',prop,seed:1})
+  const c=introduction({place:'vieux',role:'clerk',kind:'goodwife',prop,seed:1})
   assert.equal(c.work,'vendor')
   assert.equal(reply({seed:1},{...c,times:0},new Set()).heap,'fr-vendor')
  }
@@ -304,24 +281,8 @@ test('a moored watch sees the passing captain on deck and speaks from the ship',
  assert.ok(hand.hello)
 })
 
-test('the market counter stops feet but a seller can answer across it',()=>{
- if(!cities.length)return
- const square=cities[0].squares.find(q=>q.ward===4)
- const {api}=fixture(),stall=square.stalls[0],y=square.plot.y
- const at=from(square,stall.x-1.72,stall.z,y),q=from(square,stall.x+1.86,stall.z,y)
- const p={at,kind:'maid',role:'vendor',place:'deux'}
- api.register({near(q,r,visit){visit(p)}})
- q.yaw=-Math.PI/2
- assert.ok(siteBlocked(square.x+stall.x,y,square.z+stall.z))
- assert.equal(api.near(q),p)
- p.role='shop'
- assert.ok(!api.near(q))
- q.x-=1.18
- assert.equal(api.near(q),p)
-})
-
 test('the afternoon couple leave their after-supper story until evening',()=>{
- const p={role:'court',place:'deux',kind:'sailor',seed:9},c=introduction(p)
+ const p={role:'court',place:'vieux',kind:'sailor',seed:9},c=introduction(p)
  const line=(hour,part)=>reply(p,{...c,hour,part,times:0},new Set()).text
  assert.doesNotMatch(line(720,'day'),/depuis le souper/)
  assert.match(line(1320,'dusk'),/depuis le souper/)
@@ -329,7 +290,7 @@ test('the afternoon couple leave their after-supper story until evening',()=>{
 
 test('a converted resident is offered once under the population key',()=>{
  const {api,g}=fixture(),key='shore.apprentice'
- const hand={populationKey:key,shown:true,x:0,y:0,z:-2,resident:true,street:true,talk:{place:'deux',activity:'shop'}}
+ const hand={populationKey:key,shown:true,x:0,y:0,z:-2,resident:true,street:true,talk:{place:'vieux',activity:'shop'}}
  const entry={hand,key,person:{id:'apprentice',kid:true,as:'sailor',person:{name:'The apprentice'}},cast:{id:'shore'},clip:'hear',x:0,y:0,z:-2}
  g.population={live:new Map([[key,entry]])}
  g.towns={throng:{closePeople:[hand]},near:()=>[{who:{who:hand},x:0,y:0,z:-2}]}
@@ -364,36 +325,6 @@ test('every cast member at arm’s length owns one prompt, key and answer',()=>{
   assert.ok(line.text&&line.voice,key)
   live.clear();closePeople.pop()
   g.clock+=601
- }
-})
-
-test('both city shifts keep the live population key and the local voice on X',()=>{
- const {g,api,words}=fixture(),height=()=>2.5,live=new Map(),closePeople=[]
- seatCities(height)
- g.population={live,hold:key=>assert.ok(live.has(key))}
- g.towns={throng:{closePeople}}
- for(const s of cities){
-  const cast=casts.find(c=>c.id===s.id)
-  for(const time of [660,1740]){
-   g.w.time=time
-   const shift=cast.roster(g.w,{height},s,cast.r)
-   assert.ok(shift.length,s.id)
-   for(const person of shift){
-    const {key,talk}=person,at={x:0,y:0,z:-2.4}
-    const hand={...at,shown:true,populationKey:key,talk,greet(){}}
-    closePeople.push(hand)
-    live.set(key,{...at,person,key,cast,hand,clip:person.at.clip})
-    const offer=api.offer(here)
-    assert.equal(offer.person.id,key)
-    assert.equal(offer.person.seed,talk.seed)
-    offer.go()
-    const line=words.pop()
-    assert.ok(line.text,key)
-    assert.equal(line.voice.startsWith('qc-'),s.id==='deux')
-    live.clear();closePeople.pop()
-    g.clock+=601
-   }
-  }
  }
 })
 
@@ -451,7 +382,7 @@ test('a street station keeps the original porter and his load',()=>{
 
 test('a city walker answers where the player stopped them while the shift moves on',()=>{
  const {api,g}=fixture(),key='deux.carrier'
- const hand={populationKey:key,shown:true,x:0,y:0,z:-1.3,talk:{place:'deux',activity:'unload',seed:0},
+ const hand={populationKey:key,shown:true,x:0,y:0,z:-1.3,talk:{place:'vieux',activity:'unload',seed:0},
   pause(eye){this.pauseAt={eye}},greet(){}}
  const entry={key,person:{as:'docker'},cast:{id:'deux'},hand,x:0,y:0,z:-1.3,clip:'crate'}
  g.population={live:new Map([[key,entry]]),hold(){}}
