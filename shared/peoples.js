@@ -8,9 +8,9 @@ export const peoples={
  elf:{height:1.06,width:.94,name:'Elf',many:'Elves',keeps:'old pine and cedar, and islands nobody else could find',dye:0x2f6b57,trim:0xcfd8c4},
  dwarf:{height:.78,width:1.06,name:'Dwarf',many:'Dwarves',keeps:'granite, and whatever is under it',dye:0x34506b,trim:0xc98d3f},
  orc:{height:1.1,width:1.16,name:'Orc',many:'Orcs',keeps:'burned timber, hard coves and rough water',dye:0x7a2a20,trim:0xd9cdb0},
- vesk:{height:1.025,width:.97,name:'Vesk',many:'Vesk',common:'Reed-Walkers',keeps:'reeds, black water and fog',dye:0x5a6a32,trim:0xb9a05a,wild:true},
- gral:{height:1.045,width:1.15,name:'Gral',many:'Gral',common:'Keel-Biters',keeps:'the deep, and the underside of the ice',dye:0x2d5666,trim:0x9fc3bd,wild:true},
- krell:{height:1.035,width:.96,name:'Krell',many:'Krell',common:'Swoopers',keeps:'cliffs, and the air in front of them',dye:0x6b5a44,trim:0xe6dcc6,wild:true}
+ vesk:{height:1.005,width:.905,seatTurn:1.54,name:'Vesk',many:'Vesk',common:'Reed-Walkers',keeps:'reeds, black water and fog',dye:0x5a6a32,trim:0xb9a05a,wild:true},
+ gral:{height:1.209,width:1.34,name:'Gral',many:'Gral',common:'Keel-Biters',keeps:'the deep, and the underside of the ice',dye:0x2d5666,trim:0x9fc3bd,wild:true},
+ krell:{height:1.055,width:.89,seatTurn:1.54,name:'Krell',many:'Krell',common:'Swoopers',keeps:'cliffs, and the air in front of them',dye:0x6b5a44,trim:0xe6dcc6,wild:true}
 }
 export const isPeople=id=>Object.hasOwn(peoples,id)
 export const settled=Object.keys(peoples).filter(k=>!peoples[k].wild)

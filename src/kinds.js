@@ -69,7 +69,7 @@ export const drawn=shape=>shape?Object.fromEntries(shape.map((v,i)=>[small[i],Ma
 // The same sliders for every cut. Keep some of the build even at
 // the far end of a slider or a slight smith looks just like a heavy one.
 const builds={
- vesk:{weight:-.23,muscle:.32,neck:.68},gral:{weight:.42,muscle:.63,neck:.87,shoulders:.52},krell:{weight:-.36,muscle:.31,neck:.34,shoulders:.17},
+ vesk:{weight:-.52,muscle:.26,neck:.36,shoulders:-.34},gral:{weight:.61,muscle:.87,neck:1,shoulders:.74},krell:{weight:-.63,muscle:.24,neck:.26,shoulders:-.13},
  elf:{weight:-.22,shoulders:-.25,neck:-.25},dwarf:{weight:.33,muscle:.36,shoulders:.31,neck:.4},orc:{muscle:.53,shoulders:.43,neck:.62}}
 function buildOf(body,people){
  const base=builds[people]
