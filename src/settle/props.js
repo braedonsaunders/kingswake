@@ -1,3 +1,4 @@
+import {size} from '../props.js'
 import {graves} from './quietAcre.js'
 import {whitefish} from './saltStair.js'
 // Reuses backwoods.js, farmYard.js, animated washing/flag/green materials,
@@ -14,6 +15,24 @@ import {well as stoneWell,wheel,singles} from '../farmYard.js'
 const {sin,cos,PI,max,abs,hypot,atan2,round}=Math
 
 const propSeed=pr=>Array.from(String(pr.id||pr.type)).reduce((n,c)=>(n*31+c.charCodeAt(0))%65521,round((pr.x||0)*7+(pr.z||0)*13))
+
+// Keep the vessel on the shelf after a player takes its contents.
+// A square of linen folds over the rim and hangs down at the corners.
+export function drawFind(b,{x,y,z,find:{model,cover}}){
+ const m=b.at(x,y,z,.18)
+ m.put(model,0,0,0)
+ if(!cover)return
+ const [w,h,d]=size(model)
+ const cloth=(u,v)=>{
+  const r=hypot(u,v),fold=.012*sin(7*u+v)*cos(6*v)+.009*sin(4*u-3*v)
+  const drop=max(0,r-.79),scale=(1+fold*.9)/(1+drop*.82)
+  return [u*w*.62*scale,max(.008,h+.036+fold-drop*drop*.27),v*d*.63*scale]
+ }
+ for(let i=-5;i<5;i++)for(let j=-5;j<5;j++){
+  const a=i/5,c=j/5
+  m.face('plain',i===-4||i===3?0x783e2c:cover,cloth(a,c),cloth(a,c+.2),cloth(a+.2,c+.2),cloth(a+.2,c))
+ }
+}
 
 export function drawProp(kit,pr,boats){
  const {b,ground,site}=kit

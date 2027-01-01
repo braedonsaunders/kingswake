@@ -2000,6 +2000,11 @@ export function seatSite(s,baseHeight){
  for(const m of s.marks){
   if(m._b){m.y=(m._b._y||0)+(m._y0||0);if(m.go&&m.go._b)m.go.y=(m.go._b._y||0)+(m.go._y0||0)}
   else if(m._find){
+   // A find rests on its support, even over deep water or sloping ground.
+   const {level,on}=m._find
+   if(level!=null){m.y=level-s.y;continue}
+   const prop=on&&s.settle.props?.find(q=>q.id===on)
+   if(prop){m.y=(prop._y??s._ground(prop.x,prop.z))+m._y0;continue}
    const host=(s.settle.buildings||[]).find(b=>{
     const sp=buildingSpec(b),dx=m.x-b.x,dz=m.z-b.z,ca=cos(b.a||0),sa=sin(b.a||0)
     return abs(ca*dx-sa*dz)<sp.w/2&&abs(sa*dx+ca*dz)<sp.d/2
