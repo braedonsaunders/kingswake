@@ -6,7 +6,7 @@ import {herbs} from './medicine.js'
 import {markets} from './ladder.js'
 import {finds,stock} from './materials.js'
 import {deepFinds} from './resources.js'
-// What the eighteen harbours make, what they want, and what they pay. Prices are
+// What the harbours make, what they want, and what they pay. Prices are
 // crowns for a hundred, which is one crate. A load moves the price a little and it
 // settles again within a day or so, so a second route is worth having.
 // Nothing here ticks: a price is worked out from the moment it is asked for.
@@ -52,7 +52,8 @@ export const trades={
  pine:[['wood','sugar'],['tools','cloth','grain']],
  tarn:[['food','fish','grain'],['wood','tools','furs','ammo']],
  drift:[['wood','fish'],['stone','food','sugar']],
- ash:[['ore','tools','ammo'],['wood','fish','food']]
+ ash:[['ore','tools','ammo'],['wood','fish','food']],
+ powder:[['ammo','tools','gunparts'],['wood','ore','grain']]
 }
 export const day=2400
 const settle=day*.45,cheap=.65,dear=1.5,plain=.8,cut=.12

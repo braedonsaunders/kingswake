@@ -96,6 +96,11 @@ export const company={
   ['new','A new member','maid',0x7a6a34,-5.17,-1.5,0,-1.5,'sit',['“It is my first day. Do I shout, or does somebody tell me when?”','“I have written a speech. It is about mud.”'],{y:.62}],
   ['clerk','The clerk of the House','clerk',0x2f6a48,0,-2.4,0,3,'',['“The ayes have it. The noes would like it back.”','“Order! Not you. The frog.”']]
  ],
+ powder:[
+  ['heel','A boot inspector','guard',0x843b28,-2.7,2.2,-4.3,2,'tend',['“That boot squeaks. Keep it. You’ll never lose your mate in the fog.”','“There’s a nail under the heel. There’s always one under the heel.”']],
+  ['rule','A girl with a rule','lass',0x457267,2.9,-1.3,4.3,-1,'',['“I’ve grown two fingers since the thaw.”','“I was wearing the same hat. Ask him.”'],{size:.8}],
+  ['proof','Keeper of the yardstick','clerk',0x424956,2.6,2.4,2.9,-1,'',['“She measures herself every day. It’s a long walk for so little.”','“Yesterday she brought me a pear. Tomorrow I shall measure her in her boots.”']]
+ ],
  drift:[
   ['hat','A man in the wrong hat','merchant',0x6b5a3a,-1.9,.4,.2,2,'sit',['“I lost a hat here once. This is not it. But it has been very good to me.”','“I come back every year to look. By now I would be sorry to find it.”']],
   ['found','A boy','lad',0x5a6a7a,-.75,-1.5,0,2,'',['“I am not lost. I am waiting to be found. It is different.”','“She said, stay where you are. So I am where I are.”'],{size:.78}],
@@ -128,6 +133,7 @@ export const touches={
  bell:Array.from({length:7},(_,i)=>({at:[-3.4+i*1.13,1.65,-3+(0)],rope:i,op:'ring',text:'Pull the '+['first','second','third','fourth','fifth','sixth','last'][i]+' rope'})),
  pine:[{at:[-3.1,1.2,.2],text:'Take a shaving off',sound:'tools',lines:['It comes off in one piece, as long as your arm. It smells like a forest that has not heard the news yet.','“Lighter,” says the shipwright. You do it lighter. “Lighter than <i>that,</i>” says the shipwright.','A good one. You put it in your pocket. By the door, it has already uncurled.']}],
  tarn:[{at:[0,.95,-1.6],text:'Read today’s motion',op:'motion'}],
+ powder:[{at:[-4.35,.87,.35],text:'Try the brass rule',sound:'metal',lines:['Every inch has a notch. The brass has worn thin at two feet and a thumb.','In a small hand below the mark, <i>Pip stood here. No hat.</i>']}],
  drift:[{at:[4,.6,-2.7],text:'Look in the lost box',sound:'chest',lines:['One glove. A tooth, not yours. A letter that begins: <i>Do not be angry about the boat.</i>','A key. The label says <i>spare.</i>','A very small bell. You ring it, and somewhere outside a very small dog goes mad.','A hat, with a note pinned on it. The note says: <i>not this one either.</i>','Half a chart. The other half must be extremely puzzling to somebody.']}],
  ash:[{at:[0,.95,1.5],text:'Warm your hands',sound:'match',lines:['Too hot. Too hot. Too hot. Lovely. Too hot.','Everybody at the table is watching to see how long you last. Quite long. They are a little annoyed.','You can feel it in your buttons.']}]
 }

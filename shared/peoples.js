@@ -23,6 +23,14 @@ export const founders=port=>port.people?.[0]||'human'
 export function quarter(port,x,z){
  const list=port.people
  if(!mixed(port))return founders(port)
+ if(port.id==='powder'){
+  if(z>48)return 'vesk'
+  if(x< -76)return 'dwarf'
+  if(x< -36)return 'orc'
+  if(z> -6)return 'human'
+  if(x< -17)return 'orc'
+  return x<0?'elf':'human'
+ }
  if(list.length===7){
   // Keep the inn, stores and square facing the same streets. The low
   // streets on either shore trade by water, the high ones by air.

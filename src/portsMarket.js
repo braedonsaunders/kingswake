@@ -10,7 +10,7 @@ const wares={
  west:'fish',oak:'baskets',veil:'jars',thorn:'arms',cairn:'weighing',
  elm:'cloth',lamp:'glass',saint:'jars',salt:'pickles',kiln:'bread',
  rook:'arms',white:'candles',crown:'silver',bell:'bowls',pine:'baskets',
- tarn:'fish',drift:'cloth',ash:'arms'
+ tarn:'fish',drift:'cloth',ash:'arms',powder:'weighing'
 }
 const harvest=['fruit','bread','fish','jars','cloth','candles','bowls','baskets']
 

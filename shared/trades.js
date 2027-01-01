@@ -24,6 +24,7 @@ export const trades={
  white:[['L1','chandler','lake',9]],
  bell:[['R2','jeweller','lake',10]],
  tarn:[['L0','market','lake',11]],
+ powder:[['R0','chandler','lake',13,'orc'],['L2','healer','lake',14,'vesk'],['R3','baker','lake',15,'human']],
  ash:[['L2','chandler','lake',12]]
 }
 // Five back streets with level doorways, keyed to the surveyed house.

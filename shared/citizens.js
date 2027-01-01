@@ -44,7 +44,7 @@ export const folk={
  lamp:'abbess sailor maid',saint:'abbess clerk smith',salt:'captain cook goodwife',
  kiln:'crone docker maid',rook:'captain clerk elder',white:'elder deckhand goodwife',
  crown:'abbess lord maid',bell:'captain smith crone',pine:'rover goodwife docker',
- tarn:'deckhand sailor maid',drift:'merchant sailor deckhand',ash:'captain elder deckhand'
+ tarn:'deckhand sailor maid',drift:'merchant sailor deckhand',ash:'captain elder deckhand',powder:'docker elder maid'
 }
 export const women=new Set(['captain','goodwife','crone','deckhand','maid','abbess'])
 const roles=['court','market','local']

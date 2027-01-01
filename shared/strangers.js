@@ -91,6 +91,7 @@ const lines={
  bell:['That’s the fog bell. If it rings by itself, we don’t talk about it.','This bay’s an old volcano. It’s been very polite about it.','You stop hearing the bell after a year. What did you say?'],
  pine:['I was up a tree once. Best view I ever had of the ground.','Wind’s in the tops. Hear it? That’s the town talking in its sleep.','You’ll be picking pine needles out of your bread for a week.'],
  tarn:['Dig anywhere here and you’ll strike something. It’s usually water.','Black water, brown bread, and my sister. That’s Silt-Fang.','They say there’s gold down there. They’ve said it for forty years.'],
+ powder:['Cross the red stripe in felt. They keep spare pairs on the peg.','The wind bell rang at my wedding. Never saw a room empty so fast.','Oak comes by the tree. The elves make you say which one.'],
  drift:['Half this town floated here. The other half swam after it.','That’s not a house. That’s a boat that gave up.','If it’s nailed down, it’s new.'],
  ash:['It isn’t ash. It’s sand with a past.','Never turn your back on a campfire, or on the spit.','Everything I own has sand in it. So has everything you own, now.'],
  // At a fire you have lit yourself, and in the town that grows round it.

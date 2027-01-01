@@ -41,6 +41,7 @@ import {elder} from './portsElder.js'
 import {great} from './portsGreatRooms.js'
 import {waterWell} from './waterWell.js'
 import {seasonAt} from '../shared/season.js'
+import {powderMill} from './portsPowder.js'
 import {sheers,heartTree,procession,wallIce,bones,fishbench,throat,customs,foundry,treetop,roost} from './portsArrival.js'
 import {noticeBoard} from './portsLandmarks.js'
 import {terrace} from './portsTerraces.js'
@@ -59,7 +60,8 @@ function draw(b,p,who,k,d){
    own.house(m,p,l,k)
    if(k===2)footing(m,p,d)
    if(p.use==='outskirts'&&(d.port.id==='saint'&&p.x>29&&p.x<42&&p.z<-27&&p.z>-45||d.port.id==='crown'&&p.x>82&&p.x<120&&p.z>-25||d.port.id==='elm'&&p.x>42&&p.x<48&&p.z<-28&&p.z>-42))foundry(m,p,k)
-   if(d.port.id==='lamp'&&p.use==='hall')foundry(m,p,k)
+   if(p.use==='mill')powderMill(m,p,k)
+   if(p.foundry||d.port.id==='lamp'&&p.use==='hall')foundry(m,p,k)
    if(p.dwelling)homeFront(m,p,l,k)
    if(p.shop)shopFront(m,p,l,k)
    if(p.room)taproom(m,p,l,k)

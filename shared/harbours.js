@@ -58,7 +58,7 @@ const buoys={
  cairn:[-42,126,1],elm:[-42,150,-3],lamp:[42,108,-3],saint:[-42,96,-3],
  salt:[48,114,4],kiln:[-48,144,3],rook:[42,108,2],white:[-42,108,-3],
  crown:[-48,108,-3],bell:[-54,108,-3],pine:[42,102,2],tarn:[-42,114,2],
- drift:[-42,96,4],ash:[42,126,3]
+ drift:[-42,96,4],ash:[42,126,3],powder:[-48,108,3]
 }
 function roadstead(chart,port,ship){
  const station=ship.second&&port.id==='west'?[54,108,4]:buoys[port.id]

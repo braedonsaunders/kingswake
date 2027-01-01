@@ -263,7 +263,7 @@ function drying(m){
 }
 function lines(b,p,k){
  if(k!==2)return
- if(p.work==='line'&&p.x<0&&p.z>-40){
+ if(!p.span&&p.work==='line'&&p.x<0&&p.z>-40){
   for(const f of sides){
    const x=1.14*f
    for(const y of [2.36,3.55])b.beam('oak',oak,[x,y,.1],[1.78*f,y,.1],.14)
@@ -275,7 +275,7 @@ function lines(b,p,k){
   b.box('oak',fir,0,4.31,.08,3.73,.14,.2)
   return drying(b)
  }
- const wide=p.work==='lines',w=wide?12.67:3.37
+ const wide=p.work==='lines',w=p.span||(wide?12.67:3.37)
  const line=t=>[(t-.5)*w,(wide?4.85:4.15)+.42*t-(wide?.89:.46)*sin(PI*t),.55-t*1.1]
  b.cord(curve(14,line),.022,0xd6bd8a)
  washing(b,line,w,streetRandom((p.x*541-p.z*935)|0))

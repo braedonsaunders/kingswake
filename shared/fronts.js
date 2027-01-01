@@ -9,7 +9,7 @@ export const low=1.29
 const slope=4.2
 
 // Which side of the harbour, seen from the town looking out: 1 is to starboard.
-const sides={west:1,oak:-1,veil:-1,thorn:-1,cairn:1,elm:1,lamp:-1,saint:-1,salt:-1,kiln:1,rook:-1,white:1,crown:0,bell:-1,pine:-1,tarn:-1,drift:-1,ash:1}
+const sides={powder:-1,west:1,oak:-1,veil:-1,thorn:-1,cairn:1,elm:1,lamp:-1,saint:-1,salt:-1,kiln:1,rook:-1,white:1,crown:0,bell:-1,pine:-1,tarn:-1,drift:-1,ash:1}
 
 // Houses along a boardwalk, with room between them.
 const row=(n,first,step)=>Array.from({length:n},(_,i)=>first+i*step)
@@ -27,6 +27,15 @@ export const lights=(()=>{
 export const mole=[[0,3.9],[7,4.3],[14,7],[20,12],[24.5,19]]
 
 const plans={
+ // Twin sheers over the oak landing, beside the shipwrights.
+ powder(k){
+  k.solid(28,1,1.1,1.1)
+  k.solid(35,1,1.1,1.1)
+  k.spot('tally',28,3,28,1,{work:1})
+  k.spot('lift',34,4,35,1,{work:1})
+  k.spot('gaze',29,12,29,28)
+  k.put('oakHoist',{x:-67.5,z:1,y:k.quay+.374,w:12,d:13})
+ },
  // A row of painted boathouses on their cribs, one to a family.
  west(k){
   const L=k.ramp(),at=row(5,L+3.4,6)

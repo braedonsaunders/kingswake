@@ -466,6 +466,35 @@ export const cast={
    trouble:['Mind the paint! Mind the paint!'],
    about:['On this side everything is soft. The shore slides off so gently that a duck can stand up a hundred yards out, and it does, and looks pleased with itself. When a north wind gets up, the waves come round both ends of the point and meet in the middle. They are never glad to see each other. That is when we go fishing.','Reed-Hold is the old place. They have a Mother there, and eleven hundred years of being right. We were the ones who wanted to sell things. So one night we picked up our street and rowed it here. My grandmother says they have still not noticed. I think they have. I think that they are waiting for us to come home and say sorry.']}}
  },
+ powder:{
+  court:{name:'Dorr Flintglass',title:'Keeper of measures',look:'fork silver 2 hat',lines:{
+   hello:['One foot on the brass, please. The other may go where it likes.'],
+   again:['An inch here is an inch on every slip. I sleep with the rule under my pillow.','A short keel costs you a ship. A long keel costs you a shed. We have had it both ways.','My grandfather marked the old yard on his arm. He was six feet tall when he started.'],
+   evening:['Go on up. You can see all the little lights between the sheds from the chair.'],
+   rain:['Wet oak weighs more. The sellers call it a blessing.'],
+   winter:['I keep the rule inside my coat on the walk down. Lost a piece of my lip to it once.'],
+   known:['You stand straighter than you used to.'],
+   trouble:['Step off the brass.'],
+   about:['The market stood below the gate till the night it went up. People still set their baskets down there and have to go back for them.','They carried the brass rule out of the fire between two poles. They could have made another. I think they just wanted to save something.']}},
+  market:{name:'Urr Keelson',title:'Oak tallyman',look:'crop dark 3 bare',lines:{
+   hello:['Tell me the length of her. Bow to stern. Leave off the bit you brag about.'],
+   again:['She’s coming along. We have all the knots. We’re waiting for the rest of the tree.','The elf brought me a crooked oak and an apology. Finest pair of knees I ever saw.','A ship has a name before she has a bottom here. It helps when you have to swear at her.'],
+   evening:['Red under glass means the mill’s still working. I count heads when the lights go out.'],
+   rain:['Stand by me. I’ve got two good shoulders and the rain can’t get round both.'],
+   winter:['Walk out on the ice. You can look her in the eye for once.'],
+   known:['Back for another look at her, eh?'],
+   trouble:['Easy. Mind the men on the slip.'],
+   about:['We build across the wind. Hot work on the west rock, powder over the water to the east. That’s why we have the bell.','Up the slope and right at the tower. Go straight and you’ll leave an impression in the stone.']}},
+  local:{name:'Kett Redwing',title:'Wind reader',look:'veil copper 0 scarf',lines:{
+   hello:['Watch my left hand. That’s the one with the red flag.'],
+   again:['The bell has a crack. You can hear it best from above.','First week I went up there I tied myself on. My brother still laughs. He ties himself on too.','I get paid a penny for every change of wind. Some days I have to borrow lunch.'],
+   evening:['You can see me change the glass from the far shore. A wink for my sister.'],
+   rain:['Wet feathers, wet flags. You tell me which way it’s blowing.'],
+   winter:['Wind off the ice cuts straight through a glove. I keep the spare one under my wing.'],
+   known:['You looked up this time.'],
+   trouble:['You want every eye on you?'],
+   about:['New Row is the one with the blue doors. After the fire everybody helped build it, and everybody brought blue paint.','The boot gate is where you change into felt. They gave me a pair once. I wore them on my hands.']}}
+ },
  drift:{
   court:{name:'Pike Summer',title:'Salvage judge',look:'fork chestnut 1 hat',lines:{
    hello:['Court is in session. Pull up a crate.'],

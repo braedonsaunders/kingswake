@@ -1,6 +1,6 @@
 // Local metres from the landing rock. Lay out the yards after the house
 // survey, so adding a workbench never changes a deed or a shopkeeper.
-export function anchorYards(lots,plot,level,homes){
+export function openHomes(plot,homes){
  for(const {item:p,block} of homes){
   const X=p.w/2,Z=p.d/2,door=1.9,wing=X-door/2,elf=p.x>0
   block.solid=false
@@ -25,6 +25,9 @@ export function anchorYards(lots,plot,level,homes){
   wall(p.inside.desk,.28,1.96,.98)
   wall(p.inside.desk+.32,1.17,.48,.51)
  }
+}
+export function anchorYards(lots,plot,level,homes){
+ openHomes(plot,homes)
  // Only the four staffed benches have a shift in the street plan.
  function yard(work,x,z,w,d,solids){
   const type=['weigh','sail','winch','chain'].includes(work)?'workyard':'yardFitting'

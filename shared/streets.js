@@ -4,7 +4,8 @@ import {shopPlan,shopPoint,shopRow,inShop} from './shops.js'
 import {founders,quarter} from './peoples.js'
 import {taproom} from './taproom.js'
 import {ward} from './wards.js'
-import {anchorYards} from './anchorYards.js'
+import {powderWharves} from './settle/powder.js'
+import {anchorYards,openHomes} from './anchorYards.js'
 // Harbour plans, in metres. The same survey drives the meshes, the server's
 // footsteps, forest clearance and the three people a visitor can speak to.
 // The origin is the landing rock. +Z looks out to the lake, +X along the quay.
@@ -45,6 +46,7 @@ const surveys={
  bell: [0,26,27,24,'chimes',-1,2],
  pine: [0,20,19,21,'lodge',-1,1],
  tarn: [-.23,26,26,27,'weir',1,1],
+ powder:[0,36,40,36,'exchange',1,3],
  drift:[0,35,37,34,'shipwright',1,3],
  ash: [0,23,21,24,'foundry',1,2]
 }
@@ -194,8 +196,8 @@ export function survey(chart,port,bare=false){
  }
  const house=(x,z,y,w,d,a,floors,use='house',extra)=>lot('house',x,z,y,w,d,a,{floors,use,...extra})
  const tower=(x,z,y,rad,h,cap)=>lot('tower',x,z,y,rad*2,rad*2,0,{rad,h,cap})
- const fishMarket=id==='saint',toll=id==='elm',open=id!=='salt'
- const fire=(x,z,y)=>lot('fire',x,z,y,.72,.72)
+ const fishMarket=id==='saint',toll=id==='elm',open=id!=='salt'&&id!=='powder'
+ const fire=(x,z,y)=>id==='powder'?lot('lamp',x,z,y,.29,.29):lot('fire',x,z,y,.72,.72)
  const cargo=(x,z,y,a=0)=>lot('cargo',x,z,y,2.8,1.42,a)
  function gate(x,z,y,w,h,style){
   const opening=style==='timber'?5.4:6.4
@@ -238,7 +240,7 @@ export function survey(chart,port,bare=false){
  // flight so neither a ridge nor a high DEM cell breaks through the steps.
  let quay=max(1.7,bed(0,1.5,2*q,13,stood).hi+.26)
  let court=max(quay+.55,bed(0,(street+back)/2,2*r,length,stood).hi+.26)
- const top=max(court+(capital?8:fort?4.4:kind==='abbey'?3:1.05),bed(0,high-depth/2,2*width,depth,stood).hi+.3)
+ let top=max(court+(capital?8:fort?4.4:kind==='abbey'?3:1.05),bed(0,high-depth/2,2*width,depth,stood).hi+.3)
  court=max(court,top-.395*rise)
  for(let j=1;j<rise;j+=2)
   court=max(court,bed(0,back-j,width*2,2,stood).hi+.22-.37*j)
@@ -248,6 +250,9 @@ export function survey(chart,port,bare=false){
   if(need>quay+(court-quay)*u)quay+=(need-quay-(court-quay)*u)/(1-u)
  }
  court=max(court,quay)
+ // Fixed treads meet the surveyed brow of a narrow ridge. The hall
+ // backs straight onto the north water, above the stockyard cribs.
+ if(id==='powder'){quay=2.8;court=7.9;top=8.95}
  // The big pier is long enough for the longest hull on the lake to lie along it and
  // leave the head to the packet and the galleys: everybody can dock everywhere.
  // The small boats and the second piers stay in where the water is quiet.
@@ -288,7 +293,7 @@ export function survey(chart,port,bare=false){
   const reach=inner-(f===side?6:11)+random()*4
   // In a narrow harbour the second pier stands at the very end of the quay, or on
   // the other side of it, so that the broadest hull has room between the two.
-  if(height(x,reach)<-.7&&(q>24||f!==side))pier(q>24?x:(q<21?-1:f)*(q-2.1),4.1,reach,reach,x)
+  if((id!=='powder'||f<0)&&height(x,reach)<-.7&&(q>24||f!==side))pier(q>24?x:(q<21?-1:f)*(q-2.1),4.1,reach,reach,x)
   // Keep the survey draws for the old bales and pots. House seeds are deeds.
   random()
   fire(f*3.1,tip-1.5,pierY)
@@ -301,7 +306,7 @@ export function survey(chart,port,bare=false){
  lot('nets',-2.56,tip-15.4,pierY,3.84,1.55,PI/2)
  lot('rack',side*(q-4.33),5.93,quay,5.3,2,0,{goods:kind})
  lot('charter',fishMarket?-17.6:-side*10.45,6.16,quay,4.48,1.66,0,{id})
- if(!['salt','elm','crown','ash','drift'].includes(id))random()
+ if(!['salt','elm','crown','ash','drift','powder'].includes(id))random()
  else lot('crane',-side*(q-3.8),4,quay,3.5,3.6,0,{side:-side})
  lot('lamp',3.27,tip-5.6,pierY,.21,.21)
  lot('lamp',-3.26,tip-11.1,pierY,.21,.21)
@@ -350,7 +355,7 @@ export function survey(chart,port,bare=false){
    const w=edge-6
    if(f===side&&!fort){
     const bend=wardPlan?.bend
-    tower(bend?-f*.9:f*(6+w/2),bend?-15:-14,court,bend?3.55:min(w*.46,4.4),rustic?10:14+random()*4,kind==='glass'?'lantern':kind==='abbey'?'spire':rustic?'watch':'teeth')
+    tower(bend?-f*.9:f*(6+w/2),bend?-15:-14,court,bend?3.55:min(w*.46,4.4),id==='powder'?18:rustic?10:14+random()*4,kind==='glass'?'lantern':kind==='abbey'?'spire':rustic?'watch':'teeth')
    }else{
     const wide=wardPlan?.strand||wardPlan?.close
     house(f*(wide?edge-4.6:6+w/2),-14,court,wide?10.7:12.5,wide?7.8:min(w,10),-f*PI/2,stories,fort?'barracks':'hall',{base:quay})
@@ -374,7 +379,7 @@ export function survey(chart,port,bare=false){
  deck('dais',0,2*width,high,high-depth,top)
  if(bridge)gate(0,street-2.1,court,15,capital?16:10,'castle')
  const center=(street+back)*.5
- const square=capital?18:kind==='market'?13:rustic?8.5:10
+ const square=capital?18:id==='powder'?10:kind==='market'?13:rustic?8.5:10
  const curb=capital?6:4.6
  for(const f of [-1,1]){
   const n=capital?4:floor(length/9)
@@ -541,9 +546,10 @@ export function survey(chart,port,bare=false){
  }
  for(const p of piers)if(p.x&&p.end===p.y)path('settler',[p.x,7.5],[p.x,p.front-1.7])
 
+ if(id==='powder')powderWharves({deck,house,lot,level,path,court,quay})
  // Grow irregular satellite lanes only on real, reasonably level land.
  // Each lot has a buried stone foot, never a floating downhill corner.
- const extra=capital?126:fort?44:kind==='market'?35:rustic?23:19
+ const extra=id==='powder'?0:capital?126:fort?44:kind==='market'?35:rustic?23:19
  let count=0
  for(let j=0;j<extra*8&&count<extra;j++){
   const f=random()<.5?-1:1
@@ -889,6 +895,10 @@ export function survey(chart,port,bare=false){
   for(const q of s.solid)wall(q.x,q.z,q.w,q.d)
   for(const c of s.counters)Object.assign(c,{a:l.a,y:l.y,at:shopPoint(l,c.x,c.z)})
   shops.push(l)
+ }
+ if(id==='powder'){
+  openHomes(plot,homes)
+  for(const l of lots)if(l.type==='lamp')l.waterGlass=true
  }
  if(id==='crown')anchorYards(lots,plot,level,homes)
  function lensBlocked(X,Z){

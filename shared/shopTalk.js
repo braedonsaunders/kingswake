@@ -5,7 +5,8 @@ const roll={
  lake:[['Rekka Wren',37,'w','quiet'],['Mok Halyard',44,'m','dry'],['Vera Sound',42,'w','brisk'],
   ['Dot Crust',51,'w','kind'],['Yew Thimble',47,'w','particular'],['Issa Sedge',34,'w','wary'],
   ['Hurk Strap',42,'m','cheerful'],['Bran Foil',51,'m','dry'],['Finch Rook',37,'m','brisk'],
-  ['Uruk Deep',44,'m','quiet'],['Leth Moss',52,'w','cheerful'],['Sses Pike',35,'w','dry'],['Tob Crackle',59,'m','kind']],
+  ['Uruk Deep',44,'m','quiet'],['Leth Moss',52,'w','cheerful'],['Sses Pike',35,'w','dry'],['Tob Crackle',59,'m','kind'],
+  ['Orra Gasket',43,'w','brisk'],['Tess Reedlip',38,'w','quiet'],['Rafe Crimp',65,'m','cheerful']],
  deux:[['Alice Leduc',39,'w','dry'],['Gilles Bisson',51,'m','kind'],['Rose Carrier',37,'w','quiet'],['Guy Martel',36,'m','brisk'],['Luc Brisson',52,'m','dry']],
  vieux:[['Émile Proulx',54,'m','kind'],['Luce Roy',41,'w','quiet'],['Irène Pilon',58,'w','brisk'],['Jules Picard',43,'m','particular'],['Jeanne Bois',38,'w','kind']],
  glasshouse:[['Kit Hawthorn',42,'m','particular'],['Ivy Sedge',34,'w','kind'],['Fred West',44,'m','dry'],['Violet Bell',37,'w','brisk'],['Alma Pike',51,'w','wary']],
@@ -27,6 +28,7 @@ const roll={
  pine:[['Agnes Snow',34,'w','dry'],['Ezra Green',50,'m','kind'],['Olive Mills',66,'w','brisk'],['Bert Ray',38,'m','wary']],
  tarn:[['Robert Brown',41,'m','cheerful'],['Pearl Howe',57,'w','particular'],['Noel Long',29,'m','quiet'],['Emma Lamb',45,'w','dry']],
  drift:[['Kate Field',48,'w','kind'],['Alfred Day',64,'m','brisk'],['Jane Hartley',36,'w','wary'],['Leo Bird',52,'m','cheerful']],
+ powder:[['Hett Pin',47,'w','dry'],['Kit Wattle',54,'m','cheerful'],['Una Softstep',60,'w','brisk'],['Derry Welt',40,'m','particular'],['Tove Awl',29,'w','wary']],
  ash:[['Oscar Gates',55,'m','particular'],['Vera King',27,'w','quiet'],['George Banks',43,'m','dry'],['Ruby Crane',59,'w','kind']],
 }
 const voices={

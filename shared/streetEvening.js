@@ -2,7 +2,7 @@ import {smallTown,smallHours} from './smallHours.js'
 // Last calls and shift changes on the same clock as the market.
 // Keep partners together, and time a walk to finish at the homeward turn.
 const {hypot,atan2,round,sin,cos}=Math
-const capitals=new Set(['crown','elm','saint','salt','lamp','pine','kiln','drift'])
+const capitals=new Set(['crown','elm','saint','salt','lamp','pine','kiln','drift','powder'])
 export const eveningTown=d=>capitals.has(d.port.id)
 // Local collection and handover points. The same carriers work the
 // whole route, from unloading the boat to lifting the load off again.
@@ -13,6 +13,7 @@ export const freight={
  lamp:[['smith','log',-17,4,-3,-25],['docker','log',21,5,8,4],['sailor','crate',1,16,5,-39]],
  pine:[['sailor','sack',-1,18,4,-34],['deckhand','pail',12,4,3,-15]],
  kiln:[['smith','log',-1,17,-5,-12],['docker','sack',-11,4,3,-34],['sailor','crate',10,5,-5,-22]],
+ powder:[['docker','log',-43,8,-21,4],['smith','crate',-28,4,4,-32],['deckhand','pail',27,4,42,29]],
  drift:[['docker','log',-24,4,-6,4],['smith','log',27,4,5,4],['deckhand','crate',1,18,-4,-32]]
 }
 const children=new Set(['lad','lass','cub'])
