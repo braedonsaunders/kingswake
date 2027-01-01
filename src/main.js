@@ -1867,7 +1867,7 @@ async function start(){
   if(m.type==='race'||m.type==='raceGhost')g.races?.event(m)
   if(m.type==='butts')g.butts?.event(m)
   if(m.type==='sky')g.skies?.event(m)
-  if(m.type==='echo')g.echoes?.event(m)
+  if(m.type==='echo')g.echoes?.begin(m)
   if(m.type==='kitOut')g.equipment.event(m)
   if(m.type==='hold'){g.holds?.event(m);g.town.event(m)}
   if(m.type==='rest')g.night.event(m)
