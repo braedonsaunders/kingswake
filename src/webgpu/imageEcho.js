@@ -221,3 +221,40 @@ export function beacon(colour,ray=false){
  })()
  return m
 }
+// Real shadflies make a dark column against the sky. Only a turning
+// wing catches the lamp. Reuse the stone swarm's quads and motion pass.
+export function lampSwarm(u){
+ const {tint,screen}=inputs(u,'tint screen')
+ return sprayMaterial('Shadflies',u.t,(t,at,s)=>{
+  const w=t.mul(s.x.mul(1.3).add(.7)).add(s.z.mul(30))
+  const rise=at.y.add(t.mul(s.y.mul(.052).add(.036))).fract()
+  const up=rise.pow2().mul(9.8)
+  const lean=up.mul(.53).sub(t.mul(.81))
+  const drift=vec2(lean.sin().add(.86),lean.mul(.84).cos()).mul(up,.134)
+  const circle=vec2(w.sin(),w.mul(.84).cos()).add(vec2(w.mul(3.8).cos(),w.mul(4.1).sin()).mul(.32))
+  const width=up.mul(.106).add(.63)
+  const p=at.xz.add(circle.mul(.53)).mul(width).add(drift)
+  const y=up.sub(1.05).add(w.mul(3.2).sin().mul(.24))
+  const point=vec3(p.x,y,p.y)
+  const bright=pulse(w.mul(11)).pow(5).mul(1.25).add(s.w.mul(.18))
+  const falloff=dot(point,point).mul(.41).add(1).reciprocal()
+  const light=bright.mul(falloff.mul(.76).add(.087))
+  const cover=smoothstep(0,.06,rise).mul(smoothstep(.78,1,rise).oneMinus())
+  return {point,light(range){
+   const px=screen.mul(s.z.mul(.024).add(.026)).div(max(.35,range))
+   const a=cover.mul(smoothstep(84,110,range).oneMinus(),smoothstep(.16,.62,range))
+   return [px.clamp(3.1,27),vec4(light,a,smoothstep(2,8,px),w.mul(.8).sin().add(s.w.mul(5)))]
+  }}
+ },(a,q)=>{
+  const d=dot(q,q)
+  d.greaterThan(1).discard()
+  const x=q.x.mul(a.w.cos()).sub(q.y.mul(a.w.sin()))
+  const y=q.y.mul(a.w.cos()).add(q.x.mul(a.w.sin()))
+  const body=abs(x).mul(6).add(abs(y))
+  const wing=abs(x).sub(.43).pow2().mul(5).add(y.add(abs(x).mul(a.x.add(.19))).pow2().mul(18))
+  const mask=smoothstep(.53,1,min(body,wing)).oneMinus()
+  const edge=mix(d.oneMinus(),mask,a.z)
+  const glint=mix(1,smoothstep(.43,1,body),a.z)
+  return vec4(vec3(.017,.01,.007).add(tint.mul(a.x,glint)),edge.mul(a.y,.94))
+ },{kind:'vec4',blending:T.NormalBlending})
+}
