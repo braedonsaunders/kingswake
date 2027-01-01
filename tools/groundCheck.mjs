@@ -4,6 +4,7 @@ import {loadAtlas} from '../server/atlas.js'
 import {realmLand,nearbyGround,walkable} from '../shared/lakeside.js'
 import {hoards} from '../shared/treasure.js'
 import {portFinds,diveBed} from '../shared/dives.js'
+import {dens} from '../shared/greatBeasts.js'
 import {camps} from '../shared/marches.js'
 import {coves} from '../shared/anchorages.js'
 import {prisonerPoint} from '../shared/campLife.js'
@@ -87,7 +88,9 @@ export function checkGround(atlas=loadAtlas()){
    // Settling is the choice of a new site, with no fixed destination.
    if(step?.do==='settle')continue
    const entry={job,step},t=stepTarget(entry,600)
-   check('job',job.id+'.'+(step?.do||'giver'),t&&(t.anywhere||t.kind==='reach'&&wet(t)||approach(t,t.r)))
+   const lakeHunt=step?.do==='slay'&&dens[step.beast]?.water
+   const reachable=t&&(lakeHunt?wet(t):t.anywhere||t.kind==='reach'&&wet(t)||approach(t,t.r))
+   check('job',job.id+'.'+(step?.do||'giver'),reachable)
    if(step?.do==='escort'){
     const escorts=[{owner:1,jobId:job.id}],end=stepTarget(entry,600,{province:{jobs:{escorts}}},1)
     check('escort',job.id,end&&approach(end,end.r))

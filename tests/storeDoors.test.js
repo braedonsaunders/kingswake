@@ -7,7 +7,7 @@ import {from} from '../shared/plan.js'
 import {buildingSpec} from '../shared/settle/kit.js'
 
 const stores=sites.flatMap(s=>s.solids.filter(o=>o.lock).map(o=>({s,o,b:o._b,sp:buildingSpec(o._b)})))
-const spot=({s,b,sp},z)=>{const q=from(b,0,z===undefined?0:sp.d/2+z);return {...toWorld(s,q.x,q.z),y:s.y+(b._y||0)+.08}}
+const spot=({s,b,sp},z)=>{s.seat?.();const q=from(b,0,z===undefined?0:sp.d/2+z);return {...toWorld(s,q.x,q.z),y:s.y+(b._y||0)+.08}}
 const run=(w,secs)=>{for(let i=0;i<secs*10;i++)w.tick(.1)}
 const stand=(p,q)=>{p.travel={...q,yaw:0,pitch:0,steps:0};p.district=''}
 function lake(time){const w=new World(),p=w.add('ada','Ada');w.w.time=time;return {w,p,book:w.w.province.sites}}

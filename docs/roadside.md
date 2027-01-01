@@ -17,7 +17,7 @@ Batch numbers follow the twelve commits, starting with the custom trades. See [t
 | 1 | swCountry | daoust-ridge-waystation | 15 | 6 | Convert to krell · Ridge House |
 | 1 | wildNorth | windmill-carousel | 0 | 0 | Convert to krell · The Windmill Carousel |
 | 1 | wildSouth | pine-ballroom | 1 | 0 | Convert to elf · The Ballroom |
-| 1 | east | mile-zero-quarry | 2 | 1 | Convert to dwarf · Mile-Zero Quarry Yard |
+| 1 | east | mile-zero-quarry | 2 | 1 | Convert to dwarf · Firstmark Quarry Yard |
 | 1 | farEast | escarpment-signal-tower | 2 | 1 | Convert to krell · Escarpment Signal Tower |
 | 1 | farEast | highway-69-toll-arch | 2 | 1 | Convert to krell · The Stone Toll-Arch & Gravity-Wagon Scale |
 | 1 | farEast | wasi-crossing | 14 | 5 | Convert to human · Wasi Crossing |
@@ -113,7 +113,7 @@ Batch numbers follow the twelve commits, starting with the custom trades. See [t
 | 3 | west | monarch-drydock | 0 | 0 | Convert to gral · The Monarch Drydock |
 | 3 | middle | ice-hut-hamlet | 0 | 0 | Convert to gral · The Spring-Refuser Ice-Hut Hamlet |
 | 3 | middle | glass-well-scow | 0 | 0 | Convert to gral · The Glass-Well Scow |
-| 3 | middle | house-barge | 0 | 0 | Convert to dwarf · No. 14 Concession Road (In Transit) |
+| 3 | middle | house-barge | 0 | 0 | Convert to dwarf · The Travelling Farm |
 | 3 | east | wanigan-village | 2 | 2 | Convert to orc · Booth’s Floating Wanigan |
 | 3 | east | survey-barge | 2 | 1 | Convert to gral · Manitou Shoal Tender |
 | 3 | east | floating-pavilion | 0 | 0 | Convert to elf · The Cedar-Cask Pavilion |
@@ -344,7 +344,7 @@ Batch numbers follow the twelve commits, starting with the custom trades. See [t
 | 9 | west | stop-bark-pile | 0 | 0 | Convert to elf · Cured Hemlock Bark-Stack |
 | 9 | west | stop-spring-box | 0 | 0 | Convert to elf · Cold-Cedar Spring Box |
 | 9 | west | stop-trapper-bridge | 0 | 0 | Convert to krell · Blazed-Cedar Footbridge |
-| 9 | middle | milepost-zero | 0 | 0 | Convert to human · Milepost Zero |
+| 9 | middle | milepost-zero | 0 | 0 | Convert to human · The Crooked Arrow |
 | 9 | middle | pay-kettle-stump | 0 | 0 | Convert to elf · Pay-Kettle Stump |
 | 9 | middle | culvert-cache | 0 | 0 | Convert to human · Culvert Cache |
 | 9 | middle | double-stump-bridge | 0 | 0 | Convert to krell · Double-Stump Bridge |

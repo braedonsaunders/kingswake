@@ -53,6 +53,17 @@ test('a new room on a cleared floor does not inherit the previous room’s sign'
  assert.equal(buildsOf(v,v.holds[0],world.atlas).find(o=>o.kind==='room')?.as,'kitchen')
  assert.equal(of('room').length,0)
 })
+test('a worker sitting down for the night gets up if dawn passes during the walk',()=>{
+ const {world,v,p,plan,run}=setting()
+ p.goods.wood=2
+ const fire=plan('camp',X,Z),d=v.hearths[fire.id]
+ assert.ok(run(200,()=>d.folk.length===2))
+ world.w.time=1700
+ assert.ok(run(180,()=>d.folk.some(q=>q.a==='sit'&&q.at>=1700)))
+ const sitter=d.folk.find(q=>q.a==='sit'&&q.at>=1700)
+ world.w.time=2340
+ assert.ok(run(60,()=>sitter.at>=2340),'still off duty after dawn')
+})
 const s=setting();s.p.goods.wood=2
 let h,d
 test('a fire on a free shore becomes a named place, and two people see the smoke',()=>{

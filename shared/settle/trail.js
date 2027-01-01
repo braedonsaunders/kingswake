@@ -44,7 +44,7 @@ const listeningStone={
     {do:'ask',who:'listening-stone.linden',
      text:'“Two hundred years I’ve kept it, and it has never said a word. I was fond of that about it.” Linden Vay holds her palm close to the stone, and does not touch it. “He put the child’s hand there. It rang. Very low, like a bell at the bottom of the lake. And every wolf from here to the bay sat up and listened. They haven’t lain down since.”',
      log:'The stone rang when Wren touched it, and woke the wolves.'},
-    {do:'find',at:'listening-stone',x:0,z:1.6,r:4,label:'Put your hand where hers was',
+    {do:'find',at:'listening-stone',x:0,z:.38,r:2.8,label:'Put your hand where hers was',
      text:'There is a small hand burned into the lichen. You lay your own beside it. The stone is cold. Then it is not. A long way off, something turns its head and looks at you.',
      log:'The stone knew Wren’s hand. It knows mine as well.'},
     {do:'slay',beast:'redthroat',x:-27381,z:2287,r:53,label:'Slay Red-Throat at dusk or at night',

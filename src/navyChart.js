@@ -231,7 +231,12 @@ export function mapTools(chart){
  // Put the fixed camp pins down before choosing which side of each
  // harbour to write on. Camp names take the remaining gaps.
  function campPins(game,view,width,height,sx,sz,rects){
-  const pins=[],story=new Set(Object.keys(game.p?.jobs?.open||{}).map(id=>readJob(id,game.p.jobs)?.step?.site))
+  const pins=[],story=new Set()
+  for(const id of Object.keys(game.p?.jobs?.open||{})){
+   const step=readJob(id,game.p.jobs)?.step
+   const key=step?.site||step?.who||step?.to
+   if(typeof key==='string'&&key.includes('.'))story.add(key)
+  }
   for(const t of allCamps){
    const s=game.w.province?.encounters?.[t.id]
    if(s?.retired)continue

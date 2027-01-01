@@ -943,3 +943,16 @@ test('the carpenter takes one set of ribs from the hold after the kits run out',
  advance(w,101)
  assert.ok(Math.abs(s.hp-10-specs(s).hp*.5)<.2)
 })
+
+test('the pilot stops short of the floating market on the run in to Hammer Point',()=>{
+ const w=new World(),p=w.add('t','Tern'),s=p.ship
+ p.shipless=false;helm(p);w.action(p,{type:'navy',op:'depart',port:s.port,rev:s.rev});settle(w,s)
+ const port=w.atlas.ports.find(q=>q.id==='cairn')
+ w.w.time=356335
+ Object.assign(s,{x:-30382.9,z:3797.4,yaw:-2.55,speed:13,canvas:1,sail:3,pilot:true,route:[{x:-30397,z:3820},port]})
+ const hp=s.hp
+ for(let i=0;i<95&&s.pilot;i++)w.tick()
+ assert.ok(s.anchor&&!s.pilot)
+ assert.equal(s.hp,hp)
+ assert.equal(s.speed,0)
+})

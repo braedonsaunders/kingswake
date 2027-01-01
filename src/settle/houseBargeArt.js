@@ -88,7 +88,7 @@ function makePorchSignTex(){
   c.strokeStyle='#8e2c22';c.lineWidth=3;c.strokeRect(18,18,w-36,h-36)
   c.fillStyle='#1f3829';c.textAlign='center';c.textBaseline='middle'
   c.font='bold 33px Georgia,serif'
-  c.fillText('NO. 14 CONCESSION RD',w/2,58)
+  c.fillText('THE TRAVELLING FARM',w/2,58)
   c.fillStyle='#8a251d';c.font='bold 22px Georgia,serif'
   c.fillText('IN TRANSIT  ·  CACHE BAY',w/2,108)
  })
@@ -353,7 +353,7 @@ function buildHouseBarge(kit){
  }
 
  const vessel=new T.Group()
- vessel.name='No. 14 Concession Road Floating Farmhouse'
+ vessel.name='The Travelling Farm'
  root.add(vessel)
 
  // ==========================================================================
@@ -608,7 +608,7 @@ function buildHouseBarge(kit){
    addBox(porch,.04,.68,.04,mats.whitePaint,side*3.48,H_Y0+.51,bzi)
   }
  }
- // Painted wooden veranda signboard: NO. 14 CONCESSION RD · IN TRANSIT - CACHE BAY
+ // Painted wooden veranda signboard: THE TRAVELLING FARM · IN TRANSIT - CACHE BAY
  const porchSign=new T.Mesh(
   new T.BoxGeometry(2.55,.78,.07),
   [mats.trimGreen,mats.trimGreen,mats.trimGreen,mats.trimGreen,
@@ -648,7 +648,7 @@ function buildHouseBarge(kit){
  b.lamp(0,H_Y0+2.10,4.78,.72,{glow:1.15})
  lights.push({x:0,y:H_Y0+2.05,z:4.78,power:11,colour:0xffcf84})
 
- // --- 4D. WHITE PICKET FENCE, HINGED FRONT GATE & RURAL MAILBOX (NO. 14 CONCESSION RD!) ---
+ // --- 4D. WHITE PICKET FENCE, HINGED FRONT GATE & RURAL MAILBOX (THE TRAVELLING FARM!) ---
  const fence=new T.Group();fence.name='Picket Fence & Mailbox';vessel.add(fence)
  const addPicketRun=(x0,z0,x1,z1)=>{
   const len=hypot(x1-x0,z1-z0),ang=Math.atan2(x1-x0,z1-z0)

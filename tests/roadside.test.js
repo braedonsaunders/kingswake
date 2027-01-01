@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
 import {settleSites} from '../shared/settle/index.js'
-import {buildingSpec,buildTalk,folkOf} from '../shared/settle/kit.js'
+import {buildingSpec,buildTalk,folkOf,passingLine} from '../shared/settle/kit.js'
 import {villageCasts} from '../shared/villageCasts.js'
 import {reserveAt} from '../shared/reserves.js'
 import {dug} from '../shared/fairways.js'
@@ -23,12 +23,24 @@ test('the restored plans keep their shops, specialist art and working days',()=>
   const p=s.settle
   assert.ok(!reserveAt(s.x,s.z),s.id)
   assert.ok(!dug.some(q=>Math.hypot(s.x-q.x,s.z-q.z)<q.r+p.r),s.id)
-  for(const b of p.buildings||[])if(b.custom)assert.ok(customBuildings.has(b.custom),b.custom)
+  assert.doesNotMatch(p.name,/\b(?:highway|hwy)\s*[0-9]+|mile[ -]zero/i)
+  for(const b of p.buildings||[]){
+   if(b.custom)assert.ok(customBuildings.has(b.custom),b.custom)
+   if(b.type==='store'&&buildingSpec(b).open){
+    assert.equal(s.solids.filter(o=>o._b===b&&o.lock===b.id).length,1,p.id+'.'+b.id)
+   }
+  }
   for(const b of p.props||[])if(b.custom)assert.ok(customProps.has(b.custom),b.custom)
   for(const o of folkOf(p)){
    const id=s.id+'.'+o.id
    assert.ok(casts.get(s.id)?.people.some(q=>q.person===o),id)
    assert.ok(o.day?.length,id)
+   if(o.passFrom){
+    assert.ok(['hello','again'].includes(o.passFrom),id)
+    assert.ok(passingLine(o),id)
+    assert.equal(passingLine(o),o.lines[o.passFrom][0],id)
+    assert.notEqual(o.lines.hello[0],o.lines.again[0],id)
+   }
    assert.ok(buildTalk(p,o).nodes.first.line,id)
    if(p.people?.includes(o))assert.ok(o.lines?.hello?.length,id)
   }
