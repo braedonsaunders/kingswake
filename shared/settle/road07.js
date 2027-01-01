@@ -326,7 +326,7 @@ export default [
  z:-17692.36,
  yaw:-3.12227,
  r:16,
- text:"A whitewashed screened wooden pie-safe rests atop a granite plinth beside The king’s road, guarded only by a chained red coffee can, a brass dinner triangle, and a suspiciously large pinecone.",
+ text:"A whitewashed screened wooden pie-safe rests atop a granite plinth beside the king’s road, guarded only by a chained red coffee can, a brass dinner triangle, and a suspiciously large pinecone.",
  props:[
   {"id":"piesafe","type":"sign","custom":"honesty-pie-safe","x":0,"z":0,"a":0}
  ],
@@ -352,7 +352,7 @@ export default [
  z:-17792.04,
  yaw:3.12228,
  r:16,
- text:"A tall whitewashed roadside fingerpost bristles with contradictory painted arrow blades pointing toward The falls, mosquitoes, blackflies, and a good place to turn around two hundred yards back.",
+ text:"A tall whitewashed roadside fingerpost bristles with contradictory painted arrow blades pointing toward Sturgeon’s Gate, mosquitoes, blackflies, and a good place to turn around two hundred yards back.",
  props:[
   {"id":"fingerpost","type":"sign","custom":"overly-honest-fingerpost","x":0,"z":0,"a":0}
  ],
@@ -378,7 +378,7 @@ export default [
  z:-16264.4,
  yaw:0.01063,
  r:16,
- text:"A shiny wrought rural mailbox sits bolted atop a four-metre cedar pole beside The king’s road, accompanied by a rickety stepladder that falls two metres short and a pulley rope tied to the red copper flag.",
+ text:"A shiny wrought rural mailbox sits bolted atop a four-metre cedar pole beside the king’s road, accompanied by a rickety stepladder that falls two metres short and a pulley rope tied to the red copper flag.",
  props:[
   {"id":"mailbox","type":"sign","custom":"bear-proof-mailbox","x":0,"z":0,"a":0}
  ],
@@ -497,7 +497,7 @@ export default [
  ],
  people:[
   {"id":"lorenzo","name":"Aldo Marchetti","sex":"m","age":26,"trade":"picnic accordionist","days":[85,92],"looks":"purple berry stains on his thumbs, button accordion strapped across his chest, wide August grin","temper":"warm","day":[[7,"picnic-bench","plays summit tunes"],[12,"picnic-fire","stirs berry kettle"],[16,"picnic-bench","plays tarantella"],[20,"picnic-fire","rests by embers"]],"lines":{"hello":["Climb up off the gravel grade and smell that copper kettle! Watch the four granite ledges: whichever bush hangs fat and indigo gives you two quarts in one sweep.","Brought my accordion up from the wagon road camp for the August picnic. Even the fire-rangers tap their boots!"],"again":["Do not waste a pick on pale green twigs. Walk the dome until you spot a ledge loaded bright dusty blue, fill four picks, and hang your pail on Cyril’s steelyard."],"evening":["Whole blue lake spread out ninety metres below while the blueberry compote bubbles over pine coals. Worth every blister from the grade."],"rain":["Quick August shower washes the berries sweet and sends us under the tartan blanket."],"winter":["Come winter nobody climbs this wind-scoured knob except crows."],"known":["Bravissimo! That last pail made the brass steelyard sing!"],"trouble":["Easy up here on the granite, friend! Mind the jam kettle!"],"about":["My brother Bruno stayed down at the rock cut guarding the powder kegs, so I promised him two jars of summit jam."]},"people":"krell"},
-  {"id":"cyril","name":"Cyril Hawkes","sex":"m","age":22,"trade":"survey rodman & weighmaster","days":[85,92],"looks":"sunburned cheeks, survey notebook tucked in his belt, copper lard pail hanging from his wrist","temper":"earnest","day":[[7,"berry-board","checks steelyard"],[11,[0,-6.5],"scouts north ledge"],[15,"berry-board","tallies pails"],[19,"picnic-fire","tastes compote"]],"lines":{"hello":["Calibrated the brass steelyard to the tenth of a quart! Four picks fill a lard pail, then tip it right into the picnic kettle.","Hiked over from Granite Baseline Camp with spare copper pails. Fergal said somebody had to keep an honest weight."],"again":["Each of the four ledges flushes ripe on its own sun-warmed turn. Keep moving round the knob and you can top seven quarts easily."],"evening":["From this summit you can count three bays and six islands before the stars come out."],"rain":["Kept my tally notebook dry inside a lard pail while the squall passed."],"winter":["In January snowdrifts bury every blueberry twig on the ridge."],"known":["Fine heavy pail! Chalked straight onto the Summit Berry Tally."],"trouble":["Mind the sighting tripod! Chief Alistair would have my hide if it got knocked out of plumb."],"about":["The capital never had blueberries this sweet or a view ninety metres straight over an inland sea."]},"people":"krell"}
+  {"id":"cyril","name":"Cyril Hawkes","sex":"m","age":22,"trade":"survey rodman & weighmaster","days":[85,92],"looks":"sunburned cheeks, survey notebook tucked in his belt, copper lard pail hanging from his wrist","temper":"earnest","day":[[7,"berry-board","checks steelyard"],[11,[0,-6.5],"scouts north ledge"],[15,"berry-board","tallies pails"],[19,"picnic-fire","tastes compote"]],"lines":{"hello":["Calibrated the brass steelyard to the tenth of a quart! Four picks fill a lard pail, then tip it right into the picnic kettle.","Hiked over from Granite Baseline Camp with spare copper pails. Fergal said somebody had to keep an honest weight."],"again":["Each of the four ledges flushes ripe on its own sun-warmed turn. Keep moving round the knob and you can top seven quarts easily."],"evening":["From this summit you can count three bays and six islands before the stars come out."],"rain":["Kept my tally notebook dry inside a lard pail while the squall passed."],"winter":["In January snowdrifts bury every blueberry twig on the ridge."],"known":["Fine heavy pail! Chalked straight onto the Summit Berry Tally."],"trouble":["Mind the sighting tripod! Chief Alistair would have my hide if it got knocked out of plumb."],"about":["Crown Shore never had blueberries this sweet or a view ninety metres straight over an inland sea."]},"people":"krell"}
  ],
  race:"krell",
  roadside:true
@@ -512,7 +512,7 @@ export default [
  z:19180.19,
  yaw:-1.48705,
  r:16,
- text:"Two monumental coursed granite pillars hold a freshly painted five-bar white farm gate standing utterly alone in open grass beside The king’s road, with not one inch of fence attached to either side.",
+ text:"Two monumental coursed granite pillars hold a freshly painted five-bar white farm gate standing utterly alone in open grass beside the king’s road, with not one inch of fence attached to either side.",
  props:[
   {"id":"gate","type":"sign","custom":"fence-gate-no-fence","x":0,"z":0,"a":0}
  ],
@@ -538,7 +538,7 @@ export default [
  z:9845.09,
  yaw:3.06117,
  r:16,
- text:"A long red cedar-strip canoe rests overturned atop four peeled white-pine posts beside The king’s road, sheltering a split-log bench, crossed paddles, and a swinging copper kettle.",
+ text:"A long red cedar-strip canoe rests overturned atop four peeled white-pine posts beside the king’s road, sheltering a split-log bench, crossed paddles, and a swinging copper kettle.",
  props:[
   {"id":"shelter","type":"sign","custom":"upside-down-canoe-shelter","x":0,"z":0,"a":0}
  ],
@@ -549,7 +549,7 @@ export default [
   {"id":"canoe-thwart-stash","x":0,"z":0.2,"y":1.6,"label":"Feel inside the hanging copper kettle under the canoe","text":"Dry matches, two silver crowns, and a cedar birch-bark bus ticket punched for Callander Stage Line sit rattling inside the battered copper kettle.","give":{"gold":2,"oil":1}}
  ],
  doings:[
-  {"id":"drum-canoe-roof","do":"signal","x":0,"z":0.6,"reach":3.2,"sound":"wood","shared":true,"flag":"hwy654-upside-down-canoe.tap","label":"Rap on the overturned canoe roof","lines":["The cedar hull booms like a bass drum over the split-log bench while the copper kettle swings back and forth under the middle thwart.","No stagecoach has stopped on The king’s road since old, yet the roof stays drier than half the barns in the township."]}
+  {"id":"drum-canoe-roof","do":"signal","x":0,"z":0.6,"reach":3.2,"sound":"wood","shared":true,"flag":"hwy654-upside-down-canoe.tap","label":"Rap on the overturned canoe roof","lines":["The cedar hull booms like a bass drum over the split-log bench while the copper kettle swings back and forth under the middle thwart.","No stagecoach has stopped on the king’s road since old, yet the roof stays drier than half the barns in the township."]}
  ],
  race:"human",
  roadside:true
@@ -564,7 +564,7 @@ export default [
  z:9087.68,
  yaw:-1.43647,
  r:16,
- text:"A gnarled white-pine snag beside The king’s road carries fourteen mismatched logging boots, leather galoshes, and one bright red Sunday slipper dangling by their laces from every dead limb.",
+ text:"A gnarled white-pine snag beside the king’s road carries fourteen mismatched logging boots, leather galoshes, and one bright red Sunday slipper dangling by their laces from every dead limb.",
  props:[
   {"id":"snag","type":"sign","custom":"old-boot-cedar","x":0,"z":0,"a":0}
  ],
@@ -575,7 +575,7 @@ export default [
   {"id":"red-slipper-coin","x":-0.4,"z":0.6,"y":0.3,"label":"Check inside the muddy boot resting at the roots","text":"Tucked into the dry toe of a retired river-driver boot are three copper coins, a leather shoelace hank, and a brass heel tap.","give":{"gold":2,"cloth":1}}
  ],
  doings:[
-  {"id":"sway-boot-tree","do":"signal","x":0,"z":0.9,"reach":3.2,"sound":"wood","shared":true,"flag":"hwy654-boot-tree.toss","label":"Give the lowest hanging boot a swing","lines":["Leather heels knock together all the way up the dead pine snag while the bright red Sunday slipper spins solemnly four metres overhead.","Nobody admits who threw the first pair up, only that every tired teamster on The king’s road felt obliged to add one more."]}
+  {"id":"sway-boot-tree","do":"signal","x":0,"z":0.9,"reach":3.2,"sound":"wood","shared":true,"flag":"hwy654-boot-tree.toss","label":"Give the lowest hanging boot a swing","lines":["Leather heels knock together all the way up the dead pine snag while the bright red Sunday slipper spins solemnly four metres overhead.","Nobody admits who threw the first pair up, only that every tired teamster on the king’s road felt obliged to add one more."]}
  ],
  race:"elf",
  roadside:true
@@ -616,7 +616,7 @@ export default [
  z:12340.23,
  yaw:0.04542,
  r:16,
- text:"A spruce-green Muskoka chair standing nearly four metres tall faces The king’s road with a tiny wooden step-stool beside one leg and a bamboo fishing rod jammed into its copper-can cupholder.",
+ text:"A spruce-green Muskoka chair standing nearly four metres tall faces the king’s road with a tiny wooden step-stool beside one leg and a bamboo fishing rod jammed into its copper-can cupholder.",
  props:[
   {"id":"chair","type":"sign","custom":"giant-loon-watch-chair","x":0,"z":0,"a":0}
  ],
@@ -642,7 +642,7 @@ export default [
  z:14325.01,
  yaw:-1.3734,
  r:16,
- text:"A massive flared white-pine stump bound with iron wagon-tire hoops carries a chained cast-iron anvil, a hanging striking hammer, an oak quench barrel, and a leaning wagon wheel midway down The king’s road.",
+ text:"A massive flared white-pine stump bound with iron wagon-tire hoops carries a chained cast-iron anvil, a hanging striking hammer, an oak quench barrel, and a leaning wagon wheel midway down the king’s road.",
  props:[
   {"id":"anvil","type":"sign","custom":"anvil-pine-stump","x":0,"z":0,"a":0}
  ],
@@ -668,7 +668,7 @@ export default [
  z:12945.6,
  yaw:1.60748,
  r:16,
- text:"A full coursed Shield granite cabin fireplace and tall chimney stack stand utterly alone in the open bush beside The king’s road, complete with glowing coals, a swinging iron kettle, and neatly stacked pine billets.",
+ text:"A full coursed Shield granite cabin fireplace and tall chimney stack stand utterly alone in the open bush beside the king’s road, complete with glowing coals, a swinging iron kettle, and neatly stacked pine billets.",
  props:[
   {"id":"hearth","type":"sign","custom":"kettle-boil-fire-arch","x":0,"z":0,"a":0}
  ],
@@ -679,7 +679,7 @@ export default [
   {"id":"mantel-tea-copper","x":0,"z":0.4,"y":2,"label":"Check the granite mantel ledge above the open firebox","text":"Behind a blackened tea copper sit dry birch-bark tinder, a copper mug, and two silver crowns for the next traveller who needs hot tea.","give":{"gold":2,"oil":1}}
  ],
  doings:[
-  {"id":"swing-hearth-kettle","do":"warm","x":0,"z":1,"reach":3.4,"sound":"fire","shared":true,"flag":"hwy654-upside-down-stovepipe.boil","label":"Swing the blackened kettle over the open granite hearth","lines":["Warm orange embers snap beneath the iron kettle while pine smoke curls neatly up a five-metre chimney with not one cabin wall left around it.","It is the finest draught-free kitchen on The king’s road, provided the wind stays out of the north-west."]}
+  {"id":"swing-hearth-kettle","do":"warm","x":0,"z":1,"reach":3.4,"sound":"fire","shared":true,"flag":"hwy654-upside-down-stovepipe.boil","label":"Swing the blackened kettle over the open granite hearth","lines":["Warm orange embers snap beneath the iron kettle while pine smoke curls neatly up a five-metre chimney with not one cabin wall left around it.","It is the finest draught-free kitchen on the king’s road, provided the wind stays out of the north-west."]}
  ],
  race:"dwarf",
  roadside:true
@@ -757,7 +757,7 @@ export default [
   {"id":"barrow-goldenrod-copper","x":0,"z":0.2,"y":0.9,"label":"Part the goldenrod inside the tipped wheelbarrow tray","text":"Tucked dry beneath the wooden rim sit a brass plumb bob, an oil can, and two silver crowns.","give":{"gold":2,"tools":1}}
  ],
  doings:[
-  {"id":"spin-barrow-wheel","do":"signal","x":0.7,"z":0.8,"reach":3.2,"sound":"wood","shared":true,"flag":"hwy654-wheelbarrow-planter.spin","label":"Spin the squeaky iron wheelbarrow wheel","lines":["The spoked iron wheel whirs briskly overhead with a cheerful dry squeak that could wake a sleeping surveyor three concessions away.","After ten miles of crushed The king’s road granite, this barrow earned its retirement in flowers."]}
+  {"id":"spin-barrow-wheel","do":"signal","x":0.7,"z":0.8,"reach":3.2,"sound":"wood","shared":true,"flag":"hwy654-wheelbarrow-planter.spin","label":"Spin the squeaky iron wheelbarrow wheel","lines":["The spoked iron wheel whirs briskly overhead with a cheerful dry squeak that could wake a sleeping surveyor three concessions away.","After ten miles of crushed the king’s road granite, this barrow earned its retirement in flowers."]}
  ],
  race:"dwarf",
  roadside:true
@@ -783,7 +783,7 @@ export default [
   {"id":"foghorn-deck-box","x":0,"z":0.4,"y":1.6,"label":"Check beneath the leather bellows board","text":"Tucked on the cedar bellows shelf sit a copper of valve grease, a brass whistle, and three silver crowns.","give":{"gold":3,"oil":1}}
  ],
  doings:[
-  {"id":"pump-inland-foghorn","do":"signal","x":0.5,"z":0.9,"reach":3.4,"sound":"horn","shared":true,"flag":"hwy654-copper-horn-post.blow","label":"Pump the wooden handle on the inland brass foghorn","lines":["The red leather bellows wheezes once before the big brass bell unleashes a solemn barge blast straight up The king’s road, thirty miles from open lake water.","The red canvas windsock snaps briskly overhead while every crow along the bridge clears the valley."]}
+  {"id":"pump-inland-foghorn","do":"signal","x":0.5,"z":0.9,"reach":3.4,"sound":"horn","shared":true,"flag":"hwy654-copper-horn-post.blow","label":"Pump the wooden handle on the inland brass foghorn","lines":["The red leather bellows wheezes once before the big brass bell unleashes a solemn barge blast straight up the king’s road, thirty miles from open lake water.","The red canvas windsock snaps briskly overhead while every crow along the bridge clears the valley."]}
  ],
  race:"dwarf",
  roadside:true
@@ -1129,7 +1129,7 @@ export default [
   {"id":"brass-plumb","x":-6.2,"z":-4.4,"y":0.85,"label":"Look inside the survey satchel","text":"Four folded township sheets where Mile 15 is crossed out and pencilled back in five different places. Inside the side pocket sits a dry loaf of bannock.","give":{"bannock":1}}
  ],
  people:[
-  {"id":"yvette","name":"Yvette Dunlop","sex":"f","age":52,"craft":"chainwoman","looks":"canvas coat with six pockets, brass compass on a strap, rolled maps under one arm","temper":"chatty","day":[[6,"camp-fire","fries bacon"],[8,"survey-glass","sights ridge"],[12,"camp-bench","eats lunch"],[14,"map-easel","sketches contour"],[18,"field-table","checks figures"],[21,"camp-fire","tends embers"]],"lines":{"hello":["Hold on, do not move that peg! I am re-chaining old township line because my uncle swore the crown agent dropped a link in the swamp, though my uncle also swore his left boot shrank in rain when really he bought two different sizes in North Bay, and now where was I? Right, Mile 15.","You see, Mile 14 is down by the alder creek and Mile 16 is on the next ridge, and on paper there are sixty-six feet to a chain and eighty chains to a mile, which reminds me of my sister’s pantry shelf that never sat level either. What were you asking?","Pull the brass chain from the red stake if your hands are steady. My mare keeps nudging the tripod whenever I turn around to boil water."],"again":["Back already! I was just telling the horse that if we start from the east boulder instead of the pine stump we get an extra four yards, which is almost enough for a garden shed, though I do not need a shed up here.","Look through the glass when you have chained the pegs. I wiped the dust off with my sleeve."],"evening":["Best light for reading the brass scale is right before dusk, except the midges come out and I forget whether I carried the three."],"rain":["Wet ink runs right down the township lines. Last Tuesday my road turned into a creek before lunch."],"winter":["Good thing about snow is the bushes flatten down and you can sight twice as far, though my fingers get too stiff to write a neat seven."],"known":["You actually read the chain straight off the brass tag instead of guessing. My uncle could never do that."],"trouble":["Whoa there, put that down before you chip my tripod! It took three months to ship that lens up from The capital."],"about":["I walked over east last week and found twenty-three doors standing in the grass with no walls at all, which reminded me of a barn raising near Warren bay where we forgot the ridgepole, only nobody was laughing at those doors.","South-west of here there is a porch with seven seats and a good tea kettle."]},"people":"human"}
+  {"id":"yvette","name":"Yvette Dunlop","sex":"f","age":52,"craft":"chainwoman","looks":"canvas coat with six pockets, brass compass on a strap, rolled maps under one arm","temper":"chatty","day":[[6,"camp-fire","fries bacon"],[8,"survey-glass","sights ridge"],[12,"camp-bench","eats lunch"],[14,"map-easel","sketches contour"],[18,"field-table","checks figures"],[21,"camp-fire","tends embers"]],"lines":{"hello":["Hold on, do not move that peg! I am re-chaining old township line because my uncle swore the crown agent dropped a link in the swamp, though my uncle also swore his left boot shrank in rain when really he bought two different sizes in North Bay, and now where was I? Right, Mile 15.","You see, Mile 14 is down by the alder creek and Mile 16 is on the next ridge, and on paper there are sixty-six feet to a chain and eighty chains to a mile, which reminds me of my sister’s pantry shelf that never sat level either. What were you asking?","Pull the brass chain from the red stake if your hands are steady. My mare keeps nudging the tripod whenever I turn around to boil water."],"again":["Back already! I was just telling the horse that if we start from the east boulder instead of the pine stump we get an extra four yards, which is almost enough for a garden shed, though I do not need a shed up here.","Look through the glass when you have chained the pegs. I wiped the dust off with my sleeve."],"evening":["Best light for reading the brass scale is right before dusk, except the midges come out and I forget whether I carried the three."],"rain":["Wet ink runs right down the township lines. Last Tuesday my road turned into a creek before lunch."],"winter":["Good thing about snow is the bushes flatten down and you can sight twice as far, though my fingers get too stiff to write a neat seven."],"known":["You actually read the chain straight off the brass tag instead of guessing. My uncle could never do that."],"trouble":["Whoa there, put that down before you chip my tripod! It took three months to ship that lens up from Crown Shore."],"about":["I walked over east last week and found twenty-three doors standing in the grass with no walls at all, which reminded me of a barn raising near Warren bay where we forgot the ridgepole, only nobody was laughing at those doors.","South-west of here there is a porch with seven seats and a good tea kettle."]},"people":"human"}
  ],
  jobs:[],
  race:"human",

@@ -360,7 +360,7 @@ export default [
  z:19671.12,
  yaw:-0.01764,
  r:15,
- text:"A notched tamarack trail post hung with coiled wire snares and a rain-faded copper notice advertising the five-crowns The crown wolf bounty.",
+ text:"A notched tamarack trail post hung with coiled wire snares and a rain-faded copper notice advertising the Crown’s five-silver wolf bounty.",
  props:[
   {"type":"sign","x":0,"z":0,"a":0},
   {"type":"trap","x":2,"z":2,"a":0.4},
