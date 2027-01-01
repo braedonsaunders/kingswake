@@ -527,6 +527,17 @@ function duty(world,p,i){
 }
 card('Fleet','customs','The loose board','Narrow Port is searching your hold. In Orders hide ten, then sail east to the yellow pennant to sell.',5,
  {time:580,chapter:'lamp.glass',place:duty})
+card('Fleet','quays','The morning cargo','Stand on the main pier at Narrow Port as the crews take in cargo.',5,{
+ time:680,chapter:'lamp.glass',
+ place(world,p,i){
+  const port=world.atlas.ports.find(o=>o.id==='elm')
+  const d=district(world.atlas.source,port),x=-2+i%3,z=38+2*Math.floor(i/3),at=d.world(x,z)
+  if(!i)pullUp(world,p.ship,port)
+  stand(world,p,at.x,at.z,d.level(x,z),d.yaw-1.15)
+  p.district=port.id
+ }
+})
+
 function shallows(world,p,i){
  const s=helm(world,p,'brig')
  Object.assign(s,{x:2448+42*(i%4),z:3612+42*Math.floor(i/4),yaw:0})
