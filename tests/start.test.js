@@ -157,3 +157,20 @@ test('at night the job points to the door of a sleeping keeper and lets a caller
  s.w.time=660
  assert.match(guideLine(e,p,s.w).text,/Talk to Linden Vay/)
 })
+
+test('paying and going to the judge lead to the same four slavers and keep both decisions',()=>{
+ const s=fresh(),a=s.world.add('a','Rowan'),b=s.world.add('b','Iris'),id='drift.things'
+ a.kin=[b.id];b.kin=[a.id]
+ for(const [i,p] of [a,b].entries()){
+  p.jobs.open={[id]:{s:3,b:[i],n:0}}
+  s.stand(p,stepTarget(readJob(id,p.jobs),s.w.time,s.w,p.id))
+ }
+ tickJobs(s.world)
+ const band=s.w.province.enemies.filter(e=>e.jobSpawn?.jobId===id)
+ assert.equal(band.length,4)
+ for(const e of band)onJobClearKill(s.world,b,e)
+ for(const [i,p] of [a,b].entries()){
+  assert.equal(readJob(id,p.jobs).step.who,'the-pound.tam')
+  assert.deepEqual(p.jobs.open[id].b,[i])
+ }
+})

@@ -250,11 +250,15 @@ function ensureClearSpawns(world,p,id,entry,rec){
  v.enemies??=[]
  // Count a nearby companion’s camp once. On departure their guards go
  // home and the next tick supplies only the ones still owed.
+ const allies=new Map()
  const live=v.enemies.filter(e=>{
   if(e.jobSpawn?.jobId!==id||e.hp<=0)return false
   if(e.jobSpawn.owner===p.id)return true
-  const o=world.active.get(e.jobSpawn.owner),other=o?.jobs?.open[id]
-  return other&&other.s===rec.s&&path(other)===path(rec)&&o.travel&&distance(o.travel,p.travel)<=85&&sameCompany(world.w,p,o)
+  // Different choices can converge on the very same fight.
+  const o=world.active.get(e.jobSpawn.owner)
+  if(!o?.travel)return false
+  if(!allies.has(o))allies.set(o,distance(o.travel,p.travel)<=85&&sameCompany(world.w,p,o)&&readJob(id,o.jobs)?.step===step)
+  return allies.get(o)
  })
  if(live.length>=need)return
  const roster=clearRoster(step.grade||1)
@@ -446,12 +450,14 @@ export function onJobClearKill(world,killer,enemy){
  if(!p)return
  // Owner or nearby company/clan friend can clear the camp.
  if(actor&&actor!==p&&!sameCompany(world.w,p,actor))return
+ const step=readJob(jobId,p.jobs)?.step
+ if(step?.do!=='clear')return
  for(const pl of world.active.values()){
   if(pl!==p&&(!sameCompany(world.w,p,pl)||!pl.travel||distance(pl.travel,enemy)>90))continue
   const book=pl.jobs,rec=book?.open?.[jobId]
   if(!rec)continue
   const e=readJob(jobId,book)
-  if(!e?.step||e.step.do!=='clear')continue
+  if(e?.step!==step)continue
   const goal=e.step.n||1
   rec.n=(rec.n||0)+1
   if(rec.n>=goal){
