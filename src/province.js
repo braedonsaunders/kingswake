@@ -270,7 +270,12 @@ export async function province(renderer,chart,g,api,ready){
  // and staged port buildings they arrive as ordinary meshes.
  const furniture=new Mason()
  for(const key of ['oak','brick','print','flag','hemp','deck','hull','gilt'])furniture.box(key,0xffffff,0,0,0,1,1,1)
- for(const mesh of [...furniture.finish(yard()).children])warmLayout(scene,mesh)
+ const palette=yard()
+ if(renderer.late)renderer.late.atSea=!!g.p?.ship?.active
+ for(const mesh of [...furniture.finish(palette).children]){
+  if(g.p?.ship?.active&&(mesh.material===palette.hull||mesh.material===palette.flag))mesh.userData.approach=true
+  warmLayout(scene,mesh)
+ }
  const splashes=makeSplashes(scene,sea.wave,quality),flies=makeDragonflies(scene,chart,g,quality)
  g.ripple=(x,z,size,o)=>splashes.at(x,z,size,o)
   await nextTask()

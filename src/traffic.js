@@ -139,15 +139,22 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
    prepared=true
    warmLayout(root,burning([['wick',0,0,0,.05,.1]]))
    const b=new Mason(),surfaces=palette()
+   // The wharf uses staged walls but a working boat and its flags
+   // use ordinary meshes. Cover the moving flag and clear windows
+   // in this pass, before the first harbour is on the horizon.
+   surfaces.flag=yard().flag
+   surfaces.clearPane=yard().clearPane
    // The cabin uses the ship's own damage uniforms. It can come into
    // view well after the rest of the hull.
    const oak=g.hullOf?.(g.p.ship.id)?.getObjectByName('Ship · oak')?.material
    if(oak){surfaces.cabinOak=oak;b.box('cabinOak',0xffffff,0,0,0,1,1,1)}
    surfaces.mist=pipeSmoke
-   for(const key of ['canvas','oak','deck','hull','fire','print','mist'])b.box(key,0xffffff,0,0,0,1,1,1)
+   for(const key of ['canvas','oak','deck','hull','fire','print','mist','clearPane','flag'])b.box(key,0xffffff,0,0,0,1,1,1)
    // Three includes the normal map format in the shader key. A draw
    // with the plain placeholder won't match the compressed planks.
    for(const m of [...b.finish(surfaces).children]){
+    // A cold, active helm can reach these draws almost immediately.
+    m.userData.approach=true
     const name=m.material.normalMap?.name
     if(!name){warmLayout(root,m);continue}
     for(const k of ['c','n']){

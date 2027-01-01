@@ -357,12 +357,16 @@ const trips={
     window.sounding=setInterval(()=>{
      const s=g.p.ship,{town,coast,forest,grid,woodlot,landing}=g.streaming(p)
      const d=Math.round(Math.hypot(p.landX-s.x,p.landZ-s.z))
-     let people=0,prepared=0,who
+     let people=0,prepared=0,meshed=0,clothed=0,who
      while((who=g.towns.person(p.id,people))){
+      // prepared() is a visibility check too. On Low, culling at
+      // 85 m is intentional even when the visitor is already dressed.
       if(who.actor.prepared())prepared++
+      if(who.actor.group.children[0].geometry.attributes.position.count>3)meshed++
+      if(who.actor.clothed)clothed++
       people++
      }
-     samples.push({d,grid,woodlot,landing,people,prepared,town,forest:forest.pending,stands:forest.stands,tiles:coast.pending,workers:coast.workers})
+     samples.push({d,grid,woodlot,landing,people,prepared,meshed,clothed,town,forest:forest.pending,stands:forest.stands,tiles:coast.pending,workers:coast.workers})
     },500)
    })
    const a=await read()
