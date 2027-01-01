@@ -84,7 +84,7 @@ function fur(kind){
  return {key:'fur',markings:markings(dye),
   // The last row of the fisher's atlas carries its thin skin.
   through:uv=>dye.x.lessThan(0).and(uv.x.greaterThan(.5)).and(uv.y.greaterThan(.95)),
-  rough:({rough})=>rough.max(.75),colour:({colour:c})=>{
+  rough:({rough})=>dye.x.lessThan(0).select(rough,rough.max(.75)),colour:({colour:c})=>{
   const p=varying(positionGeometry),l=c.dot(vec3(.299,.587,.114))
   const white=dye.w.greaterThan(.9)
   const coat=white.select(l.mul(2.7).add(.47).min(1),l.mul(3.1).add(.066))
