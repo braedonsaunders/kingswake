@@ -25,5 +25,14 @@ row('Far south-east','Runed heartwood','Relic alloy','Relic bloodline-weave',0x3
 
 export const tierOf=(p,key)=>Math.max(1,Math.min(BEST,p?.gear?.[key==='sword'&&p.gear.steel?'steel':key]|0))
 export const powerAt=n=>1+.075*(n-1)
-export const cloakWill=p=>p?.worn?.cloak==='cloak'&&p.gear?.cloak?8+2*tierOf(p,'cloak'):0
-export const spellPower=p=>powerAt(['wand','staff'].includes(p?.tool)?tierOf(p,p.tool):1)*(1+cloakWill(p)/200)
+// Cloak power is an additive bonus (0.05 = five percent).
+export function cloakPower(p){
+ const will=p?.worn?.cloak==='cloak'&&p.gear?.cloak?8+2*tierOf(p,'cloak'):0
+ return {will,power:will/200}
+}
+export function focusPower(p){
+ const kind=p?.tool
+ if((kind!=='staff'&&kind!=='wand')||!p.gear?.[kind])return {kind:'hand',tier:0,power:1,thrift:1}
+ const tier=tierOf(p,kind),staff=kind==='staff'
+ return {kind,tier,power:(staff?1.32:1.16)*powerAt(tier),thrift:(staff?.76:.89)-.012*(tier-1)}
+}
