@@ -163,6 +163,7 @@ def dress(sheets,level):
  return t.result()
 
 def sculpt(name):
+ if name!='quarrywarden':return shepherd(name)
  h=Hide(.018,[(-2.32,2.32),(-.08,4.3),(-1.42,1.87)])
  troll(h)
  p,n,f=h.surface()
@@ -189,3 +190,99 @@ def sculpt(name):
   vein=np.sin(17*y+4*x+2*field)
   return c*(.94+.14*field+.16*fleck+.22*grain+.19*n[:,1]-.21*(vein>.94))[:,None]
  return p,unit(normal),f,dict(tall=1,bind=rig,dress=dress,tris=14400,crease=67,px=1024),paint
+
+def shepherd(name):
+ # Long divided buttresses. Each root forks before it meets the ground.
+ small=name=='entling';birch=name=='birchent';cedar=name=='cedarent'
+ h=Hide(.023 if small else .016,[(-2.46,2.46),(-.09,4.68),(-1.18,1.65)])
+ o,s=h.oval,h.stem
+ s([(0,1.54,-.1,.584),(-.08,2.24,.03,.472),(.04,2.95,0,.645),(-.08,3.91,-.13,.38),(.18,4.4,-.18,.16)],.095)
+ o(0,3.17,.391,.56 if small else .466,.684,.498,.11)
+ o(0,2.79,.569,.34,.28,.331,.039)
+ o(0,2.94,.902,.273,.035,.117,-.018,.16)
+ if not small:s([(0,3.41,.758,.095),(0,3.1,.997,.122),(0,3.01,1.013,.067)],.035)
+ for b in [-1,1]:
+  s([(.31*b,1.76,0,.37),(.572*b,1.19,.12,.293),(.598*b,.86,.2,.23),(.74*b,.42,-.041,.186),(.721*b,.164,.14,.257)],.083)
+  for i in range(5):
+   a=i*1.21-1.04
+   s([(.68*b,.61,.04,.115),((.724+.16*sin(a))*b,.18,.113+.186*cos(a),.103),((.72+.389*sin(a))*b,.086,.18+.561*cos(a),.084),((.71+.534*sin(a))*b,.036,.21+.69*cos(a),.029)],.038)
+  s([(.41*b,3.08,-.14,.384),(1.14*b,3,.022,.288),(1.42*b,2.56,-.12,.202),(1.54*b,2.19,.01,.218),(1.612*b,1.714,.243,.177),(1.76*b,1.29,.564,.127)],.076)
+  o(1.74*b,1.108,.672,.219,.283,.163,.037)
+  for j in range(4):
+   x=1.59+j*.103;end=.53+.063*abs(j-1)
+   s([(b*x,1.076,.721,.072),(b*(x+.047*j-.07),end+.17,.865-.035*j,.054),(b*(x+.085*j-.12),end,.749-.035*j,.035)],.014)
+  s([(b*1.59,1.18,.71,.09),(b*1.39,1.1,.884,.059),(b*1.375,.958,.917,.022)],.018)
+  for j in range(4):
+   x=(.114+j*.108)*b
+   s([(x*1.36,1.427,.313,.095),(x*.81,2.22,.434,.089),(x*2.27,3.04,.235,.136),(x*2.96,3.47,.003,.078),(x*3.76,3.74,-.034,.024)],.034)
+  s([(.073*b,3.427,.859,.091),(.279*b,3.484,.82,.104),(.486*b,3.61,.554,.062),(.625*b,3.88,.397,.024)],.02)
+  o(b*.224,3.33,.851,.13,.117 if small else .078,.098,-.022)
+  s([(.24*b,3.159,.769,.082),(.393*b,3.27,.63,.089),(.44*b,3.65,.363,.058),(.69*b,4.32,.252,.033)],.015)
+ h.field[:,h.axes[1]<0,:]=1
+ p,n,f=h.surface()
+ def noise(p,rate,seed):
+  return map_coordinates(np.random.default_rng(seed).normal(size=(36,36,36)),p.T*rate,order=1,mode='grid-wrap')
+ def grain(p):
+  x,y,z=p.T
+  return noise(p*[1,.18,1],14,51)+.54*noise(p*[1,.1,1],42,62)+noise(p,4,17)*.44
+ p+=n*(grain(p)*(.009 if birch else .017))[:,None]
+ normals=np.zeros_like(p);a,b,c=p[f].transpose(1,0,2)
+ for j in range(3):np.add.at(normals,f[:,j],np.cross(b-a,c-a))
+ def paint(p,n,c):
+  x,y,z=p.T;X=abs(x)
+  bark=grain(p);knot=noise(p,6,18);fleck=noise(p,67,13)
+  c[:]=[193,179,151] if birch else [140,88,55] if cedar else [115,88,60]
+  c[bark<-.75]*=.54
+  if birch:c[noise(p*[.31,2,.27],19,45)+knot*.45>1.12]=[53,39,29]
+  lichen=knot+fleck*.47+n[:,1]-.5*y
+  c[lichen>.31]=[90,107,48];c[lichen>1.24]=[138,137,69]
+  c[(z>.716)&(abs(y-3.317)<.11)&(X<.365)&(X>.102)]=[31,23,14]
+  c[(z>.807)&(abs(y-2.946)<.04)]=[43,32,16]
+  return c*(1+.25*bark+.12*knot+.12*fleck+.13*n[:,1])[:,None]
+ def bind(p):
+  J,up,w,names=rig(p,True)
+  J['head'][2]=.41
+  return J,up,w,names
+ def crown(sheets,level):
+  t=Trim(sheets,level);rng=t.rng
+  for b in [-1,1]:
+   t.lump('head',0,[b*.224,3.319,.811],[.148,.132 if small else .093,.086],7,.03)
+   t.lump('head',2,[b*.215,3.322,.888],[.082,.081 if small else .045,.026],6,.02)
+   t.lump('head',0,[b*.208,3.322,.909],[.028,.041 if small else .031,.012],5,.01)
+   if not small:
+    for j in range([13,6,2][level]):
+     x=b*(.017+j*.026);r=rng.uniform(.22,.76)
+     t.pipe('head',5+j%5,[(x,2.82,.82),(x*.87,2.62,.924),(x*.83,2.71-r,.815),(x*.69,2.64-r,.844)],[.043,.031,.019,.003],4)
+   for j in range([11,6,3][level]):
+    x=b*(.61+.061*j)
+    t.lump('chest',4+j%3,[x,3.28-.08*abs(x),.02],[.144,.129,.245],5,.34)
+   t.pipe('fore'+str(b),10,[(1.62*b,1.68,.21),(1.91*b,1.97,.23),(2.08*b,2.36,.12)],[.064,.044,.004],5)
+  # A white pine carries broad, wind-pruned fans. A cedar's sprays
+  # hang from a single leader and a birch divides into pale whips.
+  H=1.12 if small else 4.45 if not cedar else 3.62
+  bark=11 if birch else 8
+  def trunk(v):return np.array([.23*sin(5*v),3.46+H*v,-.22-.23*v])
+  t.pipe('chest',bark,[trunk(j*.2) for j in range(6)],[.38,.278,.228,.157,.087,.013],9)
+  count=9 if small else 24 if cedar else 18
+  for i in range(count):
+   v=i/count;a=i*2.399
+   r=(.92 if small else 1.86 if cedar else 2.46)*(1-.78*v**3)*(.78+.28*rng.random())
+   d=np.array([sin(a),0,cos(a)])
+   o=trunk(v);tip=o+d*r+[0,r*(.62 if birch else -.28 if cedar else .17),0]
+   tip[1]=max(3.95,tip[1])
+   mid=o*.52+tip*.48-[0,.19*r,0]
+   t.pipe('chest',bark,[o,mid,tip],[.12,.078,.017],5)
+   for k in range([6,3,1][level] if not small else [3,2,1][level]):
+    u=1-k*.108
+    to=tip*u+mid*(1-u)+np.array([cos(a),.46,-sin(a)])*(1 if k%2 else -1)*min(.49,k*.174)
+    if k and not level:t.pipe('chest',bark,[mid,to],[.038,.011],4)
+    color=(5+k%2 if birch else 12+(i+k)%3)
+    size=(.375 if small else .69)*(.77+.25*rng.random())*(1.34 if level else 1)
+    t.lump('chest',color,to,np.array([.93,1.19 if cedar else .67 if birch else .36,.91])*size,5,.44)
+    if not level:
+     for j in range(5):
+      w=j*2.4
+      off=np.array([cos(w),rng.uniform(-.56,.36),sin(w)])*size
+      t.pipe('chest',color+j%2,[to,to+off*.81,to+off*1.4+[0,-.29 if cedar else .09,0]],[size*.19,size*.21,.003],3)
+  return t.result()
+ return p,unit(normals),f,dict(tall=.148 if small else 2.16,bind=bind,dress=crown,tris=3800 if small else 12300,px=512 if small else 1024),paint
