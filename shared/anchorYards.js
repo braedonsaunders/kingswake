@@ -33,7 +33,7 @@ export function anchorYards(lots,plot,level,homes){
  }
  // A covered market with two through lanes and a crossing between bays.
  const posts=[]
- for(const x of [-1.43,1.43])for(const z of [-7,-2,2,7])posts.push([x,z,.32,.32])
+ for(const x of [-1.43,1.43])for(const z of [-7,-2,2,7])posts.push([x,z,.34,.34])
  yard('weigh',-8.84,-43.8,5.4,15.7,[...posts,[0,4.6,1.65,3.9],[0,-4.45,1.25,3.65]])
  yard('sail',8.84,-44.7,4.8,16,[[0,6,.48,.48],[0,-6,.48,.48],[.26,3,1.46,3.65],[0,-4,1.48,2.8]])
  for(const f of [-1,1]){
@@ -43,9 +43,9 @@ export function anchorYards(lots,plot,level,homes){
   yard('gallery',f*37,-36.5,10,2,[[f*3.94,-.84,1.13,.71]])
   yard('lines',f*43.5,-49.3,13.6,2,[])
  }
- yard('winch',-11.65,-16.2,4.5,5,[[0,0,2.65,2.58]])
- yard('chain',12.1,-11.7,4.6,5,[[0,0,3.72,1.78]])
+ yard('winch',-11.65,-16.2,4.5,5,[[0,0,2.66,1.94]])
+ yard('chain',12.1,-11.7,4.6,5,[[0,0,3.78,1.58]])
  yard('arms',-30.8,-92.8,6.3,2.6,[[0,0,5.3,1.56]])
- yard('targets',23,-94.83,9,2,[[0,0,6.3,1.53]])
+ yard('targets',23,-94.83,9,2,[[0,0,6.64,1.53]])
  yard('arms',10,-90.1,5.8,2,[[0,0,5.3,1.56]])
 }
