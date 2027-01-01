@@ -1,9 +1,11 @@
+import {singe} from './spellMarks.js'
 import {depth,packedSnow,windDrift} from './landSnow.js'
 import {int,Fn,positionPrevious,If,abs,add,cameraPosition,clamp,div,dot,exp,float,floor,fract,fwidth,length,mat2,max,min,mix,mul,normalize,positionView,select,sign,sin,smoothstep,step,sub,vec2,vec3} from 'three/tsl'
 import {vec4,Loop,attribute,uniform,uniformArray,varyingProperty,positionGeometry,normalGeometry,modelWorldMatrix,positionWorld,texture,property} from 'three/tsl'
 import {MeshStandardMaterial} from 'three/webgpu'
 import {cuts,cutDirs} from '../caves/cut.js'
 import {skyLight} from './waterSky.js'
+import {engrave} from './inscription.js'
 import {runoff} from './lakeRock.js'
 import {cloudBand,cloudShade,radiance,sunDir} from './lightField.js'
 import {exposure,meadow} from '../seasonView.js'
@@ -287,7 +289,7 @@ export function shoreMaterial(pit,roads,sky,tiles){
  const {vault}=skyLight(sky),holes=uniformArray(cuts),axes=uniformArray(cutDirs)
  const minerals=stoneMaps().minerals.value,mineral=p=>texture(minerals,p)
  earthMaps()
- const slope=property('vec3'),roughness=property('float'),pool=property('float'),glint=property('float')
+ const coal=property('vec3'),slope=property('vec3'),roughness=property('float'),pool=property('float'),glint=property('float')
  const colour=()=>{
   const bank=positionWorld
   const {near,origin,uv}=anchored(bank)
@@ -679,7 +681,9 @@ export function shoreMaterial(pit,roads,sky,tiles){
   slope.assign(mix(landN.add(soilN.mul(away.mul(-.8).add(1.05))),vec3(0,1,0),puddle).normalize())
   roughness.assign(mix(mix(soilR.mul(1.15).clamp(.3,1),.3,damp.mul(.8)),.39,rimMud))
   pool.assign(puddle)
-  const bankColour=soilC.mul(damp.mul(.5).oneMinus(),strata.y,mid.g.mul(.42).add(.8))
+  const bankColour=soilC.mul(damp.mul(.5).oneMinus(),strata.y,mid.g.mul(.42).add(.8)).toVar()
+  singe(p,bankColour)
+  engrave(p,bankColour,slope,roughness,needles,coal)
   // Where somebody has dug, the rock below shows through.
   if(!mat.kw.mined)return bankColour
   const ground=bankColour.toVar()
@@ -699,7 +703,7 @@ export function shoreMaterial(pit,roads,sky,tiles){
     const glass=ray.y.clamp().oneMinus().pow(5).mul(.84).add(.065)
     road.assign(mix(colour,mix(colour.mul(.69),vault(ray),glass),pool))
    })
-   return road
+   return road.add(coal)
   }
  }
  if(!tiles)mat.kw.place=({position,normal})=>Fn(builder=>{

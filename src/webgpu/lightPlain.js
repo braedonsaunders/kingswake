@@ -1,10 +1,11 @@
+import {singe} from './spellMarks.js'
 // Oak, brick, brass, hemp: most things on the lake have the same surface and
 // only other numbers. Give them one program. A missing map becomes a white
 // one, and grain, gloss and snow are amounts, so none of them has to be
 // prepared apart while somebody waits for the picture.
 import {BackSide,DoubleSide,DataTexture,LinearFilter,NearestFilter,SRGBColorSpace,Vector4,RepeatWrapping} from 'three/webgpu'
 import {If,attribute,vec2,vec3,vec4,float,mix,smoothstep,varying,uniform,uniformTexture,materialReference,
- cameraViewMatrix,materialColor,materialOpacity,materialAlphaTest,diffuseColor,positionView,normalWorldGeometry,normalViewGeometry,negateOnBackSide,instanceColor,batchColor,vertexColor} from 'three/tsl'
+ positionWorld,cameraViewMatrix,materialColor,materialOpacity,materialAlphaTest,diffuseColor,positionView,normalWorldGeometry,normalViewGeometry,negateOnBackSide,instanceColor,batchColor,vertexColor} from 'three/tsl'
 import {noise,worldBias} from './lightField.js'
 import {slope,ragged,flakes,whiten} from './roofSnow.js'
 
@@ -156,6 +157,7 @@ export function plainSurface(m,builder,detail){
   dust.mulAssign(relief.y)
   colour.assign(whiten(colour,flakes(colour),dust))
  })
+  singe(positionWorld,colour)
  return {...b,
   colour:vec4(colour,1),
   rough:b.scanned,

@@ -164,7 +164,7 @@ function restore(world,p,pos,v,c){
   target.heal={rate:max(target.heal?.rate||0,c.force/4),left:(target.heal?.left||0)+c.force}
   target.stamina=min(100,target.stamina+c.force)
  }
- ;(land.fields??=[]).push({...at,id:++land.serial,k:'spell',spell:'mend',pos,by:p.id,start:t,land:t,until:t+2.4})
+ ;(land.fields??=[]).push({...at,id:++land.serial,k:'spell',spell:'mend',pos,by:p.id,to:pet?undefined:target.id,start:t,land:t,until:t+2.4})
 }
 function wet(e){return e.swim||e.wade>.1||e.wet>0||e.y<=.04}
 export function spellHit(game,shot,at,e,targets,defend){
@@ -180,7 +180,9 @@ export function spellHit(game,shot,at,e,targets,defend){
   return
  }
  const water=at.y<=.13&&game.t.water(at.x,at.z)
+ if(water)f.water=true
  if(key==='fire'){
+  if(!e&&!water)f.scorch=true
   const tar=!e&&pitchPot(game,at)
   if(tar)w.fields.push({...tar,id:++w.serial,k:'firepot',by:p.id,hearth:true,land:t,until:t+32})
   else if(water||(at.what==='t'||at.what==='w')&&weatherAt(t,at.x,at.z).rain>.3)f.steam=true

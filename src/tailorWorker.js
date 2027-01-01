@@ -4,8 +4,9 @@ import {Tailor,unfold} from './tailor.js'
 let body,hashes={}
 const urlOf=p=>hashes[p]?`/v/${hashes[p]}${p}`:p
 const cut=new Map(),load=u=>{let p=cut.get(u);if(!p){p=fetch(urlOf('/folk/'+u)).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return unfold(r)});cut.set(u,p);p.catch(()=>cut.delete(u))}return p}
-export async function sew({sex,pinions:flies,people,shape,wear,head,hairStyle,beard,crowd},order){
+export async function sew({sex,palm,pinions:flies,people,shape,wear,head,hairStyle,beard,crowd},order){
  body??=load('body.bin').then(b=>new Tailor(b))
+ if(palm)return (await body).palm(sex)
  const donor=hairStyle&&hairStyle!=='bald'&&hairStyle!==head?hairStyle:null
  const [t,h,hh,...w]=await Promise.all([body,head?load('heads/'+head+'.bin'):null,donor?load('heads/'+donor+'.bin'):null,...wear.map(async([n,no,meta])=>({...await load('wear/'+n+'.bin'),no,meta}))])
  if(order)await turn(order)

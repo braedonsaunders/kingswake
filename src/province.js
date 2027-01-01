@@ -306,7 +306,7 @@ export async function province(renderer,chart,g,api,ready){
  await nextTask()
  const adapt=frameScale(quality,g.view)
  const compose=ready?.compose||optics(renderer,camera,sea.uniforms,quality)
- const lamps=g.lamps=makeLampfield(g),magic=magicView(scene,g,chart)
+ const lamps=g.lamps=makeLampfield(g),magic=magicView(scene,g)
  let anglingLoad
  const models=new Map(),crew=new Map()
  // Going over the rail changes the camera, not the ship. Take ownership
@@ -751,7 +751,7 @@ export async function province(renderer,chart,g,api,ready){
   if(landing)yield
   g.safe('battle',()=>battle.update(dt,camera))
   g.safe('loot',()=>g.drawLoot?.())
-  g.safe('magic',()=>magic(camera))
+  g.safe('magic',()=>magic(camera,crew))
   g.safe('self',()=>self.update(g.p.waking!=null||g.conjuring&&!g.conjuring.rowing?null:helm.rower??(helm.ashore&&g.walker?.row?skiffs.seatOf({travel:g.walker}):self.seated()?self.sit(camera):self.strumming()?self.stand(camera):null)))
   roomForEyes(scene,camera,walker&&helm.ashore&&!walker.ride&&!g.parley?.busy&&!g.soar?.on?walker:null)
   // A moving hull can travel many shadow texels in a single frame.
@@ -783,7 +783,7 @@ export async function province(renderer,chart,g,api,ready){
    sea.uniforms.keyLight.intensity*=1-underground
    sea.uniforms.fillLight.intensity*=1-underground
   }
-  g.safe('daylight',()=>daylight(sea.uniforms,dt,g.clock,{albedo:standAlbedo,indoor:inside,sun:mood.sun,sky:mood.sky,tint:mood.tint}))
+  g.safe('daylight',()=>daylight(sea.uniforms,dt,g.clock,{albedo:standAlbedo,indoor:inside,sun:mood.sun,sky:mood.sky,tint:mood.tint,arc:g.arc}))
   // The final image adds shafts of sunlight to the air, even in a
   // room with no sky. The next sky update restores the outdoor values.
   if(mine){
