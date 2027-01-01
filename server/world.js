@@ -1,3 +1,4 @@
+import {tickMagic,joinMagic,leaveMagic} from './magic.js'
 import {armedAtOars} from '../shared/waterMeetings.js'
 import {restoreStanding} from './oldLake.js'
 import {standings} from '../shared/regard.js'
@@ -185,7 +186,7 @@ export class World{
    Object.defineProperty(this.people,key,{value:initPlayer(++this.w.serial,name),writable:true,enumerable:true,configurable:true});markNewPlayer(this,this.people[key])
   }
   const p=this.people[key]
-  if(p.breath!=null){p.will??=p.breath;delete p.breath}
+  joinMagic(this,p,fresh)
   p.standing??=standings()
   // nearby(w,p) sees the same pier as the client, even between ticks. These
   // positions come from the current district and never belong in a save.
@@ -211,7 +212,7 @@ export class World{
   seenBy(this,p,()=>safeThaw(this,p,true))
   return p
  }
- remove(p,lost=false){leaveBarter(this,p);parkRide(this,p);seenBy(this,p,()=>safeThaw(this,p));pauseWarrant(p);this.openChests.delete(p.id);farewell(this,p);leaveJobs(this,p);leaveAngling(this,p);leaveRoad(this,p);leaveNavy(this,p,lost);leaveWaterMeetings(this,p);this.active.delete(p.id);this.still.delete(p.id);this.cool.delete(p.id)}
+ remove(p,lost=false){leaveMagic(this,p);leaveBarter(this,p);parkRide(this,p);seenBy(this,p,()=>safeThaw(this,p));pauseWarrant(p);this.openChests.delete(p.id);farewell(this,p);leaveJobs(this,p);leaveAngling(this,p);leaveRoad(this,p);leaveNavy(this,p,lost);leaveWaterMeetings(this,p);this.active.delete(p.id);this.still.delete(p.id);this.cool.delete(p.id)}
  // What a person has seen and carries home is theirs. It travels on its own.
  tell(p){tell(this,p)}
  // Who lives in a town and what they are at is told once, when it changes.
@@ -388,7 +389,7 @@ export class World{
   this.safe('shops',()=>tickShops(this))
   if(!(++this.beats%10))this.safe('farms',()=>tidyFarms(this))
   for(const p of this.active.values()){const rid=p.travel?.rideSite?.id;if(rid){const ox=p.travel.x,oz=p.travel.z;if(carryOnMovingSite(p.travel,w.time,w.province.sites?.state)&&p.doing?.track?.site===rid){p.doing.x+=p.travel.x-ox;p.doing.z+=p.travel.z-oz}}}
-  for(const part of [tickSoar,tickTransport,tickTraffic,underway,tickNavy,tickMarkets,workOutposts,tickHolds,tickGalleys,tickBoarders,tickMarches,tickBlood,tickAngling,tickFlights,tickCards,tickPlaces,tickJobs,tickDrift,tickWaterMeetings,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing,tickCompany,tickBarter,tickSkiffs,tickCaves,tickBody,tickMeals,tickWaypoints])this.safe(part.name,()=>part(this))
+  for(const part of [tickSoar,tickTransport,tickTraffic,underway,tickNavy,tickMarkets,workOutposts,tickHolds,tickGalleys,tickBoarders,tickMarches,tickBlood,tickMagic,tickAngling,tickFlights,tickCards,tickPlaces,tickJobs,tickDrift,tickWaterMeetings,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing,tickCompany,tickBarter,tickSkiffs,tickCaves,tickBody,tickMeals,tickWaypoints])this.safe(part.name,()=>part(this))
   syncStorage(this)
  }
 }
