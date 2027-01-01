@@ -106,7 +106,7 @@ export function bloodKill(game,e,p){
   }
   ;(o.gifts??={})[key]={...previous,at:w.time,...key==='veilsight'?{antler:true}:{}}
   if(key==='emberroar'){
-   o.gear.furCoat=max(+o.gear.furCoat||0,3);o.gear.maul=max(+o.gear.maul||0,3)
+   o.gear.furCoat=max(+o.gear.furCoat||0,10);o.gear.maul=max(+o.gear.maul||0,10)
    world.msg('A siege maul and a winter hide.','success',id)
   }
   if(key==='mistmire'){

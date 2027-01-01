@@ -111,7 +111,7 @@ test('the iron cools in the mist and comes off a piece at a time',()=>{
  assert.equal(pose().clip,'walk')
  assert.ok(Math.abs(pose().z-start.z)>5)
  assert.equal(pose().key,start.key)
- for(const o of [p,q])assert.ok(o.gifts.emberroar&&o.gear.maul>=3&&o.gear.furCoat>=3)
+ for(const o of [p,q])assert.ok(o.gifts.emberroar&&o.gear.maul>=10&&o.gear.furCoat>=10)
 })
 test('ember roar lights a wet log without burning the crew and staggers only ahead',()=>{
  const {p,e,w,v,world,game}=pair('cinderback')
