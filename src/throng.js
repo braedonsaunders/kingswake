@@ -107,7 +107,7 @@ function carry(clip,prop){
  return clip
 }
 // These begin when they begin; the rest go round and round.
-const apart=new Set(['skip','toss','caulk','kindle','chat','hear','knock','lift'])
+const apart=new Set(['row','skip','toss','caulk','kindle','chat','hear','knock','lift'])
 const open=new Set(['wave','ahoy','clap','sling','surrender'])
 function fingers(man,name,prop){
  if(name==='lute'){man.grasp(1,.42);man.grasp(-1,.8);return}

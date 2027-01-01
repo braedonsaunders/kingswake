@@ -449,7 +449,32 @@ export function coasts(scene,chart,quality,sky,renderer){
   }
   // Keep the near tiles under the camera and request their successors
   // before crossing a tile boundary at speed.
-  if(bow&&!approach)for(let s=span/2;s>=32;s/=2)visit(Math.floor(bow.x/s)*s,Math.floor(bow.z/s)*s,s)
+  if(bow&&!approach){
+   const dx=bow.x-x,dz=bow.z-z,n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/32))
+   // A parent needs all four children. Only visit a sibling group
+   // when the course has entered it. Stop at the first shared ancestor.
+   const prepare=(u,v,pu,pv)=>{
+    for(let s=32;s<span;s*=2){
+     const a=Math.floor(u/(2*s))*2*s,b=Math.floor(v/(2*s))*2*s
+     if(pu>=a&&pu<a+2*s&&pv>=b&&pv<b+2*s)break
+     visit(a,b,s);visit(a+s,b,s);visit(a,b+s,s);visit(a+s,b+s,s)
+    }
+   }
+   // A dock may be to one side of the keel. Include the nearest
+   // landing on this heading in distance order, within the same budget.
+   let near=Infinity,port
+   for(const p of chart.ports||[]){
+    const u=p.landX-x,v=p.landZ-z,d=u*u+v*v
+    if(d>=near||d>dx*dx+dz*dz||u*dx+v*dz<=0)continue
+    if((u*dz-v*dx)**2>180**2*(dx*dx+dz*dz))continue
+    port=p;near=d
+   }
+   for(let i=0;i<=n&&performance.now()<budget;i++){
+    if(port&&near<=i*i*1024){prepare(port.landX,port.landZ);port=null}
+    const u=x+dx*i/n,v=z+dz*i/n
+    prepare(u,v,i?u-dx/n:undefined,i?v-dz/n:undefined)
+   }
+  }
   for(const {u,v,ready} of visible){
    if(ready){
     relief.delete(u+':'+v)
@@ -517,6 +542,13 @@ export function coasts(scene,chart,quality,sky,renderer){
   return underground
  }
  refresh.dispose=send?.dispose
+ if(import.meta.env?.VITE_DIAG)refresh.resolution=(x,z)=>{
+  for(let n=32;n<=span;n*=2){
+   const t=store.get(Math.floor(x/n)*n+':'+Math.floor(z/n)*n+':'+n)
+   if(t&&!t.job&&!t.stale)return n
+  }
+  return null
+ }
  refresh.stats=()=>({pending,chunks:store.size,visible:draw.length,workers:send?.queued()||0,banks:arriving?.size||0})
  return refresh
 }

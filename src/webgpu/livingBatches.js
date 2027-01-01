@@ -128,7 +128,10 @@ export function livingBatches(scene,renderer,book){
      if(!c.sunEye&&r.info.render.drawCalls>calls)b.drawn=frame
     }
    }
-   if(mode===6)warm.push(mesh)
+   if(mode===6){
+    if(renderer.late?.atSea)mesh.userData.approach=true
+    warm.push(mesh)
+   }
    batches.set(key,b)
   }
   return b

@@ -276,7 +276,12 @@ export async function province(renderer,chart,g,api,ready){
  // and staged port buildings they arrive as ordinary meshes.
  const furniture=new Mason()
  for(const key of ['oak','brick','print','flag','hemp','deck','hull','gilt'])furniture.box(key,0xffffff,0,0,0,1,1,1)
- for(const mesh of [...furniture.finish(yard()).children])warmLayout(scene,mesh)
+ const palette=yard()
+ if(renderer.late)renderer.late.atSea=!!g.p?.ship?.active
+ for(const mesh of [...furniture.finish(palette).children]){
+  if(g.p?.ship?.active&&(mesh.material===palette.hull||mesh.material===palette.flag))mesh.userData.approach=true
+  warmLayout(scene,mesh)
+ }
  // Doors and inn windows arrive together on the last stretch into
  // town, even from inland. Keep their layouts between towns. Moored
  // hulls and flags need the moving instance layout only at sea.
@@ -286,11 +291,14 @@ export async function province(renderer,chart,g,api,ready){
   if(key==='oak')mesh.setColorAt(0,new T.Color())
   else mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
   mesh.castShadow=mesh.receiveShadow=true
+  if(afloat)mesh.userData.approach=true
   warmLayout(scene,mesh)
  }
  const pane=new Mason()
  pane.box('clearPane',0xffffff,0,0,0,1,1,1)
- warmLayout(scene,pane.finish(wood).children[0])
+ const glass=pane.finish(wood).children[0]
+ if(afloat)glass.userData.approach=true
+ warmLayout(scene,glass)
  const splashes=makeSplashes(scene,sea.wave,quality),flies=makeDragonflies(scene,chart,g,quality)
  g.ripple=(x,z,size,o)=>splashes.at(x,z,size,o)
   await nextTask()
@@ -311,7 +319,9 @@ export async function province(renderer,chart,g,api,ready){
  await nextTask()
  const forests=ready?.forests||await assemble(woodland(scene,chart,quality,renderer,sea.uniforms))
  const towns=ready?.towns||makePorts(scene,chart,quality,renderer);g.towns=towns
- if(import.meta.env?.VITE_DIAG)g.streaming=()=>({ground:Math.max(0,chart.height(camera.position.x,camera.position.z)),coast:coast.stats(),forest:forests.stats(),town:towns.pending()})
+ if(import.meta.env?.VITE_DIAG)g.streaming=p=>({
+  ...p&&{landing:towns.landingState(p.id),woodlot:forests.woodlot(p.landX,p.landZ),grid:coast.resolution(p.landX,p.landZ)},
+  ground:Math.max(0,chart.height(camera.position.x,camera.position.z)),coast:coast.stats(),forest:forests.stats(),town:towns.pending()})
  await nextTask()
  const holds=g.holds=ready?.holds||makeHolds(scene,chart,g,towns.throng,quality),farms=g.farms=makeFarms(scene,chart,g,sites.palette,quality,towns.throng);g.seaWave=sea.wave;g.shore=chart
  const traffic=g.traffic=ready?.traffic||makeTraffic(scene,chart,g,towns.throng,quality,sea.uniforms)

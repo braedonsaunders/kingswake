@@ -311,6 +311,56 @@ const highway=roadLines.find(r=>r.traffic&&r.class==='king')
 const roadPts=[]
 if(highway){for(let i=0;i<highway[3].length;i+=2)roadPts.push([highway[3][i],highway[3][i+1]])}
 
+// Oak moved between releases. The eastern pier at white is unchanged,
+// so both versions can start on the same stretch of water.
+const seaTrial=(port,yaw,full=true)=>({
+  label:'Wind-Runner approaching '+ports.find(p=>p.id===port).name+(full?' at 75 mph':' under ordinary sail'),
+  preload:'./tests/fightFixture.mjs',
+  setup({world,p,w}){
+   const d=district(world.atlas.source,world.atlas.ports.find(o=>o.id===port))
+   const q=d.world(0,d.tip+100),distance=33.528*SECS+85
+   w.time=660;p.shipless=false;p.travel=null;p.atYard=false;p.district=''
+   Object.assign(p.ship,vessel(p.id,{id:port,...q},'heron'),{active:true,anchor:true,x:q.x-distance*Math.sin(yaw),z:q.z+distance*Math.cos(yaw),yaw,port,grace:1e8,ambush:1e8,total:9000})
+   p.ship.fit.cloth=full?'silk':'linen'
+  },
+  async prepare(v){
+   const actual=await v.page.evaluate(()=>window.kw.options.quality)
+   console.log('Verified quality',actual)
+   if(actual!==QUALITY)throw Error('Wrong preset')
+   await v.ask('({p,w,arg})=>Object.assign(p.ship,{anchor:false,canvas:1,sail:3,...(arg?{speed:33.528,gust:w.time+180,order:"sheet"}:{speed:28.18})})',full)
+  },
+  async run(v,secs){
+   const read=()=>v.ask('({p:{ship:s},w})=>[s.x,s.z,w.time,s.speed]')
+   // Sample the actual town queue and the same locals that the camera sees.
+   await v.page.evaluate(port=>{
+    const g=window.kw,p=g.shore.ports.find(o=>o.id===port)
+    const samples=window.underWay=[]
+    window.sounding=setInterval(()=>{
+     const s=g.p.ship,{town,coast,forest,grid,woodlot,landing}=g.streaming(p)
+     const d=Math.round(Math.hypot(p.landX-s.x,p.landZ-s.z))
+     let people=0,prepared=0,meshed=0,clothed=0,who
+     while((who=g.towns.person(p.id,people))){
+      // prepared() is a visibility check too. On Low, culling at
+      // 85 m is intentional even when the visitor is already dressed.
+      if(who.actor.prepared())prepared++
+      if(who.actor.group.children[0].geometry.attributes.position.count>3)meshed++
+      if(who.actor.clothed)clothed++
+      people++
+     }
+     samples.push({d,grid,woodlot,landing,people,prepared,meshed,clothed,outfitted:clothed,town,forest:forest.pending,stands:forest.stands,tiles:coast.pending,workers:coast.workers})
+    },500)
+   },port)
+   const a=await read()
+   await wait(secs*1000)
+   const b=await read()
+   const samples=await v.page.evaluate(()=>{clearInterval(window.sounding);return window.underWay})
+   console.log('Approach',JSON.stringify(samples))
+   const mph=Math.hypot(b[0]-a[0],b[1]-a[1])/(b[2]-a[2])/.44704
+   console.log('Track mph',mph,a,b)
+   return {mph,a,b,samples}
+  }
+ })
+
 const trips={
  ...Object.fromEntries(ports.map(({id})=>[id+'-market',id==='west'?PORT_ID:id]).map(([key,port])=>[key,{
   label:ports.find(p=>p.id===port).name+' market',
@@ -335,44 +385,9 @@ const trips={
    }finally{await page.keyboard.up('KeyW')}
   }
  }])),
- 'sail-75':{
-  label:'Wind-Runner on the approach to Sylhaven at 75 mph',
-  preload:'./tests/fightFixture.mjs',
-  setup({world,p,w}){
-   const d=district(world.atlas.source,world.atlas.ports.find(o=>o.id==='oak'))
-   const q=d.world(0,d.tip+100),yaw=1.58-Math.PI,distance=33.528*SECS+85
-   w.time=660;p.shipless=false;p.travel=null;p.atYard=false;p.district=''
-   Object.assign(p.ship,vessel(p.id,{id:'oak',...q},'heron'),{active:true,anchor:true,x:q.x-distance*Math.sin(yaw),z:q.z+distance*Math.cos(yaw),yaw,port:'oak',grace:1e8,ambush:1e8,total:9000})
-   p.ship.fit.cloth='silk'
-  },
-  async prepare(v){
-   await v.ask('({p,w})=>Object.assign(p.ship,{anchor:false,speed:33.528,canvas:1,sail:3,gust:w.time+180,order:"sheet"})')
-  },
-  async run(v,secs){
-   const read=()=>v.ask('({p:{ship:s},w})=>[s.x,s.z,w.time,s.speed]')
-   // Sample the actual town queue and the same locals that the camera sees.
-   await v.page.evaluate(()=>{
-    const g=window.kw,p=g.shore.ports.find(o=>o.id==='oak')
-    const samples=window.underWay=[]
-    window.sounding=setInterval(()=>{
-     const s=g.p.ship,{town,coast}=g.streaming()
-     const d=Math.round(Math.hypot(p.landX-s.x,p.landZ-s.z))
-     let people=0,outfitted=0,who
-     while((who=g.towns.person(p.id,people))){
-      if(who.actor.clothed)outfitted++
-      people++
-     }
-     samples.push({d,people,outfitted,town,tiles:coast.pending,workers:coast.workers})
-    },500)
-   })
-   const a=await read()
-   await wait(secs*1000)
-   const b=await read()
-   const samples=await v.page.evaluate(()=>{clearInterval(window.sounding);return window.underWay})
-   console.log('Approach',JSON.stringify(samples))
-   console.log('Track mph',Math.hypot(b[0]-a[0],b[1]-a[1])/(b[2]-a[2])/.44704,a,b)
-  }
- },
+ 'sail-75':seaTrial('oak',1.58-Math.PI),
+ 'sail-white':seaTrial('white',Math.PI/2),
+ 'sail-white-plain':seaTrial('white',Math.PI/2,false),
  'sail-harbour':{
   label:'Sailing out of '+ports.find(p=>p.id===PORT_ID).name+' harbour',
   setup({world,p,w}){
@@ -748,7 +763,7 @@ async function runTrip(id){
   await cdp.send('Performance.enable')
   if(CPU>1)await cdp.send('Emulation.setCPUThrottlingRate',{rate:CPU})
   await startRec(page)
-  await Promise.race([t.run(v,SECS),new Promise((_,fail)=>setTimeout(()=>fail(Error('Timeout '+id)),SECS*1000+30000).unref())])
+  const track=await Promise.race([t.run(v,SECS),new Promise((_,fail)=>setTimeout(()=>fail(Error('Timeout '+id)),SECS*1000+30000).unref())])
   const data=await stopRec(page)
   const m1=await cdp.send('Performance.getMetrics')
   if(CPU>1)await cdp.send('Emulation.setCPUThrottlingRate',{rate:1})
@@ -800,7 +815,7 @@ async function runTrip(id){
   for(const [name,count] of data.safeSeen||[])addErr(`[safe:${name}] failed ${count}x`)
   const realErrors=[...errSet]
   return {
-   id,label:t.label,startMs,secs:data.elapsedSec,n:frames.length,cpuThrottle:CPU,quality:QUALITY,size:`${W}x${H}`,
+   id,label:t.label,startMs,...track&&{track},secs:data.elapsedSec,n:frames.length,cpuThrottle:CPU,quality:QUALITY,size:`${W}x${H}`,
    frameMs:statsOf(fMs),cpuMs:statsOf(cMs),gpuMs:statsOf(data.gpuMs),gpuSamples:data.gpuMs,gpuSupported:data.gpuSupported,
    over25:frames.filter(f=>f.frameMs>25).length,over33,over50,
    calls:statsOf(calls),tris:statsOf(tris),

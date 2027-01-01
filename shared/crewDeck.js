@@ -14,8 +14,9 @@ export function gunEye(hull,job,q,o){
   const bowRail=f.sheer(-1)+f.wall(-1)
   return [h.plant?0:.65,Math.max(bowRail+.95,h.plant?h.H+2.2:h.H+3.15),-h.L*.48]
  }
- const side=job==='left'?-1:1
- return [side*(h.B*.48-1.18),q.y+1.29,o?.z??q.z]
+ const side=job==='left'?-1:1,z=o?.z??q.z,t=z/f.half
+ // The raised bulwark on the flagship can hide the entire target.
+ return [side*(h.B*.48-1.18),Math.max(q.y+1.29,f.sheer(t)+f.wall(t)+.26),z]
 }
 // Whether a deckhand at (x, z) stands in front of an aiming gunner.
 export function blocksSight(sight,x,z){

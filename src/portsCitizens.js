@@ -11,7 +11,7 @@ import {lathe} from './timbers.js'
 import {plumb} from './plumb.js'
 import {outfitted} from './cloth.js'
 import {submitted} from './webgpu/livingBatches.js'
-import {outdoors,present} from './figures.js'
+import {outdoors,present,nearness} from './figures.js'
 import {streetRandom as seeded} from '../shared/streets.js'
 import {outfit as clothes,household} from './wardrobe.js'
 import {makePerson,seatKnees} from './people.js'
@@ -295,9 +295,18 @@ export function actor(site,i,palette,successor=0){
  let heard=0,toward=0,answer=null,held=null,seenAt=0,regard=null,parts=null,waved=''
  let fear=0,bearing=0,startled=-10,busy=0,doing='',side=1,blow=null,sore=-99
  const lady=women.has(profile.as),key=townKey(d.port.id,i),flight={},home=group.position.clone()
+ // A hidden walker gets no pose update. Fit the finished mesh here too,
+ // so the first step ashore does not have to bind an entire street.
+ function fitAhead(){
+  if(!outfitted(body.material))return false
+  if(!body.material.userData.cut)return true
+  if(!body.material.userData.cut.ready)return false
+  body.geometry=nearness(kind,body)
+  return body.geometry.attributes.position.count>3
+ }
  // Before the tailor finishes the geometry is a single empty triangle.
  const prepared=()=>group.visible&&body.visible&&body.geometry.attributes.position.count>3
- return {group,key,profile,gate,successor,speak,guest,prepared,outfitted:()=>outfitted(body.material),ready:()=>prepared()&&submitted(body),dispose(){if(bear){bear.group.removeFromParent();bear.dispose()}rag?.material.dispose();token?.traverse(o=>{for(const q of o.userData.own||[])q.dispose()});dispose()},index:i,women:lady,role:npc?'npc':stall?.host?'host':stall?.rival?'rival':'',hail:(secs,at,o={})=>{
+ return {group,key,profile,gate,successor,speak,guest,prepared,outfitted:()=>outfitted(body.material),fitAhead,ready:()=>prepared()&&submitted(body),dispose(){if(bear){bear.group.removeFromParent();bear.dispose()}rag?.material.dispose();token?.traverse(o=>{for(const q of o.userData.own||[])q.dispose()});dispose()},index:i,women:lady,role:npc?'npc':stall?.host?'host':stall?.rival?'rival':'',hail:(secs,at,o={})=>{
    // Whoever is minding a line, a pot or a spear does it with the hand that is left.
    const free=fishing||guest||stall?1:loaded||kind==='guard'?1:2;waved=o.gesture||chooseGesture(kind==='guard'?'guard':fishing?'angler':o.manner,kind==='guard'?0:free,waved,undefined,o.off)
    regard={secs,smile:o.smile??.6,k:regard?.k||0,side:free<2?-1:1,gesture:waved};held=answer={end:(at??seenAt)+secs,x:group.position.x,z:group.position.z,secs,left:secs,busy:o.hears?secs:gestures[waved][0]+.2,far:o.far||4.6}},as:profile.as,voice:(lady?3:0)+i%3,

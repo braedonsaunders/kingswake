@@ -43,7 +43,7 @@ export const solid=[
  ],
  [ // The roof: stern castle, mast and treadwheel.
   wall(-house.x,house.z0,house.z1),wall(house.x,house.z0,house.z1),across(house.z0,-house.x,house.x),across(house.z1,-house.x,-house.door),across(house.z1,house.door,house.x),[-.6,.6,house.z0+.1,house.z0+.95],
-  [-.46,.46,mast-.46,mast+.46],[tread.x-tread.w-.12,tread.x+tread.w+.12,-3.1,3.1],[tread.x+tread.w,tread.x+tread.w+.74,-.58,.58]
+  [-.72,.72,3.36,5.56],[-.46,.46,mast-.46,mast+.46],[tread.x-tread.w-.12,tread.x+tread.w+.12,-3.1,3.1],[tread.x+tread.w,tread.x+tread.w+.74,-.58,.58]
  ]
 ]
 const R=.27
@@ -187,6 +187,8 @@ function galleySolid(x,y,z,pad=0){
  }
  // Roof deck: stern castle, mast and treadwheel.
  if(y>=Y2){
+  if(y<=Y2+.9+pad&&ax<=.72+pad&&z>=3.36-pad&&z<=5.56+pad)return true
+  if(y>=Y2+.4-pad&&y<=Y2+1.25+pad&&ax>=4.74-pad&&ax<=6.38+pad&&z>=3.55-pad&&z<=8.45+pad)return true
   const mid=(house.z0+house.z1)/2
   if(y<=Y2+2.5+pad&&z>=house.z0-.08-pad&&z<=house.z1+.08+pad&&ax<=house.x+.08+pad){
    if(abs(z-house.z0)<=.08+pad&&ax<=house.x+pad){

@@ -61,7 +61,7 @@ export function* landingDraws(renderer,draw,eye,preview=false){
    // The world's empty colour layouts and the stage's shadow shaders
    // for wind and cutouts can each take a whole frame. Prepare those
    // on the real attachments before play. Leave small props for idle.
-   if(!preview&&empty(item.object)&&(!eye||item.camera!==eye&&!item.object.isStageBatch))spare.push(item)
+   if(!preview&&empty(item.object)&&!item.object.userData?.approach&&(!eye||item.camera!==eye&&!item.object.isStageBatch))spare.push(item)
    else if(item.behind){
     // Leave uploads for the first real draw. Most rails share a graph.
     const {object,material,scene,camera,lightsNode,renderContext,clippingContext,passId}=item

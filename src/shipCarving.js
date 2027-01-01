@@ -1,4 +1,4 @@
-import {liveries,gunAt} from '../shared/navy.js'
+import {liveries,gunAt,tower} from '../shared/navy.js'
 import {sides,iron,tau} from './portsMason.js'
 
 const {sin,cos,abs,min,PI}=Math
@@ -12,7 +12,7 @@ export function carving(b,s,k,rise){
  const id=s.fit.prow==='yard'?s.fit.paint:s.fit.prow
  const orc=id==='orc',elf=id==='elf',boar=id==='dwarf'
  const wood=timber[id]||timber.human,[,paint,trim]=liveries[id]
- const f=Math.sqrt(k.L/20)*(k.steam?.86:1),h=elf?2.42:boar?1.06:1.64
+ const f=Math.sqrt(k.L/20)*(k.steam?.86:1),h=s.hull==='scow'?4.31:elf?2.42:boar?1.06:1.64
  const m=b.at(0,rise,-k.half)
  const tube=(c,r,p,end=.045)=>m.tube('oak',c,p.map(q=>q.map(v=>v*f)),t=>f*r*(1-(1-end)*t*t),8)
  tube(wood,.39,[[0,-1.72,.18],[0,-.61,-.43],[0,.01,-.81],[0,h*.57,-.88],[0,h,-.68],[0,h+.02,-1.05]],.79)
@@ -61,7 +61,7 @@ export function rails(b,s,k){
  const {half,width,sheer,wall,gang}=k,id=s.fit.paint,[,paint,trim]=liveries[id]
  const war=k.kind==='war',long=s.hull==='schooner'||s.hull==='heron'||s.hull==='frigate'
  const guns=Array.from({length:k.guns},(_,i)=>gunAt(k.h,i))
- const r=min(.452,k.B*.079),step=r*(long?2.1:war?2.65:3.26)
+ const r=min(.452,k.B*.079),step=r*(s.hull==='scow'?2.03:long?2.1:war?2.65:3.26)
  const sideAt=(side,t,y,over)=>[side*(width(t)+over),sheer(t)+wall(t)+y,t*half]
  for(const e of sides){
   for(let i=0;i<half*.72/step;i++)for(const sign of sides){
@@ -83,7 +83,7 @@ export function rails(b,s,k){
     }
    }
   }
-  if(!war)continue
+  if(!war||['scow','frigate','barge','gunscow'].includes(s.hull))continue
   for(const end of sides){
    const n=end<0?5:6,start=end<0?.714:.683
    const h=(s.hull==='frigate'?.63:s.hull==='crown'?1.57:1.12)*(end<0?.87:1)
@@ -150,4 +150,97 @@ export function stitch(g,s,paint,trim,canvas,badge){
   }
  }
  g.restore()
+}
+
+// Silhouettes above the waterline. Knees, armour and fins are carried
+// outside the walking surface, with a gap for the boarding plank.
+export function profile(b,s,k){
+ const {half:L,H,width,sheer,wall}=k,id=s.hull,[,paint,trim]=liveries[s.fit.paint]
+ const rib=(side,t,y,pad=0)=>[side*(width(t)+pad),sheer(t)+y,t*L]
+ for(const e of sides){
+  if(k.rake||k.sealed){
+   // A flared lee fin, swept aft. Its root follows the run of the hull.
+   const fin=(a,z,span,height)=>{
+    let edge=[],root=[]
+    for(let i=0;i<=14;i++){
+     const u=i/14,t=a+u*z,fold=sin(u*PI)**.68
+     const r=rib(e,t,-.76,.02),tip=[r[0]+e*fold*span,r[1]+fold*height*(.33+u),r[2]+fold*span*1.34]
+     if(i){
+      const q=[root.at(-1),r,tip,edge.at(-1)]
+      b.face('oak',paint,...q);b.face('oak',trim,...q.reverse())
+     }
+     root.push(r);edge.push(tip)
+    }
+    b.tube('gilt',trim,edge,.082,7)
+   }
+   fin(.34,.62,k.sealed?3.4:1.44,k.sealed?6:3.1)
+   fin(-.9,.45,k.sealed?2.2:1.74,1.15)
+   if(!k.sealed){
+    const x=e*(k.B*.5+1.8)
+    b.tube('hull',paint,[[x,1.6,-L*1.26],[x,.59,-L*.79],[x,.28,-L*.32],[x,.27,L*.12],[x,.58,L*.58]],t=>.29*sin(PI*t)**.6+.018,10)
+    for(const t of [-.65,.12])b.tube('oak',trim,[rib(e,t,-.34),[x-e*.6,.84,t*L],[x,.35,t*L]],.115,9)
+   }else{
+    for(let j=-9;j<10;j++){
+     const t=j*.09
+     if(abs(t*L-k.gang)<2)continue
+     b.tube('gilt',trim,[rib(e,t,-1.58),rib(e,t+.06,-.36,.2),rib(e,t+.08,.06,.06)],.068,7)
+    }
+   }
+  }
+  if(k.twins){
+   const m=b.at(0,0,-L)
+   m.tube('oak',bone,[[e*1.67,.92,1.2],[e*1.91,.44,-.87],[e*2.02,.9,-2.67],[e*2.14,2.4,-3.8]],u=>.49*(1-u*u)+.02,12)
+   // Two timber torsion towers, staggered fore and aft of the mast.
+   const [x,,z]=tower(k,e)
+   for(const a of sides)for(const d of sides){
+    b.tube('oak',tar,[[x+d*.74-e*.65,H-.33,z+a*1.18],[x+d*.58,H+4.56,z+a*.84]],.16,8)
+    b.beam('oak',paint,[x+d*.58,H+.34,z+a],[x+d*.58,H+3.31,z-a],.15)
+   }
+   for(let j=0;j<6;j++)b.beam('oak',j%2?tar:iron,[x-.63,H+3.15,z-1+j*.4],[x+.63,H+3.15,z-1+j*.4],.43,.28)
+  }
+  if(k.breaker||k.airship||k.twins){
+   for(let j=-12;j<12;j++){
+    const t=j/12,n=(j+1)/12,at=(a,u)=>k.skinAt(e,a,u,.094)
+    const q=[at(t,.57),at(n,.57),at(n,.99),at(t,.99)]
+    b.face('plain',k.twins?0x1a1514:j%2?0x46535a:0x323e43,...q);b.face('plain',iron,...q.reverse())
+    b.beam('plain',iron,at(t,.57),at(t,1),.09,.07)
+    for(let i=0;i<5;i++)b.round('plain',bronze,...at(t,.61+i*.09),.078,.061,.061,6)
+   }
+  }
+  if(k.breaker){
+   const cut=(j,d)=>[e*(.12+j*.024),.04+j*.55,-L-.78-j*.37-d]
+   for(let j=0;j<7;j++){
+    const q=[cut(j,0),cut(j+1,0),cut(j+.83,1.32)]
+    b.face('plain',0x899597,...q);b.face('plain',iron,...q.reverse())
+    b.tube('plain',iron,[cut(j,0),cut(j+1,0)],.32,8)
+    b.beam('plain',iron,cut(j,0),[e*.41,.04+j*.53,-L+.26],.37,.43)
+   }
+  }
+  if(id==='longbarge'||id==='crown'){
+   for(const side of sides){
+    let last
+    for(let i=0;i<=12;i++){
+     const t=side*(.68+i*.0265),base=rib(e,t,wall(t)-.28,.16)
+     const top=[base[0]+e*.52,base[1]+(side<0?1.95:3.55)*(.61+.39*i/12),base[2]]
+     if(last){
+      const q=[last.base,base,top,last.top]
+      b.face('hull',paint,...q);b.face('oak',tar,...q.reverse())
+      b.beam('gilt',trim,last.top,top,.15,.18)
+      if(side>0){
+       const pane=(p,h)=>[p[0]+e*(.07-h*.14),p[1]+h,p[2]]
+       const q=[pane(top,-1.25),pane(last.top,-1.25),pane(last.top,-.32),pane(top,-.32)]
+       b.face('glass',0xffd98a,...q);b.face('glass',0xffd98a,...q.reverse())
+      }
+     }
+     b.beam('oak',trim,base,top,.12,.12);last={top,base}
+    }
+   }
+   if(id==='longbarge'){
+    const z=e*4,x=e*(width(z/L)+.13),a=[x,H+.24,z],p=[x,H+10,z],c=[x+e*2,H+8,z+5]
+    b.tube('oak',tar,[a,p],.21,10);b.tube('oak',trim,[a,c],.16,10)
+    b.cord([p,c,[c[0],H+3,c[2]]],.081,tar,6)
+    b.put('block',c[0],H+3,c[2],0,2)
+   }
+  }
+ }
 }

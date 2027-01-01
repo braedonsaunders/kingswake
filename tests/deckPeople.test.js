@@ -207,3 +207,15 @@ test('6-knot moving-deck shot tolerance accepts aimed shots under 60 ms latency'
  assert.equal(hit.length,1)
  assert.ok(hit[0].bones,'targetsAt matches moving enemy deck sailor pose under 6 knots / 60 ms')
 })
+
+test('Galley sweep seats use the watch roster and keep the gangway clear',()=>{
+ const w=new World().w,s=makeShip(21,{hull:'barge',crew:28,sail:3,anchor:false})
+ const rowers=far=>shipDeckPeople(w,s,[],[],{far}).filter(p=>p.at.clip==='row')
+ const near=rowers(15)
+ assert.equal(near.length,18)
+ assert.equal(new Set(near.map(p=>p.key)).size,18)
+ assert.ok(near.every(p=>Math.abs(p.at.lx)>2.1&&p.at.ly<1))
+ assert.equal(rowers(500).length,0)
+ s.crew=12
+ assert.equal(rowers(12).length,3)
+})

@@ -1,4 +1,4 @@
-import {spars} from '../shared/hullDeck.js'
+import {spars,form} from '../shared/hullDeck.js'
 import {MathUtils} from 'three'
 import {pi,tau} from '../shared/navy.js'
 
@@ -77,8 +77,10 @@ export function visualTrim(s,flow){
 export function sailPlan(s,h,i){
  const q=spars(s.hull)[i]
  if(!q.width)return {...q}
- const late=q.cut==='lateen'||s.fit.rig==='lateen'&&h.tier!==3
+ const late=q.cut==='lateen'||s.fit.rig==='lateen'&&h.tier!==3&&q.cut!=='wing'&&!['frigate','crown','scow'].includes(s.hull)
  const wide=s.fit.rig==='square'?1.08:1
- const low=h.H+(i===2||q.z>h.L*.2?3.1:2.25)
+ // The long foot of a wing sweeps across the quarterdeck when
+ // close-hauled. Leave the helmsman's full eye height under it.
+ const low=q.cut==='wing'?form(s.hull).floorY+2.35:h.H+(i===2||q.z>h.L*.2?3.1:2.25)
  return {...q,cut:late?'lateen':q.cut,width:q.width*wide,head:q.height*.907,fall:Math.min(q.height*.631,q.height*.907-low)}
 }

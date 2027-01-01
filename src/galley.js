@@ -14,7 +14,7 @@ import {helm} from './errands.js'
 import {Y0,Y1,Y2,half,sheer,wheel,plank,guards,guardX,main,office,prom,saloon,roof,house,stairs,tables} from '../shared/galleyDeck.js'
 
 // One hull for the Line. The rig, carving and lanterns come from the building yard.
-const {sin,cos,PI,abs,min,max,hypot,round}=Math,tau=2*PI,sides=[-1,1]
+const {sin,cos,PI,abs,min,max,hypot,round,sqrt,pow}=Math,tau=2*PI,sides=[-1,1]
 const WOOD=0x875b37,CREAM=0xb48554,SHADE=0x704323,RED=0x6d2c22,BLACK=0x24211f,GOLD=0xe9b04e,DECK=0xb08d62,ROOF=0xa5794f,WALNUT=0x5a3620,HONEY=0xa9733f
 let paints
 // The rub rails and cabin boards take spray. The cloth and trim stay dry.
@@ -81,6 +81,11 @@ function rail(b,p,{h=.98,near=true,cap=HONEY}={}){
  for(let i=1;i<p.length;i++){
   const a=p[i-1],c=p[i],at=(t,y)=>[a[0]+(c[0]-a[0])*t,a[1]+(c[1]-a[1])*t+y,a[2]+(c[2]-a[2])*t],n=max(1,round(hypot(c[0]-a[0],c[2]-a[2])/(near?1.46:3)))
   b.beam('oak',cap,at(0,h),at(1,h),.14,.1)
+  if(near){
+   const count=max(1,round(hypot(c[0]-a[0],c[2]-a[2])/.225))
+   b.beam('oak',WALNUT,at(0,h-.07),at(1,h-.07),.063,.046)
+   for(let j=1;j<count;j++)b.beam('oak',WOOD,at(j/count,.16),at(j/count,h-.07),.037)
+  }
   if(near)b.beam('oak',WALNUT,at(0,.16),at(1,.16),.085,.14)
   for(let k=0;k<=n;k++){
    b.beam('oak',WALNUT,at(k/n,0),at(k/n,h+.04),.127)
@@ -96,6 +101,11 @@ function post(b,x,z,y,h,near){
  b.box('oak',HONEY,x,y,z,.23,.42,.23)
  for(const f of sides)b.beam('oak',WOOD,[x,y+h-.65,z],[x,y+h,z+f*.65],.125)
  b.box('brass',GOLD,x,y+h-.69,z,.2,.055,.21)
+ for(const f of sides){
+  const bracket=t=>[x,y+h-.59+.52*sin(t*PI/2),z+f*(.06+.52*(1-cos(t*PI/2)))]
+  b.tube('oak',HONEY,[0,.25,.5,.75,1].map(bracket),.031,6)
+  b.round('brass',GOLD,x,y+h-.215,z+f*.171,.056,.09,.056,8)
+ }
 }
 const edge=(b,x0,x1,z0,z1,y,h=.26)=>{for(const f of sides){b.box('oak',WOOD,(x0+x1)/2,y-h,f>0?z1:z0,x1-x0+.12,h,.09);b.box('oak',WOOD,f>0?x1:x0,y-h,(z0+z1)/2,.09,h,z1-z0);b.box('sash',0xffffff,f>0?x1+.03*f:x0+.03*f,y-h*.62,(z0+z1)/2,.05,.07,z1-z0+.1);b.box('sash',0xffffff,(x0+x1)/2,y-h*.62,(f>0?z1:z0)+.03*f,x1-x0+.1,.07,.05)}}
 function steps(b,s,{near=true}={}){
@@ -249,6 +259,9 @@ function castle(b,near){
    v.beam('oak',GOLD,[0,h+1.26,.11],[e*.55,h+.76,.11],.07)
   }
  }
+ // The line's gilt loon sits on the ridge of the master's house.
+ lathe(b,'gilt',GOLD,0,Y2+h+1.97,mid,[[.36,0],[.4,.06],[.2,.14],[.12,.3],[.17,.36],[.02,.42]],14)
+ if(near)b.put('loon',0,Y2+h+2.25,mid,PI,1.35,0xffc864)
  // The bell in front of it.
  for(const f of sides)b.beam('oak',WOOD,[f*.34,Y2,z0-.42],[f*.3,Y2+1.0,z0-.42],.08);b.beam('oak',WOOD,[-.36,Y2+1,z0-.42],[.36,Y2+1,z0-.42],.09);if(near)b.put('bell',0,Y2+.52,z0-.42,0,1.15)
  if(!near)return
@@ -257,6 +270,29 @@ function castle(b,near){
  rug(b,'faded',0,Y2+.01,mid+.35,1.5,1.7);b.put('stool',-1.05,Y2,z1-.5,.4,1.15);b.put('scrolls',1.15,Y2+.96,mid+.2,.3,.6);b.box('oak',WALNUT,1.2,Y2,mid+.2,.5,.95,1.0)
 }
 // --- Decks ----------------------------------------------------------------------
+function lifeboat(b,x,y,z,near){
+ const v=b.at(x,y,z),n=16,L=2.45,f0=Math.sign(x)
+ for(const f of sides)for(let j=0;j<5;j++)band(v,'oak',n,(i,e)=>{const t=i/n*2-1,w=.82*sqrt(max(0,1-pow(abs(t),2.4)))+.02,a=(j+e)/5*PI/2;return [[f*w*sin(a),-.62*cos(a)*(1-.35*t*t)+.24*t*t,t*L],norm([f*sin(a),-cos(a)*.8,t*.5]),t*1.4,a,WOOD,.8+.05*j]})
+ for(const f of sides)v.tube('sash',0xffffff,Array.from({length:13},(_,i)=>{const t=i/6-1;return [f*(.82*sqrt(max(0,1-pow(abs(t),2.4)))+.04),.02+.24*t*t,t*L]}),.045,6)
+ // Buttoned up under her canvas.
+ band(v,'canvas',n,(i,e)=>{const t=i/n*2-1;return [[(e?1:-1)*(.82*sqrt(max(0,1-pow(abs(t),2.4)))),.05+.24*t*t,t*L],[0,1,0],e,t*2,0xe8dfc8]});v.beam('canvas',0xe8dfc8,[0,.2,-L*.8],[0,.2,L*.8],.16,.1)
+ for(const e of [-1.5,1.5]){v.tube('plain',BLACK,[[-f0*1.02,-.75,e],[-f0*1.02,1.05,e],[-f0*.75,1.5,e],[-f0*.35,1.62,e],[0,1.55,e]],.05,7);v.cord([[.0,1.52,e],[0,.2,e]],.02,0xb9a37a,5);if(near)v.put('block',0,1.05,e,0,.8)}
+ for(const e of [-1.2,1.2]){
+  v.beam('oak',WALNUT,[-f0*1.06,-.82,e],[0,-.76,e],.14,.21)
+  v.beam('oak',WOOD,[-f0*1.1,-1.05,e],[0,-.76,e],.084)
+  v.cord([[-.69,-.16,e],[0,.25,e],[.69,-.16,e]],.028,0xc2aa74,6)
+ }
+}
+
+function festoon(b){
+ const dyes=[0xffb54a,0xff6a3a,0xffd98a,0x9fd08a]
+ // Paper, pleated on hoops: brightest where the candle is, dark at every hoop.
+ const paper=(c,x,y,z)=>{const n=7,R=h=>.05+.092*sqrt(max(0,1-pow((h-.5)/.52,2))),Y=h=>.02+.25*h;for(let j=0;j<n;j++){const h=j/n,m=(j+.5)/n,e=(j+1)/n,w=.2+.3*Math.exp(-pow((m-.42)/.3,2));lathe(b,'fire',c,x,y,z,[[R(h)*.955,Y(h)],[R(m),Y(m)]],10,w);lathe(b,'fire',c,x,y,z,[[R(m),Y(m)],[R(e)*.955,Y(e)]],10,w*.62)}
+  for(const [r,q] of [[.056,0],[.056,.262]])b.round('sash',0x1b1512,x,y+q,z,r,.024,r,12);b.cord([[x,y+.28,z],[x,y+.34,z]],.005,0x1b1512,4)}
+ const line=(a,c,n,sag)=>{const P=t=>[a[0]+(c[0]-a[0])*t,a[1]+(c[1]-a[1])*t-sag*4*t*(1-t),a[2]+(c[2]-a[2])*t];b.cord(Array.from({length:9},(_,i)=>P(i/8)),.01,0x3a332a,4);for(let i=0;i<n;i++){const p=P((i+.5)/n);paper(dyes[i%4],p[0],p[1]-.31,p[2]);if(i%2)b.effect('halo',p[0],p[1]-.17,p[2],1.7)}}
+
+ for(const [a,c] of [[[-4.5,Y2-.1,12.7],[4.46,7.87,16.72]],[[4.5,Y2-.1,12.7],[-4.46,7.87,16.72]],[[-4.46,7.87,16.72],[4.46,7.87,16.72]],[[-4.5,Y2-.1,12.7],[-4.46,7.87,16.72]],[[4.5,Y2-.1,12.7],[4.46,7.87,16.72]]])line(a,c,7,.35)
+}
 function decks(b,near){
  const under=.16
  for(const [r,m,c,y] of [[prom,'deck',DECK,Y1],[roof,'deck',ROOF,Y2]]){flat(b,m,c,-r.x,r.x,r.z0,r.z1,y);flat(b,'oak',WOOD,-r.x,r.x,r.z0,r.z1,y-under,-1,.72);edge(b,-r.x,r.x,r.z0,r.z1,y)}
@@ -272,6 +308,11 @@ function decks(b,near){
  rail(b,[[-X,Y1,prom.z0+.08],[-.68,Y1,prom.z0+.08]],{near});rail(b,[[.68,Y1,prom.z0+.08],[X,Y1,prom.z0+.08]],{near});rail(b,[[-X,Y1,prom.z1-.08],[-.68,Y1,prom.z1-.08]],{near});rail(b,[[.68,Y1,prom.z1-.08],[X,Y1,prom.z1-.08]],{near})
  rail(b,[[-q,Y2,roof.z0+.08],[q,Y2,roof.z0+.08]],{near});rail(b,[[-q,Y2,roof.z1-.08],[s[2].x0-.04,Y2,roof.z1-.08]],{near});rail(b,[[s[2].x1+.04,Y2,roof.z1-.08],[q,Y2,roof.z1-.08]],{near})
  for(const e of s)steps(b,e,{near})
+ // Hang the boats outside the roof rail to leave the way past the castle.
+ for(const f of sides)lifeboat(b,f*5.56,Y2+1.02,6,near)
+ // The skylight over the supper tables.
+ const [x,a,c]=[.72,3.36,5.56];b.box('oak',WOOD,0,Y2,(a+c)/2,2*x,.35,c-a);for(const f of sides){const n=6;for(let i=0;i<n;i++){const z0=a+(c-a)*i/n+.05,z1=a+(c-a)*(i+1)/n-.05,p=[[f*x,Y2+.36,z1],[f*x,Y2+.36,z0],[0,Y2+.86,z0],[0,Y2+.86,z1]];f>0?b.face('lit',0xffd9a0,...p,1,[0,0,.6,0,.6,1,0,1]):b.face('lit',0xffd9a0,p[1],p[0],p[3],p[2],1,[0,0,.6,0,.6,1,0,1])}for(let i=0;i<=n;i++){const z=a+(c-a)*i/n;b.beam('oak',WOOD,[f*x,Y2+.36,z],[0,Y2+.88,z],.05)}}
+ b.beam('gilt',GOLD,[0,Y2+.9,a],[0,Y2+.9,c],.07);for(const [z,e] of [[a,-1],[c,1]])b.face('oak',WOOD,...(e>0?[[-x,Y2+.35,z],[x,Y2+.35,z],[0,Y2+.87,z]]:[[x,Y2+.35,z],[-x,Y2+.35,z],[0,Y2+.87,z]]))
  trestle(b,near)
  if(near){
   for(const f of sides)for(const z of [-9.3,-5.2,4.6,9.6])b.beam('oak',HONEY,[f*4.44,Y2,z],[f*4.44,Y2+1.21,z],.2)
@@ -309,6 +350,7 @@ function inside(b){
  b.box('oak',WALNUT,0,Y1,0,1.1,H,2)
  for(const f of sides)for(const z of [-.93,.93])b.box('oak',HONEY,f*.54,Y1,z,.16,H,.16)
  for(const y of [.15,1.05,2.36])b.box('plain',BLACK,0,Y1+y,0,1.18,.09,2.05)
+ for(let s=0;s<4;s++){const v=b.at(0,Y1,0,s*PI/2),w=s%2?2:1.1,z=(s%2?1.1:2)/2;for(let i=0;i<(s%2?3:2);i++){const k=s%2?3:2,u=(i+.5)*w/k-w/2;fielded(v,0x8a5c38,u-w/k*.42,u+w/k*.42,.12,.7,z+.004,.06);v.panel('pane',0xb9c7c4,u,.88,z+.012,w/k*.8,1.3);for(const e of sides)v.box('gilt',GOLD,u+e*w/k*.42,.84,z+.02,.05,1.4,.05);v.box('gilt',GOLD,u,2.2,z+.02,w/k*.9,.06,.06);v.box('gilt',GOLD,u,.82,z+.02,w/k*.9,.06,.06)}}
  // Supper.
  for(const [x,a,c] of tables){
   const m=(a+c)/2,D=c-a;b.box('oak',0xfffaf0,x,Y1+.7,m,.86,.05,D+.06);for(const f of sides){b.at(x+f*.43,Y1+.44,m,f*PI/2).panel('oak',0xf3ecdf,0,0,.002,D+.06,.27);b.at(x,Y1+.44,m+f*(D/2+.03),f>0?0:PI).panel('oak',0xf3ecdf,0,0,0,.86,.27)}
@@ -355,6 +397,7 @@ function officeRoom(b){
  rug(b,'kilim',.4,Y0+.006,-7.6,2.0,3.0)
  // His desk, his ledgers and the box nobody is supposed to look at.
  b.put('desk',-1.2,Y0,-7.65,PI/2,1.12);b.put('books',-1.2,Y0+.9,-7.25,.4,.9);b.put('candelabra',-1.35,Y0+.9,-8.0,0,.7);b.effect('wick',-1.35,Y0+1.2,-8.0,.03,.07);b.put('scrolls',2.4,Y0,-5.75,.5,1);b.put('bookshelf',2.0,Y0,-9.7,0,.92);b.put('chair',-2.15,Y0,-7.65,PI/2,.62);b.put('chest',.4,Y0,-5.75,PI,.9)
+ b.lamp(.2,Y0+2.42,-7.6,.85,{glow:2.8})
  picture(b.at(0,Y0,z1-.01,PI),'pilot',.2,1.75,.02,.95,.7);picture(b.at(0,Y0,z1-.01,PI),'chart',2.4,1.85,.02,.9,.8)
 
 }
@@ -378,7 +421,7 @@ function lading(b){
 }
 // Lamps along both decks, and coloured ones over the dancing.
 const lamps=[];for(const f of sides){for(const z of [-9.2,-5.4,5.4,9.6,13.6])lamps.push([f*4.2,Y1-.32,z,.8]);for(const z of [-9.4,-3.4,2.6,8.6,12.2])lamps.push([f*4.1,Y2-.32,z,.8])}
-lamps.push([0,Y2+2.49,7.85,1],[0,Y1-.3,-11.6,.9],[0,Y1-.3,16.5,.9],[0,Y2-.32,-10,.9])
+lamps.push([0,14.1,-8.1,1.2],[0,Y2+2.49,7.85,1],[0,Y1-.3,-11.6,.9],[0,Y1-.3,16.5,.9],[0,Y2-.32,-10,.9])
 // What throws light on her decks, for whoever adds it up: x y z, how much, and the room it is shut in.
 export const glows=[...lamps.filter(q=>q[1]<Y2).map(([x,y,z,s])=>[x,y-.1,z,13*s,'']),...[-7.45,-3.3,3.6,6.3,9.1].map(z=>[0,Y1+2.1,z,17,'saloon']),[.2,Y0+2.3,-7.6,19,'office'],[-1.35,Y0+1.3,-8,5,'office'],[0,Y2+2.3,(house.z0+house.z1)/2,9,'house']]
 function lash(b){
@@ -414,7 +457,9 @@ export function* buildGalley(){
   castle(b,n);fittings(b,n)
   yield
  }
- lading(near);lash(near);goats(near)
+ near.put('sternlamp',0,sheer(23)+.62,22.9,0,.9)
+ near.effect('halo',0,sheer(23)+1,22.9,3)
+ lading(near);festoon(near);lash(near);goats(near)
  yield
  officeRoom(rooms);inside(rooms)
  yield

@@ -514,7 +514,15 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
   for(const port of chart.ports){
    const distance=hypot(port.landX-x,port.landZ-z)
    let site=sites.get(port)
-   const target=approach?hypot(port.landX-approach.x,port.landZ-approach.z):Infinity
+   // Use the closest point on the approach so that a pier between
+   // us and the projected bow stays in the queue until we pass it.
+   let lead=approach
+   if(approach&&helm?.bowAhead===approach){
+    const dx=approach.x-x,dz=approach.z-z
+    const f=Math.min(1,((port.landX-x)*dx+(port.landZ-z)*dz)/Math.max(1,dx*dx+dz*dz))
+    lead=f>0?{x:x+dx*f,z:z+dz*f}:null
+   }
+   const target=lead?hypot(port.landX-lead.x,port.landZ-lead.z):Infinity
    const range=Math.min(distance,target)
    if(range>reach){
     if(site?.staged)unmerge(site)
@@ -538,7 +546,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
    const {d,wards,people}=site
    site.root.visible=true;site.root.matrixWorldAutoUpdate=true
    if(distance<least){least=distance;closest=d}
-   const eye=d.local(x,z),arrival=target<reach?d.local(approach.x,approach.z):null
+   const eye=d.local(x,z),arrival=target<reach?d.local(lead.x,lead.z):null
    // On first entry the loading screen is still up. Finish the visible
    // streets on this pier before handing control to the player. Later
    // approaches retain the normal per-frame streaming budget.
@@ -578,7 +586,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
      if(first){
       do{w.done=w.job.next().done;if(slice)yield}while(!w.done)
      }else if(there<w.range||!g.soar?.on||camera.position.y<200){
-      jobs.push({w,priority:(there<w.range?0:reach)+delta+w.stage*80})
+      jobs.push({w,priority:helm?.bowAhead?here+w.stage*80:(there<w.range?0:reach)+delta+w.stage*80})
      }
     }
    }
@@ -609,13 +617,13 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
    // On a fast approach the stallholders and walkers need the same
    // head start as the three people on the quay. Still build one at a time.
    const expected=helm?.bowAhead?count:d.npc.length
-   if(target<(helm?.bowAhead?street+75:165)&&distance>=street&&wards[0].done&&people.length<expected&&performance.now()-start<budget){
+   if(target<(helm?.bowAhead?street+75:165)&&distance>=street&&people.length<expected&&(helm?.bowAhead||wards[0].done&&performance.now()-start<budget)){
     const next=actor(site,people.length,palette)
-    if(helm?.bowAhead)next.clothed=next.outfitted()
+    if(helm?.bowAhead)next.clothed=next.fitAhead()
     people.push(next)
-   }else if(helm?.bowAhead&&target<street+75&&distance>=street&&performance.now()-start<budget){
+   }else if(helm?.bowAhead&&target<street+75&&distance>=street){
     const waiting=people.find(o=>!o.clothed)
-    if(waiting)waiting.clothed=waiting.outfitted()
+    if(waiting)waiting.clothed=waiting.fitAhead()
    }
    if(distance<street){
     if(wards[0].done&&(first||(!defer||target<165)&&performance.now()-start<budget)){
@@ -735,6 +743,13 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
  }
  // The drawn plans of whatever stands about here.
  const plans=()=>[...sites.values()].filter(s=>s.root.visible).map(s=>s.d)
+ if(import.meta.env?.VITE_DIAG)update.landingState=id=>{
+  const s=site(id)
+  if(!s)return null
+  const wards=s.wards.filter(w=>w.stage===0||w.stage===1&&w.range>=390)
+  const built=wards.filter(w=>w.done&&(!stage||w.stones?.ready)).length
+  return {built,wards:wards.length,locals:s.d.npc.length+s.d.paths.length+s.vendors.length}
+ }
  const pending=()=>{
   if(stage?.pending&&!stage.hidden)return true
   for(const s of sites.values())if(s.root.visible&&s.wards.some(w=>w.group.visible&&!w.done))return true

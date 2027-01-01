@@ -22,7 +22,7 @@ function rig(u){
    hull=s.hull;rig=s.fit.rig
    plan=spec.masts.map((m,i)=>sailPlan(s,spec,i))
    // The shader has one angle for all yards. Follow the largest sail.
-   late=plan.reduce((a,b)=>a.width>b.width?a:b).cut==='lateen'
+   late=['lateen','wing'].includes(plan.reduce((a,b)=>a.width>b.width?a:b).cut)
   }
   const yard=h.yard||s.yard
   const trim=yard?-.92:visualTrim(s,sailing(s,u.drift.value,spec))
@@ -54,7 +54,7 @@ export function sternWake(u,trails){
  const cut=new T.Vector3()
  Object.assign(u,{ship:{value:hull},size:{value:size},drive:{value:0},hollow:{value:0},intoBoat:{value:into},deckCut:{value:cut}})
  return function update(t,camera,h,vessel){
-  if(vessel?.lost&&(h.ashore||!h.oars)){
+  if(vessel?.lift>1||vessel?.lost&&(h.ashore||!h.oars)){
    u.hollow.value=u.rigCount.value=u.drive.value=0
    hull.set(100000,100000,0,-1)
    trails.tracks.delete('s'+vessel.id)
