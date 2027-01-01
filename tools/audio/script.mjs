@@ -606,6 +606,8 @@ const pending={
 }
 export const unspoken={test(id){
  const at=id.lastIndexOf('.')
+ // A vacant part can have a script before the release owner casts it.
+ if((id.startsWith('people.')||id.startsWith('hello.'))&&cast[id.slice(id.indexOf('.')+1,at)]?.[0]===null)return true
  return !!pending[id.slice(0,at)]?.split(' ').includes(id.slice(at+1))
 }}
 export const french={
@@ -771,8 +773,8 @@ export function script(){
  }
  // Good day, from anybody at all.
  const how={night:'[quietly] ',angler:'[hushed] ',child:'[bright] ',loaded:'[out of breath] ',storm:'[over the wind] ',rough:'[amused, a little impressed] ',landed:'[bright, friendly] '}
- for(const q of peopleScript())add('people.'+q.voice+'.'+q.id,q.text,q.voice,q.voice)
- for(const q of greetings())add('hello.'+q.voice.replace(/[^\w-]+/g,'_')+'.'+q.id,q.text,q.voice,q.voice,q.text,how[q.id.split('-')[0]]||'')
+ for(const q of peopleScript())add('people.'+q.voice+'.'+q.id,q.text,q.voice,q.voice,q.text,q.direct)
+ for(const q of greetings())add('hello.'+q.voice.replace(/[^\w-]+/g,'_')+'.'+q.id,q.text,q.voice,q.voice,q.text,q.direct??how[q.id.split('-')[0]]??'')
  for(const [id,text,voices] of holdScript())for(const v of voices)add('hold.'+v+'.'+id,text,v,v)
  seaScript(add)
  freed([...camps,...coves],add)

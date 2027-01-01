@@ -119,6 +119,7 @@ function outfit(site,group,i,look,npc,palette,stall,successor){
  // Whoever has a name keeps the clothes they are known by.
  const d=site.d,[x,z]=d.paths[i-d.npc.length]?.points[0]||[0,0]
  const people=npc?resident(d.port.id,npc.role):household(d,stall||{x,z},i+109)
+ look.people=people
  const named=stall?.rival||stall?.host||stall?.keeper
  const wear=npc?visage(look.name,look.as,people):named?likeness(look.name,look.as,look.dye,null,people):
   look.kind==='guard'&&people==='human'?dye:clothes(look.as,seeded((Math.abs(d.seed)*31+i*977+13+successor)>>>0),people)
