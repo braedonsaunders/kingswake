@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu'
-import {vec4,smoothstep,varyingProperty,texture,positionPrevious} from 'three/tsl'
+import {vec4,smoothstep,varyingProperty,texture,positionGeometry,positionPrevious} from 'three/tsl'
 import {matrix} from './webgpu/land.js'
 import {read} from './webgpu/water.js'
 import {iceState,plate,plateSize,plateFreeze,hash,iceHeight} from '../shared/ice.js'
@@ -40,9 +40,8 @@ function frostColour(frost,at,colour){
 }
 export function packedIce(grain){
  const material=new T.MeshStandardMaterial({name:'Pressure ice',vertexColors:true,roughness:.58})
- const at=varyingProperty('vec3'),frost=texture(grain)
- material.kw={key:'Pressure ice',place:({position})=>{at.assign(position);return position},
-  colour:({colour})=>frostColour(frost,at,colour)}
+ const frost=texture(grain)
+ material.kw={key:'Pressure ice',colour:({colour})=>frostColour(frost,positionGeometry,colour)}
  return material
 }
 export function iceRafts(scene,chart,quality,grain){

@@ -10,14 +10,11 @@ let surface
 // One indexed skin for the whole shove, including the snow blown over it.
 // Bands run all the way round a plate. The dark green layer is usually only
 // visible through the broken ends under a much whiter crust.
-function shove(){
- const pos=[],colour=[],index=[],v=new T.Vector3(),tone=new T.Color(),q=new T.Quaternion()
+function shove(near){
+ const b=new Mason(),index=[],v=new T.Vector3(),q=new T.Quaternion(),up=[0,1,0]
  const vertex=(x,y,z,c,k=1)=>{
   v.set(x,y,z).applyQuaternion(q)
-  pos.push(v.x+cx,v.y+cy,v.z+cz)
-  tone.setHex(c).multiplyScalar(k)
-  colour.push(tone.r,tone.g,tone.b)
-  return pos.length/3-1
+  return b.vertex('ice',c,[v.x+cx,v.y+cy,v.z+cz],up,x,z,k)
  }
  let cx,cy,cz,seed=73
  const rand=()=>((seed=Math.imul(seed,16807)>>>0)/4294967296)
@@ -57,20 +54,21 @@ function shove(){
   let ring=band(-.5,.94,0x47778a)
   cap(ring,vertex(0,-.5*h,0,0x46637a),false)
   for(const [u,r,c] of detail?[
-   [-.43,.99,0x6eb3ba],[-.34,1,0x327586],[.02,1,0x66afba],[.13,1,0xa5e0e3],[.19,1,0x75b6c6],
+   [-.43,.99,0x6eb3ba],[-.34,1,0x358aa6],[.02,1,0x7fd3da],[.13,1,0xa5e0e3],[.19,1,0x75c0d2],
    [.37,.998,0xc1e2e7],[.47,.978,0xe1f3fd],[.51,.92,0xf2f8fb],[.53,.51,0xc1dde6]
-  ]:[[-.18,1,0x52909d],[.32,1,0xa0cdd8],[.48,.91,0xf1f6ff]]){
+  ]:[[-.18,1,0x64a5b4],[.32,1,0xa0cdd8],[.48,.91,0xf1f6ff]]){
    const next=band(u,r,c)
    join(next,ring);ring=next
   }
   // Frost flowers, gas trapped in strings, branching hairlines.
   cap(ring,vertex(0,.63*h,0,0xe4effa),true)
   if(!detail)return
-  for(let i=0;i<26;i++){
+  for(let i=0;i<13;i++){
    const a=rand()*tau,r=.36*rand(),x=w*r*sin(a),z=d*r*cos(a)
    for(let j=0;j<4;j++){
-    const s=.005+.019*rand(),u=x+j*.026,b=.61*h
-    index.push(vertex(u-s,b,z,0xeaf8ff),vertex(u,b,z+s,0xffffff),vertex(u+s,b,z,0xfffeff))
+    const s=.004+.011*rand(),u=x+j*.029,b=(.638-.136*r)*h
+    const l=vertex(u-s,b,z,0xb4dce8),m=vertex(u,b,z+s,0xffffff),n=vertex(u+s,b,z,0xf8feff)
+    index.push(l,m,n,l,n,vertex(u,b,z-s,0xc2dfea))
    }
   }
   for(let k=0;k<3;k++){
@@ -89,10 +87,10 @@ function shove(){
  function drift(x,y,z,w,h,d,yaw=0){
   origin(x,y,z,0,yaw,0)
   let last
-  for(let j=0;j<7;j++){
+  for(let j=0;j<7;j+=near?1:3){
    const a=j*PI/14,r=cos(a)
-   const ring=Array.from({length:26},(_,i)=>{
-    const u=tau*i/26,b=r*(1+.07*cos(5*u)+.04*sin(8*u))
+   const ring=Array.from({length:near?26:10},(_,i)=>{
+    const u=tau*i/(near?26:10),b=r*(1+.07*cos(5*u)+.04*sin(8*u))
     return vertex(w*b*sin(u),h*(sin(a)+.042*r*sin(u*4+a*3))-.15*r,d*b*cos(u),j<2?0x99b6cb:0xe4eefa)
    })
    if(last)join(ring,last)
@@ -101,9 +99,8 @@ function shove(){
   cap(last,vertex(0,h,0,0xe9f3ff),true)
  }
  function finish(){
-  const geo=new T.BufferGeometry()
-  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
-  geo.setAttribute('color',new T.Float32BufferAttribute(colour,3))
+  // Same vertex layout and opaque shadow passes as the timbers.
+  const geo=b.batches.ice.geometry()
   geo.setIndex(index);geo.computeVertexNormals()
   const m=new T.Mesh(geo,surface??=packedIce(lightUniforms().kwGrain.value))
   m.castShadow=m.receiveShadow=true
@@ -111,24 +108,33 @@ function shove(){
  }
  return {plate,drift,finish}
 }
-function ridge(near){
- const {plate,drift,finish}=shove()
+function* ridge(near){
+ const {plate,drift,finish}=shove(near)
  for(const k of [-1,1]){
   for(let i=-4;i<=4;i++){
    const x=i*2.91,z=k*(3.86-.086*i*i)-.21*x,f=.5+.5*cos(i*34+k)
    const h=.73+1.25*f
    drift(x,-.03,z,4.35,h,3.1,-.18)
-   for(let j=0;j<4;j++){
+   for(let j=0;j<(near?4:2);j++){
     const a=.3+.52*f+.15*cos(i*28+j)
     plate(x+j*.37,h+.16-j*.24,z+k*(.56+j*.57),4.2+.59*cos(i-j),3.5,.32+.076*sin(i+j),k*a,-.19+.17*sin(i*27),-.14+.22*sin(i),near)
    }
    if(!near)continue
+   yield
    drift(x+1,0,z+k*2.4,3.27,.46+.26*f,2.04,-.21)
    for(let j=0;j<23;j++){
     const w=.17+1.65*(.5+.5*cos(j*59+i))**4
     plate(x+1.87*sin(j*32),.01+.044*w,z+k*(2.4+1.1*sin(47*j+i)+.87*cos(i+j)),w,w*.67,min(w*.31,.16),k*(.5+.68*sin(j*14)),j*7,.73*sin(i+j*2),false)
    }
   }
+ }
+ // The last thrust from the lake slid almost flat under the older shove.
+ if(near)for(const [x,z,k] of [[-5.7,7.05,1],[4.4,5.81,1],[.6,-6.38,-1]]){
+  drift(x,0,z-.6*k,2.87,.68,1.57)
+  for(let j=0;j<4;j++){
+   plate(x-.12*j,.28+j*.269,z-j*k*.14,3.8-j*.16,1.87,.29,-k*(.17+.028*j),.16+.044*j,.16+.022*j,true)
+  }
+  drift(x-1.31,-.02,z+.44*k,1.62,.46,1.07)
  }
  return finish()
 }
@@ -189,21 +195,23 @@ function wreck(palette,near){
    b.face('canvas',colour,a,c,d,e);b.face('canvas',colour,e,d,c,a)
   }
  }
- const o=b.finish({...palette,hull:palette.oak,deck:palette.boardwood})
+ const o=b.finish({...palette,hull:palette.oak,deck:palette.oak})
  o.rotation.set(.116,-1.36,-.31,'YXZ')
  o.position.y=1.46
  return o
 }
-export function barrow(palette,near){
+export function* barrow(palette,near){
  const root=new T.Group()
- root.add(wreck(palette,near),ridge(near))
+ root.add(wreck(palette,near))
+ yield
+ root.add(yield* ridge(near))
  return root
 }
 
 // The first row is cut out of the bank. The last courses lean in over
 // the digger's head. Leave three blocks out at the mouth and two above.
 export function hollow(palette,near){
- const b=new Mason(),snow=shove()
+ const b=new Mason(),snow=shove(near)
  const mouth=[.51,.51,.49,.41,.27,0,0,0],high=[-.17,.32,.71,1.09,1.38,1.66,1.94,2.06]
  const radius=[1.84,1.85,1.83,1.76,1.65,1.51,1.21,.74]
  const block=(row,col,n)=>{
@@ -247,6 +255,10 @@ export function hollow(palette,near){
   snow.drift(r*sin(a),-.01,r*cos(a),.65+.64*lee,.22+.86*lee+.14*cos(i*13),1.06,a-PI/2)
  }
  for(const k of [-1,1])snow.drift(k*1.12,-.05,1.54,.53,.47,.89,.24*k)
+ for(let i=0;i<16;i++){
+  const rim=j=>[.93*sin(j*PI/8),1.984,.93*cos(j*PI/8)]
+  b.face('plain',0x233146,[0,2,0],rim(i+1),rim(i))
+ }
  const o=b.finish(palette)
  o.add(snow.finish())
  return o

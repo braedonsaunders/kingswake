@@ -1,3 +1,4 @@
+import {FrontSide} from 'three/webgpu'
 import {Mason} from './portsMason.js'
 import {burning} from './flames.js'
 
@@ -97,7 +98,10 @@ function cloak(){
  return m
 }
 export function frozenMantle(a,palette){
- a.bones.head.add(crown().finish(palette))
+ // The ice on the cheek is a skin. It only has an outside.
+ const glass=palette.glass.clone()
+ glass.side=FrontSide
+ a.bones.head.add(crown().finish({...palette,glass}))
  a.bones.chest.add(cloak().finish(palette))
  a.group.add(burning([['smoke',-.34,1.39,0,.38,-1],['smoke',.33,1.39,.04,.4,-1],['smoke',0,.64,.27,.5,-1]]))
 }

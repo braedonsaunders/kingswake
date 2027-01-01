@@ -108,7 +108,7 @@ export function winterView(root,chart,palette,g){
   pool.set(kind,list)
   return list.pop()||iceFighter(kind,palette,chart,list,g)
  }
- let bank,lowBank,tomb,far,veil,wolves
+ let bank,lowBank,tomb,far,veil,wolves,building
  const update=(eye,snow,dt)=>{
   if(g.mode==='loading'||g.p.preview)return
   const site=g.w.province.barrow,wind=galeAt(g.w,g.walker)
@@ -136,11 +136,19 @@ export function winterView(root,chart,palette,g){
    fighter(kind).dispose()
    break
   }
-  if(range<1650&&!far){far=barrow(palette,false);root.add(far)}
-  if(range<520&&!tomb){tomb=barrow(palette,true);root.add(tomb)}
-  for(const o of [far,tomb])if(o){
-   o.visible=range<1350&&(o===tomb)===(range<160)
-   if(o.visible)o.position.set(site.x,iceHeight,site.z-11)
+  if(range<1650&&!far||range<520&&!tomb){
+   building??=barrow(palette,!!far)
+   const part=building.next()
+   if(part.done){
+    if(far)tomb=part.value
+    else far=part.value
+    root.add(part.value);building=null
+   }
+  }
+  if(far){
+   far.visible=range<1350&&(!tomb||range>=160)
+   if(site)far.position.set(site.x,iceHeight,site.z-11)
+   if(tomb){tomb.visible=range<160;tomb.position.copy(far.position)}
   }
   if(wind&&!veil){
    veil=document.createElement('div')
