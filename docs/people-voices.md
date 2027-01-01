@@ -20,6 +20,12 @@
 | elf · Ship orders and replies | 2019 | 16 |
 | elf · Watch and battle | 5742 | 17 |
 | elf · Children | 2236 | 18 |
+| gral · named roles | 39776 | 19 |
+| gral · Greetings, work and customs | 98143 | 20 |
+| gral · Street conversations | 7599 | 21 |
+| gral · Ship orders and replies | 1741 | 22 |
+| gral · Watch and battle | 5342 | 23 |
+| gral · Children | 2063 | 24 |
 
 Record orcs first after voice selection. Characters count each performance once, excluding directions. Named roles include existing cues awaiting a new reader. The distinct column counts identical ambient subtitles once across performers.
 
@@ -28,10 +34,13 @@ Record orcs first after voice selection. Characters count each performance once,
 | orc | 66 | 2800 | 122702 | 112851 | 80927 |
 | dwarf | 60 | 2165 | 121925 | 30690 | 72636 |
 | elf | 60 | 2167 | 114743 | 27862 | 85714 |
+| gral | 60 | 2267 | 114888 | 25222 | 39776 |
 
 Dwarves say *dar* for true to measure, *bren* for a working partner and *tull* for an allowance. They call small change *shavings* and reckon prices in crowns. Leave a beat for the other hand to dispute the figure.
 
 Elves use *ava* for a welcome, *ith* for something still living, *sai* for a beloved one. Let a long interval go by in the space of a breath.
+
+Gral say *omm* to ask for quiet, *dun* for the deep, *hu* for shared breath. Hold the space after a thought. A reply may come only after the sound has died away.
 
 Regenerate from the game root with `node tools/audio/recast.mjs > docs/people-voices.md`. This reads the local cast, recording index and actual harbour plans. No recording service is involved.
 

@@ -83,3 +83,25 @@ inn('bell',`You have been there. Describe the sound for me, if you will.|That is
 inn('cairn',`Tell me how it looks now. I knew it when the roads were young.|That's as far as my memory will carry us tonight.|No fresh tales. Perhaps tomorrow's arrivals will bring one.|You were good to us. Please take the best room and have supper at my expense.|All well here. I can hear my guests turning pages upstairs.|Shall we go on a little longer?`)
 inn('pine',`You saw it yourself. Let me listen to you for a change.|The rest belongs to those who lived it, I think.|Very little has reached us. The wind has done most of the talking.|For all your help, sai, the best bed and supper are yours with my thanks.|The house is at peace. Even the boards are quiet.|What else is on your mind?`)
 inn('oak',`You know that place now. Tell me what has grown there.|There, that's the last leaf on that branch.|No news of consequence. A good time to sleep.|You helped us when it mattered. You must let me offer you the best room and supper.|All is well under this roof, down to the smallest guest.|Anything else before I tend the fire?`)
+
+market(`
+Martha Weeks|Put your wrist here. Be still.|I stay until nine. There is time to sit.|Your heart is slower today.
+Tom Nail|Hold both ends. Feel where the rope gives.|At nine I take the lines in.|I remember the pull of your hands.
+Beth Rush|I have cloth that makes no sound.|I fold the last length at nine.|You liked the soft one.
+Mary Page|You can hold anything here.|At nine I must go down.|I knew you on the step.
+Fred West|There is warmth inside the loaf still.|The oven rests at nine.|You followed the smell back.
+Stella Jay|Come close. I speak low.|We have until nine.|You heard me last time.
+John Boyd|Let the weight rest in your hand.|I leave when nine sounds.|You have come back to feel it again.
+Owen Dean|There is a place for your cheek here.|At nine I close the case.|I remember which shoulder.
+Uruk Deep|I know what a boat needs below the water.|At nine I go into the dun.|You have brought the sound of your boat.
+Will Marsh|This will press hard against you when it fires.|I lock the door at nine.|I remember your hands on the wood.`,`
+The watch has spoken your name.|I heard them ask for you. Be careful.|The guard wants you. Go in peace.
+I have the price. Take it gently.|That is yours now.|Paid. I am glad it goes to you.|It rests with you now.
+Take it. It will last.|You have chosen well. It is yours.|There. I let it go.
+I will take it into my keeping.|Yes. I will pay you for that.|I want that one. I will buy.
+I have it. Here are your crowns.|I accept. The weight is right.|We have traded well.|It is mine now. Thank you.
+There is less here than I need.|I need a few more crowns.|The price is more than you have.
+Please lower it. I feel the point.|Wait. I will open my hands.|Put it down. I hear you.
+All of it. Please go.|My hands are empty now.|There is no more. Take this.
+Drop it. I will fire.|I will shoot if you hold that up.|Lower it now or I shoot.`)
+inn('white',`You have been there. Speak slowly. I want to hear it as it was.|I have no more of the story. We can sit a little.|No new voices have brought me news.|We remember what you did. The best bed is yours. Sit and eat with us. Keep your crowns.|All the breathing in this house is easy tonight.|Is there another thing you need to ask?`)

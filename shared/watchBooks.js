@@ -31,3 +31,19 @@ help Watch, come to my side!|I need help here!
 abandon The trail ends here. Return.|Let them go. Back to the post.
 post On watch once more.|Back where I belong.
 arrest You are under arrest. Come quietly.|Walk beside me. You're in custody now.`)
+
+export const gralLaw=watchBook('gral',['white'],`
+weapon Lower the weapon. There is time.|Put the sharp thing away.
+warn I will ask no more.|This is the last warning.
+start Stop. The watch is here.|Stand where you are!
+chase Follow the heavy steps.|Keep close behind.
+lost The sound is gone.|I have lost them.
+search Omm. Let me hear.|Feel for movement.
+found I know those feet!|There. Close again.
+shoot Get low. I will fire.|Stay out of my way. Firing!
+hit I have taken a blow.|That has cut me.
+fallen One of us is down.|Lift our friend gently.
+help I need you here!|Come to my voice!
+abandon Let the trail go.|Come back to the post.
+post I am in my place again.|I stand watch here.
+arrest I take you into custody.|You are under arrest. Come with me.`)

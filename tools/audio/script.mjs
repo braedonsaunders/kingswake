@@ -1,5 +1,6 @@
 import '../../shared/orcTalk.js'
 import '../../shared/dwarfTalk.js'
+import '../../shared/gralTalk.js'
 import '../../shared/elfTalk.js'
 import {isFrenchName} from '../../shared/quebec.js'
 import {workScript} from './work.mjs'
