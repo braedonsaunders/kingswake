@@ -31,7 +31,7 @@ export function reportCrime(world,p,at,crime,n,level=2){
  if(!p||world.alone)return
  const now=world.w.time,here=lawAt(world.atlas,at.x,at.z),port=here?.port||world.atlas.nearest(at.x,at.z)
  const home=shores[at.from]||shores[at.home]||shores[at.port]||port
- const people=isPeople(at.people)?at.people:founders(home)
+ const people=typeof at.people==='string'&&isPeople(at.people)?at.people:founders(home)
  const t=recordOffence(world,p,port.id,crime,n,level,people)
  if(!t)return
  const j=p.justice

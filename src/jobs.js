@@ -138,7 +138,8 @@ export function createJobs(g,api){
   const spot=locateJob(entry,p,w?.time,w)
   const place=getPlaces().find(o=>o.id===job._place)||{id:job._place,name:spot.area||'Settlement'}
   const who=spot.who
-  const site={id:spot.target?.placeId||place.id,name:spot.area||place.name}
+  const at=step.who||step.to||''
+  const site={id:typeof at==='string'&&at.includes('.')?at.split('.')[0]:place.id,name:spot.area||place.name}
   const whoOcc=who&&(who.craft||who.role||(typeof who.trade==='string'?who.trade:''))
   const name=who?(whoOcc?who.name+', '+whoOcc:who.name):step.label||job.title
   const mark={id:who?.id||'step',face,talk:{name,title:job.title,tale:job.title,nodes:{}}}

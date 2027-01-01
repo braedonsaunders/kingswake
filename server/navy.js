@@ -441,12 +441,12 @@ function seize(world,p,s,id){
  if(range(q,s)>grapple)return msg(world,s,'Come within '+grapple+' m to board.')
  if(q.pier||Math.abs(s.speed)>4.7)return msg(world,s,q.pier?'Wait until the ship leaves the pier.':'Slow to 9 knots to board.')
  const c=craft[o.k],e=vessel(-++w.fleet.seq,q,o.k==='trader'?'trader':'scow')
- Object.assign(e,{name:c.name,active:true,merchant:key,crew:c.crew,rig:0,company:1,struck:true})
+ Object.assign(e,{name:c.name,active:true,home:o.a,merchant:key,crew:c.crew,rig:0,company:1,struck:true})
  if(d)e.hp=Math.max(1,Math.round(e.hp*(1-d.damage/d.max)))
  const state=all[key]??={damage:0,max:Math.round(18+c.L*3.8),type:o.k,name:c.name,crew:c.crew,side:1,hit:now-90}
  Object.assign(state,{seized:e.id,returns:now+seaDay})
  w.fleet.enemies.push(e)
- reportCrime(world,p,q,'piracy',9,2)
+ reportCrime(world,p,e,'piracy',9,2)
  board(world,s,e)
 }
 function board(world,s,chosen){

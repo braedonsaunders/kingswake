@@ -23,5 +23,6 @@ export const tradeRate=(p,people)=>clamp(p?.standing?.[people])*.0015
 export const marketRate=(p,id)=>p?.standing?tradeRate(p,resident(id,'market')):0
 export function speaker(site,mark){
  if(site.town)return resident(site.id,mark.personId)
- return site.settle?.people?.find(o=>o.id===mark.personId)?.people||site.settle?.race||'human'
+ const person=site.settle?.people?.find(o=>o.id===mark.personId)
+ return person?.people||person?.race||site.settle?.race||'human'
 }

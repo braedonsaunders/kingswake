@@ -156,7 +156,7 @@ export function createQuests(g,api){
   root.innerHTML=`<header>${icon('compass')}<h2>Quest journal</h2><nav aria-label="Quest lists">${links}</nav></header>
    <div class="q-pages"><aside aria-label="${tab} quests">${rows||tag('No entries')}</aside>
    <article aria-live="polite">${row?row.job?jobPage(row):errandPage(row):'<div class="q-empty">'+icon('lantern')+'<h3>'+tab+'</h3><p>'+empty[tab]+'</p>'+btn('tab Rumours','Browse rumours','q-alt')+'</div>'}</article></div>
-   <footer><span></span>${btn('close','<kbd>Tab</kbd> Back to the world')}</footer>`
+   <footer>${btn('close','<kbd>Tab</kbd> Back to the world')}</footer>`
   root.querySelector('aside').scrollTop=scroll
   if(reset&&focus&&root.querySelector('[data-q="'+focus+'"]')&&!focus.startsWith('choose ')){
    root.querySelector('[data-q="'+focus+'"]').focus({preventScroll:true})

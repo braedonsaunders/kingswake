@@ -34,9 +34,9 @@ export function marketAction(world,p,a){
     const {match,reward:goods}=sale(b,id)
     reward(world,p,goods)
     if(match)earn(p,{[resident(id,'market')]:1})
-    delete p.bale
+    p.bale=null
    }else if(a.store&&b&&!store[id]){
-    store[id]=b;delete p.bale
+    store[id]=b;p.bale=null
    }else if(a.collect&&!b&&store[id]){
     p.bale=store[id];delete store[id]
    }else return fail('The parcels have changed hands.')
