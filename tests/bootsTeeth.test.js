@@ -22,16 +22,16 @@ const tail=new Tailor(body)
 const wear=(name,no)=>({...loadFolk(`wear/${name}.bin`),meta:{...garments[name],tall:tall.has(name),wide:wide.has(name)},no})
 const hdM=loadFolk('heads/m01.bin'),hdW=loadFolk('heads/w02.bin')
 
-test('riding boots hug breeches, trousers, and workpants across body shapes without gap or poke-through',()=>{
+test('riding boots hug breeches and trousers across body shapes without gap or poke-through',()=>{
  const cases=[
   ['m01 thin breeches','m',{weight:-.5,muscle:-.3,tall:.4},'breeches',hdM],
   ['m12 heavy breeches','m',{weight:.7,muscle:.4,belly:.5},'breeches',hdM],
   ['m16 musc trousers','m',{muscle:.7,shoulders:.5},'trousers',hdM],
-  ['m23 avg workpants','m',{weight:.1,age:.5},'workpants',hdM],
+  ['m23 avg trousers','m',{weight:.1,age:.5},'trousers',hdM],
   ['w02 thin breeches','w',{weight:-.5,hips:-.3},'breeches',hdW],
   ['w04 musc trousers','w',{muscle:.3,tall:.3},'trousers',hdW],
   ['w08 heavy breeches','w',{weight:.6,hips:.6},'breeches',hdW],
-  ['w18 avg workpants','w',{weight:.2,age:.4},'workpants',hdW],
+  ['w18 avg trousers','w',{weight:.2,age:.4},'trousers',hdW],
  ]
  const gRi=wear('riding',2)
  for(const [label,sex,shape,legName,hd] of cases){

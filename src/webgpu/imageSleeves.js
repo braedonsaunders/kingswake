@@ -5,8 +5,8 @@ import {fleck} from './imageNoise.js'
 const wool=q=>fleck(q,true)
 const clear=(w,a,b)=>smoothstep(a,b,max(w.x,w.y)).oneMinus()
 
-export function weave(kind,stripe){
- const angle=atan(p.z,p.x),on=vec2(angle.mul(.7),p.y),band=uniform(stripe)
+export function weave(kind){
+ const angle=atan(p.z,p.x),on=vec2(angle.mul(.7),p.y)
  let nap,dye
  if(kind==='shirt'){
   const grid=on.mul(150),see=clear(grid.fwidth(),.7,1.6)
@@ -21,8 +21,7 @@ export function weave(kind,stripe){
   const c=abs(t.x.fract().sub(.5)),v=abs(t.y.add(c.mul(1.15)).fract().sub(.5)).mul(2)
   const leg=smoothstep(.36,.5,abs(c.sub(.24)).mul(2)).oneMinus()
   nap=mix(.55,v.mul(v).oneMinus().mul(leg),see)
-  const row=smoothstep(.44,.5,abs(p.y.mul(1.55).fract().sub(.5)).mul(2))
-  dye=hue=>mix(hue.mul(wool(p.mul(31)).mul(.2).add(.9)),band.rgb,p.y.greaterThan(.95).select(band.w.mul(row),0)).mul(nap.mul(.34).add(.74))
+  dye=hue=>hue.mul(wool(p.mul(31)).mul(.2).add(.9),nap.mul(.34).add(.74))
  }else{
   const f=mix(wool(p.mul(61)),wool(p.mul(vec3(131,117,131))),.5),g=mix(wool(p.mul(4.7)),wool(p.mul(15)),.4)
   const see=smoothstep(.5,1.5,on.y.mul(110).fwidth()).oneMinus()

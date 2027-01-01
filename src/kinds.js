@@ -6,30 +6,30 @@ import book from '../shared/folkBook.js'
 // shape: from -1 to 1, see tools/people/build.py. ages: 1 young, 2 middle, 3 old.
 // styles: what is worn, any of them. hats: how many in ten, and which.
 export const kinds={
- sailor:{sex:'m',shape:{weight:.08,muscle:.2,age:.55},ages:[2,3],styles:['gansey workpants boots','stripes trousers boots','cable trousers boots','shirt jacket trousers riding']},
- merchant:{sex:'m',shape:{weight:.34,muscle:-.1,age:.3,belly:.3},ages:[2,3],styles:['suit shoes','shirt frock trousers shoes','waistcoat shoes']},
- rover:{sex:'m',shape:{muscle:.18},ages:[1,2],styles:['shirt breeches riding','smock breeches furboots','shirt jacket breeches riding','tunic trousers boots']},
- docker:{sex:'m',shape:{weight:.1,muscle:.42,shoulders:.25},ages:[1,2],styles:['shirt workpants boots','overalls boots','stripes workpants boots','smock trousers boots']},
- smith:{sex:'m',shape:{weight:.14,muscle:.6,shoulders:.4,age:.25},ages:[1,2],styles:['shirt apron workpants boots','overalls boots','tunic workpants boots'],dyes:{second:[0x5a3d28,0x4b3527,0x6a4a30]}},
- clerk:{sex:'m',shape:{weight:-.12,muscle:-.25},ages:[1,2,3],styles:['waistcoat shoes','suit shoes','shirt frock trousers shoes']},
- cook:{sex:'m',shape:{weight:.5,belly:.35},ages:[1,2,3],styles:['shirt apron trousers shoes','smock apron trousers boots']},
- cutthroat:{sex:'m',shape:{weight:-.05,muscle:.3},ages:[1,2],styles:['tunic breeches furboots','stripes jacket trousers boots','smock breeches riding']},
- lord:{sex:'m',shape:{weight:.12,age:.35},ages:[2,3],styles:['suit shoes','shirt frock breeches riding']},
- elder:{sex:'m',shape:{weight:-.05,muscle:-.3,age:.9},ages:[3],styles:['robe shoes','shirt frock trousers shoes','cable trousers shoes']},
- priest:{sex:'m',shape:{weight:.12,muscle:-.2,age:.4},ages:[2,3],styles:['robe shoes'],dyes:{top:[0x2f2c2b,0x38332e,0x4a3c2e]}},
- guard:{sex:'m',shape:{muscle:.42,shoulders:.3},ages:[1,2],styles:['tunic breeches riding'],hat:'kettle',dyes:{top:[0x7a2c26],bottom:[0x3c3a38]}},
- raider:{sex:'m',shape:{muscle:.38,shoulders:.2},ages:[1,2],styles:['tunic breeches furboots','smock breeches furboots'],hat:'fur',dyes:{top:[0x2e2c2a,0x3c2f26,0x33302e],bottom:[0x2b2a2c,0x3a3026]}},
+ sailor:{sex:'m',shape:{weight:.08,muscle:.2,age:.55},ages:[2,3],styles:['tunic trousers boots','shirt breeches furboots','smock trousers boots']},
+ merchant:{sex:'m',shape:{weight:.34,muscle:-.1,age:.3,belly:.3},ages:[2,3],styles:['robe boots','tunic hood breeches riding']},
+ rover:{sex:'m',shape:{muscle:.18},ages:[1,2],styles:['shirt breeches riding','smock breeches furboots','hide trousers riding','tunic hood breeches boots']},
+ docker:{sex:'m',shape:{weight:.1,muscle:.42,shoulders:.25},ages:[1,2],styles:['shirt trousers boots','tunic breeches furboots','smock trousers boots']},
+ smith:{sex:'m',shape:{weight:.14,muscle:.6,shoulders:.4,age:.25},ages:[1,2],styles:['shirt apron trousers boots','mail apron breeches riding'],dyes:{second:[0x5a3d28,0x4b3527,0x6a4a30]}},
+ clerk:{sex:'m',shape:{weight:-.12,muscle:-.25},ages:[1,2,3],styles:['tunic hood trousers boots','robe boots']},
+ cook:{sex:'m',shape:{weight:.5,belly:.35},ages:[1,2,3],styles:['shirt apron trousers boots','smock apron trousers boots']},
+ cutthroat:{sex:'m',shape:{weight:-.05,muscle:.3},ages:[1,2],styles:['hide breeches furboots','gambeson trousers boots','smock breeches riding']},
+ lord:{sex:'m',shape:{weight:.12,age:.35},ages:[2,3],styles:['robe boots','tunic cloak breeches riding']},
+ elder:{sex:'m',shape:{weight:-.05,muscle:-.3,age:.9},ages:[3],styles:['robe boots','tunic hood trousers boots','smock trousers boots']},
+ priest:{sex:'m',shape:{weight:.12,muscle:-.2,age:.4},ages:[2,3],styles:['robe boots'],dyes:{top:[0x2f2c2b,0x38332e,0x4a3c2e]}},
+ guard:{sex:'m',shape:{muscle:.42,shoulders:.3},ages:[1,2],styles:['mail breeches riding'],hat:'kettle',dyes:{top:[0x7a2c26],bottom:[0x3c3a38]}},
+ raider:{sex:'m',shape:{muscle:.38,shoulders:.2},ages:[1,2],styles:['hide breeches furboots','gambeson breeches furboots'],hat:'nasal',dyes:{top:[0x2e2c2a,0x3c2f26,0x33302e],bottom:[0x2b2a2c,0x3a3026]}},
  archer:{sex:'m',shape:{weight:-.1,muscle:.22},ages:[1,2],styles:['smock breeches riding','tunic breeches riding'],hat:'felt',dyes:{top:[0x4c5a34,0x5a5636,0x3e4c34],bottom:[0x4a3a2a,0x3c3a30]}},
- brute:{sex:'m',shape:{weight:.45,muscle:.95,shoulders:.7},ages:[1,2],styles:['tunic breeches furboots'],dyes:{top:[0x34302c],bottom:[0x2f2a28]}},
- captain:{sex:'w',shape:{muscle:.2,bust:-.1},ages:[1,2],styles:['blouse wintercoat breeches riding','peasant bodice breeches riding','stripes jacket breeches riding']},
- goodwife:{sex:'w',shape:{weight:.3,bust:.25,hips:.2},ages:[1,2,3],styles:['blouse skirt apron clogs','peasant skirt bodice clogs','dress apron clogs']},
- crone:{sex:'w',shape:{weight:-.12,muscle:-.3,age:.9,bust:-.2},ages:[3],styles:['blouse skirt wintercoat clogs','gown clogs','blouse skirt apron clogs']},
- deckhand:{sex:'w',shape:{muscle:.25,bust:-.15},ages:[1],styles:['stripes trousers boots','gansey workpants boots','peasant bodice trousers boots']},
- maid:{sex:'w',shape:{weight:-.06},ages:[1],styles:['blouse bodice skirt clogs','dress clogs','frockdress clogs','peasant skirt clogs']},
- abbess:{sex:'w',shape:{age:.6,weight:.05},ages:[2,3],styles:['robe clogs'],dyes:{top:[0x3a3230]}},
- lad:{sex:'c',shape:{},ages:[0],heads:['c02','c03','c06'],styles:['shirt trousers boots','smock breeches shoes','gansey trousers boots']},
- cub:{sex:'c',shape:{weight:.12},ages:[0],heads:['c03','c06','c02'],styles:['stripes trousers shoes','shirt breeches boots']},
- lass:{sex:'c',shape:{weight:-.05},ages:[0],heads:['c01','c04','c05'],styles:['peasant skirt clogs','dress clogs']}
+ brute:{sex:'m',shape:{weight:.45,muscle:.95,shoulders:.7},ages:[1,2],styles:['gambeson breeches furboots'],dyes:{top:[0x34302c],bottom:[0x2f2a28]}},
+ captain:{sex:'w',shape:{muscle:.2,bust:-.1},ages:[1,2],styles:['hide breeches riding','tunic hood breeches riding','gambeson breeches riding']},
+ goodwife:{sex:'w',shape:{weight:.3,bust:.25,hips:.2},ages:[1,2,3],styles:['shirt skirt apron boots','gown boots','gown apron boots']},
+ crone:{sex:'w',shape:{weight:-.12,muscle:-.3,age:.9,bust:-.2},ages:[3],styles:['shirt skirt hood boots','gown boots','gown apron boots']},
+ deckhand:{sex:'w',shape:{muscle:.25,bust:-.15},ages:[1],styles:['shirt trousers boots','smock breeches furboots','tunic trousers boots']},
+ maid:{sex:'w',shape:{weight:-.06},ages:[1],styles:['shirt apron skirt boots','gown boots','gown hood boots','shirt skirt boots']},
+ abbess:{sex:'w',shape:{age:.6,weight:.05},ages:[2,3],styles:['robe boots'],dyes:{top:[0x3a3230]}},
+ lad:{sex:'c',shape:{},ages:[0],heads:['c02','c03','c06'],styles:['shirt trousers boots','smock breeches boots','tunic trousers boots']},
+ cub:{sex:'c',shape:{weight:.12},ages:[0],heads:['c03','c06','c02'],styles:['tunic trousers boots','shirt breeches boots']},
+ lass:{sex:'c',shape:{weight:-.05},ages:[0],heads:['c01','c04','c05'],styles:['shirt skirt boots','gown boots']}
 }
 export const figured=kind=>Object.hasOwn(kinds,kind)
 export const cells=book.cells,heads=book.heads,garments=book.wear
@@ -58,13 +58,10 @@ export function faceOf(kind,look){
 // From the skin outwards.
 // Trousers go into tall boots and over low ones.
 export const tall=new Set(['riding','furboots'])
-const rank={feet:1,legs:2,top:3,gown:3,suit:3,over:5,coat:6,wrap:7}
-export const order=n=>n==='skirt'?4:n==='bodice'?3.5:tall.has(n)?2.2:garments[n].slot==='top'&&['blouse','peasant'].includes(n)?2.5:rank[garments[n].kind]
-// These stand off by themselves, and whatever goes over them has to go round.
-export const wide=new Set(['skirt','gown','dress','frockdress','robe','apron'])
-// Under a coat or a bodice a shirt is tucked in.
-const tucks=new Set(['shirt','blouse','peasant','stripes'])
-export const dress=list=>{const over=list.some(n=>['over','coat'].includes(garments[n]?.kind)&&n!=='apron'),at=n=>over&&tucks.has(n)?1.5:order(n);return list.filter(n=>garments[n]).sort((a,b)=>at(a)-at(b))}
+const rank={feet:1,legs:2,top:3,gown:3,over:5,wrap:7}
+export const order=n=>n==='skirt'?4:tall.has(n)?2.2:rank[garments[n].kind]
+export const wide=new Set(['skirt','gown','robe','apron'])
+export const dress=list=>list.filter(n=>garments[n]).sort((a,b)=>order(a)-order(b))
 export const styleOf=(kind,look)=>{const s=kinds[kind].styles;return s[(look?.style||0)%s.length].split(' ')}
 // Eight small numbers that tell two sisters apart.
 const small=['jaw','chin','cheeks','bones','nose','noseLength','brow','hump']
@@ -82,7 +79,7 @@ function buildOf(body,people){
 // Everything the tailor has to know, out of a kind and whatever else is said of somebody.
 export function measure(kind,look){
  const k=kinds[kind],sex=look?.sex||k.sex,body=look?.body||{...k.shape,...drawn(look?.shape),...(look?.girth?{weight:Math.max(-1,Math.min(1,(k.shape.weight||0)+look.girth))}:{})},head=faceOf(kind,look)
- const hairStyle=look?.hairStyle&&look.hairStyle!==head?look.hairStyle:null,beard=sex==='m'&&look?.beard?look.beard:null
+ const hairStyle=look?.hairStyle&&look.hairStyle!==head?look.hairStyle:null,beard=look?.people!=='elf'&&sex==='m'&&look?.beard?look.beard:null
  return {sex,shape:buildOf(body,look?.people),wear:dress(look?.wear||styleOf(kind,look)),head,hairStyle,beard}
 }
 // One of a crowd: a body without a head, cut the same for everybody of a kind.

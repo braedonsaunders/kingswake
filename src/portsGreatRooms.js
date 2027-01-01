@@ -185,7 +185,7 @@ const rooms={
    const [x,yy,z]=seat;seatOf(b,x,yy,z,{w:1.05,c:0x4a2e20,dye:l.dye});board(b.at(0,yy,z-.4),'oak',0x4a2e20,outline(1,2,'point'),0,.08,{centre:[0,.9]});b.box('canvas',l.dye,0,yy+.15,z-.385,.66,1.05,.05)
   }else{
    const D=-Z+2.55;b.put('ledger',-.5,1.6,D,0,1.3);b.put('tomes',1.3,1.6,D,.3);b.put('tomes',1.35,1.74,D,.9,.8);b.put('hammer',.55,1.62,D+.1,1.2,.9,null,PI/2);sheetOf(b,0,1.605,D+.1,.42,.3,.1);branch(b,-1.7,D,{y:1.6,h:.36,n:3,glow:2.4});branch(b,1.9,D,{y:1.6,h:.36,n:3,glow:2.4})
-   b.put('scrolls',-2.1,1.6,D+.15,1);b.put('stool',4.6,.2,-3.7,0);b.put('bookshelf',-6.75,0,-3.2,PI/2);b.put('bookshelf',-6.75,0,-4.9,PI/2);b.put('hat_tricorne',4.4,.45,3.5,1);b.put('hat_straw',-3.2,.45,1.8,2);b.put('basket',-5.3,.45,5.1,1);for(const f of sides)banner(b.at(f*(X-.44),0,-6.5,-f*PI/2),0,8.6,0,1.1,2.6,l.dye,'elm')
+   b.put('scrolls',-2.1,1.6,D+.15,1);b.put('stool',4.6,.2,-3.7,0);b.put('bookshelf',-6.75,0,-3.2,PI/2);b.put('bookshelf',-6.75,0,-4.9,PI/2);b.put('hat_felt',4.4,.45,3.5,1);b.put('hat_straw',-3.2,.45,1.8,2);b.put('basket',-5.3,.45,5.1,1);for(const f of sides)banner(b.at(f*(X-.44),0,-6.5,-f*PI/2),0,8.6,0,1.1,2.6,l.dye,'elm')
   }
  },
  rook(b,o,stage){

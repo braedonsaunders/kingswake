@@ -12,10 +12,12 @@ async function sheet(what){
  await page.route('**/blank',r=>r.fulfill({contentType:'text/html',body:'<body style="margin:0;background:transparent"></body>'}));await page.goto(url+'/blank')
  const data=await page.evaluate(async({what,nx,ny,S})=>{
   const L=await import('/src/light.js'),{T,preview}=await import('/tools/preview.js'),shop=await import('/src/tailorShop.js'),C=await import('/src/cloth.js'),K=await import('/src/kinds.js'),P=await import('/src/props.js'),{hats}=await import('/shared/looks.js')
-  const r=await preview(true);r.setPixelRatio(2);r.setSize(innerWidth,innerHeight);document.body.append(r.domElement);r.toneMapping=T.ACESFilmicToneMapping;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;r.autoClear=false;r.setClearColor(0,0);C.bringCloth(r)
+  const r=await preview(true);r.setPixelRatio(2);r.setSize(S,S);document.body.append(r.domElement);r.toneMapping=T.ACESFilmicToneMapping;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;r.autoClear=false;r.setClearColor(0,0);C.bringCloth(r)
   const s=new T.Scene();s.add(new T.HemisphereLight(0xdfe6ee,0x8f6f4e,2.2));const k=new T.DirectionalLight(0xffeed6,3.7);k.castShadow=true;k.shadow.bias=-.0005;s.add(k,k.target);const cast=L.sunShadow(r,k,{span:1.4,reach:5,depth:14}),rim=new T.DirectionalLight(0xa9c8f2,2.4);rim.position.set(-2.6,3.4,4.6);s.add(rim)
   const wait=async f=>{for(let n=0;n<400&&!f();n++)await new Promise(y=>setTimeout(y,25))},sun=new T.Vector3(2.3,3.3,-4.2).normalize(),c=new T.PerspectiveCamera(16,1,.05,20)
-  const shoot=(i,o,at,far)=>{const x=i%nx*S,y=innerHeight-(Math.floor(i/nx)+1)*S;s.add(o);c.position.set(at.x,at.y+far*.03,at.z-far);c.lookAt(at);r.setScissorTest(true);r.setViewport(x,y,S,S);r.setScissor(x,y,S,S);cast.follow(at,sun);L.lightData[50]=.012/2.8;L.lightData[4*4+3]=-1;r.shadowMap.needsUpdate=true;r.clear();r.render(s,c);s.remove(o)}
+  const shoot=(i,o,at,far)=>{const x=0,y=0;s.add(o);c.position.set(at.x,at.y+far*.03,at.z-far);c.lookAt(at);r.setScissorTest(true);r.setViewport(x,y,S,S);r.setScissor(x,y,S,S);cast.follow(at,sun);L.lightData[50]=.012/2.8;L.lightData[4*4+3]=-1;r.shadowMap.needsUpdate=true;r.clear();r.render(s,c);s.remove(o)
+   ctx.drawImage(r.domElement,0,0,S*2,S*2,i%nx*S,Math.floor(i/nx)*S,S,S)
+  }
   const figure=async(spec,dyes,only)=>{
    const cut=shop.tailored(spec);C.fetchCloth([spec.sex==='m'?'m':'w',...spec.wear]);await wait(()=>cut.ready);if(spec.head){const f=C.faceMaps(spec.head);f.seat(true);await wait(()=>f.street)}
    let geo=cut.levels[0];if(only!=null){geo=geo.clone();const p=geo.attributes.part,ix=cut.levels[0].index.array,keep=[];for(let i=0;i<ix.length;i+=3)if(p.getX(ix[i])===only)keep.push(ix[i],ix[i+1],ix[i+2]);geo.setIndex(keep)}
@@ -25,15 +27,13 @@ async function sheet(what){
    const g=new T.Group();g.add(mesh);g.userData={cut,geo};return g
   }
   // A WebGPU canvas keeps its contents only until presentation. Save
-  // each face before waiting for the next photograph.
-  const faces=document.createElement('canvas'),ctx=faces.getContext('2d')
-  faces.width=nx*S;faces.height=ny*S;ctx.imageSmoothingQuality='high'
+  // each cell before waiting for the next photograph.
+  const sheet=document.createElement('canvas'),ctx=sheet.getContext('2d',{willReadFrequently:what==='dyes'})
+  sheet.width=nx*S;sheet.height=ny*S;ctx.imageSmoothingQuality='high'
   if(what==='faces')for(const [i,h] of K.heads.entries()){
-   const g=await figure({sex:h.sex,shape:h.age===3?{age:.8}:{},wear:h.sex==='c'?['smock','trousers','boots'].map(n=>n):h.sex==='w'?['blouse','trousers','boots']:['shirt','trousers','boots'],head:h.id},{top:0x8f8672,bottom:0x333333});g.rotation.y=.3;await new Promise(y=>setTimeout(y,60))
-   const y=h.sex==='c'?1.655:1.665;shoot(0,g,new T.Vector3(0,y,0),h.people?1.57:h.sex==='c'?1.38:1.34)
-   ctx.drawImage(r.domElement,0,(ny-1)*S*2,S*2,S*2,i%nx*S,Math.floor(i/nx)*S,S,S)
+   const g=await figure({sex:h.sex,shape:h.age===3?{age:.8}:{},wear:['shirt','trousers','boots'],head:h.id},{top:0x8f8672,bottom:0x333333});g.rotation.y=.3;await new Promise(y=>setTimeout(y,60))
+   const y=h.sex==='c'?1.655:1.665;shoot(i,g,new T.Vector3(0,y,0),h.people?1.57:h.sex==='c'?1.38:1.34)
   }
-  if(what==='faces')return faces.toDataURL('image/webp',.86)
   const pivoted=async(n,dye)=>{
    const w=K.garments[n],sex=w.sex==='w'?'w':'m'
    const g=await figure({sex,shape:{},wear:K.dress([n]),head:null},dye,shop.garmentNo(n));await wait(()=>w.layer==null||C.cloths[0].image?.depth);await new Promise(y=>setTimeout(y,160))
@@ -46,17 +46,17 @@ async function sheet(what){
   if(what==='wear'||what==='dyes'){r.toneMapping=T.LinearToneMapping;r.toneMappingExposure=.62}
   if(what==='wear')for(const [i,n] of Object.keys(K.garments).entries())(await pivoted(n,bare))(i)
   if(what==='dyes'){
-   const cells=(await import('/shared/looks.js')).dyeCells(),grab=()=>{const o=document.createElement('canvas'),q=o.getContext('2d',{willReadFrequently:true});o.width=nx*S;o.height=ny*S;q.imageSmoothingQuality='high';q.drawImage(r.domElement,0,0,o.width,o.height);return q.getImageData(0,0,o.width,o.height)}
+   const cells=(await import('/shared/looks.js')).dyeCells(),grab=()=>ctx.getImageData(0,0,sheet.width,sheet.height)
    const turns=[];for(const [i,[n,slot]] of cells.entries()){const fixed=slot==='fixed'?{fixed:0}:{};(await pivoted(n,{...bare,...fixed}))(i);turns.push([i,n,slot])}
-   const dark=grab();for(const [i,n,slot] of turns)(await pivoted(n,{...bare,[slot]:0x959595}))(i)
+   const dark=grab();ctx.clearRect(0,0,sheet.width,sheet.height);for(const [i,n,slot] of turns)(await pivoted(n,{...bare,[slot]:0x959595}))(i)
    const lit=grab(),lin=Float32Array.from({length:256},(_,i)=>(i/255)**2.2),o=document.createElement('canvas'),q=o.getContext('2d');o.width=nx*S;o.height=ny*S
    for(let k=0;k<lit.data.length;k+=4){for(let c=0;c<3;c++)lit.data[k+c]=Math.round(255*Math.max(0,Math.min(1,lin[lit.data[k+c]]-lin[dark.data[k+c]]))**(1/2.2));lit.data[k+3]=255}
    q.putImageData(lit,0,0);return o.toDataURL('image/webp',.88)
   }
   if(what==='hats'){
-   P.loadProps(r);await new Promise(f=>P.whenReady(f));for(const [i,n] of hats.entries()){const g=new T.Group();g.add(P.stock([P.piece('hat_'+n,0,0,0,0,1,null)]));g.rotation.y=.7;await new Promise(y=>setTimeout(y,60));shoot(i,g,new T.Vector3(0,n==='topper'?.05:n==='tuque'||n==='fur'?.06:.03,0),n==='straw'||n==='felt'||n==='souwester'?1.85:1.45)}
+   P.loadProps(r);await new Promise(f=>P.whenReady(f));for(const [i,n] of hats.entries()){const g=new T.Group();g.add(P.stock([P.piece('hat_'+n,0,0,0,0,1,null)]));g.rotation.y=.7;await new Promise(y=>setTimeout(y,60));shoot(i,g,new T.Vector3(0,n==='fur'?.06:n==='coif'?-.02:.03,0),n==='straw'?1.85:1.45)}
   }
-  const o=document.createElement('canvas'),q=o.getContext('2d');o.width=nx*S;o.height=ny*S;q.imageSmoothingQuality='high';q.drawImage(r.domElement,0,0,o.width,o.height);return o.toDataURL('image/webp',.86)
+  return sheet.toDataURL('image/webp',.86)
  },{what,nx,ny,S})
  await page.close();writeFileSync('public/folk/'+what+'.webp',Buffer.from(data.split(',')[1],'base64'))
 }

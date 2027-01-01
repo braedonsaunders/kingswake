@@ -1,6 +1,6 @@
 import {mountArmour} from './webgpu/armour.js'
 import {armour,wornOf,bodyPlaces,gradeOf} from '../shared/armour.js'
-import {wardrobe,slotOf} from '../shared/looks.js'
+import {slotOf} from '../shared/looks.js'
 import {styleOf} from './kinds.js'
 import {dyed} from './figures.js'
 import {wearHat} from './hats.js'
@@ -11,18 +11,16 @@ export function clad(l,p){
  if(!head&&!body&&!hands&&!legs&&!feet)return l
  const o={...l,wear:[...l.wear]},of=slot=>o.wear.find(n=>slotOf(n)===slot),off=n=>{o.wear=o.wear.filter(k=>k!==n)}
  if(body){
-  const whole=of('whole'),shirt=wardrobe[body.wear].slot==='top'
-  // An apron over mail may have a belt as well. Take the outer layers
-  // off together so none comes through the breastplate.
-  o.wear=o.wear.filter(n=>slotOf(n)!=='over'&&wardrobe[n]?.kind!=='wrap')
-  // Nobody can get a leather jerkin on over a gown, or a coat of rings over a tailcoat.
-  if(whole&&(shirt||wardrobe[whole].kind==='suit'||whole==='frockdress')){off(whole);o.wear.push(l.sex==='w'?'skirt':'trousers');if(!shirt)o.wear.push(l.sex==='w'?'blouse':'shirt')}
-  if(shirt){off(of('top'));o.top=body.dye}else o.second=body.dye
+  // The jack includes its sleeves. Take off the whole underlying
+  // layer so it cannot show through the plate on a turn.
+  o.wear=o.wear.filter(n=>['legs','feet'].includes(slotOf(n)))
+  if(!of('legs'))o.wear.push('trousers')
+  o.top=body.dye
   o.wear.push(body.wear)
  }
  if(legs){
   o.wear=o.wear.filter(n=>!['whole','legs'].includes(slotOf(n)))
-  if(!of('top'))o.wear.push(l.sex==='w'?'blouse':'shirt')
+  if(!of('top'))o.wear.push('shirt')
   o.wear.push(legs.wear);o.bottom=legs.dye
  }
  if(feet){off(of('feet'));o.wear.push(feet.wear);if(feet.dye==null)delete o.fixed;else o.fixed=feet.dye}
