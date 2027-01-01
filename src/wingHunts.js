@@ -63,13 +63,16 @@ function drift(palette){
   const w=.02+.019*r(),k=.25+r()*.82
   b.face('plain',0x65412b,[-.004,0,-w*.44],[-.002,.002,w],[.002,.003,w],[.004,0,-w*.44])
   for(const s of [-1,1]){
-   const point=[s*w*.77,w*k,-.28*w],edge=[s*w*.68,w*k*.9,.32*w]
+   // Narrow at the hinge and swept back. The two wings fold together
+   // over the abdomen as the fly settles.
+   const span=s*w*(1.1-.51*k)
+   const hinge=[0,.003,-.25*w],tip=[span,k*w,.68*w]
+   const edge=[span*.55,k*w*.56,.67*w],front=[span*.72,k*w*.73,.08*w]
    const c=[0xffeec3,0xe4bc84,0xc7b7a0,0x967355][i%4]
-   const p=[0,.003,-.33*w],q=[0,.003,.53*w]
-   if(s>0)b.face('plain',c,p,q,edge,point)
-   else b.face('plain',c,q,p,point,edge)
+   if(s>0)b.face('plain',c,hinge,edge,tip,front)
+   else b.face('plain',c,hinge,front,tip,edge)
+   if(i%2===0)b.face('plain',0x947142,[.0014,0,w*.89],[s*w*.31,.007,w*2.65],[-.0014,0,w*.89])
   }
-  if(i%3===0)b.face('plain',0xa08666,[-.001,0,w],[w*.34,.007,w*2.5],[.001,0,w])
  }
  const o=m.finish(palette)
  o.children[0].castShadow=false
