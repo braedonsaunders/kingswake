@@ -96,3 +96,21 @@ test('the Gral roof meets both upper corners when seen from the door',()=>{
   }
  }
 })
+
+test('the offset elf and orc gables are closed from inside the doorway',()=>{
+ const ray=new Raycaster(),material=new MeshBasicMaterial()
+ for(const race of ['elf','orc'])for(const type of ['house','inn','store','smithy','chapel']){
+  const b={id:type,type,x:0,z:0,seed:11,open:true},sp=buildingSpec(b)
+  const m=draw({id:'west-arm-ferry',race},b)
+  const panels=['oak','rock','stone','lime'].filter(k=>m.batches[k]).map(k=>new Mesh(m.batches[k].geometry(),material))
+  const eye=new Vector3(0,1.68,sp.d/2-.12)
+  for(const f of [-1,1])for(let j=1;j<=5;j++)for(let i=0;i<6;i++){
+   const side=new Vector3(f*(sp.w/2-.16),sp.h+j*.25,-sp.d/2+.16+i*sp.d/7)
+   const end=new Vector3(f*(sp.w/2-.16)*i/5,sp.h+j*.45,-sp.d/2+.16)
+   for(const p of [side,end]){
+    ray.set(eye,p.clone().sub(eye).normalize())
+    assert.ok(ray.intersectObjects(panels).length,race+' '+type+' gable at '+p.toArray())
+   }
+  }
+ }
+})

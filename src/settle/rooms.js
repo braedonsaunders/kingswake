@@ -187,19 +187,30 @@ function crest(m,w,h){
 }
 
 function floorWork(m,w,d){
- const {id,wood,rim,cloth}=m.style
+ const {id,wood,rim,cloth,stone}=m.style
  if(id==='vesk'){
   rushes(m,0,.012,0,w,d)
   for(const f of sides)for(const k of [.24,.29,.305])m.box('canvas',k===.29?cream:cloth,w*k*f,.017,0,.023,.004,d)
- }else if(id==='dwarf'||id==='gral'){
-  const water=id==='gral'
+ }else if(id==='dwarf'){
+  // Brass keywork set flush into a field of four differently cut slates.
+  for(const f of sides)for(const g of sides){
+   const t=m.at(f*w*.22,.006,g*d*.22)
+   t.box('rock',f===g?stone:0x594e47,0,0,0,w*.43,.008,d*.43)
+   for(const k of [.16,.34]){
+    t.box('brass',brass,f*w*(k-.22),.008,g*d*(k*.5-.22),.029,.006,d*k)
+    t.box('brass',brass,f*w*(k*.5-.22),.008,g*d*(k-.22),w*k,.006,.029)
+   }
+   t.box('plain',iron,0,.008,0,w*.081,.009,d*.081)
+   t.box('brass',gilt,0,.016,0,.062,.006,.062)
+  }
+ }else if(id==='gral'){
   const p=(i,r)=>[w*r*cos(i*PI/8),.013,d*r*sin(i*PI/8)]
   for(let i=0;i<16;i++){
-   const c=water?(i%2?0x518b85:0x295863):i%2?wood:rim
+   const c=i%2?0x518b85:0x295863
    m.face('rock',c,p(i,.49),p(i,.38),p(i+1,.38),p(i+1,.49))
-   m.face('rock',water?0xa2c8b9:brass,p(i,.37),p(i%2?i-1:i+1,.16),p(i+1,.37),null,.86)
+   m.face('rock',0xa2c8b9,p(i,.37),p(i%2?i-1:i+1,.16),p(i+1,.37),null,.86)
   }
-  oval(m,0,.014,0,w*.15,d*.15,.013,water?cream:brass,'brass')
+  oval(m,0,.014,0,w*.15,d*.15,.013,cream,'brass')
  }else if(id==='krell'){
   for(let i=0;i<5;i++)oval(m,0,.016,0,w*(.31+i*.04),d*(.31+i*.04),.018,i%2?rim:wood,'hemp')
   for(let i=0;i<12;i++){
@@ -208,18 +219,26 @@ function floorWork(m,w,d){
   }
  }else if(id==='orc'){
   // A stretched hide, cut unevenly at the neck, legs and tail.
-  const edge=[.43,.32,.49,.35,.38,.36,.49,.32,.46,.34,.5,.36,.45,.36,.5,.34]
-  const p=(i,r)=>[w*r*edge[i%16]*cos(i*PI/8),.015,d*r*edge[i%16]*sin(i*PI/8)]
-  for(let i=0;i<16;i++){
-   m.face('canvas',0x975435,[0,.015,0],p(i+1,.89),p(i,.89),null,.52+.1*sin(i))
-   m.face('canvas',0xd7b380,p(i,.89),p(i+1,.89),p(i+1,1),p(i,1))
+  const edge=[[0,.48],[.12,.43],[.15,.29],[.42,.44],[.49,.4],[.37,.19],[.29,.1],[.27,-.08],[.47,-.33],[.39,-.41],[.17,-.29],[.11,-.46],[0,-.5]]
+  for(const f of sides)for(let i=0;i<edge.length-1;i++){
+   const point=(j,r)=>[w*edge[j][0]*f*r,.015,d*edge[j][1]*r]
+   const a=f<0?i+1:i,b=f<0?i:i+1
+   m.face('canvas',0x975435,[0,.015,0],point(a,.91),point(b,.91),null,.64+.08*sin(i))
+   m.face('canvas',0xd7b380,point(a,.91),point(a,1),point(b,1),point(b,.91))
   }
  }else{
+  // Inlay a rosette of paired leaf halves. Both faces look up.
   const p=(a,r)=>[sin(a)*w*r,.015,cos(a)*d*r]
   for(let i=0;i<8;i++){
    const a=i*PI/4
-   for(const f of sides)m.face('oak',f>0?cloth:0x96aa68,p(a,.04),p(a+min(0,f)*.3,.23),p(a,.5),p(a+max(0,f)*.3,.23),.8)
+   for(const f of sides){
+    const root=p(a,.03),tip=p(a,.48),side=p(a+f*.32,.23)
+    m.face('oak',f>0?cloth:0x9eb45a,root,f<0?side:tip,f<0?tip:side,null,.87)
+   }
+   m.beam('oak',rim,p(a,.03),p(a,.43),.018)
   }
+  oval(m,0,.015,0,w*.4,d*.4,.012,rim)
+  m.facets('brass',brass,0,.008,0,.083,.012,.08,8)
  }
 }
 
@@ -319,15 +338,41 @@ function localBed(m,w,d,top){
   for(const f of sides){
    m.tube('oak',wood,[[f*X,0,-Z],[f*X,.86,-Z]],.076)
    m.tube('oak',wood,[[f*X,.31,-Z],[f*X,.31,Z]],.1)
+   m.facets('oak',wood,f*X,0,Z,.094,.44,.097,7)
+   m.box('oak',rim,0,.12,f*Z,w,.22,.116)
   }
-  m.put('pelt',0,.375,0,.1,.9)
+  m.put('pelt',0,.41,.23,.1,.92)
+  m.tube('oak',wood,[[-X,.79,-Z],[X,.79,-Z]],.063,7)
   crest(m.at(0,.76,-Z),w,.76)
   m.box('oak',wood,0,.26,0,w,.14,d)
  }
- const pad=id==='krell'?.7:id==='elf'?.82:.91
- m.box('canvas',cream,0,.396,0,w*pad,.145,d*pad)
- m.box('canvas',paper,0,.534,-Z*.58,w*.56,.12,.29)
- for(let i=-3;i<=3;i++)m.box('canvas',abs(i)===2?rim:cloth,0,.54,Z*.18+i*.15,w*pad,.044+.014*cos(i),.154)
+ if(id==='gral'||id==='elf'||id==='krell'){
+  // Sag the cloth between the end rails and turn the edges up around
+  // the sleeper. The ribs of the nest hold the bedding in an oval.
+  const nest=id==='krell',long=nest?.83:.96
+  const point=(i,j)=>{
+   const u=i/4,v=j/5
+   const span=nest?.8-.33*v*v:id==='elf'?.79+.11*v*v:.93
+   return [X*u*span,.423+(nest?.06:.22)*v*v+.086*u*u,Z*v*long]
+  }
+  for(let j=-5;j<5;j++)for(let i=-4;i<4;i++){
+   const c=j<-3?cream:i===-4||i===3||j===3?rim:cloth
+   const a=point(i,j),b=point(i,j+1),e=point(i+1,j+1),g=point(i+1,j)
+   m.face('canvas',c,a,b,e,g,.8)
+   m.face('canvas',c,g,e,b,a,.62)
+  }
+  for(const f of sides)m.tube('oak',rim,Array.from({length:11},(_,i)=>point(f*4,i-5)),.022,5)
+  m.tube('canvas',paper,[[-.28,.572,-Z*.57],[0,.546,-Z*.58],[.28,.572,-Z*.57]],.104,8)
+ }else{
+  if(id==='dwarf'){
+   m.box('canvas',cream,0,.396,0,w*.91,.145,d*.91)
+   for(let i=-3;i<=3;i++)m.box('canvas',abs(i)===2?rim:cloth,0,.54,Z*.18+i*.15,w*.91,.044+.014*cos(i),.154)
+  }else if(id==='vesk'){
+   rushes(m,0,.399,.08,w*.95,d*.8)
+   for(let i=0;i<3;i++)m.tube('canvas',i===1?cloth:cream,[[-X*.91,.48,Z*.61+i*.083],[X*.91,.48,Z*.61+i*.083]],.062,7)
+  }else for(const f of sides)m.box('canvas',cloth,0,.397,.66*f,w*.94,.046,.44)
+  m.box('canvas',paper,0,id==='dwarf'?.534:.44,-Z*.65,w*.56,.13,.29)
+ }
 }
 
 // The wall behind a serving board or a bed is also working storage.
@@ -396,7 +441,8 @@ function localCounter(m,w,h){
    for(let j=0;j<5;j++)t.tube('oak',j%2?wood:rim,[[-s/2,.095+j*.19,.17],[s/2,.095+j*.19,.17]],.105,7)
    t.box('oak',wood,0,0,-.15,s-.02,h-.09,.22)
    t.face('canvas',i%2?0x96442a:cloth,[-s*.35,h-.09,.29],[0,.18,.33],[s*.35,h-.09,.29],null,.7)
-   crest(t.at(0,.39,.33),s*.48,.42)
+   if(i===0||i===n-1)crest(t.at(0,.39,.33),s*.48,.42)
+   else for(const f of sides)t.beam('oak',cream,[f*.09,.83,.32],[-f*.09,.49,.34],.036)
   }else{
    for(const f of sides)t.facets(mat,col,f*s*.438,0,0,.092,h-.083,.06,7)
    if(rock){
@@ -727,6 +773,7 @@ function roomShell(kit,m,b,sp,ctx){
  Object.assign(il,{beamCol:wood,trimCol:rim,curtainCol:cloth,accentCol:peoples[id].dye})
  if(id!=='human'){
   il.wainCol=wood
+  if(id==='orc'&&il.upper==='plaster')il.upperCol=0xb2784d
   if(id==='elf'||id==='vesk'||id==='krell'){
    il.upper='plaster'
    il.upperCol=id==='vesk'?0xc67c4f:id==='elf'?0xbbca91:0xb6a692
@@ -825,6 +872,7 @@ function roomShell(kit,m,b,sp,ctx){
    wallFill(wf,L,uStart,h+.04,.002,hs,(x,y,W,H)=>wf.panel('oak',il.upperCol,x,y,.002,W,H,.84))
   }else if(il.upper==='log'){
    // Warm lime-mortar chinking seal behind exterior log joints (leaves window/door holes open)
+   wf.box('oak',wood,0,fy,.002,L,.135,.094)
    wallFill(wf,L,uStart,h+.04,-.06,hs,(x,y,W,H)=>wf.panel('lime',0xc7b99e,x,y,-.06,W,H,.78))
   }
 
@@ -853,14 +901,20 @@ function roomShell(kit,m,b,sp,ctx){
    }
   }
 
-  // Line the gable to match the walls. A log house shows its own logs up there.
+  // The elf roof builder lines its own curved, offset gable.
   const isGable=frontGable?(name==='front'||name==='back'):(name==='left'||name==='right')
   if(id==='gral'&&!isGable){
    // The sheer lifts both ends above the top plate. Carry the lining
    // up to the first overlapping strake along the sides as well.
    for(let j=0;j<4;j++)wf.panel('oak',wood,0,h-.04+j*ridge*.096,0,L+.08,ridge*.098,.8+.05*(j%2))
   }
-  if(isGable&&id!=='krell'&&il.upper!=='log'){
+  if(isGable&&id==='orc'){
+   // The ridge leans right when seen from the front (left from behind).
+   const skew=(name==='front'||name==='left'?-1:1)*(L+.36)*.09
+   const X=L/2+.45
+   wf.face('oak',wood,[-X,h-.06,.004],[X,h-.06,.004],[skew,h+ridge,.004],null,.79)
+   for(const f of sides)wf.beam('oak',rim,[f*L*.41,h,.04],[skew,h+ridge*.75,.04],.086)
+  }else if(isGable&&id!=='krell'&&id!=='elf'){
    const mat=il.upper==='stone'?'stone':il.upper==='brick'?'brick':il.upper==='boards'?'oak':'lime',col=il.upper==='stripes'?il.paperPair.a:il.upperCol
    if(id==='gral'){
     // The upturned roof rises above a straight gable on either side of
@@ -1300,7 +1354,7 @@ function furnishStore(kit,m,b,sp,ctx,il){
    }else if(m.style.id==='krell'){
     for(let i=0;i<4;i++){
      const t=post.at(-f*i*.206,h-.53,.1)
-     t.cord([[0,0,0],[0,-.074*i,0]],.012)
+     if(i)t.cord([[0,0,0],[0,-.074*i,0]],.012)
      plume(t,0,-.074*i,0,-.66+i*.13,.08,i%2?cream:m.style.cloth,-f*.12)
     }
    }else{
@@ -1872,7 +1926,15 @@ function furnishHome(kit,m,b,sp,ctx,il){
   // side walls. A tie beam need not fall on either end of a bed.
   for(const f of sides){
    const z=bedZ+(m.style.id==='elf'?f*(bl/2-.06):0)
-   if(f<0||m.style.id==='elf')m.box('oak',m.style.wood,0,h-.076,z,w-.32,.091,.116)
+   if(f<0||m.style.id==='elf'){
+    m.box('oak',m.style.wood,0,h-.32,z,w-.32,.17,.16)
+    const anchors=m.style.id==='elf'?bw*.25:bw*.5-.05
+    for(const g of sides){
+     const x=bedX+g*anchors
+     m.box('oak',m.style.rim,x,h-.35,z,.142,.22,.19)
+     m.cord([[x,h-.15,z-.11],[x,h-.37,z-.11],[x,h-.37,z+.11],[x,h-.15,z+.11]],.017)
+    }
+   }
   }
  }
  if(m.style.id==='human')quiltBed(m,bedX,bedZ,fy,bw,bl,seed)
@@ -1881,7 +1943,7 @@ function furnishHome(kit,m,b,sp,ctx,il){
  if(!small){
   const ntx=bedX+bw/2+.3,ntz=-d/2+wallIn+.42
   if(hanging||m.style.id==='gral'){
-   m.box('oak',m.style.rim,ntx,h-.066,ntz-.19,.61,.08,.53)
+   m.box('oak',m.style.rim,ntx,h-.29,ntz-.19,.61,.17,.53)
    for(const f of sides)m.cord([[ntx+f*.2,h,ntz],[ntx+f*.2,fy+.55,ntz+.17],[ntx+f*.2,fy+.55,ntz-.17],[ntx+f*.2,h,ntz-.11]],.013)
   }else if(m.style.id==='vesk')lathe(m,'lime',0xb86338,ntx,fy,ntz,[[.16,0],[.21,.2],[.13,.46],[.17,.56]],10)
   else m.box(m.style.id==='dwarf'?'rock':'oak',0x6e4d30,ntx,fy,ntz,.42,.56,.4,.84)
@@ -2229,7 +2291,7 @@ function furnishSmithy(kit,m,b,sp,ctx,il){
   for(let i=0;i<4;i++){
    const tx=rx-.58+i*.39,tp=rTools[(i+seed)%rTools.length]
    backW.round('plain',0x2a2826,tx,fy+1.82,.06,.012,.06,.012,6)
-   if(has(tp))backW.put(tp,tx,fy+1.16,.11,0,.84)
+   if(has(tp))backW.put(tp,tx,fy+1.16,.185,0,.84)
   }
   for(let i=0;i<4;i++)backW.round('plain',0x282625,rx-.54+i*.36,fy+2.05,.07,.055,.02,.055,8)
  }
@@ -2237,7 +2299,11 @@ function furnishSmithy(kit,m,b,sp,ctx,il){
  if(m.style.id!=='human'){
   const rack=m.at(min(w/2-wallIn-.95,1.88),fy,-d/2+.35)
   stockFrame(rack,1.77,2.38)
-  for(const f of sides)crest(rack.at(f*.56,.47,0),.46,.58)
+  rack.box('oak',m.style.wood,0,.44,0,1.86,.1,.18)
+  for(const f of sides){
+   rack.box('oak',m.style.wood,f*.56,.54,0,.043,.68,.042)
+   crest(rack.at(f*.56,.53,.038),.46,.58)
+  }
  }
 
  // 4. Pedal grindstone (right mid, clear of workbench, stand & stool!), coal bin & back-right barrel
