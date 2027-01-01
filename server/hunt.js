@@ -358,6 +358,9 @@ function strike(game,e,p,{defend,visible,stance}){
  const lined=m.speed?abs(dx*cos(e.yaw)+dz*sin(e.yaw))<(e.kind==='wolf'?.74:1.04)&&along>=0:along>=gap*(m.arc??.23)
  if(gap<=reach&&lined&&abs(p.y-e.y)<1.65&&visible(game,e,p)){
   if(e.kind==='vesksnapper'&&p.row&&!p.guard&&along>gap*.25){
+   // Catching the punt is still a blow. A passive rower used to
+   // cancel every bite, even with no guard up.
+   if(e.punt)defend(game,p,e,m.damage,e.move)
    e.tow=p.row;e.pull=now+4.5;e.swung=now;e.wind=e.launch=e.running=0
    e.yaw=heading(e,game.hunt.herds.get(e.id))
    return

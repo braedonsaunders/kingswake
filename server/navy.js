@@ -3,7 +3,7 @@ import {onJobShipKill} from './jobs.js'
 import {tickBridges} from './wayfarers.js'
 import {impact as pierce} from './combat.js'
 import {flotilla,beaten,escortOrders,escortHelm,watchWork} from './convoy.js'
-import {quarterPrice,learn,rank,talent} from '../shared/officers.js'
+import {quarterPrice,learn,rank,talent,muster,officer} from '../shared/officers.js'
 import {anchorEscort} from './flotilla.js'
 import {bundle,regionTier} from '../shared/ladder.js'
 import {articles} from '../shared/anchorages.js'
@@ -1183,7 +1183,7 @@ function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
  if(v.id<0&&attacker?.id>0&&kind!=='ram')provoke(w,v,attacker)
  const brace=v.brace>7?.38:1
  const line=flagship(v),closed=line&&v.hp>v.rating*.5
- const covered=v.raidFit&&v.hp>v.rating*.24
+ const covered=(v.raidFit||v.contract?.convoy)&&v.hp>v.rating*.24
  // The ram's iron nose turns aside a head-on shot. Sail past her
  // charge for a clear flank. On the flagship the weak spot is aft.
  const facing=attacker&&v.raidFit?Math.cos(bearing(v,attacker)-v.yaw):0
@@ -1212,7 +1212,7 @@ function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
  }
  // The lookout sees the first splash. The hands brace for the rest
  // of the volley, on the same nine-second clock as a player.
- if(v.raidFit&&!v.brace&&ball&&attacker?.id>0)v.brace=9
+ if((v.raidFit||v.contract?.convoy)&&!v.brace&&ball&&attacker?.id>0)v.brace=9
  const loc=toShip(v,x,z)
  v.hitSide=loc.x>=0?1:-1;v.hitZ=+loc.z.toFixed(2)
  breach(v,x,z,ball,kind,n)
@@ -1350,22 +1350,32 @@ export function spawn(w,s,force=false,who,testHull,contract){
  const serial=++f.seq
  for(let i=0;i<24;i++){
   const yaw=s.yaw+(i%2?-1:1)*(.65+i*.23)
-  const q=offset({...s,yaw},0,force?-210:-340)
+  const q=offset({...s,yaw},0,contract?.ambush?-130:force?-210:-340)
   if(refuge(w,q,true)||w.atlas.height(q.x,q.z)>-3||combatants(w).some(p=>range(p,q)<100)||!roomy(w.atlas,q,s))continue
   const smuggler=!force&&who===undefined&&s.hull==='swift'
   const classIndex=smuggler?0:Math.min(3,Math.floor(s.victories/2)+(specs(s).guns>=5?1:0))
   const e=vessel(-serial,q,contract?.hull||testHull||[['swift','mackinaw'],['heron','scow'],['trader','gunscow'],['brig','schooner']][classIndex][serial%4===3?1:0])
   // Never the one that was sunk a minute ago.
-  e.company=who??serial%rogues;if(who===undefined&&companies[e.company].name===f.last)e.company=(e.company+1)%rogues
+  // A planned ambush uses the long guns of Dust & Iron. The patrol
+  // knows the bearing and comes to the fight loaded and undamaged.
+  e.company=contract?.ambush?3:who??serial%rogues
+  if(!contract?.ambush&&who===undefined&&companies[e.company].name===f.last)e.company=(e.company+1)%rogues
   const captain=companies[e.company]
   Object.assign(e.fit,{paint:captain.paint,crest:'star',rig:captain.rig,battery:captain.battery,
    deck:classIndex>1&&captain.deck==='bolt'?'falcon':captain.deck,frame:captain.ram?'beak':'cedar'})
-  if(contract){e.contract=contract;e.name=contract.name}
+  if(contract){
+   e.contract=contract;e.name=contract.name
+   if(contract.convoy){
+    e.fit.cloth='hemp'
+    muster(e).gunner=officer('Watch gunner','elf',captain.name)
+    learn(e,'gunner',100)
+   }
+  }
   else if(testHull){e.testing=s.id;e.name=hulls[testHull].name}
   else f.last=e.name=captain.name
   e.yaw=wrap(yaw+pi+.52);e.sail=2;e.anchor=false;e.speed=3;e.canvas=.7;e.order='steel'
-  e.ready.left=e.ready.right=e.ready.deck=w.w.time+6
-  e.hp=Math.round(e.hp*.85)
+  e.ready.left=e.ready.right=e.ready.deck=w.w.time+(contract?.ambush?1:6)
+  if(!contract?.ambush)e.hp=Math.round(e.hp*.85)
   f.enemies.push(e)
   if(force||who!==undefined)provoke(w,e,s)
   else if(smallFry(s)){

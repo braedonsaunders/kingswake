@@ -67,6 +67,12 @@ export function surveyDens(game,players){
   if(a.ice)continue
   const id='den:'+kind+'/0',e=hunt.animals[id]
   const local=players.filter(q=>q.hp>0&&!q.down&&(!q.row&&!q.swim||a.water)&&!q.aboard&&!q.deck&&distance(q,a)<a.r+80)
+  // A boat caught in the line turns the shell towards the rescuer.
+  // Ordinary hunts and passing boats outside this rescue keep their rules.
+  if(kind==='vesksnapper'&&e)e.punt=local.some(q=>{
+   const book=game.world.active.get(q.id)?.jobs
+   return book?.open?.['bell.shell']&&readJob('bell.shell',book)?.step?.den===kind
+  })
   // A handler may outlive his bear. Leave him on the road until the party goes.
   if(a.handler&&!local.length&&w.enemies.some(o=>o.handler===kind))w.enemies=w.enemies.filter(o=>o.handler!==kind)
   if(!e&&(!local.length&&!a.deep||w.taken[id]>now))continue
@@ -293,6 +299,11 @@ export function hideDamage(e,p,n,now,game,melee,kind){
   e.wind=e.launch=0;e.open=e.stun=now+1.8
   game.world.emit({type:'shoreHit',sound:'collapse',at:{x:e.x,y:e.y,z:e.z}})
   return round(n*1.8)
+ }
+ if(e.punt){
+  // A turned shell sheds a blow. Take the flank or catch her jaws open.
+  const side=Math.abs(sin(heading(e,p)-e.yaw))>.76
+  return max(1,round(n*(side?.58:e.open>now?.38:e.wind?.16:.10)))
  }
  if(h.gift){
   const a=heading(e,p)-e.yaw,flank=Math.abs(sin(a))>.47

@@ -50,7 +50,7 @@ const act=[
   ask:'Lend me the brace.',
   steps:[
    {do:'reach',at:fort,x:20,z:22,r:2,above:6,label:'Climb the east light beside the long slip',give:{wood:1},log:'From the platform the two boards line up perfectly. From a boat they never could.'},
-   {do:'clear',x:-28034,z:791,r:13,n:3,grade:2,roster:['archer','outrider','archer'],who:'the bowmen and their runner at Range-Boards Point',log:'The runner dropped a pot of wet white lead.'},
+   {do:'clear',x:-28034,z:791,r:13,n:3,grade:3,roster:['archer','outrider','archer'],who:'the bowmen and their runner at Range-Boards Point',log:'The runner dropped a pot of wet white lead.'},
    {do:'mend',at:'range-boards-point',x:0,z:0,r:5,good:{wood:1},label:'Brace the foot of the range board',text:'A fresh cross on the back. A second one high above it. Seen from above, the marks point straight at the Cut.',log:'Somebody painted a bearing for a ship in the sky.'},
    ask(ladle,'White lead? Mind you wash before supper. Gets in under the nails.','Ladle knew what the paint was before I told him.')],
   reward:{gold:23,peg:4},together:{oil:1},after:'The boards stand true for boats again. Their backs still point at the Cut.'},
@@ -61,7 +61,7 @@ const act=[
    {do:'reach',x:-26753,z:3261,r:4,depth:1.35,
     ice:{do:'find',x:-26753,z:3241,r:4,label:'Haul the mooring line up the south bank of Submerged Crib Isle',log:'The line comes up through the ice. A bell tongue with cloth bound round one side.'},
     label:'Dive to the hook off the south lip of Submerged Crib Isle',log:'A bell tongue. Cloth round one side to deaden the return stroke.'},
-   {do:'clear',x:-26753,z:3375,r:190,ship:'swift',
+   {do:'clear',x:-26753,z:3375,r:190,ship:'schooner',ambush:true,
     ice:{do:'clear',x:-26753,z:3220,r:12,n:4,grade:2,roster:['corsair','bandit','archer','corsair'],who:'the crew of the icebound Hook Knife',log:'They had a long pole with a cutting blade on the end.'},
     who:'the Hook Knife',label:'Take the helm south of the crib. Board or sink the Hook Knife.',log:'The Hook Knife carried a cutting blade on a long pole.'},
    {do:'reach',at:fort,x:0,z:90,r:46,within:600,label:'Run home to the long slip at Second Bell',log:'A hammer rang in the yard. One stroke. The whole watch came running.'},
@@ -121,7 +121,7 @@ act.push(
   offer:'Three rows of holes I drilled. I’ll answer for every one. A fourth row and a keg of pitch turn up at Deadman Ferry Post, and now it’s my fire too? Get those men away from the ropes. Then fetch a light here at dusk.',
   ask:'I’ll take the post first.',
   steps:[
-   camp(-34548,4048,'the men carrying pitch above Deadman Ferry Post',['bandit','archer','outrider']),
+   camp(-34548,4048,'the men carrying pitch above Deadman Ferry Post',['bandit','archer','mauler']),
    camp(-34314,4284,'the fire party on the opposite bank',['corsair','archer','corsair']),
    sight(-35417,4963,'At dusk, hold a lantern behind the drill holes west of Dorn','The brass ring fits the notch. A flag seen through it would give the gunner his final aim.',{light:'dusk'}),
    ask(dorn,'A sight. Through two of my holes. Well. I know what I bored them for. I know that much.','Dorn’s bit cut cold stone. The burn came from overhead.')],
@@ -140,7 +140,7 @@ act.push(
   offer:'Small feet in the punt. The shell rises. The punt drifts out empty. We count the children here. All safe. Someone stays out there to cut the line.',
   ask:'I’ll get the punt clear.',
   steps:[
-   {do:'hunt',animal:'vesksnapper',den:'vesksnapper',x:-29760,z:360,r:78,label:'Fight the snapper west of Reed-Hold. Stay beside the shell.',log:'The punt drifted free.',
+   {do:'hunt',animal:'vesksnapper',den:'vesksnapper',x:-29760,z:360,r:78,label:'West of Reed-Hold, guard the bite. Strike beside the shell.',log:'The punt drifted free.',
     ice:camp(-28706,706,'the men dragging the punt onto the bank',['archer','outrider','corsair']),
     taken:camp(-28706,706,'the men stripping the abandoned punt',['bandit','bandit','archer'])},
    remember(ask(tessik,'We lift him by the elbows. Slowly. His hand stays on the punt. Under it, he says. Read under it.','A relief roster scratched into the wood.'),'bell.net','sling',
@@ -159,8 +159,8 @@ act.push(
   offer:'I feel our own boat come. I call. The boat passes close. There is no one at the oars. There are many feet below. They take the hands from our nets.',
   ask:'I’ll go north and board her.',
   steps:[
-   raid(-26315,1590,'heron','the Empty Bench','Board the Empty Bench north of Pickerel Shoal Camp. A sinking loses the net.',
-    camp(-26305,1906,'the false oarsmen in their winter camp',['archer','corsair','outrider','bandit']),{prize:true}),
+   raid(-26315,1590,'brig','the Empty Bench','Board the Empty Bench north of Pickerel Shoal Camp. A sinking loses the net.',
+    camp(-26305,1906,'the false oarsmen in their winter camp',['archer','corsair','outrider','bandit']),{prize:true,ambush:true}),
    choose(rejean,'The pins slide out. All the loops lift at once. I put my hand in one. It fits my wrist.',
     {say:'Take the pilot in. He can show us how it works.',end:'pilot',log:'The pilot will face the watch.'},
     {say:'Trade him his boat for a way into the island.',end:'pass',log:'The pilot gave us the shoal approach.'}),
@@ -185,7 +185,7 @@ function sightAtSlip(){
 const sola='lamp.local',giles='elm.local',isle='watch-store',bess=isle+'.bess',rivet=fort+'.rivet'
 const shore=(x,z,who,roster)=>({...camp(x,z,who,roster,4),at:fort,r:10})
 const gateGuard=camp(-22455,2271,'the boom guard on the beach',['musketeer','vanguard','corsair'],4)
-const launch=raid(-22455,2510,'heron','the blue launch','Board the blue launch. The hands are locked below.',gateGuard,{prize:true})
+const launch=raid(-22455,2510,'heron','the blue launch','Board the blue launch. The hands are locked below.',gateGuard,{prize:true,ambush:true})
 const chair=sight(20,22,'Climb back to the chair in the east light','Through the sights the two drill holes are one.',{at:fort,r:2,above:6})
 const station=(at,x,z,label,step)=>({...step,at,x,z,r:3,label})
 act.push(
@@ -216,8 +216,8 @@ act.push(
     ask(coats,'He’s taken the tiller. He wants you to know he can swim. Why would he tell me that?','The pilot knows where to put us ashore.')),
    choose(coats,'How do you want to go in?',
     {say:'By the shoal. After dark.',then:[sight(0,57,'Light a lantern at the shoal post after dark','The boom guard let us past on one low light.',{at:isle,light:'night'})]},
-    {say:'Board the guard boat and cut the boom.',then:[raid(-22455,2645,'scow','the Lock Bar','Board the Lock Bar south of the boom.',gateGuard,{prize:true})]}),
-   remember(camp(-22455,2244,'the gaolers at the store',['vanguard','archer','captain','bandit'],4),'bell.oarlocks','pass',
+    {say:'Board the guard boat and cut the boom.',then:[raid(-22455,2645,'scow','the Lock Bar','Board the Lock Bar south of the boom.',gateGuard,{prize:true,ambush:true})]}),
+   remember(camp(-22455,2244,'the gaolers at the store',['archer','captain','archer','bandit'],4),'bell.oarlocks','pass',
     camp(-22455,2244,'the gaolers behind the blind corner',['captain','bandit','archer'],4)),
    remember(find(isle,-7,-7,'Try the door of the lockup','Boots scrape the floor inside. On the far side of the yard a man drops a roll of paper into the coals.','The hands are still inside.'),'bell.weight','print',launch),
    station(isle,0,-2,'Signal the rescue boat',choose(null,'A rope comes snaking over the rail. The pilot’s roll is beginning to curl in the heat. Who takes which end?',
@@ -228,12 +228,12 @@ act.push(
   offer:'They’ve put all the fast men in the first boat. Always do. My brother’s got one oar and a shovel. Draw them off him, will you? He’s had enough of that net.',
   ask:'I’ll take the stern. Give him my spare oar.',
   steps:[
-   raid(-23650,2120,'swift','the Needle','Bring a Fleet escort west of the island. Draw the Needle off the last boat.',
-    camp(-22456,2195,'the runners on the north bank',['outrider','bandit','outrider'],4),{convoy:true}),
+   raid(-23650,2120,'brig','the Needle','Bring a Fleet escort west of the island. Draw the Needle off the last boat.',
+    camp(-22456,2195,'the runners on the north bank',['outrider','bandit','outrider'],4),{convoy:true,ambush:true}),
    remember(sight(-25270,1300,'Lead the pursuit under the yard bell’s call','One stroke from Second Bell. A boat in watch colours turns across our wake.',{r:175}),'bell.tongue','shield',
     sight(-23690,2050,'Answer the last boat with the striker on your shield','One stroke against the shield. Another boat is already pulling hard for us.',{r:170})),
-   raid(-25550,1190,'heron','the Long Hook','Keep a Fleet escort close. Fight the Long Hook on the homeward leg.',
-    shore(0,43,'the hook men at the ice edge',['mauler','corsair','archer']),{convoy:true}),
+   raid(-25550,1190,'brig','the Long Hook','Keep a Fleet escort close. Fight the Long Hook on the homeward leg.',
+    shore(0,43,'the hook men at the ice edge',['mauler','corsair','archer']),{convoy:true,ambush:true}),
    sight(0,89,'Bring the tow alongside at Second Bell','Ladle is in the bows with the line round his waist.',{r:35,at:fort}),
    choose(ladle,'One end to you. One round me. Where do you want me?',
     {say:'Come aboard. Just us two.',end:'aboard',then:[ask(ladle,'He said, ‘Give me the bearing. Then ring them safe, or I cut the rope.’ I gave him the approach. I rang twice. I’ve had seventeen good reasons. I’m down to one bad one.','Ladle confessed in private.')]},

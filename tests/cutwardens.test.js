@@ -13,7 +13,7 @@ import {siteAction} from '../server/places.js'
 import {siteById,toWorld,markAt} from '../shared/sites.js'
 import {defeat,tickNavy,navyAction} from '../server/navy.js'
 import {tickJobs} from '../server/jobs.js'
-import {surveyDens} from '../server/greatBeasts.js'
+import {hideDamage,surveyDens} from '../server/greatBeasts.js'
 import {hitAnimal} from '../server/hunt.js'
 import {settlePeople} from '../shared/settle/kit.js'
 const fort=siteById.get('second-bell')
@@ -76,6 +76,13 @@ for(const pair of [false,true])for(const path of [0,1])test('Second Bell · '+(p
     const ships=w.fleet.enemies.filter(o=>o.contract?.id===id&&o.hp>0)
     assert.equal(ships.length,1,id+' one enemy company on '+e.index)
     assert.equal(ships[0].testing,undefined)
+    const enemy=ships[0]
+    assert.equal(enemy.hp,enemy.rating,'the interceptors come out undamaged')
+    assert.ok(enemy.ready.left>w.time&&enemy.ready.left<=w.time+2)
+    if(st.convoy){
+     assert.equal(enemy.fit.cloth,'hemp')
+     assert.ok(enemy.officers.gunner.level>1)
+    }
     if(st.prize&&!path){
      defeat(world,ships[0],a.ship,false)
      assert.equal(current().index,e.index)
@@ -404,4 +411,42 @@ for(const winter of [false,true])test('The seven port patrols pay locally withou
   action(id,'step')
   assert.equal(p.gold,before+job.reward.gold)
  }
+})
+
+
+test('The punt guards the snapper’s head only during the rescue',()=>{
+ const world=new World(),p=world.add('punt','Punt'),id='bell.shell',x=-29760,z=360
+ world.w.time=620
+ p.jobs.orders={cutwardens:{standing:10,state:'joined'}}
+ here(world,p,{x,z:z+7},{row:'punt'})
+ const survey=()=>surveyDens(world.marches,[{...p.travel,id:p.id,hp:p.hp}])
+ survey()
+ const shell=world.marches.hunt.animals['den:vesksnapper/0']
+ const hit=yaw=>hideDamage({...shell,yaw},{x,z:z-2},40,620,world.marches,true,'cut')
+ assert.equal(hit(0),hit(Math.PI/2))
+ p.jobs.open[id]={s:0,b:[]}
+ survey()
+ assert.ok(hit(0)<hit(Math.PI/2))
+ delete p.jobs.open[id]
+ survey()
+ assert.equal(hit(0),hit(Math.PI/2))
+})
+
+test('The range guard counts only companions on the same job at the point',()=>{
+ function camp(mode){
+  const g=new World(),{w}=g,p=g.add('may','May'),b=g.add('ned','Ned'),id='bell.sight'
+  w.clans=[{id:++w.serial,name:'Watch',lead:p.id,with:[p.id,b.id],asked:[]}]
+  for(const q of [p,b]){
+   here(g,q,{x:-28034,z:791})
+   q.jobs.orders={cutwardens:{standing:2,state:'joined'}}
+   if(q===p||mode!=='absent')q.jobs.open[id]={s:q===b&&mode==='late'?0:1,b:[]}
+  }
+  tickJobs(g)
+  return w.province.enemies.filter(e=>e.jobSpawn?.jobId===id).map(e=>e.hp)
+ }
+ const one=camp('absent'),two=camp('joined')
+ assert.equal(one.length,3)
+ assert.deepEqual(one,camp('late'))
+ assert.equal(two.length,one.length)
+ assert.ok(two.every((hp,i)=>hp>one[i]&&hp<2*one[i]))
 })
