@@ -244,6 +244,12 @@ function shape(name){
   for(const f of [-1,1]){rod([f*.024,.345,-.006],[f*.045,.345,-.006],.005,.007,dark,6);box(f*.048,-.02,.0225,.005,.075,.002,dark,[0,0,f*.12])}
   for(let i=0;i<4;i++)rod([-.011+i*.0073,-.1,.041],[-.008+i*.0053,.32,.012],.0011,.0011,[.75,.72,.62],4)
  }
+ else if(name==='runner'){
+  rod([0,-.081,.067],[0,-.123,.039],.012,.009,steel)
+  rod([0,-.123,.039],[0,-.123,-.17],.009,.009,steel)
+  rod([0,-.123,-.17],[0,-.067,-.235],.009,.005,steel)
+  rod([0,-.123,-.114],[0,-.072,-.114],.009,.012,steel)
+ }
  else if(name==='fiddlebow'){rod([0,.006,.05],[0,.02,-.3],.0052,.0046,wood,6);rod([0,.02,-.3],[0,.004,-.66],.0046,.004,wood,6);box(0,-.006,.02,.012,.02,.045,[.03,.022,.02]);box(0,-.004,-.655,.007,.024,.012,[.03,.022,.02]);box(0,-.015,-.315,.009,.0016,.67,[.78,.74,.62])}
  else return null
  const count=parts.reduce((n,g)=>n+g.attributes.position.count,0),g=new T.BufferGeometry()
@@ -520,6 +526,14 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   else if(act)habit.do(act,walking?1:min(1,q.since*3),q.run+(walking||apart.has(clip)?0:q.offset),{since:q.run,first:clip==='chat'})
   if(act==='sit'||act==='dine')seatKnees(d.bones,q.height)
   q.fitKit?.(man)
+  // Runners follow the same boots as the skating pose. A close rig
+  // can return to the pool and become another child later.
+  if(clip==='skate'&&!d.runners)d.runners=[-1,1].map(side=>{
+   const blade=piece('runner')
+   d.bones['foot'+side].add(blade)
+   return blade
+  })
+  if(d.runners)for(const blade of d.runners)blade.visible=clip==='skate'
   q.onPose?.(man)
   if(q.shot)group.takeShot(q.shot,max(.008,t-q.shot.time),q.a)
   const propChanged=d.prop!==q.prop

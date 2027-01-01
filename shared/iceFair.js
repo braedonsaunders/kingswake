@@ -56,7 +56,7 @@ export function iceFair(cast){
  for(const [i,[x,z,a]] of [[.85,1.71,PI],[-4.76,23.53,-PI/2],[4.64,18.6,PI/2],[-4.63,11,-PI/2]].entries())
   add('queue'+i,['rover','goodwife','sailor','merchant'][i],['Perrin','Bess','Ward','Dale'][i],'visitor',{x,z,a,clip:i%2?'chat':'browse'})
  for(let i=0;i<2;i++)add('skater'+i,i?'lass':'lad',i?'Sella':'Pip','child',{
-  kid:true,walk:true,size:i?.72:.76,hat:{name:i?'fur':'coif',tint:i?0x65271b:0xb69761,lean:0},
+  kid:true,walk:true,y:.035,size:i?.72:.76,hat:{name:i?'fur':'coif',tint:i?0x65271b:0xb69761,lean:0},
   dye:{wear:['tunic','trousers','boots'],top:i?0xb13523:0x245471,second:0xdf9437},offset:i*.72,plan(p,t,o){
    const a=t*.28+i*PI
    o.x=1.84*cos(a);o.z=15+10*sin(a);o.a=atan2(-1.84*sin(a),10*cos(a));o.clip='skate';o.run=t

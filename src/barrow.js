@@ -12,9 +12,9 @@ let surface
 // visible through the broken ends under a much whiter crust.
 function shove(near){
  const b=new Mason(),index=[],v=new T.Vector3(),q=new T.Quaternion(),up=[0,1,0]
- const vertex=(x,y,z,c,k=1)=>{
+ const vertex=(x,y,z,c,k=1,s=x,t=z)=>{
   v.set(x,y,z).applyQuaternion(q)
-  return b.vertex('ice',c,[v.x+cx,v.y+cy,v.z+cz],up,x,z,k)
+  return b.vertex('ice',c,[v.x+cx,v.y+cy,v.z+cz],up,s+cx,t+cz,k)
  }
  let cx,cy,cz,seed=73
  const rand=()=>((seed=Math.imul(seed,16807)>>>0)/4294967296)
@@ -50,41 +50,52 @@ function shove(near){
     outline.push([(a[0]*u+b[0]*t)*k,(a[1]*u+b[1]*t)*k,rand()*.09,chip])
    }
   }
-  const band=(y,r,c)=>outline.map(([x,z,b,chip])=>{
-   const nick=detail&&r>.9?chip**4:0,lip=r-.044*nick*(1+sin(y*8))
-   return vertex(x*lip,h*(y+b-.26*nick*y),z*lip,c,.74+.37*rand())
+  // Scallops take a crescent out of the fracture face. Closely spaced
+  // rings on either lip keep a hard glint against the hollow of the break.
+  const band=(u,r,c)=>outline.map(([x,z,b,chip],i)=>{
+   const nick=detail&&r>.85?chip**3:0,t=(u+.5)*PI
+   const scoop=sin(t)*(.024+nick*.093)*(.6+.4*cos(i*1.8+t))
+   const lip=r-(r>.85?scoop:0)
+   const vein=detail&&u>.49?sin(x*r*3+z*2+cz)+.71*cos(z*r*5+cx)+.21*sin(i*3+r*31):1
+   const clear=vein<.12
+   const tone=clear?(vein<-.39?0x4899a2:0x91c9ce):c
+   // Unfold the broken side out from the crust. A planar projection
+   // stretches every bubble into a stripe along a steep break.
+   const reach=r+h*max(0,.5-u)/Math.hypot(x,z)
+   return vertex(x*lip,h*(u+b-.23*nick*u),z*lip,tone,.73+.4*rand(),x*reach,z*reach)
   })
-  let ring=band(-.5,.94,0x47778a)
-  cap(ring,vertex(0,-.5*h,0,0x46637a),false)
+  let ring=band(-.5,.98,0x35637a)
+  cap(ring,vertex(0,-.5*h,0,0x254d62),false)
   for(const [u,r,c] of detail?[
-   [-.43,.99,0x6eb3ba],[-.34,1,0x358aa6],[.02,1,0x7fd3da],[.13,1,0xa5e0e3],[.19,1,0x75c0d2],
-   [.37,.998,0xc1e2e7],[.47,.978,0xe1f3fd],[.51,.92,0xf2f8fb],[.53,.51,0xc1dde6]
-  ]:[[-.18,1,0x64a5b4],[.32,1,0xa0cdd8],[.48,.91,0xf1f6ff]]){
+   [-.48,1,0x82bbc9],[-.38,.998,0x204f67],[-.03,1,0x176a76],[.29,1,0x56a4ac],
+   [.46,1,0xe8fbff],[.48,.993,0xfdffff],[.5,.96,0xe7effa],
+   [.51,.71,0xc8e5ed],[.53,.38,0xe9f2fa]
+  ]:[[-.4,1,0x397985],[.33,1,0x56a1b1],[.46,.993,0xd8f5fd],[.48,.88,0xeff7ff]]){
    const next=band(u,r,c)
    join(next,ring);ring=next
   }
-  // Frost flowers, gas trapped in strings, branching hairlines.
-  cap(ring,vertex(0,.63*h,0,0xe4effa),true)
-  if(!detail)return
-  for(let i=0;i<13;i++){
-   const a=rand()*tau,r=.36*rand(),x=w*r*sin(a),z=d*r*cos(a)
-   for(let j=0;j<4;j++){
-    const s=.004+.011*rand(),u=x+j*.029,b=(.638-.136*r)*h
-    const l=vertex(u-s,b,z,0xb4dce8),m=vertex(u,b,z+s,0xffffff),n=vertex(u+s,b,z,0xf8feff)
-    index.push(l,m,n,l,n,vertex(u,b,z-s,0xc2dfea))
-   }
-  }
-  for(let k=0;k<3;k++){
-   let x=0,z=0
-   const a=k*2.13+.42
-   for(let i=1;i<9;i++){
-    const u=i/20,b=a+.23*rand(),l=w*u*sin(b),m=d*u*cos(b),s=.012-.001*i
-    const y=(.65-u*.13)*h
-    const left=vertex(x-s,y+.006,z,0x80abb8),right=vertex(x+s,y+.006,z,0xffffff)
-    const end=vertex(l,y,m,0x98bfcb)
-    index.push(left,right,end,end,right,left)
-    x=l;z=m
-   }
+  cap(ring,vertex(0,.56*h,0,0x98c6ce),true)
+ }
+ // Chipped corners scattered ahead of the shove in short runs. Two
+ // bevels, rough white lips, dark at the waterline.
+ function rubble(x,z,side){
+  origin(x,.022,z,0,.11*sin(x),0)
+  const slush=(r,y,c)=>Array.from({length:31},(_,j)=>{
+   const a=tau*j/31,s=r*(1+.1*cos(a*7+x)+.09*sin(j*12+z))
+   return vertex(1.34*s*sin(a),y,.74*s*cos(a),c,.85+.23*sin(14*j))
+  })
+  const fringe=slush(1,-.027,0xd6e4ef),wet=slush(.61,0,0x8caeba)
+  join(wet,fringe);cap(wet,vertex(0,.017,0,0xb2cddd),true)
+  for(let i=0;i<24;i++){
+   const a=rand()*tau,w=.05+.37*rand()**2
+   const l=1.16*rand(),h=w*(.19+.34*rand())
+   origin(x+l*sin(a),.017,z+side*l*.71*cos(a),rand()-.5,a,rand()-.5)
+   const ring=(r,y,c)=>[0,1,2,3,4].map(j=>{
+    const b=j*tau/5,d=w*r*(.78+.27*sin(i*6+j*41))
+    return vertex(d*sin(b),y*h,d*cos(b)*.52,c,.68+.39*rand())
+   })
+   const foot=ring(.85,-.57,0x203e52),lip=ring(1,.38,0x68aebb),top=ring(.91,.51,0xe5faff)
+   join(lip,foot);join(top,lip);cap(top,vertex(0,.69*h,0,0xaecacf),true)
   }
  }
  function drift(x,y,z,w,h,d,yaw=0){
@@ -109,10 +120,10 @@ function shove(near){
   m.castShadow=m.receiveShadow=true
   return m
  }
- return {plate,drift,finish}
+ return {plate,drift,rubble,finish}
 }
 function* ridge(near){
- const {plate,drift,finish}=shove(near)
+ const {plate,drift,rubble,finish}=shove(near)
  for(const k of [-1,1]){
   for(let i=-4;i<=4;i++){
    const x=i*2.91,z=k*(3.86-.086*i*i)-.21*x,f=.5+.5*cos(i*34+k)
@@ -124,8 +135,9 @@ function* ridge(near){
    }
    if(!near)continue
    yield
+   rubble(x+1,z+k*4.19,k)
    drift(x+1,0,z+k*2.4,3.27,.46+.26*f,2.04,-.21)
-   for(let j=0;j<23;j++){
+   for(let j=0;j<20;j++){
     const w=.17+1.65*(.5+.5*cos(j*59+i))**4
     plate(x+1.87*sin(j*32),.01+.044*w,z+k*(2.4+1.1*sin(47*j+i)+.87*cos(i+j)),w,w*.67,min(w*.31,.16),k*(.5+.68*sin(j*14)),j*7,.73*sin(i+j*2),false)
    }
@@ -137,6 +149,7 @@ function* ridge(near){
   for(let j=0;j<4;j++){
    plate(x-.12*j+.33*sin(j*7+x),.28+j*.269,z-j*k*.14,3.8-j*.16,1.87,.29,-k*(.17+.075*sin(j*4+x)),.16+.19*sin(j+x),.16+.08*cos(j*4),true)
   }
+  rubble(x+.53,z+1.04*k,k)
   drift(x-1.31,-.02,z+.44*k,1.62,.46,1.07)
  }
  return finish()
