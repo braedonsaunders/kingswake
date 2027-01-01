@@ -551,6 +551,7 @@ export function stepTask(entry,p,w){
  const {step,record,job}=entry
  if(!step)return 'Talk to '+(resolvePerson(job.giver,job._place,w?.time)?.name||'the giver')
  if(step.winter&&w&&calendar(w).season==='Winter')return step.winter
+ if(step.rite==='board'&&!p?.hushed?.inside)return 'Cast Hush on the gangplank again'
  if(step.rite==='listen'&&!p?.hushed?.inside)return 'Stand by the bowl and cast Hush'
  switch(step.do){
   case 'find':return step.label||'Look around'
