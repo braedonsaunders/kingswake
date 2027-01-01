@@ -2,7 +2,8 @@
 // Start on the last approach with the hunt in the journal where there is one.
 // From here only movement and action packets, delivered one lake tick late.
 // By default play all 88 combinations. N=1 GEAR=local PLAY=read runs
-// the arrival kit solo. Use BEFORE=1 for the same inputs on an old build.
+// the arrival kit solo. PLAY=still stops at the first warning and
+// waits for damage without guarding. Use BEFORE=1 for the same inputs on an old build.
 import assert from 'node:assert/strict'
 import {armour} from '../shared/armour.js'
 import {BEST,regionTier} from '../shared/ladder.js'
@@ -18,6 +19,7 @@ import {distance} from '../shared/rules.js'
 const {atan2,cos,sin,min,max}=Math
 export function play(kind,n=2,top=false,careful=true){
  const tier=top?BEST:({galebreaker:7,ironjaw:9,cinderback:10,hollowking:15,frostking:15}[kind]||regionTier(dens[kind].x,dens[kind].z))-1
+ const still=import.meta.main&&process.env.PLAY==='still'
  const log=[],world=new World(null,m=>log.push(m)),{w}=world,v=w.province,h=dens[kind],id='den:'+kind+'/0'
  w.time=({cinderback:1220,redthroat:1300,drowned:2211,hollowking:6950,frostking:510})[kind]||660
  if(h.ice)w.yearStart=yearStartFor(w.time,1,9)
@@ -147,7 +149,12 @@ export function play(kind,n=2,top=false,careful=true){
   })
   if(process.env.TRACE&&i%40===0)console.error(i/10,e?.hp,e?.move,e?.stage,e?.beat,low)
   if(e?.hp===0||crew.every(p=>gone.has(p.id))||i>12&&!e)break
-  const packets=crew.map(plan)
+  if(still&&low.some(hp=>hp<100))break
+  const packets=crew.map((p,k)=>{
+   if(!still||!moves.size)return plan(p,k)
+   const q=row?v.skiffs[p.travel.row]:p.travel
+   return [{type:row?'skiff':'expedition',op:'move',tool:'hands',guard:false,x:q.x,z:q.z,v:0,look:q.yaw,yaw:q.yaw,pitch:0,depth:q.depth||0}]
+  })
   world.tick()
   packets.forEach((list,k)=>list.forEach(a=>world.action(crew[k],a)))
  }
@@ -155,9 +162,13 @@ export function play(kind,n=2,top=false,careful=true){
  const body=v.bodies?.find(b=>b.actor===id),bag=v.loot?.find(b=>b.id===body?.id)
  const won=e?.hp===0
  const hits=crew.map(p=>log.filter(m=>m.beast&&m.enemy===id&&m.id===p.id&&m.n>0).length)
- if(import.meta.main)console.log(kind,n,top?'top':'local',tier,careful?'read':'rush',won?'win':i>=+(process.env.TICKS||3600)?'stop':'lost',i/10,Math.round(last?.hp??-1),low.map(Math.round).join('/'),hits.join('/'),[...moves].join(','),[...stages].join(','))
+ if(import.meta.main)console.log(kind,n,top?'top':'local',tier,still?'still':careful?'read':'rush',still&&low.some(hp=>hp<100)?'hurt':won?'win':i>=+(process.env.TICKS||3600)?'stop':'lost',i/10,Math.round(last?.hp??-1),low.map(Math.round).join('/'),hits.join('/'),[...moves].join(','),[...stages].join(','))
  const result={world,w,crew,log,e:last,seconds:i/10,moves,stages,cracks,low,hits,won,body,bag}
  if(import.meta.main&&process.env.BEFORE)return result
+ if(still){
+  assert.ok(moves.size&&low.some(hp=>hp<100),kind+' never reached the stationary hunter')
+  return result
+ }
  if(!careful){
   assert.ok(!won&&low.every(hp=>hp===0),kind+' should punish a rush')
   for(const p of crew)for(const key of ['steel','spear','maul','bow'])assert.equal(p.gear[key],tier)
