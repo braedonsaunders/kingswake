@@ -33,17 +33,24 @@ function crown(){
  // Cleft from the temple through the jaw. A clear skin over a
  // dark socket, threaded with white fractures shining from inside.
  const mask=(i,j,lift=0)=>{
-  const a=.13*i+.052*sin(j*17)-.09
-  const r=[.065,.082,.091,.095,.097,.103,.102,.104][j]+lift
+  const cleft=[-.17,.04,.29,.08,-.085,.02,-.24,-.17][j]
+  const a=.125*i+cleft*(1-i/12)
+  const r=[.065,.082,.091,.095,.097,.103,.102,.104][j]+lift+.002*cos(i*7+j*4)
   return [r*sin(a),[-.012,.028,.065,.107,.131,.139,.15,.172][j]+.004*cos(i*5+j),-r*cos(a)-.054]
  }
  for(let i=0;i<12;i++)for(let j=0;j<7;j++){
   const face=(mat,c,r)=>m.face(mat,c,mask(i,j,r),mask(i,j+1,r),mask(i+1,j+1,r),mask(i+1,j,r),.89+.11*cos(i*12+j*7))
   face('plain',j===3&&i<6?0x143744:[0x46798e,0x6498a6,0x45788e,0x205568,0x82afbe,0x4f8594,0x567384][j],0)
   face('glass',0xc7f6ff,.008)
+  if(i===0)m.tube('plain',ice,[mask(i,j,.006),mask(i,j+1,.006)],.0022,5)
   if((i+j*7)%11===2)m.tube('plain',ice,[mask(i,j,.009),mask(i+1,j+1,.009)],.0016,4)
  }
- m.round('fire',0x45ebff,.037,.126,-.146,.017,.01,.012,10)
+ for(const [i,j,dx] of [[3,4,1],[6,2,-1],[4,1,1],[7,6,-1]]){
+  const p=mask(i,j,.009)
+  m.tube('plain',0xd6faff,[p,mask(i+dx,j+1,.01),mask(i+dx*3,j+1,.01)],t=>.0019-.0016*t,4)
+  m.tube('plain',0x93d4e9,[p,mask(i+dx,j-1,.009)],.001,4)
+ }
+ m.round('fire',0x45ebff,.036,.124,-.146,.015,.012,.013,10)
  for(let i=0;i<8;i++){
   const [x,y,z]=mask(i,1,.006)
   crystal(m,x,y,z,-.075-.06*cos(i*17),.012,-.021)

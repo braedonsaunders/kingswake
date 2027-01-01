@@ -46,11 +46,14 @@ function shove(near){
    }
    const a=pt(i),b=pt(i+1)
    for(let j=0;j<steps;j++){
-    const t=j/steps,u=1-t,k=1-.036*rand()
-    outline.push([(a[0]*u+b[0]*t)*k,(a[1]*u+b[1]*t)*k,rand()*.09])
+    const t=j/steps,u=1-t,chip=rand(),k=1-.047*chip-(detail&&j?.14*chip**8:0)
+    outline.push([(a[0]*u+b[0]*t)*k,(a[1]*u+b[1]*t)*k,rand()*.09,chip])
    }
   }
-  const band=(y,r,c)=>outline.map(([x,z,b])=>vertex(x*r,h*(y+b),z*r,c,.74+.37*rand()))
+  const band=(y,r,c)=>outline.map(([x,z,b,chip])=>{
+   const nick=detail&&r>.9?chip**4:0,lip=r-.044*nick*(1+sin(y*8))
+   return vertex(x*lip,h*(y+b-.26*nick*y),z*lip,c,.74+.37*rand())
+  })
   let ring=band(-.5,.94,0x47778a)
   cap(ring,vertex(0,-.5*h,0,0x46637a),false)
   for(const [u,r,c] of detail?[
@@ -132,7 +135,7 @@ function* ridge(near){
  if(near)for(const [x,z,k] of [[-5.7,7.05,1],[4.4,5.81,1],[.6,-6.38,-1]]){
   drift(x,0,z-.6*k,2.87,.68,1.57)
   for(let j=0;j<4;j++){
-   plate(x-.12*j,.28+j*.269,z-j*k*.14,3.8-j*.16,1.87,.29,-k*(.17+.028*j),.16+.044*j,.16+.022*j,true)
+   plate(x-.12*j+.33*sin(j*7+x),.28+j*.269,z-j*k*.14,3.8-j*.16,1.87,.29,-k*(.17+.075*sin(j*4+x)),.16+.19*sin(j+x),.16+.08*cos(j*4),true)
   }
   drift(x-1.31,-.02,z+.44*k,1.62,.46,1.07)
  }
@@ -178,19 +181,23 @@ function wreck(palette,near){
  }
  // Strips still sewn together at the head, torn along the seams below.
  // Gravity pulls across the list of the ship and a last belly holds the wind.
- const n=near?84:28,rows=near?14:5
+ const n=near?112:28,rows=near?10:5
+ // Only a few seams gave way. Patches between them hang together.
+ const seams=[0,1,5,7,8,14,16,18,19,22,23,27,28]
  for(let i=0;i<n;i++){
-  const strip=Math.floor(i*28/n),rag=sin(strip*41)+.54*sin(strip*27)
+  const strip=Math.floor(i*28/n),panel=seams.findIndex(s=>s>strip)
   const colour=strip%9===0?0xd9aa66:strip%3?red:0x621f20
   const cloth=(u,v)=>{
    const t=u/n,z=(t-.5)*14.9
-   const length=4.1+1.73*cos(t*9)+rag*.8+.33*cos(u*12)
-   const drop=v*(2.2+max(0,length-2.2)*v*v)
-   return [.4+.36*drop+sin(v*2.6)*(1.5+.22*cos(t*113))+.064*cos(t*182),
-    11.56+z*.29-drop-.24*sin(t*PI),z+.17*drop+.52*v*sin(v*2+t*6)+.37*v**4*sin(2*strip+v)]
+   const length=4.18+1.53*cos(t*9)+.89*sin(panel*17)+.65*sin(t*51)+.29*cos(t*379)
+   const drop=v*(1.28+max(0,length-1.28)*v*v)
+   const twist=sin(panel*26+v*2)*v**3
+   return [.4+.32*drop+sin(v*2.6)*(1.27+.19*cos(t*113+v))+.08*cos(t*182)+.42*twist,
+    11.56+z*.29-drop-.24*sin(t*PI),z+.17*drop+.52*v*sin(v*2+t*6)+.64*twist]
   }
   for(let j=0;j<rows;j++){
    if(strip===7&&j>rows*.48||strip===18&&j>rows*.23||strip===23&&j>rows*.7)continue
+   if(near&&j===rows-1&&sin(i*14)>.79)continue
    const a=cloth(i,j/rows),c=cloth(i+1,j/rows),d=cloth(i+1,(j+1)/rows),e=cloth(i,(j+1)/rows)
    b.face('canvas',colour,a,c,d,e);b.face('canvas',colour,e,d,c,a)
   }
