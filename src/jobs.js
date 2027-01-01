@@ -125,9 +125,10 @@ export function createJobs(g,api){
  function talkDone(site,mark,entry,after,reward){
   const text=after||entry.after||'Thank you for the help.'
   const gain=bundleText(reward||entry.reward)
+  const tail=[entry.id==='still.colours'&&entry.logs.at(-1),gain&&'Received  ·  '+gain].filter(Boolean).join('  ·  ')
   const narration=entry.job.guest||entry.job.order==='tidecallers'
   api.converse(site,{...mark,talk:{exact:!narration&&mark.talk?.exact,voice:narration?undefined:mark.talk?.voice,name:mark.talk?.name||entry.job.title,title:entry.job.title,tale:entry.job.title,
-   nodes:{first:{text,tail:gain?'Received  ·  '+gain:'',leave:'Continue',choices:[]}}}})
+   nodes:{first:{text,tail,leave:'Continue',choices:[]}}}})
  }
 
  function ask(town,role,face,more){
@@ -321,7 +322,16 @@ export function createJobs(g,api){
  // Speakers offer their work in conversation. These prompts are for objects and places.
  function offer(){
   const q=g.walker,w=g.w,p=player()
-  if(!q||q.swim||q.ride||q.deck||p.hp<=0||roadThreat(w,q))return null
+  if(!q||q.swim||q.ride||q.deck||p.hp<=0)return null
+  if(roadThreat(w,q)){
+   // Keep the player's hands free to dodge. The Borrower can be on
+   // the wick before the first sailor gets to it.
+   const id='haddo.light',e=p.jobs?.open?.[id]&&readJob(id,p.jobs)
+   if(e?.step?.do!=='find'||!denSeason(api.chart(),dens.borrower,w.time,w))return null
+   const at=stepTarget(e,w.time,w,p.id)
+   if(hypot(at.x-q.x,at.z-q.z)>at.r)return null
+   return {at,text:e.step.label,go:()=>sendOp(id,'step')}
+  }
   const b=state()
   let best=null,score=9
   const consider=(v,at,item)=>{
@@ -374,7 +384,10 @@ export function createJobs(g,api){
    if(!p.jobs?.open?.[id])continue
    const e=readJob(id,p.jobs)
    if(e?.step?.afloat&&locateJob(e,p,w.time,w).here)
-    return {op:'job',id,text:e.step.label,go:()=>showStep(e,null,null)}
+    return {op:'job',id,text:e.step.label,go:()=>g.aside(()=>{
+     g.navPaused=true
+     showStep(e,null,null)
+    })}
   }
  }
  const offered=new Map()
@@ -385,8 +398,8 @@ export function createJobs(g,api){
    g.places?.say?.(m.title,m.name+' has taken this on. You can do it together.',{kind:jobById(m.id)?.main?'Main story':'Side quest',reading:true,time:7,note:'Stand beside '+m.name+' to join, or join in the menu',aside:true})
   }
   if(m.op==='done'&&g.mode!=='dialog'){
-   const gain=bundleText(m.reward)
-   g.places?.say?.(m.title,m.after||'Job complete.',{kind:'Completed',reading:true,time:7,note:gain?'Received '+gain:''})
+   const gain=bundleText(m.reward),lesson=m.id==='still.colours'&&jobById(m.id).steps.at(-1).log
+   g.places?.say?.(m.title,m.after||'Job complete.',{kind:'Completed',reading:true,time:7,note:lesson||(gain?'Received '+gain:'')})
   }
  }
 

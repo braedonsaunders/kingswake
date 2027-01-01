@@ -99,7 +99,9 @@ export function westWaters(scene,chart,g,palette){
    const b=new Mason(),fire=new Mason()
    lantern(b);lamp=b.finish(palette)
    lamp.position.set(ridgeLamp.x,chart.height(ridgeLamp.x,ridgeLamp.z),ridgeLamp.z)
-   fire.facets('fire',0xffac36,0,1.47,0,.058,.128,.055,7)
+   fire.round('brass',brass,0,1.35,0,.044,.024,.026,9)
+   fire.round('hemp',0x2f180c,0,1.37,0,.013,.048,.009,6)
+   lathe(fire,'fire',0xff9126,0,1.398,0,[[.009,0],[.032,.02],[.04,.06],[.024,.11],[.008,.172],[0,.201]],10)
    flame=fire.finish(palette)
    glow=glowball(0xffad48,6);glow.position.y=1.47
    lamp.add(flame,glow);scene.add(lamp)
@@ -108,6 +110,8 @@ export function westWaters(scene,chart,g,palette){
    const d=eye.distanceTo(lamp.position)
    lamp.visible=d<460
    flame.visible=glow.visible=!!book?.done['haddo.light']
+   flame.scale.y=1+.012*sin(18*t)+.009*sin(32*t)
+   flame.position.y=1.35*(1-flame.scale.y)
    glow.material.uniforms.power.value=(.87+.08*sin(t*12))*Math.min(1,d/36)
   }
  }

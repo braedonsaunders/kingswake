@@ -104,6 +104,7 @@ export function makeBeacons(scene,g){
    // A flame seen from beside it is only as big as it is.
    const near=q.o.far?T.MathUtils.smoothstep(dist,120,260):q.o.flame?.14+.86*T.MathUtils.smoothstep(dist,14,95):1
    let val=on?q.lit*(q.o.night?night:.1+.9*night)*flicker*near:0
+   if(q.o.bay)val*=1+1.85*T.MathUtils.smoothstep(dist,75,320)
    if(q.o.sweep&&eye){
     const power=on?q.lit*night**1.65:0
     const a=g.clock*q.o.sweep,dx=Math.cos(a),dz=-Math.sin(a),reach=q.o.reach||2600

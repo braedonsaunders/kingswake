@@ -23,12 +23,12 @@ export function stoppedByChain(land,from,to,h){
  return Math.min(a,b)<edge&&Math.max(a,b)>-edge
 }
 
-// Warren Bay. The shoals split the narrows into four wet cuts. Keep the
+// Warren Bay. The shoals split the narrows into five wet cuts. Keep the
 // whole sounding line under watch, even where a dugout can barely float.
 export const warren={
  x:-32420,north:1500,south:3400,
  cuts:[[2087,2217],[2310,2429],[2558,2594],[2598,2742],[3276,3322]],
- stations:[[-32530,2167],[-32456,2337],[-32466,2681],[-32372,2375]],
+ stations:[[-32530,2167],[-32456,2337],[-32451,2625],[-32372,2390]],
  voice:{
   west:'Six trips with the casks. A little voice through the boards asked me for a drink. Six chances I had.',
   reason:'We watered the iron ship at Sylhaven. My people will hear it from me. No strangers through the lamps.',

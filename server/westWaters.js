@@ -1,3 +1,4 @@
+import {warren} from '../shared/sluice.js'
 import {hulls} from '../shared/navy.js'
 import {jobById} from '../shared/jobs.js'
 import {siteById} from '../shared/sites.js'
@@ -16,11 +17,11 @@ export function westBook(world,p,fresh){
   if([ship.hull,...ship.owned||[]].some(id=>hulls[id]?.tier>=4))b.warren=true
  }
  for(const port of world.atlas.ports){
-  if(port.x> -32420&&(known.has(port.id)||p.tales?.some(t=>t.startsWith('met.'+port.id+'.'))))b.warren=true
+  if(port.x>warren.x&&(known.has(port.id)||p.tales?.some(t=>t.startsWith('met.'+port.id+'.'))))b.warren=true
  }
  for(const id of Object.keys(b.done)){
   const j=jobById(id),giver=j?._giver.place
-  if(['oak','bell','pine'].includes(giver)||siteById.get(giver)?.settle?.race==='elf')b.warren=true
+  if(['oak','bell','pine'].includes(giver)||siteById.get(giver)?.settle?.race==='elf'||siteById.get(j?._place)?.settle?.race==='elf')b.warren=true
  }
  const line=b.open['corkwater.line']
  if(line?.s===3){line.s=5;line.supper=3}

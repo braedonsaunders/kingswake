@@ -13,6 +13,7 @@ import {district,roomDoor} from './streets.js'
 import {townJobs} from './townJobs.js'
 import {townSite,choiceBlock} from './jobChecks.js'
 import {talkReach,townKey} from './citizens.js'
+import {herbsNear,standing} from './herbs.js'
 import {streetTime,stopped} from './rounds.js'
 
 // Side quests written in the region files. Both sides read the same plan;
@@ -408,7 +409,6 @@ export function placeChanges(w,placeId){
 
 // Only the two hands that have done the work can ask Sella for the boat.
 // The journal follows the next unpicked willow if somebody reached it first.
-import {herbsNear,standing} from './herbs.js'
 const banks=new WeakMap()
 function supper(entry,chart,w){
  if(entry.id!=='corkwater.line'||entry.index!==5||entry.record?.supper===3)return

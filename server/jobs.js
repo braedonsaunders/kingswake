@@ -772,11 +772,12 @@ export function jobAction(world,p,a){
  }
 
  if(op!=='step')return
- if(p.travel&&roadThreat(w,p.travel)&&step.do!=='choose')return fail('Get clear of the fighting.')
+ const lamp=id==='haddo.light'&&step.do==='find'
+ if(p.travel&&roadThreat(w,p.travel)&&step.do!=='choose'&&!lamp)return fail('Get clear of the fighting.')
 
  if(step.do==='find'){
   if(step.rite)return fail(step.label)
-  if(id==='haddo.light'&&!denSeason(world.atlas,dens.borrower,w.time,w))
+  if(lamp&&!denSeason(world.atlas,dens.borrower,w.time,w))
    return fail('The lamp is lit at dusk. Come back when the shadows grow long.')
   if(p.travel?p.travel.swim:!step.afloat||!p.ship?.active)return fail(step.afloat?'Come alongside in a boat.':'Stand on land first.')
   const spot=locateJob(entry,p,w.time,w)

@@ -121,11 +121,21 @@ export function makeWarren(scene,chart,g,palette){
   if(abs(eye.x-warren.x)>900||eye.z<770||eye.z>4170){root.visible=raised=false;return}
   if(!gates.length)assemble()
   root.visible=true
-  const p=g.p,s=p.travel?null:p.ship,q=g.walker||s||p.travel
-  const dx=q.x-warren.x,allow=dx>=0||cleared(p,s,s&&hulls[s.hull].tier)
+  const open=[]
+  for(const p of g.players||[]){
+   const s=p.travel&&!p.travel.aboard?null:p.ship,q=s||p.travel
+   if(!q||!(s?.active||q.row)||abs(q.x-warren.x)>138)continue
+   const pilot=s?.wheel>0&&g.players.find(o=>o.id===s.wheel)
+   const leaving=q.x>warren.x-(s?hulls[s.hull].L:8)&&Math.sin(q.yaw)<0
+   if(q.x>=warren.x||leaving||cleared(pilot||p,s,s&&hulls[s.hull].tier))open.push(q.z)
+  }
+  // The packet, lake traders and followers have standing leave. Use their
+  // visible positions so the spars rise for the same hull a passenger sees.
+  for(const q of g.traffic.live.values())if(abs(q.x-warren.x)<85)open.push(q.z)
+  for(const {at} of g.galleys.list)if(abs(at.x-warren.x)<138)open.push(at.z)
+  for(const s of g.w.province.berths||[])if(s.escort&&abs(s.x-warren.x)<138)open.push(s.z)
   for(const gate of gates){
-   const near=abs(q.z-gate.z)<gate.r+12
-   const lift=allow&&near&&abs(dx)<138
+   const lift=open.some(z=>abs(z-gate.z)<gate.r+12)
    gate.group.visible=abs(eye.z-gate.z)<750
    gate.up=!raised?+lift:MathUtils.damp(gate.up,+lift,lift?1.15:.48,dt)
    for(const arm of gate.arms)arm.rotation.x=-gate.up*1.25

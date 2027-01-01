@@ -22,6 +22,12 @@ export function bow(b,x,y,z){
   })
   strands.forEach((s,i)=>{
    m.cord(s,loose?.016:.014,colors[i],6)
+   // Short unspun fibres break the hard edge where the wool turns.
+   for(let j=1;j<s.length-2;j+=2){
+    const p=s[j],q=s[j+1],a=11*j+2*i
+    const tip=t=>p.map((v,k)=>v+(q[k]-v)*t+(.012+.009*sin(t*PI))*[sin(a+t),cos(a+t),sin(a*2+t)][k])
+    m.tube('plain',colors[(i+1)%3],[tip(0),tip(.62),tip(1)],t=>.0017-.0014*t,3)
+   }
    if(loose){
     const p=s.at(-1)
     for(let j=0;j<5;j++){
@@ -41,4 +47,3 @@ export function bow(b,x,y,z){
  for(let i=-1;i<=1;i++)
   m.cord(steps(20,t=>[.028*i+.017*cos(t*PI*2),.057*sin(t*2*PI),.033+.059*cos(t*2*PI)]),.021,colors[i+1],7)
 }
-

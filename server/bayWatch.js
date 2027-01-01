@@ -2,6 +2,7 @@ import {warren,cleared} from '../shared/sluice.js'
 import {hulls,range,clamp,wrap,bearing} from '../shared/navy.js'
 import {floatable} from '../shared/flotilla.js'
 import {bearingIce} from '../shared/ice.js'
+import {helmsman} from './mates.js'
 import {hasFlag} from '../shared/colours.js'
 
 const calls=new WeakMap(),h=hulls.mackinaw
@@ -29,8 +30,9 @@ export function watchBay(world,dt){
   if(p.travel?!q.row||q.seat:!q.active||q.lift||p.mate)continue
   const s=p.travel?null:q,d=warren.x-q.x
   if(d<0||d>385||q.z<1480||q.z>3420)continue
-  const pass=cleared(p,s,s&&hulls[s.hull].tier)
-  if(!pass||!p.jobs.warren&&d<170)hail(world,p,s,d,pass)
+  const pilot=s&&active.get(helmsman(world,s))||p
+  const pass=cleared(pilot,s,s&&hulls[s.hull].tier)
+  if(!pass||!pilot.jobs?.warren&&d<170)hail(world,pilot,s,d,pass)
   if(!pass)(boats??=[]).push(q)
  }
  if(!near){delete f.warren;return}

@@ -11,7 +11,7 @@ import {articles} from '../shared/anchorages.js'
 import {piratePass} from './encounters.js'
 import {refuge,harbourPeace} from '../shared/encounters.js'
 import {recoverCrew} from './kitOut.js'
-import {stoppedByChain,checkedAtWarren} from '../shared/sluice.js'
+import {stoppedByChain,checkedAtWarren,warren} from '../shared/sluice.js'
 import {nearPost,gateEnds} from '../shared/rovers.js'
 import {callAt,carryPost} from './seaPosts.js'
 import {strikeBattery,train} from './harbourBattery.js'
@@ -1881,7 +1881,7 @@ function step(w,s,h,helm,pilot){
     break
    }
   }
-  if(!ai&&checkedAtWarren(w.active.get(s.id),s,q,h)){
+  if(!ai&&q.x>warren.x-h.L&&s.x<=warren.x&&checkedAtWarren(w.active.get(helmsman(w,s))||w.active.get(s.id),s,q,h)){
    // Lay the sails down and back water on the sweeps. Keep the helm
    // free so even a deep ship can come round in the narrow channel.
    s.passage=s.pilot=false;s.sail=s.oars=s.canvas=0;s.warp=1;s.turn=0
