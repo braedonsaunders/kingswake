@@ -1,3 +1,7 @@
+import {fogAt} from '../shared/fog.js'
+import {bearingIce} from '../shared/ice.js'
+import {isNight} from '../shared/talk.js'
+import {putFighter} from './jobs.js'
 import {timber,dens,gifts,remembered,awake} from '../shared/greatBeasts.js'
 import {attacks,animalSpec} from '../shared/hunt.js'
 import {distance} from '../shared/rules.js'
@@ -11,10 +15,14 @@ const leader=(game,e)=>game.hunt.animals[e.group+'/0']
 const fire=(game,p)=>p.tool==='lantern'||nearWarmFire(game.w,p)||game.w.fields?.some(f=>f.k==='firepot'&&f.land<=game.w.time&&f.until>game.w.time&&distance(f,p)<6)
 
 function wake(game,den,i){
- const a=dens[den],kind=i?'wolf':den,s=animalSpec(kind),group='den:'+den,id=group+'/'+i
+ const a=dens[den],kind=i?'wolf':a.kind||den,s=animalSpec(kind),group='den:'+den,id=group+'/'+i
  const x=a.x+(i?sin(i*2)*6:0),z=a.z+(i?cos(i*2)*6:0)
  const e={id,index:i,den,group,kind,name:i?'Timber wolf':a.name,beast:true,scale:1,
-  hp:s.hp,maxHp:s.hp,x,z,y:game.t.height(x,z),yaw:Math.PI,beat:0,speed:0,next:0,calmness:1,stage:0}
+  hp:s.hp,maxHp:s.hp,x,z,y:a.water?-.44:game.t.height(x,z),yaw:Math.PI,beat:0,speed:0,next:0,calmness:1,stage:0}
+ if(a.gift&&game.w.denWounds?.[id])Object.assign(e,game.w.denWounds[id])
+ if(a.handler&&!game.w.enemies.some(o=>o.handler===den)&&!(game.w.taken[group]>game.w.time)){
+  putFighter(game.world,'bandit',{x:x-2,z,y:game.t.height(x-2,z)},group,1,{handler:den,name:'Bear handler'})
+ }
  game.hunt.animals[id]=game.w.tracks[id]=e
  game.hunt.herds.set(id,{...a,kind})
  return e
@@ -25,13 +33,16 @@ export function surveyDens(game,players){
  for(const [kind,a] of Object.entries(dens)){
   const id='den:'+kind+'/0',e=hunt.animals[id]
   if(!e&&w.taken[id]>now)continue
-  const local=players.filter(q=>distance(q,a)<a.r+80)
+  const local=players.filter(q=>q.hp>0&&!q.down&&(!q.row&&!q.swim||a.water)&&!q.aboard&&!q.deck&&distance(q,a)<a.r+80)
+  if(!local.length&&!e)continue
   const dark=!a.dark||now%2400>1200&&now%2400<2280
-  const wanted=dark&&local.some(q=>!remembered(game.world.active.get(q.id),kind))
+  const season=a.water?!bearingIce(game.t,a.x,a.z):a.fog?isNight(now)&&fogAt(now,a.x,a.z).inside>.42:a.rare?isNight(now)&&Math.floor(now/2400)%3===0:dark
+  const wanted=season&&local.some(q=>!a.gift||!remembered(game.world.active.get(q.id),kind))
   if(!e){
    if(!wanted)continue
    for(let i=0;i<=(a.pack||0);i++)wake(game,kind,i)
   }else if(e.hp<=0?now>e.fell+2:!wanted&&(!e.target||!dark)){
+   if(a.handler)w.enemies=w.enemies.filter(o=>o.handler!==kind)
    for(const o of Object.values(hunt.animals))if(o.den===kind){
     delete hunt.animals[o.id];delete w.tracks[o.id];hunt.herds.delete(o.id)
    }
@@ -43,6 +54,8 @@ export function surveyDens(game,players){
 // can finish the fight while they are down, or on the walk back from shore.
 export function bloodKill(game,e,p){
  const {world,w}=game,den=dens[e.den],key=den.gift
+ if(!key)return
+ if(w.denWounds)delete w.denWounds[e.id]
  const who=world.active.get(p.id),ids=new Set([p.id,...hitBy(e)])
  if(who)for(const ally of beside(world,who,55,e))ids.add(ally.id)
  for(const id of ids){
@@ -109,6 +122,7 @@ function focus(e,players,home){
 }
 
 export function hideDamage(e,p,n,now){
+ if(!dens[e.den].gift)return n
  if(e.kind==='irontusk'){
   const front=cos(heading(e,p)-e.yaw)>.52
   return round(n*(e.caught>now?front?1.15:1.9:front?.46:e.open>now?1.2:.84))
@@ -144,12 +158,22 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm}){
  const now=game.w.time,home=dens[e.den],chief=leader(game,e),s=animalSpec(e.kind)
  e.speed=0
  if(e.stun>now)return
+ if(home.water){
+  const boat=game.w.skiffs?.[e.tow]
+  if(boat&&e.pull>now&&distance(e,boat)<6){
+   const a=heading(e,home)
+   e.yaw=distance(e,home)>9?a:e.yaw
+   stride(game,e,e.yaw,.22)
+   return
+  }
+  if(e.tow){delete e.tow;e.next=now+5}
+ }
  const p=e.wind?players.find(q=>q.id===e.target):focus(e,players,home)
  if(e.index&&(!chief?.hp||e.flee>now)){
   if(distance(e,home)<home.r)stride(game,e,heading(chief||home,e),.61)
   return
  }
- if(!p||shelter(game.w,p)||distance(e,home)>home.r||distance(p,home)>home.r){
+ if(!p||!home.water&&shelter(game.w,p)||distance(e,home)>home.r||distance(p,home)>home.r){
   calm(e);e.calmness=1;e.wait=0
   if(distance(e,home)>2)stride(game,e,heading(e,home),.34)
   return
@@ -164,7 +188,14 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm}){
   calm(e);e.next=now+.8
   return circle(game,e,a,d,9,stride)
  }
- if(e.wind)return strike(game,e,p,refs)
+ if(e.wind){
+  if(home.water&&p.row&&now>=e.launch&&d<3.8){
+   e.tow=p.row;e.pull=now+4.5;e.swung=now;e.wind=e.launch=0
+   e.yaw=heading(e,home)
+   return
+  }
+  return strike(game,e,p,refs)
+ }
  if(e.open>now||e.swung+.45>now)return
  if(!e.target){
   if(d>s.warn||e.index&&!chief.target)return
@@ -177,7 +208,7 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm}){
  e.warn=0;e.calmness=0
  if(!e.index){
   const stage=e.hp<=.31*e.maxHp?2:e.hp<=.66*e.maxHp?1:0
-  if(stage>e.stage&&!(e.call+5>now)){
+  if(home.gift&&stage>e.stage&&!(e.call+5>now)){
    e.stage=stage
    if(!home.pack){e.warn=now+.78;e.next=e.warn;e.yaw=a;return}
    e.call=now;e.open=e.next=now+1.85;e.yaw=a
@@ -189,6 +220,7 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm}){
  const face=cos(heading(p,e)-p.yaw)>-.25
  const waiting=home.pack&&!e.index&&face&&d>3&&now<(e.wait||0)+3.6-e.stage*.95
  if(busy||waiting||now<e.next||e.index&&chief.target===p.id&&!chief.stage&&now<chief.next+.3){
+  if(home.water)return
   return circle(game,e,a,d,e.index?6:4.7,stride)
  }
  const bull=e.kind==='irontusk'
@@ -198,7 +230,7 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm}){
  }
  delete e.retreat
  const move=e.index?'leap':d>(bull?3:2.58)?home.moves[0]:home.moves[1+e.beat%3],m=attacks[move]
- if(d>(e.index?4.4:m.speed?bull?16:9:m.reach)||(!bull||!m.speed)&&!refs.visible(game,e,p)){
+ if(d>(e.index?4.4:m.speed?bull?16:9:home.water&&p.row?3.6:m.reach)||(!bull||!m.speed)&&!refs.visible(game,e,p)){
   return stride(game,e,a,min(s.run*.1,d*.24))
  }
  wounded(chief,p.id)

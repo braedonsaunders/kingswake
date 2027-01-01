@@ -28,6 +28,7 @@ import {afflict} from './conditions.js'
 import {interruptEating} from './kit.js'
 import {breakFree} from './justice.js'
 import {guarded} from '../shared/medicine.js'
+import {dens} from '../shared/greatBeasts.js'
 import {hideDamage} from './greatBeasts.js'
 import {hitAnimal,scatter,survey,tickHunt,leaveHunt} from './hunt.js'
 import {animalSpec,bodyHeight} from '../shared/hunt.js'
@@ -1139,7 +1140,7 @@ export function tickCombat(game){
       e.pushX*=.42;e.pushZ*=.42
     }
     if(!e.wild||e.post)continue
-    const c=byRoad.get(e.group)||e.testCamp||(e.jobSpawn&&{id:e.group,x:e.jobSpawn.cx,z:e.jobSpawn.cz,radius:e.jobSpawn.r||36,facing:0})
+    const c=byRoad.get(e.group)||e.testCamp||e.handler&&{...dens[e.handler],id:e.group,radius:32,facing:0}||(e.jobSpawn&&{id:e.group,x:e.jobSpawn.cx,z:e.jobSpawn.cz,radius:e.jobSpawn.r||36,facing:0})
     if(c&&(fighters[e.kind]||e.beast)&&(e.sore>game.w.time||players.some(p=>distance(p,c)<70)))fight(game,e,c,c.faction?players.filter(p=>!passage(game.world,p,e.faction||c.faction)):players)
   }
   remember(game)

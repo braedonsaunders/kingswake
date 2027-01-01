@@ -1,3 +1,4 @@
+import {launch,pull} from '../shared/skiffs.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
@@ -183,4 +184,42 @@ test('two swords can finish Iron-Tusk through blocks and parries',()=>{
  assert.ok(moves.size>=2)
  assert.equal(e.hp,0)
  assert.ok(team.every(p=>p.gifts.beastward))
+})
+
+test('a hunter can walk back after a defeat without losing the wounds already dealt',()=>{
+ const {team:[p],world,game,e,tick,beast}=hunters('redthroat',1)
+ hitAnimal(game,e,p.travel,110)
+ const q=p.travel
+ p.travel=null;tick(10)
+ assert.ok(!beast())
+ p.travel=q;tick(8)
+ assert.equal(beast().hp,e.hp)
+ assert.equal(world.w.province.denWounds[e.id].hp,e.hp)
+})
+
+test('bear handlers, ruin hounds and the fog bank all keep their own hours',()=>{
+ for(const kind of ['pound','warbear']){
+  const {game,e}=hunters(kind,1)
+  assert.equal(e.kind,'warbear')
+  assert.equal(game.w.enemies.filter(o=>o.handler===kind).length,1)
+ }
+ assert.ok(!hunters('barrowhound',1,640).e)
+ assert.ok(hunters('barrowhound',1,1600).e)
+ assert.ok(!hunters('pines',1,1600).e)
+ assert.ok(hunters('pines',1,9350).e)
+})
+
+test('a snapper takes a canoe under the shell, pulls it and releases it',()=>{
+ const {world,w,den,team:[p],tick,beast}=hunters('vesksnapper',1,545)
+ const b={...launch(den.x,den.z+6,0),id:'test'}
+ w.province.skiffs={test:b}
+ Object.assign(p.travel,{row:'test',seat:0,y:-.5})
+ let pulled=false
+ for(let i=0;i<90;i++){
+  tick()
+  pull(b,{},.1,{chart:world.atlas,land:w.province,sea:b})
+  if(beast()?.tow){pulled=true;assert.ok(b.sea<=.35)}
+ }
+ assert.ok(pulled&&b.z<den.z+4)
+ assert.ok(!beast().tow)
 })

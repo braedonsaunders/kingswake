@@ -7,7 +7,7 @@ import {beast} from './beasts.js'
 const {sin,cos,min,max,hypot,atan2,PI}=Math
 export function approachDens(q){
  for(const [kind,a] of Object.entries(dens))if(hypot(q.x-a.x,q.z-a.z)<620){
-  for(const k of a.pack?[kind,'wolf']:[kind]){
+  for(const k of a.pack?[kind,'wolf']:[a.kind||kind]){
    const p=beast(k)
    if(!p.ready)bump('beast:'+k,PRI.FIRST)
   }
@@ -97,7 +97,7 @@ export function oldBlood(g,send,chart){
  function draw(ctx,camera,text,leader){
   const {p,w}=g,t=w.time,x=innerWidth*.5,y=innerHeight
   const foot=y*.96-min(64,max(38,x*.085))-45
-  if(leader){
+  if(leader&&dens[leader.den]?.gift){
    const a=leader,h=a.hp/a.maxHp
    const line=a.caught>t?'Antlers caught':a.call+1.9>t?'Calling the pack':a.open>t?'Exposed':h>.95?'Unhurt':h>.66?'Blood drawn':h>.31?'Wounded':'Failing'
    text(a.name+'   ·   '+line,x,foot,'#edd9b6',18)

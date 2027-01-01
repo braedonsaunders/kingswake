@@ -3,7 +3,23 @@ export const gifts={
  packscent:{name:'Pack-Scent',cost:2.3,line:'Hold comma to follow fresh scent. Tap it to scatter beasts and rally friends.'},
  beastward:{name:'Beast-Ward',cost:1.6,line:'Hold comma to feel wild animals and pass among them in peace.'}
 }
+const bear={kind:'warbear',name:'War-bear',voice:'bear',r:33,handler:true,
+ hint:'The handler watches the road. Keep clear of the saddle.',
+ moves:['rush','swipe','maul','swipe'],
+ quarry:{hp:245,body:[.52,.96,1.5],head:[.99,1.3,.35],warn:14,run:6,meat:12,skin:['bearskin',2]}}
+const hound={kind:'barrowhound',name:'Barrow-hound',voice:'dog-bark',dark:true,r:32,
+ hint:'Something in the mist is wearing a collar.',
+ moves:['leap','tear','rake','tear'],
+ quarry:{hp:104,body:[.32,.63,1.09],head:[.7,1.08,.25],warn:18,run:8.2,pelt:1}}
 export const dens={
+ warbear:{...bear,x:-28314,z:3300},
+ pound:{...bear,x:-33454,z:-3064},
+ barrowhound:{...hound,x:-25436,z:-769,rare:true},
+ pines:{...hound,x:-13398,z:926,fog:true},
+ vesksnapper:{name:'Reed-Hold snapper',x:-28696,z:513,r:78,water:true,voice:'slap',
+  hint:'Keep beside the shell for shelter. Pull hard at the oars to break free.',
+  moves:['snap','snap','sweep','snap'],
+  quarry:{hp:192,body:[.73,1.03,.96],head:[1.22,.82,.25],warn:24,run:3.6,meat:9,hide:2}},
  irontusk:{name:'Iron-Tusk',gift:'beastward',x:-28348,z:3154,r:60,
   hint:'He lowers his head before the charge. Lead him into heavy timber and cut at his flank.',
   moves:['gore','sweep','stamp','toss'],voice:'moose',
@@ -24,6 +40,7 @@ export function timber(v,x,z,r){
  return stakes.find(o=>!v.felled?.[o.id]&&Math.abs(o.x-x)<2+r&&Math.abs(o.z-z)<.19+r)
 }
 export const greatBlows={
+ snap:{pose:'rush',wind:1.18,lock:.53,reach:2.28,damage:21,rest:1.88,label:'Snap',sound:'slap'},
  gore:{pose:'charge',wind:1.55,lock:.74,reach:2.54,damage:41,rest:2,label:'Charge',sound:'moose',speed:12,heavy:true},
  sweep:{pose:'sweep',wind:1.13,lock:.5,reach:3.04,damage:23,rest:1.32,label:'Antlers',sound:'huff',arc:-.52},
  stamp:{pose:'stamp',wind:1.26,lock:.65,reach:2.72,damage:29,rest:1.58,label:'Stomp',sound:'stomp',arc:-1,heavy:true},
