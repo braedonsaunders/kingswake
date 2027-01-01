@@ -138,6 +138,7 @@ export const comfort=b=>Math.min(12,[...new Set(b?.furniture?.map(f=>f.kind))].r
 export const timed=k=>['rest','edge','both','tools','fed'].includes(k)
 export const duration=(b,seconds)=>seconds+comfort(b)*15
 export function useError(w,p,b,id,t=nextTier(p,id),binding=t){
+ if(id==='hawkfeather'&&!p.gifts?.windcall)return 'Win the Gale-Breaker’s feathers'
  const [,,,,key,n]=recipes[id],need=needOf(p,id,t),cost=costOf(p,id,t,binding)
  if(isArmour(key)&&makes[armour[key].make]?.issued&&!armourTier(p,key))return makes[armour[key].make].source
  if(ownedTier(p,id)>=BEST||id==='elfbow'&&ownedTier(p,id)>=7)return 'This is as good as it gets'

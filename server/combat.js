@@ -1,3 +1,4 @@
+import {summitWind} from '../shared/grove.js'
 import {spellHit,enemyCast,spellStop} from './magic.js'
 import {flight} from '../shared/spells.js'
 import {powerAt,regionTier,enemyPower} from '../shared/ladder.js'
@@ -43,7 +44,7 @@ import {hitAnimal,scatter,survey,tickHunt,leaveHunt} from './hunt.js'
 import {animalSpec,bodyHeight} from '../shared/hunt.js'
 import {guns,isGun,bayonet,rounds,spare,loadTime} from '../shared/arms.js'
 import {blows,choice,windUp,replyTime} from '../shared/combat.js'
-import {arc,bowVelocity,bowRange,campObstacle,campPoint,chainWindow,costs,fighters,focusTime,gravity,mastery,shelter} from '../shared/combat.js'
+import {arc,looseArrow,bowRange,campObstacle,campPoint,chainWindow,costs,fighters,focusTime,gravity,mastery,shelter} from '../shared/combat.js'
 import {campTask,coverSpots} from '../shared/campLife.js'
 import {waypoint} from '../shared/bell.js'
 import {outlawTick,ignite,cutRope,alarm,checkMorale,freePrisoner,spikeGun,tripChute} from './outlaws.js'
@@ -215,6 +216,13 @@ export function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
   }else if(!e.contact&&(!e.danger||head||e.open>game.w.time))recoil(e,wound,game.w.time)
   if(e.beast){
     if(kind==='pierce'&&bowLike(p.tool)&&!e.target&&!(e.flee>game.w.time)&&n>=35)n+=14
+    if(at.mend&&e.den==='galebreaker'&&!e.pinned){
+      e.pinned=true
+      e.wind=e.launch=e.running=0
+      e.open=e.next=game.w.time+3.8
+      delete e.aim
+      game.emit({type:'shoreHit',sound:'snap',at})
+    }
     if(e.den&&!e.index)n=hideDamage(e,p,n,game.w.time,game,!gun&&kind!=='pierce',kind)
     hitAnimal(game,e,p,n,p.tool==='knife'&&['cut','counter','heavy'].includes(kind))
     emit(game,kind,{id:p.id,enemy:e.id,beast:true,at,n,gun,head:head||undefined,wound,fatal:e.hp<=0})
@@ -465,7 +473,6 @@ export function combatAction(game,p,a){
   if(bowLike(p.tool)&&!p.gear[p.tool])return game.msg('Make a bow first  ·  C','',p.id)
   if(bowLike(p.tool)){
     const cross=p.tool==='crossbow',focused=state.aimAt!=null&&now-state.aimAt>=focusTime
-    const v=bowVelocity(p.yaw,p.pitch,cross?64:p.keeps?.includes('gilt')?48:undefined)
     game.cool.set(p.id,now+(cross?arms.crossbow.delay:.64))
     state.aimAt=now
     if(game.loose?.(p,a.at))return game.emit({type:'swing',id:p.id,tool:p.tool,step:state.step})
@@ -473,7 +480,9 @@ export function combatAction(game,p,a){
     if(lit)delete p.kindled
     const arrow=lit?'firearrow':arrows.includes(p.arrowKind)&&p.goods?.[p.arrowKind]>0?p.arrowKind:'plain'
     if(!lit&&arrow!=='plain'&&!--p.goods[arrow])p.arrowKind='plain'
-    fire(game,p,point(p,1.61),v,(cross?arms.crossbow.reach:bowRange)/hypot(v.x,v.y,v.z),Math.round((cross?focused?56:40:focused?35:21)*edgeFactor(p,p.tool)*(p.workshop?.edge>now?1.2:1)),arrow)
+    const {v,speed}=looseArrow(p,arrow,summitWind(game.w,game.t,p,now))
+    const range=(cross?arms.crossbow.reach:bowRange)*(arrow==='hawkfeather'?1.6:1)
+    fire(game,p,point(p,1.61),v,range/speed,Math.round((cross?focused?56:40:focused?35:21)*edgeFactor(p,p.tool)*(p.workshop?.edge>now?1.2:1)),arrow)
   }else{
     const arm=arms[p.tool],cost=(power?costs.heavy:costs.light)*(p.tool==='maul'?1.34:p.tool==='knife'?.66:1)
     if(p.stamina<cost)return
@@ -506,7 +515,15 @@ function intercept(a,b,target){
   const ahead=s*(up?.18:f),y=up?1.49:h
   const head=cylinder(a,b,{x:target.x+sin(target.yaw)*ahead,y:target.y,z:target.z-cos(target.yaw)*ahead},
     hr*s,hr*s,(y-hr)*s,(y+hr)*s,0)
-  return head&&(!body||head.u<body.u)?{...head,snout:true}:body
+  const first=head&&(!body||head.u<body.u)?{...head,snout:true}:body
+  if(target.kind!=='galebreaker'||target.pinned)return first
+  // The middle finger carries the patch. Folded, it lies by the
+  // shoulder. In a stoop it is a full arm's length beyond the wrist.
+  const air=target.phase==='fly',side=air?3.67:1.72,front=air?0:.45
+  const c=cos(target.yaw),u=sin(target.yaw)
+  const at={x:target.x-c*side+u*front,y:target.y,z:target.z-u*side-c*front}
+  const sail=cylinder(a,b,at,air?.82:.57,.73,air?.45:.81,air?3.12:2.69,target.yaw)
+  return sail&&(!first||sail.u<first.u)?{...sail,mend:true}:first
 }
 function cylinder(a,b,target,width,length,low,high,yaw){
   const c0=cos(yaw),s0=sin(yaw),x=b.x-a.x,z=b.z-a.z,dy=b.y-a.y
@@ -535,11 +552,15 @@ function advance(game,shot){
   const a=shot.spell?flight(shot.spell,shot.spell.start+shot.t):arc(pos,v,shot.t)
   shot.t=min(life,shot.t+.1)
   const b=shot.spell?flight(shot.spell,shot.spell.start+shot.t):arc(pos,v,shot.t)
-  let hit=null,victim
+  let hit=null,victim,turn
   const targets=shot.spell?.spell==='light'?[]:source.wild?standing(game):opponents(game,source)
   for(const t of targets){
     if(shot.spell&&(t.spar||!source.wild&&(game.active.has(t.id)||t.contact&&game.world.watch.contacts.get(t.id)?.t.friend)))continue
     if(t.hp<=0||source.wild&&!source.group?.startsWith?.('raid:')&&shelter(w,t))continue
+    if(source.wild&&!shot.spell&&!shot.turned&&t.sideWind>w.time&&!t.swim&&!t.deck&&!t.row){
+      const gust=cylinder(a,b,t,6,6,-4,6,0)
+      if(gust&&(!turn||gust.u<turn.u))turn={...gust,by:t}
+    }
     const q=intercept(a,b,t)
     if(q&&(!hit||q.u<hit.u)){hit=q;victim=t}
   }
@@ -554,6 +575,17 @@ function advance(game,shot){
     if(!stop&&victim?.contact)emit(game,'stick',{shot:id,at:hit,ground:false})
     spellHit(game,shot,stop||hit||b,stop?null:victim,targets,defend)
     return false
+  }
+  // Change the course of the same shaft at the first edge of the wind.
+  // Cover and a nearer hit still win. Never turn a spell or a friendly shot.
+  if(turn&&(!hit||turn.u<=hit.u)&&!obstacle(game,a,turn)){
+    const {x,y,z,by}=turn,d=hypot(x-by.x,z-by.z)||1
+    const u=(x-by.x)/d,c=(z-by.z)/d,pos={x,y,z}
+    const v={x:u*12-c*18,y:4,z:c*12+u*18}
+    emit(game,'stick',{shot:id,at:pos,ground:false})
+    Object.assign(shot,{pos,v,id:++game.combat.serial,t:0,life:.65,turned:true})
+    emit(game,'arrow',{shot:shot.id,id:source.id,pos,v,life:shot.life,hostile:true})
+    return true
   }
   const boat=!source.wild&&!source.ally&&boatTrace(game.world,source,a,hit||b)
   if(boat&&boat.s.key!==victim?.boat&&!obstacle(game,a,boat)){
