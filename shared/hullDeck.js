@@ -15,8 +15,8 @@ const breaks={
  barge:[.76,-.88,1.44,-1.55],longbarge:[.81,-1.83,1.79,0],
  gunscow:[.83,-.85,1.02,2.55],brig:[1.23,-.86,.96,3.98],
  crown:[1.75,-1.42,1.42,3.58],frigate:[1.59,-1.48,1.52,5.45],
- launch:[.94,-.7,.68,1.83],tug:[.89,-.8,.87,3.12],
- liner:[1.62,-1.44,1.49,6.66],alligator:[.82,-.65,.97,4.2],packet:[1.09,-.94,1.17,6.95]
+ tug:[.89,-.8,.87,3.12],
+ liner:[1.62,-1.44,1.49,6.66],packet:[1.09,-.94,1.17,6.95]
 }
 export function form(hull){
  const h=hulls[hull],{L,B,H}=h,tall=!!h.tall,c=h.cut||{}
@@ -40,7 +40,7 @@ const flights={
  swift:[.764,.88],mackinaw:[.86,.91],heron:[.79,.92],schooner:[.71,.84],
  scow:[1.14,1.32],trader:[.47,.84],barge:[1.25,1.44],longbarge:[1.17,1.46],
  gunscow:[1.17,1.36],brig:[.53,.78],crown:[.43,.83],frigate:[.42,.79],
- launch:[1.02,1.09],tug:[1.02,1.19],liner:[.5,.92],alligator:[1.2,1.42],packet:[.78,.93]
+ tug:[1.02,1.19],liner:[.5,.92],packet:[.78,.93]
 }
 export function companion(hull){
  const f=form(hull),z=f.half*f.quarter,sill=f.sheer(f.quarter)+.035
@@ -123,10 +123,7 @@ export function shrouds(hull,[m,height],head=height){
  // The little Mackinaw has only one port. Take her after channel
  // past the gun so she can put a plank down on either side of it.
  if(hull==='mackinaw'&&z>0)at=2.77
- // Alligator takes the plank abreast of her signal mast in town.
- // Lead both stays forward, clear of the gun and of a face coming
- // over the rail. The paddle guards are too far aft for the job.
- const pole=hull==='alligator'?z-1.13:z,lines=[]
+ const pole=z,lines=[]
  // Where a channel passes a gunport, carry it above the raised lid.
  // The plate below the deadeye can then lead to either jamb.
  let shelf=0

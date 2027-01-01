@@ -1159,6 +1159,15 @@ function curios(m,c,s,palette,contents){
  }else if(hull==='brig'){
   nightOwl(base.at(0,0,0,-2.26),small)
   turn(small,(o,u,k)=>{o.position.y+=.284-.018*sin(PI*u);o.rotation.set(-.05-.196*u,-2.94+1.01*u,.21*sin(18*k)*u,'YXZ')})
+ }else if(hull==='sovereign'){
+  base.round('brass',gilt,0,0,0,.173,.091,.165,20)
+  base.round('plain',0x213937,0,.09,0,.146,.01,.146,20)
+  for(let i=0;i<8;i++){
+   const a=i*Math.PI/4
+   base.beam('brass',gilt,[.11*Math.sin(a),.102,.11*Math.cos(a)],[.144*Math.sin(a),.102,.144*Math.cos(a)],.01)
+  }
+  small.beam('brass',gilt,[0,.12,-.127],[0,.12,.127],.022)
+  turn(small,(o,u)=>{o.rotation.y=u*6.28})
  }else if(hull==='crown'){
   base.round('brass',gilt,0,0,0,.116,.056,.076,18)
   base.round('brass',gilt,0,.054,0,.076,.119,.144,18)
@@ -1171,16 +1180,6 @@ function curios(m,c,s,palette,contents){
  }else if(hull==='frigate'){
   small.put('hat_felt',0,0,0,Math.PI+.12,1.07)
   turn(small,(o,u)=>{o.position.y+=.144*u;o.rotation.z=-u*.51})
- }else if(hull==='launch'){
-  small.round('plain',0x29696c,0,0,0,.085,.133,.088,15)
-  small.round('brass',gilt,0,.133,0,.102,.037,.043,14)
-  small.round('plain',walnut,0,.17,0,.017,.021,.017,9)
-  small.tube('plain',0x29696c,[[.065,.041,0],[.12,.071,0],[.153,.151,0]],t=>.031-.017*t,9)
-  small.cord([[-.05,.042,0],[-.133,.038,0],[-.135,.137,0],[-.06,.13,0]],.014,walnut,6)
-  turn(small,(o,u)=>{o.position.x+=u*.044;o.position.y+=.333*u;o.position.z+=.056*u;o.rotation.z=-u*1.08})
-  const tea=new Mason()
-  tea.tube('plain',0x80380e,[[0,0,0],[.013,-.038,0],[.013,-.179,0]],.008,6)
-  turn(tea,(o,u)=>{o.visible=u>.96;o.position.x+=.241;o.position.y+=.269;o.position.z+=.056})
  }else if(hull==='tug'){
   base.round('oak',walnut,0,0,0,.154,.116,.144,14)
   for(const e of [-1,1]){
@@ -1203,18 +1202,6 @@ function curios(m,c,s,palette,contents){
    p.tube('plain',cream,[[0,.119,0],[-e*.069,.092,.031]],.011,7)
   }
   turn(small,(o,u,k)=>{o.position.y+=.06;o.rotation.y=PI*6*k})
- }else if(hull==='alligator'){
-  base.box('brass',gilt,0,0,0,.03,.324,.034)
-  base.box('brass',gilt,0,.304,-.073,.031,.024,.176)
-  small.box('oak',walnut,0,-.012,0,.127,.024,.021)
-  small.box('brass',gilt,.059,-.012,-.026,.024,.026,.074)
-  turn(small,(o,u)=>{o.position.y+=.104;o.rotation.z=u*PI*4})
-  const hook=new Mason()
-  hook.cord([[0,0,0],[0,-.065,0],[.036,-.08,0],[.058,-.041,0]],.012,gilt,8)
-  turn(hook,(o,u)=>{o.position.y+=.125+.145*u;o.position.z-=.137})
-  const line=new Mason()
-  line.cord([[0,0,0],[0,-.18,0]],.006,cream,5)
-  turn(line,(o,u)=>{o.position.y+=.305;o.position.z-=.137;o.scale.y=1-u*.806})
  }else if(hull==='packet'){
   base.box('canvas',0xc59b61,0,0,0,.321,.126,.214)
   base.box('canvas',cream,0,.127,0,.242,.008,.16)
@@ -1388,7 +1375,7 @@ export function* shipCabin(root,b,s,palette,lights=[]){
   else if(s.hull==='brig')wardroom(m,c,list)
   else if(s.hull==='schooner')racer(m,c,list)
   else if(s.hull==='liner')saloon(m,c,list)
-  else if(s.hull==='crown')stateRoom(m,c,list)
+  else if((s.hull==='crown'||s.hull==='sovereign'))stateRoom(m,c,list)
   else{
    seaChest(m.at(c.bed.x,floor,c.bed.z),c.glass.paint,c.glass.cloth)
    furnish(m.at(c.box.x,floor,c.box.z),'chest')
@@ -2101,7 +2088,7 @@ export function companionway(root,b,s,palette,deck){
    for(const u of [-.78,.78])rack.box('oak',maple,u,.11,.21,.061,.53,.066)
    rack.box('brass',gilt,0,.57,.22,1.64,.06,.042)
   }
-  if(s.hull==='crown'){
+  if((s.hull==='crown'||s.hull==='sovereign')){
    // Fold the sail across a rack alongside the sewing bench.
    const rack=m.at(-1.317,y,fore+4.393)
    for(const e of [-1,1]){

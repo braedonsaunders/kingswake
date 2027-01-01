@@ -227,7 +227,7 @@ export function shipDeckPeople(w,s,players=[],fleet=[],opts={}){
   const as=(foe?theirKinds:watchKinds)[i%9]
   const woman=as==='deckhand'
   const nearBlast=hitAge<1.6&&(s.hitZ==null||abs(at.z-s.hitZ)<6.5)
-  const act=nearBlast?{clip:'crouch',prop:null}:shipJobClip(at,t)
+  const act=hulls[s.hull].oared?{clip:at.job==='row'?'row':'sit',run:t}:nearBlast?{clip:'crouch',prop:null}:shipJobClip(at,t)
   const world=toWorld(s,at.x,at.z)
   const {look,hat}=shipDeckLook(i,s.hull,foe,!!at.wet,!!at.cabin)
   const talk=!foe?{ship:s.id,index:i,seed:i,x:at.x,y:at.y,z:at.z,activity:at.job}:undefined

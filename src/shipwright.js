@@ -1765,9 +1765,9 @@ function pullingBoat(root,b,s,k,palette){
  const wheel=[0,H+.12,half*.53,true],oars=[]
  b.tube('oak',honey,[wheel.slice(0,3),[0,H+1.29,wheel[2]]],.052)
  for(const e of sides){
-  const a=new Mason(),x=e*(B*.48),y=H+(raft?.16:.29)
+  const a=new Mason(),x=e*(B*.48),y=H+.38
   for(const z of heavy||square?[-.93,.93]:[0]){
-   a.tube('oak',honey,[[-e*.75,0,z],[e*1.88,0,z]],.043)
+   a.tube('oak',honey,[[-e*(B*.48-.23),0,z],[e*1.88,0,z]],.043)
    a.beam('oak',paint,[e*1.32,0,z],[e*2.09,0,z],.21,.06)
    a.beam('oak',trim,[e*1.94,0,z],[e*2,0,z],.22,.065)
    b.tube('plain',iron,[[x-.07,y-.08,z],[x-.07,y+.07,z],[x+.07,y+.07,z],[x+.07,y-.08,z]],.022)
@@ -1783,7 +1783,7 @@ function pullingBoat(root,b,s,k,palette){
    root.position.set(q.x,motion.y-(q.hp<=0?clamp((worldTime-q.lost)/sinkingTime,0,1)*3:0),q.z)
    root.rotation.set(motion.pitch,-q.yaw,q.heel*.42+motion.roll,'YXZ')
    const stroke=clamp(abs(q.speed)/3,0,1)
-   for(const [m,e] of oars)m.rotation.set(0,e*sin(t*3)*stroke*.49,-e*(.24+stroke*.19*cos(t*3)),'YXZ')
+   for(const [m,e] of oars)m.rotation.set(0,e*sin(worldTime*tau/2.7)*stroke*.31,-e*(.24+stroke*.19*cos(worldTime*tau/2.7)),'YXZ')
    crew.update(q,worldTime,dt,root.rotation.z,helm,away(q.x,0,q.z),list,true,day,[])
   }}
 }

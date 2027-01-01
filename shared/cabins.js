@@ -7,9 +7,7 @@ const cabins=new Map()
 const galleries={
  dreadnought:{trophy:'blockade',table:[0,5.9,3.21,4.6],paint:0x241d25,cloth:0x901e19,lining:0xe7dac5,strake:0xaf7429,panes:13,double:true,lights:[.647,.72,.74,.823,.847,.945]},
  twodeck:{trophy:'banquet',table:[0,5.24,2.52,5.16],paint:0x233b50,cloth:0x75352c,lining:0xeee1c4,strake:0xdab87f,panes:11,double:true,lights:[.658,.745,.775,.86,.89,.962]},
- alligator:{trophy:'winch',paint:0x343f45,cloth:0x874734,lining:0xe8ce9f,strake:0xd18d4d,panes:3,steel:true,lights:[.753,.901]},
  tug:{trophy:'logging',paint:0x89392b,cloth:0x434f4d,lining:0xf2dcb3,strake:0xd9a742,panes:3,steel:true,lights:[.683,.803]},
- launch:{trophy:'tea',paint:0x1a5057,cloth:0x9e6b32,lining:0xf8e7ba,strake:0xdac49a,panes:2,steel:true},
  gunscow:{trophy:'ordnance',paint:0x383e41,cloth:0x783632,lining:0xe4d8bb,strake:0xad633e,panes:3,lights:[.74,.843]},
  longbarge:{trophy:'lumber',paint:0x793622,cloth:0x475549,lining:0xeec18b,strake:0xb98957,panes:6,double:true,table:[1.26,2.61,1.81,1.31],lights:[.683,.784,.841,.94]},
  barge:{trophy:'freight',paint:0x435c3e,cloth:0x9d6543,lining:0xefe1c3,strake:0xc2976b,panes:4,lights:[.659,.742,.82,.915]},
@@ -81,13 +79,11 @@ export function keepsake(s){
   case 'longbarge':return table('Turn the sweep',-.48,.969,.326,.251)
   case 'gunscow':return at('Run out the gun',-.11,.633,end-.216,.323)
   case 'brig':return chest('Call the owl',.194)
-  case 'sovereign':
+  case 'sovereign':return {...at('Turn the compass',1.009,1.017+stateStep(c,list,end),end-.246,.175,.392),shelf:true}
   case 'crown':return {...at('Open the gilt egg',1.009,1.017+stateStep(c,list,end),end-.246,.175,.392),shelf:true}
   case 'frigate':return at('Tip the hat',-.39,1.002,end-.254,.219,.24)
-  case 'launch':return chest('Pour the tea',.157)
   case 'tug':return chest('Split a log',.208)
   case 'liner':return list.length?{...at('Wind the dancers',0,.94,end-.246),shelf:true}:at('Wind the dancers',.435,1.49,end-.72,.207,.294)
-  case 'alligator':return at('Crank the winch',.077,.606,end-.434,.203,.344)
   case 'packet':return table('Stamp the parcel',0,.969,-.144,.183)
   case 'twodeck':return table('Lift the cover',0,.864,-.947,.246)
   case 'dreadnought':return table('Advance the ship',.9,.921,1.126,.251,.419)
