@@ -9,7 +9,7 @@ try{
  await page.goto(url+'/blank')
  await page.evaluate(async()=>{
   const {T,r,photo}=await (await import('/tests/studio.mjs')).studio()
-  const {dressBeasts,beast}=await import('/src/beasts.js'),{makeBird}=await import('/src/wildfowl.js')
+  const {dressBeasts,beast}=await import('/src/beasts.js'),{makeBird,warmBirds}=await import('/src/wildfowl.js')
   dressBeasts(r)
   // A flock shares the two poses even when each bird is at a
   // different point of the stroke. Count actual builds on this device.
@@ -24,6 +24,11 @@ try{
    return node
   }
   const s=new T.Scene();s.background=new T.Color(0x8fa3b0);s.add(new T.HemisphereLight(0xcfe0ff,0x6a5a44,2.6));const k=new T.DirectionalLight(0xfff0d8,4);k.position.set(5,6,8);s.add(k)
+  // Count the sailing samples and the full skins together. Each
+  // posture must be built just once, including the first sighting.
+  const samples=new T.Group()
+  warmBirds(samples,true)
+  s.add(samples)
   const beat=PI=>Array.from({length:6},(_,i)=>({air:true,power:1,beat:i/6*Math.PI*2}))
   const rows=[
    ['heron',[{},{nod:.5},{nod:1.4},{nod:2.35},{nod:-.25,turn:.9},{turn:-1.2,stride:1.2,go:1}]],['heron',beat()],
@@ -36,16 +41,15 @@ try{
   }
   // The sun uses a different material from the painted bird. Exercise
   // the one-vertex sailing samples under that material too.
-  const {warmBirds}=await import('/src/wildfowl.js')
   const {sunShadow}=await import('/src/light.js')
-  const samples=new T.Scene()
-  warmBirds(samples,true)
+  const shadowScene=new T.Scene()
+  shadowScene.add(samples)
   k.castShadow=true
   const sun=sunShadow(r,k,{span:10,reach:25,depth:60})
   sun.follow(new T.Vector3(),k.position.clone().normalize())
   builds.clear()
   r.updateFrame(1/60)
-  sun.draw(samples,c)
+  sun.draw(shadowScene,c)
   if(!builds.has('bird neck'))throw Error('The standing bird did not cast')
  })
  await page.waitForTimeout(300);await page.screenshot({path:process.env.OUT||'birds.png'})

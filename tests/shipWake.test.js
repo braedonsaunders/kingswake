@@ -9,6 +9,25 @@ import {makeIceHulls} from '../src/iceHulls.js'
 import {makeTrails} from '../src/trails.js'
 import {bowStrike,greenWater} from '../src/webgpu/lakeWake.js'
 
+test('The hidden sailing pass prepares real splinters and shot without firing',t=>{
+ yard()
+ const paper={createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){}}
+ globalThis.document={createElement:()=>({getContext:()=>paper})}
+ t.after(()=>{delete globalThis.document})
+ const late={all:true},g={view:{renderer:{late}},p:{},w:{time:660,fleet:{shots:[],events:[]}}}
+ const fx=lakeBattle(new Scene(),g),camera=new PerspectiveCamera()
+ const draw=()=>fx.update(.016,camera,{x:0,z:0,yaw:0},5,[])
+ draw()
+ const samples=fx.group.children.filter(m=>m.userData.approach)
+ assert.deepEqual(samples.map(m=>m.material.name).sort(),['Path of a shot','Round shot','Ship · hull'])
+ assert.ok(samples.every(m=>m.visible&&m.count===0))
+ assert.ok(samples.find(m=>m.material===yard().hull).instanceColor)
+ late.all=false
+ draw()
+ assert.ok(samples.every(m=>!m.visible&&m.count===0))
+ fx.dispose()
+})
+
 test('A shore observer sees and hears the volley just once, even when boarding',t=>{
  // Build ship materials headlessly. Only the smoke needs a canvas.
  yard()
