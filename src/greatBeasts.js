@@ -1,3 +1,5 @@
+import {byRoad} from '../shared/marches.js'
+import {prisonerPoint} from '../shared/campLife.js'
 import {Mason} from './portsMason.js'
 import {Vector3} from 'three'
 import {gifts,dens,stakes,awake} from '../shared/greatBeasts.js'
@@ -45,13 +47,20 @@ function wake(sound){
 }
 
 export function oldBlood(g,send,chart){
- let start,again,held=false,last=0,howl=0
+ let start,again,held=false,last=0,howl=0,sample=0,chosen
  const point=new Vector3(),trails=new Map()
  function up(){
   if(start==null)return
   if(held)send('blood',{hold:false})
   else if(g.p.blood==='packscent'&&g.mode==='play')send('blood',{howl:true})
   start=null;held=false
+ }
+ function cycle(){
+  const p=g.p,all=Object.keys(gifts).filter(k=>p.gifts?.[k])
+  if(!all.length)return
+  const key=all[(all.indexOf(p.blood)+1)%all.length]
+  if(key!==p.blood)send('blood',{choose:key})
+  return gifts[key].name+' · '+gifts[key].line
  }
  function update(keys){
   const p=g.p,t=g.w.time
@@ -64,9 +73,12 @@ export function oldBlood(g,send,chart){
   for(const o of g.players)if(o.howl>t+64&&o.travel&&o.howl>howl){
    howl=o.howl;g.sound.emit('wolf',{at:o.travel,rate:.81,v:1.6})
   }
-  if(!awake(p,'packscent',t)&&!awake(p,'beastward',t)){trails.clear();return}
-  const scent=awake(p,'packscent',t),q=g.walker
-  if(!q)return
+  // Remember the last few seconds even before the hunter raises their head.
+  if(chosen!==p.blood){trails.clear();chosen=p.blood;sample=0}
+  const scent=chosen==='packscent',q=g.walker
+  if(!q||!scent&&!awake(p,'beastward',t)){trails.clear();return}
+  if(t<sample&&sample-t<.3)return
+  sample=t+(p.untilBlood>t?.08:.25)
   function follow(id,at,color,prints){
    if(!at||hypot(at.x-q.x,at.z-q.z)>65)return
    let line=trails.get(id)
@@ -89,7 +101,10 @@ export function oldBlood(g,send,chart){
    for(const e of g.w.province.enemies)if(e.hp>0&&!e.contact&&!e.beast&&!e.surrendered)follow(e.id,e,'#fd8161')
    for(const o of g.players)if(o.id!==p.id&&o.down)follow('fallen'+o.id,o.travel,'#a6ecdf')
    for(const e of Object.values(g.w.province.jobs?.escorts||{}))follow(e.id,e,'#a6ecdf')
-   const goal=g.jobs?.guide()?.target
+   for(const [id,state] of Object.entries(g.w.province.encounters||{})){
+    if(state.spawned&&!state.retired&&!state.freed)follow('camp'+id,prisonerPoint(byRoad.get(id)),'#a6ecdf')
+   }
+   const goal=g.jobs?.guide()?.spot.target
    if(goal?.personKey)follow(goal.personKey,goal,'#a6ecdf')
   }
   for(const [id,l] of trails)if(t-l.steps.at(-1).t>10)trails.delete(id)
@@ -117,6 +132,7 @@ export function oldBlood(g,send,chart){
   if(p.untilBlood>t||p.breath<99||held){
    text(gifts[p.blood].name+'  ·  Breath '+Math.ceil(p.breath)+(p.blood==='packscent'&&p.howl>t?'  ·  Howl in '+Math.ceil(p.howl-t)+'s':''),x,leader?foot-21:foot,'#eec78d',15)
   }
+  if(!g.walker||!awake(p,'packscent',t)&&!awake(p,'beastward',t))return
   ctx.save()
   for(const {steps,color} of trails.values()){
    ctx.fillStyle=ctx.shadowColor=ctx.strokeStyle=color;ctx.shadowBlur=6
@@ -137,7 +153,7 @@ export function oldBlood(g,send,chart){
   }
   ctx.restore()
  }
- return {update,up,draw}
+ return {update,up,draw,cycle}
 }
 
 // The former watch on the burnt shore. Each panel falls about its own

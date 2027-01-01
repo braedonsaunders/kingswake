@@ -1368,6 +1368,7 @@ function press(k){
   else ocean.interact()
  }
  if(k==='KeyQ'&&!g.seats.supper()){if(!takeBite())return note('No food in your pack.')}
+ if(k==='Semicolon'&&g.p.blood)return note(g.oldBlood.cycle())
  if(k==='KeyH')guide()
  if(k==='KeyV'||k==='AltLeft')g.dodgeKey={at:performance.now(),start:posture(g.walker)}
  if(g.p.tool==='shovel'&&['BracketLeft','BracketRight'].includes(k)){const dir=k==='BracketLeft'?-1:1;if(strokes[g.stroke]?.fit==='track'){if(keys.has('ShiftLeft')||keys.has('ShiftRight'))g.trackMost=clamp((g.trackMost??4)+dir,3,48);else g.trackTurn=(g.trackTurn||0)+dir*Math.PI/180;return}g.adjustTool(dir,keys.has('ShiftLeft')||keys.has('ShiftRight'))}
