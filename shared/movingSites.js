@@ -46,6 +46,7 @@ const onFoot=q=>!(q.swim||q.row||q.aboard||q.air||q.deck)
 export function registerMovingSite(spec){
  const {
   id,
+  siteId=id, // A launched vessel belongs to its yard on the map.
   label=id,
   crawler=false,
   reach=32,
@@ -220,7 +221,7 @@ export function registerMovingSite(spec){
   return carrySkiff(s,time,state)
  }
  const craft={
-  id,label,crawler,reach,trackRadius,tie,pose,waveAt,
+  id,siteId,label,crawler,reach,trackRadius,tie,pose,waveAt,
   craftFloor,floor,over,hullHit,carry,sync,reconnect:reconnectPlayer,
   tieSpot,tieSkiff,carrySkiff
  }
