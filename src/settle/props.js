@@ -1,3 +1,4 @@
+import {tornNet} from './corkwater.js'
 import {size} from '../props.js'
 import {graves} from './quietAcre.js'
 import {whitefish} from './saltStair.js'
@@ -187,7 +188,8 @@ export function drawProp(kit,pr,boats){
     log(m,[f*W/2,-.12,.35],[f*W/2,H,-.04],.055,{tint:grey[2],sides:6})
    }
    log(m,[-W/2-.25,H,0],[W/2+.25,H,0],.05,{tint:grey[0],sides:6})
-   if(pr.type==='nets'){
+   if(pr.torn)tornNet(m,W,H)
+   else if(pr.type==='nets'){
     for(const f of [0,PI])net(m.at(0,H,0,f),W,1.36,.19)
     m.put('netheap',-W*.45,0,.5,.4,.9)
    }else{

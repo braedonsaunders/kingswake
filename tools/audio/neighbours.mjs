@@ -137,6 +137,10 @@ function* spokenHere(p,o,heardBy){
  const heard=heardBy.get(o.name)||new Set()
  heardBy.set(o.name,heard)
  const greetings=[['hello',L.hello?.[0]],['again',L.again?.[0]],['pass',passingLine(o)]]
+ if(p.id==='corkwater'){
+  for(const [key,,lines] of L.questions||[])lines.forEach((text,i)=>greetings.push([key+i,text]))
+  for(const key of ['evening','rain','about'])if(L[key])greetings.push([key,L[key][0]])
+ }
  for(const [key,text] of greetings.concat(local?detailLines(p,o,local):[])){
   if(!text||heard.has(text))continue
   heard.add(text)
