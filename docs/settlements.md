@@ -1,14 +1,10 @@
 # Settlements
 
-Settlements across Lake Nipissing are authored as plain data in five region files under `shared/settle/`, planned into standard site records by `shared/settle/kit.js`, rendered on approach by `src/settle/`, and checked by `tools/settle.mjs`.
+Settlements across Lake Nipissing are authored as plain data by chapter under `shared/settle/`, planned into standard site records by `shared/settle/kit.js`, rendered on approach by `src/settle/`, and checked by `tools/settle.mjs`.
 
 ## Files
 
-- `shared/settle/farWest.js` (Region A, `x < -24000`)
-- `shared/settle/west.js` (Region B, `-24000` to `-11000`)
-- `shared/settle/middle.js` (Region C, `-11000` to `8000`)
-- `shared/settle/east.js` (Region D, `8000` to `26000`)
-- `shared/settle/farEast.js` (Region E, `x > 26000`)
+- `shared/settle/westArm.js`, `trail.js` and `openLake.js` hold the chapters in story order.
 - `shared/settle/index.js` exports `regions`, `places`, `placeById`, `settleSites`, `allJobs`
 - `shared/settle/kit.js` turns each place into a `shared/sites.js` plan and computes villager positions and talk trees
 - `src/settle/index.js`, `buildings.js`, `props.js`, `life.js` build distant stand-ins, close-up meshes, interiors, people, and beasts
@@ -102,8 +98,8 @@ To register a bespoke building or prop renderer for a landmark without changing 
 Run before committing any region file:
 
 ```sh
-node tools/settle.mjs          # validate all five regions
-node tools/settle.mjs west     # validate one region (farWest|west|middle|east|farEast or A..E)
+node tools/settle.mjs          # validate all chapters
+node tools/settle.mjs westArm  # validate one chapter (westArm, trail or openLake)
 ```
 
-The validator checks schema, region x-bounds, reserves (`reserveAt`), distances (90 m from sites and other settlements, 500 m from town gates, 6 m from road edges, clear of bandit camps), water/flood elevation and slope under every building, building overlaps, foot reachability from `paths` into every `open: true` building, valid goods/animals, text rules (no em dashes, no duplicates vs other places or `shared/landPlaces.js`), and job/step cross-references. It prints one plain line per fault and exits 0 when clean.
+The validator checks schema, reserves (`reserveAt`), distances (90 m from sites and other settlements, 500 m from town gates, 6 m from road edges, clear of bandit camps), water/flood elevation and slope under every building, building overlaps, foot reachability from `paths` into every `open: true` building, valid goods/animals, text rules (no em dashes, no duplicates vs other places or `shared/landPlaces.js`), and job/step cross-references. It prints one plain line per fault and exits 0 when clean.

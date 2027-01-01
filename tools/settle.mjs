@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Validate settlement files in shared/settle/.
-// Usage: node tools/settle.mjs [farWest|west|middle|east|farEast|A|B|C|D|E]
+// Usage: node tools/settle.mjs [westArm|trail|openLake]
 import {loadAtlas} from '../server/atlas.js'
 import {sites,siteById,reachMark,markAt} from '../shared/sites.js'
 import {floats} from '../shared/skiffs.js'

@@ -22,7 +22,7 @@ Around the lake and down the French River, the banks and islands use Natural Res
 
 From the repository root, run `python3 tools/lidar_lake.py` with NumPy, rasterio and Shapely to cache the source windows under `output/lidar/shore`. Then run `python3 tools/lidar_lake.py pack` to write `public/lake/relief` and `shared/laserIndex.js`. Use an empty cache when the lake outline or the source surveys change.
 
-Each sheet spans 2,304 m. The survey covers islands and a strip about 130 m inland. It keeps metre samples along the shore, two metre samples on the first ledge and exposed rock, and eight metre samples farther back under trees. Heights are in decimetres above the local water level. The river drops through several pools, so the packer measures water levels across sheet boundaries before bringing each reach to the game's common water plane. It keeps crown positions and sizes, with no surface imagery or building models. The finer Highway 64 survey takes precedence at the crossing.
+Each sheet spans 2,304 m. The survey covers islands and a strip about 130 m inland. It keeps metre samples along the shore, two metre samples on the first ledge and exposed rock, and eight metre samples farther back under trees. Heights are in decimetres above the local water level. The river drops through several pools, so the packer measures water levels across sheet boundaries before bringing each reach to the game's common water plane. It keeps crown positions and sizes, with no surface imagery or building models. The finer West Arm survey takes precedence at the crossing.
 
 ## Inland survey
 
@@ -124,4 +124,4 @@ The flying camera and walkers can follow the [Mattawa River](https://www.ontario
 
 Run `python3 tools/mattawa.py <cache-folder>` with the same Python environment to regenerate `shared/mattawaData.js`. An 80 m MRDEM grid continues the 20 m survey into the hills beyond the eastern edge. Heights blend across the overlap outside the buildable area. Beyond the canopy survey, the forest uses nearby stands sampled from the same valley. The construction boundary is unchanged.
 
-The numbered highway centrelines and measured bridge spans are adapted from Statistics Canada’s [National Road Network, Ontario, edition 18.0](https://geo.statcan.gc.ca/nrn_rrn/on/nrn_rrn_on_GPKG.zip), under the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada). The game combines divided carriageways, omits ramps and road and rail overpasses, and adjusts the line and grades for the game world. The [road plan](roads.md) describes how to rebuild them.
+The [road plan](roads.md) describes the cart tracks and surveyed crossings. The lake and terrain surveys are separate from the routes used by travellers.
