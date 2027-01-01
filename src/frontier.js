@@ -521,10 +521,10 @@ function portal(b,plan,leaves=true) {
      const span=w+.85
      for(const f of sides){
       const x=f*(w/2+.104)
-      b.strut(walnut,[x,h-.4,d/2],[x,h+.17,d/2+.36],.128,.143)
-      b.wood(walnut,x,h+.163,d/2+.13,.162,.112,.61)
+      b.strut(walnut,[x,h-.4,d/2],[x,h+.17,d/2+.094],.128,.089)
+      b.wood(walnut,x,h+.163,d/2+.032,.162,.112,.211)
      }
-     for(let j=0;j<3;j++)b.wood(b.style.wood,0,h+.419-.078*j,d/2+.068+.165*j,span,.082,.24,0,.39)
+     b.wood(b.style.wood,0,h+.287,d/2+.042,span,.113,.177,0,.24)
     }
     b.wood(pine,0,h+.235,0,w+.59,.046,d+.012);
     for (const s of sides) b.cyl('iron',bronze,s*(w/2+.095),h+.107,d/2,.034,.024,.034,7,0,Q);
@@ -632,7 +632,12 @@ function gableHead(b,w,h){
  if(id==='orc'){
   for(let i=0;i<7;i++)b.wood(i%2?char:wood,0,h*(i+.5)/7,0,w*(1-(i+.5)/7),h/7,.127)
   for(const f of sides)b.strut(hide,[f*w*.32,.08,.093],[0,h*.7,.093],.24,.088)
-  b.at(0,h*.25,.13,0,()=>{fork(b,h*.47,0);fork(b,h*.47,2)})
+  // Cut the fork in shallow relief so the next roof can abut the gable.
+  b.at(0,h*.25,.124,0,()=>{
+   b.basis.scale(new T.Vector3(1,1,.24))
+   fork(b,h*.47,0)
+   fork(b,h*.47,2)
+  })
  }else if(id==='elf'){
   for(let j=-1;j<=1;j++){
    const H=h*(j?.47:.84),x=j*w*.15,r=w*.062

@@ -67,7 +67,7 @@ export function holdHomes(kit) {
     // The two leaves of the door are hung by whoever draws the town: they move.
     for (const s of sides) b.wood(walnut,s*(door/2+.045),lintel/2,Z,.09,lintel,wall+.06);
     b.wood(walnut,0,lintel+.06,Z,door+.3,.13,wall+.1);
-    b.at(door/2+.42,2.44,d/2+.075,0,() => lantern(b,0,-.12,.06));
+    lantern(b,door/2+.42,2.19,d/2)
     // Gable logs, shorter as they climb, and a roof of split cedar over them.
     const rise = 1.62, eave = H+.1, slope = Math.atan2(rise,w/2);
     for (const s of sides) for (let i = 1; i*step < rise-.1; i++) { const l = w*(1-i*step/rise)+.06; log(b,0,eave+i*step-.03,s*Z,r,l,'x'); b.rock(chink,0,eave+i*step-.12,s*Z,l*.94,step,.09); }
@@ -82,12 +82,12 @@ export function holdHomes(kit) {
     }
     b.wood(shakes[1],.06,eave+rise+.17,0,.26,.035,d+.24,-.5); b.wood(shakes[3],-.06,eave+rise+.17,0,.26,.035,d+.24,.5);
     for(const f of sides){
-     if(b.style.id!=='human')b.at(0,eave,f*(Z+.152),f<0?PI:0,()=>gableHead(b,w,rise))
+     if(b.style.id!=='human')b.at(0,eave,f*(Z+.09),f<0?PI:0,()=>gableHead(b,w,rise))
      b.wood(walnut,f*w*.25,eave+rise*.5+.021,Z+.152,Math.hypot(w/2,rise),.172,.165,-f*slope)
      b.wood(walnut,f*1.54,.17,Z,.86,.26,.32)
-     b.strut(walnut,[f*.786,1.73,Z+.09],[f*.786,2.34,Z+.52],.123,.142)
+     b.strut(walnut,[f*.786,1.73,Z+.09],[f*.786,2.34,Z+.213],.123,.109)
     }
-    for(let j=0;j<3;j++)b.wood(b.style.wood,0,2.55-j*.085,Z+.19+j*.184,2.19,.085,.243,0,.42)
+    b.wood(b.style.wood,0,2.436,Z+.169,2.19,.113,.226,0,.23)
     b.at(f.hearth[0],0,f.hearth[1],Q,() => hearth(b,f.hearth[3],f.hearth[2],5.0))
     // Two beds, so nobody has to sleep on the floor again.
     b.at(f.bed[0],0,f.bed[1],Q,() => bed(b,f.bed[3],f.bed[2]));
@@ -110,7 +110,7 @@ export function holdHomes(kit) {
     const plan = homes.tavern, f = fittings.tavern, H = plan.ceiling, front = plan.d/2;
     floor(b,plan,true); room(b,plan,true);
     gableRoof(b,7.99,5.995,H,2.75,shakes);
-    for (const s of sides) { lantern(b,s*1.62,1.95,front+.02); b.metal(iron,s*1.62,2.3,front-.04,.04,.05,.2); }
+    for (const s of sides) { lantern(b,s*1.62,1.95,front); b.metal(iron,s*1.62,2.3,front-.04,.04,.05,.2); }
     colours(b,-2.9,2.86,front+.05,.62,1.15,rust); colours(b,2.9,2.86,front+.05,.62,1.15,lake);
     b.at(f.hearth[0],0,f.hearth[1],Q,() => hearth(b,f.hearth[3],f.hearth[2],6.9));
     // The bar, its casks and the shelf behind it.
