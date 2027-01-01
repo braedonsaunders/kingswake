@@ -1,0 +1,201 @@
+import {attend} from '../shared/attend.js'
+import {district} from '../shared/streets.js'
+import {createJobs} from '../src/jobs.js'
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {World} from './sailors.js'
+import {doWonder} from '../server/wonders.js'
+import {siteById} from '../shared/sites.js'
+import {tickJobs} from '../server/jobs.js'
+import {contacts,quests} from '../shared/orders/shoalwalkers.js'
+import {rankOf} from '../shared/orders.js'
+import {readJob,ready,stepTarget,jobById,resolvePerson} from '../shared/jobs.js'
+import {bay,nightBoat,piling,sight} from '../shared/shoal.js'
+import {rungOf,climb} from '../shared/ladders.js'
+
+function setup(){
+ const world=new World(),p=world.add('wax','Wax'),{w}=world
+ w.time=600
+ const act=(id,op='step',choice)=>world.action(p,{type:'job',op,id,rev:p.jobs.rev,choice})
+ const target=id=>stepTarget(readJob(id,p.jobs),w.time,w,p.id)
+ function stand(id,over={}){
+  const {x,z}=target(id)
+  p.travel={x,z,y:world.atlas.height(x,z),yaw:0,steps:0,...over}
+ }
+ function tick(n){while(n-->0){w.time=Math.round((w.time+.1)*10)/10;tickJobs(world)}}
+ function steer(id,speed=0){
+  const {x,z}=target(id)
+  p.travel=null
+  Object.assign(p.ship,{x,z,speed,active:true,yaw:nightBoat(w,w.time).yaw})
+ }
+ act('shoalwalkers','joinOrder')
+ return {world,p,w,act,tick,target,stand,steer}
+}
+const low={posture:1},diving={swim:true,depth:1.5,y:-2.09}
+for(const choice of [0,1])test('Lot Fourteen, seven signings and seven personal endings, path '+choice,()=>{
+ const {p,w,act,tick,stand,steer,world}=setup()
+ for(const [i,j] of quests.entries()){
+  const {id}=j
+  w.time=600
+  assert.ok(ready(jobById(id),p.jobs),id)
+  if(i<6)assert.ok(!ready(jobById(quests[i+1].id),p.jobs))
+  stand(id);act(id,'accept')
+  const r=p.jobs.open[id]
+  assert.ok(r,id)
+  const step=()=>readJob(id,p.jobs).step
+  for(const [index,s] of j.steps.entries()){
+   assert.equal(step(),s,id+' step '+index)
+   if(s.do==='choose'||s.do==='ask'){
+    w.time=600;stand(id);act(id,'step',choice)
+    continue
+   }
+   act(id,'step')
+   assert.equal(r.s,index,'No bypass via the journal')
+   switch(s.trick){
+    case 'stern':case 'bolts':case 'legs':stand(id,diving);tick(15);break
+    case 'rope':stand(id,{swim:true,y:-.59});tick(1);break
+    case 'lace':{
+     const q=p.travel,l=rungOf(w.province,world.atlas,q)
+     assert.equal(l.e,'lee')
+     climb(q,1.4,l);tick(21)
+     assert.ok(q.swim&&!q.rung)
+     break
+    }
+    case 'wake':w.time=1510;steer(id,9);tick(30);break
+    case 'shutter':steer(id);tick(70);assert.ok(!p.ship.unlit);break
+    case 'quay':steer(id);if(choice)p.ship.x+=80;tick(26);break
+    case 'lamp':case 'wheel':case 'scale':case 'pole':{
+     stand(id,{y:siteById.get(s.at).y});tick(16)
+     assert.equal(r.s,index,'Proximity cannot operate '+s.use)
+     const place=siteById.get(s.at),mark=place.marks.find(m=>s.use===s.at+'.'+m.id)
+     doWonder(world,p,place,mark,{fail:assert.fail,say(){},tell(){}})
+     tick(s.trick==='wheel'?75:2)
+     break
+    }
+    default:stand(id,low);tick(17)
+   }
+  }
+  assert.equal(p.jobs.done[id]?.e,j.steps.at(-2).options[choice].end,id)
+  assert.equal(rankOf(p,'shoalwalkers'),i<3?1:2)
+  assert.equal(p.keeps.filter(k=>k==='shoal-silk').length,i<3?0:1)
+ }
+})
+test('The alderman hears corks. Stillness saves the approach. Standing up resets it.',()=>{
+ const {p,tick,stand,act}=setup(),id=quests[0].id
+ stand(id);act(id,'accept')
+ const rec=p.jobs.open[id]
+ stand(id);tick(30);assert.equal(rec.s,0)
+ p.travel.posture=1;tick(16)
+ stand(id);tick(6);assert.ok(rec.warn)
+ p.travel.posture=1;tick(12);assert.equal(rec.s,2)
+ stand(id);tick(18);assert.equal(rec.s,0)
+})
+test('A search costs only the loose tray and the fine. Its duplicate is still reachable.',()=>{
+ const {p,steer,tick}=setup(),id=quests[1].id
+ const r=p.jobs.open[id]={s:1,b:[]}
+ p.gold=37
+ steer(id,9);const cargo=JSON.stringify(p.ship.goods)
+ tick(125);assert.ok(r.impound);assert.equal(p.gold,31)
+ assert.equal(JSON.stringify(p.ship.goods),cargo)
+ steer(id);tick(23);assert.equal(r.s,2)
+})
+test('Lookout warns, loses a submerged target and rings the real alarm on a second look. Recover without a new captain.',()=>{
+ const {p,w,stand,tick,world}=setup(),id=quests[2].id
+ const r=p.jobs.open[id]={s:0,b:[]}
+ p.gold=30
+ w.fleet.havens={[bay]:{round:0,lost:{}}}
+ w.fleet.enemies.push({...piling,haven:bay,post:0,hull:'mackinaw',hp:20,watch:true,crew:1,fit:{}})
+ stand(id,{swim:true,depth:0})
+ r.heard=w.time+10
+ assert.ok(sight(w,r,p.travel))
+ tick(8);assert.ok(r.warn)
+ p.travel.depth=.6;tick(4);assert.ok(!r.warn)
+ p.travel.depth=0;tick(24)
+ assert.ok(r.cut);assert.equal(p.gold,22);assert.ok(w.fleet.havens[bay].alarm>w.time)
+ stand(id,diving)
+ assert.ok(world.atlas.height(p.travel.x,p.travel.z)<-2)
+ tick(16);assert.equal(r.s,3)
+ assert.equal(w.fleet.enemies.length,1)
+})
+test('Answering the search uses the actual hold and purse, and restores the shutter on leave',()=>{
+ const {p,act,tick,steer}=setup(),id=quests[1].id
+ const r=p.jobs.open[id]={s:1,b:[]}
+ p.gold=11
+ steer(id,8);act(id,'hail',0);assert.ok(!r.stowed)
+ act(id,'hail',1);assert.equal(p.gold,11)
+ tick(6);act(id,'hail',1);act(id,'hail',1)
+ assert.equal(p.gold,7);assert.ok(r.paid)
+ steer(id);tick(26);assert.equal(r.s,2)
+ const other=p.jobs.open[id]={s:1,b:[]}
+ steer(id)
+ p.ship.goods={fish:150000}
+ act(id,'hail',0);assert.ok(!other.stowed)
+ p.ship.goods={fish:2}
+ act(id,'hail',0);assert.equal(other.stowed,p.ship.id)
+ act(id,'hail',2);assert.ok(p.ship.unlit)
+ act('shoalwalkers','leaveOrder');assert.ok(!p.ship.unlit)
+ assert.deepEqual(p.ship.goods,{fish:2})
+})
+test('There is time for a careful climb on each type of cutter, even with a delayed step',()=>{
+ for(const hull of ['mackinaw','swift','scow']){
+  const {p,w,tick,stand,world}=setup(),id=quests[2].id
+  w.fleet.enemies.push({...piling,haven:bay,post:0,hull,hp:20,watch:true,crew:1})
+  const r=p.jobs.open[id]={s:1,b:[]}
+  stand(id,{swim:true,y:-.59})
+  w.time=620;tick(1)
+  assert.equal(p.travel.rung.e,'lee')
+  let window=0,passed=false
+  for(let i=0;i<125;i++){
+   tick(1)
+   if(sight(w,r,{...p.travel,y:1})){passed=true;window=0}
+   else if(passed)window++
+   if(window===4){
+    const q=p.travel
+    climb(q,1.4,rungOf(w.province,world.atlas,q))
+    tick(22)
+    break
+   }
+  }
+  assert.equal(r.s,3,hull);assert.ok(!r.cut)
+ }
+})
+
+for(const choice of [0,1])test('seven private port hand-ins leave the house standing intact, path '+choice,async t=>{
+ t.mock.timers.enable({apis:['setInterval']})
+ const {world,p,w,stand,target}=setup()
+ for(const port of world.atlas.ports)attend(district(world.atlas,port),w.time)
+ let mark
+ const ui=createJobs({p,w,get walker(){return p.travel}},{chart:()=>world.atlas,converse:(_,o)=>{mark=o},resume(){},
+  send:(type,data)=>world.action(p,{type,...data})})
+ async function play(id,person,index=0){
+  stand(id);mark=null
+  if(person)await ui.conversations(...person.split('.')).find(o=>o.job.id===id).run()
+  else await ui.offer().go()
+  const pick=mark.talk.nodes.first.choices[index]
+  assert.ok(!pick.why,id+' '+pick.why)
+  mark.pick(pick)
+  t.mock.timers.tick(51)
+ }
+ assert.deepEqual(contacts.map(o=>o.giver.split('.')[0]),['crown','elm','saint','salt','pine','lamp','kiln'])
+ p.gold=70
+ p.goods.wood=3
+ p.goods.food=4
+ for(const {id,giver} of contacts){
+  const job=jobById(id)
+  assert.ok(job.contact&&!job.board&&ready(job,p.jobs))
+  const person=resolvePerson(giver).key;assert.equal(target(id).personKey,person)
+  await play(id,giver)
+  const step=readJob(id,p.jobs).step
+  assert.ok(step,id)
+  assert.equal(step.site,giver.split('.')[0]+'.pier')
+  const option=step.options[choice]
+  p.tool=option.need||'hands'
+  await play(id,null,choice)
+  assert.equal(target(id)?.personKey,person,id)
+  const before=p.gold
+  await play(id,giver)
+  assert.equal(p.jobs.done[id]?.e,option.end,id)
+  assert.equal(p.gold,before+job.reward.gold)
+  assert.equal(p.jobs.orders.shoalwalkers.standing,0)
+ }
+})

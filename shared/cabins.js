@@ -1,5 +1,5 @@
 import {angle,swing,gap} from './swing.js'
-import {extents,furnitureCollision,furniture,atStation,placementError,usable} from './workshop.js'
+import {roomKeys,lockers,extents,furnitureCollision,furniture,atStation,placementError,usable} from './workshop.js'
 import {hulls,offset} from './navy.js'
 import {form,hullPlan,companion,lowerDeck} from './hullDeck.js'
 const {min,max,hypot,abs,sin,cos}=Math
@@ -210,9 +210,12 @@ function occupied(c,ship,x,z){
  const base=cabinBase(ship),t=chartTable(c,base.furniture)
  return t&&abs(x-t.x)<t.w/2+.16+(abs(z-t.z+.23)<.49?t.chairs:0)&&abs(z-t.z)<t.d/2+.16||furnitureCollision(base,x,c.floor,z,.19)
 }
+const onFitting=(ship,x,z,y,l)=>l%1===0&&furnitureCollision({y,furniture:l?ship.quarterFurniture:ship.deckFurniture},x,y,z,.19)
 export function paceCabin(hull,q,dx,dz,open=false,ship){
  const c=cabinOf(hull),d=hullPlan(hull),a=lowerDeck(hull)
- if(c.oared)return d.pacing(q,dx,dz)
+ const occupiedDeck=ship&&(ship.deckFurniture?.length||ship.quarterFurniture?.length)?
+  (x,z,[y,l])=>onFitting(ship,x,z,y,l):undefined
+ if(c.oared)return d.pacing(q,dx,dz,occupiedDeck)
  const k=swing(open,ship?.cabinMotion),tip=c.x-c.w+2*c.w*(c.sliding?1-k:cos(angle*k))
  const clear=x=>c.glass?.double?abs(x-c.x)<gap(2*c.w,k):k>.99||x>tip+.13
  const steps=Math.max(1,Math.ceil(hypot(dx,dz)/.15))
@@ -223,7 +226,7 @@ export function paceCabin(hull,q,dx,dz,open=false,ship){
   if(!below&&(!door||!clear(X)||Z<c.z-.32||q.z>c.z)){
    // No walking through the companion hood from above.
    if(c.low&&q.y>c.f.floorY-.14&&Z>c.z&&Z<c.z+c.run+.26&&abs(X-c.x)<c.w+.18)continue
-   d.pacing(q,dx/steps,dz/steps);continue
+   d.pacing(q,dx/steps,dz/steps,occupiedDeck);continue
   }
   if(Z<c.z-.31){
    if((clear(X)&&door)||q.z<c.z){q.z=Z;q.x=X;q.y=c.sill;q.level=0}
@@ -292,18 +295,17 @@ export function lowerBase(s){
 }
 export function cabinBase(s,q){
  if(below(s,q))return lowerBase(s)
- const c=cabinOf(s.hull)
+ const c=cabinOf(s.hull),span=Math.max(c.span,Math.min(c.wide-.11,(c.end-c.z-1.21)/2))
  return {kind:'cabin',done:true,id:'cabin:'+(s.uid??s.id),owner:s.id,ship:s.name,r:0,
-  x:0,y:c.floor,z:c.centre,door:c.x,run:c.run,end:c.end,bed:c.bed.x,span:c.span>=1.05?c.span:0,
+  x:0,y:c.floor,z:c.centre+span-c.span,door:c.x,run:c.run,end:c.end,bed:c.bed.x,span:c.oared?0:span,
   height:c.ceiling-c.floor,furniture:s.furniture||c.fitted}
 }
-export function cabinPiece(s,q){
- const b=cabinBase(s,q)
+export function cabinPiece(s,q,b=cabinBase(s,q)){
  let best,score=Infinity
  for(const f of b.furniture){
-  if(b.runBelow&&!usable(b,f,q))continue
+  if((b.weather||b.runBelow)&&!usable(b,f,q))continue
   const dx=f.x-q.x,dz=f.z-q.z,d=hypot(dx,dz)
-  if(d>2.35||!atStation(f.kind).length&&furniture[f.kind].group!=='Storage')continue
+  if(d>2.35||!atStation(f.kind).length&&!['Storage','Living','Rest'].includes(furniture[f.kind].group))continue
   const look=(dx*sin(q.yaw)-dz*cos(q.yaw))/(d||1)
   if(look>.6&&d-look<score){score=d-look;best=f}
  }
@@ -343,7 +345,9 @@ export function ladderSide(s,q){
 // Old fittings use absolute ship coordinates. Leave everything that still
 // fits alone, including its id, contents, ownership and revision.
 export function refitCabin(ship){
- if(!ship?.furniture?.length||!hulls[ship.hull])return ship
+ if(!ship||!hulls[ship.hull])return ship
+ for(const key of roomKeys)for(const f of ship[key]||[])if(lockers[f.kind]&&f.id>=0)f.goods??={}
+ if(!ship.furniture?.length)return ship
  const b=cabinBase(ship),fixed=[],loose=[]
  for(const f of b.furniture){
   if(!furniture[f.kind]||!placementError({...b,furniture:fixed},f))fixed.push(f)
@@ -410,9 +414,9 @@ export function safeAboard(s,q){
   if(!nearest)for(let z=c.z+.24;z<c.end-.15;z+=.05)for(let x=-d.B/2;x<d.B/2;x+=.05)inside(x,z)
  }else{
   const f=d.free(q.x,q.z,q.y)
-  if(f)consider(q.x,f[0],q.z)
+  if(f&&!onFitting(s,q.x,q.z,...f))consider(q.x,f[0],q.z)
  }
- if(!nearest)for(const o of d.spots)consider(o.x,o.y,o.z)
+ if(!nearest)for(const o of d.spots)if(!onFitting(s,o.x,o.z,o.y,o.l))consider(o.x,o.y,o.z)
  return score<.001?q:nearest||q
 }
 export function restoreCabins(p){

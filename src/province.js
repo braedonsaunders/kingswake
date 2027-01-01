@@ -314,7 +314,7 @@ export async function province(renderer,chart,g,api,ready){
  const meetings=g.meetings=makeWaterMeetings(scene,chart,g,sites.palette,api.send)
  const balloons=g.balloons=makeBalloons(scene,chart,g,sites.palette)
  const archery=g.butts=makeArchery(scene,g)
- const buoys=g.races=makeRaces(scene,chart,g,sites.palette),jobMarks=g.jobMarks=makeJobMarks(scene,chart,g),rooms=g.halls=makeQuayRooms(scene,chart,g),civic=g.great=makeGreatHalls(scene,chart,g)
+ const buoys=g.races=makeRaces(scene,chart,g,sites.palette),jobMarks=g.jobMarks=makeJobMarks(scene,chart,g,sites.palette),rooms=g.halls=makeQuayRooms(scene,chart,g),civic=g.great=makeGreatHalls(scene,chart,g)
  const bayWatch=g.warren=makeWarren(scene,chart,g,sites.palette)
  const november=g.november=makeNovember(scene,chart,g,sites.palette),skies=g.skies=makeSkies(g,sea.uniforms,api)
  const fans=g.fans=makeAdmirers(scene,chart,g,sites.palette,api)

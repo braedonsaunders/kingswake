@@ -1,3 +1,4 @@
+import {returnFittings} from './shipRooms.js'
 import {asksFor,clanOf,most} from '../shared/clans.js'
 import {cleanName,keyOf} from './crew.js'
 
@@ -15,6 +16,7 @@ export function kinfolk(world){
  for(const c of clans){c.with=c.with.filter(id=>known.has(id));c.asked=c.asked.filter(o=>known.has(o.id)&&!c.with.includes(o.id));if(!c.with.includes(c.lead))c.lead=c.with[0]}
  world.w.clans=clans.filter(c=>c.with.length>1||c.with.length&&c.asked.length)
  for(const p of Object.values(world.people)){const c=clanOf(world.w,p),kin=c?c.with.filter(id=>id!==p.id):[];if(kin.length)p.kin=kin;else delete p.kin}
+ for(const p of Object.values(world.people))for(const s of [p.own||(!p.mate&&p.ship),...p.ships||[]])if(s)returnFittings(world,p,s)
 }
 export function clanAction(world,p,a){
  const {w}=world,all=Object.values(world.people),no=text=>world.msg(text,'',p.id)

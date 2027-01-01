@@ -27,7 +27,7 @@ export function upstairs(scene){
   for(const [k,c] of cells)if(!want.get(k)?.list.length)drop(k,c)
   if(!next||!next[1].list.length)return
   const [k,c]=next,m=new Mason();if(cells.has(k))drop(k,cells.get(k))
-  for(const [f,y] of c.list)furnish(m.at(f.x-c.x,y,f.z-c.z,f.r*Math.PI/2),f.kind)
+  for(const [f,y] of c.list)furnish(m.at(f.x-c.x,y,f.z-c.z,f.r*Math.PI/2),f.kind,f)
   const root=m.finish(yard()),fires=roomFires(m.fx)
   if(fires.length)root.add(burning(fires))
   root.name='Furniture upstairs';root.position.set(c.x,c.y,c.z);root.updateMatrixWorld(true);scene.add(root);cells.set(k,{root,key:c.key})

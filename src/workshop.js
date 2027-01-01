@@ -5,7 +5,7 @@ import {arms} from '../shared/weapons.js'
 import {guns} from '../shared/arms.js'
 import {piecePower,isArmour,heavyPiece} from '../shared/armour.js'
 import {seesPiece} from './fixtureSight.js'
-import {cabinBase,inRoom} from '../shared/cabins.js'
+import {shipRoom} from '../shared/shipRooms.js'
 import {localPlayer} from './cabinUse.js'
 import {product} from './workshopProduct.js'
 import {gunGoods} from '../shared/arms.js'
@@ -58,7 +58,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,planDeck,dial
  const aboard=()=>typeof baseId==='string'&&baseId.startsWith('cabin:')
  const q=()=>aboard()?localPlayer(g.p):g.walker
  const ws=()=>g.w.workshop||blanks
- const buildings=()=>aboard()?(inRoom(g.p.ship,q())?[cabinBase(g.p.ship,q())]:[]):g.w.province.builds.flatMap(storeysOf).filter(b=>reach(b,q())).sort((a,b)=>distance(a,q())-distance(b,q()))
+ const buildings=()=>aboard()?([shipRoom(g.p.ship,q())].filter(Boolean)):g.w.province.builds.flatMap(storeysOf).filter(b=>reach(b,q())).sort((a,b)=>distance(a,q())-distance(b,q()))
  const selected=()=>buildings().find(b=>b.id===baseId)
  const fixture=b=>b?.furniture?.find(f=>f.id===current)
  const available=k=>learned(ws(),k)
@@ -158,7 +158,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,planDeck,dial
   const summary=Object.entries(names).filter(([id])=>!materials[id]&&(!gunGoods[id]||count(g.w,g.p,id))).map(([id,name])=>
    `<span title="${name}">${sign(id)} ${count(g.w,g.p,id)}</span>`).join('')
   const stock=Object.entries(materials).map(([id,name])=>button('source:'+id,name+' <b>'+count(g.w,g.p,id)+'</b>')).join('')
-  const select=aboard()?b?.runBelow?'Below deck':'Ship cabin':b?`<select aria-label="Floor">${list(bases,j=>`<option value="${j.id}" ${j===b?'selected':''}>${stationName(g,j)} #${j.id} · ${distance(j,q()).toFixed(1)} m</option>`)}</select> <span>◆ &nbsp; Comfort ${comfort(b)} / 12</span>`:'No floor nearby'
+  const select=aboard()?b?.weather?'On deck':b?.runBelow?'Below deck':'Ship cabin':b?`<select aria-label="Floor">${list(bases,j=>`<option value="${j.id}" ${j===b?'selected':''}>${stationName(g,j)} #${j.id} · ${distance(j,q()).toFixed(1)} m</option>`)}</select> <span>◆ &nbsp; Comfort ${comfort(b)} / 12</span>`:'No floor nearby'
   root.innerHTML=`<div class="wk-shell">
    <header><div><img src="/seal.svg" alt=""><h2>Workshop</h2></div><div class="wk-stock">${summary}</div>${button('close','×','wk-close')}</header>
    <div class="wk-bar"><nav role="tablist">${list(tabs,k=>`<button data-wk="tab:${k}" role="tab" aria-selected="${tab===k}" class="${tab===k?'wk-on active':''}">${k}</button>`)}</nav><div>${select}</div></div>

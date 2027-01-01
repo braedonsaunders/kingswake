@@ -47,6 +47,7 @@ import {waterHUD} from './swimming.js'
 import {diveFind} from '../shared/dives.js'
 import {createQuests} from './jobBook.js'
 import './jobs.css'
+import './shoal.css'
 import './handiwork.css'
 import {greeting} from '../shared/orders.js'
 import {createJobs} from './jobs.js'
@@ -1118,7 +1119,8 @@ function trigger(k){
  else if(k==='snap'){g.survey.snap=!g.survey.snap;renderPlans()}
  else if(k==='raise'||k==='lower'){
   // Up off the ground onto posts, and at the bottom back down onto it.
-  const s=g.survey,n=k==='raise'?1:-1;if(s.room||s.ghost?.on)return
+  const s=g.survey,n=k==='raise'?1:-1;if(s.room){s.room.rise=clamp(Math.round((s.room.rise||0)*20)+n,0,4)/20;return}
+  if(s.ghost?.on)return
   if(!supportsStilts(s.kind))return note(plans[s.kind].name+' stands on the ground, or on a floor')
   if(!s.trestle){if(n>0){s.trestle=true;s.rise=0}}
   else if(s.rise+n<(s.snapped?-16:0)){s.trestle=false;s.rise=0}

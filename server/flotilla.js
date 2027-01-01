@@ -135,8 +135,8 @@ export function berths(world){
  const list=[]
  for(const [p,s] of shipsOf(world)){
   if(s===p.ship&&(world.active.has(p.id)||boatless(p)||world.returning?.has(p.id)&&busy(world,p)))continue
-  const {id,uid,x,z,yaw,port,fit,hull,hp,rig,crew,fire,speed,sail,canvas,heel,rudder,oars,trim,sway,turn,waiting,eta,name,mascot,rented,destination,active,second,harbourPlan}=s
-  list.push({id,uid,x,z,yaw,port,fit,hull,hp,rig,crew,fire,speed,sail,canvas,heel,rudder,oars,trim,sway,turn,waiting,eta,name,mascot,rented,destination,active,second,harbourPlan,owner:p.id,warp:s.warp,anchor:s.anchor,ready:s.ready,hitAt:s.hitAt,board:s.board,mastAt:s.mastAt,officers:s.officers,signal:s.signal,escort:s.escort,tactic:s.tactic,limp:s.limp,flagAt:s.flagAt,takenFrom:s.takenFrom})
+  const {id,uid,x,z,yaw,port,fit,hull,hp,rig,crew,fire,speed,sail,canvas,heel,rudder,oars,trim,sway,turn,waiting,eta,name,mascot,rented,destination,active,second,harbourPlan,furniture,lowerFurniture,deckFurniture,quarterFurniture}=s
+  list.push({id,uid,x,z,yaw,port,fit,hull,hp,rig,crew,fire,speed,sail,canvas,heel,rudder,oars,trim,sway,turn,waiting,eta,name,mascot,rented,destination,active,second,harbourPlan,furniture,lowerFurniture,deckFurniture,quarterFurniture,owner:p.id,warp:s.warp,anchor:s.anchor,ready:s.ready,hitAt:s.hitAt,board:s.board,mastAt:s.mastAt,officers:s.officers,signal:s.signal,escort:s.escort,tactic:s.tactic,limp:s.limp,flagAt:s.flagAt,takenFrom:s.takenFrom})
  }
  return list
 }
