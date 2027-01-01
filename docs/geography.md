@@ -64,6 +64,16 @@ The grids above are already smoothed. The brows, ledges and split rock that make
 
 Where neither source reaches, the older survey and the planted forest carry on.
 
+### Where the modern clearings were
+
+There are 39,571,111 measured stems and 2,836,229 grown for the game. The new trees show what the woodland might have looked like. The inventory marks built-up land, fields and grass at eight metres. A second pass looks for long gaps in the crowns with trees on both sides, testing 24 directions across sheet boundaries. This catches narrow rights of way inside stands that the inventory calls forest. It cannot always distinguish a small natural opening from an abandoned track. Pavement and exposed stone can look alike in the photographs, so the pass uses the inventory and relief as well.
+
+`tools/sharp/oldgrowth.py` borrows 64 m stands from nearby woods of similar elevation, slope and relief. It rotates each stand in quarter turns, keeping clusters, sizes and gaps together. It favours cedar, spruce and tamarack in hollows, thin pine and oak on knolls and maple, birch and the fir form shared with hemlock on slopes. Some of the older trees around elven towns reach 34 m. Existing stems keep their cells and felling keys.
+
+The game's cultivated fields stay in use. Around towns, villages and hamlets, other fields and grass within roughly 1.2 km stay open with hedges and occasional oaks. Farther out, about two thirds of eligible field and grass ground returns to wood, with winding meadow edges. The pass leaves reserve land, water, wetlands, mapped rock, roads, yards, mines and place clearings alone. It asks the game's own atlas about each proposed stem.
+
+The two-metre floor in each woods sheet supplies the undergrowth. The same added stems update the twenty-metre cover and eighty-metre canopy in `land.bin` for the distant hills. Both files keep their existing formats. To tell which trees were grown, compare positions with the untouched `out/woods` sheets made by `woods.py`. Any additional metre cell is grown. The original land and woods files for this comparison are in revision `4314f9e7`.
+
 To rebuild, work in an empty folder with NumPy, SciPy, rasterio, pyogrio, Shapely, laspy with lazrs, and Node. The downloads come to several hundred gigabytes, read a tile at a time and thrown away:
 
 ```sh
@@ -78,6 +88,16 @@ python3 <game>/tools/sharp/bake.py 7
 python3 <game>/tools/sharp/sync.py
 node <game>/tools/lane-ends.mjs
 ```
+
+For the woodland pass keep the original `out/woods`, `fri/land.npy`, `img/*.tall.npy` and the unmodified land survey. Use Shapely 2 or later. The atlas loaded by Node must also be the original survey during the bake. From the game directory, with the survey in `$survey` and the results in a separate folder, run
+
+```sh
+nice python3 tools/sharp/oldgrowth.py "$survey" "$survey/land.bin" "$result" --keep "$circles"
+cp "$result"/woods/*.bin public/lake/woods/
+cp "$result/land.bin" public/lake/
+```
+
+`--keep` takes a JSON array of circles with `x`, `z` and `r` in metres. Omit it for a run without extra exclusions. Always start with the unmodified inputs, including when updating the game after a new survey.
 
 The far trees are pictures of the near ones. After a change to `src/woodlandTrees.js`, run `tools/forest/bake.mjs` and `tools/forest/crowns.mjs`, then `tools/forest/build.py`.
 
