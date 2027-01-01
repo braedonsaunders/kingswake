@@ -14,6 +14,8 @@ const walking=new Set(['walk','run','crate','barrow','pail','shoulder','ledger',
 test('every cast has one contact per adult, forward strides, a reaction and a stable key',()=>{
  const seen=new Set()
  w.province.encounters['den-mine']={shift:110}
+ // Both of them only come when their scene does.
+ w.province.encounters.millwright={here:true};w.province.encounters.lasthaul={here:true}
  w.province.taken['siege.home']=190
  for(const c of casts){
   assert.ok(castsNear(game.atlas,c,1).includes(c))

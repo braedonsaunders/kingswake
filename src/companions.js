@@ -1,15 +1,17 @@
+import {makeFlocks,movingAnimals} from './flocks.js'
 import {makeDog} from './dog.js'
 import {petView,stroke} from './petHand.js'
 import {litter,puppy,byFold,dogPlace,looseEarth} from '../shared/keptAnimals.js'
 
-const {sin,cos,exp,hypot,abs,atan2}=Math
+const {sin,cos,hypot,abs}=Math
 const distance=(a,b)=>hypot(a.x-b.x,a.z-b.z)
 export function makeCompanions(g,send){
- const drawn=new Map()
+ const drawn=new Map(),flocks=makeFlocks(g)
  let touch
  function update(dt){
   const q=g.walker,eye=q||g.p?.ship,t=g.w.time,v=g.w.province
   if(!eye||!g.scenery||!g.shore)return
+  flocks(dt)
   const live=new Set()
   function draw(id,d,owner){
    const far=distance(eye,d)
@@ -30,11 +32,7 @@ export function makeCompanions(g,send){
    if(root){
     group.position.set(perch.x,perch.y,perch.z)
     group.rotation.set(0,0,0)
-   }else{
-    const r=distance(group.position,d)>5?1:1-exp(-dt*15),a=-d.yaw-group.rotation.y
-    group.rotation.y+=atan2(sin(a),cos(a))*r
-    for(const k of ['x','y','z'])group.position[k]+=(d[k]-group.position[k])*r
-   }
+   }else movingAnimals(group,d,dt)
    const pet=d.pet>t,dig=d.dig>t,alert=d.alert>t,hurt=d.hurt>t
    const sound=key=>g.sound?.emit(key,{at:{x:d.x,y:d.y+.35,z:d.z},v:.64})
    if(d.bark>t-1&&d.bark!==b.bark&&t>=d.bark+.25){sound('dog-bark');b.bark=d.bark}
