@@ -76,6 +76,20 @@ function body(s,u,{part,p,uv,dx,dy,vat},fine){
    rgb.assign(mix(vec3(.085,.079,.071),vat.rgb,.08).mul(dent.mul(.53).add(.94,pit.mul(.38),damp.mul(-.35))))
    gloss.assign(damp.mul(.52).add(.43,dent.mul(.21)))
    steel.assign(.72)
+   // Town-dyed hauberks have a split surcoat. Leave the sleeves,
+   // collar and plain undyed mail in the smith's iron.
+   const colour=vat.rgb,contrast=colour.r.max(colour.g).max(colour.b).sub(colour.r.min(colour.g).min(colour.b))
+   If(part.x.equal(number('mail')).and(slot.lessThan(1.5)).and(contrast.greaterThan(.065)),()=>{
+    const side=p.x.abs(),hem=p.y.add(.23).sub(side.mul(.22))
+    const neck=p.y.sub(.591).sub(side.min(.106).mul(.76))
+    const border=side.sub(.163).max(hem.negate()).max(neck).max(p.y.add(.06).max(side.sub(.022)).negate())
+    const panel=step(.004,-.004,border),binding=step(-.017,-.011,border)
+    const lozenge=side.add(p.y.sub(.411).abs().mul(.7)).sub(.064).abs()
+    const wool=mix(colour,vec3(.62,.385,.113),binding.max(step(.013,.008,lozenge))).mul(dent.mul(.36).add(.98,pit.mul(.21)))
+    rgb.assign(mix(rgb,wool,panel))
+    steel.mulAssign(panel.oneMinus())
+    gloss.mulAssign(panel.mul(-.65).add(1))
+   })
    s.rise.addAssign(dent.mul(.0017).add(pit.mul(.00029)))
   })
   If(w.equal(6).and(slot.lessThan(4)),()=>{
