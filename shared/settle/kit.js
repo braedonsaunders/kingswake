@@ -739,7 +739,7 @@ function stationSlot(place,person,key,hour){
 // rest take a seat or stand about, as they are made.
 const actAt=(p,hour)=>{const d=p.day;if(!d?.length)return '';const l=[...d].sort((a,b)=>a[0]-b[0]);let i=l.length-1;l.forEach((e,k)=>{if(e[0]<=hour)i=k});return l[i][2]||''}
 const SHOP_BUILDINGS=new Set(['store','inn','smithy','cookhouse'])
-export const opensAsShop=b=>{const sp=buildingSpec(b);return !!(sp.open&&!sp.tower&&SHOP_BUILDINGS.has(b.type))}
+export const opensAsShop=b=>{const sp=buildingSpec(b);return !!(!b.ruin&&b.shop!==false&&sp.open&&!sp.tower&&SHOP_BUILDINGS.has(b.type))}
 export const trades=p=>!!(p.trade&&typeof p.trade==='object'&&Object.keys(p.trade.sells||{}).length)
 const keeps=(p,b)=>trades(p)&&p.home===b.id||b.type==='inn'&&p.home===b.id&&/\binn/i.test(p.craft||p.role||(typeof p.trade==='string'?p.trade:''))
 const roofed=b=>{const sp=buildingSpec(b);return !(b.ruin>=.4)&&sp.open&&!sp.tower&&!cramped(b,sp)}

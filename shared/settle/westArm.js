@@ -5,6 +5,7 @@ const westArmFerry={
  id:FERRY_ID,size:'cluster',kind:'Rope ferry',on:'shore',
  name:'Ropers’ Landing',x:FERRY_ORIGIN_X,z:FERRY_ORIGIN_Z,yaw:0,r:48,view:420,detail:225,
  text:'Three families live here. One grows the hemp, one lays the rope and one walks round and round to get you over the water.',
+ open:[{x0:110,z0:0,x1:124,z1:0,r:4}],
  sight:[[-12,0,14],[-18,6,12],[6,0,12],[18,0,12],[-7,-9,10],[-11,10,10],[-2,-20,10]],
  buildings:[
   {id:'toll-office',type:'house',x:-7,z:-9,a:.12,name:'The tally house',seed:91,open:true},
@@ -40,7 +41,7 @@ const westArmFerry={
   {id:'tea-basket',x:-7.8,z:8.8,y:.8,label:'Lift the cloth on the basket',text:'Two hot cakes and a flask of spruce beer. The cakes have left a pair of damp moons on the cloth.',give:{bannock:2,sprucebeer:1}}
  ],
  people:[
-  {id:'tarn',name:'Tarn',sex:'m',age:61,craft:'keeper of the ferry',home:'toll-office',
+  {id:'tarn',name:'Tarn',sex:'m',age:61,craft:'keeper of the ferry',home:'freight-store',
    day:[[6,'toll-office','cuts the tallies'],[9,'freight-store','tends the counter'],[14,[6,1],'counts the crossings'],[19,'toll-office','puts the tallies away']],
    trade:{sells:{food:3,oil:3,grease:2,cloth:3,peg:2,fish:3},buys:{furs:6,wood:4,fish:4}},
    lines:{
@@ -115,7 +116,7 @@ const shantyBay={
   {id:'twins',type:'house',x:-17,z:-11,a:.22,seed:24,ruin:.36},
   {id:'north',type:'cabin',x:-9,z:-24,a:.45,seed:25,ruin:.74},
   {id:'birch',type:'cabin',x:7,z:-11,a:-.18,seed:26,ruin:.11},
-  {id:'pine',type:'house',x:-34,z:10,a:.52,seed:27,ruin:.65}
+  {id:'pine',type:'house',x:-34,z:10,a:-.39,seed:27,ruin:.65}
  ],
  props:[
   {id:'landing',type:'jetty',x:3,z:31,to:[5,52]},

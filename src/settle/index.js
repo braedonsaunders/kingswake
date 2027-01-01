@@ -35,7 +35,7 @@ export function* stillThings(kit,boats=[]){
   yield bldg.id
  }
  if(place.id==='shanty-bay')dragMarks(kit)
- if(place.id==='big-cut')yield* cut(kit)
+ if(place.id==='big-cut'){yield* cut(kit);yield 'cut walls'}
  if(place.id===FERRY_ID){slipways(kit);yield 'slipways'}
  startYardFoliage(kit)
  for(const bldg of place.buildings||[]){

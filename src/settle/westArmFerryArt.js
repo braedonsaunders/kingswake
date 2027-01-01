@@ -45,6 +45,15 @@ export function distantWestArmFerry(b,s){
  }
 }
 export function slipways({b,site,ground}){
+ // Fieldstone at the head of the slip keeps carts out of the mud.
+ const bed=(i,j)=>{
+  const x=2.82-.61*i+(i===8?.28*sin(14*j):0),z=.64*(j-5)
+  return [x,ground(x,z)+.044,z]
+ }
+ for(let i=0;i<8;i++)for(let j=0;j<10;j++){
+  if(i>5&&abs(j-4.5)>10-i)continue
+  b.face('pave',0x958675,bed(i,j),bed(i+1,j),bed(i+1,j+1),bed(i,j+1))
+ }
  // Damp patch where the wet warp is laid out to dry.
  const pool=yardPool(ground,-2.58,9.47,1.56,3,.13)
  const {position,color}=pool.attributes
