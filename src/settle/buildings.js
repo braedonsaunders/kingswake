@@ -3,7 +3,10 @@ import {buildingSpec,buildSeed,roofPitch,gableFront} from '../../shared/settle/k
 import {placesIn} from '../../shared/settle/interiors.js'
 import {builders} from '../peoples/index.js'
 import {cover} from '../peoples/roofCells.js'
-import {cookfire} from '../peoples/fittings.js'
+import {courses} from '../peoples/orcTimber.js'
+import {course} from '../peoples/dwarfStone.js'
+import {block} from '../peoples/gralWreck.js'
+import {fittings,cookfire} from '../peoples/fittings.js'
 import {furnish} from './rooms.js'
 import {hash} from '../timbers.js'
 import {sides} from '../portsMason.js'
@@ -16,7 +19,7 @@ function wall(m,p,q){
  const c=h<p.h||r>.3?coal:wood
  if(p.canvas&&!post){
   m.box('canvas',p.col,0,0,0,w,h,.05)
-  if(q.side===0)m.box('canvas',p.dye||0x762f22,0,h-.49,0,w,.22,.06)
+  if(q.side===0&&h>.49)m.box('canvas',p.dye||0x762f22,0,h-.49,0,w,.22,.06)
   return
  }
  if(far||post){
@@ -26,14 +29,25 @@ function wall(m,p,q){
   }
   return
  }
- const rows=ceil(h/.29),dy=h/rows
- for(let i=0;i<rows;i++){
+ const rows=ceil(h/.32),dy=h/rows
+ if(p.race==='orc'&&!r){
+  m.box('oak',wood,0,0,-.053,w,h,.15)
+  courses(m,w,h,seed+q.side,0,0,0)
+ }else if(p.race==='vesk'){
+  m.box('lime',c,0,0,0,w,h,.24)
+  for(const f of sides)m.beam('oak',0x795538,[f*w*.46,.01,.118],[f*w*.29,h,.118],.064)
+ }else for(let i=0;i<rows;i++){
   const burnt=h<p.h||r&&i/rows>1-r*1.65+hash(i,q.x)*.24
-  const skin=({dwarf:'dressed',gral:'rock',vesk:'lime',orc:'bark'})[p.race]||'oak'
-  m.box(skin,burnt?coal:wood,0,i*dy,0,w,dy-.006,.24+.034*hash(seed,i),.61+.29*hash(seed+i,q.x))
+  const tone=burnt?coal:wood,shade=.61+.29*hash(seed+i,q.x)
+  if(p.race==='gral')block(m,tone,0,i*dy,0,w,dy,.3,seed+i)
+  else if(p.race==='dwarf')course(m,'dressed',tone,i*dy,w,.3,dy,w-.022,.257,shade)
+  else m.box('oak',tone,0,i*dy,0,w,dy-.006,.24+.034*hash(seed,i),shade)
  }
  if(h===p.h&&w>1.52&&q.side!==2&&r<.29){
   p.windows.push(m.at(0,1.09,.16))
+ }
+ if(!r&&p.race==='elf'&&w>1.44){
+  for(const f of sides)m.beam('oak',0x71462e,[f*w*.47,h*.69,.166],[f*w*.19,h,.166],.094)
  }
  if(r)for(let i=0;i<5;i++){
   const x=w*(hash(i,seed+q.x)-.5)
@@ -44,6 +58,32 @@ function wall(m,p,q){
 function threshold(m,p,b,kit){
  const {door,w,h,ruin:r,open}=p,H=min(2.24,h-.17)
  if(r>.34||p.openFront)return
+ if(!r&&!p.canvas&&w>4){
+  const x=door*.5+.18
+  const style=fittings(p.race)
+  for(const f of sides){
+   m.box('oak',style.wood,x*f,0,.175,.19,H+.17,.23)
+   m.beam('oak',style.rim,[x*f,H-.29,.24],[(x+.31)*f,H,.24],.13)
+  }
+  m.box('oak',style.wood,0,H,.24,door+1.27,.19,.29)
+  if(p.porch||b.type==='smithy')style.candle(m,x+.38,H+.1,.44,1.75,.78)
+  if(['inn','store','cookhouse','smithy','boathouse','netshed'].includes(b.type)){
+   // A shallow hood on knee braces, just wide enough to unload a basket in rain.
+   const u=x+.74
+   for(const f of sides){
+    m.beam('oak',style.wood,[f*x,H-.43,.2],[f*x,H+.12,1],.107)
+    m.beam('oak',style.wood,[f*x,H+.11,1.23],[f*x,H+.43,0],.138)
+   }
+   for(let j=0;j<5;j++)m.box('oak',style.rim,0,H+.51-.071*j,.23+.226*j,2*u,.082,.28,.79)
+   m.box('oak',style.wood,0,H+.11,1.16,2*u+.17,.13,.16)
+   if(b.type==='store'||b.type==='netshed'){
+    for(let j=0;j<5;j++){
+     const rope=Array.from({length:21},(_,i)=>[.24*Math.cos(i*PI/10)-x,H+.12+.42*Math.sin(i*PI/10)-.32,.57+.031*j])
+     m.tube('oak',0xc99c61,rope,.022,5)
+    }
+   }
+  }
+ }
  m.box('oak',r?coal:p.wood,0,H,0,door+.46,h-H,.35)
  if(p.canvas)return
  if(r){
@@ -80,7 +120,7 @@ export function croft(root,b,y,place,kit){
   set.house(u.at(0,top,0,front?0:PI/2),p,l,0)
   return
  }
- if(sp.canvas)p.col=seed%2?0xb19975:0xc7b28d
+ if(sp.canvas)p.col=place.race==='human'?(seed%2?0xb19975:0xc7b28d):fittings(place.race).cloth
  m.box(kit?'rock':'oak',ruin>.32?0x38302e:l.rock,0,-1.48,porch/2,w,1.45,d+porch)
  if(kit){
   const n=ceil(w/.35)

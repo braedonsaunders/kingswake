@@ -65,3 +65,44 @@ test('each of the six town kits can raise and burn the same hamlet',async()=>{
  }
  assert.equal(roofs.size,6)
 })
+
+test('both ferrymen turn with the bar on both legs and stand still at the ends',async()=>{
+ const {casts,worldPose}=await import('../shared/population.js')
+ const {FERRY_ID,westArmFerryPose,westArmScowFloor,barTurn,spindleZ}=await import('../shared/westArmFerry.js')
+ const cast=casts.find(c=>c.id===FERRY_ID&&c.people.some(p=>p.deckPose))
+ const crew=cast.people.filter(p=>p.deckPose)
+ assert.equal(crew.length,2)
+ for(let time=600;time<690;time+=.5){
+  const pose=westArmFerryPose(time)
+  for(const p of crew){
+   const q=worldPose(cast,p,{time,province:{sites:{state:{}}}},null)
+   const a=barTurn(pose)+p.bar*Math.PI
+   if(!pose.docked){
+    const dx=q.x-pose.x+.29*pose.dir*Math.sin(a)
+    const dz=q.z-pose.z-spindleZ+.29*pose.dir*Math.cos(a)
+    assert.ok(Math.abs(dx-1.16*Math.cos(a))<.05)
+    assert.ok(Math.abs(dz+1.16*Math.sin(a))<.05)
+   }
+   assert.ok(Math.abs(q.y-westArmScowFloor(q.x,q.z,q.y,.62,time))<.02)
+   if(pose.docked)assert.equal(q.clip,'idle')
+   assert.ok(p.mobile)
+  }
+ }
+})
+
+test('a canoe carries a single paddle at each thwart and follows the old seats',async()=>{
+ await import('../tools/solidBake.mjs')
+ const {Group}=await import('three')
+ const {seats}=await import('../shared/skiffs.js')
+ const {paddles}=await import('../src/birch.js')
+ const canoe=new Group()
+ paddles(canoe)
+ assert.equal(canoe.blades.length,2)
+ assert.notEqual(canoe.grips[0].parent,canoe.second.grips[0].parent)
+ canoe.oars(1,1,0,1,2,0,true)
+ for(const [i,v] of canoe.blades.entries()){
+  const p=v.parent.position
+  assert.ok(Math.abs(p.z+seats[i].u+.32)<.001)
+  assert.ok(i?p.x>0:p.x<0)
+ }
+})

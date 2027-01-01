@@ -130,6 +130,12 @@ function raft(m){
   m.box('oak',0xffc471,x,2.14,.01,.36,.26,.32,1.45)
   for(const g of sides)m.box('oak',tar,x,2.1,.01+g*.166,.4,.4,.046)
  }
+ // Rope fenders on the outside of the rail.
+ for(const f of sides)for(const x of [-4.1,-1.6,1.6,4.1]){
+  m.tube('oak',hemp,[[x,.97,f*(B-.2)],[x,1.04,f*B],[x,.03,f*(B+.18)]],.036,5)
+  m.facets('oak',tar,x,-.33,f*(B+.18),.16,.49,.15,9)
+  bind(m,x,-.35,f*(B+.18),.16,10)
+ }
  m.box('oak',tar,0,0,-1.88,1.19,.16,2.19)
  for(const f of sides)m.box('oak',peeled[3],f*.52,.16,-1.86,.12,.075,2.11)
 }
@@ -139,8 +145,11 @@ function drum(m,bar){
  m.facets('oak',oak,0,.14,0,r,.97,r,14)
  for(const y of [.28,.93])m.facets('oak',tar,0,y,0,r+.082,.12,r+.082,14)
  if(bar){
-  m.box('oak',peeled[0],0,1,0,3.02,.113,.14)
-  for(const f of sides)bind(m,f*.33,.41,0,.048)
+  m.box('oak',peeled[0],0,.845,0,3.16,.113,.14)
+  for(const f of sides){
+   const wrap=Array.from({length:51},(_,i)=>[f*(.96+.007*i),.901+.088*sin(i*tau/6),.088*cos(i*tau/6)])
+   m.tube('oak',hemp,wrap,.022,5)
+  }
  }else bind(m,0,.43,0,.427,9)
  for(let i=0;i<16;i++)m.at(0,.22,0,i*tau/16).box('oak',peeled[2],0,0,.61,.113,.14,.26)
  m.facets('oak',peeled[1],0,1.1,0,.18,.1,.14,8)

@@ -5,7 +5,7 @@ import {birch} from '../birch.js'
 import {net} from '../peoples/gralWreck.js'
 import {sides,iron,brass,tau} from '../portsMason.js'
 import {
- log,boulder,dock,rowboat as makeRowboat,paddle,
+ log,boulder,dock,rowboat as makeRowboat,
  campfire,bench as logBench,sign,peeled,grey
 } from '../backwoods.js'
 import {well as stoneWell,wheel,singles} from '../farmYard.js'
@@ -332,7 +332,8 @@ export function drawProp(kit,pr,boats){
    }
    for(const fz of [-L*.32,L*.32])log(m,[-W/2-.05,.32,fz],[W/2+.05,.32,fz],.065,{tint:grey[1],sides:6})
    m.put('coil',.4,.28,.5,.3,.9);m.put('crate',-.45,.28,-.4,.2,.9)
-   paddle(m.at(0,.34,0,.2),{L:2.2})
+   m.beam('oak',peeled[1],[.38,.44,-1.41],[.57,.44,.74],.052)
+   m.beam('oak',peeled[0],[.57,.44,.73],[.64,.44,1.32],.19,.041)
    break
   }
   case 'trap':{

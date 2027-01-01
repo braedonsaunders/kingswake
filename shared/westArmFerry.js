@@ -199,10 +199,14 @@ export const spindleZ=-1.13
 export const barTurn=p=>-p.sheaveAngle/6
 export function atBar(time,f,o){
  const p=westArmFerryPose(time),turn=barTurn(p)+(f?Math.PI:0)
- o.x=1.16*Math.cos(turn)
- o.z=spindleZ-1.16*Math.sin(turn)
+ // Approach from behind the bar, then step round its end at the berth.
+ const swap=p.docked?smooth01((p.departIn-6)/4):0
+ const a=turn+Math.PI*(p.dir===1?swap:1-swap)
+ const radius=1.16+.36*Math.sin(swap*Math.PI)
+ o.x=radius*Math.cos(turn)-.29*Math.sin(a)
+ o.z=spindleZ-radius*Math.sin(turn)-.29*Math.cos(a)
  o.y=FERRY_DECK_Y
- o.a=turn+(p.dir<0?Math.PI:0)
- o.clip=abs(p.vx)>.1?'walk':'idle'
+ o.a=a
+ o.clip=abs(p.vx)>.1?'barrow':'idle'
  o.run=time
 }

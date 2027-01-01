@@ -3,7 +3,7 @@ import {FERRY_ID,FERRY_ORIGIN_X,FERRY_ORIGIN_Z} from '../westArmFerry.js'
 
 const westArmFerry={
  id:FERRY_ID,size:'cluster',kind:'Rope ferry',on:'shore',
- name:'Ropers’ Landing',x:FERRY_ORIGIN_X,z:FERRY_ORIGIN_Z,yaw:0,r:48,view:420,
+ name:'Ropers’ Landing',x:FERRY_ORIGIN_X,z:FERRY_ORIGIN_Z,yaw:0,r:48,view:420,detail:225,
  text:'Three families live here. One grows the hemp, one lays the rope and one walks round and round to get you over the water.',
  sight:[[-12,0,14],[-18,6,12],[6,0,12],[18,0,12],[-7,-9,10],[-11,10,10],[-2,-20,10]],
  buildings:[

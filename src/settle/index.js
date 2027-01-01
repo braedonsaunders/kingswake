@@ -28,7 +28,7 @@ export function* stillThings(kit,boats=[]){
  const {site:s,palette,ground}=kit,place=s.settle
  kit.doors=[]
  kit.chimneys=[]
- straw(palette)
+ if(place.props?.some(q=>q.type==='scarecrow'||q.type==='beehives'))straw(palette)
  for(const bldg of place.buildings||[]){
   const y=bldg._y??bldg.y??ground(bldg.x,bldg.z)
   croft(kit.b,bldg,y,place,kit)

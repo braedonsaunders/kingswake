@@ -16,7 +16,7 @@ export function yardCasts(sites,cast){
    return {...sp,as,seed,phase,hat,size:.95+r()*.10,walkClip:sp.clip,plan:path?route(path,speed):stand}
   })
   for(let i=0;i<2;i++)people.push({id:i?'roper':'ferryman',as:i?'docker':'sailor',seed:8999+i,
-   role:'ferryman',saved:true,walk:false,yield:false,deckPose:westArmFerryPose,bar:i})
+   role:'ferryman',saved:true,walk:false,yield:false,mobile:true,deckPose:westArmFerryPose,bar:i})
   cast({...site,site,r:130,people,pose(p,time,o){
    const h=hourOf(time),eve=h>=17.5||h<5.5
    if(p.deckPose){

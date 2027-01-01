@@ -166,10 +166,3 @@ export function bench(b,x,y,z,a,L=1.8,{r=.17}={}){
  const m=b.at(x,y,z,a);for(const f of [-1,1])log(m,[f*L*.33,.12,-.22],[f*L*.33,.12,.22],.12,{tint:peeled[3]})
  log(m,[-L/2,.33,0],[L/2,.33,0],r,{tint:peeled[1]});m.box('oak',0xc6a274,0,.44,0,L-.02,.045,r*1.7);m.seat(0,.485,0,0,L)
 }
-
-// --- moving water
-
-export function paddle(b,{L=1.45}={}){
- b.tube('oak',0xb98a52,[[0,.5,0],[0,-.55,0]],.017,6);b.tube('oak',0xb98a52,[[-.06,.5,0],[.06,.5,0]],.017,6)
- for(const f of [1,-1]){const z=f*.009,q=[[-.03,-.5,z],[.03,-.5,z],[.075,-.7,z],[.075,-1.02,z],[0,-1.09,z],[-.075,-1.02,z],[-.075,-.7,z]];for(let i=1;i<6;i++)f>0?b.face('oak',i%2?0x8f3a2b:0x9a4232,q[0],q[i+1],q[i]):b.face('oak',i%2?0x8f3a2b:0x9a4232,q[0],q[i],q[i+1])}
-}

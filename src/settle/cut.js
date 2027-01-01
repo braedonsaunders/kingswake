@@ -124,7 +124,6 @@ export function* cut(kit){
     }
     if(i%31<17&&A[7][1]+s.y>2.4){
      const base=at(6,.5,.13)
-     // Sight a row to one height before the next run of holes.
      bore(b,(x,y,z)=>[base[0]-f*x,base[1]+y,base[2]-f*z],.098)
     }
     if(i%32===0)yield
@@ -169,7 +168,14 @@ export function spoil({b,site,ground},pr){
  for(let i=-5;i<=5;i++){
   const u=i*.235
   bore(m,(x,y,z)=>[x+u,1.22+y,.687+z],.064)
-  m.tube('brass',glass,[[u,1.17,.68],[u-.03,.95,.69],[u+.07,.18+.48*hash(i),.69]],t=>.114-.097*t,6)
+  const h=hash(i,31),len=.08+.98*h*h,r=.034+.04*hash(i,49)
+  if(i%4===0)continue
+  const run=Array.from({length:10},(_,j)=>[u+.043*sin(j*.68+i)*len,1.16-len*j/9,.682])
+  m.tube('brass',glass,run,t=>r*(t>.97?.14:t>.8?.72:.19+.74*(1-t)**3),7)
+  for(let j=0;j<3;j++){
+   const x=u-.08+.12*hash(j,i),y=.98-.72*hash(i+28,j)
+   m.facets('brass',glass,x,y,.68,.019,.04,.016,6)
+  }
  }
  for(const f of sides)rubble(b,ground,x+f,z,16)
  const thorn=b.at(-26,ground(-26,9),9)
