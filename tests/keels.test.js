@@ -50,6 +50,8 @@ for(const [key,rating] of [['launch',124],['schooner',205]])test('A saved '+key+
   assert.equal(q.ship.crew,specs(q.ship).hands-(key==='launch'?1:0))
   for(const [i,ship] of [q.ship,q.ships[0]].entries()){
    if(i||key==='launch')assert.equal(keepsake(ship).text,i?'Crank the winch':'Pour the tea')
+   if(i)assert.equal(specs(ship).guard,1.1)
+   if(!i&&key==='launch')assert.equal(specs(ship).awning,true)
    assert.equal(ship.name,i?'Low Water':'Salt Wind')
    assert.equal(ship.fit.paint,'orc')
    assert.equal(ship.goods.wood,9)

@@ -175,7 +175,20 @@ export function* engineRoom(root,b,h,y,top,paint,trim,palette,tie){
   }
   const span=liner?x+1:w+.22
   b.box('oak',buff,0,top+1.94,Z,span*2,.142,l*2+.72)
-  b.box('deck',red,0,top+2.08,Z,span*2+.05,.055,l*2+.77)
+  if(h.awning){
+   // The old launch's canvas shades the new wheelhouse. Rolled hems
+   // along the eaves, with seams over each of the bent ribs.
+   const end=l+.42
+   for(const e of sides){
+    const edge=e*(span+.12),seam=e*.57*span
+    for(const [x,u,a,c] of [[0,seam,.26,.21],[seam,edge,.21,.055]]){
+     const at=(x,y,z)=>[x,top+2.1+y,Z+z]
+     b.face('canvas',0xe2c292,at(x,a,-e*end),at(x,a,e*end),at(u,c,e*end),at(u,c,-e*end))
+     for(let i=-2;i<=2;i++)b.beam('oak',walnut,at(x,a,end*i/2),at(u,c,end*i/2),.037,.044)
+    }
+    b.tube('canvas',0xb57c46,[[edge,top+2.14,Z-end],[edge,top+2.14,Z+end]],.052,9)
+   }
+  }else b.box('deck',red,0,top+2.08,Z,span*2+.05,.055,l*2+.77)
  }
  yield
  let screw,tow
