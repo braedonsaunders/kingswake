@@ -1,0 +1,157 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {World} from './sailors.js'
+import {yearStartFor} from '../shared/season.js'
+import {iceClock,bearingIce} from '../shared/ice.js'
+import {freezeWatch,breakerFare} from '../shared/iceLock.js'
+import {watchLake,breakers} from '../server/iceLock.js'
+import {vessel,plot} from '../shared/navy.js'
+
+function watch(hull='swift'){
+ const world=new World(),p=world.add('one','One'),{w,atlas:t}=world
+ w.time=50000;w.yearStart=yearStartFor(w.time,12,3)
+ const s=p.ship
+ Object.assign(s,vessel(p.id,t.ports[0],hull),{active:true,x:8500,z:0,total:9000})
+ p.atYard=false;p.travel=null
+ iceClock(t,w,plot)
+ const {at,until}=freezeWatch(t,w,s)
+ function step(time){
+  w.time=time
+  iceClock(t,w,plot)
+  watchLake(world)
+ }
+ step(at-4700)
+ const order=op=>world.action(p,{type:'winter',op})
+ function stay(){
+  step(at-200)
+  order('stay')
+  step(at)
+  assert.ok(s.winterCamp)
+ }
+ return {p,s,w,t,world,at,until,step,order,stay}
+}
+
+test('the last watch needs a present captain, including after a restart',()=>{
+ for(const how of ['leave','idle','silent','restart']){
+  const {p,s,world,at,step,order}=watch()
+  assert.ok(s.freezeWatch)
+  s.goods.fish=5
+  if(how!=='silent')order('stay')
+  if(how==='leave')world.remove(p)
+  if(how==='idle')world.still.add(p.id)
+  if(how==='restart'){
+   const lake=new World(JSON.parse(JSON.stringify(world.save())))
+   lake.w.time=at;watchLake(lake)
+   assert.equal(lake.add('one','One').ship.active,false)
+   continue
+  }
+  step(at)
+  assert.equal(s.active,false)
+  assert.equal(s.goods.fish,5)
+  if(how==='leave')assert.equal(p.winterMail.length,1)
+ }
+ const {s,step,at}=watch('liner')
+ step(at+1)
+ assert.ok(s.active&&!s.winterCamp)
+})
+test('the tent and work survive a night away, helm stays fast until thaw',()=>{
+ const {world,p,s,step,at,until,stay,order,t}=watch()
+ stay()
+ assert.ok(bearingIce(t,s.x,s.z))
+ s.winterCamp.quiet=until
+ order('cut')
+ for(let i=1;i<=240;i++)step(at+i)
+ assert.equal(s.winterCamp.work,480)
+ assert.ok(!s.winterCamp.cutting)
+ world.action(p,{type:'navy',op:'anchor'})
+ assert.ok(s.anchor)
+ world.remove(p)
+ const lake=new World(JSON.parse(JSON.stringify(world.save())))
+ const back=lake.add('one','One')
+ assert.equal(back.ship.winterCamp.work,480)
+ lake.w.time=until+1;watchLake(lake)
+ assert.ok(!back.ship.winterCamp&&!back.ship.boundUntil)
+})
+test('the ironclad only charges once at a harbour and brings the cargo back',()=>{
+ const {p,s,world,at,step,order,stay,t}=watch('crown')
+ stay()
+ assert.equal(breakerFare(s),80)
+ assert.equal(breakerFare({hull:'raft'}),12)
+ s.goods.wood=9;p.gold=100
+ order('hire');assert.equal(p.gold,100)
+ p.travel={x:t.ports[0].x,z:t.ports[0].z,y:1}
+ order('hire');order('hire')
+ assert.equal(p.gold,20)
+ const ship=breakers(world)[0]
+ assert.ok(ship.crew&&ship.hull==='liner')
+ step(at+90)
+ assert.notDeepEqual(breakers(world)[0],ship)
+ step(at+180)
+ assert.ok(!s.winterCamp&&!s.active)
+ assert.equal(s.goods.wood,9)
+})
+
+test('Gral telegraph, scale to the watch and stand down when the crew leave',()=>{
+ for(const n of [1,2,4]){
+  const {world,w,at,step,stay,s,t}=watch('brig')
+  stay()
+  const crew=[...world.active.values()]
+  while(crew.length<n){
+   const q=world.add('friend'+crew.length,'Friend')
+   Object.assign(q,{own:q.ship,ship:s,mate:s.id,travel:null,atYard:false})
+   crew.push(q)
+  }
+  const home=t.height.bind(t)
+  t.height=(x,z)=>x===s.x&&z===s.z?-17:home(x,z)
+  const hunters=()=>w.province.enemies.filter(o=>o.keel===s.id)
+  s.winterCamp.quiet=at+2
+  step(at+2)
+  assert.ok(s.winterCamp.crack)
+  step(at+9)
+  assert.equal(hunters().length,0)
+  for(const o of crew)world.still.add(o.id)
+  step(at+10)
+  assert.equal(hunters().length,0)
+  world.still.clear()
+  step(at+11);step(at+19)
+  assert.equal(hunters().length,Math.min(n,3))
+  for(const o of hunters())o.hp=0
+  const before=crew.map(o=>o.gold)
+  world.tick()
+  for(const [i,o] of crew.entries()){
+   assert.ok(!o.travel)
+   assert.equal(o.gold,before[i]+8)
+  }
+ }
+})
+
+test('a knock at dusk promises three waves tomorrow and only one long watch',()=>{
+ const {world,s,w,t,step,stay,at}=watch('brig')
+ stay()
+ const friend=world.add('friend','Friend')
+ Object.assign(friend,{own:friend.ship,ship:s,mate:s.id,travel:null,atYard:false})
+ const home=t.height.bind(t)
+ t.height=(x,z)=>x===s.x&&z===s.z?-17:home(x,z)
+ const c=s.winterCamp,dusk=at-at%2400+3600
+ c.quiet=c.until
+ step(dusk)
+ const start=c.knock
+ assert.equal(start,dusk+2680)
+ const before=friend.gold
+ for(let i=0;i<3;i++){
+  const now=i?c.next:start
+  step(now)
+  assert.ok(c.crack)
+  step(now+8)
+  assert.equal(c.wave,i+1)
+  const gral=w.province.enemies.filter(o=>o.keel===s.id)
+  assert.equal(gral.length,2)
+  for(const o of gral)o.hp=0
+  world.tick()
+ }
+ assert.equal(friend.gold,before+32)
+ step(start+120)
+ assert.ok(!c.crack&&!c.next&&!c.wave)
+ step(dusk+4800)
+ assert.equal(c.knock,start)
+})

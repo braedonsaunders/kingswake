@@ -1,3 +1,4 @@
+import {deckTent} from './deckTent.js'
 import {envelope,relicRadius} from './balloon.js'
 import {crewKey,watches} from '../shared/shipLife.js'
 import {tiers} from '../shared/ladder.js'
@@ -975,7 +976,7 @@ function* rigging(root,b,s,k,made,badge,plain,detail,tie,own){
   }
   const ends=[l,e].map(p=>new T.Vector3(...p)),pin=anchor.map(p=>new T.Vector3(...p))
   const fast=pin.map((p,i)=>belay(Math.sign(p.x),i>3?.84:i%2?.19:.52))
-  parts.push((t,o,g,a,side,dt,moored)=>{
+  parts.push((t,o,g,a,side,dt,moored,down)=>{
    const lead=moored?fast:pin
    if(!index&&fore.broken){
     for(let i=0;i<ropes.length;i++)ropes[i](pin[i],pin[i])
@@ -989,7 +990,7 @@ function* rigging(root,b,s,k,made,badge,plain,detail,tie,own){
    group.rotation.y+=wrap(target-group.rotation.y)*(1-Math.exp(-dt*5.3))
    sail.draw(t,o,g,side)
    const fat=lerp(thick*1.25,thick*1.93,1-o)
-   bundle.scale.set(1,fat,fat);bundle.visible=bundle.matrixWorldAutoUpdate=o<.97
+   bundle.scale.set(1,fat,fat);bundle.visible=bundle.matrixWorldAutoUpdate=!down&&o<.97
    bundle.position.set(middle[0],middle[1]-fat*.55*(1-o)-thick*.3,middle[2]-(late?0:thick*.6))
    if(!ropes.length||!index&&fore.broken)return
    group.updateMatrix()
@@ -1024,7 +1025,7 @@ function* rigging(root,b,s,k,made,badge,plain,detail,tie,own){
   for(const {flag,cloth} of flags){flag.rotation.y=heading;cloth.draw(t,.09+.91*sqrt(tension),clamp(air.speed/11,0,1),1)}
   open=k.h.steam?.02:docked?damp(open,s.examine?.095:1,5.75,dt):.073+(helm?.6:.927)*s.canvas
   const trimmed=docked?-.92:visualTrim(s,f)
-  for(const run of parts)run(t,open,clamp(f.top/12,0,1),trimmed,side,dt,!s.active&&s.port)
+  for(const run of parts)run(t,s.winterCamp?0:open,clamp(f.top/12,0,1),trimmed,side,dt,!s.active&&s.port||s.winterCamp,s.winterCamp)
  },{fore,lower:k=>{colours.position.y=tip[1]-.08-k*(staff-1.45);colours.position.z=tip[2]-k*(staff-1.45)*1.03/staff;colours.visible=colours.matrixWorldAutoUpdate=k<.985}})
 }
 
@@ -2041,6 +2042,19 @@ function* construction(root,own,sheets,s,detail,lamps){
  yield
  if(k.oared){
   const boat=pullingBoat(root,b,s,k,palette)
+  if(s.id>0){
+   const update=boat.update
+   let tent
+   boat.update=(q,t,dt,wave,aim,helm,day=1,time,list)=>{
+    update(q,t,dt,wave,aim,helm,day,time,list)
+    if(!tent&&(q.freezeWatch||q.winterCamp)){
+     const cover=canvasFor(q,true,512)
+     sheets.push(cover)
+     tent=deckTent(root,k,palette,cover,lamps)
+    }
+    tent?.(q,t,day)
+   }
+  }
   root.add(freezeLocal(b.finish(palette)))
   return boat
  }
@@ -2079,7 +2093,7 @@ function* construction(root,own,sheets,s,detail,lamps){
   sheets.push(canvasFor(s,badge,size,map))
   yield
  }
- let thin=0
+ let thin=0,tent
  const sail=yield* rigging(root,b,s,k,made,...sheets,detail,linesPool.add,own)
  linesPool.finish()
  crewman(root,b,s,k)
@@ -2135,6 +2149,9 @@ function* construction(root,own,sheets,s,detail,lamps){
    plate.name(s.name)
    lift?.(s,t,dt)
    for(const m of sheets)m.emissiveIntensity=.21*day*smoothstep(far,125,410)
+   if(!tent&&(s.freezeWatch||s.winterCamp))tent=deckTent(root,k,palette,sheets[0],lamps)
+   if(tent&&!s.winterCamp)sheets[0].emissive.setHex(0xffeed2)
+   tent?.(s,t,day)
    const burnt=!!(s.scorched||s.fire>0),stage=clamp(floor((100-s.rig)/24)+(burnt?1:0),0,4)*(burnt?-1:1)
    if(stage!==tears){
     sheets.forEach((m,i)=>{m.map.dispose();m.emissiveMap=m.map=cloth(s,!i,size);if(stage)tatter(m.map,abs(stage),abs(s.id)+31*i,burnt)})

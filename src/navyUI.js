@@ -1,3 +1,4 @@
+import {winterLine,breakerFare} from '../shared/iceLock.js'
 import {spars} from '../shared/hullDeck.js'
 import {bySettlement} from './chartSettlements.js'
 import {buildLock,rebuild,timbers} from '../shared/shipTrades.js'
@@ -173,8 +174,10 @@ export function stationUI(s,id){
   return button('station/'+job,'<b>'+(pad.on?'':key(i+1)+' ')+label+(job===k?' · Current':'')+'</b>'+(taken?'Already taken':disabled?'Steam power':info),job===k?'on':'',!!(taken||disabled))
  }).join('')+'</div>'+button('back','Back to ship','nv-link')+'</div></div>'
 }
-export function wheelUI(s,mate){
- return '<div class="nv-overlay"><div class="nv-wheel">'+(mate?button('jobs','Choose a job','nv-gold'):'')+'<small>Battery &nbsp; / &nbsp; '+specs(s).shot.name+'</small><h2>Ordnance</h2><div class="nv-rounds">'+Object.entries(ammo).map(([a,v],i)=>button('ammo/'+a,icon(a)+'<b>'+(pad.on?'':key(i+1)+' ')+v.name+'</b>'+v.desc+'<small>'+(s.mag[a]??'∞')+' volleys</small>',s.ammo===a?'on':'',s.mag[a]===0)).join('')+
+export function wheelUI(s,mate,time,guest){
+ const c=s.winterCamp,f=s.freezeWatch
+ const watch=c?(c.visitor?button('winter/tea','Share tea','nv-gold'):'')+button('winter/sleep','Sleep in the tent')+button('winter/land','Step onto the ice')+(c.tow?'':button('winter/cut',c.cutting?'Stop sawing':'Saw and burn · 4 min')+'<small>Fleet at any harbour · '+breakerFare(s)+' crowns for a breaker</small>'):f&&!guest?button('winter/stay',f.stay?'Bring us home':'Stay out all winter','nv-gold'):''
+ return '<div class="nv-overlay"><div class="nv-wheel">'+(watch?'<h4>'+esc(winterLine(s,time))+'</h4>'+watch:'')+(mate?button('jobs','Choose a job','nv-gold'):'')+'<small>Battery &nbsp; / &nbsp; '+specs(s).shot.name+'</small><h2>Ordnance</h2><div class="nv-rounds">'+Object.entries(ammo).map(([a,v],i)=>button('ammo/'+a,icon(a)+'<b>'+(pad.on?'':key(i+1)+' ')+v.name+'</b>'+v.desc+'<small>'+(s.mag[a]??'∞')+' volleys</small>',s.ammo===a?'on':'',s.mag[a]===0)).join('')+
  '</div><h4>Crew stations</h4><div class="nv-orders">'+Object.entries(orders).map(([a,name])=>button('order/'+a,'<b>'+name+'</b>'+orderInfo[a],s.order===a?'on':'')).join('')+'</div>'+button('back',(pad.on?'':key('Tab')+' ')+'Return to helm','nv-link')+'</div></div>'
 }
 export function guide(s,confirm){

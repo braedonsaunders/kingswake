@@ -1,3 +1,4 @@
+import {coldSnap} from '../shared/winter.js'
 import {speaks} from '../shared/strangers.js'
 import {lawPart} from '../shared/orcLaw.js'
 import {shores} from '../shared/harbors.js'
@@ -204,7 +205,7 @@ export class Director{
   const frost=seasonAt(g.w).snow
   const trees=afloat?.12:1;put('pines',(.09+.15*day)*(1-wet*.8)*open*trees);put('canopy',(.05+.4*storm+.12*rain)*(1-wet*.7)*open*trees)
   const thief=g.w.province?.tracks?.['den:borrower/0']
-  const hush=thief?.hp>0&&away(thief,p)<45||g.w.meetings?.some(m=>m.kind==='reeds'&&m.state!=='left'&&(m.x-p.x)**2+(m.z-p.z)**2<80**2)
+  const hush=!!coldSnap(g.w)||thief?.hp>0&&away(thief,p)<45||g.w.meetings?.some(m=>m.kind==='reeds'&&m.state!=='left'&&(m.x-p.x)**2+(m.z-p.z)**2<80**2)
   if(!hush)put('birds',(1-frost*.85)*(town?.09:.26)*clamp((day-.25)*1.6)*(1-wet*.6)*(1-rain)*open*(afloat?.25:1))
   // A cedar swamp drips, and swallows everything else.
   if(outdoors&&!afloat&&!town&&land?.kind){

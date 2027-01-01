@@ -4,8 +4,7 @@
 import {dayOfYear,yearDays} from './season.js'
 import {ambientVoice,isFemale} from './voiceBase.js'
 const {floor}=Math
-// Eight yearly happenings around the lake: spoken only from three days before
-// each event until it ends, and only by townspeople in the two nearest towns.
+// Harbour talk starts three days before each event.
 const yearTalk=[
  {id:'ice',days:[10,19],towns:['crown','bell'],text:'They are hauling the first loads of ice up from the shore next week; bring dry mittens if you mean to pull a saw.'},
  {id:'boil',days:[26,33],towns:['lamp','cairn'],text:'The Charrons are firing the maple pan above Stone Keel, and every man in the bush has already doubled his gallon count.'},
@@ -14,13 +13,14 @@ const yearTalk=[
  {id:'berry',days:[85,92],towns:['crown','white'],text:'The lowbush berries are blue all on the heights, and somebody carried a teapot up the ladder.'},
  {id:'cider',days:[98,105],towns:['drift','kiln'],text:'They are turning the big press in the clearing this week. Bring a mug, and get there before the wasps do.'},
  {id:'goose',days:[112,119],towns:['tarn','white'],text:'Tobias Lindholm is out on Goose Island counting them again. Petrus says he has missed twelve already.'},
- {id:'lantern',days:[134,141],towns:['drift','kiln'],text:'The village sets out the ice-lanterns once the black ice sings; walk slow and keep to the spruce boughs.'}
+ {id:'lantern',days:[134,141],towns:['drift','kiln'],text:'The village sets out the ice-lanterns once the black ice sings; walk slow and keep to the spruce boughs.'},
+ {id:'freeze',days:[136,143],text:'Hear that tinkling at the bow? Last chance for a berth. Give the order if you mean to sleep under canvas.'}
 ]
 export function yearLine(town,w){
  if(!town||!w)return -1
  const d=dayOfYear(w)
  return yearTalk.findIndex(e=>{
-  if(!e.towns.includes(town))return false
+  if(e.towns&&!e.towns.includes(town))return false
   const a=((e.days[0]-3)%yearDays+yearDays)%yearDays,b=e.days[1]
   return a<=b?d>=a&&d<b+1:d>=a||d<b+1
  })

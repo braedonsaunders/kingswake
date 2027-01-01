@@ -60,6 +60,8 @@ const n='narrator'
 const accent='thick Québécois accent'
 // Wording that has changed since the last recording session.
 const pending={
+ 'hello.folk-3':'year-9',
+ 'hello.folk-5':'year-9',
  'near.settle.second-bell.coats':'hello again evening0 rain0 winter0 trouble0 about0',
  'near.settle.second-bell.ladle':'hello again evening0 rain0 winter0 trouble0 about0',
  'near.settle.second-bell.thimble':'hello again evening0 rain0 winter0 trouble0 about0',

@@ -114,7 +114,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    html=g.p.mate?guestUI(s,g.players.find(p=>p.id===g.p.mate),port(s.port)):yardUI({friends:friends(),s,d:draft,tab,port:departure,ports:havens(),chart,stock:carried(g.p),pins,lock,ws:g.w.workshop,autoRefill:g.p.autoRefill!==false,refillBuy:!!(g.p.refillBuy??s.refill)})
   }else if(page==='map')html=chartUI(s,aimed(),goal(),sites().length,g.book.tally)
   else if(page==='guide')html=guide(s,confirm)
-  else if(page==='orders')html=wheelUI(s,!mine())
+  else if(page==='orders')html=wheelUI(s,!mine(),g.w.time,g.p.mate)
   else if(page==='jobs')html=stationUI(s,g.p.id)
   else if(page==='board')html=boarding(s,g.w.fleet.enemies.find(e=>e.id===s.board.enemy),g.w.time,tight(),overThere())
   else html=helmUI()
@@ -219,6 +219,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    case 'duty':if(deck.job)press(deck.job==='mend'?'KeyR':'Space');return
    case 'work':deck.use();return
    case 'station':if(deck.pos)deck.flush(angle);act('station',{job:k});show('helm');return
+   case 'winter':show('helm');if(k==='land')putIn();else send('winter',{op:k});return
    case 'back':show('helm');return
    case 'rescue':confirm=true;paint();return
    case 'tow':act('tow');return
@@ -1179,6 +1180,8 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  }
  let approachOars=false,rowingHint='',helmOffer
  function interaction(s,port){
+  if(s.freezeWatch&&!g.p.mate&&!deck.pos&&!aim&&!s.pilotage&&range(s,port)>maxDock)return {op:'winter',text:'Winter orders',go:()=>show('orders')}
+  if(s.winterCamp&&!deck.pos&&!aim)return {op:'winter',text:'Winter orders',go:()=>show('orders')}
   if(s.boundUntil>g.w.time&&!deck.pos)return {op:'land',text:'Make camp on the ice'}
   if(s.pilotage)return {op:'piloted',text:(s.pilotage.kind==='off'?'Casting off · turning to '+heading(pilotEnd(s.pilotage).yaw):'Coming in to '+port.name)+(mine()&&free(s.pilotage,piloted(s.pilotage,g.w.time))?'  ·  Take the wheel':'')}
   if(aim||deck.pos||s.board)return
@@ -1236,7 +1239,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   rowingHint=rowIn>0?'Row '+rowIn+' m closer to land · '+(pad.on?'LS up':'↑'):rowIn===0?Math.abs(s.speed)>1.4?'Stop to go ashore · '+(pad.on?'A':'Space'):'Look towards land to go ashore':''
   const wait=s.turnIn?.clearAt-g.w.time
   const alert=s.pilotage?'':s.turnIn?(wait>0?'Automatic docking in about '+Math.ceil(wait/5)*5+' s':'Waiting for a clear berth'):aground?s.poled?'Crew poling off':'Aground · '+(pad.on?'Pull LS back':'Hold ↓')+' to reverse':brake?brake+'  ·  '+(pad.on?'A':'Space')+' to anchor':
-   save||fight.alert||focus.aimWarning||rowingHint||(focus.surrender?'White flag · Come alongside':uncharted?'No clear course · Try deeper water':s.pilot?'Pilot steering  ·  P to cancel':'')
+   save||fight.alert||(s.freezeWatch?'Ice closing · '+Math.max(1,Math.ceil((s.freezeWatch.at-g.w.time)/60))+' min · Orders':'')||focus.aimWarning||rowingHint||(focus.surrender?'White flag · Come alongside':uncharted?'No clear course · Try deeper water':s.pilot?'Pilot steering  ·  P to cancel':'')
   const context=aim?'aim':deck.pos?inRoom(s,deck.pos)?'cabin':'walking':close?'combat':railReady(g.p)?'fish':!s.lift&&s.route.length&&!s.pilot?'pilot':'helm'
   const rows={
    aim:[['Click','Fire','RT'],['Shift','Nearer','L3']],
@@ -1402,7 +1405,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    // The crew still sail her while the owner's line is down.
    const others=[]
    for(const p of g.players)if(p.ship?.active&&p.ship.id!==s.id&&!others.some(o=>o.id===p.ship.id))others.push(p.ship)
-   others.push(...enemies())
+   others.push(...enemies(),...g.w.province.breakers||[])
    let built=false
    for(const o of others)if(range(s,o)<1650){
     if((o.haven||o.hunt)&&!marks.has(o.id)){if(built)continue;built=true}

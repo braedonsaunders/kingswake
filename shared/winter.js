@@ -54,14 +54,14 @@ export const stallAt=q=>stalls.find(o=>Math.hypot(q.x-o.x,q.z-o.z)<3)
 export const winterOf=w=>Math.floor(((w.time-w.yearStart)/lakeDay+30)/yearDays)
 
 const keels=[[8500,0],[10000,-3100],[13500,-4200],[6500,-2000]]
-export function barrowAt(w,t){
+export function barrowAt(w,t,obstructed){
  // Strike the site from the natural plates only. During a fight the
  // King's own blow can take out the plate at the foot of the mast.
  const ice=iceState(t)
  if(!ice||!deepWinter(w))return
  for(let i=0;i<keels.length;i++){
   const [x,z]=keels[(winterOf(w)+i)&3]
-  if(winterWild(t,w.province,x,z,130)&&t.height(x,z)<-9&&ice.level-freezeAt(t,ice,x,z)>.16)return {x,z}
+  if(!obstructed?.(x,z)&&winterWild(t,w.province,x,z,130)&&t.height(x,z)<-9&&ice.level-freezeAt(t,ice,x,z)>.16)return {x,z}
  }
 }
 export const kingsTrack='den:frostking/0'
@@ -70,4 +70,19 @@ export const galeAt=(w,q)=>{
  if(q&&e?.gale>w.time&&Math.hypot(q.x-e.x,q.z-e.z)<46)
   return Math.min(1,(e.gale-w.time)*.66,(w.time-e.call)*.8)
  return 0
+}
+
+// The same calendar drives the watch, the sky and the forecast. Put the
+// warning exactly a lake day before each front, including across a reload.
+export function coldSnap(w){
+ if(w?.yearStart==null)return
+ const day=dayOfYear(w)
+ if(day>27)return
+ const year=winterOf(w)
+ for(let i=0;i<2+(year&1);i++){
+  const seed=((year*137+i*17)%23+23)%23
+  const at=(4+i*9+seed/9)*lakeDay,elapsed=day*lakeDay-at
+  if(elapsed< -lakeDay||elapsed>=480+seed*10)continue
+  return {id:year*3+i,celsius:-30-(seed*7%16),warning:elapsed<0,elapsed}
+ }
 }

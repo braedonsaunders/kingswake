@@ -78,9 +78,9 @@ export function castLane(t,q,level,yaw=q.yaw,boats=[]){
  const dx=Math.sin(yaw),dz=-Math.cos(yaw),max=castRoom(q,dx,dz,ranks[level].reach,boats)
  // A hole keeps the line vertical. Keep the same timing game for how
  // gently the bait enters the water, without casting across the sheet.
- if(!q.row&&Math.abs(q.y-iceHeight)<.02&&bearingIce(t,q.x,q.z)){
-  const d=1.45,x=q.x+dx*d,z=q.z+dz*d
-  return iceMargin(t,x,z)>.055&&openWater(t,x,z,true)?{ice:true,min:d,end:d,yaw,dx,dz}:null
+ if(q.keel||!q.row&&Math.abs(q.y-iceHeight)<.02&&bearingIce(t,q.x,q.z)){
+  const d=q.keel?2.8:1.45,x=q.x+dx*d,z=q.z+dz*d
+  return iceMargin(t,x,z)>.055&&openWater(t,x,z,true)?{ice:true,...q.keel?{keel:true}:{},min:d,end:d,yaw,dx,dz}:null
  }
  let min=0,end=0
  for(let i=1;i<=max*2;i++){
@@ -125,7 +125,7 @@ export function spot(t,q,lane,power,time){
  const depth=sounding>.25?sounding:level-t.floor(x,level,z)
  const place=pond?pond.name||(pond.half?'A nameless creek':'A nameless '+(pond.kind||'water').toLowerCase()):t.nearest(x,z).name
  const zone=depth<1.6?'Shallows':depth<3.1?'Shelf':depth<4.7?'Drop-off':'Deep water'
- return {x,z,depth,distance,place,zone,...lane.ice?{ice:true}:{},light:sunlight(time),...level?{level,fish:pond?.fish||''}:{}}
+ return {x,z,depth,distance,place,zone,...lane.ice?{ice:true,...lane.keel?{keel:true}:{}}:{},light:sunlight(time),...level?{level,fish:pond?.fish||''}:{}}
 }
 // Habitats use a continuous bed gradient and local cover that varies from
 // point to point. Neighbouring casts share the same feeding ground.

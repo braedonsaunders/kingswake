@@ -169,7 +169,7 @@ export function fishingView(focus){
   let count=0,used=0
   for(const hut of huts)hut.visible=false
   function shelter(q,point){
-   if(!point?.ice)return
+   if(!point?.ice||point.keel||!q)return
    const hut=huts[used++]??=iceHut()
    if(!hut.parent)root.add(hut)
    hut.visible=true

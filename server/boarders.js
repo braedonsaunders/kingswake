@@ -1,3 +1,6 @@
+import {winterWild} from '../shared/winter.js'
+import {bearingIce} from '../shared/ice.js'
+import {reward} from './goods.js'
 import {freeHand} from './flotilla.js'
 import {earn} from '../shared/regard.js'
 import {awake} from './watch.js'
@@ -106,9 +109,9 @@ function rally(hull){
  stations.set(hull,places)
  return places
 }
-export function overTheSide(world,s,crew){
+export function overTheSide(world,s,crew,men=min(4,crew.length+1)){
  const places=rally(s.hull),at=places[0]
- muster(world,s,{hull:s.hull,x:s.x,z:s.z,yaw:s.yaw,id:'keel:'+s.id,men:min(4,crew.length+1),headless:true},true)
+ muster(world,s,{hull:s.hull,x:s.x,z:s.z,yaw:s.yaw,id:'keel:'+s.id,men,headless:true},true)
  const foes=world.w.province.enemies.filter(o=>o.keel===s.id)
  s.anchor=true;s.sail=s.oars=0
  for(const [i,p] of crew.entries()){
@@ -237,10 +240,11 @@ export function boardersMove(world,p,a){
  if(blocked)send(world,p)
 }
 // A captain watches from the quarterdeck until it starts to look expensive.
+const keelGround=(world,s)=>s.winterCamp?winterWild(world.atlas,world.w.province,s.x,s.z,28):openLake(world,s,24)
 export function boarderTick(world,o){
  if(o.keel!=null){
   const s=world.active.get(o.keel)?.ship
-  if(s?.active&&openLake(world,s,24))deckTick(world,o,s,navOf(o.deck.hull))
+  if(s?.active&&keelGround(world,s))deckTick(world,o,s,navOf(o.deck.hull))
   return
  }
  const e=world.w.fleet.enemies.find(e=>deckId(e)===o.deck.id);if(!e)return
@@ -273,11 +277,22 @@ export function tickBoarders(world){
   if(p.travel?.fall){falling(world,p);continue}
   const d=over(p);if(!d)continue
   if(d.keel){
-   const aboard=s?.active&&world.active.has(s.id)&&awake(world,p)&&d.keel>w.time&&openLake(world,s,24)
+   const aboard=s?.active&&world.active.has(s.id)&&awake(world,p)&&d.keel>w.time&&keelGround(world,s)
    if(aboard&&land.enemies.some(o=>o.keel===s.id&&o.hp>0)){
     held.add('ship:keel:'+s.id);standOn(p,s)
    }else{
     home(world,p,'back')
+    if(aboard&&s.winterCamp){
+     const c=s.winterCamp
+     if(c.wave&&c.wave<3){
+      c.next=w.time+22
+      tell(world,p,'Another hook on the ice. Catch your breath.','knock')
+     }else{
+      const last=c.wave===3
+      reward(world,p,{gold:last?32:8,fish:last?6:2})
+      tell(world,p,last?'The last hook falls. A purse of 32 crowns and six fish.':'Clear deck. Eight crowns and two fish in the net.','coin')
+     }
+    }
     if(aboard){earn(p,{gral:3});tell(world,p,'Clear deck. A salute from the water.','splash')}
    }
    continue
@@ -302,4 +317,49 @@ export function tickBoarders(world){
  }
  // Nobody stands on a deck that has gone.
  const lost=o=>o.deck?.hull&&!held.has(o.group);if(land.enemies.some(lost))land.enemies=land.enemies.filter(o=>!lost(o))
+}
+
+// A crack belongs to the people who heard it. On a long watch the hands
+// below knock at dusk and climb the following night, three times in all.
+export function iceBoarders(world,s,crew){
+ const {w,atlas:t}=world,c=s.winterCamp,now=w.time,dusk=now%2400
+ const depth=-t.height(s.x,s.z)
+ if(c.fighting){
+  if(hands(world,s).some(o=>over(o)?.keel))return
+  delete c.fighting
+  if(!c.next)delete c.wave
+ }
+ if(!crew.length||!world.active.has(s.id)||depth<9||c.tow||!keelGround(world,s)){
+  delete c.crack;delete c.next;delete c.wave
+  return
+ }
+ const say=(text,sound='knock')=>{for(const p of crew)tell(world,p,text,sound)}
+ if(!c.knock&&depth>=13&&crew.length>=2&&dusk>=1090&&dusk<1330){
+  c.knock=now-dusk+2400+1480
+  say('Three knocks below. Tomorrow night they will come in three watches. Sleep ashore to miss them.')
+ }
+ if(!c.crack){
+  const night=c.knock&&now>=c.knock&&now<c.knock+600&&crew.length>1&&!c.long
+  c.quiet??=now+180
+  if(c.next?now<c.next:!night&&c.quiet>now)return
+  if(crew.some(p=>p.fishing)||c.visitor)return
+  const side=hulls[s.hull].B*.5+1.9
+  const hole=[side,-side].map(x=>({...offset(s,x,0),side:Math.sign(x)})).find(q=>bearingIce(t,q.x,q.z))
+  if(!hole)return
+  if(night){c.wave=0;c.long=true}
+  delete c.next
+  prepareDeck(s.hull)
+  c.crack={...hole,at:now,ids:crew.map(p=>p.id)}
+  say('Ice splitting to '+(hole.side>0?'starboard':'port')+'! Hooks below. Eight seconds.','collapse')
+  return
+ }
+ const {ids,at}=c.crack
+ crew=crew.filter(p=>ids.includes(p.id)&&!p.fishing)
+ if(!crew.length||now>at+10){delete c.crack;return}
+ if(now<at+8)return
+ delete c.crack
+ c.quiet=now+2400
+ c.fighting=true
+ if(c.wave!=null)c.wave++
+ overTheSide(world,s,crew,min(3,crew.length))
 }

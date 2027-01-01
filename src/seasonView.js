@@ -1,3 +1,5 @@
+import {coldSnap} from '../shared/winter.js'
+import {stillAir} from './webgpu/stillAir.js'
 import {autumn} from './woodlandColour.js'
 import {slope,tooth,slates,trail,wheels,ragged,flakes,whiten} from './webgpu/roofSnow.js'
 import {winter,plainly,vouched} from './webgpu/lightPlain.js'
@@ -31,6 +33,7 @@ export function seasonView(w){
  const t=Math.floor(w.time/10)
  if(sample===t&&w.yearStart===offset)return
  sample=t;offset=w.yearStart
+ stillAir.value=coldSnap(w)?1:0
  const d=dayOfYear(w),state=seasonAt(w)
  // Mostly green through August, then pale seed heads and dry stems.
  const ripening=Math.max(0,Math.min(1,(d-84)/24))

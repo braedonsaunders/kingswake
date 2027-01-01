@@ -1,3 +1,4 @@
+import * as T from 'three'
 import {village} from './iceMarket.js'
 import {frozenMantle} from './frozenMantle.js'
 import {barrow,hollow} from './barrow.js'
@@ -101,7 +102,7 @@ function breath(g){
 }
 export function winterView(root,chart,palette,g){
  const markers=roads(root,g,chart,palette),breathe=breath(g),banks=[]
- const camps=[],pool=new Map()
+ const camps=[],pool=new Map(),breaches=[]
  function fighter(kind){
   if(!['frostking','icewight','underice'].includes(kind))return
   const list=pool.get(kind)||[]
@@ -112,6 +113,14 @@ export function winterView(root,chart,palette,g){
  const update=(eye,snow,dt)=>{
   if(g.mode==='loading'||g.p.preview)return
   const site=g.w.province.barrow,wind=galeAt(g.w,g.walker)
+  let count=0
+  for(const p of g.players||[]){
+   const ship=p.ship,c=ship?.winterCamp?.crack
+   if(!c||p.id!==ship.id||hypot(c.x-eye.x,c.z-eye.z)>140)continue
+   const rise=breaches[count++]??=iceBreach(root,palette)
+   rise.show(c,ship,g.w.time,dt)
+  }
+  for(;count<breaches.length;count++)breaches[count].root.visible=false
   let fires=0
   for(const {camp} of g.w.province.floes||[]){
    if(!camp||hypot(camp.x-eye.x,camp.z-eye.z)>310)continue
@@ -281,4 +290,31 @@ function iceFighter(kind,palette,chart,list,game){
   a.update(t,min(1,speed*.3),pose.swing,false,{...e,id:king?7:gral?5:3,move:pose.move},t,chart)
  }}
  return body
+}
+
+function iceBreach(scene,palette){
+ const root=new T.Group(),b=new Mason()
+ for(let i=0;i<11;i++){
+  const a=b.at(0,0,0,i*.571),r=1.64+.7*sin(i*8)
+  a.tube('plain',0x243d50,[[0,0,0],[.03,.006,.44],[-.17,.01,.83],[.17,0,1.3],[.21,0,1.3+r]],u=>.038*(1-u)+.004,5)
+  a.tube('plain',0xdcebf2,[[-.22,.02,.56],[.06,.09,.62],[.22,.02,.59]],.082,5)
+ }
+ const cracks=b.finish(palette)
+ const actor=makePerson('raider','raider',false,'sword')
+ wear(actor,'underice',outfit('raider',()=>.69,'gral'))
+ root.add(cracks,actor.group);scene.add(root)
+ return {root,show(c,s,t,dt){
+  const age=t-c.at,up=min(1,max(0,(age-4)/3.9))
+  root.visible=true
+  root.position.set(c.x,iceHeight+.015,c.z)
+  root.rotation.y=-s.yaw
+  cracks.scale.setScalar(min(1,.06+age*.33))
+  const g=actor.group
+  g.visible=age>4
+  if(!g.visible)return
+  g.rotation.y=-c.side*PI/2
+  g.position.set(-c.side*up**2*1.44,-1.84+up*1.81+up**4*2.15,0)
+  actor.update(t,.18,up,false,{tool:'sword',id:5},t)
+  for(const side of [-1,1])actor.hold(side,new T.Vector3(.26*side,1.84+.17*sin(t*7+side),.39),new T.Vector3(0,1,0),.98)
+ }}
 }

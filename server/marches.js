@@ -115,7 +115,7 @@ export function carry(world,p){
  const {atlas}=world,q=p.travel
  p.ills={};delete p.heal
  if(!q){p.hp=75;p.food=70;return}
- if(p.ship?.boundUntil>world.w.time&&distance(p.ship,q)<50){
+ if(!q.deck&&p.ship?.boundUntil>world.w.time&&distance(p.ship,q)<50){
   resetCombat(world.marches,p)
   p.travel=null;p.hp=75;p.food=70;p.guard=false;p.safe=world.w.time+8
   const cause=p.fellBy||'fight';p.fellBy=null
