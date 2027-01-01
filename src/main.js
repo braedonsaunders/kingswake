@@ -607,7 +607,8 @@ function pause(){
  const go=[['Map','site-map','maps','M'],['Journal','ledger','cards','J']]
  if(fly)go.push(['Find a place','book','locate','Tab'],['Set down here','soar-land','places','Enter'],['Back to where I was','soar-stop','compass','F4'])
  else{
-  if(!sea)go.push(['Your ships','ship','ship','N'],['Workshop','workshop','tools','O'])
+  if(!g.p.mate&&!boatless(g.p))go.push(['Fleet','fleet-open','ship'])
+  if(!sea)go.push(['Workshop','workshop','tools','O'])
   if(settings.flying||g.p.god)go.push(['Take the raven’s view','soar','feather','F4'])
  }
  const flips=[settings.flying||g.p.god?['God mode','god',g.p.god]:0,fly?['Place names','soar-names',soar.choices().names]:0,month?[month+' preview','soar-date',true]:0].filter(Boolean)
@@ -1825,6 +1826,7 @@ async function start(){
    await embark(g.p.travel?'restore':'yard')
    // Nobody steps off a boat with an axe in the air.
    if(newcomer){if(g.p.travel&&g.p.tool!=='hands')stow();landed=g.p.travel&&g.opening?g.opening.prepare():()=>sound.play('arrival')}
+   if(m.fleetNotice){const before=landed;landed=()=>{before?.();note(m.fleetNotice)}}
    if(m.news){const before=landed;landed=()=>{before?.();if(!['play','nav'].includes(g.mode))return;g.navPaused=g.mode==='nav';letter('While you were away',whileAway(m.news),'Lake Nipissing')}}
    if(!curtain){landed?.();landed=null}
    g.settled=true

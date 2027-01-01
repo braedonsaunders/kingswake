@@ -1,3 +1,5 @@
+import {signals,flagDyes} from '../shared/officers.js'
+import {holdFor} from './pad.js'
 import {ours} from '../shared/clans.js'
 import {stoppedByChain} from '../shared/sluice.js'
 import {skipper} from '../shared/seaTalk.js'
@@ -28,7 +30,8 @@ import {harbour,harbours,mooring,dockTarget} from '../shared/harbours.js'
 import {pose as piloted,canvasOf,free,berthed,lasts,end as pilotEnd} from '../shared/pilotage.js'
 import {dispose,slip,yardBerth} from './boatwright.js'
 import {spars} from '../shared/hullDeck.js'
-import {buildShip,lookout,sailcloth} from './shipwright.js'
+import {signal} from './shipSignals.js'
+import {buildShip,lookout} from './shipwright.js'
 import {ship as shipCompany} from './dress.js'
 import {lakeBattle,sinkingHulls} from './navyEffects.js'
 import {surveyCourse} from './chartCourse.js'
@@ -46,34 +49,6 @@ const centre=()=>({x:innerWidth/2,y:innerHeight/2})
 const menu=mode=>!['helm','yard','board'].includes(mode)
 // From nothing to all of it, between two moments.
 const cycle=(list,id)=>list[(list.indexOf(id)+1)%list.length]
-
-// A yellow streamer calls the hands to cover. A red one stays up
-// after the captain has turned back for a second attack.
-const cover=new T.MeshStandardMaterial({color:0xffc332,side:T.DoubleSide})
-const attack=new T.MeshStandardMaterial({color:0xe62314,side:T.DoubleSide})
-function signal(mark,s,time){
- const fallen=s.lost?clamp((time-s.lost)/4,0,1):0
- // A single-masted boat loses her signal with the spar. The ensign
- // still comes down on the stern staff as she settles.
- const h=hulls[s.hull]
- const broken=s.mastAt!=null&&time>=s.mastAt&&(h.masts.length===1||!h.steam&&!spars(s.hull)[1].width)
- const up=!broken&&(s.lost?fallen<1:s.hp>0&&!s.struck&&(s.second||s.brace>7))
- if(!up&&!mark.signal)return
- if(!mark.signal){
-  const mast=spars(s.hull).filter(q=>h.steam||q.width).at(-1)
-  const g=new T.Group()
-  g.position.set(0,mast.height*.88,mast.z)
-  mark.model.root.add(g)
-  mark.signal={g,height:g.position.y,cloth:sailcloth(g,cover,'flag',h.B*1.56,h.B*.42,false)}
- }
- const {g,cloth}=mark.signal
- g.visible=up
- if(!up)return
- g.position.y=mark.signal.height*(1-.79*fallen)
- cloth.mesh.material=s.brace>7||s.repair>0?cover:attack
- g.rotation.y=pi/2+s.yaw-windAt(time).yaw
- cloth.draw(time,1,.86,1)
-}
 
 export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  const ui=document.createElement('div')
@@ -456,6 +431,38 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   act('fire',{bank,target,challenge});punch=bank==='deck'?.45:1;pad.rumble(bank==='deck'?.55:1,.6,bank==='deck'?160:330)
  }
  const quiet=()=>g.clock<deaf||!!g.wounds?.busy?.()
+ let dispatch
+ function flags(source){
+  const s=local||ship(),mine=g.w.province.berths.filter(o=>o.escort===g.p.id)
+  if(!mine.length)return note('Choose a captain in Fleet on the pause page.')
+  const ray=camera.getWorldDirection(new T.Vector3())
+  const aimed=list=>{
+   let best=.14,found
+   for(const o of list){
+    if(o.id>0&&!o.active||o.hp<=0||range(o,s)>550)continue
+    const q=new T.Vector3(o.x,specs(o).L*.25,o.z).project(camera)
+    const d=Math.hypot(q.x*camera.aspect,q.y)
+    if(q.z<1&&q.z>0&&d<best){best=d;found=o}
+   }
+   return found
+  }
+  const one=aimed(mine),foe=aimed(enemies())||enemies().find(e=>e.id===locked)
+  const d=clamp(camera.position.y/Math.max(.02,-ray.y),18,400)
+  const point=camera.position.clone().addScaledVector(ray,d)
+  const mark=!one&&!foe&&range(s,point)>specs(s).L+8&&ray.y<-.015&&chart.water(point.x,point.z)
+  const target=foe?.name||(mark?'Ahead · '+Math.round(range(s,point))+' m':'')
+  const label=(one?.name||'All ships')+(target?'  ·  '+target:'')
+  dispatch={source,uid:one?.uid,target:foe?.id,x:mark?point.x:undefined,z:mark?point.z:undefined,dx:0,dy:0}
+  spokes.show(signals.map((name,i)=>({name,note:label,flag:true,icon:'<svg style="color:'+flagDyes[i]+'" viewBox="0 0 32 28"><path d="M4 27V2"/><path style="fill:currentColor" d="M5 3Q13 0 18 4T30 4L26 11L30 18Q23 21 18 18T5 17Z"/></svg>'})))
+ }
+ function hoist(q){
+  const order=dispatch
+  dispatch=null
+  if(q&&order){
+   const {uid,target,x,z}=order
+   send('fleet',{op:'signal',signal:q.name,uid,target,...(q.name==='Follow'||q.name==='Retreat'?{}:{x,z})})
+  }
+ }
  function press(code){
   if(quiet()&&code!=='Escape')return
   const s=ship()
@@ -482,6 +489,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    if(['Escape','KeyM','KeyN','KeyH','Tab'].includes(code))handle('back')
    return
   }
+  if(code==='Backslash'&&!aim&&!g.scope.on)return flags('keys')
   if(code==='KeyK'&&ownsRail(g.p)&&!keys.has('ShiftLeft')&&!keys.has('ShiftRight')){
    if(deck.job)return note('Leave your station before fishing.')
    if(deck.pos)deck.flush(angle)
@@ -532,6 +540,11 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   }
   if(e.code==='Enter'&&e.target.tagName==='BUTTON')return
   e.preventDefault()
+  if(dispatch){
+   if(e.code==='Escape'){spokes.shut();dispatch=null}
+   else if(/^Digit[1-6]$/.test(e.code))spokes.pick(+e.code.slice(-1)-1)
+   return
+  }
   if(!e.repeat){keys.add(e.code);if(aim&&e.code.startsWith('Shift'))nearer();else press(e.code)}
  }
  function startDrag(e){
@@ -566,6 +579,12 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const last=mouse
   mouse=pointer(e)
   const mx=e.movementX??mouse.x-last.x,my=e.movementY??mouse.y-last.y
+  if(dispatch){
+   const d=dispatch
+   d.dx+=mx;d.dy+=my
+   if(Math.hypot(d.dx,d.dy)>16)spokes.pick((Math.round(Math.atan2(d.dx,-d.dy)*3/pi)+6)%6)
+   return
+  }
   const sensitivity=(g.options?.sensitivity||100)/100,flip=g.options?.invert?-1:1
   if(aim){
    if(aim.source==='mouse'&&!(e.buttons&2)){lower();return}
@@ -641,7 +660,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   }
  }
  let spun=0
- function blur(){g.fit.end();keys.clear();burst=false;lower();drag=null;if(ship()?.active)act('helm',{helm:0,oars:0})}
+ function blur(){if(dispatch){spokes.shut();dispatch=null}g.fit.end();keys.clear();burst=false;lower();drag=null;if(ship()?.active)act('helm',{helm:0,oars:0})}
  function open(){
   if(enabled)return
   enabled=true;suspended=false
@@ -674,7 +693,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    if(mine&&performance.now()>calm)handle('pause')
   })
   if(page!=='helm')release()
-  on(window,'keydown',down);on(window,'keyup',e=>{keys.delete(e.code);if(e.code==='KeyT')g.scope.key(false);if(e.code==='KeyG'&&aim?.source==='keyboard')lower();if(e.code==='Space')holdFire=false});on(window,'blur',blur)
+  on(window,'keydown',down);on(window,'keyup',e=>{keys.delete(e.code);if(dispatch?.source==='keys'&&e.code==='Backslash')hoist(spokes.finish());if(e.code==='KeyT')g.scope.key(false);if(e.code==='KeyG'&&aim?.source==='keyboard')lower();if(e.code==='Space')holdFire=false});on(window,'blur',blur)
   // Pointer events only report the first press and last release of a
   // mouse chord. Individual button events keep aim and trigger independent.
   on(window,'mousedown',startDrag);on(window,'mousemove',move);on(window,'mouseup',endDrag)
@@ -704,6 +723,11 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  // from the outside, like every other page in the game.
  function hands(dt){
   if(aim?.source==='pad'&&(!pad.on||!pad.down(6)))lower()
+  if(dispatch?.source==='pad'){
+   const q=spokes.drive(11)
+   if(!spokes.open)hoist(q)
+   return {}
+  }
   if(!pad.on||spokes.open)return {}
   const {L,R}=pad,flip=g.options?.invert?-1:1,quick=(g.options?.padSpeed??100)/100,glass=g.scope.on
   if(page==='yard'){
@@ -734,7 +758,8 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(pad.hit(4)&&!battery(deck.job))glass?g.scope.zoom(-1):press('KeyQ')
   if(pad.hit(5)&&!battery(deck.job))glass?g.scope.zoom(1):handle('fire/right')
   if(pad.hit('book')){g.aside(()=>{g.navPaused=true;g.inventory.open()});return {}}
-  if(pad.hit(11))glass?g.scope.set(false):press('KeyT')
+  if(!glass&&!aim&&pad.held(11)>=holdFor){pad.take(11);flags('pad');return {}}
+  if(pad.tap(11))glass?g.scope.set(false):press('KeyT')
   if(pad.tap(3))strike('KeyY')
   if(pad.hit(9)){if(glass)g.scope.set(false);else{press('Escape');return {}}}
   if(!glass&&pad.hit(6))raise('pad')
@@ -1381,7 +1406,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     people.sight={x:ex,z:ez,dx:Math.sin(rel),dz:-Math.cos(rel),bank:deck.job}
    }
    mark.model.update(fray&&q===s?{...q,crew:Math.max(1,q.crew-s.board.men)}:q,g.clock,dt,wave,train,q===local&&(travel===1||!!g.angling.rail||aim?.source==='post'),g.day,q.lost||q.mastAt!=null?lakeTime:g.w.time,people);mark.q=q
-   if(q.raidFit&&!q.post)signal(mark,q,g.w.time)
+   if(q.raidFit&&!q.post||q.hoist||mark.model.signal)signal(mark.model,q,g.w.time)
    if(q===local)mark.model.veil?.(sheer=damp(sheer,aim?1:0,aim?13:8,dt))
   }
   {const e=s.board&&enemies().find(q=>q.id===s.board.enemy);marines.update(s,e,e&&marks.get(e.id)?.model.root,g.clock,dt)}

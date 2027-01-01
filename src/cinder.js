@@ -2,7 +2,7 @@ import {Mason} from './portsMason.js'
 import {yard} from './shipwright.js'
 import {streetRandom} from '../shared/streets.js'
 import {warmLayout} from './webgpu/warmLayout.js'
-const {sin,cos,abs}=Math
+const {sin,cos}=Math
 let iron
 // Four transverse plates. Each was beaten over the last, with a rolled
 // lower edge and a pair of eyes for the chain that held the rider.

@@ -6,9 +6,8 @@ import {arrows} from '../shared/weapons.js'
 import {chestSize,fits,nearby,shipLoad,holdLimit} from '../shared/goods.js'
 import {manages,holdAt} from '../shared/stores.js'
 import {townPlaces} from '../shared/townRoom.js'
-import {gunDivisions,gunDetail,shipLife,orders,changeWatch,makeRoom,cabinWatch,companyLife} from '../shared/shipLife.js'
+import {gunDivisions,gunDetail,watchSize,shipLife,orders,changeWatch,makeRoom,cabinWatch,companyLife} from '../shared/shipLife.js'
 import {shipLocal} from '../shared/cabins.js'
-import {specs} from '../shared/navy.js'
 import {pay,store} from './goods.js'
 
 // Pay only when a shot really leaves the weapon.
@@ -65,7 +64,7 @@ const reach=3.6,visits=new WeakMap(),stale='That has changed hands. Have another
 let divisions
 function number(s,i){
  if(s.hull==='dreadnought'&&i>=6)return (divisions??=gunDivisions())[i-6]?.number
- if(i<Math.min(9,Math.floor(specs(s).hands/2)+(s.fit.hold==='hammocks'?2:0)))return i+1
+ if(i<watchSize(s))return i+1
 }
 export function recoverCrew(s){
  for(const i in s.outfits){
@@ -82,7 +81,7 @@ function handAt(s,t,i,feet){
   return
  }
  // A hand may be changing watch, making way on a stair or below in the cabin.
- const n=Math.min(division?6:9,s.crew,Math.floor(specs(s).hands/2)+(s.fit.hold==='hammocks'?2:0))
+ const n=Math.min(s.crew,watchSize(s))
  const watch=Array.from({length:n},(_,j)=>shipLife(s,t,j,o))
  cabinWatch(s,t,watch,o,[feet])
  changeWatch(s,t,watch,o)
