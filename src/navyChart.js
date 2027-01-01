@@ -1028,7 +1028,21 @@ export function mapTools(chart){
     }
     contact(q,name,live?'enemy':off?null:'hunt',live?.id||r.id)
    }
-   if(!privateIce(game))for(const enemy of game.w.fleet.enemies){if(enemy.haven&&!game.p.havens?.[enemy.haven]||enemy.hunt&&!game.p.hunts?.[enemy.hunt])continue;if(mini)dot(sx(enemy.x),sz(enemy.z),4,red);else vessel(sx(enemy.x),sz(enemy.z),enemy.yaw,1.6*grow,red);contact(enemy,enemy.name,'enemy',enemy.id)}
+   if(!privateIce(game))for(const enemy of game.w.fleet.enemies){
+    if(enemy.haven&&!game.p.havens?.[enemy.haven]||enemy.hunt&&!game.p.hunts?.[enemy.hunt])continue
+    const x=sx(enemy.x),y=sz(enemy.z)
+    if(mini)dot(x,y,4,red)
+    else if(enemy.warrant){
+     // Keep the dot on the hull. Extend the true bearing when two
+     // symbols would cover each other at this chart scale.
+     const d=range(s,enemy),dx=(enemy.x-s.x)/(d||1),dy=(enemy.z-s.z)/(d||1)
+     const r=Math.max(124,d*scale+35),u=sx(s.x)+dx*r,v=sz(s.z)+dy*r
+     line(x,y,u,v,'#ff9f7b',1.5)
+     dot(x,y,6,'#1f1918');dot(x,y,4,red)
+     text(Math.round(d)+' m',u,v+5,'#ffd1bc','600 16px "Barlow Condensed"')
+    }else vessel(x,y,enemy.yaw,1.6*grow,red)
+    contact(enemy,enemy.name,'enemy',enemy.id)
+   }
    for(const o of mates(game)){
     const at=whereabouts(o);if(!at||at.ship&&privateIce(game))continue
     const x=sx(at.x),y=sz(at.z)

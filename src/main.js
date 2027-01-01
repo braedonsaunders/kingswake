@@ -626,7 +626,7 @@ function pause(){
  }
  const flips=[settings.flying||g.p.god?['God mode','god',g.p.god]:0,fly?['Place names','soar-names',soar.choices().names]:0,month?[month+' preview','soar-date',true]:0].filter(Boolean)
  const rest=[[g.clan.clan?'Clan '+escaped(g.clan.clan.name):'Clan','clan'],...sea||fly?[]:[['How you look','mirror']],['Settings','settings'],['Controls','guide'],['Title screen','exit']]
- if(hasFines(g.p))rest.unshift(['Watch book','writ'])
+ if(hasFines(g.p)||g.p.ship?.shutters)rest.unshift(['Watch book','writ'])
  modal(sea?'Lake Nipissing':fly?'Over the lake':whereAt(g.walker,g.p.district),`<p id="watch-status">${sea?watchStatus():(g.players.length>1?g.players.length+' on the lake  ·  ':'')+'Progress is saved'}</p>${asked?btn('Answer the invitation to '+escaped(asked.name),'clan','action'):''}${crewList()}
  <div class="pm-top">${btn(sea?'Return to helm':fly?'Fly on':'Continue','resume','action')}<button class="pm-tile" data-do="fullscreen" title="Alt + Enter">${icon('whole')}<b>${fullLabel()}</b></button></div>
  <div class="pm-go n${go.length}">${go.map(tile).join('')}</div>${flips.length?`<div class="pm-flips">${flips.map(flip).join('')}</div>`:''}
@@ -1086,6 +1086,10 @@ function trigger(k){
   modal('Watch book',watchPage(g,btn),'Warrants')
  }
  else if(k.startsWith('writ-')){
+  if(k==='writ-dark'){
+   send('navy',{op:'runCargo',action:'dark',rev:g.p.ship.rev})
+   return resume()
+  }
   const {port,fine,level}=g.p.justice
   send('justice',{op:k.slice(5),port,fine,level});resume()
  }
