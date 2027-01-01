@@ -2,10 +2,24 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
 import {keepsake} from '../shared/cabins.js'
+import {shipDeckPeople} from '../shared/deckPeople.js'
 import {crewDeck} from '../shared/crewDeck.js'
 import {hullPlan} from '../shared/hullDeck.js'
 import {hulls,range,drive,vessel,specs,sailing} from '../shared/navy.js'
 
+test('Both benches keep rowing through the watch’s card game and chatter',()=>{
+ for(const hull of ['canoe','skiff']){
+  const s={...vessel(1,{x:0,z:0},hull),active:true,anchor:false,sail:3,speed:7}
+  for(let time=670;time<754;time++){
+   const seats=shipDeckPeople({time},s)
+   assert.equal(seats.length,2)
+   for(const {at} of seats){
+    assert.equal(at.clip,'row')
+    assert.equal(at.lyaw,Math.PI)
+   }
+  }
+ }
+})
 test('Bow to stern on the boards of every hull',()=>{
  for(const [key,h] of Object.entries(hulls)){
   const plan=hullPlan(key),d=crewDeck(key)

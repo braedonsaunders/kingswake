@@ -35,6 +35,7 @@ export function form(hull){
 }
 // Nine pairs sit outside the hold lining, facing aft. The last
 // shoulder stays forward of the break of deck.
+export const sweepBay={inner:1.98,outer:3.32,run:6.31}
 export const sweepSeats=Array.from({length:18},(_,i)=>{
  const side=i%2?1:-1,z=((i>>1)-4)*1.43
  return {seat:9+i,side,x:side*2.43,y:.04,z:z-.38,pin:[side*3.62,.86,z]}

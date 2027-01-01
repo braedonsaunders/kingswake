@@ -24,7 +24,7 @@ import {shipCabin,companionway} from './shipCabin.js'
 import {cabinOf} from '../shared/cabins.js'
 import {mix,add,cross,norm,hash,band,moulding,lathe,slab,ringed,rail,wale,bead,scale} from './timbers.js'
 export * from './timbers.js'
-import {sweepSeats,machinery,quarterStores,form,stowage,lowerDeck,bowsprit,spars,shrouds,windlass,partners} from '../shared/hullDeck.js'
+import {sweepSeats,sweepBay,machinery,quarterStores,form,stowage,lowerDeck,bowsprit,spars,shrouds,windlass,partners} from '../shared/hullDeck.js'
 import {sinkingTime,pi,clamp,damp,liveries,specs,gunAt,sailing,apparentWind,windAt,wrap} from '../shared/navy.js'
 import {profile,carving,rails,lanternCap,stitch} from './shipCarving.js'
 import {steamworks,openHold} from './workboats.js'
@@ -1300,17 +1300,52 @@ function quarterGear(b,k,hull){
 // One hinge for a paddle or a long sweep. Solve for the shaft line
 // through the live palm and the fixed pin, in the ship's own frame.
 const palm=new T.Vector3(),axis=new T.Vector3(),dir=new T.Vector3()
-function pull(list,s,i,e,pin,reach,m){
+const wrists=new WeakMap(),toShip=new T.Matrix4()
+function pull(list,s,i,e,pin,reach,m,root){
+ if(!s)return false
  const person=list?.population?.live?.get(crewKey(s,i)),hand=person?.hand,at=person?.person?.at
- if(hand?.clip!=='row'||!at||!list.throng?.palm(hand,-e,palm))return false
- palm.applyAxisAngle(axis.set(0,1,0),at.lyaw)
- palm.x+=at.lx;palm.y+=at.ly;palm.z+=at.lz
+ if(hand?.clip!=='row'||!at||!list.throng)return false
+ if(root){
+  // The near actor has a live skeleton. Read it after this frame's pose,
+  // just as for the sponge and rammer on the gun deck.
+  const g=list.throng.actor(hand)?.group
+  if(!g)return false
+  let pair=wrists.get(g)
+  if(!pair){pair=[g.getObjectByName('hand1'),g.getObjectByName('hand-1')];wrists.set(g,pair)}
+  const wrist=pair[e<0?0:1]
+  if(!wrist)return false
+  palm.set(0,-.085,0).applyMatrix4(wrist.matrixWorld).applyMatrix4(toShip.copy(root.matrixWorld).invert())
+ }else{
+  if(!list.throng.palm(hand,-e,palm))return false
+  palm.applyAxisAngle(axis.set(0,1,0),at.lyaw)
+  palm.x+=at.lx;palm.y+=at.ly;palm.z+=at.lz
+ }
  dir.subVectors(pin,palm).normalize()
  m.position.copy(palm).addScaledVector(dir,reach)
  m.quaternion.setFromUnitVectors(axis.set(e,0,0),dir)
  return true
 }
+// The sitting banks lie between the sides of the open hold and the
+// planking. The travelling oar passes through the middle of each port.
 function sweepBank(root,b){
+ const {inner,outer,run}=sweepBay,w=outer-inner
+ for(const e of sides){
+  const c=e*(outer+inner)*.5
+  b.box('deck',oiled,c,-.052,0,w,.08,2*run)
+  b.box('oak',dark,c,1.406,0,w,.07,2*run)
+  b.box('oak',dark,e*inner,.007,0,.059,1.406,2*run)
+  for(const f of sides)b.box('oak',dark,c,0,f*run,w,1.42,.074)
+  for(const h of [.16,1.19])b.box('oak',honey,e*(inner+.05),h,0,.069,.059,2*run)
+  b.box('oak',oiled,e*outer,0,0,.079,.64,2*run)
+  b.box('oak',oiled,e*outer,1.075,0,.079,.34,2*run)
+  for(let j=-4;j<=4;j++){
+   const z=j*1.43
+   for(const f of sides)b.box('oak',oiled,e*outer,.64,z+f*.487,.079,.436,.52)
+   b.box('oak',dark,c,1.328,z+.62,w,.08,.126)
+   b.box('oak',dark,e*(outer-.048),0,z+.62,.117,1.38,.126)
+   if(j%3===0)b.put('shiplamp',e*(inner+.137),.88,z+.53,0,.62)
+  }
+ }
  const o=new Mason(),reach=1.1
  o.tube('oak',honey,[[-reach-.1,0,0],[0,0,0],[5.58,0,0]],t=>.038+.026*sin(pi*t),9)
  const profile=[[-.15,-.012],[0,-.04],[.15,-.012],[.15,.012],[0,.04],[-.15,.012]]
@@ -1326,7 +1361,18 @@ function sweepBank(root,b){
   return new T.Vector3(...pin)
  })
  const m=new T.Object3D()
+ let ship,watch
+ bank.onBeforeRender=()=>{
+  for(let i=0;i<bank.count;i++){
+   const {side:e,seat}=sweepSeats[i]
+   if(!pull(watch,ship,seat,e,pins[i],reach,m,root))continue
+   if(e<0)m.rotateY(pi)
+   m.updateMatrix();bank.setMatrixAt(i,m.matrix)
+   bank.instanceMatrix.needsUpdate=true
+  }
+ }
  return (s,t,list)=>{
+  ship=s;watch=list
   const beat=t*tau/2.7*(s.burst?1.65:1),work=s.oars||clamp(s.speed/3,0,1)
   let n=0
   for(const [i,{side:e,seat}] of sweepSeats.entries()){
@@ -1835,6 +1881,7 @@ function pullingBoat(root,b,s,k,palette){
    b.beam('oak',honey,[-w,H+.21,t*half],[w,H+.21,t*half],.1,.21)
   }
  }
+ let ship,watch
  const wheel=[0,H+.12,half*.53,true],oars=[]
  const handle=new Mason()
  handle.tube('oak',honey,[[0,0,0],[0,1.15,0]],.052)
@@ -1851,6 +1898,9 @@ function pullingBoat(root,b,s,k,palette){
   b.tube('plain',iron,[[x-.07,y-.08,z],[x-.07,y+.07,z],[x+.07,y+.07,z],[x+.07,y-.08,z]],.022)
   b.tube('oak',dark,[[x,H+.2,z],[x,y-.06,z]],.052,7)
   const m=a.finish(palette),pin=new T.Vector3(x,y,z)
+  m.children[0].onBeforeRender=()=>{
+   if(pull(watch,ship,i,e,pin,reach,m,root))m.updateMatrixWorld(true)
+  }
   m.position.copy(pin);root.add(m);oars.push({m,e,i,pin,reach})
  }
  carry(root,B+2,H+2,half+1,-1)
@@ -1862,6 +1912,7 @@ function pullingBoat(root,b,s,k,palette){
    root.position.set(q.x,motion.y-(q.hp<=0?clamp((worldTime-q.lost)/sinkingTime,0,1)*3:0),q.z)
    root.rotation.set(motion.pitch,-q.yaw,q.heel*.42+motion.roll,'YXZ')
    staff.rotation.z=staffAngle(q.rudder||0)
+   ship=q;watch=list
    const stroke=clamp(abs(q.speed)/3,0,1)
    for(const {m,e,i,pin,reach} of oars){
     if(!pull(list,q,i,e,pin,reach,m)){

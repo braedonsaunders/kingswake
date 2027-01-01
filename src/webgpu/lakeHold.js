@@ -1,6 +1,6 @@
 import {Matrix4,Vector4} from 'three/webgpu'
 import {cabinOf} from '../../shared/cabins.js'
-import {lowerDeck} from '../../shared/hullDeck.js'
+import {lowerDeck,sweepBay} from '../../shared/hullDeck.js'
 
 // The open companionway can reveal the cabin even from the pier.
 // Transform eye-relative water into the same moving room as the stairs.
@@ -30,6 +30,9 @@ export function holdMask(u){
   if(c.oared)return
   stern.set(c.wide,c.z,c.end,c.floor-.05)
   inverse.copy(root.matrixWorld).invert().multiply(eye.makeTranslation(x,y,z))
-  if(bounds)room.set(bounds.w+.1,bounds.start-.1,bounds.end+.1,bounds.y-.1)
+  if(bounds){
+   const width=ship.hull==='barge'?sweepBay.outer:bounds.w
+   room.set(width+.1,bounds.start-.1,bounds.end+.1,bounds.y-.1)
+  }
  }
 }

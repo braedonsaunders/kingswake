@@ -682,6 +682,8 @@ function messmates(t,watch){
 // People on opposite sides of the same stand can share a cask. In a
 // narrow boat there is only room for the conversation.
 export function companyLife(s,t,watch,o){
+ // Facing a crewmate to play cards would turn a rower out of the stroke.
+ if(hulls[s.hull].oared)return
  if(o.fight||o.repair||o.hurt||o.dry||o.supper||o.storm>.55||s.fire||s.flood||s.pilotage||o.swimmer!=null||o.won)return
  if(!o.underway){
   const line=messmates(t,watch)
