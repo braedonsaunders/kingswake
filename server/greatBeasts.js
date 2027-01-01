@@ -1,3 +1,4 @@
+import {floats} from '../shared/skiffs.js'
 import {carry,carryHit} from './longCarry.js'
 import {followStep,double} from './borrowedStep.js'
 import {borrow,borrowerHit,roost,releaseShadow} from './borrower.js'
@@ -205,6 +206,11 @@ export function bloodAction(world,p,a){
   if(gift.burst){
    if(p.untilBlood>now||p.nextGift>now)return
    const until=now+gift.burst
+   if(p.blood==='drykeel'){
+    const v=world.w.province,s=q?.row&&v.skiffs?.[q.row]
+    if(!s||q.seat||s.cave||s.tied||s.y||s.portage||!floats(world.atlas,v,s))return world.msg('Take the oars in open water first.','',p.id)
+    s.portage={x:s.x,z:s.z,yaw:s.yaw,by:p.id,until}
+   }
    if(p.blood==='borrowedstep'&&!double(world,p,until))return
    if(p.blood==='rootsnare'&&!snare(world,p,until))return world.msg('Look at soil or a foe standing on it.','',p.id)
    if(p.blood==='windcall'){
