@@ -113,7 +113,15 @@ function describeOnce(objects){
   const long=kind.getMaterialCacheKey
   kind.getMaterialCacheKey=function(){
    const {material}=this,{kwProgram,vertexColors,alphaToCoverage}=material
-   if(!kwProgram?.startsWith('surface '))return long.call(this)
+   if(!kwProgram?.startsWith('surface ')){
+    // Our packed normals always read red and alpha. Three normally
+    // keys on the format to recognise two-channel normals. An RGBA
+    // placeholder and its compressed replacement use the same graph.
+    const map=material.normalMap
+    if(!material.defines?.KW_PACKED||!map||map.format===T.RGBAFormat)return long.call(this)
+    material.normalMap=Object.assign(Object.create(map),{format:T.RGBAFormat})
+    try{return long.call(this)}finally{material.normalMap=map}
+   }
    this.material={kwProgram,vertexColors:vertexColors===true,alphaToCoverage,customProgramCacheKey:()=>''}
    try{return long.call(this)}finally{this.material=material}
   }

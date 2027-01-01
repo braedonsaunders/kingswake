@@ -2,6 +2,14 @@
 // player's eye to it. Check the travel as well as the final position.
 const {cos,sin,atan2,hypot,min,max}=Math
 const short=a=>atan2(sin(a),cos(a))
+// A thin hanging rope can miss the ray to the nose and still cover an
+// eye. Keep the width of the face clear, tapering to the drifting lens.
+export function acrossFace(head,angle,far,point){
+ const x=point.x-head.x,z=point.z-head.z,X=sin(angle),Z=cos(angle)
+ const along=x*X+z*Z
+ return along>0&&along<far+.07&&Math.abs(x*Z-z*X)<.22-.13*along/far
+}
+
 export function seatAt(head,eye,front,side,solid,visible){
  const x=eye.x-head.x,z=eye.z-head.z,from=atan2(x,z),radius=hypot(x,z)
  const a=front==null?from:front+max(-.75,min(.75,short(from-front)))
