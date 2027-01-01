@@ -449,6 +449,13 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cl
      bones.neck.rotation.x-=.61+.09*sin(t*14)
      bones.head.rotation.z+=.18*sin(t*12)
     }
+    if(move==='maul'&&(kind==='redthroat'||kind==='barrowhound')){
+     // The hounds draw their chin back to the breast before going for the throat.
+     bones.neck.rotation.x+=.73*load-.1*hit
+     bones.head.rotation.x-=.6*load-.37*hit
+     bones.head.rotation.z+=side*(.34*load-.5*hit)
+     bones.chest.rotation.x+=.16*load
+    }
     if(move==='sweep'){
      bones.neck.rotation.y+=side*(load*.94-hit*1.14)
      bones.head.rotation.z+=side*(load*.31-hit*.53)

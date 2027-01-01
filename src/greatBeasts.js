@@ -47,7 +47,7 @@ function wake(sound){
 }
 
 export function oldBlood(g,send,chart){
- let start,again,held=false,last=0,howl=0,sample=0,chosen
+ let start,again,held=false,last=0,sample=0,chosen
  const point=new Vector3(),trails=new Map()
  function up(){
   if(start==null)return
@@ -70,9 +70,6 @@ export function oldBlood(g,send,chart){
   else if(g.clock>=again){send('blood',{hold:true});again=g.clock+.42;held=true}
   const at=p.gifts?.[p.blood]?.at
   if(at&&at!==last&&t-at<2){wake(g.sound);last=at}
-  for(const o of g.players)if(o.howl>t+64&&o.travel&&o.howl>howl){
-   howl=o.howl;g.sound.emit('wolf',{at:o.travel,rate:.81,v:1.6})
-  }
   // Remember the last few seconds even before the hunter raises their head.
   if(chosen!==p.blood){trails.clear();chosen=p.blood;sample=0}
   const scent=chosen==='packscent',q=g.walker

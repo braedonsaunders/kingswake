@@ -32,9 +32,10 @@ export function surveyDens(game,players){
  const {hunt,w}=game,now=w.time
  for(const [kind,a] of Object.entries(dens)){
   const id='den:'+kind+'/0',e=hunt.animals[id]
-  if(!e&&w.taken[id]>now)continue
   const local=players.filter(q=>q.hp>0&&!q.down&&(!q.row&&!q.swim||a.water)&&!q.aboard&&!q.deck&&distance(q,a)<a.r+80)
-  if(!local.length&&!e)continue
+  // A handler may outlive his bear. Leave him on the road until the party goes.
+  if(a.handler&&!local.length&&w.enemies.some(o=>o.handler===kind))w.enemies=w.enemies.filter(o=>o.handler!==kind)
+  if(!e&&(!local.length||w.taken[id]>now))continue
   const dark=!a.dark||now%2400>1200&&now%2400<2280
   const season=a.water?!bearingIce(game.t,a.x,a.z):a.fog?isNight(now)&&fogAt(now,a.x,a.z).inside>.42:a.rare?isNight(now)&&Math.floor(now/2400)%3===0:dark
   const wanted=season&&local.some(q=>!a.gift||!remembered(game.world.active.get(q.id),kind))
@@ -42,7 +43,6 @@ export function surveyDens(game,players){
    if(!wanted)continue
    for(let i=0;i<=(a.pack||0);i++)if(!(w.taken['den:'+kind+'/'+i]>now))wake(game,kind,i)
   }else if(e.hp<=0?now>e.fell+2:!wanted&&(!e.target||!dark)){
-   if(a.handler)w.enemies=w.enemies.filter(o=>o.handler!==kind)
    for(const o of Object.values(hunt.animals))if(o.den===kind){
     delete hunt.animals[o.id];delete w.tracks[o.id];hunt.herds.delete(o.id)
    }
@@ -85,6 +85,7 @@ export function bloodAction(world,p,a){
  if(a.howl){
   if(p.blood!=='packscent'||p.howl>now||p.breath<30)return
   p.howl=now+65;p.breath-=30
+  world.emit({type:'shoreHit',sound:'wolf',at:{x:q.x,y:q.y+1.35,z:q.z}})
   for(const e of Object.values(world.marches.hunt.animals)){
    if(e.hp>0&&(!e.den||e.index)&&distance(e,q)<32)world.marches.frighten(e,q)
   }
@@ -234,7 +235,10 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm}){
   if(stride(game,e,a+Math.PI,.37))return
  }
  delete e.retreat
- const move=e.index?'leap':d>(bull?3:2.58)?home.moves[0]:home.moves[1+e.beat%3],m=attacks[move]
+ // After a spring she comes in on foot. Otherwise circling back to
+ // four metres makes every exchange another leap against a standing guard.
+ const far=bull?3:home.pack&&e.move==='bound'?6:2.58
+ const move=e.index?'leap':d>far?home.moves[0]:home.moves[1+e.beat%3],m=attacks[move]
  if(d>(e.index?4.4:m.speed?bull?16:9:home.water&&p.row?3.6:m.reach)||(!bull||!m.speed)&&!refs.visible(game,e,p)){
   return stride(game,e,a,min(s.run*.1,d*.24))
  }

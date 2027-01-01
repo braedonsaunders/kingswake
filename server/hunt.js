@@ -486,8 +486,8 @@ export function tickHunt(game,players,refs){
  }
  // The route, rest and bearing of an undisturbed animal are already
  // known on every client. Send only exceptions until it rejoins the route.
- const unwarded=walkers.filter(p=>!awake(game.world.active.get(p.id),'beastward',w.time))
- const unwatched=unwarded.length===walkers.length?players:players.filter(p=>!awake(game.world.active.get(p.id),'beastward',w.time))
+ const unwatched=players.filter(p=>!awake(game.world.active.get(p.id),'beastward',w.time))
+ const unwarded=unwatched.length===players.length?walkers:unwatched.filter(p=>living(p)&&!(p.safe>w.time))
  const pack=Object.values(hunt.animals)
  for(const e of pack){
   const home=dens[e.den]

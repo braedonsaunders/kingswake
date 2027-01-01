@@ -2,6 +2,7 @@ import {launch,pull} from '../shared/skiffs.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
+import {clearing} from './huntSites.mjs'
 import {hitAnimal} from '../server/hunt.js'
 import {dens,awake} from '../shared/greatBeasts.js'
 import {stepTarget,readJob} from '../shared/jobs.js'
@@ -71,6 +72,7 @@ test('a kill counts for both hunters including one down, even if they hear the s
 test('a company can win with ordinary blades and one tick of input latency',()=>{
  const {world,game,team,e,tick,w,log}=hunters()
  let stage=0
+ const moves=new Set()
  for(let i=0;e.hp&&i<380;i++){
   const actions=[]
   for(const p of team){
@@ -86,28 +88,32 @@ test('a company can win with ordinary blades and one tick of input latency',()=>
   }
   tick()
   for(const act of actions)act()
+  if(e.wind)moves.add(e.move)
   stage=Math.max(e.stage,stage)
  }
  assert.ok(log.some(m=>m.kind==='parry'||m.kind==='block'))
- assert.ok(stage>0)
+ assert.ok(stage>0&&moves.size>=2)
  assert.equal(e.hp,0)
  assert.ok(team.every(p=>p.gifts.packscent))
  assert.ok(game.w.bodies.some(b=>b.actor===e.id))
 })
 
 test('only earned gifts work, a held gift expires on lost input and a howl spends breath once',()=>{
- const {world,team:[p],game,e,tick,w}=hunters()
+ const {world,team:[p,q],game,e,tick,w,log}=hunters()
+ p.kin=[q.id];q.tool='lantern'
  const use=a=>world.action(p,{type:'blood',...a})
  use({choose:'beastward'});assert.ok(!p.blood)
  hitAnimal(game,e,p.travel,e.hp)
+ assert.ok(q.gifts.packscent,'the companion holding the light fought too')
  use({hold:true});tick(4)
  assert.ok(awake(p,'packscent',w.time)&&p.breath<100)
  tick(6)
  assert.ok(!awake(p,'packscent',w.time))
- p.stamina=30;use({howl:true})
+ p.stamina=q.stamina=30;use({howl:true})
  const left=p.breath
- assert.ok(left<70&&p.stamina>30)
+ assert.ok(left<70&&p.stamina>30&&q.stamina>30)
  use({howl:true});assert.equal(p.breath,left)
+ assert.equal(log.filter(m=>m.type==='shoreHit'&&m.sound==='wolf').length,1)
  p.fed=w.time+60;tick(10);assert.ok(p.breath>left)
 })
 
@@ -199,7 +205,11 @@ test('a hunter can walk back after a defeat without losing the wounds already de
  assert.ok(!beast())
  p.travel=q;tick(8)
  assert.equal(beast().hp,e.hp)
- assert.equal(world.w.province.denWounds[e.id].hp,e.hp)
+ const saved=new World(JSON.parse(JSON.stringify(world.save())),()=>{})
+ const back=saved.add('hunter0','Hunter')
+ back.travel=q
+ saved.tick()
+ assert.equal(saved.w.province.tracks[e.id].hp,e.hp)
 })
 
 test('bear handlers, ruin hounds and the fog bank all keep their own hours',()=>{
@@ -212,6 +222,22 @@ test('bear handlers, ruin hounds and the fog bank all keep their own hours',()=>
  assert.ok(hunters('barrowhound',1,1600).e)
  assert.ok(!hunters('pines',1,1600).e)
  assert.ok(hunters('pines',1,9350).e)
+})
+
+test('the ward settles a bear already facing the hunter and the howl sends it running',()=>{
+ const world=new World(null,()=>{}),p=world.add('hunter','Hunter')
+ const {id}=clearing(world,p,'bear',5)
+ world.tick()
+ const e=world.marches.hunt.animals[id]
+ assert.equal(e.target,p.id)
+ p.gifts={beastward:{at:1},packscent:{at:2}}
+ p.breath=100
+ const use=a=>world.action(p,{type:'blood',...a})
+ use({choose:'beastward'});use({hold:true})
+ world.tick()
+ assert.ok(!e.target&&!e.warn&&!e.wind)
+ use({choose:'packscent'});use({howl:true})
+ assert.ok(e.flee>world.w.time)
 })
 
 test('a snapper takes a canoe under the shell, pulls it and releases it',()=>{
