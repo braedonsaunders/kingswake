@@ -111,12 +111,12 @@ export function roadFighter(e){
   return a
  }
  const as=e.sailor&&e.as?e.as:e.chief&&e.faction==='pines'?'captain':heavy[e.danger]?.as
- const a=makePerson(e.kind,as,false,e.danger||e.leader?signature(e.kind,e.danger):undefined)
+ const a=makePerson(e.kind,as,false,e.danger||e.leader?signature(e.kind,e.danger):e.weapon,e.tier)
  if(e.handler)return wear(a,e.id,outfit(a.group.children[0].material.userData.kind,()=>.43,'orc'))
  if(!e.danger&&!e.special&&!e.worn&&e.index===3&&Object.hasOwn(spoils,e.group)){
   const kind=a.group.children[0].material.userData.kind
   wear(a,e.id,livery(e,kind))
-  dressArmour(a,uniformOf(spoils[e.group],2))
+  dressArmour(a,uniformOf(spoils[e.group],e.tier||2))
   return a
  }
  if(e.people)wear(a,e.id,{...outfit(a.group.children[0].material.userData.kind,seeded(e.keel!=null?740+e.index:e.id),e.people),pinions:e.people==='krell'})

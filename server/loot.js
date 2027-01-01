@@ -3,7 +3,7 @@ import {signature} from '../shared/heavy.js'
 import {trafficNear} from './marine.js'
 import {fighters} from '../shared/combat.js'
 import {newItem} from '../shared/kit.js'
-import {isGun,gunUpownedTierfo} from '../shared/arms.js'
+import {isGun,gunUpgradeInfo} from '../shared/arms.js'
 import {shipOf,galleyAt} from '../shared/galleys.js'
 import {free,toWorld} from '../shared/galleyDeck.js'
 import {hullPlan,shipOfDeck} from '../shared/hullDeck.js'
@@ -17,7 +17,7 @@ import {deliver} from './goods.js'
 import {reach} from '../shared/fling.js'
 
 const {hypot,cos,sin}=Math
-const gearOf=e=>e.gun||fighters[e.kind]?.gun||(e.kind==='archer'?e.close?'knife':'bow':e.kind==='mauler'?'maul':e.kind==='captain'||e.kind==='vanguard'?'steel':e.kind==='brute'?'boardingaxe':'sword')
+const gearOf=e=>e.weapon||e.gun||fighters[e.kind]?.gun||(e.kind==='archer'?e.close?'knife':'bow':e.kind==='mauler'?'maul':e.kind==='captain'||e.kind==='vanguard'?'steel':e.kind==='brute'?'boardingaxe':'sword')
 const odds={archer:['broadhead','bodkin','berries'],watch:['dressing','stew','food'],crew:['fish','cloth','oil'],captain:['gunparts','oil','tools'],civilian:['sugar','berries','grain','food','cloth'],bandit:['throwknife','wedge','food','furs']}
 function spoils(e,id){
  // Draw once, on the lake. Reopening a bag cannot reroll it.
@@ -219,7 +219,7 @@ export function takeLoot(world,p,a,list,give,fail){
    const {tier,condition}=b.weapon,old=+p.gear[k]||(k==='sword'&&p.issued?.sword?1:0)
    if(tier>old||tier===old&&condition>(p.condition?.[k]??100)){
     if(!old&&!fits(p,k)){left=true;continue}
-    const gunInfo=isGun(k)?gunUpownedTierfo(p,k,tier,condition):null
+    const gunInfo=isGun(k)?gunUpgradeInfo(p,k,tier,condition):null
     p.gear[k]=tier;(p.condition??={})[k]=condition;newItem(p,k)
     if(gunInfo){const bi=p.belt?.indexOf(k)??-1;if(bi>=0){gunInfo.onBelt=true;gunInfo.slot=bi}world.emit({type:'gunFind',only:p.id,...gunInfo})}
    }else{

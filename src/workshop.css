@@ -175,3 +175,7 @@ body:has(#workshop:not([hidden])) #notices>div:not(:last-child){display:none}
 .wk-part button:hover,.wk-part button:focus-visible{background:#d4ac6944}
 .wk-power{color:var(--wk-mint);font:500 18px var(--small)}
 .wk-main .wk-region{color:var(--gold)}
+.wk-main aside:has(.wk-part){gap:8px;padding-block:18px}
+.wk-main aside:has(.wk-part) .wk-result,.wk-main aside:has(.wk-part) .wk-result img{height:clamp(82px,14vh,132px);margin:0}
+@media(min-width:2400px) and (min-height:1450px){.wk-shell{zoom:1.6}}
+@media(min-width:3400px) and (min-height:2000px){.wk-shell{zoom:2}}

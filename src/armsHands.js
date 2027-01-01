@@ -1,9 +1,10 @@
+import {skin} from './surfaces.js'
 import {tiers} from '../shared/ladder.js'
 // Carry, display and drop the same objects. Local -Z runs out along the
 // blade, the grip is the origin, dimensions are metres.
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
-import {trap,ammo} from '../shared/weapons.js'
+import {trap,ammo,twoHands,arms} from '../shared/weapons.js'
 const {sin,cos,PI}=Math
 const cache=new Map()
 const iron=0x414653,edge=0xe3eef1,brass=0xc49248,hide=0x48251d,twine=0xd9b774
@@ -14,14 +15,19 @@ export function tipOf(kind,tier=1){
  return v(0,0,-(staff?1.18:.405)-(tier-1)*(staff?.006:.002))
 }
 function model(k,tier){
- const surface=tiers[tier],focus=k==='wand'||k==='staff'
- const oak=focus?surface.wood.colour:0x92532c,steel=focus?surface.metal.colour:0xb0c3cc
+ const surface=tiers[tier],ranked=Object.hasOwn(arms,k),focus=k==='wand'||k==='staff'
+ const oak=ranked?surface.wood.colour:0x92532c,steel=ranked?surface.metal.colour:0xb0c3cc
  const parts=[[],[]]
  const piece=(geo,c,x=0,y=0,z=0,rot)=>{
   const g=geo.index?geo.toNonIndexed():geo
   if(rot)g.applyQuaternion(rot)
   const color=new T.Color(c),n=g.attributes.position.count,colors=new Float32Array(n*3)
-  for(let i=0;i<n;i++)color.toArray(colors,i*3)
+  for(let i=0;i<n;i++){
+   const p=g.attributes.position,z=p.getZ(i),y=p.getY(i)
+   const shade=ranked&&c===oak?.84+.16*sin(z*(18+tier)+y*140):1
+   color.toArray(colors,i*3)
+   for(let j=0;j<3;j++)colors[3*i+j]*=shade
+  }
   g.setAttribute('color',new T.BufferAttribute(colors,3))
   parts[[steel,edge,brass,iron].includes(c)?1:0].push(g.translate(x,y,z))
  }
@@ -60,6 +66,45 @@ function model(k,tier){
   }
   piece(new T.OctahedronGeometry(r*1.43).scale(1,1,1.54),steel,0,0,z+r*2.2)
   for(let j=0;j<1+Math.floor(tier/4);j++)shaft(base+.045+j*.014,base+.05+j*.014,r*.93,steel)
+ }else if(['shortsword','longsword','greatsword'].includes(k)){
+  const great=k==='greatsword',long=k==='longsword',l=great?1.31:long?.97:.62,w=great?.054:long?.035:.043
+  const end=great?.31:.14,q=great?.215:long?.15:.118
+  shaft(end,-.12,.021,oak);wrap(-.091,.022,great?29:16)
+  globe(great?.051:.038,steel,0,0,end)
+  for(const s of [-1,1]){
+   const a=-.115
+   rod([0,0,a],[0,q*s,a-.036*s],.029,steel,.014)
+   globe(.021,brass,0,q*s,a-.036*s)
+   const points=[[a,0],[a,w*s],[a-.21,w*s*(great?.62:1)],[.74*-l,w*s*(long?.74:1)],[-l,0]]
+   blade(points,.013,steel)
+   blade([points[1],points[2],points[3],points[4],[points[3][0],points[3][1]*.8],[-.325,w*s*(great?.53:.86)],[a,.85*w*s]],.014,edge)
+   if(great)blade([[-.33,0],[-.42,s*.088],[-.4,0]],.023,steel)
+  }
+  shaft(-.11,-l*.8,.012,iron,.003)
+  for(let j=0;j<1+Math.floor(tier/4);j++)globe(.009,brass,.012,0,-.165-.029*j)
+ }else if(k==='waraxe'){
+  shaft(.19,-.99,.024,oak,.032);wrap(-.1,.027,18);wrap(-.47,.028,11)
+  for(const s of [-1,1]){
+   const outline=[[-.8,0],[-.93,0],[-1.04,s*.24],[-.93,s*.27],[-.77,s*.27],[-.63,s*.18],[-.78,s*.16]]
+   blade(outline,.051,steel)
+   blade([...outline.slice(2,6),[-.79,s*.239],[-.92,s*.243]],.053,edge)
+  }
+  shaft(-.77,-.98,.054,brass);shaft(-.98,-1.12,.041,steel,.001)
+ }else if(k==='crossbow'){
+  blade([[.32,.04],[-.68,.04],[-.68,-.025],[.02,-.035],[.29,-.12]],.069,oak)
+  shaft(-.39,-.67,.044,steel)
+  for(const s of [-1,1]){
+   let prev=[0,0,-.6]
+   for(let i=1;i<=9;i++){
+    const t=i/9,next=[s*.43*t,0,-.6+.18*t*t]
+    rod(prev,next,.026-.014*t,steel,.025-.014*t);prev=next
+   }
+   rod(prev,[0,.045,-.04],.003,twine)
+   rod([s*.028,.045,-.05],[s*.028,.045,-.61],.008,brass)
+  }
+  rod([0,.06,-.05],[0,.06,-.75],.009,oak)
+  rod([0,.06,-.72],[0,.06,-.82],.023,steel,.001)
+  piece(new T.TorusGeometry(.05,.009,6,24).rotateY(PI/2),brass,0,-.055,.035)
  }else if(k==='spear'||k in ammo||k==='plain'){
   const lance=k==='spear',a=lance?-1.91:-.34,b=lance?.43:.37,r=lance?.018:.006
   shaft(b,a,r,oak,r*.69);shaft(a+.034,a-.07,r*1.19,iron)
@@ -130,7 +175,10 @@ function model(k,tier){
  parts.forEach((list,i)=>{
   if(!list.length)return
   const g=mergeGeometries(list)
-  const mesh=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,metalness:i?.53:.025,roughness:focus?(i?surface.metal:surface.wood).roughness:i?.38:.77}))
+  const roughness=ranked?(i?surface.metal:surface.wood).roughness:i?.38:.77
+  const m=new T.MeshStandardMaterial({vertexColors:true,metalness:i?.53:.025,roughness})
+  if(ranked)skin(m,i?'iron':'timber',{unit:i?1.6:[2+tier*.14,.55],rough:roughness,own:.65})
+  const mesh=new T.Mesh(g,m)
   mesh.castShadow=mesh.receiveShadow=true;group.add(mesh)
  })
  return group
@@ -142,16 +190,18 @@ export function weaponHand(key,tier=1){
 }
 const mix=(a,b,w)=>a.map((v,i)=>v+(b[i]-v)*w)
 export function poseWeapon(group,k,t,pose){
- const spear=k==='spear',maul=k==='maul',knife=k==='knife',axe=k==='boardingaxe',two=spear||maul
+ const spear=k==='spear',maul=k==='maul',knife=k==='knife',axe=k==='boardingaxe',two=twoHands(k)
  const at=trap(k)?[2.6,-2.21,-6.35]:spear?[2.56,-1.76,-4.52]:maul?[2.6,-2.04,-5.1]:[2.68,-1.69,-5.36]
  const turn=trap(k)?[.25,-.36,-.11]:spear?[.105,.275,-.2]:maul?[.72,.19,-.45]:axe?[.72,-.09,-.41]:knife?[.51,.29,-.47]:[.1,.05,-.13]
- const hard=pose==='heavy',second=pose==='cut2',high=hard||pose==='cut3'
+ const hard=pose==='heavy',second=pose==='cut2',high=hard||pose==='cut3'||k==='waraxe'
  const f=T.MathUtils.clamp(t,0,1),wind=T.MathUtils.smoothstep(f,0,.31),pass=T.MathUtils.smoothstep(f,.31,.62),ease=T.MathUtils.smoothstep(f,.62,1)
+ if(k==='crossbow')return {right:{at:[2,-1.74,-4.3+sin(PI*f)*(pose==='idle'?0:.6)],turn:[.055,.18,0]},left:{at:[1,-1.97,-7.46],turn:[0,0,-.4]}}
+ if(k==='waraxe'||k==='greatsword'||k==='longsword'||k==='shortsword')turn.splice(0,3,...({waraxe:[.96,-.09,-.24],greatsword:[.74,.34,.13],longsword:[.58,.19,.44],shortsword:[.46,.35,-.28]})[k])
  let a=at,r=turn
  if(pose==='guard'){a=mix(at,[.72,-.96,-5.82],f);r=mix(turn,[.26,.63,1.31],f)}
  else if(pose==='shove'){a=mix(at,[.3,-.53,-8.6],sin(PI*f));r=[.18,.28,.5]}
  else if(pose!=='idle'){
-  const raised=pose==='throw'||pose==='wind',jab=spear||knife
+  const raised=pose==='throw'||pose==='wind',jab=spear||knife||k==='shortsword'
   const pre=raised?[3.12,.54,-3.68]:jab?[3.55,-1.13,-3.8]:high?[1.74,.59,-3.56]:[second?-1.5:3.63,-1.31,-4.12]
   const end=raised?[.31,-.78,-8.1]:jab?[.48,-.85,hard?-9.1:-8.03]:[high?.19:second?2.6:-1.9,high?-2.56:-1.49,-6.54]
   const turn0=raised?[1.02,-.26,-.43]:jab?[.23,.32,-.28]:high?[1.84,.11,-.12]:[.33,second?.68:-.88,second?.91:-1.2]
@@ -161,6 +211,6 @@ export function poseWeapon(group,k,t,pose){
  }
  const right={at:a,turn:r}
  if(!two||pose==='throw')return {right,left:null}
- const offset=v(0,0,spear?-3.95:-2.72).applyEuler(new T.Euler(...r))
+ const offset=v(0,0,spear?-3.95:k==='greatsword'?1.92:-2.72).applyEuler(new T.Euler(...r))
  return {right,left:{at:offset.add(v(...a)).toArray(),turn:[.08,.12,-.68]}}
 }

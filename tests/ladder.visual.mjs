@@ -1,0 +1,96 @@
+// Run with URL pointing to Vite and OUTDIR pointing to a scratch folder.
+import {chromium} from 'playwright'
+import {writeFileSync} from 'node:fs'
+import assert from 'node:assert/strict'
+const out=process.env.OUTDIR
+const browser=await chromium.launch({channel:'chrome'})
+try{
+ const page=await browser.newPage({viewport:{width:1600,height:900}})
+ const errors=[]
+ page.on('pageerror',e=>{errors.push(e.message);console.log(e)})
+ page.on('console',e=>{if(e.type()==='error')console.log(e.text().slice(0,250))})
+ await page.route('**/blank',r=>r.fulfill({contentType:'text/html',body:'<link rel="stylesheet" href="/src/style.css"><body></body>'}))
+ await page.goto(process.env.URL+'blank')
+ await page.evaluate(async()=>{
+  const {viewport}=await import('/src/viewport.js'),{renderer}=await viewport({options:{quality:'balanced'},p:{},clean:true})
+  const {loadProps}=await import('/src/props.js'),{loadSurfaces}=await import('/src/surfaces.js'),{loadPlants}=await import('/src/foliage.js')
+  const {dressFigures}=await import('/src/figures.js');dressFigures(renderer)
+  await Promise.all([loadProps(renderer),loadSurfaces(renderer),loadPlants(renderer)])
+  const {dressGuns}=await import('/src/firearms.js'),{guns}=await import('/shared/arms.js')
+  await dressGuns(renderer,Object.keys(guns))
+  const {createWorkshop}=await import('/src/workshop.js')
+  const {tech}=await import('/shared/workshop.js')
+  const b={id:9,x:0,y:1,z:0,r:0,done:true,kind:'cottage',furniture:['bench','loom','tanner','gunsmith','table'].map((kind,i)=>({id:10+i,kind,x:0,z:-i,r:0}))}
+  const p={hp:100,gear:{greatsword:4,knife:3,boardingaxe:3,steel:4},goods:{metal5:3,wood4:2,bar:3,cloth:1,wood:15,peg:5,food:4},travel:{x:0,y:1,z:.8}}
+  const g={p,walker:p.travel,mode:'play',w:{time:100,province:{builds:[b]},workshop:{known:Object.fromEntries(Object.keys(tech).map(k=>[k,true])),made:{}}}}
+  const book=createWorkshop(g,{mode:m=>g.mode=m,pose(){},send:(type,a)=>window.sent=a})
+  book.open(b,b.furniture[0])
+  window.render_game_to_text=()=>JSON.stringify(book.state())
+ })
+ const wk=id=>page.locator('[data-wk="'+id+'"]')
+ await wk('recipe:greatsword').click()
+ await wk('tier:1').focus();await page.keyboard.press('Enter')
+ await wk('tier:-1').click()
+ await wk('binding:-1').click()
+ for(const [width,height] of [[1600,900],[3840,2160]]){
+  await page.setViewportSize({width,height})
+  await page.waitForTimeout(600)
+  await page.screenshot({path:out+'/workshop-'+width+'.png'})
+ }
+ await wk('craft').click()
+ const sent=await page.evaluate(()=>window.sent)
+ console.log(sent)
+ assert.equal(sent.tier,5);assert.equal(sent.binding,4)
+ const images=await page.evaluate(async()=>{
+  document.getElementById('workshop').hidden=true
+  const {turntable}=await import('/src/pack.js'),{uniformOf}=await import('/shared/armourRack.js'),{gearName}=await import('/shared/equipment.js')
+  const {tiers}=await import('/shared/ladder.js'),{easel}=await import('/src/easel.js'),{dressed}=await import('/src/dress.js'),T=await import('/tools/preview.js').then(m=>m.T)
+  const list=[1,5,10,15],keys=['knife','shortsword','sword','longsword','boardingaxe','greatsword','waraxe','maul','spear','bow','crossbow','wand','staff','musket','pistol','scatter','repeater','rifle','targe','heater']
+  function board(w,h){
+   const c=document.createElement('canvas');c.width=w;c.height=h
+   const g=c.getContext('2d');g.fillStyle='#0d1b20';g.fillRect(0,0,w,h)
+   g.textBaseline='middle';g.textAlign='center';return g
+  }
+  function label(g,s,x,y,size=21,col='#eac384'){
+   g.fillStyle=col;g.font='500 '+size+'px "Barlow Condensed"';g.fillText(s,x,y)
+  }
+  const stage=turntable(),g=board(2320,2010)
+  const scene=easel(),cam=new T.OrthographicCamera(-.55,.55,1.04,-1.04,.01,15)
+  cam.position.set(0,.97,4)
+  const actors=list.flatMap(t=>['hide','mail'].map(k=>{
+   const p={...uniformOf(k,t),name:'Alder',id:t,hp:100,tool:'hands',look:{sex:'m',face:'m01',wear:['shirt','trousers']}}
+   const who=dressed(p,true);who.studio=true;who.group.rotation.y=Math.PI+.3
+   return {who,p}
+  }))
+  await new Promise(r=>setTimeout(r,2700))
+  for(const [i,k] of keys.entries()){
+   const y=Math.floor(i/10)*986
+   label(g,gearName(k),115+i%10*232,y+34,24)
+   for(const [j,t] of list.entries()){
+    const x=i%10*232,top=y+65+j*228
+    g.fillStyle=(i+j)%2?'#213239':'#192930';g.fillRect(x+3,top,226,223)
+    const gear={[k]:t,...k==='sword'&&{steel:t}}
+    const c=stage.attach(document.body,k,gear,{look:{sex:'m'}});await new Promise(r=>setTimeout(r,25))
+    await new Promise((done,fail)=>{
+     const timer=setTimeout(()=>fail(Error('missing '+k)),8000)
+     stage.render(.28,image=>{clearTimeout(timer);image?done():fail(Error(k))})
+    })
+    g.drawImage(c,x+3,top+5,225,215);label(g,String(t),x+23,top+21,19,'#a4d7c7')
+   }
+  }
+  const h=board(2520,760)
+  for(const [i,{who,p}] of actors.entries()){
+   const t=list[i>>1],x=315*i
+   scene.scene.add(who.group)
+   for(let j=0;j<5;j++)who.update(.1*j,0,0,false,p,.1*j)
+   await new Promise(done=>scene.paint(cam,484,916,done))
+   h.drawImage(scene.canvas,x-20,48,355,672)
+   label(h,'Tier '+t+'   /   '+(i%2?'Heavy':'Light'),x+158,37,27)
+   label(h,tiers[t][i%2?'metal':'cloth'].name,x+158,717,23,'#b0cec7')
+   scene.scene.remove(who.group)
+  }
+  return [g,h].map(ctx=>ctx.canvas.toDataURL().split(',')[1])
+ })
+ for(const [i,name] of ['rack','armour'].entries())writeFileSync(out+'/'+name+'.png',Buffer.from(images[i],'base64'))
+ assert.deepEqual(errors,[])
+}finally{await browser.close()}

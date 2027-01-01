@@ -9,7 +9,7 @@ import {bolt,initHunt,leaveHunt,survey,tickHunt} from './hunt.js'
 import {give as credit,pay,reward} from './goods.js'
 import {initJustice,leaveJustice,prepareJustice,finishJustice,brandish,justiceEvent,bystanders} from './justice.js'
 import {newItem} from '../shared/kit.js'
-import {isGun,gunUpownedTierfo} from '../shared/arms.js'
+import {isGun,gunUpgradeInfo} from '../shared/arms.js'
 import {holdTool} from '../shared/kit.js'
 import {nearbyGrove} from '../shared/grove.js'
 import {distance} from '../shared/rules.js'
@@ -86,7 +86,7 @@ export function initMarches(world){
    if(c.faction)factionEvent(world,p,c.faction,'payroll',c.id)
    reward(world,p,{...bundle(regionTier(c.x,c.z)),...goods,gold:(goods.gold||0)+marks})
    if(haul?.weapon){
-    const k=haul.weapon,tier=Math.max(regionTier(c.x,c.z),+p.gear[k]||0),gunInfo=isGun(k)?gunUpownedTierfo(p,k,tier,100):null
+    const k=haul.weapon,tier=Math.max(regionTier(c.x,c.z),+p.gear[k]||0),gunInfo=isGun(k)?gunUpgradeInfo(p,k,tier,100):null
     p.gear[k]=tier;(p.condition??={})[k]=100;newItem(p,k)
     if(gunInfo){const bi=p.belt?.indexOf(k)??-1;if(bi>=0){gunInfo.onBelt=true;gunInfo.slot=bi}world.emit({type:'gunFind',only:p.id,...gunInfo})}
    }

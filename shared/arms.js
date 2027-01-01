@@ -26,7 +26,7 @@ export const rounds=(p,k=p.tool)=>{const g=isGun(k)&&guns[k],n=p.loaded?.[k];ret
 export const spare=p=>p.goods?.ammo||0
 const gunOrder=['pistol','musket','scatter','repeater','rifle'],tierWord=tierLabels
 const shotPower=k=>guns[k].damage*guns[k].pellets
-export function gunUpownedTierfo(p,key,tier=1,condition=100){
+export function gunUpgradeInfo(p,key,tier=1,condition=100){
  const g=guns[key];if(!g)return null
  const belt=p.belt||[],onBelt=belt.includes(key)
  const prevTier=+p.gear?.[key]||0,prevCond=p.condition?.[key]??100

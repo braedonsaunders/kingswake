@@ -2,7 +2,7 @@
 // The step closes the gap through normal movement, never extra damage range.
 import {arms} from './weapons.js'
 import {animalSpec,bodyHeight} from './hunt.js'
-const edges={sword:2.14,steel:2.18,knife:1.37,spear:3.26,boardingaxe:1.71,maul:1.86,musket:2.16,
+const edges={shortsword:1.79,longsword:2.39,greatsword:2.77,waraxe:2.36,wand:1.32,staff:2.48,sword:2.14,steel:2.18,knife:1.37,spear:3.26,boardingaxe:1.71,maul:1.86,musket:2.16,
  axe:1.52,pick:1.49,shovel:1.58,hammer:1.32,drill:1.32,lantern:1.19,hands:1.06}
 export const edgeOf=(k,p)=>edges[k==='sword'&&p.gear?.steel?'steel':k]??0
 export const impactTime=(k,heavy)=>arms[k]?.[heavy?'heavy':'contact']??(k==='musket'?.25:heavy?.51:.19)

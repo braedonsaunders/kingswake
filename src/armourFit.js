@@ -1,4 +1,5 @@
 import {mountArmour} from './webgpu/armour.js'
+import {tiers} from '../shared/ladder.js'
 import {armour,wornOf,bodyPlaces,armourTier} from '../shared/armour.js'
 import {slotOf} from '../shared/looks.js'
 import {styleOf} from './kinds.js'
@@ -7,8 +8,16 @@ import {wearHat} from './hats.js'
 // What somebody has on once the armour is over it. Their own clothes stay on
 // underneath wherever there is still something of them to see.
 export function clad(l,p){
- const on=at=>{const k=wornOf(p,at);return k&&armour[k].show},head=on('head'),body=on('body'),hands=on('hands'),legs=on('legs'),feet=on('feet')
- if(!head&&!body&&!hands&&!legs&&!feet)return l
+ const on=at=>{
+  const k=wornOf(p,at)
+  if(!k)return
+  const a=armour[k],t=tiers[armourTier(p,k)]
+  if(a.show.shell||k==='mailLegs')return a.show
+  const dye=(a.make==='mail'?t.metal:t.cloth).colour
+  return {...a.show,dye,tint:dye,glove:dye}
+ },head=on('head'),body=on('body'),hands=on('hands'),legs=on('legs'),feet=on('feet')
+ const cloak=wornOf(p,'cloak')
+ if(!head&&!body&&!hands&&!legs&&!feet&&!cloak)return l
  const o={...l,wear:[...l.wear]},of=slot=>o.wear.find(n=>slotOf(n)===slot),off=n=>{o.wear=o.wear.filter(k=>k!==n)}
  if(body){
   // The jack includes its sleeves. Take off the whole underlying
@@ -26,6 +35,7 @@ export function clad(l,p){
  if(feet){off(of('feet'));o.wear.push(feet.wear);if(feet.dye==null)delete o.fixed;else o.fixed=feet.dye}
  if(head)o.hat={name:head.hat,...(head.tint!=null?{tint:head.tint}:{})}
  if(hands)o.glove=hands.glove
+ if(cloak){off(of('over'));o.wear.push('cloak');o.second=tiers[armourTier(p,cloak)].cloth.colour}
  for(const at of bodyPlaces){
   const key=wornOf(p,at)
   if(key&&(armour[key].show.shell||key==='mailLegs'))(o.plates??=[]).push([key,armourTier(p,key)])
@@ -39,7 +49,7 @@ export function clad(l,p){
 // Weapon and shield attachments stay with the caller.
 export function dressArmour(who,actor){
  const p=actor?.gear?actor:{worn:actor?.worn,gear:Object.fromEntries(Object.values(actor?.worn||{}).map(k=>[k,1]))}
- const keys=bodyPlaces.map(at=>wornOf(p,at)).filter(Boolean)
+ const keys=[...bodyPlaces,'cloak'].map(at=>wornOf(p,at)).filter(Boolean)
  const sig=keys.map(k=>k+armourTier(p,k)).join(',')
  if(who.setArmour)return who.setArmour(sig,p)
  const body=who.group.children[0],last=who.armourFit

@@ -1,8 +1,10 @@
+import {tierOf} from '../shared/ladder.js'
+import {finishGear} from './tierSurface.js'
 import {edgeContact,heldStroke} from './edgeFeel.js'
 import {impactTime,swingTime} from '../shared/reach.js'
 import {tuckSleeve} from './ownSleeves.js';
 import {followThrough,tip as workingEnd} from './followThrough.js'
-import {arms,melee,trap,isThrown,isAmmo} from '../shared/weapons.js'
+import {twoHands,arms,melee,trap,isThrown,isAmmo} from '../shared/weapons.js'
 import {shieldOut,wornOf} from '../shared/armour.js'
 import {weaponHand,poseWeapon} from './armsHands.js'
 import {dressArm} from './cuffs.js'
@@ -371,9 +373,9 @@ function bladeWake(scene) {
   };
 }
 
-function assemble(kind,mats) {
+function assemble(kind,mats,tier=1) {
   if(carried(kind)){
-    const group=weaponHand(kind);group.scale.setScalar(trap(kind)?3.4:10);
+    const group=weaponHand(kind,tier);group.scale.setScalar(trap(kind)?3.4:10);
     return {group};
   }
   if(isGun(kind))return {group:new THREE.Group()};
@@ -394,12 +396,12 @@ function assemble(kind,mats) {
 // finishes as the view model. The caller owns the group's GPU resources.
 export function makeTool(kind,gear={}) {
   if(carried(kind)||isAmmo(kind)||kind==='plain'){
-    const model=weaponHand(kind);model.scale.setScalar(10);const root=new THREE.Group();root.add(model);return root;
+    const model=weaponHand(kind,tierOf({gear},kind));if(arms[kind])model.rotation.set(kind==='crossbow'?.88:0,-Math.PI/2,0,'YXZ');model.scale.setScalar(10);const root=new THREE.Group();root.add(model);return root;
   }
-  if(kind==='steel') {kind='sword';gear={...gear,steel:true}}
+  if(kind==='steel') {kind='sword';gear={...gear,steel:gear.steel||1}}
   if(isGun(kind)){
     // Whatever is only seen while loading stays out of the picture and out of its frame.
-    const model=firearm(kind);
+    const model=firearm(kind);finishGear(model.group,kind,tierOf({gear},kind));
     model.blade.visible=kind==='musket'&&!!gear.bayonet;
     for(const part of Object.values(model.parts))if(!part.visible)part.removeFromParent();
     model.group.scale.setScalar(10);
@@ -409,6 +411,7 @@ export function makeTool(kind,gear={}) {
   if(!Object.hasOwn(tools,kind))return new THREE.Group();
   const model=assemble(kind,surfaces());
   if(model.inlay){model.inlay.visible=!!gear.steel;model.blade.visible=!gear.steel}
+  if(kind==='sword'||kind==='bow')finishGear(model.group,kind,tierOf({gear},kind))
   model.group.name=kind;
   return model.group;
 }
@@ -462,22 +465,27 @@ export function makeHands() {
   const guns=makeGunView(scene,pool,[arm,support],reach),idle={left:()=>1,fired:-9,shots:0,lean:0,gun:{x:0}};
   // What a gun needs to know of the body that carries it. Filled in every frame.
   const bearing={};
-  function equip(kind) {
+  let currentTier
+  function equip(kind,tier) {
     if (model) grip.remove(model.group);
     combo=0;lastSwing=0;lastCut=-10;
     equipped = kind;
-    if (!cache.has(kind)) cache.set(kind,assemble(kind,mats));
-    model = cache.get(kind);
+    currentTier=tier
+    const key=kind+'/'+tier
+    if (!cache.has(key)) cache.set(key,assemble(kind,mats,tier));
+    model = cache.get(key);
+    if(kind==='sword'||kind==='bow')finishGear(model.group,kind,tier)
     grip.add(model.group);
   }
 
   function update(dt, time, kind, swing, speed, aspect, game={}) {
     if (!Object.hasOwn(tools,kind)&&!isGun(kind)&&!carried(kind)) kind = 'axe';
-    if (!equipped) equip(kind);
+    const tier=tierOf(game.p,kind)
+    if (!equipped||equipped===kind&&currentTier!==tier) equip(kind,tier);
     if (equipped !== kind && transition >= 1) transition = 0;
     if (transition < 1) {
       transition = min(1,transition + dt / .326);
-      if (transition >= .404 && kind !== equipped) equip(kind);
+      if (transition >= .404 && kind !== equipped) equip(kind,tier);
     }
     const lower = smooth(transition,0,.404) * (1-smooth(transition,.404,1));
     if (camera.aspect !== aspect) {
@@ -509,6 +517,7 @@ export function makeHands() {
       }
       shieldGrip.clear();shieldGrip.add(shields[which]);shieldName=which;
     }
+    if(which!=='buckler')finishGear(shields[which],which,tierOf(p,which))
     const hitAge=time-(feedback.time??-10);
     const impact=(1-smooth(hitAge,0,.31))*cos(hitAge*21)*(feedback.strength||0);
     if(feedback.time!==contactTime){
@@ -626,7 +635,7 @@ export function makeHands() {
         left.rotation.set(...h.left.turn,'XYZ');
         heel('grip').applyQuaternion(left.quaternion).add(left.position);
         reach(support,pivot,-x-1.19,-4.24-6*lower,-2.94,left.quaternion,-1,1.24);
-      }else if(shieldOut(p)&&melee(equipped)&&equipped!=='spear')raiseShield(sin(PI*bash));
+      }else if(shieldOut(p)&&melee(equipped)&&!twoHands(equipped))raiseShield(sin(PI*bash));
     }else if(isGun(equipped)){
       hand.visible=left.visible=false;
       guns.update(dt,game,game.gun||idle,Object.assign(bearing,{kind:equipped,aim:game.aim,x,lower,sway,step,breath,yawLag,pitchLag,fall,

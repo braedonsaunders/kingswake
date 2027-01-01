@@ -731,6 +731,7 @@ function encountersTick(game,players){
           gun:fighters[kind].gun,angle:plan.act==='sleep'?plan.angle:c.facing+Math.PI,walk:0,wind:0,next:now+1+i*.32,beat:0}
         enlist(game.world,c,e)
         e.tier=regionTier(c.x,c.z)
+        if(!e.danger&&['duelist','outrider','vanguard'].includes(kind))e.weapon=['shortsword','longsword','greatsword','waraxe'][(e.tier+i)%4]
         e.full=e.hp=Math.round(e.hp*powerAt(e.tier))
         if(plan.act==='sleep'){e.act='sleep';e.bunk=plan.bunk}
         w.enemies.push(e)

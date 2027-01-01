@@ -12,7 +12,7 @@ test('one indexed skinned shell, complete finite attributes in every tier, near 
  for(const sex of ['m','w']){
   const rig=rigOf(sex),rest=Object.fromEntries(Object.keys(rig).map(k=>[k,new Matrix4().toArray()]))
   const cut={sex,rest,key:'dummy-'+sex},kind=sex==='m'?'rover':'captain'
-  for(const make of Object.keys(uniforms).filter(k=>armour[uniforms[k][0]].show.shell))for(const tier of [1,2,3]){
+  for(const make of Object.keys(uniforms).filter(k=>armour[uniforms[k][0]].show.shell))for(const tier of [1,5,10,15]){
    const l=clad({sex,wear:['gown','skirt','boots']},uniform(make,tier))
    assert.deepEqual(l.wear,['shirt','breeches','riding'])
    for(const far of [false,true]){

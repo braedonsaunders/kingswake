@@ -1,3 +1,4 @@
+import {finishGear} from './tierSurface.js'
 import * as T from 'three'
 import {dressed} from './dress.js'
 import {fitting} from './people.js'
@@ -19,7 +20,7 @@ const only=(mesh,keep)=>{
 export function garment(k,sex='m',outfit,tier=1){
  const a=outfit?{at:'body',show:{wear:outfit.wear}}:armour[k],group=new T.Group()
  group.name=k
- if(a.at==='shield'){const o=fitting(k);group.add(o);group.ready=Promise.resolve(group);return group}
+ if(a.at==='shield'){const o=finishGear(fitting(k),k,tier);group.add(o);group.ready=Promise.resolve(group);return group}
  // A hat is a thing by itself already. [half its width, the middle of it]
  if(a.at==='head'&&!a.show.shell){group.add(stock([piece('hat_'+a.show.hat,0,0,0,0,1,a.show.tint)]));group.box=new T.Box3(new T.Vector3(-.19,-.13,-.19),new T.Vector3(.19,.19,.19));group.ready=Promise.resolve(group);return group}
  const p={id:1,name:'nobody',hp:100,tool:'hands',gear:{[k]:tier},worn:{[a.at]:k},look:{sex,face:sex==='w'?'w01':'m01',wear:sex==='w'?['shirt','skirt']:['shirt','trousers']},belt:[],goods:{}}

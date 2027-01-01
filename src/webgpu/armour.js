@@ -9,7 +9,8 @@ import {measure} from '../kinds.js'
 import {BUILD} from '../rig.js'
 import {block} from '../hats.js'
 import {modelIndex,keepModel,touch} from '../modelCache.js'
-import {smith,smithMaterial,palette} from './armourSmith.js'
+import {tiers} from '../../shared/ladder.js'
+import {finish,smith,smithMaterial,palette} from './armourSmith.js'
 import {helmet,coat,trousers,boots,gloves,gauntlet,distant} from './lakeArmour.js'
 
 const cache=modelIndex(),cuffs=new Map(),mat=smithMaterial(),draped=smithMaterial(true)
@@ -31,6 +32,18 @@ export const sets={
  ...northernArmour,
  ...lakeDozenArmour
 }
+function surface(set,tier){
+ // Existing filigree cuts have three levels of detail. The inlay and
+ // plate material are independent of the number of ribs or rivets.
+ const p=set.palette(Math.ceil(tier/5)),{metal,cloth}=tiers[tier]
+ for(const k of ['steel','trim','edge','silver','cloth','pad']){
+  if(!p[k])continue
+  const m=k==='cloth'||k==='pad'?cloth:metal
+  const a=finish(m.colour,p[k].metal,m.roughness)
+  a.c.lerp(p[k].c,k==='steel'||k==='cloth'?.13:.55);p[k]=a
+ }
+ return p
+}
 export function forged(cut,kind,l,far){
  const key=[cut.key,l.plates,far].join('|')
  const last=cache.get(key)
@@ -41,7 +54,7 @@ export function forged(cut,kind,l,far){
   shoulder:100*shoulder+1.4+1.5*weight+1.5*shoulders,wrist:100*shoulder,
   arm:1+.056*weight+.055*muscle,leg:1+.06*weight+.045*hips}
  for(const [k,tier] of l.plates){
-  const {at,make}=armour[k],set=sets[make],p=set.palette(tier)
+  const {at,make}=armour[k],set=sets[make],p=surface(set,tier)
   if(at==='head'){
    const q=cut.marks?.eyes&&block(cut.marks,'kettle')
    const [x,y,z]=q?new T.Vector3(q.x,q.y,q.z).applyMatrix4(new T.Matrix4().fromArray(cut.rest.head)).multiplyScalar(100).toArray():[0,171,-5]
@@ -86,7 +99,7 @@ export function ownCuff(make,tier){
  if(!cuffs.has(key)){
   const b=smith(null),set=sets[make]
   b.bind('elbow',0,.15,0,1.15,1.18,1.15)
-  set.cuff(b,set.palette(tier))
+  set.cuff(b,surface(set,tier))
   cuffs.set(key,b.done())
  }
  return new T.Mesh(cuffs.get(key),mat)
