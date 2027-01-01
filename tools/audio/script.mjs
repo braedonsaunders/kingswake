@@ -83,6 +83,8 @@ const pending={
  "near.road.crier":"hello blocked",
  "near.road.laundry":"hello",
  "near.road.orcs":"hello blocked",
+ "near.road.ore":"hello blocked",
+ "near.road.mews":"hello blocked",
  "near.road.guide":"hello blocked",
  "near.settle.shanty-bay.annis":"hello pass again",
  "near.settle.shanty-bay.pip":"hello pass again",

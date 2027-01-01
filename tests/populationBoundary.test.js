@@ -2,11 +2,13 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readdirSync,readFileSync} from 'node:fs'
 
-// The driver, rig, other players, enemies and the fallen. Until migration is
+// The driver of a cart, the crew of a passing boat, the rig, other players, enemies and the fallen. Until migration is
 // complete this also lists every old producer. Delete each name with its loop.
 const allowed=`
 admirer.js
 balloons.js
+carriages.js
+crossings.js
 cutpurse.js
 dress.js
 folk.js
