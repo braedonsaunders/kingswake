@@ -2,7 +2,7 @@ import {byRoad} from '../shared/marches.js'
 import {prisonerPoint} from '../shared/campLife.js'
 import {Mason} from './portsMason.js'
 import {Vector3} from 'three'
-import {gifts,dens,stakes,awake} from '../shared/greatBeasts.js'
+import {gifts,dens,stakes,awake,cut,wall,wildGround} from '../shared/greatBeasts.js'
 import {bump,PRI} from './streamQueue.js'
 import {beast} from './beasts.js'
 
@@ -10,12 +10,20 @@ const {sin,cos,min,max,hypot,atan2,PI}=Math
 export function approachDens(q){
  for(const [kind,a] of Object.entries(dens))if(hypot(q.x-a.x,q.z-a.z)<620){
   for(const k of a.pack?[kind,'wolf']:[a.kind||kind]){
-   const p=beast(k)
-   if(!p.ready)bump('beast:'+k,PRI.FIRST)
+   const p=beast(k==='barkback'?'quarrywarden':k)
+   if(!p.ready)bump('beast:'+(k==='barkback'?'quarrywarden':k),PRI.FIRST)
   }
  }
 }
 export function callWood(g,a,e,q){
+ if(a.body.bones?.arm1&&Math.hypot(e.x-q.x,e.z-q.z)<42){
+  if(e.speed&&g.clock>(a.tread||0)){
+   a.tread=g.clock+1.19*e.scale/e.speed
+   g.sound.emit('stomp',{at:e,rate:.65,v:1.4})
+   if(e.kind==='quarrywarden')g.sound.emit('block',{at:e,rate:.6,v:.46,delay:.18})
+  }
+  if(e.split&&e.split!==a.split){a.split=e.split;if(g.w.time-e.split<.6)g.sound.emit('fall',{at:e,rate:1.28,v:1.1})}
+ }
  if(e.call&&a.callAt!==e.call&&g.w.time-e.call<1&&hypot(e.x-q.x,e.z-q.z)<70){
   a.callAt=e.call
   const sound=g.sound,k=dens[e.den].voice
@@ -111,7 +119,7 @@ export function oldBlood(g,send,chart){
   const foot=y*.96-min(64,max(38,x*.085))-45
   if(leader&&dens[leader.den]?.gift){
    const a=leader,h=a.hp/a.maxHp
-   const line=a.caught>t?'Antlers caught':a.call+1.9>t?'Calling the pack':a.open>t?'Exposed':h>.95?'Unhurt':h>.66?'Blood drawn':h>.31?'Wounded':'Failing'
+   const line=a.kind==='quarrywarden'?(a.dry>t?'Dry moss':'Wet moss')+'  ·  '+(4-(a.plates||0))+' plates':a.caught>t?'Antlers caught':a.call+1.9>t?'Calling the pack':a.open>t?'Exposed':h>.95?'Unhurt':h>.66?'Blood drawn':h>.31?'Wounded':'Failing'
    text(a.name+'   ·   '+line,x,foot,'#edd9b6',18)
   }
   if(!p.blood)return
@@ -213,3 +221,56 @@ export function burntWatch(root,chart,palette){
   }
  }
 }
+
+// The courses are cut from the pink cliff. The top and bottom edges
+// follow different fractures. Hinges are on the lip nearest the floor.
+export function quarryFace(root,chart,palette){
+ let slabs,stones
+ function block(n,w,h,d){
+  const m=new Mason(),c=[0xedc7b9,0xe5bbaf,0xf1cbbe,0xeab9ad][n%4]
+  let last
+  for(const [j,y] of (h>3?[-.12,.15,.49,.5,.52,.85,1]:[-.12,.19,.81,1]).entries()){
+   const ring=Array.from({length:9},(_,i)=>{
+    const a=(i+n*.16)*2*PI/9,r=(j===0||y===1?.81:y===.5?.64:1)*(.98+.073*sin(i*37+j*13+n))
+    return [r*w*sin(a),h*y+.17*cos(i*22+n*17)+.24*sin(n*33)*y,r*d*cos(a)]
+   })
+   for(let i=0;i<9;i++){
+    const k=(i+1)%9
+    if(j)m.face('rock',c,last[i],last[k],ring[k],ring[i],.78+.18*sin(31*i+n))
+    if(y===1)m.face('rock',c,ring[i],ring[k],[0,h,0])
+    if(!j)m.face('rock',c,ring[k],ring[i],[0,0,0])
+   }
+   last=ring
+  }
+  const g=m.finish(palette)
+  root.add(g);return g
+ }
+ return (q,v,now)=>{
+  const d=hypot(q.x-wall.x,q.z-wall.z)
+  if(!slabs&&d<440){
+   slabs=Array.from({length:5},(_,i)=>block(i,2.1,4.95+1.08*cos(14*i),1.33))
+   stones=Array.from({length:11},(_,i)=>block(i,1.22,2,1.23))
+  }
+  if(!slabs)return
+  const visible=d<215&&wildGround(v,cut),state=v.quarry,e=v.tracks?.['den:quarrywarden/0']
+  const falling=e?.wind&&e.move==='rockfall',remain=e?.wind-now
+  for(const [i,g] of slabs.entries()){
+   const drop=state?.fell?1:falling?smoothFall(1-remain/1.6):0
+   g.visible=visible&&drop<1
+   if(!g.visible)continue
+   g.position.set(wall.x-1.14-.44*(i-2)+.28*sin(i*71),6.72,wall.z+(i-2)*2.2)
+   g.rotation.z=-1.55*drop-.032*sin(35*i)-(falling?.035*sin(now*21):0)
+  }
+  for(const [i,g] of stones.entries()){
+   const b=state?.blocks[i],flying=i===10&&e?.wind&&e.move==='heave'
+   g.visible=visible&&!!(b||flying)
+   if(!g.visible)continue
+   if(b){g.position.set(b.x,b.y,b.z);g.rotation.set(0,i*63,0);continue}
+   const u=max(0,min(1,(2.65-remain)*.82)),f=max(0,min(1,1-remain/1.24))
+   const x=wall.x+1.7+(e.x-wall.x-1.7)*u,z=e.z-1.16
+   g.position.set(x+((e.aim?.x??x)-x)*f, e.y+2.2+1.3*u+4*sin(f*PI)+((e.aim?.y??e.y)-e.y-3.5)*f,z+((e.aim?.z??z)-z)*f)
+   g.rotation.z=2*PI*f
+  }
+ }
+}
+const smoothFall=t=>max(0,min(1,t))**2

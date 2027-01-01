@@ -83,7 +83,7 @@ class Trim:
    [21,41,29],[37,66,40],[61,90,47],[100,119,61]]
   for i,c in enumerate(palette):
    u=w//2+i%4*m;v=w+i//4*m//2
-   sheet[v:v+m//2,u:u+m]=self.rng.normal(1,.24,(m//2,m,1))*c
+   sheet[v:v+m//2,u:u+m]=np.clip(self.rng.normal(1,.16,(m//2,m,1))*c,0,255)
  def mesh(self,bone,color,p,f,sharp=False):
   p=np.array(p);f=np.array(f)
   if sharp:p=p[f.ravel()];f=np.arange(len(p)).reshape(-1,3)
@@ -91,7 +91,9 @@ class Trim:
   n=np.zeros_like(p,dtype=float)
   for k in range(3):np.add.at(n,f[:,k],np.cross(b-a,c-a))
   self.f.extend(f+len(self.p));self.p.extend(p);self.n.extend(unit(n))
-  self.t.extend([.563+.125*(color%4),.825+.05*(color//4)]+self.rng.uniform(-1,1,(len(p),2))*[.051,.019])
+  uv=self.rng.uniform(-1,1,(len(p),2))
+  if sharp:uv[:]=np.tile([[-1,-1],[1,-.84],[.11,1]],(len(f),1))
+  self.t.extend([.563+.125*(color%4),.825+.05*(color//4)]+uv*[.051,.019])
   self.b.extend([bone]*len(p))
  def pipe(self,bone,c,path,r,m=5):
   path=np.array(path);p=[];f=[];u=np.array([1.,0,0])
@@ -118,10 +120,10 @@ class Trim:
   self.pipe(bone,8,[(x,y,z),(x-.083*h,y+h*.55,z),(x+.024*h,y+h,z+.06*h)],np.array([.046,.022,.004])*h)
   for i in range([36,19,9][self.l]):
    t=i/[36,19,9][self.l];a=i*2.4
-   r=h*(.09+.23*(1-t))*self.rng.uniform(.64,1.26)
+   r=h*(.086+.26*(1-t))*self.rng.uniform(.64,1.26)
    o=np.array([x+h*(-.062+.079*t),y+h*(.32+.67*t),z+.044*h*t])
    d=np.array([r*sin(a),-.21*r,r*cos(a)])
-   self.pipe(bone,12+i%3,[o,o+d*.63,o+d+[0,.4*r,0]],[.035*h,.081*h,.002],4)
+   self.pipe(bone,13+i%3,[o,o+d*.63,o+d+[0,.4*r,0]],[.035*h,.056*h,.002],4)
  def result(self):
   return np.array(self.p),np.array(self.n),np.array(self.t),np.array(self.f),self.b
 
@@ -133,7 +135,7 @@ def dress(sheets,level):
   if not level:t.lump('head',0,[b*.234,3.29,1.347],[.011,.027,.005],5,.05)
   for j in range([12,6,2][level]):
    x=b*(.03+j*.034)
-   t.pipe('head',4+j%4,[(x,2.77,1.38),(x*.95,2.54,1.43),(x*.8,2.18+.31*rng.random(),1.39)],[.055,.041,.003],4)
+   t.pipe('head',4+j%4,[(x,2.77,1.38),(x*.98,2.54,1.43),(x*.75+.07*rng.random(),2.06+.48*rng.random(),1.39)],[.055,.041,.003],4)
   # Sheaves of split granite, laid like slates.
   for i in range(3):
    t.lump('plate'+str((b+1)//2),9+i%2,[b*(1.72+.074*i),1.67+.238*i,.48-.13*i],[.408,.266,.409],7)
