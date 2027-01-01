@@ -1,5 +1,6 @@
 import {castOther} from './spellPose.js'
 import {magicView} from './magic.js'
+import {answerFlag} from '../shared/officerTalk.js'
 import {signal} from './shipSignals.js'
 import {prepareTeams} from './workingBeasts.js'
 import {finishHits} from './humanImpact.js'
@@ -381,6 +382,7 @@ export async function province(renderer,chart,g,api,ready){
     if(!drawn){
      const q=s.lost?s:glide(models.get(id),s,dt)
      models.get(id).update(q,g.clock,dt,sea.wave,null,false,g.day,s.lost||s.mastAt!=null?now:g.w.time,shipCompany(g,s))
+     if(s.escort&&now<s.flagAt+1)answerFlag(models.get(id),q,g)
      if(s.escort&&now<s.flagAt+7||models.get(id).signal?.g.visible)signal(models.get(id),q,now)
      if(!s.lost&&(helm.ashore||s.escort&&!s.anchor)&&(Math.abs(q.speed||0)>.3||Math.hypot(q.x-helm.x,q.z-helm.z)<90)){
       const h=specs(s);sea.trails.pass('s'+s.id,q.x,q.z,q.yaw,q.speed,h.L,h.B)

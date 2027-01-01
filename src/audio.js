@@ -500,7 +500,7 @@ export class Sound{
 
  // ---- Speech -------------------------------------------------------------
  // Speaks written text as it stands in the game. Resolves to false when it was never recorded.
- async say(text,{voice='',fallback='',place='',sex='',kind='',at,rank=3,wait=4,subtitle=true,group,done,v=1,by='',keep=false}={}){
+ async say(text,{voice='',fallback='',caption,r,place='',sex='',kind='',at,rank=3,wait=4,subtitle=true,group,done,v=1,by='',keep=false}={}){
   if(!this.master)return false
   const asked=performance.now()
   const words=await this.ensureVoiceLines(text,voice)
@@ -508,7 +508,7 @@ export class Sound{
    const fr=isFrenchPerson({voice,name:by||voice,place,text:t})
    const raw=words?.lines[lineKey(t,voice)]||words?.lines[lineKey(t)]?.filter(c=>sameAccent(voice,c[2],fr))||[]
    return this.spoken(raw).filter(c=>!this.failedVoice.has(c[0]))
-    .map(([file,seconds,who,part],i)=>({file,seconds,who,text:part||plain(t),line:t,first:!i}))
+    .map(([file,seconds,who,part],i)=>({file,seconds,who,text:caption||part||plain(t),line:t,first:!i}))
   })
   if(!clips.length&&(voice||by||fallback)){
    const first=[text].flat().find(Boolean)||''
@@ -516,7 +516,7 @@ export class Sound{
    if(spare)clips.push(spare)
   }
   if(!clips.length)return false
-  return this.offer(this.main,{clips,at,rank,wait,subtitle,group,done,v,by,keep,asked,voice,fallback,place,sex,kind})
+  return this.offer(this.main,{clips,at,r,rank,wait,subtitle,group,done,v,by,keep,asked,voice,fallback,place,sex,kind})
  }
  // What somebody does while they talk is there to be read. Nobody else says it for
  // them, and with a face in front of you there is no other voice at all.

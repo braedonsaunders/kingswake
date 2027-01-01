@@ -37,7 +37,7 @@ export const skills={
 }
 export const talent=(s,role,level)=>s.officers?.[role]?.['at'+level]
 // A name always buys the same story, on the quay or on the first watch.
-const tales={
+export const tales={
  human:[
   ['Ned Tallow','I took a ferry over thin ice.','Halfway out we had to carry her.','I want a spring crossing for once.'],
   ['Bess Fry','I kept a lamp for the boats.','One winter I lit it for the wolves.','I want a window facing east.'],
@@ -105,7 +105,7 @@ export function recruit(s,role,n,ships=[]){
 export const wage=role=>role==='captain'?18:12
 export function story(o){
  if(o.origin==='Chain')return ['They chained me to the windlass.','When you raised the chain, I slipped free.','Let me take the first watch. I owe you.']
- if(o.origin==='Freed')return ['I counted days by the bilge pump.','You broke the lock on '+o.from+'.','Let me sleep where I can see the sky.']
- if(o.origin==='Prize')return ['I sailed against you on '+o.from+'.','You spared my hands. They follow you now.','Promise me a fair share for them.']
+ if(o.origin==='Freed')return ['I counted days by the bilge pump.',o.from?'You broke the lock on '+o.from+'.':'You broke the lock.','Let me sleep where I can see the sky.']
+ if(o.origin==='Prize')return [o.from?'I sailed against you on '+o.from+'.':'I sailed against you once.','You spared my hands. They follow you now.','Promise me a fair share for them.']
  return memories.get(o.name.split(' of ')[0])||tales[o.people][0].slice(1)
 }

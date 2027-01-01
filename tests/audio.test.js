@@ -1,3 +1,9 @@
+import {tales,signals} from '../shared/officers.js'
+import {officerKind} from '../shared/cast.js'
+import {introduction,reply} from '../shared/peopleTalk.js'
+import {answerFlag,shipReplies} from '../shared/officerTalk.js'
+import {townJobs} from '../shared/townJobs.js'
+
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {existsSync,readdirSync,readFileSync,statSync} from 'node:fs'
@@ -252,4 +258,46 @@ test('a muted pier still has captions without starting a bed or a score',()=>{
  sound.options.mute=false
  sound.mix()
  assert.deepEqual(events.slice(3),[1,.4,.4,'shore'])
+})
+
+test('each officer keeps a voice at the rail, in the hold and after taking a prize',()=>{
+ const lines=new Map(script().map(l=>[l.key,l.clips])),voices=new Set()
+ function hear(officer){
+  const p={deck:1,officer,kind:officerKind(officer)},c=introduction(p)
+  assert.equal(c.name,officer.name)
+  assert.equal(cast[c.voice][1],p.kind==='deckhand'?'f':'m',c.name)
+  for(let times=0;times<3;times++){
+   const {text,line}=reply(p,{...c,times}),clips=lines.get(lineKey(line||text,c.voice))
+   assert.equal(clips?.[0].who,c.voice,text)
+   if(text.includes('Boot Heel'))assert.ok(!clips[0].text.includes('Boot Heel'))
+  }
+  return c.voice
+ }
+ for(const [people,names] of Object.entries(tales)){
+  for(const [name] of names){
+   const voice=hear({name,people,origin:'Hired'})
+   assert.ok(!voices.has(cast[voice][0]),name);voices.add(cast[voice][0])
+   assert.equal(hear({name:name+' of Crow',people,origin:'Freed',from:'Boot Heel'}),voice)
+  }
+  hear({name:'Half Hitch',people,origin:'Prize',from:'Boot Heel'})
+  const hand={name:names[0][0],people,origin:'Hired'}
+  for(const officer of people==='human'?[hand,{name:'Fen Rook',people,origin:'Chain'}]:[hand]){
+   const voice=hear(officer)
+   for(const signal of signals){
+    const s={officers:{captain:officer},escort:2,uid:4,x:105,z:99,signal,flagAt:11},mark={},heard=[]
+    for(const time of [10.9,11,11.1,12.7,13]){
+     if(time===13)s.flagAt=13
+     answerFlag(mark,s,{p:{id:2},w:{time},sound:{say:(text,o)=>{
+      assert.deepEqual(o.at,{x:s.x,y:4,z:s.z})
+      assert.equal(o.voice,voice)
+      assert.equal(lines.get(lineKey(text,voice))?.[0].who,voice)
+      heard.push(text)
+     }}})
+    }
+    assert.deepEqual(heard,shipReplies(people,signal))
+   }
+  }
+ }
+ for(const job of townJobs.filter(j=>j.kind==='hunt'))
+  for(const text of [job.offer,...job.steps.map(s=>s.text),job.after])assert.ok(lines.has(lineKey(text)),job.id)
 })
