@@ -288,3 +288,46 @@ act.push(
 )
 
 export const quests=act.map((j,i)=>({...j,order:order.id,rank:i<4?1:i<8?2:i<13?3:i<20?4:5,requires:i?[act[i-1].id]:[]}))
+
+// Town officers keep their ordinary rounds. A patrol pays out of the
+// local purse when you report back. Only the house keeps the rank roll.
+const bounty=(port,title,offer,steps,turnIn,reward)=>({
+ id:'patrol.'+port,giver:port+'.court',board:'Cutwarden patrol',kind:'bandits',
+ title,offer,ask:'I’ll take this patrol.',steps,turnIn,reward,after:'The warrant has come down from the board.'
+})
+export const contacts=[
+ bounty('crown','The Keys on the String',
+  'I counted the keys twice. All here. Yet somebody gets into the grain boats every night. Catch the little boat under the wall. I want what’s in her fire bucket.',
+  [raid(32974,-7855,'swift','the Night Porter','Board the Night Porter outside High-Anchor. Keep her afloat.',
+   camp(33284,-9138,'the men lifting sacks off the sledges',['bandit','duelist','archer'],2),{prize:true})],
+  'Wax. Every tooth of every key. And there’s my thumb. He took the moulds while I was holding them.',{gold:31,food:2}),
+ bounty('elm','A Warrant for the Horse',
+  'The patrol went to serve a warrant. The horse came back wearing it. Get my men off that road. Keep the warrant clean if you can.',
+  [camp(-13229,1450,'the men who jumped the road patrol',['archer','outrider','bandit'],2),
+   find(null,-13229,1450,'Cut the patrol loose','Two officers tied to the same stump. Each has a free hand. Both have been trying to undo their own knot.','The officers walked home together.')],
+  'I shall send the horse next time. It knows its way back.',{gold:26,salve:1}),
+ bounty('saint','White Across the Water',
+  'We hang a sheet for the sick boat. Someone’s hung one on a raider. There are people standing on the pier with their children wrapped up, waiting to be taken across.',
+  [raid(-7175,-12672,'heron','the White Sheet','Intercept the false sick boat beyond the gate.',
+   camp(-5676,-12796,'the false bearers with their white sledges',['corsair','mauler','bandit'],2))],
+  'The real boat’s in. Will you hold this corner? I’m cutting the sheet into bandages. We’ll use green from now on.',{gold:30,cloth:2}),
+ bounty('salt','The Salt Road',
+  'They let the loaded carts through. It’s the empty ones they stop. I sent my own carter out to see why. Bring him home.',
+  [camp(-2771,-9382,'the men turning the empty carts',['vanguard','bandit','bandit'],2),
+   find(null,-2771,-9382,'Lift the false floor of the cart','The carter is alive under the boards. Beside him are six purses. Each bears the name of a different driver.','The robbers waited for the drivers to be paid.')],
+  'Six purses. Six drivers. I’ll do the paying here, at the end of the road.',{gold:25,food:3}),
+ bounty('pine','A Bird with Three Notes',
+  'Our patrol uses the call of a thrush. Exactly three notes, since the spring I joined. Yesterday a fourth brought every archer out of the trees. The woodcutters are still up there.',
+  [camp(28019,12867,'the bowmen calling down the cutters',['archer','archer','duelist'],2)],
+  'I heard the fourth note just now. A thrush. The one behind my window. I think we shall try a little less precision.',{gold:27,wood:3}),
+ bounty('lamp','Two Lights Too Many',
+  'Four lamps out on the lake. I pay for two. The other two are drawing heavy boats onto the teeth. Take that lighter before I have to count heads.',
+  [raid(-20936,-8504,'scow','the Wick','Sink or board the lighter carrying the false lamps.',
+   camp(-20836,-7489,'the wreckers hauling lamps up the bank',['archer','corsair','mauler'],3))],
+  'Two left. Both mine. I’ve sent the bill for the oil to the men who bought the wrecks.',{gold:34,oil:2}),
+ bounty('kiln','Wet Mittens',
+  'They took the boy’s mitts. He walked back with his hands under his arms. Go break up that camp. I’ll sit with him.',
+  [camp(-16,2050,'the thieves who took the kiln boy’s mitts',['mauler','outrider','corsair'],3),
+   find(null,-16,2050,'Check the line by the fire','Six pairs. Every pair has a boy’s name sewn in the thumb.','Six apprentices have been paying toll.')],
+  'Six? Fetch the other five. No, wait. I’ll go. He wants you to see him bend his fingers.',{gold:30,cloth:2})
+]

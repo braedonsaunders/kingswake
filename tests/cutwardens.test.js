@@ -6,7 +6,7 @@ import {district} from '../shared/streets.js'
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {World} from './sailors.js'
-import {readJob,stepTarget,ready,jobById} from '../shared/jobs.js'
+import {boardJobs,offersOf,readJob,stepTarget,ready,jobById} from '../shared/jobs.js'
 import {rankOf,orders} from '../shared/orders.js'
 import {cookFire} from '../shared/cookFire.js'
 import {siteAction} from '../server/places.js'
@@ -342,5 +342,63 @@ test('Neither verdict removes Ladle’s place at supper',()=>{
   const seat=folk.find(o=>o.id==='ladle')
   assert.equal(seat.x,end==='removed'?-6.91:-5.8)
   assert.ok(Math.hypot(seat.x+5.8,seat.z+4.5)<2)
+ }
+})
+
+for(const winter of [false,true])test('The seven port patrols pay locally without promotion · '+(winter?'ice':'open water'),()=>{
+ const world=new World(),{w}=world,p=world.add('watch','Watch'),b=p.jobs
+ if(winter)p.preview=1
+ const portIds=['crown','elm','saint','salt','pine','lamp','kiln']
+ assert.equal(orders.cutwardens.contacts.length,portIds.length)
+ const action=(id,op)=>world.action(p,{type:'job',op,id,rev:b.rev})
+ assert.equal(boardJobs('crown',p,w).length,0)
+ action('cutwardens','joinOrder')
+ b.orders.cutwardens.standing=3
+ for(const port of portIds){
+  w.time=620
+  const town=district(world.atlas,world.atlas.ports.find(s=>s.id===port))
+  attend(town,w.time)
+  assert.ok(town.lots.some(l=>['notice','gate'].includes(l.type)))
+  const posted=()=>boardJobs(port,p,w).find(j=>j.id==='patrol.'+port)
+  const {id}=posted(),current=()=>readJob(id,b),target=()=>stepTarget(current(),w.time,w,p.id)
+  const gold=p.gold,job=jobById(id)
+  assert.ok(offersOf(port,'court',b).includes(job))
+  action(id,'track')
+  assert.equal(b.track,id)
+  here(world,p,target())
+  action(id,'accept')
+  assert.ok(b.open[id])
+  tickJobs(world)
+  const st=current().step,q=target()
+  if(st.ship){
+   p.travel=null
+   Object.assign(p.ship,{x:q.x,z:q.z,hp:100,active:true,anchor:false})
+   tickJobs(world)
+   const foe=w.fleet.enemies.find(e=>e.contract?.id===id&&e.hp>0)
+   assert.ok(foe,id)
+   defeat(world,foe,p.ship,!!st.prize)
+  }else{
+   here(world,p,q)
+   tickJobs(world)
+   const foes=w.province.enemies.filter(e=>e.jobSpawn?.jobId===id)
+   assert.equal(foes.length,st.n,id)
+   for(const e of foes)world.marches.strike(e,p,e.hp)
+  }
+  if(current().step.do==='find'){here(world,p,target());action(id,'step')}
+  assert.equal(current().step.who,job.giver)
+  assert.ok(posted().who.includes(target().name))
+  action(id,'step')
+  assert.ok(!b.done[id],'no remote payout')
+  const before=p.gold
+  here(world,p,target())
+  action(id,'step')
+  assert.ok(b.done[id])
+  assert.equal(p.gold,before+job.reward.gold)
+  assert.ok(p.gold>gold)
+  assert.equal(posted(),undefined)
+  assert.equal(b.orders.cutwardens.standing,3)
+  assert.equal(rankOf(p,'cutwardens'),1)
+  action(id,'step')
+  assert.equal(p.gold,before+job.reward.gold)
  }
 })

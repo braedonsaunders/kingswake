@@ -60,6 +60,13 @@ const n='narrator'
 const accent='thick Québécois accent'
 // Wording that has changed since the last recording session.
 const pending={
+ 'quest.patrol.crown':'1 2 3',
+ 'quest.patrol.elm':'1 2 3',
+ 'quest.patrol.saint':'1 2',
+ 'quest.patrol.salt':'1 2 3',
+ 'quest.patrol.pine':'1 2',
+ 'quest.patrol.lamp':'1 2',
+ 'quest.patrol.kiln':'1 2 3',
  'near.rank.second-bell.coats':'1 2 3 4 5',
  'near.rank.second-bell.ladle':'1 2 3 4 5',
  'near.rank.second-bell.thimble':'1 2 3 4 5',
