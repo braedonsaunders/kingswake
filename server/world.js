@@ -1,3 +1,4 @@
+import {tickFlocks} from './flocks.js'
 import {tickCompanions,companionAction} from './companions.js'
 import {coinSave,readCoins} from './coinSave.js'
 import {crowns} from '../shared/purse.js'
@@ -424,7 +425,7 @@ export class World{
   this.safe('shops',()=>tickShops(this))
   if(!(++this.beats%10))this.safe('farms',()=>tidyFarms(this))
   for(const p of this.active.values()){const rid=p.travel?.rideSite?.id;if(rid){const ox=p.travel.x,oz=p.travel.z;if(carryOnMovingSite(p.travel,w.time,w.province.sites?.state)&&p.doing?.track?.site===rid){p.doing.x+=p.travel.x-ox;p.doing.z+=p.travel.z-oz}}}
-  for(const part of [tickSoar,tickTransport,tickTraffic,underway,tickNavy,tickMarkets,workOutposts,tickHolds,tickGalleys,tickBoarders,tickMarches,tickBlood,tickMagic,tickAngling,tickFlights,tickCards,tickPlaces,tickManitou,tickJobs,tickDrift,tickWaterMeetings,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing,tickCompany,tickBarter,tickSkiffs,tickCaves,tickBody,tickMeals,tickWaypoints,tickCompanions])this.safe(part.name,()=>part(this))
+  for(const part of [tickSoar,tickTransport,tickTraffic,underway,tickNavy,tickMarkets,workOutposts,tickHolds,tickGalleys,tickBoarders,tickMarches,tickBlood,tickMagic,tickAngling,tickFlights,tickCards,tickPlaces,tickManitou,tickJobs,tickDrift,tickWaterMeetings,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing,tickCompany,tickBarter,tickSkiffs,tickCaves,tickBody,tickMeals,tickWaypoints,tickCompanions,tickFlocks])this.safe(part.name,()=>part(this))
   syncStorage(this)
  }
 }

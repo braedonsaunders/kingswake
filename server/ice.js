@@ -14,7 +14,7 @@ import {townAt,walkable} from '../shared/lakeside.js'
 import {fitsOnLand,travelSeat} from '../shared/transport.js'
 import {seenBy} from './season.js'
 
-function ashore(world,o,vehicle){
+export function ashore(world,o,vehicle){
  const chart=world.atlas,land=world.w.province
  for(let r=2;r<9000;r+=Math.max(3,r*.13)){
   for(let j=0;j<48;j++){

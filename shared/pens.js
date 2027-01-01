@@ -25,3 +25,8 @@ export function nearGate(p,b){
  const q=gate(b)
  return !!p&&Math.hypot(q.x-p.x,q.z-p.z)<3.35&&Math.abs(p.y-q.y)<2.6
 }
+
+export function countIn(flock,b){
+ const latch=gate(b)
+ return flock.heads.filter(a=>Math.hypot(a.x-latch.x,a.z-latch.z)<9&&Math.abs(a.y-latch.y)<2.65).length
+}

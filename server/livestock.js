@@ -1,8 +1,9 @@
 import {crowns} from '../shared/purse.js'
+import {drove,lead} from './flocks.js'
 import {absent} from '../shared/citizens.js'
 import {DAY} from '../shared/holds.js'
 import {landOf} from '../shared/stores.js'
-import {isPen,breeds,pairPrice,nearGate} from '../shared/pens.js'
+import {isPen,breeds,pairPrice,nearGate,countIn} from '../shared/pens.js'
 import {keeperOf,remember} from '../shared/yardTalk.js'
 import {managed,offer,trading,bid} from '../shared/livestock.js'
 import {pay,give,store} from './goods.js'
@@ -41,12 +42,35 @@ export function feed(w,h,b){
 }
 export function livestockAction(world,p,a){
  const {w}=world,v=w.province,b=v.builds.find(b=>b.id===a.id),say=(text,fx='')=>world.msg(text,fx,p.id)
- if(!p.travel||!(p.hp>0)||!isPen(b))return
+ if(!p.travel||!(p.hp>0))return
+ if(a.op==='grain')return lead(world,p,a)
+ if(a.op==='trail'||a.op==='deliver'){
+  const pen=offer(world.atlas,p.travel,a.from)
+  if(!pen||pen.kind!=='sheepfold'||p.travel.ride||p.travel.row||p.travel.swim||p.down||p.flight||p.soar||
+    absent(w,pen.id+'.keeper')||!trading(w.time)||a.keeper!==keeperOf(pen).name)return
+  if(a.op==='trail'){
+   if(p.flock)return say('Bring your other sheep home first.')
+   const flock=drove(world,p,pen,2)
+   if(!flock)return say('The gate is blocked.')
+   if(!pay(p,{gold:pairPrice(pen.kind,pen.id)}))return say('You need more crowns.')
+   p.flock=flock
+   return say('Two on foot. Walk behind them or lead with grain.','baa')
+  }
+  const f=p.flock
+  if(!f||a.count!==f.heads.length)return
+  if(countIn(f,pen)<f.heads.length)return say('Bring every sheep within nine metres of the gate.')
+  const price=bid(pen)*f.heads.length
+  if(!give(p,{gold:price}))return
+  delete p.flock
+  return say('The whole flock delivered.  ·  +'+price+' crowns','coin')
+ }
+ if(!isPen(b))return
  if(!managed(v,p,b))return say('Only a manager of this town can change this pen.')
  const h=landOf(v,b),kind=b.kind,breed=breeds[kind]
  collect(w,h,b)
  const s=b.herd
  const remove=()=>{
+  if(s.heads?.length===s.n)s.heads.pop()
   if(--s.n===0)delete b.herd
   else if(s.n<breed.max&&s.birth<w.time+interval)s.birth=w.time+season(kind)
  }
@@ -72,10 +96,33 @@ export function livestockAction(world,p,a){
   const n=2-(s?.n||0),price=Math.ceil(pairPrice(kind,vendor.id)*n/2)
   if(a.count!==(s?.n||0))return say('The number of animals changed. Check the pen again.')
   if(!pay(p,{gold:price}))return reply('money','You need '+crowns(price)+'.')
-  b.herd={n:2,at:w.time,fed:w.time+DAY,birth:w.time+season(kind)}
+  b.herd={n:2,at:w.time,fed:w.time+DAY,birth:w.time+season(kind),...(s?.heads?{heads:s.heads}:{})}
   return reply('buy','Delivered '+n+' '+(n===1?breed.one:breed.many)+' to '+h.name+' for '+crowns(price)+'.')
  }
  if(!nearGate(p.travel,b))return say('Stand at the pen gate.')
+ if(kind==='sheepfold'&&(a.op==='drive'||a.op==='fold')){
+  if(p.travel.row||p.travel.swim||p.flight||p.down||p.soar||p.travel.ride)return
+  if(a.count!==(s?.n||0))return say('The number of animals changed. Check the pen again.')
+  if(a.op==='drive'){
+   if(!s||p.flock)return say('Take one flock at a time.')
+   const f=drove(world,p,b,s.n)
+   if(!f)return say('Clear space outside the gate.')
+   p.flock=f;delete b.herd
+   return say(s.n+' sheep on foot. Walk behind them or lead with grain.','baa')
+  }
+  const f=p.flock
+  if(!f)return
+  const n=f.heads.length+(s?.n||0)
+  if(n>breed.max)return say('Not enough space in this fold.')
+  const here=countIn(f,b)
+  if(here!==f.heads.length)return say(here+' of '+f.heads.length+' at the gate. Bring the rest within nine metres.')
+  const heads=s?.heads?.slice()||[]
+  while(heads.length<(s?.n||0)){const id=++w.serial;heads.push({id,coat:id*.618034%1})}
+  for(const {id,coat} of f.heads)heads.push({id,coat})
+  b.herd={n,heads,at:s?.at??w.time,fed:s?.fed??w.time,birth:s&&s.birth>w.time?s.birth:w.time+season(kind)}
+  delete p.flock
+  return say(n+' safely in the fold.','baa')
+ }
  if(!s)return say('Buy a pair at a farm or harbour first.')
  if(a.op==='feed'){
   if(s.fed>w.time+interval)return say('There is still plenty of feed.')

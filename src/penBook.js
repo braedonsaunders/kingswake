@@ -1,6 +1,6 @@
 import {crowns} from '../shared/purse.js'
 import {absent} from '../shared/citizens.js'
-import {breeds,gate,isPen,nearGate,pairPrice} from '../shared/pens.js'
+import {breeds,gate,isPen,nearGate,pairPrice,countIn} from '../shared/pens.js'
 import {keeperOf,greeting} from '../shared/yardTalk.js'
 import {managed,sellers,within,counter,trading,bid} from '../shared/livestock.js'
 import {landOf} from '../shared/stores.js'
@@ -25,6 +25,18 @@ export function makePenBook(g,{send,modal,resume,began}){
      document.getElementById('keepHerd').onclick=()=>open(b)
      document.getElementById('takeMeat').onclick=()=>act('meat',b,{count:n})
     }])
+   }
+  }
+  if(b.kind==='sheepfold'&&managed(v,g.p,b)){
+   const f=g.p.flock
+   if(f){
+    const here=countIn(f,b),all=f.heads.length
+    text+=' '+here+' of '+all+' sheep within nine metres of the gate.'
+    if(n+all>c.max)text+=' The whole flock needs room.'
+    options.unshift(['Fold the flock',()=>act('fold',b,{count:n}),here!==all||n+all>c.max])
+   }else if(n){
+    text+=' Stand behind to drive them, or lead with grain. A dog at heel covers the flank.'
+    options.unshift(['Drive '+n+' out on foot',()=>act('drive',b,{count:n})])
    }
   }
   began()
@@ -54,6 +66,14 @@ export function makePenBook(g,{send,modal,resume,began}){
   const reply=text=>g.sound.say(text,{voice:person.name,by:person.name,rank:3,subtitle:false})
   const spec={title:c.many,keeper:person.name,line,purse:g.p.gold,note,sections:[{name:'Pens',items}],on:{buy:i=>order('buy',i),sell:i=>order('sell',i)}}
   if(!room)spec.controls=[{label:'Can you deliver a pair?',key:'Y',run(){spec.line=person.lines.room;reply(spec.line)}}]
+  if(at.kind==='sheepfold'){
+   const f=g.p.flock,n=f?.heads.length,here=f&&countIn(f,at)
+   const label=f?'Sell flock · '+here+' of '+n+' here · '+n*bid(at)+' crowns':'Take two on foot · '+price+' crowns'
+   spec.note=f?'Bring every sheep within nine metres of the gate to sell.':'Walk a pair home yourself, even without a pen. Push from behind or lead with grain.'
+   spec.controls??=[]
+   spec.controls.unshift({key:'L3',code:'KeyH',label,disabled:f?here!==n:g.p.gold<price,
+    run:()=>act(f?'deliver':'trail',at,{from:at.id,keeper:person.name,count:n})})
+  }
   g.counter.open(spec)
   reply(line)
  }
@@ -66,6 +86,13 @@ export function makePenBook(g,{send,modal,resume,began}){
   if(m.op==='sell'||m.op==='buy')g.sound.play(m.op==='buy'?'hay':'coin',.7)
  }
  return {event,near(q,add){
+  const f=g.p.flock
+  if(f&&!q.swim&&!q.row&&!q.ride){
+   for(const h of f.heads)if(Math.hypot(h.x-q.x,h.z-q.z)<4.1&&Math.abs(q.y-h.y)<2){
+    const label=f.feed>g.w.time?'Stop leading':'Lead with one grain'
+    add(1.3,h,{focus:true,text:f.heads.length+' sheep  ·  '+label,go:()=>send('livestock',{op:'grain',head:h.id})})
+   }
+  }
   for(const b of sellers(g.shore,q))if(isPen(b)&&within(q,b)&&!q.ride&&!absent(g.w,b.id+'.keeper')){
    const person=keeperOf(b)
    const at=counter(b),dx=at.x-q.x,dz=at.z-q.z,r=Math.hypot(dx,dz)
