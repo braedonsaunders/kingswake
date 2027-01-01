@@ -174,3 +174,13 @@ test('paying and going to the judge lead to the same four slavers and keep both 
   assert.deepEqual(p.jobs.open[id].b,[i])
  }
 })
+
+test('finishing a tracked side job puts the open story back on the compass',()=>{
+ const s=fresh(),p=s.world.add('a','Rowan'),id='still.smoke'
+ p.jobs.open[id]={s:0,b:[],n:0}
+ p.jobs.track=id
+ s.w.province.holds=[{owner:p.id}]
+ tickJobs(s.world)
+ assert.ok(p.jobs.done[id])
+ assert.equal(p.jobs.track,'shanty.morning')
+})

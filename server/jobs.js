@@ -295,6 +295,11 @@ function payBundle(world,p,{standing,...bundle}){
  for(const k of Object.keys(bundle))if(Object.hasOwn(supplies,k))newItem(p,k)
 }
 
+// A short errand can finish at the very moment it is taken, for instance
+// when the traveller already has a town. Keep the story in sight.
+function finishTracking(book,id){
+ if(book.track===id)book.track=Object.keys(book.open).find(k=>jobById(k)?.main)||''
+}
 function shareResult(world,leader,id,bundle,flat,job,companions){
  const q=leader.travel||leader.ship
  if(!q)return
@@ -321,7 +326,7 @@ function shareResult(world,leader,id,bundle,flat,job,companions){
   ab.done[id]=Object.keys(compact).length?compact:1
   if(id==='elm.chain')fleetLog(world,ally)
   delete ab.open[id]
-  if(ab.track===id)ab.track=''
+  finishTracking(ab,id)
   ab.rev++
   world.msg(job.title+' (shared with '+leader.name+')'+(text?' · Received '+text:''),'success',ally.id)
   world.emit({type:'job',op:'done',only:ally.id,id,title:job.title,reward:bundle,after:flat.after||job.after||'',end:flat.end||'',sharedWith:leader.name})
@@ -348,7 +353,7 @@ function completeJob(world,p,id,book,rec,flat,job,companions){
  book.done[id]=Object.keys(compact).length?compact:1
  if(id==='elm.chain')fleetLog(world,p)
  delete book.open[id]
- if(book.track===id)book.track=''
+ finishTracking(book,id)
  book.rev++
  const after=flat.after||job.after||''
  const text=bundleText(bundle)
@@ -496,7 +501,7 @@ export function jobAction(world,p,a){
   clearHunt(world,p.id,id)
   clearEnemies(world,p.id,id)
   delete book.open[id]
-  if(book.track===id)book.track=''
+  finishTracking(book,id)
   book.rev++
   world.emit({type:'job',op:'abandon',only:p.id,id})
   return
