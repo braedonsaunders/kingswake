@@ -1,9 +1,9 @@
 import {greatHall} from '../../shared/greatHalls.js'
 import {noticeboard,portal} from '../portsLandmarks.js'
-import {brass,gilt,iron,oak,soot,sides} from '../portsMason.js'
+import {brass,gilt,iron,soot,sides} from '../portsMason.js'
 import {basalt,copper,grey,light,pink,course,grille,frieze,stack,lantern,standard,crane,knot} from './dwarfStone.js'
 
-const {PI,min,max,round}=Math
+const {PI,min,round}=Math
 
 // A single five-sided cut, with the iron lining just inside the first
 // rebate. The road is full width until well above the horses.
@@ -25,8 +25,38 @@ function beacon(b,w){
  for(let i=0;i<8;i++)b.at(0,0,0,i*PI/4).beam('brass',iron,[0,.12,w*.36],[0,.79,w*.51],.07)
 }
 
+// The grate is cold at the arch and white at the bed of coals. Stagger
+// the draught under each bar so they do not all burn to the same height.
+function furnace(b,w,live){
+ const r=w*.5
+ b.box('dressed',basalt,0,-.22,-.25,w+.61,2.84,.51)
+ arch(b.at(0,0,.36),r,2.33,.24,.38,grey)
+ b.box('dressed',light,0,-.23,.04,w+.81,.26,.85)
+ b.box('brass',iron,0,.08,.21,w,.13,.21)
+ b.box('brass',iron,0,1.53,.18,w,.087,.09)
+ const n=round(w/.28)
+ for(let i=0;i<n;i++){
+  const x=w*(i/n-.5),X=x+w/n
+  const heat=(k,j)=>[x,X].map((u,f)=>{
+   const v=.5+.22*Math.sin((i+f)*4.12+w)
+   const h=[.02,v,1.83,2.34][j]
+   const c=[0xff9729,v>.54?0xd54b09:0x93240b,0x48110a,0x210c08][j]
+   return b.vertex('fire',c,[u,h,.046],[0,0,1],0,0,k)
+  })
+  let low=heat(live?1:.44,0)
+  for(let j=1;j<4;j++){
+   const high=heat(live?1:.42,j)
+   b.link('fire',low[0],low[1],high[1],low[0],high[1],high[0])
+   low=high
+  }
+  if(i)b.box('brass',iron,x,.12,.16,.074,2.23,.078)
+ }
+ if(live)b.fire(0,.21,.094,w*.57,.92,{n:4,depth:.14,halo:3.4,sparks:false})
+}
+
 export function gate(b,p,l,stage){
  const {w,h,opening}=p,r=opening/2,a=w/2-r,H=min(5.72,h-1.74),t=h+1.24
+ if(w>10)crane(b.at(w/2-a-.86,t+.98,-.29,.57),stage)
  if(!stage){
   for(const f of sides){
    b.box('granite',l.rock,f*(r+a/2),-.13,0,a,t+.13,3.4,.51)
@@ -45,7 +75,6 @@ export function gate(b,p,l,stage){
   b.box('granite',l.rock,0,H,0,opening,t-H,3.4)
   course(b,'dressed',grey,t-.12,w-2,3.85,.81,w-3,2.8)
   b.box('dressed',light,0,t+.67,0,w-2.83,.32,2.94)
-  if(w>10)crane(b.at(w*.5-a*.26,t+1.54,-1,-.96),stage)
  }else if(stage===1){
   noticeboard(b,p)
   const y=h-(p.style==='castle'?2.19:p.style==='timber'?.74:.77)
@@ -55,19 +84,31 @@ export function gate(b,p,l,stage){
    arch(m.at(0,0,2.02),r+.23,H+.23,.47,.38,light)
    frieze(m,0,t-.46,1.729,w-a*1.64,.44,brass)
    for(const k of sides){
-    const x=k*(r+a*.56)
+    const x=k*(r+a*.62)
     standard(m.at(x,t-.13,2.14),min(1.57,a*.55),min(t-3.78,5.7),l.dye)
     lantern(m.at(k*(r+.41),3.69,2.02),1.83)
     m.box('dressed',grey,k*(r+.35),0,1.89,.78,.75,.51)
     m.box('brass',copper,k*(r+.35),.76,1.89,.77,.09,.49)
    }
-   if(f<0)for(let i=-2;i<=2;i++)grille(m,i*1.14,H+1.06,1.726,.52,1.03,i%2===0,false)
+   for(const k of sides){
+    const x=k*(w/2-.18)
+    m.box('dressed',grey,x,0,1.81,.62,1.11,.62)
+    for(const y of [1.07,4.21,t-1.14]){
+     m.box('dressed',pink,x,y,1.72,.74,.34,.81)
+     m.box('brass',copper,x,y+.31,1.73,.72,.12,.78)
+    }
+   }
+   if(f<0)for(let i=-2;i<=2;i++)grille(m,i*1.14,H+1.06,1.726,.52,1.03,i%2===0)
   }
-  if(w>10)crane(b.at(w*.5-a*.26,t+1.54,-1,-.96),stage)
  }else{
   for(const f of sides){
-   for(const y of [1.18,2.13,3.08,4.03])knot(b,f*(r+.465),y,2.03,.155,gilt)
-   for(const z of [-1.25,0,1.25])b.box('oak',soot,f*(r-.02),.01,z,.1,H-r*.39,.33)
+   const x=f*(r+.465)
+   b.panel('dressed',basalt,x,1.06,2.026,.26,3.43)
+   for(const y of [1.32,2.54,3.86]){
+    for(const k of sides)b.panel('brass',brass,x+k*.045,y+.11,2.034,.024,.45)
+    knot(b,x,y,2.04,.146,gilt)
+   }
+   for(const z of [-1.25,0,1.25])b.box('oak',soot,f*(r+.01),.01,z,.1,H-r*.39,.33)
   }
  }
 }
@@ -107,17 +148,33 @@ export function tower(b,r,h,style,l,stage,foot=min(-.5,-b.y-1.6)){
   b.facets('dressed',grey,0,y+r*.46,0,r*.72,r*.18,r*.61,8)
   if(lamp||style==='teeth')beacon(b.at(0,y+r*.64,0),r*.6)
  }else if(stage===1){
+  const stair=l.level(b.x,b.z+r*1.14)-b.y,hearth=stair<-1&&Math.abs(b.x)<r
   for(let i=0;i<8;i++){
    const m=b.at(0,0,0,i*PI/4)
-   grille(m,0,neck+.48,r*.93,r*.4,r*.51,i%3===0,false,.24)
+   grille(m,0,neck+.48,r*.93,r*.4,r*.51,i%3===0,.24)
    if(i%2===0){
     const a=m.at(0,0,r*.86)
-    course(a,'granite',grey,foot,r*.41,r*.54,neck-foot,.74,.39,.48)
+    const start=!i&&hearth?stair+4.57:foot
+    course(a,'granite',grey,start,r*.41,r*.54,neck-start,.74,.39,.48)
     a.box('dressed',light,0,neck-1.4,0,r*.4,.47,r*.46)
     standard(a.at(0,neck-1.43,r*.29),min(1.49,r*.39),min(5,neck*.45),l.dye)
    }else for(let y=2.6;y<neck-2;y+=3.2){
     const z=r*.924*(1.14-.35*(y-foot)/(neck-foot))
     m.box('plain',iron,0,y,z,.35,1.3,.18)
+   }
+  }
+  // The stair rises behind the tower. Face the grate down the slope,
+  // where somebody coming through the gate can see the fire.
+  if(hearth){
+   const y=stair+.72,m=b.at(0,y,r*1.002)
+   m.box('granite',basalt,0,-1.46,-.16,2.38,1.26,.93)
+   furnace(m,1.61,true)
+   course(m,'granite',grey,2.55,2.61,.97,1.43,1.58,.57)
+   m.box('dressed',light,0,2.46,.02,2.77,.19,1.19)
+   m.box('brass',copper,0,3.91,0,1.71,.15,.7)
+   for(const f of sides){
+    const a=b.at(0,y,0,f*PI/4)
+    grille(a,0,1.22,r*.991,.49,1.72,false)
    }
   }
   b.facets('brass',copper,0,h-.61,0,r*1.01,.28,r*1.06,8)
@@ -133,7 +190,8 @@ function hall(b,q,l,stage){
   for(const f of sides){
    b.box('granite',l.rock,f*(X+wing/2),0,0,wing,h,2*Z,.49)
    b.box('granite',l.rock,f*(door+w)/4,0,F-t/2,(w-door)/2,h,t,.49)
-   course(b.at(f*(w/2-.86),0,0),'granite',grey,0,2.16,d+.55,h+1.75,1.27,d-1.12,.52)
+   const side=min(2.16,wing+.18)
+   course(b.at(f*(w/2+.18-side/2),0,0),'granite',grey,0,side,d+.55,h+1.75,side*.67,d-1.12,.52)
   }
   b.box('granite',l.rock,0,3.95,F-t/2,door,h-3.95,t,.49)
   b.box('oak',soot,0,q.open?h:q.H+.28,0,w-.48,.17,d-.4)
@@ -147,7 +205,15 @@ function hall(b,q,l,stage){
   const top=h+7.54
   b.box('granite',basalt,0,top,0,w*.42,2.44,d*.39)
   course(b,'dressed',grey,top+2.44,w*.49,d*.46,1.33,w*.36,d*.31)
-  for(const f of sides)beacon(b.at(f*w*.16,top+3.77,0),1.84)
+  // Four fingers hold the fire above the roofs and shield it from the wind.
+  const peak=b.at(0,top+3.77,0)
+  for(const f of sides)for(const k of sides){
+   const a=peak.at(f*w*.137,0,k*d*.112)
+   course(a,'dressed',light,0,1.15,1.22,3.1,.64,.77)
+   a.box('brass',copper,0,2.65,0,.93,.23,.99)
+  }
+  beacon(peak,min(w*.21,4.3))
+  peak.effect('smoke',0,2.41,0,1.15)
  }else{
   portal(b,l,d,stage)
   if(stage===2)return
@@ -162,16 +228,25 @@ function hall(b,q,l,stage){
    standard(a.at(0,h-.83,.74),1.11,h-4.31,l.dye)
    lantern(a.at(0,3.57,.62),2.37)
   }
-  frieze(m,0,h-.51,.14,w-.61,.74,brass)
-  for(let i=-2;i<=2;i++)grille(m,i*1.21,8.18,.043,.79,h-9.62,i!==1,false,.37)
+  m.box('dressed',basalt,0,h-.91,.06,w-.3,.87,.27)
+  frieze(m,0,h-.51,.206,w-.61,.74,brass)
+  for(const f of sides){
+   const side=m.at(f*(w/2-.89),0,0)
+   course(side,'granite',grey,0,1.99,1.35,h+1.19,1.14,.76)
+   for(const y of [1.05,7.75,h+.7]){
+    side.box('dressed',light,0,y,0,2.08,.37,1.61)
+    side.box('brass',copper,0,y-.18,0,1.98,.21,1.43)
+   }
+  }
+  for(let i=-2;i<=2;i++)grille(m,i*1.21,8.18,.043,.76,h-9.62,i!==1,.37)
   for(let i=0;i<4;i++){
    const a=b.at(0,0,0,i*PI/2),len=i%2?d:w,z=(i%2?w:d)*.5
-   for(let j=-1;j<=1;j++)grille(a,j*len*.13,h+7.89,z*.39+.04,len*.079,1.68,true,false)
+   for(let j=-1;j<=1;j++)grille(a,j*len*.13,h+7.89,z*.39+.04,len*.079,1.68,true)
    if(!i)continue
    const n=round(len/3.12)
    for(let j=0;j<n;j++){
     const x=len*((j+.5)/n-.5)
-    grille(a,x,h-5.62,z+.05,1.31,3.62,j%3!==0,false,.29)
+    grille(a,x,h-5.62,z+.05,1.31,3.62,j%3!==0,.29)
     course(a.at(x+len/n*.45,0,z),'granite',grey,0,1.18,1.07,h,.54,.57)
    }
   }
@@ -194,16 +269,22 @@ export function monument(b,p,l,stage){
     m.facets('granite',l.rock,0,0,0,r*1.14,h*.52,r*.96,8)
     m.facets('granite',grey,0,h*.52,0,r,h*.28,r*.52,8)
    }
-   stack(m,h*.71,h*.61,r*.77,true,stage)
-   if(stage===1)for(let j=0;j<8;j++){
-    const a=m.at(0,0,0,j*PI/4)
-    grille(a,0,1.1,r*1.04,r*.43,2.42,true,false,.36)
-    a.panel('fire',0xea530c,0,1.12,r*1.08,r*.4,1.4,1.86)
-    for(let k=-2;k<=2;k++)a.box('brass',iron,k*r*.073,1.11,r*1.09,.076,2.36,.11)
+   stack(m,h*.72,h*.56,r*.55,true,stage)
+   if(stage===1){
+    for(const t of [.82,.94,1.16]){
+     const W=r*.55*(1+.67*(1.28-t)/.56)
+     m.box('brass',iron,0,h*t,0,W+.13,.26,W+.09)
+    }
+    for(const t of [.16,.37,.5])m.facets('brass',iron,0,h*t,0,r*(1.17-.34*t),.21,r*(1.17-.34*t),8)
+    for(let j=0;j<8;j++){
+     const a=m.at(0,0,0,j*PI/4)
+     if(j%2===0||!i&&j!==6)furnace(a.at(0,.81,r*1.047),min(2.14,r*.44),!j||j===1)
+     if(j%2===0)course(a.at(0,0,r*.89),'granite',grey,3.56,r*.72,r*.39,h*.5-3.55,r*.62,r*.25)
+    }
    }
   }else{
    const h=kind==='capital'?[32,39,25][i%3]:kind==='market'?21:24
-   tower(m,r,h,i===2||kind==='market'?'lantern':'watch',l,stage)
+   tower(m,r,h,kind==='market'?'lantern':'watch',l,stage)
   }
  }
 }

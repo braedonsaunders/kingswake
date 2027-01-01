@@ -2,22 +2,22 @@ import {sides,oak,soot,brass,iron} from '../portsMason.js'
 import {streetRandom} from '../../shared/streets.js'
 import {entry} from '../portsStreet.js'
 import {emblem,shopSign} from '../portsIronwork.js'
-import {basalt,copper,grey,light,pink,course,grille,frieze,stack,lantern,standard,crane} from './dwarfStone.js'
+import {basalt,copper,grey,light,pink,course,grille,bars,surround,sill,frieze,stack,lantern,standard,crane} from './dwarfStone.js'
 export {gate,wall,tower,monument} from './dwarfHold.js'
 
 const {PI,abs,min,max,floor}=Math
 
-export function livery({port}){
+export function livery({port,level}){
  const rose=port.id==='cairn'
- return {port,rock:rose?0xb09788:0xa19c98,wash:grey,accent:pink,roof:basalt,tile:0x81716c,pitch:.21,
+ return {port,level,rock:rose?0xb09788:0xa19c98,wash:grey,accent:pink,roof:basalt,tile:0x81716c,pitch:.21,
   dye:rose?0x833624:0x25445b,trim:rose?0xc88842:0x367771,ownFrontage:true,tradeMarks:true}
 }
 
 // Some houses take daylight above the hip. Others carry a second hearth,
 // a low terrace or a cross roof with both ends left square.
-function roof(b,p,l,y,kind,rng,stage){
+function roof(b,p,y,kind,rng,stage){
  const store=!!p.hall,inn=!!p.room,w=p.w+.84,d=p.d+.84
- const ridge=kind===0,loft=kind===1||inn,flat=kind===2||store,steps=kind===3
+ const ridge=kind===0&&!inn&&!store,loft=kind===1&&!store||inn,flat=kind===2&&!inn||store,steps=kind===3&&!inn&&!store
  const rise=flat?.67:steps?1.72:loft?1.36:ridge?2.24:2.84
  const W=w*(ridge?.25:flat?.84:loft?.77:.54),D=d*(ridge?.94:flat?.82:loft?.57:.42)
  const col=rng()<.43?0x746a68:0x65676c
@@ -34,6 +34,14 @@ function roof(b,p,l,y,kind,rng,stage){
    b.box('oak',soot,0,y+rise+.34,0,W-.54,1.09,D-.53)
    course(b,'dressed',col,y+rise+1.4,W+.26,D+.32,.69,W-.89,D-1.1)
   }
+  if(steps){
+   // The top runs back in steps behind a low parapet over the street.
+   for(const f of sides)for(let j=0;j<3;j++){
+    const x=f*w*(j+.5)/6,v=rise*(1-j*.28)
+    b.box('granite',grey,x,y+.12,d/2-.27,w/6,v+.48,.47)
+    b.box('dressed',light,x,y+v+.59,d/2-.27,w/6+.08,.16,.58)
+   }
+  }
   if(flat)for(const f of sides){
    b.box('granite',grey,f*(W*.5-.2),y+rise+.37,0,.51,.58,D)
    b.box('dressed',light,f*(W*.5-.2),y+rise+.94,0,.67,.14,D+.14)
@@ -44,7 +52,7 @@ function roof(b,p,l,y,kind,rng,stage){
   if(loft)for(const f of sides){
    const m=b.at(0,y+rise+.45,0,f<0?PI:0)
    const n=floor(W/1.34)
-   for(let i=0;i<n;i++)grille(m,W*.84*((i+.5)/n-.5),.07,D/2-.24,.69,.57,i%2===0,false,.12)
+   for(let i=0;i<n;i++)grille(m,W*.84*((i+.5)/n-.5),.07,D/2-.24,.69,.57,i%2===0,.12)
   }
   if(!flat)for(const f of sides)for(const k of sides){
    const m=b.at(0,0,0,f>0?0:PI)
@@ -72,13 +80,17 @@ function doorway(b,p,l,stage){
   }
   const depth=hall?.38:.69
   b.box('dressed',light,0,H,.05,span+1.54,.51,depth)
-  if(!hall)frieze(b,0,H+.24,.41,span+1.21,.34,brass)
+  if(!inside)frieze(b,0,H+.24,.41,span+1.21,.34,brass)
   if(shop||room){
-   const W=shop?min(w-.5,4.4):3.17
+   const W=shop?min(w-.5,4.4):3.48
    b.box('dressed',grey,0,3.28,.56,W+.36,.19,1.46)
    for(const f of sides){
     b.beam('oak',oak,[f*(span/2+.3),2.11,.32],[f*(span/2+.3),2.88,1.08],.18)
     b.box('oak',soot,f*(span/2+.3),2.98,.54,.23,.3,1.2)
+   }
+   for(const f of sides){
+    b.box('brass',copper,0,2.94+f*.3,1.19,W,.056,.052)
+    b.box('brass',iron,f*(W/2-.073),2.62,1.17,.112,.68,.11)
    }
    if(room)b.box('oak',soot,0,2.66,1.11,W,.63,.12)
    else{
@@ -107,7 +119,7 @@ export function house(b,p,l,stage){
  const floorH=2.83+.44*rng(),first=inside?.ceiling??floorH+.39
  const h=first+(floors-1)*floorH+.48,base=min(-.12,(p.base??p.y)-p.y-.08)
  const kind=p.seed%5,outer=use==='outskirts',col=[l.rock,0x9e9997,0xb59f95,0x969698,0xaba6a1][floor(rng()*5)]
- roof(b,p,l,h,kind,rng,stage)
+ roof(b,p,h,kind,rng,stage)
  if(!stage){
   // The room builder closes the first storey up to the surveyed ceiling.
   if(!inside)b.box('granite',col,0,base,0,w,first-base,d,.56)
@@ -149,22 +161,29 @@ export function house(b,p,l,stage){
     const x=main?(i?1:-1)*(len+(inside?.door||1.64))*.25:(i+.5-count*.5)*bay
     const warm=rng()<.42||main&&!!inside
     if(main&&(abs(x)<(inside?.door||1.64)*.5+1.29||p.room&&!i))continue
-    const wide=kind===0||p.hall,W=min(bay-1,wide?1.54:.94),H=wide?.86:1.18
+    const wide=kind===0||p.hall||p.shop&&j,slit=kind===3&&!main
+    const W=min(bay-.79,wide?1.51:slit?.58:.94),H=wide?.91:slit?1.41:1.18
     if(!stage){
      if(outer)m.panel('plain',soot,x,y,.009,W,H)
-    }else if(stage===1)grille(m,x,y,.024,W,H,warm,false)
-    else if(!j||!k){
-     grille(m,x,y,.024,W,H,warm,true)
-     if(!outer&&bay>2.15&&!main)for(const f of sides){
-      const a=m.at(x+f*(W/2+.23),y,.21,-f*.28)
+    }else if(stage===1){
+     bars(m,x,y,.024,W,H,warm)
+     if(!outer&&!k)surround(m,x,y,.024,W,H)
+    }else{
+     if(outer||k)surround(m,x,y,.024,W,H)
+     if(j&&k)continue
+     sill(m,x,y,.024,W,H)
+     if(!outer&&bay>W+1.32&&!main&&(i+j+kind)%3)for(const f of sides){
+      const a=m.at(x+f*(W/2+.19),y,.17,-f*(.18+.16*((p.seed+i)%4)))
       a.box('brass',iron,f*.17,0,0,.34,H,.056)
+      a.box('brass',basalt,0,-.04,0,.053,H+.08,.071)
+      for(let j=1;j<4;j++)a.panel('plain',grey,f*.082*j,.06,.03,.008,H-.12)
       for(const v of [.16,H-.23])a.box('brass',copper,f*.17,v,.036,.35,.05,.025)
      }
     }
    }
   }
  }
- if(stage===2&&!outer&&floors>1&&w>8){
-  for(const f of sides)standard(b.at(f*(w/2-.46),h-.58,d/2+.32),.68,min(3.1,h-4.31),l.dye)
+ if(stage===2&&!outer&&floors>1&&w>8&&(p.room||use==='hall')){
+  for(const f of sides)standard(b.at(f*(w/2-.46),h-.58,d/2+.32),.68,min(2.6,h-4.31),l.trim)
  }
 }

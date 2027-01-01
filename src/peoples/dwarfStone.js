@@ -46,27 +46,33 @@ export function frieze(b,x,y,z,w,h,c){
 
 // The opening has clipped shoulders. Sides return to the inset grille,
 // with the sill pitching down to carry water clear.
-export function grille(b,x,y,z,w,h,hot,detail,depth=.18){
+export function grille(b,x,y,z,w,h,hot,depth=.18){
+ bars(b,x,y,z,w,h,hot)
+ surround(b,x,y,z,w,h,depth)
+}
+export function bars(b,x,y,z,w,h,hot){
+ b.panel('plain',0x221b19,x,y-.048,z,w+.19,h+.17)
+ b.panel(hot?'lit':'pane',hot?0xff9b41:0x3d464a,x,y,z+.014,w,h,hot?1.3:.42)
+ const n=round(w/.33)
+ for(let i=1;i<n;i++)b.panel('brass',iron,x+w*(i/n-.5),y,z+.056,.069,h)
+}
+export function surround(b,x,y,z,w,h,depth=.18){
  const X=w*.5,k=min(X*.45,h*.24)
- if(!detail){
-  b.panel('plain',0x221b19,x,y-.048,z,w+.18,h+.11)
-  b.panel(hot?'lit':'pane',hot?0xff9b41:0x3d464a,x,y,z+.014,w,h,hot?1.3:.42)
-  const n=round(w/.33)
-  for(let i=1;i<n;i++)b.panel('brass',iron,x+w*(i/n-.5),y,z+.056,.069,h)
-  const edge=(r,t)=>[[-X-r,-r],[X+r,-r],[X+r,h-k+t],[X-k+t,h+r],[-X+k-t,h+r],[-X-r,h-k+t]]
-  const cut=edge(0,0),lip=edge(.082,.034),rim=edge(.22,.1)
-  for(let i=0;i<6;i++){
-   const j=(i+1)%6
-   const P=(q,k,d)=>[x+q[k][0],y+q[k][1],z+d]
-   b.face('dressed',i?basalt:grey,P(lip,i,depth),P(lip,j,depth),P(cut,j,.022),P(cut,i,.022),.8)
-   b.face('dressed',i===3?light:grey,P(rim,i,depth),P(rim,j,depth),P(lip,j,depth),P(lip,i,depth))
-   b.face('dressed',grey,P(rim,i,-.08),P(rim,j,-.08),P(rim,j,depth),P(rim,i,depth),.55)
-  }
- }else{
-  b.box('dressed',light,x,y-.235,z+depth*.6,w+.63,.155,depth*1.6)
-  b.box('brass',iron,x,y+h*.2,z+.063,w,.054,.042)
-  for(const f of sides)b.box('brass',iron,x+f*(X-.076),y,z+.047,.052,h,.059)
+ const edge=(r,t)=>[[-X-r,-r],[X+r,-r],[X+r,h-k+t],[X-k+t,h+r],[-X+k-t,h+r],[-X-r,h-k+t]]
+ const cut=edge(0,0),lip=edge(.082,.034),rim=edge(.22,.1)
+ for(let i=0;i<6;i++){
+  const j=(i+1)%6
+  const P=(q,k,d)=>[x+q[k][0],y+q[k][1],z+d]
+  b.face('dressed',i?basalt:grey,P(lip,i,depth),P(lip,j,depth),P(cut,j,.022),P(cut,i,.022),.8)
+  b.face('dressed',i===3?light:grey,P(rim,i,depth),P(rim,j,depth),P(lip,j,depth),P(lip,i,depth))
+  b.face('dressed',grey,P(rim,i,-.08),P(rim,j,-.08),P(rim,j,depth),P(rim,i,depth),.55)
  }
+}
+export function sill(b,x,y,z,w,h){
+ const X=w*.5,depth=.18
+ b.box('dressed',light,x,y-.235,z+depth*.6,w+.63,.155,depth*1.6)
+ b.box('brass',iron,x,y+h*.2,z+.063,w,.054,.042)
+ for(const f of sides)b.box('brass',iron,x+f*(X-.076),y,z+.047,.052,h,.059)
 }
 
 export function stack(b,y,h,w,hot,stage){
@@ -74,11 +80,12 @@ export function stack(b,y,h,w,hot,stage){
  if(!stage){
   course(b,'granite',grey,y,w*1.67,w*1.52,h,w,w)
   b.box('dressed',basalt,0,t-.3,0,w+.3,.33,w+.3)
-  b.box(hot?'fire':'plain',hot?0xca460e:soot,0,t,0,w*.79,.26,w*.79)
+  b.box(hot?'fire':'plain',hot?0x782409:soot,0,t,0,w*.79,.26,w*.79,2.3)
   course(b,'dressed',grey,t+.25,w+.22,w+.22,.23,w,w)
-  if(hot)b.effect('smoke',0,t+.51,0,w*.68)
+  if(hot)b.effect('smoke',0,t+.51,0,w*.72)
  }else if(stage===1){
   for(const f of sides)for(const k of sides)b.box('brass',iron,f*w*.4,t-.04,k*w*.4,.14,.34,.14)
+  for(let i=0;i<4;i++)b.at(0,0,0,i*Math.PI/2).box('brass',iron,0,t,w*.41,.085,.3,.067)
   b.box('brass',iron,0,t-.56,0,w+.19,.14,w+.19)
   b.box('plain',soot,0,t+.48,0,w*.64,.02,w*.64)
  }
@@ -88,6 +95,8 @@ export function stack(b,y,h,w,hot,stage){
 // straddle the sheave, with a chain down to the empty stone grab.
 export function crane(b,stage){
  if(!stage){
+  b.box('oak',soot,0,0,0,3.23,.21,.65)
+  b.box('oak',oak,0,0,-.75,.58,.26,2.62)
   b.box('oak',soot,0,0,0,.43,4.67,.48)
   b.beam('oak',oak,[0,.09,-1.78],[0,3.55,0],.29)
   for(const f of sides){
@@ -114,6 +123,7 @@ export function crane(b,stage){
 }
 
 export function standard(b,w,h,c){
+ for(const f of sides)b.box('brass',iron,f*w*.46,-.042,-.28,.078,.087,.67)
  b.box('brass',brass,0,0,0,w*1.32,.075,.084)
  const point=(u,v)=>[u*w,-v*h+(v>.95&&Math.abs(u)>.33?w*.16:0),.05+.07*Math.sin(13*u+.72*v)]
  const cols=[-.5,-.451,-.29,-.1,.1,.29,.451,.5]
