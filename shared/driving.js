@@ -1,3 +1,5 @@
+import {sailStep} from './iceRig.js'
+import {windAt} from './navy.js'
 import {walkable,nearbyGround,townAt} from './lakeside.js'
 import {nearbyGrove,bulk,field} from './grove.js'
 import {bushNear} from './forestThings.js'
@@ -17,6 +19,7 @@ const clamp=(v,a,b)=>min(b,max(a,v)),wrap=a=>atan2(sin(a),cos(a)),G=9.81
 // power and pull: what is there at speed, and at a standstill. step: the highest
 // stone the wheels climb. pole: from the front axle to the middle of the horse.
 export const makes={
+ runner:{front:1.8,back:1.8,width:.9},
  wagon:{a:1.25,b:1.25,half:.8,h:.52,power:78,pull:7.8,brake:9.4,drag:.0046,Iz:1.75,Ip:1.25,Ir:.45,freq:1.75,damp:.3,lock:.64,quick:2.9,front:1.62,back:1.7,width:.9,stone:.5,reverse:5.5},
  buggy:{a:.76,b:.76,half:.72,h:.75,brake:5.2,drag:.006,Iz:.95,Ip:.7,Ir:.42,freq:1.55,damp:.26,lock:.82,quick:2,front:1.25,back:1.3,width:.82,stone:.46,pole:1.54,pace:10.5,reverse:1.6},
  carriage:{a:1.25,b:1.25,half:.7,h:.95,brake:4.4,drag:.007,Iz:1.7,Ip:1.5,Ir:.8,freq:1.45,damp:.3,lock:.74,quick:1.6,front:1.85,back:1.95,width:.86,stone:.46,pole:1.95,pace:9.4,reverse:1.3},
@@ -46,12 +49,13 @@ export function country(chart,land,sky={}){
 // What the lake is told of it.
 export function report(id,s){
  const n=(x,k=1e3)=>Math.round(x*k)/k
- return {op:'move',id,x:n(s.x),y:n(s.y),z:n(s.z),yaw:n(s.yaw,1e4),v:n(s.u,100),turn:n(s.r),steer:n(s.steer),pitch:n(s.pitch),roll:n(s.roll),...(s.kind==='wagon'?{throttle:n(abs(s.pull),100),skid:n(s.skid,100),locked:!!s.locked}:{})}
+ return {op:'move',id,x:n(s.x),y:n(s.y),z:n(s.z),yaw:n(s.yaw,1e4),v:n(s.u,100),turn:n(s.r),steer:n(s.steer),pitch:n(s.pitch),roll:n(s.roll),...(s.kind==='runner'?{articulation:n(s.articulation),throttle:n(s.pull)}:s.kind==='wagon'?{throttle:n(abs(s.pull),100),skid:n(s.skid,100),locked:!!s.locked}:{})}
 }
 export const wheelsOf=m=>[[m.a,-1],[m.a,1],[-m.b,-1],[-m.b,1]]
 // Set down on its wheels and at rest.
 export function park(world,v){
  const m=makes[v.kind],s={id:v.id,kind:v.kind,x:v.x,y:v.y,z:v.z,yaw:v.yaw,u:v.v||0,w:0,r:0,vy:0,pitch:0,roll:0,vp:0,vr:0,steer:0,pull:0,air:false,skid:0,spin:0,bump:0,knock:0,wade:0}
+ if(v.kind==='runner')return Object.assign(s,{wheels:[],articulation:v.articulation||0})
  s.wheels=v.kind==='horse'?[]:wheelsOf(m).map(()=>({g:v.y,load:1,drop:0,down:true}))
  if(s.wheels.length){const g=wheelsOf(m).map(([l,f])=>{const p=corner(s,l,f*m.half);return world.height(p.x,p.z,s.y+.3)});s.y=g.reduce((a,b)=>a+b,0)/4;s.pitch=atan2((g[0]+g[1]-g[2]-g[3])/2,m.a+m.b);s.roll=atan2((g[1]+g[3]-g[0]-g[2])/2,2*m.half);g.forEach((h,i)=>s.wheels[i].g=h)}
  else s.y=world.height(s.x,s.z,s.y+.3)
@@ -147,6 +151,7 @@ function walls(world,s,m,last){
 // c: go and turn from -1 to 1, brake, hand (the brake that slides the tail) and
 // fast. Everything about how it stands and moves is left in s.
 export function driveStep(world,s,c,dt){
+ if(s.kind==='runner')return sailStep(world,s,c,dt,windAt(world.sky.time??0))
  const n=max(1,ceil(min(dt,.1)*240)),h=min(dt,.1)/n,m=makes[s.kind]
  if(rideBridge(s,bridgeTime(world.land))){
   s.u=s.w=s.r=s.vy=s.pitch=s.roll=s.knock=0

@@ -9,6 +9,7 @@ export function followRide(m,v,chart,dt,clock,age=null){
  m.age=fresh?0:m.age+h
  m.x=v.x;m.z=v.z;m.y=v.y;m.heading=v.yaw;m.speed=v.v
  const late=min(.32,Number.isFinite(age)?max(0,age):m.age+.075),turn=(v.turn||0)*late,yaw=v.yaw+turn*.5
+ if(v.kind==='runner'&&!!v.hauled!==!!m.see?.hauled)Object.assign(a,{x:v.x,y:v.y,z:v.z,yaw:v.yaw,pitch:0,roll:0})
  const dx=v.x+sin(yaw)*v.v*late-a.x,dz=v.z-cos(yaw)*v.v*late-a.z,dy=v.y+(v.vy||0)*late-a.y
  const gap=hypot(dx,dz,dy),ease=1-exp(-h*12)
  const cap=max(5,abs(v.v),m.pace||0)

@@ -1,3 +1,4 @@
+import {struck} from './clanWars.js'
 import {bundle,regionTier} from '../shared/ladder.js'
 import {prizePiece} from './armourRack.js'
 import {strikePassenger,dishonour} from './getaway.js'
@@ -65,6 +66,7 @@ export function initMarches(world){
   },
   strike(e,q,n){
    if(e.contact||e.hp<=0||!(n>0))return
+   if(e.battle&&!q.ally)struck(world,e,world.active.get(q.id))
    if(e.passenger)return strikePassenger(world,q,e,n)
    if(e.yield||e.surrendered)dishonour(world,q,e)
    if(e.working){delete e.working;e.spent=true}
@@ -73,6 +75,7 @@ export function initMarches(world){
    // Some of them know when they have had enough.
    if(e.boss&&!e.yield&&!e.leaving&&e.hp<=0){e.hp=1;e.yield=true;e.guard=false;e.wind=0;e.act='surrender'}
    if(e.hp<=0&&!e.testing){
+    if(e.battle&&w.fleet.battle)w.fleet.battle.roster[e.battle.index].lost=true
     if(e.handler)w.province.taken[e.group]=w.time+2400
     if(e.flight||e.shadow)e.y=atlas.water(e.x,e.z)?-.01:atlas.height(e.x,e.z)
     leaveLoot(world,e,e.taken?{[e.taken]:1}:undefined)

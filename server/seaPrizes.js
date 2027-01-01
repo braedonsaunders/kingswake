@@ -25,7 +25,7 @@ export function lostChase(w,s){
  }
 }
 function finish(w,e){
- for(const o of w.w.fleet.enemies)if(o.hunt===e.hunt){
+ for(const o of w.w.fleet.enemies)if(o.hunt===e.hunt&&o.ruse){
   delete o.ruse
   delete o.aimAt
   if(o.hunt==='night')o.unlit=true
@@ -101,7 +101,7 @@ export function chaseAction(w,s,a,credit){
  if(a.op==='pursue'){
   if(!e.ruse){
    e.ruse={id:s.id,start:time,hp:e.hp,hands:[],pass:0,scored:{},fires:[]}
-   for(const o of f.enemies)if(o.hunt===e.hunt&&!o.lock&&!o.iced){
+   for(const o of f.enemies)if(o.hunt===e.hunt&&!o.warrant&&!o.battle&&!o.lock&&!o.iced){
     o.free=true;o.anchor=false;o.hookAt=o.aimAt=0
     if(o.post)o.ruse={lead:e.id}
    }

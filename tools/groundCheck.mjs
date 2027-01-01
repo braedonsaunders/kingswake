@@ -18,6 +18,7 @@ import banks from '../shared/pastures.js'
 import {habitat} from '../shared/wildlife.js'
 import {regions} from '../shared/settle/index.js'
 import {allJobs,allBranches,flattenSteps,stepTarget} from '../shared/jobs.js'
+import {drained} from '../shared/longSlip.js'
 import {validatePlaces} from './settle.mjs'
 
 export function checkGround(atlas=loadAtlas()){
@@ -35,7 +36,8 @@ export function checkGround(atlas=loadAtlas()){
   for(const d of [0,.4,.8,.97])for(let i=0;i<(d?16:1);i++){
    const x=t.x+r*d*Math.sin(i*Math.PI/8),z=t.z+r*d*Math.cos(i*Math.PI/8)
    const y=nearbyGround(chart,{y:t.y??Math.max(1,chart.height(x,z))},x,z,w)
-   if(!(y>=(chart.still(x,z)??0)))continue
+   // The floor of the dry dock lies below the lake, pumped out.
+   if(!drained(x,z)&&!(y>=(chart.still(x,z)??0)))continue
    const q={x,y,z}
    if(!accept(q)||!walkable(chart,q,x,z,w))continue
    for(const [dx,dz] of [[.6,0],[-.6,0],[0,.6],[0,-.6]]){

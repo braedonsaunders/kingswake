@@ -32,6 +32,7 @@ const crew=[
   }},
  {id:'tova',name:'Tova Sill',sex:'f',age:98,people:'dwarf',craft:'Iron founder',home:'foundry',temper:'particular',
   looks:'a tiny iron anchor on her little finger',
+  trade:{sells:{bar:5,peg:2,wedge:3,tools:6}},
   day:[[5,'foundry','lights coals'],[10,[-5.6,-10.35,3.16],'stirs the pitch'],[13,'foundry','hammers iron'],[19,'mess','eats supper']],
   lines:{
    hello:['Mind the sand. There’s a day’s work in the dent.'],again:['One large. One small.'],

@@ -1,3 +1,5 @@
+import {battleView} from './clanWars.js'
+import {battleOffer} from '../shared/clanWars.js'
 import {onHaddo} from '../shared/greatBeasts.js'
 import {silenced,hushed} from '../shared/manitou.js'
 import {stairTurn} from '../shared/wards.js'
@@ -33,6 +35,7 @@ import {stallsOpen} from '../shared/attend.js'
 import {footMark} from './waypoint.js'
 import {matter} from '../shared/conditions.js'
 import {lootOffer,lootModels} from './loot.js'
+import {speakerBeforeLoot} from './peopleRegistry.js'
 import {trap,thrown} from '../shared/weapons.js'
 import {armedTool} from '../shared/arms.js'
 import {burden,pileDistance,chestSize,nearby,suppliesAt} from '../shared/goods.js'
@@ -415,7 +418,11 @@ export async function crossing(g,view,api){
   const bottle=bottleAt(g.w.province.drift,q)
   if(bottle)return {bottle:true,text:'Pick up bottle',go:()=>send('bottle',{id:bottle.id})}
   if(q.swim){const meet=g.meetings?.offer(q);if(meet)return meet}
-  const bag=lootOffer(g,chart,q);if(bag)return bag
+  const bag=lootOffer(g,chart,q)
+  if(bag){
+   const speaker=speakerBeforeLoot(g,q,danger)
+   return speaker?.site?{focus:true,text:siteLabel(speaker),go:()=>handle(speaker)}:speaker||bag
+  }
   if(q.deck)return g.galley.offer(q)
   if(ladderSide(p.ship,q))return {text:'Climb aboard '+p.ship.name,go:()=>takeHold(()=>send('cabin',{op:'climb'}))}
   if((q.swim||q.row)&&boarding<=g.clock){const theirs=friendShip(q);if(theirs)return theirs}
@@ -532,7 +539,10 @@ export async function crossing(g,view,api){
   if(fixture)add(1.9,null,{text:fixture[0],go:fixture[1]})
   const caveItem=caveOffer(g,send)
   if(caveItem)add(1.5,caveItem,{focus:true,text:caveItem.text,go:caveItem.go})
+  const iceWar=g.w.fleet?.battle?.ice&&battleOffer(g.w.fleet,g.p,g.w.province.enemies)
+  if(iceWar)add(.96,null,{focus:true,text:iceWar.text,go:()=>send('war',{id:iceWar.id})})
   const sideJob=g.jobs?.offer?.()
+  if(sideJob?.urgent)return sideJob
   if(sideJob)add(.98,sideJob.at,{focus:sideJob.focus,text:sideJob.text,go:sideJob.go})
   const load=g.haulage?.offer(q);if(load)add(.9,load.at,{focus:true,...load})
   const spot=g.sites.at()
@@ -1076,6 +1086,7 @@ export async function crossing(g,view,api){
    g.safe('navy',()=>navy.update(dt,env.camera))
    return
   }
+  battleView(env.scene,g.p.air||g.walker||g.p.ship,g.w.fleet,g.w.time,g.players,g.w.province.enemies)
   seaView(env.scene,g.p.air||g.walker||g.p.ship,g.w.fleet,g.w.time,g.population,g.sound)
   if(g.w.province.piles.length||bundles.size)drawPiles()
   if(g.walker){

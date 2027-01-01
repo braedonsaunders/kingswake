@@ -15,7 +15,7 @@ export function falseLight(e,t,i=0){
  return offset(e,Math.sin(e.ruse.start+i*3)>0?(65+i*24)*f:-(65+i*24)*f,f*(i*41-13))
 }
 export function netEnds(f,e){
- const wing=i=>f.enemies.find(q=>q.hunt===e.hunt&&q.post===i&&q.hp>0&&!q.lock)
+ const wing=i=>f.enemies.find(q=>!q.warrant&&!q.battle&&q.hunt===e.hunt&&q.post===i&&q.hp>0&&!q.lock)
  return [wing(1)||e,wing(2)||e]
 }
 export function targetOf(f,e,t){
@@ -37,7 +37,7 @@ export function prizeShot(f,s,t){
 export function prizeOffer(f,s,t){
  if(!s||s.racing||s.shroud||s.lift||s.ballast||s.board||s.lost||s.pilotage||s.mast||s.winterCamp||s.boundUntil>t)return
  for(const e of f.enemies){
-  if(e.post||!seaPrizes[e.hunt]||e.hp<=0||e.iced||e.lock||e.struck||e.dead||boardable(e))continue
+  if(e.post||e.battle||e.warrant||e.retreat>t||!seaPrizes[e.hunt]||e.hp<=0||e.iced||e.lock||e.struck||e.dead||boardable(e))continue
   const q=e.ruse
   if(!q){
    if(!onWatch(e,t)&&!(s.rematch?.[e.hunt]>t)||range(s,e)>310)continue

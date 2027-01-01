@@ -1,3 +1,6 @@
+import {mark as companyTarget} from './clanWars.js'
+import {bearingIce,iceHeight} from '../shared/ice.js'
+import {musterPoint} from '../shared/clanWars.js'
 import {crossWire,sheltered} from './tideWork.js'
 import {coolCut} from './stitches.js'
 import {summitWind} from '../shared/grove.js'
@@ -92,7 +95,7 @@ export function initCombat(game){
   game.clearTo=(a,b)=>!obstacle(game,point(a,.48),point(b,.65))
   game.combat={stances:new Map(),shots:[],cuts:[],serial:0}
 }
-function stance(game,p){
+export function stance(game,p){
   const map=game.combat.stances
   p.stamina??=100
   if(!map.has(p.id))map.set(p.id,{last:-10,guardAt:-10,ready:0,step:0,aimAt:null})
@@ -868,7 +871,7 @@ function move(game,e,dx,dz,avoid=true){
     const yard=game.yard
     if(yard&&yard.people.some(collides))continue
     const foot=yard?.feet.at(x,z)
-    const q=foot?foot.ok&&{x,z,y:foot.y}:ground(game,x,z,e.y)
+    const q=e.battle?bearingIce(game.t,x,z)&&{x,y:iceHeight,z}:foot?foot.ok&&{x,z,y:foot.y}:ground(game,x,z,e.y)
     if(!q||abs(q.y-e.y)>.47||e.people&&siteBlocked(x,q.y,z,game.w.sites))continue
     if(offset)e.side=Math.sign(a)
     e.walk=min(1,d*3.6)
@@ -941,6 +944,11 @@ function aimAt(e,p){
 }
 function release(game,e,p,stats){
   const now=game.w.time
+  if(e.battle&&p.battle){
+    e.wind=0;e.next=now+3.5;e.swung=now
+    if(distance(e,p)<stats.reach+.3&&!p.guard)game.strike(p,{ally:true},now-game.world.w.fleet.battle.start>185?stats.damage:2)
+    return
+  }
   const rhythm=stance(game,p)
   // A seasoned solo fighter can face three watches at once. Leave time
   // to lower the shield and draw breath, even at the top fighting rank.
@@ -1193,6 +1201,18 @@ export function duel(game,e,p,{gap,same,chase,shift}){
   shift((cos(e.angle)*across+sin(e.angle)*back)*.1,(-sin(e.angle)*across+cos(e.angle)*back)*.1)
 }
 export const outlawOps={ground,approach,fight,defend,place,campRoutine,wake,sight:(game,a,b,h)=>!obscured(game,a,b)&&!obstacle(game,point(a,1.55),{x:b.x,y:b.y+h,z:b.z})}
+function onIce(game,e,players){
+  const world=game.world,b=world.w.fleet.battle
+  if(!b||e.stun>game.w.time)return
+  const target=players.find(o=>{
+    const p=world.active.get(o.id)
+    return p?.travel&&companyTarget(world,b,e,p)
+  })
+  const rival=target||b.age>60&&game.w.enemies.find(o=>o.battle&&o.battle.side!==e.battle.side&&o.hp>0&&o.battle.slot===e.battle.slot)
+  if(!rival)return approach(game,e,musterPoint(b,e.battle,b.age),2.4)
+  duel(game,e,rival,{gap:distance(e,rival),same:true,
+    chase:speed=>approach(game,e,rival,speed),shift:(x,z)=>move(game,e,x,z)})
+}
 export function tickCombat(game){
   const {w,combat}=game,everyone=standing(game),players=exposed(game,everyone)
   for(const p of game.active.values())if(p.reload&&(p.down||game.away?.(p)))p.reload=null
@@ -1247,6 +1267,7 @@ export function tickCombat(game){
       e.pushX*=.42;e.pushZ*=.42
     }
     if(!e.wild||e.post)continue
+    if(e.battle){onIce(game,e,players);continue}
     if(wires)crossWire(game,e)
     const c=byRoad.get(e.group)||e.testCamp||e.handler&&{...dens[e.handler],id:e.group,radius:32,facing:0}||(e.jobSpawn&&{id:e.group,x:e.jobSpawn.cx,z:e.jobSpawn.cz,radius:e.jobSpawn.r||36,facing:0})
     if(c&&(fighters[e.kind]||e.beast)&&(e.sore>game.w.time||players.some(p=>distance(p,c)<70)))fight(game,e,c,c.faction?players.filter(p=>!passage(game.world,p,e.faction||c.faction)):players)

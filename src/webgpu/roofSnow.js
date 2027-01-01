@@ -7,12 +7,13 @@ import {anchored} from './land.js'
 // Cloth and flat boards share the shelter test used on rails and crates.
 // Test at the surface, so a roof itself still takes snow.
 const exposed=()=>shelter(positionWorld.add(vec3(0,.12,0))).x
-// Keep the weather uniform in the graph even before the shader is built.
-export const slope=Fn(([face,snow])=>{
- const cover=smoothstep(.14,.66,face.y).mul(smoothstep(.015,.68,snow)).toVar()
+// The sum goes in from outside, where the season check can follow it.
+const sheltered=Fn(([fall])=>{
+ const cover=fall.toVar()
  If(cover.greaterThan(0),()=>{cover.mulAssign(exposed())})
  return cover
 })
+export const slope=(face,snow)=>sheltered(smoothstep(.14,.66,face.y).mul(smoothstep(.015,.68,snow)))
 
 // The two ends of an ice tooth meet at the eave until the first freeze.
 export const tooth=coord=>coord.x.lessThan(-100)

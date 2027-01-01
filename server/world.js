@@ -1,3 +1,4 @@
+import {answer} from './clanWars.js'
 import {joinManitou,tickManitou} from './manitou.js'
 import {magicAction,tickMagic,joinMagic,leaveMagic} from './magic.js'
 import {bowLike} from '../shared/weapons.js'
@@ -272,6 +273,7 @@ export class World{
   if(a.type==='look'){const l=tidyLook(a);if(l)p.look=l;return}
   if(a.type==='bottle')return takeBottle(this,p,a.id)
   if(a.type==='dive')return diveAction(this,p,a)
+  if(a.type==='war'&&this.w.fleet?.battle?.ice)return answer(this,p,a.id)
   if(a.type==='job')return jobAction(this,p,a)
   if(a.type==='haul')return haulAction(this,p,a)
   if(a.type==='site')return siteAction(this,p,a)

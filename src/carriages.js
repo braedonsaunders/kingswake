@@ -1,3 +1,4 @@
+import {skiff} from './runnerSkiff.js'
 import {makePerson} from './people.js'
 import {dressed as uniform} from './figures.js'
 import {fitTeam} from './workingBeasts.js'
@@ -183,12 +184,14 @@ function runners(wheels){
 }
 // Everything that goes on land. The machine is a model (rides.js), and this is
 // what moves about it: wheels, shafts, the horse and whoever has the reins.
-export function coach(kind,look){
- const horse=kind==='horse',wagon=kind==='wagon',spec=fits[kind]
+export function coach(kind,look,tier){
+ const runner=kind==='runner',rig=runner&&skiff(shop,tier)
+ const horse=kind==='horse',wagon=kind==='wagon',spec=runner?{hip:[0,.6,.18],thigh:1.4,calf:-.97,helm:[0,.817,-.237]}:fits[kind]
  const mount=horse&&look?.mount==='buck'?'buck':kind==='buggy'&&look?.mount==='moose'?'moose':null
- const root=new T.Group(),animal=wagon?null:makeBeast(mount||'horse',{scale:mount==='buck'?1.34:mount==='moose'?.88:1})
+ const root=new T.Group(),animal=wagon||runner?null:makeBeast(mount||'horse',{scale:mount==='buck'?1.34:mount==='moose'?.88:1})
  const get=(k,f)=>{if(!models.has(k))models.set(k,f());return models.get(k).clone()}
- const base=horse?null:ride(kind,wagon?far=>forgeWagon(shop,spec,far):null);if(base)root.add(base.root)
+ if(rig)root.add(rig.root)
+ const base=horse||runner?null:ride(kind,wagon?far=>forgeWagon(shop,spec,far):null);if(base)root.add(base.root)
  let tack,lines,traces,sled
  // The team stands on the front axle and swings round with it.
  const team=new T.Group(),hitch=horse?0:spec.shafts?spec.shafts.horse-spec.shafts.pivot:0
@@ -238,13 +241,14 @@ export function coach(kind,look){
  const seat=vector(),rise=vector()
  let person,steering=0,leaning=0,still=0,lastSwing=NaN
  let lx=NaN,ly=NaN,lz=NaN,lrx=NaN,lry=NaN,lrz=NaN
- function update(p,t,dt,v,d,day,first,players){
+ function update(p,t,dt,v,d,day,first,players,wind){
   const speed=abs(v.v),stride=sin(t*10)*Math.min(1,speed*.16)
   const steaming=steam?.update(t,p?Math.max(.4,speed):0)
   steering+=((v.steer||0)-steering)*(1-Math.exp(-dt*17))
   if(abs(steering)<1e-5&&!(v.steer||0))steering=0
   const swing=wagon?0:-.8*steering
-  let dirty=!!p||!!steaming||speed>.01||abs(steering)>1e-4||!!(horse&&v.air)||!!places?.some(s=>s.model)
+  if(rig)rig.trim(v,t,wind,steering,dt)
+  let dirty=runner||!!p||!!steaming||speed>.01||abs(steering)>1e-4||!!(horse&&v.air)||!!places?.some(s=>s.model)
   if(root.position.x!==lx||root.position.y!==ly||root.position.z!==lz||root.rotation.x!==lrx||root.rotation.y!==lry||root.rotation.z!==lrz){
    lx=root.position.x;ly=root.position.y;lz=root.position.z;lrx=root.rotation.x;lry=root.rotation.y;lrz=root.rotation.z
    dirty=true
@@ -308,9 +312,9 @@ export function coach(kind,look){
   sit(person,horse?[seat.x,seat.y,seat.z]:spec.hip,horse?{first,thigh:.62,calf:-.84,apart:.66,lean:animal.bones.hips.rotation.x,roll:animal.bones.hips.rotation.z}:{first,thigh:spec.thigh,calf:spec.calf,roll:leaning})
   b.chest.rotation.x=(horse?-.13-.014*speed:-.03)-.04*stride*(horse?1:.4);b.head.rotation.x=.09
   if(horse)b.chest.rotation.z+=leaning
-  if(wagon){
+  if(wagon||runner){
    // The hands follow the crossbar about its vertical pin.
-   const [x,y,z]=spec.helm,a=-steering*.91
+   const [x,y,z]=spec.helm,a=-steering*(runner?1:.91)
    for(const s of [-1,1])take(person,s,[x+.163*s*cos(a),y,z-.163*s*sin(a)],[0,-.35,-1])
   }else for(const s of [-1,1]){
    const at=horse?[s*.1,rise.y+.22,rise.z-.42]:spec.hands[(s+1)/2]

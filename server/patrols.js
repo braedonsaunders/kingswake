@@ -1,6 +1,7 @@
+import {battleClock,exchange} from './clanWars.js'
 import {forming,refuge} from '../shared/encounters.js'
 import {challengeAt} from './encounters.js'
-import {musterRovers,cruise,roverOrders,returnPurse} from './rovers.js'
+import {sailStation,musterRovers,cruise,roverOrders,returnPurse} from './rovers.js'
 import {hunts,captains,huntById,patrolAt,formation,nextCaptain,challengeFrom} from '../shared/patrols.js'
 import {rovers} from '../shared/rovers.js'
 import {day,laidUp} from '../shared/traffic.js'
@@ -43,7 +44,19 @@ function sail(f,r,i,q,memory,returning){
 // A loaded save must never put a new ship in the middle of somebody's view.
 export function tickPatrols(world,players){
  const {w,atlas}=world,{fleet:f,time}=w
- if(!atlas.source||!world.active.size)return
+ if(!atlas.source)return
+ // A standing lake keeps its clock without maintaining a combat fleet.
+ if(!world.active.size){
+  if(!world.alone)return
+  const last=pace.get(world)
+  if(last<=time&&time-last<1)return
+  pace.set(world,time)
+  const ice=laidUp(atlas,time),was=f.battle
+  f.hunts??={}
+  battleClock(world,[],ice)
+  if(was?.visible||was!==f.battle||f.enemies.some(e=>e.battle))musterRovers(world,[],ice,last)
+  return
+ }
  const people=[...world.active.values()].filter(p=>p.travel||p.ship)
  const last=pace.get(world)
  if(!(last<=time&&time-last<1)){
@@ -53,6 +66,7 @@ export function tickPatrols(world,players){
    if(!f.salutes.length)delete f.salutes
   }
   const ice=laidUp(atlas,time),all=f.hunts??={}
+  battleClock(world,people,ice)
   musterRovers(world,people,ice,last)
   for(const r of hunts){
    let state=all[r.id]??={lost:{},saved:{}},q=patrolAt(r,time)
@@ -80,7 +94,7 @@ export function tickPatrols(world,players){
      world.msg(challengeFrom(next)+' Course marked.','toll',p.id)
     }
    }
-   for(const e of f.enemies)if(e.hunt&&!book[e.hunt]&&range(q,e)<620){
+   for(const e of f.enemies)if(!e.warrant&&e.hunt&&!book[e.hunt]&&range(q,e)<620){
     book[e.hunt]=true
     if(!p.travel&&q.hp<=q.rating*.2)continue
     world.msg(huntById.get(e.hunt).name+' sighted. Course marked on the chart.','toll',p.id)
@@ -92,7 +106,8 @@ export function tickPatrols(world,players){
    world.msg(r.name+' · '+r.bounty+' crowns. '+r.story,'toll',p.id)
   }
  }
- for(const e of f.enemies)if(e.hunt&&e.hp>0&&!e.lock){
+ for(const e of f.enemies)if(!e.warrant&&e.hunt&&e.hp>0&&!e.lock){
+  if(e.battle){exchange(world,e,players,skirmish,sailStation);continue}
   const r=huntById.get(e.hunt)
   if(r.stops){
    cruise(world,e,r)
@@ -112,10 +127,10 @@ export function tickPatrols(world,players){
 }
 // A pirate's warning gun has a named target. A rower cutting across the
 // shot and a passenger on a packet can never become collateral damage.
-function skirmish(world,e,v,prey){
+function skirmish(world,e,v,prey,{kind='round',warning=false,damage}={}){
  const f=world.w.fleet,d=range(e,v),speed=110,aim=offset(v,0,-v.speed*d/speed)
- f.shots.push({id:e.id,n:++f.seq,...prey?{prey:v.key}:{rival:v.id},bank:'deck',kind:'round',i:0,x:e.x,y:2,z:e.z,
-  yaw:bearing(e,aim),age:0,v:speed,life:range(e,aim)/speed+.06,arc:loft('round',d),dmg:prey?14:22})
+ f.shots.push({id:e.id,n:++f.seq,...prey?{prey:v.key}:{rival:v.id},bank:'deck',kind,...e.battle&&{battle:true,warning},i:0,x:e.x,y:2,z:e.z,
+  yaw:bearing(e,aim),age:0,v:speed,life:range(e,aim)/speed+.06,arc:loft(kind,d),dmg:damage??(prey?14:22)})
 }
 // One fight, even if two escorts and a flagship all open fire.
 // After two missed volleys the ships have parted company.
@@ -139,7 +154,7 @@ function ambush(world,e){
  if(e.nextRaid>w.time)return
  e.nextRaid=w.time+2
  if(e.raidFit){
-  const v=nearest(e,w.fleet.enemies.filter(q=>q!==e&&q.hp>0&&!q.lock&&!q.iced&&!boardable(q)&&range(q,e)<265&&
+  const v=nearest(e,w.fleet.enemies.filter(q=>q!==e&&!q.battle&&!q.warrant&&q.hp>0&&!q.lock&&!q.iced&&!boardable(q)&&range(q,e)<265&&
    (q.company===5||rivals(world,e,q))))
   if(v){
    exchangeFire(world,e,v)
@@ -183,7 +198,7 @@ export function huntPrize(world,e,s,divide=n=>prize(world,s,n),crew){
   const team=crew?.length?crew:[p],cargo=3+Math.floor(w.time/day)%4
   divide(r.bounty)
   for(const [i,o] of team.entries()){
-   world.factionEvent?.(o,r.faction,'win')
+   if(!e.battle)world.factionEvent?.(o,r.faction,'win')
    const tools=Math.floor(cargo/team.length)+Number(i<cargo%team.length)
    if(tools)reward(world,o,{tools})
    const mine=o.own||o.ship,flags=o.seaFlags??={}
