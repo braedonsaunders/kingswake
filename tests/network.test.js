@@ -109,7 +109,7 @@ async function lake(t,env={}){
 }
 
 // A stretch of wild shore a short walk from Still Water.
-const X=-21000,Z=383,atlas=loadAtlas()
+const atlas=loadAtlas(),X=-36200,Z=4550
 const wild=type=>nearbyGrove(atlas,X,Z,35).filter(n=>n.type===type&&n.y>1)
 const at=(x,z,more)=>({district:'',atYard:false,travel:{x,z,y:atlas.height(x,z),yaw:0,pitch:0,steps:0},...more})
 const move=(me,tool,more)=>({op:'move',x:me.travel.x,z:me.travel.z,yaw:0,pitch:0,tool,...more})
@@ -120,7 +120,7 @@ test('a broken socket rejoins a moving crew without another invitation',async t=
  const first=await server.enter('Pine'),ship=mine(first.welcome).ship
  await server.enter('Ash')
  Object.assign(ship,{active:true,x:-17000,z:1500,yaw:1,speed:5,sail:2,anchor:false,grace:1e9,ambush:1e9})
- await server.settle({Pine:{ship,first:{s:9},travel:null,atYard:false},Ash:{first:{s:9}}})
+ await server.settle({Pine:{ship,shipless:false,travel:null,atYard:false},Ash:{shipless:false}})
  const a=await server.enter('Pine'),b=await server.enter('Ash'),id=a.welcome.id
  b.send('mate',{op:'join',id})
  await b.wait('rejoin',m=>m.where==='sea')
@@ -348,19 +348,15 @@ test('shutdown saves active lakes and bad save files remain untouched',async t=>
 test('somebody new begins ashore, and whoever is nowhere is brought there',async t=>{
   const server=await lake(t),a=await server.enter('Rowan'),{id}=a.welcome,me=m=>m.players.find(p=>p.id===id)
   assert.ok(me(a.welcome).travel)
-  assert.equal(me(a.welcome).district,'west')
+  assert.ok(me(a.welcome).shipless)
   assert.equal(a.welcome.release,'local')
-  for(const page of ['button','errand'])a.send('first',{op:'talk',page})
-  a.send('first',{op:'lot'})
-  await a.wait('first',m=>m.op==='lot')
-  a.send('expedition',{op:'yard'})
-  await a.wait('state',m=>me(m).atYard&&!me(m).travel)
   assert.equal(await server.playing(),1)
   await a.close()
   await server.settle({Rowan:{travel:null,atYard:false,district:''}})
   const back=mine((await server.enter('Rowan')).welcome)
   assert.ok(back.travel)
-  assert.equal(back.district,'west')
+  assert.ok(back.shipless)
+  assert.ok(Math.hypot(back.travel.x-me(a.welcome).travel.x,back.travel.z-me(a.welcome).travel.z)<5)
 })
 
 test('the shared lake is there for everybody, goes on without them, and is the same one after a restart',async t=>{

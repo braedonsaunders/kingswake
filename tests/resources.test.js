@@ -5,6 +5,7 @@ import {veins,stands,outcrops,bend,mineralAt} from '../shared/resources.js'
 import {reserveAt} from '../shared/reserves.js'
 import {nearbyGrove,aimGrove} from '../shared/grove.js'
 import {seamOf,seamAt,seams,again,richPocket} from '../shared/materials.js'
+import {startSpot} from '../shared/start.js'
 import {rockStrikes} from '../shared/woods.js'
 
 const world=new World(),a=world.atlas.source
@@ -27,6 +28,17 @@ test('a survey mark leads to the right material on dry, harvestable land',()=>{
    assert.ok(trees.length>=70&&trees.some(r=>gap(q,r)<12),q.name)
   }
  }
+})
+test('wood and iron-bearing rock are in reach of the canoe and the first ship',()=>{
+ const west=a.ports.find(q=>q.id==='west'),pier={x:west.landX,z:west.landZ}
+ for(const at of [startSpot(world.atlas),pier]){
+  const nodes=dry(at,62)
+  // Working an ordinary rock yields both building stone and iron.
+  for(const type of ['tree','rock'])assert.ok(nodes.filter(n=>n.type===type).length>=5,type)
+ }
+ const mark=outcrops.find(o=>o.id==='west')
+ assert.ok(gap(pier,mark)<500)
+ assert.ok(dry(mark,62).filter(n=>n.type==='rock').length>=100)
 })
 test('the three largest deposits each span over 700 metres with 250 or more mineable rocks',()=>{
  const giant=veins.filter(v=>v.length>=750)

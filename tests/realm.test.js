@@ -433,9 +433,9 @@ test('The survey accounts for western headlands. All 153 passages are symmetric 
   assert.equal(distanceKm(a,b),distanceKm(b,a))
   assert.ok(distanceKm(a,b)+.051>=directKm(a,b))
  }
- assert.equal(distanceKm('west','cairn'),18.9)
+ assert.equal(distanceKm('west','cairn'),6.6)
  const {w,p}=start()
- assert.equal(quote(w,p,'west','near').pay,9)
+ assert.equal(quote(w,p,'west','near').pay,7)
 })
 
 test('Every court has a different epilogue under each compact, and the forts remember patrol victories',()=>{

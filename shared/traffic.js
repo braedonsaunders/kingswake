@@ -111,7 +111,8 @@ const point=(loop,u,closed)=>{
 let px=0,pz=0
 // The heading comes round over a boat's length or two, not at the points.
 function on(loop,u,out,closed=true){
- point(loop,u-11,closed);const x=px,z=pz;point(loop,u+11,closed);out.yaw=atan2(px-x,-(pz-z));point(loop,u,closed);out.x=px;out.z=pz;return out
+ const look=closed?11:15
+ point(loop,u-look,closed);const x=px,z=pz;point(loop,u+look,closed);out.yaw=atan2(px-x,-(pz-z));point(loop,u,closed);out.x=px;out.z=pz;return out
 }
 // Where a boat is. yaw as a ship's: 0 is north, forward is (sin, -cos).
 export function whereAt(o,time,out={}){

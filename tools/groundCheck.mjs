@@ -91,6 +91,8 @@ export function checkGround(atlas=loadAtlas()){
   const steps=new Set([null])
   for(const branch of allBranches(job))for(const s of flattenSteps(job.steps,branch).list)steps.add(s)
   for(const step of steps){
+   // Settling is the choice of a new site, with no fixed destination.
+   if(step?.do==='settle')continue
    const entry={job,step},t=stepTarget(entry,600)
    check('job',job.id+'.'+(step?.do||'giver'),t&&(t.anywhere||t.kind==='reach'&&wet(t)||approach(t,t.r)))
    if(step?.do==='escort'){

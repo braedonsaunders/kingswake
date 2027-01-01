@@ -204,12 +204,15 @@ export function castOff(chart,port,s,time,{still=false,taken=()=>false,foul=()=>
   // A wide galley has to back clear of the fishing boats before
   // moving across the channel, even if the packet is in her way.
   if(!o.own)paths.push([14,0,L*.5],[24,0,L*.5],[14,0,L*.32],[24,0,L*.32])
-  for(const [across,along,first=0] of paths){
+  // Try the full range of backing distances before threading a narrow gap.
+  // In a cove a clear stretch to stop in beats hunting for a one-degree exit.
+  for(const sweep of sweeps)for(const [across,along,first=0] of paths){
+   if(sweep===fine&&(short||busy))break
    const slant=first?4:across?min(back*.65,20):0
    const pull=across?[0,2.6+hypot(across,slant)/4.5,0,0,[hypot(slide+across,slant),B.yaw+side*atan2(slide+across,-slant)]]:off
    const astern=back+along*L*.5-slant-first
    const begin=first?[lines,[-1,first/4,0,0,[first,0]],pull]:[lines,pull]
-   for(const sweep of sweeps)for(const way of o.own?[1]:[1,-1])for(const k of [.72,.45]){
+   for(const way of o.own?[1]:[1,-1])for(const k of [.72,.45]){
     const R=clamp(k*L,8.5,24),c=way*side/R
     const start=o.own?begin:[...begin,[-1,clamp((astern+R*PI/2)/4,4.6,8.1),0,0,[astern,0],[R*PI/2,-c]]]
     const initial=make('off',B,time,start)
@@ -227,8 +230,7 @@ export function castOff(chart,port,s,time,{still=false,taken=()=>false,foul=()=>
    }
   }
  }
- if(busy)return null
- // In a boxed-in private yard keep the canvas furled if there is no
+ // In a boxed-in harbour keep the canvas furled if there is no
  // safe run beyond the first stretch of open water.
  if(short){
   const r=short.runs.at(-1)
@@ -240,6 +242,7 @@ export function castOff(chart,port,s,time,{still=false,taken=()=>false,foul=()=>
   }
   return null
  }
+ if(busy)return null
  return make('off',B,time,[lines],{still:true})
 }
 const reach=(a,legs)=>{const q={...a};for(const [d,c] of legs)ahead(q,1,d,c);return q}

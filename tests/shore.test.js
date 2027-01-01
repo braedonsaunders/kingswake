@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {loadAtlas} from './bareLake.mjs'
+import {loadAtlas,narrows} from './bareLake.mjs'
 import {bareBank,beaches,shoreKind,shoreNames} from '../shared/shore.js'
 import {dressPoint} from '../src/ground.js'
 import {groveCell,spacing} from '../shared/grove.js'
@@ -53,7 +53,7 @@ test('the lake edge stays put, the shelf rolls up and the high bank stands above
 })
 
 test('the West Arm waterline follows the laser between the chart points',()=>{
- const a=loadAtlas()
+ const a=narrows()
  let points=0,coves=0,shoals=0
  for(const ring of a.coast)for(let j=1;j<ring.length;j++){
   const [x,z]=ring[j-1],[u,v]=ring[j]
@@ -77,7 +77,7 @@ test('the West Arm waterline follows the laser between the chart points',()=>{
 })
 
 test('granite varies from wooded waterline to bare backs across the narrows',()=>{
- const atlas=loadAtlas(),c=atlas.country,a=new Uint8Array(4),b=new Uint8Array(4)
+ const atlas=narrows(),c=atlas.country,a=new Uint8Array(4),b=new Uint8Array(4)
  let woods=0,point=0,back=0,young=0
  for(let x=-31000;x<-30750;x++)for(let z=2480;z<2730;z++){
   const edge=c.lakeEdge(x,z)

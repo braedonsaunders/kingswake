@@ -29,7 +29,7 @@ import {burden,pileDistance,chestSize,nearby,suppliesAt} from '../shared/goods.j
 import {buildingNeeds} from '../shared/checklists.js'
 import {owns} from '../shared/kit.js'
 import {pocketLine} from './pocket.js'
-import {boatless,shipless,noShip} from '../shared/start.js'
+import {boatless,shipless,noShip,startSpot} from '../shared/start.js'
 import {behind as hidden,walled,screened} from '../shared/sightline.js'
 import {pad,cap,buttonNames,stickName} from './pad.js'
 import {quickFood} from '../shared/consume.js'
@@ -58,7 +58,6 @@ import {graphics,firstQuality} from './gpu.js'
 import {loadAtlas} from './atlas.js'
 import {sites} from '../shared/sites.js'
 import {buildersFor} from './siteBuilders.js'
-import {district} from '../shared/streets.js'
 import {ports as knownPorts} from '../shared/harbors.js'
 import {distance,plans,brushAt,miningGrade,reach,underMallet} from '../shared/rules.js'
 import {worked} from '../shared/earthArchive.js'
@@ -93,7 +92,6 @@ export async function prepareLanding(renderer,g,point){
  const {options}=g
  if(preparing||!atTitle())return
  graphics(renderer.gpu.chip)
- const {x,z}=point||knownPorts[0]
  async function dressing(){
   for(const load of [dressFigures,askHeads,loadPlants,loadSurfaces,loadProps]){
    await nextTask()
@@ -101,7 +99,7 @@ export async function prepareLanding(renderer,g,point){
    Promise.resolve(load(renderer)).catch(()=>{})
   }
  }
- const [base]=await Promise.all([loadAtlas(x,z),firstQuality(renderer.gpu.device,options),dressing()])
+ const [base]=await Promise.all([loadAtlas(point?.x,point?.z),firstQuality(renderer.gpu.device,options),dressing()])
  await nextTask()
  if(!atTitle())return
  const quality=renderer.gpu.quality=options.quality
@@ -111,7 +109,7 @@ export async function prepareLanding(renderer,g,point){
  // Keep one chart and a single detached scene. The server's earth edits
  // are added only once the real player and their exact position arrive.
  const chart=realmLand(base)
- preparing=prepareScenery(renderer,chart,g,quality,point||district(base,base.ports[0]).spawn)
+ preparing=prepareScenery(renderer,chart,g,quality,point||startSpot(base))
  await preparing
 }
 

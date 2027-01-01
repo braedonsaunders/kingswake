@@ -4,6 +4,7 @@ import {helm} from './helm.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
+import {mooring} from '../shared/harbours.js'
 import {settle} from '../server/navy.js'
 import {apparentWind,wrap} from '../shared/navy.js'
 import {swimSpeed,swimDepth,leaveWater} from '../src/swimming.js'
@@ -23,8 +24,11 @@ test('pennants and dial agree with true wind at anchor and apparent wind under s
 test('solo pause preserves momentum, ends for a partner and never persists across reconnects',()=>{
  const game=new World(),p=game.add('lee','Lee')
  const command=(op,fields)=>game.action(p,{type:'navy',op,rev:p.ship.rev,...fields})
- p.shipless=false;helm(p)
- command('depart',{port:'west'});settle(game,p.ship)
+ // A sheltered departure like Still Water ends with the sails furled.
+ const port=game.atlas.ports.find(q=>q.id==='elm'),{x,z,yaw}=mooring(port,p.ship,game.atlas)
+ Object.assign(p.ship,{x,z,yaw,port:port.id})
+ p.district=port.id;p.ship.known.push(port.id);helm(p)
+ command('depart',{port:port.id});settle(game,p.ship)
  game.tick()
  assert.ok(p.ship.speed>0)
  command('pause',{value:true})

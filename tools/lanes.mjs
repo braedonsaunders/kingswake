@@ -6,7 +6,13 @@ import {district} from '../shared/streets.js'
 import {plot} from '../shared/navy.js'
 const atlas=loadAtlas(),{hypot,round,max}=Math
 const pairs=['cairn oak','oak veil','veil thorn','thorn bell','bell drift','thorn drift','drift west','west bell','west cairn','bell cairn','bell oak','cairn thorn','oak thorn','thorn elm','elm lamp','lamp thorn','lamp saint','saint salt','salt ash','elm kiln','salt kiln','ash kiln','kiln tarn','tarn pine','crown pine','crown white','white ash','ash rook','rook white','white tarn']
-const ports=Object.fromEntries(atlas.ports.map(p=>[p.id,p])),low=(x,z,r=0)=>{let h=atlas.height(x,z);if(r)for(let i=0;i<8;i++)h=Math.max(h,atlas.height(x+r*Math.sin(i*.785),z+r*Math.cos(i*.785)));return h}
+// A straight course in deep water can still cross a third town's landing.
+// Keep the whole fleet offshore, including the turn round the ship berth.
+const piers=atlas.ports.map(p=>{
+ const d=district(atlas,p)
+ return d.world(0,d.tip/2)
+})
+const ports=Object.fromEntries(atlas.ports.map(p=>[p.id,p])),low=(x,z,r=0)=>{if(piers.some(p=>Math.abs(x-p.x)<55&&hypot(x-p.x,z-p.z)<34+r))return 0;let h=atlas.height(x,z);if(r)for(let i=0;i<8;i++)h=Math.max(h,atlas.height(x+r*Math.sin(i*.785),z+r*Math.cos(i*.785)));return h}
 // Off the head of a pier, with room to go about.
 function berth(id){
  const d=district(atlas,ports[id]),main=[...d.piers].sort((a,b)=>b.front-a.front)
@@ -15,6 +21,9 @@ function berth(id){
 }
 const berths={},out=[]
 // Whoever comes in from the land side of a pier goes round the head of it.
+// The channel curls back behind the pier here. Make the last approach
+// along the pier before coming alongside, clear of the waiting ships.
+const turns={cairn:[[0,74],[15,102],[45,77],[72,46],[85,10],[97,-25],[115,-44]]}
 const about={'salt ash':{ash:[[-30,74]]}}
 for(const pair of pairs){
  const [a,b]=pair.split(' '),A=berths[a]??=berth(a),B=berths[b]??=berth(b),way=plot(atlas,A,B)
@@ -48,6 +57,13 @@ for(const pair of pairs){
   p.splice(best.from+1,best.to-best.from-1,best.q)
  }
  for(const [id,l] of Object.entries(about[pair]||{})){const d=district(atlas,ports[id]),q=l.map(([x,z])=>d.world(x,z));if(id===b)p.splice(-1,0,...q);else p.splice(1,0,...q.reverse())}
+ for(const id of [a,b])if(turns[id]){
+  const d=district(atlas,ports[id]),turn=turns[id].map(([x,z])=>d.world(x,z))
+  if(id===b)p.reverse()
+  while(p.length>1&&hypot(p[0].x-d.port.landX,p[0].z-d.port.landZ)<150)p.shift()
+  p.unshift(...turn)
+  if(id===b)p.reverse()
+ }
  let L=0,worst=-99
  for(let i=1;i<p.length;i++){const D=hypot(p[i].x-p[i-1].x,p[i].z-p[i-1].z);L+=D;for(let t=0;t<D;t+=9){const x=p[i-1].x+(p[i].x-p[i-1].x)*t/D,z=p[i-1].z+(p[i].z-p[i-1].z)*t/D;worst=Math.max(worst,low(x,z,14))}}
  process.stderr.write(`${pair}  ${(L/1000).toFixed(1)} km  ${p.length} points  shoalest ${worst.toFixed(1)}\n`)

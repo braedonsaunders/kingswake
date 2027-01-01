@@ -8,7 +8,7 @@ export const passages={
  cairn:{elm:17.8,lamp:29.3,saint:33,salt:32.8,kiln:32.3,rook:40.2,white:57.2,crown:65.9,bell:1.5,pine:63.9,tarn:49.2,drift:9.7,ash:37.2},
  elm:{lamp:12.3,saint:15.6,salt:15,kiln:15,rook:23.3,white:39.3,crown:48.6,bell:18.1,pine:45.8,tarn:31.2,drift:26.4,ash:20.3},
  lamp:{saint:19.9,salt:20.2,kiln:23.7,rook:31.7,white:46.6,crown:54.9,bell:29.6,pine:55,tarn:39.8,drift:37.9,ash:28.5},
- saint:{salt:10.3,kiln:18.1,rook:24.3,white:37.2,crown:45.2,bell:33.4,pine:47.4,tarn:31.5,drift:41.6,ash:22},
+ saint:{salt:10.3,kiln:18.1,rook:24.3,white:37.2,crown:45.2,bell:33.4,pine:47.3,tarn:31.4,drift:41.6,ash:21.2},
  salt:{kiln:13.5,rook:16.5,white:28,crown:36,bell:33.2,pine:38,tarn:23,drift:41.4,ash:14.6},
  kiln:{rook:8.4,white:25.3,crown:34.6,bell:32.5,pine:31.9,tarn:16.5,drift:40.8,ash:4.9},
  rook:{white:19.2,crown:29.1,bell:40.4,pine:24.4,tarn:9.5,drift:48.8,ash:3.1},

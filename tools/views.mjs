@@ -6,6 +6,10 @@ import {district} from '../shared/streets.js'
 import {calendar,dateLine,yearStartFor} from '../shared/season.js'
 import {weatherAt} from '../shared/skies.js'
 import {fogAt} from '../shared/fog.js'
+import {startFrame} from '../shared/start.js'
+import {portFinds} from '../shared/dives.js'
+import {journeys,station} from '../shared/wayfarers.js'
+import {roadLines} from '../shared/roads.js'
 import {vehicle} from '../shared/transport.js'
 import {supply,windAt} from '../shared/navy.js'
 import {compare} from './lib/viewsCompare.mjs'
@@ -49,11 +53,12 @@ function views({atlas,w},p,of){
  add('fire',room(west.lots.find(l=>l.room),-.7,1.7,-.69,-.22),1760)
  add('lamps',street(west,-1.2,24),1790)
  add('harbour',street(oak,0,oak.tip-4))
- add('village',ground(-13102,-13984,.12))
- const car={x:-22005.4,z:-889.6,yaw:.461,side:1}
+ const start=startFrame(),landing=start.at(6,3)
+ add('village',ground(landing.x,landing.z,start.yaw+.45,-.08),780)
+ const cart=station(journeys.find(j=>roadLines[j.road][0]==='west'),420,0)
  const id=++w.serial
- w.province.vehicles={[id]:vehicle(id,'car',p.id,{...car,y:atlas.height(car.x,car.z)})}
- add('road',ground(car.x-5,car.z+3,1,-.15))
+ w.province.vehicles={[id]:vehicle(id,'buggy',p.id,cart)}
+ add('road',ground(cart.x-5,cart.z+3,1,-.15))
  const pen={id:++w.serial,kind:'sheepfold',owner:p.id,x:-20388,z:3607,y:atlas.height(-20388,3607),r:0,done:true,count:1,total:1,paid:{},cost:{},herd:{n:10,at:580,birth:7580,fed:2980}}
  w.province.builds.push(pen)
  add('sheep',ground(pen.x,pen.z+4,0,-.23))
@@ -61,18 +66,21 @@ function views({atlas,w},p,of){
  add('rocks',[13157,2.45,-5487,-.38,-.22])
  add('beach',ground(1371,1076,1.82,-.17))
  add('cave',[29287,76.66,-12100,-.86,-.16])
- add('underwater',[-7939.435,-2.94,-12352.124,2.5,-.15])
- Object.assign(p.ship,{active:true,port:'',hull:'brig',x:-20968,z:486,yaw:0,sail:2,canvas:1,speed:0,anchor:true,grace:1e9,ambush:1e9})
+ const relic=portFinds.find(o=>o.id==='saint'),sea=west.world(0,185)
+ add('underwater',[relic.x-1.8,relic.bed+.86,relic.z-2.4,2.5,-.15])
+ Object.assign(p.ship,{active:true,port:'',hull:'brig',...sea,yaw:0,sail:2,canvas:1,speed:0,anchor:true,grace:1e9,ambush:1e9})
  supply(p.ship)
- add('deck',[-20966.7,5.1,495,-.12,-.2])
- add('ship',[-20930,4.2,505,-1.107,.15],720,7,44)
- add('fog',[-20930,4.2,505,-1.107,.09],7427)
+ add('deck',[sea.x+1.3,5.1,sea.z+9,-.12,-.2])
+ add('ship',[sea.x+38,4.2,sea.z+19,-1.107,.15],720,7,44)
+ let dawn=0
+ while(dawn<24000&&fogAt(dawn,sea.x+38,sea.z+19).inside<.95)dawn+=5
+ add('fog',[sea.x+38,4.2,sea.z+19,-1.107,.09],dawn)
  add('lake',[0,2,0,.4,-.08],700)
  add('waves',[0,2,0,.4,-.08],490)
  add('stars',[0,2,0,.4,.34],6590)
- add('dusk',[-21196,3.2,452,.72,-.05],1312)
- add('air',[-21810,310,80,-.55,-.43])
- add('autumn',ground(-22001,-899,.15,-.03),580,10)
+ add('dusk',[sea.x,3.2,sea.z+40,west.yaw,-.05],1312)
+ add('air',[sea.x,310,sea.z,west.yaw,-.43])
+ add('autumn',ground(cart.x+11,cart.z-3,cart.yaw,-.03),580,10)
  add('winter',street(west,0,18),580,1)
  return shots
 }

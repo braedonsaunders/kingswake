@@ -83,11 +83,12 @@ test('a town story outranks a passer and a departed source no longer answers',()
  const t={port:{id:'west'},npc:[{role:'local'}]}
  g.townAt=()=>t
  g.towns={near:()=>[{who:actor,x:0,y:0,z:-2}]}
- g.first={seeingOff:()=>false,meets:()=>true,talk:()=>opened=true}
+ const tale={record:true,story:{title:'The crossing'}}
+ g.quests={ready:role=>role==='local'&&tale,talk:t=>opened=t}
  const off=api.register({near(q,r,visit){visit({at:{x:0,y:0,z:-1},id:47,kind:'docker'})}})
- let opened=false
+ let opened
  api.offer(here).go()
- assert.ok(opened)
+ assert.equal(opened,tale)
  actor.down=true
  assert.equal(api.offer(here).person.id,47)
  off()

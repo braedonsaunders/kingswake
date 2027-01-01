@@ -21,6 +21,34 @@ export const wait=ms=>new Promise(done=>setTimeout(done,ms))
 export async function known(page,url,name){
  const r=await page.request.post(new URL('/me/new',url).href,{data:{name,password:'red canoe'}});if(!r.ok())throw Error(name+' was not let in: '+await r.text())
 }
+// A title-screen test signs in for real. Seed only the characters who
+// already own Daybreak. Everyone else starts with the canoe at Shanty Bay.
+export async function testLake(browser,...sailors){
+ let server,dir,closed
+ const limit=setTimeout(()=>{browser.close();server?.kill()},200000)
+ const close=async()=>{
+  clearTimeout(limit)
+  try{await browser.close()}finally{
+   if(server){server.kill();await closed}
+   if(dir)rmSync(dir,{recursive:true,force:true})
+  }
+ }
+ try{
+  if(process.env.URL)return {url:process.env.URL,close}
+  mkdirSync('output',{recursive:true})
+  dir=mkdtempSync(resolve('output/lake-'))
+  if(sailors.length){
+   const world=new World()
+   for(const name of sailors)world.add(name.toLowerCase(),name)
+   writeFileSync(dir+'/lake.json',JSON.stringify(world.save()))
+  }
+  server=spawn(process.execPath,['server/index.js','--dev'],{env:{...process.env,VITE_DIAG:'1',PORT:'0',KINGSWAKE_DATA:dir},stdio:['ignore','pipe','inherit']})
+  closed=once(server,'close')
+  let said='',port
+  while(!(port=said.match(/listening on (\d+)/)?.[1]))said+=(await once(server.stdout,'data',{signal:AbortSignal.timeout(20000)}))[0]
+  return {url:'http://127.0.0.1:'+port+'/',close}
+ }catch(e){await close();throw e}
+}
 export async function voyage(name,setup,{width=1440,height=860,quality='balanced',options={},dpr=1,framed=false,init,before,source=false,network,preload,via,headed=false,nativeFrames=false}={}){
  const out=resolve(process.env.OUT||'output/'+name)
  mkdirSync(out,{recursive:true})

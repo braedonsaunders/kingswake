@@ -7,7 +7,7 @@ import {overlap} from '../shared/bodies.js'
 import {start,advance,tickTraffic,hitRoad,roadTargets,fright} from '../server/wayfarers.js'
 import {World} from './sailors.js'
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
-test('a day on every road, including the five spurs, never leaving the carriageway',()=>{
+test('a day on every road, including the path to the archery, never leaving the carriageway',()=>{
  let metres=0,people=0,night=0
  for(const [i,r] of roadLines.entries())if(r[4]){
   assert.ok(byRoad.has(i))
@@ -28,10 +28,10 @@ test('a day on every road, including the five spurs, never leaving the carriagew
  assert.ok(seconds>=40&&seconds<=60,seconds+' seconds')
  assert.ok(night<people*.33)
 })
-test('a stopped car in the lane is never driven through',()=>{
+test('a stopped cart in the lane is never driven through',()=>{
  for(const j of journeys){
   const t=700,a=start(j,t,t+(j.phase-100)/j.speed)
-  const car={...station(j,122),kind:'car',v:0}
+  const car={...station(j,122),kind:'buggy',v:0}
   for(let i=0;i<120;i++){
    advance(a,[a.v,car],[],{time:t+i/10,province:{sites:{}}},.1)
    assert.ok(!overlap(a.v,car,.04),j.id)
@@ -53,15 +53,15 @@ test('a traveller held up by a walker hands back at the same point and survives 
 })
 
 function waitingFor(role){
- const world=new World(),p=world.add('test','Lynn'),j=journeys.find(j=>j.role===role)
+ const world=new World(),p=world.add('test','Lynn'),j=journeys.find(j=>j.role===role&&travelling(j,605,placement(j,605)))
  world.w.time=605;world.beats=5
  const v=placement(j,605)
  p.shipless=false;p.travel={...v,x:v.x+1.9};p.gold=20
  tickTraffic(world)
  return {world,p,j,a:world.traffic.get(j.id)}
 }
-test('only the stopped mail takes passengers, and carries them into the next stretch',()=>{
- const {world,p,a,j}=waitingFor('mail')
+test('only the stopped carrier takes passengers, and carries them into the next stretch',()=>{
+ const {world,p,a,j}=waitingFor('carrier')
  assert.ok(a.v.stop>0)
  const board=()=>world.action(p,{type:'transport',op:'passenger',id:j.id})
  board()
@@ -116,7 +116,7 @@ test('a real cut reaches a traveller and a report frightens the horses',()=>{
  world.action(p,{type:'expedition',op:'attack'})
  for(let i=0;i<6;i++)world.tick()
  assert.ok(a.v.hurt)
- const rider=waitingFor('doctor')
+ const rider=waitingFor('bolted')
  fright(rider.world,rider.a.v)
  assert.ok(rider.a.run>rider.world.w.time)
 })
@@ -132,7 +132,7 @@ test('a repair or catching a mare pays once, and timber is consumed only for the
 })
 test('count crossings while driving both ways along every main road, including storm fronts',()=>{
  let seconds=0,met=0
- for(const [road,list] of byRoad)if(road<47)for(const direction of [1,-1]){
+ for(const [road,list] of byRoad)if(roadLines[road][2]>3)for(const direction of [1,-1]){
   const previous={}
   for(let t=0;t<list[0].length/18;t++){
    const at=21+(direction===1?t*18:list[0].length-t*18)
@@ -147,7 +147,7 @@ test('count crossings while driving both ways along every main road, including s
  assert.ok(seconds/met>=40&&seconds/met<=60,seconds/met+' seconds')
 })
 
-test('the band steps out to pass the shepherd and the other walkers leave room too',()=>{
+test('a walker steps out to pass the shepherd and the other walkers leave room too',()=>{
  const feet=journeys.filter(j=>j.kind==='walk')
  for(let t=18000;t<27600;t+=2){
   const here=[]
@@ -161,8 +161,8 @@ test('the band steps out to pass the shepherd and the other walkers leave room t
 })
 
 import {prepareJustice} from '../server/justice.js'
-test('the hotel driver has a numeric rewind pose and returns without taking a claimed car',()=>{
- const {world,p,a,j}=waitingFor('cab'),{w}=world
+test('the wagon driver has a numeric rewind pose and returns without taking a claimed wagon',()=>{
+ const {world,p,a,j}=waitingFor('carrier'),{w}=world
  p.tool='rifle'
  prepareJustice(world)
  assert.ok(world.watch.poses.has(j.id))

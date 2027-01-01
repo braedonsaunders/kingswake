@@ -31,8 +31,8 @@ test('a low crate and an open door do not hide a relief party, a house does',()=
 })
 test('the watch waits, enters behind a building and runs to the pier. Leaving never resets the watch',()=>{
  const w=new World(),p=w.add('one','Marin')
- w.action(p,{type:'expedition',op:'land'});w.tick()
- const post=w.watch.posts.values().next().value,g=post.guards[0]
+ p.travel={...district(w.atlas,w.atlas.ports.find(p=>p.id==='drift')).spawn};p.district='drift';w.tick()
+ const post=w.watch.posts.get(p.district),g=post.guards[0]
  const at=w.w.time
  for(const o of post.guards){o.down=at;o.hp=0}
  const q=p.travel

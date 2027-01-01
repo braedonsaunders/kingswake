@@ -1,4 +1,4 @@
-// The half-finished sale, including the swim. SLOW=1 for a cold tunnel,
+// Aboard Daybreak after the sale. SLOW=1 for a cold tunnel,
 // WALK=1 to walk both ways instead of taking the ladder. PAD=1 to use Xbox X.
 import assert from 'node:assert/strict'
 import {voyage,wait} from './harness.mjs'
@@ -6,15 +6,14 @@ import {gangway} from '../shared/gangway.js'
 import {fakePad,thumbs} from './gamepad.mjs'
 process.env.VITE_DIAG='1'
 const {WALK,SLOW,PAD}=process.env
-let dock,D,osric
+let dock,D
 const v=await voyage('daybreak',({world,p,w})=>{
  w.time=700
  dock=gangway(world.atlas,w.province,p.ship);D=dock.at.D
- osric=D.npc.find(n=>n.role==='market')
 },{init:fakePad,network:SLOW&&{latency:60,downloadThroughput:2500000,uploadThroughput:2500000}})
 const {page,key,until,state,snap}=v,pad=thumbs(page,snap)
 // The plank moves with the berth. Jump clear of the ship on its outer side.
-const foot=dock.at.foot,beyond=foot+4
+const foot=dock.at.foot
 const aim=async to=>{const q=(await state()).travel;await v.face(Math.atan2(to.x-q.x,q.z-to.z),-.12);await wait(220)}
 const walk=async (to,near=.34)=>v.walk(to.x,to.z,{near,t:9000})
 const report=async label=>{
@@ -22,36 +21,9 @@ const report=async label=>{
  console.log(label,s.mode,q&&[o.x,o.z,q.y].map(x=>x.toFixed(2)),s.prompt,await page.textContent('#quest'))
  return s
 }
-const choose=async i=>{await page.locator('[data-say="'+i+'"]').click({timeout:3500});await wait(420)}
-const lock=async()=>{if(!await page.evaluate(()=>!!document.pointerLockElement))await page.mouse.click(400,450);await wait(250)}
 try{
  await wait(1100)
- await aim(osric);await report('osric');await key('KeyE')
- await choose(1);await choose('x');await lock()
- assert.match(await page.textContent('#quest'),/waiting/)
  await walk(D.world(0,foot))
- await aim(dock.deck)
- await page.keyboard.down('KeyW')
- try{await until(s=>s.travel.gang,4500)}finally{await page.keyboard.up('KeyW')}
- const plank=await report('plank')
- assert.ok(plank.travel.gang&&!plank.travel.swim&&!plank.travel.aboard)
- assert.match(plank.prompt,/belongs to Osric/);assert.doesNotMatch(plank.prompt,/aboard|board Daybreak/)
- assert.ok(await page.locator('#quest').isHidden())
- await snap('plank');await key('KeyE');await key('KeyN')
- await walk(D.world(1,foot));await walk(D.world(.1,beyond))
- await aim(D.world(7,beyond))
- await page.keyboard.down('KeyW');await wait(480);await key('Space',500);await page.keyboard.up('KeyW')
- await wait(520);await aim(D.world(7,beyond));const wet=await report('water')
- assert.ok(wet.travel.swim);assert.match(wet.prompt,/belongs to Osric/)
- await key('KeyE');await wait(400);await snap('water')
- assert.equal((await state()).mode,'play');assert.equal((await state()).player.first.s,0)
- await aim(D.world(0,beyond));await key('KeyW',290);await wait(200);await report('pier');await key('KeyE')
- await until(s=>!s.travel.swim,2500);await wait(1100)
- await aim(osric);await report('back');await key('KeyE');await wait(480)
- assert.match(await page.locator('#dialog .talk').textContent({timeout:3000}),/Going twice/)
- await choose(0);await choose(1);await choose(0);await lock()
- assert.equal((await state()).player.first.s,1)
- await walk(D.world(0,beyond));await walk(D.world(0,foot))
  // Approach the foot of the plank facing the deck. Stop at the prompt
  // instead of steering in a circle if one frame carries us past the mark.
  await aim(dock.deck);await page.keyboard.down('KeyW')

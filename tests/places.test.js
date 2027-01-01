@@ -136,7 +136,7 @@ test('names and landmarks are entered as they are reached, and an older save is 
 test('people talk on the first quay and in the inns, and never repeat themselves',()=>{
  const {w,p,events}=party(),said=()=>events.filter(e=>e.type==='rumour')
  pass(w,20);assert.equal(said().length,0)
- pass(w,10);assert.deepEqual(said().map(e=>e.id),['westair']);assert.deepEqual(p.heard,['westair'])
+ pass(w,10);assert.deepEqual(said().map(e=>e.id),['roundair']);assert.deepEqual(p.heard,['roundair'])
  const town=townAt(atlas,p.travel.x,p.travel.z),inn=town.lots.find(l=>l.room),at=town.world(inn.x,inn.z)
  for(let i=0;i<50;i++){Object.assign(p.travel,{...at,y:inn.y+.1});w.w.time+=500;pass(w,2)}
  const ids=said().map(e=>e.id),old=ids.filter(k=>k[0]==='~')

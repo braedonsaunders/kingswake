@@ -25,7 +25,7 @@ export function plot(p){
 // Bearing correction for each promontory, quay & upper ward half-widths,
 // depth of the trading court, civic monument, watch side, height of shops.
 const surveys={
- west: [0,21,18,22,'light',-1,1],
+ west: [0,22,18,22,'light',-1,1],
  oak: [0,26,24,25,'mill',1,1],
  veil: [.24,24,22,22,'reed',-1,1],
  thorn:[0,27,28,34,'barbican',1,2],
@@ -238,7 +238,12 @@ export function survey(chart,port,bare=false){
   deck('pier',x,w,reach,ramp,pierY)
   deck('pier',x,w,ramp,8,pierY,quay)
   // A landing in each corner where the walk leaves the quay. People cut corners.
-  for(const f of [-1,1])if(abs(x+f*(w/2+1.3))+1.3<=q)deck('knee',x+f*(w/2+1.29),2.6,10.5,7.99,quay-(quay-pierY)*2.5/(ramp-8),quay)
+  for(const f of [-1,1]){
+   const u=x+f*(w/2+1.29)
+   // At the very end of a quay the return needs boards under it too.
+   if(abs(u)+1.3>q)deck('knee',u,2.6,8,5,quay)
+   deck('knee',u,2.6,10.5,7.99,quay-(quay-pierY)*2.5/(ramp-8),quay)
+  }
   for(const a of [-1,1])for(let j=0;j<2;j++){
    const o=a*(w/2+1.33),bx=x+o,bz=near-4.6-8.2*j
    if(bz<16||height(was+o,bz)>-.8||height(was+o,bz-3)>-.5||random()<(x===0?.08:.26))continue
@@ -348,7 +353,7 @@ export function survey(chart,port,bare=false){
    const span=r-square-12.7
    if(span>3&&!capital)for(let j=0;j<2;j++){
     const stride=(length-4)/2
-    if(wardPlan?.close){
+    if(wardPlan?.close||wardPlan?.bend){
      const bay=(length-18)/2
      house(f*(r-5.8),street-9-(j+.5)*bay,court,bay-.64,min(span-1,5.2),-f*PI/2,stories,'barracks')
     }else house(f*(square+12+span*.47),street-2-(j+.5)*stride,court,stride-2,min(span-1,12),f*PI/2,stories,'barracks')

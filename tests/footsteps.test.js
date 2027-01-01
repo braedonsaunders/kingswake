@@ -156,7 +156,8 @@ test('running jumps over open country are never put back, on any screen or conne
   let hops=0
   for(let n=0;n<8;n++){
    let q=null
-   while(!q){const c=chart.ports[n%chart.ports.length],x=c.x+(roll()-.5)*300,z=c.z+(roll()-.5)*300,at={x,z,y:chart.height(x,z),yaw:0,pitch:0,steps:0};if(at.y>.8&&walkable(chart,at,x+.1,z,v)&&!at.swim)q=at}
+   for(let tries=0;!q&&tries<1000;tries++){const c=chart.ports[n%chart.ports.length],x=c.landX+(roll()-.5)*500,z=c.landZ+(roll()-.5)*500,at={x,z,y:chart.height(x,z),yaw:0,pitch:0,steps:0};if(at.y>.8&&Math.hypot(x-c.landX,z-c.landZ)>140&&walkable(chart,at,x+.1,z,v)&&!at.swim)q=at}
+   assert.ok(q)
    for(const k of ['gang','aboard','posture'])delete p.travel[k]
    Object.assign(p.travel,{x:q.x,z:q.z,y:q.y,swim:false,depth:0,wade:0});events.length=0
    const g={walker:q,clock:0,p,first:{},dock:()=>null},f=footsteps(g),post=[],dt=1/fps;let yaw=roll()*6.28,last=0
