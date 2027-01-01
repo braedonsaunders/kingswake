@@ -1,5 +1,5 @@
 import {form,lowerDeck} from '../shared/hullDeck.js'
-import {on} from './prints.js'
+import {on,picture} from './prints.js'
 import {crateSize} from '../shared/goods.js'
 import {hulls} from '../shared/navy.js'
 import {extents} from '../shared/workshop.js'
@@ -247,7 +247,18 @@ function pilot(m,c,list){
  for(const x of [-.47,.47])shelf.box('brass',gilt,x,.04,.104,.026,.123,.02)
  shelf.box('brass',gilt,0,.15,.104,.95,.019,.017)
  shelf.put('jug',.079,.052,0,.12,.72)
+ const map=shelf.at(-.09,.62,-.008)
+ map.box('oak',walnut,0,-.3,0,.68,.6,.039)
+ picture(map,'pilot',0,0,.022,.62,.54)
  const hooks=m.at(1.27,floor+1.52,end-1.04,-1.29)
+ // A little sepia print of the pilot's last boat.
+ const print=hooks.at(.59,-.08,0)
+ print.box('oak',walnut,0,-.145,0,.32,.29,.041)
+ print.box('plain',0xf2d3a1,0,-.12,.022,.27,.24,.009)
+ print.box('plain',0x917459,0,-.106,.028,.242,.069,.006)
+ print.face('plain',walnut,[-.087,-.025,.033],[.067,-.025,.033],[.103,.002,.033],[-.105,.002,.033])
+ print.face('plain',0x795642,[-.074,.012,.033],[.009,.012,.033],[.009,.092,.033])
+ print.face('plain',0x907053,[.016,.01,.033],[.086,.01,.033],[.016,.086,.033])
  hooks.box('oak',maple,0,-.07,0,.81,.09,.066)
  for(const x of [-.26,.26])hooks.tube('brass',gilt,[[x,-.02,0],[x,-.02,.105],[x,.01,.11]],.014,7)
  const coat=hooks.at(-.26,-.063,.104)

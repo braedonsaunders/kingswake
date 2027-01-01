@@ -25,7 +25,7 @@ function gauge(m,size,depth){
 export function wheelhouse(b,x,z,w,d,y,h,paint){
  const sill=h*.359,head=h-.198
  const wall=(face,length,n)=>{
-  const pitch=length/n,joints=Math.ceil(length/.36)
+  const pitch=length/n,joints=Math.ceil(length/.156)
   face.box('plain',paint,0,0,0,length,sill,.096)
   for(let i=1;i<joints;i++)face.box('plain',black,length*(i/joints-.5),.071,0,.009,sill-.084,.104)
   for(const v of [.034,sill-.091])face.box('plain',buff,0,v,0,length,.048,.127)
@@ -164,6 +164,11 @@ export function* engineRoom(root,b,h,y,top,paint,trim,palette,tie){
    b.box('plain',buff,0,top+2.55,z+r*.29,2.41,.1,r*1.04)
    for(const e of sides){
     for(let i=-3;i<=3;i++)glaze(b.at(e*1.13,top+2.17,z+r*.29+i*.81,e*PI/2),0,0,.01,.68,.29)
+    for(const f of [-.55,.78]){
+     const u=e*1.89,v=z+r*f
+     b.tube('brass',0xb87e42,[[u,top+2.12,v],[u,top+2.87,v],[u,top+2.97,v-.12],[u,top+2.97,v-.33]],t=>.14+Math.pow(t,4)*.16,16)
+     b.tube('plain',claret,[[u,top+2.97,v-.325],[u,top+2.97,v-.34]],.236,16)
+    }
     b.beam('oak',walnut,[0,top+3.29,z+r*.29],[e*1.51,top+2.56,z+r*.29],.165,r*1.12)
     b.box('plain',0xb87e42,e*1.51,top+2.49,z+r*.29,.114,.14,r*1.16)
    }
