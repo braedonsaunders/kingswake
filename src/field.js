@@ -43,7 +43,7 @@ export function fieldView(scene,game,puff){
   aim(p)
   for(const o of objects.values())o.visible=false
   for(const f of w.fields||[]){
-   if(f.spell||distance(p,f)>68)continue
+   if(f.k==='borrowedstep'||f.spell||distance(p,f)>68)continue
    const flying=f.land>w.time&&f.from,smoke=f.k==='smokepot',fire=f.k==='firepot'
    if(!flying&&(smoke||fire)){
     if(w.time>=f.until)continue

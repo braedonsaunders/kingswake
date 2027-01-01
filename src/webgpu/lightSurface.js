@@ -66,6 +66,7 @@ export function surface(m){
    }
   }
   if(hooks.colour)colour=hooks.colour({colour,at,normal,uv:coords})
+  if(hooks.through)state.through=hooks.through(coords)
   if(hooks.cut)alpha=hooks.cut({alpha,uv:coords})
   m.colorNode=vec4(colour,alpha)
  }

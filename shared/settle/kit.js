@@ -1572,6 +1572,8 @@ function nudge(site,spots,at,time){
  })
 }
 export function personAt(site,person,time=600,weather,w){
+ if(person.returns&&w&&!w.province?.jobs?.changes?.[person.returns])return {hidden:true,x:0,z:0,y:0}
+
  site.seat?.()
  const people=folkOf(site.settle),index=people.indexOf(person)
  if(index<0||people.length<2)return alone(site,person,time,weather,w)
@@ -1681,7 +1683,8 @@ export function buildTalk(place,person){
  const homeB=(place.buildings||[]).find(b=>b.id===person.home)
  const occ=person.craft||person.role||(typeof person.trade==='string'?person.trade:'')
  if(!place.town&&(homeB?.type==='inn'||/\binn/i.test(occ))){
-  choices.push({say:'Take a bed until morning.',bed:true,flag:met,leave:true})
+  choices.push({say:person.orderBed?'Sleep in my bunk until morning.':'Take a bed until morning.',bed:true,flag:met,leave:true,
+   ...person.orderBed&&{when:p=>p.jobs?.orders?.[person.orderBed]?.state==='joined'}})
  }
  const local=roadsideReplies(place,person)
  if(local)for(const [to,{say,line,when,tale}] of Object.entries(local)){
@@ -1851,6 +1854,7 @@ export function planPlace(rawPlace,{register=false}={}) {
    }
   }
  }
+ for(const wall of place.walls||[])solids.push({...wall,d:.6,y:-2,top:4.6})
  // Props: clearings, walkable jetties & footbridges, modest solids, spatial fire sound.
  for(const pr of props){
   clear.push({x:pr.x,z:pr.z,r:isStop?1.8:2.2,...cover})

@@ -1,3 +1,4 @@
+import {daylightSpan,sinceDawn} from '../shared/season.js'
 import {weathering} from './seasonView.js'
 import * as T from 'three/webgpu'
 import {windAt} from '../shared/navy.js'
@@ -121,10 +122,10 @@ export function weather(scene,quality,renderer){
   const {x,z}=camera.position
   u.drift.value=world
   // Hold solar noon fixed. Winter takes daylight equally from both ends.
-  const cold=weathering.cold,daylight=1580-720*cold,night=2400-daylight
+  const cold=weathering.cold,daylight=daylightSpan(cold),night=2400-daylight
   // Set the sun relative to this month's daylight. Keep clouds, waves and
   // the shared lake clock running while somebody tests a particular light.
-  const seconds=(preview?.time&&{dawn:12,morning:daylight*.25,noon:daylight*.5,dusk:daylight-12,night:daylight+night*.5}[preview.time])??(world+2510-360*cold)%2400,arc=seconds/daylight*PI
+  const seconds=(preview?.time&&{dawn:12,morning:daylight*.25,noon:daylight*.5,dusk:daylight-12,night:daylight+night*.5}[preview.time])??sinceDawn(world,daylight),arc=seconds/daylight*PI
   // Only the new arrival sees dawn, and nobody does at night: the weather
   // clears for them and the dark stays. The shared clock and the lake
   // simulation keep running. Turn into the live sky by the shorter arc.

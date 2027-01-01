@@ -66,7 +66,7 @@ const young=new Set(['lad','cub','lass'])
 
 let own
 // Somebody who is only partly here. The edges hold longest and the feet not at all.
-function shade(from,u){
+export function shade(from,u){
  const m=from.userData.remake()
  Object.assign(m,{transparent:true,opacity:.9,name:'Shade'})
  const rim=normalViewGeometry.dot(positionView.normalize()).abs().oneMinus()

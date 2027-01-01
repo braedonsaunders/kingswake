@@ -196,9 +196,13 @@ export function createJobs(g,api){
   if(step.do==='choose'){
    const choices=(step.options||[]).map((o,i)=>({say:o.say,choice:i,step:true,why:choiceBlock(entry,o),cost:o.cost}))
    const action=!worked&&g.handiwork&&activity(entry)
-   if(action)choices.push({say:action[1],work:true,step:true,why:choices.every(o=>o.why)?choices[0].why:''})
+   if(action){
+    const why=choices.every(o=>o.why)?choices[0].why:''
+    if(step.before)choices.length=0
+    choices.push({say:action[1],work:true,step:true,why})
+   }
    if(more)choices.push({say:'Something else',more:1})
-   mark.talk.nodes.first={text:step.text||'What will you do?',leave:'Decide later',choices}
+   mark.talk.nodes.first={text:action&&step.before||step.text||'What will you do?',leave:'Decide later',choices}
    mark.pick=c=>{
     if(c.more){more();return true}
     if(c.work){
@@ -284,13 +288,13 @@ export function createJobs(g,api){
   for(const id of Object.keys(b.open)){
    const e=readJob(id,b)
    if(e?.step&&stepTarget(e,w.time,w,g.p.id)?.personKey===who.key)
-    list.push({job:e.job,run:()=>showStep(e,face,more)})
+    list.push({job:e.job,current:id===b.track,run:()=>showStep(e,face,more)})
   }
   for(const job of offersOf(placeId,personId,b)){
    const place=who.place||{id:placeId,name:who.placeName}
    list.push({job,run:()=>showOffer(place,who.person,job,face,more)})
   }
-  return list.sort((a,b)=>(b.job.main||0)-(a.job.main||0))
+  return list.sort((a,b)=>Number(!!b.current)-Number(!!a.current)||(b.job.main||0)-(a.job.main||0))
  }
  // Speakers offer their work in conversation. These prompts are for objects and places.
  function offer(){
