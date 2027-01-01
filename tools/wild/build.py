@@ -114,6 +114,7 @@ def build(name,e,rigid):
  painter=None
  if e.get('upright'):
   if name=='galebreaker':from crag import sculpt
+  elif name=='borrower':from borrower import sculpt
   elif name in ('pineweaver','hollowking'):from hollows import sculpt
   else:from oldwood import sculpt
   p,n,k,e,painter=sculpt(name)
@@ -221,7 +222,7 @@ lake=['ironjaw','sturgeon','drowned']
 for bird in ['hooded','ravenfly']:STATUES[bird]=dict(sculpt=True)
 livestock=['cow','goat','pig','marshdrake','sedgemaw',*lake]
 BEASTS.update({name:dict(sculpt=True) for name in livestock})
-upright=['galebreaker','pineweaver','hollowking','quarrywarden','pineent','cedarent','birchent','entling']
+upright=['borrower','galebreaker','pineweaver','hollowking','quarrywarden','pineent','cedarent','birchent','entling']
 BEASTS.update({name:dict(upright=True) for name in upright})
 book_=root/'src/wildCast.js';book=json.loads(book_.read_text().split('export default ',1)[1]) if book_.exists() else {}
 for name in (sys.argv[4].split(',') if len(sys.argv)>4 else [*BEASTS,*STATUES]):

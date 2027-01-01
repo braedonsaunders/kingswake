@@ -186,6 +186,7 @@ export function statue(kind,h,{near=130,far=420,tint}={}) {
 
 // How each of them carries itself. run and walk in metres a second.
 export const manners={
+ borrower:{walk:1.9,run:8,swing:.45,roll:.042,arch:true},
  pineweaver:{walk:1.7,run:7.8,swing:.32,roll:.026},
  hollowking:{walk:1.47,run:11,swing:.41,roll:.018,gaits:1.54,rack:1.25,warn:-.26},
  cow:{walk:.92,run:4,swing:.34,roll:.033,heavy:.9},ox:{walk:.84,run:4,swing:.37,roll:.051,heavy:1},
@@ -615,6 +616,25 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
     bones.hips.rotation.x=mix(bones.hips.rotation.x,(otter?.025:.1)+.03*sin(t*1.7),r)
     bones.chest.rotation.x*=1-r
     for(let i=0;i<tails.length;i++)tails[i].rotation.y=.35*sin(t*2.4-i)*r
+    }
+   }
+   if(bones.fold1){
+    // The long folds close against the flanks from the elbow down.
+    const soar=want.air?1:0,spread=soar?1:want.spread||0
+    for(const s of [-1,1]){
+     const fold=bones['fold'+s]
+     fold.scale.x=.084+.916*spread
+     fold.rotation.z=s*(-.73*(1-spread)+spread*(.055*sin(t*5)-.052))
+    }
+    if(soar){
+     bones.hips.rotation.x=-.063+.055*sin(t*4)
+     bones.chest.rotation.x=.065
+     bones.neck.rotation.x=-.14
+     bones.head.rotation.x=-.086
+     for(const q of legs){
+      q.u.rotation.set(q.f==='f'?.78:-.82,0,-q.s*1.09)
+      q.l.rotation.x=q.f==='f'?-.32:.14
+     }
     }
    }
    if(bones.bell1){
