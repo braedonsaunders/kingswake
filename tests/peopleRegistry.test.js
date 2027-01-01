@@ -3,7 +3,7 @@ import {cabinOf} from '../shared/cabins.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {makePeople} from '../src/peopleRegistry.js'
+import {makePeople,speakerBeforeLoot} from '../src/peopleRegistry.js'
 import {enrol} from '../src/crowd.js'
 import {workerKey} from '../shared/citizens.js'
 import {gearReply,peopleScript,tryOnReply,noticed,remark,reply,introduction} from '../shared/peopleTalk.js'
@@ -102,10 +102,24 @@ test('looking across the hearth at Nell favours her active step, looking down st
  // Same sight line, with the cooking fire two metres closer.
  const beatsFire=q=>api.offer(q).priority-2*.35>2.45
  assert.ok(beatsFire({...here,pitch:-.18}))
+ g.sites={at:()=>null}
+ assert.ok(speakerBeforeLoot(g,here,false)?.first)
  assert.ok(!beatsFire({...here,pitch:-.7}))
  assert.ok(!beatsFire({...here,yaw:.4}))
  mark='offer'
  assert.ok(!beatsFire(here))
+})
+test('a guard at Tam’s feet can still be searched by looking down or after the rescue',()=>{
+ const {g}=fixture()
+ const tam={site:{id:'the-pound'},mark:{id:'tam',talk:{}},turn:.01,at:{x:0,y:0,z:-1}}
+ g.sites={at:()=>tam}
+ let free=false
+ g.jobs={markOf:(place,id)=>!free&&place==='the-pound'&&id==='tam'?'step':''}
+ assert.equal(speakerBeforeLoot(g,here,true),undefined)
+ assert.equal(speakerBeforeLoot(g,here,false),tam)
+ assert.equal(speakerBeforeLoot(g,{...here,pitch:-.65},false),undefined)
+ free=true
+ assert.equal(speakerBeforeLoot(g,here,false),undefined)
 })
 test('the recorder sees every new line and its assigned voice',()=>{
  const keys=new Set(script().map(q=>q.key))

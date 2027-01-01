@@ -33,6 +33,7 @@ import {stallsOpen} from '../shared/attend.js'
 import {footMark} from './waypoint.js'
 import {matter} from '../shared/conditions.js'
 import {lootOffer,lootModels} from './loot.js'
+import {speakerBeforeLoot} from './peopleRegistry.js'
 import {trap,thrown} from '../shared/weapons.js'
 import {armedTool} from '../shared/arms.js'
 import {burden,pileDistance,chestSize,nearby,suppliesAt} from '../shared/goods.js'
@@ -415,7 +416,11 @@ export async function crossing(g,view,api){
   const bottle=bottleAt(g.w.province.drift,q)
   if(bottle)return {bottle:true,text:'Pick up bottle',go:()=>send('bottle',{id:bottle.id})}
   if(q.swim){const meet=g.meetings?.offer(q);if(meet)return meet}
-  const bag=lootOffer(g,chart,q);if(bag)return bag
+  const bag=lootOffer(g,chart,q)
+  if(bag){
+   const speaker=speakerBeforeLoot(g,q,danger)
+   return speaker?.site?{focus:true,text:siteLabel(speaker),go:()=>handle(speaker)}:speaker||bag
+  }
   if(q.deck)return g.galley.offer(q)
   if(ladderSide(p.ship,q))return {text:'Climb aboard '+p.ship.name,go:()=>takeHold(()=>send('cabin',{op:'climb'}))}
   if((q.swim||q.row)&&boarding<=g.clock){const theirs=friendShip(q);if(theirs)return theirs}
