@@ -263,6 +263,7 @@ function battleEffects(scene,g,marks){
  gust.frustumCulled=false;gust.count=0;gust.renderOrder=930;gust.instanceMatrix.setUsage(T.DynamicDrawUsage);group.add(gust)
  const lanes=Array.from({length:threads},(_,i)=>({x:rnd()*46,y:.6+random()**1.5*17,z:random()*90,l:3+random()*7,v:.7+random()*.6}))
  const floats=[]
+ let lanternFrame
  let bell
  let rushed=0
  function rush(dt,s,camera){
@@ -494,12 +495,15 @@ function battleEffects(scene,g,marks){
   function lantern(q,lit=false){
    let lamp=floats[used]
    if(!lamp){
-    if(used)lamp=floats[0].clone()
-    else{
+    // Share the copperwork. A batched Goods mesh needs its placement
+    // list at construction and cannot be cloned with an Object3D.
+    if(!lanternFrame){
      const m=new Mason()
-     cage(m);m.put('keg',0,-.46,0,0,1.16)
-     lamp=m.finish(palette)
+     cage(m);lanternFrame=m.finish(palette)
     }
+    lamp=lanternFrame.clone()
+    const keg=single('keg')
+    keg.position.y=-.46;keg.scale.setScalar(1.16);lamp.add(keg)
     floats.push(lamp);group.add(lamp)
    }
    const u=q.from?clamp((q.arm-g.w.time)/1.2,0,1):0
@@ -707,7 +711,7 @@ function battleEffects(scene,g,marks){
  }
  return {update,group,marks,get busy(){return dust.length||chips.length||scraps.length||rushed>.01},dispose(){
   battles.delete(scene)
-  if(floats.length)dispose(floats[0])
+  if(lanternFrame)dispose(lanternFrame)
   if(bell)dispose(bell)
   flying.dispose();cloth.material.dispose()
   for(const mesh of [chipsMesh,cloth,cable]){mesh.geometry.dispose();mesh.dispose()}
