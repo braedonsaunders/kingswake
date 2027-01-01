@@ -97,7 +97,7 @@ export function coatOf(kind){
  material.normalScale.set(1,-1)
  material.defines={...material.defines,KW_PACKED:1,...(manners[kind]?{KW_COAT:1}:{})}
  if(kind==='horse')material.color.setRGB(.37,.5,.55)
- if(manners[kind]&&!['beaver','otter','turtle','vesksnapper'].includes(kind)){
+ if(manners[kind]&&!['beaver','otter','turtle','vesksnapper','warbear'].includes(kind)){
   material.kw=fur(kind)
   // Keep the very dark undercoat warm even on the shadow side.
   if(kind==='bear')material.kw={...material.kw,key:'bear',output:({colour})=>blendCoat(colour,colour.dot(vec3(.299,.587,.114)).mul(vec3(1.22,.86,.62)),.84)}
@@ -164,6 +164,7 @@ export const manners={
  cow:{walk:.92,run:4,swing:.34,roll:.033,heavy:.9},ox:{walk:.84,run:4,swing:.37,roll:.051,heavy:1},
  pig:{walk:.68,run:3.6,swing:.46,roll:.069,heavy:.67},goat:{walk:.94,run:5,swing:.49,roll:.025,heavy:.34},
  horse:{walk:1.4,run:8,swing:.43,roll:.028,heavy:.87,tail:[[.26,.3],[-.06,.08],[-.12,-.14]],gaits:1},
+ warbear:{walk:1.18,run:7.6,swing:.38,roll:.05,heavy:1,gaits:.82,warn:.25},
  vesksnapper:{walk:.39,run:1.65,swing:.43,roll:.062,heavy:1,crawl:1,warn:.26},
  irontusk:{walk:1.65,run:9.8,swing:.39,roll:.034,heavy:1,gaits:1.15,rack:1.13,warn:-.37},
  barrowhound:{walk:1.36,run:8.7,swing:.45,roll:.024,heavy:.38,gaits:.72,warn:.31,tail:[[0,.32],[0,.22]]},
@@ -208,7 +209,7 @@ function guardHairs(kind,g){
  geo.setIndex(new T.BufferAttribute(corners,1))
  return geo
 }
-const pupils={vesksnapper:[.086,.675,-1.385,.02,-.088],irontusk:[.236,2.095,-1.136,.035,-.294],redthroat:[.128,1.233,-1.012,.014,.019],horse:[.11,2.025,-.963,.023],hare:[.062,.284,-.151,.011]}
+const pupils={warbear:[.163,1.078,-1.148,.018,-.021],vesksnapper:[.086,.675,-1.385,.02,-.088],irontusk:[.236,2.095,-1.136,.035,-.294],redthroat:[.128,1.233,-1.012,.014,.019],horse:[.11,2.025,-.963,.023],hare:[.062,.284,-.151,.011]}
 const glass=new T.MeshStandardMaterial({color:0x21150e,roughness:.09})
 const sockets=new Map()
 function gaze(kind){

@@ -15,7 +15,7 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import dijkstra
 root=Path(__file__).resolve().parents[2];sys.path.insert(0,str(root/'tools/props'));sys.path.insert(0,str(Path(__file__).parent));sys.path.insert(0,str(root/'tools'))
 from scene import Scene,setup
-from remake import remake,coarser,unit,weld
+from remake import remake,coarser,unit,weld,wrap,sample,faces,cloud
 from ktx import encode
 from beasts import BEASTS,STATUES
 import beasts,great
@@ -107,6 +107,7 @@ def pieces(name,e):
  return p,np.vstack([g[1] for g in got]),np.vstack([g[2] for g in got]),np.vstack([g[3]+o for g,o in zip(got,at)]),dict(colour=side('colour'),orm=side('orm'))
 def source_mesh(name,e,rigid):
  s=Scene(models/(name+'.glb'));(_,m,v,n,uv,k),=s.parts();maps=s.maps(m);p,n=turned(v,n,e) if not rigid or 'turn' in e else (((v-[(v[:,0].min()+v[:,0].max())/2,v[:,1].min(),(v[:,2].min()+v[:,2].max())/2])/np.ptp(v[:,1])),n)
+ if e.get('photo'):maps['detail']=great.detail(s,v,n,uv,maps)
  if 'lay' in e:p,n=lay(p,n,e)
  return p,n,uv,k,maps
 def build(name,e,rigid):
@@ -121,7 +122,15 @@ def build(name,e,rigid):
   p,n=great.fit(p,n,e)
   painter=e.get('paint')
  tris,px=e.get('tris',9000),e.get('px',1024)
- (P,N,T,K),c,b,o=remake(p,n,uv,k,maps['colour'],maps['orm'],tris,px,crease=e.get('crease',100),keep=e.get('keep',.003),cache=work,tag=name,painter=painter)
+ points=None
+ if e.get('photo'):
+  points=lambda:(p,n,maps['detail'],sample(maps['orm'],uv))
+ v,f=p,k
+ if 'solid' in e:
+  # Close gaps in deep fur before reducing the skin.
+  skin=cloud([(p,n,uv,k)],[dict(colour=None,normal=None,orm=None)],1200000)[0];v,f=wrap(skin,e['solid'])
+  if np.sum(faces(v,f)*v[f[:,0]])<0:f=f[:,::-1]
+ (P,N,T,K),c,b,o=remake(v,n,uv,f,maps['colour'],maps['orm'],tris,px,crease=e.get('crease',100),keep=e.get('keep',.003),cache=work,tag=name,painter=painter,points=points)
  if rigid:w=np.ones((len(P),1));names=['root'];J={'root':np.zeros(3)};up={'root':None}
  else:
   J,up,ends=skeleton(p,e);w,names=weights(P,J,up,ends,e)
@@ -159,8 +168,8 @@ def build(name,e,rigid):
   else:q,nn,t,kk=P,N,T*[1,px/deep],K
   _,j=near.query(q);ww=w[j]
   if not level and 'trim' in e:
-   bone,trim=e['trim'];a,h,u,f=trim(sheets)
-   weights_=np.zeros((len(a),len(names)));weights_[:,names.index(bone)]=1
+   a,h,u,f,binding=e['trim'](sheets)
+   weights_=np.eye(len(names))[[names.index(bone) for bone in binding]]
    kk=np.vstack([kk,f+len(q)]);q=np.vstack([q,a]);nn=np.vstack([nn,h]);t=np.vstack([t,u]);ww=np.vstack([ww,weights_])
    lo=np.minimum(lo,(a*F).min(0));hi=np.maximum(hi,(a*F).max(0))
   if ww.shape[1]<4:ww=np.pad(ww,((0,0),(0,4-ww.shape[1])))

@@ -101,7 +101,7 @@ def lichen(sheets):
      if j:
       b=first+k;d=first+(k+1)%3
       K.extend([[b-3,b,d],[d,d-3,b-3]])
- return np.array(P),np.array(N),np.array(T),np.array(K)
+ return np.array(P),np.array(N),np.array(T),np.array(K),['head']*len(P)
 
 def shell(p):
  x,y,z=p.T
@@ -164,3 +164,69 @@ def hound(p,n,c):
  c=mix(c,np.array([191,151,83]),mark*fade(branch,.006,.001))
  hide=fade(z,.425,.194)
  return mix(c,c*[.88,.927,.96],hide)*(1+.079*np.sin(539*x+311*y+143*z+np.sin(z*257))[:,None])
+
+def tack(p):
+ x,y,z=p.T
+ # The seat and blanket rock as one. Leave the shoulder plates on the arms.
+ yield 'hips',fade(abs(z+.153),.275,.145)*fade(y,.184,.29)
+ yield 'hips',fade(y,.476,.712)*fade(z,.153,.057)*fade(z,-.547,-.421)
+ yield 'head',fade(z,.44,.562)*fade(y,.444,.571)
+
+def barding(p,n,c):
+ x,y,z=p.T
+ # Pick out the cold plates from the leather and warm up the underfur.
+ r,g,b=c.T
+ steel=fade(c.mean(1),41,76)*fade(r-b,28,9)
+ steel*=fade(y,.28,.425)
+ grain=np.sin(518*x+483*y-249*z+3*np.cos(55*z))+np.sin(y*637-313*z+x*241)
+ iron=c.mean(1)[:,None]*[.82,.915,1.]
+ c=mix(c*[1.16,1.075,1.025]+5,iron,steel)
+ for u,v in ((.241,.544),(.253,.575),(.283,.598),(.644,.736)):
+  d=np.hypot((z-u)*.48,y-v-.68*(z-u)+.001*grain)
+  c=mix(c,np.array([180,171,154]),fade(d,.026,0)*fade(abs(y-v-.68*(z-u)),.006,.002)*steel)
+  # Mottled brown fibre on the hide, and an amber rim to the eye.
+ eyes=np.hypot((y-.661)*1.2,z-.703)
+ c=mix(c,np.array([18,10,6]),fade(eyes,.027,.017))
+ c=mix(c,np.array([149,95,42]),fade(eyes,.016,.011))
+ dust=np.random.default_rng(4).normal(0,.08,len(y))
+ return c*(1+dust[:,None])
+
+# Keep the fine scratches and hair from the painting embedded in a single-view
+# scan. Use its camera on the visible skin only. The scan supplies the back.
+def detail(scene,v,n,uv,maps):
+ import io
+ from PIL import Image
+ from scipy.ndimage import maximum_filter
+ from remake import sample
+ view=scene.doc['extras']['assetfurnace_views']
+ frame=view['frames'][0]
+ im=Image.open(io.BytesIO(scene.view(frame['bufferView'])[0])).convert('RGBA')
+ distance=frame['transform_matrix'][1][3]
+ scale=.5/np.tan(.5*view['camera_angle_x'])
+ t=.5+v[:,:2]*[scale,-scale]/(distance-v[:,2,None])
+ x,y=np.clip((t*768).astype(int),0,767).T
+ depth=np.full((768,768),-np.inf)
+ np.maximum.at(depth,(x,y),v[:,2])
+ front=fade(maximum_filter(depth,5)[x,y]-v[:,2],.048,.009)
+ colour=sample(im,t)
+ seen=front*fade(n[:,2],.08,.47)*colour[:,3]/255
+ return mix(sample(maps['colour'],uv),colour[:,:3],seen)
+
+def claws(sheets):
+ # One row of curved tips socketed behind each pad. The roots darken to horn.
+ sheet=sheets[0];h,w=sheet.shape[:2]
+ sheet[w:,w//2:]=np.linspace([35,26,20],[200,171,119],h-w)[:,None]
+ P=[];N=[];T=[];K=[];binding=[]
+ for bone,x,z in [('ff1',.161,.37),('ff-1',-.185,.36),('bf1',.231,-.416),('bf-1',-.182,-.43)]:
+  for i in range(-2,3):
+   tip=z-.006*i*i
+   for j,(y,dz,r) in enumerate([(.048,-.056,.014),(.041,-.013,.012),(.026,.006,.008),(.003,.015,.001)]):
+    first=len(P)
+    for k in range(5):
+     a=k*2*np.pi/5;normal=np.array([np.cos(a),np.sin(a)*np.cos(j*.42),np.sin(a)*np.sin(j*.42)])
+     P.append([x+i*(.028+.001*j),y,tip+dz]+r*normal)
+     N.append(normal);T.append([.65+.04*k,.82+j*.051]);binding.append(bone)
+     if j:
+      b=first+k;d=first+(k+1)%5
+      K.extend([[b-5,d-5,d],[d,b,b-5]])
+ return np.array(P),np.array(N),np.array(T),np.array(K),binding

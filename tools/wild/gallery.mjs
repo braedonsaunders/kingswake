@@ -4,7 +4,7 @@ import {writeFileSync} from 'node:fs'
 import {voyage} from '../../tests/harness.mjs'
 import {yearStartFor} from '../../shared/season.js'
 const kinds=process.argv.slice(2)
-if(!kinds.length)kinds.push('redthroat','irontusk','vesksnapper','barrowhound')
+if(!kinds.length)kinds.push('redthroat','irontusk','vesksnapper','barrowhound','warbear')
 const views=['side','front','run']
 if(process.env.POSES)views.push('walk','threat','strike','hit','fall')
 const x=-22005,z=-890,time=580
@@ -38,20 +38,20 @@ async function pictures(){
    g.scenery.add(animal.group)
    const {high,low}=await import('/src/wildCast.js').then(m=>m.default[kind])
    const speed=animal.way[view]||0,front=view==='front',length=high[2]-low[2]
-   const height=Math.max(1.85,high[1]),width=Math.max(height*2.19,length*(front?.78:1)+1.52)
+   const height=kind==='warbear'&&view==='threat'?2.48:Math.max(1.85,high[1]),width=Math.max(height*2.19,length*(front?.78:1)+1.52)
    const distance=width*1.12,eye=height*.67,offset=width*.096
    hand.group.position.set(x-width*.354,y+.035,z-.38)
    hand.group.rotation.y=-2.32
    animal.group.position.set(x+offset,y,z)
-   animal.group.rotation.y=front?-2.61:speed?-1.88:-Math.PI/2
+   animal.group.rotation.y=(front?-2.61:speed?-1.88:-Math.PI/2)*(kind==='warbear'?-1:1)
    g.night.pose=c=>{
     c.position.set(x,y+eye,z+distance)
     c.rotation.set(-Math.atan((eye-height*.48)/distance),0,0,'YXZ')
     c.fov=30
     return true
    }
-   const move=kind==='irontusk'?'charge':kind==='vesksnapper'?'bite':'leap'
-   const want={front:{look:-.18},threat:{alert:1},strike:{move,run:.8,swing:1},hit:{flinch:1,part:'head'},fall:{fall:1}}[view]
+   const move=kind==='warbear'?'swipe':kind==='irontusk'?'charge':kind==='vesksnapper'?'bite':'leap'
+   const want={front:{look:-.18},threat:{alert:1,rear:kind==='warbear'?.55:0},strike:{move,run:.8,swing:1},hit:{flinch:1,part:'head'},fall:{fall:1}}[view]
    let ready=0
    for(let i=0;i<550;i++){
     const frame=Math.min(i,60)
