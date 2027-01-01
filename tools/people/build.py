@@ -400,29 +400,54 @@ def outerwear(out,book):
     strip(2,[-1,1],lambda u,v:(h*.055+(u-.5)*.012,.228+v*.035,-.225,.68),6,1)
   else:
    fur=name=='pelt'
-   # A second, shorter fall lies over the first one. The points on the
-   # serrated edge hang lower between the folds.
+   # The collar turns in at the neck. Past the shoulder the folds
+   # hang almost straight down, longest between the shoulder blades.
+   width=80 if fur else 48
    for layer in range(2):
     def fold(u,t):
-     a=.18+u*(2*np.pi-.36);front=np.cos(a);side=np.sin(a)
-     back=max(0,-front);fall=(.29 if fur else .246)+back*(.04 if fur else .42)
-     cut=.016*np.cos(u*np.pi*(40 if fur else 24))+.012*np.sin(26*a)
-     y=.675-t*(fall*(1-.42*layer)+cut*t**4)+.022*layer+.037*np.sin(t*np.pi)*side**2
-     wave=np.sin(13*a+.42*t)+.6*np.cos(7*a-2*t)
-     size=ramp(t,0,.54);room=layer*.017+t*.013*wave
-     x=side*(.081+.16*size+room+.021*t)
-     z=-.016-front*(.096+.077*size+room+.012*t)-.024*max(front,0)+.016*t*back
-     return x,y,z,.55+.13*wave+.14*layer-.12*(t<.15)+(.17*np.sin(33*a+4*t) if fur else 0)
-    strip(80 if fur else 48,[0,.13,.27,.45,.62,.79,.94,1],fold,3 if fur or not layer else 1,down=True)
-    if not fur:
+     a=.19+u*(2*np.pi-.38);front=np.cos(a);side=np.sin(a);back=max(0,-front)
+     spread=ramp(t,-.06,.48)
+     wave=.63*np.sin(12*a+.52*t)+.37*np.cos(19*a-1.3*t)
+     tips=np.cos(u*np.pi*(40 if fur else 24)+layer*np.pi)
+     cut=(.014 if fur else .026)*tips+.011*np.sin(7*a)+.006*np.sin(33*a)
+     shoulder=.677-.071*spread-.025*max(0,front)+.02*np.sin(t*np.pi*2)*side**2+.008*wave*spread
+     drop=(.17 if fur else .14)+(.068 if fur else .407)*back**2+.035*front**2
+     y=shoulder+.012*layer-max(0,t-.39)/.61*(drop*(1-.51*layer)+cut*t**4)
+     room=.009*layer+(.004+.019*t)*wave
+     x=side*(.061+.176*spread+room+.019*t)
+     z=-.024-front*(.077+(.101 if front>0 else .073)*spread+room+.008*t)-.016*max(front,0)
+     return x,y,z,.66+.18*wave+.07*layer-.21*(t<.12)+(.12*np.sin(33*a+4*t) if fur else 0)
+    first=len(P)
+    strip(width,[0,.10,.21,.32,.43,.61,.78,.93,1],fold,3 if fur or not layer else 1,down=True)
+    # Measure along the fall and across each panel, in metres. Mirror
+    # the panels so the short arc at the neck cannot shear a whole back.
+    cloth=np.array(P[first:]).reshape(-1,width+1,3)
+    length=np.linalg.norm(np.diff(cloth,axis=0),axis=2).cumsum(0)
+    arc=np.linalg.norm(np.diff(cloth,axis=1),axis=2)
+    for j,row in enumerate(arc):
+     u=0
+     for i in range(width+1):
+      uv[first+j*(width+1)+i]=[u,0 if not j else length[j-1,i]*(1.67 if fur else 1)]
+      if i<width:u+=row[i]*(1 if i//4%2==0 else -1)
+    if fur:
+     # The guard hairs break into little clumps at the cut edge. Lean
+     # each tip over the lower layer and let its neighbours overlap it.
+     for i in range(width):
+      def tuft(u,v):
+       s=(i+.5+.54*(2*u-1)*(1-.96*v)+.34*v*np.sin(14*i))/width
+       x,y,z,k=fold(s,.78+.215*v)
+       h=.068*v
+       return x*(1+h),y-(.019+.014*np.sin(37*i+layer))*v*v,z*(1+h),k+.15*v
+      strip(1,[0,.55,1],tuft,3,0,True)
+      for j in range(6):uv[-6+j]=[(j%2)*.026,(j//2)*.047]
+    else:
      def trim(u,t):
       x,y,z,k=fold(u,t)
-      return x*1.012,y,z*1.016,k*.47
-     strip(48,[.944,.97],trim,6,1,down=True)
-   # The crossed straps close at the breastbone.
+      return x*1.012,y,z*1.016,k*.53
+     strip(width,[.938,.96],trim,6,1,down=True)
    for side in [-1,1]:
     def strap(u,v):
-     x=(u-.5)*.204;return x,.521+side*x*.63+.013*v,-.219+x*x*1.6+side*.004,.89+.16*v
+     x=(u-.5)*.16;return x,.495+side*x*.64+.012*v,-.228+x*x*1.33+side*.004,.81+.14*v
     strip(12,[-1,0,1],strap,2,1)
   P=np.asarray(P);d,i=tree.query(P,3);on=ids[i];w=1/(d+.008);w/=w.sum(1,keepdims=True)
   delta=P-(body[on]*w[:,:,None]).sum(1)
@@ -430,7 +455,7 @@ def outerwear(out,book):
   arr['off'],span['off']=i16(delta);arr['w'],span['w']=i16(w)
   for l,t in enumerate(levels):arr['t%d'%l]=np.array(t,np.uint16)
   bundle(out/'wear'/(name+'.bin'),dict(id=name,layer=None,span=span,scale=[None]*3,density=1,lift=0),arr)
-  book['wear'][name]=dict(slot='under',also=[],kind='wrap',weave=weave,layer=None,density=1,label=name,sex='mw',lift=0,arms=1)
+  book['wear'][name]=dict(slot='under',also=[],kind='wrap',weave=weave,layer=None,density=1.45 if weave=='fur' else 1,label=name,sex='mw',lift=0,arms=1)
 
 def portrait(job):
  src,people,index,out,packer,work=job
