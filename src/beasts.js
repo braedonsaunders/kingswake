@@ -106,10 +106,11 @@ export function coatOf(kind){
   if(kind==='bear')material.kw={...material.kw,key:'bear',output:({colour})=>blendCoat(colour,colour.dot(vec3(.299,.587,.114)).mul(vec3(1.22,.86,.62)),.84)}
  }
  if(kind==='pineweaver'||kind==='hollowking'){
-  // Only the cold turquoise in the hole and between ribs lights itself.
+  // Low reflected light inside the ribs, and the amber beads of sap.
   material.kw={key:'hollow',glow:()=>{
    const c=materialReference('map','texture').rgb
-   return vec3(.22,1.12,1.34).mul(smoothstep(.13,.72,c.g.sub(c.r)))
+   return vec3(.18,.86,1.08).mul(smoothstep(.1,.6,c.g.sub(c.r)))
+    .add(vec3(.32,.126,.021).mul(smoothstep(.45,.79,c.r.sub(c.b))))
   }}
  }
  coats.set(kind,material)

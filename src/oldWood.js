@@ -91,7 +91,7 @@ export function rootWalk(b,base,scale,seed){
   b.hips.position.y+=.066*breath+.075*beat*cos(phase*2)+1.23*up-1.72*fall
   b.hips.rotation.set(.35*up-.13*fall+.057*sin(phase)*beat,.042*beat*sin(phase),.033*breath+.26*fall)
   b.head.rotation.set(-.061*breath-.54*up+.21*(w.flinch||0)-.68*fall,.11*sin(t*.49+seed),.091*sin(t*.76))
-  b.iris.position.x=.092*sin(t*.73+seed)
+  b.iris.position.x+=((w.watch||0)*.139+.027*sin(t*1.31+seed)-b.iris.position.x)*min(1,dt*4)
   b.iris.scale.y=max(.02,(1-fall)*min(1,14*Math.abs(sin(.52*t+seed))))
   inverse.copy(b.hips.quaternion).invert()
   for(const {root,shin,claw,tip,axis,sign,row} of legs){

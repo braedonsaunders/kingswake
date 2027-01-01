@@ -21,10 +21,10 @@ def finish(h,bend):
 def trim(sheets,level):
  t=Trim(sheets,level)
  sheet=sheets[0];w=sheet.shape[1];m=w//8
- palette=[[18,20,21],[132,85,38],[220,165,79],[96,249,246],
+ palette=[[18,20,21],[62,104,87],[202,126,48],[232,168,75],
   [44,50,30],[75,81,41],[121,124,72],[161,160,111],
   [59,40,30],[90,55,35],[128,91,61],[211,193,150],
-  [169,192,184],[238,232,209],[66,78,81],[34,152,163]]
+  [169,192,184],[238,232,209],[66,78,81],[40,180,202]]
  for i,c in enumerate(palette):
   u=w//2+i%4*m;v=w+i//4*m//2
   sheet[v:v+m//2,u:u+m]=np.clip(t.rng.normal(1,.105,(m//2,m,1))*c,0,255)
@@ -45,28 +45,36 @@ def king():
   for f in [0,1]:
    x=b*(.389 if f else .399);z=.93 if f else -1.304
    path=[(x,2.33,.91,.224),(x,1.787,.704,.186),(x,1.21,.89,.102),(x,1.08,.901,.112),(x,.402,.844,.064)] if f else [(x,2.25,-1.29,.26),(x,1.632,-.962,.204),(x,1.236,-1.297,.152),(x,1.039,-1.492,.115),(x,.42,-1.403,.067)]
-   s(path+[(x,.313,z-.073,.088),(x,.17,z+.017,.092)],.035)
+   s([(u,v,w,r*(.78 if v<1.75 else .92)) for u,v,w,r in path]+[(x,.313,z-.073,.088),(x,.17,z+.017,.092)],.035)
    o(x,.264,z-.168,.041,.07,.057,.019,.5)
-   for i in [-1,1]:o(x+i*.055,.084,z+.051,.063,.11,.179,.018,-.3)
+   for i in [-1,1]:o(x+i*.067,.116,z+.067,.073,.132,.196,.018,-.3)
   s([(.218*b,2.21,1.31,.1),(.25*b,2.833,1.54,.11),(.216*b,3.604,1.661,.096)],.071)
  s([(0,2.704,-1.543,.152),(0,2.54,-1.82,.132),(0,2.28,-1.947,.038)],.062)
- # Broad forehead, orbit, cheek and the long taper to the wet muzzle.
- o(0,3.816,1.788,.317,.381,.402,.093,.19)
- o(0,3.658,1.998,.238,.241,.442,.057,-.44)
- o(0,3.537,2.301,.183,.184,.393,.046,-.48)
- o(0,3.387,2.55,.197,.145,.163,.042,-.29)
- o(0,3.446,2.162,.169,.131,.478,.033,-.375)
- o(0,3.289,2.512,.169,.024,.172,-.013,-.19)
+ # Long nasal bridge. A narrow jaw, hollows beneath both eyes and
+ # the paired planes of the dark, bare nose continue into the upper lip.
+ o(0,3.811,1.773,.269,.341,.387,.083,.19)
+ o(0,3.639,2.059,.176,.202,.508,.073,-.452)
+ o(0,3.438,2.414,.135,.144,.432,.058,-.432)
+ o(0,3.473,2.177,.149,.133,.575,.034,-.394)
+ o(0,3.277,2.621,.119,.083,.155,.023,-.28)
+ o(0,3.244,2.646,.142,.016,.172,-.012,-.222)
  for b in [-1,1]:
-  o(b*.184,3.653,1.869,.138,.185,.194,.041,-.22)
-  o(b*.258,3.857,1.974,.117,.148,.148,.047)
-  o(b*.32,3.861,2.061,.113,.073,.117,-.02,-.34)
-  o(b*.134,3.41,2.648,.056,.038,.062,-.016,.51)
+  o(b*.136,3.655,1.874,.106,.158,.192,.03,-.32)
+  o(b*.205,3.676,2.071,.062,.078,.151,-.015,-.4)
+  o(b*.197,3.855,1.958,.079,.082,.133,.024,-.16)
+  o(b*.248,3.831,1.995,.077,.047,.079,-.016,-.23)
+  o(b*.071,3.317,2.696,.061,.069,.09,.028,-.41)
+  o(b*.099,3.342,2.747,.034,.026,.071,-.015,.29)
+  s([(b*.225,2.22,.782,.198),(b*.329,2.69,1.01,.136),(b*.238,3.18,1.377,.104),(b*.173,3.631,1.632,.071)],.074)
   s([(b*.16,3.989,1.67,.136),(b*.218,4.181,1.647,.112)],.039)
   s([(b*.196,3.924,1.65,.085),(b*.504,4.068,1.548,.148),(b*.725,4.152,1.522,.089),(b*.91,4.233,1.569,.014)],.025)
   o(b*.537,4.1,1.673,.243,.096,.105,-.015)
  # A split in one flank. Each ivory bow stands clear of the hollow.
- o(.54,2.248,.14,.343,.514,.625,-.025)
+ def wound(X,Y,Z):
+  v=Y-2.28+.085*np.sin(8*Z)+.033*np.sin(33*Z+5*Y)
+  u=Z-.12-.224*(Y-2.28)+.04*np.sin(24*Y+Z)
+  return (np.sqrt(((X-.51)/.414)**2+(v/.535)**2+(u/.682)**2)-1)*.39
+ h.stamp([.04,1.552,-.85],[.98,3.012,1.05],wound,-.016)
  def paint(p,n,c):
   x,y,z=p.T;X=abs(x);v=grain(p,5,83);q=grain(p,51,153)
   hair=grain(p*[4,.83,2],41,7)
@@ -77,13 +85,13 @@ def king():
   scar=grain(p*[1,4,.39],6,17)+.15*q
   c=mix(c,[66,71,74],fade(scar,1,1.49)*fade(y,1.64,2)*fade(y,3.56,2.83))
   c=mix(c,[62,67,66],fade(y+.093*v,1.31,.19))
-  c=mix(c,[31,31,34],fade(y,.203,.155))
+  c=mix(c,[57,44,34],fade(y,.278,.211))
   c=mix(c,[53,63,65],fade(X,.334,.588)*fade(z,1.66,1.56)*fade(y,3.76,4.08))
-  c=mix(c,[41,47,48],fade(z+.025*v,2.489,2.603))
-  eye=np.sqrt(((X-.305)/.152)**2+((y-3.864)/.126)**2+((z-2.04)/.173)**2)
+  c=mix(c,[29,37,42],fade(z+.015*v+.46*(y-3.35),2.643,2.706))
+  eye=np.sqrt(((X-.233)/.082)**2+((y-3.831)/.066)**2+((z-1.995)/.114)**2)
   c=mix(c,[49,57,58],fade(eye,1.33,.79))
   c=mix(c,[89,86,76],fade(X,.115,.028)*fade(y,3.66,3.9)*fade(z,1.88,2.08))
-  c=mix(c,[30,119,143],fade(x,.125,.22)*fade(x,.481,.327)*fade(np.hypot((y-2.248)*1.25,z-.14),.73,.58))
+  c=mix(c,[13,26,30],fade(x,.036,.09)*fade(x,.49,.33)*fade(np.hypot((y-2.248)*1.25,z-.14),.824,.65))
   return c*(.975+.055*v+.056*q+.118*hair)[:,None]
  def bind(p):
   x,y,z=p.T;X=abs(x);J={};up={};w=[]
@@ -115,11 +123,13 @@ def rack(sheets,level):
  def wood(path,r,c=9,m=8):
   t.pipe('head',c,path,r,max(4,m-level*2))
  for b in [-1,1]:
-  eye=[b*.293,3.866,2.042]
-  t.lump('head',0,eye,[.075,.069,.094],9,.018)
-  t.lump('head',3,[b*.318,3.866,2.12],[.041,.04,.029],8,.01)
-  t.lump('head',0,[b*.325,3.866,2.145],[.034,.011,.012],7,.01)
-  if not level:t.lump('head',13,[b*.321,3.889,2.15],[.011]*3,5,.01)
+  eye=[b*.226,3.831,1.995]
+  t.lump('head',0,eye,[.041,.038,.065],12,.01)
+  t.lump('head',2,[b*.26,3.832,2.017],[.008,.022,.029],8,.01)
+  t.lump('head',0,[b*.267,3.831,2.021],[.006,.013,.033],8,.01)
+  t.lump('head',13,[b*.269,3.846,2.026],[.006,.006,.009],6,.01)
+  wood([(b*.217,3.852,1.914),(b*.26,3.87,1.978),(b*.255,3.859,2.021),(b*.205,3.811,2.088)],[.011,.019,.012,.002],14)
+  wood([(b*.061,3.35,2.775),(b*.094,3.36,2.752),(b*.124,3.331,2.734)],[.002,.005,.001],12)
   # Main beam sweeps back and then up and forward into a divided crown.
   beam=np.array([[b*x,y,z] for x,y,z in [(.16,4.014,1.66),(.267,4.269,1.581),(.48,4.393,1.397),(.747,4.577,1.148),(.944,4.666,1.107),(1.19,4.665,1.55),(1.4,4.761,1.872),(1.47,4.982,2.28),(1.42,5.22,2.48)]])
   beam[:,1]+=np.arange(len(beam))**2*b*.0017
@@ -131,6 +141,12 @@ def rack(sheets,level):
    p=a+[b*.139,.297,-.12]
    mid=p+[b*.19,.42*height,.051]
    tip=a+[b*(.22+.22*cos(k*1.4)),height,.17*sin(k*1.5)+.04]
+   if b==1 and k==3:
+    wood([a,p,mid],[.081,.062,.047],9)
+    for j in range(6):
+     u=np.array([.031*sin(j),0,.032*cos(j)])
+     wood([mid+u,mid+u+[.015,.028+.069*sin(j*7)**2,.01]],[.018,.003],11,4)
+    continue
    wood([a,p,mid,tip],[.081,.062,.042,.002],9)
    if k in (1,2,3,4):
     wood([mid,mid+[b*.17,.15,-.052],mid+[b*.292,.414,.054]],[.041,.029,.002],10)
@@ -149,26 +165,47 @@ def rack(sheets,level):
    wood([a,d,d+[.035*cos(j),-.42*r,.044*sin(j)]],[.018,.015,.001],4+j%4,4)
   # Bell lip, shoulder, split at the mouth and iron clapper.
   name='bell'+str(b);x,y,z=b*1.246,4.665,1.69
-  t.pipe(name,1,[(x,y+.09,z),(x,y-.23,z),(x,y-.35,z)],[.025,.016,.021],5)
-  for j,(yy,r) in enumerate([(-.33,.023),(-.37,.074),(-.41,.084),(-.524,.1),(-.55,.143),(-.573,.145)]):
-   points=[(x+r*cos(a),y+yy,z+r*sin(a)) for a in np.linspace(0,2*pi,15-level*4)]
-   if j in (1,4,5):t.pipe(name,2,points,[.011]*len(points),4)
-  t.pipe(name,1,[(x,y+yy,z) for yy in [-.328,-.378,-.446,-.52,-.56]],[.026,.074,.084,.099,.141],14-level*3)
-  t.lump(name,0,[x,y-.568,z],[.113,.019,.114],9,.01)
-  t.lump(name,2,[x,y-.592,z],[.04,.044,.04],8,.02)
-  # Silver throat ruff and coarse hair over the brisket.
-  for j in range([95,34,12][level]):
-   a=rng.random();y=2.04+1.39*a;w=.18+.116*sin(a*pi)
-   x=rng.uniform(.008,w)*b;z=1.434+.321*a+.06*sin(a*pi)-.77*x*x
-   t.pipe('neck' if y>2.82 else 'chest',11+j%3,[(x,y,z-.16),(x,y-.132,z+.022),(x+.043*b,y-.247-.25*rng.random(),z+.062)],[.051,.036,.001],4)
- # The ribs are only on one side. Light comes through, never out of the fur.
+  t.pipe(name,8,[(x,y+.09,z),(x,y-.23,z),(x,y-.35,z)],[.022,.017,.013],6)
+  r=.74 if b==1 else .63
+  for j,(yy,rad) in enumerate([(-.37,.074),(-.55,.143),(-.573,.145)]):
+   points=[(x+r*rad*cos(a),y+(yy+.33)*r-.33,z+r*rad*sin(a)) for a in np.linspace(0,2*pi,15-level*4)]
+   t.pipe(name,1 if j!=1 else 10,points,[.008]*len(points),4)
+  t.pipe(name,1,[(x,y+(yy+.33)*r-.33,z) for yy in [-.328,-.378,-.446,-.52,-.56]],[r*u for u in [.026,.074,.084,.099,.141]],14-level*3)
+  t.lump(name,0,[x,y-.33-.24*r,z],[.113*r,.014,.114*r],9,.01)
+  t.lump(name,10,[x,y-.33-.267*r,z],[.026,.034,.027],8,.02)
+  # A broken line of winter hair from nape to breast.
+  for j in range([138,41,11][level]):
+   a=rng.random();y=2.1+1.38*a;w=.19+.098*sin(a*pi)
+   x=rng.uniform(.008,w)*b;z=1.41+.343*a+.092*sin(a*pi)-.77*x*x
+   l=rng.uniform(.11,.46)
+   t.pipe('neck' if y>2.82 else 'chest',12+j%3,[(x,y,z-.119),(x*1.1,y-.083,z+.019),(x+.089*b,y-l,z+.096*sin(j))],[.035,.019,.001],4)
+   p=np.array([.108*b*sin(j),y,1.16+.154*a])
+   t.pipe('neck' if y>2.82 else 'chest',12+j%3,[p,p+[.073*b,-.16,-.341],p+[.13*b,-l,-.43]],[.046,.021,.001],4)
+  # Slivers lifting off the haunch. Stagger each curl and darken its tip.
+  for j in range([44,14,3][level]):
+   y=rng.uniform(1.866,2.71);z=rng.uniform(-1.517,-.986)
+   x=b*(.327+.288*max(.1,1-((y-2.229)/.631)**2-((z+1.27)/.428)**2)**.5)
+   p=np.array([x,y,z])
+   t.pipe('hips',11+j%3,[p-[.062*b,0,-.086],p,p+[b*.023,-.012,-.113],p+[b*.064,-.069,-.193]],[.026,.021,.014,.002],4)
+ # A dark cavity behind real, splintered ribs. Pale reflected light
+ # grazes the inner edge of each bone and catches in the loose hide.
  for i in range(8):
-  z=-.351+.138*i;h=sin((i+1)*pi/9)
+  z=-.416+.149*i+.032*sin(19*i);h=sin((i+1)*pi/9)
   def bone(a):
-   return [.319+.218*sin(a*pi),2.245+h*.57*cos(a*pi),z-.176*a+.12]
-  t.pipe('chest',13,[bone(a) for a in np.linspace(.03,.97,11)],[.044,.054,.051,.047,.039,.033,.031,.032,.027,.019,.004],7-level)
+   return [.34+.181*sin(a*pi)+.021*cos(i),2.264+h*.622*cos(a*pi)-.066*sin(z*8),z-.213*a+.163]
+  path=np.linspace(.012,[.93,.67,.85,.59,1,.743,.93,.62][i],11)
+  t.pipe('chest',12,[bone(a) for a in path],[.043,.047,.042,.037,.033,.031,.028,.027,.021,.017,.013],7-level)
+  t.pipe('chest',15,[np.array(bone(a))+[-.029,0,.011] for a in path],[.001,.01,.012,.014,.014,.013,.012,.012,.009,.006,.002],4)
   if i<7:
-   t.pipe('chest',15,[[.313+.035*sin(a*pi),2.24+h*.38*cos(a*pi),z+.15-.147*a] for a in np.linspace(.11,.91,7)],[.003,.014,.036,.047,.029,.015,.003],5)
+   t.pipe('chest',15,[[.156+.097*sin(a*pi),2.24+h*.266*cos(a*pi),z+.15-.147*a] for a in np.linspace(.11,.91,7)],[.003,.016,.03,.041,.024,.015,.003],5)
+ for j in range([61,27,10][level]):
+  a=j*2.399;z=.14+.614*cos(a);y=2.27+.456*sin(a)-.072*sin(8*z)
+  x=.385+.048*cos(a)
+  p=np.array([x,y,z])
+  u=np.array([rng.uniform(.094,.23),.126*sin(a),.076*cos(a)])
+  t.pipe('chest',11+j%4,[p+[-.06,0,0],p,p+u*.56,p+u+[0,-.066,.086*sin(j)]],[.048,.063,.031,.002],5)
+  if sin(a)>.18:
+   t.pipe('chest',4+j%3,[p,p+u,p+u+[.034,-rng.uniform(.13,.47),.041]],[.048,.044,.002],4)
  return t.result()
 
 def sculpt(name):
@@ -199,7 +236,7 @@ def weaver():
    s([(b*(.26+.099*j),2.51-.082*j,1.16,.136),(b*(.73+.03*j),2.891-.196*j,.643,.178),(b*(.91+.019*j),3.05-.213*j,-.186,.166),(b*(.28+.07*j),3.26-.11*j,-1.36,.198)],.052)
   s([(b*.487,2.554,1.319,.141),(b*.504,1.89,1.54,.149),(b*.418,1.523,1.748,.094),(b*.216,1.296,1.759,.018)],.03)
   s([(b*.521,2.66,1.482,.103),(b*.342,3.041,1.436,.127),(b*.73,3.642,.866,.116),(b*.851,3.849,.726,.018)],.05)
- o(0,2.422,1.764,.424,.583,.435,-.054,-.14)
+ o(0,2.422,1.682,.448,.616,.694,-.054,-.14)
  for k,a,b,c,d in legs():
   mid=(a+b)*.5+[.02,.182,.08]
   shin=(b+c)*.5+[np.sign(b[0])*.23,.115,.028]
@@ -232,29 +269,38 @@ def weaver():
   # Flow lines turn round the hole as if the sap were still rising.
   knot=np.hypot(x,(y-2.422)*.746)
   vein=grain(p*[1,.28,1],15,45)+.35*fleck
-  vein+=fade(z,1.2,1.54)*np.sin(knot*81+2.4*big)
+  vein+=fade(z,1.2,1.54)*fade(knot,1.12,.67)*np.sin(knot*81+2.4*big)
   c[:]=[104,64,41]
   c=mix(c,[127,104,79],fade(big,-.04,.8))
   c=mix(c,[51,62,32],fade(n[:,1]+.71*big+.31*fleck,.5,1.1))
   c=mix(c,[145,142,100],fade(fleck+big,1.35,2.11))
-  c=mix(c,[27,19,15],fade(knot,.51,.338)*fade(z,1.166,1.51))
+  c=mix(c,[27,19,15],fade(knot,.55,.375)*fade(z,.842,1.191))
   return c*(.93+.119*big+.23*vein+.119*fleck-.32*(vein<-.62))[:,None]
  return *finish(h,lambda p:.021*grain(p,5,3)+.009*grain(p,17,8)),dict(tall=1,tris=20200,px=1280,dress=veil,bind=bind,crease=83),paint
 
 def veil(sheets,level):
  t=trim(sheets,level);rng=t.rng
- # The knot has growth rings, broken and grown again. One slit moves
- # under the bark. There is no mouth and no second eye.
+ # Broken, overlapping lips of bark. The damp inside of the hole
+ # barely catches the light through a row of splintered teeth.
  for j in range(5-level):
-  path=[];r=[]
-  for i in range(37):
-   a=i*pi/18;w=.358+.05*j+.024*sin(3*a+j*.7)+.022*cos(7*a)
-   path.append([w*sin(a),2.414+w*1.28*cos(a),1.661+.081*sin(3*a)+.034*sin(6*a)-.021*j])
-   r.append(.052+.023*sin(5*a+j))
-  t.pipe('head',8+j%3,path,r,7-level)
- t.lump('head',0,[0,2.424,1.456],[.384,.501,.164],15,.04)
- for y,r,c,z in [(2.415,[.161,.206,.057],15,1.605),(2.436,[.115,.147,.041],3,1.656),(2.448,[.033,.127,.016],0,1.692)]:
-  t.lump('iris',c,[0,y,z],r,10,.036)
+  for k in range(8):
+   path=[];r=[]
+   for i in range(8):
+    a=(k+i*.14+j*.15)*pi/4;w=.367+.051*j+.038*sin(3*a+j*.7)+.033*cos(7*a)
+    path.append([w*sin(a),2.414+w*1.28*cos(a),1.629+.084*sin(3*a)+.043*sin(6*a)-.024*j+.04*cos(k)])
+    r.append(.012+(.053+.023*sin(5*a+j))*sin(pi*i/7)**.6)
+   t.pipe('head',8+(j+k)%3,path,r,6-level)
+   p=np.array(path[4])
+   if (k+j)%3==0:
+    t.pipe('head',10,[p,p+[.04,-.026,.09],p+[.012,-.19,.13]],[.052,.029,.002],4)
+   if (k+j)%4==0:
+    length=rng.uniform(.04,.26)
+    t.pipe('head',2,[p,p+[.021,-.04,.063],p+[.023,-length,.062]],[.022,.011,.004],5)
+    t.lump('head',2,p+[.023,-length,.062],[.015,.026,.014],6,.08)
+ t.lump('head',0,[0,2.424,1.167],[.402,.498,.144],18,.02)
+ t.lump('iris',0,[0,2.399,1.265],[.213,.18,.108],16,.007)
+ for x,y,z,r in [(-.063,2.446,1.37,.031),(.038,2.431,1.376,.013),(-.086,2.414,1.37,.009)]:
+  t.lump('iris',3,[x,y,z],[r,r*.714,r*.55],8,.01)
  for k,a,b,c,d in legs():
   # Each leg is twisted out of several lengths of cedar.
   for i in range([4,2,1][level]):
@@ -270,8 +316,8 @@ def veil(sheets,level):
   for j in range([13,6,2][level]):
    v=rng.uniform(.072,.979);p=a+(b-a)*v
    p[1]+=.164*sin(pi*v)
-   l=rng.uniform(.16,.783)
-   t.pipe('root'+k,4+j%4,[p,p+[.046,-.33,.032],p+[.1,-l-.23,-.14]],[.061,.03,.002],4)
+   l=rng.uniform(.14,.712)
+   t.pipe('root'+k,4+j%4,[p,p+[.046,-.33,.032],p+[.1,-l-.23,-.14]],[.034,.016,.001],4)
   if int(k)%4 in (0,1) and level<2:
    for j in range(4):
     # Sagging silk between adjacent rootlets.
@@ -291,14 +337,16 @@ def veil(sheets,level):
     sizes.append(.037+.084*(1-u*u))
    t.pipe('hips',8+j%3,path,sizes,6-level)
  # Ragged beard under the hole. Fine silk lies across a heavier fall of moss.
- for i in range([158,69,26][level]):
+ for i in range([298,97,35][level]):
   a=i*2.399;x=.618*sin(a);z=1.417+.249*cos(a)
   p=np.array([x,2.29-.31*cos(a),z]);length=rng.uniform(.556,1.601)
-  silk=i%3==0
+  silk=i%5==0
   tip=p+[rng.uniform(-.166,.166),-length,rng.uniform(-.4,.18)]
   bend=(tip+p)*.5+[.039*sin(i*7),.2,.13]
-  t.pipe('head',12 if silk else 4+i%4,[p,bend,tip],[.012,.009,.002] if silk else [.052,.037,.002],4)
-  if i%4==0 and level<2:t.pipe('head',7,[bend,bend+[.095,.015,.06],tip+[.028,.067,.01]],[.017,.014,.002],3)
+  width=.006 if silk else rng.uniform(.008,.026)
+  kink=(tip+bend)*.5+[.039*sin(i),.077,.048*cos(7*i)]
+  t.pipe('head',12 if silk else [4,5,6,8,9][i%5],[p,bend,kink,tip],[width,width*.8,width*.38,.001],3)
+  if i%4==0 and level<2:t.pipe('head',7,[bend,bend+[.095,.015,.06],tip+[.028,.067,.01]],[.009,.005,.001],3)
  for i in range([46,19,7][level]):
   a=i*2.399;v=np.array([.83*sin(a),3.32+.283*sin(i*8),.875*cos(a)-.311])
   t.lump('hips',4+i%3,v,[.199,.136,.223],5,.46)
