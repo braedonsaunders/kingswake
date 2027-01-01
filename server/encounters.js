@@ -170,6 +170,11 @@ export function planCrossings(world,st,t,dt,{playerWaterPos,nearStatic,pickPlace
    spend(people,key,t,price)
    for(const r of timers){r.quiet=0;r.coolUntil=t+delay}
   }
+  const air=groupVessels.filter(v=>v.isShip&&v.p.ship.lift)
+  if(air.length){
+   if(quiet>=5&&t>=cool&&willing('shadow',65)&&air.some(v=>shadow(world,v)))book('shadow',65,COOL_MAX)
+   continue
+  }
   if(quiet>=5&&t>=cool){
    const v=groupVessels.find(q=>q.v>0&&inReeds(world.atlas,q))
    if(v&&st.sea(world.w,v.x,v.z)<=MAX_WAVE){

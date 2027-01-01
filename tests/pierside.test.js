@@ -24,9 +24,9 @@ function gap(a,b){
  }
  return far
 }
-test('every ship there is can lie at every pier, but for the four longest at Saint Jude',()=>{
+test('every ship there is can lie at every pier, but for the five longest at Saint Jude',()=>{
  const none=[];for(const p of chart.ports)for(const k in hulls)if(!pierside(chart,p,{hull:k,fit:{}}))none.push(k+' at '+p.id)
- assert.deepEqual(none.sort(),['crown at saint','frigate at saint','liner at saint','longbarge at saint'])
+ assert.deepEqual(none.sort(),['crown at saint','frigate at saint','liner at saint','longbarge at saint','sovereign at saint'])
 })
 test('a first ship has a berth at every town, and most others at most of them',()=>{
  for(const k of ['swift','heron'])assert.equal(lies.filter(o=>o.k===k).length,chart.ports.length,k)
@@ -93,7 +93,7 @@ test('walk every visible plank in both directions, over the rail and back onto d
   const step=u=>{
    const to=offset(s,d.side*u,d.along)
    if(!dockStep(d,q,to.x,to.z,false))assert.ok(walkable(chart,q,to.x,to.z,{builds:[]}),what)
-   assert.ok(!q.swim&&q.y>.7,what)
+   assert.ok(!q.swim&&q.y>Math.min(.7,hulls[k].H),what)
   }
   for(let u=d.outer-.1;u>d.inside.x*d.side-.18;u-=.1)step(u)
   assert.ok(q.aboard,what+' did not reach the deck')

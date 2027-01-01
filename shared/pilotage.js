@@ -81,7 +81,7 @@ function berthing(chart,port,s,{land,ships}={}){
  const o={B,h,side:1,slide:0,back:0,solid:(q,pad)=>touching(near(q),q,h,q.yaw,pad)}
  if(port.own){
   o.side=port.sx*cos(B.yaw)+port.sz*sin(B.yaw)>0?1:-1
-  return Object.assign(o,{own:true,slide:3,back:h.L*.6+8})
+  return Object.assign(o,{own:true,slide:port.own.finger?.65:3,back:h.L*.6+8})
  }
  const at=chart.source&&pierside(chart,port,s);if(!at)return Object.assign(o,{roads:true})
  const {D,lx,lz}=at,edge=lx+half;let room=2.6

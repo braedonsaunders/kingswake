@@ -77,7 +77,7 @@ export function visualTrim(s,flow){
 export function sailPlan(s,h,i){
  const q=spars(s.hull)[i]
  if(!q.width)return {...q}
- const late=q.cut==='lateen'||s.fit.rig==='lateen'&&h.step!==2
+ const late=q.cut==='lateen'||s.fit.rig==='lateen'&&h.tier!==3
  const wide=s.fit.rig==='square'?1.08:1
  const low=h.H+(i===2||q.z>h.L*.2?3.1:2.25)
  return {...q,cut:late?'lateen':q.cut,width:q.width*wide,head:q.height*.907,fall:Math.min(q.height*.631,q.height*.907-low)}

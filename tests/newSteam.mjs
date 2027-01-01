@@ -12,7 +12,7 @@ const {key,page,until,snap}=v
 const click=code=>page.locator('[data-nav="'+code+'"]').click({timeout:4000})
 try{
  await wait(700);await key('KeyN');await until(s=>s.nav?.page==='yard')
- for(const hull of ['launch','tug','liner']){
+ for(const hull of ['tug','liner']){
   if(await page.locator('[data-nav="tab/hull"]').isVisible())await click('tab/hull')
   await click('shelf/hull')
   await page.click('[data-item="hull/'+hull+'"]')

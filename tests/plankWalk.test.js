@@ -55,7 +55,7 @@ test('Walk every hull’s plank both ways with W and a part-held stick at every 
       if(i%5)continue
       walkTo(world,p,{x:q.x,y:q.y,z:q.z,yaw:q.yaw,pitch:0,...f.packet(q)},false)
       if(q.swim||p.travel.swim)break
-      if([q,p.travel].every(a=>!a.gang&&!!a.aboard===(dir<0)&&a.y>.6)){
+      if([q,p.travel].every(a=>!a.gang&&!!a.aboard===(dir<0)&&a.y>(dir<0&&hulls[hull].oared?hulls[hull].H-.01:.6))){
        passed=true;break
       }
      }

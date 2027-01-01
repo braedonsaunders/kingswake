@@ -29,7 +29,7 @@ export function crewDeck(hull){
  if(decks.has(hull))return decks.get(hull)
  const h=hulls[hull],{L,B}=h,d=hullPlan(hull),{stairs}=form(hull),stores=stowage(hull)
  const best=(x,z,l=0)=>d.spots.filter(o=>o.l===l).reduce((a,q)=>!a||hypot(q.x-x,q.z-z)<hypot(a.x-x,a.z-z)?q:a,null)
- const start=best(stairs.at(-1).x,L*.3+.4,1),posts=[]
+ const start=h.oared?best(0,L*.3):best(stairs.at(-1).x,L*.3+.4,1),posts=[]
  // A post has both an object to look at and somewhere reachable to stand.
  function post(job,x,z,l=0,yaw,at=best(x,z,l)){
   let u=x-at.x,v=z-at.z
@@ -46,11 +46,11 @@ export function crewDeck(hull){
   const l=m>.3?1:0,at=best(0,m*L,l)
   post('trim',0,m*L,l,at.x<0?-.84:.84,at)
  }
- post('wheel',0,L*.38,1)
- post('mend',d.chest.x,d.chest.z,1)
+ post('wheel',0,L*(h.oared?.27:.38),h.oared?0:1)
+ post('mend',d.chest.x,d.chest.z,h.oared?0:1)
  post('bail',0,stores.hole*L)
  post('watch',-B*.24,-L*.26,0,0)
- post('deck',0,-L*.395,0,0)
+ if(!h.oared)post('deck',0,-L*.395,0,0)
  // A post points at the thing in use. A place is where a pair of feet goes.
  const places=posts.map(({job,i,yaw,at:{x,y,z}})=>({place:job+i,x,y,z,yaw,kind:job}))
  // Build the walking chart only when a hand actually needs a route.

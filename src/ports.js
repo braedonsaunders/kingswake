@@ -471,7 +471,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
  const struck=m=>{const s=site(m.port),q=s?.people[m.index];if(!q?.group.visible)return null;const done=q.strike(s.d.local(m.from.x,m.from.z),m.tool,now,m.wound);return done&&{done,women:q.women,...person(m.port,m.index)}}
  const update=(dt,camera,g,helm)=>landing(dt,camera,g,helm,false).next().value
  function* landing(dt,camera,g,helm,slice=true){
-  const {x,z}=camera.position,t=g.clock,defer=!!update.defer,approach=g.soar?.approach
+  const {x,z}=camera.position,t=g.clock,defer=!!update.defer,approach=g.soar?.approach||helm?.bowAhead
   clock.value=t%3600;now=t
   day.value=g.day??1
   // Candlelight pales against a bright day, and has the windows to itself at night.
@@ -571,11 +571,19 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
      }
     }
    }else if(site.fleet&&distance>720)disposeWharf(site)
-   if(target<165&&distance>=435&&wards[0].done&&people.length<d.npc.length&&performance.now()-start<budget){
-    people.push(actor(site,people.length,palette))
+   const street=port.kind==='capital'?435:165,count=d.npc.length+d.paths.length+site.vendors.length
+   // On a fast approach the stallholders and walkers need the same
+   // head start as the three people on the quay. Still build one at a time.
+   const expected=helm?.bowAhead?count:d.npc.length
+   if(target<(helm?.bowAhead?street+75:165)&&distance>=street&&wards[0].done&&people.length<expected&&performance.now()-start<budget){
+    const next=actor(site,people.length,palette)
+    if(helm?.bowAhead)next.clothed=next.outfitted()
+    people.push(next)
+   }else if(helm?.bowAhead&&target<street+75&&distance>=street&&performance.now()-start<budget){
+    const waiting=people.find(o=>!o.clothed)
+    if(waiting)waiting.clothed=waiting.outfitted()
    }
-   if(distance<165||port.kind==='capital'&&distance<435){
-    const count=d.npc.length+d.paths.length+site.vendors.length
+   if(distance<street){
     if(wards[0].done&&(first||(!defer||target<165)&&performance.now()-start<budget)){
      const target=first?count:Math.min(count,people.length+1)
      while(people.length<target){people.push(actor(site,people.length,palette));if(slice)yield}
