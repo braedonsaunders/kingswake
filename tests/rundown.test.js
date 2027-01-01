@@ -1,3 +1,4 @@
+import {roadCompany} from '../shared/roadPeople.js'
 import {roadLines} from '../shared/roads.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
@@ -51,7 +52,7 @@ test('a slow wagon only knocks somebody aside, and a horse is lighter than a wag
 })
 test('a traveller on the road is thrown clear of the wagon that is still on top of them',()=>{
  const w=new World(),p=w.add('rowan','Rowan');p.shipless=false;w.w.time=750
- const j=journeys.find(j=>{const v=placement(j,750);return j.kind==='walk'&&travelling(j,750,v)&&v.end>150&&!v.bridge}),v=placement(j,750),a=placement(j,750-14/j.speed)
+ const j=journeys.find(j=>{const v=placement(j,750);return j.kind==='walk'&&roadCompany(j).length===1&&travelling(j,750,v)&&v.end>150&&!v.bridge}),v=placement(j,750),a=placement(j,750-14/j.speed)
  const o=vehicle(++w.w.serial,'wagon',p.id,{x:a.x,z:a.z,yaw:a.yaw,y:a.y});w.w.province.vehicles[o.id]=o
  p.travel={x:a.x,z:a.z,y:a.y,yaw:a.yaw,pitch:0,steps:0};w.action(p,{type:'transport',op:'take',id:o.id})
  let hit;for(let i=0;i<30&&!hit;i++){
