@@ -1,6 +1,6 @@
 import './jobs.css'
 import * as T from 'three'
-import {absent} from '../shared/citizens.js'
+import {absent,talkReach} from '../shared/citizens.js'
 import {roomDoor} from '../shared/streets.js'
 import {herbs} from '../shared/medicine.js'
 import {wares} from '../shared/market.js'
@@ -143,7 +143,7 @@ export function createJobs(g,api){
      api.resume()
      if(next?.step){
       const line=guideLine(next,player(),g.w)
-      g.places?.say?.(job.title,stepTask(next,player(),g.w),{kind:'Job taken',time:6,note:line.text})
+      g.places?.say?.(job.title,stepTask(next,player(),g.w),{kind:'Job taken',reading:true,time:6,note:line.text})
      }
     })
     return true
@@ -181,7 +181,7 @@ export function createJobs(g,api){
      const ns=locateJob(next,player(),g.w?.time,g.w)
      if(ns.here&&(next.step?.do==='choose'||ns.personKey&&ns.personKey===spot.personKey))return showStep(next,face,more)
      api.resume()
-     g.places?.say?.(job.title,stepTask(next,player(),g.w),{kind:'Updated',time:6,note:guideLine(next,player(),g.w).text})
+     g.places?.say?.(job.title,stepTask(next,player(),g.w),{kind:'Updated',reading:true,time:6,note:guideLine(next,player(),g.w).text})
     })
     return true
    }
@@ -225,7 +225,7 @@ export function createJobs(g,api){
     const ns=locateJob(next,player(),g.w?.time,g.w)
     if(ns.here&&(next.step?.do==='choose'||ns.personKey&&ns.personKey===spot.personKey))return showStep(next,face,more)
     api.resume()
-    g.places?.say?.(job.title,step.log||stepTask(next,player(),g.w),{kind:'Updated',time:6,note:guideLine(next,player(),g.w).text})
+    g.places?.say?.(job.title,step.log||stepTask(next,player(),g.w),{kind:'Updated',reading:true,time:6,note:guideLine(next,player(),g.w).text})
    })
    return true
   }
@@ -277,7 +277,7 @@ export function createJobs(g,api){
    // Off duty, a keeper’s spot is the doorstep. Call through the door
    // for an open errand without putting a second person in the street.
    if(t.hidden){
-    if(e.step.do==='ask'&&hypot(t.x-q.x,t.z-q.z)<3.2&&!absent(w,t.personKey))
+    if(e.step.do==='ask'&&hypot(t.x-q.x,t.z-q.z)<=talkReach&&!absent(w,t.personKey))
      consider(.8,t,{focus:true,text:'Knock for '+t.name,go:()=>showStep(e,null,null)})
     continue
    }
@@ -301,11 +301,11 @@ export function createJobs(g,api){
  function event(m){
   if(m.op==='offer'){
    offered.set(m.id,{...m,until:performance.now()+300000})
-   g.places?.say?.(m.title,m.name+' has taken this on. You can do it together.',{kind:jobById(m.id)?.main?'Main story':'Side quest',time:7,note:'Stand beside '+m.name+' to join, or join in the menu',aside:true})
+   g.places?.say?.(m.title,m.name+' has taken this on. You can do it together.',{kind:jobById(m.id)?.main?'Main story':'Side quest',reading:true,time:7,note:'Stand beside '+m.name+' to join, or join in the menu',aside:true})
   }
   if(m.op==='done'&&g.mode!=='dialog'){
    const gain=bundleText(m.reward)
-   g.places?.say?.(m.title,m.after||'Job complete.',{kind:'Completed',time:7,note:gain?'Received '+gain:''})
+   g.places?.say?.(m.title,m.after||'Job complete.',{kind:'Completed',reading:true,time:7,note:gain?'Received '+gain:''})
   }
  }
 
