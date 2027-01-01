@@ -88,7 +88,7 @@ export const hulls={
  packet:{name:'Runed Airship',tier:7,role:'cargo',people:'dwarf',mph:62,wood:15,metal:14,kind:'steam',cost:1580,
   L:31,B:6.9,H:1.8,turn:25,mass:84,hp:610,guns:2,hands:16,cargo:30,draft:1.2,fore:-.2,steam:true,plant:'airship',guard:1.75,masts:[[-.33,13]],
   cut:{castle:.7,bow:2.6,tail:.24,sheer:.7,keel:.75},house:{at:.02,w:.23,d:.17},airship:true,need:'master',
-  desc:'Steam for her wheels and runes for lift. Keep clear of storms.'},
+  desc:'Steam for her screws and runes for lift. Keep clear of storms.'},
 }
 for(const h of Object.values(hulls)){
  h.speed=h.mph*.44704

@@ -48,7 +48,7 @@ export function openHold(root,b,k,{w,d,z,y}){
 // --- Steam ---------------------------------------------------------------------
 export function* steamworks(root,b,k,[,paint,trim],deck,lights,tie){
  const {L,B,width,half}=k,{at,w,d}=k.h.house,hz=L*at,W=B*w,D=L*d,big=L>24,y=deck.deck(0,hz/half)-.02,tall=big?2.35:k.h.plant?2.08:1.95
- const top=y+tall,open=k.h.airship===true,tug=k.h.plant==='tug',screw=tug
+ const top=y+tall,open=k.h.airship===true,tug=k.h.plant==='tug',screw=tug||open
  const engine=k.h.plant?yield* engineRoom(root,b,k.h,y,top,paint,trim,yard(),tie):null
  if(!engine&&big)wheelhouse(b,0,hz,W,D,y,tall,0x55301d)
  else if(!engine){

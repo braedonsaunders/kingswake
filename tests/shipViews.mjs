@@ -4,7 +4,7 @@ import {hulls,vessel} from '../shared/navy.js'
 import {writeFileSync} from 'node:fs'
 process.env.VITE_DIAG='1'
 const list=process.env.HULLS?.split(',')||Object.keys(hulls)
-const ship=k=>({...vessel(1,{id:'west',x:-17000,z:1500},k),name:hulls[k].name,powder:true,active:true,anchor:false,sail:3,canvas:1,speed:6,grace:1e9,ambush:1e9,total:9000})
+const ship=k=>({...vessel(1,{id:'west',x:-17000,z:1500},k),name:hulls[k].name,powder:true,active:true,anchor:false,sail:3,canvas:1,trim:60,speed:6,grace:1e9,ambush:1e9,total:9000})
 const v=await voyage('ships',({w,p})=>{
  w.time=675;p.travel=null;p.shipless=false;p.atYard=false
  Object.assign(p.ship,ship(list[0]))

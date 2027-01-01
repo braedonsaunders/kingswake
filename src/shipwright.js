@@ -24,7 +24,7 @@ import {shipCabin,companionway} from './shipCabin.js'
 import {cabinOf} from '../shared/cabins.js'
 import {mix,add,cross,norm,hash,band,moulding,lathe,slab,ringed,rail,wale,bead,scale} from './timbers.js'
 export * from './timbers.js'
-import {quarterStores,form,stowage,lowerDeck,bowsprit,spars,shrouds,windlass,partners} from '../shared/hullDeck.js'
+import {machinery,quarterStores,form,stowage,lowerDeck,bowsprit,spars,shrouds,windlass,partners} from '../shared/hullDeck.js'
 import {sinkingTime,pi,clamp,damp,liveries,specs,gunAt,sailing,apparentWind,windAt,wrap} from '../shared/navy.js'
 import {profile,carving,rails,lanternCap,stitch} from './shipCarving.js'
 import {steamworks,openHold} from './workboats.js'
@@ -386,7 +386,17 @@ function* decks(b,s,k,ports){
  // openHold measures its load from .55 below the upper rim.
  const {w,d,hole,x=0,open,flush}=stowage(s.hull),hz=L*hole,hy=deck(0,hz/half)-.005
  const m=b.at(x,hy,hz),lip=flush?.02:.15
- if(!open&&!a){
+ if(k.sealed){
+  // A flush bronze hatch dogged to its seat, with no drain through the deck.
+  m.round('plain',iron,0,0,0,w+.11,.05,d+.11,24)
+  m.round('gilt',brass,0,.05,0,w+.06,.035,d+.06,24)
+  m.round('plain',0x235052,0,.085,0,w-.02,.014,d-.02,24)
+  for(let i=0;i<10;i++){
+   const a=i*tau/10
+   m.round('brass',brass,(w-.055)*cos(a),.09,(d-.055)*sin(a),.036,.029,.036,6)
+  }
+  for(const v of sides)m.beam('gilt',brass,[-.22,.112,v*.15],[.22,.112,-v*.15],.043)
+ }else if(!open&&!a){
   for(const e of sides){m.box('oak',dark,e*w,0,0,.1,lip,d*2+.1);m.box('oak',dark,0,0,e*d,w*2-.1,lip,.1)}
   m.face('plain',0x090706,[-w,lip*.3,d],[w,lip*.3,d],[w,lip*.3,-d],[-w,lip*.3,-d])
   const nx=round(w*2/.135),nz=round(d*2/.135)
@@ -1856,7 +1866,30 @@ function skyRig(root,b,k,palette,own,lights){
  }
  for(let i=0;i<10;i++)b.tube('oak',ivory,Array.from({length:37},(_,j)=>at(1.5*j-27,i*tau/10)),.11,7)
  const runes=new Mason(),propellers=[]
+ // The boiler casing can be seen through the open gallery. Keep the
+ // grate on the same axis and inside the same bore as the real firebox.
+ const {z:centre,r:reach,bore}=machinery(k.h)
+ const furnace=centre-reach*.58
  for(const e of sides){
+  for(let j=0;j<7;j++){
+   const a=(j-3)*.33
+   const u=e*(bore+.014)*cos(a),v=furnace+bore*sin(a)
+   runes.tube('coals',0xffb53a,[[u,k.H+.39,v],[u,k.H+1.17,v]],.042,7)
+  }
+  // Keel shoes, lower gallery ports and an iron sheer strake.
+  const shoe=[]
+  for(let j=-12;j<=12;j++){
+   const t=j/13
+   shoe.push(k.skinAt(e,t,.12,.08))
+   if(j%2||abs(j)>9)continue
+   const q=k.skinAt(e,t,.675,.17)
+   const m=b.at(...q,e*pi/2)
+   m.tube('brass',brass,[[0,0,-.23],[0,0,.13]],.328,16)
+   m.tube('cabin',0xffbd69,[[0,0,.13],[0,0,.17]],.26,16)
+   m.beam('plain',steel,[-.28,0,.18],[.28,0,.18],.046)
+   m.beam('plain',steel,[0,-.28,.18],[0,.28,.18],.046)
+  }
+  b.tube('plain',steel,shoe,.23,10)
   for(let i=-3;i<=3;i++){
    const z=i*4.5,x=e*k.width(z/k.half),y=k.sheer(z/k.half)+.45
    const foot=at(z,e>0?-.64:pi+.64)
@@ -1896,12 +1929,14 @@ function skyRig(root,b,k,palette,own,lights){
   propellers.push(wheel)
   lights.push(['halo',e*1.53,k.H+.97,0,3.7])
  }
- const rune=palette.lit.clone()
- rune.emissive.setHex(0x25dcff);own.push(rune)
- root.add(freezeLocal(runes.finish({...palette,lit:rune})))
+ const rune=glazing({name:'Ship · lift',color:0x395151,emissive:0x25dcff})
+ const coals=glazing({name:'Ship · firebox',color:0xaa3511,emissive:0xff6f1a})
+ own.push(rune,coals)
+ root.add(freezeLocal(runes.finish({...palette,lit:rune,coals})))
  return (s,t,dt)=>{
   const work=clamp(abs(s.speed)/12+(s.ballast?.7:0),0,1)
   const power=clamp((s.lift||0)/8+(s.ballast?.26:0),0,1)
+  coals.emissiveIntensity=s.unlit?0:1.6+work+.25*sin(t*9)
   rune.emissiveIntensity=.015+power*(2.3+.46*sin(t*2))
   bag.material.emissiveIntensity=.04+.12*power
   for(const [i,o] of propellers.entries())o.rotation.z+=(i?1:-1)*dt*(work*2.15+power*.56)
