@@ -7,6 +7,7 @@ import {fileURLToPath} from 'node:url'
 // the exact same road samples even though its place registry lacks these IDs.
 const dir=process.cwd(),tag=process.env.TAG||'new'
 const survey=resolve(process.env.SURVEY_FILE||'output/roadside-routes.json')
+const approach=Number(process.env.APPROACH||161),duration=Number(process.env.RIDE_MS||19900)
 const fixture=fileURLToPath(new URL('./roadsideRideFixture.mjs',import.meta.url))
 const {voyage}=await import(dir+'/tests/harness.mjs')
 const {siteById,toWorld}=await import(dir+'/shared/sites.js')
@@ -29,7 +30,7 @@ else stops=stops.map(([id,room])=>{
   const l=roadLines[r.road],S=l.S,p=l[3],length=S.at(-1)
   const options=[]
   for(const dir of [1,-1]){
-   const at=r.at-161*dir
+   const at=r.at-approach*dir
    if(at<0||at>length)continue
    const xy=d=>{
     const u=Math.max(0,Math.min(d,length))
@@ -39,7 +40,7 @@ else stops=stops.map(([id,room])=>{
    }
    const [x,z]=xy(at),[u,v]=xy(at+dir*8)
    const delta=hypot(x-s.x,z-s.z)
-   const score=delta>Math.max(s.r+80,155)?hypot(x-r.x,z-r.z):0
+   const score=delta>Math.min(approach-6,Math.max(s.r+80,155))?hypot(x-r.x,z-r.z):0
    options.push({x,z,yaw:atan2(u-x,z-v),pitch:0,score,delta})
   }
   start=options.sort((a,b)=>b.score-a.score)[0]??start
@@ -92,7 +93,7 @@ try{
     await page.evaluate(()=>{window.track=[];window.driveFrames=[];window.riding=true;let t;function draw(n){if(t)driveFrames.push(n-t);const q=kw.walker;window.track.push([q.x,q.z]);t=n;if(window.riding)requestAnimationFrame(draw)}requestAnimationFrame(draw)})
     await page.keyboard.down('KeyW')
     await page.keyboard.down('ShiftLeft')
-    await wait(perf?19900:7200)
+    await wait(perf?duration:7200)
     await page.keyboard.up('ShiftLeft');await page.keyboard.up('KeyW')
     const now=await loc(),frames=await page.evaluate(()=>{window.riding=false;return window.driveFrames})
     assert(now[3]&&frames.length>0&&hypot(now[0]-prev[0],now[1]-prev[1])>10,'No mounted ride at '+id)

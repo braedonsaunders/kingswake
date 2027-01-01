@@ -205,7 +205,10 @@ export function makeSites(scene,chart,g,quality,renderer){
    if(!entry.far)entry.inside?.show(true)
    const nearR=s.crawler?340:s.settle?.floating?Math.max(s.r+170,220):s.settle?s.settle.detail??s.r+75:far
    if(entry.job)entry.outside?.show(true)
-   if(entry.far&&entry.job&&rangeHere>nearR)continue
+   // Start the village carpenter a few seconds before a galloping rider
+   // needs the full frontage. Keep the distant model up until then.
+   const prepareR=s.settle?.roadside&&!flying?nearR+85:nearR
+   if(entry.far&&entry.job&&rangeHere>prepareR)continue
    while(entry.job&&(first&&d<500||performance.now()-start<1.6)){
     if(entry.job.next().done)entry.job=null
     if(slice)yield
