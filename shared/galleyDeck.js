@@ -13,7 +13,7 @@ export const guards=[[-10.6,-4.5],[4.5,9.6]],guardX=6.95
 export const main={x:3.2,z0:-10.2,z1:16},office={z0:-10.05,z1:-5.3,door:[-9.0,-7.7]}
 export const prom={x:4.75,z0:-12.2,z1:17},saloon={x:3.1,z0:-8.7,z1:11.5,door:.72}
 export const roof={x:4.6,z0:-10.4,z1:12.7},house={x:1.55,z0:6.3,z1:9.1,door:.5}
-export const tread={x:-1.52,y:Y2+3.03,r:2.8,w:1.27},mast=-7.7
+export const tread={x:-2.26,y:Y2+3.03,r:2.8,w:1.27},mast=-7.7
 export const bridge={x:0,z:house.z0+1.46,y:Y2}
 // foot, head: [z, y]; x0, x1 how wide.
 export const stairs=[
@@ -43,7 +43,7 @@ export const solid=[
  ],
  [ // The roof: stern castle, mast and treadwheel.
   wall(-house.x,house.z0,house.z1),wall(house.x,house.z0,house.z1),across(house.z0,-house.x,house.x),across(house.z1,-house.x,-house.door),across(house.z1,house.door,house.x),[-.6,.6,house.z0+.1,house.z0+.95],
-  [-.46,.46,mast-.46,mast+.46],[tread.x-tread.w-.12,tread.x+tread.w+.12,-3.1,3.1],[-.16,.51,-.58,.58]
+  [-.46,.46,mast-.46,mast+.46],[tread.x-tread.w-.12,tread.x+tread.w+.12,-3.1,3.1],[tread.x+tread.w,tread.x+tread.w+.74,-.58,.58]
  ]
 ]
 const R=.27
@@ -69,6 +69,8 @@ const blocked=(x,z,level)=>{
 }
 // Walls stop a blade. A table does not.
 const walls=solid.map(l=>l.filter(([a,b,c,d])=>min(b-a,d-c)<.2))
+// Leave room for a face in front of the braces when speaking to the drover.
+walls[2].push([tread.x-tread.w-.3,tread.x+tread.w+.4,-2.85,2.85])
 export function unwalled(a,b){
  if(abs(a.y-b.y)>1.5)return false
  const f=standing(a.x,a.z,a.y+.1,0),l=f&&f[1]%1===0?walls[f[1]]:null,n=ceil(hypot(b.x-a.x,b.z-a.z)/.1)

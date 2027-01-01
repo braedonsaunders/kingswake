@@ -12,7 +12,7 @@ export function muster(id){
   ['player','sailor',{...band[1],l:1},'lute','lute'],
   ['purser',lady(id)?'maid':'clerk',null,'tally'],
   ['hand','sailor',{x:4.5,z:-5.3,l:0,a:-Math.PI/2},'idle'],
-  ['drover','docker',{x:1.03,z:-1.62,l:2,a:1.9},'idle']
+  ['drover','docker',{x:1.55,z:-2.12,l:2,a:2.08},'idle']
  ].map(([role,as,at,clip,prop])=>({role,key:role==='drover'?'hand2':role,as,at,clip,prop}))
 }
 export function relief(b,key,t){
