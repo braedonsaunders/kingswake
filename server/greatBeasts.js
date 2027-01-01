@@ -1,3 +1,5 @@
+import {floats} from '../shared/skiffs.js'
+import {carry,carryHit} from './longCarry.js'
 import {followStep,double} from './borrowedStep.js'
 import {borrow,borrowerHit,roost,releaseShadow} from './borrower.js'
 import {readJob} from '../shared/jobs.js'
@@ -66,7 +68,7 @@ export function surveyDens(game,players){
  for(const [kind,a] of Object.entries(dens)){
   if(a.ice)continue
   const id='den:'+kind+'/0',e=hunt.animals[id]
-  const local=players.filter(q=>q.hp>0&&!q.down&&(!q.row&&!q.swim||a.water)&&!q.aboard&&!q.deck&&distance(q,a)<a.r+80)
+  const local=players.filter(q=>q.hp>0&&!q.down&&(!q.row&&(!q.swim||a===dens.longcarry&&e?.target)||a.water)&&!q.aboard&&!q.deck&&distance(q,a)<a.r+80)
   // A boat caught in the line turns the shell towards the rescuer.
   // Ordinary hunts and passing boats outside this rescue keep their rules.
   if(kind==='vesksnapper'&&e)e.punt=local.some(q=>{
@@ -83,7 +85,7 @@ export function surveyDens(game,players){
    const book=game.world.active.get(q.id)?.jobs
    return Object.keys(book?.open||{}).some(id=>readJob(id,book)?.step?.den===kind)
   })
-  const season=(denSeason(game.t,a,now,game.world.w)||tracked||(a===dens.borrower||a.fog&&a.hollow)&&e?.target)&&!refuge(game.world,a,a.water)
+  const season=(denSeason(game.t,a,now,game.world.w)||tracked||(a===dens.borrower||a.dawn||a.fog&&a.hollow)&&e?.target)&&!refuge(game.world,a,a.water)
   const wanted=a.deep?deepWatch(game,a,kind,e):season&&(!a.elder||clearDen(game,a))&&(!(a.wood||a.hollow)||wildGround(w,a))&&local.some(q=>{
    const gift=remembered(game.world.active.get(q.id),kind)
    return !gift||kind==='hollowking'&&!gift.antler
@@ -210,6 +212,11 @@ export function bloodAction(world,p,a){
   if(gift.burst){
    if(p.untilBlood>now||p.nextGift>now)return
    const until=now+gift.burst
+   if(p.blood==='drykeel'){
+    const v=world.w.province,s=q?.row&&v.skiffs?.[q.row]
+    if(!s||q.seat||s.cave||s.tied||s.y||s.portage||!floats(world.atlas,v,s))return world.msg('Take the oars in open water first.','',p.id)
+    s.portage={x:s.x,z:s.z,yaw:s.yaw,by:p.id,until}
+   }
    if(p.blood==='borrowedstep'&&!double(world,p,until))return
    if(p.blood==='rootsnare'&&!snare(world,p,until))return world.msg('Look at soil or a foe standing on it.','',p.id)
    if(p.blood==='windcall'){
@@ -293,6 +300,7 @@ function turn(e,now){
 }
 export function hideDamage(e,p,n,now,game,melee,kind){
  const h=dens[e.den]
+ if(e.den==='longcarry')return carryHit(game,e,p,n,melee,kind)
  if(e.den==='borrower')return borrowerHit(e,p,n,now,melee,kind)
  if(melee&&(e.den==='frostking'||e.den==='icewight')&&awake(game.world.active.get(p.id),'winterblood',now)){
   delete game.w.fracture
@@ -589,6 +597,7 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
  }
  if(!p||refuge(game.world,p,home.water)||!home.water&&shelter(game.w,p)||distance(e,home)>home.r||distance(p,home)>home.r){
   calm(e);e.calmness=1;e.wait=0
+  if(home===dens.longcarry){delete e.aim;return}
   if(home===dens.borrower){releaseShadow(game,e);roost(game,e);return}
   if(home.hollow){delete e.mirrors;delete e.aim;e.stage=0}
   if(home.wood){
@@ -607,6 +616,7 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
   calm(e);e.next=now+.8
   return circle(game,e,a,d,9,stride)
  }
+ if(home===dens.longcarry&&e.target)return carry(game,e,p,players,refs,stride,finish)
  if(home===dens.borrower&&e.wind)return borrow(game,e,p,refs,finish)
  if(e.wind){
   if(e.move==='crosswind'){
@@ -640,6 +650,7 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
   }
  }
  e.target=p.id
+ if(home===dens.longcarry)return carry(game,e,p,players,refs,stride,finish)
  if(spider)e.stage=e.burn||e.hp<e.maxHp*.48?2:1
  if(home.wood)e.sit=false
  if(e.warn>now){e.yaw=a;e.calmness=min(1,(e.warn-now)/1.45);return}

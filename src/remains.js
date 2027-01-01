@@ -129,7 +129,7 @@ function rest(b,age,g,scene,base){
   if(!animal)return
   root.add(animal.group)
   animal.group.rotation.y=b.angle
-  const duration=animal.bones?.arm1?(b.kind==='entling'?.55:animal.bones.chain?1.36:3.32):.74
+  const duration=b.kind==='longcarry'?2.1:animal.bones?.arm1?(b.kind==='entling'?.55:animal.bones.chain?1.36:3.32):.74
   let landed=age>=duration
   return {root,dispose:()=>animal.dispose(),advance(t,dt,d){
    if(!landed&&t>=duration&&duration>1&&d<50){
@@ -138,7 +138,7 @@ function rest(b,age,g,scene,base){
     g.shake?.(.28*max(0,1-d/40))
    }
    landed=t>=duration
-   animal.update(min(t,duration),dt,0,{fall:min(1,t/duration),plates:b.plates,side:b.id%2?1:-1},d)
+   animal.update(min(t,duration),dt,0,{fall:min(1,t/duration),plates:b.plates,bows:b.bows,side:b.id%2?1:-1},d)
   }}
  }
  const u=watches[b.port]&&uniform(b.actor,new T.Color(watches[b.port].colour).offsetHSL(0,-.22,-.08).getHex())

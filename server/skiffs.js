@@ -1,6 +1,6 @@
 import {bowLike} from '../shared/weapons.js'
 import {awake} from '../shared/greatBeasts.js'
-import {snapper} from '../shared/skiffs.js'
+import {snapper,dryHeight,floats} from '../shared/skiffs.js'
 import {armedAtOars} from '../shared/waterMeetings.js'
 import {stoppedByChain} from '../shared/sluice.js'
 import {tieSkiffToMovingSite,carrySkiffOnMovingSite,isTiedToMovingSite,movingSiteCraftAt,syncMovingSiteRide} from '../shared/movingSites.js'
@@ -116,6 +116,19 @@ function move(world,p,a){
  const credit=allowance(world,p,(awake(p,'bloodcurrent',now)?top*1.65:top)*rowingPace(s,Math.atan2(dx,-dz)),true)
  if(d>credit.limit+.15)return correct(world,p,'row speed',s)
  if(stoppedByChain(world.w.province,s,a,hull))return correct(world,p,'chain',s)
+ if(s.portage){
+  if(s.portage.by!==p.id||!awake(p,'drykeel',now))return correct(world,p,'dry keel',s)
+  const steps=Math.max(1,Math.ceil(d/.48))
+  let y=s.y||0
+  for(let i=1;i<=steps;i++){
+   const at={x:s.x+dx*i/steps,z:s.z+dz*i/steps,yaw}
+   const h=dryHeight(world.atlas,world.w.province,at)
+   if(h===null||h>y+.68)return correct(world,p,'bank',s)
+   y=h
+  }
+  s.y=y
+  if(!y&&floats(world.atlas,world.w.province,{x,z,yaw,y}))Object.assign(s.portage,{x,z,yaw})
+ }
  credit.spend(d)
  const arm=v=>Number.isFinite(v)?Math.round(Math.max(-1,Math.min(1,v))*10)/10:0
  Object.assign(s,{x:tidy(x),z:tidy(z),yaw:tidy(Math.atan2(Math.sin(yaw),Math.cos(yaw))),v:Number.isFinite(a.v)?Math.round(Math.max(-4,Math.min(top,a.v))*10)/10:0,l:arm(a.l),r:arm(a.r),at:now})
@@ -139,6 +152,21 @@ export function tickSkiffs(world){
  const all=world.w.province.skiffs,now=world.w.time,st=world.w.province.sites?.state
  if(all)for(const id in all){
   const s=all[id]
+  // Restore the last floating position on interruption. Guests, the
+  // player's goods and the boat itself stay together.
+  if(s.portage){
+   const a=s.portage,p=world.active.get(a.by)
+   if(a.until<=now||p?.travel?.row!==id||p.travel.seat||p.down||!awake(p,'drykeel',now)){
+    delete s.portage
+    if(s.y||!floats(world.atlas,world.w.province,s)){
+     Object.assign(s,{x:a.x,z:a.z,yaw:a.yaw,y:0,v:0,l:0,r:0})
+     for(const o of world.active.values())if(o.travel?.row===id){
+      sit(world,o,id,s,o.travel.seat||0)
+      correct(world,o,'dry keel',s)
+     }
+    }
+   }
+  }
   if(isTiedToMovingSite(s)){
    carrySkiffOnMovingSite(s,now,st)
    for(const p of world.active.values())if(p.travel?.row===id)sit(world,p,id,s,p.travel.seat||0)
