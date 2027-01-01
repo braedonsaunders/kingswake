@@ -25,8 +25,10 @@ export function anchorYards(lots,plot,level,homes){
   wall(p.inside.desk,.28,1.96,.98)
   wall(p.inside.desk+.32,1.17,.48,.51)
  }
+ // Only the four staffed benches have a shift in the street plan.
  function yard(work,x,z,w,d,solids){
-  lots.push({type:'workyard',work,x,y:level(x,z),z,w,d,a:0,solids})
+  const type=['weigh','sail','winch','chain'].includes(work)?'workyard':'yardFitting'
+  lots.push({type,work,x,y:level(x,z),z,w,d,a:0,solids})
   for(const [u,v,width,depth] of solids)plot(x+u,z+v,width,depth,true)
  }
  // A covered market with two through lanes and a crossing between bays.

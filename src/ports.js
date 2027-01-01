@@ -48,6 +48,7 @@ function draw(b,p,who,k,d){
  const m=b.at(p.x,p.y,p.z,p.a),[own,l]=who(p)
  m.style=l.style
  switch(p.type){
+  case 'yardFitting':
   case 'workyard':workyard(m,p,k);break
   case 'dwelling':homeRoom(m,p.home,who(p.home)[1]);break
   case 'house':
