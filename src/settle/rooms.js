@@ -66,7 +66,7 @@ function interiorLook(b,look,place,seed){
  const floors=FLOOR_SETS[(seed+h1)%FLOOR_SETS.length]
  const trimCol=ext==='log'?0x5a3e28:(look?.trim&&((look.trim>>16)&255)>180?0x6a4930:(look?.trim||0x543a26))
 
- // A brick exterior shows brick or plaster+wainscot inside — never raw red wood.
+ // Leave the rubble core visible in working rooms.
  if(ext==='brick'){
   const showBrick=t==='smithy'||t==='mill'||(seed%3===0)
   const rawLower=showBrick&&(t==='smithy'||t==='mill')
@@ -1001,8 +1001,8 @@ function furnishInn(kit,m,b,sp,ctx,il){
 
  const hx=hearth?hearth.x:X*.5,hz=hearth?hearth.z:-Z+.32
  const ry=roofHeightAt(hx,hz,w,d,h,ridge,frontGable,gambrel)
- const hMat=(il.lower==='brick'||seed%2===0)?'brick':'rock'
- const hCol=hMat==='brick'?0x764336:0x867e72,hCol2=hMat==='brick'?0x693b30:0x7a7368
+ const hMat=il.lower==='brick'?'stone':'rock'
+ const hCol=0x867e72,hCol2=0x7a7368
  // Stone hearth slab + wrought-iron fender rail
  contactShadow(m,hx,hz+.24,2.35,1.2,fy,.06)
  m.box('rock',0x6e675e,hx,fy,hz+.28,2.32,.06,1.16,.84)
@@ -1397,10 +1397,10 @@ function furnishSmithy(kit,m,b,sp,ctx,il){
  const {seed,ridge,frontGable,gambrel,hearth}=ctx
  const hx=hearth?hearth.x:-X+.9,hz=hearth?hearth.z:-Z+.55
  const ry=roofHeightAt(hx,hz,w,d,h,ridge,frontGable,gambrel)
- const fMat=(il?.lower==='brick'||seed%2===1)?'brick':'rock'
- const fCol=fMat==='brick'?0x6f3e32:0x746d63,fCol2=fMat==='brick'?0x5e3328:0x635d54
+ const fMat=il?.lower==='brick'?'stone':'rock'
+ const fCol=0x746d63,fCol2=0x635d54
 
- // 1. Stone/brick blacksmith forge hearth, glowing coal bed, iron hood & full-height flue
+ // 1. Stone blacksmith forge hearth, glowing coal bed, iron hood & full-height flue
  contactShadow(m,hx,hz+.22,1.88,1.42,fy,.07)
  m.box(fMat,fCol,hx,fy,hz+.24,1.64,.9,1.22,.82)
  m.box('rock',0x555049,hx,fy+.88,hz+.24,1.74,.065,1.3,.86)
@@ -1410,7 +1410,7 @@ function furnishSmithy(kit,m,b,sp,ctx,il){
  m.fire(hx,fy+1.04,hz+.28,1.05)
  m.effect('ember',hx,fy+.98,hz+.3,.54,.24)
  m.effect('halo',hx,fy+1.25,hz+.34,2.9)
- // Sloped wrought-iron forge hood supported on iron straps, rising cleanly into brick/stone flue (clear of left window)
+ // Sloped wrought-iron forge hood supported on iron straps, rising cleanly into stone flue (clear of left window)
  for(const fx of sides)m.beam('plain',0x242220,[hx+.04+fx*.62,fy+.94,hz+.78],[hx+.04+fx*.42,fy+1.98,hz+.36],.045,.045)
  m.box('plain',0x252321,hx+.04,fy+1.66,hz+.2,1.36,.36,1.04,.76)
  m.box('plain',0x1f1d1b,hx+.04,fy+2.02,hz+.08,1.08,.32,.8,.74)
@@ -2018,7 +2018,7 @@ function furnishSugarshack(kit,m,b,sp,ctx,il){
 
  // A pair of kettles boiling down sap over the fire.
  contactShadow(m,ex,ez,1.38,2.16,fy,.06)
- m.box('brick',0x8a4233,ex,fy,ez,1.28,.82,2.06,.84)
+ m.box('rock',0x705d4a,ex,fy,ez,1.28,.82,2.06,.84)
  m.box('rock',0x6c665d,ex,fy+.8,ez,1.34,.045,2.12,.86)
  m.box('plain',0x201e1c,ex,fy+.16,ez+1.03,.74,.48,.04,.74)
  m.box('plain',0x3b2012,ex,fy+.26,ez+1.05,.48,.22,.02,.88)
@@ -2240,7 +2240,7 @@ function furnishBandstand(kit,m,b,sp,ctx){
   m.box('oak',0x5a4028,x,h-.1,z,W,.12,D,.85)
  }
  m.tube('plain',0x242220,[[0,h+ridge-.05,0],[0,h-.08,0]],.012,5)
- rushes(m,0,sy+.004+.016,.35,2.0,1.3,0)
+ rushes(m,0,sy+.02,.35,2.0,1.3,0)
  for(const f of sides){
   m.facets('oak',walnut,f*1.62,sy,-.22,.21,.39,.24,10)
   m.facets('canvas',cream,f*1.62,sy+.39,-.22,.25,.063,.25,10)
