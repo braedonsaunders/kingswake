@@ -34,7 +34,7 @@ test('each people has eight stable adult parts, an elder and a child',()=>{
   }
   for(const kind of ['lad','cub','lass'])assert.equal(introduction({people,kind}).slot,people+'-young')
   for(const kind of ['crone','elder'])assert.equal(introduction({people,kind}).slot,people+'-old')
-  for(const [id,[,,note]] of Object.entries(cast))if(id.startsWith(people+'-')){
+  for(const [id,[,,note]] of Object.entries(cast))if(id.startsWith(people+'-')&&/-(?:[mf][1-4]|old|young)$/.test(id)){
    assert.ok(note.length>30)
    directions.add(note)
   }

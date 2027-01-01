@@ -255,7 +255,7 @@ export const poses={
   b.armL.rotation.x=.62+.12*l;b.elbL.rotation.x=.75+.5*l;b.armR.rotation.x=.62+.12*r;b.elbR.rotation.x=.75+.5*r
   q.grasp(-1,.8);q.grasp(1,.8);b.head.rotation.x=.1+.1*sin(t*7.6)
  },
- sing(b,t){const s=.5+.5*sin(t*.7);b.armR.rotation.set(.6+.5*s,0,-.5-.3*s);b.elbR.rotation.x=.5;b.armL.rotation.set(.35,0,.35+.2*s);b.elbL.rotation.x=.8;b.head.rotation.x=.16+.08*sin(t*3);b.chest.rotation.y=.2*sin(t*.6)},
+ sing(b,t){acts.sing({R:{a:b.armR,e:b.elbR},L:{a:b.armL,e:b.elbL},head:b.head,chest:b.chest},t)},
  dance(b,t,q){
   acts.dance(b,t)
   q.grasp(-1,.35);q.grasp(1,.37)

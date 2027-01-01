@@ -1,4 +1,5 @@
 import test from 'node:test'
+import {play} from './greatHunts.mjs'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
 import {launch} from '../shared/skiffs.js'
@@ -27,13 +28,10 @@ function water(n=1,ship=false){
 }
 
 test('a crew can beat Iron-Jaw with one tick of delay on every cast, and a later crew gets a whole fish',()=>{
- const {world,w,tick,people,e}=water(2)
+ const {world,w,crew:people}=play('ironjaw')
+ const e=()=>w.province.tracks['den:ironjaw/0']
+ const tick=n=>{while(n-->0)world.tick()}
  assert.ok(e().maxHp>dens.ironjaw.quarry.hp)
- for(let i=0;i<560&&e()?.hp;i++){
-  const cast=e().open>w.time
-  tick()
-  if(cast)for(const p of people)world.action(p,{type:'blood',harpoon:true})
- }
  for(const p of people){
   assert.ok(p.gifts.bloodcurrent)
   assert.equal(p.gear.scalebuckler,9)
@@ -43,7 +41,7 @@ test('a crew can beat Iron-Jaw with one tick of delay on every cast, and a later
  tick(128);assert.ok(!e())
  const p=world.add('third','third')
  p.travel={...people[0].travel,row:'third'}
- w.province.skiffs.third={...w.province.skiffs.canoe0}
+ w.province.skiffs.third={...w.province.skiffs[people[0].travel.row]}
  tick(7);assert.equal(e().hp,e().maxHp)
 })
 
@@ -86,7 +84,6 @@ test('a sleeping boat and a new claim cancel a strike before it lands',()=>{
 })
 
 import {bell,ringStones,ringFloor} from '../shared/greatBeasts.js'
-import {walkable} from '../shared/lakeside.js'
 import {fogAt} from '../shared/fog.js'
 
 test('a hunter can dive without taking a step as the bell stones flood, then stand on the ebb',()=>{
@@ -109,7 +106,7 @@ test('a hunter can dive without taking a step as the bell stones flood, then sta
  assert.equal(p.travel.y,ringFloor(at.x,at.z))
 })
 
-test('the submerged bell answers only in night fog, and the tide carries two hunters off the stone',()=>{
+test('the submerged bell answers only in night fog',()=>{
  const world=new World(),{w}=world,home=dens.drowned
  const people=['one','two'].map(k=>{
   const p=world.add(k,k)
@@ -125,26 +122,14 @@ test('the submerged bell answers only in night fog, and the tide carries two hun
  ring()
  const e=guardian()
  assert.ok(e)
- const seen=new Set()
- for(let i=0;i<960&&e.hp;i++){
-  const cast=e.open>w.time
-  world.tick()
-  for(const [k,o] of people.entries()){
-   const q=o.travel,stone=ringStones[k+(e.wind&&e.wind-w.time<1?3:0)]
-   const x=home.x+stone.x,z=home.z+stone.z
-   if(i===0){q.depth=0;q.y=-.59}
-   if(!e.flooded||e.tide<1||!q.swim)walkable(world.atlas,q,x,z,w.province)
-   if(e.tide>1.85&&q.swim)q.depth=1
-   if(cast){
-    seen.add(q.swim?'swim':'stone')
-    world.action(o,{type:'blood',harpoon:true})
-   }
-  }
- }
- assert.ok(Number.isFinite(ringFloor(p.travel.x,p.travel.z)))
+})
+
+test('a pair can follow the tide and strike from both water and stone',()=>{
+ const {e,crew:people}=play('drowned')
  assert.equal(e.hp,0)
- assert.equal(seen.size,2)
+ assert.ok(e.dived&&e.stood)
  for(const o of people){
+  assert.ok(Number.isFinite(ringFloor(o.travel.x,o.travel.z)))
   assert.ok(o.gifts.deepcurrent)
   assert.ok(o.goods.nsteel+o.held.nsteel>=4)
  }

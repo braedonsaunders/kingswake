@@ -140,6 +140,13 @@ const buckskin=()=>{
 const eye=new T.Vector3(),local=new T.Vector3(),inverse=new T.Matrix4(),clip=new T.Matrix4()
 const frustum=new T.Frustum(),sphere=new T.Sphere(),corner=new T.Vector3(),half=new T.Vector3()
 let fine=1
+// Squared projected radius for the two transitions. Preserve the finest
+// cut in reach of the player even for a small prop.
+const propBands=[.0064,.000625,.0000022],originalBands=[.0036,.00022,.0000022],protectedRange=[9,17,0]
+export function propDistance(radius,fine,j){
+ const r=radius/fine
+ return Math.min(r/Math.sqrt(originalBands[j]),Math.max(protectedRange[j],r/Math.sqrt(propBands[j])))
+}
 export const detail=q=>{fine=q==='high'?.72:q==='low'?1.7:1}
 class Goods extends T.BatchedMesh{
  constructor(list){
@@ -233,10 +240,10 @@ class Goods extends T.BatchedMesh{
   scan:for(let i=0;i<lods.length;i++){
    if(broken&&this.broken.has(i))continue
    const j=i*4,cx=balls[j],cy=balls[j+1],cz=balls[j+2],r=balls[j+3]
-   const near=r*r/((cx-x)**2+(cy-y)**2+(cz-z)**2+1e-6)*invFine2
+   const distance=(cx-x)**2+(cy-y)**2+(cz-z)**2+1e-6,near=r*r/distance*invFine2
    if(near<cutoff)continue
    for(const p of planes)if(p.normal.x*cx+p.normal.y*cy+p.normal.z*cz+p.constant<-r)continue scan
-   const [start,count]=lods[i][shadow?2:near>.0036?0:near>.00022?1:2]
+   const [start,count]=lods[i][shadow?2:near>(distance<81?originalBands[0]:propBands[0])?0:near>(distance<289?originalBands[1]:propBands[1])?1:2]
    starts[n]=start*4;counts[n]=count
    if(ids[n]!==i){ids[n]=i;same=false}
    n++
@@ -504,6 +511,15 @@ function geometryOf(name,close=false,above=null){
   cuts.set(key,g)
  }
  return g
+}
+// Instance batches own their pose attributes and draw range. Keep the
+// cut's bounds too. Sorting an unbounded view would visit every vertex
+// in the goods library, even for a single wheelbarrow.
+export function propGeometryView(src){
+ const geo=new T.BufferGeometry()
+ for(const [key,value] of Object.entries(src.attributes))geo.setAttribute(key,value)
+ if(src.boundingSphere)geo.boundingSphere=src.boundingSphere.clone()
+ return geo.setIndex(src.index)
 }
 export function single(name,{close=false,lit=false,above=null,own=false}={}){
  const root=new T.Group()

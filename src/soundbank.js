@@ -20,6 +20,9 @@ export function lineKey(text,voice=''){
  return (4294967296*(2097151&b)+(a>>>0)).toString(36)
 }
 
+// Keep a replacement in the same streaming bucket as the plain text.
+export const partKey=(text,slot)=>lineKey(text,slot)+lineKey(text).slice(-1)
+
 // Two lines are started by name.
 export const story={
  arrival:['narrator','They came by night, through solid rock, and they took everybody. You were out on the water.'],

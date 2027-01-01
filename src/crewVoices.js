@@ -1,4 +1,7 @@
-import {crewCalls,crewCast,crewKey} from '../shared/crewCalls.js'
+import {crewPeople} from '../shared/watchPeople.js'
+import {readings,warmSpeech} from '../shared/strangers.js'
+import {lineKey} from './soundbank.js'
+import {crewCalls,crewCast,crewKey,muster} from '../shared/crewCalls.js'
 import {hulls} from '../shared/navy.js'
 import {lineOf,turnOf} from './sameEar.js'
 
@@ -28,6 +31,7 @@ export class CrewVoices{
  }
  hush(){
   this.busy=true
+  if(this.response?.chat)this.response=null
   if(this.item?.chat&&!this.item.over)this.sound.stop(this.item)
  }
  watch(g){
@@ -55,6 +59,11 @@ export class CrewVoices{
   const battle=q.fire||q.flood||q.board||q.lock||q.order==='gun'||t-q.hitAt<9||this.storm>.55||
    enemies?.some(e=>!e.merchant&&e.hp>0&&hypot(e.x-q.x,e.z-q.z)<700)
   if(battle||g.opening?.quiet||g.parley?.on||s.talking)this.hush()
+  if(this.response&&performance.now()>=this.response.when){
+   const {text,rank,until,chat,spot}=this.response
+   this.response=null
+   if(!s.talking&&!g.parley?.on&&performance.now()<until&&(!chat||!this.busy&&!spot.away))s.written(text,{rank})
+  }
   const turn=turnOf('chatter'+q.id,t,95),night=g.day<.3
   const left=g.players?.some(a=>a.id!==p.id&&a.ship?.id===q.id&&a.travel&&!a.travel.aboard&&
    !a.travel.deck&&hypot(a.travel.x-q.x,a.travel.z-q.z)>18)
@@ -84,7 +93,7 @@ export class CrewVoices{
  }
  leave(){
   if(this.item)this.sound.stop(this.item)
-  this.item=this.ship=this.last=null
+  this.response=this.item=this.ship=this.last=null
   this.rich=false
   // A fading voice still has a live panner for a quarter second.
   // Leave it at its last position, even if we board another ship.
@@ -94,6 +103,7 @@ export class CrewVoices{
  // Old voice banks still have the single calls at the wheel.
  redirect(kind,event,opts){
   if(!this.aboard(kind)||opts.single)return false
+  if(event===crewKey('enemy',0)&&!!muster(crewPeople(this.ship)))event='enemy'
   if(!Object.hasOwn(crewCalls,event))return false
   this.play(event,opts,()=>this.sound.bark(kind,event,{...opts,single:true}))
   return true
@@ -119,15 +129,19 @@ export class CrewVoices{
   if(!this.ship||!this.sound.master||!spoon)return false
   const dry=crewCalls.dry[0][1].endsWith(line)
   if(dry||spoon[1].endsWith(line))this.play(dry?'dry':'spoon',{take:day})
-  return !!this.sound.voiceList?.barks?.bosun?.[crewKey('spoon',0)]
+  return !!muster(crewPeople(this.ship))||!!this.sound.voiceList?.barks?.bosun?.[crewKey('spoon',0)]
  }
  async play(event,opts={},fallback){
   const s=this.sound,q=this.ship,chat=talk.has(event),rank=opts.rank??(chat?1:2)
-  if(!q||!s.master||s.talking||chat&&this.busy||s.game?.opening?.quiet)return
+  const people=crewPeople(q),roster=muster(people)
+  if(!q||!s.master&&!roster||s.talking||chat&&this.busy||s.game?.opening?.quiet)return
   const pairs=crewCalls[event],asked=performance.now(),turn=opts.turn??floor(this.time),quiet=event==='murmur'
-  const start=event==='spoon'?opts.take:lineOf(q.id,event,turn,pairs.length)
+  // One exchange per signal on the newer watches. Use the same
+  // cooldown key for every day of the spoon rotation.
+  const single=roster&&people!=='orc'
+  const start=single?0:event==='spoon'?opts.take:lineOf(q.id,event,turn,pairs.length)
   let roles,key
-  for(let j=0;j<(event==='spoon'?1:pairs.length);j++){
+  for(let j=0;j<(single||event==='spoon'?1:pairs.length);j++){
    const i=(start+j)%pairs.length,slots=[...pairs[i][0]].map(Number)
    if(slots.some(k=>k>=min(q.crew,hulls[q.hull]?.hands||0)))continue
    if(chat&&slots.some(k=>this.spots[k].away))continue
@@ -142,14 +156,30 @@ export class CrewVoices{
   }
   if(!roles)return
   const at=k=>this.spots[k].x!=null&&!this.spots[k].away?this.spots[k]:opts.at||q
-  const clips=await Promise.all(roles.map(async k=>{
-   const who=crewCast[k],line=(await s.ensureBarkSpeaker(who))?.[key]?.[0]
+  if(roster&&!readings[roster[0]])await warmSpeech(people)
+  if(roster&&!readings[roster[0]])return
+  if(roster&&!readings[roster[roles[0]]]?.[key])return
+  const words=roster&&roles.map(k=>readings[roster[k]][key][0].text)
+  const clips=await Promise.all(roles.map(async (k,i)=>{
+   if(!s.master)return
+   const who=roster?roster[k]:crewCast[k],line=roster?
+    (await s.ensureVoiceLines(words[i],who))?.lines[lineKey(words[i],who)]?.[0]:
+    (await s.ensureBarkSpeaker(who))?.[key]?.[0]
    if(!line)return
    const [file,seconds,text]=line
-   return {who,file,seconds,text,first:true,at:at(k)}
+   return {who,file,seconds,text:roster?words[i]:text,first:true,at:at(k)}
   }))
   if(q.id!==this.ship?.id||s.talking||chat&&this.busy||performance.now()-asked>1800)return
-  if(clips.some(c=>!c)){fallback?.();return}
+  if(clips.some(c=>!c)){
+   if(!roster){fallback?.();return}
+   if(this.heard.get(key)>asked-1200000||this.response?.rank>=rank)return
+   const secs=1.2+words[0].length/14
+   if(!s.written(words[0],{rank,secs}))return
+   const when=performance.now()+secs*1000
+   this.response={chat,rank,when,until:when+800,text:words[1],spot:this.spots[roles[1]]}
+   this.heard.set(key,asked)
+   return true
+  }
   const item={chat,clips,asked,rank,delay:opts.delay,cry:true,keep:true,subtitle:true,wait:0,
    v:chat?quiet?.69:.86:1.12+.28*this.storm,r:chat?quiet?30:42:115}
   return this.offer(item,key)

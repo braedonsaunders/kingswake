@@ -249,7 +249,7 @@ export class World{
   if(p.soar&&a.type==='soar')return soarAction(this,p,a)
   if(p.soar&&!['still','sign','look'].includes(a.type))return
   // The people with names are wherever the hour and the weather have sent them.
-  const near=p.travel&&townAt(this.atlas,p.travel.x,p.travel.z);if(near)attend(near,w.time)
+  const near=p.travel&&townAt(this.atlas,p.travel.x,p.travel.z);if(near)attend(near,w.time,'',w.province?.justice)
   if(a.type==='cards')return cardAction(this,p,a)
   // From a seat you can still reach your pack and the trunk behind you.
   if(!p.soar&&p.travel?.ride&&!(a.type==='soar'&&a.op==='up')&&!['transport','magic','still','look','goods','belt','pack','use','wear','site'].includes(a.type))return

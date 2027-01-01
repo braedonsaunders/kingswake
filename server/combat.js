@@ -38,7 +38,6 @@ import {breakFree} from './justice.js'
 import {guarded} from '../shared/medicine.js'
 import {dens,awake} from '../shared/greatBeasts.js'
 import {cutSilk} from './hollows.js'
-import {inPlace} from './deep.js'
 import {hideDamage} from './greatBeasts.js'
 import {hitAnimal,scatter,survey,tickHunt,leaveHunt} from './hunt.js'
 import {animalSpec,bodyHeight} from '../shared/hunt.js'
@@ -164,7 +163,6 @@ const breath=p=>(p.skills?.fighting||0)<3?1.6:(p.skills?.fighting||0)<6?.75:.35
 export function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
   if(e.submerged)return
   if(e.hp<=0)return
-  if(dens[e.den]?.deep&&(!(e.open>game.w.time)||e.den==='drowned'&&(!inPlace(e,p)||p.row)))return
   // Only a guard close enough to step between them can take a blow.
   // A bash, a counter or a shot from behind gets past the shield.
   if(e.escort&&!e.yield&&!e.leaving&&kind!=='counter'&&kind!=='riposte'&&kind!=='ram'&&kind!=='smash'){
@@ -223,7 +221,7 @@ export function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
       delete e.aim
       game.emit({type:'shoreHit',sound:'snap',at})
     }
-    if(e.den&&!e.index)n=hideDamage(e,p,n,game.w.time,game,!gun&&kind!=='pierce',kind)
+    if(e.den&&!e.index)n=hideDamage(e,p,n,game.w.time,game,!gun&&!bowLike(p.tool)&&kind!=='pierce',at.mend?'mend':kind)
     hitAnimal(game,e,p,n,p.tool==='knife'&&['cut','counter','heavy'].includes(kind))
     emit(game,kind,{id:p.id,enemy:e.id,beast:true,at,n,gun,head:head||undefined,wound,fatal:e.hp<=0})
     return
@@ -644,10 +642,13 @@ function defend(game,p,e,damage,move,from=e){
   if(move==='crush'&&e.danger==='hammer'){p.stagger=now+.9;p.stamina=0;p.guard=false}
   if((e.beast||move==='arrow')&&awake(game.world?.active?.get(p.id),'stoneskin',now))damage*=.16
   const protection=1-soak(p,e.beast?'bite':damageKind(move))
-  const pierce=e.danger==='blade'?(move==='thrust'?.75:e.lastStand?.52:.31):
+  const pierce=dens[e.den]?.gift&&!e.index?(move==='crush'?.34:.18):e.danger==='blade'?(move==='thrust'?.75:e.lastStand?.52:.31):
     e.danger==='axe'?(move==='crush'||e.lastStand?.42:.2):
     e.danger==='marksman'?(move==='shot'?.75:e.lastStand?.6:0):0
   const raw=(move==='shove'?6:damage)*(1-protection*(1-pierce))*(guarded(p,'pain')?.85:1),n=Math.ceil(raw*(block?.4:1))
+  // A clean bite lets her roll the vulnerable side away. A cracked
+  // shield still checked the blow. The answering cast can always hit.
+  if(!block&&e.target===p.id&&(dens[e.den]?.water||e.kind==='pineweaver'))e.rolled=now+1.6
   const wound=reaction(p,from,at,n,move,now,move==='shot')
   interrupt(game,p,wound)
   p.hp-=n
@@ -1402,7 +1403,7 @@ function discharge(game,shot){
  for(const [e,{hit,n,head}] of hits){
   const worth=Math.round(n)
   if(e.spar===p.id){sparHit(game,p,e,worth,'shot');continue}
-  if(e.wild&&!e.danger&&(e.beast||e.contact))stun(e,game.w.time,head?.85:.54)
+  if(e.wild&&!e.danger&&!dens[e.den]?.gift&&(e.beast||e.contact))stun(e,game.w.time,head?.85:.54)
   impact(game,e,p,worth,'pierce',hit,.2+.5*min(1,worth/100),gun,origin)
  }
  // A pellet through the planks may sink her. Settle wounds before the survivors swim.

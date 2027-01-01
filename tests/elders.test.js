@@ -31,6 +31,18 @@ function pair(kind){
  tick()
  return {p,q,v,w,world,game,home,tick,beast,e:beast()}
 }
+test('Sedge-Maw turns out of a firing line from shore without losing the wound',()=>{
+ const {e,game,tick,w}=pair('sedgemaw')
+ const {x,z,hp}=e
+ const shooter={x,y:4,z:z+24,id:1,tool:'bow'}
+ game.hit(e,shooter,80,'pierce',{x,y:1,z})
+ assert.ok(e.hp<hp&&e.flash>w.time)
+ const wounded=e.hp
+ tick(9)
+ assert.ok(Math.abs(e.x-x)>2)
+ assert.equal(e.hp,wounded)
+})
+
 test('a pair can drift up to the island, draw her with one wake and strike from the blind side',()=>{
  const {p,q,e,w,v,tick,game,home,world,beast}=pair('sedgemaw')
  assert.ok(e&&world.atlas.water(home.x,home.z)&&!reserveAt(home.x,home.z))

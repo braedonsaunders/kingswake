@@ -22,7 +22,7 @@ export function makeCarried(root,glow){
   return vec4(vec3(4,2,.65).mul(a),1)
  },{blending:T.CustomBlending,blendSrc:T.DstColorFactor,blendDst:T.OneFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6})
  const shine=layer('Lantern shine',at=>{
-  const centre=at.add(vec3(0,.6,0)),eye=cameraViewMatrix.mul(vec4(centre,1))
+  const centre=at.add(vec3(0,was.w,0)),eye=cameraViewMatrix.mul(vec4(centre,1))
   return centre.add(cameraWorldMatrix.mul(vec4(p.xy.mul(length(eye.xyz).mul(.012).add(1.05)),.22,0)).xyz)
  },()=>{
   const a=max(0,r.add(.04).reciprocal().mul(.04).sub(.0385)).mul(here.w)
@@ -33,11 +33,16 @@ export function makeCarried(root,glow){
  return {
   start(){n=0},
   // Held low in the right hand, and never quite steady.
-  add(q,t){if(n>=cap)return;const c=cos(q.a),s=sin(q.a),i=q.offset*7,x=q.x+c*.46*q.size-s*.06,z=q.z-s*.46*q.size-c*.06,k=(.92+.08*sin(t*7.3+i)*sin(t*3.1+i*2))*Math.min(1,(q.since||0)+.4)
+  add(q,t,glass){
+   if(n>=cap)return
+   const c=cos(q.a),s=sin(q.a),i=q.offset*7
+   const x=glass?.x??q.x+c*.46*q.size-s*.06,z=glass?.z??q.z-s*.46*q.size-c*.06,y=glass?.y??q.y+.6
+   const k=(.92+.08*sin(t*7.3+i)*sin(t*3.1+i*2))*Math.min(1,(q.since||0)+.4)
    let v=seen.get(q)
    if(!v){v=new T.Vector3(x,q.y,z);seen.set(q,v)}
-   last.setXYZW(n,v.x,v.y,v.z,0);v.set(x,q.y,z)
-   site.setXYZW(n++,x,q.y,z,k);glow?.(x,q.y+.62,z,k*8)
+   // The pool stays on the paving. Use the spare component for the glass above it.
+   last.setXYZW(n,v.x,v.y,v.z,y-q.y);v.set(x,q.y,z)
+   site.setXYZW(n++,x,q.y,z,k);glow?.(x,y,z,k*8)
   },
   done(){for(const m of [pool,shine]){m.visible=n>0;m.geometry.instanceCount=n}if(n)last.needsUpdate=site.needsUpdate=true},
   dispose(){for(const m of [pool,shine]){m.removeFromParent();m.geometry.dispose();m.material.dispose()}},
