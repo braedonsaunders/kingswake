@@ -43,10 +43,10 @@ const pegs={
 }
 // Some heads have more hair than any hat would hold.
 const big=(face,look)=>!look?.hairStyle&&!heads[headNo(face)]?.hat
-export const hatOf=(who,kind,look)=>{const q=who in pegs?pegs[who]:kinds[kind]?.hat&&[kinds[kind].hat];return q&&!big(faceOf(kind,look),look)?{name:q[0],tint:q[1]??null,lean:q[2]||0}:null}
+export const hatOf=(who,kind,look)=>{const q=(!look?.people||look.people==='human')&&who in pegs?pegs[who]:kinds[kind]?.hat&&[kinds[kind].hat];return q&&!big(faceOf(kind,look),look)?{name:q[0],tint:q[1]??null,lean:q[2]||0}:null}
 // Where a hat goes on this head, and what room is in it, in the tailor's own measure.
 export function block(marks,name){
- const [up,tip,snug,room]=worn[name]||worn.felt,[a,b]=marks.eyes,long=marks.back-marks.front,s=Math.min(1,Math.max(.76,(marks.wide+.006)/(2*RX),(Math.min(long,marks.wide*1.27)-.004)/(2*RZ)))*snug
+ const [up,tip,snug,room]=worn[name]||worn.felt,[a,b]=marks.eyes,long=marks.back-marks.front,s=Math.min(Math.max(1,marks.wide/(2*RX+.006)),Math.max(.76,(marks.wide+.006)/(2*RX),(Math.min(long,marks.wide*1.27)-.004)/(2*RZ)))*snug
  return {x:(a[0]+b[0])/2,y:(a[1]+b[1])/2+RIM+up,z:(marks.front+marks.back)/2,tip,s,room:room*s*(hatCut('hat_'+name)?.[1]??1)*.93,rx:RX*s,rz:RZ*s}
 }
 // A brim that slopes has to be cleared as well: metres down for a metre out, and
