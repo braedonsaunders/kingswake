@@ -3,6 +3,7 @@
 import {writeFileSync} from 'node:fs'
 import {loadAtlas} from '../../server/atlas.js'
 import {survey} from '../../shared/streets.js'
+import {track} from '../../shared/roads.js'
 import {siteCleared} from '../../shared/sites.js'
 import banks from '../../shared/pastures.js'
 import {herds,roam} from '../../shared/wildlife.js'
@@ -31,7 +32,7 @@ for(const p of a.ports){
   let best,score=1e6
   for(const [u,v] of ends)for(let i=-110;i<=110;i+=2)for(let j=-110;j<=110;j+=2){
    const x=round(u+i),z=round(v+j),pos=d.world(x,z),dist=hypot(i,j)
-   if(dist>score||d.height(x,z)<.85||siteCleared(pos.x,pos.z,13)||d.yard(pos.x,pos.z)||d.reserved(pos.x,pos.z))continue
+   if(dist>score||track(pos.x,pos.z,11)||d.height(x,z)<.85||siteCleared(pos.x,pos.z,13)||d.yard(pos.x,pos.z)||d.reserved(pos.x,pos.z))continue
    if(places.some(([,X,Z])=>abs(x-X)<15&&abs(z-Z)<17)||wildlife.some(q=>abs(x-q.x)<12&&abs(z-q.z)<13))continue
    let lo=1e6,hi=-1e6,ok=true
    for(let X=x-7;X<=x+7&&ok;X++)for(let Z=z-6;Z<=z+8;Z++){
