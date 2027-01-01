@@ -1,3 +1,4 @@
+import {cutSilk} from './hollows.js'
 import {mawGap,groves} from '../shared/greatBeasts.js'
 import {bowLike} from '../shared/weapons.js'
 import {timberParts,stoneParts} from '../shared/materials.js'
@@ -501,6 +502,7 @@ function workShore(world,p,a,notify){
   return cutEarth(world,p,hit)
  }
  if(k==='axe'){
+  if(cutSilk(world.marches,q))return
   const log=aimLog(v,q,atlas)
   if(log){
    if(time-log.at<settleTime)return

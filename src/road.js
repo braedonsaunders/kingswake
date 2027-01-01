@@ -161,7 +161,7 @@ export function road(scene,chart,g){
  // Strike timing, ballistic effects and camera work, in the travel frame.
  const lens=Object.create(g)
  lens.t=chart;lens.camps=marches;lens.debris=debris.strike
- for(const k of ['dodge','recoil','bash','replyUntil','feedback','drawWeight','reduceCombat','rockDust']){
+ for(const k of ['dodge','recoil','bash','replyUntil','feedback','drawWeight','reduceCombat','rockDust','coldMist']){
   Object.defineProperty(lens,k,{get:()=>g[k],set:value=>{g[k]=value}})
  }
  function sync(){

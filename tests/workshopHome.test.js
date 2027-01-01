@@ -252,3 +252,16 @@ test('the table, still and bench work the three gifts of an entling',()=>{
   else assert.equal(p.goods[key],before[key]+n)
  }
 })
+
+test('a Weaver stave takes the place of heartwood and resin at the bench',()=>{
+ const {p,ws,act,place,b}=start()
+ for(const k of Object.keys(tech))ws.known[k]=true
+ Object.assign(p.goods,{wood:10,stone:10,ore:10,peg:10,bar:10,heartwood:0,resin:0,stave:2})
+ place('bench')
+ const pins=p.goods.peg
+ p.gear.bow=1
+ act('craft','elfbow',{id:b.furniture[0].id})
+ assert.equal(p.goods.peg,pins-2)
+ assert.equal(p.goods.stave,1)
+ assert.ok(p.elfbow&&p.gear.bow===3)
+})

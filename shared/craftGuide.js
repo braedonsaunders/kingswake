@@ -21,6 +21,8 @@ function catalogue(){
    add({id,key:timed(key)?null:key,n,name,desc,tier:tiered(key)?tier:null,at:furniture[at].name,yard:plans[yard]?.name,need:needOf(p,id,tier),cost:costOf(p,id,tier)})
   }
  }
+ // A stave won from the Weaver makes the same bow as living heartwood.
+ add({id:'elfbow',key:'bow',n:1,name:recipes.elfbow[1],desc:recipes.elfbow[6],at:furniture.bench.name,need:'arms',cost:costOf({goods:{stave:1}},'elfbow')})
  add({name:'Mend half the hull',at:'Ship’s hold',cost:{ribs:1},desc:'Order repairs after the last kit is gone.'})
  add(townTools)
  for(const [key,r] of Object.entries(supplies)){

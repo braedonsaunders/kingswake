@@ -86,9 +86,9 @@ export const recipes={
  recast:['kiln','Reclaim iron','forge',{stone:4,wood:1},'bar',1,'Smelt traces of iron from spare stone.'],
  borer:['kiln','Crank borer','arms',{bar:2,peg:2,stone:2},'drill',1,'Excavate channels with a hand drill.'],
  edge:['bench','Hone weapons','forge',{stone:1},'edge',240,'Increase bow and sword damage by 20%.'],
- elfbow:['bench','Elven bow','arms',{heartwood:3,resin:2,peg:2},'bow',1,'Bend living heartwood into a tier 7 bow.'],
+ elfbow:['bench','Elven bow','arms',{heartwood:3,resin:2,peg:2},'bow',1,'Bend heartwood or string the Weaver’s stave for a tier 7 bow.'],
  ribs:['table','Ship ribs','join',{heartwood:2,bark:3,peg:4},'ribs',1,'Carry in the hold. Mend half the hull when the last repair kit is gone.'],
- bow:['bench','Yew bow','forge',{wood:2,peg:2},'bow',1,'Permanent long-range weapon.'],
+ bow:['bench','Bow','forge',{wood:2,peg:2},'bow',1,'Permanent long-range weapon.'],
  sword:['bench','Cutlass','arms',{bar:3,peg:1},'steel',1,'Refit your cutlass. The new blade strikes for 46 before tier bonuses.'],
  arsenal:['bench','Master temper','master',{bar:1},'both',720,'Hone both tools and weapons together.'],
  parts:['gunsmith','Gun parts','locks',{bar:1,peg:1},'gunparts',3,'Trade them or use them here to make a gun.'],
@@ -123,6 +123,7 @@ export function partsOf(k){
 export const nextTier=(p,id)=>id==='elfbow'?7:Math.min(BEST,Math.max(isGun(id)?8:1,ownedTier(p,id)+1))
 export function costOf(p,id,t=nextTier(p,id),binding=t){
  const [,,,cost,k]=recipes[id]
+ if(id==='elfbow'&&p.goods?.stave)return {stave:1,peg:2}
  if(!tiered(k)||id==='elfbow')return cost
  const [a,b]=partsOf(k)
  return {[a+t]:armour[k]?.at==='body'||isGun(k)?2:1,[b+binding]:1,...isGun(k)&&{gunparts:cost.gunparts}}

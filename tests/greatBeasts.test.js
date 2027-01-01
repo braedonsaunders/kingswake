@@ -492,3 +492,171 @@ test('walking away before the first hit leaves the thrown stone in place',()=>{
  const saved=new World(JSON.parse(JSON.stringify(world.save())))
  assert.deepEqual(saved.w.province.quarry.blocks,[b])
 })
+
+test('silk slows feet, a companion cuts it, and fire drives the Weaver down',async()=>{
+ const {game,e,team:[p,q],tick,w}=hunters('pineweaver',2,580)
+ const {cords,threaded}=await import('../shared/greatBeasts.js')
+ const {cutSilk}=await import('../server/hollows.js')
+ const [a,b]=cords[0]
+ Object.assign(p.travel,{x:(a.x+b.x)/2,z:(a.z+b.z)/2})
+ p.travel.y=game.t.height(p.travel.x,p.travel.z)
+ tick()
+ assert.ok(p.travel.cord>w.time&&threaded(game.w,e,0))
+ q.tool='axe'
+ Object.assign(q.travel,{x:p.travel.x,z:p.travel.z+1.5,yaw:0})
+ assert.ok(cutSilk(game,q.travel))
+ assert.ok(!threaded(game.w,e,0))
+ Object.assign(p.travel,{bound:w.time+5,hung:w.time,struggle:w.time+2})
+ assert.ok(!cutSilk(game,p.travel)&&cutSilk(game,q.travel))
+ assert.equal(p.travel.bound,0)
+ game.w.fields=[{k:'firepot',x:a.x,y:p.travel.y,z:a.z,land:w.time,until:w.time+4,by:p.id}]
+ tick(3)
+ assert.ok(e.burn&&e.stage===2&&cords.every((_,i)=>!threaded(game.w,e,i)))
+ hitAnimal(game,e,p.travel,20)
+ hitAnimal(game,e,q.travel,2000)
+ for(const o of [p,q]){
+  assert.equal(o.goods.stave,2);assert.equal(o.goods.ribs,2)
+  assert.ok(o.gifts.rootsnare)
+ }
+})
+
+test('the first quiet cut reaches the heart, a loud step brings the Weaver overhead',()=>{
+ const {game,e,team:[p],tick}=hunters('pineweaver',1,580)
+ const q=p.travel
+ q.posture=1;q.z=e.z+2.89;q.y=game.t.height(q.x,q.z)
+ e.target=0;e.warn=0;game.hunt.feet.delete(q.id)
+ tick(5);assert.equal(e.stage,0)
+ const hp=e.hp
+ game.hit(e,q,27,'cut',{x:e.x,y:e.y+2,z:e.z})
+ assert.ok(hp-e.hp>=250)
+ tick(12)
+ assert.equal(e.stage,1)
+ assert.ok(e.y>q.y+3)
+ assert.equal(game.w.denWounds[e.id].heart,e.heart)
+ Object.assign(e,{target:0,y:q.y,x:q.x,z:q.z-2.4})
+ const left=e.hp
+ game.hit(e,q,27,'cut',{x:e.x,y:e.y+2,z:e.z})
+ assert.ok(left-e.hp<100)
+})
+
+test('the night bell needs fog, and all three stones must be passed with weapons put away',async()=>{
+ const {procession}=await import('../shared/greatBeasts.js')
+ const {world,team:[p],beast,tick,w,game}=hunters('hollowking',1,575)
+ assert.ok(!beast())
+ p.tool='hands';w.time=6950
+ const walk=({x,z})=>{Object.assign(p.travel,{x,z,y:game.t.height(x,z)});tick(7)}
+ walk(procession[1]);walk(procession[2])
+ const e=beast()
+ assert.ok(e&&!e.target)
+ Object.assign(p.travel,{posture:1,pitch:-.71,yaw:0})
+ walk({x:e.x,z:e.z+4});tick(13)
+ assert.ok(!p.gifts?.veilsight)
+ for(const s of procession.slice(0,3))walk(s)
+ walk({x:e.x,z:e.z+4});tick(13)
+ assert.ok(p.gifts.veilsight.bowed&&!e.target&&!p.gifts.veilsight.antler)
+ p.tool='sword';tick(3)
+ assert.equal(e.target,p.id)
+ hitAnimal(game,e,p.travel,2000)
+ assert.ok(p.gear.spear===3&&p.gifts.veilsight.antler)
+ world.action(p,{type:'blood',tap:true})
+ assert.equal(p.will,88)
+ assert.ok(awake(p,'veilsight',w.time))
+})
+
+test('the line of needles holds its aim while a late sidestep avoids the roots',()=>{
+ const {e,team:[p],tick,w}=hunters('pineweaver',1,580)
+ for(let i=0;i<26&&!e.wind;i++)tick()
+ assert.equal(e.move,'pin')
+ assert.ok(e.wind>w.time+1.15)
+ tick(2)
+ const x=e.aim.x
+ for(let i=0;i<5;i++){p.travel.x+=.45;tick()}
+ assert.equal(e.aim.x,x)
+ tick(7)
+ assert.ok(!p.travel.bound&&p.hp===100)
+})
+
+test('the stag charges with two false bodies, then catches a distant guard',()=>{
+ const {e,team:[p],tick,w}=hunters('hollowking',1,6950)
+ for(let i=0;i<27&&!e.wind;i++)tick()
+ assert.equal(e.move,'whitehart');assert.equal(e.mirrors.length,2)
+ assert.ok(e.wind>w.time+1.6)
+ Object.assign(e,{move:'tines',wind:w.time+1,launch:w.time+1,yaw:Math.PI})
+ p.travel.z=e.z+3.2;p.guard=true
+ tick(11)
+ assert.ok(p.hp<100&&!p.guard)
+ const hp=p.hp
+ Object.assign(e,{wind:w.time+1,launch:w.time+1,yaw:Math.PI})
+ p.travel.z=e.z+2.1
+ tick(11)
+ assert.equal(p.hp,hp)
+})
+
+test('Root-Snare holds foes on soil, slows great beasts and leaves the caster free',()=>{
+ const {game,e,team:[p],w,world}=hunters('pineweaver',1,580)
+ const q=p.travel
+ Object.assign(p,{gifts:{rootsnare:{at:w.time}},blood:'rootsnare',will:100})
+ const foe={id:'bandit',wild:true,hp:90,x:e.x,y:e.y,z:e.z+1}
+ game.w.enemies.push(foe)
+ q.pitch=-.19
+ world.action(p,{type:'blood',tap:true})
+ assert.ok(p.roots&&p.roots.until===w.time+3)
+ assert.ok(foe.rooted===p.roots.until&&e.snared===foe.rooted&&!e.rooted&&!q.bound)
+ assert.equal(p.will,76)
+ assert.ok(world.snap().players.find(o=>o.id===p.id).roots)
+ world.action(p,{type:'blood',tap:true});assert.equal(p.will,76)
+ w.time+=4;q.deck={}
+ world.action(p,{type:'blood',tap:true});assert.equal(p.will,76)
+})
+
+test('neither hollow can wake within four hundred metres of a claim at its edge',async()=>{
+ const {reserveAt}=await import('../shared/reserves.js')
+ const {stems,procession}=await import('../shared/greatBeasts.js')
+ for(const [kind,time,places] of [['pineweaver',580,stems],['hollowking',6950,procession]]){
+  const {game,e,beast,den,world,team:[p]}=hunters(kind,1,time)
+  assert.ok(e)
+  for(const s of places){
+   assert.ok(world.atlas.height(s.x,s.z)>0&&!reserveAt(s.x,s.z))
+   for(const harbour of world.atlas.ports)assert.ok(Math.hypot(harbour.x-s.x,harbour.z-s.z)>400)
+  }
+  game.w.holds=[{x:den.x+den.r+399,z:den.z}]
+  surveyDens(game,[p.travel])
+  assert.ok(!beast())
+ }
+})
+
+test('a lone hunter cuts out of the cocoon with a free hand after one late packet',()=>{
+ const {e,team:[p],tick,w,world}=hunters('pineweaver',1,580)
+ e.beat=2
+ for(let i=0;!e.wind&&i<30;i++)tick()
+ assert.equal(e.move,'shroud')
+ const q=p.travel
+ assert.ok(e.wind>w.time+1.5)
+ while(e.wind)tick()
+ assert.ok(q.hung&&q.bound>w.time)
+ p.tool='hands'
+ world.action(p,{type:'combat',move:'escape'})
+ assert.ok(q.bound>w.time)
+ tick(8)
+ world.action(p,{type:'combat',move:'escape'})
+ assert.ok(!q.hung&&!q.bound)
+})
+
+test('the antler charm discounts held gifts and a tap, and a fresh hunter sees the King again',()=>{
+ const {e,game,team:[p,q],tick,world,add,beast}=hunters('hollowking',2,6950)
+ hitAnimal(game,e,p.travel,10)
+ hitAnimal(game,e,q.travel,3000)
+ for(const o of [p,q])assert.ok(o.kingSpear&&o.gifts.veilsight.antler)
+ const use=a=>world.action(p,{type:'blood',...a})
+ p.gifts.packscent={}
+ use({choose:'packscent'})
+ use({howl:true})
+ assert.equal(p.will,77.5)
+ use({hold:true});tick()
+ assert.ok(p.will<77.5)
+ tick(130)
+ assert.ok(!beast())
+ const late=add('late')
+ tick(6)
+ assert.ok(beast()?.hp&&!late.gifts?.veilsight)
+})
