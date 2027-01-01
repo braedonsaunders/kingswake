@@ -47,16 +47,17 @@ function face(name,kind,hue,tone,h,town){
 for(const {name,kind,hue,tone,id} of [...roll.filter(q=>cast[q.name]),...roll.filter(q=>!cast[q.name])])if(figured(kind)&&!faceOf.has(name+kind)){
  const own=cast[name]||face(name,kind,hue,tone==null?null:+tone,hash(name),id);faceOf.set(name+kind,own);if(!about.has(own))about.set(own,new Set());about.get(own).add(id)
 }
-export function visage(name,kind){
- const key=name+kind;if(known.has(key))return known.get(key)
+export function visage(name,kind,people='human'){
+ const key=name+kind+(people==='human'?'':'/'+people);if(known.has(key))return known.get(key)
  let h=hash(name+' of the lake')
- const rnd=()=>{h=Math.imul(h^h>>>15,2246822519)+0x9e3779b9|0;return ((h^h>>>13)>>>0)/4294967296},look=outfit(kind,rnd)
+ const rnd=()=>{h=Math.imul(h^h>>>15,2246822519)+0x9e3779b9|0;return ((h^h>>>13)>>>0)/4294967296},look=outfit(kind,rnd,people)
  if(faceOf.has(key))look.face=faceOf.get(key)
  // Some are stout and some are thin, and whoever is talked to is one or the other.
  look.girth=Math.round((rnd()*2-1)*45)/100
- Object.assign(look,worn[name]);known.set(key,look);return look
+ if(people==='human')Object.assign(look,worn[name])
+ known.set(key,look);return look
 }
 // The same for whoever is not in the book: innkeepers, pilots, people at the
 // landmarks. The coat stays the colour that the story gives it. Family says
 // whose face it is, for brothers who only ever had the one between them.
-export const likeness=(name,kind,dye,family)=>{const own=visage(family||name,kind);return dye==null?own:typeof dye==='object'?{...own,...dye}:{...own,...asLook(kind,dye)}}
+export const likeness=(name,kind,dye,family,people)=>{const own=visage(family||name,kind,people);return dye==null?own:typeof dye==='object'?{...own,...dye}:{...own,...asLook(kind,dye)}}

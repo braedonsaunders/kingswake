@@ -1,3 +1,4 @@
+import {dweller,mixed} from '../shared/peoples.js'
 import {kinds,garments,styleOf,facesFor} from './kinds.js'
 // What everybody has in the chest at the foot of the bed, and the vats it was
 // dyed in. A person has a shirt or a gown, something on their legs, perhaps
@@ -12,8 +13,25 @@ export const parts=['top','bottom','second','hair']
 // What there is to choose from, for somebody who would rather choose.
 export const chest={wool:Object.values(wool).map(mute),hair}
 const has=(list,...of)=>list.some(n=>of.includes(garments[n]?.kind))
-// A whole outfit, dealt from any source of chance between 0 and 1.
-export function outfit(kind,rnd){
+// The door is in town coordinates. Only a mixed harbour needs its position.
+export function household(d,p,seed){
+ return dweller(d.port,mixed(d.port)?p:d.port,(Math.imul(seed^d.seed,2654435761)>>>0)/4294967296)
+}
+const local={
+ elf:{wear:['tunic breeches riding leaves','shirt jack breeches riding leaves','robe boots leaves'],top:[0x526443,0x425c52,0x787554,0x887555],second:[0x69472e,0x514531,0x3e5744]},
+ dwarf:{wear:['shirt apron workpants boots girdle','tunic workpants boots girdle','shirt mail apron workpants boots girdle'],top:[0x48596a,0x5d4035,0x85623b,0x69564a],second:[0x583728,0x704627,0x49362a]},
+ orc:{wear:['smock breeches furboots pelt','tunic breeches furboots pelt','shirt jack workpants boots pelt'],top:[0x73362c,0x463932,0x392e2c,0x7b674e],second:[0x4b392f,0x614d40,0x403633]}
+}
+// Dress a street after its doors have been assigned. No extra draws from
+// the street plan's random stream, or the server sends them to other doors.
+export function localDress(kind,look,people){
+ const set=local[people]
+ if(!set)return look
+ const pick=l=>l[Math.floor((look.shape[0]+1)*.5*l.length)],pool=facesFor(kind,people)
+ const elder=kinds[kind].ages[0]===3,style=kind==='smith'?0:elder&&people==='elf'?2:(look.style+Math.round(look.shape[1]*9)+9)%set.wear.length
+ return {...look,people,face:pick(pool),wear:set.wear[style].split(' '),top:pick(set.top),bottom:0x44372e,second:set.second[look.style%set.second.length]}
+}
+export function outfit(kind,rnd,people='human'){
  if(!kinds[kind])kind='sailor'
  const k=kinds[kind],pick=list=>list[Math.floor(rnd()*list.length)],draw=Math.floor(rnd()*k.styles.length)
  // Pick working clothes for the street. Explicit outfits and colours
@@ -22,7 +40,7 @@ export function outfit(kind,rnd){
  const top=pick(k.dyes?.top||(has(list,'suit')||list.includes('robe')?coats:over?shirts:tops)),bottom=pick(k.dyes?.bottom||(has(list,'gown')||list.includes('skirt')?coats:legs)),second=pick(k.dyes?.second||(list.includes('apron')?aprons:has(list,'coat')?coats:extra)),n=rnd(),pool=facesFor(kind)
  // A face as well, out of the same draw, and the small things that make it somebody's.
  let s=Math.floor(n*2147483646)+1;const next=()=>{s=s*48271%2147483647;return s/2147483647},face=pool[Math.floor(next()*pool.length)]
- return {style,top,bottom,second,face,shape:Array.from({length:8},()=>Math.round((next()*2-1)*85)/100)}
+ return localDress(kind,{style,top,bottom,second,face,shape:Array.from({length:8},()=>Math.round((next()*2-1)*85)/100)},people)
 }
 // What one colour is the colour of: whatever shows most.
 export function shows(kind,look){const l=look?.wear||styleOf(kind,look);return has(l,'coat')?'second':has(l,'gown')&&!l.includes('robe')||l.includes('skirt')?'bottom':'top'}

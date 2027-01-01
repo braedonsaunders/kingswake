@@ -1122,9 +1122,9 @@ function reachSolver() {
   }
   function solve(limb,hips,chest,target,direction,weight,fingers){
     const {s,arm,elbow,hand,give}=limb,far=frame(arm,hips,chest,target,direction,fingers);
-    let long=1;
+    let long=limb.reach||1
     if(give){
-      long=min(give,max(1,far/.572));
+      long=min(max(give,long),max(long,far/.572))
       limb.rest??=[elbow.position.clone(),hand.position.clone()];
       elbow.position.copy(limb.rest[0]).multiplyScalar(long);hand.position.copy(limb.rest[1]).multiplyScalar(long);
     }
@@ -1142,9 +1142,9 @@ function reachSolver() {
     elbow.quaternion.slerp(inv.multiply(q),weight);
     hand.quaternion.slerp(q.invert().multiply(aim),weight);
   }
-  solve.limit=({arm},hips,chest,target,direction)=>{
-    const length=frame(arm,hips,chest,target,direction);
-    if(length>.576)target.addScaledVector(axis,.576-length);
+  solve.limit=({arm,reach=1},hips,chest,target,direction)=>{
+    const length=frame(arm,hips,chest,target,direction),limit=.576*reach
+    if(length>limit)target.addScaledVector(axis,limit-length)
   };
   return solve;
 }
@@ -1712,6 +1712,22 @@ export function makePerson(kind, as, aboard, carries) {
     head.rotation.set(-lean*.76+.026*sin(time*1.64+phase)+.22*pain-.35*stagger+aim,-.84*turn+.085*walk*stride+
       (.115*look+.058*sin(time*.47))*(1-busy-block),-.022*look-.027*walk*swing,'YXZ');
 
+    if(figure){
+      const people=mesh.material.userData.look?.people
+      if(people==='orc'){chest.rotation.x-=.075;head.rotation.x+=.059}
+      for(const limb of limbs){
+        const reach=people==='orc'?1.085:1
+        // Lengthen the segments themselves so a wrist can still turn
+        // freely, and both hands solve against the same tool.
+        if(reach!==(limb.reach||1)){
+          limb.reach=reach
+          limb.rest??=[limb.elbow.position.clone(),limb.hand.position.clone()]
+          limb.elbow.position.copy(limb.rest[0]).multiplyScalar(reach)
+          limb.hand.position.copy(limb.rest[1]).multiplyScalar(reach)
+        }
+        limb.hand.scale.y=people==='dwarf'?1.19:1
+      }
+    }
     if(lead){
       head.rotation.y+=lead
       chest.rotation.y+=lead*.27

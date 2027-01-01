@@ -1,3 +1,4 @@
+import {isPeople,peoples} from './peoples.js'
 import book from './folkBook.js'
 // Who a player is to look at: a body of their own making, a face, and whatever
 // they have put on out of the wardrobe of the lake.
@@ -36,7 +37,10 @@ export function decent(list,sex){
 }
 export function tidyLook(a){
  if(!a||!face.has(a.face)||!['m','w'].includes(a.sex)||face.get(a.face).sex!==a.sex)return null
+ const people=a.people===undefined?'human':a.people
+ if(typeof people!=='string'||!isPeople(people)||peoples[people].wild||(face.get(a.face).people||'human')!==people)return null
  const o={sex:a.sex,face:a.face,body:{},wear:decent(a.wear,a.sex)}
+ if(a.people!==undefined)o.people=people
  for(const k of build){const v=Number(a.body?.[k]);if(Number.isFinite(v)&&v&&!(k==='bust'&&a.sex==='m'))o.body[k]=Math.round(Math.max(k==='age'?0:-1,Math.min(1,v))*100)/100}
  for(const k of vats){const v=hue(a[k]);if(v!==null)o[k]=v}
  const t=Number(a.tan);if(Number.isFinite(t)&&t)o.tan=Math.round(Math.max(-1,Math.min(1,t))*100)/100

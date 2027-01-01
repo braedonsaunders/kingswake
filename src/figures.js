@@ -1,3 +1,4 @@
+import {peoples} from '../shared/peoples.js'
 import * as T from 'three'
 import {kinds,figured,measure,faceOf,heads,headNo,wide,garments} from './kinds.js'
 import {tailored,rigOf} from './tailorShop.js'
@@ -16,11 +17,11 @@ export {figured}
 export const frame=kind=>({...rigOf(kinds[kind].sex)})
 export const present=(kind,woman)=>figured(kind)?kind:woman?'goodwife':'sailor'
 export const dressFigures=renderer=>{bringCloth(renderer);bringHeads(renderer)}
-const keyOf=l=>[l.sex,l.face,l.hairStyle||'',l.beard||'',l.glasses||'',l.skin,l.style,l.wear,l.top,l.bottom,l.second,l.hair,l.fixed,l.tan,l.shape,l.girth,l.body&&JSON.stringify(l.body),l.hat?.name,l.hat?.tint,l.singed?1:0,l.glove].join('|')
+const keyOf=l=>[l.people,l.sex,l.face,l.hairStyle||'',l.beard||'',l.glasses||'',l.skin,l.style,l.wear,l.top,l.bottom,l.second,l.hair,l.fixed,l.tan,l.shape,l.girth,l.body&&JSON.stringify(l.body),l.hat?.name,l.hat?.tint,l.singed?1:0,l.glove].join('|')
 // The same people from another vat. A number is a dye for whatever shows most,
 // and an outfit from the wardrobe says what everything looks like.
 // What one can see the inside of.
-const open=n=>n==='tunic'||wide.has(n)||['coat','over'].includes(garments[n].kind)
+const open=n=>n==='tunic'||wide.has(n)||['coat','over','wrap'].includes(garments[n].kind)
 const rail=modelIndex()
 export function dyed(kind,look){
  const l=complete(kind,look),key=kind+keyOf(l);let m=rail.get(key)
@@ -103,6 +104,8 @@ export function nearness(kind,mesh){
  const u=mesh.userData,cut=mesh.material.userData.cut
  if(cut?.ready&&u.cut!==cut){u.cut=cut;const s=mesh.skeleton;s.boneInverses=s.bones.map((b,i)=>cut.inverses[i]||s.boneInverses[i])}
  const c=u.cut;if(!c)return none
+ const people=peoples[mesh.material.userData.look?.people]
+ mesh.scale.set(people?.width||1,people?.height||1,people?.width||1)
  touch(c);const m=mesh.matrixWorld.elements,d=Math.hypot(m[12]-eye.x,m[13]-eye.y,m[14]-eye.z)
  return c.levels[d<(low?4:7)?0:d<(low?13:24)?1:2]
 }
