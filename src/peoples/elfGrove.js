@@ -15,7 +15,7 @@ function roots(b,r,h,foot,n){
  }
 }
 
-// Ropes follow the catenary of the footboards. A steeper span has
+// Ropes follow the sag of the footboards. A steeper span has
 // separate treads so it can still be used in the rain.
 function walk(b,width,from,to,dip,stage){
  const n=Math.ceil(width/.38),y=t=>from+(to-from)*t-dip*4*t*(1-t)
@@ -23,9 +23,11 @@ function walk(b,width,from,to,dip,stage){
  for(const f of sides){
   const path=h=>run(10,t=>[width*(t-.5),y(t)+h,f*.56])
   if(stage===1){
-   b.cord(path(-.035),.077,0xa98057,5)
    b.cord(path(1.12),.047,0xd0ad78,5)
-  }else for(let i=0;i<=n;i+=2){
+   continue
+  }
+  b.cord(path(-.035),.077,0xa98057,5)
+  for(let i=0;i<=n;i+=2){
    const x=width*(i/n-.5),h=y(i/n)
    b.beam('oak',heart,[x,h,f*.56],[x,h+1.24,f*.56],.062)
   }
@@ -59,7 +61,7 @@ export function gate(b,p,l,stage){
   }
  }
  if(!stage){
-  b.box('oak',heart,0,y-1.21,1.9,4.49,.72,.26)
+  b.box('oak',heart,0,y-1.21,1.88,4.49,.72,.26)
   b.box('oak',heart,0,y-.62,1.66,4.97,1.25,.7)
   b.box('oak',heart,0,y+.52,0,w+.58,.19,3.89)
   return
@@ -94,7 +96,7 @@ export function gate(b,p,l,stage){
     streamer(side.at(0,y+.39,0),l,min(1.24,1.18*r),2.91)
     side.box('oak',heart,0,y+.32,-.19,.21,.19,.47)
    }
-   // The crooked limbs above the rail are lashed to one another.
+   // Two crooked limbs meet above the rail.
    const branch=run(8,t=>[f*(x*(1-t)-.32*t),y+1.36+4.19*sin(t*1.46),.45+f*.19+.73*t])
    b.tube('bark',bark,branch,t=>.31-.22*t,8)
    b.tube('oak',sap,branch.map(([x,y,z])=>[x,y-.28,z+.11]),.082,6)
@@ -130,7 +132,7 @@ export function wall(b,p,l,stage){
 
 // A ring of rooms in the fork of the tree, each with a separate
 // pointed hood. The shingles turn up where two valleys meet.
-function ring(b,r,y,stage,l){
+function ring(b,r,y,stage,l,upper=false){
  const n=10,h=r*.79,outer=r*1.29,inner=r*.79
  if(!stage){
   b.facets('oak',heart,0,y-.42,0,r,.42,outer,n)
@@ -146,12 +148,17 @@ function ring(b,r,y,stage,l){
   }
   return
  }
- if(stage===1)for(let i=0;i<n;i++){
+ for(let i=0;i<n;i++){
   const m=b.at(0,y,0,tau*i/n),z=outer*cos(PI/n),x=outer*sin(PI/n)
-  lancet(m,0,.19,inner*cos(PI/n)+.01,min(1.21,r*.34),h-.38,i%3!==1)
+  lancet(m,0,.19,inner*cos(PI/n)+.01,min(1.21,r*.34),h-.38,i%3!==1,stage)
+  if(stage===2){
+   if(upper)m.tube('oak',heart,[[x*.42,-2.08,r*.32],[x*.58,-1.37,r*.58],[x*.84,-.73,r*.82],[x,-.14,z]],t=>.19-.08*t,5)
+   for(const f of sides)m.beam('oak',sap,[x,h-.88,z],[x+f*x*.5,h+r*.35,z],.106)
+   for(const f of sides)m.beam('oak',heart,[f*x,.14,z],[0,1.06,z],.09)
+   continue
+  }
   m.box('oak',heart,x,0,z,.154,h+r*.19,.154)
   m.beam('oak',sap,[-x,1.06,z],[x,1.06,z],.113)
-  for(const f of sides)m.beam('oak',heart,[f*x,.14,z],[0,1.06,z],.09)
   if(i%3===0){
    m.beam('brass',bronze,[x,h-.21,z],[x,h-.21,z+.35],.062)
    pod(m,x,h-.21,z+.35,1.61,2.41)
@@ -172,7 +179,7 @@ export function tower(b,r,h,style,l,stage,foot=min(-.5,-b.y-1.6)){
 export function monument(b,p,l,stage){
  const q=greatHall(l.port.id,l.port.kind,p.landmark),{w,d,h,X,Z,t,door,id}=q
  const m=b.at(q.x,0,0),D=d/2,side=w/2-X,rise=q.rise*1.47
- roof(m,w,d,h,rise,l.roof,l.wash,stage,0,1.65)
+ roof(m,w,d,h,rise,l.roof,l.wash,stage,0,1.65,true)
  if(!stage){
   m.box('oak',l.wash,0,0,-D+t/2,w,h,t,.49)
   for(const f of sides){
@@ -184,18 +191,19 @@ export function monument(b,p,l,stage){
   if(!q.open)m.box('oak',heart,0,q.H+.3,0,w,.22,d)
  }else{
   portal(m,l,d,stage)
-  if(stage===1){
-   for(let i=0;i<4;i++){
-    const a=m.at(0,0,0,i*PI/2).at(0,0,i%2?w/2:D)
-    const len=i%2?d:w,n=2*floor(len/4.8)
-    for(let j=0;j<n;j++){
-     const x=len*((j+.5)/n-.5)
-     if(i||abs(x)>2.41)lancet(a,x,1.58,.025,1.52,h-2.63,j%3!==1,true)
-     if(i||j!==n/2)a.box('oak',heart,len*(j/n-.5),0,0,.38,h,.46)
-    }
-    a.box('oak',heart,0,h-.27,0,len+.53,.38,.49)
+  for(let i=0;i<4;i++){
+   const a=m.at(0,0,0,i*PI/2).at(0,0,i%2?w/2:D)
+   const len=i%2?d:w,n=2*floor(len/4.8)
+   for(let j=0;j<n;j++){
+    const x=len*((j+.5)/n-.5)
+    if(i||abs(x)>2.41)lancet(a,x,1.58,.025,1.52,h-2.63,j%3!==1,stage,true)
+    if(stage===1&&(i||j!==n/2))a.box('oak',heart,len*(j/n-.5),0,0,.38,h,.46)
    }
-   const face=m.at(0,0,D)
+   if(stage===1)a.box('oak',heart,0,h-.27,0,len+.53,.38,.49)
+  }
+  const face=m.at(0,0,D)
+  lancet(face,0,h+.48,.19,1.76,rise*.53,true,stage,true)
+  if(stage===1){
    for(const f of sides){
     face.tube('oak',heart,[[2.32*f,.09,.31],[2.32*f,3.48,.31],[1.91*f,4.85,.31],[0,6.95,.31]],.237,8)
     streamer(face.at(3*f,h-.41,.51),l,1.38,4.91)
@@ -209,7 +217,6 @@ export function monument(b,p,l,stage){
      a.box('oak',l.dye,f*w*.142,h,.076,.21,rise*.53,.21)
     }
    }
-   lancet(face,0,h+.38,.19,1.83,rise*.72,true,true)
   }
  }
  for(const [i,[x,z,r]] of q.towers.entries()){
@@ -221,7 +228,7 @@ export function monument(b,p,l,stage){
   }
   if(stage===1)roots(a,r,y,-.32,10)
   ring(a,r,y,stage,l)
-  if(old&&tall)ring(a.at(0,0,0,.32),r*.81,y+9,stage,l)
+  if(old&&tall)ring(a.at(0,0,0,.32),r*.81,y+9,stage,l,true)
  }
  if(stage&&q.towers.length>1){
   const a=q.towers[0],c=q.towers.at(-1)
