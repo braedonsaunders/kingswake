@@ -83,6 +83,15 @@ test('a galley can surrender first, then founder and put her passenger in the wa
  assert.equal(shot(2),false);assert.ok(!b.travel.deck&&b.travel.swim)
  assert.equal(v.loot.length,1)
 })
+test('a galley answers to its own people far from home',()=>{
+ const {g,p}=lake(),ship=shipOf.get('henrietta')
+ const {x,z}=g.atlas.ports.find(t=>t.id==='west')
+ const s={x,z,yaw:0,L:46,B:12,type:'galley',key:'s'+ship.id,id:ship.id,name:ship.name,crew:12}
+ assert.ok(damageBoat(g,p,{s,x,z},10))
+ assert.ok(p.standing[ship.round.people]<0)
+ assert.equal(p.standing.human,0)
+ assert.equal(p.justice.port,'west')
+})
 test('offences stay local, paying clears one town, time clears the law but leaves the grudge',()=>{
  const {g,p,w}=lake(),port=id=>g.atlas.ports.find(q=>q.id===id)
  reportCrime(g,p,port('west'),'sinking',42,3)

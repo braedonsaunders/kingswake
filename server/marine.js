@@ -4,7 +4,7 @@ import {shipsOf} from './flotilla.js'
 import {berthKey} from '../shared/flotilla.js'
 import {district} from '../shared/streets.js'
 import {craft,around,whereAt,boatById,day} from '../shared/traffic.js'
-import {ships,galleyAt} from '../shared/galleys.js'
+import {ships,galleyAt,shipOf} from '../shared/galleys.js'
 import {vesselOf} from '../shared/barges.js'
 import {near as skiffs} from '../shared/skiffs.js'
 import {specs} from '../shared/navy.js'
@@ -136,7 +136,10 @@ export function damageBoat(world,p,hit,n,fire=false,raw,arrow){
   else d.H=s.H||.9
   cargo(world,s);evacuate(world,s)
  }
- if(p&&(first||sink)&&(hit.ram?s.of!==p.id:witnessed(world,p,s)))reportCrime(world,p,s,sink?'sinking':'piracy',sink?22:6,sink?3:2)
+ if(p&&(first||sink)&&(hit.ram?s.of!==p.id:witnessed(world,p,s))){
+  const victim=s.type==='galley'?{...s,people:shipOf.get(s.id)?.round.people}:s
+  reportCrime(world,p,victim,sink?'sinking':'piracy',sink?22:6,sink?3:2)
+ }
  if(p&&(first||sink))world.msg(s.name+' · '+(sink?'Sinking':s.crew?'“Get down!”':'Hull hit')+' · '+(max-d.damage)+' / '+max,sink?'splash':'wood',p.id)
  return true
 }

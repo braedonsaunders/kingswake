@@ -155,10 +155,10 @@ export function createQuests(g,api){
   const empty={Nearby:'Follow a rumour to its source or keep exploring the shoreline.',Active:'Nobody is waiting for you. That will not last.',Rumours:'The lake is quiet. New leads may surface as you travel.',Resolved:'Your decisions and their consequences will be kept here.'}
   root.innerHTML=`<header>${icon('compass')}<h2>Quest journal</h2><nav aria-label="Quest lists">${links}</nav></header>
    <div class="q-pages"><aside aria-label="${tab} quests">${rows||tag('No entries')}</aside>
-   <article aria-live="polite">${row?row.job?jobPage(row):errandPage(row):'<div class="q-empty">'+icon('lantern')+'<h3>'+tab+'</h3><p>'+empty[tab]+'</p>'+btn('tab Rumours','Browse rumours','q-alt')+'</div>'}</article></div>
+   <article aria-live="polite">${row?row.job?jobPage(row):errandPage(row):'<div class="q-empty">'+icon('lantern')+'<h3>'+tab+'</h3><p>'+empty[tab]+'</p>'+(list.Rumours.length?btn('tab Rumours','Browse rumours','q-alt'):'')+'</div>'}</article></div>
    <footer>${btn('close','<kbd>Tab</kbd> Back to the world')}</footer>`
   root.querySelector('aside').scrollTop=scroll
-  if(reset&&focus&&root.querySelector('[data-q="'+focus+'"]')&&!focus.startsWith('choose ')){
+  if(reset&&focus&&root.querySelector('[data-q="'+focus+'"]')){
    root.querySelector('[data-q="'+focus+'"]').focus({preventScroll:true})
   }
   if(!reset){
@@ -167,7 +167,7 @@ export function createQuests(g,api){
    if(focus)root.querySelector('[data-q="'+focus+'"]')?.focus({preventScroll:true})
   }
   root.querySelector('aside button[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'})
-  g.sound?.read?.(root,'.q-speech p,.q-body>p:not(.q-memory)',row?.spot?.here&&row.spot.name)
+  g.sound?.read?.(root,'.q-speech p,.q-body>p',row?.spot?.here&&row.spot.name)
  }
  function refresh(){
   if(g.mode!=='dialog'||!root?.isConnected)return
