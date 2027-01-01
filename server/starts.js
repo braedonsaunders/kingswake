@@ -1,3 +1,4 @@
+import {nestX,nestZ} from '../shared/pens.js'
 import {roadAt} from '../shared/roads.js'
 import {quay} from './stockShips.js'
 import {pullUp} from './navy.js'
@@ -121,6 +122,25 @@ card('Animals','bridle','At the bridle','Name a horse, tend its coat and ride. M
  const at=ahead(h,2.6,.47)
  stand(world,p,at.x,at.z,undefined,h.yaw+Math.PI)
  p.travel.pitch=-.16
+}})
+
+card('Animals','nest','Eggs for breakfast','Gather eggs at the lean-to by the fire. Scatter grain and watch the hens come running.',5,{month:7,time:320,place(world,p,i){
+ const x=-31218,z=2471,{w}=world,v=w.province
+ p.goods.grain=4
+ if(!i){
+  stand(world,p,x,z+6)
+  p.goods.wood=12
+  world.action(p,{type:'expedition',op:'plan',kind:'camp',x,z,r:0})
+  const camp=v.builds.find(b=>b.kind==='camp')
+  stand(world,p,x+nestX,z+nestZ+2.46)
+  world.action(p,{type:'livestock',id:camp.id,op:'hens'})
+  camp.roost.eggs=4
+ }else{
+  const h=v.holds[0]
+  if(!h.with.includes(p.name))h.with.push(p.name)
+ }
+ stand(world,p,x+nestX+i%2*1.35,z+nestZ+2.46+Math.floor(i/2),undefined,i%2?-.5:0)
+ p.travel.pitch=-.42
 }})
 
 function pier(world,p){

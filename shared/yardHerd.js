@@ -382,7 +382,8 @@ export function stepYardHerd(herd,dt,t,opts={}){
    const ang=atan2(feeder.x-a.x,a.z-feeder.z)
    if(df<=.42)a.yaw=turn(a.yaw+turn(ang-a.yaw)*easeLook)
    wantLook=clamp(turn(ang-a.yaw),-1,1)
-   wantUp=.36
+   if(opts.peck&&df<=.42)wantGraze=1
+   else wantUp=.36
   }else{
    a.nightWait=0
    if(a.mode==='sleep'||a.mode==='feed'){a.mode='roam';a.timer=.5+a.seed*3}

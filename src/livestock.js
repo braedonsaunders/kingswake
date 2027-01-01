@@ -1,3 +1,5 @@
+import {henRun} from '../shared/campHens.js'
+import {leanTo} from './campHens.js'
 import {stationHand} from './stationHand.js'
 import {keeperAt} from '../shared/yardKeepers.js'
 import * as T from 'three'
@@ -55,6 +57,7 @@ function yard(scene,chart,g,throng,b){
  }
  root.name='Livestock · '+b.id;root.position.set(b.x,b.y,b.z);root.rotation.y=a;root.updateMatrix();root.matrixAutoUpdate=false;scene.add(root);root.updateWorldMatrix(true,false)
  let fixtures,goods,keeper,voice=4,anim=0
+ const roost=b.roost&&leanTo(root,ground)
  const birds=!b.run&&(kind==='henHouse'||kind==='goose')&&penBirds(root,kind==='henHouse'?'hen':'goose',36)
  const animals=[],seedBase=Math.round(b.x*15+b.z*37),rnd=seeded(seedBase)
  const herd=createYardHerd(kind,0,seedBase,b.yard)
@@ -155,7 +158,9 @@ function yard(scene,chart,g,throng,b){
    stepOpts.watch=watch
   }else stepOpts.watch=null
   stepOpts.night=night
-  stepOpts.feeder=night?null:findFeeder()
+  const seed=roost?.update(state,g.w.time)
+  stepOpts.feeder=night?null:seed||findFeeder()
+  stepOpts.peck=!!seed
   stepYardHerd(herd,dt,t,stepOpts)
 
   const ver=chart.version
@@ -179,7 +184,7 @@ function yard(scene,chart,g,throng,b){
   if(birds)birds.show(n)
  }
  return {root,animals,herd,update,hide(){root.matrixWorldAutoUpdate=false;if(birds)birds.show(0);keeper?.hide();for(const q of animals)q.body.group.visible=false},show(){for(const q of animals)q.body.group.visible=true},
-  dispose(){if(birds)birds.dispose();while(animals.length)remove();keeper?.leave();sign?.geometry.dispose();sign?.material.map.dispose();sign?.material.dispose();goods?.release();fixtures?.traverse(o=>o.geometry?.dispose());root.removeFromParent()}}
+  dispose(){roost?.dispose();if(birds)birds.dispose();while(animals.length)remove();keeper?.leave();sign?.geometry.dispose();sign?.material.map.dispose();sign?.material.dispose();goods?.release();fixtures?.traverse(o=>o.geometry?.dispose());root.removeFromParent()}}
 }
 export function makeLivestock(scene,chart,g,throng){
  const live=new Map()
@@ -192,7 +197,9 @@ export function makeLivestock(scene,chart,g,throng){
    scan=g.clock+.45
    const next=new Map()
    for(const b of yardsNear(chart,q,195,true))next.set(b.id,b)
-   for(const b of v.builds)if(b.done&&isPen(b)&&hypot(b.x-q.x,b.z-q.z)<146)next.set(b.id,b)
+   for(const b of v.builds)if(b.done&&(b.roost||isPen(b))&&hypot(b.x-q.x,b.z-q.z)<146){
+    next.set(b.id,b.roost?{...b,kind:'henHouse',herd:b.roost,yard:henRun}:b)
+   }
    for(const [id,f] of live)if(!next.has(id)){f.yard.dispose();live.delete(id)}
    for(const [id,b] of next){
     if(!live.has(id))live.set(id,{yard:yard(scene,chart,g,throng,b)})

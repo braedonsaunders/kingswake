@@ -4,7 +4,7 @@
 //
 // floor: a boarded floor on footings. Otherwise it stands on the bare ground.
 // solids: x, z, width, depth, height. spots: x, z, yaw, what is done there.
-import {pens} from './pens.js'
+import {pens,nestX,nestZ} from './pens.js'
 const {abs,min,max,sin,cos}=Math
 export const works={
  ...pens,
@@ -39,7 +39,7 @@ export const works={
   desc:'An iron-bound chest. Holds 1,200 weight. Lock it to keep the contents private.',
   solids:[[0,0,1.78,.92,1.02]]},
  camp:{name:'Founding fire',group:'found',w:6,d:6,cost:{wood:2},beds:0,
-  desc:'Light a fire and give the place a name. A boat with two settlers will see the smoke.',
+  desc:'Light a fire and give the place a name. A boat with two settlers will see the smoke. Keep a pair of hens beside the fire.',
   solids:[[0,0,1.2,1.2,.6],[-2.45,-2.3,.4,.4,4],[1.9,-2.05,2.05,1.8,1.5]],
   spots:[[0,1.75,0,'warm'],[1.75,0,1.571,'warm'],[-1.75,0,-1.571,'warm'],[1.3,1.3,.785,'warm'],[-1.3,1.3,-.785,'warm'],[0,-1.9,3.142,'warm'],[-1.35,-1.3,-2.356,'warm']]},
  cabin:{name:'Settlers’ cabin',group:'home',w:5,d:4,floor:true,cost:{wood:8,stone:2},beds:2,
@@ -151,12 +151,15 @@ export function workCollision(b,x,y,z,pad=0){
  if(foot<-2.5||!solids)return false
  const [u,v]=turn(b,{x,z})
  if(abs(u)>w/2+1||abs(v)>d/2+1)return false
+ if(b.roost&&foot<.94&&abs(u-nestX)<.84+pad&&abs(v-nestZ)<.5+pad)return true
  return solids.some(([cx,cz,sw,sd,h])=>foot<h&&abs(u-cx)<sw/2+pad&&abs(v-cz)<sd/2+pad)
 }
 // The spots of a building out in the world: where to stand, and facing where.
 export function spotsOf(b){
  const c=[1,0,-1,0][b.r&3],s=[0,1,0,-1][b.r&3]
- return (works[b.kind]?.spots||[]).map(([x,z,a,act],i)=>({i,x:b.x+c*x+s*z,z:b.z-s*x+c*z,a:a+(b.r&3)*Math.PI/2,act}))
+ const spots=works[b.kind]?.spots||[]
+ const open=b.roost?spots.filter(([x,z])=>abs(x-nestX)>1.1||abs(z-nestZ)>.8):spots
+ return open.map(([x,z,a,act],i)=>({i,x:b.x+c*x+s*z,z:b.z-s*x+c*z,a:a+(b.r&3)*Math.PI/2,act}))
 }
 // The spread of the ground under something that stands on it as it is.
 export function lie(b,t){
