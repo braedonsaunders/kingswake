@@ -5,14 +5,14 @@ import {lathe,glaze} from './timbers.js'
 import {machinery} from '../shared/hullDeck.js'
 
 const {sin,cos,PI}=Math
-const black=0x252220,steel=0x656863,claret=0x783426,buff=0xf6ead1,walnut=0x6b4128
+const black=0x252220,steel=0x656863,claret=0x783426,buff=0x513725,walnut=0x6b4128
 function gauge(m,size,depth){
  const point=(i,r,z)=>[cos(i*tau/24)*r,sin(i*tau/24)*r,z]
  m.tube('brass',brass,[[0,0,-.15],[0,0,depth]],size,24)
  for(let i=0;i<24;i++){
   const edge=j=>point(j,size,depth),inner=j=>point(j,size*.85,depth-.006)
   m.face('brass',brass,edge(i),edge(i+1),inner(i+1),inner(i))
-  m.face('plain',buff,[0,0,depth-.006],inner(i),inner(i+1),[0,0,depth-.006])
+  m.face('plain',0xf6ead1,[0,0,depth-.006],inner(i),inner(i+1),[0,0,depth-.006])
  }
  for(let i=-5;i<=5;i++){
   const u=sin(i*.42)*size,v=cos(i*.42)*size
@@ -25,16 +25,21 @@ function gauge(m,size,depth){
 export function wheelhouse(b,x,z,w,d,y,h,paint){
  const sill=h*.359,head=h-.198
  const wall=(face,length,n)=>{
-  const pitch=length/n,joints=Math.ceil(length/.156)
+  const pitch=length/n,joints=Math.ceil(length/.36)
   face.box('plain',paint,0,0,0,length,sill,.096)
-  for(let i=1;i<joints;i++)face.box('plain',0x172f33,length*(i/joints-.5),.071,0,.009,sill-.084,.104)
+  for(let i=1;i<joints;i++)face.box('plain',black,length*(i/joints-.5),.071,0,.009,sill-.084,.104)
   for(const v of [.034,sill-.091])face.box('plain',buff,0,v,0,length,.048,.127)
   face.box('oak',walnut,0,sill-.046,0,length,.062,.196)
   face.box('plain',buff,0,head,0,length,h-head,.107)
   face.box('plain',paint,0,h-.071,0,length,.052,.142)
   face.panel('glass',0xbcd3d8,0,sill,0,length,head-sill)
-  for(let i=0;i<=n;i++)face.box('plain',buff,i*pitch-length/2,sill,0,.066,head-sill,.109)
-  face.box('plain',buff,0,head-.285,0,length,.041,.087)
+  for(let i=0;i<=n;i++){
+   const u=i*pitch-length/2
+   face.box('oak',buff,u,0,0,.14,h,.168)
+   for(const side of sides)if(i+side>=0&&i+side<=n)face.beam('oak',walnut,[u,head-.41,0],[u+side*pitch*.36,head,.01],.124,.147)
+   face.box('plain',0xad7039,u,sill-.105,.098,.151,.125,.061)
+  }
+  face.box('plain',0xb27a3e,0,head+.035,0,length,.067,.196)
  }
  for(const e of sides){
   wall(b.at(x,y,z+e*d,e>0?0:PI),w*2,5)
@@ -152,16 +157,13 @@ export function engineRoom(root,b,h,y,top,paint,trim,palette,tie){
    for(const v of [.38,.7,1.03])b.box('oak',v===1.03?walnut:buff,e*(x+.93),top+v,Z,.065,.055,r*2)
   }
   if(liner){
-   // Clerestory, ventilation cowls and a low railing above the saloon.
+   // A raised ridge with a row of lights above the gallery.
    b.box('oak',walnut,0,top+2.12,z+r*.29,2.24,.43,r*.97)
    b.box('plain',buff,0,top+2.55,z+r*.29,2.41,.1,r*1.04)
    for(const e of sides){
     for(let i=-3;i<=3;i++)glaze(b.at(e*1.13,top+2.17,z+r*.29+i*.81,e*PI/2),0,0,.01,.68,.29)
-    for(const f of [-.55,.78]){
-     const u=e*1.72,v=z+r*f
-     b.tube('plain',buff,[[u,top+2.12,v],[u,top+2.87,v],[u,top+2.97,v-.12],[u,top+2.97,v-.33]],t=>.14+Math.pow(t,4)*.16,16)
-     b.tube('plain',claret,[[u,top+2.97,v-.325],[u,top+2.97,v-.34]],.236,16)
-    }
+    b.beam('oak',walnut,[0,top+3.29,z+r*.29],[e*1.51,top+2.56,z+r*.29],.165,r*1.12)
+    b.box('plain',0xb87e42,e*1.51,top+2.49,z+r*.29,.114,.14,r*1.16)
    }
   }
   const span=liner?x+1:w+.22

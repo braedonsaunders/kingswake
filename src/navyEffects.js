@@ -1,3 +1,4 @@
+import {spars} from '../shared/hullDeck.js'
 import {speed} from './webgpu/placesEffects.js'
 import * as T from 'three'
 import {pad} from './pad.js'
@@ -299,14 +300,14 @@ function battleEffects(scene,g,marks){
  function fallenSpar(m,h,mark){
   if(mark.crash!==m.mastAt){mark.crash=m.mastAt;mark.wet=0}
   const age=g.w.time-m.mastAt,side=m.mastSide||(m.id%2?1:-1)
-  const [z,height]=h.masts[0],c=cos(m.yaw),s=sin(m.yaw)
+  const {z,height}=spars(m.hull)[0],c=cos(m.yaw),s=sin(m.yaw)
   const n=clamp(Math.ceil(height*.5),6,20)
   while(mark.wet<n){
    const i=mark.wet,u=1-(i+.5)/n
    if(age<1.95+.57*(1-u)**2)break
    mark.wet++
    const seed=m.id+i*37,k=(.64+.51*u)*(.7+.6*hash(seed))
-   const p=offset(m,side*(h.B*.56+height*(.12+.74*u)),h.L*z+rnd()*.8)
+   const p=offset(m,side*(h.B*.56+height*(.12+.74*u)),z+rnd()*.8)
    puff(SMOKE,p.x,.27,p.z,0,.16,0,i%3?froth:mud,1.35*k,2+random(),{alpha:.6,grow:1.2,tall:.32})
    for(const way of sides){
     const v=way*(1.6+random()*2.7)*k-m.speed*.27,x=c*side-s*v,y=s*side+c*v

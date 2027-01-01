@@ -25,10 +25,10 @@ function hangFlags(p){
 const near=(q,people,d)=>people.some(p=>range(q,p.travel||p.ship)<d)
 function sail(f,r,i,q,memory){
  const guard=r.id==='warden',e=vessel(-++f.seq,q,i?guard?'brig':i===1?'swift':'gunscow':r.hull)
- Object.assign(e.fit,{paint:r.id==='gold'?'ox':'night',crest:'star',deck:'falcon',battery:r.id==='queen'?'basilisk':'saker',
+ Object.assign(e.fit,{paint:r.id==='gold'?'human':'dwarf',crest:'star',deck:'falcon',battery:r.id==='queen'?'basilisk':'saker',
   frame:r.id==='queen'?'beak':'cedar',rig:i?'lateen':'square'})
  if(guard){
-  Object.assign(e.fit,{paint:i?'flame':'warden',crest:'fir',...!i&&{frame:'iron',battery:'basilisk',hold:'hammocks'}})
+  Object.assign(e.fit,{paint:i?'orc':'warden',crest:'fir',...!i&&{frame:'iron',battery:'basilisk',hold:'hammocks'}})
   supply(e)
  }
  Object.assign(e,q,{hunt:r.id,post:i,active:true,anchor:!q.speed,name:i?guard?i===1?'The Bailiff':'The Turnkey':i===1?'Farthing':'Florin':r.name,
@@ -214,7 +214,7 @@ export function huntPrize(world,e,s,divide=n=>prize(world,s,n),crew){
  }
  if(flagship(e)&&!s.owned.includes('warden')){
   s.owned.push('warden')
-  world.msg('Warden brass paint unlocked at the shipyard.','success',p.id)
+  world.msg('Warden colours unlocked at the shipyard.','success',p.id)
  }
  if(e.victim&&w.province.damageAtSea?.[e.victim]?.sunk==null){
   reward(world,p,{gold:30,food:6})

@@ -1,3 +1,4 @@
+import {spars} from '../shared/hullDeck.js'
 import {MathUtils} from 'three'
 import {pi,tau} from '../shared/navy.js'
 
@@ -25,6 +26,17 @@ export function heraldry(c,crest,paint,trim){
    const y=57+35*i
    line([[-147,y-22],[0,y+7],[147,y-22],[0,y+35]],0,true)
   }
+ }else if(crest==='tusks'){
+  for(const e of sides){
+   c.save();c.scale(e,1)
+   c.fill(new Path2D('M8 124Q168 50 128 -142Q206 62 16 166ZM16 42L40 -98L94 -57L51 -58Z'))
+   c.restore()
+  }
+  line([[0,-167],[20,-109],[0,23],[-20,-109]],0,true)
+ }else if(crest==='anvil'){
+  line([[-174,-56],[151,-56],[151,-22],[112,-22],[112,6],[64,6],[44,74],[118,102],[118,128],[-97,128],[-97,102],[-31,74],[-47,6],[-111,-6]],0,true)
+  line([[-59,-84],[0,-151],[59,-84]],19)
+  c.fillStyle=trim;line([[-21,-34],[3,8],[27,-34]],0,true)
  }else if(crest==='star'){
   circle(0,0,103,10)
   for(let i=0;i<8;i++){
@@ -60,4 +72,13 @@ export function heraldry(c,crest,paint,trim){
 export function visualTrim(s,flow){
  const ease=s.trim==null?MathUtils.smoothstep(pi-abs(flow.rel),0,.19):1
  return flow.trim*pi/180*ease
+}
+
+export function sailPlan(s,h,i){
+ const q=spars(s.hull)[i]
+ if(!q.width)return {...q}
+ const late=q.cut==='lateen'||s.fit.rig==='lateen'&&h.step!==2
+ const wide=s.fit.rig==='square'?1.08:1
+ const low=h.H+(i===2||q.z>h.L*.2?3.1:2.25)
+ return {...q,cut:late?'lateen':q.cut,width:q.width*wide,head:q.height*.907,fall:Math.min(q.height*.631,q.height*.907-low)}
 }
