@@ -138,7 +138,7 @@ function slit(m,x,y,w,h,lit){
 }
 
 // A square watch on a round stone foot. The keep has its own stair
-// turrets which stand up past the battlements like two little horns.
+// turrets which stand up past the battlements.
 export function tower(b,r,h,style,l,stage,foot=min(-.5,-b.y-1.6)){
  const keep=style==='keep',timber=!l.rich&&!keep,high=style==='spire'
  const a=r*.8,y=h-2.87,R=a+.87,H=high?r*2.59:keep?r*1.48:r*1.11
@@ -206,7 +206,16 @@ function greatWindow(b,r,h,rich){
   }
   b.face('lit',0xc58449,[x,y,.032],[x-step*.4,y-.45,.032],[x+step*.4,y-.45,.032])
   if(i)b.box(material,rim,x-step/2,0,.14,.129,y-.11,.19)
-  if(rich)for(const f of sides)b.beam('stone',rim,[x,y+.06,.112],[x+f*.28,y+.38,.112],.081)
+  if(rich){
+   // A small round light fills each spandrel up to the arch.
+   const rad=.146+.29*(1-x*x/(r*r)),mid=y+rad+.061
+   const pt=(i,R,z)=>[x+R*cos(i*PI/8),mid+R*sin(i*PI/8),z]
+   for(let j=0;j<16;j++){
+    b.face('stone',rim,pt(j,rad,.125),pt(j+1,rad,.125),pt(j+1,rad-.087,.125),pt(j,rad-.087,.125))
+    b.face('lit',0xbf915e,[x,mid,.035],pt(j,rad,.035),pt(j+1,rad,.035))
+   }
+   for(const f of sides)b.beam('stone',rim,pt(f*2,rad,.12),pt(f*2+8,rad,.12),.043)
+  }
  }
  for(const f of sides)b.box(material,rim,f*(r+.13),0,.03,.31,h,.39)
  b.box(material,rim,0,-.17,.06,r*2+.94,.24,.61)

@@ -1,3 +1,4 @@
+import {candle,opening} from './peoples/humanTimber.js'
 import {boathouses,baths} from './peoples/humanShore.js'
 import {display} from './portsMarket.js'
 // What stands in the water beside each harbour's quay: boathouses, a pond of
@@ -5,10 +6,9 @@ import {display} from './portsMarket.js'
 // among them comes from shared/fronts.js; everything here is drawn to that.
 import {sides,soot,oak,honey,iron,brass,lime,granite,gilt,tau} from './portsMason.js'
 import {flag,banner,roof,light} from './portsStreet.js'
-import {builders} from './peoples/index.js'
-import {founders} from '../shared/peoples.js'
+import {crew} from './peoples/index.js'
 import {strap} from './portsIronwork.js'
-import {bell,clockFace} from './portsTrades.js'
+import {bell} from './portsTrades.js'
 import {plant} from './portsGreens.js'
 import {prop,deck,scour,wetPile} from './portsQuay.js'
 import {lathe,band} from './timbers.js'
@@ -227,18 +227,6 @@ function shed(b,stage,{w,d,h,rise,wall=0xe6dcc2,trim=0xf2ead6,tile=0x5b4a40,mat=
   for(const f of sides)for(const s of sides)b.beam(mat,trim,[s*(w/2+.46),h-.06,f*(d/2+.62)],[0,h+rise-.02,f*(d/2+.62)],.06,.24)
  }
 }
-// Two leaves in a painted frame, braced on the outside.
-function doors(b,x,z,w,h,colour,trim,stage){
- if(stage!==1)return
- b.box('lime',trim,x,0,z+.02,w+.34,h+.17,.05)
- for(const f of sides){
-  const c=x+f*w/4,W=w/2-.03;b.box('lime',colour,c,.04,z+.06,W,h-.06,.06)
-  for(let i=1;i<4;i++)b.box('plain',0x2a211c,c+(i/4-.5)*W,.06,z+.092,.014,h-.1,.004)
-  for(const y of [.2,h*.5,h-.28])b.box('lime',trim,c,y,z+.1,W-.06,.15,.03)
-  for(const y of [.22,h-.26])strap(b,x+f*(w/2-.04),y+.05,z+.125,W*.7,-f)
-  b.beam('lime',trim,[c-f*(W/2-.1),.36,z+.1],[c+f*(W/2-.1),h*.5,z+.1],.03,.13);b.beam('lime',trim,[c-f*(W/2-.1),h*.5+.15,z+.1],[c+f*(W/2-.1),h-.28,z+.1],.03,.13)
- }
-}
 // A boat from the one set of lines, in the town's own timber; over turns it on
 // its face, as they lie on a dock when nobody wants them.
 function hull(b,x,y,z,a,o,over=false){
@@ -260,7 +248,7 @@ function lumber(b,x,y,z,w,d,h,rng,stage){
  }
 }
 const post=(b,x,z,h,r=.09,y=0,c=oak)=>lathe(b,'oak',c,x,y,z,[[r*1.2,0],[r,.12],[r*.92,h-.06],[0,h]],10)
-// A lamp on the end of a bent iron, on a post.
+// Quay lights stand on their own posts.
 const lantern=(b,x,y,z,dir=1,l)=>prop(b.at(x,y,z),{type:'lamp',x:-dir,z:0,seed:1},l,1)
 
 // ---- The harbours -----------------------------------------------------------
@@ -382,40 +370,31 @@ const make={
   if(s===1){b.put('case',U0(p,L+26.6),y,3.2,.2,1.3);b.put('case',U0(p,L+26.5),y+.41,3.2,.6,1.1);lantern(b,U0(p,L+27.2),y,5.4,-1);lantern(b,U0(p,L+.5),y+.2,5.5,1);barrel(b,U0(p,L+15.8),y,3.1,.8)}
   if(s===2){b.put('hen',U0(p,L+15.2),y,3.4,1,1);b.put('cat',U0(p,arms[0]+.8),y,13.4,1,1);b.put('goose',U0(p,arms[1]-.7),y,13.2,3,1);b.put('gull',U0(p,L+27.3),y,3,2,1);b.put('handbasket',U0(p,arms[0]+1),y,8,0,1.2)}
  },
- customs(b,p,l,s){
-  const y=low,x=U0(p,p.L+18.4),m=b.at(x,y,11.4),w=10,D=8.2,h=6.2,wash=0xeae0c4,t=0x3c5a50
+ customs(b,p,l,s,d,U){
+  const y=low,{L}=p,m=b.at(U(L+18.4),y,11.4)
+  // The customs store has the same upper loading door as the warehouses
+  // on the main street. The weighing beam stays beside the gangway.
+  crew(d)(p)[0].house(m,{w:10,d:8.2,y,floors:2,seed:p.seed,use:'warehouse'},l,s)
   if(!s){
-   for(let k=0;k<4;k++)m.at(0,0,0,k*PI/2).panel('lime',wash,0,0,(k%2?w:D)/2,k%2?D:w,h,.75)
-   roof(m,h,w,D,3,l.roof,2.6)
-   const c=m.at(0,h+2.2,0);c.box('lime',wash,0,0,0,2,2.2,2);c.box('oak',t,0,2.2,0,2.3,.16,2.3);c.round('slate',0x4b8478,0,2.36,0,1.62,1.5,.05,4)
-   c.round('brass',gilt,0,3.8,0,.03,1.2,.02,6)
-   // The signal mast, with whatever is expected today run up on it.
-   const q=b.at(U0(p,p.L+12.2),y,18.6);q.round('oak',honey,0,0,0,.15,10.5,.08,10);q.beam('oak',honey,[-1.9,7.6,0],[1.9,7.6,0],.09)
-   for(const [j,c1,c2] of [[0,0xc8402c,0xf0e4c8],[1,0x2f5f97,0xe0b04c],[2,0xe0b04c,0x2a2a2a],[3,0xf0e4c8,0xc8402c]]){const X=j%2?1.6:-1.6,Y=6.9-floor(j/2)*1.05;for(const [e,c] of [[0,c1],[1,c2]])q.face('flag',c,[X+e*.45,Y-.72,0],[X+e*.45+.45,Y-.72,0],[X+e*.45+.45,Y,0],[X+e*.45,Y,0],1,[e*.4,0,e*.4+.4,0,e*.4+.4,.6,e*.4,.6])}
-   flag(q,0,8.6,0,2.4,2.2,l.dye)
+   const mast=b.at(U(L+12.2),y,18.6)
+   flag(mast,0,0,0,10.8,3.15,l.dye)
+   banner(mast,0,7.8,.22,1.71,4.14,l.dye,l.port.id)
   }
   if(s===1){
-   // The frame of the house, pegged and painted.
-   for(let k=0;k<4;k++){
-    const g=m.at(0,0,0,k*PI/2),W=k%2?D:w,Z=(k%2?w:D)/2
-    for(const v of [0,3,h-.24])g.box('oak',t,0,v,Z+.03,W+.12,.24,.12)
-    const n=k%2?4:5;for(let i=0;i<=n;i++)g.box('oak',t,(i/n-.5)*(W-.2),0,Z+.03,.2,h,.1)
-    for(const v of [0,3])for(const f of sides)g.beam('oak',t,[f*(W/2-.2),v+.24,Z+.03],[f*(W/2-W/n+.05),v+2.9,Z+.03],.08,.16)
-    for(let i=0;i<n;i++){const c=((i+.5)/n-.5)*(W-.2);if(i&&i<n-1||k%2)light(g,c,4.05,Z+.02,.86,1.2,(i+k)%3===0,1);if(k!==0&&i&&i<n-1)light(g,c,1.05,Z+.02,.86,1.2,i%2===0,1)}
+   for(const e of sides){
+    m.box('oak',oak,e*1.45,2.75,4.31,.12,.12,.61)
+    candle(m,e*1.45,2.75,4.52,4)
    }
-   const f=m.at(0,0,D/2);doors(f,0,.02,1.9,2.4,0x7b2f26,0xf0e4c8,1);for(const e of sides){light(f,e*3,1,.02,1.1,1.25,true,1);f.lamp(e*1.45,2.75,.42,1.15,{glow:4})}
-   f.box('oak',t,0,2.85,.75,3.2,.12,1.5);for(const e of sides)f.beam('oak',t,[e*1.45,2.1,.05],[e*1.45,2.8,1.2],.1,.12)
-   for(let k=0;k<4;k++)clockFace(m.at(0,h+3.35,0,k*PI/2).at(0,0,1.02),.72)
    // The King's beam: whatever hangs here is taxed.
-   const q=b.at(U0(p,p.L+11.2),y,8.6,.12);q.box('oak',dark,0,0,0,1,.18,1.5);for(const e of sides)q.beam('oak',oak,[0,.1,e*.62],[0,3.1,0],.14);q.beam('oak',honey,[-1.7,3.02,0],[1.7,3.14,0],.12,.16);q.round('brass',brass,0,3.05,-.06,.13,.12,.13,12)
+   const q=b.at(U(L+11.2),y,8.6,.12);q.box('oak',dark,0,0,0,1,.18,1.5);for(const e of sides)q.beam('oak',oak,[0,.1,e*.62],[0,3.1,0],.14);q.beam('oak',honey,[-1.7,3.02,0],[1.7,3.14,0],.12,.16);q.round('brass',brass,0,3.05,-.06,.13,.12,.13,12)
    for(const e of sides){const Y=.42+(e>0?.12:0);for(const [a,c] of [[-.4,-.4],[.4,-.4],[.4,.4],[-.4,.4]])q.cord([[e*1.66,3.08,0],[e*1.66+a,Y+.06,c]],.011);q.box('oak',honey,e*1.66,Y,0,.95,.07,.95)}
    q.put('sack',-1.66,.49,0,0,.95);for(const [a,c] of [[0,0],[.22,.1],[-.2,.12]])lathe(q,'plain',iron,1.66+a,.6,c,[[.12,0],[.13,.03],[.12,.22],[.05,.25],[.04,.31],[0,.33]],10)
-   for(const [a,c,k] of [[-1,-.4,1],[-.15,-.45,1],[.7,-.35,1],[-.6,.42,1],[.35,.4,1]])barrel(b,U0(p,p.L+22.4)+a,y,18.4+c,k)
-   for(const [a,c] of [[-.55,-.4],[.3,-.4]])barrel(b,U0(p,p.L+22.4)+a,y+.93,18.4+c,.96)
-   lantern(b,U0(p,p.L+9.5),y,20.9,1);lantern(b,U0(p,p.L+24.5),y,20.9,-1);lantern(b,U0(p,p.L+.6),y+.1,5.6,1)
+   for(const [a,c,k] of [[-1,-.4,1],[-.15,-.45,1],[.7,-.35,1],[-.6,.42,1],[.35,.4,1]])barrel(b,U(L+22.4)+a,y,18.4+c,k)
+   for(const [a,c] of [[-.55,-.4],[.3,-.4]])barrel(b,U(L+22.4)+a,y+.93,18.4+c,.96)
+   lantern(b,U(L+9.5),y,20.9,1,l);lantern(b,U(L+24.5),y,20.9,-1,l);lantern(b,U(L+.6),y+.1,5.6,1,l)
   }
-  if(s===2){for(let k=0;k<4;k++){const g=m.at(0,0,0,k*PI/2),W=k%2?D:w,Z=(k%2?w:D)/2,n=k%2?4:5;for(let i=0;i<n;i++){const c=((i+.5)/n-.5)*(W-.2);if(i&&i<n-1||k%2)light(g,c,4.05,Z+.02,.86,1.2,(i+k)%3===0,2);if(k!==0&&i&&i<n-1)light(g,c,1.05,Z+.02,.86,1.2,i%2===0,2)}}
-   b.put('chest',U0(p,p.L+15),y,16.2,.3,1);b.put('scale',U0(p,p.L+21.4),y,16.4,0,1);b.put('gull',U0(p,p.L+10.6),y,20.6,1,1);b.put('coil',U0(p,p.L+23.8),y,4,0,1)}
+  if(s===2){
+   b.put('chest',U(L+15),y,16.2,.3,1);b.put('scale',U(L+21.4),y,16.4,0,1);b.put('gull',U(L+10.6),y,20.6,1,1);b.put('coil',U(L+23.8),y,4,0,1)}
  },
  lanterns(b,p,l,s,d,U,bed){
   const y=low,m=b.at(U(20),y,12),r=4.5
@@ -462,14 +441,14 @@ const make={
    const c=b.at(x+p.f*.8,Y,3);bell(c,0,8.38,0,.42);
    for(let i=0;i<8;i++){const g=c.at(0,0,0,i*tau/8);if(!i){
      // A small round-headed door with the light always on behind it.
-     g.box('stone',lime,0,0,3.42,1.7,2.5,.3);g.arch(0,2.06,3.5,.6,.24,.3,lime,0,12);g.box('oak',0x365a86,0,.05,3.6,1.16,2.06,.06);for(const y of [.5,1.6])strap(g,-.52,y,3.65,.86,1);g.lamp(1.25,2.5,3.95,1,{glow:3.8});g.tube('plain',iron,[[1.25,2.56,3.4],[1.25,2.7,3.7],[1.25,2.52,3.95]],.014,5);g.box('stone',granite,0,-.02,3.95,2,.14,.9)
+     g.box('stone',lime,0,0,3.42,1.7,2.5,.3);g.arch(0,2.06,3.5,.6,.24,.3,lime,0,12);g.box('oak',0x365a86,0,.05,3.6,1.16,2.06,.06);for(const y of [.5,1.6])strap(g,-.52,y,3.65,.86,1);candle(g,1.25,2.5,3.95,3.8);g.tube('plain',iron,[[1.25,2.56,3.4],[1.25,2.7,3.7],[1.25,2.52,3.95]],.014,5);g.box('stone',granite,0,-.02,3.95,2,.14,.9)
     }else{g.box('stone',lime,0,1.5,3.3,.8,2.15,.2);g.panel('lit',i%2?0xffc56e:0xff9a5a,0,1.62,3.42,.5,1.9);g.box('plain',iron,0,1.62,3.43,.03,1.9,.02);for(const y of [2.1,2.7,3.2])g.box('plain',iron,0,y,3.43,.5,.025,.02)}}
    // Candles, one for each boat that is out, and always a few over.
    for(let i=0;i<13;i++){const X=x-p.f*(1.2+.24*(i%7))+(i>6?.1:0),Z=6.55+.24*floor(i/7);b.put('candle',X,Y+.36,Z,i,1.2+.5*(i%3));b.effect('wick',X,Y+.52+.05*(i%3),Z,.028,.06)}
    b.box('stone',lime,x-p.f*1.95,Y,6.68,2,.36,.7);b.effect('halo',x-p.f*1.9,Y+.6,6.7,3.4)
    b.put('bench',U(u+3.6),Y,9.4,p.f*.5+PI,1.35);b.seat(U(u+3.6)-.05,Y+.5,9.3,p.f*.5,1.4,'bench')
    b.put('urnflowers',U(u-4.8),Y,9.2,0,1.45);for(let i=0;i<9;i++){const a=2.1+i*.32,R=6.6;plant(b,[8,4,9,1][i%4],x+R*sin(a)*p.f,Y,5+R*cos(a),.7+.3*rng(),.8,rng()*3)}
-   for(const uu of [1,w-1.2])for(const z of [2.8,5])lantern(b,U(uu),Y,z,uu<4?1:-1)
+   for(const uu of [1,w-1.2])for(const z of [2.8,5])lantern(b,U(uu),Y,z,uu<4?1:-1,l)
    for(const z of [2.62,5.18])b.box('stone',lime,U(w/2),Y,z,w,.32,.26)
   }
   if(s===2){b.put('gull',U(u-6.4),Y+.05,8.4,2,1);b.put('broom',x+p.f*2.3,Y,6.25,0,1);b.put('candelabra',U(u+1.4),Y,7.2,0,1.6)}
@@ -512,20 +491,23 @@ const make={
    deck(b.at(U(L/2),d.quay,3.9),{type:'stairs',x:U(L/2),z:3.9,w:L,d:3.4,y:d.quay,end:Y,cross:p.f,bottom:foot+Y,front:0,back:0},0,d)
    arcade(b.at(U((L+W)/2),Y,3.9),W-L,3.4,foot,2,l.rock)
    for(const z of [1.95,5.85]){const c=ceil((W-L)/1.5);b.box('stone',l.rock,U((L+W)/2),Y-.02,z,W-L,.62,.5);for(let i=0;i<c;i++)b.box('stone',l.rock,U(L+(i+.5)*(W-L)/c),Y+.58,z,(W-L)/c*.58,.66,.5);b.beam('stone',l.rock,[U(0),d.quay+.45,z],[U(L),Y+.45,z],.95,.5)}
-   builders(founders(l.port)).tower(m,5,18.5,'teeth',l,0)
+   crew(d)(p)[0].tower(m,5,18.5,'teeth',l,0)
    for(let i=0;i<n;i++){const a=(i+.5)/n*tau;if(sin(a)<-.8)continue;const g=m.at(0,0,0,p.f*a);g.box('stone',l.rock,0,-.02,7.05,2.3,.6,.6);if(i%2)g.box('stone',l.rock,0,.56,7.05,1.5,.66,.6)}
    const t=m.at(p.f*3.2,18.3,-2.6);t.round('stone',l.rock,0,0,0,1.5,5,1.5,10);t.round('slate',l.roof,0,5,0,1.95,3.4,.03,10);flag(t,0,8.1,0,1.9,1.9,l.dye)
   }
   if(s===1){
-   deck(b.at(U(L/2),d.quay,3.9),{type:'stairs',x:U(L/2),z:3.9,w:L,d:3.4,y:d.quay,end:Y,cross:p.f,bottom:foot+Y,front:0,back:0},1,d);builders(founders(l.port)).tower(m,5,18.5,'teeth',l,1)
+   deck(b.at(U(L/2),d.quay,3.9),{type:'stairs',x:U(L/2),z:3.9,w:L,d:3.4,y:d.quay,end:Y,cross:p.f,bottom:foot+Y,front:0,back:0},1,d);crew(d)(p)[0].tower(m,5,18.5,'teeth',l,1)
    // The gates, wound halfway up and rusted there.
    for(let k=0;k<2;k++){
     const x=U(L+(k+.5)*(W-L)/2),w=2.15,g=b.at(x,0,5.4);for(let i=0;i<=8;i++){const X=(i/8-.5)*w*2;g.box('plain',0x4a3a32,X,1.25,0,.09,2.3-.55*(X/w)**2*2,.09);g.round('plain',0x4a3a32,X,.98,0,.0,.28,.06,5)}for(let j=0;j<4;j++)g.box('plain',0x54423a,0,1.5+j*.5,.02,w*2-(j>2?1.3:0),.08,.08)
-    b.box('stone',lime,x,Y-.9,5.68,1,.7,.12);g.effect('halo',0,2.9,.6,3.2);g.lamp(w+.45,2.9,.5,1,{glow:0})
+    b.box('stone',lime,x,Y-.9,5.68,1,.7,.12);g.effect('halo',0,2.9,.6,3.2);candle(g,w+.45,2.9,.5,0)
    }
-   const g=m.at(0,0,0,-p.f*PI/2);g.box('stone',lime,0,0,5.15,2.1,2.8,.5);g.box('oak',soot,0,.02,5.38,1.5,2.35,.1);for(const y of [.5,1.7])strap(g,-.68,y,5.45,1.2,1);for(const e of sides)g.lamp(e*1.5,2.6,5.65,1.1,{glow:4.2})
+   const g=m.at(0,0,0,-p.f*PI/2)
+   g.box('granite',l.rock,0,0,4.57,3.38,3.07,1.55)
+   g.box('stone',granite,0,3,4.68,3.73,.29,1.76)
+   g.box('stone',lime,0,0,5.15,2.1,2.8,.5);g.box('oak',soot,0,.02,5.38,1.5,2.35,.1);for(const y of [.5,1.7])strap(g,-.68,y,5.45,1.2,1);for(const e of sides)candle(g,e*1.5,2.6,5.65,4.2)
    lathe(m,'stone',lime,0,0,0,[[7.5,-1.2],[7.62,-1],[7.5,-.8]],32)
-   for(const uu of [9.6,15.4])lantern(b,U(uu),Y,2.4,p.f)
+   for(const uu of [9.6,15.4])lantern(b,U(uu),Y,2.4,p.f,l)
    banner(b.at(U(L+(W-L)/2),Y-.2,5.63),0,0,0,1.5,2.3,l.dye,'rook')
   }
   if(s===2){b.put('barrel',U(u-1),Y,9.9,1,1);b.put('crow',U(12),Y+1.24,5.85,1,1.1);b.put('crow',U(13.4),Y+.6,5.85,2,1.1);b.put('coil',U(u+4),Y,8.6,0,.9)}
@@ -555,7 +537,7 @@ const make={
  },
  towers(b,p,l,s,d,U){
   const {Y,u,uz}=p,m=b.at(U(u),Y,uz)
-  builders(founders(l.port)).tower(m,4.15,20,p.f>0?'spire':'spire',l,s)
+  crew(d)(p)[0].tower(m,4.15,20,'spire',l,s)
   if(!s){for(let z=9;z<34;z+=1.7)b.box('stone',l.rock,U(u+2.45),Y-.02,z,.5,z%3.4<1.7?1.15:.6,1.15)}
   if(s===1){
    const g=m.at(0,0,0,PI);g.box('stone',lime,0,0,4.25,2,2.8,.5);g.box('oak',soot,0,.02,4.48,1.4,2.3,.1);for(const e of sides)g.lamp(e*1.5,2.5,4.75,1.1,{glow:4.4})
@@ -710,7 +692,7 @@ const make={
   if(s===1){
    const m=b.at(U(6),d.quay,-2.6),g=m.at(0,0,2.32);g.arch(0,1.1,0,.85,.3,.36,0xc58a62,0,12);g.panel('fire',0xff8a2a,0,.05,.05,1.5,1.35);g.effect('halo',0,1.1,1,6.5);smoke(m,p.f*1.6,7.81,-1.1,.9);smoke(m,p.f*1.6+.2,8.5,-1,.7)
    for(const y of [6.86,7.27])m.box('plain',iron,p.f*1.6,y,-1.1,1.34,.11,1.34)
-   for(const e of sides)light(g,e*1.9,1.5,.02,.7,1,true,1)
+   for(const e of sides)opening(g.at(e*1.9,1.5,.02),.7,1,true,false,false,oak,1,false)
    // Rails the whole length, and tubs that tip.
    for(const z of [2.72,3.68])b.beam('plain',0x55504c,[U(L-1),Y+.07,z],[U(33.4),Y+.07,z],.07,.09);for(let u=L;u<33.6;u+=.8)b.box('oak',soot,U(u),Y,3.2,.2,.035,1.5)
    for(const [k,u] of [17,20.4].entries()){const q=b.at(U(u),Y+.1,3.2);for(const e of sides)for(const f of sides)q.at(e*.62,.24,f*.5,0).tube('plain',iron,[[0,0,-.04],[0,0,.04]],.24,14)

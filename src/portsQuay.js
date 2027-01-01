@@ -2,6 +2,7 @@ import {lanes,berth} from './portsLanes.js'
 import {market} from './portsMarket.js'
 import {Mason,sides,soot,oak,honey,iron,brass,lime,granite,tau} from './portsMason.js'
 import {streetRandom,moorings} from '../shared/streets.js'
+import {emblem} from './portsIronwork.js'
 import {flag} from './portsStreet.js'
 import {turns,hang} from './cordage.js'
 import {size,called} from './props.js'
@@ -312,7 +313,7 @@ export function prop(b,p,l,stage){
  if(p.type==='planter'&&stage===1)planter(b,p.seed,l)
  if(p.type==='crane'&&stage===0)crane(b,p.side,l)
  if(p.type==='lamp'&&stage===1){
-  if(p.standard){
+  if(p.standard&&!l?.candle){
    standard(b,p,l)
    return
   }
@@ -353,7 +354,11 @@ export function prop(b,p,l,stage){
   for(const s of [1,-1]){const v=[[B,y,s*z],[C,m,s*z],[B,y+h,s*z]];b.face('oak',0x4d3323,...(s*f>0?v:[v[0],v[2],v[1]]))}
   for(const e of [[[B,y],[C,m]],[[C,m],[B,y+h]]]){const [p0,p1]=f>0?e:[e[1],e[0]];b.face('oak',0x5a3d2a,[...p0,z],[...p0,-z],[...p1,-z],[...p1,z])}
   b.tube('plain',iron,[[0,2.42,0],[-f*.2,2.52,0],[-f*.38,2.5,0],[-f*.44,2.42,0]],.013,7)
-  if(l.candle)l.candle(b,-f*.42,2.42,0,1.9)
+  if(l.candle){
+   b.box('oak',soot,f*.76,m-.31,0,.67,.62,.087)
+   for(const s of sides)emblem(b.at(f*.76,m,s*.045,s>0?0:PI),'inn')
+   l.candle(b,-f*.42,2.42,0,1.9)
+  }
   else b.lamp(-f*.42,2.42,0,.95,{glow:1.9})
  }
  if(p.type==='cargo')cargo(b,p,l,stage)
