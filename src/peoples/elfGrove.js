@@ -1,6 +1,5 @@
 import {tau,sides} from '../portsMason.js'
 import {noticeBoard,portal} from '../portsLandmarks.js'
-import {boardAt} from '../../shared/notices.js'
 import {greatHall} from '../../shared/greatHalls.js'
 import {streetRandom} from '../../shared/streets.js'
 import {heart,sap,bronze,bark,run,pine,roof,lancet,pod} from './elfWood.js'
@@ -67,9 +66,7 @@ export function gate(b,p,l,stage){
   return
  }
  if(stage===1){
-  const at=boardAt(p)
-  noticeBoard(b.at(at.x-p.x,0,at.z-p.z))
-  b.put('barrel',-x,.01,2.04)
+  noticeBoard(b,p)
   for(let i=-1;i<=1;i++){
    const t=1-abs(i)*1.21/x
    b.cord([[i*1.21,y+1.19+4.19*sin(t*1.46),1.18],[i*1.21,y+3.65-.37*abs(i),1.18]],.021)

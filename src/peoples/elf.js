@@ -1,6 +1,6 @@
 import {sides,soot} from '../portsMason.js'
 import {entry} from '../portsStreet.js'
-import {shopSign} from '../portsIronwork.js'
+import {bracket,emblem,shopSign} from '../portsIronwork.js'
 import {wallSections} from '../portsInnLooks.js'
 import {streetRandom} from '../../shared/streets.js'
 import {heart,sap,bronze,bark,run,pine,roof,lancet,pod} from './elfWood.js'
@@ -9,7 +9,7 @@ const {PI,sin,min,max,floor,abs}=Math
 
 export function livery({port}){
  return {port,dye:0x265647,trim:0xddcda3,roof:0x53694f,tile:0x838779,rock:0x998f7d,
-  wash:0xaf8960,accent:0x8f6140,rustic:true,pitch:.71}
+  wash:0xaf8960,accent:0x8f6140,rustic:true,pitch:.71,carvedSigns:true}
 }
 
 // Round shoulders of field stones showing under the sleeper.
@@ -48,8 +48,39 @@ function gallery(b,w,y,depth,stage){
  }
 }
 
+// Two sprays in relief on the shop's signboard. The raised vein
+// catches the light coming up from the lamps on either side.
+function sign(b,trade,w){
+ emblem(b,trade)
+ for(const f of sides){
+  const end=w/2-.09
+  b.beam('brass',bronze,[f*.4,0,0],[f*end,0,0],.024)
+  for(const s of sides)for(let i=0;i<5;i++){
+   const p=(t,h,z=0)=>[f*(.41+(end-.41)*(i+t)/5),h*s,z]
+   const a=p(0,0),d=p(1,.25),m=p(.47,.09,.043)
+   const rim=[a,p(.61,.043),d,p(.36,.17)]
+   if(s!==f)rim.reverse()
+   for(let j=0;j<4;j++)b.face('brass',bronze,m,rim[j],rim[(j+1)%4])
+  }
+ }
+}
+
+// On the narrow plots a long sign would cut through the carved fascia.
+// Hang a shorter one between the post and the back of the board.
+function blade(b,trade,dye){
+ bracket(b,1.04,{drop:.46,r:.019,hook:0})
+ const m=b.at(0,-.61,.64,PI/2)
+ m.box('oak',dye,0,-.35,0,.78,.7,.085)
+ for(const f of sides){
+  m.box('brass',bronze,0,f*.35-.025,0,.82,.05,.102)
+  m.cord([[f*.27,.35,0],[f*.27,.61,0]],.016)
+  emblem(m.at(0,0,f*.047,f>0?0:PI),trade)
+ }
+}
+
 function doorway(b,p,l,stage){
  const {w,d,use,shop,room,hall}=p,D=d/2,inn=use==='inn',store=shop||inn||use==='shop',m=b.at(0,0,D)
+ const hook=w*(shop?.39:.37),hood=min(2.55,hook-.16)
  if(!p.inside)entry(m,0,.066,1.64,2.43,stage,l.dye,p)
  if(stage===1){
   if(room){
@@ -69,12 +100,14 @@ function doorway(b,p,l,stage){
   if(store){
    const board=shop?min(w-.5,4.4):2.83
    if(room||shop)for(const f of sides){
-    m.box('oak',heart,f*(board/2-.16),3.03,1.06,.102,.45,.11)
+    m.box('oak',heart,f*min(board/2-.16,hood*.88),3.03,1.06,.102,.45,.11)
     m.box('brass',bronze,0,(shop?2.945:2.88)+f*(shop?.35:.21),1.14,board+.13,.042,.083)
    }
-   const width=min(w-.78,5.1)
-   roof(m.at(0,0,.62),width-.92,.88,3.22,.83,l.tile,heart,null,0,.79,true)
-   for(const f of sides)m.tube('oak',heart,[[f*width*.44,2.13,0],[f*width*.44,2.71,.32],[f*width*.44,3.21,1.59]],.099,5)
+   roof(m.at(0,0,.62),hood/.62,.88,3.22,.83,l.tile,heart,null,0,.79,true)
+   for(const f of sides){
+    const x=f*hood*.88
+    m.tube('oak',heart,[[x,2.13,0],[x,2.71,.32],[x,3.28,1.01]],.099,5)
+   }
   }
  }else{
   const r=(p.inside?.door||1.64)/2+.18
@@ -83,7 +116,9 @@ function doorway(b,p,l,stage){
    m.facets('brass',bronze,f*r,.28,.22,.148,.19,.13,6,false)
   }
   const trade=shop?.kind||(hall?{scales:'trade',press:'book'}[hall.kind]||hall.kind:inn?'inn':use==='shop'&&['cloth','book','trade'][p.seed%3])
-  if(trade)shopSign(m,w*(shop?.39:.37),shop?4.08:3.95,.023,l.dye,trade)
+  if(shop&&hook<2.32)blade(m.at(hook,4.08,.023),trade,l.dye)
+  else if(trade)shopSign(m,hook,shop?4.08:3.95,.023,l.dye,trade)
+  if(shop)sign(m.at(0,2.945,1.192),trade,min(w-.5,4.4))
   if(!hall)for(const f of sides){
    const x=f*(store?min(2.92,w/2-.41):1.21)
    m.tube('brass',bronze,[[x,2.63,0],[x,3.01,.25],[x,3.19,.61],[x,3.09,.8]],.034,5)
