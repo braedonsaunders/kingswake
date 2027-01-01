@@ -383,7 +383,7 @@ function shareResult(world,leader,id,bundle,flat,job,companions){
  const text=bundleText(bundle)
  for(const ally of partners(world,leader)){
   // In the story a bid or a choice belongs to the person making it.
-  if((job.main||job.order||id==='still.colours')&&!companions.includes(ally))continue
+  if((job.main||job.order||job.personal||id==='still.colours')&&!companions.includes(ally))continue
   const ab=ally.jobs??=emptyJobs()
   if(ab.done[id]){
    world.msg('Helped '+leader.name+' finish '+job.title+'.','',ally.id)
@@ -519,6 +519,12 @@ function abreast(world,p,id,rec,step){
   const r=o.jobs?.open?.[id]
   if(!r||(r.s||0)!==(rec.s||0)||path(r)!==path(rec))return false
   if(id==='corkwater.line'&&rec.s===5&&r.supper!==3)return false
+  // A berth in the same skiff, or both hands at the same pillow. The
+  // other pillow is only 36 metres away, inside the usual sharing radius.
+  if(id==='carry.cradle'){
+   if(!o.travel||o.travel.swim||o.travel.row!==p.travel?.row)return false
+   return locateJob(readJob(id,o.jobs),o,world.w.time,world.w).here
+  }
   if(!step?.relay){
    if(!jobById(id).order)return true
    const own=readJob(id,o.jobs)?.step
@@ -555,6 +561,7 @@ function advance(world,p,id,book,rec,step,led=null){
  world.emit({type:'job',op:'step',only:p.id,id,s:rec.s,log:step?.log||'',next:next?.do||'',...(led&&{by:led.name})})
  for(const o of with_){
   const mine=o.jobs.open[id]
+  if(id==='carry.cradle'&&rec.s===1)mine.helping=1
   if(step.do==='carry'){clearParcel(world,o,id);delete mine.d}
   advance(world,o,id,o.jobs,mine,step,p)
   world.msg(p.name+' went on with '+job.title+', and you with them.','page',o.id)
@@ -793,7 +800,7 @@ export function jobAction(world,p,a){
 
  const rec=book.open[id]
  if(!rec)return
- const entry=readJob(id,book)
+ const entry=readJob(id,book,true)
  const step=entry?.step
  if(!step)return
 
@@ -802,6 +809,8 @@ export function jobAction(world,p,a){
   ;(rec.routes??={})[rec.s+1]='yielded'
   return advance(world,p,id,book,rec,step)
  }
+ if(step.work&&(!p.travel||p.travel.row||p.travel.swim||p.travel.ride||p.travel.deck))return fail('Find your feet on shore first.')
+
  if(op==='hail'&&step.trick)return answerHail(world,p,entry,a.choice,stepTarget(entry,w.time,w,p.id))
 
  if(op==='relaunch'&&step.row&&job.order==='wakewrights'){
@@ -841,6 +850,12 @@ export function jobAction(world,p,a){
 
  if(step.do==='find'){
   if(step.rite)return fail(step.label)
+  if(id==='carry.cradle'&&p.travel?.row&&!p.travel.seat){
+   for(const mate of partners(world,p)){
+    if(mate.travel?.row===p.travel.row&&mate.travel.seat&&mate.jobs?.open[id]?.s===rec.s)
+     return fail('Keep the boat steady. Let the one in the stern take him.')
+   }
+  }
   if(lamp&&!denSeason(world.atlas,dens.borrower,w.time,w))
    return fail('The lamp is lit at dusk. Come back when the shadows grow long.')
   if(p.travel?p.travel.swim:!step.afloat||!p.ship?.active)return fail(step.afloat?'Come alongside in a boat.':'Stand on land first.')

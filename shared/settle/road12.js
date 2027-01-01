@@ -1,3 +1,4 @@
+import {cradle} from '../fortyOars.js'
 // The original survey of the lake, in local metres. +Z faces the approach.
 export default [
 {
@@ -234,6 +235,7 @@ export default [
 },
 {
  id:"half-bridge",
+ jobs:[cradle],
  size:"stop",
  kind:"Unfinished bridge",
  on:"shore",

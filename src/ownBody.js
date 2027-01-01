@@ -1,3 +1,4 @@
+import {carryingBaby} from './oarWork.js'
 import {Group,Matrix4,Quaternion,Vector3} from 'three'
 import {dressed,same,eldest} from './dress.js'
 import {cutSleeve,sleeveOf,upperSleeve} from './ownSleeves.js'
@@ -54,7 +55,7 @@ export function makeOwnBody(scene,g){
   if(seat.neck){me.group.updateMatrixWorld(true);me.bones.head.getWorldPosition(neck);want.copy(seat.neck);me.group.position.add(want.sub(neck));pose()}
   fit(me,p)
   // Somebody with a rod in their hands is drawn holding it, on the stage in front.
-  const fishing=!!g.angling?.active;for(const s of [-1,1])me.bones['arm'+s].scale.setScalar((fishing||s===1&&g.conjuring?.rowing)?.001:1)
+  const fishing=g.angling?.active||carryingBaby(g);for(const s of [-1,1])me.bones['arm'+s].scale.setScalar((fishing||s===1&&g.conjuring?.rowing)?.001:1)
   if(seat.sit)g.seats?.eat(me)
   me.bones.head.scale.setScalar(.001);me.group.updateMatrixWorld(true)
   return me
